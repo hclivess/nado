@@ -646,6 +646,9 @@ function mountHeaderWallet(dapp) {
     const wc = $("walletcard"); if (wc) { wc.scrollIntoView({ behavior: "smooth", block: "start" }); wc.classList.add("flash"); setTimeout(() => wc.classList.remove("flash"), 1200); }
   };
   hdr.appendChild(b);
+  // i18n only rewrites the nodes it tagged, and this button is drawn here, so a language change left it in the
+  // language the page loaded in ("ربط المحفظة" beside a page switched to Czech, #202). Redraw it on every change.
+  if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderWallet(dapp); } catch (e) {} });
 }
 export function wireWallet(dapp) {
   const st = (m) => alertBar(m);   // deposit/withdraw input errors → the prominent toast, not the quiet #status
