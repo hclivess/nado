@@ -434,6 +434,11 @@ class MessageClient(threading.Thread):
                                                   f"RESTARTING {', '.join(act.get('services') or ['?'])}")
                     self.logger.warning(f"code is stale (running {act['running']}, checkout {act['repo']}) "
                                         f"— restarting {', '.join(act.get('services') or ['?'])} to apply")
+                elif st == "adopted":
+                    # an inert commit (docs, Land files, tests) is taken up WITHOUT a restart; this read "RESTART to
+                    # apply (adopted)", as if a restart were still owed (#119). Nothing is pending: say so, as ok
+                    components["Code"] = ("ok", f"{act.get('running') or self_update.repo_head()} — adopted without "
+                                                f"a restart ({act.get('reason') or 'inert paths only'})")
                 elif st == "dirty":
                     components["Code"] = ("warn", f"running {act['running']}, checkout at {act['repo']} — "
                                                   f"uncommitted changes, RESTART BY HAND to apply")

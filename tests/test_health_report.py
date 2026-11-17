@@ -182,6 +182,26 @@ def t_stale_code_is_flagged(monkey=None):
         self_update.running_head, self_update.repo_head = orig_run, orig_repo
 
 
+def t_an_adopted_inert_commit_reads_as_no_restart_owed():
+    """#119: an inert commit (docs, Land files, tests) is adopted without a restart — the line said "RESTART to apply
+    (adopted)", which reads as a restart still owed. It is ok, and it says it was adopted with no restart."""
+    from ops import self_update
+    orig = self_update.code_is_stale, self_update.apply_stale_checkout
+    try:
+        self_update.code_is_stale = lambda: True
+        self_update.apply_stale_checkout = lambda: {"status": "adopted", "running": "bbbbbbbbbbbb", "was": "aaaaaaaaaaaa",
+                                                    "reason": "inert paths only — nothing that runs changed"}
+        rep = report()
+        assert rep["Code"][0] == "ok", rep["Code"]
+        assert "RESTART" not in rep["Code"][1] and "adopted without a restart" in rep["Code"][1], rep["Code"]
+        # a status that is NOT adopted still warns that a restart is owed
+        self_update.apply_stale_checkout = lambda: {"status": "settling", "running": "aaaaaaaaaaaa", "repo": "bbbbbbbbbbbb"}
+        rep = report()
+        assert rep["Code"][0] == "warn" and "RESTART" in rep["Code"][1], rep["Code"]
+    finally:
+        self_update.code_is_stale, self_update.apply_stale_checkout = orig
+
+
 def t_health_never_raises():
     """Observability must not be able to take the loop down — the report is emitted every 10s forever."""
     from ops import self_update
@@ -218,6 +238,7 @@ if __name__ == "__main__":
     check("syncing does not cry wolf", t_syncing_does_not_cry_wolf)
     check("THE 2026-07-20 incident is not healthy", t_the_2026_07_20_incident_is_not_healthy)
     check("stale code is flagged", t_stale_code_is_flagged)
+    check("an adopted inert commit reads as no restart owed", t_an_adopted_inert_commit_reads_as_no_restart_owed)
     check("health never raises", t_health_never_raises)
     check("code_is_stale agrees with the hashes", t_code_is_stale_agrees_with_the_hashes)
     print("\n" + ("ALL PASS" if not _report.fails else f"{_report.fails} FAILED"))
