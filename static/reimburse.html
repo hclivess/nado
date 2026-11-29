@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NADO 2022 reimbursement</title>
+<meta name="description" content="Held NADO on the 2022 network? Prove your address with a signature made in this page — your key never leaves it — and name the NADO address to be repaid.">
+<link rel="canonical" href="https://reimburse.nadochain.com/">
+<meta name="theme-color" content="#0b0f14">
+<!-- NO THIRD-PARTY SCRIPT ON THIS PAGE (issue #215): a 2022 private key is pasted into it, so only this site's own files run
+     here — the translations, and reimburse.mjs with the vendored Ed25519 and BLAKE2b. A key is only as safe as every script
+     on the page that holds it. -->
+<script src="/static/i18n.js"></script>
+<style>
+  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
+    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--bad:#f0606a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:22px;margin:0 0 6px}
+  h1 .a{color:var(--accent2)}
+  a{color:var(--accent2)}
+  .lead{color:var(--dim);font-size:16px;margin:8px 0 16px}
+  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0}
+  .safe{border-color:var(--accent)}
+  .safe h2{color:var(--accent2)}
+  h2{font-size:17px;margin:0 0 8px}
+  p{margin:6px 0}
+  label{display:block;font-size:13px;color:var(--dim);margin:12px 0 4px}
+  textarea,input{width:100%;background:var(--elev2);border:1px solid var(--border);border-radius:8px;color:var(--txt);
+    font:13px/1.45 var(--mono);padding:9px 10px}
+  textarea{min-height:64px;resize:vertical}
+  textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+  .val{font:13px/1.45 var(--mono);word-break:break-all;background:var(--elev2);border-radius:8px;padding:8px 10px}
+  .big{font-size:20px;font-family:inherit}
+  button{margin-top:14px;width:100%;background:var(--accent);color:#04120f;border:0;border-radius:10px;padding:11px 14px;
+    font:600 15px system-ui,sans-serif;cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+  .msg{margin-top:10px;font-size:14px}
+  .bad{color:var(--bad)}
+  .ok{color:var(--accent2)}
+  .dim{color:var(--dim)}
+  .hide{display:none}
+  footer{color:var(--faint);font-size:13px;text-align:center;margin-top:22px}
+  footer a{margin:0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>NADO <span class="a">2022</span> <span data-i18n="reimb.title">NADO 2022 reimbursement</span></h1>
+  <p class="lead" data-i18n="reimb.lead">If you held NADO on the 2022 network, claim it here. Your 2022 key proves the address is yours; the treasury repays the address you name after the distribution is voted on.</p>
+
+  <div class="card safe">
+    <h2 data-i18n="reimb.safeH">Your key stays on this device</h2>
+    <p data-i18n="reimb.safeB">The key is read and used only inside this page to sign your claim. It is never sent, stored or logged — only the signature leaves this page.</p>
+  </div>
+
+  <div class="card">
+    <label for="key" data-i18n="reimb.keyLbl">Your NADO 2022 private key (or the whole keys.dat file)</label>
+    <!-- no name, no autocomplete, no spellcheck: the browser neither offers to save it nor sends it to a spell checker -->
+    <textarea id="key" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      data-i18n-ph="reimb.keyPh" placeholder="64 hex characters, or paste keys.dat"></textarea>
+    <p id="keyMsg" class="msg bad hide"></p>
+
+    <div id="found" class="hide">
+      <label data-i18n="reimb.addrLbl">Your 2022 address</label>
+      <div id="old" class="val"></div>
+      <label data-i18n="reimb.balLbl">Held at the end of the 2022 network</label>
+      <div class="val big"><span id="bal"></span> NADO</div>
+      <p id="prev" class="msg dim hide"></p>
+      <label for="new" data-i18n="reimb.newLbl">Your NADO address to be repaid</label>
+      <input id="new" autocomplete="off" spellcheck="false" data-i18n-ph="reimb.newPh" placeholder="Copy it from your NADO wallet">
+      <button id="go" disabled data-i18n="reimb.sign">Sign and submit the claim</button>
+      <p id="out" class="msg hide"></p>
+    </div>
+  </div>
+
+  <p class="dim" data-i18n="reimb.how">Repayment is made manually from the treasury after the distribution is voted on. The list of claims is public.</p>
+  <footer>
+    <a href="/reimburse/claims" data-i18n="reimb.list">See all claims</a>
+    <a href="https://nadochain.com/" data-i18n="reimb.wallet">Get a NADO wallet</a>
+  </footer>
+</div>
+<script type="module" src="/static/reimburse-page.mjs"></script>
+</body>
+</html>

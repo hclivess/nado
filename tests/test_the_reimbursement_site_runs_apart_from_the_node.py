@@ -1,0 +1,89 @@
+"""THE REIMBURSEMENT SITE RUNS APART FROM THE NODE (issue #215; scripts/reimburse_server.py, doc/reimburse.md).
+
+Operator 2026-11-29: "why did you integrate it? it's just temporary" — the claim site is its own process on the operator
+machine, behind nginx, so the node carries none of it and removing it changes nothing in the node. Pinned:
+  1. nado.py has no reimbursement route; the site is a declared operator unit (deploy/units, the manifest) with its nginx
+     site in website/;
+  2. it serves the claim page at / and exactly the five files the page loads — nothing else of static/, no traversal;
+  3. over HTTP, the whole claim: a lookup, a claim signed by the 2022 key accepted and recorded, a refusal with its code for
+     each bad claim, the public list adding up;
+  4. per-IP limits: the 11th claim in a minute is turned away.
+Run: python3 tests/test_the_reimbursement_site_runs_apart_from_the_node.py
+"""
+import _harness
+HOME = _harness.isolate("nado-test-reimburse-site-", exec_state=False)
+import asyncio, json, os, sys
+
+T = _harness.Report()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+# 1
+nado_src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
+T.check("1. the node carries none of it: no reimbursement route in nado.py", "reimburse" not in nado_src)
+unit = open(os.path.join(ROOT, "deploy", "units", "nado-reimburse.service")).read()
+man = json.load(open(os.path.join(ROOT, "deploy", "units", "manifest.json")))
+entry = [j for j in man["jobs"] if j["unit"] == "nado-reimburse.service"]
+T.check("…it is a declared operator unit running scripts/reimburse_server.py on 127.0.0.1:9177",
+        entry == [{"unit": "nado-reimburse.service", "role": "operator", "source": "repo", "files": ["nado-reimburse.service"]}]
+        and "scripts/reimburse_server.py --port 9177" in unit and "User=@USER@" in unit)
+conf = open(os.path.join(ROOT, "website", "nginx-reimburse.nadochain.com.conf")).read()
+T.check("…behind nginx: reimburse.nadochain.com proxied to it, the true client passed for the limits",
+        "server_name reimburse.nadochain.com;" in conf and "proxy_pass http://127.0.0.1:9177;" in conf and "X-Real-IP $remote_addr" in conf)
+
+import reimburse as R            # noqa: E402
+import reimburse_server as S     # noqa: E402
+from aiohttp.test_utils import TestClient, TestServer   # noqa: E402
+
+V = json.load(open(os.path.join(ROOT, "tests", "fixtures", "nado2022_vectors.json")))["vectors"]
+R._snap = dict(R.snapshot(), **{v["address"]: 777 * R.RAW for v in V})   # the vectors' addresses stand in the snapshot here
+NEW = "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f"
+claims_path = os.path.join(HOME, "private", "reimburse_claims.json")
+
+
+async def walk():
+    client = TestClient(TestServer(S.make_app(claims_path)))
+    await client.start_server()
+    try:
+        # 2
+        r = await client.get("/")
+        page = await r.text()
+        T.check("2. the claim page is served at /", r.status == 200 and 'id="key"' in page and "reimburse-page.mjs" in page)
+        got = {}
+        for f in ["reimburse-page.mjs", "reimburse.mjs", "i18n.js", "vendor/noble-ed25519.js", "vendor/nado-crypto.js"]:
+            got[f] = (await client.get("/static/" + f)).status
+        T.check(f"…and the five files it loads ({sum(v == 200 for v in got.values())} of 5)", all(v == 200 for v in got.values()), got)
+        other = {p: (await client.get(p)).status for p in ["/static/land.js", "/static/dex.html", "/static/../reimburse.py", "/static/%2e%2e/nado.py"]}
+        T.check("…and nothing else of static/, nor a way out of it", all(v == 404 for v in other.values()), other)
+        # 3
+        v = V[0]
+        r = await client.get("/reimburse/lookup", params={"old": v["address"]})
+        j = await r.json()
+        T.check("3. a lookup gives the 2022 address's balance and no claim yet", r.status == 200 and j["balance"] == "777" and j["claim"] is None, j)
+        good = {"old": v["address"], "new": NEW, "public_key": v["public_key"], "signature": v["signature"]}
+        r = await client.post("/reimburse/claim", data=json.dumps(good))
+        j = await r.json()
+        T.check("…a claim signed by that address's key is accepted and recorded", r.status == 200 and j["result"] and j["claim"]["new"] == NEW and j["claim"]["balance"] == "777", j)
+        bad = [("sig", dict(good, signature=V[1]["signature"])), ("key", dict(good, public_key=V[1]["public_key"])),
+               ("notIn", dict(good, old="ndo18c3afa286439e7ebcb284710dbd4ae42bdaf21b80137b")), ("form", {"old": v["address"]})]
+        codes = []
+        for want, c in bad:
+            r = await client.post("/reimburse/claim", data=json.dumps(c))
+            codes.append((want, r.status, (await r.json()).get("code")))
+        T.check(f"…each bad claim refused with its code ({', '.join(w for w, _, _ in codes)})", all(s == 403 or (w == "form" and s in (400, 403)) for w, s, _ in codes) and all(w == c for w, _, c in codes), codes)
+        r = await client.get("/reimburse/claims")
+        j = await r.json()
+        T.check(f"…and the public list adds up ({j['count']} claim, {j['claimed']} NADO)", j["count"] == 1 and j["claimed"] == "777" and j["claims"][0]["old"] == v["address"])
+        T.check("…kept on disk", json.load(open(claims_path))[v["address"]]["new"] == NEW)
+        # 4
+        S._hits.clear()
+        statuses = []
+        for _ in range(11):
+            statuses.append((await client.post("/reimburse/claim", data=json.dumps(good), headers={"X-Real-IP": "203.0.113.9"})).status)
+        T.check(f"4. the 11th claim in a minute from one IP is turned away ({statuses[-1]})", statuses[:10] == [200] * 10 and statuses[10] == 429, statuses)
+    finally:
+        await client.close()
+
+asyncio.run(walk())
+T.done("ALL PASS — the reimbursement site runs apart from the node")

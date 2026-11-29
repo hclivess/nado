@@ -1,0 +1,21 @@
+# NADO 2022 reimbursement claim site (scripts/reimburse_server.py; issue #215, doc/reimburse.md). A TEMPLATE — see
+# nado-bet-oracle.service. Behind reimburse.nadochain.com (website/nginx-reimburse.nadochain.com.conf). TEMPORARY and its
+# own process, not the node's (operator 2026-11-29): when the reimbursement is paid, remove this unit, its manifest entry,
+# scripts/reimburse_server.py and the nginx site — nothing in the node changes. Claims persist under @HOME@/nado/private.
+[Unit]
+Description=NADO 2022 reimbursement claims (reimburse.nadochain.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+WorkingDirectory=@REPO@
+Environment=HOME=@HOME@
+ExecStart=@REPO@/nado_venv/bin/python @REPO@/scripts/reimburse_server.py --port 9177 --claims @HOME@/nado/private/reimburse_claims.json
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
