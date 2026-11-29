@@ -38,6 +38,13 @@ lobby = open(os.path.join(ROOT, "website", "apps.html"), encoding="utf-8").read(
 T.check("…and found from the site (operator: \"add a link on the main web page too\"): the front page's hero and footer, and the lobby",
         index.count('href="https://reimburse.nadochain.com/"') >= 2 and 'data-i18n="hero.reimb"' in index and 'slug:"reimburse"' in lobby)
 
+# the front page carries its own translations inline (window.__NADO_I18N__), not static/i18n.js: the link strings went out in
+# English only on 8ca78e1f and CI's tests/test_site_claims_match_code.py caught it
+tag = "window.__NADO_I18N__="
+inline, _ = json.JSONDecoder().raw_decode(index, index.index(tag) + len(tag))
+T.check(f"…and the front page's link reads in every language it ships ({len(inline)} besides English)",
+        len(inline) == 16 and all(inline[l].get("hero.reimb") and inline[l].get("foot.reimb") for l in inline))
+
 import reimburse as R            # noqa: E402
 import reimburse_server as S     # noqa: E402
 from aiohttp.test_utils import TestClient, TestServer   # noqa: E402
