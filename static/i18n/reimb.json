@@ -23,7 +23,16 @@
   "reimb.wallet": "Get a NADO wallet",
   "reimb.eKey": "The key does not belong to that 2022 address.",
   "reimb.eSig": "The signature does not verify.",
-  "reimb.eForm": "The claim is malformed."
+  "reimb.eForm": "The claim is malformed.",
+  "reimb.listH": "Claims so far",
+  "reimb.count": "{n} {n|one:person has|other:people have} claimed {b} of {t} NADO.",
+  "reimb.none": "No claims yet.",
+  "reimb.colOld": "2022 address",
+  "reimb.colNew": "NADO address",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Claimable now (at most)",
+  "reimb.rateLine": "Payout ratio now {r}: NADO mined a minute today ({a}) against the 2022 network's ({b}). It moves with how much NADO is bonded.",
+  "reimb.colMax": "Max claimable"
  },
  "cs": {
   "reimb.title": "Náhrada za NADO 2022",
@@ -49,7 +58,16 @@
   "reimb.wallet": "Získat peněženku NADO",
   "reimb.eKey": "Klíč nepatří k této adrese z roku 2022.",
   "reimb.eSig": "Podpis nelze ověřit.",
-  "reimb.eForm": "Nárok je chybně utvořený."
+  "reimb.eForm": "Nárok je chybně utvořený.",
+  "reimb.listH": "Dosavadní nároky",
+  "reimb.count": "{n} {n|one:osoba uplatnila|few:osoby uplatnily|many:osoby uplatnilo|other:osob uplatnilo} {b} z {t} NADO.",
+  "reimb.none": "Zatím žádné nároky.",
+  "reimb.colOld": "Adresa z roku 2022",
+  "reimb.colNew": "Adresa NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Nyní k uplatnění (nejvýše)",
+  "reimb.rateLine": "Poměr výplaty nyní {r}: NADO vytěžené za minutu dnes ({a}) proti síti z roku 2022 ({b}). Mění se podle toho, kolik NADO je vázáno.",
+  "reimb.colMax": "Nejvýše k uplatnění"
  },
  "es": {
   "reimb.title": "Reembolso de NADO 2022",
@@ -75,7 +93,16 @@
   "reimb.wallet": "Obtener un monedero NADO",
   "reimb.eKey": "La clave no pertenece a esa dirección de 2022.",
   "reimb.eSig": "La firma no se verifica.",
-  "reimb.eForm": "La reclamación está mal formada."
+  "reimb.eForm": "La reclamación está mal formada.",
+  "reimb.listH": "Reclamaciones hasta ahora",
+  "reimb.count": "{n} {n|one:persona ha reclamado|other:personas han reclamado} {b} de {t} NADO.",
+  "reimb.none": "Aún no hay reclamaciones.",
+  "reimb.colOld": "Dirección de 2022",
+  "reimb.colNew": "Dirección NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Reclamable ahora (como máximo)",
+  "reimb.rateLine": "Ratio de pago ahora {r}: NADO minados por minuto hoy ({a}) frente a la red de 2022 ({b}). Cambia según cuánto NADO está vinculado.",
+  "reimb.colMax": "Máximo reclamable"
  },
  "pt": {
   "reimb.title": "Reembolso do NADO 2022",
@@ -101,7 +128,16 @@
   "reimb.wallet": "Obter uma carteira NADO",
   "reimb.eKey": "A chave não pertence a esse endereço de 2022.",
   "reimb.eSig": "A assinatura não confere.",
-  "reimb.eForm": "A reivindicação está malformada."
+  "reimb.eForm": "A reivindicação está malformada.",
+  "reimb.listH": "Reivindicações até agora",
+  "reimb.count": "{n} {n|one:pessoa reivindicou|other:pessoas reivindicaram} {b} de {t} NADO.",
+  "reimb.none": "Ainda não há reivindicações.",
+  "reimb.colOld": "Endereço de 2022",
+  "reimb.colNew": "Endereço NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Reivindicável agora (no máximo)",
+  "reimb.rateLine": "Taxa de pagamento agora {r}: NADO minerados por minuto hoje ({a}) contra a rede de 2022 ({b}). Muda conforme quanto NADO está vinculado.",
+  "reimb.colMax": "Máximo reivindicável"
  },
  "fr": {
   "reimb.title": "Remboursement NADO 2022",
@@ -127,7 +163,16 @@
   "reimb.wallet": "Obtenir un portefeuille NADO",
   "reimb.eKey": "La clé n'appartient pas à cette adresse de 2022.",
   "reimb.eSig": "La signature ne se vérifie pas.",
-  "reimb.eForm": "La demande est mal formée."
+  "reimb.eForm": "La demande est mal formée.",
+  "reimb.listH": "Demandes à ce jour",
+  "reimb.count": "{n} {n|one:personne a réclamé|other:personnes ont réclamé} {b} sur {t} NADO.",
+  "reimb.none": "Aucune demande pour l'instant.",
+  "reimb.colOld": "Adresse de 2022",
+  "reimb.colNew": "Adresse NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Réclamable maintenant (au plus)",
+  "reimb.rateLine": "Ratio de paiement actuel {r} : NADO minés par minute aujourd'hui ({a}) contre le réseau de 2022 ({b}). Il varie selon la part de NADO engagée.",
+  "reimb.colMax": "Maximum réclamable"
  },
  "de": {
   "reimb.title": "NADO-2022-Rückerstattung",
@@ -153,7 +198,16 @@
   "reimb.wallet": "NADO-Wallet holen",
   "reimb.eKey": "Der Schlüssel gehört nicht zu dieser Adresse von 2022.",
   "reimb.eSig": "Die Signatur lässt sich nicht verifizieren.",
-  "reimb.eForm": "Der Anspruch ist fehlerhaft."
+  "reimb.eForm": "Der Anspruch ist fehlerhaft.",
+  "reimb.listH": "Bisherige Ansprüche",
+  "reimb.count": "{n} {n|one:Person hat|other:Personen haben} {b} von {t} NADO beansprucht.",
+  "reimb.none": "Noch keine Ansprüche.",
+  "reimb.colOld": "Adresse von 2022",
+  "reimb.colNew": "NADO-Adresse",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Jetzt beanspruchbar (höchstens)",
+  "reimb.rateLine": "Auszahlungsverhältnis jetzt {r}: heute pro Minute geschürfte NADO ({a}) gegenüber dem Netz von 2022 ({b}). Es ändert sich damit, wie viel NADO gebunden ist.",
+  "reimb.colMax": "Höchstens beanspruchbar"
  },
  "it": {
   "reimb.title": "Rimborso NADO 2022",
@@ -179,7 +233,16 @@
   "reimb.wallet": "Ottieni un portafoglio NADO",
   "reimb.eKey": "La chiave non appartiene a quell'indirizzo del 2022.",
   "reimb.eSig": "La firma non è valida.",
-  "reimb.eForm": "La richiesta è malformata."
+  "reimb.eForm": "La richiesta è malformata.",
+  "reimb.listH": "Richieste finora",
+  "reimb.count": "{n} {n|one:persona ha richiesto|other:persone hanno richiesto} {b} di {t} NADO.",
+  "reimb.none": "Ancora nessuna richiesta.",
+  "reimb.colOld": "Indirizzo del 2022",
+  "reimb.colNew": "Indirizzo NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Richiedibile ora (al massimo)",
+  "reimb.rateLine": "Rapporto di pagamento ora {r}: NADO minati al minuto oggi ({a}) contro la rete del 2022 ({b}). Cambia con la quota di NADO vincolata.",
+  "reimb.colMax": "Massimo richiedibile"
  },
  "ru": {
   "reimb.title": "Возмещение NADO 2022",
@@ -205,7 +268,16 @@
   "reimb.wallet": "Получить кошелёк NADO",
   "reimb.eKey": "Ключ не принадлежит этому адресу 2022 года.",
   "reimb.eSig": "Подпись не проходит проверку.",
-  "reimb.eForm": "Заявка составлена неверно."
+  "reimb.eForm": "Заявка составлена неверно.",
+  "reimb.listH": "Заявки на сегодня",
+  "reimb.count": "{n} {n|one:человек заявил|few:человека заявили|many:человек заявили|other:человека заявили} {b} из {t} NADO.",
+  "reimb.none": "Заявок пока нет.",
+  "reimb.colOld": "Адрес 2022 года",
+  "reimb.colNew": "Адрес NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Можно получить сейчас (не более)",
+  "reimb.rateLine": "Коэффициент выплаты сейчас {r}: NADO, добываемые в минуту сегодня ({a}), против сети 2022 года ({b}). Он меняется с долей связанных NADO.",
+  "reimb.colMax": "Не более к выплате"
  },
  "zh": {
   "reimb.title": "NADO 2022 补偿",
@@ -231,7 +303,16 @@
   "reimb.wallet": "获取 NADO 钱包",
   "reimb.eKey": "该密钥不属于这个 2022 地址。",
   "reimb.eSig": "签名验证失败。",
-  "reimb.eForm": "申领格式有误。"
+  "reimb.eForm": "申领格式有误。",
+  "reimb.listH": "已有的申领",
+  "reimb.count": "已有 {n} 人申领了 {t} NADO 中的 {b}。",
+  "reimb.none": "还没有申领。",
+  "reimb.colOld": "2022 地址",
+  "reimb.colNew": "NADO 地址",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "当前可申领（最多）",
+  "reimb.rateLine": "当前兑付比例 {r}：今天每分钟挖出的 NADO（{a}）对比 2022 网络（{b}）。它随质押的 NADO 数量而变化。",
+  "reimb.colMax": "最多可申领"
  },
  "ja": {
   "reimb.title": "NADO 2022 の払い戻し",
@@ -257,7 +338,16 @@
   "reimb.wallet": "NADO ウォレットを入手",
   "reimb.eKey": "この鍵はその 2022 年のアドレスのものではありません。",
   "reimb.eSig": "署名を検証できません。",
-  "reimb.eForm": "請求の形式が正しくありません。"
+  "reimb.eForm": "請求の形式が正しくありません。",
+  "reimb.listH": "これまでの請求",
+  "reimb.count": "{n} 人が {t} NADO のうち {b} を請求しました。",
+  "reimb.none": "まだ請求はありません。",
+  "reimb.colOld": "2022 年のアドレス",
+  "reimb.colNew": "NADO アドレス",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "現在請求できる額（上限）",
+  "reimb.rateLine": "現在の払い戻し比率 {r}：今日 1 分あたりに採掘される NADO（{a}）と 2022 年ネットワーク（{b}）の比。ボンドされた NADO の量で変わります。",
+  "reimb.colMax": "請求上限"
  },
  "ko": {
   "reimb.title": "NADO 2022 보상",
@@ -283,7 +373,16 @@
   "reimb.wallet": "NADO 지갑 받기",
   "reimb.eKey": "이 키는 해당 2022년 주소의 키가 아닙니다.",
   "reimb.eSig": "서명을 검증할 수 없습니다.",
-  "reimb.eForm": "청구 형식이 잘못되었습니다."
+  "reimb.eForm": "청구 형식이 잘못되었습니다.",
+  "reimb.listH": "지금까지의 청구",
+  "reimb.count": "{n}명이 {t} NADO 중 {b}를 청구했습니다.",
+  "reimb.none": "아직 청구가 없습니다.",
+  "reimb.colOld": "2022년 주소",
+  "reimb.colNew": "NADO 주소",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "지금 청구 가능 (최대)",
+  "reimb.rateLine": "현재 지급 비율 {r}: 오늘 분당 채굴되는 NADO({a}) 대 2022년 네트워크({b}). 본딩된 NADO 양에 따라 달라집니다.",
+  "reimb.colMax": "최대 청구 가능"
  },
  "ar": {
   "reimb.title": "تعويض NADO 2022",
@@ -309,7 +408,16 @@
   "reimb.wallet": "احصل على محفظة NADO",
   "reimb.eKey": "المفتاح لا يخص عنوان 2022 هذا.",
   "reimb.eSig": "التوقيع غير صالح.",
-  "reimb.eForm": "الطلب غير صحيح الصيغة."
+  "reimb.eForm": "الطلب غير صحيح الصيغة.",
+  "reimb.listH": "المطالبات حتى الآن",
+  "reimb.count": "عدد المطالِبين: {n} — بمجموع {b} من أصل {t} NADO.",
+  "reimb.none": "لا توجد مطالبات بعد.",
+  "reimb.colOld": "عنوان 2022",
+  "reimb.colNew": "عنوان NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "المبلغ القابل للمطالبة الآن (بحد أقصى)",
+  "reimb.rateLine": "نسبة الصرف الآن {r}: ما يُعدَّن من NADO في الدقيقة اليوم ({a}) مقابل شبكة 2022 ({b}). تتغير بحسب مقدار NADO المربوط.",
+  "reimb.colMax": "الحد الأقصى للمطالبة"
  },
  "hi": {
   "reimb.title": "NADO 2022 प्रतिपूर्ति",
@@ -335,7 +443,16 @@
   "reimb.wallet": "NADO वॉलेट पाएँ",
   "reimb.eKey": "यह कुंजी उस 2022 पते की नहीं है।",
   "reimb.eSig": "हस्ताक्षर सत्यापित नहीं होता।",
-  "reimb.eForm": "दावा गलत प्रारूप में है।"
+  "reimb.eForm": "दावा गलत प्रारूप में है।",
+  "reimb.listH": "अब तक के दावे",
+  "reimb.count": "{n} {n|one:व्यक्ति ने|other:लोगों ने} {t} NADO में से {b} का दावा किया है।",
+  "reimb.none": "अभी तक कोई दावा नहीं।",
+  "reimb.colOld": "2022 का पता",
+  "reimb.colNew": "NADO पता",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "अभी दावा योग्य (अधिकतम)",
+  "reimb.rateLine": "अभी भुगतान अनुपात {r}: आज प्रति मिनट माइन होने वाले NADO ({a}) बनाम 2022 नेटवर्क ({b})। यह बंधे हुए NADO की मात्रा के साथ बदलता है।",
+  "reimb.colMax": "अधिकतम दावा योग्य"
  },
  "tr": {
   "reimb.title": "NADO 2022 geri ödemesi",
@@ -361,7 +478,16 @@
   "reimb.wallet": "NADO cüzdanı edinin",
   "reimb.eKey": "Anahtar o 2022 adresine ait değil.",
   "reimb.eSig": "İmza doğrulanamıyor.",
-  "reimb.eForm": "Talep hatalı biçimde."
+  "reimb.eForm": "Talep hatalı biçimde.",
+  "reimb.listH": "Şimdiye kadarki talepler",
+  "reimb.count": "{n} kişi {t} NADO'nun {b} kadarını talep etti.",
+  "reimb.none": "Henüz talep yok.",
+  "reimb.colOld": "2022 adresi",
+  "reimb.colNew": "NADO adresi",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Şimdi talep edilebilir (en fazla)",
+  "reimb.rateLine": "Şu anki ödeme oranı {r}: bugün dakikada kazılan NADO ({a}) ile 2022 ağının ({b}) oranı. Bağlanan NADO miktarıyla değişir.",
+  "reimb.colMax": "En fazla talep edilebilir"
  },
  "id": {
   "reimb.title": "Penggantian NADO 2022",
@@ -387,7 +513,16 @@
   "reimb.wallet": "Dapatkan dompet NADO",
   "reimb.eKey": "Kunci itu bukan milik alamat 2022 tersebut.",
   "reimb.eSig": "Tanda tangan tidak valid.",
-  "reimb.eForm": "Klaim tidak berformat benar."
+  "reimb.eForm": "Klaim tidak berformat benar.",
+  "reimb.listH": "Klaim sejauh ini",
+  "reimb.count": "{n} orang telah mengklaim {b} dari {t} NADO.",
+  "reimb.none": "Belum ada klaim.",
+  "reimb.colOld": "Alamat 2022",
+  "reimb.colNew": "Alamat NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Bisa diklaim sekarang (maksimal)",
+  "reimb.rateLine": "Rasio pembayaran sekarang {r}: NADO yang ditambang per menit hari ini ({a}) dibanding jaringan 2022 ({b}). Berubah sesuai jumlah NADO yang di-bond.",
+  "reimb.colMax": "Maksimal bisa diklaim"
  },
  "vi": {
   "reimb.title": "Hoàn trả NADO 2022",
@@ -413,7 +548,16 @@
   "reimb.wallet": "Tải ví NADO",
   "reimb.eKey": "Khóa không thuộc về địa chỉ năm 2022 đó.",
   "reimb.eSig": "Chữ ký không hợp lệ.",
-  "reimb.eForm": "Yêu cầu sai định dạng."
+  "reimb.eForm": "Yêu cầu sai định dạng.",
+  "reimb.listH": "Các yêu cầu đến nay",
+  "reimb.count": "{n} người đã yêu cầu {b} trên tổng {t} NADO.",
+  "reimb.none": "Chưa có yêu cầu nào.",
+  "reimb.colOld": "Địa chỉ năm 2022",
+  "reimb.colNew": "Địa chỉ NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Có thể yêu cầu lúc này (tối đa)",
+  "reimb.rateLine": "Tỷ lệ chi trả hiện tại {r}: NADO đào được mỗi phút hôm nay ({a}) so với mạng năm 2022 ({b}). Nó thay đổi theo lượng NADO đang được bond.",
+  "reimb.colMax": "Tối đa có thể yêu cầu"
  },
  "pl": {
   "reimb.title": "Zwrot NADO 2022",
@@ -439,6 +583,15 @@
   "reimb.wallet": "Zdobądź portfel NADO",
   "reimb.eKey": "Klucz nie należy do tego adresu z 2022 roku.",
   "reimb.eSig": "Podpis się nie weryfikuje.",
-  "reimb.eForm": "Roszczenie ma błędny format."
+  "reimb.eForm": "Roszczenie ma błędny format.",
+  "reimb.listH": "Dotychczasowe roszczenia",
+  "reimb.count": "{n} {n|one:osoba zgłosiła|few:osoby zgłosiły|many:osób zgłosiło|other:osoby zgłosiło} {b} z {t} NADO.",
+  "reimb.none": "Na razie brak roszczeń.",
+  "reimb.colOld": "Adres z 2022 roku",
+  "reimb.colNew": "Adres NADO",
+  "reimb.colBal": "NADO",
+  "reimb.maxLbl": "Do odebrania teraz (najwyżej)",
+  "reimb.rateLine": "Obecny współczynnik wypłaty {r}: NADO wydobywane na minutę dziś ({a}) wobec sieci z 2022 roku ({b}). Zmienia się wraz z ilością związanych NADO.",
+  "reimb.colMax": "Najwyżej do odebrania"
  }
 }

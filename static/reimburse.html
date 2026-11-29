@@ -17,7 +17,9 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   .wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
-  h1{font-size:22px;margin:0 0 6px}
+  /* the title alone (it names NADO 2022 itself), clear of the language picker i18n.js puts in the top corner */
+  h1{font-size:22px;margin:0 0 6px;padding-right:130px;color:var(--accent2)}
+  [dir=rtl] h1{padding-right:0;padding-left:130px}
   h1 .a{color:var(--accent2)}
   a{color:var(--accent2)}
   .lead{color:var(--dim);font-size:16px;margin:8px 0 16px}
@@ -42,12 +44,16 @@
   .dim{color:var(--dim)}
   .hide{display:none}
   footer{color:var(--faint);font-size:13px;text-align:center;margin-top:22px}
+  /* a claim: was -> is, then its balance and max claimable — stacked, so 50-char addresses fit a phone */
+  .row{border-top:1px solid var(--border);padding:8px 0;font:12.5px/1.5 var(--mono);word-break:break-all}
+  .row .k{color:var(--faint);font-family:system-ui,sans-serif;font-size:12px}
+  .row .amt{font-family:system-ui,sans-serif;color:var(--dim)}
   footer a{margin:0 8px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>NADO <span class="a">2022</span> <span data-i18n="reimb.title">NADO 2022 reimbursement</span></h1>
+  <h1 data-i18n="reimb.title">NADO 2022 reimbursement</h1>
   <p class="lead" data-i18n="reimb.lead">If you held NADO on the 2022 network, claim it here. Your 2022 key proves the address is yours; the treasury repays the address you name after the distribution is voted on.</p>
 
   <div class="card safe">
@@ -67,12 +73,21 @@
       <div id="old" class="val"></div>
       <label data-i18n="reimb.balLbl">Held at the end of the 2022 network</label>
       <div class="val big"><span id="bal"></span> NADO</div>
+      <label data-i18n="reimb.maxLbl">Claimable now (at most)</label>
+      <div class="val big"><span id="max">—</span> NADO</div>
       <p id="prev" class="msg dim hide"></p>
       <label for="new" data-i18n="reimb.newLbl">Your NADO address to be repaid</label>
       <input id="new" autocomplete="off" spellcheck="false" data-i18n-ph="reimb.newPh" placeholder="Copy it from your NADO wallet">
       <button id="go" disabled data-i18n="reimb.sign">Sign and submit the claim</button>
       <p id="out" class="msg hide"></p>
     </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="reimb.listH">Claims so far</h2>
+    <p id="rate" class="dim"></p>
+    <p id="count"></p>
+    <div id="list"></div>
   </div>
 
   <p class="dim" data-i18n="reimb.how">Repayment is made manually from the treasury after the distribution is voted on. The list of claims is public.</p>

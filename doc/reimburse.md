@@ -17,6 +17,20 @@ publishes them.
 The signed message, word for word: `NADO 2022 reimbursement claim\nold: <2022 address>\nnew: <NADO address>`.
 A later valid claim for the same 2022 address replaces the earlier one, so a holder can change the address to be repaid.
 
+## What a claim is worth
+
+**Max claimable = the 2022 balance × (NADO mined a minute today ÷ NADO mined a minute on the 2022 network)** — operator
+2026-11-29: "decided by nado mined per minute in protocol core", today's **actual** rate against 2022's maximum.
+
+- **Today:** the chain's newest block reward (`BASE_SUBSIDY` × the bond-elastic multiplier, `ops/block_ops.get_block_reward`)
+  × 60 / `protocol.BLOCK_TIME`. It moves with how much NADO is bonded: on 2026-11-29 the reward was 0.0194 NADO a 6 s block,
+  0.194 a minute.
+- **2022:** its `get_block_reward` cap, 0.5 NADO a block, one block every 60 s (git `3a5dd344`) — 0.5 NADO a minute.
+
+So on 2026-11-29 the ratio was 0.388. The service reads the reward from the local node at most every 5 minutes; with the
+node unreachable it shows no ratio rather than a guess. Each claim's max claimable, and the total, are in the public list —
+the figure the vote and the treasury start from.
+
 ## The 2022 formats
 
 From the 2022 code (git `3a5dd344`: `Curve25519.py`, `address.py`, `hashing.py`): a key is a raw Ed25519 seed; an address is

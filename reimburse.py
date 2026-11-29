@@ -138,6 +138,25 @@ def nado(raw: int) -> str:
     return f"{raw // RAW}.{raw % RAW:010d}".rstrip("0").rstrip(".")
 
 
+# ---- the payout ratio ------------------------------------------------------------------------------------------------
+# MAX CLAIMABLE = the 2022 balance x (NADO mined a minute today / NADO mined a minute on the 2022 network) — operator
+# 2026-11-29: "decided by nado mined per minute in protocol core", today's ACTUAL rate against 2022's maximum, so the ratio
+# moves with how much NADO is bonded. Today: the chain's current block reward (BASE_SUBSIDY x the bond-elastic multiplier,
+# ops/block_ops.get_block_reward) x 60 / protocol.BLOCK_TIME. 2022: block_ops.get_block_reward's reward_cap, 5,000,000,000
+# raw (0.5 NADO) a block, one block every 60 s (memserver.block_time; git 3a5dd344) — 0.5 NADO a minute.
+RATE_2022_RAW_PER_MIN = 5_000_000_000
+
+
+def rate_today_raw_per_min(block_reward_raw: int, block_time_s: int) -> int:
+    """NADO (raw) minted a minute today at the current block reward."""
+    return block_reward_raw * 60 // block_time_s
+
+
+def max_claimable(balance_raw: int, today_raw_per_min: int) -> int:
+    """The most a 2022 balance can be repaid (raw), at today's rate against 2022's — exact integers, rounded down."""
+    return balance_raw * today_raw_per_min // RATE_2022_RAW_PER_MIN
+
+
 # ---- the claims ------------------------------------------------------------------------------------------------------
 def message(old: str, new: str) -> bytes:
     return MESSAGE.format(old=old, new=new).encode()
@@ -192,9 +211,18 @@ class Claims:
     def get(self, old):
         return self.rows.get(old)
 
-    def summary(self):
+    def summary(self, today_raw_per_min=None):
+        """The public list: every claim (2022 address, NADO address, balance, and its max claimable when today's rate
+        is known), the count and the totals."""
         rows = sorted(self.rows.values(), key=lambda r: -r["balance_raw"])
         claimed = sum(r["balance_raw"] for r in rows)
         total = sum(snapshot().values())
-        return {"claims": [dict(r, balance=nado(r["balance_raw"])) for r in rows], "count": len(rows),
-                "accounts": len(snapshot()), "claimed": nado(claimed), "snapshot_total": nado(total)}
+        rate = today_raw_per_min
+        out = {"claims": [dict(r, balance=nado(r["balance_raw"]),
+                               max_claimable=None if rate is None else nado(max_claimable(r["balance_raw"], rate))) for r in rows],
+               "count": len(rows), "accounts": len(snapshot()), "claimed": nado(claimed), "snapshot_total": nado(total),
+               "rate_2022_per_min": nado(RATE_2022_RAW_PER_MIN),
+               "rate_today_per_min": None if rate is None else nado(rate),
+               "ratio": None if rate is None else f"{rate / RATE_2022_RAW_PER_MIN:.4f}",
+               "max_claimable_total": None if rate is None else nado(sum(max_claimable(r["balance_raw"], rate) for r in rows))}
+        return out

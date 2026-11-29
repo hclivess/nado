@@ -43,5 +43,10 @@ ok(codes.every((c) => srv.includes(`("${c}", `)) && codes.every((c) => new RegEx
 // 5. a key pasted while the page was still loading is read when the page script starts (a Polish browser, 2026-11-29: the
 // module runs after the 10 MB i18n.js, and a key pasted before it fired no listener)
 ok(/if \(\$\("key"\)\.value\.trim\(\)\) onKey\(\)/.test(code), "5. a key pasted before the page script ran is read as soon as it runs");
+// 6. the public list (operator: how many claimed, their address was + is, and their max claimable): built from the server's
+// list as text nodes only — no innerHTML anywhere on the page — the count in the language's plural forms
+ok(/async function loadList\(\)/.test(code) && /fetch\("\/reimburse\/claims"\)/.test(code) && !/innerHTML/.test(code)
+   && /t\("reimb\.count", "\{n\} \{n\|one:person has\|other:people have\}/.test(code) && /c\.old\)/.test(code) && /c\.new\)/.test(code) && /c\.max_claimable/.test(code),
+   "6. the page lists every claim — the count in plural forms, 2022 address, NADO address, max claimable — as text, never HTML");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

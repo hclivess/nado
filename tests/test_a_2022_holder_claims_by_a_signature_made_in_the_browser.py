@@ -91,4 +91,16 @@ s = C2.summary()
 T.check(f"…and the public list adds up: {s['count']} claim, {s['claimed']} NADO of {s['snapshot_total']}",
         s["count"] == 1 and s["claimed"] == "12345" and s["claims"][0]["balance"] == "12345")
 T.check("…written atomically (no half file left beside it)", not os.path.exists(path + ".tmp"))
+# 6. THE PAYOUT RATIO (operator 2026-11-29: "decided by nado mined per minute in protocol core" — today's actual rate against
+# the 2022 network's maximum): today's block reward 0.0194 NADO (BASE_SUBSIDY x the bond-elastic multiplier, measured on the
+# chain that day) every 6 s is 0.194 a minute; 2022's cap was 0.5 NADO a 60 s block — a ratio of 0.388
+rate = R.rate_today_raw_per_min(194_000_000, 6)
+T.check("6. today's rate is the block reward x 60 / BLOCK_TIME, 2022's the 0.5 NADO cap a minute",
+        rate == 1_940_000_000 and R.RATE_2022_RAW_PER_MIN == 5_000_000_000 and R.nado(rate) == "0.194")
+T.check(f"…and the most a balance can be repaid is its 2022 balance x 0.388, rounded down (777 NADO -> {R.nado(R.max_claimable(777 * R.RAW, rate))})",
+        R.max_claimable(777 * R.RAW, rate) == 3_014_760_000_000 and R.max_claimable(1, rate) == 0)
+s2 = C2.summary(rate)
+T.check(f"…shown in the public list beside each claim, with the ratio and the total ({s2['ratio']}, {s2['max_claimable_total']} NADO)",
+        s2["ratio"] == "0.3880" and s2["claims"][0]["max_claimable"] == "4789.86" and s2["max_claimable_total"] == "4789.86"
+        and C2.summary()["ratio"] is None and C2.summary()["claims"][0]["max_claimable"] is None)
 T.done("ALL PASS — a 2022 holder claims by a signature made in the browser")

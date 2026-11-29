@@ -7,7 +7,8 @@ machine, behind nginx, so the node carries none of it and removing it changes no
   2. it serves the claim page at / and exactly the five files the page loads — nothing else of static/, no traversal;
   3. over HTTP, the whole claim: a lookup, a claim signed by the 2022 key accepted and recorded, a refusal with its code for
      each bad claim, the public list adding up;
-  4. per-IP limits: the 11th claim in a minute is turned away.
+  4. per-IP limits: the 11th claim in a minute is turned away;
+  5. the payout at today's rate (a stand-in node's block reward), and none shown when the node cannot be reached.
 Run: python3 tests/test_the_reimbursement_site_runs_apart_from_the_node.py
 """
 import _harness
@@ -43,7 +44,13 @@ claims_path = os.path.join(HOME, "private", "reimburse_claims.json")
 
 
 async def walk():
-    client = TestClient(TestServer(S.make_app(claims_path)))
+    # a stand-in node: its newest block's reward is 0.0194 NADO, as the chain's was that day
+    from aiohttp import web as W
+    node = W.Application()
+    node.add_routes([W.get("/get_latest_block", lambda r: W.json_response({"block_number": 1, "block_reward": 194_000_000}))])
+    node_srv = TestServer(node)
+    await node_srv.start_server()
+    client = TestClient(TestServer(S.make_app(claims_path, f"http://127.0.0.1:{node_srv.port}")))
     await client.start_server()
     try:
         # 2
@@ -60,7 +67,8 @@ async def walk():
         v = V[0]
         r = await client.get("/reimburse/lookup", params={"old": v["address"]})
         j = await r.json()
-        T.check("3. a lookup gives the 2022 address's balance and no claim yet", r.status == 200 and j["balance"] == "777" and j["claim"] is None, j)
+        T.check("3. a lookup gives the 2022 address's balance, no claim yet, and the most it can be repaid at today's rate (x 0.388)",
+                r.status == 200 and j["balance"] == "777" and j["claim"] is None and j["max_claimable"] == "301.476", j)
         good = {"old": v["address"], "new": NEW, "public_key": v["public_key"], "signature": v["signature"]}
         r = await client.post("/reimburse/claim", data=json.dumps(good))
         j = await r.json()
@@ -74,7 +82,9 @@ async def walk():
         T.check(f"…each bad claim refused with its code ({', '.join(w for w, _, _ in codes)})", all(s == 403 or (w == "form" and s in (400, 403)) for w, s, _ in codes) and all(w == c for w, _, c in codes), codes)
         r = await client.get("/reimburse/claims")
         j = await r.json()
-        T.check(f"…and the public list adds up ({j['count']} claim, {j['claimed']} NADO)", j["count"] == 1 and j["claimed"] == "777" and j["claims"][0]["old"] == v["address"])
+        T.check(f"…and the public list shows who claimed — 2022 address, NADO address — with the ratio and max claimable ({j['count']} claim, {j['claimed']} NADO, x {j['ratio']})",
+                j["count"] == 1 and j["claimed"] == "777" and j["claims"][0]["old"] == v["address"] and j["claims"][0]["new"] == NEW
+                and j["ratio"] == "0.3880" and j["claims"][0]["max_claimable"] == "301.476" and j["rate_today_per_min"] == "0.194")
         T.check("…kept on disk", json.load(open(claims_path))[v["address"]]["new"] == NEW)
         # 4
         S._hits.clear()
@@ -82,6 +92,11 @@ async def walk():
         for _ in range(11):
             statuses.append((await client.post("/reimburse/claim", data=json.dumps(good), headers={"X-Real-IP": "203.0.113.9"})).status)
         T.check(f"4. the 11th claim in a minute from one IP is turned away ({statuses[-1]})", statuses[:10] == [200] * 10 and statuses[10] == 429, statuses)
+        # 5. the node unreachable: no rate, and no made-up payout
+        await node_srv.close()
+        S._rate.update(at=0.0, raw=None)
+        j = await (await client.get("/reimburse/claims")).json()
+        T.check("5. with the node unreachable the list shows no ratio and no max claimable — never a guess", j["ratio"] is None and j["claims"][0]["max_claimable"] is None, j)
     finally:
         await client.close()
 
