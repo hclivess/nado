@@ -40,5 +40,8 @@ ok(/const claim = await signClaim\(priv, \$\("new"\)\.value\.trim\(\)\);[^\n]*\n
 const codes = ["notIn", "badNew", "key", "sig", "form"], srv = readFileSync(join(ROOT, "reimburse.py"), "utf8");
 ok(codes.every((c) => srv.includes(`("${c}", `)) && codes.every((c) => new RegExp(`\\b${c}: t\\("reimb\\.`).test(code)),
    `4. each refusal code the server sends (${codes.join(", ")}) is shown as its own translated line`);
+// 5. a key pasted while the page was still loading is read when the page script starts (a Polish browser, 2026-11-29: the
+// module runs after the 10 MB i18n.js, and a key pasted before it fired no listener)
+ok(/if \(\$\("key"\)\.value\.trim\(\)\) onKey\(\)/.test(code), "5. a key pasted before the page script ran is read as soon as it runs");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

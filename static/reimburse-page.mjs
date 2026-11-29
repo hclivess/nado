@@ -30,6 +30,10 @@ function onNew() {
 }
 $("key").addEventListener("input", onKey);
 $("new").addEventListener("input", onNew);
+// A KEY PASTED BEFORE THIS MODULE RAN IS READ NOW (2026-11-29, a Polish browser walking the public page): a module runs only
+// after i18n.js (10 MB) is loaded, so a key pasted while the page was still loading fired no listener and the page sat
+// silent — it read in English only because English loaded first
+if ($("key").value.trim()) onKey().then(() => { if ($("new").value.trim()) onNew(); });
 $("go").addEventListener("click", async () => {
   $("go").disabled = true;
   show($("out"), t("reimb.signing", "Signing in this page…"), "dim");
