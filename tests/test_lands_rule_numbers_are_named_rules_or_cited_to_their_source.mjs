@@ -25,8 +25,11 @@ ok(/PACE_MPS, PACE_SLACK, PACE_DT_MAX = [^\n]*\n# \(#170: GAME RULES, not measur
 ok(/FLY_FAST = 60;\s+\/\/ \(#170: FLY and FLY_FAST are GAME RULES/.test(page), "…and so is the page's free-flight speed");
 ok(/SOURCED \(#170\): True Wind's js\/gfx\.js \(github\.com\/hclivess\/truewind\) AUTO = \{ slow: 26, fast: 15\.5, down: 3, up: 12,/.test(gfxSrc), "3. the governor cites True Wind's AUTO with its numbers");
 const frame = 1000 / 60;
-ok(Math.abs(G.GOV.slowK - 26 / frame) < 0.01 && Math.abs(G.GOV.fastK - 15.5 / frame) < 0.01 && G.GOV.downS === 3 && G.GOV.upS === 12 && G.GOV.holdS === 4 && G.GOV.helpK === 0.9 && G.GOV.noDownS === 60,
-  `…and its numbers are the source's: slowK ${G.GOV.slowK} ≈ 26/16.7 = ${(26 / frame).toFixed(3)}, fastK ${G.GOV.fastK} ≈ 15.5/16.7 = ${(15.5 / frame).toFixed(3)}, down 3 s, up 12 s, hold 4 s, gain 0.9, futile 60 s`);
+ok(Math.abs(G.GOV.slowK - 26 / frame) < 0.01 && Math.abs(G.GOV.fastK - 15.5 / frame) < 0.01 && G.GOV.downS === 3 && G.GOV.upS === 12 && G.GOV.helpK === 0.9 && G.GOV.noDownS === 60,
+  `…and its numbers are the source's: slowK ${G.GOV.slowK} ≈ 26/16.7 = ${(26 / frame).toFixed(3)}, fastK ${G.GOV.fastK} ≈ 15.5/16.7 = ${(15.5 / frame).toFixed(3)}, down 3 s, up 12 s, gain 0.9, futile 60 s`);
+// (holdS left the source's hold 4 s on 2026-11-29 — a step here rebuilds every chunk, and real players' traces showed the
+// rebuild judged as a failed step: it is named this game's rule beside its reason, and is longer than the source's)
+ok(G.GOV.holdS > 4 && /win, noUpS and holdS are this game's rules \(holdS 10 s, not its hold 4 s:/.test(gfxSrc), `…save holdS (${G.GOV.holdS} s), named this game's rule with its reason`);
 // 4. hunting, flight and farming (the rest of #170)
 const H = R.hunting, research = "/root/land-research/hunting/";
 ok(/SOURCED: ballistics\.draw 45 m\/s is a hunting bow's arrow — a yew self bow's measured 47\.23 m\/s \(land research hunting\/wikipedia-English_longbow l\.74\)/.test(H.about) && H.ballistics.draw === 45,

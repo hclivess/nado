@@ -48,8 +48,9 @@ export function pickPreset(measured, target) {
 // for noDownS; a step up that came out slow is taken back and no step up is tried for noUpS.
 // SOURCED (#170): True Wind's js/gfx.js (github.com/hclivess/truewind) AUTO = { slow: 26, fast: 15.5, down: 3, up: 12,
 // hold: 4, gain: 0.9, futile: 60 } at its 60 fps target — 26 and 15.5 ms are 1.56 and 0.93 of a 16.7 ms frame, which slowK
-// and fastK carry as shares of this device's own budget; downS, upS, holdS, helpK and noDownS are its down, up, hold, gain
-// and futile. win and noUpS are this game's rules.
+// and fastK carry as shares of this device's own budget; downS, upS, helpK and noDownS are its down, up, gain and futile.
+// win, noUpS and holdS are this game's rules (holdS 10 s, not its hold 4 s: a step here rebuilds every chunk, and judged at
+// 4 s the rebuild's stall read as a step that did not help — real players' traces, 2026-11-29, below).
 // A FUTILE STEP WAITS TWICE AS LONG EACH TIME (2026-11-24, a real player's perf trace): a page slow for something other
 // than graphics stepped High → Medium, was taken back, and tried again every minute for twenty minutes — and every step
 // rebuilds the shadows, the post pipeline and the chunks, so each futile try was itself a stall of the frames it was
