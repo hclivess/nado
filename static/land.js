@@ -1521,7 +1521,9 @@ async function bakeForest() {
   // (2.6, 1.75, 1.1, was 2.0, 1.25, 0.75 — 2026-11-25, the vale's wood like for like against the shot's near wood (50, 63, 37):
   // it measured (17, 27, 8) and (27, 47, 17), clouds and shadows off alike — its own colour, not a shadow; now (26, 43, 14) and
   // (31, 58, 20). The shot's remaining blue is its air's haze at that range, which stays as clear as the operator asked)
-  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(2.6, 1.75, 1.1));
+  // (÷ LEAF_WARM: the cards' pictures are baked through the near leaves' material, which warms them — taken back out here,
+  // or the far woods turned autumn orange, 2026-11-29)
+  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(2.6 / LEAF_WARM[0], 1.75 / LEAF_WARM[1], 1.1 / LEAF_WARM[2]));
   // (TSL.mix(a, b, t) written out: the chained x.mix(a, b) is mix(a, b, x) — x the factor — and read as mix(x, a, b) it
   // painted every card with its own colour as the factor)
   const underShade = TSL.mix(TSL.mix(TSL.vec3(...UNDER_COL), lit.mul(UNDER_SHADE), 0.5), lit, TSL.smoothstep(UNDER_FROM, UNDER_TO, overRoot));
@@ -5223,7 +5225,7 @@ function waterMaterial() {
   m.opacityNode = TSL.float(0.78).add(fres.mul(0.2));
   return m;
 }
-const LEAF_LIT = 1.35;                         // a crown's leaves against their painted colour (see treeMaterials)
+const LEAF_LIT = 1.35, LEAF_WARM = [2.4, 1.05, 1.3];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
   // a slow sway with a gusting second rhythm, biased downwind; each tree on its own phase
@@ -5241,7 +5243,11 @@ function treeMaterials() {
   // x LEAF_LIT (2026-11-25): beside the Chlorophyll shot's near wood (50, 63, 37) the vale's wood of near models measured
   // (30, 57, 21) and (27, 47, 10) — its own colour, with clouds and sun shadows off alike; at 1.35, (36, 69, 22) / (32, 55, 11),
   // greener and no paler, the near bushes (another material) unchanged
-  leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT));
+  // x LEAF_WARM (2026-11-29, operator: "Trees still"): our near crowns measured red 0.36 of their green, an emerald, beside the
+  // shot's olive meadow trees at 0.83; warmed (with the crowns' own shade moved to their sunlit surface, land-trees.js
+  // crownShade), 0.50 and a light spread 57 -> 65 (the shot's 81), no top washed out. The far cards are baked through this
+  // material: matForest divides LEAF_WARM back out, so the far woods keep the colour they were measured to.
+  leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));
   leaves.opacityNode = s.a;
   leaves.maskShadowNode = s.a.greaterThan(0.42);             // the shadow of the leaves, not of their cards (see matForest)
   // lit through (LEAF_THROUGH): the sun's light through the card, DIFFUSELY — a leaf scatters what it lets through, so a

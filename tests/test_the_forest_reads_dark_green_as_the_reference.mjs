@@ -21,14 +21,16 @@ ok(bake && Number(bake[1]) < 2, `the far trees' pictures are baked under a light
 // 3. under the sky's blue fill the far cards and the canopy read grey-green (72, 86, 76): both carry almost no blue
 // (2.6, 1.75, 1.1, was 2.0, 1.25, 0.75 — 2026-11-25: like for like against the shot's near wood (50, 63, 37) the vale's wood
 // measured (17, 27, 8) / (27, 47, 17), clouds and sun shadows off alike; now (26, 43, 14) / (31, 58, 20))
-ok(page.includes("const lit = s.rgb.mul(TSL.attribute(\"color\", \"vec3\")).mul(TSL.vec3(2.6, 1.75, 1.1));") && page.includes("m.colorNode = shadeByClouds(underShade);"),   // (lit, then its foot in the canopy's shade, 2026-11-23)
+ok(page.includes("const lit = s.rgb.mul(TSL.attribute(\"color\", \"vec3\")).mul(TSL.vec3(2.6 / LEAF_WARM[0], 1.75 / LEAF_WARM[1], 1.1 / LEAF_WARM[2]));") && page.includes("m.colorNode = shadeByClouds(underShade);"),   // (lit, then its foot in the canopy's shade, 2026-11-23)
   "the far cards' pictures are lit toward the shot's wood (red x2.6, green x1.75, blue x1.1), measured against the reference with the clouds off");
 const cv = page.match(/m\.colorNode = shadeByClouds\(TSL\.vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)\.mul\(TSL\.attribute\("color", "vec3"\)\)\);/);
 ok(cv && Number(cv[3]) < Number(cv[2]) * 0.2 && Number(cv[1]) <= Number(cv[2]) * 1.2, `the canopy is a dark olive with almost no blue (${cv && cv.slice(1).join(", ")})`);
 // the near crowns' leaves lit LEAF_LIT x their painted colour (2026-11-25: the vale's wood of near models measured (30, 57, 21)
 // against the shot's near wood (50, 63, 37), clouds and shadows off alike; at 1.35, (36, 69, 22) — greener, no paler)
-{ const m = /const LEAF_LIT = ([\d.]+);/.exec(page);
-  ok(!!m && +m[1] >= 1.2 && +m[1] <= 1.5 && page.includes('leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT));'),
-    `a near crown's leaves are lit ${m ? m[1] : "?"}x their painted colour (1.2-1.5: the shot's wood, not a pale lime)`); }
+// (then x LEAF_WARM, 2026-11-29: the near crowns red 0.36 of their green -> 0.50, beside the shot's meadow trees at 0.83 — and
+// the far cards, baked through the same material, divide it back out so the far woods keep the (2.6, 1.75, 1.1) measured above)
+{ const m = /const LEAF_LIT = ([\d.]+), LEAF_WARM = \[([\d.]+), ([\d.]+), ([\d.]+)\];/.exec(page);
+  ok(!!m && +m[1] >= 1.2 && +m[1] <= 1.5 && +m[2] > 1.5 * +m[3] && page.includes('leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));'),
+    `a near crown's leaves are lit ${m ? m[1] : "?"}x their painted colour (1.2-1.5: the shot's wood, not a pale lime), warmed ${m ? m.slice(2).join(", ") : "?"} toward the shot's olive`); }
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

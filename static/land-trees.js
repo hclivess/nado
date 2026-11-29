@@ -65,6 +65,34 @@ function tube(b, pts, rad, sides, sway, tile, tint) {
   }
 }
 
+// A CROWN IS A VOLUME IN ITS OWN SHADE (2026-11-29, operator: "Trees still", beside the Chlorophyll shot): its crowns are
+// masses with sunlit tops and outer leaves over dark interiors and undersides; ours lit every card alike, interior and
+// underside as bright as the top — an even green cluster of cards. Each leaf vertex now takes the light that reaches into
+// the crown: its depth in the crown's ellipsoid (the leaves' own centre and spread; 0 at the heart, ~1 at the surface) and
+// its height in it. Baked once into the model's colour, so it costs nothing a frame, and the far cards' pictures (baked from
+// these models) carry it too. CROWN_SHADE: [the heart's light, the depth from which a leaf is fully lit, the underside's].
+export const CROWN_SHADE = [0.42, 0.9, 0.72];
+function crownShade(leaves) {
+  const P = leaves.pos, n = leaves.n;
+  if (n < 8) return;
+  let cx = 0, cy = 0, cz = 0, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
+  cx /= n; cy /= n; cz /= n;
+  let rh = 1e-6, rz = 1e-6;
+  for (let i = 0; i < n; i++) { rh = Math.max(rh, Math.hypot(P[i * 3] - cx, P[i * 3 + 1] - cy)); rz = Math.max(rz, Math.abs(P[i * 3 + 2] - cz)); }
+  const [heart, full, under] = CROWN_SHADE, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const K = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const dn = Math.hypot((P[i * 3] - cx) / rh, (P[i * 3 + 1] - cy) / rh, (P[i * 3 + 2] - cz) / rz), up = (P[i * 3 + 2] - z0) / Math.max(1e-6, z1 - z0);
+    K[i] = (heart + (1 - heart) * sm(0.25, full, dn)) * (under + (1 - under) * sm(0, 0.7, up));
+  }
+  // (normalised to the crown's median: the light is moved from its heart to its sunlit surface, not taken away — darkened
+  // alone, the crowns measured darker still beside the shot's bright meadow trees, 2026-11-29)
+  const med = Float32Array.from(K).sort()[n >> 1] || 1;
+  // (the sunlit surface capped at 1.25 x the median: uncapped, 1.43 washed a crown's top out to pale grey under the sun)
+  for (let i = 0; i < n; i++) { const k = Math.min(1.25, K[i] / med); leaves.col[i * 3] *= k; leaves.col[i * 3 + 1] *= k; leaves.col[i * 3 + 2] *= k; }
+}
+
 /** A leaf card: centre c, its in-plane axes ax (along u, half-width) and ay (along v, half-height). The normal leans
  *  toward `out` (away from the crown's centre), which lights a crown as a soft volume instead of flat cards. */
 function card(b, c, ax, ay, tile, out, sway, tint) {
@@ -165,6 +193,7 @@ function grownModel(kind, H0, R, lod) {
   // a conifer's leader: the trunk's tip in needles, so no bare pole stands above the crown
   if (A.sprays) cluster(leaves, R, stems[0].pts[stems[0].pts.length - 1], 0.45, A.tile, add(stems[0].pts[stems[0].pts.length - 1], [0, 0, -1]), 0.1, [1, 1, 1]);
   reachNow = REACH;
+  crownShade(leaves);
   return { bark, leaves };
 }
 

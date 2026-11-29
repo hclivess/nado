@@ -126,4 +126,18 @@ ok(a1.foliage.wind && a1.foliage.wind.some((w, i) => i % 4 !== 3 && w !== 0), "l
 }
 
 if (fails) { console.log(`${fails} FAILURES`); process.exit(1); }
+// A CROWN IS A VOLUME IN ITS OWN SHADE (2026-11-29, operator: "Trees still"): each leaf vertex carries the light that reaches into
+// its crown — its depth in the crown's ellipsoid and its height in it — moved from the heart to the sunlit surface (normalised to
+// the median, the surface capped at 1.25x): a broadleaf's leaves 0.65 at the heart to 1.25 at the surface, not all alike
+{
+  const T2 = await import(join(ROOT, "static", "land-trees.js"));
+  for (const [k, h] of [["broadleaf", 4], ["birch", 6], ["conifer", 7]]) {
+    const m = T2.treeModel(k, h, 7919, 0), c = [];
+    for (let i = 0; i < m.leaves.n; i++) c.push(m.leaves.col[i * 3 + 1]);
+    c.sort((a, b) => a - b);
+    const p10 = c[Math.floor(c.length * 0.1)], p50 = c[c.length >> 1], p90 = c[Math.floor(c.length * 0.9)];
+    ok(p10 < 0.8 * p50 && p90 > 1.1 * p50 && Math.max(...c) <= 1.25 * 1.3 + 1e-6 && Math.abs(p50 - 1) < 0.25,
+       `a ${k}'s crown is lit by depth: its leaves ${p10.toFixed(2)} (p10) / ${p50.toFixed(2)} / ${p90.toFixed(2)} (p90), the surface brightest, none washed out`);
+  }
+}
 console.log("ALL PASS");
