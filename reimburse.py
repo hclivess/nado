@@ -27,7 +27,12 @@ import time
 
 SNAPSHOT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "doc", "previous-network-snapshot.md")
 RAW = 10_000_000_000                                   # 1 NADO in raw units, the 2022 ledger's as today's
-MESSAGE = "NADO 2022 reimbursement claim\nold: {old}\nnew: {new}"   # what the holder signs, word for word
+MESSAGE = "NADO 2022 reimbursement claim\nold: {old}\nnew: {new}\nat: {at}"   # what the holder signs, word for word
+# A CLAIM CARRIES THE TIME IT WAS SIGNED (2026-11-29, operator: "make sure that there is no way to abuse the system"). Without
+# it a signature was valid forever, and the public list publishes every signature: when a holder changed the address to be
+# repaid, anyone could resubmit the OLD signature and switch the payout back. Now a claim is taken only within FRESH_S of its
+# own time and only if newer than the claim it replaces, so a published signature cannot be replayed.
+FRESH_S = 600
 
 
 # ---- Ed25519 verification, RFC 8032 §5.1.7 (pure Python; the reference algorithm) -------------------------------------
@@ -158,19 +163,22 @@ def max_claimable(balance_raw: int, today_raw_per_min: int) -> int:
 
 
 # ---- the claims ------------------------------------------------------------------------------------------------------
-def message(old: str, new: str) -> bytes:
-    return MESSAGE.format(old=old, new=new).encode()
+def message(old: str, new: str, at: int) -> bytes:
+    return MESSAGE.format(old=old, new=new, at=int(at)).encode()
 
 
-def check(claim: dict, valid_new):
+def check(claim: dict, valid_new, now=None, prev=None):
     """(error or None, the normalised claim): `claim` = {old, new, public_key, signature} (hex); `valid_new(address)` says
-    whether `new` is a NADO address the treasury can pay. An error is (code, message): the page shows the code's own
-    translation (static/i18n/reimb.json), the message is for everyone else."""
+    whether `new` is a NADO address the treasury can pay; `prev` the claim this one would replace (or None); `now` the time.
+    An error is (code, message): the page shows the code's own translation (static/i18n/reimb.json), the message is for
+    everyone else."""
+    now = int(time.time()) if now is None else int(now)
     try:
         old, new = str(claim["old"]).strip(), str(claim["new"]).strip()
         pub, sig = str(claim["public_key"]).strip().lower(), str(claim["signature"]).strip().lower()
-    except (KeyError, TypeError):
-        return ("form", "a claim needs old, new, public_key and signature"), None
+        at = int(claim["at"])
+    except (KeyError, TypeError, ValueError):
+        return ("form", "a claim needs old, new, public_key, signature and at"), None
     if not re.fullmatch(r"[0-9a-f]{64}", pub) or not re.fullmatch(r"[0-9a-f]{128}", sig):
         return ("form", "the public key or signature is not hex of the right length"), None
     if old not in snapshot():
@@ -179,9 +187,14 @@ def check(claim: dict, valid_new):
         return ("key", "the public key does not belong to that 2022 address"), None
     if not valid_new(new):
         return ("badNew", "the new address is not a valid NADO address"), None
-    if not ed25519_verify(bytes.fromhex(pub), message(old, new), bytes.fromhex(sig)):
+    if not ed25519_verify(bytes.fromhex(pub), message(old, new, at), bytes.fromhex(sig)):
         return ("sig", "the signature does not verify — the claim was not signed by that address's key"), None
-    return None, {"old": old, "new": new, "public_key": pub, "signature": sig, "balance_raw": snapshot()[old]}
+    # INVARIANT (replay): checked AFTER the signature, so the time judged is the one the key signed
+    if abs(now - at) > FRESH_S:
+        return ("stale", "the claim was signed too long ago (or the device clock is wrong) — sign it again"), None
+    if prev is not None and at <= int(prev.get("signed_at", 0)):
+        return ("stale", "a newer claim for this address is already recorded"), None
+    return None, {"old": old, "new": new, "public_key": pub, "signature": sig, "signed_at": at, "balance_raw": snapshot()[old]}
 
 
 class Claims:

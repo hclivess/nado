@@ -12,7 +12,9 @@ receives the public key, the two addresses and the signature — never the key. 
   4. a claim is recorded only when every part holds — a key of that address, a signature over the exact message, a valid NADO
      address to repay, an address in the snapshot — and each refusal says why with its own code;
   5. a later valid claim for the same 2022 address replaces the earlier one (a holder may change the address to be repaid),
-     kept on disk, and the public list adds up.
+     kept on disk, and the public list adds up;
+  6. what a claim is worth at today's rate;
+  7. no replay: a published signature is refused once stale, and never over a newer claim.
 Run: python3 tests/test_a_2022_holder_claims_by_a_signature_made_in_the_browser.py
 """
 import _harness
@@ -40,7 +42,7 @@ T.check(f"2. the 2022 code's own vectors: the same address from each public key,
         len(V) == 4 and all(R.address_2022(v["public_key"]) == v["address"]
                             and R.ed25519_verify(bytes.fromhex(v["public_key"]), v["message"].encode(), bytes.fromhex(v["signature"])) for v in V))
 T.check("…and the claim message is the one they signed, word for word",
-        all(R.message(v["address"], "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f").decode() == v["message"] for v in V))
+        all(R.message(v["address"], "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f", v["at"]).decode() == v["message"] for v in V))
 snap_text = open(R.SNAPSHOT_PATH, encoding="utf-8").read()
 every = re.findall(r"`(ndo[0-9a-f]{46})`", snap_text)
 import hashlib   # noqa: E402
@@ -57,25 +59,29 @@ T.check("…the premine and the burn address are claimable by no one", premine n
 
 # 4. a claim — the vectors' own addresses stand in the snapshot for this test (their keys hold nothing on the real one)
 NEW = "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f"
-ok_new = lambda a: a == NEW   # noqa: E731
+NEW2 = "0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb"
+ok_new = lambda a: a in (NEW, NEW2)   # noqa: E731
+AT = V[0]["at"]
 R._snap = dict(S, **{v["address"]: 12345 * R.RAW for v in V})
 v0, v1 = V[0], V[1]
-good = {"old": v0["address"], "new": NEW, "public_key": v0["public_key"], "signature": v0["signature"]}
-err, row = R.check(good, ok_new)
+good = {"old": v0["address"], "new": NEW, "at": AT, "public_key": v0["public_key"], "signature": v0["signature"]}
+err, row = R.check(good, ok_new, now=AT)
 T.check("4. a claim with that address's key, a signature over the exact message and a valid new address is accepted",
         err is None and row["old"] == v0["address"] and row["balance_raw"] == 12345 * R.RAW and "private_key" not in row)
 cases = [
     ("another address's public key", dict(good, public_key=v1["public_key"]), "key"),
     ("a signature by another key", dict(good, signature=v1["signature"]), "sig"),
-    ("the same signature naming a different new address", dict(good, new="0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb"), "badNew"),
+    ("the same signature naming a different new address", dict(good, new="0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb"), "sig"),
+    ("the same signature with another signing time", dict(good, at=AT + 1), "sig"),
+    ("a new address that is not a NADO address", dict(good, new="burn"), "badNew"),
     ("an address not in the snapshot", dict(good, old="ndo18c3afa286439e7ebcb284710dbd4ae42bdaf21b80137b"), "notIn"),
     ("a missing field", {k: x for k, x in good.items() if k != "signature"}, "form"),
     ("a public key that is not hex", dict(good, public_key="zz" * 32), "form"),
 ]
 for name, claim, code in cases:
-    e, _ = R.check(claim, ok_new)
+    e, _ = R.check(claim, ok_new, now=AT)
     T.check(f"…refused, code {code}: {name}", e is not None and e[0] == code, e)
-e, _ = R.check(dict(good, new="0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb"), lambda a: True)
+e, _ = R.check(dict(good, new="0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb"), lambda a: True, now=AT)
 T.check("…a signature does not carry over to another new address (the message names it)", e is not None and e[0] == "sig", e)
 
 # 5. the store
@@ -83,7 +89,7 @@ path = os.path.join(HOME, "private", "reimburse_claims.json")
 C = R.Claims(path)
 C.put(row)
 claim2 = dict(good, new=NEW)
-e2, row2 = R.check(claim2, ok_new)
+e2, row2 = R.check(claim2, ok_new, now=AT)
 C.put(row2)
 C2 = R.Claims(path)
 T.check("5. claims are kept on disk, one per 2022 address — a later valid claim replaces the earlier", len(C2.rows) == 1 and C2.get(v0["address"])["new"] == NEW)
@@ -103,4 +109,16 @@ s2 = C2.summary(rate)
 T.check(f"…shown in the public list beside each claim, with the ratio and the total ({s2['ratio']}, {s2['max_claimable_total']} NADO)",
         s2["ratio"] == "0.3880" and s2["claims"][0]["max_claimable"] == "4789.86" and s2["max_claimable_total"] == "4789.86"
         and C2.summary()["ratio"] is None and C2.summary()["claims"][0]["max_claimable"] is None)
+# 7. NO REPLAY (operator 2026-11-29: "make sure that there is no way to abuse the system"): the public list publishes every
+# signature, and a later valid claim replaces an earlier one — without a signing time, anyone could resubmit a holder's OLD
+# claim and switch the payout back. A claim carries the time it was signed; it is taken only near that time and only if newer
+e, _ = R.check(good, ok_new, now=AT + R.FRESH_S + 1)
+T.check(f"7. a claim is taken only within {R.FRESH_S} s of its own signing time: an old signature is refused", e is not None and e[0] == "stale", e)
+later = {"old": v0["address"], "new": NEW2, "at": v0["later"]["at"], "public_key": v0["public_key"], "signature": v0["later"]["signature"]}
+e, newer = R.check(later, ok_new, now=v0["later"]["at"], prev=row)
+T.check("…a holder re-signing later replaces their claim (the new address to repay)", e is None and newer["new"] == NEW2 and newer["signed_at"] == AT + 100, e)
+e, _ = R.check(good, ok_new, now=AT + 150, prev=newer)
+T.check("…and their earlier, published signature cannot be replayed to switch it back — even while still fresh", e is not None and e[0] == "stale", e)
+e, _ = R.check(later, ok_new, now=v0["later"]["at"], prev=newer)
+T.check("…nor the same claim be resubmitted over itself", e is not None and e[0] == "stale", e)
 T.done("ALL PASS — a 2022 holder claims by a signature made in the browser")

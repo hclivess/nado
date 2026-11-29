@@ -32,7 +32,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Claimable now (at most)",
   "reimb.rateLine": "Payout ratio now {r}: NADO mined a minute today ({a}) against the 2022 network's ({b}). It moves with how much NADO is bonded.",
-  "reimb.colMax": "Max claimable"
+  "reimb.colMax": "Max claimable",
+  "reimb.eStale": "This claim was signed too long ago, or a newer one is already recorded. Check your device's clock and sign again."
  },
  "cs": {
   "reimb.title": "Náhrada za NADO 2022",
@@ -67,7 +68,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Nyní k uplatnění (nejvýše)",
   "reimb.rateLine": "Poměr výplaty nyní {r}: NADO vytěžené za minutu dnes ({a}) proti síti z roku 2022 ({b}). Mění se podle toho, kolik NADO je vázáno.",
-  "reimb.colMax": "Nejvýše k uplatnění"
+  "reimb.colMax": "Nejvýše k uplatnění",
+  "reimb.eStale": "Tento nárok byl podepsán příliš dávno, nebo už je zaznamenán novější. Zkontrolujte hodiny zařízení a podepište znovu."
  },
  "es": {
   "reimb.title": "Reembolso de NADO 2022",
@@ -102,7 +104,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Reclamable ahora (como máximo)",
   "reimb.rateLine": "Ratio de pago ahora {r}: NADO minados por minuto hoy ({a}) frente a la red de 2022 ({b}). Cambia según cuánto NADO está vinculado.",
-  "reimb.colMax": "Máximo reclamable"
+  "reimb.colMax": "Máximo reclamable",
+  "reimb.eStale": "Esta reclamación se firmó hace demasiado tiempo o ya hay una más reciente. Revisa el reloj de tu dispositivo y vuelve a firmar."
  },
  "pt": {
   "reimb.title": "Reembolso do NADO 2022",
@@ -137,7 +140,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Reivindicável agora (no máximo)",
   "reimb.rateLine": "Taxa de pagamento agora {r}: NADO minerados por minuto hoje ({a}) contra a rede de 2022 ({b}). Muda conforme quanto NADO está vinculado.",
-  "reimb.colMax": "Máximo reivindicável"
+  "reimb.colMax": "Máximo reivindicável",
+  "reimb.eStale": "Esta reivindicação foi assinada há muito tempo, ou já há uma mais recente. Verifique o relógio do aparelho e assine de novo."
  },
  "fr": {
   "reimb.title": "Remboursement NADO 2022",
@@ -172,7 +176,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Réclamable maintenant (au plus)",
   "reimb.rateLine": "Ratio de paiement actuel {r} : NADO minés par minute aujourd'hui ({a}) contre le réseau de 2022 ({b}). Il varie selon la part de NADO engagée.",
-  "reimb.colMax": "Maximum réclamable"
+  "reimb.colMax": "Maximum réclamable",
+  "reimb.eStale": "Cette demande a été signée il y a trop longtemps, ou une plus récente est déjà enregistrée. Vérifiez l'horloge de votre appareil et signez à nouveau."
  },
  "de": {
   "reimb.title": "NADO-2022-Rückerstattung",
@@ -207,7 +212,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Jetzt beanspruchbar (höchstens)",
   "reimb.rateLine": "Auszahlungsverhältnis jetzt {r}: heute pro Minute geschürfte NADO ({a}) gegenüber dem Netz von 2022 ({b}). Es ändert sich damit, wie viel NADO gebunden ist.",
-  "reimb.colMax": "Höchstens beanspruchbar"
+  "reimb.colMax": "Höchstens beanspruchbar",
+  "reimb.eStale": "Dieser Anspruch wurde zu lange vorher signiert, oder ein neuerer ist bereits erfasst. Prüfe die Uhr deines Geräts und signiere erneut."
  },
  "it": {
   "reimb.title": "Rimborso NADO 2022",
@@ -242,7 +248,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Richiedibile ora (al massimo)",
   "reimb.rateLine": "Rapporto di pagamento ora {r}: NADO minati al minuto oggi ({a}) contro la rete del 2022 ({b}). Cambia con la quota di NADO vincolata.",
-  "reimb.colMax": "Massimo richiedibile"
+  "reimb.colMax": "Massimo richiedibile",
+  "reimb.eStale": "Questa richiesta è stata firmata troppo tempo fa, oppure ne è già registrata una più recente. Controlla l'orologio del dispositivo e firma di nuovo."
  },
  "ru": {
   "reimb.title": "Возмещение NADO 2022",
@@ -277,7 +284,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Можно получить сейчас (не более)",
   "reimb.rateLine": "Коэффициент выплаты сейчас {r}: NADO, добываемые в минуту сегодня ({a}), против сети 2022 года ({b}). Он меняется с долей связанных NADO.",
-  "reimb.colMax": "Не более к выплате"
+  "reimb.colMax": "Не более к выплате",
+  "reimb.eStale": "Заявка подписана слишком давно, или уже записана более новая. Проверьте часы устройства и подпишите снова."
  },
  "zh": {
   "reimb.title": "NADO 2022 补偿",
@@ -312,7 +320,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "当前可申领（最多）",
   "reimb.rateLine": "当前兑付比例 {r}：今天每分钟挖出的 NADO（{a}）对比 2022 网络（{b}）。它随质押的 NADO 数量而变化。",
-  "reimb.colMax": "最多可申领"
+  "reimb.colMax": "最多可申领",
+  "reimb.eStale": "此申领签署得太早，或已记录了更新的申领。请检查设备时钟后重新签名。"
  },
  "ja": {
   "reimb.title": "NADO 2022 の払い戻し",
@@ -347,7 +356,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "現在請求できる額（上限）",
   "reimb.rateLine": "現在の払い戻し比率 {r}：今日 1 分あたりに採掘される NADO（{a}）と 2022 年ネットワーク（{b}）の比。ボンドされた NADO の量で変わります。",
-  "reimb.colMax": "請求上限"
+  "reimb.colMax": "請求上限",
+  "reimb.eStale": "この請求は署名から時間が経ちすぎているか、より新しい請求がすでに記録されています。端末の時計を確認して署名し直してください。"
  },
  "ko": {
   "reimb.title": "NADO 2022 보상",
@@ -382,7 +392,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "지금 청구 가능 (최대)",
   "reimb.rateLine": "현재 지급 비율 {r}: 오늘 분당 채굴되는 NADO({a}) 대 2022년 네트워크({b}). 본딩된 NADO 양에 따라 달라집니다.",
-  "reimb.colMax": "최대 청구 가능"
+  "reimb.colMax": "최대 청구 가능",
+  "reimb.eStale": "이 청구는 너무 오래전에 서명되었거나 더 새로운 청구가 이미 기록되어 있습니다. 기기 시계를 확인하고 다시 서명하세요."
  },
  "ar": {
   "reimb.title": "تعويض NADO 2022",
@@ -417,7 +428,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "المبلغ القابل للمطالبة الآن (بحد أقصى)",
   "reimb.rateLine": "نسبة الصرف الآن {r}: ما يُعدَّن من NADO في الدقيقة اليوم ({a}) مقابل شبكة 2022 ({b}). تتغير بحسب مقدار NADO المربوط.",
-  "reimb.colMax": "الحد الأقصى للمطالبة"
+  "reimb.colMax": "الحد الأقصى للمطالبة",
+  "reimb.eStale": "وُقّع هذا الطلب منذ وقت طويل، أو سُجّل طلب أحدث بالفعل. تحقق من ساعة جهازك ووقّع مرة أخرى."
  },
  "hi": {
   "reimb.title": "NADO 2022 प्रतिपूर्ति",
@@ -452,7 +464,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "अभी दावा योग्य (अधिकतम)",
   "reimb.rateLine": "अभी भुगतान अनुपात {r}: आज प्रति मिनट माइन होने वाले NADO ({a}) बनाम 2022 नेटवर्क ({b})। यह बंधे हुए NADO की मात्रा के साथ बदलता है।",
-  "reimb.colMax": "अधिकतम दावा योग्य"
+  "reimb.colMax": "अधिकतम दावा योग्य",
+  "reimb.eStale": "यह दावा बहुत पहले हस्ताक्षरित हुआ था, या इससे नया दावा पहले से दर्ज है। अपने डिवाइस की घड़ी जाँचें और फिर से हस्ताक्षर करें।"
  },
  "tr": {
   "reimb.title": "NADO 2022 geri ödemesi",
@@ -487,7 +500,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Şimdi talep edilebilir (en fazla)",
   "reimb.rateLine": "Şu anki ödeme oranı {r}: bugün dakikada kazılan NADO ({a}) ile 2022 ağının ({b}) oranı. Bağlanan NADO miktarıyla değişir.",
-  "reimb.colMax": "En fazla talep edilebilir"
+  "reimb.colMax": "En fazla talep edilebilir",
+  "reimb.eStale": "Bu talep çok önce imzalanmış ya da daha yenisi zaten kayıtlı. Cihazınızın saatini kontrol edip yeniden imzalayın."
  },
  "id": {
   "reimb.title": "Penggantian NADO 2022",
@@ -522,7 +536,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Bisa diklaim sekarang (maksimal)",
   "reimb.rateLine": "Rasio pembayaran sekarang {r}: NADO yang ditambang per menit hari ini ({a}) dibanding jaringan 2022 ({b}). Berubah sesuai jumlah NADO yang di-bond.",
-  "reimb.colMax": "Maksimal bisa diklaim"
+  "reimb.colMax": "Maksimal bisa diklaim",
+  "reimb.eStale": "Klaim ini ditandatangani terlalu lama, atau klaim yang lebih baru sudah tercatat. Periksa jam perangkat Anda dan tandatangani lagi."
  },
  "vi": {
   "reimb.title": "Hoàn trả NADO 2022",
@@ -557,7 +572,8 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Có thể yêu cầu lúc này (tối đa)",
   "reimb.rateLine": "Tỷ lệ chi trả hiện tại {r}: NADO đào được mỗi phút hôm nay ({a}) so với mạng năm 2022 ({b}). Nó thay đổi theo lượng NADO đang được bond.",
-  "reimb.colMax": "Tối đa có thể yêu cầu"
+  "reimb.colMax": "Tối đa có thể yêu cầu",
+  "reimb.eStale": "Yêu cầu này được ký quá lâu, hoặc đã có yêu cầu mới hơn được ghi nhận. Hãy kiểm tra đồng hồ thiết bị và ký lại."
  },
  "pl": {
   "reimb.title": "Zwrot NADO 2022",
@@ -592,6 +608,7 @@
   "reimb.colBal": "NADO",
   "reimb.maxLbl": "Do odebrania teraz (najwyżej)",
   "reimb.rateLine": "Obecny współczynnik wypłaty {r}: NADO wydobywane na minutę dziś ({a}) wobec sieci z 2022 roku ({b}). Zmienia się wraz z ilością związanych NADO.",
-  "reimb.colMax": "Najwyżej do odebrania"
+  "reimb.colMax": "Najwyżej do odebrania",
+  "reimb.eStale": "To roszczenie podpisano zbyt dawno albo zapisano już nowsze. Sprawdź zegar urządzenia i podpisz ponownie."
  }
 }

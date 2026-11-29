@@ -92,6 +92,8 @@
   .hero p.lead{font-size:clamp(17px,2.4vw,21px);color:var(--muted);max-width:680px;margin:0 auto 26px}
   .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
   .cta small{display:block;color:var(--faint);font-size:13px;margin-top:14px;width:100%}
+  .cta .reimb{display:block;width:100%;margin-top:6px;font-size:14px;color:var(--accent,#00c9a7);text-decoration:none}
+  .cta .reimb:hover{text-decoration:underline}
   .badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:34px 0 0}
   .badge{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13.5px;color:var(--muted)}
   .badge b{color:var(--txt);font-weight:700}
@@ -174,6 +176,8 @@
       <a class="btn ghost" href="https://github.com/hclivess/nado" data-i18n="hero.code">View the code</a>
       <a class="btn discord" href="https://discord.gg/6aEBWTvcTV" data-i18n="hero.discord">Join the Discord</a>
       <small data-i18n="hero.small">No app store, no signup, no seed-phrase ceremony — just a URL.</small>
+      <!-- the 2022 holders' claims (issue #215; operator 2026-11-29: "add a link on the main web page too") -->
+      <a class="reimb" href="https://reimburse.nadochain.com/" data-i18n="hero.reimb">Held NADO on the 2022 network? Claim it here →</a>
       <!-- DEVICE CHECK (2026-09-09): a visitor should learn whether THIS device can mine before reading five screens.
            Apple is a certain no (passkeys carry no attestation); everything else is "looks eligible, the tap confirms"
            — never promise eligibility we cannot verify from the browser. Hidden until the check has an answer. -->
@@ -363,6 +367,7 @@
       <a href="https://doi.org/10.5281/zenodo.22749219" data-i18n="foot.paper">Paper</a> ·
       <a href="/emission" data-i18n="nav.emission">Emission</a> ·
       <a href="/production" data-i18n="nav.production">Production</a> ·
+      <a href="https://reimburse.nadochain.com/" data-i18n="foot.reimb">2022 claims</a> ·
       <a href="https://forum.nadochain.com" data-i18n="nav.forum">Forum</a> ·
       <a href="https://discord.gg/6aEBWTvcTV">Discord</a> ·
       <a href="https://twitter.com/nadochain">Twitter/X</a>

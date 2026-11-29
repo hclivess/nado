@@ -79,7 +79,15 @@
   "games.land.m1": "Gather, craft, build",
   "games.land.m2": "Fly what you build",
   "games.land.m3": "Early build",
-  "games.tagEarly": "Early build"
+  "games.tagEarly": "Early build",
+  "games.reimburse.name": "NADO 2022 claims",
+  "games.reimburse.blurb": "Held NADO on the 2022 network? Prove the address is yours with your 2022 key — the page signs your claim in your browser and the key never leaves it — and name the NADO address to be repaid. Every claim is public: who claimed, their 2022 and NADO addresses, and what each may be repaid at today's rate, NADO mined a minute now against the 2022 network's. The treasury pays manually after the distribution is voted on.",
+  "games.reimburse.m0": "Your key never leaves the page",
+  "games.reimburse.m1": "Every claim public",
+  "games.reimburse.m2": "Paid after the vote",
+  "apps.kind.reimburse": "not a game — for holders of the 2022 network",
+  "hero.reimb": "Held NADO on the 2022 network? Claim it here →",
+  "foot.reimb": "2022 claims"
  },
  "cs": {
   "apps.fairBody": "Každá aplikace zde je běžný <b>on-chain kontrakt</b> na exekuční vrstvě NADO — žádný zvláštní server a žádný účet banky, který by patřil nám. <b>Pokud je aplikace hra</b>, její výsledky pocházejí z <b>budoucích hašů bloků L1</b>, které v době otevřených sázek ještě neexistují, takže žádný hráč, hostitel ani producent bloků nemůže výsledek znát ani ovlivnit (Hold'em přidává commit-reveal, aby vaše karty v ruce zůstaly jen vaše); kde má hra banku, financuje ji hráč, který se rozhodl vzít tuto stranu, a tím hráčem můžete být vy. <b>Pokud aplikace hra není</b> — například Půjčky — žádná náhoda v ní není: podmínky jsou pevně dané při podpisu kontraktu a řetězec rozhoduje jen o tom, zda uplynula lhůta. V obou případech jsou prostředky v úschově a vypořádá je samotný kontrakt, nic se nerazí ani neztrácí a váš klíč nikdy neopustí vaši <a href=\"https://get.nadochain.com/\">peněženku NADO</a>; každá aplikace vás tam jen přesměruje k podpisu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Podívejte se, jak kontrakty fungují →</a>",
@@ -161,7 +169,15 @@
   "games.land.m1": "Sbírej, vyráběj, stav",
   "games.land.m2": "Leť tím, co postavíš",
   "games.land.m3": "Raná verze",
-  "games.tagEarly": "Raná verze"
+  "games.tagEarly": "Raná verze",
+  "games.reimburse.name": "Nároky NADO 2022",
+  "games.reimburse.blurb": "Drželi jste NADO v síti z roku 2022? Prokažte klíčem z roku 2022, že adresa je vaše — stránka podepíše nárok ve vašem prohlížeči a klíč ji nikdy neopustí — a uveďte adresu NADO k výplatě. Každý nárok je veřejný: kdo ho uplatnil, jeho adresy z roku 2022 a NADO a kolik může dostat při dnešním poměru, NADO vytěžených za minutu dnes proti síti z roku 2022. Pokladna vyplácí ručně po hlasování o rozdělení.",
+  "games.reimburse.m0": "Klíč neopustí stránku",
+  "games.reimburse.m1": "Každý nárok je veřejný",
+  "games.reimburse.m2": "Výplata po hlasování",
+  "apps.kind.reimburse": "nejde o hru — pro držitele ze sítě 2022",
+  "hero.reimb": "Drželi jste NADO v síti z roku 2022? Uplatněte nárok zde →",
+  "foot.reimb": "Nároky 2022"
  },
  "es": {
   "apps.fairBody": "Cada aplicación de aquí es un <b>contrato on-chain</b> corriente en la capa de ejecución de NADO — sin servidor especial y sin ninguna cuenta de la casa que nos pertenezca. <b>Cuando la aplicación es un juego</b>, sus resultados salen de <b>hashes de bloques L1 futuros</b> que aún no existen mientras las apuestas están abiertas, así que ningún jugador, ningún anfitrión y ningún productor de bloques puede conocer ni dirigir un resultado (Hold'em añade commit-reveal para que tus cartas ocultas sean solo tuyas); cuando un juego tiene banca, la financia un jugador que eligió ocupar ese lado, y ese jugador puedes ser tú. <b>Cuando la aplicación no es un juego</b> — Préstamos, por ejemplo — no hay azar alguno: las condiciones se fijan al firmar el contrato y lo único que decide la cadena es si ha vencido un plazo. En cualquier caso, los fondos quedan en depósito y los liquida el propio contrato, no se acuña ni se pierde nada, y tu clave nunca sale de tu <a href=\"https://get.nadochain.com/\">cartera NADO</a>; cada aplicación solo te redirige allí para firmar. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Mira cómo funcionan los contratos →</a>",
@@ -243,7 +259,15 @@
   "games.land.m1": "Recolecta, fabrica, construye",
   "games.land.m2": "Vuela lo que construyes",
   "games.land.m3": "Versión temprana",
-  "games.tagEarly": "Versión temprana"
+  "games.tagEarly": "Versión temprana",
+  "games.reimburse.name": "Reclamaciones NADO 2022",
+  "games.reimburse.blurb": "¿Tenías NADO en la red de 2022? Demuestra con tu clave de 2022 que la dirección es tuya —la página firma la reclamación en tu navegador y la clave nunca sale de ella— e indica la dirección NADO para el reembolso. Cada reclamación es pública: quién reclamó, sus direcciones de 2022 y NADO, y cuánto puede recibir cada uno al ritmo de hoy, NADO minados por minuto ahora frente a la red de 2022. El tesoro paga a mano tras votarse el reparto.",
+  "games.reimburse.m0": "Tu clave no sale de la página",
+  "games.reimburse.m1": "Cada reclamación es pública",
+  "games.reimburse.m2": "Se paga tras la votación",
+  "apps.kind.reimburse": "no es un juego: para quienes tenían NADO en 2022",
+  "hero.reimb": "¿Tenías NADO en la red de 2022? Reclámalo aquí →",
+  "foot.reimb": "Reclamaciones 2022"
  },
  "pt": {
   "apps.fairBody": "Cada aplicativo aqui é um <b>contrato on-chain</b> comum na camada de execução da NADO — nenhum servidor especial e nenhuma conta da casa que pertença a nós. <b>Quando um aplicativo é um jogo</b>, seus resultados vêm de <b>hashes de blocos L1 futuros</b> que ainda não existem enquanto as apostas estão abertas, então nenhum jogador, nenhum anfitrião e nenhum produtor de blocos pode saber ou direcionar um resultado (o Hold'em acrescenta commit-reveal para que suas cartas fechadas sejam só suas); quando um jogo tem banca, ela é financiada por um jogador que escolheu assumir esse lado, e esse jogador pode ser você. <b>Quando um aplicativo não é um jogo</b> — Empréstimos, por exemplo — não há aleatoriedade alguma: os termos são fixados quando o contrato é assinado e a única coisa que a cadeia decide é se um prazo já passou. De qualquer forma, os fundos ficam em custódia e são liquidados pelo próprio contrato, nada é cunhado nem perdido, e sua chave nunca sai da sua <a href=\"https://get.nadochain.com/\">carteira NADO</a>; cada aplicativo apenas redireciona você para lá para assinar. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Veja como os contratos funcionam →</a>",
@@ -325,7 +349,15 @@
   "games.land.m1": "Recolha, fabrique, construa",
   "games.land.m2": "Voe no que construir",
   "games.land.m3": "Versão inicial",
-  "games.tagEarly": "Versão inicial"
+  "games.tagEarly": "Versão inicial",
+  "games.reimburse.name": "Reivindicações NADO 2022",
+  "games.reimburse.blurb": "Tinha NADO na rede de 2022? Prove com sua chave de 2022 que o endereço é seu — a página assina a reivindicação no seu navegador e a chave nunca sai dela — e indique o endereço NADO para o reembolso. Toda reivindicação é pública: quem reivindicou, seus endereços de 2022 e NADO, e quanto cada um pode receber à taxa de hoje, NADO minerados por minuto agora contra a rede de 2022. O tesouro paga manualmente depois que a distribuição for votada.",
+  "games.reimburse.m0": "Sua chave não sai da página",
+  "games.reimburse.m1": "Toda reivindicação é pública",
+  "games.reimburse.m2": "Pago depois da votação",
+  "apps.kind.reimburse": "não é um jogo — para quem tinha NADO em 2022",
+  "hero.reimb": "Tinha NADO na rede de 2022? Reivindique aqui →",
+  "foot.reimb": "Reivindicações 2022"
  },
  "fr": {
   "apps.fairBody": "Chaque application ici est un <b>contrat on-chain</b> ordinaire sur la couche d'exécution de NADO — pas de serveur spécial, et aucun compte de la maison qui nous appartienne. <b>Lorsqu'une application est un jeu</b>, ses résultats proviennent de <b>futurs hachages de blocs L1</b> qui n'existent pas encore tant que les paris sont ouverts, si bien qu'aucun joueur, aucun hôte et aucun producteur de blocs ne peut connaître ou orienter un résultat (le Hold'em ajoute un commit-reveal pour que vos cartes fermées restent à vous seul) ; lorsqu'un jeu a une banque, elle est financée par un joueur qui a choisi de tenir ce rôle, et ce joueur peut être vous. <b>Lorsqu'une application n'est pas un jeu</b> — Prêts, par exemple — il n'y a aucun hasard : les conditions sont fixées à la signature du contrat, et la seule chose que la chaîne décide est si une échéance est passée. Dans tous les cas, les fonds sont placés sous séquestre et réglés par le contrat lui-même, rien n'est créé ni perdu, et votre clé ne quitte jamais votre <a href=\"https://get.nadochain.com/\">portefeuille NADO</a> ; chaque application ne fait que vous y renvoyer pour signer. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Voir comment fonctionnent les contrats →</a>",
@@ -407,7 +439,15 @@
   "games.land.m1": "Récolter, fabriquer, bâtir",
   "games.land.m2": "Pilotez ce que vous bâtissez",
   "games.land.m3": "Version précoce",
-  "games.tagEarly": "Version précoce"
+  "games.tagEarly": "Version précoce",
+  "games.reimburse.name": "Demandes NADO 2022",
+  "games.reimburse.blurb": "Vous déteniez des NADO sur le réseau de 2022 ? Prouvez avec votre clé de 2022 que l'adresse est la vôtre — la page signe la demande dans votre navigateur et la clé ne la quitte jamais — et indiquez l'adresse NADO à rembourser. Chaque demande est publique : qui a réclamé, ses adresses de 2022 et NADO, et ce que chacun peut recevoir au taux du jour, les NADO minés par minute aujourd'hui contre ceux du réseau de 2022. La trésorerie paie à la main une fois la répartition votée.",
+  "games.reimburse.m0": "Votre clé ne quitte pas la page",
+  "games.reimburse.m1": "Chaque demande est publique",
+  "games.reimburse.m2": "Payé après le vote",
+  "apps.kind.reimburse": "pas un jeu — pour les détenteurs de 2022",
+  "hero.reimb": "Vous déteniez des NADO sur le réseau de 2022 ? Réclamez-les ici →",
+  "foot.reimb": "Demandes 2022"
  },
  "de": {
   "apps.fairBody": "Jede App hier ist ein gewöhnlicher <b>On-Chain-Contract</b> auf der Ausführungsschicht von NADO — kein spezieller Server und kein Hauskonto, das uns gehört. <b>Wo eine App ein Spiel ist</b>, stammen ihre Ergebnisse aus <b>zukünftigen L1-Block-Hashes</b>, die noch nicht existieren, solange Wetten offen sind, sodass kein Spieler, kein Host und kein Blockproduzent ein Ergebnis kennen oder lenken kann (Hold'em ergänzt Commit-Reveal, damit deine verdeckten Karten allein dir gehören); wo ein Spiel eine Bank hat, wird sie von einem Spieler finanziert, der sich für diese Seite entschieden hat, und dieser Spieler kannst du sein. <b>Wo eine App kein Spiel ist</b> — etwa Kredite — gibt es überhaupt keinen Zufall: Die Bedingungen stehen fest, wenn der Vertrag unterzeichnet wird, und das Einzige, was die Chain entscheidet, ist, ob eine Frist abgelaufen ist. So oder so werden die Mittel treuhänderisch hinterlegt und vom Contract selbst abgerechnet, nichts wird geprägt oder geht verloren, und dein Schlüssel verlässt nie deine <a href=\"https://get.nadochain.com/\">NADO-Wallet</a>; jede App leitet dich nur zum Signieren dorthin weiter. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">So funktionieren die Contracts →</a>",
@@ -489,7 +529,15 @@
   "games.land.m1": "Sammeln, herstellen, bauen",
   "games.land.m2": "Flieg, was du baust",
   "games.land.m3": "Frühe Version",
-  "games.tagEarly": "Frühe Version"
+  "games.tagEarly": "Frühe Version",
+  "games.reimburse.name": "NADO-2022-Ansprüche",
+  "games.reimburse.blurb": "NADO im Netz von 2022 gehabt? Beweise mit deinem Schlüssel von 2022, dass die Adresse dir gehört — die Seite signiert den Anspruch in deinem Browser, der Schlüssel verlässt sie nie — und nenne die NADO-Adresse für die Auszahlung. Jeder Anspruch ist öffentlich: wer beansprucht hat, seine Adressen von 2022 und NADO und wie viel jeder zum heutigen Kurs bekommen kann, heute pro Minute geschürfte NADO gegenüber dem Netz von 2022. Die Treasury zahlt von Hand, nachdem über die Verteilung abgestimmt wurde.",
+  "games.reimburse.m0": "Dein Schlüssel verlässt die Seite nie",
+  "games.reimburse.m1": "Jeder Anspruch öffentlich",
+  "games.reimburse.m2": "Auszahlung nach der Abstimmung",
+  "apps.kind.reimburse": "kein Spiel — für Halter aus dem Netz von 2022",
+  "hero.reimb": "NADO im Netz von 2022 gehabt? Hier beanspruchen →",
+  "foot.reimb": "Ansprüche 2022"
  },
  "it": {
   "apps.fairBody": "Ogni app qui è un normale <b>contratto on-chain</b> sul livello di esecuzione di NADO — nessun server speciale e nessun conto del banco che appartenga a noi. <b>Quando un'app è un gioco</b>, i suoi esiti provengono da <b>hash di blocchi L1 futuri</b> che non esistono ancora mentre le scommesse sono aperte, così nessun giocatore, nessun host e nessun produttore di blocchi può conoscere o pilotare un risultato (Hold'em aggiunge il commit-reveal perché le tue carte coperte restino solo tue); quando un gioco ha un banco, è finanziato da un giocatore che ha scelto di stare da quella parte, e quel giocatore puoi essere tu. <b>Quando un'app non è un gioco</b> — Prestiti, per esempio — non c'è alcuna casualità: le condizioni sono fissate quando il contratto viene firmato e l'unica cosa che la catena decide è se una scadenza è passata. In ogni caso i fondi sono tenuti in deposito vincolato e regolati dal contratto stesso, nulla viene coniato o perso, e la tua chiave non lascia mai il tuo <a href=\"https://get.nadochain.com/\">portafoglio NADO</a>; ogni app ti rimanda lì solo per firmare. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Scopri come funzionano i contratti →</a>",
@@ -571,7 +619,15 @@
   "games.land.m1": "Raccogli, crea, costruisci",
   "games.land.m2": "Pilota ciò che costruisci",
   "games.land.m3": "Versione iniziale",
-  "games.tagEarly": "Versione iniziale"
+  "games.tagEarly": "Versione iniziale",
+  "games.reimburse.name": "Richieste NADO 2022",
+  "games.reimburse.blurb": "Avevi NADO sulla rete del 2022? Dimostra con la tua chiave del 2022 che l'indirizzo è tuo — la pagina firma la richiesta nel tuo browser e la chiave non la lascia mai — e indica l'indirizzo NADO per il rimborso. Ogni richiesta è pubblica: chi ha richiesto, i suoi indirizzi del 2022 e NADO, e quanto può ricevere ciascuno al tasso di oggi, NADO minati al minuto ora contro la rete del 2022. La tesoreria paga a mano dopo il voto sulla ripartizione.",
+  "games.reimburse.m0": "La chiave non lascia la pagina",
+  "games.reimburse.m1": "Ogni richiesta è pubblica",
+  "games.reimburse.m2": "Pagato dopo il voto",
+  "apps.kind.reimburse": "non è un gioco — per chi aveva NADO nel 2022",
+  "hero.reimb": "Avevi NADO sulla rete del 2022? Richiedilo qui →",
+  "foot.reimb": "Richieste 2022"
  },
  "ru": {
   "apps.fairBody": "Каждое приложение здесь — обычный <b>on-chain контракт</b> на исполнительном уровне NADO: ни специального сервера, ни принадлежащего нам счёта заведения. <b>Если приложение — игра</b>, её исходы определяются <b>хешами будущих блоков L1</b>, которых ещё не существует, пока открыт приём ставок, поэтому ни игрок, ни хост, ни производитель блока не может узнать или направить результат (в Hold'em добавлен commit-reveal, чтобы ваши карманные карты оставались только вашими); если у игры есть банк, его финансирует игрок, который сам выбрал эту сторону, — и этим игроком можете быть вы. <b>Если приложение — не игра</b>, например «Займы», случайности нет вовсе: условия фиксируются при подписании контракта, и единственное, что решает цепочка, — прошёл ли срок. В любом случае средства депонируются и рассчитываются самим контрактом, ничего не выпускается и не теряется, а ваш ключ никогда не покидает ваш <a href=\"https://get.nadochain.com/\">кошелёк NADO</a>; каждое приложение лишь перенаправляет вас туда для подписи. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Как работают контракты →</a>",
@@ -653,7 +709,15 @@
   "games.land.m1": "Собирай, мастери, строй",
   "games.land.m2": "Летай на том, что построил",
   "games.land.m3": "Ранняя версия",
-  "games.tagEarly": "Ранняя версия"
+  "games.tagEarly": "Ранняя версия",
+  "games.reimburse.name": "Заявки NADO 2022",
+  "games.reimburse.blurb": "Были NADO в сети 2022 года? Докажите ключом 2022 года, что адрес ваш — страница подписывает заявку в вашем браузере, и ключ её не покидает — и укажите адрес NADO для выплаты. Каждая заявка публична: кто заявил, его адреса 2022 года и NADO и сколько каждый может получить по сегодняшнему курсу, NADO, добываемым в минуту сейчас, против сети 2022 года. Казна платит вручную после голосования о распределении.",
+  "games.reimburse.m0": "Ключ не покидает страницу",
+  "games.reimburse.m1": "Каждая заявка публична",
+  "games.reimburse.m2": "Выплата после голосования",
+  "apps.kind.reimburse": "не игра — для держателей сети 2022 года",
+  "hero.reimb": "Были NADO в сети 2022 года? Заявите здесь →",
+  "foot.reimb": "Заявки 2022"
  },
  "zh": {
   "apps.fairBody": "这里的每个应用都是 NADO 执行层上的普通<b>链上合约</b>——没有特殊服务器，也没有属于我们的庄家账户。<b>如果应用是游戏</b>，其结果来自下注期间尚不存在的<b>未来 L1 区块哈希</b>，因此任何玩家、主持方或出块者都无法预知或操控结果（德州扑克还加入了承诺-揭示，让你的底牌只属于你自己）；如果游戏有庄家，那么庄家资金来自主动选择站在那一方的玩家，而你也可以成为那位玩家。<b>如果应用不是游戏</b>——比如借贷——那就完全不涉及随机性：条款在合约签署时就已固定，链唯一要判定的只是期限是否已过。无论哪种情况，资金都由合约本身托管和结算，不会凭空铸造，也不会丢失，你的密钥也绝不会离开你的<a href=\"https://get.nadochain.com/\">NADO 钱包</a>；每个应用只会把你跳转到那里签名。<a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">了解合约如何运作 →</a>",
@@ -735,7 +799,15 @@
   "games.land.m1": "采集、制作、建造",
   "games.land.m2": "驾驶你造的飞行器",
   "games.land.m3": "早期版本",
-  "games.tagEarly": "早期版本"
+  "games.tagEarly": "早期版本",
+  "games.reimburse.name": "NADO 2022 申领",
+  "games.reimburse.blurb": "在 2022 网络上持有过 NADO？用你的 2022 密钥证明地址属于你——页面在你的浏览器中签署申领，密钥从不离开页面——并填写用于收款的 NADO 地址。每笔申领都公开：谁申领了、其 2022 和 NADO 地址，以及按今天的比例（现在每分钟挖出的 NADO 对比 2022 网络）各自最多可得多少。分配方案投票通过后由金库手动付款。",
+  "games.reimburse.m0": "密钥不离开页面",
+  "games.reimburse.m1": "每笔申领公开",
+  "games.reimburse.m2": "投票后付款",
+  "apps.kind.reimburse": "不是游戏——面向 2022 网络的持有者",
+  "hero.reimb": "在 2022 网络上持有过 NADO？在此申领 →",
+  "foot.reimb": "2022 申领"
  },
  "ja": {
   "apps.fairBody": "ここにあるアプリはすべて、NADO の実行レイヤー上の普通の<b>オンチェーンコントラクト</b>です——特別なサーバーも、私たちが持つハウスアカウントもありません。<b>アプリがゲームの場合</b>、結果はベットの受付中にはまだ存在しない<b>未来の L1 ブロックハッシュ</b>から決まるため、プレイヤーもホストもブロック生成者も結果を知ることも操ることもできません（ホールデムではコミット・リビールを加え、ホールカードをあなただけのものにしています）。ゲームに胴元がいる場合、その資金はその側に立つことを選んだプレイヤーが出しており、あなたがそのプレイヤーになることもできます。<b>アプリがゲームでない場合</b>——たとえばレンディング——ランダム性はまったくありません。条件はコントラクト締結時に固定され、チェーンが判断するのは期限が過ぎたかどうかだけです。いずれの場合も、資金はコントラクト自体がエスクローして決済し、何かが新たに発行されることも失われることもなく、あなたの鍵が<a href=\"https://get.nadochain.com/\">NADO ウォレット</a>から出ることはありません。各アプリは署名のためにそこへ案内するだけです。<a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">コントラクトの仕組みを見る →</a>",
@@ -817,7 +889,15 @@
   "games.land.m1": "集めて、作って、建てる",
   "games.land.m2": "作ったもので飛ぶ",
   "games.land.m3": "早期版",
-  "games.tagEarly": "早期版"
+  "games.tagEarly": "早期版",
+  "games.reimburse.name": "NADO 2022 請求",
+  "games.reimburse.blurb": "2022 年のネットワークで NADO を持っていましたか？2022 年の鍵でアドレスがあなたのものだと証明してください。ページはブラウザ内で請求に署名し、鍵がページから出ることはありません。払い戻し先の NADO アドレスを指定します。請求はすべて公開です：誰が請求したか、2022 年と NADO のアドレス、そして今日の比率（現在の 1 分あたりの採掘量と 2022 年ネットワークの比）でそれぞれ最大いくら受け取れるか。配分の投票後、財務が手作業で支払います。",
+  "games.reimburse.m0": "鍵はページから出ません",
+  "games.reimburse.m1": "請求はすべて公開",
+  "games.reimburse.m2": "投票後に支払い",
+  "apps.kind.reimburse": "ゲームではありません — 2022 年ネットワークの保有者向け",
+  "hero.reimb": "2022 年のネットワークで NADO を持っていましたか？こちらで請求 →",
+  "foot.reimb": "2022 年の請求"
  },
  "ko": {
   "apps.fairBody": "여기 있는 모든 앱은 NADO 실행 레이어 위의 평범한 <b>온체인 컨트랙트</b>입니다 — 특별한 서버도, 저희 소유의 하우스 계정도 없습니다. <b>앱이 게임인 경우</b>, 결과는 베팅이 열려 있는 동안에는 아직 존재하지 않는 <b>미래 L1 블록 해시</b>에서 나오므로 어떤 플레이어도, 호스트도, 블록 생산자도 결과를 알거나 조종할 수 없습니다(홀덤은 커밋-리빌을 더해 당신의 홀 카드를 오직 당신만 알게 합니다). 게임에 뱅크가 있다면 그 편을 맡기로 선택한 플레이어가 자금을 대며, 그 플레이어가 당신일 수도 있습니다. <b>앱이 게임이 아닌 경우</b> — 예를 들어 대출 — 무작위성은 전혀 없습니다: 조건은 컨트랙트에 서명할 때 고정되고, 체인이 판단하는 것은 기한이 지났는지 여부뿐입니다. 어느 쪽이든 자금은 컨트랙트 자체가 에스크로하고 정산하며, 아무것도 발행되거나 사라지지 않고, 당신의 키는 결코 <a href=\"https://get.nadochain.com/\">NADO 지갑</a>을 떠나지 않습니다. 각 앱은 서명할 때만 그곳으로 보냅니다. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">컨트랙트 작동 방식 보기 →</a>",
@@ -899,7 +979,15 @@
   "games.land.m1": "모으고, 만들고, 짓기",
   "games.land.m2": "만든 것으로 비행",
   "games.land.m3": "초기 버전",
-  "games.tagEarly": "초기 버전"
+  "games.tagEarly": "초기 버전",
+  "games.reimburse.name": "NADO 2022 청구",
+  "games.reimburse.blurb": "2022년 네트워크에서 NADO를 보유했나요? 2022년 키로 주소가 본인 것임을 증명하세요 — 페이지가 브라우저 안에서 청구에 서명하고 키는 페이지를 떠나지 않습니다 — 그리고 지급받을 NADO 주소를 지정하세요. 모든 청구는 공개됩니다: 누가 청구했는지, 2022년과 NADO 주소, 그리고 오늘의 비율(지금 분당 채굴량 대 2022년 네트워크)로 각자 최대 얼마를 받을 수 있는지. 배분 투표 후 금고가 수동으로 지급합니다.",
+  "games.reimburse.m0": "키가 페이지를 떠나지 않음",
+  "games.reimburse.m1": "모든 청구 공개",
+  "games.reimburse.m2": "투표 후 지급",
+  "apps.kind.reimburse": "게임이 아님 — 2022년 네트워크 보유자용",
+  "hero.reimb": "2022년 네트워크에서 NADO를 보유했나요? 여기서 청구하세요 →",
+  "foot.reimb": "2022 청구"
  },
  "ar": {
   "apps.fairBody": "كل تطبيق هنا <b>عقد على السلسلة</b> عادي على طبقة التنفيذ في NADO — بلا خادم خاص، ولا حساب دار يعود إلينا. <b>حين يكون التطبيق لعبة</b>، تأتي نتائجه من <b>تجزئات كتل L1 مستقبلية</b> لا وجود لها بعد ما دام الرهان مفتوحًا، فلا يستطيع أي لاعب أو مضيف أو منتج كتل معرفة النتيجة أو توجيهها (وتضيف لعبة هولدم آلية commit-reveal لتبقى أوراقك المخفية لك وحدك)؛ وحين يكون في اللعبة بنك، فإن من يموّله لاعبٌ اختار أن يأخذ ذلك الجانب، ويمكنك أن تكون ذلك اللاعب. <b>وحين لا يكون التطبيق لعبة</b> — «إقراض» مثلًا — فلا عشوائية على الإطلاق: تُثبَّت الشروط عند توقيع العقد، والشيء الوحيد الذي تقرّره السلسلة هو ما إذا كان موعد نهائي قد انقضى. وفي الحالتين، يحتجز العقد نفسه الأموال ويسوّيها، فلا يُسكّ شيء ولا يضيع شيء، ولا يغادر مفتاحك أبدًا <a href=\"https://get.nadochain.com/\">محفظة NADO</a> الخاصة بك؛ ولا يحيلك كل تطبيق إليها إلا للتوقيع. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">اطّلع على كيفية عمل العقود →</a>",
@@ -981,7 +1069,15 @@
   "games.land.m1": "اجمع، اصنع، ابنِ",
   "games.land.m2": "حلّق بما تبنيه",
   "games.land.m3": "إصدار مبكر",
-  "games.tagEarly": "إصدار مبكر"
+  "games.tagEarly": "إصدار مبكر",
+  "games.reimburse.name": "مطالبات NADO 2022",
+  "games.reimburse.blurb": "هل كنت تملك NADO على شبكة 2022؟ أثبت بمفتاحك من 2022 أن العنوان لك — تُوقّع الصفحة طلبك داخل متصفحك ولا يغادرها المفتاح أبدًا — وحدد عنوان NADO الذي يُدفع إليه. كل مطالبة علنية: من طالب، وعنواناه في 2022 وNADO، وما يمكن أن يُدفع لكل منهم بمعدل اليوم، أي ما يُعدَّن من NADO في الدقيقة الآن مقابل شبكة 2022. تدفع الخزينة يدويًا بعد التصويت على التوزيع.",
+  "games.reimburse.m0": "مفتاحك لا يغادر الصفحة",
+  "games.reimburse.m1": "كل مطالبة علنية",
+  "games.reimburse.m2": "يُدفع بعد التصويت",
+  "apps.kind.reimburse": "ليست لعبة — لحاملي شبكة 2022",
+  "hero.reimb": "هل كنت تملك NADO على شبكة 2022؟ اطلب تعويضك هنا ←",
+  "foot.reimb": "مطالبات 2022"
  },
  "hi": {
   "apps.fairBody": "यहाँ हर ऐप NADO की एक्ज़ीक्यूशन लेयर पर एक साधारण <b>ऑन-चेन कॉन्ट्रैक्ट</b> है — न कोई ख़ास सर्वर, न हमारा कोई हाउस खाता। <b>जहाँ ऐप एक गेम है</b>, वहाँ उसके नतीजे <b>भावी L1 ब्लॉक हैश</b> से आते हैं जो दांव खुले रहने तक मौजूद ही नहीं होते, इसलिए कोई खिलाड़ी, कोई होस्ट और कोई ब्लॉक प्रोड्यूसर नतीजा न जान सकता है न मोड़ सकता है (होल्डेम commit-reveal जोड़ता है ताकि आपके होल कार्ड सिर्फ़ आपके रहें); जहाँ किसी गेम में बैंक है, उसे वह खिलाड़ी फंड करता है जिसने वह पक्ष लेना चुना, और वह खिलाड़ी आप भी हो सकते हैं। <b>जहाँ ऐप गेम नहीं है</b> — जैसे उधार — वहाँ कोई यादृच्छिकता है ही नहीं: शर्तें कॉन्ट्रैक्ट पर हस्ताक्षर होते ही तय हो जाती हैं और चेन केवल यह तय करती है कि कोई समय-सीमा बीत गई या नहीं। दोनों ही सूरतों में, फंड कॉन्ट्रैक्ट ख़ुद एस्क्रो और सेटल करता है, न कुछ मिंट होता है न खोता है, और आपकी कुंजी कभी आपके <a href=\"https://get.nadochain.com/\">NADO वॉलेट</a> से बाहर नहीं जाती; हर ऐप आपको वहाँ सिर्फ़ हस्ताक्षर के लिए भेजता है। <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">देखें कि कॉन्ट्रैक्ट कैसे काम करते हैं →</a>",
@@ -1063,7 +1159,15 @@
   "games.land.m1": "इकट्ठा करें, बनाएँ, निर्माण करें",
   "games.land.m2": "अपना बनाया यान उड़ाएँ",
   "games.land.m3": "प्रारंभिक संस्करण",
-  "games.tagEarly": "प्रारंभिक संस्करण"
+  "games.tagEarly": "प्रारंभिक संस्करण",
+  "games.reimburse.name": "NADO 2022 दावे",
+  "games.reimburse.blurb": "क्या आपके पास 2022 नेटवर्क पर NADO था? अपनी 2022 की कुंजी से साबित करें कि पता आपका है — पेज आपके ब्राउज़र में दावे पर हस्ताक्षर करता है और कुंजी कभी पेज से बाहर नहीं जाती — और भुगतान पाने का NADO पता बताएँ। हर दावा सार्वजनिक है: किसने दावा किया, उनके 2022 और NADO पते, और आज की दर (अभी प्रति मिनट माइन हो रहे NADO बनाम 2022 नेटवर्क) पर हर किसी को अधिकतम कितना मिल सकता है। वितरण पर मतदान के बाद ट्रेज़री हाथ से भुगतान करती है।",
+  "games.reimburse.m0": "आपकी कुंजी पेज से बाहर नहीं जाती",
+  "games.reimburse.m1": "हर दावा सार्वजनिक",
+  "games.reimburse.m2": "मतदान के बाद भुगतान",
+  "apps.kind.reimburse": "खेल नहीं — 2022 नेटवर्क के धारकों के लिए",
+  "hero.reimb": "क्या आपके पास 2022 नेटवर्क पर NADO था? यहाँ दावा करें →",
+  "foot.reimb": "2022 दावे"
  },
  "tr": {
   "apps.fairBody": "Buradaki her uygulama, NADO'nun yürütme katmanında sıradan bir <b>zincir üstü kontrattır</b> — özel sunucu yok, bize ait bir kasa hesabı da yok. <b>Uygulama bir oyunsa</b>, sonuçları bahisler açıkken henüz var olmayan <b>gelecekteki L1 blok hash'lerinden</b> gelir; böylece hiçbir oyuncu, sunucu ya da blok üreticisi bir sonucu bilemez veya yönlendiremez (Hold'em, kapalı kartların yalnız sende kalması için commit-reveal ekler); bir oyunda kasa varsa, onu o tarafa geçmeyi seçen bir oyuncu finanse eder ve o oyuncu sen de olabilirsin. <b>Uygulama bir oyun değilse</b> — örneğin Borç Ver — hiç rastgelelik yoktur: koşullar kontrat imzalandığında sabitlenir ve zincirin karar verdiği tek şey bir son tarihin geçip geçmediğidir. Her iki durumda da fonlar emanette tutulur ve kontratın kendisi tarafından sonuçlandırılır, hiçbir şey yaratılmaz ya da kaybolmaz ve anahtarın <a href=\"https://get.nadochain.com/\">NADO cüzdanından</a> asla çıkmaz; her uygulama seni oraya yalnızca imza için yönlendirir. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Kontratların nasıl çalıştığını gör →</a>",
@@ -1145,7 +1249,15 @@
   "games.land.m1": "Topla, üret, inşa et",
   "games.land.m2": "Yaptığınla uç",
   "games.land.m3": "Erken sürüm",
-  "games.tagEarly": "Erken sürüm"
+  "games.tagEarly": "Erken sürüm",
+  "games.reimburse.name": "NADO 2022 talepleri",
+  "games.reimburse.blurb": "2022 ağında NADO'nuz var mıydı? Adresin size ait olduğunu 2022 anahtarınızla kanıtlayın — sayfa talebi tarayıcınızda imzalar, anahtar sayfadan hiç çıkmaz — ve ödemenin yapılacağı NADO adresini belirtin. Her talep herkese açıktır: kim talep etti, 2022 ve NADO adresleri ve bugünkü orana göre (şu an dakikada kazılan NADO'nun 2022 ağına oranı) her birine en fazla ne ödenebileceği. Hazine, dağıtım oylandıktan sonra elle öder.",
+  "games.reimburse.m0": "Anahtarınız sayfadan çıkmaz",
+  "games.reimburse.m1": "Her talep herkese açık",
+  "games.reimburse.m2": "Oylamadan sonra ödenir",
+  "apps.kind.reimburse": "oyun değil — 2022 ağı sahipleri için",
+  "hero.reimb": "2022 ağında NADO'nuz var mıydı? Buradan talep edin →",
+  "foot.reimb": "2022 talepleri"
  },
  "id": {
   "apps.fairBody": "Setiap aplikasi di sini adalah <b>kontrak on-chain</b> biasa di lapisan eksekusi NADO — tanpa server khusus, dan tanpa akun bandar milik kami. <b>Jika aplikasinya adalah game</b>, hasilnya berasal dari <b>hash blok L1 masa depan</b> yang belum ada selama taruhan masih terbuka, sehingga tak ada pemain, penyelenggara, maupun produsen blok yang bisa tahu atau mengarahkan hasil (Hold'em menambah commit-reveal agar kartu tertutup Anda tetap milik Anda sendiri); jika sebuah game punya bank, dananya berasal dari pemain yang memilih mengambil sisi itu, dan pemain itu bisa jadi Anda. <b>Jika aplikasinya bukan game</b> — Pinjaman, misalnya — tidak ada keacakan sama sekali: syaratnya ditetapkan saat kontrak ditandatangani dan satu-satunya yang diputuskan rantai adalah apakah tenggat sudah lewat. Apa pun itu, dana ditahan di escrow dan diselesaikan oleh kontrak itu sendiri, tak ada yang tercipta atau hilang, dan kunci Anda tak pernah meninggalkan <a href=\"https://get.nadochain.com/\">dompet NADO Anda</a>; tiap aplikasi hanya mengarahkan Anda ke sana untuk menandatangani. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Lihat cara kerja kontraknya →</a>",
@@ -1227,7 +1339,15 @@
   "games.land.m1": "Kumpulkan, buat, bangun",
   "games.land.m2": "Terbangkan buatanmu",
   "games.land.m3": "Versi awal",
-  "games.tagEarly": "Versi awal"
+  "games.tagEarly": "Versi awal",
+  "games.reimburse.name": "Klaim NADO 2022",
+  "games.reimburse.blurb": "Memegang NADO di jaringan 2022? Buktikan dengan kunci 2022 Anda bahwa alamat itu milik Anda — halaman menandatangani klaim di peramban Anda dan kunci tidak pernah keluar darinya — lalu sebutkan alamat NADO untuk penggantian. Setiap klaim bersifat publik: siapa yang mengklaim, alamat 2022 dan NADO-nya, dan berapa yang bisa dibayarkan kepada masing-masing dengan laju hari ini, NADO yang ditambang per menit sekarang dibanding jaringan 2022. Perbendaharaan membayar manual setelah pembagian diputuskan lewat pemungutan suara.",
+  "games.reimburse.m0": "Kunci Anda tidak keluar dari halaman",
+  "games.reimburse.m1": "Setiap klaim publik",
+  "games.reimburse.m2": "Dibayar setelah pemungutan suara",
+  "apps.kind.reimburse": "bukan permainan — untuk pemegang jaringan 2022",
+  "hero.reimb": "Memegang NADO di jaringan 2022? Klaim di sini →",
+  "foot.reimb": "Klaim 2022"
  },
  "vi": {
   "apps.fairBody": "Mọi ứng dụng ở đây là một <b>hợp đồng on-chain</b> bình thường trên lớp thực thi của NADO — không máy chủ đặc biệt, và không tài khoản nhà cái nào của chúng tôi. <b>Nếu ứng dụng là trò chơi</b>, kết quả của nó đến từ <b>hash khối L1 trong tương lai</b> — chúng chưa tồn tại khi cược còn mở, nên không người chơi, người tổ chức hay người tạo khối nào biết trước hoặc lái được kết quả (Hold'em còn thêm commit-reveal để bài tẩy chỉ thuộc về bạn); trò nào có nhà cái thì vốn do một người chơi tự chọn đứng về phía đó bỏ ra, và người chơi đó có thể là bạn. <b>Nếu ứng dụng không phải trò chơi</b> — chẳng hạn Cho vay — thì hoàn toàn không có ngẫu nhiên: các điều khoản được cố định khi hợp đồng được ký và điều duy nhất chuỗi quyết định là thời hạn đã qua hay chưa. Dù thế nào, tiền được ký quỹ và do chính hợp đồng thanh toán, không gì được tạo ra hay mất đi, và khóa của bạn không bao giờ rời <a href=\"https://get.nadochain.com/\">ví NADO của bạn</a>; mỗi ứng dụng chỉ đưa bạn đến đó để ký. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Xem cách hợp đồng vận hành →</a>",
@@ -1309,7 +1429,15 @@
   "games.land.m1": "Thu nhặt, chế tạo, xây dựng",
   "games.land.m2": "Lái thứ bạn xây",
   "games.land.m3": "Bản đầu tiên",
-  "games.tagEarly": "Bản đầu tiên"
+  "games.tagEarly": "Bản đầu tiên",
+  "games.reimburse.name": "Yêu cầu NADO 2022",
+  "games.reimburse.blurb": "Bạn từng giữ NADO trên mạng năm 2022? Chứng minh địa chỉ là của bạn bằng khóa năm 2022 — trang ký yêu cầu ngay trong trình duyệt và khóa không bao giờ rời khỏi trang — rồi nêu địa chỉ NADO nhận hoàn trả. Mọi yêu cầu đều công khai: ai đã yêu cầu, địa chỉ năm 2022 và NADO của họ, và mỗi người có thể được trả tối đa bao nhiêu theo tỷ lệ hôm nay, lượng NADO đào mỗi phút hiện nay so với mạng năm 2022. Ngân quỹ trả thủ công sau khi việc phân bổ được bỏ phiếu.",
+  "games.reimburse.m0": "Khóa không rời khỏi trang",
+  "games.reimburse.m1": "Mọi yêu cầu công khai",
+  "games.reimburse.m2": "Trả sau khi bỏ phiếu",
+  "apps.kind.reimburse": "không phải trò chơi — dành cho người giữ NADO năm 2022",
+  "hero.reimb": "Từng giữ NADO trên mạng năm 2022? Yêu cầu tại đây →",
+  "foot.reimb": "Yêu cầu 2022"
  },
  "pl": {
   "apps.fairBody": "Każda aplikacja tutaj to zwykły <b>kontrakt w łańcuchu</b> na warstwie wykonawczej NADO — bez specjalnego serwera i bez konta kasyna należącego do nas. <b>Jeśli aplikacja jest grą</b>, jej wyniki pochodzą z <b>przyszłych haszy bloków L1</b>, które nie istnieją jeszcze, gdy zakłady są otwarte, więc żaden gracz, gospodarz ani producent bloków nie może poznać ani sterować wynikiem (Hold'em dodaje commit-reveal, aby twoje karty własne znał tylko ty); jeśli gra ma bank, finansuje go gracz, który wybrał tę stronę — i możesz nim być ty. <b>Jeśli aplikacja nie jest grą</b> — np. Lend — nie ma w niej żadnej losowości: warunki są ustalone w chwili podpisania kontraktu, a łańcuch rozstrzyga tylko, czy minął termin. Tak czy inaczej środki są blokowane w depozycie i rozliczane przez sam kontrakt, nic nie jest wybijane ani tracone, a twój klucz nigdy nie opuszcza <a href=\"https://get.nadochain.com/\">portfela NADO</a>; każda aplikacja tylko przekierowuje cię tam do podpisu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Zobacz, jak działają kontrakty →</a>",
@@ -1391,6 +1519,14 @@
   "games.land.m1": "Zbieraj, wytwarzaj, buduj",
   "games.land.m2": "Lataj tym, co zbudujesz",
   "games.land.m3": "Wczesna wersja",
-  "games.tagEarly": "Wczesna wersja"
+  "games.tagEarly": "Wczesna wersja",
+  "games.reimburse.name": "Roszczenia NADO 2022",
+  "games.reimburse.blurb": "Miałeś NADO w sieci z 2022 roku? Udowodnij kluczem z 2022 roku, że adres jest twój — strona podpisuje roszczenie w twojej przeglądarce, a klucz nigdy jej nie opuszcza — i podaj adres NADO do wypłaty. Każde roszczenie jest publiczne: kto zgłosił, jego adresy z 2022 roku i NADO oraz ile każdy może dostać po dzisiejszym kursie, NADO wydobywanych na minutę teraz wobec sieci z 2022 roku. Skarbiec płaci ręcznie po głosowaniu nad podziałem.",
+  "games.reimburse.m0": "Klucz nie opuszcza strony",
+  "games.reimburse.m1": "Każde roszczenie publiczne",
+  "games.reimburse.m2": "Wypłata po głosowaniu",
+  "apps.kind.reimburse": "to nie gra — dla posiadaczy z sieci 2022",
+  "hero.reimb": "Miałeś NADO w sieci z 2022 roku? Zgłoś roszczenie tutaj →",
+  "foot.reimb": "Roszczenia 2022"
  }
 }

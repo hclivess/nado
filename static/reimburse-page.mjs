@@ -68,7 +68,8 @@ $("go").addEventListener("click", async () => {
     // the refusal in the reader's language: the server's code, translated (its English reason only for an unknown code)
     const why = { notIn: t("reimb.notIn", "This address is not in the 2022 snapshot, or held nothing at its end."),
       badNew: t("reimb.badNew", "That is not a NADO address."), key: t("reimb.eKey", "The key does not belong to that 2022 address."),
-      sig: t("reimb.eSig", "The signature does not verify."), form: t("reimb.eForm", "The claim is malformed.") }[r.code] || r.reason || "?";
+      sig: t("reimb.eSig", "The signature does not verify."), form: t("reimb.eForm", "The claim is malformed."),
+      stale: t("reimb.eStale", "This claim was signed too long ago, or a newer one is already recorded. Check your device's clock and sign again.") }[r.code] || r.reason || "?";
     show($("out"), t("reimb.fail", "Claim refused: {m}", { m: why }), "bad");
   }
 });

@@ -33,6 +33,11 @@ conf = open(os.path.join(ROOT, "website", "nginx-reimburse.nadochain.com.conf"))
 T.check("…behind nginx: reimburse.nadochain.com proxied to it, the true client passed for the limits",
         "server_name reimburse.nadochain.com;" in conf and "proxy_pass http://127.0.0.1:9177;" in conf and "X-Real-IP $remote_addr" in conf)
 
+index = open(os.path.join(ROOT, "website", "index.html"), encoding="utf-8").read()
+lobby = open(os.path.join(ROOT, "website", "apps.html"), encoding="utf-8").read()
+T.check("…and found from the site (operator: \"add a link on the main web page too\"): the front page's hero and footer, and the lobby",
+        index.count('href="https://reimburse.nadochain.com/"') >= 2 and 'data-i18n="hero.reimb"' in index and 'slug:"reimburse"' in lobby)
+
 import reimburse as R            # noqa: E402
 import reimburse_server as S     # noqa: E402
 from aiohttp.test_utils import TestClient, TestServer   # noqa: E402
@@ -40,6 +45,7 @@ from aiohttp.test_utils import TestClient, TestServer   # noqa: E402
 V = json.load(open(os.path.join(ROOT, "tests", "fixtures", "nado2022_vectors.json")))["vectors"]
 R._snap = dict(R.snapshot(), **{v["address"]: 777 * R.RAW for v in V})   # the vectors' addresses stand in the snapshot here
 NEW = "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f"
+S.NOW = lambda: V[0]["at"]          # the service judges freshness by this clock: the vectors' signing time
 claims_path = os.path.join(HOME, "private", "reimburse_claims.json")
 
 
@@ -69,7 +75,7 @@ async def walk():
         j = await r.json()
         T.check("3. a lookup gives the 2022 address's balance, no claim yet, and the most it can be repaid at today's rate (x 0.388)",
                 r.status == 200 and j["balance"] == "777" and j["claim"] is None and j["max_claimable"] == "301.476", j)
-        good = {"old": v["address"], "new": NEW, "public_key": v["public_key"], "signature": v["signature"]}
+        good = {"old": v["address"], "new": NEW, "at": v["at"], "public_key": v["public_key"], "signature": v["signature"]}
         r = await client.post("/reimburse/claim", data=json.dumps(good))
         j = await r.json()
         T.check("…a claim signed by that address's key is accepted and recorded", r.status == 200 and j["result"] and j["claim"]["new"] == NEW and j["claim"]["balance"] == "777", j)
@@ -91,7 +97,10 @@ async def walk():
         statuses = []
         for _ in range(11):
             statuses.append((await client.post("/reimburse/claim", data=json.dumps(good), headers={"X-Real-IP": "203.0.113.9"})).status)
-        T.check(f"4. the 11th claim in a minute from one IP is turned away ({statuses[-1]})", statuses[:10] == [200] * 10 and statuses[10] == 429, statuses)
+        T.check(f"4. the 11th claim in a minute from one IP is turned away ({statuses[-1]})", 429 not in statuses[:10] and statuses[10] == 429, statuses)
+        # a published signature replayed over the address's claim is refused (reimburse.check, the replay rule)
+        r = await client.post("/reimburse/claim", data=json.dumps(good), headers={"X-Real-IP": "198.51.100.7"})
+        T.check("…and a published signature resubmitted over its own claim is refused as stale", r.status == 403 and (await r.json())["code"] == "stale")
         # 5. the node unreachable: no rate, and no made-up payout
         await node_srv.close()
         S._rate.update(at=0.0, raw=None)

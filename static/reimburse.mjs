@@ -39,12 +39,13 @@ export async function derive(privateHex) {
   return { publicKey, address: address2022(publicKey) };
 }
 
-/** What the holder signs, word for word — reimburse.py MESSAGE. */
-export const claimMessage = (oldAddress, newAddress) => `NADO 2022 reimbursement claim\nold: ${oldAddress}\nnew: ${newAddress}`;
+/** What the holder signs, word for word — reimburse.py MESSAGE. `at` (unix seconds) is when it was signed: the server takes a
+ *  claim only near that time and only if newer than the one it replaces, so a published signature cannot be replayed. */
+export const claimMessage = (oldAddress, newAddress, at) => `NADO 2022 reimbursement claim\nold: ${oldAddress}\nnew: ${newAddress}\nat: ${at}`;
 
-/** The claim to send: the 2022 address, the new one, the public key and the signature — never the key. */
-export async function signClaim(privateHex, newAddress) {
+/** The claim to send: the 2022 address, the new one, when it was signed, the public key and the signature — never the key. */
+export async function signClaim(privateHex, newAddress, at = Math.floor(Date.now() / 1000)) {
   const { publicKey, address } = await derive(privateHex);
-  const sig = await ed.signAsync(new TextEncoder().encode(claimMessage(address, newAddress)), unhex(privateHex));
-  return { old: address, new: newAddress, public_key: publicKey, signature: hex(sig) };
+  const sig = await ed.signAsync(new TextEncoder().encode(claimMessage(address, newAddress, at)), unhex(privateHex));
+  return { old: address, new: newAddress, at, public_key: publicKey, signature: hex(sig) };
 }

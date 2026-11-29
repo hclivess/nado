@@ -32,6 +32,7 @@ STATIC = os.path.join(ROOT, "static")
 FILES = {"reimburse.html", "reimburse-page.mjs", "reimburse.mjs", "i18n.js", "vendor/noble-ed25519.js", "vendor/nado-crypto.js"}
 TYPES = {".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript"}
 LIMITS = {"/reimburse/claim": 10, "/reimburse/lookup": 60, "/reimburse/claims": 30}   # requests a minute per IP
+NOW = None                     # the clock a claim's freshness is judged by (None: the real one; a test sets its own)
 _hits = {}
 
 
@@ -102,7 +103,8 @@ def make_app(claims_path, node="http://127.0.0.1:9173"):
             return _json({"result": False, "code": "form", "reason": "not JSON"}, 400)
         if not isinstance(data, dict):
             return _json({"result": False, "code": "form", "reason": "not a claim"}, 400)
-        err, row = await asyncio.to_thread(reimburse.check, data, lambda a: validate_address(a, allow_reserved=False))
+        prev = store.get(str(data.get("old", "")).strip())
+        err, row = await asyncio.to_thread(reimburse.check, data, lambda a: validate_address(a, allow_reserved=False), NOW() if NOW else None, prev)
         if err:
             return _json({"result": False, "code": err[0], "reason": err[1]}, 403)
         row = store.put(row)

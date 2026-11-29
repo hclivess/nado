@@ -18,16 +18,16 @@ const V = JSON.parse(readFileSync(join(ROOT, "tests", "fixtures", "nado2022_vect
 const NEW = "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f";
 let same = 0;
 for (const v of V) {
-  const d = await P.derive(v.private_key), c = await P.signClaim(v.private_key, NEW);
-  if (d.publicKey === v.public_key && d.address === v.address && P.claimMessage(v.address, NEW) === v.message && c.signature === v.signature) same++;
+  const d = await P.derive(v.private_key), c = await P.signClaim(v.private_key, NEW, v.at);
+  if (d.publicKey === v.public_key && d.address === v.address && P.claimMessage(v.address, NEW, v.at) === v.message && c.signature === v.signature && c.at === v.at) same++;
 }
 ok(same === V.length, `1. the page derives and signs as the 2022 code did, byte for byte (${same} of ${V.length} vectors)`);
 const kd = JSON.stringify({ private_key: V[0].private_key, public_key: V[0].public_key, address: V[0].address });
 ok(P.readKey(V[0].private_key) === V[0].private_key && P.readKey(kd) === V[0].private_key && P.readKey("not a key") === null && P.readKey(V[0].private_key.slice(2)) === null,
    "…from a bare key or the whole keys.dat the 2022 wallet saved; anything else is refused");
-const claim = await P.signClaim(V[0].private_key, NEW), sent = JSON.stringify(claim);
-ok(Object.keys(claim).sort().join() === "new,old,public_key,signature" && !sent.includes(V[0].private_key),
-   "2. the claim sent is the public key, the two addresses and the signature — the private key is not in it");
+const t0 = Math.floor(Date.now() / 1000), claim = await P.signClaim(V[0].private_key, NEW), sent = JSON.stringify(claim);
+ok(Object.keys(claim).sort().join() === "at,new,old,public_key,signature" && !sent.includes(V[0].private_key) && Math.abs(claim.at - t0) <= 2,
+   "2. the claim sent is the public key, the two addresses, when it was signed (now) and the signature — the private key is not in it");
 
 const page = readFileSync(join(ROOT, "static", "reimburse.html"), "utf8"), code = readFileSync(join(ROOT, "static", "reimburse-page.mjs"), "utf8");
 const srcs = [...page.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]), imports = [...code.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
@@ -37,7 +37,7 @@ ok(srcs.every((s) => s.startsWith("/static/")) && imports.every((s) => s === "./
 const keyTag = (page.match(/<textarea id="key"[^>]*>/) || [""])[0];
 ok(!/\bname=/.test(keyTag) && /autocomplete="off"/.test(keyTag) && /spellcheck="false"/.test(keyTag), "…the key field has no name, no autocomplete, no spellcheck");
 ok(/const claim = await signClaim\(priv, \$\("new"\)\.value\.trim\(\)\);[^\n]*\n\s*\$\("key"\)\.value = ""; priv = null;/.test(code), "…and is emptied as soon as the claim is signed, before anything is sent");
-const codes = ["notIn", "badNew", "key", "sig", "form"], srv = readFileSync(join(ROOT, "reimburse.py"), "utf8");
+const codes = ["notIn", "badNew", "key", "sig", "form", "stale"], srv = readFileSync(join(ROOT, "reimburse.py"), "utf8");
 ok(codes.every((c) => srv.includes(`("${c}", `)) && codes.every((c) => new RegExp(`\\b${c}: t\\("reimb\\.`).test(code)),
    `4. each refusal code the server sends (${codes.join(", ")}) is shown as its own translated line`);
 // 5. a key pasted while the page was still loading is read when the page script starts (a Polish browser, 2026-11-29: the

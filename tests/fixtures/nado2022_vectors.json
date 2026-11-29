@@ -1,33 +1,61 @@
 {
- "about": "NADO 2022 test vectors, made by the 2022 code itself (git 3a5dd344: Curve25519.from_private_key, Curve25519.sign, address.make_address) on 2026-11-29 \u2014 private keys are sha256('nado-2022-test-vector-<label>'), throwaway keys that hold nothing. The one change to run it: Curve25519.sign called Ed25519PrivateKey.generate().from_private_bytes (an instance call old versions of cryptography allowed), run as Ed25519PrivateKey.from_private_bytes \u2014 the same operation.",
+ "about": "NADO 2022 test vectors, made by the 2022 code itself (git 3a5dd344: Curve25519.from_private_key, Curve25519.sign, address.make_address) on 2026-11-29, over the claim message signed at at=1795000000, and a later re-sign of each (new address 0326\u2026, at=1795000100) for the replay tests \u2014 private keys are sha256('nado-2022-test-vector-<label>'), throwaway keys that hold nothing. The one change to run it: Curve25519.sign called Ed25519PrivateKey.generate().from_private_bytes (an instance call old versions of cryptography allowed), run as Ed25519PrivateKey.from_private_bytes \u2014 the same operation.",
  "vectors": [
   {
    "private_key": "b18425c819bbdf78bb57a358f5927be0cc5eda1e26e56c343a2476003dcca6bc",
    "public_key": "abca4aec7559e27f25321ae3601cc04eb11b3ef93a85901d8060b71e71d1b4d2",
    "address": "ndoabca4aec7559e27f25321ae3601cc04eb11b3ef93ad9cd",
-   "message": "NADO 2022 reimbursement claim\nold: ndoabca4aec7559e27f25321ae3601cc04eb11b3ef93ad9cd\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f",
-   "signature": "e5cbd6a116e9dc3c1dfa208a4c83f8a9d38b738362a2c7148832db318ed9a404cec24da70db962a5d4458a2babb5719c60d7a51cf45d54fd30eae5e142d1b702"
+   "message": "NADO 2022 reimbursement claim\nold: ndoabca4aec7559e27f25321ae3601cc04eb11b3ef93ad9cd\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f\nat: 1795000000",
+   "signature": "44946308b0e37df9230095d943611a3888742503a8260f36e527c0e0b98ba95f60e68ad21b86853559e4542c1ebd3feaec604879d8a7fc5003467bccd3948505",
+   "later": {
+    "new": "0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb",
+    "at": 1795000100,
+    "message": "NADO 2022 reimbursement claim\nold: ndoabca4aec7559e27f25321ae3601cc04eb11b3ef93ad9cd\nnew: 0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb\nat: 1795000100",
+    "signature": "ecabb7a7bcc4960ca09868ea826cff958863ccf2c30f9d18981910d2e4765eed3e0a269d093add21aa7c0db354ac880d32ff7cdc7b02bce2b657e7e78052e30e"
+   },
+   "at": 1795000000
   },
   {
    "private_key": "f294ea5f60f15bace169a81717f770d0429657779f402bdaa023de801f028573",
    "public_key": "7569dbd76ed112be4040b4438a7db57e4560aa8790c7b998acb94baded20e2a1",
    "address": "ndo7569dbd76ed112be4040b4438a7db57e4560aa8790f02b",
-   "message": "NADO 2022 reimbursement claim\nold: ndo7569dbd76ed112be4040b4438a7db57e4560aa8790f02b\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f",
-   "signature": "5b85df250941db73c26c7fe11d0b7a697aef0fab4383d343289576e81b265ca8689027533f0a04eb61485191ac9899ade7eaf3481d1de58c6c8082327a070901"
+   "message": "NADO 2022 reimbursement claim\nold: ndo7569dbd76ed112be4040b4438a7db57e4560aa8790f02b\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f\nat: 1795000000",
+   "signature": "f5387297e61a71f21f281ed1866be969c8c41f3c37429cfc1f32b5bea950fdba46c1f6c5cb15d0535c48cd4b1a2a48bff115a38259572ef4da3818be33e64401",
+   "later": {
+    "new": "0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb",
+    "at": 1795000100,
+    "message": "NADO 2022 reimbursement claim\nold: ndo7569dbd76ed112be4040b4438a7db57e4560aa8790f02b\nnew: 0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb\nat: 1795000100",
+    "signature": "b13c29cf06ae126c2cf2649c168cd18354e7cefdb6176770c63bb07c481046f265f2df0e6ba71ca7c102959bb1b46159b1b7d71da39510cc41415be073bb500d"
+   },
+   "at": 1795000000
   },
   {
    "private_key": "9acbd6bfba7720c862c1f12c30a83ac358b11af9c6677f796c62c39c75929e2f",
    "public_key": "6fcb4c0450942579757b5263555eb50d91533e2c8edca2dc0ca359e9702a3d99",
    "address": "ndo6fcb4c0450942579757b5263555eb50d91533e2c8edc8c",
-   "message": "NADO 2022 reimbursement claim\nold: ndo6fcb4c0450942579757b5263555eb50d91533e2c8edc8c\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f",
-   "signature": "85247f96de2c99b0961bb4534e8af0152dcd71a42bf70cf4ce0e93bb5ca4777979d1844c566348bfe96e530a54147eb389aea71eed2179e7da859813be3b6208"
+   "message": "NADO 2022 reimbursement claim\nold: ndo6fcb4c0450942579757b5263555eb50d91533e2c8edc8c\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f\nat: 1795000000",
+   "signature": "ee932b3904fbe3077505b263e1a3e510084a7d7e849f9d82e7c6f2711103aa9d055de4827b5b1fd8f3facf7b972ecf9300b7c042914ba9189adec406b0c3a501",
+   "later": {
+    "new": "0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb",
+    "at": 1795000100,
+    "message": "NADO 2022 reimbursement claim\nold: ndo6fcb4c0450942579757b5263555eb50d91533e2c8edc8c\nnew: 0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb\nat: 1795000100",
+    "signature": "7a54388bc0dc134eea179903d8103a9270a751b69e34dd29d6b5a3916774fe004c0da699e8055f62255898a2841c2b4d4341264162578ab00eb8733bc460d300"
+   },
+   "at": 1795000000
   },
   {
    "private_key": "58b3b42c54bad8c615eeada37ffb08c58ce0d3df7ce1f8934afa9580726541a9",
    "public_key": "607dffdfa856cb6e49394d99bb96956ae725ea50202414f0c55651cba13522f0",
    "address": "ndo607dffdfa856cb6e49394d99bb96956ae725ea5020c9bf",
-   "message": "NADO 2022 reimbursement claim\nold: ndo607dffdfa856cb6e49394d99bb96956ae725ea5020c9bf\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f",
-   "signature": "1b18d2d3f067a13dc477b97f9f0106ce2c51661f432390b320935eca1606b49b83b89375698f0f97f479438c0e6749472b20856cb0c6cf0cdb559bed0d262707"
+   "message": "NADO 2022 reimbursement claim\nold: ndo607dffdfa856cb6e49394d99bb96956ae725ea5020c9bf\nnew: 3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f\nat: 1795000000",
+   "signature": "993a357553035db27feb2a5d4eada6754fa8360a4b23e2640b760a84161e9fbe3f73bd34edefe0b9aea9247c57c3c5b91c9064b5591ccd79890c1f123962cf07",
+   "later": {
+    "new": "0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb",
+    "at": 1795000100,
+    "message": "NADO 2022 reimbursement claim\nold: ndo607dffdfa856cb6e49394d99bb96956ae725ea5020c9bf\nnew: 0326002684ce3542c6219e51dfd2566c0154d8e49e734227cb\nat: 1795000100",
+    "signature": "7ed8fab479b81da67712bb756491c2164f099ac0baa64d06de2dec6c037dd68aca6bfab6a98d517058f4e3774859908fa387559699d26663020f390b80491b0f"
+   },
+   "at": 1795000000
   }
  ]
 }
