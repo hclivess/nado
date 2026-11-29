@@ -99,6 +99,27 @@ ok(G.govStep(g, 6000, 6000, 2) === 2 && g.ms.length === 0, "a 6 s gap (a pause, 
   ok(L[i] === "medium" && g2.futileDown === 0, "a step down that helped starts the count over");
 }
 
+// 9. THE REBUILD IS NOT THE VERDICT, AND A PRESET LEFT FOR BEING SLOW IS NOT CLIMBED BACK TO AT ONCE (2026-11-29, real traces on
+// the 2026-11-26 builds: High <-> Medium six times in five minutes, each with stalls up to 970 ms; Ultra left after 25 minutes
+// and taken again 12 fast seconds later, at 13-18 fps)
+{
+  // every switch costs a rebuild: 6 s of 60 ms frames, then the new preset's own pace
+  const settle = (cost) => { let last = 0, was = null; return (p, t) => { if (p !== was) { was = p; last = t; } return t - last < 6000 ? 60 : cost[p]; }; };
+  r = play("high", settle({ low: 12, medium: 16, high: 40, ultra: 60 }), 300);
+  ok(r.end === "medium" && r.changes.length === 1, `9. a step down is judged after its rebuild: High -> Medium once in five minutes, kept (${JSON.stringify(r.changes.map((c) => c.from + ">" + c.to))})`);
+  // Ultra fine for 25 minutes, then slow; High fine all along
+  const relapse = (p, t) => (p === "ultra" ? (t < 25 * 60000 ? 15 : 60) : p === "high" ? 15 : 12);
+  r = play("ultra", relapse, 40 * 60);
+  const ultraAgain = r.changes.filter((c) => c.to === "ultra");
+  const firstDown = r.changes.find((c) => c.from === "ultra");
+  ok(firstDown && firstDown.t > 25 * 60000, `…Ultra slowing after 25 minutes is stepped down from (at ${firstDown && Math.round(firstDown.t / 60000)} min)`);
+  ok(ultraAgain.length >= 1 && ultraAgain[0].t - firstDown.t >= G.GOV.noUpS * 1000,
+     `…and not climbed back to after 12 fast seconds: the first return waits ${ultraAgain[0] && Math.round((ultraAgain[0].t - firstDown.t) / 1000)} s (at least ${G.GOV.noUpS} s)`);
+  const ups = ultraAgain.map((c) => c.t), waits = ups.slice(1).map((x, i) => x - ups[i]);
+  ok(ultraAgain.length <= 4 && waits.every((w, i) => i === 0 || w > waits[i - 1] * 1.7),
+     `…each later return waits about twice as long (${ultraAgain.length} returns in 15 minutes, waits ${waits.map((w) => Math.round(w / 1000))} s)`);
+}
+
 // 7. the page
 const page = readFileSync(join(ROOT, "static", "land.js"), "utf8");
 ok(page.includes("const at = LADDER.indexOf(gfxPreset());\n  if (at < 0) { gov = null; return; }"), "the page governs only a preset (a player's Custom mix is left alone)");

@@ -55,12 +55,19 @@ export function pickPreset(measured, target) {
 // rebuilds the shadows, the post pipeline and the chunks, so each futile try was itself a stall of the frames it was
 // meant to speed up. The wait after a step taken back doubles with each one in a row (noDownS, noUpS × 2, 4, … up to
 // 2^futileMax), and a step that stands starts the count again. futileMax is this game's rule.
-export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, downS: 3, upS: 12, holdS: 4, helpK: 0.9, noDownS: 60, noUpS: 120, futileMax: 4 };
+// A STEP IS JUDGED AFTER ITS REBUILD, AND A PRESET LEFT FOR BEING SLOW IS NOT RETURNED TO AT ONCE (2026-11-29, two real players'
+// traces on the 2026-11-26 builds): one walked High <-> Medium six times in five minutes, each switch followed by stalls up
+// to 970 ms — a step rebuilds the shadows, the post pipeline and every chunk at the new view, and judged after 4 s the
+// rebuild's own slow frames read as "the step did not help", so it was taken back (a second rebuild). And a step down from
+// Ultra after 25 minutes there was followed, 12 fast seconds later at High, by Ultra again (13-18 fps): the wait on a step up
+// only followed a step up judged slow. Now a step is judged holdS 10 s after it, and every step down from a preset blocks a
+// step back up to it for noUpS, doubling each time that preset is left again (upBlock, upLeft; capped at futileMax).
+export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, downS: 3, upS: 12, holdS: 10, helpK: 0.9, noDownS: 60, noUpS: 120, futileMax: 4 };
 /** The ladder the governor walks, lightest first. */
 export const LADDER = BENCH_ORDER.slice().reverse();
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 export function governor(target) {
-  return { budget: 1000 / target, ms: [], slowSince: null, fastSince: null, holdUntil: 0, tried: null, noDownUntil: 0, noUpUntil: 0, futileDown: 0, futileUp: 0 };
+  return { budget: 1000 / target, ms: [], slowSince: null, fastSince: null, holdUntil: 0, tried: null, noDownUntil: 0, noUpUntil: 0, futileDown: 0, futileUp: 0, upBlock: {}, upLeft: {} };
 }
 /** One frame: `dt` its interval (ms), `now` the time (ms), `at` the preset's index in LADDER. Returns the index to be at
  *  (the same one when nothing changes). */
@@ -69,18 +76,23 @@ export function govStep(g, dt, now, at) {
   if (!(dt > 0) || dt > 5000) return at;
   g.ms.push(dt); if (g.ms.length > GOV.win) g.ms.shift();
   if (now < g.holdUntil || g.ms.length < 10) return at;
+  // leaving preset `p` for being slow blocks stepping back up to it, longer each time it is left (GOV.futileMax)
+  const leave = (p) => { const k = g.upLeft[p] || 0; g.upBlock[p] = now + GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, k); g.upLeft[p] = k + 1; };
   const med = median(g.ms), step = (to, dir) => {
     g.tried = { dir, from: at, before: med }; g.holdUntil = now + GOV.holdS * 1000; g.ms = []; g.slowSince = g.fastSince = null;
+    if (dir < 0) leave(at);
     return to;
   };
   if (g.tried) {                                            // the hold is over: did the last step do what it was for?
     const t = g.tried; g.tried = null;
     // (a futile step's wait doubles each time in a row: each try is itself a stall — GOV.futileMax)
     if (t.dir < 0 && med > t.before * GOV.helpK) {
+      // (taken back: the step down was not for that preset's graphics, so it does not block a return to it)
+      delete g.upBlock[t.from]; g.upLeft[t.from] = Math.max(0, (g.upLeft[t.from] || 1) - 1);
       g.noDownUntil = now + GOV.noDownS * 1000 * 2 ** Math.min(GOV.futileMax, g.futileDown++); g.ms = []; return t.from;
     }
     if (t.dir > 0 && med > g.budget * GOV.slowK) {
-      g.noUpUntil = now + GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, g.futileUp++); g.ms = []; return t.from;
+      g.noUpUntil = now + GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, g.futileUp++); leave(at); g.ms = []; return t.from;
     }
     if (t.dir < 0) g.futileDown = 0; else g.futileUp = 0;     // the step stood: the next futile one waits the base time
   }
@@ -89,7 +101,7 @@ export function govStep(g, dt, now, at) {
     if (now - g.slowSince >= GOV.downS * 1000 && at > 0 && now >= g.noDownUntil) return step(at - 1, -1);
   } else if (med < g.budget * GOV.fastK) {
     g.slowSince = null; if (g.fastSince === null) g.fastSince = now;
-    if (now - g.fastSince >= GOV.upS * 1000 && at < LADDER.length - 1 && now >= g.noUpUntil) return step(at + 1, 1);
+    if (now - g.fastSince >= GOV.upS * 1000 && at < LADDER.length - 1 && now >= g.noUpUntil && now >= (g.upBlock[at + 1] || 0)) return step(at + 1, 1);
   } else g.slowSince = g.fastSince = null;
   return at;
 }
