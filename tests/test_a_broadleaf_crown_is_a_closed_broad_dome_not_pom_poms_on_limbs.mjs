@@ -11,7 +11,8 @@
  *      than 1.25 times their two half-widths (the shell's widest ring, spread over the biggest oaks, sits at ~1.16; the
  *      floating tuft photographed was metres clear);
  *   4. the far pictures still hold the whole crown (an atlas cell at least as wide as the widest crown);
- *   5. MATTE LEAVES: the near crowns' leaves are diffuse only, as the far crowns are — no specular sheen on a leaf card.
+ *   5. MATTE LEAVES: the near crowns' leaves are diffuse only, as the far crowns are — no specular sheen on a leaf card;
+ *   6. ONE LEAF, ONE COLOUR: the light through a leaf warmed as the light off it is.
  * Run: node tests/test_a_broadleaf_crown_is_a_closed_broad_dome_not_pom_poms_on_limbs.mjs
  */
 import { readFileSync } from "node:fs";
@@ -61,7 +62,11 @@ ok(max("base") <= 0.3, `2. …and low: its leaves from ${max("base").toFixed(2)}
 ok(max("far") <= 1.25, `3. no stray tuft: every leaf card touches or all but touches another (the loneliest ${max("far").toFixed(2)} of their two half-widths apart; 1.25 at most)`);
 const widest = 2 * T.REACH * Math.max(...Object.values(Sp.REACH_SCALE));
 ok(F.ATLAS.wide >= widest, `4. a far picture holds the broadest crown whole (cell ${F.ATLAS.wide} m, crown ${widest.toFixed(1)} m)`);
-const page = readFileSync(join(ROOT, "static", "land.js"), "utf8"), tm = page.slice(page.indexOf("function treeMaterials"), page.indexOf("function treeMaterials") + 3000);
+const page = readFileSync(join(ROOT, "static", "land.js"), "utf8"), tm = page.slice(page.indexOf("function treeMaterials"), page.indexOf("return [bark, leaves];", page.indexOf("function treeMaterials")));
 ok(/const leaves = new THREE\.MeshLambertNodeMaterial\(/.test(tm), "5. the near crowns' leaves are matte (diffuse only), as the far crowns are");
+// 6. ONE LEAF, ONE COLOUR: the light through a leaf is warmed as the light off it is — unwarmed, the crown read as yellow
+// front-lit flakes on an emerald backlit body (hue spread 18 degrees against the shot's oaks' 9-11; 11 warmed alike)
+ok(/leaves\.emissiveNode = shadeByClouds\(s\.rgb\.mul\(TSL\.attribute\("color", "vec3"\)\)\.mul\(TSL\.vec3\(\.\.\.LEAF_WARM\)\)/.test(tm),
+   "6. the light through a leaf is warmed as the light off it is (one colour whichever side the sun is on)");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -5227,11 +5227,11 @@ function waterMaterial() {
   m.opacityNode = TSL.float(0.78).add(fres.mul(0.2));
   return m;
 }
-// LEAF_WARM [4.9, 1.26, 1.8] (was [2.4, 1.05, 1.3] — 2026-11-30, measured beside the Chlorophyll shot's sunlit meadow oak
+// LEAF_WARM [3.4, 1.1, 1.5] (was [2.4, 1.05, 1.3] — 2026-11-30, measured beside the Chlorophyll shot's sunlit meadow oak
 // (72, 87, 33): with the crowns closed (land-trees.js "A CLOSED CROWN") ours read (28, 68, 21), red 0.41 of green where the
-// shot's is 0.83 and half as light; three quarters of the way there, in ratio, the blue raised with the red so it reads olive,
-// not the lime the operator turned down)
-const LEAF_LIT = 1.35, LEAF_WARM = [4.9, 1.26, 1.8];                         // a crown's leaves against their painted colour (see treeMaterials)
+// shot's is 0.83. The light THROUGH the leaves warmed alike (treeMaterials): one tone, red 0.72, its hue spread 11 degrees
+// as the shot's oaks' 9-11 — warming the reflected light alone (to 4.9, 1.26, 1.8) gave yellow flakes on emerald, 18)
+const LEAF_LIT = 1.35, LEAF_WARM = [3.4, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
   // a slow sway with a gusting second rhythm, biased downwind; each tree on its own phase
@@ -5276,7 +5276,11 @@ function treeMaterials() {
   // by frontFacing turned it back on back faces and got every back wrong: the backs of a bush's far cards, lit from
   // behind, got nothing — the black bush cores that three live photographs counted alike.
   const through = TSL.clamp(TSL.normalView.dot(sunV).negate(), 0, 1);
-  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH)));
+  // (x LEAF_WARM, 2026-11-30: unwarmed, the light through a leaf was an emerald beside the warmed olive of the light off
+  // it — the crown read as yellow flakes on green, every front-lit card a different colour from the backlit ones; one
+  // leaf, one colour, whichever side the sun is on. Rendered with the light through off, the flakes were the front-lit
+  // cards and the green body the light through alone)
+  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(...LEAF_WARM)).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH)));
   // leaves flutter on top of the sway: a quick small motion along each card's normal
   const flutter = TSL.sin(t.mul(9).add(ph.mul(3)).add(TSL.positionLocal.x.mul(4)).add(TSL.positionLocal.z.mul(3))).mul(wind.xyz.length().mul(0.22));
   leaves.positionNode = sway.add(TSL.attribute("normal", "vec3").mul(flutter));
