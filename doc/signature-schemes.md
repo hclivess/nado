@@ -25,9 +25,41 @@ Turning it on means three things:
 3. Give the browser the same crate compiled to wasm. noble's `falcon.js` implements round-3 Falcon, not FN-DSA, so the
    two would not cross-verify.
 
-In the wallet, **Main** (the account the wallet creates, which mines) is always ML-DSA-44. A scheme is chosen when an
-account is added: **Account → + Add** opens a picker once the gate is live. The scheme is part of the address and cannot
-change later.
+In the wallet, **Main** (the account the wallet creates, which mines) is made with ML-DSA-44. A scheme is chosen when an
+account is added: **Account → + Add** opens a picker once the gate is live. The address keeps the scheme it was made
+with. The key that signs for it can be moved to another scheme at any time: see "Changing an account's scheme" below.
+
+## Changing an account's scheme (#216)
+
+Issue #216 (operator, 2026-11-29) asked that choosing a scheme be *"easy and understandable for users … The account system
+should help."* **Settings → Account keys** shows which scheme signs for the active account. **Change signature scheme**
+moves the account to another one:
+
+- **What stays the same.** The address, balance, stake and history are unchanged. Only the key that signs for the
+  account changes.
+- **How it works.** It is the account-key rotation of doc/key-rotation.md, to a signer child of the chosen scheme. The
+  child's seed is `[DOMAIN_HD_AUTH, master, index, k, alg]`, or `[…, k]` for ML-DSA-44, so the recovery phrase restores
+  it. The `auth` config names the child `[alg, key]`, with its proof of possession. No consensus change was needed:
+  `SIG_SCHEME_KEYS_HEIGHT` already lets an auth key be of any offered scheme.
+- **When it takes effect.** A single-key account switches as soon as the change lands. A protected account switches at
+  once with its recovery phrase, or after `AUTH_DELAY` (a day) without it; the recovery phrase keeps its own scheme.
+- **What the choice says first.** Each scheme states its fee multiple and why one would pick it. The confirm dialog
+  then says what a key of another scheme cannot do (`SIG_ML44_ONLY_RECIPIENTS`: mining, the savings stake, messaging,
+  forum sign-in). It adds when this is Main, which mines; when the account holds a stake it cannot add to or unbond;
+  and when its device registration cannot be renewed, which would end its presence dividend when it lapses.
+- **Switching back** is the same button.
+- **A wiped device re-finds the signer.** `authSync` scans the schemes the on-chain config names, the account's own
+  first. It stores `{k, alg}` when the signer's scheme is not the account's own.
+
+Tests:
+- `tests/test_the_wallets_multisig_and_auth_txs_of_every_scheme_validate_in_the_node.py` runs the wallet's own
+  `authRotateGo`, `authSync` and `schemeSwitchLosses` against the node:
+  - the switch from ML-DSA-44 to SLH-DSA is accepted and installed;
+  - a transfer signed with the new key is accepted, and a register is refused;
+  - the signer is re-found with its binding wiped;
+  - the switch back is accepted.
+- `tests/scheme_switch_ui_e2e.mjs` walks the switch in headless Chromium, with the chain reads and the submit
+  intercepted.
 
 ## How it works
 

@@ -11,7 +11,12 @@ validate_transaction and auth_ops.apply_auth_tx. Pins:
   - an SLH-DSA account protects itself in the wallet (hot + recovery, both [alg, key]); the node accepts it and installs
     it; the wallet's signer child of the account's scheme then rotates with hot + recovery, and the node accepts that;
   - an ML-DSA-44 account's signer child keeps exactly the seed it always had; an SLH-DSA one's is domain-separated by
-    the scheme; authKeyIn finds a key only under its own scheme.
+    the scheme; authKeyIn finds a key only under its own scheme;
+  - THE SCHEME SWITCH (#216): the wallet's authRotateGo moves an ML-DSA-44 account to signing with SLH-DSA — one tx,
+    its new key [alg, key] with its proof of possession, signed by the old key; the node accepts and installs it, the
+    address unchanged; a transfer signed with the new key is accepted and a register (ML-DSA-44 only) refused; the
+    wallet's authSync, its binding wiped, re-finds the SLH-DSA signer from the config alone; and the switch back to
+    ML-DSA-44, signed with the SLH-DSA key, is accepted too. schemeSwitchLosses names what the switch costs.
 
 Run: python3 tests/test_the_wallets_multisig_and_auth_txs_of_every_scheme_validate_in_the_node.py
 """
@@ -62,6 +67,8 @@ SRC = open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read(
 
 def fn_src(name):
     i = SRC.index("function " + name + "(")
+    if SRC[i - 6:i] == "async ":                      # an async function keeps its keyword (its body awaits)
+        i -= 6
     j = SRC.index("{", SRC.index(")", i))
     depth = 0
     while True:
@@ -101,6 +108,10 @@ helpers = "\n".join([
     fn_src("authProtectedCfg"), fn_src("msigEntryAddress"), fn_src("msigTrySignLocal"),
     const_line("const ADDR_RE ="), const_line("const MSIG_RE ="), fn_src("validateAddress"), fn_src("validatePayee"),
     fn_src("msigMemberAuthLive"), fn_src("masterSeedOf"),
+    # the scheme switch (#216): the wallet's own rotation and re-finding, the network stubbed
+    fn_src("authRotateGo"), fn_src("authSync"), fn_src("authBindingGet"), fn_src("authBindingSet"), fn_src("authBindingOf"),
+    fn_src("authCfgAlgs"), fn_src("authEffective"), fn_src("policySatisfied"), fn_src("authSchemeBlocked"), fn_src("ml44Only"),
+    fn_src("schemeSwitchLosses"), const_line("const AUTH_SCAN ="), const_line("const LS_AUTH_SIGNER ="),
 ])
 js = r"""
 const C = await import(process.argv[2]);
@@ -152,6 +163,28 @@ state.latest = IN.memberPost; out.protSigned = msigTrySignLocal(pm); out.protMsi
 state.latest = IN.memberPre; out.protSignedPre = msigTrySignLocal(pmPre); out.protMsigPre = pmPre;
 state.activeIdx = 0;
 out.ml44Signer = authSignerKeypair(IN.seeds.master, 0, 2).privateKey;
+// ---- #216: account #2 (ML-DSA-44) switches to SLH-DSA through authRotateGo itself, then back ----
+let LS = {}, sent = null, ACC2 = {};
+const lsChainGet = (k, f) => (k in LS ? LS[k] : f), lsChainSet = (k, v) => { LS[k] = v; };
+const getLatestBlock = async () => ({ block_number: IN.post }), getAccount = async () => ACC2;
+const submitTransaction = async (t) => { sent = t; return { data: { result: true } }; };
+const authWaitLanded = async () => false;            // nothing lands here: the node below applies what was sent
+state.activeIdx = 2; state.latest = IN.post; state._authActive = true;
+const base2 = accountKeypair(IN.seeds.master, 2);
+state.wallet = base2; state.authAcct = { address: base2.address, signerIdx: 0, cfg: null };
+await authRotateGo(false, "slhdsa128s");
+out.sw1 = sent; out.base2 = { address: base2.address, pk: base2.publicKey };
+const nk2 = authSignerKeypair(IN.seeds.master, 2, 1, "slhdsa128s");
+out.nk2 = { pk: nk2.publicKey, alg: nk2.alg, privateKey: nk2.privateKey };
+// the wallet re-finds its signer from the chain's config alone (a wiped device: no binding)
+ACC2 = { auth: sent.data.cfg }; LS = {}; state.wallet = base2;
+await authSync();
+out.refound = { pk: state.wallet.publicKey, alg: state.wallet.alg, address: state.wallet.address, k: state.authAcct.signerIdx, sa: state.authAcct.signerAlg };
+// ...and switches back to ML-DSA-44, signing with the SLH-DSA key
+await authRotateGo(false, "mldsa44");
+out.sw2 = sent;
+out.losses = { slh: schemeSwitchLosses("slhdsa128s", { bonded: 5, registered: 1 }, true), back: schemeSwitchLosses("mldsa44", { bonded: 5 }, true),
+               plain: schemeSwitchLosses("mldsa65", {}, false) };
 // a file, not stdout: process.exit drops a pipe's unflushed tail, and three SLH-DSA signatures are ~50 KB
 (await import("node:fs")).writeFileSync(process.argv[4], JSON.stringify(out));
 process.exit(0);
@@ -227,6 +260,37 @@ if out:
     check("an ML-DSA-44 account's signer child keeps the seed it always had",
           out["ml44Signer"] == blake2b_hash(["hd-auth-signer-v1", SEEDS["master"], 0, 2], size=32))
     check("authKeyIn finds a key only under its own scheme", out["inOwn"] is True and out["inOther"] is False)
+    # THE SCHEME SWITCH (#216)
+    B2 = out["base2"]["address"]
+    create_account(B2, balance=10 ** 12)
+    kv_ops.account_set_field(B2, "public_key", out["base2"]["pk"])
+    sw = out["sw1"]
+    check("the switch is one auth tx: the new key [slhdsa128s, key] with its proof of possession, signed by the old key",
+          sw and sw["data"]["cfg"]["keys"] == [[SLH, out["nk2"]["pk"]]] and list(sw["data"]["pop"]) == [out["nk2"]["pk"]]
+          and [e.get("alg") for e in sw["signature"]] == [None], sw and sw["data"]["cfg"]["keys"][0][:1])
+    v = verdict(sw, POST)
+    check("the node accepts the wallet's scheme switch", v is None, v)
+    A.apply_auth_tx(sw, POST, logger)
+    acc = kv_ops.get_account(B2)
+    check("...installed at once on a single-key account, the address unchanged", (acc.get("auth") or {}).get("keys") == [[SLH, out["nk2"]["pk"]]] and B2 == out["base2"]["address"])
+    nk2 = S.from_private_key(out["nk2"]["privateKey"], SLH)
+    t1 = T.create_transaction(T.draft_transaction(B2, PAYEE, 1000, nk2["public_key"], 1, "", POST + 5), out["nk2"]["privateKey"], P.MIN_TX_FEE * 3, alg=SLH)
+    v = verdict(t1, POST + 5)
+    check("a transfer signed with the new SLH-DSA key is accepted", v is None, v)
+    reg = T.create_transaction(T.draft_transaction(B2, "register", 0, nk2["public_key"], 1, "", POST + 5), out["nk2"]["privateKey"], P.MIN_TX_FEE * 3, alg=SLH)
+    v = verdict(reg, POST + 5)
+    check("...and a register (ML-DSA-44 only) is refused, as the wallet warns", v is not None, v)
+    r2 = out["refound"]
+    check("with its binding wiped the wallet re-finds the SLH-DSA signer from the config alone (signer #1, the same address)",
+          r2["pk"] == out["nk2"]["pk"] and r2["alg"] == SLH and r2["address"] == B2 and r2["k"] == 1 and r2["sa"] == SLH, {k: r2[k] for k in ("alg", "k", "sa")})
+    bk = out["sw2"]
+    check("switching back names a bare ML-DSA-44 key, signed by the SLH-DSA key",
+          bk and isinstance(bk["data"]["cfg"]["keys"][0], str) and bk["data"]["cfg"]["v"] == 2 and [e.get("alg") for e in bk["signature"]] == [SLH])
+    v = verdict(bk, POST)
+    check("the node accepts the switch back", v is None, v)
+    L = out["losses"]
+    check("the switch says what it costs: mining, savings, messaging, forum — and Main's mining, a stake, a registration",
+          len(L["slh"]) == 4 and "ML-DSA-44" in L["slh"][0] and L["back"] == [] and len(L["plain"]) == 1, L)
 
 print("\nALL PASS — the wallet's multisig and auth transactions of every scheme validate in the node" if not fails
       else f"\nFAILED: {fails}")

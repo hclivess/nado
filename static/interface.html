@@ -1383,6 +1383,9 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <button id="btnAuthProtect" class="accent mt hidden" style="width:100%" data-i18n="auth.protect">Protect this account (add a recovery phrase)</button>
       <button id="btnAuthRotate" class="ghost mt hidden" style="width:100%" data-i18n="auth.rotate">Rotate signing key</button>
       <button id="btnAuthCancel" class="ghost mt hidden" style="width:100%" data-i18n="auth.cancel">Cancel pending change</button>
+      <!-- THE SIGNATURE SCHEME (#216): which scheme signs for this account, and moving it to another -->
+      <div id="authScheme" class="small mt"></div>
+      <button id="btnAuthScheme" class="ghost mt hidden" style="width:100%" data-i18n="sig.switchBtn">Change signature scheme</button>
       <div id="authRecoveryBox" class="mt hidden">
         <label class="small" data-i18n="auth.recoveryPrompt">Recovery phrase (24 words) — needed for this action</label>
         <textarea id="authRecoveryPhrase" rows="3" autocomplete="off" spellcheck="false"></textarea>

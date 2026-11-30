@@ -412,7 +412,8 @@ function signerFor(origin) { return (shadowOn(origin) && shadowKeypair(origin)) 
 function shadowCandidateOrigins() { return [...new Set([...shadowOrigins(), ...EXEC_SIGN_ALLOW])]; }
 function accountLabel(i) {
   const base = i === 0 ? i18("acct.main", "Main") : i18("acct.n", "Account {n}", { n: i + 1 });
-  const a = hdAlg(i);
+  // the scheme that SIGNS for the active account (it may have been switched, #216), else the one it was made with
+  const sa = i === (state.activeIdx || 0) && state.wallet ? schemeOf(state.wallet) : (hdAlg(i) || SIG_ML44), a = sa === SIG_ML44 ? undefined : sa;
   return a ? base + " · " + SIG_NAMES[a] : base;
 }
 // Keep the HD layer consistent with state.wallet. A wallet (re)loaded by unlock/import/boot is ALWAYS the
@@ -458,7 +459,7 @@ async function addAccount() {
   const units = (a) => ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
   alg = await uiChoose({
     title: i18("sig.pickTitle", "Signature scheme for the new account"),
-    body: i18("sig.pickBody", "Every scheme here is post-quantum. The scheme is part of the account's address and cannot be changed later. To restore this account from your recovery phrase, add it again with the same scheme."),
+    body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme."),
     choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a],
       note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
         : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
@@ -3324,9 +3325,13 @@ const AUTH_FEE_PER_ENTRY = MIN_TX_FEE;
 function authAlg() { return hdAlg(state.activeIdx || 0); }
 // a signer child of another scheme takes its seed from [domain, master, index, k, alg] — no seed serves two schemes, and
 // an ML-DSA-44 signer keeps exactly the seed it always had (as accountChildSeed does for accounts)
-function authSignerKeypair(master, acctIdx, k) {
-  if (!k) return accountKeypair(master, acctIdx);
-  const alg = hdAlg(acctIdx);
+// A SIGNER OF ANOTHER SCHEME THAN THE ACCOUNT'S (#216, the scheme switcher): `alg` defaults to the account's own; an
+// account may be moved to signing with any offered scheme, its address unchanged, and its signer children of that
+// scheme take the same derivation — so the recovery phrase re-finds them (authSync scans the schemes its config names).
+// k = 0 is the account's base key, which only exists in the account's own scheme.
+function authSignerKeypair(master, acctIdx, k, alg = hdAlg(acctIdx)) {
+  alg = alg && alg !== SIG_ML44 ? alg : undefined;
+  if (!k) return alg === hdAlg(acctIdx) ? accountKeypair(master, acctIdx) : null;
   return keypairFromPriv(blake2bHash(alg ? [DOMAIN_HD_AUTH, master, acctIdx, k, alg] : [DOMAIN_HD_AUTH, master, acctIdx, k], 32), alg);
 }
 // how a config names a key (ops/auth_ops.key_pair): a bare pubkey for ML-DSA-44, [alg, pubkey] for another scheme
@@ -3397,7 +3402,17 @@ function authProtectedCfg(v, hot, rec) {
   return { v, keys: [authKey(hot), authKey(rec)], sign: ["ID", 0], reconf: ["THRESHOLD", 2, [["ID", 0], ["ID", 1]]] };
 }
 function authBindingGet() { return lsChainGet(LS_AUTH_SIGNER, {}) || {}; }
-function authBindingSet(account, k) { const b = authBindingGet(); b[account] = k; lsChainSet(LS_AUTH_SIGNER, b); }
+// {account: k} for a signer of the account's own scheme (as ever), {account: {k, alg}} for one of another (#216)
+function authBindingSet(account, k, alg) { const b = authBindingGet(); b[account] = alg && alg !== hdAlg(state.activeIdx || 0) ? { k, alg } : k; lsChainSet(LS_AUTH_SIGNER, b); }
+function authBindingOf(account) {
+  const v = authBindingGet()[account];
+  return v && typeof v === "object" ? { k: Number(v.k), alg: SIG_NAMES[v.alg] ? v.alg : undefined } : v != null ? { k: Number(v), alg: hdAlg(state.activeIdx || 0) } : null;
+}
+// the schemes a config's keys are of (a bare key is ML-DSA-44): the only ones a wiped device need scan for its signer
+function authCfgAlgs(keys) {
+  const out = new Set(); for (const k of keys || []) out.add(Array.isArray(k) ? (k[0] === SIG_ML44 ? undefined : k[0]) : undefined);
+  return [...out];
+}
 
 /* Re-anchor state.wallet to the key that currently authorizes the active HD account. Cheap when the account
  * is unconfigured (nothing to do). Called after every wallet load / account switch / dashboard refresh. */
@@ -3427,15 +3442,22 @@ async function authSync(acc) {
     return;
   }
   const sole = cfg.keys.filter((k, i) => policySatisfied(cfg.sign, new Set([i])));
-  const tryK = (k) => { const kp = authSignerKeypair(master, idx, k); return authKeyIn(sole, kp) ? kp : null; };
-  let k = authBindingGet()[account], kp = (k != null) ? tryK(k) : null;
-  if (!kp) { for (k = 0; k <= AUTH_SCAN; k++) { kp = tryK(k); if (kp) break; } }
+  const tryK = (k, alg) => { const kp = authSignerKeypair(master, idx, k, alg); return kp && authKeyIn(sole, kp) ? kp : null; };
+  const bound = authBindingOf(account);
+  let k = bound ? bound.k : null, alg = bound ? bound.alg : hdAlg(idx), kp = (k != null) ? tryK(k, alg) : null;
+  // (the account's own scheme first, then any other its config names — a switched account signs with one of those)
+  if (!kp) {
+    scan: for (alg of [hdAlg(idx), ...authCfgAlgs(sole).filter((a) => a !== hdAlg(idx))]) {
+      for (k = 0; k <= AUTH_SCAN; k++) { kp = tryK(k, alg); if (kp) break scan; }
+    }
+  }
   if (!kp) {                                         // no key of this seed can spend: the recovery phrase is needed
     state.authAcct.signerIdx = null; state.authAcct.orphan = true;
     return;
   }
-  authBindingSet(account, k);
+  authBindingSet(account, k, kp.alg);
   state.authAcct.signerIdx = k;
+  state.authAcct.signerAlg = kp.alg;
   if (state.wallet.publicKey !== kp.publicKey || state.wallet.address !== account) {
     // the signer keeps its scheme: a protected account of another scheme sends tagged txs with its signer child's key
     state.wallet = { privateKey: kp.privateKey, publicKey: kp.publicKey, address: account, ...(kp.alg ? { alg: kp.alg } : {}) };
@@ -3479,6 +3501,12 @@ function renderAuth() {
   show("btnAuthRotate", !!cfg || !!pend || true);
   $("btnAuthRotate").disabled = !!a.orphan && !prot;
   show("btnAuthCancel", !!pend);
+  // the scheme that signs for this account now (#216) — the address keeps the one it was made with
+  if ($("authScheme")) {
+    const sa = a.signerAlg || schemeOf(state.wallet), made = hdAlg(state.activeIdx || 0) || SIG_ML44;
+    $("authScheme").textContent = i18("sig.now", "Signature scheme: {s}", { s: SIG_NAMES[sa] || sa }) + (sa !== made ? " " + i18("sig.madeWith", "(address made with {s})", { s: SIG_NAMES[made] }) : "");
+  }
+  show("btnAuthScheme", !a.orphan && schemeKeysLive());
   if (frozen) $("authStatus").innerHTML += '<div class="small faint">' + escapeHtml(i18("auth.frozen", "Partial key changes are frozen until block {b} (a recovery cancel happened).", { b: a.freeze })) + "</div>";
 }
 
@@ -3523,14 +3551,16 @@ async function authProtectGo() {
 
 /* ROTATE: move signing to the next HD signer child. Protected accounts rotate immediately with hot + recovery;
  * without the phrase (or on a single-key account) the change pends for ~a day and the old key keeps working. */
-async function authRotateGo(withRecovery) {
+async function authRotateGo(withRecovery, toAlg) {
   const master = masterSeedOf(); if (!master || !state.wallet || !state.authAcct || authSchemeBlocked()) return;
   const account = state.authAcct.address, idx = state.activeIdx || 0;
   const latest = await getLatestBlock(); if (!latest) return;
   const acc = await getAccount(account);
   const cur = authEffective(acc, latest.block_number);
-  let k = (state.authAcct.signerIdx || 0) + 1, nk = authSignerKeypair(master, idx, k);
-  while (cur && authKeyIn(cur.keys, nk)) { k++; nk = authSignerKeypair(master, idx, k); }
+  // the new signer's scheme: the one asked for (a scheme switch, #216), else the scheme the account signs with now
+  const alg = toAlg !== undefined ? (toAlg === SIG_ML44 ? undefined : toAlg) : (state.authAcct.signerAlg !== undefined ? state.authAcct.signerAlg : schemeOf(state.wallet) === SIG_ML44 ? undefined : schemeOf(state.wallet));
+  let k = toAlg !== undefined ? 1 : (state.authAcct.signerIdx || 0) + 1, nk = authSignerKeypair(master, idx, k, alg);
+  while (cur && authKeyIn(cur.keys, nk)) { k++; nk = authSignerKeypair(master, idx, k, alg); }
   const keys = cur ? [authKey(nk), ...cur.keys.slice(1)] : [authKey(nk)];
   const cfg = cur ? { v: cur.v + 1, keys, sign: cur.sign, reconf: cur.reconf } : { v: 1, keys, sign: ["ID", 0], reconf: ["ID", 0] };
   const signers = [state.authAcct.orphan ? null : state.wallet];
@@ -3541,7 +3571,57 @@ async function authRotateGo(withRecovery) {
   if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return; }
   log("info", i18("auth.submitted", "Key change submitted — waiting for it to land…"));
   const ok = await authWaitLanded(account, (a2) => (a2.auth && a2.auth.v === cfg.v) || (a2.auth_pending && a2.auth_pending.cfg && a2.auth_pending.cfg.v === cfg.v), i18("auth.rotate", "Rotate signing key"));
-  if (ok) { authBindingSet(account, k); await authSync(); renderAuth(); showWalletUI(); }
+  if (ok) { authBindingSet(account, k, nk.alg); await authSync(); renderAuth(); showWalletUI(); }
+  return ok;
+}
+
+/* CHANGE THE SIGNATURE SCHEME (#216, operator 2026-11-29: "make sure that it is easy and understandable for users how to
+ * use and configure them. The account system should help."): the account keeps its address, balance, stake and history,
+ * and moves its signing to a key of the chosen scheme — a rotation (above) to a signer child of that scheme. What a key
+ * of another scheme cannot do is said BEFORE it is chosen (protocol SIG_ML44_ONLY_RECIPIENTS: mining and its stake,
+ * messaging, forum sign-in), and switching back is the same action. A protected account's change is immediate with its
+ * recovery phrase and waits AUTH_DELAY without it, as every key change does. */
+let _authSchemeTo = null;
+function schemeChoices(current) {
+  const units = (a) => ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
+  return (P.SIG_SCHEMES_OFFERED || [SIG_ML44]).filter((a) => SIG_NAMES[a] && a !== current).map((a) => ({ value: a, label: SIG_NAMES[a],
+    note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
+      : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
+      : i18("sig.noteMl", "Higher security level than ML-DSA-44. Fees x{n}.", { n: units(a) }) }));
+}
+// What the account would lose by signing with `to`, as lines for the confirm dialog. Pure: tests pin it.
+function schemeSwitchLosses(to, acc, isMain) {
+  if (to === SIG_ML44) return [];
+  const out = [i18("sig.loseList", "A key of this scheme cannot mine, stake in savings, send encrypted messages or sign in to the forum — those need ML-DSA-44. Switching back is the same button.")];
+  if (isMain) out.push(i18("sig.loseMain", "This is your Main account, the one that mines: mining stops on it until you switch back."));
+  if (acc && Number(acc.bonded || 0) > 0) out.push(i18("sig.loseBond", "Your savings stake stays yours, but you cannot add to it or unbond it until you switch back."));
+  if (acc && (acc.registered === 1 || acc.registered === true)) out.push(i18("sig.loseReg", "Your device registration cannot be renewed with this key: your presence dividend stops when it lapses, unless you switch back first."));
+  return out;
+}
+async function authSchemeStart() {
+  if (!state.wallet || !state.authAcct || authSchemeBlocked()) return;
+  const cur = state.authAcct.signerAlg || schemeOf(state.wallet);
+  const to = await uiChoose({ title: i18("sig.switchTitle", "Change the signature scheme"),
+    body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur }),
+    choices: schemeChoices(cur), confirmText: i18("sig.switchNext", "Next") });
+  if (to == null) return;
+  const acc = await getAccount(state.authAcct.address);
+  const losses = schemeSwitchLosses(to, acc, (state.activeIdx || 0) === 0);
+  const a = state.authAcct, prot = !!(a.cfg && a.cfg.keys && a.cfg.keys.length > 1);
+  if (!await uiConfirm({ title: i18("sig.switchConfirm", "Switch to {s}?", { s: SIG_NAMES[to] }), danger: losses.length > 1,
+      rows: [{ k: i18("sig.from", "Signs with now"), v: SIG_NAMES[cur] || cur }, { k: i18("sig.to", "Will sign with"), v: SIG_NAMES[to] },
+             { k: i18("sig.when", "Takes effect"), v: prot ? i18("sig.whenProt", "at once with your recovery phrase, or in a day without it") : i18("sig.whenNow", "as soon as the change lands (about a minute)") }],
+      note: [...losses, prot ? i18("sig.keepRec", "Your recovery phrase stays as it is.") : ""].filter(Boolean).join(" "),
+      confirmText: i18("sig.switchGo", "Switch") })) return;
+  _authSchemeTo = to;
+  if (prot) { authAskRecovery("scheme"); return; }
+  await authSchemeGo(false);
+}
+async function authSchemeGo(withRecovery) {
+  const to = _authSchemeTo; _authSchemeTo = null;
+  if (!to) return;
+  const ok = await authRotateGo(withRecovery, to);
+  if (ok) log("ok", i18("sig.switched", "This account now signs with {s} ✓ — its address is unchanged.", { s: SIG_NAMES[to] }));
 }
 
 async function authCancelGo(withRecovery) {
@@ -3568,12 +3648,13 @@ function wireAuthButtons() {
     const a = state.authAcct; const prot = a && a.cfg && a.cfg.keys && a.cfg.keys.length > 1;
     if (prot) authAskRecovery("cancel"); else authCancelGo(false).catch((e) => log("err", e.message));
   };
+  if ($("btnAuthScheme")) $("btnAuthScheme").onclick = () => authSchemeStart().catch((e) => log("err", e.message));
   if ($("btnAuthGo")) $("btnAuthGo").onclick = () => {
     const kind = _authAction; show("authRecoveryBox", false);
-    const p = kind === "rotate" ? authRotateGo(true) : authCancelGo(true);
+    const p = kind === "rotate" ? authRotateGo(true) : kind === "scheme" ? authSchemeGo(true) : authCancelGo(true);
     p.catch((e) => log("err", e.message)).finally(() => { $("authRecoveryPhrase").value = ""; });
   };
-  if ($("btnAuthAbort")) $("btnAuthAbort").onclick = () => { show("authRecoveryBox", false); $("authRecoveryPhrase").value = ""; };
+  if ($("btnAuthAbort")) $("btnAuthAbort").onclick = () => { show("authRecoveryBox", false); $("authRecoveryPhrase").value = ""; _authSchemeTo = null; };
 }
 
 function renderSecurity() {
