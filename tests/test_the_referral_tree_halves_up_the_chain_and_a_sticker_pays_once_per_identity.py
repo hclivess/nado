@@ -44,7 +44,7 @@ GATE = P.REFERRAL_TREE_HEIGHT
 TREE = GATE + 10                         # a landing height under the new rules
 PRE = GATE - 5000                        # one under the old rules (generation 29 before the gate)
 EG = GATE // P.EPOCH_LENGTH              # the gate epoch
-assert P.CHAIN_GENERATION != 29 or GATE == 510000, "the live gate value moved"
+assert P.CHAIN_GENERATION != 29 or GATE == 487500, "the live gate value moved"
 assert GATE % P.EPOCH_LENGTH == 0, "the gate is an epoch boundary"
 
 import _harness

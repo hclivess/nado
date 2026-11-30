@@ -132,7 +132,7 @@ shorter.
   `INVITE_ESCROW` (`tools/alphanet6_carryforward.carried_invites`, `genesis.py`; doc/reroll.md). Open HTLC locks are
   refunded to whoever funded them, debited from their escrow (`open_escrow_refunds`). Referral links are not carried; a 30-day window does
   not outlive a reroll in any meaningful way.
-* `REFERRAL_TREE_HEIGHT` (510000 on gen 29, 1 on a fresh chain): the tree, stickers, refills and one gift per identity.
+* `REFERRAL_TREE_HEIGHT` (487500 on gen 29, 1 on a fresh chain): the tree, stickers, refills and one gift per identity.
 * **Stickers carry:** open and spent ones, as `[key, sender, gift, 0, remaining, claimed]`. So do the one-gift
   markers, as `[address, "key", key]` or `[address, "id", old id]`; genesis re-hashes a key under the new chain's id.
 * `GET /invite?id=[&me=]`: with `me`, the reply adds `got_this` (this identity's gift came from this invite) and

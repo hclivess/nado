@@ -42,7 +42,7 @@ let SID8 = "";
 const submitted = [];
 const REFS = () => ({ address: WALLET.address, referrer: null, self_present: true, active_from: 1, tip: TIP, epoch: TIP / 60,
   referred: [{ address: FRIEND, since_height: TIP - 100, until_epoch: TIP / 60 + 7000, in_window: true, present: true, invite: SID8 || null }],
-  share: [1024, 10240], window_epochs: 7200, tree: { active: true, from_height: 510000, depth: 11, first: 1024, scale: 10240 },
+  share: [1024, 10240], window_epochs: 7200, tree: { active: true, from_height: 487500, depth: 11, first: 1024, scale: 10240 },
   downline: [1, 3, 5], claimed_gift: false });
 
 function answer(u) {
@@ -106,7 +106,7 @@ try {
     source: `window.__errs = []; addEventListener("unhandledrejection", (e) => window.__errs.push(String(e.reason && (e.reason.stack || e.reason)).slice(0, 300)));
              addEventListener("error", (e) => window.__errs.push(String(e.message).slice(0, 300)));
              try { localStorage.setItem("nado_miner_wallet", ${JSON.stringify(JSON.stringify(WALLET))});
-             localStorage.setItem("nado_miner_relay", ${JSON.stringify(URL0.replace(/\/+$/, ""))}); } catch (e) {}`,
+             localStorage.setItem("nado_miner_relay", ${JSON.stringify(new URL(URL0).origin)}); } catch (e) {}`,
   });
   await send("Fetch.enable", { patterns: ["referrals", "invites", "get_account", "submit_transaction"].map((p) => ({ urlPattern: `*/${p}*` })) });
   await send("Page.navigate", { url: URL0 });

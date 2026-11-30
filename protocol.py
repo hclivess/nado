@@ -1713,7 +1713,7 @@ def split_open_block_reward(reward: int):
 #                                    lands anywhere in its [min_block, max_block] window)
 #                                    MSIG_MEMBER_AUTH_HEIGHT (124500, L1 height; -> 1: a protected multisig member signs
 #                                    with its current key, and its rotated-away keys no longer do)
-#                                    REFERRAL_TREE_HEIGHT (510000, L1 height = epoch 8500; -> 1: the referral slice goes up
+#                                    REFERRAL_TREE_HEIGHT (487500, L1 height = epoch 8125; -> 1: the referral slice goes up
 #                                    the chain halving from 10 %, invites are reusable stickers with refill and withdrawal,
 #                                    and an identity claims one invite gift ever — "THE REFERRAL TREE")
 # ---------------------------------------------------------------------------------------------------------------
@@ -2157,7 +2157,7 @@ REFERRAL_SHARE = 1                       # the referrer's slice, in REFERRAL_SCA
 #              onboarding a real person, and it is the sticker owner's own coins, never the pool's.
 #   IDS        an invite's id is blake2b(its key); its first REFERRAL_TREE_SHORT_ID hex characters are printed on a sticker
 #              and shown beside each referral it brought.
-REFERRAL_TREE_HEIGHT = 510000 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 8500 (EPOCH_LENGTH 60); tip 476178 when written, ~2.7 days out (2026-11-30)
+REFERRAL_TREE_HEIGHT = 487500 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 8125 (EPOCH_LENGTH 60); was 510000, moved up (operator 2026-11-30: "44 hours away? lol — we have almost instant updates"): the whole fleet ran the rule's code (9751ec11+) when this was written, at tip 486885, ~70 min out
 REFERRAL_TREE_SCALE = 10_240             # weights scale from the gate epoch: 10 x 1024, so halving stays integer 11 levels deep
 REFERRAL_TREE_FIRST = 1_024              # level 1's cut, in REFERRAL_TREE_SCALE units of the newcomer's weight (10 %)
 REFERRAL_TREE_DEPTH = 11                 # 1024 >> 10 = 1: the deepest level that still receives a unit

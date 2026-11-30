@@ -61,6 +61,7 @@ DECLARED = {
     # ---- tools: by hand, by a script, or against something live
     "assets_ui_e2e.mjs": ("tool", "drives the wallet's Assets tab over CDP: needs chromium and a node serving /static"),
     "invite_sticker_ui_e2e.mjs": ("tool", "walks the wallet's sticker workflow over CDP (#214): needs chromium and a node serving /static"),
+    "invite_card_print_ui_e2e.mjs": ("tool", "walks printing an ordinary invite link's card over CDP (#214): needs chromium and a page serving the tree's /static"),
     "scheme_switch_ui_e2e.mjs": ("tool", "walks the wallet's signature-scheme switch over CDP (#216): needs chromium and a page serving the tree's /static"),
     "pool_ui_e2e.mjs": ("tool", "drives the Pool page over CDP: needs chromium and a served page"),
     "stormhold_ui_e2e.mjs": ("tool", "drives the live Stormhold page over CDP: needs chromium and the live site"),

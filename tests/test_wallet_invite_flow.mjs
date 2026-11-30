@@ -383,5 +383,27 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   check("...and escapes what it prints", !h.inviteStickerSvg({ qr: [], link: "<x>", tagline: "", headline: "", how: "", idLabel: "" }).includes("<x>"));
 }
 
+// ---- 9. PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the
+// printed card was offered for reusable stickers alone, which the chain refuses before REFERRAL_TREE_HEIGHT — so with the
+// tree not yet active nobody could print anything. Every invite link prints, the chain's tree active or not.
+{
+  const RICH = { registered: 1, public_key: "pk", balance: "1000000" };
+  const before = { active_from: 1, tip: 1000, tree: { active: false }, referred: [] };     // today's chain: no stickers yet
+  const h = harness({ acc: RICH });
+  h._setInv(before, {}, ME);
+  check("before the tree gate no sticker is offered (the chain would refuse it)", h.inviteUiState(before, null).canSticker === false);
+  h.env.$("inviteAmount").value = "3";
+  await h.createInvite();
+  const tx = submits(h.events)[0] || {};
+  check("…an ordinary invite link is still made", tx.recipient === "invite_lock" && tx.data && "expiry" in tx.data && !("claims" in tx.data));
+  check("…and can be printed at once: the print button shows after creating it", h.events.some((e) => e[0] === "show" && e[1] === "btnInviteSticker" && e[2] === true)
+    && /Print card/.test(h.env.$("btnInviteSticker").textContent));
+  const id = Object.keys(h.inviteSeedsLoad(ME))[0];
+  h._setInv(before, { [id]: open({ sender: ME, expiry: 5000 }) }, ME);
+  h.renderInviteCard();
+  const html = h.env.$("inviteList").innerHTML;
+  check("an open invite link in the list offers Print card beside Copy link", html.includes("data-invprint") && html.includes("Print card") && html.includes("data-invcopy"), html.slice(0, 300));
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

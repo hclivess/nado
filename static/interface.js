@@ -8367,7 +8367,11 @@ function renderInviteCard() {
     }
     if (inv.status === "open" && tip < num(inv.expiry)) {
       status = i18("invite.stOpen", "waiting to be claimed · expires in {t}", { t: blocksToEta(num(inv.expiry) - tip) });
-      if (seeds[id] && inviteSeedOk(seeds[id].seed)) action = `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`;
+      // PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the
+      // printed card — QR, short link, id, artwork — was offered for reusable stickers alone, which the chain takes only
+      // from REFERRAL_TREE_HEIGHT, so nobody could print anything until then. Any invite link prints: one card, one gift.
+      if (seeds[id] && inviteSeedOk(seeds[id].seed)) action = `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`
+        + `<button type="button" class="ghost" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.printCard", "Print card"))}</button>`;
     } else if (inv.status === "open") {
       status = i18("invite.stExpired", "expired — you can take it back");
       action = `<button type="button" class="ghost" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.reclaim", "Reclaim"))}</button>`;
@@ -8462,8 +8466,12 @@ async function createInvite() {
   $("inviteAmount").value = "";
   if ($("inviteLinkText")) $("inviteLinkText").textContent = sticker ? inviteShortLink(seed) : inviteLink(seed);
   show("inviteLinkBox", true);
-  show("btnInviteSticker", sticker);
-  if (sticker && $("btnInviteSticker")) $("btnInviteSticker").onclick = () => printInviteSticker(id, { gift: amt.toString() });
+  // every new invite can be printed at once — a reusable sticker, or a one-gift card (PRINTABLE TODAY, above)
+  show("btnInviteSticker", true);
+  if ($("btnInviteSticker")) {
+    $("btnInviteSticker").textContent = sticker ? i18("invite.print", "Print sticker") : i18("invite.printCard", "Print card");
+    $("btnInviteSticker").onclick = () => printInviteSticker(id, { gift: amt.toString(), single: !sticker });
+  }
   setTimeout(() => inviteTick(true).catch(() => {}), 60000);   // the lock lands at tip + 8: list it once it has
 }
 
@@ -8554,7 +8562,8 @@ async function printInviteSticker(id, extra) {
   try { const r = await fetch("logo.svg", { cache: "force-cache" }); if (r.ok) logo = (await r.text()).replace(/<\?xml[^>]*>/, "").replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1"); } catch (e) {}
   const svg = inviteStickerSvg({ qr, logo, link, tagline: i18("invite.skTagline", "a coin you earn by being here"),
     headline: i18("invite.skHeadline", "Scan for {a} NADO", { a: gift }),
-    how: i18("invite.skHow", "Open it, register your device, receive the gift."),
+    how: (extra && extra.single) || (inv.sender && !inv.reusable) ? i18("invite.skHowOne", "For one person: open it, register your device, receive the gift.")
+      : i18("invite.skHow", "Open it, register your device, receive the gift."),
     idLabel: i18("invite.skId", "Invite {id}", { id: sid }) });
   const file = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const w = window.open("", "_blank");
