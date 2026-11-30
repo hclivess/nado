@@ -77,6 +77,20 @@ for _ in range(200):
     if shape(pl["quests"][0]) in got:
         held.append(got)
 check("…nor offers a job the player is already doing (200 lists drawn while carrying a parcel)", not held, held[:2])
+# …and not by bad luck either: a draw that lands on the held job 50 times running is still drawn past (the code once gave
+# up after 12 and let it through — rare enough that random lists caught it only under PYTHONHASHSEED=56, CI red on 9751ec11)
+_real = w._new_quest
+_left = [50]
+def _unlucky(giver, level=1):
+    if _left[0] > 0:
+        _left[0] -= 1
+        return dict(pl["quests"][0])
+    return _real(giver, level)
+w._new_quest = _unlucky
+pl["offered"] = {}
+got = [shape(q) for q in w.offered(WHO, elder)]
+w._new_quest = _real
+check("…even when fifty draws in a row land on the job already held", shape(pl["quests"][0]) not in got, got)
 pl["quests"] = []
 twice = {"id": "a", "kind": "deliver", "giver": elder, "to": "tobin"}
 pl["offered"] = {elder: [twice, dict(twice, id="b"), {"id": "c", "kind": "bring", "giver": elder, "item": "stone", "n": 6}]}

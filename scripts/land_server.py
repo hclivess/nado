@@ -1032,8 +1032,11 @@ class World:
         offers = pl.setdefault("offered", {}).setdefault(nid, [])
         level = self.level_of(pl.get("xp", 0))
         # NO JOB TWICE (playtest 2026-11-15: Maren offered "Carry a parcel to Tobin" twice, side by side): an offer the
-        # list already holds, or a job the player is already doing, is drawn again — a few times, then let through if the
-        # book is too small to avoid it. One already kept twice (from before this) is dropped when the list is read.
+        # list already holds, or a job the player is already doing, is drawn again — up to 200 times, then let through only
+        # if the book is too small to avoid it. One already kept twice (from before this) is dropped when the list is read.
+        # INVARIANT: enough redraws that a collision is never let through by bad luck alone. 12 did, now and then: a
+        # level-1 book is small, twelve draws in a row landed on held jobs, and CI went red on 9751ec11 (reproduced
+        # here with PYTHONHASHSEED=56).
         held = {self._shape(q) for q in pl.get("quests", [])}
         kept, seen = [], set()
         for q in offers:
@@ -1043,7 +1046,7 @@ class World:
             offers[:] = kept
             self.pdirty.add(who)
         while len(offers) < RULES["quests"]["offered"]:
-            for _ in range(12):
+            for _ in range(200):
                 q = self._new_quest(nid, level)
                 if self._shape(q) not in seen and self._shape(q) not in held:
                     break
