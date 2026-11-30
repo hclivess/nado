@@ -5235,7 +5235,9 @@ function waterMaterial() {
 // (LEAF_LIT 1.5, was 1.35, and red 3.8, was 3.4 — 2026-11-30: with the meadow's grass at the shot's exposure, (55, 69, 24)
 // against (55, 67, 22), the near oak still read darker than the shot's: light p50 43 against 66, p90 88 against 105. Now
 // red/green 0.79 (shot 0.83), p90 96, hue spread 10.7 — one tone, as before)
-const LEAF_LIT = 1.5, LEAF_WARM = [3.8, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
+// (LEAF_LIT 1.8, later that day: the near oak p90 106 (shot 105), p50 51 (66), red/green 0.80; and the far wood, baked through
+// this material, (50, 64, 28) — p50 45 against the shot's 44, red/green 0.79 against 0.79; still more saturated, 0.71/0.58)
+const LEAF_LIT = 1.8, LEAF_WARM = [3.8, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
   // a slow sway with a gusting second rhythm, biased downwind; each tree on its own phase

@@ -33,7 +33,9 @@ ok(cv && Number(cv[3]) < Number(cv[2]) * 0.2 && Number(cv[1]) <= Number(cv[2]) *
 // (then x LEAF_WARM, 2026-11-29: the near crowns red 0.36 of their green -> 0.50, beside the shot's meadow trees at 0.83 — and
 // the far cards, baked through the same material, divide it back out so the far woods keep the (2.6, 1.75, 1.1) measured above)
 { const m = /const LEAF_LIT = ([\d.]+), LEAF_WARM = \[([\d.]+), ([\d.]+), ([\d.]+)\];/.exec(page);
-  ok(!!m && +m[1] >= 1.2 && +m[1] <= 1.5 && +m[2] > 1.5 * +m[3] && page.includes('leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));'),
-    `a near crown's leaves are lit ${m ? m[1] : "?"}x their painted colour (1.2-1.5: the shot's wood, not a pale lime), warmed ${m ? m.slice(2).join(", ") : "?"} toward the shot's olive`); }
+  // (up to 1.9 since 2026-11-30: with the crowns closed and matte — no white sheen to read as pale lime — the near oak's
+  // brightest tenth reached the shot's (106 against 105) at 1.8, and the far wood its light (p50 45 against 44))
+  ok(!!m && +m[1] >= 1.2 && +m[1] <= 1.9 && +m[2] > 1.5 * +m[3] && page.includes('leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));'),
+    `a near crown's leaves are lit ${m ? m[1] : "?"}x their painted colour (1.2-1.9: the shot's wood, not a pale lime), warmed ${m ? m.slice(2).join(", ") : "?"} toward the shot's olive`); }
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
