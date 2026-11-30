@@ -68,5 +68,9 @@ ok(/const leaves = new THREE\.MeshLambertNodeMaterial\(/.test(tm), "5. the near 
 // front-lit flakes on an emerald backlit body (hue spread 18 degrees against the shot's oaks' 9-11; 11 warmed alike)
 ok(/leaves\.emissiveNode = shadeByClouds\(s\.rgb\.mul\(TSL\.attribute\("color", "vec3"\)\)\.mul\(TSL\.vec3\(\.\.\.LEAF_WARM\)\)/.test(tm),
    "6. the light through a leaf is warmed as the light off it is (one colour whichever side the sun is on)");
+// 7. AS LIGHT AS THE SHOT'S: with the meadow's grass at the shot's exposure the near oak read darker than its meadow oaks
+// (light p50 43 against 66, p90 88 against 105); lit 1.5 and warmed red 3.8 it reads p90 96, red/green 0.79 (shot 0.83)
+{ const m = /const LEAF_LIT = ([\d.]+), LEAF_WARM = \[([\d.]+), ([\d.]+), ([\d.]+)\];/.exec(page);
+  ok(!!m && +m[1] >= 1.45 && +m[2] / +m[3] >= 3.3, `7. the near leaves lit ${m && m[1]}x and warmed red ${m && (m[2] / m[3]).toFixed(2)}x green (at least 1.45 and 3.3: the shot's olive, not the darker emerald)`); }
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

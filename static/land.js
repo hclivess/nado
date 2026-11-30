@@ -5231,7 +5231,10 @@ function waterMaterial() {
 // (72, 87, 33): with the crowns closed (land-trees.js "A CLOSED CROWN") ours read (28, 68, 21), red 0.41 of green where the
 // shot's is 0.83. The light THROUGH the leaves warmed alike (treeMaterials): one tone, red 0.72, its hue spread 11 degrees
 // as the shot's oaks' 9-11 — warming the reflected light alone (to 4.9, 1.26, 1.8) gave yellow flakes on emerald, 18)
-const LEAF_LIT = 1.35, LEAF_WARM = [3.4, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
+// (LEAF_LIT 1.5, was 1.35, and red 3.8, was 3.4 — 2026-11-30: with the meadow's grass at the shot's exposure, (55, 69, 24)
+// against (55, 67, 22), the near oak still read darker than the shot's: light p50 43 against 66, p90 88 against 105. Now
+// red/green 0.79 (shot 0.83), p90 96, hue spread 10.7 — one tone, as before)
+const LEAF_LIT = 1.5, LEAF_WARM = [3.8, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
   // a slow sway with a gusting second rhythm, biased downwind; each tree on its own phase
