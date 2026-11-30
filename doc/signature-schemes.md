@@ -48,6 +48,11 @@ moves the account to another one:
   forum sign-in). It adds when this is Main, which mines; when the account holds a stake it cannot add to or unbond;
   and when its device registration cannot be renewed, which would end its presence dividend when it lapses.
 - **Switching back** is the same button.
+- **One wallet, accounts of different schemes.** The scheme is per account (sub-address), not per wallet: Main stays on
+  ML-DSA-44 for mining and messaging, and long-term savings can sit on SLH-DSA, all under one recovery phrase. Both
+  pickers say so. The account bar labels each account by the scheme that signs for it: the active one from its live
+  signer, the others from a chain-scoped cache (`LS_HD_SIGN_ALGS`) that `authSync` updates. `LS_HD_ALGS` keeps the
+  scheme each account was made with, which derives the address, and is never rewritten.
 - **A wiped device re-finds the signer.** `authSync` scans the schemes the on-chain config names, the account's own
   first. It stores `{k, alg}` when the signer's scheme is not the account's own.
 

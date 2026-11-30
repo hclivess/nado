@@ -112,6 +112,7 @@ helpers = "\n".join([
     fn_src("authRotateGo"), fn_src("authSync"), fn_src("authBindingGet"), fn_src("authBindingSet"), fn_src("authBindingOf"),
     fn_src("authCfgAlgs"), fn_src("authEffective"), fn_src("policySatisfied"), fn_src("authSchemeBlocked"), fn_src("ml44Only"),
     fn_src("schemeSwitchLosses"), const_line("const AUTH_SCAN ="), const_line("const LS_AUTH_SIGNER ="),
+    const_line("const LS_HD_SIGN_ALGS ="), fn_src("hdSignAlg"), fn_src("setHdSignAlg"), fn_src("accountLabel"),
 ])
 js = r"""
 const C = await import(process.argv[2]);
@@ -180,6 +181,9 @@ out.nk2 = { pk: nk2.publicKey, alg: nk2.alg, privateKey: nk2.privateKey };
 ACC2 = { auth: sent.data.cfg }; LS = {}; state.wallet = base2;
 await authSync();
 out.refound = { pk: state.wallet.publicKey, alg: state.wallet.alg, address: state.wallet.address, k: state.authAcct.signerIdx, sa: state.authAcct.signerAlg };
+// one wallet, accounts of different schemes: from another account, #2 is labelled by what signs for it, #1 by what it was made with
+{ const keep = [state.activeIdx, state.wallet]; state.activeIdx = 0; state.wallet = accountKeypair(IN.seeds.master, 0);
+  out.labels = [accountLabel(0), accountLabel(1), accountLabel(2)]; [state.activeIdx, state.wallet] = keep; }
 // ...and switches back to ML-DSA-44, signing with the SLH-DSA key
 await authRotateGo(false, "mldsa44");
 out.sw2 = sent;
@@ -283,6 +287,8 @@ if out:
     r2 = out["refound"]
     check("with its binding wiped the wallet re-finds the SLH-DSA signer from the config alone (signer #1, the same address)",
           r2["pk"] == out["nk2"]["pk"] and r2["alg"] == SLH and r2["address"] == B2 and r2["k"] == 1 and r2["sa"] == SLH, {k: r2[k] for k in ("alg", "k", "sa")})
+    check("one wallet holds accounts of different schemes, each labelled by what signs for it (seen from Main)",
+          out["labels"] == ["Main", "Account 2 · SLH-DSA-128s", "Account 3 · SLH-DSA-128s"], out["labels"])
     bk = out["sw2"]
     check("switching back names a bare ML-DSA-44 key, signed by the SLH-DSA key",
           bk and isinstance(bk["data"]["cfg"]["keys"][0], str) and bk["data"]["cfg"]["v"] == 2 and [e.get("alg") for e in bk["signature"]] == [SLH])

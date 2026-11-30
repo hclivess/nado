@@ -410,10 +410,20 @@ function shadowKeypair(origin) {
 function signerFor(origin) { return (shadowOn(origin) && shadowKeypair(origin)) || state.wallet; }
 // every origin whose shadow account may hold value (private ones now, plus the official games, for a restore)
 function shadowCandidateOrigins() { return [...new Set([...shadowOrigins(), ...EXEC_SIGN_ALLOW])]; }
+// THE SCHEME THAT SIGNS, PER ACCOUNT (#216): an account may have been switched to sign with another scheme than it was made
+// with, so the bar labels each one by what signs for it — the active account from its live signer, the others from the
+// last time authSync saw them (chain-scoped: an auth config belongs to one chain). LS_HD_ALGS stays the scheme each
+// account was MADE with: it derives the address and is never rewritten by a switch.
+const LS_HD_SIGN_ALGS = "nado_hd_sign_algs_v1";
+function hdSignAlg(i) { const v = (lsChainGet(LS_HD_SIGN_ALGS, {}) || {})[String(i)]; return SIG_NAMES[v] ? v : undefined; }
+function setHdSignAlg(i, alg) {
+  const m = lsChainGet(LS_HD_SIGN_ALGS, {}) || {}, made = hdAlg(i) || SIG_ML44, a = alg || SIG_ML44;
+  if (a === made) delete m[String(i)]; else m[String(i)] = a;
+  lsChainSet(LS_HD_SIGN_ALGS, m);
+}
 function accountLabel(i) {
   const base = i === 0 ? i18("acct.main", "Main") : i18("acct.n", "Account {n}", { n: i + 1 });
-  // the scheme that SIGNS for the active account (it may have been switched, #216), else the one it was made with
-  const sa = i === (state.activeIdx || 0) && state.wallet ? schemeOf(state.wallet) : (hdAlg(i) || SIG_ML44), a = sa === SIG_ML44 ? undefined : sa;
+  const sa = i === (state.activeIdx || 0) && state.wallet ? schemeOf(state.wallet) : (hdSignAlg(i) || hdAlg(i) || SIG_ML44), a = sa === SIG_ML44 ? undefined : sa;
   return a ? base + " · " + SIG_NAMES[a] : base;
 }
 // Keep the HD layer consistent with state.wallet. A wallet (re)loaded by unlock/import/boot is ALWAYS the
@@ -459,7 +469,8 @@ async function addAccount() {
   const units = (a) => ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
   alg = await uiChoose({
     title: i18("sig.pickTitle", "Signature scheme for the new account"),
-    body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme."),
+    body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme.")
+      + " " + i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography."),
     choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a],
       note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
         : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
@@ -3439,6 +3450,7 @@ async function authSync(acc) {
   if (!cfg) {                                       // legacy account: the base key signs
     if (state.wallet.address !== account || state.wallet.publicKey !== base.publicKey) { state.wallet = base; state._hdExpectedAddr = account; }
     state.authAcct.signerIdx = 0;
+    setHdSignAlg(idx, base.alg);
     return;
   }
   const sole = cfg.keys.filter((k, i) => policySatisfied(cfg.sign, new Set([i])));
@@ -3456,6 +3468,7 @@ async function authSync(acc) {
     return;
   }
   authBindingSet(account, k, kp.alg);
+  setHdSignAlg(idx, kp.alg);                         // the account bar labels it by what signs, when it is not the active one
   state.authAcct.signerIdx = k;
   state.authAcct.signerAlg = kp.alg;
   if (state.wallet.publicKey !== kp.publicKey || state.wallet.address !== account) {
@@ -3602,7 +3615,8 @@ async function authSchemeStart() {
   if (!state.wallet || !state.authAcct || authSchemeBlocked()) return;
   const cur = state.authAcct.signerAlg || schemeOf(state.wallet);
   const to = await uiChoose({ title: i18("sig.switchTitle", "Change the signature scheme"),
-    body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur }),
+    body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur })
+      + " " + i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography."),
     choices: schemeChoices(cur), confirmText: i18("sig.switchNext", "Next") });
   if (to == null) return;
   const acc = await getAccount(state.authAcct.address);
