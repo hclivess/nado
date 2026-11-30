@@ -162,7 +162,12 @@ def referral_split(weights: dict, epoch: int) -> dict:
     A <- B <- C pays one level each and a ring of identities that all refer each other nets exactly zero.
     The link is read from state but judged by the epoch it was made in, so a link written after `epoch` never touches
     it: a past epoch reconstructs identically whenever it is recomputed. A negative epoch: `weights` unchanged."""
-    from protocol import REFERRAL_EPOCHS, REFERRAL_SCALE, REFERRAL_SHARE, EPOCH_LENGTH
+    from protocol import REFERRAL_EPOCHS, REFERRAL_SCALE, REFERRAL_SHARE, EPOCH_LENGTH, REFERRAL_TREE_HEIGHT
+    # THE REFERRAL TREE (protocol.py): from its gate epoch the slice goes up the chain, halving. INVARIANT: an epoch below
+    # the gate takes the one-level branch below, byte for byte — a past epoch's weights are recomputed whenever the exec
+    # node or the settle replay asks for them, and a different answer for an accrued epoch is a different exec root.
+    if int(epoch) >= REFERRAL_TREE_HEIGHT // EPOCH_LENGTH:
+        return _referral_tree_split(weights, int(epoch))
     # REFERRAL_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9): the gate's epoch was 1 // EPOCH_LENGTH = 0, so every
     # epoch is scaled; `< 0` keeps the old answer for any caller that asks about an epoch before genesis.
     if int(epoch) < 0:
@@ -179,4 +184,45 @@ def referral_split(weights: dict, epoch: int) -> dict:
         cut = REFERRAL_SHARE * int(weights[newcomer])
         out[newcomer] -= cut
         out[referrer] += cut
+    return out
+
+
+def _referral_tree_split(weights: dict, epoch: int) -> dict:
+    """referral_split from REFERRAL_TREE_HEIGHT's epoch: every weight scaled by REFERRAL_TREE_SCALE; a newcomer inside
+    its REFERRAL_EPOCHS window pays REFERRAL_TREE_FIRST >> (level - 1) units of its OWN base weight to the ancestor at
+    each level up to REFERRAL_TREE_DEPTH, walking referral links (each judged by the epoch it was made in, as above).
+
+    A level is skipped — its cut stays with the newcomer — when that ancestor is not in this epoch's set; the walk goes
+    on past it, so one idle referrer does not cut off the rest of the chain. The walk stops at the first address it has
+    already visited (a cycle: links are immutable, but A <- B <- A can be made by two first registrations naming each
+    other), and at a link made after `epoch`. Every cut is from the newcomer's base, so the total is exactly
+    REFERRAL_TREE_SCALE * the unscaled total and every identity outside a chain keeps its exact share; a ring nets
+    zero. The newcomer keeps at least SCALE - (2 * FIRST - 1) units (80 %) of its own weight."""
+    from protocol import (REFERRAL_EPOCHS, EPOCH_LENGTH, REFERRAL_TREE_SCALE, REFERRAL_TREE_FIRST, REFERRAL_TREE_DEPTH)
+
+    def live_link(addr):
+        link = kv_ops.referral_get(addr)
+        if link is None:
+            return None
+        start = int(link[1]) // EPOCH_LENGTH
+        return link[0] if start <= epoch else None          # a link made after `epoch` never reaches back into it
+
+    out = {a: REFERRAL_TREE_SCALE * int(w) for a, w in weights.items()}
+    for newcomer in sorted(weights):
+        link = kv_ops.referral_get(newcomer)
+        if link is None:
+            continue
+        start = int(link[1]) // EPOCH_LENGTH
+        if not (start <= epoch < start + REFERRAL_EPOCHS):
+            continue                                        # the newcomer's own window decides whether its tree earns
+        base, seen, ancestor = int(weights[newcomer]), {newcomer}, link[0]
+        for level in range(1, REFERRAL_TREE_DEPTH + 1):
+            if ancestor is None or ancestor in seen:
+                break
+            seen.add(ancestor)
+            if ancestor in weights:
+                cut = (REFERRAL_TREE_FIRST >> (level - 1)) * base
+                out[newcomer] -= cut
+                out[ancestor] += cut
+            ancestor = live_link(ancestor)
     return out

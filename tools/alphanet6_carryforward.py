@@ -49,13 +49,28 @@ def carried_invites(invites: dict, txs, prev, tip: int) -> list:
             keys[invite_id_of(k)] = k
     out = []
     for iid, rec in sorted(invites.items()):
-        if rec[3] != "open" or _num(rec[1]) <= 0:
+        # A REUSABLE INVITE (six fields, protocol.py "THE REFERRAL TREE") is a printed sticker: it carries while open AND
+        # while spent (no claims left, nothing escrowed) — its owner can still refill it, and the sticker on the wall
+        # must keep working on the new chain. Row [key, sender, gift, 0, remaining, claimed]; no expiry to rebase.
+        reusable = len(rec) == 6
+        if reusable:
+            if rec[3] not in ("open", "spent"):
+                continue
+        elif rec[3] != "open" or _num(rec[1]) <= 0:
             continue
         if iid not in keys:
             raise SystemExit(f"REFUSING: open invite {iid[:16]} — its link key is in no invite_lock transaction and no "
                              "previous carry, so it could not be claimed on the new chain")
-        out.append([keys[iid], str(rec[0]), _num(rec[1]), max(1, int(rec[2]) - int(tip))])
+        if reusable:
+            out.append([keys[iid], str(rec[0]), _num(rec[1]), 0, int(rec[4]), int(rec[5])])
+        else:
+            out.append([keys[iid], str(rec[0]), _num(rec[1]), max(1, int(rec[2]) - int(tip))])
     return sorted(out)
+
+
+def carried_row_held(row) -> int:
+    """What INVITE_ESCROW must hold for one carried invite row: amount, or gift * remaining for a sticker."""
+    return _num(row[2]) * int(row[4]) if len(row) == 6 else _num(row[2])
 
 
 def open_escrow_refunds(invites: dict, htlcs: dict):
@@ -450,7 +465,8 @@ def build():
     # CARRIED INVITES (carried_invites): INVITE_ESCROW keeps exactly the open invites' coins, because genesis seeds them
     # and refuses a mismatch — a residual would be coins no invite can release, a shortfall an invite that cannot pay.
     from protocol import INVITE_ESCROW as _INVITE_ESCROW
-    _open_inv = sum(_num(r[1]) for r in kv_ops.invite_all().values() if r[3] == "open")
+    from ops.transaction_ops import invite_held as _held
+    _open_inv = sum(_held(r) for r in kv_ops.invite_all().values())
     _inv_held = alloc.get(_INVITE_ESCROW, {"balance": 0})["balance"]
     if _inv_held != _open_inv:
         raise SystemExit(f"invite escrow holds {_inv_held} raw but the open invites total {_open_inv} — reconcile first")
@@ -515,11 +531,18 @@ def build_extra():
     invites = carried_invites(kv_ops.invite_all(),
                               _tops.get_transactions_of_account("invite_lock", 0, limit=1 << 40)["transactions"],
                               _prev, _tip)
-    print(f"carried: {len(invites)} open invites ({sum(r[2] for r in invites)} raw)")
+    print(f"carried: {len(invites)} open invites ({sum(carried_row_held(r) for r in invites)} raw)")
+    # ONE GIFT AN IDENTITY survives the reroll (the carry carries everything): each marker, its invite id re-derived
+    # under the new CHAIN_ID when the invite carried (row [address, "key", key], which genesis hashes), else the old id
+    # as it was ([address, "id", id]) — the value only points at the invite; the marker's existence is the rule
+    _key_of = {_tops.invite_id_of(r[0]): r[0] for r in invites}
+    invite_claims = sorted([a, "key", _key_of[i]] if i in _key_of else [a, "id", i]
+                           for a, i in kv_ops.invite_claimed_all().items())
+    print(f"carried: {len(invite_claims)} identities that took their one invite gift")
     from protocol import CHAIN_GENERATION as _G
     # "generation" = the chain this carry SEEDS (the next one); genesis refuses a file naming any other generation.
     return {"generation": int(_G) + 1, "devbind": devbind, "aliases": aliases, "auth_history": sorted(hist), "present": present,
-            "invites": invites}
+            "invites": invites, "invite_claims": invite_claims}
 
 
 def main():

@@ -1713,6 +1713,9 @@ def split_open_block_reward(reward: int):
 #                                    lands anywhere in its [min_block, max_block] window)
 #                                    MSIG_MEMBER_AUTH_HEIGHT (124500, L1 height; -> 1: a protected multisig member signs
 #                                    with its current key, and its rotated-away keys no longer do)
+#                                    REFERRAL_TREE_HEIGHT (510000, L1 height = epoch 8500; -> 1: the referral slice goes up
+#                                    the chain halving from 10 %, invites are reusable stickers with refill and withdrawal,
+#                                    and an identity claims one invite gift ever — "THE REFERRAL TREE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2129,6 +2132,37 @@ TPM_REVEAL_GRACE = 60
 REFERRAL_EPOCHS = 7200                   # 30 days at 240 epochs/day: how long a referrer earns from one newcomer
 REFERRAL_SCALE = 10                      # every epoch's weights are scaled by this so a 10 % slice is an integer
 REFERRAL_SHARE = 1                       # the referrer's slice, in REFERRAL_SCALE units of the newcomer's weight (10 %)
+
+# THE REFERRAL TREE (issue #214; operator 2026-11-29/30: "make it dynamic so it can go deep smoothly with a long referral
+# chain", "10 %, then halving", stickers "don't want it to expire", "once per identity, ever", "refs should have ids").
+# From REFERRAL_TREE_HEIGHT (an epoch boundary; its epoch is REFERRAL_TREE_HEIGHT // EPOCH_LENGTH):
+#   PYRAMID    a newcomer inside its REFERRAL_EPOCHS window pays its referrer REFERRAL_TREE_FIRST, that referrer's referrer
+#              half of it, and so on — REFERRAL_TREE_FIRST >> (level - 1) units of REFERRAL_TREE_SCALE, down to 1 unit at
+#              level REFERRAL_TREE_DEPTH: 10 %, 5 %, 2.5 % ... 0.0098 %, 19.99 % in all, the newcomer keeping the rest.
+#              Every cut is from the newcomer's OWN base weight: no other identity's share moves, a ring nets zero (each
+#              gives and receives every level once), a cycle stops at the first repeat, links are immutable, and a level
+#              whose ancestor is absent from the epoch's set stays with the newcomer. The scale moves 10 -> 10,240 at the
+#              gate epoch; a dividend is each epoch's weights as a ratio (records_effects.dividend_accrual_effects), so the
+#              scale is invisible to every payout, and an epoch before the gate keeps its old weights exactly.
+#   REUSABLE INVITE  invite_lock data {key, gift, claims}: amount = gift * claims, NO expiry (a printed sticker), record
+#              [sender, gift, 0, status, remaining, claimed]; each claim pays `gift`; a refill {id, claims} adds
+#              claims (amount = gift * claims, reopening a spent one; sent as invite_lock {id, claims}, below); "invite_refund" withdraws gift * remaining at any
+#              time (the owner, ending it). A single-use invite ({key, expiry}) is unchanged.
+#              A REFILL is an invite_lock whose data is {id, claims} — NOT a new recipient name: "invite_refill" is a legal
+#              alias today, so reserving it would refuse an alias registration that a node a release behind accepts
+#              (a fork during the update wave), while invite_lock is already reserved and below the gate its shape
+#              check refuses {id, claims} exactly as the old code does.
+#   ONE GIFT AN IDENTITY  a claim (of either kind) is refused when the claimant already claimed one after the gate
+#              ("invclaim:<address>"): draining public stickers costs one attested device per gift — the same as
+#              onboarding a real person, and it is the sticker owner's own coins, never the pool's.
+#   IDS        an invite's id is blake2b(its key); its first REFERRAL_TREE_SHORT_ID hex characters are printed on a sticker
+#              and shown beside each referral it brought.
+REFERRAL_TREE_HEIGHT = 510000 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 8500 (EPOCH_LENGTH 60); tip 476178 when written, ~2.7 days out (2026-11-30)
+REFERRAL_TREE_SCALE = 10_240             # weights scale from the gate epoch: 10 x 1024, so halving stays integer 11 levels deep
+REFERRAL_TREE_FIRST = 1_024              # level 1's cut, in REFERRAL_TREE_SCALE units of the newcomer's weight (10 %)
+REFERRAL_TREE_DEPTH = 11                 # 1024 >> 10 = 1: the deepest level that still receives a unit
+INVITE_MAX_CLAIMS = 100_000              # bounds one sticker's escrow arithmetic and its record
+REFERRAL_TREE_SHORT_ID = 8               # hex characters of an invite id printed on a sticker
 
 # EXEC BEACON OF A REVEAL-LESS EPOCH (execnode/state.ExecState.exec_beacon_at): the BEACON value of an epoch >= 1 with
 # no RANDAO reveals is computed from the reveals of the first later epoch that has some (at most BEACON_EXTEND_MAX
@@ -2875,6 +2909,9 @@ CLIENT_EXPORTS = (
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
+    # reusable invites (static/interface.js: the sticker's people cap and its printed id)
+    # (the tree's shares reach the wallet in /referrals' `tree`, not as constants)
+    "INVITE_MAX_CLAIMS", "REFERRAL_TREE_SHORT_ID",
     # the node config a Stwo spend proves at (static/interface.js stwoCfgId; execnode/stwo_js_native.config_id_at)
     "STWO_JS_GRIND_HEIGHT",
     # (STWO_POOL_HEIGHT, WIDE_DEPOSIT_CLOSE_HEIGHT, STWO_FEE_TO_HEIGHT, STWO_JS_128_HEIGHT, BLAKE_EXEC_HEIGHT and

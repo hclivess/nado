@@ -68,6 +68,60 @@ chose to hand out.
 (dict order would make two byte strings of one state). `htlc_all` skips the prefix and `htlc_get` refuses an id
 carrying it, so an `htlc_claim` can never read an invite as a swap.
 
+## The referral tree and stickers (consensus, from `REFERRAL_TREE_HEIGHT`; issue #214)
+
+Operator design, 2026-11-29/30. The pyramid is "dynamic so it can go deep smoothly", starting at 10 % and halving at
+each level. Stickers "don't want it to expire". Each identity may claim "once per identity, ever". Invites carry IDs,
+because "refs should have ids … part of the sticker … so people can keep track". All of it must be built so "there is
+no way to abuse the system".
+
+**The pyramid.** A newcomer inside its 30-day window pays from its own dividend weight:
+
+* its referrer gets 10 %;
+* that referrer's referrer gets 5 %;
+* each level above gets half the level below, for 11 levels. Level 11 gets 1 unit of 10,240 (0.0098 %).
+
+That is 19.99 % in all, so the newcomer always keeps at least 80 %. From the gate epoch, weights scale ×10,240 so the
+halving stays an integer 11 levels deep. A dividend is each epoch's weights read as a ratio, so the scale itself pays
+nobody anything.
+
+Why it cannot be farmed:
+
+* **The cut is from the newcomer's own base weight.** No other identity's share moves.
+* **Rings and cycles gain nothing.** A ring of equal weights ends exactly where it started. A cycle (A names B, B
+  names A) stops at the first repeat.
+* **Absent ancestors earn nothing.** A level whose ancestor is not present keeps its cut with the newcomer, and the
+  walk carries on to the levels above it.
+* **Links cannot be rearranged.** They are immutable, and an epoch is never reached by a link made after it.
+
+The rule lives in `dividend_ops._referral_tree_split`. Every epoch below the gate keeps the one-level rule byte for
+byte.
+
+**Stickers (reusable invites).** A sticker is created with `invite_lock {key, gift, claims}`:
+
+* **Escrow:** `gift × claims` is set aside at creation. There is no expiry.
+* **Claims:** each claim pays one `gift`. The last claim leaves the sticker `spent`.
+* **Refill:** the owner adds claims with `invite_lock {id, claims}`, escrowing `gift × claims` more. A spent sticker
+  opens again.
+* **Withdraw:** `invite_refund {id}` returns `gift × remaining` to the owner at any time and ends the sticker.
+* **Why a refill is an `invite_lock` form, not a new recipient name:** `invite_refill` is a legal alias today.
+  Reserving it would refuse an alias registration that a node one release behind accepts, which would fork the fleet
+  during the update wave.
+* **Record:** `[sender, gift, 0, status, remaining, claimed]`, with status `open`, `spent` or `withdrawn`. A
+  single-use invite keeps its five fields and its exact bytes.
+
+**One gift per identity.** After the gate, any invite claim writes `invclaim:<address>`, and an identity holding that
+marker is refused every later gift, from either kind of invite. Two claims by one identity cannot share a block (an
+`invite_claimant` uniqueness key). Draining every public sticker therefore costs one attested device per gift, exactly
+what onboarding a real person costs, and it is the owner's coins, never the pool's.
+
+**IDs.** An invite's id is blake2b of its key, and the first 8 hex characters are printed on the sticker. `/referrals`
+names the sticker that brought each referral (`invite`) and counts the tree below by level (`downline`).
+
+**The sticker** is printable from the wallet: an SVG with the QR code, the NADO logo, the gift, a short link and the
+id. The short link is `#i=<the seed in 43 base64url characters>`. The seed is the gift itself, so it cannot be any
+shorter.
+
 ## Gate, reroll, endpoints
 
 * `REFERRAL_HEIGHT` (gen 28's gate, 1 from gen 29) was inlined in G9: at height 0 every invite tx is refused and
@@ -78,9 +132,16 @@ carrying it, so an `htlc_claim` can never read an invite as a swap.
   `INVITE_ESCROW` (`tools/alphanet6_carryforward.carried_invites`, `genesis.py`; doc/reroll.md). Open HTLC locks are
   refunded to whoever funded them, debited from their escrow (`open_escrow_refunds`). Referral links are not carried; a 30-day window does
   not outlive a reroll in any meaningful way.
-* `GET /invite?id=`, `GET /invites?address=`, `GET /referrals?address=`.
+* `REFERRAL_TREE_HEIGHT` (510000 on gen 29, 1 on a fresh chain): the tree, stickers, refills and one gift per identity.
+* **Stickers carry:** open and spent ones, as `[key, sender, gift, 0, remaining, claimed]`. So do the one-gift
+  markers, as `[address, "key", key]` or `[address, "id", old id]`; genesis re-hashes a key under the new chain's id.
+* `GET /invite?id=[&me=]`: with `me`, the reply adds `got_this` (this identity's gift came from this invite) and
+  `gift_used` (it took its one gift).
+* `GET /invites?address=`.
+* `GET /referrals?address=`: includes `tree`, `downline` and, for each referral, `invite`.
 * The TPM helper registering its OWN address (`apps/nado-tpm-attest`, not the hand-back to a wallet) sends `data: ""`
   and so never names a referrer; the wallet path does.
 
-Tests: `tests/test_invite_link_pays_only_the_named_claimant.py`, `tests/test_referral_slice_is_farm_neutral.py`,
+Tests: `tests/test_the_referral_tree_halves_up_the_chain_and_a_sticker_pays_once_per_identity.py` (both rule sets),
+`tests/test_wallet_invite_flow.mjs` (stickers, refill, the printed sticker), `tests/test_invite_link_pays_only_the_named_claimant.py`, `tests/test_referral_slice_is_farm_neutral.py`,
 `tests/test_reroll_refunds_open_invites_and_htlcs.py`, and the wallet tests that ship with the wallet half.

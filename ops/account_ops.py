@@ -434,6 +434,19 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
     # --- FUNDED INVITES (protocol.py "FUNDED INVITE LINKS"). Validation checked the gate, the key, the window and,
     # for a claim, the attested claimant and the link key's signature naming it. The record is a list, mutated in
     # place and restored exactly on revert (kv_ops.invite_put). ---
+    if recipient == "invite_lock" and "id" in (transaction.get("data") or {}):
+        # A REFILL (invite_lock {id, claims}, REFERRAL_TREE_HEIGHT): more claims for a reusable invite; the owner escrows
+        # gift * claims and a spent invite opens again. Revert takes the claims back off and restores the status the
+        # record had (open, or spent when nothing was left).
+        from protocol import INVITE_ESCROW
+        data = transaction.get("data") or {}
+        iid, add = data["id"], int(data["claims"])
+        rec = kv_ops.invite_get(iid)
+        change_balance(address=sender, amount=-(amount + fee), logger=logger, revert=revert)
+        change_balance(address=INVITE_ESCROW, amount=amount, logger=logger, revert=revert)
+        remaining = int(rec[4]) - add if revert else int(rec[4]) + add
+        kv_ops.invite_put(iid, [rec[0], int(rec[1]), int(rec[2]), "open" if remaining > 0 else "spent", remaining, int(rec[5])])
+        return
     if recipient == "invite_lock":
         from protocol import INVITE_ESCROW
         from ops.transaction_ops import invite_id_of
@@ -443,22 +456,52 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
         change_balance(address=INVITE_ESCROW, amount=amount, logger=logger, revert=revert)
         if revert:
             kv_ops.invite_del(iid)
+        elif "claims" in data:
+            # a reusable invite (REFERRAL_TREE_HEIGHT): [sender, gift, 0 = no expiry, status, remaining, claimed]
+            kv_ops.invite_put(iid, [sender, int(data["gift"]), 0, "open", int(data["claims"]), 0])
         else:
             kv_ops.invite_put(iid, [sender, int(amount), int(data["expiry"]), "open", ""])
         return
     if recipient in ("invite_claim", "invite_refund"):
-        from protocol import INVITE_ESCROW
+        from protocol import INVITE_ESCROW, REFERRAL_TREE_HEIGHT
         iid = (transaction.get("data") or {})["id"]
         rec = kv_ops.invite_get(iid)
+        tree = int(transaction["max_block"]) >= REFERRAL_TREE_HEIGHT
+        if len(rec) == 6:
+            # A REUSABLE INVITE. A claim pays one gift and takes one claim off; a withdrawal returns gift * remaining
+            # to the owner and ends it. Every field is restored exactly on revert: a claim's claim back on (and the
+            # record open again), a withdrawal's remaining claims back (rec keeps `claimed` either way).
+            owner, gift, expiry, remaining, claimed = rec[0], int(rec[1]), int(rec[2]), int(rec[4]), int(rec[5])
+            if recipient == "invite_claim":
+                change_balance(address=INVITE_ESCROW, amount=-gift, logger=logger, revert=revert)
+                change_balance(address=sender, amount=gift, logger=logger, revert=revert)
+                if revert:
+                    kv_ops.invite_put(iid, [owner, gift, expiry, "open", remaining + 1, claimed - 1])
+                    kv_ops.invite_claimed_del(sender)
+                else:
+                    kv_ops.invite_put(iid, [owner, gift, expiry, "open" if remaining - 1 > 0 else "spent", remaining - 1, claimed + 1])
+                    kv_ops.invite_claimed_put(sender, iid)
+            else:
+                # A WITHDRAWAL keeps `remaining` as the number of claims it returned, so the record says how much went
+                # back AND a revert has exactly what it needs: status "withdrawn" <-> "open", gift * remaining moved
+                # between the escrow and the owner, nothing re-derived (CLAUDE.md "Rollback must be the exact inverse")
+                change_balance(address=INVITE_ESCROW, amount=-(gift * remaining), logger=logger, revert=revert)
+                change_balance(address=owner, amount=gift * remaining, logger=logger, revert=revert)
+                kv_ops.invite_put(iid, [owner, gift, expiry, "open" if revert else "withdrawn", remaining, claimed])
+            return
         referrer, amt, expiry = rec[0], int(rec[1]), int(rec[2])
         payee = sender if recipient == "invite_claim" else referrer
         change_balance(address=INVITE_ESCROW, amount=-amt, logger=logger, revert=revert)
         change_balance(address=payee, amount=amt, logger=logger, revert=revert)
         if revert:
             kv_ops.invite_put(iid, [referrer, amt, expiry, "open", ""])
+            if recipient == "invite_claim" and tree:
+                kv_ops.invite_claimed_del(sender)
         else:
             kv_ops.invite_put(iid, [referrer, amt, expiry, "claimed" if recipient == "invite_claim" else "refunded",
                                     sender if recipient == "invite_claim" else ""])
+            if recipient == "invite_claim" and tree:
+                kv_ops.invite_claimed_put(sender, iid)                 # one gift an identity, from the gate
         return
 
     # --- DIVIDEND COLLECTION (doc/presence-dividend.md): release `amount` from the DIVIDEND_POOL to the proven

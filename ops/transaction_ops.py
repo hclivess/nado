@@ -1558,7 +1558,14 @@ def reserved_uniqueness_key(tx):
         if r in ("htlc_claim", "htlc_refund"):
             return ("htlc_settle", (tx.get("data") or {}).get("htlc_id"))               # one claim OR refund per HTLC per block
         if r in ("invite_claim", "invite_refund"):
-            return ("invite_settle", (tx.get("data") or {}).get("id"))                  # one claim OR refund per invite per block
+            # one claim OR refund OR refill per invite per block: each reads the record from the PARENT state, so two in one
+            # block would both pass against it (two claims overspending a sticker's last gift)
+            return ("invite_settle", (tx.get("data") or {}).get("id"))
+        if r == "invite_lock" and isinstance(tx.get("data"), dict) and "id" in tx["data"]:
+            # A REFILL (invite_lock {id, claims}, REFERRAL_TREE_HEIGHT) shares the settle key: against a withdrawal in the
+            # same block it would add claims to an invite the withdrawal ends. Below the gate this form is refused by
+            # validation, so the key it occupied there never mattered to a valid block.
+            return ("invite_settle", tx["data"].get("id"))
         if r == "invite_lock":
             # two locks under ONE key in one block would both pass validation against the parent state (no row yet) and
             # the second would overwrite the first's escrow record — one lock per key per block
@@ -1621,6 +1628,16 @@ def reserved_uniqueness_keys(tx) -> list:
     if base is None:
         return []
     keys = [base]
+    # ONE GIFT AN IDENTITY (REFERRAL_TREE_HEIGHT): the once-ever rule reads the claimant's marker from the PARENT state, so
+    # two claims by one identity on two invites in one block would both pass it — one claim per claimant per block. Keyed
+    # on the tx's own max_block (claims land exactly there), so every block below the gate keeps its keys byte for byte.
+    if tx.get("recipient") == "invite_claim":
+        from protocol import REFERRAL_TREE_HEIGHT
+        try:
+            if int(tx.get("max_block", 0)) >= REFERRAL_TREE_HEIGHT:
+                keys.append(("invite_claimant", tx.get("sender")))
+        except (TypeError, ValueError):
+            pass
     # ONE DEVICE PER BLOCK (the strict binding rule, gen 25's DEVICE_BIND_STRICT_HEIGHT): the devbind rule reads PARENT
     # state, so without this key N senders could bind one device inside a single block. `register` lands exactly at
     # max_block, so max_block is the block height. `>= 1` is the deleted gate's gen-26+ value, kept because max_block is
@@ -3223,6 +3240,15 @@ def invite_id_of(key_hex: str) -> str:
     return blake2b_hash(["invite-id-v1", CHAIN_ID, key_hex])
 
 
+def invite_held(rec) -> int:
+    """What INVITE_ESCROW holds for one invite record: a single-use one its amount while open; a reusable one (six
+    fields, protocol.py "THE REFERRAL TREE") gift * remaining while open — a spent one holds nothing, a withdrawn one
+    keeps `remaining` only as the count it returned. The reroll carry and genesis both balance the escrow with this."""
+    if rec is None or rec[3] != "open":
+        return 0
+    return int(rec[1]) * int(rec[4]) if len(rec) == 6 else int(rec[1])
+
+
 def invite_claim_message(invite_id: str, claimant: str) -> bytes:
     """What the link key signs: (chain, invite, CLAIMANT). Naming the claimant is the point — a copied claim cannot be
     re-pointed at another address, which a revealed hashlock secret could."""
@@ -3231,12 +3257,15 @@ def invite_claim_message(invite_id: str, claimant: str) -> bytes:
 
 
 def validate_invite(transaction: dict, block_height: int):
-    """invite_lock / invite_claim / invite_refund (protocol.py "FUNDED INVITE LINKS"). Raises AssertionError.
+    """invite_lock (or its refill form) / invite_claim / invite_refund (protocol.py "FUNDED INVITE LINKS", "THE REFERRAL TREE").
+    Raises AssertionError.
 
     AT HEIGHT 0 EVERY ONE IS REFUSED, and "invite" (the escrow) always is: these names became reserved with
     REFERRAL_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9), and a reserved name with no branch falls through to the ordinary-transfer path — which would ACCEPT a
-    send to "invite" that an older node refuses as an unknown alias. INVARIANT: keep the refusal first."""
-    from protocol import (INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK, INVITE_KEY_HEX)
+    send to "invite" that an older node refuses as an unknown alias. INVARIANT: keep the refusal first.
+    REFERRAL_TREE_HEIGHT (keyed on the tx's own max_block, its landing height): reusable invites, the refill
+    (invite_lock {id, claims}) and the one-gift-an-identity rule; below it every verdict is exactly the old one, so history replays."""
+    from protocol import (INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK, INVITE_KEY_HEX, REFERRAL_TREE_HEIGHT, INVITE_MAX_CLAIMS)
     from signatures import verify
     recipient = transaction["recipient"]
     assert recipient != "invite", "the invite escrow cannot be paid directly — use invite_lock"
@@ -3244,13 +3273,39 @@ def validate_invite(transaction: dict, block_height: int):
     data = transaction.get("data") or {}
     assert isinstance(data, dict), "invite data must be an object"
     h = transaction["max_block"]                          # deterministic landing height (mempool == build)
-    if recipient == "invite_lock":
-        assert set(data) == {"key", "expiry"}, "invite_lock data must be {key, expiry}"
-        assert transaction["amount"] > 0, "an invite must carry a positive amount"
+    tree = int(h) >= REFERRAL_TREE_HEIGHT
+    _int = lambda x: isinstance(x, int) and not isinstance(x, bool)   # noqa: E731
+    if recipient == "invite_lock" and tree and "id" in data:
+        # A REFILL (protocol.py "THE REFERRAL TREE": an invite_lock {id, claims}, never a new recipient name). Below the
+        # gate this form falls to the single-use shape check and is refused there, exactly as before.
+        assert set(data) == {"id", "claims"}, "a refill's data must be {id, claims}"
         assert transaction["fee"] >= MIN_TX_FEE, f"invite_lock fee below minimum {MIN_TX_FEE}"
+        iid, add = data["id"], data["claims"]
+        assert isinstance(iid, str) and len(iid) == 64 and _is_hex(iid), "bad invite id"
+        assert _int(add) and 1 <= add <= INVITE_MAX_CLAIMS, f"refill 1..{INVITE_MAX_CLAIMS} claims"
+        rec = kv_ops.invite_get(iid)
+        assert rec is not None and len(rec) == 6, "only a reusable invite can be refilled"
+        assert rec[3] in ("open", "spent"), "a withdrawn invite cannot be refilled"
+        assert transaction["sender"] == rec[0], "only the invite's owner may refill it"
+        assert int(rec[4]) + add <= INVITE_MAX_CLAIMS, f"an invite holds at most {INVITE_MAX_CLAIMS} claims"
+        assert transaction["amount"] == int(rec[1]) * add, "a refill escrows the gift for each claim it adds"
+        return
+    if recipient == "invite_lock":
+        assert transaction["fee"] >= MIN_TX_FEE, f"invite_lock fee below minimum {MIN_TX_FEE}"
+        if tree and set(data) == {"key", "gift", "claims"}:
+            # A REUSABLE INVITE: a gift for each of `claims` claimants, no expiry — the owner withdraws instead
+            key, gift, claims = data["key"], data["gift"], data["claims"]
+            assert _is_hex(key) and len(key) == INVITE_KEY_HEX, "invite key must be an ML-DSA-44 public key (hex)"
+            assert _int(gift) and gift > 0, "an invite's gift must be a positive amount"
+            assert _int(claims) and 1 <= claims <= INVITE_MAX_CLAIMS, f"an invite takes 1..{INVITE_MAX_CLAIMS} claims"
+            assert transaction["amount"] == gift * claims, "a reusable invite escrows its gift for every claim"
+            assert kv_ops.invite_get(invite_id_of(key)) is None, "an invite with this key already exists"
+            return
+        assert set(data) == {"key", "expiry"}, "invite_lock data must be {key, expiry}" + (" or {key, gift, claims}" if tree else "")
+        assert transaction["amount"] > 0, "an invite must carry a positive amount"
         key, expiry = data["key"], data["expiry"]
         assert _is_hex(key) and len(key) == INVITE_KEY_HEX, "invite key must be an ML-DSA-44 public key (hex)"
-        assert isinstance(expiry, int) and not isinstance(expiry, bool), "invite expiry must be an int block height"
+        assert _int(expiry), "invite expiry must be an int block height"
         assert h + INVITE_MIN_TIMELOCK <= expiry <= h + INVITE_MAX_TIMELOCK, "invite expiry outside the allowed window"
         assert kv_ops.invite_get(invite_id_of(key)) is None, "an invite with this key already exists"
         return
@@ -3260,12 +3315,19 @@ def validate_invite(transaction: dict, block_height: int):
     assert isinstance(iid, str) and len(iid) == 64 and _is_hex(iid), "bad invite id"
     rec = kv_ops.invite_get(iid)
     assert rec is not None and rec[3] == "open", "no OPEN invite with that id"
-    sender, _amount, expiry, _status, _claimant = rec
+    reusable = len(rec) == 6
+    sender, expiry = rec[0], int(rec[2])
     if recipient == "invite_claim":
         assert set(data) == {"id", "key", "sig"}, "invite_claim data must be {id, key, sig}"
-        assert h < int(expiry), "this invite has expired"
+        if reusable:
+            assert int(rec[4]) > 0, "this invite has no claims left"
+        else:
+            assert h < expiry, "this invite has expired"
         claimant = transaction["sender"]
         assert claimant != sender, "the referrer cannot claim their own invite"
+        # ONE GIFT AN IDENTITY (REFERRAL_TREE_HEIGHT; operator 2026-11-30): a public sticker must not be drained by one
+        # identity scanning every sticker it finds
+        assert not tree or kv_ops.invite_claimed_get(claimant) is None, "this identity has already claimed an invite gift"
         # AN ATTESTED IDENTITY: a device statement landed for it (every statement stamps `devkey`) and it holds a
         # recert. The gift is for onboarding a person with a device, not for any address that holds the link.
         acc = get_account(claimant, create_on_error=False) or {}
@@ -3279,7 +3341,10 @@ def validate_invite(transaction: dict, block_height: int):
     assert recipient == "invite_refund"
     assert set(data) == {"id"}, "invite_refund data must be {id}"
     assert transaction["sender"] == sender, "only the referrer may refund this invite"
-    assert h >= int(expiry), "this invite has not expired yet"
+    if reusable:
+        assert int(rec[4]) > 0, "nothing is left to withdraw"     # withdrawn at any time: a sticker has no expiry
+    else:
+        assert h >= expiry, "this invite has not expired yet"
 
 
 def sort_transaction_pool(transactions: list, key="txid") -> list:
@@ -3408,6 +3473,8 @@ def _escrow_release(tx):
     if r in ("invite_claim", "invite_refund"):
         from protocol import INVITE_ESCROW
         rec = kv_ops.invite_get(d.get("id")) if isinstance(d.get("id"), str) else None
+        if rec and len(rec) == 6:                      # a reusable invite: a claim takes one gift, a withdrawal what is left
+            return (INVITE_ESCROW, int(rec[1]) * (1 if r == "invite_claim" else int(rec[4])), None)
         return (INVITE_ESCROW, int(rec[1]) if rec else 0, None)
     return None
 

@@ -495,11 +495,21 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   <div id="inviteCard" class="card hidden" data-tab="wallet">
     <h2 data-i18n="invite.title">Invite a friend</h2>
     <p class="small dim" id="inviteDeal"></p>
+    <p class="small faint hidden" id="inviteTree"></p>
     <div id="inviteCreate" class="hidden">
       <label for="inviteAmount" data-i18n="invite.amountLbl">Gift (NADO)</label>
       <div class="row">
         <input id="inviteAmount" placeholder="1" inputmode="decimal" autocomplete="off" />
         <button id="btnInviteCreate" class="primary" style="flex:0 0 auto" data-i18n="invite.create">Create link</button>
+      </div>
+      <!-- A STICKER (protocol.py "THE REFERRAL TREE"): one gift for each of many people, no expiry, printable -->
+      <div id="inviteStickerBox" class="hidden mt">
+        <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inviteSticker" style="width:auto" />
+          <span data-i18n="invite.stickerLbl">Reusable sticker — the gift for each of many people, never expires</span></label>
+        <div id="inviteClaimsBox" class="hidden">
+          <label class="small" for="inviteClaims" data-i18n="invite.claimsLbl">How many people can receive the gift</label>
+          <input id="inviteClaims" type="number" min="1" value="10" inputmode="numeric" />
+        </div>
       </div>
       <details class="disc" id="inviteMore">
         <summary id="inviteExpirySum">7</summary>
@@ -511,6 +521,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <div class="addr-box"><span class="a" id="inviteLinkText"></span>
           <button class="copy" data-copy="inviteLinkText" data-i18n="btn.copy">Copy</button></div>
         <button id="btnInviteShare" class="accent mt" style="width:100%" data-i18n="invite.share">Share link</button>
+        <button id="btnInviteSticker" class="ghost mt hidden" style="width:100%" data-i18n="invite.print">Print sticker</button>
         <div class="small faint mt" data-i18n="invite.linkNote">Anyone who opens this link can claim the gift — send it to one person.</div>
       </div>
     </div>

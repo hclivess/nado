@@ -223,11 +223,23 @@ def make_genesis(address, balance, ip, port, timestamp, logger):
             # the id binds CHAIN_ID, which the reroll changed — with its rebased expiry. INVARIANT: INVITE_ESCROW holds
             # exactly their coins (checked below), so every carried invite can pay and nothing in the escrow is orphaned.
             from ops.transaction_ops import invite_id_of as _invite_id_of
-            for key, sender, amount, expiry in sorted(carry.get("invites") or []):
-                kv_ops.invite_put(_invite_id_of(key), [sender, int(amount), int(expiry), "open", ""])
+            # A STICKER (six-field row [key, sender, gift, 0, remaining, claimed], protocol.py "THE REFERRAL TREE") keeps its
+            # count; it is open while claims remain, spent when none do (refillable either way).
+            for row in sorted(carry.get("invites") or []):
+                if len(row) == 6:
+                    key, sender, gift, _never, remaining, claimed = row
+                    kv_ops.invite_put(_invite_id_of(key), [sender, int(gift), 0, "open" if int(remaining) > 0 else "spent",
+                                                           int(remaining), int(claimed)])
+                else:
+                    key, sender, amount, expiry = row
+                    kv_ops.invite_put(_invite_id_of(key), [sender, int(amount), int(expiry), "open", ""])
+            # ONE GIFT AN IDENTITY carries: [address, "key", the carried invite's key] (re-hashed under this chain's id) or
+            # [address, "id", an old id kept as a pointer]
+            for addr, kind, ref in sorted(carry.get("invite_claims") or []):
+                kv_ops.invite_claimed_put(addr, _invite_id_of(ref) if kind == "key" else str(ref))
         if "invites" in carry:
             from protocol import INVITE_ESCROW as _INVITE_ESCROW
-            _inv = sum(int(r[2]) for r in carry["invites"])
+            _inv = sum(int(r[2]) * int(r[4]) if len(r) == 6 else int(r[2]) for r in carry["invites"])
             _iheld = int((kv_ops.get_account(_INVITE_ESCROW) or {}).get("balance", 0))
             if _iheld != _inv:
                 raise SystemExit(f"genesis: INVITE_ESCROW holds {_iheld} raw but the carried invites total {_inv}")

@@ -2738,14 +2738,40 @@ async def htlcs(request):
     return _resp({"htlcs": allh})
 
 
+def _invite_doc(iid, rec):
+    """One invite record as the wallet reads it. A reusable invite (protocol.py "THE REFERRAL TREE") has SIX fields and
+    names them itself — zipping it against the single-use names would label `remaining` the claimant. `short_id` is
+    what a printed sticker shows."""
+    from protocol import REFERRAL_TREE_SHORT_ID
+    if rec is None:
+        return None
+    if len(rec) == 6:
+        doc = dict(zip(("sender", "gift", "expiry", "status", "remaining", "claimed"), rec))
+        doc.update(reusable=True, amount=int(rec[1]))                    # amount: what one claim pays, as a single-use one
+    else:
+        doc = dict(zip(("sender", "amount", "expiry", "status", "claimant"), rec))
+        doc["reusable"] = False
+    doc["short_id"] = str(iid)[:REFERRAL_TREE_SHORT_ID]
+    return doc
+
+
 async def get_invite(request):
     """GET /invite?id=: one funded invite (protocol.py "FUNDED INVITE LINKS") — {id, invite: {sender, amount, expiry,
-    status, claimant} | null, tip}. The newcomer's wallet reads it to say who invited them and what is waiting."""
+    status, claimant} or, reusable, {sender, gift, amount, expiry 0, status, remaining, claimed}, with short_id | null,
+    tip}. The newcomer's wallet reads it to say who invited them and what is waiting."""
     from ops import kv_ops
     iid = _q(request, "id", "")
     rec = await asyncio.to_thread(kv_ops.invite_get, iid) if iid else None
-    doc = None if rec is None else dict(zip(("sender", "amount", "expiry", "status", "claimant"), rec))
-    return _resp({"id": iid, "invite": doc, "tip": memserver.latest_block["block_number"]})
+    doc = _invite_doc(iid, rec)
+    out = {"id": iid, "invite": doc, "tip": memserver.latest_block["block_number"]}
+    me = _q(request, "me", "")
+    if me:
+        # ONE GIFT AN IDENTITY (protocol.py "THE REFERRAL TREE"): a sticker has no claimant field, so the newcomer's wallet
+        # learns here that its claim landed (got_this) — or that this identity already took its one gift elsewhere and a
+        # claim would be refused (gift_used)
+        took = await asyncio.to_thread(kv_ops.invite_claimed_get, me)
+        out.update(gift_used=took is not None, got_this=took is not None and took == iid)
+    return _resp(out)
 
 
 async def invites(request):
@@ -2756,8 +2782,7 @@ async def invites(request):
     from ops import kv_ops
     addr = _q(request, "address")
     allv = await asyncio.to_thread(kv_ops.invite_all)
-    out = {i: dict(zip(("sender", "amount", "expiry", "status", "claimant"), r)) for i, r in allv.items()
-           if not addr or r[0] == addr}
+    out = {i: _invite_doc(i, r) for i, r in allv.items() if not addr or r[0] == addr}
     return _resp({"invites": out, "tip": memserver.latest_block["block_number"]})
 
 
@@ -2775,19 +2800,47 @@ async def referrals(request):
         from ops import kv_ops
         from ops.mining_ops import epoch_of
         from ops.account_ops import get_open_registry
-        from protocol import REFERRAL_EPOCHS, REFERRAL_SCALE, REFERRAL_SHARE, EPOCH_LENGTH
+        from protocol import (REFERRAL_EPOCHS, REFERRAL_SCALE, REFERRAL_SHARE, EPOCH_LENGTH, REFERRAL_TREE_HEIGHT,
+                              REFERRAL_TREE_SCALE, REFERRAL_TREE_FIRST, REFERRAL_TREE_DEPTH, REFERRAL_TREE_SHORT_ID)
         tip = memserver.latest_block["block_number"]
         epoch = epoch_of(tip)
         mine = kv_ops.referral_get(addr)
         rows = kv_ops.referrals_by(addr)
         present = set(get_open_registry(epoch))
+        tree = tip >= REFERRAL_TREE_HEIGHT
+
+        def sticker(who):
+            # the sticker that brought `who`, when it is one of this referrer's (an invite claimed after the tree gate):
+            # its id is printed on the sticker, so "which sticker brought whom" can be read off the list
+            iid = kv_ops.invite_claimed_get(who)
+            rec = kv_ops.invite_get(iid) if iid else None
+            return iid[:REFERRAL_TREE_SHORT_ID] if rec and rec[0] == addr else None
+
         referred = []
         for who, h in rows:
             start = int(h) // EPOCH_LENGTH
             referred.append({"address": who, "since_height": int(h), "until_epoch": start + REFERRAL_EPOCHS,
-                             "in_window": start <= epoch < start + REFERRAL_EPOCHS, "present": who in present})
+                             "in_window": start <= epoch < start + REFERRAL_EPOCHS, "present": who in present,
+                             "invite": sticker(who)})
+        # THE TREE BELOW: identities per level (level 1 = `referred`), bounded — a walk of the referral rows, read-only
+        children = kv_ops.referral_children() if tree else {}
+        downline, frontier, seen = [], [w for w, _h in rows], {addr}
+        for _level in range(REFERRAL_TREE_DEPTH if tree else 0):
+            frontier = [w for w in frontier if w not in seen]
+            if not frontier:
+                break
+            seen.update(frontier)
+            downline.append(len(frontier))
+            if len(seen) > 5000:
+                break                                           # a display count, not consensus: stop on a huge tree
+            frontier = [w2 for w in frontier for w2 in children.get(w, ())]
+        share = [REFERRAL_TREE_FIRST, REFERRAL_TREE_SCALE] if tree else [REFERRAL_SHARE, REFERRAL_SCALE]
         return {"address": addr, "referrer": None if mine is None else {"address": mine[0], "since_height": mine[1]},
-                "referred": referred, "share": [REFERRAL_SHARE, REFERRAL_SCALE], "window_epochs": REFERRAL_EPOCHS,
+                "referred": referred, "share": share, "window_epochs": REFERRAL_EPOCHS,
+                # the halving tree (protocol.py "THE REFERRAL TREE"): level k pays share[0] >> (k - 1) of share[1]
+                "tree": {"active": tree, "from_height": REFERRAL_TREE_HEIGHT, "depth": REFERRAL_TREE_DEPTH,
+                         "first": REFERRAL_TREE_FIRST, "scale": REFERRAL_TREE_SCALE},
+                "downline": downline, "claimed_gift": kv_ops.invite_claimed_get(addr) is not None,
                 # active_from: REFERRAL_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9). The wallet offers invite
                 # creation only while tip >= active_from, so it stays 1 — the chain refuses an invite at height 0.
                 "active_from": 1, "tip": tip, "epoch": epoch, "self_present": addr in present}

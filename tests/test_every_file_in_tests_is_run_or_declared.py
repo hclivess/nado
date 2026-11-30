@@ -60,6 +60,7 @@ DECLARED = {
     "selftest_vectors_crosscheck.mjs": ("suite", "Python <-> JS parity over the wallet's self-test vectors; CI calls it by name"),
     # ---- tools: by hand, by a script, or against something live
     "assets_ui_e2e.mjs": ("tool", "drives the wallet's Assets tab over CDP: needs chromium and a node serving /static"),
+    "invite_sticker_ui_e2e.mjs": ("tool", "walks the wallet's sticker workflow over CDP (#214): needs chromium and a node serving /static"),
     "pool_ui_e2e.mjs": ("tool", "drives the Pool page over CDP: needs chromium and a served page"),
     "stormhold_ui_e2e.mjs": ("tool", "drives the live Stormhold page over CDP: needs chromium and the live site"),
     "autogame_ui_test.py": ("tool", "real clicks in a headless browser against a running page (default: the public site)"),

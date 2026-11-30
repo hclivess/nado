@@ -60,7 +60,8 @@ function harness(opts = {}) {
   const events = [];
   const ls = new Map(opts.ls || []);
   const els = new Map();
-  const relay = { invite: opts.invite === undefined ? null : opts.invite, tip: opts.tip ?? 1000, submit: opts.submit || (() => ({ result: true })) };
+  const relay = { invite: opts.invite === undefined ? null : opts.invite, tip: opts.tip ?? 1000, submit: opts.submit || (() => ({ result: true })),
+                  gotThis: opts.gotThis, giftUsed: opts.giftUsed };
   const env = {
     events, ls, els, relay,
     CHAIN_ID: CHAIN, netAdopted: true, P, EPOCH_LENGTH: P.EPOCH_LENGTH,
@@ -83,9 +84,11 @@ function harness(opts = {}) {
     fetch: async (url) => {
       events.push(["fetch", url]);
       if (url.startsWith("http://relay/invite?id=")) {
-        const id = decodeURIComponent(url.split("=")[1]);
+        // the query is parsed, not split on "=": the wallet also sends &me=<its address> (the one-gift answer)
+        const q = new URL(url).searchParams, id = q.get("id");
         const inv = typeof relay.invite === "function" ? relay.invite() : relay.invite;
-        return { ok: true, json: async () => ({ id, invite: inv, tip: relay.tip }) };
+        const you = q.get("me") ? { got_this: !!relay.gotThis, gift_used: !!(relay.giftUsed || relay.gotThis) } : {};
+        return { ok: true, json: async () => ({ id, invite: inv, tip: relay.tip, ...you }) };
       }
       return { ok: false, json: async () => ({}) };
     },
@@ -102,13 +105,22 @@ function harness(opts = {}) {
     $: (id) => { if (!els.has(id)) els.set(id, fakeEl(id)); return els.get(id); },
     show: (id, on = true) => { events.push(["show", id, on]); env.$(id).classList.toggle("hidden", !on); },
     rawToNado: (r) => String(r), bnum: (x) => { try { return BigInt(x || 0); } catch { return 0n; } }, num: (x) => (Number.isFinite(+x) ? +x : 0),
-    escapeHtml: (s) => String(s), exEsc: (s) => String(s), exShort: (s) => String(s).slice(0, 8), exLink: (k, v, l) => String(l),
+    escapeHtml: (s) => String(s), exEsc: (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), exShort: (s) => String(s).slice(0, 8), exLink: (k, v, l) => String(l),
     blocksToEta: (b) => b + " blocks", _abAlias: {}, _abShort: (a) => String(a).slice(0, 8), abResolveAliases: async () => {},
-    showTab: () => {}, copyToClipboard: async () => true, sdkShare: () => {}, setMsg: () => {},
+    showTab: () => {}, copyToClipboard: async () => true, sdkShare: () => {},
+    setMsg: (id, m, kind) => events.push(["msg", id, m, kind]),
+    // the sticker / refill paths (protocol.py "THE REFERRAL TREE")
+    uiConfirm: async (spec) => { events.push(["confirm", spec]); return opts.confirm ?? true; },
+    uiPrompt: async () => opts.prompt ?? null,
+    currentFeeRaw: async () => 1000, getLatestBlock: async () => ({ block_number: relay.tip }), refreshNetIdentity: async () => {},
+    submitAndReport: async (tx) => { events.push(["submit", tx]); return true; },
+    nadoToRaw: (v) => BigInt(String(v).trim() || "0"), setTimeout: () => 0, qrEncode: opts.qr || null,
   };
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf, inviteLink,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
+    inviteShortLink, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, createInvite, inviteRefill, inviteRefund,
+    inviteSeedsLoad, inviteSeedsSave, inviteTick,
     _setInv: (r, l, a) => { _invRef = r; _invList = l; _invAddr = a; } }; }`);
   return { env, events, ls, ...make(env) };
 }
@@ -281,6 +293,94 @@ for (const [name, inv, tip] of [
   check("friend absent: says so", h.referralStatus({ in_window: true, present: false }, true) === "absent");
   check("I am absent: says so", h.referralStatus({ in_window: true, present: true }, false) === "selfAbsent");
   check("verdict: an open, unexpired invite from someone else is claimable", h.inviteVerdict(open(), 1000, ME, {}) === "open");
+}
+
+// ---- 8. STICKERS (protocol.py "THE REFERRAL TREE"): reusable, never expiring, one gift an identity, with an id ----------
+const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, status: "open", remaining: 3, claimed: 2,
+  reusable: true, short_id: "abcd1234", ...extra });
+{
+  const h = harness();
+  const b = h.seedToB64u(SEED);
+  check("the sticker's short link carries the same seed in 43 base64url characters", b.length === 43 && h.b64uToSeed(b) === SEED, b);
+  check("...and is the wallet's own address with #i=", h.inviteShortLink(SEED) === "https://wallet.example/wallet#i=" + b);
+  const h2 = harness({ hash: "#i=" + b, invite: sticker() });
+  check("opening a sticker's short link stores the invite like the long one", h2.consumeInviteRequest() && h2.pendingInviteLoad().seed === SEED);
+  check("a malformed short link is ignored", harness({ hash: "#i=" + b.slice(1) }).parseInviteHash() === null);
+  const v = h.inviteVerdict;
+  check("verdict: an open sticker never expires, whatever the tip", v(sticker(), 10_000_000, ME, {}) === "open");
+  check("verdict: a spent sticker is empty (refillable), not gone", v(sticker({ status: "spent", remaining: 0 }), 1000, ME, {}) === "empty");
+  check("verdict: a withdrawn sticker was taken back", v(sticker({ status: "withdrawn" }), 1000, ME, {}) === "refunded");
+  check("verdict: a landed sticker claim is recognised by got_this", v(sticker(), 1000, ME, {}, { got_this: true, gift_used: true }) === "mine");
+  check("verdict: an identity that took its gift elsewhere is told, not left retrying", v(sticker(), 1000, ME, {}, { gift_used: true }) === "used");
+  check("verdict: the one-gift rule reads on a single-use link too", v(open(), 1000, ME, {}, { gift_used: true }) === "used");
+  check("verdict: the owner's own sticker is never claimed", v(sticker({ sender: ME }), 1000, ME, {}) === "own");
+}
+{
+  const h = harness({ invite: sticker(), gotThis: true });
+  h.pendingInviteSave({ seed: SEED, at: 1 });
+  await h.maybeInviteClaim();
+  check("a sticker claim that landed: the invite is cleared, nothing more is sent, the arrival is reported",
+    h.pendingInviteLoad() === null && submits(h.events).length === 0 && h.events.some((e) => e[0] === "toast" && e[1] === "ok"));
+  const u = harness({ invite: sticker(), giftUsed: true });
+  u.pendingInviteSave({ seed: SEED, at: 1 });
+  await u.maybeInviteClaim();
+  check("an identity whose one gift is used: dropped, never claimed, and told why",
+    u.pendingInviteLoad() === null && submits(u.events).length === 0
+    && u.events.some((e) => e[0] === "toast" && /already received an invite gift/.test(e[2])));
+}
+{
+  const ref = { active_from: 1, tip: 1000, tree: { active: true, first: 1024, scale: 10240, depth: 11 }, referred: [] };
+  const RICH = { registered: 1, public_key: "pk", balance: "1000000" };
+  const h = harness({ acc: RICH });
+  check("stickers are offered only while the chain takes them (tree.active)", h.inviteUiState(ref, null).canSticker === true
+    && h.inviteUiState({ ...ref, tree: { active: false } }, null).canSticker === false && h.inviteUiState({ active_from: 1, tip: 1000 }, null).canSticker === false);
+  h._setInv(ref, {}, ME);
+  h.env.$("inviteAmount").value = "2"; h.env.$("inviteSticker").checked = true; h.env.$("inviteClaims").value = "5";
+  await h.createInvite();
+  const tx = submits(h.events)[0] || {};
+  const d = tx.data || {};
+  check("creating a sticker escrows gift x people in one invite_lock {key, gift, claims}",
+    tx.recipient === "invite_lock" && tx.amount === 10n && d.gift === 2 && d.claims === 5 && Object.keys(d).sort().join() === "claims,gift,key"
+    && d.key.length === 2624, JSON.stringify({ r: tx.recipient, a: String(tx.amount), k: Object.keys(d) }));
+  const id = h.inviteIdOf(d.key || "");
+  const seeds = h.inviteSeedsLoad(ME);
+  check("...its seed is stored (as a sticker) before it is sent", seeds[id] && seeds[id].sticker === true && seeds[id].claims === 5);
+  check("...and the link shown is the short sticker link", /#i=[A-Za-z0-9_-]{43}$/.test(h.env.$("inviteLinkText").textContent));
+  h.env.$("inviteAmount").value = "2"; h.env.$("inviteClaims").value = "0";     // (a sent invite clears the amount)
+  await h.createInvite();
+  check("a sticker for 0 people is refused before anything is sent", submits(h.events).length === 1
+    && h.events.some((e) => e[0] === "msg" && /how many people/.test(e[2])));
+  // the list: the id, the count, refill / withdraw; a spent sticker keeps its seed; a withdrawn one lists no action
+  const list = { [id]: sticker({ sender: ME, short_id: id.slice(0, 8) }), ["e".repeat(64)]: sticker({ sender: ME, status: "withdrawn", short_id: "eeeeeeee" }) };
+  h._setInv({ ...ref, referred: [{ address: OTHER, in_window: true, present: true, invite: id.slice(0, 8) }], self_present: true }, list, ME);
+  h.renderInviteCard();
+  const html = h.env.$("inviteList").innerHTML;
+  check("the list shows each sticker's printed id and what is left on it", html.includes("sticker " + id.slice(0, 8) + " · gifts left: 3 / 5"), html.slice(0, 400));
+  check("...with print, refill and withdraw", html.includes("data-invprint") && html.includes("data-invrefill") && html.includes("data-invrefund"));
+  check("...a withdrawn sticker offers nothing", /sticker eeeeeeee · withdrawn · received by: 2<\/div><\/div><div><\/div>/.test(html));
+  check("each referral names the sticker that brought it", html.includes("via sticker " + id.slice(0, 8)));
+  check("the deal line describes the halving tree", /10 % of each friend's dividend .* 5 % of their friends'/.test(h.env.$("inviteDeal").textContent));
+  // refill
+  const r = harness({ prompt: "3", acc: RICH });
+  r._setInv(ref, { [id]: sticker({ sender: ME, status: "spent", remaining: 0, claimed: 5 }) }, ME);
+  await r.inviteRefill(id);
+  const rt = submits(r.events)[0] || {};
+  check("a refill is an invite_lock {id, claims} escrowing gift x claims more (no new recipient name)",
+    rt.recipient === "invite_lock" && rt.amount === 21n && JSON.stringify(rt.data) === JSON.stringify({ id, claims: 3 }), JSON.stringify({ r: rt.recipient, a: String(rt.amount), d: rt.data }));
+  const w = harness();
+  w._setInv(ref, { [id]: sticker({ sender: ME }) }, ME);
+  await w.inviteRefund(id);
+  const conf = (w.events.find((e) => e[0] === "confirm") || [])[1] || {};
+  check("withdrawing says what comes back: gift x what is left", (conf.rows || []).some((x) => x.v === "21 NADO"), JSON.stringify(conf.rows));
+}
+{
+  const h = harness();
+  const svg = h.inviteStickerSvg({ qr: [[1, 0], [0, 1]], logo: "<path d='M0 0'/>", link: "https://w/#i=abc", tagline: "t",
+    headline: "Scan for 7 NADO", how: "h", idLabel: "Invite abcd1234" });
+  check("the printed sticker carries the QR, the logo, the gift, the short link and the sticker's id",
+    ((/<g fill="#000">(.*?)<\/g>/.exec(svg) || [])[1] || "").split("<rect").length - 1 === 2 && svg.includes("<path d='M0 0'/>") && svg.includes("Scan for 7 NADO")
+    && svg.includes("https://w/#i=abc") && svg.includes("Invite abcd1234") && svg.startsWith("<svg"));
+  check("...and escapes what it prints", !h.inviteStickerSvg({ qr: [], link: "<x>", tagline: "", headline: "", how: "", idLabel: "" }).includes("<x>"));
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

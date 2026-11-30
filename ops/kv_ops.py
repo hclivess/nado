@@ -1875,7 +1875,8 @@ def htlc_get(htlc_id: str):
     # INVARIANT: an id is client-supplied (htlc_claim / htlc_refund data), and the invite rows share this DB under
     # "invite:<id>" — never answer one as a swap, or an htlc_claim naming it would read an invite record as an HTLC.
     # (Invite rows exist from block 1, protocol.py "FUNDED INVITE LINKS".)
-    if str(htlc_id).encode().startswith(_INVITE_PREFIX):
+    # (and the once-per-identity invite markers, "invclaim:<address>", REFERRAL_TREE_HEIGHT)
+    if str(htlc_id).encode().startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX)):
         return None
     def _do(txn):
         raw = txn.get(htlc_id.encode(), db=_dbs()["htlcs"])
@@ -1905,8 +1906,8 @@ def htlc_all():
         out = {}
         with txn.cursor(db=_dbs()["htlcs"]) as cur:
             for k, v in cur:
-                if k.startswith(_INVITE_PREFIX):
-                    continue          # an invite (below) shares this DB; it is not a swap and has no swap fields
+                if k.startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX)):
+                    continue          # an invite or an invite-claim marker (below) shares this DB; neither is a swap
                 out[k.decode()] = _unpack(v)
         return out
     return _read(_do)
@@ -1918,6 +1919,12 @@ def htlc_all():
 # "refunded", claimant "" -> address) and restored exactly on revert, like an HTLC doc. Same DB as the HTLCs so no new
 # sub-DB enters the state root; htlc_all skips the prefix.
 _INVITE_PREFIX = b"invite:"
+# A REUSABLE INVITE (REFERRAL_TREE_HEIGHT; a printed sticker): SIX fields [sender, gift, expiry, status, remaining, claimed]
+# — expiry 0 is "never" (the owner withdraws instead), status "open" / "spent" (no claims left) / "withdrawn". A single-use
+# invite keeps its five fields and its exact bytes. And one marker per identity that ever claimed an invite gift after the
+# gate, "invclaim:<address>" -> the invite id: an identity takes ONE gift in its life (operator 2026-11-30, the anti-drain
+# rule), so draining public stickers costs one attested device per gift. Same DB, a prefix htlc_get / htlc_all refuse.
+_INVITE_CLAIM_PREFIX = b"invclaim:"
 
 
 def invite_get(invite_id: str):
@@ -1929,10 +1936,50 @@ def invite_get(invite_id: str):
 
 
 def invite_put(invite_id: str, rec):
-    sender, amount, expiry, status, claimant = rec
+    """A single-use invite [sender, amount, expiry, status, claimant] (its bytes as ever), or a reusable one
+    [sender, gift, expiry, status, remaining, claimed] — told apart by length."""
+    if len(rec) == 6:
+        sender, gift, expiry, status, remaining, claimed = rec
+        row = [str(sender), int(gift), int(expiry), str(status), int(remaining), int(claimed)]
+    else:
+        sender, amount, expiry, status, claimant = rec
+        row = [str(sender), int(amount), int(expiry), str(status), str(claimant)]
     def _do(txn):
-        txn.put(_INVITE_PREFIX + str(invite_id).encode(),
-                _pack([str(sender), int(amount), int(expiry), str(status), str(claimant)]), db=_dbs()["htlcs"])
+        txn.put(_INVITE_PREFIX + str(invite_id).encode(), _pack(row), db=_dbs()["htlcs"])
+    _write(_do)
+
+
+def invite_claimed_get(address: str):
+    """The invite id `address` claimed its one gift from (after REFERRAL_TREE_HEIGHT), or None."""
+    def _do(txn):
+        raw = txn.get(_INVITE_CLAIM_PREFIX + str(address).encode(), db=_dbs()["htlcs"])
+        return None if raw is None else str(_unpack(raw))
+    return _read(_do)
+
+
+def invite_claimed_all() -> dict:
+    """{address: invite id} for every identity that claimed its one gift (read-only: the reroll carry)."""
+    def _do(txn):
+        out = {}
+        with txn.cursor(db=_dbs()["htlcs"]) as cur:
+            if cur.set_range(_INVITE_CLAIM_PREFIX):
+                for k, v in cur:
+                    if not k.startswith(_INVITE_CLAIM_PREFIX):
+                        break
+                    out[k[len(_INVITE_CLAIM_PREFIX):].decode()] = str(_unpack(v))
+        return out
+    return _read(_do)
+
+
+def invite_claimed_put(address: str, invite_id: str):
+    def _do(txn):
+        txn.put(_INVITE_CLAIM_PREFIX + str(address).encode(), _pack(str(invite_id)), db=_dbs()["htlcs"])
+    _write(_do)
+
+
+def invite_claimed_del(address: str):
+    def _do(txn):
+        txn.delete(_INVITE_CLAIM_PREFIX + str(address).encode(), db=_dbs()["htlcs"])
     _write(_do)
 
 
@@ -2510,6 +2557,20 @@ def referrals_by(referrer: str) -> list:
                     if str(rec[0]) == referrer:
                         out.append((k[len(_REFERRAL_PREFIX):].decode(), int(rec[1])))
         return sorted(out)
+    return _read(_do)
+
+
+def referral_children() -> dict:
+    """{referrer: [newcomer, ...] sorted} over every link row — ONE cursor walk, for /referrals' downline (read-only)."""
+    def _do(txn):
+        out = {}
+        with txn.cursor(db=_dbs()["devbind"]) as cur:
+            if cur.set_range(_REFERRAL_PREFIX):
+                for k, v in cur:
+                    if not k.startswith(_REFERRAL_PREFIX):
+                        break
+                    out.setdefault(str(_unpack(v)[0]), []).append(k[len(_REFERRAL_PREFIX):].decode())
+        return {r: sorted(c) for r, c in out.items()}
     return _read(_do)
 
 

@@ -52,6 +52,8 @@ if os.environ.get("NADO_TEST_PHASE") == "l1":
         print("REFUSED", e)
         sys.exit(3)
     print("INVITE", json.dumps(kv_ops.invite_get(invite_id_of(KEY1))))
+    print("STICKER", json.dumps([kv_ops.invite_get(invite_id_of(KEY3)), kv_ops.invite_get(invite_id_of(KEY2)),
+                                 kv_ops.invite_claimed_get("dave"), kv_ops.invite_claimed_get("erin")]))
     sys.exit(0)
 
 import subprocess
@@ -93,7 +95,11 @@ check("4. build() refunds HTLCs only, and checks INVITE_ESCROW against the open 
 
 # 5) genesis seeds the carried invites under this chain's ids
 carry_file = os.path.join(H, "genesis_carry.dat")
-json.dump({"generation": P.CHAIN_GENERATION, "invites": [[KEY1, "alice", 500, 900]]}, open(carry_file, "w"))
+# with two stickers (protocol.py "THE REFERRAL TREE"): one open with 4 claims of 25 left, one spent — and the one-gift
+# markers, one naming a carried sticker's KEY (re-hashed here), one an old id kept as it was
+json.dump({"generation": P.CHAIN_GENERATION, "invites": [[KEY1, "alice", 500, 900], [KEY3, "bob", 25, 0, 4, 6],
+                                                         [KEY2, "bob", 9, 0, 0, 3]],
+           "invite_claims": [["dave", "key", KEY3], ["erin", "id", "e" * 64]]}, open(carry_file, "w"))
 
 
 def l1(escrow):
@@ -105,12 +111,16 @@ def l1(escrow):
     return subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True, text=True, timeout=600)
 
 
-ok = l1(500)
+ok = l1(500 + 25 * 4)
 line = next((x for x in ok.stdout.splitlines() if x.startswith("INVITE ")), "")
 check("5. genesis seeds the carried invite under invite_id_of(key) on this chain, open, with its rebased expiry",
       ok.returncode == 0 and json.loads(line[7:] or "null") == ["alice", 500, 900, "open", ""],
       (ok.returncode, ok.stdout[-300:], ok.stderr[-400:]))
-bad = l1(499)
+_st = next((x for x in ok.stdout.splitlines() if x.startswith("STICKER ")), "")
+check("5. a sticker carries with its gift, no expiry and its counts: open while claims remain, spent when none do",
+      json.loads(_st[8:] or "null") == [["bob", 25, 0, "open", 4, 6], ["bob", 9, 0, "spent", 0, 3],
+                                        invite_id_of(KEY3), "e" * 64], (_st, ok.stderr[-400:]))
+bad = l1(500 + 25 * 4 - 1)
 check("5. ...and refuses when INVITE_ESCROW does not hold exactly their coins",
       bad.returncode == 3 and "INVITE_ESCROW" in bad.stdout, (bad.returncode, bad.stdout[-300:]))
 print("ALL PASS — open invites carry, open HTLCs go home" if not _report.fails else f"{_report.fails} FAILURES")
