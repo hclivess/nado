@@ -25,7 +25,9 @@ export const SLOTS = [["broadleaf", 4], ["broadleaf", 5], ["birch", 6], ["birch"
 // wide 13 (2026-11-25, was 9.2): a broadleaf's drawn crown reaches 2 x REACH x REACH_SCALE = 12.7 m across (land-trees clampR),
 // so a 9.2 m cell cut every far broadleaf to a column 2.5 times taller than wide — the vale's woods a wall of narrow crowns
 // beside the Chlorophyll shot's round ones, where the near model is 1.4 to 1. The cell now holds the widest crown drawn.
-export const ATLAS = { cols: 6, rows: 2, wide: 13, tall: 22, foot: 0.4 };   // (5.2 x 13 until the trees were drawn taller than their cells, #210)
+// wide 14.6 (2026-11-30, was 13): the oak spreads to REACH_SCALE 2.95 (land-species.js, an open-grown oak about as wide
+// as tall), 14.5 m across — the cell holds it whole, or every far broadleaf is cut to a column again
+export const ATLAS = { cols: 6, rows: 2, wide: 14.6, tall: 22, foot: 0.4 };   // (5.2 x 13 until the trees were drawn taller than their cells, #210)
 export const slotOf = (kind, height) => SLOTS.findIndex((s) => s[0] === kind && s[1] === height);
 
 /** The mesher's place hash, in [0, 1): a tree's turn, size and phase are read from it (land-mesher placeTree), and the

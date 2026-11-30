@@ -1523,7 +1523,9 @@ async function bakeForest() {
   // (31, 58, 20). The shot's remaining blue is its air's haze at that range, which stays as clear as the operator asked)
   // (÷ LEAF_WARM: the cards' pictures are baked through the near leaves' material, which warms them — taken back out here,
   // or the far woods turned autumn orange, 2026-11-29)
-  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(2.6 / LEAF_WARM[0], 1.75 / LEAF_WARM[1], 1.1 / LEAF_WARM[2]));
+  // (6.0, 1.84, 2.4, was 2.6, 1.75, 1.1 — 2026-11-30: the vale's far wood measured (18, 54, 13), red 0.34 of green and
+  // saturation 0.80, a painted emerald beside the shot's distant forest (45, 57, 30), 0.79 and 0.48 — red x2.3, blue x2.2)
+  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(6.0 / LEAF_WARM[0], 1.84 / LEAF_WARM[1], 2.4 / LEAF_WARM[2]));
   // (TSL.mix(a, b, t) written out: the chained x.mix(a, b) is mix(a, b, x) — x the factor — and read as mix(x, a, b) it
   // painted every card with its own colour as the factor)
   const underShade = TSL.mix(TSL.mix(TSL.vec3(...UNDER_COL), lit.mul(UNDER_SHADE), 0.5), lit, TSL.smoothstep(UNDER_FROM, UNDER_TO, overRoot));
@@ -5225,7 +5227,11 @@ function waterMaterial() {
   m.opacityNode = TSL.float(0.78).add(fres.mul(0.2));
   return m;
 }
-const LEAF_LIT = 1.35, LEAF_WARM = [2.4, 1.05, 1.3];                         // a crown's leaves against their painted colour (see treeMaterials)
+// LEAF_WARM [4.9, 1.26, 1.8] (was [2.4, 1.05, 1.3] — 2026-11-30, measured beside the Chlorophyll shot's sunlit meadow oak
+// (72, 87, 33): with the crowns closed (land-trees.js "A CLOSED CROWN") ours read (28, 68, 21), red 0.41 of green where the
+// shot's is 0.83 and half as light; three quarters of the way there, in ratio, the blue raised with the red so it reads olive,
+// not the lime the operator turned down)
+const LEAF_LIT = 1.35, LEAF_WARM = [4.9, 1.26, 1.8];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
   // a slow sway with a gusting second rhythm, biased downwind; each tree on its own phase
@@ -5238,7 +5244,12 @@ function treeMaterials() {
   bark.normalNode = TSL.normalMap(TSL.mix(TSL.texture(lin("bark_nor"), uv), TSL.texture(lin("birch_nor"), uv), birch));
   bark.positionNode = sway;
   const leafTex = paintLeaves(), s = TSL.texture(leafTex, uv);
-  const leaves = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.42 });
+  // A NEAR CROWN IS MATTE TOO (2026-11-30, beside the Chlorophyll shot's meadow oak): with the standard material's
+  // specular (roughness 0.7) the crown wore pale flakes — the cards turned edge-on to the eye, and to the sun, took a
+  // white sheen that read as dry paper leaves, beige once the leaves were warmed toward the shot's olive; the atlas itself
+  // has no pale leaf (its broadleaf tile's brightest tenth is lightness 86). Diffuse only, as the far crowns already are
+  // ("A FAR CROWN IS MATTE"): a leaf's own sheen is not what a crown is seen by from a walk away.
+  const leaves = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.42 });
   leaves.userData.ready = leafTex.userData.ready;           // the scanned clusters in (or failed): bakeForest waits on it
   // x LEAF_LIT (2026-11-25): beside the Chlorophyll shot's near wood (50, 63, 37) the vale's wood of near models measured
   // (30, 57, 21) and (27, 47, 10) — its own colour, with clouds and sun shadows off alike; at 1.35, (36, 69, 22) / (32, 55, 11),

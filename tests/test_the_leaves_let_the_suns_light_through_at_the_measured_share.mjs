@@ -26,7 +26,8 @@ const m = /const LEAF_THROUGH = ([0-9.]+);/.exec(page), T = m && Number(m[1]);
 ok(m && T >= 0.2 && T <= 0.5, `LEAF_THROUGH is ${T}: transmitted against reflected, within the sources' 2–5 % against 10 %`);
 const note = page.slice(page.indexOf("// LEAVES LIT THROUGH"), page.indexOf("const LEAF_THROUGH"));
 ok(/absorbs ~85 %/.test(note) && /reflects ~10 %/.test(note) && /up to 2 % of the incident PAR/.test(note) && /Notton & Blanke 1992/.test(note) && /Golden Delicious/.test(note), "…with the sources beside it (the apple-leaf absorptance, Notton & Blanke 1992)");
-const leaves = page.slice(page.indexOf("const leaves = new THREE.MeshStandardNodeMaterial"), page.indexOf("return [bark, leaves];"));
+// (any material: the near leaves are a matte Lambert one since 2026-11-30 — test_a_broadleaf_crown_is_a_closed_broad_dome)
+const leaves = page.slice(page.indexOf("const leaves = new THREE.Mesh"), page.indexOf("return [bark, leaves];"));
 ok(/const sunV = TSL\.cameraViewMatrix\.mul\(TSL\.vec4\(leafSun\.dir, 0\)\)\.xyz\.normalize\(\);/.test(leaves), "the sun's direction in view space comes from the camera's view matrix on the GPU");
 ok(/const through = TSL\.clamp\(TSL\.normalView\.dot\(sunV\)\.negate\(\), 0, 1\);/.test(leaves) && !/TSL\.frontFacing/.test(leaves), "the sun's strike on the far side of the side seen: max(0, −normalView·s) with NO flip — three's normalView already faces the camera on a back face (read back on the WebGL2 backend: all four sun/camera cases right; a flip by frontFacing got every back wrong and left a bush's inside black)");
 ok(/leaves\.emissiveNode = shadeByClouds\(s\.rgb\.mul\(TSL\.attribute\("color", "vec3"\)\)\.mul\(leafSun\.rgb\)\.mul\(through\.mul\(LEAF_THROUGH\)\)\);/.test(leaves), "the light through the leaf: its colour × the sun × through × LEAF_THROUGH, under the cloud shadow, as the leaves' emissive");

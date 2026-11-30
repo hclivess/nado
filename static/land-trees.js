@@ -166,8 +166,14 @@ function grownModel(kind, H0, R, lod) {
   const total = leafy.reduce((n, i) => n + stems[i].len, 0) || 1;
   const budget = far ? A.cards[2] : mid ? (A.cards[1] ?? Math.round((A.cards[0] + A.cards[2]) / 2)) : A.cards[0], grow = far ? 1.35 : mid ? 1.15 : 1;
   const longest = Math.max(...leafy.map((i) => stems[i].len), 1e-6);
+  // A CLOSED CROWN (the Chlorophyll bar, operator 2026-11-29: "Trees still" the worst of the picture; photographed beside it
+  // at the meadow, 2026-11-30: our oak was pom-poms of cards on its shoot tips with the bare trunk and limbs showing
+  // through sky holes, one tuft floating free; its oaks are closed rounded masses). A share of the card budget (A.shell) is
+  // taken off the shoots and laid over the crown's own envelope instead — an ellipsoid fitted to where the shoots put their
+  // leaves, outliers aside — in its outer shell, facing out; and a shoot card far outside that envelope is not drawn.
+  const shell = A.sprays ? 0 : A.shell || 0, shootBudget = Math.round(budget * (1 - shell)), pending = [];
   for (const i of leafy) {
-    const s = stems[i], count = Math.max(1, Math.round((budget * s.len) / total));
+    const s = stems[i], count = Math.max(1, Math.round((shootBudget * s.len) / total));
     for (let k = 0; k < count; k++) {
       // mostly toward the tip, where the newest growth is (tree.rs add_leaves)
       const t = A.sprays ? (k + 0.5) / count : 0.25 + 0.75 * Math.pow((k + R()) / count, 0.7), { p, d } = at(s, t);
@@ -186,8 +192,33 @@ function grownModel(kind, H0, R, lod) {
         if (!far && !mid) card(leaves, add(p, [0, 0, 0.04]), mul(norm(add(mul(side, 0.5), [0, 0, 0.85])), wide * 0.8), along, A.tile, out, sway, tint);
       } else {
         const hang = kind === "birch" ? [0, 0, -0.12 - R() * 0.2] : [0, 0, 0];   // a birch's leaves hang from its twigs
-        cluster(leaves, R, add(p, add(hang, [(R() - 0.5) * 0.3, (R() - 0.5) * 0.3, (R() - 0.5) * 0.25])), size, A.tile, centre, sway, tint);
+        pending.push([add(p, add(hang, [(R() - 0.5) * 0.3, (R() - 0.5) * 0.3, (R() - 0.5) * 0.25])), size, sway, tint]);
       }
+    }
+  }
+  if (pending.length) {
+    // the envelope: centred on the shoots' leaves, its radii their 85th percentile (so a few long shoots do not set it)
+    const q = (a, f) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(f * a.length))];
+    const cx = pending.reduce((t, c) => t + c[0][0], 0) / pending.length, cy = pending.reduce((t, c) => t + c[0][1], 0) / pending.length;
+    // (and down to A.low of the drawn top: the shoots alone left the oak a lollipop, its leaves from 0.38 of its height
+    // up over a long bare trunk — an oak in the open is leafy almost to the ground)
+    const zs = pending.map((c) => c[0][2]), zlo = Math.min(q(zs, 0.06), (A.low ?? 1) * top), zhi = q(zs, 0.97), cz = (zlo + zhi) / 2;
+    const rh = Math.max(0.5, q(pending.map((c) => Math.hypot(c[0][0] - cx, c[0][1] - cy)), 0.85)), rz = Math.max(0.5, (zhi - zlo) / 2);
+    const inside = (p) => Math.hypot((p[0] - cx) / rh, (p[1] - cy) / rh, (p[2] - cz) / rz);
+    for (const [p, size, sway, tint] of pending) if (inside(p) <= 1.2) cluster(leaves, R, p, size, A.tile, centre, sway, tint);
+    // THE SHELL'S BREADTH (A.wide): an oak grown in the open is about as wide as its crown is tall — the shoots alone gave
+    // 0.69 — so its shell is laid out to wide x the crown's height across, within the reach its cells allow
+    const rs = Math.min(Math.max(rh, rz * (A.wide || 0)), 0.97 * reachNow);
+    const nShell = budget - shootBudget, c0 = [cx, cy, cz];
+    for (let k = 0; k < nShell; k++) {
+      // a point in the outer shell (0.75-1 of the envelope), its card facing out from the crown's centre — laid EVENLY over
+      // it on a golden-angle spiral, a little jittered: drawn at random (and the upper half favoured) the lower crown was a
+      // scatter of lone cards up to 3.3 m from any other; crownShade darkens the underside, as a crown's shade does
+      const up = Math.max(-1, Math.min(1, 1 - (2 * (k + 0.5)) / nShell + (R() - 0.5) * (1.2 / nShell))), az = k * 2.399963 + (R() - 0.5) * 0.5;
+      const r = 0.75 + 0.25 * Math.sqrt(R()), sxy = Math.sqrt(1 - up * up);
+      const p = [cx + Math.cos(az) * sxy * rs * r, cy + Math.sin(az) * sxy * rs * r, cz + up * rz * r];
+      const size = (A.card[0] + R() * (A.card[1] - A.card[0])) * grow * (CARD_SCALE[kind] || 1);
+      cluster(leaves, R, p, size, A.tile, c0, 0.1 + 0.08 * (p[2] / top) + 0.05 * R(), tintOf(R, [1, 1, 1], 0.3));
     }
   }
   // a conifer's leader: the trunk's tip in needles, so no bare pole stands above the crown
