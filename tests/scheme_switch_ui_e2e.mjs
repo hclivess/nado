@@ -131,7 +131,9 @@ try {
   });
 
   await scenario("one auth tx carries the new [slhdsa128s, key] with its proof, signed by the old key", async () => {
-    const tx = await until(() => submitted.find((x) => x && x.recipient === "auth"));
+    // (up to a minute: the proof of possession is an SLH-DSA signature made in the page — seconds in a browser, more on
+    // a page still loading; at 12 s the public walk failed this step while the next one, which needs the tx, passed)
+    const tx = await until(() => submitted.find((x) => x && x.recipient === "auth"), 60000);
     assert(tx, "no auth tx was sent");
     const k = tx.data.cfg.keys;
     assert(k.length === 1 && Array.isArray(k[0]) && k[0][0] === "slhdsa128s" && Object.keys(tx.data.pop).join() === k[0][1], "cfg: " + JSON.stringify(k).slice(0, 80));
