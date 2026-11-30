@@ -77,5 +77,19 @@ ok(/img\.src = "\/static\/vendor\/leaves\/leaves\.png";/.test(pl) && /for \(let 
 ok(/leaves\.userData\.ready = leafTex\.userData\.ready;/.test(page)
   && /if \(matLeaves && matLeaves\.userData\.ready\) await Promise\.race\(\[matLeaves\.userData\.ready, new Promise\(\(r\) => setTimeout\(r, 8000\)\)\]\);/.test(page),
   "the far forest's bake waits for the scans (8 s at most), so the far cards are pictures of the scanned crowns");
+// 4. A FLAT CARD, NOT A ROSETTE (2026-11-30): the builder darkened a cluster's heart to 0.66 of its rim, so every card was a
+// dark-hearted rosette stamped over the crown (its 8 px light step 16.0 against the Chlorophyll shot's 9.5); the crown's own
+// shade gives the volume, and the broadleaf tile's heart is now within ~0.8 of its rim (the crown measured 14.5)
+{
+  let hs = 0, hn = 0, rs = 0, rn = 0;
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+    const i = (y * img.w + x) * 4;
+    if (img.px[i + 3] <= 128) continue;
+    const L = (img.px[i] + img.px[i + 1] + img.px[i + 2]) / 3, r = Math.hypot(x - 256, y - 256);
+    if (r < 90) { hs += L; hn++; } else if (r > 150 && r < 230) { rs += L; rn++; }
+  }
+  const ratio = (hs / hn) / (rs / rn);
+  ok(ratio >= 0.78, `4. a broadleaf card is near flat, not a dark-hearted rosette: its heart ${ratio.toFixed(2)} of its rim's light (was 0.66)`);
+}
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -23,8 +23,9 @@ ok(bake && Number(bake[1]) < 2, `the far trees' pictures are baked under a light
 // measured (17, 27, 8) / (27, 47, 17), clouds and sun shadows off alike; now (26, 43, 14) / (31, 58, 20))
 // (6.0, 1.84, 2.4, 2026-11-30: with the crowns closed the vale's far wood measured (18, 54, 13) — red 0.34 of green,
 // saturation 0.80 — beside the shot's distant forest (45, 57, 30), 0.79 and 0.48; now (38, 56, 20), 0.69 and 0.67)
-ok(page.includes("const lit = s.rgb.mul(TSL.attribute(\"color\", \"vec3\")).mul(TSL.vec3(6.0 / LEAF_WARM[0], 1.84 / LEAF_WARM[1], 2.4 / LEAF_WARM[2]));") && page.includes("m.colorNode = shadeByClouds(underShade);"),   // (lit, then its foot in the canopy's shade, 2026-11-23)
-  "the far cards' pictures are lit toward the shot's muted olive wood (red x6.0, green x1.84, blue x2.4), measured against the reference");
+// (6.9, 1.84, 3.2 later that day: (42, 60, 22) -> (44, 57, 25), red/green 0.77 against the shot's 0.79)
+ok(page.includes("const lit = s.rgb.mul(TSL.attribute(\"color\", \"vec3\")).mul(TSL.vec3(6.9 / LEAF_WARM[0], 1.84 / LEAF_WARM[1], 3.2 / LEAF_WARM[2]));") && page.includes("m.colorNode = shadeByClouds(underShade);"),   // (lit, then its foot in the canopy's shade, 2026-11-23)
+  "the far cards' pictures are lit toward the shot's muted olive wood (red x6.9, green x1.84, blue x3.2), measured against the reference");
 const cv = page.match(/m\.colorNode = shadeByClouds\(TSL\.vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)\.mul\(TSL\.attribute\("color", "vec3"\)\)\);/);
 ok(cv && Number(cv[3]) < Number(cv[2]) * 0.2 && Number(cv[1]) <= Number(cv[2]) * 1.2, `the canopy is a dark olive with almost no blue (${cv && cv.slice(1).join(", ")})`);
 // the near crowns' leaves lit LEAF_LIT x their painted colour (2026-11-25: the vale's wood of near models measured (30, 57, 21)

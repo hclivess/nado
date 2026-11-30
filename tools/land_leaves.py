@@ -111,7 +111,10 @@ def cluster(leaves, rng, n, size, twigs, value, hue_jitter):
         lf = lf.rotate(-math.degrees(side) - 90, resample=Image.BICUBIC, expand=True)
         depth = min(1.0, r / 220) * 0.6 + (k / n) * 0.4
         rgb, alpha = lf.convert("RGB"), lf.getchannel("A")
-        rgb = ImageEnhance.Brightness(rgb).enhance(value * (0.55 + 0.55 * depth) * (0.92 + rng.random() * 0.16))
+        # (0.8 + 0.25 x depth, was 0.55 + 0.55 — 2026-11-30, beside the Chlorophyll shot: a heart twice as dark as its rim made
+        # every card a dark-hearted rosette, stamped over the whole crown — its 8 px light step 16.0 against the shot's 9.5;
+        # the crown's own shade (land-trees.js crownShade) gives the volume, so the card stays near flat: 14.5)
+        rgb = ImageEnhance.Brightness(rgb).enhance(value * (0.8 + 0.25 * depth) * (0.92 + rng.random() * 0.16))
         if hue_jitter:
             rgb = ImageEnhance.Color(rgb).enhance(0.85 + rng.random() * 0.3)
         lf = rgb.convert("RGBA"); lf.putalpha(alpha)

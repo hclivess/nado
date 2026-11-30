@@ -6,4 +6,4 @@ LeafSet009_1K-JPG_Color.jpg c3826e2e9ce3b796c7ec98cc26e0c16f
 LeafSet009_1K-JPG_Opacity.jpg f4400911df2f5f9c1a1cb23fe75c888f
 
 # outputs (file sha256)
-leaves.png ff21e889b9ac115cb50c8c94c1f76c6a315c79954f9a00ed046cd0fc598bb2d7
+leaves.png e97f4108c651931e244f62b1fcf4888faaad4fab24f07d4cda860a2ef896fab2

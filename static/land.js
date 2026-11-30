@@ -1525,7 +1525,8 @@ async function bakeForest() {
   // or the far woods turned autumn orange, 2026-11-29)
   // (6.0, 1.84, 2.4, was 2.6, 1.75, 1.1 — 2026-11-30: the vale's far wood measured (18, 54, 13), red 0.34 of green and
   // saturation 0.80, a painted emerald beside the shot's distant forest (45, 57, 30), 0.79 and 0.48 — red x2.3, blue x2.2)
-  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(6.0 / LEAF_WARM[0], 1.84 / LEAF_WARM[1], 2.4 / LEAF_WARM[2]));
+  // (then 6.9, 1.84, 3.2: it measured (42, 60, 22), 0.70; now (44, 57, 25), red 0.77 of green, saturation 0.59)
+  const lit = s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(6.9 / LEAF_WARM[0], 1.84 / LEAF_WARM[1], 3.2 / LEAF_WARM[2]));
   // (TSL.mix(a, b, t) written out: the chained x.mix(a, b) is mix(a, b, x) — x the factor — and read as mix(x, a, b) it
   // painted every card with its own colour as the factor)
   const underShade = TSL.mix(TSL.mix(TSL.vec3(...UNDER_COL), lit.mul(UNDER_SHADE), 0.5), lit, TSL.smoothstep(UNDER_FROM, UNDER_TO, overRoot));
