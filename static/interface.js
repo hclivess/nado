@@ -8358,11 +8358,11 @@ function renderInviteCard() {
         status = inv.status === "spent" ? i18("invite.stSpent", "sticker {id} · every gift received ({n}) — refill it to keep it working", { id: sid, n: all })
           : i18("invite.stSticker", "sticker {id} · gifts left: {l} / {n}", { id: sid, l: left, n: all });
         if (hasSeed) action += `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`
-          + `<button type="button" class="ghost" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.print", "Print sticker"))}</button>`;
-        action += `<button type="button" class="ghost" data-invrefill="${exEsc(id)}">${escapeHtml(i18("invite.refill", "Refill"))}</button>`;
-        if (left > 0) action += `<button type="button" class="ghost" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.withdraw", "Withdraw"))}</button>`;
+          + `<button type="button" class="copy" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.print", "Print sticker"))}</button>`;
+        action += `<button type="button" class="copy" data-invrefill="${exEsc(id)}">${escapeHtml(i18("invite.refill", "Refill"))}</button>`;
+        if (left > 0) action += `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.withdraw", "Withdraw"))}</button>`;
       }
-      html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(giftTxt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div>${action}</div></div>`;
+      html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(giftTxt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div class="inv-acts">${action}</div></div>`;
       continue;
     }
     if (inv.status === "open" && tip < num(inv.expiry)) {
@@ -8371,17 +8371,17 @@ function renderInviteCard() {
       // printed card — QR, short link, id, artwork — was offered for reusable stickers alone, which the chain takes only
       // from REFERRAL_TREE_HEIGHT, so nobody could print anything until then. Any invite link prints: one card, one gift.
       if (seeds[id] && inviteSeedOk(seeds[id].seed)) action = `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`
-        + `<button type="button" class="ghost" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.printCard", "Print card"))}</button>`;
+        + `<button type="button" class="copy" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.printCard", "Print card"))}</button>`;
     } else if (inv.status === "open") {
       status = i18("invite.stExpired", "expired — you can take it back");
-      action = `<button type="button" class="ghost" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.reclaim", "Reclaim"))}</button>`;
+      action = `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.reclaim", "Reclaim"))}</button>`;
       reclaimable = true;
     } else if (inv.status === "claimed") {
       status = i18("invite.stClaimed", "claimed by {who}", { who: exShort(String(inv.claimant || ""), 6) });
     } else {
       status = i18("invite.stRefunded", "taken back");
     }
-    html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(amt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div>${action}</div></div>`;
+    html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(amt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div class="inv-acts">${action}</div></div>`;
   }
   html += `<div id="inviteListMsg" class="small mt faint"></div>`;
   box.innerHTML = html;
@@ -8529,22 +8529,47 @@ async function inviteRefill(id) {
 }
 
 // THE PRINTED STICKER (operator: "QR + short link + NADO artwork", "refs should have ids … part of the sticker"): one
-// SVG, pure — QR modules as rects, the logo, the gift, the short link and the sticker's id. Tests pin it.
+// SVG, pure — tests pin it. REDRAWN 2026-11-30 after the operator's own print ("the referral printable looks like shit"):
+// the logo was missing (fetched relative to /wallet, a 404), the line under the QR and the link ran off the card, and the
+// QR, drawn as one anti-aliased square a module, showed white seams. Now: the logo inline, every line wrapped to the
+// card's width, and the QR one crisp-edged path, its modules merged into runs.
+const STICKER_W = 320;
+function stickerWrap(text, max) {
+  const out = []; let line = "";
+  for (const w of String(text).split(/\s+/).filter(Boolean)) {
+    if (line && (line + " " + w).length > max) { out.push(line); line = w; } else line = line ? line + " " + w : w;
+  }
+  if (line) out.push(line);
+  return out;
+}
 function inviteStickerSvg(o) {
-  const m = o.qr || [], n = m.length, quiet = 4, mod = n ? Math.floor(232 / (n + 2 * quiet)) : 0, q = mod * (n + 2 * quiet);
-  let cells = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) cells += `<rect x="${(c + quiet) * mod}" y="${(r + quiet) * mod}" width="${mod}" height="${mod}"/>`;
-  const qx = Math.round((300 - q) / 2), e = exEsc;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440" width="300" height="440" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
-    + `<rect x="2" y="2" width="296" height="436" rx="22" fill="#f4fbf8" stroke="#004438" stroke-width="3"/>`
-    + `<g transform="translate(18 16) scale(0.29)">${o.logo || ""}</g>`
-    + `<text x="80" y="44" font-size="26" font-weight="800" fill="#004438">NADO</text>`
-    + `<text x="80" y="66" font-size="13" fill="#2d5f53">${e(o.tagline)}</text>`
-    + `<text x="150" y="104" text-anchor="middle" font-size="20" font-weight="700" fill="#004438">${e(o.headline)}</text>`
-    + `<g transform="translate(${qx} 118)"><rect width="${q}" height="${q}" fill="#fff"/><g fill="#000">${cells}</g></g>`
-    + `<text x="150" y="${136 + q}" text-anchor="middle" font-size="12.5" fill="#2d5f53">${e(o.how)}</text>`
-    + `<text x="150" y="${158 + q}" text-anchor="middle" font-size="9" font-family="ui-monospace,Menlo,Consolas,monospace" fill="#004438">${e(o.link)}</text>`
-    + `<text x="150" y="${186 + q}" text-anchor="middle" font-size="15" font-weight="700" fill="#004438">${e(o.idLabel)}</text>`
+  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3;
+  const box = 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 132;
+  let d = "";
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!m[r][c]) continue;
+      let k = c; while (k + 1 < n && m[r][k + 1]) k++;
+      d += `M${qx + (c + quiet) * mod} ${qy + (r + quiet) * mod}h${(k - c + 1) * mod}v${mod}h-${(k - c + 1) * mod}z`;
+      c = k;
+    }
+  }
+  const how = stickerWrap(o.how, 38), y0 = qy + q + 26, lh = 17;
+  const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
+  const yId = y0 + how.length * lh + 12, yL = yId + 26, H = yL + (l2 ? 30 : 16);
+  const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(s)}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
+    + `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="22" fill="#f4fbf8" stroke="#004438" stroke-width="3"/>`
+    + `<g transform="translate(22 18) scale(0.29)">${o.logo || ""}</g>`
+    + `<text x="86" y="52" font-size="30" font-weight="800" fill="#004438" letter-spacing="1">NADO</text>`
+    + `<text x="86" y="72" font-size="12.5" fill="#2d5f53">${e(o.tagline)}</text>`
+    + t(W / 2, 114, 22, "#004438", 700, o.headline)
+    + `<rect x="${qx}" y="${qy}" width="${q}" height="${q}" rx="6" fill="#fff"/>`
+    + `<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`
+    + how.map((s, i) => t(W / 2, y0 + i * lh, 13, "#2d5f53", 0, s)).join("")
+    + t(W / 2, yId, 17, "#004438", 700, o.idLabel)
+    + t(W / 2, yL, 9.5, "#47685e", 0, l1, ` font-family="ui-monospace,Menlo,Consolas,monospace"`)
+    + (l2 ? t(W / 2, yL + 13, 9.5, "#47685e", 0, l2, ` font-family="ui-monospace,Menlo,Consolas,monospace"`) : "")
     + `</svg>`;
 }
 
@@ -8559,7 +8584,15 @@ async function printInviteSticker(id, extra) {
   let qr = [];
   if (qrEncode) { try { qr = qrEncode(link, "M"); } catch (_) { try { qr = qrEncode(link, "L"); } catch (e) { qr = []; } } }
   let logo = "";
-  try { const r = await fetch("logo.svg", { cache: "force-cache" }); if (r.ok) logo = (await r.text()).replace(/<\?xml[^>]*>/, "").replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1"); } catch (e) {}
+  // the logo's own drawing, without its <svg> wrapper (nested in the sticker's), its colour variables resolved — fetched from
+  // /static: relative to the wallet's page (/wallet) it was a 404 and the printed card had no logo
+  try {
+    const r = await fetch("/static/logo.svg", { cache: "force-cache" });
+    if (r.ok) {
+      const txt = await r.text(), a0 = txt.indexOf(">", txt.indexOf("<svg")) + 1, a1 = txt.lastIndexOf("</svg>");
+      if (a0 > 0 && a1 > a0) logo = txt.slice(a0, a1).replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1");
+    }
+  } catch (e) {}
   const svg = inviteStickerSvg({ qr, logo, link, tagline: i18("invite.skTagline", "a coin you earn by being here"),
     headline: i18("invite.skHeadline", "Scan for {a} NADO", { a: gift }),
     how: (extra && extra.single) || (inv.sender && !inv.reusable) ? i18("invite.skHowOne", "For one person: open it, register your device, receive the gift.")
@@ -8569,13 +8602,16 @@ async function printInviteSticker(id, extra) {
   const w = window.open("", "_blank");
   if (!w) { const a = document.createElement("a"); a.href = file; a.download = "nado-sticker-" + sid + ".svg"; a.click(); return; }
   w.document.title = i18("invite.skId", "Invite {id}", { id: sid });
-  w.document.body.style.cssText = "margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;font-family:system-ui,sans-serif";
+  w.document.body.style.cssText = "margin:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px;font-family:system-ui,sans-serif;background:#fff";
   w.document.body.innerHTML = svg;
+  const sv = w.document.querySelector("svg"); if (sv) { sv.style.width = "min(90vw, 420px)"; sv.style.height = "auto"; }
   const bar = w.document.createElement("div");
   bar.className = "noprint";
   const pr = w.document.createElement("button"); pr.textContent = i18("invite.printNow", "Print"); pr.onclick = () => w.print();
   const dl = w.document.createElement("a"); dl.href = file; dl.download = "nado-sticker-" + sid + ".svg"; dl.textContent = i18("invite.download", "Download SVG");
-  dl.style.marginLeft = "16px";
+  // (styled buttons — the browser's default grey button beside a bare link looked unfinished)
+  pr.style.cssText = "font:600 15px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:0;background:#004438;color:#fff;cursor:pointer";
+  dl.style.cssText = "font:600 15px system-ui,sans-serif;padding:9px 22px;border-radius:12px;border:2px solid #004438;color:#004438;text-decoration:none;margin-left:12px;display:inline-block";
   bar.append(pr, dl); w.document.body.appendChild(bar);
   const st = w.document.createElement("style"); st.textContent = "@media print{.noprint{display:none}}"; w.document.head.appendChild(st);
 }

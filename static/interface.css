@@ -162,6 +162,9 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .addr-box .a { font-family: var(--mono); font-size: 12.5px; word-break: break-all; flex: 1; }
 #newMnemonic { word-break: normal; overflow-wrap: anywhere; }   /* words, not hex: never split "connect" into "connec t" */
 .copy { font-size: 12px; padding: 6px 10px; flex: 0 0 auto; }
+/* an invite row's actions (Copy link, Print card, Refill, Withdraw): one size, spaced, wrapping on a phone — side by side in
+   two styles and touching, they read as one run-on "Copy linkPrint card" (the operator, 2026-11-30) */
+.inv-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; flex: 0 1 auto; }
 
 .warnbox { background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.4); color: #f0d488; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
 .warnbox.danger { background: rgba(248,81,73,.1); border-color: rgba(248,81,73,.4); color: #ffb4ae; }

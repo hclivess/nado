@@ -158,7 +158,17 @@ try {
     const s2 = (await send("Target.attachToTarget", { targetId: pop.targetId, flatten: true }, undefined)).result.sessionId;
     const html = await until(() => evl(`document.body ? document.body.innerHTML : ""`, s2));
     assert(/<svg/.test(html) && html.includes("Invite " + SID8) && html.includes("Scan for 2 NADO"), "sticker page: " + String(html).slice(0, 200));
-    assert((html.match(/<rect/g) || []).length > 100, "no QR modules on the sticker");
+    // WHAT THE OPERATOR SAW (2026-11-30, "the referral printable looks like shit"): no logo, the line under the QR and the
+    // link running off the card, white seams through the QR. Measured on the rendered card, not its text:
+    const geo = await evl(`(() => { const svg = document.querySelector("svg"), card = svg.querySelector("rect").getBBox();
+      const texts = [...svg.querySelectorAll("text")].map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width, t.textContent]; });
+      const logo = svg.querySelector("g[transform] path"), qr = svg.querySelector('path[shape-rendering="crispEdges"]');
+      return { left: card.x, right: card.x + card.width, texts, logo: !!logo, qr: !!qr && qr.getAttribute("d").length > 500 }; })()`, s2);
+    const out = geo.texts.filter(([a, b]) => a < geo.left + 6 || b > geo.right - 6);
+    assert(out.length === 0, "text outside the card: " + JSON.stringify(out.map((x) => x[2])));
+    assert(geo.logo, "the NADO logo is not drawn on the card");
+    assert(geo.qr, "the QR is not one crisp-edged path (anti-aliased squares show seams)");
+    assert(/#i=[A-Za-z0-9_-]{43}/.test(html), "no short link");
     assert(/#i=[A-Za-z0-9_-]{43}/.test(html) && /Print/.test(html) && /Download SVG/.test(html), "link / Print / Download missing");
     // close it, as the user would: a wallet left behind a foreground tab is hidden, and rightly skips its refreshes
     await send("Target.closeTarget", { targetId: pop.targetId }, undefined);

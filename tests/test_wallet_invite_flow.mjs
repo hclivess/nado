@@ -357,7 +357,7 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const html = h.env.$("inviteList").innerHTML;
   check("the list shows each sticker's printed id and what is left on it", html.includes("sticker " + id.slice(0, 8) + " · gifts left: 3 / 5"), html.slice(0, 400));
   check("...with print, refill and withdraw", html.includes("data-invprint") && html.includes("data-invrefill") && html.includes("data-invrefund"));
-  check("...a withdrawn sticker offers nothing", /sticker eeeeeeee · withdrawn · received by: 2<\/div><\/div><div><\/div>/.test(html));
+  check("...a withdrawn sticker offers nothing", /sticker eeeeeeee · withdrawn · received by: 2<\/div><\/div><div class="inv-acts"><\/div>/.test(html));
   check("each referral names the sticker that brought it", html.includes("via sticker " + id.slice(0, 8)));
   check("the deal line describes the halving tree", /10 % of each friend's dividend .* 5 % of their friends'/.test(h.env.$("inviteDeal").textContent));
   // refill
@@ -378,8 +378,14 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const svg = h.inviteStickerSvg({ qr: [[1, 0], [0, 1]], logo: "<path d='M0 0'/>", link: "https://w/#i=abc", tagline: "t",
     headline: "Scan for 7 NADO", how: "h", idLabel: "Invite abcd1234" });
   check("the printed sticker carries the QR, the logo, the gift, the short link and the sticker's id",
-    ((/<g fill="#000">(.*?)<\/g>/.exec(svg) || [])[1] || "").split("<rect").length - 1 === 2 && svg.includes("<path d='M0 0'/>") && svg.includes("Scan for 7 NADO")
-    && svg.includes("https://w/#i=abc") && svg.includes("Invite abcd1234") && svg.startsWith("<svg"));
+    /<path d="M[^"]+" fill="#000" shape-rendering="crispEdges"\/>/.test(svg) && (svg.match(/h\d+v\d+h-\d+z/g) || []).length === 2 && svg.includes("<path d='M0 0'/>") && svg.includes("Scan for 7 NADO")
+    && svg.includes(">https://w/<") && svg.includes(">#i=abc<") && svg.includes("Invite abcd1234") && svg.startsWith("<svg"));
+  // every line fits the card: the instruction wrapped (38 characters a line), the link split at its # into two lines
+  const long = h.inviteStickerSvg({ qr: [[1]], logo: "", link: "https://get.nadochain.com/wallet#i=" + "x".repeat(43), tagline: "t", headline: "h",
+    how: "For one person: open it, register your device, receive the gift.", idLabel: "Invite 12345678" });
+  const lines = [...long.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((x) => x[1]);
+  check("the printed card wraps its lines to fit: none longer than the card holds, the link on two lines",
+    lines.every((l) => l.length <= 46) && lines.includes("https://get.nadochain.com/wallet") && lines.some((l) => l.startsWith("#i=")), JSON.stringify(lines));
   check("...and escapes what it prints", !h.inviteStickerSvg({ qr: [], link: "<x>", tagline: "", headline: "", how: "", idLabel: "" }).includes("<x>"));
 }
 
