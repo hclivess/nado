@@ -68,6 +68,18 @@ ok(/const leaves = new THREE\.MeshLambertNodeMaterial\(/.test(tm), "5. the near 
 // front-lit flakes on an emerald backlit body (hue spread 18 degrees against the shot's oaks' 9-11; 11 warmed alike)
 ok(/leaves\.emissiveNode = shadeByClouds\(s\.rgb\.mul\(TSL\.attribute\("color", "vec3"\)\)\.mul\(TSL\.vec3\(\.\.\.LEAF_WARM\)\)/.test(tm),
    "6. the light through a leaf is warmed as the light off it is (one colour whichever side the sun is on)");
+// 8. A CROWN BODY (2026-12-01): through the gaps between its cards a crown showed sky or a black interior — the grain
+// (8 px light step 15.4 against the shot's 9.5); a closed olive shell inside the near crown takes it to 14.0. It stays
+// INSIDE the leaves (at 0.72 of the envelope it poked out as a dark polygon) and is not on the far model (its baked
+// pictures darkened the far woods, p50 45 -> 34)
+{ const near = T.treeModel("broadleaf", 4, 11, 0), far = T.treeModel("broadleaf", 4, 11, 2), tint = T.HULL_TINT;
+  const isHull = (b, i) => Math.abs(b.col[i * 3] - tint[0]) < 1e-6 && Math.abs(b.col[i * 3 + 1] - tint[1]) < 1e-6 && Math.abs(b.col[i * 3 + 2] - tint[2]) < 1e-6;
+  const hv = [...Array(near.bark.n).keys()].filter((i) => isHull(near.bark, i)), fv = [...Array(far.bark.n).keys()].filter((i) => isHull(far.bark, i));
+  const L = near.leaves.pos, cx = [0, 1, 2].map((d) => { let t = 0; for (let i = 0; i < near.leaves.n; i++) t += L[i * 3 + d]; return t / near.leaves.n; });
+  const rLeaf = Math.max(...[...Array(near.leaves.n).keys()].map((i) => Math.hypot(L[i * 3] - cx[0], L[i * 3 + 1] - cx[1])));
+  const rHull = Math.max(...hv.map((i) => Math.hypot(near.bark.pos[i * 3] - cx[0], near.bark.pos[i * 3 + 1] - cx[1])));
+  ok(hv.length === 77 && fv.length === 0 && rHull < 0.75 * rLeaf,
+     `8. the near crown carries a closed olive body (${hv.length} vertices; the far model ${fv.length}), inside its leaves (${rHull.toFixed(1)} of ${rLeaf.toFixed(1)} m out)`); }
 // 7. AS LIGHT AS THE SHOT'S: with the meadow's grass at the shot's exposure the near oak read darker than its meadow oaks
 // (light p50 43 against 66, p90 88 against 105); lit 1.5 and warmed red 3.8 it reads p90 96, red/green 0.79 (shot 0.83)
 { const m = /const LEAF_LIT = ([\d.]+), LEAF_WARM = \[([\d.]+), ([\d.]+), ([\d.]+)\];/.exec(page);

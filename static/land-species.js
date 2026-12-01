@@ -135,7 +135,7 @@ export const ADAPT = {
   // goes to leaves (4 vertices a card): 440 and 340, each tree still within 2,800 (the budget test measures it)
   // shell: the share of the leaf cards laid over the crown's envelope rather than along the shoots (land-trees.js, "A CLOSED
   // CROWN"); span0 0.3 (was 0.45): an oak in the open branches low, its crown a broad dome over a short trunk
-  broadleaf: { recipe: "oak", top: (H0) => H0 + 1.3, span0: 0.3, card: [0.85, 1.3], tile: 0, girth: 0.3, shell: 0.45, wide: 1.1, low: 0.2,
+  broadleaf: { recipe: "oak", top: (H0) => H0 + 1.3, span0: 0.3, card: [0.85, 1.3], tile: 0, girth: 0.3, shell: 0.45, wide: 1.1, low: 0.2, hull: 0.6,
                stems: { 0: [9, 26, 70], 2: [8] }, cards: { 0: 760, 2: 80 }, wood: [2, 1] },   // (near 760, was 440: 2026-11-25)
   birch: { recipe: "birch", top: (H0) => H0 + 1.3, span0: 0.4, card: [0.55, 0.85], tile: 1, girth: 0.16, shell: 0.3,
            stems: { 0: [11, 30, 70], 2: [10] }, cards: { 0: 600, 2: 80 }, wood: [2, 1] },   // (near 600, was 340: 2026-11-25)

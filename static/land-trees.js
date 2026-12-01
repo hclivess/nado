@@ -65,6 +65,30 @@ function tube(b, pts, rad, sides, sway, tile, tint) {
   }
 }
 
+// A CROWN BODY (2026-12-01, beside the Chlorophyll shot): what made our crowns coarse was not the leaves but the GAPS
+// between the cards — through each one the sky or the crown's black interior, a speckle of lit cards on holes (the crown's
+// 8 px light step 15.4 against the shot's 9.5, and no density of cards, atlas or shading closed it). Game crowns carry a
+// body under their leaves: a closed shell inside the outer cards, in the crown's own dark olive, so a gap shows the crown,
+// not a hole. HULL_TINT x the bark texture's mean (95, 86, 64) is that olive, ~(40, 52, 20); 77 vertices a crown, near and middle models.
+export const HULL_TINT = [0.42, 0.6, 0.31];
+function hull(b, c, rx, rz, tint, sway) {
+  const base = b.n, LAT = 6, LON = 10;
+  for (let i = 0; i <= LAT; i++) {
+    const v = i / LAT, phi = Math.PI * (v - 0.5), cz = Math.sin(phi), cr = Math.cos(phi);
+    for (let j = 0; j <= LON; j++) {
+      const th = (j / LON) * Math.PI * 2, nx = Math.cos(th) * cr, ny = Math.sin(th) * cr;
+      const p = clampR([c[0] + nx * rx, c[1] + ny * rx, c[2] + cz * rz]), n = norm([nx / rx, ny / rx, cz / rz]);
+      b.pos.push(p[0], p[1], p[2]); b.nor.push(n[0], n[1], n[2]);
+      b.uv.push(j / LON * 4, v * 3); b.tile.push(0); b.col.push(tint[0], tint[1], tint[2]);
+      b.wind.push(sway, 0, 0, 0); b.n++;
+    }
+  }
+  for (let i = 0; i < LAT; i++) for (let j = 0; j < LON; j++) {
+    const a = base + i * (LON + 1) + j, d = a + LON + 1;
+    b.idx.push(a, d, a + 1, a + 1, d, d + 1);
+  }
+}
+
 // A CROWN IS A VOLUME IN ITS OWN SHADE (2026-11-29, operator: "Trees still", beside the Chlorophyll shot): its crowns are
 // masses with sunlit tops and outer leaves over dark interiors and undersides; ours lit every card alike, interior and
 // underside as bright as the top — an even green cluster of cards. Each leaf vertex now takes the light that reaches into
@@ -220,6 +244,10 @@ function grownModel(kind, H0, R, lod) {
       const size = (A.card[0] + R() * (A.card[1] - A.card[0])) * grow * (CARD_SCALE[kind] || 1);
       cluster(leaves, R, p, size, A.tile, c0, 0.1 + 0.08 * (p[2] / top) + 0.05 * R(), tintOf(R, [1, 1, 1], 0.3));
     }
+    // the crown's body under its outer cards (A.hull of the envelope; "A CROWN BODY", above)
+    // (not on the far model: its pictures are baked from it, and the body darkened the far woods, p50 45 -> 34 against the
+    // shot's 44 — the far cards' gaps are the wood behind them, not a hole)
+    if (A.hull && !far) hull(bark, c0, rs * A.hull, rz * A.hull, HULL_TINT, 0.12);
   }
   // a conifer's leader: the trunk's tip in needles, so no bare pole stands above the crown
   if (A.sprays) cluster(leaves, R, stems[0].pts[stems[0].pts.length - 1], 0.45, A.tile, add(stems[0].pts[stems[0].pts.length - 1], [0, 0, -1]), 0.1, [1, 1, 1]);
