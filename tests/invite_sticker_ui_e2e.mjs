@@ -161,7 +161,7 @@ try {
     // WHAT THE OPERATOR SAW (2026-11-30, "the referral printable looks like shit"): no logo, the line under the QR and the
     // link running off the card, white seams through the QR. Measured on the rendered card, not its text:
     const geo = await evl(`(() => { const svg = document.querySelector("svg"), card = svg.querySelector("rect").getBBox();
-      const texts = [...svg.querySelectorAll("text")].map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width, t.textContent]; });
+      const texts = [...svg.querySelectorAll("text")].filter((t) => !t.querySelector("textPath")).map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width, t.textContent]; });
       const logo = svg.querySelector("g[transform] path"), qr = svg.querySelector('path[shape-rendering="crispEdges"]');
       return { left: card.x, right: card.x + card.width, texts, logo: !!logo, qr: !!qr && qr.getAttribute("d").length > 500 }; })()`, s2);
     const out = geo.texts.filter(([a, b]) => a < geo.left + 6 || b > geo.right - 6);

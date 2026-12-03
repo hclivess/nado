@@ -412,6 +412,11 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
     check(`design ${d.id} draws the same card every time`, svg === h.inviteStickerSvg({ ...o, design: d.id }));
   }
   check("an unknown design is the plain card", !h.inviteStickerSvg({ ...o, design: "nope" }).includes("data-art"));
+  // RIGHT-TO-LEFT (operator 2026-12-04: "i hope the stickers are localized"): an Arabic line is drawn rtl with its Latin and
+  // number runs isolated — the id "3f9a01c2" printed as "3 دعوةf9a01c2" before (its leading digit joined the Arabic run)
+  const ar = h.inviteStickerSvg({ ...o, design: "guilloche", headline: "امسح لتحصل على 25 NADO", idLabel: "دعوة 3f9a01c2" });
+  check("an Arabic line is drawn right-to-left, its id and gift isolated as left-to-right runs",
+    /direction="rtl"[^>]*>دعوة \u20663f9a01c2\u2069</.test(ar) && ar.includes("\u206625\u2069 \u2066NADO\u2069") && !h.inviteStickerSvg(o).includes("\u2066"));
 }
 
 // ---- 9. PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the

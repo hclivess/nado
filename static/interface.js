@@ -8531,16 +8531,56 @@ async function inviteRefill(id) {
 // THE PRINTED STICKER (operator: "QR + short link + NADO artwork", "refs should have ids … part of the sticker"): one
 // SVG, pure — tests pin it. REDRAWN 2026-11-30 after the operator's own print ("the referral printable looks like shit"):
 // the logo was missing (fetched relative to /wallet, a 404), the line under the QR and the link ran off the card, and the
-// QR, drawn as one anti-aliased square a module, showed white seams. Now: the logo inline, every line wrapped to the
+// QR, drawn as one anti-aliased square a module, showed white seams. Now: the logo inline, every line fitted to the
 // card's width, and the QR one crisp-edged path, its modules merged into runs.
+// DESIGNS (operator 2026-12-03/04: "make some nice, real graphic for the referral printouts … so plain and boring", "create
+// several graphical designs and let users pick", "NO LAND GRAPHICS FOR THE STICKERS", "more original and intricate … these
+// are not football match tickets", "abstract wealth"): each an engraving-like illustration drawn here in vector — it
+// prints sharp at any size and fetches nothing — and every random-looking piece comes from a seeded generator, so one
+// design always draws the same card. "plain" is the ink-saving card, kept as a choice.
 const STICKER_W = 320;
-function stickerWrap(text, max) {
+// THE CARD SPEAKS 17 LANGUAGES (operator 2026-12-04: "i hope the stickers are localized"): a line was cut at a character
+// count and only at spaces, so Japanese (no spaces) ran off the card in one line and the Russian headline was ~400 px on a
+// 320 px card. Every line is now measured — an estimate of each glyph's width in ems, CJK full width — and shrunk or
+// wrapped to fit; CJK breaks between any two characters. tests/invite_card_fits_every_language_e2e.mjs measures the real
+// rendered text of every design in every language.
+const STICKER_WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
+function stickerEm(s, bold) {
+  let w = 0;
+  for (const ch of String(s)) {
+    w += STICKER_WIDE.test(ch) ? 1 : ch === " " ? 0.3 : /[A-Z0-9#@%&MWА-ЯЖШЩЮмшщжю]/.test(ch) ? 0.72 : /[.,:;!'|iljtf()\[\]-]/.test(ch) ? 0.34 : 0.6;
+  }
+  return w * (bold ? 1.1 : 1);
+}
+// the width of s in px at this size: measured by the page (canvas measureText, the card's own fonts) when it gave a
+// measurer, the em estimate above otherwise (a test, or a page without canvas)
+function stickerPx(s, size, bold, meas) { return meas ? meas(String(s), size, bold) : stickerEm(s, bold) * size; }
+// the text in lines no wider than maxW at this size: words kept whole, CJK split between characters
+function stickerWrap(text, maxW, size = 13, bold = false, meas = null) {
+  const toks = [];                                       // [text, space before it]
+  String(text).split(/\s+/).filter(Boolean).forEach((w, wi) => {
+    let first = true, run = "";
+    const push = (x) => { toks.push([x, first && wi > 0]); first = false; };
+    for (const ch of w) { if (STICKER_WIDE.test(ch)) { if (run) push(run); run = ""; push(ch); } else run += ch; }
+    if (run) push(run);
+  });
   const out = []; let line = "";
-  for (const w of String(text).split(/\s+/).filter(Boolean)) {
-    if (line && (line + " " + w).length > max) { out.push(line); line = w; } else line = line ? line + " " + w : w;
+  for (const [x, sp] of toks) {
+    const cand = line ? line + (sp ? " " : "") + x : x;
+    if (line && stickerPx(cand, size, bold, meas) > maxW) { out.push(line); line = x; } else line = cand;
   }
   if (line) out.push(line);
   return out;
+}
+// RIGHT-TO-LEFT LINES (Arabic): drawn with direction="rtl", and every Latin / number run inside isolated (LRI … PDI), or
+// the id "3f9a01c2" printed as "3 دعوةf9a01c2" (its leading digit joined the Arabic run) and the gift sat on the wrong side
+const STICKER_RTL = /^[^A-Za-z\u0590-\u08ff]*[\u0590-\u08ff]/;
+function stickerBidi(s) { return STICKER_RTL.test(s) ? String(s).replace(/[0-9A-Za-z#][0-9A-Za-z#._\-]*/g, (m) => "\u2066" + m + "\u2069") : String(s); }
+// one line shrunk to fit (down to min); past that, wrapped at min into up to `most` lines
+function stickerFit(text, maxW, size, min, bold, meas, most = 2) {
+  const w = stickerPx(text, size, bold, meas) || 1, fit = Math.min(size, (size * maxW) / w);
+  if (fit >= min) return { size: Math.floor(fit * 2) / 2, lines: [String(text)] };
+  return { size: min, lines: stickerWrap(text, maxW, min, bold, meas).slice(0, most) };
 }
 // the QR as ONE crisp-edged path, its modules merged into runs (one anti-aliased square a module showed white seams)
 function stickerQrPath(m, qx, qy, mod, quiet) {
@@ -8555,155 +8595,151 @@ function stickerQrPath(m, qx, qy, mod, quiet) {
   }
   return d;
 }
-// THE DESIGNS (operator 2026-12-03: "make some nice, real graphic for the referral printouts … the one you made is so plain
-// and boring", "create several graphical designs and let users pick", "with real graphics", "NO LAND GRAPHICS FOR THE
-// STICKERS"): each an illustration drawn here in vector — it prints sharp at any size and needs no file fetched — under the
-// card's own colours. "plain" is the earlier ink-saving card, kept as a choice. Every random-looking piece comes from a
-// seeded generator, so one design always draws the same card.
 function stickerRand(seed) { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
-// a smooth ridge line across the card at height y0 (amp up and down), closed down to `bottom` — the hills of a landscape
-function stickerRidge(W, y0, amp, step, seed, bottom) {
-  const r = stickerRand(seed), pts = [];
-  for (let x = -step; x <= W + step; x += step) pts.push([x, y0 + (r() * 2 - 1) * amp]);
-  let d = `M${pts[0][0]} ${bottom}L${pts[0][0]} ${pts[0][1].toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0p] = pts[i - 1], [x1, y1] = pts[i];
-    d += `C${(x0 + step / 2).toFixed(1)} ${y0p.toFixed(1)} ${(x1 - step / 2).toFixed(1)} ${y1.toFixed(1)} ${x1} ${y1.toFixed(1)}`;
-  }
-  return d + `L${pts[pts.length - 1][0]} ${bottom}Z`;
+const sf1 = (v) => (Math.round(v * 10) / 10).toString();
+// a closed curve r(t) around (cx, cy), as a path of `k` points
+function stickerPolar(cx, cy, k, r) {
+  let d = "";
+  for (let i = 0; i <= k; i++) { const t = (i / k) * Math.PI * 2, R = r(t); d += (i ? "L" : "M") + sf1(cx + R * Math.cos(t)) + " " + sf1(cy + R * Math.sin(t)); }
+  return d + "Z";
 }
 const STICKER_ART = {
-  // a gift: rays bursting from behind the QR, ribbons and confetti in the air
-  confetti(W, H, g, qc) {
-    const r = stickerRand(214), cols = ["#ffd166", "#ff6b9a", "#ffffff", "#7ff0c8", "#8fc8ff"];
-    let s = `<linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00a37a"/><stop offset="1" stop-color="#004438"/></linearGradient>`
-      + `<radialGradient id="${g}-glow" cx="0.5" cy="${(qc / H).toFixed(3)}" r="0.6"><stop offset="0" stop-color="#fff6c2" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></radialGradient>`;
-    s = `<defs>${s}</defs><rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
-    for (let i = 0; i < 18; i++) {
-      const a0 = (i / 18) * Math.PI * 2, a1 = a0 + Math.PI / 36, R = 900;
-      s += `<path d="M${W / 2} ${qc}L${(W / 2 + Math.cos(a0) * R).toFixed(1)} ${(qc + Math.sin(a0) * R).toFixed(1)}L${(W / 2 + Math.cos(a1) * R).toFixed(1)} ${(qc + Math.sin(a1) * R).toFixed(1)}Z" fill="#ffffff" fill-opacity="0.07"/>`;
-    }
-    s += `<rect width="${W}" height="${H}" fill="url(#${g}-glow)"/>`;
-    for (const [y, c, w] of [[H * 0.36, "#ffd166", 5], [H * 0.72, "#ff6b9a", 4]]) {
-      s += `<path d="M-10 ${y.toFixed(1)}C${W * 0.25} ${(y - 40).toFixed(1)} ${W * 0.45} ${(y + 46).toFixed(1)} ${W * 0.7} ${(y - 8).toFixed(1)}S${W + 10} ${(y + 18).toFixed(1)} ${W + 10} ${(y - 22).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="0.85"/>`;
-    }
-    for (let i = 0; i < 70; i++) {
-      const x = r() * W, y = r() * H, c = cols[Math.floor(r() * cols.length)], rot = Math.round(r() * 180), k = r();
-      s += k < 0.45 ? `<rect x="${(x - 4).toFixed(1)}" y="${(y - 1.6).toFixed(1)}" width="8" height="3.2" rx="1" fill="${c}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`
-        : k < 0.8 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.5 + r() * 2).toFixed(1)}" fill="${c}"/>`
-        : `<path d="M${x.toFixed(1)} ${(y - 4).toFixed(1)}l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="${c}"/>`;
-    }
-    return s;
-  },
-  // northern lights over a night ridge with pines
-  aurora(W, H, g) {
-    const r = stickerRand(7);
-    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040a24"/><stop offset="0.6" stop-color="#0b2150"/><stop offset="1" stop-color="#123a6b"/></linearGradient>`
-      + `<linearGradient id="${g}-a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cffb5" stop-opacity="0"/><stop offset="0.55" stop-color="#5dffa8" stop-opacity="0.75"/><stop offset="1" stop-color="#2ad8ff" stop-opacity="0"/></linearGradient>`
-      + `<linearGradient id="${g}-a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58bff" stop-opacity="0"/><stop offset="0.6" stop-color="#b07cff" stop-opacity="0.5"/><stop offset="1" stop-color="#5dffa8" stop-opacity="0"/></linearGradient>`
-      + `<filter id="${g}-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>`
+  // GUILLOCHÉ — the engraved rosette and wave bands of a banknote's security print: bands of interlaced sine rings
+  guilloche(W, H, g, cx, cy) {
+    let s = `<defs><radialGradient id="${g}-bg" cx="0.5" cy="${sf1(cy / H)}" r="0.85"><stop offset="0" stop-color="#0d6b57"/><stop offset="0.6" stop-color="#05392f"/><stop offset="1" stop-color="#021f1a"/></radialGradient>`
+      + `<linearGradient id="${g}-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e08a"/><stop offset="0.5" stop-color="#d4a640"/><stop offset="1" stop-color="#fff1b8"/></linearGradient></defs>`
       + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
-    for (let i = 0; i < 90; i++) s += `<circle cx="${(r() * W).toFixed(1)}" cy="${(r() * H * 0.75).toFixed(1)}" r="${(0.4 + r() * 1.1).toFixed(2)}" fill="#fff" opacity="${(0.35 + r() * 0.65).toFixed(2)}"/>`;
-    s += `<path d="M-20 ${H * 0.42}C${W * 0.2} ${H * 0.1} ${W * 0.45} ${H * 0.5} ${W * 0.65} ${H * 0.2}S${W + 20} ${H * 0.12} ${W + 30} ${H * 0.3}L${W + 30} ${H * 0.62}C${W * 0.7} ${H * 0.4} ${W * 0.45} ${H * 0.75} ${W * 0.2} ${H * 0.45}S-20 ${H * 0.6} -20 ${H * 0.66}Z" fill="url(#${g}-a1)" filter="url(#${g}-blur)"/>`;
-    s += `<path d="M-20 ${H * 0.25}C${W * 0.3} ${H * 0.05} ${W * 0.6} ${H * 0.35} ${W + 20} ${H * 0.08}L${W + 20} ${H * 0.3}C${W * 0.6} ${H * 0.52} ${W * 0.3} ${H * 0.22} -20 ${H * 0.44}Z" fill="url(#${g}-a2)" filter="url(#${g}-blur)"/>`;
-    s += `<path d="${stickerRidge(W, H * 0.8, 18, 64, 3, H + 2)}" fill="#0a1a3a"/>`;
-    for (let i = 0; i < 16; i++) {
-      const x = (i + 0.5) * (W / 16) + (r() - 0.5) * 10, h = 16 + r() * 22, b = H * 0.86 + r() * 8;
-      s += `<path d="M${x.toFixed(1)} ${(b - h).toFixed(1)}l${(h * 0.28).toFixed(1)} ${h.toFixed(1)}h-${(h * 0.56).toFixed(1)}z" fill="#061127"/>`;
+    for (let j = 0; j < Math.ceil(H / 9) + 2; j++) {      // the wave field behind everything
+      const y0 = j * 9 - 6, ph = j * 0.55;
+      let d = `M-4 ${sf1(y0)}`;
+      for (let x = -4; x <= W + 4; x += 4) d += `L${x} ${sf1(y0 + 4.5 * Math.sin(x / 17 + ph) + 2 * Math.sin(x / 7 - ph))}`;
+      s += `<path d="${d}" fill="none" stroke="#7fe3c1" stroke-opacity="0.24" stroke-width="0.5"/>`;
     }
-    return s + `<path d="${stickerRidge(W, H * 0.92, 10, 80, 11, H + 2)}" fill="#061127"/>`;
-  },
-  // a sunrise over layered hills, as a travel poster
-  sunrise(W, H, g) {
-    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6b"/><stop offset="0.45" stop-color="#ffc98a"/><stop offset="1" stop-color="#fff0cf"/></linearGradient>`
-      + `<radialGradient id="${g}-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe8"/><stop offset="0.45" stop-color="#ffe7a3"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient></defs>`
-      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`
-      + `<circle cx="${W * 0.5}" cy="${H * 0.5}" r="${W * 0.42}" fill="url(#${g}-sun)"/><circle cx="${W * 0.5}" cy="${H * 0.5}" r="${W * 0.13}" fill="#fff8de"/>`;
-    for (let i = 0; i < 4; i++) s += `<path d="M${W * 0.6 + i * 18} ${H * 0.3 + (i % 2) * 8}q5 -5 10 0q5 -5 10 0" fill="none" stroke="#7a3b46" stroke-width="1.6" stroke-linecap="round"/>`;
-    const layers = [["#f2a07b", 0.58, 16, 70], ["#d9786b", 0.66, 20, 90], ["#a6505e", 0.76, 18, 75], ["#6e3250", 0.86, 14, 110], ["#3d1c38", 0.95, 8, 120]];
-    layers.forEach(([c, y, amp, step], i) => { s += `<path d="${stickerRidge(W, H * y, amp, step, 40 + i, H + 2)}" fill="${c}"/>`; });
-    return s;
-  },
-  // the logo's own kites, as a mosaic
-  mosaic(W, H, g) {
-    const r = stickerRand(29), cols = ["#004438", "#006c56", "#008367", "#009974", "#00b386", "#1fc99a"], t = 26, h = t * Math.sqrt(3) / 2;
-    let s = `<rect width="${W}" height="${H}" fill="#004438"/>`;
-    for (let row = -1; row * h < H + h; row++) {
-      for (let col = -1; col * t < W + t; col++) {
-        const x = col * t + (row % 2 ? t / 2 : 0), y = row * h;
-        s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${t / 2} ${h.toFixed(1)}h-${t}z" fill="${cols[Math.floor(r() * cols.length)]}" stroke="#003027" stroke-width="0.6"/>`
-          + `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${t}l-${t / 2} ${h.toFixed(1)}z" fill="${cols[Math.floor(r() * cols.length)]}" stroke="#003027" stroke-width="0.6"/>`;
+    const bands = [[186, 14, 30, 8, "#7fe3c1", 0.7], [146, 12, 24, 7, `url(#${g}-au)`, 0.95], [114, 9, 20, 6, "#bff3df", 0.75], [160, 4, 60, 3, "#f7e08a", 0.6], [222, 10, 40, 6, `url(#${g}-au)`, 0.6]];
+    for (const [R0, amp, n, J, col, op] of bands) {
+      for (let j = 0; j < J; j++) {
+        const ph = (j / J) * (Math.PI * 2 / n);
+        s += `<path d="${stickerPolar(cx, cy, 540, (t) => R0 + amp * Math.sin(n * (t + ph)) + amp * 0.35 * Math.sin(3 * n * (t - ph)))}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="0.6"/>`;
       }
     }
-    return s + `<defs><radialGradient id="${g}-v" cx="0.5" cy="0.45" r="0.7"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${g}-v)"/>`;
+    for (let j = 0; j < 3; j++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${196 + j * 5}" fill="none" stroke="#f7e08a" stroke-opacity="0.35" stroke-width="${j === 1 ? 1.2 : 0.5}"/>`;
+    return s;
+  },
+  // ART DECO — gold fans and stepped arches rising behind the code, on black lacquer and emerald
+  deco(W, H, g, cx, cy) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05140f"/><stop offset="1" stop-color="#0a2e24"/></linearGradient>`
+      + `<linearGradient id="${g}-au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.45" stop-color="#e2b65a"/><stop offset="1" stop-color="#9c7124"/></linearGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    const au = `url(#${g}-au)`;
+    for (let i = 0; i < 46; i++) {                        // the sunburst fan from the code's centre
+      const a = Math.PI + (i / 45) * Math.PI, r1 = 60, r2 = 420;
+      s += `<path d="M${sf1(cx + r1 * Math.cos(a))} ${sf1(cy + r1 * Math.sin(a))}L${sf1(cx + r2 * Math.cos(a))} ${sf1(cy + r2 * Math.sin(a))}" stroke="${au}" stroke-opacity="${i % 3 ? 0.35 : 0.8}" stroke-width="${i % 3 ? 0.5 : 1.1}"/>`;
+    }
+    for (let k = 0; k < 7; k++) {                         // stepped arches, each a ziggurat of three steps
+      const r = 128 + k * 15, st = 6;
+      s += `<path d="M${sf1(cx - r)} ${H}V${sf1(cy)}A${r} ${r} 0 0 1 ${sf1(cx + r)} ${sf1(cy)}V${H}" fill="none" stroke="${au}" stroke-width="${k % 2 ? 0.6 : 1.4}" stroke-opacity="${k % 2 ? 0.55 : 0.9}"/>`;
+      if (k % 2 === 0) for (const sx of [-1, 1]) s += `<path d="M${sf1(cx + sx * r)} ${sf1(cy + 20)}h${sx * st}v${st}h${sx * st}v${st}h${sx * st}" fill="none" stroke="${au}" stroke-width="0.8" stroke-opacity="0.8"/>`;
+    }
+    for (let i = 0; i < 9; i++) {                         // scalloped fans along the top edge
+      const x = i * 40 - 0, r = 26;
+      for (let k = 0; k < 4; k++) s += `<path d="M${sf1(x - r + k * 6.5)} 0A${sf1(r - k * 6.5)} ${sf1(r - k * 6.5)} 0 0 0 ${sf1(x + r - k * 6.5)} 0" fill="none" stroke="${au}" stroke-width="0.7" stroke-opacity="0.7"/>`;
+    }
+    for (let i = 0; i < 12; i++) s += `<path d="M${sf1(cx)} ${sf1(cy - 70 - i * 9)}l4 4-4 4-4-4z" fill="${au}" fill-opacity="${(0.9 - i * 0.06).toFixed(2)}"/>`;
+    return s;
+  },
+  // ROSE WINDOW — the logo's own kites in rings, gold and emerald, about the code like a cathedral's rose
+  rose(W, H, g, cx, cy) {
+    const cols = ["#004438", "#006c56", "#008367", "#009974", "#d9b04f", "#f2d27e"];
+    let s = `<defs><radialGradient id="${g}-bg" cx="0.5" cy="${sf1(cy / H)}" r="0.8"><stop offset="0" stop-color="#0b4d40"/><stop offset="1" stop-color="#011713"/></radialGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    const rings = [[112, 36, 14], [128, 44, 15], [145, 52, 16], [163, 60, 17], [182, 68, 18], [202, 76, 19], [223, 84, 20], [245, 92, 21], [268, 100, 22]];
+    rings.forEach(([r, n, L], ri) => {
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (ri % 2) * 0.5) / n) * Math.PI * 2, da = (Math.PI * 2 / n) * 0.42;
+        const P = (rr, aa) => sf1(cx + rr * Math.cos(aa)) + " " + sf1(cy + rr * Math.sin(aa));
+        const c = (ri % 2 === 1) ? (i % 2 ? cols[4] : cols[5]) : cols[(i + ri) % 4];
+        s += `<path d="M${P(r, a)}L${P(r + L * 0.45, a - da)}L${P(r + L, a)}L${P(r + L * 0.45, a + da)}Z" fill="${c}" stroke="#001410" stroke-width="0.6"/>`;
+      }
+      s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${r - 3}" fill="none" stroke="#f2d27e" stroke-opacity="0.55" stroke-width="0.6" stroke-dasharray="1.5 2.5"/>`;
+    });
+    return s;
+  },
+  // LIQUID GOLD — marbled contour lines, as poured gold, on deep night blue
+  gold(W, H, g, cx, cy) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1230"/><stop offset="1" stop-color="#050816"/></linearGradient>`
+      + `<linearGradient id="${g}-au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8862b"/><stop offset="0.35" stop-color="#ffe6a0"/><stop offset="0.65" stop-color="#d9a441"/><stop offset="1" stop-color="#fff4cf"/></linearGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    // strands of one smooth field, each displaced by it — poured gold, marbled
+    const field = (x, y) => Math.sin(x / 46 + Math.sin(y / 39) * 1.7) + Math.cos(y / 31 - Math.sin(x / 57) * 1.4) + 0.6 * Math.sin((x + y) / 23);
+    for (let k = 0; k < 40; k++) {
+      const y0 = -20 + k * (H + 40) / 40; let d = "";
+      for (let x = -4; x <= W + 4; x += 3) d += (x > -4 ? "L" : "M") + x + " " + sf1(y0 + 22 * field(x, y0 * 1.3));
+      s += `<path d="${d}" fill="none" stroke="url(#${g}-au)" stroke-width="${k % 4 === 0 ? 1.3 : 0.55}" stroke-opacity="${k % 4 === 0 ? 0.95 : 0.6}" stroke-linejoin="round"/>`;
+    }
+    const r = stickerRand(5);
+    for (let i = 0; i < 40; i++) s += `<circle cx="${sf1(r() * W)}" cy="${sf1(r() * H)}" r="${sf1(0.4 + r() * 1.4)}" fill="#ffe6a0" fill-opacity="${sf1(0.3 + r() * 0.6)}"/>`;
+    return s;
   },
 };
 const STICKER_DESIGNS = [
-  { id: "confetti", art: "confetti", band: "#003a30", accent: "#ffd166", sub: "#d7efe6" },
-  { id: "aurora", art: "aurora", band: "#071431", accent: "#5dffa8", sub: "#cfe0f5" },
-  { id: "sunrise", art: "sunrise", band: "#3d1c38", accent: "#ffc98a", sub: "#f3d9d0" },
-  { id: "mosaic", art: "mosaic", band: "#002a23", accent: "#1fc99a", sub: "#cfe9df" },
-  { id: "plain" }];
+  { id: "guilloche", art: "guilloche", band: "#021f1a", accent: "#f2d27e", sub: "#d5ece3", frame: "#f2d27e" },
+  { id: "deco", art: "deco", band: "#06170f", accent: "#e2b65a", sub: "#e8dcc0", frame: "#e2b65a" },
+  { id: "rose", art: "rose", band: "#011713", accent: "#f2d27e", sub: "#d0e9df", frame: "#f2d27e" },
+  { id: "gold", art: "gold", band: "#060a1c", accent: "#ffd77a", sub: "#e3e0d2", frame: "#e9c46a" },
+  { id: "plain", band: "#f4fbf8", accent: "#004438", sub: "#2d5f53", ink: "#004438" }];
 function inviteStickerSvg(o) {
-  const ds = STICKER_DESIGNS.find((x) => x.id === o.design && x.art);
-  return ds ? inviteStickerArtSvg(o, ds) : inviteStickerPlainSvg(o);
-}
-function inviteStickerArtSvg(o, ds) {
-  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3, g = "ndcard-" + ds.id;
-  const box = 200, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 178;
-  const artH = qy + Math.round(q * 0.6), pad = 10;
-  const how = stickerWrap(o.how, 38), y0 = qy + q + pad + 34, lh = 17;
+  const ds = STICKER_DESIGNS.find((x) => x.id === o.design) || STICKER_DESIGNS[STICKER_DESIGNS.length - 1];
+  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3, art = !!ds.art, g = "ndcard-" + ds.id;
+  const ink = art ? "#fff" : ds.ink, mono = ` font-family="ui-monospace,Menlo,Consolas,monospace"`;
+  // the text, fitted (see THE CARD SPEAKS 17 LANGUAGES above)
+  const ms = o.measure || null;
+  const tx = art ? 77 : 86, ty = art ? 64 : 76, tag = stickerFit(o.tagline, W - tx - 22, art ? 11.5 : 12.5, 8, false, ms), head = stickerFit(o.headline, W - 48, art ? 25 : 22, 15, true, ms);
+  const how = stickerWrap(o.how, W - 52, 13, false, ms).slice(0, 4), id = stickerFit(o.idLabel, W - 100, 16, 11, true, ms);
+  const hy = (art ? 122 : 114) + (tag.lines.length - 1) * 10, hl = head.size * 1.15;
+  const box = art ? 200 : 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2);
+  const qy = Math.round(hy + (head.lines.length - 1) * hl + (art ? 30 : 22)), pad = art ? 10 : 0, artH = qy + q + 30;
+  const y0 = qy + q + pad + (art ? 32 : 26), lh = 17, yId = y0 + how.length * lh + (art ? 20 : 12);
   const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
-  const yId = y0 + how.length * lh + 20, yL = yId + 34, H = yL + (l2 ? 32 : 18);
-  const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(s)}</text>`;
-  const shade = ` filter="url(#${g}-sh)"`, idW = Math.min(W - 40, 40 + String(o.idLabel || "").length * 10);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
-    + `<rect x="0" y="0" width="${W}" height="${H}" rx="22" fill="${ds.band}"/>`
-    + `<defs><clipPath id="${g}-c"><rect x="0" y="0" width="${W}" height="${H}" rx="22"/></clipPath>`
-    + `<linearGradient id="${g}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.2" stop-color="#000" stop-opacity="0"/>`
-    + `<stop offset="0.5" stop-color="${ds.band}" stop-opacity="0"/><stop offset="0.93" stop-color="${ds.band}" stop-opacity="1"/></linearGradient>`
-    + `<filter id="${g}-sh" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#000" flood-opacity="0.6"/></filter>`
-    + `<filter id="${g}-qs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.4"/></filter></defs>`
-    + `<clipPath id="${g}-ac"><rect x="0" y="0" width="${W}" height="${artH}"/></clipPath>`
-    + `<g clip-path="url(#${g}-c)"><g data-art="${ds.id}" clip-path="url(#${g}-ac)">${STICKER_ART[ds.art](W, artH, g + "-art", qy + q / 2)}</g>`
-    + `<rect x="0" y="0" width="${W}" height="${artH + 1}" fill="url(#${g}-f)"/></g>`
-    // (a white disc under the logo: its greens disappear into a green or dark picture)
-    + `<circle cx="42" cy="40" r="27" fill="#fff" fill-opacity="0.94" filter="url(#${g}-qs)"/>`
-    + `<g transform="translate(19 17) scale(0.24)">${o.logo || ""}</g>`
-    + `<text x="74" y="46" font-size="27" font-weight="800" fill="#fff" letter-spacing="1.5"${shade}>NADO</text>`
-    + `<text x="75" y="64" font-size="11.5" fill="#fff"${shade}>${e(o.tagline)}</text>`
-    + t(W / 2, qy - 22, 25, "#fff", 800, o.headline, shade)
-    + `<rect x="${qx - pad}" y="${qy - pad}" width="${q + 2 * pad}" height="${q + 2 * pad}" rx="16" fill="#fff" filter="url(#${g}-qs)"/>`
-    + `<rect x="${qx - pad + 3}" y="${qy - pad + 3}" width="${q + 2 * pad - 6}" height="${q + 2 * pad - 6}" rx="13" fill="none" stroke="${ds.accent}" stroke-width="2"/>`
-    + `<path d="${stickerQrPath(m, qx, qy, mod, quiet)}" fill="#000" shape-rendering="crispEdges"/>`
+  const yL = yId + (art ? 34 : 26), H = yL + (l2 ? 32 : 18);
+  const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${sf1(y)}" text-anchor="middle"${STICKER_RTL.test(s) ? ' direction="rtl"' : ""} font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(stickerBidi(s))}</text>`;
+  const shade = art ? ` filter="url(#${g}-sh)"` : "", idW = Math.min(W - 40, stickerPx(o.idLabel, id.size, true, ms) + 36);
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans',sans-serif">`
+    + (art ? `<rect x="0" y="0" width="${W}" height="${H}" rx="22" fill="${ds.band}"/>`
+      : `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="22" fill="${ds.band}" stroke="${ds.ink}" stroke-width="3"/>`);
+  if (art) {
+    out += `<defs><clipPath id="${g}-c"><rect x="0" y="0" width="${W}" height="${H}" rx="22"/></clipPath><clipPath id="${g}-ac"><rect x="0" y="0" width="${W}" height="${artH}"/></clipPath>`
+      + `<linearGradient id="${g}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="0.2" stop-color="#000" stop-opacity="0"/>`
+      + `<stop offset="0.62" stop-color="${ds.band}" stop-opacity="0"/><stop offset="0.97" stop-color="${ds.band}" stop-opacity="1"/></linearGradient>`
+      + `<filter id="${g}-sh" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#000" flood-opacity="0.7"/></filter>`
+      + `<filter id="${g}-qs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.45"/></filter>`
+      + `<path id="${g}-mt" d="M22 9H${W - 22}A13 13 0 0 1 ${W - 9} 22V${H - 22}A13 13 0 0 1 ${W - 22} ${H - 9}H22A13 13 0 0 1 9 ${H - 22}V22A13 13 0 0 1 22 9Z"/></defs>`
+      + `<g clip-path="url(#${g}-c)"><g data-art="${ds.id}" clip-path="url(#${g}-ac)">${STICKER_ART[ds.art](W, artH, g + "-art", W / 2, qy + q / 2)}</g>`
+      + `<rect x="0" y="0" width="${W}" height="${artH + 1}" fill="url(#${g}-f)"/></g>`
+      // the engraved frame: a fine double rule, and between them the microprint a banknote carries
+      + `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="17" fill="none" stroke="${ds.frame}" stroke-opacity="0.8" stroke-width="0.9"/>`
+      + `<rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="12" fill="none" stroke="${ds.frame}" stroke-opacity="0.45" stroke-width="0.5"/>`
+      + `<text font-size="3.6" fill="${ds.frame}" fill-opacity="0.75" letter-spacing="0.4"><textPath href="#${g}-mt">${"NADO · ".repeat(110)}</textPath></text>`
+      + `<circle cx="42" cy="42" r="26" fill="#fff" fill-opacity="0.95" filter="url(#${g}-qs)"/><circle cx="42" cy="42" r="23.5" fill="none" stroke="${ds.accent}" stroke-width="1"/>`
+      + `<g transform="translate(20 20) scale(0.23)">${o.logo || ""}</g>`
+      + `<text x="76" y="48" font-size="27" font-weight="800" fill="#fff" letter-spacing="1.5"${shade}>NADO</text>`;
+  } else {
+    out += `<g transform="translate(22 18) scale(0.29)">${o.logo || ""}</g>`
+      + `<text x="86" y="52" font-size="30" font-weight="800" fill="${ink}" letter-spacing="1">NADO</text>`;
+  }
+  // (a right-to-left tagline still begins beside the logo: anchored at its END, which in rtl is its left edge)
+  out += tag.lines.map((s, i) => `<text x="${tx}" y="${ty + i * 10}"${STICKER_RTL.test(s) ? ' direction="rtl" text-anchor="end"' : ""} font-size="${tag.size}" fill="${art ? "#fff" : ds.sub}"${shade}>${e(stickerBidi(s))}</text>`).join("")
+    + head.lines.map((s, i) => t(W / 2, hy + i * hl, head.size, ink, 800, s, shade)).join("");
+  if (art) out += `<rect x="${qx - pad}" y="${qy - pad}" width="${q + 2 * pad}" height="${q + 2 * pad}" rx="16" fill="#fff" filter="url(#${g}-qs)"/>`
+    + `<rect x="${qx - pad + 3}" y="${qy - pad + 3}" width="${q + 2 * pad - 6}" height="${q + 2 * pad - 6}" rx="13" fill="none" stroke="${ds.accent}" stroke-width="2"/>`;
+  else out += `<rect x="${qx}" y="${qy}" width="${q}" height="${q}" rx="6" fill="#fff"/>`;
+  out += `<path d="${stickerQrPath(m, qx, qy, mod, quiet)}" fill="#000" shape-rendering="crispEdges"/>`
     + how.map((s, i) => t(W / 2, y0 + i * lh, 13, ds.sub, 0, s)).join("")
-    + `<rect x="${(W - idW) / 2}" y="${yId - 19}" width="${idW}" height="28" rx="14" fill="${ds.accent}"/>`
-    + t(W / 2, yId, 16, ds.band, 800, o.idLabel)
-    + t(W / 2, yL, 9.5, ds.sub, 0, l1, ` font-family="ui-monospace,Menlo,Consolas,monospace"`)
-    + (l2 ? t(W / 2, yL + 13, 9.5, ds.sub, 0, l2, ` font-family="ui-monospace,Menlo,Consolas,monospace"`) : "")
+    + (art ? `<rect x="${sf1((W - idW) / 2)}" y="${yId - 19}" width="${sf1(idW)}" height="28" rx="14" fill="${ds.accent}"/>` + t(W / 2, yId, id.size, ds.band, 800, id.lines[0])
+      : t(W / 2, yId, Math.min(17, id.size + 1), ds.ink, 700, id.lines[0]))
+    + t(W / 2, yL, 9.5, art ? ds.sub : "#47685e", 0, l1, mono)
+    + (l2 ? t(W / 2, yL + 13, 9.5, art ? ds.sub : "#47685e", 0, l2, mono) : "")
     + `</svg>`;
-}
-function inviteStickerPlainSvg(o) {
-  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3;
-  const box = 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 132;
-  const d = stickerQrPath(m, qx, qy, mod, quiet);
-  const how = stickerWrap(o.how, 38), y0 = qy + q + 26, lh = 17;
-  const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
-  const yId = y0 + how.length * lh + 12, yL = yId + 26, H = yL + (l2 ? 30 : 16);
-  const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(s)}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
-    + `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="22" fill="#f4fbf8" stroke="#004438" stroke-width="3"/>`
-    + `<g transform="translate(22 18) scale(0.29)">${o.logo || ""}</g>`
-    + `<text x="86" y="52" font-size="30" font-weight="800" fill="#004438" letter-spacing="1">NADO</text>`
-    + `<text x="86" y="72" font-size="12.5" fill="#2d5f53">${e(o.tagline)}</text>`
-    + t(W / 2, 114, 22, "#004438", 700, o.headline)
-    + `<rect x="${qx}" y="${qy}" width="${q}" height="${q}" rx="6" fill="#fff"/>`
-    + `<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`
-    + how.map((s, i) => t(W / 2, y0 + i * lh, 13, "#2d5f53", 0, s)).join("")
-    + t(W / 2, yId, 17, "#004438", 700, o.idLabel)
-    + t(W / 2, yL, 9.5, "#47685e", 0, l1, ` font-family="ui-monospace,Menlo,Consolas,monospace"`)
-    + (l2 ? t(W / 2, yL + 13, 9.5, "#47685e", 0, l2, ` font-family="ui-monospace,Menlo,Consolas,monospace"`) : "")
-    + `</svg>`;
+  return out;
 }
 
 async function printInviteSticker(id, extra) {
@@ -8734,7 +8770,13 @@ async function printInviteSticker(id, extra) {
       : i18("invite.skHow", "Open it, register your device, receive the gift."),
     idLabel: i18("invite.skId", "Invite {id}", { id: sid }) };
   const designs = STICKER_DESIGNS;
-  const card = (id) => inviteStickerSvg(Object.assign({}, base, { design: id }));
+  // the card's text measured as it will draw (see stickerPx): a canvas in the card's own font stack
+  let measure = null;
+  try {
+    const cx = document.createElement("canvas").getContext("2d");
+    if (cx) measure = (s, size, bold) => { cx.font = `${bold ? 800 : 400} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`; return cx.measureText(s).width; };
+  } catch (e) {}
+  const card = (id) => inviteStickerSvg(Object.assign({}, base, { design: id, measure }));
   let pick = "";
   try { pick = localStorage.getItem("nado_invite_design") || ""; } catch (e) {}
   if (!designs.some((x) => x.id === pick)) pick = designs[0].id;
@@ -8761,8 +8803,8 @@ async function printInviteSticker(id, extra) {
   pr.style.cssText = "font:600 15px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:0;background:#004438;color:#fff;cursor:pointer";
   dl.style.cssText = "font:600 15px system-ui,sans-serif;padding:9px 22px;border-radius:12px;border:2px solid #004438;color:#004438;text-decoration:none;margin-left:12px;display:inline-block";
   bar.append(pr, dl);
-  const names = { confetti: i18("invite.dsConfetti", "Confetti"), aurora: i18("invite.dsAurora", "Northern lights"),
-    sunrise: i18("invite.dsSunrise", "Sunrise"), mosaic: i18("invite.dsMosaic", "Mosaic"), plain: i18("invite.dsPlain", "Plain (saves ink)") };
+  const names = { guilloche: i18("invite.dsGuilloche", "Guilloché"), deco: i18("invite.dsDeco", "Art Deco"),
+    rose: i18("invite.dsRose", "Rose window"), gold: i18("invite.dsGold", "Liquid gold"), plain: i18("invite.dsPlain", "Plain (saves ink)") };
   const show = (id) => {
     pick = id;
     try { localStorage.setItem("nado_invite_design", id); } catch (e) {}
