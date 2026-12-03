@@ -1,5 +1,5 @@
 /*
- * invite_card_fits_every_language_e2e.mjs — every design of the printed invite card (#214), drawn in EVERY one of the
+ * test_every_line_of_the_invite_card_fits_in_every_language.mjs — every design of the printed invite card (#214), drawn in EVERY one of the
  * wallet's 17 languages in a real browser, measured as it renders: each line of text inside the card, and no two lines
  * on top of each other.
  *
@@ -9,10 +9,12 @@
  * measureText); this draws it exactly as the card window does (the same inviteStickerSvg from static/interface.js, the
  * same measurer) and reads the rendered boxes back.
  *
- * Run:  node tests/invite_card_fits_every_language_e2e.mjs        (needs chromium)
+ * Run:  node tests/test_every_line_of_the_invite_card_fits_in_every_language.mjs        (needs chromium; SKIPs without one)
  */
 import { spawn } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { sweepStaleProfiles } from "./_cdp_profiles.mjs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -53,16 +55,28 @@ for (const { L, o } of CARDS) for (const d of STICKER_DESIGNS) {
 document.title = "done";
 `;
 
-const PORT = 9376, PROFILE = "/tmp/cdp-card-langs-" + process.pid;
-const chrome = spawn("chromium-browser", ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
+// the browser: the first that serves CDP (as the Land tests find theirs), its own process group and profile
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = 9300 + ((process.pid + 977) % 600);
+sweepStaleProfiles();
+const PROFILE = mkdtempSync(join(tmpdir(), "cdp-cardlangs-"));
+let chrome = null, ver = null; const tried = [];
+for (const bin of [process.env.CHROME, "google-chrome", "google-chrome-stable", "chromium-browser", "chromium"].filter(Boolean)) {
+  const c = spawn(bin, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
+  let gone = false;
+  c.on("error", () => { gone = true; }); c.on("exit", () => { gone = true; });
+  for (let i = 0; i < 60 && !ver && !gone; i++) { try { ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch (e) { await sleep(250); } }
+  if (ver) { chrome = c; break; }
+  tried.push(bin + (gone ? " (exited)" : " (no CDP in 15 s)"));
+  try { c.kill("SIGKILL"); } catch (e) {}
+  await sleep(300);
+}
+if (!chrome) { rmSync(PROFILE, { recursive: true, force: true }); console.log(`SKIP  no browser served CDP (tried ${tried.join(", ") || "none"})`); process.exit(0); }
 let ws, id = 0, sid; const pend = new Map();
 const send = (m, p, s = sid) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
 let failed = 0;
 const check = (name, ok, why = "") => { console.log((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : ": " + why)); if (!ok) failed++; };
 try {
-  let ver = null;
-  for (let i = 0; i < 60 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch { await sleep(250); } }
   ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r, { once: true }));
   const errs = [];
   ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }

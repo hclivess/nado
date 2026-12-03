@@ -8542,7 +8542,7 @@ const STICKER_W = 320;
 // THE CARD SPEAKS 17 LANGUAGES (operator 2026-12-04: "i hope the stickers are localized"): a line was cut at a character
 // count and only at spaces, so Japanese (no spaces) ran off the card in one line and the Russian headline was ~400 px on a
 // 320 px card. Every line is now measured — an estimate of each glyph's width in ems, CJK full width — and shrunk or
-// wrapped to fit; CJK breaks between any two characters. tests/invite_card_fits_every_language_e2e.mjs measures the real
+// wrapped to fit; CJK breaks between any two characters. tests/test_every_line_of_the_invite_card_fits_in_every_language.mjs measures the real
 // rendered text of every design in every language.
 const STICKER_WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
 function stickerEm(s, bold) {
