@@ -146,6 +146,26 @@ try {
     assert(geo.logo, "the NADO logo is not drawn on the card");
     assert(geo.qr, "the QR is not one crisp-edged path (anti-aliased squares show seams)");
     assert(/#i=[A-Za-z0-9_-]{43}/.test(html), "no short link");
+    // THE DESIGNS (operator 2026-12-03: "create several graphical designs and let users pick", "with real graphics"): the
+    // card window offers each design as a thumbnail; picking one redraws the card with that design's illustration
+    const ds = await evl(`[...document.querySelectorAll("button.ds")].map((b) => b.dataset.ds)`, s2);
+    assert(Array.isArray(ds) && ds.length >= 4 && ds.includes("plain"), "designs offered: " + JSON.stringify(ds));
+    for (const d of ds) {
+      const got = await evl(`(() => { document.querySelector('button.ds[data-ds="${d}"]').click(); const svg = document.querySelector(".cardbox svg"), art = svg.querySelector("g[data-art]");
+        return { pressed: document.querySelector('button.ds[data-ds="${d}"]').getAttribute("aria-pressed"), art: art ? art.querySelectorAll("path,circle,rect").length : 0,
+          dl: (document.querySelector("a[download]") || {}).href || "", text: svg.textContent }; })()`, s2);
+      assert(got.pressed === "true" && /^blob:/.test(got.dl) && got.text.includes("Invite " + SID8), `design ${d}: ` + JSON.stringify({ ...got, text: got.text.slice(0, 80) }));
+      // an illustrated design draws its picture (ten shapes or more), the plain card none
+      assert(d === "plain" ? got.art === 0 : got.art >= 10, `design ${d}: ${got.art} shapes in its picture`);
+    }
+    // SHOT=<file.png>: the card window as the user sees it, for a person to look at (the 2026-11-30 card passed every text check)
+    if (process.env.SHOT) {
+      await evl(`document.querySelector("button.ds").click(), true`, s2);
+      await send("Emulation.setDeviceMetricsOverride", { width: 760, height: 1000, deviceScaleFactor: 1, mobile: false }, s2);
+      await sleep(800);
+      const png = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, s2);
+      (await import("node:fs")).writeFileSync(process.env.SHOT, Buffer.from(png.result.data, "base64"));
+    }
     await send("Target.closeTarget", { targetId: pop.targetId }, undefined);
     await send("Target.activateTarget", { targetId: t.result.targetId }, undefined);
   });

@@ -8542,10 +8542,9 @@ function stickerWrap(text, max) {
   if (line) out.push(line);
   return out;
 }
-function inviteStickerSvg(o) {
-  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3;
-  const box = 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 132;
-  let d = "";
+// the QR as ONE crisp-edged path, its modules merged into runs (one anti-aliased square a module showed white seams)
+function stickerQrPath(m, qx, qy, mod, quiet) {
+  const n = m.length; let d = "";
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!m[r][c]) continue;
@@ -8554,6 +8553,140 @@ function inviteStickerSvg(o) {
       c = k;
     }
   }
+  return d;
+}
+// THE DESIGNS (operator 2026-12-03: "make some nice, real graphic for the referral printouts … the one you made is so plain
+// and boring", "create several graphical designs and let users pick", "with real graphics", "NO LAND GRAPHICS FOR THE
+// STICKERS"): each an illustration drawn here in vector — it prints sharp at any size and needs no file fetched — under the
+// card's own colours. "plain" is the earlier ink-saving card, kept as a choice. Every random-looking piece comes from a
+// seeded generator, so one design always draws the same card.
+function stickerRand(seed) { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
+// a smooth ridge line across the card at height y0 (amp up and down), closed down to `bottom` — the hills of a landscape
+function stickerRidge(W, y0, amp, step, seed, bottom) {
+  const r = stickerRand(seed), pts = [];
+  for (let x = -step; x <= W + step; x += step) pts.push([x, y0 + (r() * 2 - 1) * amp]);
+  let d = `M${pts[0][0]} ${bottom}L${pts[0][0]} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0p] = pts[i - 1], [x1, y1] = pts[i];
+    d += `C${(x0 + step / 2).toFixed(1)} ${y0p.toFixed(1)} ${(x1 - step / 2).toFixed(1)} ${y1.toFixed(1)} ${x1} ${y1.toFixed(1)}`;
+  }
+  return d + `L${pts[pts.length - 1][0]} ${bottom}Z`;
+}
+const STICKER_ART = {
+  // a gift: rays bursting from behind the QR, ribbons and confetti in the air
+  confetti(W, H, g, qc) {
+    const r = stickerRand(214), cols = ["#ffd166", "#ff6b9a", "#ffffff", "#7ff0c8", "#8fc8ff"];
+    let s = `<linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00a37a"/><stop offset="1" stop-color="#004438"/></linearGradient>`
+      + `<radialGradient id="${g}-glow" cx="0.5" cy="${(qc / H).toFixed(3)}" r="0.6"><stop offset="0" stop-color="#fff6c2" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></radialGradient>`;
+    s = `<defs>${s}</defs><rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    for (let i = 0; i < 18; i++) {
+      const a0 = (i / 18) * Math.PI * 2, a1 = a0 + Math.PI / 36, R = 900;
+      s += `<path d="M${W / 2} ${qc}L${(W / 2 + Math.cos(a0) * R).toFixed(1)} ${(qc + Math.sin(a0) * R).toFixed(1)}L${(W / 2 + Math.cos(a1) * R).toFixed(1)} ${(qc + Math.sin(a1) * R).toFixed(1)}Z" fill="#ffffff" fill-opacity="0.07"/>`;
+    }
+    s += `<rect width="${W}" height="${H}" fill="url(#${g}-glow)"/>`;
+    for (const [y, c, w] of [[H * 0.36, "#ffd166", 5], [H * 0.72, "#ff6b9a", 4]]) {
+      s += `<path d="M-10 ${y.toFixed(1)}C${W * 0.25} ${(y - 40).toFixed(1)} ${W * 0.45} ${(y + 46).toFixed(1)} ${W * 0.7} ${(y - 8).toFixed(1)}S${W + 10} ${(y + 18).toFixed(1)} ${W + 10} ${(y - 22).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="0.85"/>`;
+    }
+    for (let i = 0; i < 70; i++) {
+      const x = r() * W, y = r() * H, c = cols[Math.floor(r() * cols.length)], rot = Math.round(r() * 180), k = r();
+      s += k < 0.45 ? `<rect x="${(x - 4).toFixed(1)}" y="${(y - 1.6).toFixed(1)}" width="8" height="3.2" rx="1" fill="${c}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`
+        : k < 0.8 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.5 + r() * 2).toFixed(1)}" fill="${c}"/>`
+        : `<path d="M${x.toFixed(1)} ${(y - 4).toFixed(1)}l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="${c}"/>`;
+    }
+    return s;
+  },
+  // northern lights over a night ridge with pines
+  aurora(W, H, g) {
+    const r = stickerRand(7);
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040a24"/><stop offset="0.6" stop-color="#0b2150"/><stop offset="1" stop-color="#123a6b"/></linearGradient>`
+      + `<linearGradient id="${g}-a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cffb5" stop-opacity="0"/><stop offset="0.55" stop-color="#5dffa8" stop-opacity="0.75"/><stop offset="1" stop-color="#2ad8ff" stop-opacity="0"/></linearGradient>`
+      + `<linearGradient id="${g}-a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58bff" stop-opacity="0"/><stop offset="0.6" stop-color="#b07cff" stop-opacity="0.5"/><stop offset="1" stop-color="#5dffa8" stop-opacity="0"/></linearGradient>`
+      + `<filter id="${g}-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    for (let i = 0; i < 90; i++) s += `<circle cx="${(r() * W).toFixed(1)}" cy="${(r() * H * 0.75).toFixed(1)}" r="${(0.4 + r() * 1.1).toFixed(2)}" fill="#fff" opacity="${(0.35 + r() * 0.65).toFixed(2)}"/>`;
+    s += `<path d="M-20 ${H * 0.42}C${W * 0.2} ${H * 0.1} ${W * 0.45} ${H * 0.5} ${W * 0.65} ${H * 0.2}S${W + 20} ${H * 0.12} ${W + 30} ${H * 0.3}L${W + 30} ${H * 0.62}C${W * 0.7} ${H * 0.4} ${W * 0.45} ${H * 0.75} ${W * 0.2} ${H * 0.45}S-20 ${H * 0.6} -20 ${H * 0.66}Z" fill="url(#${g}-a1)" filter="url(#${g}-blur)"/>`;
+    s += `<path d="M-20 ${H * 0.25}C${W * 0.3} ${H * 0.05} ${W * 0.6} ${H * 0.35} ${W + 20} ${H * 0.08}L${W + 20} ${H * 0.3}C${W * 0.6} ${H * 0.52} ${W * 0.3} ${H * 0.22} -20 ${H * 0.44}Z" fill="url(#${g}-a2)" filter="url(#${g}-blur)"/>`;
+    s += `<path d="${stickerRidge(W, H * 0.8, 18, 64, 3, H + 2)}" fill="#0a1a3a"/>`;
+    for (let i = 0; i < 16; i++) {
+      const x = (i + 0.5) * (W / 16) + (r() - 0.5) * 10, h = 16 + r() * 22, b = H * 0.86 + r() * 8;
+      s += `<path d="M${x.toFixed(1)} ${(b - h).toFixed(1)}l${(h * 0.28).toFixed(1)} ${h.toFixed(1)}h-${(h * 0.56).toFixed(1)}z" fill="#061127"/>`;
+    }
+    return s + `<path d="${stickerRidge(W, H * 0.92, 10, 80, 11, H + 2)}" fill="#061127"/>`;
+  },
+  // a sunrise over layered hills, as a travel poster
+  sunrise(W, H, g) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6b"/><stop offset="0.45" stop-color="#ffc98a"/><stop offset="1" stop-color="#fff0cf"/></linearGradient>`
+      + `<radialGradient id="${g}-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe8"/><stop offset="0.45" stop-color="#ffe7a3"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`
+      + `<circle cx="${W * 0.5}" cy="${H * 0.5}" r="${W * 0.42}" fill="url(#${g}-sun)"/><circle cx="${W * 0.5}" cy="${H * 0.5}" r="${W * 0.13}" fill="#fff8de"/>`;
+    for (let i = 0; i < 4; i++) s += `<path d="M${W * 0.6 + i * 18} ${H * 0.3 + (i % 2) * 8}q5 -5 10 0q5 -5 10 0" fill="none" stroke="#7a3b46" stroke-width="1.6" stroke-linecap="round"/>`;
+    const layers = [["#f2a07b", 0.58, 16, 70], ["#d9786b", 0.66, 20, 90], ["#a6505e", 0.76, 18, 75], ["#6e3250", 0.86, 14, 110], ["#3d1c38", 0.95, 8, 120]];
+    layers.forEach(([c, y, amp, step], i) => { s += `<path d="${stickerRidge(W, H * y, amp, step, 40 + i, H + 2)}" fill="${c}"/>`; });
+    return s;
+  },
+  // the logo's own kites, as a mosaic
+  mosaic(W, H, g) {
+    const r = stickerRand(29), cols = ["#004438", "#006c56", "#008367", "#009974", "#00b386", "#1fc99a"], t = 26, h = t * Math.sqrt(3) / 2;
+    let s = `<rect width="${W}" height="${H}" fill="#004438"/>`;
+    for (let row = -1; row * h < H + h; row++) {
+      for (let col = -1; col * t < W + t; col++) {
+        const x = col * t + (row % 2 ? t / 2 : 0), y = row * h;
+        s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${t / 2} ${h.toFixed(1)}h-${t}z" fill="${cols[Math.floor(r() * cols.length)]}" stroke="#003027" stroke-width="0.6"/>`
+          + `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${t}l-${t / 2} ${h.toFixed(1)}z" fill="${cols[Math.floor(r() * cols.length)]}" stroke="#003027" stroke-width="0.6"/>`;
+      }
+    }
+    return s + `<defs><radialGradient id="${g}-v" cx="0.5" cy="0.45" r="0.7"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${g}-v)"/>`;
+  },
+};
+const STICKER_DESIGNS = [
+  { id: "confetti", art: "confetti", band: "#003a30", accent: "#ffd166", sub: "#d7efe6" },
+  { id: "aurora", art: "aurora", band: "#071431", accent: "#5dffa8", sub: "#cfe0f5" },
+  { id: "sunrise", art: "sunrise", band: "#3d1c38", accent: "#ffc98a", sub: "#f3d9d0" },
+  { id: "mosaic", art: "mosaic", band: "#002a23", accent: "#1fc99a", sub: "#cfe9df" },
+  { id: "plain" }];
+function inviteStickerSvg(o) {
+  const ds = STICKER_DESIGNS.find((x) => x.id === o.design && x.art);
+  return ds ? inviteStickerArtSvg(o, ds) : inviteStickerPlainSvg(o);
+}
+function inviteStickerArtSvg(o, ds) {
+  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3, g = "ndcard-" + ds.id;
+  const box = 200, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 178;
+  const artH = qy + Math.round(q * 0.6), pad = 10;
+  const how = stickerWrap(o.how, 38), y0 = qy + q + pad + 34, lh = 17;
+  const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
+  const yId = y0 + how.length * lh + 20, yL = yId + 34, H = yL + (l2 ? 32 : 18);
+  const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(s)}</text>`;
+  const shade = ` filter="url(#${g}-sh)"`, idW = Math.min(W - 40, 40 + String(o.idLabel || "").length * 10);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
+    + `<rect x="0" y="0" width="${W}" height="${H}" rx="22" fill="${ds.band}"/>`
+    + `<defs><clipPath id="${g}-c"><rect x="0" y="0" width="${W}" height="${H}" rx="22"/></clipPath>`
+    + `<linearGradient id="${g}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.2" stop-color="#000" stop-opacity="0"/>`
+    + `<stop offset="0.5" stop-color="${ds.band}" stop-opacity="0"/><stop offset="0.93" stop-color="${ds.band}" stop-opacity="1"/></linearGradient>`
+    + `<filter id="${g}-sh" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#000" flood-opacity="0.6"/></filter>`
+    + `<filter id="${g}-qs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.4"/></filter></defs>`
+    + `<clipPath id="${g}-ac"><rect x="0" y="0" width="${W}" height="${artH}"/></clipPath>`
+    + `<g clip-path="url(#${g}-c)"><g data-art="${ds.id}" clip-path="url(#${g}-ac)">${STICKER_ART[ds.art](W, artH, g + "-art", qy + q / 2)}</g>`
+    + `<rect x="0" y="0" width="${W}" height="${artH + 1}" fill="url(#${g}-f)"/></g>`
+    // (a white disc under the logo: its greens disappear into a green or dark picture)
+    + `<circle cx="42" cy="40" r="27" fill="#fff" fill-opacity="0.94" filter="url(#${g}-qs)"/>`
+    + `<g transform="translate(19 17) scale(0.24)">${o.logo || ""}</g>`
+    + `<text x="74" y="46" font-size="27" font-weight="800" fill="#fff" letter-spacing="1.5"${shade}>NADO</text>`
+    + `<text x="75" y="64" font-size="11.5" fill="#fff"${shade}>${e(o.tagline)}</text>`
+    + t(W / 2, qy - 22, 25, "#fff", 800, o.headline, shade)
+    + `<rect x="${qx - pad}" y="${qy - pad}" width="${q + 2 * pad}" height="${q + 2 * pad}" rx="16" fill="#fff" filter="url(#${g}-qs)"/>`
+    + `<rect x="${qx - pad + 3}" y="${qy - pad + 3}" width="${q + 2 * pad - 6}" height="${q + 2 * pad - 6}" rx="13" fill="none" stroke="${ds.accent}" stroke-width="2"/>`
+    + `<path d="${stickerQrPath(m, qx, qy, mod, quiet)}" fill="#000" shape-rendering="crispEdges"/>`
+    + how.map((s, i) => t(W / 2, y0 + i * lh, 13, ds.sub, 0, s)).join("")
+    + `<rect x="${(W - idW) / 2}" y="${yId - 19}" width="${idW}" height="28" rx="14" fill="${ds.accent}"/>`
+    + t(W / 2, yId, 16, ds.band, 800, o.idLabel)
+    + t(W / 2, yL, 9.5, ds.sub, 0, l1, ` font-family="ui-monospace,Menlo,Consolas,monospace"`)
+    + (l2 ? t(W / 2, yL + 13, 9.5, ds.sub, 0, l2, ` font-family="ui-monospace,Menlo,Consolas,monospace"`) : "")
+    + `</svg>`;
+}
+function inviteStickerPlainSvg(o) {
+  const e = exEsc, W = STICKER_W, m = o.qr || [], n = m.length, quiet = 3;
+  const box = 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2), qy = 132;
+  const d = stickerQrPath(m, qx, qy, mod, quiet);
   const how = stickerWrap(o.how, 38), y0 = qy + q + 26, lh = 17;
   const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
   const yId = y0 + how.length * lh + 12, yL = yId + 26, H = yL + (l2 ? 30 : 16);
@@ -8577,6 +8710,8 @@ async function printInviteSticker(id, extra) {
   if (!state.wallet) return;
   const s = inviteSeedsLoad(state.wallet.address)[id];
   if (!s || !inviteSeedOk(s.seed)) return;
+  // opened AT ONCE, inside the click: opened after the artwork's fetches it can lose the click's user activation and be blocked
+  const w = window.open("", "_blank");
   const inv = (_invList || {})[id] || {};
   const link = inviteShortLink(s.seed);
   const gift = rawToNado(bnum(inv.gift != null ? inv.gift : (extra && extra.gift) || s.amount));
@@ -8593,27 +8728,59 @@ async function printInviteSticker(id, extra) {
       if (a0 > 0 && a1 > a0) logo = txt.slice(a0, a1).replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1");
     }
   } catch (e) {}
-  const svg = inviteStickerSvg({ qr, logo, link, tagline: i18("invite.skTagline", "a coin you earn by being here"),
+  const base = { qr, logo, link, tagline: i18("invite.skTagline", "a coin you earn by being here"),
     headline: i18("invite.skHeadline", "Scan for {a} NADO", { a: gift }),
     how: (extra && extra.single) || (inv.sender && !inv.reusable) ? i18("invite.skHowOne", "For one person: open it, register your device, receive the gift.")
       : i18("invite.skHow", "Open it, register your device, receive the gift."),
-    idLabel: i18("invite.skId", "Invite {id}", { id: sid }) });
-  const file = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  const w = window.open("", "_blank");
-  if (!w) { const a = document.createElement("a"); a.href = file; a.download = "nado-sticker-" + sid + ".svg"; a.click(); return; }
-  w.document.title = i18("invite.skId", "Invite {id}", { id: sid });
-  w.document.body.style.cssText = "margin:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px;font-family:system-ui,sans-serif;background:#fff";
-  w.document.body.innerHTML = svg;
-  const sv = w.document.querySelector("svg"); if (sv) { sv.style.width = "min(90vw, 420px)"; sv.style.height = "auto"; }
-  const bar = w.document.createElement("div");
-  bar.className = "noprint";
-  const pr = w.document.createElement("button"); pr.textContent = i18("invite.printNow", "Print"); pr.onclick = () => w.print();
-  const dl = w.document.createElement("a"); dl.href = file; dl.download = "nado-sticker-" + sid + ".svg"; dl.textContent = i18("invite.download", "Download SVG");
+    idLabel: i18("invite.skId", "Invite {id}", { id: sid }) };
+  const designs = STICKER_DESIGNS;
+  const card = (id) => inviteStickerSvg(Object.assign({}, base, { design: id }));
+  let pick = "";
+  try { pick = localStorage.getItem("nado_invite_design") || ""; } catch (e) {}
+  if (!designs.some((x) => x.id === pick)) pick = designs[0].id;
+  const fname = "nado-invite-" + sid + ".svg";
+  if (!w) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([card(pick)], { type: "image/svg+xml" })); a.download = fname; a.click(); return; }
+  const doc = w.document;
+  doc.title = base.idLabel;
+  doc.body.style.cssText = "margin:0;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 16px;font-family:system-ui,sans-serif;background:#f3f5f4;color:#0d2a22";
+  const st = doc.createElement("style");
+  st.textContent = "@media print{.noprint{display:none!important}body{background:#fff!important;padding:0!important}}"
+    + ".dsrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:640px}"
+    + ".ds{border:3px solid transparent;border-radius:14px;padding:3px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px system-ui,sans-serif;color:#0d2a22}"
+    + ".ds[aria-pressed=true]{border-color:#004438}.ds svg{width:84px;height:auto;display:block}"
+    + ".cardbox svg{width:min(92vw,420px);height:auto;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18))}";
+  doc.head.appendChild(st);
+  const head = doc.createElement("div"); head.className = "noprint"; head.style.cssText = "font:700 15px system-ui,sans-serif";
+  head.textContent = i18("invite.design", "Choose a design");
+  const row = doc.createElement("div"); row.className = "dsrow noprint";
+  const box = doc.createElement("div"); box.className = "cardbox";
+  const bar = doc.createElement("div"); bar.className = "noprint";
+  const pr = doc.createElement("button"); pr.textContent = i18("invite.printNow", "Print"); pr.onclick = () => w.print();
+  const dl = doc.createElement("a"); dl.download = fname; dl.textContent = i18("invite.download", "Download SVG");
   // (styled buttons — the browser's default grey button beside a bare link looked unfinished)
   pr.style.cssText = "font:600 15px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:0;background:#004438;color:#fff;cursor:pointer";
   dl.style.cssText = "font:600 15px system-ui,sans-serif;padding:9px 22px;border-radius:12px;border:2px solid #004438;color:#004438;text-decoration:none;margin-left:12px;display:inline-block";
-  bar.append(pr, dl); w.document.body.appendChild(bar);
-  const st = w.document.createElement("style"); st.textContent = "@media print{.noprint{display:none}}"; w.document.head.appendChild(st);
+  bar.append(pr, dl);
+  const names = { confetti: i18("invite.dsConfetti", "Confetti"), aurora: i18("invite.dsAurora", "Northern lights"),
+    sunrise: i18("invite.dsSunrise", "Sunrise"), mosaic: i18("invite.dsMosaic", "Mosaic"), plain: i18("invite.dsPlain", "Plain (saves ink)") };
+  const show = (id) => {
+    pick = id;
+    try { localStorage.setItem("nado_invite_design", id); } catch (e) {}
+    const svg = card(id);
+    box.innerHTML = svg;
+    if (dl.href) URL.revokeObjectURL(dl.href);
+    dl.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    for (const b of row.children) b.setAttribute("aria-pressed", String(b.dataset.ds === id));
+  };
+  for (const x of designs) {
+    const b = doc.createElement("button"); b.className = "ds"; b.dataset.ds = x.id; b.title = names[x.id] || x.id;
+    // a thumbnail is the card itself, its gradient/filter ids made its own so two cards on one page do not share them
+    b.innerHTML = card(x.id).replace(/ndcard-/g, "ndthumb-") + `<span>${exEsc(names[x.id] || x.id)}</span>`;
+    b.onclick = () => show(x.id);
+    row.appendChild(b);
+  }
+  doc.body.append(head, row, box, bar);
+  show(pick);
 }
 /* ==== end FUNDED INVITE LINKS + REFERRALS ==== */
 

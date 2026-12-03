@@ -79,7 +79,13 @@
   "invite.withdraw": "Withdraw",
   "invite.withdrawTitle": "Withdraw what is left on a sticker",
   "invite.yourLinks": "Your invite links",
-  "invite.yours": "Your invites and referrals"
+  "invite.yours": "Your invites and referrals",
+  "invite.design": "Choose a design",
+  "invite.dsPlain": "Plain (saves ink)",
+  "invite.dsConfetti": "Confetti",
+  "invite.dsAurora": "Northern lights",
+  "invite.dsSunrise": "Sunrise",
+  "invite.dsMosaic": "Mosaic"
  },
  "cs": {
   "invite.amountLbl": "Dárek (NADO)",
@@ -161,7 +167,13 @@
   "invite.withdraw": "Vybrat zpět",
   "invite.withdrawTitle": "Vybrat zbytek z nálepky",
   "invite.yourLinks": "Vaše odkazy s pozvánkou",
-  "invite.yours": "Vaše pozvánky a doporučení"
+  "invite.yours": "Vaše pozvánky a doporučení",
+  "invite.design": "Vyberte vzhled",
+  "invite.dsPlain": "Jednoduchý (šetří inkoust)",
+  "invite.dsConfetti": "Konfety",
+  "invite.dsAurora": "Polární záře",
+  "invite.dsSunrise": "Východ slunce",
+  "invite.dsMosaic": "Mozaika"
  },
  "es": {
   "invite.amountLbl": "Regalo (NADO)",
@@ -243,7 +255,13 @@
   "invite.withdraw": "Retirar",
   "invite.withdrawTitle": "Retirar lo que queda en una pegatina",
   "invite.yourLinks": "Tus enlaces de invitación",
-  "invite.yours": "Tus invitaciones y referidos"
+  "invite.yours": "Tus invitaciones y referidos",
+  "invite.design": "Elige un diseño",
+  "invite.dsPlain": "Sencillo (ahorra tinta)",
+  "invite.dsConfetti": "Confeti",
+  "invite.dsAurora": "Aurora boreal",
+  "invite.dsSunrise": "Amanecer",
+  "invite.dsMosaic": "Mosaico"
  },
  "pt": {
   "invite.amountLbl": "Presente (NADO)",
@@ -325,7 +343,13 @@
   "invite.withdraw": "Retirar",
   "invite.withdrawTitle": "Retirar o que resta em um adesivo",
   "invite.yourLinks": "Os seus links de convite",
-  "invite.yours": "Os seus convites e indicações"
+  "invite.yours": "Os seus convites e indicações",
+  "invite.design": "Escolha um design",
+  "invite.dsPlain": "Simples (poupa tinta)",
+  "invite.dsConfetti": "Confetes",
+  "invite.dsAurora": "Aurora boreal",
+  "invite.dsSunrise": "Nascer do sol",
+  "invite.dsMosaic": "Mosaico"
  },
  "fr": {
   "invite.amountLbl": "Cadeau (NADO)",
@@ -407,7 +431,13 @@
   "invite.withdraw": "Retirer",
   "invite.withdrawTitle": "Retirer ce qui reste sur un autocollant",
   "invite.yourLinks": "Vos liens d'invitation",
-  "invite.yours": "Vos invitations et parrainages"
+  "invite.yours": "Vos invitations et parrainages",
+  "invite.design": "Choisissez un design",
+  "invite.dsPlain": "Sobre (économise l'encre)",
+  "invite.dsConfetti": "Confettis",
+  "invite.dsAurora": "Aurore boréale",
+  "invite.dsSunrise": "Lever du soleil",
+  "invite.dsMosaic": "Mosaïque"
  },
  "de": {
   "invite.amountLbl": "Geschenk (NADO)",
@@ -489,7 +519,13 @@
   "invite.withdraw": "Zurückziehen",
   "invite.withdrawTitle": "Den Rest eines Stickers zurückziehen",
   "invite.yourLinks": "Deine Einladungslinks",
-  "invite.yours": "Deine Einladungen und Empfehlungen"
+  "invite.yours": "Deine Einladungen und Empfehlungen",
+  "invite.design": "Design wählen",
+  "invite.dsPlain": "Schlicht (spart Tinte)",
+  "invite.dsConfetti": "Konfetti",
+  "invite.dsAurora": "Polarlicht",
+  "invite.dsSunrise": "Sonnenaufgang",
+  "invite.dsMosaic": "Mosaik"
  },
  "it": {
   "invite.amountLbl": "Regalo (NADO)",
@@ -571,7 +607,13 @@
   "invite.withdraw": "Ritira",
   "invite.withdrawTitle": "Ritira ciò che resta su un adesivo",
   "invite.yourLinks": "I tuoi link d'invito",
-  "invite.yours": "I tuoi inviti e referral"
+  "invite.yours": "I tuoi inviti e referral",
+  "invite.design": "Scegli un design",
+  "invite.dsPlain": "Semplice (risparmia inchiostro)",
+  "invite.dsConfetti": "Coriandoli",
+  "invite.dsAurora": "Aurora boreale",
+  "invite.dsSunrise": "Alba",
+  "invite.dsMosaic": "Mosaico"
  },
  "ru": {
   "invite.amountLbl": "Подарок (NADO)",
@@ -653,7 +695,13 @@
   "invite.withdraw": "Отозвать",
   "invite.withdrawTitle": "Забрать остаток с наклейки",
   "invite.yourLinks": "Ваши ссылки-приглашения",
-  "invite.yours": "Ваши приглашения и рефералы"
+  "invite.yours": "Ваши приглашения и рефералы",
+  "invite.design": "Выберите оформление",
+  "invite.dsPlain": "Простой (экономит чернила)",
+  "invite.dsConfetti": "Конфетти",
+  "invite.dsAurora": "Северное сияние",
+  "invite.dsSunrise": "Рассвет",
+  "invite.dsMosaic": "Мозаика"
  },
  "zh": {
   "invite.amountLbl": "礼物（NADO）",
@@ -735,7 +783,13 @@
   "invite.withdraw": "收回",
   "invite.withdrawTitle": "收回贴纸上的剩余部分",
   "invite.yourLinks": "你的邀请链接",
-  "invite.yours": "你的邀请与推荐"
+  "invite.yours": "你的邀请与推荐",
+  "invite.design": "选择设计",
+  "invite.dsPlain": "简洁（省墨）",
+  "invite.dsConfetti": "彩纸",
+  "invite.dsAurora": "北极光",
+  "invite.dsSunrise": "日出",
+  "invite.dsMosaic": "马赛克"
  },
  "ja": {
   "invite.amountLbl": "ギフト（NADO）",
@@ -817,7 +871,13 @@
   "invite.withdraw": "引き出す",
   "invite.withdrawTitle": "ステッカーの残りを引き出す",
   "invite.yourLinks": "あなたの招待リンク",
-  "invite.yours": "あなたの招待と紹介"
+  "invite.yours": "あなたの招待と紹介",
+  "invite.design": "デザインを選ぶ",
+  "invite.dsPlain": "シンプル（インク節約）",
+  "invite.dsConfetti": "紙吹雪",
+  "invite.dsAurora": "オーロラ",
+  "invite.dsSunrise": "日の出",
+  "invite.dsMosaic": "モザイク"
  },
  "ko": {
   "invite.amountLbl": "선물 (NADO)",
@@ -899,7 +959,13 @@
   "invite.withdraw": "회수",
   "invite.withdrawTitle": "스티커의 남은 금액 회수",
   "invite.yourLinks": "내 초대 링크",
-  "invite.yours": "내 초대와 추천"
+  "invite.yours": "내 초대와 추천",
+  "invite.design": "디자인 선택",
+  "invite.dsPlain": "심플 (잉크 절약)",
+  "invite.dsConfetti": "색종이",
+  "invite.dsAurora": "오로라",
+  "invite.dsSunrise": "일출",
+  "invite.dsMosaic": "모자이크"
  },
  "ar": {
   "invite.amountLbl": "هدية (NADO)",
@@ -981,7 +1047,13 @@
   "invite.withdraw": "سحب",
   "invite.withdrawTitle": "سحب ما تبقّى على ملصق",
   "invite.yourLinks": "روابط دعواتك",
-  "invite.yours": "دعواتك وإحالاتك"
+  "invite.yours": "دعواتك وإحالاتك",
+  "invite.design": "اختر تصميمًا",
+  "invite.dsPlain": "بسيط (يوفّر الحبر)",
+  "invite.dsConfetti": "قصاصات ملونة",
+  "invite.dsAurora": "الشفق القطبي",
+  "invite.dsSunrise": "شروق الشمس",
+  "invite.dsMosaic": "فسيفساء"
  },
  "hi": {
   "invite.amountLbl": "उपहार (NADO)",
@@ -1063,7 +1135,13 @@
   "invite.withdraw": "वापस लें",
   "invite.withdrawTitle": "स्टिकर पर बचा हुआ वापस लें",
   "invite.yourLinks": "आपके आमंत्रण लिंक",
-  "invite.yours": "आपके आमंत्रण और रेफ़रल"
+  "invite.yours": "आपके आमंत्रण और रेफ़रल",
+  "invite.design": "डिज़ाइन चुनें",
+  "invite.dsPlain": "सादा (स्याही बचाता है)",
+  "invite.dsConfetti": "रंगीन कागज़",
+  "invite.dsAurora": "ध्रुवीय ज्योति",
+  "invite.dsSunrise": "सूर्योदय",
+  "invite.dsMosaic": "मोज़ेक"
  },
  "tr": {
   "invite.amountLbl": "Hediye (NADO)",
@@ -1145,7 +1223,13 @@
   "invite.withdraw": "Geri çek",
   "invite.withdrawTitle": "Çıkartmada kalanı geri çek",
   "invite.yourLinks": "Davet bağlantıların",
-  "invite.yours": "Davetlerin ve yönlendirmelerin"
+  "invite.yours": "Davetlerin ve yönlendirmelerin",
+  "invite.design": "Bir tasarım seçin",
+  "invite.dsPlain": "Sade (mürekkep tasarrufu)",
+  "invite.dsConfetti": "Konfeti",
+  "invite.dsAurora": "Kuzey ışıkları",
+  "invite.dsSunrise": "Gün doğumu",
+  "invite.dsMosaic": "Mozaik"
  },
  "id": {
   "invite.amountLbl": "Hadiah (NADO)",
@@ -1227,7 +1311,13 @@
   "invite.withdraw": "Tarik",
   "invite.withdrawTitle": "Tarik sisa di stiker",
   "invite.yourLinks": "Tautan undangan Anda",
-  "invite.yours": "Undangan dan referal Anda"
+  "invite.yours": "Undangan dan referal Anda",
+  "invite.design": "Pilih desain",
+  "invite.dsPlain": "Polos (hemat tinta)",
+  "invite.dsConfetti": "Konfeti",
+  "invite.dsAurora": "Aurora",
+  "invite.dsSunrise": "Matahari terbit",
+  "invite.dsMosaic": "Mozaik"
  },
  "vi": {
   "invite.amountLbl": "Quà tặng (NADO)",
@@ -1309,7 +1399,13 @@
   "invite.withdraw": "Rút",
   "invite.withdrawTitle": "Rút phần còn lại trên nhãn dán",
   "invite.yourLinks": "Các liên kết mời của bạn",
-  "invite.yours": "Lời mời và giới thiệu của bạn"
+  "invite.yours": "Lời mời và giới thiệu của bạn",
+  "invite.design": "Chọn mẫu thiết kế",
+  "invite.dsPlain": "Đơn giản (tiết kiệm mực)",
+  "invite.dsConfetti": "Pháo giấy",
+  "invite.dsAurora": "Cực quang",
+  "invite.dsSunrise": "Bình minh",
+  "invite.dsMosaic": "Khảm"
  },
  "pl": {
   "invite.amountLbl": "Prezent (NADO)",
@@ -1391,6 +1487,12 @@
   "invite.withdraw": "Wycofaj",
   "invite.withdrawTitle": "Wycofaj resztę z naklejki",
   "invite.yourLinks": "Twoje linki z zaproszeniem",
-  "invite.yours": "Twoje zaproszenia i polecenia"
+  "invite.yours": "Twoje zaproszenia i polecenia",
+  "invite.design": "Wybierz wzór",
+  "invite.dsPlain": "Prosty (oszczędza tusz)",
+  "invite.dsConfetti": "Konfetti",
+  "invite.dsAurora": "Zorza polarna",
+  "invite.dsSunrise": "Wschód słońca",
+  "invite.dsMosaic": "Mozaika"
  }
 }

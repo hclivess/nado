@@ -119,7 +119,7 @@ function harness(opts = {}) {
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf, inviteLink,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
-    inviteShortLink, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, createInvite, inviteRefill, inviteRefund,
+    inviteShortLink, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
     inviteSeedsLoad, inviteSeedsSave, inviteTick,
     _setInv: (r, l, a) => { _invRef = r; _invList = l; _invAddr = a; } }; }`);
   return { env, events, ls, ...make(env) };
@@ -387,6 +387,31 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   check("the printed card wraps its lines to fit: none longer than the card holds, the link on two lines",
     lines.every((l) => l.length <= 46) && lines.includes("https://get.nadochain.com/wallet") && lines.some((l) => l.startsWith("#i=")), JSON.stringify(lines));
   check("...and escapes what it prints", !h.inviteStickerSvg({ qr: [], link: "<x>", tagline: "", headline: "", how: "", idLabel: "" }).includes("<x>"));
+}
+// ---- 8b. THE DESIGNS (operator 2026-12-03: "make some nice, real graphic for the referral printouts", "create several
+// graphical designs and let users pick", "with real graphics", "NO LAND GRAPHICS FOR THE STICKERS"): each design draws its
+// illustration in vector, inline, with the same QR, logo, gift, id and link as the plain card, and draws it the same every time
+{
+  const h = harness();
+  const o = { qr: [[1, 0], [0, 1]], logo: "<path d='M0 0'/>", link: "https://get.nadochain.com/wallet#i=" + "x".repeat(43), tagline: "t",
+    headline: "Scan for 7 NADO", how: "For one person: open it, register your device, receive the gift.", idLabel: "Invite abcd1234" };
+  const art = h.STICKER_DESIGNS.filter((d) => d.art);
+  check("several illustrated designs to pick from, and the plain one kept", art.length >= 4 && h.STICKER_DESIGNS.some((d) => d.id === "plain")
+    && new Set(h.STICKER_DESIGNS.map((d) => d.id)).size === h.STICKER_DESIGNS.length);
+  for (const d of art) {
+    const svg = h.inviteStickerSvg({ ...o, design: d.id });
+    const lines = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((x) => x[1]);
+    check(`design ${d.id}: its illustration drawn in vector (no image fetched), the QR one crisp path, the logo, gift, id and the link on two lines`,
+      svg.startsWith("<svg") && svg.includes(`data-art="${d.id}"`) && !/<image|href="http/.test(svg) && (svg.match(/<(path|circle|rect) /g) || []).length > 20
+      && /<path d="M[^"]+" fill="#000" shape-rendering="crispEdges"\/>/.test(svg)
+      && svg.includes("<path d='M0 0'/>") && svg.includes("Scan for 7 NADO") && svg.includes("Invite abcd1234")
+      && lines.includes("https://get.nadochain.com/wallet") && lines.some((l) => l.startsWith("#i=")) && lines.every((l) => l.length <= 46), JSON.stringify(lines));
+    // the card's outline is its first rect (the walks measure text against it) and its ids are its own (thumbnails share a page)
+    check(`design ${d.id}: the first rect is the whole card, and every id carries the design's name`,
+      /^<svg[^>]*><rect x="0" y="0" width="320"/.test(svg) && [...svg.matchAll(/ id="([^"]+)"/g)].every((x) => x[1].startsWith("ndcard-" + d.id + "-")));
+    check(`design ${d.id} draws the same card every time`, svg === h.inviteStickerSvg({ ...o, design: d.id }));
+  }
+  check("an unknown design is the plain card", !h.inviteStickerSvg({ ...o, design: "nope" }).includes("data-art"));
 }
 
 // ---- 9. PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the
