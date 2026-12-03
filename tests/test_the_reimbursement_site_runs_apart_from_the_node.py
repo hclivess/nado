@@ -74,6 +74,12 @@ async def walk():
         for f in ["reimburse-page.mjs", "reimburse.mjs", "i18n.js", "vendor/noble-ed25519.js", "vendor/nado-crypto.js"]:
             got[f] = (await client.get("/static/" + f)).status
         T.check(f"…and the five files it loads ({sum(v == 200 for v in got.values())} of 5)", all(v == 200 for v in got.values()), got)
+        # the page's icons (operator 2026-12-04: "the reimburse webpage has no favicon"): named in its head and served
+        icons = {p: (await client.get(p)) for p in ["/static/logo.svg", "/static/180_logo.png", "/favicon.ico"]}
+        T.check("…and its icon: the NADO mark named in the page and served, with the .ico browsers ask for",
+                all(x in page for x in ['rel="icon" type="image/svg+xml" href="/static/logo.svg"', 'href="/favicon.ico"', 'rel="apple-touch-icon"'])
+                and all(r.status == 200 for r in icons.values()) and icons["/favicon.ico"].content_type == "image/x-icon"
+                and icons["/static/logo.svg"].content_type == "image/svg+xml", {p: (r.status, r.content_type) for p, r in icons.items()})
         other = {p: (await client.get(p)).status for p in ["/static/land.js", "/static/dex.html", "/static/../reimburse.py", "/static/%2e%2e/nado.py"]}
         T.check("…and nothing else of static/, nor a way out of it", all(v == 404 for v in other.values()), other)
         # 3

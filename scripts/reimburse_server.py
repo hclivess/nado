@@ -29,8 +29,12 @@ from protocol import BLOCK_TIME  # noqa: E402
 
 STATIC = os.path.join(ROOT, "static")
 # the page and exactly what it loads — nothing else of static/ is served from here
-FILES = {"reimburse.html", "reimburse-page.mjs", "reimburse.mjs", "i18n.js", "vendor/noble-ed25519.js", "vendor/nado-crypto.js"}
-TYPES = {".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript"}
+# (and its icons — operator 2026-12-04: "the reimburse webpage has no favicon": the NADO mark the wallet uses, and the
+# .ico browsers ask /favicon.ico for)
+FILES = {"reimburse.html", "reimburse-page.mjs", "reimburse.mjs", "i18n.js", "vendor/noble-ed25519.js", "vendor/nado-crypto.js",
+         "logo.svg", "180_logo.png"}
+TYPES = {".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png"}
+FAVICON = os.path.join(ROOT, "graphics", "favicon.ico")
 LIMITS = {"/reimburse/claim": 10, "/reimburse/lookup": 60, "/reimburse/claims": 30}   # requests a minute per IP
 NOW = None                     # the clock a claim's freshness is judged by (None: the real one; a test sets its own)
 _hits = {}
@@ -91,6 +95,10 @@ def make_app(claims_path, node="http://127.0.0.1:9173"):
         return web.Response(body=body, content_type=TYPES[os.path.splitext(name)[1]],
                             headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
+    async def favicon(request):
+        with open(FAVICON, "rb") as f:
+            return web.Response(body=f.read(), content_type="image/x-icon", headers={"Cache-Control": "max-age=86400"})
+
     async def claim(request):
         if _limited(request):
             return _json({"result": False, "code": "form", "reason": "too many requests"}, 429)
@@ -129,7 +137,7 @@ def make_app(claims_path, node="http://127.0.0.1:9173"):
         return _json(store.summary(await today_rate(node)))
 
     app = web.Application(client_max_size=8192)
-    app.add_routes([web.get("/", page), web.get("/static/{name:.+}", page), web.post("/reimburse/claim", claim),
+    app.add_routes([web.get("/", page), web.get("/static/{name:.+}", page), web.get("/favicon.ico", favicon), web.post("/reimburse/claim", claim),
                     web.get("/reimburse/lookup", lookup), web.get("/reimburse/claims", claims)])
     return app
 
