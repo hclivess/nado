@@ -19,6 +19,7 @@ test_every_identity_class_can_renew          needs the Rust kernels (native/atte
 test_a_multisig_member_and_an_auth_key_sign_with_their_own_scheme            needs the Rust kernels (native/pqsig; red on every push until 2026-11-11, #189)
 test_a_protected_multisig_member_signs_with_its_current_key                  needs the Rust kernels (native/pqsig)
 test_the_wallets_multisig_and_auth_txs_of_every_scheme_validate_in_the_node  needs the Rust kernels (native/pqsig)
+test_every_offered_scheme_signs_for_every_surface                              needs the Rust kernels (native/pqsig: real SLH-DSA / ML-DSA-65 signatures; issue #219)
 test_the_land_server_lets_only_holders_and_their_builders_change_a_plot      needs the Rust kernels (native/pqsig: the world server checks a login's signature in its account's scheme)
 test_assets                                  proves in Python kernels: over 5 minutes
 test_games_e2e                               proves in Python kernels: over 5 minutes
