@@ -122,7 +122,13 @@ try {
     assert(vals === "mldsa65,mldsa87,slhdsa128s" && /Fees x2/.test(t) && /fees x3/.test(t), "choices: " + vals + " | " + t);
     // EVERY SCHEME FOR EVERY SURFACE (issue #219): which rule the page is under depends on the tip IT reads (the live chain,
     // not a fixture) — so the walk asks the page, and expects the dialog of that rule set
-    LIVE_ALL = await evl(`typeof sigEverywhereLive === "function" && sigEverywhereLive()`);
+    // (from the relay the page reads: its tip against the protocol's height — the wallet's own functions are module-scoped)
+    if (LIVE_ALL === null) {
+      const o = new URL(URL0).origin;
+      const pj = await (await fetch(o + "/protocol.json")).json(), st = await (await fetch(o + "/status")).json();
+      const h = Number((pj.constants || pj).SIG_EVERYWHERE_HEIGHT);
+      LIVE_ALL = Number.isFinite(h) && Number(st.latest_block_height) >= h;
+    }
     const body = await evl(`(() => { const m = document.querySelector(".modal"); return m ? m.textContent : ""; })()`);
     assert(LIVE_ALL ? /Every scheme mines, stakes, messages and signs in/.test(body) : /keep Main on ML-DSA-44/.test(body),
       `the dialog's tip matches the rule in force (every scheme mines: ${LIVE_ALL}): ` + body.slice(0, 300));
