@@ -109,4 +109,43 @@ const SZB = M.sessionsNew(); recv(bob, SZB, send(alice, A, SZ, B, bob, "warm2"))
 const steady = send(alice, A, SZ, B, bob, "y".repeat(M.bodyBudgetBytes(false) - 120));   // init dropped → bigger budget
 ok(JSON.stringify(steady).length < 16 * 1024, "a body at the steady-state budget is under 16 KiB (" + JSON.stringify(steady).length + " B)");
 
+// ---- v3 HYBRID (issue #219, the structured-lattice hedge): ML-KEM-768 ‖ X25519 at every step ----
+const sendH = (id, addr, store, peer, peerId, body) => M.ratchetSeal(id, addr, store, peer, peerId.kemPubHybrid, { type: "msg", from: addr, body, ts }, ts++);
+ok(alice.kemPubHybrid.length === 2432 && alice.kemPubHybrid.startsWith(alice.kemPub), "the hybrid key is the ML-KEM-768 key followed by a 32-byte X25519 key (2432 hex)");
+let HA = M.sessionsNew(), HB = M.sessionsNew();
+const h1 = sendH(alice, A, HA, B, bob, "hybrid hello");
+ok(h1.v === 3 && M.parseHdr(h1.hdr, true) && M.parseHdr(h1.hdr, true).i !== null && M.parseHdr(h1.hdr) === null,
+   "to a hybrid key the first message is v3: its header carries ML-KEM ‖ X25519 keys and ciphertexts (not a v2 header)");
+ok(recv(bob, HB, h1) === "hybrid hello", "bob opens the v3 session-init");
+ok(recv(mal, M.sessionsNew(), h1) === null, "a third party cannot open a v3 message");
+const hr = sendH(bob, B, HB, A, alice, "hybrid reply");
+ok(hr.v === 3 && recv(alice, HA, hr) === "hybrid reply", "bob's reply ratchets on hybrid keys and alice opens it");
+const h2 = sendH(alice, A, HA, B, bob, "after the step");
+ok(recv(bob, HB, h2) === "after the step", "the conversation continues across hybrid ratchet steps");
+// both halves matter: an identity with the right ML-KEM key but the wrong X25519 key opens nothing, and the reverse
+const bobWrongX = Object.assign({}, bob, { xSecret: M.identity("99".repeat(32)).xSecret });
+const bobWrongK = Object.assign({}, bob, { kemSecret: M.identity("98".repeat(32)).kemSecret });
+const h3 = sendH(alice, A, M.sessionsNew(), B, bob, "needs both");
+ok(recv(bobWrongX, M.sessionsNew(), h3) === null, "breaking ML-KEM alone (the right ML-KEM key, a wrong X25519 key) reads nothing");
+ok(recv(bobWrongK, M.sessionsNew(), h3) === null, "breaking X25519 alone (the right X25519 key, a wrong ML-KEM key) reads nothing");
+ok(recv(bob, M.sessionsNew(), h3) === "needs both", "with both halves the message opens");
+// a v2 peer keeps working: to a plain ML-KEM key the wallet still sends v2
+const v2 = send(alice, A, M.sessionsNew(), B, bob, "to an old wallet");
+ok(v2.v === 2 && recv(bob, M.sessionsNew(), v2) === "to an old wallet", "to a peer with only an ML-KEM key the wallet still sends v2, which opens");
+const bigH = sendH(alice, A, M.sessionsNew(), B, bob, "x".repeat(M.MSG_BODY_MAX));
+ok(JSON.stringify(bigH).length < 16 * 1024, "a v3 session-init with a MSG_BODY_MAX body is under 16 KiB (" + JSON.stringify(bigH).length + " B)");
+
+// ---- the account's own signer (EVERY SCHEME FOR EVERY SURFACE): an SLH-DSA account signs its envelopes ----
+const NC = await import('../static/vendor/nado-crypto.js');
+const slhKp = NC.slh_dsa_sha2_128s.keygen(new Uint8Array(48).fill(7));
+const signer = { publicKey: NC.bytesToHex(slhKp.publicKey), sign: (m) => NC.bytesToHex(NC.slh_dsa_sha2_128s.sign(slhKp.secretKey, m)) };
+const carol = M.identity("44".repeat(32), signer);
+const c1 = M.ratchetSeal(carol, A, M.sessionsNew(), B, bob.kemPubHybrid, { type: "msg", from: A, body: "from slh", ts }, ts++);
+const digest = NC.hexToBytes(M.b2hash([c1.v, c1.sender, c1.public_key, c1.tag, c1.hdr, c1.nonce, c1.ct, c1.ts, c1.pow]));
+ok(c1.public_key === signer.publicKey && NC.slh_dsa_sha2_128s.verify(slhKp.publicKey, digest, NC.hexToBytes(c1.sig)),
+   "with a signer the envelope names the account's SLH-DSA key and carries its SLH-DSA signature over the signing digest");
+ok(recv(bob, M.sessionsNew(), c1) === "from slh", "and it still decrypts for the recipient");
+const pk = M.makePrekeyBundle(carol, A, ts);
+ok(pk.public_key === signer.publicKey, "the prekey bundle is signed by the same account key");
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS"); process.exit(fails ? 1 : 0);

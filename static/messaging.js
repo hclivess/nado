@@ -20,7 +20,7 @@
 // Messaging hashcash domain (mirrors ops/message_pool.py DOMAIN_MSG_POW).
 const DOMAIN_MSG_POW = "msg-pow-v1";
 
-import { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_kem768 } from './vendor/nado-crypto.js';
+import { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_kem768, x25519 } from './vendor/nado-crypto.js';
 
 const _enc = new TextEncoder();
 
@@ -88,17 +88,28 @@ function open(ss, nonceHex, ctHex, ad = new Uint8Array(0)) {  // -> plaintext by
   } catch { return null; }
 }
 
-// ---- identity: ML-DSA (sign/address) + ML-KEM (encrypt), both derived from the account seed ---------------
-export function identity(accountSeedHex) {
+// ---- identity: a signing key (address) + ML-KEM and X25519 (encrypt), all derived from the account seed ----
+// `signer` (optional): { publicKey: hex, sign(bytes) -> hex } — the ACCOUNT'S OWN key in its own scheme. EVERY SCHEME FOR
+// EVERY SURFACE (protocol SIG_EVERYWHERE_HEIGHT, issue #219): the node verifies an envelope under the scheme its key names,
+// so an SLH-DSA or ML-DSA-65/87 account, or one whose key was switched (#216), signs with that key — the ML-DSA-44 key
+// derived here from the seed is not its key and was refused. Without a signer: that ML-DSA-44 key, as before.
+// HYBRID ENCRYPTION (issue #219, the structured-lattice hedge): beside the ML-KEM-768 key, an X25519 key; `kemPubHybrid`
+// (ML-KEM ‖ X25519, 1216 bytes = 2432 hex) is what the wallet publishes from the gate, and a message to such a key is
+// readable only by breaking BOTH (v3 below).
+export function identity(accountSeedHex, signer = null) {
   const dsa = ml_dsa44.keygen(hexToBytes(accountSeedHex));        // 32-byte seed
   const kemSeed = hexToBytes(b2hash(['nado-msg-kem', accountSeedHex], 64));  // ML-KEM wants 64 bytes
   const kem = ml_kem768.keygen(kemSeed);
+  const xSec = hexToBytes(b2hash(['nado-msg-x25519', accountSeedHex], 32));
+  const xPub = x25519.getPublicKey(xSec);
   return {
-    dsaPub: bytesToHex(dsa.publicKey), dsaSecret: dsa.secretKey, dsaPubBytes: dsa.publicKey,
+    dsaPub: signer ? signer.publicKey : bytesToHex(dsa.publicKey), dsaSecret: dsa.secretKey, dsaPubBytes: dsa.publicKey, signer,
     kemPub: bytesToHex(kem.publicKey), kemSecret: kem.secretKey,
+    xPub: bytesToHex(xPub), xSecret: xSec, kemPubHybrid: bytesToHex(kem.publicKey) + bytesToHex(xPub),
   };
 }
 export function signBytes(id, msgBytes) {   // verify-before-return, re-sign a rare non-verifying hedge
+  if (id.signer) return id.signer.sign(msgBytes);
   for (let i = 0; i < 8; i++) {
     const sig = ml_dsa44.sign(id.dsaSecret, msgBytes);
     if (ml_dsa44.verify(id.dsaPubBytes, msgBytes, sig)) return bytesToHex(sig);
@@ -182,6 +193,35 @@ function finishEnvelope(id, env) {
  * state. `kem.sec === null` means "the identity KEM key" (never duplicated into the store).
  * ======================================================================================================= */
 const KEM_PUB_LEN = 1184, KEM_CT_LEN = 1088, HDR_FIXED = 1 + 4 + 4 + KEM_PUB_LEN + KEM_CT_LEN;
+// v3 HYBRID (issue #219): every ratchet key is ML-KEM-768 ‖ X25519 (+32 B) and every ciphertext ML-KEM ‖ an ephemeral
+// X25519 public key (+32 B); the step's secret is blake2b over both shared secrets, the ML-KEM ciphertext and both
+// X25519 public keys — a message key falls only if ML-KEM-768 AND X25519 both fall. A session is v3 when the peer's
+// on-chain key is hybrid (2432 hex) and stays what it started as; v2 sessions and v1 envelopes keep working.
+const X_LEN = 32, HY_PUB_HEX = 2 * (KEM_PUB_LEN + X_LEN);
+function hdrLens(hy) { return { pub: KEM_PUB_LEN + (hy ? X_LEN : 0), ct: KEM_CT_LEN + (hy ? X_LEN : 0) }; }
+function hybridSS(ssK, ssX, ctK, epk, xpub) { return blake2b(u8cat(L('nado-msg-hybrid-v1'), ssK, ssX, ctK, epk, xpub), { dkLen: 32 }); }
+// encapsulate to a ratchet / identity public key (hex): ML-KEM alone (v2) or ML-KEM ‖ X25519 (v3)
+function encap(pubHex, hy) {
+  const pub = hexToBytes(pubHex);
+  if (!hy) return ml_kem768.encapsulate(pub);
+  const kpub = pub.subarray(0, KEM_PUB_LEN), xpub = pub.subarray(KEM_PUB_LEN);
+  const { cipherText, sharedSecret } = ml_kem768.encapsulate(kpub);
+  const e = x25519.utils.randomPrivateKey(), epk = x25519.getPublicKey(e);
+  return { cipherText: u8cat(cipherText, epk), sharedSecret: hybridSS(sharedSecret, x25519.getSharedSecret(e, xpub), cipherText, epk, xpub) };
+}
+// sec: { k: ML-KEM secret, x: X25519 secret | null }
+function decap(ctBytes, sec, hy) {
+  if (!hy) return ml_kem768.decapsulate(ctBytes, sec.k);
+  const ctK = ctBytes.subarray(0, KEM_CT_LEN), epk = ctBytes.subarray(KEM_CT_LEN);
+  const ssK = ml_kem768.decapsulate(ctK, sec.k);
+  return hybridSS(ssK, x25519.getSharedSecret(sec.x, epk), ctK, epk, x25519.getPublicKey(sec.x));
+}
+function ratchetKeygen(hy) {
+  const kp = ml_kem768.keygen();
+  if (!hy) return { pub: bytesToHex(kp.publicKey), sec: bytesToHex(kp.secretKey) };
+  const xs = x25519.utils.randomPrivateKey();
+  return { pub: bytesToHex(kp.publicKey) + bytesToHex(x25519.getPublicKey(xs)), sec: bytesToHex(kp.secretKey) + bytesToHex(xs) };
+}
 export const MAX_SKIP = 200;          // most message keys we will derive-and-cache for one out-of-order gap
 const MAX_SKIPPED_STORE = 600;        // cap on cached skipped keys per session (FIFO)
 const MAX_SESSIONS_PER_PEER = 3;      // concurrent-initiation leaves two live sessions; keep a few, evict the stalest
@@ -189,8 +229,9 @@ const L = (s) => _enc.encode(s);
 export const MSG_BODY_MAX = 1800;    // ASCII chars of body text that fit a session-init envelope under the 16 KiB cap
 const ENVELOPE_CAP = 16 * 1024;      // ops/message_pool.MSG_MAX_BYTES — the node drops anything larger
 const ENVELOPE_FIXED = 4840 + 2624 + 64 + 32 + 32 + 46 + 120;   // sig + public_key + mac + tag + nonce + sender + json/pow/ts slack
-export function bodyBudgetBytes(sessionInit) {   // plaintext bytes that still fit, given the header size
-  return Math.floor((ENVELOPE_CAP - ENVELOPE_FIXED - (sessionInit ? 4492 : 3042)) / 2);   // ct is hex: 2 chars/byte
+export function bodyBudgetBytes(sessionInit, hy = false) {   // plaintext bytes that still fit, given the header size
+  const extra = hy ? Math.ceil(((sessionInit ? 3 : 2) * X_LEN) * 4 / 3) + 4 : 0;   // v3: +32 B per key/ciphertext, base64
+  return Math.floor((ENVELOPE_CAP - ENVELOPE_FIXED - (sessionInit ? 4492 : 3042) - extra) / 2);   // ct is hex: 2 chars/byte
 }
 function b64enc(b) { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 function b64dec(s) { const t = atob(s), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; }
@@ -213,17 +254,21 @@ function rdU32(b, o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8)
 function packHdr(h) {
   return b64enc(u8cat(new Uint8Array([h.i ? 1 : 0]), u32(h.pn), u32(h.n), hexToBytes(h.k), hexToBytes(h.c), h.i ? hexToBytes(h.i) : new Uint8Array(0)));
 }
-export function parseHdr(hdrB64) {
+export function parseHdr(hdrB64, hy = false) {
   let b; try { b = b64dec(hdrB64); } catch { return null; }
-  const hasInit = (b[0] & 1) === 1;
-  if (b.length !== HDR_FIXED + (hasInit ? KEM_CT_LEN : 0)) return null;
+  const hasInit = (b[0] & 1) === 1, Ln = hdrLens(hy);
+  if (b.length !== 9 + Ln.pub + Ln.ct + (hasInit ? Ln.ct : 0)) return null;
   let o = 1; const pn = rdU32(b, o); o += 4; const n = rdU32(b, o); o += 4;
-  const k = bytesToHex(b.subarray(o, o + KEM_PUB_LEN)); o += KEM_PUB_LEN;
-  const c = bytesToHex(b.subarray(o, o + KEM_CT_LEN)); o += KEM_CT_LEN;
-  const i = hasInit ? bytesToHex(b.subarray(o, o + KEM_CT_LEN)) : null;
+  const k = bytesToHex(b.subarray(o, o + Ln.pub)); o += Ln.pub;
+  const c = bytesToHex(b.subarray(o, o + Ln.ct)); o += Ln.ct;
+  const i = hasInit ? bytesToHex(b.subarray(o, o + Ln.ct)) : null;
   return { pn, n, k, c, i };
 }
-function kemSec(id, kem) { return kem.sec === null ? id.kemSecret : hexToBytes(kem.sec); }
+function kemSec(id, kem, hy) {   // -> { k, x } for decap; kem.sec === null is the identity key
+  if (kem.sec === null) return { k: id.kemSecret, x: id.xSecret };
+  const b = hexToBytes(kem.sec);
+  return hy ? { k: b.subarray(0, b.length - X_LEN), x: b.subarray(b.length - X_LEN) } : { k: b, x: null };
+}
 function skipKey(pubHex, n) { return pubHex.slice(0, 32) + ':' + n; }
 
 export function sessionsNew() { return { v: 2, peers: {} }; }
@@ -232,9 +277,9 @@ function pickSession(list) {   // the session the peer most recently spoke on, e
   if (!list.length) return null;
   return list.slice().sort((a, b) => (b.lastRecv - a.lastRecv) || (b.created - a.created))[0];
 }
-function newSession(peer, rk0, dk, ts, theirPub, ownKem) {
+function newSession(peer, rk0, dk, ts, theirPub, ownKem, hy = false) {
   return { peer, rk: rk0, dk, kem: ownKem, kemPrev: null, theirPub, cks: null, ckr: null, ns: 0, nr: 0, pn: 0,
-           c: null, init: null, skipped: [], created: ts, lastRecv: 0 };
+           c: null, init: null, skipped: [], created: ts, lastRecv: 0, hy };
 }
 function addSession(store, s) {
   const list = peerSessions(store, s.peer);
@@ -249,27 +294,30 @@ function addSession(store, s) {
 // identity KEM key `peerKemPubHex` if none exists). Mutates `store`; returns the signed envelope.
 export function ratchetSeal(id, senderAddr, store, peerAddr, peerKemPubHex, plaintextObj, ts) {
   let s = pickSession(peerSessions(store, peerAddr));
+  // (a session is v3 when the peer published a hybrid key — and a v2 session to a peer who has since gone hybrid is
+  // left for a fresh v3 one; the peer keeps its v2 session until it lapses)
+  const hy = typeof peerKemPubHex === 'string' && peerKemPubHex.length === HY_PUB_HEX;
+  if (s && !!s.hy !== hy) s = null;
   if (!s) {
-    const { cipherText, sharedSecret } = ml_kem768.encapsulate(hexToBytes(peerKemPubHex));
+    const { cipherText, sharedSecret } = encap(peerKemPubHex, hy);
     const { rk0, dk } = rootFromInit(sharedSecret);
-    s = addSession(store, newSession(peerAddr, rk0, dk, ts, peerKemPubHex, null));
+    s = addSession(store, newSession(peerAddr, rk0, dk, ts, peerKemPubHex, null, hy));
     s.init = bytesToHex(cipherText);
   }
   const ptBytes = _enc.encode(JSON.stringify(plaintextObj));
-  if (ptBytes.length > bodyBudgetBytes(s.init !== null))   // refuse BEFORE touching chain state: no burned keys on a reject
-    throw new Error('message too long (' + ptBytes.length + ' > ' + bodyBudgetBytes(s.init !== null) + ' bytes)');
+  if (ptBytes.length > bodyBudgetBytes(s.init !== null, hy))   // refuse BEFORE touching chain state: no burned keys on a reject
+    throw new Error('message too long (' + ptBytes.length + ' > ' + bodyBudgetBytes(s.init !== null, hy) + ' bytes)');
   if (s.cks === null) {                                   // start a new sending chain (= our half of a ratchet step)
-    const { cipherText, sharedSecret } = ml_kem768.encapsulate(hexToBytes(s.theirPub));
+    const { cipherText, sharedSecret } = encap(s.theirPub, hy);
     [s.rk, s.cks] = kdfRk(s.rk, sharedSecret);
     s.pn = s.ns; s.ns = 0; s.c = bytesToHex(cipherText);
-    const kp = ml_kem768.keygen();                        // fresh ratchet keypair: the peer encapsulates to THIS next
-    s.kemPrev = s.kem; s.kem = { pub: bytesToHex(kp.publicKey), sec: bytesToHex(kp.secretKey) };
+    s.kemPrev = s.kem; s.kem = ratchetKeygen(hy);         // fresh ratchet keypair: the peer encapsulates to THIS next
   }
   let mk; [s.cks, mk] = kdfCk(s.cks);
   const hdr = packHdr({ pn: s.pn, n: s.ns, k: s.kem.pub, c: s.c, i: s.init });
   s.ns += 1;
   const sealed = seal(mk, ptBytes, b64dec(hdr));
-  const env = { v: 2, sender: senderAddr, public_key: id.dsaPub, tag: tagFor(s.dk, hexToBytes(sealed.nonce)),
+  const env = { v: hy ? 3 : 2, sender: senderAddr, public_key: id.dsaPub, tag: tagFor(s.dk, hexToBytes(sealed.nonce)),
                 hdr, nonce: sealed.nonce, ct: sealed.ct, ts, pow: '', sig: '' };
   return finishEnvelope(id, env);
 }
@@ -277,21 +325,22 @@ export function ratchetSeal(id, senderAddr, store, peerAddr, peerKemPubHex, plai
 // Try to open `env` against every session in `store` (then as a session-init to us). On success the session
 // state is committed and { pt, peer, session } returned; otherwise null and `store` is untouched.
 export function ratchetOpen(id, store, env, ts) {
-  if (env.v !== 2) return null;
-  const h = parseHdr(env.hdr); if (!h) return null;
+  if (env.v !== 2 && env.v !== 3) return null;
+  const hy = env.v === 3;
+  const h = parseHdr(env.hdr, hy); if (!h) return null;
   let nonce; try { nonce = hexToBytes(env.nonce); } catch { return null; }
   for (const peer of Object.keys(store.peers)) for (const s of store.peers[peer]) {
-    if (tagFor(s.dk, nonce) !== env.tag) continue;
+    if (!!s.hy !== hy || tagFor(s.dk, nonce) !== env.tag) continue;
     const r = _recv(id, s, h, env, ts);
     if (!r) return null;                                  // it claimed our session but did not decrypt: drop
     Object.assign(s, r.s);
     return { pt: r.pt, peer, session: s };
   }
   if (!h.i) return null;
-  let ss0; try { ss0 = ml_kem768.decapsulate(hexToBytes(h.i), id.kemSecret); } catch { return null; }
+  let ss0; try { ss0 = decap(hexToBytes(h.i), { k: id.kemSecret, x: id.xSecret }, hy); } catch { return null; }
   const { rk0, dk } = rootFromInit(ss0);
   if (tagFor(dk, nonce) !== env.tag) return null;        // not for us
-  const fresh = newSession(env.sender, rk0, dk, ts, null, { pub: id.kemPub, sec: null });
+  const fresh = newSession(env.sender, rk0, dk, ts, null, { pub: hy ? id.kemPubHybrid : id.kemPub, sec: null }, hy);
   const r = _recv(id, fresh, h, env, ts);
   if (!r) return null;
   addSession(store, r.s);
@@ -333,7 +382,7 @@ function _recv(id, s0, h, env, ts) {
   for (const kem of [s.kem, s.kemPrev]) {                 // kemPrev = one-step grace for crossed messages
     if (!kem) continue;
     const t = JSON.parse(before); Object.assign(s, t);    // rewind for the retry
-    let ss; try { ss = ml_kem768.decapsulate(hexToBytes(h.c), kemSec(id, kem)); } catch { continue; }
+    let ss; try { ss = decap(hexToBytes(h.c), kemSec(id, kem, !!s.hy), !!s.hy); } catch { continue; }
     [s.rk, s.ckr] = kdfRk(s.rk, ss);
     s.theirPub = h.k; s.nr = 0;
     s.cks = null; s.c = null; s.init = null;              // our next send starts a fresh chain (+ fresh keypair)

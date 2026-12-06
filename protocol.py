@@ -1716,6 +1716,10 @@ def split_open_block_reward(reward: int):
 #                                    REFERRAL_TREE_HEIGHT (487500, L1 height = epoch 8125; -> 1: the referral slice goes up
 #                                    the chain halving from 10 %, invites are reusable stickers with refill and withdrawal,
 #                                    and an identity claims one invite gift ever — "THE REFERRAL TREE")
+#                                    SIG_EVERYWHERE_HEIGHT (570420, L1 height = an epoch boundary; -> 1: an account of any
+#                                    offered scheme registers, bonds, does its duties and keeps a messaging key, and every
+#                                    off-transaction key check verifies under the key's own scheme — "EVERY SCHEME FOR
+#                                    EVERY SURFACE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2396,6 +2400,34 @@ SIG_SCHEMES_OFFERED = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s")
 # stake or an identity the chain cannot later verify. Widening this is a feature per surface, never a one-line change.
 SIG_ML44_ONLY_RECIPIENTS = ("bond", "register", "attest", "commit", "reveal", "duty", "msgkey",
                             "tpm_enrol", "tpm_challenge", "tpm_commit", "tpm_reveal", "tpm_ready", "legacy_claim")
+# EVERY SCHEME FOR EVERY SURFACE (operator 2026-12-06, issue #219: "you added multiple schemes into the system and have not
+# pulled them through the system?"; prompted by Anthropic's 2026-12-01 quantum algorithm against structured lattices,
+# theoretical — well over 2^1000 quantum operations at ML-DSA-44 — but a reason not to leave identities on lattices
+# alone). From this L1 height an account of ANY offered scheme does everything an ML-DSA-44 one does: register, bond,
+# its duties and attestations, the TPM ceremony, a messaging key — only legacy_claim stays ML-DSA-44 (a format-1 address
+# IS a slice of an ML-DSA-44 key). Every check the chain makes OFF a transaction against a key it already holds — a block
+# signature, slashing evidence, a peer's hash attestation, a message login — verifies under the scheme that KEY names
+# (signatures.alg_of_key: every offered scheme's key has its own length), and auth_ops.key_authorized / key_valid_at bind
+# the key to its account under that scheme: the address it derives with its own alg, or an auth config's [alg, pubkey].
+# Below the height every one of those surfaces is ML-DSA-44 only, as before, so history replays.
+# tests/test_every_offered_scheme_signs_for_every_surface.py (both rule sets).
+SIG_EVERYWHERE_HEIGHT = 570420 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 9507; tip 569823 when set (2026-12-06, ~68 min out), the whole fleet on 7041640b
+SIG_ML44_ONLY_AFTER = ("legacy_claim",)
+
+
+def sig_ml44_only_recipients(height) -> tuple:
+    """The kinds an account of another scheme may not send at `height` (None = judged under the rule, as key_bound reads
+    None): every SIG_ML44_ONLY_RECIPIENTS kind below SIG_EVERYWHERE_HEIGHT, only legacy_claim from it."""
+    if height is not None and int(height) < SIG_EVERYWHERE_HEIGHT:
+        return SIG_ML44_ONLY_RECIPIENTS
+    return SIG_ML44_ONLY_AFTER
+
+
+def sig_everywhere(height) -> bool:
+    """Do off-transaction key checks follow the key's own scheme at `height`? (None = judged under the rule.)"""
+    return height is None or int(height) >= SIG_EVERYWHERE_HEIGHT
+
+
 # MULTISIG MEMBERS AND AUTH KEYS OF EVERY OFFERED SCHEME (operator 2026-11-04: "extend it to multisig and auth"). From this
 # L1 height a signature ENTRY (a multisig member's, or an auth-configured account's) may carry `alg` — absent = ML-DSA-44,
 # its only spelling — and is sized, priced and verified by it; an auth config's key may be [alg, pubkey] (an ML-DSA-44
@@ -2906,7 +2938,7 @@ CLIENT_EXPORTS = (
     "INVITE_MIN_TIMELOCK", "INVITE_MAX_TIMELOCK",
     "CHAIN_GENERATION",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
-    "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS",
+    "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: the sticker's people cap and its printed id)

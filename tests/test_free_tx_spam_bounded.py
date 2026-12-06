@@ -298,8 +298,10 @@ mem = open(os.path.join(ROOT, "memserver.py")).read()
 byp = mem[mem.index('elif transaction.get("recipient") not in ("register", "heartbeat", "tpm_enrol"'):][:200]
 check("tpm_ready is no longer in the empty-account bypass", "tpm_ready" not in byp, byp)
 js = open(os.path.join(ROOT, "static", "interface.js")).read()
+# (the one exemption since issue #219: upgrading the bound ML-KEM key to its own hybrid form, free once per account —
+# ops/transaction_ops._validate_msgkey bounds it; tests/test_every_offered_scheme_signs_for_every_surface.py J)
 check("the wallet pays MIN_TX_FEE to rotate a bound messaging key (and falls back on a pre-gate chain)",
-      "acc.kem_pub ? MIN_TX_FEE : 0" in js and "fee must be 0" in js)
+      "acc.kem_pub && !upgrade ? MIN_TX_FEE : 0" in js and "want.startsWith(acc.kem_pub)" in js and "fee must be 0" in js)
 
 check("the gate is gone: the rules hold from block 1", not hasattr(P, "SPAM_HARDEN_HEIGHT"))
 

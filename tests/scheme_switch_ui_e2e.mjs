@@ -35,6 +35,7 @@ const SEED_HEX = "bb".repeat(32);
 const PUB_HEX = nc.bytesToHex(nc.ml_dsa44.keygen(nc.hexToBytes(SEED_HEX)).publicKey);
 const WALLET = { address: "8f141afa02edb22f05d53d7df75c5e544c657a0faf905ff2f4", publicKey: PUB_HEX, privateKey: SEED_HEX };
 const TIP = 600000;
+let LIVE_ALL = null;   // is SIG_EVERYWHERE_HEIGHT in force on the tip the page reads (set by the choice scenario)
 const submitted = [];
 let AUTH = null;                                   // the account's auth config once the switch "lands"
 function answer(u) {
@@ -119,14 +120,22 @@ try {
     // (every scheme but the one that signs now; each one's note says what it costs)
     const vals = await evl(`[...document.querySelectorAll(".modal-choices input")].map((r) => r.value).join()`);
     assert(vals === "mldsa65,mldsa87,slhdsa128s" && /Fees x2/.test(t) && /fees x3/.test(t), "choices: " + vals + " | " + t);
+    // EVERY SCHEME FOR EVERY SURFACE (issue #219): which rule the page is under depends on the tip IT reads (the live chain,
+    // not a fixture) — so the walk asks the page, and expects the dialog of that rule set
+    LIVE_ALL = await evl(`typeof sigEverywhereLive === "function" && sigEverywhereLive()`);
+    const body = await evl(`(() => { const m = document.querySelector(".modal"); return m ? m.textContent : ""; })()`);
+    assert(LIVE_ALL ? /Every scheme mines, stakes, messages and signs in/.test(body) : /keep Main on ML-DSA-44/.test(body),
+      `the dialog's tip matches the rule in force (every scheme mines: ${LIVE_ALL}): ` + body.slice(0, 300));
     await evl(`[...document.querySelectorAll(".modal-choices input")].find((r) => r.value === "slhdsa128s").click()`);
     await evl(`[...document.querySelectorAll(".modal button")].find((x) => x.offsetParent && /next/i.test(x.textContent)).click()`);
   });
 
-  await scenario("the confirm says what an SLH-DSA key cannot do, and when it takes effect", async () => {
+  // from SIG_EVERYWHERE_HEIGHT an SLH-DSA key loses nothing, so the confirm must NOT say it cannot mine; before it, it must
+  await scenario("the confirm says what the switch costs under the rule in force, and when it takes effect", async () => {
     const t = await until(() => evl(`(() => { const m = document.querySelector(".modal"); return m && m.offsetParent && /Switch to SLH-DSA/.test(m.textContent) ? m.textContent : ""; })()`));
     assert(t, "no confirm dialog");
-    assert(/cannot mine/.test(t) && /Main account/.test(t) && /registration/.test(t) && /about a minute/.test(t), "confirm: " + t.slice(0, 400));
+    assert((LIVE_ALL ? !/cannot mine/.test(t) && !/mining stops/.test(t)
+                     : /cannot mine/.test(t) && /Main account/.test(t) && /registration/.test(t)) && /about a minute/.test(t), "confirm: " + t.slice(0, 400));
     await evl(`[...document.querySelectorAll(".modal button")].find((x) => x.offsetParent && /^\\s*Switch\\s*$/.test(x.textContent)).click()`);
   });
 

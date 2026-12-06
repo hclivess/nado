@@ -281,7 +281,10 @@ wallet = open(os.path.join(ROOT, "static", "interface.js")).read()
 check("the wallet re-cases no key or signature hex",
       not re.search(r"(sig|pub|key|hex)\w*\)?\.toUpperCase\(", wallet, re.I))
 check("every wallet signing site hex-encodes with bytesToHex",
-      len(re.findall(r"signature = bytesToHex\(sig\)|sig = bytesToHex\(s\)|signature: bytesToHex\(sig\)", wallet)) >= 4)
+      # (>= 3: the forum sign-in signs through schemeSignEntry since issue #219 — its `signature: bytesToHex(sig)` is counted
+      # once there — and nowhere in the wallet does a signature leave without bytesToHex)
+      len(re.findall(r"signature = bytesToHex\(sig\)|sig = bytesToHex\(s\)|signature: bytesToHex\(sig\)", wallet)) >= 3
+      and "const ent = schemeSignEntry(state.wallet, hexToBytes(msg));" in wallet)
 rs = open(os.path.join(ROOT, "apps", "nado-tpm-attest", "src", "tx.rs")).read()
 check("the TPM helper's hex encoder is lowercase {:02x}",
       re.search(r'pub fn hex\(bytes: &\[u8\]\) -> String \{\s*bytes\.iter\(\)\.map\(\|b\| format!\("\{:02x\}", b\)\)', rs) is not None)

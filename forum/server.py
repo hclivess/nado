@@ -25,7 +25,7 @@ import sqlite3
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from signatures import verify as mldsa_verify, unhex
+from signatures import verify_with_key, unhex
 from ops.address_ops import proof_sender, validate_address
 from hashing import blake2b_hash
 
@@ -413,12 +413,16 @@ async def sso_callback(request):
         from ops.auth_ops import key_authorized
         _ok = key_authorized(public_key, address)
     except Exception:
-        _ok = proof_sender(public_key=public_key, sender=address)
+        from signatures import alg_of_key
+        _a = alg_of_key(public_key)
+        _ok = proof_sender(public_key=public_key, sender=address, alg=None if _a in (None, "mldsa44") else _a)
     if not _ok:
         return web.Response(text="address does not match public key", status=400)
     msg = challenge_message(address, ch["nonce"], ch["issued"])
     try:
-        ok = mldsa_verify(signed=signature, message=unhex(msg), public_key=public_key)
+        # the key's own scheme (protocol.py "EVERY SCHEME FOR EVERY SURFACE", issue #219): an SLH-DSA or ML-DSA-65/87
+        # account signs in like an ML-DSA-44 one — key_authorized above bound the key to the address under that scheme
+        ok = verify_with_key(signed=signature, message=unhex(msg), public_key=public_key)
     except Exception:
         ok = False
     if not ok:

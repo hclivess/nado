@@ -36,6 +36,7 @@ REROLL = {
     "MSIG_PAY_FLEXIBLE_HEIGHT": 1,             # gen 29 (123000): a payment to a multisig account lands in its window
     "MSIG_MEMBER_AUTH_HEIGHT": 1,              # gen 29 (124500): a protected multisig member signs with its current key
     "REFERRAL_TREE_HEIGHT": 1,                 # gen 29 (487500): halving referral tree, reusable invites, one gift an identity
+    "SIG_EVERYWHERE_HEIGHT": 1,                # gen 29 (570420): every offered scheme registers, bonds, attests and logs in
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

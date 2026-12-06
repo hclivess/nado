@@ -377,6 +377,32 @@ def verify(signed, public_key, message, alg=None):
         return False
 
 
+def alg_of_key(public_key):
+    """The offered scheme a bare public key (hex) belongs to, from its length — every offered scheme's key has its own
+    size (protocol.SIG_SCHEME_SIZES; tests/test_every_offered_scheme_signs_for_every_surface.py pins that they differ),
+    so a stored key names its scheme with no field beside it. None for a key of no offered scheme. Pure."""
+    import protocol as _P
+    if not isinstance(public_key, str):
+        return None
+    n = len(public_key)
+    for a in _P.SIG_SCHEMES_OFFERED:
+        if _P.SIG_SCHEME_SIZES[a][0] == n:
+            return a
+    return None
+
+
+def verify_with_key(signed, public_key, message):
+    """verify() under the scheme the KEY names (alg_of_key) — for every check made OFF a transaction against a key the
+    chain already holds: block signatures, slashing evidence, a peer's hash attestation, a message or forum login
+    (protocol.py "EVERY SCHEME FOR EVERY SURFACE"). A transaction itself is never verified this way: its `alg` rides in
+    its txid and is what verify() is given there, so no untagged transaction can pass under another scheme. A key of
+    no offered scheme is an invalid signature."""
+    alg = alg_of_key(public_key)
+    if alg is None:
+        return False
+    return verify(signed=signed, public_key=public_key, message=message, alg=None if alg == "mldsa44" else alg)
+
+
 def _keydict_from_seed(seed: bytes, alg=None):
     """seed -> the canonical keydict shape the rest of the node stores/passes around. The 32-byte
     seed alone IS the identity: the ML-DSA secret key is never persisted, only re-derived, which

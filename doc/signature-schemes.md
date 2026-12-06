@@ -10,7 +10,7 @@ Every account can sign with one of these schemes, all post-quantum and all final
 
 | scheme | standard | public key | signature | fee floor | why pick it |
 |---|---|---|---|---|---|
-| **ML-DSA-44** (default) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest, and the only scheme for mining and messaging |
+| **ML-DSA-44** (default) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for mining and messaging) |
 | ML-DSA-65 | FIPS 204 | 1,952 B | 3,309 B | x2 | NIST category 3 instead of 2 |
 | ML-DSA-87 | FIPS 204 | 2,592 B | 4,627 B | x2 | NIST category 5 |
 | SLH-DSA-SHA2-128s | FIPS 205 | 32 B | 7,856 B | x3 | hash-based: it survives a break of lattice cryptography, which ML-DSA does not |
@@ -218,8 +218,45 @@ Consensus checks `verify() == true`, never signature bytes.
 3. **The user walk** (add an account of each scheme, send from it, restore it from the key file and from the phrase)
    belongs to the G7 rehearsal on the gen-29 tree, where the gate is 1. A gen-28 loopback testnet never reaches 2^62.
 
+## Every scheme for every surface (issue #219)
+
+Status: **built 2026-12-06, live from `SIG_EVERYWHERE_HEIGHT`** (an epoch boundary on generation 29; 1 on the next). The
+operator, 2026-12-06: *"you added multiple schemes into the system and have not pulled them through the system?"* — until
+this height the schemes reached transfers, multisig and auth, but every identity surface stayed ML-DSA-44, and the #216
+switch warned a user that their account would stop mining.
+
+**Why now.** On 2026-12-01 Anthropic published a quantum algorithm asymptotically faster against the structured-lattice
+problems under ML-KEM and ML-DSA. It is theoretical: it only pays at key sizes far beyond those in use, and an independent
+review puts ML-DSA-44 / ML-KEM-512 at well over 2^1000 quantum operations — no practical threat to any NADO key. Anthropic
+said it lowers long-term confidence in structured lattices; SLH-DSA (hash-based) and X25519 (classical) are untouched by it.
+A chain whose validators, stake and messaging could only be lattice-backed had no way to act on that. Now:
+
+- **An account of any offered scheme does everything an ML-DSA-44 one does**: register, bond, its duties (FFG attestation,
+  RANDAO commit and reveal), the TPM ceremony, a messaging key, forum and Land sign-in. Only `legacy_claim` stays ML-DSA-44
+  (a format-1 address *is* a slice of an ML-DSA-44 key). `protocol.sig_ml44_only_recipients(height)`.
+- **A stored key names its scheme.** Every offered scheme's public key has its own length, so `signatures.alg_of_key`
+  reads the scheme off the key, and every check the chain makes *off* a transaction against a key it already holds verifies
+  under that scheme (`signatures.verify_with_key`): a block signature, slashing evidence (a double-signed slot, two
+  conflicting attestations), a peer's hash attestation, a message or prekey login, the forum. A transaction is never
+  verified that way — its `alg` rides in its txid and is what `verify()` is given.
+- **The key is bound to its account under its own scheme**: `auth_ops.key_authorized` / `key_valid_at` derive the address
+  with the key's alg, or match an auth config's `[alg, pubkey]` (a #216 switch). Evidence follows the *judging* block, so a
+  double-sign by an SLH-DSA validator convicts its own address from the height; judged below it, the old verdict stands.
+- **Messaging fits every scheme.** The node's envelope and prekey caps grow by exactly what the sender's key and signature
+  carry beyond ML-DSA-44's (`message_pool.witness_extra`), so an SLH-DSA account (a 15.7 KB signature) has the same room for
+  its message. The wallet signs envelopes with the account's current signer, not the seed's ML-DSA-44 key.
+- **Hybrid messaging encryption.** The messaging key becomes ML-KEM-768 ‖ X25519 (2,432 hex); a message to it (`v: 3`,
+  doc/messaging.md §3.4) needs both broken. Upgrading a bound key to its own hybrid form is fee-exempt once per account,
+  since every wallet does it at the height.
+- **A validator node** may run on a key of any scheme: it signs blocks and hash attestations with it (`sign_block(…, alg)`),
+  and its duty transactions are tagged by `_seal` as every user transaction is.
+
+Below the height every one of these surfaces is ML-DSA-44 only, exactly as before, so history replays.
+`tests/test_every_offered_scheme_signs_for_every_surface.py` (both rule sets, every surface);
+`scripts/testnet/test_every_scheme_validates.py` (validators of all four schemes producing, voting and finalising on one
+loopback testnet — run from a copy of the tree at the next generation, where the height is 1).
+
 ## Not done, deliberately
 
-- **No scheme for the chain's own signatures** (blocks, attestations, duties). A validator stays ML-DSA-44.
-- **No messaging or forum sign-in for other schemes.** Both verify an account key through `key_authorized`, and
-  `static/messaging.js` sizes its envelope for ML-DSA-44.
+- **SLH-DSA-SHA2-256s** (NIST category 5, 29,792 B signatures, fees about x10) is not offered: 128s is category 1 against
+  a quantum adversary and rests on SHA-256 alone. Adding it is one row in `SIG_SCHEME_SIZES` plus a gated release.

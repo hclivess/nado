@@ -237,7 +237,12 @@ def verify_attestation_equivocation_proof(proof, judge_height=None):
             body = {k: v for k, v in tx.items() if k not in ("txid", "signature")}
             if create_txid(body) != txid:                              # txid binds the full attestation body
                 return None
-            if not verify(signed=sig, public_key=pk, message=unhex(txid)):
+            # the attestation's own scheme: its `alg` rides in its txid (a tagged attestation is valid from
+            # SIG_EVERYWHERE_HEIGHT; key_valid_at above already bound this key to the sender under its scheme)
+            _alg = tx.get("alg")
+            if _alg is not None and (_alg not in _P.SIG_SCHEMES_OFFERED or _alg == _P.SIG_DEFAULT):
+                return None
+            if not verify(signed=sig, public_key=pk, message=unhex(txid), alg=_alg):
                 return None
             d = tx.get("data") or {}
             if tx.get("recipient") == "duty":                          # attest section inside a merged duty tx
@@ -1977,7 +1982,9 @@ def sig_scheme_check(transaction, block_height):
     the transaction with ML-DSA-44 only (SIG_ML44_ONLY_RECIPIENTS) — nor, for those kinds, an entry of another scheme.
     INVARIANT: runs before excluded_witness_check, which sizes the witnesses by this scheme."""
     recipient = transaction.get("recipient")
-    if isinstance(transaction.get("signature"), list) and recipient in _P.SIG_ML44_ONLY_RECIPIENTS:
+    # EVERY SCHEME FOR EVERY SURFACE (protocol.SIG_EVERYWHERE_HEIGHT): from the height only legacy_claim is ML-DSA-44 only
+    ml44_only = _P.sig_ml44_only_recipients(block_height)
+    if isinstance(transaction.get("signature"), list) and recipient in ml44_only:
         # a kind whose key the chain later checks as ML-DSA-44 takes no entry of another scheme either
         # (SIG_SCHEME_KEYS_HEIGHT; below it no entry can carry `alg` at all — excluded_witness_check)
         assert all(not (isinstance(e, dict) and "alg" in e) for e in transaction["signature"]), \
@@ -1993,7 +2000,7 @@ def sig_scheme_check(transaction, block_height):
         f"alg must be one of {', '.join(a for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT)} (absent = {_P.SIG_DEFAULT})"
     assert not isinstance(transaction.get("signature"), list) and transaction.get("multisig") is None, \
         "an entry-list or multisig signature is ML-DSA-44 only"
-    assert recipient not in _P.SIG_ML44_ONLY_RECIPIENTS, f"a {recipient} transaction is ML-DSA-44 only"
+    assert recipient not in ml44_only, f"a {recipient} transaction is ML-DSA-44 only"
     # an account of another scheme configures its own keys from SIG_SCHEME_KEYS_HEIGHT (auth was ML-DSA-44 only before)
     assert recipient != "auth" or int(block_height) >= _P.SIG_SCHEME_KEYS_HEIGHT, "an auth transaction is ML-DSA-44 only"
 
@@ -2639,17 +2646,29 @@ def _validate_msgkey(transaction, block_height):
     # mempool admission with the tip's height, 0 on a genesis tip, where the old fee-exempt rule held.
     assert transaction["amount"] == 0, "msgkey tx must have zero amount"
     kp = transaction.get("kem_pub")
-    # ML-KEM-768 public key = 1184 bytes = 2368 lowercase-hex chars (fixed length).
-    assert isinstance(kp, str) and len(kp) == 2368 and all(c in "0123456789abcdef" for c in kp), \
-        "msgkey kem_pub must be a 2368-hex-char ML-KEM-768 public key"
+    # ML-KEM-768 public key = 1184 bytes = 2368 lowercase-hex chars (fixed length). HYBRID from SIG_EVERYWHERE_HEIGHT
+    # (issue #219, the structured-lattice hedge): the ML-KEM-768 key followed by a 32-byte X25519 key (2432 hex) — a
+    # message is then readable only by breaking BOTH (static/messaging.js v3). Below the height the ML-KEM key alone.
+    _lens = (2368, 2368 + 64) if _P.sig_everywhere(block_height) and block_height is not None else (2368,)
+    assert isinstance(kp, str) and len(kp) in _lens and all(c in "0123456789abcdef" for c in kp), \
+        "msgkey kem_pub must be a 2368-hex-char ML-KEM-768 public key" + (", or that followed by a 64-hex X25519 key" if len(_lens) > 1 else "")
     if block_height is not None and int(block_height) >= 1:
         assert not transaction.get("data"), "msgkey carries no data"
         _acc = get_account(transaction["sender"], create_on_error=False)
         assert _acc, "msgkey needs an account on chain"
         if _acc.get("kem_pub"):
             assert _acc["kem_pub"] != kp, "this messaging key is already bound to the account"
-            assert transaction["fee"] >= MIN_TX_FEE, f"rotating a messaging key pays the minimum fee {MIN_TX_FEE}"
-            assert _acc.get("balance", 0) >= transaction["fee"], "msgkey sender cannot afford the fee"
+            # THE HYBRID UPGRADE IS FREE ONCE (issue #219): the account's own ML-KEM key with an X25519 key appended — every
+            # wallet adds it at the gate, and a fee there would charge every user for an upgrade they never chose. Bounded:
+            # a 2368-hex key can be extended exactly once (the result is 2432 hex and extends nothing), so the free tx is
+            # once per account, as the first bind is. INVARIANT: never make a repeatable msgkey free.
+            upgrade = (len(kp) == 2368 + 64 and len(_acc["kem_pub"]) == 2368 and kp.startswith(_acc["kem_pub"])
+                       and _P.sig_everywhere(block_height))
+            if upgrade:
+                assert transaction["fee"] == 0, "the hybrid messaging-key upgrade is fee-exempt (fee must be 0)"
+            else:
+                assert transaction["fee"] >= MIN_TX_FEE, f"rotating a messaging key pays the minimum fee {MIN_TX_FEE}"
+                assert _acc.get("balance", 0) >= transaction["fee"], "msgkey sender cannot afford the fee"
         else:
             assert transaction["fee"] == 0, "the first messaging key is fee-exempt (fee must be 0)"
     else:

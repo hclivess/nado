@@ -127,15 +127,36 @@ generated ratchet public key `k`** for the peer to encapsulate to in turn.
   until *they* receive something from us on a new session (our next send re-initialises; `sessionsForget(peer)`
   forces it). v1 envelopes are still **received** (legacy wallets), never sent.
 
+### 3.4 Hybrid v3 — ML-KEM-768 ‖ X25519 (issue #219) — **BUILT** (`static/messaging.js`, envelope `v: 3`)
+
+Anthropic's 2026-12-01 algorithm against structured lattices is theoretical (well over 2^1000 quantum operations at the
+smallest sets), but it is a reason not to let a message's secrecy rest on ML-KEM alone. From `SIG_EVERYWHERE_HEIGHT` the
+wallet publishes a **hybrid messaging key**: the ML-KEM-768 key followed by a 32-byte X25519 key (`kem_pub`, 2,432 hex;
+the chain accepts that length from the height). To such a key every KEM step of the ratchet is hybrid:
+
+- a ratchet / identity public key is `ML-KEM pub ‖ X25519 pub`, a ciphertext `ML-KEM ct ‖ ephemeral X25519 pub`;
+- the step's secret is `blake2b("nado-msg-hybrid-v1" ‖ ss_mlkem ‖ ss_x25519 ‖ ct_mlkem ‖ epk ‖ peer_x25519_pub)`, so it
+  falls only if **both** fall (the test opens nothing with the right ML-KEM key and a wrong X25519 key, and the reverse);
+- the X25519 identity secret is derived from the account seed beside the ML-KEM one (`["nado-msg-x25519", seed]`);
+- the header grows by 32 B per key and ciphertext (~10.9 / ~12.4 KB envelopes); `parseHdr(hdr, true)` reads it.
+
+A session is v3 when the peer's on-chain key is hybrid and stays what it started as; to a peer with only an ML-KEM key the
+wallet still sends v2, and v1/v2 envelopes are still received. Upgrading a bound key to its own hybrid form (the same
+ML-KEM key with the X25519 key appended) is fee-exempt once per account — every wallet does it at the height.
+
+**Signing.** An envelope and a prekey bundle are signed by the account's current signer in its own scheme (`identity(seed,
+signer)`); the node verifies by the key (`signatures.verify_with_key`) and its size caps grow by what that scheme's key and
+signature carry beyond ML-DSA-44's, so an SLH-DSA account has the same room for its message.
+
 ### 3.3 The wire envelope
 
 ```
 envelope = {
-  v, sender, public_key,   // v=1 legacy / v=2 ratchet; NO `to` (recipient hidden, §9.1); sender gates registration (§6)
+  v, sender, public_key,   // v=1 legacy / v=2 ratchet / v=3 hybrid ratchet (§3.4); NO `to` (§9.1); sender gates registration (§6)
   hdr,                // v2: base64 ratchet header (k, c, pn, n, + init ct while unanswered); v1: hex KEM ct
   nonce, ct,          // AEAD (blake2b-AEAD or ChaCha20-Poly1305) of the body under this message's key mk
   ts, pow,            // timestamp + anti-spam proof-of-work (§6)
-  sig                 // ML-DSA sig over blake2b(everything above) — sender auth + integrity
+  sig                 // the sender key's signature (any offered scheme, §3.4) over blake2b(everything above)
 }
 ```
 

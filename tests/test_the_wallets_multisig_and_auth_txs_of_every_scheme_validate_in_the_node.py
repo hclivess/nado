@@ -110,7 +110,7 @@ helpers = "\n".join([
     fn_src("msigMemberAuthLive"), fn_src("masterSeedOf"),
     # the scheme switch (#216): the wallet's own rotation and re-finding, the network stubbed
     fn_src("authRotateGo"), fn_src("authSync"), fn_src("authBindingGet"), fn_src("authBindingSet"), fn_src("authBindingOf"),
-    fn_src("authCfgAlgs"), fn_src("authEffective"), fn_src("policySatisfied"), fn_src("authSchemeBlocked"), fn_src("ml44Only"),
+    fn_src("authCfgAlgs"), fn_src("authEffective"), fn_src("policySatisfied"), fn_src("authSchemeBlocked"), fn_src("sigEverywhereLive"), fn_src("ml44OnlyKinds"), fn_src("ml44Only"),
     fn_src("schemeSwitchLosses"), const_line("const AUTH_SCAN ="), const_line("const LS_AUTH_SIGNER ="),
     const_line("const LS_HD_SIGN_ALGS ="), fn_src("hdSignAlg"), fn_src("setHdSignAlg"), fn_src("accountLabel"),
 ])
@@ -189,6 +189,11 @@ await authRotateGo(false, "mldsa44");
 out.sw2 = sent;
 out.losses = { slh: schemeSwitchLosses("slhdsa128s", { bonded: 5, registered: 1 }, true), back: schemeSwitchLosses("mldsa44", { bonded: 5 }, true),
                plain: schemeSwitchLosses("mldsa65", {}, false) };
+// EVERY SCHEME FOR EVERY SURFACE (issue #219): from SIG_EVERYWHERE_HEIGHT a switch costs nothing — every scheme mines,
+// stakes, messages and signs in — and finalizeTransaction signs every kind but a legacy claim under any scheme
+{ const k = state.latest; state.latest = P.SIG_EVERYWHERE_HEIGHT;
+  out.lossesAll = schemeSwitchLosses("slhdsa128s", { bonded: 5, registered: 1 }, true);
+  out.kindsAll = ml44OnlyKinds(); state.latest = P.SIG_EVERYWHERE_HEIGHT - 1; out.kindsPre = ml44OnlyKinds(); state.latest = k; }
 // a file, not stdout: process.exit drops a pipe's unflushed tail, and three SLH-DSA signatures are ~50 KB
 (await import("node:fs")).writeFileSync(process.argv[4], JSON.stringify(out));
 process.exit(0);
@@ -201,7 +206,7 @@ script = os.path.join(os.environ["HOME"], "walletsigkeys.mjs")
 open(script, "w").write(js)
 pexp = {k: getattr(P, k) for k in ("ADDRESS_PREFIX", "ADDRESS_BODY", "ADDRESS_CHECKSUM", "DOMAIN_ADDRESS_V2", "MIN_TX_FEE",
                                    "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_SCHEME_KEYS_HEIGHT", "CHAIN_ID", "MSIG_PREFIX",
-                                   "MSIG_MEMBER_AUTH_HEIGHT")}
+                                   "MSIG_MEMBER_AUTH_HEIGHT", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER", "SIG_ML44_ONLY_RECIPIENTS")}
 MPOST = P.MSIG_MEMBER_AUTH_HEIGHT
 prot_members = sorted([SACC["address"], MM["address"]])
 create_account(multisig_address(1, prot_members), balance=10 ** 12)
@@ -297,6 +302,9 @@ if out:
     L = out["losses"]
     check("the switch says what it costs: mining, savings, messaging, forum — and Main's mining, a stake, a registration",
           len(L["slh"]) == 4 and "ML-DSA-44" in L["slh"][0] and L["back"] == [] and len(L["plain"]) == 1, L)
+    check("from SIG_EVERYWHERE_HEIGHT the switch costs nothing, and only a legacy claim stays ML-DSA-44 (before it: every identity kind)",
+          out["lossesAll"] == [] and out["kindsAll"] == ["legacy_claim"] and "register" in out["kindsPre"] and "duty" in out["kindsPre"],
+          [out["lossesAll"], out["kindsAll"], out["kindsPre"]])
 
 print("\nALL PASS — the wallet's multisig and auth transactions of every scheme validate in the node" if not fails
       else f"\nFAILED: {fails}")

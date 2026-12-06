@@ -88,7 +88,8 @@ helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"),
     fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_NAMES ="),
     fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeFee"),
-    fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("createTxid"), fn_src("finalizeTransaction"),
+    fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("createTxid"), fn_src("sigEverywhereLive"), fn_src("ml44OnlyKinds"),
+    fn_src("finalizeTransaction"),
 ])
 helpers = helpers + "\nconst __CUR__ = " + json.dumps(fn_src("currentFeeRaw", True)) + ";"
 js = r"""

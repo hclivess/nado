@@ -273,7 +273,7 @@ def probe_block_hash_signed(peer, height, port=9173, timeout=6, tip_hint=0, self
             return h, 0                                   # stale view: count the claim, weigh it nothing
         from ops.auth_ops import key_authorized
         from ops.block_ops import hash_attest_message
-        from signatures import verify as _ver
+        from signatures import verify_with_key as _ver     # the key's own scheme (EVERY SCHEME FOR EVERY SURFACE)
         if addr and pk and sig and key_authorized(pk, addr) \
                 and _ver(signed=sig, public_key=pk, message=hash_attest_message(int(height), h, as_of)):
             from ops.account_ops import get_bonded_registry

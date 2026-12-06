@@ -324,8 +324,16 @@ function schemeFee(alg, fee) {
 // Surfaces the chain verifies with ML-DSA-44 only (protocol SIG_ML44_ONLY_RECIPIENTS: mining and its stake, messaging,
 // legacy claims — and forum sign-in): an account of another scheme is told so instead of signing something no node
 // will accept. (Auth configs and multisig membership take every offered scheme from SIG_SCHEME_KEYS_HEIGHT.)
+// EVERY SCHEME FOR EVERY SURFACE (protocol SIG_EVERYWHERE_HEIGHT, issue #219 — operator 2026-12-06: "you added multiple
+// schemes into the system and have not pulled them through the system?"): from that height an account of any offered
+// scheme mines, stakes, sends encrypted messages and signs in to the forum; only a legacy claim stays ML-DSA-44.
+function sigEverywhereLive() {
+  const h = Number(P.SIG_EVERYWHERE_HEIGHT);
+  return Number.isFinite(h) && state.latest != null && state.latest >= h;
+}
+function ml44OnlyKinds() { return sigEverywhereLive() ? (P.SIG_ML44_ONLY_AFTER || ["legacy_claim"]) : (P.SIG_ML44_ONLY_RECIPIENTS || []); }
 function ml44Only(w, what) {
-  if (schemeOf(w) === SIG_ML44) return false;
+  if (schemeOf(w) === SIG_ML44 || sigEverywhereLive()) return false;
   log("warn", i18("sig.ml44Only", "{what} needs an ML-DSA-44 account — this one signs with {s}. Switch to your Main account for it.",
     { what, s: SIG_NAMES[schemeOf(w)] || schemeOf(w) }));
   return true;
@@ -470,7 +478,8 @@ async function addAccount() {
   alg = await uiChoose({
     title: i18("sig.pickTitle", "Signature scheme for the new account"),
     body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme.")
-      + " " + i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography."),
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee.")
+        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
     choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a],
       note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
         : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
@@ -751,7 +760,7 @@ function createTxid(body) {
 function finalizeTransaction(draft, key, fee) {
   const privHex = typeof key === "string" ? key : key.privateKey;
   const alg = typeof key === "string" ? undefined : key.alg;
-  if (alg && (P.SIG_ML44_ONLY_RECIPIENTS || []).includes(draft.recipient))
+  if (alg && ml44OnlyKinds().includes(draft.recipient))
     throw new Error(i18("sig.ml44Only", "{what} needs an ML-DSA-44 account — this one signs with {s}. Switch to your Main account for it.",
       { what: draft.recipient, s: SIG_NAMES[alg] || alg }));
   const body = alg ? { ...draft, alg, fee: schemeFee(alg, fee) } : { ...draft, fee }; // fee is part of the signed body
@@ -3604,7 +3613,7 @@ function schemeChoices(current) {
 }
 // What the account would lose by signing with `to`, as lines for the confirm dialog. Pure: tests pin it.
 function schemeSwitchLosses(to, acc, isMain) {
-  if (to === SIG_ML44) return [];
+  if (to === SIG_ML44 || sigEverywhereLive()) return [];     // every surface takes every scheme from the height
   const out = [i18("sig.loseList", "A key of this scheme cannot mine, stake in savings, send encrypted messages or sign in to the forum — those need ML-DSA-44. Switching back is the same button.")];
   if (isMain) out.push(i18("sig.loseMain", "This is your Main account, the one that mines: mining stops on it until you switch back."));
   if (acc && Number(acc.bonded || 0) > 0) out.push(i18("sig.loseBond", "Your savings stake stays yours, but you cannot add to it or unbond it until you switch back."));
@@ -3616,7 +3625,8 @@ async function authSchemeStart() {
   const cur = state.authAcct.signerAlg || schemeOf(state.wallet);
   const to = await uiChoose({ title: i18("sig.switchTitle", "Change the signature scheme"),
     body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur })
-      + " " + i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography."),
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee.")
+        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
     choices: schemeChoices(cur), confirmText: i18("sig.switchNext", "Next") });
   if (to == null) return;
   const acc = await getAccount(state.authAcct.address);
@@ -4644,7 +4654,7 @@ if (typeof document !== "undefined") {
 async function startMining() {
   if (!state.wallet) return;
   if (state.starting || state.mining) return;   // idempotency guard: a start is already in flight
-  // a validator identity signs blocks and attestations with ML-DSA-44 (protocol SIG_ML44_ONLY_RECIPIENTS)
+  // below SIG_EVERYWHERE_HEIGHT a validator identity signs blocks and attestations with ML-DSA-44 only; from it, any scheme
   if (ml44Only(state.wallet, i18("sig.whatMining", "Mining"))) return;
   // gen 25: Start does NOT arm an attestation prompt — only the explicit Register / Renew / hardware buttons do
   // (user 2026-09-07: "the attestation window should only pop up after one clicks register").
@@ -5392,7 +5402,7 @@ async function resumePendingForumLogin() {
     uiAlert(i18("forum.badOrigin", "Ignored a sign-in request for an unrecognised site.") + " (" + req.forum + ")");
     return;
   }
-  if (ml44Only(state.wallet, i18("sig.whatForum", "Forum sign-in"))) return;   // forum/server.py verifies ML-DSA-44
+  if (ml44Only(state.wallet, i18("sig.whatForum", "Forum sign-in"))) return;   // (any scheme from SIG_EVERYWHERE_HEIGHT; forum/server.py verifies by the key)
   const okc = await uiConfirm({
     title: i18("forum.title", "Sign in to NADO Forum"),
     body: i18("forum.body", "Prove you own this wallet to sign in to {f} as {a}. This cannot move funds.",
@@ -5402,18 +5412,15 @@ async function resumePendingForumLogin() {
   if (!okc) return;
   try {
     const msg = blake2bHash([DOMAIN_FORUM_LOGIN, req.forum, state.wallet.address, req.nonce, req.issued], 32);
-    const { publicKey, secretKey } = ml_dsa44.keygen(hexToBytes(state.wallet.privateKey));
-    const mb = hexToBytes(msg);
-    let signature = null;
-    for (let i = 0; i < 8; i++) {                    // re-sign on the rare non-verifying hedge (see finalizeTransaction)
-      const sig = ml_dsa44.sign(secretKey, mb);
-      if (ml_dsa44.verify(publicKey, mb, sig)) { signature = bytesToHex(sig); break; }
-    }
-    if (!signature) throw new Error("could not produce a verifying signature");
+    // the account's CURRENT signer, in its own scheme (forum/server.py verifies by the key — EVERY SCHEME FOR EVERY
+    // SURFACE): it signed with the seed's ML-DSA-44 key always, which is not the key of an SLH-DSA account nor of one
+    // whose signing key was switched (#216), so neither could sign in
+    const ent = schemeSignEntry(state.wallet, hexToBytes(msg));
+    const signature = ent.signature;
     const form = document.createElement("form");
     form.method = "POST"; form.action = req.forum + "/api/sso_callback";
     for (const [n, v] of [["request_id", req.rid], ["address", state.wallet.address],
-                          ["public_key", state.wallet.publicKey], ["signature", signature]]) {
+                          ["public_key", ent.public_key], ["signature", signature]]) {
       const i = document.createElement("input"); i.type = "hidden"; i.name = n; i.value = v; form.appendChild(i);
     }
     document.body.appendChild(form);
@@ -10796,13 +10803,21 @@ function _lastTs(conv) { return conv.messages.length ? conv.messages[conv.messag
 
 function msgIdentity() {
   if (!MSG || !state.wallet || !state.wallet.privateKey) return null;
-  // the messaging key binds to the account through an ML-DSA-44 signature (msgkey, nado.py key_authorized)
-  if (schemeOf(state.wallet) !== SIG_ML44) return null;
-  if (!state._msgId || state._msgId.addr !== state.wallet.address) {
-    state._msgId = { addr: state.wallet.address, id: MSG.identity(state.wallet.privateKey) };  // per-account
+  // below SIG_EVERYWHERE_HEIGHT the messaging key binds to the account through an ML-DSA-44 signature only
+  if (schemeOf(state.wallet) !== SIG_ML44 && !sigEverywhereLive()) return null;
+  const w = state.wallet;
+  if (!state._msgId || state._msgId.addr !== w.address || state._msgId.pub !== w.publicKey) {
+    // EVERY SCHEME FOR EVERY SURFACE: envelopes and prekeys are signed by the account's CURRENT signer in its own scheme
+    // (nado.py verifies by the key) — the seed's ML-DSA-44 key was signed with before, which is not an SLH-DSA account's
+    // key nor a switched account's (#216), so their messages were refused
+    const signer = { publicKey: w.publicKey, sign: (m) => schemeSignEntry(w, m).signature };
+    state._msgId = { addr: w.address, pub: w.publicKey, id: MSG.identity(w.privateKey, signer) };  // per-account
   }
   return state._msgId.id;
 }
+// The messaging key to publish: hybrid ML-KEM-768 ‖ X25519 from SIG_EVERYWHERE_HEIGHT (issue #219 — a message is then
+// readable only by breaking both), the ML-KEM key alone before it (the chain refuses the longer key there)
+function msgWantKey(id) { return sigEverywhereLive() ? id.kemPubHybrid : id.kemPub; }
 function myPrimaryAlias() { return (state.myAliases && state.myAliases[0]) || null; }
 
 // Resolve a recipient's ML-KEM-768 messaging pubkey (hex). Prefers the ON-CHAIN key (bound to their identity
@@ -10824,7 +10839,8 @@ async function msgPublishPrekey() {
   if (state._msgPublished === state.wallet.address) return;
   try {
     const acc = await getAccount(state.wallet.address);
-    if (acc && acc.kem_pub === id.kemPub) { state._msgPublished = state.wallet.address; return; }  // already bound
+    const want = msgWantKey(id);
+    if (acc && acc.kem_pub === want) { state._msgPublished = state.wallet.address; return; }  // already bound
     // A brand-new wallet has no account on chain yet, and the relay refuses its tx ("Empty account"). Wait for the
     // first coins instead of submitting a tx that cannot land; the next call retries.
     if (!acc) return;
@@ -10832,10 +10848,13 @@ async function msgPublishPrekey() {
     // Only the FIRST messaging key is free; replacing a bound one pays the minimum fee (the node's SPAM_HARDEN_HEIGHT
     // rule: a free, repeatable msgkey was free spam). A chain still before that rule refuses a fee on msgkey, so a
     // refusal naming the fee is retried once at 0.
-    let out = await submitTransaction(buildMsgkeyTx(state.wallet, id.kemPub, targetBlock, nowSeconds(),
-                                                    acc.kem_pub ? MIN_TX_FEE : 0));
-    if (acc.kem_pub && out && out.data && !out.data.result && /fee must be 0/.test(String(out.data.message || "")))
-      out = await submitTransaction(buildMsgkeyTx(state.wallet, id.kemPub, targetBlock, nowSeconds(), 0));
+    // (the HYBRID UPGRADE is free too, once: our bound ML-KEM key with our X25519 key appended — every wallet makes it at
+    // the gate and nobody should pay for it; ops/transaction_ops._validate_msgkey)
+    const upgrade = acc.kem_pub && want.length === 2432 && acc.kem_pub.length === 2368 && want.startsWith(acc.kem_pub);
+    let out = await submitTransaction(buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(),
+                                                    acc.kem_pub && !upgrade ? MIN_TX_FEE : 0));
+    if (acc.kem_pub && !upgrade && out && out.data && !out.data.result && /fee must be 0/.test(String(out.data.message || "")))
+      out = await submitTransaction(buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(), 0));
     // Only an ACCEPTED submit counts: a refusal returns result:false without throwing, and marking it published
     // left a newly funded wallet unreachable by DM for the rest of the session.
     if (out && out.data && out.data.result) state._msgPublished = state.wallet.address;
@@ -10910,7 +10929,7 @@ async function msgPoll() {
     try { env = (await (await fetch(relayBase() + "/message?id=" + t.id, { cache: "no-store" })).json()).message; } catch { continue; }
     if (!env) continue;
     let pt = null;
-    if (env.v === 2) {                                            // ratchet: open against our sessions (commits state on success)
+    if (env.v === 2 || env.v === 3) {                            // ratchet (v3 = hybrid): open against our sessions (commits state on success)
       const st = msgSessLoad();
       const r = m.ratchetOpen(id, st, env, _nowSec());
       if (r) { msgSessSave(st); pt = r.pt; }

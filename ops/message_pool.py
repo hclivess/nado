@@ -39,6 +39,21 @@ PREKEY_MAX_BYTES  = 32 * 1024         # a prekey bundle (identity + signed preke
 # Messaging hashcash domain (client mirror: static/messaging.js).
 DOMAIN_MSG_POW = "msg-pow-v1"
 
+# EVERY SCHEME FOR EVERY SURFACE (protocol.py, issue #219): an envelope and a prekey bundle carry the sender's public key
+# and signature, sized for ML-DSA-44 under MSG_MAX_BYTES — an SLH-DSA signature alone (15,712 hex) is nearly the whole
+# 16 KiB, so an account of that scheme could never send. Each cap grows by exactly what the sender's scheme carries
+# beyond ML-DSA-44's key + signature (signatures.alg_of_key), so the body room is the same for every scheme.
+def witness_extra(public_key) -> int:
+    from signatures import alg_of_key
+    from protocol import SIG_SCHEME_SIZES
+    a = alg_of_key(public_key)
+    if a is None:
+        return 0
+    pk, sig, _ = SIG_SCHEME_SIZES[a]
+    base_pk, base_sig, _ = SIG_SCHEME_SIZES["mldsa44"]
+    return max(0, (pk + sig) - (base_pk + base_sig))
+
+
 _ENVELOPE_FIELDS = ("v", "sender", "public_key", "tag", "hdr", "nonce", "ct", "ts", "pow", "sig")
 _PREKEY_FIELDS   = ("address", "public_key", "ik_pub", "spk_pub", "spk_ts", "ts", "sig")
 
@@ -120,7 +135,7 @@ class MessagePool:
         if any(f not in env for f in _ENVELOPE_FIELDS):
             return False, "missing field", None
         size = _rough_size(env)
-        if size > self.max_bytes:
+        if size > self.max_bytes + witness_extra(env.get("public_key")):
             return False, "too big", None
         ts = env.get("ts")
         if not isinstance(ts, int):
@@ -185,7 +200,7 @@ class MessagePool:
         """Publish/replace an address's signed prekey bundle. Newest (by spk_ts/ts) wins."""
         if not isinstance(bundle, dict) or any(f not in bundle for f in _PREKEY_FIELDS):
             return False, "bad bundle"
-        if _rough_size(bundle) > PREKEY_MAX_BYTES:
+        if _rough_size(bundle) > PREKEY_MAX_BYTES + witness_extra(bundle.get("public_key")):
             return False, "too big"
         addr = bundle["address"]
         if not is_registered(addr):

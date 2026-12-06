@@ -8,7 +8,7 @@ from .account_ops import get_bonded_registry, get_open_registry, fetch_totals, g
 from config import get_timestamp_seconds, get_config, hostport
 from .data_ops import average, get_home, is_hex_hash
 from hashing import blake2b_hash_link, blake2b_hash
-from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex
+from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex, verify_with_key as _verify_with_key
 from .address_ops import make_address
 from . import kv_ops
 from . import segment_store
@@ -1182,15 +1182,19 @@ def verify_equivocation_proof(proof, judge_height=None) -> tuple:
         if judge_height is not None and judge_height >= 1 and bn < 1:
             return None
         for bh, sig in ((ha, proof.get("signature_a")), (hb, proof.get("signature_b"))):
-            if not sig or not _verify_message(signed=sig, public_key=pk,
-                                              message=_block_sig_message_fields(bn, parent, bh)):
+            # (the key's own scheme — EVERY SCHEME FOR EVERY SURFACE; key_valid_at below still binds it to its account
+            # under the judging height's rule, so below SIG_EVERYWHERE_HEIGHT only an ML-DSA-44 key convicts)
+            if not sig or not _verify_with_key(signed=sig, public_key=pk,
+                                               message=_block_sig_message_fields(bn, parent, bh)):
                 return None
         # ACCOUNT AUTHENTICATION: the offender is the account the key authorized AT THAT HEIGHT — named in
         # the proof when the key was a rotated-in authenticator (it no longer derives the address), else the
         # address the key derives. Either way key_valid_at answers from auth_history, so a rotated-away
         # key's past double-signs stay slashable and a key can never be pinned on an account it never held.
-        from ops.auth_ops import key_valid_at
-        offender = proof.get("offender") or make_address(pk)
+        from ops.auth_ops import key_valid_at, _key_alg
+        # (the address the key derives under ITS scheme from SIG_EVERYWHERE_HEIGHT, judged at the judging block — else a
+        # validator of another scheme could double-sign and never be convicted; ML-DSA-44 below the height, as before)
+        offender = proof.get("offender") or make_address(pk, alg=_key_alg(pk, judge_height))
         if not isinstance(offender, str) or not key_valid_at(pk, offender, bn, judge_height):
             return None
         return offender, bn
@@ -1198,12 +1202,13 @@ def verify_equivocation_proof(proof, judge_height=None) -> tuple:
         return None
 
 
-def sign_block(block, private_key, public_key):
+def sign_block(block, private_key, public_key, alg=None):
     """Attach the detached winner signature. Added AFTER block_hash (outside the preimage), so it does
-    NOT change the hash. Caller must only call this when it IS the winner (holds block_creator's key)."""
+    NOT change the hash. Caller must only call this when it IS the winner (holds block_creator's key).
+    `alg`: the key's scheme (None = ML-DSA-44) — verify_block_signature verifies under the scheme the key names."""
     block["block_signature"] = {
         "public_key": public_key,
-        "signature": _sign_message(private_key, block_signature_message(block)),
+        "signature": _sign_message(private_key, block_signature_message(block), alg=alg),
     }
     return block
 
@@ -1223,7 +1228,8 @@ def verify_block_signature(block) -> bool:
     from ops.auth_ops import key_authorized
     if not key_authorized(pubkey, block["block_creator"], height=block.get("block_number")):
         return False  # signer is not (a key that authorizes) the selected winner for this slot
-    return _verify_message(signed=signature, public_key=pubkey, message=block_signature_message(block))
+    # the key's own scheme (EVERY SCHEME FOR EVERY SURFACE): key_authorized above bound it to the winner under that scheme
+    return _verify_with_key(signed=signature, public_key=pubkey, message=block_signature_message(block))
 
 
 # --- authorization evidence: the node-side halves the pure commitment module cannot have -------------

@@ -249,14 +249,29 @@ def key_authorized(pubkey: str, address: str, height=None, acc=None) -> bool:
     address. Configured: it is an authenticator that alone satisfies the SIGNING policy."""
     if acc is None:
         acc = kv_ops.get_account(address) if P.AUTH_ACTIVE else None
+    # EVERY SCHEME FOR EVERY SURFACE (protocol.SIG_EVERYWHERE_HEIGHT): from the height the key is bound under the scheme
+    # IT names (signatures.alg_of_key) — the address it derives with its own alg, or a config's [alg, pubkey]. Below it
+    # an ML-DSA-44 key only, as before (a key of another scheme derived no such address and matched no bare key string).
+    # INVARIANT: every caller verifies the signature under the same scheme (signatures.verify_with_key).
+    alg = _key_alg(pubkey, height)
     if not P.AUTH_ACTIVE or not is_configured(acc):
         # ADDRESS_KEY_BIND_HEIGHT: deriving the address is not enough (its prefix is choosable) — the key must be
         # the one the account published. This is every block signature, status attestation and message login.
         from ops.address_ops import key_bound
-        return make_address(pubkey) == address and key_bound(address, pubkey, height, account=acc if P.AUTH_ACTIVE else None)
+        return make_address(pubkey, alg=alg) == address and key_bound(address, pubkey, height, account=acc if P.AUTH_ACTIVE else None)
     cfg = effective_config(address, acc, height)
-    i = signer_index(pubkey, address, cfg)
+    i = signer_index(pubkey, address, cfg, alg=alg)
     return i is not None and policy_satisfied(cfg["sign"], {i})
+
+
+def _key_alg(pubkey, height):
+    """The scheme a bare key is judged under at `height`: its own (signatures.alg_of_key) from SIG_EVERYWHERE_HEIGHT —
+    None for ML-DSA-44, as make_address and signer_index spell it — and ML-DSA-44 below the height."""
+    if not P.sig_everywhere(height):
+        return None
+    from signatures import alg_of_key
+    a = alg_of_key(pubkey)
+    return None if a in (None, P.SIG_DEFAULT) else a
 
 
 def key_valid_at(pubkey: str, address: str, height: int, judge_height=None) -> bool:
@@ -267,12 +282,14 @@ def key_valid_at(pubkey: str, address: str, height: int, judge_height=None) -> b
     # never the offence's own height — forged evidence could simply name an offence from before the gate. None (an
     # off-chain caller such as the watchtower) = judged under the rule.
     from ops.address_ops import key_bound
+    alg = _key_alg(pubkey, judge_height)                # EVERY SCHEME FOR EVERY SURFACE: follows the JUDGING block too
     if not P.AUTH_ACTIVE:
-        return make_address(pubkey) == address and key_bound(address, pubkey, judge_height)
+        return make_address(pubkey, alg=alg) == address and key_bound(address, pubkey, judge_height)
     rows = [r for r in kv_ops.auth_history(address) if r[0] <= int(height)]
     if not rows:
-        return make_address(pubkey) == address and key_bound(address, pubkey, judge_height)
-    return blake2b_hash(pubkey) in rows[-1][2]
+        return make_address(pubkey, alg=alg) == address and key_bound(address, pubkey, judge_height)
+    # a config key is stored as the bare string (ML-DSA-44) or [alg, pubkey] (key_digests hashes it as written)
+    return blake2b_hash(pubkey if alg is None else [alg, pubkey]) in rows[-1][2]
 
 
 # ---- the `auth` transaction ---------------------------------------------------------------------------

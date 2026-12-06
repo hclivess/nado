@@ -851,7 +851,7 @@ class CoreClient(threading.Thread):
                             if (not _peer_ahead
                                     and self.memserver.address == block_candidate["block_creator"]
                                     and block_candidate["block_number"] > self.last_signed_height):
-                                sign_block(block_candidate, self.memserver.private_key, self.memserver.public_key)
+                                sign_block(block_candidate, self.memserver.private_key, self.memserver.public_key, alg=self.memserver.keydict.get("alg"))
                                 self.last_signed_height = block_candidate["block_number"]
                             self.produce_block(block=block_candidate,
                                                remote=False,
@@ -5549,7 +5549,7 @@ class CoreClient(threading.Thread):
                                     "(invalid tx dropped); rebuilding + re-hashing")
                 block = self.rebuild_block(block)
                 if self.memserver.address == block["block_creator"]:
-                    sign_block(block, self.memserver.private_key, self.memserver.public_key)
+                    sign_block(block, self.memserver.private_key, self.memserver.public_key, alg=self.memserver.keydict.get("alg"))
                 verified_block = sort_list_dict(block["block_transactions"])
 
             self.incorporate_block(block=block, sorted_transactions=verified_block)

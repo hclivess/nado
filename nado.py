@@ -38,7 +38,7 @@ from loops.peer_loop import PeerClient
 from memserver import MemServer
 from ops.account_ops import get_account, fetch_totals, get_bonded_registry, get_hard_finality as _ghf, get_finalized_height
 from ops.address_ops import is_address
-from signatures import (verify as _mldsa_verify, unhex as _mldsa_unhex,
+from signatures import (unhex as _mldsa_unhex, verify_with_key as _verify_with_key,
                         backend_name as _pq_backend_name,
                         backend_degraded_reason as _pq_backend_reason)
 from ops.mining_ops import total_shares
@@ -1017,7 +1017,8 @@ async def hash_attest(request):
         from signatures import sign as _sig
         resp = {"height": h, "block_hash": bh, "as_of": as_of, "address": memserver.address,
                 "public_key": memserver.keydict["public_key"],
-                "signature": _sig(memserver.private_key, hash_attest_message(h, bh, as_of))}
+                # signed under the node key's own scheme (EVERY SCHEME FOR EVERY SURFACE): peer_ops verifies by the key
+                "signature": _sig(memserver.private_key, hash_attest_message(h, bh, as_of), alg=memserver.keydict.get("alg"))}
         while len(_HASH_ATTEST_CACHE) >= 512:          # evict the OLDEST entry, not the whole cache
             _HASH_ATTEST_CACHE.pop(next(iter(_HASH_ATTEST_CACHE)))
         _HASH_ATTEST_CACHE[h] = (as_of, resp)
@@ -3018,8 +3019,9 @@ def _msg_verify_sig(public_key, sender, env):
         from ops.auth_ops import key_authorized
         if not public_key or not key_authorized(public_key, sender):
             return False
-        return _mldsa_verify(signed=env.get("sig", ""), public_key=public_key,
-                             message=_mldsa_unhex(signing_digest(env)))
+        # the key's own scheme (EVERY SCHEME FOR EVERY SURFACE): key_authorized bound it to the sender under it
+        return _verify_with_key(signed=env.get("sig", ""), public_key=public_key,
+                                message=_mldsa_unhex(signing_digest(env)))
     except Exception:
         return False
 
@@ -3032,8 +3034,8 @@ def _prekey_verify_sig(public_key, address, bundle):
         from ops.auth_ops import key_authorized
         if not public_key or not key_authorized(public_key, address):
             return False
-        return _mldsa_verify(signed=bundle.get("sig", ""), public_key=public_key,
-                             message=_mldsa_unhex(prekey_signing_digest(bundle)))
+        return _verify_with_key(signed=bundle.get("sig", ""), public_key=public_key,
+                                message=_mldsa_unhex(prekey_signing_digest(bundle)))
     except Exception:
         return False
 

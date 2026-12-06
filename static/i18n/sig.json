@@ -30,7 +30,8 @@
   "sig.whatMsg": "المراسلة",
   "sig.when": "يسري",
   "sig.whenNow": "فور دخول التغيير في كتلة (نحو دقيقة)",
-  "sig.whenProt": "فورًا بعبارة الاسترداد، أو بعد يوم من دونها"
+  "sig.whenProt": "فورًا بعبارة الاسترداد، أو بعد يوم من دونها",
+  "sig.tipAll": "كل نظام يعدّن ويدّخر ويرسل الرسائل ويسجّل الدخول. يعتمد SLH-DSA على التجزئة: يصمد حتى لو كُسر تشفير الشبكات، مقابل ثلاثة أضعاف الرسوم."
  },
  "cs": {
   "sig.from": "Nyní podepisuje",
@@ -63,7 +64,8 @@
   "sig.whatMsg": "Zprávy",
   "sig.when": "Platí",
   "sig.whenNow": "jakmile změna dorazí do bloku (asi minuta)",
-  "sig.whenProt": "ihned s frází pro obnovu, bez ní za den"
+  "sig.whenProt": "ihned s frází pro obnovu, bez ní za den",
+  "sig.tipAll": "Každé schéma těží, spoří, posílá zprávy a přihlašuje se. SLH-DSA je založené na hašování: přežije prolomení mřížkové kryptografie, za trojnásobný poplatek."
  },
  "de": {
   "sig.from": "Signiert jetzt mit",
@@ -96,7 +98,8 @@
   "sig.whatMsg": "Nachrichten",
   "sig.when": "Wirksam",
   "sig.whenNow": "sobald die Änderung in einem Block ist (etwa eine Minute)",
-  "sig.whenProt": "sofort mit deiner Wiederherstellungsphrase, ohne sie nach einem Tag"
+  "sig.whenProt": "sofort mit deiner Wiederherstellungsphrase, ohne sie nach einem Tag",
+  "sig.tipAll": "Jedes Schema schürft, spart, schreibt Nachrichten und meldet sich an. SLH-DSA beruht auf Hashfunktionen: Es übersteht einen Bruch der Gitterkryptografie, zur dreifachen Gebühr."
  },
  "en": {
   "sig.from": "Signs with now",
@@ -129,7 +132,8 @@
   "sig.whatMsg": "Messaging",
   "sig.when": "Takes effect",
   "sig.whenNow": "as soon as the change lands (about a minute)",
-  "sig.whenProt": "at once with your recovery phrase, or in a day without it"
+  "sig.whenProt": "at once with your recovery phrase, or in a day without it",
+  "sig.tipAll": "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee."
  },
  "es": {
   "sig.from": "Firma ahora con",
@@ -162,7 +166,8 @@
   "sig.whatMsg": "La mensajería",
   "sig.when": "Se aplica",
   "sig.whenNow": "en cuanto el cambio entre en un bloque (alrededor de un minuto)",
-  "sig.whenProt": "al instante con tu frase de recuperación, o en un día sin ella"
+  "sig.whenProt": "al instante con tu frase de recuperación, o en un día sin ella",
+  "sig.tipAll": "Todos los esquemas minan, ahorran, envían mensajes e inician sesión. SLH-DSA se basa en hashes: resiste la ruptura de la criptografía de retículos, con el triple de comisión."
  },
  "fr": {
   "sig.from": "Signe maintenant avec",
@@ -195,7 +200,8 @@
   "sig.whatMsg": "La messagerie",
   "sig.when": "Prend effet",
   "sig.whenNow": "dès que le changement entre dans un bloc (environ une minute)",
-  "sig.whenProt": "immédiatement avec votre phrase de récupération, ou dans un jour sans elle"
+  "sig.whenProt": "immédiatement avec votre phrase de récupération, ou dans un jour sans elle",
+  "sig.tipAll": "Chaque schéma mine, épargne, envoie des messages et se connecte. SLH-DSA repose sur le hachage : il résiste à une rupture de la cryptographie sur réseaux euclidiens, pour trois fois les frais."
  },
  "hi": {
   "sig.from": "अभी हस्ताक्षर करती है",
@@ -228,7 +234,8 @@
   "sig.whatMsg": "मैसेजिंग",
   "sig.when": "लागू होगा",
   "sig.whenNow": "जैसे ही बदलाव ब्लॉक में आए (लगभग एक मिनट)",
-  "sig.whenProt": "रिकवरी वाक्यांश के साथ तुरंत, उसके बिना एक दिन में"
+  "sig.whenProt": "रिकवरी वाक्यांश के साथ तुरंत, उसके बिना एक दिन में",
+  "sig.tipAll": "हर योजना माइनिंग, बचत, संदेश और साइन-इन कर सकती है। SLH-DSA हैश-आधारित है: लैटिस क्रिप्टोग्राफ़ी टूटने पर भी सुरक्षित रहती है, तीन गुना शुल्क पर।"
  },
  "id": {
   "sig.from": "Menandatangani sekarang dengan",
@@ -261,7 +268,8 @@
   "sig.whatMsg": "Pesan",
   "sig.when": "Berlaku",
   "sig.whenNow": "segera setelah perubahan masuk ke blok (sekitar satu menit)",
-  "sig.whenProt": "langsung dengan frasa pemulihan Anda, atau dalam sehari tanpanya"
+  "sig.whenProt": "langsung dengan frasa pemulihan Anda, atau dalam sehari tanpanya",
+  "sig.tipAll": "Setiap skema bisa menambang, menabung, mengirim pesan, dan masuk. SLH-DSA berbasis hash: tetap aman meski kriptografi kisi dibobol, dengan biaya tiga kali lipat."
  },
  "it": {
   "sig.from": "Firma ora con",
@@ -294,7 +302,8 @@
   "sig.whatMsg": "La messaggistica",
   "sig.when": "Ha effetto",
   "sig.whenNow": "appena la modifica entra in un blocco (circa un minuto)",
-  "sig.whenProt": "subito con la tua frase di recupero, o tra un giorno senza"
+  "sig.whenProt": "subito con la tua frase di recupero, o tra un giorno senza",
+  "sig.tipAll": "Ogni schema mina, risparmia, invia messaggi e accede. SLH-DSA è basato su hash: resiste a una rottura della crittografia a reticoli, al triplo della commissione."
  },
  "ja": {
   "sig.from": "現在の署名方式",
@@ -327,7 +336,8 @@
   "sig.whatMsg": "メッセージ",
   "sig.when": "反映",
   "sig.whenNow": "変更がブロックに入りしだい（約1分）",
-  "sig.whenProt": "リカバリーフレーズがあれば即時、なければ1日後"
+  "sig.whenProt": "リカバリーフレーズがあれば即時、なければ1日後",
+  "sig.tipAll": "どの方式でもマイニング、預け入れ、メッセージ、サインインができます。SLH-DSA はハッシュベースで、格子暗号が破られても安全です。手数料は3倍です。"
  },
  "ko": {
   "sig.from": "현재 서명 방식",
@@ -360,7 +370,8 @@
   "sig.whatMsg": "메시지",
   "sig.when": "적용 시점",
   "sig.whenNow": "변경이 블록에 들어가는 즉시(약 1분)",
-  "sig.whenProt": "복구 문구가 있으면 즉시, 없으면 하루 뒤"
+  "sig.whenProt": "복구 문구가 있으면 즉시, 없으면 하루 뒤",
+  "sig.tipAll": "모든 방식으로 채굴, 저축, 메시지, 로그인이 가능합니다. SLH-DSA는 해시 기반이라 격자 암호가 깨져도 안전하며, 수수료는 3배입니다."
  },
  "pl": {
   "sig.from": "Podpisuje teraz",
@@ -393,7 +404,8 @@
   "sig.whatMsg": "Wiadomości",
   "sig.when": "Wchodzi w życie",
   "sig.whenNow": "gdy tylko zmiana trafi do bloku (około minuty)",
-  "sig.whenProt": "od razu z frazą odzyskiwania albo po dniu bez niej"
+  "sig.whenProt": "od razu z frazą odzyskiwania albo po dniu bez niej",
+  "sig.tipAll": "Każdy schemat kopie, oszczędza, wysyła wiadomości i loguje się. SLH-DSA opiera się na haszowaniu: przetrwa złamanie kryptografii kratowej, za trzykrotną opłatę."
  },
  "pt": {
   "sig.from": "Assina agora com",
@@ -426,7 +438,8 @@
   "sig.whatMsg": "As mensagens",
   "sig.when": "Entra em vigor",
   "sig.whenNow": "assim que a mudança entrar num bloco (cerca de um minuto)",
-  "sig.whenProt": "de imediato com sua frase de recuperação, ou em um dia sem ela"
+  "sig.whenProt": "de imediato com sua frase de recuperação, ou em um dia sem ela",
+  "sig.tipAll": "Todos os esquemas mineram, poupam, enviam mensagens e iniciam sessão. O SLH-DSA baseia-se em hashes: resiste à quebra da criptografia de reticulados, pelo triplo da taxa."
  },
  "ru": {
   "sig.from": "Подписывает сейчас",
@@ -459,7 +472,8 @@
   "sig.whatMsg": "Сообщения",
   "sig.when": "Вступает в силу",
   "sig.whenNow": "как только изменение попадёт в блок (около минуты)",
-  "sig.whenProt": "сразу с фразой восстановления или через день без неё"
+  "sig.whenProt": "сразу с фразой восстановления или через день без неё",
+  "sig.tipAll": "Любая схема майнит, копит, отправляет сообщения и входит в форум. SLH-DSA основана на хешах: она выдержит взлом решёточной криптографии, за тройную комиссию."
  },
  "tr": {
   "sig.from": "Şu an imzaladığı şema",
@@ -492,7 +506,8 @@
   "sig.whatMsg": "Mesajlaşma",
   "sig.when": "Geçerlilik",
   "sig.whenNow": "değişiklik bir bloğa girer girmez (yaklaşık bir dakika)",
-  "sig.whenProt": "kurtarma ifadesiyle hemen, onsuz bir gün sonra"
+  "sig.whenProt": "kurtarma ifadesiyle hemen, onsuz bir gün sonra",
+  "sig.tipAll": "Her şema madencilik yapar, birikim yapar, mesaj gönderir ve oturum açar. SLH-DSA özet tabanlıdır: kafes kriptografisi kırılsa bile dayanır, üç kat ücretle."
  },
  "vi": {
   "sig.from": "Hiện ký bằng",
@@ -525,7 +540,8 @@
   "sig.whatMsg": "Nhắn tin",
   "sig.when": "Có hiệu lực",
   "sig.whenNow": "ngay khi thay đổi vào khối (khoảng một phút)",
-  "sig.whenProt": "ngay lập tức với cụm từ khôi phục, hoặc sau một ngày nếu không có"
+  "sig.whenProt": "ngay lập tức với cụm từ khôi phục, hoặc sau một ngày nếu không có",
+  "sig.tipAll": "Mọi lược đồ đều đào, tiết kiệm, nhắn tin và đăng nhập được. SLH-DSA dựa trên hàm băm: vẫn an toàn nếu mật mã lưới bị phá, với phí gấp ba."
  },
  "zh": {
   "sig.from": "当前签名方案",
@@ -558,6 +574,7 @@
   "sig.whatMsg": "消息",
   "sig.when": "生效时间",
   "sig.whenNow": "变更进入区块后（约一分钟）",
-  "sig.whenProt": "使用恢复短语立即生效，不使用则一天后生效"
+  "sig.whenProt": "使用恢复短语立即生效，不使用则一天后生效",
+  "sig.tipAll": "每种方案都能挖矿、储蓄、发消息和登录。SLH-DSA 基于哈希：即使格密码被攻破也依然安全，手续费为三倍。"
  }
 }

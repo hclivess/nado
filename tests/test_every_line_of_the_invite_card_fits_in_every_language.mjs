@@ -96,7 +96,7 @@ try {
 } catch (e) {
   check("the walk ran", false, String(e && e.stack || e));
 } finally {
-  try { process.kill(-chrome.pid, "SIGKILL"); } catch (e) {}
+  try { chrome && process.kill(-chrome.pid, "SIGKILL"); } catch (e) {}
   await sleep(300); rmSync(PROFILE, { recursive: true, force: true });
 }
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
