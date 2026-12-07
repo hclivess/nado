@@ -531,6 +531,36 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </details>
   </div>
 
+  <!-- EARN BY POSTING (issue #218, doc/pay-per-post.md): post about NADO with your personal code, paste the link, get paid
+       NADO from the pay-per-post pool (scripts/posts_server.py at posts.nadochain.com). Hidden while the judge is
+       unreachable. -->
+  <div id="earnCard" class="card hidden" data-tab="wallet">
+    <h2 data-i18n="earn.title">Earn by posting</h2>
+    <p class="small dim" id="earnDeal"></p>
+    <label class="small" data-i18n="earn.codeLbl">Your code — put it in every post</label>
+    <div class="addr-box"><span class="a" id="earnCode">—</span>
+      <button class="copy" data-copy="earnCode" data-i18n="btn.copy">Copy</button></div>
+    <label class="small mt" for="earnText" data-i18n="earn.textLbl">A post, ready to go (change it as you like — keep the code)</label>
+    <textarea id="earnText" rows="3" spellcheck="false"></textarea>
+    <div class="row mt" id="earnShare"></div>
+    <div class="small faint mt" id="earnWhere"></div>
+    <label class="small mt" for="earnUrl" data-i18n="earn.urlLbl">Link to your post</label>
+    <div class="row">
+      <input id="earnUrl" placeholder="https://t.me/… · https://bsky.app/…" autocomplete="off" inputmode="url" />
+      <button id="btnEarnSubmit" class="primary" style="flex:0 0 auto" data-i18n="earn.submit">Get paid</button>
+    </div>
+    <div id="earnMsg" class="small mt faint"></div>
+    <details class="disc mt" id="earnMineWrap">
+      <summary><span><span data-i18n="earn.mine">Your posts</span> <span id="earnMineCount" class="faint"></span></span></summary>
+      <div id="earnMine" class="ex-rows mt"></div>
+    </details>
+    <details class="disc" id="earnBoardWrap">
+      <summary><span data-i18n="earn.board">This week's leaderboard</span></summary>
+      <div id="earnBoard" class="ex-rows mt"></div>
+    </details>
+    <div class="small faint mt" id="earnPool"></div>
+  </div>
+
   <!-- LANE SPLIT -->
   <div id="lanesCard" class="card hidden" data-tab="wallet">
     <h2 data-i18n="lanes.title">Selection lanes</h2>

@@ -1,0 +1,22 @@
+# NADO pay-per-post judge (scripts/posts_server.py; issue #218, doc/pay-per-post.md). A TEMPLATE — see
+# nado-bet-oracle.service. Behind posts.nadochain.com (website/nginx-posts.nadochain.com.conf). Its own process, not the
+# node's: it reads posts through the platforms' official public interfaces and pays verified ones from its OWN key, which
+# it generates beside its state on first start (@HOME@/nado/private/posts/posts_key.json — never a user's or the node's
+# key). The operator loads the pool by sending NADO to the address GET /posts/info shows, and tunes posts_config.json.
+[Unit]
+Description=NADO pay-per-post judge (posts.nadochain.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+WorkingDirectory=@REPO@
+Environment=HOME=@HOME@
+ExecStart=@REPO@/nado_venv/bin/python @REPO@/scripts/posts_server.py --port 9178 --data @HOME@/nado/private/posts
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

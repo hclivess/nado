@@ -272,6 +272,7 @@ a { color: var(--accent-2); }
 /* inline form-result messages */
 .msg-ok { color: var(--accent); }
 .msg-err { color: var(--danger); }
+.ex-row.mine { font-weight: 600; }   /* your own row on the pay-per-post leaderboard */
 
 /* payment-request banner (reuses the .hint ⓘ convention) on the Send tab */
 .hint-banner {
