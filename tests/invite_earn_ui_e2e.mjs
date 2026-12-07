@@ -5,6 +5,8 @@
  *
  *   - a referral link's landing (?ref=<referrer>) is remembered for the first registration and scrubbed from the URL;
  *   - ONE card, "Invite & earn", carries your link (posts.nadochain.com/r/<you>); the per-post card is gone;
+ *   - ONE link: your sticker (the offer, while stock lasts, its QR, your link) with Save image / Print / Change design, and
+ *     a gift only as an option ON that link (one reusable invite_lock) — no second link, no one-person invite;
  *   - the two-sided reward first and biggest, one big share button plus chips, stat tiles, the week's progress toward
  *     the cap with its reset, milestone badges (reached ones lit, the next named), the open leaderboard with medals, your
  *     row and rank, and social proof. SHOTS=<dir> also writes the card's screenshots (desktop, phone).
@@ -57,6 +59,7 @@ function answer(u) {
     share: [1, 10], window_epochs: 7200, tree: { active: true, from_height: 487500, depth: 11, first: 1024, scale: 10240 }, downline: [], claimed_gift: false };
   if (/\/invites\?/.test(u)) return { invites: {}, tip: 600000 };
   if (/\/get_account\?/.test(u)) return { address: ME, balance: 50 * NADO, public_key: PUB_HEX, registered: 1 };
+  if (/\/submit_transaction/.test(u)) return { result: true, message: "Success" };
   return null;
 }
 const MIME = { js: "application/javascript", mjs: "application/javascript", css: "text/css", html: "text/html", json: "application/json",
@@ -81,6 +84,8 @@ const clickBtn = (scope, label) => evl(`(() => { const b = [...document.querySel
 const modalOk = () => evl(`(() => { const b = document.querySelector(".modal-backdrop:not(.hidden) .modal-ok"); if (b) b.click(); return !!b; })()`);
 const modalRows = () => evl(`[...document.querySelectorAll(".modal-backdrop:not(.hidden) .modal-row")].map((r) => r.textContent).join(" | ")`);
 
+const submitted = [];
+const sticker = () => evl(`decodeURIComponent((document.getElementById("earnSticker").getAttribute("src") || "").replace(/^data:image\\/svg\\+xml;charset=utf-8,/, ""))`);
 let fails = 0;
 async function scenario(name, fn) {
   try { await fn(); console.log("PASS  " + name); }
@@ -98,7 +103,11 @@ try {
     const d = JSON.parse(m.data);
     if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); }
     if (d.method === "Fetch.requestPaused") {
-      const u = d.params.request.url;
+      const u = d.params.request.url, rq = d.params.request;
+      if (/\/submit_transaction/.test(u)) {
+        const raw = rq.postData || (rq.postDataEntries || []).map((e) => Buffer.from(e.bytes || "", "base64").toString()).join("");
+        try { submitted.push(JSON.parse(raw)); } catch { submitted.push({}); }
+      }
       const f = local(u), body = f ? null : answer(u);
       if (!f && body == null) { await send("Fetch.continueRequest", { requestId: d.params.requestId }, d.sessionId); return; }
       const [bytes, type] = f || [JSON.stringify(body), "application/json"];
@@ -114,7 +123,7 @@ try {
     localStorage.setItem("nado_miner_relay", ${JSON.stringify(new URL(URL0).origin)}); } catch (e) {}` });
   const origin = new URL(URL0).origin;
   await send("Fetch.enable", { patterns: [origin + "/", origin + "/?*", origin + "/wallet*", origin + "/static/*", origin + "/protocol.js*",
-    "*posts.nadochain.com/*", "*/referrals?*", "*/invites?*", "*/get_account?*"].map((urlPattern) => ({ urlPattern })) });
+    "*posts.nadochain.com/*", "*/referrals?*", "*/invites?*", "*/get_account?*", "*/submit_transaction*"].map((urlPattern) => ({ urlPattern })) });
   await send("Page.navigate", { url: URL0 + "?ref=" + R });
   await sleep(9000);
   await evl(`(document.querySelector('[data-tabbtn="wallet"]') || {click(){}}).click()`);
@@ -162,6 +171,38 @@ try {
   });
   await scenario("social proof: how many joined through links and what was paid", async () => {
     assert(/37 people have joined through a link · 185 NADO paid out/.test(await text("#earnProof")), "proof: " + (await text("#earnProof")));
+  });
+  await scenario("ONE link: no second link box, no one-person invite, no expiry picker anywhere on the card", async () => {
+    const gone = await evl(`["inviteLinkBox", "inviteLinkText", "inviteSticker", "inviteDays", "btnInviteSticker", "btnInviteShare"].filter((id) => document.getElementById(id))`);
+    assert(!gone.length, "still on the page: " + gone.join());
+  });
+  await scenario("your sticker is shown: the offer (+2.5, while stock lasts), its QR, and your one link printed on it", async () => {
+    // (the card isolates numbers and Latin runs with U+2066..U+2069 so they read right in right-to-left languages)
+    const svg = (await until(async () => { const v = await sticker(); return v.includes("<svg") ? v : ""; }) || "").replace(/[\u2066-\u2069]/g, "");
+    assert(svg && svg.includes("Scan for 2.5 NADO") && svg.includes("stock lasts"), "offer: " + (svg || "").slice(0, 200));
+    assert(svg.includes("posts.nadochain.com/r/") && svg.includes(ME), "the link printed on it is not the one link");
+    // the QR is one crisp-edged path of modules (stickerQrPath): a long one means a real code was drawn
+    const qrPath = (svg.match(/<path d="([^"]+)" fill="#000" shape-rendering="crispEdges"/) || [])[1] || "";
+    assert(qrPath.length > 2000, "no QR on the sticker (" + qrPath.length + ")");
+    const b = await evl(`["btnEarnSaveImg", "btnEarnPrint", "btnEarnDesign"].map((id) => !!document.getElementById(id) && document.getElementById(id).textContent.trim()).join("|")`);
+    assert(b === "Save image|Print|Change design", "buttons: " + b);
+  });
+  await scenario("Change design redraws your sticker in the next design", async () => {
+    const before = await sticker();
+    await evl(`document.getElementById("btnEarnDesign").click()`);
+    const after = await until(async () => { const v = await sticker(); return v && v !== before ? v : ""; });
+    assert(after, "the sticker did not change");
+  });
+  await scenario("a gift is an OPTION on the same link: amount × people → one reusable invite_lock, nothing else to share", async () => {
+    await evl(`document.getElementById("inviteCreate").open = true`);
+    assert(await evl(`!document.getElementById("inviteCreate").classList.contains("hidden")`), "the gift option is hidden");
+    await evl(`document.getElementById("inviteAmount").value = "1"; document.getElementById("inviteClaims").value = "3"; document.getElementById("btnInviteCreate").click()`);
+    const rows = await until(async () => evl(`[...document.querySelectorAll(".modal-backdrop:not(.hidden) .modal-row")].map((r) => r.textContent).join(" | ")`));
+    assert(/1 NADO/.test(rows) && /3/.test(rows), "confirm: " + rows);
+    await evl(`document.querySelector(".modal-backdrop:not(.hidden) .modal-ok").click()`);
+    const tx = await until(() => submitted.find((t) => t && t.recipient === "invite_lock"));
+    assert(tx && Number(tx.amount) === 3 * NADO && tx.data && tx.data.gift === NADO && tx.data.claims === 3 && tx.data.key, "tx: " + JSON.stringify(tx || {}).slice(0, 200));
+    assert(/your link/.test(await text("#inviteMsg")), "msg: " + (await text("#inviteMsg")));
   });
   if (process.env.SHOTS) {
     for (const [w, h, name] of [[1200, 1000, "desktop"], [390, 844, "phone"]]) {

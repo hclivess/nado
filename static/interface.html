@@ -507,6 +507,15 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <label class="small" data-i18n="earn.linkLbl">Your link — share it anywhere</label>
       <div class="addr-box"><span class="a" id="earnLink">—</span>
         <button class="copy" data-copy="earnLink" data-i18n="btn.copy">Copy</button></div>
+      <!-- YOUR STICKER, the picture a share carries (your chosen design, its QR on your link) -->
+      <div class="ie-sticker mt">
+        <img id="earnSticker" alt="" />
+        <div class="ie-sticker-actions">
+          <button id="btnEarnSaveImg" class="ghost" data-i18n="earn.saveImg">Save image</button>
+          <button id="btnEarnPrint" class="ghost" data-i18n="invite.printNow">Print</button>
+          <button id="btnEarnDesign" class="ghost" data-i18n="earn.design">Change design</button>
+        </div>
+      </div>
       <button id="btnEarnShare" class="primary mt ie-share" data-i18n="earn.shareBtn">Share your link</button>
       <div class="ie-chips mt" id="earnShare"></div>
       <div class="stat-grid ie-stats mt">
@@ -524,37 +533,22 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <div id="earnBoard" class="ex-rows"></div>
       <div class="small faint mt ie-proof" id="earnProof"></div>
     </div>
+    <!-- A GIFT ON THE SAME LINK (optional): a reusable gift (protocol.py "THE REFERRAL TREE") — each friend who joins through
+         your one link also receives it from you, on top of the faucet's half. Never a second link. -->
+    <details class="disc mt hidden" id="inviteCreate">
+      <summary><span data-i18n="earn.giftSum">Add a gift for each friend (optional)</span></summary>
+      <p class="small dim" data-i18n="earn.giftNote">Each friend who joins through your link also gets this from you, on top of the faucet's share. It is set aside from your balance now; take back what is left any time.</p>
+      <div class="row">
+        <div style="flex:1"><label class="small" for="inviteAmount" data-i18n="invite.giftEach">Gift for each person</label>
+          <input id="inviteAmount" placeholder="1" inputmode="decimal" autocomplete="off" /></div>
+        <div style="flex:1"><label class="small" for="inviteClaims" data-i18n="invite.people">People</label>
+          <input id="inviteClaims" type="number" min="1" value="10" inputmode="numeric" /></div>
+      </div>
+      <button id="btnInviteCreate" class="primary mt" style="width:100%" data-i18n="earn.giftBtn">Add the gift to my link</button>
+      <div id="inviteMsg" class="small mt faint"></div>
+    </details>
     <p class="small dim" id="inviteDeal"></p>
     <p class="small faint hidden" id="inviteTree"></p>
-    <div id="inviteCreate" class="hidden">
-      <label for="inviteAmount" data-i18n="invite.amountLbl">Gift (NADO)</label>
-      <div class="row">
-        <input id="inviteAmount" placeholder="1" inputmode="decimal" autocomplete="off" />
-        <button id="btnInviteCreate" class="primary" style="flex:0 0 auto" data-i18n="invite.create">Create link</button>
-      </div>
-      <!-- A STICKER (protocol.py "THE REFERRAL TREE"): one gift for each of many people, no expiry, printable -->
-      <div id="inviteStickerBox" class="hidden mt">
-        <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inviteSticker" style="width:auto" />
-          <span data-i18n="invite.stickerLbl">Reusable sticker — the gift for each of many people, never expires</span></label>
-        <div id="inviteClaimsBox" class="hidden">
-          <label class="small" for="inviteClaims" data-i18n="invite.claimsLbl">How many people can receive the gift</label>
-          <input id="inviteClaims" type="number" min="1" value="10" inputmode="numeric" />
-        </div>
-      </div>
-      <details class="disc" id="inviteMore">
-        <summary id="inviteExpirySum">7</summary>
-        <label class="small" for="inviteDays" data-i18n="invite.daysLbl">Days before you can take an unclaimed gift back (1–30)</label>
-        <input id="inviteDays" type="number" min="1" max="30" value="7" inputmode="numeric" />
-      </details>
-      <div id="inviteMsg" class="small mt faint"></div>
-      <div id="inviteLinkBox" class="mt hidden">
-        <div class="addr-box"><span class="a" id="inviteLinkText"></span>
-          <button class="copy" data-copy="inviteLinkText" data-i18n="btn.copy">Copy</button></div>
-        <button id="btnInviteShare" class="accent mt" style="width:100%" data-i18n="invite.share">Share link</button>
-        <button id="btnInviteSticker" class="ghost mt hidden" style="width:100%" data-i18n="invite.print">Print sticker</button>
-        <div class="small faint mt" data-i18n="invite.linkNote">Anyone who opens this link can claim the gift — send it to one person.</div>
-      </div>
-    </div>
     <details class="disc mt hidden" id="inviteListWrap">
       <summary><span><span data-i18n="invite.yours">Your invites and referrals</span> <span id="inviteListCount" class="faint"></span></span></summary>
       <div id="inviteList" class="ex-rows mt"></div>

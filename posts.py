@@ -38,6 +38,12 @@ def payout_key(ident: str) -> int:
     return int.from_bytes(hashlib.blake2b(f"nado-invite-earn|{ident}".encode(), digest_size=8).digest(), "big") >> 2
 
 
+def nado(raw) -> str:
+    """raw units as NADO for a sentence: 25000000000 -> "2.5" (integer arithmetic, no float)."""
+    w, f = divmod(int(raw), RAW)
+    return str(w) + ("." + str(f).rjust(10, "0").rstrip("0") if f else "")
+
+
 def day_of(t) -> int:
     return int(t) // DAY_S
 

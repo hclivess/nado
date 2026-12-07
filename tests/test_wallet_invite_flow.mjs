@@ -116,10 +116,10 @@ function harness(opts = {}) {
     submitAndReport: async (tx) => { events.push(["submit", tx]); return true; },
     nadoToRaw: (v) => BigInt(String(v).trim() || "0"), setTimeout: () => 0, qrEncode: opts.qr || null,
     // INVITE & EARN shares the card (static/interface.js): the payer's answer (none here) and the referral-link key
-    _earnInfo: null, LS_PENDING_REF: "nado_pending_ref",
+    _earnInfo: null, LS_PENDING_REF: "nado_pending_ref", POSTS_BASE: "https://posts.nadochain.com", earnRender: () => {},
   };
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
-    maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf, inviteLink,
+    maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
     inviteShortLink, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
     inviteSeedsLoad, inviteSeedsSave, inviteTick,
@@ -158,7 +158,6 @@ const open = (extra = {}) => ({ sender: REF, amount: 50_000_000_000, expiry: 500
   check("the fragment is removed from the address bar", h.events.some((e) => e[0] === "replace" && e[1] === "/wallet"));
   const h2 = harness({ hash: "#invite=1234" });
   check("a malformed invite fragment is ignored and nothing is stored", h2.consumeInviteRequest() === false && !h2.ls.has(h2.LS_PENDING_INVITE));
-  check("the link is origin + path + #invite=<seed>", h.inviteLink(SEED) === "https://wallet.example/wallet#invite=" + SEED);
 }
 
 // ---- 3. the claim: only registered + present, one at a time --------------------------------------------------------
@@ -280,8 +279,13 @@ for (const [name, inv, tip] of [
     h.env.els.get("inviteCard").hidden() && h.env.els.get("inviteCreate").hidden());
   h._setInv({ active_from: 300000, tip: 300001, referrer: null, referred: [], share: [1, 10], window_epochs: 7200 }, {}, ME);
   h.renderInviteCard();
-  check("rendered from active_from: the card and the creation form are shown",
-    !h.env.els.get("inviteCard").hidden() && !h.env.els.get("inviteCreate").hidden());
+  check("rendered from active_from: the card is shown — the gift form only once the chain takes reusable gifts",
+    !h.env.els.get("inviteCard").hidden() && h.env.els.get("inviteCreate").hidden());
+  const hT = harness();
+  hT._setInv({ active_from: 300000, tip: 300001, referrer: null, referred: [], share: [1, 10], window_epochs: 7200,
+    tree: { active: true, from_height: 1, depth: 11, first: 1024, scale: 10240 } }, {}, ME);
+  hT.renderInviteCard();
+  check("...and with the tree active, the gift form is shown", !hT.env.els.get("inviteCreate").hidden());
   check("the deal line states 10 % for 30 days, 90 % kept (from the chain's share and window)",
     /10 %/.test(h.env.els.get("inviteDeal").textContent) && /30 days/.test(h.env.els.get("inviteDeal").textContent) && /90 %/.test(h.env.els.get("inviteDeal").textContent),
     h.env.els.get("inviteDeal").textContent);
@@ -304,7 +308,8 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const h = harness();
   const b = h.seedToB64u(SEED);
   check("the sticker's short link carries the same seed in 43 base64url characters", b.length === 43 && h.b64uToSeed(b) === SEED, b);
-  check("...and is the wallet's own address with #i=", h.inviteShortLink(SEED) === "https://wallet.example/wallet#i=" + b);
+  check("...and is the ONE referral link (posts.nadochain.com/r/<you>) with the gift's #i= (INVITE & EARN: no second link)",
+    h.inviteShortLink(SEED) === "https://posts.nadochain.com/r/" + ME + "#i=" + b, h.inviteShortLink(SEED));
   const h2 = harness({ hash: "#i=" + b, invite: sticker() });
   check("opening a sticker's short link stores the invite like the long one", h2.consumeInviteRequest() && h2.pendingInviteLoad().seed === SEED);
   check("a malformed short link is ignored", harness({ hash: "#i=" + b.slice(1) }).parseInviteHash() === null);
@@ -337,7 +342,7 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   check("stickers are offered only while the chain takes them (tree.active)", h.inviteUiState(ref, null).canSticker === true
     && h.inviteUiState({ ...ref, tree: { active: false } }, null).canSticker === false && h.inviteUiState({ active_from: 1, tip: 1000 }, null).canSticker === false);
   h._setInv(ref, {}, ME);
-  h.env.$("inviteAmount").value = "2"; h.env.$("inviteSticker").checked = true; h.env.$("inviteClaims").value = "5";
+  h.env.$("inviteAmount").value = "2"; h.env.$("inviteClaims").value = "5";
   await h.createInvite();
   const tx = submits(h.events)[0] || {};
   const d = tx.data || {};
@@ -347,7 +352,8 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const id = h.inviteIdOf(d.key || "");
   const seeds = h.inviteSeedsLoad(ME);
   check("...its seed is stored (as a sticker) before it is sent", seeds[id] && seeds[id].sticker === true && seeds[id].claims === 5);
-  check("...and the link shown is the short sticker link", /#i=[A-Za-z0-9_-]{43}$/.test(h.env.$("inviteLinkText").textContent));
+  check("...and no second link is shown: the one link above carries the gift once it lands",
+    !h.env.els.has("inviteLinkText") && h.events.some((e) => e[0] === "msg" && e[1] === "inviteMsg" && /your link/.test(e[2])));
   h.env.$("inviteAmount").value = "2"; h.env.$("inviteClaims").value = "0";     // (a sent invite clears the amount)
   await h.createInvite();
   check("a sticker for 0 people is refused before anything is sent", submits(h.events).length === 1
@@ -358,7 +364,8 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   h.renderInviteCard();
   const html = h.env.$("inviteList").innerHTML;
   check("the list shows each sticker's printed id and what is left on it", html.includes("sticker " + id.slice(0, 8) + " · gifts left: 3 / 5"), html.slice(0, 400));
-  check("...with print, refill and withdraw", html.includes("data-invprint") && html.includes("data-invrefill") && html.includes("data-invrefund"));
+  check("...with refill and withdraw — and no Copy / Print of its own: the one link above is the link (INVITE & EARN)",
+    html.includes("data-invrefill") && html.includes("data-invrefund") && !html.includes("data-invprint") && !html.includes("data-invcopy"));
   check("...a withdrawn sticker offers nothing", /sticker eeeeeeee · withdrawn · received by: 2<\/div><\/div><div class="inv-acts"><\/div>/.test(html));
   check("each referral names the sticker that brought it", html.includes("via sticker " + id.slice(0, 8)));
   check("the deal line describes the halving tree", /10 % of each friend's dividend .* 5 % of their friends'/.test(h.env.$("inviteDeal").textContent));
@@ -421,26 +428,16 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
     /direction="rtl"[^>]*>دعوة \u20663f9a01c2\u2069</.test(ar) && ar.includes("\u206625\u2069 \u2066NADO\u2069") && !h.inviteStickerSvg(o).includes("\u2066"));
 }
 
-// ---- 9. PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the
-// printed card was offered for reusable stickers alone, which the chain refuses before REFERRAL_TREE_HEIGHT — so with the
-// tree not yet active nobody could print anything. Every invite link prints, the chain's tree active or not.
+// THE ONE LINK (operator 2026-12-08: "it still shows two distinct features, share link and create a referral — very
+// confusing"): with the chain not yet taking reusable gifts, no gift is offered at all — never a one-person link instead
 {
   const RICH = { registered: 1, public_key: "pk", balance: "1000000" };
-  const before = { active_from: 1, tip: 1000, tree: { active: false }, referred: [] };     // today's chain: no stickers yet
+  const before = { active_from: 1, tip: 1000, tree: { active: false }, referred: [] };
   const h = harness({ acc: RICH });
   h._setInv(before, {}, ME);
-  check("before the tree gate no sticker is offered (the chain would refuse it)", h.inviteUiState(before, null).canSticker === false);
-  h.env.$("inviteAmount").value = "3";
-  await h.createInvite();
-  const tx = submits(h.events)[0] || {};
-  check("…an ordinary invite link is still made", tx.recipient === "invite_lock" && tx.data && "expiry" in tx.data && !("claims" in tx.data));
-  check("…and can be printed at once: the print button shows after creating it", h.events.some((e) => e[0] === "show" && e[1] === "btnInviteSticker" && e[2] === true)
-    && /Print card/.test(h.env.$("btnInviteSticker").textContent));
-  const id = Object.keys(h.inviteSeedsLoad(ME))[0];
-  h._setInv(before, { [id]: open({ sender: ME, expiry: 5000 }) }, ME);
   h.renderInviteCard();
-  const html = h.env.$("inviteList").innerHTML;
-  check("an open invite link in the list offers Print card beside Copy link", html.includes("data-invprint") && html.includes("Print card") && html.includes("data-invcopy"), html.slice(0, 300));
+  check("before the tree gate no gift is offered (the chain would refuse a reusable one; a one-person link is gone)",
+    h.inviteUiState(before, null).canSticker === false && h.events.some((e) => e[0] === "show" && e[1] === "inviteCreate" && e[2] === false));
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

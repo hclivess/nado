@@ -196,6 +196,9 @@ async def links():
         for ip, a in (("203.0.113.7", REF), ("203.0.113.7", REF), ("198.51.100.9", REF), ("198.51.100.9", "not-an-address")):
             r = await c.get(f"/r/{a}", headers={"X-Real-IP": ip}, allow_redirects=False)
             out.append((r.status, r.headers.get("Location")))
+        # a chat app's crawler: the card's tags (the image, the offer), never a click
+        bot = await c.get(f"/r/{REF}", headers={"X-Real-IP": "192.0.2.50", "User-Agent": "TelegramBot (like TwitterBot)"}, allow_redirects=False)
+        out.append((bot.status, await bot.text()))
         st = await (await c.get(f"/posts/stats?address={REF}")).json()
         bd = await (await c.get("/posts/leaderboard")).json()
         info = await (await c.get("/posts/info")).json()
@@ -206,7 +209,15 @@ async def links():
 out, st, bd, info = asyncio.run(links())
 check("5. the link forwards to the wallet naming the referrer", out[0] == (302, S.WALLET_URL + "?ref=" + REF), out[0])
 check("5. a malformed address still forwards — to the plain wallet", out[3] == (302, S.WALLET_URL), out[3])
-check("5. a visitor counts once a day (two visitors, three clicks, one bad link: 2)", st["clicks_week"] == 2, st)
+check("5. a visitor counts once a day (two visitors, three clicks, one bad link, one crawler: 2)", st["clicks_week"] == 2, st)
+page = out[4][1]
+check("5. a link-preview crawler gets the card — the sticker image, the offer, the forward — not a redirect",
+      out[4][0] == 200 and 'property="og:image" content="https://get.nadochain.com/static/og-invite.png"' in page
+      and "Get 2.5 NADO" in page and "While stock lasts" in page and f"?ref={REF}" in page and 'twitter:card" content="summary_large_image"' in page, page[:300])
+_png = open(os.path.join(ROOT, "static", "og-invite.png"), "rb").read(32)    # the PNG signature, then IHDR: width, height
+_wh = (int.from_bytes(_png[16:20], "big"), int.from_bytes(_png[20:24], "big"))
+check("5. the preview image is a 1200 x 630 PNG (what chat apps draw large)", _png[:8] == b"\x89PNG\r\n\x1a\n" and _wh == (1200, 630), _wh)
+check("5. raw units read as NADO without floats", PP.nado(25 * RAW // 10) == "2.5" and PP.nado(5 * RAW) == "5" and PP.nado(1) == "0.0000000001")
 state_text = open(os.path.join(DATA, "posts_state.json")).read()
 check("5. the visitor's IP is never stored, only a salted hash", "203.0.113.7" not in state_text and "198.51.100.9" not in state_text)
 

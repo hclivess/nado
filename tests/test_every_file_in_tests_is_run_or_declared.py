@@ -60,8 +60,6 @@ DECLARED = {
     "selftest_vectors_crosscheck.mjs": ("suite", "Python <-> JS parity over the wallet's self-test vectors; CI calls it by name"),
     # ---- tools: by hand, by a script, or against something live
     "assets_ui_e2e.mjs": ("tool", "drives the wallet's Assets tab over CDP: needs chromium and a node serving /static"),
-    "invite_sticker_ui_e2e.mjs": ("tool", "walks the wallet's sticker workflow over CDP (#214): needs chromium and a node serving /static"),
-    "invite_card_print_ui_e2e.mjs": ("tool", "walks printing an ordinary invite link's card over CDP (#214): needs chromium and a page serving the tree's /static"),
     "invite_earn_ui_e2e.mjs": ("tool", "walks Invite & earn over CDP with this tree's wallet served in place: needs chromium"),
     "alias_market_ui_e2e.mjs": ("tool", "walks the alias market over CDP (#221) with this tree's wallet served in place: needs chromium"),
     "scheme_switch_ui_e2e.mjs": ("tool", "walks the wallet's signature-scheme switch over CDP (#216): needs chromium and a page serving the tree's /static"),

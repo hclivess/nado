@@ -26,7 +26,9 @@ import argparse
 import asyncio
 import hashlib
 import json
+import html
 import logging
+import re
 import secrets
 import time
 import urllib.parse
@@ -44,6 +46,13 @@ from protocol import MIN_TX_FEE                                    # noqa: E402
 log = logging.getLogger("posts")
 LIMITS = {"/posts/info": 120, "/posts/stats": 120, "/posts/leaderboard": 120, "/r": 60}
 WALLET_URL = "https://get.nadochain.com/"                          # where a referral link lands (with ?ref=<address>)
+# THE LINK PREVIEW (operator 2026-12-08: "bare links dont look great"): chat apps fetch a pasted link to draw its card; their
+# crawlers get the card's tags — the image static/og-invite.png, drawn from the real sticker by
+# tests/test_every_line_of_the_invite_card_fits_in_every_language.mjs (OG_OUT=) — and are NOT counted as clicks
+PREVIEW_BOTS = re.compile(r"TelegramBot|WhatsApp|Twitterbot|facebookexternalhit|Facebot|Discordbot|Slackbot|LinkedInBot|"
+                          r"redditbot|Bluesky|Cardyb|SkypeUriPreview|Iframely|Embedly|vkShare|Viber|Mastodon|Pinterest|"
+                          r"Googlebot|bingbot|Applebot|Signal", re.I)
+OG_IMAGE = WALLET_URL + "static/og-invite.png"
 _hits = {}
 NOW = None                                                         # the clock (None: the real one; a test sets its own)
 
@@ -226,11 +235,30 @@ class Judge:
 def make_app(judge):
     b = judge.book
 
+    def preview(target):
+        """The card a chat app draws for the link: title, line, image — and, for any human who lands here, a forward."""
+        half = posts.nado(b.cfg["welcome_raw"])
+        title = f"Get {half} NADO"
+        line = f"Register your phone or computer through this link — and the friend who sent it gets {posts.nado(b.cfg['ref_bonus_raw'])} too. While stock lasts."
+        e, t = html.escape, html.escape(target, quote=True)
+        return web.Response(content_type="text/html", headers={"Cache-Control": "public, max-age=3600"}, text=(
+            f'<!doctype html><html><head><meta charset="utf-8"><title>{e(title)}</title>'
+            f'<meta property="og:type" content="website"><meta property="og:site_name" content="NADO">'
+            f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(line)}">'
+            f'<meta property="og:image" content="{OG_IMAGE}"><meta property="og:image:width" content="1200">'
+            f'<meta property="og:image:height" content="630"><meta property="og:url" content="{t}">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}">'
+            f'<meta name="twitter:description" content="{e(line)}"><meta name="twitter:image" content="{OG_IMAGE}">'
+            f'<meta http-equiv="refresh" content="0;url={t}"></head><body><a href="{t}">{e(title)}</a></body></html>'))
+
     async def link(request):
         """The referral link: count the click, then forward to the wallet with the referrer. A malformed address still
-        forwards (to the plain wallet) — a typo in a shared link must never strand the reader."""
+        forwards (to the plain wallet) — a typo in a shared link must never strand the reader. A link-preview crawler gets
+        the card's tags instead, uncounted."""
         addr = request.match_info.get("address", "").strip().lower()
         ok = validate_address(addr, allow_reserved=False)
+        if PREVIEW_BOTS.search(request.headers.get("User-Agent", "")):
+            return preview(WALLET_URL + ("?ref=" + urllib.parse.quote(addr) if ok else ""))
         if ok and not _limited(request, "/r"):
             await asyncio.to_thread(b.click, addr, judge.visitor(_ip(request), posts.day_of(now())), now())
         raise web.HTTPFound(WALLET_URL + ("?ref=" + urllib.parse.quote(addr) if ok else ""),

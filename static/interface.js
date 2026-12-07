@@ -8058,7 +8058,6 @@ function resumePendingClaim() {
 const LS_PENDING_INVITE = "nado_pending_invite";   // localStorage: an invite link opened here, kept until it is claimed
 // INVITE_MIN_TIMELOCK / INVITE_MAX_TIMELOCK are imported from /protocol.js at the top of this file.
 const INVITE_BLOCKS_PER_DAY = 86400 / P.BLOCK_TIME;   // protocol.BLOCK_TIME (6 s) -> 14,400 blocks a day
-const INVITE_DEFAULT_DAYS = 7;
 const INVITE_LAND_AHEAD = 8;                       // exact-landing reserved txs land at tip + 8 (as htlc_lock does)
 // A link opened within a minute of being made can be read before its lock has landed: /invite answers null then. Only
 // a null that persists this long means the link is not (or no longer) on this chain.
@@ -8083,7 +8082,6 @@ function inviteIdOf(keyHex) { return blake2bHash(["invite-id-v1", CHAIN_ID, keyH
 function inviteClaimSig(seedHex, id, claimant) {
   return mldsaSignHex(seedHex, hexToBytes(blake2bHash(["invite-claim-v1", CHAIN_ID, id, claimant]))).signature;
 }
-function inviteLink(seedHex) { return `${location.origin}${location.pathname}#invite=${seedHex}`; }
 // THE STICKER'S SHORT LINK: the same 32-byte seed in base64url (43 characters instead of 64), so the printed link stays
 // short enough to type and its QR code coarse enough to scan off a wall. The seed IS the gift, so it cannot be shorter.
 function seedToB64u(hex) {
@@ -8095,7 +8093,9 @@ function b64uToSeed(b) {
     return bin.length === 32 ? Array.from(bin, (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("") : null;
   } catch (e) { return null; }
 }
-function inviteShortLink(seedHex) { return `${location.origin}${location.pathname}#i=${seedToB64u(seedHex)}`; }
+// a gift's link IS your one link (INVITE & EARN): counted at posts.nadochain.com/r/<you>, the gift's seed in the #fragment,
+// which the server never sees and the browser keeps across the redirect to the wallet
+function inviteShortLink(seedHex) { return `${POSTS_BASE}/r/${state.wallet.address}#i=${seedToB64u(seedHex)}`; }
 function parseInviteHash() {
   const h = location.hash || "";
   const m = /^#invite=([0-9a-fA-F]{64})$/.exec(h);
@@ -8374,7 +8374,7 @@ function renderInviteCard() {
   const p = Math.round(100 * Number(share[0]) / Number(share[1])) || 10;
   const days = Math.round(Number((ref && ref.window_epochs) || 7200) * EPOCH_LENGTH / INVITE_BLOCKS_PER_DAY) || 30;
   const tree = ref && ref.tree && ref.tree.active === true ? ref.tree : null;
-  show("inviteStickerBox", ui.canSticker);
+  show("inviteCreate", ui.canCreate && ui.canSticker);   // a gift on the one link — only once the chain takes reusable gifts
   if ($("inviteDeal")) {
     if (tree) {
       // THE REFERRAL TREE: 10 % up one level, 5 % up two, halving for `depth` levels — all out of the newcomer's share
@@ -8390,7 +8390,6 @@ function renderInviteCard() {
     $("inviteTree").textContent = dl.length > 1 ? i18("invite.treeLine", "People in your tree, by level: {l}", { l: dl.join(" · ") }) : "";
     $("inviteTree").classList.toggle("hidden", dl.length <= 1);
   }
-  renderInviteExpiry();
   const wrap = $("inviteListWrap");
   if (wrap) wrap.classList.toggle("hidden", !ui.showList);
   const box = $("inviteList");
@@ -8426,7 +8425,6 @@ function renderInviteCard() {
     const inv = _invList[id] || {};
     const amt = rawToNado(bnum(inv.amount)) + " NADO";
     let status, action = "";
-    const hasSeed = !!(seeds[id] && inviteSeedOk(seeds[id].seed));
     if (inv.reusable) {
       // A STICKER: its id, the count, and what its owner can do — copy / print while it has a seed here, refill while
       // open or spent, withdraw what is left at any time (protocol.py "THE REFERRAL TREE")
@@ -8437,8 +8435,6 @@ function renderInviteCard() {
       } else {
         status = inv.status === "spent" ? i18("invite.stSpent", "sticker {id} · every gift received ({n}) — refill it to keep it working", { id: sid, n: all })
           : i18("invite.stSticker", "sticker {id} · gifts left: {l} / {n}", { id: sid, l: left, n: all });
-        if (hasSeed) action += `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`
-          + `<button type="button" class="copy" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.print", "Print sticker"))}</button>`;
         action += `<button type="button" class="copy" data-invrefill="${exEsc(id)}">${escapeHtml(i18("invite.refill", "Refill"))}</button>`;
         if (left > 0) action += `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.withdraw", "Withdraw"))}</button>`;
       }
@@ -8447,11 +8443,6 @@ function renderInviteCard() {
     }
     if (inv.status === "open" && tip < num(inv.expiry)) {
       status = i18("invite.stOpen", "waiting to be claimed · expires in {t}", { t: blocksToEta(num(inv.expiry) - tip) });
-      // PRINTABLE TODAY (operator 2026-11-30: "i asked you to do printable referrals, why are they not implemented?"): the
-      // printed card — QR, short link, id, artwork — was offered for reusable stickers alone, which the chain takes only
-      // from REFERRAL_TREE_HEIGHT, so nobody could print anything until then. Any invite link prints: one card, one gift.
-      if (seeds[id] && inviteSeedOk(seeds[id].seed)) action = `<button type="button" class="copy" data-invcopy="${exEsc(id)}">${escapeHtml(i18("invite.copyLink", "Copy link"))}</button>`
-        + `<button type="button" class="copy" data-invprint="${exEsc(id)}">${escapeHtml(i18("invite.printCard", "Print card"))}</button>`;
     } else if (inv.status === "open") {
       status = i18("invite.stExpired", "expired — you can take it back");
       action = `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.reclaim", "Reclaim"))}</button>`;
@@ -8467,62 +8458,39 @@ function renderInviteCard() {
   box.innerHTML = html;
   if (reclaimable && wrap && !wrap.open) wrap.open = true;     // something to do: do not hide it behind a disclosure
   if ($("inviteListCount")) $("inviteListCount").textContent = (ids.length + referred.length) ? "(" + (ids.length + referred.length) + ")" : "";
-  box.querySelectorAll("[data-invcopy]").forEach((b) => {
-    b.onclick = async () => {
-      const s = inviteSeedsLoad(me)[b.dataset.invcopy];
-      if (!s) return;
-      const inv = (_invList || {})[b.dataset.invcopy] || {};
-      const ok = await copyToClipboard(inv.reusable ? inviteShortLink(s.seed) : inviteLink(s.seed));
-      b.textContent = ok ? i18("copy.copied", "Copied ✓") : i18("copy.select", "select & copy");
-      setTimeout(() => (b.textContent = i18("invite.copyLink", "Copy link")), 1400);
-    };
-  });
   box.querySelectorAll("[data-invrefund]").forEach((b) => { b.onclick = () => inviteRefund(b.dataset.invrefund).catch(() => {}); });
   box.querySelectorAll("[data-invrefill]").forEach((b) => { b.onclick = () => inviteRefill(b.dataset.invrefill).catch((e) => setMsg("inviteListMsg", e.message, "err")); });
-  box.querySelectorAll("[data-invprint]").forEach((b) => { b.onclick = () => printInviteSticker(b.dataset.invprint); });
-}
-
-function inviteDaysValue() {
-  return Math.min(30, Math.max(1, parseInt(($("inviteDays") && $("inviteDays").value) || INVITE_DEFAULT_DAYS, 10) || INVITE_DEFAULT_DAYS));
-}
-function renderInviteExpiry() {
-  if ($("inviteExpirySum")) $("inviteExpirySum").textContent = i18("invite.expirySum", "Expires after {n} days", { n: inviteDaysValue() });
 }
 
 async function createInvite() {
+  // A GIFT ON YOUR ONE LINK (operator 2026-12-08: "it still shows two distinct features, share link and create a
+  // referral — very confusing"): always a reusable gift (protocol.py "THE REFERRAL TREE") that your one link carries —
+  // `claims` people each receive `amt`; the escrow is amt * claims. The one-person link is no longer offered.
   if (!state.wallet || state.locked) return;
   const msgId = "inviteMsg";
   let amt;
   try { amt = nadoToRaw($("inviteAmount").value || "0"); } catch (e) { setMsg(msgId, i18("invite.badAmount", "Enter how much NADO to give."), "err"); return; }
   if (amt <= 0n) { setMsg(msgId, i18("invite.badAmount", "Enter how much NADO to give."), "err"); return; }
-  const days = inviteDaysValue();
-  const blocks = Math.min(INVITE_MAX_TIMELOCK, Math.max(INVITE_MIN_TIMELOCK, days * INVITE_BLOCKS_PER_DAY));
-  // A STICKER (protocol.py "THE REFERRAL TREE"): `claims` people each receive `amt`; the escrow is amt * claims
-  const sticker = !!(inviteUiState(_invRef, null).canSticker && $("inviteSticker") && $("inviteSticker").checked);
-  const claims = sticker ? parseInt(($("inviteClaims") && $("inviteClaims").value) || "0", 10) : 1;
-  if (sticker && !(claims >= 1 && claims <= Number(P.INVITE_MAX_CLAIMS))) {
+  const claims = parseInt(($("inviteClaims") && $("inviteClaims").value) || "0", 10);
+  if (!(claims >= 1 && claims <= Number(P.INVITE_MAX_CLAIMS))) {
     setMsg(msgId, i18("invite.badClaims", "Enter how many people (1–{m}).", { m: Number(P.INVITE_MAX_CLAIMS) }), "err"); return;
   }
   // `gift` travels as a JSON number: past 2^53 raw it would not be the integer signed, and the chain's exact-amount
   // check would refuse the lock — say so here instead
-  if (sticker && amt > BigInt(Number.MAX_SAFE_INTEGER)) { setMsg(msgId, i18("invite.badAmount", "Enter how much NADO to give."), "err"); return; }
+  if (amt > BigInt(Number.MAX_SAFE_INTEGER)) { setMsg(msgId, i18("invite.badAmount", "Enter how much NADO to give."), "err"); return; }
   const total = amt * BigInt(claims);
   const me = state.wallet.address;
   const acc = await getAccount(me);
   if (!acc) { setMsg(msgId, i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
   const fee = await currentFeeRaw();
   if (total + BigInt(fee) > bnum(acc.balance)) { setMsg(msgId, i18("invite.noFunds", "Not enough NADO for the gift plus the network fee."), "err"); return; }
-  const label = sticker ? i18("invite.dlgSticker", "Create a reusable sticker") : i18("invite.dlgTitle", "Create an invite link");
-  const rows = sticker ? [
-      { k: i18("invite.giftEach", "Gift for each person"), v: rawToNado(amt) + " NADO" },
-      { k: i18("invite.people", "People"), v: String(claims) },
-      { k: i18("invite.total", "Set aside now"), v: rawToNado(total) + " NADO" },
-      { k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" }]
-    : [{ k: i18("invite.gift", "Gift"), v: rawToNado(amt) + " NADO" },
-      { k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" },
-      { k: i18("invite.expiry", "You can take it back after"), v: blocksToEta(blocks) }];
-  const note = sticker ? i18("invite.dlgStickerNote", "It never expires. Each person who scans it and registers a device receives the gift once; you can refill it or take back what is left at any time.")
-    : i18("invite.dlgNote", "Whoever opens the link and registers a device receives the gift. Send it to one person.");
+  const label = i18("earn.giftBtn", "Add the gift to my link");
+  const rows = [
+    { k: i18("invite.giftEach", "Gift for each person"), v: rawToNado(amt) + " NADO" },
+    { k: i18("invite.people", "People"), v: String(claims) },
+    { k: i18("invite.total", "Set aside now"), v: rawToNado(total) + " NADO" },
+    { k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" }];
+  const note = i18("invite.dlgStickerNote", "It never expires. Each person who scans it and registers a device receives the gift once; you can refill it or take back what is left at any time.");
   if (!await uiConfirm({ title: label, rows, note })) {
     setMsg(msgId, i18("msg.cancelled", "Cancelled."), null); return;
   }
@@ -8531,35 +8499,21 @@ async function createInvite() {
   await refreshNetIdentity();                                   // the id is chain-scoped: sign for the relay's chain
   if (!state.wallet || state.wallet.address !== me) return;
   const target = latest.block_number + INVITE_LAND_AHEAD;
-  const expiry = target + blocks;
-  const seed = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));   // a THROWAWAY key for this one link
+  const seed = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));   // a THROWAWAY key for this gift
   const key = inviteKeyOf(seed), id = inviteIdOf(key);
-  // STORE THE SEED BEFORE BROADCASTING: a lock whose link was never kept can only be reclaimed after expiry.
+  // STORE THE SEED BEFORE BROADCASTING: a lock whose seed was never kept can only be withdrawn, never carried by the link
   const seeds = inviteSeedsLoad(me);
-  seeds[id] = sticker ? { seed, amount: amt.toString(), claims, sticker: true, at: Date.now() }
-    : { seed, amount: amt.toString(), expiry, at: Date.now() };
+  seeds[id] = { seed, amount: amt.toString(), claims, sticker: true, at: Date.now() };
   if (!inviteSeedsSave(me, seeds)) { setMsg(msgId, i18("invite.storeFail", "This browser cannot store the invite link (site data blocked) — nothing was sent."), "err"); return; }
-  const tx = sticker ? buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc))
-    : buildTransferTx(state.wallet, "invite_lock", amt, fee, target, { key, expiry }, nowSeconds(), !pubkeyEstablished(acc));
+  const tx = buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
   const ok = await submitAndReport(tx, label, msgId);
   if (!ok) { const s = inviteSeedsLoad(me); delete s[id]; inviteSeedsSave(me, s); return; }
   $("inviteAmount").value = "";
-  if ($("inviteLinkText")) $("inviteLinkText").textContent = sticker ? inviteShortLink(seed) : inviteLink(seed);
-  show("inviteLinkBox", true);
-  // every new invite can be printed at once — a reusable sticker, or a one-gift card (PRINTABLE TODAY, above)
-  show("btnInviteSticker", true);
-  if ($("btnInviteSticker")) {
-    $("btnInviteSticker").textContent = sticker ? i18("invite.print", "Print sticker") : i18("invite.printCard", "Print card");
-    $("btnInviteSticker").onclick = () => printInviteSticker(id, { gift: amt.toString(), single: !sticker });
-  }
-  setTimeout(() => inviteTick(true).catch(() => {}), 60000);   // the lock lands at tip + 8: list it once it has
+  setMsg(msgId, i18("earn.giftAdded", "Done — in about a minute your link (and its sticker) carries the gift."), "ok");
+  // the lock lands at tip + 8: once listed, your link and its sticker carry the gift
+  setTimeout(() => inviteTick(true).then(() => earnRender()).catch(() => {}), 60000);
 }
 
-async function shareInviteLink() {
-  const url = ($("inviteLinkText") && $("inviteLinkText").textContent) || "";
-  if (!url) return;
-  sdkShare(url, i18("invite.shareMsg", "I left you some NADO — open this link to get it:"), $("btnInviteShare"), "NADO invite");
-}
 
 async function inviteRefund(id) {
   if (!state.wallet || state.locked || !_invList || !_invList[id]) return;
@@ -8779,8 +8733,13 @@ function inviteStickerSvg(o) {
   const box = art ? 200 : 228, mod = n ? Math.max(1, Math.floor(box / (n + 2 * quiet))) : 0, q = mod * (n + 2 * quiet), qx = Math.round((W - q) / 2);
   const qy = Math.round(hy + (head.lines.length - 1) * hl + (art ? 30 : 22)), pad = art ? 10 : 0, artH = qy + q + 30;
   const y0 = qy + q + pad + (art ? 32 : 26), lh = 17, yId = y0 + how.length * lh + (art ? 20 : 12);
+  // THE PRINTED LINK, in lines that fit (monospace 9.5 px is ~5.7 px a character: ~50 on the card): the address part, then
+  // the #fragment; an address part too long for one line (INVITE & EARN's posts.nadochain.com/r/<50-hex address>) breaks
+  // after its last "/" — the site on one line, the address on the next (tests/test_every_line_of_the_invite_card_fits…)
   const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
-  const yL = yId + (art ? 34 : 26), H = yL + (l2 ? 32 : 18);
+  const sl = l1.length * 5.75 > W - 24 ? l1.lastIndexOf("/") + 1 : 0;
+  const lines = (sl > 0 ? [l1.slice(0, sl), l1.slice(sl)] : [l1]).concat(l2 ? [l2] : []);
+  const yL = yId + (art ? 34 : 26), H = yL + 13 * (lines.length - 1) + 18;
   const t = (x, y, size, fill, weight, s, extra = "") => `<text x="${x}" y="${sf1(y)}" text-anchor="middle"${STICKER_RTL.test(s) ? ' direction="rtl"' : ""} font-size="${size}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ""}${extra}>${e(stickerBidi(s))}</text>`;
   const shade = art ? ` filter="url(#${g}-sh)"` : "", idW = Math.min(W - 40, stickerPx(o.idLabel, id.size, true, ms) + 36);
   let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans',sans-serif">`
@@ -8816,51 +8775,41 @@ function inviteStickerSvg(o) {
     + how.map((s, i) => t(W / 2, y0 + i * lh, 13, ds.sub, 0, s)).join("")
     + (art ? `<rect x="${sf1((W - idW) / 2)}" y="${yId - 19}" width="${sf1(idW)}" height="28" rx="14" fill="${ds.accent}"/>` + t(W / 2, yId, id.size, ds.band, 800, id.lines[0])
       : t(W / 2, yId, Math.min(17, id.size + 1), ds.ink, 700, id.lines[0]))
-    + t(W / 2, yL, 9.5, art ? ds.sub : "#47685e", 0, l1, mono)
-    + (l2 ? t(W / 2, yL + 13, 9.5, art ? ds.sub : "#47685e", 0, l2, mono) : "")
+    + lines.map((ln, i) => t(W / 2, yL + 13 * i, 9.5, art ? ds.sub : "#47685e", 0, ln, mono)).join("")
     + `</svg>`;
   return out;
 }
 
-async function printInviteSticker(id, extra) {
-  if (!state.wallet) return;
-  const s = inviteSeedsLoad(state.wallet.address)[id];
-  if (!s || !inviteSeedOk(s.seed)) return;
-  // opened AT ONCE, inside the click: opened after the artwork's fetches it can lose the click's user activation and be blocked
-  const w = window.open("", "_blank");
-  const inv = (_invList || {})[id] || {};
-  const link = inviteShortLink(s.seed);
-  const gift = rawToNado(bnum(inv.gift != null ? inv.gift : (extra && extra.gift) || s.amount));
-  const sid = id.slice(0, Number(P.REFERRAL_TREE_SHORT_ID) || 8);
-  let qr = [];
-  if (qrEncode) { try { qr = qrEncode(link, "M"); } catch (_) { try { qr = qrEncode(link, "L"); } catch (e) { qr = []; } } }
-  let logo = "";
-  // the logo's own drawing, without its <svg> wrapper (nested in the sticker's), its colour variables resolved — fetched from
-  // /static: relative to the wallet's page (/wallet) it was a 404 and the printed card had no logo
-  try {
-    const r = await fetch("/static/logo.svg", { cache: "force-cache" });
-    if (r.ok) {
+// the logo's own drawing, without its <svg> wrapper (nested in the sticker's), its colour variables resolved — fetched from
+// /static: relative to the wallet's page (/wallet) it was a 404 and the printed card had no logo. Fetched once.
+let _stickerLogo = null;
+function stickerLogo() {
+  if (!_stickerLogo) _stickerLogo = (async () => {
+    try {
+      const r = await fetch("/static/logo.svg", { cache: "force-cache" });
+      if (!r.ok) return "";
       const txt = await r.text(), a0 = txt.indexOf(">", txt.indexOf("<svg")) + 1, a1 = txt.lastIndexOf("</svg>");
-      if (a0 > 0 && a1 > a0) logo = txt.slice(a0, a1).replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1");
-    }
-  } catch (e) {}
-  const base = { qr, logo, link, tagline: i18("invite.skTagline", "a coin you earn by being here"),
-    headline: i18("invite.skHeadline", "Scan for {a} NADO", { a: gift }),
-    how: (extra && extra.single) || (inv.sender && !inv.reusable) ? i18("invite.skHowOne", "For one person: open it, register your device, receive the gift.")
-      : i18("invite.skHow", "Open it, register your device, receive the gift."),
-    idLabel: i18("invite.skId", "Invite {id}", { id: sid }) };
-  const designs = STICKER_DESIGNS;
-  // the card's text measured as it will draw (see stickerPx): a canvas in the card's own font stack
-  let measure = null;
+      return a0 > 0 && a1 > a0 ? txt.slice(a0, a1).replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1") : "";
+    } catch (e) { return ""; }
+  })();
+  return _stickerLogo;
+}
+// the card's text measured as it will draw (see stickerPx): a canvas in the card's own font stack
+function stickerMeasure() {
   try {
     const cx = document.createElement("canvas").getContext("2d");
-    if (cx) measure = (s, size, bold) => { cx.font = `${bold ? 800 : 400} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`; return cx.measureText(s).width; };
+    if (cx) return (s, size, bold) => { cx.font = `${bold ? 800 : 400} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif`; return cx.measureText(s).width; };
   } catch (e) {}
+  return null;
+}
+// THE PRINT PAGE for a sticker (operator 2026-11-30: "i asked you to do printable referrals"): pick a design, print, or
+// download the SVG. `w` is a window the caller opened INSIDE the click (opened after an await it can be blocked); `base` is
+// what inviteStickerSvg draws (qr, logo, link and the four texts).
+function printSticker(w, base, fname) {
+  const designs = STICKER_DESIGNS;
+  const measure = stickerMeasure();
   const card = (id) => inviteStickerSvg(Object.assign({}, base, { design: id, measure }));
-  let pick = "";
-  try { pick = localStorage.getItem("nado_invite_design") || ""; } catch (e) {}
-  if (!designs.some((x) => x.id === pick)) pick = designs[0].id;
-  const fname = "nado-invite-" + sid + ".svg";
+  let pick = earnDesign();
   if (!w) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([card(pick)], { type: "image/svg+xml" })); a.download = fname; a.click(); return; }
   const doc = w.document;
   doc.title = base.idLabel;
@@ -8957,9 +8906,34 @@ function earnRender() {
   const link = earnLink();
   $("earnLink").textContent = link;
   const text = i18("earn.shareText", "NADO — a coin you earn just by being here. Get the wallet:");
-  // ONE TAP: the device's own share sheet where there is one; otherwise copying is the one tap
-  $("btnEarnShare").onclick = () => navigator.share ? navigator.share({ text, url: link }).catch(() => {})
-    : (navigator.clipboard ? navigator.clipboard.writeText(link).then(() => toast(i18("earn.copied", "Link copied — paste it anywhere"), "info", 4000)) : null);
+  // ONE TAP, WITH THE PICTURE (operator: "shouldnt "share your link" include the sticker preview? bare links dont look
+  // great"): the device's share sheet gets your sticker as an image AND the link; where files cannot be shared, the link
+  // alone; with no share sheet at all (desktop), copying is the one tap
+  $("btnEarnShare").onclick = async () => {
+    try {
+      const png = await earnStickerPng();
+      const file = png && new File([png], "nado-invite.png", { type: "image/png" });
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text: text + " " + link });
+      if (navigator.share) return await navigator.share({ text, url: link });
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast(i18("earn.copied", "Link copied — paste it anywhere"), "info", 4000));
+  };
+  $("btnEarnPrint").onclick = async () => {
+    const w = window.open("", "_blank");                     // inside the click, before any await (or it is blocked)
+    printSticker(w, await earnStickerBase(), "nado-invite-" + state.wallet.address.slice(0, 8) + ".svg");
+  };
+  $("btnEarnSaveImg").onclick = async () => {
+    const png = await earnStickerPng();
+    if (!png) return;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = "nado-invite.png"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+  $("btnEarnDesign").onclick = () => {
+    const ids = STICKER_DESIGNS.map((d) => d.id), i = ids.indexOf(earnDesign());
+    try { localStorage.setItem("nado_invite_design", ids[(i + 1) % ids.length]); } catch (e) {}
+    earnStickerShow().catch(() => {});
+  };
+  earnStickerShow().catch(() => {});
   $("earnShare").replaceChildren(...Object.entries(EARN_SHARE).map(([name, url]) => {
     const b = document.createElement("button"); b.className = "ghost"; b.textContent = name;
     b.onclick = () => window.open(url(link, text), "_blank", "noopener");
@@ -9012,6 +8986,60 @@ function earnRender() {
   const tot = info.totals || {};
   $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
     { n: Number(tot.newcomers), p: rawToNado(bnum(tot.paid_raw || 0)) }) : "";
+}
+// YOUR STICKER: the printed invite's artwork (inviteStickerSvg, your chosen design — the same choice the print page keeps),
+// its QR on your link, shown in the card and shared as a picture
+function earnDesign() {
+  let d = "";
+  try { d = localStorage.getItem("nado_invite_design") || ""; } catch (e) {}
+  return STICKER_DESIGNS.some((x) => x.id === d) ? d : STICKER_DESIGNS[0].id;
+}
+// the gift your link carries (an open reusable gift whose seed this browser holds), raw — 0n when none
+function earnGiftRaw() {
+  try {
+    const seeds = inviteSeedsLoad(state.wallet.address), list = _invList || {};
+    for (const [id, inv] of Object.entries(list)) {
+      if (inv && inv.reusable && inv.status === "open" && seeds[id] && inviteSeedOk(seeds[id].seed)) return bnum(inv.gift);
+    }
+  } catch (e) {}
+  return 0n;
+}
+// what the sticker says: the newcomer gets the faucet's half PLUS your gift, in one total ("+2.5" or "+2.5 + 1 = 3.5")
+async function earnStickerBase() {
+  const link = earnLink();
+  let qr = [];
+  if (qrEncode) { try { qr = qrEncode(link, "M"); } catch (_) { try { qr = qrEncode(link, "L"); } catch (e) { qr = []; } } }
+  const total = rawToNado(bnum((_earnInfo && _earnInfo.welcome_raw) || 0) + earnGiftRaw());
+  return { qr, link, logo: await stickerLogo(),
+    tagline: i18("invite.skTagline", "a coin you earn by being here"),
+    headline: i18("invite.skHeadline", "Scan for {a} NADO", { a: total }),
+    // "while stock lasts" (operator: "the graphic should include the 2.5 gift (while stock lasts)"): the faucet's half
+    // is paid only while the faucet holds it
+    how: i18("earn.skHow", "Open it and register your phone or computer: you get {a} NADO, while stock lasts.", { a: total }),
+    idLabel: i18("invite.skId", "Invite {id}", { id: state.wallet.address.slice(0, 8) }) };
+}
+let _earnSvgFor = "", _earnSvg = "";
+async function earnStickerSvg() {
+  const base = await earnStickerBase(), design = earnDesign(), key = JSON.stringify([base.link, base.headline, design, document.documentElement.lang]);
+  if (_earnSvgFor === key && _earnSvg) return _earnSvg;
+  _earnSvg = inviteStickerSvg(Object.assign(base, { design, measure: stickerMeasure() }));
+  _earnSvgFor = key;
+  return _earnSvg;
+}
+async function earnStickerShow() {
+  const img = $("earnSticker");
+  if (!img) return;
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(await earnStickerSvg());   // (img-src allows data:)
+}
+// the sticker as a PNG (what a share sheet and a chat can show): drawn at 2x on a canvas
+async function earnStickerPng() {
+  const svg = await earnStickerSvg();
+  const im = new Image();
+  im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await im.decode();
+  const c = document.createElement("canvas"); c.width = im.naturalWidth * 2; c.height = im.naturalHeight * 2;
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  return await new Promise((res) => c.toBlob(res, "image/png"));
 }
 async function earnTick(force) {
   if (!state.wallet || _earnBusy) return;
@@ -12878,14 +12906,9 @@ function wireEvents() {
   try { if (localStorage.getItem("nado_attest_via") === "remote") state.attestVia = "remote"; } catch (e) {}
   if ($("btnHwNone")) $("btnHwNone").onclick = () => { state.hwDevice = null; state.attestVia = "platform"; state.tapArmed = false; try { localStorage.removeItem("nado_attest_via"); } catch (e) {} log("info", i18("hw.useThis", "This device's own hardware will attest again.")); };
   if ($("btnAliasReg")) $("btnAliasReg").onclick = () => doAliasOp("register");
-  if ($("inviteDays")) $("inviteDays").oninput = () => renderInviteExpiry();
   if ($("btnInviteCreate")) $("btnInviteCreate").onclick = () => createInvite().catch((e) => setMsg("inviteMsg", e.message, "err"));
   // (#earn reached without a reload — a link inside the page, or the lobby in the same tab — scrolls to the card too)
   window.addEventListener("hashchange", () => { if (location.hash === "#earn" && $("inviteCard") && !$("inviteCard").classList.contains("hidden")) $("inviteCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
-  // a sticker never expires: its days picker does not apply, the people count does
-  if ($("inviteSticker")) $("inviteSticker").onchange = () => { const on = $("inviteSticker").checked; show("inviteClaimsBox", on); show("inviteMore", !on); };
-  // Share only where the platform has a share sheet; Copy (data-copy) is always beside it.
-  if ($("btnInviteShare")) { $("btnInviteShare").classList.toggle("hidden", !navigator.share); $("btnInviteShare").onclick = () => shareInviteLink(); }
   if ($("btnAliasUnreg")) $("btnAliasUnreg").onclick = () => doAliasOp("unregister");
   if ($("btnAliasXfer")) $("btnAliasXfer").onclick = () => doAliasOp("transfer");
   if ($("exGo")) $("exGo").onclick = () => exSearch();

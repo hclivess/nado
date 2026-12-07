@@ -6,7 +6,6 @@
   "earn.linkLbl": "Your link — share it anywhere",
   "earn.dealRef": "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “🪙 Playable” balance).",
   "earn.shareText": "NADO — a coin you earn just by being here. Get the wallet:",
-  "earn.stats": "This week: {c} {c|one:click|other:clicks}, {w} {w|one:newcomer|other:newcomers} · total earned: {e} NADO",
   "earn.rowRef": "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}",
   "earn.forYou": "for you",
   "earn.forFriend": "for your friend",
@@ -25,7 +24,14 @@
   "earn.badgeAt": "{n} {n|one:friend|other:friends}",
   "earn.badgeNext": "{n} more {n|one:friend|other:friends} to “{b}”",
   "earn.rank": "you: #{r}",
-  "earn.proof": "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out"
+  "earn.proof": "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
+  "earn.giftSum": "Add a gift for each friend (optional)",
+  "earn.giftNote": "Each friend who joins through your link also gets this from you, on top of the faucet's share. It is set aside from your balance now; take back what is left any time.",
+  "earn.giftBtn": "Add the gift to my link",
+  "earn.giftAdded": "Done — in about a minute your link (and its sticker) carries the gift.",
+  "earn.saveImg": "Save image",
+  "earn.design": "Change design",
+  "earn.skHow": "Open it and register your phone or computer: you get {a} NADO, while stock lasts."
  },
  "cs": {
   "earn.board": "Žebříček tohoto týdne",
@@ -34,7 +40,6 @@
   "earn.linkLbl": "Váš odkaz — sdílejte ho kdekoli",
   "earn.dealRef": "Každý nový člověk, který přes váš odkaz zaregistruje telefon nebo počítač: +{r} NADO pro vás, +{w} NADO pro něj — dárek není potřeba (až {k} týdně, z faucetu, na zůstatek „🪙 Hratelné“).",
   "earn.shareText": "NADO — mince, kterou získáváte už jen tím, že jste tu. Stáhněte si peněženku:",
-  "earn.stats": "Tento týden: {c} {c|one:kliknutí|few:kliknutí|many:kliknutí|other:kliknutí}, {w} {w|one:nováček|few:nováčci|many:nováčků|other:nováčků} · celkem vyděláno: {e} NADO",
   "earn.rowRef": "{n} {n|one:nováček|few:nováčci|many:nováčků|other:nováčků} · {c} {c|one:kliknutí|few:kliknutí|many:kliknutí|other:kliknutí}",
   "earn.forYou": "pro vás",
   "earn.forFriend": "pro kamaráda",
@@ -53,7 +58,14 @@
   "earn.badgeAt": "{n} {n|one:kamarád|few:kamarádi|many:kamarádů|other:kamarádů}",
   "earn.badgeNext": "Ještě {n} {n|one:kamarád|few:kamarádi|many:kamarádů|other:kamarádů} do „{b}“",
   "earn.rank": "vy: #{r}",
-  "earn.proof": "Přes odkaz se už {n|one:přidal|few:přidali|many:přidalo|other:přidalo} {n} {n|one:člověk|few:lidé|many:lidí|other:lidí} · vyplaceno {p} NADO"
+  "earn.proof": "Přes odkaz se už {n|one:přidal|few:přidali|many:přidalo|other:přidalo} {n} {n|one:člověk|few:lidé|many:lidí|other:lidí} · vyplaceno {p} NADO",
+  "earn.giftSum": "Přidat dárek pro každého kamaráda (nepovinné)",
+  "earn.giftNote": "Každý kamarád, který se přidá přes váš odkaz, dostane navíc toto od vás — k podílu z faucetu. Částka se teď odloží z vašeho zůstatku; co zbude, si kdykoli vezmete zpět.",
+  "earn.giftBtn": "Přidat dárek k mému odkazu",
+  "earn.giftAdded": "Hotovo — asi za minutu ponese dárek i váš odkaz (a jeho samolepka).",
+  "earn.saveImg": "Uložit obrázek",
+  "earn.design": "Změnit vzhled",
+  "earn.skHow": "Otevřete ho a zaregistrujte telefon nebo počítač: dostanete {a} NADO, dokud zásoba vydrží."
  },
  "es": {
   "earn.board": "Clasificación de esta semana",
@@ -62,7 +74,6 @@
   "earn.linkLbl": "Tu enlace: compártelo donde quieras",
   "earn.dealRef": "Cada persona nueva que registre un teléfono o un ordenador con tu enlace: +{r} NADO para ti, +{w} NADO para ella, sin necesidad de regalo (hasta {k} por semana, del faucet, al saldo «🪙 Jugable»).",
   "earn.shareText": "NADO: una moneda que ganas solo por estar aquí. Consigue la cartera:",
-  "earn.stats": "Esta semana: {c} {c|one:clic|other:clics}, {w} {w|one:recién llegado|other:recién llegados} · total ganado: {e} NADO",
   "earn.rowRef": "{n} {n|one:recién llegado|other:recién llegados} · {c} {c|one:clic|other:clics}",
   "earn.forYou": "para ti",
   "earn.forFriend": "para tu amigo",
@@ -81,7 +92,14 @@
   "earn.badgeAt": "{n} {n|one:amigo|other:amigos}",
   "earn.badgeNext": "{n} {n|one:amigo|other:amigos} más para «{b}»",
   "earn.rank": "tú: #{r}",
-  "earn.proof": "{n} {n|one:persona se ha unido|other:personas se han unido} con un enlace · {p} NADO pagados"
+  "earn.proof": "{n} {n|one:persona se ha unido|other:personas se han unido} con un enlace · {p} NADO pagados",
+  "earn.giftSum": "Añadir un regalo para cada amigo (opcional)",
+  "earn.giftNote": "Cada amigo que se una con tu enlace también recibe esto de ti, además de la parte del faucet. Se aparta ahora de tu saldo; recupera lo que quede cuando quieras.",
+  "earn.giftBtn": "Añadir el regalo a mi enlace",
+  "earn.giftAdded": "Listo: en un minuto aproximadamente tu enlace (y su pegatina) llevará el regalo.",
+  "earn.saveImg": "Guardar imagen",
+  "earn.design": "Cambiar diseño",
+  "earn.skHow": "Ábrelo y registra tu teléfono u ordenador: recibes {a} NADO, hasta agotar existencias."
  },
  "pt": {
   "earn.board": "Classificação desta semana",
@@ -90,7 +108,6 @@
   "earn.linkLbl": "Seu link — compartilhe em qualquer lugar",
   "earn.dealRef": "Cada pessoa nova que registrar um celular ou computador pelo seu link: +{r} NADO para você, +{w} NADO para ela — sem precisar de presente (até {k} por semana, do faucet, no saldo “🪙 Jogável”).",
   "earn.shareText": "NADO — uma moeda que você ganha só por estar aqui. Pegue a carteira:",
-  "earn.stats": "Esta semana: {c} {c|one:clique|other:cliques}, {w} {w|one:novato|other:novatos} · total ganho: {e} NADO",
   "earn.rowRef": "{n} {n|one:novato|other:novatos} · {c} {c|one:clique|other:cliques}",
   "earn.forYou": "para você",
   "earn.forFriend": "para seu amigo",
@@ -109,7 +126,14 @@
   "earn.badgeAt": "{n} {n|one:amigo|other:amigos}",
   "earn.badgeNext": "Mais {n} {n|one:amigo|other:amigos} para “{b}”",
   "earn.rank": "você: #{r}",
-  "earn.proof": "{n} {n|one:pessoa entrou|other:pessoas entraram} por um link · {p} NADO pagos"
+  "earn.proof": "{n} {n|one:pessoa entrou|other:pessoas entraram} por um link · {p} NADO pagos",
+  "earn.giftSum": "Adicionar um presente para cada amigo (opcional)",
+  "earn.giftNote": "Cada amigo que entrar pelo seu link também recebe isto de você, além da parte do faucet. O valor é separado do seu saldo agora; retire o que sobrar quando quiser.",
+  "earn.giftBtn": "Adicionar o presente ao meu link",
+  "earn.giftAdded": "Pronto — em cerca de um minuto seu link (e o adesivo dele) leva o presente.",
+  "earn.saveImg": "Salvar imagem",
+  "earn.design": "Mudar o design",
+  "earn.skHow": "Abra e registre seu celular ou computador: você ganha {a} NADO, enquanto durar o estoque."
  },
  "fr": {
   "earn.board": "Classement de la semaine",
@@ -118,7 +142,6 @@
   "earn.linkLbl": "Votre lien — partagez-le partout",
   "earn.dealRef": "Chaque nouvelle personne qui enregistre un téléphone ou un ordinateur via votre lien : +{r} NADO pour vous, +{w} NADO pour elle — sans cadeau nécessaire (jusqu'à {k} par semaine, depuis le faucet, sur le solde « 🪙 Jouable »).",
   "earn.shareText": "NADO — une monnaie que l'on gagne simplement en étant là. Obtenez le portefeuille :",
-  "earn.stats": "Cette semaine : {c} {c|one:clic|other:clics}, {w} {w|one:nouveau venu|other:nouveaux venus} · total gagné : {e} NADO",
   "earn.rowRef": "{n} {n|one:nouveau venu|other:nouveaux venus} · {c} {c|one:clic|other:clics}",
   "earn.forYou": "pour vous",
   "earn.forFriend": "pour votre ami",
@@ -137,7 +160,14 @@
   "earn.badgeAt": "{n} {n|one:ami|other:amis}",
   "earn.badgeNext": "Encore {n} {n|one:ami|other:amis} pour « {b} »",
   "earn.rank": "vous : #{r}",
-  "earn.proof": "{n} {n|one:personne a rejoint|other:personnes ont rejoint} via un lien · {p} NADO versés"
+  "earn.proof": "{n} {n|one:personne a rejoint|other:personnes ont rejoint} via un lien · {p} NADO versés",
+  "earn.giftSum": "Ajouter un cadeau pour chaque ami (facultatif)",
+  "earn.giftNote": "Chaque ami qui rejoint via votre lien reçoit aussi ceci de votre part, en plus de la part du faucet. Le montant est mis de côté sur votre solde maintenant ; reprenez le reste quand vous voulez.",
+  "earn.giftBtn": "Ajouter le cadeau à mon lien",
+  "earn.giftAdded": "C'est fait — dans une minute environ, votre lien (et son autocollant) porte le cadeau.",
+  "earn.saveImg": "Enregistrer l'image",
+  "earn.design": "Changer de motif",
+  "earn.skHow": "Ouvrez-le et enregistrez votre téléphone ou ordinateur : vous recevez {a} NADO, dans la limite des stocks."
  },
  "de": {
   "earn.board": "Rangliste dieser Woche",
@@ -146,7 +176,6 @@
   "earn.linkLbl": "Dein Link — teile ihn überall",
   "earn.dealRef": "Jede neue Person, die über deinen Link ein Handy oder einen Computer registriert: +{r} NADO für dich, +{w} NADO für sie — kein Geschenk nötig (bis zu {k} pro Woche, aus dem Faucet, aufs „🪙 Spielbar“-Guthaben).",
   "earn.shareText": "NADO — eine Münze, die du einfach durchs Dabeisein verdienst. Hol dir die Wallet:",
-  "earn.stats": "Diese Woche: {c} {c|one:Klick|other:Klicks}, {w} {w|one:Neuling|other:Neulinge} · insgesamt verdient: {e} NADO",
   "earn.rowRef": "{n} {n|one:Neuling|other:Neulinge} · {c} {c|one:Klick|other:Klicks}",
   "earn.forYou": "für dich",
   "earn.forFriend": "für deinen Freund",
@@ -165,7 +194,14 @@
   "earn.badgeAt": "{n} {n|one:Freund|other:Freunde}",
   "earn.badgeNext": "Noch {n} {n|one:Freund|other:Freunde} bis „{b}“",
   "earn.rank": "du: #{r}",
-  "earn.proof": "{n} {n|one:Person ist|other:Personen sind} über einen Link dazugekommen · {p} NADO ausgezahlt"
+  "earn.proof": "{n} {n|one:Person ist|other:Personen sind} über einen Link dazugekommen · {p} NADO ausgezahlt",
+  "earn.giftSum": "Für jeden Freund ein Geschenk hinzufügen (optional)",
+  "earn.giftNote": "Jeder Freund, der über deinen Link dazukommt, bekommt das zusätzlich von dir — zum Anteil aus dem Faucet. Es wird jetzt von deinem Guthaben zurückgelegt; den Rest nimmst du jederzeit zurück.",
+  "earn.giftBtn": "Geschenk zu meinem Link hinzufügen",
+  "earn.giftAdded": "Erledigt — in etwa einer Minute trägt dein Link (und sein Sticker) das Geschenk.",
+  "earn.saveImg": "Bild speichern",
+  "earn.design": "Design wechseln",
+  "earn.skHow": "Öffne ihn und registriere dein Handy oder deinen Computer: du bekommst {a} NADO, solange der Vorrat reicht."
  },
  "it": {
   "earn.board": "Classifica della settimana",
@@ -174,7 +210,6 @@
   "earn.linkLbl": "Il tuo link: condividilo ovunque",
   "earn.dealRef": "Ogni nuova persona che registra un telefono o un computer tramite il tuo link: +{r} NADO per te, +{w} NADO per lei, senza bisogno di regali (fino a {k} a settimana, dal faucet, sul saldo «🪙 Giocabile»).",
   "earn.shareText": "NADO: una moneta che guadagni solo stando qui. Prendi il wallet:",
-  "earn.stats": "Questa settimana: {c} {c|one:clic|other:clic}, {w} {w|one:nuovo arrivato|other:nuovi arrivati} · totale guadagnato: {e} NADO",
   "earn.rowRef": "{n} {n|one:nuovo arrivato|other:nuovi arrivati} · {c} {c|one:clic|other:clic}",
   "earn.forYou": "per te",
   "earn.forFriend": "per il tuo amico",
@@ -193,7 +228,14 @@
   "earn.badgeAt": "{n} {n|one:amico|other:amici}",
   "earn.badgeNext": "Ancora {n} {n|one:amico|other:amici} per «{b}»",
   "earn.rank": "tu: #{r}",
-  "earn.proof": "{n} {n|one:persona si è unita|other:persone si sono unite} tramite un link · {p} NADO pagati"
+  "earn.proof": "{n} {n|one:persona si è unita|other:persone si sono unite} tramite un link · {p} NADO pagati",
+  "earn.giftSum": "Aggiungi un regalo per ogni amico (facoltativo)",
+  "earn.giftNote": "Ogni amico che si unisce con il tuo link riceve anche questo da te, oltre alla quota del faucet. Viene accantonato ora dal tuo saldo; riprendi ciò che resta quando vuoi.",
+  "earn.giftBtn": "Aggiungi il regalo al mio link",
+  "earn.giftAdded": "Fatto: tra circa un minuto il tuo link (e il suo adesivo) porta il regalo.",
+  "earn.saveImg": "Salva immagine",
+  "earn.design": "Cambia design",
+  "earn.skHow": "Aprilo e registra il tuo telefono o computer: ricevi {a} NADO, fino a esaurimento scorte."
  },
  "ru": {
   "earn.board": "Рейтинг этой недели",
@@ -202,7 +244,6 @@
   "earn.linkLbl": "Ваша ссылка — делитесь ею где угодно",
   "earn.dealRef": "Каждый новый человек, который зарегистрирует телефон или компьютер по вашей ссылке: +{r} NADO вам, +{w} NADO ему — подарок не нужен (до {k} в неделю, из крана, на баланс «🪙 Игровой»).",
   "earn.shareText": "NADO — монета, которую получаешь, просто находясь здесь. Возьмите кошелёк:",
-  "earn.stats": "На этой неделе: {c} {c|one:клик|few:клика|many:кликов|other:клика}, {w} {w|one:новичок|few:новичка|many:новичков|other:новичка} · всего заработано: {e} NADO",
   "earn.rowRef": "{n} {n|one:новичок|few:новичка|many:новичков|other:новичка} · {c} {c|one:клик|few:клика|many:кликов|other:клика}",
   "earn.forYou": "вам",
   "earn.forFriend": "другу",
@@ -221,7 +262,14 @@
   "earn.badgeAt": "{n} {n|one:друг|few:друга|many:друзей|other:друга}",
   "earn.badgeNext": "Ещё {n} {n|one:друг|few:друга|many:друзей|other:друга} до «{b}»",
   "earn.rank": "вы: #{r}",
-  "earn.proof": "По ссылкам {n|one:присоединился|few:присоединились|many:присоединились|other:присоединились} {n} {n|one:человек|few:человека|many:человек|other:человека} · выплачено {p} NADO"
+  "earn.proof": "По ссылкам {n|one:присоединился|few:присоединились|many:присоединились|other:присоединились} {n} {n|one:человек|few:человека|many:человек|other:человека} · выплачено {p} NADO",
+  "earn.giftSum": "Добавить подарок каждому другу (необязательно)",
+  "earn.giftNote": "Каждый друг, пришедший по вашей ссылке, получит это и от вас — сверх доли из крана. Сумма откладывается с вашего баланса сейчас; остаток можно забрать в любой момент.",
+  "earn.giftBtn": "Добавить подарок к моей ссылке",
+  "earn.giftAdded": "Готово — примерно через минуту ваша ссылка (и её наклейка) будет нести подарок.",
+  "earn.saveImg": "Сохранить изображение",
+  "earn.design": "Сменить дизайн",
+  "earn.skHow": "Откройте и зарегистрируйте телефон или компьютер: вы получите {a} NADO, пока запас не кончится."
  },
  "zh": {
   "earn.board": "本周排行榜",
@@ -230,7 +278,6 @@
   "earn.linkLbl": "你的链接——随处分享",
   "earn.dealRef": "每有一位新用户通过你的链接注册手机或电脑：你得 +{r} NADO，对方得 +{w} NADO——无需礼物（每周最多 {k} 人，由水龙头发放，进入“🪙 可玩”余额）。",
   "earn.shareText": "NADO——只要在这里就能赚的币。获取钱包：",
-  "earn.stats": "本周：{c} 次点击，{w} 位新用户 · 累计收入：{e} NADO",
   "earn.rowRef": "{n} 位新用户 · {c} 次点击",
   "earn.forYou": "给你",
   "earn.forFriend": "给朋友",
@@ -249,7 +296,14 @@
   "earn.badgeAt": "{n} 位朋友",
   "earn.badgeNext": "再邀请 {n} 位朋友即可获得“{b}”",
   "earn.rank": "你：第 {r} 名",
-  "earn.proof": "已有 {n} 人通过链接加入 · 已发放 {p} NADO"
+  "earn.proof": "已有 {n} 人通过链接加入 · 已发放 {p} NADO",
+  "earn.giftSum": "为每位朋友加一份礼物（可选）",
+  "earn.giftNote": "每位通过你的链接加入的朋友，还会在水龙头份额之外收到你的这份礼物。金额现在从你的余额中预留，剩余部分随时可取回。",
+  "earn.giftBtn": "把礼物加到我的链接",
+  "earn.giftAdded": "完成——大约一分钟后，你的链接（及其贴纸）就会附带这份礼物。",
+  "earn.saveImg": "保存图片",
+  "earn.design": "更换样式",
+  "earn.skHow": "打开并注册你的手机或电脑：你将获得 {a} NADO，送完即止。"
  },
  "ja": {
   "earn.board": "今週のランキング",
@@ -258,7 +312,6 @@
   "earn.linkLbl": "あなたのリンク — どこでも共有できます",
   "earn.dealRef": "あなたのリンクからスマホやパソコンを登録した新しい人ごとに：あなたに +{r} NADO、その人に +{w} NADO — ギフト不要（週に最大 {k} 人、フォーセットから「🪙 プレイ用」残高へ）。",
   "earn.shareText": "NADO — ここにいるだけで貯まるコイン。ウォレットはこちら：",
-  "earn.stats": "今週：{c} クリック、新しい人 {w} 人 · 合計獲得：{e} NADO",
   "earn.rowRef": "新しい人 {n} 人 · {c} クリック",
   "earn.forYou": "あなたに",
   "earn.forFriend": "友達に",
@@ -277,7 +330,14 @@
   "earn.badgeAt": "友達 {n} 人",
   "earn.badgeNext": "あと {n} 人で「{b}」",
   "earn.rank": "あなた：{r} 位",
-  "earn.proof": "リンクから {n} 人が参加 · {p} NADO を支払い済み"
+  "earn.proof": "リンクから {n} 人が参加 · {p} NADO を支払い済み",
+  "earn.giftSum": "友達ごとにギフトを追加（任意）",
+  "earn.giftNote": "リンクから参加した友達は、フォーセットの分に加えてあなたからこのギフトも受け取ります。金額は今あなたの残高から確保され、残りはいつでも取り戻せます。",
+  "earn.giftBtn": "ギフトをリンクに追加",
+  "earn.giftAdded": "完了 — 約1分後、あなたのリンク（とそのステッカー）にギフトが付きます。",
+  "earn.saveImg": "画像を保存",
+  "earn.design": "デザインを変更",
+  "earn.skHow": "開いてスマホかパソコンを登録すると {a} NADO がもらえます（なくなり次第終了）。"
  },
  "ko": {
   "earn.board": "이번 주 순위",
@@ -286,7 +346,6 @@
   "earn.linkLbl": "내 링크 — 어디든 공유하세요",
   "earn.dealRef": "내 링크로 휴대폰이나 컴퓨터를 등록한 새 사람마다: 나에게 +{r} NADO, 그 사람에게 +{w} NADO — 선물 필요 없음(주당 최대 {k}명, 포싯에서 '🪙 플레이용' 잔액으로).",
   "earn.shareText": "NADO — 여기 있기만 해도 버는 코인. 지갑 받기:",
-  "earn.stats": "이번 주: 클릭 {c}회, 새 사람 {w}명 · 총 수익: {e} NADO",
   "earn.rowRef": "새 사람 {n}명 · 클릭 {c}회",
   "earn.forYou": "나에게",
   "earn.forFriend": "친구에게",
@@ -305,7 +364,14 @@
   "earn.badgeAt": "친구 {n}명",
   "earn.badgeNext": "{n}명 더 초대하면 '{b}'",
   "earn.rank": "나: {r}위",
-  "earn.proof": "링크로 {n}명이 가입 · {p} NADO 지급됨"
+  "earn.proof": "링크로 {n}명이 가입 · {p} NADO 지급됨",
+  "earn.giftSum": "친구마다 선물 추가 (선택)",
+  "earn.giftNote": "내 링크로 가입한 친구는 포싯 몫에 더해 나에게서도 이 선물을 받습니다. 금액은 지금 내 잔액에서 따로 떼어 두며, 남은 금액은 언제든 되찾을 수 있습니다.",
+  "earn.giftBtn": "내 링크에 선물 추가",
+  "earn.giftAdded": "완료 — 약 1분 뒤 내 링크(와 스티커)에 선물이 담깁니다.",
+  "earn.saveImg": "이미지 저장",
+  "earn.design": "디자인 변경",
+  "earn.skHow": "열어서 휴대폰이나 컴퓨터를 등록하면 {a} NADO를 받습니다(소진 시까지)."
  },
  "ar": {
   "earn.board": "ترتيب هذا الأسبوع",
@@ -314,7 +380,6 @@
   "earn.linkLbl": "رابطك — شاركه في أي مكان",
   "earn.dealRef": "كل شخص جديد يسجّل هاتفًا أو حاسوبًا عبر رابطك: +{r} NADO لك و+{w} NADO له — دون حاجة إلى هدية (حتى {k} أسبوعيًا، من الصنبور، إلى رصيد «🪙 للعب»).",
   "earn.shareText": "NADO — عملة تكسبها لمجرد وجودك هنا. احصل على المحفظة:",
-  "earn.stats": "هذا الأسبوع: {c} {c|zero:نقرة|one:نقرة|two:نقرتان|few:نقرات|many:نقرة|other:نقرة}، {w} {w|zero:قادم جديد|one:قادم جديد|two:قادمان جديدان|few:قادمين جدد|many:قادمًا جديدًا|other:قادم جديد} · إجمالي الأرباح: {e} NADO",
   "earn.rowRef": "{n} {n|zero:قادم جديد|one:قادم جديد|two:قادمان جديدان|few:قادمين جدد|many:قادمًا جديدًا|other:قادم جديد} · {c} {c|zero:نقرة|one:نقرة|two:نقرتان|few:نقرات|many:نقرة|other:نقرة}",
   "earn.forYou": "لك",
   "earn.forFriend": "لصديقك",
@@ -333,7 +398,14 @@
   "earn.badgeAt": "{n} {n|zero:صديق|one:صديق|two:صديقان|few:أصدقاء|many:صديقًا|other:صديق}",
   "earn.badgeNext": "{n} {n|zero:صديق|one:صديق|two:صديقان|few:أصدقاء|many:صديقًا|other:صديق} آخر للوصول إلى «{b}»",
   "earn.rank": "أنت: #{r}",
-  "earn.proof": "انضم {n} {n|zero:شخص|one:شخص|two:شخصان|few:أشخاص|many:شخصًا|other:شخص} عبر رابط · دُفع {p} NADO"
+  "earn.proof": "انضم {n} {n|zero:شخص|one:شخص|two:شخصان|few:أشخاص|many:شخصًا|other:شخص} عبر رابط · دُفع {p} NADO",
+  "earn.giftSum": "أضف هدية لكل صديق (اختياري)",
+  "earn.giftNote": "كل صديق ينضم عبر رابطك يحصل منك على هذا أيضًا، إضافة إلى حصة الصنبور. يُجنَّب المبلغ من رصيدك الآن، ويمكنك استرداد ما يتبقى في أي وقت.",
+  "earn.giftBtn": "أضف الهدية إلى رابطي",
+  "earn.giftAdded": "تم — خلال دقيقة تقريبًا يحمل رابطك (وملصقه) الهدية.",
+  "earn.saveImg": "حفظ الصورة",
+  "earn.design": "تغيير التصميم",
+  "earn.skHow": "افتحه وسجّل هاتفك أو حاسوبك: تحصل على {a} NADO حتى نفاد الكمية."
  },
  "hi": {
   "earn.board": "इस हफ़्ते की लीडरबोर्ड",
@@ -342,7 +414,6 @@
   "earn.linkLbl": "आपका लिंक — इसे कहीं भी साझा करें",
   "earn.dealRef": "आपके लिंक से फ़ोन या कंप्यूटर पंजीकृत करने वाले हर नए व्यक्ति पर: आपको +{r} NADO, उन्हें +{w} NADO — कोई उपहार ज़रूरी नहीं (हर हफ़्ते {k} तक, फ़ॉसेट से, “🪙 खेलने योग्य” बैलेंस में)।",
   "earn.shareText": "NADO — एक सिक्का जो आप बस यहाँ रहकर कमाते हैं। वॉलेट पाएँ:",
-  "earn.stats": "इस हफ़्ते: {c} {c|one:क्लिक|other:क्लिक}, {w} {w|one:नया व्यक्ति|other:नए लोग} · कुल कमाई: {e} NADO",
   "earn.rowRef": "{n} {n|one:नया व्यक्ति|other:नए लोग} · {c} {c|one:क्लिक|other:क्लिक}",
   "earn.forYou": "आपके लिए",
   "earn.forFriend": "आपके दोस्त के लिए",
@@ -361,7 +432,14 @@
   "earn.badgeAt": "{n} {n|one:दोस्त|other:दोस्त}",
   "earn.badgeNext": "“{b}” तक {n} और {n|one:दोस्त|other:दोस्त}",
   "earn.rank": "आप: #{r}",
-  "earn.proof": "{n} {n|one:व्यक्ति|other:लोग} लिंक से जुड़े · {p} NADO भुगतान किए गए"
+  "earn.proof": "{n} {n|one:व्यक्ति|other:लोग} लिंक से जुड़े · {p} NADO भुगतान किए गए",
+  "earn.giftSum": "हर दोस्त के लिए उपहार जोड़ें (वैकल्पिक)",
+  "earn.giftNote": "आपके लिंक से जुड़ने वाले हर दोस्त को फ़ॉसेट के हिस्से के ऊपर आपकी ओर से यह भी मिलता है। यह राशि अभी आपके बैलेंस से अलग रखी जाती है; बची हुई राशि कभी भी वापस लें।",
+  "earn.giftBtn": "उपहार मेरे लिंक में जोड़ें",
+  "earn.giftAdded": "हो गया — लगभग एक मिनट में आपका लिंक (और उसका स्टिकर) उपहार साथ ले जाएगा।",
+  "earn.saveImg": "छवि सहेजें",
+  "earn.design": "डिज़ाइन बदलें",
+  "earn.skHow": "इसे खोलें और अपना फ़ोन या कंप्यूटर पंजीकृत करें: आपको {a} NADO मिलेंगे, स्टॉक रहने तक।"
  },
  "tr": {
   "earn.board": "Bu haftanın sıralaması",
@@ -370,7 +448,6 @@
   "earn.linkLbl": "Bağlantınız — her yerde paylaşın",
   "earn.dealRef": "Bağlantınızla telefon ya da bilgisayar kaydeden her yeni kişi için: size +{r} NADO, ona +{w} NADO — hediye gerekmez (haftada en fazla {k}, musluktan, “🪙 Oynanabilir” bakiyeye).",
   "earn.shareText": "NADO — sadece burada olarak kazandığın bir coin. Cüzdanı al:",
-  "earn.stats": "Bu hafta: {c} tıklama, {w} yeni kişi · toplam kazanç: {e} NADO",
   "earn.rowRef": "{n} yeni kişi · {c} tıklama",
   "earn.forYou": "sana",
   "earn.forFriend": "arkadaşına",
@@ -389,7 +466,14 @@
   "earn.badgeAt": "{n} arkadaş",
   "earn.badgeNext": "“{b}” için {n} arkadaş daha",
   "earn.rank": "sen: #{r}",
-  "earn.proof": "Bağlantıyla {n} kişi katıldı · {p} NADO ödendi"
+  "earn.proof": "Bağlantıyla {n} kişi katıldı · {p} NADO ödendi",
+  "earn.giftSum": "Her arkadaşa bir hediye ekle (isteğe bağlı)",
+  "earn.giftNote": "Bağlantınızla katılan her arkadaş, musluk payının üstüne bunu sizden de alır. Tutar şimdi bakiyenizden ayrılır; kalanı istediğiniz zaman geri alın.",
+  "earn.giftBtn": "Hediyeyi bağlantıma ekle",
+  "earn.giftAdded": "Tamam — yaklaşık bir dakika içinde bağlantınız (ve etiketi) hediyeyi taşıyacak.",
+  "earn.saveImg": "Görseli kaydet",
+  "earn.design": "Tasarımı değiştir",
+  "earn.skHow": "Aç ve telefonunu ya da bilgisayarını kaydet: stoklar tükenene kadar {a} NADO kazanırsın."
  },
  "id": {
   "earn.board": "Papan peringkat minggu ini",
@@ -398,7 +482,6 @@
   "earn.linkLbl": "Tautan Anda — bagikan di mana saja",
   "earn.dealRef": "Setiap orang baru yang mendaftarkan ponsel atau komputer lewat tautan Anda: +{r} NADO untuk Anda, +{w} NADO untuk mereka — tanpa perlu hadiah (hingga {k} per minggu, dari faucet, ke saldo “🪙 Bisa dimainkan”).",
   "earn.shareText": "NADO — koin yang Anda dapat hanya dengan berada di sini. Dapatkan dompetnya:",
-  "earn.stats": "Minggu ini: {c} klik, {w} orang baru · total diperoleh: {e} NADO",
   "earn.rowRef": "{n} orang baru · {c} klik",
   "earn.forYou": "untuk Anda",
   "earn.forFriend": "untuk teman Anda",
@@ -417,7 +500,14 @@
   "earn.badgeAt": "{n} teman",
   "earn.badgeNext": "{n} teman lagi untuk “{b}”",
   "earn.rank": "Anda: #{r}",
-  "earn.proof": "{n} orang bergabung lewat tautan · {p} NADO dibayarkan"
+  "earn.proof": "{n} orang bergabung lewat tautan · {p} NADO dibayarkan",
+  "earn.giftSum": "Tambahkan hadiah untuk tiap teman (opsional)",
+  "earn.giftNote": "Setiap teman yang bergabung lewat tautan Anda juga mendapat ini dari Anda, di atas bagian faucet. Jumlahnya disisihkan dari saldo Anda sekarang; ambil kembali sisanya kapan saja.",
+  "earn.giftBtn": "Tambahkan hadiah ke tautan saya",
+  "earn.giftAdded": "Selesai — dalam sekitar satu menit tautan Anda (dan stikernya) membawa hadiah itu.",
+  "earn.saveImg": "Simpan gambar",
+  "earn.design": "Ganti desain",
+  "earn.skHow": "Buka dan daftarkan ponsel atau komputer Anda: Anda mendapat {a} NADO, selama persediaan masih ada."
  },
  "vi": {
   "earn.board": "Bảng xếp hạng tuần này",
@@ -426,7 +516,6 @@
   "earn.linkLbl": "Liên kết của bạn — chia sẻ ở bất cứ đâu",
   "earn.dealRef": "Mỗi người mới đăng ký điện thoại hoặc máy tính qua liên kết của bạn: bạn nhận +{r} NADO, họ nhận +{w} NADO — không cần quà (tối đa {k} người mỗi tuần, từ vòi, vào số dư “🪙 Có thể chơi”).",
   "earn.shareText": "NADO — đồng tiền bạn kiếm được chỉ nhờ có mặt ở đây. Tải ví:",
-  "earn.stats": "Tuần này: {c} lượt nhấp, {w} người mới · tổng đã nhận: {e} NADO",
   "earn.rowRef": "{n} người mới · {c} lượt nhấp",
   "earn.forYou": "cho bạn",
   "earn.forFriend": "cho bạn bè",
@@ -445,7 +534,14 @@
   "earn.badgeAt": "{n} người bạn",
   "earn.badgeNext": "Thêm {n} người bạn để đạt “{b}”",
   "earn.rank": "bạn: #{r}",
-  "earn.proof": "{n} người đã tham gia qua liên kết · đã trả {p} NADO"
+  "earn.proof": "{n} người đã tham gia qua liên kết · đã trả {p} NADO",
+  "earn.giftSum": "Thêm quà cho mỗi người bạn (tùy chọn)",
+  "earn.giftNote": "Mỗi người bạn tham gia qua liên kết của bạn còn nhận thêm khoản này từ bạn, ngoài phần của vòi. Số tiền được để riêng từ số dư của bạn ngay bây giờ; lấy lại phần còn lại bất cứ lúc nào.",
+  "earn.giftBtn": "Thêm quà vào liên kết của tôi",
+  "earn.giftAdded": "Xong — khoảng một phút nữa liên kết (và nhãn dán) của bạn sẽ kèm món quà.",
+  "earn.saveImg": "Lưu ảnh",
+  "earn.design": "Đổi mẫu",
+  "earn.skHow": "Mở và đăng ký điện thoại hoặc máy tính của bạn: bạn nhận {a} NADO, khi còn quà."
  },
  "pl": {
   "earn.board": "Ranking tego tygodnia",
@@ -454,7 +550,6 @@
   "earn.linkLbl": "Twój link — udostępnij go gdziekolwiek",
   "earn.dealRef": "Każda nowa osoba, która zarejestruje telefon lub komputer przez Twój link: +{r} NADO dla Ciebie, +{w} NADO dla niej — bez prezentu (do {k} tygodniowo, z kranu, na saldo „🪙 Do gry”).",
   "earn.shareText": "NADO — moneta, którą zarabiasz po prostu będąc tutaj. Pobierz portfel:",
-  "earn.stats": "W tym tygodniu: {c} {c|one:kliknięcie|few:kliknięcia|many:kliknięć|other:kliknięcia}, {w} {w|one:nowa osoba|few:nowe osoby|many:nowych osób|other:nowej osoby} · łącznie zarobione: {e} NADO",
   "earn.rowRef": "{n} {n|one:nowa osoba|few:nowe osoby|many:nowych osób|other:nowej osoby} · {c} {c|one:kliknięcie|few:kliknięcia|many:kliknięć|other:kliknięcia}",
   "earn.forYou": "dla Ciebie",
   "earn.forFriend": "dla znajomego",
@@ -473,6 +568,13 @@
   "earn.badgeAt": "{n} {n|one:znajomy|few:znajomych|many:znajomych|other:znajomego}",
   "earn.badgeNext": "Jeszcze {n} {n|one:znajomy|few:znajomych|many:znajomych|other:znajomego} do „{b}”",
   "earn.rank": "Ty: #{r}",
-  "earn.proof": "Przez link {n|one:dołączyła|few:dołączyły|many:dołączyło|other:dołączyło} {n} {n|one:osoba|few:osoby|many:osób|other:osoby} · wypłacono {p} NADO"
+  "earn.proof": "Przez link {n|one:dołączyła|few:dołączyły|many:dołączyło|other:dołączyło} {n} {n|one:osoba|few:osoby|many:osób|other:osoby} · wypłacono {p} NADO",
+  "earn.giftSum": "Dodaj prezent dla każdego znajomego (opcjonalnie)",
+  "earn.giftNote": "Każdy znajomy, który dołączy przez Twój link, dostanie też to od Ciebie — oprócz udziału z kranu. Kwota jest teraz odkładana z Twojego salda; resztę odbierzesz w dowolnej chwili.",
+  "earn.giftBtn": "Dodaj prezent do mojego linku",
+  "earn.giftAdded": "Gotowe — za około minutę Twój link (i jego naklejka) będzie niósł prezent.",
+  "earn.saveImg": "Zapisz obraz",
+  "earn.design": "Zmień wzór",
+  "earn.skHow": "Otwórz i zarejestruj telefon lub komputer: dostaniesz {a} NADO, do wyczerpania zapasu."
  }
 }

@@ -20,22 +20,22 @@ import { join } from "node:path";
 const ROOT = new URL("..", import.meta.url).pathname;
 const src = readFileSync(join(ROOT, "static/interface.js"), "utf8");
 const grab = (name) => { const a = src.indexOf(name); let i = src.indexOf("{", a), d = 0; for (; i < src.length; i++) { if (src[i] === "{") d++; else if (src[i] === "}" && --d === 0) break; } return src.slice(a, i + 1); };
-const code = grab("function exEsc") + "\n" + src.slice(src.indexOf("const STICKER_W"), src.indexOf("async function printInviteSticker"));
-// the card window's measurer, verbatim from printInviteSticker
-const mline = src.split("\n").find((l) => l.includes("if (cx) measure = (s, size, bold) =>"));
-if (!code.includes("function inviteStickerSvg") || !mline) { console.log("FAIL  could not find the card's code in static/interface.js"); process.exit(1); }
+// the card's code up to its print page — with stickerMeasure, the measurer the card, its share image and its print page use
+const code = grab("function exEsc") + "\n" + src.slice(src.indexOf("const STICKER_W"), src.indexOf("function printSticker"));
+if (!code.includes("function inviteStickerSvg") || !code.includes("function stickerMeasure")) { console.log("FAIL  could not find the card's code in static/interface.js"); process.exit(1); }
 const T = JSON.parse(readFileSync(join(ROOT, "static/i18n/invite.json"), "utf8"));
+const E = JSON.parse(readFileSync(join(ROOT, "static/i18n/earn.json"), "utf8"));   // the card's "how" (INVITE & EARN)
 const { qrMatrix } = await import(join(ROOT, "static/vendor/qrcode.js"));
 const lt = readFileSync(join(ROOT, "static/logo.svg"), "utf8");
 const logo = lt.slice(lt.indexOf(">", lt.indexOf("<svg")) + 1, lt.lastIndexOf("</svg>")).replace(/var\(--logo-\d, (#[0-9a-fA-F]{3,6})\)/g, "$1");
-const link = "https://get.nadochain.com/wallet#i=" + "Qm3xT9_pLk2vB7nR4sY8wZ1cA6eD0fG5hJ-uK9iOqWe";
+// the card's link is the one referral link (INVITE & EARN): /r/<address> plus the gift's #i= — the longest it gets
+const link = "https://posts.nadochain.com/r/" + "f51474a73dbbe08c4cfd743d79389e18b43151572238e14b73" + "#i=" + "Qm3xT9_pLk2vB7nR4sY8wZ1cA6eD0fG5hJ-uK9iOqWe";
 // the longest gift a card is likely to print, so the headline is at its widest
 const cards = Object.keys(T).map((L) => ({ L, o: { qr: qrMatrix(link, "M"), logo, link, tagline: T[L]["invite.skTagline"],
-  headline: T[L]["invite.skHeadline"].replace("{a}", "1250.5"), how: T[L]["invite.skHowOne"], idLabel: T[L]["invite.skId"].replace("{id}", "3f9a01c2") } }));
+  headline: T[L]["invite.skHeadline"].replace("{a}", "1250.5"), how: E[L]["earn.skHow"].replace("{a}", "1250.5"), idLabel: T[L]["invite.skId"].replace("{id}", "3f9a01c2") } }));
 // run IN the page (Runtime.evaluate), no file: the snap chromium sees its own /tmp, not ours
 const PAGE = `${code}
-const cx = document.createElement("canvas").getContext("2d"); let measure = null;
-${mline.trim()}
+const measure = stickerMeasure();
 const CARDS = ${JSON.stringify(cards)};
 window.RESULT = [];
 for (const { L, o } of CARDS) for (const d of STICKER_DESIGNS) {
@@ -93,6 +93,36 @@ try {
   const out = (res || []).filter((r) => r.out.length), over = (res || []).filter((r) => r.over.length);
   check("every line of every design, in every language, is inside the card", !out.length, JSON.stringify(out.slice(0, 6).map((r) => [r.L, r.d, r.out])));
   check("no two lines of a card are drawn over each other", !over.length, JSON.stringify(over.slice(0, 6).map((r) => [r.L, r.d, r.over])));
+  // OG_OUT=<file.png>: also render THE LINK PREVIEW chat apps show for a referral link (static/og-invite.png, served to their
+  // crawlers by scripts/posts_server.py /r/): 1200 x 630, the real sticker (guilloche, English — crawlers send no
+  // language) beside its offer. Drawn by this same code, so the preview is the card people print and share.
+  if (process.env.OG_OUT) {
+    const o = { qr: qrMatrix("https://get.nadochain.com", "M"), logo, link: "https://get.nadochain.com", tagline: T.en["invite.skTagline"],
+      headline: T.en["invite.skHeadline"].replace("{a}", "2.5"), how: E.en["earn.skHow"].replace("{a}", "2.5"), idLabel: "nadochain.com" };
+    const ds = "#021f1a", gold = "#f2d27e";
+    const html = `<!doctype html><meta charset=utf-8><body style="margin:0;background:${ds}">
+<div id=og style="width:1200px;height:630px;display:flex;align-items:center;gap:56px;padding:0 64px;box-sizing:border-box;
+ background:radial-gradient(900px 500px at 20% 30%,#0b4a3d,${ds});font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;color:#fff">
+ <div style="flex:1">
+  <div style="font-size:30px;letter-spacing:.18em;color:${gold};font-weight:700">NADO</div>
+  <div style="font-size:96px;font-weight:800;line-height:1.02;margin-top:18px">Get <span style="color:${gold}">2.5</span><br>NADO</div>
+  <div style="font-size:30px;line-height:1.35;margin-top:24px;color:#d5ece3">Register your phone or computer through this link — and the friend who sent it gets 2.5 too.</div>
+  <div style="font-size:22px;margin-top:22px;color:#8fb8ab">while stock lasts · nadochain.com</div>
+ </div>
+ <div id=card style="height:580px;display:flex;align-items:center"></div>
+</div>`;
+    await send("Page.navigate", { url: "data:text/html;charset=utf-8," + encodeURIComponent(html) }); await sleep(800);
+    await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
+    const drew = await send("Runtime.evaluate", { returnByValue: true, expression: `(() => { ${code}
+      const measure = stickerMeasure(); const c = document.getElementById("card");
+      c.innerHTML = inviteStickerSvg(Object.assign(${JSON.stringify(o)}, { design: "guilloche", measure }));
+      const svg = c.querySelector("svg"); svg.removeAttribute("width"); svg.setAttribute("height", "580"); return !!svg; })()` });
+    await sleep(600);
+    const shot = await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1200, height: 630, scale: 1 } });
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(process.env.OG_OUT, Buffer.from(shot.result.data, "base64"));
+    check("the link preview was drawn from the card (" + process.env.OG_OUT + ")", drew.result.result.value === true);
+  }
 } catch (e) {
   check("the walk ran", false, String(e && e.stack || e));
 } finally {
