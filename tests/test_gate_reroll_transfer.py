@@ -37,7 +37,7 @@ REROLL = {
     "MSIG_MEMBER_AUTH_HEIGHT": 1,              # gen 29 (124500): a protected multisig member signs with its current key
     "REFERRAL_TREE_HEIGHT": 1,                 # gen 29 (487500): halving referral tree, reusable invites, one gift an identity
     "SIG_EVERYWHERE_HEIGHT": 1,                # gen 29 (570420): every offered scheme registers, bonds, attests and logs in
-    "ALIAS_MARKET_HEIGHT": 1,                  # gen 29 (585180): names are listed / bought on L1; registering needs an identity + 1 NADO
+    "ALIAS_MARKET_HEIGHT": 1,                  # gen 29 (585780): names are listed / bought on L1; registering needs an identity + 1 NADO
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

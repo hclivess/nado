@@ -1720,7 +1720,7 @@ def split_open_block_reward(reward: int):
 #                                    offered scheme registers, bonds, does its duties and keeps a messaging key, and every
 #                                    off-transaction key check verifies under the key's own scheme — "EVERY SCHEME FOR
 #                                    EVERY SURFACE")
-#                                    ALIAS_MARKET_HEIGHT (585180, L1 height = epoch 9753; -> 1: alias names are listed, delisted and bought on L1,
+#                                    ALIAS_MARKET_HEIGHT (585780, L1 height = epoch 9763; -> 1: alias names are listed, delisted and bought on L1,
 #                                    and registering one needs a registered identity and 1 NADO — "THE ALIAS MARKET")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
@@ -2438,7 +2438,10 @@ def sig_everywhere(height) -> bool:
 # identity and ALIAS_REGISTRATION_FEE_V2 (names are sellable now, so cheap squatting would pay). Existing names are kept.
 # Below the height the three ops do not exist and registration is as before, so history replays.
 # tests/test_the_alias_market_sells_a_name_once_at_its_price_and_rolls_back_exactly.py (both rule sets).
-ALIAS_MARKET_HEIGHT = 585180 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 9753; tip 584563 when set (2026-12-07, ~65 min out at 6.32 s/block)
+ALIAS_MARKET_HEIGHT = 585780 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 9763; tip 585163 when set (2026-12-07, ~65 min out at 6.32 s/block)
+# (9681c7b6 shipped 585180, set at tip 584563 but pushed at tip 585158 — 22 blocks out, too soon for the update wave.
+# Moved before it fired anywhere it mattered: no alias tx was pending and none landed, so no node's state differs.
+# INVARIANT: re-measure the tip AT THE PUSH, never trust the height chosen when the work started.)
 ALIAS_REGISTRATION_FEE_V2 = 10_000_000_000      # 1 NADO from ALIAS_MARKET_HEIGHT (operator: "registered identity + higher fee")
 ALIAS_PRICE_MAX = (1 << 62) - 1                 # a listing's price is a positive int below 2^62 raw
 
