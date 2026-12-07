@@ -4,18 +4,24 @@ Drives the real logic and the real HTTP service with REAL signatures (ML-DSA-44 
 Telegram embed and a Bluesky thread saved from their public interfaces, tests/fixtures/posts/), and a fake node and payout
 sender — no network:
 
-  1. a personal code is stable and per address; a post link is recognised per platform (Telegram, Bluesky, X, Reddit) and
-     anything else is not; X and Reddit stay off without the operator's API keys;
-  2. the readers parse the platforms' real markup (text, author, time, engagement);
+  1. a personal code is stable and per address; a post link is recognised per platform (Telegram, Bluesky) and anything
+     else is not;
+  2. the readers parse the platforms' real markup; an answer that is not one (a 5xx, a 429, a body that is not JSON) is
+     UNKNOWN — never a refusal;
   3. a submission: signed by the account's own key (any scheme), fresh, by a registered identity — a forged, stale or
      unregistered one is refused; a post is submitted once;
   4. the judgement: no code / no NADO / too old / unreadable / a handle bound to another address are refused; the
-     4th post of a day waits for the next day; the day's budget holds;
-  5. a verified post is paid FROM THE FAUCET after its hold — re-read first, so a deleted post is not paid — once, as one
-     payout per address; with the faucet empty, payouts wait; a call that never landed goes again with the same payout key
-     until the faucet's post_paid says so, and the contract pays a key once;
+     4th post of a day is refused (cap), not banked; a refused submission frees its post (a stranger cannot lock its owner
+     out); one Bluesky post by two link forms pays once; a node that did not answer leaves a post pending, not refused; one
+     malformed platform reply does not stop the round for anyone else;
+  5. a verified post is paid FROM THE FAUCET after its hold — re-read first, so a deleted post is not paid — once, ONE CALL
+     PER POST keyed by the post; with the faucet empty, payouts wait; a call that never landed goes again with the same
+     key until the faucet's post_paid says so; a crash between the send and the record does not pay twice;
   6. the weekly leaderboard ranks by paid posts, its bonus (10 %) is split among the top in proportion and paid once;
-  7. a referral registered after the poster's first paid post earns the referral bonus once, within the weekly cap.
+  7. a referral registered after the poster's first paid post earns the referral bonus once, within the weekly cap AND the
+     day's budget, which counts every payout;
+  8. the state file stays valid JSON under concurrent writers, and a state from before one-call-per-payout loads.
+Review 2026-12-07 (operator: "make sure the implementation is not overcomplicated and is secure") found 4-8 and 5's crash case.
 
 Run: python3 tests/test_pay_per_post_pays_verified_posts_once_and_caps_every_identity.py
 """
@@ -61,8 +67,7 @@ check("1. a personal code is stable, per address, and typable (NADO- + 6 base32)
       and re.fullmatch(r"NADO-[A-Z2-7]{6}", PP.code_for(A["address"])) is not None)
 cases = {"https://t.me/nadochain/123": "telegram", "https://t.me/s/nadochain/123?single": "telegram",
          "https://bsky.app/profile/alice.bsky.social/post/3n3ufqhdgyc25": "bluesky",
-         "https://x.com/alice/status/1234567890123": "x", "https://twitter.com/alice/status/1234567890123?s=20": "x",
-         "https://www.reddit.com/r/CryptoCurrency/comments/abc123/nado_is_neat/": "reddit"}
+         "https://bsky.app/profile/did:plc:abcdefgh/post/3n3ufqhdgyc25": "bluesky"}
 check("1. a post link is recognised per platform", all((PP.parse_url(u) or [None])[0] == p for u, p in cases.items()),
       {u: PP.parse_url(u) for u in cases})
 check("1. anything else is not a post link (a channel, an invite, another site, javascript:)",
@@ -71,22 +76,37 @@ check("1. anything else is not a post link (a channel, an invite, another site, 
 check("1. a post names NADO by the word or nadochain.com — never by the personal code alone (it begins NADO-)",
       PP.mentions_nado("NADO rocks") and PP.mentions_nado("see get.nadochain.com") and not PP.mentions_nado(PP.code_for(A["address"]) + " other coin")
       and not PP.mentions_nado("tornado season"))
-check("1. X and Reddit stay off without the operator's keys (the defaults)",
-      PP.DEFAULTS["platforms"] == {"telegram": True, "bluesky": True, "x": False, "reddit": False}
-      and PP.read_x("1", lambda u, h=None: (200, "{}"), PP.DEFAULTS) is None)
+check("1. only the platforms the judge reads are links at all (X and Reddit come with their API keys, not before)",
+      PP.DEFAULTS["platforms"] == {"telegram": True, "bluesky": True} and PP.parse_url("https://x.com/alice/status/1234567890123") is None)
 
 # ---- 2. the readers on the platforms' real markup ---------------------------------------------------------------------
 tg = PP.read_telegram("durov/400", lambda u, h=None: (200, TG_HTML))
-check("2. a real Telegram embed parses: text, channel, time, views", tg and tg["author"] == "durov" and tg["created"] == 1739496356
-      and "rings are gone" in tg["text"] and tg["engagement"] > 0, tg)
+check("2. a real Telegram embed parses: text, channel, time", tg and tg["author"] == "durov" and tg["created"] == 1739496356
+      and "rings are gone" in tg["text"] and tg["canon"] == "telegram:durov/400", tg)
 check("2. a Telegram error page reads as unreadable", PP.read_telegram("x/1", lambda u, h=None: (200, '<div class="tgme_widget_message_error">')) is None)
 rkey = BS_THREAD["thread"]["post"]["uri"].rsplit("/", 1)[1]
 bs = PP.read_bluesky("bsky.app/" + rkey, lambda u, h=None: (200, BS_RESOLVE if "resolveHandle" in u else json.dumps(BS_THREAD)))
-check("2. a real Bluesky thread parses: text, author DID, time, likes + reposts",
-      bs and bs["author"].startswith("did:plc:") and bs["text"] and bs["created"] > 1_700_000_000, bs)
-xj = json.dumps({"data": {"text": "hi NADO", "author_id": "42", "created_at": "2027-01-15T08:00:00.000Z", "public_metrics": {"like_count": 3, "retweet_count": 1}}})
-xr = PP.read_x("9", lambda u, h=None: (200, xj) if (h or {}).get("Authorization") == "Bearer K" else (401, ""), dict(PP.DEFAULTS, x_bearer="K"))
-check("2. with a bearer token, X's API v2 reply parses (and the token is sent)", xr and xr["author"] == "42" and xr["engagement"] == 5, xr)
+check("2. a real Bluesky thread parses: text, author DID, time — and names the post by DID + record, whatever link reached it",
+      bs and bs["author"].startswith("did:plc:") and bs["text"] and bs["created"] > 1_700_000_000 and bs["canon"] == f"bluesky:{bs['author']}/{rkey}", bs)
+
+
+def unknown(f):
+    try:
+        f()
+    except PP.Unknown:
+        return True
+    except Exception as e:
+        return repr(e)
+    return False
+
+
+check("2. no answer, a 5xx or a 429 from a platform is UNKNOWN, not a refusal",
+      all(unknown(lambda st=st: PP.read_telegram("x/1", lambda u: (st, ""))) is True for st in (0, 429, 502)))
+check("2. a Bluesky 200 that is not JSON is UNKNOWN (it used to raise out of the round and stop every payout)",
+      unknown(lambda: PP.read_bluesky("did:plc:abc/" + rkey, lambda u: (200, "<html>"))) is True)
+bad_rec = json.loads(json.dumps(BS_THREAD)); bad_rec["thread"]["post"]["record"]["createdAt"] = 12345
+check("2. a Bluesky record with a malformed time reads as unreadable, not as a crash",
+      PP.read_bluesky("did:plc:abc/" + rkey, lambda u: (200, json.dumps(bad_rec))) is None)
 
 # ---- a fake node, platforms and FAUCET, around the real service ------------------------------------------------------
 # The faucet is modelled as the contract behaves (execnode/games/faucet.py post_reward / post_paid; its own test pins the
@@ -94,6 +114,8 @@ check("2. with a bearer token, X's API v2 reply parses (and the token is sent)",
 import posts_server as S
 POSTS = {}                                           # platform post id -> text (Telegram), served as a real embed with that text
 REG = {A["address"]: 1, B["address"]: 1, C["address"]: 0}
+NODE_DOWN = [False]                                  # the node restarting (every push): it answers nothing
+BSKY = {}                                            # did/rkey -> (status, body) for the Bluesky AppView
 TIP = [600000]
 REFS = {}
 SENT = []                                            # every post_reward call the judge made: (to, amount, key)
@@ -109,6 +131,8 @@ def tg_page(text, created_iso="2027-01-15T08:00:00+00:00"):
 
 def fake_get(url, headers=None):
     if url.startswith("http://node"):
+        if NODE_DOWN[0]:
+            return 0, ""
         q = url.split("?", 1)[1] if "?" in url else ""
         if "/get_account" in url:
             a = q.split("=", 1)[1]
@@ -125,6 +149,11 @@ def fake_get(url, headers=None):
             key = json.loads(urllib.parse.unquote(url.split("args=", 1)[1]))[0]
             return 200, json.dumps({"result": "1" if key in FAUCET["paid"] else "0"})
         return 404, ""
+    if "resolveHandle" in url:
+        return 200, json.dumps({"did": "did:plc:" + url.rsplit("=", 1)[1].split(".")[0]})
+    m = re.search(r"uri=at://([^/]+)/app\.bsky\.feed\.post/([a-z0-9]+)", url)
+    if m:
+        return BSKY.get(f"{m.group(1)}/{m.group(2)}", (400, ""))
     m = re.match(r"https://t\.me/([^/]+)/(\d+)\?embed", url)
     if m:
         k = f"{m.group(1).lower()}/{m.group(2)}"
@@ -164,9 +193,8 @@ json.dump(OPK, open(kd_file, "w"))
 J2 = S.Judge(tempfile.mkdtemp(dir=os.environ["HOME"]), "http://node", get=fake_get, send=fake_send, exec_url="http://exec", key_file=kd_file)
 check("given the operator's key file, the judge signs with that key and makes none of its own",
       J2.key["address"] == OPK["address"] and not os.path.exists(os.path.join(J2.data, "posts_key.json")))
-check("a payout key is stable for what it pays and distinct per chunk; a sum over the cap goes as numbered chunks",
-      PP.payout_key("post|x|a", 0) == PP.payout_key("post|x|a", 0) != PP.payout_key("post|x|a", 1) != PP.payout_key("post|x|b", 0)
-      and PP.chunks_of(250 * RAW) == [100 * RAW, 100 * RAW, 50 * RAW] and PP.chunks_of(0) == [])
+check("a payout key is fixed by what it pays: the same thing, the same key; another thing, another key",
+      PP.payout_key("post|telegram:a/1") == PP.payout_key("post|telegram:a/1") != PP.payout_key("post|telegram:a/2"))
 
 
 def signed(kd, url, at=None):
@@ -203,15 +231,38 @@ async def run():
         r = await post(signed(C, "https://t.me/cfan/1")); j = await r.json()
         check("3. an unregistered identity is refused (register this device first)", j["code"] == "unregistered", j)
         r = await post(signed(A, "https://x.com/alice/status/123456789")); j = await r.json()
-        check("3. an X post is refused while X is off", j["code"] == "platform", j)
+        check("3. a link the judge does not read is refused", j["code"] == "url", j)
+        NODE_DOWN[0] = True
+        r = await post(signed(A, "https://t.me/nadofan/6")); j = await r.json()
+        NODE_DOWN[0] = False
+        check("3. while the node is restarting a submission is told to try again — not called unregistered or forged",
+              r.status == 503 and j["code"] == "busy", j)
 
         # ---- 4. the judgement --------------------------------------------------------------------------------------------
         for n, text in ((2, "NADO is cool"), (3, f"{codeA} some other coin"), (4, f"{codeA} nado")):
             POSTS[f"nadofan/{n}"] = tg_page(text, "2026-11-01T00:00:00+00:00" if n == 4 else "2027-01-15T08:00:00+00:00")
             await post(signed(A, f"https://t.me/nadofan/{n}"))
         await post(signed(A, "https://t.me/nadofan/5"))               # never existed: unreadable
+        # A STRANGER submits A's post first (its code is A's, so it is refused nocode) — A must still be able to submit it
+        POSTS["nadofan/8"] = tg_page(f"NADO {codeA} again")
+        await post(signed(B, "https://t.me/nadofan/8"))
+        # a Bluesky reply that is not JSON, submitted before an honest post: the round goes on for the honest one
+        BSKY["did:plc:broken/3n3ufqhdgyc25"] = (200, "<html>rate limited</html>")
+        await post(signed(B, "https://bsky.app/profile/did:plc:broken/post/3n3ufqhdgyc25"))
         J.round()
-        st = {k.split(":")[1]: (r["status"], r["reason"]) for k, r in J.book.s["subs"].items()}
+        check("4. one malformed platform reply leaves that post pending — and the round went on for everyone else",
+              J.book.s["subs"]["bluesky:did:plc:broken/3n3ufqhdgyc25"]["status"] == "pending"
+              and J.book.s["subs"]["telegram:nadofan/1"]["status"] == "verified", J.book.s["subs"]["bluesky:did:plc:broken/3n3ufqhdgyc25"])
+        check("4. the stranger's submission of A's post is refused (nocode)...", J.book.s["subs"]["telegram:nadofan/8"]["reason"] == "nocode")
+        r = await post(signed(A, "https://t.me/nadofan/8")); j = await r.json()
+        check("4. ...and does not lock A out: A's own submission of it is taken", r.status == 200 and j["result"], j)
+        J.round()
+        check("4. ...and verified", J.book.s["subs"]["telegram:nadofan/8"]["status"] == "verified" and J.book.s["subs"]["telegram:nadofan/8"]["address"] == A["address"])
+        J.book.cfg["unknown_give_up_s"] = 0                            # (as if a day had passed with nobody able to read it)
+        J.round(); J.book.cfg["unknown_give_up_s"] = PP.DEFAULTS["unknown_give_up_s"]
+        check("4. a post nobody could read for a day is refused unreadable (it can be submitted again)",
+              J.book.s["subs"]["bluesky:did:plc:broken/3n3ufqhdgyc25"]["reason"] == "unreadable")
+        st = {k.split(":", 1)[1]: (r["status"], r["reason"]) for k, r in J.book.s["subs"].items()}
         check("4. verified: a post with the code and NADO", st["nadofan/1"] == ("verified", "") and st["slhfan/7"] == ("verified", ""), st)
         check("4. refused: no code / no NADO / older than a week / unreadable",
               st["nadofan/2"] == ("refused", "nocode") and st["nadofan/3"] == ("refused", "nonado") and st["nadofan/4"] == ("refused", "old")
@@ -226,8 +277,25 @@ async def run():
             await post(signed(B, f"https://t.me/slhfan/{n}"))
         J.round()
         s12 = J.book.s["subs"]["telegram:slhfan/12"]
-        check("4. a 4th post in one day waits for the next day (cap 3), not refused",
-              s12["status"] == "pending" and s12["reason"] == "cap" and J.book.paid_today(B["address"], clock[0]) == 3, s12)
+        check("4. a 4th post in one day is refused (cap 3) — not banked for tomorrow, where a backlog took a whole day's budget",
+              s12["status"] == "refused" and s12["reason"] == "cap" and J.book.paid_today(B["address"], clock[0]) == 3, s12)
+        # ONE BLUESKY POST, TWO LINK FORMS (the handle and the DID): paid once
+        BSKY["did:plc:alice/3n43bvqatek2b"] = (200, json.dumps({"thread": {"post": {"record": {"text": f"NADO {codeA}", "createdAt": "2027-01-15T08:00:00Z"}}}}))
+        await post(signed(A, "https://bsky.app/profile/alice.bsky.social/post/3n43bvqatek2b"))
+        J.round()
+        await post(signed(A, "https://bsky.app/profile/did:plc:alice/post/3n43bvqatek2b"))
+        J.round()
+        check("4. one Bluesky post reached by its handle link and its DID link is paid once (dup by the post, not the link)",
+              J.book.s["subs"]["bluesky:alice.bsky.social/3n43bvqatek2b"]["status"] == "verified"
+              and J.book.s["subs"]["bluesky:did:plc:alice/3n43bvqatek2b"]["reason"] == "dup")
+        # the node restarting while a post is judged: pending, not "unregistered" for good
+        POSTS["slhfan/20"] = tg_page(f"{codeB} NADO")
+        await post(signed(B, "https://t.me/slhfan/20"))
+        NODE_DOWN[0] = True; J.round(); NODE_DOWN[0] = False
+        check("4. a node that did not answer leaves the post pending, not refused unregistered",
+              J.book.s["subs"]["telegram:slhfan/20"]["status"] == "pending")
+        J.round()
+        check("4. ...and it is judged once the node answers (here: B's cap for the day)", J.book.s["subs"]["telegram:slhfan/20"]["reason"] == "cap")
 
         # ---- 5. payouts — from the faucet -------------------------------------------------------------------------------------
         J.round()
@@ -240,14 +308,15 @@ async def run():
               not SENT and all(r["status"] != "paid" for r in J.book.s["subs"].values()), SENT)
         FAUCET["balance"] = bal
         J.round()
-        check("5. funded, each address is paid from the faucet once, one payout for all its posts (A: 1, B: 2 — its deleted post not)",
-              CREDIT == {A["address"]: 1 * RAW, B["address"]: 2 * RAW} and FAUCET["balance"] == bal - 3 * RAW, (CREDIT, SENT))
+        check("5. funded, every post is paid from the faucet once, ONE CALL PER POST keyed by the post (A: 3, B: 2 — its deleted post not)",
+              CREDIT == {A["address"]: 3 * RAW, B["address"]: 2 * RAW} and FAUCET["balance"] == bal - 5 * RAW
+              and len(SENT) == 5 and {s[2] for s in SENT} == {PP.payout_key("post|" + k) for k, r in J.book.s["subs"].items() if r["status"] == "paid"}, (CREDIT, SENT))
         check("5. the deleted post is refused, not paid", J.book.s["subs"]["telegram:slhfan/11"]["reason"] == "deleted")
         n_sent = len(SENT); J.round()
         check("5. a paid post is never paid again", len(SENT) == n_sent, SENT[n_sent:])
         # a call lost before it landed: confirmed by the faucet's own post_paid, it goes again WITH THE SAME KEY
         pa = next(p for p in kinds("post") if p["to"] == A["address"])
-        key = pa["chunks"][0]["key"]
+        key = pa["key"]
         del FAUCET["paid"][key]; CREDIT[A["address"]] -= RAW; FAUCET["balance"] += RAW   # as if A's call had never landed
         DROP.add(key)                                                # ...and the first resend is lost too
         TIP[0] += 100; J.round()                                     # reconcile: unpaid -> resend (lost again)
@@ -255,24 +324,47 @@ async def run():
         TIP[0] += 100; J.round()                                     # reconcile: paid -> confirmed
         resends = [s for s in SENT[n_sent:] if s[2] == key]
         check("5. a call that never landed is sent again with the SAME key until the faucet says paid — and pays once",
-              len(resends) == 2 and CREDIT[A["address"]] == RAW and pa.get("confirmed") is True, (resends, CREDIT, pa))
+              len(resends) == 2 and CREDIT[A["address"]] == 3 * RAW and next(p for p in kinds("post") if p["key"] == key)["confirmed"] is True, (resends, CREDIT))
         late = len(SENT); fake_send(key, A["address"], RAW, TIP[0])
-        check("5. ...a late duplicate of that key moves nothing (the contract pays a key once)", CREDIT[A["address"]] == RAW and len(SENT) == late + 1)
+        check("5. ...a late duplicate of that key moves nothing (the contract pays a key once)", CREDIT[A["address"]] == 3 * RAW and len(SENT) == late + 1)
+        # A CRASH BETWEEN THE SEND AND THE RECORD: the call went out, the book never heard. A fresh judge on the same state
+        # sends again — the SAME key, whatever else is payable with it — and the contract pays once.
+        clock[0] += 86400
+        POSTS["crashfan/1"] = tg_page(f"{codeA} NADO before a crash")
+        await post(signed(A, "https://t.me/crashfan/1"))
+        J.round(); clock[0] += 700
+        real_paid = J.book.paid
+        J.book.paid = lambda *a, **k: (_ for _ in ()).throw(SystemExit("killed"))
+        try:
+            J.round()
+        except SystemExit:
+            pass
+        J.book.paid = real_paid
+        POSTS["crashfan/2"] = tg_page(f"{codeA} NADO after the restart")
+        J2r = S.Judge(DATA, "http://node", get=fake_get, send=fake_send, exec_url="http://exec")
+        J2r.book.cfg["hold_s"] = 600
+        a1 = CREDIT[A["address"]]
+        J2r.round()
+        ck = PP.payout_key("post|telegram:crashfan/1")
+        check("5. a crash between the send and the record does not pay twice: the restart resends the SAME key and the contract pays it once",
+              [s[2] for s in SENT].count(ck) == 2 and CREDIT[A["address"]] - a1 == 0 and FAUCET["paid"][ck] == (A["address"], RAW)
+              and J2r.book.s["subs"]["telegram:crashfan/1"]["status"] == "paid", ([s for s in SENT if s[2] == ck], CREDIT[A["address"]] - a1))
+        J.book = J2r.book
 
         # ---- 6. the leaderboard and the weekly bonus --------------------------------------------------------------------------
         wk = PP.week_of(clock[0])
         r = await c.get(f"/posts/leaderboard?week={wk}"); j = await r.json()
-        check("6. the leaderboard ranks by paid posts (B with 2 before A with 1)",
-              [x["address"] for x in j["rows"]][:2] == [B["address"], A["address"]] and j["rows"][0]["posts"] == 2, j["rows"])
+        check("6. the leaderboard ranks by paid posts (A with 4 before B with 2)",
+              [x["address"] for x in j["rows"]][:2] == [A["address"], B["address"]] and j["rows"][0]["posts"] == 4, j["rows"])
         before = dict(CREDIT)
         clock[0] = (wk + 1) * PP.WEEK_S + 10
         J.round()
         got = {a: CREDIT.get(a, 0) - before.get(a, 0) for a in CREDIT}
-        pool = 3 * RAW * 1000 // 10000
-        check("6. the closed week's bonus (10 % of its post payouts) is paid from the faucet in proportion to paid posts",
-              sum(got.values()) == pool and got[B["address"]] == 2 * got[A["address"]] and len(kinds("bonus")) == 2, (got, pool))
+        pool = 6 * RAW * 1000 // 10000
+        check("6. the closed week's bonus (10 % of its POST payouts only) is paid from the faucet in proportion to paid posts",
+              sum(got.values()) == pool and got[A["address"]] == 2 * got[B["address"]] and len(kinds("bonus")) == 2, (got, pool))
         n = len(SENT); J.round()
-        check("6. ...and never paid twice", len(kinds("bonus")) == 2 and not [s for s in SENT[n:] if s[2] in {c["key"] for p in kinds("bonus") for c in p["chunks"]}])
+        check("6. ...and never paid twice", len(kinds("bonus")) == 2 and not [s for s in SENT[n:] if s[2] in {p["key"] for p in kinds("bonus")}])
 
         # ---- 7. the referral tie-in ----------------------------------------------------------------------------------------
         fh = J.book.s["first_paid"][A["address"]]["height"]
@@ -280,16 +372,18 @@ async def run():
         a0 = CREDIT[A["address"]]
         J.round()
         refp = kinds("ref")
-        check("7. referrals registered after the poster's first paid post earn the bonus from the faucet — within the weekly cap of 10, not before",
-              CREDIT[A["address"]] - a0 == 10 * 5 * RAW and len(refp) == 1 and len(refp[0]["referred"]) == 10 and "old" * 16 not in J.book.s["ref_paid"],
-              (CREDIT[A["address"]] - a0, refp))
-        n = len(SENT); J.round()
-        check("7. ...each referral once, and the cap holds for the week", len(kinds("ref")) == 1 and CREDIT[A["address"]] - a0 == 50 * RAW)
+        check("7. referrals registered after the poster's first paid post earn the bonus from the faucet, one call each — "
+              "and the DAY'S BUDGET (30 NADO, the bonus counted) holds them to 5 today",
+              CREDIT[A["address"]] - a0 == 5 * 5 * RAW and len(refp) == 5 and "old" * 16 not in J.book.s["ref_paid"], (CREDIT[A["address"]] - a0, len(refp)))
+        clock[0] += 86400; J.round()
+        clock[0] += 86400; J.round()
+        check("7. ...each referral once, and the weekly cap of 10 holds over the following days", len(kinds("ref")) == 10 and CREDIT[A["address"]] - a0 == 50 * RAW,
+              (len(kinds("ref")), CREDIT[A["address"]] - a0))
 
         # ---- what the wallet reads ----------------------------------------------------------------------------------------------
         r = await c.get("/posts/info"); j = await r.json()
         check("the wallet reads the pool — THE FAUCET and its balance — the judge's fee address, the rewards and the platforms",
-              j["pool_address"] == "faucet" and j["pool_balance_raw"] == FAUCET["balance"] and j["judge_address"] == J.key["address"]
+              j["pool_address"] == "faucet" and j["pool_balance_raw"] == FAUCET["balance"] and j["daily_budget_raw"] == 30 * RAW
               and j["judge_fee_raw"] == 7 * RAW and j["reward_raw"] == RAW and j["platforms"] == ["bluesky", "telegram"] and j["totals"]["posts_paid"] >= 3, j)
         r = await c.get(f"/posts/mine?address={B['address']}"); j = await r.json()
         check("...and each of its own posts with what became of it",
@@ -303,5 +397,28 @@ async def run():
         await c.close()
 
 asyncio.run(run())
+
+# ---- 8. the state file --------------------------------------------------------------------------------------------------
+import threading
+SP = os.path.join(os.environ["HOME"], "race", "posts_state.json"); os.makedirs(os.path.dirname(SP))
+bk = PP.Book(SP)
+
+
+def writer(n):
+    for i in range(60):
+        bk.submit(f"{n:02d}" * 25, f"https://t.me/race{n}/{i + 1}", T0)
+        bk.save()
+
+
+ts = [threading.Thread(target=writer, args=(n,)) for n in range(6)]
+[t.start() for t in ts]; [t.join() for t in ts]
+check("8. six threads writing at once leave a valid state with every submission (one lock, a unique temp file each)",
+      len(json.load(open(SP))["subs"]) == 360 and not [f for f in os.listdir(os.path.dirname(SP)) if f != "posts_state.json"])
+LP = os.path.join(os.environ["HOME"], "legacy_state.json")
+json.dump({"subs": {}, "payouts": [{"kind": "post", "to": "x" * 50, "raw": 3 * RAW, "at": T0, "height": 5, "keys": ["a", "b"],
+                                    "chunks": [{"key": 11, "amount": RAW, "txid": "t1"}, {"key": 12, "amount": 2 * RAW, "txid": "t2"}]}]}, open(LP, "w"))
+lb = PP.Book(LP)
+check("8. a state from before one-call-per-payout loads: each chunk its own payout under its own contract key, to be confirmed",
+      [(p["key"], p["raw"], p["confirmed"]) for p in lb.s["payouts"]] == [(11, RAW, False), (12, 2 * RAW, False)] and lb.unconfirmed(100))
 print(f"\n{'ALL PASS — pay-per-post pays verified posts once and caps every identity' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

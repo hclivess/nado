@@ -8871,12 +8871,14 @@ function earnLink() {
 function earnStatusText(p) {
   if (p.status === "paid") return i18("earn.st.paid", "paid {n} NADO", { n: rawToNado(bnum(p.reward_raw)) });
   if (p.status === "verified") return i18("earn.st.verified", "verified — paid within the hour");
-  if (p.status === "pending") return p.reason === "cap" ? i18("earn.st.cap", "today's {k} are paid — this one counts tomorrow", { k: (_earnInfo && _earnInfo.daily_cap) || 3 })
-    : p.reason === "budget" ? i18("earn.st.budget", "today's pool is spent — this one counts tomorrow") : i18("earn.st.pending", "being checked");
+  if (p.status === "pending") return i18("earn.st.pending", "being checked");
+  // cap / budget are FINAL refusals (review 2026-12-07: a post deferred to the next day let a banked backlog take each new day's pool)
   const why = { nocode: i18("earn.r.nocode", "your code is not in the post"), nonado: i18("earn.r.nonado", "the post does not name NADO"),
     old: i18("earn.r.old", "the post is more than a week old"), unreadable: i18("earn.r.unreadable", "the post is not public, or is gone"),
     handle: i18("earn.r.handle", "that account already earns for another address"), deleted: i18("earn.r.deleted", "the post was deleted before payday"),
-    unregistered: i18("earn.r.unregistered", "this identity is not registered") }[p.reason];
+    unregistered: i18("earn.r.unregistered", "this identity is not registered"), dup: i18("earn.r.dup", "this post was already paid"),
+    cap: i18("earn.r.cap", "today's {k} are already paid — post again tomorrow", { k: (_earnInfo && _earnInfo.daily_cap) || 3 }),
+    budget: i18("earn.r.budget", "today's pool is spent — post again tomorrow") }[p.reason];
   return i18("earn.st.refused", "not paid: {why}", { why: why || p.reason });
 }
 function earnRender() {

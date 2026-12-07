@@ -9,8 +9,6 @@
   "earn.board": "This week's leaderboard",
   "earn.st.paid": "paid {n} NADO",
   "earn.st.verified": "verified — paid within the hour",
-  "earn.st.cap": "today's {k} are paid — this one counts tomorrow",
-  "earn.st.budget": "today's pool is spent — this one counts tomorrow",
   "earn.st.pending": "being checked",
   "earn.st.refused": "not paid: {why}",
   "earn.r.nocode": "your code is not in the post",
@@ -41,7 +39,10 @@
   "earn.e.stale": "Your device clock is off — set it right and try again.",
   "earn.e.unregistered": "Register this device first, under “Collecting rewards” on the Overview tab: only registered identities are paid.",
   "earn.e.rate": "Too many tries — wait a minute.",
-  "earn.lands": "Payouts come from the NADO faucet into your “🪙 Playable” balance — use it in the apps or cash it out to your wallet any time."
+  "earn.lands": "Payouts come from the NADO faucet into your “🪙 Playable” balance — use it in the apps or cash it out to your wallet any time.",
+  "earn.r.cap": "today's {k} are already paid — post again tomorrow",
+  "earn.r.budget": "today's pool is spent — post again tomorrow",
+  "earn.r.dup": "this post was already paid"
  },
  "cs": {
   "earn.title": "Vydělávejte příspěvky",
@@ -53,8 +54,6 @@
   "earn.board": "Žebříček tohoto týdne",
   "earn.st.paid": "vyplaceno {n} NADO",
   "earn.st.verified": "ověřeno — vyplatí se do hodiny",
-  "earn.st.cap": "dnešní {k} jsou vyplacené — tento se počítá zítra",
-  "earn.st.budget": "dnešní fond je vyčerpaný — tento se počítá zítra",
   "earn.st.pending": "kontroluje se",
   "earn.st.refused": "nevyplaceno: {why}",
   "earn.r.nocode": "v příspěvku chybí váš kód",
@@ -85,7 +84,10 @@
   "earn.e.stale": "Hodiny vašeho zařízení jdou špatně — nastavte je a zkuste to znovu.",
   "earn.e.unregistered": "Nejdřív zaregistrujte toto zařízení v kartě „Odměny z sběru“ na Přehledu: platí se jen registrovaným identitám.",
   "earn.e.rate": "Příliš mnoho pokusů — počkejte minutu.",
-  "earn.lands": "Výplaty přicházejí z faucetu NADO na váš zůstatek „🪙 Hratelné“ — použijte ho v aplikacích, nebo si ho kdykoli vyberte do peněženky."
+  "earn.lands": "Výplaty přicházejí z faucetu NADO na váš zůstatek „🪙 Hratelné“ — použijte ho v aplikacích, nebo si ho kdykoli vyberte do peněženky.",
+  "earn.r.cap": "dnešní {k} už jsou zaplacené — zkuste to znovu zítra",
+  "earn.r.budget": "dnešní fond je vyčerpaný — zkuste to znovu zítra",
+  "earn.r.dup": "tento příspěvek už byl zaplacen"
  },
  "es": {
   "earn.title": "Gana publicando",
@@ -97,8 +99,6 @@
   "earn.board": "Clasificación de esta semana",
   "earn.st.paid": "pagado {n} NADO",
   "earn.st.verified": "verificada: se paga en menos de una hora",
-  "earn.st.cap": "las {k} de hoy ya están pagadas: esta cuenta mañana",
-  "earn.st.budget": "el fondo de hoy se agotó: esta cuenta mañana",
   "earn.st.pending": "en revisión",
   "earn.st.refused": "no pagada: {why}",
   "earn.r.nocode": "tu código no está en la publicación",
@@ -129,7 +129,10 @@
   "earn.e.stale": "El reloj de tu dispositivo va mal: ajústalo e inténtalo de nuevo.",
   "earn.e.unregistered": "Primero registra este dispositivo en «Recompensas de recolectado», en la pestaña Resumen: solo se paga a identidades registradas.",
   "earn.e.rate": "Demasiados intentos: espera un minuto.",
-  "earn.lands": "Los pagos salen del grifo de NADO a tu saldo «🪙 Jugable»: úsalo en las apps o retíralo a tu billetera cuando quieras."
+  "earn.lands": "Los pagos salen del grifo de NADO a tu saldo «🪙 Jugable»: úsalo en las apps o retíralo a tu billetera cuando quieras.",
+  "earn.r.cap": "los {k} de hoy ya están pagados — vuelve a publicar mañana",
+  "earn.r.budget": "el fondo de hoy se agotó — vuelve a publicar mañana",
+  "earn.r.dup": "esta publicación ya se pagó"
  },
  "pt": {
   "earn.title": "Ganhe publicando",
@@ -141,8 +144,6 @@
   "earn.board": "Classificação desta semana",
   "earn.st.paid": "pago {n} NADO",
   "earn.st.verified": "verificada — paga em menos de uma hora",
-  "earn.st.cap": "as {k} de hoje já foram pagas — esta conta amanhã",
-  "earn.st.budget": "o fundo de hoje esgotou — esta conta amanhã",
   "earn.st.pending": "em verificação",
   "earn.st.refused": "não paga: {why}",
   "earn.r.nocode": "o seu código não está na publicação",
@@ -173,7 +174,10 @@
   "earn.e.stale": "O relógio do seu dispositivo está errado — acerte-o e tente outra vez.",
   "earn.e.unregistered": "Registe primeiro este dispositivo em «Recompensas de coleta», no separador Visão geral: só identidades registadas são pagas.",
   "earn.e.rate": "Demasiadas tentativas — espere um minuto.",
-  "earn.lands": "Os pagamentos saem da torneira NADO para o seu saldo «🪙 Jogável» — use-o nas apps ou levante-o para a carteira quando quiser."
+  "earn.lands": "Os pagamentos saem da torneira NADO para o seu saldo «🪙 Jogável» — use-o nas apps ou levante-o para a carteira quando quiser.",
+  "earn.r.cap": "os {k} de hoje já foram pagos — publique de novo amanhã",
+  "earn.r.budget": "o fundo de hoje acabou — publique de novo amanhã",
+  "earn.r.dup": "esta publicação já foi paga"
  },
  "fr": {
   "earn.title": "Gagnez en publiant",
@@ -185,8 +189,6 @@
   "earn.board": "Classement de la semaine",
   "earn.st.paid": "payé {n} NADO",
   "earn.st.verified": "vérifiée — payée dans l'heure",
-  "earn.st.cap": "les {k} d'aujourd'hui sont payées — celle-ci compte demain",
-  "earn.st.budget": "la réserve du jour est épuisée — celle-ci compte demain",
   "earn.st.pending": "en vérification",
   "earn.st.refused": "non payée : {why}",
   "earn.r.nocode": "votre code n'est pas dans la publication",
@@ -217,7 +219,10 @@
   "earn.e.stale": "L'horloge de votre appareil est décalée — réglez-la et réessayez.",
   "earn.e.unregistered": "Enregistrez d'abord cet appareil, dans « Récompenses de collecte » de l'onglet Aperçu : seules les identités enregistrées sont payées.",
   "earn.e.rate": "Trop d'essais — attendez une minute.",
-  "earn.lands": "Les paiements viennent du robinet NADO sur votre solde « 🪙 Jouable » — utilisez-le dans les applis ou retirez-le vers votre portefeuille à tout moment."
+  "earn.lands": "Les paiements viennent du robinet NADO sur votre solde « 🪙 Jouable » — utilisez-le dans les applis ou retirez-le vers votre portefeuille à tout moment.",
+  "earn.r.cap": "les {k} d'aujourd'hui sont déjà payés — republiez demain",
+  "earn.r.budget": "la cagnotte du jour est épuisée — republiez demain",
+  "earn.r.dup": "cette publication a déjà été payée"
  },
  "de": {
   "earn.title": "Verdienen mit Beiträgen",
@@ -229,8 +234,6 @@
   "earn.board": "Rangliste dieser Woche",
   "earn.st.paid": "{n} NADO bezahlt",
   "earn.st.verified": "geprüft — wird innerhalb einer Stunde bezahlt",
-  "earn.st.cap": "die {k} von heute sind bezahlt — dieser zählt morgen",
-  "earn.st.budget": "der Topf von heute ist leer — dieser zählt morgen",
   "earn.st.pending": "wird geprüft",
   "earn.st.refused": "nicht bezahlt: {why}",
   "earn.r.nocode": "Ihr Code steht nicht im Beitrag",
@@ -261,7 +264,10 @@
   "earn.e.stale": "Die Uhr Ihres Geräts geht falsch — stellen Sie sie und versuchen Sie es erneut.",
   "earn.e.unregistered": "Registrieren Sie zuerst dieses Gerät, unter „Sammel-Belohnungen“ im Tab Übersicht: nur registrierte Identitäten werden bezahlt.",
   "earn.e.rate": "Zu viele Versuche — warten Sie eine Minute.",
-  "earn.lands": "Auszahlungen kommen aus dem NADO-Faucet auf Ihr Guthaben „🪙 Spielbar“ — nutzen Sie es in den Apps oder zahlen Sie es jederzeit in Ihre Wallet aus."
+  "earn.lands": "Auszahlungen kommen aus dem NADO-Faucet auf Ihr Guthaben „🪙 Spielbar“ — nutzen Sie es in den Apps oder zahlen Sie es jederzeit in Ihre Wallet aus.",
+  "earn.r.cap": "die heutigen {k} sind schon bezahlt — morgen wieder posten",
+  "earn.r.budget": "der heutige Topf ist leer — morgen wieder posten",
+  "earn.r.dup": "dieser Beitrag wurde schon bezahlt"
  },
  "it": {
   "earn.title": "Guadagna pubblicando",
@@ -273,8 +279,6 @@
   "earn.board": "Classifica della settimana",
   "earn.st.paid": "pagato {n} NADO",
   "earn.st.verified": "verificato: pagato entro un'ora",
-  "earn.st.cap": "i {k} di oggi sono pagati: questo conta domani",
-  "earn.st.budget": "il fondo di oggi è finito: questo conta domani",
   "earn.st.pending": "in verifica",
   "earn.st.refused": "non pagato: {why}",
   "earn.r.nocode": "il tuo codice non è nel post",
@@ -305,7 +309,10 @@
   "earn.e.stale": "L'orologio del tuo dispositivo è sbagliato: correggilo e riprova.",
   "earn.e.unregistered": "Prima registra questo dispositivo, in «Ricompense di raccolta» nella scheda Panoramica: si pagano solo identità registrate.",
   "earn.e.rate": "Troppi tentativi: aspetta un minuto.",
-  "earn.lands": "I pagamenti arrivano dal faucet NADO sul tuo saldo «🪙 Giocabile»: usalo nelle app o ritiralo nel wallet quando vuoi."
+  "earn.lands": "I pagamenti arrivano dal faucet NADO sul tuo saldo «🪙 Giocabile»: usalo nelle app o ritiralo nel wallet quando vuoi.",
+  "earn.r.cap": "i {k} di oggi sono già pagati — pubblica di nuovo domani",
+  "earn.r.budget": "il fondo di oggi è esaurito — pubblica di nuovo domani",
+  "earn.r.dup": "questo post è già stato pagato"
  },
  "ru": {
   "earn.title": "Зарабатывайте постами",
@@ -317,8 +324,6 @@
   "earn.board": "Рейтинг этой недели",
   "earn.st.paid": "выплачено {n} NADO",
   "earn.st.verified": "проверен — выплата в течение часа",
-  "earn.st.cap": "сегодняшние {k} оплачены — этот засчитается завтра",
-  "earn.st.budget": "фонд на сегодня исчерпан — этот засчитается завтра",
   "earn.st.pending": "проверяется",
   "earn.st.refused": "не оплачен: {why}",
   "earn.r.nocode": "в посте нет вашего кода",
@@ -349,7 +354,10 @@
   "earn.e.stale": "Часы вашего устройства идут неверно — исправьте и попробуйте снова.",
   "earn.e.unregistered": "Сначала зарегистрируйте это устройство в разделе «Награды за сбор» на вкладке Обзор: платят только зарегистрированным.",
   "earn.e.rate": "Слишком много попыток — подождите минуту.",
-  "earn.lands": "Выплаты приходят из крана NADO на ваш баланс «🪙 Игровой» — тратьте его в приложениях или выводите в кошелёк в любой момент."
+  "earn.lands": "Выплаты приходят из крана NADO на ваш баланс «🪙 Игровой» — тратьте его в приложениях или выводите в кошелёк в любой момент.",
+  "earn.r.cap": "сегодняшние {k} уже оплачены — опубликуйте снова завтра",
+  "earn.r.budget": "сегодняшний фонд исчерпан — опубликуйте снова завтра",
+  "earn.r.dup": "этот пост уже оплачен"
  },
  "zh": {
   "earn.title": "发帖赚币",
@@ -361,8 +369,6 @@
   "earn.board": "本周排行榜",
   "earn.st.paid": "已付 {n} NADO",
   "earn.st.verified": "已核实——一小时内到账",
-  "earn.st.cap": "今天的 {k} 条已付——这条明天计入",
-  "earn.st.budget": "今天的奖池已用完——这条明天计入",
   "earn.st.pending": "核查中",
   "earn.st.refused": "未付：{why}",
   "earn.r.nocode": "帖子里没有你的代码",
@@ -393,7 +399,10 @@
   "earn.e.stale": "你的设备时间不准——请校准后重试。",
   "earn.e.unregistered": "请先在“概览”标签的“收集奖励”中注册此设备：只向已注册的身份付款。",
   "earn.e.rate": "尝试次数过多——请等一分钟。",
-  "earn.lands": "奖励由 NADO 水龙头发放到你的“🪙 可游玩”余额——可在应用中使用，也可随时提取到钱包。"
+  "earn.lands": "奖励由 NADO 水龙头发放到你的“🪙 可游玩”余额——可在应用中使用，也可随时提取到钱包。",
+  "earn.r.cap": "今天的 {k} 已付 — 明天再发",
+  "earn.r.budget": "今天的奖池已用完 — 明天再发",
+  "earn.r.dup": "这条帖子已付过"
  },
  "ja": {
   "earn.title": "投稿して稼ぐ",
@@ -405,8 +414,6 @@
   "earn.board": "今週のランキング",
   "earn.st.paid": "{n} NADO 支払い済み",
   "earn.st.verified": "確認済み——1時間以内に支払い",
-  "earn.st.cap": "今日の {k} 件は支払い済み——この投稿は明日に回ります",
-  "earn.st.budget": "今日の報酬枠は使い切りました——この投稿は明日に回ります",
   "earn.st.pending": "確認中",
   "earn.st.refused": "支払いなし：{why}",
   "earn.r.nocode": "投稿にあなたのコードがありません",
@@ -437,7 +444,10 @@
   "earn.e.stale": "端末の時計がずれています——合わせてからもう一度お試しください。",
   "earn.e.unregistered": "先に「概要」タブの「収集報酬」でこの端末を登録してください。登録済みのIDだけが支払い対象です。",
   "earn.e.rate": "試行が多すぎます——1分お待ちください。",
-  "earn.lands": "報酬は NADO の蛇口から「🪙 プレイ可能」残高に支払われます。アプリで使うことも、いつでもウォレットに引き出すこともできます。"
+  "earn.lands": "報酬は NADO の蛇口から「🪙 プレイ可能」残高に支払われます。アプリで使うことも、いつでもウォレットに引き出すこともできます。",
+  "earn.r.cap": "今日の {k} は支払い済みです — 明日また投稿してください",
+  "earn.r.budget": "今日のプールは使い切りました — 明日また投稿してください",
+  "earn.r.dup": "この投稿は支払い済みです"
  },
  "ko": {
   "earn.title": "게시하고 벌기",
@@ -449,8 +459,6 @@
   "earn.board": "이번 주 순위",
   "earn.st.paid": "{n} NADO 지급됨",
   "earn.st.verified": "확인됨 — 1시간 안에 지급",
-  "earn.st.cap": "오늘 {k}개는 지급 완료 — 이 게시물은 내일로",
-  "earn.st.budget": "오늘 보상이 소진됨 — 이 게시물은 내일로",
   "earn.st.pending": "확인 중",
   "earn.st.refused": "미지급: {why}",
   "earn.r.nocode": "게시물에 내 코드가 없습니다",
@@ -481,7 +489,10 @@
   "earn.e.stale": "기기 시계가 틀립니다 — 맞춘 뒤 다시 시도하세요.",
   "earn.e.unregistered": "먼저 '개요' 탭의 '수집 보상'에서 이 기기를 등록하세요. 등록된 신원만 보상을 받습니다.",
   "earn.e.rate": "시도가 너무 많습니다 — 1분 기다리세요.",
-  "earn.lands": "보상은 NADO 수도꼭지에서 '🪙 플레이 가능' 잔액으로 지급됩니다 — 앱에서 쓰거나 언제든 지갑으로 출금하세요."
+  "earn.lands": "보상은 NADO 수도꼭지에서 '🪙 플레이 가능' 잔액으로 지급됩니다 — 앱에서 쓰거나 언제든 지갑으로 출금하세요.",
+  "earn.r.cap": "오늘의 {k}은(는) 이미 지급되었습니다 — 내일 다시 게시하세요",
+  "earn.r.budget": "오늘의 풀이 소진되었습니다 — 내일 다시 게시하세요",
+  "earn.r.dup": "이 게시물은 이미 지급되었습니다"
  },
  "ar": {
   "earn.title": "اربح بالنشر",
@@ -493,8 +504,6 @@
   "earn.board": "ترتيب هذا الأسبوع",
   "earn.st.paid": "دُفع {n} NADO",
   "earn.st.verified": "تم التحقق — يُدفع خلال ساعة",
-  "earn.st.cap": "دُفعت منشورات اليوم ({k}) — هذا يُحتسب غدًا",
-  "earn.st.budget": "نفد رصيد اليوم — هذا يُحتسب غدًا",
   "earn.st.pending": "قيد التحقق",
   "earn.st.refused": "لم يُدفع: {why}",
   "earn.r.nocode": "رمزك ليس في المنشور",
@@ -525,7 +534,10 @@
   "earn.e.stale": "ساعة جهازك غير مضبوطة — اضبطها وحاول مجددًا.",
   "earn.e.unregistered": "سجّل هذا الجهاز أولًا من «مكافآت الجمع» في تبويب نظرة عامة: تُدفع المكافآت للهويات المسجّلة فقط.",
   "earn.e.rate": "محاولات كثيرة — انتظر دقيقة.",
-  "earn.lands": "تأتي المكافآت من صنبور NADO إلى رصيدك «🪙 قابل للعب» — استخدمه في التطبيقات أو اسحبه إلى محفظتك في أي وقت."
+  "earn.lands": "تأتي المكافآت من صنبور NADO إلى رصيدك «🪙 قابل للعب» — استخدمه في التطبيقات أو اسحبه إلى محفظتك في أي وقت.",
+  "earn.r.cap": "تم دفع {k} اليوم بالفعل — انشر مجددًا غدًا",
+  "earn.r.budget": "نفد رصيد اليوم — انشر مجددًا غدًا",
+  "earn.r.dup": "تم الدفع مقابل هذا المنشور بالفعل"
  },
  "hi": {
   "earn.title": "पोस्ट करके कमाएँ",
@@ -537,8 +549,6 @@
   "earn.board": "इस हफ़्ते की लीडरबोर्ड",
   "earn.st.paid": "{n} NADO चुकाए गए",
   "earn.st.verified": "सत्यापित — एक घंटे में भुगतान",
-  "earn.st.cap": "आज की {k} पोस्ट का भुगतान हो चुका — यह कल गिनी जाएगी",
-  "earn.st.budget": "आज का पूल ख़त्म — यह कल गिनी जाएगी",
   "earn.st.pending": "जाँच हो रही है",
   "earn.st.refused": "भुगतान नहीं: {why}",
   "earn.r.nocode": "पोस्ट में आपका कोड नहीं है",
@@ -569,7 +579,10 @@
   "earn.e.stale": "आपके डिवाइस की घड़ी ग़लत है — ठीक करके फिर कोशिश करें।",
   "earn.e.unregistered": "पहले अवलोकन टैब के “संग्रह इनाम” में इस डिवाइस को पंजीकृत करें: भुगतान केवल पंजीकृत पहचानों को होता है।",
   "earn.e.rate": "बहुत ज़्यादा कोशिशें — एक मिनट रुकें।",
-  "earn.lands": "भुगतान NADO फ़ॉसेट से आपके “🪙 खेलने योग्य” बैलेंस में आते हैं — इसे ऐप्स में इस्तेमाल करें या कभी भी अपने वॉलेट में निकालें।"
+  "earn.lands": "भुगतान NADO फ़ॉसेट से आपके “🪙 खेलने योग्य” बैलेंस में आते हैं — इसे ऐप्स में इस्तेमाल करें या कभी भी अपने वॉलेट में निकालें।",
+  "earn.r.cap": "आज के {k} का भुगतान हो चुका है — कल फिर पोस्ट करें",
+  "earn.r.budget": "आज का पूल खत्म हो गया — कल फिर पोस्ट करें",
+  "earn.r.dup": "इस पोस्ट का भुगतान पहले ही हो चुका है"
  },
  "tr": {
   "earn.title": "Paylaşarak kazanın",
@@ -581,8 +594,6 @@
   "earn.board": "Bu haftanın sıralaması",
   "earn.st.paid": "{n} NADO ödendi",
   "earn.st.verified": "doğrulandı — bir saat içinde ödenir",
-  "earn.st.cap": "bugünün {k} paylaşımı ödendi — bu yarın sayılır",
-  "earn.st.budget": "bugünün havuzu bitti — bu yarın sayılır",
   "earn.st.pending": "kontrol ediliyor",
   "earn.st.refused": "ödenmedi: {why}",
   "earn.r.nocode": "kodunuz paylaşımda yok",
@@ -613,7 +624,10 @@
   "earn.e.stale": "Cihazınızın saati yanlış — düzeltip yeniden deneyin.",
   "earn.e.unregistered": "Önce bu cihazı Genel bakış sekmesindeki “Toplama ödülleri” bölümünden kaydedin: yalnızca kayıtlı kimliklere ödeme yapılır.",
   "earn.e.rate": "Çok fazla deneme — bir dakika bekleyin.",
-  "earn.lands": "Ödemeler NADO musluğundan “🪙 Oynanabilir” bakiyenize gelir — uygulamalarda kullanın ya da istediğiniz zaman cüzdanınıza çekin."
+  "earn.lands": "Ödemeler NADO musluğundan “🪙 Oynanabilir” bakiyenize gelir — uygulamalarda kullanın ya da istediğiniz zaman cüzdanınıza çekin.",
+  "earn.r.cap": "bugünün {k} ödendi — yarın tekrar paylaşın",
+  "earn.r.budget": "bugünün havuzu bitti — yarın tekrar paylaşın",
+  "earn.r.dup": "bu gönderi zaten ödendi"
  },
  "id": {
   "earn.title": "Dapatkan dengan memposting",
@@ -625,8 +639,6 @@
   "earn.board": "Papan peringkat minggu ini",
   "earn.st.paid": "dibayar {n} NADO",
   "earn.st.verified": "terverifikasi — dibayar dalam satu jam",
-  "earn.st.cap": "{k} postingan hari ini sudah dibayar — yang ini dihitung besok",
-  "earn.st.budget": "dana hari ini habis — yang ini dihitung besok",
   "earn.st.pending": "sedang diperiksa",
   "earn.st.refused": "tidak dibayar: {why}",
   "earn.r.nocode": "kode Anda tidak ada di postingan",
@@ -657,7 +669,10 @@
   "earn.e.stale": "Jam perangkat Anda tidak tepat — atur lalu coba lagi.",
   "earn.e.unregistered": "Daftarkan perangkat ini dulu di “Imbalan mengumpulkan” pada tab Ikhtisar: hanya identitas terdaftar yang dibayar.",
   "earn.e.rate": "Terlalu banyak percobaan — tunggu satu menit.",
-  "earn.lands": "Pembayaran datang dari faucet NADO ke saldo “🪙 Dapat dimainkan” Anda — pakai di aplikasi atau tarik ke dompet kapan saja."
+  "earn.lands": "Pembayaran datang dari faucet NADO ke saldo “🪙 Dapat dimainkan” Anda — pakai di aplikasi atau tarik ke dompet kapan saja.",
+  "earn.r.cap": "{k} hari ini sudah dibayar — posting lagi besok",
+  "earn.r.budget": "dana hari ini sudah habis — posting lagi besok",
+  "earn.r.dup": "postingan ini sudah dibayar"
  },
  "vi": {
   "earn.title": "Đăng bài kiếm tiền",
@@ -669,8 +684,6 @@
   "earn.board": "Bảng xếp hạng tuần này",
   "earn.st.paid": "đã trả {n} NADO",
   "earn.st.verified": "đã xác minh — trả trong vòng một giờ",
-  "earn.st.cap": "{k} bài hôm nay đã được trả — bài này tính vào ngày mai",
-  "earn.st.budget": "quỹ hôm nay đã hết — bài này tính vào ngày mai",
   "earn.st.pending": "đang kiểm tra",
   "earn.st.refused": "không được trả: {why}",
   "earn.r.nocode": "bài đăng không có mã của bạn",
@@ -701,7 +714,10 @@
   "earn.e.stale": "Đồng hồ thiết bị của bạn bị lệch — chỉnh lại rồi thử lại.",
   "earn.e.unregistered": "Hãy đăng ký thiết bị này trước, trong “Phần thưởng thu thập” ở thẻ Tổng quan: chỉ danh tính đã đăng ký mới được trả.",
   "earn.e.rate": "Thử quá nhiều lần — đợi một phút.",
-  "earn.lands": "Tiền thưởng đến từ vòi NADO vào số dư “🪙 Chơi được” của bạn — dùng trong các ứng dụng hoặc rút về ví bất cứ lúc nào."
+  "earn.lands": "Tiền thưởng đến từ vòi NADO vào số dư “🪙 Chơi được” của bạn — dùng trong các ứng dụng hoặc rút về ví bất cứ lúc nào.",
+  "earn.r.cap": "{k} hôm nay đã được trả — hãy đăng lại vào ngày mai",
+  "earn.r.budget": "quỹ hôm nay đã hết — hãy đăng lại vào ngày mai",
+  "earn.r.dup": "bài đăng này đã được trả"
  },
  "pl": {
   "earn.title": "Zarabiaj na postach",
@@ -713,8 +729,6 @@
   "earn.board": "Ranking tego tygodnia",
   "earn.st.paid": "wypłacono {n} NADO",
   "earn.st.verified": "zweryfikowany — wypłata w ciągu godziny",
-  "earn.st.cap": "dzisiejsze {k} są już opłacone — ten liczy się jutro",
-  "earn.st.budget": "dzisiejsza pula się wyczerpała — ten liczy się jutro",
   "earn.st.pending": "sprawdzany",
   "earn.st.refused": "nieopłacony: {why}",
   "earn.r.nocode": "w poście nie ma twojego kodu",
@@ -745,6 +759,9 @@
   "earn.e.stale": "Zegar twojego urządzenia się spieszy lub późni — ustaw go i spróbuj ponownie.",
   "earn.e.unregistered": "Najpierw zarejestruj to urządzenie w „Wydobywanie nagród” na karcie Przegląd: płacimy tylko zarejestrowanym tożsamościom.",
   "earn.e.rate": "Za dużo prób — odczekaj minutę.",
-  "earn.lands": "Wypłaty przychodzą z kranu NADO na twoje saldo „🪙 Do gry” — używaj go w aplikacjach albo wypłać do portfela w dowolnej chwili."
+  "earn.lands": "Wypłaty przychodzą z kranu NADO na twoje saldo „🪙 Do gry” — używaj go w aplikacjach albo wypłać do portfela w dowolnej chwili.",
+  "earn.r.cap": "dzisiejsze {k} są już opłacone — opublikuj ponownie jutro",
+  "earn.r.budget": "dzisiejsza pula się wyczerpała — opublikuj ponownie jutro",
+  "earn.r.dup": "ten post został już opłacony"
  }
 }
