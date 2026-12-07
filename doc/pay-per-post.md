@@ -29,7 +29,7 @@ out to your wallet any time; the card says so.
 |---|---|---|
 | `reward_raw` | 1 NADO | each verified post |
 | `daily_cap` | 3 | paid posts per identity per UTC day; a 4th waits for the next day |
-| `daily_budget_raw` | 300 NADO | all post payouts in one UTC day |
+| `daily_budget_raw` | 30 NADO | all post payouts in one UTC day |
 | `bonus_share_bps` / `bonus_top` | 10 % / 10 | each closed week: 10 % of its post payouts, split among the top 10 by paid posts, in proportion |
 | `ref_bonus_raw` / `ref_bonus_weekly_cap` | 5 NADO / 10 | each identity that registers through the poster's referral after their first paid post — on top of the referral tree's own share (protocol.py "THE REFERRAL TREE") |
 | `hold_s`, `max_age_s` | 1 h, 7 days | |
@@ -47,8 +47,8 @@ out to your wallet any time; the card says so.
 - **Exactly once, by the contract.** Each payout is `faucet.post_reward(key, addr, amount)` with a key derived from what
   it pays; the contract pays a key at most once. After a call's window the judge asks `faucet.post_paid(key)`: a call that
   never landed is sent again with the SAME key, so a late original and its resend cannot both pay.
-- **A stolen judge key is bounded.** The contract lets only the operator and the judge's address call `post_reward`, at most
-  `POST_MAX` (100 NADO) a call; larger sums go as numbered chunks.
+- **Operator only, capped per call.** The contract takes `post_reward` from the faucet's operator alone, at most `POST_MAX`
+  (100 NADO) a call; larger sums go as numbered chunks.
 
 ## How it runs
 
@@ -61,16 +61,15 @@ state and imports node modules only against a throwaway `HOME`.
   publishes), Bluesky's public AppView API, X's API v2 with the operator's token, Reddit's API with the operator's app.
 - **The pool is the faucet.** **To fund posting, send NADO to the L1 address `faucet`** — the same place that funds
   airdrop-play prizes (doc/faucet.md): one point of management. Each payout is a `post_reward` call, visible on chain.
-- **The judge's key** — its own, generated on first start in its data directory (`posts_key.json`, mode 600; never a
-  user's or the node's key — CLAUDE.md rule 8). It only signs the payout calls; its L1 address pays their fee
-  (`MIN_TX_FEE`, 1e-7 NADO each), so **0.01 NADO sent to it once covers ~100,000 payouts**. `GET /posts/info` shows it
-  (`judge_address`, `judge_fee_raw`). The faucet contract names this address (`faucet.POSTS_JUDGE`); a new judge key
-  moves it with an in-place upgrade.
+- **The judge's key is the faucet's operator key** (`--key private/keys.dat`, read from that explicit path under the
+  judge's throwaway `HOME`) — the key that already signs the daily prize distributor's calls and pays their fees, so
+  nothing but the faucet needs funding (operator 2026-12-07: *"judge doesnt have to be a separate contract address"*).
+  Without `--key` (a testnet) the judge generates its own key beside its state.
 - **State** — `posts_state.json` beside the key, written atomically.
 
 | endpoint | |
 |---|---|
-| `GET /posts/info` | the pool (`faucet`) and its balance, the judge's fee address and balance, the rewards, the platforms on, the totals |
+| `GET /posts/info` | the pool (`faucet`) and its balance, the signing (operator) address and its fee balance, the rewards, the platforms on, the totals |
 | `GET /posts/code?address=` | the personal code and the exact message the wallet signs |
 | `POST /posts/submit` | `{address, public_key, url, at, signature}` → `{result, record}` or `{result: false, code}`: `form`, `stale`, `sig`, `unregistered`, `url`, `platform`, `dup`, `rate` |
 | `GET /posts/mine?address=` | that address's posts and what became of each |

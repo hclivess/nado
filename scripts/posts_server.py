@@ -10,9 +10,9 @@ the declared unit deploy/units/nado-posts.service on 127.0.0.1:9178, behind post
 
 and a loop that judges what was submitted, re-reads and pays verified posts after their hold, pays each closed week's bonus,
 and pays referral bonuses. EVERY PAYOUT COMES FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of
-management"): a faucet.post_reward(key, addr, amount) call signed by the judge's OWN key — an identity this job generates
-beside itself in its data directory (CLAUDE.md rule 8: never a user's or the node's key), which the faucet contract names
-(POSTS_JUDGE) and whose L1 address pays only the calls' fees. The operator funds posting by funding the faucet.
+management"): a faucet.post_reward(key, addr, amount) call signed by the faucet's OPERATOR key (--key: private/keys.dat,
+the key that already signs the daily prize distributor's calls and pays their fees — never a user's key). The operator
+funds posting by funding the faucet; nothing else needs funding.
 
 Usage: posts_server.py --port 9178 --data <dir> [--node http://127.0.0.1:9173]
 """
@@ -75,8 +75,15 @@ def http_get(url, headers=None, timeout=15):
         return 0, ""
 
 
-def load_key(data):
-    """The judge's own payout identity: generated here on first start, kept beside its state (mode 600)."""
+def load_key(data, key_file=None):
+    """The key the judge signs its faucet.post_reward calls with. On the operator's node: the OPERATOR key (`key_file` =
+    private/keys.dat, read from that explicit path — this process runs under a throwaway HOME): the faucet takes
+    post_reward from its operator, and that key already signs the daily prize distributor's calls and pays their fees, so
+    posting needs no second address to fund (operator 2026-12-07: "judge doesnt have to be a separate contract
+    address"). Without `key_file` (a testnet, a test): an identity generated here on first start (mode 600)."""
+    if key_file:
+        from ops.key_ops import load_keys
+        return load_keys(file=key_file)
     p = os.path.join(data, "posts_key.json")
     if not os.path.exists(p):
         kd = generate_keydict()
@@ -98,9 +105,9 @@ def load_cfg(data):
 
 
 class Judge:
-    def __init__(self, data, node, get=http_get, send=None, exec_url="http://127.0.0.1:9273"):
+    def __init__(self, data, node, get=http_get, send=None, exec_url="http://127.0.0.1:9273", key_file=None):
         self.data, self.node, self.exec, self.get = data, node.rstrip("/"), exec_url.rstrip("/"), get
-        self.key = load_key(data)
+        self.key = load_key(data, key_file)
         self.book = posts.Book(os.path.join(data, "posts_state.json"), load_cfg(data))
         self.send = send or self._send
         self._reddit = (None, 0)
@@ -332,13 +339,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=9178)
     ap.add_argument("--data", required=True)
+    ap.add_argument("--key", default=None, help="the operator key file (private/keys.dat) the faucet calls are signed with")
     ap.add_argument("--node", default="http://127.0.0.1:9173")
     ap.add_argument("--exec", default="http://127.0.0.1:9273", help="the exec node: the faucet's balance and post_paid")
     ap.add_argument("--every", type=int, default=60)
     a = ap.parse_args()
     os.makedirs(a.data, exist_ok=True)
     logging.basicConfig(level=logging.INFO)
-    judge = Judge(a.data, a.node, exec_url=a.exec)
+    judge = Judge(a.data, a.node, exec_url=a.exec, key_file=a.key)
     log.info(f"pay-per-post judge {judge.key['address']} pays from the faucet; platforms {judge.book.cfg['platforms']}")
     app = make_app(judge)
 

@@ -37,7 +37,8 @@ prizes, and every payout is publicly attributable to a scoreboard placement anyo
 Operator: *"replace it with faucet, one point of management"*, *"upgrade contract in place"*. Two methods were added in place
 (fund / reward / defund byte-identical; build pin moved deliberately):
 
-- `post_reward(key, addr, amount)` — the operator or the pay-per-post judge's address (`POSTS_JUDGE`), at most once per
+- `post_reward(key, addr, amount)` — operator only, like `reward` (the judge signs with the operator key; a separate judge
+  address admitted by the first upgrade was removed by a second the same day), at most once per
   `key` (marker `H(POST_TAG, key, 0)`, never a game's `H(idx, day, rank)`), at most `POST_MAX` (100 NADO) a call, spending
   the operator's own donations first exactly as `reward` does; an underfunded call reverts and leaves the key payable.
 - `post_paid(key)` — a view: 1 once that payout landed. The judge confirms by it and resends a lost call with the same key.

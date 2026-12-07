@@ -39,7 +39,7 @@ RAW = 10_000_000_000                        # 1 NADO in raw units
 DEFAULTS = {
     "reward_raw": 1 * RAW,                  # a verified post (operator 2026-12-06: "1 NADO a post, cap 3 a day")
     "daily_cap": 3,                         # paid posts per identity per UTC day
-    "daily_budget_raw": 300 * RAW,          # all post payouts in one UTC day, whoever earns them
+    "daily_budget_raw": 30 * RAW,           # all post payouts in one UTC day (operator 2026-12-07: "lower the ceiling to 30" — the faucet is shared with game prizes)
     "max_age_s": 7 * 86400,                 # a post older than this when submitted is not paid
     "hold_s": 3600,                         # a verified post is re-read and paid this long after verification
     "bonus_share_bps": 1000,                # the weekly bonus pool: 10 % of the week's post payouts...

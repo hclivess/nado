@@ -1,10 +1,11 @@
-"""THE FAUCET PAYS A POST ONCE, TO ITS JUDGE'S CALL, WITHIN ITS CAP (issue #218; operator 2026-12-07: "replace it with faucet,
+"""THE FAUCET PAYS A POST ONCE, TO ITS OPERATOR'S CALL, WITHIN ITS CAP (issue #218; operator 2026-12-07: "replace it with faucet,
 one point of management", "upgrade contract in place"). execnode/games/faucet.py post_reward / post_paid.
 
 Offline ExecState with the real assembled contract, upgraded IN PLACE from the code live before (fund / reward / defund):
 
   1. the upgrade lands post_reward and post_paid, and keeps the balance and every slot;
-  2. the pay-per-post judge's address (POSTS_JUDGE) and the operator may pay; anyone else may not;
+  2. only the operator may pay (the judge signs with the operator key — operator 2026-12-07: "judge doesnt have to be a
+     separate contract address"); anyone else may not, the once-admitted separate judge address included;
   3. a payout key pays AT MOST ONCE — a repeat reverts and moves nothing — and post_paid says 1 for it, 0 before;
   4. zero and more than POST_MAX are refused; an underfunded payout reverts and leaves its key unpaid (retryable);
   5. it spends the operator's own donations first, exactly as reward does (defund's allowance shrinks with it);
@@ -33,10 +34,11 @@ def check(name, ok, detail=""):
 
 
 N = 10 ** 10
-OP, JUDGE, STR = F.OPERATOR, F.POSTS_JUDGE, "aa" * 25
+OP, STR = F.OPERATOR, "aa" * 25
+OLD_JUDGE = "ee5195413e1356557ee2590222cce68cfa08b2fcc0e690cfc1"   # admitted by the first upgrade, removed by the second
 ALICE, BOB = "b1" * 25, "c2" * 25
 st = ExecState(os.path.join(os.environ["HOME"], "s.json")); st.cursor = 100
-st.bridge[OP] = 10 ** 14; st.bridge[STR] = 10 ** 13; st.bridge[JUDGE] = 10 ** 10
+st.bridge[OP] = 10 ** 14; st.bridge[STR] = 10 ** 13; st.bridge[OLD_JUDGE] = 10 ** 10
 # the code live before this upgrade: fund / reward / defund
 before = zkvmasm.assemble_contract({"fund": F.FUND, "reward": F.REWARD, "defund": F.DEFUND})
 st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": before, "abi": {k: v for k, v in F.ABI.items() if k in ("fund", "reward", "defund", "_view")},
@@ -82,24 +84,25 @@ check("1. ...and keeps the balance and every slot", st.bridge["faucet"] == bal0 
 
 # ---- 2. who may pay -------------------------------------------------------------------------------------------------
 check("2. a stranger cannot pay a post", refused(STR, "post_reward", [1, ALICE, N]))
+check("2. ...nor the separate judge address the first upgrade admitted (no dormant key can pay out)", refused(OLD_JUDGE, "post_reward", [1, ALICE, N]))
 a0 = st.bridge.get(ALICE, 0)
-call(JUDGE, "post_reward", [1, ALICE, 2 * N])
-check("2. the pay-per-post judge pays a post from the faucet", st.bridge.get(ALICE, 0) - a0 == 2 * N and st.bridge["faucet"] == 498 * N)
+call(OP, "post_reward", [1, ALICE, 2 * N])
+check("2. the operator pays a post from the faucet", st.bridge.get(ALICE, 0) - a0 == 2 * N and st.bridge["faucet"] == 498 * N)
 call(OP, "post_reward", [2, BOB, N])
-check("2. ...and so may the operator", st.bridge.get(BOB, 0) == N)
+check("2. ...and another", st.bridge.get(BOB, 0) == N)
 
 # ---- 3. once per key ---------------------------------------------------------------------------------------------------
 check("3. post_paid: 1 for a paid key, 0 for one never paid", paid(1) == 1 and paid(2) == 1 and paid(3) == 0, (paid(1), paid(3)))
-check("3. a payout key pays at most once (a repeat reverts and moves nothing)", refused(JUDGE, "post_reward", [1, ALICE, 2 * N]))
-check("3. ...whoever repeats it", refused(OP, "post_reward", [1, BOB, N]))
+check("3. a payout key pays at most once (a repeat reverts and moves nothing)", refused(OP, "post_reward", [1, ALICE, 2 * N]))
+check("3. ...to whomever it is repeated", refused(OP, "post_reward", [1, BOB, N]))
 
 # ---- 4. bounds ------------------------------------------------------------------------------------------------------------
-check("4. zero is refused", refused(JUDGE, "post_reward", [3, ALICE, 0]))
-check("4. more than POST_MAX (100 NADO) a call is refused", refused(JUDGE, "post_reward", [3, ALICE, F.POST_MAX + 1]))
-check("4. exactly POST_MAX pays", (call(JUDGE, "post_reward", [4, ALICE, F.POST_MAX]) or True) and paid(4) == 1)
+check("4. zero is refused", refused(OP, "post_reward", [3, ALICE, 0]))
+check("4. more than POST_MAX (100 NADO) a call is refused", refused(OP, "post_reward", [3, ALICE, F.POST_MAX + 1]))
+check("4. exactly POST_MAX pays", (call(OP, "post_reward", [4, ALICE, F.POST_MAX]) or True) and paid(4) == 1)
 big = st.bridge["faucet"]
 st.bridge["faucet"] = 5 * N                                    # nearly empty
-r = refused(JUDGE, "post_reward", [6, ALICE, 10 * N])
+r = refused(OP, "post_reward", [6, ALICE, 10 * N])
 check("4. an underfunded payout reverts and leaves its key unpaid, so it can be retried once funded", r and paid(6) == 0)
 st.bridge["faucet"] = big
 
@@ -113,7 +116,7 @@ call(OP, "reward", [1, 2, 0, BOB, N])                         # game 1, day 2, r
 check("6. a game prize (reward) pays as before", st.bridge.get(BOB, 0) - b0 == N)
 check("6. ...its marker H(1, 2, 0) is not a post's: post key 1 and 2 stay as they were, no new post key reads paid",
       paid(1) == 1 and paid(2) == 1 and paid(7) == 0)
-check("6. the judge cannot pay a game prize", refused(JUDGE, "reward", [1, 3, 0, ALICE, N]))
+check("6. a stranger cannot pay a game prize", refused(STR, "reward", [1, 3, 0, ALICE, N]))
 
-print(f"\n{'ALL PASS — the faucet pays a post once, to its judge, within its cap' if not fails else str(fails) + ' FAILED'}")
+print(f"\n{'ALL PASS — the faucet pays a post once, on its operator call, within its cap' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

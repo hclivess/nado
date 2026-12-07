@@ -138,27 +138,22 @@ store:
 # PAY-PER-POST PAYS FROM THE FAUCET (issue #218; operator 2026-12-07: "replace it with faucet, one point of management" —
 # "upgrade contract in place"). The pay-per-post judge (scripts/posts_server.py) pays verified posts, its weekly bonus and its
 # referral bonuses from THIS balance, so the operator funds one place: the L1 address `faucet`.
-#   post_reward(key, addr, amount) — the operator or the judge's own address (POSTS_JUDGE, a key the judge generated beside
-#     its state — never the node's), AT MOST ONCE per payout key (marker H(POST_TAG, key, 0); a game's markers are
-#     H(idx, day, rank) with idx a small game index, so the two never meet), at most POST_MAX a call (what a stolen judge
-#     key could take per call; larger sums are split over several keys), and spending the operator's own donations first,
+#   post_reward(key, addr, amount) — OPERATOR ONLY, like reward (the judge signs with the operator key — operator
+#     2026-12-07: "judge doesnt have to be a separate contract address"; the first upgrade also admitted a separate judge
+#     address, POSTS_JUDGE, removed by the second so no dormant key can pay out), AT MOST ONCE per payout key (marker
+#     H(POST_TAG, key, 0); a game's markers are H(idx, day, rank) with idx a small game index, so the two never meet), at
+#     most POST_MAX a call (larger sums are split over several keys), and spending the operator's own donations first,
 #     exactly as reward does.
 #   post_paid(key) — a view: 1 once that payout landed (the judge confirms by it; a reverted call never sets it).
-# reward / fund / defund are unchanged. If the judge's key ever changes, POSTS_JUDGE moves with an upgrade in place.
-POSTS_JUDGE = "ee5195413e1356557ee2590222cce68cfa08b2fcc0e690cfc1"
-JUDGE_DIG = runtimes.zkvm_addr_digest(POSTS_JUDGE)
+# reward / fund / defund are unchanged.
 POST_TAG = int.from_bytes(b"pay-per-post", "big")
 POST_MAX = 100 * 10_000_000_000             # 100 NADO a call
 
 POST_REWARD = f"""
     ctx r5 caller
     movi r6 {OP_DIG}
-    eq r6 r5
-    movi r7 {JUDGE_DIG}
-    eq r7 r5
-    add r6 r7
-    nez r6
-    require r6            ; the operator or the pay-per-post judge
+    eq r5 r6
+    require r5            ; operator only
     movi r5 0
     lt r5 r2
     require r5            ; amount > 0

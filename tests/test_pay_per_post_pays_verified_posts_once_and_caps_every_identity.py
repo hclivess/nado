@@ -153,12 +153,17 @@ DATA = tempfile.mkdtemp(prefix="posts-data-", dir=os.environ["HOME"])
 J = S.Judge(DATA, "http://node", get=fake_get, send=fake_send, exec_url="http://exec")
 J.book.cfg["hold_s"] = 600
 app = S.make_app(J)
-check("the judge made its OWN key beside its state, private to it (mode 600) — it signs the faucet calls, it holds no pool",
+check("with no key file (a testnet) the judge makes its own key beside its state, private to it (mode 600) — it holds no pool",
       os.path.exists(os.path.join(DATA, "posts_key.json")) and oct(os.stat(os.path.join(DATA, "posts_key.json")).st_mode & 0o777) == "0o600"
       and J.key["address"] not in (A["address"], B["address"]))
 import execnode.games.faucet as FC
-check("the judge's per-call cap is the faucet contract's, and the judge it trusts is this one's documented address",
-      PP.POST_MAX_RAW == FC.POST_MAX and FC.POSTS_JUDGE == "ee5195413e1356557ee2590222cce68cfa08b2fcc0e690cfc1")
+check("the judge's per-call cap is the faucet contract's", PP.POST_MAX_RAW == FC.POST_MAX)
+# ON THE OPERATOR'S NODE the judge signs with the operator key it is given (--key: private/keys.dat) — the faucet's operator
+kd_file = os.path.join(os.environ["HOME"], "operator_keys.json"); OPK = generate_keydict()
+json.dump(OPK, open(kd_file, "w"))
+J2 = S.Judge(tempfile.mkdtemp(dir=os.environ["HOME"]), "http://node", get=fake_get, send=fake_send, exec_url="http://exec", key_file=kd_file)
+check("given the operator's key file, the judge signs with that key and makes none of its own",
+      J2.key["address"] == OPK["address"] and not os.path.exists(os.path.join(J2.data, "posts_key.json")))
 check("a payout key is stable for what it pays and distinct per chunk; a sum over the cap goes as numbered chunks",
       PP.payout_key("post|x|a", 0) == PP.payout_key("post|x|a", 0) != PP.payout_key("post|x|a", 1) != PP.payout_key("post|x|b", 0)
       and PP.chunks_of(250 * RAW) == [100 * RAW, 100 * RAW, 50 * RAW] and PP.chunks_of(0) == [])
