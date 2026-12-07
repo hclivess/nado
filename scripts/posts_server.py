@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from aiohttp import web                                            # noqa: E402
 import posts                                                       # noqa: E402
-from signatures import generate_keydict, verify_with_key, alg_of_key, unhex  # noqa: E402
+from signatures import generate_keydict, verify_with_key, alg_of_key  # noqa: E402
 from ops.address_ops import make_address                          # noqa: E402
 from ops.transaction_ops import draft_transaction, create_transaction  # noqa: E402
 from protocol import MIN_TX_FEE, CHAIN_ID                          # noqa: E402

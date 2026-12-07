@@ -255,6 +255,11 @@ const SVG = {
     <circle cx="33" cy="34" r="8" fill="#00ad93"/>
     <path d="M29.5 34l2.5 2.5 4.5-5" stroke="#04120f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
+  posts:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+    <path d="M9 20h6l16-9v26l-16-9H9z" fill="#131a23" stroke="#00c9a7" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14 28l3 10h5l-3-10" fill="#00ad93"/>
+    <path d="M36 18c3 3 3 9 0 12M39 14c5 5 5 15 0 20" fill="none" stroke="#e3b341" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
   nft:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <rect x="7" y="7" width="34" height="34" rx="6" fill="#131a23" stroke="#00c9a7" stroke-width="1.8"/>
     <circle cx="18" cy="18" r="4" fill="#e3b341"/>
@@ -326,6 +331,10 @@ const GAMES = [
     kind:"tool", kindLabel:"not a game — for holders of the 2022 network",
     blurb:"Held NADO on the 2022 network? Prove the address is yours with your 2022 key — the page signs your claim in your browser and the key never leaves it — and name the NADO address to be repaid. Every claim is public: who claimed, their 2022 and NADO addresses, and what each may be repaid at today's rate, NADO mined a minute now against the 2022 network's. The treasury pays manually after the distribution is voted on.",
     meta:["Your key never leaves the page","Every claim public","Paid after the vote"] },
+  { svg:SVG.posts, name:"Earn by posting", tag:"Live", live:true, slug:"posts", url:"https://posts.nadochain.com",
+    kind:"tool", kindLabel:"not a game — get paid to post about NADO",
+    blurb:"Post about NADO on Telegram or Bluesky with your personal code, paste the link in your wallet, and get NADO for every verified post — up to three a day. The week's top posters share a bonus, and everyone who joins through the link in your post earns you more.",
+    meta:["1 NADO a post","Weekly leaderboard","Referral bonus"] },
   { svg:SVG.nft, name:"NFT", tag:"Live", live:true, slug:"nft", url:"https://nft.nadochain.com",
     kind:"finance", kindLabel:"not a game — an art marketplace",
     blurb:"Mint, collect and trade NFTs, objkt-style. Drop in an image, video, sound or 3D file and it is stored on IPFS and pinned by this site; one signature creates the token, one records its royalty. Sell at a fixed price, take offers, run an auction that extends itself when someone bids in the last minutes, or a Dutch auction whose price falls steadily until someone buys. The artist's royalty, up to 25 %, is paid by the contract on every sale through the marketplace, the marketplace itself takes nothing, and every token page shows its full history from the mint on.",
