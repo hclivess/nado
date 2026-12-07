@@ -5,8 +5,9 @@
  *
  *   - a referral link's landing (?ref=<referrer>) is remembered for the first registration and scrubbed from the URL;
  *   - ONE card, "Invite & earn", carries your link (posts.nadochain.com/r/<you>); the per-post card is gone;
- *   - it says both halves (+2.5 for you, +2.5 for them), offers share buttons, shows clicks / newcomers / earned and the
- *     week's leaderboard with your row marked.
+ *   - the two-sided reward first and biggest, one big share button plus chips, stat tiles, the week's progress toward
+ *     the cap with its reset, milestone badges (reached ones lit, the next named), the open leaderboard with medals, your
+ *     row and rank, and social proof. SHOTS=<dir> also writes the card's screenshots (desktop, phone).
  *
  * Run:  node tests/invite_earn_ui_e2e.mjs [walletUrl]      (needs chromium; walletUrl defaults to the local node)
  */
@@ -48,10 +49,10 @@ const R = "f51474a73dbbe08c4cfd743d79389e18b43151572238e14b73";   // a checksum-
 function answer(u) {
   if (/posts\.nadochain\.com\/posts\/info/.test(u)) return { result: true, pool_address: "faucet", pool_balance_raw: 400 * NADO, judge_address: "f".repeat(50),
     judge_fee_raw: NADO, ref_bonus_raw: 25 * NADO / 10, welcome_raw: 25 * NADO / 10, ref_bonus_weekly_cap: 10, daily_budget_raw: 30 * NADO,
-    link_base: "https://posts.nadochain.com/r/" };
-  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, clicks_week: 2, newcomers_week: 1, newcomers: 1, earned_raw: 25 * NADO / 10, welcome_raw: 0 };
-  if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: 0, rows: [
-    { address: "a".repeat(50), newcomers: 3, clicks: 9 }, { address: ME, newcomers: 1, clicks: 2 }] };
+    link_base: "https://posts.nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
+  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, clicks_week: 14, newcomers_week: 3, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2 };
+  if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: Math.floor(Date.now() / 1000) + 3 * 86400 + 3600, rows: [
+    { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 }] };
   if (/\/referrals\?/.test(u)) return { address: ME, referrer: null, self_present: true, active_from: 1, tip: 600000, epoch: 10000, referred: [],
     share: [1, 10], window_epochs: 7200, tree: { active: true, from_height: 487500, depth: 11, first: 1024, scale: 10240 }, downline: [], claimed_gift: false };
   if (/\/invites\?/.test(u)) return { invites: {}, tip: 600000 };
@@ -129,22 +130,50 @@ try {
     assert(!(await evl(`!!document.getElementById("earnCard") || !!document.getElementById("earnUrl")`)), "the per-post card is still in the page");
     assert((await text("#earnLink")) === "https://posts.nadochain.com/r/" + ME, "link: " + (await text("#earnLink")));
   });
-  await scenario("the deal says both halves: +2.5 NADO for you, +2.5 NADO for them, no gift needed", async () => {
+  await scenario("the two-sided reward comes first and biggest: +2.5 for you, +2.5 for your friend", async () => {
+    assert((await text("#earnYou")) === "+2.5" && (await text("#earnThem")) === "+2.5", (await text("#earnYou")) + " / " + (await text("#earnThem")));
     const d = await text("#earnDeal");
-    assert(/\+2\.5 NADO for you, \+2\.5 NADO for them/.test(d) && /no gift needed/.test(d) && /10 a week/.test(d), "deal: " + d);
+    assert(/\+2\.5 NADO for you, \+2\.5 NADO for them/.test(d) && /no gift needed/.test(d), "deal: " + d);
   });
-  await scenario("share buttons for Telegram, WhatsApp, X, Bluesky and Reddit", async () => {
+  await scenario("one big share button, and chips for Telegram, WhatsApp, X, Bluesky and Reddit", async () => {
+    assert(/Share your link/.test(await text("#btnEarnShare")), "share: " + (await text("#btnEarnShare")));
     const b = await evl(`[...document.querySelectorAll("#earnShare button")].map((x) => x.textContent).join()`);
-    assert(["Telegram", "WhatsApp", "X", "Bluesky", "Reddit"].every((n) => b.includes(n)), "buttons: " + b);
+    assert(["Telegram", "WhatsApp", "X", "Bluesky", "Reddit"].every((n) => b.includes(n)), "chips: " + b);
   });
-  await scenario("the stats and the week's leaderboard, the user's row marked", async () => {
-    const s = await text("#earnStats");
-    assert(/2 clicks, 1 newcomer/.test(s) && /total earned: 2\.5 NADO/.test(s), "stats: " + s);
-    await evl(`document.getElementById("earnBoardWrap").open = true`);
+  await scenario("stat tiles: clicks, joined this week, total earned", async () => {
+    assert((await text("#earnClicks")) === "14" && (await text("#earnJoined")) === "3" && (await text("#earnEarned")) === "15 NADO",
+      [await text("#earnClicks"), await text("#earnJoined"), await text("#earnEarned")].join());
+  });
+  await scenario("the week's progress toward the cap, with when the week starts over", async () => {
+    assert(/3 \/ 10 paid this week/.test(await text("#earnWeekLine")), "line: " + (await text("#earnWeekLine")));
+    assert((await evl(`document.getElementById("earnFill").style.width`)) === "30%", "fill: " + (await evl(`document.getElementById("earnFill").style.width`)));
+    assert(/new week in 3 days/.test(await text("#earnResets")), "resets: " + (await text("#earnResets")));
+  });
+  await scenario("milestones: the ones reached are lit, the next is named with how far it is", async () => {
+    const lit = await evl(`[...document.querySelectorAll("#earnBadges .ie-badge.got")].map((x) => x.textContent).join("|")`);
+    assert(/First friend/.test(lit) && /Connector/.test(lit) && !/Ambassador/.test(lit), "lit: " + lit);
+    assert(/4 more friends to “Ambassador”/.test(await text("#earnNext")), "next: " + (await text("#earnNext")));
+  });
+  await scenario("the leaderboard is open, with medals, your row marked and your rank beside the title", async () => {
     const b = await text("#earnBoard");
-    assert(/1\. aaaaaaaa…/.test(b) && /3 newcomers · 9 clicks/.test(b) && /2\. you/.test(b), "board: " + b);
+    assert(/🥇 aaaaaaaa…/.test(b) && /🥈 you/.test(b) && /🥉 bbbbbbbb…/.test(b) && /3 newcomers · 14 clicks/.test(b), "board: " + b);
     assert(await evl(`!!document.querySelector("#earnBoard .ex-row.mine")`), "the user's row is not marked");
+    assert((await text("#earnRank")) === "you: #2", "rank: " + (await text("#earnRank")));
   });
+  await scenario("social proof: how many joined through links and what was paid", async () => {
+    assert(/37 people have joined through a link · 185 NADO paid out/.test(await text("#earnProof")), "proof: " + (await text("#earnProof")));
+  });
+  if (process.env.SHOTS) {
+    for (const [w, h, name] of [[1200, 1000, "desktop"], [390, 844, "phone"]]) {
+      await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: w < 500 });
+      await sleep(800);
+      const r = await evl(`(() => { const e = document.getElementById("inviteCard"); e.scrollIntoView({block: "start"}); const b = e.getBoundingClientRect(); return [b.x + scrollX, b.y + scrollY, b.width, b.height]; })()`);   // page coordinates
+      await sleep(400);
+      const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: r[0], y: r[1], width: r[2], height: r[3], scale: 1 } });
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(join(process.env.SHOTS, name + ".png"), Buffer.from(shot.result.data, "base64"));
+    }
+  }
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));
 } finally {

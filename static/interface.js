@@ -8942,35 +8942,76 @@ function earnLink() {
   } catch (e) {}
   return ((_earnInfo && _earnInfo.link_base) || POSTS_BASE + "/r/") + me + gift;
 }
+// MILESTONES over all-time newcomers (operator: "visually attractive, including leaderboards gamification and the best
+// practices"): a lit badge per milestone reached, and the next one named with how far it is
+const EARN_BADGES = [[1, "🤝", "earn.b1", "First friend"], [5, "🔗", "earn.b5", "Connector"], [10, "🎖️", "earn.b10", "Ambassador"],
+  [25, "📣", "earn.b25", "Influencer"], [100, "🏆", "earn.b100", "Legend"]];
 function earnRender() {
   const info = _earnInfo, me = state.wallet && state.wallet.address;
   show("earnBox", !!(info && me));
   if (!info || !me) return;
-  // the faucet's reward is SPLIT (operator: "shouldnt they split the faucet reward?"): both halves shown, so nobody guesses
+  const you = rawToNado(bnum(info.ref_bonus_raw)), them = rawToNado(bnum(info.welcome_raw || 0)), cap = Number(info.ref_bonus_weekly_cap) || 10;
+  $("earnYou").textContent = "+" + you; $("earnThem").textContent = "+" + them;
   $("earnDeal").textContent = i18("earn.dealRef", "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “🪙 Playable” balance).",
-    { r: rawToNado(bnum(info.ref_bonus_raw)), w: rawToNado(bnum(info.welcome_raw || 0)), k: info.ref_bonus_weekly_cap });
+    { r: you, w: them, k: cap });
   const link = earnLink();
   $("earnLink").textContent = link;
   const text = i18("earn.shareText", "NADO — a coin you earn just by being here. Get the wallet:");
-  const box = $("earnShare"); box.replaceChildren();
-  if (navigator.share) {
-    const b = document.createElement("button"); b.className = "accent"; b.textContent = i18("invite.share", "Share link");
-    b.onclick = () => navigator.share({ text, url: link }).catch(() => {});
-    box.appendChild(b);
-  }
-  for (const [name, url] of Object.entries(EARN_SHARE)) {
+  // ONE TAP: the device's own share sheet where there is one; otherwise copying is the one tap
+  $("btnEarnShare").onclick = () => navigator.share ? navigator.share({ text, url: link }).catch(() => {})
+    : (navigator.clipboard ? navigator.clipboard.writeText(link).then(() => toast(i18("earn.copied", "Link copied — paste it anywhere"), "info", 4000)) : null);
+  $("earnShare").replaceChildren(...Object.entries(EARN_SHARE).map(([name, url]) => {
     const b = document.createElement("button"); b.className = "ghost"; b.textContent = name;
     b.onclick = () => window.open(url(link, text), "_blank", "noopener");
-    box.appendChild(b);
-  }
-  const st = _earnStats || {};
-  $("earnStats").textContent = i18("earn.stats", "This week: {c} {c|one:click|other:clicks}, {w} {w|one:newcomer|other:newcomers} · total earned: {e} NADO",
-    { c: st.clicks_week || 0, w: st.newcomers_week || 0, e: rawToNado(bnum(st.earned_raw || 0)) });
+    return b;
+  }));
+  const st = _earnStats || {}, wk = Number(st.newcomers_week || 0), all = Number(st.newcomers || 0);
+  $("earnClicks").textContent = String(st.clicks_week || 0);
+  $("earnJoined").textContent = String(wk);
+  const earned = document.createElement("small"); earned.textContent = " NADO";
+  $("earnEarned").replaceChildren(document.createTextNode(rawToNado(bnum(st.earned_raw || 0))), earned);
+  // the week's progress toward the cap, and when it starts over
+  $("earnWeekLine").textContent = i18("earn.weekLine", "{n} / {k} paid this week", { n: Math.min(wk, cap), k: cap });
+  $("earnFill").style.width = Math.min(100, Math.round(100 * wk / cap)) + "%";
+  const ends = Number((_earnBoard && _earnBoard.ends) || 0), left = ends - Date.now() / 1000;
+  let when = "";
+  try {
+    const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: "auto" });
+    when = left >= 86400 ? rtf.format(Math.round(left / 86400), "day") : rtf.format(Math.max(1, Math.round(left / 3600)), "hour");
+  } catch (e) {}
+  $("earnResets").textContent = ends && when ? i18("earn.resets", "new week {t}", { t: when }) : "";
+  $("earnBadges").replaceChildren(...EARN_BADGES.map(([n, ic, k, en]) => {
+    const el = document.createElement("span"); el.className = "ie-badge" + (all >= n ? " got" : "");
+    el.title = i18("earn.badgeAt", "{n} {n|one:friend|other:friends}", { n });
+    const i = document.createElement("span"); i.className = "ic"; i.textContent = ic;
+    el.append(i, document.createTextNode(i18(k, en)));
+    return el;
+  }));
+  const next = EARN_BADGES.find(([n]) => all < n);
+  $("earnNext").textContent = next ? i18("earn.badgeNext", "{n} more {n|one:friend|other:friends} to “{b}”", { n: next[0] - all, b: i18(next[2], next[3]) }) : "";
+  // the board, open: medals for the top three, your row marked, and your place shown even off the top ten
   const rows = (_earnBoard && _earnBoard.rows) || [];
-  $("earnBoard").innerHTML = rows.slice(0, 10).map((r, i) => '<div class="ex-row' + (r.address === me ? " mine" : "") + '"><div>' + (i + 1) + ". "
-    + escapeHtml(r.address === me ? i18("earn.you", "you") : r.address.slice(0, 8) + "…") + '</div><div class="small faint">'
-    + escapeHtml(i18("earn.rowRef", "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}", { n: r.newcomers, c: r.clicks })) + "</div></div>").join("")
-    || '<div class="small faint">' + escapeHtml(i18("earn.boardEmpty", "Nobody yet this week — be first.")) + "</div>";
+  $("earnRank").textContent = st.rank ? i18("earn.rank", "you: #{r}", { r: st.rank }) : "";
+  show("earnRank", !!st.rank);
+  const medal = (i) => ["🥇", "🥈", "🥉"][i] || String(i + 1);
+  const row = (r, i) => {
+    const d = document.createElement("div"); d.className = "ex-row" + (r.address === me ? " mine" : "");
+    const l = document.createElement("div"), m = document.createElement("span"); m.className = "ie-medal"; m.textContent = medal(i);
+    l.append(m, document.createTextNode(" " + (r.address === me ? i18("earn.you", "you") : (r.address.slice(0, 8) + "…"))));
+    const rt = document.createElement("div"); rt.className = "small faint";
+    rt.textContent = i18("earn.rowRef", "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}", { n: r.newcomers, c: r.clicks });
+    d.append(l, rt);
+    return d;
+  };
+  const shown = rows.slice(0, 10).map(row);
+  const mi = rows.findIndex((r) => r.address === me);
+  if (mi >= 10) shown.push(row(rows[mi], mi));
+  if (!shown.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = i18("earn.boardEmpty", "Nobody yet this week — be first."); shown.push(e); }
+  $("earnBoard").replaceChildren(...shown);
+  // SOCIAL PROOF: people are doing this
+  const tot = info.totals || {};
+  $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
+    { n: Number(tot.newcomers), p: rawToNado(bnum(tot.paid_raw || 0)) }) : "";
 }
 async function earnTick(force) {
   if (!state.wallet || _earnBusy) return;

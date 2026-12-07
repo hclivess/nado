@@ -703,3 +703,35 @@ header.app .site-link:hover { text-decoration:underline; }
 #inviteList .ex-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 #inviteList .ex-row > div:last-child { flex: 0 1 auto; text-align: right; }
 #inviteList .inv-who { flex: 0 0 auto; white-space: nowrap; }   /* an address never breaks mid-word; its status wraps instead */
+
+/* INVITE & EARN (doc/referrals.md): the two-sided reward up front, one-tap share, progress, milestones, the board. Every
+   colour comes from the theme's variables, so each theme (and light mode) recolours it. */
+.ie-hero { display: flex; align-items: stretch; gap: 10px; margin: 4px 0 10px; }
+.ie-half { flex: 1; text-align: center; padding: 14px 8px; border-radius: 12px;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb),.22), rgba(var(--accent-rgb),.06)); border: 1px solid rgba(var(--accent-rgb),.35); }
+.ie-amt { font-size: 30px; font-weight: 800; font-family: var(--mono); color: var(--accent-2); line-height: 1.1; }
+.ie-amt::after { content: " NADO"; font-size: 12px; font-weight: 600; color: var(--txt-dim); }
+.ie-who { font-size: 12px; color: var(--txt-dim); margin-top: 4px; }
+.ie-plus { align-self: center; font-size: 22px; font-weight: 700; color: var(--txt-faint); }
+.ie-share { width: 100%; font-size: 15px; }
+.ie-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ie-chips button { flex: 1 1 auto; min-width: 84px; padding: 8px 10px; font-size: 13px; }
+.ie-progress-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 6px; }
+.ie-bar { height: 10px; border-radius: 6px; background: var(--bg-elev2); border: 1px solid var(--border); overflow: hidden; }
+.ie-fill { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .6s ease; }
+.ie-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.ie-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px;
+  border: 1px solid var(--border); background: var(--bg-elev2); color: var(--txt-faint); }
+.ie-badge .ic { font-size: 15px; filter: grayscale(1); opacity: .5; }
+.ie-badge.got { color: var(--txt); border-color: rgba(var(--accent-rgb),.6); background: rgba(var(--accent-rgb),.12); }
+.ie-badge.got .ic { filter: none; opacity: 1; }
+.ie-board-title { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.ie-board-title .pill { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.ie-stats { grid-template-columns: repeat(3, 1fr); }
+.ie-stats .stat { padding: 10px; min-width: 0; }
+.ie-stats .label { font-size: 10px; }
+.ie-stats .value { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ie-stats .value small { font-size: 11px; color: var(--txt-dim); font-weight: 600; }
+.ie-medal { display: inline-block; width: 26px; text-align: center; font-weight: 700; }
+.ie-proof { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ie-fill { transition: none; } }

@@ -181,11 +181,21 @@ class Book:
             return sorted(rows.values(), key=lambda x: (-x["newcomers"], -x["clicks"], x["address"]))
 
     def stats(self, address, now):
-        """{clicks_week, newcomers_week, newcomers, earned_raw, welcome_raw} for `address` — earned_raw is what its link
-        brought it; welcome_raw what it got as a newcomer itself."""
+        """{clicks_week, newcomers_week, newcomers, earned_raw, welcome_raw, rank} for `address` — earned_raw is what its
+        link brought it, welcome_raw what it got as a newcomer itself, rank its place on this week's board (None: not on it)."""
         with self.lock:
             wk = week_of(now)
             mine = [p for p in self.s["payouts"] if p["to"] == address and p["kind"] == "ref"]
             welcome = sum(p["raw"] for p in self.s["payouts"] if p["to"] == address and p["kind"] == "welcome")
+            board = [r["address"] for r in self.leaderboard(wk)]
             return {"clicks_week": self._clicks(wk).get(address, 0), "newcomers_week": sum(1 for p in mine if week_of(p["at"]) == wk),
-                    "newcomers": len(mine), "earned_raw": sum(p["raw"] for p in mine), "welcome_raw": welcome}
+                    "newcomers": len(mine), "earned_raw": sum(p["raw"] for p in mine), "welcome_raw": welcome,
+                    "rank": board.index(address) + 1 if address in board else None}
+
+    def totals(self):
+        """Social proof for the card: {newcomers, referrers, paid_raw} — people who joined through a link, people whose
+        link brought someone, and every NADO this program paid (both halves)."""
+        with self.lock:
+            refs = [p for p in self.s["payouts"] if p["kind"] == "ref"]
+            return {"newcomers": len({p.get("referred") for p in refs}), "referrers": len({p["to"] for p in refs}),
+                    "paid_raw": sum(p["raw"] for p in self.s["payouts"] if p["kind"] in ("ref", "welcome"))}

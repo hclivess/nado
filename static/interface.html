@@ -494,22 +494,38 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
        the expiry and the list sit behind captioned disclosures. -->
   <div id="inviteCard" class="card hidden" data-tab="wallet">
     <h2 data-i18n="invite.title">Invite &amp; earn</h2>
-    <p class="small dim" id="inviteDeal"></p>
-    <p class="small faint hidden" id="inviteTree"></p>
     <!-- INVITE & EARN (doc/referrals.md): your link counts clicks and lands people in the wallet naming you as referrer;
          each newcomer who registers a fresh device through it earns you NADO from the faucet (scripts/posts_server.py) -->
     <div id="earnBox" class="hidden">
-      <p class="small dim" id="earnDeal"></p>
+      <!-- the two-sided reward, first and biggest: what you get, what your friend gets -->
+      <div class="ie-hero">
+        <div class="ie-half"><div class="ie-amt" id="earnYou">+2.5</div><div class="ie-who" data-i18n="earn.forYou">for you</div></div>
+        <div class="ie-plus" aria-hidden="true">+</div>
+        <div class="ie-half"><div class="ie-amt" id="earnThem">+2.5</div><div class="ie-who" data-i18n="earn.forFriend">for your friend</div></div>
+      </div>
+      <p class="small dim ie-deal" id="earnDeal"></p>
       <label class="small" data-i18n="earn.linkLbl">Your link — share it anywhere</label>
       <div class="addr-box"><span class="a" id="earnLink">—</span>
         <button class="copy" data-copy="earnLink" data-i18n="btn.copy">Copy</button></div>
-      <div class="row mt" id="earnShare"></div>
-      <div class="small faint mt" id="earnStats"></div>
-      <details class="disc" id="earnBoardWrap">
-        <summary><span data-i18n="earn.board">This week's leaderboard</span></summary>
-        <div id="earnBoard" class="ex-rows mt"></div>
-      </details>
+      <button id="btnEarnShare" class="primary mt ie-share" data-i18n="earn.shareBtn">Share your link</button>
+      <div class="ie-chips mt" id="earnShare"></div>
+      <div class="stat-grid ie-stats mt">
+        <div class="stat"><div class="label" data-i18n="earn.clicksLbl">Clicks this week</div><div class="value" id="earnClicks">0</div></div>
+        <div class="stat"><div class="label" data-i18n="earn.joinedLbl">Joined this week</div><div class="value" id="earnJoined">0</div></div>
+        <div class="stat"><div class="label" data-i18n="earn.earnedLbl">Total earned</div><div class="value" id="earnEarned">0</div></div>
+      </div>
+      <div class="ie-progress mt" id="earnProgress">
+        <div class="ie-progress-top"><span id="earnWeekLine"></span><span class="faint" id="earnResets"></span></div>
+        <div class="ie-bar"><div class="ie-fill" id="earnFill"></div></div>
+      </div>
+      <div class="ie-badges mt" id="earnBadges"></div>
+      <div class="small faint mt" id="earnNext"></div>
+      <h3 class="mt ie-board-title"><span data-i18n="earn.board">This week's leaderboard</span> <span class="pill" id="earnRank"></span></h3>
+      <div id="earnBoard" class="ex-rows"></div>
+      <div class="small faint mt ie-proof" id="earnProof"></div>
     </div>
+    <p class="small dim" id="inviteDeal"></p>
+    <p class="small faint hidden" id="inviteTree"></p>
     <div id="inviteCreate" class="hidden">
       <label for="inviteAmount" data-i18n="invite.amountLbl">Gift (NADO)</label>
       <div class="row">

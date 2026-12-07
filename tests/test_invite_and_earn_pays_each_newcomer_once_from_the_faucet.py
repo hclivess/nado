@@ -214,6 +214,11 @@ check("5. the visitor's IP is never stored, only a salted hash", "203.0.113.7" n
 check("6. stats: the referrer's newcomers and what its link earned (the referrer's halves only)",
       st["newcomers"] == 4 and st["earned_raw"] == 4 * HALF, st)
 check("6. the leaderboard ranks by newcomers, then clicks", bd["rows"] and bd["rows"][0]["address"] == R2 and bd["rows"][0]["newcomers"] == 10, bd["rows"][:2])
+check("6. stats give the referrer's place on this week's board (R2 leads it, so the 1st referrer is not first)",
+      st["rank"] is not None and st["rank"] >= 2, st)
+check("6. info carries the social proof: people who joined through links, referrers, every NADO the program paid",
+      info["totals"]["newcomers"] == len({p.get("referred") for p in J.book.s["payouts"] if p["kind"] == "ref"})
+      and info["totals"]["paid_raw"] == sum(p["raw"] for p in J.book.s["payouts"]) and info["totals"]["referrers"] == 2, info["totals"])
 check("6. info shows both halves and where the link points",
       info["ref_bonus_raw"] == HALF == info["welcome_raw"] and info["link_base"] == "https://posts.nadochain.com/r/" and info["pool_address"] == "faucet", info)
 OLDP = os.path.join(os.environ["HOME"], "old_state.json")

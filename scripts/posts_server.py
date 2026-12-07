@@ -247,7 +247,7 @@ def make_app(judge):
         return _json({"result": True, "pool_address": "faucet", "pool_balance_raw": int(bal or 0), "judge_address": judge.key["address"],
                       "judge_fee_raw": fee, "ref_bonus_raw": c["ref_bonus_raw"], "welcome_raw": c["welcome_raw"],
                       "ref_bonus_weekly_cap": c["ref_bonus_weekly_cap"],
-                      "daily_budget_raw": c["daily_budget_raw"], "link_base": "https://posts.nadochain.com/r/"})
+                      "daily_budget_raw": c["daily_budget_raw"], "link_base": "https://posts.nadochain.com/r/", "totals": b.totals()})
 
     async def stats(request):
         if _limited(request):
