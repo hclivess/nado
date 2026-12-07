@@ -45,7 +45,8 @@
   "quorum.autoModeAll": "Every proposal, whoever it pays",
   "quorum.autoModeOff": "Off — I vote myself",
   "quorum.autoModeSub": "On by default for the listed recipients, which ship pre-filled with the project's address and the faucet. While this wallet is open, on any tab, it checks once a minute and gives each open proposal you have not voted on a yes vote from your bonded stake; each vote costs a fee. Your own \"no\" is never overridden, and it never executes a payout — that stays a manual button. Choose \"Off\" to switch this off.",
-  "quorum.autoModeListSub": "One address (or \"faucet\") per line. An empty list approves no one — choose \"Every proposal\" for that."
+  "quorum.autoModeListSub": "One address (or \"faucet\") per line. An empty list approves no one — choose \"Every proposal\" for that.",
+  "quorum.short": "{n} more {n|one:share|other:shares} to pass"
  },
  "cs": {
   "quorum.aging": "Vloženo ✓ — váš stake se do hlasování započítá po uplynutí aktivačního okna.",
@@ -93,7 +94,8 @@
   "quorum.autoModeAll": "O každém návrhu, ať platí komukoli",
   "quorum.autoModeOff": "Vypnuto — hlasuji sám",
   "quorum.autoModeSub": "Ve výchozím stavu zapnuto pro uvedené příjemce; seznam je předvyplněn adresou projektu a faucetem. Dokud je tato peněženka otevřená, na kterékoli kartě, jednou za minutu zkontroluje návrhy a každému otevřenému návrhu, o kterém jste nehlasovali, dá hlas ano z vašeho vloženého podílu; každý hlas stojí poplatek. Vaše vlastní „ne“ nikdy nepřebije a nikdy neprovede výplatu — ta zůstává ručním tlačítkem. Volbou „Vypnuto“ to vypnete.",
-  "quorum.autoModeListSub": "Jedna adresa (nebo „faucet“) na řádek. Prázdný seznam neschválí nikoho — pro to zvolte „O každém návrhu“."
+  "quorum.autoModeListSub": "Jedna adresa (nebo „faucet“) na řádek. Prázdný seznam neschválí nikoho — pro to zvolte „O každém návrhu“.",
+  "quorum.short": "k přijetí chybí {n} {n|one:podíl|few:podíly|many:podílu|other:podílů}"
  },
  "es": {
   "quorum.aging": "Con stake ✓ — cuenta para votar cuando supere la ventana de activación.",
@@ -141,7 +143,8 @@
   "quorum.autoModeAll": "Todas las propuestas, paguen a quien paguen",
   "quorum.autoModeOff": "Desactivado — voto yo",
   "quorum.autoModeSub": "Activado por defecto para los destinatarios de la lista, que viene con la dirección del proyecto y el faucet. Mientras esta cartera esté abierta, en cualquier pestaña, revisa una vez por minuto y da un voto sí, con tu participación vinculada, a cada propuesta abierta en la que no hayas votado; cada voto cuesta una comisión. Tu propio «no» nunca se anula y nunca ejecuta un pago: eso sigue siendo un botón manual. Elige «Desactivado» para apagarlo.",
-  "quorum.autoModeListSub": "Una dirección (o «faucet») por línea. Una lista vacía no aprueba a nadie; para eso elige «Todas las propuestas»."
+  "quorum.autoModeListSub": "Una dirección (o «faucet») por línea. Una lista vacía no aprueba a nadie; para eso elige «Todas las propuestas».",
+  "quorum.short": "faltan {n} {n|one:participación|many:participaciones|other:participaciones} para aprobarse"
  },
  "pt": {
   "quorum.aging": "Com stake ✓ — conta para votos após passar a janela de ativação.",
@@ -189,7 +192,8 @@
   "quorum.autoModeAll": "Todas as propostas, paguem a quem pagarem",
   "quorum.autoModeOff": "Desligado — voto eu",
   "quorum.autoModeSub": "Ligado por padrão para os destinatários da lista, que vem com o endereço do projeto e o faucet. Enquanto esta carteira estiver aberta, em qualquer aba, verifica uma vez por minuto e dá um voto sim, com a sua participação vinculada, a cada proposta aberta em que não votou; cada voto custa uma taxa. O seu próprio «não» nunca é anulado e nunca executa um pagamento — isso continua um botão manual. Escolha «Desligado» para desligar.",
-  "quorum.autoModeListSub": "Um endereço (ou «faucet») por linha. Uma lista vazia não aprova ninguém — para isso escolha «Todas as propostas»."
+  "quorum.autoModeListSub": "Um endereço (ou «faucet») por linha. Uma lista vazia não aprova ninguém — para isso escolha «Todas as propostas».",
+  "quorum.short": "faltam {n} {n|one:quota|many:quotas|other:quotas} para passar"
  },
  "fr": {
   "quorum.aging": "Misé ✓ — votre mise compte pour les votes une fois la fenêtre d'activation passée.",
@@ -237,7 +241,8 @@
   "quorum.autoModeAll": "Toutes les propositions, quel que soit le bénéficiaire",
   "quorum.autoModeOff": "Désactivé — je vote moi-même",
   "quorum.autoModeSub": "Activé par défaut pour les destinataires de la liste, pré-remplie avec l'adresse du projet et le faucet. Tant que ce portefeuille est ouvert, sur n'importe quel onglet, il vérifie une fois par minute et donne un vote oui, avec votre mise engagée, à chaque proposition ouverte sur laquelle vous n'avez pas voté ; chaque vote coûte des frais. Votre propre « non » n'est jamais annulé, et il n'exécute jamais de paiement — cela reste un bouton manuel. Choisissez « Désactivé » pour l'arrêter.",
-  "quorum.autoModeListSub": "Une adresse (ou « faucet ») par ligne. Une liste vide n'approuve personne — choisissez « Toutes les propositions » pour cela."
+  "quorum.autoModeListSub": "Une adresse (ou « faucet ») par ligne. Une liste vide n'approuve personne — choisissez « Toutes les propositions » pour cela.",
+  "quorum.short": "encore {n} {n|one:part|many:parts|other:parts} pour passer"
  },
  "de": {
   "quorum.aging": "Gebunden ✓ — dein Stake zählt für Stimmen nach Ablauf des Aktivierungsfensters.",
@@ -285,7 +290,8 @@
   "quorum.autoModeAll": "Über jeden Vorschlag, egal wen er bezahlt",
   "quorum.autoModeOff": "Aus — ich stimme selbst ab",
   "quorum.autoModeSub": "Standardmäßig an für die aufgeführten Empfänger; die Liste ist mit der Adresse des Projekts und dem Faucet vorausgefüllt. Solange diese Wallet offen ist, auf jedem Tab, prüft sie einmal pro Minute und gibt jedem offenen Vorschlag, über den du nicht abgestimmt hast, eine Ja-Stimme aus deinem gebundenen Einsatz; jede Stimme kostet eine Gebühr. Dein eigenes „Nein“ wird nie überschrieben, und sie führt nie eine Auszahlung aus — das bleibt ein manueller Knopf. Wähle „Aus“, um das abzuschalten.",
-  "quorum.autoModeListSub": "Eine Adresse (oder „faucet“) pro Zeile. Eine leere Liste genehmigt niemanden — wähle dafür „Jeden Vorschlag“."
+  "quorum.autoModeListSub": "Eine Adresse (oder „faucet“) pro Zeile. Eine leere Liste genehmigt niemanden — wähle dafür „Jeden Vorschlag“.",
+  "quorum.short": "noch {n} {n|one:Anteil|other:Anteile} bis zur Annahme"
  },
  "it": {
   "quorum.aging": "Vincolato ✓ — il tuo stake conta per i voti dopo la finestra di attivazione.",
@@ -333,7 +339,8 @@
   "quorum.autoModeAll": "Ogni proposta, chiunque paghi",
   "quorum.autoModeOff": "Disattivato — voto io",
   "quorum.autoModeSub": "Attivo per impostazione predefinita per i destinatari elencati, con la lista già compilata con l'indirizzo del progetto e il faucet. Finché questo portafoglio è aperto, su qualsiasi scheda, controlla una volta al minuto e dà un voto sì, con la tua quota vincolata, a ogni proposta aperta su cui non hai votato; ogni voto costa una commissione. Il tuo «no» non viene mai annullato e non esegue mai un pagamento — quello resta un pulsante manuale. Scegli «Disattivato» per spegnerlo.",
-  "quorum.autoModeListSub": "Un indirizzo (o «faucet») per riga. Una lista vuota non approva nessuno: per questo scegli «Ogni proposta»."
+  "quorum.autoModeListSub": "Un indirizzo (o «faucet») per riga. Una lista vuota non approva nessuno: per questo scegli «Ogni proposta».",
+  "quorum.short": "mancano {n} {n|one:quota|many:quote|other:quote} per passare"
  },
  "ru": {
   "quorum.aging": "Застейкано ✓ — ваш стейк учитывается в голосах после окна активации.",
@@ -381,7 +388,8 @@
   "quorum.autoModeAll": "По каждому предложению, кому бы оно ни платило",
   "quorum.autoModeOff": "Выключено — голосую сам",
   "quorum.autoModeSub": "По умолчанию включено для получателей из списка; в нём заранее указаны адрес проекта и faucet. Пока этот кошелёк открыт, на любой вкладке, он раз в минуту проверяет и отдаёт голос «за» из вашей связанной доли каждому открытому предложению, по которому вы не голосовали; каждый голос стоит комиссию. Ваше собственное «против» никогда не переписывается, и выплату он никогда не выполняет — это остаётся ручной кнопкой. Выберите «Выключено», чтобы отключить.",
-  "quorum.autoModeListSub": "Один адрес (или «faucet») на строку. Пустой список не одобряет никого — для этого выберите «По каждому предложению»."
+  "quorum.autoModeListSub": "Один адрес (или «faucet») на строку. Пустой список не одобряет никого — для этого выберите «По каждому предложению».",
+  "quorum.short": "до принятия не хватает {n} {n|one:доли|few:долей|many:долей|other:доли}"
  },
  "zh": {
   "quorum.aging": "已质押 ✓ —— 通过激活窗口后，你的质押即计入投票。",
@@ -429,7 +437,8 @@
   "quorum.autoModeAll": "每个提案,无论支付给谁",
   "quorum.autoModeOff": "关闭 — 我自己投票",
   "quorum.autoModeSub": "默认对列出的收款方开启,列表预先填好了项目地址和 faucet。只要此钱包打开,在任何标签页,它每分钟检查一次,用你的绑定质押给每个你尚未投票的开放提案投赞成票;每次投票都需支付手续费。你自己的「反对」永远不会被覆盖,它也从不执行付款 — 那仍是一个手动按钮。选择「关闭」即可关掉。",
-  "quorum.autoModeListSub": "每行一个地址(或 \"faucet\")。空列表不批准任何人 — 如需如此,请选择「每个提案」。"
+  "quorum.autoModeListSub": "每行一个地址(或 \"faucet\")。空列表不批准任何人 — 如需如此,请选择「每个提案」。",
+  "quorum.short": "还差 {n} 份即可通过"
  },
  "ja": {
   "quorum.aging": "ボンド済み ✓ — アクティベーション期間を過ぎると投票に反映されます。",
@@ -477,7 +486,8 @@
   "quorum.autoModeAll": "すべての提案(支払先を問わず)",
   "quorum.autoModeOff": "オフ — 自分で投票する",
   "quorum.autoModeSub": "既定ではリストの受取人に対してオンで、リストにはプロジェクトのアドレスと faucet があらかじめ入っています。このウォレットを開いている間は、どのタブでも1分ごとに確認し、まだ投票していない公開中の提案ごとに、あなたのボンドされたステークから賛成票を投じます。投票ごとに手数料がかかります。あなた自身の「反対」が覆されることはなく、支払いを実行することもありません — それは手動のボタンのままです。止めるには「オフ」を選んでください。",
-  "quorum.autoModeListSub": "1行に1つのアドレス(または \"faucet\")。空のリストは誰も承認しません — そうしたい場合は「すべての提案」を選んでください。"
+  "quorum.autoModeListSub": "1行に1つのアドレス(または \"faucet\")。空のリストは誰も承認しません — そうしたい場合は「すべての提案」を選んでください。",
+  "quorum.short": "可決まであと {n} 口"
  },
  "ko": {
   "quorum.aging": "예치됨 ✓ — 활성화 기간이 지나면 투표에 반영됩니다.",
@@ -525,7 +535,8 @@
   "quorum.autoModeAll": "모든 제안(누구에게 지급하든)",
   "quorum.autoModeOff": "끄기 — 직접 투표",
   "quorum.autoModeSub": "기본적으로 목록의 수령인에 대해 켜져 있으며, 목록에는 프로젝트 주소와 faucet이 미리 들어 있습니다. 이 지갑이 열려 있는 동안 어느 탭에서든 1분마다 확인하여, 아직 투표하지 않은 열린 제안마다 본딩된 지분으로 찬성 투표를 합니다. 투표할 때마다 수수료가 듭니다. 본인의 '반대'는 절대 덮어쓰지 않으며, 지급을 실행하지도 않습니다 — 그것은 수동 버튼으로 남습니다. 끄려면 '끄기'를 선택하세요.",
-  "quorum.autoModeListSub": "한 줄에 주소 하나(또는 \"faucet\"). 빈 목록은 아무도 승인하지 않습니다 — 그렇게 하려면 '모든 제안'을 선택하세요."
+  "quorum.autoModeListSub": "한 줄에 주소 하나(또는 \"faucet\"). 빈 목록은 아무도 승인하지 않습니다 — 그렇게 하려면 '모든 제안'을 선택하세요.",
+  "quorum.short": "통과까지 {n}지분 남음"
  },
  "ar": {
   "quorum.aging": "مرهون ✓ — تُحتسب حصتك في التصويت بعد انقضاء نافذة التفعيل.",
@@ -573,7 +584,8 @@
   "quorum.autoModeAll": "كل مقترح، أيًّا كان من يدفع له",
   "quorum.autoModeOff": "إيقاف — أصوّت بنفسي",
   "quorum.autoModeSub": "مفعّل افتراضيًا للمستلمين المذكورين، والقائمة مملوءة مسبقًا بعنوان المشروع والـ faucet. ما دامت هذه المحفظة مفتوحة، وفي أي تبويب، تتحقق مرة كل دقيقة وتمنح كل مقترح مفتوح لم تصوّت عليه صوتًا بنعم من حصتك المربوطة؛ وكل صوت يكلّف رسومًا. لا يُلغى «لا» الخاص بك أبدًا، ولا ينفّذ أي دفعة أبدًا — يبقى ذلك زرًا يدويًا. اختر «إيقاف» لإيقاف ذلك.",
-  "quorum.autoModeListSub": "عنوان واحد (أو «faucet») في كل سطر. القائمة الفارغة لا توافق على أحد — اختر «كل مقترح» لذلك."
+  "quorum.autoModeListSub": "عنوان واحد (أو «faucet») في كل سطر. القائمة الفارغة لا توافق على أحد — اختر «كل مقترح» لذلك.",
+  "quorum.short": "يلزم {n} {n|zero:حصة|one:حصة|two:حصة|few:حصص|many:حصة|other:حصة} أخرى لإقراره"
  },
  "hi": {
   "quorum.aging": "बॉन्डेड ✓ — सक्रियण अवधि पार करने पर आपका स्टेक वोटों में गिना जाएगा।",
@@ -621,7 +633,8 @@
   "quorum.autoModeAll": "हर प्रस्ताव, चाहे वह किसी को भी भुगतान करे",
   "quorum.autoModeOff": "बंद — मैं खुद वोट दूँगा",
   "quorum.autoModeSub": "सूचीबद्ध प्राप्तकर्ताओं के लिए डिफ़ॉल्ट रूप से चालू; सूची में प्रोजेक्ट का पता और faucet पहले से भरे हैं। जब तक यह वॉलेट खुला है, किसी भी टैब पर, यह हर मिनट जाँचता है और हर उस खुले प्रस्ताव को, जिस पर आपने वोट नहीं दिया, आपकी बॉन्ड की गई हिस्सेदारी से हाँ वोट देता है; हर वोट पर शुल्क लगता है। आपका अपना \"नहीं\" कभी नहीं बदला जाता, और यह कभी भुगतान नहीं करता — वह एक मैन्युअल बटन ही रहता है। इसे बंद करने के लिए \"बंद\" चुनें।",
-  "quorum.autoModeListSub": "हर पंक्ति में एक पता (या \"faucet\")। खाली सूची किसी को मंज़ूरी नहीं देती — उसके लिए \"हर प्रस्ताव\" चुनें।"
+  "quorum.autoModeListSub": "हर पंक्ति में एक पता (या \"faucet\")। खाली सूची किसी को मंज़ूरी नहीं देती — उसके लिए \"हर प्रस्ताव\" चुनें।",
+  "quorum.short": "पास होने के लिए {n} {n|one:हिस्सा|other:हिस्से} और चाहिए"
  },
  "tr": {
   "quorum.aging": "Bağlandı ✓ — etkinleştirme penceresini geçince oylara sayılır.",
@@ -669,7 +682,8 @@
   "quorum.autoModeAll": "Her teklif, kime ödeme yaparsa yapsın",
   "quorum.autoModeOff": "Kapalı — kendim oy veririm",
   "quorum.autoModeSub": "Listelenen alıcılar için varsayılan olarak açık; liste projenin adresi ve faucet ile önceden doludur. Bu cüzdan açıkken, hangi sekmede olursa olsun, dakikada bir kontrol eder ve oy vermediğiniz her açık teklife bağlı payınızdan evet oyu verir; her oy bir ücrete mal olur. Kendi \"hayır\"ınız asla değiştirilmez ve asla bir ödeme gerçekleştirmez — bu elle basılan bir düğme olarak kalır. Kapatmak için \"Kapalı\"yı seçin.",
-  "quorum.autoModeListSub": "Satır başına bir adres (veya \"faucet\"). Boş bir liste kimseyi onaylamaz — bunun için \"Her teklif\"i seçin."
+  "quorum.autoModeListSub": "Satır başına bir adres (veya \"faucet\"). Boş bir liste kimseyi onaylamaz — bunun için \"Her teklif\"i seçin.",
+  "quorum.short": "geçmesi için {n} pay daha gerekiyor"
  },
  "id": {
   "quorum.aging": "Ter-stake ✓ — dihitung untuk suara setelah melewati jendela aktivasi.",
@@ -717,7 +731,8 @@
   "quorum.autoModeAll": "Setiap proposal, siapa pun yang dibayar",
   "quorum.autoModeOff": "Mati — saya memilih sendiri",
   "quorum.autoModeSub": "Aktif secara bawaan untuk penerima yang tercantum, dengan daftar yang sudah berisi alamat proyek dan faucet. Selama dompet ini terbuka, di tab mana pun, ia memeriksa sekali semenit dan memberi suara ya dari stake terikat Anda kepada setiap proposal terbuka yang belum Anda pilih; setiap suara dikenai biaya. \"Tidak\" Anda sendiri tidak pernah ditimpa, dan ia tidak pernah menjalankan pembayaran — itu tetap tombol manual. Pilih \"Mati\" untuk mematikannya.",
-  "quorum.autoModeListSub": "Satu alamat (atau \"faucet\") per baris. Daftar kosong tidak menyetujui siapa pun — pilih \"Setiap proposal\" untuk itu."
+  "quorum.autoModeListSub": "Satu alamat (atau \"faucet\") per baris. Daftar kosong tidak menyetujui siapa pun — pilih \"Setiap proposal\" untuk itu.",
+  "quorum.short": "butuh {n} saham lagi agar lolos"
  },
  "vi": {
   "quorum.aging": "Đã khóa ✓ — stake của bạn được tính vào phiếu sau khi qua cửa sổ kích hoạt.",
@@ -765,7 +780,8 @@
   "quorum.autoModeAll": "Mọi đề xuất, dù trả cho ai",
   "quorum.autoModeOff": "Tắt — tôi tự bỏ phiếu",
   "quorum.autoModeSub": "Mặc định bật cho những người nhận trong danh sách; danh sách đã điền sẵn địa chỉ của dự án và faucet. Khi ví này đang mở, ở bất kỳ thẻ nào, nó kiểm tra mỗi phút một lần và bỏ phiếu đồng ý bằng phần stake đã khóa của bạn cho mỗi đề xuất đang mở mà bạn chưa bỏ phiếu; mỗi phiếu tốn một khoản phí. Phiếu \"không\" của chính bạn không bao giờ bị ghi đè, và nó không bao giờ thực hiện chi trả — việc đó vẫn là một nút bấm thủ công. Chọn \"Tắt\" để tắt.",
-  "quorum.autoModeListSub": "Mỗi dòng một địa chỉ (hoặc \"faucet\"). Danh sách trống không chấp thuận ai — hãy chọn \"Mọi đề xuất\" cho việc đó."
+  "quorum.autoModeListSub": "Mỗi dòng một địa chỉ (hoặc \"faucet\"). Danh sách trống không chấp thuận ai — hãy chọn \"Mọi đề xuất\" cho việc đó.",
+  "quorum.short": "còn thiếu {n} phần để thông qua"
  },
  "pl": {
   "quorum.aging": "Zablokowano ✓ — twój stake liczy się w głosowaniach po upływie okna aktywacji.",
@@ -813,6 +829,7 @@
   "quorum.autoModeAll": "Każda propozycja, niezależnie komu płaci",
   "quorum.autoModeOff": "Wyłączone — głosuję sam",
   "quorum.autoModeSub": "Domyślnie włączone dla odbiorców z listy, wstępnie wypełnionej adresem projektu i faucetem. Dopóki ten portfel jest otwarty, na dowolnej karcie, raz na minutę sprawdza i oddaje głos „tak” ze związanego udziału na każdą otwartą propozycję, na którą nie głosowałeś; każdy głos kosztuje opłatę. Twoje własne „nie” nigdy nie jest nadpisywane i nigdy nie wykonuje wypłaty — to pozostaje ręcznym przyciskiem. Wybierz „Wyłączone”, aby to wyłączyć.",
-  "quorum.autoModeListSub": "Jeden adres (lub „faucet”) w wierszu. Pusta lista nie zatwierdza nikogo — wybierz w tym celu „Każda propozycja”."
+  "quorum.autoModeListSub": "Jeden adres (lub „faucet”) w wierszu. Pusta lista nie zatwierdza nikogo — wybierz w tym celu „Każda propozycja”.",
+  "quorum.short": "do przyjęcia brakuje {n} {n|one:udziału|few:udziałów|many:udziałów|other:udziału}"
  }
 }

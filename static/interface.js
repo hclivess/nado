@@ -11289,7 +11289,11 @@ async function renderQuorum() {
   const hl = ((location.hash.match(/^#prop=([0-9a-f]{8,64})$/i) || [])[1] || "").toLowerCase();
   box.innerHTML = props.map((p, i) => {
     const appr = num(p.approving_shares) || 0;
-    const pct = total > 0 ? Math.min(100, Math.round(appr * 100 / total)) : 0;
+    // NEVER ROUND UP ACROSS THE LINE (operator 2026-12-07: "payout not working … 67% of stake · needs 2/3" — 1,568 of 2,357
+    // is 66.5%, short of the 1,572 that pass; Math.round showed 67%). Floored to a tenth, and an open proposal says how
+    // many shares it still needs: passing is approving * 3 > total * 2 (ops/settlement_ops.treasury_justified), strictly.
+    const pct = total > 0 ? Math.min(100, Math.floor(appr * 1000 / total) / 10) : 0;
+    const need = total > 0 ? Math.max(0, Math.floor(total * 2 / 3) + 1 - appr) : 0;
     const stKey = p.status === "executed" ? "quorum.executed" : (p.status === "passed" ? "quorum.passed" : "quorum.open");
     const stEn = p.status === "executed" ? "paid ✓" : (p.status === "passed" ? "passed — ready" : "open");
     const canVote = canPropose && p.status === "open";
@@ -11301,8 +11305,8 @@ async function renderQuorum() {
         <b>${rawToNado(BigInt(p.amount || 0))} NADO</b>
         <span style="display:flex;gap:8px;align-items:center">${pid16 ? `<a class="prop-link mono small" href="/quorum#prop=${pid16}" title="${escapeHtml(i18("quorum.linkTip", "Copy a shareable link to this proposal"))}">#${pid16.slice(0, 8)}</a>` : ""}<span class="badge ${p.status === "open" ? "idle" : "ok"}">${i18(stKey, stEn)}</span></span></div>
       <div class="small faint">→ ${exReservedOrAddr(p.recipient || "")}${p.memo ? " · " + escapeHtml(p.memo) : ""}</div>
-      <div class="progress mt"><span style="display:block;height:100%;width:${pct}%;background:var(--accent)"></span></div>
-      <div class="small faint">${i18("quorum.tally", "{pct}% of stake · needs 2/3 · {v} voter(s)", { pct, v: Number(p.voters) || 0 })}${p.within_cap ? "" : " · " + i18("quorum.overCap", "over cap")}</div>
+      <div class="progress mt" style="position:relative"><span style="display:block;height:100%;width:${pct}%;background:var(--accent)"></span><span class="q-line" title="2/3" style="position:absolute;top:-3px;bottom:-3px;left:66.667%;width:2px;background:var(--text)"></span></div>
+      <div class="small faint">${i18("quorum.tally", "{pct}% of stake · needs 2/3 · {v} voter(s)", { pct, v: Number(p.voters) || 0 })}${p.within_cap ? "" : " · " + i18("quorum.overCap", "over cap")}${p.status === "open" && need > 0 ? " · <b>" + escapeHtml(i18("quorum.short", "{n} more {n|one:share|other:shares} to pass", { n: need })) + "</b>" : ""}</div>
       ${canVote ? `<button class="accent mt small qvote" data-i="${i}" style="width:100%">${i18("quorum.voteYes", "Vote yes")}</button>` : ""}
       ${canVote ? `<button class="ghost mt small qoppose" data-i="${i}" style="width:100%">${i18("quorum.oppose", "Oppose / withdraw vote")}</button>` : ""}
       ${canExec ? `<button class="primary mt small qexec" data-i="${i}" style="width:100%">${i18("quorum.execute", "Execute payout")}</button>` : ""}</div>`;
