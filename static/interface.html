@@ -1262,7 +1262,8 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   <div id="exploreSearchCard" class="card hidden" data-tab="explore">
     <h2 data-i18n="explore.title">Explore</h2>
     <div id="exSearch">
-      <input id="exQ" placeholder="address (NADO address or alias) · block number · block hash · txid" autocomplete="off" spellcheck="false" />
+      <input id="exQ" list="exQList" placeholder="address (NADO address or alias) · block number · block hash · txid" autocomplete="off" spellcheck="false" />
+      <datalist id="exQList"></datalist>
       <button id="exGo" class="accent" data-i18n="btn.search">Search</button>
     </div>
     <div id="exSearchErr" class="warnbox danger mt hidden"></div>

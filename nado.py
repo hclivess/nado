@@ -2692,6 +2692,15 @@ async def resolve_alias(request):
     return _resp({"name": name, "owner": owner})   # owner is None when the alias is unregistered
 
 
+async def suggest(request):
+    """GET /suggest?q=: the explorer's search-box completions — aliases and account addresses starting with `q`
+    (kv_ops.suggest: two LMDB prefix seeks, O(results), cheap per keystroke). Read-only."""
+    if _rate_limited(request, 600):                     # a fast typist with a 150 ms debounce stays well under this
+        return _RL()
+    from ops import kv_ops
+    return _resp(await asyncio.to_thread(kv_ops.suggest, _q(request, "q", "")))
+
+
 async def msig_address(request):
     """GET /msig_address?threshold=&members=: derive the M-of-N multisig address for a descriptor
     (members comma-separated, any order — canonicalized by sorting). Pure function over the inputs
@@ -3538,6 +3547,7 @@ async def make_app(port):
         web.get("/get_settled", get_settled),
         web.get("/unshield_claimed", unshield_claimed),
         web.get("/resolve_alias", resolve_alias),
+        web.get("/suggest", suggest),
         web.get("/msig_address", msig_address),
         web.get("/get_htlc", get_htlc),
         web.get("/htlcs", htlcs),

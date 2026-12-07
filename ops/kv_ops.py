@@ -2040,6 +2040,51 @@ def aliases_of(owner: str):
     return _read(_do)
 
 
+def _keys_with_prefix(db: str, prefix: str, limit: int):
+    """Up to `limit` (key, value) pairs of `db` whose key starts with `prefix`, in key order. SEEKS to the prefix
+    and stops at the first key past it, so it costs O(limit), not O(table) — the explorer's search box asks this on
+    every keystroke (GET /suggest)."""
+    p = prefix.encode()
+
+    def _do(txn):
+        out = []
+        with txn.cursor(db=_dbs()[db]) as cur:
+            if p and cur.set_range(p):
+                for k, v in cur:
+                    if not k.startswith(p) or len(out) >= limit:
+                        break
+                    out.append((bytes(k).decode(), bytes(v)))
+        return out
+    return _read(_do)
+
+
+def aliases_with_prefix(prefix: str, limit: int = 8):
+    """[(name, owner)] of registered aliases starting with `prefix` (lowercase), by name."""
+    return [(k, v.decode()) for k, v in _keys_with_prefix("aliases", prefix, limit)]
+
+
+def accounts_with_prefix(prefix: str, limit: int = 8):
+    """[(address, balance + bonded)] of accounts whose address starts with `prefix`, by address."""
+    out = []
+    for k, v in _keys_with_prefix("accounts", prefix, limit):
+        body = _unpack(v)
+        out.append((k, int(body.get("balance", 0)) + int(body.get("bonded", 0))))
+    return out
+
+
+def suggest(q: str, limit: int = 8):
+    """GET /suggest: what the explorer's search box completes `q` to — {q, aliases: [{name, address}], addresses:
+    [{address, total}]}. Lowercased; anything that cannot begin an alias or an address seeks nothing; accounts only for
+    a hex prefix of 2+ characters (one character would offer every 16th address)."""
+    q = (q or "").strip().lower()[:64]
+    if not re.fullmatch(r"[a-z0-9_-]+", q or "-"):
+        return {"q": q, "aliases": [], "addresses": []}
+    names = aliases_with_prefix(q, limit)
+    addrs = accounts_with_prefix(q, limit) if len(q) >= 2 and re.fullmatch(r"[0-9a-f]+", q) else []
+    return {"q": q, "aliases": [{"name": n, "address": a} for n, a in names],
+            "addresses": [{"address": a, "total": t} for a, t in addrs]}
+
+
 # --- block number <-> hash index ------------------------------------------------------------------
 
 def block_index_put(block_number: int, block_hash: str):

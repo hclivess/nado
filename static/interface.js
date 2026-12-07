@@ -9302,6 +9302,40 @@ async function exSearch() {
   $("exSearchErr").classList.remove("hidden");
 }
 
+/* Address autocomplete (operator 2026-12-07: "can you add address autocomplete?"): as the search box is typed in,
+ * the node's /suggest offers registered aliases and account addresses that START with what was typed — a native
+ * <datalist>, so it works with the keyboard, on phones and with screen readers without a widget of our own. Picking
+ * one opens it at once. Options are built as DOM nodes (value/label), never as HTML: names come from the chain. */
+let _exSuggestSeq = 0, _exSuggestTimer = null, _exSuggestVals = new Set();
+function exSuggest() {
+  clearTimeout(_exSuggestTimer);
+  const q = ($("exQ").value || "").trim().toLowerCase();
+  // a number, a full hash or a full address needs no completing; anything not alias/hex-shaped cannot match
+  if (!q || /^\d+$/.test(q) || q.length >= 50 || !/^[a-z0-9_-]+$/.test(q)) { exSuggestFill([]); return; }
+  _exSuggestTimer = setTimeout(async () => {
+    const seq = ++_exSuggestSeq;
+    try {
+      const r = await fetch(relayBase() + "/suggest?q=" + encodeURIComponent(q), { cache: "no-store" });
+      const d = await r.json();
+      if (seq !== _exSuggestSeq) return;                // a later keystroke already asked: drop this stale answer
+      exSuggestFill([...(d.aliases || []).map((a) => [a.name, "→ " + exShort(a.address, 10)]),
+                     ...(d.addresses || []).map((a) => [a.address, rawToNado(BigInt(a.total || 0)) + " NADO"])]);
+    } catch (e) { /* the search box works without suggestions */ }
+  }, 150);
+}
+function exSuggestFill(rows) {
+  const dl = $("exQList");
+  if (!dl) return;
+  dl.replaceChildren(...rows.map(([v, label]) => { const o = document.createElement("option"); o.value = v; o.label = label; return o; }));
+  _exSuggestVals = new Set(rows.map((r) => r[0]));
+}
+function exSuggestInput(e) {
+  // a suggestion picked from the list arrives as an input event with no typed character: open it
+  const v = ($("exQ").value || "").trim().toLowerCase();
+  if ((!e || !e.inputType || e.inputType === "insertReplacementText") && _exSuggestVals.has(v)) { exSuggestFill([]); exSearch().catch(() => {}); return; }
+  exSuggest();
+}
+
 /* Rich list (leaderboard): the top wallets by total holdings, from /get_rich_list. Each row links into
  * the Explore tab; the caller's own wallet is highlighted if it's on the list. */
 function richRow(e, rank, isMine) {
@@ -12771,6 +12805,7 @@ function wireEvents() {
   if ($("btnAliasXfer")) $("btnAliasXfer").onclick = () => doAliasOp("transfer");
   if ($("exGo")) $("exGo").onclick = () => exSearch();
   if ($("exQ")) $("exQ").addEventListener("keydown", (e) => { if (e.key === "Enter") exSearch(); });
+  if ($("exQ")) $("exQ").addEventListener("input", exSuggestInput);   // address autocomplete (/suggest)
   if (!window._exploreTimer) window._exploreTimer = setInterval(exTick, 6000);   // no-op unless Explore is open + visible
   // Stats live-refresh: the whole tab (headline, charts, nodes table, zkVM vitals, geo map) was rendered
   // ONCE on open and then sat frozen — heights and versions drifted stale the moment anything moved
