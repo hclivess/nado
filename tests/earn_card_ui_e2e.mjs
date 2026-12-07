@@ -123,10 +123,26 @@ try {
              try { localStorage.setItem("nado_miner_wallet", ${JSON.stringify(JSON.stringify(WALLET))});
              localStorage.setItem("nado_miner_relay", ${JSON.stringify(new URL(URL0).origin)}); } catch (e) {}`,
   });
-  await send("Fetch.enable", { patterns: ["posts/", "referrals", "invites", "get_account"].map((p) => ({ urlPattern: `*/${p}*` })) });
+  // REAL_POSTS=1: the judge's API is NOT intercepted — after a deploy, the card against the live posts.nadochain.com (the
+  // cross-origin call, its preflight and the real pool); only the scenario that reads the live values runs
+  const REAL = !!process.env.REAL_POSTS;
+  await send("Fetch.enable", { patterns: (REAL ? [] : ["posts/"]).concat(["referrals", "invites", "get_account"]).map((p) => ({ urlPattern: `*/${p}*` })) });
   await send("Page.navigate", { url: URL0 });
   await sleep(9000);
 
+  if (REAL) {
+    await scenario("LIVE: the card loads from posts.nadochain.com — the code the judge computes, the live pool, the platforms that pay", async () => {
+      await evl(`(document.querySelector('[data-tabbtn="wallet"]') || {click(){}}).click()`);
+      assert(await until(() => visible("#earnCard"), 30000), "the Earn by posting card never showed (cross-origin call or preflight failing?)");
+      const want = (await (await fetch("https://posts.nadochain.com/posts/code?address=" + WALLET.address)).json()).code;
+      const info = await (await fetch("https://posts.nadochain.com/posts/info")).json();
+      assert((await text("#earnCode")) === want, "code " + (await text("#earnCode")) + " vs the judge's " + want);
+      assert(/NADO left/.test(await text("#earnPool")) && /Paid on: Bluesky, Telegram/.test(await text("#earnWhere")), "pool/where: " + (await text("#earnPool")) + " | " + (await text("#earnWhere")));
+      assert(info.result && info.platforms.join() === "bluesky,telegram", "info: " + JSON.stringify(info).slice(0, 200));
+    });
+    await scenario("no page errors along the way", async () => { assert(!pageErrors.length, pageErrors.join(" | ")); });
+    throw "__done__";
+  }
   await scenario("the card shows on the Overview tab with the code, the deal, and a ready post that carries the code", async () => {
     await evl(`(document.querySelector('[data-tabbtn="wallet"]') || {click(){}}).click()`);
     assert(await until(() => visible("#earnCard"), 20000), "the Earn by posting card never showed");
@@ -192,7 +208,7 @@ try {
 
   await scenario("no page errors along the way", async () => { assert(pageErrors.length === 0, pageErrors.join(" | ")); });
 } catch (e) {
-  fails++; console.log("FAIL  setup: " + (e.message || e));
+  if (e !== "__done__") { fails++; console.log("FAIL  setup: " + (e.message || e)); }
 } finally {
   try { process.kill(-chrome.pid, "SIGTERM"); } catch {}
   await sleep(1500);
