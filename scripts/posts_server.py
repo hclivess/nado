@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""posts_server.py — the pay-per-post judge (issue #218; posts.py, doc/pay-per-post.md): its own process beside the node,
-the declared unit deploy/units/nado-posts.service on 127.0.0.1:9178, behind posts.nadochain.com.
+"""posts_server.py — INVITE & EARN (posts.py, doc/referrals.md): its own process beside the node, the declared unit
+deploy/units/nado-posts.service on 127.0.0.1:9178, behind posts.nadochain.com.
 
-  GET  /posts/info                  the pool address and balance, the rewards, the platforms on, the totals, this week
-  GET  /posts/code?address=         the personal code a post must carry, and the message the wallet signs
-  POST /posts/submit                {address, public_key, url, at, signature}: a post to judge; signed by the account's key
-  GET  /posts/mine?address=         that address's submissions and what became of each
-  GET  /posts/leaderboard[?week=]   the week's ranking, its bonus pool, and last week's bonus
+  GET /r/<address>                  the referral link: counts the click (once per visitor per day) and forwards to the
+                                    wallet with ?ref=<address> — a sticker's gift secret rides in the #fragment, which
+                                    never reaches this server and which the browser keeps across the redirect
+  GET /posts/info                   the pool (the faucet) and its balance, the rewards, the totals, this week
+  GET /posts/stats?address=         that address's clicks, newcomers and earnings
+  GET /posts/leaderboard[?week=]    the week's ranking: newcomers, then clicks
 
-and a loop that judges what was submitted, re-reads and pays verified posts after their hold, pays each closed week's bonus,
-and pays referral bonuses. EVERY PAYOUT COMES FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of
-management"): a faucet.post_reward(key, addr, amount) call signed by the faucet's OPERATOR key (--key: private/keys.dat,
-the key that already signs the daily prize distributor's calls and pays their fees — never a user's key). The operator
-funds posting by funding the faucet; nothing else needs funding.
+and a loop that pays the referrer of every newcomer the chain records (GET /referral_links: a fresh device's first
+attested registration naming its referrer). EVERY PAYOUT COMES FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of management"): a
+faucet.post_reward(key, addr, amount) call signed by the faucet's OPERATOR key (--key: private/keys.dat, the key that
+already signs the daily prize distributor's calls and pays their fees — never a user's key).
 
-Usage: posts_server.py --port 9178 --data <dir> [--node http://127.0.0.1:9173]
+Usage: posts_server.py --port 9178 --data <dir> [--key <keys.dat>] [--node http://127.0.0.1:9173]
 """
 import os
 import sys
@@ -24,8 +24,10 @@ import atexit, shutil                                              # noqa: E401
 atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # (one was left in /tmp per restart)
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
+import secrets
 import time
 import urllib.parse
 import urllib.request
@@ -34,13 +36,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from aiohttp import web                                            # noqa: E402
 import posts                                                       # noqa: E402
-from signatures import generate_keydict, verify_with_key, alg_of_key  # noqa: E402
-from ops.address_ops import make_address                          # noqa: E402
+from signatures import generate_keydict                            # noqa: E402
+from ops.address_ops import validate_address                       # noqa: E402
 from ops.transaction_ops import construct_blob_tx                  # noqa: E402
 from protocol import MIN_TX_FEE                                    # noqa: E402
 
 log = logging.getLogger("posts")
-LIMITS = {"/posts/submit": 10, "/posts/info": 120, "/posts/code": 120, "/posts/mine": 120, "/posts/leaderboard": 120}
+LIMITS = {"/posts/info": 120, "/posts/stats": 120, "/posts/leaderboard": 120, "/r": 60}
+WALLET_URL = "https://get.nadochain.com/"                          # where a referral link lands (with ?ref=<address>)
 _hits = {}
 NOW = None                                                         # the clock (None: the real one; a test sets its own)
 
@@ -49,30 +52,30 @@ def now():
     return int(NOW() if NOW else time.time())
 
 
-def _limited(request):
-    ip = request.headers.get("X-Real-IP") or (request.remote or "")
-    k, t = (request.path, ip), time.time()
+def _ip(request):
+    return request.headers.get("X-Real-IP") or (request.remote or "")
+
+
+def _limited(request, bucket=None):
+    k, t = (bucket or request.path, _ip(request)), time.time()
     q = [x for x in _hits.get(k, []) if t - x < 60]
     q.append(t)
     _hits[k] = q
     if len(_hits) > 50_000:                                        # forget idle callers (the map used to grow for ever)
         for kk in [kk for kk, v in _hits.items() if t - v[-1] >= 60]:
             del _hits[kk]
-    return len(q) > LIMITS.get(request.path, 60)
+    return len(q) > LIMITS.get(bucket or request.path, 60)
 
 
 def _json(obj, status=200):
-    # (the wallet posts JSON from another origin, so the browser preflights: it needs the headers AND the methods allowed)
-    return web.json_response(obj, status=status, headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*",
-                                                          "Access-Control-Allow-Headers": "Content-Type",
-                                                          "Access-Control-Allow-Methods": "GET, POST, OPTIONS"})
+    return web.json_response(obj, status=status, headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"})
 
 
 def http_get(url, headers=None, timeout=15):
-    """(status, body) — the platforms' public interfaces and the node."""
-    req = urllib.request.Request(url, headers=dict({"User-Agent": "nado-pay-per-post/1 (+https://nadochain.com)"}, **(headers or {})))
+    """(status, body) — the node and the exec node."""
+    req = urllib.request.Request(url, headers=dict({"User-Agent": "nado-invite-earn/1 (+https://nadochain.com)"}, **(headers or {})))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 # fixed https platform APIs and the local node
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 # the local node and exec node only
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, ""
@@ -81,11 +84,10 @@ def http_get(url, headers=None, timeout=15):
 
 
 def load_key(data, key_file=None):
-    """The key the judge signs its faucet.post_reward calls with. On the operator's node: the OPERATOR key (`key_file` =
+    """The key the payer signs its faucet.post_reward calls with. On the operator's node: the OPERATOR key (`key_file` =
     private/keys.dat, read from that explicit path — this process runs under a throwaway HOME): the faucet takes
-    post_reward from its operator, and that key already signs the daily prize distributor's calls and pays their fees, so
-    posting needs no second address to fund (operator 2026-12-07: "judge doesnt have to be a separate contract
-    address"). Without `key_file` (a testnet, a test): an identity generated here on first start (mode 600)."""
+    post_reward from its operator only (operator 2026-12-07: "judge doesnt have to be a separate contract address").
+    Without `key_file` (a testnet, a test): an identity generated here on first start (mode 600)."""
     if key_file:
         from ops.key_ops import load_keys
         return load_keys(file=key_file)
@@ -109,11 +111,23 @@ def load_cfg(data):
         return json.load(f)
 
 
+def load_salt(data):
+    """The secret a visitor's IP is hashed with before a click is counted (the IP itself is never stored). Mode 600."""
+    p = os.path.join(data, "click_salt")
+    if not os.path.exists(p):
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(p) as f:
+        return f.read().strip()
+
+
 class Judge:
     def __init__(self, data, node, get=http_get, send=None, exec_url="http://127.0.0.1:9273", key_file=None):
         self.data, self.node, self.exec, self.get = data, node.rstrip("/"), exec_url.rstrip("/"), get
         self.key = load_key(data, key_file)
         self.book = posts.Book(os.path.join(data, "posts_state.json"), load_cfg(data))
+        self.salt = load_salt(data)
         self.send = send or self._send
 
     # -- the node ----------------------------------------------------------------------------------------------------------
@@ -127,27 +141,15 @@ class Judge:
         except ValueError:
             return None
 
-    def account(self, address):
-        """The account, or None when the node did not answer — never {} (a silent node used to read as "unregistered" and
-        refuse an honest post for good; review 2026-12-07)."""
-        return self.node_json("/get_account?address=" + urllib.parse.quote(address))
-
     def tip(self):
         b = self.node_json("/get_latest_block") or {}
         return int(b.get("block_number") or 0)
 
-    def key_acts_for(self, public_key, address, acc):
-        """The key signs for the address: it derives it under its own scheme, or the account's auth config names it."""
-        alg = alg_of_key(public_key)
-        if alg is None:
-            return False
-        if make_address(public_key, alg=None if alg == "mldsa44" else alg) == address:
-            stored = acc.get("public_key")
-            return not stored or stored == public_key
-        keys = ((acc.get("auth") or {}).get("keys") or [])
-        return any((k == public_key) or (isinstance(k, list) and len(k) == 2 and k[1] == public_key) for k in keys)
+    def fee_balance(self):
+        a = self.node_json("/get_account?address=" + urllib.parse.quote(self.key["address"])) or {}
+        return int(a.get("balance") or 0)
 
-    # -- the faucet: the pool every payout comes from (operator 2026-12-07: "replace it with faucet, one point of management")
+    # -- the faucet: the pool every payout comes from ------------------------------------------------------------------------
     def faucet_balance(self):
         st, body = self.get(self.exec + "/exec/bridge?ns=default")
         try:
@@ -180,50 +182,35 @@ class Judge:
             return None
         return tx["txid"] if j.get("result") else None
 
-    def pay(self, kind, ident, to, raw, sub=None, **extra):
-        """ONE faucet call for ONE thing paid — its key is payout_key(ident), fixed by what it pays, so a crash between the
-        send and the record, or a resend, can never pay it twice (the contract pays a key once). Nothing is grouped:
-        grouping made the key depend on which posts happened to be paid together (review 2026-12-07)."""
+    def pay(self, kind, newcomer, to, raw):
+        """ONE faucet call for ONE half of a newcomer — its key is payout_key(kind + "|" + newcomer), fixed by the newcomer,
+        so a crash between the send and the record, or a resend, can never pay it twice (the contract pays a key once).
+        Nothing is grouped: grouping made the key depend on what happened to be paid together (review 2026-12-07)."""
         t = self.tip()
         if not t:
             return False                                       # the node did not answer: pay next round
-        txid = self.send(posts.payout_key(ident), to, raw, t)
-        self.book.paid(kind, ident, to, raw, txid, now(), t, sub=sub, **extra)
+        txid = self.send(posts.payout_key(kind + "|" + newcomer), to, raw, t)
+        self.book.paid(kind, newcomer, to, raw, txid, now(), t)
         return True
 
     # -- one round of work --------------------------------------------------------------------------------------------------
-    def read(self, rec):
-        return posts.read_post(rec["platform"], rec["key"].split(":", 1)[1], self.get, self.book.cfg)
-
     def round(self):
-        """Judge, pay, confirm, bonus. EACH ITEM ON ITS OWN: one bad answer from a platform or the node is logged and
-        retried, never the end of the round for everyone else (review 2026-12-07: a malformed reply stopped every payout)."""
+        """Pay every newcomer's referrer, then confirm every payout. EACH ITEM ON ITS OWN: one bad answer is logged and
+        retried, never the end of the round for everyone else."""
         b = self.book
-        for rec in b.due():
-            try:
-                acc = self.account(rec["address"])
-                if acc is None:
-                    raise posts.Unknown("the node did not answer")
-                b.judge(rec["key"], self.read(rec), now(), int(acc.get("registered") or 0) == 1)
-            except posts.Unknown:
-                b.give_up(rec["key"], now())                   # pending until someone answers — for a day at most
-            except Exception as e:
-                log.warning(f"judging {rec['key']}: {e!r}")
-        bal = self.faucet_balance()
-        for rec in b.payable(now()):
-            try:
-                if self.read(rec) is None:
-                    b.gone(rec["key"])                         # deleted before payday
-                    continue
-            except posts.Unknown:
-                continue
-            except Exception as e:
-                log.warning(f"re-reading {rec['key']}: {e!r}")
-                continue
-            if bal is None or rec["reward_raw"] > bal:
-                break                                          # unfunded (or unknown): verified posts wait, nothing lost
-            if self.pay("post", "post|" + rec["key"], rec["address"], rec["reward_raw"], sub=rec["key"]):
-                bal -= rec["reward_raw"]
+        start = b.start_at(self.tip())
+        if start is not None:
+            d = self.node_json(f"/referral_links?since={int(start)}")
+            links = d.get("links") if isinstance(d, dict) else None
+            bal = self.faucet_balance()
+            for kind, newcomer, to, raw in b.to_pay(links or [], now()):
+                if bal is None or raw > bal:
+                    break                                      # unfunded (or unknown): they wait, nothing lost
+                try:
+                    if self.pay(kind, newcomer, to, raw):
+                        bal -= raw
+                except Exception as e:
+                    log.warning(f"paying {kind} for newcomer {newcomer}: {e!r}")
         # confirm each payout from the faucet itself; one that did not land goes again with the SAME key
         tip = self.tip()
         for p in b.unconfirmed(tip) if tip else []:
@@ -231,72 +218,44 @@ class Judge:
             if landed is None:
                 continue                                       # the exec node did not answer: ask again next round
             b.confirm(p["ident"], landed, tip, None if landed else self.send(p["key"], p["to"], p["raw"], tip))
-        for week in b.weeks_to_bonus(now()):
-            for addr, raw in b.week_bonus(week):
-                self.pay("bonus", f"bonus|{week}|{addr}", addr, raw, week=week)
-            b.week_done(week)
-        for poster in list(b.s["first_paid"]):
-            r = self.node_json("/referrals?address=" + urllib.parse.quote(poster))
-            if not isinstance(r, dict):
-                continue
-            for referred in b.ref_bonuses(poster, r.get("referred") or [], now()):
-                if self.pay("ref", "ref|" + referred, poster, b.cfg["ref_bonus_raw"], referred=referred):
-                    b.ref_mark(referred)
+
+    def visitor(self, ip, day):
+        return hashlib.blake2b(f"{self.salt}|{day}|{ip}".encode(), digest_size=12).hexdigest()
 
 
 def make_app(judge):
     b = judge.book
 
+    async def link(request):
+        """The referral link: count the click, then forward to the wallet with the referrer. A malformed address still
+        forwards (to the plain wallet) — a typo in a shared link must never strand the reader."""
+        addr = request.match_info.get("address", "").strip().lower()
+        ok = validate_address(addr, allow_reserved=False)
+        if ok and not _limited(request, "/r"):
+            await asyncio.to_thread(b.click, addr, judge.visitor(_ip(request), posts.day_of(now())), now())
+        raise web.HTTPFound(WALLET_URL + ("?ref=" + urllib.parse.quote(addr) if ok else ""),
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
     async def info(request):
         if _limited(request):
             return _json({"result": False, "reason": "too many requests"}, 429)
         bal = await asyncio.to_thread(judge.faucet_balance)
-        acc = await asyncio.to_thread(judge.account, judge.key["address"]) or {}
+        fee = await asyncio.to_thread(judge.fee_balance)
         c = b.cfg
         # THE POOL IS THE FAUCET: fund it by sending NADO to the L1 address `faucet`. The operator key signs the payout calls
         # and pays their fee (MIN_TX_FEE each) — `judge_fee_raw` is what that address has left for it.
         return _json({"result": True, "pool_address": "faucet", "pool_balance_raw": int(bal or 0), "judge_address": judge.key["address"],
-                      "judge_fee_raw": int(acc.get("balance") or 0),
-                      "reward_raw": c["reward_raw"], "daily_cap": c["daily_cap"], "bonus_share_bps": c["bonus_share_bps"],
-                      "bonus_top": c["bonus_top"], "ref_bonus_raw": c["ref_bonus_raw"], "hold_s": c["hold_s"],
-                      "daily_budget_raw": c["daily_budget_raw"],
-                      "platforms": sorted(p for p, on in c["platforms"].items() if on), "totals": b.totals(),
-                      "week": posts.week_of(now()), "message": posts.MESSAGE})
+                      "judge_fee_raw": fee, "ref_bonus_raw": c["ref_bonus_raw"], "welcome_raw": c["welcome_raw"],
+                      "ref_bonus_weekly_cap": c["ref_bonus_weekly_cap"],
+                      "daily_budget_raw": c["daily_budget_raw"], "link_base": "https://posts.nadochain.com/r/"})
 
-    async def code(request):
+    async def stats(request):
         if _limited(request):
             return _json({"result": False, "reason": "too many requests"}, 429)
-        a = request.query.get("address", "")
-        return _json({"result": True, "address": a, "code": posts.code_for(a), "message": posts.MESSAGE})
-
-    async def submit(request):
-        if _limited(request):
-            return _json({"result": False, "code": "rate", "reason": "too many requests"}, 429)
-        try:
-            d = json.loads((await request.read())[:65536])
-            addr, pk, url, at, sig = str(d["address"]), str(d["public_key"]), str(d["url"]), int(d["at"]), str(d["signature"])
-        except Exception:
-            return _json({"result": False, "code": "form", "reason": "address, public_key, url, at and signature are needed"}, 400)
-        if abs(now() - at) > posts.FRESH_S:
-            return _json({"result": False, "code": "stale", "reason": "signed too long ago (or the device clock is wrong)"}, 403)
-        acc = await asyncio.to_thread(judge.account, addr)
-        if acc is None:
-            return _json({"result": False, "code": "busy", "reason": "the node is restarting — try again in a minute"}, 503)
-        if not judge.key_acts_for(pk, addr, acc) or not verify_with_key(sig, pk, posts.message(addr, url, at)):
-            return _json({"result": False, "code": "sig", "reason": "the signature is not this account's"}, 403)
-        if int(acc.get("registered") or 0) != 1:
-            return _json({"result": False, "code": "unregistered", "reason": "register this device first: only registered identities are paid"}, 403)
-        why, rec = b.submit(addr, url, now())
-        if why:
-            return _json({"result": False, "code": why, "record": rec}, 403 if why != "dup" else 409)
-        return _json({"result": True, "record": rec})
-
-    async def mine(request):
-        if _limited(request):
-            return _json({"result": False, "reason": "too many requests"}, 429)
-        a = request.query.get("address", "")
-        return _json({"result": True, "address": a, "code": posts.code_for(a), "posts": b.mine(a),
-                      "today": b.paid_today(a, now()), "daily_cap": b.cfg["daily_cap"]})
+        a = request.query.get("address", "").strip().lower()
+        if not validate_address(a, allow_reserved=False):
+            return _json({"result": False, "reason": "address required"}, 400)
+        return _json(dict({"result": True, "address": a}, **b.stats(a, now())))
 
     async def board(request):
         if _limited(request):
@@ -305,18 +264,11 @@ def make_app(judge):
             week = int(request.query.get("week", posts.week_of(now())))
         except ValueError:
             week = posts.week_of(now())
-        rows = b.leaderboard(week)[:50]
-        with b.lock:
-            last = [p for p in b.s["payouts"] if p["kind"] == "bonus" and p.get("week") == week - 1]
-        return _json({"result": True, "week": week, "ends": (week + 1) * posts.WEEK_S, "rows": rows, "bonus_pool_raw": b.bonus_pool(week),
-                      "last_week_bonus": [{"address": p["to"], "raw": p["raw"]} for p in last]})
+        return _json({"result": True, "week": week, "ends": (week + 1) * posts.WEEK_S, "rows": b.leaderboard(week)[:50]})
 
-    async def preflight(request):
-        return _json({})
-
-    app = web.Application(client_max_size=65536)
-    app.add_routes([web.get("/posts/info", info), web.get("/posts/code", code), web.post("/posts/submit", submit),
-                    web.options("/posts/submit", preflight), web.get("/posts/mine", mine), web.get("/posts/leaderboard", board)])
+    app = web.Application(client_max_size=4096)
+    app.add_routes([web.get("/r/{address}", link), web.get("/posts/info", info), web.get("/posts/stats", stats),
+                    web.get("/posts/leaderboard", board)])
     return app
 
 
@@ -325,7 +277,7 @@ async def _loop(judge, every):
         try:
             await asyncio.to_thread(judge.round)
         except Exception as e:
-            log.warning(f"pay-per-post round failed: {e}")
+            log.warning(f"invite-and-earn round failed: {e}")
         await asyncio.sleep(every)
 
 
@@ -341,7 +293,7 @@ def main():
     os.makedirs(a.data, exist_ok=True)
     logging.basicConfig(level=logging.INFO)
     judge = Judge(a.data, a.node, exec_url=a.exec, key_file=a.key)
-    log.info(f"pay-per-post judge {judge.key['address']} pays from the faucet; platforms {judge.book.cfg['platforms']}")
+    log.info(f"invite & earn pays from the faucet, signed by {judge.key['address']}")
     app = make_app(judge)
 
     async def start(app_):

@@ -493,9 +493,23 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
        (/referrals active_from) unless this wallet already has invites or referrals to show. One primary action;
        the expiry and the list sit behind captioned disclosures. -->
   <div id="inviteCard" class="card hidden" data-tab="wallet">
-    <h2 data-i18n="invite.title">Invite a friend</h2>
+    <h2 data-i18n="invite.title">Invite &amp; earn</h2>
     <p class="small dim" id="inviteDeal"></p>
     <p class="small faint hidden" id="inviteTree"></p>
+    <!-- INVITE & EARN (doc/referrals.md): your link counts clicks and lands people in the wallet naming you as referrer;
+         each newcomer who registers a fresh device through it earns you NADO from the faucet (scripts/posts_server.py) -->
+    <div id="earnBox" class="hidden">
+      <p class="small dim" id="earnDeal"></p>
+      <label class="small" data-i18n="earn.linkLbl">Your link — share it anywhere</label>
+      <div class="addr-box"><span class="a" id="earnLink">—</span>
+        <button class="copy" data-copy="earnLink" data-i18n="btn.copy">Copy</button></div>
+      <div class="row mt" id="earnShare"></div>
+      <div class="small faint mt" id="earnStats"></div>
+      <details class="disc" id="earnBoardWrap">
+        <summary><span data-i18n="earn.board">This week's leaderboard</span></summary>
+        <div id="earnBoard" class="ex-rows mt"></div>
+      </details>
+    </div>
     <div id="inviteCreate" class="hidden">
       <label for="inviteAmount" data-i18n="invite.amountLbl">Gift (NADO)</label>
       <div class="row">
@@ -529,37 +543,6 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <summary><span><span data-i18n="invite.yours">Your invites and referrals</span> <span id="inviteListCount" class="faint"></span></span></summary>
       <div id="inviteList" class="ex-rows mt"></div>
     </details>
-  </div>
-
-  <!-- EARN BY POSTING (issue #218, doc/pay-per-post.md): post about NADO with your personal code, paste the link, get paid
-       NADO from the pay-per-post pool (scripts/posts_server.py at posts.nadochain.com). Hidden while the judge is
-       unreachable. -->
-  <div id="earnCard" class="card hidden" data-tab="wallet">
-    <h2 data-i18n="earn.title">Earn by posting</h2>
-    <p class="small dim" id="earnDeal"></p>
-    <p class="small faint" id="earnLands"></p>
-    <label class="small" data-i18n="earn.codeLbl">Your code — put it in every post</label>
-    <div class="addr-box"><span class="a" id="earnCode">—</span>
-      <button class="copy" data-copy="earnCode" data-i18n="btn.copy">Copy</button></div>
-    <label class="small mt" for="earnText" data-i18n="earn.textLbl">A post, ready to go (change it as you like — keep the code)</label>
-    <textarea id="earnText" rows="3" spellcheck="false"></textarea>
-    <div class="row mt" id="earnShare"></div>
-    <div class="small faint mt" id="earnWhere"></div>
-    <label class="small mt" for="earnUrl" data-i18n="earn.urlLbl">Link to your post</label>
-    <div class="row">
-      <input id="earnUrl" placeholder="https://t.me/… · https://bsky.app/…" autocomplete="off" inputmode="url" />
-      <button id="btnEarnSubmit" class="primary" style="flex:0 0 auto" data-i18n="earn.submit">Get paid</button>
-    </div>
-    <div id="earnMsg" class="small mt faint"></div>
-    <details class="disc mt" id="earnMineWrap">
-      <summary><span><span data-i18n="earn.mine">Your posts</span> <span id="earnMineCount" class="faint"></span></span></summary>
-      <div id="earnMine" class="ex-rows mt"></div>
-    </details>
-    <details class="disc" id="earnBoardWrap">
-      <summary><span data-i18n="earn.board">This week's leaderboard</span></summary>
-      <div id="earnBoard" class="ex-rows mt"></div>
-    </details>
-    <div class="small faint mt" id="earnPool"></div>
   </div>
 
   <!-- LANE SPLIT -->

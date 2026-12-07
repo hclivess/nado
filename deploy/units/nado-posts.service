@@ -1,10 +1,9 @@
-# NADO pay-per-post judge (scripts/posts_server.py; issue #218, doc/pay-per-post.md). A TEMPLATE — see
-# nado-bet-oracle.service. Behind posts.nadochain.com (website/nginx-posts.nadochain.com.conf). Its own process, not the
-# node's: it reads posts through the platforms' official public interfaces and pays verified ones FROM THE FAUCET
-# (faucet.post_reward), signed with the faucet's operator key (--key, as scripts/operator/_faucet_rewards.py signs the
-# prize calls). The operator funds posting by funding the faucet, and tunes posts_config.json.
+# NADO invite & earn (scripts/posts_server.py; doc/referrals.md "Invite & earn"). A TEMPLATE — see nado-bet-oracle.service.
+# Behind posts.nadochain.com (website/nginx-posts.nadochain.com.conf). Its own process, not the node's: it counts clicks on
+# referral links and pays every newcomer the chain records — and its referrer — FROM THE FAUCET (faucet.post_reward),
+# signed with the faucet's operator key (--key, as scripts/operator/_faucet_rewards.py signs the prize calls).
 [Unit]
-Description=NADO pay-per-post judge (posts.nadochain.com)
+Description=NADO invite & earn (posts.nadochain.com)
 After=network-online.target
 Wants=network-online.target
 

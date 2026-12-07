@@ -43,7 +43,7 @@ Operator: *"replace it with faucet, one point of management"*, *"upgrade contrac
   the operator's own donations first exactly as `reward` does; an underfunded call reverts and leaves the key payable.
 - `post_paid(key)` — a view: 1 once that payout landed. The judge confirms by it and resends a lost call with the same key.
 
-So funding the faucet funds both airdrop-play prizes and posts (doc/pay-per-post.md). Tests:
+So funding the faucet funds both airdrop-play prizes and invite & earn (doc/referrals.md). Tests:
 `tests/test_the_faucet_pays_a_post_once_to_its_judge_within_its_cap.py`.
 
 ## 2b. Scheduling the distributor — the step that is easy to miss

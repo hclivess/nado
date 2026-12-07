@@ -2674,6 +2674,23 @@ def referrals_by(referrer: str) -> list:
     return _read(_do)
 
 
+def referral_links_since(height: int, limit: int = 1000) -> list:
+    """[(newcomer, referrer, height)] of every link row written at or after `height`, by height then newcomer, at most
+    `limit` — ONE cursor walk (read-only: GET /referral_links, which the invite-and-earn payer polls)."""
+    def _do(txn):
+        out = []
+        with txn.cursor(db=_dbs()["devbind"]) as cur:
+            if cur.set_range(_REFERRAL_PREFIX):
+                for k, v in cur:
+                    if not k.startswith(_REFERRAL_PREFIX):
+                        break
+                    rec = _unpack(v)
+                    if int(rec[1]) >= int(height):
+                        out.append((k[len(_REFERRAL_PREFIX):].decode(), str(rec[0]), int(rec[1])))
+        return sorted(out, key=lambda r: (r[2], r[0]))[:limit]
+    return _read(_do)
+
+
 def referral_children() -> dict:
     """{referrer: [newcomer, ...] sorted} over every link row — ONE cursor walk, for /referrals' downline (read-only)."""
     def _do(txn):

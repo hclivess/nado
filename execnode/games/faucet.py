@@ -9,7 +9,7 @@ and calls `reward` per top finisher.
 There is deliberately NO self-serve claim path — no PoW grind, no per-address grants, no enrollment
 registry. Play the free airdrop games, place on the scoreboard, get paid.
 
-Methods: fund()[value] · post_reward(key, addr, amount) / post_paid(key) — pay-per-post (see POST_REWARD below) ·
+Methods: fund()[value] · post_reward(key, addr, amount) / post_paid(key) — invite & earn (see POST_REWARD below) ·
 reward(idx, day, rank, addr, amount) — operator-only, at most once per
 (game, day, rank) via the H(idx, day, rank) idempotency marker; an underfunded payout reverts ·
 defund(amount) — operator-only, capped at the operator's OWN donations minus what was already taken
@@ -135,9 +135,9 @@ store:
     ret r0
 """
 
-# PAY-PER-POST PAYS FROM THE FAUCET (issue #218; operator 2026-12-07: "replace it with faucet, one point of management" —
-# "upgrade contract in place"). The pay-per-post judge (scripts/posts_server.py) pays verified posts, its weekly bonus and its
-# referral bonuses from THIS balance, so the operator funds one place: the L1 address `faucet`.
+# INVITE & EARN PAYS FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of management" — "upgrade
+# contract in place"; it began as pay-per-post, #218, whence the method and tag names). The payer (scripts/posts_server.py)
+# pays both halves of every newcomer's reward from THIS balance, so the operator funds one place: the L1 address `faucet`.
 #   post_reward(key, addr, amount) — OPERATOR ONLY, like reward (the judge signs with the operator key — operator
 #     2026-12-07: "judge doesnt have to be a separate contract address"; the first upgrade also admitted a separate judge
 #     address, POSTS_JUDGE, removed by the second so no dormant key can pay out), AT MOST ONCE per payout key (marker

@@ -4,7 +4,7 @@ Live from block 1 on betanet-10 (`REFERRAL_HEIGHT`, block 107000 on betanet-9, w
 
 ## What a user sees
 
-1. **Invite a friend** (wallet): pick an amount — say 1 NADO — and the wallet makes a link. The amount leaves your
+1. **Invite & earn** (wallet): share your link (see "Invite & earn" below) — or pick an amount — say 1 NADO — and the wallet makes a link. The amount leaves your
    balance into escrow now. Send the link to one person.
 2. Your friend opens the link, creates a wallet and registers their phone or PC. Their first registration names you
    as their referrer, and the wallet claims the NADO you put in the link automatically.
@@ -29,6 +29,32 @@ So the referrer's reward is cut from the **newcomer's own weight**:
 
 The slice is cut from the newcomer's base weight only, never from what another referral moved, so it never
 compounds: A ← B ← C pays one level per link.
+
+## Invite & earn — the faucet's boost (not consensus; `posts.py`, `scripts/posts_server.py`)
+
+Operator 2026-12-07, replacing pay-per-post (#218: posts on Telegram/Bluesky paid 1 NADO each — the first week's payouts
+went largely to throwaway channels): *"when a user clicks the link, it should go back to the node and the node knows that
+someone clicked.. since they have to vouch their real device, this cannot be scammed"*, *"maybe they should be unified"*,
+*"shouldnt they split the faucet reward?"*, *"automate it as much as possible"*.
+
+- **One link, on the invite card**: `https://posts.nadochain.com/r/<your address>` — plus `#i=<seed>` when you have an
+  open sticker, so its gift rides along (a fragment never reaches the server; the browser keeps it across the redirect).
+  The link counts the click — once per visitor per UTC day, by a salted hash of the IP that is kept for that day only —
+  and forwards to the wallet with `?ref=<address>`. The wallet remembers it (`localStorage nado_pending_ref`) and names it
+  as referrer when the visitor registers (`registerData`; an invite's sender wins when there is one). No gift is needed.
+- **The vouch is the chain's**: a referral row is written only by a fresh device's first attested registration
+  (`referral_to_write`). The payer polls `GET /referral_links?since=<start>` and, for every newcomer from the height it
+  first ran at, pays two halves from the faucet: **+2.5 NADO to the referrer, +2.5 NADO to the newcomer** — one
+  `faucet.post_reward` call each, keyed `ref|<newcomer>` / `welcome|<newcomer>`, so neither can be paid twice. Both land in
+  the "🪙 Playable" balance within about a minute of the registration.
+- **Bounds**: the referrer's half at most 10 newcomers a week (over it: never paid); every payout inside 30 NADO a UTC day
+  (over it: paid on a later day). Clicks pay nothing — they only rank the weekly leaderboard.
+- **Why this is not the rejected bump above**: that one came out of the shared dividend pool, so honest users paid for a
+  farm. This comes out of the faucet — a fixed budget the operator funds. A ring of devices referring each other is still
+  paid (that is the device-cost floor, doc/device-attestation.md), but at most the day's budget, and only for real devices.
+- Endpoints (posts.nadochain.com): `GET /r/<address>`, `GET /posts/info` (the pool = the faucet, the rewards),
+  `GET /posts/stats?address=` (clicks this week, newcomers, earned), `GET /posts/leaderboard[?week=]`.
+- Tests: `tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py`, `tests/invite_earn_ui_e2e.mjs`.
 
 ## The rules (consensus)
 
@@ -139,6 +165,7 @@ shorter.
   `gift_used` (it took its one gift).
 * `GET /invites?address=`.
 * `GET /referrals?address=`: includes `tree`, `downline` and, for each referral, `invite`.
+* `GET /referral_links?since=<height>`: every link row from that height, `[{newcomer, referrer, height}]` (read-only).
 * The TPM helper registering its OWN address (`apps/nado-tpm-attest`, not the hand-back to a wallet) sends `data: ""`
   and so never names a referrer; the wallet path does.
 

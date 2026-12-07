@@ -8119,7 +8119,8 @@ function pendingInviteSave(p) {
 // renewal, so sending it while an invite is pending is always safe; with no pending invite, data stays "".
 function registerData(address) {
   const p = pendingInviteLoad();
-  const ref = p && typeof p.sender === "string" ? p.sender : "";
+  let ref = p && typeof p.sender === "string" ? p.sender : "";
+  if (!ref) { try { ref = localStorage.getItem(LS_PENDING_REF) || ""; } catch (e) { ref = ""; } }   // a referral link (?ref=)
   return (ref && ref !== address && validateAddress(ref)) ? { referrer: ref } : "";
 }
 
@@ -8315,7 +8316,7 @@ function _applyInviteVisibility() {
   const card = $("inviteCard");
   if (!card) return;
   const ui = inviteUiState(_invAddr === (state.wallet && state.wallet.address) ? _invRef : null, _invList);
-  card.classList.toggle("hidden", !ui.showCard || (state.activeTab || "wallet") !== "wallet");
+  card.classList.toggle("hidden", !(ui.showCard || _earnInfo) || (state.activeTab || "wallet") !== "wallet");   // the link alone is reason enough
 }
 // Reads /referrals (rate-limited 30/min per IP; it reads the open registry) and, once invites exist on this chain,
 // /invites — only while the Wallet tab is on screen, at most once a minute, or at once when forced (after creating or
@@ -8905,138 +8906,110 @@ async function printInviteSticker(id, extra) {
 }
 /* ==== end FUNDED INVITE LINKS + REFERRALS ==== */
 
-/* ==== EARN BY POSTING (issue #218, doc/pay-per-post.md) ====
- * Operator 2026-12-06: "people get paid NADO for posting on socials … a leaderboard, extra rewards, maybe interlink it with
- * the referral program … fully automated and easy for users to use. We had something similar for Bismuth but it was very
- * complicated." So: one card, three steps — copy the ready post (it carries your code and, when you have one, your open
- * sticker's link, so a reader who joins through it is your referral and earns you the referral bonus too), post it, paste
- * the post's link. The judge (scripts/posts_server.py) reads the post through the platform's official public interface and
- * pays from its pool; this card only signs the submission with the account's CURRENT key (any scheme) and shows the state. */
+/* ==== INVITE & EARN (doc/referrals.md "Invite & earn") ====
+ * Operator 2026-12-07: "when a user clicks the link, it should go back to the node and the node knows that someone
+ * clicked.. since they have to vouch their real device, this cannot be scammed" · "maybe they should be unified" (with the
+ * referrals). So the invite card carries ONE link — posts.nadochain.com/r/<you>, plus your open sticker's #i= gift when
+ * you have one — that counts the click and lands the reader here with ?ref=<you>; the wallet names you as their referrer
+ * when they register (registerData), and the chain records it only for a fresh device's first registration. Each such
+ * newcomer earns you ref_bonus from the faucet (scripts/posts_server.py) on top of the referral tree's share. */
 const POSTS_BASE = "https://posts.nadochain.com";
 // read at load: the wallet clears the URL's hash while it starts (its invite-link handling), long before the card shows
 const EARN_LANDING = (() => { try { return location.hash === "#earn"; } catch (e) { return false; } })();
-const EARN_SHARE = {                                // where the ready post can be sent straight from here
-  telegram: (t) => "https://t.me/share/url?url=" + encodeURIComponent("https://get.nadochain.com") + "&text=" + encodeURIComponent(t),
-  bluesky: (t) => "https://bsky.app/intent/compose?text=" + encodeURIComponent(t),
-  x: (t) => "https://x.com/intent/post?text=" + encodeURIComponent(t),
-  reddit: (t) => "https://www.reddit.com/submit?title=" + encodeURIComponent(t.split("\n")[0]) + "&text=" + encodeURIComponent(t),
+const EARN_SHARE = {                                // where the link can be sent straight from here
+  Telegram: (l, t) => "https://t.me/share/url?url=" + encodeURIComponent(l) + "&text=" + encodeURIComponent(t),
+  WhatsApp: (l, t) => "https://wa.me/?text=" + encodeURIComponent(t + " " + l),
+  X: (l, t) => "https://x.com/intent/post?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(l),
+  Bluesky: (l, t) => "https://bsky.app/intent/compose?text=" + encodeURIComponent(t + " " + l),
+  Reddit: (l, t) => "https://www.reddit.com/submit?url=" + encodeURIComponent(l) + "&title=" + encodeURIComponent(t),
 };
-const EARN_NAMES = { telegram: "Telegram", bluesky: "Bluesky", x: "X", reddit: "Reddit" };
-let _earnInfo = null, _earnAt = 0, _earnBusy = false, _earnMine = null, _earnBoard = null, _earnTextFor = "";
-async function earnJSON(path, opts) {
-  const r = await fetch(POSTS_BASE + path, Object.assign({ cache: "no-store" }, opts || {}));
+let _earnInfo = null, _earnAt = 0, _earnBusy = false, _earnStats = null, _earnBoard = null;
+async function earnJSON(path) {
+  const r = await fetch(POSTS_BASE + path, { cache: "no-store" });
   let j = null; try { j = await r.json(); } catch (e) {}
-  return { ok: r.ok, status: r.status, data: j };
+  return r.ok && j && j.result ? j : null;
 }
-// the link a post carries: the account's open reusable sticker when it has one (a reader who claims it is its referral),
-// else the wallet's own page
+// your link: counted at posts.nadochain.com, then the wallet; an open sticker's gift rides in the #fragment, which the
+// server never sees and the browser keeps across the redirect
 function earnLink() {
+  const me = state.wallet.address;
+  let gift = "";
   try {
-    const seeds = inviteSeedsLoad(state.wallet.address), list = _invList || {};
+    const seeds = inviteSeedsLoad(me), list = _invList || {};
     for (const [id, inv] of Object.entries(list)) {
-      if (inv && inv.reusable && inv.status === "open" && seeds[id] && inviteSeedOk(seeds[id].seed)) return inviteShortLink(seeds[id].seed);
+      if (inv && inv.reusable && inv.status === "open" && seeds[id] && inviteSeedOk(seeds[id].seed)) { gift = "#i=" + seedToB64u(seeds[id].seed); break; }
     }
   } catch (e) {}
-  return "https://get.nadochain.com";
-}
-function earnStatusText(p) {
-  if (p.status === "paid") return i18("earn.st.paid", "paid {n} NADO", { n: rawToNado(bnum(p.reward_raw)) });
-  if (p.status === "verified") return i18("earn.st.verified", "verified — paid within the hour");
-  if (p.status === "pending") return i18("earn.st.pending", "being checked");
-  // cap / budget are FINAL refusals (review 2026-12-07: a post deferred to the next day let a banked backlog take each new day's pool)
-  const why = { nocode: i18("earn.r.nocode", "your code is not in the post"), nonado: i18("earn.r.nonado", "the post does not name NADO"),
-    old: i18("earn.r.old", "the post is more than a week old"), unreadable: i18("earn.r.unreadable", "the post is not public, or is gone"),
-    handle: i18("earn.r.handle", "that account already earns for another address"), deleted: i18("earn.r.deleted", "the post was deleted before payday"),
-    unregistered: i18("earn.r.unregistered", "this identity is not registered"), dup: i18("earn.r.dup", "this post was already paid"),
-    cap: i18("earn.r.cap", "today's {k} are already paid — post again tomorrow", { k: (_earnInfo && _earnInfo.daily_cap) || 3 }),
-    budget: i18("earn.r.budget", "today's pool is spent — post again tomorrow") }[p.reason];
-  return i18("earn.st.refused", "not paid: {why}", { why: why || p.reason });
+  return ((_earnInfo && _earnInfo.link_base) || POSTS_BASE + "/r/") + me + gift;
 }
 function earnRender() {
   const info = _earnInfo, me = state.wallet && state.wallet.address;
+  show("earnBox", !!(info && me));
   if (!info || !me) return;
-  $("earnDeal").textContent = i18("earn.deal", "Post about NADO with your code and get {n} NADO a post, up to {k} a day. The week's top {top} share a bonus, and anyone who joins through your link earns you {r} NADO more.",
-    { n: rawToNado(bnum(info.reward_raw)), k: info.daily_cap, top: info.bonus_top, r: rawToNado(bnum(info.ref_bonus_raw)) });
-  // THE FAUCET PAYS (operator 2026-12-07: "replace it with faucet, one point of management"): payouts land in the exec
-  // layer — the "🪙 Playable" balance — not the Free balance, so the card says where to look
-  $("earnLands").textContent = i18("earn.lands", "Payouts come from the NADO faucet into your “🪙 Playable” balance — use it in the apps or cash it out to your wallet any time.");
-  const code = (_earnMine && _earnMine.code) || "—";
-  $("earnCode").textContent = code;
-  const text = i18("earn.postText", "I'm earning on NADO, a post-quantum coin you earn just by being here. Get the wallet: {link} {code}", { link: earnLink(), code });
-  if (_earnTextFor !== code + text && code !== "—") { $("earnText").value = text; _earnTextFor = code + text; }
-  const box = $("earnShare"); box.innerHTML = "";
-  for (const p of info.platforms || []) {
-    if (!EARN_SHARE[p]) continue;
-    const b = document.createElement("button"); b.className = "ghost"; b.dataset.platform = p;
-    b.textContent = i18("earn.shareOn", "Post on {p}", { p: EARN_NAMES[p] || p });
-    b.onclick = () => window.open(EARN_SHARE[p]($("earnText").value), "_blank", "noopener");
+  // the faucet's reward is SPLIT (operator: "shouldnt they split the faucet reward?"): both halves shown, so nobody guesses
+  $("earnDeal").textContent = i18("earn.dealRef", "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “🪙 Playable” balance).",
+    { r: rawToNado(bnum(info.ref_bonus_raw)), w: rawToNado(bnum(info.welcome_raw || 0)), k: info.ref_bonus_weekly_cap });
+  const link = earnLink();
+  $("earnLink").textContent = link;
+  const text = i18("earn.shareText", "NADO — a coin you earn just by being here. Get the wallet:");
+  const box = $("earnShare"); box.replaceChildren();
+  if (navigator.share) {
+    const b = document.createElement("button"); b.className = "accent"; b.textContent = i18("invite.share", "Share link");
+    b.onclick = () => navigator.share({ text, url: link }).catch(() => {});
     box.appendChild(b);
   }
-  $("earnWhere").textContent = i18("earn.where", "Paid on: {list}. On Telegram, post in a public channel; the post must stay up until it is paid.",
-    { list: (info.platforms || []).map((p) => EARN_NAMES[p] || p).join(", ") });
-  const mine = (_earnMine && _earnMine.posts) || [];
-  $("earnMineCount").textContent = mine.length ? "(" + mine.length + ")" : "";
-  $("earnMine").innerHTML = mine.map((p) => '<div class="ex-row"><div><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(EARN_NAMES[p.platform] || p.platform)
-    + '</a></div><div class="small ' + (p.status === "refused" ? "warn" : "faint") + '">' + escapeHtml(earnStatusText(p)) + "</div></div>").join("")
-    || '<div class="small faint">' + escapeHtml(i18("earn.none", "No posts yet — copy the post above, post it, paste the link.")) + "</div>";
+  for (const [name, url] of Object.entries(EARN_SHARE)) {
+    const b = document.createElement("button"); b.className = "ghost"; b.textContent = name;
+    b.onclick = () => window.open(url(link, text), "_blank", "noopener");
+    box.appendChild(b);
+  }
+  const st = _earnStats || {};
+  $("earnStats").textContent = i18("earn.stats", "This week: {c} {c|one:click|other:clicks}, {w} {w|one:newcomer|other:newcomers} · total earned: {e} NADO",
+    { c: st.clicks_week || 0, w: st.newcomers_week || 0, e: rawToNado(bnum(st.earned_raw || 0)) });
   const rows = (_earnBoard && _earnBoard.rows) || [];
   $("earnBoard").innerHTML = rows.slice(0, 10).map((r, i) => '<div class="ex-row' + (r.address === me ? " mine" : "") + '"><div>' + (i + 1) + ". "
     + escapeHtml(r.address === me ? i18("earn.you", "you") : r.address.slice(0, 8) + "…") + '</div><div class="small faint">'
-    + escapeHtml(i18("earn.rowStat", "{n} {n|one:post|other:posts} · {e} NADO", { n: r.posts, e: rawToNado(bnum(r.earned_raw)) })) + "</div></div>").join("")
+    + escapeHtml(i18("earn.rowRef", "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}", { n: r.newcomers, c: r.clicks })) + "</div></div>").join("")
     || '<div class="small faint">' + escapeHtml(i18("earn.boardEmpty", "Nobody yet this week — be first.")) + "</div>";
-  if (_earnBoard && _earnBoard.bonus_pool_raw) $("earnBoard").insertAdjacentHTML("beforeend", '<div class="small faint mt">' + escapeHtml(i18("earn.bonusPool", "Bonus for this week's top posters so far: {n} NADO", { n: rawToNado(bnum(_earnBoard.bonus_pool_raw)) })) + "</div>");
-  $("earnPool").textContent = i18("earn.pool", "Pool: {b} NADO left · {p} NADO paid to {k} {k|one:person|other:people} so far",
-    { b: rawToNado(bnum(info.pool_balance_raw)), p: rawToNado(bnum((info.totals || {}).paid_raw || 0)), k: (info.totals || {}).people || 0 });
 }
 async function earnTick(force) {
   if (!state.wallet || _earnBusy) return;
-  if (!force && ((state.activeTab || "wallet") !== "wallet" || document.visibilityState === "hidden")) return;
   if (!force && Date.now() - _earnAt < 60000) return;
   _earnBusy = true; _earnAt = Date.now();
-  const me = state.wallet.address;
   try {
-    const [i, m, b] = await Promise.all([earnJSON("/posts/info"), earnJSON("/posts/mine?address=" + encodeURIComponent(me)), earnJSON("/posts/leaderboard")]);
+    const me = state.wallet.address;
+    const [i, st, b] = await Promise.all([earnJSON("/posts/info"), earnJSON("/posts/stats?address=" + encodeURIComponent(me)), earnJSON("/posts/leaderboard")]);
     if (!state.wallet || state.wallet.address !== me) return;
-    if (!i.ok || !i.data || !i.data.result) { $("earnCard").classList.add("hidden"); return; }    // the judge is unreachable: no card
-    _earnInfo = i.data; _earnMine = m.ok ? m.data : null; _earnBoard = b.ok ? b.data : null;
-    $("earnCard").classList.remove("hidden");
+    _earnInfo = i; _earnStats = st; _earnBoard = b;           // the payer unreachable: the card keeps its invites, no link box
+    _applyInviteVisibility();
     earnRender();
     // posts.nadochain.com and the apps lobby send people to /wallet#earn: take them to the card, once
-    if ((EARN_LANDING || location.hash === "#earn") && !state._earnScrolled) {
+    if (i && (EARN_LANDING || location.hash === "#earn") && !state._earnScrolled) {
       state._earnScrolled = true;
-      const go = () => $("earnCard").scrollIntoView({ behavior: "smooth", block: "start" });
-      go(); setTimeout(go, 1500);                     // again once the cards above have loaded and grown (they push it down)
+      const go = () => $("inviteCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      go(); setTimeout(go, 1500);                            // again once the cards above have grown
     }
-  } catch (e) { $("earnCard").classList.add("hidden"); }
+  } catch (e) { _earnInfo = null; earnRender(); }
   finally { _earnBusy = false; }
 }
-async function earnSubmit() {
-  if (!state.wallet) return;
-  const url = ($("earnUrl").value || "").trim();
-  if (!/^https:\/\/\S+$/.test(url)) { setMsg("earnMsg", i18("earn.e.url", "Paste the link to your post (it starts with https://)."), "err"); return; }
-  const at = nowSeconds(), w = state.wallet;
-  // the exact text posts.MESSAGE names, signed by the account's current key in its own scheme (the judge verifies by the key)
-  const msg = "NADO pay-per-post\naddress: " + w.address + "\nurl: " + url + "\nat: " + at;
-  let ent; try { ent = schemeSignEntry(w, _enc.encode(msg)); } catch (e) { setMsg("earnMsg", String(e.message || e), "err"); return; }
-  setMsg("earnMsg", i18("earn.sending", "Sending…"), null);
-  let r; try {
-    r = await earnJSON("/posts/submit", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address: w.address, public_key: ent.public_key, url, at, signature: ent.signature }) });
-  } catch (e) { setMsg("earnMsg", i18("earn.e.net", "The pay-per-post service did not answer — try again in a minute."), "err"); return; }
-  const d = r.data || {};
-  if (d.result) {
-    $("earnUrl").value = "";
-    setMsg("earnMsg", i18("earn.ok", "Got it — your post is being checked. When it passes, you are paid within the hour."), "ok");
-  } else {
-    const t = { url: i18("earn.e.badUrl", "That is not a link to a post on a platform that pays."), platform: i18("earn.e.platform", "Posts on that platform are not paid yet."),
-      dup: i18("earn.e.dup", "That post was already sent."), sig: i18("earn.e.sig", "The signature did not check out — reload and try again."),
-      stale: i18("earn.e.stale", "Your device clock is off — set it right and try again."), unregistered: i18("earn.e.unregistered", "Register this device first (Mine tab): only registered identities are paid."),
-      rate: i18("earn.e.rate", "Too many tries — wait a minute.") }[d.code];
-    setMsg("earnMsg", t || i18("earn.e.net", "The pay-per-post service did not answer — try again in a minute."), "err");
-  }
-  earnTick(true).catch(() => {});
+// ?ref=<address> (a referral link's landing): remembered until this wallet's first registration names it as referrer.
+const LS_PENDING_REF = "nado_pending_ref";
+function consumeRefParam() {
+  let ref = "";
+  try { ref = (new URLSearchParams(location.search).get("ref") || "").trim().toLowerCase(); } catch (e) { return; }
+  if (!ref) return;
+  try {
+    const u = new URL(location.href); u.searchParams.delete("ref");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  } catch (e) {}
+  // the SHAPE only: at module load the hash library is not loaded yet (validateAddress would throw). The checksum is
+  // checked where it matters — registerData validates before naming anyone.
+  if (ADDR_RE.test(ref)) { try { localStorage.setItem(LS_PENDING_REF, ref); } catch (e) {} }
 }
-/* ==== end EARN BY POSTING ==== */
+// AT MODULE LOAD, before any boot code: opening a tab pushes "/wallet" and drops the query (the walk found ?ref lost that
+// way). INVARIANT: nothing that rewrites the URL may run before this line.
+try { consumeRefParam(); } catch (e) {}
+/* ==== end INVITE & EARN ==== */
 
 /* Transaction history: classify each tx relative to the wallet and show a signed amount. */
 const HIST_ICON = { send: "↑", receive: "↓", bond: "🔒", unbond: "🔓", register: "✦", heartbeat: "♥",
@@ -12867,9 +12840,7 @@ function wireEvents() {
   if ($("inviteDays")) $("inviteDays").oninput = () => renderInviteExpiry();
   if ($("btnInviteCreate")) $("btnInviteCreate").onclick = () => createInvite().catch((e) => setMsg("inviteMsg", e.message, "err"));
   // (#earn reached without a reload — a link inside the page, or the lobby in the same tab — scrolls to the card too)
-  window.addEventListener("hashchange", () => { if (location.hash === "#earn" && $("earnCard") && !$("earnCard").classList.contains("hidden")) $("earnCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
-  if ($("btnEarnSubmit")) $("btnEarnSubmit").onclick = () => earnSubmit().catch((e) => setMsg("earnMsg", e.message, "err"));
-  if ($("earnUrl")) $("earnUrl").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); earnSubmit().catch(() => {}); } };
+  window.addEventListener("hashchange", () => { if (location.hash === "#earn" && $("inviteCard") && !$("inviteCard").classList.contains("hidden")) $("inviteCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
   // a sticker never expires: its days picker does not apply, the people count does
   if ($("inviteSticker")) $("inviteSticker").onchange = () => { const on = $("inviteSticker").checked; show("inviteClaimsBox", on); show("inviteMore", !on); };
   // Share only where the platform has a share sheet; Copy (data-copy) is always beside it.

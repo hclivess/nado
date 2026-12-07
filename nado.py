@@ -2808,6 +2808,21 @@ async def invites(request):
     return _resp({"invites": out, "tip": memserver.latest_block["block_number"]})
 
 
+async def referral_links(request):
+    """GET /referral_links?since=<height>: every referral link written from that height — [{newcomer, referrer, height}]
+    by height, at most 1000. A link exists only for a fresh device's FIRST attested registration (account_ops
+    referral_to_write), which is what the invite-and-earn payer (scripts/posts_server.py) pays the referrer for. Read-only."""
+    if _rate_limited(request, 60):
+        return _RL()
+    try:
+        since = max(0, int(_q(request, "since", "0")))
+    except ValueError:
+        return _resp({"error": "since must be a height"}, status=400)
+    from ops import kv_ops
+    rows = await asyncio.to_thread(kv_ops.referral_links_since, since, 1000)
+    return _resp({"since": since, "links": [{"newcomer": n, "referrer": r, "height": h} for n, r, h in rows]})
+
+
 async def referrals(request):
     """GET /referrals?address=: who `address` named as its referrer ({address, since_height} or null) and the
     identities that named it — each with its window (until_epoch) and whether it is inside it and present now, which
@@ -3567,6 +3582,7 @@ async def make_app(port):
         web.get("/invite", get_invite),
         web.get("/invites", invites),
         web.get("/referrals", referrals),
+        web.get("/referral_links", referral_links),
         web.get("/get_aliases_of", aliases_of),
         web.get("/terminate", terminate),
         web.get("/health", health),

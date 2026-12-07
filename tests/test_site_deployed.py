@@ -81,7 +81,7 @@ def main():
         if not host:
             continue                     # not on its own subdomain (hub-hosted) — nothing to install
         conf = os.path.join(WEBSITE, f"nginx-{host}.nadochain.com.conf")
-        # AN APP THAT LIVES IN THE WALLET (pay-per-post, #218): its vhost serves only an API and sends `/` to the wallet's
+        # AN APP THAT LIVES IN THE WALLET (invite & earn): its vhost serves only an API and sends `/` to the wallet's
         # card — it has no page of its own to ship, and asking for static/posts.html failed CI for a file that should not exist
         wallet_app = os.path.exists(conf) and re.search(r"location / \{ return 30[12] https://get\.nadochain\.com/", open(conf).read())
         if not wallet_app:
