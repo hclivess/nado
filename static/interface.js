@@ -9310,8 +9310,10 @@ let _exSuggestSeq = 0, _exSuggestTimer = null, _exSuggestVals = new Set();
 function exSuggest() {
   clearTimeout(_exSuggestTimer);
   const q = ($("exQ").value || "").trim().toLowerCase();
-  // a number, a full hash or a full address needs no completing; anything not alias/hex-shaped cannot match
-  if (!q || /^\d+$/.test(q) || q.length >= 50 || !/^[a-z0-9_-]+$/.test(q)) { exSuggestFill([]); return; }
+  // a full hash or a full address needs no completing; anything not alias/hex-shaped cannot match. DIGITS ARE COMPLETED:
+  // an address can begin with them ("9594" is a block number to Enter AND the start of 95945e37…, which the first
+  // version never offered — found walking the public page)
+  if (!q || q.length >= 50 || !/^[a-z0-9_-]+$/.test(q)) { exSuggestFill([]); return; }
   _exSuggestTimer = setTimeout(async () => {
     const seq = ++_exSuggestSeq;
     try {

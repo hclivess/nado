@@ -90,6 +90,8 @@ j = kv_ops.suggest("ALF")
 check("3. /suggest lowercases and offers the aliases with their owners, as the table has them",
       [(x["name"], x["address"]) for x in j["aliases"]] == oracle_al("alf") and ("alfredtest", ADDRS[0]) in oracle_al("alf"), j)
 check("3. ...and no addresses for a prefix that is not hex", j["addresses"] == [], j)
+j = kv_ops.suggest("9bab")
+check("3. a prefix of digits and letters completes an address that begins with digits", j["addresses"] == [{"address": ADDRS[-1], "total": 13 * N}], j)
 j = kv_ops.suggest("ab00")
 check("3. a hex prefix offers the accounts, with their holdings in raw units", j["addresses"] == [{"address": ADDRS[0], "total": 6 * N}], j)
 check("3. one hex character is too short to look up accounts (every 16th address would match)", kv_ops.suggest("a")["addresses"] == [])
@@ -110,6 +112,8 @@ check("4. options are DOM nodes with value/label — never HTML built from chain
       "createElement(\"option\")" in fill and "innerHTML" not in fill and "o.label = label" in fill)
 sug = js[js.index("function exSuggest()"):js.index("function exSuggestFill")]
 check("4. typing is debounced and an answer to an older keystroke is dropped", "setTimeout" in sug and "seq !== _exSuggestSeq" in sug)
+check("4. a prefix of digits is completed too — an address can begin with them (the first version skipped '9594')",
+      "/^\\d+$/" not in sug)
 inp = js[js.index("function exSuggestInput"):js.index("/* Rich list")]
 check("4. a picked suggestion opens at once", "_exSuggestVals.has(v)" in inp and "exSearch()" in inp)
 check("4. the search box listens for it", '$("exQ").addEventListener("input", exSuggestInput)' in js)
