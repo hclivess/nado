@@ -115,6 +115,8 @@ function harness(opts = {}) {
     currentFeeRaw: async () => 1000, getLatestBlock: async () => ({ block_number: relay.tip }), refreshNetIdentity: async () => {},
     submitAndReport: async (tx) => { events.push(["submit", tx]); return true; },
     nadoToRaw: (v) => BigInt(String(v).trim() || "0"), setTimeout: () => 0, qrEncode: opts.qr || null,
+    // INVITE & EARN shares the card (static/interface.js): the payer's answer (none here) and the referral-link key
+    _earnInfo: null, LS_PENDING_REF: "nado_pending_ref",
   };
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf, inviteLink,
