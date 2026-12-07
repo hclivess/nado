@@ -47,7 +47,11 @@ PINS = {
     # exec node holds for 08b256c6278ef1f6... (/exec/contract) hashes to this value.
     "dex": "9169e5f83b91006c5ff3b2e74b2b5ba3",
     "dice": "4c0c7edabfba8e1611723a6fa91fe093", "farkle": "d4d09e98decb5b90b3e9d601d17aac46",
-    "faucet": "a7727680bfb43efbb27029d72519b9da", "hamster": "c3fa475444686ec0e07e3d860603e6c8",
+    # faucet, re-pinned DELIBERATELY on 2026-12-07 (old pin a7727680bfb43efbb27029d72519b9da — MEASURED first: the code the
+    # exec node held for cid "faucet" hashed to it): pay-per-post pays from the faucet (#218, operator "replace it with
+    # faucet, one point of management", "upgrade contract in place") — post_reward / post_paid added, fund / reward /
+    # defund byte-identical. Behaviour: tests/test_the_faucet_pays_a_post_once_to_its_judge_within_its_cap.py.
+    "faucet": "871cf7745d9ae703b38caefa7013826c", "hamster": "c3fa475444686ec0e07e3d860603e6c8",
     "hexholm": "fb2beedd7d9512612bedf6b66d48aadb", "holdem": "33a9aa64ca61443425855809ec5b2d03",
     # land, 2026-11-11: the Land contract (new; no earlier build to match) — it shipped without a pin (#189). Measured
     # the same way: the exec node's code for e7dfe9aa3cbb4b0c... hashes to this value.

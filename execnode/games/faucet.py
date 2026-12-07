@@ -9,7 +9,8 @@ and calls `reward` per top finisher.
 There is deliberately NO self-serve claim path — no PoW grind, no per-address grants, no enrollment
 registry. Play the free airdrop games, place on the scoreboard, get paid.
 
-Methods: fund()[value] · reward(idx, day, rank, addr, amount) — operator-only, at most once per
+Methods: fund()[value] · post_reward(key, addr, amount) / post_paid(key) — pay-per-post (see POST_REWARD below) ·
+reward(idx, day, rank, addr, amount) — operator-only, at most once per
 (game, day, rank) via the H(idx, day, rank) idempotency marker; an underfunded payout reverts ·
 defund(amount) — operator-only, capped at the operator's OWN donations minus what was already taken
 back (slots 7/8), so treasury money in the faucet can never be withdrawn by anyone.
@@ -134,12 +135,82 @@ store:
     ret r0
 """
 
-SRC = {"fund": FUND, "reward": REWARD, "defund": DEFUND}
+# PAY-PER-POST PAYS FROM THE FAUCET (issue #218; operator 2026-12-07: "replace it with faucet, one point of management" —
+# "upgrade contract in place"). The pay-per-post judge (scripts/posts_server.py) pays verified posts, its weekly bonus and its
+# referral bonuses from THIS balance, so the operator funds one place: the L1 address `faucet`.
+#   post_reward(key, addr, amount) — the operator or the judge's own address (POSTS_JUDGE, a key the judge generated beside
+#     its state — never the node's), AT MOST ONCE per payout key (marker H(POST_TAG, key, 0); a game's markers are
+#     H(idx, day, rank) with idx a small game index, so the two never meet), at most POST_MAX a call (what a stolen judge
+#     key could take per call; larger sums are split over several keys), and spending the operator's own donations first,
+#     exactly as reward does.
+#   post_paid(key) — a view: 1 once that payout landed (the judge confirms by it; a reverted call never sets it).
+# reward / fund / defund are unchanged. If the judge's key ever changes, POSTS_JUDGE moves with an upgrade in place.
+POSTS_JUDGE = "ee5195413e1356557ee2590222cce68cfa08b2fcc0e690cfc1"
+JUDGE_DIG = runtimes.zkvm_addr_digest(POSTS_JUDGE)
+POST_TAG = int.from_bytes(b"pay-per-post", "big")
+POST_MAX = 100 * 10_000_000_000             # 100 NADO a call
+
+POST_REWARD = f"""
+    ctx r5 caller
+    movi r6 {OP_DIG}
+    eq r6 r5
+    movi r7 {JUDGE_DIG}
+    eq r7 r5
+    add r6 r7
+    nez r6
+    require r6            ; the operator or the pay-per-post judge
+    movi r5 0
+    lt r5 r2
+    require r5            ; amount > 0
+    movi r5 {POST_MAX}
+    gte r5 r2
+    require r5            ; amount <= POST_MAX
+    movi r5 {POST_TAG}
+    movi r7 0
+    hash r6 <- r5 r0 r7   ; marker = H(POST_TAG, key, 0)
+    sload r5 r6
+    nez r5
+    notb r5
+    require r5            ; this payout not made before
+    movi r5 1
+    sstore r6 r5
+    ; the operator's own money first (the C5 rule reward follows): DONATED shrinks by the payout down to DEFUNDED
+    movi r6 {DONATED}
+    sload r5 r6           ; DONATED
+    movi r6 {DEFUNDED}
+    sload r7 r6           ; DEFUNDED
+    sub r5 r7             ; avail = DONATED - DEFUNDED
+    mov r6 r2
+    lt r6 r5              ; amount < avail ?
+    jnz r6 @partial
+    mov r5 r7             ; exhausted: DONATED' = DEFUNDED
+    jmp @store
+partial:
+    sub r5 r2
+    add r5 r7             ; DONATED' = DONATED - amount
+store:
+    movi r6 {DONATED}
+    sstore r6 r5
+    pay r1 r2             ; reverts if the faucet cannot cover it (and so leaves the marker unset)
+    ret r0
+"""
+
+POST_PAID = f"""
+    movi r5 {POST_TAG}
+    movi r7 0
+    hash r6 <- r5 r0 r7
+    sload r1 r6
+    ret r1
+"""
+
+SRC = {"fund": FUND, "reward": REWARD, "defund": DEFUND, "post_reward": POST_REWARD, "post_paid": POST_PAID}
 
 ABI = {
     "fund": {"args": [], "value": True},
     "reward": {"args": ["idx", "day", "rank", "addr", "amount"]},
     "defund": {"args": ["amount"]},
+    "post_reward": {"args": ["key", "addr", "amount"]},
+    "post_paid": {"args": ["key"], "view": True},
     "_view": {"maps": {"donated": DONATED, "defunded": DEFUNDED}, "index": {"cnt": 0, "list": 0}},
 }
 

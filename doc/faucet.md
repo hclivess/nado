@@ -32,6 +32,19 @@ Three methods, nothing else (`defund` is described below):
 The operator gets no new powers over user funds: the faucet balance is donations earmarked for
 prizes, and every payout is publicly attributable to a scoreboard placement anyone can verify.
 
+## 2a. Pay-per-post pays from here too (2026-12-07)
+
+Operator: *"replace it with faucet, one point of management"*, *"upgrade contract in place"*. Two methods were added in place
+(fund / reward / defund byte-identical; build pin moved deliberately):
+
+- `post_reward(key, addr, amount)` — the operator or the pay-per-post judge's address (`POSTS_JUDGE`), at most once per
+  `key` (marker `H(POST_TAG, key, 0)`, never a game's `H(idx, day, rank)`), at most `POST_MAX` (100 NADO) a call, spending
+  the operator's own donations first exactly as `reward` does; an underfunded call reverts and leaves the key payable.
+- `post_paid(key)` — a view: 1 once that payout landed. The judge confirms by it and resends a lost call with the same key.
+
+So funding the faucet funds both airdrop-play prizes and posts (doc/pay-per-post.md). Tests:
+`tests/test_the_faucet_pays_a_post_once_to_its_judge_within_its_cap.py`.
+
 ## 2b. Scheduling the distributor — the step that is easy to miss
 
 **Donations do not pay themselves out.** `reward()` is operator-only and nothing in the node calls it, so a

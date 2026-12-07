@@ -8884,6 +8884,9 @@ function earnRender() {
   if (!info || !me) return;
   $("earnDeal").textContent = i18("earn.deal", "Post about NADO with your code and get {n} NADO a post, up to {k} a day. The week's top {top} share a bonus, and anyone who joins through your link earns you {r} NADO more.",
     { n: rawToNado(bnum(info.reward_raw)), k: info.daily_cap, top: info.bonus_top, r: rawToNado(bnum(info.ref_bonus_raw)) });
+  // THE FAUCET PAYS (operator 2026-12-07: "replace it with faucet, one point of management"): payouts land in the exec
+  // layer — the "🪙 Playable" balance — not the Free balance, so the card says where to look
+  $("earnLands").textContent = i18("earn.lands", "Payouts come from the NADO faucet into your “🪙 Playable” balance — use it in the apps or cash it out to your wallet any time.");
   const code = (_earnMine && _earnMine.code) || "—";
   $("earnCode").textContent = code;
   const text = i18("earn.postText", "I'm earning on NADO, a post-quantum coin you earn just by being here. Get the wallet: {link} {code}", { link: earnLink(), code });

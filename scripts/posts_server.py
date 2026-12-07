@@ -9,9 +9,10 @@ the declared unit deploy/units/nado-posts.service on 127.0.0.1:9178, behind post
   GET  /posts/leaderboard[?week=]   the week's ranking, its bonus pool, and last week's bonus
 
 and a loop that judges what was submitted, re-reads and pays verified posts after their hold, pays each closed week's bonus,
-and pays referral bonuses. Payouts are ordinary NADO transfers from the judge's OWN key — an identity this job generates beside
-itself in its data directory (CLAUDE.md rule 8: never a user's or the node's key). The operator loads the pool by sending NADO
-to the address /posts/info shows.
+and pays referral bonuses. EVERY PAYOUT COMES FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of
+management"): a faucet.post_reward(key, addr, amount) call signed by the judge's OWN key — an identity this job generates
+beside itself in its data directory (CLAUDE.md rule 8: never a user's or the node's key), which the faucet contract names
+(POSTS_JUDGE) and whose L1 address pays only the calls' fees. The operator funds posting by funding the faucet.
 
 Usage: posts_server.py --port 9178 --data <dir> [--node http://127.0.0.1:9173]
 """
@@ -33,8 +34,8 @@ from aiohttp import web                                            # noqa: E402
 import posts                                                       # noqa: E402
 from signatures import generate_keydict, verify_with_key, alg_of_key  # noqa: E402
 from ops.address_ops import make_address                          # noqa: E402
-from ops.transaction_ops import draft_transaction, create_transaction  # noqa: E402
-from protocol import MIN_TX_FEE, CHAIN_ID                          # noqa: E402
+from ops.transaction_ops import construct_blob_tx                  # noqa: E402
+from protocol import MIN_TX_FEE                                    # noqa: E402
 
 log = logging.getLogger("posts")
 LIMITS = {"/posts/submit": 10, "/posts/info": 120, "/posts/code": 120, "/posts/mine": 120, "/posts/leaderboard": 120}
@@ -97,8 +98,8 @@ def load_cfg(data):
 
 
 class Judge:
-    def __init__(self, data, node, get=http_get, send=None):
-        self.data, self.node, self.get = data, node.rstrip("/"), get
+    def __init__(self, data, node, get=http_get, send=None, exec_url="http://127.0.0.1:9273"):
+        self.data, self.node, self.exec, self.get = data, node.rstrip("/"), exec_url.rstrip("/"), get
         self.key = load_key(data)
         self.book = posts.Book(os.path.join(data, "posts_state.json"), load_cfg(data))
         self.send = send or self._send
@@ -135,23 +136,47 @@ class Judge:
         keys = ((acc.get("auth") or {}).get("keys") or [])
         return any((k == public_key) or (isinstance(k, list) and len(k) == 2 and k[1] == public_key) for k in keys)
 
-    def _send(self, to, raw, memo):
-        """One transfer from the pool to `to`; returns its txid once the relay accepted it, else None."""
-        t = self.tip()
-        if not t:
+    # -- the faucet: the pool every payout comes from (operator 2026-12-07: "replace it with faucet, one point of management")
+    def faucet_balance(self):
+        st, body = self.get(self.exec + "/exec/bridge?ns=default")
+        try:
+            return int((json.loads(body).get("balances") or {}).get("faucet", 0)) if st == 200 else None
+        except ValueError:
             return None
-        d = draft_transaction(self.key["address"], to, int(raw), self.key["public_key"], now(), memo, t + 40)
-        d["chain_id"] = CHAIN_ID
-        tx = create_transaction(d, self.key["private_key"], MIN_TX_FEE)
+
+    def post_paid(self, key):
+        """faucet.post_paid(key) — 1 once that payout landed; None when the exec node did not answer."""
+        st, body = self.get(self.exec + "/exec/view?ns=default&cid=faucet&method=post_paid&args=" + urllib.parse.quote(json.dumps([int(key)])))
+        if st != 200:
+            return None
+        try:
+            return int(json.loads(body).get("result") or 0) == 1
+        except (ValueError, TypeError):
+            return None
+
+    def _send(self, key, to, amount, tip):
+        """One faucet.post_reward(key, to, amount) call, signed by the judge's own key (its L1 address pays the call's
+        MIN_TX_FEE); returns the blob's txid once the relay accepted it, else None."""
+        tx = construct_blob_tx(self.key, {"op": "call", "contract": "faucet", "method": "post_reward", "args": [int(key), to, int(amount)]},
+                               tip + 25, MIN_TX_FEE)
         req = urllib.request.Request(self.node + "/submit_transaction", data=json.dumps(tx).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=20) as r:  # nosec B310 # the local node
                 j = json.loads(r.read().decode())
         except Exception as e:
-            log.warning(f"payout to {to} not submitted: {e}")
+            log.warning(f"faucet payout {key} to {to} not submitted: {e}")
             return None
         return tx["txid"] if j.get("result") else None
+
+    def pay(self, to, raw, ident):
+        """Pay `raw` to `to` from the faucet as numbered chunks keyed by `ident`: ([{key, amount, txid}], tip)."""
+        t = self.tip()
+        chunks = []
+        for i, amt in enumerate(posts.chunks_of(raw)):
+            key = posts.payout_key(ident, i)
+            chunks.append({"key": key, "amount": amt, "txid": self.send(key, to, amt, t) or ""})
+        return chunks, t
 
     # -- one round of work --------------------------------------------------------------------------------------------------
     def reddit_token(self):
@@ -188,29 +213,37 @@ class Judge:
                 b.mark_gone(rec)
                 continue
             by.setdefault(rec["address"], []).append(rec)
+        bal = self.faucet_balance()
         for addr, recs in by.items():
-            txid = self.send(addr, sum(r["reward_raw"] for r in recs), "pay-per-post")
-            if txid:
-                b.mark_paid(recs, txid, now(), self.tip())
+            raw = sum(r["reward_raw"] for r in recs)
+            if bal is not None and raw > bal:
+                log.warning(f"the faucet holds {bal} raw: {addr}'s {raw} waits until it is funded")
+                continue
+            chunks, t = self.pay(addr, raw, "post|" + addr + "|" + ",".join(sorted(r["key"] for r in recs)))
+            b.mark_paid(recs, chunks, now(), t)
+            if bal is not None:
+                bal -= raw
+        # confirm every payout from the faucet itself; a chunk that did not land goes again with the SAME key
         tip = self.tip()
         for p in b.unconfirmed(tip) if tip else []:
-            st, _ = self.get(self.node + "/get_transaction?txid=" + p["txid"])
-            if st in (200, 404):                                  # (anything else: ask again next round)
-                b.reconcile(p, st == 200)
+            flags = {c["key"]: self.post_paid(c["key"]) for c in p["chunks"]}
+            if any(v is None for v in flags.values()):
+                continue                                          # (the exec node did not answer: ask again next round)
+            for c in b.reconcile(p, flags, tip):
+                c["txid"] = self.send(c["key"], p["to"], c["amount"], tip) or ""
+            b.save()
         for week in b.weeks_to_bonus(now()):
             paid = []
             for addr, raw in b.week_bonus(week):
-                txid = self.send(addr, raw, f"pay-per-post weekly bonus {week}")
-                if txid:
-                    paid.append((addr, raw, txid))
-            b.mark_week(week, paid, now())
+                chunks, t = self.pay(addr, raw, f"bonus|{week}|{addr}")
+                paid.append((addr, raw, chunks))
+            b.mark_week(week, paid, now(), self.tip())
         for poster in list(b.s["first_paid"]):
             r = self.node_json("/referrals?address=" + urllib.parse.quote(poster)) or {}
             new = b.ref_bonuses(poster, r.get("referred") or [], now())
             if new:
-                txid = self.send(poster, b.cfg["ref_bonus_raw"] * len(new), "pay-per-post referral bonus")
-                if txid:
-                    b.mark_ref(poster, new, txid, now())
+                chunks, t = self.pay(poster, b.cfg["ref_bonus_raw"] * len(new), "ref|" + poster + "|" + ",".join(sorted(new)))
+                b.mark_ref(poster, new, chunks, now(), t)
 
 
 def make_app(judge):
@@ -219,9 +252,13 @@ def make_app(judge):
     async def info(request):
         if _limited(request):
             return _json({"result": False, "reason": "too many requests"}, 429)
+        bal = await asyncio.to_thread(judge.faucet_balance)
         acc = await asyncio.to_thread(judge.account, judge.key["address"])
         c = b.cfg
-        return _json({"result": True, "pool_address": judge.key["address"], "pool_balance_raw": int(acc.get("balance") or 0),
+        # THE POOL IS THE FAUCET: fund it by sending NADO to the L1 address `faucet`. The judge's own address only signs the
+        # payout calls and pays their fee (MIN_TX_FEE each) — `judge_fee_raw` says what it has left for that.
+        return _json({"result": True, "pool_address": "faucet", "pool_balance_raw": int(bal or 0), "judge_address": judge.key["address"],
+                      "judge_fee_raw": int(acc.get("balance") or 0),
                       "reward_raw": c["reward_raw"], "daily_cap": c["daily_cap"], "bonus_share_bps": c["bonus_share_bps"],
                       "bonus_top": c["bonus_top"], "ref_bonus_raw": c["ref_bonus_raw"], "hold_s": c["hold_s"],
                       "platforms": sorted(p for p, on in c["platforms"].items() if on), "totals": b.totals(),
@@ -296,12 +333,13 @@ def main():
     ap.add_argument("--port", type=int, default=9178)
     ap.add_argument("--data", required=True)
     ap.add_argument("--node", default="http://127.0.0.1:9173")
+    ap.add_argument("--exec", default="http://127.0.0.1:9273", help="the exec node: the faucet's balance and post_paid")
     ap.add_argument("--every", type=int, default=60)
     a = ap.parse_args()
     os.makedirs(a.data, exist_ok=True)
     logging.basicConfig(level=logging.INFO)
-    judge = Judge(a.data, a.node)
-    log.info(f"pay-per-post judge: pool {judge.key['address']}, platforms {judge.book.cfg['platforms']}")
+    judge = Judge(a.data, a.node, exec_url=a.exec)
+    log.info(f"pay-per-post judge {judge.key['address']} pays from the faucet; platforms {judge.book.cfg['platforms']}")
     app = make_app(judge)
 
     async def start(app_):

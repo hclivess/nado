@@ -11,8 +11,9 @@ sender — no network:
      unregistered one is refused; a post is submitted once;
   4. the judgement: no code / no NADO / too old / unreadable / a handle bound to another address are refused; the
      4th post of a day waits for the next day; the day's budget holds;
-  5. a verified post is paid after its hold — re-read first, so a deleted post is not paid — once, as one transfer per
-     address; a payout that never landed is paid again, one that landed is not;
+  5. a verified post is paid FROM THE FAUCET after its hold — re-read first, so a deleted post is not paid — once, as one
+     payout per address; with the faucet empty, payouts wait; a call that never landed goes again with the same payout key
+     until the faucet's post_paid says so, and the contract pays a key once;
   6. the weekly leaderboard ranks by paid posts, its bonus (10 %) is split among the top in proportion and paid once;
   7. a referral registered after the poster's first paid post earns the referral bonus once, within the weekly cap.
 
@@ -87,14 +88,18 @@ xj = json.dumps({"data": {"text": "hi NADO", "author_id": "42", "created_at": "2
 xr = PP.read_x("9", lambda u, h=None: (200, xj) if (h or {}).get("Authorization") == "Bearer K" else (401, ""), dict(PP.DEFAULTS, x_bearer="K"))
 check("2. with a bearer token, X's API v2 reply parses (and the token is sent)", xr and xr["author"] == "42" and xr["engagement"] == 5, xr)
 
-# ---- a fake node, platforms and payout sender, around the real service ----------------------------------------------------
+# ---- a fake node, platforms and FAUCET, around the real service ------------------------------------------------------
+# The faucet is modelled as the contract behaves (execnode/games/faucet.py post_reward / post_paid; its own test pins the
+# real VM): a payout KEY pays at most once, an underfunded call reverts, post_paid(key) is 1 once it landed.
 import posts_server as S
 POSTS = {}                                           # platform post id -> text (Telegram), served as a real embed with that text
 REG = {A["address"]: 1, B["address"]: 1, C["address"]: 0}
 TIP = [600000]
-LANDED = set()
 REFS = {}
-SENT = []
+SENT = []                                            # every post_reward call the judge made: (to, amount, key)
+FAUCET = {"balance": 500 * RAW, "paid": {}}          # key -> (to, amount)
+CREDIT = {}                                          # what each address received from the faucet
+DROP = set()                                         # keys whose next call is lost before it lands (never reaches the chain)
 
 
 def tg_page(text, created_iso="2027-01-15T08:00:00+00:00"):
@@ -107,13 +112,18 @@ def fake_get(url, headers=None):
         q = url.split("?", 1)[1] if "?" in url else ""
         if "/get_account" in url:
             a = q.split("=", 1)[1]
-            return 200, json.dumps({"address": a, "registered": REG.get(a, 0), "balance": 500 * RAW})
+            return 200, json.dumps({"address": a, "registered": REG.get(a, 0), "balance": 7 * RAW})
         if "/get_latest_block" in url:
             return 200, json.dumps({"block_number": TIP[0]})
-        if "/get_transaction" in url:
-            return (200, "{}") if q.split("=", 1)[1] in LANDED else (404, "")
         if "/referrals" in url:
             return 200, json.dumps({"referred": REFS.get(q.split("=", 1)[1], [])})
+        return 404, ""
+    if url.startswith("http://exec"):
+        if "/exec/bridge" in url:
+            return 200, json.dumps({"balances": {"faucet": FAUCET["balance"]}})
+        if "/exec/view" in url and "method=post_paid" in url:
+            key = json.loads(urllib.parse.unquote(url.split("args=", 1)[1]))[0]
+            return 200, json.dumps({"result": "1" if key in FAUCET["paid"] else "0"})
         return 404, ""
     m = re.match(r"https://t\.me/([^/]+)/(\d+)\?embed", url)
     if m:
@@ -122,29 +132,46 @@ def fake_get(url, headers=None):
     return 404, ""
 
 
-def fake_send(to, raw, memo):
-    txid = f"tx{len(SENT)}"
-    SENT.append((to, raw, memo, txid))
-    LANDED.add(txid)
-    return txid
+def fake_send(key, to, amount, tip):
+    SENT.append((to, amount, key))
+    if key in DROP:                                   # lost on the way: never lands
+        DROP.discard(key)
+        return f"tx{len(SENT)}"
+    if key in FAUCET["paid"] or amount > FAUCET["balance"] or amount > PP.POST_MAX_RAW:
+        return f"tx{len(SENT)}"                       # accepted by the relay, REVERTED by the contract: nothing moves
+    FAUCET["paid"][key] = (to, amount)
+    FAUCET["balance"] -= amount
+    CREDIT[to] = CREDIT.get(to, 0) + amount
+    return f"tx{len(SENT)}"
 
 
+import urllib.parse
 clock = [T0]
 S.NOW = lambda: clock[0]
 S.LIMITS["/posts/submit"] = 10_000          # every request here comes from one test client (the limit is checked below)
 DATA = tempfile.mkdtemp(prefix="posts-data-", dir=os.environ["HOME"])
-J = S.Judge(DATA, "http://node", get=fake_get, send=fake_send)
+J = S.Judge(DATA, "http://node", get=fake_get, send=fake_send, exec_url="http://exec")
 J.book.cfg["hold_s"] = 600
 app = S.make_app(J)
-check("the judge made its OWN payout key beside its state, private to it (mode 600)",
+check("the judge made its OWN key beside its state, private to it (mode 600) — it signs the faucet calls, it holds no pool",
       os.path.exists(os.path.join(DATA, "posts_key.json")) and oct(os.stat(os.path.join(DATA, "posts_key.json")).st_mode & 0o777) == "0o600"
       and J.key["address"] not in (A["address"], B["address"]))
+import execnode.games.faucet as FC
+check("the judge's per-call cap is the faucet contract's, and the judge it trusts is this one's documented address",
+      PP.POST_MAX_RAW == FC.POST_MAX and FC.POSTS_JUDGE == "ee5195413e1356557ee2590222cce68cfa08b2fcc0e690cfc1")
+check("a payout key is stable for what it pays and distinct per chunk; a sum over the cap goes as numbered chunks",
+      PP.payout_key("post|x|a", 0) == PP.payout_key("post|x|a", 0) != PP.payout_key("post|x|a", 1) != PP.payout_key("post|x|b", 0)
+      and PP.chunks_of(250 * RAW) == [100 * RAW, 100 * RAW, 50 * RAW] and PP.chunks_of(0) == [])
 
 
 def signed(kd, url, at=None):
     at = clock[0] if at is None else at
     return {"address": kd["address"], "public_key": kd["public_key"], "url": url, "at": at,
             "signature": sign(kd["private_key"], PP.message(kd["address"], url, at), alg=kd.get("alg"))}
+
+
+def kinds(kind):
+    return [p for p in J.book.s["payouts"] if p["kind"] == kind]
 
 
 async def run():
@@ -197,58 +224,68 @@ async def run():
         check("4. a 4th post in one day waits for the next day (cap 3), not refused",
               s12["status"] == "pending" and s12["reason"] == "cap" and J.book.paid_today(B["address"], clock[0]) == 3, s12)
 
-        # ---- 5. payouts -----------------------------------------------------------------------------------------------------
+        # ---- 5. payouts — from the faucet -------------------------------------------------------------------------------------
         J.round()
         check("5. nothing is paid before the hold", not SENT, SENT)
         del POSTS["slhfan/11"]                                       # deleted before payday
         clock[0] += 700
+        bal = FAUCET["balance"]; FAUCET["balance"] = 0             # an empty faucet: payouts wait, nothing is marked paid
         J.round()
-        paid = {(to, raw) for to, raw, memo, _ in SENT if memo == "pay-per-post"}
-        check("5. after the hold each address is paid once, one transfer for all its posts (A: 1, B: 2 — its deleted post not)",
-              paid == {(A["address"], 1 * RAW), (B["address"], 2 * RAW)}, SENT)
+        check("5. with the faucet empty, payouts wait (no call, nothing marked paid)",
+              not SENT and all(r["status"] != "paid" for r in J.book.s["subs"].values()), SENT)
+        FAUCET["balance"] = bal
+        J.round()
+        check("5. funded, each address is paid from the faucet once, one payout for all its posts (A: 1, B: 2 — its deleted post not)",
+              CREDIT == {A["address"]: 1 * RAW, B["address"]: 2 * RAW} and FAUCET["balance"] == bal - 3 * RAW, (CREDIT, SENT))
         check("5. the deleted post is refused, not paid", J.book.s["subs"]["telegram:slhfan/11"]["reason"] == "deleted")
         n_sent = len(SENT); J.round()
         check("5. a paid post is never paid again", len(SENT) == n_sent, SENT[n_sent:])
-        # a payout that never landed is paid again once its window is over; one that landed is confirmed
-        lost = next(p for p in J.book.s["payouts"] if p["to"] == A["address"])
-        LANDED.discard(lost["txid"])
-        TIP[0] += 100
-        J.round()                                                    # reconcile -> A's post back to verified...
-        J.round()                                                    # ...and paid again
-        again = [s for s in SENT[n_sent:] if s[0] == A["address"] and s[2] == "pay-per-post"]
-        conf = {p["txid"]: p.get("confirmed") for p in J.book.s["payouts"] if p["kind"] == "post"}
-        check("5. a payout that never landed is paid again; the ones that landed are confirmed and not repaid",
-              len(again) == 1 and conf[lost["txid"]] == "lost" and sum(1 for v in conf.values() if v is True) >= 1, (again, conf))
+        # a call lost before it landed: confirmed by the faucet's own post_paid, it goes again WITH THE SAME KEY
+        pa = next(p for p in kinds("post") if p["to"] == A["address"])
+        key = pa["chunks"][0]["key"]
+        del FAUCET["paid"][key]; CREDIT[A["address"]] -= RAW; FAUCET["balance"] += RAW   # as if A's call had never landed
+        DROP.add(key)                                                # ...and the first resend is lost too
+        TIP[0] += 100; J.round()                                     # reconcile: unpaid -> resend (lost again)
+        TIP[0] += 100; J.round()                                     # reconcile: still unpaid -> resend (lands)
+        TIP[0] += 100; J.round()                                     # reconcile: paid -> confirmed
+        resends = [s for s in SENT[n_sent:] if s[2] == key]
+        check("5. a call that never landed is sent again with the SAME key until the faucet says paid — and pays once",
+              len(resends) == 2 and CREDIT[A["address"]] == RAW and pa.get("confirmed") is True, (resends, CREDIT, pa))
+        late = len(SENT); fake_send(key, A["address"], RAW, TIP[0])
+        check("5. ...a late duplicate of that key moves nothing (the contract pays a key once)", CREDIT[A["address"]] == RAW and len(SENT) == late + 1)
 
         # ---- 6. the leaderboard and the weekly bonus --------------------------------------------------------------------------
         wk = PP.week_of(clock[0])
         r = await c.get(f"/posts/leaderboard?week={wk}"); j = await r.json()
         check("6. the leaderboard ranks by paid posts (B with 2 before A with 1)",
               [x["address"] for x in j["rows"]][:2] == [B["address"], A["address"]] and j["rows"][0]["posts"] == 2, j["rows"])
+        before = dict(CREDIT)
         clock[0] = (wk + 1) * PP.WEEK_S + 10
         J.round()
-        bon = [(to, raw) for to, raw, memo, _ in SENT if "weekly bonus" in memo]
+        got = {a: CREDIT.get(a, 0) - before.get(a, 0) for a in CREDIT}
         pool = 3 * RAW * 1000 // 10000
-        check("6. the closed week's bonus (10 % of its post payouts) is split in proportion to paid posts and paid once",
-              sum(v for _, v in bon) == pool and dict(bon)[B["address"]] == 2 * dict(bon)[A["address"]], (bon, pool))
+        check("6. the closed week's bonus (10 % of its post payouts) is paid from the faucet in proportion to paid posts",
+              sum(got.values()) == pool and got[B["address"]] == 2 * got[A["address"]] and len(kinds("bonus")) == 2, (got, pool))
         n = len(SENT); J.round()
-        check("6. ...and never paid twice", not [s for s in SENT[n:] if "weekly bonus" in s[2]])
+        check("6. ...and never paid twice", len(kinds("bonus")) == 2 and not [s for s in SENT[n:] if s[2] in {c["key"] for p in kinds("bonus") for c in p["chunks"]}])
 
         # ---- 7. the referral tie-in ----------------------------------------------------------------------------------------
         fh = J.book.s["first_paid"][A["address"]]["height"]
         REFS[A["address"]] = [{"address": "old" * 16, "since_height": fh - 5}] + [{"address": f"n{i:02d}" * 16, "since_height": fh + i} for i in range(12)]
+        a0 = CREDIT[A["address"]]
         J.round()
-        ref = [(to, raw) for to, raw, memo, _ in SENT if "referral bonus" in memo]
-        check("7. referrals registered after the poster's first paid post earn the bonus — within the weekly cap of 10, not before",
-              ref == [(A["address"], 10 * 5 * RAW)] and "old" * 16 not in J.book.s["ref_paid"], ref)
+        refp = kinds("ref")
+        check("7. referrals registered after the poster's first paid post earn the bonus from the faucet — within the weekly cap of 10, not before",
+              CREDIT[A["address"]] - a0 == 10 * 5 * RAW and len(refp) == 1 and len(refp[0]["referred"]) == 10 and "old" * 16 not in J.book.s["ref_paid"],
+              (CREDIT[A["address"]] - a0, refp))
         n = len(SENT); J.round()
-        check("7. ...each referral once, and the cap holds for the week", not [s for s in SENT[n:] if "referral" in s[2]])
+        check("7. ...each referral once, and the cap holds for the week", len(kinds("ref")) == 1 and CREDIT[A["address"]] - a0 == 50 * RAW)
 
         # ---- what the wallet reads ----------------------------------------------------------------------------------------------
         r = await c.get("/posts/info"); j = await r.json()
-        check("the wallet reads the pool address and balance, the rewards and the platforms",
-              j["pool_address"] == J.key["address"] and j["pool_balance_raw"] == 500 * RAW and j["reward_raw"] == RAW
-              and j["platforms"] == ["bluesky", "telegram"] and j["totals"]["posts_paid"] >= 3, j)
+        check("the wallet reads the pool — THE FAUCET and its balance — the judge's fee address, the rewards and the platforms",
+              j["pool_address"] == "faucet" and j["pool_balance_raw"] == FAUCET["balance"] and j["judge_address"] == J.key["address"]
+              and j["judge_fee_raw"] == 7 * RAW and j["reward_raw"] == RAW and j["platforms"] == ["bluesky", "telegram"] and j["totals"]["posts_paid"] >= 3, j)
         r = await c.get(f"/posts/mine?address={B['address']}"); j = await r.json()
         check("...and each of its own posts with what became of it",
               j["code"] == codeB and {p["status"] for p in j["posts"]} >= {"paid", "refused"}, j)

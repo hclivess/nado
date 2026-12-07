@@ -13,7 +13,8 @@ HOW IT WORKS, for a user (all of it inside the wallet — doc/pay-per-post.md):
   3. they paste the post's link into the wallet, which signs {address, url, time} with the account's own key (any scheme);
   4. the judge reads the post through the platform's OFFICIAL public interface and pays when it is public, recent, carries
      their code and names NADO — once per post, at most `daily_cap` posts per identity per day, a handle bound to one
-     address. Payment is an ordinary NADO transfer from the judge's own pool address, seen on chain.
+     address. Payment comes FROM THE FAUCET (faucet.post_reward, operator 2026-12-07: "one point of management") into
+     the payee's "Playable" balance, seen on chain.
   Extra rewards: a weekly bonus pool (`bonus_share` of the week's post payouts) split among the leaderboard's top
   `bonus_top`, and `ref_bonus` for every identity that registers through the poster's referral after their first paid post
   (on top of the referral tree's own share — protocol.py "THE REFERRAL TREE").
@@ -48,6 +49,29 @@ DEFAULTS = {
     "platforms": {"telegram": True, "bluesky": True, "x": False, "reddit": False},
     "x_bearer": "", "reddit_client_id": "", "reddit_client_secret": "",
 }
+# THE FAUCET PAYS (operator 2026-12-07: "replace it with faucet, one point of management"): every payout is a call
+# faucet.post_reward(key, addr, amount) signed by the judge's key — the faucet's balance is the pool. A payout's KEY comes
+# from what it pays (payout_key), so a retry after a lost call carries the same key and the contract pays it at most once;
+# a sum over POST_MAX_RAW (the contract's per-call cap, execnode/games/faucet.POST_MAX) goes as numbered chunks.
+POST_MAX_RAW = 100 * RAW
+
+
+def payout_key(ident: str, chunk: int) -> int:
+    """The faucet's payout key for chunk `chunk` of the payout named `ident` (e.g. "post|<addr>|<post keys>"): 62 bits of
+    blake2b — the same ident always gives the same key, so it can only ever be paid once."""
+    h = hashlib.blake2b(f"nado-pay-per-post|{ident}|{int(chunk)}".encode(), digest_size=8).digest()
+    return int.from_bytes(h, "big") >> 2
+
+
+def chunks_of(raw: int):
+    """`raw` as amounts of at most POST_MAX_RAW, in order."""
+    out, left = [], int(raw)
+    while left > 0:
+        out.append(min(left, POST_MAX_RAW))
+        left -= out[-1]
+    return out
+
+
 WEEK_S = 7 * 86400
 DAY_S = 86400
 # THE SIGNED SUBMISSION, word for word: the wallet signs the bytes of this text with the account's key. `at` keeps a
@@ -323,33 +347,38 @@ class Book:
         """Verified posts past their hold, unpaid — to be re-read and paid."""
         return [r for r in self.s["subs"].values() if r["status"] == "verified" and now - r["verified_at"] >= self.cfg["hold_s"]]
 
-    def mark_paid(self, recs, txid, now, height=None):
+    def _payout(self, kind, to, raw, chunks, now, height, **extra):
+        p = dict({"kind": kind, "at": int(now), "to": to, "raw": int(raw), "height": height, "chunks": chunks}, **extra)
+        self.s["payouts"].append(p)
+        return p
+
+    def mark_paid(self, recs, chunks, now, height=None):
+        """The posts in `recs` were sent as faucet calls `chunks` ([{key, amount, txid}]) at `height`."""
         with self.lock:
             for r in recs:
-                r["status"], r["txid"] = "paid", txid
+                r["status"], r["txid"] = "paid", (chunks[0]["txid"] if chunks else "")
                 self.s["first_paid"].setdefault(r["address"], {"at": int(now), "height": height})
-            self.s["payouts"].append({"kind": "post", "txid": txid, "at": int(now), "to": recs[0]["address"], "height": height,
-                                      "raw": sum(r["reward_raw"] for r in recs), "keys": [r["key"] for r in recs]})
+            self._payout("post", recs[0]["address"], sum(r["reward_raw"] for r in recs), chunks, now, height, keys=[r["key"] for r in recs])
             self.save()
 
     def unconfirmed(self, tip, settle=60):
-        """Payouts whose landing window is over (sent at `height`, a transfer lands by height + 40) and that are not yet
-        confirmed on chain — to be looked up; a missing one goes back to verified (reconcile)."""
-        return [p for p in self.s["payouts"] if p["kind"] == "post" and not p.get("confirmed") and p.get("height") is not None
-                and tip >= int(p["height"]) + settle]
+        """Payouts not yet confirmed whose calls' landing window is over (sent at `height`, a call lands by height + 25) —
+        each chunk is then looked up with faucet.post_paid (reconcile)."""
+        return [p for p in self.s["payouts"] if not p.get("confirmed") and p.get("height") is not None and tip >= int(p["height"]) + settle]
 
-    def reconcile(self, payout, landed):
-        """`landed`: the payout's txid is on chain. If not, its posts are payable again (the original can no longer land)."""
+    def reconcile(self, payout, paid, tip):
+        """`paid`: {chunk key: faucet.post_paid(key) == 1}. All paid -> confirmed. Otherwise returns the unpaid chunks,
+        to be sent again WITH THE SAME KEYS (the contract pays a key once, so a late original and its resend cannot both
+        pay); the payout's height moves to `tip` so it is looked up again after the new window."""
         with self.lock:
-            if landed:
+            unpaid = [c for c in payout["chunks"] if not paid.get(c["key"])]
+            if not unpaid:
                 payout["confirmed"] = True
             else:
-                payout["confirmed"] = "lost"
-                for k in payout["keys"]:
-                    r = self.s["subs"].get(k)
-                    if r and r["status"] == "paid" and r["txid"] == payout["txid"]:
-                        r["status"], r["txid"] = "verified", ""
+                payout["height"] = int(tip)
+                payout["resends"] = int(payout.get("resends", 0)) + 1
             self.save()
+            return unpaid
 
     def mark_gone(self, rec):
         with self.lock:
@@ -397,11 +426,12 @@ class Book:
         weeks = {week_of(r["verified_at"]) for r in self.s["subs"].values() if r["status"] == "paid"}
         return sorted(w for w in weeks if w < cur and w not in self.s["weeks_paid"])
 
-    def mark_week(self, week, payouts, now):
+    def mark_week(self, week, payouts, now, height=None):
+        """`payouts`: [(addr, raw, chunks)] sent for closed `week`'s bonus."""
         with self.lock:
             self.s["weeks_paid"].append(week)
-            for addr, raw, txid in payouts:
-                self.s["payouts"].append({"kind": "bonus", "txid": txid, "at": int(now), "to": addr, "raw": raw, "week": week})
+            for addr, raw, chunks in payouts:
+                self._payout("bonus", addr, raw, chunks, now, height, week=week)
             self.save()
 
     # -- the referral tie-in ----------------------------------------------------------------------------------------------
@@ -427,12 +457,11 @@ class Book:
             out.append(a)
         return out
 
-    def mark_ref(self, poster, referred_addrs, txid, now):
+    def mark_ref(self, poster, referred_addrs, chunks, now, height=None):
         with self.lock:
             for a in referred_addrs:
                 self.s["ref_paid"][a] = poster
-            self.s["payouts"].append({"kind": "ref", "txid": txid, "at": int(now), "to": poster,
-                                      "raw": self.cfg["ref_bonus_raw"] * len(referred_addrs), "referred": list(referred_addrs)})
+            self._payout("ref", poster, self.cfg["ref_bonus_raw"] * len(referred_addrs), chunks, now, height, referred=list(referred_addrs))
             self.save()
 
     # -- what the wallet shows ----------------------------------------------------------------------------------------------
@@ -440,6 +469,6 @@ class Book:
         return sorted((dict(r) for r in self.s["subs"].values() if r["address"] == address), key=lambda r: -r["at"])
 
     def totals(self):
-        paid = sum(p["raw"] for p in self.s["payouts"] if p.get("confirmed") != "lost")
+        paid = sum(p["raw"] for p in self.s["payouts"])
         return {"paid_raw": paid, "posts_paid": sum(1 for r in self.s["subs"].values() if r["status"] == "paid"),
                 "people": len({r["address"] for r in self.s["subs"].values() if r["status"] == "paid"})}

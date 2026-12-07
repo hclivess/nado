@@ -49,7 +49,7 @@ const MINE = () => ({ result: true, address: WALLET.address, code: CODE, today: 
   { key: "telegram:mychan/12", platform: "telegram", url: "https://t.me/mychan/12", status: "paid", reward_raw: 10_000_000_000, reason: "" },
   { key: "bluesky:me/3abcdefgh", platform: "bluesky", url: "https://bsky.app/profile/me/post/3abcdefgh", status: "refused", reason: "nocode", reward_raw: 0 }] : [] });
 function answer(u) {
-  if (/\/posts\/info/.test(u)) return { result: true, pool_address: "f".repeat(50), pool_balance_raw: 4_200_000_000_000, reward_raw: 10_000_000_000,
+  if (/\/posts\/info/.test(u)) return { result: true, pool_address: "faucet", judge_address: "f".repeat(50), judge_fee_raw: 100_000_000, pool_balance_raw: 4_200_000_000_000, reward_raw: 10_000_000_000,
     daily_cap: 3, bonus_share_bps: 1000, bonus_top: 10, ref_bonus_raw: 50_000_000_000, hold_s: 3600, platforms: ["bluesky", "telegram"],
     totals: { paid_raw: 120_000_000_000, posts_paid: 12, people: 5 }, week: 2976, message: "NADO pay-per-post\naddress: {address}\nurl: {url}\nat: {at}" };
   if (/\/posts\/mine/.test(u)) return MINE();
@@ -149,6 +149,7 @@ try {
     assert((await text("#earnCode")) === CODE, "code: " + (await text("#earnCode")));
     const deal = await text("#earnDeal");
     assert(/1 NADO a post/.test(deal) && /up to 3 a day/.test(deal) && /top 10/.test(deal) && /5 NADO more/.test(deal), "deal: " + deal);
+    assert(/faucet/.test(await text("#earnLands")) && /Playable/.test(await text("#earnLands")), "where payouts land: " + (await text("#earnLands")));
     const post = await evl(`document.getElementById("earnText").value`);
     assert(post.includes(CODE) && /NADO/.test(post) && /https:\/\//.test(post), "ready post: " + post);
   });
