@@ -6491,8 +6491,12 @@ async function doAliasOp(op) {
     }
     if (!validateAddress(to)) { setMsg("aliasMsg", i18("alias.xferTarget", "Transfer target must be a valid address or a registered alias."), "err"); return; }
   }
-  const fee = op === "register" ? ALIAS_REGISTRATION_FEE : await currentFeeRaw();
+  // from ALIAS_MARKET_HEIGHT a new name needs a registered identity and the 1 NADO fee (names are sellable: issue #221)
+  const fee = op === "register" ? (aliasMarketLive() ? Number(P.ALIAS_REGISTRATION_FEE_V2) : ALIAS_REGISTRATION_FEE) : await currentFeeRaw();
   const acc = await getAccount(state.wallet.address);
+  if (op === "register" && aliasMarketLive() && Number((acc && acc.registered) || 0) !== 1) {
+    setMsg("aliasMsg", i18("alias.needIdentity", "Only a registered identity can claim a new name — register this device first (Mine tab)."), "err"); return;
+  }
   const balance = BigInt((acc && acc.balance) || 0);
   if (BigInt(fee) > balance) { setMsg("aliasMsg", `Insufficient balance for the ${rawToNado(fee)} NADO fee.`, "err"); return; }
   const data = op === "transfer" ? { op, name, to } : { op, name };
@@ -6513,12 +6517,79 @@ async function doAliasOp(op) {
 }
 async function loadMyAliases() {
   if (!state.wallet) return;
+  let names = [];
   try {
     const r = await fetch(relayBase() + "/get_aliases_of?address=" + encodeURIComponent(state.wallet.address), { cache: "no-store" });
     const d = await r.json();
-    const names = (d && d.aliases) || [];
+    names = (d && d.aliases) || [];
     $("myAliases").textContent = names.length ? names.join(", ") : "none yet";
   } catch { $("myAliases").textContent = "—"; }
+  loadAliasMarket(names).catch(() => {});
+}
+
+/* THE ALIAS MARKET (issue #221; ops/alias_ops list / delist / buy, live from ALIAS_MARKET_HEIGHT). Your names, each with
+ * Sell… or its price and Stop selling; and every name for sale, with Buy. A buy sends exactly the listed price — the node
+ * refuses any other — and the coins and the name change hands in that one transaction. Rows are built as DOM nodes:
+ * names come from the chain. */
+function aliasMarketLive() {
+  const h = Number(P.ALIAS_MARKET_HEIGHT);
+  return Number.isFinite(h) && state.latest != null && state.latest >= h;
+}
+function _aliasRow(name, info, buttons) {
+  const row = document.createElement("div"); row.className = "ex-row";
+  const left = document.createElement("div");
+  const b = document.createElement("b"); b.className = "mono"; b.textContent = name; left.append(b);
+  if (info) { const sp = document.createElement("span"); sp.className = "faint"; sp.textContent = " · " + info; left.append(sp); }
+  const right = document.createElement("div"); right.style.textAlign = "right";
+  for (const [label, fn, accent] of buttons) {
+    const btn = document.createElement("button"); btn.textContent = label; if (accent) btn.className = "accent";
+    btn.onclick = () => fn().catch((e) => setMsg("aliasMsg", i18("msg.aliasFailed", "Alias op failed:") + " " + e.message, "err"));
+    right.append(btn);
+  }
+  row.append(left, right);
+  return row;
+}
+async function loadAliasMarket(myNames) {
+  const box = $("aliasMarketBox");
+  if (!box) return;
+  box.classList.toggle("hidden", !aliasMarketLive());
+  if (!aliasMarketLive()) return;
+  const d = await (await fetch(relayBase() + "/alias_listings", { cache: "no-store" })).json();
+  const listings = (d && d.listings) || [];
+  const price = Object.fromEntries(listings.map((l) => [l.name, l]));
+  const me = state.wallet && state.wallet.address;
+  $("aliasMineList").replaceChildren(...(myNames || []).map((n) => price[n]
+    ? _aliasRow(n, i18("alias.forSale", "for sale at {p} NADO", { p: rawToNado(BigInt(price[n].price)) }),
+        [[i18("alias.stopSelling", "Stop selling"), () => aliasMarketOp("delist", n)]])
+    : _aliasRow(n, "", [[i18("alias.sell", "Sell…"), () => aliasMarketOp("list", n)]])));
+  const rows = listings.filter((l) => l.seller !== me).map((l) => _aliasRow(l.name, rawToNado(BigInt(l.price)) + " NADO · " + exShort(l.seller, 10),
+    [[i18("alias.buy", "Buy"), () => aliasMarketOp("buy", l.name, BigInt(l.price), l.seller), true]]));
+  if (!rows.length) { const e = document.createElement("div"); e.className = "faint"; e.textContent = i18("alias.marketEmpty", "No names for sale right now."); rows.push(e); }
+  $("aliasMarketList").replaceChildren(...rows);
+}
+async function aliasMarketOp(op, name, price, seller) {
+  if (op === "list") {
+    const entered = await uiPrompt({ title: i18("alias.pricePrompt", "Asking price for {name} (NADO)", { name }), placeholder: "10" });
+    if (entered == null) return;
+    try { price = nadoToRaw(String(entered).trim()); } catch (e) { price = 0n; }
+    if (!(price > 0n)) { setMsg("aliasMsg", i18("alias.priceBad", "Enter a price above zero."), "err"); return; }
+  }
+  const fee = await currentFeeRaw();                    // a Number, as every signed body carries it
+  const acc = await getAccount(state.wallet.address);
+  const need = BigInt(fee) + (op === "buy" ? price : 0n);
+  if (need > BigInt((acc && acc.balance) || 0)) {
+    setMsg("aliasMsg", i18("alias.noFunds", "Not enough NADO: {n} needed (price + fee).", { n: rawToNado(need) }), "err"); return;
+  }
+  const title = { list: i18("dlg.aliasList", "Sell alias"), delist: i18("dlg.aliasDelist", "Stop selling alias"), buy: i18("dlg.aliasBuy", "Buy alias") }[op];
+  const rows = [{ k: i18("dlg.aliasName", "Alias"), v: name }];
+  if (op !== "delist") rows.push({ k: i18("dlg.price", "Price"), v: rawToNado(price) + " NADO" });
+  if (op === "buy") rows.push({ k: i18("dlg.seller", "Seller"), v: seller });
+  rows.push({ k: i18("dlg.fee", "Network fee"), v: rawToNado(BigInt(fee)) + " NADO" });
+  if (!await uiConfirm({ title, rows })) { setMsg("aliasMsg", i18("msg.cancelled", "Cancelled."), null); return; }
+  const data = op === "delist" ? { op, name } : { op, name, price: Number(price) };
+  if (op !== "delist" && BigInt(data.price) !== price) throw new Error("price too large");   // (beyond 2^53: refuse, never round)
+  const tx = buildTransferTx(state.wallet, "alias", op === "buy" ? price : 0n, fee, await nextTargetBlock(), data, nowSeconds(), !pubkeyEstablished(acc));
+  if (await submitAndReport(tx, "Alias " + op, "aliasMsg")) setTimeout(() => loadMyAliases(), 8000);
 }
 
 /* ----------------------------------------------------------------------------------------------

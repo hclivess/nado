@@ -855,6 +855,13 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </div>
     <div id="aliasMsg" class="small mt"></div>
     <div class="small faint mt" data-i18n="alias.your">Your aliases: <span id="myAliases" class="mono">—</span></div>
+    <!-- THE ALIAS MARKET (issue #221, from ALIAS_MARKET_HEIGHT): sell your names, buy listed ones; shown once live -->
+    <div id="aliasMarketBox" class="mt hidden">
+      <p class="small dim" data-i18n="alias.marketIntro">Names can be bought and sold. List one of yours at a price, or buy a listed name: the coins and the name change hands in one transaction. A listed name keeps working until it is sold. Registering a new name needs a registered identity and costs 1 NADO.</p>
+      <div id="aliasMineList"></div>
+      <h3 class="mt" data-i18n="alias.market">Names for sale</h3>
+      <div id="aliasMarketList" class="small"></div>
+    </div>
   </div>
 
   <!-- BOND / UNBOND -->

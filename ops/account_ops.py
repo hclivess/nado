@@ -246,11 +246,15 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
                 kv_ops.reveal_put(r["target_epoch"], r["secret"])
         return
 
-    # --- ALIAS op (register / transfer / unregister): change the registry, destroy the fee, no transfer ---
+    # --- ALIAS op (register / transfer / unregister / list / delist): change the registry, destroy the fee. A BUY
+    # (ALIAS_MARKET_HEIGHT) also pays its amount — exactly the listing's price, checked at validation — to the seller
+    # apply_alias names, in the same tx that hands over the name (its revert returns the seller from the journal). ---
     if recipient == "alias":
         from ops import alias_ops
-        alias_ops.apply_alias(transaction, sender=sender, logger=logger, revert=revert)
-        change_balance(address=sender, amount=-fee, logger=logger, revert=revert)
+        seller = alias_ops.apply_alias(transaction, sender=sender, logger=logger, revert=revert)
+        change_balance(address=sender, amount=-(fee + amount), logger=logger, revert=revert)
+        if seller is not None:
+            change_balance(address=seller, amount=amount, logger=logger, revert=revert)
         return
 
     # --- DATA-AVAILABILITY blob (execution-layer Phase 1): L1 orders + stores the opaque payload and

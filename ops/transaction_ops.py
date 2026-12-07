@@ -1498,13 +1498,16 @@ def construct_xmsg_tx(keydict, from_ns, to_ns, message, proof, max_block):
     return tx
 
 
-def construct_alias_tx(keydict, op, name, max_block, fee, to=None):
-    """Build a SIGNED alias op tx (op in {"register","transfer","unregister"}); recipient is the reserved
-    name "alias" and the operation rides in `data`. `to` is the new owner for a transfer. amount is 0."""
+def construct_alias_tx(keydict, op, name, max_block, fee, to=None, price=None):
+    """Build a SIGNED alias op tx (op in {"register","transfer","unregister","list","delist","buy"}); recipient is the
+    reserved name "alias" and the operation rides in `data`. `to` is the new owner for a transfer; `price` (raw) the
+    asking price for a list or the agreed price for a buy, whose amount IS that price (every other op's amount is 0)."""
     data = {"op": op, "name": name}
     if op == "transfer":
         data["to"] = to
-    tx = {"sender": keydict["address"], "recipient": "alias", "amount": 0,
+    if op in ("list", "buy"):
+        data["price"] = int(price)
+    tx = {"sender": keydict["address"], "recipient": "alias", "amount": int(price) if op == "buy" else 0,
           "timestamp": get_timestamp_seconds(), "data": data,
           "nonce": create_nonce(), "public_key": keydict["public_key"],
           "max_block": int(max_block), "chain_id": CHAIN_ID, "fee": int(fee)}
@@ -2218,7 +2221,7 @@ def validate_transaction(transaction, logger, block_height, deep=False):
     elif recipient == "auth":
         _validate_auth(transaction, block_height)
     elif recipient == "alias":
-        _validate_alias(transaction)
+        _validate_alias(transaction, block_height)
     elif recipient == "blob":
         _validate_blob(transaction, block_height)
     elif recipient == "settle":
@@ -2685,10 +2688,11 @@ def _validate_auth(transaction, block_height):
     auth_ops.validate_auth_tx(transaction, block_height, auth_ops.verify_entries(transaction, transaction["sender"], _cfg))
 
 
-def _validate_alias(transaction):
-    # ALIAS op (register / transfer / unregister): validate the op, name, ownership + fee floor.
+def _validate_alias(transaction, block_height):
+    # ALIAS op (register / transfer / unregister; list / delist / buy from ALIAS_MARKET_HEIGHT): the op, name, ownership,
+    # price and fee floor — at the block's own height, so history replays under the rules it was made under.
     from ops import alias_ops
-    alias_ops.validate_alias_op(transaction)
+    alias_ops.validate_alias_op(transaction, block_height)
 
 
 def _validate_blob(transaction, block_height):
@@ -3732,12 +3736,13 @@ def unindex_transactions(block, logger, block_height):
     body is already txid-sorted, so this is a no-op reorder in practice, but re-sorting makes the symmetry
     exact and robust to any body that was persisted unsorted) and walk it backwards."""
     for transaction in reversed(sort_transaction_pool(block["block_transactions"])):
+        _seller = _alias_buy_seller(transaction)          # BEFORE the revert consumes the journal row it reads
         reflect_transaction(transaction=transaction,
                             revert=True,
                             logger=logger,
                             block_height=block_height)
         from ops import alias_ops
-        _recip = alias_ops.resolve_alias(transaction["recipient"]) or transaction["recipient"]
+        _recip = _seller or alias_ops.resolve_alias(transaction["recipient"]) or transaction["recipient"]
         kv_ops.tx_index_del(txid=transaction["txid"],
                             block_number=block_height,
                             sender=transaction["sender"],
@@ -3753,6 +3758,15 @@ def unindex_transactions(block, logger, block_height):
         # deletes nothing, because such an apply set nothing. (Re-applies reverted-at-reroll 942f41f1.)
         if transaction.get("public_key") and kv_ops.pubkey_revert_pop(transaction["txid"]):
             kv_ops.account_del_field(transaction["sender"], "public_key")
+
+
+def _alias_buy_seller(transaction):
+    """The seller an alias BUY paid (its journaled listing), so the sale is filed in the SELLER's history as the coins
+    are — or None for anything else. Read while the journal row exists: after the apply, before the revert."""
+    if transaction.get("recipient") != "alias" or (transaction.get("data") or {}).get("op") != "buy":
+        return None
+    prior = kv_ops.alias_list_revert_get(transaction["txid"])
+    return prior[0] if prior else None
 
 
 def index_transactions(block, sorted_transactions, logger):
@@ -3774,7 +3788,7 @@ def index_transactions(block, sorted_transactions, logger):
         # reflect_transaction actually credited the coins — otherwise a send-to-alias is filed under the
         # alias STRING and never appears in the recipient's own transaction history.
         from ops import alias_ops
-        _recip = alias_ops.resolve_alias(transaction["recipient"]) or transaction["recipient"]
+        _recip = _alias_buy_seller(transaction) or alias_ops.resolve_alias(transaction["recipient"]) or transaction["recipient"]
         kv_ops.tx_index_put(txid=transaction["txid"],
                             block_number=block_height,
                             sender=transaction["sender"],

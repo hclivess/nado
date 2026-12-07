@@ -2686,10 +2686,22 @@ async def unshield_claimed(request):
 async def resolve_alias(request):
     """GET /resolve_alias?name=: alias -> owner address; input is lowercased (registry names are
     all-lowercase) and owner is null when unregistered."""
-    from ops import alias_ops
+    from ops import alias_ops, kv_ops
     name = _q(request, "name", "").strip().lower()   # registry names are all-lowercase
     owner = await asyncio.to_thread(alias_ops.resolve_alias, name)
-    return _resp({"name": name, "owner": owner})   # owner is None when the alias is unregistered
+    listing = await asyncio.to_thread(kv_ops.alias_listing_get, name) if owner else None
+    # owner is None when the alias is unregistered; `price` (raw) while it is for sale on the alias market (#221)
+    return _resp({"name": name, "owner": owner, "price": int(listing[1]) if listing else None})
+
+
+async def alias_listings(request):
+    """GET /alias_listings: every name for sale on the alias market (issue #221) — [{name, seller, price}] by name, at
+    most 500. A listing lives only while its seller owns the name (kv_ops alias_listings)."""
+    if _rate_limited(request, 120):
+        return _RL()
+    from ops import kv_ops
+    rows = await asyncio.to_thread(kv_ops.alias_listings, 500)
+    return _resp({"listings": [{"name": n, "seller": a, "price": p} for n, a, p in rows]})
 
 
 async def suggest(request):
@@ -3547,6 +3559,7 @@ async def make_app(port):
         web.get("/get_settled", get_settled),
         web.get("/unshield_claimed", unshield_claimed),
         web.get("/resolve_alias", resolve_alias),
+        web.get("/alias_listings", alias_listings),
         web.get("/suggest", suggest),
         web.get("/msig_address", msig_address),
         web.get("/get_htlc", get_htlc),

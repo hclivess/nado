@@ -21,7 +21,12 @@
   "dlg.selfAddr": "your address (self)",
   "dlg.selfWarn": "This is your OWN address.",
   "dlg.sendTitle": "Confirm transfer",
-  "dlg.to": "To"
+  "dlg.to": "To",
+  "dlg.aliasList": "Sell alias",
+  "dlg.aliasDelist": "Stop selling alias",
+  "dlg.aliasBuy": "Buy alias",
+  "dlg.price": "Price",
+  "dlg.seller": "Seller"
  },
  "cs": {
   "dlg.aliasName": "Alias",
@@ -45,7 +50,12 @@
   "dlg.selfAddr": "vaše adresa (sami sobě)",
   "dlg.selfWarn": "Toto je VAŠE vlastní adresa.",
   "dlg.sendTitle": "Potvrdit převod",
-  "dlg.to": "Komu"
+  "dlg.to": "Komu",
+  "dlg.aliasList": "Prodat alias",
+  "dlg.aliasDelist": "Stáhnout alias z prodeje",
+  "dlg.aliasBuy": "Koupit alias",
+  "dlg.price": "Cena",
+  "dlg.seller": "Prodávající"
  },
  "es": {
   "dlg.aliasName": "Alias",
@@ -69,7 +79,12 @@
   "dlg.selfAddr": "tu dirección (a ti mismo)",
   "dlg.selfWarn": "Esta es TU propia dirección.",
   "dlg.sendTitle": "Confirmar transferencia",
-  "dlg.to": "Para"
+  "dlg.to": "Para",
+  "dlg.aliasList": "Vender alias",
+  "dlg.aliasDelist": "Retirar alias de la venta",
+  "dlg.aliasBuy": "Comprar alias",
+  "dlg.price": "Precio",
+  "dlg.seller": "Vendedor"
  },
  "pt": {
   "dlg.aliasName": "Alias",
@@ -93,7 +108,12 @@
   "dlg.selfAddr": "o seu endereço (a si próprio)",
   "dlg.selfWarn": "Este é o SEU próprio endereço.",
   "dlg.sendTitle": "Confirmar transferência",
-  "dlg.to": "Para"
+  "dlg.to": "Para",
+  "dlg.aliasList": "Vender alias",
+  "dlg.aliasDelist": "Retirar alias da venda",
+  "dlg.aliasBuy": "Comprar alias",
+  "dlg.price": "Preço",
+  "dlg.seller": "Vendedor"
  },
  "fr": {
   "dlg.aliasName": "Alias",
@@ -117,7 +137,12 @@
   "dlg.selfAddr": "votre adresse (vous-même)",
   "dlg.selfWarn": "Ceci est VOTRE propre adresse.",
   "dlg.sendTitle": "Confirmer le transfert",
-  "dlg.to": "À"
+  "dlg.to": "À",
+  "dlg.aliasList": "Vendre l'alias",
+  "dlg.aliasDelist": "Retirer l'alias de la vente",
+  "dlg.aliasBuy": "Acheter l'alias",
+  "dlg.price": "Prix",
+  "dlg.seller": "Vendeur"
  },
  "de": {
   "dlg.aliasName": "Alias",
@@ -141,7 +166,12 @@
   "dlg.selfAddr": "deine Adresse (an dich selbst)",
   "dlg.selfWarn": "Das ist DEINE eigene Adresse.",
   "dlg.sendTitle": "Überweisung bestätigen",
-  "dlg.to": "An"
+  "dlg.to": "An",
+  "dlg.aliasList": "Alias verkaufen",
+  "dlg.aliasDelist": "Alias nicht mehr verkaufen",
+  "dlg.aliasBuy": "Alias kaufen",
+  "dlg.price": "Preis",
+  "dlg.seller": "Verkäufer"
  },
  "it": {
   "dlg.aliasName": "Alias",
@@ -165,7 +195,12 @@
   "dlg.selfAddr": "il tuo indirizzo (a te stesso)",
   "dlg.selfWarn": "Questo è il TUO stesso indirizzo.",
   "dlg.sendTitle": "Conferma trasferimento",
-  "dlg.to": "A"
+  "dlg.to": "A",
+  "dlg.aliasList": "Vendi alias",
+  "dlg.aliasDelist": "Ritira alias dalla vendita",
+  "dlg.aliasBuy": "Compra alias",
+  "dlg.price": "Prezzo",
+  "dlg.seller": "Venditore"
  },
  "ru": {
   "dlg.aliasName": "Алиас",
@@ -189,7 +224,12 @@
   "dlg.selfAddr": "ваш адрес (самому себе)",
   "dlg.selfWarn": "Это ВАШ собственный адрес.",
   "dlg.sendTitle": "Подтвердите перевод",
-  "dlg.to": "Кому"
+  "dlg.to": "Кому",
+  "dlg.aliasList": "Продать алиас",
+  "dlg.aliasDelist": "Снять алиас с продажи",
+  "dlg.aliasBuy": "Купить алиас",
+  "dlg.price": "Цена",
+  "dlg.seller": "Продавец"
  },
  "zh": {
   "dlg.aliasName": "别名",
@@ -213,7 +253,12 @@
   "dlg.selfAddr": "你的地址（给自己）",
   "dlg.selfWarn": "这是你自己的地址。",
   "dlg.sendTitle": "确认转账",
-  "dlg.to": "收款方"
+  "dlg.to": "收款方",
+  "dlg.aliasList": "出售别名",
+  "dlg.aliasDelist": "停止出售别名",
+  "dlg.aliasBuy": "购买别名",
+  "dlg.price": "价格",
+  "dlg.seller": "卖家"
  },
  "ja": {
   "dlg.aliasName": "エイリアス",
@@ -237,7 +282,12 @@
   "dlg.selfAddr": "自分のアドレス（自分宛て）",
   "dlg.selfWarn": "これはあなた自身のアドレスです。",
   "dlg.sendTitle": "送金を確認",
-  "dlg.to": "送金先"
+  "dlg.to": "送金先",
+  "dlg.aliasList": "エイリアスを売る",
+  "dlg.aliasDelist": "エイリアスの出品を取り消す",
+  "dlg.aliasBuy": "エイリアスを購入",
+  "dlg.price": "価格",
+  "dlg.seller": "販売者"
  },
  "ko": {
   "dlg.aliasName": "별칭",
@@ -261,7 +311,12 @@
   "dlg.selfAddr": "내 주소 (자신에게)",
   "dlg.selfWarn": "본인의 주소입니다.",
   "dlg.sendTitle": "송금 확인",
-  "dlg.to": "받는 사람"
+  "dlg.to": "받는 사람",
+  "dlg.aliasList": "별칭 판매",
+  "dlg.aliasDelist": "별칭 판매 중지",
+  "dlg.aliasBuy": "별칭 구매",
+  "dlg.price": "가격",
+  "dlg.seller": "판매자"
  },
  "ar": {
   "dlg.aliasName": "الاسم المستعار",
@@ -285,7 +340,12 @@
   "dlg.selfAddr": "عنوانك (إلى نفسك)",
   "dlg.selfWarn": "هذا عنوانك الخاص.",
   "dlg.sendTitle": "تأكيد التحويل",
-  "dlg.to": "إلى"
+  "dlg.to": "إلى",
+  "dlg.aliasList": "بيع الاسم المستعار",
+  "dlg.aliasDelist": "إيقاف بيع الاسم المستعار",
+  "dlg.aliasBuy": "شراء الاسم المستعار",
+  "dlg.price": "السعر",
+  "dlg.seller": "البائع"
  },
  "hi": {
   "dlg.aliasName": "उपनाम",
@@ -309,7 +369,12 @@
   "dlg.selfAddr": "आपका पता (स्वयं को)",
   "dlg.selfWarn": "यह आपका अपना पता है।",
   "dlg.sendTitle": "स्थानांतरण की पुष्टि करें",
-  "dlg.to": "किसे"
+  "dlg.to": "किसे",
+  "dlg.aliasList": "उपनाम बेचें",
+  "dlg.aliasDelist": "उपनाम की बिक्री रोकें",
+  "dlg.aliasBuy": "उपनाम खरीदें",
+  "dlg.price": "कीमत",
+  "dlg.seller": "विक्रेता"
  },
  "tr": {
   "dlg.aliasName": "Takma ad",
@@ -333,7 +398,12 @@
   "dlg.selfAddr": "kendi adresiniz (kendinize)",
   "dlg.selfWarn": "Bu SİZİN kendi adresiniz.",
   "dlg.sendTitle": "Transferi onayla",
-  "dlg.to": "Alıcı"
+  "dlg.to": "Alıcı",
+  "dlg.aliasList": "Takma adı sat",
+  "dlg.aliasDelist": "Takma adı satıştan kaldır",
+  "dlg.aliasBuy": "Takma adı satın al",
+  "dlg.price": "Fiyat",
+  "dlg.seller": "Satıcı"
  },
  "id": {
   "dlg.aliasName": "Alias",
@@ -357,7 +427,12 @@
   "dlg.selfAddr": "alamat Anda (ke diri sendiri)",
   "dlg.selfWarn": "Ini alamat Anda sendiri.",
   "dlg.sendTitle": "Konfirmasi transfer",
-  "dlg.to": "Kepada"
+  "dlg.to": "Kepada",
+  "dlg.aliasList": "Jual alias",
+  "dlg.aliasDelist": "Berhenti menjual alias",
+  "dlg.aliasBuy": "Beli alias",
+  "dlg.price": "Harga",
+  "dlg.seller": "Penjual"
  },
  "vi": {
   "dlg.aliasName": "Bí danh",
@@ -381,7 +456,12 @@
   "dlg.selfAddr": "địa chỉ của bạn (cho chính mình)",
   "dlg.selfWarn": "Đây là địa chỉ của chính bạn.",
   "dlg.sendTitle": "Xác nhận chuyển",
-  "dlg.to": "Đến"
+  "dlg.to": "Đến",
+  "dlg.aliasList": "Bán bí danh",
+  "dlg.aliasDelist": "Ngừng bán bí danh",
+  "dlg.aliasBuy": "Mua bí danh",
+  "dlg.price": "Giá",
+  "dlg.seller": "Người bán"
  },
  "pl": {
   "dlg.aliasName": "Alias",
@@ -405,6 +485,11 @@
   "dlg.selfAddr": "twój adres (ty)",
   "dlg.selfWarn": "To jest TWÓJ WŁASNY adres.",
   "dlg.sendTitle": "Potwierdź przelew",
-  "dlg.to": "Do"
+  "dlg.to": "Do",
+  "dlg.aliasList": "Sprzedaj alias",
+  "dlg.aliasDelist": "Wycofaj alias ze sprzedaży",
+  "dlg.aliasBuy": "Kup alias",
+  "dlg.price": "Cena",
+  "dlg.seller": "Sprzedawca"
  }
 }

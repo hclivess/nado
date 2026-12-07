@@ -1720,6 +1720,8 @@ def split_open_block_reward(reward: int):
 #                                    offered scheme registers, bonds, does its duties and keeps a messaging key, and every
 #                                    off-transaction key check verifies under the key's own scheme — "EVERY SCHEME FOR
 #                                    EVERY SURFACE")
+#                                    ALIAS_MARKET_HEIGHT (585180, L1 height = epoch 9753; -> 1: alias names are listed, delisted and bought on L1,
+#                                    and registering one needs a registered identity and 1 NADO — "THE ALIAS MARKET")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2428,6 +2430,24 @@ def sig_everywhere(height) -> bool:
     return height is None or int(height) >= SIG_EVERYWHERE_HEIGHT
 
 
+# THE ALIAS MARKET (operator 2026-12-07, issue #221: "aliases should follow nft standards and be dex tradeable" -> after the
+# research, "L1 marketplace only" + "registered identity + higher fee"). From this L1 height, three more alias ops: the
+# owner LISTS a name at a price (raw) or DELISTS it, and anyone BUYS a listed name by sending exactly that price — the coins
+# go to the seller and the name to the buyer in the one tx. A name keeps resolving while listed; any change of owner
+# deletes its listing (kv_ops alias_listings, journaled in alias_list_revert). And REGISTERING a name needs a registered
+# identity and ALIAS_REGISTRATION_FEE_V2 (names are sellable now, so cheap squatting would pay). Existing names are kept.
+# Below the height the three ops do not exist and registration is as before, so history replays.
+# tests/test_the_alias_market_sells_a_name_once_at_its_price_and_rolls_back_exactly.py (both rule sets).
+ALIAS_MARKET_HEIGHT = 585180 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 9753; tip 584563 when set (2026-12-07, ~65 min out at 6.32 s/block)
+ALIAS_REGISTRATION_FEE_V2 = 10_000_000_000      # 1 NADO from ALIAS_MARKET_HEIGHT (operator: "registered identity + higher fee")
+ALIAS_PRICE_MAX = (1 << 62) - 1                 # a listing's price is a positive int below 2^62 raw
+
+
+def alias_market_live(height) -> bool:
+    """The alias market and the anti-squat registration rules apply at `height` (None = judged under the rule)."""
+    return height is None or int(height) >= ALIAS_MARKET_HEIGHT
+
+
 # MULTISIG MEMBERS AND AUTH KEYS OF EVERY OFFERED SCHEME (operator 2026-11-04: "extend it to multisig and auth"). From this
 # L1 height a signature ENTRY (a multisig member's, or an auth-configured account's) may carry `alg` — absent = ML-DSA-44,
 # its only spelling — and is sized, priced and verified by it; an auth config's key may be [alg, pubkey] (an ML-DSA-44
@@ -2934,7 +2954,7 @@ CLIENT_EXPORTS = (
     "BOND_UNLOCK_DELAY", "B_MIN", "FIDELITY_CAP", "FIDELITY_MIN_GAP_EPOCHS",
     "TREASURY_BPS", "OPEN_TIP_BPS", "BONDED_DIVIDEND_BPS",
     "BASE_SUBSIDY", "BOND_ELASTIC_MULT_BPS",
-    "ALIAS_REGISTRATION_FEE", "AUTO_BOND_MIN_RAW", "AUTO_BOND_DEFAULT_PERCENT",
+    "ALIAS_REGISTRATION_FEE", "ALIAS_REGISTRATION_FEE_V2", "ALIAS_MARKET_HEIGHT", "AUTO_BOND_MIN_RAW", "AUTO_BOND_DEFAULT_PERCENT",
     "INVITE_MIN_TIMELOCK", "INVITE_MAX_TIMELOCK",
     "CHAIN_GENERATION",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)

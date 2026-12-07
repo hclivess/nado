@@ -4744,7 +4744,8 @@ class CoreClient(threading.Thread):
                     if blk:
                         for tx in blk.get("block_transactions") or []:
                             try:
-                                recip = alias_ops.resolve_alias(tx["recipient"]) or tx["recipient"]
+                                from ops.transaction_ops import _alias_buy_seller   # a name's sale: the seller's history
+                                recip = _alias_buy_seller(tx) or alias_ops.resolve_alias(tx["recipient"]) or tx["recipient"]
                                 rows.append((tx["txid"], h, tx["sender"], recip))
                             except Exception:
                                 pass

@@ -63,6 +63,7 @@ DECLARED = {
     "invite_sticker_ui_e2e.mjs": ("tool", "walks the wallet's sticker workflow over CDP (#214): needs chromium and a node serving /static"),
     "invite_card_print_ui_e2e.mjs": ("tool", "walks printing an ordinary invite link's card over CDP (#214): needs chromium and a page serving the tree's /static"),
     "earn_card_ui_e2e.mjs": ("tool", "walks Earn by posting over CDP (#218): needs chromium and a page serving the tree's /static"),
+    "alias_market_ui_e2e.mjs": ("tool", "walks the alias market over CDP (#221) with this tree's wallet served in place: needs chromium"),
     "scheme_switch_ui_e2e.mjs": ("tool", "walks the wallet's signature-scheme switch over CDP (#216): needs chromium and a page serving the tree's /static"),
     "pool_ui_e2e.mjs": ("tool", "drives the Pool page over CDP: needs chromium and a served page"),
     "stormhold_ui_e2e.mjs": ("tool", "drives the live Stormhold page over CDP: needs chromium and the live site"),

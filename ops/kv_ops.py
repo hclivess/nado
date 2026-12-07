@@ -54,7 +54,7 @@ MAP_SIZE = 16 * 1024 * 1024 * 1024
 #   commits           "sender|target_epoch"    -> commitment                                   (RANDAO #7)
 #   reveals           target_epoch(8B BE)      -> secret                            [DUPSORT]  (RANDAO #7)
 #   unbonds           address                  -> msgpack({amount, release_block})         (unbond delay)
-_PLAIN_DBS = ("devbind", "devbind_revert", "accounts", "totals", "block_by_num", "block_by_hash", "tx", "meta", "commits", "unbonds", "hb_revert", "aliases", "htlcs", "bond_since", "bond_since_revert", "treasury_proposals", "msgkey_revert", "pubkey_revert", "block_loc", "gc_revert", "execsum_revert", "attest_memo", "auth_revert", "undo")
+_PLAIN_DBS = ("devbind", "devbind_revert", "accounts", "totals", "block_by_num", "block_by_hash", "tx", "meta", "commits", "unbonds", "hb_revert", "aliases", "htlcs", "bond_since", "bond_since_revert", "treasury_proposals", "msgkey_revert", "pubkey_revert", "block_loc", "gc_revert", "execsum_revert", "attest_memo", "auth_revert", "undo", "alias_listings", "alias_list_revert")
 _DUP_DBS = ("tx_by_sender", "tx_by_recipient", "attestations", "reveals", "settlements", "recerts", "recert_by_epoch", "treasury_votes", "auth_history")
 
 # CONSENSUS STATE a snapshot carries: every sub-DB EXCEPT the block-body + tx HISTORY (explorer-only,
@@ -88,7 +88,11 @@ _HISTORY_DBS = frozenset(("tx", "tx_by_sender", "tx_by_recipient"))
 #               C+1..tip tail replay rebuilds byte-for-byte as it re-incorporates each block. wipe_non_carried_dbs
 #               (all-DBs - SNAPSHOT_DBS) clears any stale residue on re-anchor. So they belong here, not in the root.
 _LOCAL_DBS = frozenset(("block_loc", "gc_revert", "bond_since_revert", "hb_revert", "msgkey_revert",
-                        "pubkey_revert", "execsum_revert", "attest_memo", "auth_revert", "devbind_revert", "undo"))
+                        "pubkey_revert", "execsum_revert", "attest_memo", "auth_revert", "devbind_revert", "undo",
+                        "alias_list_revert"))
+# alias_listings (name -> [seller, price], ALIAS_MARKET_HEIGHT) IS consensus state: in the snapshot and the root. An EMPTY
+# table adds no rows to the root (it is a merkle over rows), so adding it changed no root before the gate's first listing.
+# alias_list_revert is its rollback journal (txid -> the listing a tx overwrote or deleted), node-local like every *_revert.
 # undo — the GENERIC per-block undo log (UNDO LOG below): the prior bytes of every consensus key a block's apply wrote,
 # keyed be8(height). Node-local rollback bookkeeping exactly like the *_revert journals, so never in the root.
 # (pool_revert — the staking-pool journal — was node-local, never in SNAPSHOT_DBS or the state root, and never written
@@ -314,7 +318,7 @@ def get_env(home=None):
         env = lmdb.open(
             path,
             map_size=MAP_SIZE,
-            max_dbs=40,          # headroom over the named sub-DBs (_PLAIN_DBS + _DUP_DBS, now 17)
+            max_dbs=40,          # headroom over the named sub-DBs (_PLAIN_DBS + _DUP_DBS)
             subdir=True,
             readahead=False,     # random point lookups dominate
             writemap=False,      # safe: a full map raises MapFullError (no corruption), per spec
@@ -2083,6 +2087,71 @@ def suggest(q: str, limit: int = 8):
     addrs = accounts_with_prefix(q, limit) if len(q) >= 2 and re.fullmatch(r"[0-9a-f]+", q) else []
     return {"q": q, "aliases": [{"name": n, "address": a} for n, a in names],
             "addresses": [{"address": a, "total": t} for a, t in addrs]}
+
+
+# --- alias MARKET (ALIAS_MARKET_HEIGHT; ops/alias_ops): name -> [seller, price raw]. A listing exists only while its
+# seller owns the name — every ownership change (transfer, unregister, buy) deletes it — so a new owner is never sold at
+# the old owner's price. Rollback restores a deleted/overwritten listing from alias_list_revert (keyed by txid).
+
+def alias_listing_get(name: str):
+    """[seller, price] of the live listing of `name`, or None."""
+    def _do(txn):
+        raw = txn.get(name.encode(), db=_dbs()["alias_listings"])
+        return list(_unpack(raw)) if raw is not None else None
+    return _read(_do)
+
+
+def alias_listing_put(name: str, seller: str, price: int):
+    def _do(txn):
+        txn.put(name.encode(), _pack([seller, int(price)]), db=_dbs()["alias_listings"])
+    _write(_do)
+
+
+def alias_listing_del(name: str):
+    def _do(txn):
+        txn.delete(name.encode(), db=_dbs()["alias_listings"])
+    _write(_do)
+
+
+def alias_listings(limit: int = 500):
+    """[(name, seller, price)] of the live listings, by name (the marketplace's page; bounded)."""
+    def _do(txn):
+        out = []
+        with txn.cursor(db=_dbs()["alias_listings"]) as cur:
+            for k, v in cur:
+                if len(out) >= limit:
+                    break
+                seller, price = _unpack(v)
+                out.append((bytes(k).decode(), seller, int(price)))
+        return out
+    return _read(_do)
+
+
+def alias_list_revert_put(txid: str, prior):
+    """Journal the listing (or None) a tx is about to overwrite or delete, so its rollback restores it exactly."""
+    def _do(txn):
+        txn.put(txid.encode(), _pack([prior]), db=_dbs()["alias_list_revert"])
+    _write(_do)
+
+
+def alias_list_revert_get(txid: str):
+    """The listing a tx journaled (or None), WITHOUT consuming it — the tx index reads a buy's seller from it."""
+    def _do(txn):
+        raw = txn.get(txid.encode(), db=_dbs()["alias_list_revert"])
+        return _unpack(raw)[0] if raw is not None else None
+    return _read(_do)
+
+
+def alias_list_revert_pop(txid: str):
+    """(True, prior listing or None) and DELETE the record, or (False, None) when the tx journaled nothing."""
+    def _do(txn):
+        key = txid.encode()
+        raw = txn.get(key, db=_dbs()["alias_list_revert"])
+        if raw is None:
+            return (False, None)
+        txn.delete(key, db=_dbs()["alias_list_revert"])
+        return (True, _unpack(raw)[0])
+    return _write(_do)
 
 
 # --- block number <-> hash index ------------------------------------------------------------------

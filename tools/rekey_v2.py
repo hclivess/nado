@@ -88,6 +88,7 @@ def rekey(alloc: list, extra: dict, seeds: list, known: dict = None):
     x = dict(extra)
     x["devbind"] = sorted([k, m(a, "a device binding"), mode] for k, a, mode in extra.get("devbind", []))
     x["aliases"] = sorted([n, m(o, f"alias {n}")] for n, o in extra.get("aliases", []))
+    x["alias_listings"] = sorted([n, m(a, f"the listing of {n}"), p] for n, a, p in extra.get("alias_listings", []))
     x["auth_history"] = sorted([m(a, "an auth history"), ver, keys] for a, ver, keys in extra.get("auth_history", []))
     x["present"] = sorted(m(a, "the present set") for a in extra.get("present", []))
     # A RELAY SEED NOBODY CAN RE-KEY IS DROPPED, not refused (2026-09-28 rehearsal: 07a8b0aa…, a genesis seed that never

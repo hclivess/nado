@@ -507,6 +507,8 @@ def build_extra():
     devbind = sorted([k, a, m] for (k, a, _e, m) in kv_ops.devbind_rows())
     aliases = sorted([n.decode() if isinstance(n, bytes) else n, o.decode() if isinstance(o, bytes) else o]
                      for n, o in kv_ops.iter_db_pairs("aliases"))
+    # NAMES FOR SALE carry with their names (the carry carries everything; issue #221): [name, seller, price]
+    alias_listings = sorted([n, a, int(p)] for n, a, p in kv_ops.alias_listings(1 << 30))
     hist = []
     for address, doc in kv_ops.iter_accounts():
         if doc.get("auth"):
@@ -541,7 +543,8 @@ def build_extra():
     print(f"carried: {len(invite_claims)} identities that took their one invite gift")
     from protocol import CHAIN_GENERATION as _G
     # "generation" = the chain this carry SEEDS (the next one); genesis refuses a file naming any other generation.
-    return {"generation": int(_G) + 1, "devbind": devbind, "aliases": aliases, "auth_history": sorted(hist), "present": present,
+    return {"generation": int(_G) + 1, "devbind": devbind, "aliases": aliases, "alias_listings": alias_listings,
+            "auth_history": sorted(hist), "present": present,
             "invites": invites, "invite_claims": invite_claims}
 
 

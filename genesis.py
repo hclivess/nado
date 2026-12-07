@@ -217,6 +217,11 @@ def make_genesis(address, balance, ip, port, timestamp, logger):
                 kv_ops.devbind_set(key, addr, 0, mode)
             for name, owner in sorted(carry.get("aliases") or []):
                 kv_ops.alias_put(name, owner)
+            # a name for sale stays for sale — only while its seller still owns it (the market's invariant)
+            _owners = dict(carry.get("aliases") or [])
+            for name, seller, price in sorted(carry.get("alias_listings") or []):
+                if _owners.get(name) == seller:
+                    kv_ops.alias_listing_put(name, seller, int(price))
             for addr, ver, keys in sorted(carry.get("auth_history") or []):
                 kv_ops.auth_history_put(addr, 0, int(ver), list(keys))
             # CARRIED INVITES (tools/alphanet6_carryforward.carried_invites): each open invite under its id on THIS chain —
