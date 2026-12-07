@@ -8842,6 +8842,8 @@ async function printInviteSticker(id, extra) {
  * the post's link. The judge (scripts/posts_server.py) reads the post through the platform's official public interface and
  * pays from its pool; this card only signs the submission with the account's CURRENT key (any scheme) and shows the state. */
 const POSTS_BASE = "https://posts.nadochain.com";
+// read at load: the wallet clears the URL's hash while it starts (its invite-link handling), long before the card shows
+const EARN_LANDING = (() => { try { return location.hash === "#earn"; } catch (e) { return false; } })();
 const EARN_SHARE = {                                // where the ready post can be sent straight from here
   telegram: (t) => "https://t.me/share/url?url=" + encodeURIComponent("https://get.nadochain.com") + "&text=" + encodeURIComponent(t),
   bluesky: (t) => "https://bsky.app/intent/compose?text=" + encodeURIComponent(t),
@@ -8923,6 +8925,12 @@ async function earnTick(force) {
     _earnInfo = i.data; _earnMine = m.ok ? m.data : null; _earnBoard = b.ok ? b.data : null;
     $("earnCard").classList.remove("hidden");
     earnRender();
+    // posts.nadochain.com and the apps lobby send people to /wallet#earn: take them to the card, once
+    if ((EARN_LANDING || location.hash === "#earn") && !state._earnScrolled) {
+      state._earnScrolled = true;
+      const go = () => $("earnCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      go(); setTimeout(go, 1500);                     // again once the cards above have loaded and grown (they push it down)
+    }
   } catch (e) { $("earnCard").classList.add("hidden"); }
   finally { _earnBusy = false; }
 }
@@ -12742,6 +12750,8 @@ function wireEvents() {
   if ($("btnAliasReg")) $("btnAliasReg").onclick = () => doAliasOp("register");
   if ($("inviteDays")) $("inviteDays").oninput = () => renderInviteExpiry();
   if ($("btnInviteCreate")) $("btnInviteCreate").onclick = () => createInvite().catch((e) => setMsg("inviteMsg", e.message, "err"));
+  // (#earn reached without a reload — a link inside the page, or the lobby in the same tab — scrolls to the card too)
+  window.addEventListener("hashchange", () => { if (location.hash === "#earn" && $("earnCard") && !$("earnCard").classList.contains("hidden")) $("earnCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
   if ($("btnEarnSubmit")) $("btnEarnSubmit").onclick = () => earnSubmit().catch((e) => setMsg("earnMsg", e.message, "err"));
   if ($("earnUrl")) $("earnUrl").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); earnSubmit().catch(() => {}); } };
   // a sticker never expires: its days picker does not apply, the people count does

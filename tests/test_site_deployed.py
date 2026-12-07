@@ -80,8 +80,12 @@ def main():
         host = host_of(url)
         if not host:
             continue                     # not on its own subdomain (hub-hosted) — nothing to install
-        ck(os.path.exists(os.path.join(STATIC, f"{host}.html")), f"static/{host}.html exists")
         conf = os.path.join(WEBSITE, f"nginx-{host}.nadochain.com.conf")
+        # AN APP THAT LIVES IN THE WALLET (pay-per-post, #218): its vhost serves only an API and sends `/` to the wallet's
+        # card — it has no page of its own to ship, and asking for static/posts.html failed CI for a file that should not exist
+        wallet_app = os.path.exists(conf) and re.search(r"location / \{ return 30[12] https://get\.nadochain\.com/", open(conf).read())
+        if not wallet_app:
+            ck(os.path.exists(os.path.join(STATIC, f"{host}.html")), f"static/{host}.html exists")
         ck(os.path.exists(conf), f"website/nginx-{host}.nadochain.com.conf is CHECKED IN "
                                  f"(a vhost that only exists on the server is lost on any rebuild)")
 

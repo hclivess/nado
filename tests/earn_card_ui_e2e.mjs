@@ -196,6 +196,19 @@ try {
     assert(/420 NADO left/.test(pool) && /12 NADO paid to 5 people/.test(pool), "pool: " + pool);
   });
 
+  await scenario("opened at /wallet#earn (where posts.nadochain.com and the lobby send people) the card is scrolled into view", async () => {
+    const inViewNow = () => evl(`(() => { const e = document.getElementById("earnCard"); if (!e || e.classList.contains("hidden")) return false;
+      const b = e.getBoundingClientRect(); return b.top >= -5 && b.top < innerHeight * 0.6; })()`);
+    await evl(`scrollTo(0, 0), location.hash = "earn", true`);              // in the page, without a reload
+    assert(await until(inViewNow, 8000), "a hash change to #earn did not bring the card into view");
+    await send("Page.navigate", { url: "about:blank" }); await sleep(500);     // and a fresh load, as a visitor arrives
+    await send("Page.navigate", { url: URL0.replace(/#.*$/, "") + "#earn" });
+    const inView = await until(() => evl(`(() => { const e = document.getElementById("earnCard"); if (!e || e.classList.contains("hidden")) return false;
+      const b = e.getBoundingClientRect(); return b.top >= -5 && b.top < innerHeight * 0.6; })()`), 30000);
+    assert(inView, "the card is not in view after opening #earn: " + JSON.stringify(await evl(`(() => { const e = document.getElementById("earnCard");
+      return { hidden: e && e.classList.contains("hidden"), top: e && Math.round(e.getBoundingClientRect().top), scrollY, h: innerHeight, hash: location.hash }; })()`)));
+  });
+
   // SHOT=<file.png>: the card as the user sees it, for a person to look at (a passing text check once shipped a broken card)
   if (process.env.SHOT) {
     await send("Emulation.setDeviceMetricsOverride", { width: 520, height: 1400, deviceScaleFactor: 2, mobile: false });
