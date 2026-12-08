@@ -5,6 +5,7 @@
  *
  *   - a referral link's landing (?ref=<referrer>) is remembered for the first registration and scrubbed from the URL;
  *   - ONE card, "Invite & earn", carries your link (posts.nadochain.com/r/<you>); the per-post card is gone;
+ *   - Print: an A4 sheet of six by default (or one card), Mixed (six different genres) or any design picked;
  *   - ONE link: your sticker (the offer, while stock lasts, its QR, your link) with Save image / Print / Change design, and
  *     a gift only as an option ON that link (one reusable invite_lock) — no second link, no one-person invite;
  *   - the two-sided reward first and biggest, one big share button plus chips, stat tiles, the week's progress toward
@@ -86,6 +87,12 @@ const modalRows = () => evl(`[...document.querySelectorAll(".modal-backdrop:not(
 
 const submitted = [];
 const sticker = () => evl(`decodeURIComponent((document.getElementById("earnSticker").getAttribute("src") || "").replace(/^data:image\\/svg\\+xml;charset=utf-8,/, ""))`);
+// a REAL click (mouse events at the element's centre): window.open from a scripted .click() is a blocked popup
+async function realClick(sel) {
+  const r = await evl(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({block: "center"}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+  if (!r) throw new Error("missing " + sel);
+  for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: r[0], y: r[1], button: "left", clickCount: 1 });
+}
 let fails = 0;
 async function scenario(name, fn) {
   try { await fn(); console.log("PASS  " + name); }
@@ -203,6 +210,39 @@ try {
     const tx = await until(() => submitted.find((t) => t && t.recipient === "invite_lock"));
     assert(tx && Number(tx.amount) === 3 * NADO && tx.data && tx.data.gift === NADO && tx.data.claims === 3 && tx.data.key, "tx: " + JSON.stringify(tx || {}).slice(0, 200));
     assert(/your link/.test(await text("#inviteMsg")), "msg: " + (await text("#inviteMsg")));
+  });
+  await scenario("Print opens the sheet: an A4 page of six by default, Mixed puts six different genres on it, any design can be picked", async () => {
+    const before = new Set((await send("Target.getTargets", {}, undefined)).result.targetInfos.map((t) => t.targetId));
+    await realClick("#btnEarnPrint");
+    const tgt = await until(async () => (await send("Target.getTargets", {}, undefined)).result.targetInfos.find((t) => t.type === "page" && !before.has(t.targetId)), 15000);
+    assert(tgt, "no print window opened");
+    const ps = (await send("Target.attachToTarget", { targetId: tgt.targetId, flatten: true }, undefined)).result.sessionId;
+    await send("Runtime.enable", {}, ps);
+    const pe = async (x) => (await send("Runtime.evaluate", { expression: x, returnByValue: true, awaitPromise: true }, ps)).result.result.value;
+    const designsOn = `[...new Set([...document.querySelectorAll(".sheet svg [id], .cardbox svg [id]")].map((e) => (e.id.match(/^nd\\d+-([a-z]+)-/) || [])[1]).filter(Boolean))]`;
+    const sheet = await until(() => pe(`(() => { const s = document.querySelector(".sheet"); return s ? s.querySelectorAll(":scope > svg").length : 0; })()`), 15000);
+    assert(sheet === 6, "cards on the default sheet: " + sheet);
+    assert(/A4/.test(await pe(`document.querySelector('.seg button[aria-pressed="true"]').textContent`)), "the A4 sheet is not the default");
+    assert(/size:\s*A4/.test(await pe(`[...document.querySelectorAll("style")].map((x) => x.textContent).join("")`)), "no A4 page rule");
+    const btns = await pe(`[...document.querySelectorAll(".dsrow .ds")].map((b) => b.dataset.ds)`);
+    assert(btns[0] === "mixed" && ["pop", "punk", "metal", "rap", "edm", "classical", "jazz", "reggae", "country", "latin", "kpop", "rock"].every((g) => btns.includes(g)), "designs offered: " + btns);
+    await pe(`document.querySelector('.ds[data-ds="mixed"]').click()`);
+    const mixed = await until(async () => { const d = await pe(designsOn); return d.length >= 6 ? d : null; });
+    assert(mixed && mixed.length === 6, "Mixed sheet designs: " + mixed);
+    await pe(`document.querySelector('.ds[data-ds="punk"]').click()`);
+    const punk = await until(async () => { const d = await pe(designsOn); return d.length === 1 && d[0] === "punk" ? d : null; });
+    assert(punk, "picking Punk: " + (await pe(designsOn)));
+    await pe(`document.querySelector('.seg button[data-layout="one"]').click()`);
+    assert((await pe(`document.querySelectorAll(".cardbox > svg").length`)) === 1, "One card did not show one card");
+    await pe(`document.querySelector('.seg button[data-layout="sheet"]').click(); document.querySelector('.ds[data-ds="mixed"]').click()`);
+    if (process.env.SHOTS) {
+      await send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 1400, deviceScaleFactor: 1, mobile: false }, ps);
+      await sleep(800);
+      const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, ps);
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(join(process.env.SHOTS, "print.png"), Buffer.from(shot.result.data, "base64"));
+    }
+    await send("Target.closeTarget", { targetId: tgt.targetId }, undefined);
   });
   if (process.env.SHOTS) {
     for (const [w, h, name] of [[1200, 1000, "desktop"], [390, 844, "phone"]]) {

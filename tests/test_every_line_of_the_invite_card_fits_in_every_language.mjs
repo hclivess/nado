@@ -89,7 +89,7 @@ try {
   if (run.result.exceptionDetails) errs.push(JSON.stringify(run.result.exceptionDetails).slice(0, 400));
   let res = null;
   for (let i = 0; i < 120 && !res; i++) { await sleep(500); const r = await send("Runtime.evaluate", { expression: `document.title === "done" ? window.RESULT : null`, returnByValue: true }); res = r.result.result.value; }
-  check("the cards were drawn: 17 languages x every design", Array.isArray(res) && res.length === Object.keys(T).length * 5 && res.every((r) => r.lines >= 7), JSON.stringify(res && res.length) + " " + errs.join(" | "));
+  check("the cards were drawn: 17 languages x every design (17 of them: the four engravings, twelve music genres, plain)", Array.isArray(res) && res.length === Object.keys(T).length * new Set(res.map((r) => r.d)).size && new Set(res.map((r) => r.d)).size >= 17 && res.every((r) => r.lines >= 7), JSON.stringify(res && res.length) + " " + errs.join(" | "));
   const out = (res || []).filter((r) => r.out.length), over = (res || []).filter((r) => r.over.length);
   check("every line of every design, in every language, is inside the card", !out.length, JSON.stringify(out.slice(0, 6).map((r) => [r.L, r.d, r.out])));
   check("no two lines of a card are drawn over each other", !over.length, JSON.stringify(over.slice(0, 6).map((r) => [r.L, r.d, r.over])));

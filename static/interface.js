@@ -8715,11 +8715,221 @@ const STICKER_ART = {
     return s;
   },
 };
+// ONE THEME PER MUSIC GENRE (operator 2026-12-08: "i need more themes for the referrals. make one per music genre — pop,
+// punk, metal, rap, edm, classical music, etc."): each the genre's own motifs, drawn in the accepted manner — fine-line
+// engraving on a deep colour (printed-card feedback: "more original and intricate", never flat cheerful vector scenes)
+const stickerStar = (x, y, r1, r2, n, rot = -Math.PI / 2) => {
+  let d = "";
+  for (let i = 0; i < n * 2; i++) { const a = rot + (i * Math.PI) / n, r = i % 2 ? r2 : r1; d += (i ? "L" : "M") + sf1(x + r * Math.cos(a)) + " " + sf1(y + r * Math.sin(a)); }
+  return d + "Z";
+};
+const stickerHeart = (x, y, k) => `M${sf1(x)} ${sf1(y + 0.9 * k)}C${sf1(x - 1.6 * k)} ${sf1(y - 0.1 * k)} ${sf1(x - 0.9 * k)} ${sf1(y - 1.2 * k)} ${sf1(x)} ${sf1(y - 0.45 * k)}`
+  + `C${sf1(x + 0.9 * k)} ${sf1(y - 1.2 * k)} ${sf1(x + 1.6 * k)} ${sf1(y - 0.1 * k)} ${sf1(x)} ${sf1(y + 0.9 * k)}Z`;
+const stickerBg = (g, W, H, cy, c0, c1) => `<defs><radialGradient id="${g}-bg" cx="0.5" cy="${sf1(cy / H)}" r="0.85"><stop offset="0" stop-color="${c0}"/>`
+  + `<stop offset="1" stop-color="${c1}"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+const sp = (x, y) => sf1(x) + " " + sf1(y);
+Object.assign(STICKER_ART, {
+  // POP — a halftone bloom (dots growing from the code outward), bubbles and four-point sparkles, on magenta
+  pop(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#5b0f5f", "#16031c");
+    for (let y = 4; y < H; y += 9) for (let x = 4 + ((y / 9) % 2) * 4.5; x < W; x += 9) {
+      const d = Math.hypot(x - cx, y - cy), r = Math.min(3.6, Math.max(0, (d - 95) / 55));
+      if (r > 0.25) s += `<circle cx="${sf1(x)}" cy="${sf1(y)}" r="${sf1(r)}" fill="#ff6fd2" fill-opacity="0.32"/>`;
+    }
+    for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2; s += `<path d="M${sp(cx + 118 * Math.cos(a), cy + 118 * Math.sin(a))}L${sp(cx + 460 * Math.cos(a), cy + 460 * Math.sin(a))}" stroke="${i % 2 ? "#7af0ff" : "#ffd1f0"}" stroke-opacity="${i % 6 ? 0.12 : 0.4}" stroke-width="0.6"/>`; }
+    const r = stickerRand(11);
+    for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, R = 4 + r() * 16; if (Math.hypot(x - cx, y - cy) < 125) continue;
+      s += `<circle cx="${sf1(x)}" cy="${sf1(y)}" r="${sf1(R)}" fill="none" stroke="#ffd1f0" stroke-opacity="0.55" stroke-width="0.7"/><path d="M${sp(x - R * 0.5, y - R * 0.2)}A${sf1(R * 0.6)} ${sf1(R * 0.6)} 0 0 1 ${sp(x - R * 0.1, y - R * 0.55)}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="0.8"/>`; }
+    for (let i = 0; i < 16; i++) { const x = r() * W, y = r() * H; if (Math.hypot(x - cx, y - cy) < 120) continue; s += `<path d="${stickerStar(x, y, 7 + r() * 6, 1.4, 4)}" fill="#ffe27a" fill-opacity="0.9"/>`; }
+    for (let k = 0; k < 4; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${126 + k * 6}" fill="none" stroke="#ff9be4" stroke-opacity="${0.5 - k * 0.1}" stroke-width="0.7"/>`;
+    return s;
+  },
+  // ROCK — the speaker cone (fine concentric rings, a dust cap behind the code) and lightning cracking out of it, on oxblood
+  rock(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#5a1010", "#120303");
+    for (let R = 112; R < 440; R += 4) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${R}" fill="none" stroke="#e8e2dc" stroke-opacity="${R % 20 === 0 ? 0.32 : 0.12}" stroke-width="${R % 20 === 0 ? 0.8 : 0.45}"/>`;
+    for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; s += `<path d="M${sp(cx + 114 * Math.cos(a), cy + 114 * Math.sin(a))}L${sp(cx + 440 * Math.cos(a), cy + 440 * Math.sin(a))}" stroke="#e8e2dc" stroke-opacity="0.08" stroke-width="0.5"/>`; }
+    const r = stickerRand(23);
+    for (let i = 0; i < 9; i++) {                         // lightning: a jagged bolt with a thin echo — never up through the header
+      const a = (i / 9) * Math.PI * 2 + 0.3;
+      if (Math.sin(a) < -0.45) continue;
+      let x = cx + 128 * Math.cos(a), y = cy + 128 * Math.sin(a), d = `M${sp(x, y)}`;
+      for (let k = 0; k < 7; k++) { const rr = 128 + (k + 1) * 26, j = (k % 2 ? 1 : -1) * (0.08 + r() * 0.06); x = cx + rr * Math.cos(a + j); y = cy + rr * Math.sin(a + j); d += `L${sp(x, y)}`; }
+      s += `<path d="${d}" fill="none" stroke="#ffd36b" stroke-width="2" stroke-linejoin="miter" stroke-opacity="0.85"/><path d="${d}" fill="none" stroke="#fff" stroke-width="0.6" stroke-opacity="0.9"/>`;
+    }
+    return s;
+  },
+  // PUNK — torn strata (jagged bands in acid green and hot pink), stitched seams, stencil stars and a hazard stripe, on black
+  punk(W, H, g, cx, cy) {
+    let s = `<rect width="${W}" height="${H}" fill="#0b0b0c"/>`;
+    const r = stickerRand(31);
+    for (let j = 0; j < 14; j++) {
+      const y0 = j * (H / 13) - 10; let d = `M-5 ${sf1(y0)}`;
+      for (let x = -5; x <= W + 10; x += 10 + r() * 10) d += `L${sf1(x)} ${sf1(y0 + (r() - 0.5) * 16)}`;
+      d += `L${W + 10} ${sf1(y0 + 30)}L-5 ${sf1(y0 + 30)}Z`;
+      s += `<path d="${d}" fill="${j % 2 ? "#b6ff00" : "#ff2e88"}" fill-opacity="${0.06 + (j % 3) * 0.03}" stroke="${j % 2 ? "#b6ff00" : "#ff2e88"}" stroke-opacity="0.55" stroke-width="0.7"/>`;
+    }
+    for (let x = -H; x < W; x += 7) s += `<path d="M${x} ${H}L${x + H} 0" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/>`;
+    for (let i = 0; i < 6; i++) { const y = 30 + r() * (H - 60); let d = ""; for (let x = 8; x < W - 8; x += 9) d += `M${sf1(x)} ${sf1(y - 3)}l5 6M${sf1(x + 5)} ${sf1(y - 3)}l-5 6`; s += `<path d="${d}" stroke="#f4f4f4" stroke-opacity="0.35" stroke-width="0.7"/>`; }
+    for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H; if (Math.hypot(x - cx, y - cy) < 125 || y < 90) continue; s += `<path d="${stickerStar(x, y, 9 + r() * 7, 3.6, 5, r())}" fill="none" stroke="${i % 2 ? "#b6ff00" : "#ff2e88"}" stroke-width="1.1"/>`; }
+    for (let i = 0; i < 4; i++) s += `<rect x="${sf1(cx - 122 - i * 5)}" y="${sf1(cy - 122 - i * 5)}" width="${244 + i * 10}" height="${244 + i * 10}" fill="none" stroke="#b6ff00" stroke-opacity="${0.5 - i * 0.1}" stroke-width="0.8" stroke-dasharray="${6 + i * 3} 4" transform="rotate(${i * 2 - 3} ${cx} ${sf1(cy)})"/>`;
+    return s;
+  },
+  // METAL — a crown of chrome spikes around the code, gothic tracery arching above, shards, on gunmetal
+  metal(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#2a2e36", "#05060a")
+      + `<defs><linearGradient id="${g}-cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset="0.45" stop-color="#7b8494"/><stop offset="0.6" stop-color="#e6eaf0"/><stop offset="1" stop-color="#5b6372"/></linearGradient></defs>`;
+    const cr = `url(#${g}-cr)`;
+    for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, da = Math.PI / 40 * 0.8, L = i % 2 ? 46 : 92, r0 = 124;
+      s += `<path d="M${sp(cx + r0 * Math.cos(a - da), cy + r0 * Math.sin(a - da))}L${sp(cx + (r0 + L) * Math.cos(a), cy + (r0 + L) * Math.sin(a))}L${sp(cx + r0 * Math.cos(a + da), cy + r0 * Math.sin(a + da))}" fill="${cr}" fill-opacity="${i % 2 ? 0.35 : 0.6}" stroke="#d8dde5" stroke-width="0.5"/>`; }
+    for (let k = 0; k < 3; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${120 - k * 3}" fill="none" stroke="${cr}" stroke-width="${k === 0 ? 1.6 : 0.5}"/>`;
+    for (let i = 0; i < 6; i++) { const x = i * (W / 5), w = W / 5 / 2;      // gothic arches (pointed, with a trefoil) above
+      for (let k = 0; k < 3; k++) { const ww = w - k * 6; s += `<path d="M${sp(x - ww, 70)}V${sf1(30 + k * 6)}Q${sp(x - ww, 4 + k * 6)} ${sp(x, -6 + k * 8)}Q${sp(x + ww, 4 + k * 6)} ${sp(x + ww, 30 + k * 6)}V70" fill="none" stroke="#c9ced8" stroke-opacity="${0.5 - k * 0.12}" stroke-width="0.6"/>`; } }
+    const r = stickerRand(41);
+    for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * H, a = r() * Math.PI, L = 6 + r() * 22; s += `<path d="M${sp(x, y)}l${sf1(L * Math.cos(a))} ${sf1(L * Math.sin(a))}" stroke="#e6eaf0" stroke-opacity="${sf1(0.08 + r() * 0.25)}" stroke-width="0.5"/>`; }
+    return s;
+  },
+  // RAP — a record's grooves (the code is the label), a gold chain down both edges, and gold dripping from the top
+  rap(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#1c1a16", "#050404")
+      + `<defs><linearGradient id="${g}-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="0.5" stop-color="#d4a640"/><stop offset="1" stop-color="#8a6420"/></linearGradient></defs>`;
+    const au = `url(#${g}-au)`;
+    for (let R = 120; R < 420; R += 2.4) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${sf1(R)}" fill="none" stroke="#e8d9a8" stroke-opacity="${(Math.round(R / 2.4) % 9 === 0) ? 0.3 : 0.07}" stroke-width="0.5"/>`;
+    s += `<path d="${stickerPolar(cx, cy, 200, () => 240)}" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="18" stroke-dasharray="40 300"/>`;
+    for (const x of [16, W - 16]) for (let y = -6; y < H; y += 15) {     // interlocking links, alternating flat and edge-on
+      s += (Math.round((y + 6) / 15) % 2) ? `<rect x="${sf1(x - 2.2)}" y="${sf1(y)}" width="4.4" height="17" rx="2.2" fill="none" stroke="${au}" stroke-width="1.6"/>`
+        : `<ellipse cx="${x}" cy="${sf1(y + 8.5)}" rx="6.5" ry="9" fill="none" stroke="${au}" stroke-width="1.6"/>`; }
+    const r = stickerRand(53);
+    let d = "M0 0";
+    for (let x = 0; x <= W; x += 22) { const L = 10 + r() * 46; d += `L${x} 6Q${x + 4} ${sf1(6 + L * 0.6)} ${x + 5} ${sf1(6 + L)}A4 4 0 0 0 ${x + 13} ${sf1(6 + L)}Q${x + 14} ${sf1(6 + L * 0.6)} ${x + 18} 6L${x + 22} 6`; }
+    s += `<path d="${d}L${W} 0Z" fill="${au}" fill-opacity="0.9"/>`;
+    return s;
+  },
+  // EDM — a synthwave sun behind the code, a laser grid running to the horizon, an equalizer and two waveforms, on night
+  edm(W, H, g, cx, cy) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140437"/><stop offset="1" stop-color="#04020f"/></linearGradient>`
+      + `<linearGradient id="${g}-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff2e9a"/></linearGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    for (let i = 0; i < 14; i++) s += `<path d="M${sf1(cx - 160)} ${sf1(cy - 40 + i * 10)}h320" stroke="url(#${g}-sun)" stroke-opacity="${0.15 + i * 0.03}" stroke-width="${1 + i * 0.25}"/>`;
+    const hz = cy + 70;
+    for (let i = -18; i <= 18; i++) s += `<path d="M${sf1(cx + i * 6)} ${sf1(hz)}L${sf1(cx + i * 60)} ${H}" stroke="#2ef2ff" stroke-opacity="0.45" stroke-width="0.6"/>`;
+    for (let k = 1; k < 14; k++) { const y = hz + Math.pow(k / 13, 2) * (H - hz); s += `<path d="M0 ${sf1(y)}H${W}" stroke="#2ef2ff" stroke-opacity="${sf1(0.15 + k * 0.03)}" stroke-width="0.6"/>`; }
+    const r = stickerRand(61);
+    for (let i = 0; i < 28; i++) { const h = 8 + r() * 42, x = 6 + i * (W - 12) / 28; s += `<rect x="${sf1(x)}" y="${sf1(92 - h)}" width="${sf1((W - 12) / 28 - 3)}" height="${sf1(h)}" fill="#ff2e9a" fill-opacity="${sf1(0.25 + h / 120)}"/>`; }
+    for (const [amp, col, ph] of [[16, "#2ef2ff", 0], [11, "#ff2e9a", 1.7]]) {
+      let d = ""; for (let x = 0; x <= W; x += 3) d += (x ? "L" : "M") + x + " " + sf1(hz - 18 + amp * Math.sin(x / 13 + ph) * Math.sin(x / 61));
+      s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.1" stroke-opacity="0.85"/>`;
+    }
+    return s;
+  },
+  // CLASSICAL — staves curving round the code like a sounding bowl, notes on them, violin scrolls in the corners, plum and gold
+  classical(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#3a1838", "#0b050c");
+    const au = "#ecc76d";
+    for (const [R0, arc0, arc1] of [[132, -3.6, 0.45], [178, -3.5, 0.35], [224, -3.4, 0.25], [270, -3.3, 0.15]]) {
+      for (let l = 0; l < 5; l++) { const R = R0 + l * 4; s += `<path d="M${sp(cx + R * Math.cos(arc0), cy + R * Math.sin(arc0))}A${R} ${R} 0 ${arc1 - arc0 > Math.PI ? 1 : 0} 1 ${sp(cx + R * Math.cos(arc1), cy + R * Math.sin(arc1))}" fill="none" stroke="${au}" stroke-opacity="0.8" stroke-width="0.6"/>`; }
+      const r = stickerRand(R0);
+      for (let k = 0; k < 16; k++) { const a = arc0 + (k + 0.5) * (arc1 - arc0) / 16, R = R0 + Math.round(r() * 8) * 2, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+        s += `<ellipse cx="${sf1(x)}" cy="${sf1(y)}" rx="2.6" ry="1.9" transform="rotate(-25 ${sf1(x)} ${sf1(y)})" fill="${au}"/><path d="M${sp(x + 2.3, y)}l${sf1(-9 * Math.cos(a))} ${sf1(-9 * Math.sin(a))}" stroke="${au}" stroke-width="0.7"/>`; }
+    }
+    for (const [x, y, sx] of [[26, H - 150, 1], [W - 26, H - 150, -1]]) {   // violin scrolls: a log spiral with its pegbox line
+      let d = ""; for (let t = 0; t < 4.6 * Math.PI; t += 0.1) { const R = 2 + 1.25 * Math.exp(0.21 * t); d += (t ? "L" : "M") + sp(x + sx * R * Math.cos(t), y + R * Math.sin(t)); }
+      s += `<path d="${d}" fill="none" stroke="${au}" stroke-opacity="0.7" stroke-width="0.9"/><path d="M${sp(x + sx * 30, y)}C${sp(x + sx * 34, y + 60)} ${sp(x + sx * 18, y + 110)} ${sp(x + sx * 22, H)}" fill="none" stroke="${au}" stroke-opacity="0.55" stroke-width="0.8"/>`;
+    }
+    for (let k = 0; k < 3; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${120 + k * 2.5}" fill="none" stroke="${au}" stroke-opacity="${0.7 - k * 0.2}" stroke-width="0.5"/>`;
+    return s;
+  },
+  // JAZZ — a spotlight from above, smoke strands drifting through it, piano keys down both edges, brass on midnight blue
+  jazz(W, H, g, cx, cy) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d3a"/><stop offset="1" stop-color="#030812"/></linearGradient>`
+      + `<radialGradient id="${g}-sp" cx="0.5" cy="0" r="1"><stop offset="0" stop-color="#ffe9b0" stop-opacity="0.35"/><stop offset="0.7" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient></defs>`
+      + `<rect width="${W}" height="${H}" fill="url(#${g}-bg)"/><path d="M${sf1(cx - 30)} 0L${sf1(cx - 190)} ${H}H${sf1(cx + 190)}L${sf1(cx + 30)} 0Z" fill="url(#${g}-sp)"/>`;
+    for (let k = 0; k < 18; k++) { let d = ""; const y0 = 40 + k * (H - 40) / 18;
+      for (let x = -4; x <= W + 4; x += 4) d += (x > -4 ? "L" : "M") + x + " " + sf1(y0 + 12 * Math.sin(x / 37 + k * 0.7) + 7 * Math.sin(x / 13 - k));
+      s += `<path d="${d}" fill="none" stroke="#b9d3ff" stroke-opacity="${k % 3 ? 0.1 : 0.22}" stroke-width="0.6"/>`; }
+    for (const x0 of [0, W - 22]) for (let i = 0; i * 14 < H; i++) {
+      s += `<rect x="${x0}" y="${i * 14}" width="22" height="14" fill="#f4ecd8" fill-opacity="0.85" stroke="#0b1d3a" stroke-width="0.8"/>`;
+      if (i % 7 !== 2 && i % 7 !== 6) s += `<rect x="${x0 ? x0 : 9}" y="${i * 14 + 9}" width="13" height="9" fill="#0b0b0b"/>`; }
+    for (let k = 0; k < 3; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${122 + k * 4}" fill="none" stroke="#e2b65a" stroke-opacity="${0.75 - k * 0.2}" stroke-width="${k ? 0.5 : 1.1}"/>`;
+    return s;
+  },
+  // REGGAE — rays of a rising sun and arcs of red, gold and green laid in fine lines, on deep green
+  reggae(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#0c3a1c", "#031008");
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; s += `<path d="M${sp(cx + 120 * Math.cos(a), cy + 120 * Math.sin(a))}L${sp(cx + 460 * Math.cos(a), cy + 460 * Math.sin(a))}" stroke="#f5c518" stroke-opacity="${i % 2 ? 0.12 : 0.3}" stroke-width="${i % 2 ? 0.5 : 1}"/>`; }
+    [["#e03a3a", 128], ["#f5c518", 164], ["#1fa34a", 200]].forEach(([c, R]) => {
+      for (let l = 0; l < 9; l++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${R + l * 3.6}" fill="none" stroke="${c}" stroke-opacity="${0.95 - l * 0.06}" stroke-width="2"/>`; });
+    for (let x = -H; x < W + H; x += 18) for (const [c, o] of [["#e03a3a", 0], ["#f5c518", 6], ["#1fa34a", 12]])     // a tricolour weave behind it all
+      s += `<path d="M${x + o} 0L${x + o + H * 0.35} ${H}" stroke="${c}" stroke-opacity="0.13" stroke-width="2.5"/>`;
+    return s;
+  },
+  // COUNTRY — a rope frame, sheriff's stars, and wood grain under it all, on saddle leather
+  country(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#5a3216", "#1a0c04");
+    for (let k = 0; k < 30; k++) { let d = ""; const y0 = k * H / 29;
+      for (let x = -4; x <= W + 4; x += 4) d += (x > -4 ? "L" : "M") + x + " " + sf1(y0 + 5 * Math.sin(x / 29 + k) + 3 * Math.sin(x / 9 + k * 2.1));
+      s += `<path d="${d}" fill="none" stroke="#e8c79a" stroke-opacity="0.12" stroke-width="0.6"/>`; }
+    const rope = (x1, y1, x2, y2) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.floor(L / 7), ux = (x2 - x1) / L, uy = (y2 - y1) / L; let out = "";
+      for (let i = 0; i < n; i++) { const x = x1 + ux * i * 7, y = y1 + uy * i * 7; out += `<ellipse cx="${sf1(x)}" cy="${sf1(y)}" rx="5" ry="2.6" transform="rotate(${sf1(Math.atan2(uy, ux) * 180 / Math.PI + 55)} ${sf1(x)} ${sf1(y)})" fill="#d9b382" stroke="#6b4422" stroke-width="0.6"/>`; }
+      return out; };
+    s += rope(22, 22, W - 22, 22) + rope(22, 22, 22, H - 22) + rope(W - 22, 22, W - 22, H - 22);
+    const r = stickerRand(71);
+    for (let i = 0; i < 10; i++) { const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80); if (Math.hypot(x - cx, y - cy) < 135) continue;
+      s += `<path d="${stickerStar(x, y, 11, 5, 5)}" fill="#e8c46a" fill-opacity="0.85" stroke="#6b4422" stroke-width="0.6"/><circle cx="${sf1(x)}" cy="${sf1(y)}" r="2" fill="#6b4422"/>`; }
+    for (let k = 0; k < 3; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${122 + k * 4}" fill="none" stroke="#e8c46a" stroke-opacity="${0.7 - k * 0.2}" stroke-width="${k ? 0.5 : 1.2}" stroke-dasharray="${k === 1 ? "3 3" : "none"}"/>`;
+    return s;
+  },
+  // LATIN — a papel picado banner strung across the top, floral rosettes in fine lines, and sun rays, on warm red
+  latin(W, H, g, cx, cy) {
+    let s = stickerBg(g, W, H, cy, "#6b1412", "#1a0302");
+    for (let i = 0; i < 56; i++) { const a = (i / 56) * Math.PI * 2; s += `<path d="M${sp(cx + 122 * Math.cos(a), cy + 122 * Math.sin(a))}L${sp(cx + 440 * Math.cos(a), cy + 440 * Math.sin(a))}" stroke="#ffb347" stroke-opacity="${i % 2 ? 0.1 : 0.24}" stroke-width="0.7"/>`; }
+    const cols = ["#ff4f8b", "#ffb347", "#2ed3c6", "#ffe066", "#9b7bff"];
+    // papel picado: flags strung down both edges (a banner across the top ran through the header), each with cut stars
+    for (const sx of [0, 1]) {
+      const x0 = sx ? W - 30 : 4;
+      s += `<path d="M${x0 + 13} 150V${H}" stroke="#f4e6d0" stroke-opacity="0.7" stroke-width="0.8"/>`;    // (below the headline)
+      for (let i = 0; 154 + i * 46 < H - 40; i++) {
+        const y = 154 + i * 46, c = cols[(i + sx * 2) % 5];
+        s += `<path d="M${x0} ${y}h26v32l-4.3 5-4.3-5-4.3 5-4.3-5-4.3 5-4.3-5z" fill="${c}" fill-opacity="0.92"/>`
+          + `<path d="${stickerStar(x0 + 13, y + 11, 4.5, 1.8, 6)}" fill="#1a0302"/><path d="${stickerStar(x0 + 13, y + 24, 3.2, 1.3, 6)}" fill="#1a0302"/>`;
+      }
+    }
+    const r = stickerRand(83);
+    for (let i = 0; i < 9; i++) { const x = r() * W, y = 90 + r() * (H - 90); if (Math.hypot(x - cx, y - cy) < 135) continue;
+      s += `<path d="${stickerPolar(x, y, 120, (t) => 8 + 6 * Math.abs(Math.sin(4 * t)))}" fill="none" stroke="${cols[i % 5]}" stroke-width="0.8" stroke-opacity="0.85"/><circle cx="${sf1(x)}" cy="${sf1(y)}" r="2.4" fill="${cols[(i + 2) % 5]}"/>`; }
+    return s;
+  },
+  // K-POP — lightstick glows (soft orbs in a pastel sea), outlined hearts and sparkles, on twilight lavender
+  kpop(W, H, g, cx, cy) {
+    let s = `<defs><linearGradient id="${g}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1656"/><stop offset="1" stop-color="#0a0820"/></linearGradient>`;
+    const cols = ["#ff9ad5", "#9ad9ff", "#c9a2ff", "#ffe08a"];
+    cols.forEach((c, i) => { s += `<radialGradient id="${g}-o${i}"><stop offset="0" stop-color="${c}" stop-opacity="0.75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; });
+    s += `</defs><rect width="${W}" height="${H}" fill="url(#${g}-bg)"/>`;
+    const r = stickerRand(97);
+    for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * H, R = 5 + r() * 16; s += `<circle cx="${sf1(x)}" cy="${sf1(y)}" r="${sf1(R)}" fill="url(#${g}-o${i % 4})"/>`; }
+    for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H; if (Math.hypot(x - cx, y - cy) < 130) continue; s += `<path d="${stickerHeart(x, y, 7 + r() * 7)}" fill="none" stroke="${cols[i % 4]}" stroke-width="1"/>`; }
+    for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H; if (Math.hypot(x - cx, y - cy) < 125) continue; s += `<path d="${stickerStar(x, y, 6 + r() * 5, 1.2, 4)}" fill="#fff" fill-opacity="0.9"/>`; }
+    for (let k = 0; k < 4; k++) s += `<circle cx="${cx}" cy="${sf1(cy)}" r="${122 + k * 5}" fill="none" stroke="${cols[k]}" stroke-opacity="0.6" stroke-width="0.8"/>`;
+    return s;
+  },
+});
 const STICKER_DESIGNS = [
   { id: "guilloche", art: "guilloche", band: "#021f1a", accent: "#f2d27e", sub: "#d5ece3", frame: "#f2d27e" },
   { id: "deco", art: "deco", band: "#06170f", accent: "#e2b65a", sub: "#e8dcc0", frame: "#e2b65a" },
   { id: "rose", art: "rose", band: "#011713", accent: "#f2d27e", sub: "#d0e9df", frame: "#f2d27e" },
   { id: "gold", art: "gold", band: "#060a1c", accent: "#ffd77a", sub: "#e3e0d2", frame: "#e9c46a" },
+  { id: "pop", art: "pop", band: "#16031c", accent: "#ff9be4", sub: "#f6dcef", frame: "#ff9be4" },
+  { id: "rock", art: "rock", band: "#120303", accent: "#ffd36b", sub: "#eadcd6", frame: "#e8e2dc" },
+  { id: "punk", art: "punk", band: "#0b0b0c", accent: "#b6ff00", sub: "#f0f0f0", frame: "#ff2e88" },
+  { id: "metal", art: "metal", band: "#05060a", accent: "#d8dde5", sub: "#c9ced8", frame: "#d8dde5" },
+  { id: "rap", art: "rap", band: "#050404", accent: "#e9c46a", sub: "#eee3c4", frame: "#d4a640" },
+  { id: "edm", art: "edm", band: "#04020f", accent: "#2ef2ff", sub: "#d9d3ff", frame: "#ff2e9a" },
+  { id: "classical", art: "classical", band: "#0b050c", accent: "#ecc76d", sub: "#eadfe8", frame: "#ecc76d" },
+  { id: "jazz", art: "jazz", band: "#030812", accent: "#e2b65a", sub: "#d6e2f5", frame: "#e2b65a" },
+  { id: "reggae", art: "reggae", band: "#031008", accent: "#f5c518", sub: "#dff1e3", frame: "#1fa34a" },
+  { id: "country", art: "country", band: "#1a0c04", accent: "#e8c46a", sub: "#f1e0c8", frame: "#d9b382" },
+  { id: "latin", art: "latin", band: "#1a0302", accent: "#ffb347", sub: "#f6e2d6", frame: "#ff4f8b" },
+  { id: "kpop", art: "kpop", band: "#0a0820", accent: "#ff9ad5", sub: "#ece4ff", frame: "#c9a2ff" },
   { id: "plain", band: "#f4fbf8", accent: "#004438", sub: "#2d5f53", ink: "#004438" }];
 function inviteStickerSvg(o) {
   const ds = STICKER_DESIGNS.find((x) => x.id === o.design) || STICKER_DESIGNS[STICKER_DESIGNS.length - 1];
@@ -8805,53 +9015,79 @@ function stickerMeasure() {
 // THE PRINT PAGE for a sticker (operator 2026-11-30: "i asked you to do printable referrals"): pick a design, print, or
 // download the SVG. `w` is a window the caller opened INSIDE the click (opened after an await it can be blocked); `base` is
 // what inviteStickerSvg draws (qr, logo, link and the four texts).
+// THE PRINT PAGE: pick a design — or MIXED, a different one on each card — and print an A4 SHEET of six by default, or one
+// card (operator 2026-12-08: "let users pick which design they want to print out and make a default a4 sheet (include
+// mixed option)"). A card prints 63 mm wide (its QR about 39 mm: easily scanned); six fit an A4 page in two rows of three.
+// `w` is a window the caller opened INSIDE the click (opened after an await it can be blocked); `base` is what
+// inviteStickerSvg draws (qr, logo, link and the four texts).
+const STICKER_SHEET = 6;
+function stickerMix(n) {                        // MIXED: n designs spread across every art design, never the plain one twice
+  const art = STICKER_DESIGNS.filter((d) => d.art).map((d) => d.id), step = art.length / n;
+  return Array.from({ length: n }, (_, i) => art[Math.floor(i * step) % art.length]);
+}
 function printSticker(w, base, fname) {
   const designs = STICKER_DESIGNS;
   const measure = stickerMeasure();
-  const card = (id) => inviteStickerSvg(Object.assign({}, base, { design: id, measure }));
-  let pick = earnDesign();
+  // each card its own gradient / filter ids (`ndcard-<design>-<n>`), so cards of one sheet never borrow each other's
+  const card = (id, n = 0) => inviteStickerSvg(Object.assign({}, base, { design: id, measure })).replace(/ndcard-/g, "nd" + n + "-");
+  let pick = earnDesign(), layout = "sheet";
+  try { const v = localStorage.getItem("nado_print_layout"); if (v === "one" || v === "sheet") layout = v; } catch (e) {}
   if (!w) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([card(pick)], { type: "image/svg+xml" })); a.download = fname; a.click(); return; }
   const doc = w.document;
   doc.title = base.idLabel;
   doc.body.style.cssText = "margin:0;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 16px;font-family:system-ui,sans-serif;background:#f3f5f4;color:#0d2a22";
   const st = doc.createElement("style");
-  st.textContent = "@media print{.noprint{display:none!important}body{background:#fff!important;padding:0!important}}"
-    + ".dsrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:640px}"
+  st.textContent = "@page{size:A4 portrait;margin:8mm}"
+    + "@media print{.noprint{display:none!important}body{background:#fff!important;padding:0!important}.sheet{box-shadow:none!important;padding:0!important;width:auto!important}}"
+    + ".dsrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:760px}"
     + ".ds{border:3px solid transparent;border-radius:14px;padding:3px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px system-ui,sans-serif;color:#0d2a22}"
-    + ".ds[aria-pressed=true]{border-color:#004438}.ds svg{width:84px;height:auto;display:block}"
-    + ".cardbox svg{width:min(92vw,420px);height:auto;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18))}";
+    + ".ds[aria-pressed=true]{border-color:#004438}.ds svg{width:72px;height:auto;display:block}.ds .mix{display:flex;width:72px;height:113px;align-items:center;justify-content:center}"
+    + ".ds .mix svg{width:34px;margin:0 -9px;box-shadow:0 2px 6px rgba(0,0,0,.3);border-radius:4px}"
+    + ".seg{display:inline-flex;border:2px solid #004438;border-radius:12px;overflow:hidden}.seg button{font:600 14px system-ui,sans-serif;padding:8px 18px;border:0;background:#fff;color:#004438;cursor:pointer}"
+    + ".seg button[aria-pressed=true]{background:#004438;color:#fff}"
+    + ".cardbox svg{width:min(92vw,420px);height:auto;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18))}"
+    + ".sheet{width:min(94vw,194mm);background:#fff;padding:6mm;box-shadow:0 6px 24px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm;box-sizing:border-box}"
+    + ".sheet svg{width:100%;height:auto;display:block}@media print{.sheet svg{width:63mm}}";
   doc.head.appendChild(st);
-  const head = doc.createElement("div"); head.className = "noprint"; head.style.cssText = "font:700 15px system-ui,sans-serif";
-  head.textContent = i18("invite.design", "Choose a design");
-  const row = doc.createElement("div"); row.className = "dsrow noprint";
-  const box = doc.createElement("div"); box.className = "cardbox";
-  const bar = doc.createElement("div"); bar.className = "noprint";
-  const pr = doc.createElement("button"); pr.textContent = i18("invite.printNow", "Print"); pr.onclick = () => w.print();
-  const dl = doc.createElement("a"); dl.download = fname; dl.textContent = i18("invite.download", "Download SVG");
+  const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const seg = mk("div", "seg noprint");
+  const segs = { sheet: i18("invite.printSheet", "A4 sheet (6)"), one: i18("invite.printOne", "One card") };
+  for (const [k, label] of Object.entries(segs)) { const b = mk("button", "", label); b.dataset.layout = k; b.onclick = () => { layout = k; try { localStorage.setItem("nado_print_layout", k); } catch (e) {} draw(); }; seg.appendChild(b); }
+  const head = mk("div", "noprint", i18("invite.design", "Choose a design")); head.style.cssText = "font:700 15px system-ui,sans-serif";
+  const row = mk("div", "dsrow noprint"), box = mk("div", ""), bar = mk("div", "noprint");
+  const pr = mk("button", "", i18("invite.printNow", "Print")); pr.onclick = () => w.print();
+  const dl = mk("a", "", i18("invite.download", "Download SVG")); dl.download = fname;
   // (styled buttons — the browser's default grey button beside a bare link looked unfinished)
   pr.style.cssText = "font:600 15px system-ui,sans-serif;padding:10px 26px;border-radius:12px;border:0;background:#004438;color:#fff;cursor:pointer";
   dl.style.cssText = "font:600 15px system-ui,sans-serif;padding:9px 22px;border-radius:12px;border:2px solid #004438;color:#004438;text-decoration:none;margin-left:12px;display:inline-block";
   bar.append(pr, dl);
-  const names = { guilloche: i18("invite.dsGuilloche", "Guilloché"), deco: i18("invite.dsDeco", "Art Deco"),
-    rose: i18("invite.dsRose", "Rose window"), gold: i18("invite.dsGold", "Liquid gold"), plain: i18("invite.dsPlain", "Plain (saves ink)") };
-  const show = (id) => {
-    pick = id;
-    try { localStorage.setItem("nado_invite_design", id); } catch (e) {}
-    const svg = card(id);
-    box.innerHTML = svg;
+  const names = { mixed: i18("invite.dsMixed", "Mixed"), guilloche: i18("invite.dsGuilloche", "Guilloché"), deco: i18("invite.dsDeco", "Art Deco"),
+    rose: i18("invite.dsRose", "Rose window"), gold: i18("invite.dsGold", "Liquid gold"), pop: i18("invite.dsPop", "Pop"), rock: i18("invite.dsRock", "Rock"),
+    punk: i18("invite.dsPunk", "Punk"), metal: i18("invite.dsMetal", "Metal"), rap: i18("invite.dsRap", "Rap"), edm: i18("invite.dsEdm", "EDM"),
+    classical: i18("invite.dsClassical", "Classical"), jazz: i18("invite.dsJazz", "Jazz"), reggae: i18("invite.dsReggae", "Reggae"),
+    country: i18("invite.dsCountry", "Country"), latin: i18("invite.dsLatin", "Latin"), kpop: i18("invite.dsKpop", "K-pop"), plain: i18("invite.dsPlain", "Plain (saves ink)") };
+  const draw = () => {
+    const ids = pick === "mixed" ? stickerMix(layout === "sheet" ? STICKER_SHEET : 1) : Array(layout === "sheet" ? STICKER_SHEET : 1).fill(pick);
+    box.className = layout === "sheet" ? "sheet" : "cardbox";
+    box.innerHTML = ids.map((id, n) => card(id, n)).join("");
     if (dl.href) URL.revokeObjectURL(dl.href);
-    dl.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    for (const b of row.children) b.setAttribute("aria-pressed", String(b.dataset.ds === id));
+    dl.href = URL.createObjectURL(new Blob([card(ids[0])], { type: "image/svg+xml" }));
+    for (const b of row.children) b.setAttribute("aria-pressed", String(b.dataset.ds === pick));
+    for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.layout === layout));
   };
+  const choose = (id) => { pick = id; if (id !== "mixed") { try { localStorage.setItem("nado_invite_design", id); } catch (e) {} } draw(); };
+  const mixBtn = mk("button", "ds"); mixBtn.dataset.ds = "mixed"; mixBtn.title = names.mixed;
+  mixBtn.innerHTML = `<span class="mix">${stickerMix(3).map((id, n) => card(id, "m" + n)).join("")}</span><span>${exEsc(names.mixed)}</span>`;
+  mixBtn.onclick = () => choose("mixed");
+  row.appendChild(mixBtn);
   for (const x of designs) {
-    const b = doc.createElement("button"); b.className = "ds"; b.dataset.ds = x.id; b.title = names[x.id] || x.id;
-    // a thumbnail is the card itself, its gradient/filter ids made its own so two cards on one page do not share them
-    b.innerHTML = card(x.id).replace(/ndcard-/g, "ndthumb-") + `<span>${exEsc(names[x.id] || x.id)}</span>`;
-    b.onclick = () => show(x.id);
+    const b = mk("button", "ds"); b.dataset.ds = x.id; b.title = names[x.id] || x.id;
+    b.innerHTML = card(x.id, "t") + `<span>${exEsc(names[x.id] || x.id)}</span>`;
+    b.onclick = () => choose(x.id);
     row.appendChild(b);
   }
-  doc.body.append(head, row, box, bar);
-  show(pick);
+  doc.body.append(seg, head, row, box, bar);
+  draw();
 }
 /* ==== end FUNDED INVITE LINKS + REFERRALS ==== */
 
