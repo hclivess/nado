@@ -367,15 +367,22 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   await h.createInvite();
   check("a sticker for 0 people is refused before anything is sent", submits(h.events).length === 1
     && h.events.some((e) => e[0] === "msg" && /how many people/.test(e[2])));
-  // the list: the id, the count, refill / withdraw; a spent sticker keeps its seed; a withdrawn one lists no action
-  const list = { [id]: sticker({ sender: ME, short_id: id.slice(0, 8) }), ["e".repeat(64)]: sticker({ sender: ME, status: "withdrawn", short_id: "eeeeeeee" }) };
+  // the list: the id, the count, refill / withdraw; a spent sticker keeps its seed; a FINISHED gift is not listed (operator
+  // 2026-12-08: "do we want to list withdrawn referrals under Your invite links?" — no)
+  const list = { [id]: sticker({ sender: ME, short_id: id.slice(0, 8) }), ["e".repeat(64)]: sticker({ sender: ME, status: "withdrawn", short_id: "eeeeeeee" }),
+    ["f".repeat(64)]: open({ sender: ME, status: "claimed", claimant: OTHER }), ["9".repeat(64)]: open({ sender: ME, status: "refunded" }) };
   h._setInv({ ...ref, referred: [{ address: OTHER, in_window: true, present: true, invite: id.slice(0, 8) }], self_present: true }, list, ME);
   h.renderInviteCard();
   const html = h.env.$("inviteList").innerHTML;
   check("the list shows each sticker's printed id and what is left on it", html.includes("sticker " + id.slice(0, 8) + " · gifts left: 3 / 5"), html.slice(0, 400));
   check("...with refill and withdraw — and no Copy / Print of its own: the one link above is the link (INVITE & EARN)",
     html.includes("data-invrefill") && html.includes("data-invrefund") && !html.includes("data-invprint") && !html.includes("data-invcopy"));
-  check("...a withdrawn sticker offers nothing", /sticker eeeeeeee · withdrawn · received by: 2<\/div><\/div><div class="inv-acts"><\/div>/.test(html));
+  check("...a withdrawn sticker, a claimed link and a taken-back one are not listed (one row, counted as one with the friend)",
+    !html.includes("eeeeeeee") && (html.match(/class="mono small"/g) || []).length === 1 && h.env.$("inviteListCount").textContent === "(2)",
+    h.env.$("inviteListCount").textContent);
+  check("only finished gifts and no referrals: the list stays hidden", !h.inviteUiState(ref, { e: sticker({ status: "withdrawn" }), f: open({ status: "claimed" }) }).showList);
+  check("a spent sticker (refillable) and an expired link (reclaimable) are still listed",
+    h.inviteUiState(ref, { e: sticker({ status: "spent" }) }).showList && h.inviteUiState(ref, { f: open({ expiry: 1 }) }).showList);
   check("each referral names the sticker that brought it", html.includes("via sticker " + id.slice(0, 8)));
   check("the deal line describes the halving tree", /10 % of each friend's dividend .* 5 % of their friends'/.test(h.env.$("inviteDeal").textContent));
   // refill

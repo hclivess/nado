@@ -8297,6 +8297,10 @@ function inviteSeedsKey(addr) { return "nado_invite_seeds:" + CHAIN_ID + ":" + a
 function inviteSeedsLoad(addr) { try { return JSON.parse(localStorage.getItem(inviteSeedsKey(addr)) || "{}") || {}; } catch (e) { return {}; } }
 function inviteSeedsSave(addr, m) { try { localStorage.setItem(inviteSeedsKey(addr), JSON.stringify(m)); return true; } catch (e) { return false; } }
 
+// A gift still worth a row (operator 2026-12-08: "do we want to list withdrawn referrals under Your invite links?" — no):
+// one that can still be claimed, refilled or reclaimed. A withdrawn sticker, or a one-time link claimed or taken back, has
+// nothing left to do; whoever claimed is listed under the friends you referred.
+function inviteLive(inv) { return !!inv && (inv.status === "open" || (inv.reusable === true && inv.status === "spent")); }
 // What the card shows. Pure: tests pin it. Invite creation is OFFERED only once the chain accepts invites
 // (tip >= active_from: 1 since REFERRAL_HEIGHT was inlined in G9) — never something the chain refuses — and the list only when
 // there is something in it.
@@ -8305,7 +8309,7 @@ function inviteUiState(ref, invites) {
   const canCreate = Number.isFinite(from) && Number.isFinite(tip) && tip >= from;
   // stickers only once the chain takes them (tree.active: tip >= REFERRAL_TREE_HEIGHT) — never offer what it refuses
   const canSticker = canCreate && !!(ref && ref.tree && ref.tree.active === true);
-  const nInv = invites && typeof invites === "object" ? Object.keys(invites).length : 0;
+  const nInv = invites && typeof invites === "object" ? Object.values(invites).filter(inviteLive).length : 0;
   const hasRef = !!(ref && (ref.referrer || (Array.isArray(ref.referred) && ref.referred.length)));
   return { canCreate, canSticker, showList: nInv > 0 || hasRef, showCard: canCreate || nInv > 0 || hasRef };
 }
@@ -8422,7 +8426,7 @@ function renderInviteCard() {
         + `<div class="small ${st === "earning" ? "msg-ok" : "faint"}">${escapeHtml(label + via)}</div></div>`;
     }
   }
-  const ids = _invList ? Object.keys(_invList) : [];
+  const ids = _invList ? Object.keys(_invList).filter((id) => inviteLive(_invList[id])) : [];
   // stickers first (they never expire), then links by expiry
   ids.sort((a, b) => (!!_invList[b].reusable - !!_invList[a].reusable) || num(_invList[b].expiry) - num(_invList[a].expiry));
   let reclaimable = false;
@@ -8436,27 +8440,19 @@ function renderInviteCard() {
       // open or spent, withdraw what is left at any time (protocol.py "THE REFERRAL TREE")
       const sid = String(inv.short_id || id.slice(0, 8)), left = num(inv.remaining), all = left + num(inv.claimed);
       const giftTxt = rawToNado(bnum(inv.gift)) + " NADO";
-      if (inv.status === "withdrawn") {
-        status = i18("invite.stWithdrawn", "sticker {id} · withdrawn · received by: {c}", { id: sid, c: num(inv.claimed) });
-      } else {
-        status = inv.status === "spent" ? i18("invite.stSpent", "sticker {id} · every gift received ({n}) — refill it to keep it working", { id: sid, n: all })
-          : i18("invite.stSticker", "sticker {id} · gifts left: {l} / {n}", { id: sid, l: left, n: all });
-        action += `<button type="button" class="copy" data-invrefill="${exEsc(id)}">${escapeHtml(i18("invite.refill", "Refill"))}</button>`;
-        if (left > 0) action += `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.withdraw", "Withdraw"))}</button>`;
-      }
+      status = inv.status === "spent" ? i18("invite.stSpent", "sticker {id} · every gift received ({n}) — refill it to keep it working", { id: sid, n: all })
+        : i18("invite.stSticker", "sticker {id} · gifts left: {l} / {n}", { id: sid, l: left, n: all });
+      action += `<button type="button" class="copy" data-invrefill="${exEsc(id)}">${escapeHtml(i18("invite.refill", "Refill"))}</button>`;
+      if (left > 0) action += `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.withdraw", "Withdraw"))}</button>`;
       html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(giftTxt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div class="inv-acts">${action}</div></div>`;
       continue;
     }
-    if (inv.status === "open" && tip < num(inv.expiry)) {
+    if (tip < num(inv.expiry)) {
       status = i18("invite.stOpen", "waiting to be claimed · expires in {t}", { t: blocksToEta(num(inv.expiry) - tip) });
-    } else if (inv.status === "open") {
+    } else {
       status = i18("invite.stExpired", "expired — you can take it back");
       action = `<button type="button" class="copy" data-invrefund="${exEsc(id)}">${escapeHtml(i18("invite.reclaim", "Reclaim"))}</button>`;
       reclaimable = true;
-    } else if (inv.status === "claimed") {
-      status = i18("invite.stClaimed", "claimed by {who}", { who: exShort(String(inv.claimant || ""), 6) });
-    } else {
-      status = i18("invite.stRefunded", "taken back");
     }
     html += `<div class="ex-row"><div><div class="mono small">${escapeHtml(amt)}</div><div class="faint small">${escapeHtml(status)}</div></div><div class="inv-acts">${action}</div></div>`;
   }
