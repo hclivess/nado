@@ -949,7 +949,7 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
     // Windows PC with a TPM" on a Windows PC (2026-09-07). The banner gets the specific hint whenever one exists.
     let st = null; try { st = readDeviceStatus(); } catch (e) {}
     const hint = (st && !st.ok) ? deviceHint(st) : "";
-    throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
+    throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
   }
   return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), device);
 }
@@ -1174,7 +1174,7 @@ function deviceGuide(st) {
   }
   if (st.reason === "unbindable" || fmt === "packed")
     return i18("device.guide.unbindable",
-      "What happened: this authenticator proves it is genuine hardware but carries only a batch certificate shared by 100,000+ units. Without a per-device certificate the network cannot enforce one device, one identity, so it is refused.\n\nWhat works: an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor \u2014 or Attest from another device.");
+      "What happened: this authenticator proves it is genuine hardware but carries only a batch certificate shared by 100,000+ units. Without a per-device certificate the network cannot enforce one device, one identity, so it is refused.\n\nWhat works: an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor \u2014 or Attest from another device.");
   if (/NotAllowed|cancel|abort/i.test(st.reason || ""))
     return i18("device.guide.cancelled", "The prompt was cancelled or timed out before the device answered. Press Start again and confirm the prompt on the device within a minute.");
   return "";
@@ -1215,24 +1215,24 @@ function deviceHint(st) {
   if (ag.startsWith("9ddd1817")) return i18("device.hint.useHelper", "This browser could not attest this computer, but its security chip (TPM) can. Use the enrolment helper on this page: one download, run it once, then confirm here — no Windows Hello, no PIN and no command line.");
   if (ag.startsWith("6028b017")) return i18("device.hint.winSoftware", "Windows Hello is running as a software key here. Set the PIN up with a TPM 2.0 available (tpm.msc), or use a Ledger, a Trezor, or Attest from another device.");
   if (st && st.reason === "expired") return i18("device.hint.expired", "This phone's attestation certificate has expired. On Android 12+ with Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.");
-  if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android 12+ phone with Google Play services, a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.");
-  if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.");
+  if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android 12+ phone with Google Play services, a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
+  if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unsupported") {
     if (isLinux) return i18("device.hint.linux", "This browser cannot attest on Linux. If this machine has a TPM, the enrolment helper proves it directly — otherwise connect a Ledger or Trezor (Chrome, Edge or Brave), or use Attest from another device.");
     if (isWin) return i18("device.hint.winSetup", "Set up Windows Hello (Settings → Accounts → Sign-in options → PIN) on a PC with a TPM 2.0, then retry.");
-    return i18("device.hint.generic", "Use an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.");
+    return i18("device.hint.generic", "Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   }
   if (fmt === "none") {
     if (isWin) return i18("device.hint.winSetup", "Set up Windows Hello (Settings → Accounts → Sign-in options → PIN) on a PC with a TPM 2.0, then retry.");
     if (isAndroid) return i18("device.hint.androidNone", "This credential came without hardware attestation. Use Chrome on an unrooted phone with a locked bootloader, choose the phone itself (not a synced passkey), and retry.");
     if (isIos) return i18("device.hint.iosNone", "An iPhone or iPad passkey carries no attestation. Use Attest from another device: a phone, a Windows PC or a Mac with a Ledger or Trezor vouches for this wallet.");
     if (isMac) return i18("device.hint.mac", "A Mac's Touch ID passkey carries no attestation: connect a Ledger or Trezor (Chrome, Edge or Brave), or use Attest from another device.");
-    return i18("device.hint.generic", "Use an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.");
+    return i18("device.hint.generic", "Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   }
-  if (fmt && !st.format_accepted) return i18("device.hint.format", "Attestation format {f} is not accepted: use an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.", { f: fmt });
-  if (st && st.root_pinned === false) return i18("device.hint.root", "The maker's root certificate is not in the pinned set. Accepted: an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor. Security keys are not.");
+  if (fmt && !st.format_accepted) return i18("device.hint.format", "Attestation format {f} is not accepted: use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.", { f: fmt });
+  if (st && st.root_pinned === false) return i18("device.hint.root", "The maker's root certificate is not in the pinned set. Accepted: an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor. Security keys are not.");
   if (st && /NotAllowed|cancel|abort/i.test(st.reason || "")) return i18("device.hint.cancelled", "The prompt was cancelled. Retry and confirm on the device.");
-  return i18("device.hint.generic", "Use an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device.");
+  return i18("device.hint.generic", "Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
 }
 
 // What this device last proved (persisted so the mining page can say it before the first registration).
@@ -1364,7 +1364,7 @@ function renderDeviceStatus() {
   }
   el.textContent = st.reason === "unsupported"
     ? i18("device.mineUnsupported", "Real device: this browser cannot attest hardware. Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0 through the enrolment helper, a Ledger or Trezor — or Attest from another device.")
-    : i18("device.mineFailed", "Real device: attestation failed ({e}). The free lane and the dividend need an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or Attest from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one.", { e: st.reason || "" });
+    : i18("device.mineFailed", "Real device: attestation failed ({e}). The free lane and the dividend need an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one.", { e: st.reason || "" });
   if (state.lastMs && state.lastMs.bonded_producing)
     el.textContent += " " + i18("device.savingsNote", "Your savings are already collecting on their own — a device only adds the free lane and the dividend.");
   el.className = "small mt warn";
@@ -1496,7 +1496,7 @@ async function nodeAttestTap() {
     if (!anchorHash) throw new Error("registration anchor block unavailable");
     log("info", i18("node.log.attesting", "Attesting node {a}… — approve the prompt on this device.", { a: addr.slice(0, 12) + "…" }));
     const device = await attestDevice(addr, anchorHash, targetBlock);
-    if (!device) throw new Error(i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (12+), a Windows PC with a TPM, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
+    if (!device) throw new Error(i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
     const r = await fetch(relayBase() + "/node_attest_drop", { method: "POST", headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ sender: addr, max_block: targetBlock, device }) });
     const d = await r.json().catch(() => ({}));

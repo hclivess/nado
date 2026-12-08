@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>NADO — PoSEA: mine crypto from a real device · post-quantum &amp; private</title>
-<meta name="description" content="NADO is a phone-mineable, fair-launch, post-quantum blockchain. Earn rewards from your phone — no rig, no install — and send fully private transfers with in-browser zk-STARK proofs. Wallet, miner, explorer and shielded pool in one page." />
+<meta name="description" content="NADO is a fair-launch, post-quantum blockchain you mine from a real phone, PC or hardware wallet. Private transfers, no install: open one link." />
 <meta name="keywords" content="NADO, nadochain, phone mining, mobile mining, post-quantum blockchain, ML-DSA-44, private transactions, zk-STARK, shielded pool, fair launch, no premine, browser wallet, quantum-safe crypto" />
 <meta name="robots" content="index, follow, max-image-preview:large" />
 <meta name="theme-color" content="#0b0f14" />
@@ -34,7 +34,8 @@
 <meta name="twitter:image:alt" content="NADO — mine crypto from a real device" />
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
- {"@type":"WebSite","@id":"https://nadochain.com/#website","name":"NADO","url":"https://nadochain.com/","description":"A phone-mineable, fair-launch, post-quantum blockchain with private transfers.","inLanguage":"en"},
+ {"@type":"Organization","@id":"https://nadochain.com/#org","name":"NADO","url":"https://nadochain.com/","logo":"https://nadochain.com/logo.png","sameAs":["https://x.com/nadochain","https://github.com/hclivess/nado","https://discord.gg/6aEBWTvcTV","https://forum.nadochain.com","https://doi.org/10.5281/zenodo.22749219"]},
+ {"@type":"WebSite","@id":"https://nadochain.com/#website","name":"NADO","publisher":{"@id":"https://nadochain.com/#org"},"url":"https://nadochain.com/","description":"A phone-mineable, fair-launch, post-quantum blockchain with private transfers.","inLanguage":"en"},
  {"@type":"SoftwareApplication","name":"NADO Interface","operatingSystem":"Any (web browser)","applicationCategory":"FinanceApplication","url":"https://get.nadochain.com/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser wallet, miner, block explorer and post-quantum shielded pool for the NADO blockchain — no install."}
 ]}
 </script>
@@ -465,15 +466,16 @@
   <div class="wrap">
     <div style="margin-bottom:12px">
       <a href="https://get.nadochain.com" data-i18n="foot.interface">Interface</a> ·
-      <a href="https://github.com/hclivess/nado">GitHub</a> ·
+      <a href="/apps" data-i18n="nav.apps">Apps</a> ·
+      <a href="/production" data-i18n="nav.production">Production</a> ·
+      <a href="/emission" data-i18n="nav.emission">Emission</a> ·
       <a href="https://github.com/hclivess/nado/blob/main/doc/whitepaper.md" data-i18n="foot.whitepaper">Whitepaper</a> ·
       <a href="https://doi.org/10.5281/zenodo.22749219" data-i18n="foot.paper">Paper</a> ·
-      <a href="/emission" data-i18n="nav.emission">Emission</a> ·
-      <a href="/production" data-i18n="nav.production">Production</a> ·
-      <a href="https://reimburse.nadochain.com/" data-i18n="foot.reimb">2022 claims</a> ·
+      <a href="https://github.com/hclivess/nado">GitHub</a> ·
       <a href="https://forum.nadochain.com" data-i18n="nav.forum">Forum</a> ·
       <a href="https://discord.gg/6aEBWTvcTV">Discord</a> ·
-      <a href="https://twitter.com/nadochain">Twitter/X</a>
+      <a href="https://x.com/nadochain">X</a> ·
+      <a href="https://reimburse.nadochain.com/" data-i18n="foot.reimb">2022 claims</a>
     </div>
     <span data-i18n="foot.tag">NADO · a phone-mineable, fair-launch, post-quantum blockchain · betanet (pre-mainnet)</span>
     <div style="margin-top:10px;opacity:.75;font-size:13px" data-i18n="about.exp">Built by a developer building blockchains since 2014 — the first Bismuth commit — with no premine and no VC.</div>

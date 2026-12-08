@@ -93,6 +93,44 @@ for name in ("Land", "Invite & earn", "2022"):
     ck(name in fair, f"the lobby names {name} as working differently")
 ck("no order book" not in site["en"]["games.dex.blurb"], "the DEX blurb no longer denies the order book it has")
 
+# 2026-12-08: the four pages had four different footers, the lobby linked neither the Discord nor X, and no app
+# page linked the home page.
+print("\none site, linked as one:")
+FOOT = ("https://get.nadochain.com", "https://github.com/hclivess/nado", "https://doi.org/10.5281/zenodo.22749219",
+        "https://forum.nadochain.com", "https://discord.gg/6aEBWTvcTV", "https://x.com/nadochain",
+        "https://reimburse.nadochain.com/", "/emission", "/production", "doc/whitepaper.md")
+pages = {"index": index, "apps": apps, "emission": emission, "production": read(WEB, "production.html")}
+for name, page in pages.items():
+    foot = page[page.rfind("<footer"):]
+    missing = [u for u in FOOT if u not in foot and not (name == "emission" and u == "/emission")
+               and not (name == "production" and u == "/production")]
+    ck(not missing, f"{name}: the footer carries every site link (missing {missing})")
+    ck("twitter.com/nadochain" not in page, f"{name}: X is linked at x.com")
+    d = re.search(r'<meta name="description" content="([^"]*)"', page).group(1)
+    ck(len(d) <= 160, f"{name}: the search description fits a result snippet ({len(d)} <= 160)")
+org = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', index, re.S).group(1))["@graph"]
+same = next((x.get("sameAs", []) for x in org if x.get("@type") == "Organization"), [])
+for u in ("https://x.com/nadochain", "https://github.com/hclivess/nado", "https://discord.gg/6aEBWTvcTV"):
+    ck(u in same, f"the Organization's sameAs names {u}")
+import glob
+for f in sorted(glob.glob(os.path.join(ROOT, "static", "*.html"))):
+    page = open(f, encoding="utf8").read()
+    if "social.followX" in page:
+        ck('<a href="https://nadochain.com/">nadochain.com</a>' in page, f"{os.path.basename(f)} links the home page")
+        ck('href="https://x.com/nadochain"' in page and 'href="https://discord.gg/6aEBWTvcTV"' in page,
+           f"{os.path.basename(f)} links X and the Discord")
+apps_with_footer = [f for f in glob.glob(os.path.join(ROOT, "static", "*.html"))
+                    if open(f, encoding="utf8").read().count("</footer>") >= 1]
+followed = [f for f in apps_with_footer if "social.followX" in open(f, encoding="utf8").read()]
+ck(len(followed) == len(apps_with_footer), f"every app page with a footer carries the follow line ({len(followed)}/{len(apps_with_footer)})")
+site_tab = json.loads(read(ROOT, "static", "i18n", "misc.json"))
+ck(all("social.followX" in t for t in site_tab.values()), "the follow label is in all 17 languages")
+dev = json.loads(read(ROOT, "static", "i18n", "device.json"))
+for lang, tab in dev.items():
+    stale = [k for k, v in tab.items() if k.startswith("device.") and "Windows" in v and "TPM" in v and "Linux" not in v
+             and k in ("device.hint.generic", "device.hint.format", "device.hint.root", "device.mineFailed", "device.required")]
+    ck(not stale, f"{lang}: the wallet's device hints name Linux PCs too (stale {stale})")
+
 print()
 if fails:
     print(f"{len(fails)} FAILURES")
