@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NADO Apps — on-chain games, betting and lending</title>
+<title>NADO Apps — on-chain games, trading, lending and NFTs</title>
 <script src="/static/i18n.js?v=f22a6511"></script>
-<meta name="description" content="Apps on the NADO execution layer — provably-fair games settled by future block hashes, parimutuel betting, and peer-to-peer collateralised lending. Post-quantum wallet, no install.">
+<meta name="description" content="Apps on the NADO execution layer — provably-fair games settled by future block hashes, parimutuel betting, a DEX with cross-chain atomic swaps, NFTs and peer-to-peer collateralised lending. Post-quantum wallet, no install.">
 <meta name="robots" content="index, follow" />
 <meta name="theme-color" content="#0b0f14" />
 <meta name="color-scheme" content="dark" />
@@ -114,12 +114,7 @@
 
   <div class="fair">
     <h2 data-i18n="apps.fairH">Provably fair — by construction</h2>
-    <span data-i18n-html="apps.fairBody">Every app here is an ordinary <b>on-chain contract</b> on NADO's execution layer — no special server, and no house account belonging to us.
-    <b>Where an app is a game</b>, its outcomes come from <b>future L1 block hashes</b> that don't exist yet while betting is open, so no player, no host and no block producer can know or steer a result
-    (Hold'em adds commit-reveal so your hole cards stay yours alone); where a game has a bank, it is funded by a player who chose to take that side, and you can be that player.
-    <b>Where an app is not a game</b> — Lend, for instance — there is no randomness at all: the terms are fixed when the contract is signed and the only thing the chain decides is whether a deadline has passed.
-    Either way, funds are escrowed and settled by the contract itself, nothing is minted or lost, and your key never leaves your <a href="https://get.nadochain.com/">NADO wallet</a>; each app
-    only bounces you there to sign. <a href="https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md">See how the contracts work →</a></span>
+    <span data-i18n-html="apps.fairBody">The games, the DEX, Lend and the NFT market are ordinary <b>on-chain contracts</b> on NADO's execution layer — no special server, and no house account belonging to us. <b>Where an app is a game</b>, its outcomes come from <b>future L1 block hashes</b> that don't exist yet while betting is open, so no player, no host and no block producer can know or steer a result (Hold'em adds commit-reveal so your hole cards stay yours alone); where a game has a bank, it is funded by a player who chose to take that side, and you can be that player. <b>Where an app is not a game</b> — Lend, for instance — there is no randomness at all: the terms are fixed when the contract is signed and the only thing the chain decides is whether a deadline has passed. Either way, funds are escrowed and settled by the contract itself, nothing is minted or lost, and your key never leaves your <a href="https://get.nadochain.com/">NADO wallet</a>; each app only bounces you there to sign. Three entries work differently, and each says how on its own page: Land runs on a world server, Invite & earn is paid from the faucet, and the 2022 claims are paid by the treasury after a vote. <a href="https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md">See how the contracts work →</a></span>
   </div>
 
   <footer>
@@ -321,7 +316,7 @@ const GAMES = [
     meta:["Pool or fixed odds","Bank it yourself","Oracle-resolved","Postponed → refund"] },
   { svg:SVG.dex, name:"DEX", tag:"Live", live:true, slug:"dex", url:"https://dex.nadochain.com",
     kind:"finance", kindLabel:"not a game — a real exchange",
-    blurb:"Swap NADO against any token on the execution layer, or put up liquidity and earn the fee. It is a constant-product market maker: the pool itself quotes the price from its own two reserves, so a trade never waits for a counterparty and there is no order book to sit in. Every swap pays 30 bps that stays in the pool, which is how liquidity providers get paid — the contract takes nothing, mints nothing, and no address can freeze a pool or seize what is in it. Anyone can list a pair: opening a pool is permissionless and free, and the first provider sets the opening price. Your minimum received is enforced on-chain, so a price that moves against you reverts the swap instead of filling it badly.",
+    blurb:"Swap NADO against any token on the execution layer, or put up liquidity and earn the fee. Pools are constant-product market makers that quote their own price, so a swap never waits for a counterparty. Beside them run limit orders, a cross-chain order book that trades NADO against real BTC, ETH or SOL by atomic swap with no custodian, and a launchpad for new tokens. Every swap pays 30 bps that stays in the pool, which is how liquidity providers get paid — the contract takes nothing, mints nothing, and no address can freeze a pool or seize what is in it. Anyone can open a pool, free; the first provider sets the opening price. Your minimum received is enforced on-chain, so a price that moves against you reverts the swap instead of filling it badly.",
     meta:["Constant product (x·y=k)","30 bps, all of it to LPs","Permissionless listing","Slippage enforced on-chain"] },
   // LAND (#190, approved by the operator 2026-11-14: listed as an early build): the 3D planet game, live but young
   { svg:SVG.land, name:"Land", tag:"Early build", live:true, early:true, slug:"land", url:"https://land.nadochain.com",
@@ -333,7 +328,7 @@ const GAMES = [
     meta:["Your key never leaves the page","Every claim public","Paid after the vote"] },
   { svg:SVG.posts, name:"Invite & earn", tag:"Live", live:true, slug:"posts", url:"https://posts.nadochain.com",
     kind:"tool", kindLabel:"not a game — get paid to bring people in",
-    blurb:"Share your link anywhere. Everyone who registers a phone or computer through it gets 2.5 NADO from the faucet, and so do you — plus a share of their mining for 30 days. Clicks and newcomers rank you on a weekly leaderboard.",
+    blurb:"Share your link anywhere. Everyone who registers a phone or computer through it gets 2.5 NADO from the faucet, and so do you for up to 10 newcomers a week, plus a share of their mining for 30 days. Clicks and newcomers rank you on a weekly leaderboard.",
     meta:["+2.5 NADO each","Weekly leaderboard","Referral share"] },
   { svg:SVG.nft, name:"NFT", tag:"Live", live:true, slug:"nft", url:"https://nft.nadochain.com",
     kind:"finance", kindLabel:"not a game — an art marketplace",

@@ -174,7 +174,7 @@
   <div class="card" id="lanes">
 
     <h2 style="margin:0 0 8px">Where every NADO comes from, and where it goes</h2>
-    <p class="lead" style="font-size:15px">Every block mints a small reward — 0.02 NADO right now, set by the bond-elastic schedule — and every coin in existence came from one.
+    <p class="lead" style="font-size:15px">Every block mints a small reward — <b id="liveReward">0.02</b> NADO right now, set by the bond-elastic schedule — and every coin in existence came from one.
       Two lanes share the blocks, each block is split three ways, and the biggest slice of all is the presence dividend paid to attested devices.</p>
     <div style="margin-top:14px">
       <div class="em-legend" id="emLegend"></div>
@@ -273,7 +273,7 @@
     ceiling</b>: fees are <b>destroyed</b>, so <code>net = minted − fees</code>. Since <code>m ≤ 1</code>,
     <b>0.1 NADO/block is the maximum emission ever</b>, and <code>m</code> never reaches zero — a perpetual
     tail of ≈0.0166 NADO/block (~87,039 NADO/yr) keeps block production paid forever: <b>no hard cap, no
-    security cliff</b>. Bonding self-limits near ~40% (the open lane siphons 30% of the draw), and every unit
+    security cliff</b>. How much is bonded is up to holders (the scenario above opens at today's share, read from the chain), and every unit
     of fee above the mint is a net burn — <b>usage shrinks the supply</b>. In consensus the curve is a
     hardcoded integer basis-point table (no floats, no forks).
     See the <a href="https://github.com/hclivess/nado/blob/main/doc/bond-elastic-emission.md">full spec</a>.
@@ -410,6 +410,14 @@ if (P) (function(){
   var YEARS=20;
 
   var R=el('r'), F=el('f'), G=el('g');
+  // LIVE (2026-12-08): today's reward and bonded share come from the chain, never a number typed into this page.
+  // The share is the whole percent whose table entry gives the reward the latest block paid (ops/block_ops'
+  // reward = BASE_SUBSIDY * MULT[pct] // 10000); with no exact match the slider stays where it was.
+  fetch("https://get.nadochain.com/get_latest_block",{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(b){
+    if(!b||b.block_reward==null) return;
+    var lr=el('liveReward'); if(lr) lr.textContent=(b.block_reward/P.DENOMINATION).toFixed(4);
+    for(var i=0;i<=100;i++){ if(Math.floor(P.BASE_SUBSIDY*MULT[i]/10000)===b.block_reward){ R.value=i; R.dispatchEvent(new Event('input')); break; } }
+  }).catch(function(){});
   function el(id){return document.getElementById(id);}
   // consensus: reward * BOND_ELASTIC_MULT_BPS[min(100, whole percent bonded)] // 10000 (+1e-9: 0.29*100 is 28.999…)
   function m(r){return MULT[Math.max(0,Math.min(100,Math.floor(r*100+1e-9)))]/10000;}
