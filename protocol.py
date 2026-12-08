@@ -2964,9 +2964,9 @@ CLIENT_EXPORTS = (
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
-    # reusable invites (static/interface.js: the sticker's people cap and its printed id)
+    # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)
     # (the tree's shares reach the wallet in /referrals' `tree`, not as constants)
-    "INVITE_MAX_CLAIMS", "REFERRAL_TREE_SHORT_ID",
+    "INVITE_MAX_CLAIMS",
     # the node config a Stwo spend proves at (static/interface.js stwoCfgId; execnode/stwo_js_native.config_id_at)
     "STWO_JS_GRIND_HEIGHT",
     # (STWO_POOL_HEIGHT, WIDE_DEPOSIT_CLOSE_HEIGHT, STWO_FEE_TO_HEIGHT, STWO_JS_128_HEIGHT, BLAKE_EXEC_HEIGHT and
