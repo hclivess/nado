@@ -11,8 +11,11 @@ since they have to vouch their real device, this cannot be scammed", "maybe they
      a call that never landed is resent with the same key; a crash between the halves pays the missing half only;
   4. the referrer's half is capped at 10 newcomers a week (over it: never), the newcomer's welcome is not; every payout
      fits the day's 30 NADO budget (over it: the next day); an empty faucet pays nothing and loses nothing;
-  5. the link /r/<address> forwards to the wallet with ?ref=<address> and counts a visitor once a day — by a salted hash,
-     never the IP — and a malformed address still forwards (to the plain wallet), uncounted;
+  5. the link is a NUMBER (operator 2026-12-08: "incremental numbers like nadochain.com/r/1"): a device-registered address
+     gets the next one when its card asks, keeps it, and no one else ever gets it; an unregistered address gets none;
+     /r/<n> forwards to the wallet with ?ref=<address> and counts a visitor once a day — by a salted hash, never the IP;
+     the long /r/<address> still works (until the next reroll); an unknown number or a malformed address still forwards
+     (to the plain wallet), uncounted;
   6. stats and the leaderboard read what happened; a state from the per-post model loads with only what is still used.
 
 Run: python3 tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py
@@ -74,8 +77,8 @@ def fake_get(url, headers=None):
         if "/referral_links" in url:
             since = int(url.split("since=")[1])
             return 200, json.dumps({"since": since, "links": [l for l in LINKS if l["height"] >= since]})
-        if "/get_account" in url:
-            return 200, json.dumps({"balance": 7 * RAW})
+        if "/get_account" in url:                          # a device-registered identity: every address but UNREG
+            return 200, json.dumps({"balance": 7 * RAW, "registered": 0 if url.endswith(UNREG) else 1})
         return 404, ""
     if "/exec/bridge" in url:
         return 200, json.dumps({"balances": {"faucet": FAUCET["balance"]}})
@@ -156,6 +159,7 @@ J = J2
 # ---- 4. caps, budget, funds -------------------------------------------------------------------------------------------------
 clock[0] += 7 * 86400                                          # a new week and day
 R2 = addr()
+UNREG = addr()                                            # a valid address with no registered device
 many = [addr() for _ in range(12)]
 for i, n_ in enumerate(many):
     LINKS.append({"newcomer": n_, "referrer": R2, "height": TIP[0] + i})
@@ -192,8 +196,12 @@ async def links():
     from aiohttp.test_utils import TestClient, TestServer
     c = TestClient(TestServer(app)); await c.start_server()
     try:
+        codes = []
+        for a in (REF, R2, REF, UNREG):
+            codes.append((await (await c.get(f"/posts/stats?address={a}")).json()).get("code"))
         out = []
-        for ip, a in (("203.0.113.7", REF), ("203.0.113.7", REF), ("198.51.100.9", REF), ("198.51.100.9", "not-an-address")):
+        for ip, a in (("203.0.113.7", codes[0]), ("203.0.113.7", codes[0]), ("198.51.100.9", REF), ("198.51.100.9", "not-an-address"),
+                      ("198.51.100.9", 999)):
             r = await c.get(f"/r/{a}", headers={"X-Real-IP": ip}, allow_redirects=False)
             out.append((r.status, r.headers.get("Location")))
         # a chat app's crawler: the card's tags (the image, the offer), never a click
@@ -202,17 +210,20 @@ async def links():
         st = await (await c.get(f"/posts/stats?address={REF}")).json()
         bd = await (await c.get("/posts/leaderboard")).json()
         info = await (await c.get("/posts/info")).json()
-        return out, st, bd, info
+        return out, st, bd, info, codes
     finally:
         await c.close()
 
-out, st, bd, info = asyncio.run(links())
-check("5. the link forwards to the wallet naming the referrer", out[0] == (302, S.WALLET_URL + "?ref=" + REF), out[0])
-check("5. a malformed address still forwards — to the plain wallet", out[3] == (302, S.WALLET_URL), out[3])
-check("5. a visitor counts once a day (two visitors, three clicks, one bad link, one crawler: 2)", st["clicks_week"] == 2, st)
-page = out[4][1]
+out, st, bd, info, codes = asyncio.run(links())
+check("5. registered addresses get numbers in order and keep theirs; an unregistered one gets none",
+      codes == [1, 2, 1, None] and st["code"] == 1, codes)
+check("5. the number forwards to the wallet naming the referrer", out[0] == (302, S.WALLET_URL + "?ref=" + REF), out[0])
+check("5. the long /r/<address> still forwards (until the next reroll)", out[2] == (302, S.WALLET_URL + "?ref=" + REF), out[2])
+check("5. a malformed address or an unknown number still forwards — to the plain wallet", out[3] == out[4] == (302, S.WALLET_URL), out[3:5])
+check("5. a visitor counts once a day, by either form (two visitors, three clicks, two bad links, one crawler: 2)", st["clicks_week"] == 2, st)
+page = out[5][1]
 check("5. a link-preview crawler gets the card — the sticker image, the offer, the forward — not a redirect",
-      out[4][0] == 200 and 'property="og:image" content="https://get.nadochain.com/static/og-invite.png"' in page
+      out[5][0] == 200 and 'property="og:image" content="https://get.nadochain.com/static/og-invite.png"' in page
       and "Get 2.5 NADO" in page and "While stock lasts" in page and f"?ref={REF}" in page and 'twitter:card" content="summary_large_image"' in page, page[:300])
 _png = open(os.path.join(ROOT, "static", "og-invite.png"), "rb").read(32)    # the PNG signature, then IHDR: width, height
 _wh = (int.from_bytes(_png[16:20], "big"), int.from_bytes(_png[20:24], "big"))
@@ -231,7 +242,7 @@ check("6. info carries the social proof: people who joined through links, referr
       info["totals"]["newcomers"] == len({p.get("referred") for p in J.book.s["payouts"] if p["kind"] == "ref"})
       and info["totals"]["paid_raw"] == sum(p["raw"] for p in J.book.s["payouts"]) and info["totals"]["referrers"] == 2, info["totals"])
 check("6. info shows both halves and where the link points",
-      info["ref_bonus_raw"] == HALF == info["welcome_raw"] and info["link_base"] == "https://posts.nadochain.com/r/" and info["pool_address"] == "faucet", info)
+      info["ref_bonus_raw"] == HALF == info["welcome_raw"] and info["link_base"] == "https://nadochain.com/r/" and info["pool_address"] == "faucet", info)
 OLDP = os.path.join(os.environ["HOME"], "old_state.json")
 json.dump({"subs": {"telegram:x/1": {"status": "paid"}}, "handles": {"a": "b"}, "first_paid": {}, "weeks_paid": [],
            "payouts": [{"kind": "post", "ident": "post|telegram:x/1", "key": 5, "to": "x", "raw": RAW, "at": 1, "height": 1, "confirmed": True}]},

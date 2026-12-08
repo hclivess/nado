@@ -4,7 +4,7 @@
  * URL runs. The payer's API (posts.nadochain.com) and the chain reads are fixtures: nothing is sent.
  *
  *   - a referral link's landing (?ref=<referrer>) is remembered for the first registration and scrubbed from the URL;
- *   - ONE card, "Invite & earn", carries your link (posts.nadochain.com/r/<you>); the per-post card is gone;
+ *   - ONE card, "Invite & earn", carries your link (nadochain.com/r/<your number>); the per-post card is gone;
  *   - Print: an A4 sheet of six by default (or one card), Mixed (six different genres) or any design picked;
  *   - ONE link: your sticker (the offer, while stock lasts, its QR, your link) with Save image / Print / Change design, and
  *     a gift only as an option ON that link (one reusable invite_lock) — no second link, no one-person invite;
@@ -52,8 +52,8 @@ const R = "f51474a73dbbe08c4cfd743d79389e18b43151572238e14b73";   // a checksum-
 function answer(u) {
   if (/posts\.nadochain\.com\/posts\/info/.test(u)) return { result: true, pool_address: "faucet", pool_balance_raw: 400 * NADO, judge_address: "f".repeat(50),
     judge_fee_raw: NADO, ref_bonus_raw: 25 * NADO / 10, welcome_raw: 25 * NADO / 10, ref_bonus_weekly_cap: 10, daily_budget_raw: 30 * NADO,
-    link_base: "https://posts.nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
-  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, clicks_week: 14, newcomers_week: 3, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2 };
+    link_base: "https://nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
+  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, code: 42, clicks_week: 14, newcomers_week: 3, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2 };
   if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: Math.floor(Date.now() / 1000) + 3 * 86400 + 3600, rows: [
     { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 }] };
   if (/\/referrals\?/.test(u)) return { address: ME, referrer: null, self_present: true, active_from: 1, tip: 600000, epoch: 10000, referred: [],
@@ -144,7 +144,7 @@ try {
       "the card or its link box never showed");
     assert(/Invite & earn/.test(await text("#inviteCard h2")), "title: " + (await text("#inviteCard h2")));
     assert(!(await evl(`!!document.getElementById("earnCard") || !!document.getElementById("earnUrl")`)), "the per-post card is still in the page");
-    assert((await text("#earnLink")) === "https://posts.nadochain.com/r/" + ME, "link: " + (await text("#earnLink")));
+    assert((await text("#earnLink")) === "https://nadochain.com/r/42", "link: " + (await text("#earnLink")));
   });
   await scenario("the two-sided reward comes first and biggest: +2.5 for you, +2.5 for your friend", async () => {
     assert((await text("#earnYou")) === "+2.5" && (await text("#earnThem")) === "+2.5", (await text("#earnYou")) + " / " + (await text("#earnThem")));
@@ -187,7 +187,7 @@ try {
     // (the card isolates numbers and Latin runs with U+2066..U+2069 so they read right in right-to-left languages)
     const svg = (await until(async () => { const v = await sticker(); return v.includes("<svg") ? v : ""; }) || "").replace(/[\u2066-\u2069]/g, "");
     assert(svg && svg.includes("Scan for 2.5 NADO") && svg.includes("stock lasts"), "offer: " + (svg || "").slice(0, 200));
-    assert(svg.includes("posts.nadochain.com/r/") && svg.includes(ME), "the link printed on it is not the one link");
+    assert(svg.includes("nadochain.com/r/42") && !svg.includes(ME), "the link printed on it is not the one short link");
     // the QR is one crisp-edged path of modules (stickerQrPath): a long one means a real code was drawn
     const qrPath = (svg.match(/<path d="([^"]+)" fill="#000" shape-rendering="crispEdges"/) || [])[1] || "";
     assert(qrPath.length > 2000, "no QR on the sticker (" + qrPath.length + ")");

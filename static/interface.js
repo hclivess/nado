@@ -8082,8 +8082,15 @@ function inviteIdOf(keyHex) { return blake2bHash(["invite-id-v1", CHAIN_ID, keyH
 function inviteClaimSig(seedHex, id, claimant) {
   return mldsaSignHex(seedHex, hexToBytes(blake2bHash(["invite-claim-v1", CHAIN_ID, id, claimant]))).signature;
 }
-// THE STICKER'S SHORT LINK: the same 32-byte seed in base64url (43 characters instead of 64), so the printed link stays
-// short enough to type and its QR code coarse enough to scan off a wall. The seed IS the gift, so it cannot be shorter.
+// THE GIFT'S CODE (operator 2026-12-08: "the length is not acceptable"): a gift made from now on is a 16-character code —
+// 12 random bytes in base64url, 96 bits, far past guessing for a gift of a few NADO — and its key's seed is
+// blake2b(["nado-gift-v1", code]), so the chain sees the same ML-DSA key as ever. The link carries it as #g=<code>.
+function giftSeed(code) { return blake2bHash(["nado-gift-v1", code]); }
+function newGiftCode() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))).replace(/\+/g, "-").replace(/\//g, "_");
+}
+// UNTIL THE NEXT REROLL (SCHEDULED_CLEANUPS.md): gifts made before the code, and the links printed for them, carry the
+// whole 32-byte seed as #i=<43 base64url characters> (or #invite=<64 hex>). Only parsed and shown for those, then deleted.
 function seedToB64u(hex) {
   return btoa(String.fromCharCode(...hexToBytes(hex))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -8093,11 +8100,10 @@ function b64uToSeed(b) {
     return bin.length === 32 ? Array.from(bin, (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("") : null;
   } catch (e) { return null; }
 }
-// a gift's link IS your one link (INVITE & EARN): counted at posts.nadochain.com/r/<you>, the gift's seed in the #fragment,
-// which the server never sees and the browser keeps across the redirect to the wallet
-function inviteShortLink(seedHex) { return `${POSTS_BASE}/r/${state.wallet.address}#i=${seedToB64u(seedHex)}`; }
 function parseInviteHash() {
   const h = location.hash || "";
+  const g = /^#g=([A-Za-z0-9_-]{16})$/.exec(h);
+  if (g) return giftSeed(g[1]);
   const m = /^#invite=([0-9a-fA-F]{64})$/.exec(h);
   if (m) return m[1].toLowerCase();
   const s = /^#i=([A-Za-z0-9_-]{43})$/.exec(h);
@@ -8499,11 +8505,11 @@ async function createInvite() {
   await refreshNetIdentity();                                   // the id is chain-scoped: sign for the relay's chain
   if (!state.wallet || state.wallet.address !== me) return;
   const target = latest.block_number + INVITE_LAND_AHEAD;
-  const seed = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));   // a THROWAWAY key for this gift
+  const code = newGiftCode(), seed = giftSeed(code);   // a THROWAWAY key for this gift, from the link's short code
   const key = inviteKeyOf(seed), id = inviteIdOf(key);
   // STORE THE SEED BEFORE BROADCASTING: a lock whose seed was never kept can only be withdrawn, never carried by the link
   const seeds = inviteSeedsLoad(me);
-  seeds[id] = { seed, amount: amt.toString(), claims, sticker: true, at: Date.now() };
+  seeds[id] = { seed, code, amount: amt.toString(), claims, sticker: true, at: Date.now() };
   if (!inviteSeedsSave(me, seeds)) { setMsg(msgId, i18("invite.storeFail", "This browser cannot store the invite link (site data blocked) — nothing was sent."), "err"); return; }
   const tx = buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
   const ok = await submitAndReport(tx, label, msgId);
@@ -8944,7 +8950,8 @@ function inviteStickerSvg(o) {
   const qy = Math.round(hy + (head.lines.length - 1) * hl + (art ? 30 : 22)), pad = art ? 10 : 0, artH = qy + q + 30;
   const y0 = qy + q + pad + (art ? 32 : 26), lh = 17, yId = y0 + how.length * lh + (art ? 20 : 12);
   // THE PRINTED LINK, in lines that fit (monospace 9.5 px is ~5.7 px a character: ~50 on the card): the address part, then
-  // the #fragment; an address part too long for one line (INVITE & EARN's posts.nadochain.com/r/<50-hex address>) breaks
+  // the #fragment; an address part too long for one line (INVITE & EARN's long form posts.nadochain.com/r/<50-hex address>,
+  // printed until the next reroll by a card whose number has not arrived) breaks
   // after its last "/" — the site on one line, the address on the next (tests/test_every_line_of_the_invite_card_fits…)
   const link = String(o.link || ""), cut = link.indexOf("#"), l1 = cut > 0 ? link.slice(0, cut) : link, l2 = cut > 0 ? link.slice(cut) : "";
   const sl = l1.length * 5.75 > W - 24 ? l1.lastIndexOf("/") + 1 : 0;
@@ -9094,7 +9101,7 @@ function printSticker(w, base, fname) {
 /* ==== INVITE & EARN (doc/referrals.md "Invite & earn") ====
  * Operator 2026-12-07: "when a user clicks the link, it should go back to the node and the node knows that someone
  * clicked.. since they have to vouch their real device, this cannot be scammed" · "maybe they should be unified" (with the
- * referrals). So the invite card carries ONE link — posts.nadochain.com/r/<you>, plus your open sticker's #i= gift when
+ * referrals). So the invite card carries ONE link — nadochain.com/r/<your number>, plus your open sticker's #g= gift when
  * you have one — that counts the click and lands the reader here with ?ref=<you>; the wallet names you as their referrer
  * when they register (registerData), and the chain records it only for a fresh device's first registration. Each such
  * newcomer earns you ref_bonus from the faucet (scripts/posts_server.py) on top of the referral tree's share. */
@@ -9114,18 +9121,21 @@ async function earnJSON(path) {
   let j = null; try { j = await r.json(); } catch (e) {}
   return r.ok && j && j.result ? j : null;
 }
-// your link: counted at posts.nadochain.com, then the wallet; an open sticker's gift rides in the #fragment, which the
-// server never sees and the browser keeps across the redirect
+// your link: nadochain.com/r/<your number> (posts.py Book.code), counted there, then the wallet; an open sticker's gift
+// rides in the #fragment, which the server never sees and the browser keeps across the redirect. No number yet (an
+// identity still registering, the payer unreachable): the long form, served until the next reroll.
 function earnLink() {
   const me = state.wallet.address;
   let gift = "";
   try {
     const seeds = inviteSeedsLoad(me), list = _invList || {};
     for (const [id, inv] of Object.entries(list)) {
-      if (inv && inv.reusable && inv.status === "open" && seeds[id] && inviteSeedOk(seeds[id].seed)) { gift = "#i=" + seedToB64u(seeds[id].seed); break; }
+      const s = seeds[id];
+      if (inv && inv.reusable && inv.status === "open" && s && inviteSeedOk(s.seed)) { gift = s.code ? "#g=" + s.code : "#i=" + seedToB64u(s.seed); break; }
     }
   } catch (e) {}
-  return ((_earnInfo && _earnInfo.link_base) || POSTS_BASE + "/r/") + me + gift;
+  const code = _earnStats && _earnStats.code;
+  return (code && _earnInfo && _earnInfo.link_base ? _earnInfo.link_base + code : POSTS_BASE + "/r/" + me) + gift;
 }
 // MILESTONES over all-time newcomers (operator: "visually attractive, including leaderboards gamification and the best
 // practices"): a lit badge per milestone reached, and the next one named with how far it is

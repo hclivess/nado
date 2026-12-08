@@ -37,8 +37,13 @@ went largely to throwaway channels): *"when a user clicks the link, it should go
 someone clicked.. since they have to vouch their real device, this cannot be scammed"*, *"maybe they should be unified"*,
 *"shouldnt they split the faucet reward?"*, *"automate it as much as possible"*.
 
-- **One link, on the invite card**: `https://posts.nadochain.com/r/<your address>` — plus `#i=<seed>` when you have an
-  open sticker, so its gift rides along (a fragment never reaches the server; the browser keeps it across the redirect).
+- **One link, on the invite card**: `https://nadochain.com/r/<your number>` — plus `#g=<16-character code>` when you
+  have an open sticker, so its gift rides along (a fragment never reaches the server; the browser keeps it across the
+  redirect). The number is handed out in order, the first time a device-registered address's card asks, and is kept for
+  good (`posts.Book.code`); the gift's key comes from its code (`giftSeed`: blake2b of it). Operator 2026-12-08: *"the
+  length is not acceptable"*, *"incremental numbers like nadochain.com/r/1"*. The first, long forms —
+  `posts.nadochain.com/r/<address>` and `#i=<the 43-character seed>` — keep working until the next reroll
+  (SCHEDULED_CLEANUPS.md).
   The link counts the click — once per visitor per UTC day, by a salted hash of the IP that is kept for that day only —
   and forwards to the wallet with `?ref=<address>`. The wallet remembers it (`localStorage nado_pending_ref`) and names it
   as referrer when the visitor registers (`registerData`; an invite's sender wins when there is one). No gift is needed.
@@ -52,8 +57,8 @@ someone clicked.. since they have to vouch their real device, this cannot be sca
 - **Why this is not the rejected bump above**: that one came out of the shared dividend pool, so honest users paid for a
   farm. This comes out of the faucet — a fixed budget the operator funds. A ring of devices referring each other is still
   paid (that is the device-cost floor, doc/device-attestation.md), but at most the day's budget, and only for real devices.
-- Endpoints (posts.nadochain.com): `GET /r/<address>`, `GET /posts/info` (the pool = the faucet, the rewards),
-  `GET /posts/stats?address=` (clicks this week, newcomers, earned), `GET /posts/leaderboard[?week=]`.
+- Endpoints (posts.nadochain.com; `/r/` also on nadochain.com): `GET /r/<n>`, `GET /posts/info` (the pool = the faucet,
+  the rewards), `GET /posts/stats?address=` (the link's number, clicks this week, newcomers, earned), `GET /posts/leaderboard[?week=]`.
 - Tests: `tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py`, `tests/invite_earn_ui_e2e.mjs`.
 
 ## The rules (consensus)

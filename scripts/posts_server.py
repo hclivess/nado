@@ -2,11 +2,14 @@
 """posts_server.py — INVITE & EARN (posts.py, doc/referrals.md): its own process beside the node, the declared unit
 deploy/units/nado-posts.service on 127.0.0.1:9178, behind posts.nadochain.com.
 
-  GET /r/<address>                  the referral link: counts the click (once per visitor per day) and forwards to the
-                                    wallet with ?ref=<address> — a sticker's gift secret rides in the #fragment, which
-                                    never reaches this server and which the browser keeps across the redirect
+  GET /r/<n>                        the referral link (nadochain.com/r/<n>, posts.Book.code): counts the click (once per
+                                    visitor per day) and forwards to the wallet with ?ref=<address> — a sticker's gift
+                                    rides in the #fragment, which never reaches this server and which the browser keeps
+                                    across the redirect. /r/<address> is the first, long form: served until the next
+                                    reroll (SCHEDULED_CLEANUPS.md)
   GET /posts/info                   the pool (the faucet) and its balance, the rewards, the totals, this week
-  GET /posts/stats?address=         that address's clicks, newcomers and earnings
+  GET /posts/stats?address=         that address's link number (handed out here, to a registered device identity), clicks,
+                                    newcomers and earnings
   GET /posts/leaderboard[?week=]    the week's ranking: newcomers, then clicks
 
 and a loop that pays the referrer of every newcomer the chain records (GET /referral_links: a fresh device's first
@@ -46,6 +49,7 @@ from protocol import MIN_TX_FEE                                    # noqa: E402
 log = logging.getLogger("posts")
 LIMITS = {"/posts/info": 120, "/posts/stats": 120, "/posts/leaderboard": 120, "/r": 60}
 WALLET_URL = "https://get.nadochain.com/"                          # where a referral link lands (with ?ref=<address>)
+LINK_BASE = "https://nadochain.com/r/"                             # + the number: the link a card shows
 # THE LINK PREVIEW (operator 2026-12-08: "bare links dont look great"): chat apps fetch a pasted link to draw its card; their
 # crawlers get the card's tags — the image static/og-invite.png, drawn from the real sticker by
 # tests/test_every_line_of_the_invite_card_fits_in_every_language.mjs (OG_OUT=) — and are NOT counted as clicks
@@ -255,8 +259,12 @@ def make_app(judge):
         """The referral link: count the click, then forward to the wallet with the referrer. A malformed address still
         forwards (to the plain wallet) — a typo in a shared link must never strand the reader. A link-preview crawler gets
         the card's tags instead, uncounted."""
-        addr = request.match_info.get("address", "").strip().lower()
-        ok = validate_address(addr, allow_reserved=False)
+        code = request.match_info.get("code", "").strip().lower()
+        if code.isdigit() and len(code) <= 9:
+            addr = b.address_of(int(code)) or ""
+        else:
+            addr = code                                        # the long form /r/<address> — until the next reroll
+        ok = bool(addr) and validate_address(addr, allow_reserved=False)
         if PREVIEW_BOTS.search(request.headers.get("User-Agent", "")):
             return preview(WALLET_URL + ("?ref=" + urllib.parse.quote(addr) if ok else ""))
         if ok and not _limited(request, "/r"):
@@ -275,7 +283,7 @@ def make_app(judge):
         return _json({"result": True, "pool_address": "faucet", "pool_balance_raw": int(bal or 0), "judge_address": judge.key["address"],
                       "judge_fee_raw": fee, "ref_bonus_raw": c["ref_bonus_raw"], "welcome_raw": c["welcome_raw"],
                       "ref_bonus_weekly_cap": c["ref_bonus_weekly_cap"],
-                      "daily_budget_raw": c["daily_budget_raw"], "link_base": "https://posts.nadochain.com/r/", "totals": b.totals()})
+                      "daily_budget_raw": c["daily_budget_raw"], "link_base": LINK_BASE, "totals": b.totals()})
 
     async def stats(request):
         if _limited(request):
@@ -283,7 +291,11 @@ def make_app(judge):
         a = request.query.get("address", "").strip().lower()
         if not validate_address(a, allow_reserved=False):
             return _json({"result": False, "reason": "address required"}, 400)
-        return _json(dict({"result": True, "address": a}, **b.stats(a, now())))
+        code = b.code(a)
+        if code is None:                                       # a number only for a registered device identity: one a
+            acc = await asyncio.to_thread(judge.node_json, "/get_account?address=" + a)   # device, so numbers cannot be farmed
+            code = b.code(a, assign=bool(acc and acc.get("registered") == 1))
+        return _json(dict({"result": True, "address": a, "code": code}, **b.stats(a, now())))
 
     async def board(request):
         if _limited(request):
@@ -295,7 +307,7 @@ def make_app(judge):
         return _json({"result": True, "week": week, "ends": (week + 1) * posts.WEEK_S, "rows": b.leaderboard(week)[:50]})
 
     app = web.Application(client_max_size=4096)
-    app.add_routes([web.get("/r/{address}", link), web.get("/posts/info", info), web.get("/posts/stats", stats),
+    app.add_routes([web.get("/r/{code}", link), web.get("/posts/info", info), web.get("/posts/stats", stats),
                     web.get("/posts/leaderboard", board)])
     return app
 

@@ -2,14 +2,16 @@
  * registerData, earnLink).
  *
  * Operator 2026-12-07: "when a user clicks the link, it should go back to the node and the node knows that someone
- * clicked". The link posts.nadochain.com/r/<referrer> lands in the wallet as ?ref=<referrer>; the wallet must remember it
+ * clicked". The link nadochain.com/r/<n> lands in the wallet as ?ref=<referrer>; the wallet must remember it
  * and name it in the first registration's data — the ONLY thing that makes the chain record the referral (and so the
  * faucet pay both halves). Runs the wallet's real functions with the page's helpers stubbed:
  *
  *   - ?ref=<valid address> is remembered and scrubbed from the URL (the hash — a sticker's gift — kept);
  *   - a malformed ?ref is scrubbed and NOT remembered;
  *   - registerData names the remembered referrer; an invite's sender wins over it; never the wallet itself;
- *   - your link is posts.nadochain.com/r/<you>, plus #i=<seed> when you hold an open sticker.
+ *   - your link is nadochain.com/r/<your number> (operator 2026-12-08: "the length is not acceptable"), plus #g=<code>
+ *     when you hold an open sticker; before the number arrives, and for a gift made before codes, the long forms
+ *     (until the next reroll).
  *
  * Run: node tests/test_a_referral_link_names_its_referrer_at_registration.mjs
  */
@@ -33,7 +35,7 @@ function page(href, opts = {}) {
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     location: new URL(href), history: { replaceState: (_s, _t, u) => hist.push(u) },
     validateAddress: (a) => /^[0-9a-f]{50}$/.test(a) && !a.startsWith("d"), ADDR_RE: /^[0-9a-f]{50}$/, pendingInviteLoad: () => opts.invite || null,
-    state: { wallet: { address: ME } }, _earnInfo: opts.info || null, _invList: opts.list || null,
+    state: { wallet: { address: ME } }, _earnInfo: opts.info || null, _earnStats: opts.stats || null, _invList: opts.list || null,
     inviteSeedsLoad: () => opts.seeds || {}, inviteSeedOk: () => true, seedToB64u: (s) => "B64(" + s + ")",
     URL, URLSearchParams,
   };
@@ -62,11 +64,16 @@ p = page(`https://get.nadochain.com/?ref=${R}`, { invite: { sender: INV } });
 p.f.consumeRefParam();
 check("an invite's sender wins over a referral link", JSON.stringify(p.f.registerData(ME)) === JSON.stringify({ referrer: INV }));
 
-p = page("https://get.nadochain.com/", { info: { link_base: "https://posts.nadochain.com/r/" } });
-check("your link is posts.nadochain.com/r/<you>", p.f.earnLink() === "https://posts.nadochain.com/r/" + ME, p.f.earnLink());
-p = page("https://get.nadochain.com/", { info: { link_base: "https://posts.nadochain.com/r/" },
-  list: { id1: { reusable: true, status: "open" } }, seeds: { id1: { seed: "SEED" } } });
-check("...plus #i=<seed> while you hold an open sticker, so its gift rides along", p.f.earnLink() === "https://posts.nadochain.com/r/" + ME + "#i=B64(SEED)", p.f.earnLink());
+const INFO = { link_base: "https://nadochain.com/r/" }, STICKER = { id1: { reusable: true, status: "open" } };
+p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 } });
+check("your link is nadochain.com/r/<your number>", p.f.earnLink() === "https://nadochain.com/r/7", p.f.earnLink());
+p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 }, list: STICKER, seeds: { id1: { seed: "SEED", code: "Qm3xT9_pLk2vB7nR" } } });
+check("...plus #g=<16-character code> while you hold an open sticker, so its gift rides along",
+      p.f.earnLink() === "https://nadochain.com/r/7#g=Qm3xT9_pLk2vB7nR" && p.f.earnLink().length <= 45, p.f.earnLink());
+p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 }, list: STICKER, seeds: { id1: { seed: "SEED" } } });
+check("a gift made before codes carries its whole seed as #i= (until the next reroll)", p.f.earnLink() === "https://nadochain.com/r/7#i=B64(SEED)", p.f.earnLink());
+p = page("https://get.nadochain.com/", { info: INFO, stats: { code: null } });
+check("no number yet (a registration still landing): the long form, which still counts", p.f.earnLink() === "https://posts.nadochain.com/r/" + ME, p.f.earnLink());
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

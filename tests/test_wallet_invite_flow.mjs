@@ -121,7 +121,7 @@ function harness(opts = {}) {
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
-    inviteShortLink, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
+    giftSeed, newGiftCode, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
     inviteSeedsLoad, inviteSeedsSave, inviteTick,
     _setInv: (r, l, a) => { _invRef = r; _invList = l; _invAddr = a; } }; }`);
   return { env, events, ls, ...make(env) };
@@ -306,13 +306,20 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   reusable: true, short_id: "abcd1234", ...extra });
 {
   const h = harness();
+  // THE GIFT'S CODE (operator 2026-12-08: "the length is not acceptable"): 16 characters, its seed derived from it
+  const code = h.newGiftCode();
+  check("a new gift's code is 16 base64url characters (96 random bits)", /^[A-Za-z0-9_-]{16}$/.test(code) && code !== h.newGiftCode(), code);
+  check("...and its key's seed is blake2b of the code: a valid 32-byte seed, the same every time",
+    /^[0-9a-f]{64}$/.test(h.giftSeed(code)) && h.giftSeed(code) === h.giftSeed(code) && h.giftSeed(code) !== h.giftSeed(h.newGiftCode()));
+  const hg = harness({ hash: "#g=" + code, invite: sticker() });
+  check("opening a #g=<code> link stores the gift's seed", hg.consumeInviteRequest() && hg.pendingInviteLoad().seed === h.giftSeed(code));
+  check("a malformed code is ignored", harness({ hash: "#g=" + code.slice(1) }).parseInviteHash() === null);
+  // UNTIL THE NEXT REROLL: a gift made before codes carries its whole seed, #i=<43 base64url characters>
   const b = h.seedToB64u(SEED);
-  check("the sticker's short link carries the same seed in 43 base64url characters", b.length === 43 && h.b64uToSeed(b) === SEED, b);
-  check("...and is the ONE referral link (posts.nadochain.com/r/<you>) with the gift's #i= (INVITE & EARN: no second link)",
-    h.inviteShortLink(SEED) === "https://posts.nadochain.com/r/" + ME + "#i=" + b, h.inviteShortLink(SEED));
+  check("an older gift's link carries the same seed in 43 base64url characters", b.length === 43 && h.b64uToSeed(b) === SEED, b);
   const h2 = harness({ hash: "#i=" + b, invite: sticker() });
-  check("opening a sticker's short link stores the invite like the long one", h2.consumeInviteRequest() && h2.pendingInviteLoad().seed === SEED);
-  check("a malformed short link is ignored", harness({ hash: "#i=" + b.slice(1) }).parseInviteHash() === null);
+  check("opening an older gift's #i= link still stores the invite", h2.consumeInviteRequest() && h2.pendingInviteLoad().seed === SEED);
+  check("a malformed #i= link is ignored", harness({ hash: "#i=" + b.slice(1) }).parseInviteHash() === null);
   const v = h.inviteVerdict;
   check("verdict: an open sticker never expires, whatever the tip", v(sticker(), 10_000_000, ME, {}) === "open");
   check("verdict: a spent sticker is empty (refillable), not gone", v(sticker({ status: "spent", remaining: 0 }), 1000, ME, {}) === "empty");
@@ -352,6 +359,8 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const id = h.inviteIdOf(d.key || "");
   const seeds = h.inviteSeedsLoad(ME);
   check("...its seed is stored (as a sticker) before it is sent", seeds[id] && seeds[id].sticker === true && seeds[id].claims === 5);
+  check("...with its 16-character code, from which the link's key comes (#g=<code>)",
+    seeds[id] && /^[A-Za-z0-9_-]{16}$/.test(seeds[id].code || "") && h.giftSeed(seeds[id].code) === seeds[id].seed, JSON.stringify(seeds[id] || {}));
   check("...and no second link is shown: the one link above carries the gift once it lands",
     !h.env.els.has("inviteLinkText") && h.events.some((e) => e[0] === "msg" && e[1] === "inviteMsg" && /your link/.test(e[2])));
   h.env.$("inviteAmount").value = "2"; h.env.$("inviteClaims").value = "0";     // (a sent invite clears the amount)

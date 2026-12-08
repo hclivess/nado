@@ -15,6 +15,10 @@ faking them gains nothing.
 PAYOUTS ARE IDEMPOTENT BY CONSTRUCTION: one faucet.post_reward(key, addr, amount) call per half, keyed by the newcomer
 alone ("ref|<newcomer>" to the referrer, "welcome|<newcomer>" to the newcomer), so a resend after a crash, a lost call or a late landing carries the same key and the contract
 pays it once. Confirmation is faucet.post_paid(key).
+
+THE LINK IS A NUMBER (operator 2026-12-08: "you could even have like incremental numbers like nadochain.com/r/1 ... but you
+had to pick this monstrosity"): nadochain.com/r/<n>, n handed out in order to each device-registered address the first
+time its card asks (`codes`) and never reused or reassigned — a printed sticker carries it for good.
 """
 import hashlib
 import json
@@ -29,7 +33,7 @@ DEFAULTS = {
     "ref_bonus_weekly_cap": 10,             # newcomers paid per referrer per week
     "daily_budget_raw": 30 * RAW,           # EVERY payout in one UTC day (operator: "lower the ceiling to 30")
 }
-STATE_KEYS = ("payouts", "capped", "clicks", "seen", "start_height")
+STATE_KEYS = ("payouts", "capped", "clicks", "seen", "start_height", "codes")
 WEEK_S, DAY_S = 7 * 86400, 86400
 
 
@@ -59,7 +63,7 @@ class Book:
     def __init__(self, path, cfg=None):
         self.path, self.lock = path, threading.RLock()
         self.cfg = {k: (cfg or {}).get(k, v) for k, v in DEFAULTS.items()}
-        self.s = {"payouts": [], "capped": {}, "clicks": {}, "seen": {}, "start_height": None}
+        self.s = {"payouts": [], "capped": {}, "clicks": {}, "seen": {}, "start_height": None, "codes": {}}
         if path and os.path.exists(path):
             with open(path) as f:
                 old = json.load(f)
@@ -84,6 +88,22 @@ class Book:
                 self.s["start_height"] = int(tip)
                 self.save()
             return self.s.get("start_height")
+
+    # -- the link's number -------------------------------------------------------------------------------------------------
+    def code(self, address, assign=False):
+        """`address`'s link number; with `assign`, the next one if it has none (the caller has checked the address is a
+        registered device identity: that, not this file, is what bounds how many numbers exist)."""
+        with self.lock:
+            n = self.s["codes"].get(address)
+            if n is None and assign:
+                n = self.s["codes"][address] = len(self.s["codes"]) + 1
+                self.save()
+            return n
+
+    def address_of(self, n):
+        """The address a link number was given to, or None."""
+        with self.lock:
+            return next((a for a, c in self.s["codes"].items() if c == n), None)
 
     # -- clicks -----------------------------------------------------------------------------------------------------------
     def click(self, referrer, visitor_hash, now):
