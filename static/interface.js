@@ -4481,6 +4481,7 @@ async function pollOnce() {
   // FUNDED INVITES: claim a pending invite once this identity is a present device identity, and keep "Your invites"
   // current. Not awaited and not inside the mining branch below: that branch returns early while a registration is
   // landing, and an identity that registered elsewhere (another tab, a phone) must still receive its gift.
+  inviteFromRef().catch(() => {});                // a link's gift (claimed by maybeInviteClaim once it is pending)
   maybeInviteClaim().catch(() => {});
   inviteTick().catch(() => {});
   earnTick().catch(() => {});
@@ -8082,14 +8083,50 @@ function inviteIdOf(keyHex) { return blake2bHash(["invite-id-v1", CHAIN_ID, keyH
 function inviteClaimSig(seedHex, id, claimant) {
   return mldsaSignHex(seedHex, hexToBytes(blake2bHash(["invite-claim-v1", CHAIN_ID, id, claimant]))).signature;
 }
-// THE GIFT'S CODE (operator 2026-12-08: "the length is not acceptable"): a gift made from now on is a 16-character code —
-// 12 random bytes in base64url, 96 bits, far past guessing for a gift of a few NADO — and its key's seed is
-// blake2b(["nado-gift-v1", code]), so the chain sees the same ML-DSA key as ever. The link carries it as #g=<code>.
-function giftSeed(code) { return blake2bHash(["nado-gift-v1", code]); }
-function newGiftCode() {
-  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))).replace(/\+/g, "-").replace(/\//g, "_");
+// THE GIFT NEEDS NO SECRET (operator 2026-12-08: "what are the plus 43 characters? why are they needed?"): every gift is a
+// public sticker, and what bounds it is the chain — only a registered device claims, one gift an identity, the sticker's
+// people cap — not a secret printed on a wall. So a gift's key comes from its owner's address and a counter k (the first
+// k whose invite id the owner has not used), and a wallet that came through the owner's link (?ref=) finds the open gift
+// in the owner's public /invites list (inviteFromRef). The link is the number alone; the chain sees an ML-DSA key as ever.
+function giftSeedOf(owner, k) { return blake2bHash(["nado-gift-v2", owner, String(k)]); }
+function giftIdOf(owner, k) { return inviteIdOf(inviteKeyOf(giftSeedOf(owner, k))); }
+async function senderInvites(addr) {                // {id: invite} of everything `addr` ever funded, or null (relay down)
+  try {
+    const r = await fetch(relayBase() + "/invites?address=" + encodeURIComponent(addr), { cache: "no-store" });
+    const d = r.ok ? await r.json() : null;
+    return d && d.invites && typeof d.invites === "object" ? d.invites : null;
+  } catch (e) { return null; }
 }
-// UNTIL THE NEXT REROLL (SCHEDULED_CLEANUPS.md): gifts made before the code, and the links printed for them, carry the
+let _refGiftLooked = "";
+// A wallet that came through a link (nado_pending_ref) picks up that person's open gift — once a page load, for a wallet
+// that is not a registered identity yet (a newcomer: the gift is for them, and an old hand would only be told it already
+// received one). The pending gift is then claimed by the usual path (maybeInviteClaim) once its device is registered.
+async function inviteFromRef() {
+  if (!netAdopted || pendingInviteLoad()) return;
+  let r = "";
+  try { r = localStorage.getItem(LS_PENDING_REF) || ""; } catch (e) { return; }
+  const me = state.wallet && state.wallet.address;
+  if (!r || r === me || _refGiftLooked === r || !validateAddress(r)) return;
+  _refGiftLooked = r;
+  // (a brand-new wallet is not on chain yet: no account at all is a newcomer too — the e2e walk found the gift never
+  // looked up when "no account" was read as "ask again later")
+  if (me) { const acc = await getAccount(me); if (acc && acc.registered === 1) return; }
+  const list = await senderInvites(r);
+  if (!list) { _refGiftLooked = ""; return; }                    // the relay did not answer: look again next poll
+  const n = Object.keys(list).length;                            // every derived gift's k is below the owner's count
+  for (let k = 0; k <= n; k++) {
+    const seed = giftSeedOf(r, k), inv = list[inviteIdOf(inviteKeyOf(seed))];
+    if (inv && inv.reusable && inv.status === "open" && num(inv.remaining) > 0) {
+      pendingInviteSave({ seed, at: Date.now() });
+      await inviteRefreshPending();
+      return;
+    }
+  }
+}
+// UNTIL THE NEXT REROLL (SCHEDULED_CLEANUPS.md): gifts made earlier today carry a 16-character code, #g=<code>, their
+// seed blake2b(["nado-gift-v1", code]).
+function giftSeed(code) { return blake2bHash(["nado-gift-v1", code]); }
+// ...and gifts made before that, and the links printed for them, carry the
 // whole 32-byte seed as #i=<43 base64url characters> (or #invite=<64 hex>). Only parsed and shown for those, then deleted.
 function seedToB64u(hex) {
   return btoa(String.fromCharCode(...hexToBytes(hex))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -8361,8 +8398,7 @@ async function inviteTick(force) {
             for (const id of Object.keys(seeds)) {
               const inv = _invList[id];
               // a STICKER's seed is kept while it is spent too — its owner can refill it, and the printed one still works
-              const live = inv && (inv.status === "open" || (inv.reusable && inv.status === "spent"));
-              if ((inv && !live) || (!inv && Date.now() - Number(seeds[id].at || 0) > 86400000)) { delete seeds[id]; changed = true; }
+              if ((inv && !inviteLive(inv)) || (!inv && Date.now() - Number(seeds[id].at || 0) > 86400000)) { delete seeds[id]; changed = true; }
             }
             if (changed) inviteSeedsSave(me, seeds);
           }
@@ -8501,11 +8537,14 @@ async function createInvite() {
   await refreshNetIdentity();                                   // the id is chain-scoped: sign for the relay's chain
   if (!state.wallet || state.wallet.address !== me) return;
   const target = latest.block_number + INVITE_LAND_AHEAD;
-  const code = newGiftCode(), seed = giftSeed(code);   // a THROWAWAY key for this gift, from the link's short code
-  const key = inviteKeyOf(seed), id = inviteIdOf(key);
-  // STORE THE SEED BEFORE BROADCASTING: a lock whose seed was never kept can only be withdrawn, never carried by the link
+  const mine = await senderInvites(me);
+  if (!mine) { setMsg(msgId, i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
+  let k = 0;
+  while (giftIdOf(me, k) in mine) k++;                 // the first counter not used: this gift's key (giftSeedOf)
+  const seed = giftSeedOf(me, k), key = inviteKeyOf(seed), id = inviteIdOf(key);
+  // STORE THE SEED BEFORE BROADCASTING: the card lists the gift by it (its refill and withdraw are signed by this wallet)
   const seeds = inviteSeedsLoad(me);
-  seeds[id] = { seed, code, amount: amt.toString(), claims, sticker: true, at: Date.now() };
+  seeds[id] = { seed, k, amount: amt.toString(), claims, sticker: true, at: Date.now() };
   if (!inviteSeedsSave(me, seeds)) { setMsg(msgId, i18("invite.storeFail", "This browser cannot store the invite link (site data blocked) — nothing was sent."), "err"); return; }
   const tx = buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
   const ok = await submitAndReport(tx, label, msgId);
@@ -9097,8 +9136,8 @@ function printSticker(w, base, fname) {
 /* ==== INVITE & EARN (doc/referrals.md "Invite & earn") ====
  * Operator 2026-12-07: "when a user clicks the link, it should go back to the node and the node knows that someone
  * clicked.. since they have to vouch their real device, this cannot be scammed" · "maybe they should be unified" (with the
- * referrals). So the invite card carries ONE link — nadochain.com/r/<your number>, plus your open sticker's #g= gift when
- * you have one — that counts the click and lands the reader here with ?ref=<you>; the wallet names you as their referrer
+ * referrals). So the invite card carries ONE link — nadochain.com/r/<your number>, nothing else: your open gift is found by
+ * your address (inviteFromRef) — that counts the click and lands the reader here with ?ref=<you>; the wallet names you as their referrer
  * when they register (registerData), and the chain records it only for a fresh device's first registration. Each such
  * newcomer earns you ref_bonus from the faucet (scripts/posts_server.py) on top of the referral tree's share. */
 const POSTS_BASE = "https://posts.nadochain.com";
@@ -9117,9 +9156,9 @@ async function earnJSON(path) {
   let j = null; try { j = await r.json(); } catch (e) {}
   return r.ok && j && j.result ? j : null;
 }
-// your link: nadochain.com/r/<your number> (posts.py Book.code), counted there, then the wallet; an open sticker's gift
-// rides in the #fragment, which the server never sees and the browser keeps across the redirect. No number yet (an
-// identity still registering, the payer unreachable): the long form, served until the next reroll.
+// your link: nadochain.com/r/<your number> (posts.py Book.code), counted there, then the wallet with ?ref=<you>, where your
+// open gift is found by your address (inviteFromRef). No number yet (an identity still registering, the payer
+// unreachable): the long form, served until the next reroll — as is an older gift's #g= / #i= fragment.
 function earnLink() {
   const me = state.wallet.address;
   let gift = "";
@@ -9127,7 +9166,8 @@ function earnLink() {
     const seeds = inviteSeedsLoad(me), list = _invList || {};
     for (const [id, inv] of Object.entries(list)) {
       const s = seeds[id];
-      if (inv && inv.reusable && inv.status === "open" && s && inviteSeedOk(s.seed)) { gift = s.code ? "#g=" + s.code : "#i=" + seedToB64u(s.seed); break; }
+      // a gift keyed by its owner and counter (s.k) needs nothing in the link; an older one carries its code or seed
+      if (inv && inv.reusable && inv.status === "open" && s && inviteSeedOk(s.seed) && s.k == null) { gift = s.code ? "#g=" + s.code : "#i=" + seedToB64u(s.seed); break; }
     }
   } catch (e) {}
   const code = _earnStats && _earnStats.code;

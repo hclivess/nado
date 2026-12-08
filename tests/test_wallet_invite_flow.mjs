@@ -90,6 +90,10 @@ function harness(opts = {}) {
         const you = q.get("me") ? { got_this: !!relay.gotThis, gift_used: !!(relay.giftUsed || relay.gotThis) } : {};
         return { ok: true, json: async () => ({ id, invite: inv, tip: relay.tip, ...you }) };
       }
+      if (url.startsWith("http://relay/invites?address=")) {   // everything an address ever funded (nado.py /invites)
+        const a = new URL(url).searchParams.get("address");
+        return { ok: true, json: async () => ({ invites: (opts.invites || {})[a] || {}, tip: relay.tip }) };
+      }
       return { ok: false, json: async () => ({}) };
     },
     getAccount: async () => (opts.acc === undefined ? { registered: 1, public_key: "pk" } : opts.acc),
@@ -121,7 +125,7 @@ function harness(opts = {}) {
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
-    giftSeed, newGiftCode, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
+    giftSeed, giftSeedOf, giftIdOf, inviteFromRef, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
     inviteSeedsLoad, inviteSeedsSave, inviteTick,
     _setInv: (r, l, a) => { _invRef = r; _invList = l; _invAddr = a; } }; }`);
   return { env, events, ls, ...make(env) };
@@ -306,13 +310,30 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   reusable: true, short_id: "abcd1234", ...extra });
 {
   const h = harness();
-  // THE GIFT'S CODE (operator 2026-12-08: "the length is not acceptable"): 16 characters, its seed derived from it
-  const code = h.newGiftCode();
-  check("a new gift's code is 16 base64url characters (96 random bits)", /^[A-Za-z0-9_-]{16}$/.test(code) && code !== h.newGiftCode(), code);
-  check("...and its key's seed is blake2b of the code: a valid 32-byte seed, the same every time",
-    /^[0-9a-f]{64}$/.test(h.giftSeed(code)) && h.giftSeed(code) === h.giftSeed(code) && h.giftSeed(code) !== h.giftSeed(h.newGiftCode()));
+  // THE GIFT NEEDS NO SECRET (operator 2026-12-08: "what are the plus 43 characters? why are they needed?"): its key comes
+  // from its owner's address and a counter, so the link is the number alone
+  check("a gift's seed is fixed by its owner and counter: a valid 32-byte seed, different for each",
+    /^[0-9a-f]{64}$/.test(h.giftSeedOf(REF, 0)) && h.giftSeedOf(REF, 0) === h.giftSeedOf(REF, 0)
+    && new Set([h.giftSeedOf(REF, 0), h.giftSeedOf(REF, 1), h.giftSeedOf(ME, 0)]).size === 3);
+  const LS_REF = [["nado_pending_ref", REF]], NEW = null;   // a brand-new wallet: no account on chain at all
+  const shelf = { [REF]: { [h.giftIdOf(REF, 0)]: sticker({ status: "withdrawn" }), [h.giftIdOf(REF, 1)]: sticker() } };
+  const f = harness({ ls: LS_REF, acc: NEW, invites: shelf, invite: sticker() });
+  await f.inviteFromRef();
+  check("a newcomer who came through a link picks up that person's OPEN gift (past a withdrawn one), with no secret in the link",
+    f.pendingInviteLoad() && f.pendingInviteLoad().seed === h.giftSeedOf(REF, 1), JSON.stringify(f.pendingInviteLoad()));
+  const f2 = harness({ ls: LS_REF, acc: { registered: 1 }, invites: shelf, invite: sticker() });
+  await f2.inviteFromRef();
+  check("...a wallet that is already a registered identity does not (the gift is for newcomers)", f2.pendingInviteLoad() === null);
+  const f3 = harness({ ls: LS_REF, acc: NEW, invites: { [REF]: { [h.giftIdOf(REF, 0)]: sticker({ status: "spent", remaining: 0 }) } } });
+  await f3.inviteFromRef();
+  check("...nor when the person has no gift left (the link still names them as referrer)", f3.pendingInviteLoad() === null);
+  const f4 = harness({ ls: [["nado_pending_ref", ME]], acc: NEW, invites: { [ME]: shelf[REF] } });
+  await f4.inviteFromRef();
+  check("...nor from your own link", f4.pendingInviteLoad() === null && !f4.events.some((e) => e[0] === "fetch"));
+  // UNTIL THE NEXT REROLL: a gift made earlier on 2026-12-08 carries a 16-character code, #g=<code>
+  const code = "Qm3xT9_pLk2vB7nR";
   const hg = harness({ hash: "#g=" + code, invite: sticker() });
-  check("opening a #g=<code> link stores the gift's seed", hg.consumeInviteRequest() && hg.pendingInviteLoad().seed === h.giftSeed(code));
+  check("opening an older #g=<code> link still stores the gift's seed", hg.consumeInviteRequest() && hg.pendingInviteLoad().seed === h.giftSeed(code));
   check("a malformed code is ignored", harness({ hash: "#g=" + code.slice(1) }).parseInviteHash() === null);
   // UNTIL THE NEXT REROLL: a gift made before codes carries its whole seed, #i=<43 base64url characters>
   const b = h.seedToB64u(SEED);
@@ -359,8 +380,16 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
   const id = h.inviteIdOf(d.key || "");
   const seeds = h.inviteSeedsLoad(ME);
   check("...its seed is stored (as a sticker) before it is sent", seeds[id] && seeds[id].sticker === true && seeds[id].claims === 5);
-  check("...with its 16-character code, from which the link's key comes (#g=<code>)",
-    seeds[id] && /^[A-Za-z0-9_-]{16}$/.test(seeds[id].code || "") && h.giftSeed(seeds[id].code) === seeds[id].seed, JSON.stringify(seeds[id] || {}));
+  check("...its key is its owner's first counter (no secret in the link)", seeds[id] && seeds[id].k === 0 && seeds[id].seed === h.giftSeedOf(ME, 0),
+    JSON.stringify(seeds[id] || {}));
+  {
+    const h2 = harness({ acc: RICH, invites: { [ME]: { [h.giftIdOf(ME, 0)]: sticker({ sender: ME, status: "withdrawn" }) } } });
+    h2._setInv(ref, {}, ME);
+    h2.env.$("inviteAmount").value = "2"; h2.env.$("inviteClaims").value = "5";
+    await h2.createInvite();
+    const d2 = (submits(h2.events)[0] || {}).data || {};
+    check("...and the next gift takes the next counter: a used one (even withdrawn) is never reused", d2.key && h.inviteIdOf(d2.key) === h.giftIdOf(ME, 1));
+  }
   check("...and no second link is shown: the one link above carries the gift once it lands",
     !h.env.els.has("inviteLinkText") && h.events.some((e) => e[0] === "msg" && e[1] === "inviteMsg" && /your link/.test(e[2])));
   h.env.$("inviteAmount").value = "2"; h.env.$("inviteClaims").value = "0";     // (a sent invite clears the amount)

@@ -9,9 +9,9 @@
  *   - ?ref=<valid address> is remembered and scrubbed from the URL (the hash — a sticker's gift — kept);
  *   - a malformed ?ref is scrubbed and NOT remembered;
  *   - registerData names the remembered referrer; an invite's sender wins over it; never the wallet itself;
- *   - your link is nadochain.com/r/<your number> (operator 2026-12-08: "the length is not acceptable"), plus #g=<code>
- *     when you hold an open sticker; before the number arrives, and for a gift made before codes, the long forms
- *     (until the next reroll).
+ *   - your link is nadochain.com/r/<your number> (operator 2026-12-08: "the length is not acceptable"), nothing more: an
+ *     open gift is found by your address; before the number arrives, and for older gifts, the long forms (until the
+ *     next reroll).
  *
  * Run: node tests/test_a_referral_link_names_its_referrer_at_registration.mjs
  */
@@ -68,8 +68,9 @@ const INFO = { link_base: "https://nadochain.com/r/" }, STICKER = { id1: { reusa
 p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 } });
 check("your link is nadochain.com/r/<your number>", p.f.earnLink() === "https://nadochain.com/r/7", p.f.earnLink());
 p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 }, list: STICKER, seeds: { id1: { seed: "SEED", code: "Qm3xT9_pLk2vB7nR" } } });
-check("...plus #g=<16-character code> while you hold an open sticker, so its gift rides along",
-      p.f.earnLink() === "https://nadochain.com/r/7#g=Qm3xT9_pLk2vB7nR" && p.f.earnLink().length <= 45, p.f.earnLink());
+check("an open gift adds NOTHING to it — the reader's wallet finds it by your address (operator: \"why are they needed?\")",
+      page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 }, list: STICKER, seeds: { id1: { seed: "SEED", k: 0 } } }).f.earnLink() === "https://nadochain.com/r/7");
+check("an older gift's #g=<code> rides along until the next reroll", p.f.earnLink() === "https://nadochain.com/r/7#g=Qm3xT9_pLk2vB7nR", p.f.earnLink());
 p = page("https://get.nadochain.com/", { info: INFO, stats: { code: 7 }, list: STICKER, seeds: { id1: { seed: "SEED" } } });
 check("a gift made before codes carries its whole seed as #i= (until the next reroll)", p.f.earnLink() === "https://nadochain.com/r/7#i=B64(SEED)", p.f.earnLink());
 p = page("https://get.nadochain.com/", { info: INFO, stats: { code: null } });

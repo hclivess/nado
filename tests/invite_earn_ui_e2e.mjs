@@ -49,7 +49,18 @@ const WALLET = { address: ME, publicKey: PUB_HEX, privateKey: SEED_HEX };
 const SELLER = "f2f66e55a17085e580c7cf1cadc5ea49c0d157a827d466ad35";
 const NADO = 10_000_000_000;
 const R = "f51474a73dbbe08c4cfd743d79389e18b43151572238e14b73";   // a checksum-valid address (the wallet refuses any other)
+// THE NEWCOMER'S SIDE (operator 2026-12-08: "why are they needed?" — a gift has no secret in the link): once NEWCOMER is
+// set, this wallet is not registered and R holds one open gift, keyed by R's address and counter 0 (GIFT.id, computed below
+// from the page's own chain id)
+let NEWCOMER = false;
+const GIFT = { id: "" };
+const GIFT_DOC = { sender: R, amount: 25 * NADO / 10, gift: 25 * NADO / 10, expiry: 0, status: "open", remaining: 4, claimed: 1, reusable: true, short_id: "5eed0001" };
+const SEEN = [];
 function answer(u) {
+  SEEN.push(u);
+  if (NEWCOMER && /\/invites\?address=/.test(u)) return { invites: u.includes(R) ? { [GIFT.id]: GIFT_DOC } : {}, tip: 600000 };
+  if (NEWCOMER && /\/invite\?id=/.test(u)) return { id: new URL(u).searchParams.get("id"), invite: GIFT_DOC, tip: 600000, got_this: false, gift_used: false };
+  if (NEWCOMER && /\/get_account\?/.test(u)) return { address: "Not found" };          // a brand-new wallet: no account yet
   if (/posts\.nadochain\.com\/posts\/info/.test(u)) return { result: true, pool_address: "faucet", pool_balance_raw: 400 * NADO, judge_address: "f".repeat(50),
     judge_fee_raw: NADO, ref_bonus_raw: 25 * NADO / 10, welcome_raw: 25 * NADO / 10, ref_bonus_weekly_cap: 10, daily_budget_raw: 30 * NADO,
     link_base: "https://nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
@@ -130,7 +141,7 @@ try {
     localStorage.setItem("nado_miner_relay", ${JSON.stringify(new URL(URL0).origin)}); } catch (e) {}` });
   const origin = new URL(URL0).origin;
   await send("Fetch.enable", { patterns: [origin + "/", origin + "/?*", origin + "/wallet*", origin + "/static/*", origin + "/protocol.js*",
-    "*posts.nadochain.com/*", "*/referrals?*", "*/invites?*", "*/get_account?*", "*/submit_transaction*"].map((urlPattern) => ({ urlPattern })) });
+    "*posts.nadochain.com/*", "*/referrals?*", "*/invites?*", "*/invite?*", "*/get_account?*", "*/submit_transaction*"].map((urlPattern) => ({ urlPattern })) });
   await send("Page.navigate", { url: URL0 + "?ref=" + R });
   await sleep(9000);
   await evl(`(document.querySelector('[data-tabbtn="wallet"]') || {click(){}}).click()`);
@@ -255,6 +266,19 @@ try {
       writeFileSync(join(process.env.SHOTS, name + ".png"), Buffer.from(shot.result.data, "base64"));
     }
   }
+  await scenario("a NEWCOMER who came through the link is shown that person's gift — found by their address, no secret in the link", async () => {
+    const cid = await evl(`localStorage.getItem("nado_chain_id")`);
+    const hash = (a) => nc.bytesToHex(nc.blake2b(new TextEncoder().encode(JSON.stringify(a)), { dkLen: 32 }));   // == blake2bHash of strings
+    const key = nc.bytesToHex(nc.ml_dsa44.keygen(nc.hexToBytes(hash(["nado-gift-v2", R, "0"]))).publicKey);
+    GIFT.id = hash(["invite-id-v1", cid, key]);
+    NEWCOMER = true;
+    await evl(`localStorage.removeItem("nado_pending_invite"); localStorage.setItem("nado_pending_ref", ${JSON.stringify(R)}); true`);
+    await send("Page.reload", {});
+    const ok = await until(() => evl(`(() => { const b = document.getElementById("inviteBanner"); return !!b && !b.classList.contains("hidden") && /left you 2\\.5 NADO/.test(b.textContent); })()`), 60000);
+    assert(ok, "banner: " + (await evl(`(document.getElementById("inviteBanner") || {}).textContent`)) + " | cid " + cid + " | pending "
+      + (await evl(`localStorage.getItem("nado_pending_invite")`)) + " | ref " + (await evl(`localStorage.getItem("nado_pending_ref")`)) + " | seen " + SEEN.filter((u) => /invite|account/.test(u)).slice(-6).join(" "));
+    assert(JSON.parse((await evl(`localStorage.getItem("nado_pending_invite")`)) || "{}").id === GIFT.id, "the pending gift is not R's counter-0 gift");
+  });
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));
 } finally {

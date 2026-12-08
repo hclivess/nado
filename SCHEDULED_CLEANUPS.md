@@ -15,11 +15,12 @@ weeks into the new chain, silently leaving the old behaviour live until then.
 
 ## 2026-12-08 — DELETE IN THE GEN-29 -> 30 REROLL COMMIT: the long Invite & earn links
 
-The referral link became `nadochain.com/r/<n>` and a gift `#g=<16-character code>` (operator 2026-12-08: "rework this to be
-shorter with some backwards compatibility until the next reroll"). Until then the first forms still work, because they
-were shared and printed: `/r/<address>` (scripts/posts_server.py `link`, and the wallet's fallback in `earnLink` while a
-number has not arrived), `#i=<43 base64url>` and `#invite=<64 hex>` (static/interface.js `parseInviteHash`,
-`seedToB64u`, `b64uToSeed`, and `earnLink`'s branch for a stored seed without a code).
+The referral link became `nadochain.com/r/<n>`, with no gift secret at all (a gift's key is its owner's address and a
+counter, found by `inviteFromRef`; operator 2026-12-08: "rework this to be shorter with some backwards compatibility until
+the next reroll", "why are they needed?"). Until then the first forms still work, because they were shared and printed:
+`/r/<address>` (scripts/posts_server.py `link`, and the wallet's fallback in `earnLink` while a number has not arrived),
+`#i=<43 base64url>`, `#invite=<64 hex>` and the same-day `#g=<16 characters>` (static/interface.js `parseInviteHash`,
+`giftSeed`, `seedToB64u`, `b64uToSeed`, and `earnLink`'s branch for a stored seed without a counter `k`).
 
 DELETE, in the commit that bumps `CHAIN_GENERATION` to 30: those branches and helpers, their checks in
 tests/test_wallet_invite_flow.mjs, tests/test_a_referral_link_names_its_referrer_at_registration.mjs and
@@ -27,7 +28,7 @@ tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py, and this 
 the number arrives. WHY NOT EARLIER: stickers printed with the long form are on walls, and an open gift made before codes
 has only its 32-byte seed — dropping the forms strands both. NOTE: open invites ARE carried across the reroll (genesis.py
 "CARRIED INVITES", by key), so after this deletion an old gift's printed #i= link no longer opens it; its owner still sees
-it on the card and can withdraw it and add a new gift (a #g= code). Say so in the reroll announcement.
+it on the card and can withdraw it and add a new gift (keyed by its counter, needing no link secret). Say so in the reroll announcement.
 
 ---
 
