@@ -52,16 +52,21 @@ const js = readFileSync(%(iface)s, "utf8");
 const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i + 1); if (i < 0 || j < 0) throw new Error("slice not found: " + a); return js.slice(i, j); };
 const src = cut("function jsonEscapeAscii(", "function blake2bHashLink(")
   + cut("function mldsaSignHex(", "function authPop(")
+  + cut("const SIG_ML44 =", "function schemeOf(")       // a gift's 128f link key (SLH_EVERYWHERE_HEIGHT): the scheme helpers
   + cut("/* ==== FUNDED INVITE LINKS + REFERRALS", "/* ==== end FUNDED INVITE LINKS + REFERRALS ==== */");
 const load = (chainId) => new Function("env", `with (env) { ${src}\n return { inviteKeyOf, inviteIdOf, inviteClaimSig }; }`)({
   blake2b: crypto.blake2b, bytesToHex: crypto.bytesToHex, hexToBytes: crypto.hexToBytes, ml_dsa44: crypto.ml_dsa44,
+  ml_dsa65: crypto.ml_dsa65, ml_dsa87: crypto.ml_dsa87, slh_dsa_sha2_128s: crypto.slh_dsa_sha2_128s,
+  slh_dsa_sha2_128f: crypto.slh_dsa_sha2_128f, shake256: crypto.shake256, _enc: new TextEncoder(), state: {},
   CHAIN_ID: chainId, P, TextEncoder });
 let raw = ""; process.stdin.on("data", (c) => raw += c); process.stdin.on("end", () => {
   const req = JSON.parse(raw);
   const w = load(req.chain_id), other = load(req.other_chain);
   const out = req.cases.map((c) => {
     const key = w.inviteKeyOf(c.seed), id = w.inviteIdOf(key);
+    const keyF = w.inviteKeyOf(c.seed, "slhdsa128f"), idF = w.inviteIdOf(keyF);
     return { key, id, sig: w.inviteClaimSig(c.seed, id, c.claimant),
+             keyF, idF, sigF: w.inviteClaimSig(c.seed, idF, c.claimant, "slhdsa128f"),
              other_chain_id: other.inviteIdOf(key),
              other_chain_sig: other.inviteClaimSig(c.seed, other.inviteIdOf(key), c.claimant) };
   });
@@ -106,6 +111,14 @@ def main():
         check(f"the same signature does NOT verify for another claimant — it cannot be re-pointed ({tag})",
               not verify(r["sig"], key, invite_claim_message(r["id"], rival)))
         check(f"the id is chain-bound: another chain names the same key differently ({tag})", r["other_chain_id"] != r["id"])
+        # an SLH-DSA-128f link key (a gift made from SLH_EVERYWHERE_HEIGHT): the node's 128f key from the same seed, and
+        # the wallet's 128f claim signature verifies exactly where validate_invite verifies it
+        check(f"the 128f link key from the seed is the node's 128f key ({tag})",
+              r["keyF"] == from_private_key(c["seed"], "slhdsa128f")["public_key"] and len(r["keyF"]) == 64)
+        check(f"the wallet's 128f claim verifies under 128f for its claimant, not another ({tag})",
+              r["idF"] == invite_id_of(r["keyF"])
+              and verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], c["claimant"]), alg="slhdsa128f")
+              and not verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], rival), alg="slhdsa128f"))
         check(f"a claim signed for another chain does not verify here ({tag})",
               not verify(r["other_chain_sig"], key, invite_claim_message(r["id"], c["claimant"])))
     check("distinct seeds give distinct invites", len({r["id"] for r in js}) == len(js))

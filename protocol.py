@@ -1724,6 +1724,8 @@ def split_open_block_reward(reward: int):
 #                                    and registering one needs a registered identity and 1 NADO — "THE ALIAS MARKET")
 #                                    SLHDSA128F_HEIGHT (609480, L1 height = epoch 10158; -> 1: an account may sign with SLH-DSA-SHA2-128f,
 #                                    the fast hash-based set, and a 32-byte key binds under either SLH-DSA set — "SLH-DSA-SHA2-128f")
+#                                    SLH_EVERYWHERE_HEIGHT (610740, L1 height = epoch 10179; -> 1: an invite key may be SLH-DSA-128f, and a tx's byte
+#                                    cap grows with each signature's scheme — "SLH-DSA WHERE ML-DSA-44 WAS HARD-WIRED")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2194,6 +2196,7 @@ INVITE_ESCROW = "invite"                 # reserved escrow pseudo-account holdin
 INVITE_MIN_TIMELOCK = 1_440              # >= ~2.4 h: room to install a wallet, attest a device and claim
 INVITE_MAX_TIMELOCK = 432_000            # <= ~30 days: bounds how long a forgotten link keeps coins in escrow
 INVITE_KEY_HEX = 2624                    # an ML-DSA-44 public key: 1312 bytes
+INVITE_KEY_HEX_SLH = 64                  # an SLH-DSA-SHA2-128f public key: 32 bytes (from SLH_EVERYWHERE_HEIGHT)
 
 # RANDAO DUTY CONSISTENCY (Release C). A validator commits a secret for epoch E from a duty tx in E-2 (it held a
 # seat then) and reveals it from a duty tx landing in E-1 — which required a seat in E-1's committee, resampled each
@@ -2408,6 +2411,23 @@ SIG_SCHEMES_OFFERED = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128
 # Below the height the chain refuses it everywhere (sig_scheme_live), so history replays.
 # tests/test_slh_dsa_128f_signs_from_its_gate_and_never_as_128s.py (both rule sets).
 SLHDSA128F_HEIGHT = 609480 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10158; tip 608745 when set (2026-12-09, 10 blocks/min, ~73 min out), the whole fleet on 85719417
+
+
+# SLH-DSA WHERE ML-DSA-44 WAS HARD-WIRED (operator 2026-12-09: "ML-DSA-44 by design - change it", of the invite key). From this
+# L1 height (keyed on a tx's max_block, its landing height, as the referral-tree rules are):
+#   * an invite's throwaway key may be an SLH-DSA-128f key (INVITE_KEY_HEX_SLH hex), its claim signature verified under
+#     128f — the wallet makes every new gift so; an ML-DSA-44 key (an invite made before) is claimed as before;
+#   * a transaction's byte cap grows by what each of its signatures carries beyond an ML-DSA-44 one (its own, every
+#     entry's, an invite claim's inner one): a 17,088-byte 128f signature is 34,176 hex, so two of them (a 128f account
+#     claiming a 128f invite) or three 128f multisig members passed the fixed 64 KB + 8 KB-per-entry cap.
+# Below the height both are exactly as before, so history replays.
+# tests/test_an_invite_and_every_signature_size_follow_slh_dsa_from_the_gate.py (both rule sets).
+SLH_EVERYWHERE_HEIGHT = 610740 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10179; tip 609816 when set (2026-12-09, ~90 min out), the whole fleet on 1a28d8cb
+
+
+def slh_everywhere(height) -> bool:
+    """Invite keys of SLH-DSA-128f and a scheme-sized byte cap at `height`? (None = judged under the rule.)"""
+    return height is None or int(height) >= SLH_EVERYWHERE_HEIGHT
 
 
 def sig_scheme_live(alg, height) -> bool:
@@ -2983,7 +3003,7 @@ CLIENT_EXPORTS = (
     "CHAIN_GENERATION",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
-    "SLHDSA128F_HEIGHT",
+    "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)

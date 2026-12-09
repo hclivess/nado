@@ -45,7 +45,9 @@ const env = {
 };
 const body = [constSrc("DOMAIN_HD_SHADOW"), constSrc("LS_SHADOW"), constSrc("DOMAIN_HD_ACCOUNT"), fnSrc("masterSeedOf"),
   // accountKeypair reads each derived account's signature scheme (doc/signature-schemes.md)
-  constSrc("SIG_ML44"), constSrc("SIG_NAMES"), constSrc("LS_HD_ALGS"), fnSrc("hdAlgs"), fnSrc("hdAlg"),
+  constSrc("SIG_ML44"), constSrc("SIG_NAMES"), constSrc("LS_HD_ALGS"), fnSrc("hdAlgs"), fnSrc("hdAlg"), fnSrc("mainAlg"),
+  // (Main's scheme is the stored wallet's: none stored here, so an ML-DSA-44 Main as every wallet made before 2026-12-09)
+  "function loadWallet() { return null; }",
   fnSrc("accountChildSeed"), fnSrc("accountKeypair"), fnSrc("shadowOrigins"), fnSrc("shadowOn"), fnSrc("setShadowOn"),
   fnSrc("shadowKeypair"), fnSrc("signerFor"), fnSrc("shadowCandidateOrigins"),
   "return { shadowKeypair, signerFor, setShadowOn, shadowOn, accountKeypair, shadowCandidateOrigins };"].join("\n");

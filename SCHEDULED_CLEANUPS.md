@@ -13,6 +13,30 @@ weeks into the new chain, silently leaving the old behaviour live until then.
 
 ---
 
+## 2026-12-09 — DELETE IN THE GEN-29 -> 30 REROLL COMMIT: every backwards-compatibility path of the hash-based move
+
+Operator 2026-12-09: "remove any backwards compatibility with the next reroll". What goes, in the commit that bumps
+`CHAIN_GENERATION` to 30:
+
+- **ML-DSA-44 invite keys.** From `SLH_EVERYWHERE_HEIGHT` every new gift has an SLH-DSA-128f link key; a 2624-hex key is
+  only an invite made before. DELETE `INVITE_KEY_HEX`'s branch in `transaction_ops.validate_invite` (a link key is then
+  `INVITE_KEY_HEX_SLH` only, its claim verified under 128f) and, in static/interface.js, `inviteKeyOf` / `inviteClaimSig`
+  without `alg` and `inviteFromRef`'s ML-DSA-44 try. THE CARRY MUST FIRST SETTLE THEM: an OPEN invite with a 2624-hex key
+  is returned to its owner (its escrow `invite_held`) by `tools/carry`, not carried — otherwise its coins sit in escrow
+  behind a key no rule can verify. (This is the one place the carry returns rather than carries; the operator asked.)
+- **The gates of the move** go with every other gate at the reroll (the GATE LEDGER): `SLHDSA128F_HEIGHT`,
+  `SLH_EVERYWHERE_HEIGHT` and `SIG_EVERYWHERE_HEIGHT` become unconditional rules — `sig_scheme_live`, `slh_everywhere`
+  and `sig_everywhere` always true, their PRE branches deleted.
+- **The wallet's fallbacks for pre-gate pages**: `schemeLive`, `inviteSlhLive` and `sigEverywhereLive` always true.
+
+WHAT DOES NOT GO, and why — raise it at the reroll if the operator wants it gone too:
+- **ML-DSA-44 accounts.** Balances carry across the reroll (the carry carries everything), and an ML-DSA-44 account's
+  coins move only by an ML-DSA-44 signature. The scheme, the wallet's ML-DSA-44 Main (`mainAlg` absent) and the
+  recovery phrase's ML-DSA-44 restore (`mainKeypairForSeed`) stay until every such account has moved its coins — which
+  the chain cannot force. A wallet could offer a one-tap "move to a hash-based account" before then.
+
+---
+
 ## 2026-12-08 — DELETE IN THE GEN-29 -> 30 REROLL COMMIT: the long Invite & earn links
 
 The referral link became `nadochain.com/r/<n>`, with no gift secret at all (a gift's key is its owner's address and a

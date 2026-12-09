@@ -40,6 +40,8 @@ const parts = [
   cut("function jsonEscapeAscii(", "function blake2bHashLink("),
   cut("function buildRegisterTx(", "// ON-CHAIN messaging key"),
   cut("function mldsaSignHex(", "function authPop("),
+  // the scheme helpers: a gift's link key is SLH-DSA-128f from SLH_EVERYWHERE_HEIGHT (inviteKeyOf / inviteClaimSig)
+  cut("const SIG_ML44 =", "function schemeOf("),
   cut("/* ==== FUNDED INVITE LINKS + REFERRALS", "/* ==== end FUNDED INVITE LINKS + REFERRALS ==== */"),
 ];
 check("the register builder and the invite block are found in interface.js", parts.every(Boolean));
@@ -64,9 +66,11 @@ function harness(opts = {}) {
                   gotThis: opts.gotThis, giftUsed: opts.giftUsed };
   const env = {
     events, ls, els, relay,
-    CHAIN_ID: CHAIN, netAdopted: true, P, EPOCH_LENGTH: P.EPOCH_LENGTH,
+    CHAIN_ID: CHAIN, netAdopted: true, P: opts.P || P, EPOCH_LENGTH: P.EPOCH_LENGTH,
     INVITE_MIN_TIMELOCK: P.INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK: P.INVITE_MAX_TIMELOCK,
     blake2b: nc.blake2b, bytesToHex: nc.bytesToHex, hexToBytes: nc.hexToBytes, ml_dsa44: nc.ml_dsa44, TextEncoder,
+    ml_dsa65: nc.ml_dsa65, ml_dsa87: nc.ml_dsa87, slh_dsa_sha2_128s: nc.slh_dsa_sha2_128s, slh_dsa_sha2_128f: nc.slh_dsa_sha2_128f,
+    shake256: nc.shake256, _enc: new TextEncoder(),
     crypto: webcrypto,
     state: { wallet: { address: ME, publicKey: "pk", privateKey: "sk" }, locked: false, latest: relay.tip, mining: false,
              lastMs: { registered_present: opts.present ?? true }, activeTab: "wallet" },
@@ -125,7 +129,7 @@ function harness(opts = {}) {
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,
     maybeInviteClaim, inviteVerdict, inviteUiState, referralStatus, renderInviteCard, inviteKeyOf, inviteIdOf,
     pendingInviteLoad, pendingInviteSave, LS_PENDING_INVITE, INVITE_NULL_GRACE,
-    giftSeed, giftSeedOf, giftIdOf, inviteFromRef, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
+    giftSeed, giftSeedOf, giftIdOf, inviteFromRef, inviteClaimSig, blake2bHash, parseInviteHash, seedToB64u, b64uToSeed, inviteStickerSvg, STICKER_DESIGNS, createInvite, inviteRefill, inviteRefund,
     inviteSeedsLoad, inviteSeedsSave, inviteTick,
     _setInv: (r, l, a) => { _invRef = r; _invList = l; _invAddr = a; } }; }`);
   return { env, events, ls, ...make(env) };
@@ -389,6 +393,33 @@ const sticker = (extra = {}) => ({ sender: REF, amount: 7, gift: 7, expiry: 0, s
     await h2.createInvite();
     const d2 = (submits(h2.events)[0] || {}).data || {};
     check("...and the next gift takes the next counter: a used one (even withdrawn) is never reused", d2.key && h.inviteIdOf(d2.key) === h.giftIdOf(ME, 1));
+  }
+  {
+    // FROM SLH_EVERYWHERE_HEIGHT A GIFT'S KEY IS SLH-DSA-128f (operator 2026-12-09: "ML-DSA-44 by design - change it")
+    {
+      const hf = harness({ acc: RICH, P: { ...P, SLH_EVERYWHERE_HEIGHT: 1 } });   // the page's tip (1000) is past the gate
+      hf._setInv(ref, {}, ME);
+      hf.env.$("inviteAmount").value = "2"; hf.env.$("inviteClaims").value = "5";
+      await hf.createInvite();
+      const df = (submits(hf.events)[0] || {}).data || {}, idf = hf.inviteIdOf(df.key || "");
+      const sf = hf.inviteSeedsLoad(ME)[idf] || {};
+      check("from the gate a new gift's link key is SLH-DSA-128f (64 hex), its seed kept with alg and counter",
+        (df.key || "").length === 64 && sf.alg === "slhdsa128f" && sf.k === 0 && hf.inviteKeyOf(sf.seed, "slhdsa128f") === df.key,
+        JSON.stringify({ len: (df.key || "").length, alg: sf.alg, k: sf.k }));
+      // the newcomer's wallet finds it by the owner's address, and claims with a 128f signature over (chain, invite, claimant)
+      const NEWB = null;
+      const nf = harness({ ls: [["nado_pending_ref", REF]], acc: NEWB, invites: { [REF]: { [hf.giftIdOf(REF, 0, "slhdsa128f")]: sticker() } }, invite: sticker() });
+      await nf.inviteFromRef();
+      const pf = nf.pendingInviteLoad();
+      check("...and a newcomer who came through the link picks up the 128f gift", pf && pf.alg === "slhdsa128f" && pf.seed === hf.giftSeedOf(REF, 0),
+        JSON.stringify(pf));
+      const key = hf.inviteKeyOf(hf.giftSeedOf(REF, 0), "slhdsa128f"), iid = hf.inviteIdOf(key);
+      const sig = hf.inviteClaimSig(hf.giftSeedOf(REF, 0), iid, ME, "slhdsa128f");
+      const msg = nc.hexToBytes(hf.blake2bHash(["invite-claim-v1", CHAIN, iid, ME]));
+      check("...its claim signature is a 17,088-byte SLH-DSA-128f signature over (chain, invite, claimant)",
+        sig.length === 2 * 17088 && nc.slh_dsa_sha2_128f.verify(nc.hexToBytes(key), msg, nc.hexToBytes(sig)));
+      check("...while an older gift (no alg) keeps its ML-DSA-44 key", hf.inviteKeyOf(hf.giftSeedOf(REF, 0)).length === 2624);
+    }
   }
   check("...and no second link is shown: the one link above carries the gift once it lands",
     !h.env.els.has("inviteLinkText") && h.events.some((e) => e[0] === "msg" && e[1] === "inviteMsg" && /your link/.test(e[2])));

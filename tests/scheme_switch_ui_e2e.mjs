@@ -119,7 +119,9 @@ try {
     const t = await until(() => evl(`(() => { const m = document.querySelector(".modal-choices"); return m && m.offsetParent ? m.textContent : ""; })()`));
     // (every scheme but the one that signs now; each one's note says what it costs)
     const vals = await evl(`[...document.querySelectorAll(".modal-choices input")].map((r) => r.value).join()`);
-    assert(vals === "mldsa65,mldsa87,slhdsa128s" && /Fees x2/.test(t) && /fees x3/.test(t), "choices: " + vals + " | " + t);
+    // (SLH-DSA-128f from its height, SLHDSA128F_HEIGHT: offered once the tip the page reads has passed it, at x7)
+    assert((vals === "mldsa65,mldsa87,slhdsa128s" || (vals === "mldsa65,mldsa87,slhdsa128s,slhdsa128f" && /fees x7/.test(t)))
+      && /Fees x2/.test(t) && /Fees x3/.test(t), "choices: " + vals + " | " + t);
     // EVERY SCHEME FOR EVERY SURFACE (issue #219): which rule the page is under depends on the tip IT reads (the live chain,
     // not a fixture) — so the walk asks the page, and expects the dialog of that rule set
     // (from the relay the page reads: its tip against the protocol's height — the wallet's own functions are module-scoped)

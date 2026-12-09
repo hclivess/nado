@@ -26,7 +26,14 @@ Turning it on means three things:
 3. Give the browser the same crate compiled to wasm. noble's `falcon.js` implements round-3 Falcon, not FN-DSA, so the
    two would not cross-verify.
 
-In the wallet, **Main** (the account the wallet creates, which mines) is made with ML-DSA-44. A scheme is chosen when an
+In the wallet, **Main** (the account the wallet creates, which mines) is made with **SLH-DSA-128f** for a wallet created
+from 2026-12-09 (operator: hash-based signatures by default), and with ML-DSA-44 for every wallet made before — one seed
+is two different addresses, so the persisted wallet carries `alg` (absent = ML-DSA-44) and every path that re-derives Main
+reads it (`mainAlg`; unlock, encryption, the key file's `main_alg`, the address self-heal, account index 0). A recovery
+phrase names no scheme: restoring one asks the chain which Main exists — the 128f one, else the ML-DSA-44 one, else (a
+phrase never used) the default (`mainKeypairForSeed`); a key file or an encrypted backup names it exactly. The node's CLI
+still restores a phrase as ML-DSA-44 — use the key file for a 128f wallet there
+(tests/test_a_new_wallet_is_hash_based_and_an_old_one_restores_as_it_was.mjs). A scheme is chosen when an
 account is added: **Account → + Add** opens a picker once the gate is live. The address keeps the scheme it was made
 with. The key that signs for it can be moved to another scheme at any time: see "Changing an account's scheme" below.
 
@@ -75,6 +82,22 @@ The browser bundle adds the `slh_dsa_sha2_128f` export; the old recipe reproduce
 an attestation — and a 32-byte key binds as 128s only, so history replays
 (tests/test_slh_dsa_128f_signs_from_its_gate_and_never_as_128s.py, both rule sets). The wallet offers it once its tip
 passes the height (`schemeLive`).
+
+## Where ML-DSA-44 was hard-wired (`SLH_EVERYWHERE_HEIGHT`)
+
+Operator 2026-12-09, of the invite key: *"ML-DSA-44 by design - change it"*. From this height:
+
+- **An invite's throwaway link key may be SLH-DSA-128f** (`INVITE_KEY_HEX_SLH`, 64 hex), its claim signature verified
+  under 128f; the wallet makes every new gift so (`inviteSlhLive`, `inviteKeyOf(seed, alg)`), and keeps `alg` with the
+  seed. A 2624-hex key is an invite made before, claimed under ML-DSA-44 as it always was.
+- **A transaction's byte cap grows with its signatures' schemes** (`transaction_ops._scheme_extra_bytes`): by what its own
+  signature, each entry, and an invite claim's inner signature carry beyond an ML-DSA-44 one. The fixed cap (64 KB, +8 KB
+  per extra entry) refused a 128f account claiming a 128f invite (two 34,176-hex signatures) and any multisig of three
+  128f members.
+
+tests/test_an_invite_and_every_signature_size_follow_slh_dsa_from_the_gate.py pins both rule sets. What remains
+ML-DSA-44 after it is only what an existing account or invite was made with; SCHEDULED_CLEANUPS.md lists what the next
+reroll deletes.
 
 ## Changing an account's scheme (#216)
 

@@ -362,6 +362,31 @@ function ml44Only(w, what) {
 }
 function legacyAddress(pubHex) { const body = ADDR_PREFIX + pubHex.slice(0, ADDR_BODY); return body + blake2bHash(body, 2); }
 
+// MAIN IS HASH-BASED FOR A NEW WALLET (operator 2026-12-09: hash-based signatures by default, after "Add SLH-DSA-128f
+// first"): a wallet made from now on derives Main as SLH-DSA-128f from its master seed; one made before keeps ML-DSA-44.
+// The persisted wallet carries `alg` (absent = ML-DSA-44, as on the wire), and every path that re-derives Main reads it
+// (mainAlg) — unlock, encryption, the key file, the address self-heal, account index 0. INVARIANT: never derive Main as
+// keypairFromPriv(master) alone; a 128f wallet would come back as another address (the ML-DSA-44 one of the same seed).
+const MAIN_DEFAULT_ALG = "slhdsa128f";
+function mainDefaultAlg() { return (P.SIG_SCHEMES_OFFERED || []).includes(MAIN_DEFAULT_ALG) ? MAIN_DEFAULT_ALG : undefined; }
+function mainAlg() { const w = loadWallet(); const a = w && w.alg; return SIG_NAMES[a] && a !== SIG_ML44 ? a : undefined; }
+// The recovery phrase does not say which scheme its Main was made with: the chain does. The Main that has an account
+// (128f first — the newer wallets — then ML-DSA-44); neither yet (a phrase never used) gives the default. A key file and
+// an encrypted backup name it exactly (main_alg / alg / the address they were saved with) and never reach this.
+async function mainKeypairForSeed(seedHex) {
+  const f = mainDefaultAlg() ? keypairFromPriv(seedHex, MAIN_DEFAULT_ALG) : null, m44 = keypairFromPriv(seedHex);
+  const has = async (kp) => { try { const a = await getAccount(kp.address); return !!(a && a.address === kp.address); } catch (e) { return false; } };
+  if (f && await has(f)) return f;
+  if (await has(m44)) return m44;
+  return f || m44;
+}
+// Main under the scheme a saved artifact names: an explicit alg, else the one whose address matches `address`.
+function mainKeypairNamed(seedHex, alg, address) {
+  if (SIG_NAMES[alg] && alg !== SIG_ML44) return keypairFromPriv(seedHex, alg);
+  if (address && mainDefaultAlg()) { const f = keypairFromPriv(seedHex, MAIN_DEFAULT_ALG); if (f.address === address) return f; }
+  return keypairFromPriv(seedHex);
+}
+
 function newKeypair(alg = undefined) {
   // The private key is a 32-byte SEED; the public key derives from it (ML-DSA-44 unless `alg` names another scheme).
   return keypairFromPriv(bytesToHex(crypto.getRandomValues(new Uint8Array(32))), alg);
@@ -391,7 +416,7 @@ function keypairFromPriv(privHex, alg = undefined) {
 const LS_HD_COUNT = "nado_hd_accounts";     // how many DERIVED accounts (beyond Main) the user has added
 function hdCount() { return Math.max(0, parseInt(localStorage.getItem(LS_HD_COUNT) || "0", 10) || 0); }
 // A DERIVED ACCOUNT MAY SIGN WITH ANOTHER SCHEME (doc/signature-schemes.md): the scheme is chosen when the account is
-// added and kept per index in LS_HD_ALGS (absent = ML-DSA-44; Main, the mining identity, is always ML-DSA-44). Its seed
+// added and kept per index in LS_HD_ALGS (absent = ML-DSA-44; Main's is the persisted wallet's own, mainAlg). Its seed
 // is domain-separated by the scheme — [domain, master, index, alg] — so no seed ever serves two schemes, and an
 // ML-DSA-44 child keeps exactly the seed it always had. The key file carries the map (downloadKeyFile hd_algs).
 const LS_HD_ALGS = "nado_hd_algs";
@@ -399,7 +424,7 @@ function hdAlgs() {
   try { const v = JSON.parse(localStorage.getItem(LS_HD_ALGS) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
   catch (e) { return {}; }
 }
-function hdAlg(index) { const a = index > 0 ? hdAlgs()[String(index)] : undefined; return SIG_NAMES[a] && a !== SIG_ML44 ? a : undefined; }
+function hdAlg(index) { if (index === 0) return mainAlg(); const a = hdAlgs()[String(index)]; return SIG_NAMES[a] && a !== SIG_ML44 ? a : undefined; }
 function setHdAlg(index, alg) {
   const m = hdAlgs();
   if (alg && alg !== SIG_ML44) m[String(index)] = alg; else delete m[String(index)];
@@ -3115,7 +3140,7 @@ function loadWallet() {
  // ("Invalid sender"), and a hard refresh can't fix it because the stale address lives in localStorage.
   try {
     if (w.publicKey) {
-      const fresh = makeAddress(w.publicKey);
+      const fresh = makeAddress(w.publicKey, ADDR_PREFIX, SIG_NAMES[w.alg] && w.alg !== SIG_ML44 ? w.alg : undefined);   // (Main's own scheme)
       if (w.address !== fresh) { w.address = fresh; persistWallet(w); }
     }
   } catch (e) {}
@@ -3202,9 +3227,10 @@ async function enableEncryption(password) {
   // HD SAFETY: always encrypt the MASTER seed (never the active derived child) so the stored/encrypted
   // wallet remains the one recovery phrase that restores every account.
   const seed = masterSeedOf() || state.wallet.privateKey;
-  const mk = keypairFromPriv(seed);
+  const mk = keypairFromPriv(seed, mainAlg());
   const blob = await encryptSeed(seed, password);
   blob.publicKey = mk.publicKey; blob.address = mk.address;
+  if (mk.alg) blob.alg = mk.alg;                          // the encrypted wallet keeps Main's scheme too
   localStorage.setItem(LS_WALLET, JSON.stringify(blob));
   armAutolock();
 }
@@ -3212,7 +3238,7 @@ async function disableEncryption(password) {
   const w = loadWallet();
   if (!w || !w.enc) return;
   const seed = await decryptSeed(w, password);          // throws on wrong password
-  persistWallet(keypairFromPriv(seed));
+  persistWallet(mainKeypairNamed(seed, w.alg, w.address));
   clearTimeout(_autolockTimer);
 }
 
@@ -3280,7 +3306,7 @@ async function unlockWallet(password) {
   const w = loadWallet();
   if (!w || !w.enc) return;
   const seed = await decryptSeed(w, password);          // throws on wrong password
-  state.wallet = keypairFromPriv(seed); state.locked = false;
+  state.wallet = mainKeypairNamed(seed, w.alg, w.address); state.locked = false;
   clearInterval(_unlockLeaseTimer); _unlockLeaseTimer = null;
   show("unlockCard", false);
   showWalletUI(); armAutolock();
@@ -3300,7 +3326,7 @@ async function unlockRemovePassword(password) {
   if (!w || !w.enc) return;
   await disableEncryption(password);                    // decrypts (throws on wrong password) + persists PLAINTEXT
   const plain = loadWallet();
-  state.wallet = keypairFromPriv(plain.privateKey); state.locked = false;
+  state.wallet = mainKeypairNamed(plain.privateKey, plain.alg, plain.address); state.locked = false;
   clearInterval(_unlockLeaseTimer); _unlockLeaseTimer = null; clearTimeout(_autolockTimer);
   show("unlockCard", false); showWalletUI();
   refreshDashboard().catch(() => {});
@@ -3359,7 +3385,8 @@ const AUTH_SCAN = 48;                              // how many signer children a
 const LS_AUTH_SIGNER = "nado_auth_signer_v1";     // chain-scoped {account: k}
 const AUTH_FEE_PER_ENTRY = MIN_TX_FEE;
 
-// the scheme of the active account's own keys (Main and every unmarked child: ML-DSA-44)
+// the scheme of the active account's own keys (Main: the wallet's own, mainAlg — SLH-DSA-128f for a wallet made from
+// 2026-12-09; every unmarked child: ML-DSA-44)
 function authAlg() { return hdAlg(state.activeIdx || 0); }
 // a signer child of another scheme takes its seed from [domain, master, index, k, alg] — no seed serves two schemes, and
 // an ML-DSA-44 signer keeps exactly the seed it always had (as accountChildSeed does for accounts)
@@ -6148,7 +6175,7 @@ async function downloadKeyFile() {
   // held in pendingWallet and is NOT yet state.wallet (that happens only on "Continue → store"). Without
   // this, a brand-new user who clicks Download on that very screen got a confusing "No wallet loaded."
   // HD SAFETY: export the MASTER key (recovers every derived account), not the active child.
-  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf()) : null) || state.wallet || pendingWallet;
+  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf(), mainAlg() || (pendingWallet && pendingWallet.alg)) : null) || state.wallet || pendingWallet;
   if (!w) { uiAlert(i18("wallet.needFirst", "Create or import a wallet first — then you can download its key file.")); return; }
   // Derive the 24-word phrase from the SAME master seed the file exports, so the two can never disagree.
   let mnemonic = null;
@@ -6162,10 +6189,11 @@ async function downloadKeyFile() {
     // re-derives every key, but only this map knows which scheme an index was added with
     hd_accounts: hdCount(),
     hd_algs: hdAlgs(),
+    ...(w.alg ? { main_alg: w.alg } : {}),   // Main's scheme: the phrase alone cannot say it (mainKeypairForSeed asks the chain)
     note: mnemonic
-      ? "NADO ML-DSA-44 key — keep secret, no recovery. `mnemonic` and `private_key` are the SAME secret "
+      ? "NADO key — keep secret, no recovery. `mnemonic` and `private_key` are the SAME secret "
         + "in two encodings; either one alone restores this wallet and every account derived from it."
-      : "NADO ML-DSA-44 key — keep secret, no recovery. The recovery phrase could not be derived in this "
+      : "NADO key — keep secret, no recovery. The recovery phrase could not be derived in this "
         + "browser, so this file has the raw seed ONLY; `private_key` still restores the wallet in full.",
   };
   const blob = new Blob([JSON.stringify(keyfile, null, 2)], { type: "application/json" });
@@ -6187,7 +6215,7 @@ async function importEncryptedBlob(blob) {
   if (pw == null) return;
   try {
     const seed = await decryptSeed(blob, pw);
-    const w = keypairFromPriv(seed);
+    const w = mainKeypairNamed(seed, blob.alg, blob.address);
     // REPLACE GUARD (every import path): the wallet already on this device may hold coins — it is not overwritten
     // until confirmReplaceWallet() has had its backup taken (funded) or one confirm (empty).
     if (!(await clearToReplaceWith(w))) return;
@@ -6335,7 +6363,8 @@ function importKeyFile(file) {
           priv = bytesToHex(await mnemonicToSeed(String(obj.mnemonic).trim()));
         }
         if (!priv) throw new Error(i18("import.noKey", "no private key found in the file"));
-        const kp = keypairFromPriv(String(priv).trim());
+        const kp = obj && (obj.main_alg || obj.address) ? mainKeypairNamed(String(priv).trim(), obj.main_alg, obj.address)
+          : await mainKeypairForSeed(String(priv).trim());
         if (!(await clearToReplaceWith(kp))) return;      // REPLACE GUARD — see confirmReplaceWallet
         // a key file written with derived accounts brings them back, each with the scheme it was added with
         if (obj && Number.isInteger(obj.hd_accounts) && obj.hd_accounts > hdCount()) localStorage.setItem(LS_HD_COUNT, String(obj.hd_accounts));
@@ -8084,10 +8113,19 @@ const INVITE_NULL_GRACE = 120;
 const DEAD_INVITE_RE = /no OPEN invite|invite has expired|cannot claim their own|key does not match the invite|does not name this claimant|bad invite id|no claims left|already claimed an invite gift/i;
 
 function inviteSeedOk(s) { return typeof s === "string" && /^[0-9a-f]{64}$/.test(s); }
+// AN INVITE KEY IS HASH-BASED FROM SLH_EVERYWHERE_HEIGHT (operator 2026-12-09: "ML-DSA-44 by design - change it"): a gift
+// made from then on has an SLH-DSA-128f link key (64 hex), one made before an ML-DSA-44 key (2624 hex). `alg` travels
+// with the seed wherever it is kept (the owner's seeds, a pending invite); absent = ML-DSA-44, as every older gift.
+const INVITE_SLH = "slhdsa128f";
+function inviteSlhLive() {
+  const h = Number(P.SLH_EVERYWHERE_HEIGHT), tip = Number(state.latest);
+  return Number.isFinite(h) && Number.isFinite(tip) && tip >= h;
+}
 const _inviteKeyMemo = new Map();
-function inviteKeyOf(seedHex) {                    // the link's ML-DSA-44 public key (hex, 2624 chars)
-  let k = _inviteKeyMemo.get(seedHex);
-  if (!k) { k = bytesToHex(ml_dsa44.keygen(hexToBytes(seedHex)).publicKey); _inviteKeyMemo.set(seedHex, k); }
+function inviteKeyOf(seedHex, alg = undefined) {   // the link's public key (hex): ML-DSA-44 2624 chars, 128f 64
+  const a = alg === INVITE_SLH ? INVITE_SLH : undefined, mk = seedHex + "|" + (a || "");
+  let k = _inviteKeyMemo.get(mk);
+  if (!k) { k = bytesToHex(schemeKeygen(a, hexToBytes(seedHex)).publicKey); _inviteKeyMemo.set(mk, k); }
   return k;
 }
 // == transaction_ops.invite_id_of: blake2b(["invite-id-v1", CHAIN_ID, key_hex]). Chain-scoped, so read CHAIN_ID only
@@ -8095,8 +8133,11 @@ function inviteKeyOf(seedHex) {                    // the link's ML-DSA-44 publi
 function inviteIdOf(keyHex) { return blake2bHash(["invite-id-v1", CHAIN_ID, keyHex]); }
 // == transaction_ops.invite_claim_message: the link key signs bytes(blake2b(["invite-claim-v1", CHAIN_ID, id,
 // claimant])). Naming the claimant is the point — a claim copied out of the mempool cannot be re-pointed.
-function inviteClaimSig(seedHex, id, claimant) {
-  return mldsaSignHex(seedHex, hexToBytes(blake2bHash(["invite-claim-v1", CHAIN_ID, id, claimant]))).signature;
+function inviteClaimSig(seedHex, id, claimant, alg = undefined) {
+  const m = hexToBytes(blake2bHash(["invite-claim-v1", CHAIN_ID, id, claimant]));
+  if (alg !== INVITE_SLH) return mldsaSignHex(seedHex, m).signature;
+  const kp = schemeKeygen(INVITE_SLH, hexToBytes(seedHex));
+  return bytesToHex(schemeSign(INVITE_SLH, kp.secretKey, m));
 }
 // THE GIFT NEEDS NO SECRET (operator 2026-12-08: "what are the plus 43 characters? why are they needed?"): every gift is a
 // public sticker, and what bounds it is the chain — only a registered device claims, one gift an identity, the sticker's
@@ -8104,7 +8145,7 @@ function inviteClaimSig(seedHex, id, claimant) {
 // k whose invite id the owner has not used), and a wallet that came through the owner's link (?ref=) finds the open gift
 // in the owner's public /invites list (inviteFromRef). The link is the number alone; the chain sees an ML-DSA key as ever.
 function giftSeedOf(owner, k) { return blake2bHash(["nado-gift-v2", owner, String(k)]); }
-function giftIdOf(owner, k) { return inviteIdOf(inviteKeyOf(giftSeedOf(owner, k))); }
+function giftIdOf(owner, k, alg = undefined) { return inviteIdOf(inviteKeyOf(giftSeedOf(owner, k), alg)); }
 async function senderInvites(addr) {                // {id: invite} of everything `addr` ever funded, or null (relay down)
   try {
     const r = await fetch(relayBase() + "/invites?address=" + encodeURIComponent(addr), { cache: "no-store" });
@@ -8130,9 +8171,12 @@ async function inviteFromRef() {
   if (!list) { _refGiftLooked = ""; return; }                    // the relay did not answer: look again next poll
   const n = Object.keys(list).length;                            // every derived gift's k is below the owner's count
   for (let k = 0; k <= n; k++) {
-    const seed = giftSeedOf(r, k), inv = list[inviteIdOf(inviteKeyOf(seed))];
-    if (inv && inv.reusable && inv.status === "open" && num(inv.remaining) > 0) {
-      pendingInviteSave({ seed, at: Date.now() });
+    const seed = giftSeedOf(r, k);
+    // its key is SLH-DSA-128f (a gift made from SLH_EVERYWHERE_HEIGHT) or ML-DSA-44 (one made before): try both
+    const isOpen = (a) => { const v = list[inviteIdOf(inviteKeyOf(seed, a))]; return !!(v && v.reusable && v.status === "open" && num(v.remaining) > 0); };
+    const alg = isOpen(INVITE_SLH) ? INVITE_SLH : isOpen(undefined) ? "" : null;
+    if (alg !== null) {
+      pendingInviteSave({ seed, at: Date.now(), ...(alg ? { alg } : {}) });
       await inviteRefreshPending();
       return;
     }
@@ -8204,7 +8248,7 @@ function inviteVerdict(inv, tip, me, p, you) {
 async function inviteRefreshPending() {
   let p = pendingInviteLoad();
   if (!p || !netAdopted) { renderInviteBanner(p); return p; }
-  const id = inviteIdOf(inviteKeyOf(p.seed));
+  const id = inviteIdOf(inviteKeyOf(p.seed, p.alg));
   let d = null;
   try {
     const who = state.wallet ? "&me=" + encodeURIComponent(state.wallet.address) : "";
@@ -8216,7 +8260,7 @@ async function inviteRefreshPending() {
   const inv = d.invite && typeof d.invite === "object" ? d.invite : null;
   const me = state.wallet ? state.wallet.address : null;
   p = pendingInviteLoad();                       // FRESH: another tab may have cleared or replaced it meanwhile
-  if (!p || inviteIdOf(inviteKeyOf(p.seed)) !== id) { renderInviteBanner(p); return p; }
+  if (!p || inviteIdOf(inviteKeyOf(p.seed, p.alg)) !== id) { renderInviteBanner(p); return p; }
   const v = inviteVerdict(inv, tip, me, p, me ? { got_this: d.got_this === true, gift_used: d.gift_used === true } : null);
   const amt = inv ? rawToNado(bnum(inv.amount)) : "";
   if (v === "wait" || v === "open") {
@@ -8279,11 +8323,11 @@ async function maybeInviteClaim() {
     if (!inviteReadyToClaim(acc)) return;
     const tip = Math.max(Number(state.latest) || 0, Number(p.tip) || 0);
     if (p.pend && p.pend.addr === me && tip <= Number(p.pend.max)) return;          // IN FLIGHT: wait for it
-    const key = inviteKeyOf(p.seed);
+    const key = inviteKeyOf(p.seed, p.alg);
     const id = inviteIdOf(key);
     if (id !== p.id) return;                                                        // chain changed under us
     const target = tip + INVITE_LAND_AHEAD;
-    const tx = buildTransferTx(state.wallet, "invite_claim", 0n, 0, target, { id, key, sig: inviteClaimSig(p.seed, id, me) },
+    const tx = buildTransferTx(state.wallet, "invite_claim", 0n, 0, target, { id, key, sig: inviteClaimSig(p.seed, id, me, p.alg) },
                                nowSeconds(), !pubkeyEstablished(acc));
     let res;
     try { res = await submitTransaction(tx); }
@@ -8554,12 +8598,15 @@ async function createInvite() {
   const target = latest.block_number + INVITE_LAND_AHEAD;
   const mine = await senderInvites(me);
   if (!mine) { setMsg(msgId, i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
+  // the gift's key: SLH-DSA-128f once the chain takes it (SLH_EVERYWHERE_HEIGHT), ML-DSA-44 before; its counter the first
+  // whose id under EITHER scheme is unused, so the newcomer's scan (inviteFromRef) never meets two gifts at one counter
+  const alg = inviteSlhLive() ? INVITE_SLH : undefined;
   let k = 0;
-  while (giftIdOf(me, k) in mine) k++;                 // the first counter not used: this gift's key (giftSeedOf)
-  const seed = giftSeedOf(me, k), key = inviteKeyOf(seed), id = inviteIdOf(key);
+  while (giftIdOf(me, k) in mine || giftIdOf(me, k, INVITE_SLH) in mine) k++;
+  const seed = giftSeedOf(me, k), key = inviteKeyOf(seed, alg), id = inviteIdOf(key);
   // STORE THE SEED BEFORE BROADCASTING: the card lists the gift by it (its refill and withdraw are signed by this wallet)
   const seeds = inviteSeedsLoad(me);
-  seeds[id] = { seed, k, amount: amt.toString(), claims, sticker: true, at: Date.now() };
+  seeds[id] = { seed, k, ...(alg ? { alg } : {}), amount: amt.toString(), claims, sticker: true, at: Date.now() };
   if (!inviteSeedsSave(me, seeds)) { setMsg(msgId, i18("invite.storeFail", "This browser cannot store the invite link (site data blocked) — nothing was sent."), "err"); return; }
   const tx = buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
   const ok = await submitAndReport(tx, label, msgId);
@@ -13093,7 +13140,7 @@ function enterOnboarding() {
  * -------------------------------------------------------------------------------------------- */
 function wireEvents() {
   $("btnGenerate").onclick = () => {
-    try { adoptWallet(newKeypair(), { needsSavePrompt: true }); }
+    try { adoptWallet(newKeypair(mainDefaultAlg()), { needsSavePrompt: true }); }
     catch (e) { log("err", "Key generation failed: " + e.message); }
   };
   $("btnShowImport").onclick = () => show("importBox", !$("importBox").classList.contains("hidden") ? false : true);
@@ -13102,7 +13149,7 @@ function wireEvents() {
       const raw = $("importKey").value.trim();
       // accept EITHER a 64-hex seed OR a 24-word recovery phrase
       const priv = looksLikeMnemonic(raw) ? _hex(await mnemonicToSeed(raw)) : raw;
-      const kp = keypairFromPriv(priv);
+      const kp = await mainKeypairForSeed(priv);        // the phrase names no scheme: the chain does
       if (!(await clearToReplaceWith(kp))) return;      // REPLACE GUARD — never overwrite a wallet without its backup
       adoptWallet(kp, { needsSavePrompt: false });
       $("importKey").value = "";                        // the pasted secret must not linger in a Settings field
@@ -13531,7 +13578,7 @@ async function boot() {
     // away (Wallet -> Reveal / export), Import is still reachable from Settings and the lock screen, and
     // the key never leaves this browser — nothing about custody changed, only the order of the doors.
     // The hidden signer service creates nothing: an iframe must never mint an identity of its own.
-    const fresh = newKeypair();
+    const fresh = newKeypair(mainDefaultAlg());
     state.wallet = fresh;
     persistWallet(fresh);
     try { localStorage.setItem(LS_AUTO_WALLET, "1"); } catch (e) {}

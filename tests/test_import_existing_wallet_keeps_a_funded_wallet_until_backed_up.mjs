@@ -58,6 +58,9 @@ function world({ accounts = {}, relayThrows = false, htmlError = false, dialog =
     i18: (k, fb, vars) => String(fb).replace(/\{(\w+)\}/g, (_, n) => (vars && n in vars ? vars[n] : '{' + n + '}')),
     accountKeypair: (master, i) => ({ address: 'addr(' + master + ',' + i + ')', privateKey: master + i }),
     keypairFromPriv: (p) => ({ address: 'addr(' + p + ',0)', privateKey: p }),
+    // (a pasted phrase or seed names no scheme: the handler asks the chain which Main it is — pinned in
+    // tests/test_a_new_wallet_is_hash_based_and_an_old_one_restores_as_it_was.mjs; here, the ML-DSA-44 one)
+    mainKeypairForSeed: async (p) => ({ address: 'addr(' + p + ',0)', privateKey: p }),
     looksLikeMnemonic: () => false, _hex: (x) => x, mnemonicToSeed: async (x) => x,
     rpcJSON: async (path) => {
       calls.push(['rpc', path]);

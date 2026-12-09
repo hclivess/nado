@@ -1956,8 +1956,26 @@ def tx_shape_check(transaction, block_height):
         cap = max(cap, TPM_ENROL_MAX_BYTES)
     elif recipient in ("blob", "xmsg"):
         cap = max(cap, BLOB_MAX_BYTES + TX_MAX_BYTES)
+    if _P.slh_everywhere(block_height):
+        cap += _scheme_extra_bytes(transaction)       # SLH_EVERYWHERE_HEIGHT: each signature's size beyond ML-DSA-44's
     size = len(canonical_bytes(body))
     assert size <= cap, f"transaction is {size} bytes, over the {cap}-byte limit for a {recipient if recipient in RESERVED_RECIPIENTS else 'transfer'}"
+
+
+def _scheme_extra_bytes(transaction) -> int:
+    """What a transaction's signatures carry beyond ML-DSA-44 ones, in hex characters (protocol.py "SLH-DSA WHERE ML-DSA-44
+    WAS HARD-WIRED"): its own (top-level `alg`), each entry's, and an invite claim's inner one under a 128f key. The cap
+    allowed one ML-DSA-44-sized signature and 8 KB per extra entry, so two 128f signatures (34,176 hex each) never fit.
+    Malformed shapes count nothing here: excluded_witness_check and validate_invite refuse them."""
+    base = _P.SIG_SCHEME_SIZES["mldsa44"][1]
+    extra = lambda a: max(0, _P.SIG_SCHEME_SIZES[a][1] - base) if a in _P.SIG_SCHEME_SIZES else 0   # noqa: E731
+    sigs = transaction.get("signature")
+    n = sum(extra(e.get("alg")) for e in sigs if isinstance(e, dict)) if isinstance(sigs, list) else extra(transaction.get("alg"))
+    d = transaction.get("data")
+    if transaction.get("recipient") == "invite_claim" and isinstance(d, dict) and isinstance(d.get("key"), str) \
+            and len(d["key"]) == _P.INVITE_KEY_HEX_SLH:
+        n += extra("slhdsa128f")
+    return n
 
 
 def _entry_units(entries) -> list:
@@ -3289,7 +3307,8 @@ def validate_invite(transaction: dict, block_height: int):
     send to "invite" that an older node refuses as an unknown alias. INVARIANT: keep the refusal first.
     REFERRAL_TREE_HEIGHT (keyed on the tx's own max_block, its landing height): reusable invites, the refill
     (invite_lock {id, claims}) and the one-gift-an-identity rule; below it every verdict is exactly the old one, so history replays."""
-    from protocol import (INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK, INVITE_KEY_HEX, REFERRAL_TREE_HEIGHT, INVITE_MAX_CLAIMS)
+    from protocol import (INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK, INVITE_KEY_HEX, INVITE_KEY_HEX_SLH, REFERRAL_TREE_HEIGHT,
+                          INVITE_MAX_CLAIMS, slh_everywhere)
     from signatures import verify
     recipient = transaction["recipient"]
     assert recipient != "invite", "the invite escrow cannot be paid directly — use invite_lock"
@@ -3298,6 +3317,11 @@ def validate_invite(transaction: dict, block_height: int):
     assert isinstance(data, dict), "invite data must be an object"
     h = transaction["max_block"]                          # deterministic landing height (mempool == build)
     tree = int(h) >= REFERRAL_TREE_HEIGHT
+    # SLH_EVERYWHERE_HEIGHT (operator 2026-12-09: "ML-DSA-44 by design - change it"): a link key may be SLH-DSA-128f
+    # (INVITE_KEY_HEX_SLH hex), its claim verified under 128f; below the height ML-DSA-44 only, as before
+    slh = slh_everywhere(h)
+    key_ok = lambda k: _is_hex(k) and (len(k) == INVITE_KEY_HEX or (slh and len(k) == INVITE_KEY_HEX_SLH))   # noqa: E731
+    key_what = "an ML-DSA-44" + (" or SLH-DSA-128f" if slh else "") + " public key (hex)"
     _int = lambda x: isinstance(x, int) and not isinstance(x, bool)   # noqa: E731
     if recipient == "invite_lock" and tree and "id" in data:
         # A REFILL (protocol.py "THE REFERRAL TREE": an invite_lock {id, claims}, never a new recipient name). Below the
@@ -3319,7 +3343,7 @@ def validate_invite(transaction: dict, block_height: int):
         if tree and set(data) == {"key", "gift", "claims"}:
             # A REUSABLE INVITE: a gift for each of `claims` claimants, no expiry — the owner withdraws instead
             key, gift, claims = data["key"], data["gift"], data["claims"]
-            assert _is_hex(key) and len(key) == INVITE_KEY_HEX, "invite key must be an ML-DSA-44 public key (hex)"
+            assert key_ok(key), "invite key must be " + key_what
             assert _int(gift) and gift > 0, "an invite's gift must be a positive amount"
             assert _int(claims) and 1 <= claims <= INVITE_MAX_CLAIMS, f"an invite takes 1..{INVITE_MAX_CLAIMS} claims"
             assert transaction["amount"] == gift * claims, "a reusable invite escrows its gift for every claim"
@@ -3328,7 +3352,7 @@ def validate_invite(transaction: dict, block_height: int):
         assert set(data) == {"key", "expiry"}, "invite_lock data must be {key, expiry}" + (" or {key, gift, claims}" if tree else "")
         assert transaction["amount"] > 0, "an invite must carry a positive amount"
         key, expiry = data["key"], data["expiry"]
-        assert _is_hex(key) and len(key) == INVITE_KEY_HEX, "invite key must be an ML-DSA-44 public key (hex)"
+        assert key_ok(key), "invite key must be " + key_what
         assert _int(expiry), "invite expiry must be an int block height"
         assert h + INVITE_MIN_TIMELOCK <= expiry <= h + INVITE_MAX_TIMELOCK, "invite expiry outside the allowed window"
         assert kv_ops.invite_get(invite_id_of(key)) is None, "an invite with this key already exists"
@@ -3358,8 +3382,10 @@ def validate_invite(transaction: dict, block_height: int):
         assert isinstance(acc.get("devkey"), str) and acc.get("devkey") and kv_ops.recert_latest(claimant) >= 0, \
             "only a registered device identity can claim an invite — register this wallet first"
         key, sig = data["key"], data["sig"]
-        assert _is_hex(key) and len(key) == INVITE_KEY_HEX and invite_id_of(key) == iid, "invite key does not match the invite"
-        assert _is_hex(sig) and verify(sig, key, invite_claim_message(iid, claimant)), \
+        assert key_ok(key) and invite_id_of(key) == iid, "invite key does not match the invite"
+        # the key's length names its scheme: INVITE_KEY_HEX_SLH is SLH-DSA-128f, the only hash-based set an invite takes
+        alg = "slhdsa128f" if len(key) == INVITE_KEY_HEX_SLH else None
+        assert _is_hex(sig) and verify(sig, key, invite_claim_message(iid, claimant), alg=alg), \
             "the invite link's signature does not name this claimant"
         return
     assert recipient == "invite_refund"
