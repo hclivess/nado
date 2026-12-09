@@ -5,7 +5,7 @@
 //! LogUp relation and the verifier puts them back in, computed from the statement by `pub_value`.
 //!
 //! Every value crosses between compressions as a 16-bit limb at an address: output limb k of compression c is
-//! address `c * 16 + k`, a public limb is `PUB_BASE + index`, a WOTS+ digit is `DIG_BASE + layer * 64 + chain`.
+//! address `c * 16 + k`, a public limb is `PUB_BASE + index`, a WOTS+ digit is `dig_addr(signature, layer, chain)`.
 //! A producer adds -m / (z - (addr, value)) for its m readers and each reader +1 / (z - (addr, value)), so the sum
 //! over the trace and the public side is zero only when every read value is the value written at its address.
 
@@ -14,6 +14,9 @@ use std::collections::HashMap;
 
 pub const PUB_BASE: u32 = 1 << 27;
 pub const DIG_BASE: u32 = 1 << 26;
+pub fn dig_addr(s: u32, l: u32, i: u32) -> u32 {
+    DIG_BASE + (s * D as u32 + l) * 64 + i
+}
 /// Rows per compression: 4 rows holding the input state, then one per round.
 pub const ROWS: usize = 68;
 
@@ -35,14 +38,14 @@ pub enum Kind {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PubKey {
-    /// limb of the PK.seed midstate
-    Mid(u32),
+    /// limb k of signature s's PK.seed midstate
+    Mid { s: u32, k: u32 },
     /// limb `limb` of compression `c`'s ADRSc
     Adrs { c: u32, limb: u32 },
     /// the Merkle direction bit of H-compression `c`
     HBit { c: u32 },
-    /// limb of PK.root (read by the verifier)
-    Root(u32),
+    /// limb k of signature s's PK.root (read by the verifier)
+    Root { s: u32, k: u32 },
     /// standalone compressions: input state, block, output (read by the verifier)
     In { c: u32, limb: u32 },
     Msg { c: u32, limb: u32 },
@@ -72,7 +75,7 @@ pub enum Src {
 pub enum CBit {
     None,
     /// chain position p of (l, i): c = (p <= digit), checked against the digit in the circuit
-    Digit { l: u32, i: u32, p: u32 },
+    Digit { s: u32, l: u32, i: u32, p: u32 },
     /// a public bit (the H direction)
     Pub(u32),
 }
@@ -80,6 +83,8 @@ pub enum CBit {
 #[derive(Clone, Debug)]
 pub struct Comp {
     pub kind: Kind,
+    /// which signature of the proof this compression verifies
+    pub sig: u32,
     pub state: [Src; 16],
     pub msg: [Src; 32],
     /// the compression whose output limbs 0..7 a Node limb reads as A (None: A is not read)
@@ -89,6 +94,7 @@ pub struct Comp {
 
 #[derive(Clone, Debug)]
 pub struct DigitRow {
+    pub s: u32,
     pub l: u32,
     /// the compression whose output limbs 0..7 are this layer's WOTS+ message
     pub root: u32,
@@ -107,6 +113,8 @@ pub struct Layout {
     pub pub_index: HashMap<PubKey, u32>,
     /// readers of each output limb (the producer's multiplicity)
     pub out_mult: Vec<[u32; 16]>,
+    /// the signature the builder is laying out
+    cur: u32,
 }
 
 impl Layout {
@@ -139,7 +147,8 @@ impl Layout {
         (self.comps.len() - 1) as u32
     }
     fn mid_state(&mut self) -> [Src; 16] {
-        std::array::from_fn(|k| self.pub_src(PubKey::Mid(k as u32)))
+        let s = self.cur;
+        std::array::from_fn(|k| self.pub_src(PubKey::Mid { s, k: k as u32 }))
     }
     fn adrs(&mut self, c: u32) -> [Src; 11] {
         std::array::from_fn(|limb| self.pub_src(PubKey::Adrs { c, limb: limb as u32 }))
@@ -178,14 +187,15 @@ impl Layout {
             }
         }
         let cbit = match kind {
-            Kind::Chain { l, i, p } => CBit::Digit { l, i, p },
+            Kind::Chain { l, i, p } => CBit::Digit { s: self.cur, l, i, p },
             _ if cbit_pub => match self.pub_src(PubKey::HBit { c }) {
                 Src::Pub(x) => CBit::Pub(x),
                 _ => unreachable!(),
             },
             _ => CBit::None,
         };
-        self.push(Comp { kind, state, msg: msg.try_into().unwrap(), a_src, cbit })
+        let sig = self.cur;
+        self.push(Comp { kind, sig, state, msg: msg.try_into().unwrap(), a_src, cbit })
     }
     /// T_l: ADRSc then the nodes (each the output limbs 0..7 of a compression), as many blocks as it takes.
     fn t(&mut self, kind: impl Fn(u32) -> Kind, nodes: &[u32]) -> u32 {
@@ -207,6 +217,7 @@ impl Layout {
             };
             let c = self.push(Comp {
                 kind: kind(b as u32),
+                sig: self.cur,
                 state,
                 msg: block.to_vec().try_into().unwrap(),
                 a_src: None,
@@ -217,42 +228,44 @@ impl Layout {
         prev.unwrap()
     }
 
-    /// The whole of slh_verify_internal for SLH-DSA-SHA2-128f, `sigs` times (one statement per signature).
+    /// The whole of slh_verify_internal for SLH-DSA-SHA2-128f, once per signature (each with its own statement).
     pub fn slh(sigs: usize) -> Layout {
-        assert_eq!(sigs, 1, "one signature per proof in this increment (doc/signature-proofs.md)");
         let mut lay = Layout::default();
-        // FORS (Algorithm 17)
-        let mut roots = vec![];
-        for i in 0..K as u32 {
-            let mut cur = lay.fh(Kind::ForsLeaf { i }, &[Role::Leaf], None, false);
-            for j in 0..A as u32 {
-                cur = lay.fh(Kind::ForsNode { i, j }, &[Role::Left, Role::Right], Some(cur), true);
-            }
-            roots.push(cur);
-        }
-        let mut node = lay.t(|b| Kind::TFors { b }, &roots);
-        // the hypertree (Algorithms 8, 11, 13)
-        for l in 0..D as u32 {
-            lay.digits.push(DigitRow { l, root: node });
-            for j in 0..8 {
-                lay.out_mult[node as usize][j] += 1;
-            }
-            let mut ends = vec![];
-            for i in 0..LEN as u32 {
-                let mut prev: Option<u32> = None;
-                for p in 0..(W - 1) as u32 {
-                    prev = Some(lay.fh(Kind::Chain { l, i, p }, &[Role::Chain], prev, false));
+        for s in 0..sigs as u32 {
+            lay.cur = s;
+            // FORS (Algorithm 17)
+            let mut roots = vec![];
+            for i in 0..K as u32 {
+                let mut cur = lay.fh(Kind::ForsLeaf { i }, &[Role::Leaf], None, false);
+                for j in 0..A as u32 {
+                    cur = lay.fh(Kind::ForsNode { i, j }, &[Role::Left, Role::Right], Some(cur), true);
                 }
-                ends.push(prev.unwrap());
+                roots.push(cur);
             }
-            let mut cur = lay.t(|b| Kind::TLen { l, b }, &ends);
-            for k in 0..HP as u32 {
-                cur = lay.fh(Kind::Xmss { l, k }, &[Role::Left, Role::Right], Some(cur), true);
+            let mut node = lay.t(|b| Kind::TFors { b }, &roots);
+            // the hypertree (Algorithms 8, 11, 13)
+            for l in 0..D as u32 {
+                lay.digits.push(DigitRow { s, l, root: node });
+                for j in 0..8 {
+                    lay.out_mult[node as usize][j] += 1;
+                }
+                let mut ends = vec![];
+                for i in 0..LEN as u32 {
+                    let mut prev: Option<u32> = None;
+                    for p in 0..(W - 1) as u32 {
+                        prev = Some(lay.fh(Kind::Chain { l, i, p }, &[Role::Chain], prev, false));
+                    }
+                    ends.push(prev.unwrap());
+                }
+                let mut cur = lay.t(|b| Kind::TLen { l, b }, &ends);
+                for k in 0..HP as u32 {
+                    cur = lay.fh(Kind::Xmss { l, k }, &[Role::Left, Role::Right], Some(cur), true);
+                }
+                node = cur;
             }
-            node = cur;
-        }
-        for k in 0..8 {
-            lay.pub_read(PubKey::Root(k), node, k);
+            for k in 0..8 {
+                lay.pub_read(PubKey::Root { s, k }, node, k);
+            }
         }
         lay
     }
@@ -263,7 +276,7 @@ impl Layout {
         for c in 0..n as u32 {
             let state = std::array::from_fn(|k| lay.pub_src(PubKey::In { c, limb: k as u32 }));
             let msg = std::array::from_fn(|k| lay.pub_src(PubKey::Msg { c, limb: k as u32 }));
-            lay.push(Comp { kind: Kind::Free { c }, state, msg, a_src: None, cbit: CBit::None });
+            lay.push(Comp { kind: Kind::Free { c }, sig: 0, state, msg, a_src: None, cbit: CBit::None });
             for k in 0..16 {
                 lay.pub_read(PubKey::Out { c, limb: k }, c, k);
             }
@@ -317,16 +330,16 @@ pub fn hbit_of(kind: Kind, st: &Statement) -> u32 {
     }
 }
 
-impl PubValues for Statement {
+impl PubValues for Vec<Statement> {
     fn value(&self, lay: &Layout, key: &PubKey) -> u32 {
         match *key {
-            PubKey::Mid(k) => limbs_of(&self.midstate())[k as usize],
+            PubKey::Mid { s, k } => limbs_of(&self[s as usize].midstate())[k as usize],
             PubKey::Adrs { c, limb } => {
-                let a = adrs_of(lay.comps[c as usize].kind, self);
+                let a = adrs_of(lay.comps[c as usize].kind, &self[lay.comps[c as usize].sig as usize]);
                 u16::from_be_bytes([a[2 * limb as usize], a[2 * limb as usize + 1]]) as u32
             }
-            PubKey::HBit { c } => hbit_of(lay.comps[c as usize].kind, self),
-            PubKey::Root(k) => self.root_limbs()[k as usize],
+            PubKey::HBit { c } => hbit_of(lay.comps[c as usize].kind, &self[lay.comps[c as usize].sig as usize]),
+            PubKey::Root { s, k } => self[s as usize].root_limbs()[k as usize],
             _ => panic!("not an SLH-DSA public limb: {key:?}"),
         }
     }
@@ -369,12 +382,12 @@ pub struct Witness {
 
 /// Evaluate the layout: every compression in order, as the prover fills the trace and as slh_verify would compute
 /// it. Returns the witness and the value of every limb the verifier reads (PK.root's eight for SLH).
-pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sig: Option<&[u8]>) -> (Witness, HashMap<PubKey, u32>) {
+pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sigs: &[&[u8]]) -> (Witness, HashMap<PubKey, u32>) {
     let pubval: Vec<u32> = lay.pubs.iter().map(|(k, _)| pv.value(lay, k)).collect();
     let mut w = Witness::default();
-    let mut digits: HashMap<u32, [u32; LEN]> = HashMap::new();
-    let sig16 = |off: usize, j: usize| -> u32 {
-        let s = sig.expect("an SLH layout needs the signature");
+    let mut digits: HashMap<(u32, u32), [u32; LEN]> = HashMap::new();
+    let sig16 = |which: u32, off: usize, j: usize| -> u32 {
+        let s = sigs[which as usize];
         u16::from_be_bytes([s[off + 2 * j], s[off + 2 * j + 1]]) as u32
     };
     let mut di = 0;
@@ -383,7 +396,7 @@ pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sig: Option<&[u8]>) -> (Witnes
         while di < lay.digits.len() && (lay.digits[di].root as usize) < w.comps.len() {
             let r = &w.comps[lay.digits[di].root as usize];
             let node: [u32; 8] = limbs_of(&r.read[..4]).try_into().unwrap();
-            digits.insert(lay.digits[di].l, wots_digits(&node));
+            digits.insert((lay.digits[di].s, lay.digits[di].l), wots_digits(&node));
             w.digits.push(node);
             di += 1;
         }
@@ -403,8 +416,8 @@ pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sig: Option<&[u8]>) -> (Witnes
         cw.c = match comp.cbit {
             CBit::None => 0,
             CBit::Pub(i) => pubval[i as usize],
-            CBit::Digit { l, i, p } => {
-                let d = digits[&l][i as usize];
+            CBit::Digit { s, l, i, p } => {
+                let d = digits[&(s, l)][i as usize];
                 cw.digit = d;
                 (p <= d) as u32
             }
@@ -421,7 +434,7 @@ pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sig: Option<&[u8]>) -> (Witnes
             m[x] = match *s {
                 Src::Node { role, j } => {
                     let a = comp.a_src.map(|c| limbs_of(&w.comps[c as usize].read)[j as usize]).unwrap_or(0);
-                    let sv = sig16(s_off.unwrap(), j as usize);
+                    let sv = sig16(comp.sig, s_off.unwrap(), j as usize);
                     cw.a[x] = a;
                     cw.s[x] = sv;
                     match role {
@@ -441,21 +454,17 @@ pub fn evaluate(lay: &Layout, pv: &dyn PubValues, sig: Option<&[u8]>) -> (Witnes
         if let Kind::Chain { p, .. } = comp.kind {
             if p as usize == W - 2 && cw.digit as usize == W - 1 {
                 for q in 0..4 {
-                    cw.read[q] = (sig16(s_off.unwrap(), 2 * q) << 16) | sig16(s_off.unwrap(), 2 * q + 1);
+                    cw.read[q] = (sig16(comp.sig, s_off.unwrap(), 2 * q) << 16) | sig16(comp.sig, s_off.unwrap(), 2 * q + 1);
                 }
             }
         }
         w.comps.push(cw);
     }
     let mut read = HashMap::new();
-    for (key, mult) in &lay.pubs {
+    for (i, (key, mult)) in lay.pubs.iter().enumerate() {
         if *mult > 0 {
-            let (c, k) = match *key {
-                PubKey::Root(k) => (lay.comps.len() as u32 - 1, k),
-                PubKey::Out { c, limb } => (c, limb),
-                _ => unreachable!(),
-            };
-            read.insert(*key, limbs_of(&w.comps[c as usize].read)[k as usize]);
+            let a = lay.pub_addr[i];
+            read.insert(*key, limbs_of(&w.comps[(a / 16) as usize].read)[(a % 16) as usize]);
         }
     }
     (w, read)
@@ -466,7 +475,7 @@ pub fn verify_by_layout(lay: &Layout, pk: &[u8; PK_BYTES], msg: &[u8], sig: &[u8
     if sig.len() != SIG_BYTES {
         return false;
     }
-    let st = Statement::new(pk, msg, sig[..N].try_into().unwrap());
-    let (_, read) = evaluate(lay, &st, Some(sig));
-    (0..8).all(|k| read[&PubKey::Root(k)] == st.root_limbs()[k as usize])
+    let st = vec![Statement::new(pk, msg, sig[..N].try_into().unwrap())];
+    let (_, read) = evaluate(lay, &st, &[sig]);
+    (0..8).all(|k| read[&PubKey::Root { s: 0, k }] == st[0].root_limbs()[k as usize])
 }

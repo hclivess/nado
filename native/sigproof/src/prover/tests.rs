@@ -26,7 +26,7 @@ fn free_case(n: usize, seed: u64) -> (Layout, Witness, Vec<u32>, FreeValues) {
         })
         .collect();
     let fv = FreeValues(io);
-    let (w, _) = evaluate(&lay, &fv, None);
+    let (w, _) = evaluate(&lay, &fv, &[]);
     let values = public_values(&lay, &fv);
     (lay, w, values, fv)
 }
@@ -86,16 +86,16 @@ fn the_signature_wiring_balances_for_a_valid_signature_and_not_for_a_forgery() {
     let (sk, pk) = keypair(2);
     let msg = [0x5au8; 32];
     let sig = sign(&sk, &msg, 1);
-    let st = Statement::new(&pk, &msg, sig[..N].try_into().unwrap());
+    let st = vec![Statement::new(&pk, &msg, sig[..N].try_into().unwrap())];
     let values = public_values(&lay, &st);
-    let (w, _) = evaluate(&lay, &st, Some(&sig));
+    let (w, _) = evaluate(&lay, &st, &[&sig[..]]);
     let bad = unbalanced(&lay, &w, &values);
     assert!(bad.is_empty(), "{} unbalanced, first {:?}", bad.len(), &bad[..bad.len().min(8)]);
     let mut forged = sig.clone();
     forged[sig_offset_fors_sk(17) + 2] ^= 1;
-    let (w, _) = evaluate(&lay, &st, Some(&forged));
+    let (w, _) = evaluate(&lay, &st, &[&forged[..]]);
     let bad = unbalanced(&lay, &w, &values);
-    let root_addr: Vec<u32> = (0..8).map(|k| lay.pub_addr[lay.pub_index[&PubKey::Root(k)] as usize]).collect();
+    let root_addr: Vec<u32> = (0..8).map(|k| lay.pub_addr[lay.pub_index[&PubKey::Root { s: 0, k }] as usize]).collect();
     assert!(!bad.is_empty() && bad.iter().all(|(a, _, _)| root_addr.contains(a)), "{bad:?}");
 }
 
@@ -146,7 +146,7 @@ fn the_sha256_component_refuses_a_wrong_output_and_a_tampered_trace() {
 /// One whole signature: proves, verifies, and the same proof is refused for another message, another key, another R.
 /// A forged signature has no proof (the honest prover stops) and a cheating prover's proof is refused.
 #[test]
-#[ignore = "a full SLH-DSA-SHA2-128f proof: 2^20 trace rows, minutes; run by tests/test_a_stark_proves_an_slh_dsa_128f_signature_and_refuses_forgeries.py"]
+#[ignore = "a full SLH-DSA-SHA2-128f proof: 2^20 trace rows, ~30 s and ~5 GB; run by tests/test_a_stark_proves_an_slh_dsa_128f_signature_and_refuses_forgeries.py"]
 fn a_signature_is_proven_and_a_forgery_is_not() {
     let lay = Layout::slh(1);
     let cfg = test_cfg();
@@ -154,30 +154,45 @@ fn a_signature_is_proven_and_a_forgery_is_not() {
     let (sk, pk) = keypair(3);
     let msg: Vec<u8> = (0..32u8).collect();
     let sig = sign(&sk, &msg, 9);
-    let (r, p, t) = prove_signature(&lay, &pk, &msg, &sig, cfg).expect("a valid signature proves");
+    let (rs, p, t) = prove_signatures(&lay, &[(&pk, &msg[..], &sig[..])], cfg).expect("a valid signature proves");
+    let r = rs[0];
     eprintln!("proved in {:.1} s (witness {:.1} s, trace {:.1} s), {} bytes", t.prove_s, t.witness_s, t.trace_s, p.size_bytes());
-    crate::verify_signature(&lay, &pk, &msg, &r, p.clone(), cfg, root).expect("the proof verifies");
+    crate::verify_signatures(&lay, &[(&pk, &msg[..], r)], p.clone(), cfg, root).expect("the proof verifies");
     let mut other = msg.clone();
     other[3] ^= 1;
-    assert!(crate::verify_signature(&lay, &pk, &other, &r, p.clone(), cfg, root).is_err(), "another message");
+    assert!(crate::verify_signatures(&lay, &[(&pk, &other[..], r)], p.clone(), cfg, root).is_err(), "another message");
     let (_, pk2) = keypair(4);
-    assert!(crate::verify_signature(&lay, &pk2, &msg, &r, p.clone(), cfg, root).is_err(), "another key");
+    assert!(crate::verify_signatures(&lay, &[(&pk2, &msg[..], r)], p.clone(), cfg, root).is_err(), "another key");
     let mut r2 = r;
     r2[0] ^= 1;
-    assert!(crate::verify_signature(&lay, &pk, &msg, &r2, p, cfg, root).is_err(), "another R");
+    assert!(crate::verify_signatures(&lay, &[(&pk, &msg[..], r2)], p, cfg, root).is_err(), "another R");
 
     // a forgery: one flipped byte deep in the hypertree
     let mut bad = sig.clone();
     bad[sig_offset_wots(9, 4) + 3] ^= 0x40;
-    assert!(prove_signature(&lay, &pk, &msg, &bad, cfg).is_none(), "the honest prover proved a forgery");
-    // a cheating prover proves the forgery's computation anyway, claiming the real PK.root
-    let st = Statement::new(&pk, &msg, &r);
-    let (w, _) = evaluate(&lay, &st, Some(&bad));
+    assert!(prove_signatures(&lay, &[(&pk, &msg[..], &bad[..])], cfg).is_none(), "the honest prover proved a forgery");
+    // a cheating prover proves the forgery's computation anyway, claiming the real PK.root: the trace is honest
+    // SHA-256 and only the LogUp sum with the real PK.root is off, so Stwo proves it and the verifier's sum refuses it
+    let st = vec![Statement::new(&pk, &msg, &r)];
+    let (w, _) = evaluate(&lay, &st, &[&bad[..]]);
     let values = public_values(&lay, &st);
-    // (Stwo's prover itself refuses: the trace is honest SHA-256, but the LogUp sum with the real PK.root is not zero;
-    // it proves anyway when only the sum is off, so the verifier's sum check is the guard)
     match prove_layout(&lay, &w, &values, cfg) {
         Err(e) => eprintln!("the prover refused the forgery: {e}"),
-        Ok((p, _)) => assert!(crate::verify_signature(&lay, &pk, &msg, &r, p, cfg, root).is_err(), "a forgery's proof was accepted"),
+        Ok((p, _)) => assert!(crate::verify_signatures(&lay, &[(&pk, &msg[..], r)], p, cfg, root).is_err(), "a forgery's proof was accepted"),
     }
+}
+
+/// Two signatures by two keys in one proof: it verifies for both statements, and not when they are swapped.
+#[test]
+#[ignore = "two full SLH-DSA-SHA2-128f signatures: 2^21 trace rows, ~1 min and ~10 GB; run by the same test file"]
+fn two_signatures_are_proven_together_and_bound_to_their_own_keys() {
+    let lay = Layout::slh(2);
+    let cfg = test_cfg();
+    let root = preprocessed_root(&lay, cfg);
+    let ((sk1, pk1), (sk2, pk2)) = (keypair(5), keypair(6));
+    let (m1, m2) = ([1u8; 32], [2u8; 32]);
+    let (s1, s2) = (sign(&sk1, &m1, 1), sign(&sk2, &m2, 2));
+    let (rs, p, _) = prove_signatures(&lay, &[(&pk1, &m1[..], &s1[..]), (&pk2, &m2[..], &s2[..])], cfg).expect("both verify");
+    crate::verify_signatures(&lay, &[(&pk1, &m1[..], rs[0]), (&pk2, &m2[..], rs[1])], p.clone(), cfg, root).expect("verifies");
+    assert!(crate::verify_signatures(&lay, &[(&pk2, &m2[..], rs[1]), (&pk1, &m1[..], rs[0])], p, cfg, root).is_err(), "swapped");
 }

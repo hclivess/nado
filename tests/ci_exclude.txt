@@ -29,3 +29,4 @@ test_zk_review_2026_09_24                    proves in Python kernels: over 5 mi
 test_zkvm_args                               proves in Python kernels: over 5 minutes
 test_updatability                            [box] judges the machine it runs on (a node checkout on main, root, the systemd restart bridge) — a CI runner is none of those; runs on every node's own box
 test_a_stark_proves_sha256_compressions_and_refuses_a_tampered_trace   needs the Rust toolchains (native/sigproof: stable + nightly-2026-01-15 for Stwo's prover)
+test_a_stark_proves_an_slh_dsa_128f_signature_and_refuses_forgeries   needs the Rust toolchains (native/sigproof: nightly-2026-01-15) and ~10 GB for two full SLH-DSA-128f proofs

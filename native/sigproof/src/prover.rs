@@ -413,23 +413,27 @@ pub fn preprocessed_root(lay: &Layout, cfg: PcsConfig) -> <Blake2sMerkleHasher a
     cs.roots()[0]
 }
 
-/// Prove one SLH-DSA-SHA2-128f signature: (pk, message, signature) -> (R, proof). None if it does not verify.
-pub fn prove_signature(lay: &Layout, pk: &[u8; PK_BYTES], msg: &[u8], sig: &[u8], cfg: PcsConfig) -> Option<([u8; N], crate::SigProof, Timings)> {
-    if sig.len() != SIG_BYTES {
+/// Prove SLH-DSA-SHA2-128f signatures, one statement each: [(pk, message, signature)] -> (their R, proof).
+/// None if one of them does not verify (the honest prover proves only what verifies).
+pub fn prove_signatures(lay: &Layout, items: &[(&[u8; PK_BYTES], &[u8], &[u8])], cfg: PcsConfig) -> Option<(Vec<[u8; N]>, crate::SigProof, Timings)> {
+    if items.len() != lay.digits.len() / D || items.iter().any(|(_, _, s)| s.len() != SIG_BYTES) {
         return None;
     }
     let t0 = std::time::Instant::now();
-    let r: [u8; N] = sig[..N].try_into().unwrap();
-    let st = Statement::new(pk, msg, &r);
-    let (w, read) = evaluate(lay, &st, Some(sig));
-    if (0..8).any(|k| read[&PubKey::Root(k)] != st.root_limbs()[k as usize]) {
-        return None;
+    let rs: Vec<[u8; N]> = items.iter().map(|(_, _, s)| s[..N].try_into().unwrap()).collect();
+    let st: Vec<Statement> = items.iter().zip(&rs).map(|((pk, msg, _), r)| Statement::new(pk, msg, r)).collect();
+    let sigs: Vec<&[u8]> = items.iter().map(|(_, _, s)| *s).collect();
+    let (w, read) = evaluate(lay, &st, &sigs);
+    for (s, x) in st.iter().enumerate() {
+        if (0..8).any(|k| read[&PubKey::Root { s: s as u32, k }] != x.root_limbs()[k as usize]) {
+            return None;
+        }
     }
     let values = public_values(lay, &st);
     let witness_s = t0.elapsed().as_secs_f64();
     let (p, mut t) = prove_layout(lay, &w, &values, cfg).ok()?;
     t.witness_s = witness_s;
-    Some((r, p, t))
+    Some((rs, p, t))
 }
 
 #[cfg(test)]

@@ -139,7 +139,7 @@ fn the_layout_matches_the_direct_oracle_compression_by_compression() {
     let msg = [7u8; 32];
     let sig = sign(&sk, &msg, 2);
     let st = Statement::new(&pk, &msg, sig[..N].try_into().unwrap());
-    let (w, _) = evaluate(&lay, &st, Some(&sig));
+    let (w, _) = evaluate(&lay, &vec![st.clone()], &[&sig[..]]);
     let node_of = |c: usize| -> [u8; N] { w.comps[c].out[..4].iter().flat_map(|x| x.to_be_bytes()).collect::<Vec<u8>>().try_into().unwrap() };
     let tf = lay.comps.iter().rposition(|c| matches!(c.kind, Kind::TFors { .. })).unwrap();
     assert_eq!(node_of(tf), direct_fors_pk(&st, &sig), "FORS pk");

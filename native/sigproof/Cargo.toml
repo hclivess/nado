@@ -17,7 +17,7 @@ required-features = ["prover"]
 
 [features]
 # NEVER a default feature: the verifier must build on stable Rust without Stwo's prover (as native/stwo_js).
-prover = ["stwo/prover", "stwo-constraint-framework/prover"]
+prover = ["stwo/prover", "stwo-constraint-framework/prover", "dep:slh-dsa"]
 parallel = ["prover", "stwo/parallel", "stwo-constraint-framework/parallel"]
 
 [dependencies]
@@ -27,6 +27,8 @@ stwo-constraint-framework = { git = "https://github.com/starkware-libs/stwo", re
 num-traits = { version = "0.2.19", default-features = false }
 itertools = "0.12"
 sha2 = { version = "0.10.9", features = ["compress"] }
+# the reference SLH-DSA (the crate native/pqsig verifies with): the measuring binary signs with it. Prover side only.
+slh-dsa = { version = "0.1", optional = true }
 
 [dev-dependencies]
 # the reference SLH-DSA (the crate native/pqsig verifies with), for the differential tests only

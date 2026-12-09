@@ -14,7 +14,7 @@
 //! Ch(e, f, g) = g + e (f - g), Maj = ab + c (a + b - 2 ab) with ab a column, rotations are re-indexing, and every
 //! 16-bit packing of 16 boolean columns is range-checked by construction.
 
-use crate::layout::{CBit, Kind, Layout, PubKey, Role, Src, DIG_BASE, PUB_BASE, ROWS};
+use crate::layout::{dig_addr, CBit, Kind, Layout, Role, Src, PUB_BASE, ROWS};
 use crate::*;
 use num_traits::{One, Zero};
 use stwo::core::fields::m31::BaseField;
@@ -380,7 +380,7 @@ pub fn preprocessed(lay: &Layout) -> (Vec<Vec<BaseField>>, Vec<Vec<BaseField>>) 
                             set(&mut s, pidx("is_chk"), r, BaseField::one());
                             set(&mut s, pidx("pos"), r, m31((W - 1) as u32));
                             let e = ent("dig");
-                            set(&mut s, e, r, m31(DIG_BASE + l * 64 + i));
+                            set(&mut s, e, r, m31(dig_addr(comp.sig, l, i)));
                             set(&mut s, e + 1, r, BaseField::one());
                         } else {
                             set(&mut s, pidx("same_c"), r, BaseField::one());
@@ -443,11 +443,11 @@ pub fn preprocessed(lay: &Layout) -> (Vec<Vec<BaseField>>, Vec<Vec<BaseField>>) 
             }
             let r = r0 + 4 + t0;
             match comp.cbit {
-                CBit::Digit { l, i, p } => {
+                CBit::Digit { s: sg, l, i, p } => {
                     set(&mut s, pidx("is_chk"), r, BaseField::one());
                     set(&mut s, pidx("pos"), r, m31(p));
                     let e = ent("dig");
-                    set(&mut s, e, r, m31(DIG_BASE + l * 64 + i));
+                    set(&mut s, e, r, m31(dig_addr(sg, l, i)));
                     set(&mut s, e + 1, r, BaseField::one());
                 }
                 CBit::Pub(x) => {
@@ -466,7 +466,7 @@ pub fn preprocessed(lay: &Layout) -> (Vec<Vec<BaseField>>, Vec<Vec<BaseField>>) 
         for k in 0..8 {
             d[1 + k][r] = m31(row.root * 16 + k as u32);
         }
-        d[9][r] = m31(DIG_BASE + row.l * 64);
+        d[9][r] = m31(dig_addr(row.s, row.l, 0));
     }
     (s, d)
 }
@@ -488,6 +488,3 @@ pub fn public_values(lay: &Layout, pv: &dyn crate::layout::PubValues) -> Vec<u32
     lay.pubs.iter().map(|(k, _)| pv.value(lay, k)).collect()
 }
 
-pub fn root_key(k: u32) -> PubKey {
-    PubKey::Root(k)
-}

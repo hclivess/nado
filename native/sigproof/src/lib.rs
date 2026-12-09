@@ -267,9 +267,12 @@ pub fn verify_layout(lay: &layout::Layout, values: &[u32], proof: SigProof, cfg:
     stwo::core::verifier::verify(&[&a, &b], channel, cs, proof.stark).map_err(|e| format!("{e:?}"))
 }
 
-/// Verify that `proof` (with the signature's R) shows a valid SLH-DSA-SHA2-128f signature by `pk` on `msg`.
-pub fn verify_signature(lay: &layout::Layout, pk: &[u8; PK_BYTES], msg: &[u8], r: &[u8; N], proof: SigProof, cfg: PcsConfig, prep_root: Root) -> Result<(), String> {
-    let st = Statement::new(pk, msg, r);
+/// Verify that `proof` (with each signature's R) shows valid SLH-DSA-SHA2-128f signatures: [(pk, message, R)].
+pub fn verify_signatures(lay: &layout::Layout, items: &[(&[u8; PK_BYTES], &[u8], [u8; N])], proof: SigProof, cfg: PcsConfig, prep_root: Root) -> Result<(), String> {
+    if items.len() != lay.digits.len() / D {
+        return Err("the layout is for another number of signatures".into());
+    }
+    let st: Vec<Statement> = items.iter().map(|(pk, msg, r)| Statement::new(pk, msg, r)).collect();
     let values = air::public_values(lay, &st);
     verify_layout(lay, &values, proof, cfg, prep_root)
 }
