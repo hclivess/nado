@@ -1310,7 +1310,8 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div class="msg-layout">
       <div class="msg-side">
         <div class="row" style="gap:6px">
-          <input id="msgTo" placeholder="alias or NADO address" data-i18n-ph="msg.toPh" autocomplete="off" spellcheck="false" style="flex:1">
+          <input id="msgTo" list="msgToList" placeholder="alias or NADO address" data-i18n-ph="msg.toPh" autocomplete="off" spellcheck="false" style="flex:1">
+          <datalist id="msgToList"></datalist>
           <button class="btn ghost sm" id="msgNewBtn" data-i18n="msg.new">New</button>
         </div>
         <div id="msgConvList" class="msgconv-list"></div>

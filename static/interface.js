@@ -11894,6 +11894,64 @@ async function msgOpen() {
   msgPoll().catch(() => {});
 }
 
+/* MESSAGES COMPLETE LIKE THE EXPLORER (operator 2026-12-09: "add autofill to Messages please the same as we did to
+ * explorer, with support of aliases and such"): as "To" is typed, your own conversations and saved contacts come first —
+ * by alias, nickname or address, at once and offline — then the chain's aliases and addresses from the node's /suggest
+ * (the Explorer's endpoint). A native <datalist>, built as DOM nodes (names come from the chain, never HTML). Picking one
+ * opens its conversation if you have one, or starts a new one, and puts the cursor in the message box. */
+let _msgSuggestSeq = 0, _msgSuggestTimer = null, _msgSuggestTo = new Map();
+function msgSuggestLocal(q) {
+  const out = [], short = (a) => a.slice(0, 8) + "…" + a.slice(-6);
+  let hist = {};
+  try { hist = msgHistLoad() || {}; } catch (e) {}
+  for (const [addr, c] of Object.entries(hist)) {
+    if ((c && c.alias && c.alias.toLowerCase().startsWith(q)) || addr.startsWith(q)) out.push([(c && c.alias) || addr, addr, "💬 " + short(addr)]);
+  }
+  for (const b of addrBookLoad()) {
+    if (b.addr.startsWith(q) || (b.label && b.label.toLowerCase().startsWith(q))) out.push([b.addr, b.addr, "⭐ " + (b.label || short(b.addr))]);
+  }
+  return out;
+}
+function msgSuggestFill(rows) {
+  const dl = $("msgToList");
+  if (!dl) return;
+  const seen = new Set(), keep = rows.filter((r) => !seen.has(r[0]) && seen.add(r[0]));
+  dl.replaceChildren(...keep.slice(0, 16).map(([v, , label]) => { const o = document.createElement("option"); o.value = v; o.label = label; return o; }));
+  _msgSuggestTo = new Map(keep.map((r) => [r[0], r[1]]));
+}
+function msgSuggest() {
+  clearTimeout(_msgSuggestTimer);
+  const q = ($("msgTo").value || "").trim().toLowerCase().replace(/^@/, "");
+  if (!q || q.length >= 50 || !/^[a-z0-9_-]+$/.test(q)) { msgSuggestFill([]); return; }
+  const mine = msgSuggestLocal(q);
+  msgSuggestFill(mine);                                   // yours at once; the chain's follow
+  _msgSuggestTimer = setTimeout(async () => {
+    const seq = ++_msgSuggestSeq;
+    try {
+      const d = await (await fetch(relayBase() + "/suggest?q=" + encodeURIComponent(q), { cache: "no-store" })).json();
+      if (seq !== _msgSuggestSeq) return;                 // a later keystroke already asked: drop this stale answer
+      msgSuggestFill([...mine, ...(d.aliases || []).map((a) => [a.name, a.address, "→ " + exShort(a.address, 10)]),
+                      ...(d.addresses || []).map((a) => [a.address, a.address, rawToNado(BigInt(a.total || 0)) + " NADO"])]);
+    } catch (e) { /* "To" works without suggestions */ }
+  }, 150);
+}
+function msgSuggestInput(e) {
+  // a suggestion picked from the list arrives as an input event with no typed character: open that conversation
+  const v = ($("msgTo").value || "").trim().toLowerCase();
+  if ((!e || !e.inputType || e.inputType === "insertReplacementText") && _msgSuggestTo.has(v)) {
+    const addr = _msgSuggestTo.get(v);
+    let hist = {};
+    try { hist = msgHistLoad() || {}; } catch (x) {}
+    state.msgActivePeer = hist[addr] ? addr : null;
+    msgSuggestFill([]);
+    renderMessages();
+    $("msgTo").value = v;                                  // renderMessages must not lose what was picked
+    $("msgBody").focus();
+    return;
+  }
+  msgSuggest();
+}
+
 async function msgSend() {
   if (ml44Only(state.wallet, i18("sig.whatMsg", "Messaging"))) return;
   const m = await loadMessaging(); if (!m) return;
@@ -13650,6 +13708,7 @@ function wireEvents() {
   if ($("exGo")) $("exGo").onclick = () => exSearch();
   if ($("exQ")) $("exQ").addEventListener("keydown", (e) => { if (e.key === "Enter") exSearch(); });
   if ($("exQ")) $("exQ").addEventListener("input", exSuggestInput);   // address autocomplete (/suggest)
+  if ($("msgTo")) $("msgTo").addEventListener("input", msgSuggestInput);   // Messages: conversations, contacts, then /suggest
   if (!window._exploreTimer) window._exploreTimer = setInterval(exTick, 6000);   // no-op unless Explore is open + visible
   // Stats live-refresh: the whole tab (headline, charts, nodes table, zkVM vitals, geo map) was rendered
   // ONCE on open and then sat frozen — heights and versions drifted stale the moment anything moved
