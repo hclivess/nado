@@ -3897,11 +3897,26 @@ function collectingAria() {
 // or a finger's swipe travels across as a wave and dies out; two slow swells keep it moving between disturbances.
 // The level is state.leaseFrac (refreshLeasePanel), eased so a renewal refills with a slosh. No lease known = full.
 // One rAF loop per button; it ends itself when the button stops collecting or leaves the page.
-const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0 };
+// PERFORMANCE (operator 2026-12-09: "performance of those animations is not amazing"; measured at 4x CPU throttle: 76 % CPU):
+// the theme colours and the canvas size are read once per start/resize, never per frame (getComputedStyle each frame forced
+// a style recalc); it draws at 30 fps and at most 2x DPR, and it sleeps while the button is off-screen.
+const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0, col: null, W: 0, H: 0, dpr: 1, seen: true, io: null, ro: null, odd: false };
 function fluidStart(b) {
   const f = _fluid;
   f.b = b;
   if (!f.h.length) { for (let i = 0; i < 48; i++) { f.h.push(0); f.v.push(0); } }
+  fluidMeasure();
+  if (!b._fluidWatched) {
+    b._fluidWatched = true;
+    if (window.ResizeObserver) { f.ro = new ResizeObserver(() => fluidMeasure()); f.ro.observe(b); }
+    if (window.IntersectionObserver) {
+      f.io = new IntersectionObserver((es) => {
+        f.seen = es[es.length - 1].isIntersecting;
+        if (f.seen && !f.raf && f.b && f.b.classList.contains("collecting") && !matchMedia("(prefers-reduced-motion: reduce)").matches) f.raf = requestAnimationFrame(fluidTick);
+      });
+      f.io.observe(b);
+    }
+  }
   if (!b._fluidWired) {
     b._fluidWired = true;
     let lastX = null;
@@ -3919,13 +3934,22 @@ function fluidStart(b) {
   }
   if (!f.raf) f.raf = requestAnimationFrame(fluidTick);
 }
+function fluidMeasure() {      // colours and size, read once — not every frame
+  const f = _fluid, b = f.b;
+  if (!b) return;
+  const cs = getComputedStyle(b), col = (v) => cs.getPropertyValue(v).trim();
+  f.col = { a: col("--accent"), a2: col("--accent-2"), warn: col("--warn") };
+  f.W = b.clientWidth; f.H = b.clientHeight; f.dpr = Math.min(2, window.devicePixelRatio || 1);
+}
 function fluidPoke(x, dv) {
   const f = _fluid, n = f.h.length, i = Math.max(0, Math.min(n - 1, Math.round(x * (n - 1))));
   f.v[i] += Math.max(-9, Math.min(9, dv));
 }
 function fluidTick() {
   const f = _fluid, b = f.b;
-  if (!b || !b.isConnected || !b.classList.contains("collecting")) { f.raf = 0; return; }
+  if (!b || !b.isConnected || !b.classList.contains("collecting") || !f.seen) { f.raf = 0; return; }
+  f.odd = !f.odd;
+  if (f.odd) { f.raf = requestAnimationFrame(fluidTick); return; }      // 30 fps: every other frame (the physics steps per drawn frame)
   const n = f.h.length, target = state.leaseFrac == null ? 1 : state.leaseFrac, was = f.level;
   f.level += (target - f.level) * 0.03;
   if (Math.abs(f.level - was) > 0.002) fluidPoke(0, (was - f.level) * 300);     // a moving level sloshes from the side
@@ -3947,10 +3971,12 @@ function fluidTick() {
 function fluidDraw() {
   const f = _fluid, b = f.b, c = b && b.querySelector("canvas.col-fluid");
   if (!c) return;
-  const dpr = window.devicePixelRatio || 1, W = b.clientWidth, H = b.clientHeight;
+  if (!f.col) fluidMeasure();
+  const dpr = f.dpr, W = f.W, H = f.H;
+  if (!W || !H) return;
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const g = c.getContext("2d"), cs = getComputedStyle(b), n = f.h.length;
-  const low = f.level < 0.2, col = (v) => cs.getPropertyValue(v).trim();
+  const g = c.getContext("2d"), n = f.h.length;
+  const low = f.level < 0.2, cc = f.col;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   const y0 = H * (1 - f.level);
@@ -3967,7 +3993,7 @@ function fluidDraw() {
     g.fillStyle = style; g.fill();
   };
   const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, low ? col("--warn") : col("--accent")); grad.addColorStop(1, low ? col("--warn") : col("--accent-2"));
+  grad.addColorStop(0, low ? cc.warn : cc.a); grad.addColorStop(1, low ? cc.warn : cc.a2);
   g.globalAlpha = 0.45; fill(surf(60, 2.2), grad);              // the back wave, for depth
   g.globalAlpha = 1; const front = surf(0, 1.6); fill(front, grad);
   g.beginPath(); front.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -5039,8 +5065,8 @@ function _pileTier(pctile) {
 // THE PILE LOOKS LIKE TREASURE AND IS ALIVE (operator 2026-12-09: "those diamonds and coins etc need to look better and
 // have animations to them"). A coin is a minted disc: a reeded edge with cylinder shading, a raised rim, the brand's
 // hexagon struck in the middle and a specular highlight. A diamond is a brilliant cut: crown and pavilion facets in
-// alternating tints that shimmer in turn. The pile drops in coin by coin when it changes, glints wander over it, the
-// crown bobs. Only translate/opacity/rotate on small pieces: never a scale on the whole SVG (that rasterized the logo).
+// alternating tints. The pile drops in coin by coin when it changes and glints flare over it. Nothing animates inside the
+// SVG once it has landed (an SVG animation re-renders on the main thread each frame); never a scale on the whole SVG.
 function _coin(cx, cy, m) {   // a minted coin in material m (gradients "pileMat" / "pileEdge")
   const rx = 18, ry = 7.5, th = 4;
   let reeds = "";
@@ -5058,20 +5084,25 @@ function _coin(cx, cy, m) {   // a minted coin in material m (gradients "pileMat
     `<polygon points="${hex}" fill="${m.g[2]}" opacity=".45" stroke="${m.hi}" stroke-width=".6"/>` +
     `<ellipse cx="${cx - rx * 0.32}" cy="${cy - ry * 0.38}" rx="${rx * 0.36}" ry="${ry * 0.3}" fill="${m.hi}" opacity=".55"/>`;
 }
-function _gem(cx, cy, m) {    // a brilliant-cut diamond: crown and pavilion facets that shimmer in turn
+function _gem(cx, cy, m) {    // a brilliant-cut diamond: crown and pavilion facets in alternating tints
   const w = 14, h = 15, t = cy - h * 0.5, g = cy - h * 0.12, cu = [cx, cy + h * 0.66];
   const G = [-1, -0.5, 0, 0.5, 1].map((f) => [cx + f * w, g]), T = [-0.45, 0, 0.45].map((f) => [cx + f * w, t]);
-  const tri = (pts, fill, op, i) => `<polygon class="fc" style="animation-delay:${(i * 0.37).toFixed(2)}s" points="${pts.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join(" ")}" fill="${fill}" opacity="${op}"/>`;
+  // NO FACET ANIMATES: an SVG animation runs on the main thread every frame, and ~280 shimmering facets on a full pile
+  // cost 36 % of the CPU in style recalc alone (2026-12-09, 4x throttle). The sparkle is the glints' job (composited).
+  const tri = (pts, fill, op) => `<polygon points="${pts.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join(" ")}" fill="${fill}" opacity="${op}"/>`;
   const crown = [[G[0], T[0], G[1]], [T[0], G[1], T[1]], [T[1], G[1], G[2]], [T[1], G[2], G[3]], [T[1], G[3], T[2]], [T[2], G[3], G[4]]];
   const ct = [m.hi, m.g[0], m.g[1], m.hi, m.g[0], m.g[1]];
   const pav = [[G[0], G[1], cu], [G[1], G[2], cu], [G[2], G[3], cu], [G[3], G[4], cu]], pt = [m.g[1], m.g[2], m.g[0], m.g[2]];
-  return crown.map((q, i) => tri(q, ct[i], i % 3 === 0 ? 0.95 : 0.85, i)).join("") + pav.map((q, i) => tri(q, pt[i], 0.9, i + 6)).join("") +
+  return crown.map((q, i) => tri(q, ct[i], i % 3 === 0 ? 0.95 : 0.85)).join("") + pav.map((q, i) => tri(q, pt[i], 0.9)).join("") +
     `<path d="M${G[0][0]} ${g}L${T[0][0]} ${t}H${T[2][0]}L${G[4][0]} ${g}L${cu[0]} ${cu[1]}Z" fill="none" stroke="${m.stroke}" stroke-width=".9" stroke-linejoin="round"/>` +
     `<path d="M${G[0][0]} ${g}H${G[4][0]}" stroke="${m.hi}" stroke-width=".6" opacity=".8"/>`;
 }
-function _glint(x, y, s, delay) {   // a four-point star that flares and fades
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path class="glint" style="animation-delay:${delay.toFixed(2)}s" ` +
-    `d="M0 ${-s}L${s * 0.22} ${-s * 0.22}L${s} 0L${s * 0.22} ${s * 0.22}L0 ${s}L${-s * 0.22} ${s * 0.22}L${-s} 0L${-s * 0.22} ${-s * 0.22}Z" fill="#fff"/></g>`;
+// A GLINT IS AN HTML STAR OVER THE SVG, not an SVG shape: a transform/opacity animation on an HTML element runs on the
+// compositor, the same animation inside an SVG re-renders the picture on the main thread every frame (2026-12-09).
+// x, y are in the pile's viewBox units; the overlay box has the SVG's exact size, so percentages place it.
+function _glint(x, y, s, delay, top) {
+  return `<i class="pglint" style="left:${(x / 240 * 100).toFixed(2)}%;top:${((y - top) / (150 - top) * 100).toFixed(2)}%;` +
+    `width:${(s * 2 / 240 * 100).toFixed(2)}%;animation-delay:${delay.toFixed(2)}s"></i>`;
 }
 function renderCoinPile(totalRaw, stats) {
   const svg = $("coinPile"), cap = $("coinPileCap"), wrap = $("coinPileWrap");
@@ -5081,6 +5112,7 @@ function renderCoinPile(totalRaw, stats) {
     // nothing to draw yet — collapse the SVG so an empty/new wallet doesn't reserve the pile's height,
     // leaving just the one-line hint.
     svg.style.display = "none"; svg.dataset.sig = "";
+    if ($("coinPileGlints")) $("coinPileGlints").innerHTML = "";
     cap.textContent = i18("pile.none", "No coins yet — start collecting to grow your pile.");
     return;
   }
@@ -5124,26 +5156,30 @@ function renderCoinPile(totalRaw, stats) {
         tops.push([startX + i * sx, y]);
       }
     }
-    // glints wander over the upper coins; a diamond pile throws more of them
-    const nG = gem ? 6 : 3, settle = k * 0.045 + 0.4;
-    for (let i = 0; i < nG; i++) {
-      const [x, y] = tops[tops.length - 1 - Math.floor(Math.random() * Math.min(tops.length, 8))];
-      body += _glint(x + (Math.random() - 0.5) * 22, y - (gem ? 6 : 3) + (Math.random() - 0.5) * 6, gem ? 4.5 : 3.6, settle + i * (gem ? 0.55 : 0.9));
-    }
-    let crown = "";
-    if (isTop) {
-      const topY = baseY - (L - 1) * dy - 15;
-      crown = `<g transform="translate(120 ${topY})"><g class="crown" style="animation-delay:${settle.toFixed(2)}s"><path d="M-14 6 L-14 -6 L-7 2 L0 -11 L7 2 L14 -6 L14 6 Z" fill="#ffd24d" stroke="#c99a17" stroke-width="1"/>` +
-        `<path d="M-14 3H14" stroke="#c99a17" stroke-width=".8"/>` +
-        `<circle cx="-14" cy="-6" r="2.4" fill="#ffe066"/><circle cx="0" cy="-11" r="2.6" fill="#ffe066"/><circle cx="14" cy="-6" r="2.4" fill="#ffe066"/>` +
-        `<circle cx="0" cy="0" r="2.2" fill="#e8455a"/>${_glint(0, -11, 4, settle + 0.3)}</g></g>`;
-    }
-    svg.innerHTML = defs + body + crown;
     // CROPPED TO THE PILE (operator 2026-12-09: "above the diamonds there is 3cm of free space"): the viewBox was a fixed
     // 150 tall, sized for the biggest pile, so a small one sat under an empty band. Only the top moves: the width stays
     // 240 units, so a piece is the same size in every pile and a bigger pile simply stands taller.
     const top = baseY - (L - 1) * dy - (isTop ? 15 + 19 : 16);
+    // glints wander over the upper pieces (a diamond pile throws more of them), on the composited overlay
+    const nG = gem ? 8 : 3, settle = k * 0.045 + 0.4;
+    let glints = "";
+    for (let i = 0; i < nG; i++) {
+      const [x, y] = tops[tops.length - 1 - Math.floor(Math.random() * Math.min(tops.length, 10))];
+      glints += _glint(x + (Math.random() - 0.5) * 22, y - (gem ? 6 : 3) + (Math.random() - 0.5) * 6, gem ? 4.5 : 3.6, settle + i * (gem ? 0.45 : 0.9), top);
+    }
+    let crown = "";
+    if (isTop) {
+      const topY = baseY - (L - 1) * dy - 15;
+      crown = `<g transform="translate(120 ${topY})"><path d="M-14 6 L-14 -6 L-7 2 L0 -11 L7 2 L14 -6 L14 6 Z" fill="#ffd24d" stroke="#c99a17" stroke-width="1"/>` +
+        `<path d="M-14 3H14" stroke="#c99a17" stroke-width=".8"/>` +
+        `<circle cx="-14" cy="-6" r="2.4" fill="#ffe066"/><circle cx="0" cy="-11" r="2.6" fill="#ffe066"/><circle cx="14" cy="-6" r="2.4" fill="#ffe066"/>` +
+        `<circle cx="0" cy="0" r="2.2" fill="#e8455a"/></g>`;
+      glints += _glint(120, topY - 11, 4.5, settle + 0.2, top);
+    }
+    svg.innerHTML = defs + body + crown;
     svg.setAttribute("viewBox", `0 ${top} 240 ${150 - top}`);
+    const gl = $("coinPileGlints");
+    if (gl) gl.innerHTML = glints;
   }
   const tierName = i18(m.key, m.en);
   if (isTop) cap.textContent = i18("pile.richest", "👑 Richest wallet on the network!") + " · " + tierName;
@@ -5263,7 +5299,7 @@ function coinShower(originEl) {
         // coins tumble (they turn edge-on and back as they fall); gems flash as their facets catch the light
         c.flip += c.vflip * dt;
         c.el.style.transform = "translate(" + c.x + "px," + c.y + "px) rotate(" + c.rot + "deg)" + (cfg.gem ? "" : " rotateY(" + c.flip + "deg)");
-        if (cfg.gem) c.el.style.filter = "brightness(" + (1.15 + 0.45 * Math.sin(age / 70 + c.ph)).toFixed(2) + ")";
+        if (cfg.gem && age <= c.life - 420) c.el.style.opacity = (0.72 + 0.28 * Math.sin(age / 70 + c.ph)).toFixed(2);   // a flash; opacity, never a filter (a per-frame filter repaints)
       }
       if (alive) requestAnimationFrame(frame);
       else { restoreTitles(); if (layer && !layer.children.length) layer.remove(); }

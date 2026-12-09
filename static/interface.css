@@ -130,7 +130,7 @@ button.big.collecting { display: flex; align-items: center; gap: 14px; text-alig
 #btnMine.morph > :not(.col-fluid) { animation: btnIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }   /* backwards: no transform is left on the mark */
 #btnMine .btn-lbl { display: inline-flex; align-items: center; gap: 10px; }
 @keyframes btnIn { from { opacity: 0; transform: translateY(8px); } }
-.col-fluid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.col-fluid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; will-change: transform; }
 button.big.collecting > :not(.col-fluid) { position: relative; z-index: 1; }
 button.big.collecting .col-text { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .col-orb { position: relative; width: 50px; height: 50px; flex: 0 0 auto; display: grid; place-items: center; }
@@ -138,8 +138,11 @@ button.big.collecting .col-text { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
    which read as a pixelated logo (operator 2026-12-09, twice). The disc's glow breathes instead; the vector stays at its
    own size, drawn crisp at every DPR. */
 .col-logo { position: relative; z-index: 1; display: block; width: 40px; height: 40px; border-radius: 50%; padding: 2px; box-sizing: border-box;
-  background: rgba(255,255,255,.95); shape-rendering: geometricPrecision; animation: colGlow 2.6s ease-in-out infinite; }
-.col-ring { position: absolute; inset: 5px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); animation: colRipple 2.6s ease-out infinite; }
+  background: rgba(255,255,255,.95); shape-rendering: geometricPrecision; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+/* the glow breathes as an OPACITY on its own layer: animating the mark's box-shadow repainted it every frame (2026-12-09) */
+.col-orb::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,.35);
+  opacity: 0; will-change: opacity; animation: colHalo 2.6s ease-in-out infinite; }
+.col-ring { position: absolute; inset: 5px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); will-change: transform, opacity; animation: colRipple 2.6s ease-out infinite; }
 .col-ring.r2 { animation-delay: 1.3s; }
 .col-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .col-main { display: inline-flex; align-items: baseline; font-size: 19px; font-weight: 800; }
@@ -153,12 +156,12 @@ button.big.collecting .col-text { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .col-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: colDot 1.4s ease-in-out infinite; }
 .col-dots i:nth-child(2) { animation-delay: .2s; }
 .col-dots i:nth-child(3) { animation-delay: .4s; }
-@keyframes colGlow { 0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,.18), 0 0 0 0 rgba(255,255,255,.0); } 50% { box-shadow: 0 2px 12px rgba(0,0,0,.22), 0 0 0 4px rgba(255,255,255,.35); } }
+@keyframes colHalo { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes colRipple { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.65); opacity: 0; } }
 @keyframes colDot { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
 [dir="rtl"] button.big.collecting { text-align: right; }
 @media (prefers-reduced-motion: reduce) {
-  .col-logo, .col-ring, .col-dots i, #btnMine.morph > :not(.col-fluid) { animation: none; }
+  .col-orb::before, .col-ring, .col-dots i, #btnMine.morph > :not(.col-fluid) { animation: none; }
   #btnMine, #btnMine::before { transition: none; }
   .col-ring.r2 { display: none; }
 }
@@ -801,17 +804,20 @@ header.app .site-link:hover { text-decoration:underline; }
 @media (prefers-reduced-motion: reduce) { .ie-fill { transition: none; } }
 
 /* THE COIN PILE IS ALIVE (operator 2026-12-09: "those diamonds and coins etc need to look better and have animations to
-   them"): it drops in coin by coin when it changes, glints flare over it, diamond facets shimmer in turn and the crown
-   bobs. Small translate/opacity/rotate on pieces only — never a scale on the whole SVG. */
+   them"): it drops in piece by piece when it changes and glints flare over it. PERFORMANCE ("performance of those
+   animations is not amazing", measured: a full diamond pile ran at 19 fps under a 4x CPU throttle): nothing animates
+   INSIDE the SVG once it has landed — the glints are HTML stars on an overlay, animating transform/opacity only, which
+   the compositor runs off the main thread. Never a scale on the whole SVG. */
+.pile-box { position: relative; width: 100%; max-width: 280px; margin: 0 auto; }
+.pile-glints { position: absolute; inset: 0; pointer-events: none; }
+.pglint { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.3); opacity: 0; background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  will-change: transform, opacity; animation: pileGlint 3.6s ease-in-out infinite; }
 #coinPile .pc { animation: pileDrop .6s cubic-bezier(.3, 1.45, .55, 1) backwards; }
-#coinPile .glint { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pileGlint 3.6s ease-in-out infinite; }
-#coinPile .fc { animation: pileFacet 2.8s ease-in-out infinite; }
-#coinPile .crown { animation: pileCrown 2.4s ease-in-out infinite; }
 @keyframes pileDrop { from { transform: translateY(-34px); opacity: 0; } 45% { opacity: 1; } }
-@keyframes pileGlint { 0%, 70%, 100% { opacity: 0; transform: rotate(0deg) scale(.3); } 80% { opacity: 1; transform: rotate(45deg) scale(1); } 90% { opacity: .2; transform: rotate(90deg) scale(.5); } }
-@keyframes pileFacet { 0%, 100% { opacity: .95; } 50% { opacity: .55; } }
-@keyframes pileCrown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes pileGlint { 0%, 70%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(.3); }
+  80% { opacity: 1; transform: translate(-50%, -50%) rotate(45deg) scale(1); } 90% { opacity: .2; transform: translate(-50%, -50%) rotate(90deg) scale(.5); } }
 @media (prefers-reduced-motion: reduce) {
-  #coinPile .pc, #coinPile .fc, #coinPile .crown { animation: none; }
-  #coinPile .glint { animation: none; opacity: 0; }
+  #coinPile .pc { animation: none; }
+  .pglint { animation: none; opacity: 0; }
 }

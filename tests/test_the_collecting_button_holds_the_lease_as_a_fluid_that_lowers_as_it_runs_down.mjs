@@ -56,7 +56,7 @@ ${fn("clearCollecting")}
 ${fn("collectingAria")}
 ${fn("btnMorph")}
 ${js.match(/\nconst _fluid = .*\n/)[0]}
-${["fluidStart", "fluidPoke", "fluidTick", "fluidDraw", "refreshLeasePanel"].map(fn).join("\n")}
+${["fluidStart", "fluidMeasure", "fluidPoke", "fluidTick", "fluidDraw", "refreshLeasePanel"].map(fn).join("\n")}
 window.at = (used) => refreshLeasePanel({ registered: 1, reg_epoch: 10000, devbind: { mode: "perm", live: true, cls: "tpm" } },
   { epoch: 10000 + used, block_time: 6, registered_present: true });
 // the fluid's height as the canvas draws it: the share of the column at x (0..1) that holds paint, over 30 frames' mean

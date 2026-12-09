@@ -47,7 +47,7 @@ ${fn("setStartBtnMining")}
 ${fn("collectingAria")}
 ${fn("btnMorph")}
 ${js.match(/\nconst _fluid = .*\n/)[0]}
-${["fluidStart", "fluidPoke", "fluidTick", "fluidDraw"].map(fn).join("\n")}
+${["fluidStart", "fluidMeasure", "fluidPoke", "fluidTick", "fluidDraw"].map(fn).join("\n")}
 ${fn("clearCollecting")}
 ${fn("setStartBtnWaitingReg")}
 window.collecting = setStartBtnMining; window.waiting = setStartBtnWaitingReg;
@@ -107,7 +107,7 @@ try {
   const s = await evl(`(() => { const b = $("btnMine"), cs = getComputedStyle(b), img = b.querySelector("svg.col-logo"), band = img && img.querySelector("path");
     return { text: b.textContent, aria: b.getAttribute("aria-label"), cls: b.className, color: cs.backgroundColor, img: !!img && !b.querySelector("img"), fill: band && getComputedStyle(band).fill,
       head: getComputedStyle(document.querySelector("header.app svg.logo path")).fill,
-      logoAnim: img && getComputedStyle(img).animationName, logoW: img && img.getBoundingClientRect().width,
+      logoAnim: img && getComputedStyle(img).animationName, halo: getComputedStyle(b.querySelector(".col-orb"), "::before").animationName, logoW: img && img.getBoundingClientRect().width,
       fluid: !!b.querySelector("canvas.col-fluid"), ring: getComputedStyle(b.querySelector(".col-ring")).animationName,
       dot: getComputedStyle(b.querySelector(".col-dots i")).animationName, over: b.scrollWidth > b.clientWidth + 1 || document.documentElement.scrollWidth > 390,
       h: b.getBoundingClientRect().height }; })()`);
@@ -116,8 +116,8 @@ try {
   check("...with an accessible name, never the red danger style", s.aria === "Collecting — tap to pause" && !/danger/.test(s.cls) && /collecting/.test(s.cls), s.cls);
   check("...and the brand mark inside it is the page's inline vector, in the theme's own band colours",
     s.img === true && !!s.fill && s.fill === s.head && s.fill !== "rgb(0, 68, 56)", JSON.stringify({ img: s.img, fill: s.fill, head: s.head }));
-  check("the mark itself is never scaled (a transform rasterizes the vector and pixelates it): its glow breathes, at 40 px",
-    s.logoAnim === "colGlow" && Math.round(s.logoW) === 40, JSON.stringify({ a: s.logoAnim, w: s.logoW }));
+  check("the mark itself is never scaled (a transform rasterizes the vector and pixelates it): a halo breathes beside it, at 40 px",
+    s.logoAnim === "none" && s.halo === "colHalo" && Math.round(s.logoW) === 40, JSON.stringify({ a: s.logoAnim, halo: s.halo, w: s.logoW }));
   check("it moves: the fluid is in it, the ripples spread, the dots bounce", s.fluid && s.ring === "colRipple" && s.dot === "colDot", `${s.fluid}/${s.ring}/${s.dot}`);
   check("it fits a 390 px phone without overflow, at a comfortable height", !s.over && s.h >= 56 && s.h <= 90, JSON.stringify({ over: s.over, h: s.h }));
   await shot("collecting-phone", 390, 140);

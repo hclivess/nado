@@ -4,8 +4,10 @@
  * Operator 2026-12-09: "those diamonds and coins etc need to look better and have animations to them". The wallet's own
  * drawing functions and stylesheet in headless Chromium:
  *   - a coin is minted: a reeded edge, a raised rim, the struck hexagon and a highlight, in every metal tier;
- *   - the top tier is brilliant-cut diamonds, ten facets each, that shimmer in turn;
- *   - the pile drops in piece by piece (bottom row first), glints flare over it, the richest wallet's crown bobs;
+ *   - the top tier is brilliant-cut diamonds, ten facets each;
+ *   - the pile drops in piece by piece (bottom row first) and glints flare over it, the richest wallet's crown too;
+ *   - PERFORMANCE ("performance of those animations is not amazing", a full diamond pile measured 19 fps at 4x CPU
+ *     throttle): once landed NOTHING animates inside the SVG; the glints are HTML on an overlay, transform/opacity only;
  *   - a poll that re-renders the same pile replays nothing (the same nodes stay); a bigger pile drops in again;
  *   - the picture is cropped to the pile: no empty band above a small one, nothing clipped off a tall one, pieces one size;
  *   - with reduced motion asked for, nothing moves; the shower's coins tumble edge-on and gems flash.
@@ -36,7 +38,7 @@ const block = js.slice(js.indexOf("\nfunction _erf("), js.indexOf("\n// Exact ra
 const shower = js.slice(js.indexOf("\nconst _SHOWER_TIERS"), js.indexOf("\n/* -----", js.indexOf("\nconst _SHOWER_TIERS")));
 const PAGE = `<!doctype html><html data-theme="violet"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/static/interface.css"></head><body style="padding:16px">
-<div class="card">${between('<div id="coinPileWrap"', "</div>")}</div></div>
+<div class="card">${between('<div id="coinPileWrap"', '<div id="coinPileCap"')}<div id="coinPileCap"></div></div></div>
 <button id="btnCollect" style="margin-top:40px">Collect</button>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -107,26 +109,27 @@ try {
     await sleep(tier === "diamond" || tier === "richest" ? 2600 : 1600);
     const r = await evl(`(() => { const s = $("coinPile"), pcs = s.querySelectorAll(".pc");
       return { cap: $("coinPileCap").textContent, pcs: pcs.length, reeds: s.querySelectorAll(".pc path[stroke-width='.7']").length,
-        hex: s.querySelectorAll(".pc polygon:not(.fc)").length, facets: s.querySelectorAll(".pc .fc").length,
-        glints: s.querySelectorAll(".glint").length, drop: getComputedStyle(pcs[0]).animationName,
+        hex: s.querySelectorAll(".pc > polygon[stroke-width='.6']").length, facets: s.querySelectorAll(".pc > polygon:not([stroke-width])").length,
+        glints: document.querySelectorAll("#coinPileGlints .pglint").length,
+        svgAnims: [...s.querySelectorAll("*")].filter((e) => !e.classList.contains("pc") && getComputedStyle(e).animationName !== "none").length, drop: getComputedStyle(pcs[0]).animationName,
         d0: parseFloat(pcs[0].style.animationDelay), d1: parseFloat(pcs[pcs.length - 1].style.animationDelay),
-        facetAnim: s.querySelector(".fc") && getComputedStyle(s.querySelector(".fc")).animationName,
-        glintAnim: getComputedStyle(s.querySelector(".glint")).animationName,
-        crown: s.querySelector(".crown") && getComputedStyle(s.querySelector(".crown")).animationName }; })()`);
+        glintAnim: getComputedStyle(document.querySelector("#coinPileGlints .pglint")).animationName,
+        glintProps: getComputedStyle(document.querySelector("#coinPileGlints .pglint")).willChange }; })()`);
     if (tier === "diamond" || tier === "richest") {
-      check(`${tier}: brilliant-cut diamonds, ten facets each, that shimmer`, r.facets === r.pcs * 10 && r.facetAnim === "pileFacet" && /diamond/.test(r.cap), JSON.stringify(r));
+      check(`${tier}: brilliant-cut diamonds, ten facets each`, r.facets === r.pcs * 10 && /diamond/.test(r.cap), JSON.stringify(r));
     } else {
       check(`${tier}: minted coins — a reeded edge, the struck hexagon`, r.pcs > 0 && r.reeds === r.pcs && r.hex === r.pcs && r.facets === 0 && r.cap.includes(tier), JSON.stringify(r));
     }
     check(`${tier}: it drops in piece by piece, bottom row first, and glints flare over it`,
       r.drop === "pileDrop" && r.d0 === 0 && r.d1 > 0 && r.glints >= 3 && r.glintAnim === "pileGlint", JSON.stringify(r));
-    if (tier === "richest") check("the richest wallet's crown bobs", r.crown === "pileCrown", JSON.stringify(r));
+    check(`${tier}: nothing animates inside the SVG but the one-off drop; the glints are composited (transform, opacity)`,
+      r.svgAnims === 0 && /transform/.test(r.glintProps) && /opacity/.test(r.glintProps), JSON.stringify(r));
     await shot("pile-" + tier);
   }
   const crop = {};
   for (const [rank, tier] of [[700, "bronze"], [3, "diamond"], [0, "richest"]]) {
     await evl(`pile(${rank})`); await sleep(2600);
-    crop[tier] = await evl(`(() => { const s = $("coinPile"), r = s.getBoundingClientRect(), all = [...s.querySelectorAll(".pc, .crown, .glint")];
+    crop[tier] = await evl(`(() => { const s = $("coinPile"), r = s.getBoundingClientRect(), all = [...s.querySelectorAll(".pc"), ...document.querySelectorAll("#coinPileGlints .pglint")];
       const top = Math.min(...all.map((e) => e.getBoundingClientRect().top)), bot = Math.max(...all.map((e) => e.getBoundingClientRect().bottom));
       const one = s.querySelector(".pc").getBoundingClientRect();
       return { gapTop: top - r.top, gapBot: r.bottom - bot, h: r.height, piece: Math.round(one.width) }; })()`);
@@ -145,13 +148,13 @@ try {
   check("the collect shower's coins tumble edge-on as they fall", fall.n > 0 && fall.flip === fall.n, JSON.stringify(fall));
   const gems = await evl(`(async () => { await new Promise((r) => setTimeout(r, 1800)); state.walletTierIdx = 3; coinShower($("btnCollect"));
     await new Promise((r) => setTimeout(r, 250)); const cs = [...document.querySelectorAll("#coinShowerLayer > div")];
-    return { n: cs.length, flash: cs.filter((c) => /brightness/.test(c.style.filter)).length }; })()`);
-  check("...and a diamond wallet's gems flash", gems.n > 0 && gems.flash === gems.n, JSON.stringify(gems));
+    return { n: cs.length, filters: cs.filter((c) => c.style.filter).length, levels: new Set(cs.map((c) => c.style.opacity)).size }; })()`);
+  check("...and a diamond wallet's gems flash — by opacity, never a per-frame filter (a filter repaints)", gems.n > 0 && gems.filters === 0 && gems.levels > 3, JSON.stringify(gems));
 
   await open(false);
   await evl(`pile(3)`); await sleep(200);
-  const still = await evl(`(() => { const s = $("coinPile"); return [getComputedStyle(s.querySelector(".pc")).animationName, getComputedStyle(s.querySelector(".fc")).animationName, getComputedStyle(s.querySelector(".glint")).opacity]; })()`);
-  check("with reduced motion: no drop, no shimmer, no glints", still[0] === "none" && still[1] === "none" && still[2] === "0", still.join("/"));
+  const still = await evl(`(() => { const s = $("coinPile"), g = document.querySelector("#coinPileGlints .pglint"); return [getComputedStyle(s.querySelector(".pc")).animationName, getComputedStyle(g).animationName, getComputedStyle(g).opacity]; })()`);
+  check("with reduced motion: no drop and no glints", still[0] === "none" && still[1] === "none" && still[2] === "0", still.join("/"));
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));
 } finally {
