@@ -1,4 +1,4 @@
-"""Runs native/sigproof's Rust tests for the tests/test_*sigproof* / signature-proof tests, OUTSIDE the checkout.
+"""Runs research/sigproof's Rust tests for the tests/test_*sigproof* / signature-proof tests, OUTSIDE the checkout.
 
 The crate is copied (src/, Cargo.toml, and Cargo.lock.pinned as Cargo.lock) into a temp dir and its tests run there
 `--locked`, so a test never writes into native/ (this checkout may be the live node) and always builds the PINNED
@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CRATE = os.path.join(ROOT, "native", "sigproof")
+CRATE = os.path.join(ROOT, "research", "sigproof")
 NIGHTLY = "nightly-2026-01-15"
 
 

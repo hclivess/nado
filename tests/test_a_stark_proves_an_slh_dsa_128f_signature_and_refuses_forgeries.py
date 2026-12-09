@@ -1,4 +1,4 @@
-"""A STARK PROVES AN SLH-DSA-SHA2-128F SIGNATURE, AND REFUSES FORGERIES (native/sigproof, doc/signature-proofs.md).
+"""A STARK PROVES AN SLH-DSA-SHA2-128F SIGNATURE, AND REFUSES FORGERIES (research/sigproof, doc/signature-proofs.md).
 
 Shadow only: nothing in consensus reads these proofs. Pinned, on real signatures made by the slh-dsa crate (the one
 native/pqsig verifies with), with the whole of slh_verify_internal in the circuit (12,076 SHA-256 compressions):

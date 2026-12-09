@@ -1,4 +1,4 @@
-"""A STARK PROVES SHA-256 COMPRESSIONS, AND REFUSES A TAMPERED TRACE (native/sigproof, doc/signature-proofs.md).
+"""A STARK PROVES SHA-256 COMPRESSIONS, AND REFUSES A TAMPERED TRACE (research/sigproof, doc/signature-proofs.md).
 
 The signature-proof circuit (shadow only: nothing in consensus reads it) is built on one SHA-256 component, every word
 as 32 bit columns, one round per row. Its Rust tests, run here:

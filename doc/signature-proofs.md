@@ -1,6 +1,6 @@
 # Signature proofs — a STARK that SLH-DSA-SHA2-128f signatures verify (shadow)
 
-**Status: SHADOW, 2026-12-09.** `native/sigproof` proves, in one Stwo STARK, that SLH-DSA-SHA2-128f signatures
+**Status: SHADOW, 2026-12-09.** `research/sigproof` (under `research/`, not `native/`: no node builds or loads it, and every `native/` crate is one the updater builds on every node — tests/test_every_required_native_crate_is_tracked.py) proves, in one Stwo STARK, that SLH-DSA-SHA2-128f signatures
 verify. Nothing in consensus reads a proof, no node builds the crate (`ops/self_update._CRATES` does not list it), and
 no transaction or block format changed. It exists to measure what it would cost to let a proof stand in for the
 signatures our wallets already make — the operator's choice after Starknet L1's design notes (section 8, "Fast

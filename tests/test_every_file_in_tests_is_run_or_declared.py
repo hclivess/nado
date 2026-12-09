@@ -34,7 +34,7 @@ DECLARED = {
     "_dex_api_fixture.py": ("library", "the stand-in chain (real contracts, real exec handlers, the node's own tx checks) the DEX API end-to-end tests drive: test_the_dex_api_trades_end_to_end_signed_by_the_bots_own_key_and_reads_back_through_every_door, test_the_dex_api_covers_every_market_pools_launches_limit_orders_and_the_exchange_balance"),
     "_harness.py": ("library", "the shared isolation + PASS/FAIL report every migrated test imports (consolidation stage 1)"),
     "_stwo_js_build.py": ("library", "builds native/stwo_js (stable verifier, nightly test prover) outside the checkout for the test_stwo_js_* tests"),
-    "_sigproof_build.py": ("library", "copies native/sigproof outside the checkout and runs its Rust tests (stable verifier, nightly prover) for the signature-proof tests"),
+    "_sigproof_build.py": ("library", "copies research/sigproof outside the checkout and runs its Rust tests (stable verifier, nightly prover) for the signature-proof tests"),
     "_stwo_settle_build.py": ("library", "builds native/stwo_settle outside the checkout with the real HOME's nightly for the G4 settlement-proof tests"),
     "_vm_record.py": ("library", "records every successful zkvm2 run of the game tests test_a_stwo_proof_of_contract_execution_proves_its_io_log_and_refuses_forgeries proves"),
     "_stwo_zk_probe.rs": ("library", "the witness-leak probe test_a_stwo_proof_reveals_nothing_about_its_witness builds into a temp copy of native/stwo_js"),
