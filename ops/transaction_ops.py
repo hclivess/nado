@@ -1968,13 +1968,13 @@ def _scheme_extra_bytes(transaction) -> int:
     allowed one ML-DSA-44-sized signature and 8 KB per extra entry, so two 128f signatures (34,176 hex each) never fit.
     Malformed shapes count nothing here: excluded_witness_check and validate_invite refuse them."""
     base = _P.SIG_SCHEME_SIZES["mldsa44"][1]
-    extra = lambda a: max(0, _P.SIG_SCHEME_SIZES[a][1] - base) if a in _P.SIG_SCHEME_SIZES else 0   # noqa: E731
+    beyond = lambda a: max(0, _P.SIG_SCHEME_SIZES[a][1] - base) if a in _P.SIG_SCHEME_SIZES else 0   # noqa: E731
     sigs = transaction.get("signature")
-    n = sum(extra(e.get("alg")) for e in sigs if isinstance(e, dict)) if isinstance(sigs, list) else extra(transaction.get("alg"))
+    n = sum(beyond(e.get("alg")) for e in sigs if isinstance(e, dict)) if isinstance(sigs, list) else beyond(transaction.get("alg"))
     d = transaction.get("data")
     if transaction.get("recipient") == "invite_claim" and isinstance(d, dict) and isinstance(d.get("key"), str) \
             and len(d["key"]) == _P.INVITE_KEY_HEX_SLH:
-        n += extra("slhdsa128f")
+        n += beyond("slhdsa128f")
     return n
 
 
