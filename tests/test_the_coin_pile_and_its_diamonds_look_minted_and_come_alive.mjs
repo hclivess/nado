@@ -7,6 +7,7 @@
  *   - the top tier is brilliant-cut diamonds, ten facets each, that shimmer in turn;
  *   - the pile drops in piece by piece (bottom row first), glints flare over it, the richest wallet's crown bobs;
  *   - a poll that re-renders the same pile replays nothing (the same nodes stay); a bigger pile drops in again;
+ *   - the picture is cropped to the pile: no empty band above a small one, nothing clipped off a tall one, pieces one size;
  *   - with reduced motion asked for, nothing moves; the shower's coins tumble edge-on and gems flash.
  * SHOTS=<dir> saves pile-<tier>.png.
  * Run: node tests/test_the_coin_pile_and_its_diamonds_look_minted_and_come_alive.mjs
@@ -122,6 +123,18 @@ try {
     if (tier === "richest") check("the richest wallet's crown bobs", r.crown === "pileCrown", JSON.stringify(r));
     await shot("pile-" + tier);
   }
+  const crop = {};
+  for (const [rank, tier] of [[700, "bronze"], [3, "diamond"], [0, "richest"]]) {
+    await evl(`pile(${rank})`); await sleep(2600);
+    crop[tier] = await evl(`(() => { const s = $("coinPile"), r = s.getBoundingClientRect(), all = [...s.querySelectorAll(".pc, .crown, .glint")];
+      const top = Math.min(...all.map((e) => e.getBoundingClientRect().top)), bot = Math.max(...all.map((e) => e.getBoundingClientRect().bottom));
+      const one = s.querySelector(".pc").getBoundingClientRect();
+      return { gapTop: top - r.top, gapBot: r.bottom - bot, h: r.height, piece: Math.round(one.width) }; })()`);
+  }
+  const cs = Object.values(crop);
+  check("the picture is cropped to the pile: no empty band above, nothing clipped, a diamond the same size in a small pile and a tall one",
+    cs.every((c) => c.gapTop >= 0 && c.gapTop < 30 && c.gapBot >= -1) && Math.abs(crop.diamond.piece - crop.richest.piece) <= 1 && crop.diamond.h < crop.richest.h,
+    JSON.stringify(crop));
   const same = await evl(`(() => { const a = $("coinPile").querySelector(".pc"); pile(0); return a === $("coinPile").querySelector(".pc"); })()`);
   check("a poll that re-renders the same pile replays nothing (the same nodes stay)", same === true);
   const grew = await evl(`(() => { const a = $("coinPile").querySelector(".pc"); pile(700); return a !== $("coinPile").querySelector(".pc"); })()`);

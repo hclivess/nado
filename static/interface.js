@@ -5139,6 +5139,11 @@ function renderCoinPile(totalRaw, stats) {
         `<circle cx="0" cy="0" r="2.2" fill="#e8455a"/>${_glint(0, -11, 4, settle + 0.3)}</g></g>`;
     }
     svg.innerHTML = defs + body + crown;
+    // CROPPED TO THE PILE (operator 2026-12-09: "above the diamonds there is 3cm of free space"): the viewBox was a fixed
+    // 150 tall, sized for the biggest pile, so a small one sat under an empty band. Only the top moves: the width stays
+    // 240 units, so a piece is the same size in every pile and a bigger pile simply stands taller.
+    const top = baseY - (L - 1) * dy - (isTop ? 15 + 19 : 16);
+    svg.setAttribute("viewBox", `0 ${top} 240 ${150 - top}`);
   }
   const tierName = i18(m.key, m.en);
   if (isTop) cap.textContent = i18("pile.richest", "👑 Richest wallet on the network!") + " · " + tierName;
