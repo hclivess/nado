@@ -29,15 +29,19 @@ function fn(name) {
   for (; i < js.length; i++) { if (js[i] === "{") d++; else if (js[i] === "}" && --d === 0) break; }
   return js.slice(a + 1, i + 1);
 }
+const HTML = readFileSync(join(ROOT, "static", "interface.html"), "utf8");
+const HEADER = HTML.slice(HTML.indexOf('<header class="app">'), HTML.indexOf("</svg>", HTML.indexOf('<header class="app">')) + 6) + "</header>";
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => { try { return existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b); } catch { return false; } });
 if (!BROWSER) { console.log("SKIP  no Chromium on this host"); process.exit(0); }
 
-const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const PAGE = `<!doctype html><html data-theme="violet"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/static/interface.css"></head><body style="padding:16px">
+${HEADER}
 <button id="btnMine" class="big primary">Start collecting</button><div id="mineState" class="small mt"></div>
 <script>
 const $ = (id) => document.getElementById(id), state = { lastMs: null };
 const i18 = (k, d) => d, escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+${fn("brandMark")}
 ${fn("setStartBtnMining")}
 ${fn("clearCollecting")}
 ${fn("setStartBtnWaitingReg")}
@@ -95,15 +99,17 @@ try {
   await at(390, 300, true);
   await evl(`collecting()`);
   await sleep(600);
-  const s = await evl(`(() => { const b = $("btnMine"), cs = getComputedStyle(b), img = b.querySelector(".col-logo");
-    return { text: b.textContent, aria: b.getAttribute("aria-label"), cls: b.className, color: cs.backgroundColor, img: img && img.complete && img.naturalWidth > 0,
+  const s = await evl(`(() => { const b = $("btnMine"), cs = getComputedStyle(b), img = b.querySelector("svg.col-logo"), band = img && img.querySelector("path");
+    return { text: b.textContent, aria: b.getAttribute("aria-label"), cls: b.className, color: cs.backgroundColor, img: !!img && !b.querySelector("img"), fill: band && getComputedStyle(band).fill,
+      head: getComputedStyle(document.querySelector("header.app svg.logo path")).fill,
       anim: cs.animationName, ring: getComputedStyle(b.querySelector(".col-ring")).animationName,
       dot: getComputedStyle(b.querySelector(".col-dots i")).animationName, over: b.scrollWidth > b.clientWidth + 1 || document.documentElement.scrollWidth > 390,
       h: b.getBoundingClientRect().height }; })()`);
   check("collecting: the button names the state and what it gives, not the way out",
     /Collecting/.test(s.text) && /Your NADO is growing/.test(s.text) && !/stop/i.test(s.text), s.text);
   check("...with an accessible name, never the red danger style", s.aria === "Collecting — tap to pause" && !/danger/.test(s.cls) && /collecting/.test(s.cls), s.cls);
-  check("...and the brand mark loads inside it", s.img === true);
+  check("...and the brand mark inside it is the page's inline vector, in the theme's own band colours",
+    s.img === true && !!s.fill && s.fill === s.head && s.fill !== "rgb(0, 68, 56)", JSON.stringify({ img: s.img, fill: s.fill, head: s.head }));
   check("it moves: the gradient flows, the ripples spread, the dots bounce", s.anim === "colFlow" && s.ring === "colRipple" && s.dot === "colDot", `${s.anim}/${s.ring}/${s.dot}`);
   check("it fits a 390 px phone without overflow, at a comfortable height", !s.over && s.h >= 56 && s.h <= 90, JSON.stringify({ over: s.over, h: s.h }));
   await shot("collecting-phone", 390, 140);

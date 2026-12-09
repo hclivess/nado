@@ -3765,11 +3765,19 @@ function setStartBtnMining() {
   b.classList.remove("danger", "quiet"); b.classList.add("primary", "collecting");
   b.setAttribute("aria-label", i18("btn.collectingAria", "Collecting — tap to pause"));
   b.innerHTML = '<span class="col-orb" aria-hidden="true"><span class="col-ring"></span><span class="col-ring r2"></span>'
-    + '<img class="col-logo" src="/static/logo.svg" alt=""></span>'
+    + brandMark("col-logo") + '</span>'
     + '<span class="col-text"><span class="col-main">' + escapeHtml(i18("btn.collecting", "Collecting"))
     + '<span class="col-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
     + '<span class="col-sub">' + i18("btn.collectingSub", "Your NADO is growing · tap to pause").split(" · ")
       .map((x, i) => '<span class="' + (i ? "col-hint" : "col-gain") + '">' + escapeHtml(x) + '</span>').join("") + '</span></span>';
+}
+// The header's own inline vector mark, never <img src=logo.svg>: an <img> is a separate document, so the theme's --logo-*
+// band colours never reach it and the button drew the default green mark beside a themed header (operator 2026-12-09).
+function brandMark(cls) {
+  const m = document.querySelector("header.app svg.logo").cloneNode(true);
+  m.setAttribute("class", cls); m.setAttribute("aria-hidden", "true");
+  ["role", "aria-label", "width", "height"].forEach((a) => m.removeAttribute(a));
+  return m.outerHTML;
 }
 function clearCollecting(b) { b.classList.remove("collecting"); b.removeAttribute("aria-label"); }
 // The loop is running but NOTHING is being mined yet (waiting for the Register press, for another device's statement,

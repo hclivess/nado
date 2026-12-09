@@ -117,7 +117,7 @@ button.big.collecting::after { content: ""; position: absolute; inset: 0; pointe
   background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.24) 50%, transparent 70%);
   transform: translateX(-100%); animation: colShine 3.4s ease-in-out infinite; }
 .col-orb { position: relative; width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; }
-.col-logo { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; padding: 3px; box-sizing: border-box;
+.col-logo { position: relative; z-index: 1; display: block; width: 32px; height: 32px; border-radius: 50%; padding: 3px; box-sizing: border-box;
   background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(0,0,0,.18); animation: colBreathe 2.6s ease-in-out infinite; }
 .col-ring { position: absolute; inset: 6px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); animation: colRipple 2.6s ease-out infinite; }
 .col-ring.r2 { animation-delay: 1.3s; }
