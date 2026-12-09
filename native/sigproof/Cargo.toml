@@ -1,0 +1,42 @@
+[package]
+name = "nado-sigproof"
+version = "0.1.0"
+edition = "2024"
+description = "NADO signature proofs (doc/signature-proofs.md): a Stwo STARK that SLH-DSA-SHA2-128f signatures verify. SHADOW ONLY: nothing in consensus reads it. Verifier on stable Rust; prover behind the `prover` feature (nightly-2026-01-15, as native/stwo_js)."
+license = "AGPL-3.0-or-later"
+
+[lib]
+name = "nado_sigproof"
+crate-type = ["rlib"]
+
+# The measuring prover: proves N signatures and prints sizes, times and peak memory. Nightly + `prover` only.
+[[bin]]
+name = "sigproof_measure"
+path = "src/bin/sigproof_measure.rs"
+required-features = ["prover"]
+
+[features]
+# NEVER a default feature: the verifier must build on stable Rust without Stwo's prover (as native/stwo_js).
+prover = ["stwo/prover", "stwo-constraint-framework/prover"]
+parallel = ["prover", "stwo/parallel", "stwo-constraint-framework/parallel"]
+
+[dependencies]
+# The same pinned Stwo as native/stwo_js (starkware-libs/stwo main, 2026-08-13).
+stwo = { git = "https://github.com/starkware-libs/stwo", rev = "826591c6c371376810ca8213b5812d5daf6d5092", default-features = false, features = ["std"] }
+stwo-constraint-framework = { git = "https://github.com/starkware-libs/stwo", rev = "826591c6c371376810ca8213b5812d5daf6d5092", default-features = false }
+num-traits = { version = "0.2.19", default-features = false }
+itertools = "0.12"
+sha2 = { version = "0.10.9", features = ["compress"] }
+
+[dev-dependencies]
+# the reference SLH-DSA (the crate native/pqsig verifies with), for the differential tests only
+slh-dsa = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+debug = false
+
+[profile.test]
+opt-level = 3
