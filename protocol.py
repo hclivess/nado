@@ -1726,6 +1726,8 @@ def split_open_block_reward(reward: int):
 #                                    the fast hash-based set, and a 32-byte key binds under either SLH-DSA set — "SLH-DSA-SHA2-128f")
 #                                    SLH_EVERYWHERE_HEIGHT (610740, L1 height = epoch 10179; -> 1: an invite key may be SLH-DSA-128f, and a tx's byte
 #                                    cap grows with each signature's scheme — "SLH-DSA WHERE ML-DSA-44 WAS HARD-WIRED")
+#                                    TRANSFER_HOLD_HEIGHT (613080, L1 height = epoch 10218; -> 1: a protected account may hold its hot-key payments
+#                                    for up to a day, cancellable by the owner — "DELAYED, CANCELLABLE TRANSFERS")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2425,6 +2427,35 @@ SLHDSA128F_HEIGHT = 609480 if CHAIN_GENERATION == 29 else 1   # L1 height = the 
 SLH_EVERYWHERE_HEIGHT = 610740 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10179; tip 609816 when set (2026-12-09, ~90 min out), the whole fleet on 1a28d8cb
 
 
+# DELAYED, CANCELLABLE TRANSFERS — A TRANSFER HOLD (operator 2026-12-09, after Starknet L1's delayed transfers; doc/key-rotation.md
+# "Transfer hold"). Auth (gen 24) already makes a stolen hot key unable to TAKE the account — a config change it signs waits
+# AUTH_DELAY and the recovery key cancels it — but it could still SEND every coin at once. From this L1 height an auth config
+# may carry `hold` (blocks, 1..HOLD_MAX), allowed only when the signing policy's keys alone cannot satisfy the reconfig
+# policy (else the thief holds both and the hold is decoration). On such an account, a transaction signed BELOW the reconfig
+# policy:
+#   * pays a plain transfer into HOLD_ESCROW instead of to its recipient, as the row hold:<release>:<txid> (kv_ops), and the
+#     first block at `release` = landing height + hold pays the recipient; until then the owner cancels it with
+#     `auth` {"op": "unhold", "at": release, "txid"} (the signing policy, or a reconfig-only key — which also freezes
+#     partial-policy changes for AUTH_FREEZE, as a recovery-key cancel does), and the coins go back to the sender;
+#   * may move no value any other way (amount > 0 to a reserved recipient: bond, invite_lock, bridge, shield, htlc, …) and
+#     may not give a name away (alias transfer / unregister / list) — those need the reconfig policy, which also sends a
+#     transfer at once;
+#   * pays at most HOLD_FEE_CAP in fee, so a thief cannot burn the balance either.
+# Not covered: the execution layer's own balances (they move by exec calls, not L1 transfers). HOLD_MAX = AUTH_DELAY, because
+# a hot key alone removes the hold in AUTH_DELAY anyway (a partial config change), unless the recovery key cancels that too.
+# Below the height a `hold` key is refused in a config, `unhold` does not exist, and nothing is held, so history replays.
+# tests/test_a_held_transfer_waits_and_the_owner_cancels_it.py (both rule sets).
+TRANSFER_HOLD_HEIGHT = 613080 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10218; tip 612322 when set (2026-12-09, ~70 min out)
+HOLD_MAX = AUTH_DELAY              # the longest hold, in blocks (a day)
+HOLD_FEE_CAP = 100 * MIN_TX_FEE    # the most a below-reconfig tx of a held account may burn in fee
+HOLD_ESCROW = "hold"               # keyless escrow pseudo-account holding every held transfer until it is paid or cancelled
+
+
+def transfer_hold_live(height) -> bool:
+    """May an auth config carry a transfer hold at `height`? (None = judged under the rule.)"""
+    return height is None or int(height) >= TRANSFER_HOLD_HEIGHT
+
+
 def slh_everywhere(height) -> bool:
     """Invite keys of SLH-DSA-128f and a scheme-sized byte cap at `height`? (None = judged under the rule.)"""
     return height is None or int(height) >= SLH_EVERYWHERE_HEIGHT
@@ -3004,6 +3035,8 @@ CLIENT_EXPORTS = (
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",
+    # a protected account's transfer hold (static/interface.js holdLive; the Protect card's hold choice)
+    "TRANSFER_HOLD_HEIGHT", "HOLD_MAX", "AUTH_DELAY",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)

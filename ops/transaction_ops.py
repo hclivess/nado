@@ -3642,6 +3642,10 @@ def validate_origin(transaction: dict, block_height=None):
             _signers = auth_ops.verify_entries(transaction, transaction["sender"], _cfg)
             if transaction.get("recipient") != "auth":
                 assert auth_ops.policy_satisfied(_cfg["sign"], _signers), "signers do not satisfy the account's signing policy"
+            # A TRANSFER HOLD (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): below the reconfig policy, value leaves only as a
+            # held plain transfer. INVARIANT: every path that moves an account's L1 value must be refused or held here — a
+            # new value-moving recipient is automatically refused while it sits in RESERVED_RECIPIENTS.
+            auth_ops.check_hold_limits(transaction, _cfg, _signers, block_height)
             return True
     else:
         assert not isinstance(transaction.get("signature"), list), "signature lists need account authentication (not active)"
@@ -3785,6 +3789,9 @@ def unindex_transactions(block, logger, block_height):
         # deletes nothing, because such an apply set nothing. (Re-applies reverted-at-reroll 942f41f1.)
         if transaction.get("public_key") and kv_ops.pubkey_revert_pop(transaction["txid"]):
             kv_ops.account_del_field(transaction["sender"], "public_key")
+    # the exact inverse of index_transactions' first step: the transfers this height paid go back into escrow
+    from ops.account_ops import release_holds
+    release_holds(block_height, logger, revert=True)
 
 
 def _alias_buy_seller(transaction):
@@ -3803,6 +3810,9 @@ def index_transactions(block, sorted_transactions, logger):
     establishes the sender's pubkey on its first carrying tx (PUBKEY-ONCE #19). MUST stay exactly
     symmetric with unindex_transactions or a reorg leaves state and index diverged."""
     block_height = block["block_number"]
+    # HELD TRANSFERS due at this height are paid FIRST, before the block's own txs (unindex_transactions reverts them LAST)
+    from ops.account_ops import release_holds
+    release_holds(block_height, logger)
 
     # Apply balance/state changes AND write the tx index (primary + DUPSORT secondaries) for every
     # tx. Runs inside the incorporate write txn (kv_ops uses the active txn), so the balances and the

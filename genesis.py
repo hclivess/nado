@@ -242,12 +242,22 @@ def make_genesis(address, balance, ip, port, timestamp, logger):
             # [address, "id", an old id kept as a pointer]
             for addr, kind, ref in sorted(carry.get("invite_claims") or []):
                 kv_ops.invite_claimed_put(addr, _invite_id_of(ref) if kind == "key" else str(ref))
+            # HELD TRANSFERS (tools/alphanet6_carryforward: [release rebased, txid, sender, recipient, amount]) — still
+            # cancellable by their owner, paid at their release. INVARIANT: HOLD_ESCROW holds exactly their coins (below).
+            for at, txid, sender, recipient, amount in sorted(carry.get("holds") or []):
+                kv_ops.hold_put(int(at), txid, sender, recipient, int(amount))
         if "invites" in carry:
             from protocol import INVITE_ESCROW as _INVITE_ESCROW
             _inv = sum(int(r[2]) * int(r[4]) if len(r) == 6 else int(r[2]) for r in carry["invites"])
             _iheld = int((kv_ops.get_account(_INVITE_ESCROW) or {}).get("balance", 0))
             if _iheld != _inv:
                 raise SystemExit(f"genesis: INVITE_ESCROW holds {_iheld} raw but the carried invites total {_inv}")
+        if "holds" in carry:
+            from protocol import HOLD_ESCROW as _HOLD_ESCROW
+            _hsum = sum(int(r[4]) for r in carry["holds"])
+            _hheld = int((kv_ops.get_account(_HOLD_ESCROW) or {}).get("balance", 0))
+            if _hheld != _hsum:
+                raise SystemExit(f"genesis: HOLD_ESCROW holds {_hheld} raw but the carried held transfers total {_hsum}")
         logger.warning(f"RELAUNCH: carried {len(carry.get('devbind') or [])} device bindings, "
                        f"{len(carry.get('aliases') or [])} aliases, {len(carry.get('auth_history') or [])} auth histories, "
                        f"{len(carry.get('invites') or [])} open invites")

@@ -117,8 +117,11 @@ def policy_keys(policy) -> set:
 
 def validate_config(cfg, block_height=None):
     """Canonical-shape check of an auth config. Raises AssertionError. Returns (version, keys)."""
-    assert isinstance(cfg, dict) and set(cfg.keys()) == {"v", "keys", "sign", "reconf"}, \
-        "auth config must have exactly v, keys, sign, reconf"
+    base = {"v", "keys", "sign", "reconf"}
+    # a TRANSFER HOLD (protocol.py "DELAYED, CANCELLABLE TRANSFERS") is the one optional field, from its gate only
+    assert isinstance(cfg, dict) and (set(cfg.keys()) == base or (
+        set(cfg.keys()) == base | {"hold"} and P.transfer_hold_live(block_height))), \
+        "auth config must have exactly v, keys, sign, reconf" + (" (and optionally hold)" if P.transfer_hold_live(block_height) else "")
     v = cfg["v"]
     assert isinstance(v, int) and not isinstance(v, bool) and v >= 1, "auth config version must be an int >= 1"
     keys = cfg["keys"]
@@ -133,6 +136,13 @@ def validate_config(cfg, block_height=None):
     # every key must be reachable by SOME policy, else it is dead weight nobody can ever use to prove possession of
     assert policy_keys(cfg["sign"]) | policy_keys(cfg["reconf"]) == set(range(len(keys))), \
         "every authenticator must appear in the signing or the reconfig policy"
+    if "hold" in cfg:
+        h = cfg["hold"]
+        assert isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= P.HOLD_MAX, f"hold must be 1..{P.HOLD_MAX} blocks"
+        # the signing keys alone must NOT satisfy the reconfig policy: a key that does both sends at once (below), so on a
+        # one-key account the hold would bind nobody — refused rather than installed as a promise it cannot keep
+        assert not policy_satisfied(cfg["reconf"], policy_keys(cfg["sign"])), \
+            "a hold needs a reconfig policy the signing keys alone cannot satisfy (add a recovery key)"
     return v, keys
 
 
@@ -243,6 +253,53 @@ def signer_indices(transaction, address: str, cfg: dict) -> set:
     return out
 
 
+# ---- transfer hold (protocol.py "DELAYED, CANCELLABLE TRANSFERS") ----------------------------------------------------
+def hold_of(cfg: dict, height) -> int:
+    """The transfer hold, in blocks, a config puts on its account at `height` (0 = none, and always 0 below the gate)."""
+    return int(cfg.get("hold") or 0) if P.transfer_hold_live(height) else 0
+
+
+def below_reconf_hold(transaction, cfg: dict, signers: set, height) -> int:
+    """The hold this tx is under: the config's hold when its signers do NOT satisfy the reconfig policy, else 0 (the
+    reconfig policy — hot AND recovery — acts at once, as it reconfigures at once)."""
+    h = hold_of(cfg, height)
+    return h if h and not policy_satisfied(cfg["reconf"], signers) else 0
+
+
+def held_release(transaction, height):
+    """The release height of a plain transfer `transaction` landing at `height`, or None when it is paid at once. A pure
+    read of committed state and the tx's own entries — NO crypto (apply trusts validate, as signer_indices does) — so
+    validation, apply and revert all ask the same question of the same state."""
+    if transaction.get("multisig") is not None or int(transaction.get("amount") or 0) <= 0:
+        return None
+    acc = kv_ops.get_account(transaction["sender"])
+    if not is_configured(acc):
+        return None
+    cfg = effective_config(transaction["sender"], acc, height)
+    h = below_reconf_hold(transaction, cfg, signer_indices(transaction, transaction["sender"], cfg), height)
+    return int(height) + h if h else None
+
+
+# what a below-reconfig tx of a held account may not do: give a name away (a name is an asset, and the alias market sells it)
+_HOLD_ALIAS_OPS_REFUSED = ("transfer", "unregister", "list")
+
+
+def check_hold_limits(transaction, cfg: dict, signers: set, height):
+    """Validation of a tx from a HELD account signed below its reconfig policy. Raises AssertionError. Value leaves such an
+    account only as a held plain transfer: no other value-moving recipient, no name given away, a capped fee."""
+    if not below_reconf_hold(transaction, cfg, signers, height):
+        return
+    assert int(transaction.get("fee") or 0) <= P.HOLD_FEE_CAP, \
+        f"this account holds its transfers: a fee above {P.HOLD_FEE_CAP} needs the recovery key too"
+    r = transaction.get("recipient")
+    if int(transaction.get("amount") or 0) > 0:
+        assert r not in P.RESERVED_RECIPIENTS, \
+            "this account holds its transfers: only a plain payment leaves it without the recovery key"
+    if r == "alias":
+        assert (transaction.get("data") or {}).get("op") not in _HOLD_ALIAS_OPS_REFUSED, \
+            "this account holds its transfers: giving a name away needs the recovery key too"
+
+
 def key_authorized(pubkey: str, address: str, height=None, acc=None) -> bool:
     """May `pubkey`, signing ALONE, act for `address` (block signatures, status attestations, messaging,
     forum login — every single-key check that used to be proof_sender)? Legacy: the key derives the
@@ -313,7 +370,8 @@ def key_valid_at(pubkey: str, address: str, height: int, judge_height=None) -> b
 
 # ---- the `auth` transaction ---------------------------------------------------------------------------
 def validate_auth_tx(transaction, block_height: int, signers: set):
-    """Consensus validation of an `auth` tx (data = {"op": "set", "cfg", "pop"} | {"op": "cancel"}), given
+    """Consensus validation of an `auth` tx (data = {"op": "set", "cfg", "pop"} | {"op": "cancel"} | {"op": "unhold", "at",
+    "txid"}), given
     the verified signer set. Raises AssertionError. Pure read of committed state."""
     assert P.AUTH_ACTIVE, "account authentication is not active on this chain generation"
     assert transaction["amount"] == 0, "auth tx must have zero amount"
@@ -327,6 +385,20 @@ def validate_auth_tx(transaction, block_height: int, signers: set):
     pend = acc.get("auth_pending")
     pend_live = bool(pend) and int(pend["eff"]) <= int(block_height)
     op = d.get("op")
+    if op == "unhold":
+        # CANCEL A HELD TRANSFER: its coins go back to the sender. Before it is paid (the release block pays it first);
+        # by whoever may cancel a pending config change — the signing policy, or a key only the reconfig policy names.
+        assert P.transfer_hold_live(block_height), "held transfers do not exist below their gate"
+        assert set(d.keys()) == {"op", "at", "txid"}, "unhold carries exactly at and txid"
+        at, txid = d["at"], d["txid"]
+        assert isinstance(at, int) and not isinstance(at, bool) and isinstance(txid, str) and _is_hex(txid, 64), \
+            "unhold names a release height and a txid"
+        row = kv_ops.hold_get(at, txid)
+        assert row is not None and row[0] == address, "no transfer of this account is held there"
+        assert int(block_height) < at, "that transfer has been paid"
+        allowed = policy_satisfied(cur["sign"], signers) or (signers & (policy_keys(cur["reconf"]) - policy_keys(cur["sign"])))
+        assert allowed, "unhold needs the signing policy or a reconfig-only authenticator"
+        return
     if op == "cancel":
         assert set(d.keys()) == {"op"}, "cancel carries no other fields"
         assert pend and not pend_live, "nothing pending to cancel"
@@ -374,6 +446,12 @@ def _hist_row(from_height, cfg):
     return [int(from_height), int(cfg["v"]), key_digests(cfg["keys"])]
 
 
+def _move(frm: str, to: str, amount: int, logger):
+    from ops.account_ops import change_balance          # lazy: account_ops imports this module
+    change_balance(address=frm, amount=-amount, logger=logger)
+    change_balance(address=to, amount=amount, logger=logger)
+
+
 def apply_auth_tx(transaction, block_height: int, logger, revert=False):
     """Apply / exactly revert an `auth` tx. Validation already ran; this only mutates. Journals the prior
     (auth, auth_pending, auth_freeze) triple and every auth_history row it adds or removes."""
@@ -383,7 +461,11 @@ def apply_auth_tx(transaction, block_height: int, logger, revert=False):
         if not found:
             return
         for op, row in reversed(hist or []):
-            if op == "add":
+            if op == "unhold":                       # an unhold's held transfer goes back into escrow, its row restored
+                at, htx, held = row
+                _move(held[0], P.HOLD_ESCROW, int(held[2]), logger)
+                kv_ops.hold_put(at, htx, held[0], held[1], int(held[2]))
+            elif op == "add":
                 kv_ops.auth_history_del(address, *row)
             else:
                 kv_ops.auth_history_put(address, *row)
@@ -404,11 +486,19 @@ def apply_auth_tx(transaction, block_height: int, logger, revert=False):
         new_auth, new_pend = pend["cfg"], None
     d = transaction["data"]
     signers = signer_indices(transaction, address, cur)
-    if d["op"] == "cancel":
+    by_recovery_only = bool(signers & (policy_keys(cur["reconf"]) - policy_keys(cur["sign"]))) \
+        and not policy_satisfied(cur["sign"], signers)
+    if d["op"] == "unhold":
+        # the held coins go back: escrow -> sender, row deleted and journaled (in hist, so revert restores it exactly)
+        at, htx = int(d["at"]), d["txid"]
+        row = kv_ops.hold_get(at, htx)
+        kv_ops.hold_del(at, htx); hist.append(["unhold", [at, htx, row]])
+        _move(P.HOLD_ESCROW, row[0], int(row[2]), logger)
+        if by_recovery_only:          # the recovery key stepped in: freeze partial changes, as its config cancel does
+            new_freeze = int(block_height) + AUTH_FREEZE
+    elif d["op"] == "cancel":
         row = _hist_row(new_pend["eff"], new_pend["cfg"])
         kv_ops.auth_history_del(address, *row); hist.append(["del", row])
-        by_recovery_only = bool(signers & (policy_keys(cur["reconf"]) - policy_keys(cur["sign"]))) \
-            and not policy_satisfied(cur["sign"], signers)
         new_pend = None
         if by_recovery_only:
             new_freeze = int(block_height) + AUTH_FREEZE

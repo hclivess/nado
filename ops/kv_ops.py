@@ -1880,7 +1880,7 @@ def htlc_get(htlc_id: str):
     # "invite:<id>" — never answer one as a swap, or an htlc_claim naming it would read an invite record as an HTLC.
     # (Invite rows exist from block 1, protocol.py "FUNDED INVITE LINKS".)
     # (and the once-per-identity invite markers, "invclaim:<address>", REFERRAL_TREE_HEIGHT)
-    if str(htlc_id).encode().startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX)):
+    if str(htlc_id).encode().startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX, _HOLD_PREFIX)):
         return None
     def _do(txn):
         raw = txn.get(htlc_id.encode(), db=_dbs()["htlcs"])
@@ -1910,8 +1910,8 @@ def htlc_all():
         out = {}
         with txn.cursor(db=_dbs()["htlcs"]) as cur:
             for k, v in cur:
-                if k.startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX)):
-                    continue          # an invite or an invite-claim marker (below) shares this DB; neither is a swap
+                if k.startswith((_INVITE_PREFIX, _INVITE_CLAIM_PREFIX, _HOLD_PREFIX)):
+                    continue          # an invite, an invite-claim marker or a held transfer (below) shares this DB; none is a swap
                 out[k.decode()] = _unpack(v)
         return out
     return _read(_do)
@@ -3308,6 +3308,70 @@ def auth_history(address: str) -> list:
                     out.append((un_be8(v[:8]), int(ver), list(keys)))
         return out
     return _read(_do)
+
+
+# --- HELD TRANSFERS (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): "hold:<release, 12 digits>:<txid>" in the htlcs DB ->
+# msgpack LIST [sender, recipient, amount], the recipient already alias-resolved at landing. Same DB as the HTLCs and invites,
+# so no new sub-DB enters the state root and the snapshot carries it; htlc_all skips the prefix. The zero-padded height makes
+# one block's releases one contiguous range (hold_due) and the whole table sort by release.
+_HOLD_PREFIX = b"hold:"
+
+
+def _hold_key(release: int, txid: str) -> bytes:
+    return _HOLD_PREFIX + b"%012d:" % int(release) + str(txid).encode()
+
+
+def hold_get(release: int, txid: str):
+    """[sender, recipient, amount] of the transfer `txid` held until `release`, or None."""
+    def _do(txn):
+        raw = txn.get(_hold_key(release, txid), db=_dbs()["htlcs"])
+        return None if raw is None else list(_unpack(raw))
+    return _read(_do)
+
+
+def hold_put(release: int, txid: str, sender: str, recipient: str, amount: int):
+    def _do(txn):
+        txn.put(_hold_key(release, txid), _pack([str(sender), str(recipient), int(amount)]), db=_dbs()["htlcs"])
+    _write(_do)
+
+
+def hold_del(release: int, txid: str):
+    def _do(txn):
+        txn.delete(_hold_key(release, txid), db=_dbs()["htlcs"])
+    _write(_do)
+
+
+def hold_rows(release: int = None) -> list:
+    """[(release, txid, [sender, recipient, amount]), ...] in key order — the rows due at exactly `release`, or every
+    held transfer when it is None (the /held listing, the reroll carry). Runs in the active txn when there is one."""
+    pre = _HOLD_PREFIX + (b"%012d:" % int(release) if release is not None else b"")
+    def _do(txn):
+        out = []
+        with txn.cursor(db=_dbs()["htlcs"]) as cur:
+            if cur.set_range(pre):
+                for k, v in cur:
+                    if not k.startswith(pre):
+                        break
+                    h, txid = k[len(_HOLD_PREFIX):].decode().split(":", 1)
+                    out.append((int(h), txid, list(_unpack(v))))
+        return out
+    return _read(_do)
+
+
+def hold_release_journal(height: int, rows=None, pop=False):
+    """The rows block `height` paid out (node-local, in the auth_revert DB under "hold@<height>"), so rollback restores
+    exactly those rows — never re-derived. rows=None + pop=True reads and deletes; returns [] when there is none."""
+    key = b"hold@%d" % int(height)
+    def _do(txn):
+        if not pop:
+            txn.put(key, _pack([[int(h), t, list(r)] for h, t, r in rows]), db=_dbs()["auth_revert"])
+            return None
+        raw = txn.get(key, db=_dbs()["auth_revert"])
+        if raw is None:
+            return []
+        txn.delete(key, db=_dbs()["auth_revert"])
+        return [(int(h), t, list(r)) for h, t, r in _unpack(raw)]
+    return _write(_do)
 
 
 def auth_revert_put(txid: str, prev_auth, prev_pending, prev_freeze, hist_row):

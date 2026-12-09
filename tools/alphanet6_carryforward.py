@@ -541,11 +541,16 @@ def build_extra():
     invite_claims = sorted([a, "key", _key_of[i]] if i in _key_of else [a, "id", i]
                            for a, i in kv_ops.invite_claimed_all().items())
     print(f"carried: {len(invite_claims)} identities that took their one invite gift")
+    # HELD TRANSFERS (protocol.py "DELAYED, CANCELLABLE TRANSFERS") carry as they are, their release rebased onto the new
+    # chain's heights (at least block 1), so the owner can still cancel one and the recipient is still paid when it is due.
+    # Their coins stay in HOLD_ESCROW, which genesis checks against these rows.
+    holds = sorted([max(1, int(h) - _tip), t, r[0], r[1], int(r[2])] for h, t, r in kv_ops.hold_rows())
+    print(f"carried: {len(holds)} held transfers ({sum(r[4] for r in holds)} raw)")
     from protocol import CHAIN_GENERATION as _G
     # "generation" = the chain this carry SEEDS (the next one); genesis refuses a file naming any other generation.
     return {"generation": int(_G) + 1, "devbind": devbind, "aliases": aliases, "alias_listings": alias_listings,
             "auth_history": sorted(hist), "present": present,
-            "invites": invites, "invite_claims": invite_claims}
+            "invites": invites, "invite_claims": invite_claims, "holds": holds}
 
 
 def main():

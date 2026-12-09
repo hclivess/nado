@@ -1,7 +1,7 @@
 import threading
 
 from ops import kv_ops
-from protocol import B_MIN, EPOCH_LENGTH, fidelity_step, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW
+from protocol import B_MIN, EPOCH_LENGTH, fidelity_step, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
 
 # Account state lives in the schemaless `accounts` sub-DB as a msgpack document keyed by address
 # (see ops/kv_ops.py). Missing fields default to 0 on read, so adding a field (as we did with
@@ -590,7 +590,40 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
     resolved = alias_ops.resolve_alias(recipient) or recipient
     amount_sender = amount + fee
     change_balance(address=sender, amount=-amount_sender, logger=logger, revert=revert)
+    # A HELD TRANSFER (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): the coins wait in HOLD_ESCROW as hold:<release>:<txid>
+    # until release_holds pays them at `release`, or an `auth` unhold returns them. held_release reads the same state on
+    # apply and on revert (unindex reverts the block's later txs first), so both find the same row.
+    release = None
+    if block_height is not None:
+        from ops.auth_ops import held_release
+        release = held_release(transaction, block_height)
+    if release is not None:
+        change_balance(address=HOLD_ESCROW, amount=amount, logger=logger, revert=revert)
+        if revert:
+            kv_ops.hold_del(release, transaction["txid"])
+        else:
+            kv_ops.hold_put(release, transaction["txid"], sender, resolved, amount)
+        return
     change_balance(address=resolved, amount=amount, logger=logger, revert=revert)
+
+
+def release_holds(block_height: int, logger, revert=False):
+    """Pay every transfer held until `block_height` (escrow -> its recipient), FIRST in the block's apply, before its own
+    transactions; revert LAST in rollback, after them, restoring exactly the journaled rows (never re-derived). A block
+    with nothing due writes nothing — not even a journal row."""
+    from protocol import transfer_hold_live
+    if not transfer_hold_live(block_height):
+        return
+    rows = kv_ops.hold_release_journal(block_height, pop=True) if revert else kv_ops.hold_rows(block_height)
+    for h, txid, (sender, recipient, amount) in rows:
+        change_balance(address=HOLD_ESCROW, amount=-int(amount), logger=logger, revert=revert)
+        change_balance(address=recipient, amount=int(amount), logger=logger, revert=revert)
+        if revert:
+            kv_ops.hold_put(h, txid, sender, recipient, int(amount))
+        else:
+            kv_ops.hold_del(h, txid)
+    if rows and not revert:
+        kv_ops.hold_release_journal(block_height, rows)
 
 
 def change_balance(address: str, amount: int, logger, revert=False):

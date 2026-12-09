@@ -2760,6 +2760,20 @@ async def htlcs(request):
     return _resp({"htlcs": allh})
 
 
+async def held(request):
+    """GET /held?address=: the transfers held for or by `address` (protocol.py "DELAYED, CANCELLABLE TRANSFERS") —
+    [{txid, at, sender, recipient, amount}] by release height, `at` being the block that pays it, so the wallet can say
+    when (against the tip it already reads from /status) and offer the sender its Cancel. Rate-limited 60/min per IP; bounded by what is held (a day at most)."""
+    if _rate_limited(request, 60):
+        return _RL()
+    from ops import kv_ops
+    addr = _q(request, "address")
+    rows = await asyncio.to_thread(kv_ops.hold_rows)
+    out = [{"txid": t, "at": h, "sender": r[0], "recipient": r[1], "amount": int(r[2])} for h, t, r in rows
+           if not addr or addr in (r[0], r[1])]
+    return _resp({"held": out})
+
+
 def _invite_doc(iid, rec):
     """One invite record as the wallet reads it. A reusable invite (protocol.py "THE REFERRAL TREE") has SIX fields and
     names them itself — zipping it against the single-use names would label `remaining` the claimant. `short_id` is
@@ -3579,6 +3593,7 @@ async def make_app(port):
         web.get("/msig_address", msig_address),
         web.get("/get_htlc", get_htlc),
         web.get("/htlcs", htlcs),
+        web.get("/held", held),
         web.get("/invite", get_invite),
         web.get("/invites", invites),
         web.get("/referrals", referrals),

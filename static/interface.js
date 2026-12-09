@@ -3574,6 +3574,15 @@ function renderAuth() {
     $("authScheme").textContent = i18("sig.now", "Signature scheme: {s}", { s: SIG_NAMES[sa] || sa }) + (sa !== made ? " " + i18("sig.madeWith", "(address made with {s})", { s: SIG_NAMES[made] }) : "");
   }
   show("btnAuthScheme", !a.orphan && schemeKeysLive());
+  // the safety hold: offered to a protected account once the chain takes it (holdLive), its state said as the benefit
+  const hb = holdBlocks(), canHold = holdLive() && prot && !a.orphan;
+  if ($("authHold")) {
+    $("authHold").innerHTML = !canHold ? "" : hb
+      ? '<b class="ok">' + escapeHtml(i18("hold.on", "Safety hold ✓ — payments arrive {t} after you send them, and you can cancel any of them until then.", { t: blocksToEta(hb) })) + "</b>"
+      : escapeHtml(i18("hold.offer", "Give yourself time to cancel: with a safety hold, each payment waits a while before it arrives."));
+    show("authHold", canHold);
+  }
+  if ($("btnAuthHold")) { $("btnAuthHold").textContent = hb ? i18("hold.btnChange", "Change the safety hold") : i18("hold.btnAdd", "Add a safety hold to payments"); show("btnAuthHold", canHold); }
   if (frozen) $("authStatus").innerHTML += '<div class="small faint">' + escapeHtml(i18("auth.frozen", "Partial key changes are frozen until block {b} (a recovery cancel happened).", { b: a.freeze })) + "</div>";
 }
 
@@ -3701,6 +3710,97 @@ async function authCancelGo(withRecovery) {
   await authWaitLanded(account, (a2) => !a2.auth_pending, i18("auth.cancel", "Cancel pending change"));
 }
 
+/* A SAFETY HOLD ON PAYMENTS (protocol.py "DELAYED, CANCELLABLE TRANSFERS", after Starknet L1's delayed transfers; operator
+ * 2026-12-09). A protected account may make every payment its signing key sends wait `hold` blocks in escrow, cancellable
+ * by the owner until then: a stolen phone can then neither take the account (the recovery key guards key changes) nor
+ * empty it. Setting or removing the hold is a key change, so the recovery phrase confirms it. */
+const HOLD_CHOICES_H = [1, 6, 24];
+function holdLive() { return P.TRANSFER_HOLD_HEIGHT != null && state.latest != null && state.latest + 1 >= Number(P.TRANSFER_HOLD_HEIGHT); }
+function holdHoursToBlocks(h) { return Math.max(1, Math.round(Number(P.HOLD_MAX || P.AUTH_DELAY || 14400) * h / 24)); }
+// the hold this account's payments wait now, in blocks (0 = none): the effective config, as auth_ops.hold_of reads it
+function holdBlocks() {
+  const a = state.authAcct;
+  const c = a && authEffective({ auth: a.cfg, auth_pending: a.pending }, state.latest);
+  return holdLive() && c && c.hold ? Number(c.hold) : 0;
+}
+function holdIsProtected(cfg) { return !!(cfg && cfg.keys && cfg.keys.length > 1 && cfg.reconf && cfg.reconf[0] === "THRESHOLD"); }
+let _authHoldTo = null;
+async function authHoldStart() {
+  if (!state.wallet || !state.authAcct || !holdIsProtected(state.authAcct.cfg)) return;
+  const cur = holdBlocks();
+  const choices = HOLD_CHOICES_H.map((h) => ({ value: String(holdHoursToBlocks(h)), label: h + " h",
+    note: i18("hold.choiceNote", "each payment arrives {t} after you send it", { t: h + " h" }) }));
+  if (cur) choices.push({ value: "0", label: i18("hold.none", "No hold"), note: i18("hold.noneNote", "payments arrive at once") });
+  const to = await uiChoose({ title: i18("hold.chooseTitle", "Safety hold for payments"),
+    body: i18("hold.chooseBody", "Each payment waits this long before it arrives, so you can cancel anything you did not mean to send — even if someone else has your phone. Your recovery phrase confirms the change."),
+    choices: choices.filter((c) => Number(c.value) !== cur), confirmText: i18("sig.switchNext", "Next") });
+  if (to == null) return;
+  _authHoldTo = Number(to);
+  authAskRecovery("hold");
+}
+async function authHoldGo() {
+  const to = _authHoldTo; _authHoldTo = null;
+  if (to == null || !state.wallet || !state.authAcct) return;
+  const account = state.authAcct.address;
+  const latest = await getLatestBlock(); if (!latest) return;
+  const cur = authEffective(await getAccount(account), latest.block_number);
+  const rk = await authRecoveryKeypair();
+  if (!cur || !authKeyIn(cur.keys, rk)) throw new Error(i18("auth.wrongPhrase", "That recovery phrase does not belong to this account."));
+  const cfg = { v: cur.v + 1, keys: cur.keys, sign: cur.sign, reconf: cur.reconf };
+  if (to) cfg.hold = to;
+  const tx = authBuildTx(account, [state.wallet, rk], { op: "set", cfg, pop: {} }, latest.block_number);
+  const res = await submitTransaction(tx);
+  if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return; }
+  log("info", i18("auth.submitted", "Key change submitted — waiting for it to land…"));
+  if (await authWaitLanded(account, (a2) => a2.auth && a2.auth.v === cfg.v, i18("hold.chooseTitle", "Safety hold for payments")))
+    log("ok", to ? i18("hold.setOk", "Safety hold set ✓ — payments now arrive {t} after you send them.", { t: blocksToEta(to) })
+                 : i18("hold.offOk", "Payments now arrive at once ✓"));
+}
+// PAYMENTS ON THE WAY: what this account sent or will receive that is still held (GET /held), each with its arrival time
+// and — for the sender — a Cancel, which the signing key alone may do (auth_ops validate_auth_tx "unhold").
+async function refreshHeld() {
+  const panel = $("heldPanel");
+  if (!panel || !state.wallet) return;
+  let rows = [];
+  try {
+    const r = await rpcJSON("/held?address=" + encodeURIComponent(state.wallet.address), { retry: false });
+    if (!r.ok || !r.data || !Array.isArray(r.data.held)) return;            // a relay without /held: leave the panel as it was
+    rows = r.data.held;
+  } catch (e) { return; }
+  const me = state.wallet.address;
+  panel.classList.toggle("hidden", !rows.length);
+  if (!rows.length) return;
+  $("heldList").innerHTML = rows.map((h) => {
+    const left = Math.max(0, Number(h.at) - (state.latest || 0)), amt = rawToNado(bnum(h.amount)) + " NADO", t = blocksToEta(left);
+    const out = h.sender === me;
+    const line = out ? i18("hold.out", "{a} to {r} — arrives in about {t}", { a: amt, r: String(h.recipient).slice(0, 12) + "…", t })
+                     : i18("hold.in", "{a} from {s} — arrives in about {t}", { a: amt, s: String(h.sender).slice(0, 12) + "…", t });
+    return '<div class="row" style="align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span>' + escapeHtml(line) + "</span>"
+      + (out ? '<button class="ghost small" style="padding:6px 10px;flex:0 0 auto;font-size:13px" data-unhold="' + escapeHtml(h.txid) + '" data-at="' + Number(h.at) + '">' + escapeHtml(i18("hold.cancelBtn", "Cancel payment")) + "</button>" : "") + "</div>";
+  }).join("");
+  $("heldList").querySelectorAll("button[data-unhold]").forEach((b) => {
+    b.onclick = () => { b.disabled = true; heldCancelGo(Number(b.dataset.at), b.dataset.unhold).catch((e) => log("err", e.message)).finally(() => { b.disabled = false; }); };
+  });
+}
+async function heldCancelGo(at, txid) {
+  await authReady();
+  const account = state.wallet.address;
+  const latest = await getLatestBlock(); if (!latest) return;
+  const tx = authBuildTx(account, [state.wallet], { op: "unhold", at, txid }, latest.block_number);
+  const res = await submitTransaction(tx);
+  if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return; }
+  log("info", i18("hold.cancelSent", "Cancelling — the coins come back to your balance within a minute…"));
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 6000));
+    let r = null; try { r = await rpcJSON("/held?address=" + encodeURIComponent(account), { retry: false }); } catch (e) {}
+    if (r && r.ok && r.data && Array.isArray(r.data.held) && !r.data.held.some((h) => h.txid === txid)) {
+      log("ok", i18("hold.cancelled", "Payment cancelled ✓ — the coins are back in your balance."));
+      refreshHeld().catch(() => {}); refreshDashboard().catch(() => {});
+      return;
+    }
+  }
+}
+
 function wireAuthButtons() {
   if ($("btnAuthProtect")) $("btnAuthProtect").onclick = () => authProtectStart().catch((e) => log("err", e.message));
   if ($("authPhraseAck")) $("authPhraseAck").onchange = () => { $("btnAuthPhraseGo").disabled = !$("authPhraseAck").checked; };
@@ -3715,12 +3815,13 @@ function wireAuthButtons() {
     if (prot) authAskRecovery("cancel"); else authCancelGo(false).catch((e) => log("err", e.message));
   };
   if ($("btnAuthScheme")) $("btnAuthScheme").onclick = () => authSchemeStart().catch((e) => log("err", e.message));
+  if ($("btnAuthHold")) $("btnAuthHold").onclick = () => authHoldStart().catch((e) => log("err", e.message));
   if ($("btnAuthGo")) $("btnAuthGo").onclick = () => {
     const kind = _authAction; show("authRecoveryBox", false);
-    const p = kind === "rotate" ? authRotateGo(true) : kind === "scheme" ? authSchemeGo(true) : authCancelGo(true);
+    const p = kind === "rotate" ? authRotateGo(true) : kind === "scheme" ? authSchemeGo(true) : kind === "hold" ? authHoldGo() : authCancelGo(true);
     p.catch((e) => log("err", e.message)).finally(() => { $("authRecoveryPhrase").value = ""; });
   };
-  if ($("btnAuthAbort")) $("btnAuthAbort").onclick = () => { show("authRecoveryBox", false); $("authRecoveryPhrase").value = ""; _authSchemeTo = null; };
+  if ($("btnAuthAbort")) $("btnAuthAbort").onclick = () => { show("authRecoveryBox", false); $("authRecoveryPhrase").value = ""; _authSchemeTo = null; _authHoldTo = null; };
 }
 
 function renderSecurity() {
@@ -5232,6 +5333,7 @@ async function refreshDashboard() {
   if (!refreshDashboard._vouchedAt || Date.now() - refreshDashboard._vouchedAt > 60000) { refreshDashboard._vouchedAt = Date.now(); renderVouched().catch(() => {}); }
   refreshMiningChart(addr, acc, ms).catch(() => {});   // mined-per-day chart under the menu (never blocks the card)
   refreshUnbond().catch(() => {});                     // surface + auto-finish a matured savings exit
+  refreshHeld().catch(() => {});                       // payments on the way (a safety hold), each with its Cancel
   refreshCashOuts().catch(() => {});                   // surface + auto-claim on L1 every cash-out the exec layer recorded
   claimLegacy(acc).catch(() => {});                    // coins still at this key's OLD address move here (gen 28)
 
@@ -6521,6 +6623,8 @@ async function doSend() {
       { k: i18("dlg.amount", "Amount"), v: rawToNado(rawAmount) + " NADO" },
       { k: i18("dlg.to", "To"), v: toLine },
       { k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" },
+      // a safety hold (holdBlocks): the payment waits in escrow, and the sender can cancel it until it arrives
+      ...(holdBlocks() ? [{ k: i18("hold.arrives", "Arrives"), v: i18("hold.arrivesIn", "in about {t} — you can cancel it until then", { t: blocksToEta(holdBlocks()) }) }] : []),
     ],
     warn: isSelf ? i18("dlg.selfWarn", "This is your OWN address.") : null,
   });

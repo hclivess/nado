@@ -5,7 +5,7 @@ Carried since the betanet-8 reroll (2026-09-25): balances, bonded stake, the ide
 bindings, aliases and account-auth history. The first betanet-8 genesis leased EVERY registered identity — 79 open-lane
 collectors against 46 live, the lapsed ones drawn for slots they never fill — and was replaced before block 1; the
 carry now names the PRESENT set and genesis leases exactly it. Pins: coins and supply, the identity fields, device
-bindings / aliases / auth history, leases only for the present set (a registered-but-lapsed identity keeps its
+bindings / aliases / auth history / held transfers, leases only for the present set (a registered-but-lapsed identity keeps its
 registration and device but is not in the open registry), and a carry file naming another generation is ignored.
 
 Run: python3 tests/test_genesis_carries_identities.py
@@ -27,11 +27,14 @@ alloc = [
      "public_key": "pk-live"},
     {"address": LAPSED, "balance": 0, "bonded": 700, "registered": 1, "fidelity": 3, "devkey": "tpm:" + "2" * 64},
     {"address": PLAIN, "balance": 42, "bonded": 0},
+    {"address": P.HOLD_ESCROW, "balance": 900, "bonded": 0},                  # one held transfer's coins (below)
 ]
 MISMATCH = os.environ.get("NADO_TEST_CARRY_MISMATCH") == "1"      # the child run: a carry file for ANOTHER generation
 carry = {"generation": int(P.CHAIN_GENERATION) + (1 if MISMATCH else 0), "present": [LIVE],
          "devbind": [["tpm:" + "1" * 64, LIVE, "perm"], ["tpm:" + "2" * 64, LAPSED, "perm"]],
-         "aliases": [["zag", LIVE]], "auth_history": [[LIVE, 1, ["k1", "k2"]]]}
+         "aliases": [["zag", LIVE]], "auth_history": [[LIVE, 1, ["k1", "k2"]]],
+         # a HELD TRANSFER (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): [release rebased, txid, sender, recipient, amount]
+         "holds": [[5, "ab" * 32, LIVE, PLAIN, 900]]}
 json.dump(alloc, open(os.path.join(H, "nado", "private", "genesis_alloc.dat"), "w"))
 json.dump([], open(os.path.join(H, "nado", "private", "genesis_open.dat"), "w"))
 cpath = os.path.join(H, "carry.json")
@@ -67,6 +70,8 @@ check("identity fields are carried", acc(LIVE).get("fidelity") == 12 and acc(LIV
 check("device bindings are carried", kv_ops.devbind_get("tpm:" + "1" * 64) is not None and kv_ops.devbind_get("tpm:" + "2" * 64) is not None)
 check("aliases are carried", kv_ops.alias_get("zag") == LIVE, kv_ops.alias_get("zag"))
 check("account-auth history is carried", bool(kv_ops.auth_history(LIVE)))
+check("a held transfer is carried, still cancellable and paid at its rebased release",
+      kv_ops.hold_rows() == [(5, "ab" * 32, [LIVE, PLAIN, 900])] and acc(P.HOLD_ESCROW).get("balance") == 900, kv_ops.hold_rows())
 reg = get_open_registry(0)
 check("the live identity holds a lease at genesis", LIVE in reg, sorted(reg))
 check("a lapsed identity keeps its registration but holds no lease (it rejoins by renewing)", LAPSED not in reg, sorted(reg))

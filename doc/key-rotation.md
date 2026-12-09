@@ -170,6 +170,43 @@ account at/after `effective`, or the epoch-boundary sweep, installs it (bumping 
 (unlike the single-use recovery key in the first draft); replacing it is just another reconfiguration
 under the full policy. The wallet still recommends a fresh recovery phrase after any recovery event.
 
+## 5b. Transfer hold — payments the owner can cancel
+
+*Added 2026-12-09 (`TRANSFER_HOLD_HEIGHT`), after Starknet L1's delayed transfers. Operator: "implement those two concepts".*
+
+Section 5 stops a stolen hot key from **taking** a protected account: a key change it signs waits `AUTH_DELAY` and
+the recovery key cancels it. It did not stop the thief from **emptying** the account — the hot key alone sends at once.
+A transfer hold closes that gap.
+
+- **The config.** An auth config may carry `"hold": <blocks>`, 1..`HOLD_MAX` (= `AUTH_DELAY`, a day). It is allowed only
+  when the signing policy's keys alone cannot satisfy the reconfig policy — on a one-key account the thief holds both and
+  the hold would be a promise nobody keeps. Setting or removing it is an ordinary config change (immediate with hot +
+  recovery; pending a day with the hot key alone, cancellable by the recovery key). `HOLD_MAX = AUTH_DELAY` because a
+  hot key alone can remove the hold in `AUTH_DELAY` anyway.
+- **A held payment.** A plain transfer signed *below* the reconfig policy debits the sender at once and parks the coins in
+  the `HOLD_ESCROW` pseudo-account as `hold:<release>:<txid>` → `[sender, recipient (alias-resolved), amount]` (the
+  `htlcs` sub-DB, so it is in the state root and the snapshot). `release` = landing height + `hold`. The first thing the
+  block at `release` does is pay every row due at that height (`account_ops.release_holds`), before its own
+  transactions; rollback undoes it last, from a node-local journal of the exact rows paid.
+- **Cancel.** `auth {"op": "unhold", "at": <release>, "txid"}`, valid while the block height is below `release`. The
+  signing policy may sign it (the owner's own phone), or a key only the reconfig policy names (the recovery key) — the
+  latter also freezes partial-policy changes for `AUTH_FREEZE`, exactly as a recovery-key config cancel does. The coins
+  go back to the sender.
+- **Nothing else leaks.** Below the reconfig policy, such an account may move no value any other way (an amount to any
+  reserved recipient — bond, invite, bridge, shield, htlc… — is refused), may not give a name away (alias transfer,
+  unregister, list), and pays at most `HOLD_FEE_CAP` in fee, so the balance cannot be burned either.
+- **Hot + recovery** together pay at once and have no fee cap: the owner with both keys is the owner.
+- **Not covered:** execution-layer balances (games, the DEX) move by exec calls, not L1 transfers.
+- **The reroll** carries every held row with its release rebased onto the new chain (`tools/alphanet6_carryforward.py`
+  `holds`; genesis checks `HOLD_ESCROW` against them).
+- **The wallet.** A protected account's Account keys card offers "Add a safety hold to payments" (1 h / 6 h / 24 h,
+  confirmed with the recovery phrase); the send dialog shows when a payment arrives; the Wallet card lists "Payments on
+  the way" (`GET /held?address=`), each sent one with its Cancel.
+
+Tests: `tests/test_a_held_transfer_waits_and_the_owner_cancels_it.py` (consensus, both rule sets, every block rolled
+back and re-applied) and `tests/test_the_wallets_safety_hold_and_its_cancel_are_what_the_node_accepts.py` (the wallet's
+own code against the node).
+
 ## 6. What each subsystem sees
 
 | subsystem | change |
