@@ -113,15 +113,18 @@ same = next((x.get("sameAs", []) for x in org if x.get("@type") == "Organization
 for u in ("https://x.com/nadochain", "https://github.com/hclivess/nado", "https://discord.gg/6aEBWTvcTV"):
     ck(u in same, f"the Organization's sameAs names {u}")
 import glob
+# the follow line's key: the shared social.followX, or dex.followX on the DEX, whose page loads only its own string table
+# (static/i18n_games/dex.json — the shared key read English-only there, the dex language test of db3344a0)
+FOLLOW = re.compile(r'data-i18n="(?:social|dex)\.followX"')
 for f in sorted(glob.glob(os.path.join(ROOT, "static", "*.html"))):
     page = open(f, encoding="utf8").read()
-    if "social.followX" in page:
+    if FOLLOW.search(page):
         ck('<a href="https://nadochain.com/">nadochain.com</a>' in page, f"{os.path.basename(f)} links the home page")
         ck('href="https://x.com/nadochain"' in page and 'href="https://discord.gg/6aEBWTvcTV"' in page,
            f"{os.path.basename(f)} links X and the Discord")
 apps_with_footer = [f for f in glob.glob(os.path.join(ROOT, "static", "*.html"))
                     if open(f, encoding="utf8").read().count("</footer>") >= 1]
-followed = [f for f in apps_with_footer if "social.followX" in open(f, encoding="utf8").read()]
+followed = [f for f in apps_with_footer if FOLLOW.search(open(f, encoding="utf8").read())]
 ck(len(followed) == len(apps_with_footer), f"every app page with a footer carries the follow line ({len(followed)}/{len(apps_with_footer)})")
 site_tab = json.loads(read(ROOT, "static", "i18n", "misc.json"))
 ck(all("social.followX" in t for t in site_tab.values()), "the follow label is in all 17 languages")
