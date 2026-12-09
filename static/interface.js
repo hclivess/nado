@@ -3746,21 +3746,32 @@ function renderSecurity() {
  * multi-second one-time auto-registration is underway (and can't be re-clicked into duplicate work):
  *   busy    — DISABLED, spinner + a progress label ("Starting…", "Registering…"). Used the whole time
  *             between the click and mining actually becoming active (PoW → submit → on-chain wait).
- *   mining  — ENABLED red "Stop mining" toggle (clicking stops; it never re-triggers registration).
+ *   mining  — ENABLED, ALIVE: "Collecting — your NADO is growing", animated, with a quiet "tap to pause" (clicking pauses;
+ *             it never re-triggers registration). POSITIVE FRAMING (operator 2026-12-09: "users arent really into
+ *             negativity, you should follow NLP in all design"; the only feedback had been a red "Stop collecting"): the
+ *             button names the state the user is in and what it gives them; pausing is the quiet second line, never red.
  *   idle    — ENABLED green "Start mining" (also the post-failure "tap to retry" resting state).
  * The #regBanner reuses the .hint-banner ⓘ styling and narrates the real registration stages. */
 function setStartBtnBusy(label) {
   const b = $("btnMine");
   b.disabled = true;
-  b.classList.remove("danger"); b.classList.add("primary");
+  clearCollecting(b);
+  b.classList.remove("danger", "quiet"); b.classList.add("primary");
   b.innerHTML = '<span class="spin"></span>' + escapeHtml(label || i18("mine.starting", "Starting…"));
 }
 function setStartBtnMining() {
   const b = $("btnMine");
   b.disabled = false;
-  b.classList.remove("primary"); b.classList.add("danger");
-  b.textContent = i18("btn.stopMine", "Stop collecting");
+  b.classList.remove("danger", "quiet"); b.classList.add("primary", "collecting");
+  b.setAttribute("aria-label", i18("btn.collectingAria", "Collecting — tap to pause"));
+  b.innerHTML = '<span class="col-orb" aria-hidden="true"><span class="col-ring"></span><span class="col-ring r2"></span>'
+    + '<img class="col-logo" src="/static/logo.svg" alt=""></span>'
+    + '<span class="col-text"><span class="col-main">' + escapeHtml(i18("btn.collecting", "Collecting"))
+    + '<span class="col-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
+    + '<span class="col-sub">' + i18("btn.collectingSub", "Your NADO is growing · tap to pause").split(" · ")
+      .map((x, i) => '<span class="' + (i ? "col-hint" : "col-gain") + '">' + escapeHtml(x) + '</span>').join("") + '</span></span>';
 }
+function clearCollecting(b) { b.classList.remove("collecting"); b.removeAttribute("aria-label"); }
 // The loop is running but NOTHING is being mined yet (waiting for the Register press, for another device's statement,
 // or for a kept registration to land): the button must still stop the loop, but it must not claim mining is happening
 // (an unregistered PC read "Stop mining" while mining nothing — 2026-09-08).
@@ -3771,11 +3782,12 @@ function setStartBtnWaitingReg() {
   // "clicking zastavit does nothing").
   state.starting = false;
   b.disabled = false;
-  b.classList.remove("primary"); b.classList.add("danger");
-  b.textContent = i18("btn.stopWait", "Stop");
+  clearCollecting(b);
+  b.classList.remove("primary", "danger"); b.classList.add("quiet");      // pausing is never red (positive framing)
+  b.textContent = i18("btn.pause", "Pause");
   if ($("mineState")) $("mineState").textContent = (state.lastMs && state.lastMs.bonded_producing)
-    ? i18("mine.savingsOnly", "Savings collecting — a device is needed only for the free lane and the dividend")
-    : i18("mine.notMiningReg", "Not collecting — registration needed");
+    ? i18("mine.savingsPlus", "Your savings are collecting — register this device to add the free lane and the dividend")
+    : i18("mine.regToStart", "One step left: register this device to start collecting");
 }
 // REGISTRATION GATE: nothing is mined until a registration lands, so the loop does not run and the main button is the
 // idle "Start mining" — only the Register button (and the banner saying why) stay. Pressing Register starts the loop
@@ -3791,13 +3803,14 @@ function haltForRegister() {
   // the ONE button says what the next press does (it arms the prompt and starts)
   setStartBtnIdle(i18("btn.registerStart", "Register & start collecting"));
   if ($("mineState")) $("mineState").textContent = (state.lastMs && state.lastMs.bonded_producing)
-    ? i18("mine.savingsOnly", "Savings collecting — a device is needed only for the free lane and the dividend")
-    : i18("mine.notMiningReg", "Not collecting — registration needed");
+    ? i18("mine.savingsPlus", "Your savings are collecting — register this device to add the free lane and the dividend")
+    : i18("mine.regToStart", "One step left: register this device to start collecting");
 }
 function setStartBtnIdle(label) {
   const b = $("btnMine");
   b.disabled = false;
-  b.classList.remove("danger"); b.classList.add("primary");
+  clearCollecting(b);
+  b.classList.remove("danger", "quiet"); b.classList.add("primary");
   b.textContent = label || i18("btn.startMining", "Start collecting");
 }
 // Update the staged status banner. `html` is built only from our own constant strings plus
@@ -4259,8 +4272,8 @@ async function maybeRegister() {
         clearRegProgress();
         setStartBtnWaitingReg();
         if ($("mineState")) $("mineState").textContent = (state.lastMs && state.lastMs.bonded_producing)
-          ? i18("mine.savingsOnly", "Savings collecting — a device is needed only for the free lane and the dividend")
-          : i18("mine.waitingOther", "Not collecting — waiting for another device to vouch");
+          ? i18("mine.savingsPlus", "Your savings are collecting — register this device to add the free lane and the dividend")
+          : i18("mine.waitingOther2", "Almost there — your other device is confirming this one");
         return;
       }
     } catch (e) { /* relay blip: next tick */ }
