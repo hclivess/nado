@@ -45,6 +45,7 @@ const i18 = (k, d) => d, escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) =
 ${fn("brandMark")}
 ${fn("setStartBtnMining")}
 ${fn("collectingAria")}
+${fn("btnMorph")}
 ${js.match(/\nconst _fluid = .*\n/)[0]}
 ${["fluidStart", "fluidPoke", "fluidTick", "fluidDraw"].map(fn).join("\n")}
 ${fn("clearCollecting")}

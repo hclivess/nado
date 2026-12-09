@@ -54,6 +54,7 @@ ${fn("brandMark")}
 ${fn("setStartBtnMining")}
 ${fn("clearCollecting")}
 ${fn("collectingAria")}
+${fn("btnMorph")}
 ${js.match(/\nconst _fluid = .*\n/)[0]}
 ${["fluidStart", "fluidPoke", "fluidTick", "fluidDraw", "refreshLeasePanel"].map(fn).join("\n")}
 window.at = (used) => refreshLeasePanel({ registered: 1, reg_epoch: 10000, devbind: { mode: "perm", live: true, cls: "tpm" } },
@@ -154,8 +155,9 @@ try {
     return new Set(shots).size; })()`);
   check("the surface moves on its own (swells and drips)", moving > 5, String(moving));
   const wave = await evl(`(async () => { _fluid.h.fill(0); _fluid.v.fill(0); fluidPoke(0.5, 8);
-    const raf = () => new Promise((r) => requestAnimationFrame(r)); for (let k = 0; k < 12; k++) await raf();
-    const n = _fluid.h.length, mid = Math.round((n - 1) / 2), early = { centre: Math.abs(_fluid.h[mid]), far: Math.abs(_fluid.h[mid + 8]) };
+    const raf = () => new Promise((r) => requestAnimationFrame(r)), n = _fluid.h.length, mid = Math.round((n - 1) / 2);
+    const early = { centre: 0, far: 0 };          // the largest swing in the first 40 frames (one sample can catch a zero crossing)
+    for (let k = 0; k < 40; k++) { await raf(); early.centre = Math.max(early.centre, Math.abs(_fluid.h[mid])); early.far = Math.max(early.far, Math.abs(_fluid.h[mid + 8])); }
     for (let k = 0; k < 600; k++) await raf();
     return { early, late: Math.max(..._fluid.h.map(Math.abs)) }; })()`);
   check("a touch makes a wave that reaches the neighbouring columns", wave.early.centre > 0.5 && wave.early.far > 0.05, JSON.stringify(wave));

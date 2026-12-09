@@ -3858,12 +3858,26 @@ function setStartBtnBusy(label) {
   b.disabled = true;
   clearCollecting(b);
   b.classList.remove("danger", "quiet"); b.classList.add("primary");
-  b.innerHTML = '<span class="spin"></span>' + escapeHtml(label || i18("mine.starting", "Starting…"));
+  btnMorph(b, "busy");
+  b.innerHTML = '<span class="btn-lbl"><span class="spin"></span>' + escapeHtml(label || i18("mine.starting", "Starting…")) + '</span>';
+}
+// ONE BUTTON, ONE SIZE, ONE SMOOTH CHANGE (operator 2026-12-09: "between pause and start collecting there should be a clean
+// transition, and the button should be one size... smooth maybe an animation too"). Every state keeps the same box
+// (#btnMine min-height in interface.css), the colours cross-fade (its ::before carries the start gradient), and the new
+// label rises in — only when the state actually changes, so a poll that re-applies the same state never flickers.
+function btnMorph(b, st) {
+  const was = b.dataset.st;
+  if (was === st) { b.classList.remove("morph"); return was; }        // the same state re-applied: the label just stays
+  b.dataset.st = st;
+  b.classList.remove("morph"); void b.offsetWidth; b.classList.add("morph");
+  return was;
 }
 function setStartBtnMining() {
   const b = $("btnMine");
   b.disabled = false;
   b.classList.remove("danger", "quiet"); b.classList.add("primary", "collecting");
+  // entering from the full start gradient, the fluid starts full and settles to the lease's level: one continuous picture
+  if (btnMorph(b, "mining") !== "mining") _fluid.level = 1;
   b.setAttribute("aria-label", collectingAria());
   b.innerHTML = '<canvas class="col-fluid" aria-hidden="true"></canvas><span class="col-orb" aria-hidden="true"><span class="col-ring"></span><span class="col-ring r2"></span>'
     + brandMark("col-logo") + '</span>'
@@ -3886,7 +3900,7 @@ function collectingAria() {
 const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0 };
 function fluidStart(b) {
   const f = _fluid;
-  f.b = b; f.level = state.leaseFrac == null ? 1 : state.leaseFrac;
+  f.b = b;
   if (!f.h.length) { for (let i = 0; i < 48; i++) { f.h.push(0); f.v.push(0); } }
   if (!b._fluidWired) {
     b._fluidWired = true;
@@ -3900,7 +3914,9 @@ function fluidStart(b) {
     b.addEventListener("pointerleave", () => { lastX = null; });
     b.addEventListener("pointerdown", (e) => { const r = b.getBoundingClientRect(); fluidPoke((e.clientX - r.left) / r.width, 7); });
   }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { cancelAnimationFrame(f.raf); f.raf = 0; fluidDraw(); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cancelAnimationFrame(f.raf); f.raf = 0; f.level = state.leaseFrac == null ? 1 : state.leaseFrac; fluidDraw(); return;
+  }
   if (!f.raf) f.raf = requestAnimationFrame(fluidTick);
 }
 function fluidPoke(x, dv) {
@@ -3980,7 +3996,8 @@ function setStartBtnWaitingReg() {
   b.disabled = false;
   clearCollecting(b);
   b.classList.remove("primary", "danger"); b.classList.add("quiet");      // pausing is never red (positive framing)
-  b.textContent = i18("btn.pause", "Pause");
+  btnMorph(b, "waiting");
+  b.innerHTML = '<span class="btn-lbl">' + escapeHtml(i18("btn.pause", "Pause")) + '</span>';
   if ($("mineState")) $("mineState").textContent = (state.lastMs && state.lastMs.bonded_producing)
     ? i18("mine.savingsPlus", "Your savings are collecting — register this device to add the free lane and the dividend")
     : i18("mine.regToStart", "One step left: register this device to start collecting");
@@ -4007,7 +4024,8 @@ function setStartBtnIdle(label) {
   b.disabled = false;
   clearCollecting(b);
   b.classList.remove("danger", "quiet"); b.classList.add("primary");
-  b.textContent = label || i18("btn.startMining", "Start collecting");
+  btnMorph(b, "idle:" + (label || ""));
+  b.innerHTML = '<span class="btn-lbl">' + escapeHtml(label || i18("btn.startMining", "Start collecting")) + '</span>';
 }
 // Update the staged status banner. `html` is built only from our own constant strings plus
 // escapeHtml()'d dynamic values, so innerHTML is safe here. kind: "ok" | "warn" | undefined (info).
