@@ -1,5 +1,6 @@
 {
  "en": {
+  "dex.followX": "Follow @nadochain on X",
   "dex.loading": "Loading launches…",
   "dex.graduated": "Graduated · locked pool",
   "dex.opening": "Opening batch",
@@ -651,6 +652,7 @@
   "dex.apiPRefB": "Every endpoint, every method and every field:"
  },
  "cs": {
+  "dex.followX": "Sledovat @nadochain na X",
   "dex.loading": "Načítám uvedení…",
   "dex.graduated": "Absolvováno · uzamčený pool",
   "dex.opening": "Úvodní dávka",
@@ -1302,6 +1304,7 @@
   "dex.apiPRefB": "Každý endpoint, každá metoda a každé pole:"
  },
  "es": {
+  "dex.followX": "Sigue a @nadochain en X",
   "dex.loading": "Cargando lanzamientos…",
   "dex.graduated": "Graduado · pool bloqueado",
   "dex.opening": "Lote de apertura",
@@ -1953,6 +1956,7 @@
   "dex.apiPRefB": "Cada endpoint, cada método y cada campo:"
  },
  "pt": {
+  "dex.followX": "Seguir @nadochain no X",
   "dex.loading": "Carregando lançamentos…",
   "dex.graduated": "Graduada · pool bloqueado",
   "dex.opening": "Lote de abertura",
@@ -2604,6 +2608,7 @@
   "dex.apiPRefB": "Cada endpoint, cada método e cada campo:"
  },
  "fr": {
+  "dex.followX": "Suivre @nadochain sur X",
   "dex.loading": "Chargement des lancements…",
   "dex.graduated": "Diplômé · pool verrouillé",
   "dex.opening": "Lot d'ouverture",
@@ -3255,6 +3260,7 @@
   "dex.apiPRefB": "Chaque endpoint, chaque méthode et chaque champ :"
  },
  "de": {
+  "dex.followX": "@nadochain auf X folgen",
   "dex.loading": "Launches werden geladen…",
   "dex.graduated": "Graduiert · gesperrter Pool",
   "dex.opening": "Eröffnungsbatch",
@@ -3906,6 +3912,7 @@
   "dex.apiPRefB": "Jeder Endpunkt, jede Methode und jedes Feld:"
  },
  "it": {
+  "dex.followX": "Segui @nadochain su X",
   "dex.loading": "Caricamento dei lanci…",
   "dex.graduated": "Graduata · pool bloccato",
   "dex.opening": "Lotto di apertura",
@@ -4557,6 +4564,7 @@
   "dex.apiPRefB": "Ogni endpoint, ogni metodo e ogni campo:"
  },
  "ru": {
+  "dex.followX": "Подписаться на @nadochain в X",
   "dex.loading": "Загрузка запусков…",
   "dex.graduated": "Выпущена · заблокированный пул",
   "dex.opening": "Стартовый пакет",
@@ -5208,6 +5216,7 @@
   "dex.apiPRefB": "Каждый эндпоинт, каждый метод и каждое поле:"
  },
  "zh": {
+  "dex.followX": "在 X 上关注 @nadochain",
   "dex.loading": "正在加载发行…",
   "dex.graduated": "已毕业 · 锁定池",
   "dex.opening": "开盘批次",
@@ -5859,6 +5868,7 @@
   "dex.apiPRefB": "每个接口、每个方法和每个字段："
  },
  "ja": {
+  "dex.followX": "X で @nadochain をフォロー",
   "dex.loading": "ローンチを読み込み中…",
   "dex.graduated": "卒業済み · ロックされたプール",
   "dex.opening": "オープニングバッチ",
@@ -6510,6 +6520,7 @@
   "dex.apiPRefB": "すべてのエンドポイント、メソッド、フィールド："
  },
  "ko": {
+  "dex.followX": "X에서 @nadochain 팔로우",
   "dex.loading": "런치 불러오는 중…",
   "dex.graduated": "졸업 · 잠긴 풀",
   "dex.opening": "오프닝 배치",
@@ -7161,6 +7172,7 @@
   "dex.apiPRefB": "모든 엔드포인트, 메서드, 필드:"
  },
  "ar": {
+  "dex.followX": "تابع @nadochain على X",
   "dex.loading": "جارٍ تحميل الإطلاقات…",
   "dex.graduated": "متخرّجة · مجمّع مقفل",
   "dex.opening": "الدفعة الافتتاحية",
@@ -7812,6 +7824,7 @@
   "dex.apiPRefB": "كل واجهة وكل دالة وكل حقل:"
  },
  "hi": {
+  "dex.followX": "X पर @nadochain को फ़ॉलो करें",
   "dex.loading": "लॉन्च लोड हो रहे हैं…",
   "dex.graduated": "ग्रेजुएट · लॉक्ड पूल",
   "dex.opening": "ओपनिंग बैच",
@@ -8463,6 +8476,7 @@
   "dex.apiPRefB": "हर एंडपॉइंट, हर मेथड और हर फ़ील्ड:"
  },
  "tr": {
+  "dex.followX": "X'te @nadochain'i takip et",
   "dex.loading": "Lansmanlar yükleniyor…",
   "dex.graduated": "Mezun · kilitli havuz",
   "dex.opening": "Açılış partisi",
@@ -9114,6 +9128,7 @@
   "dex.apiPRefB": "Her uç nokta, her yöntem ve her alan:"
  },
  "id": {
+  "dex.followX": "Ikuti @nadochain di X",
   "dex.loading": "Memuat peluncuran…",
   "dex.graduated": "Lulus · pool terkunci",
   "dex.opening": "Batch pembukaan",
@@ -9765,6 +9780,7 @@
   "dex.apiPRefB": "Setiap endpoint, setiap metode, dan setiap kolom:"
  },
  "vi": {
+  "dex.followX": "Theo dõi @nadochain trên X",
   "dex.loading": "Đang tải các đợt ra mắt…",
   "dex.graduated": "Đã tốt nghiệp · pool bị khóa",
   "dex.opening": "Lô mở đầu",
@@ -10416,6 +10432,7 @@
   "dex.apiPRefB": "Mọi endpoint, mọi phương thức và mọi trường:"
  },
  "pl": {
+  "dex.followX": "Obserwuj @nadochain na X",
   "dex.loading": "Wczytywanie premier…",
   "dex.graduated": "Ukończony · zablokowana pula",
   "dex.opening": "Partia otwarcia",

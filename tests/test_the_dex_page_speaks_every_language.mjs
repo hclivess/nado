@@ -52,7 +52,8 @@ ok(!drift.length, "the code's English defaults are the table's English" + (drift
 
 // b. ---------------------------------------------------------------------------------------------------------------
 // The words a translator keeps as they are: the brand, the coin tickers, the chart range buttons.
-const KEEP = new Set(["NADO", "DEX", "BTC", "ETH", "SOL", "ALL", "1H", "1D", "1W", "24h"]);
+// (+ the footer's proper names, nadochain.com (its two words) and Discord: the shared footer of 3a6081ff — no language renames them)
+const KEEP = new Set(["NADO", "DEX", "BTC", "ETH", "SOL", "ALL", "1H", "1D", "1W", "24h", "nadochain", "com", "Discord"]);
 const body = html.slice(html.indexOf("<body"), html.lastIndexOf("</body>"));
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const stack = [];                                        // [{tag, tagged}] — tagged = it or an ancestor carries data-i18n*
