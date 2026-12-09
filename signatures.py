@@ -270,7 +270,7 @@ def _keypair_from_seed(seed: bytes):
 # other schemes come from native/pqsig (nado_pqsig.py), loaded on FIRST USE — a node that never meets a tagged tx never
 # maps the library, and at height 0 (or None) consensus refuses every tagged tx before it reaches verify(). Same key
 # model as ML-DSA-44: one 32-byte seed per account; the scheme's own expansion is in native/pqsig/src/lib.rs.
-_SCHEME_IDS = {"mldsa65": 1, "mldsa87": 2, "slhdsa128s": 3, "fndsa512": 4}
+_SCHEME_IDS = {"mldsa65": 1, "mldsa87": 2, "slhdsa128s": 3, "fndsa512": 4, "slhdsa128f": 5}
 # KNOWN ANSWERS: blake2b-128 of each scheme's public key for the seed 0x42*32. An address is a hash of the public key, so
 # a library whose keygen drifts would move every account of that scheme — refused at load instead. The browser pins the
 # same digests (tests/test_every_signature_scheme_derives_one_key_in_every_stack.mjs).
@@ -279,6 +279,7 @@ _SCHEME_KAT = {
     "mldsa87": "6d5d287e5f9c1c48a46bbbfc7f38713f",
     "slhdsa128s": "5d911449939d98b95dde5d7fc5fa03db",
     "fndsa512": "dbfffe3bfae2540e147818833cea21bf",
+    "slhdsa128f": "f1bc0717330ae862dd60779aae7a51aa",
 }
 _pqs = [None]
 _pqs_lock = threading.Lock()
@@ -377,27 +378,36 @@ def verify(signed, public_key, message, alg=None):
         return False
 
 
-def alg_of_key(public_key):
-    """The offered scheme a bare public key (hex) belongs to, from its length — every offered scheme's key has its own
-    size (protocol.SIG_SCHEME_SIZES; tests/test_every_offered_scheme_signs_for_every_surface.py pins that they differ),
-    so a stored key names its scheme with no field beside it. None for a key of no offered scheme. Pure."""
+def algs_of_key(public_key):
+    """Every offered scheme a bare public key (hex) can be of, from its length. Each scheme's key has its own size except
+    the two SLH-DSA sets (32 bytes each, protocol.py "SLH-DSA-SHA2-128f"): a 64-hex key is either. () for none. Pure."""
     import protocol as _P
     if not isinstance(public_key, str):
-        return None
+        return ()
     n = len(public_key)
-    for a in _P.SIG_SCHEMES_OFFERED:
-        if _P.SIG_SCHEME_SIZES[a][0] == n:
-            return a
-    return None
+    return tuple(a for a in _P.SIG_SCHEMES_OFFERED if _P.SIG_SCHEME_SIZES[a][0] == n)
+
+
+def alg_of_key(public_key, signed=None):
+    """The offered scheme a bare public key (hex) belongs to: the one its length allows, or — for an SLH-DSA key, whose
+    two sets share a key length — the one the SIGNATURE's length names (`signed`, hex; every scheme's signature has its
+    own size). None for a key of no offered scheme, or an SLH-DSA key with no signature to tell. Pure."""
+    import protocol as _P
+    algs = algs_of_key(public_key)
+    if len(algs) > 1:
+        algs = tuple(a for a in algs if isinstance(signed, str) and _P.SIG_SCHEME_SIZES[a][1] == len(signed))
+    return algs[0] if len(algs) == 1 else None
 
 
 def verify_with_key(signed, public_key, message):
-    """verify() under the scheme the KEY names (alg_of_key) — for every check made OFF a transaction against a key the
-    chain already holds: block signatures, slashing evidence, a peer's hash attestation, a message or forum login
-    (protocol.py "EVERY SCHEME FOR EVERY SURFACE"). A transaction itself is never verified this way: its `alg` rides in
-    its txid and is what verify() is given there, so no untagged transaction can pass under another scheme. A key of
-    no offered scheme is an invalid signature."""
-    alg = alg_of_key(public_key)
+    """verify() under the scheme the KEY names (alg_of_key; for an SLH-DSA key, the set its signature's length names) —
+    for every check made OFF a transaction against a key the chain already holds: block signatures, slashing evidence, a
+    peer's hash attestation, a message or forum login (protocol.py "EVERY SCHEME FOR EVERY SURFACE"). A transaction itself
+    is never verified this way: its `alg` rides in its txid and is what verify() is given there, so no untagged
+    transaction can pass under another scheme. A key of no offered scheme is an invalid signature. (Choosing the SLH-DSA
+    set by the signature's length cannot let one set pass for the other: a 128f signature verifies against a key only
+    under that key's own 128f hash-tree root — the key's binding, auth_ops._key_algs, is what names the account's set.)"""
+    alg = alg_of_key(public_key, signed)
     if alg is None:
         return False
     return verify(signed=signed, public_key=public_key, message=message, alg=None if alg == "mldsa44" else alg)

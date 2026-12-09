@@ -70,6 +70,13 @@ def t_commitments_are_recomputed():
     b = _block()
     root, count = BA.auth_commitments(b)
     check("auth_count equals the number of signing transactions", count == 3)
+    # EVERY OFFERED SCHEME HAS A LEAF KIND, never reused (the loopback walk of 2026-12-09: SLH-DSA-128f was offered with
+    # no kind, and every node's block build died on the first 128f duty with KeyError 'slhdsa128f')
+    import protocol as _P
+    check("every offered scheme but ML-DSA-44 has its own block-auth kind, none reused",
+          all(a in BA.KIND_SINGLE_BY_ALG for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT)
+          and len(set(BA.KIND_SINGLE_BY_ALG.values()) | {BA.KIND_SINGLE_MLDSA44, BA.KIND_MULTISIG_MLDSA44})
+          == len(BA.KIND_SINGLE_BY_ALG) + 2)
     # "auth_root is a field element" retired in G9: generation 28's rules — gen 29's root is a 256-bit BLAKE2s int
     check("auth_root is a 256-bit int", isinstance(root, int) and 0 <= root < 1 << 256)
     # changing ANY committed field changes the root

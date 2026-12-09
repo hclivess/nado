@@ -1191,10 +1191,11 @@ def verify_equivocation_proof(proof, judge_height=None) -> tuple:
         # the proof when the key was a rotated-in authenticator (it no longer derives the address), else the
         # address the key derives. Either way key_valid_at answers from auth_history, so a rotated-away
         # key's past double-signs stay slashable and a key can never be pinned on an account it never held.
-        from ops.auth_ops import key_valid_at, _key_alg
+        from ops.auth_ops import key_valid_at, key_alg_signed
         # (the address the key derives under ITS scheme from SIG_EVERYWHERE_HEIGHT, judged at the judging block — else a
-        # validator of another scheme could double-sign and never be convicted; ML-DSA-44 below the height, as before)
-        offender = proof.get("offender") or make_address(pk, alg=_key_alg(pk, judge_height))
+        # validator of another scheme could double-sign and never be convicted; ML-DSA-44 below the height, as before.
+        # An SLH-DSA key's set is the one its signatures were made in — their length names it, SLHDSA128F_HEIGHT)
+        offender = proof.get("offender") or make_address(pk, alg=key_alg_signed(pk, proof.get("signature_a"), judge_height))
         if not isinstance(offender, str) or not key_valid_at(pk, offender, bn, judge_height):
             return None
         return offender, bn

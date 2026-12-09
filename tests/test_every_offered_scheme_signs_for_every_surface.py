@@ -4,7 +4,9 @@
 Driven on the real tables (throwaway HOME) with real signatures from native/pqsig, under BOTH rule sets: PRE = the block
 before the gate (every identity surface is ML-DSA-44 only, exactly as before — history replays) and POST = the gate.
 
-  A. a stored key names its scheme: every offered scheme's public key has its own length (signatures.alg_of_key);
+  A. a stored key names its scheme: every offered scheme's public key has its own length but the two SLH-DSA sets' (32
+     bytes each, protocol.py "SLH-DSA-SHA2-128f"), and every scheme's signature has its own length, which names the set
+     (signatures.alg_of_key);
   B. admission (sig_scheme_check): a tagged register, bond, attest, commit, reveal, duty, msgkey and TPM tx is refused
      PRE and admitted POST; legacy_claim stays ML-DSA-44 only (a format-1 address is a slice of an ML-DSA-44 key);
   C. key_authorized — an account made with an SLH-DSA or ML-DSA-65 key: its key acts for it POST, not PRE; another key
@@ -67,10 +69,16 @@ K44, KSLH, K65 = generate_keydict(), generate_keydict(SLH), generate_keydict(M65
 OTHER_SLH = generate_keydict(SLH)
 
 # ---- A. a stored key names its scheme ---------------------------------------------------------------------------
-lens = {a: P.SIG_SCHEME_SIZES[a][0] for a in P.SIG_SCHEMES_OFFERED}
-check("A. every offered scheme's public key has its own length", len(set(lens.values())) == len(lens), lens)
-check("A. alg_of_key names each key's scheme", alg_of_key(K44["public_key"]) == "mldsa44" and alg_of_key(KSLH["public_key"]) == SLH
-      and alg_of_key(K65["public_key"]) == M65)
+lens = {a: P.SIG_SCHEME_SIZES[a][0] for a in P.SIG_SCHEMES_OFFERED if a != "slhdsa128f"}
+sigl = {a: P.SIG_SCHEME_SIZES[a][1] for a in P.SIG_SCHEMES_OFFERED}
+check("A. every offered scheme's public key has its own length but the SLH-DSA sets', and every signature its own length",
+      len(set(lens.values())) == len(lens) and P.SIG_SCHEME_SIZES["slhdsa128f"][0] == P.SIG_SCHEME_SIZES[SLH][0]
+      and len(set(sigl.values())) == len(sigl), (lens, sigl))
+check("A. alg_of_key names each key's scheme — an SLH-DSA key's set from its signature's length, none without one",
+      alg_of_key(K44["public_key"]) == "mldsa44" and alg_of_key(K65["public_key"]) == M65
+      and alg_of_key(KSLH["public_key"], "0" * P.SIG_SCHEME_SIZES[SLH][1]) == SLH
+      and alg_of_key(KSLH["public_key"], "0" * P.SIG_SCHEME_SIZES["slhdsa128f"][1]) == "slhdsa128f"
+      and alg_of_key(KSLH["public_key"]) is None)
 check("A. a key of no offered scheme names none (FN-DSA is built but not offered; garbage; not a string)",
       alg_of_key("ab" * (P.SIG_SCHEME_SIZES["fndsa512"][0] // 2)) is None and alg_of_key("abc") is None and alg_of_key(None) is None)
 
@@ -175,7 +183,9 @@ check("H. an attestation re-labelled with another scheme is no evidence",
 # ---- I. messaging -----------------------------------------------------------------------------------------------------
 base = P.SIG_SCHEME_SIZES["mldsa44"][0] + P.SIG_SCHEME_SIZES["mldsa44"][1]
 check("I. an envelope's cap grows by exactly what the sender's scheme carries beyond ML-DSA-44",
-      witness_extra(K44["public_key"]) == 0 and witness_extra(KSLH["public_key"]) == sum(P.SIG_SCHEME_SIZES[SLH][:2]) - base
+      witness_extra(K44["public_key"]) == 0
+      # (an SLH-DSA key may be of either set: room for the larger, 128f's, signature)
+      and witness_extra(KSLH["public_key"]) == max(sum(P.SIG_SCHEME_SIZES[a][:2]) for a in (SLH, "slhdsa128f")) - base
       and witness_extra(K65["public_key"]) == sum(P.SIG_SCHEME_SIZES[M65][:2]) - base and witness_extra("zz") == 0)
 msg = unhex("cd" * 32)
 s_slh = sign(KSLH["private_key"], msg, alg=SLH)

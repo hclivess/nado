@@ -2,7 +2,7 @@
 """Validators of EVERY offered signature scheme on one loopback testnet (protocol.py "EVERY SCHEME FOR EVERY SURFACE",
 issue #219; operator 2026-12-06: "test everything end to end").
 
-Node i's own key is of scheme ALGS[i] (SLH-DSA-128s, ML-DSA-65, ML-DSA-87, ML-DSA-44 by default): each is a genesis-bonded,
+Node i's own key is of scheme ALGS[i] (SLH-DSA-128f, SLH-DSA-128s, ML-DSA-65, ML-DSA-87, ML-DSA-44 by default): each is a genesis-bonded,
 registered validator that produces blocks, signs them, casts its duties (FFG attestation, RANDAO commit and reveal) and
 answers peers' hash-attestation probes with its own scheme's signature. Then, as users of those keys:
   - the SLH-DSA validator binds a HYBRID messaging key (ML-KEM-768 + X25519) and posts an envelope it signed with SLH-DSA,
@@ -34,7 +34,7 @@ from ops.block_ops import hash_attest_message                                # n
 import protocol as P                                                         # noqa: E402
 
 PORT = RT.PORT
-ALGS = (os.environ.get("NADO_EVERYSCHEME_ALGS") or "slhdsa128s,mldsa65,mldsa87,mldsa44").split(",")
+ALGS = (os.environ.get("NADO_EVERYSCHEME_ALGS") or "slhdsa128f,slhdsa128s,mldsa65,mldsa87,mldsa44").split(",")
 DUTY = ("duty", "attest", "commit", "reveal")
 fails = 0
 

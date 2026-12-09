@@ -13,7 +13,8 @@ Every account can sign with one of these schemes, all post-quantum and all final
 | **ML-DSA-44** (default) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for mining and messaging) |
 | ML-DSA-65 | FIPS 204 | 1,952 B | 3,309 B | x2 | NIST category 3 instead of 2 |
 | ML-DSA-87 | FIPS 204 | 2,592 B | 4,627 B | x2 | NIST category 5 |
-| SLH-DSA-SHA2-128s | FIPS 205 | 32 B | 7,856 B | x3 | hash-based: it survives a break of lattice cryptography, which ML-DSA does not |
+| SLH-DSA-SHA2-128s | FIPS 205 | 32 B | 7,856 B | x3 | hash-based: it survives a break of lattice cryptography, which ML-DSA does not — but signing takes ~8 s in the browser |
+| SLH-DSA-SHA2-128f | FIPS 205 | 32 B | 17,088 B | x7 | hash-based like 128s, signing in ~0.3 s; from `SLHDSA128F_HEIGHT` (see below) |
 
 **FN-DSA-512 (Falcon)** is built and tested (native/pqsig, id 4) but **not offered**. FIPS 206 is still a draft, and its
 key encodings, message pre-hashing and domain separation may change. The operator chose on 2026-10-25 to build the plugin
@@ -28,6 +29,52 @@ Turning it on means three things:
 In the wallet, **Main** (the account the wallet creates, which mines) is made with ML-DSA-44. A scheme is chosen when an
 account is added: **Account → + Add** opens a picker once the gate is live. The address keeps the scheme it was made
 with. The key that signs for it can be moved to another scheme at any time: see "Changing an account's scheme" below.
+
+## SLH-DSA-SHA2-128f, the fast hash-based set
+
+Status: **built 2026-12-09, live from `SLHDSA128F_HEIGHT` = 609480** (1 on the next generation). The operator asked for hash-based
+signatures by default after Starknet's announcement that its L1 will be "secured *only* by hash-based cryptography", and
+chose this route: *"Add SLH-DSA-128f first"*.
+
+**Why 128f and not 128s.** Both sets rest only on the hash function (SHA-256 here). They differ in time and size. Measured
+2026-12-09 in the wallet's own library (noble 0.2.0, on the relay's CPU):
+
+| | sign | verify | signature |
+|---|---|---|---|
+| SLH-DSA-128s | 7.8–8.5 s | 9 ms | 7,856 B |
+| SLH-DSA-128f | 0.28–0.34 s | 16 ms | 17,088 B |
+| ML-DSA-44 | 7 ms | — | 2,420 B |
+
+The wallet signs on the page's main thread, so a 128s signature freezes the page for its whole length, and a bonded
+validator seated on the duty committee signs a duty every epoch (6 minutes). 128f is the set a default can use. Its fee
+floor is x7: 17,088 bytes is 7.06 times ML-DSA-44's 2,420, the same rule that set 128s at x3 (3.25).
+
+**One key length, two schemes.** Both sets have 32-byte public keys, so a bare key no longer names one scheme. Every place
+that judged a scheme from a key's length now handles that:
+
+- **Binding a key to an account** (`auth_ops.key_authorized`, `key_valid_at`, `_key_algs`): a 32-byte key is tried under
+  each SLH-DSA set live at the height. The address commits to exactly one set, so at most one matches. An auth config
+  names its key `[alg, pubkey]`, so it matches one too.
+- **Verifying a signature off a transaction** (`signatures.verify_with_key`, `alg_of_key`): the signature's length names
+  the set, because every scheme's signature has its own size. This cannot let one set pass for the other: a 128f
+  signature verifies against a key only under that key's own 128f hash-tree root, and a 128s key's root is not one. The
+  cross-stack test signs with both sets from one seed and checks each refuses the other's signature.
+- **Slashing evidence** (`block_ops.verify_equivocation_proof`): the offender is the address the key derives under the
+  set its signatures were made in (`auth_ops.key_alg_signed`).
+- **Message size caps** (`message_pool.witness_extra`): a 32-byte key gets room for the larger, 128f, signature.
+- **The wallet's multisig fee estimate**: a member's SLH-DSA set is found from its address.
+
+A transaction is unaffected: it names its scheme in `alg`, which its txid hashes.
+
+**Keys.** The seed expands as 128s's does, under its own domain: `SHAKE256("NADO/sig/slh-dsa-sha2-128f/keygen" || seed)`.
+One seed therefore makes two different keys and addresses, one per set. native/pqsig id 5; signatures.py pins its
+known-answer key, and the browser derives the same one (tests/test_every_signature_scheme_derives_one_key_in_every_stack.py).
+The browser bundle adds the `slh_dsa_sha2_128f` export; the old recipe reproduced the shipped bundle byte for byte before it was rebuilt.
+
+**Below the height** the chain refuses `slhdsa128f` everywhere — a transaction's `alg`, a multisig entry, an auth key,
+an attestation — and a 32-byte key binds as 128s only, so history replays
+(tests/test_slh_dsa_128f_signs_from_its_gate_and_never_as_128s.py, both rule sets). The wallet offers it once its tip
+passes the height (`schemeLive`).
 
 ## Changing an account's scheme (#216)
 

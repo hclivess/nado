@@ -148,6 +148,24 @@ ML-KEM key with the X25519 key appended) is fee-exempt once per account — ever
 signer)`); the node verifies by the key (`signatures.verify_with_key`) and its size caps grow by what that scheme's key and
 signature carry beyond ML-DSA-44's, so an SLH-DSA account has the same room for its message.
 
+**Why the messaging key is not hash-based (2026-12-09).** Asked after Starknet's "secured *only* by hash-based
+cryptography": signatures can be hash-based (SLH-DSA), but a key exchange cannot. Agreeing a secret with someone you have
+never met needs public-key ENCRYPTION, and no practical public-key encryption is built from hash functions alone. Every
+standard KEM rests on a structured problem: lattices (ML-KEM), elliptic curves (X25519) or error-correcting codes
+(Classic McEliece, HQC). What protects a message here:
+
+- **two unrelated assumptions**: the hybrid secret falls only if BOTH ML-KEM-768 and X25519 fall;
+- **short exposure**: an envelope lives in the relay's TTL pool, not on chain, so harvest-now-decrypt-later needs someone
+  who recorded the pool while the message was in it;
+- **forward secrecy and break-in recovery** from the ratchet: a key stolen later cannot open messages already read.
+
+**The next step is a code-based third leg**, so a message would need lattices, curves AND codes broken at once. NIST chose
+HQC in March 2025; its standard is not final yet, and no audited JavaScript implementation is known to exist. Classic McEliece is
+older and unbroken, but its 261 KB public key cannot ride in an account record. HQC joins the hybrid (a new envelope
+version, a longer `kem_pub` accepted from a gate) once its FIPS standard is final and an implementation passes NIST's
+vectors in both the browser and the node — issue #222, not built ahead of the standard (the rule FN-DSA
+follows, doc/signature-schemes.md).
+
 ### 3.3 The wire envelope
 
 ```

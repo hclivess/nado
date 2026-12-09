@@ -44,14 +44,14 @@ DOMAIN_MSG_POW = "msg-pow-v1"
 # 16 KiB, so an account of that scheme could never send. Each cap grows by exactly what the sender's scheme carries
 # beyond ML-DSA-44's key + signature (signatures.alg_of_key), so the body room is the same for every scheme.
 def witness_extra(public_key) -> int:
-    from signatures import alg_of_key
+    from signatures import algs_of_key
     from protocol import SIG_SCHEME_SIZES
-    a = alg_of_key(public_key)
-    if a is None:
+    algs = algs_of_key(public_key)
+    if not algs:
         return 0
-    pk, sig, _ = SIG_SCHEME_SIZES[a]
+    # an SLH-DSA key may be of either set (both 32 bytes, protocol.py "SLH-DSA-SHA2-128f"): room for the larger signature
     base_pk, base_sig, _ = SIG_SCHEME_SIZES["mldsa44"]
-    return max(0, (pk + sig) - (base_pk + base_sig))
+    return max(0, max(SIG_SCHEME_SIZES[a][0] + SIG_SCHEME_SIZES[a][1] for a in algs) - (base_pk + base_sig))
 
 
 _ENVELOPE_FIELDS = ("v", "sender", "public_key", "tag", "hdr", "nonce", "ct", "ts", "pow", "sig")

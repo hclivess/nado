@@ -8,7 +8,7 @@ The wallet's own code is RUN: static/interface.js's scheme layer (schemeKeygen/S
 accountChildSeed, schemeFee, finalizeTransaction) extracted and evaluated under node with the vendored bundle
 (static/vendor/nado-crypto.js) — the files a browser loads. The node side is signatures.py over native/pqsig, with the
 generation 29's rules (SIG_SCHEMES_HEIGHT, inlined in G9: the rule holds from block 1). Pins:
-  - for ML-DSA-44/65/87 and SLH-DSA-128s, the browser's public key and address for a seed equal the node's, and the
+  - for ML-DSA-44/65/87 and SLH-DSA-128s/128f, the browser's public key and address for a seed equal the node's, and the
     known-answer digests signatures.py refuses a library without (_SCHEME_KAT) hold in the browser too;
   - a wallet-built transfer of every scheme validates in the node (tagged, fee lifted to the floor; ML-DSA-44 untagged),
     and a node signature verifies in the browser;
@@ -40,7 +40,8 @@ import signatures as S
 logger = logging.getLogger("sigstacks"); logger.addHandler(logging.NullHandler())
 fails = 0
 G = 29100
-SCHEMES = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s")
+SCHEMES = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f")
+P.SLHDSA128F_HEIGHT = G - 100      # judged above SLH-DSA-128f's gate (its own test pins both rule sets)
 SEED = "42" * 32
 
 
@@ -79,6 +80,7 @@ for a in SCHEMES:
     node_side[a] = kd
 create_account(node_side["mldsa65"]["address"], balance=10 ** 12)
 node_sig = S.sign(SEED, b"from-the-node", "slhdsa128s")
+node_sig_f = S.sign(SEED, b"from-the-node", "slhdsa128f")
 draft = lambda kd: {"sender": kd["address"], "recipient": PAYEE, "amount": 1000, "timestamp": 1, "data": "",
                     "nonce": "abcd", "max_block": G, "chain_id": P.CHAIN_ID, "public_key": kd["public_key"]}
 for a in SCHEMES:
@@ -86,7 +88,8 @@ for a in SCHEMES:
 
 helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"),
-    fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_NAMES ="),
+    fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_DST_SLH_F ="),
+    const_line("const SIG_NAMES ="), const_line("const SIG_SLH ="),
     fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeFee"),
     fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("createTxid"), fn_src("sigEverywhereLive"), fn_src("ml44OnlyKinds"),
     fn_src("finalizeTransaction"),
@@ -94,7 +97,7 @@ helpers = "\n".join([
 helpers = helpers + "\nconst __CUR__ = " + json.dumps(fn_src("currentFeeRaw", True)) + ";"
 js = r"""
 const C = await import(process.argv[2]);
-const { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, shake256 } = C;
+const { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, slh_dsa_sha2_128f, shake256 } = C;
 const IN = JSON.parse(process.argv[3]);
 const P = IN.P;
 const ADDR_PREFIX = P.ADDRESS_PREFIX, ADDR_BODY = P.ADDRESS_BODY, ADDR_CK = P.ADDRESS_CHECKSUM;
@@ -111,6 +114,11 @@ for (const a of IN.schemes) {
   out.tx[a] = finalizeTransaction(IN.drafts[a], kp, MIN_TX_FEE);
 }
 out.nodeSigOk = schemeVerify("slhdsa128s", hexToBytes(out.keys.slhdsa128s.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSig));
+out.nodeSigFOk = schemeVerify("slhdsa128f", hexToBytes(out.keys.slhdsa128f.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSigF));
+// one seed, two SLH-DSA sets: two keys (each set has its own keygen domain), and one set's signature never passes as the other's
+out.slhSetsDiffer = out.keys.slhdsa128s.pk !== out.keys.slhdsa128f.pk;
+out.crossSetRefused = !schemeVerify("slhdsa128s", hexToBytes(out.keys.slhdsa128s.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSigF))
+  && !schemeVerify("slhdsa128f", hexToBytes(out.keys.slhdsa128f.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSig));
 try { finalizeTransaction({ ...IN.drafts.mldsa65, recipient: "register" }, keypairFromPriv(IN.seed, "mldsa65"), 0); out.registerBuilt = true; }
 catch (e) { out.registerBuilt = false; out.registerErr = e.message; }
 const s48 = new Uint8Array(48).fill(5); slh_dsa_sha2_128s.keygen(s48);
@@ -120,12 +128,13 @@ out.slhWipesSeed = s48.subarray(0, 32).every((b) => b === 0) && s48[47] === 5;  
   const fee = (w) => new Function("state", "getRecommendedFee", "schemeFee", "schemeOf",
     __CUR__ + "\nreturn currentFeeRaw;")({ wallet: w, recommendedFee: MIN_TX_FEE }, async () => MIN_TX_FEE, schemeFee,
     (x) => (x && x.alg) || "mldsa44")();
-  out.feeShown = { slh: await fee({ alg: "slhdsa128s" }), ml44: await fee({}) };
+  out.feeShown = { slh: await fee({ alg: "slhdsa128s" }), slhf: await fee({ alg: "slhdsa128f" }), ml44: await fee({}) };
 }
 out.child44 = accountChildSeed(IN.seed, 1);
 out.child65 = accountChildSeed(IN.seed, 1, "mldsa65");
-console.log(JSON.stringify(out));
-process.exit(0);
+// exit only once the write has drained: with 128f's 17 KB signatures the line is ~60 KB, and process.exit() right after
+// console.log cut it off in a pipe (the pre-push run, 2026-12-09: "Unterminated string")
+process.stdout.write(JSON.stringify(out) + "\n", () => process.exit(0));
 """
 node = shutil.which("node")
 if not node:
@@ -135,7 +144,7 @@ script = os.path.join(os.environ["HOME"], "stacks.mjs")
 open(script, "w").write(js)
 pexp = {k: getattr(P, k) for k in ("ADDRESS_PREFIX", "ADDRESS_BODY", "ADDRESS_CHECKSUM", "DOMAIN_ADDRESS_V2", "MIN_TX_FEE",
                                    "SIG_SCHEME_SIZES", "SIG_ML44_ONLY_RECIPIENTS")}
-inp = {"seed": SEED, "schemes": list(SCHEMES), "P": pexp, "nodeSig": node_sig,
+inp = {"seed": SEED, "schemes": list(SCHEMES), "P": pexp, "nodeSig": node_sig, "nodeSigF": node_sig_f,
        "drafts": {a: draft(node_side[a]) for a in SCHEMES}}
 r = subprocess.run([node, script, os.path.join(ROOT, "static", "vendor", "nado-crypto.js"), json.dumps(inp)],
                    capture_output=True, text=True, timeout=600, cwd=ROOT)
@@ -163,11 +172,13 @@ if out:
         else:
             check(f"{a}: it names its scheme and pays the scheme's floor",
                   tx.get("alg") == a and tx["fee"] == P.MIN_TX_FEE * P.SIG_SCHEME_SIZES[a][2], (tx.get("alg"), tx.get("fee")))
-    check("a node SLH-DSA signature verifies in the browser", out["nodeSigOk"] is True)
+    check("a node SLH-DSA signature verifies in the browser, in both sets", out["nodeSigOk"] is True and out["nodeSigFOk"] is True)
+    check("one seed makes two different SLH-DSA keys (128s, 128f), and neither set's signature verifies as the other's",
+          out["slhSetsDiffer"] is True and out["crossSetRefused"] is True)
     check("the wallet refuses to build a register tx for an ML-DSA-65 account", out["registerBuilt"] is False and
           "ML-DSA-44" in out.get("registerErr", ""), out.get("registerErr"))
-    check("the fee Send shows and checks is the fee signed: 3 x MIN_TX_FEE for SLH-DSA, unchanged for ML-DSA-44",
-          out["feeShown"] == {"slh": 3 * P.MIN_TX_FEE, "ml44": P.MIN_TX_FEE}, out.get("feeShown"))
+    check("the fee Send shows and checks is the fee signed: 3 x MIN_TX_FEE for SLH-DSA-128s, 7 x for 128f, unchanged for ML-DSA-44",
+          out["feeShown"] == {"slh": 3 * P.MIN_TX_FEE, "slhf": 7 * P.MIN_TX_FEE, "ml44": P.MIN_TX_FEE}, out.get("feeShown"))
     check("noble's SLH-DSA keygen zeroes the secret part of the seed it is given (schemeKeygen must pass a copy)", out["slhWipesSeed"] is True)
     check("an ML-DSA-44 child account keeps the seed it always had",
           out["child44"] == blake2b_hash(["hd-account-v1", SEED, 1], size=32))

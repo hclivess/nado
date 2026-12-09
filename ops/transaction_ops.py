@@ -240,7 +240,7 @@ def verify_attestation_equivocation_proof(proof, judge_height=None):
             # the attestation's own scheme: its `alg` rides in its txid (a tagged attestation is valid from
             # SIG_EVERYWHERE_HEIGHT; key_valid_at above already bound this key to the sender under its scheme)
             _alg = tx.get("alg")
-            if _alg is not None and (_alg not in _P.SIG_SCHEMES_OFFERED or _alg == _P.SIG_DEFAULT):
+            if _alg is not None and (not _P.sig_scheme_live(_alg, judge_height) or _alg == _P.SIG_DEFAULT):
                 return None
             if not verify(signed=sig, public_key=pk, message=unhex(txid), alg=_alg):
                 return None
@@ -1999,8 +1999,9 @@ def sig_scheme_check(transaction, block_height):
     # genesis tip and a None height still refuse a tagged tx, as the gate did.
     assert block_height is not None and int(block_height) >= 1, \
         "signature schemes other than ML-DSA-44 are not active"
-    assert isinstance(alg, str) and alg in _P.SIG_SCHEMES_OFFERED and alg != _P.SIG_DEFAULT, \
-        f"alg must be one of {', '.join(a for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT)} (absent = {_P.SIG_DEFAULT})"
+    # (SLHDSA128F_HEIGHT: a scheme the chain knows but has not switched on yet is refused like an unknown one)
+    assert isinstance(alg, str) and _P.sig_scheme_live(alg, block_height) and alg != _P.SIG_DEFAULT, \
+        f"alg must be one of {', '.join(a for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT and _P.sig_scheme_live(a, block_height))} (absent = {_P.SIG_DEFAULT})"
     assert not isinstance(transaction.get("signature"), list) and transaction.get("multisig") is None, \
         "an entry-list or multisig signature is ML-DSA-44 only"
     assert recipient not in ml44_only, f"a {recipient} transaction is ML-DSA-44 only"
@@ -2069,8 +2070,8 @@ def excluded_witness_check(transaction, block_height):
                 assert isinstance(entry["member"], str) and validate_address(entry["member"], allow_reserved=False), \
                     "a signature entry's member must be a valid address"
             if "alg" in entry:
-                assert isinstance(entry["alg"], str) and entry["alg"] in _P.SIG_SCHEMES_OFFERED and entry["alg"] != _P.SIG_DEFAULT, \
-                    f"a signature entry's alg must be one of {', '.join(a for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT)} (absent = {_P.SIG_DEFAULT})"
+                assert isinstance(entry["alg"], str) and _P.sig_scheme_live(entry["alg"], block_height) and entry["alg"] != _P.SIG_DEFAULT, \
+                    f"a signature entry's alg must be one of {', '.join(a for a in _P.SIG_SCHEMES_OFFERED if a != _P.SIG_DEFAULT and _P.sig_scheme_live(a, block_height))} (absent = {_P.SIG_DEFAULT})"
             e_pk, e_sig, _ = _P.SIG_SCHEME_SIZES[entry.get("alg") or _P.SIG_DEFAULT]
             assert _canonical_hex(entry["signature"], e_sig), \
                 f"a signature entry's signature must be exactly {e_sig} lowercase hex characters"

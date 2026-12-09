@@ -90,6 +90,15 @@ for pat, why in [
 ]:
     ck(re.search(pat, blob) is None, f"no '{pat}' ({why})")
 ck("Start collecting" in index, "the landing page quotes the wallet's real button label")
+# THE POST-QUANTUM CLAIM IS EXACT (operator 2026-12-09, after Starknet's "secured *only* by hash-based cryptography"): it names
+# the lattice (FIPS 204) and hash-based (FIPS 205) families, and every piece of classical cryptography the code still uses —
+# the device makers' certificates and, while messaging pairs ML-KEM with X25519 (static/vendor/nado-crypto.js), X25519.
+uses_x25519 = "x25519" in read(ROOT, "static", "vendor", "nado-crypto.js")
+pq = {"en": re.search(r'<p data-i18n="feat\.pq\.p">([^<]*)</p>', index).group(1)}
+pq.update({L: T[L].get("feat.pq.p", "") for L in T})
+for lang, text in sorted(pq.items()):
+    ck("FIPS 204" in text and "FIPS 205" in text and "STARK" in text and (not uses_x25519 or "X25519" in text),
+       f"{lang} feat.pq.p names both signature families, the STARK proofs, and X25519 while messaging uses it")
 ALPHA = r"alfa|alpha|альфа|アルファ|알파|ألفا|अल्फ़ा|testnet|тестнет|テストネット|테스트넷|测试网|टेस्टनेट|test ağı"
 for lang in T:
     ck(not re.search(ALPHA, T[lang].get("foot.tag", ""), re.I), f"{lang} foot.tag does not call the network alpha/testnet")

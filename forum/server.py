@@ -413,9 +413,9 @@ async def sso_callback(request):
         from ops.auth_ops import key_authorized
         _ok = key_authorized(public_key, address)
     except Exception:
-        from signatures import alg_of_key
-        _a = alg_of_key(public_key)
-        _ok = proof_sender(public_key=public_key, sender=address, alg=None if _a in (None, "mldsa44") else _a)
+        from signatures import algs_of_key                # (an SLH-DSA key may be of either set: the address commits to one)
+        _ok = any(proof_sender(public_key=public_key, sender=address, alg=None if _a == "mldsa44" else _a)
+                  for _a in (algs_of_key(public_key) or ("mldsa44",)))
     if not _ok:
         return web.Response(text="address does not match public key", status=400)
     msg = challenge_message(address, ch["nonce"], ch["issued"])

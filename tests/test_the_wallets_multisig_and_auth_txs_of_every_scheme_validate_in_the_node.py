@@ -100,7 +100,7 @@ kv_ops.account_set_field(SACC["address"], "public_key", SACC["public_key"])
 
 helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"),
-    fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_NAMES ="),
+    fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_DST_SLH_F ="), const_line("const SIG_SLH ="), const_line("const SIG_NAMES ="),
     fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeOf"),
     fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("accountKeypair"), fn_src("createTxid"),
     const_line("const DOMAIN_HD_AUTH ="), fn_src("authAlg"), fn_src("authSignerKeypair"), fn_src("authKey"),
@@ -116,7 +116,7 @@ helpers = "\n".join([
 ])
 js = r"""
 const C = await import(process.argv[2]);
-const { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, shake256 } = C;
+const { blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, slh_dsa_sha2_128f, shake256 } = C;
 const IN = JSON.parse(process.argv[3]);
 const P = IN.P;
 const ADDR_PREFIX = P.ADDRESS_PREFIX, ADDR_BODY = P.ADDRESS_BODY, ADDR_CK = P.ADDRESS_CHECKSUM, CHAIN_ID = P.CHAIN_ID;

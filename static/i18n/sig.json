@@ -11,7 +11,8 @@
   "sig.noLib": "لا يمكن لهذه الصفحة التوقيع باستخدام {s} — أعد تحميلها.",
   "sig.note44": "الافتراضي. أصغر التواقيع، ويعمل في كل أجزاء المحفظة.",
   "sig.noteMl": "مستوى أمان أعلى من ML-DSA-44. الرسوم x{n}.",
-  "sig.noteSlh": "قائم على التجزئة: آمن حتى لو كُسرت المخططات الشبكية. تواقيع كبيرة — الرسوم x{n}.",
+  "sig.noteSlhF": "قائم على التجزئة: آمن حتى لو كُسرت أنظمة الشبكات. يوقّع في أقل من ثانية. أكبر التواقيع — الرسوم ×{n}.",
+  "sig.noteSlhS": "قائم على التجزئة: آمن حتى لو كُسرت أنظمة الشبكات. يستغرق التوقيع عدة ثوانٍ. الرسوم ×{n}.",
   "sig.now": "نظام التوقيع: {s}",
   "sig.pickBody2": "كل الأنظمة هنا مقاومة للحوسبة الكمومية. يحتفظ العنوان بالنظام الذي أُنشئ به؛ ويمكن نقل المفتاح الذي يوقّع عنه إلى نظام آخر لاحقًا (الأمان ← مفاتيح الحساب). لاستعادة هذا الحساب من عبارة الاسترداد، أضفه مجددًا بالنظام نفسه.",
   "sig.pickTitle": "مخطط التوقيع للحساب الجديد",
@@ -23,6 +24,7 @@
   "sig.switchTitle": "تغيير نظام التوقيع",
   "sig.switched": "يوقّع هذا الحساب الآن باستخدام {s} ✓ — وعنوانه لم يتغير.",
   "sig.tip": "يمكن لمحفظة واحدة أن تضم حسابات بأنظمة مختلفة: أبقِ الحساب الرئيسي على ML-DSA-44 للتعدين والمراسلة، وضع المدخرات طويلة الأجل على SLH-DSA الذي يصمد حتى لو كُسر تشفير الشبكات.",
+  "sig.tipAll2": "كل نظام يعدّن ويدّخر ويرسل الرسائل ويسجّل الدخول. يعتمد SLH-DSA على التجزئة: يصمد حتى لو كُسر تشفير الشبكات.",
   "sig.to": "سيوقّع باستخدام",
   "sig.whatAuth": "تدوير المفاتيح",
   "sig.whatForum": "تسجيل الدخول إلى المنتدى",
@@ -30,8 +32,7 @@
   "sig.whatMsg": "المراسلة",
   "sig.when": "يسري",
   "sig.whenNow": "فور دخول التغيير في كتلة (نحو دقيقة)",
-  "sig.whenProt": "فورًا بعبارة الاسترداد، أو بعد يوم من دونها",
-  "sig.tipAll": "كل نظام يعدّن ويدّخر ويرسل الرسائل ويسجّل الدخول. يعتمد SLH-DSA على التجزئة: يصمد حتى لو كُسر تشفير الشبكات، مقابل ثلاثة أضعاف الرسوم."
+  "sig.whenProt": "فورًا بعبارة الاسترداد، أو بعد يوم من دونها"
  },
  "cs": {
   "sig.from": "Nyní podepisuje",
@@ -45,7 +46,8 @@
   "sig.noLib": "Tato stránka neumí podepisovat pomocí {s} — načtěte ji znovu.",
   "sig.note44": "Výchozí. Nejmenší podpisy, funguje všude v peněžence.",
   "sig.noteMl": "Vyšší úroveň zabezpečení než ML-DSA-44. Poplatky x{n}.",
-  "sig.noteSlh": "Založené na hašování: bezpečné, i kdyby byla mřížková schémata prolomena. Velké podpisy — poplatky x{n}.",
+  "sig.noteSlhF": "Založené na hašování: bezpečné, i když budou mřížková schémata prolomena. Podepisuje za méně než sekundu. Největší podpisy — poplatky ×{n}.",
+  "sig.noteSlhS": "Založené na hašování: bezpečné, i když budou mřížková schémata prolomena. Podpis trvá několik sekund. Poplatky ×{n}.",
   "sig.now": "Podpisové schéma: {s}",
   "sig.pickBody2": "Všechna zde nabízená schémata jsou postkvantová. Adresa si ponechá schéma, se kterým vznikla; klíč, který za ni podepisuje, lze později převést na jiné schéma (Zabezpečení → Klíče účtu). Pro obnovení tohoto účtu z fráze pro obnovu jej přidejte znovu se stejným schématem.",
   "sig.pickTitle": "Podpisové schéma nového účtu",
@@ -57,6 +59,7 @@
   "sig.switchTitle": "Změna podpisového schématu",
   "sig.switched": "Tento účet nyní podepisuje pomocí {s} ✓ — jeho adresa se nemění.",
   "sig.tip": "Jedna peněženka může mít účty s různými schématy: hlavní účet nechte na ML-DSA-44 kvůli těžbě a zprávám a dlouhodobé úspory dejte na SLH-DSA, které přežije prolomení mřížkové kryptografie.",
+  "sig.tipAll2": "Každé schéma těží, spoří, posílá zprávy a přihlašuje se. SLH-DSA je založené na hašování: přežije prolomení mřížkové kryptografie.",
   "sig.to": "Bude podepisovat",
   "sig.whatAuth": "Rotace klíčů",
   "sig.whatForum": "Přihlášení do fóra",
@@ -64,8 +67,7 @@
   "sig.whatMsg": "Zprávy",
   "sig.when": "Platí",
   "sig.whenNow": "jakmile změna dorazí do bloku (asi minuta)",
-  "sig.whenProt": "ihned s frází pro obnovu, bez ní za den",
-  "sig.tipAll": "Každé schéma těží, spoří, posílá zprávy a přihlašuje se. SLH-DSA je založené na hašování: přežije prolomení mřížkové kryptografie, za trojnásobný poplatek."
+  "sig.whenProt": "ihned s frází pro obnovu, bez ní za den"
  },
  "de": {
   "sig.from": "Signiert jetzt mit",
@@ -79,7 +81,8 @@
   "sig.noLib": "Diese Seite kann nicht mit {s} signieren — bitte neu laden.",
   "sig.note44": "Standard. Kleinste Signaturen, funktioniert überall in der Wallet.",
   "sig.noteMl": "Höhere Sicherheitsstufe als ML-DSA-44. Gebühren x{n}.",
-  "sig.noteSlh": "Hash-basiert: sicher, selbst wenn Gitterverfahren gebrochen werden. Große Signaturen — Gebühren x{n}.",
+  "sig.noteSlhF": "Hashbasiert: sicher, selbst wenn Gitterverfahren gebrochen werden. Signiert in unter einer Sekunde. Größte Signaturen — Gebühren ×{n}.",
+  "sig.noteSlhS": "Hashbasiert: sicher, selbst wenn Gitterverfahren gebrochen werden. Das Signieren dauert mehrere Sekunden. Gebühren ×{n}.",
   "sig.now": "Signaturverfahren: {s}",
   "sig.pickBody2": "Alle Verfahren hier sind Post-Quanten-sicher. Die Adresse behält das Verfahren, mit dem sie erstellt wurde; der Schlüssel, der für sie signiert, kann später auf ein anderes Verfahren umgestellt werden (Sicherheit → Kontoschlüssel). Um dieses Konto aus deiner Wiederherstellungsphrase wiederherzustellen, füge es erneut mit demselben Verfahren hinzu.",
   "sig.pickTitle": "Signaturverfahren für das neue Konto",
@@ -91,6 +94,7 @@
   "sig.switchTitle": "Das Signaturverfahren ändern",
   "sig.switched": "Dieses Konto signiert jetzt mit {s} ✓ — seine Adresse bleibt gleich.",
   "sig.tip": "Eine Wallet kann Konten mit verschiedenen Verfahren enthalten: Lass das Hauptkonto für Mining und Nachrichten auf ML-DSA-44 und lege langfristige Ersparnisse auf SLH-DSA, das einen Bruch der Gitter-Kryptografie übersteht.",
+  "sig.tipAll2": "Jedes Schema schürft, spart, schreibt Nachrichten und meldet sich an. SLH-DSA beruht auf Hashfunktionen: Es übersteht einen Bruch der Gitterkryptografie.",
   "sig.to": "Wird signieren mit",
   "sig.whatAuth": "Schlüsselrotation",
   "sig.whatForum": "Forum-Anmeldung",
@@ -98,8 +102,7 @@
   "sig.whatMsg": "Nachrichten",
   "sig.when": "Wirksam",
   "sig.whenNow": "sobald die Änderung in einem Block ist (etwa eine Minute)",
-  "sig.whenProt": "sofort mit deiner Wiederherstellungsphrase, ohne sie nach einem Tag",
-  "sig.tipAll": "Jedes Schema schürft, spart, schreibt Nachrichten und meldet sich an. SLH-DSA beruht auf Hashfunktionen: Es übersteht einen Bruch der Gitterkryptografie, zur dreifachen Gebühr."
+  "sig.whenProt": "sofort mit deiner Wiederherstellungsphrase, ohne sie nach einem Tag"
  },
  "en": {
   "sig.from": "Signs with now",
@@ -113,7 +116,8 @@
   "sig.noLib": "This page cannot sign with {s} — reload it.",
   "sig.note44": "Default. Smallest signatures, works everywhere in the wallet.",
   "sig.noteMl": "Higher security level than ML-DSA-44. Fees x{n}.",
-  "sig.noteSlh": "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.",
+  "sig.noteSlhF": "Hash-based: safe even if lattice schemes are broken. Signs in under a second. Largest signatures — fees x{n}.",
+  "sig.noteSlhS": "Hash-based: safe even if lattice schemes are broken. Signing takes several seconds. Fees x{n}.",
   "sig.now": "Signature scheme: {s}",
   "sig.pickBody2": "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme.",
   "sig.pickTitle": "Signature scheme for the new account",
@@ -125,6 +129,7 @@
   "sig.switchTitle": "Change the signature scheme",
   "sig.switched": "This account now signs with {s} ✓ — its address is unchanged.",
   "sig.tip": "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.",
+  "sig.tipAll2": "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.",
   "sig.to": "Will sign with",
   "sig.whatAuth": "Key rotation",
   "sig.whatForum": "Forum sign-in",
@@ -132,8 +137,7 @@
   "sig.whatMsg": "Messaging",
   "sig.when": "Takes effect",
   "sig.whenNow": "as soon as the change lands (about a minute)",
-  "sig.whenProt": "at once with your recovery phrase, or in a day without it",
-  "sig.tipAll": "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee."
+  "sig.whenProt": "at once with your recovery phrase, or in a day without it"
  },
  "es": {
   "sig.from": "Firma ahora con",
@@ -147,7 +151,8 @@
   "sig.noLib": "Esta página no puede firmar con {s}: recárgala.",
   "sig.note44": "Predeterminado. Firmas más pequeñas; funciona en todo el monedero.",
   "sig.noteMl": "Nivel de seguridad superior a ML-DSA-44. Comisiones x{n}.",
-  "sig.noteSlh": "Basado en hash: seguro aunque se rompan los esquemas de retículos. Firmas grandes: comisiones x{n}.",
+  "sig.noteSlhF": "Basado en hashes: seguro aunque se rompan los esquemas de retículos. Firma en menos de un segundo. Las firmas más grandes — comisiones ×{n}.",
+  "sig.noteSlhS": "Basado en hashes: seguro aunque se rompan los esquemas de retículos. Firmar tarda varios segundos. Comisiones ×{n}.",
   "sig.now": "Esquema de firma: {s}",
   "sig.pickBody2": "Todos los esquemas aquí son poscuánticos. La dirección conserva el esquema con el que se crea; la clave que firma por ella puede pasarse a otro esquema más adelante (Seguridad → Claves de la cuenta). Para restaurar esta cuenta desde tu frase de recuperación, añádela de nuevo con el mismo esquema.",
   "sig.pickTitle": "Esquema de firma para la nueva cuenta",
@@ -159,6 +164,7 @@
   "sig.switchTitle": "Cambiar el esquema de firma",
   "sig.switched": "Esta cuenta ahora firma con {s} ✓ — su dirección no cambia.",
   "sig.tip": "Una billetera puede tener cuentas de esquemas distintos: deja la cuenta principal en ML-DSA-44 para minar y enviar mensajes, y pon los ahorros a largo plazo en SLH-DSA, que resiste una ruptura de la criptografía de retículos.",
+  "sig.tipAll2": "Todos los esquemas minan, ahorran, envían mensajes e inician sesión. SLH-DSA se basa en hashes: resiste la ruptura de la criptografía de retículos.",
   "sig.to": "Firmará con",
   "sig.whatAuth": "La rotación de claves",
   "sig.whatForum": "El inicio de sesión en el foro",
@@ -166,8 +172,7 @@
   "sig.whatMsg": "La mensajería",
   "sig.when": "Se aplica",
   "sig.whenNow": "en cuanto el cambio entre en un bloque (alrededor de un minuto)",
-  "sig.whenProt": "al instante con tu frase de recuperación, o en un día sin ella",
-  "sig.tipAll": "Todos los esquemas minan, ahorran, envían mensajes e inician sesión. SLH-DSA se basa en hashes: resiste la ruptura de la criptografía de retículos, con el triple de comisión."
+  "sig.whenProt": "al instante con tu frase de recuperación, o en un día sin ella"
  },
  "fr": {
   "sig.from": "Signe maintenant avec",
@@ -181,7 +186,8 @@
   "sig.noLib": "Cette page ne peut pas signer avec {s} — rechargez-la.",
   "sig.note44": "Par défaut. Signatures les plus petites, fonctionne partout dans le portefeuille.",
   "sig.noteMl": "Niveau de sécurité supérieur à ML-DSA-44. Frais x{n}.",
-  "sig.noteSlh": "Basé sur le hachage : sûr même si les schémas à réseaux euclidiens sont cassés. Grandes signatures — frais x{n}.",
+  "sig.noteSlhF": "Basé sur le hachage : sûr même si les schémas sur réseaux sont cassés. Signe en moins d'une seconde. Les plus grandes signatures — frais ×{n}.",
+  "sig.noteSlhS": "Basé sur le hachage : sûr même si les schémas sur réseaux sont cassés. La signature prend plusieurs secondes. Frais ×{n}.",
   "sig.now": "Schéma de signature : {s}",
   "sig.pickBody2": "Tous les schémas proposés ici sont post-quantiques. L'adresse garde le schéma avec lequel elle est créée ; la clé qui signe pour elle peut passer à un autre schéma plus tard (Sécurité → Clés du compte). Pour restaurer ce compte depuis votre phrase de récupération, ajoutez-le à nouveau avec le même schéma.",
   "sig.pickTitle": "Schéma de signature du nouveau compte",
@@ -193,6 +199,7 @@
   "sig.switchTitle": "Changer le schéma de signature",
   "sig.switched": "Ce compte signe maintenant avec {s} ✓ — son adresse ne change pas.",
   "sig.tip": "Un portefeuille peut contenir des comptes de schémas différents : gardez le compte principal en ML-DSA-44 pour le minage et la messagerie, et placez l'épargne à long terme en SLH-DSA, qui résiste à une cassure de la cryptographie sur réseaux.",
+  "sig.tipAll2": "Chaque schéma mine, épargne, envoie des messages et se connecte. SLH-DSA repose sur le hachage : il résiste à une rupture de la cryptographie sur réseaux euclidiens.",
   "sig.to": "Signera avec",
   "sig.whatAuth": "La rotation des clés",
   "sig.whatForum": "La connexion au forum",
@@ -200,8 +207,7 @@
   "sig.whatMsg": "La messagerie",
   "sig.when": "Prend effet",
   "sig.whenNow": "dès que le changement entre dans un bloc (environ une minute)",
-  "sig.whenProt": "immédiatement avec votre phrase de récupération, ou dans un jour sans elle",
-  "sig.tipAll": "Chaque schéma mine, épargne, envoie des messages et se connecte. SLH-DSA repose sur le hachage : il résiste à une rupture de la cryptographie sur réseaux euclidiens, pour trois fois les frais."
+  "sig.whenProt": "immédiatement avec votre phrase de récupération, ou dans un jour sans elle"
  },
  "hi": {
   "sig.from": "अभी हस्ताक्षर करती है",
@@ -215,7 +221,8 @@
   "sig.noLib": "यह पेज {s} से हस्ताक्षर नहीं कर सकता — इसे दोबारा लोड करें।",
   "sig.note44": "डिफ़ॉल्ट। सबसे छोटे हस्ताक्षर, वॉलेट में हर जगह काम करता है।",
   "sig.noteMl": "ML-DSA-44 से ऊँचा सुरक्षा स्तर। शुल्क x{n}।",
-  "sig.noteSlh": "हैश-आधारित: लैटिस योजनाएँ टूटने पर भी सुरक्षित। बड़े हस्ताक्षर — शुल्क x{n}।",
+  "sig.noteSlhF": "हैश-आधारित: लैटिस योजनाएँ टूटने पर भी सुरक्षित। एक सेकंड से कम में हस्ताक्षर करता है। सबसे बड़े हस्ताक्षर — शुल्क ×{n}।",
+  "sig.noteSlhS": "हैश-आधारित: लैटिस योजनाएँ टूटने पर भी सुरक्षित। हस्ताक्षर में कई सेकंड लगते हैं। शुल्क ×{n}।",
   "sig.now": "हस्ताक्षर योजना: {s}",
   "sig.pickBody2": "यहाँ की हर योजना पोस्ट-क्वांटम है। पता उसी योजना को रखता है जिससे वह बना; उसके लिए हस्ताक्षर करने वाली कुंजी बाद में दूसरी योजना पर ले जाई जा सकती है (सुरक्षा → खाता कुंजियाँ)। रिकवरी वाक्यांश से इस खाते को पुनर्स्थापित करने के लिए, इसे उसी योजना के साथ फिर से जोड़ें।",
   "sig.pickTitle": "नए खाते के लिए हस्ताक्षर योजना",
@@ -227,6 +234,7 @@
   "sig.switchTitle": "हस्ताक्षर योजना बदलना",
   "sig.switched": "यह खाता अब {s} से हस्ताक्षर करता है ✓ — इसका पता नहीं बदला।",
   "sig.tip": "एक वॉलेट में अलग-अलग योजनाओं के खाते रह सकते हैं: माइनिंग और संदेशों के लिए मुख्य खाते को ML-DSA-44 पर रखें, और लंबी अवधि की बचत SLH-DSA पर रखें, जो लैटिस क्रिप्टोग्राफी के टूटने पर भी सुरक्षित रहता है।",
+  "sig.tipAll2": "हर योजना माइनिंग, बचत, संदेश और साइन-इन कर सकती है। SLH-DSA हैश-आधारित है: लैटिस क्रिप्टोग्राफ़ी टूटने पर भी सुरक्षित रहती है।",
   "sig.to": "हस्ताक्षर करेगी",
   "sig.whatAuth": "कुंजी रोटेशन",
   "sig.whatForum": "फ़ोरम साइन-इन",
@@ -234,8 +242,7 @@
   "sig.whatMsg": "मैसेजिंग",
   "sig.when": "लागू होगा",
   "sig.whenNow": "जैसे ही बदलाव ब्लॉक में आए (लगभग एक मिनट)",
-  "sig.whenProt": "रिकवरी वाक्यांश के साथ तुरंत, उसके बिना एक दिन में",
-  "sig.tipAll": "हर योजना माइनिंग, बचत, संदेश और साइन-इन कर सकती है। SLH-DSA हैश-आधारित है: लैटिस क्रिप्टोग्राफ़ी टूटने पर भी सुरक्षित रहती है, तीन गुना शुल्क पर।"
+  "sig.whenProt": "रिकवरी वाक्यांश के साथ तुरंत, उसके बिना एक दिन में"
  },
  "id": {
   "sig.from": "Menandatangani sekarang dengan",
@@ -249,7 +256,8 @@
   "sig.noLib": "Halaman ini tidak bisa menandatangani dengan {s} — muat ulang halaman.",
   "sig.note44": "Bawaan. Tanda tangan terkecil, berfungsi di semua bagian dompet.",
   "sig.noteMl": "Tingkat keamanan lebih tinggi daripada ML-DSA-44. Biaya x{n}.",
-  "sig.noteSlh": "Berbasis hash: tetap aman meski skema lattice dibobol. Tanda tangan besar — biaya x{n}.",
+  "sig.noteSlhF": "Berbasis hash: aman meski skema kisi dibobol. Menandatangani dalam kurang dari satu detik. Tanda tangan terbesar — biaya ×{n}.",
+  "sig.noteSlhS": "Berbasis hash: aman meski skema kisi dibobol. Penandatanganan butuh beberapa detik. Biaya ×{n}.",
   "sig.now": "Skema tanda tangan: {s}",
   "sig.pickBody2": "Semua skema di sini tahan kuantum. Alamat mempertahankan skema saat dibuat; kunci yang menandatanganinya bisa dipindahkan ke skema lain nanti (Keamanan → Kunci akun). Untuk memulihkan akun ini dari frasa pemulihan, tambahkan lagi dengan skema yang sama.",
   "sig.pickTitle": "Skema tanda tangan untuk akun baru",
@@ -261,6 +269,7 @@
   "sig.switchTitle": "Mengganti skema tanda tangan",
   "sig.switched": "Akun ini sekarang menandatangani dengan {s} ✓ — alamatnya tidak berubah.",
   "sig.tip": "Satu dompet bisa berisi akun dengan skema berbeda: biarkan akun Utama pada ML-DSA-44 untuk menambang dan berkirim pesan, dan simpan tabungan jangka panjang pada SLH-DSA, yang tetap aman meski kriptografi lattice dipecahkan.",
+  "sig.tipAll2": "Setiap skema bisa menambang, menabung, mengirim pesan, dan masuk. SLH-DSA berbasis hash: tetap aman meski kriptografi kisi dibobol.",
   "sig.to": "Akan menandatangani dengan",
   "sig.whatAuth": "Rotasi kunci",
   "sig.whatForum": "Masuk forum",
@@ -268,8 +277,7 @@
   "sig.whatMsg": "Pesan",
   "sig.when": "Berlaku",
   "sig.whenNow": "segera setelah perubahan masuk ke blok (sekitar satu menit)",
-  "sig.whenProt": "langsung dengan frasa pemulihan Anda, atau dalam sehari tanpanya",
-  "sig.tipAll": "Setiap skema bisa menambang, menabung, mengirim pesan, dan masuk. SLH-DSA berbasis hash: tetap aman meski kriptografi kisi dibobol, dengan biaya tiga kali lipat."
+  "sig.whenProt": "langsung dengan frasa pemulihan Anda, atau dalam sehari tanpanya"
  },
  "it": {
   "sig.from": "Firma ora con",
@@ -283,7 +291,8 @@
   "sig.noLib": "Questa pagina non può firmare con {s}: ricaricala.",
   "sig.note44": "Predefinito. Firme più piccole, funziona ovunque nel wallet.",
   "sig.noteMl": "Livello di sicurezza superiore a ML-DSA-44. Commissioni x{n}.",
-  "sig.noteSlh": "Basato su hash: sicuro anche se gli schemi a reticolo venissero violati. Firme grandi: commissioni x{n}.",
+  "sig.noteSlhF": "Basato su hash: sicuro anche se gli schemi a reticoli venissero violati. Firma in meno di un secondo. Le firme più grandi — commissioni ×{n}.",
+  "sig.noteSlhS": "Basato su hash: sicuro anche se gli schemi a reticoli venissero violati. La firma richiede diversi secondi. Commissioni ×{n}.",
   "sig.now": "Schema di firma: {s}",
   "sig.pickBody2": "Tutti gli schemi qui sono post-quantistici. L'indirizzo mantiene lo schema con cui è creato; la chiave che firma per esso può essere spostata su un altro schema in seguito (Sicurezza → Chiavi del conto). Per ripristinare questo conto dalla frase di recupero, aggiungilo di nuovo con lo stesso schema.",
   "sig.pickTitle": "Schema di firma per il nuovo account",
@@ -295,6 +304,7 @@
   "sig.switchTitle": "Cambia lo schema di firma",
   "sig.switched": "Questo conto ora firma con {s} ✓ — il suo indirizzo non cambia.",
   "sig.tip": "Un portafoglio può contenere conti con schemi diversi: tieni il conto principale su ML-DSA-44 per il mining e i messaggi, e metti i risparmi a lungo termine su SLH-DSA, che resiste a una rottura della crittografia a reticoli.",
+  "sig.tipAll2": "Ogni schema mina, risparmia, invia messaggi e accede. SLH-DSA è basato su hash: resiste a una rottura della crittografia a reticoli.",
   "sig.to": "Firmerà con",
   "sig.whatAuth": "La rotazione delle chiavi",
   "sig.whatForum": "L'accesso al forum",
@@ -302,8 +312,7 @@
   "sig.whatMsg": "La messaggistica",
   "sig.when": "Ha effetto",
   "sig.whenNow": "appena la modifica entra in un blocco (circa un minuto)",
-  "sig.whenProt": "subito con la tua frase di recupero, o tra un giorno senza",
-  "sig.tipAll": "Ogni schema mina, risparmia, invia messaggi e accede. SLH-DSA è basato su hash: resiste a una rottura della crittografia a reticoli, al triplo della commissione."
+  "sig.whenProt": "subito con la tua frase di recupero, o tra un giorno senza"
  },
  "ja": {
   "sig.from": "現在の署名方式",
@@ -317,7 +326,8 @@
   "sig.noLib": "このページは {s} で署名できません。再読み込みしてください。",
   "sig.note44": "デフォルト。署名が最小で、ウォレットのすべての機能で使えます。",
   "sig.noteMl": "ML-DSA-44 より高いセキュリティレベル。手数料 x{n}。",
-  "sig.noteSlh": "ハッシュベース：格子暗号が破られても安全です。署名が大きいため手数料は x{n}。",
+  "sig.noteSlhF": "ハッシュベース：格子方式が破られても安全です。1秒未満で署名します。署名は最大 — 手数料 ×{n}。",
+  "sig.noteSlhS": "ハッシュベース：格子方式が破られても安全です。署名に数秒かかります。手数料 ×{n}。",
   "sig.now": "署名方式：{s}",
   "sig.pickBody2": "ここにある方式はすべて耐量子です。アドレスは作成時の方式のままですが、署名する鍵は後から別の方式に移せます（セキュリティ → アカウントの鍵）。リカバリーフレーズからこのアカウントを復元するには、同じ方式でもう一度追加してください。",
   "sig.pickTitle": "新しいアカウントの署名方式",
@@ -329,6 +339,7 @@
   "sig.switchTitle": "署名方式の変更",
   "sig.switched": "このアカウントは {s} で署名するようになりました ✓ — アドレスは変わりません。",
   "sig.tip": "1つのウォレットに異なる方式のアカウントを持てます。メインはマイニングとメッセージのため ML-DSA-44 のままにし、長期の貯蓄は格子暗号が破られても安全な SLH-DSA に置きましょう。",
+  "sig.tipAll2": "どの方式でもマイニング、預け入れ、メッセージ、サインインができます。SLH-DSA はハッシュベースで、格子暗号が破られても安全です。",
   "sig.to": "新しい署名方式",
   "sig.whatAuth": "鍵のローテーション",
   "sig.whatForum": "フォーラムへのサインイン",
@@ -336,8 +347,7 @@
   "sig.whatMsg": "メッセージ",
   "sig.when": "反映",
   "sig.whenNow": "変更がブロックに入りしだい（約1分）",
-  "sig.whenProt": "リカバリーフレーズがあれば即時、なければ1日後",
-  "sig.tipAll": "どの方式でもマイニング、預け入れ、メッセージ、サインインができます。SLH-DSA はハッシュベースで、格子暗号が破られても安全です。手数料は3倍です。"
+  "sig.whenProt": "リカバリーフレーズがあれば即時、なければ1日後"
  },
  "ko": {
   "sig.from": "현재 서명 방식",
@@ -351,7 +361,8 @@
   "sig.noLib": "이 페이지는 {s}(으)로 서명할 수 없습니다. 새로고침하세요.",
   "sig.note44": "기본값. 가장 작은 서명, 지갑의 모든 기능에서 사용 가능.",
   "sig.noteMl": "ML-DSA-44보다 높은 보안 수준. 수수료 x{n}.",
-  "sig.noteSlh": "해시 기반: 격자 방식이 깨져도 안전합니다. 서명이 커서 수수료 x{n}.",
+  "sig.noteSlhF": "해시 기반: 격자 방식이 깨져도 안전합니다. 1초 안에 서명합니다. 서명이 가장 큼 — 수수료 ×{n}.",
+  "sig.noteSlhS": "해시 기반: 격자 방식이 깨져도 안전합니다. 서명에 몇 초가 걸립니다. 수수료 ×{n}.",
   "sig.now": "서명 방식: {s}",
   "sig.pickBody2": "여기 있는 방식은 모두 양자 내성입니다. 주소는 만들 때의 방식을 유지하지만, 서명하는 키는 나중에 다른 방식으로 옮길 수 있습니다(보안 → 계정 키). 복구 문구로 이 계정을 복원하려면 같은 방식으로 다시 추가하세요.",
   "sig.pickTitle": "새 계정의 서명 방식",
@@ -363,6 +374,7 @@
   "sig.switchTitle": "서명 방식 변경",
   "sig.switched": "이 계정은 이제 {s}(으)로 서명합니다 ✓ — 주소는 그대로입니다.",
   "sig.tip": "하나의 지갑에 서로 다른 방식의 계정을 둘 수 있습니다: 메인 계정은 채굴과 메시지를 위해 ML-DSA-44로 두고, 장기 저축은 격자 암호가 깨져도 안전한 SLH-DSA에 두세요.",
+  "sig.tipAll2": "모든 방식으로 채굴, 저축, 메시지, 로그인이 가능합니다. SLH-DSA는 해시 기반이라 격자 암호가 깨져도 안전합니다.",
   "sig.to": "변경 후 서명 방식",
   "sig.whatAuth": "키 교체",
   "sig.whatForum": "포럼 로그인",
@@ -370,8 +382,7 @@
   "sig.whatMsg": "메시지",
   "sig.when": "적용 시점",
   "sig.whenNow": "변경이 블록에 들어가는 즉시(약 1분)",
-  "sig.whenProt": "복구 문구가 있으면 즉시, 없으면 하루 뒤",
-  "sig.tipAll": "모든 방식으로 채굴, 저축, 메시지, 로그인이 가능합니다. SLH-DSA는 해시 기반이라 격자 암호가 깨져도 안전하며, 수수료는 3배입니다."
+  "sig.whenProt": "복구 문구가 있으면 즉시, 없으면 하루 뒤"
  },
  "pl": {
   "sig.from": "Podpisuje teraz",
@@ -385,7 +396,8 @@
   "sig.noLib": "Ta strona nie może podpisywać schematem {s} — odśwież ją.",
   "sig.note44": "Domyślny. Najmniejsze podpisy, działa wszędzie w portfelu.",
   "sig.noteMl": "Wyższy poziom bezpieczeństwa niż ML-DSA-44. Opłaty x{n}.",
-  "sig.noteSlh": "Oparty na haszach: bezpieczny nawet wtedy, gdy schematy kratowe zostaną złamane. Duże podpisy — opłaty x{n}.",
+  "sig.noteSlhF": "Oparte na haszowaniu: bezpieczne, nawet gdy schematy kratowe zostaną złamane. Podpisuje w mniej niż sekundę. Największe podpisy — opłaty ×{n}.",
+  "sig.noteSlhS": "Oparte na haszowaniu: bezpieczne, nawet gdy schematy kratowe zostaną złamane. Podpisywanie trwa kilka sekund. Opłaty ×{n}.",
   "sig.now": "Schemat podpisu: {s}",
   "sig.pickBody2": "Wszystkie schematy tutaj są postkwantowe. Adres zachowuje schemat, z którym został utworzony; klucz podpisujący za niego można później przenieść na inny schemat (Bezpieczeństwo → Klucze konta). Aby przywrócić to konto z frazy odzyskiwania, dodaj je ponownie z tym samym schematem.",
   "sig.pickTitle": "Schemat podpisu dla nowego konta",
@@ -397,6 +409,7 @@
   "sig.switchTitle": "Zmiana schematu podpisu",
   "sig.switched": "To konto podpisuje teraz schematem {s} ✓ — jego adres się nie zmienia.",
   "sig.tip": "Jeden portfel może mieć konta o różnych schematach: konto główne zostaw na ML-DSA-44 do kopania i wiadomości, a długoterminowe oszczędności trzymaj na SLH-DSA, który przetrwa złamanie kryptografii kratowej.",
+  "sig.tipAll2": "Każdy schemat kopie, oszczędza, wysyła wiadomości i loguje się. SLH-DSA opiera się na haszowaniu: przetrwa złamanie kryptografii kratowej.",
   "sig.to": "Będzie podpisywać",
   "sig.whatAuth": "Zmiana klucza",
   "sig.whatForum": "Logowanie do forum",
@@ -404,8 +417,7 @@
   "sig.whatMsg": "Wiadomości",
   "sig.when": "Wchodzi w życie",
   "sig.whenNow": "gdy tylko zmiana trafi do bloku (około minuty)",
-  "sig.whenProt": "od razu z frazą odzyskiwania albo po dniu bez niej",
-  "sig.tipAll": "Każdy schemat kopie, oszczędza, wysyła wiadomości i loguje się. SLH-DSA opiera się na haszowaniu: przetrwa złamanie kryptografii kratowej, za trzykrotną opłatę."
+  "sig.whenProt": "od razu z frazą odzyskiwania albo po dniu bez niej"
  },
  "pt": {
   "sig.from": "Assina agora com",
@@ -419,7 +431,8 @@
   "sig.noLib": "Esta página não consegue assinar com {s} — recarregue-a.",
   "sig.note44": "Padrão. Assinaturas menores, funciona em toda a carteira.",
   "sig.noteMl": "Nível de segurança superior ao ML-DSA-44. Taxas x{n}.",
-  "sig.noteSlh": "Baseado em hash: seguro mesmo que os esquemas de reticulados sejam quebrados. Assinaturas grandes — taxas x{n}.",
+  "sig.noteSlhF": "Baseado em hashes: seguro mesmo que os esquemas de reticulados sejam quebrados. Assina em menos de um segundo. As maiores assinaturas — taxas ×{n}.",
+  "sig.noteSlhS": "Baseado em hashes: seguro mesmo que os esquemas de reticulados sejam quebrados. Assinar demora vários segundos. Taxas ×{n}.",
   "sig.now": "Esquema de assinatura: {s}",
   "sig.pickBody2": "Todos os esquemas aqui são pós-quânticos. O endereço mantém o esquema com que é criado; a chave que assina por ele pode ser passada para outro esquema mais tarde (Segurança → Chaves da conta). Para restaurar esta conta com sua frase de recuperação, adicione-a de novo com o mesmo esquema.",
   "sig.pickTitle": "Esquema de assinatura da nova conta",
@@ -431,6 +444,7 @@
   "sig.switchTitle": "Mudar o esquema de assinatura",
   "sig.switched": "Esta conta agora assina com {s} ✓ — o endereço não muda.",
   "sig.tip": "Uma carteira pode ter contas de esquemas diferentes: deixe a conta principal em ML-DSA-44 para minerar e enviar mensagens, e ponha a poupança de longo prazo em SLH-DSA, que resiste a uma quebra da criptografia de reticulados.",
+  "sig.tipAll2": "Todos os esquemas mineram, poupam, enviam mensagens e iniciam sessão. O SLH-DSA baseia-se em hashes: resiste à quebra da criptografia de reticulados.",
   "sig.to": "Vai assinar com",
   "sig.whatAuth": "A rotação de chaves",
   "sig.whatForum": "O login no fórum",
@@ -438,8 +452,7 @@
   "sig.whatMsg": "As mensagens",
   "sig.when": "Entra em vigor",
   "sig.whenNow": "assim que a mudança entrar num bloco (cerca de um minuto)",
-  "sig.whenProt": "de imediato com sua frase de recuperação, ou em um dia sem ela",
-  "sig.tipAll": "Todos os esquemas mineram, poupam, enviam mensagens e iniciam sessão. O SLH-DSA baseia-se em hashes: resiste à quebra da criptografia de reticulados, pelo triplo da taxa."
+  "sig.whenProt": "de imediato com sua frase de recuperação, ou em um dia sem ela"
  },
  "ru": {
   "sig.from": "Подписывает сейчас",
@@ -453,7 +466,8 @@
   "sig.noLib": "Эта страница не может подписывать с помощью {s} — перезагрузите её.",
   "sig.note44": "По умолчанию. Самые короткие подписи, работает во всём кошельке.",
   "sig.noteMl": "Более высокий уровень безопасности, чем у ML-DSA-44. Комиссии x{n}.",
-  "sig.noteSlh": "На основе хешей: безопасна, даже если решёточные схемы будут взломаны. Большие подписи — комиссии x{n}.",
+  "sig.noteSlhF": "На основе хешей: безопасна, даже если решёточные схемы взломают. Подписывает меньше чем за секунду. Самые большие подписи — комиссия ×{n}.",
+  "sig.noteSlhS": "На основе хешей: безопасна, даже если решёточные схемы взломают. Подпись занимает несколько секунд. Комиссия ×{n}.",
   "sig.now": "Схема подписи: {s}",
   "sig.pickBody2": "Все схемы здесь постквантовые. Адрес сохраняет схему, с которой создан; ключ, подписывающий за него, можно позже перевести на другую схему (Безопасность → Ключи счёта). Чтобы восстановить этот счёт по фразе восстановления, добавьте его снова с той же схемой.",
   "sig.pickTitle": "Схема подписи для нового аккаунта",
@@ -465,6 +479,7 @@
   "sig.switchTitle": "Смена схемы подписи",
   "sig.switched": "Этот счёт теперь подписывает схемой {s} ✓ — его адрес не меняется.",
   "sig.tip": "Один кошелёк может хранить счета с разными схемами: оставьте основной счёт на ML-DSA-44 для майнинга и сообщений, а долгосрочные сбережения держите на SLH-DSA, который выдержит взлом решёточной криптографии.",
+  "sig.tipAll2": "Любая схема майнит, копит, отправляет сообщения и входит в форум. SLH-DSA основана на хешах: она выдержит взлом решёточной криптографии.",
   "sig.to": "Будет подписывать",
   "sig.whatAuth": "Смена ключей",
   "sig.whatForum": "Вход на форум",
@@ -472,8 +487,7 @@
   "sig.whatMsg": "Сообщения",
   "sig.when": "Вступает в силу",
   "sig.whenNow": "как только изменение попадёт в блок (около минуты)",
-  "sig.whenProt": "сразу с фразой восстановления или через день без неё",
-  "sig.tipAll": "Любая схема майнит, копит, отправляет сообщения и входит в форум. SLH-DSA основана на хешах: она выдержит взлом решёточной криптографии, за тройную комиссию."
+  "sig.whenProt": "сразу с фразой восстановления или через день без неё"
  },
  "tr": {
   "sig.from": "Şu an imzaladığı şema",
@@ -487,7 +501,8 @@
   "sig.noLib": "Bu sayfa {s} ile imzalayamıyor — sayfayı yeniden yükleyin.",
   "sig.note44": "Varsayılan. En küçük imzalar, cüzdanın her yerinde çalışır.",
   "sig.noteMl": "ML-DSA-44'ten daha yüksek güvenlik düzeyi. Ücretler x{n}.",
-  "sig.noteSlh": "Hash tabanlı: kafes şemaları kırılsa bile güvenli. Büyük imzalar — ücretler x{n}.",
+  "sig.noteSlhF": "Özet tabanlı: kafes şemaları kırılsa bile güvenli. Bir saniyeden kısa sürede imzalar. En büyük imzalar — ücret ×{n}.",
+  "sig.noteSlhS": "Özet tabanlı: kafes şemaları kırılsa bile güvenli. İmzalama birkaç saniye sürer. Ücret ×{n}.",
   "sig.now": "İmza şeması: {s}",
   "sig.pickBody2": "Buradaki tüm şemalar kuantum sonrasıdır. Adres, oluşturulduğu şemayı korur; onun adına imzalayan anahtar daha sonra başka bir şemaya taşınabilir (Güvenlik → Hesap anahtarları). Bu hesabı kurtarma ifadenden geri yüklemek için aynı şemayla yeniden ekle.",
   "sig.pickTitle": "Yeni hesap için imza şeması",
@@ -499,6 +514,7 @@
   "sig.switchTitle": "İmza şemasını değiştirme",
   "sig.switched": "Bu hesap artık {s} ile imzalıyor ✓ — adresi değişmedi.",
   "sig.tip": "Bir cüzdan farklı şemalarda hesaplar tutabilir: ana hesabı madencilik ve mesajlaşma için ML-DSA-44'te bırak, uzun vadeli birikimi ise kafes kriptografisi kırılsa bile ayakta kalan SLH-DSA'ya koy.",
+  "sig.tipAll2": "Her şema madencilik yapar, birikim yapar, mesaj gönderir ve oturum açar. SLH-DSA özet tabanlıdır: kafes kriptografisi kırılsa bile dayanır.",
   "sig.to": "İmzalayacağı şema",
   "sig.whatAuth": "Anahtar değişimi",
   "sig.whatForum": "Foruma giriş",
@@ -506,8 +522,7 @@
   "sig.whatMsg": "Mesajlaşma",
   "sig.when": "Geçerlilik",
   "sig.whenNow": "değişiklik bir bloğa girer girmez (yaklaşık bir dakika)",
-  "sig.whenProt": "kurtarma ifadesiyle hemen, onsuz bir gün sonra",
-  "sig.tipAll": "Her şema madencilik yapar, birikim yapar, mesaj gönderir ve oturum açar. SLH-DSA özet tabanlıdır: kafes kriptografisi kırılsa bile dayanır, üç kat ücretle."
+  "sig.whenProt": "kurtarma ifadesiyle hemen, onsuz bir gün sonra"
  },
  "vi": {
   "sig.from": "Hiện ký bằng",
@@ -521,7 +536,8 @@
   "sig.noLib": "Trang này không thể ký bằng {s} — hãy tải lại trang.",
   "sig.note44": "Mặc định. Chữ ký nhỏ nhất, dùng được ở mọi nơi trong ví.",
   "sig.noteMl": "Mức bảo mật cao hơn ML-DSA-44. Phí x{n}.",
-  "sig.noteSlh": "Dựa trên hàm băm: vẫn an toàn kể cả khi các lược đồ lưới bị phá. Chữ ký lớn — phí x{n}.",
+  "sig.noteSlhF": "Dựa trên hàm băm: vẫn an toàn kể cả khi các lược đồ lưới bị phá. Ký trong chưa đến một giây. Chữ ký lớn nhất — phí ×{n}.",
+  "sig.noteSlhS": "Dựa trên hàm băm: vẫn an toàn kể cả khi các lược đồ lưới bị phá. Ký mất vài giây. Phí ×{n}.",
   "sig.now": "Lược đồ chữ ký: {s}",
   "sig.pickBody2": "Mọi lược đồ ở đây đều hậu lượng tử. Địa chỉ giữ lược đồ mà nó được tạo; khóa ký cho nó có thể chuyển sang lược đồ khác sau này (Bảo mật → Khóa tài khoản). Để khôi phục tài khoản này từ cụm từ khôi phục, hãy thêm lại với cùng lược đồ.",
   "sig.pickTitle": "Lược đồ chữ ký cho tài khoản mới",
@@ -533,6 +549,7 @@
   "sig.switchTitle": "Đổi lược đồ chữ ký",
   "sig.switched": "Tài khoản này giờ ký bằng {s} ✓ — địa chỉ không đổi.",
   "sig.tip": "Một ví có thể chứa các tài khoản dùng lược đồ khác nhau: giữ tài khoản Chính ở ML-DSA-44 để đào và nhắn tin, còn tiền tiết kiệm dài hạn đặt ở SLH-DSA, vốn vẫn an toàn kể cả khi mật mã lưới bị phá.",
+  "sig.tipAll2": "Mọi lược đồ đều đào, tiết kiệm, nhắn tin và đăng nhập được. SLH-DSA dựa trên hàm băm: vẫn an toàn nếu mật mã lưới bị phá.",
   "sig.to": "Sẽ ký bằng",
   "sig.whatAuth": "Xoay vòng khóa",
   "sig.whatForum": "Đăng nhập diễn đàn",
@@ -540,8 +557,7 @@
   "sig.whatMsg": "Nhắn tin",
   "sig.when": "Có hiệu lực",
   "sig.whenNow": "ngay khi thay đổi vào khối (khoảng một phút)",
-  "sig.whenProt": "ngay lập tức với cụm từ khôi phục, hoặc sau một ngày nếu không có",
-  "sig.tipAll": "Mọi lược đồ đều đào, tiết kiệm, nhắn tin và đăng nhập được. SLH-DSA dựa trên hàm băm: vẫn an toàn nếu mật mã lưới bị phá, với phí gấp ba."
+  "sig.whenProt": "ngay lập tức với cụm từ khôi phục, hoặc sau một ngày nếu không có"
  },
  "zh": {
   "sig.from": "当前签名方案",
@@ -555,7 +571,8 @@
   "sig.noLib": "此页面无法使用 {s} 签名——请重新加载。",
   "sig.note44": "默认。签名最小，钱包中所有功能均可用。",
   "sig.noteMl": "安全级别高于 ML-DSA-44。手续费 x{n}。",
-  "sig.noteSlh": "基于哈希：即使格密码方案被攻破也依然安全。签名较大——手续费 x{n}。",
+  "sig.noteSlhF": "基于哈希：即使格方案被攻破也依然安全。签名不到一秒。签名最大 — 手续费 ×{n}。",
+  "sig.noteSlhS": "基于哈希：即使格方案被攻破也依然安全。签名需要几秒钟。手续费 ×{n}。",
   "sig.now": "签名方案：{s}",
   "sig.pickBody2": "这里的每种方案都是抗量子的。地址保留创建时的方案；为它签名的密钥以后可以改用其他方案（安全 → 账户密钥）。要用恢复短语恢复此账户，请用相同的方案再次添加。",
   "sig.pickTitle": "新账户的签名方案",
@@ -567,6 +584,7 @@
   "sig.switchTitle": "更改签名方案",
   "sig.switched": "此账户现在使用 {s} 签名 ✓ —— 地址不变。",
   "sig.tip": "一个钱包可以拥有不同方案的账户：主账户保持 ML-DSA-44 以便挖矿和收发消息，长期储蓄放在 SLH-DSA 上——即使格密码被攻破它也安全。",
+  "sig.tipAll2": "每种方案都能挖矿、储蓄、发消息和登录。SLH-DSA 基于哈希：即使格密码被攻破也依然安全。",
   "sig.to": "将使用",
   "sig.whatAuth": "密钥轮换",
   "sig.whatForum": "论坛登录",
@@ -574,7 +592,6 @@
   "sig.whatMsg": "消息",
   "sig.when": "生效时间",
   "sig.whenNow": "变更进入区块后（约一分钟）",
-  "sig.whenProt": "使用恢复短语立即生效，不使用则一天后生效",
-  "sig.tipAll": "每种方案都能挖矿、储蓄、发消息和登录。SLH-DSA 基于哈希：即使格密码被攻破也依然安全，手续费为三倍。"
+  "sig.whenProt": "使用恢复短语立即生效，不使用则一天后生效"
  }
 }

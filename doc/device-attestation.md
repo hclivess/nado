@@ -64,6 +64,41 @@ real identity, identity farming is what opens the attack vector; with one, the a
   WebAuthn requires user activation for every signature and a rooted device cannot attest. That is the
   operator's criterion: the cost is non-automatable human work on genuine hardware, not CPU or capital.
 
+## The classical cryptography attestation depends on (2026-12-09)
+
+Attestation is the one consensus surface that is NOT post-quantum, and it cannot be made so from our side. Written down
+after Starknet announced an L1 "secured *only* by hash-based cryptography" (operator 2026-12-09: say it accurately).
+
+**What is classical.** Every attestation format is a chain of signatures made by the device and its maker, in the
+algorithms the maker's hardware implements:
+
+| format | device key | maker's chain |
+|---|---|---|
+| Apple App Attest / passkeys | ECDSA P-256 | ECDSA P-256 / P-384 to Apple's root |
+| Android key attestation | ECDSA P-256 or RSA | ECDSA / RSA to Google's roots |
+| TPM 2.0 (Windows, Linux) | RSA or ECC (the EK and the AK) | RSA / ECDSA to the TPM vendor's root |
+| Trezor | ECDSA P-256 | P-256 root key per model |
+| Ledger | secp256k1 | Ledger's issuer key (secp256k1) |
+
+The chain verifies these exactly as the hardware produced them (`native/attest`); it has no choice of algorithm.
+
+**What a break would buy, and what it would not.** An attacker who can forge these signatures (a quantum computer
+running Shor's algorithm, or a classical break of ECDSA or RSA) can make the chain believe a device exists. That buys:
+
+- **identities without devices**: device-gated registrations, so presence dividends and referral rewards could be
+  diluted by fake identities, exactly the sybil the device gate exists to price;
+- **validator seats**, as far as registration gates them (bonding still costs stake).
+
+It does NOT buy anyone's coins. An account's coins move only by its own signature — ML-DSA or SLH-DSA, both
+post-quantum — and attestation never signs a transfer. A forged attestation cannot spend, unbond or rotate an existing
+account.
+
+**Why we cannot change it.** The keys live in secure elements and TPMs that sign only in what their makers built.
+A post-quantum attestation exists only when the hardware vendors ship one. When they do, it is a new format with its own
+pinned roots (§"Roots are consensus constants"), gated like any other. Until then the honest statement is the site's:
+the device makers' certificates are classical, checked once when a device registers, and a break could fake a device
+but never move coins (tests/test_site_claims_match_code.py pins that every language says so).
+
 ## Roots are consensus constants
 
 `protocol_roots/*.pem` carry the vendor roots and `protocol.DEVICE_ATTEST_ROOT_FINGERPRINTS` pins their

@@ -48,7 +48,9 @@ KIND_MULTISIG_MLDSA44 = 2             # a descriptor account: M member signature
 # ONE SIGNATURE BY THE SENDER'S OWN KEY IN ANOTHER SCHEME (protocol.py "USER-SELECTABLE SIGNATURE SCHEMES"): the leaf
 # declares which, so a validity proof can never be checked as the wrong scheme's. A tx without `alg` keeps kind 1, so no
 # existing leaf, root or block hash moves. INVARIANT: never reuse a kind number — the leaf is in the block-hash preimage.
-KIND_SINGLE_BY_ALG = {"mldsa65": 3, "mldsa87": 4, "slhdsa128s": 5, "fndsa512": 6}
+# (slhdsa128f = 7 from SLHDSA128F_HEIGHT: a missing entry crashed every node's block build on the first 128f duty — the
+# loopback walk, 2026-12-09. INVARIANT: every name in protocol.SIG_SCHEMES_OFFERED has a kind here; test_mldsa_block_auth pins it)
+KIND_SINGLE_BY_ALG = {"mldsa65": 3, "mldsa87": 4, "slhdsa128s": 5, "fndsa512": 6, "slhdsa128f": 7}
 AUTH_VERSION = 1
 
 

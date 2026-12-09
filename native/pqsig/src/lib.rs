@@ -6,13 +6,17 @@
 //!   id 1  ML-DSA-65          FIPS 204, KeyGen/Sign/Verify _internal (no ctx) — the convention ML-DSA-44 signs in
 //!   id 2  ML-DSA-87          FIPS 204, same
 //!   id 3  SLH-DSA-SHA2-128s  FIPS 205, slh_keygen_internal / slh_sign_internal / slh_verify_internal (no ctx)
+//!   id 5  SLH-DSA-SHA2-128f  FIPS 205, as id 3 — the FAST parameter set: ~26x faster signing (0.3 s in the browser
+//!                            against 8 s, measured 2026-12-09) for a 17,088-byte signature (operator 2026-12-09: hash-based
+//!                            signatures for everyone, "Add SLH-DSA-128f first"). Refused below protocol.SLHDSA128F_HEIGHT.
 //!   id 4  FN-DSA-512         pornin's fn-dsa (the FN-DSA DRAFT: DOMAIN_NONE, HASH_ID_RAW). Built and tested, but the
 //!                            chain refuses it until FIPS 206 is final (protocol.SIG_FNDSA512_HEIGHT) — its encoding
 //!                            may still change, and no user should hold a key in a pre-standard format.
 //!
 //! THE KEY MODEL IS ONE 32-BYTE SEED FOR EVERY SCHEME (signatures.py), so a recovery phrase restores any account:
 //!   ML-DSA      the seed IS FIPS 204's xi.
-//!   SLH-DSA     (SK.seed, SK.prf, PK.seed) = SHAKE256("NADO/sig/slh-dsa-sha2-128s/keygen" || seed)[0..48].
+//!   SLH-DSA     (SK.seed, SK.prf, PK.seed) = SHAKE256("NADO/sig/slh-dsa-sha2-128s/keygen" || seed)[0..48]; 128f the
+//!               same with "NADO/sig/slh-dsa-sha2-128f/keygen" (its own domain: one seed never makes the same key twice).
 //!   FN-DSA      the keygen RNG is SHAKE256("NADO/sig/fn-dsa-512/keygen" || seed).
 //! These expansions are CONSENSUS-ADJACENT (an address is a hash of the public key): the browser runs the identical
 //! derivation and tests/test_every_signature_scheme_derives_one_key_in_every_stack pins the public keys across stacks.
@@ -33,17 +37,19 @@ use ml_dsa::{
     Signature as MlSig, SigningKey as MlSk, VerifyingKey as MlVk, B32,
 };
 use slh_dsa::signature::Keypair as _;
-use slh_dsa::{Sha2_128s, Signature as SlhSig, SigningKey as SlhSk, VerifyingKey as SlhVk};
+use slh_dsa::{ParameterSet, Sha2_128f, Sha2_128s, Signature as SlhSig, SigningKey as SlhSk, VerifyingKey as SlhVk};
 
 pub const ALG_MLDSA65: u32 = 1;
 pub const ALG_MLDSA87: u32 = 2;
 pub const ALG_SLHDSA128S: u32 = 3;
 pub const ALG_FNDSA512: u32 = 4;
+pub const ALG_SLHDSA128F: u32 = 5;
 
 const SEED: usize = 32;
 const RND: usize = 32;
 const SLH_N: usize = 16;
 const DST_SLH: &[u8] = b"NADO/sig/slh-dsa-sha2-128s/keygen";
+const DST_SLH_F: &[u8] = b"NADO/sig/slh-dsa-sha2-128f/keygen";
 const DST_FN: &[u8] = b"NADO/sig/fn-dsa-512/keygen";
 
 /// (public key, secret key, signature) byte lengths of a scheme, or None for an unknown id.
@@ -52,6 +58,7 @@ pub fn sizes(alg: u32) -> Option<(usize, usize, usize)> {
         ALG_MLDSA65 => Some((1952, 4032, 3309)),
         ALG_MLDSA87 => Some((2592, 4896, 4627)),
         ALG_SLHDSA128S => Some((32, 64, 7856)),
+        ALG_SLHDSA128F => Some((32, 64, 17088)),
         ALG_FNDSA512 => Some((
             vrfy_key_size(FN_DSA_LOGN_512),
             sign_key_size(FN_DSA_LOGN_512),
@@ -94,10 +101,29 @@ impl RngCore for ShakeRng {
     }
 }
 
-fn slh_seeds(seed: &[u8]) -> [u8; 3 * SLH_N] {
+fn slh_seeds(dst: &[u8], seed: &[u8]) -> [u8; 3 * SLH_N] {
     let mut out = [0u8; 3 * SLH_N];
-    ShakeRng::new(&[DST_SLH, seed]).fill_bytes(&mut out);
+    ShakeRng::new(&[dst, seed]).fill_bytes(&mut out);
     out
+}
+
+// SLH-DSA of either parameter set: one code path, the set a type parameter (id 3 = Sha2_128s, id 5 = Sha2_128f)
+fn slh_keygen<P: ParameterSet>(dst: &[u8], seed: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+    let s = slh_seeds(dst, seed);
+    let sk = SlhSk::<P>::slh_keygen_internal(&s[..SLH_N], &s[SLH_N..2 * SLH_N], &s[2 * SLH_N..]);
+    Some((sk.verifying_key().to_vec(), sk.to_vec()))
+}
+
+fn slh_sign<P: ParameterSet>(sk: &[u8], msg: &[u8], rnd: &[u8]) -> Option<Vec<u8>> {
+    let k = SlhSk::<P>::try_from(sk).ok()?;
+    Some(k.slh_sign_internal(msg, Some(&rnd[..SLH_N])).to_vec())
+}
+
+fn slh_verify<P: ParameterSet>(pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
+    let (Ok(vk), Ok(s)) = (SlhVk::<P>::try_from(pk), SlhSig::<P>::try_from(sig)) else {
+        return false;
+    };
+    vk.slh_verify_internal(msg, &s).is_ok()
 }
 
 fn ml_keygen<P: MlDsaParams>(seed: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
@@ -132,11 +158,8 @@ pub fn keygen(alg: u32, seed: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     match alg {
         ALG_MLDSA65 => ml_keygen::<MlDsa65>(seed),
         ALG_MLDSA87 => ml_keygen::<MlDsa87>(seed),
-        ALG_SLHDSA128S => {
-            let s = slh_seeds(seed);
-            let sk = SlhSk::<Sha2_128s>::slh_keygen_internal(&s[..SLH_N], &s[SLH_N..2 * SLH_N], &s[2 * SLH_N..]);
-            Some((sk.verifying_key().to_vec(), sk.to_vec()))
-        }
+        ALG_SLHDSA128S => slh_keygen::<Sha2_128s>(DST_SLH, seed),
+        ALG_SLHDSA128F => slh_keygen::<Sha2_128f>(DST_SLH_F, seed),
         ALG_FNDSA512 => {
             let (pkl, skl, _) = sizes(alg)?;
             let mut sk = vec![0u8; skl];
@@ -158,10 +181,8 @@ pub fn sign(alg: u32, sk: &[u8], msg: &[u8], rnd: &[u8]) -> Option<Vec<u8>> {
     match alg {
         ALG_MLDSA65 => ml_sign::<MlDsa65>(sk, msg, rnd),
         ALG_MLDSA87 => ml_sign::<MlDsa87>(sk, msg, rnd),
-        ALG_SLHDSA128S => {
-            let k = SlhSk::<Sha2_128s>::try_from(sk).ok()?;
-            Some(k.slh_sign_internal(msg, Some(&rnd[..SLH_N])).to_vec())
-        }
+        ALG_SLHDSA128S => slh_sign::<Sha2_128s>(sk, msg, rnd),
+        ALG_SLHDSA128F => slh_sign::<Sha2_128f>(sk, msg, rnd),
         ALG_FNDSA512 => {
             let mut k = SigningKeyStandard::decode(sk)?;
             let mut sig = vec![0u8; signature_size(k.get_logn())];
@@ -182,12 +203,8 @@ pub fn verify(alg: u32, pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
     match alg {
         ALG_MLDSA65 => ml_verify::<MlDsa65>(pk, msg, sig),
         ALG_MLDSA87 => ml_verify::<MlDsa87>(pk, msg, sig),
-        ALG_SLHDSA128S => {
-            let (Ok(vk), Ok(s)) = (SlhVk::<Sha2_128s>::try_from(pk), SlhSig::<Sha2_128s>::try_from(sig)) else {
-                return false;
-            };
-            vk.slh_verify_internal(msg, &s).is_ok()
-        }
+        ALG_SLHDSA128S => slh_verify::<Sha2_128s>(pk, msg, sig),
+        ALG_SLHDSA128F => slh_verify::<Sha2_128f>(pk, msg, sig),
         ALG_FNDSA512 => match VerifyingKeyStandard::decode(pk) {
             Some(vk) => vk.verify(sig, &DOMAIN_NONE, &HASH_ID_RAW, msg),
             None => false,
@@ -262,7 +279,7 @@ mod tests {
 
     #[test]
     fn every_scheme_round_trips_and_refuses_forgeries() {
-        for alg in [ALG_MLDSA65, ALG_MLDSA87, ALG_SLHDSA128S, ALG_FNDSA512] {
+        for alg in [ALG_MLDSA65, ALG_MLDSA87, ALG_SLHDSA128S, ALG_FNDSA512, ALG_SLHDSA128F] {
             let (pk, sk) = keygen(alg, &[0x42; 32]).unwrap();
             let (pk2, sk2) = keygen(alg, &[0x42; 32]).unwrap();
             assert!(pk == pk2 && sk == sk2, "alg {alg}: keygen is a function of the seed");
@@ -275,12 +292,14 @@ mod tests {
             assert!(!verify(alg, &pk, b"msg", &sig[..sig.len() - 1]), "alg {alg}: truncated");
             let (pko, _) = keygen(alg, &[0x99; 32]).unwrap();
             assert!(!verify(alg, &pko, b"msg", &sig), "alg {alg}: another key");
-            for other in [ALG_MLDSA65, ALG_MLDSA87, ALG_SLHDSA128S, ALG_FNDSA512] {
+            for other in [ALG_MLDSA65, ALG_MLDSA87, ALG_SLHDSA128S, ALG_FNDSA512, ALG_SLHDSA128F] {
                 if other != alg {
                     assert!(!verify(other, &pk, b"msg", &sig), "alg {alg}: verified as {other}");
                 }
             }
         }
+        // the two SLH-DSA sets never share a key from one seed (each has its own keygen domain)
+        assert!(keygen(ALG_SLHDSA128S, &[0x42; 32]).unwrap().0 != keygen(ALG_SLHDSA128F, &[0x42; 32]).unwrap().0);
         assert!(keygen(9, &[0; 32]).is_none() && keygen(ALG_MLDSA65, &[0; 31]).is_none());
     }
 }

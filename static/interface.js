@@ -152,7 +152,7 @@ const AUTO_BOND_MIN_RAW = BigInt(P.AUTO_BOND_MIN_RAW);  // protocol.py: dust flo
 let blake2b, bytesToHex, hexToBytes, ml_dsa44, ml_kem768;
 // the other user-selectable signature schemes (doc/signature-schemes.md); undefined on a stale cached bundle, which
 // schemeLib() reports instead of signing with the wrong scheme
-let ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, shake256;
+let ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, slh_dsa_sha2_128f, shake256;
 
 // Optional, locally-vendored QR generator (static/vendor/qrcode.js). Loaded best-effort: if it is
 // missing the Receive tab degrades to showing the address text instead of failing (NO runtime CDN).
@@ -169,7 +169,7 @@ async function loadDeps() {
     const m = await import('./vendor/nado-crypto.js');
     blake2b = m.blake2b; bytesToHex = m.bytesToHex; hexToBytes = m.hexToBytes; ml_dsa44 = m.ml_dsa44;
     ml_kem768 = m.ml_kem768;   // ML-KEM-768 for messaging E2E (may be undefined on a stale cached bundle)
-    ml_dsa65 = m.ml_dsa65; ml_dsa87 = m.ml_dsa87; slh_dsa_sha2_128s = m.slh_dsa_sha2_128s; shake256 = m.shake256;
+    ml_dsa65 = m.ml_dsa65; ml_dsa87 = m.ml_dsa87; slh_dsa_sha2_128s = m.slh_dsa_sha2_128s; slh_dsa_sha2_128f = m.slh_dsa_sha2_128f; shake256 = m.shake256;
     if (blake2b && ml_dsa44) return;
   } catch (e) { /* fall through to CDN */ }
   // 2) CDN fallback (esm.sh, then jsdelivr) only if the local bundle isn't served.
@@ -188,7 +188,7 @@ async function loadDeps() {
         import(build("@noble/post-quantum@0.2.0/slh-dsa")),
         import(build("@noble/hashes@1.4.0/sha3")),
       ]);
-      ml_dsa65 = pq.ml_dsa65; ml_dsa87 = pq.ml_dsa87; slh_dsa_sha2_128s = slh.slh_dsa_sha2_128s; shake256 = h3.shake256;
+      ml_dsa65 = pq.ml_dsa65; ml_dsa87 = pq.ml_dsa87; slh_dsa_sha2_128s = slh.slh_dsa_sha2_128s; slh_dsa_sha2_128f = slh.slh_dsa_sha2_128f; shake256 = h3.shake256;
       blake2b = hb.blake2b;
       bytesToHex = hu.bytesToHex;
       hexToBytes = hu.hexToBytes;
@@ -288,20 +288,31 @@ function makeAddress(pubHex, prefix = ADDR_PREFIX, alg = undefined) {
  * seed, so the recovery phrase restores it; the scheme's expansion is native/pqsig/src/lib.rs's, mirrored here:
  *   ML-DSA-65/87   the seed is FIPS 204's xi (as ML-DSA-44)
  *   SLH-DSA-128s   (SK.seed, SK.prf, PK.seed) = SHAKE256("NADO/sig/slh-dsa-sha2-128s/keygen" || seed)[0..48]
+ *   SLH-DSA-128f   the same with "NADO/sig/slh-dsa-sha2-128f/keygen" — the FAST set (~0.3 s a signature against ~8 s,
+ *                  for 17,088 bytes; protocol.py "SLH-DSA-SHA2-128f"), live from SLHDSA128F_HEIGHT
  * tests/test_every_signature_scheme_derives_one_key_in_every_stack.mjs pins the public keys against the node's.
  * A key of another scheme carries `alg` on the keypair object; ML-DSA-44 keypairs carry none (as on the wire). */
 const SIG_ML44 = "mldsa44";
 const SIG_DST_SLH = "NADO/sig/slh-dsa-sha2-128s/keygen";
-const SIG_NAMES = { mldsa44: "ML-DSA-44", mldsa65: "ML-DSA-65", mldsa87: "ML-DSA-87", slhdsa128s: "SLH-DSA-128s" };
+const SIG_DST_SLH_F = "NADO/sig/slh-dsa-sha2-128f/keygen";
+const SIG_NAMES = { mldsa44: "ML-DSA-44", mldsa65: "ML-DSA-65", mldsa87: "ML-DSA-87", slhdsa128s: "SLH-DSA-128s", slhdsa128f: "SLH-DSA-128f" };
+const SIG_SLH = new Set(["slhdsa128s", "slhdsa128f"]);   // the hash-based (FIPS 205) schemes: 16 bytes of opt_rand, a SHAKE keygen
+// May the wallet offer `alg` now? Every scheme the chain lists, but SLH-DSA-128f only from its height (protocol.sig_scheme_live)
+function schemeLive(alg) {
+  if (alg !== "slhdsa128f") return true;
+  const h = Number(P.SLHDSA128F_HEIGHT), tip = Number(state.latest);
+  return Number.isFinite(h) && Number.isFinite(tip) && tip >= h;
+}
 function schemeLib(alg) {
-  const lib = (!alg || alg === SIG_ML44) ? ml_dsa44 : ({ mldsa65: ml_dsa65, mldsa87: ml_dsa87, slhdsa128s: slh_dsa_sha2_128s })[alg];
-  if (!lib || (alg === "slhdsa128s" && !shake256)) throw new Error(i18("sig.noLib", "This page cannot sign with {s} — reload it.", { s: SIG_NAMES[alg] || alg }));
+  const lib = (!alg || alg === SIG_ML44) ? ml_dsa44
+    : ({ mldsa65: ml_dsa65, mldsa87: ml_dsa87, slhdsa128s: slh_dsa_sha2_128s, slhdsa128f: slh_dsa_sha2_128f })[alg];
+  if (!lib || (SIG_SLH.has(alg) && !shake256)) throw new Error(i18("sig.noLib", "This page cannot sign with {s} — reload it.", { s: SIG_NAMES[alg] || alg }));
   return lib;
 }
 function schemeKeygen(alg, seed) {
   const lib = schemeLib(alg);
-  if (alg === "slhdsa128s") {
-    const dst = _enc.encode(SIG_DST_SLH), buf = new Uint8Array(dst.length + seed.length);
+  if (SIG_SLH.has(alg)) {
+    const dst = _enc.encode(alg === "slhdsa128f" ? SIG_DST_SLH_F : SIG_DST_SLH), buf = new Uint8Array(dst.length + seed.length);
     buf.set(dst); buf.set(seed, dst.length);
     // .slice(): noble's SLH-DSA keygen ZEROES the secret part (SK.seed, SK.prf) of the buffer it is given — a reused
     // buffer would derive another key the next time (found by the interop test, 2026-10-25; pinned there)
@@ -312,9 +323,20 @@ function schemeKeygen(alg, seed) {
 // hedged: ML-DSA's own randomness; SLH-DSA's opt_rand is 16 fresh bytes (FIPS 205 hedged variant)
 function schemeSign(alg, secretKey, m) {
   const lib = schemeLib(alg);
-  return alg === "slhdsa128s" ? lib.sign(secretKey, m, crypto.getRandomValues(new Uint8Array(16))) : lib.sign(secretKey, m);
+  return SIG_SLH.has(alg) ? lib.sign(secretKey, m, crypto.getRandomValues(new Uint8Array(16))) : lib.sign(secretKey, m);
 }
-function schemeVerify(alg, publicKey, m, sig) { return schemeLib(alg).verify(publicKey, m, sig); }
+// false on ANY malformed input, as the node's signatures.verify (noble THROWS on a signature of another length — e.g. one
+// SLH-DSA set's signature against the other's key, found by the cross-stack test 2026-12-09)
+function schemeVerify(alg, publicKey, m, sig) { const lib = schemeLib(alg); try { return lib.verify(publicKey, m, sig) === true; } catch (e) { return false; } }
+// What each scheme costs, in one line for both pickers (adding an account, switching its key). SLH-DSA's two sets differ in
+// time, not safety: 128s signs in ~8 s, 128f in ~0.3 s (measured 2026-12-09 in this page's library), 128f's signature larger
+function schemeNote(a) {
+  const n = ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
+  return a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
+    : a === "slhdsa128f" ? i18("sig.noteSlhF", "Hash-based: safe even if lattice schemes are broken. Signs in under a second. Largest signatures — fees x{n}.", { n })
+    : a === "slhdsa128s" ? i18("sig.noteSlhS", "Hash-based: safe even if lattice schemes are broken. Signing takes several seconds. Fees x{n}.", { n })
+    : i18("sig.noteMl", "Higher security level than ML-DSA-44. Fees x{n}.", { n });
+}
 function schemeOf(w) { return (w && w.alg) || SIG_ML44; }
 // the fee floor a PAYING tx of this scheme must meet (protocol SIG_SCHEME_SIZES[alg][2] x MIN_TX_FEE); exempt stays 0
 function schemeFee(alg, fee) {
@@ -473,17 +495,13 @@ async function addAccount() {
   let alg;
   // SIG_SCHEMES_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9): every account picks its scheme when it is added
   // ONE CHOICE, DEFAULT FIRST: most people never need another scheme; the picker says what each one costs
-  const offered = (P.SIG_SCHEMES_OFFERED || [SIG_ML44]).filter((a) => SIG_NAMES[a]);
-  const units = (a) => ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
+  const offered = (P.SIG_SCHEMES_OFFERED || [SIG_ML44]).filter((a) => SIG_NAMES[a] && schemeLive(a));
   alg = await uiChoose({
     title: i18("sig.pickTitle", "Signature scheme for the new account"),
     body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme.")
-      + " " + (sigEverywhereLive() ? i18("sig.tipAll", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee.")
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
         : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
-    choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a],
-      note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
-        : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
-        : i18("sig.noteMl", "Higher security level than ML-DSA-44. Fees x{n}.", { n: units(a) }) })),
+    choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a], note: schemeNote(a) })),
     confirmText: i18("acct.add", "+ Add"),
   });
   if (alg == null) return;
@@ -3605,11 +3623,8 @@ async function authRotateGo(withRecovery, toAlg) {
  * recovery phrase and waits AUTH_DELAY without it, as every key change does. */
 let _authSchemeTo = null;
 function schemeChoices(current) {
-  const units = (a) => ((P.SIG_SCHEME_SIZES || {})[a] || [0, 0, 1])[2];
-  return (P.SIG_SCHEMES_OFFERED || [SIG_ML44]).filter((a) => SIG_NAMES[a] && a !== current).map((a) => ({ value: a, label: SIG_NAMES[a],
-    note: a === SIG_ML44 ? i18("sig.note44", "Default. Smallest signatures, works everywhere in the wallet.")
-      : a === "slhdsa128s" ? i18("sig.noteSlh", "Hash-based: safe even if lattice schemes are broken. Large signatures — fees x{n}.", { n: units(a) })
-      : i18("sig.noteMl", "Higher security level than ML-DSA-44. Fees x{n}.", { n: units(a) }) }));
+  return (P.SIG_SCHEMES_OFFERED || [SIG_ML44]).filter((a) => SIG_NAMES[a] && a !== current && schemeLive(a))
+    .map((a) => ({ value: a, label: SIG_NAMES[a], note: schemeNote(a) }));
 }
 // What the account would lose by signing with `to`, as lines for the confirm dialog. Pure: tests pin it.
 function schemeSwitchLosses(to, acc, isMain) {
@@ -3625,7 +3640,7 @@ async function authSchemeStart() {
   const cur = state.authAcct.signerAlg || schemeOf(state.wallet);
   const to = await uiChoose({ title: i18("sig.switchTitle", "Change the signature scheme"),
     body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur })
-      + " " + (sigEverywhereLive() ? i18("sig.tipAll", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography, at three times the fee.")
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
         : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
     choices: schemeChoices(cur), confirmText: i18("sig.switchNext", "Next") });
   if (to == null) return;
@@ -11207,14 +11222,16 @@ async function msigPropose() {
     try { rawAmount = nadoToRaw($("msigAmount").value); } catch (e) { setMsg("msigProposeMsg", i18("msg.badAmount", "Invalid amount."), "err"); return; }
     if (rawAmount <= 0n) { setMsg("msigProposeMsg", i18("msg.amountPos", "Amount must be greater than zero."), "err"); return; }
     // consensus floor is MIN_TX_FEE per signature ENTRY at its scheme's multiple — cover every member signing. A member's
-    // scheme shows in the key it published (every scheme's key has its own length); one that never sent counts at the
+    // scheme shows in the key it published (its length, and for SLH-DSA its address); one that never sent counts at the
     // largest multiple once members of every scheme may sign (SIG_SCHEME_KEYS_HEIGHT), else ML-DSA-44's.
     const sizes = P.SIG_SCHEME_SIZES || {};
     const maxUnits = schemeKeysLive() ? Math.max(1, ...(P.SIG_SCHEMES_OFFERED || []).map((a) => (sizes[a] || [0, 0, 1])[2])) : 1;
     let units = 0;
     for (const m of d.members) {
       let pk = ""; try { pk = String(((await getAccount(m)) || {}).public_key || ""); } catch (e) {}
-      const a = pk && Object.keys(sizes).find((x) => sizes[x][0] === pk.length);
+      // (an SLH-DSA key is 32 bytes in either set, 128s or 128f: the member's address commits to one — try both)
+      const cands = pk ? Object.keys(sizes).filter((x) => sizes[x][0] === pk.length && (P.SIG_SCHEMES_OFFERED || []).includes(x)) : [];
+      const a = cands.length > 1 ? cands.find((x) => makeAddress(pk, ADDR_PREFIX, x) === m) : cands[0];
       units += a ? sizes[a][2] : maxUnits;
     }
     const fee = MIN_TX_FEE * units;

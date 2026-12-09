@@ -1722,6 +1722,8 @@ def split_open_block_reward(reward: int):
 #                                    EVERY SURFACE")
 #                                    ALIAS_MARKET_HEIGHT (585780, L1 height = epoch 9763; -> 1: alias names are listed, delisted and bought on L1,
 #                                    and registering one needs a registered identity and 1 NADO — "THE ALIAS MARKET")
+#                                    SLHDSA128F_HEIGHT (609480, L1 height = epoch 10158; -> 1: an account may sign with SLH-DSA-SHA2-128f,
+#                                    the fast hash-based set, and a 32-byte key binds under either SLH-DSA set — "SLH-DSA-SHA2-128f")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2388,13 +2390,32 @@ SIG_SCHEME_SIZES = {                       # name -> (pubkey hex, signature hex,
     "mldsa65": (2 * 1952, 2 * 3309, 2),
     "mldsa87": (2 * 2592, 2 * 4627, 2),
     "slhdsa128s": (2 * 32, 2 * 7856, 3),
+    "slhdsa128f": (2 * 32, 2 * 17088, 7),  # 17,088 B = 7.06x ML-DSA-44's 2,420 — the fee multiple by size, as 128s's x3
     "fndsa512": (2 * 897, 2 * 666, 1),
 }
 # FN-DSA-512 (Falcon) is built and tested (native/pqsig) but NOT offered: FIPS 206 is still a draft, and its encoding may
 # change, so no user should hold a key in a pre-standard format (operator 2026-10-25, "plugin now, on at FIPS 206").
 # Adding it here is a consensus change: a gated release, once FIPS 206 is final and the library passes NIST's vectors.
 # tuples, not sets: both go to the wallet through /protocol.js (ops/client_protocol exports lists, never sets)
-SIG_SCHEMES_OFFERED = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s")
+SIG_SCHEMES_OFFERED = ("mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f")
+# SLH-DSA-SHA2-128f (operator 2026-12-09, after Starknet's "secured *only* by hash-based cryptography": "Add SLH-DSA-128f
+# first", to make hash-based signatures the wallet's default). FIPS 205's FAST set: the wallet signs in ~0.3 s where 128s
+# takes ~8 s (measured 2026-12-09 in the wallet's noble 0.2.0: 280-338 ms against 7.8-8.5 s), for a 17,088-byte signature.
+# Hash-based like 128s: it survives a break of lattice cryptography. Its public key is 32 bytes, the SAME length as 128s's,
+# so a bare key no longer names one scheme: a key is bound to an address under each scheme its length allows (the
+# address commits to exactly one, ops/auth_ops._key_algs) and a signature is verified under the scheme its LENGTH names
+# (signatures.alg_of_key) — a 128f signature cannot verify against a 128s key without forging that key's hash-tree root.
+# Below the height the chain refuses it everywhere (sig_scheme_live), so history replays.
+# tests/test_slh_dsa_128f_signs_from_its_gate_and_never_as_128s.py (both rule sets).
+SLHDSA128F_HEIGHT = 609480 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10158; tip 608745 when set (2026-12-09, 10 blocks/min, ~73 min out), the whole fleet on 85719417
+
+
+def sig_scheme_live(alg, height) -> bool:
+    """May an account sign with the offered scheme `alg` at `height`? (None = judged under the rule.) Every offered scheme
+    but SLH-DSA-128f always; 128f from SLHDSA128F_HEIGHT."""
+    if alg not in SIG_SCHEMES_OFFERED:
+        return False
+    return alg != "slhdsa128f" or height is None or int(height) >= SLHDSA128F_HEIGHT
 # What an account of another scheme may NOT send: everything whose key the chain later checks OFF the transaction, with
 # ML-DSA-44 only — a validator's block signatures and status attestations (register, bond, the duty family), the TPM
 # ceremony that enrols a validator, the messaging key and auth configs (key_authorized and ops/auth_ops verify ML-DSA-44
@@ -2962,6 +2983,7 @@ CLIENT_EXPORTS = (
     "CHAIN_GENERATION",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
+    "SLHDSA128F_HEIGHT",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)
