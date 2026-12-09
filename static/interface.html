@@ -500,9 +500,11 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div id="earnBox" class="hidden">
       <!-- the two-sided reward, first and biggest: what you get, what your friend gets -->
       <div class="ie-hero">
-        <div class="ie-half"><div class="ie-amt" id="earnYou">+2.5</div><div class="ie-who" data-i18n="earn.forYou">for you</div></div>
+        <!-- TWO REAL VOUCHERS (operator 2026-12-09: "these should look like real vouchers"): fine-line gold guilloché on deep
+             paper, notched sides with a tear-off perforation, the amount struck in gold — the invite cards' own manner -->
+        <div class="ie-half ie-voucher"><div class="ie-v-head" data-i18n="earn.voucher">Voucher</div><div class="ie-amt" id="earnYou">+2.5</div><div class="ie-who" data-i18n="earn.forYou">for you</div></div>
         <div class="ie-plus" aria-hidden="true">+</div>
-        <div class="ie-half"><div class="ie-amt" id="earnThem">+2.5</div><div class="ie-who" data-i18n="earn.forFriend">for your friend</div></div>
+        <div class="ie-half ie-voucher"><div class="ie-v-head" data-i18n="earn.voucher">Voucher</div><div class="ie-amt" id="earnThem">+2.5</div><div class="ie-who" data-i18n="earn.forFriend">for your friend</div></div>
       </div>
       <p class="small dim ie-deal" id="earnDeal"></p>
       <label class="small" data-i18n="earn.linkLbl">Your link — share it anywhere</label>
