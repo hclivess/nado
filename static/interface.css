@@ -249,10 +249,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .myshare { margin-top: 10px; font-size: 12px; color: var(--txt-dim); }
 
 /* log */
-#log { font-family: var(--mono); font-size: 12px; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+#log { font-family: var(--sans); font-size: 12.5px; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
 #log .line { padding: 3px 0; border-bottom: 1px dashed #1c2630; white-space: pre-wrap; word-break: break-word; }
 #log .line:last-child { border-bottom: none; }
-#log .t { color: var(--txt-faint); }
+#log .t { color: var(--txt-faint); font-family: var(--mono); font-size: 11.5px; }
 #log .ok { color: var(--accent); }
 #log .err { color: var(--danger); }
 #log .info { color: var(--accent-2); }
@@ -850,4 +850,62 @@ header.app .site-link:hover { text-decoration:underline; }
 @media (prefers-reduced-motion: reduce) {
   #coinPile .pc { animation: none; }
   .pglint { animation: none; opacity: 0; }
+}
+
+/* ---- SCREENSHOT REVIEW (operator 2026-12-09: "i agree with all of these, fix them") ---- */
+/* the next step, in the accent — never a red failure on a wallet that simply has not started */
+.badge { font-family: var(--sans); }
+.badge.go { background: rgba(var(--accent-rgb),.14); color: var(--accent); border-color: rgba(var(--accent-rgb),.45); }
+/* phrases that must not break in the middle ("0 NADO free", "99 %", a link in a sentence) */
+.nw { white-space: nowrap; }
+.hint-banner a { white-space: nowrap; }
+.pct-in { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+#autoBondPctMine { width: 72px; flex: 0 0 72px; }
+/* the collecting tiles: a flex row, so an odd tile out stretches across instead of sitting alone */
+.stat-grid.tiles { display: flex; flex-wrap: wrap; }
+.stat-grid.tiles > .stat { flex: 1 1 140px; }
+.stat-grid.tiles > .stat[hidden] { display: none; }
+/* a long address or link shows short; tap for all of it */
+.addr-short .addr-txt[role="button"] { cursor: pointer; border-bottom: 1px dotted rgba(var(--accent-rgb),.5); }
+.addr-short .ex-link { text-decoration: none; margin-left: 4px; }
+/* an empty pile is a faint outline to fill */
+.pile-ghost { color: var(--txt-faint); }
+#coinPileWrap svg:has(.pile-ghost) { max-width: 140px; margin: 0 auto; }
+/* the invite card: one row of share chips (scrolls sideways if it must), the sticker big with its buttons beneath,
+   a compact leaderboard, and the next badge ringed by how close it is */
+.ie-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.ie-chips button:last-child { margin-right: 24px; }       /* the fade says "more this way"; the last chip scrolls clear of it */
+.ie-chips::-webkit-scrollbar { display: none; }
+.ie-chips button { flex: 1 0 auto; min-width: 0; border-radius: 999px; }
+.ie-sticker { flex-direction: column; align-items: stretch; }
+.ie-sticker img { width: 100%; max-width: 250px; align-self: center; cursor: zoom-in; }   /* tap for full size */
+.ie-sticker-actions { flex-direction: row; }
+.ie-sticker-actions button { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 13px; }
+.ie-board .ex-row { padding: 7px 12px; min-height: 0; }
+.ie-badge.next { color: var(--txt); border-color: rgba(var(--accent-rgb),.45); }
+.ie-badge.next .ic { filter: none; opacity: 1; border-radius: 50%; padding: 2px;
+  background: radial-gradient(closest-side, var(--bg-elev) 72%, transparent 74%), conic-gradient(var(--accent) var(--p, 0%), rgba(255,255,255,.12) 0); }
+.fullview { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.82); cursor: zoom-out; }
+.fullview img { max-width: 100%; max-height: 100%; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+/* headings: the cards you act in lead (Collecting, Invite & earn); the rest stay quiet */
+#mining > h2, #inviteCard > h2 { font-size: 17px; color: var(--txt); letter-spacing: .06em; }
+#mining > h2::before, #inviteCard > h2::before { content: ""; display: inline-block; width: 4px; height: .9em; margin-right: 8px;
+  vertical-align: -1px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+/* ON A PHONE THE TAB BAR IS AT THE BOTTOM, ONE ROW: Wallet, Savings, Rollups, Explore, More (eight items wrapped to two
+   rows at the top). Its menus open upward; the last one is anchored to the right edge. */
+.phone-only { display: none; }
+@media (max-width: 600px) {
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; flex-wrap: nowrap; justify-content: space-around;
+    gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
+  .tabbar .desk-only { display: none; }
+  .tabbar .phone-only { display: block; }
+  .tabbar > .tab, .tabbar > .tabgroup > .tabgroup-btn { font-size: 12.5px; padding: 9px 7px; }
+  .tabbar .tabmenu { top: auto; bottom: calc(100% + 6px); }
+  .tabbar .tabmenu::before { top: auto; bottom: -6px; }
+  .tabbar > .tabgroup:last-child .tabmenu { left: auto; right: 0; }
+  .tab-more .tabgroup-btn::after { content: "⋯"; font-size: 13px; }
+  .tabbar:has(#msgBadge:not(.hidden)) .tab-more .tabgroup-btn::before { content: ""; display: inline-block; width: 7px; height: 7px;
+    margin-right: 4px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }   /* an unread message, folded into More */
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }

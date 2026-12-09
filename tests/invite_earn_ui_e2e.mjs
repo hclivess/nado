@@ -8,6 +8,10 @@
  *   - Print: an A4 sheet of six by default (or one card), Mixed (six different genres) or any design picked;
  *   - ONE link: your sticker (the offer, while stock lasts, its QR, your link) with Save image / Print / Change design, and
  *     a gift only as an option ON that link (one reusable invite_lock) — no second link, no one-person invite;
+ *   - the screenshot review (2026-12-09): the board's top three and you behind Show all, the next milestone ringed, the
+ *     share chips in one row, the sticker full size on a tap, the address short (a tap shows all, Copy copies all), no red
+ *     status, Selection lanes on Stats, on a phone one row of tabs at the bottom with More; a brand-new wallet reads
+ *     "ready to start" with no empty tiles and an outline pile;
  *   - the two-sided reward first and biggest, one big share button plus chips, stat tiles, the week's progress toward
  *     the cap with its reset, milestone badges (reached ones lit, the next named), the open leaderboard with medals, your
  *     row and rank, and social proof. SHOTS=<dir> also writes the card's screenshots (desktop, phone).
@@ -66,7 +70,8 @@ function answer(u) {
     link_base: "https://nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
   if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, code: 42, clicks_week: 14, newcomers_week: 3, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2 };
   if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: Math.floor(Date.now() / 1000) + 3 * 86400 + 3600, rows: [
-    { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 }] };
+    { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 },
+    { address: "c".repeat(50), newcomers: 1, clicks: 3 }, { address: "d".repeat(50), newcomers: 0, clicks: 2 }, { address: "e".repeat(50), newcomers: 0, clicks: 1 }] };
   if (/\/referrals\?/.test(u)) return { address: ME, referrer: null, self_present: true, active_from: 1, tip: 600000, epoch: 10000, referred: [],
     share: [1, 10], window_epochs: 7200, tree: { active: true, from_height: 487500, depth: 11, first: 1024, scale: 10240 }, downline: [], claimed_gift: false };
   if (/\/invites\?/.test(u)) return { invites: {}, tip: 600000 };
@@ -155,7 +160,8 @@ try {
       "the card or its link box never showed");
     assert(/Invite & earn/.test(await text("#inviteCard h2")), "title: " + (await text("#inviteCard h2")));
     assert(!(await evl(`!!document.getElementById("earnCard") || !!document.getElementById("earnUrl")`)), "the per-post card is still in the page");
-    assert((await text("#earnLink")) === "https://nadochain.com/r/42", "link: " + (await text("#earnLink")));
+    assert((await evl(`document.getElementById("earnLink").dataset.full`)) === "https://nadochain.com/r/42" && (await text("#earnLink")) === "nadochain.com/r/42",
+      "link: " + (await text("#earnLink")));
   });
   await scenario("the two-sided reward comes first and biggest: +2.5 for you, +2.5 for your friend", async () => {
     assert((await text("#earnYou")) === "+2.5" && (await text("#earnThem")) === "+2.5", (await text("#earnYou")) + " / " + (await text("#earnThem")));
@@ -255,6 +261,61 @@ try {
     }
     await send("Target.closeTarget", { targetId: tgt.targetId }, undefined);
   });
+  // THE SCREENSHOT REVIEW (operator 2026-12-09: "i agree with all of these, fix them"), on the real page
+  await scenario("the leaderboard shows the top three and you, the rest behind Show all", async () => {
+    const rows = () => evl(`document.querySelectorAll("#earnBoard .ex-row").length`);
+    assert((await rows()) === 3 && /Show all \(6\)/.test(await text("#btnEarnBoardAll")), "rows " + (await rows()) + " | " + (await text("#btnEarnBoardAll")));
+    await evl(`document.getElementById("btnEarnBoardAll").click()`);
+    assert((await rows()) === 6 && /Show less/.test(await text("#btnEarnBoardAll")), "after Show all: " + (await rows()));
+    await evl(`document.getElementById("btnEarnBoardAll").click()`);
+  });
+  await scenario("the next milestone is ringed by how close it is (6 friends: a fifth of the way from 5 to 10)", async () => {
+    const r = await evl(`(() => { const n = document.querySelector("#earnBadges .ie-badge.next"); return n && [n.textContent, n.style.getPropertyValue("--p"), getComputedStyle(n.querySelector(".ic")).backgroundImage]; })()`);
+    assert(r && /Ambassador/.test(r[0]) && r[1] === "20%" && /conic-gradient/.test(r[2]), "next: " + JSON.stringify(r));
+  });
+  await scenario("the share chips sit in one row, and the sticker opens full size on a tap (Escape closes it)", async () => {
+    const tops = await evl(`[...document.querySelectorAll("#earnShare button")].map((b) => Math.round(b.getBoundingClientRect().top))`);
+    assert(new Set(tops).size === 1, "chip rows: " + tops);
+    await evl(`document.getElementById("earnSticker").click()`);
+    const open = await evl(`(() => { const f = document.querySelector(".fullview img"); return f && f.src === document.getElementById("earnSticker").src; })()`);
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
+    assert(open && !(await evl(`!!document.querySelector(".fullview")`)), "full view: " + open);
+  });
+  await scenario("the wallet address shows short, a tap shows all of it, and Copy reads the whole address", async () => {
+    const a = await evl(`(() => { const e = document.getElementById("walAddr"); return [e.querySelector(".addr-txt").textContent, e.dataset.full]; })()`);
+    assert(a[0] === ME.slice(0, 10) + "…" + ME.slice(-8) && a[1] === ME, "short: " + a.join(" / "));
+    await evl(`document.querySelector("#walAddr .addr-txt").click()`);
+    assert((await evl(`document.querySelector("#walAddr .addr-txt").textContent`)) === ME, "a tap did not show the whole address");
+    await evl(`document.querySelector("#walAddr .addr-txt").click()`);
+  });
+  await scenario("no red failure on the wallet: the status names the next step, the heading badge only good news", async () => {
+    const r = await evl(`[document.getElementById("walPresent").innerHTML, document.querySelectorAll("#walPresent .badge.no, #walBadge.no").length]`);
+    assert(r[1] === 0 && /badge (go|ok)/.test(r[0]), "status: " + r[0]);
+  });
+  await scenario("Selection lanes live on Stats, not the wallet page; the log speaks in words", async () => {
+    assert((await evl(`document.getElementById("lanesCard").dataset.tab`)) === "stats", "lanes tab");
+    const f = await evl(`[getComputedStyle(document.getElementById("log")).fontFamily, getComputedStyle(document.body).fontFamily]`);
+    assert(f[0] === f[1], "the log is not in the page's own font: " + f.join(" / "));
+  });
+  await scenario("on a phone the tabs are one row at the bottom — Wallet, Savings, Rollups, Explore, More — and More holds the rest", async () => {
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(500);
+    const bar = await evl(`(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect();
+      const items = [...t.children].filter((c) => getComputedStyle(c).display !== "none");
+      return { pos: getComputedStyle(t).position, bottom: Math.round(innerHeight - r.bottom), n: items.length,
+        rows: new Set(items.map((c) => Math.round(c.getBoundingClientRect().top))).size, over: t.scrollWidth > t.clientWidth + 1 }; })()`);
+    assert(bar.pos === "fixed" && bar.bottom === 0 && bar.n === 5 && bar.rows === 1 && !bar.over, JSON.stringify(bar));
+    await evl(`document.querySelector(".tab-more .tabgroup-btn").click()`);
+    const menu = await evl(`[...document.querySelectorAll(".tab-more .tabmenu .tab")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => b.textContent.trim()).join("|")`);
+    assert(menu === "Quorum|Multisig|Messages|Settings|Apps", "More: " + menu);
+    await evl(`document.querySelector('.tab-more [data-tabbtn="settings"]').click()`);
+    assert(await until(() => evl(`!document.getElementById("settingsCard").classList.contains("hidden")`), 3000), "Settings did not open");
+    await evl(`document.querySelector('[data-tabbtn="wallet"]').click()`);
+    await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await sleep(500);
+    const desk = await evl(`[getComputedStyle(document.getElementById("tabbar")).position, getComputedStyle(document.querySelector(".tab-more")).display]`);
+    assert(desk[0] !== "fixed" && desk[1] === "none", "desktop bar: " + desk);
+  });
   if (process.env.SHOTS) {
     for (const [w, h, name] of [[1200, 1000, "desktop"], [390, 844, "phone"]]) {
       await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: w < 500 });
@@ -278,6 +339,12 @@ try {
     assert(ok, "banner: " + (await evl(`(document.getElementById("inviteBanner") || {}).textContent`)) + " | cid " + cid + " | pending "
       + (await evl(`localStorage.getItem("nado_pending_invite")`)) + " | ref " + (await evl(`localStorage.getItem("nado_pending_ref")`)) + " | seen " + SEEN.filter((u) => /invite|account/.test(u)).slice(-6).join(" "));
     assert(JSON.parse((await evl(`localStorage.getItem("nado_pending_invite")`)) || "{}").id === GIFT.id, "the pending gift is not R's counter-0 gift");
+  });
+  await scenario("a brand-new wallet reads \"ready to start\" (never a red \"absent\"), with no empty tiles and an outline pile to fill", async () => {
+    const r = await until(() => evl(`(() => { const p = document.getElementById("walPresent").textContent; return /ready to start/.test(p) ? {
+      p, red: document.querySelectorAll("#walPresent .badge.no, #walBadge.no").length, tiles: document.getElementById("mineTiles").classList.contains("hidden"),
+      reg: document.getElementById("walRegLine").classList.contains("hidden"), ghost: !!document.querySelector("#coinPile .pile-ghost") } : null; })()`));
+    assert(r && r.red === 0 && r.tiles && r.reg && r.ghost, "new wallet: " + JSON.stringify(r));
   });
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));

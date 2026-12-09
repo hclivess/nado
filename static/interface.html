@@ -14,7 +14,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0f14" />
 <meta name="color-scheme" content="dark" />
-<title>NADO Interface — wallet, collector & explorer in your browser</title>
+<title>NADO Wallet — wallet, collector & explorer in your browser</title>
 <meta name="description" content="Your NADO wallet, miner, block explorer and shielded pool in one page — no install, no signup. Mine from your phone, send post-quantum transactions and fully private zk-STARK transfers." />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://get.nadochain.com/" />
@@ -26,11 +26,11 @@
 <!-- Open Graph / Twitter card: a rich preview when the link is shared (Facebook ignores prefilled text and
      uses these; so do Telegram/X/WhatsApp/Discord). -->
 <meta property="og:type" content="website" />
-<meta property="og:title" content="NADO Interface — wallet, miner & explorer" />
+<meta property="og:title" content="NADO Wallet — wallet, collector & explorer" />
 <meta property="og:description" content="Your NADO wallet, miner, block explorer and shielded pool in one page — no install, no signup. Open the link and you're in." />
 <meta property="og:image" content="https://nadochain.com/og-image.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="NADO Interface — wallet, miner & explorer" />
+<meta name="twitter:title" content="NADO Wallet — wallet, collector & explorer" />
 <meta name="twitter:description" content="Your NADO wallet, miner, explorer and shielded pool in one page — no install, no signup." />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
 <link rel="stylesheet" href="/static/interface.css" />
@@ -82,7 +82,7 @@
 </g>
 </svg>
   <div>
-    <h1 data-i18n="app.title">NADO Interface</h1>
+    <h1 data-i18n="app.title">NADO Wallet</h1>
     <!-- THE WAY BACK TO THE PROJECT. The wallet had no link to its own website; a newcomer who arrived here
          from a share had nowhere to read what NADO is. A domain is not translated. -->
     <a class="site-link faint small" href="https://nadochain.com" target="_blank" rel="noopener">nadochain.com ↗</a>
@@ -209,16 +209,29 @@
         <button class="tab" data-tabbtn="stats" data-i18n="tab.stats">Stats</button>
       </div>
     </div>
-    <div class="tabgroup">
+    <div class="tabgroup desk-only">
       <button type="button" class="tabgroup-btn" data-i18n="tab.govern">Govern</button>
       <div class="tabmenu">
         <button class="tab" data-tabbtn="quorum" data-i18n="tab.quorum">Quorum</button>
         <button class="tab" data-tabbtn="multisig" data-i18n="tab.multisig">Multisig</button>
       </div>
     </div>
-    <button class="tab" data-tabbtn="messages" data-i18n="tab.messages">Messages<span id="msgBadge" class="tabbadge hidden"></span></button>
-    <button class="tab" data-tabbtn="settings" data-i18n="tab.settings">Settings</button>
-    <a class="tab" href="https://nadochain.com/apps" target="_blank" rel="noopener" data-i18n="tab.apps">Apps</a>
+    <button class="tab desk-only" data-tabbtn="messages" data-i18n="tab.messages">Messages<span id="msgBadge" class="tabbadge hidden"></span></button>
+    <button class="tab desk-only" data-tabbtn="settings" data-i18n="tab.settings">Settings</button>
+    <a class="tab desk-only" href="https://nadochain.com/apps" target="_blank" rel="noopener" data-i18n="tab.apps">Apps</a>
+    <!-- ON A PHONE THE BAR SITS AT THE BOTTOM, ONE ROW (operator 2026-12-09, from a screenshot review: eight items wrapped to
+         two rows at the top): Wallet, Savings, Rollups, Explore and this More, which holds what the desktop bar shows
+         inline. The same data-tabbtn buttons, so showTab marks and wires them like any other. -->
+    <div class="tabgroup phone-only tab-more">
+      <button type="button" class="tabgroup-btn" data-i18n="nav.more">More</button>
+      <div class="tabmenu">
+        <button class="tab" data-tabbtn="quorum" data-i18n="tab.quorum">Quorum</button>
+        <button class="tab" data-tabbtn="multisig" data-i18n="tab.multisig">Multisig</button>
+        <button class="tab" data-tabbtn="messages" data-i18n="tab.messages">Messages</button>
+        <button class="tab" data-tabbtn="settings" data-i18n="tab.settings">Settings</button>
+        <a class="tab" href="https://nadochain.com/apps" target="_blank" rel="noopener" data-i18n="tab.apps">Apps</a>
+      </div>
+    </div>
   </nav>
 
   <!-- A PENDING INVITE (#invite=<seed>, interface.js "FUNDED INVITE LINKS"): who invited you, what is waiting, and the
@@ -228,7 +241,7 @@
 
   <!-- WALLET -->
   <div id="wallet" class="card hidden" data-tab="wallet">
-    <h2 data-i18n="wallet.title">Wallet <span class="pill"><span id="walBadge" class="badge idle">—</span></span></h2>
+    <h2 data-i18n="wallet.title">Wallet <span class="pill"><span id="walBadge" class="badge idle hidden"></span></span></h2>
     <div id="accountBar"></div>
     <label data-i18n="lbl.address">Address</label>
     <div class="addr-box"><span class="a" id="walAddr"></span>
@@ -242,8 +255,8 @@
       <div class="stat" data-i18n-title="tip.total" title="TOTAL — free (spendable) + bonded (staked). Free coins can be sent or bonded right now; bonded coins produce blocks in the savings lane on their own and unlock 1440 blocks after you request an unbond.">
         <div class="label" data-i18n="lbl.balance">Balance</div>
         <div class="value sm" id="walTotal">—</div>
-        <div class="small faint"><span id="walBalance">—</span> <span data-i18n="lbl.free">free</span>
-          · <span id="walBonded">—</span> <span data-i18n="lbl.bonded">bonded</span></div>
+        <div class="small faint"><span class="nw"><span id="walBalance">—</span> <span data-i18n="lbl.free">free</span></span>
+          · <span class="nw"><span id="walBonded">—</span> <span data-i18n="lbl.bonded">bonded</span></span></div>
         <div class="pend hidden" id="walBalancePend" data-i18n-title="tip.pendFree" title="Still confirming — the network is sealing these coins into a block. They are NOT spendable yet; they'll appear in your balance automatically (usually well under a minute). Nothing is lost."></div></div>
       <div class="stat hidden" id="walExecStat" data-i18n-title="tip.playable" title="PLAYABLE (TOKENS) — your execution-layer balance: the tokens the NADO games spend and pay out. Buy in from your Free balance in any game; cash out any time to get NADO back.">
         <div class="label" data-i18n="lbl.playable">🪙 Playable</div><div class="value sm" id="walExec">—</div>
@@ -259,7 +272,7 @@
       <div class="stat" data-i18n-title="tip.present" title="PRESENT — the relay confirms this identity is in the current epoch\'s open registry, so it can win open-lane blocks and earns the presence dividend. REGISTERED means a real device attested it and the lease has not lapsed. FIDELITY rises by 1 per renewal made at least ~19 h after the last, up to 15 days of dividend weight; a lapsed lease halves it.">
         <div class="label" data-i18n="lbl.identity">Identity</div>
         <div class="value sm" id="walPresent">—</div>
-        <div class="small faint"><span data-i18n="lbl.registered">Registered</span> <span id="walReg">—</span>
+        <div class="small faint" id="walRegLine"><span data-i18n="lbl.registered">Registered</span> <span id="walReg">—</span>
           · <span data-i18n="lbl.fidelity">Fidelity</span> <span id="walFidelity">—</span></div>
         <div class="small faint" id="walProbation"></div></div>
       <!-- SAVINGS AT WORK (operator 2026-09-08): its own full-width row, beside Registered / Present. Hidden while nothing
@@ -424,7 +437,10 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <button id="btnCancelPow" class="ghost mt small" style="width:100%" data-i18n="btn.cancelReg">Cancel registration</button>
     </div>
 
-    <div class="stat-grid mt">
+    <!-- THE TILES APPEAR WHEN THERE IS SOMETHING IN THEM (operator 2026-12-09, from a screenshot review): before the first
+         registration five of them read "—"; refreshDashboard shows them once this identity is registered or collecting.
+         A flex row, so an odd tile out stretches across instead of sitting alone in half a row. -->
+    <div class="stat-grid tiles mt hidden" id="mineTiles">
       <div class="stat" data-i18n-title="tip.status" title="STATUS — what this wallet is doing right now. Collecting means the identity is in the current epoch's registry and is drawn for blocks; the dot pulses for as long as that is true. Registering means a device statement is on its way to a block. Idle means nothing is running here.">
         <div class="label" data-i18n="mine.status">Status</div><div class="value sm" id="mineState" data-i18n="mine.idle">Idle</div></div>
       <!-- WHAT VOUCHES FOR THIS IDENTITY, beside the other cartouches rather than only in a sentence
@@ -449,8 +465,8 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <!-- Auto-bond is also settable right here on the mining interface (kept in sync with the Stake tab). -->
     <div class="row mt" style="align-items:center;gap:8px" data-i18n-title="tip.autobond" title="Automatically bond this percentage of the block rewards you earn while collecting, compounding your savings-lane weight hands-free. Weight is stake, one for one. 0 = off.">
       <label style="margin:0;flex:1" data-i18n="stake.autobond">Auto-bond collecting rewards</label>
-      <input id="autoBondPctMine" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="80" autocomplete="off" style="max-width:80px" />
-      <span class="small faint">%</span>
+      <span class="nw pct-in"><input id="autoBondPctMine" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="80" autocomplete="off" />
+      <span class="small faint">%</span></span>
     </div>
     <!-- THE DIVIDEND LIVES WITH MINING, because that is what earns it. It sat in the wallet card, above
          the private-key disclosure and below the balances, hidden until something had accrued — so the
@@ -512,7 +528,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <button class="copy" data-copy="earnLink" data-i18n="btn.copy">Copy</button></div>
       <!-- YOUR STICKER, the picture a share carries (your chosen design, its QR on your link) -->
       <div class="ie-sticker mt">
-        <img id="earnSticker" alt="" />
+        <img id="earnSticker" alt="" role="button" tabindex="0" data-i18n-title="earn.stickerBig" title="Show the sticker full size" />
         <div class="ie-sticker-actions">
           <button id="btnEarnSaveImg" class="ghost" data-i18n="earn.saveImg">Save image</button>
           <button id="btnEarnPrint" class="ghost" data-i18n="invite.printNow">Print</button>
@@ -533,7 +549,8 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <div class="ie-badges mt" id="earnBadges"></div>
       <div class="small faint mt" id="earnNext"></div>
       <h3 class="mt ie-board-title"><span data-i18n="earn.board">This week's leaderboard</span> <span class="pill" id="earnRank"></span></h3>
-      <div id="earnBoard" class="ex-rows"></div>
+      <div id="earnBoard" class="ex-rows ie-board"></div>
+      <button id="btnEarnBoardAll" class="ghost small mt hidden" style="width:100%"></button>
       <div class="small faint mt ie-proof" id="earnProof"></div>
     </div>
     <!-- A GIFT ON THE SAME LINK (optional): a reusable gift (protocol.py "THE REFERRAL TREE") — each friend who joins through
@@ -559,7 +576,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   </div>
 
   <!-- LANE SPLIT -->
-  <div id="lanesCard" class="card hidden" data-tab="wallet">
+  <div id="lanesCard" class="card hidden" data-tab="stats">
     <h2 data-i18n="lanes.title">Selection lanes</h2>
     <!-- Who's in each lane right now (from /mining_status: open/bonded registry sizes + lane weights) -->
     <div class="stat-grid">
@@ -1468,8 +1485,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   </div>
 
   <footer data-i18n-html="footer">
-    NADO light collector · the chain stays on full nodes; this page only generates keys, registers, and renews
-    your presence lease. Your reward lands on your address because a relay builds the block crediting it.
+    NADO Wallet · your keys stay on this device. The chain runs on full nodes, and they build the blocks that pay you.
   </footer>
   <footer style="margin-top:8px"><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>
 </div>

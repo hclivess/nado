@@ -5111,7 +5111,13 @@ function renderCoinPile(totalRaw, stats) {
   if (totalRaw <= 0n) {
     // nothing to draw yet — collapse the SVG so an empty/new wallet doesn't reserve the pile's height,
     // leaving just the one-line hint.
-    svg.style.display = "none"; svg.dataset.sig = "";
+    // AN EMPTY PILE IS AN OUTLINE TO FILL (operator 2026-12-09, from a screenshot review): three faint dashed coins
+    // where the pile will grow, not a bare line of text
+    svg.style.display = ""; svg.dataset.sig = "empty";
+    svg.setAttribute("viewBox", "60 96 120 54");
+    const ghost = (cx, cy) => `<ellipse cx="${cx}" cy="${cy + 4}" rx="18" ry="7.5" fill="none" stroke="currentColor" stroke-dasharray="3 3" opacity=".35"/>` +
+      `<ellipse cx="${cx}" cy="${cy}" rx="18" ry="7.5" fill="none" stroke="currentColor" stroke-dasharray="3 3" opacity=".55"/>`;
+    svg.innerHTML = `<g class="pile-ghost">${ghost(109.5, 132)}${ghost(130.5, 132)}${ghost(120, 121)}</g>`;
     if ($("coinPileGlints")) $("coinPileGlints").innerHTML = "";
     cap.textContent = i18("pile.none", "No coins yet — start collecting to grow your pile.");
     return;
@@ -5586,9 +5592,16 @@ async function refreshDashboard() {
 
   if (ms) {
     state.blockTime = ms.block_time || state.blockTime;
-    $("walPresent").innerHTML = ms.registered_present ? `<span class="badge ok">${i18("badge.present","present")}</span>` : `<span class="badge no">${i18("badge.absent","absent")}</span>`;
-    $("walBadge").className = "badge " + (ms.registered_present ? "ok" : (acc && acc.registered === 1 ? "no" : "idle"));
-    $("walBadge").textContent = ms.registered_present ? "present" : (acc && acc.registered === 1 ? "absent" : "unregistered");
+    // POSITIVE FRAMING (operator 2026-12-09, from a screenshot review): a brand-new wallet's first status was a red
+    // "absent" beside a grey "unregistered". Present is the good news, in the accent; otherwise the status names the next
+    // step ("ready to start" / "ready to resume"), never a red failure, and the heading badge shows only good news.
+    const regd = !!(acc && acc.registered === 1);
+    $("walPresent").innerHTML = ms.registered_present ? `<span class="badge ok">${i18("badge.present","present")}</span>`
+      : `<span class="badge go">${escapeHtml(regd ? i18("badge.resume", "ready to resume") : i18("badge.ready", "ready to start"))}</span>`;
+    $("walBadge").className = "badge ok" + (ms.registered_present ? "" : " hidden");
+    $("walBadge").textContent = ms.registered_present ? i18("badge.present", "present") : "";
+    show("walRegLine", regd || !!ms.registered_present);         // "Registered new · Fidelity —" says nothing yet
+    show("mineTiles", regd || !!ms.registered_present || !!state.mining);
 
     $("mineEpoch").textContent = ms.epoch;
     $("mineEta").textContent = humanizeSeconds(ms.expected_seconds_between_wins);
@@ -6285,9 +6298,9 @@ function showWalletUI() {
   renderAutoWalletNote();
   hdSync();                                          // anchor the HD layer to the loaded wallet (Main on a fresh load)
   state._authReady = null;                           // a (re)loaded wallet: find its signer afresh (authReady)
-  authReady().then(() => { renderAccountBar(); renderAuth(); if (state.wallet) { $("walAddr").innerHTML = exLink("a", state.wallet.address, state.wallet.address); $("recvAddr").textContent = state.wallet.address; } }).catch(() => {});
+  authReady().then(() => { renderAccountBar(); renderAuth(); if (state.wallet) { setAddrBox($("walAddr"), state.wallet.address, true); $("recvAddr").textContent = state.wallet.address; } }).catch(() => {});
   renderAccountBar();
-  $("walAddr").innerHTML = exLink("a", state.wallet.address, state.wallet.address);   // the ACTIVE account's address — click-through to its Explore view
+  setAddrBox($("walAddr"), state.wallet.address, true);   // the ACTIVE account's address — short, tap for all; ↗ opens its Explore view
   // The "Reveal / export private key" section is the BACKUP surface — always the MASTER seed + phrase, which
   // recovers EVERY derived account (a per-account child key would only restore that one address).
   const masterSeed = masterSeedOf() || state.wallet.privateKey;
@@ -9578,7 +9591,7 @@ function earnRender() {
   $("earnDeal").textContent = i18("earn.dealRef", "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “🪙 Playable” balance).",
     { r: you, w: them, k: cap });
   const link = earnLink();
-  $("earnLink").textContent = link;
+  setAddrBox($("earnLink"), link, false);
   const text = i18("earn.shareText", "NADO — a coin you earn just by being here. Get the wallet:");
   // ONE TAP, WITH THE PICTURE (operator: "shouldnt "share your link" include the sticker preview? bare links dont look
   // great"): the device's share sheet gets your sticker as an image AND the link; where files cannot be shared, the link
@@ -9608,6 +9621,8 @@ function earnRender() {
     earnStickerShow().catch(() => {});
   };
   earnStickerShow().catch(() => {});
+  const stk = $("earnSticker");
+  if (stk) { stk.onclick = () => openFullView(stk.src, stk.alt); stk.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stk.click(); } }; }
   $("earnShare").replaceChildren(...Object.entries(EARN_SHARE).map(([name, url]) => {
     const b = document.createElement("button"); b.className = "ghost"; b.textContent = name;
     b.onclick = () => window.open(url(link, text), "_blank", "noopener");
@@ -9630,6 +9645,12 @@ function earnRender() {
   $("earnResets").textContent = ends && when ? i18("earn.resets", "new week {t}", { t: when }) : "";
   $("earnBadges").replaceChildren(...EARN_BADGES.map(([n, ic, k, en]) => {
     const el = document.createElement("span"); el.className = "ie-badge" + (all >= n ? " got" : "");
+    // THE NEXT ONE SHOWS HOW CLOSE IT IS: a ring around its icon, filled from the previous milestone to this one
+    const nxt = EARN_BADGES.find(([m]) => all < m);
+    if (nxt && nxt[0] === n) {
+      const prev = (EARN_BADGES[EARN_BADGES.indexOf(nxt) - 1] || [0])[0];
+      el.classList.add("next"); el.style.setProperty("--p", Math.round(100 * (all - prev) / Math.max(1, n - prev)) + "%");
+    }
     el.title = i18("earn.badgeAt", "{n} {n|one:friend|other:friends}", { n });
     const i = document.createElement("span"); i.className = "ic"; i.textContent = ic;
     el.append(i, document.createTextNode(i18(k, en)));
@@ -9651,15 +9672,33 @@ function earnRender() {
     d.append(l, rt);
     return d;
   };
-  const shown = rows.slice(0, 10).map(row);
-  const mi = rows.findIndex((r) => r.address === me);
-  if (mi >= 10) shown.push(row(rows[mi], mi));
+  // THE TOP THREE AND YOU, the rest behind "Show all" (operator 2026-12-09, from a screenshot review: ten full-height rows
+  // made the phone page several screens longer)
+  const all10 = rows.slice(0, 10), mi = rows.findIndex((r) => r.address === me), wide = !!state.earnBoardAll;
+  const shown = (wide ? all10 : all10.slice(0, 3)).map((r) => row(r, rows.indexOf(r)));
+  if (mi >= (wide ? 10 : 3)) shown.push(row(rows[mi], mi));
+  const more = $("btnEarnBoardAll");
+  if (more) {
+    more.textContent = wide ? i18("earn.showLess", "Show less") : i18("earn.showAll", "Show all ({n})", { n: all10.length });
+    show("btnEarnBoardAll", all10.length > 3);
+    more.onclick = () => { state.earnBoardAll = !wide; earnRender(); };
+  }
   if (!shown.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = i18("earn.boardEmpty", "Nobody yet this week — be first."); shown.push(e); }
   $("earnBoard").replaceChildren(...shown);
   // SOCIAL PROOF: people are doing this
   const tot = info.totals || {};
   $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
     { n: Number(tot.newcomers), p: rawToNado(bnum(tot.paid_raw || 0)) }) : "";
+}
+// A PICTURE AT FULL SIZE over the page (the sticker's small print cannot be read at phone size); a tap or Escape closes it
+function openFullView(src, alt) {
+  if (!src) return;
+  const ov = document.createElement("div"); ov.className = "fullview"; ov.setAttribute("role", "dialog");
+  const im = document.createElement("img"); im.src = src; im.alt = alt || "";
+  ov.append(im); document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") close(); };
+  ov.onclick = close; document.addEventListener("keydown", esc);
 }
 // YOUR STICKER: the printed invite's artwork (inviteStickerSvg, your chosen design — the same choice the print page keeps),
 // its QR on your link, shown in the card and shared as a picture
@@ -9851,6 +9890,27 @@ function exTime(ts) { if (ts == null) return "—"; return new Date(ts * 1000).t
 function exEsc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function exShort(h, n = 12) { return exEsc(h && h.length > n * 2 ? h.slice(0, n) + "…" + h.slice(-6) : (h ?? "—")); }  // H-5: escape (relay hashes/addrs)
 // data attrs + event delegation (interface.js is an ES module, so inline onclick can't see exOpen)
+// A LONG ADDRESS OR LINK, SHORT (operator 2026-12-09, from a screenshot review: the 64-character address filled two lines
+// of the wallet card): fc589c64…eb5302fc, tap to show all of it and tap again to fold. Copy reads data-full, never the
+// shortened text. withExplore adds a ↗ to the address's Explore view (the address itself used to be that link).
+function shortMid(v, head, tail) { return v.length > head + tail + 3 ? v.slice(0, head) + "…" + v.slice(-tail) : v; }
+function setAddrBox(el, full, withExplore) {
+  if (!el) return;
+  const isUrl = /^https?:\/\//.test(full), shown = isUrl ? full.replace(/^https?:\/\//, "") : full;
+  const short = isUrl ? (shown.length > 34 ? shortMid(shown, 24, 6) : shown) : shortMid(full, 10, 8);   // one line on a phone
+  el.dataset.full = full;
+  el.classList.add("addr-short");
+  const open = el.dataset.open === "1";
+  el.textContent = "";
+  const t = document.createElement("span");
+  t.className = "addr-txt"; t.textContent = open ? full : short;
+  if (short !== full && short !== shown) { t.title = i18("addr.full", "Tap to show the full address"); t.setAttribute("role", "button"); t.tabIndex = 0; }
+  else if (isUrl && !open) t.textContent = shown;
+  el.append(t);
+  if (withExplore) { el.insertAdjacentHTML("beforeend", " " + exLink("a", full, "↗")); }
+  t.onclick = () => { if (t.getAttribute("role") !== "button") return; el.dataset.open = open ? "" : "1"; setAddrBox(el, full, withExplore); };
+  t.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t.click(); } };
+}
 function exLink(kind, val, label) { return `<a class="ex-link" data-exk="${kind}" data-exv="${exEsc(val)}">${exEsc(label ?? val)}</a>`; }
 function exReservedOrAddr(r) { return EX_RESERVED.has(r) ? `<span class="badge">${exEsc(r)}</span>` : exLink("a", r, exShort(r, 8)); }
 // map each explore label to an i18n key (reusing existing keys where they fit), so exStat/exKV localize
@@ -13825,7 +13885,7 @@ function wireEvents() {
 
   document.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.onclick = async () => {
-      const txt = $(btn.getAttribute("data-copy")).textContent;
+      const src = $(btn.getAttribute("data-copy")), txt = (src.dataset && src.dataset.full) || src.textContent;   // a shortened box copies the whole
       const ok = await copyToClipboard(txt);   // secure-context clipboard, execCommand fallback over http
       if (ok) { btn.textContent = i18("copy.copied", "Copied ✓"); setTimeout(() => (btn.textContent = i18("btn.copy", "Copy")), 1200); }
       else { btn.textContent = i18("copy.select", "select & copy"); setTimeout(() => (btn.textContent = i18("btn.copy", "Copy")), 1600); }
