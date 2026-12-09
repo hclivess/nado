@@ -102,6 +102,7 @@ try {
   const s = await evl(`(() => { const b = $("btnMine"), cs = getComputedStyle(b), img = b.querySelector("svg.col-logo"), band = img && img.querySelector("path");
     return { text: b.textContent, aria: b.getAttribute("aria-label"), cls: b.className, color: cs.backgroundColor, img: !!img && !b.querySelector("img"), fill: band && getComputedStyle(band).fill,
       head: getComputedStyle(document.querySelector("header.app svg.logo path")).fill,
+      logoAnim: img && getComputedStyle(img).animationName, logoW: img && img.getBoundingClientRect().width,
       anim: cs.animationName, ring: getComputedStyle(b.querySelector(".col-ring")).animationName,
       dot: getComputedStyle(b.querySelector(".col-dots i")).animationName, over: b.scrollWidth > b.clientWidth + 1 || document.documentElement.scrollWidth > 390,
       h: b.getBoundingClientRect().height }; })()`);
@@ -110,6 +111,8 @@ try {
   check("...with an accessible name, never the red danger style", s.aria === "Collecting — tap to pause" && !/danger/.test(s.cls) && /collecting/.test(s.cls), s.cls);
   check("...and the brand mark inside it is the page's inline vector, in the theme's own band colours",
     s.img === true && !!s.fill && s.fill === s.head && s.fill !== "rgb(0, 68, 56)", JSON.stringify({ img: s.img, fill: s.fill, head: s.head }));
+  check("the mark itself is never scaled (a transform rasterizes the vector and pixelates it): its glow breathes, at 40 px",
+    s.logoAnim === "colGlow" && Math.round(s.logoW) === 40, JSON.stringify({ a: s.logoAnim, w: s.logoW }));
   check("it moves: the gradient flows, the ripples spread, the dots bounce", s.anim === "colFlow" && s.ring === "colRipple" && s.dot === "colDot", `${s.anim}/${s.ring}/${s.dot}`);
   check("it fits a 390 px phone without overflow, at a comfortable height", !s.over && s.h >= 56 && s.h <= 90, JSON.stringify({ over: s.over, h: s.h }));
   await shot("collecting-phone", 390, 140);
