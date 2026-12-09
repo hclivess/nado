@@ -80,7 +80,11 @@ async function at(width, height, motion) {
 try {
   let v = null;
   for (let i = 0; i < 30 && !v; i++) { await sleep(1000); try { v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch {} }
-  if (!v) throw new Error("chromium debugger never came up");
+  if (!v) {                                               // a host with a browser binary that serves no CDP (CI): a declared skip
+    try { process.kill(-chrome.pid, "SIGKILL"); } catch {}
+    server.close(); rmSync(PROFILE, { recursive: true, force: true });
+    console.log("SKIP  no browser served CDP on this host"); process.exit(0);
+  }
   ws = new WebSocket(v.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener("open", r, { once: true }));
   ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });

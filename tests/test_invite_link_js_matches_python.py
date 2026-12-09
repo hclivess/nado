@@ -79,6 +79,12 @@ def main():
     from protocol import CHAIN_ID, INVITE_KEY_HEX
     from ops.transaction_ops import invite_id_of, invite_claim_message
     from signatures import verify, from_private_key, generate_keydict
+    global HAVE_PQSIG
+    try:
+        __import__("importlib").import_module("nado_pqsig")     # raises when native/pqsig is not built
+        HAVE_PQSIG = True
+    except Exception:
+        HAVE_PQSIG = False
 
     claimants = [generate_keydict()["address"] for _ in range(3)]
     seeds = ["00" * 32, "ff" * 32, "0123456789abcdef" * 4] + [os.urandom(32).hex() for _ in range(3)]
@@ -112,13 +118,17 @@ def main():
               not verify(r["sig"], key, invite_claim_message(r["id"], rival)))
         check(f"the id is chain-bound: another chain names the same key differently ({tag})", r["other_chain_id"] != r["id"])
         # an SLH-DSA-128f link key (a gift made from SLH_EVERYWHERE_HEIGHT): the node's 128f key from the same seed, and
-        # the wallet's 128f claim signature verifies exactly where validate_invite verifies it
-        check(f"the 128f link key from the seed is the node's 128f key ({tag})",
-              r["keyF"] == from_private_key(c["seed"], "slhdsa128f")["public_key"] and len(r["keyF"]) == 64)
-        check(f"the wallet's 128f claim verifies under 128f for its claimant, not another ({tag})",
-              r["idF"] == invite_id_of(r["keyF"])
-              and verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], c["claimant"]), alg="slhdsa128f")
-              and not verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], rival), alg="slhdsa128f"))
+        # the wallet's 128f claim signature verifies exactly where validate_invite verifies it (needs native/pqsig, which
+        # every node builds; CI's Python-kernel job has none — a declared skip there, the native job runs it)
+        if not HAVE_PQSIG:
+            print(f"SKIP  the 128f link-key checks need native/pqsig ({tag})")
+        else:
+            check(f"the 128f link key from the seed is the node's 128f key ({tag})",
+                  r["keyF"] == from_private_key(c["seed"], "slhdsa128f")["public_key"] and len(r["keyF"]) == 64)
+            check(f"the wallet's 128f claim verifies under 128f for its claimant, not another ({tag})",
+                  r["idF"] == invite_id_of(r["keyF"])
+                  and verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], c["claimant"]), alg="slhdsa128f")
+                  and not verify(r["sigF"], r["keyF"], invite_claim_message(r["idF"], rival), alg="slhdsa128f"))
         check(f"a claim signed for another chain does not verify here ({tag})",
               not verify(r["other_chain_sig"], key, invite_claim_message(r["id"], c["claimant"])))
     check("distinct seeds give distinct invites", len({r["id"] for r in js}) == len(js))
