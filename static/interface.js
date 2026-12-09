@@ -3864,13 +3864,100 @@ function setStartBtnMining() {
   const b = $("btnMine");
   b.disabled = false;
   b.classList.remove("danger", "quiet"); b.classList.add("primary", "collecting");
-  b.setAttribute("aria-label", i18("btn.collectingAria", "Collecting — tap to pause"));
-  b.innerHTML = '<span class="col-orb" aria-hidden="true"><span class="col-ring"></span><span class="col-ring r2"></span>'
+  b.setAttribute("aria-label", collectingAria());
+  b.innerHTML = '<canvas class="col-fluid" aria-hidden="true"></canvas><span class="col-orb" aria-hidden="true"><span class="col-ring"></span><span class="col-ring r2"></span>'
     + brandMark("col-logo") + '</span>'
     + '<span class="col-text"><span class="col-main">' + escapeHtml(i18("btn.collecting", "Collecting"))
     + '<span class="col-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
     + '<span class="col-sub">' + i18("btn.collectingSub", "Your NADO is growing · tap to pause").split(" · ")
-      .map((x, i) => '<span class="' + (i ? "col-hint" : "col-gain") + '">' + escapeHtml(x) + '</span>').join("") + '</span></span>';
+      .map((x, i) => '<span class="' + (i ? "col-hint" : "col-gain") + '">' + escapeHtml(x) + '</span>').join("") + '</span>'
+    + '<span class="col-lease" id="colLease">' + escapeHtml(state.leaseLine || "") + '</span></span>';
+  fluidStart(b);
+}
+function collectingAria() {
+  return i18("btn.collectingAria", "Collecting — tap to pause") + (state.leaseAria ? " · " + state.leaseAria : "");
+}
+// THE LEASE IS THE FLUID IN THE BUTTON (operator 2026-12-09: "the collecting button should be full (filled with fluid)
+// and should empty with the fluid lowering towards the end of lease", "there can be little waves and a physics simulation
+// on the fluid"). A spring-column surface: each column springs back to the level and pulls on its neighbours, so a drip
+// or a finger's swipe travels across as a wave and dies out; two slow swells keep it moving between disturbances.
+// The level is state.leaseFrac (refreshLeasePanel), eased so a renewal refills with a slosh. No lease known = full.
+// One rAF loop per button; it ends itself when the button stops collecting or leaves the page.
+const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0 };
+function fluidStart(b) {
+  const f = _fluid;
+  f.b = b; f.level = state.leaseFrac == null ? 1 : state.leaseFrac;
+  if (!f.h.length) { for (let i = 0; i < 48; i++) { f.h.push(0); f.v.push(0); } }
+  if (!b._fluidWired) {
+    b._fluidWired = true;
+    let lastX = null;
+    // a finger or pointer drags the surface along with it, and a press drops a splash where it lands
+    b.addEventListener("pointermove", (e) => {
+      const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (lastX != null) fluidPoke(x, (e.clientX - lastX) * 0.25);
+      lastX = e.clientX;
+    });
+    b.addEventListener("pointerleave", () => { lastX = null; });
+    b.addEventListener("pointerdown", (e) => { const r = b.getBoundingClientRect(); fluidPoke((e.clientX - r.left) / r.width, 7); });
+  }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { cancelAnimationFrame(f.raf); f.raf = 0; fluidDraw(); return; }
+  if (!f.raf) f.raf = requestAnimationFrame(fluidTick);
+}
+function fluidPoke(x, dv) {
+  const f = _fluid, n = f.h.length, i = Math.max(0, Math.min(n - 1, Math.round(x * (n - 1))));
+  f.v[i] += Math.max(-9, Math.min(9, dv));
+}
+function fluidTick() {
+  const f = _fluid, b = f.b;
+  if (!b || !b.isConnected || !b.classList.contains("collecting")) { f.raf = 0; return; }
+  const n = f.h.length, target = state.leaseFrac == null ? 1 : state.leaseFrac, was = f.level;
+  f.level += (target - f.level) * 0.03;
+  if (Math.abs(f.level - was) > 0.002) fluidPoke(0, (was - f.level) * 300);     // a moving level sloshes from the side
+  for (let i = 0; i < n; i++) { f.v[i] += -0.025 * f.h[i] - 0.03 * f.v[i]; f.h[i] += f.v[i]; }
+  for (let pass = 0; pass < 4; pass++) {
+    for (let i = 0; i < n; i++) {
+      if (i > 0) { const d = 0.12 * (f.h[i] - f.h[i - 1]); f.v[i - 1] += d; f.h[i - 1] += d; }
+      if (i < n - 1) { const d = 0.12 * (f.h[i] - f.h[i + 1]); f.v[i + 1] += d; f.h[i + 1] += d; }
+    }
+  }
+  if (Math.random() < 0.012) fluidPoke(Math.random(), (Math.random() - 0.5) * 6);   // an occasional drip
+  if (f.bub.length < 7 && Math.random() < 0.03) f.bub.push({ x: Math.random(), y: 1.05, r: 1 + Math.random() * 2.2, s: 0.002 + Math.random() * 0.004 });
+  f.bub.forEach((p) => { p.y -= p.s; p.x += Math.sin((f.t + p.r * 50) / 20) * 0.0006; });
+  f.bub = f.bub.filter((p) => p.y > 1 - f.level + 0.04);
+  f.t++;
+  fluidDraw();
+  f.raf = requestAnimationFrame(fluidTick);
+}
+function fluidDraw() {
+  const f = _fluid, b = f.b, c = b && b.querySelector("canvas.col-fluid");
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1, W = b.clientWidth, H = b.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"), cs = getComputedStyle(b), n = f.h.length;
+  const low = f.level < 0.2, col = (v) => cs.getPropertyValue(v).trim();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const y0 = H * (1 - f.level);
+  const surf = (phase, amp) => {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1) * W;
+      pts.push([x, y0 + f.h[i] + amp * Math.sin(x / 34 + (f.t + phase) / 28) + amp * 0.6 * Math.sin(x / 13 - (f.t + phase) / 17)]);
+    }
+    return pts;
+  };
+  const fill = (pts, style) => {
+    g.beginPath(); g.moveTo(0, H); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W, H); g.closePath();
+    g.fillStyle = style; g.fill();
+  };
+  const grad = g.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, low ? col("--warn") : col("--accent")); grad.addColorStop(1, low ? col("--warn") : col("--accent-2"));
+  g.globalAlpha = 0.45; fill(surf(60, 2.2), grad);              // the back wave, for depth
+  g.globalAlpha = 1; const front = surf(0, 1.6); fill(front, grad);
+  g.beginPath(); front.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1.5; g.stroke();     // the surface catches the light
+  g.fillStyle = "rgba(255,255,255,.35)";
+  f.bub.forEach((p) => { g.beginPath(); g.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2); g.fill(); });
 }
 // The header's own inline vector mark, never <img src=logo.svg>: an <img> is a separate document, so the theme's --logo-*
 // band colours never reach it and the button drew the default green mark beside a themed header (operator 2026-12-09).
@@ -4202,6 +4289,8 @@ function refreshLeasePanel(acc, ms) {
   const msKnown = ms && typeof ms.registered_present === "boolean";
   const registered = !!(acc && acc.registered === 1) && (!msKnown || ms.registered_present);
   if (!registered || regEpoch < 0 || epochNow == null || (epochNow - regEpoch) >= leaseEpochsOf(acc)) {
+    state.leaseFrac = null; state.leaseLine = ""; state.leaseAria = "";
+    if ($("colLease")) $("colLease").textContent = "";
     show("leaseWrap", false);
     btn.style.display = "none"; btn.disabled = true;   // Renew lives beside Start now, outside the panel
     return;
@@ -4212,15 +4301,15 @@ function refreshLeasePanel(acc, ms) {
   const gap = epochNow - regEpoch;
   const earnsIn = Math.max(0, (regEpoch + FIDELITY_MIN_GAP_EPOCHS - epochNow) * epochSecs);
   $("leaseLeft").textContent = i18("lease.left", "expires in about {t} (≈ {c})", { t: humanizeSeconds(secsLeft), c: _fmtClock(secsLeft) });
-  // the bar: the share of the lease still ahead, so its state reads without reading (it renews itself at 80 % used)
-  const bar = $("leaseBar");
-  if (bar) {
-    const frac = Math.max(0, Math.min(1, epochsLeft / Math.max(1, leaseEpochsOf(acc))));
-    bar.firstElementChild.style.width = (frac * 100).toFixed(1) + "%";
-    bar.classList.toggle("low", frac < 0.2);
-    bar.setAttribute("aria-valuenow", String(Math.round(frac * 100)));
-    bar.setAttribute("aria-label", i18("lease.barAria", "Presence lease remaining"));
-  }
+  // THE LEASE IS THE COLLECTING BUTTON'S FLUID (fluidTick), not a bar of its own: the share still ahead, so it reads
+  // without reading (it renews itself at 80 % used). The time left is the button's own last line while it collects.
+  state.leaseFrac = Math.max(0, Math.min(1, epochsLeft / Math.max(1, leaseEpochsOf(acc))));
+  // short in the button (a phone gives it half a line beside Renew), the whole sentence for a screen reader
+  state.leaseLine = "⏳ " + humanizeSeconds(secsLeft) + " · ≈ " + _fmtClock(secsLeft);
+  state.leaseAria = i18("lease.label", "Presence lease") + " " + $("leaseLeft").textContent;
+  if ($("colLease")) $("colLease").textContent = state.leaseLine;
+  const mb = $("btnMine");
+  if (mb && mb.classList.contains("collecting")) mb.setAttribute("aria-label", collectingAria());
   // BINDING MODE, visible: "bound for life" (Ledger/Trezor — renews without a prompt) vs "leased" (phone/TPM — a statement
   // every renewal). Read from the account's devbind field; a wallet talking to an older relay shows nothing.
   const bm = $("bindModeLine");

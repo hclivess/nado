@@ -7,7 +7,8 @@
  *
  *   - while collecting the button says "Collecting" and what it gives ("Your NADO is growing · tap to pause"), never
  *     "Stop", never red; it has an accessible name; the brand mark loads inside it;
- *   - it MOVES: the gradient flows, two ripples spread, the dots bounce — and with reduced motion asked for, nothing does;
+ *   - it MOVES: the lease's fluid waves inside it (its own test: ..._holds_the_lease_as_a_fluid...), two ripples spread,
+ *     the dots bounce — and with reduced motion asked for, nothing does;
  *   - it fits a 390 px phone without overflow;
  *   - waiting for a registration, the button is a quiet "Pause" (not red), and the line beside it names the next step.
  *
@@ -39,10 +40,13 @@ const PAGE = `<!doctype html><html data-theme="violet"><head><meta charset="utf-
 ${HEADER}
 <button id="btnMine" class="big primary">Start collecting</button><div id="mineState" class="small mt"></div>
 <script>
-const $ = (id) => document.getElementById(id), state = { lastMs: null };
+const $ = (id) => document.getElementById(id), state = { lastMs: null, leaseFrac: null, leaseLine: "" };
 const i18 = (k, d) => d, escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 ${fn("brandMark")}
 ${fn("setStartBtnMining")}
+${fn("collectingAria")}
+${js.match(/\nconst _fluid = .*\n/)[0]}
+${["fluidStart", "fluidPoke", "fluidTick", "fluidDraw"].map(fn).join("\n")}
 ${fn("clearCollecting")}
 ${fn("setStartBtnWaitingReg")}
 window.collecting = setStartBtnMining; window.waiting = setStartBtnWaitingReg;
@@ -103,7 +107,7 @@ try {
     return { text: b.textContent, aria: b.getAttribute("aria-label"), cls: b.className, color: cs.backgroundColor, img: !!img && !b.querySelector("img"), fill: band && getComputedStyle(band).fill,
       head: getComputedStyle(document.querySelector("header.app svg.logo path")).fill,
       logoAnim: img && getComputedStyle(img).animationName, logoW: img && img.getBoundingClientRect().width,
-      anim: cs.animationName, ring: getComputedStyle(b.querySelector(".col-ring")).animationName,
+      fluid: !!b.querySelector("canvas.col-fluid"), ring: getComputedStyle(b.querySelector(".col-ring")).animationName,
       dot: getComputedStyle(b.querySelector(".col-dots i")).animationName, over: b.scrollWidth > b.clientWidth + 1 || document.documentElement.scrollWidth > 390,
       h: b.getBoundingClientRect().height }; })()`);
   check("collecting: the button names the state and what it gives, not the way out",
@@ -113,13 +117,13 @@ try {
     s.img === true && !!s.fill && s.fill === s.head && s.fill !== "rgb(0, 68, 56)", JSON.stringify({ img: s.img, fill: s.fill, head: s.head }));
   check("the mark itself is never scaled (a transform rasterizes the vector and pixelates it): its glow breathes, at 40 px",
     s.logoAnim === "colGlow" && Math.round(s.logoW) === 40, JSON.stringify({ a: s.logoAnim, w: s.logoW }));
-  check("it moves: the gradient flows, the ripples spread, the dots bounce", s.anim === "colFlow" && s.ring === "colRipple" && s.dot === "colDot", `${s.anim}/${s.ring}/${s.dot}`);
+  check("it moves: the fluid is in it, the ripples spread, the dots bounce", s.fluid && s.ring === "colRipple" && s.dot === "colDot", `${s.fluid}/${s.ring}/${s.dot}`);
   check("it fits a 390 px phone without overflow, at a comfortable height", !s.over && s.h >= 56 && s.h <= 90, JSON.stringify({ over: s.over, h: s.h }));
   await shot("collecting-phone", 390, 140);
 
   await at(390, 300, false);
   await evl(`collecting()`);
-  const still = await evl(`[getComputedStyle($("btnMine")).animationName, getComputedStyle(document.querySelector(".col-ring")).animationName]`);
+  const still = await evl(`[getComputedStyle(document.querySelector(".col-dots i")).animationName, getComputedStyle(document.querySelector(".col-ring")).animationName]`);
   check("with reduced motion asked for, nothing moves", still[0] === "none" && still[1] === "none", still.join("/"));
 
   await at(1000, 300, true);

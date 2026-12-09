@@ -322,6 +322,23 @@
       <button id="btnMine" class="big primary" data-i18n="btn.startMining">Start collecting</button>
       <button id="btnRenewLease" class="accent" data-i18n="lease.renew" style="display:none;flex:0 0 auto;padding:0 18px" disabled>Renew</button>
     </div>
+    <!-- PRESENCE LEASE, RIGHT UNDER THE BUTTON IT KEEPS ALIVE (operator 2026-12-09: "all of this should be a part of the
+         'collecting...' button - no separate progress bar ... all the remaining info should be close to one another, idk
+         why it has a separate section"). The lease itself is the button's fluid (fluidTick) and, while collecting, its
+         time left is the button's last line; these are the notes that go with it, one tight block, no card of its own.
+         The manual Renew (the fidelity-earning window) sits beside the button. Hidden until a lease exists. -->
+    <div id="leaseWrap" class="lease-notes hidden">
+      <div class="small" id="leaseLeftRow"><span data-i18n="lease.label">Presence lease</span> <span id="leaseLeft">—</span></div>
+      <div class="small" id="bindModeLine"></div>
+      <div class="small faint" id="leaseNote"></div>
+      <div class="small faint"><span id="leaseWarn"></span> <span class="hint" data-i18n-title="tip.lease" title="PRESENCE LEASE — the device attestation keeps this identity present for its lease (36 h for a phone, 7 days for a Windows PC, hardware wallet or enrolled chip) and renews automatically while the wallet is open. Fidelity rises by 1 per ~19 h between renewals, up to 30 days of weight. Renewing never reduces fidelity.">ⓘ</span></div>
+      <!-- THE HELPER BELONGS WHERE RENEWAL IS OFFERED. Its download links used to render ONLY from
+           renderMineFix(), which hides itself the moment the device verdict is ok — so an owner whose chip
+           was enrolled by the helper, and who therefore needs it again at every renewal, had no path back
+           to it and no URL to type. "WHEN THERE IS AN OPTION TO RENEW BEFORE EXPIRY LINKS SHOULD BE
+           AVAILABLE." Filled by refreshLeasePanel() for LEASED bindings on a platform that can run it. -->
+      <div class="small" id="leaseHelper" style="margin-top:6px"></div>
+    </div>
     <!-- NO CEREMONY, BUT NOT NO BACKUP (operator 2026-09-13: "just generate a wallet by default and show them
          the landing page with the start mining button"). A first visit now creates the wallet silently and
          lands here. The coins are real, so the one thing the old save screen protected against — losing the
@@ -427,30 +444,6 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <div class="small faint" id="minePerDaySplit"></div></div>
       <div class="stat" data-i18n-title="tip.locked" title="COLLECTING WHILE LOCKED — the device lease lives on chain, so a locked or sleeping phone keeps collecting until its lease lapses. Renewals need the wallet open; a hardware-bound identity renews without a prompt.">
         <div class="label" data-i18n="mine.locked">Collecting while locked</div><div class="value sm" id="mineLocked">—</div></div>
-    </div>
-
-    <!-- PRESENCE LEASE: when it lapses, and a MANUAL renew for the fidelity-earning window. The automatic
-         renewal fires at 80% of the lease (the earliest point a recert earns fidelity), which walks the
-         expiry ~5 h earlier every day until it lands in the middle of someone's night — one missed
-         renewal there resets the fidelity streak. Renewing by hand inside the window pins the expiry to a
-         time of day the user chooses. Hidden until a lease exists. Lives under Mining, next to the lease-related stats. -->
-    <div id="leaseWrap" class="mt hidden compact">
-      <div class="lrow">
-        <span class="label" style="margin:0" data-i18n="lease.label">Presence lease <span class="hint" data-i18n-title="tip.lease" title="PRESENCE LEASE — the device attestation keeps this identity present for its lease (36 h for a phone, 7 days for a Windows PC, hardware wallet or enrolled chip) and renews automatically while the wallet is open. Fidelity rises by 1 per ~19 h between renewals, up to 30 days of weight. Renewing never reduces fidelity.">ⓘ</span></span>
-        <span class="value sm" id="leaseLeft" style="font-size:14px">—</span>
-      </div>
-      <!-- THE LEASE AT A GLANCE (operator 2026-12-09: "a depleting bar so it is obvious without reading"): it empties as the
-           lease runs down, in the accent colour; amber only in the last fifth, where automatic renewal takes over -->
-      <div class="lease-bar" id="leaseBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-      <div class="small" id="bindModeLine" style="margin-top:4px"></div>
-      <div class="small faint" id="leaseNote" style="margin-top:2px"></div>
-      <div class="small faint" id="leaseWarn" style="margin-top:2px"></div>
-      <!-- THE HELPER BELONGS WHERE RENEWAL IS OFFERED. Its download links used to render ONLY from
-           renderMineFix(), which hides itself the moment the device verdict is ok — so an owner whose chip
-           was enrolled by the helper, and who therefore needs it again at every renewal, had no path back
-           to it and no URL to type. "WHEN THERE IS AN OPTION TO RENEW BEFORE EXPIRY LINKS SHOULD BE
-           AVAILABLE." Filled by refreshLeasePanel() for LEASED bindings on a platform that can run it. -->
-      <div class="small" id="leaseHelper" style="margin-top:8px"></div>
     </div>
 
     <!-- Auto-bond is also settable right here on the mining interface (kept in sync with the Stake tab). -->
