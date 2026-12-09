@@ -799,3 +799,19 @@ header.app .site-link:hover { text-decoration:underline; }
 .ie-medal { display: inline-block; width: 26px; text-align: center; font-weight: 700; }
 .ie-proof { text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ie-fill { transition: none; } }
+
+/* THE COIN PILE IS ALIVE (operator 2026-12-09: "those diamonds and coins etc need to look better and have animations to
+   them"): it drops in coin by coin when it changes, glints flare over it, diamond facets shimmer in turn and the crown
+   bobs. Small translate/opacity/rotate on pieces only — never a scale on the whole SVG. */
+#coinPile .pc { animation: pileDrop .6s cubic-bezier(.3, 1.45, .55, 1) backwards; }
+#coinPile .glint { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pileGlint 3.6s ease-in-out infinite; }
+#coinPile .fc { animation: pileFacet 2.8s ease-in-out infinite; }
+#coinPile .crown { animation: pileCrown 2.4s ease-in-out infinite; }
+@keyframes pileDrop { from { transform: translateY(-34px); opacity: 0; } 45% { opacity: 1; } }
+@keyframes pileGlint { 0%, 70%, 100% { opacity: 0; transform: rotate(0deg) scale(.3); } 80% { opacity: 1; transform: rotate(45deg) scale(1); } 90% { opacity: .2; transform: rotate(90deg) scale(.5); } }
+@keyframes pileFacet { 0%, 100% { opacity: .95; } 50% { opacity: .55; } }
+@keyframes pileCrown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@media (prefers-reduced-motion: reduce) {
+  #coinPile .pc, #coinPile .fc, #coinPile .crown { animation: none; }
+  #coinPile .glint { animation: none; opacity: 0; }
+}

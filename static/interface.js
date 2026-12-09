@@ -5036,17 +5036,42 @@ function _pileTier(pctile) {
   for (let t = 0; t < 4; t++) if (pctile < bands[t + 1]) return { t, fill: Math.max(0, Math.min(1, (pctile - bands[t]) / (bands[t + 1] - bands[t]))) };
   return { t: 3, fill: 1 };
 }
-function _coin(cx, cy, m) {   // a stacked coin rendered in material m (its gradient id is "pileMat")
-  const rx = 18, ry = 7.5;
-  return `<g><ellipse cx="${cx}" cy="${cy + 4}" rx="${rx}" ry="${ry}" fill="${m.base}"/>` +
-    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#pileMat)" stroke="${m.stroke}" stroke-width="1"/>` +
-    `<ellipse cx="${cx - rx * 0.28}" cy="${cy - ry * 0.35}" rx="${rx * 0.42}" ry="${ry * 0.4}" fill="${m.hi}" opacity="0.7"/></g>`;
+// THE PILE LOOKS LIKE TREASURE AND IS ALIVE (operator 2026-12-09: "those diamonds and coins etc need to look better and
+// have animations to them"). A coin is a minted disc: a reeded edge with cylinder shading, a raised rim, the brand's
+// hexagon struck in the middle and a specular highlight. A diamond is a brilliant cut: crown and pavilion facets in
+// alternating tints that shimmer in turn. The pile drops in coin by coin when it changes, glints wander over it, the
+// crown bobs. Only translate/opacity/rotate on small pieces: never a scale on the whole SVG (that rasterized the logo).
+function _coin(cx, cy, m) {   // a minted coin in material m (gradients "pileMat" / "pileEdge")
+  const rx = 18, ry = 7.5, th = 4;
+  let reeds = "";
+  for (let k = -7; k <= 7; k++) {
+    const x = cx + rx * Math.sin(k * Math.PI / 16), yt = cy + ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+    reeds += `M${x.toFixed(2)} ${yt.toFixed(2)}v${th}`;
+  }
+  const hex = [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 3 * i + Math.PI / 6;
+    return `${(cx + 4.6 * Math.cos(a)).toFixed(2)},${(cy + 4.6 * Math.sin(a) * ry / rx).toFixed(2)}`; }).join(" ");
+  return `<path d="M${cx - rx} ${cy}A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}v${th}A${rx} ${ry} 0 0 1 ${cx - rx} ${cy + th}Z" fill="url(#pileEdge)"/>` +
+    `<path d="${reeds}" stroke="${m.base}" stroke-width=".7" opacity=".45"/>` +
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#pileMat)" stroke="${m.stroke}" stroke-width=".8"/>` +
+    `<ellipse cx="${cx}" cy="${cy + 0.5}" rx="${rx * 0.76}" ry="${ry * 0.76}" fill="none" stroke="${m.hi}" stroke-width=".9" opacity=".55"/>` +
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.76}" ry="${ry * 0.76}" fill="none" stroke="${m.base}" stroke-width=".8" opacity=".4"/>` +
+    `<polygon points="${hex}" fill="${m.g[2]}" opacity=".45" stroke="${m.hi}" stroke-width=".6"/>` +
+    `<ellipse cx="${cx - rx * 0.32}" cy="${cy - ry * 0.38}" rx="${rx * 0.36}" ry="${ry * 0.3}" fill="${m.hi}" opacity=".55"/>`;
 }
-function _gem(cx, cy, m) {    // a faceted diamond for the top tier
-  const w = 14, h = 15;
-  return `<g><path d="M${cx} ${cy + h * 0.62} L${cx - w} ${cy - h * 0.15} L${cx - w * 0.5} ${cy - h * 0.5} L${cx + w * 0.5} ${cy - h * 0.5} L${cx + w} ${cy - h * 0.15} Z" fill="url(#pileMat)" stroke="${m.stroke}" stroke-width="1"/>` +
-    `<path d="M${cx - w} ${cy - h * 0.15} L${cx + w} ${cy - h * 0.15} L${cx} ${cy + h * 0.62} Z" fill="${m.stroke}" opacity="0.22"/>` +
-    `<path d="M${cx - w * 0.5} ${cy - h * 0.5} L${cx} ${cy - h * 0.15} L${cx + w * 0.5} ${cy - h * 0.5} Z" fill="${m.hi}" opacity="0.65"/></g>`;
+function _gem(cx, cy, m) {    // a brilliant-cut diamond: crown and pavilion facets that shimmer in turn
+  const w = 14, h = 15, t = cy - h * 0.5, g = cy - h * 0.12, cu = [cx, cy + h * 0.66];
+  const G = [-1, -0.5, 0, 0.5, 1].map((f) => [cx + f * w, g]), T = [-0.45, 0, 0.45].map((f) => [cx + f * w, t]);
+  const tri = (pts, fill, op, i) => `<polygon class="fc" style="animation-delay:${(i * 0.37).toFixed(2)}s" points="${pts.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join(" ")}" fill="${fill}" opacity="${op}"/>`;
+  const crown = [[G[0], T[0], G[1]], [T[0], G[1], T[1]], [T[1], G[1], G[2]], [T[1], G[2], G[3]], [T[1], G[3], T[2]], [T[2], G[3], G[4]]];
+  const ct = [m.hi, m.g[0], m.g[1], m.hi, m.g[0], m.g[1]];
+  const pav = [[G[0], G[1], cu], [G[1], G[2], cu], [G[2], G[3], cu], [G[3], G[4], cu]], pt = [m.g[1], m.g[2], m.g[0], m.g[2]];
+  return crown.map((q, i) => tri(q, ct[i], i % 3 === 0 ? 0.95 : 0.85, i)).join("") + pav.map((q, i) => tri(q, pt[i], 0.9, i + 6)).join("") +
+    `<path d="M${G[0][0]} ${g}L${T[0][0]} ${t}H${T[2][0]}L${G[4][0]} ${g}L${cu[0]} ${cu[1]}Z" fill="none" stroke="${m.stroke}" stroke-width=".9" stroke-linejoin="round"/>` +
+    `<path d="M${G[0][0]} ${g}H${G[4][0]}" stroke="${m.hi}" stroke-width=".6" opacity=".8"/>`;
+}
+function _glint(x, y, s, delay) {   // a four-point star that flares and fades
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path class="glint" style="animation-delay:${delay.toFixed(2)}s" ` +
+    `d="M0 ${-s}L${s * 0.22} ${-s * 0.22}L${s} 0L${s * 0.22} ${s * 0.22}L0 ${s}L${-s * 0.22} ${s * 0.22}L${-s} 0L${-s * 0.22} ${-s * 0.22}Z" fill="#fff"/></g>`;
 }
 function renderCoinPile(totalRaw, stats) {
   const svg = $("coinPile"), cap = $("coinPileCap"), wrap = $("coinPileWrap");
@@ -5055,7 +5080,7 @@ function renderCoinPile(totalRaw, stats) {
   if (totalRaw <= 0n) {
     // nothing to draw yet — collapse the SVG so an empty/new wallet doesn't reserve the pile's height,
     // leaving just the one-line hint.
-    svg.style.display = "none";
+    svg.style.display = "none"; svg.dataset.sig = "";
     cap.textContent = i18("pile.none", "No coins yet — start collecting to grow your pile.");
     return;
   }
@@ -5081,21 +5106,40 @@ function renderCoinPile(totalRaw, stats) {
   const m = PILE_TIERS[tierIdx];
   state.walletTierIdx = tierIdx;                                        // remember tier -> the collect coin-shower matches it
   const L = Math.max(1, Math.round(1 + fill * (PILE_MAX_LEVELS - 1)));   // 1..MAX rows WITHIN this material tier
-  const defs = `<defs><linearGradient id="pileMat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.g[0]}"/><stop offset="0.5" stop-color="${m.g[1]}"/><stop offset="1" stop-color="${m.g[2]}"/></linearGradient></defs>`;
-  const draw = tierIdx === 3 ? _gem : _coin;                       // diamonds (gems) for the top tier, coins otherwise
-  const baseY = 132, dy = 11, sx = 21, cx0 = 120;
-  let body = "";
-  for (let row = 0; row < L; row++) {                              // row 0 = bottom (widest)
-    const n = L - row, y = baseY - row * dy, startX = cx0 - (n - 1) * sx / 2;
-    for (let i = 0; i < n; i++) body += draw(startX + i * sx, y, m);
+  // REDRAWN ONLY WHEN THE PILE CHANGES: every dashboard poll lands here, and a redraw replays the drop-in
+  const sig = tierIdx + ":" + L + ":" + isTop;
+  if (svg.dataset.sig !== sig) {
+    svg.dataset.sig = sig;
+    const defs = `<defs><linearGradient id="pileMat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.g[0]}"/><stop offset="0.5" stop-color="${m.g[1]}"/><stop offset="1" stop-color="${m.g[2]}"/></linearGradient>` +
+      `<linearGradient id="pileEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${m.base}"/><stop offset="0.35" stop-color="${m.g[1]}"/><stop offset="0.6" stop-color="${m.g[2]}"/><stop offset="1" stop-color="${m.base}"/></linearGradient>` +
+      `<radialGradient id="pileShadow"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+    const gem = tierIdx === 3, draw = gem ? _gem : _coin;            // diamonds (gems) for the top tier, coins otherwise
+    const baseY = 132, dy = 11, sx = 21, cx0 = 120;
+    let body = `<ellipse cx="${cx0}" cy="${baseY + 9}" rx="${Math.max(30, L * sx / 2 + 14)}" ry="7" fill="url(#pileShadow)"/>`, k = 0;
+    const tops = [];
+    for (let row = 0; row < L; row++) {                            // row 0 = bottom (widest); it lands first
+      const n = L - row, y = baseY - row * dy, startX = cx0 - (n - 1) * sx / 2;
+      for (let i = 0; i < n; i++) {
+        body += `<g class="pc" style="animation-delay:${(k++ * 0.045).toFixed(3)}s">${draw(startX + i * sx, y, m)}</g>`;
+        tops.push([startX + i * sx, y]);
+      }
+    }
+    // glints wander over the upper coins; a diamond pile throws more of them
+    const nG = gem ? 6 : 3, settle = k * 0.045 + 0.4;
+    for (let i = 0; i < nG; i++) {
+      const [x, y] = tops[tops.length - 1 - Math.floor(Math.random() * Math.min(tops.length, 8))];
+      body += _glint(x + (Math.random() - 0.5) * 22, y - (gem ? 6 : 3) + (Math.random() - 0.5) * 6, gem ? 4.5 : 3.6, settle + i * (gem ? 0.55 : 0.9));
+    }
+    let crown = "";
+    if (isTop) {
+      const topY = baseY - (L - 1) * dy - 15;
+      crown = `<g transform="translate(120 ${topY})"><g class="crown" style="animation-delay:${settle.toFixed(2)}s"><path d="M-14 6 L-14 -6 L-7 2 L0 -11 L7 2 L14 -6 L14 6 Z" fill="#ffd24d" stroke="#c99a17" stroke-width="1"/>` +
+        `<path d="M-14 3H14" stroke="#c99a17" stroke-width=".8"/>` +
+        `<circle cx="-14" cy="-6" r="2.4" fill="#ffe066"/><circle cx="0" cy="-11" r="2.6" fill="#ffe066"/><circle cx="14" cy="-6" r="2.4" fill="#ffe066"/>` +
+        `<circle cx="0" cy="0" r="2.2" fill="#e8455a"/>${_glint(0, -11, 4, settle + 0.3)}</g></g>`;
+    }
+    svg.innerHTML = defs + body + crown;
   }
-  let crown = "";
-  if (isTop) {
-    const topY = baseY - (L - 1) * dy - 15;
-    crown = `<g transform="translate(120 ${topY})"><path d="M-14 6 L-14 -6 L-7 2 L0 -11 L7 2 L14 -6 L14 6 Z" fill="#ffd24d" stroke="#c99a17" stroke-width="1"/>` +
-      `<circle cx="-14" cy="-6" r="2.4" fill="#ffe066"/><circle cx="0" cy="-11" r="2.6" fill="#ffe066"/><circle cx="14" cy="-6" r="2.4" fill="#ffe066"/></g>`;
-  }
-  svg.innerHTML = defs + body + crown;
   const tierName = i18(m.key, m.en);
   if (isTop) cap.textContent = i18("pile.richest", "👑 Richest wallet on the network!") + " · " + tierName;
   else {
@@ -5182,7 +5226,8 @@ function coinShower(originEl) {
         el.style.boxShadow = "0 0 " + (sz * 0.5) + "px " + m.g[0] + "aa";
       } else {
         el.style.borderRadius = "50%";
-        el.style.background = "radial-gradient(circle at 34% 30%," + m.hi + "," + m.g[1] + " 55%," + m.g[2] + ")";
+        // a struck coin, not a dot: a bright face, a darker raised rim and a highlight
+        el.style.background = "radial-gradient(circle at 34% 30%," + m.hi + "," + m.g[1] + " 45%," + m.g[2] + " 64%," + m.g[0] + " 68%," + m.g[1] + " 78%," + m.g[2] + ")";
         el.style.border = "1px solid " + m.stroke;
         el.style.boxShadow = "0 0 " + (sz * 0.35) + "px " + m.g[0] + "88, inset 0 1px 1px " + m.hi;
       }
@@ -5192,7 +5237,7 @@ function coinShower(originEl) {
         x: rnd(rect.left + rect.width * 0.2, rect.left + rect.width * 0.8),
         y: rect.top + rnd(-2, rect.height * 0.5),
         vx: rnd(-4.5, 4.5), vy: -rnd(cfg.burst[0], cfg.burst[1]),
-        rot: rnd(0, 360), vrot: rnd(-16, 16),
+        rot: rnd(0, 360), vrot: rnd(-16, 16), flip: rnd(0, 360), vflip: rnd(9, 22), ph: rnd(0, 6.3),
         life: rnd(950, 1500), born: 0,
       });
     }
@@ -5210,7 +5255,10 @@ function coinShower(originEl) {
         c.vy += G * dt; c.vx *= Math.pow(DRAG, dt);
         c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vrot * dt;
         c.el.style.opacity = age > c.life - 420 ? Math.max(0, (c.life - age) / 420) : 1;
-        c.el.style.transform = "translate(" + c.x + "px," + c.y + "px) rotate(" + c.rot + "deg)";
+        // coins tumble (they turn edge-on and back as they fall); gems flash as their facets catch the light
+        c.flip += c.vflip * dt;
+        c.el.style.transform = "translate(" + c.x + "px," + c.y + "px) rotate(" + c.rot + "deg)" + (cfg.gem ? "" : " rotateY(" + c.flip + "deg)");
+        if (cfg.gem) c.el.style.filter = "brightness(" + (1.15 + 0.45 * Math.sin(age / 70 + c.ph)).toFixed(2) + ")";
       }
       if (alive) requestAnimationFrame(frame);
       else { restoreTitles(); if (layer && !layer.children.length) layer.remove(); }
