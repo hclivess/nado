@@ -439,6 +439,9 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <span class="label" style="margin:0" data-i18n="lease.label">Presence lease <span class="hint" data-i18n-title="tip.lease" title="PRESENCE LEASE — the device attestation keeps this identity present for its lease (36 h for a phone, 7 days for a Windows PC, hardware wallet or enrolled chip) and renews automatically while the wallet is open. Fidelity rises by 1 per ~19 h between renewals, up to 30 days of weight. Renewing never reduces fidelity.">ⓘ</span></span>
         <span class="value sm" id="leaseLeft" style="font-size:14px">—</span>
       </div>
+      <!-- THE LEASE AT A GLANCE (operator 2026-12-09: "a depleting bar so it is obvious without reading"): it empties as the
+           lease runs down, in the accent colour; amber only in the last fifth, where automatic renewal takes over -->
+      <div class="lease-bar" id="leaseBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
       <div class="small" id="bindModeLine" style="margin-top:4px"></div>
       <div class="small faint" id="leaseNote" style="margin-top:2px"></div>
       <div class="small faint" id="leaseWarn" style="margin-top:2px"></div>

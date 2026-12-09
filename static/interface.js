@@ -4212,6 +4212,15 @@ function refreshLeasePanel(acc, ms) {
   const gap = epochNow - regEpoch;
   const earnsIn = Math.max(0, (regEpoch + FIDELITY_MIN_GAP_EPOCHS - epochNow) * epochSecs);
   $("leaseLeft").textContent = i18("lease.left", "expires in about {t} (≈ {c})", { t: humanizeSeconds(secsLeft), c: _fmtClock(secsLeft) });
+  // the bar: the share of the lease still ahead, so its state reads without reading (it renews itself at 80 % used)
+  const bar = $("leaseBar");
+  if (bar) {
+    const frac = Math.max(0, Math.min(1, epochsLeft / Math.max(1, leaseEpochsOf(acc))));
+    bar.firstElementChild.style.width = (frac * 100).toFixed(1) + "%";
+    bar.classList.toggle("low", frac < 0.2);
+    bar.setAttribute("aria-valuenow", String(Math.round(frac * 100)));
+    bar.setAttribute("aria-label", i18("lease.barAria", "Presence lease remaining"));
+  }
   // BINDING MODE, visible: "bound for life" (Ledger/Trezor — renews without a prompt) vs "leased" (phone/TPM — a statement
   // every renewal). Read from the account's devbind field; a wallet talking to an older relay shows nothing.
   const bm = $("bindModeLine");
