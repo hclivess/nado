@@ -915,3 +915,39 @@ header.app .site-link:hover { text-decoration:underline; }
     margin-right: 4px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }   /* an unread message, folded into More */
   body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
+
+/* ---- APP ADS (static/app-ads.js; interface.js renderAppAds) ------------------------------------------------------------
+ * One picture ad at a time, full-bleed at the top of its card. PERFORMANCE (the 2026-12-09 rules): the scene is a still
+ * SVG; the icon's float and the crossfade are transform/opacity on HTML, and both stop while the card is off screen. */
+#appAdCard { padding: 0; overflow: hidden; }
+.ad-stage { position: relative; height: clamp(168px, 34vw, 220px); touch-action: pan-y; }
+.ad { position: absolute; inset: 0; display: block; color: #fff; text-decoration: none; opacity: 0; transition: opacity .6s ease; direction: ltr; }
+.ad.on { opacity: 1; z-index: 1; }
+.ad:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: -3px; }
+.ad-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the words end where the icon begins (its right inset + its width + a gap), at every width */
+.ad-copy { position: absolute; left: 18px; top: 14px; bottom: 14px; right: calc(3.5% + clamp(104px, 27%, 168px) + 10px); display: flex; flex-direction: column; justify-content: center;
+  gap: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+.ad-kick { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.ad-free { position: absolute; top: 10px; right: 10px; z-index: 1; padding: 3px 10px; border-radius: 999px; background: var(--ad-accent); color: #10141a;
+  font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.ad-name { margin: 0; font-size: clamp(21px, 5.4vw, 30px); font-weight: 800; line-height: 1.08; letter-spacing: -.01em; }
+.ad-tag { margin: 0; font-size: 13px; line-height: 1.3; opacity: .94; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-cta { align-self: flex-start; margin-top: 6px; padding: 6px 15px; border-radius: 999px; background: var(--ad-accent); color: #10141a;
+  font-size: 13px; font-weight: 800; text-shadow: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.ad-hero { position: absolute; right: 3.5%; top: 50%; width: clamp(104px, 27%, 168px); aspect-ratio: 1; transform: translateY(-50%); }
+.ad-hero::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -4%; height: 9%; border-radius: 50%; background: rgba(0,0,0,.35); }
+.ad-float { width: 100%; height: 100%; will-change: transform; animation: adFloat 5.5s ease-in-out infinite; }
+.ad-float svg { width: 100%; height: 100%; display: block; }
+@keyframes adFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+.ad-card.paused .ad-float { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ad-float { animation: none; } .ad { transition: none; } }
+.ad-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; }
+/* the counter and its arrows read left to right in every language, like the picture they turn ("9 / 26", never "26 / 9") */
+.ad-nav { display: flex; align-items: center; gap: 4px; direction: ltr; unicode-bidi: isolate; }
+.ad-arrow { min-height: 0; padding: 2px 10px; border: 0; background: transparent; color: var(--txt-dim); font-size: 20px; line-height: 1; }
+.ad-arrow:hover { color: var(--txt); }
+.ad-count { font-size: 12px; color: var(--txt-faint); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
+.ad-hide { min-height: 0; padding: 4px 8px; border: 0; background: transparent; color: var(--txt-faint); font-size: 12px; }
+.ad-hide:hover { color: var(--txt-dim); }
+@media (max-width: 420px) { .ad-tag { font-size: 12px; } .ad-copy { left: 14px; } }

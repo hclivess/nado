@@ -30,7 +30,9 @@
   "settings.title": "Settings",
   "settings.trustAny": "Trust any site that asks me to sign",
   "settings.trustAnySub": "Off by default — only the official NADO games may request a signature. Turn on to allow other sites; they'll still show a confirm that names the site (never auto-signed).",
-  "settings.yourSites": "Your added sites:"
+  "settings.yourSites": "Your added sites:",
+  "settings.appAds": "App ads",
+  "settings.appAdsSub": "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent."
  },
  "cs": {
   "settings.allowSites": "Povolené dApp weby",
@@ -63,7 +65,9 @@
   "settings.title": "Nastavení",
   "settings.trustAny": "Důvěřovat každému webu, který mě žádá o podpis",
   "settings.trustAnySub": "Ve výchozím stavu vypnuto — o podpis mohou žádat jen oficiální hry NADO. Zapnutím povolíte i jiné weby; ty stále zobrazí potvrzení s názvem webu (nikdy nepodepsáno automaticky).",
-  "settings.yourSites": "Vaše přidané weby:"
+  "settings.yourSites": "Vaše přidané weby:",
+  "settings.appAds": "Reklamy aplikací",
+  "settings.appAdsSub": "Obrázkové reklamy na vlastní aplikace a hry NADO na kartě {w}. Nic se nenačítá zvenčí a nic o vás se neodesílá."
  },
  "es": {
   "settings.allowSites": "Sitios dApp permitidos",
@@ -96,7 +100,9 @@
   "settings.title": "Ajustes",
   "settings.trustAny": "Confiar en cualquier sitio que me pida firmar",
   "settings.trustAnySub": "Desactivado por defecto: solo los juegos oficiales de NADO pueden solicitar una firma. Actívalo para permitir otros sitios; seguirán mostrando una confirmación que nombra el sitio (nunca se firman automáticamente).",
-  "settings.yourSites": "Tus sitios añadidos:"
+  "settings.yourSites": "Tus sitios añadidos:",
+  "settings.appAds": "Anuncios de apps",
+  "settings.appAdsSub": "Anuncios ilustrados de las apps y juegos de NADO en la pestaña {w}. No se carga nada de fuera ni se envía nada sobre ti."
  },
  "pt": {
   "settings.allowSites": "Sites dApp permitidos",
@@ -129,7 +135,9 @@
   "settings.title": "Definições",
   "settings.trustAny": "Confiar em qualquer site que me peça para assinar",
   "settings.trustAnySub": "Desativado por predefinição — só os jogos oficiais da NADO podem solicitar uma assinatura. Ative para permitir outros sites; continuarão a mostrar uma confirmação que nomeia o site (nunca assinada automaticamente).",
-  "settings.yourSites": "Os seus sites adicionados:"
+  "settings.yourSites": "Os seus sites adicionados:",
+  "settings.appAds": "Anúncios de apps",
+  "settings.appAdsSub": "Anúncios ilustrados dos apps e jogos da NADO na aba {w}. Nada é carregado de fora e nada sobre você é enviado."
  },
  "fr": {
   "settings.allowSites": "Sites dApp autorisés",
@@ -162,7 +170,9 @@
   "settings.title": "Paramètres",
   "settings.trustAny": "Faire confiance à tout site qui me demande de signer",
   "settings.trustAnySub": "Désactivé par défaut — seuls les jeux NADO officiels peuvent demander une signature. Activez pour autoriser d'autres sites ; ils afficheront toujours une confirmation qui nomme le site (jamais signée automatiquement).",
-  "settings.yourSites": "Vos sites ajoutés :"
+  "settings.yourSites": "Vos sites ajoutés :",
+  "settings.appAds": "Annonces d’apps",
+  "settings.appAdsSub": "Des annonces illustrées pour les apps et jeux de NADO dans l’onglet {w}. Rien n’est chargé de l’extérieur et rien sur vous n’est envoyé."
  },
  "de": {
   "settings.allowSites": "Erlaubte dApp-Seiten",
@@ -195,7 +205,9 @@
   "settings.title": "Einstellungen",
   "settings.trustAny": "Jeder Seite vertrauen, die mich zum Signieren auffordert",
   "settings.trustAnySub": "Standardmäßig aus — nur die offiziellen NADO-Spiele dürfen eine Signatur anfordern. Einschalten, um andere Seiten zuzulassen; sie zeigen weiterhin eine Bestätigung mit dem Namen der Seite (nie automatisch signiert).",
-  "settings.yourSites": "Ihre hinzugefügten Seiten:"
+  "settings.yourSites": "Ihre hinzugefügten Seiten:",
+  "settings.appAds": "App-Werbung",
+  "settings.appAdsSub": "Bildanzeigen für NADOs eigene Apps und Spiele im Tab {w}. Nichts wird von außen geladen, nichts über dich gesendet."
  },
  "it": {
   "settings.allowSites": "Siti dApp consentiti",
@@ -228,7 +240,9 @@
   "settings.title": "Impostazioni",
   "settings.trustAny": "Fidati di qualsiasi sito che mi chiede di firmare",
   "settings.trustAnySub": "Disattivato per impostazione predefinita — solo i giochi ufficiali NADO possono richiedere una firma. Attiva per consentire altri siti; mostreranno comunque una conferma che nomina il sito (mai firmata automaticamente).",
-  "settings.yourSites": "I tuoi siti aggiunti:"
+  "settings.yourSites": "I tuoi siti aggiunti:",
+  "settings.appAds": "Annunci delle app",
+  "settings.appAdsSub": "Annunci illustrati per le app e i giochi di NADO nella scheda {w}. Nulla viene caricato dall’esterno e nulla su di te viene inviato."
  },
  "ru": {
   "settings.allowSites": "Разрешённые сайты dApp",
@@ -261,7 +275,9 @@
   "settings.title": "Настройки",
   "settings.trustAny": "Доверять любому сайту, запрашивающему подпись",
   "settings.trustAnySub": "Выключено по умолчанию — подпись могут запрашивать только официальные игры NADO. Включите, чтобы разрешить другим сайтам; они всё равно покажут подтверждение с названием сайта (никогда не автоподпись).",
-  "settings.yourSites": "Ваши добавленные сайты:"
+  "settings.yourSites": "Ваши добавленные сайты:",
+  "settings.appAds": "Реклама приложений",
+  "settings.appAdsSub": "Рекламные картинки приложений и игр NADO на вкладке «{w}». Ничего не загружается извне, и ничего о вас не отправляется."
  },
  "zh": {
   "settings.allowSites": "允许的 dApp 站点",
@@ -294,7 +310,9 @@
   "settings.title": "设置",
   "settings.trustAny": "信任任何请求我签名的站点",
   "settings.trustAnySub": "默认关闭——仅官方 NADO 游戏可请求签名。开启以允许其他站点；它们仍会弹出注明站点的确认提示（绝不自动签署）。",
-  "settings.yourSites": "你添加的站点："
+  "settings.yourSites": "你添加的站点：",
+  "settings.appAds": "应用广告",
+  "settings.appAdsSub": "在“{w}”页展示 NADO 自家应用和游戏的图片广告。不加载任何外部内容，也不发送任何关于你的信息。"
  },
  "ja": {
   "settings.allowSites": "許可された dApp サイト",
@@ -327,7 +345,9 @@
   "settings.title": "設定",
   "settings.trustAny": "署名を求めるすべてのサイトを信頼する",
   "settings.trustAnySub": "デフォルトでオフ——公式 NADO ゲームのみが署名をリクエストできます。オンにすると他のサイトも許可されますが、サイト名を明記した確認が引き続き表示されます（自動署名は一切されません）。",
-  "settings.yourSites": "追加したサイト："
+  "settings.yourSites": "追加したサイト：",
+  "settings.appAds": "アプリ広告",
+  "settings.appAdsSub": "「{w}」タブに NADO 自身のアプリとゲームの画像広告を表示します。外部から何も読み込まず、あなたの情報も送信しません。"
  },
  "ko": {
   "settings.allowSites": "허용된 dApp 사이트",
@@ -360,7 +380,9 @@
   "settings.title": "설정",
   "settings.trustAny": "서명을 요청하는 모든 사이트 신뢰",
   "settings.trustAnySub": "기본 꺼짐——공식 NADO 게임만 서명을 요청할 수 있습니다. 켜면 다른 사이트도 허용되며, 그래도 사이트 이름을 명시한 확인 창이 표시됩니다（자동 서명은 절대 안 됨）.",
-  "settings.yourSites": "회원님이 추가한 사이트："
+  "settings.yourSites": "회원님이 추가한 사이트：",
+  "settings.appAds": "앱 광고",
+  "settings.appAdsSub": "{w} 탭에 NADO의 자체 앱과 게임 그림 광고를 보여 줍니다. 외부에서 아무것도 불러오지 않으며 사용자 정보도 보내지 않습니다."
  },
  "ar": {
   "settings.allowSites": "مواقع dApp المسموح بها",
@@ -393,7 +415,9 @@
   "settings.title": "الإعدادات",
   "settings.trustAny": "الوثوق بأي موقع يطلب مني التوقيع",
   "settings.trustAnySub": "مُطفأ افتراضيًا — ألعاب NADO الرسمية وحدها يمكنها طلب التوقيع. فعِّله للسماح للمواقع الأخرى؛ وستظل تُظهر تأكيدًا يذكر اسم الموقع (لا توقيع تلقائي أبدًا).",
-  "settings.yourSites": "مواقعك المُضافة:"
+  "settings.yourSites": "مواقعك المُضافة:",
+  "settings.appAds": "إعلانات التطبيقات",
+  "settings.appAdsSub": "إعلانات مصوّرة لتطبيقات NADO وألعابها في تبويب {w}. لا يُحمَّل شيء من الخارج ولا يُرسَل شيء عنك."
  },
  "hi": {
   "settings.allowSites": "अनुमत dApp साइटें",
@@ -426,7 +450,9 @@
   "settings.title": "सेटिंग्स",
   "settings.trustAny": "हस्ताक्षर माँगने वाली किसी भी साइट पर भरोसा करें",
   "settings.trustAnySub": "डिफ़ॉल्ट रूप से बंद — केवल आधिकारिक NADO गेम्स ही हस्ताक्षर माँग सकते हैं। अन्य साइटों को अनुमति देने के लिए चालू करें; वे फिर भी साइट का नाम बताने वाली पुष्टि दिखाएँगी (कभी स्वतः-हस्ताक्षरित नहीं)।",
-  "settings.yourSites": "आपकी जोड़ी गई साइटें:"
+  "settings.yourSites": "आपकी जोड़ी गई साइटें:",
+  "settings.appAds": "ऐप विज्ञापन",
+  "settings.appAdsSub": "{w} टैब पर NADO के अपने ऐप और गेम के चित्र-विज्ञापन। बाहर से कुछ लोड नहीं होता और आपके बारे में कुछ नहीं भेजा जाता।"
  },
  "tr": {
   "settings.allowSites": "İzin verilen dApp siteleri",
@@ -459,7 +485,9 @@
   "settings.title": "Ayarlar",
   "settings.trustAny": "İmza isteyen her siteye güven",
   "settings.trustAnySub": "Varsayılan olarak kapalı — yalnızca resmi NADO oyunları imza isteyebilir. Diğer sitelere izin vermek için açın; yine de siteyi belirten bir onay gösterirler (asla otomatik imzalanmaz).",
-  "settings.yourSites": "Eklediğiniz siteler:"
+  "settings.yourSites": "Eklediğiniz siteler:",
+  "settings.appAds": "Uygulama reklamları",
+  "settings.appAdsSub": "{w} sekmesinde NADO'nun kendi uygulama ve oyunları için görsel reklamlar. Dışarıdan hiçbir şey yüklenmez, hakkınızda hiçbir şey gönderilmez."
  },
  "id": {
   "settings.allowSites": "Situs dApp yang diizinkan",
@@ -492,7 +520,9 @@
   "settings.title": "Pengaturan",
   "settings.trustAny": "Percayai situs mana pun yang meminta saya menandatangani",
   "settings.trustAnySub": "Mati secara default — hanya game resmi NADO yang boleh meminta tanda tangan. Aktifkan untuk mengizinkan situs lain; mereka tetap menampilkan konfirmasi yang menyebutkan situsnya (tidak pernah ditandatangani otomatis).",
-  "settings.yourSites": "Situs yang Anda tambahkan:"
+  "settings.yourSites": "Situs yang Anda tambahkan:",
+  "settings.appAds": "Iklan aplikasi",
+  "settings.appAdsSub": "Iklan bergambar untuk aplikasi dan game NADO sendiri di tab {w}. Tidak ada yang dimuat dari luar dan tidak ada data tentang Anda yang dikirim."
  },
  "vi": {
   "settings.allowSites": "Các trang dApp được phép",
@@ -525,7 +555,9 @@
   "settings.title": "Cài đặt",
   "settings.trustAny": "Tin tưởng mọi trang yêu cầu tôi ký",
   "settings.trustAnySub": "Tắt mặc định — chỉ các game NADO chính thức mới có thể yêu cầu chữ ký. Bật để cho phép các trang khác; chúng vẫn hiện xác nhận nêu tên trang (không bao giờ tự động ký).",
-  "settings.yourSites": "Các trang bạn đã thêm:"
+  "settings.yourSites": "Các trang bạn đã thêm:",
+  "settings.appAds": "Quảng cáo ứng dụng",
+  "settings.appAdsSub": "Quảng cáo hình ảnh cho các ứng dụng và trò chơi của chính NADO trên thẻ {w}. Không tải gì từ bên ngoài và không gửi thông tin gì về bạn."
  },
  "pl": {
   "settings.allowSites": "Dozwolone strony dApp",
@@ -558,6 +590,8 @@
   "settings.title": "Ustawienia",
   "settings.trustAny": "Ufaj każdej stronie, która prosi mnie o podpis",
   "settings.trustAnySub": "Domyślnie wyłączone — o podpis mogą prosić tylko oficjalne gry NADO. Włącz, by zezwolić innym stronom; nadal wyświetlą potwierdzenie z nazwą strony (nigdy nie podpisują się automatycznie).",
-  "settings.yourSites": "Twoje dodane strony:"
+  "settings.yourSites": "Twoje dodane strony:",
+  "settings.appAds": "Reklamy aplikacji",
+  "settings.appAdsSub": "Obrazkowe reklamy własnych aplikacji i gier NADO na karcie {w}. Nic nie jest pobierane z zewnątrz i nic o Tobie nie jest wysyłane."
  }
 }

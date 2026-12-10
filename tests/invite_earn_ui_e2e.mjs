@@ -291,6 +291,18 @@ try {
     await evl(`document.getElementById("btnEarnSpanWeek").click()`);
     assert(/This week/.test((await look()).title), "back to the week");
   });
+  // APP ADS (operator 2026-12-10: "make graphical ads for individual apps and advertise them in the Wallet with an off switch
+  // in settings"), on the real page: on by default on the Wallet tab, a picture linking to an app, off by the Settings switch
+  await scenario("the Wallet tab shows a picture ad for an app, and the switch in Settings turns it off", async () => {
+    const a = await evl(`(() => { const c = document.getElementById("appAdCard"), ad = c && c.querySelector(".ad:last-child");
+      return { shown: c && !c.classList.contains("hidden"), href: ad && ad.getAttribute("href"), art: !!(ad && ad.querySelector(".ad-scene") && ad.querySelector(".ad-float svg")),
+        count: document.getElementById("appAdCount").textContent }; })()`);
+    assert(a.shown && /^https:\/\/[a-z0-9]+\.nadochain\.com$/.test(a.href) && a.art && /^\d+ \/ 26$/.test(a.count), "ad: " + JSON.stringify(a));
+    await evl(`(() => { const s = document.getElementById("appAdsOn"); s.checked = false; s.dispatchEvent(new Event("change")); })()`);
+    assert(await evl(`document.getElementById("appAdCard").classList.contains("hidden") && localStorage.getItem("nado_app_ads") === "off"`), "the switch did not hide the ads");
+    await evl(`(() => { const s = document.getElementById("appAdsOn"); s.checked = true; s.dispatchEvent(new Event("change")); })()`);
+    assert(await evl(`!document.getElementById("appAdCard").classList.contains("hidden")`), "the switch did not bring the ads back");
+  });
   await scenario("the next milestone is ringed by how close it is (6 friends: a fifth of the way from 5 to 10)", async () => {
     const r = await evl(`(() => { const n = document.querySelector("#earnBadges .ie-badge.next"); return n && [n.textContent, n.style.getPropertyValue("--p"), getComputedStyle(n.querySelector(".ic")).backgroundImage]; })()`);
     assert(r && /Ambassador/.test(r[0]) && r[1] === "20%" && /conic-gradient/.test(r[2]), "next: " + JSON.stringify(r));

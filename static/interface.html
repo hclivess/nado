@@ -506,6 +506,16 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </div>
   </div>
 
+  <!-- APP ADS (static/app-ads.js; operator 2026-12-10 "make graphical ads for individual apps and advertise them in the
+       Wallet with an off switch in settings"): one picture ad at a time, each a link to its app; off in Settings → Appearance -->
+  <div id="appAdCard" class="card ad-card hidden" data-tab="wallet" aria-roledescription="carousel">
+    <div class="ad-stage" id="appAdStage"></div>
+    <div class="ad-foot">
+      <div class="ad-nav"><button type="button" class="ad-arrow" id="btnAdPrev" aria-label="‹">‹</button><span class="ad-count" id="appAdCount"></span><button type="button" class="ad-arrow" id="btnAdNext" aria-label="›">›</button></div>
+      <button type="button" class="ad-hide" id="btnAppAdsHide" data-i18n="ads.hide">Hide ads</button>
+    </div>
+  </div>
+
   <!-- INVITE A FRIEND (protocol.py "FUNDED INVITE LINKS" + "REFERRALS"). Hidden until the chain accepts invites
        (/referrals active_from) unless this wallet already has invites or referrals to show. One primary action;
        the expiry and the list sit behind captioned disclosures. -->
@@ -1338,6 +1348,11 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <b data-i18n="settings.theme">Theme</b>
       <span class="small faint" style="display:block" data-i18n="settings.themeSub">Recolours the whole interface — surfaces, text and controls. Contrast is checked for every theme.</span>
       <div id="themeGrid" class="themegrid"></div>
+      <div class="row" style="align-items:flex-start;gap:10px;margin-top:14px">
+        <input id="appAdsOn" type="checkbox" class="switch" checked />
+        <label for="appAdsOn" style="margin:0;flex:1;cursor:pointer"><b data-i18n="settings.appAds">App ads</b>
+          <span class="small faint" style="display:block" id="appAdsSub"></span></label>
+      </div>
     </div>
     <div class="settings-sect" data-i18n="settings.sectSign">Signing & dApps</div>
     <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">

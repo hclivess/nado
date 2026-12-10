@@ -25,7 +25,8 @@ import { EPOCH_LENGTH, POSW_T, POSW_S, POSW_K, POSW_ANCHOR_OFFSET, POSW_TARGET_M
          INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK } from "/protocol.js";
 import { poswProveAsync, challengeBytes } from "./posw.js";
 import { share as sdkShare, autoEnhanceSelects } from "./nadodapp.js";   // THE one share implementation (SDK) + the shared select picker
-import { flagSvg, ccBadge } from "./flags.js";   // drawn country flags (emoji flags do not render on Windows)
+import { flagSvg, ccBadge } from "./flags.js";
+import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
 // empty. The Stwo prover (stark/stwo_js.js) is imported on demand. tests/test_the_wallet_builds_only_stwo_notes.mjs.
@@ -9792,6 +9793,105 @@ function earnRender() {
   $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
     { n: Number(tot.newcomers), p: rawToNado(bnum(tot.paid_raw || 0)) }) : "";
 }
+/* APP ADS (static/app-ads.js) — operator 2026-12-10: "make graphical ads for individual apps and advertise them in the
+ * Wallet with an off switch in settings". ON BY DEFAULT (CLAUDE.md §9), off in Settings → Appearance or by "Hide ads".
+ * One ad at a time, each a plain link to its app; it moves on every 9 s (never under reduced motion), by the arrows or a
+ * swipe, and holds still while the card is off screen or the tab is hidden. Nothing is fetched and nothing is counted. */
+const LS_APP_ADS = "nado_app_ads", AD_MS = 9000;
+let _ads = { order: null, i: 0, timer: null, io: null, inView: false, uid: 0, wired: false };
+function appAdsOn() { try { return localStorage.getItem(LS_APP_ADS) !== "off"; } catch (e) { return true; } }
+function _adName(ad) { return ad.nameKey ? i18(ad.nameKey, ad.name) : ad.name; }
+function _adEl(ad) {
+  const a = document.createElement("a");
+  a.className = "ad"; a.href = ad.url; a.target = "_blank"; a.rel = "noopener";
+  a.style.setProperty("--ad-accent", ad.pal[2]);
+  a.innerHTML = adScene(ad, ++_ads.uid);                      // our own still art (app-ads.js), no outside content
+  // the words run in the page's direction (Arabic: from the right, the arrow pointing on); the picture keeps its layout
+  const rtl = document.documentElement.dir === "rtl";
+  const copy = document.createElement("div"); copy.className = "ad-copy"; copy.dir = rtl ? "rtl" : "ltr";
+  const kick = document.createElement("div"); kick.className = "ad-kick"; kick.textContent = i18("ads.kicker", "NADO app");
+  const nm = document.createElement("h3"); nm.className = "ad-name"; nm.textContent = _adName(ad);
+  const tg = document.createElement("p"); tg.className = "ad-tag"; tg.textContent = i18("ads." + ad.slug, "");
+  const cta = document.createElement("span"); cta.className = "ad-cta";
+  cta.textContent = (ad.game ? i18("ads.play", "Play now") : i18("ads.open", "Open")) + (rtl ? " ←" : " →");
+  copy.append(kick, nm, tg, cta);
+  const hero = document.createElement("div"); hero.className = "ad-hero";
+  const fl = document.createElement("div"); fl.className = "ad-float"; fl.innerHTML = adIcon(ad);
+  hero.append(fl);
+  a.append(copy, hero);
+  // "Free to play" is a badge on the picture's corner, so it never crowds the words (German wrapped the line it shared)
+  if (ad.free) { const f = document.createElement("span"); f.className = "ad-free"; f.textContent = i18("ads.free", "Free to play"); a.append(f); }
+  a.setAttribute("aria-label", _adName(ad) + ". " + tg.textContent + " " + cta.textContent);
+  return a;
+}
+function _adShow(i, fade) {
+  const st = $("appAdStage");
+  if (!st || !_ads.order) return;
+  const n = _ads.order.length;
+  _ads.i = ((i % n) + n) % n;
+  const el = _adEl(APP_ADS[_ads.order[_ads.i]]);
+  const old = [...st.children];
+  st.append(el);
+  if (fade) { void el.offsetWidth; requestAnimationFrame(() => el.classList.add("on")); } else el.classList.add("on");
+  for (const o of old) { o.classList.remove("on"); o.removeAttribute("href"); setTimeout(() => o.remove(), fade ? 700 : 0); }
+  $("appAdCount").textContent = (_ads.i + 1) + " / " + n;
+  $("appAdCount").setAttribute("aria-label", i18("ads.dot", "Ad {n} of {k}", { n: _ads.i + 1, k: n }));
+}
+function _adArm() {
+  clearInterval(_ads.timer); _ads.timer = null;
+  const card = $("appAdCard"), live = card && !card.classList.contains("hidden") && _ads.inView && !document.hidden;
+  if (card) card.classList.toggle("paused", !live);
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (live && !still) _ads.timer = setInterval(() => _adShow(_ads.i + 1, true), AD_MS);
+}
+function _applyAdsVisibility() {
+  show("appAdCard", !!state.wallet && (state.activeTab || "wallet") === "wallet" && appAdsOn());
+  _adArm();
+}
+function appAdsSettingsSync() {
+  if ($("appAdsOn")) $("appAdsOn").checked = appAdsOn();
+  if ($("appAdsSub")) $("appAdsSub").textContent = i18("settings.appAdsSub",
+    "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent.", { w: i18("tab.wallet", "Wallet") });
+}
+function renderAppAds() {
+  appAdsSettingsSync();
+  if (!_ads.wired) {
+    _ads.wired = true;
+    const setOn = (on) => {
+      try { localStorage.setItem(LS_APP_ADS, on ? "on" : "off"); } catch (e) {}
+      renderAppAds();
+    };
+    $("appAdsOn").onchange = () => setOn($("appAdsOn").checked);
+    $("btnAppAdsHide").onclick = () => {
+      setOn(false);
+      log("info", i18("ads.offLog", "App ads are off — turn them back on in {s}.", { s: i18("tab.settings", "Settings") + " → " + i18("settings.sectLook", "Appearance") }));
+    };
+    $("btnAdPrev").onclick = () => { _adShow(_ads.i - 1, true); _adArm(); };
+    $("btnAdNext").onclick = () => { _adShow(_ads.i + 1, true); _adArm(); };
+    // a sideways swipe moves to the next or the previous ad, and is not also a tap on the link
+    let x0 = null, swiped = false;
+    const st = $("appAdStage");
+    st.addEventListener("pointerdown", (e) => { x0 = e.clientX; swiped = false; });
+    st.addEventListener("pointerup", (e) => {
+      if (x0 != null && Math.abs(e.clientX - x0) > 40) { swiped = true; _adShow(_ads.i + (e.clientX < x0 ? 1 : -1), true); _adArm(); }
+      x0 = null;
+    });
+    st.addEventListener("click", (e) => { if (swiped) { e.preventDefault(); swiped = false; } }, true);
+    if ("IntersectionObserver" in window) {
+      _ads.io = new IntersectionObserver((es) => { _ads.inView = es.some((x) => x.isIntersecting); _adArm(); });
+      _ads.io.observe($("appAdCard"));
+    } else _ads.inView = true;
+    document.addEventListener("visibilitychange", _adArm);
+    window.addEventListener("nado-lang", () => { if (_ads.order) _adShow(_ads.i, false); appAdsSettingsSync(); });
+  }
+  if (!_ads.order) {                                          // every app in turn, from a random one, in a shuffled order
+    _ads.order = APP_ADS.map((_, i) => i);
+    for (let i = _ads.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [_ads.order[i], _ads.order[j]] = [_ads.order[j], _ads.order[i]]; }
+    _adShow(0, false);
+  }
+  _applyAdsVisibility();
+}
+
 // A PICTURE AT FULL SIZE over the page (the sticker's small print cannot be read at phone size); a tap or Escape closes it
 function openFullView(src, alt) {
   if (!src) return;
@@ -11260,6 +11360,7 @@ function showTab(name) {
   document.querySelectorAll("[data-tab]").forEach((el) => el.classList.toggle("hidden", el.dataset.tab !== name));
   _applyMineVisibility();   // the mining card also depends on whether there is anything to show
   _applyInviteVisibility(); // so does the invite card (hidden until the chain accepts invites, or you have some)
+  renderAppAds();           // and the app ads (Wallet tab only, and only while they are on)
   if (name !== "send") show("payBanner", false); // the pay-request banner belongs to the Send tab only
   if (name === "receive") renderReceiveQR();
   else if (name === "aliases") loadMyAliases();
