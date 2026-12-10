@@ -2259,6 +2259,8 @@ async function refreshDividend() {
   if (state._divInFlight && !inflight) state._divInFlight = null;   // settled (amount changed) or timed out
   if ($("btnCollectDiv")) {
     $("btnCollectDiv").disabled = !(accrued > 0n) || state._collecting || !!inflight;
+    // build the shower in idle time once a collect is possible, so the click creates and rasterises nothing
+    if (!$("btnCollectDiv").disabled) (window.requestIdleCallback || setTimeout)(() => showerPreload());
     $("btnCollectDiv").textContent = inflight ? i18("div.inflight", "Collecting — settling on-chain…") : i18("div.collect", "Collect dividend");
   }
   if (!reachable) return;
@@ -2328,6 +2330,7 @@ async function collectDividend() {
   state._collecting = true;
   if ($("btnCollectDiv")) $("btnCollectDiv").disabled = true;
   try {
+    await _afterPaint();                     // the shower reaches the screen BEFORE signing holds the main thread (see coinShower)
     const latest = await getLatestBlock();
     if (!latest) throw new RelayUnreachable("relay unavailable");
     const tx = buildBlobTx(state.wallet, { op: "collect_dividend" }, latest.block_number + TX_TARGET_MARGIN, MIN_TX_FEE, nowSeconds(),
@@ -5227,20 +5230,87 @@ async function updateCoinPile(totalRaw) {
 
 // COIN SHOWER: clicking "Collect dividend" springs a small shower of coins out of the button. The METAL and
 // the COUNT scale with your wallet tier (bronze → silver → gold → diamond — the same tiers as the coin pile),
-// so a richer wallet gets a shinier, denser burst; the top tier rains faceted gems. Pure DOM + one rAF loop,
-// self-cleaning, and it honours prefers-reduced-motion. Cosmetic only — never throws into the collect flow.
+// so a richer wallet gets a shinier, denser burst; the top tier rains faceted gems. Honours prefers-reduced-motion.
+// Cosmetic only — never throws into the collect flow.
+//
+// IT MUST NOT STALL (operator 2026-12-10: "the collect dividend animation gets stuck when executed"). The click
+// signs a transaction right after the shower starts, and signing (keygen + sign + self-verify, SLH-DSA or ML-DSA)
+// holds the main thread for a long beat — a shower moved by a per-frame rAF loop froze for exactly that beat. So:
+//   - every coin is a Web Animation of transform + opacity ONLY: the compositor plays it while the main thread
+//     signs. Never move them from rAF / style writes again, and never animate a filter, box-shadow or gradient;
+//   - the coin and gem faces are painted ONCE into a sprite image, and the layer with its elements is built and
+//     decoded in idle time before the click (showerPreload, run when the button becomes collectable), so the
+//     click itself creates nothing and rasterises nothing;
+//   - collectDividend waits for the first painted frame before it signs, so the animations are already on the
+//     compositor when the main thread goes busy.
 const _SHOWER_TIERS = [
   { n: 12, sz: [12, 16], burst: [7, 12],  gem: false },   // bronze
   { n: 16, sz: [13, 18], burst: [8, 13],  gem: false },   // silver
   { n: 22, sz: [14, 20], burst: [9, 15],  gem: false },   // gold
   { n: 28, sz: [13, 18], burst: [10, 16], gem: true  },   // diamond → gems
 ];
+const _SHOWER_MAX = 28;
+let _shower = { layer: null, els: [], sprite: [], anims: [] };
+// one face per tier, drawn at 4x a 20 px coin so it stays crisp on any DPR; a data URL decodes once and is cached
+function _showerSprite(tierIdx) {
+  if (_shower.sprite[tierIdx]) return _shower.sprite[tierIdx];
+  const m = PILE_TIERS[tierIdx], gem = _SHOWER_TIERS[tierIdx].gem, S = 80, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  if (gem) {
+    const pts = [[.5, .04], [.96, .34], [.8, .96], [.2, .96], [.04, .34]].map(([a, b]) => [a * S, b * S]);
+    const g = x.createLinearGradient(S * .2, 0, S * .8, S);
+    g.addColorStop(0, m.hi); g.addColorStop(.55, m.g[1]); g.addColorStop(1, m.g[2]);
+    x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath();
+    x.fillStyle = g; x.fill(); x.strokeStyle = m.stroke; x.lineWidth = 2; x.stroke();
+    x.beginPath(); x.moveTo(pts[4][0], pts[4][1]); x.lineTo(pts[1][0], pts[1][1]);           // the girdle
+    x.moveTo(S * .5, pts[0][1]); x.lineTo(S * .32, S * .34); x.lineTo(S * .5, S * .96);       // a few facets
+    x.moveTo(S * .5, pts[0][1]); x.lineTo(S * .68, S * .34); x.lineTo(S * .5, S * .96);
+    x.strokeStyle = m.hi; x.globalAlpha = .55; x.lineWidth = 1.5; x.stroke(); x.globalAlpha = 1;
+  } else {
+    const r = S / 2 - 2, g = x.createRadialGradient(S * .34, S * .3, 1, S / 2, S / 2, r);
+    g.addColorStop(0, m.hi); g.addColorStop(.45, m.g[1]); g.addColorStop(.64, m.g[2]);
+    g.addColorStop(.68, m.g[0]); g.addColorStop(.78, m.g[1]); g.addColorStop(1, m.g[2]);
+    x.beginPath(); x.arc(S / 2, S / 2, r, 0, 7); x.fillStyle = g; x.fill();
+    x.strokeStyle = m.stroke; x.lineWidth = 3; x.stroke();                                  // the raised rim
+    x.beginPath();                                                                          // the struck hexagon
+    for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3 - Math.PI / 2; x.lineTo(S / 2 + r * .42 * Math.cos(t), S / 2 + r * .42 * Math.sin(t)); }
+    x.closePath(); x.strokeStyle = m.g[2]; x.lineWidth = 2; x.globalAlpha = .7; x.stroke(); x.globalAlpha = 1;
+  }
+  return (_shower.sprite[tierIdx] = c.toDataURL("image/png"));
+}
+// Build the layer and its elements ahead of the click (idempotent; a tier change only swaps the sprite).
+function showerPreload() {
+  try {
+    const tierIdx = Math.max(0, Math.min(3, (state && state.walletTierIdx) || 0)), url = _showerSprite(tierIdx);
+    let layer = _shower.layer;
+    if (!layer || !layer.isConnected) {
+      layer = document.createElement("div");
+      layer.id = "coinShowerLayer";
+      layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;visibility:hidden;contain:strict";
+      _shower.els = [];
+      for (let i = 0; i < _SHOWER_MAX; i++) {
+        const el = document.createElement("i");
+        el.style.cssText = "position:absolute;left:0;top:0;opacity:0;background:center/100% 100% no-repeat;will-change:transform,opacity;backface-visibility:visible";
+        layer.appendChild(el);
+        _shower.els.push(el);
+      }
+      document.body.appendChild(layer);
+      _shower.layer = layer;
+    }
+    if (layer.dataset.tier !== String(tierIdx)) {
+      layer.dataset.tier = String(tierIdx);
+      for (const el of _shower.els) el.style.backgroundImage = "url(" + url + ")";
+      const img = new Image(); img.src = url; if (img.decode) img.decode().catch(() => {});
+    }
+  } catch (e) { /* cosmetic only */ }
+}
 function coinShower(originEl) {
   try {
     if (!originEl) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const tierIdx = Math.max(0, Math.min(3, (state && state.walletTierIdx) || 0));
-    const m = PILE_TIERS[tierIdx], cfg = _SHOWER_TIERS[tierIdx];
+    showerPreload();                                   // a no-op when the idle preload already ran
+    const tierIdx = Number(_shower.layer.dataset.tier), cfg = _SHOWER_TIERS[tierIdx];
     const rect = originEl.getBoundingClientRect();
     const rnd = (a, b) => a + Math.random() * (b - a);
     // Native `title` tooltips are painted by the browser ABOVE all page content — above our z-index — so an
@@ -5250,69 +5320,42 @@ function coinShower(originEl) {
     for (let n = originEl; n && n !== document.body; n = n.parentElement) {
       if (n.hasAttribute && n.hasAttribute("title")) { titled.push([n, n.getAttribute("title")]); n.removeAttribute("title"); }
     }
-    const restoreTitles = () => { for (const [n, t] of titled) if (n && !n.hasAttribute("title")) n.setAttribute("title", t); };
-    setTimeout(restoreTitles, 1700);          // safety restore even if the rAF loop is paused (backgrounded tab)
-    let layer = document.getElementById("coinShowerLayer");
-    if (!layer) {
-      layer = document.createElement("div");
-      layer.id = "coinShowerLayer";
-      layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden";
-      document.body.appendChild(layer);
-    }
-    const coins = [];
-    for (let i = 0; i < cfg.n; i++) {
+    setTimeout(() => { for (const [n, t] of titled) if (n && !n.hasAttribute("title")) n.setAttribute("title", t); }, 1700);
+    for (const a of _shower.anims) a.cancel();         // a second click restarts the shower, never stacks two
+    _shower.anims = [];
+    const layer = _shower.layer;
+    layer.style.visibility = "visible";
+    // the physics is the old loop's (gravity .42, drag .995 per 60 Hz frame), sampled into keyframes up front
+    const G = 0.42, DRAG = 0.995, K = 24;
+    for (let i = 0; i < _SHOWER_MAX; i++) {
+      const el = _shower.els[i];
+      if (i >= cfg.n) { el.style.opacity = "0"; continue; }
       const sz = rnd(cfg.sz[0], cfg.sz[1]);
-      const el = document.createElement("div");
-      el.style.position = "absolute";
-      el.style.left = "0"; el.style.top = "0";
-      el.style.width = sz + "px"; el.style.height = sz + "px";
-      el.style.willChange = "transform, opacity";
-      if (cfg.gem) {
-        el.style.clipPath = "polygon(50% 0,100% 34%,82% 100%,18% 100%,0 34%)";
-        el.style.background = "linear-gradient(150deg," + m.hi + "," + m.g[1] + " 55%," + m.g[2] + ")";
-        el.style.boxShadow = "0 0 " + (sz * 0.5) + "px " + m.g[0] + "aa";
-      } else {
-        el.style.borderRadius = "50%";
-        // a struck coin, not a dot: a bright face, a darker raised rim and a highlight
-        el.style.background = "radial-gradient(circle at 34% 30%," + m.hi + "," + m.g[1] + " 45%," + m.g[2] + " 64%," + m.g[0] + " 68%," + m.g[1] + " 78%," + m.g[2] + ")";
-        el.style.border = "1px solid " + m.stroke;
-        el.style.boxShadow = "0 0 " + (sz * 0.35) + "px " + m.g[0] + "88, inset 0 1px 1px " + m.hi;
-      }
-      layer.appendChild(el);
-      coins.push({
-        el,
-        x: rnd(rect.left + rect.width * 0.2, rect.left + rect.width * 0.8),
-        y: rect.top + rnd(-2, rect.height * 0.5),
-        vx: rnd(-4.5, 4.5), vy: -rnd(cfg.burst[0], cfg.burst[1]),
-        rot: rnd(0, 360), vrot: rnd(-16, 16), flip: rnd(0, 360), vflip: rnd(9, 22), ph: rnd(0, 6.3),
-        life: rnd(950, 1500), born: 0,
-      });
-    }
-    const G = 0.42, DRAG = 0.995;
-    let last = null;
-    function frame(now) {
-      if (last == null) { last = now; for (const c of coins) c.born = now; }
-      const dt = Math.min(2.5, (now - last) / 16.6667); last = now;
-      let alive = 0;
-      for (const c of coins) {
-        if (!c.el) continue;
-        const age = now - c.born;
-        if (age >= c.life) { c.el.remove(); c.el = null; continue; }
-        alive++;
-        c.vy += G * dt; c.vx *= Math.pow(DRAG, dt);
-        c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vrot * dt;
-        c.el.style.opacity = age > c.life - 420 ? Math.max(0, (c.life - age) / 420) : 1;
+      el.style.width = el.style.height = sz.toFixed(1) + "px";
+      let x = rnd(rect.left + rect.width * 0.2, rect.left + rect.width * 0.8), y = rect.top + rnd(-2, rect.height * 0.5);
+      let vx = rnd(-4.5, 4.5), vy = -rnd(cfg.burst[0], cfg.burst[1]), rot = rnd(0, 360), flip = rnd(0, 360);
+      const vrot = rnd(-16, 16), vflip = rnd(9, 22), ph = rnd(0, 6.3), life = rnd(950, 1500), frames = life / 16.6667;
+      const kf = [];
+      for (let k = 0, f = 0; k <= K; k++) {
+        const tf = frames * k / K;
+        for (; f < tf; f++) { vy += G; vx *= DRAG; x += vx; y += vy; rot += vrot; flip += vflip; }
+        const age = life * k / K;
+        let op = age > life - 420 ? Math.max(0, (life - age) / 420) : 1;
         // coins tumble (they turn edge-on and back as they fall); gems flash as their facets catch the light
-        c.flip += c.vflip * dt;
-        c.el.style.transform = "translate(" + c.x + "px," + c.y + "px) rotate(" + c.rot + "deg)" + (cfg.gem ? "" : " rotateY(" + c.flip + "deg)");
-        if (cfg.gem && age <= c.life - 420) c.el.style.opacity = (0.72 + 0.28 * Math.sin(age / 70 + c.ph)).toFixed(2);   // a flash; opacity, never a filter (a per-frame filter repaints)
+        if (cfg.gem && age <= life - 420) op = 0.72 + 0.28 * Math.sin(age / 70 + ph);
+        kf.push({ transform: "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + rot.toFixed(0) + "deg)" + (cfg.gem ? "" : " rotateY(" + flip.toFixed(0) + "deg)"),
+          opacity: +op.toFixed(2) });
       }
-      if (alive) requestAnimationFrame(frame);
-      else { restoreTitles(); if (layer && !layer.children.length) layer.remove(); }
+      _shower.anims.push(el.animate(kf, { duration: life, easing: "linear", fill: "both" }));
     }
-    requestAnimationFrame(frame);
+    const mine = _shower.anims;
+    Promise.all(mine.map((a) => a.finished)).then(() => {
+      if (_shower.anims === mine) { layer.style.visibility = "hidden"; for (const a of mine) a.cancel(); _shower.anims = []; }
+    }).catch(() => {});
   } catch (e) { /* cosmetic only */ }
 }
+// resolves after the next frame has been painted — the shower's animations are on the compositor by then
+const _afterPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 /* ----------------------------------------------------------------------------------------------
  * Mining rewards chart (wallet landing) — what this address actually MINED per day over the past week.

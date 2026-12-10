@@ -10,7 +10,10 @@
  *     throttle): once landed NOTHING animates inside the SVG; the glints are HTML on an overlay, transform/opacity only;
  *   - a poll that re-renders the same pile replays nothing (the same nodes stay); a bigger pile drops in again;
  *   - the picture is cropped to the pile: no empty band above a small one, nothing clipped off a tall one, pieces one size;
- *   - with reduced motion asked for, nothing moves; the shower's coins tumble edge-on and gems flash.
+ *   - with reduced motion asked for, nothing moves; the shower's coins tumble edge-on and gems flash;
+ *   - the collect shower never stalls ("the collect dividend animation gets stuck when executed"): it is built before the
+ *     click, every coin is a transform/opacity Web Animation that the compositor plays through the signing stall, and
+ *     collectDividend lets its first frame paint before it signs.
  * SHOTS=<dir> saves pile-<tier>.png.
  * Run: node tests/test_the_coin_pile_and_its_diamonds_look_minted_and_come_alive.mjs
  */
@@ -34,6 +37,16 @@ const between = (a, b) => { const i = html.indexOf(a); return html.slice(i, html
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => { try { return existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b); } catch { return false; } });
 if (!BROWSER) { console.log("SKIP  no Chromium on this host"); process.exit(0); }
 
+// collectDividend must let the shower paint before it signs; refreshDividend preloads it once a collect is possible
+{
+  const cd = fn("collectDividend");
+  const iShow = cd.indexOf("coinShower("), iPaint = cd.indexOf("await _afterPaint()"), iSign = cd.indexOf("buildBlobTx(");
+  const rd = fn("refreshDividend");
+  if (!(iShow >= 0 && iShow < iPaint && iPaint < iSign)) { console.log("FAIL  collectDividend waits for the shower's first frame before signing"); process.exitCode = 1; }
+  else console.log("PASS  collectDividend waits for the shower's first frame before signing");
+  if (!/disabled\) \(window\.requestIdleCallback \|\| setTimeout\)\(\(\) => showerPreload\(\)\)/.test(rd)) { console.log("FAIL  the shower is preloaded in idle time once a collect is possible"); process.exitCode = 1; }
+  else console.log("PASS  the shower is preloaded in idle time once a collect is possible");
+}
 const block = js.slice(js.indexOf("\nfunction _erf("), js.indexOf("\n// Exact rank from the relay"));
 const shower = js.slice(js.indexOf("\nconst _SHOWER_TIERS"), js.indexOf("\n/* -----", js.indexOf("\nconst _SHOWER_TIERS")));
 const PAGE = `<!doctype html><html data-theme="violet"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -143,13 +156,53 @@ try {
   const grew = await evl(`(() => { const a = $("coinPile").querySelector(".pc"); pile(700); return a !== $("coinPile").querySelector(".pc"); })()`);
   check("...and a changed pile drops in again", grew === true);
 
-  const fall = await evl(`(async () => { state.walletTierIdx = 2; coinShower($("btnCollect")); await new Promise((r) => setTimeout(r, 250));
-    const cs = [...document.querySelectorAll("#coinShowerLayer > div")]; return { n: cs.length, flip: cs.filter((c) => /rotateY/.test(c.style.transform)).length }; })()`);
-  check("the collect shower's coins tumble edge-on as they fall", fall.n > 0 && fall.flip === fall.n, JSON.stringify(fall));
-  const gems = await evl(`(async () => { await new Promise((r) => setTimeout(r, 1800)); state.walletTierIdx = 3; coinShower($("btnCollect"));
-    await new Promise((r) => setTimeout(r, 250)); const cs = [...document.querySelectorAll("#coinShowerLayer > div")];
-    return { n: cs.length, filters: cs.filter((c) => c.style.filter).length, levels: new Set(cs.map((c) => c.style.opacity)).size }; })()`);
-  check("...and a diamond wallet's gems flash — by opacity, never a per-frame filter (a filter repaints)", gems.n > 0 && gems.filters === 0 && gems.levels > 3, JSON.stringify(gems));
+  // THE SHOWER MUST NOT STALL (operator 2026-12-10: "the collect dividend animation gets stuck when executed"):
+  // signing right after the click held the main thread, and a rAF-driven shower froze with it.
+  await evl(`(() => { state.walletTierIdx = 2; showerPreload(); })()`);
+  await sleep(300);
+  const pre = await evl(`(() => { const l = $("coinShowerLayer"); return { n: l ? l.children.length : 0, vis: l && l.style.visibility,
+    sprite: l ? [...l.children].every((e) => e.style.backgroundImage.includes("data:image/png")) : false }; })()`);
+  check("the shower is built before the click: its layer, every coin and the painted sprite wait hidden", pre.n === 28 && pre.vis === "hidden" && pre.sprite, JSON.stringify(pre));
+  const fall = await evl(`(async () => { const before = document.getElementsByTagName("*").length; coinShower($("btnCollect"));
+    const made = document.getElementsByTagName("*").length - before;
+    const cs = [...document.querySelectorAll("#coinShowerLayer > i")], an = cs.flatMap((c) => c.getAnimations());
+    const props = new Set(an.flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p)))));
+    const flips = an.filter((a) => a.effect.getKeyframes().every((k) => /rotateY/.test(k.transform))).length;
+    return { made, n: an.length, props: [...props], flips, inline: cs.filter((c) => c.style.transform).length }; })()`);
+  check("the click creates nothing: every coin is a Web Animation of transform and opacity only (the compositor plays it while the main thread signs), none moved by script",
+    fall.made === 0 && fall.n === 22 && fall.props.sort().join() === "opacity,transform" && fall.inline === 0, JSON.stringify(fall));
+  check("...the coins tumble edge-on as they fall", fall.flips === fall.n, JSON.stringify(fall));
+  // the measurement that matters: trace the compositor while the main thread is held for a second (a signing-sized
+  // stall). A shower the compositor plays keeps drawing frames inside the stall; one moved by script draws none.
+  const traced = [];
+  const onEv = (e) => { const m = JSON.parse(e.data); if (m.method === "Tracing.dataCollected") traced.push(...m.params.value); if (m.method === "Tracing.tracingComplete") traced.done = true; };
+  ws.addEventListener("message", onEv);
+  await sleep(1700);
+  await evl(`$("coinPileWrap").remove()`);        // the pile's own glints are composited too — only the shower may draw now
+  await send("Tracing.start", { traceConfig: { includedCategories: ["cc", "viz", "devtools.timeline", "blink"] }, transferMode: "ReportEvents" });
+  const win = await evl(`new Promise((res) => { coinShower($("btnCollect")); requestAnimationFrame(() => setTimeout(() => {
+    const a = performance.now() + performance.timeOrigin; const e = performance.now() + 1000; while (performance.now() < e) {}
+    res([a, performance.now() + performance.timeOrigin]); }, 60)); })`);
+  await sleep(300);
+  await send("Tracing.end", {});
+  for (let i = 0; i < 50 && !traced.done; i++) await sleep(100);
+  ws.removeEventListener("message", onEv);
+  const busy = traced.find((e) => e.name === "FunctionCall" && e.dur > 900000);
+  const draws = busy ? traced.filter((e) => e.name === "Graphics.Pipeline.DrawAndSwap" && e.ph !== "e"
+    && e.tid !== busy.tid && e.ts > busy.ts + 100000 && e.ts < busy.ts + busy.dur - 100000) : [];
+  const kinds = [...new Set(draws.map((e) => e.name))];
+  check("...and it keeps falling while the main thread is held: the compositor draws frames inside a one-second stall",
+    !!busy && draws.length >= 10, JSON.stringify({ stall: busy && Math.round(busy.dur / 1000), draws: draws.length, kinds, win: win && Math.round(win[1] - win[0]) }));
+  await sleep(1700);
+  const after = await evl(`(() => ({ vis: $("coinShowerLayer").style.visibility, an: document.getAnimations().filter((a) => a.effect.target && a.effect.target.parentElement && a.effect.target.parentElement.id === "coinShowerLayer").length }))()`);
+  check("...and when it has fallen, the layer hides and holds no running animation", after.vis === "hidden" && after.an === 0, JSON.stringify(after));
+  const gems = await evl(`(async () => { state.walletTierIdx = 3; coinShower($("btnCollect"));
+    const an = [...document.querySelectorAll("#coinShowerLayer > i")].flatMap((c) => c.getAnimations()), kf = an[0].effect.getKeyframes();
+    return { n: an.length, filters: an.filter((a) => a.effect.getKeyframes().some((k) => k.filter)).length, levels: new Set(kf.map((k) => k.opacity)).size,
+      flips: an.filter((a) => a.effect.getKeyframes().some((k) => /rotateY/.test(k.transform))).length }; })()`);
+  check("...and a diamond wallet's gems flash — by opacity, never a filter (a filter repaints)", gems.n === 28 && gems.filters === 0 && gems.levels > 5 && gems.flips === 0, JSON.stringify(gems));
+  const again = await evl(`(() => { coinShower($("btnCollect")); return [...document.querySelectorAll("#coinShowerLayer > i")].flatMap((c) => c.getAnimations()).length; })()`);
+  check("...a second click restarts the shower, it never stacks two", again === 28, String(again));
 
   await open(false);
   await evl(`pile(3)`); await sleep(200);
@@ -163,4 +216,4 @@ try {
   await sleep(300); rmSync(PROFILE, { recursive: true, force: true });
 }
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
-process.exit(fails ? 1 : 0);
+process.exit(fails || process.exitCode ? 1 : 0);
