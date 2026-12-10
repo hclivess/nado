@@ -296,7 +296,8 @@
   "alias.pricePrompt": "Asking price for {name} (NADO)",
   "alias.priceBad": "Enter a price above zero.",
   "alias.noFunds": "Not enough NADO: {n} needed (price + fee).",
-  "alias.needIdentity": "Only a registered identity can claim a new name — register this device first (Mine tab)."
+  "alias.needIdentity": "Only a registered identity can claim a new name — register this device first (Mine tab).",
+  "lease.landingShort": "renewing — lands in about {t}"
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -595,7 +596,8 @@
   "alias.pricePrompt": "Požadovaná cena za {name} (NADO)",
   "alias.priceBad": "Zadejte cenu vyšší než nula.",
   "alias.noFunds": "Nedostatek NADO: potřeba {n} (cena + poplatek).",
-  "alias.needIdentity": "Nové jméno může získat jen registrovaná identita — nejdřív zaregistrujte toto zařízení (karta Těžba)."
+  "alias.needIdentity": "Nové jméno může získat jen registrovaná identita — nejdřív zaregistrujte toto zařízení (karta Těžba).",
+  "lease.landingShort": "obnovuje se — dorazí asi za {t}"
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -894,7 +896,8 @@
   "alias.pricePrompt": "Precio de venta de {name} (NADO)",
   "alias.priceBad": "Introduce un precio mayor que cero.",
   "alias.noFunds": "No tienes suficientes NADO: se necesitan {n} (precio + comisión).",
-  "alias.needIdentity": "Solo una identidad registrada puede reclamar un nombre nuevo: registra primero este dispositivo (pestaña Minar)."
+  "alias.needIdentity": "Solo una identidad registrada puede reclamar un nombre nuevo: registra primero este dispositivo (pestaña Minar).",
+  "lease.landingShort": "renovando: llega en unos {t}"
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1193,7 +1196,8 @@
   "alias.pricePrompt": "Preço pedido por {name} (NADO)",
   "alias.priceBad": "Informe um preço maior que zero.",
   "alias.noFunds": "NADO insuficiente: são necessários {n} (preço + taxa).",
-  "alias.needIdentity": "Só uma identidade registrada pode reivindicar um nome novo — registre este dispositivo primeiro (aba Minerar)."
+  "alias.needIdentity": "Só uma identidade registrada pode reivindicar um nome novo — registre este dispositivo primeiro (aba Minerar).",
+  "lease.landingShort": "renovando — chega em cerca de {t}"
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1492,7 +1496,8 @@
   "alias.pricePrompt": "Prix demandé pour {name} (NADO)",
   "alias.priceBad": "Saisissez un prix supérieur à zéro.",
   "alias.noFunds": "Pas assez de NADO : {n} nécessaires (prix + frais).",
-  "alias.needIdentity": "Seule une identité enregistrée peut réserver un nouveau nom — enregistrez d'abord cet appareil (onglet Miner)."
+  "alias.needIdentity": "Seule une identité enregistrée peut réserver un nouveau nom — enregistrez d'abord cet appareil (onglet Miner).",
+  "lease.landingShort": "renouvellement — arrive dans environ {t}"
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1791,7 +1796,8 @@
   "alias.pricePrompt": "Preis für {name} (NADO)",
   "alias.priceBad": "Gib einen Preis über null ein.",
   "alias.noFunds": "Nicht genug NADO: {n} nötig (Preis + Gebühr).",
-  "alias.needIdentity": "Nur eine registrierte Identität kann einen neuen Namen beanspruchen — registriere zuerst dieses Gerät (Tab Minen)."
+  "alias.needIdentity": "Nur eine registrierte Identität kann einen neuen Namen beanspruchen — registriere zuerst dieses Gerät (Tab Minen).",
+  "lease.landingShort": "wird erneuert — kommt in etwa {t} an"
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2090,7 +2096,8 @@
   "alias.pricePrompt": "Prezzo richiesto per {name} (NADO)",
   "alias.priceBad": "Inserisci un prezzo maggiore di zero.",
   "alias.noFunds": "NADO insufficienti: servono {n} (prezzo + commissione).",
-  "alias.needIdentity": "Solo un'identità registrata può rivendicare un nuovo nome: registra prima questo dispositivo (scheda Mina)."
+  "alias.needIdentity": "Solo un'identità registrata può rivendicare un nuovo nome: registra prima questo dispositivo (scheda Mina).",
+  "lease.landingShort": "rinnovo in corso — arriva tra circa {t}"
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2389,7 +2396,8 @@
   "alias.pricePrompt": "Цена за {name} (NADO)",
   "alias.priceBad": "Введите цену больше нуля.",
   "alias.noFunds": "Недостаточно NADO: нужно {n} (цена + комиссия).",
-  "alias.needIdentity": "Новое имя может получить только зарегистрированная личность — сначала зарегистрируйте это устройство (вкладка «Майнинг»)."
+  "alias.needIdentity": "Новое имя может получить только зарегистрированная личность — сначала зарегистрируйте это устройство (вкладка «Майнинг»).",
+  "lease.landingShort": "продление — придёт примерно через {t}"
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2688,7 +2696,8 @@
   "alias.pricePrompt": "{name} 的要价 (NADO)",
   "alias.priceBad": "请输入大于零的价格。",
   "alias.noFunds": "NADO 不足：需要 {n}（价格 + 手续费）。",
-  "alias.needIdentity": "只有已注册的身份才能申领新名称——请先注册此设备（“挖矿”标签）。"
+  "alias.needIdentity": "只有已注册的身份才能申领新名称——请先注册此设备（“挖矿”标签）。",
+  "lease.landingShort": "续期中——约 {t} 后上链"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -2987,7 +2996,8 @@
   "alias.pricePrompt": "{name} の希望価格 (NADO)",
   "alias.priceBad": "0 より大きい価格を入力してください。",
   "alias.noFunds": "NADO が足りません：{n} 必要です（価格 + 手数料）。",
-  "alias.needIdentity": "新しい名前を取得できるのは登録済みの ID だけです。先にこのデバイスを登録してください（「マイニング」タブ）。"
+  "alias.needIdentity": "新しい名前を取得できるのは登録済みの ID だけです。先にこのデバイスを登録してください（「マイニング」タブ）。",
+  "lease.landingShort": "更新中 — 約 {t} で反映"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3286,7 +3296,8 @@
   "alias.pricePrompt": "{name}의 판매 가격 (NADO)",
   "alias.priceBad": "0보다 큰 가격을 입력하세요.",
   "alias.noFunds": "NADO가 부족합니다: {n} 필요(가격 + 수수료).",
-  "alias.needIdentity": "새 이름은 등록된 신원만 받을 수 있습니다. 먼저 이 기기를 등록하세요(채굴 탭)."
+  "alias.needIdentity": "새 이름은 등록된 신원만 받을 수 있습니다. 먼저 이 기기를 등록하세요(채굴 탭).",
+  "lease.landingShort": "갱신 중 — 약 {t} 후 반영"
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3585,7 +3596,8 @@
   "alias.pricePrompt": "السعر المطلوب لـ {name} (NADO)",
   "alias.priceBad": "أدخل سعرًا أكبر من صفر.",
   "alias.noFunds": "لا يكفي رصيد NADO: يلزم {n} (السعر + الرسوم).",
-  "alias.needIdentity": "لا يمكن حجز اسم جديد إلا لهوية مسجّلة — سجّل هذا الجهاز أولًا (تبويب التعدين)."
+  "alias.needIdentity": "لا يمكن حجز اسم جديد إلا لهوية مسجّلة — سجّل هذا الجهاز أولًا (تبويب التعدين).",
+  "lease.landingShort": "يجري التجديد — يصل بعد نحو {t}"
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -3884,7 +3896,8 @@
   "alias.pricePrompt": "{name} की माँगी गई कीमत (NADO)",
   "alias.priceBad": "शून्य से अधिक कीमत दर्ज करें।",
   "alias.noFunds": "पर्याप्त NADO नहीं: {n} चाहिए (कीमत + शुल्क)।",
-  "alias.needIdentity": "नया नाम केवल पंजीकृत पहचान ले सकती है — पहले इस डिवाइस को पंजीकृत करें (माइन टैब)।"
+  "alias.needIdentity": "नया नाम केवल पंजीकृत पहचान ले सकती है — पहले इस डिवाइस को पंजीकृत करें (माइन टैब)।",
+  "lease.landingShort": "नवीनीकरण जारी — लगभग {t} में"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4183,7 +4196,8 @@
   "alias.pricePrompt": "{name} için istenen fiyat (NADO)",
   "alias.priceBad": "Sıfırdan büyük bir fiyat girin.",
   "alias.noFunds": "Yeterli NADO yok: {n} gerekli (fiyat + ücret).",
-  "alias.needIdentity": "Yeni bir isim yalnızca kayıtlı bir kimlik alabilir — önce bu cihazı kaydedin (Madencilik sekmesi)."
+  "alias.needIdentity": "Yeni bir isim yalnızca kayıtlı bir kimlik alabilir — önce bu cihazı kaydedin (Madencilik sekmesi).",
+  "lease.landingShort": "yenileniyor — yaklaşık {t} içinde"
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4482,7 +4496,8 @@
   "alias.pricePrompt": "Harga jual {name} (NADO)",
   "alias.priceBad": "Masukkan harga di atas nol.",
   "alias.noFunds": "NADO tidak cukup: perlu {n} (harga + biaya).",
-  "alias.needIdentity": "Hanya identitas terdaftar yang bisa mengklaim nama baru — daftarkan perangkat ini dulu (tab Menambang)."
+  "alias.needIdentity": "Hanya identitas terdaftar yang bisa mengklaim nama baru — daftarkan perangkat ini dulu (tab Menambang).",
+  "lease.landingShort": "memperpanjang — masuk dalam sekitar {t}"
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -4781,7 +4796,8 @@
   "alias.pricePrompt": "Giá bán {name} (NADO)",
   "alias.priceBad": "Nhập giá lớn hơn 0.",
   "alias.noFunds": "Không đủ NADO: cần {n} (giá + phí).",
-  "alias.needIdentity": "Chỉ danh tính đã đăng ký mới có thể nhận tên mới — hãy đăng ký thiết bị này trước (thẻ Đào)."
+  "alias.needIdentity": "Chỉ danh tính đã đăng ký mới có thể nhận tên mới — hãy đăng ký thiết bị này trước (thẻ Đào).",
+  "lease.landingShort": "đang gia hạn — ghi nhận sau khoảng {t}"
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5080,6 +5096,7 @@
   "alias.pricePrompt": "Cena za {name} (NADO)",
   "alias.priceBad": "Podaj cenę większą od zera.",
   "alias.noFunds": "Za mało NADO: potrzeba {n} (cena + opłata).",
-  "alias.needIdentity": "Nową nazwę może zająć tylko zarejestrowana tożsamość — najpierw zarejestruj to urządzenie (karta Kop)."
+  "alias.needIdentity": "Nową nazwę może zająć tylko zarejestrowana tożsamość — najpierw zarejestruj to urządzenie (karta Kop).",
+  "lease.landingShort": "odnawianie — dotrze za około {t}"
  }
 }

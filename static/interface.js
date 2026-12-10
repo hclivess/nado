@@ -3945,7 +3945,13 @@ function collectingAria() {
 // PERFORMANCE (operator 2026-12-09: "performance of those animations is not amazing"; measured at 4x CPU throttle: 76 % CPU):
 // the theme colours and the canvas size are read once per start/resize, never per frame (getComputedStyle each frame forced
 // a style recalc); it draws at 30 fps and at most 2x DPR, and it sleeps while the button is off-screen.
-const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0, col: null, W: 0, H: 0, dpr: 1, seen: true, io: null, ro: null, odd: false };
+const _fluid = { raf: 0, b: null, h: [], v: [], level: 1, bub: [], t: 0, col: null, W: 0, H: 0, dpr: 1, seen: true, io: null, ro: null, odd: false,
+  pending: false, pour: 0, drops: [] };
+const FLUID_POUR = 66;         // frames of the refill pour (30 fps: ~2.2 s)
+// THE REFILL (operator 2026-12-10: "there is no refill animation either"): a landed renewal pours in from the top — a
+// stream into the middle, splashes thrown up where it lands, the level rising fast with the surface sloshing — instead of
+// the 3 %-a-frame ease that read as nothing happening. Under reduced motion the level is simply redrawn (refreshLeasePanel).
+function fluidRefill() { _fluid.pour = FLUID_POUR; }
 function fluidStart(b) {
   const f = _fluid;
   f.b = b;
@@ -3996,8 +4002,15 @@ function fluidTick() {
   f.odd = !f.odd;
   if (f.odd) { f.raf = requestAnimationFrame(fluidTick); return; }      // 30 fps: every other frame (the physics steps per drawn frame)
   const n = f.h.length, target = state.leaseFrac == null ? 1 : state.leaseFrac, was = f.level;
-  f.level += (target - f.level) * 0.03;
+  f.level += (target - f.level) * (f.pour > 0 ? 0.075 : 0.03);
   if (Math.abs(f.level - was) > 0.002) fluidPoke(0, (was - f.level) * 300);     // a moving level sloshes from the side
+  if (f.pour > 0) {                                     // the pour: it lands mid-button, pushes the surface down and splashes
+    f.pour--;
+    fluidPoke(0.5 + (Math.random() - 0.5) * 0.08, 3.2);
+    if (f.drops.length < 24) for (let k = 0; k < 2; k++) f.drops.push({ x: 0.5 + (Math.random() - 0.5) * 0.04, y: 1 - f.level, vx: (Math.random() - 0.5) * 0.012, vy: -0.012 - Math.random() * 0.02 });
+  } else if (f.pending && Math.random() < 0.3) fluidPoke(0.5, 0.9);        // a renewal on its way: a thin trickle rings the surface
+  f.drops.forEach((d) => { d.x += d.vx; d.y += d.vy; d.vy += 0.0028; });
+  f.drops = f.drops.filter((d) => d.y < 1 - f.level + 0.02);
   for (let i = 0; i < n; i++) { f.v[i] += -0.025 * f.h[i] - 0.03 * f.v[i]; f.h[i] += f.v[i]; }
   for (let pass = 0; pass < 4; pass++) {
     for (let i = 0; i < n; i++) {
@@ -4045,6 +4058,18 @@ function fluidDraw() {
   g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1.5; g.stroke();     // the surface catches the light
   g.fillStyle = "rgba(255,255,255,.35)";
   f.bub.forEach((p) => { g.beginPath(); g.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2); g.fill(); });
+  // the stream: thick while a landed renewal pours in (thinning as it ends), a thread while one is on its way
+  const sw = f.pour > 0 ? 3 + 6 * Math.min(1, f.pour / 20) : (f.pending ? 1.6 : 0);
+  if (sw) {
+    const cx = W * 0.5, ys = y0 + f.h[Math.round((n - 1) / 2)];
+    g.beginPath();
+    for (let y = 0; y <= ys; y += 4) g.lineTo(cx - sw / 2 + Math.sin((y + f.t * 6) / 9) * 0.8, y);
+    for (let y = ys; y >= 0; y -= 4) g.lineTo(cx + sw / 2 + Math.sin((y + f.t * 6) / 9) * 0.8, y);
+    g.closePath(); g.fillStyle = grad; g.globalAlpha = 0.95; g.fill();
+    g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(cx - sw / 2 + 1, 0, Math.max(1, sw / 4), ys); g.globalAlpha = 1;
+  }
+  g.fillStyle = grad;
+  f.drops.forEach((d) => { g.beginPath(); g.arc(d.x * W, d.y * H, 1.8, 0, Math.PI * 2); g.fill(); });
 }
 // The header's own inline vector mark, never <img src=logo.svg>: an <img> is a separate document, so the theme's --logo-*
 // band colours never reach it and the button drew the default green mark beside a themed header (operator 2026-12-09).
@@ -4304,7 +4329,11 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       if (res.data && res.data.result) {
         acceptedRegisterTx(tx);
         _renewSubmitted = { targetBlock: tb, atEpoch: regEpoch };   // don't re-broadcast until it lands
-        log("ok", i18("log.leaseRenewed", "Presence lease renewed ✓"));
+        // SENT, NOT RENEWED (operator 2026-12-10: "renewal doesnt renew the liquid bar"): the tx lands at its target block,
+        // minutes from now, and the lease moves only then. "Presence lease renewed ✓" is said by refreshLeasePanel when the
+        // chain's recert epoch actually moves — with the refill — never here, where it read as a renewal that did nothing.
+        log("info", i18("log.leaseSent", "Renewal sent — it lands in about {t}, and the button refills when it does.",
+          { t: humanizeSeconds(REG_TARGET_MARGIN * (state.blockTime || 8)) }));
         return true;
       }
       lastMsg = (res.data && res.data.message) || "";
@@ -4393,10 +4422,26 @@ function refreshLeasePanel(acc, ms) {
   // THE LEASE IS THE COLLECTING BUTTON'S FLUID (fluidTick), not a bar of its own: the share still ahead, so it reads
   // without reading (it renews itself at 80 % used). The time left is the button's own last line while it collects.
   state.leaseFrac = Math.max(0, Math.min(1, epochsLeft / Math.max(1, leaseEpochsOf(acc))));
+  // A RENEWAL, AS IT HAPPENS (operator 2026-12-10: "renewal doesnt renew the liquid bar... and there is no refill
+  // animation either"). On its way (sent, not landed): a trickle into the button and "renewing" as its last line. Landed
+  // (the chain's recert epoch moved past the one we last saw for this address — by the button, the timer or another
+  // device): the refill pours in, and only now does the log say it is renewed.
+  const pendingRenew = !!_renewSubmitted && regEpoch <= _renewSubmitted.atEpoch;
+  _fluid.pending = pendingRenew;
+  const me = state.wallet && state.wallet.address, seen = state._leaseSeen;
+  if (seen && seen.addr === me && regEpoch > seen.epoch) {
+    fluidRefill();
+    log("ok", i18("log.leaseRenewed", "Presence lease renewed ✓"));
+  }
+  state._leaseSeen = { addr: me, epoch: regEpoch };
   // short in the button (a phone gives it half a line beside Renew), the whole sentence for a screen reader
   state.leaseLine = "⏳ " + humanizeSeconds(secsLeft) + " · ≈ " + _fmtClock(secsLeft);
+  if (pendingRenew) state.leaseLine = "⏳ " + i18("lease.landingShort", "renewing — lands in about {t}", { t: humanizeSeconds(
+    Math.max(0, (_renewSubmitted.targetBlock - (state.latest || _renewSubmitted.targetBlock)) * ((ms && ms.block_time) || state.blockTime || 8))) });
   state.leaseAria = i18("lease.label", "Presence lease") + " " + $("leaseLeft").textContent;
   if ($("colLease")) $("colLease").textContent = state.leaseLine;
+  // with reduced motion there is no loop to ease the level: draw the new one at once (a renewal used to change nothing)
+  if (!_fluid.raf && _fluid.b && _fluid.b.classList.contains("collecting")) { _fluid.level = state.leaseFrac; fluidDraw(); }
   const mb = $("btnMine");
   if (mb && mb.classList.contains("collecting")) mb.setAttribute("aria-label", collectingAria());
   // BINDING MODE, visible: "bound for life" (Ledger/Trezor — renews without a prompt) vs "leased" (phone/TPM — a statement

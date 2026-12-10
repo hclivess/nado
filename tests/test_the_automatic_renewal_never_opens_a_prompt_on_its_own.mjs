@@ -55,7 +55,7 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     submitTransaction: async () => ({ data: { result: true } }),
     acceptedRegisterTx: () => {}, healSignatureRenewal: () => false,
   };
-  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("computeRegisterTx", true),
+  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");
   const f = new Function(...Object.keys(env), body)(...Object.values(env));
   rec.ok = await f(7, noPrompt ? { noPrompt: true } : {});

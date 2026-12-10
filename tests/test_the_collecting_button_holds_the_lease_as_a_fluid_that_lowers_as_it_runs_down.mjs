@@ -10,7 +10,11 @@
  *   - the time left is the button's own line and in its accessible name; the panel's duplicate line hides while collecting;
  *   - there is no separate bar and no panel card: the notes sit right under the button, in one tight block;
  *   - the surface moves on its own, and a touch makes a wave that spreads to the neighbouring columns and dies out;
- *   - with reduced motion asked for there is no animation loop, and the fluid is still drawn at the lease's level.
+ *   - with reduced motion asked for there is no animation loop, and the fluid is still drawn at the lease's level;
+ *   - A RENEWAL (operator 2026-12-10: "renewal doesnt renew the liquid bar... and there is no refill animation either"):
+ *     sent, the log says it is on its way (never "renewed" before the chain applies it), the button's line says
+ *     "renewing" and a thread trickles in; landed, a stream pours in and the level rises to full, and only then is it
+ *     "renewed ✓" — once; under reduced motion the new level is drawn at once.
  * SHOTS=<dir> saves fluid-full.png / fluid-half.png / fluid-low.png.
  * Run: node tests/test_the_collecting_button_holds_the_lease_as_a_fluid_that_lowers_as_it_runs_down.mjs
  */
@@ -48,6 +52,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCode
 const EPOCH_LENGTH = 60, FIDELITY_MIN_GAP_EPOCHS = 190, leaseEpochsOf = () => ${LEASE};
 const _fmtClock = () => "18:12", bindDeviceName = () => "TPM chip", leaseText = () => "7 days", tpmHelperLinks = () => "";
 let _renewSubmitted = null, _renewingLease = false;
+const logs = [], log = (lvl, m) => logs.push(m);
 const state = { latest: null, blockTime: 6, wallet: { address: "n1" }, devbind: null, leaseFrac: null, leaseLine: "", leaseAria: "" };
 ${fn("humanizeSeconds")}
 ${fn("brandMark")}
@@ -55,8 +60,11 @@ ${fn("setStartBtnMining")}
 ${fn("clearCollecting")}
 ${fn("collectingAria")}
 ${fn("btnMorph")}
-${js.match(/\nconst _fluid = .*\n/)[0]}
-${["fluidStart", "fluidMeasure", "fluidPoke", "fluidTick", "fluidDraw", "refreshLeasePanel"].map(fn).join("\n")}
+${js.match(/\nconst _fluid = [^;]*;\n/)[0]}
+${js.match(/\nconst FLUID_POUR = .*\n/)[0]}
+${["fluidRefill", "fluidStart", "fluidMeasure", "fluidPoke", "fluidTick", "fluidDraw", "refreshLeasePanel"].map(fn).join("\n")}
+window.atReg = (reg, now) => refreshLeasePanel({ registered: 1, reg_epoch: reg, devbind: { mode: "perm", live: true, cls: "tpm" } },
+  { epoch: now, block_time: 6, registered_present: true });
 window.at = (used) => refreshLeasePanel({ registered: 1, reg_epoch: 10000, devbind: { mode: "perm", live: true, cls: "tpm" } },
   { epoch: 10000 + used, block_time: 6, registered_present: true });
 // the fluid's height as the canvas draws it: the share of the column at x (0..1) that holds paint, over 30 frames' mean
@@ -163,6 +171,34 @@ try {
   check("a touch makes a wave that reaches the neighbouring columns", wave.early.centre > 0.5 && wave.early.far > 0.05, JSON.stringify(wave));
   check("...and dies out (damped, the level returns)", wave.late < 1.5, JSON.stringify(wave));
 
+  // A RENEWAL: sent (on its way), then landed (the chain's recert epoch moves)
+  await evl(`at(${Math.round(LEASE * 0.9)})`); await sleep(4000);
+  const sent = await evl(`(async () => { _renewSubmitted = { targetBlock: 1030, atEpoch: 10000 }; state.latest = 1000; at(${Math.round(LEASE * 0.9)});
+    await new Promise((r) => setTimeout(r, 600));
+    // the thread is ~2 px and wobbles: the most opaque pixel across the middle of the row, against one well to the side
+    const c = document.querySelector("canvas.col-fluid"), row = c.getContext("2d").getImageData(Math.round(c.width * 0.45), Math.round(c.height * 0.2), Math.round(c.width * 0.1), 1).data;
+    let top = 0; for (let i = 3; i < row.length; i += 4) top = Math.max(top, row[i]);
+    const side = pixel(0.2, 0.2)[3];
+    return { line: $("colLease").textContent, pending: _fluid.pending, top, side, logs: logs.slice() }; })()`);
+  check("a renewal on its way: the button says renewing (and when it lands) and a thread trickles in — and nothing says renewed yet",
+    /⏳ renewing — lands in about 3m/.test(sent.line) && sent.pending && sent.top > 100 && sent.side === 0 && !sent.logs.some((l) => /renewed/.test(l)), JSON.stringify(sent));
+  const land = await evl(`(async () => { const now = 10000 + ${Math.round(LEASE * 0.9)}; _renewSubmitted = null; atReg(now, now);
+    const raf = () => new Promise((r) => requestAnimationFrame(r)), lv = []; let stream = 0;
+    for (let k = 0; k < 150; k++) { await raf(); if (k % 10 === 0) lv.push(+_fluid.level.toFixed(2)); if (k === 16) stream = pixel(0.5, 0.06)[3]; }
+    const after = logs.filter((l) => /renewed/.test(l)).length;
+    atReg(now, now); await raf();
+    return { lv, stream, pour: _fluid.pour, logged: after, again: logs.filter((l) => /renewed/.test(l)).length, line: $("colLease").textContent }; })()`);
+  if (process.env.SHOTS) {                     // the pour itself, half a second in
+    await evl(`at(${Math.round(LEASE * 0.9)})`); await sleep(4000);
+    await evl(`(() => { const now = 10000 + ${Math.round(LEASE * 0.9)} + 1; state._leaseSeen = { addr: "n1", epoch: 10000 }; atReg(now, now); })()`);
+    await sleep(500); await shot("fluid-pouring");
+  }
+  check("landed: a stream pours in from the top and the level rises from a tenth to full within a few seconds",
+    land.stream > 100 && land.lv[0] < 0.4 && land.lv[land.lv.length - 1] > 0.9 && land.lv.some((v) => v > 0.4 && v < 0.9), JSON.stringify(land));
+  check("...and only now does the log say renewed ✓ — once, not on the next poll; the button shows the new time left",
+    land.logged === 1 && land.again === 1 && /⏳ 7d 0h/.test(land.line), JSON.stringify(land));
+  await shot("fluid-refilled");
+
   await evl(`clearCollecting($("btnMine")); $("btnMine").textContent = "Start collecting"`);
   check("not collecting, the time left is back on the notes' first line", await evl(`getComputedStyle($("leaseLeftRow")).display !== "none"`));
 
@@ -171,6 +207,8 @@ try {
   await sleep(300);
   const still = await evl(`(async () => ({ raf: _fluid.raf, lvl: await level() }))()`);
   check("with reduced motion: no animation loop, and the fluid is still drawn at the lease's level", still.raf === 0 && Math.abs(still.lvl - 0.5) < 0.06, JSON.stringify(still));
+  const rm = await evl(`(async () => { const now = 10000 + ${LEASE / 2}; atReg(now, now); return { raf: _fluid.raf, lvl: await level() }; })()`);
+  check("...and a renewal landing redraws it full at once (the level used to stay where collecting started)", rm.raf === 0 && rm.lvl > 0.9, JSON.stringify(rm));
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));
 } finally {

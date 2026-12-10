@@ -406,7 +406,7 @@ const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_
   "const _enc = new TextEncoder();\n";
 const WALLET = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "leaseEpochsOf", "bindIsPermanent",
   "helperDrops", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
-  "healSignatureRenewal", "assertCredential", "buildRegisterTx", "maybeRenewLease", "broadcastLeaseRenewal"];
+  "healSignatureRenewal", "assertCredential", "buildRegisterTx", "humanizeSeconds", "maybeRenewLease", "broadcastLeaseRenewal"];
 const W = new Function("env", PRE + WALLET.map(grab).join("\n") +
   "\nreturn {" + WALLET.join(", ") + ", reset: () => { _renewingLease = false; _renewSubmitted = null; _renewFailedAt = 0; }};")(env);
 // the TRIGGER probe: the real maybeRenewLease, with the broadcast replaced by a recorder

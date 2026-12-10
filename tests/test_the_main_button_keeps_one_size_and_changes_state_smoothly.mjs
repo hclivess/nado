@@ -41,7 +41,7 @@ ${HEADER}
 const $ = (id) => document.getElementById(id);
 const i18 = (k, d) => d, escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const state = { lastMs: null, leaseFrac: 0.5, leaseLine: "⏳ 3d 12h · ≈ 18:12", leaseAria: "" };
-${js.match(/\nconst _fluid = .*\n/)[0]}
+${js.match(/\nconst _fluid = [^;]*;\n/)[0]}
 ${["brandMark", "btnMorph", "clearCollecting", "collectingAria", "setStartBtnMining", "setStartBtnIdle", "setStartBtnBusy",
    "setStartBtnWaitingReg", "fluidStart", "fluidMeasure", "fluidPoke", "fluidTick", "fluidDraw"].map(fn).join("\n")}
 window.go = { idle: () => setStartBtnIdle(), busy: () => setStartBtnBusy(), mining: () => setStartBtnMining(), waiting: () => setStartBtnWaitingReg() };
