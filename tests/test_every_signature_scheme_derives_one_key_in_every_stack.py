@@ -90,9 +90,9 @@ helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"),
     fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_DST_SLH_F ="),
     const_line("const SIG_NAMES ="), const_line("const SIG_SLH ="),
-    fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeFee"),
+    fn_src("schemeLib"), fn_src("schemeKeygenInput"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeFee"),
     fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("createTxid"), fn_src("sigEverywhereLive"), fn_src("ml44OnlyKinds"),
-    fn_src("finalizeTransaction"),
+    "// the page signs in static/sign-worker.js; under node there is no worker, so finalizeTransaction signs inline (its fallback)\nconst _signOffThread = async () => null;", fn_src("finalizeTransaction", True),
 ])
 helpers = helpers + "\nconst __CUR__ = " + json.dumps(fn_src("currentFeeRaw", True)) + ";"
 js = r"""
@@ -111,7 +111,7 @@ for (const a of IN.schemes) {
   const kp = keypairFromPriv(IN.seed, alg);
   out.keys[a] = { pk: kp.publicKey, address: kp.address, alg: kp.alg || null };
   out.kat[a] = bytesToHex(blake2b(hexToBytes(kp.publicKey), { dkLen: 16 }));
-  out.tx[a] = finalizeTransaction(IN.drafts[a], kp, MIN_TX_FEE);
+  out.tx[a] = await finalizeTransaction(IN.drafts[a], kp, MIN_TX_FEE);
 }
 out.nodeSigOk = schemeVerify("slhdsa128s", hexToBytes(out.keys.slhdsa128s.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSig));
 out.nodeSigFOk = schemeVerify("slhdsa128f", hexToBytes(out.keys.slhdsa128f.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSigF));
@@ -119,7 +119,7 @@ out.nodeSigFOk = schemeVerify("slhdsa128f", hexToBytes(out.keys.slhdsa128f.pk), 
 out.slhSetsDiffer = out.keys.slhdsa128s.pk !== out.keys.slhdsa128f.pk;
 out.crossSetRefused = !schemeVerify("slhdsa128s", hexToBytes(out.keys.slhdsa128s.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSigF))
   && !schemeVerify("slhdsa128f", hexToBytes(out.keys.slhdsa128f.pk), _enc.encode("from-the-node"), hexToBytes(IN.nodeSig));
-try { finalizeTransaction({ ...IN.drafts.mldsa65, recipient: "register" }, keypairFromPriv(IN.seed, "mldsa65"), 0); out.registerBuilt = true; }
+try { await finalizeTransaction({ ...IN.drafts.mldsa65, recipient: "register" }, keypairFromPriv(IN.seed, "mldsa65"), 0); out.registerBuilt = true; }
 catch (e) { out.registerBuilt = false; out.registerErr = e.message; }
 const s48 = new Uint8Array(48).fill(5); slh_dsa_sha2_128s.keygen(s48);
 out.slhWipesSeed = s48.subarray(0, 32).every((b) => b === 0) && s48[47] === 5;   // SK.seed and SK.prf zeroed; PK.seed kept

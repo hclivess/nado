@@ -309,16 +309,17 @@ function schemeLib(alg) {
   if (!lib || (SIG_SLH.has(alg) && !shake256)) throw new Error(i18("sig.noLib", "This page cannot sign with {s} — reload it.", { s: SIG_NAMES[alg] || alg }));
   return lib;
 }
+// what the scheme's keygen is fed: the seed itself (ML-DSA's xi), or SHAKE256(dst || seed)[0..48] for SLH-DSA
+function schemeKeygenInput(alg, seed) {
+  if (!SIG_SLH.has(alg)) return seed;
+  const dst = _enc.encode(alg === "slhdsa128f" ? SIG_DST_SLH_F : SIG_DST_SLH), buf = new Uint8Array(dst.length + seed.length);
+  buf.set(dst); buf.set(seed, dst.length);
+  return shake256(buf, { dkLen: 48 });
+}
 function schemeKeygen(alg, seed) {
-  const lib = schemeLib(alg);
-  if (SIG_SLH.has(alg)) {
-    const dst = _enc.encode(alg === "slhdsa128f" ? SIG_DST_SLH_F : SIG_DST_SLH), buf = new Uint8Array(dst.length + seed.length);
-    buf.set(dst); buf.set(seed, dst.length);
-    // .slice(): noble's SLH-DSA keygen ZEROES the secret part (SK.seed, SK.prf) of the buffer it is given — a reused
-    // buffer would derive another key the next time (found by the interop test, 2026-10-25; pinned there)
-    return lib.keygen(shake256(buf, { dkLen: 48 }).slice());
-  }
-  return lib.keygen(seed);
+  // .slice(): noble's SLH-DSA keygen ZEROES the secret part (SK.seed, SK.prf) of the buffer it is given — a reused
+  // buffer would derive another key the next time (found by the interop test, 2026-10-25; pinned there)
+  return schemeLib(alg).keygen(schemeKeygenInput(alg, seed).slice());
 }
 // hedged: ML-DSA's own randomness; SLH-DSA's opt_rand is 16 fresh bytes (FIPS 205 hedged variant)
 function schemeSign(alg, secretKey, m) {
@@ -797,10 +798,47 @@ function createTxid(body) {
 }
 
 // `key`: the signing keypair (its `alg` names a scheme other than ML-DSA-44), or a bare seed hex = ML-DSA-44. A tx of
+// SIGNING RUNS OFF THE MAIN THREAD (static/sign-worker.js; operator 2026-12-10 "the animations are all freezing heavily"):
+// an SLH-DSA-128f signature is ~0.3 s of hashing on a desktop core and 1.5-2 s on a phone, and the wallet signs on its
+// own every few minutes (epoch duty, dividend claims, auto-save) — inline, every animation and every tap froze for it.
+// So finalizeTransaction is ASYNC and every builder's result is awaited (tests/test_signing_never_holds_the_page.mjs
+// fails on an un-awaited build...Tx( call). A page whose worker cannot start signs inline, as before.
+let _signer = null, _signSeq = 0;
+const _signWait = new Map();
+function _signerWorker() {
+  if (_signer === false) return null;
+  if (_signer) return _signer;
+  try {
+    _signer = new Worker("/static/sign-worker.js", { type: "module" });
+    const fail = (why) => { _signer = false; for (const [, w] of _signWait) w.reject(new Error(why)); _signWait.clear(); };
+    _signer.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail("signer unavailable"); };
+    _signer.onmessageerror = () => fail("signer unavailable");
+    _signer.onmessage = (e) => {
+      const d = e.data || {}, w = _signWait.get(d.id);
+      if (!w) return;
+      _signWait.delete(d.id);
+      if (d.broken) { _signer.terminate(); _signer = false; }
+      d.sig ? w.resolve(d.sig) : w.reject(Object.assign(new Error(d.err || "signing failed"), { broken: !!d.broken }));
+    };
+    return _signer;
+  } catch (e) { _signer = false; return null; }
+}
+// a verified signature from the worker; null when there is no worker (the caller signs inline)
+async function _signOffThread(alg, kin, m) {
+  const w = _signerWorker();
+  if (!w) return null;
+  const id = ++_signSeq;
+  try {
+    return await new Promise((resolve, reject) => { _signWait.set(id, { resolve, reject }); w.postMessage({ id, alg: alg || SIG_ML44, kin, m }); });
+  } catch (e) {
+    if (_signer === false || e.broken) return null;   // the worker could not run here: sign inline instead
+    throw e;
+  }
+}
 // another scheme names it in `alg` and a PAYING fee is lifted to that scheme's floor — both ride in the txid, so they
 // are set first (ops/transaction_ops._seal, the same rule). A kind the chain verifies with ML-DSA-44 only is refused
 // here rather than signed into a transaction no node accepts.
-function finalizeTransaction(draft, key, fee) {
+async function finalizeTransaction(draft, key, fee) {
   const privHex = typeof key === "string" ? key : key.privateKey;
   const alg = typeof key === "string" ? undefined : key.alg;
   if (alg && ml44OnlyKinds().includes(draft.recipient))
@@ -808,12 +846,15 @@ function finalizeTransaction(draft, key, fee) {
       { what: draft.recipient, s: SIG_NAMES[alg] || alg }));
   const body = alg ? { ...draft, alg, fee: schemeFee(alg, fee) } : { ...draft, fee }; // fee is part of the signed body
   const txid = createTxid(body);  // public_key (if present in body) is excluded from this hash
-  // Derive the secret key from the 32-byte seed, then sign the message bytes M = unhex(txid).
-  const { publicKey, secretKey } = schemeKeygen(alg, hexToBytes(privHex));
-  const m = hexToBytes(txid);
+  // Sign the message bytes M = unhex(txid) with the key the 32-byte seed expands to.
+  const m = hexToBytes(txid), seed = hexToBytes(privHex);
+  const off = await _signOffThread(alg, schemeKeygenInput(alg, seed).slice(), m);
+  if (off) return { ...body, txid, signature: bytesToHex(off) };
+  const { publicKey, secretKey } = schemeKeygen(alg, seed);
   // ML-DSA-44 signing is HEDGED (randomized). A rare bad hedge yields a signature that does NOT verify —
   // the node then rejects the tx with "Invalid signature" (seen intermittently on auto-bond). Verify our own
   // signature locally and re-sign until it checks out, so we never submit a non-verifying signature.
+  // (static/sign-worker.js does the same loop.)
   let signature = null;
   for (let i = 0; i < 8; i++) {
     const sig = schemeSign(alg, secretKey, m);
@@ -2200,7 +2241,7 @@ async function claimMaturedUnbond(pending, auto) {
     // re-arm only then. (targetBlock - 8 == the tip nextTargetBlock() just read.)
     if (state._unbondClaimTarget && state._unbondClaimTarget > targetBlock - 8) return;
     state._unbondClaimTarget = targetBlock;
-    const tx = buildWithdrawUnbondTx(state.wallet, pending.amount, pending.release_block, targetBlock,
+    const tx = await buildWithdrawUnbondTx(state.wallet, pending.amount, pending.release_block, targetBlock,
                                      nowSeconds(), !pubkeyEstablished(acc));
     await submitAndReport(tx, "Withdraw", "stakeMsg");
   } catch (e) {
@@ -2309,7 +2350,7 @@ async function claimPendingDividends(pending) {
       if (!pr || pr.state_root !== settledRoot) continue;   // proof must be against the SETTLED root; else wait
       // minBlock: the SAME anti-reorg propagation delay every other flexibly-landing tx uses. A claim
       // without it seeded the h67961 fork split (min_block: None, straight from this call site).
-      const tx = buildDividendWithdrawTx(state.wallet, state.wallet.address, p.amount, p.nonce, pr.proof, latest.block_number + TX_TARGET_MARGIN, nowSeconds(),
+      const tx = await buildDividendWithdrawTx(state.wallet, state.wallet.address, p.amount, p.nonce, pr.proof, latest.block_number + TX_TARGET_MARGIN, nowSeconds(),
         guardFrom(latest.block_number));
       const res = await submitTransaction(tx);
       state._divClaimGate[p.nonce] = latest.block_number + TX_INCLUSION_DELAY * 2;
@@ -2333,7 +2374,7 @@ async function collectDividend() {
     await _afterPaint();                     // the shower reaches the screen BEFORE signing holds the main thread (see coinShower)
     const latest = await getLatestBlock();
     if (!latest) throw new RelayUnreachable("relay unavailable");
-    const tx = buildBlobTx(state.wallet, { op: "collect_dividend" }, latest.block_number + TX_TARGET_MARGIN, MIN_TX_FEE, nowSeconds(),
+    const tx = await buildBlobTx(state.wallet, { op: "collect_dividend" }, latest.block_number + TX_TARGET_MARGIN, MIN_TX_FEE, nowSeconds(),
       guardFrom(latest.block_number));   // propagation delay -> identical producer mempools (anti-reorg)
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) {
@@ -4501,7 +4542,7 @@ async function maybeRegister() {
         // place the two are known together. The handle is the same value consensus binds on
         // (ops/device_attest.device_binding_key): "ek:" + the endorsement identity for a chip enrolment.
         writeDeviceStatus({ ...(readDeviceStatus() || {}), ok: true, reason: "ok" });
-        const tx = buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
+        const tx = await buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
         state.pendingRegisterTx = { tx, targetBlock: Number(fresh.max_block) };
         log("ok", i18("remote.got", "A statement from another device arrived — submitting the registration."));
       } else if (state.attestVia === "remote") {
@@ -5570,7 +5611,7 @@ async function claimLegacy(acc) {
   if (bal <= 0n) return;
   if (bal > BigInt(Number.MAX_SAFE_INTEGER)) return;   // a JSON number above 2^53 would lose precision (no such account exists)
   const nado = (Number(bal) / 1e10).toString();
-  const out = await submitTransaction(buildLegacyClaimTx(w, legacy, Number(bal), await nextTargetBlock(), nowSeconds()));
+  const out = await submitTransaction(await buildLegacyClaimTx(w, legacy, Number(bal), await nextTargetBlock(), nowSeconds()));
   if (out && out.data && out.data.result)
     log("ok", i18("legacy.claiming", "Moving {n} NADO from your old address to this one — it arrives with the next blocks.", { n: nado }));
 }
@@ -6442,7 +6483,7 @@ function bodyOf(tx) {
   return b;
 }
 
-function runSelfTest() {
+async function runSelfTest() {   // async: its sign round-trips go through the signing worker (finalizeTransaction)
   const cases = [];
   const add = (name, got, want) => cases.push({ name, pass: got === want, got, want });
 
@@ -6489,15 +6530,15 @@ function runSelfTest() {
   const w = keypairFromPriv(VEC.fixed_priv);
   const roundTrip = (label, tx) =>
     add(label, String(ml_dsa44.verify(hexToBytes(w.publicKey), hexToBytes(tx.txid), hexToBytes(tx.signature))), "true");
-  roundTrip("register sign→verify round-trip", buildRegisterTx(w, 12345, 2108331, 1700000000));
-  roundTrip("transfer sign→verify round-trip", buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "hello world", 1700000000));
+  roundTrip("register sign→verify round-trip", await buildRegisterTx(w, 12345, 2108331, 1700000000));
+  roundTrip("transfer sign→verify round-trip", await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "hello world", 1700000000));
 
   // PUBKEY-ONCE leanness: register (first tx) carries public_key; heartbeat omits it; transfer
   // carries it only when the sender's pubkey isn't established yet (includePubkey flag).
   const hasPub = (tx) => "public_key" in tx;
-  add("register tx carries public_key (establishes it on-chain)", String(hasPub(buildRegisterTx(w, 12345, 2108331, 1700000000))), "true");
-  add("transfer OMITS public_key when sender established", String(hasPub(buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, false))), "false");
-  add("transfer CARRIES public_key when not established", String(hasPub(buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, true))), "true");
+  add("register tx carries public_key (establishes it on-chain)", String(hasPub(await buildRegisterTx(w, 12345, 2108331, 1700000000))), "true");
+  add("transfer OMITS public_key when sender established", String(hasPub(await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, false))), "false");
+  add("transfer CARRIES public_key when not established", String(hasPub(await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, true))), "true");
   // registered=1 WITHOUT a stored pubkey is NOT established (genesis-seeded identities carry
   // registered=1 with no on-chain key — omitting it got every first tx rejected, 2026-08-23):
   add("pubkeyEstablished(registered, no stored pubkey)", String(pubkeyEstablished({ registered: 1 })), "false");
@@ -6896,7 +6937,7 @@ async function doSend() {
     // PUBKEY-ONCE: omit the 1312-byte public_key once the sender's pubkey is established on-chain.
     // min_block (tip + TX_INCLUSION_DELAY): the transfer gossips to EVERY producer before any may
     // include it, so all nodes build the identical block — no fork/reorg lottery on a fresh tx.
-    const tx = buildTransferTx(state.wallet, recipient, rawAmount, fee, targetBlock, "", nowSeconds(),
+    const tx = await buildTransferTx(state.wallet, recipient, rawAmount, fee, targetBlock, "", nowSeconds(),
       !pubkeyEstablished(acc), guardFrom(state.latest));
     if (await submitAndReport(tx, "Transfer", "sendMsg")) { addrBookAdd(resolvedOwner || recipient, looksLikeAlias(recipient) ? recipient : ""); $("sendAmount").value = ""; show("payBanner", false); }
   } catch (e) { setMsg("sendMsg", i18("msg.sendFailed", "Send failed:") + " " + e.message, "err"); }
@@ -6942,7 +6983,7 @@ async function doAliasOp(op) {
   }
   try {
     const targetBlock = await nextTargetBlock();
-    const tx = buildTransferTx(state.wallet, "alias", 0n, fee, targetBlock, data, nowSeconds(), !pubkeyEstablished(acc));
+    const tx = await buildTransferTx(state.wallet, "alias", 0n, fee, targetBlock, data, nowSeconds(), !pubkeyEstablished(acc));
     if (await submitAndReport(tx, "Alias " + op, "aliasMsg")) { $("aliasName").value = ""; $("aliasTo").value = ""; loadMyAliases(); }
   } catch (e) { setMsg("aliasMsg", i18("msg.aliasFailed", "Alias op failed:") + " " + e.message, "err"); }
 }
@@ -7019,7 +7060,7 @@ async function aliasMarketOp(op, name, price, seller) {
   if (!await uiConfirm({ title, rows })) { setMsg("aliasMsg", i18("msg.cancelled", "Cancelled."), null); return; }
   const data = op === "delist" ? { op, name } : { op, name, price: Number(price) };
   if (op !== "delist" && BigInt(data.price) !== price) throw new Error("price too large");   // (beyond 2^53: refuse, never round)
-  const tx = buildTransferTx(state.wallet, "alias", op === "buy" ? price : 0n, fee, await nextTargetBlock(), data, nowSeconds(), !pubkeyEstablished(acc));
+  const tx = await buildTransferTx(state.wallet, "alias", op === "buy" ? price : 0n, fee, await nextTargetBlock(), data, nowSeconds(), !pubkeyEstablished(acc));
   if (await submitAndReport(tx, "Alias " + op, "aliasMsg")) setTimeout(() => loadMyAliases(), 8000);
 }
 
@@ -7126,7 +7167,7 @@ async function assetBlob(payload, label, msgId, rows) {
   if (!await uiConfirm({ title: label, rows })) { setMsg(msgId, i18("msg.cancelled", "Cancelled."), null); return false; }
   const latest = await getLatestBlock();
   if (!latest) { setMsg(msgId, i18("rollup.relayDown", "Relay unavailable."), "err"); return false; }
-  const tx = buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
     guardFrom(latest.block_number));
   const ok = await submitAndReport(tx, label, msgId);
   if (ok) setTimeout(() => renderAssets().catch(() => {}), 1500);
@@ -7469,7 +7510,7 @@ async function vaultCall(method, args, opts, label, msgId, rows) {
   const payload = { op: "call", contract: RESERVE_CID, method, args };
   if (opts && opts.value != null) payload.value = opts.value;
   if (opts && opts.asset != null) payload.asset = opts.asset;
-  const tx = buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
     guardFrom(latest.block_number));
   const ok = await submitAndReport(tx, label, msgId);
   if (ok) setTimeout(() => renderAssets().catch(() => {}), 1800);   // renderAssets() also refreshes vaults
@@ -7619,7 +7660,7 @@ async function doBond(kind) {
   try {
     const targetBlock = await nextTargetBlock();
     // PUBKEY-ONCE: omit the 1312-byte public_key once the sender's pubkey is established on-chain.
-    const tx = buildTransferTx(state.wallet, kind, rawAmount, fee, targetBlock, "", nowSeconds(), !pubkeyEstablished(acc));
+    const tx = await buildTransferTx(state.wallet, kind, rawAmount, fee, targetBlock, "", nowSeconds(), !pubkeyEstablished(acc));
     if (await submitAndReport(tx, verb, "stakeMsg")) $(amtId).value = "";
   } catch (e) { setMsg("stakeMsg", verb + " " + i18("msg.failed", "failed:") + " " + e.message, "err"); }
   finally { btn.disabled = false; }
@@ -7704,7 +7745,7 @@ async function maybeAutoBond(acc, ms) {
   try {
     await refreshNetIdentity();   // bind this background bond to the relay's CURRENT chain, not boot-time
     const targetBlock = await nextTargetBlock();
-    const tx = buildTransferTx(state.wallet, "bond", toBond, fee, targetBlock, "", nowSeconds(), !pubkeyEstablished(acc));
+    const tx = await buildTransferTx(state.wallet, "bond", toBond, fee, targetBlock, "", nowSeconds(), !pubkeyEstablished(acc));
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) {
       state.lastAutoBondEpoch = epoch;
@@ -7834,7 +7875,7 @@ async function maybeRandao() {
       if (!data0) return;                                       // nothing of ours to reveal this epoch
       await refreshNetIdentity();
       const w0 = dutyWindow(latest, X, true);
-      const tx0 = buildTransferTx(state.wallet, "duty", 0n, 0, w0.tb, data0, nowSeconds(), !pubkeyEstablished(acc), w0.minBlock);
+      const tx0 = await buildTransferTx(state.wallet, "duty", 0n, 0, w0.tb, data0, nowSeconds(), !pubkeyEstablished(acc), w0.minBlock);
       const res0 = await submitTransaction(tx0);
       const msg0 = String(res0.data && (res0.data.message || ""));
       if (res0.data && res0.data.result) {
@@ -7880,7 +7921,7 @@ async function maybeRandao() {
       data.reveal = { target_epoch: X + 1, secret: randaoSecretFor(X + 1) };
     }
 
-    let tx = buildTransferTx(state.wallet, "duty", 0n, 0, tb, data, nowSeconds(), !pubkeyEstablished(acc), minBlock);
+    let tx = await buildTransferTx(state.wallet, "duty", 0n, 0, tb, data, nowSeconds(), !pubkeyEstablished(acc), minBlock);
     let res = await submitTransaction(tx);
     let msg = String(res.data && (res.data.message || ""));
 
@@ -7905,7 +7946,7 @@ async function maybeRandao() {
       log("info", i18("log.dutyRevealDead",
         "Reveal for epoch {e} cannot be accepted ({m}) — dropping it and posting the rest of the duty.",
         {e: X + 1, m: msg.replace(/^Could not merge remote transaction:\s*/i, "").slice(0, 70)}));
-      tx = buildTransferTx(state.wallet, "duty", 0n, 0, tb, data, nowSeconds(), !pubkeyEstablished(acc), minBlock);   // same window
+      tx = await buildTransferTx(state.wallet, "duty", 0n, 0, tb, data, nowSeconds(), !pubkeyEstablished(acc), minBlock);   // same window
       res = await submitTransaction(tx);
       msg = String(res.data && (res.data.message || ""));
     }
@@ -8071,7 +8112,7 @@ async function tpmChallengePass(addr) {
         data = { id: d.id, secret: ent.secret, seed: ent.seed };
       }
       if (!state.wallet || state.wallet.address !== addr || state.locked) return;   // never sign one account's duty as another
-      const tx = buildTransferTx(state.wallet, "tpm_" + d.action, 0n, 0, d.max_block, data, nowSeconds(),
+      const tx = await buildTransferTx(state.wallet, "tpm_" + d.action, 0n, 0, d.max_block, data, nowSeconds(),
                                  !pubkeyEstablished(acc), d.min_block);
       let res;
       try { res = await submitTransaction(tx); }
@@ -8713,7 +8754,7 @@ async function maybeInviteClaim() {
     const id = inviteIdOf(key);
     if (id !== p.id) return;                                                        // chain changed under us
     const target = tip + INVITE_LAND_AHEAD;
-    const tx = buildTransferTx(state.wallet, "invite_claim", 0n, 0, target, { id, key, sig: inviteClaimSig(p.seed, id, me, p.alg) },
+    const tx = await buildTransferTx(state.wallet, "invite_claim", 0n, 0, target, { id, key, sig: inviteClaimSig(p.seed, id, me, p.alg) },
                                nowSeconds(), !pubkeyEstablished(acc));
     let res;
     try { res = await submitTransaction(tx); }
@@ -8994,7 +9035,7 @@ async function createInvite() {
   const seeds = inviteSeedsLoad(me);
   seeds[id] = { seed, k, ...(alg ? { alg } : {}), amount: amt.toString(), claims, sticker: true, at: Date.now() };
   if (!inviteSeedsSave(me, seeds)) { setMsg(msgId, i18("invite.storeFail", "This browser cannot store the invite link (site data blocked) — nothing was sent."), "err"); return; }
-  const tx = buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
+  const tx = await buildTransferTx(state.wallet, "invite_lock", total, fee, target, { key, gift: Number(amt), claims }, nowSeconds(), !pubkeyEstablished(acc));
   const ok = await submitAndReport(tx, label, msgId);
   if (!ok) { const s = inviteSeedsLoad(me); delete s[id]; inviteSeedsSave(me, s); return; }
   $("inviteAmount").value = "";
@@ -9019,7 +9060,7 @@ async function inviteRefund(id) {
   const latest = await getLatestBlock();
   if (!latest) { setMsg("inviteListMsg", i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
   const acc = await getAccount(me);
-  const tx = buildTransferTx(state.wallet, "invite_refund", 0n, 0, latest.block_number + INVITE_LAND_AHEAD, { id }, nowSeconds(), !pubkeyEstablished(acc));
+  const tx = await buildTransferTx(state.wallet, "invite_refund", 0n, 0, latest.block_number + INVITE_LAND_AHEAD, { id }, nowSeconds(), !pubkeyEstablished(acc));
   if (await submitAndReport(tx, label, "inviteListMsg")) setTimeout(() => inviteTick(true).catch(() => {}), 60000);
 }
 
@@ -9047,7 +9088,7 @@ async function inviteRefill(id) {
   }
   const latest = await getLatestBlock();
   if (!latest) { setMsg("inviteListMsg", i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
-  const tx = buildTransferTx(state.wallet, "invite_lock", amount, fee, latest.block_number + INVITE_LAND_AHEAD, { id, claims }, nowSeconds(), !pubkeyEstablished(acc));
+  const tx = await buildTransferTx(state.wallet, "invite_lock", amount, fee, latest.block_number + INVITE_LAND_AHEAD, { id, claims }, nowSeconds(), !pubkeyEstablished(acc));
   if (await submitAndReport(tx, label, "inviteListMsg")) setTimeout(() => inviteTick(true).catch(() => {}), 60000);
 }
 
@@ -9598,7 +9639,7 @@ const EARN_SHARE = {                                // where the link can be sen
   Bluesky: (l, t) => "https://bsky.app/intent/compose?text=" + encodeURIComponent(t + " " + l),
   Reddit: (l, t) => "https://www.reddit.com/submit?url=" + encodeURIComponent(l) + "&title=" + encodeURIComponent(t),
 };
-let _earnInfo = null, _earnAt = 0, _earnBusy = false, _earnStats = null, _earnBoard = null;
+let _earnInfo = null, _earnAt = 0, _earnBusy = false, _earnStats = null, _earnBoard = null, _earnBoardEver = null;
 async function earnJSON(path) {
   const r = await fetch(POSTS_BASE + path, { cache: "no-store" });
   let j = null; try { j = await r.json(); } catch (e) {}
@@ -9674,6 +9715,10 @@ function earnRender() {
   const st = _earnStats || {}, wk = Number(st.newcomers_week || 0), all = Number(st.newcomers || 0);
   $("earnClicks").textContent = String(st.clicks_week || 0);
   $("earnJoined").textContent = String(wk);
+  // OVERALL BESIDE THE WEEK (operator 2026-12-10: "weekly stats are not enough there should be overall stats too"); a payer
+  // that does not count them yet (no `clicks`) shows the week alone
+  $("earnClicksAll").textContent = st.clicks != null ? i18("earn.overall", "{n} overall", { n: Number(st.clicks) }) : "";
+  $("earnJoinedAll").textContent = st.clicks != null ? i18("earn.overall", "{n} overall", { n: all }) : "";
   const earned = document.createElement("small"); earned.textContent = " NADO";
   $("earnEarned").replaceChildren(document.createTextNode(rawToNado(bnum(st.earned_raw || 0))), earned);
   // the week's progress toward the cap, and when it starts over
@@ -9701,10 +9746,24 @@ function earnRender() {
   }));
   const next = EARN_BADGES.find(([n]) => all < n);
   $("earnNext").textContent = next ? i18("earn.badgeNext", "{n} more {n|one:friend|other:friends} to “{b}”", { n: next[0] - all, b: i18(next[2], next[3]) }) : "";
-  // the board, open: medals for the top three, your row marked, and your place shown even off the top ten
-  const rows = (_earnBoard && _earnBoard.rows) || [];
-  $("earnRank").textContent = st.rank ? i18("earn.rank", "you: #{r}", { r: st.rank }) : "";
-  show("earnRank", !!st.rank);
+  // the board, open: medals for the top three, your row marked, and your place shown even off the top ten. THIS WEEK (it
+  // starts over each Thursday, 00:00 UTC — which read as "did you reset the leaderboard?") or ALL TIME, the choice kept
+  let span = state.earnSpan;
+  if (!span) { try { span = localStorage.getItem("nado_earn_span"); } catch (e) {} }
+  if (span !== "all" || !_earnBoardEver) span = "week";
+  const ever = span === "all";
+  for (const [id, sp] of [["btnEarnSpanWeek", "week"], ["btnEarnSpanAll", "all"]]) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.setAttribute("aria-pressed", String(sp === span));
+    btn.onclick = () => { state.earnSpan = sp; state.earnBoardAll = false; try { localStorage.setItem("nado_earn_span", sp); } catch (e) {} earnRender(); };
+  }
+  show("earnSpan", !!_earnBoardEver);
+  $("earnBoardTitle").textContent = ever ? i18("earn.boardAll", "All-time leaderboard") : i18("earn.board", "This week's leaderboard");
+  const rows = ((ever ? _earnBoardEver : _earnBoard) || {}).rows || [];
+  const rank = ever ? st.rank_all : st.rank;
+  $("earnRank").textContent = rank ? i18("earn.rank", "you: #{r}", { r: rank }) : "";
+  show("earnRank", !!rank);
   const medal = (i) => ["🥇", "🥈", "🥉"][i] || String(i + 1);
   const row = (r, i) => {
     const d = document.createElement("div"); d.className = "ex-row" + (r.address === me ? " mine" : "");
@@ -9726,7 +9785,7 @@ function earnRender() {
     show("btnEarnBoardAll", all10.length > 3);
     more.onclick = () => { state.earnBoardAll = !wide; earnRender(); };
   }
-  if (!shown.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = i18("earn.boardEmpty", "Nobody yet this week — be first."); shown.push(e); }
+  if (!shown.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = ever ? i18("earn.boardEmptyAll", "Nobody yet — be first.") : i18("earn.boardEmpty", "Nobody yet this week — be first."); shown.push(e); }
   $("earnBoard").replaceChildren(...shown);
   // SOCIAL PROOF: people are doing this
   const tot = info.totals || {};
@@ -9803,9 +9862,10 @@ async function earnTick(force) {
   _earnBusy = true; _earnAt = Date.now();
   try {
     const me = state.wallet.address;
-    const [i, st, b] = await Promise.all([earnJSON("/posts/info"), earnJSON("/posts/stats?address=" + encodeURIComponent(me)), earnJSON("/posts/leaderboard")]);
+    const [i, st, b, ev] = await Promise.all([earnJSON("/posts/info"), earnJSON("/posts/stats?address=" + encodeURIComponent(me)),
+      earnJSON("/posts/leaderboard"), earnJSON("/posts/leaderboard?week=all")]);
     if (!state.wallet || state.wallet.address !== me) return;
-    _earnInfo = i; _earnStats = st; _earnBoard = b;           // the payer unreachable: the card keeps its invites, no link box
+    _earnInfo = i; _earnStats = st; _earnBoard = b; _earnBoardEver = ev;           // the payer unreachable: the card keeps its invites, no link box
     _applyInviteVisibility();
     earnRender();
     // posts.nadochain.com and the apps lobby send people to /wallet#earn: take them to the card, once
@@ -11064,7 +11124,7 @@ async function swapLock() {
     if (!hashlock) { const pre = crypto.getRandomValues(new Uint8Array(32)); preimageHex = _hex(pre); hashlock = await _sha256hex(pre); }
     else if (!/^[0-9a-f]{64}$/.test(hashlock)) { log("err", i18("swap.badHash", "Hashlock must be 64 hex chars (SHA-256).")); return; }
     const latest = await getLatestBlock(); const target = latest.block_number + 8; const expiry = target + blocks;
-    const tx = buildTransferTx(state.wallet, "htlc_lock", amtRaw, MIN_TX_FEE, target, { claimant, hashlock, expiry }, nowSeconds());
+    const tx = await buildTransferTx(state.wallet, "htlc_lock", amtRaw, MIN_TX_FEE, target, { claimant, hashlock, expiry }, nowSeconds());
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) {
       log("ok", i18("swap.locked", "Lock submitted ✓ id {id}", { id: tx.txid.slice(0, 12) + "…" }));
@@ -11086,7 +11146,7 @@ async function swapClaim(idFromBtn, preFromBtn) {
   if (!hid || !/^[0-9a-f]+$/.test(preimage) || preimage.length % 2) { log("err", i18("swap.badClaim", "Enter the HTLC id and the hex secret.")); return; }
   try {
     const latest = await getLatestBlock(); const target = latest.block_number + 8;
-    const tx = buildTransferTx(state.wallet, "htlc_claim", 0n, 0, target, { htlc_id: hid, preimage }, nowSeconds());
+    const tx = await buildTransferTx(state.wallet, "htlc_claim", 0n, 0, target, { htlc_id: hid, preimage }, nowSeconds());
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) { log("ok", i18("swap.claimed", "Claim submitted ✓")); setTimeout(() => renderSwaps().catch(() => {}), 1500); }
     else log("err", i18("swap.claimRej", "Claim rejected: {m}", { m: (res.data && res.data.message) || "" }));
@@ -11097,7 +11157,7 @@ async function swapRefund(hid) {
   if (!state.wallet || !hid) return;
   try {
     const latest = await getLatestBlock(); const target = latest.block_number + 8;
-    const tx = buildTransferTx(state.wallet, "htlc_refund", 0n, 0, target, { htlc_id: hid }, nowSeconds());
+    const tx = await buildTransferTx(state.wallet, "htlc_refund", 0n, 0, target, { htlc_id: hid }, nowSeconds());
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) { log("ok", i18("swap.refunded", "Refund submitted ✓")); setTimeout(() => renderSwaps().catch(() => {}), 1500); }
     else log("err", i18("swap.refundRej", "Refund rejected: {m}", { m: (res.data && res.data.message) || "" }));
@@ -11449,7 +11509,7 @@ async function rollupDeploy() {
   // deployed contract is self-describing in the wallet
   const abi = ($("rollupCode").value === _rollupLoadedCode) ? _rollupLoadedAbi : {};
   if (abi && Object.keys(abi).length) payload.abi = abi;
-  const tx = buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
     guardFrom(latest.block_number));   // propagation delay (anti-reorg)
   const res = await submitTransaction(tx);
   if (res.data && res.data.result) {
@@ -11469,7 +11529,7 @@ async function rollupCall() {
   if (!latest) { $("rollupCallMsg").textContent = i18("rollup.relayDown", "Relay unavailable."); return; }
   const payload = { op: "call", contract: p.cid, method: p.method, args: p.args };
   const ns = rollupNs(); if (ns !== "default") payload.ns = ns;
-  const tx = buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
     guardFrom(latest.block_number));   // propagation delay (anti-reorg)
   const res = await submitTransaction(tx);
   const ok = !!(res.data && res.data.result);
@@ -11913,10 +11973,10 @@ async function msgPublishPrekey() {
     // (the HYBRID UPGRADE is free too, once: our bound ML-KEM key with our X25519 key appended — every wallet makes it at
     // the gate and nobody should pay for it; ops/transaction_ops._validate_msgkey)
     const upgrade = acc.kem_pub && want.length === 2432 && acc.kem_pub.length === 2368 && want.startsWith(acc.kem_pub);
-    let out = await submitTransaction(buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(),
+    let out = await submitTransaction(await buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(),
                                                     acc.kem_pub && !upgrade ? MIN_TX_FEE : 0));
     if (acc.kem_pub && !upgrade && out && out.data && !out.data.result && /fee must be 0/.test(String(out.data.message || "")))
-      out = await submitTransaction(buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(), 0));
+      out = await submitTransaction(await buildMsgkeyTx(state.wallet, want, targetBlock, nowSeconds(), 0));
     // Only an ACCEPTED submit counts: a refusal returns result:false without throwing, and marking it published
     // left a newly funded wallet unreachable by DM for the rest of the session.
     if (out && out.data && out.data.result) state._msgPublished = state.wallet.address;
@@ -12199,7 +12259,7 @@ async function submitTreasurySpend(kind, recipient, amountRaw, memo, nonce, expi
     data,
     nonce: randNonce(), public_key: state.wallet.publicKey,
     max_block: latest.block_number + 8, chain_id: CHAIN_ID };
-  return submitTransaction(finalizeTransaction(draft, state.wallet, MIN_TX_FEE));
+  return submitTransaction(await finalizeTransaction(draft, state.wallet, MIN_TX_FEE));
 }
 async function proposeSpend() {
   const msg = $("qPropMsg");
@@ -12874,7 +12934,7 @@ async function shieldDeposit(rawAmount, signer) {
     // predates the pool (it would land in the Stwo pool under an owner no key spends). L1 refuses an untagged deposit
     // from the gate (tests/test_a_stwo_deposit_must_name_its_pool.py).
     data.pool = "stwo";
-    const tx = buildTransferTx(signer, "shield", rawAmount, MIN_TX_FEE, target, data, nowSeconds());
+    const tx = await buildTransferTx(signer, "shield", rawAmount, MIN_TX_FEE, target, data, nowSeconds());
     const res = await submitTransaction(tx);
     if (res.data && res.data.result) {
       const notes = loadNotes();
@@ -13205,7 +13265,7 @@ async function _daSubmitFieldTransfer(bundle, execBase) {
   if (!state.wallet) throw new Error("no wallet loaded");
   const latest = await getLatestBlock();
   if (!latest) throw new Error("relay unavailable");
-  const tx = buildBlobTx(state.wallet, { op: "field_transfer", proof_da: commitment },
+  const tx = await buildBlobTx(state.wallet, { op: "field_transfer", proof_da: commitment },
     latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
     guardFrom(latest.block_number));   // propagation delay (anti-reorg)
   const res = await submitTransaction(tx);
@@ -13595,7 +13655,7 @@ async function claimUnshields(silent, kp) {
       if (pr.error || !pr.proof) continue;
       const latest = await getLatestBlock(); const target = latest.block_number + 8;
       const data = { addr: pr.addr, amount: pr.amount, nonce: pr.nonce, proof: pr.proof };
-      const tx = buildTransferTx(w, "unshield", 0n, 0n, target, data, nowSeconds());
+      const tx = await buildTransferTx(w, "unshield", 0n, 0n, target, data, nowSeconds());
       const res = await submitTransaction(tx);
       if (res.data && res.data.result) claimed++;
       else refusal = (res.data && res.data.message) || refusal;
@@ -13919,7 +13979,7 @@ function wireEvents() {
     if (!relayPool.probedAt || Date.now() - relayPool.probedAt > 60000) { relayPool.probedAt = Date.now(); probeRelayList().catch(() => {}); }
   });
 
-  $("btnSelfTest").onclick = () => { try { runSelfTest(); show("selftestCard", true); } catch (e) { log("err", "Self-test error: " + e.message); } };
+  $("btnSelfTest").onclick = () => { runSelfTest().then(() => show("selftestCard", true)).catch((e) => log("err", "Self-test error: " + e.message)); };
 
   // --- wallet encryption + auto-lock wiring ---
   const _btn = (id, fn) => { if ($(id)) $(id).onclick = fn; };
@@ -14038,9 +14098,9 @@ async function boot() {
   wireEvents();
 
   // run the self-test automatically on boot (also logs to console)
-  let ok = false;
-  try { ok = runSelfTest(); } catch (e) { log("err", "Self-test crashed: " + e.message); }
-  if (!ok) log("err", "Self-test: MISMATCH — see Self-test card");   // a passing self-test is not an event worth a log line
+  // not awaited: its sign round-trips run in the signing worker, and the wallet need not wait for them to appear
+  runSelfTest().then((ok) => { if (!ok) log("err", "Self-test: MISMATCH — see Self-test card"); })   // a passing self-test is not an event worth a log line
+    .catch((e) => log("err", "Self-test crashed: " + e.message));
 
   // load existing wallet or onboard
   const w = loadWallet();

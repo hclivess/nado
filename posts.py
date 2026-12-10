@@ -123,9 +123,11 @@ class Book:
             return True
 
     def _clicks(self, week):
+        """{referrer: clicks} in `week`, or over all time when `week` is None (every day's count is kept; only the
+        visitor hashes are forgotten)."""
         out = {}
         for d, n in self.s["clicks"].items():
-            if week_of(int(d) * DAY_S) == week:
+            if week is None or week_of(int(d) * DAY_S) == week:
                 for a, c in n.items():
                     out[a] = out.get(a, 0) + c
         return out
@@ -196,27 +198,32 @@ class Book:
 
     # -- what the wallet shows ----------------------------------------------------------------------------------------------
     def leaderboard(self, week):
-        """[{address, newcomers, clicks}] for `week`: by newcomers paid, then clicks."""
+        """[{address, newcomers, clicks}] for `week` (None: all time — operator 2026-12-10 "weekly stats are not enough
+        there should be overall stats too"): by newcomers paid, then clicks."""
         with self.lock:
             rows = {}
             for p in self.s["payouts"]:
-                if p["kind"] == "ref" and week_of(p["at"]) == week:
+                if p["kind"] == "ref" and (week is None or week_of(p["at"]) == week):
                     rows.setdefault(p["to"], {"address": p["to"], "newcomers": 0, "clicks": 0})["newcomers"] += 1
             for a, c in self._clicks(week).items():
                 rows.setdefault(a, {"address": a, "newcomers": 0, "clicks": 0})["clicks"] += c
             return sorted(rows.values(), key=lambda x: (-x["newcomers"], -x["clicks"], x["address"]))
 
     def stats(self, address, now):
-        """{clicks_week, newcomers_week, newcomers, earned_raw, welcome_raw, rank} for `address` — earned_raw is what its
-        link brought it, welcome_raw what it got as a newcomer itself, rank its place on this week's board (None: not on it)."""
+        """{clicks_week, newcomers_week, clicks, newcomers, earned_raw, welcome_raw, rank, rank_all} for `address` — clicks and
+        newcomers over all time, earned_raw what its link brought it, welcome_raw what it got as a newcomer itself, rank its
+        place on this week's board and rank_all on the all-time one (None: not on it)."""
         with self.lock:
             wk = week_of(now)
             mine = [p for p in self.s["payouts"] if p["to"] == address and p["kind"] == "ref"]
             welcome = sum(p["raw"] for p in self.s["payouts"] if p["to"] == address and p["kind"] == "welcome")
             board = [r["address"] for r in self.leaderboard(wk)]
+            ever = [r["address"] for r in self.leaderboard(None)]
             return {"clicks_week": self._clicks(wk).get(address, 0), "newcomers_week": sum(1 for p in mine if week_of(p["at"]) == wk),
-                    "newcomers": len(mine), "earned_raw": sum(p["raw"] for p in mine), "welcome_raw": welcome,
-                    "rank": board.index(address) + 1 if address in board else None}
+                    "clicks": self._clicks(None).get(address, 0), "newcomers": len(mine),
+                    "earned_raw": sum(p["raw"] for p in mine), "welcome_raw": welcome,
+                    "rank": board.index(address) + 1 if address in board else None,
+                    "rank_all": ever.index(address) + 1 if address in ever else None}
 
     def totals(self):
         """Social proof for the card: {newcomers, referrers, paid_raw} — people who joined through a link, people whose

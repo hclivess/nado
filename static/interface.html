@@ -538,8 +538,8 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <button id="btnEarnShare" class="primary mt ie-share" data-i18n="earn.shareBtn">Share your link</button>
       <div class="ie-chips mt" id="earnShare"></div>
       <div class="stat-grid ie-stats mt">
-        <div class="stat"><div class="label" data-i18n="earn.clicksLbl">Clicks this week</div><div class="value" id="earnClicks">0</div></div>
-        <div class="stat"><div class="label" data-i18n="earn.joinedLbl">Joined this week</div><div class="value" id="earnJoined">0</div></div>
+        <div class="stat"><div class="label" data-i18n="earn.clicksLbl">Clicks this week</div><div class="value" id="earnClicks">0</div><div class="sub" id="earnClicksAll"></div></div>
+        <div class="stat"><div class="label" data-i18n="earn.joinedLbl">Joined this week</div><div class="value" id="earnJoined">0</div><div class="sub" id="earnJoinedAll"></div></div>
         <div class="stat"><div class="label" data-i18n="earn.earnedLbl">Total earned</div><div class="value" id="earnEarned">0</div></div>
       </div>
       <div class="ie-progress mt" id="earnProgress">
@@ -548,7 +548,9 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       </div>
       <div class="ie-badges mt" id="earnBadges"></div>
       <div class="small faint mt" id="earnNext"></div>
-      <h3 class="mt ie-board-title"><span data-i18n="earn.board">This week's leaderboard</span> <span class="pill" id="earnRank"></span></h3>
+      <h3 class="mt ie-board-title"><span id="earnBoardTitle" data-i18n="earn.board">This week's leaderboard</span> <span class="pill" id="earnRank"></span></h3>
+      <!-- THIS WEEK OR ALL TIME (operator 2026-12-10: "weekly stats are not enough there should be overall stats too") -->
+      <div class="ie-span" role="group" id="earnSpan"><button type="button" class="ghost" id="btnEarnSpanWeek" data-i18n="earn.spanWeek">This week</button><button type="button" class="ghost" id="btnEarnSpanAll" data-i18n="earn.spanAll">All time</button></div>
       <div id="earnBoard" class="ex-rows ie-board"></div>
       <button id="btnEarnBoardAll" class="ghost small mt hidden" style="width:100%"></button>
       <div class="small faint mt ie-proof" id="earnProof"></div>

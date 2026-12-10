@@ -31,7 +31,7 @@ function fn(name) {
   return src.slice(a + 1, i + 1);
 }
 const line = (p) => { const i = src.indexOf(p); return src.slice(i, src.indexOf("\n", i)); };
-const NAMES = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "makeAddress", "schemeLib", "schemeKeygen",
+const NAMES = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "makeAddress", "schemeLib", "schemeKeygenInput", "schemeKeygen",
   "keypairFromPriv", "newKeypair", "mainDefaultAlg", "mainAlg", "mainKeypairForSeed", "mainKeypairNamed", "hdAlgs", "hdAlg",
   "accountChildSeed", "accountKeypair", "masterSeedOf", "persistWallet", "loadWallet", "_hex", "_u8cat", "_prfKey", "_b2bKey", "_deriveKeyJS", "_ctrXorJS", "_ctEqJS",
   "encryptSeedJS", "decryptSeedJS", "_deriveAesKey", "encryptSeed", "decryptSeed", "enableEncryption",

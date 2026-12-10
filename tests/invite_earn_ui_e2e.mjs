@@ -68,7 +68,11 @@ function answer(u) {
   if (/posts\.nadochain\.com\/posts\/info/.test(u)) return { result: true, pool_address: "faucet", pool_balance_raw: 400 * NADO, judge_address: "f".repeat(50),
     judge_fee_raw: NADO, ref_bonus_raw: 25 * NADO / 10, welcome_raw: 25 * NADO / 10, ref_bonus_weekly_cap: 10, daily_budget_raw: 30 * NADO,
     link_base: "https://nadochain.com/r/", totals: { newcomers: 37, referrers: 9, paid_raw: 185 * NADO } };
-  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, code: 42, clicks_week: 14, newcomers_week: 3, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2 };
+  if (/posts\.nadochain\.com\/posts\/stats/.test(u)) return { result: true, address: ME, code: 42, clicks_week: 14, newcomers_week: 3, clicks: 58, newcomers: 6, earned_raw: 15 * NADO, welcome_raw: 0, rank: 2, rank_all: 4 };
+  // the all-time board (?week=all): another order, more people, nothing ends
+  if (/posts\.nadochain\.com\/posts\/leaderboard\?week=all/.test(u)) return { result: true, week: "all", ends: 0, rows: [
+    { address: "f".repeat(50), newcomers: 30, clicks: 210 }, { address: "a".repeat(50), newcomers: 12, clicks: 90 }, { address: "b".repeat(50), newcomers: 9, clicks: 60 },
+    { address: ME, newcomers: 6, clicks: 58 }, { address: "c".repeat(50), newcomers: 2, clicks: 9 }] };
   if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: Math.floor(Date.now() / 1000) + 3 * 86400 + 3600, rows: [
     { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 },
     { address: "c".repeat(50), newcomers: 1, clicks: 3 }, { address: "d".repeat(50), newcomers: 0, clicks: 2 }, { address: "e".repeat(50), newcomers: 0, clicks: 1 }] };
@@ -268,6 +272,24 @@ try {
     await evl(`document.getElementById("btnEarnBoardAll").click()`);
     assert((await rows()) === 6 && /Show less/.test(await text("#btnEarnBoardAll")), "after Show all: " + (await rows()));
     await evl(`document.getElementById("btnEarnBoardAll").click()`);
+  });
+  // OVERALL BESIDE THE WEEK (operator 2026-12-10: "did you reset the referral leaderboard? also weekly stats are not enough
+  // there should be overall stats too")
+  await scenario("the week's tiles say the overall numbers too, and the board switches between this week and all time", async () => {
+    const subs = await evl(`[document.getElementById("earnClicksAll").textContent, document.getElementById("earnJoinedAll").textContent]`);
+    assert(subs[0] === "58 overall" && subs[1] === "6 overall", "subs " + JSON.stringify(subs));
+    const look = () => evl(`({ title: document.getElementById("earnBoardTitle").textContent, rank: document.getElementById("earnRank").textContent,
+      first: document.querySelector("#earnBoard .ex-row").textContent, rows: document.querySelectorAll("#earnBoard .ex-row").length,
+      week: document.getElementById("btnEarnSpanWeek").getAttribute("aria-pressed"), all: document.getElementById("btnEarnSpanAll").getAttribute("aria-pressed") })`);
+    const w = await look();
+    assert(/This week/.test(w.title) && w.rank === "you: #2" && w.week === "true" && w.all === "false", "week: " + JSON.stringify(w));
+    await evl(`document.getElementById("btnEarnSpanAll").click()`);
+    const a = await look();
+    // all time: the leader is fffff…, you are 4th — off the top three, so your row follows them
+    assert(/All-time/.test(a.title) && a.rank === "you: #4" && /^🥇 ffffffff/.test(a.first) && a.rows === 4 && a.all === "true", "all: " + JSON.stringify(a));
+    assert((await evl(`localStorage.getItem("nado_earn_span")`)) === "all", "the choice is not kept");
+    await evl(`document.getElementById("btnEarnSpanWeek").click()`);
+    assert(/This week/.test((await look()).title), "back to the week");
   });
   await scenario("the next milestone is ringed by how close it is (6 friends: a fifth of the way from 5 to 10)", async () => {
     const r = await evl(`(() => { const n = document.querySelector("#earnBadges .ie-badge.next"); return n && [n.textContent, n.style.getPropertyValue("--p"), getComputedStyle(n.querySelector(".ic")).backgroundImage]; })()`);

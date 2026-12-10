@@ -101,7 +101,7 @@ kv_ops.account_set_field(SACC["address"], "public_key", SACC["public_key"])
 helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"),
     fn_src("makeAddress"), const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_DST_SLH_F ="), const_line("const SIG_SLH ="), const_line("const SIG_NAMES ="),
-    fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeOf"),
+    fn_src("schemeLib"), fn_src("schemeKeygenInput"), "// the page signs in static/sign-worker.js; under node there is no worker, so finalizeTransaction signs inline (its fallback)\nconst _signOffThread = async () => null;", fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"), fn_src("schemeOf"),
     fn_src("keypairFromPriv"), fn_src("accountChildSeed"), fn_src("accountKeypair"), fn_src("createTxid"),
     const_line("const DOMAIN_HD_AUTH ="), fn_src("authAlg"), fn_src("authSignerKeypair"), fn_src("authKey"),
     fn_src("authKeyIn"), fn_src("schemeKeysLive"), fn_src("schemeSignEntry"), fn_src("authPop"), fn_src("authBuildTx"),

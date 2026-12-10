@@ -86,7 +86,7 @@ kv_ops.account_set_field(OWNER, "auth", CFG1)
 helpers = "\n".join([
     fn_src("jsonEscapeAscii"), fn_src("canonicalize"), fn_src("canonicalBytes"), fn_src("blake2bHash"), fn_src("makeAddress"),
     const_line("const SIG_ML44 ="), const_line("const SIG_DST_SLH ="), const_line("const SIG_DST_SLH_F ="), const_line("const SIG_SLH ="),
-    const_line("const SIG_NAMES ="), fn_src("schemeLib"), fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"),
+    const_line("const SIG_NAMES ="), fn_src("schemeLib"), fn_src("schemeKeygenInput"), "// the page signs in static/sign-worker.js; under node there is no worker, so finalizeTransaction signs inline (its fallback)\nconst _signOffThread = async () => null;", fn_src("schemeKeygen"), fn_src("schemeSign"), fn_src("schemeVerify"),
     fn_src("schemeOf"), fn_src("keypairFromPriv"), fn_src("createTxid"), fn_src("authKey"), fn_src("authKeyIn"),
     fn_src("schemeSignEntry"), fn_src("authBuildTx"), fn_src("authEffective"), fn_src("policySatisfied"),
     const_line("const HOLD_CHOICES_H ="), fn_src("holdLive"), fn_src("holdHoursToBlocks"), fn_src("holdBlocks"),

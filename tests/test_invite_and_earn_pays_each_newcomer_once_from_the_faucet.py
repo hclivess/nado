@@ -209,12 +209,13 @@ async def links():
         out.append((bot.status, await bot.text()))
         st = await (await c.get(f"/posts/stats?address={REF}")).json()
         bd = await (await c.get("/posts/leaderboard")).json()
+        bd_all = await (await c.get("/posts/leaderboard?week=all")).json()
         info = await (await c.get("/posts/info")).json()
-        return out, st, bd, info, codes
+        return out, st, bd, info, codes, bd_all
     finally:
         await c.close()
 
-out, st, bd, info, codes = asyncio.run(links())
+out, st, bd, info, codes, bd_all = asyncio.run(links())
 check("5. registered addresses get numbers in order and keep theirs; an unregistered one gets none",
       codes == [1, 2, 1, None] and st["code"] == 1, codes)
 check("5. the number forwards to the wallet naming the referrer", out[0] == (302, S.WALLET_URL + "?ref=" + REF), out[0])
@@ -236,6 +237,8 @@ check("5. the visitor's IP is never stored, only a salted hash", "203.0.113.7" n
 check("6. stats: the referrer's newcomers and what its link earned (the referrer's halves only)",
       st["newcomers"] == 4 and st["earned_raw"] == 4 * HALF, st)
 check("6. the leaderboard ranks by newcomers, then clicks", bd["rows"] and bd["rows"][0]["address"] == R2 and bd["rows"][0]["newcomers"] == 10, bd["rows"][:2])
+check("6. /posts/leaderboard?week=all serves the all-time board (nothing ends)",
+      bd_all["week"] == "all" and bd_all["ends"] == 0 and bd_all["rows"] and bd_all["rows"][0]["address"] == R2, bd_all)
 check("6. stats give the referrer's place on this week's board (R2 leads it, so the 1st referrer is not first)",
       st["rank"] is not None and st["rank"] >= 2, st)
 check("6. info carries the social proof: people who joined through links, referrers, every NADO the program paid",
@@ -243,6 +246,22 @@ check("6. info carries the social proof: people who joined through links, referr
       and info["totals"]["paid_raw"] == sum(p["raw"] for p in J.book.s["payouts"]) and info["totals"]["referrers"] == 2, info["totals"])
 check("6. info shows both halves and where the link points",
       info["ref_bonus_raw"] == HALF == info["welcome_raw"] and info["link_base"] == "https://nadochain.com/r/" and info["pool_address"] == "faucet", info)
+# OVERALL BESIDE THE WEEK (operator 2026-12-10: "did you reset the referral leaderboard? also weekly stats are not enough
+# there should be overall stats too"): the board starts over each week, so a referrer's earlier weeks must still be seen
+AP = os.path.join(os.environ["HOME"], "alltime.json"); ab = PP.Book(AP); ab.start_at(1)
+W0 = 2960 * PP.WEEK_S + 3600                      # a past week, then this one
+ab.s["payouts"] += [{"kind": "ref", "to": "old", "referred": f"n{i}", "raw": HALF, "at": W0, "key": i} for i in range(3)]
+ab.s["payouts"] += [{"kind": "ref", "to": "new", "referred": "m0", "raw": HALF, "at": W0 + 7 * PP.WEEK_S, "key": 9}]
+ab.click("old", "v1", W0); ab.click("old", "v2", W0); ab.click("new", "v3", W0 + 7 * PP.WEEK_S)
+wk_now = PP.week_of(W0 + 7 * PP.WEEK_S)
+st_old = ab.stats("old", W0 + 7 * PP.WEEK_S)
+check("6. a new week starts its board over — last week's referrer is not on it — and the all-time board keeps everyone",
+      [r["address"] for r in ab.leaderboard(wk_now)] == ["new"]
+      and [(r["address"], r["newcomers"], r["clicks"]) for r in ab.leaderboard(None)] == [("old", 3, 2), ("new", 1, 1)],
+      (ab.leaderboard(wk_now), ab.leaderboard(None)))
+check("6. stats carry the overall numbers beside the week's: clicks, newcomers and the all-time place",
+      st_old["clicks_week"] == 0 and st_old["newcomers_week"] == 0 and st_old["clicks"] == 2 and st_old["newcomers"] == 3
+      and st_old["rank"] is None and st_old["rank_all"] == 1, st_old)
 OLDP = os.path.join(os.environ["HOME"], "old_state.json")
 json.dump({"subs": {"telegram:x/1": {"status": "paid"}}, "handles": {"a": "b"}, "first_paid": {}, "weeks_paid": [],
            "payouts": [{"kind": "post", "ident": "post|telegram:x/1", "key": 5, "to": "x", "raw": RAW, "at": 1, "height": 1, "confirmed": True}]},

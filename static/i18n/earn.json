@@ -35,7 +35,12 @@
   "earn.giftAdded": "Done — in about a minute your link (and its sticker) carries the gift.",
   "earn.saveImg": "Save image",
   "earn.design": "Change design",
-  "earn.skHow": "Open it and register your phone or computer: you get {a} NADO, while stock lasts."
+  "earn.skHow": "Open it and register your phone or computer: you get {a} NADO, while stock lasts.",
+  "earn.boardAll": "All-time leaderboard",
+  "earn.spanWeek": "This week",
+  "earn.spanAll": "All time",
+  "earn.overall": "{n} overall",
+  "earn.boardEmptyAll": "Nobody yet — be first."
  },
  "cs": {
   "earn.board": "Žebříček tohoto týdne",
@@ -73,7 +78,12 @@
   "earn.giftAdded": "Hotovo — asi za minutu ponese dárek i váš odkaz (a jeho samolepka).",
   "earn.saveImg": "Uložit obrázek",
   "earn.design": "Změnit vzhled",
-  "earn.skHow": "Otevřete ho a zaregistrujte telefon nebo počítač: dostanete {a} NADO, dokud zásoba vydrží."
+  "earn.skHow": "Otevřete ho a zaregistrujte telefon nebo počítač: dostanete {a} NADO, dokud zásoba vydrží.",
+  "earn.boardAll": "Žebříček všech dob",
+  "earn.spanWeek": "Tento týden",
+  "earn.spanAll": "Celkově",
+  "earn.overall": "{n} celkem",
+  "earn.boardEmptyAll": "Zatím nikdo — buďte první."
  },
  "es": {
   "earn.board": "Clasificación de esta semana",
@@ -111,7 +121,12 @@
   "earn.giftAdded": "Listo: en un minuto aproximadamente tu enlace (y su pegatina) llevará el regalo.",
   "earn.saveImg": "Guardar imagen",
   "earn.design": "Cambiar diseño",
-  "earn.skHow": "Ábrelo y registra tu teléfono u ordenador: recibes {a} NADO, hasta agotar existencias."
+  "earn.skHow": "Ábrelo y registra tu teléfono u ordenador: recibes {a} NADO, hasta agotar existencias.",
+  "earn.boardAll": "Clasificación histórica",
+  "earn.spanWeek": "Esta semana",
+  "earn.spanAll": "Histórico",
+  "earn.overall": "{n} en total",
+  "earn.boardEmptyAll": "Nadie todavía: sé el primero."
  },
  "pt": {
   "earn.board": "Classificação desta semana",
@@ -149,7 +164,12 @@
   "earn.giftAdded": "Pronto — em cerca de um minuto seu link (e o adesivo dele) leva o presente.",
   "earn.saveImg": "Salvar imagem",
   "earn.design": "Mudar o design",
-  "earn.skHow": "Abra e registre seu celular ou computador: você ganha {a} NADO, enquanto durar o estoque."
+  "earn.skHow": "Abra e registre seu celular ou computador: você ganha {a} NADO, enquanto durar o estoque.",
+  "earn.boardAll": "Classificação de todos os tempos",
+  "earn.spanWeek": "Esta semana",
+  "earn.spanAll": "Desde sempre",
+  "earn.overall": "{n} no total",
+  "earn.boardEmptyAll": "Ninguém ainda — seja o primeiro."
  },
  "fr": {
   "earn.board": "Classement de la semaine",
@@ -187,7 +207,12 @@
   "earn.giftAdded": "C'est fait — dans une minute environ, votre lien (et son autocollant) porte le cadeau.",
   "earn.saveImg": "Enregistrer l'image",
   "earn.design": "Changer de motif",
-  "earn.skHow": "Ouvrez-le et enregistrez votre téléphone ou ordinateur : vous recevez {a} NADO, dans la limite des stocks."
+  "earn.skHow": "Ouvrez-le et enregistrez votre téléphone ou ordinateur : vous recevez {a} NADO, dans la limite des stocks.",
+  "earn.boardAll": "Classement de tous les temps",
+  "earn.spanWeek": "Cette semaine",
+  "earn.spanAll": "Depuis le début",
+  "earn.overall": "{n} au total",
+  "earn.boardEmptyAll": "Personne pour l’instant — soyez le premier."
  },
  "de": {
   "earn.board": "Rangliste dieser Woche",
@@ -225,7 +250,12 @@
   "earn.giftAdded": "Erledigt — in etwa einer Minute trägt dein Link (und sein Sticker) das Geschenk.",
   "earn.saveImg": "Bild speichern",
   "earn.design": "Design wechseln",
-  "earn.skHow": "Öffne ihn und registriere dein Handy oder deinen Computer: du bekommst {a} NADO, solange der Vorrat reicht."
+  "earn.skHow": "Öffne ihn und registriere dein Handy oder deinen Computer: du bekommst {a} NADO, solange der Vorrat reicht.",
+  "earn.boardAll": "Bestenliste aller Zeiten",
+  "earn.spanWeek": "Diese Woche",
+  "earn.spanAll": "Gesamt",
+  "earn.overall": "{n} insgesamt",
+  "earn.boardEmptyAll": "Noch niemand — sei der Erste."
  },
  "it": {
   "earn.board": "Classifica della settimana",
@@ -263,7 +293,12 @@
   "earn.giftAdded": "Fatto: tra circa un minuto il tuo link (e il suo adesivo) porta il regalo.",
   "earn.saveImg": "Salva immagine",
   "earn.design": "Cambia design",
-  "earn.skHow": "Aprilo e registra il tuo telefono o computer: ricevi {a} NADO, fino a esaurimento scorte."
+  "earn.skHow": "Aprilo e registra il tuo telefono o computer: ricevi {a} NADO, fino a esaurimento scorte.",
+  "earn.boardAll": "Classifica di sempre",
+  "earn.spanWeek": "Questa settimana",
+  "earn.spanAll": "Di sempre",
+  "earn.overall": "{n} in totale",
+  "earn.boardEmptyAll": "Ancora nessuno: sii il primo."
  },
  "ru": {
   "earn.board": "Рейтинг этой недели",
@@ -301,7 +336,12 @@
   "earn.giftAdded": "Готово — примерно через минуту ваша ссылка (и её наклейка) будет нести подарок.",
   "earn.saveImg": "Сохранить изображение",
   "earn.design": "Сменить дизайн",
-  "earn.skHow": "Откройте и зарегистрируйте телефон или компьютер: вы получите {a} NADO, пока запас не кончится."
+  "earn.skHow": "Откройте и зарегистрируйте телефон или компьютер: вы получите {a} NADO, пока запас не кончится.",
+  "earn.boardAll": "Таблица лидеров за всё время",
+  "earn.spanWeek": "Эта неделя",
+  "earn.spanAll": "Всё время",
+  "earn.overall": "всего {n}",
+  "earn.boardEmptyAll": "Пока никого — будьте первым."
  },
  "zh": {
   "earn.board": "本周排行榜",
@@ -339,7 +379,12 @@
   "earn.giftAdded": "完成——大约一分钟后，你的链接（及其贴纸）就会附带这份礼物。",
   "earn.saveImg": "保存图片",
   "earn.design": "更换样式",
-  "earn.skHow": "打开并注册你的手机或电脑：你将获得 {a} NADO，送完即止。"
+  "earn.skHow": "打开并注册你的手机或电脑：你将获得 {a} NADO，送完即止。",
+  "earn.boardAll": "总排行榜",
+  "earn.spanWeek": "本周",
+  "earn.spanAll": "全部",
+  "earn.overall": "累计 {n}",
+  "earn.boardEmptyAll": "还没有人——来做第一个。"
  },
  "ja": {
   "earn.board": "今週のランキング",
@@ -377,7 +422,12 @@
   "earn.giftAdded": "完了 — 約1分後、あなたのリンク（とそのステッカー）にギフトが付きます。",
   "earn.saveImg": "画像を保存",
   "earn.design": "デザインを変更",
-  "earn.skHow": "開いてスマホかパソコンを登録すると {a} NADO がもらえます（なくなり次第終了）。"
+  "earn.skHow": "開いてスマホかパソコンを登録すると {a} NADO がもらえます（なくなり次第終了）。",
+  "earn.boardAll": "歴代ランキング",
+  "earn.spanWeek": "今週",
+  "earn.spanAll": "全期間",
+  "earn.overall": "累計 {n}",
+  "earn.boardEmptyAll": "まだ誰もいません — 最初の一人に。"
  },
  "ko": {
   "earn.board": "이번 주 순위",
@@ -415,7 +465,12 @@
   "earn.giftAdded": "완료 — 약 1분 뒤 내 링크(와 스티커)에 선물이 담깁니다.",
   "earn.saveImg": "이미지 저장",
   "earn.design": "디자인 변경",
-  "earn.skHow": "열어서 휴대폰이나 컴퓨터를 등록하면 {a} NADO를 받습니다(소진 시까지)."
+  "earn.skHow": "열어서 휴대폰이나 컴퓨터를 등록하면 {a} NADO를 받습니다(소진 시까지).",
+  "earn.boardAll": "전체 기간 순위",
+  "earn.spanWeek": "이번 주",
+  "earn.spanAll": "전체 기간",
+  "earn.overall": "누적 {n}",
+  "earn.boardEmptyAll": "아직 아무도 없어요 — 첫 번째가 되세요."
  },
  "ar": {
   "earn.board": "ترتيب هذا الأسبوع",
@@ -453,7 +508,12 @@
   "earn.giftAdded": "تم — خلال دقيقة تقريبًا يحمل رابطك (وملصقه) الهدية.",
   "earn.saveImg": "حفظ الصورة",
   "earn.design": "تغيير التصميم",
-  "earn.skHow": "افتحه وسجّل هاتفك أو حاسوبك: تحصل على {a} NADO حتى نفاد الكمية."
+  "earn.skHow": "افتحه وسجّل هاتفك أو حاسوبك: تحصل على {a} NADO حتى نفاد الكمية.",
+  "earn.boardAll": "لوحة الصدارة لكل الأوقات",
+  "earn.spanWeek": "هذا الأسبوع",
+  "earn.spanAll": "كل الأوقات",
+  "earn.overall": "{n} إجمالًا",
+  "earn.boardEmptyAll": "لا أحد بعد — كن الأول."
  },
  "hi": {
   "earn.board": "इस हफ़्ते की लीडरबोर्ड",
@@ -491,7 +551,12 @@
   "earn.giftAdded": "हो गया — लगभग एक मिनट में आपका लिंक (और उसका स्टिकर) उपहार साथ ले जाएगा।",
   "earn.saveImg": "छवि सहेजें",
   "earn.design": "डिज़ाइन बदलें",
-  "earn.skHow": "इसे खोलें और अपना फ़ोन या कंप्यूटर पंजीकृत करें: आपको {a} NADO मिलेंगे, स्टॉक रहने तक।"
+  "earn.skHow": "इसे खोलें और अपना फ़ोन या कंप्यूटर पंजीकृत करें: आपको {a} NADO मिलेंगे, स्टॉक रहने तक।",
+  "earn.boardAll": "सर्वकालिक लीडरबोर्ड",
+  "earn.spanWeek": "इस सप्ताह",
+  "earn.spanAll": "अब तक",
+  "earn.overall": "कुल {n}",
+  "earn.boardEmptyAll": "अभी कोई नहीं — पहले बनें।"
  },
  "tr": {
   "earn.board": "Bu haftanın sıralaması",
@@ -529,7 +594,12 @@
   "earn.giftAdded": "Tamam — yaklaşık bir dakika içinde bağlantınız (ve etiketi) hediyeyi taşıyacak.",
   "earn.saveImg": "Görseli kaydet",
   "earn.design": "Tasarımı değiştir",
-  "earn.skHow": "Aç ve telefonunu ya da bilgisayarını kaydet: stoklar tükenene kadar {a} NADO kazanırsın."
+  "earn.skHow": "Aç ve telefonunu ya da bilgisayarını kaydet: stoklar tükenene kadar {a} NADO kazanırsın.",
+  "earn.boardAll": "Tüm zamanların sıralaması",
+  "earn.spanWeek": "Bu hafta",
+  "earn.spanAll": "Tüm zamanlar",
+  "earn.overall": "toplam {n}",
+  "earn.boardEmptyAll": "Henüz kimse yok — ilk sen ol."
  },
  "id": {
   "earn.board": "Papan peringkat minggu ini",
@@ -567,7 +637,12 @@
   "earn.giftAdded": "Selesai — dalam sekitar satu menit tautan Anda (dan stikernya) membawa hadiah itu.",
   "earn.saveImg": "Simpan gambar",
   "earn.design": "Ganti desain",
-  "earn.skHow": "Buka dan daftarkan ponsel atau komputer Anda: Anda mendapat {a} NADO, selama persediaan masih ada."
+  "earn.skHow": "Buka dan daftarkan ponsel atau komputer Anda: Anda mendapat {a} NADO, selama persediaan masih ada.",
+  "earn.boardAll": "Papan peringkat sepanjang masa",
+  "earn.spanWeek": "Minggu ini",
+  "earn.spanAll": "Sepanjang masa",
+  "earn.overall": "{n} total",
+  "earn.boardEmptyAll": "Belum ada — jadilah yang pertama."
  },
  "vi": {
   "earn.board": "Bảng xếp hạng tuần này",
@@ -605,7 +680,12 @@
   "earn.giftAdded": "Xong — khoảng một phút nữa liên kết (và nhãn dán) của bạn sẽ kèm món quà.",
   "earn.saveImg": "Lưu ảnh",
   "earn.design": "Đổi mẫu",
-  "earn.skHow": "Mở và đăng ký điện thoại hoặc máy tính của bạn: bạn nhận {a} NADO, khi còn quà."
+  "earn.skHow": "Mở và đăng ký điện thoại hoặc máy tính của bạn: bạn nhận {a} NADO, khi còn quà.",
+  "earn.boardAll": "Bảng xếp hạng mọi thời đại",
+  "earn.spanWeek": "Tuần này",
+  "earn.spanAll": "Mọi thời đại",
+  "earn.overall": "tổng {n}",
+  "earn.boardEmptyAll": "Chưa có ai — hãy là người đầu tiên."
  },
  "pl": {
   "earn.board": "Ranking tego tygodnia",
@@ -643,6 +723,11 @@
   "earn.giftAdded": "Gotowe — za około minutę Twój link (i jego naklejka) będzie niósł prezent.",
   "earn.saveImg": "Zapisz obraz",
   "earn.design": "Zmień wzór",
-  "earn.skHow": "Otwórz i zarejestruj telefon lub komputer: dostaniesz {a} NADO, do wyczerpania zapasu."
+  "earn.skHow": "Otwórz i zarejestruj telefon lub komputer: dostaniesz {a} NADO, do wyczerpania zapasu.",
+  "earn.boardAll": "Ranking wszech czasów",
+  "earn.spanWeek": "Ten tydzień",
+  "earn.spanAll": "Od początku",
+  "earn.overall": "łącznie {n}",
+  "earn.boardEmptyAll": "Jeszcze nikogo — bądź pierwszy."
  }
 }

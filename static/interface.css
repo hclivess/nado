@@ -829,6 +829,12 @@ header.app .site-link:hover { text-decoration:underline; }
 .ie-stats .label { font-size: 10px; }
 .ie-stats .value { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ie-stats .value small { font-size: 11px; color: var(--txt-dim); font-weight: 600; }
+/* overall beside the week: a quiet line under a tile's weekly number, and the board's This week / All time switch */
+.ie-stats .sub { font-size: 11px; color: var(--txt-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ie-stats .sub:empty { display: none; }
+.ie-span { display: inline-flex; margin: 8px 0 4px; padding: 3px; gap: 2px; border-radius: 999px; background: var(--bg-elev2); border: 1px solid var(--border); }
+.ie-span button { border: 0; border-radius: 999px; padding: 5px 14px; font-size: 12px; min-height: 0; background: transparent; color: var(--txt-dim); transition: background .2s, color .2s; }
+.ie-span button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
 .ie-medal { display: inline-block; width: 26px; text-align: center; font-weight: 700; }
 .ie-proof { text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ie-fill { transition: none; } }

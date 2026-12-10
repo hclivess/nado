@@ -10,7 +10,7 @@ deploy/units/nado-posts.service on 127.0.0.1:9178, behind posts.nadochain.com.
   GET /posts/info                   the pool (the faucet) and its balance, the rewards, the totals, this week
   GET /posts/stats?address=         that address's link number (handed out here, to a registered device identity), clicks,
                                     newcomers and earnings
-  GET /posts/leaderboard[?week=]    the week's ranking: newcomers, then clicks
+  GET /posts/leaderboard[?week=]    the week's ranking: newcomers, then clicks (?week=all: over all time)
 
 and a loop that pays the referrer of every newcomer the chain records (GET /referral_links: a fresh device's first
 attested registration naming its referrer). EVERY PAYOUT COMES FROM THE FAUCET (operator 2026-12-07: "replace it with faucet, one point of management"): a
@@ -300,6 +300,8 @@ def make_app(judge):
     async def board(request):
         if _limited(request):
             return _json({"result": False, "reason": "too many requests"}, 429)
+        if request.query.get("week") == "all":            # the all-time board: no week, nothing ends
+            return _json({"result": True, "week": "all", "ends": 0, "rows": b.leaderboard(None)[:50]})
         try:
             week = int(request.query.get("week", posts.week_of(now())))
         except ValueError:
