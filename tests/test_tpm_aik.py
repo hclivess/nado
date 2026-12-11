@@ -147,9 +147,10 @@ def main():
     import protocol as P
     from ops import attest_native
     loaded = attest_native._ek_roots_blob()
-    # Every root ANY height trusts is pinned: the base set plus the V2 set (ek_roots_at; Intel's V2 root joined with
-    # f524cb0a). Checking the base set alone went red the day V2 was added, while every file was correctly pinned.
-    PINNED = P.DEVICE_ATTEST_EK_ROOTS | P.DEVICE_ATTEST_EK_ROOTS_V2
+    # Every root ANY height trusts is pinned: whatever ek_roots_at holds at the highest height (the base set, V2 —
+    # Intel's root, f524cb0a — and V3 — Infineon RSA Root CA 2 and STSAFE RSA Root CA 02). Naming the sets here went
+    # red the day V2 was added, and again for V3, while every file was correctly pinned.
+    PINNED = P.ek_roots_at(1 << 62)
     check("every pinned endorsement root has its certificate on disk",
           len(loaded) == len(PINNED), f"{len(loaded)} loaded vs {len(PINNED)} pinned")
 

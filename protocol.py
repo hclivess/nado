@@ -1728,6 +1728,8 @@ def split_open_block_reward(reward: int):
 #                                    cap grows with each signature's scheme — "SLH-DSA WHERE ML-DSA-44 WAS HARD-WIRED")
 #                                    TRANSFER_HOLD_HEIGHT (613080, L1 height = epoch 10218; -> 1: a protected account may hold its hot-key payments
 #                                    for up to a day, cancellable by the owner — "DELAYED, CANCELLABLE TRANSFERS")
+#                                    DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT (640080, L1 height = epoch 10668; -> 1: a TPM enrolment may walk to
+#                                    Infineon's OPTIGA RSA Root CA 2 or ST's STSAFE RSA Root CA 02 — "INFINEON'S SECOND ROOT AND ST'S OWN")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2846,6 +2848,25 @@ DEVICE_ATTEST_EK_ROOTS_V2 = frozenset((
     "2e1b3ba79af56d758be51697621bc4b9e8cee0983db3e749c55eb9b37c6d2ae0",  # Intel TPM EK Root CA (2049)
 ))
 # DEVICE_ATTEST_EK_ROOTS_V2_HEIGHT: gen 25 gate at 58200; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
+# INFINEON'S SECOND ROOT AND ST'S OWN (2026-12-11). Two real chips were refused with "signature does not verify against
+# its issuer" and an empty root_reached, and both chains were kept by the relay (nado.py _keep_refused_ek):
+#   * an Infineon SLB 9672 (FW 15.23, Linux Mint, helper 60db8fba): EK -> "Infineon OPTIGA(TM) TPM 2.0 RSA CA 064" ->
+#     "Infineon OPTIGA(TM) RSA Root CA 2". Infineon's newer chips issue from Root CA 2; only its 2013 roots were pinned.
+#   * an ST33KTPM2X (2026-09-29): EK -> "STSAFE TPM RSA Intermediate CA 10" -> "STSAFE RSA Root CA 02".
+# Verified to the standard above: both roots fetched from the vendor's own PKI (pki.infineon.com/OptigaRsaRootCA2,
+# sw-center.st.com/STSAFE/STSAFERsaRootCA02.crt), self-signed with CA:TRUE, and the chip's OWN intermediate and root
+# byte-identical to the vendor's copies (the Infineon chain) or fetched by the chip's own AIA (ST); each real EK walks to
+# its root in openssl and in this kernel. The STSAFE root is ST's self-signed root, NOT the GlobalSign-cross-signed
+# "STM TPM EK Root CA" the base set declines below — that decision stands, and ST's older chips stay refused.
+# NOT PINNED, deliberately: "Infineon OPTIGA(TM) ECC Root CA 2". Its chain is P-521 / SHA-512 at every link and the
+# kernel verifies P-256, P-384 and RSA only (native/attest/src/chain.rs), so pinning it would admit nothing; it comes
+# with P-521 support, as its own gated change.
+# A wider root set is a consensus change (a node with it accepts an enrolment a node without it refuses): gated.
+DEVICE_ATTEST_EK_ROOTS_V3 = frozenset((
+    "b413c71580af3ec5efe83fad31db2d4af4612355e3b01e50903b10763d738894",  # Infineon OPTIGA RSA Root CA 2 (2054)
+    "c8f179943356e13d9d84b100201cefabbf408880241e5329e60d950ce1dea623",  # STSAFE RSA Root CA 02 (no expiry: 9999)
+))
+DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT = 640080 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10668; tip 639440 when set (2026-12-11, 9 blocks/min, ~71 min out)
 # ENROLMENT TRUSTS THE ROOTS IN FORCE (2026-09-25). The kernel verified a tpm_enrol chain against ek_roots_at(height)
 # (V2 included), and the next line re-checked the root against the BASE set only, so an Intel chip whose endorsement
 # certificate walks to the V2 root passed the kernel and was refused anyway — while the wallet's pre-flight (every
@@ -2956,8 +2977,11 @@ def ek_roots_at(height) -> frozenset:
     base = DEVICE_ATTEST_EK_ROOTS
     # the V2 roots are in force from height 1 (gen 25's DEVICE_ATTEST_EK_ROOTS_V2_HEIGHT, 1 from gen 26, deleted);
     # height 0 / None was below that gate and keeps the base set
-    if int(height or 0) >= 1:
-        return base | DEVICE_ATTEST_EK_ROOTS_V2
+    h = int(height or 0)
+    if h >= 1:
+        base = base | DEVICE_ATTEST_EK_ROOTS_V2
+    if h >= DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT:
+        base = base | DEVICE_ATTEST_EK_ROOTS_V3
     return base
 
 

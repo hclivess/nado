@@ -134,7 +134,8 @@ def _ek_roots_blob(height=None):
     # never for validation, which must ask what was in force at the block it is judging.
     pinned = (P.ek_roots_at(height) if height is not None and hasattr(P, "ek_roots_at")
               else frozenset(getattr(P, "DEVICE_ATTEST_EK_ROOTS", ()))
-              | frozenset(getattr(P, "DEVICE_ATTEST_EK_ROOTS_V2", ())))
+              | frozenset(getattr(P, "DEVICE_ATTEST_EK_ROOTS_V2", ()))
+              | frozenset(getattr(P, "DEVICE_ATTEST_EK_ROOTS_V3", ())))
     out = []
     d = os.path.join(_REPO, "protocol_roots", "ek")
     if not pinned or not os.path.isdir(d):

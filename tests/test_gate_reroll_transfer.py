@@ -41,6 +41,7 @@ REROLL = {
     "SLHDSA128F_HEIGHT": 1,                    # gen 29 (609480): SLH-DSA-SHA2-128f, the fast hash-based set
     "SLH_EVERYWHERE_HEIGHT": 1,                # gen 29 (610740): SLH-DSA-128f invite keys, a scheme-sized byte cap
     "TRANSFER_HOLD_HEIGHT": 1,                 # gen 29 (613080): a protected account's payments wait, cancellable
+    "DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT": 1,     # gen 29 (640080): Infineon OPTIGA RSA Root CA 2 + ST's STSAFE RSA Root CA 02
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }
