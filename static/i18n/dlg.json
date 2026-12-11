@@ -26,7 +26,8 @@
   "dlg.aliasDelist": "Stop selling alias",
   "dlg.aliasBuy": "Buy alias",
   "dlg.price": "Price",
-  "dlg.seller": "Seller"
+  "dlg.seller": "Seller",
+  "dlg.close": "Close"
  },
  "cs": {
   "dlg.aliasName": "Alias",
@@ -55,7 +56,8 @@
   "dlg.aliasDelist": "Stáhnout alias z prodeje",
   "dlg.aliasBuy": "Koupit alias",
   "dlg.price": "Cena",
-  "dlg.seller": "Prodávající"
+  "dlg.seller": "Prodávající",
+  "dlg.close": "Zavřít"
  },
  "es": {
   "dlg.aliasName": "Alias",
@@ -84,7 +86,8 @@
   "dlg.aliasDelist": "Retirar alias de la venta",
   "dlg.aliasBuy": "Comprar alias",
   "dlg.price": "Precio",
-  "dlg.seller": "Vendedor"
+  "dlg.seller": "Vendedor",
+  "dlg.close": "Cerrar"
  },
  "pt": {
   "dlg.aliasName": "Alias",
@@ -113,7 +116,8 @@
   "dlg.aliasDelist": "Retirar alias da venda",
   "dlg.aliasBuy": "Comprar alias",
   "dlg.price": "Preço",
-  "dlg.seller": "Vendedor"
+  "dlg.seller": "Vendedor",
+  "dlg.close": "Fechar"
  },
  "fr": {
   "dlg.aliasName": "Alias",
@@ -142,7 +146,8 @@
   "dlg.aliasDelist": "Retirer l'alias de la vente",
   "dlg.aliasBuy": "Acheter l'alias",
   "dlg.price": "Prix",
-  "dlg.seller": "Vendeur"
+  "dlg.seller": "Vendeur",
+  "dlg.close": "Fermer"
  },
  "de": {
   "dlg.aliasName": "Alias",
@@ -171,7 +176,8 @@
   "dlg.aliasDelist": "Alias nicht mehr verkaufen",
   "dlg.aliasBuy": "Alias kaufen",
   "dlg.price": "Preis",
-  "dlg.seller": "Verkäufer"
+  "dlg.seller": "Verkäufer",
+  "dlg.close": "Schließen"
  },
  "it": {
   "dlg.aliasName": "Alias",
@@ -200,7 +206,8 @@
   "dlg.aliasDelist": "Ritira alias dalla vendita",
   "dlg.aliasBuy": "Compra alias",
   "dlg.price": "Prezzo",
-  "dlg.seller": "Venditore"
+  "dlg.seller": "Venditore",
+  "dlg.close": "Chiudi"
  },
  "ru": {
   "dlg.aliasName": "Алиас",
@@ -229,7 +236,8 @@
   "dlg.aliasDelist": "Снять алиас с продажи",
   "dlg.aliasBuy": "Купить алиас",
   "dlg.price": "Цена",
-  "dlg.seller": "Продавец"
+  "dlg.seller": "Продавец",
+  "dlg.close": "Закрыть"
  },
  "zh": {
   "dlg.aliasName": "别名",
@@ -258,7 +266,8 @@
   "dlg.aliasDelist": "停止出售别名",
   "dlg.aliasBuy": "购买别名",
   "dlg.price": "价格",
-  "dlg.seller": "卖家"
+  "dlg.seller": "卖家",
+  "dlg.close": "关闭"
  },
  "ja": {
   "dlg.aliasName": "エイリアス",
@@ -287,7 +296,8 @@
   "dlg.aliasDelist": "エイリアスの出品を取り消す",
   "dlg.aliasBuy": "エイリアスを購入",
   "dlg.price": "価格",
-  "dlg.seller": "販売者"
+  "dlg.seller": "販売者",
+  "dlg.close": "閉じる"
  },
  "ko": {
   "dlg.aliasName": "별칭",
@@ -316,7 +326,8 @@
   "dlg.aliasDelist": "별칭 판매 중지",
   "dlg.aliasBuy": "별칭 구매",
   "dlg.price": "가격",
-  "dlg.seller": "판매자"
+  "dlg.seller": "판매자",
+  "dlg.close": "닫기"
  },
  "ar": {
   "dlg.aliasName": "الاسم المستعار",
@@ -345,7 +356,8 @@
   "dlg.aliasDelist": "إيقاف بيع الاسم المستعار",
   "dlg.aliasBuy": "شراء الاسم المستعار",
   "dlg.price": "السعر",
-  "dlg.seller": "البائع"
+  "dlg.seller": "البائع",
+  "dlg.close": "إغلاق"
  },
  "hi": {
   "dlg.aliasName": "उपनाम",
@@ -374,7 +386,8 @@
   "dlg.aliasDelist": "उपनाम की बिक्री रोकें",
   "dlg.aliasBuy": "उपनाम खरीदें",
   "dlg.price": "कीमत",
-  "dlg.seller": "विक्रेता"
+  "dlg.seller": "विक्रेता",
+  "dlg.close": "बंद करें"
  },
  "tr": {
   "dlg.aliasName": "Takma ad",
@@ -403,7 +416,8 @@
   "dlg.aliasDelist": "Takma adı satıştan kaldır",
   "dlg.aliasBuy": "Takma adı satın al",
   "dlg.price": "Fiyat",
-  "dlg.seller": "Satıcı"
+  "dlg.seller": "Satıcı",
+  "dlg.close": "Kapat"
  },
  "id": {
   "dlg.aliasName": "Alias",
@@ -432,7 +446,8 @@
   "dlg.aliasDelist": "Berhenti menjual alias",
   "dlg.aliasBuy": "Beli alias",
   "dlg.price": "Harga",
-  "dlg.seller": "Penjual"
+  "dlg.seller": "Penjual",
+  "dlg.close": "Tutup"
  },
  "vi": {
   "dlg.aliasName": "Bí danh",
@@ -461,7 +476,8 @@
   "dlg.aliasDelist": "Ngừng bán bí danh",
   "dlg.aliasBuy": "Mua bí danh",
   "dlg.price": "Giá",
-  "dlg.seller": "Người bán"
+  "dlg.seller": "Người bán",
+  "dlg.close": "Đóng"
  },
  "pl": {
   "dlg.aliasName": "Alias",
@@ -490,6 +506,7 @@
   "dlg.aliasDelist": "Wycofaj alias ze sprzedaży",
   "dlg.aliasBuy": "Kup alias",
   "dlg.price": "Cena",
-  "dlg.seller": "Sprzedawca"
+  "dlg.seller": "Sprzedawca",
+  "dlg.close": "Zamknij"
  }
 }

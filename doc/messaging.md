@@ -399,3 +399,44 @@ out-of-order delivery); the node stays a dumb, blind store-and-forward relay. Re
 post-quantum, end-to-end-encrypted, forward-secret, self-healing, alias-aware DM layer** with local history
 and zero consensus footprint. v1 = required-registered-sender + KEM Double Ratchet + ephemeral pool + local
 history; sealed-sender / mixnet / groups are Phase-2.
+
+## 13. Rooms — public and private group chat (LIVE, 2026-12-11)
+
+**Brief (owner):** *"we have in wallet messaging but we dont have public and private chat rooms, add them and a nice
+interface under messages with organising features".*
+
+Rooms ride the **same blind pool** as direct messages. The node changes nothing and reads nothing: a room envelope is
+the ordinary `{v, sender, public_key, tag, hdr, nonce, ct, ts, pow, sig}`, `v = 4`, signed by a registered sender,
+PoW'd, under the same 16 KiB cap (`static/messaging.js` "v4 — ROOMS"; the node's own `MessagePool.add_message` admits
+one in `tests/test_rooms_seal_for_members_and_hide_private_rooms_from_nodes.mjs`).
+
+| | key | tag | who reads |
+|---|---|---|---|
+| **public room** | `H("nado-room-public-v1", roomId)` — derived from the id | constant `H("nado-room-tag-v1", roomId)` | anyone with the id |
+| **private room** | 32 random bytes, made by the creator | `H_dk(nonce)` — unlinkable, like a ratchet message | members only |
+| **directory** | a public room with a well-known id (`DIRECTORY_ROOM_ID`) | constant | anyone |
+
+The AEAD is the same blake2b-CTR + MAC, keyed from the room key, with the room id as associated data; the plaintext names
+its room and its author (`from` must equal the envelope's `sender`), so a message cannot be replayed into another room
+or put in someone else's mouth.
+
+- **Public rooms** are announced in the directory (`{t: "room", info: {id, name, topic}}`; a listing is its creator's
+  to update) and found under *Browse rooms*. The constant tag is deliberate: a newcomer reads the room's history by
+  scanning `/tags` and fetching only that room's bodies (`roomBackfill`). A room link is `/messages#room=<id>`.
+- **Private rooms**: the key travels to each member inside an end-to-end ratchet DM (`type: "room-invite"`, with the
+  room's name, topic, epoch, admin and members). An invitation waits for **Join** or **Decline**. Anyone in the room
+  may invite more people (and announces them with `{t: "members", add}`); only the admin removes. **Removing someone
+  is a new key** (`epoch + 1`) sent to everyone else (`room-rekey`), and the removed member is told (`room-removed`):
+  what is written afterwards is sealed under a key they never receive. Members keep older keys to read what they had.
+- **What a node still sees**: each envelope's sender, its size and time — as for every direct message. For a public room
+  it can also group messages by their constant tag (the room is public). For a private room it cannot even tell two of
+  its messages belong together.
+- **Delivery and history** are those of the pool (§1): best-effort while an envelope lives there; the durable copy is
+  each member's local history (up to 1,500 messages a room). A private room's history starts at your invitation.
+- A wallet without rooms still shows an invitation as a line of text (the DM carries `body`, never the key).
+
+**Organising** (all local, like the history): one list for direct messages and rooms, **search**, filters (**All /
+Direct / Rooms / Unread / Archived**), **pinned** first, then by last activity; per conversation **pin, mute** (out of the
+unread badge), **archive** and **mark unread**. On a phone the list and the conversation are one pane at a time.
+Tests: `tests/test_rooms_seal_for_members_and_hide_private_rooms_from_nodes.mjs` (the crypto, the pool's admission),
+`tests/test_messages_has_public_and_private_rooms_and_an_organised_list.mjs` (two real wallet pages through one pool).

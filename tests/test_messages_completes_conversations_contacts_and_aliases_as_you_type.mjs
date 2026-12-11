@@ -34,7 +34,7 @@ if (!BROWSER) { console.log("SKIP  no Chromium on this host"); process.exit(0); 
 const ALICE = "a1" + "c".repeat(44), BOB = "b0" + "d".repeat(44), CAROL = "ca" + "e".repeat(44), EVIL = "e0" + "f".repeat(44);
 const PAGE = `<!doctype html><html data-theme="violet"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/static/interface.css"></head><body style="padding:16px">
-${between('<input id="msgTo"', '<button class="btn ghost sm" id="msgNewBtn"')}
+${between('<input id="msgTo"', '</datalist>')}</datalist>
 <input id="msgBody">
 <script>
 const $ = (id) => document.getElementById(id);

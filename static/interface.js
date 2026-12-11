@@ -12148,9 +12148,24 @@ async function msgOpen() {
   if (!msgIdentity()) return;
   if (state._msgPublished !== state.wallet.address) msgPublishPrekey().catch(() => {});   // be reachable
   $("msgSendBtn").onclick = () => msgSend().catch(() => {});
-  $("msgNewBtn").onclick = () => { state.msgActivePeer = null; $("msgTo").value = ""; $("msgBody").value = ""; renderMessages(); $("msgTo").focus(); };
+  $("msgNewBtn").onclick = () => { state.msgActivePeer = null; state.msgActiveRoom = null; state.msgComposeNew = true; $("msgTo").value = ""; $("msgBody").value = ""; renderMessages(); $("msgTo").focus(); };
   $("msgBody").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); msgSend().catch(() => {}); } };
-  if (state.msgActivePeer) msgMarkRead(state.msgActivePeer);
+  // rooms and the organised list (renderMessages)
+  $("roomNewBtn").onclick = () => roomCreateOpen();
+  $("roomBrowseBtn").onclick = () => roomBrowseOpen().catch(() => {});
+  $("roomCreateCancel").onclick = () => _panel(null);
+  $("roomCreateOk").onclick = () => roomCreate().catch(() => {});
+  document.querySelectorAll('input[name="roomKind"]').forEach((x) => { x.onchange = () => show("roomInviteWrap", x.value === "private" && x.checked); });
+  $("roomBrowseClose").onclick = () => _panel(null);
+  $("roomBrowseQ").oninput = () => renderRoomBrowse();
+  $("roomPeopleClose").onclick = () => _panel(null);
+  $("roomPeopleAdd").onclick = () => roomInviteMore(state.msgActiveRoom).catch(() => {});
+  $("msgSearch").oninput = () => renderMessages();
+  document.querySelectorAll("#msgFilters [data-f]").forEach((b) => { b.onclick = () => { state.msgFilter = b.dataset.f; renderMessages(); }; });
+  $("msgBack").onclick = () => msgSelect(null);
+  document.addEventListener("click", (e) => { if (!e.target.closest(".msg-menu-wrap")) document.querySelectorAll(".msg-menu").forEach((x) => x.classList.add("hidden")); });
+  $("messages").onkeydown = (e) => { if (e.key === "Escape" && document.querySelector("#messages .msg-panel:not(.hidden)")) { e.preventDefault(); _panel(null); } };
+  msgMarkActiveRead();
   renderMessages();
   msgInitBackground().catch(() => {});   // starts the shared poll (badge) if not already running
   msgPoll().catch(() => {});
@@ -12217,6 +12232,7 @@ function msgSuggestInput(e) {
 async function msgSend() {
   if (ml44Only(state.wallet, i18("sig.whatMsg", "Messaging"))) return;
   const m = await loadMessaging(); if (!m) return;
+  if (state.msgActiveRoom) { const t = ($("msgBody").value || "").trim(); if (t) await roomSend(state.msgActiveRoom, t); return; }
   const toRaw = ($("msgTo").value || "").trim().toLowerCase();
   const body = ($("msgBody").value || "").trim();
   if (!toRaw || !body) return;
@@ -12243,7 +12259,9 @@ async function msgSend() {
   } catch (e) { res = { result: false, reason: e && e.message || i18("msg.sendFail", "send failed") }; }
   conv.messages.push({ id: mid || ("local-" + ts), dir: "out", body, ts,
     status: (res && res.result) ? "sent" : "undelivered", reason: (res && res.result) ? null : (res && res.reason || i18("msg.sendFail", "send failed")) });
-  msgHistSave(hist); $("msgBody").value = ""; renderMessages();
+  msgHistSave(hist); $("msgBody").value = "";
+  state.msgActivePeer = addr; state.msgActiveRoom = null; state.msgComposeNew = false;   // the sent-to conversation is now the open one
+  renderMessages();
 }
 
 async function msgSendAck(m, id, toAddr, ackId) {
@@ -12260,13 +12278,14 @@ async function msgPoll() {
   let data;
   try { data = await (await fetch(relayBase() + "/tags?since=" + msgCursor(), { cache: "no-store" })).json(); }
   catch { return; }
-  const hist = msgHistLoad();
-  let maxSeq = msgCursor(), changed = false;
+  const hist = msgHistLoad(), rooms = roomsLoad(), dir = roomDirLoad();
+  let maxSeq = msgCursor(), changed = false, roomsChanged = false;
   for (const t of (data.tags || [])) {
     if (t.seq > maxSeq) maxSeq = t.seq;
     let env;
     try { env = (await (await fetch(relayBase() + "/message?id=" + t.id, { cache: "no-store" })).json()).message; } catch { continue; }
     if (!env) continue;
+    if (env.v === m.ROOM_V) { if (roomIngest(env, t.id, rooms, dir)) roomsChanged = true; continue; }   // a room message (or a directory listing)
     let pt = null;
     if (env.v === 2 || env.v === 3) {                            // ratchet (v3 = hybrid): open against our sessions (commits state on success)
       const st = msgSessLoad();
@@ -12274,6 +12293,11 @@ async function msgPoll() {
       if (r) { msgSessSave(st); pt = r.pt; }
     } else pt = m.tryOpen(id, env);                               // v1 legacy (pre-ratchet wallets)
     if (!pt) continue;                                            // not ours (or not decryptable)
+    // a room invitation / new key / removal: handled as a room event; an invitation also shows as a line in the DM
+    if (typeof pt.type === "string" && pt.type.startsWith("room-")) {
+      if (roomFromDm(pt, pt.from || env.sender, rooms)) roomsChanged = true;
+      if (pt.type !== "room-invite") { msgSendAck(m, id, pt.from || env.sender, t.id).catch(() => {}); continue; }
+    }
     if (pt.type === "ack") {
       for (const c of Object.values(hist)) for (const msg of c.messages)
         if (msg.dir === "out" && msg.id === pt.ackId && msg.status !== "delivered") { msg.status = "delivered"; changed = true; }
@@ -12314,14 +12338,16 @@ async function msgPoll() {
       msg.status = "undelivered"; msg.reason = "not delivered — hasn't come online in 7 days"; changed = true;
     }
   if (maxSeq > msgCursor()) msgSetCursor(maxSeq);
-  if (changed) { msgHistSave(hist); if (state.activeTab === "messages") renderMessages(); }
+  if (roomsChanged) { roomsSave(rooms); roomDirSave(dir); }
+  if (changed) msgHistSave(hist);
+  if ((changed || roomsChanged) && state.activeTab === "messages") renderMessages();
   updateMsgBadge();
 }
 
 // ---- unread badge on the Messages tab ---------------------------------------------------------
-function msgUnreadCount() {
-  const hist = msgHistLoad(); let n = 0;
-  for (const c of Object.values(hist)) for (const msg of c.messages) if (msg.dir === "in" && !msg.read) n++;
+function msgUnreadCount() {   // direct messages and rooms; a muted or archived conversation stays out of the badge
+  let n = 0;
+  for (const c of _convs()) if (!c.o.mute && !c.o.arch) n += c.unread;
   return n;
 }
 function updateMsgBadge() {
@@ -12356,46 +12382,598 @@ function _msgStatusLabel(msg) {
   return "";
 }
 
+/* ----------------------------------------------------------------------------------------------
+ * ROOMS AND THE ORGANISED INBOX (operator 2026-12-11: "we have in wallet messaging but we dont have public and private chat
+ * rooms, add them and a nice interface under messages with organising features"). doc/messaging.md §13.
+ *
+ * A room rides the same blind pool as a direct message (messaging.js "v4 — ROOMS"): no node change, the node reads nothing.
+ *   PUBLIC  its key is derived from its id, so anyone with the id reads and writes; it is announced in the DIRECTORY (a
+ *           public room with a well-known id) and found under Browse rooms; its constant tag lets a newcomer pull the
+ *           room's history from /tags alone (roomBackfill).
+ *   PRIVATE a random key its creator hands to each member inside an end-to-end DM (`room-invite`); an invitation waits
+ *           for Join or Decline. Removing someone is a NEW key (`epoch`) sent to everyone else (`room-rekey`), so the
+ *           removed member reads nothing after it; older keys stay with the members to read what they already had.
+ * ORGANISING: one list for direct messages and rooms — search, filters (all / direct / rooms / unread / archived), pinned
+ * first, then by last activity; per conversation pin, mute (out of the unread badge), archive and mark unread.
+ * Everything is local to this device, like the history.
+ * -------------------------------------------------------------------------------------------- */
+function roomsLoad() { try { return JSON.parse(localStorage.getItem(_msgKey("rooms")) || "{}") || {}; } catch { return {}; } }
+function roomsSave(r) { try { localStorage.setItem(_msgKey("rooms"), JSON.stringify(r)); } catch (e) {} }
+function msgOrgLoad() { try { return JSON.parse(localStorage.getItem(_msgKey("org")) || "{}") || {}; } catch { return {}; } }
+function msgOrgSave(o) { try { localStorage.setItem(_msgKey("org"), JSON.stringify(o)); } catch (e) {} }
+function roomDirLoad() { try { return JSON.parse(localStorage.getItem(_msgKey("dir")) || "{}") || {}; } catch { return {}; } }
+function roomDirSave(d) { try { localStorage.setItem(_msgKey("dir"), JSON.stringify(d)); } catch (e) {} }
+const ROOM_HIST_MAX = 1500;            // messages kept per room on this device (oldest dropped first)
+const ROOM_BACKFILL_PAGES = 12;        // /tags pages (5,000 each) a backfill reads at most
+function _roomPub(r) { return r.kind === "public"; }
+function _roomKeys(r) { return _roomPub(r) ? [MSG.roomPublicKey(r.id)] : Object.values(r.keys || {}).concat(r.key ? [r.key] : []).filter((k, i, a) => a.indexOf(k) === i); }
+function _shortAddr(a) { return a ? a.slice(0, 8) + "…" + a.slice(-4) : ""; }
+function _roomWho(r, addr) { const p = (r.people || {})[addr]; return addr === state.wallet.address ? i18("msg.you", "You") : (p && p.alias ? "@" + p.alias : _shortAddr(addr)); }
+function _hue(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 360; }
+function _avatar(key, label, kind) {
+  const el = document.createElement("span");
+  el.className = "msg-av" + (kind ? " " + kind : "");
+  el.style.setProperty("--h", _hue(key));
+  el.textContent = kind === "room-public" ? "#" : kind === "room-private" ? "🔒" : (label || "?").replace(/^@/, "").slice(0, 1).toUpperCase();
+  return el;
+}
+
+// one room message into the local store; true when it changed something the list shows
+function _roomAdd(r, mid, pt, env, viewing) {
+  r.messages = r.messages || [];
+  if (r.messages.some((x) => x.id === mid)) return false;
+  const from = env.sender, mine = from === state.wallet.address;
+  r.people = r.people || {};
+  if (pt.alias || !r.people[from]) r.people[from] = { alias: pt.alias || (r.people[from] && r.people[from].alias) || null, seen: pt.ts || env.ts };
+  else r.people[from].seen = Math.max(r.people[from].seen || 0, pt.ts || env.ts);
+  const ts = Math.min(pt.ts || env.ts, env.ts + 120);
+  if (pt.t === "msg" && typeof pt.body === "string") {
+    r.messages.push({ id: mid, from, body: pt.body.slice(0, 4000), ts, dir: mine ? "out" : "in", read: mine || viewing, status: mine ? "sent" : "received" });
+  } else if (pt.t === "join" || pt.t === "leave") {
+    r.messages.push({ id: mid, from, sys: pt.t, ts, read: true });
+    if (!_roomPub(r)) {
+      r.members = r.members || [];
+      if (pt.t === "join" && !r.members.includes(from)) r.members.push(from);
+      if (pt.t === "leave") r.members = r.members.filter((a) => a !== from);
+    }
+  } else if (pt.t === "members" && Array.isArray(pt.add)) {
+    // anyone in a private room may ADD people (they were sent the key by whoever invited them); only the admin removes
+    r.members = r.members || [];
+    for (const a of pt.add) if (typeof a === "string" && /^[0-9a-f]{40,}$/i.test(a) && !r.members.includes(a)) r.members.push(a);
+    r.messages.push({ id: mid, from, sys: "added", who: pt.add.filter((a) => typeof a === "string").slice(0, 20), ts, read: true });
+  } else if (pt.t === "meta" && from === r.admin) {
+    if (typeof pt.name === "string" && pt.name.trim()) r.name = pt.name.trim().slice(0, 48);
+    if (typeof pt.topic === "string") r.topic = pt.topic.slice(0, 140);
+    r.messages.push({ id: mid, from, sys: "meta", ts, read: true });
+  } else return false;
+  r.messages.sort((a, b) => a.ts - b.ts);
+  if (r.messages.length > ROOM_HIST_MAX) r.messages.splice(0, r.messages.length - ROOM_HIST_MAX);
+  return true;
+}
+// A fetched v4 envelope: the directory, then each room this wallet holds a key for. True when anything changed.
+function roomIngest(env, mid, rooms, dir) {
+  if (!MSG || !env || env.v !== MSG.ROOM_V) return false;
+  if (env.tag === MSG.roomPublicTag(MSG.DIRECTORY_ROOM_ID)) {
+    const pt = MSG.roomOpen(MSG.DIRECTORY_ROOM_ID, MSG.roomPublicKey(MSG.DIRECTORY_ROOM_ID), true, env);
+    const info = pt && pt.t === "room" && pt.info;
+    if (!info || !/^[0-9a-f]{32}$/.test(info.id || "") || typeof info.name !== "string" || !info.name.trim()) return false;
+    const old = dir[info.id];
+    if (old && old.by !== env.sender) return false;             // a room's listing is its creator's to update
+    dir[info.id] = { id: info.id, name: info.name.trim().slice(0, 48), topic: String(info.topic || "").slice(0, 140),
+                     by: env.sender, alias: pt.alias || null, ts: Math.max(env.ts, (old && old.ts) || 0) };
+    if (rooms[info.id] && rooms[info.id].kind === "public" && rooms[info.id].by === env.sender) {
+      rooms[info.id].name = dir[info.id].name; rooms[info.id].topic = dir[info.id].topic;
+    }
+    return true;
+  }
+  for (const r of Object.values(rooms)) {
+    if (r.state === "invited") continue;
+    for (const k of _roomKeys(r)) {
+      const pt = MSG.roomOpen(r.id, k, _roomPub(r), env);
+      if (!pt) continue;
+      const viewing = state.activeTab === "messages" && state.msgActiveRoom === r.id && document.visibilityState === "visible";
+      return _roomAdd(r, mid, pt, env, viewing);
+    }
+  }
+  return false;
+}
+// A room DM (an invitation, a new key, a removal) from the ratchet. Returns true when handled as a room event.
+function roomFromDm(pt, from, rooms) {
+  const R = pt && pt.room;
+  if (pt.type === "room-invite" && R && /^[0-9a-f]{32}$/.test(R.id || "") && /^[0-9a-f]{64}$/.test(R.key || "")) {
+    const have = rooms[R.id];
+    if (have && have.state !== "invited" && (have.epoch || 0) >= (R.epoch || 0)) return true;   // already in, same or newer key
+    const keys = Object.assign({}, have && have.keys, { [R.epoch || 1]: R.key });
+    rooms[R.id] = Object.assign({}, have || {}, {
+      id: R.id, kind: "private", name: String(R.name || "").slice(0, 48) || i18("room.unnamed", "Private room"),
+      topic: String(R.topic || "").slice(0, 140), key: R.key, epoch: R.epoch || 1, keys, admin: R.admin || from,
+      members: Array.isArray(R.members) ? R.members.filter((a) => typeof a === "string").slice(0, 200) : [from],
+      state: have && have.state === "joined" ? "joined" : "invited", invitedBy: from, invitedAt: pt.ts || _nowSec(),
+      people: Object.assign({}, have && have.people, { [from]: { alias: pt.alias || null } }), messages: (have && have.messages) || [],
+    });
+    return true;
+  }
+  if (pt.type === "room-rekey" && R && rooms[R.id] && rooms[R.id].admin === from && /^[0-9a-f]{64}$/.test(R.key || "")) {
+    const r = rooms[R.id];
+    if ((R.epoch || 0) <= (r.epoch || 0)) return true;
+    r.keys = Object.assign({}, r.keys, { [R.epoch]: R.key }); r.key = R.key; r.epoch = R.epoch;
+    if (Array.isArray(R.members)) r.members = R.members.filter((a) => typeof a === "string").slice(0, 200);
+    return true;
+  }
+  if (pt.type === "room-removed" && R && rooms[R.id] && rooms[R.id].admin === from) {
+    rooms[R.id].state = "removed";
+    return true;
+  }
+  return false;
+}
+
+// The constant-tag history of public rooms (and the directory): scan /tags, fetch only the matching bodies.
+async function roomBackfill(ids) {
+  const m = await loadMessaging(); if (!m || !ids.length) return 0;
+  const want = new Map(ids.map((id) => [m.roomPublicTag(id), id]));
+  const rooms = roomsLoad(), dir = roomDirLoad();
+  let since = 0, n = 0;
+  for (let page = 0; page < ROOM_BACKFILL_PAGES; page++) {
+    let data; try { data = await (await fetch(relayBase() + "/tags?since=" + since, { cache: "no-store" })).json(); } catch { break; }
+    const tags = data.tags || [];
+    for (const t of tags) {
+      since = Math.max(since, t.seq);
+      if (!want.has(t.tag)) continue;
+      let env; try { env = (await (await fetch(relayBase() + "/message?id=" + t.id, { cache: "no-store" })).json()).message; } catch { continue; }
+      if (env && roomIngest(env, t.id, rooms, dir)) n++;
+    }
+    if (tags.length < 5000) break;
+  }
+  roomsSave(rooms); roomDirSave(dir);
+  return n;
+}
+
+async function roomPost(r, pt) {
+  const m = await loadMessaging(), id = msgIdentity(); if (!m || !id) throw new Error(i18("msg.needBundle", "Messaging needs the ML-KEM crypto bundle — reload the page."));
+  const ts = _nowSec();
+  const body = Object.assign({ room: r.id, from: state.wallet.address, alias: myPrimaryAlias(), ts }, pt);
+  const key = _roomPub(r) ? m.roomPublicKey(r.id) : r.key;
+  const env = m.roomSeal(id, state.wallet.address, r.id, key, _roomPub(r), body, ts);
+  const mid = m.messageId(env);
+  let res;
+  try { res = await (await fetch(relayBase() + "/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(env) })).json(); }
+  catch (e) { res = { result: false, reason: (e && e.message) || i18("msg.sendFail", "send failed") }; }
+  return { env, mid, ok: !!(res && res.result), reason: res && res.reason };
+}
+async function roomSend(roomId, text) {
+  const rooms = roomsLoad(), r = rooms[roomId];
+  if (!r || r.state === "invited" || r.state === "removed") return;
+  if (new TextEncoder().encode(text).length > MSG.roomBudgetBytes() - 400) { $("msgHint").textContent = i18("room.tooLong", "That message is too long for one post — split it."); return; }
+  let out; try { out = await roomPost(r, { t: "msg", body: text }); } catch (e) { $("msgHint").textContent = e.message; return; }
+  const fresh = roomsLoad(), rr = fresh[roomId]; if (!rr) return;
+  _roomAdd(rr, out.mid, { t: "msg", body: text, ts: out.env.ts }, out.env, true);
+  const mine = rr.messages.find((x) => x.id === out.mid);
+  if (mine && !out.ok) { mine.status = "undelivered"; mine.reason = out.reason || i18("msg.sendFail", "send failed"); }
+  roomsSave(fresh);
+  $("msgBody").value = ""; $("msgHint").textContent = "";
+  renderMessages();
+}
+
+// resolve "alice, f5…" into addresses; unknown names come back in `bad`
+async function _resolveMany(text) {
+  const out = [], bad = [];
+  for (const raw of String(text || "").split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean)) {
+    if (ADDR_RE_LOOSE.test(raw)) { out.push([raw, null]); continue; }
+    const owner = await resolveAlias(raw.replace(/^@/, ""));
+    owner ? out.push([owner, raw.replace(/^@/, "")]) : bad.push(raw);
+  }
+  return { list: out.filter(([a], i) => out.findIndex(([b]) => b === a) === i && a !== state.wallet.address), bad };
+}
+// hand a private room's key to `addrs` inside end-to-end DMs; returns the addresses that could not be reached
+async function _roomInviteDms(r, addrs, type) {
+  const m = await loadMessaging(), id = msgIdentity(), failed = [];
+  for (const a of addrs) {
+    const kem = await msgFetchKemPub(a);
+    if (!kem) { failed.push(a); continue; }
+    const ts = _nowSec();
+    const room = type === "room-removed" ? { id: r.id } : { id: r.id, name: r.name, topic: r.topic, key: r.key, epoch: r.epoch, admin: r.admin, members: r.members };
+    // `body` is what a wallet without rooms shows: the invitation in words, never the key
+    const body = type === "room-invite" ? i18("room.inviteDm", "invited you to the private room “{n}” — open Messages to join.", { n: r.name })
+      : type === "room-rekey" ? i18("room.rekeyDm", "🔑 The private room “{n}” has a new key.", { n: r.name })
+      : i18("room.removedDm", "removed you from the private room “{n}”.", { n: r.name });
+    try {
+      const env = msgSeal(m, id, a, kem, { type, from: state.wallet.address, alias: myPrimaryAlias(), room, body, ts }, ts);
+      const res = await (await fetch(relayBase() + "/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(env) })).json();
+      if (!res || !res.result) failed.push(a);
+    } catch (e) { failed.push(a); }
+  }
+  return failed;
+}
+
+async function roomCreate() {
+  const m = await loadMessaging(); if (!m || !msgIdentity()) return;
+  if (ml44Only(state.wallet, i18("sig.whatMsg", "Messaging"))) return;
+  const name = ($("roomName").value || "").trim().slice(0, 48), topic = ($("roomTopic").value || "").trim().slice(0, 140);
+  const pub = (document.querySelector('input[name="roomKind"]:checked') || {}).value !== "private";
+  const hint = $("roomCreateHint");
+  if (!name) { hint.textContent = i18("room.needName", "Give the room a name."); $("roomName").focus(); return; }
+  $("roomCreateOk").disabled = true; hint.textContent = i18("room.creating", "Creating…");
+  try {
+    const id = m.newRoomId(), me = state.wallet.address;
+    const r = { id, kind: pub ? "public" : "private", name, topic, by: me, admin: me, state: "joined", joinedAt: _nowSec(),
+                members: [me], people: { [me]: { alias: myPrimaryAlias() } }, messages: [] };
+    if (pub) {
+      const dir = await roomPost({ id: m.DIRECTORY_ROOM_ID, kind: "public" }, { t: "room", info: { id, name, topic } });
+      if (!dir.ok) throw new Error(dir.reason || i18("msg.sendFail", "send failed"));
+      const d = roomDirLoad(); d[id] = { id, name, topic, by: me, alias: myPrimaryAlias(), ts: _nowSec() }; roomDirSave(d);
+    } else {
+      const { list, bad } = await _resolveMany($("roomMembersIn").value);
+      if (bad.length) throw new Error(i18("msg.noAlias", "No such alias:") + " " + bad.join(", "));
+      r.key = m.newRoomKey(); r.epoch = 1; r.keys = { 1: r.key };
+      r.members = [me, ...list.map(([a]) => a)];
+      for (const [a, al] of list) r.people[a] = { alias: al };
+      const failed = await _roomInviteDms(r, list.map(([a]) => a), "room-invite");
+      if (failed.length) toast(i18("room.someUnreached", "Could not invite {n} — they have no messaging key yet.", { n: failed.map(_shortAddr).join(", ") }), "warn", 8000);
+    }
+    const rooms = roomsLoad(); rooms[id] = r; roomsSave(rooms);
+    if (!pub) await roomPost(r, { t: "join" }).catch(() => {});
+    _panel(null);
+    state.msgActivePeer = null; state.msgComposeNew = false; state.msgActiveRoom = id;
+    renderMessages();
+    toast(i18("room.created", "Room created ✓"), "info", 4000);
+  } catch (e) { hint.textContent = e.message; }
+  finally { $("roomCreateOk").disabled = false; }
+}
+
+async function roomJoinPublic(id, info) {
+  const rooms = roomsLoad();
+  if (!rooms[id]) {
+    rooms[id] = { id, kind: "public", name: (info && info.name) || i18("room.unnamedPub", "Room {id}", { id: id.slice(0, 6) }),
+                  topic: (info && info.topic) || "", by: info && info.by, state: "joined", joinedAt: _nowSec(), people: {}, messages: [] };
+    roomsSave(rooms);
+  }
+  state.msgActivePeer = null; state.msgComposeNew = false; state.msgActiveRoom = id;
+  _panel(null); renderMessages();
+  $("msgHint").textContent = i18("room.loading", "Loading the room's history…");
+  await roomBackfill([id]).catch(() => 0);
+  $("msgHint").textContent = "";
+  renderMessages();
+}
+async function roomAccept(id, join) {
+  const rooms = roomsLoad(), r = rooms[id]; if (!r) return;
+  if (!join) { delete rooms[id]; roomsSave(rooms); state.msgActiveRoom = null; renderMessages(); return; }
+  r.state = "joined"; r.joinedAt = _nowSec(); roomsSave(rooms);
+  await roomPost(r, { t: "join" }).catch(() => {});
+  renderMessages();
+}
+async function roomLeave(id) {
+  const rooms = roomsLoad(), r = rooms[id]; if (!r) return;
+  const ok = await uiConfirm({ title: i18("room.leaveQ", "Leave “{n}”?", { n: r.name }),
+    body: _roomPub(r) ? i18("room.leavePub", "You can join again from Browse rooms.") : i18("room.leavePriv", "You will need a new invitation to come back. Your copy of its messages is removed from this device."),
+    confirmText: i18("room.leave", "Leave room"), danger: true });
+  if (!ok) return;
+  if (!_roomPub(r) && r.state === "joined") await roomPost(r, { t: "leave" }).catch(() => {});
+  delete rooms[id]; roomsSave(rooms);
+  const org = msgOrgLoad(); delete org["room:" + id]; msgOrgSave(org);
+  state.msgActiveRoom = null; renderMessages();
+}
+// the admin removes someone from a private room: a new key for everyone else, and the removed member told
+async function roomRemove(id, addr) {
+  const m = await loadMessaging(), rooms = roomsLoad(), r = rooms[id];
+  if (!m || !r || r.admin !== state.wallet.address || addr === state.wallet.address) return;
+  const ok = await uiConfirm({ title: i18("room.removeQ", "Remove {who}?", { who: _roomWho(r, addr) }),
+    body: i18("room.removeBody", "The room gets a new key and only the others receive it — {who} can no longer read what is written next.", { who: _roomWho(r, addr) }),
+    confirmText: i18("room.remove", "Remove"), danger: true });
+  if (!ok) return;
+  r.members = (r.members || []).filter((a) => a !== addr);
+  r.epoch = (r.epoch || 1) + 1; r.key = m.newRoomKey(); r.keys = Object.assign({}, r.keys, { [r.epoch]: r.key });
+  roomsSave(rooms);
+  const failed = await _roomInviteDms(r, r.members.filter((a) => a !== state.wallet.address), "room-rekey");
+  await _roomInviteDms(r, [addr], "room-removed");
+  if (failed.length) toast(i18("room.someUnreached", "Could not invite {n} — they have no messaging key yet.", { n: failed.map(_shortAddr).join(", ") }), "warn", 8000);
+  renderRoomPeople(id); renderMessages();
+}
+async function roomInviteMore(id) {
+  const rooms = roomsLoad(), r = rooms[id]; if (!r || _roomPub(r)) return;
+  const hint = $("roomPeopleHint");
+  const { list, bad } = await _resolveMany($("roomPeopleIn").value);
+  if (bad.length) { hint.textContent = i18("msg.noAlias", "No such alias:") + " " + bad.join(", "); return; }
+  const fresh = list.filter(([a]) => !(r.members || []).includes(a));
+  if (!fresh.length) return;
+  for (const [a, al] of fresh) { r.members.push(a); r.people = r.people || {}; r.people[a] = { alias: al }; }
+  roomsSave(rooms);
+  const failed = await _roomInviteDms(r, fresh.map(([a]) => a), "room-invite");
+  await roomPost(r, { t: "members", add: fresh.map(([a]) => a) }).catch(() => {});
+  hint.textContent = failed.length ? i18("room.someUnreached", "Could not invite {n} — they have no messaging key yet.", { n: failed.map(_shortAddr).join(", ") }) : i18("room.invited", "Invited ✓");
+  $("roomPeopleIn").value = "";
+  renderRoomPeople(id);
+}
+
+// ---- panels -----------------------------------------------------------------------------------------------
+function _panel(which) {
+  for (const p of ["roomCreate", "roomBrowse", "roomPeople"]) show(p, p === which);
+  if (which) { const f = $(which).querySelector("input, textarea, button"); if (f) setTimeout(() => f.focus(), 30); }
+}
+function roomCreateOpen() {
+  $("roomName").value = ""; $("roomTopic").value = ""; $("roomMembersIn").value = ""; $("roomCreateHint").textContent = "";
+  const pubR = document.querySelector('input[name="roomKind"][value="public"]'); if (pubR) pubR.checked = true;
+  show("roomInviteWrap", false);
+  _panel("roomCreate");
+}
+async function roomBrowseOpen() {
+  _panel("roomBrowse");
+  renderRoomBrowse();
+  $("roomBrowseList").insertAdjacentHTML("beforeend", '<div class="small faint room-loading">' + escapeHtml(i18("room.finding", "Looking for rooms…")) + "</div>");
+  await roomBackfill([MSG ? MSG.DIRECTORY_ROOM_ID : (await loadMessaging()).DIRECTORY_ROOM_ID]).catch(() => 0);
+  renderRoomBrowse();
+}
+function renderRoomBrowse() {
+  const list = $("roomBrowseList"); if (!list) return;
+  const q = ($("roomBrowseQ").value || "").trim().toLowerCase(), rooms = roomsLoad();
+  const all = Object.values(roomDirLoad()).filter((d) => !q || (d.name + " " + d.topic).toLowerCase().includes(q)).sort((a, b) => b.ts - a.ts);
+  list.replaceChildren();
+  if (!all.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = i18("room.noneYet", "No public rooms yet — create the first one."); list.append(e); return; }
+  for (const d of all) {
+    const row = document.createElement("div"); row.className = "room-row";
+    const t = document.createElement("div"); t.className = "room-row-txt";
+    const b = document.createElement("b"); b.textContent = d.name;
+    const s = document.createElement("span"); s.className = "small faint"; s.textContent = d.topic || i18("room.byWho", "by {who}", { who: d.alias ? "@" + d.alias : _shortAddr(d.by) });
+    t.append(b, s);
+    const btn = document.createElement("button");
+    const inIt = rooms[d.id] && rooms[d.id].state === "joined";
+    btn.className = inIt ? "ghost sm" : "accent sm"; btn.textContent = inIt ? i18("room.open", "Open") : i18("room.join", "Join");
+    btn.onclick = () => roomJoinPublic(d.id, d);
+    row.append(_avatar(d.id, d.name, "room-public"), t, btn);
+    list.append(row);
+  }
+}
+function renderRoomPeople(id) {
+  const r = roomsLoad()[id]; if (!r) return;
+  const list = $("roomPeopleList"); list.replaceChildren();
+  const isAdmin = r.admin === state.wallet.address;
+  const people = _roomPub(r) ? Object.keys(r.people || {}).sort((a, b) => ((r.people[b] || {}).seen || 0) - ((r.people[a] || {}).seen || 0))
+                             : (r.members || []);
+  if (!people.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = i18("room.nobodyYet", "Nobody has written here yet."); list.append(e); }
+  for (const a of people) {
+    const row = document.createElement("div"); row.className = "room-row";
+    const t = document.createElement("div"); t.className = "room-row-txt";
+    const b = document.createElement("b"); b.textContent = _roomWho(r, a);
+    const s = document.createElement("span"); s.className = "small faint mono"; s.textContent = _shortAddr(a) + (a === r.admin ? " · " + i18("room.admin", "admin") : "");
+    t.append(b, s);
+    row.append(_avatar(a, (r.people[a] || {}).alias || a), t);
+    if (isAdmin && !_roomPub(r) && a !== state.wallet.address) {
+      const x = document.createElement("button"); x.className = "ghost sm"; x.textContent = i18("room.remove", "Remove");
+      x.onclick = () => roomRemove(id, a).catch(() => {});
+      row.append(x);
+    }
+    list.append(row);
+  }
+  $("roomPeopleT").textContent = _roomPub(r) ? i18("room.peoplePub", "People who wrote here") : i18("room.people", "People") + " · " + people.length;
+  show("roomPeopleInvite", !_roomPub(r) && r.state === "joined");
+}
+
+// ---- the organised list ----------------------------------------------------------------------------------
+function _convs() {
+  const hist = msgHistLoad(), rooms = roomsLoad(), org = msgOrgLoad(), out = [];
+  for (const [p, c] of Object.entries(hist)) {
+    const last = c.messages[c.messages.length - 1], o = org["dm:" + p] || {};
+    out.push({ key: "dm:" + p, kind: "dm", id: p, name: c.alias ? "@" + c.alias : _shortAddr(p), sub: p,
+      last, ts: last ? last.ts : 0, unread: c.messages.filter((x) => x.dir === "in" && !x.read).length + (o.unread ? 1 : 0), o });
+  }
+  for (const r of Object.values(rooms)) {
+    const msgs = (r.messages || []).filter((x) => !x.sys), last = msgs[msgs.length - 1], o = org["room:" + r.id] || {};
+    out.push({ key: "room:" + r.id, kind: _roomPub(r) ? "room-public" : "room-private", id: r.id, name: r.name, sub: r.topic || "",
+      last, ts: Math.max(last ? last.ts : 0, r.invitedAt || 0, r.joinedAt || 0), room: r,
+      unread: (r.state === "invited" ? 1 : 0) + msgs.filter((x) => x.dir === "in" && !x.read).length + (o.unread ? 1 : 0), o });
+  }
+  return out;
+}
+function _convVisible(c, f, q) {
+  if (f === "arch") { if (!c.o.arch) return false; }
+  else if (c.o.arch) return false;
+  if (f === "dm" && c.kind !== "dm") return false;
+  if (f === "room" && c.kind === "dm") return false;
+  if (f === "unread" && !c.unread) return false;
+  if (q) {
+    const hay = (c.name + " " + c.sub + " " + (c.last && c.last.body ? c.last.body : "")).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+function _ago(ts) {
+  const d = _nowSec() - ts;
+  if (!ts) return "";
+  if (d < 60) return i18("msg.now", "now");
+  try {
+    const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: "auto", style: "narrow" });
+    return d < 3600 ? rtf.format(-Math.round(d / 60), "minute") : d < 86400 ? rtf.format(-Math.round(d / 3600), "hour") : rtf.format(-Math.round(d / 86400), "day");
+  } catch (e) { return ""; }
+}
+function msgOrgSet(key, patch) {
+  const org = msgOrgLoad(); org[key] = Object.assign({}, org[key], patch);
+  for (const k of Object.keys(org[key])) if (!org[key][k]) delete org[key][k];
+  if (!Object.keys(org[key]).length) delete org[key];
+  msgOrgSave(org); renderMessages(); updateMsgBadge();
+}
+function _activeKey() { return state.msgActiveRoom ? "room:" + state.msgActiveRoom : state.msgActivePeer ? "dm:" + state.msgActivePeer : null; }
+function msgSelect(key) {
+  if (!key) { state.msgActivePeer = null; state.msgActiveRoom = null; }
+  else if (key.startsWith("room:")) { state.msgActiveRoom = key.slice(5); state.msgActivePeer = null; }
+  else { state.msgActivePeer = key.slice(3); state.msgActiveRoom = null; const c = msgHistLoad()[state.msgActivePeer]; $("msgTo").value = c && c.alias ? c.alias : state.msgActivePeer; }
+  state.msgComposeNew = false;
+  if (key) { const org = msgOrgLoad(); if (org[key] && org[key].unread) msgOrgSet(key, { unread: false }); }
+  msgMarkActiveRead();
+  renderMessages();
+}
+function msgMarkActiveRead() {
+  if (state.msgActivePeer) msgMarkRead(state.msgActivePeer);
+  if (state.msgActiveRoom) {
+    const rooms = roomsLoad(), r = rooms[state.msgActiveRoom]; let ch = false;
+    if (r) for (const x of r.messages || []) if (x.dir === "in" && !x.read) { x.read = true; ch = true; }
+    if (ch) { roomsSave(rooms); updateMsgBadge(); }
+  }
+}
+
 function renderMessages() {
   const listEl = $("msgConvList"), threadEl = $("msgThread");
   if (!listEl || !threadEl) return;
-  const hist = msgHistLoad();
-  const peers = Object.keys(hist).sort((a, b) => _lastTs(hist[b]) - _lastTs(hist[a]));
-  // conversation list
-  if (!peers.length) {
-    listEl.innerHTML = '<div class="small faint" style="padding:4px 0">' + escapeHtml(i18("msg.noConv", "No conversations yet — enter an alias or address above and say hi.")) + '</div>';
-  } else {
-    listEl.innerHTML = peers.map((p) => {
-      const c = hist[p], last = c.messages[c.messages.length - 1];
-      const name = c.alias ? "@" + escapeHtml(c.alias) : escapeHtml(p.slice(0, 18)) + "…";
-      const active = state.msgActivePeer === p ? " msgconv-active" : "";
-      const prev = last ? escapeHtml((last.dir === "out" ? i18("msg.youPrefix", "You: ") : "") + last.body).slice(0, 46) : "";
-      return `<button class="msgconv${active}" data-peer="${escapeHtml(p)}"><b>${name}</b><span class="small faint">${prev}</span></button>`;
-    }).join("");
-    listEl.querySelectorAll(".msgconv").forEach((b) => b.onclick = () => {
-      state.msgActivePeer = b.dataset.peer;
-      const c = hist[b.dataset.peer];
-      $("msgTo").value = c && c.alias ? c.alias : b.dataset.peer;
-      msgMarkRead(b.dataset.peer);
-      renderMessages();
-    });
+  const f = state.msgFilter || "all", q = ((($("msgSearch") || {}).value) || "").trim().toLowerCase();
+  document.querySelectorAll("#msgFilters [data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+  const all = _convs(), act = _activeKey();
+  const shown = all.filter((c) => _convVisible(c, f, q)).sort((a, b) => (b.o.pin ? 1 : 0) - (a.o.pin ? 1 : 0) || b.ts - a.ts);
+  listEl.replaceChildren();
+  if (!shown.length) {
+    const e = document.createElement("div"); e.className = "small faint msg-empty-list";
+    e.textContent = all.length ? i18("msg.noMatch", "Nothing here.") : i18("msg.noConv", "No conversations yet — enter an alias or address above and say hi.");
+    listEl.append(e);
   }
-  // active thread
-  const peer = state.msgActivePeer;
-  if (!peer || !hist[peer]) {
-    threadEl.innerHTML = '<div class="msgempty">' +
-      escapeHtml(i18("msg.pick", "Select a conversation, or enter an alias/address above and send a message.")) + '</div>';
+  let pinnedHead = false, restHead = false;
+  for (const c of shown) {
+    if (c.o.pin && !pinnedHead) { pinnedHead = true; const h = document.createElement("div"); h.className = "msg-sec"; h.textContent = i18("msg.pinned", "Pinned"); listEl.append(h); }
+    if (!c.o.pin && pinnedHead && !restHead) { restHead = true; const h = document.createElement("div"); h.className = "msg-sec"; h.textContent = i18("msg.recent", "Recent"); listEl.append(h); }
+    const b = document.createElement("button");
+    b.className = "msgconv" + (c.key === act ? " msgconv-active" : "") + (c.unread && !c.o.mute ? " has-unread" : "");
+    b.dataset.key = c.key; if (c.kind === "dm") b.dataset.peer = c.id;
+    const txt = document.createElement("span"); txt.className = "msgconv-txt";
+    const top = document.createElement("span"); top.className = "msgconv-top";
+    const nm = document.createElement("b"); nm.textContent = c.name;
+    const when = document.createElement("span"); when.className = "msgconv-when"; when.textContent = _ago(c.ts);
+    top.append(nm);
+    if (c.o.mute) { const mu = document.createElement("span"); mu.className = "msgconv-ico"; mu.title = i18("msg.muted", "Muted"); mu.textContent = "🔕"; top.append(mu); }
+    if (c.o.pin) { const pi = document.createElement("span"); pi.className = "msgconv-ico"; pi.textContent = "📌"; top.append(pi); }
+    top.append(when);
+    const prev = document.createElement("span"); prev.className = "small faint msgconv-prev";
+    if (c.room && c.room.state === "invited") prev.textContent = i18("room.invitation", "Invitation — tap to see it");
+    else if (c.room && c.room.state === "removed") prev.textContent = i18("room.youRemoved", "You were removed from this room");
+    else if (c.last) prev.textContent = (c.last.dir === "out" ? i18("msg.youPrefix", "You: ") : (c.room ? _roomWho(c.room, c.last.from) + ": " : "")) + c.last.body;
+    else prev.textContent = c.sub || "";
+    txt.append(top, prev);
+    b.append(_avatar(c.kind === "dm" ? c.key : c.id, c.name, c.kind === "dm" ? "" : c.kind), txt);   // one hue per room everywhere (Browse rooms keys it on the id)
+    if (c.unread && !c.o.mute) { const u = document.createElement("span"); u.className = "msgconv-badge"; u.textContent = c.unread > 99 ? "99+" : String(c.unread); b.append(u); }
+    b.onclick = () => msgSelect(c.key);
+    listEl.append(b);
+  }
+  renderMsgPane();
+}
+
+function _msgHeadButton(label, onClick, cls) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "ghost sm" + (cls ? " " + cls : ""); b.textContent = label; b.onclick = onClick; return b;
+}
+function renderMsgPane() {
+  const threadEl = $("msgThread"), layout = $("msgLayout"), head = $("msgHead"), acts = $("msgHeadActs");
+  const room = state.msgActiveRoom ? roomsLoad()[state.msgActiveRoom] : null;
+  const hist = msgHistLoad(), peer = state.msgActivePeer, conv = peer ? hist[peer] : null;
+  const key = _activeKey(), o = key ? (msgOrgLoad()[key] || {}) : {};
+  const open = !!(room || conv || state.msgComposeNew);
+  if (layout) layout.classList.toggle("is-open", open);
+  show("msgNewTo", !!state.msgComposeNew || (!room && !conv));
+  show("msgHead", !!(room || conv || state.msgComposeNew));   // a new message has a header too: on a phone it holds the way back
+  show("msgInvite", !!(room && room.state === "invited"));
+  const canWrite = !!(room ? room.state === "joined" : true);
+  show("msgCompose", canWrite);
+  acts.replaceChildren();
+  if (!room && !conv && state.msgComposeNew) {
+    $("msgHeadAv").replaceWith(Object.assign(_avatar("new", "+"), { id: "msgHeadAv" }));
+    $("msgHeadName").textContent = i18("msg.newT", "New message"); $("msgHeadSub").textContent = "";
+  }
+  if (room || conv) {
+    const name = room ? room.name : (conv.alias ? "@" + conv.alias : _shortAddr(peer));
+    $("msgHeadAv").replaceWith(Object.assign(_avatar(room ? room.id : key, name, room ? (_roomPub(room) ? "room-public" : "room-private") : ""), { id: "msgHeadAv" }));
+    $("msgHeadName").textContent = name;
+    $("msgHeadSub").textContent = room
+      ? [(_roomPub(room) ? i18("room.public", "Public") : i18("room.private", "Private")),
+         room.topic, _roomPub(room) ? "" : i18("room.nMembers", "{n} {n|one:member|other:members}", { n: (room.members || []).length })].filter(Boolean).join(" · ")
+      : peer;
+    // ONE visible action (a room's People) and the rest in a menu: seven buttons wrapped over three rows and squeezed
+    // the room's name and topic out of the header (the first screenshot of this screen)
+    if (room) acts.append(_msgHeadButton(i18("room.people", "People"), () => { renderRoomPeople(room.id); _panel("roomPeople"); }));
+    const items = [
+      [o.pin ? i18("msg.unpin", "Unpin") : i18("msg.pin", "Pin"), () => msgOrgSet(key, { pin: !o.pin })],
+      [o.mute ? i18("msg.unmute", "Unmute") : i18("msg.mute", "Mute"), () => msgOrgSet(key, { mute: !o.mute })],
+      [o.arch ? i18("msg.unarchive", "Unarchive") : i18("msg.archive", "Archive"), () => msgOrgSet(key, { arch: !o.arch })],
+      [i18("msg.markUnread", "Mark unread"), () => { msgOrgSet(key, { unread: true }); msgSelect(null); }],
+    ];
+    if (room && _roomPub(room)) items.push([i18("room.copyLink", "Copy link"), () => {
+      const url = location.origin + "/messages#room=" + room.id;
+      try { navigator.clipboard.writeText(url); toast(i18("room.linkCopied", "Room link copied ✓"), "info", 3000); } catch (e) { uiAlert(url); }
+    }]);
+    if (room) items.push([i18("room.leave", "Leave room"), () => roomLeave(room.id).catch(() => {}), "danger-text"]);
+    const wrap = document.createElement("div"); wrap.className = "msg-menu-wrap";
+    const more = _msgHeadButton("⋯", null, "msg-more");
+    more.setAttribute("aria-haspopup", "menu"); more.setAttribute("aria-label", i18("msg.more", "More"));
+    const menu = document.createElement("div"); menu.className = "msg-menu hidden"; menu.setAttribute("role", "menu");
+    for (const [label, fn, cls] of items) {
+      const it = _msgHeadButton(label, () => { menu.classList.add("hidden"); fn(); }, cls);
+      it.setAttribute("role", "menuitem"); menu.append(it);
+    }
+    more.onclick = (e) => { e.stopPropagation(); menu.classList.toggle("hidden"); };
+    wrap.append(more, menu);
+    acts.append(wrap);
+  }
+  if (room && room.state === "invited") {
+    const inv = $("msgInvite"); inv.replaceChildren();
+    const p = document.createElement("p");
+    p.textContent = i18("room.invitedBy", "{who} invited you to “{n}”.", { who: _roomWho(room, room.invitedBy), n: room.name }) + (room.topic ? " " + room.topic : "");
+    const j = document.createElement("button"); j.className = "accent"; j.textContent = i18("room.join", "Join");
+    j.onclick = () => roomAccept(room.id, true).catch(() => {});
+    const d = document.createElement("button"); d.className = "ghost"; d.textContent = i18("room.decline", "Decline");
+    d.onclick = () => roomAccept(room.id, false).catch(() => {});
+    inv.append(p, j, d);
+  }
+  $("msgBody").placeholder = room ? i18("room.writePh", "Write to {n}…", { n: room.name }) : i18("msg.bodyPh", "Write a message…");
+  // the thread
+  threadEl.replaceChildren();
+  const items = room ? (room.messages || []) : conv ? conv.messages : [];
+  if (!items.length) {
+    const e = document.createElement("div"); e.className = "msgempty";
+    e.textContent = room ? (room.state === "removed" ? i18("room.youRemoved", "You were removed from this room") : i18("room.empty", "No messages yet — say hello."))
+      : state.msgComposeNew || !conv ? i18("msg.pick", "Select a conversation, or enter an alias/address above and send a message.") : "";
+    threadEl.append(e);
     return;
   }
-  threadEl.innerHTML = hist[peer].messages.map((msg) => {
-    const cls = msg.dir === "out" ? "msgbubble out" : "msgbubble in";
-    const status = _msgStatusLabel(msg);
-    return `<div class="${cls}"><div class="msgtext">${escapeHtml(msg.body)}</div>` +
-      `<div class="msgmeta small faint">${_msgTime(msg.ts)}${status ? " · " + escapeHtml(status) : ""}</div></div>`;
-  }).join("");
+  let day = "", prevFrom = null;
+  for (const msg of items) {
+    const d = new Date(msg.ts * 1000).toDateString();
+    if (d !== day) {
+      day = d; prevFrom = null;
+      const sep = document.createElement("div"); sep.className = "msg-day";
+      try { sep.textContent = new Date(msg.ts * 1000).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "short" }); } catch (e) { sep.textContent = d; }
+      threadEl.append(sep);
+    }
+    if (msg.sys) {
+      const s = document.createElement("div"); s.className = "msg-sys";
+      s.textContent = msg.sys === "join" ? i18("room.sysJoin", "{who} joined", { who: _roomWho(room, msg.from) })
+        : msg.sys === "leave" ? i18("room.sysLeave", "{who} left", { who: _roomWho(room, msg.from) })
+        : msg.sys === "added" ? i18("room.sysAdded", "{who} invited {list}", { who: _roomWho(room, msg.from), list: (msg.who || []).map((a) => _roomWho(room, a)).join(", ") })
+        : i18("room.sysMeta", "{who} changed the room's name or topic", { who: _roomWho(room, msg.from) });
+      threadEl.append(s); prevFrom = null;
+      continue;
+    }
+    const bub = document.createElement("div");
+    bub.className = "msgbubble " + (msg.dir === "out" ? "out" : "in");
+    if (room && msg.dir !== "out" && msg.from !== prevFrom) {
+      const who = document.createElement("div"); who.className = "msgwho"; who.style.setProperty("--h", _hue("dm:" + msg.from));
+      who.textContent = _roomWho(room, msg.from);
+      bub.append(who);
+    }
+    const t = document.createElement("div"); t.className = "msgtext"; t.textContent = msg.body;
+    const meta = document.createElement("div"); meta.className = "msgmeta small faint";
+    const st = _msgStatusLabel(msg).replace(/^·\s*/, "");    // the label carries its own "· " — never "· · sent"
+    meta.textContent = _msgTime(msg.ts) + (st ? " · " + st : "");
+    bub.append(t, meta);
+    threadEl.append(bub);
+    prevFrom = msg.from || null;
+  }
   threadEl.scrollTop = threadEl.scrollHeight;
 }
-function _msgTime(ts) { try { return new Date(ts * 1000).toLocaleString(); } catch { return ""; } }
+function _msgTime(ts) { try { return new Date(ts * 1000).toLocaleTimeString(document.documentElement.lang || undefined, { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } }
+
+// a link to a public room (Copy link): /messages#room=<id> opens Messages and joins it
+async function msgRoomFromHash() {
+  const mt = /[#&]room=([0-9a-f]{32})\b/.exec(location.hash || "");
+  if (!mt || !state.wallet) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  await loadMessaging();
+  showTab("messages");
+  const d = roomDirLoad()[mt[1]];
+  await roomJoinPublic(mt[1], d || null);
+  if (!d) { await roomBackfill([MSG.DIRECTORY_ROOM_ID]).catch(() => 0); const d2 = roomDirLoad()[mt[1]]; if (d2) { const rooms = roomsLoad(); if (rooms[mt[1]]) { rooms[mt[1]].name = d2.name; rooms[mt[1]].topic = d2.topic; rooms[mt[1]].by = d2.by; roomsSave(rooms); } renderMessages(); } }
+}
 
 /* ----------------------------------------------------------------------------------------------
  * Treasury Quorum tab (doc/treasury.md §3.3/§3.6): the treasury is spent ONLY when bonded stakers approve.
@@ -14313,6 +14891,9 @@ async function boot() {
   try { consumeInviteRequest() || renderInviteBanner(); } catch (e) { log("err", "Invite-link error: " + e.message); }
   // An invite link opened in a tab that already shows the wallet changes only the #fragment — no reload, no boot.
   window.addEventListener("hashchange", () => { try { consumeInviteRequest(); } catch (e) {} });
+  // a public room's link (/messages#room=<id>): open Messages and join it — at boot and when only the #fragment changes
+  msgRoomFromHash().catch(() => {});
+  window.addEventListener("hashchange", () => { msgRoomFromHash().catch(() => {}); });
 
   // initial connectivity + dashboard (startMining already kicks a poll when we auto-resumed)
   if (!resumedMining) pollOnce().catch(() => setConn(false));

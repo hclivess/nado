@@ -404,3 +404,59 @@ export function makePrekeyBundle(id, addr, ts) {
 export function messageId(env) {
   return b2hash([env.v, env.sender, env.public_key, env.tag, env.hdr, env.nonce, env.ct, env.ts, env.pow, env.sig]);
 }
+
+/* ==========================================================================================================
+ * v4 — ROOMS (doc/messaging.md §13). Public and private group chats on the SAME blind pool, with no node change:
+ * an envelope is still {v, sender, public_key, tag, hdr, nonce, ct, ts, pow, sig}, signed by its registered sender
+ * and PoW'd, and the node still cannot read it.
+ *
+ *   ROOM KEY K (32 bytes, hex). PUBLIC room: K = H(DOMAIN_ROOM_PUBLIC, roomId) — anyone holding the id (a link, the
+ *   directory) reads it; it is public by design. PRIVATE room: K is random, made by its creator and handed to each
+ *   member inside a ratchet DM (`room-invite`); removing a member is a NEW K (a new `epoch`) sent to everyone else,
+ *   so the removed member reads nothing after it. Members keep older epochs' keys to read the history they had.
+ *   From K: an AEAD key (blake2b-CTR + MAC, as v1/v2, with the room id as associated data) and a detection key.
+ *
+ *   TAG. A PUBLIC room's tag is constant (H(DOMAIN_ROOM_TAG, roomId)): its messages are public anyway, and a
+ *   constant tag lets a newcomer BACKFILL the room's history by scanning /tags alone, fetching only its bodies.
+ *   A PRIVATE room's tag is H_dk(nonce) — unlinkable, exactly like a ratchet message — so a node cannot even group
+ *   one private room's messages together (it still sees each envelope's sender, as for every message).
+ *   The DIRECTORY of public rooms is itself a public room with a well-known id (DIRECTORY_ROOM_ID).
+ * ======================================================================================================= */
+export const ROOM_V = 4;
+const DOMAIN_ROOM_PUBLIC = 'nado-room-public-v1', DOMAIN_ROOM_TAG = 'nado-room-tag-v1';
+export const DIRECTORY_ROOM_ID = b2hash(['nado-room-directory-v1'], 16);
+// the plaintext BYTES a room envelope holds under the node's 16 KiB cap (no ratchet header: only the signature, key and
+// AEAD around it). Bytes, not characters: a line of CJK or Arabic is 3 or 2 bytes a character.
+export function roomBudgetBytes() { return Math.floor((ENVELOPE_CAP - ENVELOPE_FIXED) / 2); }
+function rnd(n) { return bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(n))); }
+export function newRoomId() { return rnd(16); }
+export function newRoomKey() { return rnd(32); }
+export function roomPublicKey(roomId) { return b2hash([DOMAIN_ROOM_PUBLIC, roomId], 32); }
+export function roomPublicTag(roomId) { return b2hash([DOMAIN_ROOM_TAG, roomId], 16); }
+function roomKeys(keyHex) {
+  const k = hexToBytes(keyHex);
+  return { aead: keyed(L('nado-room-aead'), k, 32), dk: bytesToHex(keyed(L('nado-room-detect'), k, 32)) };
+}
+// Seal `plaintextObj` into room `roomId` under key `keyHex`; `pub` = a public room (constant tag).
+export function roomSeal(id, senderAddr, roomId, keyHex, pub, plaintextObj, ts) {
+  const ptBytes = _enc.encode(JSON.stringify(plaintextObj));
+  if (ptBytes.length > roomBudgetBytes()) throw new Error('message too long (' + ptBytes.length + ' > ' + roomBudgetBytes() + ' bytes)');
+  const { aead, dk } = roomKeys(keyHex);
+  const sealed = seal(aead, ptBytes, L('nado-room-ad:' + roomId));
+  const tag = pub ? roomPublicTag(roomId) : tagFor(dk, hexToBytes(sealed.nonce));
+  const env = { v: ROOM_V, sender: senderAddr, public_key: id.dsaPub, tag, hdr: '', nonce: sealed.nonce, ct: sealed.ct, ts, pow: '', sig: '' };
+  return finishEnvelope(id, env);
+}
+// Open `env` as a message of room `roomId` under `keyHex` (public or private). The plaintext must name the room it was
+// sealed for (the AEAD binds it too) and the envelope's sender must be the author it claims. Returns the object or null.
+export function roomOpen(roomId, keyHex, pub, env) {
+  if (!env || env.v !== ROOM_V) return null;
+  const { aead, dk } = roomKeys(keyHex);
+  let nonce; try { nonce = hexToBytes(env.nonce); } catch { return null; }
+  if (env.tag !== (pub ? roomPublicTag(roomId) : tagFor(dk, nonce))) return null;
+  const pt = open(aead, env.nonce, env.ct, L('nado-room-ad:' + roomId));
+  if (!pt) return null;
+  let obj; try { obj = JSON.parse(new TextDecoder().decode(pt)); } catch { return null; }
+  if (!obj || obj.room !== roomId || (obj.from && obj.from !== env.sender)) return null;
+  return obj;
+}
