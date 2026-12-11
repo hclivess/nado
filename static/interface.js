@@ -3917,10 +3917,23 @@ function btnMorph(b, st) {
   b.classList.remove("morph"); void b.offsetWidth; b.classList.add("morph");
   return was;
 }
-function setStartBtnMining() {
+function setStartBtnMining(rebuild) {
   const b = $("btnMine");
   b.disabled = false;
   b.classList.remove("danger", "quiet"); b.classList.add("primary", "collecting");
+  // ALREADY COLLECTING: KEEP THE NODES, change only the words (operator 2026-12-11: "the fluid animation gets stuck
+  // with every refresh, freezes for a bit"). pollOnce calls this on EVERY refresh (markMiningActive), and rebuilding the
+  // innerHTML each time threw the canvas away — a blank frame and a fresh backing store while the fluid redrew — and
+  // recreated the logo, its rings and the dots, restarting every one of their animations from zero. Only a language
+  // change rebuilds the button (`rebuild`, wireEvents); entering from another state builds it once.
+  if (!rebuild && b.dataset.st === "mining" && b.querySelector("canvas.col-fluid")) {
+    b.classList.remove("morph");                  // the same state re-applied replays nothing (btnMorph's rule)
+    b.setAttribute("aria-label", collectingAria());
+    const l = $("colLease");
+    if (l && l.textContent !== (state.leaseLine || "")) l.textContent = state.leaseLine || "";
+    if (!_fluid.raf) fluidStart(b);               // the loop ends off-screen or after a pause: make sure it runs
+    return;
+  }
   // entering from the full start gradient, the fluid starts full and settles to the lease's level: one continuous picture
   if (btnMorph(b, "mining") !== "mining") _fluid.level = 1;
   b.setAttribute("aria-label", collectingAria());
@@ -13998,7 +14011,7 @@ function wireEvents() {
   // re-render dynamic (JS-set) strings — badges, mining status — when the language changes
   window.addEventListener("nado-lang", () => {
     if (state.wallet) refreshDashboard().catch(() => {});
-    if (state.mining) setStartBtnMining();                     // re-apply the translated "Stop mining" label
+    if (state.mining) setStartBtnMining(true);                 // re-apply the translated labels (a full rebuild)
   });
 
   // --- full-wallet wiring ---

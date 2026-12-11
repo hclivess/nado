@@ -14,7 +14,11 @@
  *   - A RENEWAL (operator 2026-12-10: "renewal doesnt renew the liquid bar... and there is no refill animation either"):
  *     sent, the log says it is on its way (never "renewed" before the chain applies it), the button's line says
  *     "renewing" and a thread trickles in; landed, a stream pours in and the level rises to full, and only then is it
- *     "renewed ✓" — once; under reduced motion the new level is drawn at once.
+ *     "renewed ✓" — once; under reduced motion the new level is drawn at once;
+ *   - A REFRESH CHANGES NOTHING BUT THE WORDS (operator 2026-12-11: "the fluid animation gets stuck with every refresh,
+ *     freezes for a bit"): every poll re-applies the collecting state, and the button used to be rebuilt each time —
+ *     a new canvas (blank, re-allocated) and the logo's rings and dots restarted. Now the same canvas, logo and rings
+ *     stay, the fluid stays drawn and the clock line updates in place; a language change still rebuilds it.
  * SHOTS=<dir> saves fluid-full.png / fluid-half.png / fluid-low.png.
  * Run: node tests/test_the_collecting_button_holds_the_lease_as_a_fluid_that_lowers_as_it_runs_down.mjs
  */
@@ -198,6 +202,21 @@ try {
   check("...and only now does the log say renewed ✓ — once, not on the next poll; the button shows the new time left",
     land.logged === 1 && land.again === 1 && /⏳ 7d 0h/.test(land.line), JSON.stringify(land));
   await shot("fluid-refilled");
+
+  // A REFRESH (pollOnce -> markMiningActive -> setStartBtnMining, every few seconds) keeps every node
+  await evl(`at(${LEASE / 2})`); await sleep(3000);
+  const refresh = await evl(`(async () => { const b = $("btnMine"), c0 = b.querySelector("canvas.col-fluid"), ring0 = b.querySelector(".col-ring"), logo0 = b.querySelector(".col-logo");
+    const lv0 = await level(); let blank = 0;
+    for (let k = 0; k < 5; k++) { setStartBtnMining(); if (pixel(0.5, 0.9)[3] === 0) blank++; await new Promise((r) => requestAnimationFrame(r)); }
+    state.leaseLine = "⏳ 3d 12h · ≈ 18:12"; setStartBtnMining();
+    const same = b.querySelector("canvas.col-fluid") === c0 && b.querySelector(".col-ring") === ring0 && b.querySelector(".col-logo") === logo0;
+    const lv1 = await level(), line = $("colLease").textContent;
+    setStartBtnMining(true);
+    return { same, blank, lv0, lv1, line, rebuilt: b.querySelector("canvas.col-fluid") !== c0, loop: !!_fluid.raf }; })()`);
+  check("a refresh keeps the same canvas, logo and rings (no restarted animation), and the fluid never blanks",
+    refresh.same && refresh.blank === 0 && Math.abs(refresh.lv1 - 0.5) < 0.1, JSON.stringify(refresh));   // half a lease: half full (the surface ripples)
+  check("...the clock line updates in place; a language change still rebuilds the button, and the fluid keeps running",
+    refresh.line === "⏳ 3d 12h · ≈ 18:12" && refresh.rebuilt && refresh.loop, JSON.stringify(refresh));
 
   await evl(`clearCollecting($("btnMine")); $("btnMine").textContent = "Start collecting"`);
   check("not collecting, the time left is back on the notes' first line", await evl(`getComputedStyle($("leaseLeftRow")).display !== "none"`));
