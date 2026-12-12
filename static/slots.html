@@ -208,7 +208,7 @@
   </div>
 
   <!-- FAIRNESS -->
-  <div class="card">
+  <div class="card" data-fair="future,cover,noHouse">
     <h2 data-i18n="slots.fairTitle">How it's provably fair</h2>
     <p class="small dim" data-i18n-html="slots.fairBody">A spin that lands during epoch <span class="mono">E</span> is decided by <span class="mono">HASH(beacon(E+2) ‖ spinId)</span> — the chain's epoch beacon, mixed from the validators' reveals, which <b>doesn't exist yet</b> when you sign, so no single producer can steer it. Three stops (0–63) map to weighted reels, and the contract recomputes the exact same stops and pays the published paytable on-chain. Anyone can settle a spin for 18,000 blocks (your wins are auto-collected); a spin nobody settles in that window goes to the bank. The bank commits a full 150× cover for every open spin, so the machine can never welsh. No house — machines are owned and banked by players.</p>
   </div>

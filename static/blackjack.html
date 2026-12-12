@@ -207,7 +207,7 @@
     <div id="shareQRNote" class="hidden dim small mt" data-i18n="bj.qrNote">QR generator unavailable — copy the link above.</div>
   </div>
 
-  <div class="card-p">
+  <div class="card-p" data-fair="future,referee,autopay">
     <h2 data-i18n="bj.fairH">Provably fair — the dealer is an algorithm</h2>
     <p class="small dim" style="line-height:1.6" data-i18n-html="bj.fairText">
       Every deal, hit and stand binds its cards to a <b>future epoch beacon</b> — the chain's randomness, mixed from validator reveals every 60 blocks, which does not exist yet when you act: <span class="mono">card = HASH(beacon(E) ‖ hand ‖ n) mod 52</span>, so a card lands one to two epochs (60–120 blocks) after you act. The dealer's hole card and hits are bound <b>only after you stand</b>. Nobody — you, the bank or a block producer — can peek, stack the deck, or grind the result. The dealer must stand on 17 — a fixed strategy enforced by the contract, which also stores every card on-chain and pays wins (2×), pushes (refund) and naturals (5:2). Cards draw from an infinite shoe (each card independent), the one provably fair way to deal without a dealer. <b>Finish each hand within 18,000 blocks (~1.5 days) of your last move:</b> anyone can land your cards until then (this page does it for you while open); a hand left unfinished after that goes to the bank. Hands bound before the beacon upgrade keep drawing from block hashes.

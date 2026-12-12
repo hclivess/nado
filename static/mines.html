@@ -229,7 +229,7 @@
     <div id="shareQRNote" class="hidden dim small mt" data-i18n="mines.qrNote">QR generator unavailable — copy the link above.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-fair="future,recompute,autopay">
     <h2 data-i18n="mines.fairH">Provably fair — no hidden minefield</h2>
     <p class="small dim" style="line-height:1.6" data-i18n-html="mines.fairText">
       There is no server holding a secret mine layout that could be rigged. When you reveal tiles, the round binds to the <b>epoch beacon</b> of an epoch that has not started yet (an epoch is 60 blocks, so a reveal resolves within about two epochs); each tile's draw is <span class="mono">HASH(beacon(E) ‖ seat ‖ n) mod tilesLeft</span> — a mine iff it falls below your mine count. That beacon does not exist yet when you commit, so <b>nobody — not you, not the bank, not a block producer — can know or steer the result</b>. Every safe tile multiplies your payout by <span class="mono">tilesLeft·99 / ((tilesLeft−mines)·100)</span> — the exact fair odds with a flat 1% edge — and the contract enforces the math and pays your cash-out automatically. A game left idle for 18,000 blocks can be closed by anyone and its stake goes to the bank, so cash out or resolve before then.

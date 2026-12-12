@@ -235,7 +235,7 @@
     <div id="shareQRNote" class="hidden dim small mt" data-i18n="poker.qrUnavailable">QR generator unavailable — copy the link above.</div>
   </div>
 
-  <div class="card-box">
+  <div class="card-box" data-fair="private,future,recompute">
     <h2 data-i18n="poker.howTitle">How a hand works · provably fair</h2>
     <p class="small dim" style="line-height:1.6" data-i18n-html="poker.howBody">
       <b>Sit down:</b> everyone antes; your browser generates a secret and commits <span class="mono">HASH(secret)</span> on-chain — your hole cards are derived from that secret + a future epoch beacon, so only you can see them and nobody can fake them later.

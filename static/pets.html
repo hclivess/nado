@@ -594,7 +594,7 @@
   </div>
 
   <!-- HOW IT WORKS -->
-  <div class="card">
+  <div class="card" data-fair="future,commit,burn">
     <h2 data-i18n="pets.fairHead">How it's provably fair</h2>
     <p class="small dim" data-i18n-html="pets.fairNote">A pet's <b>gene</b> is <span class="mono">HASH(blockhash(b) ‖ blockhash(b+1) ‖ petId)</span> where block <span class="mono">b</span> is minted <i>after</i> you sign — nobody (including us) can pick or predict it. The gene fixes the animal (<span class="mono">gene % 100</span> picks one of the 100 species), its rarity tier, coat and all 10 base stats forever. Training binds to future block hashes the same way. Battles are decided by <b>both owners' committed secrets</b> (each commits HASH(secret) before seeing the other's; a side that doesn't reveal in time forfeits), and gear finds and re-rolls by an <b>epoch beacon that doesn't exist yet</b> when you collect or pay; the contract recomputes every roll on-chain, so the result you see is the result everyone's node computes. Adoption, food and training fees are <b>burned</b> — paid to a dead key no wallet can ever control — so playing shrinks the supply; there is no house wallet. Ownership is a plain on-chain record: transfer it and the pet is theirs, key and kibble.</p>
   </div>

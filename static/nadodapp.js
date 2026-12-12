@@ -127,6 +127,20 @@ function _stripEmoji(el) {
   for (let n = w.nextNode(); n; n = w.nextNode()) if (_EMO.test(n.nodeValue)) { _EMO.lastIndex = 0; n.nodeValue = n.nodeValue.replace(_EMO, ""); }
   _EMO.lastIndex = 0;
 }
+// The facts a fairness card may state (data-fair), each a few words: the page names only those true of its game.
+const FAIR_FACTS = {
+  future: ["⏳", "fairFuture", "Decided by a block that doesn't exist yet"],
+  recompute: ["🔁", "fairRecompute", "Every node recomputes the result"],
+  referee: ["⚖️", "fairReferee", "The contract referees every move"],
+  commit: ["🔒", "fairCommit", "Each side commits before seeing the other"],
+  noHouse: ["🏦", "fairNoHouse", "No house — players bank it"],
+  cover: ["🛡️", "fairCover", "Every win is covered up front"],
+  autopay: ["⚡", "fairAutopay", "Wins pay out automatically"],
+  stall: ["⏱️", "fairStall", "Stalling never wins — it refunds"],
+  burn: ["🔥", "fairBurn", "Fees are burned — no house wallet"],
+  private: ["🙈", "fairPrivate", "Your secret never leaves your browser"],
+  pool: ["🤝", "fairPool", "Winners split the whole pool"],
+};
 let _polishCssOn = false;
 export function polishPage() {
   if (typeof document === "undefined") return;
@@ -137,7 +151,11 @@ export function polishPage() {
       + "details.more summary::-webkit-details-marker{display:none}details.more summary::after{content:' ›';color:var(--faint,#5d6b7a)}details.more[open] summary::after{content:' ‹'}"
       + "details.more>div{margin-top:6px;color:var(--dim,#93a1b0);font-size:12.5px}"
       + "#walletcard:not(.signed) .needsig{display:none}"
-      + ":is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2,#00c9a7);outline-offset:2px}";
+      + ":is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2,#00c9a7);outline-offset:2px}"
+      + ".fair-facts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:7px}"
+      + ".fair-facts li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--txt,#e6edf3)}"
+      + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;background:rgba(var(--accent-rgb,0,173,147),.14)}"
+      + "[data-fair] details.more{margin-top:4px}";
     document.head.appendChild(st);
   }
   try {
@@ -165,6 +183,29 @@ export function polishPage() {
         } else sub.append(rest);
       }
     }
+    // FAIRNESS IN THREE LINES (operator 2026-12-12: "nobody is interested in these walls of text: How it's provably
+    // fair"). A card marked data-fair="future,cover,noHouse" says those facts as short lines with an icon each, and its
+    // technical paragraph — the formula, the windows, the edge cases — folds under "The details ›" for whoever wants it.
+    // Re-run on every language apply (i18n rewrites the paragraph in place, which stays inside the fold).
+    document.querySelectorAll("[data-fair]").forEach((card) => {
+      const h = card.querySelector(":scope > h2"); if (!h) return;
+      let ul = card.querySelector(":scope > .fair-facts");
+      if (!ul) { ul = document.createElement("ul"); ul.className = "fair-facts"; h.after(ul); }
+      ul.replaceChildren(...card.dataset.fair.split(",").map((k) => FAIR_FACTS[k.trim()]).filter(Boolean).map(([ic, key, en]) => {
+        const li = document.createElement("li"), i = document.createElement("span"), t = document.createElement("span");
+        i.className = "ic"; i.setAttribute("aria-hidden", "true"); i.textContent = ic; t.textContent = _t(key, en);
+        li.append(i, t); return li;
+      }));
+      let fold = card.querySelector(":scope > details.more");
+      if (!fold) {
+        fold = document.createElement("details"); fold.className = "more";
+        fold.innerHTML = "<summary></summary><div></div>";
+        const rest = [...card.children].filter((c) => c !== h && c !== ul);
+        fold.lastChild.append(...rest);
+        ul.after(fold);
+      }
+      fold.firstChild.textContent = _t("fairMore", "The details");
+    });
     // glyphs out of chrome text
     document.querySelectorAll(".hub, #walletcard .k, .card h2, #modeBar, .seg button, #walletcard button").forEach(_stripEmoji);
     // the wallet card: rows that only mean something once signed in
