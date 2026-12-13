@@ -3259,6 +3259,80 @@ async def treasury_history_report(request):
     return _resp(await asyncio.to_thread(treasury_history.report, limit))
 
 
+# ONE MCP FOR THE WHOLE OF NADO (#229; ops/mcp_api.py, doc/mcp.md). POST /mcp: JSON-RPC 2.0, Streamable HTTP with JSON
+# responses, no session — read-only. Every tool reads a public endpoint over loopback with the caller's IP forwarded
+# (X-Forwarded-For), so each caller meets the endpoint's own per-IP limit and a forwarded request is never "local"
+# (_is_local_request). GET /mcp says how to connect. INVARIANT: no tool here may write, sign, or read private data.
+_MCP_POST_MAX = 65_536
+
+
+def _mcp_ctx(client_ip):
+    import urllib.parse as _up
+    import urllib.request as _ur
+    from ops import mcp_api
+    hdr = {"X-Forwarded-For": client_ip or "unknown", "Accept": "application/json", "User-Agent": "nado-mcp"}
+    bases = {"node": f"http://127.0.0.1:{get_port()}", "exec": f"http://127.0.0.1:{_EXEC_PORT}",   # the exec node this node already talks to (_EXEC_PORT)
+             "posts": "http://127.0.0.1:9178"}
+
+    def get(path, params=None, base="node"):
+        q = {k: v for k, v in (params or {}).items() if v is not None}
+        url = bases[base] + path + ("?" + _up.urlencode(q) if q else "")
+        with _ur.urlopen(_ur.Request(url, headers=hdr), timeout=15) as r:  # nosec B310 # loopback to this node's own services
+            return json.loads(r.read().decode())
+
+    def post(path, body, base="exec"):
+        req = _ur.Request(bases[base] + path, data=json.dumps(body).encode(), headers=dict(hdr, **{"Content-Type": "application/json"}))
+        with _ur.urlopen(req, timeout=15) as r:  # nosec B310 # loopback to this node's own exec node
+            return json.loads(r.read().decode())
+
+    def ext(url):
+        with _ur.urlopen(_ur.Request(url, headers={"User-Agent": "nado-mcp", "Accept": "application/vnd.github+json"}), timeout=8) as r:  # nosec B310 # fixed https://api.github.com read
+            return json.loads(r.read().decode())
+
+    def read_js(name):
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", name + ".js"), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return None
+    return {"get": get, "post": post, "ext": ext, "games": lambda: mcp_api.apps_from(read_js)}
+
+
+async def mcp_endpoint(request):
+    """POST /mcp (JSON-RPC) and GET /mcp (how to connect). See _mcp_ctx above and ops/mcp_api.py."""
+    cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Mcp-Session-Id, MCP-Protocol-Version"}
+    if request.method == "OPTIONS":
+        return web.Response(status=204, headers=dict(cors, **{"Access-Control-Allow-Methods": "POST, GET, OPTIONS"}))
+    if request.method == "GET":
+        return web.json_response({"mcp": "POST JSON-RPC 2.0 here (Streamable HTTP, JSON responses, no session). Read-only: the "
+                                  "whole of NADO — chain, accounts, aliases, staking, treasury, stats, contracts, tokens, games, "
+                                  "the DEX, invite & earn, and improvement proposals.",
+                                  "connect": "claude mcp add --transport http nado https://get.nadochain.com/mcp",
+                                  "docs": "https://get.nadochain.com/static/api.html"}, status=405, headers=dict(cors, Allow="POST"))
+    if _rate_limited(request, 120):
+        return web.json_response({"jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "rate limited — slow down"}},
+                                 status=429, headers=cors)
+    body = await request.read()
+    if len(body) > _MCP_POST_MAX:
+        return web.json_response({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "request too large"}}, status=413, headers=cors)
+    try:
+        msg = json.loads(body.decode() or "null")
+    except Exception:
+        return web.json_response({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}, status=400, headers=cors)
+    from ops import mcp_api
+    ctx = _mcp_ctx(_ip(request))
+
+    def _work():
+        if isinstance(msg, list):
+            outs = [mcp_api.handle(m, ctx) for m in msg[:20]]
+            return [o for o in outs if o is not None]
+        return mcp_api.handle(msg, ctx)
+    out = await asyncio.to_thread(_work)
+    if out is None or out == []:
+        return web.Response(status=202, headers=cors)
+    return web.json_response(out, headers=cors, dumps=lambda o: json.dumps(o, ensure_ascii=False))
+
+
 async def daily_stats_report(request):
     """GET /daily_stats?days=: per-UTC-day network telemetry sampled by this node (ops/daily_stats.py):
     transactions + fees per day from the block walk, daily-peak peers/miners/mempool gauges. Node-local
@@ -3541,6 +3615,7 @@ async def make_app(port):
         web.get("/invariants", invariants_report),
         web.get("/rollback_stats", rollback_stats_report),
         web.get("/daily_stats", daily_stats_report),
+        web.post("/mcp", mcp_endpoint), web.get("/mcp", mcp_endpoint), web.options("/mcp", mcp_endpoint),   # #229: one MCP for NADO
         web.get("/treasury_history", treasury_history_report),
         web.get("/state_health", state_health),
         web.get("/update", update_node),

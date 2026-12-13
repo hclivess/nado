@@ -76,6 +76,7 @@ const S = `(() => { const c = (b) => getComputedStyle(b).backgroundColor;
 const GREEN = "rgb(22, 163, 74)", RED = "rgb(220, 38, 38)";
 try {
   let v; for (let i = 0; i < 30 && !v; i++) { await sleep(500); try { v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch {} }
+  if (!v || typeof WebSocket === "undefined") { console.log("SKIP  no browser served CDP, or no WebSocket in this node (a CI runner without a working Chromium)"); throw "skip"; }
   ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r));
   ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
   const t = await send("Target.createTarget", { url: "about:blank" }, undefined);
@@ -96,7 +97,7 @@ try {
     d.side.join() === "Buy NADO*,Sell NADO" && d.kind === "2" && d.post === "Post buy order" && d.postBg === GREEN && d.to === "otcPostCard" && d.focus === "otcNado", JSON.stringify(d));
   const e = await evl(`(async () => { $("otcBook").innerHTML = '<button class="bs-row sell">Sell 5 NADO…</button>'; $("mktSell").click(); await new Promise((r) => setTimeout(r, 450)); return ${S}; })()`);
   check("...and with a row to sell into, Sell goes to the book", e.kind === "1" && e.post === "Post sell order" && e.to === "otcBookCard", JSON.stringify(e));
-} catch (err) { fails++; console.log("FAIL  harness: " + (err.message || err)); }
+} catch (err) { if (err === "skip") {} else fails++; if (err !== "skip") console.log("FAIL  harness: " + (err.message || err)); }
 finally { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} server.close(); await sleep(300); rmSync(PROFILE, { recursive: true, force: true }); }
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

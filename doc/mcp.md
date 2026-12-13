@@ -1,0 +1,93 @@
+# One MCP for the whole of NADO
+
+`POST https://get.nadochain.com/mcp` — every node serves it (`nado.py` `mcp_endpoint`, catalogue in `ops/mcp_api.py`).
+Issue #229: the operator chose **one MCP for everything**, and asked that it make **improvement proposals** easy.
+The page people find from every app's header is [`static/api.html`](../static/api.html)
+(`https://get.nadochain.com/static/api.html`, an anchor per app).
+
+```bash
+claude mcp add --transport http nado https://get.nadochain.com/mcp
+```
+
+Other clients: `{ "mcpServers": { "nado": { "type": "http", "url": "https://get.nadochain.com/mcp" } } }`.
+
+## Protocol
+
+JSON-RPC 2.0 over Streamable HTTP with JSON responses and no session, protocol `2025-06-18` — the same shape as the
+DEX's endpoint (`execnode/otc_api.py`). `initialize`, `ping`, `tools/list`, `tools/call`; a notification (no `id`) gets
+`202`. A batch is at most 20 messages, a body at most 64 KiB, 120 requests a minute per IP. `GET /mcp` answers how to
+connect (405 with the instructions).
+
+## What it is, and what it never is
+
+* **Read-only.** Every tool is a GET of a public endpoint the node, the exec node or the posts server already serves,
+  made over loopback with the caller's IP in `X-Forwarded-For` — so the answer is what the public API returns, each
+  caller meets each route's own per-IP limit, and a forwarded request is never "local" (`_is_local_request`).
+* **Nothing private**: no messaging pool, no peer IPs, no admin, update or attestation routes. Reads that could be
+  unbounded are bounded here (a required address or id, row caps, answers cut at 60,000 characters).
+* **Nothing signs or moves funds.** To act with a key, use the DEX's local MCP (`static/nadodex-mcp.mjs`), which signs
+  with the bot's OWN key on its own machine — never a wallet's key ([dex-api.md](dex-api.md)).
+* The DEX's own `dex_*` tools are listed and answered here too (proxied to `/exec/otc/mcp`).
+
+## Improvement proposals
+
+`nado_propose` never posts: it returns `submit_url`, a link that opens a GitHub issue on `hclivess/nado` filled in
+from the proposal — template [`.github/ISSUE_TEMPLATE/proposal.md`](../.github/ISSUE_TEMPLATE/proposal.md), label
+`proposal`, title `[Proposal] …`, sections Summary / Motivation / Proposal / Alternatives — for a **person** to read and
+submit. No server token, nothing an agent can spam. The template carries the label (a `labels=` in a link is dropped for
+non-maintainers); the title prefix finds a proposal even if a label is lost. `nado_proposals` lists them (by label and
+by title, cached 10 minutes); `nado_proposal_template` says how to write a good one.
+
+## Tools
+
+| Tool | What it reads |
+|---|---|
+| `nado_status` | The node's view of the chain now: tip height and hash, finalized height, chain id, version, peers. |
+| `nado_latest_block` | The newest block (header and transactions). |
+| `nado_block` | One block, by height (number) or by hash. |
+| `nado_transaction` | One transaction by its txid. |
+| `nado_supply` | NADO's supply now: produced, fees burned, treasury, total and circulating (readable NADO). |
+| `nado_fee` | The recommended transaction fee now (raw units; 1 NADO = 10^10). |
+| `nado_protocol` | The protocol's public constants (block time, epoch, lease lengths, fees, gates...). |
+| `nado_account` | An account: balance, bonded stake, registration, fidelity, device binding, messaging key. |
+| `nado_account_transactions` | An address's transactions, newest first (at most `limit`, default 50; from the last `blocks` blocks, default 20,000). |
+| `nado_resolve_alias` | Who owns an alias (and its sale price if it is listed). |
+| `nado_aliases_of` | The aliases an address owns. |
+| `nado_alias_market` | Aliases for sale, with their prices. |
+| `nado_search` | Search aliases and addresses by prefix — the explorer's suggestions. |
+| `nado_rich_list` | The richest accounts (top n, at most 100). |
+| `nado_wealth` | How NADO is spread across wallets: count, buckets by holdings, concentration. |
+| `nado_mining_status` | An address's collecting status: lane, presence, odds, expected time between wins. |
+| `nado_mining_history` | What an address earned per day (open lane, savings, dividend), up to `days`. |
+| `nado_unbond` | An address's pending savings withdrawal, if any. |
+| `nado_devices` | What collectors run on: device bindings by class (live and all-time). |
+| `nado_duty_committee` | The duty committee of an epoch (who attests, commits and reveals). |
+| `nado_treasury` | The treasury: balance, open spend proposals and their votes. |
+| `nado_treasury_history` | Treasury payouts that were executed (newest first, at most 100). |
+| `nado_daily_stats` | Per-day network telemetry over the last `days` (up to 400): transactions by type, fees, collectors, peers, consensus health, supply, wallets, identities. |
+| `nado_invariants` | The chain's conservation checks (supply, escrows) as the node last measured them. |
+| `nado_invite` | One funded invite (sticker) by id. |
+| `nado_invites_of` | The invites an address made. |
+| `nado_referrals` | An address's referral tree: who it brought in and its share. |
+| `nado_invite_earn` | Invite & earn: the faucet's rewards and this week's (or all-time) leaderboard. |
+| `nado_exec_status` | The execution layer now: its cursor (the L1 height it has applied) and contract count. |
+| `nado_apps` | NADO's apps and games: name, what it is, its page and its contract id (use the cid with nado_contract / nado_contract_view). |
+| `nado_contracts` | Contracts on the execution layer (at most 100), optionally by deployer. |
+| `nado_contract` | A contract's code summary and decoded storage (cut to 60,000 characters). Game state lives here. |
+| `nado_contract_view` | Call a contract's read-only view method (e.g. bet's claimable_of with an address). |
+| `nado_assets` | Tokens on NADO — the ones an address issued or holds. |
+| `nado_asset` | One token: name, symbol, supply, mintable — and one holder's balance if `holder` is given (else the 50 largest holders). |
+| `nado_asset_history` | A token's transfers, newest first (at most 200). |
+| `nado_dividend` | An address's presence dividend: accrued and pending claims. |
+| `nado_withdrawals` | An address's withdrawals from the execution layer to the main chain. |
+| `nado_price` | What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market). |
+| `nado_proposals` | Improvement proposals for NADO (GitHub issues labelled 'proposal'): open by default, or all. |
+| `nado_proposal_template` | How to write a good improvement proposal for NADO, and the sections it needs. |
+| `nado_propose` | Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a GitHub issue for a person to review and submit. Nothing is posted by this tool. |
+
+…plus the DEX's `dex_*` tools ([dex-api.md](dex-api.md)).
+
+`nado_apps` reads each game's contract id from the game's own page script (`const CID = "…"` in `static/<game>.js`) —
+the constant the page uses and a redeploy rewires — so the MCP and the page cannot disagree.
+
+Test: `tests/test_one_mcp_reads_the_whole_of_nado_and_drafts_proposals.py`.

@@ -9,6 +9,8 @@ NADO runs **two HTTP services**:
 
 Both speak JSON over HTTP. All state-changing actions go through **one** endpoint — `POST /submit_transaction` on the L1 node — as a signed transaction; the execution layer only ever *reads* the ordered L1 stream, so exec-layer actions are L1 transactions too (a `blob` tx, or a recipient-typed tx). The exec node's endpoints are all **reads** except the DA `POST`s (`/da/publish`, `/da/accept`, `/da/announce`) and `POST /exec/verify_call` (checks a proven call without executing it). There is no delegated prover: it took a spending key over HTTP and was removed (security review 2026-09-23, Z7); the wallet proves on the device.
 
+**For an AI agent:** one read-only MCP server covers all of this — `POST /mcp`, see [mcp.md](mcp.md); the page is `https://get.nadochain.com/static/api.html`.
+
 Signing is ML-DSA-44 over `create_txid(body)` (blake2b of the canonical body minus `public_key`). A browser-ready, node-identical implementation is `static/nadotx.js` (`buildBlobTx`, `finalizeTx`, `canonicalize`, `blake2bHash`).
 
 ---

@@ -44,6 +44,7 @@ const evl = async (e) => { const r = await send("Runtime.evaluate", { expression
 const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + d + "]")); if (!ok) fails++; };
 try {
   let v; for (let i = 0; i < 30 && !v; i++) { await sleep(500); try { v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch {} }
+  if (!v || typeof WebSocket === "undefined") { console.log("SKIP  no browser served CDP, or no WebSocket in this node (a CI runner without a working Chromium)"); throw "skip"; }
   ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r));
   ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
   const t = await send("Target.createTarget", { url: "about:blank" }, undefined);
@@ -79,7 +80,7 @@ try {
   check("a relay with no DEX history says so", /no DEX trade history/.test(nohist.s), JSON.stringify(nohist));
   const empty = await evl(`(async () => { await T.renderLongTerm([{ date: "2026-12-13", supply: null, accounts: null, identities: null }]); return $("walletsLTSub").textContent; })()`);
   check("a series never measured says it fills from today, not '0'", /measured from today on/.test(empty), empty);
-} catch (e) { fails++; console.log("FAIL  harness: " + (e.message || e)); }
+} catch (e) { if (e === "skip") {} else fails++; if (e !== "skip") console.log("FAIL  harness: " + (e.message || e)); }
 finally { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} server.close(); await sleep(300); rmSync(PROFILE, { recursive: true, force: true }); }
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

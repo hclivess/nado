@@ -299,7 +299,8 @@
   "alias.needIdentity": "Only a registered identity can claim a new name — register this device first (Mine tab).",
   "lease.landingShort": "renewing — lands in about {t}",
   "wallet.buyNado": "Buy NADO",
-  "wallet.sellNado": "Sell NADO"
+  "wallet.sellNado": "Sell NADO",
+  "wallet.apiFoot": "API · MCP for developers and AI agents"
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -601,7 +602,8 @@
   "alias.needIdentity": "Nové jméno může získat jen registrovaná identita — nejdřív zaregistrujte toto zařízení (karta Těžba).",
   "lease.landingShort": "obnovuje se — dorazí asi za {t}",
   "wallet.buyNado": "Koupit NADO",
-  "wallet.sellNado": "Prodat NADO"
+  "wallet.sellNado": "Prodat NADO",
+  "wallet.apiFoot": "API · MCP pro vývojáře a AI agenty"
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -903,7 +905,8 @@
   "alias.needIdentity": "Solo una identidad registrada puede reclamar un nombre nuevo: registra primero este dispositivo (pestaña Minar).",
   "lease.landingShort": "renovando: llega en unos {t}",
   "wallet.buyNado": "Comprar NADO",
-  "wallet.sellNado": "Vender NADO"
+  "wallet.sellNado": "Vender NADO",
+  "wallet.apiFoot": "API · MCP para desarrolladores y agentes de IA"
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1205,7 +1208,8 @@
   "alias.needIdentity": "Só uma identidade registrada pode reivindicar um nome novo — registre este dispositivo primeiro (aba Minerar).",
   "lease.landingShort": "renovando — chega em cerca de {t}",
   "wallet.buyNado": "Comprar NADO",
-  "wallet.sellNado": "Vender NADO"
+  "wallet.sellNado": "Vender NADO",
+  "wallet.apiFoot": "API · MCP para desenvolvedores e agentes de IA"
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1507,7 +1511,8 @@
   "alias.needIdentity": "Seule une identité enregistrée peut réserver un nouveau nom — enregistrez d'abord cet appareil (onglet Miner).",
   "lease.landingShort": "renouvellement — arrive dans environ {t}",
   "wallet.buyNado": "Acheter des NADO",
-  "wallet.sellNado": "Vendre des NADO"
+  "wallet.sellNado": "Vendre des NADO",
+  "wallet.apiFoot": "API · MCP pour les développeurs et les agents d’IA"
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1809,7 +1814,8 @@
   "alias.needIdentity": "Nur eine registrierte Identität kann einen neuen Namen beanspruchen — registriere zuerst dieses Gerät (Tab Minen).",
   "lease.landingShort": "wird erneuert — kommt in etwa {t} an",
   "wallet.buyNado": "NADO kaufen",
-  "wallet.sellNado": "NADO verkaufen"
+  "wallet.sellNado": "NADO verkaufen",
+  "wallet.apiFoot": "API · MCP für Entwickler und KI-Agenten"
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2111,7 +2117,8 @@
   "alias.needIdentity": "Solo un'identità registrata può rivendicare un nuovo nome: registra prima questo dispositivo (scheda Mina).",
   "lease.landingShort": "rinnovo in corso — arriva tra circa {t}",
   "wallet.buyNado": "Compra NADO",
-  "wallet.sellNado": "Vendi NADO"
+  "wallet.sellNado": "Vendi NADO",
+  "wallet.apiFoot": "API · MCP per sviluppatori e agenti IA"
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2413,7 +2420,8 @@
   "alias.needIdentity": "Новое имя может получить только зарегистрированная личность — сначала зарегистрируйте это устройство (вкладка «Майнинг»).",
   "lease.landingShort": "продление — придёт примерно через {t}",
   "wallet.buyNado": "Купить NADO",
-  "wallet.sellNado": "Продать NADO"
+  "wallet.sellNado": "Продать NADO",
+  "wallet.apiFoot": "API · MCP для разработчиков и ИИ-агентов"
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2715,7 +2723,8 @@
   "alias.needIdentity": "只有已注册的身份才能申领新名称——请先注册此设备（“挖矿”标签）。",
   "lease.landingShort": "续期中——约 {t} 后上链",
   "wallet.buyNado": "买入 NADO",
-  "wallet.sellNado": "卖出 NADO"
+  "wallet.sellNado": "卖出 NADO",
+  "wallet.apiFoot": "面向开发者和 AI 智能体的 API · MCP"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3017,7 +3026,8 @@
   "alias.needIdentity": "新しい名前を取得できるのは登録済みの ID だけです。先にこのデバイスを登録してください（「マイニング」タブ）。",
   "lease.landingShort": "更新中 — 約 {t} で反映",
   "wallet.buyNado": "NADO を買う",
-  "wallet.sellNado": "NADO を売る"
+  "wallet.sellNado": "NADO を売る",
+  "wallet.apiFoot": "開発者と AI エージェント向け API · MCP"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3319,7 +3329,8 @@
   "alias.needIdentity": "새 이름은 등록된 신원만 받을 수 있습니다. 먼저 이 기기를 등록하세요(채굴 탭).",
   "lease.landingShort": "갱신 중 — 약 {t} 후 반영",
   "wallet.buyNado": "NADO 구매",
-  "wallet.sellNado": "NADO 판매"
+  "wallet.sellNado": "NADO 판매",
+  "wallet.apiFoot": "개발자와 AI 에이전트를 위한 API · MCP"
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3621,7 +3632,8 @@
   "alias.needIdentity": "لا يمكن حجز اسم جديد إلا لهوية مسجّلة — سجّل هذا الجهاز أولًا (تبويب التعدين).",
   "lease.landingShort": "يجري التجديد — يصل بعد نحو {t}",
   "wallet.buyNado": "شراء NADO",
-  "wallet.sellNado": "بيع NADO"
+  "wallet.sellNado": "بيع NADO",
+  "wallet.apiFoot": "API · MCP للمطورين ووكلاء الذكاء الاصطناعي"
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -3923,7 +3935,8 @@
   "alias.needIdentity": "नया नाम केवल पंजीकृत पहचान ले सकती है — पहले इस डिवाइस को पंजीकृत करें (माइन टैब)।",
   "lease.landingShort": "नवीनीकरण जारी — लगभग {t} में",
   "wallet.buyNado": "NADO ख़रीदें",
-  "wallet.sellNado": "NADO बेचें"
+  "wallet.sellNado": "NADO बेचें",
+  "wallet.apiFoot": "डेवलपर और AI एजेंट के लिए API · MCP"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4225,7 +4238,8 @@
   "alias.needIdentity": "Yeni bir isim yalnızca kayıtlı bir kimlik alabilir — önce bu cihazı kaydedin (Madencilik sekmesi).",
   "lease.landingShort": "yenileniyor — yaklaşık {t} içinde",
   "wallet.buyNado": "NADO al",
-  "wallet.sellNado": "NADO sat"
+  "wallet.sellNado": "NADO sat",
+  "wallet.apiFoot": "Geliştiriciler ve yapay zekâ ajanları için API · MCP"
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4527,7 +4541,8 @@
   "alias.needIdentity": "Hanya identitas terdaftar yang bisa mengklaim nama baru — daftarkan perangkat ini dulu (tab Menambang).",
   "lease.landingShort": "memperpanjang — masuk dalam sekitar {t}",
   "wallet.buyNado": "Beli NADO",
-  "wallet.sellNado": "Jual NADO"
+  "wallet.sellNado": "Jual NADO",
+  "wallet.apiFoot": "API · MCP untuk pengembang dan agen AI"
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -4829,7 +4844,8 @@
   "alias.needIdentity": "Chỉ danh tính đã đăng ký mới có thể nhận tên mới — hãy đăng ký thiết bị này trước (thẻ Đào).",
   "lease.landingShort": "đang gia hạn — ghi nhận sau khoảng {t}",
   "wallet.buyNado": "Mua NADO",
-  "wallet.sellNado": "Bán NADO"
+  "wallet.sellNado": "Bán NADO",
+  "wallet.apiFoot": "API · MCP cho nhà phát triển và tác tử AI"
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5131,6 +5147,7 @@
   "alias.needIdentity": "Nową nazwę może zająć tylko zarejestrowana tożsamość — najpierw zarejestruj to urządzenie (karta Kop).",
   "lease.landingShort": "odnawianie — dotrze za około {t}",
   "wallet.buyNado": "Kup NADO",
-  "wallet.sellNado": "Sprzedaj NADO"
+  "wallet.sellNado": "Sprzedaj NADO",
+  "wallet.apiFoot": "API · MCP dla programistów i agentów AI"
  }
 }

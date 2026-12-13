@@ -1,5 +1,6 @@
 {
 "ar": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "تم وضع الرهان — جارٍ التأكيد…",
 "sdk.boughtOk": "✓ تم شراء الرقائق — تم تحديث رصيدك القابل للعب.",
 "sdk.buyIn": "شراء",
@@ -172,6 +173,7 @@
 "sdk.withdrawShort": "لديك {bal} NADO فقط في طبقة التنفيذ."
 },
 "cs": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Sázka podána — potvrzuje se…",
 "sdk.boughtOk": "✓ Tokeny koupeny — hratelný zůstatek je aktualizován.",
 "sdk.buyIn": "Nakoupit",
@@ -344,6 +346,7 @@
 "sdk.withdrawShort": "Ve výkonné vrstvě máte jen {bal} NADO."
 },
 "de": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Wette platziert — wird bestätigt…",
 "sdk.boughtOk": "✓ Token gekauft — dein spielbares Guthaben ist aktualisiert.",
 "sdk.buyIn": "Einkaufen",
@@ -516,6 +519,7 @@
 "sdk.withdrawShort": "Du hast nur {bal} NADO in der Ausführungsebene."
 },
 "en": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Bet placed — confirming…",
 "sdk.boughtOk": "✓ Tokens bought — your playable balance is updated.",
 "sdk.buyIn": "Buy in",
@@ -688,6 +692,7 @@
 "sdk.withdrawShort": "You only have {bal} NADO in the exec layer."
 },
 "es": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Apuesta realizada — confirmando…",
 "sdk.boughtOk": "✓ Fichas compradas — tu saldo jugable está actualizado.",
 "sdk.buyIn": "Comprar",
@@ -860,6 +865,7 @@
 "sdk.withdrawShort": "Solo tienes {bal} NADO en la capa de ejecución."
 },
 "fr": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Pari placé — confirmation…",
 "sdk.boughtOk": "✓ Jetons achetés — votre solde jouable est à jour.",
 "sdk.buyIn": "Acheter",
@@ -1032,6 +1038,7 @@
 "sdk.withdrawShort": "Vous n'avez que {bal} NADO dans la couche d'exécution."
 },
 "hi": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "दांव लगाया — पुष्टि हो रही है…",
 "sdk.boughtOk": "✓ टोकन खरीदे गए — आपका खेलने योग्य बैलेंस अपडेट हो गया।",
 "sdk.buyIn": "बाय इन",
@@ -1204,6 +1211,7 @@
 "sdk.withdrawShort": "एग्ज़ीक्यूशन लेयर में आपके पास केवल {bal} NADO है।"
 },
 "id": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Taruhan dipasang — mengonfirmasi…",
 "sdk.boughtOk": "✓ Token dibeli — saldo mainmu diperbarui.",
 "sdk.buyIn": "Beli",
@@ -1376,6 +1384,7 @@
 "sdk.withdrawShort": "Kamu hanya punya {bal} NADO di lapisan eksekusi."
 },
 "it": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Puntata piazzata — in conferma…",
 "sdk.boughtOk": "✓ Gettoni acquistati — il tuo saldo giocabile è aggiornato.",
 "sdk.buyIn": "Acquista",
@@ -1548,6 +1557,7 @@
 "sdk.withdrawShort": "Hai solo {bal} NADO nel livello di esecuzione."
 },
 "ja": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "ベットしました — 確認中…",
 "sdk.boughtOk": "✓ トークンを購入しました — プレイ可能残高が更新されました。",
 "sdk.buyIn": "バイイン",
@@ -1720,6 +1730,7 @@
 "sdk.withdrawShort": "実行レイヤーには {bal} NADO しかありません。"
 },
 "ko": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "베팅 완료 — 확인 중…",
 "sdk.boughtOk": "✓ 토큰 구매 완료 — 플레이 가능 잔액이 업데이트되었습니다.",
 "sdk.buyIn": "바이인",
@@ -1892,6 +1903,7 @@
 "sdk.withdrawShort": "실행 계층에 {bal} NADO만 있습니다."
 },
 "pl": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Zakład postawiony — potwierdzanie…",
 "sdk.boughtOk": "✓ Tokeny kupione — saldo do gry zaktualizowane.",
 "sdk.buyIn": "Wejdź do gry",
@@ -2064,6 +2076,7 @@
 "sdk.withdrawShort": "Masz tylko {bal} NADO w warstwie exec."
 },
 "pt": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Aposta feita — confirmando…",
 "sdk.boughtOk": "✓ Fichas compradas — seu saldo jogável foi atualizado.",
 "sdk.buyIn": "Comprar",
@@ -2236,6 +2249,7 @@
 "sdk.withdrawShort": "Você só tem {bal} NADO na camada de execução."
 },
 "ru": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Ставка сделана — подтверждается…",
 "sdk.boughtOk": "✓ Токены куплены — игровой баланс обновлён.",
 "sdk.buyIn": "Купить",
@@ -2408,6 +2422,7 @@
 "sdk.withdrawShort": "У вас только {bal} NADO в слое исполнения."
 },
 "tr": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Bahis yapıldı — onaylanıyor…",
 "sdk.boughtOk": "✓ Jeton alındı — oynanabilir bakiyen güncellendi.",
 "sdk.buyIn": "Satın al",
@@ -2580,6 +2595,7 @@
 "sdk.withdrawShort": "Yürütme katmanında yalnızca {bal} NADO var."
 },
 "vi": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "Đã đặt cược — đang xác nhận…",
 "sdk.boughtOk": "✓ Đã mua token — số dư chơi được của bạn đã cập nhật.",
 "sdk.buyIn": "Mua vào",
@@ -2752,6 +2768,7 @@
 "sdk.withdrawShort": "Bạn chỉ có {bal} NADO ở lớp thực thi."
 },
 "zh": {
+"sdk.apiHdr": "API · MCP",
 "sdk.bet": "已下注 — 确认中…",
 "sdk.boughtOk": "✓ 代币已购买 — 你的可玩余额已更新。",
 "sdk.buyIn": "买入",

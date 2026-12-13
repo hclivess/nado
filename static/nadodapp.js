@@ -159,6 +159,20 @@ export function polishPage() {
     document.head.appendChild(st);
   }
   try {
+    // API · MCP ON EVERY APP (#229, operator: "make sure that the api/mcp is documented everywhere just like in the dex
+    // app"): beside the header's "All apps", a link to the one API & MCP page, opened at this app's own entry (its
+    // subdomain is the anchor, chess.nadochain.com -> #chess). A page with its own API link (the DEX's .apihub) keeps it.
+    const hub = document.querySelector('header a.hub[href*="nadochain.com/apps"]');
+    if (hub && !document.querySelector("a.apihub")) {
+      const host = (typeof location !== "undefined" && location.hostname) || "";
+      const app = /\.nadochain\.com$/.test(host) ? host.split(".")[0] : "";
+      const a = document.createElement("a");
+      a.className = "hub apihub"; a.href = "https://get.nadochain.com/static/api.html" + (app ? "#" + app : "");
+      a.setAttribute("data-i18n", "sdk.apiHdr"); a.textContent = _t("apiHdr", "API · MCP");
+      hub.insertAdjacentElement("afterend", a);
+    }
+  } catch (e) {}
+  try {
     // intro: one sentence stays, the rest folds
     const sub = document.querySelector("header + p.sub, header ~ p.sub, p.sub");
     // i18n rewrites the paragraph's innerHTML on every language apply, which puts the folded text back;

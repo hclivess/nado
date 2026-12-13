@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NADO API & MCP</title>
+<meta name="description" content="Read the whole of NADO from a program or an AI agent — the chain, accounts, games, NFTs, lending, the DEX — and propose improvements. Free, no sign-up, no API key.">
+<link rel="canonical" href="https://get.nadochain.com/static/api.html">
+<meta name="theme-color" content="#0b0f14">
+<script src="/static/i18n.js"></script>
+<!-- ONE PAGE FOR THE WHOLE ECOSYSTEM (#229, operator: "make sure that the api/mcp is documented everywhere just like in the
+     dex app"). Every app links here from its header (nadodapp.js polishPage, an anchor per app); the DEX keeps its own
+     trading page (dex-api.html) and is linked from here. The tool list and the app list are READ from the live MCP
+     (tools/list, nado_apps), so this page cannot drift from what the server answers. -->
+<style>
+  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
+    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:22px;margin:0;flex:1 1 auto}
+  header h1 .a{color:var(--accent2)}
+  a{color:var(--accent2)}
+  .hub{font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--dim)}
+  .hub:hover{border-color:var(--accent);color:var(--txt)}
+  .lead{color:var(--dim);font-size:16px;margin:10px 0 18px}
+  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0;scroll-margin-top:12px}
+  h2{font-size:17px;margin:0 0 8px}
+  p{margin:6px 0}
+  .dim{color:var(--dim)}
+  .pill{display:inline-block;font-size:12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;padding:2px 9px;margin:0 6px 6px 0}
+  pre{background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;
+    font:12.5px/1.5 var(--mono);color:var(--txt);margin:8px 0}
+  code{font-family:var(--mono);font-size:12.5px;background:var(--elev2);border-radius:4px;padding:1px 5px}
+  pre code{background:none;padding:0}
+  .copy{display:block;margin:0 0 6px auto;font-size:12px;background:none;border:1px solid var(--border);color:var(--dim);border-radius:6px;padding:2px 8px;cursor:pointer}
+  .copy:hover{color:var(--txt);border-color:var(--accent)}
+  [dir=rtl] .copy{margin:0 auto 6px 0}
+  .btn{display:inline-block;background:var(--accent);color:#04110e;font-weight:700;text-decoration:none;border-radius:9px;padding:9px 14px;margin:6px 8px 0 0}
+  .btn.ghost{background:none;color:var(--accent2);border:1px solid var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
+  .app{background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;scroll-margin-top:12px;min-width:0}
+  .app.hl{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(0,201,167,.25)}
+  .app b{display:block}
+  .app .w{color:var(--dim);font-size:13px}
+  .app code{font-size:11px;word-break:break-all;display:inline-block;margin-top:4px}
+  .tools{display:grid;gap:6px;margin-top:8px}
+  .tool{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px;font-size:13px;border-top:1px solid var(--border);padding-top:6px}
+  .tool code{background:none;padding:0;color:var(--accent2);word-break:break-all}
+  .tool span{color:var(--dim)}
+  @media (max-width:560px){.tool{grid-template-columns:minmax(0,1fr)}}
+  footer{color:var(--faint);font-size:12px;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NADO <span class="a" data-i18n="api.title">API & MCP</span></h1>
+    <a class="hub" href="https://nadochain.com/apps" data-i18n="api.allApps">All apps</a>
+  </header>
+  <p class="lead" data-i18n="api.lead">Read the whole of NADO from a program or an AI agent — the chain, accounts, games, NFTs, lending, the DEX — and propose improvements. Free, no sign-up, no API key.</p>
+  <span class="pill" data-i18n="api.pFree">Free</span><span class="pill" data-i18n="api.pNoKey">No API key</span><span class="pill" data-i18n="api.pRead">Read-only</span><span class="pill">MCP</span><span class="pill">REST</span>
+
+  <div class="card" id="connect">
+    <h2 data-i18n="api.mcpH">Connect an AI agent (MCP)</h2>
+    <p data-i18n="api.mcpB">One URL for everything. Nothing to install, and nothing it does moves funds:</p>
+    <pre><button class="copy" data-copy data-i18n="api.copy">Copy</button><code>claude mcp add --transport http nado https://get.nadochain.com/mcp</code></pre>
+    <p class="dim" data-i18n="api.mcpOther">Other agents (Claude Desktop, Cursor, VS Code…) take the same URL in their MCP settings:</p>
+    <pre><button class="copy" data-copy data-i18n="api.copy">Copy</button><code>{ "mcpServers": { "nado": { "type": "http", "url": "https://get.nadochain.com/mcp" } } }</code></pre>
+    <p class="dim" data-i18n="api.mcpTry">Then ask it anything — "what does 1 NADO cost?", "show this address's account", "how many people are collecting today?"</p>
+  </div>
+
+  <div class="card" id="propose">
+    <h2 data-i18n="api.propH">Propose an improvement</h2>
+    <p data-i18n="api.propB">Anyone can propose a change to any part of NADO. Ask your agent to "draft a NADO improvement proposal about …": it writes the proposal and gives you a link that opens it as a filled-in GitHub issue. Read it over and press Submit — nothing is posted until you do.</p>
+    <a class="btn" href="https://github.com/hclivess/nado/issues/new?template=proposal.md" target="_blank" rel="noopener" data-i18n="api.propNew">Write a proposal</a><a class="btn ghost" href="https://github.com/hclivess/nado/issues?q=label%3Aproposal" target="_blank" rel="noopener" data-i18n="api.propList">Open proposals</a>
+  </div>
+
+  <div class="card" id="apps">
+    <h2 data-i18n="api.appsH">Every app</h2>
+    <p class="dim" data-i18n="api.appsB">Each app's state lives in a contract you can read. Ask your agent about an app by name, or read its contract with nado_contract and nado_contract_view:</p>
+    <div class="grid" id="appList"><span class="dim" data-i18n="api.loading">Loading…</span></div>
+  </div>
+
+  <div class="card" id="tools">
+    <h2 data-i18n="api.toolsH">What it can read</h2>
+    <p class="dim" data-i18n="api.toolsB">The server's own list, as your agent sees it:</p>
+    <div class="tools" id="toolList"><span class="dim" data-i18n="api.loading">Loading…</span></div>
+  </div>
+
+  <div class="card" id="trade">
+    <h2 data-i18n="api.tradeH">Trade and act with your own key</h2>
+    <p data-i18n="api.tradeB">To let a program or an agent trade, use the DEX's SDK and its local MCP server: it signs with a key of the bot's own, on your machine. Give the bot its own key and fund it with only what it may use — never your wallet's key.</p>
+    <a class="btn ghost" href="https://dex.nadochain.com/static/dex-api.html" data-i18n="api.tradeLink">DEX API, SDK and trading MCP</a>
+  </div>
+
+  <div class="card" id="rest">
+    <h2 data-i18n="api.restH">Plain HTTP</h2>
+    <p data-i18n="api.restB">Every tool reads a public endpoint you can also call directly, without an agent:</p>
+    <pre><button class="copy" data-copy data-i18n="api.copy">Copy</button><code>curl https://get.nadochain.com/status
+curl "https://get.nadochain.com/get_account?address=&lt;address&gt;&amp;readable=true"
+curl https://get.nadochain.com/static/market/prices.json</code></pre>
+    <p><span data-i18n="api.refB">Every endpoint and field:</span>
+      <a href="https://github.com/hclivess/nado/blob/main/doc/api.md">doc/api.md</a> · <a href="https://github.com/hclivess/nado/blob/main/doc/mcp.md">doc/mcp.md</a></p>
+  </div>
+
+  <footer><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>
+</div>
+<script>
+  const T = (k, en) => (window.t ? window.t(k, en) : en);
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => {
+    const code = b.parentElement.querySelector("code");
+    if (code && navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(() => { b.textContent = "✓"; setTimeout(() => { b.textContent = T("api.copy", "Copy"); }, 1200); }).catch(() => {});
+  }));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  // the MCP of the relay that served this page — the same server an agent adds
+  const rpc = async (method, params) => {
+    const r = await fetch("/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }) });
+    const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
+  };
+  const failed = (el) => { el.innerHTML = `<span class="dim">${esc(T("api.offline", "The server did not answer just now — the list appears when it does."))}</span>`; };
+  // an app's anchor is its subdomain (chess.nadochain.com -> #chess), the one the app's own header links to
+  const anchor = (url) => { try { const h = new URL(url).hostname; return h === "get.nadochain.com" ? "wallet" : h.split(".")[0]; } catch (e) { return ""; } };
+  (async () => {
+    const box = document.getElementById("appList");
+    try {
+      const r = await rpc("tools/call", { name: "nado_apps", arguments: {} });
+      const apps = JSON.parse(r.content[0].text).apps || [];
+      // name (a brand), its page and its contract id — the one-line "what" is written for agents in English, so it stays
+      // in the MCP answer and off this page, which speaks the reader's language
+      box.innerHTML = apps.map((a) => `<div class="app" id="${esc(anchor(a.url))}"><b><a href="${esc(a.url)}">${esc(a.name)}</a></b>${a.cid ? `<code>${esc(a.cid)}</code>` : `<span class="w">${esc(new URL(a.url).hostname)}</span>`}</div>`).join("");
+      // the app this visitor came from (its header link carries #<subdomain>): built after load, so :target never
+      // matches it — mark it and bring it into view instead
+      if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el && el.classList.contains("app")) { el.classList.add("hl"); el.scrollIntoView({ block: "center" }); } }
+    } catch (e) { failed(box); }
+  })();
+  (async () => {
+    const box = document.getElementById("toolList");
+    try {
+      const tools = (await rpc("tools/list")).tools || [];
+      box.innerHTML = tools.map((t) => `<div class="tool"><code>${esc(t.name)}</code><span>${esc(t.description)}</span></div>`).join("");
+    } catch (e) { failed(box); }
+  })();
+</script>
+</body>
+</html>
