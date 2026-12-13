@@ -110,6 +110,8 @@ helpers = "\n".join([
     fn_src("msigMemberAuthLive"), fn_src("masterSeedOf"),
     # the scheme switch (#216): the wallet's own rotation and re-finding, the network stubbed
     fn_src("authRotateGo"), fn_src("authSync"), fn_src("authBindingGet"), fn_src("authBindingSet"), fn_src("authBindingOf"),
+    # every config the wallet builds goes through authWithRenewers (doc/renewal.md), rotate's too
+    fn_src("policyKeys"), fn_src("authRenewOnly"), fn_src("authRenewers"), fn_src("authRemap"), fn_src("authWithRenewers"),
     fn_src("authCfgAlgs"), fn_src("authEffective"), fn_src("policySatisfied"), fn_src("authSchemeBlocked"), fn_src("sigEverywhereLive"), fn_src("ml44OnlyKinds"), fn_src("ml44Only"),
     fn_src("schemeSwitchLosses"), const_line("const AUTH_SCAN ="), const_line("const LS_AUTH_SIGNER ="),
     const_line("const LS_HD_SIGN_ALGS ="), fn_src("hdSignAlg"), fn_src("setHdSignAlg"), fn_src("accountLabel"),

@@ -60,6 +60,14 @@ tray = code["apps/nado-tray/src/main.rs"]
 check("nado_renew" in tray and "fn renewal" not in tray and "fn due" not in tray and "/submit_transaction" not in tray,
       "the tray is a face over nado-renew, with no renewal logic of its own")
 
+# THE WINDOWS BINARIES CARRY AN ICON (operator 2026-12-13: "why no icons on those execs"): both build.rs link the one
+# drawing in apps/nado-renew/res/win_icon.rs — an RT_GROUP_ICON with every size Explorer asks for, 16..256
+icon = read("apps", "nado-renew", "res", "win_icon.rs")
+check(all('include!(' in read("apps", c, "build.rs") and "win_icon.rs" in read("apps", c, "build.rs") and "link_icon();" in read("apps", c, "build.rs")
+          for c in ("nado-renew", "nado-tray")), "both Windows binaries link the drawn icon resource")
+check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" in icon and "cargo:rustc-link-arg-bins=" in icon,
+      "...a group icon with every size from 16 to 256, linked into every binary of the crate")
+
 jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
 check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv
       and "(regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs" in js, "time left is the wallet's formula, in every app")

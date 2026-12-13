@@ -58,6 +58,8 @@ ${fn("authEffective")}
 ${fn("holdLive")}
 ${fn("holdBlocks")}
 ${fn("holdIsProtected")}
+// renderAuth judges "protected" with renewers set aside (doc/renewal.md)
+${["policyKeys", "authRenewOnly", "authRenewers", "authRemap", "authWithRenewers", "authCore", "authCoreIsSingle"].map(fn).join("\n")}
 ${fn("renderAuth")}
 ${fn("refreshHeld")}
 const PROT = { v: 1, keys: ["${HOT}", "${REC}"], sign: ["ID", 0], reconf: ["THRESHOLD", 2, [["ID", 0], ["ID", 1]]] };

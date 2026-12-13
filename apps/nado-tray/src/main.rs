@@ -61,7 +61,8 @@ fn drop_icon(live: bool) -> Icon {
         let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
         let (cx, cy, r) = (16.0f32, 19.5f32, 10.5f32);
         let d = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
-        let top = fy < cy && (fx - cx).abs() < (fy - 2.0).max(0.0) * (r / (cy - 2.0));
+        // the cone's sides are tangent to the circle (slope 0.75, meeting it at y = 13.2): a drop, not a circle with a hat
+        let top = fy > 2.0 && fy <= 13.2 && (fx - cx).abs() <= (fy - 2.0) * 0.75;
         if !(d <= r || top) { continue; }
         let i = ((y * w + x) * 4) as usize;
         let eye = ((fx - 12.0).powi(2) + (fy - 20.0).powi(2) < 4.0) || ((fx - 20.0).powi(2) + (fy - 20.0).powi(2) < 4.0);
