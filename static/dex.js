@@ -1314,7 +1314,7 @@ function renderXMarket() {
   const net = Object.assign({}, NETS[m.net] || {}, { coin: m.coin, label: m.label }), b = bookOf(xsel);
   $("mktPair").textContent = `${net.coin} / NADO`;
   // with its unit, and a lone side named as such: a one-sided book has no mid (#226: the header read a bare "1492.54")
-  $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) + " NADO" : "—";
+  $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) + " NADO" : "";   // no book price: the header says so in its chip, not a dash (#234)
   { const av = $("mktAv"); if (av && av.dataset.sym !== net.coin) { av.innerHTML = tokMark(net.coin); av.dataset.sym = net.coin; } }
   { const u = $("mktUsd"); if (u) u.textContent = b.mid ? usdLine(b.mid) : ""; }
   $("mktPrice").title = b.mid ? "1 " + net.coin + " = " + fmtPrice(b.mid) + " NADO · 1 NADO = " + sig3(1 / b.mid) + " " + net.coin
@@ -2731,7 +2731,7 @@ function renderMarket() {
   const sym = tokSym(p.asset);
   boardFor(true);
   $("mktPair").textContent = `${sym} / NADO`;
-  $("mktPrice").textContent = live ? fmtShort(px) + " NADO" : "—";
+  $("mktPrice").textContent = live ? fmtShort(px) + " NADO" : "";      // no price yet: the chip says "no trades yet" (#234)
   { const av = $("mktAv"); if (av && av.dataset.sym !== sym) { av.innerHTML = tokMark(sym); av.dataset.sym = sym; } }
   { const u = $("mktUsd"); if (u) u.textContent = live ? usdLine(px) : ""; }
   $("mktPrice").title = live ? LT("pxTitle", "1 {s} = {p} NADO", { s: sym, p: fmtPrice(px) }) : "";
@@ -3088,6 +3088,16 @@ function wireWalletDrop() {
   document.addEventListener("click", (e) => { if (document.body.classList.contains("wallet-open") && !wc.contains(e.target) && e.target !== hw) document.body.classList.remove("wallet-open"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.body.classList.remove("wallet-open"); });
 }
+// THE MARKET'S PAGE HEADER (#234, Launchy's token page): the market's mark, name and figures move out of the chart card
+// into a header above both columns — the same nodes (their ids and handlers go with them), so nothing re-wires
+function mountMarketHeader() {
+  const mc = $("marketCard"), row = $("tradeRow"); if (!mc || !row || $("mktHead")) return;
+  const head = document.createElement("div"); head.id = "mktHead";
+  const env = $("envSeg"), mkt = mc.querySelector(".mkt");
+  if (env) head.appendChild(env);
+  if (mkt) head.appendChild(mkt);
+  row.parentNode.insertBefore(head, row);
+}
 function wireTpMode() {
   document.querySelectorAll(".tp-mode [data-tpm]").forEach((b) => { b.onclick = () => setTpMode(b.dataset.tpm); });
   let m = "swap"; try { m = localStorage.getItem(LS_TPM) === "limit" ? "limit" : "swap"; } catch (e) {}
@@ -3115,14 +3125,14 @@ async function boot() {
     el.oninput = f; f(); };
   // otcPostCard and otcLimitCard live IN tradeRow, beside the chart (#232, #234) — listing either here moved it back out
   human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "poolsCard", "liqCard", "openCard", "otcBookCard", "otcMyCard", "walletcard"]);   // Pool: the pools first (Uniswap's), then the chosen one's liquidity
-  wireTpMode(); wireHdSearch(); watchPanel(); wireWalletDrop();
+  mountMarketHeader(); wireTpMode(); wireHdSearch(); watchPanel(); wireWalletDrop();
   window.addEventListener("popstate", () => { wantMarket = null; readUrl(); render(); });
   // THE VIEWS, AS THE LEADERS NAME THEM (#234 — Uniswap's Trade · Explore · Pool): Trade first and by default, the chart
   // beside ONE trade panel (Swap | Limit); Explore = every market; Pool = supplying liquidity, out of the trade view.
   // The keys stay (swap / markets / …): they are the ?mode= URLs people already share.
   const modes = installModes(dapp, { host: "dexNav", modes: [
     { key: "swap", icon: "", label: LT("navTrade", "Trade"), hint: LT("modeSwapHint", "Trade NADO and tokens on the on-chain AMM — live price, depth, and pools."),
-      cards: ["marketCard", "swapCard", "otcLimitCard"] },
+      cards: ["mktHead", "marketCard", "swapCard", "otcLimitCard"] },
     { key: "markets", icon: "", label: LT("navExplore", "Explore"), hint: LT("modeMarketsHint", "Every pair on both venues — price, 24h change, volume, liquidity. Tap a row to trade it."),
       cards: ["marketsCard"] },
     // liqCard is the PAGE's to show (keep): a graduated launch's pool takes no liquidity, and a mode that owned the
@@ -3130,7 +3140,7 @@ async function boot() {
     { key: "pool", icon: "", label: LT("navPool", "Pool"), hint: LT("modePoolHint", "Supply liquidity to a market and earn its 0.3% fee, or open a new market."),
       cards: ["poolsCard", "openCard"], keep: ["liqCard"] },
     { key: "cross", icon: "", label: LT("modeCross", "Cross-chain"), hint: LT("modeCrossHint", "Atomic BTC / ETH / SOL ↔ NADO swaps — no custodian, no wrapped coins."),
-      cards: ["marketCard", "otcBookCard", "otcPostCard", "otcMyCard"] },
+      cards: ["mktHead", "marketCard", "otcBookCard", "otcPostCard", "otcMyCard"] },
     { key: "launch", icon: "", label: LT("modeLaunch", "Launch"), hint: LT("modeLaunchHint", "Launch a coin with a market from its first block — one price per batch for everyone, no platform or creator fee, liquidity nobody can pull."),
       cards: ["lpFeedCard", "lpCreateCard"], keep: ["lpCoinCard"] },   // the coin card only with a coin selected
   ], onChange: (k) => { curMode = k; syncUrl(true); render(); } });   // redraw NOW: the market card, its picker, chart and stats belong to the new mode

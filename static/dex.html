@@ -519,8 +519,9 @@
   .traderow{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
   .traderow>.card{margin:0}
   @media (min-width:1000px){ .traderow{grid-template-columns:minmax(0,1fr) 440px} .traderow>#marketCard{grid-row:1 / span 3} }
-  .traderow>#swapCard,.traderow>#otcLimitCard,.traderow>#otcPostCard{order:-1}
-  @media (min-width:1000px){ .traderow>#swapCard,.traderow>#otcLimitCard,.traderow>#otcPostCard{order:0;position:sticky;top:14px} }
+  /* on a phone the market first, then the panel — Launchy's phone token page (L-phone-token-1), its sticky Buy / Sell
+     reaching the panel until it is on screen */
+  @media (min-width:1000px){ .traderow>#swapCard,.traderow>#otcLimitCard,.traderow>#otcPostCard{position:sticky;top:14px} }
   .traderow.lim>#swapCard,.traderow:not(.lim)>#otcLimitCard{display:none!important}
   #swapCard>h2,#otcLimitCard>h2{display:none}
   .tp-mode{display:flex;gap:4px;margin:-4px 0 10px}
@@ -596,21 +597,9 @@
   #swapCard .amtbox .pcts{display:flex!important;justify-content:flex-end;gap:6px;margin-top:6px}
   #swapCard .amtbox .pcts button{flex:none;width:auto;padding:4px 10px;font-size:12px;border-radius:999px;background:var(--elev);border:1px solid var(--border);color:var(--dim)}
   #marketCard .chg,#marketCard .chg *{font-family:var(--sans)!important}
-  #marketCard:has(#mktEmpty:not(.hidden)) .mkt-px,#marketCard.nomarket .mkt-px{display:none!important}
   .tp-mode{align-items:center}
   .tp-mode .tp-share{margin-inline-start:auto;padding:7px 12px!important;font:600 13px/1 var(--sans)!important;border-radius:999px;background:none!important;border:1px solid var(--border)!important;color:var(--dim)!important;flex:none!important}
   .tp-mode .tp-share:hover{color:var(--txt)!important}
-  /* AN EMPTY MARKET (no trades to chart): the leaders' landing — the panel centred, the market's name above it, no
-     empty chart beside it */
-  @media (min-width:1000px){
-    .traderow:has(#mktEmpty:not(.hidden)),.traderow:has(#marketCard.nomarket){grid-template-columns:minmax(0,480px);justify-content:center}
-    .traderow:has(#mktEmpty:not(.hidden))>#marketCard,.traderow:has(#marketCard.nomarket)>#marketCard{grid-row:auto;order:-2}
-    .traderow:has(#mktEmpty:not(.hidden))>#swapCard,.traderow:has(#marketCard.nomarket)>#swapCard{position:static}
-  }
-  #marketCard:has(#mktEmpty:not(.hidden)) :is(.chartwrap,#mktRanges,#mktTf,.depthwrap,.stats,#mktTradesWrap,#mktFigs),
-  #marketCard.nomarket :is(.chartwrap,#mktRanges,#mktTf,.depthwrap,.stats,#mktTradesWrap,#mktFigs){display:none!important}
-  #marketCard:has(#mktEmpty:not(.hidden)),#marketCard.nomarket{padding:14px 18px}
-  #marketCard:has(#mktEmpty:not(.hidden)) .mkt,#marketCard.nomarket .mkt{margin:0}
   /* the phone: one header row (logo · ··· · Connect · language), the nav under it */
   @media (max-width:520px){
     header{gap:6px 8px}
@@ -735,6 +724,33 @@
   .tp-mode .tp-share{margin-inline-start:auto}
   #swapCard .tp-top .bs-tabs{flex:1 1 auto}
   #swapCard:has(#swapAmt:placeholder-shown) .sum{display:none}
+  /* the header search: ONE pill — the field inside has no box, ring or browser clear button of its own (operator:
+     "search window has artifacts" — the general input rule drew a second bordered field inside the pill) */
+  .wrap .hd-search input,.wrap .hd-search input:focus{border:0!important;background:none!important;box-shadow:none!important;outline:none!important;border-radius:0!important;height:34px;padding:0!important}
+  .hd-search input::-webkit-search-cancel-button,.hd-search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  .hd-search:focus-within{border-color:rgba(255,255,255,.18)!important;box-shadow:none}
+  /* TRADE = LAUNCHY'S TOKEN PAGE (L-desktop-token-1, the real page behind its terms dialog): a page header with the
+     market and its figures, then the chart card and the trade card side by side — the chart column stays when a market
+     has no trades yet (its empty state says so) */
+  #mktHead{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;margin:6px 0 16px}
+  #mktHead .mkt{flex:1 1 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
+  #mktHead .mkt-av{width:44px;height:44px;flex:none}
+  #mktHead .pickbtn{background:none!important;border:0!important;padding:0!important;font:600 20px/1.2 var(--sans)!important}
+  #mktHead .mkt-px{display:flex;align-items:baseline;gap:8px}
+  #mktHead .mkt .price{font:600 24px/1 var(--sans)!important;letter-spacing:-.02em}
+  #mktHead .mkt-figs{display:flex;margin-inline-start:auto;gap:0}
+  #mktHead .mkt-figs .fig{padding:0 18px;border-inline-start:1px solid var(--border)}
+  #mktHead .mkt-figs .fig:first-child{border:0}
+  #mktHead .mkt-figs .l{font-size:12px;color:var(--dim);text-transform:none;letter-spacing:0}
+  #mktHead .mkt-figs .v{font:600 19px/1.3 var(--sans)!important;letter-spacing:-.01em}
+  #mktHead #envSeg{flex:none}
+  @media (min-width:1000px){ .traderow{grid-template-columns:minmax(0,1fr) 400px} .traderow>#marketCard{grid-row:1 / span 3} }
+  #marketCard .chartwrap{min-height:340px;border:0!important;background:none!important;padding:0!important;border-radius:0}
+  /* no price yet: say so in words (the chip), never a big dash; the chip in the page's type */
+  #mktHead .mkt-px:has(#mktPrice:empty),#mktHead .mkt-px.none{display:none}
+  #mktHead .chg{font:500 12px/1 var(--sans)!important;padding:5px 9px!important;border-radius:999px;background:var(--elev2)!important;border:0!important;color:var(--dim)}
+  #marketCard .chart-empty{display:grid;place-items:center;color:var(--dim);font-size:13px}
+  @media (max-width:760px){ #mktHead .mkt-figs{width:100%;margin:0;overflow-x:auto} #mktHead .mkt-figs .fig{padding:0 14px} #mktHead .mkt-figs .fig:first-child{padding-inline-start:0} }
   /* THE WALLET IS A DROPDOWN FROM ITS HEADER BUTTON (Uniswap's account panel) — never a card across the page */
   #walletcard{display:none!important}
   body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-index:80;top:62px;inset-inline-end:max(16px,calc((100vw - 1240px) / 2 + 20px));

@@ -32,16 +32,19 @@ check("Trade first (the default for a new visitor), then Explore, Pool, Cross-ch
 check("...named as the leaders name them", /LT\("navTrade", "Trade"\)/.test(modes) && /LT\("navExplore", "Explore"\)/.test(modes) && /LT\("navPool", "Pool"\)/.test(modes));
 const trade = cut(modes, 'key: "swap"', "},"), pool = cut(modes, 'key: "pool"', "},");
 check("Trade holds the chart and the one panel (swap, limit); liquidity and pools moved to Pool",
-  /cards: \["marketCard", "swapCard", "otcLimitCard"\]/.test(trade) && /cards: \["poolsCard", "openCard"\], keep: \["liqCard"\]/.test(pool));
+  /cards: \["mktHead", "marketCard", "swapCard", "otcLimitCard"\]/.test(trade) && /cards: \["poolsCard", "openCard"\], keep: \["liqCard"\]/.test(pool));
 const row = cut(html, '<div class="traderow" id="tradeRow">', "<!-- /traderow -->");
 check("the limit-order card is in the trade column, both cards carry Swap | Limit tabs",
   /id="otcLimitCard"/.test(row) && (row.match(/class="tp-mode"/g) || []).length === 2 && !/orderCards\(\[[^\]]*"otcLimitCard"/.test(js));
 check("the tabs switch the column (one panel at a time) and are remembered",
   /\.traderow\.lim>#swapCard,\.traderow:not\(\.lim\)>#otcLimitCard\{display:none!important\}/.test(html) && /function setTpMode/.test(js) && /nado_dex_tpm/.test(js));
-check("an empty market is the leaders' landing: the panel centred, no empty chart beside it",
-  /\.traderow:has\(#mktEmpty:not\(\.hidden\)\)[^{]*\{grid-template-columns:minmax\(0,480px\);justify-content:center\}/.test(html)
-  && /#marketCard:has\(#mktEmpty:not\(\.hidden\)\) :is\(\.chartwrap/.test(html));
-check("on a phone the panel comes first", /\.traderow>#swapCard,\.traderow>#otcLimitCard,\.traderow>#otcPostCard\{order:-1\}/.test(html));
+check("on a phone the market comes first, then the panel (Launchy's phone token page), the sticky Buy / Sell reaching it",
+  !/\.traderow>#swapCard,\.traderow>#otcLimitCard,\.traderow>#otcPostCard\{order:-1\}/.test(html) && /body\.panel-in-view \.bs-head\{display:none!important\}/.test(html));
+check("Trade is Launchy's token page: the market's header above both columns, the chart column kept when there are no trades",
+  /function mountMarketHeader/.test(js) && /cards: \["mktHead", "marketCard", "swapCard", "otcLimitCard"\]/.test(js)
+  && !/\.traderow:has\(#mktEmpty:not\(\.hidden\)\)/.test(html) && /#mktHead\{display:flex/.test(html));
+check("the header search is one pill: no inner box, ring or native clear button",
+  /\.wrap \.hd-search input,\.wrap \.hd-search input:focus\{border:0!important;background:none!important/.test(html) && /::-webkit-search-cancel-button/.test(html));
 check("the amount box says 0, as theirs, the token on its pill", /amtIn\.placeholder = "0"/.test(js));
 check("the rate is one quiet line under the panel", cut(html, '<div class="card hidden" id="swapCard">', "<!-- the cross-chain order form").includes('id="nadoPrice"'));
 check("the wallet card waits for Connect", /#walletcard:not\(\.signed\)\{display:none!important\}/.test(html));
