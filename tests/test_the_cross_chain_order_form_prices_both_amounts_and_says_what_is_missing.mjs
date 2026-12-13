@@ -77,6 +77,8 @@ E.btnOtcPost.title = ""; F.setOtcSide(2); E.otcPx.value = "1492.54"; E.otcNado.v
 const fs = parseFloat(E.otcFAmt.style.fontSize);
 ok(fs >= 16 && fs < 28 && E.otcFAmt.value.length * 17 * fs / 28 <= 140 + 1, `"${E.otcFAmt.value}" shrinks to ${fs}px and fits 140 px`);
 ok(!/\.wrap #otcPostCard \.otc-box input\{[^}]*font:[^;}]*!important/.test(html), "no !important font on the amount boxes, so the fitted size wins");
+ok(/@media \(max-width:620px\)\{\.wrap #otcPostCard \.otc-net,#otcPostCard \.otc-box \.pick\{max-width:104px\}\}/.test(html),
+  "on a phone the coin picker yields room to the amount (150 px of a 284 px box left it 90 px, too narrow even at 16 px)");
 
 // 5. the i18n keys exist in every language (the generated table is checked by i18n_coverage; this pins the source)
 const src18 = JSON.parse(readFileSync(join(root, "static", "i18n_games", "dex.json"), "utf8"));

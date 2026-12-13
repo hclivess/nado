@@ -776,6 +776,7 @@
   .wrap #otcPostCard .otc-box input{border:0!important;background:none!important;padding:6px 0!important;font:500 28px/1.15 var(--sans);min-width:0}   /* not !important: fitAmt shrinks a long amount inline */
   #otcPostCard .tokpill{flex:none;font:600 14px/1 var(--sans)!important;background:var(--elev)!important;border:1px solid var(--border)!important}
   .wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{flex:0 0 auto!important;max-width:150px;font:600 13.5px/1 var(--sans)!important}
+  @media (max-width:620px){.wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{max-width:104px}}   /* a phone: 150 px left the amount 90 of 284 px, and 0.00669999 ran past it even at 16 px (#234) */
   #otcPostCard .otc-box .pickbtn{background:var(--elev)!important;border:1px solid var(--border)!important;border-radius:999px!important;padding:9px 12px!important}
   #otcPostCard .otc-tok{margin-top:6px;font-size:12.5px}
   #otcPostCard .otc-tok summary{color:var(--dim);cursor:pointer}
