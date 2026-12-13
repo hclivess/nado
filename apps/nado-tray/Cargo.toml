@@ -1,0 +1,31 @@
+[package]
+name = "nado-tray"
+version = "1.0.0"
+edition = "2021"
+description = "NADO in the tray: your presence lease at a glance, a reminder before it runs out, one click to renew in the wallet"
+license = "MIT"
+
+[dependencies]
+tray-icon = { version = "0.19", default-features = false }
+tao = "0.30"
+serde_json = "1"
+arboard = { version = "3", default-features = false }
+notify-rust = "4"
+open = "5"
+dirs = "5"
+sys-locale = "0.3"
+auto-launch = "0.5"
+
+# TLS: Windows' own (Schannel, via native-tls) — the rustls/ring C build does not cross-compile with the MSVC toolchain;
+# everywhere else rustls
+[target.'cfg(windows)'.dependencies]
+ureq = { version = "2", default-features = false, features = ["native-tls", "json"] }
+native-tls = "0.2"
+
+[target.'cfg(not(windows))'.dependencies]
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

@@ -76,10 +76,14 @@ function answer(u) {
   if (/posts\.nadochain\.com\/posts\/leaderboard/.test(u)) return { result: true, week: 2976, ends: Math.floor(Date.now() / 1000) + 3 * 86400 + 3600, rows: [
     { address: "a".repeat(50), newcomers: 5, clicks: 21 }, { address: ME, newcomers: 3, clicks: 14 }, { address: "b".repeat(50), newcomers: 1, clicks: 4 },
     { address: "c".repeat(50), newcomers: 1, clicks: 3 }, { address: "d".repeat(50), newcomers: 0, clicks: 2 }, { address: "e".repeat(50), newcomers: 0, clicks: 1 }] };
+  // one of the board's people owns an alias — the board names them by it (operator 2026-12-13)
+  if (/\/get_aliases_of\?/.test(u)) return { address: new URL(u).searchParams.get("address"), aliases: u.includes("b".repeat(50)) ? ["bob"] : [] };
   if (/\/referrals\?/.test(u)) return { address: ME, referrer: null, self_present: true, active_from: 1, tip: 600000, epoch: 10000, referred: [],
     share: [1, 10], window_epochs: 7200, tree: { active: true, from_height: 487500, depth: 11, first: 1024, scale: 10240 }, downline: [], claimed_gift: false };
   if (/\/invites\?/.test(u)) return { invites: {}, tip: 600000 };
-  if (/\/get_account\?/.test(u)) return { address: ME, balance: 50 * NADO, public_key: PUB_HEX, registered: 1 };
+  // a live lease (registered at epoch 9990, now 10000), so the lease notes — and the reminder links in them — show
+  if (/\/mining_status\?/.test(u)) return { address: ME, registered_present: true, epoch: 10000, block_time: 6 };
+  if (/\/get_account\?/.test(u)) return { address: ME, balance: 50 * NADO, public_key: PUB_HEX, registered: 1, reg_epoch: 9990 };
   if (/\/submit_transaction/.test(u)) return { result: true, message: "Success" };
   return null;
 }
@@ -194,7 +198,7 @@ try {
   await scenario("the leaderboard is open, with medals, your row marked and your rank beside the title", async () => {
     const b = await text("#earnBoard");
     // the medals are DRAWN discs numbered 1 2 3 (static/icons.js medal, #233 — never 🥇🥈🥉 emoji)
-    assert(/1\s*aaaaaaaa…/.test(b) && /2\s*you/.test(b) && /3\s*bbbbbbbb…/.test(b) && /3 newcomers · 14 clicks/.test(b), "board: " + b);
+    assert(/1\s*aaaaaaaa…/.test(b) && /2\s*you/.test(b) && /3\s*@bob/.test(b) && /3 newcomers · 14 clicks/.test(b), "board: " + b);
     assert(await evl(`document.querySelectorAll("#earnBoard svg.medal").length === 3 && !/\\p{Extended_Pictographic}/u.test(document.getElementById("earnBoard").textContent)`), "the medals are not drawn");
     assert(await evl(`!!document.querySelector("#earnBoard .ex-row.mine")`), "the user's row is not marked");
     assert((await text("#earnRank")) === "you: #2", "rank: " + (await text("#earnRank")));
@@ -290,8 +294,21 @@ try {
     // all time: the leader is fffff…, you are 4th — off the top three, so your row follows them
     assert(/All-time/.test(a.title) && a.rank === "you: #4" && /^1\s*ffffffff/.test(a.first) && a.rows === 4 && a.all === "true", "all: " + JSON.stringify(a));
     assert((await evl(`localStorage.getItem("nado_earn_span")`)) === "all", "the choice is not kept");
+    // ALIASES (operator 2026-12-13: '"All-time leaderboard" referrals - must support aliases'): bbbb… owns @bob
+    for (let i = 0; i < 20 && !(await evl(`document.getElementById("earnBoard").textContent.includes("@bob")`)); i++) await new Promise((r) => setTimeout(r, 150));
+    const third = await evl(`document.querySelectorAll("#earnBoard .ex-row")[2].textContent`);
+    assert(/^3\s*@bob/.test(third) && !third.includes("bbbbbbbb"), "the all-time board shows hex, not the alias: " + JSON.stringify(third));
     await evl(`document.getElementById("btnEarnSpanWeek").click()`);
     assert(/This week/.test((await look()).title), "back to the week");
+  });
+  // THE REMINDER APPS (#228), linked where the lease is: three downloads at the public relay, the checksums, the note
+  await scenario("the lease notes link the reminder apps for Android, Windows and Linux", async () => {
+    for (let i = 0; i < 40 && !(await evl(`document.querySelectorAll("#trayApps a").length`)); i++) await new Promise((r) => setTimeout(r, 250));
+    const t = await evl(`(() => { const b = document.getElementById("trayApps");
+      return { txt: b.textContent, hrefs: [...b.querySelectorAll("a")].map((a) => a.getAttribute("href")), inWrap: !!b.closest("#leaseWrap") }; })()`);
+    assert(t.inWrap && /reminder before your lease ends/.test(t.txt) && /never holds your key/.test(t.txt), "trayApps: " + JSON.stringify(t));
+    for (const f of ["nado-lease.apk", "nado-tray.exe", "nado-tray-linux", "nado-apps.sha256"])
+      assert(t.hrefs.includes("https://get.nadochain.com/static/" + f), "no link to " + f + ": " + JSON.stringify(t.hrefs));
   });
   // APP ADS (operator 2026-12-10: "make graphical ads for individual apps and advertise them in the Wallet with an off switch
   // in settings"), on the real page: on by default on the Wallet tab, a picture linking to an app, off by the Settings switch

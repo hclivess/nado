@@ -4508,7 +4508,38 @@ function refreshLeasePanel(acc, ms) {
   $("leaseNote").textContent = note;
   btn.disabled = !enabled;
   btn.style.display = enabled ? "" : "none";     // a disabled full-width accent button is noise; the note says when
+  renderTrayApps();
   show("leaseWrap", true);
+}
+// THE REMINDER APPS (#228 — the operator: "Android app and windows app, linux app for automatic renewals … simple app
+// with tray infos"). A renewal is signed by THIS page's key, so no app can renew on its own without holding a key — and
+// none ever will (CLAUDE.md rule 8). What they do instead: read this address's lease from the chain and remind before it
+// ends, opening this wallet to renew. The binaries live on the relay only, so the links name the public URL, not
+// homeRelay(). Clicking one copies this address; the app picks it up from the clipboard on its first start, so nobody
+// types or pastes anything (apps/nado-tray, apps/nado-android).
+const TRAY_BASE = "https://get.nadochain.com/static/";
+const TRAY_APPS = [["android", "Android", "nado-lease.apk"], ["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"]];
+function trayPlatform() {
+  const ua = navigator.userAgent || "";
+  return /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
+}
+function renderTrayApps() {
+  const box = $("trayApps");
+  if (!box || !state.wallet || !state.wallet.address) return;
+  const mine = trayPlatform();
+  const apps = TRAY_APPS.slice().sort((a, b) => (b[0] === mine) - (a[0] === mine));    // this device's first
+  box.innerHTML = icon("hourglass", 14) + " " + escapeHtml(i18("tray.title", "Get a reminder before your lease ends:")) + " "
+    + apps.map(([k, name, f]) => '<a href="' + TRAY_BASE + f + '" data-tray="' + k + '" rel="noopener"'
+      + (k === mine ? ' style="font-weight:700"' : "") + '>' + name + '</a>').join(" · ")
+    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>'
+    + '<br>' + escapeHtml(i18("tray.note", "A small app that reads your lease from the chain and opens this wallet to renew — it never holds your key. Downloading copies your address for it."));
+  if (!box._wired) {
+    box._wired = true;
+    box.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[data-tray]");
+      if (a && state.wallet && navigator.clipboard) navigator.clipboard.writeText(state.wallet.address).catch(() => {});
+    });
+  }
 }
 async function renewLeaseManually() {
   if (!state.wallet || _renewingLease || state.registering) return;
@@ -10217,7 +10248,10 @@ function earnRender() {
   const row = (r, i) => {
     const d = document.createElement("div"); d.className = "ex-row" + (r.address === me ? " mine" : "");
     const l = document.createElement("div"), m = document.createElement("span"); m.className = "ie-medal"; m.innerHTML = medal(i);
-    l.append(m, document.createTextNode(" " + (r.address === me ? i18("earn.you", "you") : (r.address.slice(0, 8) + "…"))));
+    // ALIASES, NOT HEX (operator 2026-12-13: '"All-time leaderboard" referrals - must support aliases'): a row whose
+    // address owns an alias shows @alias, from the same chain-resolved cache as the address book (_abAlias)
+    const al = _abAlias[r.address];
+    l.append(m, document.createTextNode(" " + (r.address === me ? i18("earn.you", "you") : al ? "@" + al : (r.address.slice(0, 8) + "…"))));
     const rt = document.createElement("div"); rt.className = "small faint";
     rt.textContent = i18("earn.rowRef", "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}", { n: r.newcomers, c: r.clicks });
     d.append(l, rt);
@@ -10236,6 +10270,9 @@ function earnRender() {
   }
   if (!shown.length) { const e = document.createElement("div"); e.className = "small faint"; e.textContent = ever ? i18("earn.boardEmptyAll", "Nobody yet — be first.") : i18("earn.boardEmpty", "Nobody yet this week — be first."); shown.push(e); }
   $("earnBoard").replaceChildren(...shown);
+  // resolve the aliases of BOTH boards' top ten once, then draw again — only when one was still unknown, so this ends
+  const want = [...rows.slice(0, 10), ...((ever ? _earnBoard : _earnBoardEver) || {}).rows?.slice(0, 10) || []].map((r) => r.address).filter((a) => !(a in _abAlias));
+  if (want.length) abResolveAliases(want).then(() => { if (want.some((a) => _abAlias[a])) earnRender(); }).catch(() => {});
   // SOCIAL PROOF: people are doing this
   const tot = info.totals || {};
   $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NADO lease reminder (#228). Reads the public chain for ONE address and reminds before the presence lease ends;
+     it never holds, reads or asks for a key (CLAUDE.md rule 8) — renewal happens in the wallet it opens. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nadochain.lease"
+    android:versionCode="1" android:versionName="1.0.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@android:style/Theme.DeviceDefault"
+      android:supportsRtl="true" android:allowBackup="false">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <service android:name=".LeaseJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+  </application>
+</manifest>
