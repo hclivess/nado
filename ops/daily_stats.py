@@ -34,6 +34,14 @@ SAMPLE_INTERVAL = 60                  # s between sample() calls (nado.py's thre
 _MAX_WALK = 3000                      # blocks one sample may catch up (~5 h) — a node returning from a
                                       # long outage resumes near the tip instead of replaying days
 _GAUGES = ("peers", "open", "bonded", "mempool", "volatility")   # daily-peak gauges (max)
+# LONG-TERM LEVELS (#227 "Long-term stats"): the network's size, recorded as each day's LAST value (a level, not a peak):
+#   supply     — circulating NADO (total minus the treasury), raw units AS A STRING (it can exceed 2^53)
+#   accounts   — wallets holding any NADO (balance + bonded > 0)
+#   identities — device-attested identities still vouching for a present collector (the device table's live total)
+# Sampled every LEVELS_EVERY seconds by nado.py (each is a table scan — cheap once in a while, not every minute); days
+# before this shipped carry none and are served null — "not measured yet", never a fake zero.
+_LEVELS = ("supply", "accounts", "identities")
+LEVELS_EVERY = 1800
 _FLOORS = ("up_agree", "tip_agree")                              # daily-low gauges (min)
 
 # Per-day TRANSACTION-TYPE split (the Stats tab's stacked "Transactions per day by type" chart). A tx's
@@ -167,6 +175,26 @@ def sample(tip_height, load_block, gauges: dict, floors: dict = None) -> dict:
         return {"walked": walked, "tip": tip_height}
 
 
+def record_levels(levels: dict) -> None:
+    """Set today's long-term levels (_LEVELS) to these values — the day's last reading wins. A level that could not be
+    read this pass is simply absent from `levels` and leaves today's earlier reading in place."""
+    with _lock:
+        data = _load()
+        today = data["days"].setdefault(_day(), _fresh())
+        for k in _LEVELS:
+            v = levels.get(k)
+            if v is None:
+                continue
+            today[k] = str(int(v)) if k == "supply" else int(v)
+        data["chain"] = _chain_stamp()
+        path = _stats_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = f"{path}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp, path)
+
+
 def daily_counts(days: int = 30) -> list:
     """The last `days` UTC days, dense oldest-first, ending today. Observed days carry ints (and
     `fees` — that day's burn in raw units AS A STRING: cumulative_fees can exceed 2^53, so the raw
@@ -187,7 +215,7 @@ def daily_counts(days: int = 30) -> list:
         rec = recorded.get(d)
         if rec is None:
             out.append({"date": d, "txs": None, "blocks": None, "fees": None, "types": None,
-                        **{k: None for k in _GAUGES + _FLOORS}})
+                        **{k: None for k in _GAUGES + _FLOORS + _LEVELS}})
             continue
         fl = rec.get("fees_last")
         fees = str(fl - prev_fees) if fl is not None and prev_fees is not None else None
@@ -198,5 +226,5 @@ def daily_counts(days: int = 30) -> list:
         rt = rec.get("types")
         types = {c: int(rt.get(c, 0)) for c in _TX_CATEGORIES} if rt is not None else None
         out.append({"date": d, "txs": rec.get("txs"), "blocks": rec.get("blocks"), "fees": fees,
-                    "types": types, **{k: rec.get(k) for k in _GAUGES + _FLOORS}})
+                    "types": types, **{k: rec.get(k) for k in _GAUGES + _FLOORS + _LEVELS}})
     return out

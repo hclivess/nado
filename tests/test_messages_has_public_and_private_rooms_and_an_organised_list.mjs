@@ -14,7 +14,11 @@
  *     the Direct and Rooms filters;
  *   - Alice removes Bob: Bob's room says he was removed and he cannot read what Alice writes next;
  *   - a public room's link (/messages#room=<id>) joins it; on a phone the list and the conversation are one pane at a
- *     time, with a way back.
+ *     time, with a way back;
+ *   - MESSAGE BACKUP (#225 "Message export/import"): Alice backs her messages up to a password-encrypted file and restores
+ *     it on a second device (a wrong password first): her conversations and rooms are there, and Bob's NEXT direct
+ *     message opens on it (the end-to-end sessions travel in the file); a backup of another wallet is refused; restoring
+ *     adds to what a device holds, it never drops anything.
  * SHOTS=<dir> saves rooms-desktop.png, rooms-browse.png, rooms-phone-list.png, rooms-phone-thread.png (SHOT_LANG=de|ar|… to
  * look at them in another language — the scenarios match English labels, so only the pictures count in that mode).
  * Run: node tests/test_messages_has_public_and_private_rooms_and_an_organised_list.mjs [walletUrl]
@@ -138,8 +142,10 @@ try {
     }
   };
   const origin = new URL(URL0).origin;
-  for (const [name, w] of [["A", A], ["B", B]]) {
+  const ctxOf = {};
+  async function openDevice(name, w) {
     const ctx = (await send("Target.createBrowserContext", {})).result.browserContextId;   // its own storage
+    ctxOf[name] = ctx;
     const t = await send("Target.createTarget", { url: "about:blank", browserContextId: ctx });
     const sid = (await send("Target.attachToTarget", { targetId: t.result.targetId, flatten: true })).result.sessionId;
     await send("Runtime.enable", {}, sid); await send("Page.enable", {}, sid);
@@ -151,6 +157,7 @@ try {
     await send("Page.navigate", { url: URL0 }, sid);
     tabs[name] = page(sid);
   }
+  await openDevice("A", A); await openDevice("B", B);
   await sleep(10000);
   const a = tabs.A, b = tabs.B;
   await a.messages(); await b.messages(); await sleep(1500);
@@ -287,6 +294,78 @@ try {
     const back = await until(async () => { try { return (await b.evl(`document.getElementById("msgHeadName").textContent`)) === "Lobby" && (await b.thread()).some((x) => /hello lobby/.test(x)); } catch { return false; } }, 30000);
     assert(back, "after the link: " + JSON.stringify(await b.thread().catch(() => [])));
   });
+
+  // MESSAGE BACKUP (#225)
+  // the backup file sits under the repo, not /tmp: a snap Chromium has a private /tmp and cannot open a file the test put there
+  const dl = mkdtempSync(join(ROOT, ".msgbk-"));
+  // answer the open modal — only one whose text matches `want` (a closing modal and the next one share an element)
+  const fillModal = (p, v, want = "") => until(async () => p.evl(`(() => { const m = document.querySelector(".modal-backdrop:not(.hidden)"); if (!m || !m.textContent.includes(${JSON.stringify(want)})) return false;
+    const i = m.querySelector(".modal-input"); if (${JSON.stringify(v)} !== null && !i.classList.contains("hidden")) i.value = ${JSON.stringify(v)}; m.querySelector(".modal-ok").click(); return true; })()`));
+  let a2 = null, backupFile = "";
+  await scenario("Alice backs her messages up to a password-encrypted file", async () => {
+    // the file exactly as the page hands it to the browser to save (headless downloads land wherever they like)
+    await a.evl(`(() => { const o = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => { if (t.includes('"kind":"nado-messages"')) window.__saved = t; }); return o.call(URL, b); }; return true; })()`);
+    await a.click("#msgExportBtn");
+    assert(await fillModal(a, "correct horse 1", "Pick a password"), "no password prompt");
+    assert(await fillModal(a, "correct horse 1", "Type the password again"), "no repeat prompt");
+    const saved = await until(async () => a.evl(`window.__saved || null`), 30000);
+    assert(saved, "nothing was saved");
+    backupFile = join(dl, "nado-messages-backup.json");
+    writeFileSync(backupFile, saved);
+    const doc = JSON.parse(readFileSync(backupFile, "utf8"));
+    const raw = readFileSync(backupFile, "utf8");
+    assert(doc.kind === "nado-messages" && doc.address === A.address && doc.enc && doc.enc.ct && !/hello lobby|psst|Lobby|Secret/.test(raw),
+      "the file is not an encrypted backup: " + raw.slice(0, 200));
+  });
+  await scenario("...restored on a second device (a wrong password first): conversations and rooms are back, and Bob's next message opens there", async () => {
+    await openDevice("A2", A); a2 = tabs.A2; await sleep(9000);
+    await a2.messages(); await sleep(800);
+    assert(!(await a2.list()).some((x) => x.name === "Lobby"), "the new device already had the rooms");
+    await send("DOM.enable", {}, a2.sid);
+    const doc = await send("DOM.getDocument", {}, a2.sid);
+    const node = await send("DOM.querySelector", { nodeId: doc.result.root.nodeId, selector: "#msgImportFile" }, a2.sid);
+    await send("DOM.setFileInputFiles", { files: [backupFile], nodeId: node.result.nodeId }, a2.sid);
+    if (!(await fillModal(a2, "wrong password", "The password you chose")))
+      assert(false, "no password prompt on restore: " + JSON.stringify(await a2.evl(`(async () => ({ modal: (document.querySelector(".modal-backdrop:not(.hidden)") || {}).textContent || "", files: (document.getElementById("msgImportFile").files || []).length, head: await (document.getElementById("msgImportFile").files[0] || { text: async () => "" }).text().then((t) => t.slice(0, 120) + " … len " + t.length), wallet: !!document.getElementById("msgImportFile").onchange }))()`)));
+    assert(await until(async () => a2.evl(`(() => { const m = document.querySelector(".modal-backdrop:not(.hidden)"); return !!m && /Wrong password/.test(m.textContent); })()`)), "a wrong password was not told");
+    await fillModal(a2, null, "Wrong password");                // dismiss the notice
+    assert(await fillModal(a2, "correct horse 1", "The password you chose"), "no second password prompt");
+    const back = await until(async () => { const l = await a2.list(); return l.some((x) => x.name === "Lobby") && l.some((x) => x.name === "Secret") ? l : null; });
+    assert(back, "after restore: " + JSON.stringify(await a2.list()));
+    await a2.open("Lobby");
+    assert((await a2.thread()).some((x) => /hello lobby/.test(x)), "the Lobby history did not come back");
+    // Bob writes to Alice directly, on the session he already has: only a device holding Alice's side of it opens it
+    await b.evl(`(() => { document.getElementById("msgNewBtn").click(); return true; })()`);
+    await b.set("#msgTo", A.address);
+    await b.sendText("after restore");
+    await a2.messages();
+    const got = await until(async () => { const l = await a2.list(); const dm = l.find((x) => x.key === "dm:" + B.address); return dm && /after restore/.test(dm.prev) ? dm : null; });
+    assert(got, "Bob's direct message did not open on the restored device: " + JSON.stringify(await a2.list()));
+  });
+  await scenario("a backup of another wallet is refused, and restoring adds to a device, never drops from it", async () => {
+    await send("DOM.enable", {}, b.sid);
+    const doc = await send("DOM.getDocument", {}, b.sid);
+    const node = await send("DOM.querySelector", { nodeId: doc.result.root.nodeId, selector: "#msgImportFile" }, b.sid);
+    await send("DOM.setFileInputFiles", { files: [backupFile], nodeId: node.result.nodeId }, b.sid);
+    assert(await until(async () => b.evl(`(() => { const m = document.querySelector(".modal-backdrop:not(.hidden)"); return !!m && /another wallet/.test(m.textContent); })()`)), "another wallet's backup was not refused");
+    await fillModal(b, null, "another wallet");
+    // the merge itself (the wallet's own msgBackupMerge): what a device holds survives, the backup adds what it lacks
+    const src = readFileSync(join(ROOT, "static", "interface.js"), "utf8");
+    const i0 = src.indexOf("\nfunction msgBackupMerge("), i1 = src.indexOf("\nfunction _msgBackupNow(");
+    const merge = new Function("ROOM_HIST_MAX", src.slice(i0, i1) + "\nreturn msgBackupMerge;")(1500);
+    const cur = { hist: { p1: { alias: null, messages: [{ id: "x", ts: 1, body: "mine" }, { id: "y", ts: 3 }] } },
+      rooms: { r1: { id: "r1", epoch: 1, key: "k1", keys: { 1: "k1" }, messages: [{ id: "m1", ts: 1 }] } }, org: { "dm:p1": { pin: true } }, dir: {},
+      sess: { v: 2, peers: { p1: [{ live: 1 }] } } };
+    const bk = { hist: { p1: { messages: [{ id: "x", ts: 1, body: "theirs" }, { id: "z", ts: 2 }] }, p2: { alias: "bo", messages: [{ id: "w", ts: 5 }] } },
+      rooms: { r1: { id: "r1", epoch: 2, key: "k2", keys: { 2: "k2" }, messages: [{ id: "m2", ts: 2 }] }, r2: { id: "r2", messages: [] } },
+      org: { "dm:p1": { mute: true }, "dm:p2": { arch: true } }, dir: { d1: { id: "d1" } }, sess: { v: 2, peers: { p1: [{ old: 1 }], p2: [{ s: 1 }] } } };
+    const m = merge(cur, bk);
+    assert(m.hist.p1.messages.map((x) => x.id).join() === "x,z,y" && m.hist.p1.messages[0].body === "mine" && m.hist.p2.alias === "bo", "hist: " + JSON.stringify(m.hist));
+    assert(m.rooms.r1.messages.length === 2 && m.rooms.r1.keys[1] === "k1" && m.rooms.r1.keys[2] === "k2" && m.rooms.r1.epoch === 2 && m.rooms.r2, "rooms: " + JSON.stringify(m.rooms));
+    assert(m.org["dm:p1"].pin === true && !m.org["dm:p1"].mute && m.org["dm:p2"].arch && m.dir.d1, "org: " + JSON.stringify(m.org));
+    assert(m.sess.peers.p1[0].live === 1 && m.sess.peers.p2[0].s === 1, "a live session was replaced, or a missing one not taken: " + JSON.stringify(m.sess));
+  });
+  rmSync(dl, { recursive: true, force: true });
 
   await scenario("on a phone: the list or the conversation, one at a time, with a way back", async () => {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, a.sid);

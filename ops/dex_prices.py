@@ -28,6 +28,7 @@ volume] for the life of the chain, in static/market/history.json. INVARIANTS:
 import json
 import os
 import re
+import statistics
 import time
 import urllib.request
 
@@ -254,6 +255,69 @@ def extend(hist, doc, closed, now):
     return changed
 
 
+# WHAT A NADO IS WORTH IN DOLLARS (#226, a user on Discord: "my brain looks at the DEX too and still can't figure out what
+# NADO actually costs right now ... it would be cool if the DEX showed the price per NADO and the USD equivalent"). NADO
+# trades against real BTC, ETH and SOL, so its dollar value is its price in one of those times that coin's dollar price.
+# The coins' dollar prices come from public exchanges, fetched HERE (one request serves every visitor and no visitor's
+# address reaches a third party) and published beside the samples as doc["ref"].
+# INVARIANTS:
+#   * display only — nothing on chain reads it (CLAUDE.md "no network reads" governs consensus; this is the page's label);
+#   * each coin's figure is the MEDIAN of the sources that answered, never one source alone when two disagree;
+#   * a failed refresh keeps the last good figure with its own timestamp, and the page shows its age — it never invents one;
+#   * refreshed at most every REF_EVERY seconds, with a short timeout, so a slow exchange costs the sampler nothing.
+REF_EVERY = 300
+REF_SOURCES = (
+    ("CoinGecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd",
+     lambda j: {"BTC": j["bitcoin"]["usd"], "ETH": j["ethereum"]["usd"], "SOL": j["solana"]["usd"]}),
+    ("Coinbase", "https://api.coinbase.com/v2/exchange-rates?currency=USD",
+     lambda j: {c: 1 / float(j["data"]["rates"][c]) for c in ("BTC", "ETH", "SOL")}),
+    ("Kraken", "https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD",
+     lambda j: {"BTC": float(j["result"]["XXBTZUSD"]["c"][0]), "ETH": float(j["result"]["XETHZUSD"]["c"][0]),
+                "SOL": float(j["result"]["SOLUSD"]["c"][0])}),
+)
+
+
+def _get_json(url, timeout=6):
+    req = urllib.request.Request(url, headers={"User-Agent": "nado-node (dex price label)", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 # fixed https URLs; redirects guarded process-wide (ops/outbound_guard.py)
+        return json.loads(r.read().decode())
+
+
+def ref_prices(fetch=_get_json, sources=REF_SOURCES):
+    """{"usd": {coin: median USD}, "src": [names that answered]} — or None when no source answered."""
+    got, names = {}, []
+    for name, url, pick in sources:
+        try:
+            vals = pick(fetch(url))
+            ok = {c: float(v) for c, v in vals.items() if isinstance(v, (int, float, str)) and float(v) > 0}
+        except Exception:
+            continue
+        if ok:
+            names.append(name)
+            for c, v in ok.items():
+                got.setdefault(c, []).append(v)
+    if not got:
+        return None
+    return {"usd": {c: round(statistics.median(v), 6) for c, v in sorted(got.items())}, "src": names}
+
+
+def refresh_ref(doc, now, fetch=_get_json):
+    """Keep doc["ref"] = {usd, src, at} current (pure but for `fetch`): refreshed every REF_EVERY s; on failure the last
+    good figure stays, with its own `at`, so the page can say how old it is."""
+    old = doc.get("ref") if isinstance(doc.get("ref"), dict) else None
+    if old and now - int(old.get("at") or 0) < REF_EVERY:
+        return doc
+    tried = doc.get("_ref_try", 0)
+    if not old and now - tried < 60:                  # nothing yet: retry within a minute, not at every 30 s sample
+        return doc
+    doc["_ref_try"] = now
+    fresh = ref_prices(fetch)
+    if fresh:
+        fresh["at"] = now
+        doc["ref"] = fresh
+    return doc
+
+
 def _write(path, doc):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -274,6 +338,10 @@ def sample_once(chain_id):
         return None                                   # no exec node here (fleet nodes run none) or it is restarting
     now = int(time.time())
     doc = fold(load(chain_id), prices, res, fills, now)
+    try:
+        refresh_ref(doc, now)
+    except Exception:
+        pass                                          # a label: never lose the samples for it
     closed = roll(doc, prices, now)
     hist = history(chain_id)
     # the history FIRST: if this process dies between the two writes, the hour that closed is in the history and still

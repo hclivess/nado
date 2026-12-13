@@ -77,6 +77,19 @@
   .poolrow .num{font-family:var(--mono);font-size:12.5px;text-align:right}
   .poolrow .chgc{font-family:var(--mono);font-size:12.5px;text-align:right;font-weight:700}
   .up{color:var(--accent2)}.dn{color:var(--danger)}
+  /* BUY / SELL — the two buttons every exchange has: green buys, red sells (the trading convention newcomers know) */
+  :root{--buy:#16a34a;--buyh:#15803d;--sell:#dc2626;--sellh:#b91c1c}
+  button.buy.primary,button.sell.primary,.bs-head button,button.bs-row{color:#fff;border:0;font-weight:700}
+  button.buy.primary,.bs-head .buy,button.bs-row.buy{background:var(--buy)}
+  button.buy.primary:hover,.bs-head .buy:hover,button.bs-row.buy:hover{background:var(--buyh)}
+  button.sell.primary,.bs-head .sell,button.bs-row.sell{background:var(--sell)}
+  button.sell.primary:hover,.bs-head .sell:hover,button.bs-row.sell:hover{background:var(--sellh)}
+  .bs-head{display:inline-flex;gap:6px;margin-inline-start:auto}
+  .bs-head button{padding:7px 16px;border-radius:8px;font-size:14px;min-width:64px}
+  .bs-tabs{display:flex;background:var(--elev2,#1a232e);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px;margin:4px 0 10px}
+  .bs-tabs button{flex:1 1 0;background:none;border:0;color:var(--dim);font-weight:700;padding:8px 6px;border-radius:7px;font-size:14px}
+  .bs-tabs button.buy.on{background:var(--buy);color:#fff}
+  .bs-tabs button.sell.on{background:var(--sell);color:#fff}
   @media (max-width:620px){.mkthead{display:none}}
   /* the Markets table: one row per market across both venues, sortable, every row a link into it */
   .mtwrap{overflow-x:auto;margin-top:10px}
@@ -348,6 +361,13 @@
   }
   /* desktop: chart wide, ticket sticky under the app bar */
   @media (min-width:1000px){.traderow>#swapCard{top:66px}}
+.nadoprice{margin:10px 0 12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-rgb,0,173,147),.16),rgba(var(--accent-rgb,0,173,147),.04));border:1px solid rgba(var(--accent-rgb,0,173,147),.35)}
+.nadoprice .np-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.nadoprice .np-main{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.nadoprice .np-usd{font-size:20px;font-weight:700;color:var(--accent2,#00c9a7)}
+.nadoprice .np-flip{margin-left:auto;font-size:12px;padding:3px 10px;min-height:0}
+.nadoprice .np-sub{margin-top:4px;font-size:12.5px;color:var(--dim,#93a1b0)}
+.nadoprice .np-ref{margin-top:2px;font-size:11.5px;color:var(--faint,#5d6b7a)}
 </style>
 </head>
 <body>
@@ -363,6 +383,8 @@
   <p class="sub" data-i18n-html="dex.hSub">Swap NADO for tokens, or for <b>real BTC, ETH and SOL</b> — no middleman, no listing, no
   admin key. The 0.3% fee goes to the people who supply the liquidity.</p>
 
+  <!-- WHAT 1 NADO COSTS (#226): the one number people come for, NADO first, in a coin and in dollars, with its source -->
+  <div class="nadoprice" id="nadoPrice" hidden></div>
   <div class="ticker" id="dexTicker" hidden></div>
   <div id="status"></div>
 
@@ -397,6 +419,9 @@
       <span class="pair hidden" id="mktPair">—</span>
       <span class="price" id="mktPrice">—</span>
       <span class="chg flat" id="mktChg">—</span>
+      <!-- BUY / SELL (operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users").
+           Every exchange a newcomer has used puts these two here; each opens this market's trade form on that side. -->
+      <span class="bs-head"><button type="button" class="buy" id="mktBuy" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" id="mktSell" data-i18n="dex.bsSell">Sell</button></span>
     </div>
     <div class="rangebtns" id="mktRanges">
       <button data-range="3600" class="on" aria-pressed="true">1H</button>
@@ -426,7 +451,11 @@
     <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.swHowText">The <b>at worst</b> figure
     is enforced on-chain: if the price moves past your tolerance while your swap is in flight, it is
     cancelled instead of filling at a bad rate.</p></details>
-    <select id="dir" aria-label="Swap direction" class="hidden">
+    <div class="bs-tabs" id="swapSide" role="tablist" aria-label="Buy or sell">
+      <button type="button" class="buy on" data-dir="n2t" role="tab" aria-selected="true" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" data-dir="t2n" role="tab" aria-selected="false" data-i18n="dex.bsSell">Sell</button>
+    </div>
+    <!-- data-enhanced: the value the quote reads, set by the Buy / Sell tabs above — the SDK must not draw a second switch for it -->
+    <select id="dir" aria-label="Swap direction" class="hidden" data-enhanced="1">
       <option value="n2t" data-i18n="dex.optN2t">NADO → token</option>
       <option value="t2n" data-i18n="dex.optT2n">token → NADO</option>
     </select>
@@ -455,7 +484,7 @@
       <div class="kv"><span class="k" data-i18n="dex.swSlip">Max slippage</span><span><input id="slip" aria-label="Maximum slippage, percent" value="1" inputmode="decimal"
         style="max-width:62px;padding:3px 7px;font-size:12px;text-align:right"> %</span></div>
     </div>
-    <div class="row mt"><button class="primary" id="btnSwap" data-i18n="dex.swBtn">Swap</button>
+    <div class="row mt"><button class="primary buy" id="btnSwap" data-i18n="dex.bsBuy">Buy</button>
       <button class="ghost" id="btnShare" style="flex:0 0 auto" data-i18n="dex.swShare">Share</button></div>
     <p class="small dim mt" data-i18n="dex.swBatchNote">Every swap in a block clears at one price — nobody can jump ahead of you inside it. Your coins are collected for you once the block has passed.</p>
     <div id="swPending"></div>
@@ -568,7 +597,10 @@
     locks. An unfinished swap refunds to whoever paid in once it expires — nothing can get stuck. A
     <b>Tip</b> on the row pays watchtowers to finish the swap for you.</p></details>
     <div class="row mt">
-      <select id="otcKind" aria-label="Order side">
+      <div class="bs-tabs" id="otcSide" role="tablist" aria-label="Buy or sell NADO" style="flex:1 1 100%">
+        <button type="button" class="buy" data-kind="2" role="tab" aria-selected="false" data-i18n="dex.otcBuyNado">Buy NADO</button><button type="button" class="sell on" data-kind="1" role="tab" aria-selected="true" data-i18n="dex.otcSellNado">Sell NADO</button>
+      </div>
+      <select id="otcKind" aria-label="Order side" class="hidden" data-enhanced="1">
         <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
         <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
       </select>

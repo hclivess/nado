@@ -3263,9 +3263,11 @@ async def daily_stats_report(request):
     """GET /daily_stats?days=: per-UTC-day network telemetry sampled by this node (ops/daily_stats.py):
     transactions + fees per day from the block walk, daily-peak peers/miners/mempool gauges. Node-local
     like /rollback_stats; days the sampler never observed are null, not zero (the chart shows "not
-    measured", never "the network was empty"). `days` clamps to [1, 365], default 30."""
+    measured", never "the network was empty"). `days` clamps to [1, the 400 days the node keeps], default 30 (#227: the
+    Stats tab's ranges reach the whole history, and the long-term levels — supply, wallets, identities — ride along)."""
     try:
-        days = max(1, min(365, int(request.query.get("days", "30"))))
+        from ops.daily_stats import _RETENTION_DAYS as _keep
+        days = max(1, min(_keep, int(request.query.get("days", "30"))))
     except ValueError:
         days = 30
     from ops import daily_stats
@@ -3943,6 +3945,36 @@ _threading.Thread(target=_periodic_update_loop, daemon=True, name="self_update")
 logger.info("Integrated auto-updater armed: 15-min origin/main check + peer-hint cascade + remote /update trigger (wave-forwarding)")
 
 
+_levels_at = [-1e9]
+
+
+def _long_term_levels(tip):
+    """{supply, accounts, identities} at `tip` for the long-term charts (#227); a level that cannot be read is left out."""
+    out = {}
+    try:
+        t = fetch_totals()
+        total = TREASURY_GENESIS + t["produced"] - t["fees"]
+        out["supply"] = total - int(get_account(address=TREASURY_ADDRESS)["balance"])
+    except Exception:
+        pass
+    try:
+        from ops import kv_ops
+        out["accounts"] = sum(1 for _a, acc in kv_ops.iter_accounts()
+                              if int(acc.get("balance") or 0) + int(acc.get("bonded") or 0) > 0)
+    except Exception:
+        pass
+    try:
+        from ops import kv_ops
+        from ops.account_ops import get_open_registry
+        from ops.mining_ops import epoch_of
+        from ops.node_attest import device_histogram
+        ep = epoch_of(tip + 1)
+        out["identities"] = int(device_histogram(kv_ops.devbind_rows(), ep, set(get_open_registry(ep))).get("live_total") or 0)
+    except Exception:
+        pass
+    return out
+
+
 def _daily_stats_loop():
     """Daily network telemetry sampler (ops/daily_stats.py, served by /daily_stats): every few minutes,
     walk the blocks incorporated since the last pass (txs + fees per UTC day) and fold in daily-peak
@@ -3975,6 +4007,12 @@ def _daily_stats_loop():
                     floors = {"up_agree": max(0, min(100, round(consensus.upcoming_block_hash_pool_percentage))),
                               "tip_agree": max(0, min(100, round(consensus.block_hash_pool_percentage)))}
                 daily_stats.sample(tip, _load_block, gauges, floors)
+                # LONG-TERM LEVELS (#227): every LEVELS_EVERY seconds, the network's size — circulating supply, wallets
+                # holding NADO, live attested identities — as today's last value. Each is a scan, hence the slower pace;
+                # each is read on its own, so one that fails leaves the others recorded.
+                if time.monotonic() - _levels_at[0] >= daily_stats.LEVELS_EVERY:
+                    _levels_at[0] = time.monotonic()
+                    daily_stats.record_levels(_long_term_levels(tip))
                 # Governance archive: walk the same freshly-incorporated blocks for treasury payouts.
                 # Pull-only and failure-isolated — a bad pass must never take down telemetry sampling.
                 try:

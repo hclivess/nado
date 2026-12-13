@@ -415,6 +415,15 @@ a { color: var(--accent-2); }
 /* Messages tab (doc/messaging.md) — two panes: the organised list (direct messages and rooms) left, the open conversation
    right; each scrolls. On a phone ONE pane at a time: the list, or the conversation with a back arrow (.is-open). */
 .msg-layout { display: flex; gap: 10px; height: 66vh; min-height: 360px; }
+/* BUY / SELL NADO under the balance — the exchange convention: green buys, red sells */
+.bs-wal { display: flex; gap: 8px; }
+.bs-btn { flex: 1 1 0; display: block; text-align: center; padding: 10px 8px; border-radius: 10px; font-weight: 700; color: #fff; text-decoration: none; }
+.bs-btn.buy { background: #16a34a; }
+.bs-btn.buy:hover { background: #15803d; }
+.bs-btn.sell { background: #dc2626; }
+.bs-btn.sell:hover { background: #b91c1c; }
+.msg-backup { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 10px; }
+.msg-backup button { min-height: 0; padding: 4px 10px; font-size: 12px; }
 .msg-side { flex: 0 0 280px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .msg-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .msg-actions button { flex: 1 1 auto; min-height: 0; padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }

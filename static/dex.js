@@ -154,6 +154,52 @@ function renderLiq() {
   el.innerHTML = LT("lqPos", "You are adding to the {s} / NADO pool. Position id {id} — it lives in this browser; note it down if you clear site data (your wallet key plus this id recovers the position).",
     { s: esc(sym), id: `<span class="mono">${esc(String(posFor(p.id)))}</span>` });
 }
+// BUY / SELL (operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users").
+// A pool market is TOKEN / NADO, so Buy = pay NADO for the token (n2t) and Sell = the token for NADO (t2n) — the side
+// tabs, the green or red trade button and the market header's two buttons all say it in those words. `#dir` stays the one
+// value every quote reads; these only set and show it.
+function paintSwapSide(dir, sym) {
+  const tabs = $("swapSide");
+  if (tabs) tabs.querySelectorAll("button[data-dir]").forEach((b) => {
+    const on = b.dataset.dir === dir;
+    b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on));
+    b.textContent = b.dataset.dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
+  });
+  const btn = $("btnSwap");
+  if (btn && !btn.disabled) {
+    btn.textContent = dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
+    btn.classList.toggle("buy", dir === "n2t"); btn.classList.toggle("sell", dir !== "n2t");
+  }
+}
+function setSwapSide(dir) {
+  const d = $("dir"); if (!d || d.value === dir) return renderSwap();
+  d.value = dir; const a = $("swapAmt"); if (a) a.value = ""; renderSwap();
+}
+function setOtcSide(kind) {
+  const k = $("otcKind"); if (k) k.value = String(kind);
+  const tabs = $("otcSide");
+  if (tabs) tabs.querySelectorAll("button[data-kind]").forEach((b) => {
+    const on = b.dataset.kind === String(kind); b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+  const pb = $("btnOtcPost");                           // the order's button says its side, in its colour
+  if (pb && !pb.disabled) { const buy = String(kind) === "2";
+    pb.textContent = buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
+    pb.classList.toggle("buy", buy); pb.classList.toggle("sell", !buy); }
+  kindHint();
+}
+// the market header's Buy / Sell: this market's trade form, on that side, in view and ready to type
+function tradeSide(buy) {
+  if (curMode === "cross") {
+    setOtcSide(buy ? 2 : 1);
+    const book = $("otcBookCard"), post = $("otcPostCard");
+    const hasRow = book && book.querySelector(buy ? "button.bs-row.buy" : "button.bs-row.sell");
+    (hasRow ? book : post || book)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!hasRow) setTimeout(() => { const n = $("otcNado"); if (n) n.focus({ preventScroll: true }); }, 350);
+    return;
+  }
+  setSwapSide(buy ? "n2t" : "t2n");
+  const c = $("swapCard"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => { const a = $("swapAmt"); if (a) a.focus({ preventScroll: true }); }, 350);
+}
 function renderSwap() {
   const card = $("swapCard");
   if (!card) return;
@@ -169,6 +215,7 @@ function renderSwap() {
     dsel.value = keep; dsel.dataset.sym = sym;
   }
   const dir = (dsel || {}).value || "n2t";     // n2t = sell NADO, t2n = sell token
+  paintSwapSide(dir, sym);
   const inU = dir === "n2t" ? toUnits((($("swapAmt") || {}).value || "").trim()) : tokToUnits(($("swapAmt") || {}).value, p.asset);
   const out = dir === "n2t" ? quoteOut(inU, p.rn, p.rt) : quoteOut(inU, p.rt, p.rn);
   const fmtOut = (u) => dir === "n2t" ? tokFromUnits(u, p.asset) : fromUnits(u);
@@ -1155,7 +1202,10 @@ function renderXMarket() {
   }
   const net = Object.assign({}, NETS[m.net] || {}, { coin: m.coin, label: m.label }), b = bookOf(xsel);
   $("mktPair").textContent = `${net.coin} / NADO`;
-  $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) : "—";
+  // with its unit, and a lone side named as such: a one-sided book has no mid (#226: the header read a bare "1492.54")
+  $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) + " NADO" : "—";
+  $("mktPrice").title = b.mid ? "1 " + net.coin + " = " + fmtPrice(b.mid) + " NADO · 1 NADO = " + sig3(1 / b.mid) + " " + net.coin
+    + (b.bb && b.ba ? "" : " · " + LT("xOneSide", "one side quoted")) : "";
   const st24 = stats24(XKEY(xsel), b.mid);
   const chgEl = $("mktChg");
   if (st24 && b.mid) {
@@ -1503,7 +1553,10 @@ function otcRow(od, mine) {
   const acts = [];
   const settler = sells ? isTaker : isMaker;            // settle pays ASK->taker, BID->maker (otc.py)
   if (od.st === 2 && !expired && settler) acts.push(`<button class="primary" data-otc="settle" data-o="${od.o}">${esc(LT("bSettle", "Settle…"))}</button>`);
-  if (od.st === 1 && !expired && !isMaker && me && !mine) acts.push(`<button class="primary" data-otc="fillask" data-o="${od.o}">${esc(LT("bTake", "Take…"))}</button>`);
+  // the taker's side in exchange words: a row that SELLS NADO is one you BUY from (green), one that buys NADO you SELL to (red)
+  if (od.st === 1 && !expired && !isMaker && me && !mine) acts.push(sells
+    ? `<button class="bs-row buy" data-otc="fillask" data-o="${od.o}">${esc(LT("bBuyN", "Buy {n} NADO…", { n: rawToNado(od.namtRaw.toString()) }))}</button>`
+    : `<button class="bs-row sell" data-otc="fillask" data-o="${od.o}">${esc(LT("bSellN", "Sell {n} NADO…", { n: rawToNado(od.namtRaw.toString()) }))}</button>`);
   if (od.st === 1 && !expired && isMaker) acts.push(`<button class="ghost" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`);
   if ((od.st === 1 || od.st === 2) && expired && party) acts.push(`<button class="ghost" data-otc="expire" data-o="${od.o}">${esc(LT("reclaim", "Reclaim"))}${od.hid && (sells ? isMaker : isTaker) ? " " + rawToNado(od.namtRaw.toString()) + " NADO" : ""}</button>`);
   if ((od.st === 1 || od.st === 2) && !expired && party) acts.push(`<button class="ghost" data-otc="boost" data-o="${od.o}">${esc(LT("bTip", "Tip…"))}</button>`);
@@ -2045,6 +2098,7 @@ async function refreshSharedPrices() {
     const r = await (await fetch("/static/market/prices.json", { cache: "no-store" })).json();
     if (r && r.pools) sharedPrices = r.pools;
     if (r && r.trades) sharedTrades = r.trades;
+    if (r && r.ref && r.ref.usd) refUsd = r.ref;                       // the coins' dollar prices (renderNadoPrice)
   } catch (e) { /* sampler not running — the local series still works */ }
 }
 // THE LONG HISTORY (#185, operator 2026-11-11: "can you add at least some market history? last 24 hours is kinda
@@ -2084,6 +2138,8 @@ function syncUrl(push) {
 function readUrl() {                                 // "?market=DEMO" (symbol) or a raw pool id; legacy ?pool=
   const q = new URLSearchParams(location.search);
   if (q.get("net") === "test") setEnv("test"); else if (q.get("net") === "main") setEnv("main");
+  const side = q.get("side");                          // ?side=buy|sell — a "Buy NADO" link lands on that side
+  if (side === "buy" || side === "sell") { setOtcSide(side === "buy" ? 2 : 1); const d = $("dir"); if (d) d.value = side === "buy" ? "n2t" : "t2n"; }
   const m = (q.get("market") || q.get("pool") || "").trim();
   if (!m) return;
   if (/^\d+$/.test(m)) sel = m; else wantMarket = m.toUpperCase();
@@ -2175,6 +2231,56 @@ const fmtShort = (v) => { const a = Math.abs(v); if (!(a >= 1e5)) return fmtPric
 const fmtPrice = (v) => v > 0 && v < 1e-6 ? "< 0.000001" : group(v >= 1e15 ? v.toExponential(3) : v >= 1000 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toPrecision(4));
 const fmtAgo = (ts) => { const s = Math.max(0, (Date.now() - ts) / 1000); return s < 90 ? LT("agoS", "{n}s ago", { n: Math.round(s) }) : s < 5400 ? LT("agoM", "{n}m ago", { n: Math.round(s / 60) }) : s < 172800 ? LT("agoH", "{n}h ago", { n: Math.round(s / 3600) }) : LT("agoD", "{n}d ago", { n: Math.round(s / 86400) }); };
 
+// ===== WHAT 1 NADO COSTS (#226; a user: "my brain looks at the DEX too and still can't figure out what NADO actually costs
+// right now ... it would be cool if the DEX showed the price per NADO and the USD equivalent"). Every price on this page is
+// "NADO per coin" — the convention of a market quoted in NADO — and nowhere did the page say the inverse, the number people
+// come for. One card on top says it: 1 NADO = x COIN (≈ $y), from the deepest live main-net market, with what the figure
+// is (the last trade, or the cheapest offer when nothing has traded) and how thin the market behind it is (trades, NADO on
+// offer) — a price on three trades must look like a price on three trades. The dollar figure is that coin's price on public
+// exchanges (median of the sources that answered), fetched by the node's price sampler (ops/dex_prices.py doc.ref), with
+// its sources and age: a label, never consensus. INVARIANT: no "mid" of a one-sided book is ever called the price.
+let refUsd = null;                                  // {usd: {BTC, ETH, SOL}, src: [...], at}
+const STABLE = new Set(["USDC", "USDT", "DAI"]);
+let npFlip = (() => { try { return localStorage.getItem("nado_dex_npflip") === "1"; } catch (e) { return false; } })();
+function nadoPriceNow() {
+  let best = null;
+  for (const m of xMarkets("main")) {
+    const b = bookOf(m.key), tr = xTrades(m.key);
+    const depth = b.bids.concat(b.asks).reduce((a, x) => a + x.size * x.px, 0);   // NADO on offer (coin size × NADO a coin)
+    if (!depth && !tr.length) continue;
+    if (!best || depth + tr.length * 1e-9 > best.depth) best = { m, b, depth, tr };
+  }
+  if (!best) return null;
+  const last = best.tr[0] ? otcPrice(best.tr[0]) : 0;                          // NADO per coin, the last settled swap
+  const npc = last || best.b.ba || best.b.bb;                                   // else the cheapest offer, else the best bid
+  if (!(npc > 0)) return null;
+  const coin = String(best.m.coin || "").toUpperCase();
+  const cUsd = STABLE.has(coin) ? 1 : refUsd && refUsd.usd ? Number(refUsd.usd[coin]) || 0 : 0;
+  return { m: best.m, coin, perNado: 1 / npc, npc, usd: cUsd ? cUsd / npc : 0, cUsd, basis: last ? "trade" : best.b.ba ? "ask" : "bid",
+           trades: best.tr.length, depth: best.depth };
+}
+const sig3 = (x) => x >= 1000 ? group(x.toFixed(0)) : Number(x.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
+const usdFmt = (x) => x >= 1 ? "$" + x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "$" + Number(x.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 8 });
+function renderNadoPrice() {
+  const el = $("nadoPrice"); if (!el) return;
+  const p = nadoPriceNow();
+  if (!p) { el.hidden = true; return; }
+  const main = npFlip ? `1 ${esc(p.coin)} = ${esc(sig3(p.npc))} NADO` : `1 NADO = ${esc(sig3(p.perNado))} ${esc(p.coin)}`;
+  const usd = p.usd ? `≈ ${esc(usdFmt(npFlip ? p.cUsd : p.usd))}` : "";
+  const basis = p.basis === "trade" ? LT("npLast", "last trade") : p.basis === "ask" ? LT("npAsk", "no trade yet — cheapest offer") : LT("npBid", "no trade yet — best bid");
+  const sub = [basis, LT("npTrades", "{n} {n|one:trade|other:trades}", { n: p.trades }),
+               LT("npDepth", "{n} NADO on offer", { n: group(Math.round(p.depth)) }), LT("npMkt", "{c} market", { c: p.coin })].join(" · ");
+  let ref = "";
+  if (p.usd && !STABLE.has(p.coin) && refUsd) {
+    const ageMin = Math.max(0, Math.round((Date.now() / 1000 - Number(refUsd.at || 0)) / 60));
+    ref = LT("npRef", "$ figure: {c} ≈ {u} on {src}, {m} min ago — a label, not a NADO market", { c: p.coin, u: usdFmt(p.cUsd), src: (refUsd.src || []).join(", "), m: ageMin });
+  }
+  el.innerHTML = `<div class="np-top"><span class="np-main">${main}</span>${usd ? `<span class="np-usd">${usd}</span>` : ""}`
+    + `<button class="ghost np-flip" id="npFlip" title="${esc(LT("npFlipT", "Show the price the other way round"))}">⇄</button></div>`
+    + `<div class="np-sub">${esc(sub)}</div>${ref ? `<div class="np-ref">${esc(ref)}</div>` : ""}`;
+  $("npFlip").onclick = () => { npFlip = !npFlip; try { localStorage.setItem("nado_dex_npflip", npFlip ? "1" : "0"); } catch (e) {} renderNadoPrice(); };
+  el.hidden = false;
+}
 // ---- the Markets tab: one table, both venues, sortable, click-through -------------------------------
 const vol24 = (key) => (sharedTrades[key] || []).filter((t) => t[0] * 1000 >= Date.now() - 86400000).reduce((a, t) => a + Number(t[1] || 0), 0);
 const trades24 = (key) => (sharedTrades[key] || []).filter((t) => t[0] * 1000 >= Date.now() - 86400000).length;
@@ -2618,6 +2724,7 @@ async function refresh() {
     await dapp._cursor().catch(() => {});
     render();
     renderTicker();
+    renderNadoPrice();
     swapAutopilot().catch(() => {});
     swapClaims().catch(() => {});
   } finally { refreshing = false; }
@@ -2698,6 +2805,13 @@ function wireUI() {
       renderSwap();
     };
   });
+  const ss = $("swapSide");
+  if (ss) ss.querySelectorAll("button[data-dir]").forEach((b) => { b.onclick = () => setSwapSide(b.dataset.dir); });
+  const os = $("otcSide");
+  if (os) os.querySelectorAll("button[data-kind]").forEach((b) => { b.onclick = () => setOtcSide(b.dataset.kind); });
+  const mb = $("mktBuy"), msl = $("mktSell");
+  if (mb) mb.onclick = () => tradeSide(true);
+  if (msl) msl.onclick = () => tradeSide(false);
   const fl = $("btnFlip");
   if (fl) fl.onclick = () => { const d = $("dir"); if (!d) return;
     d.value = d.value === "n2t" ? "t2n" : "n2t"; if (amt) amt.value = ""; renderSwap(); };
@@ -2713,7 +2827,7 @@ function wireUI() {
   // itself as you type, so no separate button repeats the job.
   const kindSel = $("otcKind");
   if (kindSel) kindSel.onchange = kindHint;
-  kindHint();
+  setOtcSide((kindSel || {}).value || "1");
   const tp = $("otcTokenPick"), ti = $("otcToken");
   if (tp) tp.onchange = () => {
     const other = tp.value === "?";
@@ -2796,7 +2910,7 @@ async function boot() {
   render = modes.wrap(doRender);
   // a language switch rewrites the data-i18n nodes at once; the strings this script writes follow on the same beat
   // instead of waiting for the next 3-s poll (the who line, the stats, the order rows, the network hint)
-  window.addEventListener("nado-lang", () => { kindHint(); render(); });
+  window.addEventListener("nado-lang", () => { setOtcSide((($("otcKind") || {}).value) || "1"); render(); });   // re-says the side buttons too
   window.addEventListener("popstate", () => {
     const qm = new URLSearchParams(location.search).get("mode"), m = qm === "cross" || qm === "markets" || qm === "launch" ? qm : "swap";
     if (m !== modes.get()) modes.set(m);

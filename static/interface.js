@@ -11050,7 +11050,7 @@ async function renderExecStats(tip, tipTs) {
 let _lastRollbackStats = null;   // /rollback_stats payload shared by the reorg + consensus-health panels
 
 async function renderRollbacks() {
-  const rb = await (await fetch(relayBase() + "/rollback_stats?days=30", { cache: "no-store" })).json();
+  const rb = await (await fetch(relayBase() + "/rollback_stats?days=" + statsDays(), { cache: "no-store" })).json();
   const days = (rb && rb.days) || [];
   _lastRollbackStats = rb;                 // shared with renderDivergence (same endpoint, one request)
   dailyTrendChart("chartRollbacks", days.map((d) => d.date),
@@ -11075,7 +11075,7 @@ async function renderRollbacks() {
 async function renderDivergence(rb) {
   // `rb` is renderRollbacks' already-fetched /rollback_stats payload — both panels read the SAME endpoint,
   // so re-fetching it here was two identical uncached requests per Stats render.
-  if (!rb) rb = await (await fetch(relayBase() + "/rollback_stats?days=30", { cache: "no-store" })).json();
+  if (!rb) rb = await (await fetch(relayBase() + "/rollback_stats?days=" + statsDays(), { cache: "no-store" })).json();
   const days = (rb && rb.days) || [];
   dailyTrendChart("chartDivergence", days.map((d) => d.date),
     [{ values: days.map((d) => d.rejects), color: _CPUR, name: i18("stats.dvReject", "state-root rejects") },
@@ -11115,14 +11115,72 @@ function _trendSub(elId, values, mode, fmt) {
     : i18("stats.gaugeSub", "daily peak · avg {a} this week vs {b} the week before — trend: {t}", { a: F(A), b: F(B), t });
 }
 
+// OVER TIME (#227 "Long-term stats"). One range for every daily chart — 30 days, 90 days, a year or everything the node
+// keeps (400 days) — remembered on this device; and the network's size over it: circulating supply, wallets holding NADO,
+// live attested identities (the sampler's daily levels, ops/daily_stats.py _LEVELS) and the price of 1 NADO (the daily
+// close of the DEX's deepest cross-chain market, from its hourly history, static/market/history.json). A day a series was
+// not yet measured draws empty — never a fake zero — and the caption says from when it is measured.
+const STATS_RANGES = [30, 90, 365, 400];
+function statsDays() {
+  let d = state.statsDays;
+  if (!d) { try { d = Number(localStorage.getItem("nado_stats_days")) || 30; } catch (e) { d = 30; } }
+  return STATS_RANGES.includes(d) ? d : 30;
+}
+function wireStatsRange() {
+  const box = $("statsRange"); if (!box) return;
+  box.querySelectorAll("button[data-days]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(Number(b.dataset.days) === statsDays()));
+    b.onclick = () => { state.statsDays = Number(b.dataset.days); try { localStorage.setItem("nado_stats_days", String(state.statsDays)); } catch (e) {}
+      wireStatsRange(); renderStats().catch(() => {}); };   // every daily chart follows the new range
+  });
+}
+function _ltSub(id, vals, fmt) {
+  const el = $(id); if (!el) return;
+  const idx = vals.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
+  if (!idx.length) { el.textContent = i18("stats.ltNotYet", "measured from today on — the chart fills day by day"); return; }
+  const first = vals[idx[0]], last = vals[idx[idx.length - 1]];
+  const ch = first ? ((last - first) / first) * 100 : 0;
+  el.textContent = i18("stats.ltNow", "now {v} · {c} over the range", { v: fmt(last), c: (ch >= 0 ? "+" : "") + ch.toFixed(1) + "%" });
+}
+let _histDoc = null, _histAt = 0;
+async function renderLongTerm(rows) {
+  const dates = rows.map((r) => r.date);
+  const big = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(Math.round(v)));
+  const supply = rows.map((r) => (r.supply == null ? null : _nadoNum(r.supply)));
+  dailyTrendChart("chartSupplyLT", dates, [{ values: supply, color: _CACC }], { fmt: big, trend: false });
+  _ltSub("supplyLTSub", supply, (v) => big(v) + " NADO");
+  const wallets = rows.map((r) => r.accounts);
+  dailyTrendChart("chartWalletsLT", dates, [{ values: wallets, color: _CGOLD }], { trend: false });
+  _ltSub("walletsLTSub", wallets, (v) => String(Math.round(v)));
+  const ids = rows.map((r) => r.identities);
+  dailyTrendChart("chartIdsLT", dates, [{ values: ids, color: _CGRN }], { trend: false });
+  _ltSub("idsLTSub", ids, (v) => String(Math.round(v)));
+  // the price: the DEX's hourly candles (NADO per coin), the deepest cross-chain market, each day's last close
+  if (!_histDoc || Date.now() - _histAt > 600000) {
+    try { _histDoc = await (await fetch(relayBase() + "/static/market/history.json", { cache: "no-store" })).json(); _histAt = Date.now(); } catch (e) { _histDoc = null; }
+  }
+  const pools = (_histDoc && _histDoc.pools) || {};
+  const key = Object.keys(pools).filter((k) => k.startsWith("x:") && !/test|sepolia|signet|devnet|holesky/i.test(k))
+    .sort((a, b) => pools[b].reduce((s, c) => s + (c[5] || 0), 0) - pools[a].reduce((s, c) => s + (c[5] || 0), 0) || pools[b].length - pools[a].length)[0];
+  const coin = key ? key.slice(2).split(/[-|]/)[0].toUpperCase() : "";
+  const close = {};
+  for (const c of key ? pools[key] : []) close[new Date(c[0] * 1000).toISOString().slice(0, 10)] = c[4];
+  const price = dates.map((d) => (close[d] ? 1 / close[d] : null));        // coin per NADO
+  const pfmt = (v) => Number(v.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
+  dailyTrendChart("chartPriceLT", dates, [{ values: price, color: _CPUR }], { fmt: pfmt, trend: false });
+  if (key) _ltSub("priceLTSub", price, (v) => pfmt(v) + " " + coin);
+  else $("priceLTSub").textContent = i18("stats.ltNoPrice", "no DEX trade history on this relay yet");
+}
+
 // DAILY NETWORK TELEMETRY panels (relay-local /daily_stats): txs + fees per day from the sampler's
 // block walk, daily-peak present miners (open vs savings, laneBar's colors) and known peers. Days
 // before the sampler existed arrive as null and draw empty — "not measured", never a fake zero.
 async function renderDailyStats() {
-  const d = await (await fetch(relayBase() + "/daily_stats?days=30", { cache: "no-store" })).json();
+  const d = await (await fetch(relayBase() + "/daily_stats?days=" + statsDays(), { cache: "no-store" })).json();
   const rows = (d && d.days) || [];
   if (!rows.length) return;
   const dates = rows.map((r) => r.date);
+  renderLongTerm(rows).catch(() => {});
   const txs = rows.map((r) => r.txs);
   // Split each day by transaction type (stacked). A day carries `types` {category:count}; days sampled
   // before the split shipped have types==null and draw empty (unmeasured, not a fake zero).
@@ -11158,6 +11216,7 @@ async function renderDailyStats() {
 
 async function renderStats() {
   if (!state.wallet) return;
+  wireStatsRange();
   // The headline is built OFF-DOM and swapped in once complete: clearing it up front left the network-stats
   // row blank for the whole fetch (~1-2 s) on every 15 s live refresh — rows "disappearing and reappearing".
   const head = $("statsHeadline"); const headFrag = head ? document.createDocumentFragment() : null;
@@ -12963,6 +13022,94 @@ function renderMsgPane() {
 }
 function _msgTime(ts) { try { return new Date(ts * 1000).toLocaleTimeString(document.documentElement.lang || undefined, { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } }
 
+/* MESSAGE BACKUP (#225 "Message export/import"). One file holds everything Messages keeps on this device — the direct
+ * conversations, the rooms with their keys, the organising (pins, mutes, archive), the public-room directory, and the
+ * end-to-end sessions — encrypted with a password the owner picks (encryptSeedJS: PBKDF2-blake2b, CTR + MAC, the
+ * scheme the wallet's own seed backup uses; it works over plain http too). The SESSIONS ride along because without
+ * them a peer's next messages cannot be opened on the new device until you write to them first; keep using one device
+ * at a time (two copies of one session fall out of step). Restoring MERGES into this wallet — nothing on this device is
+ * lost — and refuses a backup of another address (its conversations are that address's). The key file is the wallet's
+ * backup; this one is the messages'. */
+const MSG_BACKUP_KIND = "nado-messages";
+function msgBackupMerge(cur, bk) {
+  const byTs = (a, b) => (a.ts || 0) - (b.ts || 0);
+  const hist = Object.assign({}, cur.hist);
+  for (const [p, c] of Object.entries(bk.hist || {})) {
+    const h = hist[p] || { alias: c.alias || null, messages: [] };
+    const ids = new Set(h.messages.map((m) => m.id));
+    h.messages = h.messages.concat((c.messages || []).filter((m) => m && !ids.has(m.id))).sort(byTs);
+    if (!h.alias && c.alias) h.alias = c.alias;
+    hist[p] = h;
+  }
+  const rooms = Object.assign({}, cur.rooms);
+  for (const [id, r] of Object.entries(bk.rooms || {})) {
+    const have = rooms[id];
+    if (!have) { rooms[id] = r; continue; }
+    const ids = new Set((have.messages || []).map((m) => m.id));
+    const merged = Object.assign({}, r, have);                          // this device's view of the room wins
+    merged.messages = (have.messages || []).concat((r.messages || []).filter((m) => m && !ids.has(m.id))).sort(byTs).slice(-ROOM_HIST_MAX);
+    merged.keys = Object.assign({}, r.keys, have.keys);                 // every epoch's key either copy holds
+    if ((r.epoch || 0) > (have.epoch || 0)) { merged.key = r.key; merged.epoch = r.epoch; }
+    merged.people = Object.assign({}, r.people, have.people);
+    rooms[id] = merged;
+  }
+  const org = Object.assign({}, bk.org, cur.org);                      // a choice made here outranks the backup's
+  const dir = Object.assign({}, bk.dir, cur.dir);
+  const sess = cur.sess && cur.sess.peers ? JSON.parse(JSON.stringify(cur.sess)) : { v: 2, peers: {} };
+  for (const [p, list] of Object.entries((bk.sess && bk.sess.peers) || {}))
+    if (!sess.peers[p] || !sess.peers[p].length) sess.peers[p] = list;  // a live session here is never replaced
+  return { hist, rooms, org, dir, sess };
+}
+function _msgBackupNow() { return { hist: msgHistLoad(), rooms: roomsLoad(), org: msgOrgLoad(), dir: roomDirLoad(), sess: MSG ? msgSessLoad() : null }; }
+async function msgExport() {
+  if (!state.wallet) return;
+  await loadMessaging();
+  const pw = await uiPrompt({ title: i18("msg.exportT", "Back up messages"), password: true, newPassword: true,
+    body: i18("msg.exportBody", "Pick a password for the backup file. It holds your conversations, your rooms and their keys — anyone with the file AND the password can read them."),
+    placeholder: i18("msg.pwPh", "Password (8+ characters)"), confirmText: i18("msg.next", "Next") });
+  if (pw == null) return;
+  if (pw.length < 8) { uiAlert(i18("msg.pwShort", "Use at least 8 characters.")); return; }
+  const pw2 = await uiPrompt({ title: i18("msg.exportT", "Back up messages"), password: true, newPassword: true,
+    body: i18("msg.pwAgain", "Type the password again."), confirmText: i18("msg.export", "Back up messages") });
+  if (pw2 == null) return;
+  if (pw2 !== pw) { uiAlert(i18("msg.pwMismatch", "The passwords differ — nothing was saved.")); return; }
+  const data = _msgBackupNow();
+  const enc = encryptSeedJS(_hex(new TextEncoder().encode(JSON.stringify(data))), pw);
+  const file = { kind: MSG_BACKUP_KIND, v: 1, address: state.wallet.address, created: _nowSec(),
+                 counts: { conversations: Object.keys(data.hist).length, rooms: Object.keys(data.rooms).length }, enc };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
+  a.download = "nado-messages-" + state.wallet.address.slice(0, 8) + "-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  toast(i18("msg.exported", "Messages backed up ✓ — {c} conversations, {r} rooms.", { c: file.counts.conversations, r: file.counts.rooms }), "info", 6000);
+}
+async function msgImportFile(f) {
+  if (!f || !state.wallet) return;
+  await loadMessaging();
+  let file;
+  try { file = JSON.parse(await f.text()); } catch (e) { file = null; }
+  if (!file || file.kind !== MSG_BACKUP_KIND || !file.enc) { uiAlert(i18("msg.notBackup", "That file is not a NADO messages backup.")); return; }
+  if (file.address !== state.wallet.address) {
+    uiAlert(i18("msg.otherWallet", "This backup belongs to another wallet ({a}). Open that wallet to restore it.", { a: _shortAddr(file.address || "") }));
+    return;
+  }
+  for (;;) {
+    const pw = await uiPrompt({ title: i18("msg.importT", "Restore messages"), password: true,
+      body: i18("msg.importBody", "The password you chose when you backed them up. Restoring adds to what is here — nothing on this device is lost."),
+      confirmText: i18("msg.import", "Restore messages") });
+    if (pw == null) return;
+    let data;
+    try { data = JSON.parse(new TextDecoder().decode(hexToBytes(decryptSeedJS(file.enc, pw)))); }
+    catch (e) { await uiAlert(i18("msg.badPw", "Wrong password — try again.")); continue; }
+    const m = msgBackupMerge(_msgBackupNow(), data);
+    msgHistSave(m.hist); roomsSave(m.rooms); msgOrgSave(m.org); roomDirSave(m.dir); msgSessSave(m.sess);
+    renderMessages(); updateMsgBadge();
+    toast(i18("msg.imported", "Messages restored ✓ — {c} conversations, {r} rooms.", { c: Object.keys(m.hist).length, r: Object.keys(m.rooms).length }), "info", 6000);
+    return;
+  }
+}
+
 // a link to a public room (Copy link): /messages#room=<id> opens Messages and joins it
 async function msgRoomFromHash() {
   const mt = /[#&]room=([0-9a-f]{32})\b/.exec(location.hash || "");
@@ -14548,7 +14695,11 @@ function wireEvents() {
   if ($("exGo")) $("exGo").onclick = () => exSearch();
   if ($("exQ")) $("exQ").addEventListener("keydown", (e) => { if (e.key === "Enter") exSearch(); });
   if ($("exQ")) $("exQ").addEventListener("input", exSuggestInput);   // address autocomplete (/suggest)
-  if ($("msgTo")) $("msgTo").addEventListener("input", msgSuggestInput);   // Messages: conversations, contacts, then /suggest
+  if ($("msgTo")) $("msgTo").addEventListener("input", msgSuggestInput);
+  // message backup (#225): Messages and Settings → Backup share one file picker
+  for (const id of ["msgExportBtn", "msgExportBtn2"]) if ($(id)) $(id).onclick = () => msgExport().catch((e) => uiAlert(e.message));
+  for (const id of ["msgImportBtn", "msgImportBtn2"]) if ($(id)) $(id).onclick = () => { $("msgImportFile").value = ""; $("msgImportFile").click(); };
+  if ($("msgImportFile")) $("msgImportFile").onchange = () => msgImportFile($("msgImportFile").files[0]).catch((e) => uiAlert(e.message));   // Messages: conversations, contacts, then /suggest
   if (!window._exploreTimer) window._exploreTimer = setInterval(exTick, 6000);   // no-op unless Explore is open + visible
   // Stats live-refresh: the whole tab (headline, charts, nodes table, zkVM vitals, geo map) was rendered
   // ONCE on open and then sat frozen — heights and versions drifted stale the moment anything moved
