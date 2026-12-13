@@ -5692,6 +5692,7 @@ async function refreshDashboard() {
   refreshHeld().catch(() => {});                       // payments on the way (a safety hold), each with its Cancel
   refreshCashOuts().catch(() => {});                   // surface + auto-claim on L1 every cash-out the exec layer recorded
   if (!refreshDashboard._adAt || Date.now() - refreshDashboard._adAt > 120000) { refreshDashboard._adAt = Date.now(); adHomeCheck().catch(() => {}); }   // an airdrop to claim (#224)
+  if (!refreshDashboard._gd) { refreshDashboard._gd = true; try { guideInit(); } catch (e) {} }   // the guide (#230): greets a new wallet once
   claimLegacy(acc).catch(() => {});                    // coins still at this key's OLD address move here (gen 28)
 
   // wallet card + send/stake panels (balances are shared across tabs)
@@ -7502,6 +7503,100 @@ async function adSweep(campaign) {
   const ok = await adCall({ op: "call", contract: k.cid, method: "sweep", args: [campaign] }, i18("ad.dlgSweep", "Return the rest of an airdrop"), "adMsg",
     [{ k: i18("ad.youGet", "You receive"), v: adShow(k.left, meta) }]);
   if (ok) setTimeout(() => renderAirdrops().catch(() => {}), 4000);
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * THE GUIDE (#230 — the operator: "the system is becoming complex and maybe it's a bit too much for newcomers to discover
+ * the ecosystem … we need our own … clipboard assistant"). A drawn character in the corner (static/interface.html #guide):
+ * a five-stop tour of the wallet with a soft spotlight, the whole ecosystem at a glance with a link to each app, and away
+ * again with one tap. A new wallet is greeted once; "Hide me" sticks, and Settings → "Show the guide" brings it back.
+ * Nothing it does signs or sends anything. Per-device state only (localStorage), so a private window simply greets again.
+ * -------------------------------------------------------------------------------------------- */
+const LS_GUIDE = "nado_guide";                        // {hidden, greeted}
+const _gd = () => { try { return JSON.parse(localStorage.getItem(LS_GUIDE) || "{}"); } catch (e) { return {}; } };
+const _gdSave = (o) => { try { localStorage.setItem(LS_GUIDE, JSON.stringify(Object.assign(_gd(), o))); } catch (e) {} };
+const GUIDE_TOUR = [
+  { sel: "#wallet .stat-grid", t: ["gd.s1t", "Your NADO"], b: ["gd.s1b", "Your balance and your identity. Free NADO can be sent or saved; saved NADO earns on its own."] },
+  { sel: "#btnMine", t: ["gd.s2t", "Collect NADO"], b: ["gd.s2b", "Tap Start collecting: this device proves it is a real one and the network pays it. Renew the lease when it asks, and it keeps going."] },
+  { sel: "#walBuy", t: ["gd.s3t", "Buy and sell"], b: ["gd.s3b", "Buy NADO with Bitcoin, Ethereum or Solana, or sell it — on NADO's own exchange, with no middleman."] },
+  { sel: "#inviteCard", t: ["gd.s4t", "Invite friends"], b: ["gd.s4b", "Share your link: when a friend registers a phone or computer, you both get NADO."] },
+  { sel: "#tabbar", t: ["gd.s5t", "Everything else"], b: ["gd.s5b", "Send, receive, tokens, names, history and messages each have a tab here. Explore shows the whole network."] },
+];
+const GUIDE_APPS = [
+  ["pick", "gd.aCollect", "Collect NADO", "gd.aCollectD", "with this device, here in the wallet", "#tour"],
+  ["swap", "gd.aDex", "Exchange", "gd.aDexD", "swap NADO, Bitcoin, Ethereum, Solana and tokens", "https://dex.nadochain.com/"],
+  ["star", "gd.aGames", "Games", "gd.aGamesD", "chess, poker, dice, pets and more — provably fair", "https://nadochain.com/apps"],
+  ["box", "gd.aNft", "NFTs", "gd.aNftD", "mint, collect and trade art", "https://nft.nadochain.com/"],
+  ["spark", "gd.aLand", "Land", "gd.aLandD", "a shared planet: own plots, gather, build", "https://land.nadochain.com/"],
+  ["coin", "gd.aLend", "Lend", "gd.aLendD", "lend for interest or borrow against collateral", "https://lend.nadochain.com/"],
+  ["chat", "gd.aMsg", "Messages", "gd.aMsgD", "private chats and rooms, end to end", "#messages"],
+  ["gift", "gd.aInvite", "Invite & earn", "gd.aInviteD", "NADO for you and every friend you bring", "#invite"],
+  ["link", "gd.aApi", "For developers and AI agents", "gd.aApiD", "one API and MCP for the whole network", "https://get.nadochain.com/static/api.html"],
+];
+let _gdStep = -1;
+function _gdSpot(sel) {
+  document.querySelectorAll(".guide-spot").forEach((e) => e.classList.remove("guide-spot"));
+  const el = sel && [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null);
+  if (el) { el.classList.add("guide-spot"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  return !!el;
+}
+function _gdSay(title, bodyHtml, acts) {
+  $("guideTitle").textContent = title;
+  $("guideBody").innerHTML = bodyHtml;
+  const box = $("guideActs"); box.replaceChildren();
+  for (const [label, fn, cls] of acts) {
+    if (fn === null) { const s = document.createElement("span"); s.className = "guide-step"; s.textContent = label; box.append(s); continue; }
+    const b = document.createElement("button"); b.type = "button"; b.className = cls || "ghost"; b.textContent = label; b.onclick = fn; box.append(b);
+  }
+  $("guideBubble").classList.remove("hidden");
+}
+function guideClose() { $("guideBubble").classList.add("hidden"); _gdSpot(null); _gdStep = -1; }
+function guideMenu(greet) {
+  _gdSpot(null); _gdStep = -1;
+  _gdSay(greet ? i18("gd.hi", "Hi! I'm Nado.") : i18("gd.hey", "How can I help?"),
+    escapeHtml(greet ? i18("gd.hiB", "New here? I can show you around the wallet in five quick steps, or show you everything you can do with NADO.")
+                     : i18("gd.heyB", "A quick tour of the wallet, or everything you can do with NADO.")),
+    [[i18("gd.tour", "Show me around"), () => guideTour(0), "accent grow"], [i18("gd.what", "What can I do with NADO?"), guideApps, "ghost grow"],
+     [i18("gd.hide", "Hide me"), guideHide, "ghost"]]);
+}
+function guideTour(i) {
+  if (i >= GUIDE_TOUR.length) { guideClose(); return; }
+  if (typeof showTab === "function" && state.activeTab !== "wallet") showTab("wallet");
+  _gdStep = i;
+  const st = GUIDE_TOUR[i];
+  setTimeout(() => {
+    _gdSpot(st.sel);
+    _gdSay(i18(st.t[0], st.t[1]), escapeHtml(i18(st.b[0], st.b[1])),
+      [[i18("gd.step", "{i} of {n}", { i: i + 1, n: GUIDE_TOUR.length }), null],
+       ...(i ? [[i18("gd.back", "Back"), () => guideTour(i - 1), "ghost"]] : []),
+       i + 1 < GUIDE_TOUR.length ? [i18("gd.next", "Next"), () => guideTour(i + 1), "accent"] : [i18("gd.done", "Done"), () => { guideClose(); }, "accent"]]);
+  }, 60);
+}
+function guideApps() {
+  _gdSpot(null); _gdStep = -1;
+  const rows = GUIDE_APPS.map(([ic, tk, t, dk, d, href]) => `<a href="${escapeHtml(href)}" data-gd="${escapeHtml(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>`
+    + `<span class="gi">${icon(ic, 16)}</span><span><b>${escapeHtml(i18(tk, t))}</b><small>${escapeHtml(i18(dk, d))}</small></span></a>`).join("");
+  _gdSay(i18("gd.what", "What can I do with NADO?"), `<div class="guide-apps">${rows}</div>`, [[i18("gd.tour", "Show me around"), () => guideTour(0), "ghost grow"]]);
+  $("guideBody").querySelectorAll("a[data-gd^='#']").forEach((a) => a.onclick = (e) => {
+    e.preventDefault(); const h = a.dataset.gd;
+    if (h === "#tour") return guideTour(1);
+    if (h === "#messages") { guideClose(); showTab("messages"); return; }
+    if (h === "#invite") { guideClose(); showTab("wallet"); setTimeout(() => _gdSpot("#inviteCard"), 80); setTimeout(() => _gdSpot(null), 3500); }
+  });
+}
+function guideHide() { _gdSave({ hidden: true }); guideClose(); $("guide").classList.add("hidden"); }
+function guideInit() {
+  const g = $("guide"); if (!g || !state.wallet) return;
+  if (!guideInit._w) {
+    guideInit._w = true;
+    $("guideBtn").onclick = () => ($("guideBubble").classList.contains("hidden") ? guideMenu(false) : guideClose());
+    $("guideClose").onclick = guideClose;
+    const again = $("guideAgain"); if (again) again.onclick = () => { _gdSave({ hidden: false }); g.classList.remove("hidden"); guideMenu(false); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("guideBubble").classList.contains("hidden")) guideClose(); });
+  }
+  const st = _gd();
+  g.classList.toggle("hidden", !!st.hidden);
+  if (!st.hidden && !st.greeted) { _gdSave({ greeted: true }); setTimeout(() => guideMenu(true), 1200); }   // once per device
 }
 
 function _assetById(id) {

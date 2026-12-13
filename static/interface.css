@@ -1052,3 +1052,26 @@ svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
 .ie-medal svg.medal { vertical-align: -4px; }
 .msgconv-ico svg { vertical-align: -2px; color: var(--txt-dim); }
 .ab-head svg.ic, .node-upd svg.ic { vertical-align: -2px; }
+
+/* THE GUIDE (#230): a drawn character in the corner, a speech bubble, a soft spotlight on what a tour step names */
+.guide { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.guide > * { pointer-events: auto; }
+.guide-btn { width: 56px; height: 56px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.35); animation: guide-bob 3.2s ease-in-out infinite; }
+.guide-btn:hover { border-color: var(--accent); }
+@keyframes guide-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .guide-btn { animation: none; } }
+.guide-bubble { position: relative; width: min(340px, calc(100vw - 32px)); background: var(--bg-elev); border: 1px solid var(--accent); border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+.guide-bubble::after { content: ""; position: absolute; inset-inline-end: 22px; bottom: -8px; width: 14px; height: 14px; background: var(--bg-elev); border-inline-end: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
+.guide-t { font-weight: 800; font-size: 15.5px; padding-inline-end: 22px; }
+.guide-b { color: var(--txt-dim); font-size: 13.5px; margin-top: 6px; line-height: 1.5; }
+.guide-x { position: absolute; top: 6px; inset-inline-end: 8px; min-height: 0; padding: 2px 8px; background: none; border: 0; color: var(--txt-dim); font-size: 18px; }
+.guide-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.guide-acts button { min-height: 0; padding: 8px 12px; font-size: 13px; }
+.guide-acts .grow { flex: 1 1 auto; }
+.guide-step { color: var(--txt-dim); font-size: 12px; align-self: center; margin-inline-end: auto; }
+.guide-apps { display: grid; gap: 6px; margin-top: 10px; max-height: 46vh; overflow-y: auto; }
+.guide-apps a { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--txt); padding: 7px 8px; border-radius: 10px; }
+.guide-apps a:hover { background: var(--bg-elev2); }
+.guide-apps .gi { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.guide-apps b { display: block; font-size: 13.5px; } .guide-apps small { display: block; color: var(--txt-dim); font-size: 12px; }
+.guide-spot { position: relative; z-index: 850; box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px rgba(0,0,0,.45) !important; border-radius: 12px; transition: box-shadow .25s; }
