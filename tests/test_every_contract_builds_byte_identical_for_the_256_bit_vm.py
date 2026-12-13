@@ -58,9 +58,10 @@ PINS = {
     # land, 2026-11-11: the Land contract (new; no earlier build to match) — it shipped without a pin (#189). Measured
     # the same way: the exec node's code for e7dfe9aa3cbb4b0c... hashes to this value.
     "land": "29247a8ec984c6b3497de7eb0cd597ae",
-    # airdrop, 2026-12-13 (#224): new — no earlier build to match. Its cid is fixed by this code: the relay's deployer +
-    # nonce a5 -> db199b8b42a58039776cf76ba0d421aa (static/interface.js AIRDROP_CID); a change here moves that cid.
-    "airdrop": "56468cc9106c0f98b395f7e1235c9c2a",
+    # airdrop, 2026-12-13 (#224): new — no earlier build to match; open campaigns (create_open / grant) added before its
+    # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
+    # (static/interface.js AIRDROP_CID); a change here moves that cid.
+    "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
     "lend": "578d7a1f2cd7a53396f073f69921dade", "mines": "3da1aee0859528f17e6bd36caed7ea2c",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     "otc": "e560afe7f1165ef6384049cccec09cd9", "pets": "18f3cf11760a07b9709292abbf678550",

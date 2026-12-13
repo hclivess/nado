@@ -355,8 +355,11 @@ class AssetHistoryStore:
     def airdrops_for(self, ns, st, address, now, cache):
         return self._dex(AD.for_address, [], ns, st, address, now, cache)
 
-    def airdrops_by(self, ns, st, creator):
-        return self._dex(AD.by_creator, [], ns, st, creator)
+    def airdrops_by(self, ns, st, creator, now=0):
+        return self._dex(AD.by_creator, [], ns, st, creator, now)
+
+    def airdrops_open(self, ns, st, now):
+        return self._dex(AD.open_campaigns, [], ns, st, now)
 
 
 def open_store(path):

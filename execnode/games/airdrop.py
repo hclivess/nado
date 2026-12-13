@@ -17,6 +17,18 @@ Leaf and node hashes carry different tags, so an inner node can never be passed 
 trick against untagged Merkle trees). The campaign id is inside every leaf, so a proof for one campaign is worthless in
 another with the same list.
 
+OPEN CAMPAIGNS — NADO FOR PEOPLE ON OTHER NETWORKS (operator 2026-12-13: "airdrop nado to other networks", recipients =
+"anyone with an active wallet", funded by "the system you made where people organize airdrop themselves"). A list cannot
+name people who have no NADO address yet, so an open campaign has no root: the creator funds it with an amount PER CLAIM
+and names a VERIFIER — the network's claim service (scripts/posts_server.py), which checks what the chain cannot: a
+signature from the claimant's Ethereum / Solana / Bitcoin wallet (ops/foreign_sig.py), that wallet's activity on its
+own network, and that the NADO address to pay is a registered, device-attested identity. The verifier then calls
+grant(c, to, walletKey). The contract holds the line it CAN hold: only that verifier may grant, at most once per foreign
+wallet AND at most once per NADO identity, only the fixed amount, never past what is left, never after the deadline —
+so a compromised verifier can at worst pay out THIS campaign's budget in per-claim slices, and the creator's sweep of
+the rest stays open as before. The rules the verifier applies (networks, minimum activity) ride the create blob as a
+`rules` field with their hash stored, like a list.
+
 FUND SAFETY — every unit has an exit for whoever is entitled to it, by their own transaction:
   * a recipient: claim() before `end` — once per leaf (a hash-keyed claimed cell), never more than what is left;
   * the creator: whatever is unclaimed, sent back by sweep() once TIME passes `end` — callable by ANYONE, paying the
@@ -38,18 +50,23 @@ node forever.) The exec node's non-consensus index (execnode/airdrop_index.py) r
 what it can claim and to hand it its proof.
 
 Storage (field * 2^32 + id; count at slot 0 key 1):
-  campaign c: 1 mk 2 owner 3 asset 4 root 5 end 6 total 7 left 8 claims 9 LIST(index) 10 list hash 11 created (cursor)
-  claimed:    hash(K_CLAIM, c, leaf) -> 1
+  campaign c: 1 mk 2 owner 3 asset 4 root 5 end 6 total 7 left 8 claims 9 LIST(index) 10 list/rules hash 11 created
+              (cursor) 12 kind 13 per-claim 14 verifier
+  claimed:    hash(K_CLAIM, c, leaf) -> 1 (a list) · hash(K_GFOREIGN, c, walletKey) and hash(K_GID, c, to) -> 1 (open)
   scratch:    slot(0, 16..18) — the running fold and its sorted pair, 0 between calls
 Methods: create(c, root, end, listHash)[value, NADO or one token; the blob carries `list`] · claim(c, amount,
-  s1..s{DEPTH}) · sweep(c).
+  s1..s{DEPTH}) · create_open(c, per, end, rulesHash, verifier)[value; the blob carries `rules`] · grant(c, to, walletKey)
+  by the verifier · sweep(c).
 """
 from execnode import zkpy
 
 C_MK, C_OWNER, C_ASSET, C_ROOT, C_END, C_TOTAL, C_LEFT, C_N, C_LIST, C_LD, C_H = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+C_KIND, C_PER, C_VER = 12, 13, 14     # open campaigns: kind 1, the amount per claim, the verifier's digest
+KIND_LIST, KIND_OPEN = 0, 1
 CNT = 1                               # slot(0, 1): campaigns created
 SCR_H, SCR_LO, SCR_HI = 16, 17, 18   # slot(0, 16..18): the fold's running hash and sorted pair (0 between calls)
 K_LEAF, K_NODE, K_CLAIM = 0x4144524C, 0x4144524E, 0x41445243     # "ADRL" "ADRN" "ADRC"
+K_GFOREIGN, K_GID = 0x41444746, 0x41444749                         # "ADGF" "ADGI": an open campaign's two once-only cells
 
 DEPTH = 20                            # up to 2^20 (~1M) recipients; a proof is always DEPTH siblings, zeros padding
 ID_MAX = 1 << 32
@@ -107,6 +124,7 @@ def build():
         m.require(m.in_asset() == 0)
         m.require(m.value() == 0)
         m.require(S(C_MK).get() == 1)
+        m.require(S(C_KIND).get() == KIND_LIST)            # an open campaign pays only through its verifier's grant
         m.require(m.time() < S(C_END).get())
         m.require(m.arg(1) > 0)
         m.require(m.arg(1) < m.const(AMT_MAX))
@@ -130,6 +148,54 @@ def build():
         S(C_N).set(S(C_N).get() + 1)
         _pay(m, S(C_ASSET).get(), m.caller(), m.arg(1), "cl")
         m.ret(m.arg(1))
+
+    # create_open(c, per, end, rulesHash, verifier) [value] — the deposit; each verified claim takes `per` of it.
+    with c.method("create_open") as m:
+        _id(m)
+        m.require(S(C_MK).get() == 0)
+        m.require(m.value() > 0)
+        m.require(m.value() < m.const(AMT_MAX))
+        m.require(m.arg(1) > 0)
+        m.require(m.arg(1) <= m.value())                   # at least one claim's worth
+        m.require(m.arg(2) > m.time() + m.const(MIN_WINDOW))
+        m.require(m.arg(2) < m.time() + m.const(MAX_WINDOW))
+        m.require(m.arg(4) != 0)                           # a verifier (its address, digested at the call boundary)
+        S(C_MK).set(m.const(1))
+        S(C_KIND).set(m.const(KIND_OPEN))
+        S(C_OWNER).set(m.caller())
+        S(C_ASSET).set(m.in_asset())
+        S(C_PER).set(m.arg(1))
+        S(C_END).set(m.arg(2))
+        S(C_LD).set(m.arg(3))                              # the rules' hash: anyone can check the published rules
+        S(C_VER).set(m.arg(4))
+        S(C_TOTAL).set(m.value())
+        S(C_LEFT).set(m.value())
+        S(C_H).set(m.cursor())
+        m.slot(C_LIST, m.slot(0, m.const(CNT)).get()).set(m.arg(0))
+        m.slot(0, m.const(CNT)).set(m.slot(0, m.const(CNT)).get() + 1)
+        m.ret(m.arg(0))
+
+    # grant(c, to, walletKey) — the campaign's verifier only: pay `per` to `to`, once per wallet and once per identity.
+    with c.method("grant") as m:
+        _id(m)
+        m.require(m.in_asset() == 0)
+        m.require(m.value() == 0)
+        m.require(S(C_MK).get() == 1)
+        m.require(S(C_KIND).get() == KIND_OPEN)
+        m.require(m.caller() == S(C_VER).get())
+        m.require(m.time() < S(C_END).get())
+        m.require(m.arg(2) != 0)
+        gf = lambda: m.at(zkpy.hash(K_GFOREIGN, m.arg(0), m.arg(2)))   # noqa: E731 — this foreign wallet, this campaign
+        gi = lambda: m.at(zkpy.hash(K_GID, m.arg(0), m.arg(1)))        # noqa: E731 — this NADO identity, this campaign
+        m.require(gf().get() == 0)
+        m.require(gi().get() == 0)
+        m.require(S(C_PER).get() <= S(C_LEFT).get())
+        gf().set(m.const(1))
+        gi().set(m.const(1))
+        S(C_LEFT).set(S(C_LEFT).get() - S(C_PER).get())
+        S(C_N).set(S(C_N).get() + 1)
+        _pay(m, S(C_ASSET).get(), m.arg(1), S(C_PER).get(), "gr")
+        m.ret(m.arg(0))
 
     # sweep(c) — anyone, once TIME passes the deadline: what nobody claimed goes back to the creator.
     with c.method("sweep") as m:
@@ -155,12 +221,14 @@ def _maps(index, **fields):
 ABI = {
     "create": {"args": ["campaignId", "root", "end", "listHash"], "value": True},
     "claim": {"args": ["campaignId", "amount"] + [f"s{i + 1}" for i in range(DEPTH)]},
+    "create_open": {"args": ["campaignId", "perClaim", "end", "rulesHash", "verifier"], "value": True},
+    "grant": {"args": ["campaignId", "to", "walletKey"]},
     "sweep": {"args": ["campaignId"]},
     "_view": {
         "maps": _maps("campaigns", mk=C_MK, owner=C_OWNER, asset=C_ASSET, root=C_ROOT, end=C_END, total=C_TOTAL,
-                      left=C_LEFT, claims=C_N, h=C_H),
+                      left=C_LEFT, claims=C_N, h=C_H, kind=C_KIND, per=C_PER, ver=C_VER),
         "indexes": {"campaigns": {"cnt": CNT, "list": C_LIST}},
-        "addr": ["owner"],
+        "addr": ["owner", "ver"],
     },
 }
 

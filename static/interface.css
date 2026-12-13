@@ -425,6 +425,10 @@ a { color: var(--accent-2); }
 .ad-head, .ad-hint { display: flex; align-items: center; gap: 8px; }
 .ad-ic { flex: none; color: var(--accent); }
 .ad-hint { display: flex; width: 100%; margin-top: 10px; text-align: start; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--txt); border-radius: 10px; padding: 9px 12px; font-weight: 600; }
+#adNets { display: flex; gap: 14px; flex-wrap: wrap; }
+#adNets label { display: inline-flex; align-items: center; gap: 6px; }
+.ad-share { margin-top: 10px; }
+a.ad-hint { text-decoration: none; }
 #adList { width: 100%; font-family: var(--mono, monospace); font-size: 12.5px; }
 /* BUY / SELL NADO under the balance (#232): Buy in the wallet's own colour, Sell outlined — no solid red/green blocks */
 .bs-wal { display: flex; gap: 8px; }

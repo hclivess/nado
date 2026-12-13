@@ -7218,7 +7218,7 @@ async function renderAssets() {
  * proof, comes from the exec node's non-consensus index (GET /exec/airdrops, execnode/airdrop_index.py), which reads the
  * list each create blob carries. The card shows only once the contract answers, so it never offers a dead button.
  * -------------------------------------------------------------------------------------------- */
-const AIRDROP_CID = "db199b8b42a58039776cf76ba0d421aa";
+const AIRDROP_CID = "1ddc97b89bc990dbc87bf2191285efa1";
 const AD_MAX = 5000;                                  // recipients per campaign (a ~350 KB list; the blob cap is 512 KB)
 const AD_LS_CLAIMED = "nado_ad_claimed";              // claims sent from this device: the index sees them only at finality
 let _adLive = null, _adMode = "list", _adSplit = "prop", _adWired = false, _adLast = null;
@@ -7292,7 +7292,9 @@ async function renderAirdrops() {
     const back = !k.mismatch && now >= k.end && BigInt(k.left) > 0n;
     return '<div class="ad-row"><div class="ad-main"><div class="ad-amt">' + escapeHtml(adShow(k.total, meta)) + "</div>"
       + '<div class="ad-sub">' + escapeHtml(k.mismatch ? i18("ad.mismatch", "This list does not match the campaign — nobody can claim; the deposit returns after the deadline.")
-        : i18("ad.mineLine", "{c} of {n} claimed · {l} left · until {d}", { c: k.claims, n: k.recipients, l: adShow(k.left, meta), d: adWhen(k.end) })) + "</div></div>"
+        : k.kind === 1 ? i18("ad.openLine", "{c} claimed · {l} left · until {d}", { c: k.claims, l: adShow(k.left, meta), d: adWhen(k.end) })
+        : i18("ad.mineLine", "{c} of {n} claimed · {l} left · until {d}", { c: k.claims, n: k.recipients, l: adShow(k.left, meta), d: adWhen(k.end) })) + "</div>"
+      + (k.kind === 1 && !k.mismatch && now < k.end ? '<div class="ad-sub mono break">' + escapeHtml(AD_CLAIM_PAGE + "?c=" + k.campaign) + "</div>" : "") + "</div>"
       + (back ? '<button type="button" data-adsweep="' + escapeHtml(String(k.campaign)) + '">' + escapeHtml(i18("ad.sweep", "Return the rest to me")) + "</button>" : "")
       + "</div>";
   }));
@@ -7310,7 +7312,10 @@ function adHint(n) {
 // from the dashboard's refresh (throttled there): the claimable count only, without drawing the Assets card
 async function adHomeCheck() {
   if (!state.wallet || !(await adLive())) return;
-  const j = await adFetch({ address: state.wallet.address });
+  const j = await adFetch({ address: state.wallet.address, open: 1 });
+  // open campaigns: a person here may hold an Ethereum / Solana / Bitcoin wallet too — the claim page, this address filled in
+  const other = $("adOtherHint");
+  if (other) { other.classList.toggle("hidden", !(j.open || []).length); other.href = AD_CLAIM_PAGE + "?to=" + encodeURIComponent(state.wallet.address); }
   const here = _adClaimedHere();
   adHint((j.airdrops || []).filter((d) => d.open && !d.claimed && !here[d.cid + ":" + d.campaign]).length);
 }
@@ -7321,9 +7326,11 @@ function adWire() {
   const seg = (id, attr, set) => $(id).querySelectorAll("button[data-" + attr + "]").forEach((b) => {
     b.onclick = () => { $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); set(b.dataset[attr]); adPreview(); };
   });
-  seg("adMode", "mode", (v) => { _adMode = v; $("adListBox").classList.toggle("hidden", v !== "list"); $("adHoldBox").classList.toggle("hidden", v !== "holders"); });
+  seg("adMode", "mode", (v) => { _adMode = v; $("adListBox").classList.toggle("hidden", v !== "list"); $("adHoldBox").classList.toggle("hidden", v !== "holders");
+    $("adOpenBox").classList.toggle("hidden", v !== "open"); });
+  $("adNets").onchange = adPreviewSoon;
   seg("adSplit", "split", (v) => { _adSplit = v; });
-  ["adList", "adTotal", "adDays", "adAsset", "adHolderAsset"].forEach((id) => { const el = $(id); if (el) { el.oninput = adPreviewSoon; el.onchange = adPreviewSoon; } });
+  ["adList", "adTotal", "adDays", "adAsset", "adHolderAsset", "adOpenTotal", "adPer", "adMinTx"].forEach((id) => { const el = $(id); if (el) { el.oninput = adPreviewSoon; el.onchange = adPreviewSoon; } });
   $("btnAdCreate").onclick = () => adCreate().catch((e) => setMsg("adMsg", e.message || String(e), "err"));
   $("adForYou").onclick = (e) => { const b = e.target.closest("[data-adclaim]"); if (b) adClaim(b.dataset.adclaim).catch((er) => setMsg("adMsg", er.message, "err")); };
   $("adMine").onclick = (e) => { const b = e.target.closest("[data-adsweep]"); if (b) adSweep(Number(b.dataset.adsweep)).catch((er) => setMsg("adMsg", er.message, "err")); };
@@ -7337,6 +7344,22 @@ async function adRows() {
   const toRaw = (txt) => (meta.id === "0" ? nadoToRaw(txt) : assetToRaw(txt, meta.dec));
   const me = state.wallet.address;
   const sum = new Map();
+  if (_adMode === "open") {                               // no list: an amount per claim, the rules the verifier applies
+    const days = Math.floor(Number($("adDays").value));
+    if (!(days >= 2 && days <= 360)) throw new Error(i18("ad.badDays", "Choose between 2 and 360 days."));
+    const nets = [...$("adNets").querySelectorAll("input:checked")].map((x) => x.value);
+    if (!nets.length) throw new Error(i18("ad.needNet", "Pick at least one network."));
+    let total = 0n, per = 0n;
+    try { total = toRaw($("adOpenTotal").value || ""); } catch (e) {}
+    try { per = toRaw($("adPer").value || ""); } catch (e) {}
+    if (total <= 0n) throw new Error(i18("ad.needTotal", "Enter the total to give."));
+    if (per <= 0n || per > total) throw new Error(i18("ad.needPer", "Enter how much each person gets (at most the total)."));
+    const minTx = Math.floor(Number($("adMinTx").value));
+    if (!(minTx >= 1 && minTx <= 1000)) throw new Error(i18("ad.badMinTx", "Choose between 1 and 1000 transactions."));
+    // the exact text the verifier and the index read back (execnode/airdrop_index.parse_rules: sorted keys, no spaces)
+    const rules = JSON.stringify({ min_tx: minTx, networks: nets });
+    return { meta, open: true, rules, per, total, claims: total / per, days, rows: [] };
+  }
   if (_adMode === "list") {
     const lines = ($("adList").value || "").split(/\n/).map((l) => l.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
@@ -7380,6 +7403,11 @@ async function adPreview() {
   const el = $("adPreview"); if (!el) return;
   try {
     const p = await adRows();
+    if (p.open) {
+      el.className = "small mt"; el.textContent = i18("ad.previewOpen", "{n} {n|one:person|other:people} can claim {p} each · {t} in total · claimable for {d} days",
+        { n: Number(p.claims), p: adShow(p.per, p.meta), t: adShow(p.per * p.claims, p.meta), d: p.days });
+      return;
+    }
     el.className = "small mt"; el.textContent = i18("ad.preview", "{n} {n|one:recipient|other:recipients} · {t} in total · claimable for {d} days",
       { n: p.rows.length, t: adShow(p.total, p.meta), d: p.days });
   } catch (e) { el.className = "small mt faint"; el.textContent = e.message || ""; }
@@ -7417,6 +7445,7 @@ async function adCreate() {
   // the deadline in the chain's agreed clock (CTX TIME), plus two hours: the call lands minutes after `now` (finalized)
   const end = now + p.days * 86400 + 7200;
   const c = 1 + Math.floor(Math.random() * 0xfffffffe);
+  if (p.open) return adCreateOpen(p, c, end);
   const text = ADT.listText(p.rows);
   if (text.length > 480 * 1024) return setMsg("adMsg", i18("ad.tooMany", "At most {n} recipients in one airdrop.", { n: AD_MAX }), "err");
   const payload = { op: "call", contract: AIRDROP_CID, method: "create", args: [c, ADT.root(c, p.rows), end, ADT.listHash(text)],
@@ -7427,6 +7456,31 @@ async function adCreate() {
      { k: i18("ad.recipients", "Recipients"), v: String(p.rows.length) },
      { k: i18("ad.deadline", "Claimable until"), v: adWhen(end) }]);
   if (ok) { setMsg("adMsg", i18("ad.created", "Airdrop sent — recipients see it in their wallet in a few minutes."), "ok"); $("adList").value = ""; setTimeout(() => renderAirdrops().catch(() => {}), 4000); }
+}
+
+// the network's claim service: open campaigns name ITS address as their verifier (scripts/posts_server.py, the key that
+// signs each grant) — read from the service itself, so a key change there never leaves a campaign naming a stale one
+const AD_VERIFIER_INFO = "https://posts.nadochain.com/posts/info";
+const AD_CLAIM_PAGE = "https://get.nadochain.com/static/airdrop.html";
+async function adCreateOpen(p, c, end) {
+  let ver = "";
+  try { ver = (await (await fetch(AD_VERIFIER_INFO, { cache: "no-store" })).json()).judge_address || ""; } catch (e) {}
+  if (!validateAddress(ver)) return setMsg("adMsg", i18("ad.verifierDown", "The claim service is not reachable — try again in a minute."), "err");
+  const total = p.per * p.claims;                         // whole claims only: no dust a claim could never take
+  const payload = { op: "call", contract: AIRDROP_CID, method: "create_open", args: [c, p.per, end, ADT.listHash(p.rules), ver],
+    value: total <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(total) : total, rules: p.rules };
+  if (p.meta.id !== "0") payload.asset = p.meta.id;
+  const ok = await adCall(payload, i18("ad.dlgCreate", "Create an airdrop"), "adMsg",
+    [{ k: i18("ad.what", "What to give"), v: adShow(total, p.meta) },
+     { k: i18("ad.perClaim", "Each person gets"), v: adShow(p.per, p.meta) },
+     { k: i18("ad.networks", "On these networks"), v: JSON.parse(p.rules).networks.join(", ") },
+     { k: i18("ad.deadline", "Claimable until"), v: adWhen(end) }]);
+  if (ok) {
+    const link = AD_CLAIM_PAGE + "?c=" + c;
+    $("adShareLink").textContent = link; $("adShare").classList.remove("hidden");
+    setMsg("adMsg", i18("ad.createdOpen", "Airdrop created — it opens for claims in a few minutes."), "ok");
+    setTimeout(() => renderAirdrops().catch(() => {}), 4000);
+  }
 }
 
 async function adClaim(key) {

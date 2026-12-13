@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NADO Airdrop</title>
+<meta name="description" content="Claim free NADO with your Ethereum, Solana or Bitcoin wallet — one signature, nothing to pay.">
+<link rel="canonical" href="https://get.nadochain.com/static/airdrop.html">
+<meta name="theme-color" content="#0b0f14">
+<script src="/static/i18n.js"></script>
+<!-- CROSS-NETWORK AIRDROP CLAIM (#224, operator: "airdrop nado to other networks", "anyone with an active wallet"). The
+     public page a campaign's link opens: someone with an Ethereum, Solana or Bitcoin wallet proves it with ONE signature
+     (MetaMask / Phantom / any Bitcoin wallet's "Sign message") and names the NADO address to pay; the verifier
+     (posts.nadochain.com/posts/airdrop_claim, ops/airdrop_verifier.py) checks it and the airdrop contract pays.
+     NO KEY EVER TOUCHES THIS PAGE: the other wallet signs in its own extension; the NADO address comes from the link
+     (?to=, which the wallet's own link carries) or is pasted — this page never reads the wallet's stored key (rule 8). -->
+<style>
+  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
+    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:22px;margin:0;flex:1 1 auto}
+  header h1 .a{color:var(--accent2)}
+  a{color:var(--accent2)}
+  .hub{font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--dim)}
+  .lead{color:var(--dim);font-size:16px;margin:10px 0 16px}
+  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0}
+  h2{font-size:17px;margin:0 0 8px}
+  .camps{display:grid;gap:10px}
+  .camp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:start;color:var(--txt);font:inherit;width:100%}
+  .camp[aria-pressed="true"]{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(0,201,167,.25)}
+  .camp .amt{font-size:20px;font-weight:800;flex:1 1 auto}
+  .camp .sub{color:var(--dim);font-size:12.5px;width:100%}
+  .nets{display:inline-flex;gap:6px}
+  .net{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
+  .net svg{width:16px;height:16px}
+  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+  input,textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font:13px var(--mono)}
+  textarea{min-height:70px}
+  .btns{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px}
+  button.go{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#04110e;border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:15px;cursor:pointer}
+  button.go.ghost{background:none;color:var(--txt);border:1px solid var(--border)}
+  button.go svg{width:18px;height:18px}
+  .msg{margin-top:12px;padding:11px 13px;border-radius:10px;border:1px solid var(--border);display:none}
+  .msg.ok{display:block;border-color:var(--accent);background:rgba(0,173,147,.12)}
+  .msg.err{display:block;border-color:var(--warn);background:rgba(227,179,65,.10)}
+  pre{background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font:12.5px/1.5 var(--mono);margin:6px 0}
+  .dim{color:var(--dim)} .small{font-size:13px}
+  .empty{color:var(--dim)}
+  footer{color:var(--faint);font-size:12px;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NADO <span class="a" data-i18n="adc.title">Airdrop</span></h1>
+    <a class="hub" href="https://get.nadochain.com/" data-i18n="adc.wallet">Open the NADO wallet</a>
+  </header>
+  <p class="lead" data-i18n="adc.lead">Claim free NADO with your Ethereum, Solana or Bitcoin wallet — one signature, nothing to pay.</p>
+
+  <div class="card">
+    <h2 data-i18n="adc.pick">Open airdrops</h2>
+    <div class="camps" id="camps"><span class="empty" data-i18n="adc.loading">Loading…</span></div>
+  </div>
+
+  <div class="card" id="claimCard" hidden>
+    <h2 data-i18n="adc.step1">1 · Your NADO address</h2>
+    <input id="to" autocomplete="off" spellcheck="false" placeholder="ndo…">
+    <p class="small dim" data-i18n-html="adc.needWallet">No NADO wallet yet? <a href="https://get.nadochain.com/" target="_blank" rel="noopener">Make one in a minute</a> — it registers this device, which is what lets each person claim once.</p>
+    <h2 style="margin-top:14px" data-i18n="adc.step2">2 · Sign with your wallet</h2>
+    <p class="small dim" data-i18n="adc.signLead">Your wallet shows the message and asks you to sign. Signing proves the wallet is yours; it moves nothing and costs nothing.</p>
+    <div class="btns" id="signBtns"></div>
+    <div id="btcBox" hidden>
+      <label data-i18n="adc.btcAddr">Your Bitcoin address</label>
+      <input id="btcAddr" autocomplete="off" spellcheck="false" placeholder="bc1q… / 1… / 3…">
+      <label data-i18n="adc.btcMsg">Sign exactly this message in your Bitcoin wallet ("Sign message"):</label>
+      <pre id="btcText"></pre>
+      <label data-i18n="adc.btcSig">The signature it gives you</label>
+      <textarea id="btcSig" spellcheck="false"></textarea>
+      <button class="go" id="btcSend" type="button" data-i18n="adc.send">Claim</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+  <footer><a href="https://nadochain.com/">nadochain.com</a> · <a href="/static/api.html" data-i18n="adc.api">API · MCP</a></footer>
+</div>
+<script>
+  const T = (k, en, v) => (window.t ? window.t(k, en, v || {}) : String(en).replace(/\{(\w+)\}/g, (_, n) => (v && n in v ? v[n] : "")));
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const VERIFY = "https://posts.nadochain.com/posts/airdrop_claim";
+  // the networks' marks: plain drawn glyphs in the page's colour (never emoji, never a copied logo file)
+  const ICON = {
+    ethereum: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2l7 10-7 4-7-4 7-10z"/><path d="M5 13.5l7 8.5 7-8.5-7 4-7-4z"/></svg>',
+    solana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6h14l-2 3H4zM4 11h14l2 3H6zM6 16h14l-2 3H4z"/></svg>',
+    bitcoin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 7.5v9M9.5 7.5h3.3a2.1 2.1 0 0 1 0 4.2H9.5h3.8a2.2 2.2 0 0 1 0 4.4H9.5M11 6v1.5M11 16.5V18M13 6v1.5M13 16.5V18"/></svg>',
+  };
+  const NAME = { ethereum: "Ethereum", solana: "Solana", bitcoin: "Bitcoin" };
+  const q = new URLSearchParams(location.search);
+  let camps = [], sel = null, assets = {};
+  if (q.get("to")) $("to").value = q.get("to");
+  // ops/foreign_sig.claim_message — the exact text, byte for byte
+  const message = (c, nado) => `NADO airdrop claim\ncampaign: ${c}\npay to: ${nado}`;
+  const toAddr = () => ($("to").value || "").trim().toLowerCase();
+  const say = (kind, text) => { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; };
+  const REASON = {
+    nado_address: ["adc.rNado", "Enter your NADO address (it starts with ndo)."],
+    signature: ["adc.rSig", "The signature does not match this wallet and this claim — sign again from the wallet you named."],
+    already_claimed: ["adc.rDone", "This wallet or this NADO identity has already claimed this airdrop."],
+    not_registered: ["adc.rReg", "Open your NADO wallet once so it registers this device — then claim again."],
+    not_active: ["adc.rActive", "This airdrop is for wallets with at least {need} transactions; this one has {have}."],
+    network_not_in_campaign: ["adc.rNet", "This airdrop is for other networks."],
+    no_campaign: ["adc.rGone", "This airdrop has ended or been fully claimed."],
+    not_this_verifier: ["adc.rGone", "This airdrop has ended or been fully claimed."],
+    too_many_requests: ["adc.rBusy", "Too many tries — wait a minute and claim again."],
+  };
+  const reasonText = (r) => { const [k, en] = REASON[r.reason] || ["adc.rLater", "The claim service is busy right now — try again in a minute."]; return T(k, en, r); };
+  async function amountText(k) {
+    if (!k.asset || k.asset === "0") return (Number(BigInt(k.per)) / 1e10).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " NADO";
+    if (!assets[k.asset]) { try { assets[k.asset] = await (await fetch("/exec/asset?id=" + encodeURIComponent(k.asset))).json(); } catch (e) { assets[k.asset] = {}; } }
+    const a = assets[k.asset] || {}, dec = Number(a.dec) || 0;
+    return (Number(BigInt(k.per)) / 10 ** dec).toLocaleString(undefined, { maximumFractionDigits: dec }) + " " + (a.sym || "");
+  }
+  async function load() {
+    try { camps = ((await (await fetch("/exec/airdrops?open=1", { cache: "no-store" })).json()).open) || []; } catch (e) { camps = []; }
+    const box = $("camps");
+    if (!camps.length) { box.innerHTML = `<span class="empty">${esc(T("adc.none", "No open airdrops right now — check back soon."))}</span>`; return; }
+    const rows = await Promise.all(camps.map(async (k) => {
+      const left = BigInt(k.left) / (BigInt(k.per) || 1n), when = new Date(k.end * 1000).toLocaleDateString();
+      const nets = ((k.rules || {}).networks || []).map((n) => `<span class="net" title="${esc(NAME[n])}">${ICON[n]}</span>`).join("");
+      return `<button type="button" class="camp" data-c="${k.campaign}" aria-pressed="false"><span class="amt">${esc(await amountText(k))}</span><span class="nets">${nets}</span>`
+        + `<span class="sub">${esc(T("adc.campSub", "{n} {n|one:claim|other:claims} left · for wallets with {m}+ transactions · until {d}", { n: Number(left), m: (k.rules || {}).min_tx, d: when }))}</span></button>`;
+    }));
+    box.innerHTML = rows.join("");
+    box.querySelectorAll(".camp").forEach((b) => b.onclick = () => pick(Number(b.dataset.c)));
+    const want = Number(q.get("c")) || (camps.length === 1 ? camps[0].campaign : 0);
+    if (want && camps.some((k) => k.campaign === want)) pick(want);
+  }
+  function pick(c) {
+    sel = camps.find((k) => k.campaign === c);
+    document.querySelectorAll(".camp").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.c) === c)));
+    $("claimCard").hidden = false; $("btcBox").hidden = true; $("msg").className = "msg";
+    const nets = (sel.rules || {}).networks || [];
+    $("signBtns").innerHTML = nets.map((n) => `<button type="button" class="go${n === "bitcoin" ? " ghost" : ""}" data-net="${n}">${ICON[n]}<span>${esc(T("adc.signWith", "Sign with {w}", { w: n === "ethereum" ? "MetaMask" : n === "solana" ? "Phantom" : NAME[n] }))}</span></button>`).join("");
+    $("signBtns").querySelectorAll("button").forEach((b) => b.onclick = () => sign(b.dataset.net).catch((e) => say("err", e && e.message ? e.message : String(e))));
+    $("claimCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async function submit(network, address, signature) {
+    say("ok", T("adc.checking", "Checking your wallet…"));
+    let r;
+    try { r = await (await fetch(VERIFY, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ campaign: sel.campaign, network, address, nado: toAddr(), signature }) })).json(); }
+    catch (e) { r = { result: false, reason: "unavailable" }; }
+    if (r.result) say("ok", T("adc.done", "Claimed — it arrives in your NADO wallet's playable balance within a few minutes."));
+    else say("err", reasonText(r));
+  }
+  const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
+  async function sign(net) {
+    if (!/^ndo[a-z0-9]{45}$/.test(toAddr())) return say("err", reasonText({ reason: "nado_address" }));
+    const msg = message(sel.campaign, toAddr());
+    if (net === "ethereum") {
+      if (!window.ethereum) return say("err", T("adc.noEth", "No Ethereum wallet found in this browser — install MetaMask (or open this page in your wallet's browser)."));
+      const [acct] = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const sig = await window.ethereum.request({ method: "personal_sign", params: ["0x" + hex(new TextEncoder().encode(msg)), acct] });
+      return submit("ethereum", acct, sig);
+    }
+    if (net === "solana") {
+      const p = (window.phantom && window.phantom.solana) || window.solana;
+      if (!p) return say("err", T("adc.noSol", "No Solana wallet found in this browser — install Phantom (or open this page in your wallet's browser)."));
+      const c = await p.connect();
+      const s = await p.signMessage(new TextEncoder().encode(msg), "utf8");
+      return submit("solana", (c.publicKey || p.publicKey).toString(), hex(s.signature || s));
+    }
+    $("btcBox").hidden = false; $("btcText").textContent = msg;
+    $("btcSend").onclick = () => submit("bitcoin", ($("btcAddr").value || "").trim(), ($("btcSig").value || "").trim());
+  }
+  $("to").addEventListener("input", () => { if (sel && !$("btcBox").hidden) $("btcText").textContent = message(sel.campaign, toAddr()); });
+  load();
+</script>
+</body>
+</html>

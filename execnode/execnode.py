@@ -4242,8 +4242,10 @@ async def h_airdrops(request):
     if st is None:
         return _NS404()
     addr, creator = (request.query.get("address") or "").strip(), (request.query.get("creator") or "").strip()
-    if not addr and not creator:
-        return web.json_response({"error": "give ?address= or ?creator="}, status=400)
+    want_open = request.query.get("open") in ("1", "true")
+    check = request.query.get("used")                   # ?used=<campaign>&wallet_key=&to= — the verifier's pre-check
+    if not addr and not creator and not want_open and not check:
+        return web.json_response({"error": "give ?address=, ?creator=, ?open=1 or ?used=<campaign>&wallet_key=&to="}, status=400)
     cid = sorted(_AIRDROP_CIDS)[0] if _AIRDROP_CIDS else ""
     store = _asset_history
     if not cid or store is None or store.disabled:
@@ -4253,7 +4255,15 @@ async def h_airdrops(request):
     if addr:
         out["airdrops"] = await loop.run_in_executor(None, store.airdrops_for, ns, st, addr, int(st.block_ts or 0), _airdrop_trees)
     if creator:
-        out["campaigns"] = await loop.run_in_executor(None, store.airdrops_by, ns, st, creator)
+        out["campaigns"] = await loop.run_in_executor(None, store.airdrops_by, ns, st, creator, int(st.block_ts or 0))
+    if want_open:
+        out["open"] = await loop.run_in_executor(None, store.airdrops_open, ns, st, int(st.block_ts or 0))
+    if check:
+        from execnode.airdrop_index import grant_used
+        try:
+            out["used"] = grant_used(st, cid, int(check), int(request.query.get("wallet_key") or 0), request.query.get("to") or "")
+        except ValueError:
+            return web.json_response({"error": "used, wallet_key are integers"}, status=400)
     return web.json_response(out, headers={"Access-Control-Allow-Origin": "*"})
 
 

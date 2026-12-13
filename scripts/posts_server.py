@@ -47,7 +47,7 @@ from ops.transaction_ops import construct_blob_tx                  # noqa: E402
 from protocol import MIN_TX_FEE                                    # noqa: E402
 
 log = logging.getLogger("posts")
-LIMITS = {"/posts/info": 120, "/posts/stats": 120, "/posts/leaderboard": 120, "/r": 60}
+LIMITS = {"/posts/info": 120, "/posts/stats": 120, "/posts/leaderboard": 120, "/r": 60, "/posts/airdrop_claim": 10}
 WALLET_URL = "https://get.nadochain.com/"                          # where a referral link lands (with ?ref=<address>)
 LINK_BASE = "https://nadochain.com/r/"                             # + the number: the link a card shows
 # THE LINK PREVIEW (operator 2026-12-08: "bare links dont look great"): chat apps fetch a pasted link to draw its card; their
@@ -96,6 +96,14 @@ def http_get(url, headers=None, timeout=15):
         return 0, ""
 
 
+def http_post_json(url, body, timeout=15):
+    """A JSON-RPC POST to a public network endpoint (the airdrop verifier's activity reads); the decoded answer or raise."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "nado-airdrop-verifier/1 (+https://nadochain.com)"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 # fixed public RPC URLs (ops/airdrop_verifier.RPC)
+        return json.loads(r.read().decode())
+
+
 def load_key(data, key_file=None):
     """The key the payer signs its faucet.post_reward calls with. On the operator's node: the OPERATOR key (`key_file` =
     private/keys.dat, read from that explicit path — this process runs under a throwaway HOME): the faucet takes
@@ -142,6 +150,9 @@ class Judge:
         self.book = posts.Book(os.path.join(data, "posts_state.json"), load_cfg(data))
         self.salt = load_salt(data)
         self.send = send or self._send
+        # THE CROSS-NETWORK AIRDROP VERIFIER (#224, ops/airdrop_verifier.py): open campaigns name this key as their verifier
+        from ops.airdrop_verifier import Verifier
+        self.airdrop = Verifier(self.key, self.node, self.exec, get, http_post_json, self._submit_call, validate_address)
 
     # -- the node ----------------------------------------------------------------------------------------------------------
     def node_json(self, path):
@@ -192,6 +203,22 @@ class Judge:
                 j = json.loads(r.read().decode())
         except Exception as e:
             log.warning(f"faucet payout {key} to {to} not submitted: {e}")
+            return None
+        return tx["txid"] if j.get("result") else None
+
+    def _submit_call(self, payload):
+        """One exec `call` blob signed by this key (it pays the MIN_TX_FEE); the txid once the relay accepted it, else None."""
+        t = self.tip()
+        if not t:
+            return None
+        tx = construct_blob_tx(self.key, payload, t + 25, MIN_TX_FEE)
+        req = urllib.request.Request(self.node + "/submit_transaction", data=json.dumps(tx).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:  # nosec B310 # the local node
+                j = json.loads(r.read().decode())
+        except Exception as e:
+            log.warning(f"airdrop grant not submitted: {e}")
             return None
         return tx["txid"] if j.get("result") else None
 
@@ -308,9 +335,23 @@ def make_app(judge):
             week = posts.week_of(now())
         return _json({"result": True, "week": week, "ends": (week + 1) * posts.WEEK_S, "rows": b.leaderboard(week)[:50]})
 
+    async def airdrop_claim(request):
+        """POST {campaign, network, address, nado, signature} — a cross-network airdrop claim (ops/airdrop_verifier.py).
+        The body is read as text, so a page can send it as text/plain: a simple request, no CORS preflight."""
+        if _limited(request):
+            return _json({"result": False, "reason": "too_many_requests"}, 429)
+        try:
+            d = json.loads(await request.text())
+            assert isinstance(d, dict)
+        except Exception:
+            return _json({"result": False, "reason": "bad_request"}, 400)
+        out = await asyncio.to_thread(judge.airdrop.claim, d.get("campaign"), d.get("network"), d.get("address"),
+                                      d.get("nado"), d.get("signature"))
+        return _json(dict(out, verifier=judge.key["address"]))
+
     app = web.Application(client_max_size=4096)
     app.add_routes([web.get("/r/{code}", link), web.get("/posts/info", info), web.get("/posts/stats", stats),
-                    web.get("/posts/leaderboard", board)])
+                    web.get("/posts/leaderboard", board), web.post("/posts/airdrop_claim", airdrop_claim)])
     return app
 
 

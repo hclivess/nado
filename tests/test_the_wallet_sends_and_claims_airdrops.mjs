@@ -9,7 +9,11 @@
  *     with its hash as arg 3, the total as the deposit, a token as `asset`, the deadline in the CHAIN's clock;
  *   - Create to a token's holders: proportional or equal, never the creator, rounding down (dust returns with the rest);
  *   - a bad line says which; a deposit beyond the playable balance is refused before anything is signed;
- *   - Your airdrops: "Return the rest to me" only once the deadline passed.
+ *   - Your airdrops: "Return the rest to me" only once the deadline passed;
+ *   - ANYONE WITH AN ACTIVE WALLET (other networks): create_open with the claim service's own address as verifier, the
+ *     rules text (sorted keys, no spaces — what the index reads back) and its hash, whole claims only; a share link to the
+ *     claim page; and a wallet sees "Free NADO for your Ethereum, Solana or Bitcoin wallet" (its address filled in)
+ *     whenever an open campaign exists.
  * SHOTS=<dir> saves airdrops-en.png (phone width, the wallet's own stylesheet).
  * Run: node tests/test_the_wallet_sends_and_claims_airdrops.mjs
  */
@@ -23,7 +27,7 @@ const js = readFileSync(join(ROOT, "static", "interface.js"), "utf8"), html = re
 const cut = (s, a, b) => { const i = s.indexOf(a); return i < 0 ? "" : s.slice(i, s.indexOf(b, i + a.length)); };
 const block = cut(js, "const AIRDROP_CID = ", "\nfunction _assetById(id) {");
 const box = cut(html, '<div id="airdropBox"', "\n\n    <h3 class=\"mt\" data-i18n=\"assets.send\">");
-const hint = cut(html, '<button type="button" id="adHomeHint"', "</button>") + "</button>";
+const hint = cut(html, '<a id="adOtherHint"', "\n\n    <!-- PENDING EXPLAINER");   // both home-card lines
 let fails = 0;
 const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + d + "]")); if (!ok) fails++; };
 check("the wallet's airdrop code and markup were found", block.length > 3000 && box.includes('id="adForYou"') && hint.includes("adHomeHint"));
@@ -62,7 +66,8 @@ window.W = { live: false, playable: "5000000000000", airdrops: [], campaigns: []
 window.fetch = async (u) => {
   const json = (o) => ({ json: async () => o });
   if (u.startsWith("/exec/contract")) return json(W.live ? { cid: "${"x"}".slice(0, 0) + new URL(u, "http://x").searchParams.get("cid"), methods: ["create"] } : { error: "not found" });
-  if (u.startsWith("/exec/airdrops")) return json({ airdrops: W.airdrops, campaigns: W.campaigns, now: W.now, enabled: true });
+  if (u.startsWith("/exec/airdrops")) return json({ airdrops: W.airdrops, campaigns: W.campaigns, now: W.now, enabled: true, open: W.open || [] });
+  if (u.startsWith("https://posts.nadochain.com/posts/info")) return json({ judge_address: "${"ndo" + "V".repeat(45)}" });
   if (u.startsWith("/exec/bridge")) return json({ balances: { "${ME}": W.playable } });
   if (u.startsWith("/exec/asset")) { const id = new URL(u, "http://x").searchParams.get("id"); return json(id === "777" ? { sym: "DRP", dec: 2, holders: W.holders } : { sym: "HLD", dec: 0, holders: W.holders }); }
   return json({});
@@ -99,14 +104,14 @@ try {
   check("nothing shows until the contract answers", hidden === true);
   // one for this wallet: 2.5 NADO with a proof of 256-bit words
   const proof = Array.from({ length: 20 }, (_, i) => (i < 2 ? String(2n ** 255n + BigInt(i)) : "0"));
-  const r1 = await evl(`(async () => { T.setLive(true); W.airdrops = [{ cid: "db199b8b42a58039776cf76ba0d421aa", campaign: 42, amount: "25000000000", asset: "0", end: 2000000, open: true, claimed: false, proof: ${JSON.stringify(proof)} }];
+  const r1 = await evl(`(async () => { T.setLive(true); W.airdrops = [{ cid: "1ddc97b89bc990dbc87bf2191285efa1", campaign: 42, amount: "25000000000", asset: "0", end: 2000000, open: true, claimed: false, proof: ${JSON.stringify(proof)} }];
     await T.renderAirdrops(); return { box: $("airdropBox").classList.contains("hidden"), row: $("adForYou").innerText, hint: $("adHomeHint").classList.contains("hidden") ? null : $("adHomeHint").textContent, drawn: !!$("adHomeHint").querySelector("svg") && !/\\p{Extended_Pictographic}/u.test($("adHomeHint").textContent + document.querySelector(".ad-head").textContent) }; })()`);
   check("an airdrop for this wallet shows its amount with a Claim", !r1.box && /2\.5 NADO/.test(r1.row) && /Claim/.test(r1.row), JSON.stringify(r1));
   check("...and the home card says one is waiting", /1 airdrop is waiting for you/.test(r1.hint || ""), r1.hint);
   check("...with a drawn gift, never an emoji", r1.drawn === true, JSON.stringify(r1));
   const c1 = await evl(`(async () => { document.querySelector("[data-adclaim]").click(); await new Promise((r) => setTimeout(r, 300)); const p = signed.at(-1);
     return { method: p.method, contract: p.contract, args: p.args.map(String), value: p.value, asset: p.asset, row: $("adForYou").innerText, hint: $("adHomeHint").classList.contains("hidden") }; })()`);
-  check("Claim signs a claim of exactly that amount with the index's proof", c1.method === "claim" && c1.contract === "db199b8b42a58039776cf76ba0d421aa"
+  check("Claim signs a claim of exactly that amount with the index's proof", c1.method === "claim" && c1.contract === "1ddc97b89bc990dbc87bf2191285efa1"
     && JSON.stringify(c1.args) === JSON.stringify(["42", "25000000000", ...proof]) && c1.value === undefined && c1.asset === undefined, JSON.stringify(c1));
   check("...and the row reads claimed at once (the index sees it only at finality); the home line goes", /Claimed/.test(c1.row) && c1.hint === true, JSON.stringify(c1));
   const hc = await evl(`(async () => { await T.adHomeCheck(); return $("adHomeHint").classList.contains("hidden"); })()`);
@@ -140,17 +145,32 @@ try {
   check("a bad line says which", /Line 2/.test(er.m1), er.m1);
   check("a deposit beyond the playable balance is refused before anything is signed", er.signed === 0 && /playable/.test(er.m2), JSON.stringify(er));
   // your airdrops: return the rest only after the deadline
-  const sw = await evl(`(async () => { W.campaigns = [{ cid: "db199b8b42a58039776cf76ba0d421aa", campaign: 7, total: "40000000000", left: "10000000000", claims: 1, recipients: 2, end: 1500000, asset: "0", mismatch: false }];
+  const sw = await evl(`(async () => { W.campaigns = [{ cid: "1ddc97b89bc990dbc87bf2191285efa1", campaign: 7, total: "40000000000", left: "10000000000", claims: 1, recipients: 2, end: 1500000, asset: "0", mismatch: false }];
     W.now = 1400000; await T.renderAirdrops(); const before = !!document.querySelector("[data-adsweep]"); const line = $("adMine").innerText;
     W.now = 1500000; await T.renderAirdrops(); const after = !!document.querySelector("[data-adsweep]");
     signed.length = 0; document.querySelector("[data-adsweep]").click(); await new Promise((r) => setTimeout(r, 300)); const p = signed.at(-1);
     return { before, after, line, sweep: p && p.method + ":" + p.args.join() }; })()`);
   check("Your airdrops shows claims and what is left", /1 of 2 claimed/.test(sw.line) && /1 NADO left/.test(sw.line), sw.line);
   check("...and 'Return the rest to me' only once the deadline passed, signing a sweep", sw.before === false && sw.after === true && sw.sweep === "sweep:7", JSON.stringify(sw));
+  // anyone with an active wallet on another network
+  const op = await evl(`(async () => { signed.length = 0; W.playable = "5000000000000"; T.setMode("open"); $("adAsset").value = "0";
+    $("adOpenTotal").value = "10.5"; $("adPer").value = "2"; $("adMinTx").value = "7"; $("adDays").value = "30";
+    $("adNets").querySelector('[value="bitcoin"]').checked = true;
+    $("btnAdCreate").click(); await new Promise((r) => setTimeout(r, 600)); const p = signed.at(-1);
+    return p ? { method: p.method, args: p.args.map(String), value: String(p.value), rules: p.rules, hashOk: String(p.args[3]) === String(T.ADT.listHash(p.rules)),
+      share: $("adShare").classList.contains("hidden") ? null : $("adShareLink").textContent } : { msg: $("adMsg").textContent }; })()`);
+  check("anyone with an active wallet: create_open naming the claim service's own address as verifier",
+    op.method === "create_open" && op.args[1] === "20000000000" && op.args[4] === "ndo" + "V".repeat(45), JSON.stringify(op));
+  check("...with the rules text the index reads back and its hash, and only whole claims deposited (5 × 2 of 10.5)",
+    op.rules === '{"min_tx":7,"networks":["ethereum","solana","bitcoin"]}' && op.hashOk && op.value === "100000000000", JSON.stringify(op));
+  check("...and a share link to the claim page", /^https:\/\/get\.nadochain\.com\/static\/airdrop\.html\?c=\d+$/.test(op.share || ""), op.share);
+  const oh = await evl(`(async () => { W.open = [{ campaign: 5 }]; await T.adHomeCheck(); const a = $("adOtherHint"); return { shown: !a.classList.contains("hidden"), href: a.href }; })()`);
+  check("a wallet sees 'Free NADO for your Ethereum, Solana or Bitcoin wallet' with its own address filled in",
+    oh.shown && oh.href === "https://get.nadochain.com/static/airdrop.html?to=" + ME, JSON.stringify(oh));
   if (process.env.SHOTS) {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 1500, deviceScaleFactor: 2, mobile: true });
-    await evl(`(async () => { localStorage.clear(); W.playable = "5000000000000"; W.airdrops = [{ cid: "db199b8b42a58039776cf76ba0d421aa", campaign: 43, amount: "25000000000", asset: "0", end: 2000000, open: true, claimed: false, proof: [] },
-      { cid: "db199b8b42a58039776cf76ba0d421aa", campaign: 44, amount: "1250", asset: "777", end: 1200000, open: false, claimed: true, proof: [] }];
+    await evl(`(async () => { localStorage.clear(); W.playable = "5000000000000"; W.airdrops = [{ cid: "1ddc97b89bc990dbc87bf2191285efa1", campaign: 43, amount: "25000000000", asset: "0", end: 2000000, open: true, claimed: false, proof: [] },
+      { cid: "1ddc97b89bc990dbc87bf2191285efa1", campaign: 44, amount: "1250", asset: "777", end: 1200000, open: false, claimed: true, proof: [] }];
       T.setMode("list"); $("adList").value = "${A1} 1.5\\n@alice 2"; await T.renderAirdrops(); return 1; })()`);
     await sleep(700);
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });

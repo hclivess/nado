@@ -33,8 +33,15 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS airdrop_recips (ns TEXT NOT NULL, cursor INTEGER NOT NULL, cid TEXT NOT NULL,"
     " c INTEGER NOT NULL, idx INTEGER NOT NULL, addr TEXT NOT NULL, amount TEXT NOT NULL, UNIQUE (ns, cid, c, idx))",
     "CREATE INDEX IF NOT EXISTS airdrop_recips_by_addr ON airdrop_recips (ns, addr)",
+    # open campaigns (anyone with an active wallet on another network): their rules, as the create blob carried them. A
+    # table of its own, not new columns: CREATE TABLE IF NOT EXISTS never adds a column to a file that already has the table
+    "CREATE TABLE IF NOT EXISTS airdrop_open (ns TEXT NOT NULL, cursor INTEGER NOT NULL, cid TEXT NOT NULL,"
+    " c INTEGER NOT NULL, creator TEXT NOT NULL, txid TEXT, rules TEXT NOT NULL, mismatch INTEGER NOT NULL,"
+    " UNIQUE (ns, cid, c))",
 )
-TABLES = ("airdrop_campaigns", "airdrop_recips")     # trimmed on a rewind and reset with the namespace — NOT on a gap
+TABLES = ("airdrop_campaigns", "airdrop_recips", "airdrop_open")   # trimmed on a rewind, reset with the namespace — NOT on a gap
+NETWORKS = ("ethereum", "solana", "bitcoin")
+MIN_TX_MAX = 1000
 
 
 # ---- the tree: the contract's, exactly (static/airdrop-tree.js is its twin; tests pin all three) ----------------
@@ -75,6 +82,22 @@ def list_hash(text):
     return int.from_bytes(hashlib.blake2s(text.encode("utf-8"), digest_size=32).digest(), "big")
 
 
+def parse_rules(text):
+    """An open campaign's rules, '{"min_tx":N,"networks":[…]}' (sorted keys, no spaces — the exact text is hashed), or None."""
+    try:
+        d = json.loads(text) if isinstance(text, str) and len(text) < 512 else None
+        nets = d.get("networks") if isinstance(d, dict) else None
+        n = d.get("min_tx") if isinstance(d, dict) else None
+        if (not isinstance(nets, list) or not nets or any(x not in NETWORKS for x in nets) or len(set(nets)) != len(nets)
+                or not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= MIN_TX_MAX):
+            return None
+        if text != json.dumps({"min_tx": n, "networks": nets}, separators=(",", ":"), sort_keys=True):
+            return None
+        return {"min_tx": n, "networks": nets}
+    except Exception:
+        return None
+
+
 def parse_list(text):
     """"addr:amount,addr:amount,…" -> [(addr, amount)], or None when it is not a well-formed list."""
     if not isinstance(text, str) or not text or len(text) > 512 * 1024:
@@ -108,20 +131,26 @@ class AirdropCallSink:
         self.store, self.ns, self.cids = store, ns, set(c for c in cids if c)
 
     def before(self, st, p):
-        cid = p.get("contract")
-        if cid not in self.cids or p.get("method") != "create":
+        cid, method = p.get("contract"), p.get("method")
+        if cid not in self.cids or method not in ("create", "create_open"):
             return None
         args = p.get("args") if isinstance(p.get("args"), list) else []
         if len(args) < 4 or not isinstance(args[0], int):
             return None
-        lst = p.get("list")
-        return {"cid": cid, "c": args[0], "list": lst if isinstance(lst, str) else "", "hash": args[3],
-                "was": _slot(st, cid, A.C_MK, args[0])}
+        text = p.get("list" if method == "create" else "rules")
+        return {"cid": cid, "c": args[0], "open": method == "create_open", "list": text if isinstance(text, str) else "",
+                "hash": args[3], "was": _slot(st, cid, A.C_MK, args[0])}
 
     def after(self, st, p, sender, txid, pre):
         cid, c = pre["cid"], pre["c"]
         if pre["was"] != 0 or _slot(st, cid, A.C_MK, c) != 1:
             return                                             # reverted, or not this call's campaign
+        if pre.get("open"):
+            ok = parse_rules(pre["list"]) is not None and pre["hash"] == list_hash(pre["list"])
+            self.store.airdrop_sink(self.ns, [{"cursor": st.applying_height(), "cid": cid, "c": int(c), "creator": str(sender),
+                                               "txid": str(txid or ""), "open": True, "rules": pre["list"] if ok else "",
+                                               "mismatch": int(not ok)}])
+            return
         rows = parse_list(pre["list"]) or []
         root = _slot(st, cid, A.C_ROOT, c)
         mismatch = int(not rows or pre["hash"] != list_hash(pre["list"]) or tree(c, rows)[-1][0] != root)
@@ -160,6 +189,10 @@ class TeeCallSink:
 
 def write_block(db, ns, h, recs):
     for r in recs:
+        if r.get("open"):
+            db.execute("INSERT OR REPLACE INTO airdrop_open (ns, cursor, cid, c, creator, txid, rules, mismatch)"
+                       " VALUES (?,?,?,?,?,?,?,?)", (ns, h, r["cid"], r["c"], r["creator"], r["txid"], r["rules"], r["mismatch"]))
+            continue
         db.execute("INSERT OR REPLACE INTO airdrop_campaigns (ns, cursor, cid, c, creator, txid, n, mismatch)"
                    " VALUES (?,?,?,?,?,?,?,?)", (ns, h, r["cid"], r["c"], r["creator"], r["txid"], len(r["rows"]), r["mismatch"]))
         db.execute("DELETE FROM airdrop_recips WHERE ns=? AND cid=? AND c=?", (ns, r["cid"], r["c"]))
@@ -189,7 +222,36 @@ def campaign_state(st, cid, c):
     """The contract's live view of a campaign (never cached)."""
     g = lambda f: _slot(st, cid, f, c)                    # noqa: E731
     return {"asset": str(g(A.C_ASSET)), "end": g(A.C_END), "total": str(g(A.C_TOTAL)), "left": str(g(A.C_LEFT)),
-            "claims": g(A.C_N), "root": str(g(A.C_ROOT))}
+            "claims": g(A.C_N), "root": str(g(A.C_ROOT)), "kind": g(A.C_KIND), "per": str(g(A.C_PER)),
+            "verifier": str(g(A.C_VER))}
+
+
+def open_campaigns(db, ns, st, now, creator=None):
+    """Open campaigns (anyone with an active wallet on another network): rules + the contract's live state, newest first.
+    Without `creator`: only those still claimable (before the deadline, at least one claim's worth left)."""
+    q = "SELECT cid, c, cursor, txid, creator, rules, mismatch FROM airdrop_open WHERE ns=?"
+    a = [ns]
+    if creator:
+        q += " AND creator=?"
+        a.append(creator)
+    out = []
+    for cid, c, cur, txid, who, rules, mm in db.execute(q + " ORDER BY cursor DESC LIMIT 200", a).fetchall():
+        s = campaign_state(st, cid, c)
+        live = not mm and int(now) < s["end"] and int(s["left"]) >= int(s["per"] or 0) > 0
+        if not creator and not live:
+            continue
+        out.append(dict(s, cid=cid, campaign=int(c), cursor=cur, txid=txid, creator=who, open=live, mismatch=bool(mm),
+                        rules=parse_rules(rules) if rules else None))
+    return out
+
+
+def grant_used(st, cid, c, wallet_key, to):
+    """Whether an open campaign already paid this foreign wallet / this NADO identity (its two once-only cells)."""
+    from execnode.runtimes import zkvm_addr_digest
+    slots = ((st.contracts.get(cid) or {}).get("storage") or {}).get("slots", {})
+    gf = _hash([A.K_GFOREIGN, int(c), int(wallet_key)])
+    gi = _hash([A.K_GID, int(c), zkvm_addr_digest(to)])
+    return {"wallet": int(slots.get(str(gf), 0)) == 1, "identity": int(slots.get(str(gi), 0)) == 1}
 
 
 def claimed(st, cid, c, addr, amount):
@@ -218,9 +280,11 @@ def for_address(db, ns, st, address, now, cache):
     return out
 
 
-def by_creator(db, ns, st, creator):
-    return [dict(campaign_state(st, cid, c), cid=cid, campaign=int(c), cursor=cur, txid=txid, recipients=n,
-                 mismatch=bool(mm)) for cid, c, cur, txid, n, mm in campaigns_by(db, ns, creator)]
+def by_creator(db, ns, st, creator, now=0):
+    lists = [dict(campaign_state(st, cid, c), cid=cid, campaign=int(c), cursor=cur, txid=txid, recipients=n,
+                  mismatch=bool(mm)) for cid, c, cur, txid, n, mm in campaigns_by(db, ns, creator)]
+    opens = [dict(o, recipients=None) for o in open_campaigns(db, ns, st, now, creator=creator)]
+    return sorted(lists + opens, key=lambda k: -int(k["cursor"]))
 
 
 def wallet_cids(repo=None):
