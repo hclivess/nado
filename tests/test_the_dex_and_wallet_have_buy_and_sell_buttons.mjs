@@ -1,8 +1,10 @@
 /* The DEX and the wallet have Buy and Sell buttons (static/dex.js "BUY / SELL", static/dex.html, static/interface.html
  * #walBuy / #walSell). Operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users".
  * The page's own functions (paintSwapSide, setSwapSide, setOtcSide, tradeSide) and markup, in headless Chromium:
- *   - the swap card opens on Buy: tabs "Buy TOKEN" / "Sell TOKEN", the trade button green "Buy TOKEN"; Sell turns it red
- *     "Sell TOKEN" and pays the token — one value (#dir) behind both, so the quote can never disagree with the label;
+ *   - the swap card opens on Buy: a Buy / Sell toggle whose selected side is TINTED (green / red text on a dark tint, the
+ *     other grey — Launchy's panel, #232: "the red green buttons look so … simple") and ONE main action in the DEX's own
+ *     colour naming the token ("Buy TOKEN" / "Sell TOKEN") — never a solid green or red block; one value (#dir) behind
+ *     both, so the quote can never disagree with the label;
  *   - the market header's Buy / Sell open the trade form on that side, the amount focused; on the cross-chain market they
  *     set the order's side (Buy NADO / Sell NADO) and its button ("Post buy order" green, "Post sell order" red);
  *   - a book row is "Buy n NADO…" (green) on an order that sells NADO and "Sell n NADO…" (red) on one that buys it;
@@ -26,8 +28,15 @@ const wiring = cut(js, '  const ss = $("swapSide");', "\n  const fl = $(\"btnFli
 const head = cut(html, '<span class="bs-head">', "</span>\n") + "</span>";
 const swap = cut(html, '<div class="bs-tabs" id="swapSide"', '<div class="amtbox">');
 const post = cut(html, '<div class="bs-tabs" id="otcSide"', "</select>") + "</select>";
-const css = cut(html, "/* BUY / SELL", "\n  .bs-tabs button.sell.on") ;
+const css = cut(html, "/* ===== THE TRADE PANEL, v3", "/* the stats under the chart");
 check("the page's click wiring was found", /mktBuy/.test(wiring) && /otcSide/.test(wiring));
+check("the market header's Buy / Sell are gone on a desktop and Launchy's sticky bottom bar on a phone",
+  /\.bs-head\{display:none\}/.test(css) && /@media \(max-width:900px\)\{\s*\.bs-head\{display:flex;position:fixed;[^}]*bottom:0/.test(css));
+check("the trade panel opens on its controls: title hidden, every amount box carries its token pill and its dollar value",
+  /#swapCard>h2\{display:none\}/.test(css) && (html.match(/class="tokpill"/g) || []).length === 2 && /id="payUsd"/.test(html) && /id="getUsd"/.test(html));
+check("the cross-chain order form sits beside the chart (in the trade row), not moved out by the card ordering",
+  html.indexOf('id="otcPostCard"') > html.indexOf('id="tradeRow"') && html.indexOf('id="otcPostCard"') < html.indexOf("<!-- /traderow -->")
+  && !/orderCards\(\[[^\]]*"otcPostCard"/.test(js));
 check("the side values are hidden and marked so the SDK draws no second switch",
   /<select id="dir"[^>]*class="hidden"[^>]*data-enhanced="1"/.test(html) && /<select id="otcKind"[^>]*class="hidden"[^>]*data-enhanced="1"/.test(html));
 const row = cut(js, "// the taker's side in exchange words", "\n  if (od.st === 1 && !expired && isMaker)");
@@ -43,8 +52,8 @@ check("the wallet shows Buy NADO / Sell NADO under the balance, opening the DEX'
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
 if (!BROWSER) { console.log("SKIP  no Chromium"); process.exit(fails ? 1 : 0); }
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div id="marketCard">${head}</div>
-<div id="swapCard">${swap}<input id="swapAmt"><button class="primary buy" id="btnSwap">Buy</button></div>
+<div id="marketCard">${head}</div><div id="tradeRow"></div>
+<div id="swapCard">${swap}<input id="swapAmt"><button class="primary" id="btnSwap">Buy</button></div>
 <div id="otcBookCard"><div id="otcBook"></div></div>
 <div id="otcPostCard">${post}<input id="otcNado"><div id="otcKindHint"></div><button class="primary" id="btnOtcPost">Post order</button></div>
 <script>
@@ -68,12 +77,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws, id = 0, sid; const pend = new Map();
 const send = (m, p, s = sid) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
 const evl = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value; };
-const S = `(() => { const c = (b) => getComputedStyle(b).backgroundColor;
+const S = `(() => { const c = (b) => getComputedStyle(b).backgroundColor, fg = (b) => getComputedStyle(b).color;
   return { tabs: [...document.querySelectorAll("#swapSide button")].map((b) => b.textContent + (b.classList.contains("on") ? "*" : "")),
+    onFg: fg(document.querySelector("#swapSide .on")), offFg: fg(document.querySelector("#swapSide button:not(.on)")), onBg: c(document.querySelector("#swapSide .on")),
     btn: $("btnSwap").textContent, btnBg: c($("btnSwap")), dir: $("dir").value, amt: $("swapAmt").value, focus: document.activeElement && document.activeElement.id,
     side: [...document.querySelectorAll("#otcSide button")].map((b) => b.textContent + (b.classList.contains("on") ? "*" : "")), kind: $("otcKind").value,
     post: $("btnOtcPost").textContent, postBg: c($("btnOtcPost")), to: window.scrolledTo }; })()`;
-const GREEN = "rgb(22, 163, 74)", RED = "rgb(220, 38, 38)";
+const SOLID = new Set(["rgb(22, 163, 74)", "rgb(220, 38, 38)", "rgb(74, 222, 128)", "rgb(248, 113, 113)"]);   // the solid blocks the panel must not use
+const TINT_G = "rgb(74, 222, 128)", TINT_R = "rgb(248, 113, 113)";
 try {
   let v; for (let i = 0; i < 30 && !v; i++) { await sleep(500); try { v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch {} }
   if (!v || typeof WebSocket === "undefined") { console.log("SKIP  no browser served CDP, or no WebSocket in this node (a CI runner without a working Chromium)"); throw "skip"; }
@@ -85,16 +96,19 @@ try {
   await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
   for (let i = 0; i < 40; i++) { await sleep(150); if (await evl("window.ready === true").catch(() => false)) break; }
   const a = await evl(S);
-  check("the swap opens on Buy: Buy MEME / Sell MEME tabs, a green Buy MEME button", a.tabs.join() === "Buy MEME*,Sell MEME" && a.btn === "Buy MEME" && a.btnBg === GREEN && a.dir === "n2t", JSON.stringify(a));
-  check("...and a new cross-chain order is a red Sell NADO, its button Post sell order", a.side.join() === "Buy NADO,Sell NADO*" && a.kind === "1" && a.post === "Post sell order" && a.postBg === RED, JSON.stringify(a));
-  const b = await evl(`(() => { $("swapAmt").value = "5"; document.querySelector('#swapSide [data-dir="t2n"]').click(); return ${S}; })()`);
-  check("the Sell tab sells the token: the one side value (#dir) behind the red Sell MEME, the old amount cleared",
-    b.tabs.join() === "Buy MEME,Sell MEME*" && b.btn === "Sell MEME" && b.btnBg === RED && b.dir === "t2n" && b.amt === "", JSON.stringify(b));
+  check("the swap opens on Buy: a Buy / Sell toggle, Buy selected by a green TINT (text), the other grey",
+    a.tabs.join() === "Buy*,Sell" && a.onFg === TINT_G && a.offFg !== TINT_G && a.offFg !== TINT_R && !SOLID.has(a.onBg) && a.dir === "n2t", JSON.stringify(a));
+  check("...and ONE main action naming the token, never a solid green or red block", a.btn === "Buy MEME" && !SOLID.has(a.btnBg), JSON.stringify(a));
+  check("...a new cross-chain order is on Sell NADO, its button Post sell order (no solid red)", a.side.join() === "Buy NADO,Sell NADO*" && a.kind === "1" && a.post === "Post sell order" && !SOLID.has(a.postBg), JSON.stringify(a));
+  // the tabs fade their colours (0.15 s): read them once the fade is over
+  const b = await evl(`(async () => { $("swapAmt").value = "5"; document.querySelector('#swapSide [data-dir="t2n"]').click(); await new Promise((r) => setTimeout(r, 400)); return ${S}; })()`);
+  check("the Sell tab sells the token: Sell tinted red, the main action Sell MEME (never a solid red block), the old amount cleared",
+    b.tabs.join() === "Buy,Sell*" && b.onFg === TINT_R && b.btn === "Sell MEME" && !SOLID.has(b.btnBg) && b.dir === "t2n" && b.amt === "", JSON.stringify(b));
   const c = await evl(`(async () => { $("mktBuy").click(); await new Promise((r) => setTimeout(r, 450)); return ${S}; })()`);
   check("the market header's Buy opens the swap on Buy, the amount ready to type", c.dir === "n2t" && c.btn === "Buy MEME" && c.to === "swapCard" && c.focus === "swapAmt", JSON.stringify(c));
   const d = await evl(`(async () => { T.mode("cross"); $("mktBuy").click(); await new Promise((r) => setTimeout(r, 450)); return ${S}; })()`);
-  check("on a cross-chain market with an empty book, Buy sets a green buy order and opens its form",
-    d.side.join() === "Buy NADO*,Sell NADO" && d.kind === "2" && d.post === "Post buy order" && d.postBg === GREEN && d.to === "otcPostCard" && d.focus === "otcNado", JSON.stringify(d));
+  check("on a cross-chain market with an empty book, Buy sets a buy order and opens its form",
+    d.side.join() === "Buy NADO*,Sell NADO" && d.kind === "2" && d.post === "Post buy order" && d.to === "otcPostCard" && d.focus === "otcNado", JSON.stringify(d));
   const e = await evl(`(async () => { $("otcBook").innerHTML = '<button class="bs-row sell">Sell 5 NADO…</button>'; $("mktSell").click(); await new Promise((r) => setTimeout(r, 450)); return ${S}; })()`);
   check("...and with a row to sell into, Sell goes to the book", e.kind === "1" && e.post === "Post sell order" && e.to === "otcBookCard", JSON.stringify(e));
 } catch (err) { if (err === "skip") {} else fails++; if (err !== "skip") console.log("FAIL  harness: " + (err.message || err)); }

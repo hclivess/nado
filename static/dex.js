@@ -160,17 +160,28 @@ function renderLiq() {
 // value every quote reads; these only set and show it.
 function paintSwapSide(dir, sym) {
   const tabs = $("swapSide");
+  // the toggle says Buy / Sell (Launchy, Uniswap); the ONE main action names the token, in the DEX's own colour (#232)
   if (tabs) tabs.querySelectorAll("button[data-dir]").forEach((b) => {
     const on = b.dataset.dir === dir;
     b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on));
-    b.textContent = b.dataset.dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
+    b.textContent = b.dataset.dir === "n2t" ? LT("bsBuy", "Buy") : LT("bsSell", "Sell");
   });
   const btn = $("btnSwap");
-  if (btn && !btn.disabled) {
-    btn.textContent = dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
-    btn.classList.toggle("buy", dir === "n2t"); btn.classList.toggle("sell", dir !== "n2t");
-  }
+  if (btn && !btn.disabled) btn.textContent = dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
 }
+// a token's mark: NADO's own, or a disc in a colour fixed by the symbol with its initials — drawn, never an emoji (#232)
+const NADO_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0f2a26"/><path d="M7 16.5V7.5l10 9V7.5" fill="none" stroke="#00c9a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function tokMark(sym) {
+  sym = String(sym || "?").toUpperCase();
+  if (sym === "NADO") return NADO_MARK;
+  let h = 0; for (const ch of sym) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tg${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,58%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},70%,38%)"/></linearGradient></defs>`
+    + `<circle cx="12" cy="12" r="12" fill="url(#tg${h})"/><text x="12" y="15.5" text-anchor="middle" font-size="${sym.length > 2 ? 7.5 : 9.5}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${esc(sym.slice(0, 3))}</text></svg>`;
+}
+const tokPill = (sym) => `<span class="tm">${tokMark(sym)}</span><span>${esc(sym)}</span>`;
+// what 1 NADO is worth in dollars now (the price card's figure), or 0 when nothing prices it
+const nadoUsdNow = () => { try { const p = nadoPriceNow(); return p && p.usd ? p.usd : 0; } catch (e) { return 0; } };
+const usdLine = (nado) => { const u = nadoUsdNow(); return u && nado > 0 ? "≈ " + usdFmt(nado * u) : ""; };
 function setSwapSide(dir) {
   const d = $("dir"); if (!d || d.value === dir) return renderSwap();
   d.value = dir; const a = $("swapAmt"); if (a) a.value = ""; renderSwap();
@@ -182,8 +193,7 @@ function setOtcSide(kind) {
     const on = b.dataset.kind === String(kind); b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
   const pb = $("btnOtcPost");                           // the order's button says its side, in its colour
   if (pb && !pb.disabled) { const buy = String(kind) === "2";
-    pb.textContent = buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
-    pb.classList.toggle("buy", buy); pb.classList.toggle("sell", !buy); }
+    pb.textContent = buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order"); }   // brand colour; the toggle above carries the side
   kindHint();
 }
 // the market header's Buy / Sell: this market's trade form, on that side, in view and ready to type
@@ -236,7 +246,8 @@ function renderSwap() {
   // ticket chrome: which side is which, what you hold, the rate and what the trade itself moves the price by
   const paySym = dir === "n2t" ? "NADO" : sym, getSym = dir === "n2t" ? sym : "NADO";
   const setTxt = (id, v) => { const e = $(id); if (e) e.textContent = v; };
-  setTxt("paySym", paySym); setTxt("getSym", getSym);
+  const pill = (id, v) => { const e = $(id); if (e && e.dataset.sym !== v) { e.innerHTML = tokPill(v); e.dataset.sym = v; } };
+  pill("paySym", paySym); pill("getSym", getSym);
   const unitRate = inU > 0n && out > 0n ? Number(out) / Number(inU) : 0;
   const execRate = unitRate ? (dir === "n2t" ? unitRate * pScale(p.asset) : unitRate / pScale(p.asset)) : (dir === "n2t" ? midPrice(p) : (midPrice(p) ? 1 / midPrice(p) : 0));
   setTxt("sumRate", execRate ? `1 ${paySym} ≈ ${fmtPrice(execRate)} ${getSym}` : "—");
@@ -247,6 +258,12 @@ function renderSwap() {
   if (imp) { imp.textContent = inU > 0n && out > 0n ? impact.toFixed(2) + "%" + (impact >= 5 ? " (" + LT("swImpVHigh", "very high") + ")" : impact >= 1 ? " (" + LT("swImpHigh", "high") + ")" : "") : "—";
     imp.style.color = impact >= 5 ? "var(--danger)" : impact >= 1 ? "var(--warn)" : "var(--dim)"; }
   const qa = $("quoteAmt"); if (qa) qa.value = out > 0n ? fmtOut(out) : "";
+  // the dollar value under each amount (Uniswap): the NADO side exactly, the token side at the pool's spot
+  const spotNado = midPrice(p) ? 1 / midPrice(p) : 0;                   // NADO per token
+  const nIn = inU > 0n ? (dir === "n2t" ? Number(fromUnits(inU)) : Number(tokFromUnits(inU, p.asset)) * spotNado) : 0;
+  const nOut = out > 0n ? (dir === "n2t" ? Number(tokFromUnits(out, p.asset)) * spotNado : Number(fromUnits(out))) : 0;
+  setTxt("payUsd", usdLine(nIn)); setTxt("getUsd", usdLine(nOut));
+  const sc = $("slipChipV"); if (sc) sc.textContent = slipPct + "%";
   const payBalU = dir === "n2t" ? execUnits() : tokenUnits(p.asset);
   setTxt("payBal", payBalU === null ? "—" : LT("swBal", "Balance {v}", { v: (dir === "n2t" ? fromUnits(payBalU) : tokFromUnits(payBalU, p.asset)) + " " + paySym }));
   const getBalU = dir === "n2t" ? tokenUnits(p.asset) : execUnits();
@@ -1204,6 +1221,8 @@ function renderXMarket() {
   $("mktPair").textContent = `${net.coin} / NADO`;
   // with its unit, and a lone side named as such: a one-sided book has no mid (#226: the header read a bare "1492.54")
   $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) + " NADO" : "—";
+  { const av = $("mktAv"); if (av && av.dataset.sym !== net.coin) { av.innerHTML = tokMark(net.coin); av.dataset.sym = net.coin; } }
+  { const u = $("mktUsd"); if (u) u.textContent = b.mid ? usdLine(b.mid) : ""; }
   $("mktPrice").title = b.mid ? "1 " + net.coin + " = " + fmtPrice(b.mid) + " NADO · 1 NADO = " + sig3(1 / b.mid) + " " + net.coin
     + (b.bb && b.ba ? "" : " · " + LT("xOneSide", "one side quoted")) : "";
   const st24 = stats24(XKEY(xsel), b.mid);
@@ -2561,6 +2580,8 @@ function renderMarket() {
   boardFor(true);
   $("mktPair").textContent = `${sym} / NADO`;
   $("mktPrice").textContent = live ? fmtShort(px) + " NADO" : "—";
+  { const av = $("mktAv"); if (av && av.dataset.sym !== sym) { av.innerHTML = tokMark(sym); av.dataset.sym = sym; } }
+  { const u = $("mktUsd"); if (u) u.textContent = live ? usdLine(px) : ""; }
   $("mktPrice").title = live ? LT("pxTitle", "1 {s} = {p} NADO", { s: sym, p: fmtPrice(px) }) : "";
   // 24h change: exact from the trade index; before it, from the samples (tokens per NADO, so inverted)
   const st24 = live ? stats24(p.id, price) : null, ix = IX.stats[String(p.id)];
@@ -2805,6 +2826,8 @@ function wireUI() {
       renderSwap();
     };
   });
+  const chip = $("slipChip");
+  if (chip) chip.onclick = () => { const row = $("slipRow"); row.classList.toggle("hidden"); if (!row.classList.contains("hidden")) $("slip").focus(); };
   const ss = $("swapSide");
   if (ss) ss.querySelectorAll("button[data-dir]").forEach((b) => { b.onclick = () => setSwapSide(b.dataset.dir); });
   const os = $("otcSide");
@@ -2891,7 +2914,7 @@ async function boot() {
   const human = (id, out) => { const el = $(id), o = $(out); if (!el || !o) return;
     const f = () => { const b = Math.floor(Number(el.value || 0)); o.textContent = b > 0 ? "≈ " + blocksToTime(b) : ""; };
     el.oninput = f; f(); };
-  human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "liqCard", "poolsCard", "otcLimitCard", "openCard", "otcBookCard", "otcPostCard", "otcMyCard", "walletcard"]);
+  human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "liqCard", "poolsCard", "otcLimitCard", "openCard", "otcBookCard", "otcMyCard", "walletcard"]);   // otcPostCard lives IN tradeRow, beside the chart (#232) — listing it here moved it back out
   window.addEventListener("popstate", () => { wantMarket = null; readUrl(); render(); });
   const modes = installModes(dapp, { modes: [
     { key: "markets", icon: "", label: LT("mtsTitle", "Markets"), hint: LT("modeMarketsHint", "Every pair on both venues — price, 24h change, volume, liquidity. Tap a row to trade it."),

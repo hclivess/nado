@@ -33,6 +33,7 @@
   @media (min-width:1000px){
     .traderow>#marketCard{flex:1 1 61%}
     .traderow>#swapCard{flex:1 1 34%;position:sticky;top:14px}
+    .traderow>#otcPostCard{flex:1 1 34%;position:sticky;top:14px}
   }
   /* swap ticket */
   .amtbox{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -77,19 +78,6 @@
   .poolrow .num{font-family:var(--mono);font-size:12.5px;text-align:right}
   .poolrow .chgc{font-family:var(--mono);font-size:12.5px;text-align:right;font-weight:700}
   .up{color:var(--accent2)}.dn{color:var(--danger)}
-  /* BUY / SELL — the two buttons every exchange has: green buys, red sells (the trading convention newcomers know) */
-  :root{--buy:#16a34a;--buyh:#15803d;--sell:#dc2626;--sellh:#b91c1c}
-  button.buy.primary,button.sell.primary,.bs-head button,button.bs-row{color:#fff;border:0;font-weight:700}
-  button.buy.primary,.bs-head .buy,button.bs-row.buy{background:var(--buy)}
-  button.buy.primary:hover,.bs-head .buy:hover,button.bs-row.buy:hover{background:var(--buyh)}
-  button.sell.primary,.bs-head .sell,button.bs-row.sell{background:var(--sell)}
-  button.sell.primary:hover,.bs-head .sell:hover,button.bs-row.sell:hover{background:var(--sellh)}
-  .bs-head{display:inline-flex;gap:6px;margin-inline-start:auto}
-  .bs-head button{padding:7px 16px;border-radius:8px;font-size:14px;min-width:64px}
-  .bs-tabs{display:flex;background:var(--elev2,#1a232e);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px;margin:4px 0 10px}
-  .bs-tabs button{flex:1 1 0;background:none;border:0;color:var(--dim);font-weight:700;padding:8px 6px;border-radius:7px;font-size:14px}
-  .bs-tabs button.buy.on{background:var(--buy);color:#fff}
-  .bs-tabs button.sell.on{background:var(--sell);color:#fff}
   @media (max-width:620px){.mkthead{display:none}}
   /* the Markets table: one row per market across both venues, sortable, every row a link into it */
   .mtwrap{overflow-x:auto;margin-top:10px}
@@ -360,7 +348,7 @@
     #langSelect{font-size:11.5px;padding:6px 17px 6px 7px;max-width:80px;background-position:calc(100% - 9px) 51%,calc(100% - 5px) 51%}
   }
   /* desktop: chart wide, ticket sticky under the app bar */
-  @media (min-width:1000px){.traderow>#swapCard{top:66px}}
+  @media (min-width:1000px){.traderow>#swapCard,.traderow>#otcPostCard{top:66px}}
 .nadoprice{margin:10px 0 12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-rgb,0,173,147),.16),rgba(var(--accent-rgb,0,173,147),.04));border:1px solid rgba(var(--accent-rgb,0,173,147),.35)}
 .nadoprice .np-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
 .nadoprice .np-main{font-size:24px;font-weight:800;letter-spacing:-.01em}
@@ -368,6 +356,76 @@
 .nadoprice .np-flip{margin-left:auto;font-size:12px;padding:3px 10px;min-height:0}
 .nadoprice .np-sub{margin-top:4px;font-size:12.5px;color:var(--dim,#93a1b0)}
 .nadoprice .np-ref{margin-top:2px;font-size:11.5px;color:var(--faint,#5d6b7a)}
+
+  /* ===== THE TRADE PANEL, v3 (#232 — operator 2026-12-13: as good as the Launchy and Uniswap v4 panels he sent; "the
+     red green buttons look so … simple"). Measured against both at 1440 and 390 px before shipping: the toggle selects
+     with a TINT (green / red text on a dark tint, the other side grey), never a solid block; one main action in the
+     DEX's own colour; big amounts in borderless inputs, a token pill with its mark, the dollar value under each amount;
+     the header's Buy / Sell is Launchy's sticky bottom bar on a phone and gone on a desktop, where the panel is beside it. */
+  #swapCard{padding:14px 14px 12px!important}
+  #swapCard>h2{display:none}
+  #swapCard>.tp-note,#swapCard>details.more{margin:10px 4px 0!important}
+  .tp-top{display:flex;align-items:stretch;gap:8px;margin:0!important}
+  .bs-tabs{display:flex;background:#0c1117;border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;margin:0}
+  .tp-top .bs-tabs{flex:1 1 auto}
+  .bs-tabs button{flex:1 1 0;background:none;border:0;color:var(--dim);font-weight:700;padding:9px 6px;border-radius:9px;font-size:14px;box-shadow:none;transition:background .15s,color .15s}
+  .bs-tabs button:not(.on):hover{color:var(--txt);background:rgba(255,255,255,.03)}
+  .bs-tabs button.buy.on{background:rgba(74,222,128,.13);color:#4ade80}
+  .bs-tabs button.sell.on{background:rgba(248,113,113,.13);color:#f87171}
+  .slipchip{display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:12px;background:#0c1117;border:1px solid var(--border);color:var(--dim);font-size:12.5px;font-weight:700}
+  .slipchip:hover{color:var(--txt);border-color:var(--accent)}
+  #swapCard .amtbox{background:#0c1117;border:1px solid var(--border);border-radius:16px;padding:14px 16px!important;margin:10px 0 0!important}
+  #swapCard .amtbox .top{font-size:12.5px;color:var(--dim)}
+  .tp-amt{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:nowrap!important}
+  .tp-amt>*{margin:0!important}
+  .tp-amt input{flex:1 1 0!important;width:auto!important;min-width:0;background:none!important;border:0!important;padding:2px 0!important;font:700 32px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);box-shadow:none!important;outline:none}
+  .tp-amt input::placeholder{color:#3a4654}
+  .tokpill{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto!important;background:var(--elev2);border:1px solid var(--border2,#2d3a49);border-radius:999px;padding:4px 13px 4px 4px;font:800 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt)}
+  .tokpill .tm,.mkt-av{display:inline-flex;flex:0 0 auto}
+  .tokpill .tm svg{width:26px;height:26px;display:block}
+  .tp-usd{min-height:17px;font-size:13px;color:var(--dim);margin-top:1px}
+  #swapCard .amtbox .pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  #swapCard .amtbox .pcts button{padding:6px 0;font-size:12px;font-weight:700;border-radius:8px;background:var(--elev);border:1px solid var(--border);color:var(--dim);box-shadow:none}
+  #swapCard .amtbox .pcts button:hover{color:var(--txt);border-color:var(--accent)}
+  #swapCard .flip{margin:-13px 0 -13px!important;position:relative;z-index:2}
+  #swapCard .flip button{width:40px;height:40px;border-radius:12px;background:var(--elev2)!important;border:4px solid var(--elev)!important;color:var(--txt)}
+  #swapCard .sum{border-top:0!important;margin-top:12px!important;padding:0 4px!important}
+  #swapCard .sum .kv{font-size:13px;padding:3px 0}
+  #swapCard .sum .kv .k{color:var(--dim)}
+  .tp-go{gap:8px;margin-top:12px!important;flex-wrap:nowrap!important}
+  .tp-go>*{margin:0!important}
+  #btnSwap{flex:1 1 auto;padding:15px;font-size:16px;border-radius:14px}
+  .tp-share{flex:0 0 auto;border-radius:14px;padding:0 16px}
+  /* the market header: the token's mark, its name and its price in NADO and dollars, large */
+  .mkt-av svg{width:40px;height:40px;display:block}
+  .mkt-px{display:inline-flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .mkt-usd{font-size:15px;color:var(--dim);font-weight:700}
+  /* Buy / Sell on the market: a desktop has the panel beside the chart, so nothing here; a phone gets Launchy's sticky bar */
+  .bs-head{display:none}
+  @media (max-width:900px){
+    .bs-head{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:10px;margin:0;
+      padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(11,15,20,0),rgba(11,15,20,.94) 32%)}
+    .bs-head button{flex:1 1 0;padding:15px 10px;border-radius:16px;font-size:16px;font-weight:800;border:0;box-shadow:none}
+    .bs-head .buy{background:#4ade80;color:#06280f}
+    .bs-head .sell{background:rgba(248,113,113,.16);color:#f87171}
+    body:has(#marketCard:not(.hidden) .bs-head){padding-bottom:84px}
+  }
+  /* the order book's take buttons and the cross-chain order form, in the same language */
+  button.bs-row{border:0;box-shadow:none;font-weight:800}
+  button.bs-row.buy{background:rgba(74,222,128,.14);color:#4ade80}
+  button.bs-row.buy:hover{background:rgba(74,222,128,.22)}
+  button.bs-row.sell{background:rgba(248,113,113,.14);color:#f87171}
+  button.bs-row.sell:hover{background:rgba(248,113,113,.22)}
+  /* the cross-chain order form as a trade panel beside the chart (the swap panel's language) */
+  #otcPostCard>h2{display:none}
+  #otcPostCard:not(.hidden){display:flex;flex-direction:column}
+  #otcPostCard>p.lead,#otcPostCard>details.more{order:9;font-size:12px;margin-top:8px}
+  #otcPostCard .bs-tabs{margin:0 0 4px}
+  #otcPostCard input,#otcPostCard select{border-radius:12px}
+  #btnOtcPost{width:100%;padding:15px;font-size:16px;border-radius:14px}
+  /* the stats under the chart: a quiet list, not a grid of boxes (Launchy's About card) */
+  #marketCard .stats{background:none;border:0;gap:12px 18px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}
+  #marketCard .stats>*{background:none!important;border:0!important;padding:0!important}
 </style>
 </head>
 <body>
@@ -415,9 +473,10 @@
       <button data-env="main" class="on" role="tab" aria-selected="true" data-i18n="dex.envMain">Mainnet</button><button data-env="test" role="tab" aria-selected="false" data-i18n="dex.envTest">Testnet</button>
     </div>
     <div class="mkt">
+      <span class="mkt-av" id="mktAv" aria-hidden="true"></span>
       <select class="searchable" id="mktPick" aria-label="Market" style="max-width:250px;flex:0 0 auto"></select>
       <span class="pair hidden" id="mktPair">—</span>
-      <span class="price" id="mktPrice">—</span>
+      <span class="mkt-px"><span class="price" id="mktPrice">—</span><span class="mkt-usd" id="mktUsd"></span></span>
       <span class="chg flat" id="mktChg">—</span>
       <!-- BUY / SELL (operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users").
            Every exchange a newcomer has used puts these two here; each opens this market's trade form on that side. -->
@@ -446,13 +505,16 @@
 
   <!-- SWAP -->
   <div class="card hidden" id="swapCard">
+    <!-- THE TRADE PANEL (#232; operator 2026-12-13: as good as the Launchy and Uniswap v4 panels he sent). It opens on its
+         controls: the Buy / Sell toggle with the slippage chip, "You pay" and "You receive" — each a big number, its
+         token's pill, the dollar value under it and the balance — then the details and ONE main action in the DEX's own
+         colour. The explanations follow the controls instead of standing in front of them. -->
     <h2 data-i18n="dex.swTitle">Swap</h2>
-    <p class="small dim lead" data-i18n="dex.swLead">What you see is what settles — the quote is computed exactly as the pool will.</p>
-    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.swHowText">The <b>at worst</b> figure
-    is enforced on-chain: if the price moves past your tolerance while your swap is in flight, it is
-    cancelled instead of filling at a bad rate.</p></details>
-    <div class="bs-tabs" id="swapSide" role="tablist" aria-label="Buy or sell">
-      <button type="button" class="buy on" data-dir="n2t" role="tab" aria-selected="true" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" data-dir="t2n" role="tab" aria-selected="false" data-i18n="dex.bsSell">Sell</button>
+    <div class="tp-top">
+      <div class="bs-tabs" id="swapSide" role="tablist" aria-label="Buy or sell">
+        <button type="button" class="buy on" data-dir="n2t" role="tab" aria-selected="true" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" data-dir="t2n" role="tab" aria-selected="false" data-i18n="dex.bsSell">Sell</button>
+      </div>
+      <button type="button" class="slipchip" id="slipChip" title="Max slippage" data-i18n-title="dex.swSlip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="slipChipV">1%</span></button>
     </div>
     <!-- data-enhanced: the value the quote reads, set by the Buy / Sell tabs above — the SDK must not draw a second switch for it -->
     <select id="dir" aria-label="Swap direction" class="hidden" data-enhanced="1">
@@ -460,34 +522,85 @@
       <option value="t2n" data-i18n="dex.optT2n">token → NADO</option>
     </select>
     <div class="amtbox">
-      <div class="top"><span data-i18n="dex.swPay">You pay</span>
-        <span><span id="payBal">—</span> <span class="pcts" style="display:inline-flex;margin-left:6px">
-          <button data-pct="25">25%</button><button data-pct="50">50%</button><button data-pct="100" data-i18n="dex.pctMax">MAX</button></span></span></div>
-      <div class="row" style="align-items:center;gap:8px">
-        <input id="swapAmt" aria-label="Amount you pay" placeholder="0.0" inputmode="decimal" autocomplete="off">
-        <span class="mono" id="paySym" style="flex:0 0 auto;font-weight:700">NADO</span>
+      <div class="top"><span data-i18n="dex.swPay">You pay</span><span id="payBal">—</span></div>
+      <div class="row tp-amt">
+        <input id="swapAmt" aria-label="Amount you pay" placeholder="0" inputmode="decimal" autocomplete="off">
+        <span class="tokpill" id="paySym">NADO</span>
       </div>
+      <div class="tp-usd" id="payUsd"></div>
+      <div class="pcts"><button data-pct="10">10%</button><button data-pct="25">25%</button><button data-pct="50">50%</button><button data-pct="100" data-i18n="dex.pctMax">MAX</button></div>
     </div>
     <div class="flip"><button class="ghost" id="btnFlip" title="Swap direction" aria-label="Swap direction"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 2v10M2 9l3 3 3-3M11 14V4M8 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="amtbox">
       <div class="top"><span data-i18n="dex.swGet">You receive</span><span id="getBal">—</span></div>
-      <div class="row" style="align-items:center;gap:8px">
-        <input id="quoteAmt" placeholder="0.0" readonly tabindex="-1">
-        <span class="mono" id="getSym" style="flex:0 0 auto;font-weight:700">—</span>
+      <div class="row tp-amt">
+        <input id="quoteAmt" placeholder="0" readonly tabindex="-1">
+        <span class="tokpill" id="getSym">—</span>
       </div>
+      <div class="tp-usd" id="getUsd"></div>
     </div>
     <div class="sum">
+      <div class="kv"><span class="k" data-i18n="dex.swWorst">At worst you get</span><span class="mono" id="quote">—</span></div>
       <div class="kv"><span class="k" data-i18n="dex.swRate">Rate</span><span class="mono" id="sumRate">—</span></div>
       <div class="kv"><span class="k" data-i18n="dex.swImpact">Price impact</span><span class="mono" id="sumImpact">—</span></div>
-      <div class="kv"><span class="k" data-i18n="dex.swWorst">At worst you get</span><span class="mono" id="quote">—</span></div>
       <div class="kv"><span class="k" data-i18n="dex.swFee">Trading fee</span><span class="mono">0.30%</span></div>
-      <div class="kv"><span class="k" data-i18n="dex.swSlip">Max slippage</span><span><input id="slip" aria-label="Maximum slippage, percent" value="1" inputmode="decimal"
+      <div class="kv slip hidden" id="slipRow"><span class="k" data-i18n="dex.swSlip">Max slippage</span><span><input id="slip" aria-label="Maximum slippage, percent" value="1" inputmode="decimal"
         style="max-width:62px;padding:3px 7px;font-size:12px;text-align:right"> %</span></div>
     </div>
-    <div class="row mt"><button class="primary buy" id="btnSwap" data-i18n="dex.bsBuy">Buy</button>
-      <button class="ghost" id="btnShare" style="flex:0 0 auto" data-i18n="dex.swShare">Share</button></div>
-    <p class="small dim mt" data-i18n="dex.swBatchNote">Every swap in a block clears at one price — nobody can jump ahead of you inside it. Your coins are collected for you once the block has passed.</p>
+    <div class="row mt tp-go"><button class="primary" id="btnSwap" data-i18n="dex.bsBuy">Buy</button>
+      <button class="ghost tp-share" id="btnShare" data-i18n="dex.swShare">Share</button></div>
     <div id="swPending"></div>
+    <p class="small dim mt tp-note" data-i18n="dex.swBatchNote">Every swap in a block clears at one price — nobody can jump ahead of you inside it. Your coins are collected for you once the block has passed.</p>
+    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.swHowText">The <b>at worst</b> figure
+    is enforced on-chain: if the price moves past your tolerance while your swap is in flight, it is
+    cancelled instead of filling at a bad rate.</p></details>
+    <p class="small dim lead tp-note" data-i18n="dex.swLead">What you see is what settles — the quote is computed exactly as the pool will.</p>
+  </div>
+
+  <!-- the cross-chain order form sits beside the chart, as the swap panel does (#232: Launchy's trade panel) -->
+  <div class="card hidden" id="otcPostCard">
+    <h2 data-i18n="dex.opoTitle">Post an order</h2>
+    <p class="small dim lead" data-i18n="dex.opoLead">Posting costs nothing and locks nothing — funds move only after someone fills.</p>
+    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.opoHowText">Posting creates your
+    <b>swap secret</b> (kept in this browser — back it up). Once filled, your row walks you through the
+    locks. An unfinished swap refunds to whoever paid in once it expires — nothing can get stuck. A
+    <b>Tip</b> on the row pays watchtowers to finish the swap for you.</p></details>
+    <div class="row mt">
+      <div class="bs-tabs" id="otcSide" role="tablist" aria-label="Buy or sell NADO" style="flex:1 1 100%">
+        <button type="button" class="buy" data-kind="2" role="tab" aria-selected="false" data-i18n="dex.otcBuyNado">Buy NADO</button><button type="button" class="sell on" data-kind="1" role="tab" aria-selected="true" data-i18n="dex.otcSellNado">Sell NADO</button>
+      </div>
+      <select id="otcKind" aria-label="Order side" class="hidden" data-enhanced="1">
+        <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
+        <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
+      </select>
+      <input id="otcNado" aria-label="NADO amount" placeholder="NADO amount" data-i18n-ph="dex.lqNPh" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="small dim" id="otcKindHint" style="margin-top:6px"></div>
+    <div class="row mt">
+    </div>
+    <div class="row mt">
+      <select class="searchable" id="otcNet" aria-label="Network"></select>
+      <input id="otcFAmt" aria-label="Amount of the other coin" placeholder="amount of that coin" data-i18n-ph="dex.otcFAmtPh" autocomplete="off">
+    </div>
+    <div class="row mt hidden" id="otcTokenRow">
+      <select class="searchable" id="otcTokenPick" aria-label="Token"></select>
+      <input id="otcToken" aria-label="Token contract address" class="hidden" placeholder="paste the token's contract address" data-i18n-ph="dex.otcTokPh" autocomplete="off">
+    </div>
+    <div class="row mt">
+      <div style="flex:1 1 0;min-width:0"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
+        <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
+    </div>
+    <div class="row mt">
+      <label class="small dim" for="otcExpiry"><span data-i18n="dex.otcExpiryLbl">NADO-side expiry, in blocks</span> <span class="mono" id="otcExpiryHuman"></span></label>
+      <input id="otcExpiry" value="9000" inputmode="numeric" style="max-width:110px" autocomplete="off">
+    </div>
+    <div class="row mt"><button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button></div>
+    <div id="otcTokenInfo" class="small mt"></div>
+    <div id="otcSecretBox" class="mt hidden">
+      <p class="small warn" data-i18n="dex.otcSecretWarn">Your swap secret — WITHOUT IT A FILLED SWAP CANNOT COMPLETE. It stays in this
+      browser; copy it somewhere safe too:</p>
+      <p class="mono small" id="otcSecretHex" style="word-break:break-all"></p>
+    </div>
   </div>
 
   </div><!-- /traderow -->
@@ -587,51 +700,6 @@
     tells you the next step. This book only coordinates — it never holds your coins.</p></details>
     <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
     <div id="otcBook" class="mt"></div>
-  </div>
-
-  <div class="card hidden" id="otcPostCard">
-    <h2 data-i18n="dex.opoTitle">Post an order</h2>
-    <p class="small dim lead" data-i18n="dex.opoLead">Posting costs nothing and locks nothing — funds move only after someone fills.</p>
-    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.opoHowText">Posting creates your
-    <b>swap secret</b> (kept in this browser — back it up). Once filled, your row walks you through the
-    locks. An unfinished swap refunds to whoever paid in once it expires — nothing can get stuck. A
-    <b>Tip</b> on the row pays watchtowers to finish the swap for you.</p></details>
-    <div class="row mt">
-      <div class="bs-tabs" id="otcSide" role="tablist" aria-label="Buy or sell NADO" style="flex:1 1 100%">
-        <button type="button" class="buy" data-kind="2" role="tab" aria-selected="false" data-i18n="dex.otcBuyNado">Buy NADO</button><button type="button" class="sell on" data-kind="1" role="tab" aria-selected="true" data-i18n="dex.otcSellNado">Sell NADO</button>
-      </div>
-      <select id="otcKind" aria-label="Order side" class="hidden" data-enhanced="1">
-        <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
-        <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
-      </select>
-      <input id="otcNado" aria-label="NADO amount" placeholder="NADO amount" data-i18n-ph="dex.lqNPh" inputmode="decimal" autocomplete="off">
-    </div>
-    <div class="small dim" id="otcKindHint" style="margin-top:6px"></div>
-    <div class="row mt">
-    </div>
-    <div class="row mt">
-      <select class="searchable" id="otcNet" aria-label="Network"></select>
-      <input id="otcFAmt" aria-label="Amount of the other coin" placeholder="amount of that coin" data-i18n-ph="dex.otcFAmtPh" autocomplete="off">
-    </div>
-    <div class="row mt hidden" id="otcTokenRow">
-      <select class="searchable" id="otcTokenPick" aria-label="Token"></select>
-      <input id="otcToken" aria-label="Token contract address" class="hidden" placeholder="paste the token's contract address" data-i18n-ph="dex.otcTokPh" autocomplete="off">
-    </div>
-    <div class="row mt">
-      <div style="flex:1 1 0;min-width:0"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
-        <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
-    </div>
-    <div class="row mt">
-      <label class="small dim" for="otcExpiry"><span data-i18n="dex.otcExpiryLbl">NADO-side expiry, in blocks</span> <span class="mono" id="otcExpiryHuman"></span></label>
-      <input id="otcExpiry" value="9000" inputmode="numeric" style="max-width:110px" autocomplete="off">
-    </div>
-    <div class="row mt"><button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button></div>
-    <div id="otcTokenInfo" class="small mt"></div>
-    <div id="otcSecretBox" class="mt hidden">
-      <p class="small warn" data-i18n="dex.otcSecretWarn">Your swap secret — WITHOUT IT A FILLED SWAP CANNOT COMPLETE. It stays in this
-      browser; copy it somewhere safe too:</p>
-      <p class="mono small" id="otcSecretHex" style="word-break:break-all"></p>
-    </div>
   </div>
 
   <div class="card hidden" id="otcMyCard">

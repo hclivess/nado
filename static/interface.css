@@ -426,13 +426,13 @@ a { color: var(--accent-2); }
 .ad-ic { flex: none; color: var(--accent); }
 .ad-hint { display: flex; width: 100%; margin-top: 10px; text-align: start; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--txt); border-radius: 10px; padding: 9px 12px; font-weight: 600; }
 #adList { width: 100%; font-family: var(--mono, monospace); font-size: 12.5px; }
-/* BUY / SELL NADO under the balance — the exchange convention: green buys, red sells */
+/* BUY / SELL NADO under the balance (#232): Buy in the wallet's own colour, Sell outlined — no solid red/green blocks */
 .bs-wal { display: flex; gap: 8px; }
 .bs-btn { flex: 1 1 0; display: block; text-align: center; padding: 10px 8px; border-radius: 10px; font-weight: 700; color: #fff; text-decoration: none; }
-.bs-btn.buy { background: #16a34a; }
-.bs-btn.buy:hover { background: #15803d; }
-.bs-btn.sell { background: #dc2626; }
-.bs-btn.sell:hover { background: #b91c1c; }
+.bs-btn.buy { background: var(--accent); color: var(--bg); }
+.bs-btn.buy:hover { filter: brightness(1.08); }
+.bs-btn.sell { background: transparent; color: var(--txt); border: 1px solid var(--border); }
+.bs-btn.sell:hover { border-color: var(--accent); }
 .msg-backup { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 10px; }
 .msg-backup button { min-height: 0; padding: 4px 10px; font-size: 12px; }
 .msg-side { flex: 0 0 280px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
