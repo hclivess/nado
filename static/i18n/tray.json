@@ -1,19 +1,87 @@
 {
- "en": {"tray.title": "Get a reminder before your lease ends:", "tray.note": "A small app that reads your lease from the chain and opens this wallet to renew — it never holds your key. Downloading copies your address for it."},
- "cs": {"tray.title": "Připomenutí před koncem pronájmu:", "tray.note": "Malá aplikace, která čte váš pronájem z řetězce a otevře tuto peněženku k obnovení — nikdy nedrží váš klíč. Stažením se pro ni zkopíruje vaše adresa."},
- "es": {"tray.title": "Recibe un aviso antes de que acabe tu permiso:", "tray.note": "Una pequeña app que lee tu permiso de la cadena y abre esta cartera para renovarlo; nunca guarda tu clave. Al descargarla se copia tu dirección para ella."},
- "pt": {"tray.title": "Receba um lembrete antes de a permissão acabar:", "tray.note": "Um pequeno app que lê sua permissão na cadeia e abre esta carteira para renovar — nunca guarda sua chave. Ao baixar, seu endereço é copiado para ele."},
- "fr": {"tray.title": "Un rappel avant la fin de votre bail :", "tray.note": "Une petite appli qui lit votre bail sur la chaîne et ouvre ce portefeuille pour le renouveler — elle ne détient jamais votre clé. Le téléchargement copie votre adresse pour elle."},
- "de": {"tray.title": "Erinnerung, bevor deine Lease endet:", "tray.note": "Eine kleine App, die deine Lease von der Chain liest und dieses Wallet zum Verlängern öffnet — sie hält nie deinen Schlüssel. Beim Herunterladen wird deine Adresse für sie kopiert."},
- "it": {"tray.title": "Un promemoria prima che la concessione finisca:", "tray.note": "Una piccola app che legge la tua concessione dalla catena e apre questo portafoglio per rinnovarla: non tiene mai la tua chiave. Scaricandola, il tuo indirizzo viene copiato per lei."},
- "ru": {"tray.title": "Напоминание до конца аренды:", "tray.note": "Небольшое приложение читает вашу аренду из цепочки и открывает этот кошелёк для продления — оно никогда не хранит ключ. При загрузке ваш адрес копируется для него."},
- "zh": {"tray.title": "在租约结束前提醒你：", "tray.note": "一个小应用：从链上读取你的租约，并打开此钱包续期——它从不持有你的密钥。下载时会为它复制你的地址。"},
- "ja": {"tray.title": "リース終了前にお知らせ：", "tray.note": "チェーンからリースを読み、更新のためにこのウォレットを開く小さなアプリです — 鍵は一切持ちません。ダウンロードするとアドレスがコピーされます。"},
- "ko": {"tray.title": "임대가 끝나기 전에 알림 받기:", "tray.note": "체인에서 임대를 읽고 갱신하도록 이 지갑을 열어 주는 작은 앱이에요 — 키는 절대 보관하지 않아요. 다운로드하면 주소가 복사돼요."},
- "ar": {"tray.title": "احصل على تذكير قبل انتهاء تصريحك:", "tray.note": "تطبيق صغير يقرأ تصريحك من السلسلة ويفتح هذه المحفظة للتجديد — لا يحتفظ بمفتاحك أبدًا. التنزيل ينسخ عنوانك له."},
- "hi": {"tray.title": "लीज़ खत्म होने से पहले याद दिलाएँ:", "tray.note": "एक छोटा ऐप जो चेन से आपकी लीज़ पढ़ता है और नवीनीकरण के लिए यह वॉलेट खोलता है — यह कभी आपकी कुंजी नहीं रखता। डाउनलोड करने पर आपका पता उसके लिए कॉपी हो जाता है।"},
- "tr": {"tray.title": "Kiran bitmeden hatırlatma al:", "tray.note": "Kiranı zincirden okuyan ve yenilemek için bu cüzdanı açan küçük bir uygulama — anahtarını asla tutmaz. İndirince adresin onun için kopyalanır."},
- "id": {"tray.title": "Dapatkan pengingat sebelum sewamu habis:", "tray.note": "Aplikasi kecil yang membaca sewamu dari rantai dan membuka dompet ini untuk memperpanjang — tak pernah menyimpan kuncimu. Mengunduh akan menyalin alamatmu untuknya."},
- "vi": {"tray.title": "Nhận lời nhắc trước khi hết hạn:", "tray.note": "Một ứng dụng nhỏ đọc thời hạn của bạn từ chuỗi và mở ví này để gia hạn — không bao giờ giữ khóa của bạn. Khi tải về, địa chỉ của bạn được sao chép cho nó."},
- "pl": {"tray.title": "Przypomnienie przed końcem dzierżawy:", "tray.note": "Mała aplikacja, która czyta twoją dzierżawę z łańcucha i otwiera ten portfel do odnowienia — nigdy nie trzyma twojego klucza. Pobranie kopiuje dla niej twój adres."}
+ "en": {
+  "tray.title": "Renew by itself — get the app:",
+  "tray.note": "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it.",
+  "tray.server": "Server"
+ },
+ "cs": {
+  "tray.title": "Obnovujte samo — stáhněte aplikaci:",
+  "tray.note": "Udržuje tuto identitu přítomnou před koncem každého pronájmu, s vlastním klíčem, který umí jen obnovovat — nikdy ne s vaším. Stažením se pro ni zkopíruje vaše adresa.",
+  "tray.server": "Server"
+ },
+ "es": {
+  "tray.title": "Que se renueve solo — descarga la app:",
+  "tray.note": "Mantiene esta identidad presente antes de que acabe cada permiso, con una clave propia que solo puede renovar, nunca la tuya. Al descargarla se copia tu dirección para ella.",
+  "tray.server": "Servidor"
+ },
+ "pt": {
+  "tray.title": "Renove sozinho — baixe o app:",
+  "tray.note": "Mantém esta identidade presente antes de cada permissão acabar, com uma chave própria que só renova — nunca a sua. Ao baixar, seu endereço é copiado para ele.",
+  "tray.server": "Servidor"
+ },
+ "fr": {
+  "tray.title": "Renouvellement automatique — l’appli :",
+  "tray.note": "Elle garde cette identité présente avant la fin de chaque bail, avec sa propre clé qui ne sait que renouveler — jamais la vôtre. Le téléchargement copie votre adresse pour elle.",
+  "tray.server": "Serveur"
+ },
+ "de": {
+  "tray.title": "Verlängert sich selbst — hol dir die App:",
+  "tray.note": "Sie hält diese Identität vor dem Ende jeder Lease präsent, mit einem eigenen Schlüssel, der nur verlängern kann — nie deinem. Beim Herunterladen wird deine Adresse für sie kopiert.",
+  "tray.server": "Server"
+ },
+ "it": {
+  "tray.title": "Si rinnova da solo — scarica l’app:",
+  "tray.note": "Mantiene questa identità presente prima che finisca ogni concessione, con una chiave sua che può solo rinnovare, mai la tua. Scaricandola, il tuo indirizzo viene copiato per lei.",
+  "tray.server": "Server"
+ },
+ "ru": {
+  "tray.title": "Продление само по себе — приложение:",
+  "tray.note": "Оно поддерживает эту личность до конца каждой аренды собственным ключом, который умеет только продлевать, — никогда не вашим. При загрузке ваш адрес копируется для него.",
+  "tray.server": "Сервер"
+ },
+ "zh": {
+  "tray.title": "自动续期——下载应用：",
+  "tray.note": "它会在每次租约结束前让此身份保持在线，用的是它自己的、只能续期的密钥——绝不是你的。下载时会为它复制你的地址。",
+  "tray.server": "服务器"
+ },
+ "ja": {
+  "tray.title": "自動で更新 — アプリを入手：",
+  "tray.note": "リースが切れる前にこの ID を在席状態に保ちます。使うのは更新しかできない専用の鍵で、あなたの鍵ではありません。ダウンロードするとアドレスがコピーされます。",
+  "tray.server": "サーバー"
+ },
+ "ko": {
+  "tray.title": "알아서 갱신 — 앱 받기:",
+  "tray.note": "임대가 끝나기 전마다 이 신원을 유지해요. 갱신만 할 수 있는 자기 키를 쓰고, 당신의 키는 절대 쓰지 않아요. 다운로드하면 주소가 복사돼요.",
+  "tray.server": "서버"
+ },
+ "ar": {
+  "tray.title": "يتجدد تلقائيًا — احصل على التطبيق:",
+  "tray.note": "يُبقي هذه الهوية حاضرة قبل انتهاء كل تصريح، بمفتاح خاص به لا يستطيع إلا التجديد — وليس مفتاحك أبدًا. التنزيل ينسخ عنوانك له.",
+  "tray.server": "خادم"
+ },
+ "hi": {
+  "tray.title": "अपने आप नवीनीकरण — ऐप पाएँ:",
+  "tray.note": "यह हर लीज़ खत्म होने से पहले इस पहचान को मौजूद रखता है, अपनी एक कुंजी से जो केवल नवीनीकरण कर सकती है — आपकी कभी नहीं। डाउनलोड करने पर आपका पता उसके लिए कॉपी हो जाता है।",
+  "tray.server": "सर्वर"
+ },
+ "tr": {
+  "tray.title": "Kendiliğinden yenilensin — uygulamayı al:",
+  "tray.note": "Her kira bitmeden bu kimliği mevcut tutar; yalnızca yenileyebilen kendi anahtarıyla — asla seninkiyle değil. İndirince adresin onun için kopyalanır.",
+  "tray.server": "Sunucu"
+ },
+ "id": {
+  "tray.title": "Diperpanjang otomatis — unduh aplikasinya:",
+  "tray.note": "Ia menjaga identitas ini tetap hadir sebelum setiap sewa habis, dengan kunci sendiri yang hanya bisa memperpanjang — tak pernah kuncimu. Mengunduh akan menyalin alamatmu untuknya.",
+  "tray.server": "Server"
+ },
+ "vi": {
+  "tray.title": "Tự gia hạn — tải ứng dụng:",
+  "tray.note": "Nó giữ danh tính này có mặt trước khi mỗi thời hạn kết thúc, bằng khóa riêng chỉ có thể gia hạn — không bao giờ là khóa của bạn. Khi tải về, địa chỉ của bạn được sao chép cho nó.",
+  "tray.server": "Máy chủ"
+ },
+ "pl": {
+  "tray.title": "Odnawia się samo — pobierz aplikację:",
+  "tray.note": "Utrzymuje tę tożsamość obecną przed końcem każdej dzierżawy, własnym kluczem, który umie tylko odnawiać — nigdy twoim. Pobranie kopiuje dla niej twój adres.",
+  "tray.server": "Serwer"
+ }
 }

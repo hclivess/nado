@@ -39,6 +39,11 @@ scale for Android-RKP and TPM — bind the device certificate hash to the sender
 enforceable for FIDO2 keys or batch-attested (pre-RKP) Android, where the only limit is one physical touch per
 identity per lease. That policy line (which classes are accepted at all) is the operator's decision.
 
+**Since then (measured 2026-12-13):** the operator drew that line at "bindable only". `device_binding_key` refuses
+`packed` (FIDO2 batch keys), Apple statements and batch-attested Android outright, so every class the chain accepts —
+TPM (ek / AIK), RKP Android, Ledger, Trezor — is one device per identity, and the "one tap per lease" below no longer
+limits anything a binding does not already limit. That is why a renewal may happen with nobody present (doc/renewal.md).
+
 ## Why identity at all (operator's argument, 2026-09-08)
 
 Identity management is the only useful weapon against miner centralisation. Every per-identity rule — work proof,
@@ -63,6 +68,8 @@ real identity, identity farming is what opens the attack vector; with one, the a
   locked phone can create as many credentials as a HUMAN taps — one tap per identity per lease, since
   WebAuthn requires user activation for every signature and a rooted device cannot attest. That is the
   operator's criterion: the cost is non-automatable human work on genuine hardware, not CPU or capital.
+  (History: this held while unbindable classes were accepted. They are refused now — see the note above and
+  doc/renewal.md — so the per-device binding, not the tap, is what an identity costs.)
 
 ## The classical cryptography attestation depends on (2026-12-09)
 

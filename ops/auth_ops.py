@@ -44,6 +44,26 @@ def pop_message(sender: str, cfg: dict) -> bytes:
     a different policy; re-signing the same config for the same account is the same statement."""
     return unhex(blake2b_hash(["auth-pop-v1", P.CHAIN_ID, sender, cfg]))
 
+
+def renew_pop_message(sender: str) -> bytes:
+    """What a key named ONLY by the `renew` policy signs to prove possession (protocol.py "A RENEW-ONLY KEY"). Bound to the
+    chain and the account, not to the config: the app holding the key signs it knowing only the address, and hands it to
+    the wallet, which then builds the config around it. Replaying it onto the same account re-offers the same narrow
+    power, and only that account's reconfig policy can install it."""
+    return unhex(blake2b_hash(["auth-renew-pop-v1", P.CHAIN_ID, sender]))
+
+
+def renew_only_keys(cfg: dict) -> set:
+    """Indices named by `renew` and by neither the signing nor the reconfig policy."""
+    if "renew" not in cfg:
+        return set()
+    return policy_keys(cfg["renew"]) - policy_keys(cfg["sign"]) - policy_keys(cfg["reconf"])
+
+
+def renew_satisfied(cfg: dict, signers) -> bool:
+    """Do these signers satisfy the account's renew-only policy? (False when it has none.)"""
+    return "renew" in cfg and policy_satisfied(cfg["renew"], signers)
+
 PUBKEY_HEX = 2624          # ML-DSA-44 public key: 1312 bytes
 
 
@@ -118,10 +138,11 @@ def policy_keys(policy) -> set:
 def validate_config(cfg, block_height=None):
     """Canonical-shape check of an auth config. Raises AssertionError. Returns (version, keys)."""
     base = {"v", "keys", "sign", "reconf"}
-    # a TRANSFER HOLD (protocol.py "DELAYED, CANCELLABLE TRANSFERS") is the one optional field, from its gate only
-    assert isinstance(cfg, dict) and (set(cfg.keys()) == base or (
-        set(cfg.keys()) == base | {"hold"} and P.transfer_hold_live(block_height))), \
-        "auth config must have exactly v, keys, sign, reconf" + (" (and optionally hold)" if P.transfer_hold_live(block_height) else "")
+    # the optional fields, each from its own gate: a TRANSFER HOLD (protocol.py "DELAYED, CANCELLABLE TRANSFERS") and a
+    # RENEW-ONLY policy (protocol.py "A RENEW-ONLY KEY"). Below a gate its field is refused like any unknown one.
+    optional = ({"hold"} if P.transfer_hold_live(block_height) else set()) | ({"renew"} if P.renew_key_live(block_height) else set())
+    assert isinstance(cfg, dict) and base <= set(cfg.keys()) <= base | optional, \
+        "auth config must have exactly v, keys, sign, reconf" + (" (and optionally " + ", ".join(sorted(optional)) + ")" if optional else "")
     v = cfg["v"]
     assert isinstance(v, int) and not isinstance(v, bool) and v >= 1, "auth config version must be an int >= 1"
     keys = cfg["keys"]
@@ -133,9 +154,11 @@ def validate_config(cfg, block_height=None):
     assert len({key_pair(k)[1] for k in keys}) == len(keys), "duplicate authenticator"
     validate_policy(cfg["sign"], len(keys))
     validate_policy(cfg["reconf"], len(keys))
+    if "renew" in cfg:
+        validate_policy(cfg["renew"], len(keys))
     # every key must be reachable by SOME policy, else it is dead weight nobody can ever use to prove possession of
-    assert policy_keys(cfg["sign"]) | policy_keys(cfg["reconf"]) == set(range(len(keys))), \
-        "every authenticator must appear in the signing or the reconfig policy"
+    assert policy_keys(cfg["sign"]) | policy_keys(cfg["reconf"]) | (policy_keys(cfg["renew"]) if "renew" in cfg else set()) \
+        == set(range(len(keys))), "every authenticator must appear in the signing, reconfig or renew policy"
     if "hold" in cfg:
         h = cfg["hold"]
         assert isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= P.HOLD_MAX, f"hold must be 1..{P.HOLD_MAX} blocks"
@@ -426,11 +449,15 @@ def validate_auth_tx(transaction, block_height: int, signers: set):
         entry_pair(e) for e in resolve_entries(transaction, cur)
         if signer_index(e.get("public_key"), address, cur, e.get("alg")) is not None}
     message = pop_message(address, d["cfg"])
+    # a key named ONLY by `renew` proves possession over the address-bound renew message instead (renew_pop_message): the
+    # app that holds it cannot know the config the wallet will build around it. Empty below RENEW_KEY_HEIGHT (no `renew`).
+    renew_only = {key_pair(keys[i]) for i in renew_only_keys(d["cfg"])}
     new = [key_pair(k) for k in keys if key_pair(k) not in have]
     # pop is keyed by the pubkey hex alone: every scheme's key has its own length, so it names one key
     assert set(pop.keys()) == {pk for _, pk in new}, "pop must cover exactly the new authenticators"
     for alg, pk in new:
-        assert isinstance(pop[pk], str) and verify(signed=pop[pk], public_key=pk, message=message,
+        msg = renew_pop_message(address) if (alg, pk) in renew_only else message
+        assert isinstance(pop[pk], str) and verify(signed=pop[pk], public_key=pk, message=msg,
                                                    alg=None if alg == P.SIG_DEFAULT else alg), \
             "proof of possession failed"
 

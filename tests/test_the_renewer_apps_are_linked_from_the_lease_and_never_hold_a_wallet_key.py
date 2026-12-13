@@ -1,0 +1,94 @@
+"""#228 — the operator: "Android app and windows app, linux app for automatic renewals"; "it was supposed to be its only
+function". doc/renewal.md is the design; this pins what makes the apps reachable and keeps them inside it:
+  - the wallet links every renewer from the lease notes (#trayApps, filled by renderTrayApps in refreshLeasePanel), at the
+    public relay URL where the binaries are served, and a click copies the address the app takes on first start;
+  - no app reads a wallet key, a wallet file or a seed phrase, and the ONLY transaction any app builds is a `register`
+    (apps/nado-renew `renewal`) — the renewer signs with its own renew-only key, nothing else;
+  - the tray is a face over apps/nado-renew: it holds no renewal logic of its own;
+  - the renewer and the Android app compute time left and the 80 % trigger with the wallet's own formulas;
+  - every word of the apps is in all 17 languages, placeholders intact, and Android reads the SAME table;
+  - doc/renewal.md names every class the chain binds and every face, so the design stays written down.
+The renewer's own output is verified by the node in tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py;
+the Rust (cargo test) and Java (build.sh) unit tests run with each build."""
+import os, tempfile
+os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-apps-")
+import json, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAILS = []
+def check(ok, what):
+    print(("PASS  " if ok else "FAIL  ") + what)
+    if not ok: FAILS.append(what)
+def read(*p): return open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+html, js = read("static", "interface.html"), read("static", "interface.js")
+wrap = html[html.index('id="leaseWrap"'):]
+wrap = wrap[:wrap.index("<!-- NO CEREMONY")]
+check('id="trayApps"' in wrap, "the renewer links sit in the lease notes, next to the lease they keep alive")
+panel = js[js.index("function refreshLeasePanel"):]
+panel = panel[:panel.index("async function renewLeaseManually")]
+check("renderTrayApps();" in panel and panel.index("renderTrayApps();") < panel.rindex('show("leaseWrap", true)'),
+      "refreshLeasePanel fills them every time it shows the lease")
+check('const TRAY_BASE = "https://get.nadochain.com/static/"' in js,
+      "the links name the public relay, where the binaries are served (not homeRelay(), which can be any node)")
+files = re.findall(r'\["(android|windows|linux|server)", (?:"\w+"|null), "([\w.-]+)"\]', js)
+check(sorted(f for _, f in files) == ["nado-lease.apk", "nado-renew-linux", "nado-tray-linux", "nado-tray.exe"], "four downloads: " + repr(files))
+fn = js[js.index("function renderTrayApps"):]; fn = fn[:fn.index("\n}\n")]
+check("navigator.clipboard.writeText(state.wallet.address)" in fn and "nado-apps.sha256" in fn,
+      "a click copies the address for the app's first start, and the checksums are one tap away")
+
+srcs = {}
+for d in ("nado-renew", "nado-tray", "nado-android"):
+    base = os.path.join(ROOT, "apps", d)
+    for dp, _, fs in os.walk(base):
+        if "/target" in dp or "/build" in dp: continue
+        for f in fs:
+            if f.endswith((".rs", ".java", ".xml", ".sh", ".py", ".toml")):
+                srcs[os.path.relpath(os.path.join(dp, f), ROOT)] = open(os.path.join(dp, f), encoding="utf-8").read()
+check(len(srcs) >= 14, f"the app sources are found ({len(srcs)})")
+code = {f: re.sub(r"(//|#)[^\n]*|<!--.*?-->|/\*.*?\*/", "", s, flags=re.S) for f, s in srcs.items()}
+BAD = re.compile(r"keys\.dat|private_?key|privateKey|nado_miner_wallet|mnemonic|seed phrase|localStorage", re.I)
+hits = [f for f, s in code.items() if BAD.search(s)]
+check(not hits, "no app reads a wallet key, a wallet file or a seed phrase " + repr(hits))
+subs = [f for f, s in code.items() if "/submit_transaction" in s]
+check(subs == ["apps/nado-renew/src/lib.rs"], "only the renewer core submits anything " + repr(subs))
+lib = srcs["apps/nado-renew/src/lib.rs"]
+body = re.sub(r"//[^\n]*", "", srcs["apps/nado-renew/src/lib.rs"].split("#[cfg(test)]")[0])   # the shipped code, not its unit tests
+check(re.findall(r'"recipient"\.into\(\), json!\("(\w+)"\)', body) == ["register"] and '"device"' not in body,
+      "...and the only transaction it builds is a statement-free register")
+tray = code["apps/nado-tray/src/main.rs"]
+check("nado_renew" in tray and "fn renewal" not in tray and "fn due" not in tray and "/submit_transaction" not in tray,
+      "the tray is a face over nado-renew, with no renewal logic of its own")
+
+jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
+check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv
+      and "(regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs" in js, "time left is the wallet's formula, in every app")
+check("(epoch - reg) >= lease * 8 / 10" in lib and "Math.floor(leaseEpochsOf(acc) * 0.8)" in js, "...and so is the 80 % trigger")
+m = re.search(r"const REG_TARGET_MARGIN = (\d+);", js)
+check(m and f"pub const MARGIN: i64 = {m.group(1)};" in lib, "the renewer targets the wallet's margin")
+
+T = json.loads(read("apps", "nado-tray", "i18n.json"))
+LANGS = ["en", "cs", "es", "pt", "fr", "de", "it", "ru", "zh", "ja", "ko", "ar", "hi", "tr", "id", "vi", "pl"]
+check(sorted(T) == sorted(LANGS), "the apps speak the wallet's 17 languages")
+ph = lambda s: sorted(re.findall(r"\{\w+\}", s))
+bad = [(l, k) for l in LANGS for k, v in T["en"].items() if not T.get(l, {}).get(k) or ph(T[l][k]) != ph(v)]
+check(not bad, "every word in every language, placeholders intact " + repr(bad[:5]))
+used = set(re.findall(r'w\.t\("(\w+)"', srcs["apps/nado-tray/src/main.rs"])) | set(re.findall(r"R\.string\.(\w+)", "".join(srcs[f] for f in srcs if f.endswith(".java"))))
+used |= set(re.findall(r"@string/(\w+)", srcs["apps/nado-android/res/layout/main.xml"]))
+check(used <= set(T["en"]), "every word the apps use is in the table " + repr(sorted(used - set(T["en"]))))
+check("nado-tray\", \"i18n.json\"" in srcs["apps/nado-android/strings.py"], "Android's strings are generated from the same table")
+W = json.loads(read("static", "i18n", "tray.json"))
+check(sorted(W) == sorted(LANGS) and all(W[l].get("tray.title") and W[l].get("tray.note") and W[l].get("tray.server") for l in LANGS),
+      "the wallet's link line in 17 languages")
+
+doc = read("doc", "renewal.md")
+import importlib.util
+sys.path.insert(0, ROOT)
+import protocol as P
+classes = set(P.LEASE_EPOCHS_BY_CLASS)
+check(all(f"`{c}`" in doc for c in classes), "doc/renewal.md names every class the chain grants a lease " + repr(sorted(c for c in classes if f"`{c}`" not in doc)))
+check(all(x in doc for x in ("nado-renew", "nado-tray", "nado-lease.apk", "renew_scope", "renew_pop_message", "authWithRenewers")),
+      "...and every face, the consensus rule and the wallet invariant")
+
+print(f"\n{len(FAILS)} FAILURES" if FAILS else "\nALL PASS")
+sys.exit(1 if FAILS else 0)

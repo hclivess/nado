@@ -36,10 +36,11 @@ let ws, id = 0, pend = new Map(), sid;
 const send = (m, p, s = sid) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
 
 // /protocol.js as THIS tree renders it, with the market's height moved (1 = live; huge = not yet), in a throwaway HOME
-function protocolJs(height) {
+function protocolJs(height, renewHeight = null) {
   const home = mkdtempSync(join(tmpdir(), "nado-earnui-"));
   try {
     return execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)}); import protocol; protocol.ALIAS_MARKET_HEIGHT = ${height}
+${renewHeight == null ? "" : "protocol.RENEW_KEY_HEIGHT = " + renewHeight}
 from ops import client_protocol; r = client_protocol.render_js(); sys.stdout.buffer.write(r if isinstance(r, bytes) else r.encode())`], { env: { ...process.env, HOME: home }, cwd: home }).toString();
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
@@ -301,14 +302,43 @@ try {
     await evl(`document.getElementById("btnEarnSpanWeek").click()`);
     assert(/This week/.test((await look()).title), "back to the week");
   });
-  // THE REMINDER APPS (#228), linked where the lease is: three downloads at the public relay, the checksums, the note
-  await scenario("the lease notes link the reminder apps for Android, Windows and Linux", async () => {
+  // THE RENEWER APPS (#228, doc/renewal.md), linked where the lease is: the downloads at the public relay, the checksums
+  await scenario("the lease notes link the renewer apps for Android, Windows, Linux and a server", async () => {
     for (let i = 0; i < 40 && !(await evl(`document.querySelectorAll("#trayApps a").length`)); i++) await new Promise((r) => setTimeout(r, 250));
     const t = await evl(`(() => { const b = document.getElementById("trayApps");
       return { txt: b.textContent, hrefs: [...b.querySelectorAll("a")].map((a) => a.getAttribute("href")), inWrap: !!b.closest("#leaseWrap") }; })()`);
-    assert(t.inWrap && /reminder before your lease ends/.test(t.txt) && /never holds your key/.test(t.txt), "trayApps: " + JSON.stringify(t));
-    for (const f of ["nado-lease.apk", "nado-tray.exe", "nado-tray-linux", "nado-apps.sha256"])
+    assert(t.inWrap && /Renew by itself/.test(t.txt) && /can renew and nothing else — never yours/.test(t.txt), "trayApps: " + JSON.stringify(t));
+    for (const f of ["nado-lease.apk", "nado-tray.exe", "nado-tray-linux", "nado-renew-linux", "nado-apps.sha256"])
       assert(t.hrefs.includes("https://get.nadochain.com/static/" + f), "no link to " + f + ": " + JSON.stringify(t.hrefs));
+  });
+  // A RENEWER'S ONE-TIME ALLOW (#228, doc/renewal.md): the tray opens the wallet with #renew=<account>.<its key>.<its proof>
+  await scenario("a renewer's offer opens the Allow card, scrubbed from the address bar; Allow waits for the gate, then is ready", async () => {
+    const home = mkdtempSync(join(tmpdir(), "nado-earnui-"));
+    const [pk, pop] = execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)})
+from signatures import generate_keydict
+from ops.transaction_ops import renew_pop
+app = generate_keydict(); print(app["public_key"]); print(renew_pop(${JSON.stringify(ME)}, app))`],
+      { env: { ...process.env, HOME: home }, cwd: home }).toString().trim().split("\n");
+    rmSync(home, { recursive: true, force: true });
+    const look = () => evl(`({ shown: !document.getElementById("renewOffer").classList.contains("hidden"), hash: location.hash,
+      title: document.getElementById("renewOfferTitle").textContent, note: document.getElementById("renewOfferNote").textContent,
+      allow: !document.getElementById("btnRenewAllow").disabled })`);
+    await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop });
+    let r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
+    assert(r && /Let this computer renew for you/.test(r.title) && r.hash === "", "card: " + JSON.stringify(r));
+    assert(!r.allow && /Renewers join the network at block/.test(r.note), "before the gate Allow waits, naming the block: " + JSON.stringify(r));
+    PROTO = protocolJs(1 << 30, 1);
+    await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop });
+    r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
+    r = (await until(async () => { const x = await look().catch(() => null); return x && x.allow ? x : null; }, 30000)) || r;
+    const dbg = await evl(`fetch("/protocol.js").then((x) => x.text()).then((t) => (t.match(/RENEW_KEY_HEIGHT[^,;\\n]*/) || [""])[0])`);
+    assert(r && r.allow && r.note === "", "after the gate Allow is ready: " + JSON.stringify(r) + " served: " + dbg);
+    await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop.slice(0, -4) + "0000" });
+    r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
+    assert(r && !r.allow && /proof does not check out/.test(r.note), "a tampered offer is refused: " + JSON.stringify(r));
+    await evl(`document.getElementById("btnRenewLater").click()`);
+    assert(!(await look()).shown, "Not now closes it");
+    PROTO = protocolJs(1 << 30);
   });
   // APP ADS (operator 2026-12-10: "make graphical ads for individual apps and advertise them in the Wallet with an off switch
   // in settings"), on the real page: on by default on the Wallet tab, a picture linking to an app, off by the Settings switch

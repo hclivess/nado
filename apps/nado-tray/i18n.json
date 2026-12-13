@@ -18,7 +18,18 @@
   "dh": "{d}d {h}h",
   "hm": "{h}h {m}m",
   "m": "{m} min",
-  "about": "Reads the public chain for your address only, and reminds you before your lease ends. It never holds a key: you renew in the wallet."
+  "about": "Reads the public chain for your address only, and reminds you before your lease ends. It never holds a key: you renew in the wallet.",
+  "auto": "Collecting · {t} left · renews by itself",
+  "autoNow": "Renewing now…",
+  "allowLine": "Ready to renew by itself — allow it in the wallet",
+  "helloLine": "Renews with Windows Hello — enrol the chip once and it renews by itself",
+  "phoneLine": "This identity belongs to a phone — it renews there",
+  "allow": "Let this computer renew for you",
+  "openWallet": "Open the wallet",
+  "autoT": "Renewing by itself",
+  "autoB": "This computer now renews your lease before it ends — nothing to tap, wallet open or not.",
+  "renewedT": "Lease renewed",
+  "renewedB": "Collecting for another {t}."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -39,7 +50,18 @@
   "dh": "{d} d {h} h",
   "hm": "{h} h {m} min",
   "m": "{m} min",
-  "about": "Čte veřejný řetězec jen pro vaši adresu a připomene vám konec pronájmu. Nikdy nedrží klíč: obnovujete v peněžence."
+  "about": "Čte veřejný řetězec jen pro vaši adresu a připomene vám konec pronájmu. Nikdy nedrží klíč: obnovujete v peněžence.",
+  "auto": "Sbírá se · zbývá {t} · obnovuje se samo",
+  "autoNow": "Obnovuje se…",
+  "allowLine": "Připraveno obnovovat samo — povolte to v peněžence",
+  "helloLine": "Obnovuje se přes Windows Hello — jednou zapište čip a bude se obnovovat samo",
+  "phoneLine": "Tato identita patří telefonu — obnovuje se tam",
+  "allow": "Nechat tento počítač obnovovat za vás",
+  "openWallet": "Otevřít peněženku",
+  "autoT": "Obnovuje se samo",
+  "autoB": "Tento počítač teď obnoví váš pronájem před koncem — nic neklepete, peněženka otevřená či ne.",
+  "renewedT": "Pronájem obnoven",
+  "renewedB": "Sbírá se dalších {t}."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -60,7 +82,18 @@
   "dh": "{d} d {h} h",
   "hm": "{h} h {m} min",
   "m": "{m} min",
-  "about": "Lee la cadena pública solo para tu dirección y te avisa antes de que acabe tu permiso. Nunca guarda una clave: renuevas en la cartera."
+  "about": "Lee la cadena pública solo para tu dirección y te avisa antes de que acabe tu permiso. Nunca guarda una clave: renuevas en la cartera.",
+  "auto": "Recolectando · quedan {t} · se renueva solo",
+  "autoNow": "Renovando ahora…",
+  "allowLine": "Listo para renovarse solo: permítelo en la cartera",
+  "helloLine": "Se renueva con Windows Hello: inscribe el chip una vez y se renovará solo",
+  "phoneLine": "Esta identidad pertenece a un teléfono: se renueva allí",
+  "allow": "Dejar que este equipo renueve por ti",
+  "openWallet": "Abrir la cartera",
+  "autoT": "Se renueva solo",
+  "autoB": "Este equipo ahora renueva tu permiso antes de que acabe: nada que tocar, con la cartera abierta o no.",
+  "renewedT": "Permiso renovado",
+  "renewedB": "Recolectando {t} más."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -81,7 +114,18 @@
   "dh": "{d} d {h} h",
   "hm": "{h} h {m} min",
   "m": "{m} min",
-  "about": "Lê a cadeia pública só para o seu endereço e avisa antes de a permissão acabar. Nunca guarda uma chave: você renova na carteira."
+  "about": "Lê a cadeia pública só para o seu endereço e avisa antes de a permissão acabar. Nunca guarda uma chave: você renova na carteira.",
+  "auto": "Coletando · restam {t} · renova sozinho",
+  "autoNow": "Renovando agora…",
+  "allowLine": "Pronto para renovar sozinho — permita na carteira",
+  "helloLine": "Renova com o Windows Hello — registre o chip uma vez e ele renova sozinho",
+  "phoneLine": "Esta identidade pertence a um celular — renova lá",
+  "allow": "Deixar este computador renovar por você",
+  "openWallet": "Abrir a carteira",
+  "autoT": "Renova sozinho",
+  "autoB": "Este computador agora renova sua permissão antes do fim — nada para tocar, com a carteira aberta ou não.",
+  "renewedT": "Permissão renovada",
+  "renewedB": "Coletando por mais {t}."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -102,7 +146,18 @@
   "dh": "{d} j {h} h",
   "hm": "{h} h {m} min",
   "m": "{m} min",
-  "about": "Lit la chaîne publique pour votre seule adresse et vous prévient avant la fin du bail. Ne détient jamais de clé : vous renouvelez dans le portefeuille."
+  "about": "Lit la chaîne publique pour votre seule adresse et vous prévient avant la fin du bail. Ne détient jamais de clé : vous renouvelez dans le portefeuille.",
+  "auto": "Collecte · {t} restant · se renouvelle tout seul",
+  "autoNow": "Renouvellement en cours…",
+  "allowLine": "Prêt à se renouveler seul — autorisez-le dans le portefeuille",
+  "helloLine": "Se renouvelle avec Windows Hello — enrôlez la puce une fois et il se renouvellera seul",
+  "phoneLine": "Cette identité appartient à un téléphone — elle s’y renouvelle",
+  "allow": "Laisser cet ordinateur renouveler pour vous",
+  "openWallet": "Ouvrir le portefeuille",
+  "autoT": "Se renouvelle tout seul",
+  "autoB": "Cet ordinateur renouvelle désormais votre bail avant sa fin — rien à toucher, portefeuille ouvert ou non.",
+  "renewedT": "Bail renouvelé",
+  "renewedB": "Collecte pour encore {t}."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -123,7 +178,18 @@
   "dh": "{d} T {h} Std",
   "hm": "{h} Std {m} Min",
   "m": "{m} Min",
-  "about": "Liest die öffentliche Chain nur für deine Adresse und erinnert dich vor Ablauf der Lease. Hält nie einen Schlüssel: du verlängerst im Wallet."
+  "about": "Liest die öffentliche Chain nur für deine Adresse und erinnert dich vor Ablauf der Lease. Hält nie einen Schlüssel: du verlängerst im Wallet.",
+  "auto": "Sammelt · noch {t} · verlängert sich selbst",
+  "autoNow": "Wird verlängert…",
+  "allowLine": "Bereit, sich selbst zu verlängern — im Wallet erlauben",
+  "helloLine": "Verlängert mit Windows Hello — den Chip einmal einschreiben, dann von selbst",
+  "phoneLine": "Diese Identität gehört zu einem Handy — sie verlängert sich dort",
+  "allow": "Diesen Computer für dich verlängern lassen",
+  "openWallet": "Wallet öffnen",
+  "autoT": "Verlängert sich selbst",
+  "autoB": "Dieser Computer verlängert deine Lease jetzt vor Ablauf — nichts zu tippen, Wallet offen oder nicht.",
+  "renewedT": "Lease verlängert",
+  "renewedB": "Sammelt für weitere {t}."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -144,7 +210,18 @@
   "dh": "{d} g {h} h",
   "hm": "{h} h {m} min",
   "m": "{m} min",
-  "about": "Legge la catena pubblica solo per il tuo indirizzo e ti avvisa prima che la concessione finisca. Non tiene mai una chiave: rinnovi nel portafoglio."
+  "about": "Legge la catena pubblica solo per il tuo indirizzo e ti avvisa prima che la concessione finisca. Non tiene mai una chiave: rinnovi nel portafoglio.",
+  "auto": "In raccolta · mancano {t} · si rinnova da solo",
+  "autoNow": "Rinnovo in corso…",
+  "allowLine": "Pronto a rinnovarsi da solo: consentilo nel portafoglio",
+  "helloLine": "Si rinnova con Windows Hello: registra il chip una volta e si rinnoverà da solo",
+  "phoneLine": "Questa identità appartiene a un telefono: si rinnova lì",
+  "allow": "Lascia che questo computer rinnovi per te",
+  "openWallet": "Apri il portafoglio",
+  "autoT": "Si rinnova da solo",
+  "autoB": "Questo computer ora rinnova la tua concessione prima che finisca: niente da toccare, portafoglio aperto o no.",
+  "renewedT": "Concessione rinnovata",
+  "renewedB": "In raccolta per altri {t}."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -165,7 +242,18 @@
   "dh": "{d} д {h} ч",
   "hm": "{h} ч {m} мин",
   "m": "{m} мин",
-  "about": "Читает публичную цепочку только для вашего адреса и напоминает до конца аренды. Никогда не хранит ключ: продление — в кошельке."
+  "about": "Читает публичную цепочку только для вашего адреса и напоминает до конца аренды. Никогда не хранит ключ: продление — в кошельке.",
+  "auto": "Идёт сбор · осталось {t} · продлевается само",
+  "autoNow": "Продлеваем…",
+  "allowLine": "Готово продлевать само — разрешите в кошельке",
+  "helloLine": "Продлевается через Windows Hello — зарегистрируйте чип один раз, и дальше само",
+  "phoneLine": "Эта личность принадлежит телефону — продлевается там",
+  "allow": "Пусть этот компьютер продлевает за вас",
+  "openWallet": "Открыть кошелёк",
+  "autoT": "Продлевается само",
+  "autoB": "Теперь этот компьютер продлевает аренду до её конца — ничего нажимать не нужно, кошелёк может быть закрыт.",
+  "renewedT": "Аренда продлена",
+  "renewedB": "Сбор ещё на {t}."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -186,7 +274,18 @@
   "dh": "{d} 天 {h} 小时",
   "hm": "{h} 小时 {m} 分",
   "m": "{m} 分钟",
-  "about": "只读取你地址的公开链上数据，并在租约结束前提醒你。它从不持有密钥：续期在钱包中完成。"
+  "about": "只读取你地址的公开链上数据，并在租约结束前提醒你。它从不持有密钥：续期在钱包中完成。",
+  "auto": "正在收集 · 剩余 {t} · 自动续期",
+  "autoNow": "正在续期…",
+  "allowLine": "可以自动续期——在钱包中允许即可",
+  "helloLine": "通过 Windows Hello 续期——登记一次芯片后即可自动续期",
+  "phoneLine": "此身份属于一部手机——在手机上续期",
+  "allow": "让这台电脑替你续期",
+  "openWallet": "打开钱包",
+  "autoT": "已开启自动续期",
+  "autoB": "这台电脑会在租约结束前为你续期——无需点击，钱包开不开都行。",
+  "renewedT": "租约已续期",
+  "renewedB": "继续收集 {t}。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -207,7 +306,18 @@
   "dh": "{d}日 {h}時間",
   "hm": "{h}時間 {m}分",
   "m": "{m}分",
-  "about": "あなたのアドレスの公開チェーンだけを読み、リース終了前にお知らせします。鍵は一切持ちません：更新はウォレットで。"
+  "about": "あなたのアドレスの公開チェーンだけを読み、リース終了前にお知らせします。鍵は一切持ちません：更新はウォレットで。",
+  "auto": "収集中 · 残り {t} · 自動で更新",
+  "autoNow": "更新中…",
+  "allowLine": "自動更新の準備完了 — ウォレットで許可してください",
+  "helloLine": "Windows Hello で更新 — チップを一度登録すれば自動で更新",
+  "phoneLine": "この ID はスマホのものです — スマホで更新されます",
+  "allow": "このコンピューターに更新を任せる",
+  "openWallet": "ウォレットを開く",
+  "autoT": "自動で更新します",
+  "autoB": "このコンピューターがリース終了前に更新します — タップ不要、ウォレットが閉じていても大丈夫。",
+  "renewedT": "リースを更新しました",
+  "renewedB": "さらに {t} 収集します。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -228,7 +338,18 @@
   "dh": "{d}일 {h}시간",
   "hm": "{h}시간 {m}분",
   "m": "{m}분",
-  "about": "내 주소의 공개 체인만 읽고 임대가 끝나기 전에 알려 줘요. 키는 절대 보관하지 않아요: 갱신은 지갑에서 해요."
+  "about": "내 주소의 공개 체인만 읽고 임대가 끝나기 전에 알려 줘요. 키는 절대 보관하지 않아요: 갱신은 지갑에서 해요.",
+  "auto": "수집 중 · {t} 남음 · 알아서 갱신",
+  "autoNow": "갱신 중…",
+  "allowLine": "스스로 갱신할 준비 완료 — 지갑에서 허용하세요",
+  "helloLine": "Windows Hello로 갱신 — 칩을 한 번 등록하면 알아서 갱신돼요",
+  "phoneLine": "이 신원은 휴대폰의 것이에요 — 거기서 갱신돼요",
+  "allow": "이 컴퓨터가 대신 갱신하게 하기",
+  "openWallet": "지갑 열기",
+  "autoT": "알아서 갱신해요",
+  "autoB": "이제 이 컴퓨터가 임대가 끝나기 전에 갱신해요 — 누를 것도 없고, 지갑이 닫혀 있어도 돼요.",
+  "renewedT": "임대 갱신 완료",
+  "renewedB": "{t} 더 수집해요."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -249,7 +370,18 @@
   "dh": "{d} يوم {h} ساعة",
   "hm": "{h} ساعة {m} دقيقة",
   "m": "{m} دقيقة",
-  "about": "يقرأ السلسلة العامة لعنوانك فقط ويذكّرك قبل انتهاء تصريحك. لا يحتفظ بأي مفتاح أبدًا: التجديد يتم في المحفظة."
+  "about": "يقرأ السلسلة العامة لعنوانك فقط ويذكّرك قبل انتهاء تصريحك. لا يحتفظ بأي مفتاح أبدًا: التجديد يتم في المحفظة.",
+  "auto": "يجمع · متبقٍّ {t} · يتجدد تلقائيًا",
+  "autoNow": "جارٍ التجديد…",
+  "allowLine": "جاهز للتجديد تلقائيًا — اسمح بذلك في المحفظة",
+  "helloLine": "يتجدد عبر Windows Hello — سجّل الشريحة مرة واحدة ليتجدد تلقائيًا",
+  "phoneLine": "هذه الهوية تخص هاتفًا — تتجدد هناك",
+  "allow": "دع هذا الحاسوب يجدد عنك",
+  "openWallet": "افتح المحفظة",
+  "autoT": "يتجدد تلقائيًا",
+  "autoB": "يجدد هذا الحاسوب الآن تصريحك قبل انتهائه — لا شيء لتضغطه، والمحفظة مفتوحة أو مغلقة.",
+  "renewedT": "تم تجديد التصريح",
+  "renewedB": "يجمع لمدة {t} أخرى."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -270,7 +402,18 @@
   "dh": "{d} दिन {h} घंटे",
   "hm": "{h} घंटे {m} मिनट",
   "m": "{m} मिनट",
-  "about": "केवल आपके पते के लिए सार्वजनिक चेन पढ़ता है और लीज़ खत्म होने से पहले याद दिलाता है। यह कभी कोई कुंजी नहीं रखता: नवीनीकरण वॉलेट में होता है।"
+  "about": "केवल आपके पते के लिए सार्वजनिक चेन पढ़ता है और लीज़ खत्म होने से पहले याद दिलाता है। यह कभी कोई कुंजी नहीं रखता: नवीनीकरण वॉलेट में होता है।",
+  "auto": "इकट्ठा हो रहा है · {t} बाकी · अपने आप नवीनीकृत",
+  "autoNow": "नवीनीकरण हो रहा है…",
+  "allowLine": "अपने आप नवीनीकरण के लिए तैयार — वॉलेट में अनुमति दें",
+  "helloLine": "Windows Hello से नवीनीकरण — चिप एक बार दर्ज करें, फिर अपने आप",
+  "phoneLine": "यह पहचान एक फ़ोन की है — वहीं नवीनीकृत होती है",
+  "allow": "इस कंप्यूटर को आपके लिए नवीनीकरण करने दें",
+  "openWallet": "वॉलेट खोलें",
+  "autoT": "अपने आप नवीनीकरण",
+  "autoB": "यह कंप्यूटर अब लीज़ खत्म होने से पहले उसका नवीनीकरण करता है — कुछ दबाना नहीं, वॉलेट खुला हो या नहीं।",
+  "renewedT": "लीज़ नवीनीकृत",
+  "renewedB": "अगले {t} तक इकट्ठा होगा।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -291,7 +434,18 @@
   "dh": "{d} g {h} sa",
   "hm": "{h} sa {m} dk",
   "m": "{m} dk",
-  "about": "Herkese açık zinciri yalnızca senin adresin için okur ve kiran bitmeden hatırlatır. Asla anahtar tutmaz: yenilemeyi cüzdanda yaparsın."
+  "about": "Herkese açık zinciri yalnızca senin adresin için okur ve kiran bitmeden hatırlatır. Asla anahtar tutmaz: yenilemeyi cüzdanda yaparsın.",
+  "auto": "Toplanıyor · {t} kaldı · kendiliğinden yenilenir",
+  "autoNow": "Yenileniyor…",
+  "allowLine": "Kendiliğinden yenilemeye hazır — cüzdanda izin ver",
+  "helloLine": "Windows Hello ile yenilenir — çipi bir kez kaydet, sonra kendiliğinden",
+  "phoneLine": "Bu kimlik bir telefona ait — orada yenilenir",
+  "allow": "Bu bilgisayar senin yerine yenilesin",
+  "openWallet": "Cüzdanı aç",
+  "autoT": "Kendiliğinden yenileniyor",
+  "autoB": "Bu bilgisayar artık kiranı bitmeden yeniliyor — dokunacak bir şey yok, cüzdan açık ya da kapalı.",
+  "renewedT": "Kira yenilendi",
+  "renewedB": "{t} daha toplanacak."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -312,7 +466,18 @@
   "dh": "{d} h {h} j",
   "hm": "{h} j {m} mnt",
   "m": "{m} mnt",
-  "about": "Hanya membaca rantai publik untuk alamatmu, dan mengingatkan sebelum sewamu habis. Tak pernah menyimpan kunci: perpanjangan dilakukan di dompet."
+  "about": "Hanya membaca rantai publik untuk alamatmu, dan mengingatkan sebelum sewamu habis. Tak pernah menyimpan kunci: perpanjangan dilakukan di dompet.",
+  "auto": "Mengumpulkan · sisa {t} · diperpanjang otomatis",
+  "autoNow": "Sedang diperpanjang…",
+  "allowLine": "Siap diperpanjang otomatis — izinkan di dompet",
+  "helloLine": "Diperpanjang dengan Windows Hello — daftarkan chip sekali, lalu otomatis",
+  "phoneLine": "Identitas ini milik ponsel — diperpanjang di sana",
+  "allow": "Biarkan komputer ini memperpanjang untukmu",
+  "openWallet": "Buka dompet",
+  "autoT": "Diperpanjang otomatis",
+  "autoB": "Komputer ini kini memperpanjang sewamu sebelum habis — tak perlu mengetuk, dompet terbuka atau tidak.",
+  "renewedT": "Sewa diperpanjang",
+  "renewedB": "Mengumpulkan {t} lagi."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -333,7 +498,18 @@
   "dh": "{d} ngày {h} giờ",
   "hm": "{h} giờ {m} phút",
   "m": "{m} phút",
-  "about": "Chỉ đọc chuỗi công khai cho địa chỉ của bạn và nhắc trước khi hết hạn. Không bao giờ giữ khóa: bạn gia hạn trong ví."
+  "about": "Chỉ đọc chuỗi công khai cho địa chỉ của bạn và nhắc trước khi hết hạn. Không bao giờ giữ khóa: bạn gia hạn trong ví.",
+  "auto": "Đang thu · còn {t} · tự gia hạn",
+  "autoNow": "Đang gia hạn…",
+  "allowLine": "Sẵn sàng tự gia hạn — cho phép trong ví",
+  "helloLine": "Gia hạn bằng Windows Hello — đăng ký chip một lần là tự gia hạn",
+  "phoneLine": "Danh tính này thuộc về điện thoại — gia hạn ở đó",
+  "allow": "Để máy tính này gia hạn cho bạn",
+  "openWallet": "Mở ví",
+  "autoT": "Tự gia hạn",
+  "autoB": "Máy tính này giờ gia hạn trước khi hết hạn — không cần chạm, ví mở hay đóng đều được.",
+  "renewedT": "Đã gia hạn",
+  "renewedB": "Thu thêm {t}."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -354,6 +530,17 @@
   "dh": "{d} d {h} godz.",
   "hm": "{h} godz. {m} min",
   "m": "{m} min",
-  "about": "Czyta publiczny łańcuch tylko dla twojego adresu i przypomina przed końcem dzierżawy. Nigdy nie trzyma klucza: odnawiasz w portfelu."
+  "about": "Czyta publiczny łańcuch tylko dla twojego adresu i przypomina przed końcem dzierżawy. Nigdy nie trzyma klucza: odnawiasz w portfelu.",
+  "auto": "Zbieranie · zostało {t} · odnawia się samo",
+  "autoNow": "Odnawianie…",
+  "allowLine": "Gotowe do samodzielnego odnawiania — zezwól w portfelu",
+  "helloLine": "Odnawia się przez Windows Hello — zarejestruj chip raz, a potem samo",
+  "phoneLine": "Ta tożsamość należy do telefonu — odnawia się tam",
+  "allow": "Pozwól temu komputerowi odnawiać za ciebie",
+  "openWallet": "Otwórz portfel",
+  "autoT": "Odnawia się samo",
+  "autoB": "Ten komputer odnawia teraz dzierżawę przed jej końcem — nic nie trzeba klikać, portfel otwarty czy nie.",
+  "renewedT": "Dzierżawa odnowiona",
+  "renewedB": "Zbieranie przez kolejne {t}."
  }
 }

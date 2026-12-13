@@ -299,6 +299,13 @@ def auth_pop(sender, cfg, keydict):
     return sign(private_key=keydict["private_key"], message=pop_message(sender, cfg), alg=keydict.get("alg"))
 
 
+def renew_pop(sender, keydict):
+    """A renew-only key's proof of possession on `sender` (ops/auth_ops.renew_pop_message) — bound to the account, not to a
+    config, so the app holding the key can make it before the wallet builds the config (protocol.py "A RENEW-ONLY KEY")."""
+    from ops.auth_ops import renew_pop_message
+    return sign(private_key=keydict["private_key"], message=renew_pop_message(sender), alg=keydict.get("alg"))
+
+
 def construct_auth_tx(sender, signer_keydicts, data, fee, max_block, min_block=0):
     """Build a SIGNED `auth` tx (doc/key-rotation.md): data = {"op": "set", "cfg", "pop"} | {"op": "cancel"},
     authenticated by a LIST of signature entries — one per signer keydict, each a signature over the txid in
@@ -2390,6 +2397,29 @@ def _validate_unbond_withdraw(transaction, recipient):
         assert acc.get("bonded", 0) >= pending["amount"], "bonded stake is below the pending unbond"
 
 
+def renew_scope(transaction, acc):
+    """What a renewal signed by a RENEW-ONLY key may be (protocol.py "A RENEW-ONLY KEY"): no referrer, and the device the
+    account is ALREADY bound to — the same binding key (`devkey`) whose row still points back at the account, a signature
+    renewal of its bound credential, or a permanent hardware wallet's statement-free renewal (_validate_register checks
+    the perm row). It can never bind a new device or move this identity elsewhere. Raises AssertionError."""
+    assert transaction.get("data") in ("", None), "a renewal signed by the renew key names no referrer"
+    acc = acc or {}
+    dk = acc.get("devkey")
+    assert isinstance(dk, str) and dk, "the renew key renews a bound identity; this account has no device yet"
+    bound = kv_ops.devbind_get(dk)
+    assert bound and bound[0] == transaction["sender"], "the renew key renews a bound identity; its device has moved"
+    dev = transaction.get("device")
+    if not isinstance(dev, dict) or is_assert_device(dev):
+        return                                    # statement-free (perm, checked in _validate_register) or an assertion
+    from protocol import DEVICE_BIND_MAX_CERT_SECS
+    from ops.device_attest import device_binding_key
+    try:
+        dkey = device_binding_key(dev, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)
+    except (ValueError, IndexError) as e:
+        raise AssertionError(f"register: {e}")
+    assert dkey == dk, "the renew key renews only the device this identity is bound to"
+
+
 def _validate_register(transaction, block_height):
     assert transaction["amount"] == 0, "register tx must have zero amount"
     assert transaction["fee"] == 0, "register tx is fee-exempt (fee must be 0)"
@@ -3640,8 +3670,12 @@ def validate_origin(transaction: dict, block_height=None):
         if auth_ops.is_configured(_acc) or isinstance(transaction.get("signature"), list):
             _cfg = auth_ops.effective_config(transaction["sender"], _acc, block_height)
             _signers = auth_ops.verify_entries(transaction, transaction["sender"], _cfg)
-            if transaction.get("recipient") != "auth":
-                assert auth_ops.policy_satisfied(_cfg["sign"], _signers), "signers do not satisfy the account's signing policy"
+            if transaction.get("recipient") != "auth" and not auth_ops.policy_satisfied(_cfg["sign"], _signers):
+                # A RENEW-ONLY KEY (protocol.py) signs this account's renewal and nothing else. INVARIANT: every other
+                # recipient still needs the signing policy here, and renew_scope keeps the renewal to the bound device.
+                assert transaction.get("recipient") == "register" and auth_ops.renew_satisfied(_cfg, _signers), \
+                    "signers do not satisfy the account's signing policy"
+                renew_scope(transaction, _acc)
             # A TRANSFER HOLD (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): below the reconfig policy, value leaves only as a
             # held plain transfer. INVARIANT: every path that moves an account's L1 value must be refused or held here — a
             # new value-moving recipient is automatically refused while it sits in RESERVED_RECIPIENTS.

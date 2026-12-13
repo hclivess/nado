@@ -1730,6 +1730,8 @@ def split_open_block_reward(reward: int):
 #                                    for up to a day, cancellable by the owner — "DELAYED, CANCELLABLE TRANSFERS")
 #                                    DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT (640080, L1 height = epoch 10668; -> 1: a TPM enrolment may walk to
 #                                    Infineon's OPTIGA RSA Root CA 2 or ST's STSAFE RSA Root CA 02 — "INFINEON'S SECOND ROOT AND ST'S OWN")
+#                                    RENEW_KEY_HEIGHT (671040, L1 height = epoch 11184; -> 1: an auth config's renew-only key signs the
+#                                    account's renewal of its bound device and nothing else — "A RENEW-ONLY KEY", doc/renewal.md)
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2453,6 +2455,23 @@ HOLD_FEE_CAP = 100 * MIN_TX_FEE    # the most a below-reconfig tx of a held acco
 HOLD_ESCROW = "hold"               # keyless escrow pseudo-account holding every held transfer until it is paid or cancelled
 
 
+# A RENEW-ONLY KEY (#228 — the operator, 2026-12-13: "it was supposed to be its only function - motherfucking renewals …
+# ONE DEVICE ONE IDENTITY is the philosophy, the manual renewal is a hinderance"). An auth config may carry `renew`, a
+# policy over its keys that may sign ONE thing: this account's `register`, naming no referrer, renewing the device the
+# account is ALREADY bound to (same devkey; a signature renewal of its bound credential; a permanent hardware wallet's
+# statement-free renewal). It cannot spend, reconfigure, unhold, or move the binding to another device. A key only `renew`
+# names proves possession over renew_pop_message(account) — the app that holds it (apps/nado-tray) signs that knowing
+# only the address, before the wallet builds the config. Every class the chain binds is one device per identity (TPM ek /
+# AIK, RKP Android, Ledger, Trezor), so renewing with nobody present costs a farm the same: one real device per identity.
+# Below the height a `renew` field is refused like any unknown config field, so history replays unchanged.
+RENEW_KEY_HEIGHT = 671040 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11184; tip 670457 when set (2026-12-13, 6.19 s/block, ~60 min out)
+
+
+def renew_key_live(height) -> bool:
+    """May an auth config carry a renew-only policy at `height`? (None = judged under the rule.)"""
+    return height is None or int(height) >= RENEW_KEY_HEIGHT
+
+
 def transfer_hold_live(height) -> bool:
     """May an auth config carry a transfer hold at `height`? (None = judged under the rule.)"""
     return height is None or int(height) >= TRANSFER_HOLD_HEIGHT
@@ -3060,7 +3079,7 @@ CLIENT_EXPORTS = (
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",
     # a protected account's transfer hold (static/interface.js holdLive; the Protect card's hold choice)
-    "TRANSFER_HOLD_HEIGHT", "HOLD_MAX", "AUTH_DELAY",
+    "TRANSFER_HOLD_HEIGHT", "HOLD_MAX", "AUTH_DELAY", "RENEW_KEY_HEIGHT",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)

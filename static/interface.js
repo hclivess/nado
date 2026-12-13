@@ -3510,6 +3510,39 @@ function authBuildTx(sender, signers, data, tipHeight) {
   const m = hexToBytes(txid);
   return { ...body, txid, signature: signers.map((kp) => schemeSignEntry(kp, m)) };
 }
+/* RENEWERS — renew-only keys (protocol.py "A RENEW-ONLY KEY", RENEW_KEY_HEIGHT; doc/renewal.md). A renewer (apps/nado-renew:
+ * the tray app, the headless `nado-renew`) makes a key of its OWN; this wallet installs it once, and the chain lets it sign
+ * one thing — this account's renewal of the device it is already bound to. INVARIANT: every config this wallet builds goes
+ * through authWithRenewers, so no other key change (protect, rotate, hold) silently drops an installed renewer. */
+const AUTH_MAX_KEYS = 4;                                  // protocol.AUTH_MAX_KEYS
+function authRenewOnly(cfg) {
+  if (!cfg || !cfg.renew) return [];
+  const s = policyKeys(cfg.sign), r = policyKeys(cfg.reconf);
+  return [...policyKeys(cfg.renew)].filter((i) => !s.has(i) && !r.has(i)).sort((a, b) => a - b);
+}
+function authRenewers(cfg) { return authRenewOnly(cfg).map((i) => cfg.keys[i]); }
+function authRemap(p, m) { return p[0] === "ID" ? ["ID", m[p[1]]] : ["THRESHOLD", p[1], p[2].map((sp) => authRemap(sp, m))]; }
+// `cfg` with exactly the renew-only keys `extra` (each listed once, last): every other key kept, its policies re-indexed
+function authWithRenewers(cfg, extra) {
+  const ext = new Set((extra || []).map((k) => JSON.stringify(k))), drop = new Set(authRenewOnly(cfg));
+  const keys = [], m = {};
+  cfg.keys.forEach((k, i) => { if (!drop.has(i) && !ext.has(JSON.stringify(k))) { m[i] = keys.length; keys.push(k); } });
+  const out = { v: cfg.v, keys, sign: authRemap(cfg.sign, m), reconf: authRemap(cfg.reconf, m) };
+  if (cfg.hold) out.hold = cfg.hold;
+  const ids = (extra || []).map((k) => { keys.push(k); return ["ID", keys.length - 1]; });
+  if (ids.length) out.renew = ids.length === 1 ? ids[0] : ["THRESHOLD", 1, ids];
+  return out;
+}
+// the account's own keys with its renewers set aside: what "protected" / "single key" is judged on
+function authCore(cfg) { return cfg && cfg.renew ? authWithRenewers(cfg, []) : cfg; }
+function authCoreIsSingle(cfg) {
+  const c = authCore(cfg);
+  return !c || (c.keys.length === 1 && c.sign[0] === "ID" && c.reconf[0] === "ID" && !c.hold);
+}
+function renewKeyLive() {
+  const h = Number(P.RENEW_KEY_HEIGHT);
+  return Number.isFinite(h) && state.latest != null && state.latest >= h;
+}
 function authProtectedCfg(v, hot, rec) {
   return { v, keys: [authKey(hot), authKey(rec)], sign: ["ID", 0], reconf: ["THRESHOLD", 2, [["ID", 0], ["ID", 1]]] };
 }
@@ -3597,13 +3630,19 @@ function renderAuth() {
   show("authWrap", !!(state.wallet && a && active));
   if (!state.wallet || !a || !active) return;
   const cfg = a.cfg, pend = a.pending;
-  const prot = !!(cfg && cfg.keys && cfg.keys.length === 2 && cfg.reconf && cfg.reconf[0] === "THRESHOLD");
+  // judged on the account's own keys, renewers set aside: a renewer neither protects an account nor makes it "custom"
+  const core = authCore(cfg), renewers = authRenewers(cfg);
+  const prot = !!(core && core.keys && core.keys.length === 2 && core.reconf && core.reconf[0] === "THRESHOLD");
   let s = prot ? '<b class="ok">' + i18("auth.protected", "Protected ✓ — a recovery phrase guards key changes") + "</b>"
-               : (cfg ? escapeHtml(i18("auth.single", "Single key (custom policy v{v})", { v: cfg.v }))
+               : (cfg && !authCoreIsSingle(cfg) ? escapeHtml(i18("auth.single", "Single key (custom policy v{v})", { v: cfg.v }))
                       : '<span class="faint">' + i18("auth.legacy", "Single key — anyone holding this device's key holds the account.") + "</span>");
   if (a.signerIdx != null && a.signerIdx > 0) s += ' <span class="faint">' + escapeHtml(i18("auth.signer", "(signing key #{k})", { k: a.signerIdx })) + "</span>";
   if (a.orphan) s = '<b class="warn">' + i18("auth.orphan", "This device's keys no longer sign for this account — use your recovery phrase to rotate to this device.") + "</b>";
+  if (renewers.length) s += '<div class="small mt">' + icon("refresh", 14) + " " + escapeHtml(i18("renew.has",
+    "{n} {n|one:renewer keeps|other:renewers keep} this identity present by {n|one:itself|other:themselves} — {n|one:it|other:they} can renew its device and nothing else.", { n: renewers.length }))
+    + ' <a href="#" id="lnkRemoveRenewers">' + escapeHtml(i18("renew.remove", "Remove")) + "</a></div>";
   $("authStatus").innerHTML = s;
+  if ($("lnkRemoveRenewers")) $("lnkRemoveRenewers").onclick = (e) => { e.preventDefault(); renewersSet(null).catch((er) => log("err", er.message)); };
   if (pend) {
     const eff = Number(pend.eff), left = state.latest != null ? Math.max(0, eff - state.latest) : null;
     $("authPending").innerHTML = icon("hourglass", 15) + " " + escapeHtml(i18("auth.pendingMsg", "A key change is pending and takes effect at block {b}{t}. If you did not start it, cancel it with your recovery phrase now.",
@@ -3611,7 +3650,7 @@ function renderAuth() {
     show("authPending", true);
   } else show("authPending", false);
   const frozen = a.freeze && state.latest != null && state.latest < a.freeze;
-  show("btnAuthProtect", !cfg && !pend);
+  show("btnAuthProtect", authCoreIsSingle(cfg) && !pend);
   show("btnAuthRotate", !!cfg || !!pend || true);
   $("btnAuthRotate").disabled = !!a.orphan && !prot;
   show("btnAuthCancel", !!pend);
@@ -3632,6 +3671,71 @@ function renderAuth() {
   if ($("btnAuthHold")) { $("btnAuthHold").textContent = hb ? i18("hold.btnChange", "Change the safety hold") : i18("hold.btnAdd", "Add a safety hold to payments"); show("btnAuthHold", canHold); }
   if (frozen) $("authStatus").innerHTML += '<div class="small faint">' + escapeHtml(i18("auth.frozen", "Partial key changes are frozen until block {b} (a recovery cancel happened).", { b: a.freeze })) + "</div>";
 }
+
+/* THE RENEWER'S OFFER (doc/renewal.md "The one-time Allow"). A renewer opens this wallet with
+ * #renew=<account>.<its public key>.<proof of possession over auth_ops.renew_pop_message(account)>; the fragment never
+ * reaches a server, and it is scrubbed from the address bar at once. The card says what the key can do — renew this
+ * identity's device, nothing else — and one Allow installs it with the account's own key. */
+const RENEW_OFFER_RE = /^#renew=([0-9a-zA-Z]{40,60})\.([0-9a-f]{2624})\.([0-9a-f]{100,10000})$/;
+function renewOfferTake() {
+  const m = RENEW_OFFER_RE.exec(location.hash || "");
+  if (!m) return;
+  state.renewOffer = { addr: m[1], pk: m[2], pop: m[3] };
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+}
+function renewOfferValid(o) {
+  try {
+    const msg = hexToBytes(blake2bHash(["auth-renew-pop-v1", CHAIN_ID, o.addr]));
+    return ml_dsa44.verify(hexToBytes(o.pk), msg, hexToBytes(o.pop));
+  } catch (e) { return false; }
+}
+function renderRenewOffer() {
+  const o = state.renewOffer, card = $("renewOffer");
+  if (!card) return;
+  show("renewOffer", !!(o && state.wallet));
+  if (!o || !state.wallet) return;
+  let note = "", ok = true;
+  if (o.addr !== state.wallet.address) { ok = false; note = i18("renew.otherAcct", "This offer is for {a} — switch to that account to allow it.", { a: _abShort(o.addr) }); }
+  else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
+  else if (!renewKeyLive()) { ok = false; note = i18("renew.notYet", "Renewers join the network at block {b} — this offer will be ready then.", { b: Number(P.RENEW_KEY_HEIGHT).toLocaleString() }); }
+  $("renewOfferNote").textContent = note;
+  $("btnRenewAllow").disabled = !ok;
+}
+async function renewersSet(addPk, addPop) {
+  if (!state.wallet || !renewKeyLive()) return;
+  await authReady();
+  const account = state.wallet.address;
+  const latest = await getLatestBlock(); if (!latest) return;
+  const acc = await getAccount(account);
+  if (acc && acc.auth_pending && Number(acc.auth_pending.eff) > latest.block_number) throw new Error(i18("renew.pending", "Another key change is pending — try again once it has landed."));
+  const cur = authEffective(acc, latest.block_number) || { v: 0, keys: [authKey(state.wallet)], sign: ["ID", 0], reconf: ["ID", 0] };
+  const have = authRenewers(cur);
+  if (addPk && have.includes(addPk)) { log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself.")); return true; }
+  // newest kept: a computer replaced or reinstalled offers a new key, and the oldest renewer makes room for it
+  const room = AUTH_MAX_KEYS - (cur.keys.length - have.length);
+  const want = addPk ? [...have, addPk].slice(-Math.max(1, room)) : [];
+  const cfg = authWithRenewers({ ...cur, v: cur.v + 1 }, want);
+  const tx = authBuildTx(account, [state.wallet], { op: "set", cfg, pop: addPk ? { [addPk]: addPop } : {} }, latest.block_number);
+  const res = await submitTransaction(tx);
+  if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return false; }
+  log("info", i18("auth.submitted", "Key change submitted — waiting for it to land…"));
+  const landed = (a2) => [a2.auth, a2.auth_pending && a2.auth_pending.cfg].some((c) => c && c.v === cfg.v);
+  const ok = await authWaitLanded(account, landed, i18("renew.title", "Let this computer renew for you?"));
+  if (ok) log("ok", addPk ? i18("renew.allowed", "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.")
+                          : i18("renew.removed", "Renewers removed — your lease renews here, in the wallet."));
+  return ok;
+}
+async function renewOfferAllow() {
+  const o = state.renewOffer;
+  if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o)) return;
+  $("btnRenewAllow").disabled = true;
+  try {
+    if (await renewersSet(o.pk, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
+  } catch (e) { log("err", e.message); }
+  finally { if ($("btnRenewAllow")) $("btnRenewAllow").disabled = false; }
+}
+
+renewOfferTake();                                   // before the tab router reads the hash (it never sees #renew=)
 
 let _authAction = null;
 function authAskRecovery(kind) {
@@ -3661,7 +3765,7 @@ async function authProtectGo() {
   const latest = await getLatestBlock(); if (!latest) return;
   const cur = authEffective(await getAccount(account), latest.block_number);
   const v = (cur ? cur.v : 0) + 1;
-  const cfg = authProtectedCfg(v, state.wallet, _authNewRec);
+  const cfg = authWithRenewers(authProtectedCfg(v, state.wallet, _authNewRec), authRenewers(cur));
   const data = { op: "set", cfg, pop: { [_authNewRec.publicKey]: authPop(account, cfg, _authNewRec) } };
   const tx = authBuildTx(account, [state.wallet], data, latest.block_number);
   show("authPhraseReveal", false); $("authNewPhrase").textContent = ""; _authNewRec = null;   // the phrase leaves memory here
@@ -3685,7 +3789,8 @@ async function authRotateGo(withRecovery, toAlg) {
   let k = toAlg !== undefined ? 1 : (state.authAcct.signerIdx || 0) + 1, nk = authSignerKeypair(master, idx, k, alg);
   while (cur && authKeyIn(cur.keys, nk)) { k++; nk = authSignerKeypair(master, idx, k, alg); }
   const keys = cur ? [authKey(nk), ...cur.keys.slice(1)] : [authKey(nk)];
-  const cfg = cur ? { v: cur.v + 1, keys, sign: cur.sign, reconf: cur.reconf } : { v: 1, keys, sign: ["ID", 0], reconf: ["ID", 0] };
+  const cfg = authWithRenewers(cur ? { v: cur.v + 1, keys, sign: cur.sign, reconf: cur.reconf, ...(cur.renew ? { renew: cur.renew } : {}) }
+                                   : { v: 1, keys, sign: ["ID", 0], reconf: ["ID", 0] }, authRenewers(cur));
   const signers = [state.authAcct.orphan ? null : state.wallet];
   if (withRecovery) { const rk = await authRecoveryKeypair(); if (!cur || !authKeyIn(cur.keys, rk)) throw new Error(i18("auth.wrongPhrase", "That recovery phrase does not belong to this account.")); signers.push(rk); }
   const data = { op: "set", cfg, pop: { [nk.publicKey]: authPop(account, cfg, nk) } };
@@ -3793,8 +3898,9 @@ async function authHoldGo() {
   const cur = authEffective(await getAccount(account), latest.block_number);
   const rk = await authRecoveryKeypair();
   if (!cur || !authKeyIn(cur.keys, rk)) throw new Error(i18("auth.wrongPhrase", "That recovery phrase does not belong to this account."));
-  const cfg = { v: cur.v + 1, keys: cur.keys, sign: cur.sign, reconf: cur.reconf };
-  if (to) cfg.hold = to;
+  const cfg = authWithRenewers({ v: cur.v + 1, keys: cur.keys, sign: cur.sign, reconf: cur.reconf, ...(cur.renew ? { renew: cur.renew } : {}) },
+                               authRenewers(cur));
+  if (to) cfg.hold = to; else delete cfg.hold;
   const tx = authBuildTx(account, [state.wallet, rk], { op: "set", cfg, pop: {} }, latest.block_number);
   const res = await submitTransaction(tx);
   if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return; }
@@ -3854,14 +3960,16 @@ function wireAuthButtons() {
   if ($("btnAuthPhraseGo")) $("btnAuthPhraseGo").onclick = () => authProtectGo().catch((e) => log("err", e.message));
   if ($("btnAuthPhraseAbort")) $("btnAuthPhraseAbort").onclick = () => { show("authPhraseReveal", false); $("authNewPhrase").textContent = ""; _authNewRec = null; };
   if ($("btnAuthRotate")) $("btnAuthRotate").onclick = () => {
-    const a = state.authAcct; const prot = a && a.cfg && a.cfg.keys && a.cfg.keys.length > 1;
+    const a = state.authAcct; const prot = !!(a && a.cfg && !authCoreIsSingle(a.cfg));   // renewers set aside
     if (prot || (a && a.orphan)) authAskRecovery("rotate"); else authRotateGo(false).catch((e) => log("err", e.message));
   };
   if ($("btnAuthCancel")) $("btnAuthCancel").onclick = () => {
-    const a = state.authAcct; const prot = a && a.cfg && a.cfg.keys && a.cfg.keys.length > 1;
+    const a = state.authAcct; const prot = !!(a && a.cfg && !authCoreIsSingle(a.cfg));   // renewers set aside
     if (prot) authAskRecovery("cancel"); else authCancelGo(false).catch((e) => log("err", e.message));
   };
   if ($("btnAuthScheme")) $("btnAuthScheme").onclick = () => authSchemeStart().catch((e) => log("err", e.message));
+  if ($("btnRenewAllow")) $("btnRenewAllow").onclick = () => renewOfferAllow();
+  if ($("btnRenewLater")) $("btnRenewLater").onclick = () => { state.renewOffer = null; renderRenewOffer(); };
   if ($("btnAuthHold")) $("btnAuthHold").onclick = () => authHoldStart().catch((e) => log("err", e.message));
   if ($("btnAuthGo")) $("btnAuthGo").onclick = () => {
     const kind = _authAction; show("authRecoveryBox", false);
@@ -4511,14 +4619,14 @@ function refreshLeasePanel(acc, ms) {
   renderTrayApps();
   show("leaseWrap", true);
 }
-// THE REMINDER APPS (#228 — the operator: "Android app and windows app, linux app for automatic renewals … simple app
-// with tray infos"). A renewal is signed by THIS page's key, so no app can renew on its own without holding a key — and
-// none ever will (CLAUDE.md rule 8). What they do instead: read this address's lease from the chain and remind before it
-// ends, opening this wallet to renew. The binaries live on the relay only, so the links name the public URL, not
-// homeRelay(). Clicking one copies this address; the app picks it up from the clipboard on its first start, so nobody
-// types or pastes anything (apps/nado-tray, apps/nado-android).
+// THE RENEWER APPS (#228 — the operator: "Android app and windows app, linux app for automatic renewals"; doc/renewal.md).
+// A renewer keeps this identity present by itself with a renew-only key of ITS OWN that this wallet allows once
+// (renewersSet) — never this page's key (CLAUDE.md rule 8). The binaries live on the relay only, so the links name the
+// public URL, not homeRelay(). Clicking one copies this address; the app picks it up from the clipboard on its first
+// start and opens this wallet's one-time Allow by itself, so nobody types or pastes anything.
 const TRAY_BASE = "https://get.nadochain.com/static/";
-const TRAY_APPS = [["android", "Android", "nado-lease.apk"], ["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"]];
+const TRAY_APPS = [["android", "Android", "nado-lease.apk"], ["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"],
+                   ["server", null, "nado-renew-linux"]];          // the headless renewer, for a server (no desktop)
 function trayPlatform() {
   const ua = navigator.userAgent || "";
   return /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
@@ -4528,11 +4636,11 @@ function renderTrayApps() {
   if (!box || !state.wallet || !state.wallet.address) return;
   const mine = trayPlatform();
   const apps = TRAY_APPS.slice().sort((a, b) => (b[0] === mine) - (a[0] === mine));    // this device's first
-  box.innerHTML = icon("hourglass", 14) + " " + escapeHtml(i18("tray.title", "Get a reminder before your lease ends:")) + " "
+  box.innerHTML = icon("refresh", 14) + " " + escapeHtml(i18("tray.title", "Renew by itself — get the app:")) + " "
     + apps.map(([k, name, f]) => '<a href="' + TRAY_BASE + f + '" data-tray="' + k + '" rel="noopener"'
-      + (k === mine ? ' style="font-weight:700"' : "") + '>' + name + '</a>').join(" · ")
+      + (k === mine ? ' style="font-weight:700"' : "") + '>' + escapeHtml(name || i18("tray.server", "Server")) + '</a>').join(" · ")
     + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>'
-    + '<br>' + escapeHtml(i18("tray.note", "A small app that reads your lease from the chain and opens this wallet to renew — it never holds your key. Downloading copies your address for it."));
+    + '<br>' + escapeHtml(i18("tray.note", "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it."));
   if (!box._wired) {
     box._wired = true;
     box.addEventListener("click", (e) => {
@@ -5724,6 +5832,9 @@ async function refreshDashboard() {
   refreshCashOuts().catch(() => {});                   // surface + auto-claim on L1 every cash-out the exec layer recorded
   if (!refreshDashboard._adAt || Date.now() - refreshDashboard._adAt > 120000) { refreshDashboard._adAt = Date.now(); adHomeCheck().catch(() => {}); }   // an airdrop to claim (#224)
   if (!refreshDashboard._gd) { refreshDashboard._gd = true; try { guideInit(); } catch (e) {} }   // the guide (#230): greets a new wallet once
+  // A RENEWER'S OFFER IS JUDGED AGAIN ON EVERY REFRESH: at showWalletUI the tip is not known yet, so the gate read as "not
+  // yet" and Allow stayed disabled on a chain where it was live (caught by the walk, 2026-12-13)
+  if (state.renewOffer) { try { renderRenewOffer(); } catch (e) {} }
   claimLegacy(acc).catch(() => {});                    // coins still at this key's OLD address move here (gen 28)
 
   // wallet card + send/stake panels (balances are shared across tabs)
@@ -6466,6 +6577,7 @@ function renderAutoWalletNote() {
 
 function showWalletUI() {
   try { renderDeviceStatus(); } catch (e) {}          // mining page: what this device proved (device attestation)
+  try { renderRenewOffer(); } catch (e) {}           // a renewer's one-time offer (#renew=…), if the wallet was opened with one
   try { nodeAttestInit(); } catch (e) {}              // mining page: "Attest a node you run" (ops/node_attest)
   show("booting", false);
   wireAutosignToggle();

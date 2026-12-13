@@ -337,6 +337,16 @@
     </details>
   </div>
 
+  <!-- A RENEWER'S OFFER (#228, doc/renewal.md): the tray app / nado-renew opened this wallet with #renew=… — one Allow -->
+  <div id="renewOffer" class="card hidden" data-tab="wallet" role="dialog" aria-labelledby="renewOfferTitle">
+    <h2 id="renewOfferTitle" data-i18n="renew.title">Let this computer renew for you?</h2>
+    <p class="small" data-i18n="renew.body">It keeps your identity present by itself, before every lease ends — nothing to tap, wallet open or not. It gets a key of its own that can renew this identity's device and nothing else: it cannot spend, change your keys or move your identity.</p>
+    <div class="small faint" id="renewOfferNote"></div>
+    <div class="row mt">
+      <button id="btnRenewAllow" class="primary" data-i18n="renew.allow">Allow</button>
+      <button id="btnRenewLater" class="ghost" data-i18n="renew.later">Not now</button>
+    </div>
+  </div>
   <!-- MINING -->
   <div id="mining" class="card hidden" data-tab="wallet">
     <h2 data-i18n="mining.title">Collecting</h2>
