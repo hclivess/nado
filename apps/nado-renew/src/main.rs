@@ -14,8 +14,9 @@ fn describe(v: &Option<View>) -> String {
     let Some(v) = v else { return "the network is out of reach — retrying".into() };
     let t = v.secs.map(|s| format!("{}d {}h", s / 86400, (s % 86400) / 3600)).unwrap_or_else(|| "lapsed".into());
     let mut s = match v.kind {
-        Kind::Auto => format!("renews by itself · {t} left"),
+        Kind::Auto => format!("renews by itself · {t} left{}", v.next.map(|n| format!(" · next renewal in {}d {}h", n / 86400, (n % 86400) / 3600)).unwrap_or_default()),
         Kind::NotAllowed => "waiting for the wallet to allow this renewer — run with --offer and open the link".into(),
+        Kind::AllowPending(b) => format!("allowed — the change takes effect at block {b} ({t} left)"),
         Kind::Hello => format!("a Windows Hello binding ({t} left): enrol the chip once with the TPM helper and it renews by itself"),
         Kind::Phone => format!("a phone's identity ({t} left): it renews on the phone"),
         Kind::Other => format!("{t} left"),

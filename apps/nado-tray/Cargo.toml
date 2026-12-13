@@ -17,6 +17,10 @@ auto-launch = "0.5"
 # the renewer itself — one core for the tray, the headless command and the docs (doc/renewal.md)
 nado-renew = { path = "../nado-renew" }
 
+[target.'cfg(windows)'.dependencies]
+# the tray's notifications under its own name and icon (an AppUserModelId under HKCU), not PowerShell's
+winreg = "0.52"
+
 [profile.release]
 opt-level = "s"
 lto = true

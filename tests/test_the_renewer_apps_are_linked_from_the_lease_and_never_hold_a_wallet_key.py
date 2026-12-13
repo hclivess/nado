@@ -68,6 +68,24 @@ check(all('include!(' in read("apps", c, "build.rs") and "win_icon.rs" in read("
 check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" in icon and "cargo:rustc-link-arg-bins=" in icon,
       "...a group icon with every size from 16 to 256, linked into every binary of the crate")
 
+# THE TRAY IS ONE STATUS, NOT A REMINDER APP (operator after the first trial, 2026-12-13: "remove the previous open wallet
+# functionality completely … green icon only on auto renewal going"; "is 'použít zkopírovanou adresu' needed?")
+tray_body = srcs["apps/nado-tray/src/main.rs"].split("#[cfg(test)]")[0]
+check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"', "nr::WALLET")),
+      "the tray has no 'use the address I copied' and no 'open the wallet' — the address comes from the clipboard by itself")
+check("fn tray_icon(auto: bool)" in tray_body and "tray_icon(auto)" in tray_body and "let auto = k == Some(Kind::Auto);" in tray_body,
+      "its drop is teal only while it renews by itself")
+check('w.t("next"' in tray_body and "pub fn next_secs" in srcs["apps/nado-renew/src/lib.rs"] and "AllowPending" in tray_body,
+      "it says when it next renews, and when a pending Allow goes live")
+check("POLL_WAITING" in tray_body and "let want_allow = k == Some(Kind::NotAllowed);" in tray_body,
+      "until allowed it looks every 10 s, and the Allow item shows only while it is needed")
+check("AppUserModelId" in tray_body and "n.app_id(APP_ID)" in tray_body and "ico_file()" in tray_body,
+      "its notifications carry NADO's name and drop on Windows, not PowerShell's")
+check(all('include!("' in srcs[f] and "drop.rs" in srcs[f] for f in ("apps/nado-renew/build.rs", "apps/nado-tray/build.rs"))
+      and 'include!("../../nado-renew/res/drop.rs")' in tray_body, "one drawing of the drop for the .exe icons, the tray and the notifications")
+for k in ("next", "allowPending", "noAddr"):
+    check(all(T[l].get(k) for l in T) if (T := json.loads(read("apps", "nado-tray", "i18n.json"))) else False, f"'{k}' in all 17 languages")
+
 jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
 check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv
       and "(regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs" in js, "time left is the wallet's formula, in every app")

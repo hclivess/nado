@@ -2,7 +2,12 @@
 //! supposed to be its only function - motherfucking renewals"). It RENEWS your presence lease by itself, with nobody at
 //! the computer and the wallet closed. All of the renewing is apps/nado-renew (doc/renewal.md) — the same core the
 //! headless `nado-renew` command runs, sharing its key and settings, so one computer is one renewer whichever face runs.
-//! This file is only the face: a drop in the tray, its menu, and notifications.
+//! This file is only the face: a drop in the tray, its status, and notifications.
+//!
+//! THE FACE IS ONE STATUS, NOT A REMINDER APP (operator, after the first trial, 2026-12-13: "remove the previous open
+//! wallet functionality completely, it is now confusing … green icon only on auto renewal going"). The menu says what it
+//! is doing and when it next renews; the only link to the wallet is the one-time Allow, shown only until it is allowed.
+//! The address comes from the clipboard by itself (the wallet's download link copies it) — no "use the address I copied".
 //!
 //! IT NEVER TOUCHES YOUR WALLET'S KEY (CLAUDE.md rule 8): the renewer makes a key of its own, the wallet installs it once
 //! as the account's renew-only key, and that key can renew this identity's bound device and nothing else.
@@ -13,8 +18,12 @@ use serde_json::Value;
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tray_icon::{menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem}, Icon, TrayIconBuilder};
 
+include!("../../nado-renew/res/drop.rs");
+
 const POLL: Duration = Duration::from_secs(60);
-const WARN_SECS: i64 = 12 * 3600;               // remind half a day ahead — only where it cannot renew by itself
+const POLL_WAITING: Duration = Duration::from_secs(10);   // until allowed: the status changes within seconds of Allow
+const WARN_SECS: i64 = 12 * 3600;                         // remind half a day ahead — only where it cannot renew by itself
+const APP_ID: &str = "NadoChain.Renewer";                 // the notifications' identity on Windows (register_app_id)
 
 // ---- words, in the system's language (17, as the wallet) -----------------------------------------------------------
 static I18N: &str = include_str!("../i18n.json");
@@ -39,65 +48,89 @@ fn human(secs: i64, w: &Words) -> String {
     else if h > 0 { w.t("hm", &[("h", h.to_string()), ("m", m.to_string())]) }
     else { w.t("m", &[("m", m.max(1).to_string())]) }
 }
-fn line(v: &Option<View>, has_addr: bool, w: &Words) -> String {
-    let Some(v) = v else { return if has_addr { w.t("offline", &[]) } else { w.t("noAddr", &[]) } };
+/// The status line, and the line under it (when it next renews), for what the chain says.
+fn lines(v: &Option<View>, has_addr: bool, w: &Words) -> (String, Option<String>) {
+    let Some(v) = v else { return (if has_addr { w.t("offline", &[]) } else { w.t("noAddr", &[]) }, None) };
+    let next = v.next.map(|n| if n > 0 { w.t("next", &[("t", human(n, w))]) } else { w.t("autoNow", &[]) });
     match (&v.kind, v.secs) {
-        (Kind::Auto, Some(s)) => w.t("auto", &[("t", human(s, w))]),
-        (Kind::Auto, None) => w.t("autoNow", &[]),
-        (Kind::NotAllowed, _) => w.t("allowLine", &[]),
-        (Kind::Hello, _) => w.t("helloLine", &[]),
-        (Kind::Phone, _) => w.t("phoneLine", &[]),
-        (Kind::Other, Some(s)) => w.t("left", &[("t", human(s, w))]),
-        (Kind::Other, None) => w.t("paused", &[]),
+        (Kind::Auto, Some(s)) => (w.t("auto", &[("t", human(s, w))]), next),
+        (Kind::Auto, None) => (w.t("autoNow", &[]), None),
+        (Kind::NotAllowed, _) => (w.t("allowLine", &[]), None),
+        (Kind::AllowPending(b), _) => (w.t("allowPending", &[("b", b.to_string())]), None),
+        (Kind::Hello, _) => (w.t("helloLine", &[]), None),
+        (Kind::Phone, _) => (w.t("phoneLine", &[]), None),
+        (Kind::Other, Some(s)) => (w.t("left", &[("t", human(s, w))]), None),
+        (Kind::Other, None) => (w.t("paused", &[]), None),
     }
 }
 
-// ---- the icon: NADO's drop, teal while collecting, grey while paused — drawn, 32×32 ----------------------------------
-fn drop_icon(live: bool) -> Icon {
-    let (w, h) = (32u32, 32u32);
-    let mut px = vec![0u8; (w * h * 4) as usize];
-    let col = if live { [0x00, 0xc9, 0xa7] } else { [0x8a, 0x96, 0xa3] };
-    for y in 0..h { for x in 0..w {
-        let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-        let (cx, cy, r) = (16.0f32, 19.5f32, 10.5f32);
-        let d = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
-        // the cone's sides are tangent to the circle (slope 0.75, meeting it at y = 13.2): a drop, not a circle with a hat
-        let top = fy > 2.0 && fy <= 13.2 && (fx - cx).abs() <= (fy - 2.0) * 0.75;
-        if !(d <= r || top) { continue; }
-        let i = ((y * w + x) * 4) as usize;
-        let eye = ((fx - 12.0).powi(2) + (fy - 20.0).powi(2) < 4.0) || ((fx - 20.0).powi(2) + (fy - 20.0).powi(2) < 4.0);
-        let c = if eye { [0x0b, 0x2a, 0x26] } else { col };
-        px[i..i + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
-    }}
-    Icon::from_rgba(px, w, h).expect("icon")
+/// The tray icon: NADO's drop (res/drop.rs) — teal ONLY while it renews by itself, grey for anything else.
+fn tray_icon(auto: bool) -> Icon {
+    let mut px = drop_rgba(32);
+    if !auto {
+        for p in px.chunks_mut(4) {
+            if p[3] == 0 { continue; }
+            let eye = p[1] < 0x60;                                   // the eyes stay dark
+            if !eye { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; }
+        }
+    }
+    Icon::from_rgba(px, 32, 32).expect("icon")
 }
-fn notify(title: &str, body: &str) { let _ = notify_rust::Notification::new().summary(title).body(body).appname("NADO").show(); }
+
+/// WINDOWS NAMES A NOTIFICATION AFTER ITS APP ID. Without one registered, every toast from this program showed up as
+/// PowerShell's, with PowerShell's icon (operator's trial, 2026-12-13). Registering an AppUserModelId under HKCU — a
+/// display name and an icon file — needs no installer and no admin rights.
+#[cfg(windows)]
+fn register_app_id() -> bool {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+    let ico = nr::dir().join("nado.ico");
+    if fs::create_dir_all(nr::dir()).is_err() || fs::write(&ico, ico_file()).is_err() { return false; }
+    let key = RegKey::predef(HKEY_CURRENT_USER).create_subkey(format!("Software\\Classes\\AppUserModelId\\{APP_ID}"));
+    match key {
+        Ok((k, _)) => k.set_value("DisplayName", &"NADO").is_ok() && k.set_value("IconUri", &ico.display().to_string()).is_ok(),
+        Err(_) => false,
+    }
+}
+#[cfg(not(windows))]
+fn register_app_id() -> bool { false }
+
+fn notify(title: &str, body: &str, own_id: bool) {
+    let mut n = notify_rust::Notification::new();
+    n.summary(title).body(body).appname("NADO");
+    #[cfg(windows)]
+    if own_id { n.app_id(APP_ID); }
+    let _ = own_id;
+    let _ = n.show();
+}
 
 enum Msg { Tick(Option<View>, Option<String>) }
+
+fn clipboard_addr() -> Option<String> {
+    let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
+    nr::valid(&a).then(|| { nr::save_addr(&a); a })
+}
 
 fn main() {
     let w = Words::load();
     let keys = match nr::renew_keys() { Ok(k) => k, Err(e) => { eprintln!("nado-tray: cannot keep its key: {e}"); return; } };
-    // `nado-tray --status [address]`: one look (and a renewal if due), the line, exit — how the published binary is checked
+    // `nado-tray --status [address]`: one look (and a renewal if due), the lines, exit — how the published binary is checked
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(|a| a == "--status").unwrap_or(false) {
         let a = args.get(2).cloned().filter(|a| nr::valid(a)).or_else(nr::load_addr);
         let v = a.as_ref().and_then(|a| nr::Renewer::new(keys).tick(a));
-        println!("{}", line(&v, a.is_some(), &w));
+        let (l, n) = lines(&v, a.is_some(), &w);
+        println!("{l}");
+        if let Some(n) = n { println!("{n}"); }
         return;
     }
-    // FIRST START: the wallet's download link copied this wallet's address (static/interface.js renderTrayApps)
-    let addr = nr::load_addr().or_else(|| {
-        let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
-        nr::valid(&a).then(|| { nr::save_addr(&a); a })
-    });
+    let own_id = register_app_id();
+    let addr = nr::load_addr().or_else(clipboard_addr);           // the wallet's download link copied it
     let event_loop = EventLoopBuilder::<Msg>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     let status = MenuItem::new(w.t("loading", &[]), false, None);
-    let allow = MenuItem::new(w.t("allow", &[]), false, None);
-    let open_w = MenuItem::new(w.t("openWallet", &[]), true, None);
-    let paste = MenuItem::new(w.t("paste", &[]), true, None);
+    let next = MenuItem::new("", false, None);
+    let allow = MenuItem::new(w.t("allow", &[]), true, None);
     let launcher = auto_launch::AutoLaunchBuilder::new().set_app_name("NADO").set_app_path(
         &std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default()).build().ok();
     // STARTS WITH THE COMPUTER BY DEFAULT (CLAUDE.md §9): a renewer that is not running renews nothing. One tick undoes it.
@@ -108,19 +141,21 @@ fn main() {
         launcher.as_ref().and_then(|l| l.is_enabled().ok()).unwrap_or(false), None);
     let quit = MenuItem::new(w.t("quit", &[]), true, None);
     let menu = Menu::new();
-    let _ = menu.append_items(&[&status, &allow, &PredefinedMenuItem::separator(), &open_w, &paste, &autostart,
-                                &PredefinedMenuItem::separator(), &quit]);
+    let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &quit]);
+    let (mut has_next, mut has_allow) = (false, false);
     let mut tray = None;
 
-    // the renewer runs on its own thread; the UI thread only draws
+    // the renewer runs on its own thread; the UI thread only draws. It looks every 10 s until it is allowed, then every minute.
     let (tx_addr, rx_addr) = mpsc::channel::<Option<String>>();
     {
         let mut a = addr.clone();
         let mut r = nr::Renewer::new(nr::tx::Keys::from_seed_hex(&nr::tx::hex(&keys.seed)).expect("key"));
         thread::spawn(move || loop {
+            if a.is_none() { a = nr::load_addr(); }
             let v = a.as_ref().and_then(|x| r.tick(x));
+            let wait = if matches!(v.as_ref().map(|v| &v.kind), Some(Kind::Auto)) { POLL } else { POLL_WAITING };
             let _ = proxy.send_event(Msg::Tick(v, r.chain_id.clone()));
-            let until = Instant::now() + POLL;
+            let until = Instant::now() + wait;
             while Instant::now() < until {
                 if let Ok(n) = rx_addr.recv_timeout(Duration::from_millis(500)) { a = n; break; }
             }
@@ -134,44 +169,49 @@ fn main() {
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         if let tao::event::Event::NewEvents(tao::event::StartCause::Init) = event {
-            tray = TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("NADO").with_icon(drop_icon(true)).build().ok();
+            tray = TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("NADO").with_icon(tray_icon(false)).build().ok();
         }
         if let tao::event::Event::UserEvent(Msg::Tick(v, cid)) = &event {
             if cid.is_some() { chain_id = cid.clone(); }
-            let l = line(v, cur_addr.is_some(), &w);
+            if cur_addr.is_none() {                                  // no address yet: the clipboard, quietly, every look
+                if let Some(a) = clipboard_addr() { cur_addr = Some(a.clone()); let _ = tx_addr.send(Some(a)); }
+            }
+            let (l, n) = lines(v, cur_addr.is_some(), &w);
             status.set_text(&l);
-            let live = v.as_ref().and_then(|v| v.secs).map(|s| s > 0).unwrap_or(false);
-            if let Some(t) = &tray { let _ = t.set_tooltip(Some(format!("NADO · {l}"))); let _ = t.set_icon(Some(drop_icon(live))); }
+            match &n { Some(t) => { next.set_text(t); if !has_next { let _ = menu.insert(&next, 1); has_next = true; } }
+                       None => if has_next { let _ = menu.remove(&next); has_next = false; } }
             let k = v.as_ref().map(|v| v.kind.clone());
-            allow.set_enabled(k == Some(Kind::NotAllowed));
+            let auto = k == Some(Kind::Auto);
+            // the one link to the wallet, and only until it is allowed
+            let want_allow = k == Some(Kind::NotAllowed);
+            if want_allow != has_allow {
+                if want_allow { let _ = menu.insert(&allow, 1); } else { let _ = menu.remove(&allow); }
+                has_allow = want_allow;
+            }
+            if let Some(t) = &tray { let _ = t.set_tooltip(Some(format!("NADO · {l}"))); let _ = t.set_icon(Some(tray_icon(auto))); }
             // THE ONE-TIME ALLOW OPENS BY ITSELF on first start — nobody should have to find a menu item to be renewed
-            if k == Some(Kind::NotAllowed) && !offered {
+            if want_allow && !offered {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) {
                     if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); offered = true; let _ = fs::write(nr::dir().join("offered"), "1"); }
                 }
             }
-            if k == Some(Kind::Auto) && !was_auto { notify(&w.t("autoT", &[]), &w.t("autoB", &[])); }
-            was_auto = k == Some(Kind::Auto);
-            if let Some(v) = v { if v.renewed { if let Some(s) = v.secs { notify(&w.t("renewedT", &[]), &w.t("renewedB", &[("t", human(s, &w))])); } } }
+            if auto && !was_auto {                                    // the moment Allow lands (or on start, once allowed)
+                notify(&w.t("autoT", &[]), &n.clone().map(|t| format!("{} {}", w.t("autoB", &[]), t)).unwrap_or_else(|| w.t("autoB", &[])), own_id);
+            }
+            was_auto = auto;
+            if let Some(v) = v { if v.renewed { if let Some(s) = v.secs { notify(&w.t("renewedT", &[]), &w.t("renewedB", &[("t", human(s, &w))]), own_id); } } }
             // a reminder only where this computer cannot renew by itself (a Hello binding, a phone's identity)
             match v.as_ref().map(|v| (&v.kind, v.secs)) {
                 Some((Kind::Hello | Kind::Phone | Kind::Other, Some(s))) if s > 0 && s <= WARN_SECS && !warned => {
-                    warned = true; notify(&w.t("soonT", &[]), &w.t("soonB", &[("t", human(s, &w))]));
+                    warned = true; notify(&w.t("soonT", &[]), &w.t("soonB", &[("t", human(s, &w))]), own_id);
                 }
                 Some((_, Some(s))) if s > WARN_SECS => warned = false,
                 _ => {}
             }
         }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
-            if ev.id == open_w.id() { let _ = open::that(nr::WALLET); }
-            else if ev.id == allow.id() {
+            if ev.id == allow.id() {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); } }
-            } else if ev.id == paste.id() {
-                let got = arboard::Clipboard::new().ok().and_then(|mut c| c.get_text().ok()).map(|s| s.trim().to_string());
-                match got.filter(|a| nr::valid(a)) {
-                    Some(a) => { nr::save_addr(&a); cur_addr = Some(a.clone()); offered = false; let _ = tx_addr.send(Some(a)); status.set_text(&w.t("loading", &[])); }
-                    None => notify(&w.t("pasteT", &[]), &w.t("pasteB", &[])),
-                }
             } else if ev.id == autostart.id() {
                 if let Some(l) = &launcher { let _ = if autostart.is_checked() { l.enable() } else { l.disable() }; }
             } else if ev.id == quit.id() { *flow = ControlFlow::Exit; }
@@ -182,6 +222,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
+    fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, renewed: false, refused: None, next }) }
     #[test]
     fn every_language_has_every_word() {
         let all: Value = serde_json::from_str(I18N).unwrap();
@@ -191,12 +233,29 @@ mod tests {
         }
     }
     #[test]
-    fn every_state_has_its_line() {
-        let w = Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null);
-        let v = |kind, secs| Some(View { secs, kind, renewed: false, refused: None });
-        assert_eq!(line(&v(Kind::Auto, Some(86400 * 6 + 3600 * 21)), true, &w), "Collecting · 6d 21h left · renews by itself");
-        assert!(line(&v(Kind::NotAllowed, Some(1)), true, &w).contains("allow it in the wallet"));
-        assert!(line(&v(Kind::Hello, Some(1)), true, &w).contains("Windows Hello"));
-        assert!(line(&None, false, &w).contains("Copy your address"));
+    fn it_says_what_it_does_and_when_it_next_renews() {
+        let w = en();
+        let (l, n) = lines(&view(Kind::Auto, Some(86400 * 6 + 3600 * 21), Some(1301 * 360)), true, &w);
+        assert_eq!(l, "Collecting · 6d 21h left · renews by itself");
+        assert_eq!(n.as_deref(), Some("Next renewal in about 5d 10h"));
+        assert!(lines(&view(Kind::NotAllowed, Some(1), None), true, &w).0.contains("allow it in the wallet"));
+        assert!(lines(&view(Kind::AllowPending(672480), Some(1), None), true, &w).0.contains("672480"));
+        assert!(lines(&view(Kind::Hello, Some(1), None), true, &w).0.contains("Windows Hello"));
+    }
+    #[test]
+    fn no_menu_item_asks_to_paste_or_opens_the_wallet() {
+        let src = include_str!("main.rs");
+        let code = &src[..src.find("#[cfg(test)]").unwrap()];
+        for gone in ["w.t(\"paste\"", "w.t(\"openWallet\"", "nr::WALLET"] { assert!(!code.contains(gone), "{gone}"); }
+    }
+    #[test]
+    fn the_icon_is_teal_only_while_it_renews_by_itself() {
+        let teal = |i: &[u8]| i[0] == 0x00 && i[1] == 0xc9 && i[2] == 0xa7;
+        let a = drop_rgba(32);
+        let centre = ((22 * 32 + 16) * 4) as usize;                   // below the eyes, inside the drop
+        assert!(teal(&a[centre..centre + 3]));
+        let mut g = drop_rgba(32);
+        for p in g.chunks_mut(4) { if p[3] != 0 && p[1] >= 0x60 { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; } }
+        assert!(!teal(&g[centre..centre + 3]));
     }
 }

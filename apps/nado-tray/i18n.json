@@ -5,7 +5,7 @@
   "paste": "Use the address I copied",
   "autostart": "Start with this computer",
   "quit": "Quit",
-  "noAddr": "Copy your address in the wallet, then choose “Use the address I copied”",
+  "noAddr": "Copy your address in the wallet — it is picked up from the clipboard by itself",
   "offline": "The network is out of reach — retrying",
   "paused": "Ready to collect — open the wallet to start",
   "left": "Collecting · {t} left",
@@ -29,7 +29,9 @@
   "autoT": "Renewing by itself",
   "autoB": "This computer now renews your lease before it ends — nothing to tap, wallet open or not.",
   "renewedT": "Lease renewed",
-  "renewedB": "Collecting for another {t}."
+  "renewedB": "Collecting for another {t}.",
+  "next": "Next renewal in about {t}",
+  "allowPending": "Allowed — it starts renewing from block {b}"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -37,7 +39,7 @@
   "paste": "Použít zkopírovanou adresu",
   "autostart": "Spouštět s počítačem",
   "quit": "Ukončit",
-  "noAddr": "Zkopírujte adresu v peněžence a zvolte „Použít zkopírovanou adresu“",
+  "noAddr": "Zkopírujte adresu v peněžence — převezme se ze schránky sama",
   "offline": "Síť je mimo dosah — zkouším znovu",
   "paused": "Připraveno ke sbírání — otevřete peněženku",
   "left": "Sbírá se · zbývá {t}",
@@ -61,7 +63,9 @@
   "autoT": "Obnovuje se samo",
   "autoB": "Tento počítač teď obnoví váš pronájem před koncem — nic neklepete, peněženka otevřená či ne.",
   "renewedT": "Pronájem obnoven",
-  "renewedB": "Sbírá se dalších {t}."
+  "renewedB": "Sbírá se dalších {t}.",
+  "next": "Další obnova zhruba za {t}",
+  "allowPending": "Povoleno — obnovovat začne od bloku {b}"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -69,7 +73,7 @@
   "paste": "Usar la dirección que copié",
   "autostart": "Iniciar con este equipo",
   "quit": "Salir",
-  "noAddr": "Copia tu dirección en la cartera y elige «Usar la dirección que copié»",
+  "noAddr": "Copia tu dirección en la cartera: se toma del portapapeles sola",
   "offline": "La red no responde: reintentando",
   "paused": "Listo para recolectar: abre la cartera para empezar",
   "left": "Recolectando · quedan {t}",
@@ -93,7 +97,9 @@
   "autoT": "Se renueva solo",
   "autoB": "Este equipo ahora renueva tu permiso antes de que acabe: nada que tocar, con la cartera abierta o no.",
   "renewedT": "Permiso renovado",
-  "renewedB": "Recolectando {t} más."
+  "renewedB": "Recolectando {t} más.",
+  "next": "Próxima renovación en unos {t}",
+  "allowPending": "Permitido: empieza a renovar desde el bloque {b}"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -101,7 +107,7 @@
   "paste": "Usar o endereço que copiei",
   "autostart": "Iniciar com este computador",
   "quit": "Sair",
-  "noAddr": "Copie seu endereço na carteira e escolha “Usar o endereço que copiei”",
+  "noAddr": "Copie seu endereço na carteira — ele é lido da área de transferência sozinho",
   "offline": "A rede está fora de alcance — tentando de novo",
   "paused": "Pronto para coletar — abra a carteira para começar",
   "left": "Coletando · restam {t}",
@@ -125,7 +131,9 @@
   "autoT": "Renova sozinho",
   "autoB": "Este computador agora renova sua permissão antes do fim — nada para tocar, com a carteira aberta ou não.",
   "renewedT": "Permissão renovada",
-  "renewedB": "Coletando por mais {t}."
+  "renewedB": "Coletando por mais {t}.",
+  "next": "Próxima renovação em cerca de {t}",
+  "allowPending": "Permitido — começa a renovar a partir do bloco {b}"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -133,7 +141,7 @@
   "paste": "Utiliser l’adresse copiée",
   "autostart": "Démarrer avec cet ordinateur",
   "quit": "Quitter",
-  "noAddr": "Copiez votre adresse dans le portefeuille, puis choisissez « Utiliser l’adresse copiée »",
+  "noAddr": "Copiez votre adresse dans le portefeuille — elle est reprise du presse-papiers toute seule",
   "offline": "Le réseau est injoignable — nouvelle tentative",
   "paused": "Prêt à collecter — ouvrez le portefeuille pour commencer",
   "left": "Collecte en cours · {t} restant",
@@ -157,7 +165,9 @@
   "autoT": "Se renouvelle tout seul",
   "autoB": "Cet ordinateur renouvelle désormais votre bail avant sa fin — rien à toucher, portefeuille ouvert ou non.",
   "renewedT": "Bail renouvelé",
-  "renewedB": "Collecte pour encore {t}."
+  "renewedB": "Collecte pour encore {t}.",
+  "next": "Prochain renouvellement dans environ {t}",
+  "allowPending": "Autorisé — il commence à renouveler au bloc {b}"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -165,7 +175,7 @@
   "paste": "Kopierte Adresse verwenden",
   "autostart": "Mit diesem Computer starten",
   "quit": "Beenden",
-  "noAddr": "Kopiere deine Adresse im Wallet und wähle „Kopierte Adresse verwenden“",
+  "noAddr": "Kopiere deine Adresse im Wallet — sie wird von selbst aus der Zwischenablage übernommen",
   "offline": "Netzwerk nicht erreichbar — neuer Versuch",
   "paused": "Bereit zum Sammeln — öffne das Wallet",
   "left": "Sammelt · noch {t}",
@@ -189,7 +199,9 @@
   "autoT": "Verlängert sich selbst",
   "autoB": "Dieser Computer verlängert deine Lease jetzt vor Ablauf — nichts zu tippen, Wallet offen oder nicht.",
   "renewedT": "Lease verlängert",
-  "renewedB": "Sammelt für weitere {t}."
+  "renewedB": "Sammelt für weitere {t}.",
+  "next": "Nächste Verlängerung in etwa {t}",
+  "allowPending": "Erlaubt — es verlängert ab Block {b}"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -197,7 +209,7 @@
   "paste": "Usa l’indirizzo copiato",
   "autostart": "Avvia con questo computer",
   "quit": "Esci",
-  "noAddr": "Copia il tuo indirizzo nel portafoglio, poi scegli «Usa l’indirizzo copiato»",
+  "noAddr": "Copia il tuo indirizzo nel portafoglio: viene preso dagli appunti da solo",
   "offline": "La rete non risponde: riprovo",
   "paused": "Pronto a raccogliere: apri il portafoglio per iniziare",
   "left": "In raccolta · mancano {t}",
@@ -221,7 +233,9 @@
   "autoT": "Si rinnova da solo",
   "autoB": "Questo computer ora rinnova la tua concessione prima che finisca: niente da toccare, portafoglio aperto o no.",
   "renewedT": "Concessione rinnovata",
-  "renewedB": "In raccolta per altri {t}."
+  "renewedB": "In raccolta per altri {t}.",
+  "next": "Prossimo rinnovo tra circa {t}",
+  "allowPending": "Consentito: inizia a rinnovare dal blocco {b}"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -229,7 +243,7 @@
   "paste": "Взять скопированный адрес",
   "autostart": "Запускать вместе с компьютером",
   "quit": "Выйти",
-  "noAddr": "Скопируйте адрес в кошельке и выберите «Взять скопированный адрес»",
+  "noAddr": "Скопируйте адрес в кошельке — он сам возьмётся из буфера обмена",
   "offline": "Сеть недоступна — пробуем снова",
   "paused": "Готово к сбору — откройте кошелёк",
   "left": "Идёт сбор · осталось {t}",
@@ -253,7 +267,9 @@
   "autoT": "Продлевается само",
   "autoB": "Теперь этот компьютер продлевает аренду до её конца — ничего нажимать не нужно, кошелёк может быть закрыт.",
   "renewedT": "Аренда продлена",
-  "renewedB": "Сбор ещё на {t}."
+  "renewedB": "Сбор ещё на {t}.",
+  "next": "Следующее продление примерно через {t}",
+  "allowPending": "Разрешено — продление начнётся с блока {b}"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -261,7 +277,7 @@
   "paste": "使用我复制的地址",
   "autostart": "开机时启动",
   "quit": "退出",
-  "noAddr": "在钱包中复制你的地址，然后选择“使用我复制的地址”",
+  "noAddr": "在钱包中复制你的地址——会自动从剪贴板读取",
   "offline": "网络暂时无法访问——正在重试",
   "paused": "准备好收集——打开钱包开始",
   "left": "正在收集 · 剩余 {t}",
@@ -285,7 +301,9 @@
   "autoT": "已开启自动续期",
   "autoB": "这台电脑会在租约结束前为你续期——无需点击，钱包开不开都行。",
   "renewedT": "租约已续期",
-  "renewedB": "继续收集 {t}。"
+  "renewedB": "继续收集 {t}。",
+  "next": "约 {t} 后下次续期",
+  "allowPending": "已允许——从区块 {b} 起开始续期"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -293,7 +311,7 @@
   "paste": "コピーしたアドレスを使う",
   "autostart": "このコンピューターと一緒に起動",
   "quit": "終了",
-  "noAddr": "ウォレットでアドレスをコピーし、「コピーしたアドレスを使う」を選んでください",
+  "noAddr": "ウォレットでアドレスをコピーしてください — クリップボードから自動で読み取ります",
   "offline": "ネットワークに接続できません — 再試行中",
   "paused": "収集の準備ができました — ウォレットを開いて開始",
   "left": "収集中 · 残り {t}",
@@ -317,7 +335,9 @@
   "autoT": "自動で更新します",
   "autoB": "このコンピューターがリース終了前に更新します — タップ不要、ウォレットが閉じていても大丈夫。",
   "renewedT": "リースを更新しました",
-  "renewedB": "さらに {t} 収集します。"
+  "renewedB": "さらに {t} 収集します。",
+  "next": "次の更新まで約 {t}",
+  "allowPending": "許可済み — ブロック {b} から更新を始めます"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -325,7 +345,7 @@
   "paste": "복사한 주소 사용",
   "autostart": "컴퓨터와 함께 시작",
   "quit": "종료",
-  "noAddr": "지갑에서 주소를 복사한 뒤 \"복사한 주소 사용\"을 고르세요",
+  "noAddr": "지갑에서 주소를 복사하세요 — 클립보드에서 알아서 가져와요",
   "offline": "네트워크에 연결할 수 없어요 — 다시 시도 중",
   "paused": "수집 준비 완료 — 지갑을 열어 시작하세요",
   "left": "수집 중 · {t} 남음",
@@ -349,7 +369,9 @@
   "autoT": "알아서 갱신해요",
   "autoB": "이제 이 컴퓨터가 임대가 끝나기 전에 갱신해요 — 누를 것도 없고, 지갑이 닫혀 있어도 돼요.",
   "renewedT": "임대 갱신 완료",
-  "renewedB": "{t} 더 수집해요."
+  "renewedB": "{t} 더 수집해요.",
+  "next": "다음 갱신까지 약 {t}",
+  "allowPending": "허용됨 — 블록 {b}부터 갱신을 시작해요"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -357,7 +379,7 @@
   "paste": "استخدم العنوان الذي نسخته",
   "autostart": "التشغيل مع هذا الحاسوب",
   "quit": "إنهاء",
-  "noAddr": "انسخ عنوانك في المحفظة ثم اختر «استخدم العنوان الذي نسخته»",
+  "noAddr": "انسخ عنوانك في المحفظة — يُلتقط من الحافظة تلقائيًا",
   "offline": "الشبكة بعيدة المنال — نعيد المحاولة",
   "paused": "جاهز للجمع — افتح المحفظة للبدء",
   "left": "يجمع · متبقٍّ {t}",
@@ -381,7 +403,9 @@
   "autoT": "يتجدد تلقائيًا",
   "autoB": "يجدد هذا الحاسوب الآن تصريحك قبل انتهائه — لا شيء لتضغطه، والمحفظة مفتوحة أو مغلقة.",
   "renewedT": "تم تجديد التصريح",
-  "renewedB": "يجمع لمدة {t} أخرى."
+  "renewedB": "يجمع لمدة {t} أخرى.",
+  "next": "التجديد التالي بعد نحو {t}",
+  "allowPending": "تم السماح — يبدأ التجديد من الكتلة {b}"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -389,7 +413,7 @@
   "paste": "कॉपी किया पता इस्तेमाल करें",
   "autostart": "इस कंप्यूटर के साथ शुरू करें",
   "quit": "बंद करें",
-  "noAddr": "वॉलेट में अपना पता कॉपी करें, फिर “कॉपी किया पता इस्तेमाल करें” चुनें",
+  "noAddr": "वॉलेट में अपना पता कॉपी करें — यह क्लिपबोर्ड से अपने आप ले लिया जाएगा",
   "offline": "नेटवर्क तक पहुँच नहीं — फिर कोशिश कर रहे हैं",
   "paused": "इकट्ठा करने के लिए तैयार — शुरू करने को वॉलेट खोलें",
   "left": "इकट्ठा हो रहा है · {t} बाकी",
@@ -413,7 +437,9 @@
   "autoT": "अपने आप नवीनीकरण",
   "autoB": "यह कंप्यूटर अब लीज़ खत्म होने से पहले उसका नवीनीकरण करता है — कुछ दबाना नहीं, वॉलेट खुला हो या नहीं।",
   "renewedT": "लीज़ नवीनीकृत",
-  "renewedB": "अगले {t} तक इकट्ठा होगा।"
+  "renewedB": "अगले {t} तक इकट्ठा होगा।",
+  "next": "अगला नवीनीकरण लगभग {t} में",
+  "allowPending": "अनुमति मिली — ब्लॉक {b} से नवीनीकरण शुरू करेगा"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -421,7 +447,7 @@
   "paste": "Kopyaladığım adresi kullan",
   "autostart": "Bu bilgisayarla başlat",
   "quit": "Çıkış",
-  "noAddr": "Cüzdanda adresini kopyala, sonra “Kopyaladığım adresi kullan”ı seç",
+  "noAddr": "Cüzdanda adresini kopyala — panodan kendiliğinden alınır",
   "offline": "Ağa ulaşılamıyor — yeniden deneniyor",
   "paused": "Toplamaya hazır — başlamak için cüzdanı aç",
   "left": "Toplanıyor · {t} kaldı",
@@ -445,7 +471,9 @@
   "autoT": "Kendiliğinden yenileniyor",
   "autoB": "Bu bilgisayar artık kiranı bitmeden yeniliyor — dokunacak bir şey yok, cüzdan açık ya da kapalı.",
   "renewedT": "Kira yenilendi",
-  "renewedB": "{t} daha toplanacak."
+  "renewedB": "{t} daha toplanacak.",
+  "next": "Sonraki yenileme yaklaşık {t} sonra",
+  "allowPending": "İzin verildi — {b}. bloktan itibaren yenilemeye başlar"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -453,7 +481,7 @@
   "paste": "Pakai alamat yang kusalin",
   "autostart": "Mulai bersama komputer ini",
   "quit": "Keluar",
-  "noAddr": "Salin alamatmu di dompet, lalu pilih “Pakai alamat yang kusalin”",
+  "noAddr": "Salin alamatmu di dompet — diambil dari papan klip dengan sendirinya",
   "offline": "Jaringan tak terjangkau — mencoba lagi",
   "paused": "Siap mengumpulkan — buka dompet untuk mulai",
   "left": "Mengumpulkan · sisa {t}",
@@ -477,7 +505,9 @@
   "autoT": "Diperpanjang otomatis",
   "autoB": "Komputer ini kini memperpanjang sewamu sebelum habis — tak perlu mengetuk, dompet terbuka atau tidak.",
   "renewedT": "Sewa diperpanjang",
-  "renewedB": "Mengumpulkan {t} lagi."
+  "renewedB": "Mengumpulkan {t} lagi.",
+  "next": "Perpanjangan berikutnya sekitar {t} lagi",
+  "allowPending": "Diizinkan — mulai memperpanjang dari blok {b}"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -485,7 +515,7 @@
   "paste": "Dùng địa chỉ tôi đã sao chép",
   "autostart": "Khởi động cùng máy tính",
   "quit": "Thoát",
-  "noAddr": "Sao chép địa chỉ trong ví, rồi chọn “Dùng địa chỉ tôi đã sao chép”",
+  "noAddr": "Sao chép địa chỉ trong ví — nó được tự lấy từ bộ nhớ tạm",
   "offline": "Không kết nối được mạng — đang thử lại",
   "paused": "Sẵn sàng thu — mở ví để bắt đầu",
   "left": "Đang thu · còn {t}",
@@ -509,7 +539,9 @@
   "autoT": "Tự gia hạn",
   "autoB": "Máy tính này giờ gia hạn trước khi hết hạn — không cần chạm, ví mở hay đóng đều được.",
   "renewedT": "Đã gia hạn",
-  "renewedB": "Thu thêm {t}."
+  "renewedB": "Thu thêm {t}.",
+  "next": "Lần gia hạn tới sau khoảng {t}",
+  "allowPending": "Đã cho phép — bắt đầu gia hạn từ khối {b}"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -517,7 +549,7 @@
   "paste": "Użyj skopiowanego adresu",
   "autostart": "Uruchamiaj z tym komputerem",
   "quit": "Zakończ",
-  "noAddr": "Skopiuj adres w portfelu, potem wybierz „Użyj skopiowanego adresu”",
+  "noAddr": "Skopiuj adres w portfelu — zostanie pobrany ze schowka sam",
   "offline": "Sieć poza zasięgiem — ponawiamy",
   "paused": "Gotowe do zbierania — otwórz portfel",
   "left": "Zbieranie · zostało {t}",
@@ -541,6 +573,8 @@
   "autoT": "Odnawia się samo",
   "autoB": "Ten komputer odnawia teraz dzierżawę przed jej końcem — nic nie trzeba klikać, portfel otwarty czy nie.",
   "renewedT": "Dzierżawa odnowiona",
-  "renewedB": "Zbieranie przez kolejne {t}."
+  "renewedB": "Zbieranie przez kolejne {t}.",
+  "next": "Następne odnowienie za około {t}",
+  "allowPending": "Zezwolono — zacznie odnawiać od bloku {b}"
  }
 }

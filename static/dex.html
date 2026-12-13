@@ -627,7 +627,9 @@
     #marketsCard .mt-table{width:100%;table-layout:auto}
     #marketsCard .mt-table td.c-name{position:static;background:none;white-space:normal;display:flex;align-items:center;gap:0;font-size:14.5px}
     #marketsCard .mt-table td.c-name .tok{width:32px;height:32px}
-    #marketsCard .mt-table :is(th,td).c-h24{width:64px}
+    #marketsCard .mt-table :is(th,td).c-h24{width:64px;display:table-cell!important}   /* over the old board's nth-child(n+4) rule */
+    #marketsCard .mt-table td.c-price .small{display:none}     /* the dollar price alone, as theirs: the NADO line pushed 1D off a 390-px screen */
+    #marketsCard .mtwrap{overflow-x:visible}
     #marketsCard .mt-table td.c-name .venue{display:none}
     #marketsCard .mt-table thead th.c-name{border-radius:14px 0 0 14px}
     #marketsCard .mt-table thead th.c-h24{border-radius:0 14px 14px 0}

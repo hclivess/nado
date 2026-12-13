@@ -80,6 +80,8 @@ pub enum Kind {
     Auto,
     /// bound for life, but the wallet has not installed this renewer's key yet: one Allow in the wallet
     NotAllowed,
+    /// allowed, but the change is still pending (a protected account's hot key alone waits a day): live at block `0`
+    AllowPending(i64),
     /// a Windows Hello binding: renews with a Hello confirmation until the TPM helper enrols the chip (then Auto)
     Hello,
     /// a phone's binding: a fresh statement from the phone at each renewal
@@ -88,7 +90,7 @@ pub enum Kind {
     Other,
 }
 #[derive(Clone, Debug, PartialEq)]
-pub struct View { pub secs: Option<i64>, pub kind: Kind, pub renewed: bool, pub refused: Option<String> }
+pub struct View { pub secs: Option<i64>, pub kind: Kind, pub renewed: bool, pub refused: Option<String>, pub next: Option<i64> }
 
 /// Time left, exactly as the wallet computes it: (reg_epoch + lease_epochs - epoch) * EPOCH_LENGTH(60) * block_time.
 /// None when the identity is not present.
@@ -129,6 +131,15 @@ pub fn kind(acc: &Value, cfg: &Option<Value>, pk: &str) -> Kind {
         return if allowed(cfg, pk) { Kind::Auto } else { Kind::NotAllowed };
     }
     match db["cls"].as_str().unwrap_or("") { "tpm" => Kind::Hello, "android-key" => Kind::Phone, _ => Kind::Other }
+}
+/// Seconds until the next renewal is due (the 80 % point), 0 when it is due now; None when the identity is not present.
+pub fn next_secs(acc: &Value, ms: &Value) -> Option<i64> {
+    let reg = acc["reg_epoch"].as_i64().filter(|r| *r >= 0)?;
+    let epoch = ms["epoch"].as_i64()?;
+    if !ms["registered_present"].as_bool().unwrap_or(false) { return None; }
+    let lease = acc["devbind"]["lease_epochs"].as_i64().filter(|n| *n > 0).unwrap_or(360);
+    let bt = ms["block_time"].as_i64().filter(|n| *n > 0).unwrap_or(6);
+    Some(((reg + lease * 8 / 10 - epoch) * 60 * bt).max(0))
 }
 /// Due: past 80 % of the lease (the wallet's own trigger, maybeRenewLease), or already lapsed.
 pub fn due(acc: &Value, ms: &Value) -> bool {
@@ -180,7 +191,12 @@ impl Renewer {
         let acc = get(&format!("/get_account?address={addr}"))?;
         let ms = get(&format!("/mining_status?address={addr}"))?;
         let cfg = effective_cfg(&acc, tip);
-        let k = kind(&acc, &cfg, &self.keys.public_key);
+        let mut k = kind(&acc, &cfg, &self.keys.public_key);
+        if k == Kind::NotAllowed {                                  // allowed, but still pending: say when it goes live
+            if let Some(p) = acc.get("auth_pending").filter(|p| p.is_object()) {
+                if allowed(&Some(p["cfg"].clone()), &self.keys.public_key) { k = Kind::AllowPending(p["eff"].as_i64().unwrap_or(0)); }
+            }
+        }
         let reg = acc["reg_epoch"].as_i64().unwrap_or(-1);
         let (mut renewed, mut refused) = (false, None);
         if let Some((target, at_reg)) = self.pending {             // landed, or missed its block (then tries again)
@@ -193,7 +209,7 @@ impl Renewer {
                 Err(e) => { refused = Some(e); self.retry_at = Some(Instant::now() + Duration::from_secs(RETRY_SECS)); }
             }
         }
-        Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused })
+        Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused, next: next_secs(&acc, &ms) })
     }
 }
 
@@ -224,6 +240,14 @@ mod tests {
         let acc = json!({"auth": {"v": 1}, "auth_pending": {"eff": 100, "cfg": {"v": 2}}});
         assert_eq!(effective_cfg(&acc, 99).unwrap()["v"], 1);
         assert_eq!(effective_cfg(&acc, 100).unwrap()["v"], 2);
+    }
+    #[test]
+    fn the_next_renewal_is_at_eighty_percent() {
+        // the trial account of 2026-12-13: reg 11142, a 1680-epoch lease, now 11185 -> due at 12486, 1301 epochs away
+        let acc = json!({"reg_epoch": 11142, "devbind": {"lease_epochs": 1680}});
+        assert_eq!(next_secs(&acc, &json!({"registered_present": true, "epoch": 11185, "block_time": 6})), Some(1301 * 360));
+        assert_eq!(next_secs(&acc, &json!({"registered_present": true, "epoch": 13000, "block_time": 6})), Some(0));
+        assert_eq!(next_secs(&acc, &json!({"registered_present": false, "epoch": 11185})), None);
     }
     #[test]
     fn due_at_eighty_percent_or_lapsed() {

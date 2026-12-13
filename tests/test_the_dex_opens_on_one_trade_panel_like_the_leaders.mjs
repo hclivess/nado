@@ -59,6 +59,8 @@ check("every cell is keyed by its column, so either set reads right and the phon
   /class="c-\$\{k\}/.test(js) && /:not\(\.c-name,\.c-price,\.c-h24\)\{display:none\}/.test(html));
 check("each row draws its last 24 h as a sparkline, rising or falling coloured", /function sparkSvg/.test(js) && /function spark24/.test(js) && /\.spark\.up\{color:var\(--accent2\)\}\.spark\.dn\{color:var\(--danger\)\}/.test(html));
 check("money is in dollars when NADO has a dollar price", /const moneyCell = \(v\) => \(v > 0 \? `<td>\$\{esc\(usdOrNado\(v\)\)\}/.test(js) && /usdFmt\(r\.price \* u\)/.test(js));
+check("...and the phone's list keeps its 1D column over the old board's nth-child(n+4) rule, the dollar price alone",
+  /:is\(th,td\)\.c-h24\{width:64px;display:table-cell!important\}/.test(html) && /td\.c-price \.small\{display:none\}/.test(html));
 check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html) && /\.card h2\{font:600 20px\/1\.3 var\(--sans\);text-transform:none/.test(html));
 
 const host = cut(sdk, "function host() {", "\n  }\n");
