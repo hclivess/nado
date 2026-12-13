@@ -31,7 +31,15 @@
   "renewedT": "Lease renewed",
   "renewedB": "Collecting for another {t}.",
   "next": "Next renewal in about {t}",
-  "allowPending": "Allowed — it starts renewing from block {b}"
+  "allowPending": "Allowed — it starts renewing from block {b}",
+  "chipBtn": "Prove this PC's chip",
+  "chipBusy": "Proving this PC's chip…",
+  "chipDoneLine": "Chip proven — confirm it once in the wallet",
+  "chipDoneT": "Chip proven",
+  "chipDoneB": "Open the wallet once to confirm it — no prompt. From then on this computer renews by itself.",
+  "chipConfirm": "Confirm in the wallet (one time)",
+  "chipFailT": "Could not prove the chip",
+  "unboundLine": "Not collecting yet — this PC's chip can start it"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -65,7 +73,15 @@
   "renewedT": "Pronájem obnoven",
   "renewedB": "Sbírá se dalších {t}.",
   "next": "Další obnova zhruba za {t}",
-  "allowPending": "Povoleno — obnovovat začne od bloku {b}"
+  "allowPending": "Povoleno — obnovovat začne od bloku {b}",
+  "chipBtn": "Prokázat čip tohoto PC",
+  "chipBusy": "Prokazuji čip tohoto PC…",
+  "chipDoneLine": "Čip prokázán — jednou ho potvrďte v peněžence",
+  "chipDoneT": "Čip prokázán",
+  "chipDoneB": "Jednou otevřete peněženku a potvrďte — bez výzvy. Od té doby se tento počítač obnovuje sám.",
+  "chipConfirm": "Potvrdit v peněžence (jednou)",
+  "chipFailT": "Čip se nepodařilo prokázat",
+  "unboundLine": "Zatím se nesbírá — čip tohoto PC to může spustit"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -99,7 +115,15 @@
   "renewedT": "Permiso renovado",
   "renewedB": "Recolectando {t} más.",
   "next": "Próxima renovación en unos {t}",
-  "allowPending": "Permitido: empieza a renovar desde el bloque {b}"
+  "allowPending": "Permitido: empieza a renovar desde el bloque {b}",
+  "chipBtn": "Demostrar el chip de este PC",
+  "chipBusy": "Demostrando el chip de este PC…",
+  "chipDoneLine": "Chip demostrado: confírmalo una vez en la cartera",
+  "chipDoneT": "Chip demostrado",
+  "chipDoneB": "Abre la cartera una vez para confirmarlo, sin avisos. Desde entonces este equipo se renueva solo.",
+  "chipConfirm": "Confirmar en la cartera (una vez)",
+  "chipFailT": "No se pudo demostrar el chip",
+  "unboundLine": "Aún no recolecta: el chip de este PC puede empezar"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -133,7 +157,15 @@
   "renewedT": "Permissão renovada",
   "renewedB": "Coletando por mais {t}.",
   "next": "Próxima renovação em cerca de {t}",
-  "allowPending": "Permitido — começa a renovar a partir do bloco {b}"
+  "allowPending": "Permitido — começa a renovar a partir do bloco {b}",
+  "chipBtn": "Provar o chip deste PC",
+  "chipBusy": "Provando o chip deste PC…",
+  "chipDoneLine": "Chip provado — confirme uma vez na carteira",
+  "chipDoneT": "Chip provado",
+  "chipDoneB": "Abra a carteira uma vez para confirmar — sem prompt. A partir daí este computador renova sozinho.",
+  "chipConfirm": "Confirmar na carteira (uma vez)",
+  "chipFailT": "Não foi possível provar o chip",
+  "unboundLine": "Ainda não coletando — o chip deste PC pode começar"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -167,7 +199,15 @@
   "renewedT": "Bail renouvelé",
   "renewedB": "Collecte pour encore {t}.",
   "next": "Prochain renouvellement dans environ {t}",
-  "allowPending": "Autorisé — il commence à renouveler au bloc {b}"
+  "allowPending": "Autorisé — il commence à renouveler au bloc {b}",
+  "chipBtn": "Prouver la puce de ce PC",
+  "chipBusy": "Preuve de la puce de ce PC…",
+  "chipDoneLine": "Puce prouvée — confirmez-la une fois dans le portefeuille",
+  "chipDoneT": "Puce prouvée",
+  "chipDoneB": "Ouvrez le portefeuille une fois pour confirmer — sans invite. Ensuite cet ordinateur se renouvelle tout seul.",
+  "chipConfirm": "Confirmer dans le portefeuille (une fois)",
+  "chipFailT": "Impossible de prouver la puce",
+  "unboundLine": "Pas encore de collecte — la puce de ce PC peut la lancer"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -201,7 +241,15 @@
   "renewedT": "Lease verlängert",
   "renewedB": "Sammelt für weitere {t}.",
   "next": "Nächste Verlängerung in etwa {t}",
-  "allowPending": "Erlaubt — es verlängert ab Block {b}"
+  "allowPending": "Erlaubt — es verlängert ab Block {b}",
+  "chipBtn": "Chip dieses PCs nachweisen",
+  "chipBusy": "Chip dieses PCs wird nachgewiesen…",
+  "chipDoneLine": "Chip nachgewiesen — einmal im Wallet bestätigen",
+  "chipDoneT": "Chip nachgewiesen",
+  "chipDoneB": "Öffne das Wallet einmal zum Bestätigen — ohne Abfrage. Danach verlängert dieser Computer von selbst.",
+  "chipConfirm": "Im Wallet bestätigen (einmalig)",
+  "chipFailT": "Chip konnte nicht nachgewiesen werden",
+  "unboundLine": "Sammelt noch nicht — der Chip dieses PCs kann starten"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -235,7 +283,15 @@
   "renewedT": "Concessione rinnovata",
   "renewedB": "In raccolta per altri {t}.",
   "next": "Prossimo rinnovo tra circa {t}",
-  "allowPending": "Consentito: inizia a rinnovare dal blocco {b}"
+  "allowPending": "Consentito: inizia a rinnovare dal blocco {b}",
+  "chipBtn": "Dimostra il chip di questo PC",
+  "chipBusy": "Dimostrazione del chip di questo PC…",
+  "chipDoneLine": "Chip dimostrato: confermalo una volta nel portafoglio",
+  "chipDoneT": "Chip dimostrato",
+  "chipDoneB": "Apri il portafoglio una volta per confermare, senza richieste. Da allora questo computer si rinnova da solo.",
+  "chipConfirm": "Conferma nel portafoglio (una volta)",
+  "chipFailT": "Impossibile dimostrare il chip",
+  "unboundLine": "Non raccoglie ancora: il chip di questo PC può iniziare"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -269,7 +325,15 @@
   "renewedT": "Аренда продлена",
   "renewedB": "Сбор ещё на {t}.",
   "next": "Следующее продление примерно через {t}",
-  "allowPending": "Разрешено — продление начнётся с блока {b}"
+  "allowPending": "Разрешено — продление начнётся с блока {b}",
+  "chipBtn": "Подтвердить чип этого ПК",
+  "chipBusy": "Подтверждаем чип этого ПК…",
+  "chipDoneLine": "Чип подтверждён — подтвердите один раз в кошельке",
+  "chipDoneT": "Чип подтверждён",
+  "chipDoneB": "Откройте кошелёк один раз, чтобы подтвердить, — без запросов. Дальше этот компьютер продлевает сам.",
+  "chipConfirm": "Подтвердить в кошельке (один раз)",
+  "chipFailT": "Не удалось подтвердить чип",
+  "unboundLine": "Сбор ещё не идёт — чип этого ПК может его начать"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -303,7 +367,15 @@
   "renewedT": "租约已续期",
   "renewedB": "继续收集 {t}。",
   "next": "约 {t} 后下次续期",
-  "allowPending": "已允许——从区块 {b} 起开始续期"
+  "allowPending": "已允许——从区块 {b} 起开始续期",
+  "chipBtn": "证明这台电脑的芯片",
+  "chipBusy": "正在证明这台电脑的芯片…",
+  "chipDoneLine": "芯片已证明——在钱包中确认一次",
+  "chipDoneT": "芯片已证明",
+  "chipDoneB": "打开钱包确认一次——无需额外操作。此后这台电脑会自动续期。",
+  "chipConfirm": "在钱包中确认（一次）",
+  "chipFailT": "无法证明芯片",
+  "unboundLine": "尚未收集——这台电脑的芯片可以开始"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -337,7 +409,15 @@
   "renewedT": "リースを更新しました",
   "renewedB": "さらに {t} 収集します。",
   "next": "次の更新まで約 {t}",
-  "allowPending": "許可済み — ブロック {b} から更新を始めます"
+  "allowPending": "許可済み — ブロック {b} から更新を始めます",
+  "chipBtn": "この PC のチップを証明",
+  "chipBusy": "この PC のチップを証明中…",
+  "chipDoneLine": "チップを証明しました — ウォレットで一度確認してください",
+  "chipDoneT": "チップを証明しました",
+  "chipDoneB": "ウォレットを一度開いて確認してください — 確認画面は出ません。以後このコンピューターが自動で更新します。",
+  "chipConfirm": "ウォレットで確認（1回）",
+  "chipFailT": "チップを証明できませんでした",
+  "unboundLine": "まだ収集していません — この PC のチップで始められます"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -371,7 +451,15 @@
   "renewedT": "임대 갱신 완료",
   "renewedB": "{t} 더 수집해요.",
   "next": "다음 갱신까지 약 {t}",
-  "allowPending": "허용됨 — 블록 {b}부터 갱신을 시작해요"
+  "allowPending": "허용됨 — 블록 {b}부터 갱신을 시작해요",
+  "chipBtn": "이 PC의 칩 증명하기",
+  "chipBusy": "이 PC의 칩을 증명하는 중…",
+  "chipDoneLine": "칩 증명 완료 — 지갑에서 한 번 확인하세요",
+  "chipDoneT": "칩 증명 완료",
+  "chipDoneB": "지갑을 한 번 열어 확인하세요 — 추가 확인창은 없어요. 그 뒤로 이 컴퓨터가 알아서 갱신해요.",
+  "chipConfirm": "지갑에서 확인 (한 번)",
+  "chipFailT": "칩을 증명하지 못했어요",
+  "unboundLine": "아직 수집하지 않아요 — 이 PC의 칩으로 시작할 수 있어요"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -405,7 +493,15 @@
   "renewedT": "تم تجديد التصريح",
   "renewedB": "يجمع لمدة {t} أخرى.",
   "next": "التجديد التالي بعد نحو {t}",
-  "allowPending": "تم السماح — يبدأ التجديد من الكتلة {b}"
+  "allowPending": "تم السماح — يبدأ التجديد من الكتلة {b}",
+  "chipBtn": "إثبات شريحة هذا الحاسوب",
+  "chipBusy": "جارٍ إثبات شريحة هذا الحاسوب…",
+  "chipDoneLine": "تم إثبات الشريحة — أكّدها مرة واحدة في المحفظة",
+  "chipDoneT": "تم إثبات الشريحة",
+  "chipDoneB": "افتح المحفظة مرة واحدة لتأكيدها — بلا مطالبة. بعدها يجدد هذا الحاسوب بنفسه.",
+  "chipConfirm": "التأكيد في المحفظة (مرة واحدة)",
+  "chipFailT": "تعذّر إثبات الشريحة",
+  "unboundLine": "لا يجمع بعد — يمكن لشريحة هذا الحاسوب أن تبدأ"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -439,7 +535,15 @@
   "renewedT": "लीज़ नवीनीकृत",
   "renewedB": "अगले {t} तक इकट्ठा होगा।",
   "next": "अगला नवीनीकरण लगभग {t} में",
-  "allowPending": "अनुमति मिली — ब्लॉक {b} से नवीनीकरण शुरू करेगा"
+  "allowPending": "अनुमति मिली — ब्लॉक {b} से नवीनीकरण शुरू करेगा",
+  "chipBtn": "इस पीसी की चिप प्रमाणित करें",
+  "chipBusy": "इस पीसी की चिप प्रमाणित हो रही है…",
+  "chipDoneLine": "चिप प्रमाणित — वॉलेट में एक बार पुष्टि करें",
+  "chipDoneT": "चिप प्रमाणित",
+  "chipDoneB": "पुष्टि के लिए वॉलेट एक बार खोलें — कोई संकेत नहीं। उसके बाद यह कंप्यूटर अपने आप नवीनीकरण करेगा।",
+  "chipConfirm": "वॉलेट में पुष्टि करें (एक बार)",
+  "chipFailT": "चिप प्रमाणित नहीं हो सकी",
+  "unboundLine": "अभी इकट्ठा नहीं हो रहा — इस पीसी की चिप शुरू कर सकती है"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -473,7 +577,15 @@
   "renewedT": "Kira yenilendi",
   "renewedB": "{t} daha toplanacak.",
   "next": "Sonraki yenileme yaklaşık {t} sonra",
-  "allowPending": "İzin verildi — {b}. bloktan itibaren yenilemeye başlar"
+  "allowPending": "İzin verildi — {b}. bloktan itibaren yenilemeye başlar",
+  "chipBtn": "Bu bilgisayarın çipini kanıtla",
+  "chipBusy": "Bu bilgisayarın çipi kanıtlanıyor…",
+  "chipDoneLine": "Çip kanıtlandı — cüzdanda bir kez onayla",
+  "chipDoneT": "Çip kanıtlandı",
+  "chipDoneB": "Onaylamak için cüzdanı bir kez aç — istem yok. Bundan sonra bu bilgisayar kendiliğinden yeniler.",
+  "chipConfirm": "Cüzdanda onayla (bir kez)",
+  "chipFailT": "Çip kanıtlanamadı",
+  "unboundLine": "Henüz toplamıyor — bu bilgisayarın çipi başlatabilir"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -507,7 +619,15 @@
   "renewedT": "Sewa diperpanjang",
   "renewedB": "Mengumpulkan {t} lagi.",
   "next": "Perpanjangan berikutnya sekitar {t} lagi",
-  "allowPending": "Diizinkan — mulai memperpanjang dari blok {b}"
+  "allowPending": "Diizinkan — mulai memperpanjang dari blok {b}",
+  "chipBtn": "Buktikan chip PC ini",
+  "chipBusy": "Sedang membuktikan chip PC ini…",
+  "chipDoneLine": "Chip terbukti — konfirmasi sekali di dompet",
+  "chipDoneT": "Chip terbukti",
+  "chipDoneB": "Buka dompet sekali untuk mengonfirmasi — tanpa prompt. Setelah itu komputer ini memperpanjang sendiri.",
+  "chipConfirm": "Konfirmasi di dompet (sekali)",
+  "chipFailT": "Chip tidak dapat dibuktikan",
+  "unboundLine": "Belum mengumpulkan — chip PC ini bisa memulainya"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -541,7 +661,15 @@
   "renewedT": "Đã gia hạn",
   "renewedB": "Thu thêm {t}.",
   "next": "Lần gia hạn tới sau khoảng {t}",
-  "allowPending": "Đã cho phép — bắt đầu gia hạn từ khối {b}"
+  "allowPending": "Đã cho phép — bắt đầu gia hạn từ khối {b}",
+  "chipBtn": "Chứng minh chip của máy này",
+  "chipBusy": "Đang chứng minh chip của máy này…",
+  "chipDoneLine": "Đã chứng minh chip — xác nhận một lần trong ví",
+  "chipDoneT": "Đã chứng minh chip",
+  "chipDoneB": "Mở ví một lần để xác nhận — không có hộp thoại. Từ đó máy này tự gia hạn.",
+  "chipConfirm": "Xác nhận trong ví (một lần)",
+  "chipFailT": "Không thể chứng minh chip",
+  "unboundLine": "Chưa thu — chip của máy này có thể bắt đầu"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -575,6 +703,14 @@
   "renewedT": "Dzierżawa odnowiona",
   "renewedB": "Zbieranie przez kolejne {t}.",
   "next": "Następne odnowienie za około {t}",
-  "allowPending": "Zezwolono — zacznie odnawiać od bloku {b}"
+  "allowPending": "Zezwolono — zacznie odnawiać od bloku {b}",
+  "chipBtn": "Potwierdź chip tego komputera",
+  "chipBusy": "Potwierdzanie chipu tego komputera…",
+  "chipDoneLine": "Chip potwierdzony — zatwierdź raz w portfelu",
+  "chipDoneT": "Chip potwierdzony",
+  "chipDoneB": "Otwórz portfel raz, by potwierdzić — bez monitu. Od tej pory ten komputer odnawia sam.",
+  "chipConfirm": "Potwierdź w portfelu (raz)",
+  "chipFailT": "Nie udało się potwierdzić chipu",
+  "unboundLine": "Jeszcze nie zbiera — chip tego komputera może zacząć"
  }
 }

@@ -33,7 +33,7 @@ check("the page's click wiring was found", /mktBuy/.test(wiring) && /otcSide/.te
 check("the market header's Buy / Sell are gone on a desktop and Launchy's sticky bottom bar on a phone",
   /\.bs-head\{display:none\}/.test(css) && /@media \(max-width:900px\)\{\s*\.bs-head\{display:flex;position:fixed;[^}]*bottom:0/.test(css));
 check("the trade panel opens on its controls: title hidden, every amount box carries its token pill and its dollar value",
-  /#swapCard>h2\{display:none\}/.test(css) && (html.match(/class="tokpill"/g) || []).length === 2 && /id="payUsd"/.test(html) && /id="getUsd"/.test(html));
+  /#swapCard>h2\{display:none\}/.test(css) && (cut(html, '<div class="card hidden" id="swapCard">', '<!-- the cross-chain order form').match(/class="tokpill"/g) || []).length === 2 && /id="payUsd"/.test(html) && /id="getUsd"/.test(html));
 check("the cross-chain order form sits beside the chart (in the trade row), not moved out by the card ordering",
   html.indexOf('id="otcPostCard"') > html.indexOf('id="tradeRow"') && html.indexOf('id="otcPostCard"') < html.indexOf("<!-- /traderow -->")
   && !/orderCards\(\[[^\]]*"otcPostCard"/.test(js));

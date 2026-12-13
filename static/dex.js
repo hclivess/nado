@@ -199,6 +199,10 @@ function setOtcSide(kind) {
   const tabs = $("otcSide");
   if (tabs) tabs.querySelectorAll("button[data-kind]").forEach((b) => {
     const on = b.dataset.kind === String(kind); b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+  // the boxes say which way the coins go: selling NADO you pay NADO and receive the coin, buying the other way round
+  const sell = String(kind) !== "2", nl = $("otcNadoLbl"), cl = $("otcCoinLbl");
+  if (nl) nl.textContent = sell ? LT("swPay", "You pay") : LT("swGet", "You receive");
+  if (cl) cl.textContent = sell ? LT("swGet", "You receive") : LT("swPay", "You pay");
   const pb = $("btnOtcPost");                           // the order's button says its side, in its colour
   if (pb && !pb.disabled) { const buy = String(kind) === "2";
     pb.textContent = buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order"); }   // brand colour; the toggle above carries the side
@@ -2788,11 +2792,15 @@ function renderChart(key, sym, unit) {
   const svg = $("mktChart"), empty = $("mktEmpty");
   const data = thinSeries(priceSeries(key));
   svg._cs = null;                                     // a line chart now: the candle tooltip stands down
-  svg.parentElement.classList.toggle("empty", data.length < 2);
-  if (data.length < 2) {
+  // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very
+  // stupid"): it says so in words, as Launchy's empty market does
+  const flat = data.length >= 2 && data.every((d) => Math.abs(d[1] - data[0][1]) <= Math.abs(data[0][1]) * 1e-9);
+  svg.parentElement.classList.toggle("empty", data.length < 2 || flat);
+  if (data.length < 2 || flat) {
     svg.innerHTML = "";
     empty.classList.remove("hidden");
-    empty.textContent = data.length ? LT("chOnePt", "One price point so far — the line draws once the pool ticks again.") : LT("chCollecting", "Collecting live prices — the chart fills in as this pool trades and time passes.");
+    empty.textContent = flat ? LT("chFlat", "No trade has moved the price yet — the chart draws from the first one.")
+      : data.length ? LT("chOnePt", "One price point so far — the line draws once the pool ticks again.") : LT("chCollecting", "Collecting live prices — the chart fills in as this pool trades and time passes.");
     _mktPts = []; return;
   }
   empty.classList.add("hidden");

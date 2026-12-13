@@ -312,6 +312,13 @@ try {
       assert(t.hrefs.includes("https://get.nadochain.com/static/" + f), "no link to " + f + ": " + JSON.stringify(t.hrefs));
   });
   // A RENEWER'S ONE-TIME ALLOW (#228, doc/renewal.md): the tray opens the wallet with #renew=<account>.<its key>.<its proof>
+  // the Wallet tab shows the Allow card to nobody who did not arrive with an offer — the tab switch un-hid every card of
+  // the tab, this one included, from 366dde1b until 2026-12-13
+  await scenario("without a renewer's offer the Allow card stays hidden on the Wallet tab, however often the tab is opened", async () => {
+    for (const t of ["send", "wallet", "settings", "wallet"]) { await evl(`(document.querySelector('[data-tabbtn="${t}"]') || {click(){}}).click()`); await sleep(300); }
+    const shown = await evl(`!document.getElementById("renewOffer").classList.contains("hidden")`);
+    assert(!shown, "the Allow card shows on the Wallet tab with no offer");
+  });
   await scenario("a renewer's offer opens the Allow card, scrubbed from the address bar; Allow waits for the gate, then is ready", async () => {
     const home = mkdtempSync(join(tmpdir(), "nado-earnui-"));
     const [pk, pop] = execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)})
@@ -323,17 +330,25 @@ app = generate_keydict(); print(app["public_key"]); print(renew_pop(${JSON.strin
     const look = () => evl(`({ shown: !document.getElementById("renewOffer").classList.contains("hidden"), hash: location.hash,
       title: document.getElementById("renewOfferTitle").textContent, note: document.getElementById("renewOfferNote").textContent,
       allow: !document.getElementById("btnRenewAllow").disabled })`);
+    PROTO = protocolJs(1 << 30, 2 ** 53);                   // BEFORE the gate (RENEW_KEY_HEIGHT is live on this chain now: set it ahead)
+    await send("Page.navigate", { url: "about:blank" }); await sleep(300);   // a FULL load each time: a fragment-only change is a same-page navigation
     await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop });
     let r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
     assert(r && /Let this computer renew for you/.test(r.title) && r.hash === "", "card: " + JSON.stringify(r));
+    if (r && r.allow) {   // say what the page was served, so a failure names its cause
+      r.served = await evl(`fetch("/protocol.js").then((x) => x.text()).then((t) => (t.match(/RENEW_KEY_HEIGHT[^;]*/) || [""])[0])`).catch((e) => String(e));
+      r.imported = await evl(`[...document.querySelectorAll("script[type=module]")].map((x) => x.src).join(" ")`).catch(() => "");
+    }
     assert(!r.allow && /Renewers join the network at block/.test(r.note), "before the gate Allow waits, naming the block: " + JSON.stringify(r));
     PROTO = protocolJs(1 << 30, 1);
+    await send("Page.navigate", { url: "about:blank" }); await sleep(300);   // a FULL load each time: a fragment-only change is a same-page navigation
     await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop });
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
     r = (await until(async () => { const x = await look().catch(() => null); return x && x.allow ? x : null; }, 30000)) || r;
     const dbg = await evl(`fetch("/protocol.js").then((x) => x.text()).then((t) => (t.match(/RENEW_KEY_HEIGHT[^,;\\n]*/) || [""])[0])`);
     assert(r && r.allow && r.note === "", "after the gate Allow is ready: " + JSON.stringify(r) + " served: " + dbg);
-    await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop.slice(0, -4) + "0000" });
+    await send("Page.navigate", { url: "about:blank" }); await sleep(300);   // a FULL load each time: a fragment-only change is a same-page navigation
+    await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop.slice(0, 10) + (pop[10] === "0" ? "1" : "0") + pop.slice(11)  /* in the challenge hash c~ (the first 32 bytes), which verify recomputes exactly — a nibble in z can round away, and the tail is padding */ });
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
     assert(r && !r.allow && /proof does not check out/.test(r.note), "a tampered offer is refused: " + JSON.stringify(r));
     await evl(`document.getElementById("btnRenewLater").click()`);

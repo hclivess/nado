@@ -67,9 +67,10 @@ check("...and the phone's list keeps its 1D column over the old board's nth-chil
 check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html) && /\.card h2\{font:600 20px\/1\.3 var\(--sans\);text-transform:none/.test(html));
 
 // THE FINISH (v5 — "nowhere near the sleekness of those two leading exchanges", "this takes so much fucking space")
-check("one geometric sans, self-hosted (Inter, same origin — no third-party font host), at 400/500/600",
-  /@font-face\{font-family:"Inter";src:url\("\/static\/vendor\/inter-latin-wght\.woff2"\)/.test(html) && /--sans:"Inter",system-ui/.test(html)
-  && /b,strong,h1,h2,h3,th,\.mname,\.np-main\{font-weight:600!important\}/.test(html));
+const walletSans = (readFileSync(join(ROOT, "static", "interface.css"), "utf8").match(/--sans:\s*([^;]+);/) || [])[1] || "";
+check("the wallet's own type (the operator: stay consistent with the wallet), at 400/500/600 — no separate web font",
+  walletSans.replace(/\s/g, "").length > 0 && html.replace(/\s/g, "").includes("--sans:" + walletSans.replace(/\s/g, ""))
+  && !/@font-face/.test(html) && /b,strong,h1,h2,h3,th,\.mname,\.np-main\{font-weight:600!important\}/.test(html), walletSans);
 check("the wallet is a dropdown from its header button, never a card across the page",
   /#walletcard\{display:none!important\}/.test(html) && /body\.wallet-open #walletcard\.signed\{display:block!important;position:fixed/.test(html)
   && /function wireWalletDrop/.test(js) && /classList\.toggle\("wallet-open"\)/.test(js));
@@ -78,6 +79,11 @@ check("typing an amount never brings the liquidity form into the trade view", /l
 check("the slippage gear sits in the tab row, and the trade's details appear once there is an amount",
   /<div class="tp-mode"[^]*?id="slipChip"[^]*?<\/div>\s*<div class="tp-top">/.test(html) && /#swapCard:has\(#swapAmt:placeholder-shown\) \.sum\{display:none\}/.test(html));
 check("Explore reads in a centred column", /#marketsCard\{max-width:1080px;margin-inline:auto!important\}/.test(html));
+check("the cross-chain order form is a trade panel: You pay / You receive boxes, a token and the expiry one disclosure away",
+  /id="otcNadoLbl"/.test(html) && /id="otcCoinLbl"/.test(html) && /<details class="otc-tok">[^]*id="otcTokenRow"/.test(html)
+  && /<details class="more otc-adv">[^]*id="otcExpiry"/.test(html) && /#otcPostCard \.otc-tok:has\(#otcTokenRow\.hidden\)\{display:none\}/.test(html));
+check("a price that never moved draws no chart, only words; no depth curve under the chart",
+  /const flat = data\.length >= 2 && data\.every/.test(js) && /#marketCard \.depthwrap,#marketCard #depthCap\{display:none!important\}/.test(html));
 const host = cut(sdk, "function host() {", "\n  }\n");
 check("the SDK seats the bar in a named host only when asked; the default spot is unchanged",
   /const h = o\.host && document\.getElementById\(o\.host\);/.test(host) && /const ref = document\.getElementById\("status"\);/.test(host));

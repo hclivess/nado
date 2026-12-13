@@ -636,14 +636,12 @@
   }
   /* ===== v5 — THE FINISH (#234; the operator: "nowhere near the sleekness of those two leading exchanges", "this
      takes so much fucking space"). v4 copied their STRUCTURE; this copies their FINISH, measured on the saved Launchy
-     shots: a neutral near-black page, surfaces one and two steps up, hairline borders, one geometric sans (Inter,
-     self-hosted) at 400/500/600 — never 800 — 14 px body, tight even spacing, the accent on the ONE main action. ===== */
-  @font-face{font-family:"Inter";src:url("/static/vendor/inter-latin-wght.woff2") format("woff2");font-weight:100 900;font-display:swap;
-    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-  @font-face{font-family:"Inter";src:url("/static/vendor/inter-latin-ext-wght.woff2") format("woff2");font-weight:100 900;font-display:swap;
-    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+     shots: a neutral near-black page, surfaces one and two steps up, hairline borders, the wallet's own type at
+     400/500/600 — never 800 — 14 px body, tight even spacing, the accent on the ONE main action. ===== */
   :root{--bg:#0b0d10;--elev:#131519;--elev2:#1b1e24;--border:rgba(255,255,255,.07);--txt:#f2f4f7;--dim:#8b93a0;--faint:#5c6470;
-    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r-card:16px;--r-box:14px}
+    /* THE WALLET'S TYPE (operator: "regarding fonts please stay consistent with the existing wallet typing"): the same
+       system stack static/interface.css uses — Segoe UI on Windows, SF on a Mac — at the finish's medium weights */
+    --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--r-card:16px;--r-box:14px}
   html,body{background:var(--bg)!important;font:400 14px/1.45 var(--sans);letter-spacing:-.005em}
   body *{font-family:var(--sans)}
   b,strong,h1,h2,h3,th,.mname,.np-main{font-weight:600!important}
@@ -746,11 +744,35 @@
   #mktHead #envSeg{flex:none}
   @media (min-width:1000px){ .traderow{grid-template-columns:minmax(0,1fr) 400px} .traderow>#marketCard{grid-row:1 / span 3} }
   #marketCard .chartwrap{min-height:340px;border:0!important;background:none!important;padding:0!important;border-radius:0}
+  /* no depth curve (Launchy's chart card has none — "this looks very stupid"); the market's full name, never cut */
+  #marketCard .depthwrap,#marketCard #depthCap{display:none!important}
+  #mktHead .pick,#mktHead select{max-width:none!important}
+  #mktHead .pickbtn .lab{overflow:visible;text-overflow:clip}
   /* no price yet: say so in words (the chip), never a big dash; the chip in the page's type */
   #mktHead .mkt-px:has(#mktPrice:empty),#mktHead .mkt-px.none{display:none}
   #mktHead .chg{font:500 12px/1 var(--sans)!important;padding:5px 9px!important;border-radius:999px;background:var(--elev2)!important;border:0!important;color:var(--dim)}
   #marketCard .chart-empty{display:grid;place-items:center;color:var(--dim);font-size:13px}
   @media (max-width:760px){ #mktHead .mkt-figs{width:100%;margin:0;overflow-x:auto} #mktHead .mkt-figs .fig{padding:0 14px} #mktHead .mkt-figs .fig:first-child{padding-inline-start:0} }
+  /* THE CROSS-CHAIN ORDER FORM = the swap panel's shape and finish */
+  #otcPostCard>h2,#otcPostCard>p.lead{display:none}
+  #otcPostCard .bs-tabs{display:flex;background:var(--bg)!important;border:1px solid var(--border)!important;border-radius:12px!important;padding:3px!important;margin-bottom:10px}
+  #otcPostCard .bs-tabs button{flex:1 1 0;font:500 13.5px/1 var(--sans)!important;padding:10px!important;border-radius:9px!important;background:none!important;border:0!important;color:var(--dim)!important;box-shadow:none!important}
+  #otcPostCard .bs-tabs button.on{background:var(--elev2)!important}
+  #otcPostCard .bs-tabs button.buy.on{color:#4ade80!important}#otcPostCard .bs-tabs button.sell.on{color:#f87171!important}
+  #otcPostCard .otc-box{background:var(--elev2);border:1px solid transparent;border-radius:var(--r-box);padding:14px 16px;margin-top:6px}
+  #otcPostCard .otc-box .top{font-size:13.5px;color:var(--dim)}
+  #otcPostCard .tp-amt{flex-wrap:nowrap;align-items:center}
+  .wrap #otcPostCard .otc-box input{border:0!important;background:none!important;padding:6px 0!important;font:500 28px/1.15 var(--sans)!important;min-width:0}
+  #otcPostCard .tokpill{flex:none;font:600 14px/1 var(--sans)!important;background:var(--elev)!important;border:1px solid var(--border)!important}
+  .wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{flex:0 0 auto!important;max-width:210px;font:600 13.5px/1 var(--sans)!important}
+  #otcPostCard .otc-box .pickbtn{background:var(--elev)!important;border:1px solid var(--border)!important;border-radius:999px!important;padding:9px 12px!important}
+  #otcPostCard .otc-tok{margin-top:6px;font-size:12.5px}
+  #otcPostCard .otc-tok summary{color:var(--dim);cursor:pointer}
+  #otcPostCard .otc-tok:has(#otcTokenRow.hidden){display:none}
+  #otcPostCard .otc-addr{margin-top:10px}
+  #btnOtcPost{box-sizing:border-box;display:block;width:100%;margin-top:12px;padding:15px!important;font:600 16px/1 var(--sans)!important;border-radius:var(--r-box)!important;background:var(--accent)!important;color:#02221d!important;border:0!important}
+  #btnOtcPost:disabled{background:var(--elev2)!important;color:var(--faint)!important}
+  #otcKindHint{margin-top:8px}
   /* THE WALLET IS A DROPDOWN FROM ITS HEADER BUTTON (Uniswap's account panel) — never a card across the page */
   #walletcard{display:none!important}
   body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-index:80;top:62px;inset-inline-end:max(16px,calc((100vw - 1240px) / 2 + 20px));
@@ -905,36 +927,38 @@
     <b>swap secret</b> (kept in this browser — back it up). Once filled, your row walks you through the
     locks. An unfinished swap refunds to whoever paid in once it expires — nothing can get stuck. A
     <b>Tip</b> on the row pays watchtowers to finish the swap for you.</p></details>
-    <div class="row mt">
-      <div class="bs-tabs" id="otcSide" role="tablist" aria-label="Buy or sell NADO" style="flex:1 1 100%">
-        <button type="button" class="buy" data-kind="2" role="tab" aria-selected="false" data-i18n="dex.otcBuyNado">Buy NADO</button><button type="button" class="sell on" data-kind="1" role="tab" aria-selected="true" data-i18n="dex.otcSellNado">Sell NADO</button>
-      </div>
-      <select id="otcKind" aria-label="Order side" class="hidden" data-enhanced="1">
-        <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
-        <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
-      </select>
-      <input id="otcNado" aria-label="NADO amount" placeholder="NADO amount" data-i18n-ph="dex.lqNPh" inputmode="decimal" autocomplete="off">
+    <!-- THE ORDER FORM AS A TRADE PANEL (#234 — the operator: "this makes absolute zero sense"): the side as the swap
+         panel's quiet tabs, a "You give" and a "You receive" box, your address there, ONE clear button; a token instead
+         of the coin and the NADO-side expiry are one disclosure away, not standing in front of every order -->
+    <div class="bs-tabs" id="otcSide" role="tablist" aria-label="Buy or sell NADO">
+      <button type="button" class="buy" data-kind="2" role="tab" aria-selected="false" data-i18n="dex.otcBuyNado">Buy NADO</button><button type="button" class="sell on" data-kind="1" role="tab" aria-selected="true" data-i18n="dex.otcSellNado">Sell NADO</button>
     </div>
-    <div class="small dim" id="otcKindHint" style="margin-top:6px"></div>
-    <div class="row mt">
+    <select id="otcKind" aria-label="Order side" class="hidden" data-enhanced="1">
+      <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
+      <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
+    </select>
+    <div class="amtbox otc-box">
+      <div class="top"><span id="otcNadoLbl" data-i18n="dex.swPay">You pay</span></div>
+      <div class="row tp-amt"><input id="otcNado" aria-label="NADO amount" placeholder="0" inputmode="decimal" autocomplete="off"><span class="tokpill">NADO</span></div>
     </div>
-    <div class="row mt">
-      <select class="searchable" id="otcNet" aria-label="Network"></select>
-      <input id="otcFAmt" aria-label="Amount of the other coin" placeholder="amount of that coin" data-i18n-ph="dex.otcFAmtPh" autocomplete="off">
+    <div class="amtbox otc-box">
+      <div class="top"><span id="otcCoinLbl" data-i18n="dex.swGet">You receive</span></div>
+      <div class="row tp-amt"><input id="otcFAmt" aria-label="Amount of the other coin" placeholder="0" autocomplete="off"><select class="searchable otc-net" id="otcNet" aria-label="Network"></select></div>
+      <details class="otc-tok"><summary data-i18n="dex.otcTokInstead">A token on this network instead</summary>
+        <div class="row mt hidden" id="otcTokenRow">
+          <select class="searchable" id="otcTokenPick" aria-label="Token"></select>
+          <input id="otcToken" aria-label="Token contract address" class="hidden" placeholder="paste the token's contract address" data-i18n-ph="dex.otcTokPh" autocomplete="off">
+        </div></details>
     </div>
-    <div class="row mt hidden" id="otcTokenRow">
-      <select class="searchable" id="otcTokenPick" aria-label="Token"></select>
-      <input id="otcToken" aria-label="Token contract address" class="hidden" placeholder="paste the token's contract address" data-i18n-ph="dex.otcTokPh" autocomplete="off">
-    </div>
-    <div class="row mt">
-      <div style="flex:1 1 0;min-width:0"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
-        <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
-    </div>
-    <div class="row mt">
-      <label class="small dim" for="otcExpiry"><span data-i18n="dex.otcExpiryLbl">NADO-side expiry, in blocks</span> <span class="mono" id="otcExpiryHuman"></span></label>
-      <input id="otcExpiry" value="9000" inputmode="numeric" style="max-width:110px" autocomplete="off">
-    </div>
-    <div class="row mt"><button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button></div>
+    <div class="otc-addr"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
+      <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
+    <button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button>
+    <div class="small dim" id="otcKindHint"></div>
+    <details class="more otc-adv"><summary data-i18n="dex.otcAdvanced">Advanced</summary>
+      <div class="row mt">
+        <label class="small dim" for="otcExpiry"><span data-i18n="dex.otcExpiryLbl">NADO-side expiry, in blocks</span> <span class="mono" id="otcExpiryHuman"></span></label>
+        <input id="otcExpiry" value="9000" inputmode="numeric" style="max-width:110px" autocomplete="off">
+      </div></details>
     <div id="otcTokenInfo" class="small mt"></div>
     <div id="otcSecretBox" class="mt hidden">
       <p class="small warn" data-i18n="dex.otcSecretWarn">Your swap secret — WITHOUT IT A FILLED SWAP CANNOT COMPLETE. It stays in this

@@ -302,7 +302,9 @@
   "wallet.sellNado": "Sell NADO",
   "wallet.apiFoot": "API · MCP for developers and AI agents",
   "addr.saveRecipient": "Save recipient to address book",
-  "settle.title": "Settlement (L2)"
+  "settle.title": "Settlement (L2)",
+  "fix.pApp": "Windows Hello cannot vouch for this PC, but its TPM chip still can. The NADO app proves the chip, then keeps this identity present by itself — your key never leaves this browser.",
+  "remote.tpmOfferApp": "Or use this PC's security chip: if Windows Hello will not attest here, the NADO app proves the TPM directly and leaves the proof for this wallet to confirm."
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -607,7 +609,9 @@
   "wallet.sellNado": "Prodat NADO",
   "wallet.apiFoot": "API · MCP pro vývojáře a AI agenty",
   "addr.saveRecipient": "Uložit příjemce do adresáře",
-  "settle.title": "Vypořádání (L2)"
+  "settle.title": "Vypořádání (L2)",
+  "fix.pApp": "Windows Hello za tento počítač ručit nemůže, ale jeho čip TPM ano. Aplikace NADO čip prokáže a pak udrží tuto identitu přítomnou sama — váš klíč nikdy neopustí tento prohlížeč.",
+  "remote.tpmOfferApp": "Nebo použijte bezpečnostní čip tohoto PC: pokud zde Windows Hello neověří, aplikace NADO prokáže TPM přímo a nechá důkaz k potvrzení této peněžence."
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -912,7 +916,9 @@
   "wallet.sellNado": "Vender NADO",
   "wallet.apiFoot": "API · MCP para desarrolladores y agentes de IA",
   "addr.saveRecipient": "Guardar destinatario en la libreta",
-  "settle.title": "Liquidación (L2)"
+  "settle.title": "Liquidación (L2)",
+  "fix.pApp": "Windows Hello no puede avalar este PC, pero su chip TPM sí. La app NADO demuestra el chip y luego mantiene esta identidad presente por sí sola: tu clave nunca sale de este navegador.",
+  "remote.tpmOfferApp": "O usa el chip de seguridad de este PC: si Windows Hello no certifica aquí, la app NADO demuestra el TPM directamente y deja la prueba para que esta cartera la confirme."
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1217,7 +1223,9 @@
   "wallet.sellNado": "Vender NADO",
   "wallet.apiFoot": "API · MCP para desenvolvedores e agentes de IA",
   "addr.saveRecipient": "Salvar destinatário na agenda",
-  "settle.title": "Liquidação (L2)"
+  "settle.title": "Liquidação (L2)",
+  "fix.pApp": "O Windows Hello não pode garantir este PC, mas o chip TPM pode. O app NADO prova o chip e depois mantém esta identidade presente sozinho — sua chave nunca sai deste navegador.",
+  "remote.tpmOfferApp": "Ou use o chip de segurança deste PC: se o Windows Hello não atestar aqui, o app NADO prova o TPM diretamente e deixa a prova para esta carteira confirmar."
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1522,7 +1530,9 @@
   "wallet.sellNado": "Vendre des NADO",
   "wallet.apiFoot": "API · MCP pour les développeurs et les agents d’IA",
   "addr.saveRecipient": "Enregistrer le destinataire dans le carnet",
-  "settle.title": "Règlement (L2)"
+  "settle.title": "Règlement (L2)",
+  "fix.pApp": "Windows Hello ne peut pas se porter garant de ce PC, mais sa puce TPM le peut. L’appli NADO prouve la puce, puis garde cette identité présente toute seule — votre clé ne quitte jamais ce navigateur.",
+  "remote.tpmOfferApp": "Ou utilisez la puce de sécurité de ce PC : si Windows Hello n’atteste pas ici, l’appli NADO prouve directement le TPM et laisse la preuve à confirmer par ce portefeuille."
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1827,7 +1837,9 @@
   "wallet.sellNado": "NADO verkaufen",
   "wallet.apiFoot": "API · MCP für Entwickler und KI-Agenten",
   "addr.saveRecipient": "Empfänger im Adressbuch speichern",
-  "settle.title": "Abrechnung (L2)"
+  "settle.title": "Abrechnung (L2)",
+  "fix.pApp": "Windows Hello kann für diesen PC nicht bürgen, sein TPM-Chip schon. Die NADO-App weist den Chip nach und hält diese Identität dann selbst präsent — dein Schlüssel verlässt diesen Browser nie.",
+  "remote.tpmOfferApp": "Oder nutze den Sicherheitschip dieses PCs: Wenn Windows Hello hier nicht bestätigt, weist die NADO-App das TPM direkt nach und hinterlegt den Nachweis zur Bestätigung in diesem Wallet."
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2132,7 +2144,9 @@
   "wallet.sellNado": "Vendi NADO",
   "wallet.apiFoot": "API · MCP per sviluppatori e agenti IA",
   "addr.saveRecipient": "Salva il destinatario in rubrica",
-  "settle.title": "Regolamento (L2)"
+  "settle.title": "Regolamento (L2)",
+  "fix.pApp": "Windows Hello non può garantire per questo PC, ma il suo chip TPM sì. L’app NADO dimostra il chip e poi mantiene questa identità presente da sola: la tua chiave non lascia mai questo browser.",
+  "remote.tpmOfferApp": "Oppure usa il chip di sicurezza di questo PC: se Windows Hello qui non attesta, l’app NADO dimostra direttamente il TPM e lascia la prova da confermare a questo portafoglio."
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2437,7 +2451,9 @@
   "wallet.sellNado": "Продать NADO",
   "wallet.apiFoot": "API · MCP для разработчиков и ИИ-агентов",
   "addr.saveRecipient": "Сохранить получателя в адресную книгу",
-  "settle.title": "Расчёт (L2)"
+  "settle.title": "Расчёт (L2)",
+  "fix.pApp": "Windows Hello не может поручиться за этот ПК, а его чип TPM — может. Приложение NADO подтвердит чип и дальше само будет поддерживать эту личность — ваш ключ никогда не покидает этот браузер.",
+  "remote.tpmOfferApp": "Или используйте чип безопасности этого ПК: если Windows Hello здесь не подтверждает, приложение NADO подтвердит TPM напрямую и оставит доказательство для подтверждения в этом кошельке."
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2742,7 +2758,9 @@
   "wallet.sellNado": "卖出 NADO",
   "wallet.apiFoot": "面向开发者和 AI 智能体的 API · MCP",
   "addr.saveRecipient": "将收款人存入地址簿",
-  "settle.title": "结算（L2）"
+  "settle.title": "结算（L2）",
+  "fix.pApp": "Windows Hello 无法为这台电脑担保，但它的 TPM 芯片可以。NADO 应用会证明芯片，然后自动让此身份保持在线——你的密钥永远不会离开此浏览器。",
+  "remote.tpmOfferApp": "或使用这台电脑的安全芯片：如果 Windows Hello 在此无法认证，NADO 应用会直接证明 TPM，并把证明留给此钱包确认。"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3047,7 +3065,9 @@
   "wallet.sellNado": "NADO を売る",
   "wallet.apiFoot": "開発者と AI エージェント向け API · MCP",
   "addr.saveRecipient": "受取人をアドレス帳に保存",
-  "settle.title": "決済（L2）"
+  "settle.title": "決済（L2）",
+  "fix.pApp": "Windows Hello はこの PC を保証できませんが、TPM チップなら可能です。NADO アプリがチップを証明し、その後は自動でこの ID を在席状態に保ちます — 鍵はこのブラウザから出ません。",
+  "remote.tpmOfferApp": "またはこの PC のセキュリティチップを使えます：ここで Windows Hello が証明できない場合、NADO アプリが TPM を直接証明し、このウォレットで確認できるよう証明を残します。"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3352,7 +3372,9 @@
   "wallet.sellNado": "NADO 판매",
   "wallet.apiFoot": "개발자와 AI 에이전트를 위한 API · MCP",
   "addr.saveRecipient": "받는 사람을 주소록에 저장",
-  "settle.title": "정산 (L2)"
+  "settle.title": "정산 (L2)",
+  "fix.pApp": "Windows Hello는 이 PC를 보증할 수 없지만 TPM 칩은 할 수 있어요. NADO 앱이 칩을 증명하고, 그 뒤로 이 신원을 알아서 유지해요 — 키는 이 브라우저를 떠나지 않아요.",
+  "remote.tpmOfferApp": "또는 이 PC의 보안 칩을 쓰세요: 여기서 Windows Hello가 증명하지 못하면 NADO 앱이 TPM을 직접 증명하고 이 지갑에서 확인하도록 증명을 남겨요."
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3657,7 +3679,9 @@
   "wallet.sellNado": "بيع NADO",
   "wallet.apiFoot": "API · MCP للمطورين ووكلاء الذكاء الاصطناعي",
   "addr.saveRecipient": "احفظ المستلم في دفتر العناوين",
-  "settle.title": "التسوية (L2)"
+  "settle.title": "التسوية (L2)",
+  "fix.pApp": "لا يستطيع Windows Hello أن يضمن هذا الحاسوب، لكن شريحة TPM فيه تستطيع. يثبت تطبيق NADO الشريحة ثم يُبقي هذه الهوية حاضرة بنفسه — لا يغادر مفتاحك هذا المتصفح أبدًا.",
+  "remote.tpmOfferApp": "أو استخدم شريحة الأمان في هذا الحاسوب: إن لم يشهد Windows Hello هنا، يثبت تطبيق NADO وحدة TPM مباشرة ويترك الإثبات لتؤكده هذه المحفظة."
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -3962,7 +3986,9 @@
   "wallet.sellNado": "NADO बेचें",
   "wallet.apiFoot": "डेवलपर और AI एजेंट के लिए API · MCP",
   "addr.saveRecipient": "प्राप्तकर्ता को पता पुस्तिका में सहेजें",
-  "settle.title": "सेटलमेंट (L2)"
+  "settle.title": "सेटलमेंट (L2)",
+  "fix.pApp": "Windows Hello इस पीसी की पुष्टि नहीं कर सकता, लेकिन इसकी TPM चिप कर सकती है। NADO ऐप चिप प्रमाणित करता है, फिर इस पहचान को अपने आप मौजूद रखता है — आपकी कुंजी कभी इस ब्राउज़र से बाहर नहीं जाती।",
+  "remote.tpmOfferApp": "या इस पीसी की सुरक्षा चिप इस्तेमाल करें: अगर यहाँ Windows Hello प्रमाणित नहीं करता, तो NADO ऐप सीधे TPM प्रमाणित करता है और इस वॉलेट की पुष्टि के लिए प्रमाण छोड़ देता है।"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4267,7 +4293,9 @@
   "wallet.sellNado": "NADO sat",
   "wallet.apiFoot": "Geliştiriciler ve yapay zekâ ajanları için API · MCP",
   "addr.saveRecipient": "Alıcıyı adres defterine kaydet",
-  "settle.title": "Uzlaşma (L2)"
+  "settle.title": "Uzlaşma (L2)",
+  "fix.pApp": "Windows Hello bu bilgisayara kefil olamaz ama TPM çipi olabilir. NADO uygulaması çipi kanıtlar, sonra bu kimliği kendiliğinden mevcut tutar — anahtarın bu tarayıcıdan asla çıkmaz.",
+  "remote.tpmOfferApp": "Ya da bu bilgisayarın güvenlik çipini kullan: Windows Hello burada doğrulamazsa NADO uygulaması TPM'yi doğrudan kanıtlar ve kanıtı bu cüzdanın onayına bırakır."
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4572,7 +4600,9 @@
   "wallet.sellNado": "Jual NADO",
   "wallet.apiFoot": "API · MCP untuk pengembang dan agen AI",
   "addr.saveRecipient": "Simpan penerima ke buku alamat",
-  "settle.title": "Penyelesaian (L2)"
+  "settle.title": "Penyelesaian (L2)",
+  "fix.pApp": "Windows Hello tidak bisa menjamin PC ini, tetapi chip TPM-nya bisa. Aplikasi NADO membuktikan chip itu, lalu menjaga identitas ini tetap hadir dengan sendirinya — kuncimu tak pernah meninggalkan peramban ini.",
+  "remote.tpmOfferApp": "Atau gunakan chip keamanan PC ini: jika Windows Hello tidak bisa mengesahkan di sini, aplikasi NADO membuktikan TPM secara langsung dan meninggalkan buktinya untuk dikonfirmasi dompet ini."
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -4877,7 +4907,9 @@
   "wallet.sellNado": "Bán NADO",
   "wallet.apiFoot": "API · MCP cho nhà phát triển và tác tử AI",
   "addr.saveRecipient": "Lưu người nhận vào sổ địa chỉ",
-  "settle.title": "Thanh toán (L2)"
+  "settle.title": "Thanh toán (L2)",
+  "fix.pApp": "Windows Hello không thể bảo đảm cho máy này, nhưng chip TPM thì có thể. Ứng dụng NADO chứng minh chip, rồi tự giữ danh tính này — khóa của bạn không bao giờ rời trình duyệt này.",
+  "remote.tpmOfferApp": "Hoặc dùng chip bảo mật của máy này: nếu Windows Hello không chứng thực được ở đây, ứng dụng NADO chứng minh TPM trực tiếp và để lại bằng chứng cho ví này xác nhận."
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5182,6 +5214,8 @@
   "wallet.sellNado": "Sprzedaj NADO",
   "wallet.apiFoot": "API · MCP dla programistów i agentów AI",
   "addr.saveRecipient": "Zapisz odbiorcę w książce adresowej",
-  "settle.title": "Rozliczenie (L2)"
+  "settle.title": "Rozliczenie (L2)",
+  "fix.pApp": "Windows Hello nie może poręczyć za ten komputer, ale jego chip TPM tak. Aplikacja NADO potwierdzi chip, a potem sama utrzyma tę tożsamość obecną — twój klucz nigdy nie opuszcza tej przeglądarki.",
+  "remote.tpmOfferApp": "Albo użyj chipu bezpieczeństwa tego komputera: jeśli Windows Hello tu nie poświadczy, aplikacja NADO potwierdzi TPM bezpośrednio i zostawi dowód do potwierdzenia w tym portfelu."
  }
 }

@@ -15,6 +15,8 @@
 //!   - `offer_url` is the one-time hand-off: the wallet opens with this key and its proof of possession.
 use std::{fs, path::PathBuf, time::{Duration, Instant}};
 pub use nado_tpm_attest::tx;
+/// The TPM chip enrolment (the old standalone helper), for the one app that proves a PC's chip too (apps/nado-tray).
+pub use nado_tpm_attest as attest;
 use serde_json::{json, Map, Value};
 
 pub const RELAY: &str = "https://get.nadochain.com";
@@ -86,7 +88,9 @@ pub enum Kind {
     Hello,
     /// a phone's binding: a fresh statement from the phone at each renewal
     Phone,
-    /// not bound to a device (or a class this renewer does not know)
+    /// not bound to any device yet: a PC proves its TPM chip (attest::enrol) and the wallet confirms it once
+    Unbound,
+    /// bound to a class this renewer does not know
     Other,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -130,7 +134,7 @@ pub fn kind(acc: &Value, cfg: &Option<Value>, pk: &str) -> Kind {
     if db["mode"].as_str() == Some("perm") {
         return if allowed(cfg, pk) { Kind::Auto } else { Kind::NotAllowed };
     }
-    match db["cls"].as_str().unwrap_or("") { "tpm" => Kind::Hello, "android-key" => Kind::Phone, _ => Kind::Other }
+    match db["cls"].as_str().unwrap_or("") { "tpm" => Kind::Hello, "android-key" => Kind::Phone, "" => Kind::Unbound, _ => Kind::Other }
 }
 /// Seconds until the next renewal is due (the 80 % point), 0 when it is due now; None when the identity is not present.
 pub fn next_secs(acc: &Value, ms: &Value) -> Option<i64> {
@@ -211,6 +215,63 @@ impl Renewer {
         }
         Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused, next: next_secs(&acc, &ms) })
     }
+}
+
+fn describe(v: &Option<View>) -> String {
+    let Some(v) = v else { return "the network is out of reach — retrying".into() };
+    let t = v.secs.map(|s| format!("{}d {}h", s / 86400, (s % 86400) / 3600)).unwrap_or_else(|| "lapsed".into());
+    let mut s = match v.kind {
+        Kind::Auto => format!("renews by itself · {t} left{}", v.next.map(|n| format!(" · next renewal in {}d {}h", n / 86400, (n % 86400) / 3600)).unwrap_or_default()),
+        Kind::NotAllowed => "waiting for the wallet to allow this renewer — run with --offer and open the link".into(),
+        Kind::AllowPending(b) => format!("allowed — the change takes effect at block {b} ({t} left)"),
+        Kind::Hello => format!("a Windows Hello binding ({t} left): enrol the chip once with the TPM helper and it renews by itself"),
+        Kind::Phone => format!("a phone's identity ({t} left): it renews on the phone"),
+        Kind::Unbound => "not bound to a device yet: run the app on a PC with a TPM chip to prove it, then confirm once in the wallet".into(),
+        Kind::Other => format!("{t} left"),
+    };
+    if v.renewed { s.push_str(" · renewed"); }
+    if let Some(r) = &v.refused { s.push_str(&format!(" · the relay refused the renewal, retrying in 5 min: {r}")); }
+    s
+}
+
+/// The headless renewer: `<address>` forever, `--once`, `--offer`. Returns the process exit code. The one app (the tray
+/// binary) serves this too, for a server with no desktop.
+pub fn cli(args: &[String]) -> i32 {
+    let flag = args.iter().find(|a| a.starts_with("--")).cloned();
+    let addr = args.iter().find(|a| valid(a)).cloned().or_else(load_addr);
+    let Some(addr) = addr else {
+        eprintln!("usage: nado-tray --headless <address> | --once [address] | --offer [address]   (doc/renewal.md)");
+        return 2;
+    };
+    save_addr(&addr);
+    let keys = match renew_keys() { Ok(k) => k, Err(e) => { eprintln!("cannot keep this renewer's key: {e}"); return 1; } };
+    let mut r = Renewer::new(keys);
+    match flag.as_deref() {
+        Some("--offer") => {
+            let cid = get("/status").and_then(|s| s["chain_id"].as_str().map(String::from));
+            match cid.map(|c| offer_url(&addr, &c, &r.keys)) {
+                Some(Ok(u)) => println!("{u}"),
+                _ => { eprintln!("the network is out of reach"); return 1; }
+            }
+            0
+        }
+        Some("--once") => { println!("{}", describe(&r.tick(&addr))); 0 }
+        Some("--headless") | None => loop {
+            let line = describe(&r.tick(&addr));
+            if line != last_line(&line) { println!("{line}"); }
+            std::thread::sleep(Duration::from_secs(60));
+        },
+        Some(f) => { eprintln!("unknown option {f}"); 2 }
+    }
+}
+/// The headless loop prints a line only when it changes.
+fn last_line(line: &str) -> String {
+    use std::sync::Mutex;
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    let mut l = LAST.lock().unwrap();
+    let prev = l.clone();
+    *l = line.to_string();
+    prev
 }
 
 #[cfg(test)]

@@ -1163,25 +1163,26 @@ function renderMineFix(st) {
   // A phone or a Mac cannot run the helper at all — offering it there would be the same mistake in a
   // different direction, so those keep the existing guidance and this card stays hidden.
   if (!isWin && !isLinux) { show("mineFix", false); el.innerHTML = ""; return false; }
-  const base = enrolBase() + "/download_enrol?address=" + encodeURIComponent(w.address);
-  const primary = isWin ? base : base + "&os=linux";
-  const otherHref = isWin ? base + "&os=linux" : base;
+  // THE NADO APP PROVES THE CHIP (one app since 2026-12-13 — the helper's enrolment lives in it): the download is the app
+  // for this platform, the click copies the address it proves the chip for
+  const primary = TRAY_BASE + (isWin ? "nado-tray.exe" : "nado-tray-linux");
+  const otherHref = TRAY_BASE + (isWin ? "nado-tray-linux" : "nado-tray.exe");
   const primaryLabel = isWin ? i18("fix.win", "Download for Windows") : i18("fix.linux", "Download for Linux");
   const otherLabel = isWin ? i18("fix.otherLinux", "Linux version") : i18("fix.otherWin", "Windows version");
   el.innerHTML =
     '<div class="card" style="text-align:left">'
     + '<b>' + escapeHtml(i18("fix.h", "Use this computer's security chip instead")) + '</b>'
     + '<div class="small faint" style="margin:4px 0 10px">'
-    + escapeHtml(i18("fix.p", "Windows Hello cannot vouch for this PC, but its TPM still can. The helper proves the chip and leaves the proof here for you to confirm — nothing to paste, and your key never leaves this browser."))
+    + escapeHtml(i18("fix.pApp", "Windows Hello cannot vouch for this PC, but its TPM chip still can. The NADO app proves the chip, then keeps this identity present by itself — your key never leaves this browser."))
     + '</div>'
     // FULL WIDTH, LIKE EVERY OTHER PRIMARY ACTION HERE (2026-09-18). As an inline-block it sat hugging the left
     // edge, sized to its own label, directly under a full-width "Start collecting" — so the one control that
     // unblocks a refused owner read as a minor link beside the button that had just failed them.
-    + '<a class="btn primary" style="display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none" href="' + escapeHtml(primary) + '" rel="noopener">'
-    + escapeHtml(primaryLabel) + '</a>'
+    + '<a class="btn primary" data-tray="' + (isWin ? "windows" : "linux") + '" style="display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none" href="' + escapeHtml(primary) + '" rel="noopener">'
+    + icon(isWin ? "windows" : "linux", 16) + " " + escapeHtml(primaryLabel) + '</a>'
     + '<div class="small faint" style="margin-top:8px">'
-    + '<a href="' + escapeHtml(otherHref) + '" rel="noopener">' + escapeHtml(otherLabel) + '</a>'
-    + ' · <a href="' + escapeHtml(enrolBase() + "/static/nado-tpm-enrol.sha256") + '" rel="noopener">'
+    + '<a href="' + escapeHtml(otherHref) + '" data-tray="' + (isWin ? "linux" : "windows") + '" rel="noopener">' + icon(isWin ? "linux" : "windows", 13) + " " + escapeHtml(otherLabel) + '</a>'
+    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">'
     + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>'
     + '</div>';
   show("mineFix", true);
@@ -1189,14 +1190,11 @@ function renderMineFix(st) {
 }
 
 function tpmHelperLinks() {
-  if (!state.wallet || !state.wallet.address) return "";
-  const base = enrolBase() + "/download_enrol?address=" + encodeURIComponent(state.wallet.address);
-  return '<b>' + escapeHtml(i18("tpm.dlTitle", "This PC's security chip can vouch for you instead")) + '</b><br>'
-    + escapeHtml(i18("remote.tpmOffer", "Or use this PC's security chip: if Windows Hello will not attest here, the enrolment helper proves the TPM directly and leaves the proof for this wallet to confirm.")) + '<br>'
-    + '<a href="' + escapeHtml(base) + '" rel="noopener">' + escapeHtml(i18("remote.dlWin", "Download for Windows")) + '</a>'
-    + ' · <a href="' + escapeHtml(base + "&os=linux") + '" rel="noopener">' + escapeHtml(i18("remote.dlLinux", "Download for Linux")) + '</a>'
-    + ' · <a href="' + escapeHtml(enrolBase() + "/static/nado-tpm-enrol.sha256") + '" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>';
+  // ONE APP (2026-12-13): the chip is proven by the NADO app, which the lease notes already offer right below (trayApps) —
+  // a second line offering a second download was the "two apps" the operator retired
+  return "";
 }
+
 
 function deviceGuide(st) {
   if (!st || st.ok) return "";
@@ -3640,7 +3638,9 @@ function renderAuth() {
   if (a.orphan) s = '<b class="warn">' + i18("auth.orphan", "This device's keys no longer sign for this account — use your recovery phrase to rotate to this device.") + "</b>";
   if (renewers.length) s += '<div class="small mt">' + icon("refresh", 14) + " " + escapeHtml(i18("renew.has",
     "{n} {n|one:renewer keeps|other:renewers keep} this identity present by {n|one:itself|other:themselves} — {n|one:it|other:they} can renew its device and nothing else.", { n: renewers.length }))
-    + ' <a href="#" id="lnkRemoveRenewers">' + escapeHtml(i18("renew.remove", "Remove")) + "</a></div>";
+    + ' <a href="#" id="lnkRemoveRenewers">' + escapeHtml(i18("renew.remove", "Remove")) + "</a>"
+    // still reachable once the lease notes stop offering it: another device's app, from here
+    + '<div class="small faint mt">' + escapeHtml(i18("renew.addDevice", "Add another device:")) + " " + appLinks() + "</div></div>";
   $("authStatus").innerHTML = s;
   if ($("lnkRemoveRenewers")) $("lnkRemoveRenewers").onclick = (e) => { e.preventDefault(); renewersSet(null).catch((er) => log("err", er.message)); };
   if (pend) {
@@ -3692,6 +3692,23 @@ function renewOfferValid(o) {
 function renderRenewOffer() {
   const o = state.renewOffer, card = $("renewOffer");
   if (!card) return;
+  // AN OFFER ALREADY IN FORCE IS NOT ASKED AGAIN (operator 2026-12-13: "why am i seeing 'Let this computer renew for
+  // you?' when i already have enabled it?"). The account is read first — installed or pending, the offered key already a
+  // renewer means there is nothing to allow — and the card stays hidden until that read answers.
+  if (o && state.wallet && o.addr === state.wallet.address && o.checked !== true) {
+    show("renewOffer", false);
+    if (!o.checking) {
+      o.checking = true;
+      getAccount(o.addr).then((acc) => {
+        const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
+        if (cfgs.some((c) => authRenewers(c).includes(o.pk))) {
+          state.renewOffer = null;
+          log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself."));
+        } else o.checked = true;
+      }).catch(() => { o.checked = true; }).finally(() => { o.checking = false; renderRenewOffer(); });
+    }
+    return;
+  }
   show("renewOffer", !!(o && state.wallet));
   if (!o || !state.wallet) return;
   let note = "", ok = true;
@@ -4616,7 +4633,7 @@ function refreshLeasePanel(acc, ms) {
   $("leaseNote").textContent = note;
   btn.disabled = !enabled;
   btn.style.display = enabled ? "" : "none";     // a disabled full-width accent button is noise; the note says when
-  renderTrayApps();
+  renderTrayApps(acc);
   show("leaseWrap", true);
 }
 // THE RENEWER APPS (#228 — the operator: "Android app and windows app, linux app for automatic renewals"; doc/renewal.md).
@@ -4625,29 +4642,43 @@ function refreshLeasePanel(acc, ms) {
 // public URL, not homeRelay(). Clicking one copies this address; the app picks it up from the clipboard on its first
 // start and opens this wallet's one-time Allow by itself, so nobody types or pastes anything.
 const TRAY_BASE = "https://get.nadochain.com/static/";
-const TRAY_APPS = [["android", "Android", "nado-lease.apk"], ["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"],
-                   ["server", null, "nado-renew-linux"]];          // the headless renewer, for a server (no desktop)
+// ONE APP (operator 2026-12-13: "we should not have two apps … move the attestation part to the tray app"): the tray app
+// renews, proves a PC's TPM chip (the old helper), and runs headless on a server — so these are all the downloads there
+// are, each with its platform's drawn icon ("should have os icons included")
+const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-lease.apk"]];
+// the app's download links, this device's platform first and bold; `only` limits them (a chip can be proven on a PC only)
+function appLinks(only) {
+  const mine = trayPlatform();
+  return TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
+    .map(([k, name, f]) => '<a href="' + TRAY_BASE + f + '" data-tray="' + k + '" rel="noopener" class="applink"'
+      + (k === mine ? ' style="font-weight:700"' : "") + '>' + icon(k, 14) + " " + escapeHtml(name) + '</a>').join(" · ")
+    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>';
+}
+// a click on any app link copies this wallet's address: the app takes it from the clipboard on its first start
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("a[data-tray]");
+  if (!a || !state.wallet) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(state.wallet.address).catch(() => {});
+  try { localStorage.setItem(LS_APP_DL, state.wallet.address); } catch (e) {}
+  const box = $("trayApps"); if (box) { box.innerHTML = ""; box.hidden = true; }    // downloaded: the offer goes
+});
 function trayPlatform() {
   const ua = navigator.userAgent || "";
   return /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
 }
-function renderTrayApps() {
+// NOT OFFERED TWICE (operator 2026-12-13: "the Renew by itself section should not appear when we have already downloaded
+// it, same as with the prompt"): hidden once this account has a renewer (installed or pending, read off the account the
+// lease panel shows), or once this browser has downloaded the app — from then on the app asks for its own Allow
+const LS_APP_DL = "nado_app_downloaded";
+function renderTrayApps(acc) {
   const box = $("trayApps");
   if (!box || !state.wallet || !state.wallet.address) return;
-  const mine = trayPlatform();
-  const apps = TRAY_APPS.slice().sort((a, b) => (b[0] === mine) - (a[0] === mine));    // this device's first
-  box.innerHTML = icon("refresh", 14) + " " + escapeHtml(i18("tray.title", "Renew by itself — get the app:")) + " "
-    + apps.map(([k, name, f]) => '<a href="' + TRAY_BASE + f + '" data-tray="' + k + '" rel="noopener"'
-      + (k === mine ? ' style="font-weight:700"' : "") + '>' + escapeHtml(name || i18("tray.server", "Server")) + '</a>').join(" · ")
-    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>'
+  const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
+  let got = false; try { got = localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) {}
+  if (got || cfgs.some((c) => authRenewers(c).length)) { box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = icon("refresh", 14) + " " + escapeHtml(i18("tray.title", "Renew by itself — get the app:")) + " " + appLinks()
     + '<br>' + escapeHtml(i18("tray.note", "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it."));
-  if (!box._wired) {
-    box._wired = true;
-    box.addEventListener("click", (e) => {
-      const a = e.target.closest && e.target.closest("a[data-tray]");
-      if (a && state.wallet && navigator.clipboard) navigator.clipboard.writeText(state.wallet.address).catch(() => {});
-    });
-  }
 }
 async function renewLeaseManually() {
   if (!state.wallet || _renewingLease || state.registering) return;
@@ -4755,13 +4786,10 @@ async function maybeRegister() {
         // at all, and the only way through is the enrolment helper. It used to be reachable solely by
         // knowing a query string, which meant it reached exactly the people who had already been told it
         // by hand. The address is baked into the filename the download sends, so nothing is pasted.
-        const _dlBase = enrolBase() + "/download_enrol?address=" + encodeURIComponent(state.wallet.address);
+        // the NADO app proves the chip since 2026-12-13 (one app: the helper's enrolment lives in it)
         const _help = '<div class="mt">'
-          + escapeHtml(i18("remote.tpmOffer", "Or use this PC's security chip: if Windows Hello will not attest here, the enrolment helper proves the TPM directly and leaves the proof for this wallet to confirm.")) + ' '
-          + '<a href="' + escapeHtml(_dlBase) + '" rel="noopener">' + escapeHtml(i18("remote.dlWin", "Download for Windows")) + '</a>'
-          + ' · <a href="' + escapeHtml(_dlBase + "&os=linux") + '" rel="noopener">' + escapeHtml(i18("remote.dlLinux", "Download for Linux")) + '</a>'
-          + ' · <a href="' + escapeHtml(enrolBase() + "/static/nado-tpm-enrol.sha256") + '" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>'
-          + '</div>';
+          + escapeHtml(i18("remote.tpmOfferApp", "Or use this PC's security chip: if Windows Hello will not attest here, the NADO app proves the TPM directly and leaves the proof for this wallet to confirm.")) + ' '
+          + appLinks(["windows", "linux"]) + '</div>';
         setRegBanner(i18("remote.switchBack", "To go back to attesting on this device instead, open \"Attest another way\" below and pick \"This device\". ") +
           i18("remote.waiting", "Waiting for another device to vouch: on that device's wallet open Collecting → \"Attest another wallet or node\", paste this address and confirm there: {a}", { a: state.wallet.address }) + _help, "warn", "remote");
         clearRegProgress();
@@ -12018,6 +12046,11 @@ function showTab(name) {
   document.querySelectorAll("[data-tab]").forEach((el) => el.classList.toggle("hidden", el.dataset.tab !== name));
   _applyMineVisibility();   // the mining card also depends on whether there is anything to show
   _applyInviteVisibility(); // so does the invite card (hidden until the chain accepts invites, or you have some)
+  // so does a renewer's offer: it exists only when the wallet was opened with one, and only until it is allowed. Without
+  // this line the toggle above un-hid it for EVERYONE on the Wallet tab (live 366dde1b .. 2026-12-13, operator: "why am
+  // i seeing 'Let this computer renew for you?' when i already have enabled it?"). INVARIANT: every card in a tab
+  // that is not always shown re-applies its own rule here.
+  renderRenewOffer();
   renderAppAds();           // and the app ads (Wallet tab only, and only while they are on)
   if (name !== "send") show("payBanner", false); // the pay-request banner belongs to the Send tab only
   if (name === "receive") renderReceiveQR();

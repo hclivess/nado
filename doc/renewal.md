@@ -63,12 +63,10 @@ signing come from `apps/nado-tpm-attest`'s `tx` module, which is pinned against 
 
 | face | what it is | where |
 |---|---|---|
-| `nado-renew <address>` | headless, forever: a server, a systemd unit, a Raspberry Pi | `static/nado-renew-linux`, `static/nado-renew.exe` |
-| `nado-renew --once` / `--offer` | one look (renews if due) / print the wallet link that installs this renewer | same |
-| the tray app | the same core with a drop in the tray: Windows, Linux | `static/nado-tray.exe`, `static/nado-tray-linux` |
+| the NADO app | ONE binary: the tray on a desktop; proves the PC's TPM chip where the binding is Windows Hello or none (the old helper's enrolment), the wallet confirming the proof once; headless on a server (`--headless <address>`, `--once`, `--offer`; by itself on Linux with no display) | `static/nado-tray.exe`, `static/nado-tray-linux` |
 | the Android app | reminders for a phone's own identity (see "Phones") | `static/nado-lease.apk` |
 
-On one computer, the headless command and the tray share the config directory (`~/.config/nado-renew/` on Linux,
+The app keeps its config directory (`~/.config/nado-renew/` on Linux,
 `%APPDATA%\nado-renew\` on Windows), so they are one renewer with one key. The directory holds only `address` and
 `renew-key`, this renewer's own seed, readable by its user only.
 

@@ -27,15 +27,21 @@ wrap = wrap[:wrap.index("<!-- NO CEREMONY")]
 check('id="trayApps"' in wrap, "the renewer links sit in the lease notes, next to the lease they keep alive")
 panel = js[js.index("function refreshLeasePanel"):]
 panel = panel[:panel.index("async function renewLeaseManually")]
-check("renderTrayApps();" in panel and panel.index("renderTrayApps();") < panel.rindex('show("leaseWrap", true)'),
+check("renderTrayApps(acc);" in panel and panel.index("renderTrayApps(acc);") < panel.rindex('show("leaseWrap", true)'),
       "refreshLeasePanel fills them every time it shows the lease")
 check('const TRAY_BASE = "https://get.nadochain.com/static/"' in js,
       "the links name the public relay, where the binaries are served (not homeRelay(), which can be any node)")
 files = re.findall(r'\["(android|windows|linux|server)", (?:"\w+"|null), "([\w.-]+)"\]', js)
-check(sorted(f for _, f in files) == ["nado-lease.apk", "nado-renew-linux", "nado-tray-linux", "nado-tray.exe"], "four downloads: " + repr(files))
+check(sorted(f for _, f in files) == ["nado-lease.apk", "nado-tray-linux", "nado-tray.exe"], "one app, three platforms: " + repr(files))
 fn = js[js.index("function renderTrayApps"):]; fn = fn[:fn.index("\n}\n")]
-check("navigator.clipboard.writeText(state.wallet.address)" in fn and "nado-apps.sha256" in fn,
-      "a click copies the address for the app's first start, and the checksums are one tap away")
+al = js[js.index("function appLinks("):]; al = al[:al.index("\n}\n")]
+clk = js[js.index('document.addEventListener("click", (e) => {\n  const a = e.target.closest && e.target.closest("a[data-tray]")'):][:700]
+check("navigator.clipboard.writeText(state.wallet.address)" in clk and "nado-apps.sha256" in al and "icon(k, 14)" in al,
+      "every app link carries its platform's drawn icon; a click copies the address for the app's first start; checksums one tap away")
+check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.setItem(LS_APP_DL" in clk and "renderTrayApps(acc);" in js,
+      "the app is not offered again once the account has a renewer, or once this browser downloaded it")
+check("download_enrol" not in js and "nado-tpm-enrol" not in js,
+      "one app: no page offers the separate TPM helper any more — the app proves the chip")
 
 srcs = {}
 for d in ("nado-renew", "nado-tray", "nado-android"):
@@ -71,8 +77,11 @@ check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" i
 # THE TRAY IS ONE STATUS, NOT A REMINDER APP (operator after the first trial, 2026-12-13: "remove the previous open wallet
 # functionality completely … green icon only on auto renewal going"; "is 'použít zkopírovanou adresu' needed?")
 tray_body = srcs["apps/nado-tray/src/main.rs"].split("#[cfg(test)]")[0]
-check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"', "nr::WALLET")),
-      "the tray has no 'use the address I copied' and no 'open the wallet' — the address comes from the clipboard by itself")
+check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 3
+      and tray_body.count("nr::WALLET") == 1 and "ev.id == confirm.id()" in tray_body,
+      "the tray has no 'use the address I copied' and no 'open the wallet' item — it opens the wallet only for the one-time Allow and the chip's one-time confirmation")
+check("nr::attest::enrol::run(" in tray_body and "chip_helps(" in tray_body and "--headless" in tray_body and "pub fn cli(" in srcs["apps/nado-renew/src/lib.rs"],
+      "ONE APP: the tray proves the PC's TPM chip (the old helper's enrolment) and runs headless on a server")
 check("fn tray_icon(auto: bool)" in tray_body and "tray_icon(auto)" in tray_body and "let auto = k == Some(Kind::Auto);" in tray_body,
       "its drop is teal only while it renews by itself")
 check('w.t("next"' in tray_body and "pub fn next_secs" in srcs["apps/nado-renew/src/lib.rs"] and "AllowPending" in tray_body,
@@ -85,6 +94,17 @@ check(all('include!("' in srcs[f] and "drop.rs" in srcs[f] for f in ("apps/nado-
       and 'include!("../../nado-renew/res/drop.rs")' in tray_body, "one drawing of the drop for the .exe icons, the tray and the notifications")
 for k in ("next", "allowPending", "noAddr"):
     check(all(T[l].get(k) for l in T) if (T := json.loads(read("apps", "nado-tray", "i18n.json"))) else False, f"'{k}' in all 17 languages")
+
+# AN OFFER ALREADY IN FORCE IS NOT ASKED AGAIN (operator 2026-12-13: "why am i seeing 'Let this computer renew for you?'
+# when i already have enabled it?") — the account is read before the card shows
+ro = js[js.index("function renderRenewOffer"):]; ro = ro[:ro.index("\n}\n")]
+check("getAccount(o.addr)" in ro and "authRenewers(c).includes(o.pk)" in ro and "auth_pending" in ro
+      and ro.index('show("renewOffer", false)') < ro.index('show("renewOffer", !!(o && state.wallet))'),
+      "the wallet hides a renewer's offer whose key the account already has (installed or pending), deciding before it shows")
+
+st = js[js.index("function showTab(name)"):]; st = st[:st.index("\n}\n")]
+check(st.index("renderRenewOffer();") > st.index('el.classList.toggle("hidden", el.dataset.tab !== name)'),
+      "switching tabs re-applies the offer card's own rule (the tab toggle un-hid it for everyone)")
 
 jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
 check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv

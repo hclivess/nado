@@ -12,7 +12,8 @@
   "renew.allowed": "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.",
   "renew.removed": "Renewers removed — your lease renews here, in the wallet.",
   "renew.has": "{n} {n|one:renewer keeps|other:renewers keep} this identity present by {n|one:itself|other:themselves} — {n|one:it|other:they} can renew its device and nothing else.",
-  "renew.remove": "Remove"
+  "renew.remove": "Remove",
+  "renew.addDevice": "Add another device:"
  },
  "cs": {
   "renew.title": "Nechat tento počítač obnovovat za vás?",
@@ -27,7 +28,8 @@
   "renew.allowed": "Povoleno ✓ — ten počítač teď obnovuje váš pronájem sám, peněženka otevřená či ne.",
   "renew.removed": "Obnovovače odebrány — pronájem se obnovuje tady, v peněžence.",
   "renew.has": "{n} {n|one:obnovovač udržuje|few:obnovovače udržují|many:obnovovače udržuje|other:obnovovačů udržuje} tuto identitu přítomnou samo — umí obnovit její zařízení a nic jiného.",
-  "renew.remove": "Odebrat"
+  "renew.remove": "Odebrat",
+  "renew.addDevice": "Přidat další zařízení:"
  },
  "es": {
   "renew.title": "¿Dejar que este equipo renueve por ti?",
@@ -42,7 +44,8 @@
   "renew.allowed": "Permitido ✓: ese equipo ahora renueva tu permiso solo, con la cartera abierta o no.",
   "renew.removed": "Renovadores quitados: tu permiso se renueva aquí, en la cartera.",
   "renew.has": "{n} {n|one:renovador mantiene|other:renovadores mantienen} esta identidad presente solos — solo pueden renovar su dispositivo.",
-  "renew.remove": "Quitar"
+  "renew.remove": "Quitar",
+  "renew.addDevice": "Añadir otro dispositivo:"
  },
  "pt": {
   "renew.title": "Deixar este computador renovar por você?",
@@ -57,7 +60,8 @@
   "renew.allowed": "Permitido ✓ — aquele computador agora renova sua permissão sozinho, com a carteira aberta ou não.",
   "renew.removed": "Renovadores removidos — sua permissão renova aqui, na carteira.",
   "renew.has": "{n} {n|one:renovador mantém|other:renovadores mantêm} esta identidade presente sozinhos — só renovam o dispositivo dela.",
-  "renew.remove": "Remover"
+  "renew.remove": "Remover",
+  "renew.addDevice": "Adicionar outro dispositivo:"
  },
  "fr": {
   "renew.title": "Laisser cet ordinateur renouveler pour vous ?",
@@ -72,7 +76,8 @@
   "renew.allowed": "Autorisé ✓ — cet ordinateur renouvelle désormais votre bail tout seul, portefeuille ouvert ou non.",
   "renew.removed": "Renouveleurs retirés — votre bail se renouvelle ici, dans le portefeuille.",
   "renew.has": "{n} {n|one:renouveleur garde|other:renouveleurs gardent} cette identité présente tout seuls — ils ne peuvent que renouveler son appareil.",
-  "renew.remove": "Retirer"
+  "renew.remove": "Retirer",
+  "renew.addDevice": "Ajouter un autre appareil :"
  },
  "de": {
   "renew.title": "Diesen Computer für dich verlängern lassen?",
@@ -87,7 +92,8 @@
   "renew.allowed": "Erlaubt ✓ — dieser Computer verlängert deine Lease jetzt selbst, Wallet offen oder nicht.",
   "renew.removed": "Verlängerer entfernt — deine Lease verlängert sich hier im Wallet.",
   "renew.has": "{n} {n|one:Verlängerer hält|other:Verlängerer halten} diese Identität selbst präsent — sie können nur ihr Gerät verlängern.",
-  "renew.remove": "Entfernen"
+  "renew.remove": "Entfernen",
+  "renew.addDevice": "Weiteres Gerät hinzufügen:"
  },
  "it": {
   "renew.title": "Lasciare che questo computer rinnovi per te?",
@@ -102,7 +108,8 @@
   "renew.allowed": "Consentito ✓: quel computer ora rinnova la tua concessione da solo, portafoglio aperto o no.",
   "renew.removed": "Rinnovatori rimossi: la tua concessione si rinnova qui, nel portafoglio.",
   "renew.has": "{n} {n|one:rinnovatore mantiene|other:rinnovatori mantengono} questa identità presente da soli — possono solo rinnovarne il dispositivo.",
-  "renew.remove": "Rimuovi"
+  "renew.remove": "Rimuovi",
+  "renew.addDevice": "Aggiungi un altro dispositivo:"
  },
  "ru": {
   "renew.title": "Пусть этот компьютер продлевает за вас?",
@@ -117,7 +124,8 @@
   "renew.allowed": "Разрешено ✓ — теперь тот компьютер сам продлевает аренду, кошелёк может быть закрыт.",
   "renew.removed": "Продлеватели удалены — аренда продлевается здесь, в кошельке.",
   "renew.has": "{n} {n|one:продлеватель поддерживает|few:продлевателя поддерживают|many:продлевателей поддерживают|other:продлевателя поддерживают} эту личность сами — они могут только продлевать её устройство.",
-  "renew.remove": "Удалить"
+  "renew.remove": "Удалить",
+  "renew.addDevice": "Добавить другое устройство:"
  },
  "zh": {
   "renew.title": "让这台电脑替你续期？",
@@ -132,7 +140,8 @@
   "renew.allowed": "已允许 ✓——那台电脑现在会自动为你续期，钱包开不开都行。",
   "renew.removed": "已移除续期程序——你的租约在此钱包中续期。",
   "renew.has": "{n} 个续期程序会自动让此身份保持在线——它们只能为其设备续期。",
-  "renew.remove": "移除"
+  "renew.remove": "移除",
+  "renew.addDevice": "添加另一台设备："
  },
  "ja": {
   "renew.title": "このコンピューターに更新を任せますか？",
@@ -147,7 +156,8 @@
   "renew.allowed": "許可しました ✓ — そのコンピューターがリースを自動で更新します。ウォレットが閉じていても大丈夫。",
   "renew.removed": "更新役を外しました — リースはこのウォレットで更新されます。",
   "renew.has": "{n} 個の更新役がこの ID を自動で在席状態に保ちます — デバイスの更新しかできません。",
-  "renew.remove": "外す"
+  "renew.remove": "外す",
+  "renew.addDevice": "別のデバイスを追加："
  },
  "ko": {
   "renew.title": "이 컴퓨터가 대신 갱신하게 할까요?",
@@ -162,7 +172,8 @@
   "renew.allowed": "허용됨 ✓ — 이제 그 컴퓨터가 알아서 임대를 갱신해요. 지갑이 닫혀 있어도 돼요.",
   "renew.removed": "갱신기를 뺐어요 — 임대는 여기 지갑에서 갱신돼요.",
   "renew.has": "갱신기 {n}개가 이 신원을 알아서 유지해요 — 기기 갱신만 할 수 있어요.",
-  "renew.remove": "빼기"
+  "renew.remove": "빼기",
+  "renew.addDevice": "다른 기기 추가:"
  },
  "ar": {
   "renew.title": "هل تدع هذا الحاسوب يجدد عنك؟",
@@ -177,7 +188,8 @@
   "renew.allowed": "تم السماح ✓ — يجدد ذلك الحاسوب الآن تصريحك بنفسه، والمحفظة مفتوحة أو مغلقة.",
   "renew.removed": "أُزيل المجدِّدون — يتجدد تصريحك هنا في المحفظة.",
   "renew.has": "{n} {n|zero:مجدِّد|one:مجدِّد|two:مجدِّدان|few:مجدِّدين|many:مجدِّدًا|other:مجدِّد} يُبقي هذه الهوية حاضرة بنفسه — لا يستطيع إلا تجديد جهازها.",
-  "renew.remove": "إزالة"
+  "renew.remove": "إزالة",
+  "renew.addDevice": "أضف جهازًا آخر:"
  },
  "hi": {
   "renew.title": "क्या यह कंप्यूटर आपके लिए नवीनीकरण करे?",
@@ -192,7 +204,8 @@
   "renew.allowed": "अनुमति दी ✓ — वह कंप्यूटर अब आपकी लीज़ अपने आप नवीनीकृत करता है, वॉलेट खुला हो या नहीं।",
   "renew.removed": "नवीनीकरणकर्ता हटाए गए — आपकी लीज़ यहीं वॉलेट में नवीनीकृत होगी।",
   "renew.has": "{n} {n|one:नवीनीकरणकर्ता|other:नवीनीकरणकर्ता} इस पहचान को अपने आप मौजूद रखते हैं — वे केवल इसके डिवाइस का नवीनीकरण कर सकते हैं।",
-  "renew.remove": "हटाएँ"
+  "renew.remove": "हटाएँ",
+  "renew.addDevice": "दूसरा डिवाइस जोड़ें:"
  },
  "tr": {
   "renew.title": "Bu bilgisayar senin yerine yenilesin mi?",
@@ -207,7 +220,8 @@
   "renew.allowed": "İzin verildi ✓ — o bilgisayar artık kiranı kendiliğinden yeniliyor, cüzdan açık ya da kapalı.",
   "renew.removed": "Yenileyiciler kaldırıldı — kiran burada, cüzdanda yenilenir.",
   "renew.has": "{n} yenileyici bu kimliği kendiliğinden mevcut tutuyor — yalnızca cihazını yenileyebilir.",
-  "renew.remove": "Kaldır"
+  "renew.remove": "Kaldır",
+  "renew.addDevice": "Başka bir cihaz ekle:"
  },
  "id": {
   "renew.title": "Biarkan komputer ini memperpanjang untukmu?",
@@ -222,7 +236,8 @@
   "renew.allowed": "Diizinkan ✓ — komputer itu kini memperpanjang sewamu sendiri, dompet terbuka atau tidak.",
   "renew.removed": "Pemerpanjang dihapus — sewamu diperpanjang di sini, di dompet.",
   "renew.has": "{n} pemerpanjang menjaga identitas ini tetap hadir dengan sendirinya — hanya bisa memperpanjang perangkatnya.",
-  "renew.remove": "Hapus"
+  "renew.remove": "Hapus",
+  "renew.addDevice": "Tambahkan perangkat lain:"
  },
  "vi": {
   "renew.title": "Để máy tính này gia hạn cho bạn?",
@@ -237,7 +252,8 @@
   "renew.allowed": "Đã cho phép ✓ — máy tính đó giờ tự gia hạn cho bạn, ví mở hay đóng đều được.",
   "renew.removed": "Đã gỡ bộ gia hạn — thời hạn được gia hạn tại đây, trong ví.",
   "renew.has": "{n} bộ gia hạn tự giữ danh tính này — chỉ có thể gia hạn thiết bị của nó.",
-  "renew.remove": "Gỡ"
+  "renew.remove": "Gỡ",
+  "renew.addDevice": "Thêm thiết bị khác:"
  },
  "pl": {
   "renew.title": "Pozwolić temu komputerowi odnawiać za ciebie?",
@@ -252,6 +268,7 @@
   "renew.allowed": "Zezwolono ✓ — ten komputer sam odnawia teraz dzierżawę, portfel otwarty czy nie.",
   "renew.removed": "Odnawiacze usunięte — dzierżawa odnawia się tutaj, w portfelu.",
   "renew.has": "{n} {n|one:odnawiacz utrzymuje|few:odnawiacze utrzymują|many:odnawiaczy utrzymuje|other:odnawiacza utrzymuje} tę tożsamość samodzielnie — mogą tylko odnawiać jej urządzenie.",
-  "renew.remove": "Usuń"
+  "renew.remove": "Usuń",
+  "renew.addDevice": "Dodaj inne urządzenie:"
  }
 }

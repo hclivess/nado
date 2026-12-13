@@ -9,6 +9,10 @@
 //! is doing and when it next renews; the only link to the wallet is the one-time Allow, shown only until it is allowed.
 //! The address comes from the clipboard by itself (the wallet's download link copies it) — no "use the address I copied".
 //!
+//! ONE APP (operator 2026-12-13: "we should not have two apps … move the attestation part to the tray app"): this
+//! binary also PROVES THE PC'S TPM CHIP — the old standalone helper's enrolment (nado_renew::attest::enrol), run on its own
+//! thread — and runs HEADLESS on a server (`--headless <address>`, `--once`, `--offer`; by itself on Linux with no display).
+//!
 //! IT NEVER TOUCHES YOUR WALLET'S KEY (CLAUDE.md rule 8): the renewer makes a key of its own, the wallet installs it once
 //! as the account's renew-only key, and that key can renew this identity's bound device and nothing else.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -59,6 +63,7 @@ fn lines(v: &Option<View>, has_addr: bool, w: &Words) -> (String, Option<String>
         (Kind::AllowPending(b), _) => (w.t("allowPending", &[("b", b.to_string())]), None),
         (Kind::Hello, _) => (w.t("helloLine", &[]), None),
         (Kind::Phone, _) => (w.t("phoneLine", &[]), None),
+        (Kind::Unbound, _) => (w.t("unboundLine", &[]), None),
         (Kind::Other, Some(s)) => (w.t("left", &[("t", human(s, w))]), None),
         (Kind::Other, None) => (w.t("paused", &[]), None),
     }
@@ -103,7 +108,11 @@ fn notify(title: &str, body: &str, own_id: bool) {
     let _ = n.show();
 }
 
-enum Msg { Tick(Option<View>, Option<String>) }
+enum Msg { Tick(Option<View>, Option<String>), Chip(Result<(), String>) }
+#[derive(Clone, PartialEq)]
+enum Chip { Idle, Busy, Done, Failed }
+/// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
+fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(Kind::Unbound)) && cfg!(any(windows, target_os = "linux")) }
 
 fn clipboard_addr() -> Option<String> {
     let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
@@ -113,8 +122,17 @@ fn clipboard_addr() -> Option<String> {
 fn main() {
     let w = Words::load();
     let keys = match nr::renew_keys() { Ok(k) => k, Err(e) => { eprintln!("nado-tray: cannot keep its key: {e}"); return; } };
-    // `nado-tray --status [address]`: one look (and a renewal if due), the lines, exit — how the published binary is checked
+    // HEADLESS (a server): the renewer's own command line, in this same binary
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().skip(1).any(|a| matches!(a.as_str(), "--headless" | "--once" | "--offer")) {
+        std::process::exit(nr::cli(&args[1..]));
+    }
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none() && args.get(1).map(|a| a != "--status").unwrap_or(true) {
+        let mut a = vec!["--headless".to_string()]; a.extend(args.iter().skip(1).cloned());
+        std::process::exit(nr::cli(&a));                      // no desktop: renew headless rather than fail to draw a tray
+    }
+    // `nado-tray --status [address]`: one look (and a renewal if due), the lines, exit — how the published binary is checked
     if args.get(1).map(|a| a == "--status").unwrap_or(false) {
         let a = args.get(2).cloned().filter(|a| nr::valid(a)).or_else(nr::load_addr);
         let v = a.as_ref().and_then(|a| nr::Renewer::new(keys).tick(a));
@@ -131,6 +149,8 @@ fn main() {
     let status = MenuItem::new(w.t("loading", &[]), false, None);
     let next = MenuItem::new("", false, None);
     let allow = MenuItem::new(w.t("allow", &[]), true, None);
+    let chip_item = MenuItem::new(w.t("chipBtn", &[]), true, None);
+    let confirm = MenuItem::new(w.t("chipConfirm", &[]), true, None);
     let launcher = auto_launch::AutoLaunchBuilder::new().set_app_name("NADO").set_app_path(
         &std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default()).build().ok();
     // STARTS WITH THE COMPUTER BY DEFAULT (CLAUDE.md §9): a renewer that is not running renews nothing. One tick undoes it.
@@ -142,7 +162,15 @@ fn main() {
     let quit = MenuItem::new(w.t("quit", &[]), true, None);
     let menu = Menu::new();
     let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &quit]);
-    let (mut has_next, mut has_allow) = (false, false);
+    let (mut has_next, mut has_allow, mut has_chip, mut has_confirm) = (false, false, false, false);
+    let mut chip = Chip::Idle;
+    let chip_tried = nr::dir().join("chip-tried");
+    let proxy2 = event_loop.create_proxy();
+    // PROVING THE CHIP (the old helper's enrolment): on its own thread; the result comes back as a message
+    let start_chip = move |addr: String| {
+        let p = proxy2.clone();
+        thread::spawn(move || { let r = nr::attest::enrol::run(&["--vouch".to_string(), addr]); let _ = p.send_event(Msg::Chip(r)); });
+    };
     let mut tray = None;
 
     // the renewer runs on its own thread; the UI thread only draws. It looks every 10 s until it is allowed, then every minute.
@@ -171,12 +199,28 @@ fn main() {
         if let tao::event::Event::NewEvents(tao::event::StartCause::Init) = event {
             tray = TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("NADO").with_icon(tray_icon(false)).build().ok();
         }
+        if let tao::event::Event::UserEvent(Msg::Chip(r)) = &event {
+            match r {
+                Ok(()) => { chip = Chip::Done; status.set_text(&w.t("chipDoneLine", &[])); notify(&w.t("chipDoneT", &[]), &w.t("chipDoneB", &[]), own_id); }
+                Err(e) => { chip = Chip::Failed; notify(&w.t("chipFailT", &[]), &e.chars().take(240).collect::<String>(), own_id); }
+            }
+        }
         if let tao::event::Event::UserEvent(Msg::Tick(v, cid)) = &event {
             if cid.is_some() { chain_id = cid.clone(); }
             if cur_addr.is_none() {                                  // no address yet: the clipboard, quietly, every look
                 if let Some(a) = clipboard_addr() { cur_addr = Some(a.clone()); let _ = tx_addr.send(Some(a)); }
             }
-            let (l, n) = lines(v, cur_addr.is_some(), &w);
+            let (mut l, n) = lines(v, cur_addr.is_some(), &w);
+            let k0 = v.as_ref().map(|v| v.kind.clone());
+            // THE CHIP: proven once by itself where it helps (a Hello binding, or none yet), then from the menu until it is
+            if chip_helps(&k0) && chip == Chip::Idle && !chip_tried.exists() {
+                if let Some(a) = &cur_addr { chip = Chip::Busy; let _ = fs::write(&chip_tried, "1"); start_chip(a.clone()); }
+            }
+            match chip { Chip::Busy => l = w.t("chipBusy", &[]), Chip::Done if chip_helps(&k0) => l = w.t("chipDoneLine", &[]), _ => {} }
+            let want_chip = chip_helps(&k0) && matches!(chip, Chip::Idle | Chip::Failed);
+            if want_chip != has_chip { if want_chip { let _ = menu.insert(&chip_item, 1); } else { let _ = menu.remove(&chip_item); } has_chip = want_chip; }
+            let want_confirm = chip == Chip::Done && chip_helps(&k0);
+            if want_confirm != has_confirm { if want_confirm { let _ = menu.insert(&confirm, 1); } else { let _ = menu.remove(&confirm); } has_confirm = want_confirm; }
             status.set_text(&l);
             match &n { Some(t) => { next.set_text(t); if !has_next { let _ = menu.insert(&next, 1); has_next = true; } }
                        None => if has_next { let _ = menu.remove(&next); has_next = false; } }
@@ -210,7 +254,13 @@ fn main() {
             }
         }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
-            if ev.id == allow.id() {
+            if ev.id == chip_item.id() {
+                if let Some(a) = &cur_addr { chip = Chip::Busy; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
+            } else if ev.id == confirm.id() {
+                // the one time the wallet must sign: the proof waits there, confirmed with no prompt (a new binding is the
+                // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
+                let _ = open::that(nr::WALLET);
+            } else if ev.id == allow.id() {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); } }
             } else if ev.id == autostart.id() {
                 if let Some(l) = &launcher { let _ = if autostart.is_checked() { l.enable() } else { l.disable() }; }
@@ -246,7 +296,9 @@ mod tests {
     fn no_menu_item_asks_to_paste_or_opens_the_wallet() {
         let src = include_str!("main.rs");
         let code = &src[..src.find("#[cfg(test)]").unwrap()];
-        for gone in ["w.t(\"paste\"", "w.t(\"openWallet\"", "nr::WALLET"] { assert!(!code.contains(gone), "{gone}"); }
+        for gone in ["w.t(\"paste\"", "w.t(\"openWallet\""] { assert!(!code.contains(gone), "{gone}"); }
+        // the wallet opens only for the one-time Allow (offer_url) and the one-time chip confirmation
+        assert_eq!(code.matches("open::that(").count(), 3, "offer (first start), offer (menu), the chip's confirmation");
     }
     #[test]
     fn the_icon_is_teal_only_while_it_renews_by_itself() {

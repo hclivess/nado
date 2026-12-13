@@ -4,11 +4,17 @@ The operator: "Android app and windows app, linux app for automatic renewals" �
 function". **How renewal works, what a renewer may sign and why it never holds a wallet key: doc/renewal.md.** This
 page is only what is built where and served from where.
 
+**ONE APP** (operator 2026-12-13: "we should not have two apps … move the attestation part to the tray app"): the tray
+binary renews, proves a PC's TPM chip (the old standalone helper's enrolment, `nado_renew::attest::enrol`, run on its own
+thread), and runs headless on a server (`--headless <address>`, `--once`, `--offer`; by itself on Linux with no display).
+
 | app | source | build | served at |
 |---|---|---|---|
-| headless renewer | `apps/nado-renew` (the core every face uses) | `cargo build --release`; Windows: `cargo xwin build --release --target x86_64-pc-windows-msvc` with `RUSTFLAGS="-C target-feature=+crt-static"` | `static/nado-renew-linux`, `static/nado-renew.exe` |
-| tray (Windows, Linux) | `apps/nado-tray` (a face over nado-renew) | the same two commands; Linux needs GTK 3 dev + AppIndicator | `static/nado-tray.exe`, `static/nado-tray-linux` |
+| NADO app (Windows, Linux) | `apps/nado-tray` over `apps/nado-renew` (the core) and `apps/nado-tpm-attest` (the chip) | `cargo build --release`; Windows: `cargo xwin build --release --target x86_64-pc-windows-msvc` with `RUSTFLAGS="-C target-feature=+crt-static"`; Linux needs GTK 3 dev + AppIndicator | `static/nado-tray.exe`, `static/nado-tray-linux` |
 | Android (reminders for a phone's own identity) | `apps/nado-android` | `./build.sh` — SDK tools only, no Gradle, Android 8+ | `static/nado-lease.apk` |
+
+`apps/nado-renew` still builds a `nado-renew` binary for testing the core on its own; it is not published. The separate
+TPM helper (`nado-tpm-enrol`) is no longer offered by any page; its `/download_enrol` endpoint stays for links already out.
 
 `static/nado-apps.sha256` lists every binary. The binaries are untracked files in the relay's checkout, like the TPM
 helper, so the wallet links name `https://get.nadochain.com/static/` rather than `homeRelay()`.
