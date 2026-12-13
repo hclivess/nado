@@ -63,6 +63,18 @@ check("...and the phone's list keeps its 1D column over the old board's nth-chil
   /:is\(th,td\)\.c-h24\{width:64px;display:table-cell!important\}/.test(html) && /td\.c-price \.small\{display:none\}/.test(html));
 check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html) && /\.card h2\{font:600 20px\/1\.3 var\(--sans\);text-transform:none/.test(html));
 
+// THE FINISH (v5 — "nowhere near the sleekness of those two leading exchanges", "this takes so much fucking space")
+check("one geometric sans, self-hosted (Inter, same origin — no third-party font host), at 400/500/600",
+  /@font-face\{font-family:"Inter";src:url\("\/static\/vendor\/inter-latin-wght\.woff2"\)/.test(html) && /--sans:"Inter",system-ui/.test(html)
+  && /b,strong,h1,h2,h3,th,\.mname,\.np-main\{font-weight:600!important\}/.test(html));
+check("the wallet is a dropdown from its header button, never a card across the page",
+  /#walletcard\{display:none!important\}/.test(html) && /body\.wallet-open #walletcard\.signed\{display:block!important;position:fixed/.test(html)
+  && /function wireWalletDrop/.test(js) && /classList\.toggle\("wallet-open"\)/.test(js));
+check("the header chip names the account; its balance is in the dropdown", /header #hdrWallet\.in \.bal\{display:none!important\}/.test(html));
+check("typing an amount never brings the liquidity form into the trade view", /liqCard: curMode === "pool" && !!sel/.test(js));
+check("the slippage gear sits in the tab row, and the trade's details appear once there is an amount",
+  /<div class="tp-mode"[^]*?id="slipChip"[^]*?<\/div>\s*<div class="tp-top">/.test(html) && /#swapCard:has\(#swapAmt:placeholder-shown\) \.sum\{display:none\}/.test(html));
+check("Explore reads in a centred column", /#marketsCard\{max-width:1080px;margin-inline:auto!important\}/.test(html));
 const host = cut(sdk, "function host() {", "\n  }\n");
 check("the SDK seats the bar in a named host only when asked; the default spot is unchanged",
   /const h = o\.host && document\.getElementById\(o\.host\);/.test(host) && /const ref = document\.getElementById\("status"\);/.test(host));

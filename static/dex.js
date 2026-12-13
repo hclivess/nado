@@ -222,7 +222,9 @@ function renderSwap() {
   const card = $("swapCard");
   if (!card) return;
   // a graduated launch's pool takes no liquidity (its seeding is refused on chain): no add/remove card for it
-  gate({ swapCard: !!sel, liqCard: !!sel && !(lastSto && poolOf(lastSto, sel).kind === 2) });
+  // the liquidity card belongs to the POOL view (#234): typing an amount re-renders the swap without re-applying the
+  // view gating, and it used to pop the liquidity form up under the trade panel
+  gate({ swapCard: !!sel, liqCard: curMode === "pool" && !!sel && !(lastSto && poolOf(lastSto, sel).kind === 2) });
   if (!sel || !lastSto) return;
   const p = poolOf(lastSto, sel);
   const sym = tokSym(p.asset);
@@ -3073,6 +3075,19 @@ function watchPanel() {
   const io = new IntersectionObserver((es) => { const on = es.some((e) => e.isIntersecting); document.body.classList.toggle("panel-in-view", on); }, { threshold: 0.15 });
   for (const id of ["swapCard", "otcLimitCard", "otcPostCard"]) { const c = $(id); if (c) io.observe(c); }
 }
+// THE WALLET AS A DROPDOWN (#234 — the operator: "this takes so much fucking space"): once signed in, the header
+// button opens the wallet card under itself (balances, deposit, withdraw) instead of scrolling to a card that took half
+// the page; a click outside or Escape closes it. Signed out it still signs in (the SDK's own handler).
+function wireWalletDrop() {
+  const hw = $("hdrWallet"), wc = $("walletcard"); if (!hw || !wc) return;
+  const sdk = hw.onclick;
+  hw.onclick = (e) => {
+    if (!wc.classList.contains("signed")) return sdk && sdk.call(hw, e);
+    e.stopPropagation(); document.body.classList.toggle("wallet-open");
+  };
+  document.addEventListener("click", (e) => { if (document.body.classList.contains("wallet-open") && !wc.contains(e.target) && e.target !== hw) document.body.classList.remove("wallet-open"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.body.classList.remove("wallet-open"); });
+}
 function wireTpMode() {
   document.querySelectorAll(".tp-mode [data-tpm]").forEach((b) => { b.onclick = () => setTpMode(b.dataset.tpm); });
   let m = "swap"; try { m = localStorage.getItem(LS_TPM) === "limit" ? "limit" : "swap"; } catch (e) {}
@@ -3100,7 +3115,7 @@ async function boot() {
     el.oninput = f; f(); };
   // otcPostCard and otcLimitCard live IN tradeRow, beside the chart (#232, #234) — listing either here moved it back out
   human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "poolsCard", "liqCard", "openCard", "otcBookCard", "otcMyCard", "walletcard"]);   // Pool: the pools first (Uniswap's), then the chosen one's liquidity
-  wireTpMode(); wireHdSearch(); watchPanel();
+  wireTpMode(); wireHdSearch(); watchPanel(); wireWalletDrop();
   window.addEventListener("popstate", () => { wantMarket = null; readUrl(); render(); });
   // THE VIEWS, AS THE LEADERS NAME THEM (#234 — Uniswap's Trade · Explore · Pool): Trade first and by default, the chart
   // beside ONE trade panel (Swap | Limit); Explore = every market; Pool = supplying liquidity, out of the trade view.
