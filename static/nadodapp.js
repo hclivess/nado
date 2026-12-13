@@ -839,6 +839,10 @@ export function installModes(dapp, o) {
   function host() {
     let e = document.getElementById("modeBar");
     if (!e) { e = document.createElement("div"); e.id = "modeBar"; }
+    // o.host: an element id to seat the bar in instead (the DEX puts its views in the header as nav tabs, #234); every
+    // other app keeps the default spot under #status
+    const h = o.host && document.getElementById(o.host);
+    if (h) { if (e.parentNode !== h) h.appendChild(e); return e; }
     const ref = document.getElementById("status");
     if (ref && ref.parentNode && ref.nextSibling !== e) ref.parentNode.insertBefore(e, ref.nextSibling);
     else if (!e.parentNode) document.body.insertBefore(e, document.body.firstChild);

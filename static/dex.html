@@ -479,6 +479,170 @@
   /* the stats under the chart: a quiet list, not a grid of boxes (Launchy's About card) */
   #marketCard .stats{background:none;border:0;gap:12px 18px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}
   #marketCard .stats>*{background:none!important;border:0!important;padding:0!important}
+  /* ===== v4 — THE LEADERS' STRUCTURE (#234; the operator, 2026-12-13: "approximate it to industry leaders"). Held side
+     by side against the saved Uniswap v4 and Launchy screenshots: views as plain nav tabs in the header with a search;
+     Trade opens on the chart and ONE panel (Swap | Limit); Explore = figures, trending, a token table; proportional
+     type with tabular figures, sentence case, help text out of the way. Everything below overrides the layers above. ===== */
+  :root{--r-card:20px;--r-box:16px}
+  html,body{font:15px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+  .wrap{padding-top:10px}
+  @media (min-width:1000px){ .wrap{max-width:1240px} }
+  .mono,.wrap input,.wrap textarea,.mt-table td,.poolrow .num,.poolrow .chgc,.mkt .price{font-family:var(--sans)!important;font-variant-numeric:tabular-nums}
+  /* the header: logo · nav · search · ··· · Connect · language */
+  header{flex-wrap:wrap;gap:6px 14px;padding:6px 0 14px;margin-bottom:6px}
+  header h1{font-size:18px;margin-inline-end:10px}
+  #dexNav .modebar{display:flex;gap:2px;margin:0;flex-wrap:nowrap}
+  #dexNav .modetab{flex:none;min-width:0;background:none!important;border:0;box-shadow:none;color:var(--dim);font:600 16px/1 var(--sans);padding:9px 10px;border-radius:10px;cursor:pointer}
+  #dexNav .modetab:hover{color:var(--txt);background:var(--elev)!important}
+  #dexNav .modetab.on{color:var(--txt);cursor:default}
+  .hd-search{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;background:var(--elev);border:1px solid var(--border);border-radius:999px;padding:0 14px;color:var(--faint);width:280px;max-width:30vw}
+  .wrap .hd-search input{border:0;background:none;padding:9px 0;font-size:14px;width:100%}
+  .wrap .hd-search input:focus{outline:none}.hd-search:focus-within{border-color:var(--accent2)}
+  .hd-more{position:relative}
+  .hd-more summary{list-style:none;cursor:pointer;color:var(--dim);display:grid;place-items:center;width:38px;height:38px;border-radius:999px}
+  .hd-more summary::-webkit-details-marker{display:none}.hd-more summary:hover{background:var(--elev);color:var(--txt)}
+  .hd-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:50;background:var(--elev2);border:1px solid var(--border);border-radius:14px;padding:6px;min-width:190px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .hd-menu .hub{display:block;margin:0;border:0;background:none;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--txt)}
+  .hd-menu .hub:hover{background:var(--elev);color:var(--accent2)}
+  @media (max-width:760px){
+    #dexNav{order:5;flex:1 1 100%;overflow-x:auto;margin:0 -4px}
+    .hd-search{display:none}
+    header h1{margin-inline-end:auto}
+  }
+  /* cards: softer, rounder, titles in sentence case; the explanations wait behind "How this works" */
+  .card{border-radius:var(--r-card);padding:20px;box-shadow:none;background:var(--elev)}
+  .card h2{font:600 20px/1.3 var(--sans);text-transform:none;letter-spacing:0;color:var(--txt);margin:0 0 14px}
+  .card p.lead,.tp-note,.card .apicue,#mktCap,#depthCap,#mtNote,.mkthead{display:none!important}
+  .card details.more{margin-top:12px;font-size:12.5px}
+  #walletcard:not(.signed){display:none!important}
+  /* TRADE: the chart beside one panel; on a phone the panel first */
+  .traderow{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .traderow>.card{margin:0}
+  @media (min-width:1000px){ .traderow{grid-template-columns:minmax(0,1fr) 440px} .traderow>#marketCard{grid-row:1 / span 3} }
+  .traderow>#swapCard,.traderow>#otcLimitCard,.traderow>#otcPostCard{order:-1}
+  @media (min-width:1000px){ .traderow>#swapCard,.traderow>#otcLimitCard,.traderow>#otcPostCard{order:0;position:sticky;top:14px} }
+  .traderow.lim>#swapCard,.traderow:not(.lim)>#otcLimitCard{display:none!important}
+  #swapCard>h2,#otcLimitCard>h2{display:none}
+  .tp-mode{display:flex;gap:4px;margin:-4px 0 10px}
+  .tp-mode button{background:none;border:0;box-shadow:none;color:var(--dim);font:600 15px/1 var(--sans);padding:9px 14px;border-radius:999px;cursor:pointer}
+  .tp-mode button.on{background:var(--elev2);color:var(--txt)}
+  .tp-mode button:not(.on):hover{color:var(--txt)}
+  #swapCard .amtbox{background:var(--elev2);border:1px solid transparent;border-radius:var(--r-box);padding:16px;margin-top:4px}
+  #swapCard .amtbox:focus-within{border-color:var(--border)}
+  #swapCard .amtbox .top{font-size:14px;color:var(--dim)}
+  .wrap #swapCard .amtbox input{font:500 34px/1.15 var(--sans)!important;padding:6px 0}
+  #swapCard .flip{margin:-14px 0 -14px;position:relative;z-index:2}
+  #swapCard .flip button{width:42px;height:42px;border-radius:14px;background:var(--elev2);border:4px solid var(--elev);color:var(--txt)}
+  #swapCard .sum{border-top:0;margin-top:12px;padding-top:0}
+  #swapCard .sum .kv{font-size:13.5px}
+  #btnSwap{width:100%;padding:17px;font-size:17px;border-radius:var(--r-box)}
+  #swapCard .tp-go{flex-wrap:nowrap}
+  .card .nadoprice{margin:14px 0 0;padding:0;background:none!important;border:0!important;box-shadow:none}
+  .card .nadoprice .np-main{font-size:14px;font-weight:600}.card .nadoprice .np-usd{font-size:14px}
+  .card .nadoprice .np-sub,.card .nadoprice .np-ref{display:none}
+  /* the chart card: Uniswap's token page — name, a big price and its change, the chart, a quiet stats row */
+  #marketCard .mkt .price{font-size:38px;font-weight:600;letter-spacing:-.5px}
+  #marketCard .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  #marketCard .stats .l,#marketCard .stats .k{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
+  .rangebtns button{border-radius:999px!important}
+  /* EXPLORE: figures, trending, the token table */
+  #marketsCard{background:none;border:0;padding:4px 0}
+  #marketsCard>h2{display:none}
+  #marketsCard .ticker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:none;border:0;padding:0;margin:4px 0 26px}
+  #marketsCard .ticker>div{padding:4px 22px;border-inline-start:1px solid var(--border)}
+  #marketsCard .ticker>div:first-child{border:0;padding-inline-start:0}
+  #marketsCard .ticker .l{font-size:13px;color:var(--dim);text-transform:none;letter-spacing:0}
+  #marketsCard .ticker .v{font:600 24px/1.3 var(--sans)}
+  #marketsCard .ticker .v small{font-size:13px;color:var(--dim);font-weight:500;margin-inline-start:6px}
+  @media (max-width:760px){ #marketsCard .ticker{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0} #marketsCard .ticker>div:nth-child(3){border:0;padding-inline-start:0} }
+  .ex-h{display:flex;align-items:center;gap:12px;font:600 20px/1.3 var(--sans);margin:0 0 12px}
+  .ex-tok{margin-top:30px;font-size:26px}
+  .wrap .ex-tok input{margin-inline-start:auto;max-width:240px;font-size:14px;border-radius:999px;padding:9px 14px}
+  .trend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:900px){ .trend{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .tcard{display:flex;align-items:center;gap:12px;text-align:start;background:var(--elev);border:1px solid var(--border);border-radius:var(--r-box);padding:14px 16px;color:var(--txt);font:inherit;box-shadow:none;cursor:pointer;min-width:0}
+  .tcard:hover{border-color:var(--accent)}
+  .tcard .tid{flex:1 1 auto;min-width:0}.tcard .tid b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tcard .tid small{color:var(--dim);font-size:13px}
+  .tok{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,#123a33,#0d1d26);border:1px solid var(--border);color:var(--accent2);font-weight:800;font-size:11px;margin-inline-end:10px;vertical-align:middle}
+  .spark.up{color:var(--accent2)}.spark.dn{color:var(--danger)}
+  #marketsCard .mtwrap{margin-top:0}
+  #marketsCard .mt-table{min-width:880px;font-size:15px}
+  #marketsCard .mt-table thead th{background:var(--elev);color:var(--dim);font:500 13px/1 var(--sans);text-transform:none;letter-spacing:0;padding:14px 12px;border:0}
+  #marketsCard .mt-table thead th:first-child{border-radius:14px 0 0 14px}#marketsCard .mt-table thead th:last-child{border-radius:0 14px 14px 0}
+  #marketsCard .mt-table thead th.ns{cursor:default}
+  #marketsCard .mt-table td{font-size:15px;padding:14px 12px;border-bottom:0}
+  #marketsCard .mt-table td.c-idx{position:static;background:none;color:var(--dim);text-align:center;width:40px}
+  #marketsCard .mt-table td.c-name{text-align:start;font-weight:600;white-space:nowrap;position:sticky;left:0;background:var(--bg);z-index:1}
+  #marketsCard .mt-table td.c-name>span:last-child{display:inline-block;vertical-align:middle}
+  #marketsCard .mt-table th.c-name{text-align:start}
+  #marketsCard .mt-table th.c-idx,#marketsCard .mt-table td.c-idx{text-align:center}
+  #marketsCard .mt-table tr.mrow:hover td{background:var(--elev)}
+  #marketsCard .mt-table .venue{text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;border-radius:999px}
+  #marketsCard .mt-table td.c-spark{width:110px}
+  .wrap .ex-all{flex:none;margin:0;padding:9px 14px;font:600 13px/1 var(--sans);border-radius:999px;background:none;border:1px solid var(--border);color:var(--dim);box-shadow:none}
+  .ex-all[aria-pressed="true"]{color:var(--txt);border-color:var(--accent)}
+  .wrap .ex-tok input{margin-inline-start:auto}
+  /* POOL */
+  #poolsCard h2,#openCard h2,#liqCard h2{font-size:22px}
+  #poolsCard,#liqCard,#openCard,#walletcard{max-width:880px;margin-inline:auto}
+  /* round 2, from the side by side (#234) */
+  #dexNav #modeBar{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0!important}
+  .card>h2{background:none!important;border:0!important;padding:0!important;margin:0 0 14px!important}
+  #marketCard .stats .v,#marketCard .stats b,#marketCard .stats span,#mktFigs .v{font-family:var(--sans)!important}
+  #marketsCard .ticker>div{background:none!important;border-top:0!important;border-bottom:0!important;border-radius:0!important}
+  #marketsCard .ticker{background:none!important;border:0!important}
+  #marketsCard .mt-table td{vertical-align:middle}
+  #swapCard .amtbox .pcts{display:flex!important;justify-content:flex-end;gap:6px;margin-top:6px}
+  #swapCard .amtbox .pcts button{flex:none;width:auto;padding:4px 10px;font-size:12px;border-radius:999px;background:var(--elev);border:1px solid var(--border);color:var(--dim)}
+  #marketCard .chg,#marketCard .chg *{font-family:var(--sans)!important}
+  #marketCard:has(#mktEmpty:not(.hidden)) .mkt-px,#marketCard.nomarket .mkt-px{display:none!important}
+  .tp-mode{align-items:center}
+  .tp-mode .tp-share{margin-inline-start:auto;padding:7px 12px!important;font:600 13px/1 var(--sans)!important;border-radius:999px;background:none!important;border:1px solid var(--border)!important;color:var(--dim)!important;flex:none!important}
+  .tp-mode .tp-share:hover{color:var(--txt)!important}
+  /* AN EMPTY MARKET (no trades to chart): the leaders' landing — the panel centred, the market's name above it, no
+     empty chart beside it */
+  @media (min-width:1000px){
+    .traderow:has(#mktEmpty:not(.hidden)),.traderow:has(#marketCard.nomarket){grid-template-columns:minmax(0,480px);justify-content:center}
+    .traderow:has(#mktEmpty:not(.hidden))>#marketCard,.traderow:has(#marketCard.nomarket)>#marketCard{grid-row:auto;order:-2}
+    .traderow:has(#mktEmpty:not(.hidden))>#swapCard,.traderow:has(#marketCard.nomarket)>#swapCard{position:static}
+  }
+  #marketCard:has(#mktEmpty:not(.hidden)) :is(.chartwrap,#mktRanges,#mktTf,.depthwrap,.stats,#mktTradesWrap,#mktFigs),
+  #marketCard.nomarket :is(.chartwrap,#mktRanges,#mktTf,.depthwrap,.stats,#mktTradesWrap,#mktFigs){display:none!important}
+  #marketCard:has(#mktEmpty:not(.hidden)),#marketCard.nomarket{padding:14px 18px}
+  #marketCard:has(#mktEmpty:not(.hidden)) .mkt,#marketCard.nomarket .mkt{margin:0}
+  /* the phone: one header row (logo · ··· · Connect · language), the nav under it */
+  @media (max-width:520px){
+    header{gap:6px 8px}
+    header h1{font-size:15px}
+    header .langsel{max-width:92px;padding:7px 22px 7px 9px!important;font-size:13px!important}
+    header h1{display:none}                       /* the logo alone, as the leaders' phone headers */
+    header #hdrWallet{padding:9px 14px!important;font-size:13.5px!important;margin-inline-start:auto}
+    .wrap{padding-bottom:110px}
+  }
+  /* EXPLORE ON A PHONE (Uniswap's phone list): token · price · 1D, nothing to scroll sideways; trending scrolls across */
+  @media (max-width:760px){
+    #marketsCard .mt-table{min-width:0!important}
+    #marketsCard .mt-table :is(th,td):not(.c-name,.c-price,.c-h24){display:none}
+    #marketsCard .mt-table{width:100%;table-layout:auto}
+    #marketsCard .mt-table td.c-name{position:static;background:none;white-space:normal;display:flex;align-items:center;gap:0;font-size:14.5px}
+    #marketsCard .mt-table td.c-name .tok{width:32px;height:32px}
+    #marketsCard .mt-table :is(th,td).c-h24{width:64px}
+    #marketsCard .mt-table td.c-name .venue{display:none}
+    #marketsCard .mt-table thead th.c-name{border-radius:14px 0 0 14px}
+    #marketsCard .mt-table thead th.c-h24{border-radius:0 14px 14px 0}
+    .ex-all{display:none}
+    #marketsCard .mt-table td{padding:12px 8px}
+    .trend{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px}
+    .trend .tcard{flex:0 0 240px;scroll-snap-align:start}
+    .wrap .ex-tok input{max-width:160px}
+  }
+  /* the phone's sticky Buy / Sell (Launchy's): the panel's own colours, and only once the panel is off screen */
+  @media (max-width:900px){
+    .bs-head .buy{background:var(--accent)!important;color:#03211c!important}
+    .bs-head .sell{background:var(--elev2)!important;color:var(--txt)!important;border:1px solid var(--border)!important}
+    body.panel-in-view .bs-head{display:none!important}
+  }
 </style>
 </head>
 <body>
@@ -488,15 +652,17 @@
       <path d="M8 18h22l-6-6 4-4 13 13-13 13-4-4 6-6H8z" fill="#00c9a7"/>
       <path d="M40 30H18l6 6-4 4L7 27 20 14l4 4-6 6h22z" fill="#00ad93" opacity=".75"/></svg></span>
     <h1>NADO <span class="a">DEX</span></h1>
-    <a class="hub" href="https://nadochain.com/apps" data-i18n="dex.hAllApps">All apps</a>
-    <a class="hub apihub" href="/static/dex-api.html" data-i18n="dex.apiHdr">API · MCP</a>
+    <!-- THE VIEWS AS NAV TABS (#234 — Uniswap's Trade · Explore · Pool · Portfolio): installModes seats its bar here -->
+    <nav id="dexNav" aria-label="DEX"></nav>
+    <label class="hd-search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="hdSearch" type="search" placeholder="Search tokens" data-i18n-ph="dex.hdSearch" aria-label="Search tokens" autocomplete="off"></label>
+    <details class="hd-more"><summary aria-label="More" data-i18n-title="dex.hdMore" title="More"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary>
+      <div class="hd-menu">
+        <a class="hub apihub" href="/static/dex-api.html" data-i18n="dex.apiHdr">API · MCP</a>
+        <a class="hub" href="https://nadochain.com/apps" data-i18n="dex.hAllApps">All apps</a>
+      </div></details>
   </header>
-  <p class="sub" data-i18n-html="dex.hSub">Swap NADO for tokens, or for <b>real BTC, ETH and SOL</b> — no middleman, no listing, no
-  admin key. The 0.3% fee goes to the people who supply the liquidity.</p>
 
-  <!-- WHAT 1 NADO COSTS (#226): the one number people come for, NADO first, in a coin and in dollars, with its source -->
-  <div class="nadoprice" id="nadoPrice" hidden></div>
-  <div class="ticker" id="dexTicker" hidden></div>
   <div id="status"></div>
 
   <!-- WALLET -->
@@ -564,6 +730,8 @@
          token's pill, the dollar value under it and the balance — then the details and ONE main action in the DEX's own
          colour. The explanations follow the controls instead of standing in front of them. -->
     <h2 data-i18n="dex.swTitle">Swap</h2>
+    <div class="tp-mode" role="tablist" aria-label="Order type"><button type="button" data-tpm="swap" class="on" role="tab" aria-selected="true" data-i18n="dex.swTitle">Swap</button><button type="button" data-tpm="limit" role="tab" aria-selected="false" data-i18n="dex.tpLimit">Limit</button>
+      <button type="button" class="ghost tp-share" id="btnShare" data-i18n="dex.swShare">Share</button></div>
     <div class="tp-top">
       <div class="bs-tabs" id="swapSide" role="tablist" aria-label="Buy or sell">
         <button type="button" class="buy on" data-dir="n2t" role="tab" aria-selected="true" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" data-dir="t2n" role="tab" aria-selected="false" data-i18n="dex.bsSell">Sell</button>
@@ -601,14 +769,15 @@
       <div class="kv slip hidden" id="slipRow"><span class="k" data-i18n="dex.swSlip">Max slippage</span><span><input id="slip" aria-label="Maximum slippage, percent" value="1" inputmode="decimal"
         style="max-width:62px;padding:3px 7px;font-size:12px;text-align:right"> %</span></div>
     </div>
-    <div class="row mt tp-go"><button class="primary" id="btnSwap" data-i18n="dex.bsBuy">Buy</button>
-      <button class="ghost tp-share" id="btnShare" data-i18n="dex.swShare">Share</button></div>
+    <div class="row mt tp-go"><button class="primary" id="btnSwap" data-i18n="dex.bsBuy">Buy</button></div>
     <div id="swPending"></div>
     <p class="small dim mt tp-note" data-i18n="dex.swBatchNote">Every swap in a block clears at one price — nobody can jump ahead of you inside it. Your coins are collected for you once the block has passed.</p>
     <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.swHowText">The <b>at worst</b> figure
     is enforced on-chain: if the price moves past your tolerance while your swap is in flight, it is
     cancelled instead of filling at a bad rate.</p></details>
     <p class="small dim lead tp-note" data-i18n="dex.swLead">What you see is what settles — the quote is computed exactly as the pool will.</p>
+    <!-- WHAT 1 NADO COSTS (#226): one quiet line under the panel (#234), as the leaders keep the rate beside the trade -->
+    <div class="nadoprice" id="nadoPrice" hidden></div>
   </div>
 
   <!-- the cross-chain order form sits beside the chart, as the swap panel does (#232: Launchy's trade panel) -->
@@ -657,14 +826,44 @@
     </div>
   </div>
 
+  <!-- LIMIT ORDERS — in the trade column, behind the panel's Limit tab (#234) (otc contract SWAP_INTRA — exec-layer limit orders beside the AMM) -->
+  <div class="card hidden" id="otcLimitCard">
+    <h2 data-i18n="dex.limTitle">Limit orders</h2>
+    <div class="tp-mode" role="tablist" aria-label="Order type"><button type="button" data-tpm="swap" role="tab" aria-selected="false" data-i18n="dex.swTitle">Swap</button><button type="button" data-tpm="limit" class="on" role="tab" aria-selected="true" data-i18n="dex.tpLimit">Limit</button></div>
+    <p class="small dim lead" data-i18n="dex.limLead">Name your own price; the first taker swaps both sides in one go.</p>
+    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n="dex.limHowText">No partial fills. Cancel any
+    time before someone takes it; after it expires anyone can return it to you.</p></details>
+    <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
+    <div id="otcLimits" class="mt"></div>
+    <div class="row mt">
+      <select class="searchable" id="limGiveAsset" aria-label="Asset you give"></select>
+      <input id="limGiveAmt" aria-label="Amount you give" placeholder="amount you give" data-i18n-ph="dex.limGivePh" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="row mt">
+      <select class="searchable" id="limWantAsset" aria-label="Asset you want"></select>
+      <input id="limWantAmt" aria-label="Amount you want" placeholder="amount you want" data-i18n-ph="dex.limWantPh" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="row mt">
+      <label class="small dim" for="limExpiry"><span data-i18n="dex.limExpiryLbl">Expiry, in blocks</span> <span class="mono" id="limExpiryHuman"></span></label>
+      <input id="limExpiry" value="3000" inputmode="numeric" style="max-width:110px" autocomplete="off">
+      <button class="primary" id="btnLimPost" style="flex:0 0 auto" data-i18n="dex.otcPostBtn">Post order</button>
+    </div>
+  </div>
+
   </div><!-- /traderow -->
 
   <!-- MARKETS (every market on both venues, sortable; a row opens the market) -->
   <div class="card hidden" id="marketsCard">
     <h2 data-i18n="dex.mtsTitle">Markets</h2>
+    <!-- EXPLORE (#234, Uniswap's): the figures, the trending markets, then every market -->
+    <div class="ticker" id="dexTicker" hidden></div>
+    <div class="ex-h"><span data-i18n="dex.exTrending">Trending</span></div>
+    <div class="trend" id="mtTrending"></div>
+    <div class="ex-h ex-tok"><span data-i18n="dex.exTokens">Tokens</span>
+      <input id="mtSearch" placeholder="Search markets" data-i18n-ph="dex.mtSearch" aria-label="Search markets" autocomplete="off">
+      <button type="button" class="ex-all" id="mtAll" aria-pressed="false" data-i18n="dex.exAll">All columns</button></div>
     <p class="small dim lead" data-i18n="dex.mtsLead">Every pair on the on-chain AMM and the cross-chain book. Tap a column to sort, a row to trade.</p>
     <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
-    <div class="row mt"><input id="mtSearch" placeholder="Search markets" data-i18n-ph="dex.mtSearch" aria-label="Search markets" autocomplete="off" style="max-width:260px"></div>
     <div class="mtwrap"><table class="mt-table" aria-label="Markets"><thead id="mtHead"></thead><tbody id="mtBody"></tbody></table></div>
     <div class="small dim mt" id="mtNote"></div>
   </div>
@@ -789,29 +988,6 @@
     <h2 data-i18n="dex.otcMyTitle">My swaps</h2>
     <p class="small dim lead" data-i18n="dex.otcMyLead">Every order you posted or filled, with its next step.</p>
     <div id="otcMine" class="mt"></div>
-  </div>
-
-  <!-- LIMIT ORDERS (otc contract SWAP_INTRA — exec-layer limit orders beside the AMM) -->
-  <div class="card hidden" id="otcLimitCard">
-    <h2 data-i18n="dex.limTitle">Limit orders</h2>
-    <p class="small dim lead" data-i18n="dex.limLead">Name your own price; the first taker swaps both sides in one go.</p>
-    <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n="dex.limHowText">No partial fills. Cancel any
-    time before someone takes it; after it expires anyone can return it to you.</p></details>
-    <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
-    <div id="otcLimits" class="mt"></div>
-    <div class="row mt">
-      <select class="searchable" id="limGiveAsset" aria-label="Asset you give"></select>
-      <input id="limGiveAmt" aria-label="Amount you give" placeholder="amount you give" data-i18n-ph="dex.limGivePh" inputmode="decimal" autocomplete="off">
-    </div>
-    <div class="row mt">
-      <select class="searchable" id="limWantAsset" aria-label="Asset you want"></select>
-      <input id="limWantAmt" aria-label="Amount you want" placeholder="amount you want" data-i18n-ph="dex.limWantPh" inputmode="decimal" autocomplete="off">
-    </div>
-    <div class="row mt">
-      <label class="small dim" for="limExpiry"><span data-i18n="dex.limExpiryLbl">Expiry, in blocks</span> <span class="mono" id="limExpiryHuman"></span></label>
-      <input id="limExpiry" value="3000" inputmode="numeric" style="max-width:110px" autocomplete="off">
-      <button class="primary" id="btnLimPost" style="flex:0 0 auto" data-i18n="dex.otcPostBtn">Post order</button>
-    </div>
   </div>
 
   <footer>

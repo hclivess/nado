@@ -1,0 +1,68 @@
+/* The DEX opens on one trade panel, like the leaders (#234 — the operator, 2026-12-13: "when will you address the exchange
+ * look and approximate it to industry leaders?"). Held side by side against Uniswap v4 and Launchy, the structure is:
+ *   - the views as plain nav tabs IN THE HEADER (Uniswap's Trade · Explore · Pool …), Trade first and by default, with a
+ *     search that opens Explore filtered, and a "···" menu for the rest;
+ *   - Trade = the chart beside ONE panel whose tabs are Swap | Limit (limit orders live in that column);
+ *     an empty market (nothing to chart) is the leaders' landing: the panel centred, the market's name above it;
+ *   - Explore = the figures, Trending cards with sparklines, a token table (# · token · price · 1H · 1D · FDV · volume ·
+ *     liquidity · 1D chart) that becomes token · price · 1D on a phone;
+ *   - Pool = supplying liquidity, out of the trade view; the wallet card only once connected (the header has Connect);
+ *   - proportional type with tabular figures; the help text behind "How this works".
+ * The SDK's mode bar keeps its default spot for every other app; only a caller that names a host moves it.
+ * Run: node tests/test_the_dex_opens_on_one_trade_panel_like_the_leaders.mjs
+ */
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const html = readFileSync(join(ROOT, "static", "dex.html"), "utf8"), js = readFileSync(join(ROOT, "static", "dex.js"), "utf8");
+const sdk = readFileSync(join(ROOT, "static", "nadodapp.js"), "utf8");
+let fails = 0;
+const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + d + "]")); if (!ok) fails++; };
+const cut = (s, a, b) => { const i = s.indexOf(a); return i < 0 ? "" : s.slice(i, s.indexOf(b, i + a.length)); };
+
+const header = cut(html, "<header>", "</header>");
+check("the views sit in the header as nav tabs, beside a search and a ··· menu",
+  /<nav id="dexNav"/.test(header) && /id="hdSearch"/.test(header) && /class="hd-more"/.test(header) && /class="hub apihub"/.test(header));
+check("no help sentence stands between the header and the trade", !/class="sub"/.test(html));
+const modes = cut(js, "installModes(dapp, {", "onChange:");
+const keys = [...modes.matchAll(/key: "(\w+)"/g)].map((m) => m[1]);
+check("Trade first (the default for a new visitor), then Explore, Pool, Cross-chain, Launch",
+  keys.join() === "swap,markets,pool,cross,launch" && /host: "dexNav"/.test(modes), keys.join());
+check("...named as the leaders name them", /LT\("navTrade", "Trade"\)/.test(modes) && /LT\("navExplore", "Explore"\)/.test(modes) && /LT\("navPool", "Pool"\)/.test(modes));
+const trade = cut(modes, 'key: "swap"', "},"), pool = cut(modes, 'key: "pool"', "},");
+check("Trade holds the chart and the one panel (swap, limit); liquidity and pools moved to Pool",
+  /cards: \["marketCard", "swapCard", "otcLimitCard"\]/.test(trade) && /cards: \["poolsCard", "openCard"\], keep: \["liqCard"\]/.test(pool));
+const row = cut(html, '<div class="traderow" id="tradeRow">', "<!-- /traderow -->");
+check("the limit-order card is in the trade column, both cards carry Swap | Limit tabs",
+  /id="otcLimitCard"/.test(row) && (row.match(/class="tp-mode"/g) || []).length === 2 && !/orderCards\(\[[^\]]*"otcLimitCard"/.test(js));
+check("the tabs switch the column (one panel at a time) and are remembered",
+  /\.traderow\.lim>#swapCard,\.traderow:not\(\.lim\)>#otcLimitCard\{display:none!important\}/.test(html) && /function setTpMode/.test(js) && /nado_dex_tpm/.test(js));
+check("an empty market is the leaders' landing: the panel centred, no empty chart beside it",
+  /\.traderow:has\(#mktEmpty:not\(\.hidden\)\)[^{]*\{grid-template-columns:minmax\(0,480px\);justify-content:center\}/.test(html)
+  && /#marketCard:has\(#mktEmpty:not\(\.hidden\)\) :is\(\.chartwrap/.test(html));
+check("on a phone the panel comes first", /\.traderow>#swapCard,\.traderow>#otcLimitCard,\.traderow>#otcPostCard\{order:-1\}/.test(html));
+check("the amount box says 0, as theirs, the token on its pill", /amtIn\.placeholder = "0"/.test(js));
+check("the rate is one quiet line under the panel", cut(html, '<div class="card hidden" id="swapCard">', "<!-- the cross-chain order form").includes('id="nadoPrice"'));
+check("the wallet card waits for Connect", /#walletcard:not\(\.signed\)\{display:none!important\}/.test(html));
+check("the header search opens Explore filtered to it", /function wireHdSearch/.test(js) && /modesRef\.set\("markets"\)/.test(cut(js, "function wireHdSearch", "\n}\n")));
+
+const ex = cut(html, '<div class="card hidden" id="marketsCard">', "</table>");
+check("Explore: figures, then Trending, then the token table", ex.indexOf('id="dexTicker"') < ex.indexOf('id="mtTrending"') && ex.indexOf('id="mtTrending"') < ex.indexOf("mt-table"));
+const colsSrc = cut(js, "const MT_COLS = () => mtAll ? [", "\nconst MT_NOSORT");
+const [allSrc, baseSrc] = colsSrc.split("] : [");
+const keysOf = (t) => [...(t || "").matchAll(/\["(\w+)"/g)].map((m) => m[1]);
+check("the token table's columns are Uniswap's (with liquidity) by default", keysOf(baseSrc).join() === "idx,name,price,h1,h24,fdv,vol,liq,spark", keysOf(baseSrc).join());
+check("...and 'All columns' brings back the Dexscreener board (operator 2026-11-07), remembered",
+  keysOf(allSrc).join() === "idx,name,price,age,txns,vol,makers,m5,h1,h6,h24,liq,fdv,spark" && /id="mtAll"/.test(html) && /nado_dex_mtall/.test(js), keysOf(allSrc).join());
+check("every cell is keyed by its column, so either set reads right and the phone keys its list on it",
+  /class="c-\$\{k\}/.test(js) && /:not\(\.c-name,\.c-price,\.c-h24\)\{display:none\}/.test(html));
+check("each row draws its last 24 h as a sparkline, rising or falling coloured", /function sparkSvg/.test(js) && /function spark24/.test(js) && /\.spark\.up\{color:var\(--accent2\)\}\.spark\.dn\{color:var\(--danger\)\}/.test(html));
+check("money is in dollars when NADO has a dollar price", /const moneyCell = \(v\) => \(v > 0 \? `<td>\$\{esc\(usdOrNado\(v\)\)\}/.test(js) && /usdFmt\(r\.price \* u\)/.test(js));
+check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html) && /\.card h2\{font:600 20px\/1\.3 var\(--sans\);text-transform:none/.test(html));
+
+const host = cut(sdk, "function host() {", "\n  }\n");
+check("the SDK seats the bar in a named host only when asked; the default spot is unchanged",
+  /const h = o\.host && document\.getElementById\(o\.host\);/.test(host) && /const ref = document\.getElementById\("status"\);/.test(host));
+console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+process.exit(fails ? 1 : 0);

@@ -248,7 +248,7 @@ function renderSwap() {
     ? `${fmtOut(out)} ${dir === "n2t" ? sym : "NADO"}   (${LT("swAtWorst", "at worst {v}", { v: fmtOut(minOut) })})`
     : "—";
   card.dataset.worst = out > 0n ? fmtOut(minOut) : "";      // doSwap's warning quotes it (the label above is translated)
-  const amtIn = $("swapAmt"); if (amtIn) amtIn.placeholder = LT("swAmtPh", "amount in {s}", { s: dir === "n2t" ? "NADO" : sym });
+  const amtIn = $("swapAmt"); if (amtIn) amtIn.placeholder = "0";   // the leaders' "0": the token's name is on the pill beside it (#234)
   card.dataset.minout = String(minOut);
   card.dataset.inunits = String(inU);
   // ticket chrome: which side is which, what you hold, the rate and what the trade itself moves the price by
@@ -2407,8 +2407,9 @@ function renderTicker() {
   const live = rows.filter((r) => r.price > 0).length;
   const liq = rows.reduce((a, r) => a + (Number(r.liq) || 0), 0), vol = rows.reduce((a, r) => a + (Number(r.vol) || 0), 0);
   const f = (x) => x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? (x / 1e3).toFixed(1) + "k" : x.toFixed(x >= 100 ? 0 : 2);
-  el.innerHTML = [[LT("mtsTitle", "Markets"), `${rows.length}<small>· ${esc(LT("tkLive", "{n} live", { n: live }))}</small>`], [LT("tkLiq", "Total liquidity"), `${f(liq)}<small>NADO</small>`],
-                  [LT("st24Vol", "24h volume"), `${f(vol)}<small>NADO</small>`], [LT("stFee", "Swap fee"), `0.30%<small>${esc(LT("tkToLps", "to LPs"))}</small>`]]
+  const money = (x) => { const u = nadoUsdNow(); return u ? esc(usdFmt(x * u)) : `${f(x)}<small>NADO</small>`; };
+  el.innerHTML = [[LT("st24Vol", "24h volume"), money(vol)], [LT("tkLiq", "Total liquidity"), money(liq)],
+                  [LT("mtsTitle", "Markets"), `${rows.length}<small>${esc(LT("tkLive", "{n} live", { n: live }))}</small>`], [LT("stFee", "Swap fee"), `0.30%<small>${esc(LT("tkToLps", "to LPs"))}</small>`]]
     .map(([l, v]) => `<div><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
   el.hidden = false;
 }
@@ -2460,11 +2461,57 @@ const fmtAge = (ts) => { const s = Math.max(0, Date.now() / 1000 - ts);
 const shortAddr = (a) => (a ? String(a).slice(0, 6) + "…" + String(a).slice(-4) : "—");
 
 // ---- the Markets tab: one table, both venues and the launches, sortable, click-through -------------------------
-const MT_COLS = () => [
-  ["name", LT("mtPair", "Pair")], ["price", LT("mtPrice", "Price (NADO)")], ["age", LT("mtAge", "Age")], ["txns", LT("mtTxns", "Txns")],
+// EXPLORE'S COLUMNS (#234 — Uniswap's token table: # · token · price · 1H · 1D · FDV · volume · 1D chart): the
+// counts a trader scans, money in dollars when NADO has a dollar price, and a 24-hour sparkline. "#" and the chart do not sort.
+// "ALL COLUMNS" (Uniswap's column control) brings back the Dexscreener board the operator asked for on 2026-11-07 — age,
+// txns (buys / sells), makers, 5M · 1H · 6H · 24H — remembered per browser.
+let mtAll = (() => { try { return localStorage.getItem("nado_dex_mtall") === "1"; } catch (e) { return false; } })();
+const MT_COLS = () => mtAll ? [
+  ["idx", "#"], ["name", LT("exToken", "Token")], ["price", LT("exPrice", "Price")], ["age", LT("mtAge", "Age")], ["txns", LT("mtTxns", "Txns")],
   ["vol", LT("mtVol", "Volume")], ["makers", LT("mtMakers", "Makers")], ["m5", "5M"], ["h1", "1H"], ["h6", "6H"], ["h24", "24H"],
-  ["liq", LT("mtLiq", "Liquidity")], ["fdv", "FDV"],
+  ["liq", LT("mtLiq", "Liquidity")], ["fdv", "FDV"], ["spark", LT("exChart", "1D chart")],
+] : [
+  ["idx", "#"], ["name", LT("exToken", "Token")], ["price", LT("exPrice", "Price")], ["h1", "1H"], ["h24", "1D"],
+  ["fdv", "FDV"], ["vol", LT("mtVol", "Volume")], ["liq", LT("mtLiq", "Liquidity")], ["spark", LT("exChart", "1D chart")],
 ];
+const MT_NOSORT = new Set(["idx", "spark"]);
+// a market's last 24 h as NADO per coin, from the samples (AMM pools; the launch curves and the cross-chain book have none)
+function spark24(r) {
+  if (r.venue !== "swap") return [];
+  const since = Date.now() - 86400000;
+  return priceSeriesAll(r.key).filter((x) => x[0] >= since && x[1] > 0).map((x) => 1 / x[1]);
+}
+function sparkSvg(pts, w = 96, h = 30) {
+  if (pts.length < 2) return "";
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || hi || 1, n = pts.length - 1;
+  const d = pts.map((v, i) => (i ? "L" : "M") + (i / n * w).toFixed(1) + "," + (h - 2 - (v - lo) / span * (h - 4)).toFixed(1)).join("");
+  const up = pts[pts.length - 1] >= pts[0];
+  return `<svg class="spark ${up ? "up" : "dn"}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+const pxCell = (r) => { const u = nadoUsdNow();
+  if (!(r.price > 0)) return `<td class="dim">—</td>`;
+  return u ? `<td>${esc(usdFmt(r.price * u))}<div class="small dim">${esc(fmtShort(r.price))} NADO</div></td>` : `<td>${esc(fmtShort(r.price))} NADO</td>`; };
+const moneyCell = (v) => (v > 0 ? `<td>${esc(usdOrNado(v))}</td>` : `<td class="dim">—</td>`);
+// TRENDING (Uniswap's four cards): the markets with the most 24-h volume, else the largest moves, each with its sparkline
+function renderTrending(rows) {
+  const el = $("mtTrending"); if (!el) return;
+  const live = rows.filter((r) => r.price > 0);
+  const pick = live.slice().sort((a, b) => (Number(b.vol) || 0) - (Number(a.vol) || 0) || Math.abs(b.h24 || 0) - Math.abs(a.h24 || 0)).slice(0, 4);
+  el.innerHTML = pick.map((r) => {
+    const ch = r.h24 == null || Number.isNaN(r.h24) ? "" : `<span class="${r.h24 >= 0 ? "up" : "dn"}">${r.h24 >= 0 ? "▲" : "▼"} ${Math.abs(r.h24).toFixed(2)}%</span>`;
+    return `<button type="button" class="tcard" data-venue="${r.venue}" data-key="${esc(r.key)}" data-env="${r.env}">
+      <span class="tok" aria-hidden="true">${esc(tokIni(r.name))}</span><span class="tid"><b>${esc(r.sub || r.name)}</b><small>${esc(r.name.split(" / ")[0])} ${ch}</small></span>
+      ${sparkSvg(spark24(r), 80, 30)}</button>`; }).join("");
+  el.querySelectorAll(".tcard").forEach((b) => { b.onclick = () => mtGo(b); });
+  el.hidden = !pick.length;
+  const h = el.previousElementSibling; if (h && h.classList.contains("ex-h")) h.hidden = !pick.length;
+}
+function mtGo(tr) {
+  const v = tr.dataset.venue, k = tr.dataset.key;
+  if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { setEnv(tr.dataset.env); xsel = k; xChosen = true; }
+  modesRef && modesRef.set(v);                     // onChange → curMode, URL, render
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 function marketRows() {
   const rows = [];
   const ids = lastSto ? Object.keys(_m(lastSto, "ast") || {}) : [];
@@ -2503,8 +2550,10 @@ function renderMarkets() {
   const head = $("mtHead"), body = $("mtBody");
   if (!head || !body || curMode !== "markets") return;
   const cols = MT_COLS();
-  head.innerHTML = `<tr>${cols.map(([k, l]) => `<th data-k="${k}" class="${mtSort.k === k ? "on" : ""}" aria-sort="${mtSort.k === k ? (mtSort.d > 0 ? "ascending" : "descending") : "none"}">${esc(l)}${mtSort.k === k ? (mtSort.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr>`;
-  head.querySelectorAll("th").forEach((th) => { th.onclick = () => {
+  if (!cols.some(([k]) => k === mtSort.k) || MT_NOSORT.has(mtSort.k)) mtSort = { k: "liq", d: -1 };   // a remembered column that left
+  const allB = $("mtAll"); if (allB) { allB.setAttribute("aria-pressed", String(mtAll)); allB.onclick = () => { mtAll = !mtAll; try { localStorage.setItem("nado_dex_mtall", mtAll ? "1" : "0"); } catch (e) {} renderMarkets(); }; }
+  head.innerHTML = `<tr>${cols.map(([k, l]) => `<th data-k="${k}" class="c-${k}${mtSort.k === k ? " on" : ""}${MT_NOSORT.has(k) ? " ns" : ""}" aria-sort="${mtSort.k === k ? (mtSort.d > 0 ? "ascending" : "descending") : "none"}">${mtSort.k === k ? (mtSort.d > 0 ? "↑ " : "↓ ") : ""}${esc(l)}</th>`).join("")}</tr>`;
+  head.querySelectorAll("th:not(.ns)").forEach((th) => { th.onclick = () => {
     const k = th.dataset.k; mtSort = { k, d: mtSort.k === k ? -mtSort.d : (k === "name" ? 1 : -1) };
     try { localStorage.setItem("nado_dex_mtsort", JSON.stringify(mtSort)); } catch (e) {}
     renderMarkets(); }; });
@@ -2517,18 +2566,25 @@ function renderMarkets() {
     return mtSort.d * (Number(av) - Number(bv)) || String(a.name).localeCompare(String(b.name)); });
   if (!lastSto && !otcSto) { body.innerHTML = `<tr><td colspan="${cols.length}" class="dim"><span class="spin"></span> ${esc(LT("mtLoading", "Loading markets…"))}</td></tr>`; return; }
   const venue = (r) => r.venue === "swap" ? (r.kind === 2 ? LT("vGrad", "graduated") : "AMM") : r.venue === "launch" ? LT("vLaunch", "launch") : r.env === "test" ? LT("vCrossTest", "cross · testnet") : LT("vCross", "cross-chain");
-  const num = (v, f) => (v == null || !v ? `<td class="dim">—</td>` : `<td>${f(v)}</td>`);
-  body.innerHTML = rows.length ? rows.map((r) => `<tr class="mrow" data-venue="${r.venue}" data-key="${esc(r.key)}" data-env="${r.env}" tabindex="0" role="link" aria-label="${esc(LT("mtOpen", "Open {m}", { m: r.name }))}">
-      <td><span class="tok" aria-hidden="true">${esc(tokIni(r.name))}</span><span><span class="mname">${esc(r.name)}</span><span class="venue">${esc(venue(r))}</span>${r.blocked ? `<span class="venue">${esc(LT("vSoon", "soon"))}</span>` : ""}<div class="small dim" style="font-weight:400">${esc(r.sub || "")}</div></span></td>
-      ${num(r.price, fmtShort)}${num(r.age, fmtAge)}
-      ${r.txns ? `<td>${r.txns}${r.buys != null ? `<div class="small"><span class="up">${r.buys}</span>/<span class="dn">${r.sells}</span></div>` : ""}</td>` : `<td class="dim">—</td>`}
-      ${num(r.vol, (v) => fmtShort(v))}${num(r.makers, String)}${pctCell(r.m5)}${pctCell(r.h1)}${pctCell(r.h6)}${pctCell(r.h24)}
-      ${num(r.liq, (v) => fmtShort(v) + " NADO")}${num(r.fdv, (v) => fmtShort(v))}</tr>`).join("")
+  renderTrending(rows);
+  // one cell per column, by key: the same row reads right in either column set, and the phone keys its list on c-<key>
+  const cell = (k, r, i) => {
+    switch (k) {
+      case "idx": return `<td>${i + 1}</td>`;
+      case "name": return `<td><span class="tok" aria-hidden="true">${esc(tokIni(r.name))}</span><span><span class="mname">${esc(r.sub || r.name)}</span><span class="venue">${esc(venue(r))}</span>${r.blocked ? `<span class="venue">${esc(LT("vSoon", "soon"))}</span>` : ""}<div class="small dim" style="font-weight:400">${esc(r.name)}</div></span></td>`;
+      case "price": return pxCell(r);
+      case "age": return r.age ? `<td>${esc(fmtAge(r.age))}</td>` : `<td class="dim">—</td>`;
+      case "txns": return r.txns ? `<td>${r.txns}${r.buys != null ? `<div class="small"><span class="up">${r.buys}</span>/<span class="dn">${r.sells}</span></div>` : ""}</td>` : `<td class="dim">—</td>`;
+      case "makers": return r.makers ? `<td>${r.makers}</td>` : `<td class="dim">—</td>`;
+      case "vol": case "liq": case "fdv": return moneyCell(r[k]);
+      case "spark": return `<td>${sparkSvg(spark24(r))}</td>`;
+      default: return pctCell(r[k]);                                  // m5 · h1 · h6 · h24
+    }
+  };
+  body.innerHTML = rows.length ? rows.map((r, i) => `<tr class="mrow" data-venue="${r.venue}" data-key="${esc(r.key)}" data-env="${r.env}" tabindex="0" role="link" aria-label="${esc(LT("mtOpen", "Open {m}", { m: r.name }))}">
+      ${cols.map(([k]) => cell(k, r, i).replace(/^<td( class="([^"]*)")?/, (_, __, c) => `<td class="c-${k}${c ? " " + c : ""}"`)).join("")}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="dim">${esc(q ? LT("mtNoMatch", "No market matches that.") : LT("mtNone", "No markets yet."))}</td></tr>`;
-  const go = (tr) => { const v = tr.dataset.venue, k = tr.dataset.key;
-    if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { setEnv(tr.dataset.env); xsel = k; xChosen = true; }
-    modesRef && modesRef.set(v);                     // onChange → curMode, URL, render
-    window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = mtGo;
   body.querySelectorAll("tr.mrow").forEach((tr) => { tr.onclick = () => go(tr); tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(tr); } }; });
   const note = $("mtNote");
   if (note) note.textContent = IX.on
@@ -3001,6 +3057,37 @@ dapp.onReturn((pend, ok, err) => {
   refresh();
 });
 
+// SWAP | LIMIT (#234, Uniswap's panel tabs): one column in the trade view holds either the swap panel or the limit-order
+// card; the tradeRow's class says which (CSS), remembered per browser
+const LS_TPM = "nado_dex_tpm";
+function setTpMode(m) {
+  const row = $("tradeRow"); if (!row) return;
+  row.classList.toggle("lim", m === "limit");
+  document.querySelectorAll(".tp-mode [data-tpm]").forEach((b) => { const on = b.dataset.tpm === m; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+  try { localStorage.setItem(LS_TPM, m); } catch (e) {}
+}
+// the phone's sticky Buy / Sell bar shows only while the trade panel is off screen (#234): it duplicated the panel's own
+// buttons — and covered them — while the panel was the first thing on the page
+function watchPanel() {
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => { const on = es.some((e) => e.isIntersecting); document.body.classList.toggle("panel-in-view", on); }, { threshold: 0.15 });
+  for (const id of ["swapCard", "otcLimitCard", "otcPostCard"]) { const c = $(id); if (c) io.observe(c); }
+}
+function wireTpMode() {
+  document.querySelectorAll(".tp-mode [data-tpm]").forEach((b) => { b.onclick = () => setTpMode(b.dataset.tpm); });
+  let m = "swap"; try { m = localStorage.getItem(LS_TPM) === "limit" ? "limit" : "swap"; } catch (e) {}
+  setTpMode(m);
+}
+// THE HEADER SEARCH (Uniswap's "Search tokens"): typing opens Explore filtered to it
+function wireHdSearch() {
+  const hs = $("hdSearch"); if (!hs) return;
+  hs.oninput = () => {
+    const ms = $("mtSearch"); if (ms) ms.value = hs.value;
+    if (modesRef && curMode !== "markets") modesRef.set("markets"); else renderMarkets();
+  };
+  hs.onkeydown = (e) => { if (e.key === "Escape") { hs.value = ""; hs.oninput(); hs.blur(); } };
+}
+
 async function boot() {
   try { await dapp.init(); } catch (e) {
     alertBar(LT("bootFail", "Crypto bundle failed to load — reload."));
@@ -3011,15 +3098,22 @@ async function boot() {
   const human = (id, out) => { const el = $(id), o = $(out); if (!el || !o) return;
     const f = () => { const b = Math.floor(Number(el.value || 0)); o.textContent = b > 0 ? "≈ " + blocksToTime(b) : ""; };
     el.oninput = f; f(); };
-  human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "liqCard", "poolsCard", "otcLimitCard", "openCard", "otcBookCard", "otcMyCard", "walletcard"]);   // otcPostCard lives IN tradeRow, beside the chart (#232) — listing it here moved it back out
+  // otcPostCard and otcLimitCard live IN tradeRow, beside the chart (#232, #234) — listing either here moved it back out
+  human("otcExpiry", "otcExpiryHuman"); human("limExpiry", "limExpiryHuman"); orderCards(["tradeRow", "poolsCard", "liqCard", "openCard", "otcBookCard", "otcMyCard", "walletcard"]);   // Pool: the pools first (Uniswap's), then the chosen one's liquidity
+  wireTpMode(); wireHdSearch(); watchPanel();
   window.addEventListener("popstate", () => { wantMarket = null; readUrl(); render(); });
-  const modes = installModes(dapp, { modes: [
-    { key: "markets", icon: "", label: LT("mtsTitle", "Markets"), hint: LT("modeMarketsHint", "Every pair on both venues — price, 24h change, volume, liquidity. Tap a row to trade it."),
+  // THE VIEWS, AS THE LEADERS NAME THEM (#234 — Uniswap's Trade · Explore · Pool): Trade first and by default, the chart
+  // beside ONE trade panel (Swap | Limit); Explore = every market; Pool = supplying liquidity, out of the trade view.
+  // The keys stay (swap / markets / …): they are the ?mode= URLs people already share.
+  const modes = installModes(dapp, { host: "dexNav", modes: [
+    { key: "swap", icon: "", label: LT("navTrade", "Trade"), hint: LT("modeSwapHint", "Trade NADO and tokens on the on-chain AMM — live price, depth, and pools."),
+      cards: ["marketCard", "swapCard", "otcLimitCard"] },
+    { key: "markets", icon: "", label: LT("navExplore", "Explore"), hint: LT("modeMarketsHint", "Every pair on both venues — price, 24h change, volume, liquidity. Tap a row to trade it."),
       cards: ["marketsCard"] },
-    { key: "swap", icon: "", label: LT("swTitle", "Swap"), hint: LT("modeSwapHint", "Trade NADO and tokens on the on-chain AMM — live price, depth, and pools."),
-      // liqCard is the PAGE's to show (keep): a graduated launch's pool takes no liquidity, and a mode that owned the
-      // card force-showed it after every render
-      cards: ["marketCard", "swapCard", "poolsCard", "otcLimitCard", "openCard"], keep: ["liqCard"] },
+    // liqCard is the PAGE's to show (keep): a graduated launch's pool takes no liquidity, and a mode that owned the
+    // card force-showed it after every render
+    { key: "pool", icon: "", label: LT("navPool", "Pool"), hint: LT("modePoolHint", "Supply liquidity to a market and earn its 0.3% fee, or open a new market."),
+      cards: ["poolsCard", "openCard"], keep: ["liqCard"] },
     { key: "cross", icon: "", label: LT("modeCross", "Cross-chain"), hint: LT("modeCrossHint", "Atomic BTC / ETH / SOL ↔ NADO swaps — no custodian, no wrapped coins."),
       cards: ["marketCard", "otcBookCard", "otcPostCard", "otcMyCard"] },
     { key: "launch", icon: "", label: LT("modeLaunch", "Launch"), hint: LT("modeLaunchHint", "Launch a coin with a market from its first block — one price per batch for everyone, no platform or creator fee, liquidity nobody can pull."),
@@ -3032,7 +3126,7 @@ async function boot() {
   // instead of waiting for the next 3-s poll (the who line, the stats, the order rows, the network hint)
   window.addEventListener("nado-lang", () => { setOtcSide((($("otcKind") || {}).value) || "1"); render(); });   // re-says the side buttons too
   window.addEventListener("popstate", () => {
-    const qm = new URLSearchParams(location.search).get("mode"), m = qm === "cross" || qm === "markets" || qm === "launch" ? qm : "swap";
+    const qm = new URLSearchParams(location.search).get("mode"), m = ["cross", "markets", "launch", "pool"].includes(qm) ? qm : "swap";
     if (m !== modes.get()) modes.set(m);
   });
   readUrl();

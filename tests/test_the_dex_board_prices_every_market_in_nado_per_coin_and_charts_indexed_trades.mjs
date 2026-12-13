@@ -63,7 +63,8 @@ ok(/ixGet\("dex_stats"\)/.test(js) && /`dex_candles\?pid=\$\{pid\}&tf=\$\{q\}/.t
    "the board reads the trade index: stats, candles and trades");
 ok(/venue: kind === 1 \? "launch" : "swap"/.test(js) && /Object\.keys\(_m\(lastSto, "ast"\) \|\| \{\}\)/.test(js.slice(js.indexOf("function marketRows("))),
    "the Markets table lists the launch curves beside the pools");
-const cols = js.slice(js.indexOf("const MT_COLS = () => ["), js.indexOf("function marketRows("));
+// the Dexscreener set is Explore's "All columns" since #234 (the default is Uniswap's); both sit in MT_COLS
+const cols = js.slice(js.indexOf("const MT_COLS = () =>"), js.indexOf("function marketRows("));
 ok(["txns", "vol", "makers", "m5", "h1", "h6", "h24", "liq", "fdv", "age"].every((k) => cols.includes(`["${k}"`)), "the Dexscreener columns: age, txns, volume, makers, 5M 1H 6H 24H, liquidity, FDV");
 ok(/renderPairBoard\(p\.id, p\.asset, px, p\.kind, \{ tf: "mktTf", svg: "mktChart"/.test(js) && /id="mktTf"/.test(html) && /id="mktTrades"/.test(html)
    && /function boardFor\(amm\)/.test(js) && /boardFor\(false\);/.test(js) && /boardFor\(true\);/.test(js),
