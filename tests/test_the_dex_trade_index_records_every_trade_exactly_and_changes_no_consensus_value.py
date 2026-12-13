@@ -283,13 +283,16 @@ DX.time.time = _now
 # ---- 5. wiring -----------------------------------------------------------------------------------------------------
 src = open(os.path.join(ROOT, "execnode", "execnode.py"), encoding="utf-8").read()
 check("the exec node attaches the sink with the store and flushes with the block's time",
-      "st.call_sink = DexCallSink(store, ns, _DEX_CIDS)" in src and '_asset_history_flush(h, block.get("block_timestamp") or 0)' in src)
+      # one call_sink slot, two indexes since #224 (the airdrop campaigns): the DEX half is unchanged
+      "DexCallSink(store, ns, _DEX_CIDS)" in src and "st.call_sink = TeeCallSink([" in src and '_asset_history_flush(h, block.get("block_timestamp") or 0)' in src)
 check("…and serves the three endpoints",
       all(f'web.get("/exec/{e}", h_{e})' in src for e in ("dex_trades", "dex_candles", "dex_stats")))
 page = open(os.path.join(ROOT, "static", "dex.js"), encoding="utf-8").read()
 check("the index follows the page's own DEX contract", dex_cids() and next(iter(dex_cids())) in page)
 hsrc = open(os.path.join(ROOT, "execnode", "asset_history.py"), encoding="utf-8").read()
 check("every DEX table is trimmed, reset and gap-restarted with the asset history",
-      '_NS_TABLES = ("moves",) + DX.TABLES' in hsrc and hsrc.count("for t in _NS_TABLES") >= 4)
+      # since #224 a GAP wipes _GAP_TABLES (history + DEX) only; trim / reset / re-application take _NS_TABLES (+ airdrops)
+      '_GAP_TABLES = ("moves",) + DX.TABLES' in hsrc and '_NS_TABLES = _GAP_TABLES + AD.TABLES' in hsrc
+      and "for t in _GAP_TABLES" in hsrc and hsrc.count("for t in _NS_TABLES") >= 3)
 
 _report.done()

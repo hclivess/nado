@@ -128,18 +128,20 @@ function _stripEmoji(el) {
   _EMO.lastIndex = 0;
 }
 // The facts a fairness card may state (data-fair), each a few words: the page names only those true of its game.
+// each fact's icon is a 24x24 line drawing (stroke = currentColor), not an emoji: platform emoji differ per OS, are
+// colourful clip-art beside the page's own palette, and the operator rejected them (2026-12-13, "do proper graphics")
 const FAIR_FACTS = {
-  future: ["⏳", "fairFuture", "Decided by a block that doesn't exist yet"],
-  recompute: ["🔁", "fairRecompute", "Every node recomputes the result"],
-  referee: ["⚖️", "fairReferee", "The contract referees every move"],
-  commit: ["🔒", "fairCommit", "Each side commits before seeing the other"],
-  noHouse: ["🏦", "fairNoHouse", "No house — players bank it"],
-  cover: ["🛡️", "fairCover", "Every win is covered up front"],
-  autopay: ["⚡", "fairAutopay", "Wins pay out automatically"],
-  stall: ["⏱️", "fairStall", "Stalling never wins — it refunds"],
-  burn: ["🔥", "fairBurn", "Fees are burned — no house wallet"],
-  private: ["🙈", "fairPrivate", "Your secret never leaves your browser"],
-  pool: ["🤝", "fairPool", "Winners split the whole pool"],
+  future: ['<path d="M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2"/><path d="M10 18.5h4"/>', "fairFuture", "Decided by a block that doesn't exist yet"],
+  recompute: ['<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>', "fairRecompute", "Every node recomputes the result"],
+  referee: ['<path d="M12 3v18M7 21h10M4 7h16M4 7l-3 7a3.5 3.5 0 0 0 6 0L4 7zM20 7l-3 7a3.5 3.5 0 0 0 6 0l-3-7z"/>', "fairReferee", "The contract referees every move"],
+  commit: ['<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>', "fairCommit", "Each side commits before seeing the other"],
+  noHouse: ['<path d="M3 10l9-6 9 6M5 10v9h14v-9M3 21h18"/><path d="M4 4l16 16"/>', "fairNoHouse", "No house — players bank it"],
+  cover: ['<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', "fairCover", "Every win is covered up front"],
+  autopay: ['<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', "fairAutopay", "Wins pay out automatically"],
+  stall: ['<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/>', "fairStall", "Stalling never wins — it refunds"],
+  burn: ['<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/>', "fairBurn", "Fees are burned — no house wallet"],
+  private: ['<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>', "fairPrivate", "Your secret never leaves your browser"],
+  pool: ['<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15c.9-.6 1.9-1 3-1 2.8 0 4 2 4 5"/>', "fairPool", "Winners split the whole pool"],
 };
 let _polishCssOn = false;
 export function polishPage() {
@@ -154,7 +156,7 @@ export function polishPage() {
       + ":is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2,#00c9a7);outline-offset:2px}"
       + ".fair-facts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:7px}"
       + ".fair-facts li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--txt,#e6edf3)}"
-      + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;background:rgba(var(--accent-rgb,0,173,147),.14)}"
+      + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent2,#00c9a7);background:rgba(var(--accent-rgb,0,173,147),.14)}"
       + "[data-fair] details.more{margin-top:4px}";
     document.head.appendChild(st);
   }
@@ -207,7 +209,9 @@ export function polishPage() {
       if (!ul) { ul = document.createElement("ul"); ul.className = "fair-facts"; h.after(ul); }
       ul.replaceChildren(...card.dataset.fair.split(",").map((k) => FAIR_FACTS[k.trim()]).filter(Boolean).map(([ic, key, en]) => {
         const li = document.createElement("li"), i = document.createElement("span"), t = document.createElement("span");
-        i.className = "ic"; i.setAttribute("aria-hidden", "true"); i.textContent = ic; t.textContent = _t(key, en);
+        i.className = "ic"; i.setAttribute("aria-hidden", "true");
+        i.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg>";
+        t.textContent = _t(key, en);
         li.append(i, t); return li;
       }));
       let fold = card.querySelector(":scope > details.more");

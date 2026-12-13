@@ -52,7 +52,7 @@ FAUCET_REWARDS = os.path.join(ROOT, "scripts", "operator", "_faucet_rewards.py")
 # game -> the frontend that drives it. Everything else is static/<game>.js; these are the exceptions, and
 # the ones with no frontend at all (system contracts reached only from python or another contract).
 FRONTEND = {"holdem": "poker.js"}
-NO_FRONTEND = {"reserve", "faucet"}
+NO_FRONTEND = {"reserve", "faucet", "airdrop"}          # airdrop: the wallet's AIRDROP_CID, wired below
 
 # scripts/operator/_faucet_rewards.py carries its own CID table, keyed by a stable row index. Resolving the game from the
 # row's `kind` works for every "<game>-daily" row; the banked/duel rows need this map. Fail loudly rather
@@ -168,7 +168,9 @@ def wire(targets):
     # interface.js carries RESERVE_CID (the wallet's reserve panel) — missed the same way until the betanet-8 reroll,
     # where the redeploy reported every CID live while the panel pointed at the betanet-7 reserve.
     for path, var, game in ((os.path.join(STATIC, "dex.js"), "OTC_CID", "otc"),
-                            (os.path.join(STATIC, "interface.js"), "RESERVE_CID", "reserve")):
+                            (os.path.join(STATIC, "interface.js"), "RESERVE_CID", "reserve"),
+                            # the wallet's airdrops card (#224) — the exec node's airdrop index reads this same line
+                            (os.path.join(STATIC, "interface.js"), "AIRDROP_CID", "airdrop")):
         if game not in targets or not os.path.exists(path):
             continue
         src = open(path, encoding="utf-8").read()

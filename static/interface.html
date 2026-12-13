@@ -291,6 +291,9 @@
     </div>
 
 
+    <!-- an airdrop waiting for this wallet: one line on the home card, so a recipient finds it without knowing the tab -->
+    <button type="button" id="adHomeHint" class="ad-hint hidden"><svg class="ad-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg><span></span></button>
+
     <!-- PENDING EXPLAINER: shown only while something is confirming, so a mid-flight send/buy-in/cash-out
          never looks like lost money — the single most nervous-making moment in any wallet. -->
     <div id="walPendNote" class="pendnote hidden" data-i18n="pend.note">⏳ Amounts marked “confirming” are being sealed into a block right now. They can't be spent or played yet — they unlock automatically, usually in under a minute. Nothing is lost.</div>
@@ -705,6 +708,44 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
 
     <h3 class="mt" data-i18n="assets.yours">Your assets</h3>
     <div id="assetsList" class="small mono">—</div>
+
+    <!-- AIRDROPS (#224; execnode/games/airdrop.py, index execnode/airdrop_index.py). Shown once the contract is live.
+         "For you" sits under the holdings because a claim is money arriving; sending and your own campaigns follow. -->
+    <div id="airdropBox" class="hidden">
+      <div id="adForYouWrap" class="hidden">
+        <h3 class="mt ad-head"><svg class="ad-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg><span data-i18n="ad.forYou">Airdrops for you</span></h3>
+        <div id="adForYou" class="ad-list"></div>
+      </div>
+      <h3 class="mt" data-i18n="ad.send">Send an airdrop</h3>
+      <p class="small dim" data-i18n="ad.sendLead">Give NADO or a token to many people at once. Each of them claims their share in their wallet; whatever is not claimed by the deadline comes back to you.</p>
+      <label data-i18n="ad.what">What to give</label>
+      <select id="adAsset"></select>
+      <div class="ie-span" id="adMode" role="group">
+        <button type="button" data-mode="list" aria-pressed="true" data-i18n="ad.modeList">A list</button><button type="button" data-mode="holders" aria-pressed="false" data-i18n="ad.modeHolders">Holders of a token</button>
+      </div>
+      <div id="adListBox">
+        <label class="mt" data-i18n="ad.listLabel">Recipients — one per line: address or @alias, then the amount</label>
+        <textarea id="adList" rows="5" spellcheck="false" autocomplete="off" placeholder="ndo… 10&#10;@alice 25"></textarea>
+      </div>
+      <div id="adHoldBox" class="hidden">
+        <label class="mt" data-i18n="ad.holdersOf">Holders of</label>
+        <select id="adHolderAsset"></select>
+        <label class="mt" data-i18n="ad.total">Total to give</label>
+        <input id="adTotal" placeholder="0.0" inputmode="decimal" autocomplete="off" />
+        <div class="ie-span" id="adSplit" role="group">
+          <button type="button" data-split="prop" aria-pressed="true" data-i18n="ad.splitProp">By how much they hold</button><button type="button" data-split="equal" aria-pressed="false" data-i18n="ad.splitEqual">Equally</button>
+        </div>
+      </div>
+      <label class="mt" data-i18n="ad.days">Claimable for (days)</label>
+      <input id="adDays" type="number" min="2" max="360" step="1" value="30" />
+      <div id="adPreview" class="small mt"></div>
+      <button id="btnAdCreate" class="accent mt" style="width:100%" data-i18n="ad.create">Create the airdrop</button>
+      <div id="adMsg" class="small mt"></div>
+      <div id="adMineWrap" class="hidden">
+        <h3 class="mt" data-i18n="ad.mine">Your airdrops</h3>
+        <div id="adMine" class="ad-list"></div>
+      </div>
+    </div>
 
     <h3 class="mt" data-i18n="assets.send">Send</h3>
     <label data-i18n="assets.asset">Asset</label>

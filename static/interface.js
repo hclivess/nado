@@ -26,6 +26,7 @@ import { EPOCH_LENGTH, POSW_T, POSW_S, POSW_K, POSW_ANCHOR_OFFSET, POSW_TARGET_M
 import { poswProveAsync, challengeBytes } from "./posw.js";
 import { share as sdkShare, autoEnhanceSelects } from "./nadodapp.js";   // THE one share implementation (SDK) + the shared select picker
 import { flagSvg, ccBadge } from "./flags.js";
+import * as ADT from "./airdrop-tree.js";   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
 import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
@@ -5689,6 +5690,7 @@ async function refreshDashboard() {
   refreshUnbond().catch(() => {});                     // surface + auto-finish a matured savings exit
   refreshHeld().catch(() => {});                       // payments on the way (a safety hold), each with its Cancel
   refreshCashOuts().catch(() => {});                   // surface + auto-claim on L1 every cash-out the exec layer recorded
+  if (!refreshDashboard._adAt || Date.now() - refreshDashboard._adAt > 120000) { refreshDashboard._adAt = Date.now(); adHomeCheck().catch(() => {}); }   // an airdrop to claim (#224)
   claimLegacy(acc).catch(() => {});                    // coins still at this key's OLD address move here (gen 28)
 
   // wallet card + send/stake panels (balances are shared across tabs)
@@ -7207,6 +7209,244 @@ async function renderAssets() {
   fill("assetIssuedId", _myIssued.filter((a) => a.mintable));
   renderAllowances().catch(() => {});   // delegated-spend lists, reuse _myAssets just set above
   renderVaults().catch(() => {});       // vaults read the reserve contract + reuse _myAssets/_myIssued
+  renderAirdrops().catch(() => {});     // airdrops reuse _myAssets/_myIssued for what can be given
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * AIRDROPS (#224 — the operator chose a claimable campaign: recipients claim in their wallet, whatever is unclaimed
+ * returns after a deadline). Contract execnode/games/airdrop.py at AIRDROP_CID; what this wallet can claim, with its
+ * proof, comes from the exec node's non-consensus index (GET /exec/airdrops, execnode/airdrop_index.py), which reads the
+ * list each create blob carries. The card shows only once the contract answers, so it never offers a dead button.
+ * -------------------------------------------------------------------------------------------- */
+const AIRDROP_CID = "db199b8b42a58039776cf76ba0d421aa";
+const AD_MAX = 5000;                                  // recipients per campaign (a ~350 KB list; the blob cap is 512 KB)
+const AD_LS_CLAIMED = "nado_ad_claimed";              // claims sent from this device: the index sees them only at finality
+let _adLive = null, _adMode = "list", _adSplit = "prop", _adWired = false, _adLast = null;
+
+async function adLive() {
+  if (_adLive === true) return true;
+  try {
+    const j = await (await fetch(execBase() + "/exec/contract?cid=" + AIRDROP_CID, { cache: "no-store" })).json();
+    _adLive = !!(j && (j.cid === AIRDROP_CID || j.code || j.methods));
+  } catch (e) { _adLive = false; }
+  return _adLive;
+}
+async function adFetch(q) {
+  return (await fetch(execBase() + "/exec/airdrops?" + new URLSearchParams(q).toString(), { cache: "no-store" })).json();
+}
+const _adClaimedHere = () => { try { return JSON.parse(localStorage.getItem(AD_LS_CLAIMED) || "{}"); } catch (e) { return {}; } };
+function _adMarkClaimed(key) {
+  try { const m = _adClaimedHere(); m[key] = Date.now(); localStorage.setItem(AD_LS_CLAIMED, JSON.stringify(m)); } catch (e) {}
+}
+// an asset's name and decimals: "0" is NADO (raw = 10^-10 NADO)
+async function adMeta(id) {
+  id = String(id || "0");
+  if (id === "0") return { id, sym: "NADO", dec: 10 };
+  const a = _assetById(id);
+  if (a) return { id, sym: a.sym, dec: a.dec };
+  try {
+    const j = await (await fetch(execBase() + "/exec/asset?provisional=1&id=" + encodeURIComponent(id), { cache: "no-store" })).json();
+    if (j && j.sym != null) return { id, sym: j.sym, dec: Number(j.dec) || 0 };
+  } catch (e) {}
+  return { id, sym: "?", dec: 0 };
+}
+const adShow = (raw, meta) => (meta.id === "0" ? rawToNado(BigInt(raw)) : assetToDisplay(raw, meta.dec)) + " " + meta.sym;
+const adWhen = (t) => new Date(Number(t) * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+async function renderAirdrops() {
+  const box = $("airdropBox");
+  if (!box || !state.wallet) return;
+  if (!(await adLive())) { box.classList.add("hidden"); $("adHomeHint")?.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  adWire();
+  const me = state.wallet.address;
+  // what to give: playable NADO, or a token you hold; holders-of: any token you hold or issued
+  const give = $("adAsset"), hold = $("adHolderAsset");
+  const keep = (sel, opts) => { const prev = sel.value; sel.innerHTML = opts; if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev; };
+  keep(give, '<option value="0">NADO — ' + escapeHtml(i18("ad.playable", "from your playable balance")) + "</option>"
+    + _myAssets.map((a) => '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.sym) + " — " + escapeHtml(assetToDisplay(a.balance, a.dec)) + "</option>").join(""));
+  const seen = new Set(), toks = [..._myAssets, ..._myIssued].filter((a) => !seen.has(a.id) && seen.add(a.id));
+  keep(hold, toks.map((a) => '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.sym) + " — " + escapeHtml(a.name) + "</option>").join(""));
+  let j;
+  try { j = await adFetch({ address: me, creator: me }); } catch (e) { return; }
+  _adLast = j;
+  const here = _adClaimedHere();
+  const mine = (j.airdrops || []).map((d) => Object.assign({}, d, { claimed: d.claimed || !!here[d.cid + ":" + d.campaign] }));
+  const open = mine.filter((d) => !d.claimed && d.open);
+  const rows = await Promise.all(mine.map(async (d) => {
+    const meta = await adMeta(d.asset);
+    const state_ = d.claimed ? '<span class="ad-sub">' + escapeHtml(i18("ad.claimed", "Claimed ✓")) + "</span>"
+      : d.open ? '<button type="button" class="accent" data-adclaim="' + escapeHtml(d.cid + ":" + d.campaign) + '">' + escapeHtml(i18("ad.claim", "Claim")) + "</button>"
+      : '<span class="ad-sub">' + escapeHtml(i18("ad.ended", "Ended")) + "</span>";
+    return '<div class="ad-row"><div class="ad-main"><div class="ad-amt">' + escapeHtml(adShow(d.amount, meta)) + "</div>"
+      + (d.open && !d.claimed ? '<div class="ad-sub">' + escapeHtml(i18("ad.until", "claimable until {d}", { d: adWhen(d.end) })) + "</div>" : "")
+      + "</div>" + state_ + "</div>";
+  }));
+  $("adForYou").innerHTML = rows.join("");
+  $("adForYouWrap").classList.toggle("hidden", !mine.length);
+  adHint(open.length);
+  const camps = j.campaigns || [];
+  const now = Number(j.now) || 0;
+  const mrows = await Promise.all(camps.map(async (k) => {
+    const meta = await adMeta(k.asset);
+    const back = !k.mismatch && now >= k.end && BigInt(k.left) > 0n;
+    return '<div class="ad-row"><div class="ad-main"><div class="ad-amt">' + escapeHtml(adShow(k.total, meta)) + "</div>"
+      + '<div class="ad-sub">' + escapeHtml(k.mismatch ? i18("ad.mismatch", "This list does not match the campaign — nobody can claim; the deposit returns after the deadline.")
+        : i18("ad.mineLine", "{c} of {n} claimed · {l} left · until {d}", { c: k.claims, n: k.recipients, l: adShow(k.left, meta), d: adWhen(k.end) })) + "</div></div>"
+      + (back ? '<button type="button" data-adsweep="' + escapeHtml(String(k.campaign)) + '">' + escapeHtml(i18("ad.sweep", "Return the rest to me")) + "</button>" : "")
+      + "</div>";
+  }));
+  $("adMine").innerHTML = mrows.join("");
+  $("adMineWrap").classList.toggle("hidden", !camps.length);
+}
+
+// the home card's line: how many airdrops wait for this wallet (a recipient need not know the Assets tab exists)
+function adHint(n) {
+  const hint = $("adHomeHint"); if (!hint) return;
+  hint.classList.toggle("hidden", !n);
+  if (n) hint.querySelector("span").textContent = i18("ad.homeHint", "{n} {n|one:airdrop is|other:airdrops are} waiting for you — claim in Assets", { n });   // the gift beside it is drawn (markup), never an emoji
+  if (!hint.onclick) hint.onclick = () => { if (typeof showTab === "function") showTab("assets"); setTimeout(() => $("airdropBox")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); };
+}
+// from the dashboard's refresh (throttled there): the claimable count only, without drawing the Assets card
+async function adHomeCheck() {
+  if (!state.wallet || !(await adLive())) return;
+  const j = await adFetch({ address: state.wallet.address });
+  const here = _adClaimedHere();
+  adHint((j.airdrops || []).filter((d) => d.open && !d.claimed && !here[d.cid + ":" + d.campaign]).length);
+}
+
+function adWire() {
+  if (_adWired) return;
+  _adWired = true;
+  const seg = (id, attr, set) => $(id).querySelectorAll("button[data-" + attr + "]").forEach((b) => {
+    b.onclick = () => { $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); set(b.dataset[attr]); adPreview(); };
+  });
+  seg("adMode", "mode", (v) => { _adMode = v; $("adListBox").classList.toggle("hidden", v !== "list"); $("adHoldBox").classList.toggle("hidden", v !== "holders"); });
+  seg("adSplit", "split", (v) => { _adSplit = v; });
+  ["adList", "adTotal", "adDays", "adAsset", "adHolderAsset"].forEach((id) => { const el = $(id); if (el) { el.oninput = adPreviewSoon; el.onchange = adPreviewSoon; } });
+  $("btnAdCreate").onclick = () => adCreate().catch((e) => setMsg("adMsg", e.message || String(e), "err"));
+  $("adForYou").onclick = (e) => { const b = e.target.closest("[data-adclaim]"); if (b) adClaim(b.dataset.adclaim).catch((er) => setMsg("adMsg", er.message, "err")); };
+  $("adMine").onclick = (e) => { const b = e.target.closest("[data-adsweep]"); if (b) adSweep(Number(b.dataset.adsweep)).catch((er) => setMsg("adMsg", er.message, "err")); };
+}
+let _adPrevT = 0;
+function adPreviewSoon() { clearTimeout(_adPrevT); _adPrevT = setTimeout(() => adPreview(), 400); }
+
+// the recipients and amounts, resolved and checked — the ONE builder the preview and the create share
+async function adRows() {
+  const meta = await adMeta($("adAsset").value);
+  const toRaw = (txt) => (meta.id === "0" ? nadoToRaw(txt) : assetToRaw(txt, meta.dec));
+  const me = state.wallet.address;
+  const sum = new Map();
+  if (_adMode === "list") {
+    const lines = ($("adList").value || "").split(/\n/).map((l) => l.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^(\S+)[\s,;:]+(\S+)$/);
+      if (!m) throw new Error(i18("ad.badLine", "Line {n}: write an address or @alias, then the amount.", { n: i + 1 }));
+      let to = m[1].replace(/^@/, "");
+      if (!validateAddress(to)) {
+        const owner = looksLikeAlias(to.toLowerCase()) ? await resolveAlias(to.toLowerCase()) : null;
+        if (!owner) throw new Error(i18("ad.badWho", "Line {n}: \"{w}\" is not an address or a registered alias.", { n: i + 1, w: m[1] }));
+        to = owner;
+      }
+      let amt;
+      try { amt = toRaw(m[2]); } catch (e) { throw new Error(i18("ad.badAmt", "Line {n}: \"{a}\" is not an amount.", { n: i + 1, a: m[2] })); }
+      if (amt <= 0n) throw new Error(i18("ad.badAmt", "Line {n}: \"{a}\" is not an amount.", { n: i + 1, a: m[2] }));
+      sum.set(to, (sum.get(to) || 0n) + amt);              // one leaf per address: repeated lines add up
+    }
+  } else {
+    const id = $("adHolderAsset").value;
+    if (!id) throw new Error(i18("ad.pickHolders", "Pick the token whose holders receive it."));
+    let total;
+    try { total = toRaw($("adTotal").value || ""); } catch (e) { total = 0n; }
+    if (total <= 0n) throw new Error(i18("ad.needTotal", "Enter the total to give."));
+    const j = await (await fetch(execBase() + "/exec/asset?provisional=1&id=" + encodeURIComponent(id), { cache: "no-store" })).json();
+    const hs = Object.entries((j && j.holders) || {}).filter(([a, b]) => a !== me && validateAddress(a) && BigInt(b) > 0n);
+    if (!hs.length) throw new Error(i18("ad.noHolders", "That token has no other holders yet."));
+    const all = hs.reduce((t, [, b]) => t + BigInt(b), 0n);
+    for (const [a, b] of hs) {
+      const share = _adSplit === "equal" ? total / BigInt(hs.length) : total * BigInt(b) / all;   // floor: dust returns with the rest
+      if (share > 0n) sum.set(a, share);
+    }
+  }
+  const rows = [...sum.entries()];
+  if (!rows.length) throw new Error(i18("ad.noRows", "Add at least one recipient."));
+  if (rows.length > AD_MAX) throw new Error(i18("ad.tooMany", "At most {n} recipients in one airdrop.", { n: AD_MAX }));
+  const days = Math.floor(Number($("adDays").value));
+  if (!(days >= 2 && days <= 360)) throw new Error(i18("ad.badDays", "Choose between 2 and 360 days."));
+  return { meta, rows, total: rows.reduce((t, [, n]) => t + n, 0n), days };
+}
+
+async function adPreview() {
+  const el = $("adPreview"); if (!el) return;
+  try {
+    const p = await adRows();
+    el.className = "small mt"; el.textContent = i18("ad.preview", "{n} {n|one:recipient|other:recipients} · {t} in total · claimable for {d} days",
+      { n: p.rows.length, t: adShow(p.total, p.meta), d: p.days });
+  } catch (e) { el.className = "small mt faint"; el.textContent = e.message || ""; }
+}
+
+// one signed `call` blob, the same shape as every contract write in this wallet (assetBlob / vaultCall)
+async function adCall(payload, label, msgId, rows) {
+  const acc = await getAccount(state.wallet.address);
+  const fee = await currentFeeRaw();
+  if (BigInt(fee) > BigInt((acc && acc.balance) || 0)) { setMsg(msgId, i18("assets.needFee", "Not enough NADO for the network fee."), "err"); return false; }
+  rows = (rows || []).concat([{ k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" }]);
+  if (!await uiConfirm({ title: label, rows })) { setMsg(msgId, i18("msg.cancelled", "Cancelled."), null); return false; }
+  const latest = await getLatestBlock();
+  if (!latest) { setMsg(msgId, i18("rollup.relayDown", "Relay unavailable."), "err"); return false; }
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(), guardFrom(latest.block_number));
+  return submitAndReport(tx, label, msgId);
+}
+
+async function adCreate() {
+  if (!state.wallet) return;
+  const p = await adRows();
+  // the balance it comes from: playable NADO (the exec layer, like every contract), or the token
+  let have = 0n;
+  if (p.meta.id === "0") {
+    const b = await (await fetch(execBase() + "/exec/bridge?provisional=1", { cache: "no-store" })).json();
+    have = BigInt((b.balances || {})[state.wallet.address] || 0);
+  } else have = BigInt((_assetById(p.meta.id) || {}).balance || 0);
+  if (p.total > have) {
+    return setMsg("adMsg", p.meta.id === "0" ? i18("ad.needPlayable", "You have {h} playable — move NADO in with Buy in first.", { h: adShow(have, p.meta) })
+      : i18("assets.tooMuch", "More than you hold."), "err");
+  }
+  const j = _adLast || await adFetch({ creator: state.wallet.address });
+  const now = Number(j && j.now) || 0;
+  if (!now) return setMsg("adMsg", i18("assets.execDown", "Execution node unreachable."), "err");
+  // the deadline in the chain's agreed clock (CTX TIME), plus two hours: the call lands minutes after `now` (finalized)
+  const end = now + p.days * 86400 + 7200;
+  const c = 1 + Math.floor(Math.random() * 0xfffffffe);
+  const text = ADT.listText(p.rows);
+  if (text.length > 480 * 1024) return setMsg("adMsg", i18("ad.tooMany", "At most {n} recipients in one airdrop.", { n: AD_MAX }), "err");
+  const payload = { op: "call", contract: AIRDROP_CID, method: "create", args: [c, ADT.root(c, p.rows), end, ADT.listHash(text)],
+    value: p.total <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(p.total) : p.total, list: text };
+  if (p.meta.id !== "0") payload.asset = p.meta.id;
+  const ok = await adCall(payload, i18("ad.dlgCreate", "Create an airdrop"), "adMsg",
+    [{ k: i18("ad.what", "What to give"), v: adShow(p.total, p.meta) },
+     { k: i18("ad.recipients", "Recipients"), v: String(p.rows.length) },
+     { k: i18("ad.deadline", "Claimable until"), v: adWhen(end) }]);
+  if (ok) { setMsg("adMsg", i18("ad.created", "Airdrop sent — recipients see it in their wallet in a few minutes."), "ok"); $("adList").value = ""; setTimeout(() => renderAirdrops().catch(() => {}), 4000); }
+}
+
+async function adClaim(key) {
+  const d = ((_adLast && _adLast.airdrops) || []).find((x) => x.cid + ":" + x.campaign === key);
+  if (!d) return;
+  const meta = await adMeta(d.asset);
+  const payload = { op: "call", contract: d.cid, method: "claim", args: [Number(d.campaign), BigInt(d.amount), ...d.proof.map((x) => BigInt(x))] };
+  const ok = await adCall(payload, i18("ad.dlgClaim", "Claim an airdrop"), "adMsg",
+    [{ k: i18("ad.youGet", "You receive"), v: adShow(d.amount, meta) },
+     { k: i18("ad.where", "Arrives in"), v: meta.id === "0" ? i18("ad.wherePlayable", "your playable balance") : i18("ad.whereAssets", "your assets") }]);
+  if (ok) { _adMarkClaimed(key); renderAirdrops().catch(() => {}); }
+}
+
+async function adSweep(campaign) {
+  const k = ((_adLast && _adLast.campaigns) || []).find((x) => x.campaign === campaign);
+  if (!k) return;
+  const meta = await adMeta(k.asset);
+  const ok = await adCall({ op: "call", contract: k.cid, method: "sweep", args: [campaign] }, i18("ad.dlgSweep", "Return the rest of an airdrop"), "adMsg",
+    [{ k: i18("ad.youGet", "You receive"), v: adShow(k.left, meta) }]);
+  if (ok) setTimeout(() => renderAirdrops().catch(() => {}), 4000);
 }
 
 function _assetById(id) {

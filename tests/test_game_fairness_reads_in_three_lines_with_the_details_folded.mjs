@@ -70,21 +70,22 @@ try {
     await send("Page.navigate", { url: BASE + "/" + p });
     const r = await until(() => evl(`(() => { const c = document.querySelector("[data-fair]"); const ul = c && c.querySelector(".fair-facts"); if (!ul) return null;
       const d = c.querySelector(":scope > details.more"), li = [...ul.children];
-      return { n: li.length, icons: li.filter((x) => x.querySelector(".ic").textContent.trim()).length, text: li.map((x) => x.textContent.trim()),
+      return { n: li.length, icons: li.filter((x) => x.querySelector(".ic svg path, .ic svg rect, .ic svg circle") && !x.querySelector(".ic").textContent.trim()).length, text: li.map((x) => x.textContent.trim()),
         folded: !!d && !d.open && d.querySelectorAll("p").length > 0 && (d.querySelector("p").textContent || "").length > 100,
         summary: d && d.querySelector("summary").textContent, h: Math.round(c.getBoundingClientRect().height),
         y: Math.round(c.getBoundingClientRect().top + scrollY) }; })()`), 20000);
     rows.push([p, r]);
     if (r && process.env.SHOTS) {
-      await evl(`window.scrollTo(0, ${r.y - 20})`); await sleep(300);
-      const s = await send("Page.captureScreenshot", { format: "png" });
+      await evl(`document.querySelector("[data-fair]").scrollIntoView({ block: "start" })`); await sleep(300);
+      const b = await evl(`(() => { const r = document.querySelector("[data-fair]").getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; })()`);
+      const s = await send("Page.captureScreenshot", { format: "png", clip: { x: b.x, y: b.y, width: b.w, height: b.h, scale: 2 }, captureBeyondViewport: true });
       writeFileSync(join(process.env.SHOTS, `fair-${p}.png`), Buffer.from(s.result.data, "base64"));
     }
   }
   const missing = rows.filter(([, r]) => !r).map(([p]) => p);
   check("all 14 game pages render their fairness card's facts", !missing.length, missing.join(" "));
   const off = rows.filter(([, r]) => r && !(r.n === 3 && r.icons === 3 && r.text.every((x) => x.length > 8 && x.length < 60))).map(([p, r]) => p + ":" + JSON.stringify(r.text));
-  check("...each as three short lines with an icon", !off.length, off.join(" | "));
+  check("...each as three short lines, each with a DRAWN icon (an svg, never an emoji — operator 2026-12-13)", !off.length, off.join(" | "));
   const notFolded = rows.filter(([, r]) => r && !(r.folded && r.summary === "The details")).map(([p]) => p);
   check("...and the technical paragraph folded under \"The details\", closed", !notFolded.length, notFolded.join(" "));
   const tall = rows.filter(([, r]) => r && r.h > 260).map(([p, r]) => p + ":" + r.h);

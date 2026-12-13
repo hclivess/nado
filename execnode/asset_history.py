@@ -25,6 +25,7 @@ import sqlite3
 import threading
 
 from execnode import dex_trades as DX
+from execnode import airdrop_index as AD
 
 LIMIT_DEFAULT = 500
 LIMIT_MAX = 2000
@@ -36,10 +37,13 @@ _SCHEMA = (
     "CREATE INDEX IF NOT EXISTS moves_by_asset ON moves (ns, aid, cursor, seq)",
     # indexed_from: the first cursor of the complete history; last: the newest cursor flushed (gap detection)
     "CREATE TABLE IF NOT EXISTS meta (ns TEXT PRIMARY KEY, indexed_from INTEGER NOT NULL, last INTEGER NOT NULL)",
-) + DX.SCHEMA                    # the DEX trade index (execnode/dex_trades.py) lives in this file and shares its lifecycle
-# every table holding rows of a namespace by cursor: a gap, a trim, a reset or a re-application treats them ALL alike
-# (INVARIANT: a table added here that is left out of _NS_TABLES would keep an abandoned branch's rows after a rewind)
-_NS_TABLES = ("moves",) + DX.TABLES
+) + DX.SCHEMA + AD.SCHEMA      # the DEX trade index and the airdrop index live in this file and share its lifecycle
+# every table holding rows of a namespace by cursor: a trim, a reset or a re-application treats them ALL alike
+# (INVARIANT: a table added here that is left out of _NS_TABLES would keep an abandoned branch's rows after a rewind).
+# A GAP wipes only _GAP_TABLES: the history and the DEX candles need contiguity; an airdrop campaign's list never changes
+# after its block, so its rows stay true across a gap and wiping them would hide live claims (execnode/airdrop_index.py).
+_GAP_TABLES = ("moves",) + DX.TABLES
+_NS_TABLES = _GAP_TABLES + AD.TABLES
 
 
 def _log(msg):
@@ -59,6 +63,7 @@ class AssetHistoryStore:
         self._lock = threading.RLock()
         self._pending = {}             # ns -> [record, ...] buffered by the sinks until the block is flushed
         self._pending_dex = {}         # ns -> [DEX record, ...] (execnode/dex_trades.DexCallSink), likewise
+        self._pending_ad = {}          # ns -> [airdrop campaign, ...] (execnode/airdrop_index.AirdropCallSink), likewise
         self._meta = {}                # ns -> (indexed_from, last), mirror of the meta table
         self._dex_start = {}           # ns -> the first block the DEX capture flushed (mirror of dex_meta)
         self._db = None
@@ -116,6 +121,13 @@ class AssetHistoryStore:
         with self._lock:
             self._pending_dex.setdefault(ns, []).extend(records)
 
+    def airdrop_sink(self, ns, records):
+        """Buffer one call's airdrop campaign (execnode/airdrop_index.AirdropCallSink) until flush_block."""
+        if self.disabled:
+            return
+        with self._lock:
+            self._pending_ad.setdefault(ns, []).extend(records)
+
     def flush_block(self, h, namespaces, ts=0):
         """Write block `h` for every namespace in ONE transaction: its buffered records (seq = order within the block),
         and `last = h`. A namespace whose last flushed block is not h-1 restarts its index at h (see the module note).
@@ -130,6 +142,7 @@ class AssetHistoryStore:
         with self._lock:
             pending, self._pending = self._pending, {}
             pending_dex, self._pending_dex = self._pending_dex, {}
+            pending_ad, self._pending_ad = self._pending_ad, {}
             try:
                 db = self._db
                 db.execute("BEGIN")
@@ -152,7 +165,7 @@ class AssetHistoryStore:
                         frm = m[0]
                     else:
                         _log(f"ns={ns}: gap {m[1] + 1}..{h - 1} — history restarts at {h}")
-                        for t in _NS_TABLES:
+                        for t in _GAP_TABLES:                  # not the airdrop campaigns (see _GAP_TABLES)
                             db.execute(f"DELETE FROM {t} WHERE ns=?", (ns,))  # nosec B608 # t is one of _NS_TABLES (constant names); the values are bound
                         new_dex.pop(ns, None)              # the DEX history restarts here too
                         frm = h
@@ -170,6 +183,9 @@ class AssetHistoryStore:
                     drecs = [r for r in pending_dex.get(ns, ()) if int(r.get("cursor", -2)) == h]
                     if drecs:
                         DX.write_block(db, ns, h, ts, drecs)
+                    arecs = [r for r in pending_ad.get(ns, ()) if int(r.get("cursor", -2)) == h]
+                    if arecs:
+                        AD.write_block(db, ns, h, arecs)
                     db.execute("INSERT OR REPLACE INTO meta (ns, indexed_from, last) VALUES (?,?,?)", (ns, frm, h))
                     new_meta[ns] = (frm, h)
                 db.execute("COMMIT")
@@ -186,6 +202,7 @@ class AssetHistoryStore:
         with self._lock:
             self._pending = {}
             self._pending_dex = {}
+            self._pending_ad = {}
 
     # ---- exactness across restart and rewind ----------------------------------------------------------------------
     def trim(self, ns, cursor):
@@ -333,6 +350,13 @@ class AssetHistoryStore:
 
     def dex_stats(self, ns, cid, now=None):
         return self._dex(DX.stats, {}, ns, cid, now)
+
+    # ---- airdrop reads (execnode/airdrop_index.py) — same failure rule ------------------------------------------------
+    def airdrops_for(self, ns, st, address, now, cache):
+        return self._dex(AD.for_address, [], ns, st, address, now, cache)
+
+    def airdrops_by(self, ns, st, creator):
+        return self._dex(AD.by_creator, [], ns, st, creator)
 
 
 def open_store(path):

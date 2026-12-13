@@ -125,6 +125,11 @@ a local trading MCP server (`static/nadodex-mcp.mjs`).
 | GET | `/exec/blockhash` | `?height=` or `?heights=H1,H2,…` | L1 block hashes for the BLOCKHASH randomness `{height: hex|null}` |
 | GET | `/exec/beacon` | `?ns=&epochs=E1,E2,…` (≤64) | `{cursor, beacons: {epoch: hex|null}}` — the BEACON randomness a game settles from |
 
+### Airdrops ([airdrops.md](airdrops.md))
+| Method | Path | Params | Returns |
+|---|---|---|---|
+| GET | `/exec/airdrops` | `?address=` and/or `?creator=` | what an address can claim — each campaign's amount, its 20-sibling proof, claimed/open, asset, deadline, what is left — and a creator's campaigns. Node-local index, finalized blocks only |
+
 ### Assets ([assets.md](assets.md))
 | Method | Path | Params | Returns |
 |---|---|---|---|

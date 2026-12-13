@@ -1026,6 +1026,13 @@ try:
     _DEX_CIDS = _dex_cids()
 except Exception:
     _DEX_CIDS = set()
+# the airdrop contract the wallet uses (static/interface.js AIRDROP_CID) — its campaigns are indexed beside the DEX's trades
+try:
+    from execnode.airdrop_index import wallet_cids as _airdrop_cids
+    _AIRDROP_CIDS = set(_airdrop_cids())
+except Exception:
+    _AIRDROP_CIDS = set()
+_airdrop_trees = {}              # (cid, campaign) -> its tree: a campaign's list never changes after its block
 
 
 def _asset_history_attach():
@@ -1043,7 +1050,9 @@ def _asset_history_attach():
             st.asset_sink = store.sink(ns)
             # the DEX trade index rides the same store (execnode/dex_trades.py): same trim, same flush, same file
             from execnode.dex_trades import DexCallSink
-            st.call_sink = DexCallSink(store, ns, _DEX_CIDS)
+            from execnode.airdrop_index import AirdropCallSink, TeeCallSink
+            # one call_sink slot, two indexes (DEX trades, airdrop campaigns); each half isolated from the other
+            st.call_sink = TeeCallSink([DexCallSink(store, ns, _DEX_CIDS), AirdropCallSink(store, ns, _AIRDROP_CIDS)])
         except Exception as e:
             st.asset_sink = None
             st.call_sink = None
@@ -4223,6 +4232,31 @@ def _dex_query(request):
     return ns, st, (None if store is None or store.disabled else store), cid, None
 
 
+async def h_airdrops(request):
+    """Airdrops (execnode/games/airdrop.py; index execnode/airdrop_index.py). ?address= what it is listed for: each
+    campaign's amount, its DEPTH-sibling proof, claimed / open, the asset, the deadline and what is left; ?creator= the
+    campaigns an address created. NODE-LOCAL and NOT consensus; FINALIZED blocks only (~5 minutes behind the tip), and the
+    claimed / left figures are read from the contract's finalized storage at the time of the request."""
+    ns = request.query.get("ns", "default")
+    st = states.get(ns)
+    if st is None:
+        return _NS404()
+    addr, creator = (request.query.get("address") or "").strip(), (request.query.get("creator") or "").strip()
+    if not addr and not creator:
+        return web.json_response({"error": "give ?address= or ?creator="}, status=400)
+    cid = sorted(_AIRDROP_CIDS)[0] if _AIRDROP_CIDS else ""
+    store = _asset_history
+    if not cid or store is None or store.disabled:
+        return web.json_response({"cid": cid, "airdrops": [], "campaigns": [], "enabled": False, "cursor": st.cursor})
+    loop = asyncio.get_running_loop()
+    out = {"cid": cid, "enabled": True, "cursor": st.cursor, "now": int(st.block_ts or 0)}
+    if addr:
+        out["airdrops"] = await loop.run_in_executor(None, store.airdrops_for, ns, st, addr, int(st.block_ts or 0), _airdrop_trees)
+    if creator:
+        out["campaigns"] = await loop.run_in_executor(None, store.airdrops_by, ns, st, creator)
+    return web.json_response(out, headers={"Access-Control-Allow-Origin": "*"})
+
+
 async def h_dex_trades(request):
     """The DEX's trades, newest first (?pid= one pool, ?trader= one address, ?limit= up to 1000, ?before=<cursor>,<seq>
     to page): swaps, liquidity adds and removes, launch-curve fills (at the block their batch cleared), launches and
@@ -4720,6 +4754,7 @@ async def main():
                     web.get("/exec/asset", h_asset),
                     web.get("/exec/asset_history", h_asset_history),
                     web.get("/exec/dex_trades", h_dex_trades),
+                    web.get("/exec/airdrops", h_airdrops),
                     web.get("/exec/dex_candles", h_dex_candles),
                     web.get("/exec/dex_stats", h_dex_stats),
                     web.get("/exec/otc", h_otc_index),            # the cross-chain DEX API — free, read-only
