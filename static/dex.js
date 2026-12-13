@@ -182,6 +182,12 @@ const tokPill = (sym) => `<span class="tm">${tokMark(sym)}</span><span>${esc(sym
 // what 1 NADO is worth in dollars now (the price card's figure), or 0 when nothing prices it
 const nadoUsdNow = () => { try { const p = nadoPriceNow(); return p && p.usd ? p.usd : 0; } catch (e) { return 0; } };
 const usdLine = (nado) => { const u = nadoUsdNow(); return u && nado > 0 ? "≈ " + usdFmt(nado * u) : ""; };
+// a NADO amount as dollars when NADO has a dollar price, else in NADO — the header's large figures
+const usdOrNado = (nado) => { const u = nadoUsdNow(); return !(nado > 0) ? "—" : u ? usdFmt(nado * u) : fmtShort(nado) + " NADO"; };
+function setFigs(rows) {
+  const el = $("mktFigs"); if (!el) return;
+  el.innerHTML = rows.map(([l, v]) => `<div class="fig"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join("");
+}
 function setSwapSide(dir) {
   const d = $("dir"); if (!d || d.value === dir) return renderSwap();
   d.value = dir; const a = $("swapAmt"); if (a) a.value = ""; renderSwap();
@@ -1124,6 +1130,7 @@ function solCliHint(od) {
 
 // ---- cross-chain markets: a BTC/NADO book IS a market, so it gets the same header, chart and stats ----
 let xsel = "btc";                                    // selected cross-chain MARKET: a network key, or "net|token"
+let xChosen = false;                                 // the person (or a link) chose a market — until then: the deepest book
 const XKEY = (key) => "x:" + key;
 /** Every cross-chain market: each network's coin, plus every token known on it (seeded, verified, or seen on a live order). */
 function xMarkets(env = xEnv) {
@@ -1190,11 +1197,19 @@ function renderXTrades(boxId, key, coin) {
 }
 function renderXMarket() {
   if (wantMarket) { const hit = xMarkets("main").concat(xMarkets("test")).find((m) => m.coin.toUpperCase() === wantMarket);
-    if (hit) { setEnv(envOf(hit.net)); xsel = hit.key; wantMarket = null; } }
+    if (hit) { setEnv(envOf(hit.net)); xsel = hit.key; xChosen = true; wantMarket = null; } }
   boardFor(false);
   const seg = $("envSeg");
   if (seg) { seg.classList.remove("hidden"); seg.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.env === xEnv); b.setAttribute("aria-selected", String(b.dataset.env === xEnv)); }); }
   const mkts = xMarkets(), keys = mkts.map((m) => m.key);
+  // OPEN ON A LIVE MARKET (#232): Launchy and Uniswap never land on an empty book — the deepest one (NADO on offer,
+  // then trades) until the person or a link picks one
+  if (!xChosen && !wantMarket) {
+    let best = null;
+    for (const m of mkts) { const b = bookOf(m.key), d = b.bids.concat(b.asks).reduce((a, x) => a + x.size * x.px, 0) + xTrades(m.key).length * 1e-9;
+      if (d > 0 && (!best || d > best.d)) best = { k: m.key, d }; }
+    if (best) xsel = best.k;
+  }
   const pick = $("mktPick");
   if (pick) {
     const opts = mkts.map((m) => `<option value="${esc(m.key)}">${esc(m.coin)} / NADO${xMarketBlocker(m) ? " · " + esc(LT("vSoon", "soon")) : ""} — ${esc(m.label)}</option>`).join("");
@@ -1233,6 +1248,8 @@ function renderXMarket() {
   } else { chgEl.textContent = blk ? LT("xSoon", "coming soon") : b.bids.length || b.asks.length ? LT("xOneSide", "one side quoted") : LT("xNoOrders", "no open orders"); chgEl.className = "chg flat"; }
   chgEl.title = blk;
   const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel && dapp.me && (x.maker === dapp.me || x.taker === dapp.me)).length;
+  setFigs([[LT("st24Vol", "24h volume"), usdOrNado(vol24(XKEY(xsel)))], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : "—"],
+           [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]]);
   $("mktStats").innerHTML = [
     [LT("stBestBid", "Best bid"), b.bb ? fmtPrice(b.bb) + " NADO" : "—"],
     [LT("stBestAsk", "Best ask"), b.ba ? fmtPrice(b.ba) + " NADO" : "—"],
@@ -1257,7 +1274,7 @@ function renderXMarket() {
   if (rq) {
     rq.classList.remove("hidden");
     const ch = net.chain, has = ch === "eth" ? !!ethProv() : ch === "sol" ? solHas() : true;
-    rq.className = "small mt " + (has ? "dim" : "warn");
+    rq.className = "small mt " + (has ? "dim" : "reqnote");   // a calm info box, not bold red (#232)
     const c = { c: esc(net.coin) };
     rq.innerHTML = ch === "eth"
       ? (has ? LT("reqEthOk", "Ethereum wallet connected — the {c} side is signed by it.", c)
@@ -2163,7 +2180,7 @@ function readUrl() {                                 // "?market=DEMO" (symbol) 
   if (!m) return;
   if (/^\d+$/.test(m)) sel = m; else wantMarket = m.toUpperCase();
   if (wantMarket) { const hit = xMarkets().find((m) => m.coin.toUpperCase() === wantMarket);   // a coin or token symbol names a cross-chain market
-    if (hit) { xsel = hit.key; if (!hit.token) wantMarket = null; } }
+    if (hit) { xsel = hit.key; xChosen = true; if (!hit.token) wantMarket = null; } }
 }
 const priceStore = () => { try { return JSON.parse(localStorage.getItem(LS_PRICES) || "{}"); } catch (e) { return {}; } };
 function samplePrices(sto) {
@@ -2432,7 +2449,7 @@ function renderMarkets() {
       ${num(r.liq, (v) => fmtShort(v) + " NADO")}${num(r.fdv, (v) => fmtShort(v))}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="dim">${esc(q ? LT("mtNoMatch", "No market matches that.") : LT("mtNone", "No markets yet."))}</td></tr>`;
   const go = (tr) => { const v = tr.dataset.venue, k = tr.dataset.key;
-    if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { setEnv(tr.dataset.env); xsel = k; }
+    if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { setEnv(tr.dataset.env); xsel = k; xChosen = true; }
     modesRef && modesRef.set(v);                     // onChange → curMode, URL, render
     window.scrollTo({ top: 0, behavior: "smooth" }); };
   body.querySelectorAll("tr.mrow").forEach((tr) => { tr.onclick = () => go(tr); tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(tr); } }; });
@@ -2593,6 +2610,9 @@ function renderMarket() {
   } else { chgEl.textContent = LT("noTrades", "no trades yet"); chgEl.className = "chg flat"; }
   // stats
   const tvlNado = live ? fromUnits(p.rn * 2n) : "0";       // NADO-side ×2 ≈ total value in NADO
+  const vol24n = ix ? Number(unitsNado(ix.h24.volume)) : vol24(String(p.id));
+  setFigs([["FDV", live && tokSupply(p.asset) ? usdOrNado(px * tokSupply(p.asset)) : "—"], [LT("st24Vol", "24h volume"), usdOrNado(vol24n)],
+           [LT("stPoolVal", "Pool value"), usdOrNado(Number(tvlNado))]]);
   $("mktStats").innerHTML = [
     [esc(LT("stBuys", "1 {s} buys", { s: "NADO" })), live ? fmtShort(price) + " " + esc(sym) : "—"],
     [esc(LT("stBuys", "1 {s} buys", { s: sym })), live ? fmtShort(1 / price) + " NADO" : "—"],
@@ -2840,7 +2860,7 @@ function wireUI() {
     d.value = d.value === "n2t" ? "t2n" : "n2t"; if (amt) amt.value = ""; renderSwap(); };
   const ms = $("mtSearch"); if (ms) ms.oninput = () => renderMarkets();
   const mp = $("mktPick");
-  if (mp) mp.onchange = () => { if (curMode === "cross") xsel = mp.value; else sel = mp.value; syncUrl(true); render(); };
+  if (mp) mp.onchange = () => { if (curMode === "cross") { xsel = mp.value; xChosen = true; } else sel = mp.value; syncUrl(true); render(); };
   // the SDK sweeps every select on the page (including lists filled by a later poll); these two only
   // need their search wording set, so they are enhanced eagerly with a better placeholder
   enhanceSelect($("mktPick"), { searchPlaceholder: LT("mtSearch", "Search markets") });

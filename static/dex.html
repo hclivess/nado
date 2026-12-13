@@ -400,6 +400,11 @@
   .mkt-av svg{width:40px;height:40px;display:block}
   .mkt-px{display:inline-flex;align-items:baseline;gap:10px;flex-wrap:wrap}
   .mkt-usd{font-size:15px;color:var(--dim);font-weight:700}
+  /* the market's key figures, large, on the right of its header (Launchy: market cap, 24h, volume) */
+  .mkt-figs{display:flex;gap:22px;margin-inline-start:auto;flex-wrap:wrap}
+  .mkt-figs .fig .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .mkt-figs .fig .v{font:800 19px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);white-space:nowrap}
+  @media (max-width:620px){.mkt-figs{gap:14px;width:100%;margin:6px 0 0}.mkt-figs .fig .v{font-size:16px}}
   /* Buy / Sell on the market: a desktop has the panel beside the chart, so nothing here; a phone gets Launchy's sticky bar */
   .bs-head{display:none}
   @media (max-width:900px){
@@ -423,6 +428,7 @@
   #otcPostCard .bs-tabs{margin:0 0 4px}
   #otcPostCard input,#otcPostCard select{border-radius:12px}
   #btnOtcPost{width:100%;padding:15px;font-size:16px;border-radius:14px}
+  .reqnote{background:rgba(227,179,65,.07);border:1px solid rgba(227,179,65,.32);border-radius:10px;padding:9px 12px;color:var(--txt);line-height:1.45}
   /* the stats under the chart: a quiet list, not a grid of boxes (Launchy's About card) */
   #marketCard .stats{background:none;border:0;gap:12px 18px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}
   #marketCard .stats>*{background:none!important;border:0!important;padding:0!important}
@@ -480,6 +486,7 @@
       <span class="chg flat" id="mktChg">—</span>
       <!-- BUY / SELL (operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users").
            Every exchange a newcomer has used puts these two here; each opens this market's trade form on that side. -->
+      <span class="mkt-figs" id="mktFigs"></span>
       <span class="bs-head"><button type="button" class="buy" id="mktBuy" data-i18n="dex.bsBuy">Buy</button><button type="button" class="sell" id="mktSell" data-i18n="dex.bsSell">Sell</button></span>
     </div>
     <div class="rangebtns" id="mktRanges">

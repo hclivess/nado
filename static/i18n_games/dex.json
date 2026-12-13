@@ -665,7 +665,8 @@
   "dex.bBuyN": "Buy {n} NADO…",
   "dex.bSellN": "Sell {n} NADO…",
   "dex.bsPostBuy": "Post buy order",
-  "dex.bsPostSell": "Post sell order"
+  "dex.bsPostSell": "Post sell order",
+  "dex.stOrders": "Open orders"
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1333,7 +1334,8 @@
   "dex.bBuyN": "Koupit {n} NADO…",
   "dex.bSellN": "Prodat {n} NADO…",
   "dex.bsPostBuy": "Zadat nákupní příkaz",
-  "dex.bsPostSell": "Zadat prodejní příkaz"
+  "dex.bsPostSell": "Zadat prodejní příkaz",
+  "dex.stOrders": "Otevřené příkazy"
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2001,7 +2003,8 @@
   "dex.bBuyN": "Comprar {n} NADO…",
   "dex.bSellN": "Vender {n} NADO…",
   "dex.bsPostBuy": "Publicar orden de compra",
-  "dex.bsPostSell": "Publicar orden de venta"
+  "dex.bsPostSell": "Publicar orden de venta",
+  "dex.stOrders": "Órdenes abiertas"
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2669,7 +2672,8 @@
   "dex.bBuyN": "Comprar {n} NADO…",
   "dex.bSellN": "Vender {n} NADO…",
   "dex.bsPostBuy": "Publicar ordem de compra",
-  "dex.bsPostSell": "Publicar ordem de venda"
+  "dex.bsPostSell": "Publicar ordem de venda",
+  "dex.stOrders": "Ordens abertas"
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3337,7 +3341,8 @@
   "dex.bBuyN": "Acheter {n} NADO…",
   "dex.bSellN": "Vendre {n} NADO…",
   "dex.bsPostBuy": "Publier un ordre d’achat",
-  "dex.bsPostSell": "Publier un ordre de vente"
+  "dex.bsPostSell": "Publier un ordre de vente",
+  "dex.stOrders": "Ordres ouverts"
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4005,7 +4010,8 @@
   "dex.bBuyN": "{n} NADO kaufen…",
   "dex.bSellN": "{n} NADO verkaufen…",
   "dex.bsPostBuy": "Kauforder aufgeben",
-  "dex.bsPostSell": "Verkaufsorder aufgeben"
+  "dex.bsPostSell": "Verkaufsorder aufgeben",
+  "dex.stOrders": "Offene Orders"
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -4673,7 +4679,8 @@
   "dex.bBuyN": "Compra {n} NADO…",
   "dex.bSellN": "Vendi {n} NADO…",
   "dex.bsPostBuy": "Pubblica ordine di acquisto",
-  "dex.bsPostSell": "Pubblica ordine di vendita"
+  "dex.bsPostSell": "Pubblica ordine di vendita",
+  "dex.stOrders": "Ordini aperti"
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5341,7 +5348,8 @@
   "dex.bBuyN": "Купить {n} NADO…",
   "dex.bSellN": "Продать {n} NADO…",
   "dex.bsPostBuy": "Разместить заявку на покупку",
-  "dex.bsPostSell": "Разместить заявку на продажу"
+  "dex.bsPostSell": "Разместить заявку на продажу",
+  "dex.stOrders": "Открытые заявки"
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6009,7 +6017,8 @@
   "dex.bBuyN": "买入 {n} NADO…",
   "dex.bSellN": "卖出 {n} NADO…",
   "dex.bsPostBuy": "发布买单",
-  "dex.bsPostSell": "发布卖单"
+  "dex.bsPostSell": "发布卖单",
+  "dex.stOrders": "未成交订单"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -6677,7 +6686,8 @@
   "dex.bBuyN": "{n} NADO を買う…",
   "dex.bSellN": "{n} NADO を売る…",
   "dex.bsPostBuy": "買い注文を出す",
-  "dex.bsPostSell": "売り注文を出す"
+  "dex.bsPostSell": "売り注文を出す",
+  "dex.stOrders": "未約定の注文"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -7345,7 +7355,8 @@
   "dex.bBuyN": "{n} NADO 구매…",
   "dex.bSellN": "{n} NADO 판매…",
   "dex.bsPostBuy": "매수 주문 올리기",
-  "dex.bsPostSell": "매도 주문 올리기"
+  "dex.bsPostSell": "매도 주문 올리기",
+  "dex.stOrders": "미체결 주문"
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8013,7 +8024,8 @@
   "dex.bBuyN": "شراء {n} NADO…",
   "dex.bSellN": "بيع {n} NADO…",
   "dex.bsPostBuy": "نشر أمر شراء",
-  "dex.bsPostSell": "نشر أمر بيع"
+  "dex.bsPostSell": "نشر أمر بيع",
+  "dex.stOrders": "أوامر مفتوحة"
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -8681,7 +8693,8 @@
   "dex.bBuyN": "{n} NADO ख़रीदें…",
   "dex.bSellN": "{n} NADO बेचें…",
   "dex.bsPostBuy": "ख़रीद ऑर्डर लगाएँ",
-  "dex.bsPostSell": "बिक्री ऑर्डर लगाएँ"
+  "dex.bsPostSell": "बिक्री ऑर्डर लगाएँ",
+  "dex.stOrders": "खुले ऑर्डर"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -9349,7 +9362,8 @@
   "dex.bBuyN": "{n} NADO al…",
   "dex.bSellN": "{n} NADO sat…",
   "dex.bsPostBuy": "Alış emri ver",
-  "dex.bsPostSell": "Satış emri ver"
+  "dex.bsPostSell": "Satış emri ver",
+  "dex.stOrders": "Açık emirler"
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -10017,7 +10031,8 @@
   "dex.bBuyN": "Beli {n} NADO…",
   "dex.bSellN": "Jual {n} NADO…",
   "dex.bsPostBuy": "Pasang order beli",
-  "dex.bsPostSell": "Pasang order jual"
+  "dex.bsPostSell": "Pasang order jual",
+  "dex.stOrders": "Order terbuka"
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -10685,7 +10700,8 @@
   "dex.bBuyN": "Mua {n} NADO…",
   "dex.bSellN": "Bán {n} NADO…",
   "dex.bsPostBuy": "Đăng lệnh mua",
-  "dex.bsPostSell": "Đăng lệnh bán"
+  "dex.bsPostSell": "Đăng lệnh bán",
+  "dex.stOrders": "Lệnh đang mở"
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -11353,6 +11369,7 @@
   "dex.bBuyN": "Kup {n} NADO…",
   "dex.bSellN": "Sprzedaj {n} NADO…",
   "dex.bsPostBuy": "Złóż zlecenie kupna",
-  "dex.bsPostSell": "Złóż zlecenie sprzedaży"
+  "dex.bsPostSell": "Złóż zlecenie sprzedaży",
+  "dex.stOrders": "Otwarte zlecenia"
  }
 }

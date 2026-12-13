@@ -37,6 +37,11 @@ check("the trade panel opens on its controls: title hidden, every amount box car
 check("the cross-chain order form sits beside the chart (in the trade row), not moved out by the card ordering",
   html.indexOf('id="otcPostCard"') > html.indexOf('id="tradeRow"') && html.indexOf('id="otcPostCard"') < html.indexOf("<!-- /traderow -->")
   && !/orderCards\(\[[^\]]*"otcPostCard"/.test(js));
+check("the market header carries its key figures, large, in both venues (Launchy's market cap / 24h / volume)",
+  /id="mktFigs"/.test(html) && (js.match(/setFigs\(\[/g) || []).length === 2 && /usdOrNado/.test(js));
+check("cross-chain opens on the deepest book until the person or a link picks a market (never an empty book first)",
+  /if \(!xChosen && !wantMarket\)/.test(js) && (js.match(/xChosen = true/g) || []).length >= 4);
+check("a missing wallet extension is a calm info box, not bold red", /rq\.className = "small mt " \+ \(has \? "dim" : "reqnote"\)/.test(js) && /\.reqnote\{/.test(html));
 check("the side values are hidden and marked so the SDK draws no second switch",
   /<select id="dir"[^>]*class="hidden"[^>]*data-enhanced="1"/.test(html) && /<select id="otcKind"[^>]*class="hidden"[^>]*data-enhanced="1"/.test(html));
 const row = cut(js, "// the taker's side in exchange words", "\n  if (od.st === 1 && !expired && isMaker)");
