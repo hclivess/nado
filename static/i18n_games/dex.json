@@ -702,7 +702,9 @@
   "dex.exAll": "All columns",
   "dex.chFlat": "No trade has moved the price yet — the chart draws from the first one.",
   "dex.otcTokInstead": "A token on this network instead",
-  "dex.otcAdvanced": "Advanced"
+  "dex.otcAdvanced": "Advanced",
+  "dex.otcEnterAmt": "Enter an amount",
+  "dex.otcEnterAddr": "Enter your {c} address"
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1407,7 +1409,9 @@
   "dex.exAll": "Všechny sloupce",
   "dex.chFlat": "Cenou zatím nepohnul žádný obchod — graf se kreslí od prvního.",
   "dex.otcTokInstead": "Místo toho token na této síti",
-  "dex.otcAdvanced": "Pokročilé"
+  "dex.otcAdvanced": "Pokročilé",
+  "dex.otcEnterAmt": "Zadejte částku",
+  "dex.otcEnterAddr": "Zadejte svou adresu {c}"
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2112,7 +2116,9 @@
   "dex.exAll": "Todas las columnas",
   "dex.chFlat": "Ninguna operación ha movido el precio aún: el gráfico se dibuja desde la primera.",
   "dex.otcTokInstead": "Un token de esta red en su lugar",
-  "dex.otcAdvanced": "Avanzado"
+  "dex.otcAdvanced": "Avanzado",
+  "dex.otcEnterAmt": "Introduce una cantidad",
+  "dex.otcEnterAddr": "Introduce tu dirección de {c}"
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2817,7 +2823,9 @@
   "dex.exAll": "Todas as colunas",
   "dex.chFlat": "Nenhuma negociação moveu o preço ainda — o gráfico começa na primeira.",
   "dex.otcTokInstead": "Um token desta rede em vez disso",
-  "dex.otcAdvanced": "Avançado"
+  "dex.otcAdvanced": "Avançado",
+  "dex.otcEnterAmt": "Insira um valor",
+  "dex.otcEnterAddr": "Insira o seu endereço {c}"
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3522,7 +3530,9 @@
   "dex.exAll": "Toutes les colonnes",
   "dex.chFlat": "Aucun échange n’a encore fait bouger le prix — le graphique commence au premier.",
   "dex.otcTokInstead": "Un jeton de ce réseau à la place",
-  "dex.otcAdvanced": "Avancé"
+  "dex.otcAdvanced": "Avancé",
+  "dex.otcEnterAmt": "Saisissez un montant",
+  "dex.otcEnterAddr": "Saisissez votre adresse {c}"
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4227,7 +4237,9 @@
   "dex.exAll": "Alle Spalten",
   "dex.chFlat": "Noch hat kein Trade den Preis bewegt — der Chart beginnt mit dem ersten.",
   "dex.otcTokInstead": "Stattdessen ein Token in diesem Netzwerk",
-  "dex.otcAdvanced": "Erweitert"
+  "dex.otcAdvanced": "Erweitert",
+  "dex.otcEnterAmt": "Betrag eingeben",
+  "dex.otcEnterAddr": "Ihre {c}-Adresse eingeben"
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -4932,7 +4944,9 @@
   "dex.exAll": "Tutte le colonne",
   "dex.chFlat": "Nessuno scambio ha ancora mosso il prezzo: il grafico parte dal primo.",
   "dex.otcTokInstead": "Invece un token di questa rete",
-  "dex.otcAdvanced": "Avanzate"
+  "dex.otcAdvanced": "Avanzate",
+  "dex.otcEnterAmt": "Inserisci un importo",
+  "dex.otcEnterAddr": "Inserisci il tuo indirizzo {c}"
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5637,7 +5651,9 @@
   "dex.exAll": "Все столбцы",
   "dex.chFlat": "Ни одна сделка ещё не сдвинула цену — график начнётся с первой.",
   "dex.otcTokInstead": "Вместо этого токен в этой сети",
-  "dex.otcAdvanced": "Дополнительно"
+  "dex.otcAdvanced": "Дополнительно",
+  "dex.otcEnterAmt": "Введите сумму",
+  "dex.otcEnterAddr": "Введите ваш адрес {c}"
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6342,7 +6358,9 @@
   "dex.exAll": "全部列",
   "dex.chFlat": "还没有交易改变过价格——图表从第一笔交易开始绘制。",
   "dex.otcTokInstead": "改用此网络上的代币",
-  "dex.otcAdvanced": "高级"
+  "dex.otcAdvanced": "高级",
+  "dex.otcEnterAmt": "输入数量",
+  "dex.otcEnterAddr": "输入你的 {c} 地址"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7047,7 +7065,9 @@
   "dex.exAll": "すべての列",
   "dex.chFlat": "まだ価格を動かした取引はありません — チャートは最初の取引から描かれます。",
   "dex.otcTokInstead": "代わりにこのネットワークのトークン",
-  "dex.otcAdvanced": "詳細設定"
+  "dex.otcAdvanced": "詳細設定",
+  "dex.otcEnterAmt": "数量を入力",
+  "dex.otcEnterAddr": "あなたの {c} アドレスを入力"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -7752,7 +7772,9 @@
   "dex.exAll": "모든 열",
   "dex.chFlat": "아직 가격을 움직인 거래가 없어요 — 차트는 첫 거래부터 그려져요.",
   "dex.otcTokInstead": "대신 이 네트워크의 토큰",
-  "dex.otcAdvanced": "고급"
+  "dex.otcAdvanced": "고급",
+  "dex.otcEnterAmt": "수량을 입력하세요",
+  "dex.otcEnterAddr": "내 {c} 주소를 입력하세요"
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8457,7 +8479,9 @@
   "dex.exAll": "كل الأعمدة",
   "dex.chFlat": "لم تحرّك أي صفقة السعر بعد — يُرسم المخطط ابتداءً من أول صفقة.",
   "dex.otcTokInstead": "رمز على هذه الشبكة بدلًا من ذلك",
-  "dex.otcAdvanced": "متقدم"
+  "dex.otcAdvanced": "متقدم",
+  "dex.otcEnterAmt": "أدخل مبلغًا",
+  "dex.otcEnterAddr": "أدخل عنوان {c} الخاص بك"
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9162,7 +9186,9 @@
   "dex.exAll": "सभी कॉलम",
   "dex.chFlat": "अभी तक किसी ट्रेड ने कीमत नहीं बदली — चार्ट पहले ट्रेड से बनेगा।",
   "dex.otcTokInstead": "इसके बजाय इस नेटवर्क का टोकन",
-  "dex.otcAdvanced": "उन्नत"
+  "dex.otcAdvanced": "उन्नत",
+  "dex.otcEnterAmt": "राशि दर्ज करें",
+  "dex.otcEnterAddr": "अपना {c} पता दर्ज करें"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -9867,7 +9893,9 @@
   "dex.exAll": "Tüm sütunlar",
   "dex.chFlat": "Henüz hiçbir işlem fiyatı oynatmadı — grafik ilk işlemle başlar.",
   "dex.otcTokInstead": "Bunun yerine bu ağdaki bir token",
-  "dex.otcAdvanced": "Gelişmiş"
+  "dex.otcAdvanced": "Gelişmiş",
+  "dex.otcEnterAmt": "Bir miktar girin",
+  "dex.otcEnterAddr": "{c} adresinizi girin"
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -10572,7 +10600,9 @@
   "dex.exAll": "Semua kolom",
   "dex.chFlat": "Belum ada transaksi yang menggerakkan harga — grafik dimulai dari yang pertama.",
   "dex.otcTokInstead": "Token di jaringan ini sebagai gantinya",
-  "dex.otcAdvanced": "Lanjutan"
+  "dex.otcAdvanced": "Lanjutan",
+  "dex.otcEnterAmt": "Masukkan jumlah",
+  "dex.otcEnterAddr": "Masukkan alamat {c} Anda"
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -11277,7 +11307,9 @@
   "dex.exAll": "Tất cả cột",
   "dex.chFlat": "Chưa có giao dịch nào làm giá thay đổi — biểu đồ bắt đầu từ giao dịch đầu tiên.",
   "dex.otcTokInstead": "Thay vào đó là token trên mạng này",
-  "dex.otcAdvanced": "Nâng cao"
+  "dex.otcAdvanced": "Nâng cao",
+  "dex.otcEnterAmt": "Nhập số lượng",
+  "dex.otcEnterAddr": "Nhập địa chỉ {c} của bạn"
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -11982,6 +12014,8 @@
   "dex.exAll": "Wszystkie kolumny",
   "dex.chFlat": "Żadna transakcja nie poruszyła jeszcze ceny — wykres zacznie się od pierwszej.",
   "dex.otcTokInstead": "Zamiast tego token w tej sieci",
-  "dex.otcAdvanced": "Zaawansowane"
+  "dex.otcAdvanced": "Zaawansowane",
+  "dex.otcEnterAmt": "Wpisz kwotę",
+  "dex.otcEnterAddr": "Wpisz swój adres {c}"
  }
 }

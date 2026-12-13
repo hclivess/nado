@@ -60,7 +60,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <div id="marketCard">${head}</div><div id="tradeRow"></div>
 <div id="swapCard">${swap}<input id="swapAmt"><button class="primary" id="btnSwap">Buy</button></div>
 <div id="otcBookCard"><div id="otcBook"></div></div>
-<div id="otcPostCard">${post}<input id="otcNado"><div id="otcKindHint"></div><button class="primary" id="btnOtcPost">Post order</button></div>
+<div id="otcPostCard">${post}<input id="otcNado" value="10"><input id="otcFAmt" value="0.0067"><select id="otcNet"><option value="eth" selected>ETH</option></select><div id="otcKindHint"></div><button class="primary" id="btnOtcPost">Post order</button></div>
 <script>
 const $ = (id) => document.getElementById(id);
 const LT = (k, en, v) => String(en).replace(/\\{(\\w+)\\}/g, (_, n) => (v && n in v ? v[n] : ""));
@@ -68,7 +68,11 @@ let curMode = "swap", hints = 0, swaps = 0;
 const kindHint = () => { hints++; };
 const renderSwap = () => { swaps++; paintSwapSide($("dir").value, "MEME"); };
 Element.prototype.scrollIntoView = function () { window.scrolledTo = this.id; };
+// the order form's own context (#234): the button names the chosen side once an amount and the address are in, so the
+// form here carries both — an empty form names what is missing instead (test_the_cross_chain_order_form_…)
+const NETS = { eth: { coin: "ETH" } }, bookOf = () => ({}), xTrades = () => [], otcPrice = () => 0; let xsel = "eth";
 ${block}
+otcAddrOk = true;
 window.T = { paintSwapSide, setSwapSide, setOtcSide, tradeSide, mode: (m) => { curMode = m; } };
 ${wiring}
 renderSwap(); setOtcSide($("otcKind").value);

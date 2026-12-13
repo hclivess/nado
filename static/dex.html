@@ -178,6 +178,11 @@
   header h1{white-space:nowrap}
   :is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
   .chartwrap.empty{height:96px}
+  .chartwrap .lwc{position:absolute;inset:0}
+  .chartwrap.empty .lwc,.chartwrap.empty .lwc-leg{display:none}
+  .chartwrap .lwc-leg{position:absolute;left:8px;top:4px;z-index:3;font:500 12px/1.4 var(--sans);color:var(--dim);pointer-events:none;white-space:nowrap;overflow:hidden;max-width:calc(100% - 70px)}
+  @media (max-width:620px){#marketCard .chartwrap{margin-left:-14px!important;margin-right:-14px!important}.chartwrap .lwc-leg{font-size:11px;max-width:calc(100% - 56px)}}   /* a phone's chart runs to the card's edge, as Launchy's does */
+.chartwrap .lwc-leg b{font-weight:600;margin-right:6px}.chartwrap .lwc-leg .up{color:var(--up,#22c58b)}.chartwrap .lwc-leg .dn{color:var(--dn,#ff5c5c)}
   .modehint{margin-top:-4px}
   .offmarket{display:none!important}
   /* a swap row: the stepper, then ONE next action */
@@ -546,6 +551,10 @@
   #marketCard .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
   #marketCard .stats .l,#marketCard .stats .k{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
   .rangebtns button{border-radius:999px!important}
+  /* ONE SEGMENTED CONTROL, NOT FIVE PILLS (#234, side by side with Launchy's 1m 5m 15m 1h 4h): a dark track, the chosen period raised */
+  .rangebtns{width:max-content;margin-left:auto!important;gap:2px!important;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:10px}
+  .rangebtns button{background:none!important;border:0!important;border-radius:7px!important;padding:5px 10px!important;font:600 12px/1 var(--sans)!important;color:var(--faint)!important}
+  .rangebtns button.on{background:var(--elev2)!important;color:var(--txt)!important;box-shadow:0 1px 2px rgba(0,0,0,.35)}
   /* EXPLORE: figures, trending, the token table */
   #marketsCard{background:none;border:0;padding:4px 0}
   #marketsCard>h2{display:none}
@@ -748,6 +757,8 @@
   #marketCard .depthwrap,#marketCard #depthCap{display:none!important}
   #mktHead .pick,#mktHead select{max-width:none!important}
   #mktHead .pickbtn .lab{overflow:visible;text-overflow:clip}
+  /* ...and on a phone it WRAPS rather than run off the screen (#234: "ETH / NADO — Ethereum mainnet" widened the page to 410 px) */
+  @media (max-width:620px){#mktHead .pick{max-width:100%!important}#mktHead .pickbtn{max-width:100%}#mktHead .pickbtn .lab{white-space:normal;text-align:left}}
   /* no price yet: say so in words (the chip), never a big dash; the chip in the page's type */
   #mktHead .mkt-px:has(#mktPrice:empty),#mktHead .mkt-px.none{display:none}
   #mktHead .chg{font:500 12px/1 var(--sans)!important;padding:5px 9px!important;border-radius:999px;background:var(--elev2)!important;border:0!important;color:var(--dim)}
@@ -762,15 +773,20 @@
   #otcPostCard .otc-box{background:var(--elev2);border:1px solid transparent;border-radius:var(--r-box);padding:14px 16px;margin-top:6px}
   #otcPostCard .otc-box .top{font-size:13.5px;color:var(--dim)}
   #otcPostCard .tp-amt{flex-wrap:nowrap;align-items:center}
-  .wrap #otcPostCard .otc-box input{border:0!important;background:none!important;padding:6px 0!important;font:500 28px/1.15 var(--sans)!important;min-width:0}
+  .wrap #otcPostCard .otc-box input{border:0!important;background:none!important;padding:6px 0!important;font:500 28px/1.15 var(--sans);min-width:0}   /* not !important: fitAmt shrinks a long amount inline */
   #otcPostCard .tokpill{flex:none;font:600 14px/1 var(--sans)!important;background:var(--elev)!important;border:1px solid var(--border)!important}
-  .wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{flex:0 0 auto!important;max-width:210px;font:600 13.5px/1 var(--sans)!important}
+  .wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{flex:0 0 auto!important;max-width:150px;font:600 13.5px/1 var(--sans)!important}
   #otcPostCard .otc-box .pickbtn{background:var(--elev)!important;border:1px solid var(--border)!important;border-radius:999px!important;padding:9px 12px!important}
   #otcPostCard .otc-tok{margin-top:6px;font-size:12.5px}
   #otcPostCard .otc-tok summary{color:var(--dim);cursor:pointer}
   #otcPostCard .otc-tok:has(#otcTokenRow.hidden){display:none}
   #otcPostCard .otc-addr{margin-top:10px}
-  #btnOtcPost{box-sizing:border-box;display:block;width:100%;margin-top:12px;padding:15px!important;font:600 16px/1 var(--sans)!important;border-radius:var(--r-box)!important;background:var(--accent)!important;color:#02221d!important;border:0!important}
+  #otcPostCard .otc-px{display:flex;align-items:center;gap:8px;margin:8px 2px 0;font-size:13px;color:var(--dim)}
+  #otcPostCard .otc-px .otc-px-eq{margin-left:auto;white-space:nowrap}
+  .wrap #otcPostCard .otc-px input{width:120px;flex:0 1 120px;min-width:0;text-align:right;padding:6px 10px!important;font:500 14px/1.2 var(--sans)!important;border-radius:10px}
+  #otcPostCard .otc-px .otc-px-mkt{background:none!important;border:1px solid var(--border)!important;border-radius:999px!important;padding:5px 10px!important;font:500 12px/1 var(--sans)!important;color:var(--dim)!important;box-shadow:none!important}
+  #otcPostCard .otc-px .otc-px-mkt.on{color:var(--accent)!important;border-color:var(--accent)!important}
+  #btnOtcPost{box-sizing:border-box;display:block;width:auto!important;margin:12px 16px 0!important;padding:15px!important;font:600 16px/1 var(--sans)!important;border-radius:var(--r-box)!important;background:var(--accent)!important;color:#02221d!important;border:0!important}
   #btnOtcPost:disabled{background:var(--elev2)!important;color:var(--faint)!important}
   #otcKindHint{margin-top:8px}
   /* THE WALLET IS A DROPDOWN FROM ITS HEADER BUTTON (Uniswap's account panel) — never a card across the page */
@@ -937,11 +953,17 @@
       <option value="1" data-i18n="dex.otcSellNado">Sell NADO</option>
       <option value="2" data-i18n="dex.otcBuyNado">Buy NADO</option>
     </select>
-    <div class="amtbox otc-box">
+    <div class="amtbox otc-box" id="otcNadoBox">
       <div class="top"><span id="otcNadoLbl" data-i18n="dex.swPay">You pay</span></div>
       <div class="row tp-amt"><input id="otcNado" aria-label="NADO amount" placeholder="0" inputmode="decimal" autocomplete="off"><span class="tokpill">NADO</span></div>
     </div>
-    <div class="amtbox otc-box">
+    <!-- THE PRICE LINKS THE TWO BOXES (#234 — the operator: "10 ETH for 10 NADO" was accepted as typed): it opens at the
+         market, typing either amount fills the other at it, and an edited price is a limit order at that price -->
+    <div class="otc-px" id="otcPxRow"><span class="dim" data-i18n="dex.rowPrice">Price</span>
+      <span class="otc-px-eq">1 <span id="otcPxCoin">ETH</span> =</span>
+      <input id="otcPx" aria-label="Price in NADO" inputmode="decimal" autocomplete="off" placeholder="0"><span>NADO</span>
+      <button type="button" class="otc-px-mkt" id="otcPxMkt" data-i18n="dex.plMarket">Market</button></div>
+    <div class="amtbox otc-box" id="otcCoinBox">
       <div class="top"><span id="otcCoinLbl" data-i18n="dex.swGet">You receive</span></div>
       <div class="row tp-amt"><input id="otcFAmt" aria-label="Amount of the other coin" placeholder="0" autocomplete="off"><select class="searchable otc-net" id="otcNet" aria-label="Network"></select></div>
       <details class="otc-tok"><summary data-i18n="dex.otcTokInstead">A token on this network instead</summary>

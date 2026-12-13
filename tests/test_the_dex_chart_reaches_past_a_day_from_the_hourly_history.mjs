@@ -8,7 +8,8 @@
  *   2. 1H and 1D are the samples alone, and no hour is drawn twice where the samples take over;
  *   3. an AMM pool's history is scaled to the token's decimals exactly like its samples;
  *   4. the page says where the record starts (in 17 languages), and it is the oldest hour or the oldest sample;
- *   5. the drawn path is bounded however long the history grows, and thinning keeps both ends and every extreme;
+ *   5. the drawn chart is bounded however long the history grows: candles of a period that keeps any range to ~90,
+ *      every extreme inside a candle's high/low, each opening at the previous close;
  *   6. the history is its own file asked for every ten minutes (again within a minute after a miss), not at every
  *      refresh, and the range buttons carry 1M.
  *
@@ -28,7 +29,7 @@ const NOW = 1_800_000_000_000 + 1234567, H = 3600;
 const env = { lastSto: null, sharedPrices: {}, sharedHistory: { tf: H, pools: {} }, mktRange: 3600, local: {},
   priceStore: () => env.local, pScale: () => 100, poolOf: () => ({ asset: "7" }), Date: { now: () => NOW } };
 const P = new Function("env", "with (env) {" + cut("const unitScale = ", "function stats24(") +
-  "; return { priceSeriesAll, priceHistory, seriesStart, priceSeries, thinSeries }; }")(env);
+  "; return { priceSeriesAll, priceHistory, seriesStart, priceSeries }; }")(env);
 
 const nowS = Math.floor(NOW / 1000), hour = nowS - nowS % H;
 const samples = [], candles = [];
@@ -81,13 +82,15 @@ ok(langs.length === 17 && langs.every((l) => (tr[l]["dex.capFrom"] || "").includ
 const long = [];
 for (let i = 0; i < 90000; i++) long.push([i * 3600000, 50 + Math.sin(i / 700) * 5]);            // ten years of hours
 long[40123] = [40123 * 3600000, 999]; long[70001] = [70001 * 3600000, 0.001];                 // one spike up, one down
-const thin = P.thinSeries(long);
-ok(thin.length <= 802, `ten years of hours draw through ${thin.length} points`);
-ok(thin[0] === long[0] && thin[thin.length - 1] === long[long.length - 1], "both ends are kept (the change's sign is the line's colour)");
-ok(thin.includes(long[40123]) && thin.includes(long[70001]), "a single spike up and a single spike down both survive");
-ok(thin.every((p, i) => !i || p[0] > thin[i - 1][0]) && thin.every((p) => long[p[0] / 3600000] === p), "thinning only drops points: what is left is the data, in order");
-ok(P.thinSeries(samples) !== samples && P.thinSeries(samples.slice(0, 800)).length === 800 && P.thinSeries(long.slice(0, 5)).length === 5, "a short series is drawn whole");
-ok(/const data = thinSeries\(priceSeries\(key\)\);/.test(js), "the chart draws the thinned series");
+const SC = new Function(cut("const XTF = ", "function renderChart(") + "; return seriesCandles;")();
+const cs = SC(long);
+ok(cs.length <= 91, `ten years of hours draw as ${cs.length} candles`);
+ok(cs.some((c) => c[2] === 999) && cs.some((c) => c[3] === 0.001), "a single spike up and a single spike down both survive, as wicks");
+ok(cs.every((c) => c[2] >= Math.max(c[1], c[4]) && c[3] <= Math.min(c[1], c[4])), "every candle's high and low bound its open and close");
+ok(cs.slice(1).every((c, i) => c[1] === cs[i][4] && c[0] > cs[i][0]), "each candle opens at the previous close, in time order");
+ok(cs[cs.length - 1][4] === long[long.length - 1][1], "the newest candle closes at the newest price");
+{ const day = SC(P.priceSeriesAll("x:eth")); ok(day.length >= 24 && day.length <= 90, `a day of samples is ${day.length} candles, not one`); }
+ok(/renderCandles\("mktChart", "mktTt", "mktEmpty", seriesCandles\(data\)\)/.test(js), "the cross-chain chart draws those candles");
 
 // 6. its own file, every ten minutes
 {

@@ -8,7 +8,7 @@
  *      candle's high/low bound its open/close, each opens at the previous close, and the live spot closes the newest;
  *   3. the board reads the index (/exec/dex_stats, /exec/dex_candles, /exec/dex_trades), lists the launch curves
  *      beside the pools, shows the Dexscreener columns (txns, volume, makers, 5M 1H 6H 24H, liquidity, FDV), and the
- *      market card draws candles with timeframes and recent trades for an AMM pool, the line chart for the
+ *      market card draws candles with timeframes and recent trades for an AMM pool, candles of the book's price for the
  *      cross-chain book; the launch coin card has its chart and trades.
  *
  * Run: node tests/test_the_dex_board_prices_every_market_in_nado_per_coin_and_charts_indexed_trades.mjs
@@ -39,7 +39,7 @@ ok(worst < 1e-12, `NADO per coin is exactly the inverse of "1 NADO buys", and th
 
 // 2. candles from samples: lift candlesFor and drive it with a synthetic series
 {
-  const body = js.slice(js.indexOf("function candlesFor("), js.indexOf("const _cBound"));
+  const body = js.slice(js.indexOf("function candlesFor("), js.indexOf("let _lwc = null;"));
   const now = Math.floor(Date.now() / 1000), tf = 300, series = [];
   for (let t = now - 6 * 3600; t < now - 60; t += 30) series.push([t * 1000, 2 + Math.sin(t / 900) + (t % 7) / 50]);   // tokens per NADO
   const make = new Function("IX", "ixTf", "pScale", "unitsNado", "priceSeriesAll", body + "; return candlesFor;");
@@ -68,7 +68,7 @@ const cols = js.slice(js.indexOf("const MT_COLS = () =>"), js.indexOf("function 
 ok(["txns", "vol", "makers", "m5", "h1", "h6", "h24", "liq", "fdv", "age"].every((k) => cols.includes(`["${k}"`)), "the Dexscreener columns: age, txns, volume, makers, 5M 1H 6H 24H, liquidity, FDV");
 ok(/renderPairBoard\(p\.id, p\.asset, px, p\.kind, \{ tf: "mktTf", svg: "mktChart"/.test(js) && /id="mktTf"/.test(html) && /id="mktTrades"/.test(html)
    && /function boardFor\(amm\)/.test(js) && /boardFor\(false\);/.test(js) && /boardFor\(true\);/.test(js),
-   "an AMM pool's card draws candles with timeframes and its trades; the cross-chain book keeps its line chart");
+   "an AMM pool's card draws candles with timeframes and its trades; the cross-chain book its own candles");
 ok(/renderPairBoard\(c\.id, c\.asset, lpSpot\(c\) \? lpPrice\(c\) : 0, c\.kind, \{ tf: "lpTf", svg: "lpChart"/.test(js), "the launch coin card has its chart and trades");
 ok(/txns: trades24\(XKEY\(m\.key\)\) \|\| null/.test(js) && !/txns: open\.length/.test(js),
    "a cross-chain market's txns are its settled swaps — an open order is not a trade");

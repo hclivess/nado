@@ -83,7 +83,7 @@ check("the cross-chain order form is a trade panel: You pay / You receive boxes,
   /id="otcNadoLbl"/.test(html) && /id="otcCoinLbl"/.test(html) && /<details class="otc-tok">[^]*id="otcTokenRow"/.test(html)
   && /<details class="more otc-adv">[^]*id="otcExpiry"/.test(html) && /#otcPostCard \.otc-tok:has\(#otcTokenRow\.hidden\)\{display:none\}/.test(html));
 check("a price that never moved draws no chart, only words; no depth curve under the chart",
-  /const flat = data\.length >= 2 && data\.every/.test(js) && /#marketCard \.depthwrap,#marketCard #depthCap\{display:none!important\}/.test(html));
+  /const isFlat = \(d\) => d\.length >= 2 && d\.every/.test(js) && /const flat = isFlat\(data\)/.test(js) && /#marketCard \.depthwrap,#marketCard #depthCap\{display:none!important\}/.test(html));
 const host = cut(sdk, "function host() {", "\n  }\n");
 check("the SDK seats the bar in a named host only when asked; the default spot is unchanged",
   /const h = o\.host && document\.getElementById\(o\.host\);/.test(host) && /const ref = document\.getElementById\("status"\);/.test(host));

@@ -203,10 +203,56 @@ function setOtcSide(kind) {
   const sell = String(kind) !== "2", nl = $("otcNadoLbl"), cl = $("otcCoinLbl");
   if (nl) nl.textContent = sell ? LT("swPay", "You pay") : LT("swGet", "You receive");
   if (cl) cl.textContent = sell ? LT("swGet", "You receive") : LT("swPay", "You pay");
-  const pb = $("btnOtcPost");                           // the order's button says its side, in its colour
-  if (pb && !pb.disabled) { const buy = String(kind) === "2";
-    pb.textContent = buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order"); }   // brand colour; the toggle above carries the side
+  // the box you pay from comes first, as on every swap panel (#234: buying NADO read "You receive NADO" above "You pay")
+  const nb = $("otcNadoBox"), cb = $("otcCoinBox"), px = $("otcPxRow");
+  if (nb && cb && px) { const [a, z] = sell ? [nb, cb] : [cb, nb]; a.after(px); px.after(z); }
   kindHint();
+  otcBtn();
+}
+// THE POST BUTTON NAMES THE SIDE THAT IS SELECTED, ALWAYS (#234: a disabled button kept "Post sell order" under the
+// Buy tab, because the label was only rewritten while enabled) — and, like Uniswap's, says what is missing instead
+let otcAddrOk = false;
+function otcBtn() {
+  const pb = $("btnOtcPost"); if (!pb) return;
+  const buy = (($("otcKind") || {}).value) === "2", n = NETS[($("otcNet") || {}).value] || {};
+  const amt = Number((($("otcNado") || {}).value || "").replace(",", ".")) > 0 && Number((($("otcFAmt") || {}).value || "").replace(",", ".")) > 0;
+  pb.textContent = !amt ? LT("otcEnterAmt", "Enter an amount") : !otcAddrOk ? LT("otcEnterAddr", "Enter your {c} address", { c: n.coin || "" })
+    : buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
+  if (!pb.title) pb.disabled = !(amt && otcAddrOk);    // a market-level block (title set) wins
+}
+// ---- the order's price: NADO per 1 coin, opened at the market; either amount fills the other at it ----
+const otcNum = (id) => Number(((($(id) || {}).value) || "").trim().replace(/[\s']/g, "").replace(",", "."));
+const otcFmt = (v, dp) => { if (!(v > 0) || !isFinite(v)) return "";
+  const s = v >= 1 ? v.toFixed(Math.min(dp, 6)) : v.toFixed(Math.min(dp, Math.max(2, 5 - Math.floor(Math.log10(v)))));
+  return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s; };
+function otcMarketPx() {
+  const b = bookOf(xsel); if (b.mid) return b.mid;
+  const t = xTrades(xsel)[0]; return t ? otcPrice(t) : 0;
+}
+// A LONG AMOUNT SHRINKS TO FIT ITS BOX (#234: "0.0066999" cut mid-digit), as Uniswap's input does — never truncated
+// (measured with a canvas: an input's scrollWidth does not follow its font size in Chromium, so a loop on it ran to 16 px)
+let _fitCtx = null;
+const fitAmt = (el) => { if (!el) return; el.style.fontSize = "";
+  const cs = getComputedStyle(el), w = el.clientWidth, base = parseFloat(cs.fontSize) || 32;
+  if (!w || !el.value) return;
+  _fitCtx = _fitCtx || document.createElement("canvas").getContext("2d");
+  _fitCtx.font = `${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+  const tw = _fitCtx.measureText(el.value).width;
+  if (tw > w) el.style.fontSize = Math.max(16, Math.floor(base * w / tw)) + "px"; };
+function otcPxSync(from) {
+  const px = otcNum("otcPx"), n = $("otcNado"), c = $("otcFAmt");
+  if (px > 0 && n && c) {
+    if (from === "coin") n.value = otcFmt(otcNum("otcFAmt") * px, 10);
+    else c.value = otcFmt(otcNum("otcNado") / px, 18);
+  }
+  fitAmt(n); fitAmt(c);
+  const mk = $("otcPxMkt"), m = otcMarketPx(); if (mk) mk.classList.toggle("on", m > 0 && Math.abs(px - m) <= m * 5e-6);   // the shown price is rounded to six figures
+  otcBtn();
+}
+function otcPxMarket(force) {
+  const el = $("otcPx"), m = otcMarketPx(); if (!el) return;
+  const sig = (x) => otcFmt(x, Math.max(0, 6 - Math.floor(Math.log10(x)) - 1));   // ~6 significant digits: 1492.54, 0.0067
+  if (force || (!el.dataset.touched && m > 0)) { el.value = sig(m); if (force) delete el.dataset.touched; otcPxSync("nado"); }
 }
 // the market header's Buy / Sell: this market's trade form, on that side, in view and ready to type
 function tradeSide(buy) {
@@ -1306,7 +1352,8 @@ function renderXMarket() {
   // that points at where trading is live — nothing to read, nothing to click that will not work
   const blk = xMarketBlocker(m);
   const pc = $("otcPostCard"); if (pc) pc.classList.toggle("offmarket", !!blk);   // its own class: the mode switcher re-shows gated cards after every render
-  const pb = $("btnOtcPost"); if (pb) { pb.title = blk; pb.disabled = !!blk || !!(($("otcFAddrHint") || {}).style || {}).color && $("otcFAddrHint").style.color === "var(--danger)"; if (!blk) { const ai = $("otcFAddr"); if (ai && ai.oninput) ai.oninput(); } }
+  const pb = $("btnOtcPost"); if (pb) { pb.title = blk; if (blk) pb.disabled = true; else { pb.disabled = false; const ai = $("otcFAddr"); if (ai && ai.oninput) ai.oninput(); else otcBtn(); } }
+  otcPxMarket(false);                                    // the price opens at this market's until the person sets one
   const netSel0 = $("otcNet"), tp0 = $("otcTokenPick");
   if (netSel0 && !netSel0.dataset.touched && [...netSel0.options].some((o) => o.value === m.net)) {
     if (netSel0.value !== m.net) { netSel0.value = m.net; netSel0.dispatchEvent(new Event("change", { bubbles: true })); }
@@ -1367,7 +1414,7 @@ function renderXMarket() {
              : LT("reqSolNo", "<b>A Solana wallet extension (Phantom or similar) is required to trade {c} here.</b> None is detected in this browser.", c))
       : LT("reqBtc", "No extra wallet needed: this page builds and signs the Bitcoin side itself and shows you the address to fund.");
   }
-  renderChart(XKEY(xsel), "NADO", `1 ${net.coin} =`);
+  renderChart(XKEY(xsel));
   renderXTrades("mktTrades", xsel, net.coin);
   renderBookDepth(b, net.coin, blk ? (xEnv === "main" ? LT("depthSoonMain", "trading opens when the swap contract is live — try Testnet") : LT("depthSoonTest", "trading opens when the swap program is live")) : "");
   syncUrl(false);
@@ -1844,6 +1891,7 @@ function kindHint() {
   const netK = ($("otcNet") || {}).value, tp = $("otcTokenPick");
   const tokSel = tp && tp.value && tp.value !== "?" ? (tokensFor(netK)[tp.value] || {}).sym || LT("theToken", "the token") : "";
   const coin = tokSel || (NETS[netK] || {}).coin || LT("theCoin", "the coin");
+  const pc = $("otcPxCoin"); if (pc) pc.textContent = coin;
   if (el) el.textContent = k === "1"
     ? LT("kindAsk", "You give NADO and receive {c}. You generate the swap secret, so you finish the swap.", { c: coin })
     : LT("kindBid", "You give {c} and receive NADO. You generate the swap secret; your {c} lock must outlast the taker's NADO lock.", { c: coin });
@@ -2319,23 +2367,6 @@ function priceSeries(id) {
   const all = !fine.length || fine[0][0] > cut ? priceHistory(id, fine.length ? fine[0][0] : Infinity).concat(fine) : fine;
   return mktRange > 0 ? all.filter((x) => x[0] >= cut) : all;
 }
-/** At most ~`max` points of a series for drawing: per slice of time its lowest and highest point (in time order) and
- *  both ends, so no spike is thinned away. The history grows by an hour every hour; the path the chart draws must not. */
-function thinSeries(data, max = 800) {
-  if (data.length <= max) return data;
-  const t0 = data[0][0], span = Math.max(1, data[data.length - 1][0] - t0), nb = Math.floor(max / 2), out = [];
-  let b = -1, lo = null, hi = null;
-  const flush = () => { if (lo) out.push(...(lo === hi ? [lo] : lo[0] < hi[0] ? [lo, hi] : [hi, lo])); };
-  for (const d of data) {
-    const k = Math.min(nb - 1, Math.floor((d[0] - t0) / span * nb));
-    if (k !== b) { flush(); b = k; lo = hi = d; }
-    else { if (d[1] < lo[1]) lo = d; if (d[1] > hi[1]) hi = d; }
-  }
-  flush();
-  if (out[0] !== data[0]) out.unshift(data[0]);
-  if (out[out.length - 1] !== data[data.length - 1]) out.push(data[data.length - 1]);
-  return out;
-}
 function stats24(id, priceNow) {
   const cut = Date.now() - 86400000;
   const pts = priceSeriesAll(id).filter((x) => x[0] >= cut).map((x) => x[1]);
@@ -2623,51 +2654,70 @@ function candlesFor(pid, asset, spot, kind) {
   }
   return cs;
 }
-const _cBound = new Set();
+// THE CHART IS TRADINGVIEW'S OPEN-SOURCE LIGHTWEIGHT CHARTS (Apache-2.0, static/vendor/lightweight-charts.mjs, 5.3.0) —
+// operator 2026-12-13: "no candles? this is still extremely laughable … start with some opensource trading platform
+// template". The hand-drawn SVG had no time axis, no zoom, no pan and a fixed width; this is the chart most DEXs ship.
+// Loaded on first draw only, so the page's first paint does not wait on it.
+let _lwc = null;
+const lwcLib = () => _lwc || (_lwc = import("./vendor/lightweight-charts.mjs"));
+const cssVar = (n, d) => { try { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d; } catch (e) { return d; } };
 function renderCandles(svgId, ttId, emptyId, cs) {
   const svg = $(svgId), empty = $(emptyId);
   if (!svg) return;
-  svg.parentElement.classList.toggle("empty", cs.length < 2);
-  if (cs.length < 2) { svg.innerHTML = ""; if (empty) { empty.classList.remove("hidden"); empty.textContent = LT("cEmpty", "No trades to chart yet — candles appear as this market trades."); } svg._cs = null; return; }
+  const wrap = svg.parentElement;
+  wrap.classList.toggle("empty", cs.length < 2);
+  svg.style.display = "none"; svg._cs = null;
+  if (cs.length < 2) {
+    if (wrap._lwc) wrap._lwc.host.style.display = "none";
+    if (empty) { empty.classList.remove("hidden"); empty.textContent = LT("cEmpty", "No trades to chart yet — candles appear as this market trades."); }
+    return;
+  }
   if (empty) empty.classList.add("hidden");
-  const W = CW, H = CH, VH = 34, PT = CMT, PB = H - CMB - VH - 4;           // price band, then the volume band
-  let lo = Infinity, hi = -Infinity, vmax = 0;
-  for (const c of cs) { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); vmax = Math.max(vmax, c[5]); }
-  const pad = Math.max((hi - lo) * 0.08, hi * 0.005, 1e-18); lo -= pad; hi += pad;
-  const n = cs.length, step = (W - CML - CMR) / n, bw = Math.max(1, Math.min(14, step * 0.7));
-  const X = (i) => CML + (i + 0.5) * step, Y = (v) => PT + (1 - (v - lo) / (hi - lo || 1)) * (PB - PT);
-  let g = "";
-  for (let i = 0; i <= 4; i++) { const gy = PT + i / 4 * (PB - PT), gv = hi - i / 4 * (hi - lo);
-    g += `<line x1="${CML}" y1="${gy.toFixed(1)}" x2="${W - CMR}" y2="${gy.toFixed(1)}" stroke="var(--border)" stroke-width="1" opacity="0.5"/>`
-       + `<text x="${W - CMR + 6}" y="${(gy + 3.5).toFixed(1)}" fill="var(--faint)" font-size="10" font-family="ui-monospace,monospace">${fmtShort(gv)}</text>`; }
-  let bars = "";
-  cs.forEach((c, i) => {
-    const up = c[4] >= c[1], col = up ? "var(--accent2)" : "var(--danger)", x = X(i);
-    const y1 = Y(Math.max(c[1], c[4])), y2 = Y(Math.min(c[1], c[4]));
-    bars += `<line x1="${x.toFixed(1)}" y1="${Y(c[2]).toFixed(1)}" x2="${x.toFixed(1)}" y2="${Y(c[3]).toFixed(1)}" stroke="${col}" stroke-width="1"/>`
-         + `<rect x="${(x - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y2 - y1).toFixed(1)}" fill="${col}"/>`;
-    if (vmax > 0 && c[5] > 0) { const vh = c[5] / vmax * VH;
-      bars += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(H - CMB - vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity="0.35"/>`; }
-  });
-  const tl = (t, a, x) => `<text x="${x}" y="${H - 6}" fill="var(--faint)" font-size="10" text-anchor="${a}" font-family="ui-monospace,monospace">${fmtAgo(t * 1000)}</text>`;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.innerHTML = g + bars + tl(cs[0][0], "start", CML) + tl(cs[n - 1][0], "end", W - CMR)
-    + `<line class="cx" x1="0" y1="${PT}" x2="0" y2="${H - CMB}" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
-  svg._cs = { cs, X, step };
-  if (_cBound.has(svgId)) return;
-  _cBound.add(svgId);
-  const tt = $(ttId);
-  svg.addEventListener("mousemove", (e) => {
-    const d = svg._cs; if (!d || !tt) return;
-    const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * CW;
-    const i = Math.max(0, Math.min(d.cs.length - 1, Math.floor((vx - CML) / d.step))), c = d.cs[i], x = d.X(i);
-    const cx = svg.querySelector(".cx"); if (cx) { cx.setAttribute("x1", x); cx.setAttribute("x2", x); cx.setAttribute("opacity", "1"); }
-    tt.style.opacity = "1"; tt.style.left = (x / CW * r.width) + "px"; tt.style.top = "8px";
-    tt.innerHTML = `O <b>${fmtPrice(c[1])}</b> H <b>${fmtPrice(c[2])}</b><br>L <b>${fmtPrice(c[3])}</b> C <b>${fmtPrice(c[4])}</b>`
-      + (c[5] ? `<br>${esc(LT("cVol", "Vol {v} NADO · {b} buys / {s} sells", { v: fmtShort(c[5]), b: c[6], s: c[7] }))}` : "")
-      + `<br><span style="color:var(--faint)">${fmtAgo(c[0] * 1000)}</span>`;
-  });
-  svg.addEventListener("mouseleave", () => { if (tt) tt.style.opacity = "0"; const cx = svg.querySelector(".cx"); if (cx) cx.setAttribute("opacity", "0"); });
+  lwcLib().then((L) => lwcDraw(L, wrap, cs)).catch((e) => console.warn("chart:", e));
+}
+function lwcDraw(L, wrap, cs) {
+  const up = cssVar("--up", "#22c58b"), dn = cssVar("--dn", "#ff5c5c"), a35 = (c) => /^#[0-9a-f]{6}$/i.test(c) ? c + "59" : c;
+  let v = wrap._lwc;
+  if (!v) {
+    const host = document.createElement("div"), leg = document.createElement("div");
+    host.className = "lwc"; leg.className = "lwc-leg"; wrap.append(host, leg);
+    // THE AXIS READS LIKE LAUNCHY'S ($410.0K, not 17,500.00) and labels nothing below zero (#234: "-2,500" under a market
+    // whose every price is positive — the scale's bottom margin, not a price). The library's ONE formatter, so it rules.
+    const axis = (x) => { const a = Math.abs(x); return x < 0 ? "" : a >= 1e9 ? (x / 1e9).toFixed(1) + "B" : a >= 1e6 ? (x / 1e6).toFixed(1) + "M"
+      : a >= 1e4 ? (x / 1e3).toFixed(1) + "K" : fmtPrice(x).replace(/\.0+$/, ""); };   // the price tag keeps 1,492.54
+    const chart = L.createChart(host, { autoSize: true,
+      layout: { background: { type: "solid", color: "transparent" }, textColor: cssVar("--faint", "#8b949e"), fontSize: 11,
+                fontFamily: cssVar("--sans", "system-ui, sans-serif"), attributionLogo: true },
+      grid: { vertLines: { color: "rgba(139,148,158,.08)" }, horzLines: { color: "rgba(139,148,158,.08)" } },
+      rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+      crosshair: { mode: 0 }, localization: { priceFormatter: axis } });
+    const candle = chart.addSeries(L.CandlestickSeries, { upColor: up, downColor: dn, wickUpColor: up, wickDownColor: dn,
+      borderVisible: false, priceFormat: { type: "custom", formatter: axis, minMove: 1e-12 },
+      autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) r.priceRange.minValue = Math.max(0, r.priceRange.minValue); return r; } });
+    candle.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
+    const vol = chart.addSeries(L.HistogramSeries, { priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    v = wrap._lwc = { host, leg, chart, candle, vol, key: "", byT: new Map() };
+    // the legend, as on TradingView: the hovered candle's O H L C and volume, the newest one otherwise
+    chart.subscribeCrosshairMove((p) => lwcLegend(v, p && p.time != null ? v.byT.get(p.time) : null));
+  }
+  v.host.style.display = "";
+  const seen = new Set(), rows = cs.filter((c) => !seen.has(c[0]) && seen.add(c[0]));   // one candle a period, ascending
+  v.byT = new Map(rows.map((c) => [c[0], c]));
+  v.candle.setData(rows.map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4] })));
+  v.vol.setData(rows.some((c) => c[5] > 0) ? rows.map((c) => ({ time: c[0], value: c[5] || 0,
+    color: a35(c[4] >= c[1] ? up : dn) })) : []);
+  // a new market or a new period refits; the 3-second refresh of the same one keeps where the person zoomed to
+  const key = rows[0][0] + ":" + (rows[1][0] - rows[0][0]);
+  if (v.key !== key) { v.key = key; v.chart.timeScale().fitContent(); }
+  lwcLegend(v, null);
+}
+function lwcLegend(v, c) {
+  c = c || v.byT.get([...v.byT.keys()].pop());
+  if (!c) { v.leg.textContent = ""; return; }
+  const cl = c[4] >= c[1] ? "up" : "dn", f = (x) => `<b class="${cl}">${esc(fmtPrice(x))}</b>`;
+  v.leg.innerHTML = `O ${f(c[1])} H ${f(c[2])} L ${f(c[3])} C ${f(c[4])}`
+    + (c[5] ? ` <span class="dim">${esc(LT("cVol", "Vol {v} NADO · {b} buys / {s} sells", { v: fmtShort(c[5]), b: c[6], s: c[7] }))}</span>` : "");
 }
 function tfButtons(id, onPick) {
   const el = $(id); if (!el) return;
@@ -2784,78 +2834,41 @@ function boardFor(amm) {
   show("mktTf", amm); show("mktTradesWrap", true); show("mktRanges", !amm);   // trades in both venues (the cross-chain ones: xTrades)
   const svg = $("mktChart"); if (svg && svg._amm !== amm) { svg._amm = amm; svg.innerHTML = ""; svg._cs = null; }
 }
-// --- the price line chart: SVG, crosshair + tooltip (dataviz interaction layer) ---
+// --- the cross-chain chart: CANDLES (operator 2026-12-13, "no candles? this is still extremely laughable" — every
+// leader charts a market in candles; this one drew a filled line) from the same record the line drew from: the book's
+// price, sampled, and its hourly history. A candle's period follows the range so a range is ~60-90 candles. ---
 const CW = 600, CH = 220, CML = 6, CMR = 54, CMT = 12, CMB = 20;
-let _mktBound = false, _mktPts = [], _ttSym = "token", _ttUnit = "";
-function renderChart(key, sym, unit) {
-  _ttSym = sym; _ttUnit = unit || "";
+const XTF = [60, 300, 900, 3600, 4 * 3600, 86400, 7 * 86400];
+function seriesCandles(data) {
+  const t0 = data[0][0] / 1000, span = Math.max(60, data[data.length - 1][0] / 1000 - t0);
+  const tf = XTF.find((x) => span / x <= 90) || Math.ceil(span / 90 / 86400) * 86400, byT = new Map();
+  for (const [ms, v] of data) { const t = Math.floor(ms / 1000), k = t - t % tf, c = byT.get(k);
+    if (!c) byT.set(k, [k, v, v, v, v, 0, 0, 0]); else { c[2] = Math.max(c[2], v); c[3] = Math.min(c[3], v); c[4] = v; } }
+  const cs = [...byT.values()].sort((x, y) => x[0] - y[0]);
+  for (let i = 1; i < cs.length; i++) { cs[i][1] = cs[i - 1][4]; cs[i][2] = Math.max(cs[i][2], cs[i][1]); cs[i][3] = Math.min(cs[i][3], cs[i][1]); }
+  return cs;
+}
+function renderChart(key) {
   const svg = $("mktChart"), empty = $("mktEmpty");
-  const data = thinSeries(priceSeries(key));
-  svg._cs = null;                                     // a line chart now: the candle tooltip stands down
+  const isFlat = (d) => d.length >= 2 && d.every((x) => Math.abs(x[1] - d[0][1]) <= Math.abs(d[0][1]) * 1e-9);
+  let data = priceSeries(key).filter((d) => d[1] > 0), whole = false;
+  // A RANGE WITH NOTHING IN IT SHOWS THE WHOLE RECORD (#234: the page opened on 1H, and a book that did not move in the
+  // last hour read "Collecting live prices" over an empty card while a month of candles existed one click away)
+  if (data.length < 2 || isFlat(data)) { const all = priceHistory(key, Infinity).concat(priceSeriesAll(key)).filter((d) => d[1] > 0)
+    .sort((a, b) => a[0] - b[0]); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
+  // the buttons say what is drawn: a fallback to the whole record lights ALL, not the 1H that had nothing in it
+  for (const b of document.querySelectorAll("#mktRanges button")) { const on = whole ? b.getAttribute("data-range") === "0" : Number(b.getAttribute("data-range")) === mktRange; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very
   // stupid"): it says so in words, as Launchy's empty market does
-  const flat = data.length >= 2 && data.every((d) => Math.abs(d[1] - data[0][1]) <= Math.abs(data[0][1]) * 1e-9);
-  svg.parentElement.classList.toggle("empty", data.length < 2 || flat);
+  const flat = isFlat(data);
   if (data.length < 2 || flat) {
-    svg.innerHTML = "";
+    svg.parentElement.classList.add("empty"); svg.innerHTML = ""; svg._cs = null;
     empty.classList.remove("hidden");
     empty.textContent = flat ? LT("chFlat", "No trade has moved the price yet — the chart draws from the first one.")
       : data.length ? LT("chOnePt", "One price point so far — the line draws once the pool ticks again.") : LT("chCollecting", "Collecting live prices — the chart fills in as this pool trades and time passes.");
-    _mktPts = []; return;
+    return;
   }
-  empty.classList.add("hidden");
-  const t0 = data[0][0], t1 = data[data.length - 1][0], span = Math.max(1, t1 - t0);
-  let lo = Infinity, hi = -Infinity;
-  for (const d of data) { lo = Math.min(lo, d[1]); hi = Math.max(hi, d[1]); }
-  // Floor the range at 0.5% of the price: a series that only differs by float noise (the sampler rounds
-  // to 10 digits, the browser does not) must draw flat, not as a cliff stretched to full height.
-  const pad = Math.max((hi - lo) * 0.08, hi * 0.005, 1e-12); lo -= pad; hi += pad;
-  const X = (t) => CML + (t - t0) / span * (CW - CML - CMR);
-  const Y = (v) => CMT + (1 - (v - lo) / (hi - lo || 1)) * (CH - CMT - CMB);
-  _mktPts = data.map((d) => [X(d[0]), Y(d[1]), d[0], d[1]]);
-  const up = data[data.length - 1][1] >= data[0][1];
-  const col = up ? "var(--accent2)" : "var(--danger)";
-  const line = _mktPts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
-  const area = `M${_mktPts[0][0].toFixed(1)} ${(CH - CMB)} L` + _mktPts.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L") + ` L${_mktPts[_mktPts.length - 1][0].toFixed(1)} ${(CH - CMB)} Z`;
-  // 4 horizontal grid lines + right-edge price labels
-  let grid = "";
-  for (let i = 0; i <= 4; i++) {
-    const gy = CMT + i / 4 * (CH - CMT - CMB), gv = hi - i / 4 * (hi - lo);
-    grid += `<line x1="${CML}" y1="${gy.toFixed(1)}" x2="${CW - CMR}" y2="${gy.toFixed(1)}" stroke="var(--border)" stroke-width="1" opacity="0.5"/>`;
-    grid += `<text x="${CW - CMR + 6}" y="${(gy + 3.5).toFixed(1)}" fill="var(--faint)" font-size="10" font-family="ui-monospace,monospace">${fmtShort(gv)}</text>`;
-  }
-  const tlab = (t, anchor, x) => `<text x="${x}" y="${CH - 6}" fill="var(--faint)" font-size="10" text-anchor="${anchor}" font-family="ui-monospace,monospace">${fmtAgo(t)}</text>`;
-  svg.setAttribute("viewBox", `0 0 ${CW} ${CH}`);
-  svg.innerHTML =
-    `<defs><linearGradient id="mgrad" x1="0" y1="0" x2="0" y2="1">
-       <stop offset="0" stop-color="${up ? 'var(--accent)' : 'var(--danger)'}" stop-opacity="0.28"/>
-       <stop offset="1" stop-color="${up ? 'var(--accent)' : 'var(--danger)'}" stop-opacity="0"/></linearGradient></defs>` +
-    grid +
-    `<path d="${area}" fill="url(#mgrad)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
-    tlab(t0, "start", CML) + tlab(t1, "end", CW - CMR) +
-    `<line id="mktCross" x1="0" y1="${CMT}" x2="0" y2="${CH - CMB}" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>` +
-    `<circle id="mktDot" r="3.5" fill="${col}" stroke="var(--elev)" stroke-width="1.5" opacity="0"/>`;
-  if (!_mktBound) {
-    _mktBound = true;
-    const wrap = svg.parentElement, tt = $("mktTt");
-    svg.addEventListener("mousemove", (e) => {
-      if (!_mktPts.length || svg._cs) return;              // candles drawn here now (an AMM pool): theirs is the tooltip
-      const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * CW;
-      let best = _mktPts[0]; for (const q of _mktPts) if (Math.abs(q[0] - vx) < Math.abs(best[0] - vx)) best = q;
-      const cr = svg.querySelector("#mktCross"), dt = svg.querySelector("#mktDot");
-      if (cr) { cr.setAttribute("x1", best[0]); cr.setAttribute("x2", best[0]); cr.setAttribute("opacity", "1"); }
-      if (dt) { dt.setAttribute("cx", best[0]); dt.setAttribute("cy", best[1]); dt.setAttribute("opacity", "1"); }
-      tt.style.opacity = "1";
-      tt.style.left = (best[0] / CW * r.width) + "px";
-      tt.style.top = (best[1] / CH * r.height) + "px";
-      tt.innerHTML = `${esc(_ttUnit || "1 NADO =")} <b>${fmtPrice(best[3])}</b> ${esc(_ttSym)}<br><span style="color:var(--faint)">${fmtAgo(best[2])}</span>`;
-    });
-    svg.addEventListener("mouseleave", () => {
-      tt.style.opacity = "0";
-      const cr = svg.querySelector("#mktCross"), dt = svg.querySelector("#mktDot");
-      if (cr) cr.setAttribute("opacity", "0"); if (dt) dt.setAttribute("opacity", "0");
-    });
-  }
+  renderCandles("mktChart", "mktTt", "mktEmpty", seriesCandles(data));
 }
 
 // --- depth: execution price vs trade size, both directions (always meaningful, no history needed) ---
@@ -2927,6 +2940,11 @@ function wireUI() {
   $("btnExit").onclick = (e) => runAction(e.currentTarget, exitPos);
   $("btnSwap").onclick = (e) => runAction(e.currentTarget, doSwap);
   const bp = $("btnOtcPost"); if (bp) bp.onclick = (e) => runAction(e.currentTarget, otcPost);
+  { const n = $("otcNado"), c = $("otcFAmt"), px = $("otcPx"), mk = $("otcPxMkt");
+    if (n) n.addEventListener("input", () => otcPxSync("nado"));
+    if (c) c.addEventListener("input", () => otcPxSync("coin"));
+    if (px) px.addEventListener("input", () => { px.dataset.touched = "1"; otcPxSync("nado"); });
+    if (mk) mk.onclick = () => otcPxMarket(true); }
   const lp = $("btnLimPost"); if (lp) lp.onclick = (e) => runAction(e.currentTarget, limPost);
   const netSel = $("otcNet"), addrIn = $("otcFAddr");
   if (netSel) {
@@ -2945,7 +2963,7 @@ function wireUI() {
       if (!on && $("otcToken")) $("otcToken").value = "";
     };
     const loadAddr = () => { showTok(); if (addrIn) { addrIn.value = faddrGet(netSel.value); 
-      addrIn.placeholder = LT("addrSavedPh", "your {n} address (saved for next time)", { n: (NETS[netSel.value] || {}).label || "" }); } };
+      addrIn.placeholder = LT("otcEnterAddr", "Enter your {c} address", { c: (NETS[netSel.value] || {}).coin || "" }); } };   // short: the long form was cut off mid-word
     netSel.onchange = () => { netSel.dataset.touched = "1"; loadAddr(); kindHint(); };
     // LIVE address feedback: the field says what it thinks as you type — empty, wrong shape for this
     // network, or valid — and Post stays disabled until it is valid. Nobody should learn their address
@@ -2954,14 +2972,14 @@ function wireUI() {
     async function checkAddr() {
       const v = (addrIn.value || "").trim(), n = NETS[netSel.value] || {}, ch = n.chain;
       let ok = false, msg = "";
-      if (!v) msg = LT("adEnter", "Enter your {n} address — it is where this swap pays you.", { n: n.label || LT("netWord", "network") });
+      if (!v) msg = "";                                 // the button asks for it; the field only speaks to what was typed
       else if (ch === "eth") { ok = /^0x[0-9a-fA-F]{40}$/.test(v); msg = ok ? LT("adValid", "Valid {n} address", { n: "Ethereum" }) : LT("adEthBad", "An Ethereum address is 0x followed by 40 hex characters"); }
       else if (ch === "sol") { ok = isB58Addr(v); msg = ok ? LT("adValid", "Valid {n} address", { n: "Solana" }) : LT("adSolBad", "A Solana address is 32–44 base58 characters"); }
       else if (ch === "btc") { try { await addressToScript(v, n.hrp || "bc"); ok = true; msg = LT("adValid", "Valid {n} address", { n: n.label }); } catch (e) { msg = LT("adNot", "Not a {n} address: {m}", { n: n.label, m: String(e.message || e).slice(0, 60) }); } }
       else { ok = v.length > 8; msg = ok ? "" : LT("adShort", "Address looks too short"); }
       if (addrHint) { addrHint.textContent = msg; addrHint.style.color = !v ? "var(--dim)" : ok ? "var(--accent2)" : "var(--danger)"; }
       addrIn.style.borderColor = !v ? "" : ok ? "var(--accent2)" : "var(--danger)";
-      const pb = $("btnOtcPost"); if (pb && !pb.title) pb.disabled = !ok;    // a market-level block (title set) wins
+      otcAddrOk = ok; otcBtn();
       return ok;
     }
     if (addrIn) {
