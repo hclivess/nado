@@ -170,10 +170,10 @@ function paintSwapSide(dir, sym) {
   if (btn && !btn.disabled) btn.textContent = dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
 }
 // a token's mark: NADO's own, or a disc in a colour fixed by the symbol with its initials — drawn, never an emoji (#232)
-const NADO_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0f2a26"/><path d="M7 16.5V7.5l10 9V7.5" fill="none" stroke="#00c9a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const nadoMarkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0f2a26"/><path d="M7 16.5V7.5l10 9V7.5" fill="none" stroke="#00c9a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tokMark(sym) {
   sym = String(sym || "?").toUpperCase();
-  if (sym === "NADO") return NADO_MARK;
+  if (sym === "NADO") return nadoMarkSvg;
   let h = 0; for (const ch of sym) h = (h * 31 + ch.charCodeAt(0)) % 360;
   // a solid colour fixed by the symbol: a gradient needs an element id, and the same id in several marks on one page
   // (two coins with one symbol, the card and the header) fails to resolve and the disc vanishes

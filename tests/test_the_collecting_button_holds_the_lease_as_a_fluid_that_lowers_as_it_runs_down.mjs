@@ -139,7 +139,7 @@ try {
       notes: n.textContent, over: document.documentElement.scrollWidth > 390 }; })()`);
   check("a fresh lease fills the button with fluid", full.lvl > 0.9, JSON.stringify(full.lvl));
   check("...its time left is the button's own line and in its accessible name",
-    /⏳ 7d 0h · ≈ 18:12/.test(full.text) && /Collecting — tap to pause · Presence lease expires in about/.test(full.aria), full.text + " | " + full.aria);
+    /7d 0h · ≈ 18:12/.test(full.text) && /Collecting — tap to pause · Presence lease expires in about/.test(full.aria), full.text + " | " + full.aria);
   check("...and the panel's duplicate line hides while the button carries it", !full.rowShown);
   check("there is no separate bar, and the notes sit right under the button with no card of their own",
     full.bars === 0 && full.gap >= 0 && full.gap < 14 && full.card === "0px" && /Bound for life to a TPM chip/.test(full.notes), JSON.stringify(full));
@@ -185,7 +185,7 @@ try {
     const side = pixel(0.2, 0.2)[3];
     return { line: $("colLease").textContent, pending: _fluid.pending, top, side, logs: logs.slice() }; })()`);
   check("a renewal on its way: the button says renewing (and when it lands) and a thread trickles in — and nothing says renewed yet",
-    /⏳ renewing — lands in about 3m/.test(sent.line) && sent.pending && sent.top > 100 && sent.side === 0 && !sent.logs.some((l) => /renewed/.test(l)), JSON.stringify(sent));
+    /renewing — lands in about 3m/.test(sent.line) && sent.pending && sent.top > 100 && sent.side === 0 && !sent.logs.some((l) => /renewed/.test(l)), JSON.stringify(sent));
   const land = await evl(`(async () => { const now = 10000 + ${Math.round(LEASE * 0.9)}; _renewSubmitted = null; atReg(now, now);
     const raf = () => new Promise((r) => requestAnimationFrame(r)), lv = []; let stream = 0;
     for (let k = 0; k < 150; k++) { await raf(); if (k % 10 === 0) lv.push(+_fluid.level.toFixed(2)); if (k === 16) stream = pixel(0.5, 0.06)[3]; }
@@ -200,7 +200,7 @@ try {
   check("landed: a stream pours in from the top and the level rises from a tenth to full within a few seconds",
     land.stream > 100 && land.lv[0] < 0.4 && land.lv[land.lv.length - 1] > 0.9 && land.lv.some((v) => v > 0.4 && v < 0.9), JSON.stringify(land));
   check("...and only now does the log say renewed ✓ — once, not on the next poll; the button shows the new time left",
-    land.logged === 1 && land.again === 1 && /⏳ 7d 0h/.test(land.line), JSON.stringify(land));
+    land.logged === 1 && land.again === 1 && /7d 0h/.test(land.line), JSON.stringify(land));
   await shot("fluid-refilled");
 
   // A REFRESH (pollOnce -> markMiningActive -> setStartBtnMining, every few seconds) keeps every node
@@ -208,7 +208,7 @@ try {
   const refresh = await evl(`(async () => { const b = $("btnMine"), c0 = b.querySelector("canvas.col-fluid"), ring0 = b.querySelector(".col-ring"), logo0 = b.querySelector(".col-logo");
     const lv0 = await level(); let blank = 0;
     for (let k = 0; k < 5; k++) { setStartBtnMining(); if (pixel(0.5, 0.9)[3] === 0) blank++; await new Promise((r) => requestAnimationFrame(r)); }
-    state.leaseLine = "⏳ 3d 12h · ≈ 18:12"; setStartBtnMining();
+    state.leaseLine = "3d 12h · ≈ 18:12"; setStartBtnMining();
     const same = b.querySelector("canvas.col-fluid") === c0 && b.querySelector(".col-ring") === ring0 && b.querySelector(".col-logo") === logo0;
     const lv1 = await level(), line = $("colLease").textContent;
     setStartBtnMining(true);
@@ -216,7 +216,7 @@ try {
   check("a refresh keeps the same canvas, logo and rings (no restarted animation), and the fluid never blanks",
     refresh.same && refresh.blank === 0 && Math.abs(refresh.lv1 - 0.5) < 0.1, JSON.stringify(refresh));   // half a lease: half full (the surface ripples)
   check("...the clock line updates in place; a language change still rebuilds the button, and the fluid keeps running",
-    refresh.line === "⏳ 3d 12h · ≈ 18:12" && refresh.rebuilt && refresh.loop, JSON.stringify(refresh));
+    refresh.line === "3d 12h · ≈ 18:12" && refresh.rebuilt && refresh.loop, JSON.stringify(refresh));
 
   await evl(`clearCollecting($("btnMine")); $("btnMine").textContent = "Start collecting"`);
   check("not collecting, the time left is back on the notes' first line", await evl(`getComputedStyle($("leaseLeftRow")).display !== "none"`));

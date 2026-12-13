@@ -1,0 +1,52 @@
+// THE WALLET'S DRAWN ICONS (#233 — the operator, 2026-12-13: "those emojis are … do proper graphics"). One set: 24×24
+// line drawings stroked in the text's own colour (currentColor), so they follow the theme and every OS draws them the
+// same — an emoji is clip-art in a different style on every platform. icon(name) returns inline SVG markup;
+// tests/test_the_wallet_draws_its_icons_and_shows_no_emoji.mjs fails on a pictographic emoji in the wallet's UI.
+const P = {
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
+  gift: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/>',
+  crown: '<path d="M3 8l4.5 4 4.5-7 4.5 7L21 8l-2 11H5L3 8z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1.5A3.5 3.5 0 0 0 7.5 11M16 6h4v1.5a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8 21h8M9.5 17h5v4h-5z"/>',
+  star: '<path d="M12 3l2.8 5.8 6.2.8-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.8L12 3z"/>',
+  pin: '<path d="M9 3h6l-1 5 4 4H6l4-4-1-5zM12 12v9"/>',
+  mute: '<path d="M6 16h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4L6 16zM10 19a2 2 0 0 0 4 0M4 4l16 16"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2"/>',
+  warn: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  pick: '<path d="M4 20l9-9M13 4c4 0 7 3 7 7M9.5 7.5l7 7"/>',
+  pen: '<path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/>',
+  book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM5 18a2 2 0 0 1 2-2h12M9 8h6"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15c.9-.6 1.9-1 3-1 2.8 0 4 2 4 5"/>',
+  megaphone: '<path d="M3 10v4h3l7 4V6L6 10H3zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 3h7L14 9.5M8.5 3L10 9.5"/>',
+  bridge: '<path d="M3 18h18M5 18V10M19 18V10M3 10c3.5-4.5 14.5-4.5 18 0M9 18v-5M15 18v-5"/>',
+  swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
+  arrowUp: '<path d="M12 20V4M6 10l6-6 6 6"/>',
+  arrowDown: '<path d="M12 4v16M6 14l6 6 6-6"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  box: '<path d="M4 7l8-4 8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+  dot: '<circle cx="12" cy="12" r="2.5"/>',
+  chart: '<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/>',
+  brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
+};
+export function icon(name, size = 16, cls = "ic") {
+  const p = P[name] || P.dot;
+  return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+}
+// a medal for a podium place: a drawn disc in gold / silver / bronze with its number
+export function medal(place, size = 18) {
+  const c = ["#e8b923", "#c0c7d1", "#cd7f45"][place - 1];
+  if (!c) return "#" + place;
+  return `<svg class="ic medal" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M8 2h8l-2.2 6.5h-3.6z" fill="${c}" opacity=".55"/><circle cx="12" cy="15" r="7" fill="${c}"/>`
+    + `<text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1a1205" font-family="system-ui,sans-serif">${place}</text></svg>`;
+}
+export const ICON_NAMES = Object.keys(P);

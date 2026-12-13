@@ -124,6 +124,7 @@ function harness(opts = {}) {
     submitAndReport: async (tx) => { events.push(["submit", tx]); return true; },
     nadoToRaw: (v) => BigInt(String(v).trim() || "0"), setTimeout: () => 0, qrEncode: opts.qr || null,
     // INVITE & EARN shares the card (static/interface.js): the payer's answer (none here) and the referral-link key
+    icon: () => "", medalIcon: (n) => "#" + n,   // static/icons.js (#233), not under test here
     _earnInfo: null, LS_PENDING_REF: "nado_pending_ref", POSTS_BASE: "https://posts.nadochain.com", earnRender: () => {},
   };
   const make = new Function("env", `with (env) { ${body}\n return { buildRegisterTx, registerData, consumeInviteRequest,

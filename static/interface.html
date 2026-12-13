@@ -128,9 +128,9 @@
 
   <!-- NEW KEY SAVE PROMPT -->
   <div id="savePrompt" class="card hidden">
-    <h2 data-i18n="save.title">⚠ Save your private key</h2>
+    <h2 data-i18n="save.title">Save your private key</h2>
     <div class="warnbox danger" data-i18n-html="save.warn">This key controls your collecting rewards. Back up <b>either</b> the 24-word recovery phrase <b>or</b> the raw private key below — save it somewhere safe. Anyone who has it controls your coins, and if you lose both there is no way to recover.</div>
-    <label class="mt" data-i18n="save.mnemonic">🧠 Recovery phrase (24 words) — the easy backup</label>
+    <label class="mt" data-i18n="save.mnemonic">Recovery phrase (24 words) — the easy backup</label>
     <div class="addr-box"><span class="a mono" id="newMnemonic" style="line-height:1.7"></span>
       <button class="copy" data-copy="newMnemonic" data-i18n="btn.copy">Copy</button></div>
     <div class="small dim mt" data-i18n="save.mnemonicHint">Write these 24 words down in order. You can restore this exact wallet on any device from them — and so can anyone else who reads them.</div>
@@ -158,7 +158,7 @@
 
   <!-- UNLOCK (shown when an encrypted wallet is locked) -->
   <div id="unlockCard" class="card hidden">
-    <h2 data-i18n="unlock.title">🔒 Wallet locked</h2>
+    <h2 data-i18n="unlock.title">Wallet locked</h2>
     <p class="small dim" data-i18n="unlock.intro">Your wallet is encrypted on this device. Enter your password to unlock it.</p>
     <div class="addr-box"><span class="a mono" id="unlockAddr"></span></div>
     <div id="unlockLease" class="hint-banner hidden" style="margin-top:12px" role="status"></div>
@@ -259,7 +259,7 @@
           · <span class="nw"><span id="walBonded">—</span> <span data-i18n="lbl.bonded">bonded</span></span></div>
         <div class="pend hidden" id="walBalancePend" data-i18n-title="tip.pendFree" title="Still confirming — the network is sealing these coins into a block. They are NOT spendable yet; they'll appear in your balance automatically (usually well under a minute). Nothing is lost."></div></div>
       <div class="stat hidden" id="walExecStat" data-i18n-title="tip.playable" title="PLAYABLE (TOKENS) — your execution-layer balance: the tokens the NADO games spend and pay out. Buy in from your Free balance in any game; cash out any time to get NADO back.">
-        <div class="label" data-i18n="lbl.playable">🪙 Playable</div><div class="value sm" id="walExec">—</div>
+        <div class="label" data-i18n="lbl.playable">Playable</div><div class="value sm" id="walExec">—</div>
         <div class="pend hidden" id="walExecPend" data-i18n-title="tip.pendExec" title="Still confirming — this buy-in / cash-out is being sealed into a block. It is NOT playable yet; your token balance updates automatically (usually well under a minute). Nothing is lost."></div>
         <!-- The row's own tooltip promises "cash out any time", but until now the only cash-out lived in the
              GAME pages (nadodapp.wireWallet's ⬇ Cash out slider). A player who checked their wallet saw a
@@ -297,7 +297,7 @@
 
     <!-- PENDING EXPLAINER: shown only while something is confirming, so a mid-flight send/buy-in/cash-out
          never looks like lost money — the single most nervous-making moment in any wallet. -->
-    <div id="walPendNote" class="pendnote hidden" data-i18n="pend.note">⏳ Amounts marked “confirming” are being sealed into a block right now. They can't be spent or played yet — they unlock automatically, usually in under a minute. Nothing is lost.</div>
+    <div id="walPendNote" class="pendnote hidden" data-i18n="pend.note">Amounts marked “confirming” are being sealed into a block right now. They can't be spent or played yet — they unlock automatically, usually in under a minute. Nothing is lost.</div>
 
     <!-- CASH-OUT PENDING. A cash-out is two steps: the exec layer debits the playable balance and records the
          withdrawal, then an L1 claim proves that record against a SETTLED root and releases the coins. Nothing built
@@ -644,7 +644,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </label>
     <input id="sendTo" placeholder="NADO address or an alias name" autocomplete="off" spellcheck="false" list="sendToBook" />
     <datalist id="sendToBook"></datalist>
-    <div class="mt"><button type="button" id="btnSaveContact" class="copy">⭐ Save recipient to address book</button></div>
+    <div class="mt"><button type="button" id="btnSaveContact" class="copy"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.8-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.8L12 3z"/></svg> <span data-i18n="addr.saveRecipient">Save recipient to address book</span></button></div>
     <div id="sendToMsg" class="small mt faint"></div>
     <div id="addrBook" class="small mt faint"></div>
     <label class="mt" data-i18n="send.amount">Amount (NADO)
@@ -656,7 +656,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </div>
     <div class="small faint" data-i18n="send.spendable">Spendable balance: <span id="sendAvail" class="mono">—</span></div>
     <div class="pend hidden" id="sendPend" data-i18n-title="tip.pendFree" title="Still confirming — the network is sealing these coins into a block. They are NOT spendable yet; they'll appear in your balance automatically (usually well under a minute). Nothing is lost."></div>
-    <div class="mt"><button type="button" id="btnSendAll" class="copy" data-i18n="btn.sendAll">💸 Send all</button></div>
+    <div class="mt"><button type="button" id="btnSendAll" class="copy" data-i18n="btn.sendAll">Send all</button></div>
     <button id="btnSend" class="primary mt" style="width:100%" data-i18n="btn.reviewSend">Review &amp; send</button>
     <div id="sendMsg" class="small mt faint"></div>
   </div>
@@ -686,7 +686,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
 
     <!-- SHARE THE MINER: a QR of the site URL so anyone who scans opens the miner and starts mining. -->
     <hr style="border:none;border-top:1px solid var(--line,#1c2530);margin:18px 0" />
-    <h2 data-i18n="share.title">📣 Share NADO</h2>
+    <h2 data-i18n="share.title">Share NADO</h2>
     <p class="small dim" data-i18n="share.intro">Anyone who scans this opens the collector and can start collecting in one tap — no install, no signup. This is how NADO spreads: share the link.</p>
     <div class="qr-wrap">
       <canvas id="shareQR" class="qr hidden" width="260" height="260"></canvas>
@@ -1030,14 +1030,14 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   <!-- SETTINGS -->
   <!-- EXPLORE (block explorer, folded into the wallet) -->
   <div id="richCard" class="card hidden" data-tab="rich">
-    <h2 data-i18n="rich.title">🏆 Rich list</h2>
+    <h2 data-i18n="rich.title">Rich list</h2>
     <div class="faint small" data-i18n="rich.sub">The largest wallets on the network, by total holdings (spendable + savings).</div>
     <div id="richList" class="ex-rows mt"><div class="faint small">loading…</div></div>
   </div>
 
   <!-- STATS (network charts, drawn as inline SVG — no external chart library) -->
   <div id="statsCard" class="card hidden" data-tab="stats">
-    <h2 data-i18n="stats.title">📊 Network stats</h2>
+    <h2 data-i18n="stats.title">Network stats</h2>
     <div id="statsHeadline" class="stat-grid mt"></div>
     <div class="mt"><div class="label" data-i18n="stats.execTitle">zkVM execution layer (L2)</div>
       <div id="execStatsGrid" class="stat-grid mt"><div class="faint small" data-i18n="stats.nodata">no data yet</div></div>
@@ -1120,7 +1120,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
 
   <!-- ROLLUP (execution-layer contracts: browse / deploy / call) -->
   <div id="rollupCard" class="card hidden" data-tab="rollup">
-    <h2 data-i18n="rollup.title">🧩 Rollups — contracts</h2>
+    <h2 data-i18n="rollup.title">Rollups — contracts</h2>
     <div class="faint small" data-i18n="rollup.intro">Deploy and call contracts on the NADO execution layer. Deploys and calls ride L1 as ordered blobs and apply at finality (a few minutes); reads below are live from the exec node.</div>
     <div class="mt row">
       <div style="flex:1"><label data-i18n="rollup.namespace">Namespace</label><input id="rollupNs" value="default"></div>
@@ -1159,7 +1159,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
 
   <!-- SETTLEMENT (L2 settlement-layer status, read-only) -->
   <div id="settlementCard" class="card hidden" data-tab="settlement">
-    <h2>⚖️ Settlement (L2)</h2>
+    <h2 data-i18n="settle.title">Settlement (L2)</h2>
     <div class="faint small">NADO settles a separate execution layer: bonded collectors attest the L2 state root to L1, and it becomes canonical once 2/3 of bonded stake agrees. This shows the settled root, this node's execution tip, and your role as a collector.</div>
     <div class="mt"><div class="label">L1 settled root</div><div id="settleL1Root" class="mono">—</div></div>
     <div class="mt"><div class="label">Settled at block</div><div id="settleL1Cursor">—</div></div>
@@ -1172,7 +1172,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
 
   <!-- SWAP (HTLC cross-chain atomic swaps) -->
   <div id="swapCard" class="card hidden" data-tab="swap">
-    <h2 data-i18n="swap.title">🔀 Atomic swap (HTLC)</h2>
+    <h2 data-i18n="swap.title">Atomic swap (HTLC)</h2>
     <div class="faint small" data-i18n-html="swap.sub">Lock coins under a SHA-256 <b>hashlock</b> + a block-height <b>timelock</b>. The claimant reveals the secret to claim before it expires; otherwise you refund. The same hashlock on another chain (BTC/ETH…) makes a trustless cross-chain swap — no bridge, no custodian.</div>
 
     <div class="mt"><div class="label" data-i18n="swap.newTitle">Create a lock</div></div>
@@ -1288,7 +1288,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   </div>
 
   <div id="shieldCard" class="card hidden" data-tab="shield">
-    <h2 data-i18n="shield.title">🛡️ Shielded pool</h2>
+    <h2 data-i18n="shield.title">Shielded pool</h2>
     <div class="faint small" data-i18n="shield.sub">Post-quantum zk-STARK privacy. Withdraw to a fresh address; the proof hides the amount and the banknote you spent.</div>
 
     <div class="row mt">
@@ -1305,7 +1305,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div id="shieldNotes" class="ex-rows mt"><div class="faint small" data-i18n="shield.none">No shielded banknotes yet.</div></div>
 
     <hr style="border:none;border-top:1px solid var(--line,#1c2530);margin:16px 0" />
-    <div class="label" data-i18n="shield.zaddrTitle">🔐 Your shielded address — share it to receive privately</div>
+    <div class="label" data-i18n="shield.zaddrTitle">Your shielded address — share it to receive privately</div>
     <label class="mt" data-i18n="receive.reqAmount">Request amount (NADO) — optional
       <span class="hint" data-i18n-title="tip.reqAmount" title="If set, the QR / payment link asks the sender for this exact amount (they still confirm). Leave blank for a plain receive code.">ⓘ</span>
     </label>
@@ -1329,11 +1329,11 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <input id="zsendTo" placeholder="zaddr…" autocomplete="off" spellcheck="false" />
     <label class="mt" data-i18n="shield.amount">Amount (NADO)</label>
     <input id="zsendAmount" type="text" min="0" placeholder="0.0" / inputmode="decimal">
-    <div class="small faint mt" style="display:flex;align-items:center;gap:8px">🔒 <span data-i18n="shield.ondevice">Proved on this device — fully private (the node never sees your amounts or keys)</span></div>
+    <div class="small faint mt" style="display:flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> <span data-i18n="shield.ondevice">Proved on this device — fully private (the node never sees your amounts or keys)</span></div>
     <button id="btnZsend" class="primary mt" style="width:100%" data-i18n="shield.zsend">Send shielded</button>
     <div id="zsendCodeBox" class="warnbox mt small hidden">
       <b data-i18n="shield.linkHint">Give this claim link to the recipient over any private channel — opening it receives the banknote automatically:</b>
-      <div class="small mt" style="color:var(--warn,#d29922)" data-i18n="shield.privacyNote">⚠ Don't post this publicly — send it only to the recipient. Anyone who sees it learns the amount (they still can't take the banknote without the recipient's key).</div>
+      <div class="small mt" style="color:var(--warn,#d29922)" data-i18n="shield.privacyNote">Don't post this publicly — send it only to the recipient. Anyone who sees it learns the amount (they still can't take the banknote without the recipient's key).</div>
       <div class="qr-wrap"><canvas id="zsendCodeQR" class="qr" width="200" height="200"></canvas></div>
       <div class="addr-box"><span class="mono break" id="zsendLink"></span>
         <button class="copy" data-copy="zsendLink" data-i18n="btn.copy">Copy</button>
@@ -1413,7 +1413,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div class="msg-layout" id="msgLayout">
       <aside class="msg-side">
         <div class="msg-actions">
-          <button class="ghost sm" id="msgNewBtn" data-i18n="msg.newDm">✎ New message</button>
+          <button class="ghost sm" id="msgNewBtn" data-i18n="msg.newDm">New message</button>
           <button class="ghost sm" id="roomNewBtn" data-i18n="room.new">＋ New room</button>
           <button class="ghost sm" id="roomBrowseBtn" data-i18n="room.browse">Browse rooms</button>
         </div>

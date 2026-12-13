@@ -193,7 +193,9 @@ try {
   });
   await scenario("the leaderboard is open, with medals, your row marked and your rank beside the title", async () => {
     const b = await text("#earnBoard");
-    assert(/🥇 aaaaaaaa…/.test(b) && /🥈 you/.test(b) && /🥉 bbbbbbbb…/.test(b) && /3 newcomers · 14 clicks/.test(b), "board: " + b);
+    // the medals are DRAWN discs numbered 1 2 3 (static/icons.js medal, #233 — never 🥇🥈🥉 emoji)
+    assert(/1\s*aaaaaaaa…/.test(b) && /2\s*you/.test(b) && /3\s*bbbbbbbb…/.test(b) && /3 newcomers · 14 clicks/.test(b), "board: " + b);
+    assert(await evl(`document.querySelectorAll("#earnBoard svg.medal").length === 3 && !/\\p{Extended_Pictographic}/u.test(document.getElementById("earnBoard").textContent)`), "the medals are not drawn");
     assert(await evl(`!!document.querySelector("#earnBoard .ex-row.mine")`), "the user's row is not marked");
     assert((await text("#earnRank")) === "you: #2", "rank: " + (await text("#earnRank")));
   });
@@ -286,7 +288,7 @@ try {
     await evl(`document.getElementById("btnEarnSpanAll").click()`);
     const a = await look();
     // all time: the leader is fffff…, you are 4th — off the top three, so your row follows them
-    assert(/All-time/.test(a.title) && a.rank === "you: #4" && /^🥇 ffffffff/.test(a.first) && a.rows === 4 && a.all === "true", "all: " + JSON.stringify(a));
+    assert(/All-time/.test(a.title) && a.rank === "you: #4" && /^1\s*ffffffff/.test(a.first) && a.rows === 4 && a.all === "true", "all: " + JSON.stringify(a));
     assert((await evl(`localStorage.getItem("nado_earn_span")`)) === "all", "the choice is not kept");
     await evl(`document.getElementById("btnEarnSpanWeek").click()`);
     assert(/This week/.test((await look()).title), "back to the week");

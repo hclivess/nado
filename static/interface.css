@@ -1042,3 +1042,13 @@ header.app .site-link:hover { text-decoration:underline; }
 .ad-hide { min-height: 0; padding: 4px 8px; border: 0; background: transparent; color: var(--txt-faint); font-size: 12px; }
 .ad-hide:hover { color: var(--txt-dim); }
 @media (max-width: 420px) { .ad-tag { font-size: 12px; } .ad-copy { left: 14px; } }
+
+/* DRAWN ICONS (#233, static/icons.js): inline SVG in the text's own colour, sitting on the text line — the emoji they
+   replace were sized by font-size; these by their own box */
+svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
+.hist .htx .ic { color: var(--txt-dim); }
+.ie-badge .ic svg { display: block; }
+.ie-badge.got .ic { color: var(--accent); }
+.ie-medal svg.medal { vertical-align: -4px; }
+.msgconv-ico svg { vertical-align: -2px; color: var(--txt-dim); }
+.ab-head svg.ic, .node-upd svg.ic { vertical-align: -2px; }

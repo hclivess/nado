@@ -26,7 +26,8 @@ import { EPOCH_LENGTH, POSW_T, POSW_S, POSW_K, POSW_ANCHOR_OFFSET, POSW_TARGET_M
 import { poswProveAsync, challengeBytes } from "./posw.js";
 import { share as sdkShare, autoEnhanceSelects } from "./nadodapp.js";   // THE one share implementation (SDK) + the shared select picker
 import { flagSvg, ccBadge } from "./flags.js";
-import * as ADT from "./airdrop-tree.js";   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
+import * as ADT from "./airdrop-tree.js";
+import { icon, medal as medalIcon } from "./icons.js";   // the wallet's drawn icons — never emoji (#233)   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
 import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
@@ -751,7 +752,7 @@ function _abRow(x) {
   const a = x.addr.replace(/"/g, "&quot;");
   return `<div class="ab-row"><a class="addrpick ab-name" data-to="${a}" title="Send to this contact">${escapeHtml(name)}</a>`
     + (sub ? `<span class="ab-sub faint">${escapeHtml(sub)}</span>` : "")
-    + `<span class="ab-acts"><a class="ab-edit" data-abaddr="${a}" title="Rename">✎</a><a class="ab-del" data-abaddr="${a}" title="Remove">✕</a></span></div>`;
+    + `<span class="ab-acts"><a class="ab-edit" data-abaddr="${a}" title="Rename">${icon("pen", 14)}</a><a class="ab-del" data-abaddr="${a}" title="Remove">✕</a></span></div>`;
 }
 async function saveCurrentContact() {
   let to = ($("sendTo").value || "").trim().toLowerCase(); let alias = "";
@@ -772,8 +773,8 @@ function addrBookRender() {
   const dl = $("sendToBook");
   if (dl) dl.innerHTML = book.map((x) => `<option value="${x.addr.replace(/"/g, "&quot;")}">${escapeHtml(x.label || "")}</option>`).join("");
   const box = $("addrBook"); if (!box) return;
-  if (!book.length) { box.innerHTML = '<span class="faint">No saved contacts yet — send to someone, or ⭐ Save an address.</span>'; return; }
-  const paint = () => { box.innerHTML = '<div class="ab-head">📇 Address book</div>' + book.map(_abRow).join(""); };
+  if (!book.length) { box.innerHTML = '<span class="faint">No saved contacts yet — send to someone, or Save an address.</span>'; return; }
+  const paint = () => { box.innerHTML = '<div class="ab-head">' + icon("book", 15) + ' Address book</div>' + book.map(_abRow).join(""); };
   paint();
   abResolveAliases(book.map((x) => x.addr)).then(paint);
 }
@@ -3320,7 +3321,7 @@ async function refreshUnlockLease() {
     if (present && regEpoch >= 0 && ms && typeof ms.epoch === "number") {
       const epochSecs = EPOCH_LENGTH * (ms.block_time || state.blockTime || 8);
       const secsLeft = Math.max(0, (regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs);
-      box.innerHTML = "⛏ " + escapeHtml(i18("unlock.mining",
+      box.innerHTML = icon("pick", 15) + " " + escapeHtml(i18("unlock.mining",
         "Still collecting while locked — about {t} of presence left. Reopen before it runs out to auto-renew.",
         { t: humanizeSeconds(secsLeft) }));
       show("unlockLease", true);
@@ -3605,7 +3606,7 @@ function renderAuth() {
   $("authStatus").innerHTML = s;
   if (pend) {
     const eff = Number(pend.eff), left = state.latest != null ? Math.max(0, eff - state.latest) : null;
-    $("authPending").innerHTML = "⏳ " + escapeHtml(i18("auth.pendingMsg", "A key change is pending and takes effect at block {b}{t}. If you did not start it, cancel it with your recovery phrase now.",
+    $("authPending").innerHTML = icon("hourglass", 15) + " " + escapeHtml(i18("auth.pendingMsg", "A key change is pending and takes effect at block {b}{t}. If you did not start it, cancel it with your recovery phrase now.",
       { b: eff, t: left != null ? " (" + humanizeSeconds(left * (state.blockTime || 8)) + ")" : "" }));
     show("authPending", true);
   } else show("authPending", false);
@@ -4449,8 +4450,8 @@ function refreshLeasePanel(acc, ms) {
   }
   state._leaseSeen = { addr: me, epoch: regEpoch };
   // short in the button (a phone gives it half a line beside Renew), the whole sentence for a screen reader
-  state.leaseLine = "⏳ " + humanizeSeconds(secsLeft) + " · ≈ " + _fmtClock(secsLeft);
-  if (pendingRenew) state.leaseLine = "⏳ " + i18("lease.landingShort", "renewing — lands in about {t}", { t: humanizeSeconds(
+  state.leaseLine = humanizeSeconds(secsLeft) + " · ≈ " + _fmtClock(secsLeft);
+  if (pendingRenew) state.leaseLine = i18("lease.landingShort", "renewing — lands in about {t}", { t: humanizeSeconds(
     Math.max(0, (_renewSubmitted.targetBlock - (state.latest || _renewSubmitted.targetBlock)) * ((ms && ms.block_time) || state.blockTime || 8))) });
   state.leaseAria = i18("lease.label", "Presence lease") + " " + $("leaseLeft").textContent;
   if ($("colLease")) $("colLease").textContent = state.leaseLine;
@@ -5292,7 +5293,7 @@ function renderCoinPile(totalRaw, stats) {
     if (gl) gl.innerHTML = glints;
   }
   const tierName = i18(m.key, m.en);
-  if (isTop) cap.textContent = i18("pile.richest", "👑 Richest wallet on the network!") + " · " + tierName;
+  if (isTop) cap.textContent = i18("pile.richest", "Richest wallet on the network!") + " · " + tierName;
   else {
     // The log-normal rank rounds to "100%" for everything above ~35 NADO on a 900-wallet chain — which reads as
     // nonsense ("richer than 100% of wallets"). Cap the percentile caption at 99, and for a wallet that sits in
@@ -5797,7 +5798,7 @@ async function refreshPending(addr) {
     if (inRaw > 0n) parts.push(i18("pend.arriving", "+{a} arriving", { a: rawToNado(inRaw) }));
     if (outRaw > 0n) parts.push(i18("pend.leaving", "−{a} leaving", { a: rawToNado(outRaw) }));
     const on = parts.length > 0;
-    el.textContent = on ? "⏳ " + parts.join(" · ") + " — " + i18("pend.confirming", "confirming…") : "";
+    el.textContent = on ? parts.join(" · ") + " — " + i18("pend.confirming", "confirming…") : "";
     el.classList.toggle("hidden", !on);
     return on;
   };
@@ -6394,7 +6395,7 @@ function signSplash(app) {
     d.id = "signSplash";
     d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(700px 400px at 50% 40%,rgba(0,173,147,.14),#0b0f14 70%);color:#e6edf3;font:600 15px system-ui";
     d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#00c9a7;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
-      + '<div>🔏 Signing your ' + (app ? String(app).replace(/[<>&]/g, "") + " " : "") + 'move…</div>'
+      + '<div>' + icon("pen", 15) + ' Signing your ' + (app ? String(app).replace(/[<>&]/g, "") + " " : "") + 'move…</div>'
       + '<div style="font-size:12px;color:#93a1b0">back to the game in a moment</div>'
       + '<style>@keyframes ssspin{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(d);
@@ -7165,7 +7166,7 @@ function assetUriLink(uri) {
   if (!uri || typeof uri !== "string") return "";
   if (!/^(https?|ipfs|ar):\/\//i.test(uri)) return "";
   return ' <a href="' + escapeHtml(uri) + '" target="_blank" rel="noopener noreferrer nofollow" title="'
-    + escapeHtml(uri) + '">🔗</a>';
+    + escapeHtml(uri) + '">' + icon("link", 14) + '</a>';
 }
 
 async function renderAssets() {
@@ -7801,7 +7802,7 @@ async function renderVaults() {
   $("vaultList").innerHTML = _vaults.length ? _vaults.map((v) => {
     const floor = v.verified && v.floorNado != null
       ? '<b>' + escapeHtml(v.floorNado) + " NADO</b> " + i18("vault.perToken", "floor / " + v.sym)
-      : '<span class="warn">⚠ ' + escapeHtml(v.why) + '</span>'
+      : '<span class="warn">' + icon("warn", 14) + ' ' + escapeHtml(v.why) + '</span>'
         + (v.floorNado != null ? ' <span class="faint">(' + i18("vault.wouldBe", "would show") + " "
             + escapeHtml(v.floorNado) + " NADO)</span>" : "");
     let release = "";
@@ -9161,7 +9162,7 @@ function renderInviteBanner(p) {
     const left = Number(p.expiry) - Number(state.latest || p.tip || 0);
     if (left > 0) next += " " + i18("invite.expiresIn", "Expires in {t}.", { t: blocksToEta(left) });
   }
-  el.innerHTML = `<span>🎁 ${escapeHtml(head)}${next ? " " + escapeHtml(next) : ""}</span>${btn}`;
+  el.innerHTML = `<span>${icon("gift", 16)} ${escapeHtml(head)}${next ? " " + escapeHtml(next) : ""}</span>${btn}`;
   el.classList.remove("hidden");
   const b = $("btnInviteRegister");
   if (b) b.onclick = () => { showTab("wallet"); if (!state.mining && $("btnMine")) $("btnMine").click(); };
@@ -10017,15 +10018,15 @@ function earnLink() {
 }
 // MILESTONES over all-time newcomers (operator: "visually attractive, including leaderboards gamification and the best
 // practices"): a lit badge per milestone reached, and the next one named with how far it is
-const EARN_BADGES = [[1, "🤝", "earn.b1", "First friend"], [5, "🔗", "earn.b5", "Connector"], [10, "🎖️", "earn.b10", "Ambassador"],
-  [25, "📣", "earn.b25", "Influencer"], [100, "🏆", "earn.b100", "Legend"]];
+const EARN_BADGES = [[1, "people", "earn.b1", "First friend"], [5, "link", "earn.b5", "Connector"], [10, "medal", "earn.b10", "Ambassador"],
+  [25, "megaphone", "earn.b25", "Influencer"], [100, "trophy", "earn.b100", "Legend"]];   // drawn icons (static/icons.js), never emoji
 function earnRender() {
   const info = _earnInfo, me = state.wallet && state.wallet.address;
   show("earnBox", !!(info && me));
   if (!info || !me) return;
   const you = rawToNado(bnum(info.ref_bonus_raw)), them = rawToNado(bnum(info.welcome_raw || 0)), cap = Number(info.ref_bonus_weekly_cap) || 10;
   $("earnYou").textContent = "+" + you; $("earnThem").textContent = "+" + them;
-  $("earnDeal").textContent = i18("earn.dealRef", "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “🪙 Playable” balance).",
+  $("earnDeal").textContent = i18("earn.dealRef", "Every new person who registers a phone or computer through your link: +{r} NADO for you, +{w} NADO for them — no gift needed (up to {k} a week, from the faucet, into the “Playable” balance).",
     { r: you, w: them, k: cap });
   const link = earnLink();
   setAddrBox($("earnLink"), link, false);
@@ -10093,7 +10094,7 @@ function earnRender() {
       el.classList.add("next"); el.style.setProperty("--p", Math.round(100 * (all - prev) / Math.max(1, n - prev)) + "%");
     }
     el.title = i18("earn.badgeAt", "{n} {n|one:friend|other:friends}", { n });
-    const i = document.createElement("span"); i.className = "ic"; i.textContent = ic;
+    const i = document.createElement("span"); i.className = "ic"; i.innerHTML = icon(ic, 16);
     el.append(i, document.createTextNode(i18(k, en)));
     return el;
   }));
@@ -10117,10 +10118,10 @@ function earnRender() {
   const rank = ever ? st.rank_all : st.rank;
   $("earnRank").textContent = rank ? i18("earn.rank", "you: #{r}", { r: rank }) : "";
   show("earnRank", !!rank);
-  const medal = (i) => ["🥇", "🥈", "🥉"][i] || String(i + 1);
+  const medal = (i) => medalIcon(i + 1);
   const row = (r, i) => {
     const d = document.createElement("div"); d.className = "ex-row" + (r.address === me ? " mine" : "");
-    const l = document.createElement("div"), m = document.createElement("span"); m.className = "ie-medal"; m.textContent = medal(i);
+    const l = document.createElement("div"), m = document.createElement("span"); m.className = "ie-medal"; m.innerHTML = medal(i);
     l.append(m, document.createTextNode(" " + (r.address === me ? i18("earn.you", "you") : (r.address.slice(0, 8) + "…"))));
     const rt = document.createElement("div"); rt.className = "small faint";
     rt.textContent = i18("earn.rowRef", "{n} {n|one:newcomer|other:newcomers} · {c} {c|one:click|other:clicks}", { n: r.newcomers, c: r.clicks });
@@ -10349,8 +10350,9 @@ try { consumeRefParam(); } catch (e) {}
 /* ==== end INVITE & EARN ==== */
 
 /* Transaction history: classify each tx relative to the wallet and show a signed amount. */
-const HIST_ICON = { send: "↑", receive: "↓", bond: "🔒", unbond: "🔓", register: "✦", heartbeat: "♥",
-  dividend: "💰", bridge: "🌉", swap: "🔀", blob: "▧", protocol: "•", invite: "🎁" };
+// each history row's type as a drawn icon (static/icons.js) — never emoji (#233)
+const HIST_ICON = { send: "arrowUp", receive: "arrowDown", bond: "lock", unbond: "unlock", register: "spark", heartbeat: "heart",
+  dividend: "coin", bridge: "bridge", swap: "swap", blob: "box", protocol: "dot", invite: "gift" };
 function histClassify(tx, addr) {
   // `amt` (raw) overrides tx.amount for reserved txs whose value is carried in `data`, not the amount field —
   // notably the presence DIVIDEND collection (dividend_withdraw), which otherwise shows as "0 NADO".
@@ -10412,7 +10414,7 @@ async function loadHistory() {
     row.className = "htx";
     row.title = "txid " + (tx.txid || "");
     row.innerHTML =
-      `<div class="ic">${HIST_ICON[info.type] || "•"}</div>` +
+      `<div class="ic">${icon(HIST_ICON[info.type] || "dot", 16)}</div>` +
       `<div class="mid"><div class="tp">${i18("hist." + info.type, info.type)}</div>` +
       `<div class="cp">${histCp(info)}</div>` +
       `<div class="meta">${escapeHtml(when)}${escapeHtml(feeStr)}</div></div>` +
@@ -10744,7 +10746,7 @@ function exSuggestInput(e) {
  * the Explore tab; the caller's own wallet is highlighted if it's on the list. */
 function richRow(e, rank, isMine) {
   const total = rawToNado(BigInt(e.total || 0));
-  const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "#" + rank;
+  const medal = medalIcon(rank);
   const you = isMine ? ` <span class="pill">${i18("rich.you", "you")}</span>` : "";
   return `<div class="ex-row${isMine ? " mine" : ""}">
     <div><span class="mono">${medal}</span> ${exLink("a", e.address, exShort(e.address, 12))}${you}</div>
@@ -11074,7 +11076,7 @@ async function renderNodes() {
   try { const d = await (await fetch(relayBase() + "/status_pool", { cache: "no-store" })).json(); pool = d.status_pool || d || {}; } catch {}
   try { self = await (await fetch(relayBase() + "/status", { cache: "no-store" })).json(); } catch {}
   const rows = [];
-  if (self) rows.push(["★ this relay", self, true]);
+  if (self) rows.push(["this relay", self, true]);
   for (const [ip, st] of Object.entries(pool)) if (st && typeof st === "object") rows.push([ip, st, false]);
   if (!rows.length) {
     // a transient fetch failure (relay busy) must not wipe a table that was fine 15 s ago — keep the last
@@ -11200,7 +11202,7 @@ async function renderNodes() {
     // (it just triggers that node's /update). Self hits the same-origin /update; a peer is proxied via
     // /update_peer (the browser can't reach a peer's plain-http endpoint from this https page).
     const act = upd
-      ? `<button class="node-upd" data-upd="${isSelf ? "" : encodeURIComponent(label)}" title="${i18("stats.ndUpdate", "Update")}" aria-label="${i18("stats.ndUpdate", "Update")}" style="padding:2px 7px;font-size:13px;line-height:1.2;border:1px solid var(--acc,#3aa0ff);border-radius:7px;background:transparent;cursor:pointer">⬆</button>`
+      ? `<button class="node-upd" data-upd="${isSelf ? "" : encodeURIComponent(label)}" title="${i18("stats.ndUpdate", "Update")}" aria-label="${i18("stats.ndUpdate", "Update")}" style="padding:2px 7px;font-size:13px;line-height:1.2;border:1px solid var(--acc,#3aa0ff);border-radius:7px;background:transparent;cursor:pointer">${icon("up", 14)}</button>`
       : known ? `<span class="faint" style="font-size:11px" title="${i18("stats.ndCurrent", "running the newest commit we know of")}">✓</span>`
               : `<span class="faint" style="font-size:11px" title="${i18("stats.ndUnknownTip", "This node does not report which commit it runs, or nobody here knows the newest one — so we cannot tell whether it is up to date.")}">—</span>`;
     // Height = the TIP, not finalized: finality legitimately trails the tip (by up to the finality
@@ -11229,7 +11231,7 @@ async function renderNodes() {
         + ` <span class="faint">${_nodeType(st)}</span></span>`
         + `<span style="flex:0 0 auto">${act}</span></div>`
         + `<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;margin-top:2px">`
-        + chip(i18("stats.ndVersion", "Version"), ver + (upd ? ` <span style="color:${_CGOLD}">⬆</span>` : ""))
+        + chip(i18("stats.ndVersion", "Version"), ver + (upd ? ` <span style="color:${_CGOLD}">${icon("up", 13)}</span>` : ""))
         + oddCells.map(([t, ex]) => chip("", t, ex)).join("")
         + chip(i18("stats.ndHeight", "Height"), height)
         + chip(i18("stats.ndBranch", "Branch"), branch, branchStyle)
@@ -11239,7 +11241,7 @@ async function renderNodes() {
     }
     return "<tr" + (isSelf ? ' style="background:rgba(58,160,255,.08)"' : "") + ">"
       + td(who)
-      + td(ver + (upd ? ` <span title="update available" style="color:${_CGOLD}">⬆</span>` : ""))
+      + td(ver + (upd ? ` <span title="update available" style="color:${_CGOLD}">${icon("up", 13)}</span>` : ""))
       + td(_nodeType(st))
       + oddCells.map(([t, ex]) => td(t, ex)).join("")
       + td(height)
@@ -11259,12 +11261,12 @@ async function renderNodes() {
   box.querySelectorAll(".node-upd").forEach((b) => b.onclick = async () => {
     const ip = b.dataset.upd ? decodeURIComponent(b.dataset.upd) : "";
     // icons, not words — this column sits at the end of an already-wide row
-    b.disabled = true; b.textContent = "🔄"; b.title = i18("stats.ndUpdating", "updating…");
+    b.disabled = true; b.innerHTML = icon("refresh", 14); b.title = i18("stats.ndUpdating", "updating…");
     try {
       const url = ip ? `/update_peer?target=${encodeURIComponent(ip)}` : "/update";
       const r = await (await fetch(relayBase() + url, { cache: "no-store" })).json();
       const st = r.status || "?";
-      b.textContent = st === "updated" ? "✅" : st === "up_to_date" ? "✓" : "⚠";
+      b.innerHTML = icon(st === "updated" || st === "up_to_date" ? "check" : "warn", 14);
       b.title = st === "updated" ? i18("stats.ndSent", "updating ✓")
         : st === "up_to_date" ? i18("stats.ndCurrent", "running the newest commit we know of") : st;
       setTimeout(() => renderNodes().catch(() => {}), 4000);   // reflect the new state shortly after
@@ -11386,7 +11388,7 @@ async function renderDivergence(rb) {
     ? i18("stats.nodata", "no data yet")
     : sum(rej) === 0
       ? i18("stats.dvHealthy", "no state-root rejects in {n} measured day(s) · {e} emergency entries", { n: measured, e: sum(emg) })
-      : i18("stats.dvSpike", "⚠ {r} state-root rejects in {n} measured day(s) · {e} emergency entries — investigate /state_health across peers", { r: sum(rej), n: measured, e: sum(emg) });
+      : i18("stats.dvSpike", "{r} state-root rejects in {n} measured day(s) · {e} emergency entries — investigate /state_health across peers", { r: sum(rej), n: measured, e: sum(emg) });
 }
 
 // Shared trend-verdict sub-line for the daily panels: last 7 observed days vs the 7 before.
@@ -11644,7 +11646,7 @@ async function swapLock() {
       const line = (k, v) => { const d = document.createElement("div"); d.style.wordBreak = "break-all"; const b = document.createElement("b"); b.textContent = k; d.appendChild(b); d.appendChild(document.createTextNode(" " + v)); return d; };
       box.appendChild(line(i18("swap.idLabel", "HTLC id:"), tx.txid));
       box.appendChild(line(i18("swap.hashLabel", "Hashlock:"), hashlock));
-      if (preimageHex) { const warn = document.createElement("div"); warn.style.marginTop = "6px"; warn.className = "danger"; warn.appendChild(line(i18("swap.secretLabel", "⚠ SECRET (preimage) — save it, it's your only way to claim/prove:"), preimageHex)); box.appendChild(warn); }
+      if (preimageHex) { const warn = document.createElement("div"); warn.style.marginTop = "6px"; warn.className = "danger"; warn.appendChild(line(i18("swap.secretLabel", "SECRET (preimage) — save it, it's your only way to claim/prove:"), preimageHex)); box.appendChild(warn); }
       setTimeout(() => renderSwaps().catch(() => {}), 1500);
     } else log("err", i18("swap.lockRej", "Lock rejected: {m}", { m: (res.data && res.data.message) || "" }));
   } catch (e) { log("err", i18("swap.lockErr", "Lock error: {m}", { m: e.message })); }
@@ -11740,7 +11742,7 @@ async function renderSettlement() {
   setT("settleGap", gap);
 
   let match = "—";
-  if (execn && execn.state_root && sRoot) match = (execn.state_root === sRoot) ? "✅ yes" : "⚠️ divergent — investigate";
+  if (execn && execn.state_root && sRoot) match = (execn.state_root === sRoot) ? "yes" : "divergent — investigate";
   setT("settleMatch", match);
 
   let bonded = 0n;
@@ -12535,10 +12537,10 @@ function msgSuggestLocal(q) {
   let hist = {};
   try { hist = msgHistLoad() || {}; } catch (e) {}
   for (const [addr, c] of Object.entries(hist)) {
-    if ((c && c.alias && c.alias.toLowerCase().startsWith(q)) || addr.startsWith(q)) out.push([(c && c.alias) || addr, addr, "💬 " + short(addr)]);
+    if ((c && c.alias && c.alias.toLowerCase().startsWith(q)) || addr.startsWith(q)) out.push([(c && c.alias) || addr, addr, short(addr)]);
   }
   for (const b of addrBookLoad()) {
-    if (b.addr.startsWith(q) || (b.label && b.label.toLowerCase().startsWith(q))) out.push([b.addr, b.addr, "⭐ " + (b.label || short(b.addr))]);
+    if (b.addr.startsWith(q) || (b.label && b.label.toLowerCase().startsWith(q))) out.push([b.addr, b.addr, (b.label || short(b.addr))]);
   }
   return out;
 }
@@ -12767,7 +12769,8 @@ function _avatar(key, label, kind) {
   const el = document.createElement("span");
   el.className = "msg-av" + (kind ? " " + kind : "");
   el.style.setProperty("--h", _hue(key));
-  el.textContent = kind === "room-public" ? "#" : kind === "room-private" ? "🔒" : (label || "?").replace(/^@/, "").slice(0, 1).toUpperCase();
+  if (kind === "room-private") el.innerHTML = icon("lock", 15);
+  else el.textContent = kind === "room-public" ? "#" : (label || "?").replace(/^@/, "").slice(0, 1).toUpperCase();
   return el;
 }
 
@@ -12927,7 +12930,7 @@ async function _roomInviteDms(r, addrs, type) {
     const room = type === "room-removed" ? { id: r.id } : { id: r.id, name: r.name, topic: r.topic, key: r.key, epoch: r.epoch, admin: r.admin, members: r.members };
     // `body` is what a wallet without rooms shows: the invitation in words, never the key
     const body = type === "room-invite" ? i18("room.inviteDm", "invited you to the private room “{n}” — open Messages to join.", { n: r.name })
-      : type === "room-rekey" ? i18("room.rekeyDm", "🔑 The private room “{n}” has a new key.", { n: r.name })
+      : type === "room-rekey" ? i18("room.rekeyDm", "The private room “{n}” has a new key.", { n: r.name })
       : i18("room.removedDm", "removed you from the private room “{n}”.", { n: r.name });
     try {
       const env = msgSeal(m, id, a, kem, { type, from: state.wallet.address, alias: myPrimaryAlias(), room, body, ts }, ts);
@@ -13187,8 +13190,8 @@ function renderMessages() {
     const nm = document.createElement("b"); nm.textContent = c.name;
     const when = document.createElement("span"); when.className = "msgconv-when"; when.textContent = _ago(c.ts);
     top.append(nm);
-    if (c.o.mute) { const mu = document.createElement("span"); mu.className = "msgconv-ico"; mu.title = i18("msg.muted", "Muted"); mu.textContent = "🔕"; top.append(mu); }
-    if (c.o.pin) { const pi = document.createElement("span"); pi.className = "msgconv-ico"; pi.textContent = "📌"; top.append(pi); }
+    if (c.o.mute) { const mu = document.createElement("span"); mu.className = "msgconv-ico"; mu.title = i18("msg.muted", "Muted"); mu.innerHTML = icon("mute", 13); top.append(mu); }
+    if (c.o.pin) { const pi = document.createElement("span"); pi.className = "msgconv-ico"; pi.innerHTML = icon("pin", 13); top.append(pi); }
     top.append(when);
     const prev = document.createElement("span"); prev.className = "small faint msgconv-prev";
     if (c.room && c.room.state === "invited") prev.textContent = i18("room.invitation", "Invitation — tap to see it");
@@ -14365,7 +14368,7 @@ async function doUnshield() {
     }
   }
   const _ub = $("btnUnshield");
-  if (_ub) { _ub.disabled = true; _ub.textContent = i18("shield.provingBtn", "🔐 Proving…"); }
+  if (_ub) { _ub.disabled = true; _ub.textContent = i18("shield.provingBtn", "Proving…"); }
   let done = 0n;
   try {
     const owner = shieldOwner();                             // change comes back to this wallet
@@ -14597,7 +14600,7 @@ async function doSendShielded() {
     note: i18("shield.zsendNote", "A relay node publishes this payment under its own account, so it is not linked to yours. Its fee comes out of your private balance."),
   });
   if (!okc) { log("info", i18("msg.cancelled", "Cancelled.")); return; }
-  const _sb = $("btnZsend"); if (_sb) { _sb.disabled = true; _sb.textContent = i18("shield.provingBtn", "🔐 Proving…"); }
+  const _sb = $("btnZsend"); if (_sb) { _sb.disabled = true; _sb.textContent = i18("shield.provingBtn", "Proving…"); }
   try {
     // ONE CLAIM CODE PER NOTE SPENT. The circuit is 1-in/2-out, so an amount spanning several banknotes
     // becomes several transfers, and the recipient banks one code for each. doReceiveShielded is already

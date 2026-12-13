@@ -112,7 +112,7 @@ try {
   await open(true);
   await evl(`type("al")`);
   const now = await evl(`opts()`);
-  check("your conversation is offered at once, before the chain answers", now.length === 1 && now[0][0] === "alice" && /💬/.test(now[0][1]), JSON.stringify(now));
+  check("your conversation is offered at once, before the chain answers", now.length === 1 && now[0][0] === "alice" && /^a1cccccc…/.test(now[0][1])   /* no 💬 (#233) */, JSON.stringify(now));
   await sleep(500);
   const al = await evl(`opts()`);
   check("then the chain's aliases with their owner, after yours and without repeats",
