@@ -175,8 +175,10 @@ function tokMark(sym) {
   sym = String(sym || "?").toUpperCase();
   if (sym === "NADO") return NADO_MARK;
   let h = 0; for (const ch of sym) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tg${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,58%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},70%,38%)"/></linearGradient></defs>`
-    + `<circle cx="12" cy="12" r="12" fill="url(#tg${h})"/><text x="12" y="15.5" text-anchor="middle" font-size="${sym.length > 2 ? 7.5 : 9.5}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${esc(sym.slice(0, 3))}</text></svg>`;
+  // a solid colour fixed by the symbol: a gradient needs an element id, and the same id in several marks on one page
+  // (two coins with one symbol, the card and the header) fails to resolve and the disc vanishes
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="hsl(${h},62%,46%)"/><circle cx="12" cy="12" r="11.5" fill="none" stroke="rgba(255,255,255,.18)"/>`
+    + `<text x="12" y="15.5" text-anchor="middle" font-size="${sym.length > 2 ? 7.5 : 9.5}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${esc(sym.slice(0, 3))}</text></svg>`;
 }
 const tokPill = (sym) => `<span class="tm">${tokMark(sym)}</span><span>${esc(sym)}</span>`;
 // what 1 NADO is worth in dollars now (the price card's figure), or 0 when nothing prices it
@@ -508,20 +510,80 @@ function renderLaunch() {
   const feed = $("lpFeed");
   if (!feed) return;
   if (!lastSto) { feed.innerHTML = `<p class="small dim"><span class="spin"></span> ${esc(LT("loading", "Loading launches…"))}</p>`; return; }
-  // on-chain facts only: live curves by how far they have sold, then the graduated
-  const cs = curveIds(lastSto).map((id) => curveOf(lastSto, id))
-    .sort((a, b) => (a.kind - b.kind) || (lpSold(b) - lpSold(a)) || (b.id - a.id));
-  feed.innerHTML = cs.length ? cs.map((c) => {
-    const sym = tokSym(c.asset), st = c.kind === 2 ? LT("graduated", "Graduated · locked pool") : lpInWindow(c) ? LT("opening", "Opening batch") : LT("live", "On its curve");
-    return `<div class="poolrow${String(c.id) === String(lpSel) ? " sel" : ""}" data-lp="${c.id}" style="cursor:pointer">
-      <div class="pmain"><span class="tok" aria-hidden="true">${esc(tokIni(sym))}</span><div><b>${esc(sym)}</b> <span class="small dim">${esc(tokName(c.asset))}</span>
-        <div class="small dim">${esc(st)} · ${esc(LT("raised", "{n} NADO raised", { n: fromUnits(c.kind === 2 ? c.rn : c.cn) }))}</div></div></div>
-      <div class="num">${lpSpot(c) ? esc(fmtPrice(lpPrice(c))) + " NADO" : "—"}</div>
-      <div class="chgc">${Math.round(lpSold(c))}%</div></div>`;
-  }).join("") : `<p class="small dim">${esc(LT("none", "No launches yet — be the first."))}</p>`;
-  feed.querySelectorAll("[data-lp]").forEach((el) => { el.onclick = () => { lpSel = el.getAttribute("data-lp"); render(); }; });
+  // on-chain facts only, in Launchy's grid (#226/#232): each coin a card — its mark, market cap (in dollars when NADO
+  // has a dollar price), how far to graduation — sorted Trending (how far it sold), Newest (launch block) or Market cap
+  wireLpSort();
+  const mcap = lpMcap;
+  const order = { trend: (a, b) => (a.kind - b.kind) || (lpSold(b) - lpSold(a)), new: (a, b) => b.lblk - a.lblk, mc: (a, b) => mcap(b) - mcap(a) }[lpSortBy] || ((a, b) => 0);
+  const cs = curveIds(lastSto).map((id) => curveOf(lastSto, id)).sort((a, b) => order(a, b) || (b.id - a.id));
+  const sig = cs.map((c) => [c.id, c.cn, c.ct, c.kind, String(c.id) === String(lpSel)].join(":")).join("|") + lpSortBy + nadoUsdNow();
+  if (feed.dataset.sig !== sig) {
+    feed.dataset.sig = sig;
+    feed.innerHTML = cs.length ? cs.map((c) => {
+      const sym = tokSym(c.asset), st = c.kind === 2 ? LT("graduated", "Graduated · locked pool") : lpInWindow(c) ? LT("opening", "Opening batch") : LT("live", "On its curve");
+      const img = lpImg((lpAssets[akey(c.asset)] || {}).a?.uri);
+      return `<button type="button" class="lpc${String(c.id) === String(lpSel) ? " sel" : ""}" data-lp="${c.id}">
+        <span class="mk">${img ? `<img src="${esc(img)}" alt="">` : tokMark(sym)}</span>
+        <span class="id"><b>${esc(tokName(c.asset))}</b><small>${esc(sym)} · ${esc(st)}</small></span>
+        <span class="mc">${esc(usdOrNado(mcap(c)))}<small>${esc(LT("lpSortMc", "Market cap"))}</small></span>
+        <span class="bar"><i style="width:${Math.round(lpSold(c))}%"></i></span>
+        <span class="ft">${esc(LT("lpToGrad", "{p}% to graduation", { p: Math.round(lpSold(c)) }))} · ${esc(LT("raised", "{n} NADO raised", { n: fromUnits(c.kind === 2 ? c.rn : c.cn) }))}</span></button>`;
+    }).join("") : `<p class="small dim">${esc(LT("none", "No launches yet — be the first."))}</p>`;
+    feed.querySelectorAll("[data-lp]").forEach((el) => { el.onclick = () => { lpSel = el.getAttribute("data-lp"); render(); $("lpCoinCard")?.scrollIntoView({ behavior: "smooth", block: "start" }); }; });
+    cs.forEach((c) => { if (!lpAssets[akey(c.asset)]) lpAsset(c.asset).then(() => { feed.dataset.sig = ""; }); });   // images, then redraw
+  }
   renderLpCoin();
   renderLpCreate();
+}
+
+// a coin's market cap in NADO from the curve's own units — spot (NADO-units per coin-unit) × supply (coin-units) × one
+// NADO-unit — so the coin's decimals cancel; a new coin opens at exactly its virtual NADO (VN), the create form's preview
+const lpMcap = (c) => (lpSpot(c) ? lpSpot(c) * Number(lpSupply(c)) * Number(fromUnits(1n)) : 0);
+let lpSortBy = (() => { try { return localStorage.getItem("nado_dex_lpsort") || "trend"; } catch (e) { return "trend"; } })();
+function wireLpSort() {
+  const box = $("lpSort"); if (!box || box.dataset.w) return;
+  box.dataset.w = "1";
+  box.querySelectorAll("button[data-sort]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.sort === lpSortBy));
+    b.onclick = () => { lpSortBy = b.dataset.sort; try { localStorage.setItem("nado_dex_lpsort", lpSortBy); } catch (e) {}
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); };
+  });
+}
+// a fact about a coin, with a drawn mark (never ✓ / ⚠ characters)
+const lpFact = (ok, text) => `<div class="lp-fact${ok ? "" : " caution"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ok
+  ? '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>' : '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>'}</svg><span>${esc(text)}</span></div>`;
+
+// the create form's live preview and review (Launchy: a card of the coin as it will open, and the whole cost before signing)
+function renderLpPreview() {
+  const name = ($("lpName").value || "").trim(), sym = ($("lpSym").value || "").trim().toUpperCase(), img = lpImg(($("lpUri").value || "").trim());
+  const units = Number(String(($("lpSupply").value || "").replace(/[\s_,]/g, "")) || 0);
+  let target = 0; try { target = Number(fromUnits(toUnits(String(($("lpTarget").value || "").trim())))); } catch (e) {}
+  const start = target / 4;                                  // the curve's virtual NADO: the opening market cap (dex.py VN)
+  const mark = img ? `<img src="${esc(img)}" alt="">` : tokMark(sym || "?");
+  const logo = $("lpLogo"); if (logo && logo.dataset.k !== (img || sym)) { logo.innerHTML = mark; logo.dataset.k = img || sym; }
+  const prev = $("lpPrev");
+  if (prev) prev.innerHTML = `<div class="top"><span class="mk">${mark}</span><span><div class="nm">${esc(name || LT("lpYourCoin", "Your coin"))}</div>`
+    + `<div class="pr">${esc(sym || "SYMBOL")} / NADO</div></span></div>`
+    + `<div class="big">${esc(LT("lpStartMc", "Starting market cap"))}<b>${esc(start > 0 ? sig3(start) + " NADO" : "—")}</b><small>${esc(start > 0 ? usdLine(start) : "")}</small></div>`
+    + `<div class="big">${esc(LT("lpStartPx", "Starting price"))}<b>${esc(start > 0 && units > 0 ? sig3(start / units) + " NADO" : "—")}</b></div>`;
+  const fee = Number(fromUnits(LP_CREATE_FEE));
+  const rev = $("lpReview");
+  if (rev) rev.innerHTML = [
+    [LT("lpRevLiq", "Into its curve"), LT("lpRevLiqV", "100 % of the supply")],
+    [LT("lpRevAlloc", "Your allocation"), LT("lpRevAllocV", "none — you buy in the opening batch like everyone")],
+    [LT("lpRevGrad", "Graduates at"), target > 0 ? sig3(target) + " NADO" : "—"],
+    [LT("lpRevSign", "Approvals"), "3"],
+  ].map(([k, v]) => `<div class="kv"><span class="k">${esc(k)}</span><span>${esc(v)}</span></div>`).join("")
+    + `<div class="kv tot"><span>${esc(LT("lpRevFee", "Launch fee (sealed — nobody receives it)"))}</span><span>${esc(fee + " NADO")}${usdLine(fee) ? ` <small class="dim">${esc(usdLine(fee))}</small>` : ""}</span></div>`;
+  document.querySelectorAll(".lp-chips").forEach((g) => { const v = ($(g.dataset.for) || {}).value;
+    g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(String(v).replace(/[\s_,]/g, "") === b.dataset.v))); });
+}
+function wireLpCreate() {
+  const f = $("lpForm"); if (!f || f.dataset.w) return;
+  f.dataset.w = "1";
+  ["lpName", "lpSym", "lpUri", "lpSupply", "lpTarget"].forEach((id) => { const e = $(id); if (e) e.addEventListener("input", renderLpPreview); });
+  document.querySelectorAll(".lp-chips").forEach((g) => g.querySelectorAll("button").forEach((b) => {
+    b.onclick = () => { const e = $(g.dataset.for); if (e) { e.value = b.dataset.v; renderLpPreview(); } }; }));
 }
 
 function renderLpCoin() {
@@ -533,24 +595,37 @@ function renderLpCoin() {
   const inputs = box.dataset.for === String(c.id);
   if (!inputs) {
     box.dataset.for = String(c.id);
+    // Launchy's coin page: the coin, its progress, chart and trades on the left; the trade panel and your orders beside it
     box.innerHTML = `<div id="lpHead"></div>
-      <div class="bar mt" style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i id="lpBar" style="display:block;height:100%;background:var(--accent);width:0"></i></div>
+      <div class="lp-cgrid"><div class="lp-cmain">
+      <div class="bar mt" style="height:8px;border-radius:6px;background:var(--elev2);overflow:hidden"><i id="lpBar" style="display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7dd3fc);width:0"></i></div>
       <div class="small dim mt" id="lpProg"></div>
       <div id="lpFair" class="small mt"></div>
       <div class="rangebtns mt" id="lpTf" role="group" aria-label="${esc(LT("tf", "Timeframe"))}"></div>
       <div class="chartwrap"><svg id="lpChart" preserveAspectRatio="none"></svg><div class="tt" id="lpTt"></div><div class="chart-empty hidden" id="lpEmpty"></div></div>
-      <div id="lpTrade" class="mt">
-        <div class="row"><select id="lpSide" aria-label="${esc(LT("side", "Buy or sell"))}"><option value="1">${esc(LT("buy", "Buy"))}</option><option value="2">${esc(LT("sell", "Sell"))}</option></select>
-          <input id="lpAmt" inputmode="decimal" autocomplete="off" aria-label="${esc(LT("amount", "Amount"))}">
-          <button id="lpGo" class="btn">${esc(LT("place", "Place order"))}</button></div>
-        <div class="small dim mt" id="lpQuote"></div></div>
+      <h3 class="mt">${esc(LT("tTitle", "Recent trades"))}</h3><div id="lpTrades"></div>
+      </div><aside class="lp-cside">
+      <div id="lpTrade" class="lp-trade">
+        <div class="bs-tabs" id="lpSideTabs" role="tablist"><button type="button" class="buy on" data-side="1">${esc(LT("buy", "Buy"))}</button><button type="button" class="sell" data-side="2">${esc(LT("sell", "Sell"))}</button></div>
+        <select id="lpSide" class="hidden" data-enhanced="1" aria-label="${esc(LT("side", "Buy or sell"))}"><option value="1">${esc(LT("buy", "Buy"))}</option><option value="2">${esc(LT("sell", "Sell"))}</option></select>
+        <div class="amtbox"><div class="top"><span>${esc(LT("swPay", "You pay"))}</span></div>
+          <div class="row tp-amt"><input id="lpAmt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${esc(LT("amount", "Amount"))}"><span class="tokpill" id="lpPill"></span></div>
+          <div class="tp-usd" id="lpUsd"></div></div>
+        <div class="small dim mt" id="lpQuote"></div>
+        <button id="lpGo" class="primary mt lp-go">${esc(LT("place", "Place order"))}</button></div>
       <h3 class="mt">${esc(LT("yourOrders", "Your orders"))}</h3><div id="lpMine"></div>
-      <h3 class="mt">${esc(LT("tTitle", "Recent trades"))}</h3><div id="lpTrades"></div>`;
+      </aside></div>`;
     $("lpSide").onchange = () => renderLpCoin(); $("lpAmt").oninput = () => renderLpCoin();
+    box.querySelectorAll("#lpSideTabs button").forEach((b) => { b.onclick = () => { $("lpSide").value = b.dataset.side; $("lpAmt").value = ""; renderLpCoin(); }; });
     $("lpGo").onclick = () => lpOrder();
   }
   const set = (id, h) => { const e = $(id); if (e) e.innerHTML = h; };
-  set("lpHead", `<b>${esc(sym)}</b> · ${esc(tokName(c.asset))} · ${esc(LT("price", "1 {s} = {p} NADO", { s: sym, p: lpSpot(c) ? fmtPrice(lpPrice(c)) : "—" }))}`);
+  set("lpHead", `<div class="lp-ch"><span class="mk">${tokMark(sym)}</span><div><div class="nm">${esc(tokName(c.asset))}</div><div class="pr">${esc(sym)} / NADO</div></div>`
+    + `<div class="lp-chp"><b>${esc(usdOrNado(lpMcap(c)))}</b><small>${esc(LT("lpSortMc", "Market cap"))} · ${esc(lpSpot(c) ? "1 " + sym + " = " + sig3(lpPrice(c)) + " NADO" : "—")}</small></div></div>`);
+  { const buy = side === 1;
+    box.querySelectorAll("#lpSideTabs button").forEach((b) => { const on = Number(b.dataset.side) === side; b.classList.toggle("on", on); });
+    const pill = $("lpPill"), ps = buy ? "NADO" : sym; if (pill && pill.dataset.sym !== ps) { pill.innerHTML = tokPill(ps); pill.dataset.sym = ps; }
+    const go = $("lpGo"); if (go && !go.disabled) go.textContent = buy ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym }); }
   const bar = $("lpBar"); if (bar) bar.style.width = Math.round(lpSold(c)) + "%";
   set("lpProg", c.kind === 2 ? esc(LT("gradNote", "Graduated: trades on its own pool, whose liquidity nobody can withdraw. Swap it in the Swap tab."))
     : esc(LT("prog", "{p}% of the way to graduation · {n} NADO raised{w}", { p: Math.round(lpSold(c)), n: fromUnits(c.cn),
@@ -561,13 +636,14 @@ function renderLpCoin() {
     if (!a || String(lpSel) !== String(c.id)) return;
     const img = lpImg(a.uri);
     set("lpFair", `${img ? `<img src="${esc(img)}" alt="" style="max-width:96px;max-height:96px;border-radius:10px;float:right;margin-left:8px">` : ""}
-      ${a.mintable === false ? "✓ " + esc(LT("fixed", "Fixed supply — it can never be minted again")) : "⚠ " + esc(LT("mintable", "This coin is MINTABLE — its supply can grow"))}<br>
-      ${esc(LT("issuer", "Issued by {a}", { a: String(a.issuer || "").slice(0, 16) + "…" }))}`);
+      ${a.mintable === false ? lpFact(true, LT("fixed", "Fixed supply — it can never be minted again")) : lpFact(false, LT("mintable", "This coin is MINTABLE — its supply can grow"))}
+      <div class="small dim mt">${esc(LT("issuer", "Issued by {a}", { a: String(a.issuer || "").slice(0, 16) + "…" }))}</div>`);
   });
   const amtEl = $("lpAmt");
   if (amtEl) amtEl.placeholder = side === 1 ? LT("inNado", "NADO to spend") : LT("inCoin", "{s} to sell", { s: sym });
   const u = side === 1 ? toUnits((amtEl && amtEl.value || "").trim()) : tokToUnits(amtEl && amtEl.value, c.asset);
   const q = c.kind === 1 && u > 0n ? lpQuote(c, side, u) : 0n;
+  set("lpUsd", esc(u > 0n ? usdLine(side === 1 ? Number(fromUnits(u)) : Number(tokFromUnits(u, c.asset)) * (lpSpot(c) ? lpPrice(c) : 0)) : ""));
   set("lpQuote", u > 0n ? esc(LT("quote", "Alone in its batch this order gets ≈ {q}. Everyone in the same batch gets the same price; 1 % fee ({f}).",
     { q: side === 1 ? tokFromUnits(q, c.asset) + " " + sym : fromUnits(q) + " NADO", f: side === 1 ? LT("feeSealed", "sealed NADO") : LT("feeBurned", "burned coins") })) : "");
   set("lpMine", mine.length ? mine.map((o) => `<div class="row small"><span>${esc(o.side === 1 ? LT("buy", "Buy") : LT("sell", "Sell"))} ·
@@ -612,6 +688,7 @@ let lpStepAt = 0;
 async function renderLpCreate() {
   const st = $("lpSteps");
   if (!st) return;
+  wireLpCreate(); renderLpPreview();
   const job = lpRead(LS_LP, null);
   if (!job || !dapp.me || job.me !== dapp.me) { st.innerHTML = ""; gate({ lpForm: true }); return; }
   gate({ lpForm: false });

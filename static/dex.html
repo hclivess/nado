@@ -374,8 +374,8 @@
   .bs-tabs button.sell.on{background:rgba(248,113,113,.13);color:#f87171}
   .slipchip{display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:12px;background:#0c1117;border:1px solid var(--border);color:var(--dim);font-size:12.5px;font-weight:700}
   .slipchip:hover{color:var(--txt);border-color:var(--accent)}
-  #swapCard .amtbox{background:#0c1117;border:1px solid var(--border);border-radius:16px;padding:14px 16px!important;margin:10px 0 0!important}
-  #swapCard .amtbox .top{font-size:12.5px;color:var(--dim)}
+  #swapCard .amtbox,#lpCoin .amtbox{background:#0c1117;border:1px solid var(--border);border-radius:16px;padding:14px 16px!important;margin:10px 0 0!important}
+  #swapCard .amtbox .top,#lpCoin .amtbox .top{font-size:12.5px;color:var(--dim)}
   .tp-amt{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:nowrap!important}
   .tp-amt>*{margin:0!important}
   .tp-amt input{flex:1 1 0!important;width:auto!important;min-width:0;background:none!important;border:0!important;padding:2px 0!important;font:700 32px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);box-shadow:none!important;outline:none}
@@ -429,6 +429,53 @@
   #otcPostCard input,#otcPostCard select{border-radius:12px}
   #btnOtcPost{width:100%;padding:15px;font-size:16px;border-radius:14px}
   .reqnote{background:rgba(227,179,65,.07);border:1px solid rgba(227,179,65,.32);border-radius:10px;padding:9px 12px;color:var(--txt);line-height:1.45}
+  /* ===== THE LAUNCHPAD, v3 (#226 / #232, Launchy's grid, coin page and create form) ===== */
+  #lpCreateCard>h2{display:none}
+  .lp-head{margin-bottom:12px}.lp-title{font:800 26px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.lp-sub{color:var(--dim);font-size:14px;margin-top:2px}
+  .lp-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+  @media (max-width:820px){.lp-grid{grid-template-columns:minmax(0,1fr)}.lp-prev{order:-1}}
+  .lp-steps section{border-top:1px solid var(--border);padding:14px 0 6px}
+  .lp-steps section:first-child{border-top:0;padding-top:0}
+  .lp-n{font-size:12px;color:var(--dim);margin-bottom:10px;letter-spacing:.04em}.lp-n b{color:var(--txt);font-size:15px;margin-inline-start:6px;letter-spacing:0}
+  .lp-idrow{align-items:center;flex-wrap:nowrap!important}.lp-idrow>*{margin:0!important}
+  .lp-logo{flex:0 0 auto!important;width:48px;height:48px;border-radius:14px;overflow:hidden;display:inline-flex}
+  .lp-logo svg,.lp-logo img{width:48px;height:48px;object-fit:cover;display:block}
+  .lp-pick{align-items:center;flex-wrap:nowrap!important}.lp-pick>*{margin:0!important}
+  .lp-chips{display:inline-flex!important;gap:6px;flex:0 0 auto!important}
+  .lp-chips button{padding:9px 12px;font-size:12.5px;border-radius:10px;background:var(--elev2);border:1px solid var(--border);color:var(--dim);box-shadow:none}
+  .lp-chips button[aria-pressed="true"]{color:var(--txt);border-color:var(--accent)}
+  .lp-rev{border-top:0!important;margin:0!important;padding:0!important}
+  .lp-rev .kv{font-size:13.5px;padding:4px 0}.lp-rev .kv .k{color:var(--dim)}.lp-rev .kv.tot{border-top:1px solid var(--border);margin-top:4px;padding-top:8px;font-weight:800}
+  .lp-go{width:100%;padding:15px;font-size:16px;border-radius:14px}
+  .lp-prev{position:sticky;top:76px}
+  .lp-pcard{margin-top:6px;background:linear-gradient(160deg,#122029,#0c1117);border:1px solid var(--border);border-radius:16px;padding:16px}
+  .lp-pcard .top{display:flex;gap:12px;align-items:center}.lp-pcard .mk svg,.lp-pcard .mk img{width:52px;height:52px;border-radius:14px;display:block;object-fit:cover}
+  .lp-pcard .nm{font-weight:800;font-size:16px}.lp-pcard .pr{color:var(--dim);font-size:12.5px}
+  .lp-pcard .big{margin-top:14px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .lp-pcard .big b{display:block;font:800 26px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);text-transform:none;letter-spacing:0}
+  .lp-pcard .big small{display:block;font-size:12.5px;color:var(--dim);text-transform:none;letter-spacing:0}
+  .lp-bar{display:flex;justify-content:flex-end}
+  .lp-sort{display:inline-flex;background:#0c1117;border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px}
+  .lp-sort button{background:none;border:0;box-shadow:none;color:var(--dim);font-weight:700;font-size:13px;padding:7px 12px;border-radius:9px}
+  .lp-sort button[aria-pressed="true"]{background:var(--elev2);color:var(--txt)}
+  .lp-create{padding-top:16px}
+  #lpFeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .lpc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;text-align:start;width:100%;background:#0c1117;border:1px solid var(--border);border-radius:14px;padding:14px;color:var(--txt);font:inherit;box-shadow:none}
+  .lpc:hover,.lpc.sel{border-color:var(--accent)}
+  .lpc .mk svg,.lpc .mk img{width:44px;height:44px;border-radius:12px;display:block;object-fit:cover}
+  .lpc .id b{display:block;font-size:15px}.lpc .id small{color:var(--dim);font-size:12px}
+  .lpc .mc{grid-column:1/-1;margin-top:8px;font:800 22px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.lpc .mc small{display:block;font:500 12px/1.4 system-ui,sans-serif;color:var(--dim)}
+  .lpc .bar{grid-column:1/-1;height:6px;border-radius:6px;background:var(--elev2);overflow:hidden;margin-top:8px}.lpc .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7dd3fc)}
+  .lpc .ft{grid-column:1/-1;color:var(--dim);font-size:12px}
+  #lpFeed>p{grid-column:1/-1}
+  .lp-ch{display:flex;align-items:center;gap:12px}.lp-ch .mk svg{width:44px;height:44px;display:block}.lp-ch .nm{font-weight:800;font-size:18px}.lp-ch .pr{color:var(--dim);font-size:12.5px}
+  .lp-chp{margin-inline-start:auto;text-align:end}.lp-chp b{display:block;font:800 22px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.lp-chp small{color:var(--dim)}
+  .lp-trade{max-width:460px}.lp-trade .bs-tabs{margin-bottom:8px}
+  .lp-fact{display:flex;gap:8px;align-items:center;color:var(--txt)}.lp-fact svg{flex:none;color:var(--accent2)}.lp-fact.caution svg{color:var(--warn)}
+  .lp-cgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;margin-top:10px}
+  @media (max-width:900px){.lp-cgrid{grid-template-columns:minmax(0,1fr)}}
+  .lp-cside{position:sticky;top:76px}.lp-cside .lp-trade{max-width:none}
+  #lpCoinCard{padding:16px!important}#lpCoinCard>#lpCoin>*{margin-left:0!important;margin-right:0!important}
   /* the stats under the chart: a quiet list, not a grid of boxes (Launchy's About card) */
   #marketCard .stats{background:none;border:0;gap:12px 18px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}
   #marketCard .stats>*{background:none!important;border:0!important;padding:0!important}
@@ -673,26 +720,55 @@
 
   <!-- CROSS-CHAIN ORDER BOOK (otc contract, doc/dex-bridge.md) -->
   <!-- THE LAUNCHPAD (doc/launchpad.md): the feed, the selected coin, and the three-step create -->
+  <!-- THE LAUNCHPAD (#226 / #232 — held to Launchy's standard, the operator's reference): the coins as a grid of cards
+       (mark, market cap in dollars, how far to graduation), sortable; a coin page with the trade panel's toggle and
+       amount box; and "Launch a coin" as numbered steps beside a live preview of the coin and its starting market cap,
+       with the whole cost said before anything is signed. -->
   <div class="card hidden" id="lpFeedCard">
     <h2 data-i18n="dex.lpFeedTitle">Launches</h2>
-    <p class="small dim" data-i18n="dex.lpFeedHint">Every order in a coin's opening batch, and then in each block, gets one price — no sniping, no front-running. No platform or creator fee: 1 % of each trade is sealed or burned. A coin that sells 80 % of its supply graduates into a pool whose liquidity nobody can pull.</p>
-    <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
+    <div class="lp-bar">
+      <div class="ie-span lp-sort" id="lpSort" role="group">
+        <button type="button" data-sort="trend" aria-pressed="true" data-i18n="dex.lpSortTrend">Trending</button><button type="button" data-sort="new" aria-pressed="false" data-i18n="dex.lpSortNew">Newest</button><button type="button" data-sort="mc" aria-pressed="false" data-i18n="dex.lpSortMc">Market cap</button>
+      </div>
+    </div>
     <div id="lpFeed" class="mt"></div>
+    <p class="small dim mt" data-i18n="dex.lpFeedHint">Every order in a coin's opening batch, and then in each block, gets one price — no sniping, no front-running. No platform or creator fee: 1 % of each trade is sealed or burned. A coin that sells 80 % of its supply graduates into a pool whose liquidity nobody can pull.</p>
+    <p class="apicue"><a href="/static/dex-api.html" data-i18n="dex.apiCue">Trade this from a bot or an AI agent — free API and MCP server →</a></p>
   </div>
   <div class="card hidden" id="lpCoinCard">
     <div id="lpCoin"></div>
   </div>
   <div class="card hidden" id="lpCreateCard">
     <h2 data-i18n="dex.lpCreateTitle">Launch a coin</h2>
-    <div id="lpForm">
-      <div class="row"><input id="lpName" maxlength="32" autocomplete="off" placeholder="Name" data-i18n-ph="dex.lpName" aria-label="Name">
-        <input id="lpSym" maxlength="10" autocomplete="off" placeholder="SYMBOL" data-i18n-ph="dex.lpSym" aria-label="Symbol" style="max-width:120px"></div>
-      <div class="row mt"><input id="lpSupply" inputmode="numeric" autocomplete="off" placeholder="Supply, e.g. 1000000000" data-i18n-ph="dex.lpSupply" aria-label="Supply">
-        <input id="lpUri" autocomplete="off" placeholder="Image: ipfs://… (optional)" data-i18n-ph="dex.lpUri" aria-label="Image"></div>
-      <div class="row mt"><label class="small dim" for="lpTarget" data-i18n="dex.lpTargetLbl">Graduates once it has raised (NADO)</label>
-        <input id="lpTarget" inputmode="numeric" value="2000" autocomplete="off" style="max-width:140px" aria-label="Graduation target"></div>
-      <p class="small dim mt" data-i18n="dex.lpCreateHint">Three approvals: issue the coin with a fixed supply, pay the 10 NADO launch fee (sealed — nobody receives it), send the whole supply into its curve. You get no allocation and no fee: buy in the opening batch at the same price as everyone.</p>
-      <button class="btn mt" id="lpCreate" data-i18n="dex.lpCreateBtn">Start the launch</button>
+    <div class="lp-create">
+      <div class="lp-head"><div class="lp-title" data-i18n="dex.lpCreateTitle">Launch a coin</div><div class="lp-sub" data-i18n="dex.lpCreateSub">Name it, set its supply, review the cost, sign.</div></div>
+      <div id="lpForm" class="lp-grid">
+        <div class="lp-steps">
+          <section><div class="lp-n">01 <b data-i18n="dex.lpStepId">Identity</b></div>
+            <div class="row lp-idrow"><span class="lp-logo" id="lpLogo" aria-hidden="true"></span>
+              <input id="lpName" maxlength="32" autocomplete="off" placeholder="Name" data-i18n-ph="dex.lpName" aria-label="Name">
+              <input id="lpSym" maxlength="10" autocomplete="off" placeholder="SYMBOL" data-i18n-ph="dex.lpSym" aria-label="Symbol" style="max-width:130px"></div>
+            <input id="lpUri" class="mt" autocomplete="off" placeholder="Image: ipfs://… (optional)" data-i18n-ph="dex.lpUri" aria-label="Image">
+          </section>
+          <section><div class="lp-n">02 <b data-i18n="dex.lpStepMarket">Supply and market</b></div>
+            <label class="small dim" for="lpSupply" data-i18n="dex.lpSupplyLbl">Supply (coins)</label>
+            <div class="row lp-pick"><input id="lpSupply" inputmode="numeric" autocomplete="off" placeholder="Supply, e.g. 1000000000" data-i18n-ph="dex.lpSupply" aria-label="Supply">
+              <span class="lp-chips" data-for="lpSupply"><button type="button" data-v="100000000">100M</button><button type="button" data-v="1000000000">1B</button><button type="button" data-v="2000000000">2B</button></span></div>
+            <label class="small dim mt" for="lpTarget" data-i18n="dex.lpTargetLbl">Graduates once it has raised (NADO)</label>
+            <div class="row lp-pick"><input id="lpTarget" inputmode="numeric" value="2000" autocomplete="off" aria-label="Graduation target">
+              <span class="lp-chips" data-for="lpTarget"><button type="button" data-v="1000">1k</button><button type="button" data-v="2000">2k</button><button type="button" data-v="5000">5k</button><button type="button" data-v="20000">20k</button></span></div>
+          </section>
+          <section><div class="lp-n">03 <b data-i18n="dex.lpStepReview">Review</b></div>
+            <div class="sum lp-rev" id="lpReview"></div>
+            <button class="primary mt lp-go" id="lpCreate" data-i18n="dex.lpCreateBtn">Start the launch</button>
+            <p class="small dim mt" data-i18n="dex.lpCreateHint">Three approvals: issue the coin with a fixed supply, pay the 10 NADO launch fee (sealed — nobody receives it), send the whole supply into its curve. You get no allocation and no fee: buy in the opening batch at the same price as everyone.</p>
+          </section>
+        </div>
+        <aside class="lp-prev">
+          <div class="small dim" data-i18n="dex.lpPreview">Preview</div>
+          <div class="lp-pcard" id="lpPrev"></div>
+        </aside>
+      </div>
     </div>
     <div id="lpSteps" class="mt"></div>
   </div>
