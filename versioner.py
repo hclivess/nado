@@ -7,23 +7,42 @@ import subprocess
 _REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def update_version():
-    """Release stamp for /status + logs: the git TAG via `git describe` — e.g. 'v1.0.0-beta.1' on a tagged
-    release commit, 'v1.0.0-beta.1-45-g6f2a758' a few commits past the last tag (with '-dirty' if the tree
-    has uncommitted tracked changes), or the short commit hash when the repo has no tags. Falls back to the
-    raw main ref (a .git dir but no git binary), then False (no git at all — read_version() maps that to 'na')."""
+def _network():
+    """The chain this checkout runs, read from protocol.py's CHAIN_ID (as text: importing protocol here would pull in the
+    whole node). A reroll changes it, so the version follows the network without anyone editing a label."""
+    import re
     try:
-        out = subprocess.check_output(
-            ["git", "describe", "--tags", "--always", "--dirty"],
-            cwd=_REPO_DIR, stderr=subprocess.DEVNULL, text=True, timeout=5,
-        ).strip()
+        m = re.search(r'^CHAIN_ID = "([A-Za-z0-9._-]+)"', open(os.path.join(_REPO_DIR, "protocol.py")).read(), re.M)
+        return m.group(1) if m else "nado"
+    except Exception:
+        return "nado"
+
+
+def update_version():
+    """The build stamp for /status, logs and the wallet: NETWORK + COMMIT DATE + COMMIT, e.g.
+    'betanet-10+2026-12-13+91465497' ('+dirty' when tracked files are edited).
+
+    NOT A RELEASE TAG ANY MORE (operator 2026-12-13: "the github release system no longer suits us and is confusing").
+    Every node updates itself from main, continuously; the last tag (v1.0.0-beta.4, August) made every build since read
+    'v1.0.0-beta.4-1655-g…' on a betanet-10 network — a stale label on every node (CLAUDE.md: never hard-code a label
+    that changes). The network name comes from the chain, the date and hash from the commit.
+    INVARIANT: only the characters peers accept for a status `version` (ops/peer_ops._STATUS_SHAPES: [A-Za-z0-9._+-],
+    up to 64) — a node not yet updated refuses any other shape, so '+' separates the parts and the wallet shows ' · '.
+    Falls back to the raw main ref (a .git dir but no git binary), then False (no git at all — read_version() maps that
+    to 'na')."""
+    net = _network()
+    try:
+        out = subprocess.check_output(["git", "log", "-1", "--format=%cs+%h", "--abbrev=8"],
+                                      cwd=_REPO_DIR, stderr=subprocess.DEVNULL, text=True, timeout=5).strip()
         if out:
-            return out
+            dirty = subprocess.call(["git", "diff", "--quiet", "HEAD"], cwd=_REPO_DIR,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5) == 1
+            return f"{net}+{out}" + ("+dirty" if dirty else "")
     except Exception:
         pass
     try:
         with open(f"{_REPO_DIR}/.git/refs/heads/main") as version_file:
-            return version_file.read().strip()
+            return f"{net}+{version_file.read().strip()[:8]}"
     except Exception:
         return False
 

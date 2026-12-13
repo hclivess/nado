@@ -1123,7 +1123,10 @@ Keys are post-quantum **ML-DSA-44 (FIPS 204)**; what is stored is the 32-byte se
 - **Previous-network snapshot** — [`doc/previous-network-snapshot.md`](doc/previous-network-snapshot.md):
   the prior NADO network's final account balances (1,583 holders), exported from its ledger index — the
   dev-fund premine excluded, in keeping with the no-premine relaunch.
-- **Release notes** — [`RELEASE_NOTES.md`](RELEASE_NOTES.md).
+- **How updates ship** — continuously: every node fast-forwards itself from `main` (no GitHub releases since
+  v1.0.0-beta.4; a node's version reads `<network>+<commit date>+<commit>`, e.g. `betanet-10+2026-12-13+91465497`). What
+  changed is in the closed issues and the commit log; notes per network in [`RELEASE_NOTES.md`](RELEASE_NOTES.md); the old
+  GitHub release notes (June–August 2026) are kept in [`doc/release-notes-archive.md`](doc/release-notes-archive.md).
 - Project site: <https://nadochain.com> — shared block production explained live at <https://nadochain.com/production> (design: [doc/leaderless-assembly.md](doc/leaderless-assembly.md))
 
 `protocol.py` and the `ops/` modules are the source of truth; where an older companion doc disagrees,

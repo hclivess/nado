@@ -11300,11 +11300,12 @@ function _nodeType(st) {
 }
 
 function _verShort(st) {
-  // prefer the trailing "-g<commit>" or the short running_commit; keep it compact
-  const v = String(st.version || "");
-  const m = v.match(/(alpha[.\-][\w.]+)/i);
-  const tag = m ? m[1] : (st.running_commit ? st.running_commit.slice(0, 10) : "?");
-  return tag;
+  // "betanet-10+2026-12-13+91465497" (versioner.py — network, commit date, commit; no release tags since 2026-12-13)
+  // reads as the date and commit; an older node's tag-based string as its commit
+  const v = String(st.version || ""), p = v.split("+");
+  if (p.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(p[1])) return p[1] + " · " + p[2] + (p[3] ? " · " + p[3] : "");
+  const g = v.match(/-g([0-9a-f]{7,})/);
+  return g ? g[1].slice(0, 8) : (st.running_commit ? st.running_commit.slice(0, 8) : "?");
 }
 async function renderNodes() {
   const box = $("nodesTable"), sub = $("nodesSub");
