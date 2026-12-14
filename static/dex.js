@@ -1427,13 +1427,12 @@ function renderXMarket() {
   const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel && dapp.me && (x.maker === dapp.me || x.taker === dapp.me)).length;
   setFigs([[LT("st24Vol", "24h volume"), usdOrNado(vol24(XKEY(xsel)))], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : "—"],
            [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]]);
+  // THE STATS ADD TO THE HEADER, NEVER REPEAT IT (#234): 24h volume, spread and open orders are the header's figures (setFigs)
   $("mktStats").innerHTML = [
     [LT("stBestBid", "Best bid"), b.bb ? fmtPrice(b.bb) + " NADO" : "—"],
     [LT("stBestAsk", "Best ask"), b.ba ? fmtPrice(b.ba) + " NADO" : "—"],
-    [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : "—"],
     [LT("st24Hi", "24h high"), st24 && b.mid ? fmtShort(st24.hi) : "—"],
     [LT("st24Lo", "24h low"), st24 && b.mid ? fmtShort(st24.lo) : "—"],
-    [LT("st24Vol", "24h volume"), vol24(XKEY(xsel)) ? fmtShort(vol24(XKEY(xsel))) + " NADO" : "—"],
     [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)))],
     [LT("stBuyOrders", "Buy orders"), String(b.bids.length)],
     [LT("stSellOrders", "Sell orders"), String(b.asks.length)],
@@ -2879,6 +2878,7 @@ function renderMarket() {
   const vol24n = ix ? Number(unitsNado(ix.h24.volume)) : vol24(String(p.id));
   setFigs([["FDV", live && tokSupply(p.asset) ? usdOrNado(px * tokSupply(p.asset)) : "—"], [LT("st24Vol", "24h volume"), usdOrNado(vol24n)],
            [LT("stPoolVal", "Pool value"), usdOrNado(Number(tvlNado))]]);
+  // the header's figures (FDV, 24h volume, pool value) are not repeated here (#234)
   $("mktStats").innerHTML = [
     [esc(LT("stBuys", "1 {s} buys", { s: "NADO" })), live ? fmtShort(price) + " " + esc(sym) : "—"],
     [esc(LT("stBuys", "1 {s} buys", { s: sym })), live ? fmtShort(1 / price) + " NADO" : "—"],
@@ -2886,12 +2886,9 @@ function renderMarket() {
     [esc(LT("st24Lo", "24h low")), st24 ? fmtShort(st24.lo) : "—"],
     [esc(LT("stInPool", "{s} in pool", { s: "NADO" })), group(fromUnits(p.rn))],
     [esc(LT("stInPool", "{s} in pool", { s: sym })), fmtShort(Number(tokFromUnits(p.rt, p.asset)))],
-    [esc(LT("st24Vol", "24h volume")), ix ? fmtShort(unitsNado(ix.h24.volume)) + " NADO" : vol24(String(p.id)) ? "≈ " + fmtShort(vol24(String(p.id))) + " NADO" : "—"],
     [esc(LT("st24Trades", "24h trades")), ix ? `<span class="up">${ix.h24.buys}</span> / <span class="dn">${ix.h24.sells}</span>` : String(trades24(String(p.id)))],
     [esc(LT("mtMakers", "Makers")) + " 24h", ix ? String(ix.makers) : "—"],
-    ["FDV", live && tokSupply(p.asset) ? fmtShort(px * tokSupply(p.asset)) + " NADO" : "—"],
     [esc(LT("pairAge", "Pair age")), ix && ix.created ? fmtAge(ix.created) : "—"],
-    [esc(LT("stPoolVal", "Pool value")), "≈ " + tvlNado + " NADO"],
     [esc(LT("stLpShares", "LP shares")), p.sup.toString()],
     [esc(LT("stFee", "Swap fee")), "0.30%"],
   ].map(([l, v]) => `<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");

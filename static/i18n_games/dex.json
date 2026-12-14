@@ -708,7 +708,8 @@
   "dex.mtTakes": "Takes {k} {k|one:order|other:orders} from the book: {n} NADO for {f} {c}.",
   "dex.mtOneByOne": "Each is its own swap, taken one after another.",
   "dex.mtRest": "Then post the other {r} NADO as your order.",
-  "dex.mtWhole": "Orders are taken whole. The best one at this price is {n} NADO for {f} {c}."
+  "dex.mtWhole": "Orders are taken whole. The best one at this price is {n} NADO for {f} {c}.",
+  "dex.hLang": "Language"
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1419,7 +1420,8 @@
   "dex.mtTakes": "Vezme {k} {k|one:objednávku|few:objednávky|many:objednávky|other:objednávek} z knihy: {n} NADO za {f} {c}.",
   "dex.mtOneByOne": "Každá je samostatná výměna, berou se jedna po druhé.",
   "dex.mtRest": "Zbylých {r} NADO pak zadejte jako svou objednávku.",
-  "dex.mtWhole": "Objednávky se berou celé. Nejlepší za tuto cenu je {n} NADO za {f} {c}."
+  "dex.mtWhole": "Objednávky se berou celé. Nejlepší za tuto cenu je {n} NADO za {f} {c}.",
+  "dex.hLang": "Jazyk"
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2130,7 +2132,8 @@
   "dex.mtTakes": "Toma {k} {k|one:orden|other:órdenes} del libro: {n} NADO por {f} {c}.",
   "dex.mtOneByOne": "Cada una es su propio intercambio, tomadas una tras otra.",
   "dex.mtRest": "Después publica los otros {r} NADO como tu orden.",
-  "dex.mtWhole": "Las órdenes se toman completas. La mejor a este precio es {n} NADO por {f} {c}."
+  "dex.mtWhole": "Las órdenes se toman completas. La mejor a este precio es {n} NADO por {f} {c}.",
+  "dex.hLang": "Idioma"
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2841,7 +2844,8 @@
   "dex.mtTakes": "Toma {k} {k|one:ordem|other:ordens} do livro: {n} NADO por {f} {c}.",
   "dex.mtOneByOne": "Cada uma é uma troca própria, tomadas uma após a outra.",
   "dex.mtRest": "Depois publique os outros {r} NADO como sua ordem.",
-  "dex.mtWhole": "As ordens são tomadas inteiras. A melhor a este preço é {n} NADO por {f} {c}."
+  "dex.mtWhole": "As ordens são tomadas inteiras. A melhor a este preço é {n} NADO por {f} {c}.",
+  "dex.hLang": "Idioma"
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3552,7 +3556,8 @@
   "dex.mtTakes": "Prend {k} {k|one:ordre|other:ordres} du carnet : {n} NADO pour {f} {c}.",
   "dex.mtOneByOne": "Chacun est un échange distinct, pris l’un après l’autre.",
   "dex.mtRest": "Publiez ensuite les {r} NADO restants comme votre ordre.",
-  "dex.mtWhole": "Les ordres se prennent en entier. Le meilleur à ce prix est {n} NADO pour {f} {c}."
+  "dex.mtWhole": "Les ordres se prennent en entier. Le meilleur à ce prix est {n} NADO pour {f} {c}.",
+  "dex.hLang": "Langue"
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4263,7 +4268,8 @@
   "dex.mtTakes": "Nimmt {k} {k|one:Order|other:Orders} aus dem Orderbuch: {n} NADO für {f} {c}.",
   "dex.mtOneByOne": "Jede ist ein eigener Tausch, einer nach dem anderen.",
   "dex.mtRest": "Die übrigen {r} NADO dann als eigene Order einstellen.",
-  "dex.mtWhole": "Orders werden ganz genommen. Die beste zu diesem Preis: {n} NADO für {f} {c}."
+  "dex.mtWhole": "Orders werden ganz genommen. Die beste zu diesem Preis: {n} NADO für {f} {c}.",
+  "dex.hLang": "Sprache"
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -4974,7 +4980,8 @@
   "dex.mtTakes": "Prende {k} {k|one:ordine|other:ordini} dal book: {n} NADO per {f} {c}.",
   "dex.mtOneByOne": "Ognuno è uno scambio a sé, preso uno dopo l’altro.",
   "dex.mtRest": "Poi pubblica gli altri {r} NADO come tuo ordine.",
-  "dex.mtWhole": "Gli ordini si prendono interi. Il migliore a questo prezzo è {n} NADO per {f} {c}."
+  "dex.mtWhole": "Gli ordini si prendono interi. Il migliore a questo prezzo è {n} NADO per {f} {c}.",
+  "dex.hLang": "Lingua"
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5685,7 +5692,8 @@
   "dex.mtTakes": "Берёт {k} {k|one:ордер|few:ордера|many:ордеров|other:ордера} из стакана: {n} NADO за {f} {c}.",
   "dex.mtOneByOne": "Каждый — отдельный обмен, по очереди.",
   "dex.mtRest": "Затем выставьте остальные {r} NADO своим ордером.",
-  "dex.mtWhole": "Ордера берутся целиком. Лучший по этой цене — {n} NADO за {f} {c}."
+  "dex.mtWhole": "Ордера берутся целиком. Лучший по этой цене — {n} NADO за {f} {c}.",
+  "dex.hLang": "Язык"
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6396,7 +6404,8 @@
   "dex.mtTakes": "从订单簿吃入 {k} 个订单：{n} NADO 换 {f} {c}。",
   "dex.mtOneByOne": "每个订单是单独的兑换，依次完成。",
   "dex.mtRest": "然后将剩余的 {r} NADO 挂为你的订单。",
-  "dex.mtWhole": "订单需整笔成交。此价格下最优的是 {n} NADO 换 {f} {c}。"
+  "dex.mtWhole": "订单需整笔成交。此价格下最优的是 {n} NADO 换 {f} {c}。",
+  "dex.hLang": "语言"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7107,7 +7116,8 @@
   "dex.mtTakes": "板から {k} 件の注文を約定：{n} NADO を {f} {c} で。",
   "dex.mtOneByOne": "それぞれ別のスワップとして、順番に約定します。",
   "dex.mtRest": "残りの {r} NADO は自分の注文として出してください。",
-  "dex.mtWhole": "注文は全量で約定します。この価格で最良の注文は {n} NADO / {f} {c} です。"
+  "dex.mtWhole": "注文は全量で約定します。この価格で最良の注文は {n} NADO / {f} {c} です。",
+  "dex.hLang": "言語"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -7818,7 +7828,8 @@
   "dex.mtTakes": "호가창에서 주문 {k}건 체결: {n} NADO를 {f} {c}에.",
   "dex.mtOneByOne": "각각 별도의 스왑으로 하나씩 차례로 체결됩니다.",
   "dex.mtRest": "남은 {r} NADO는 내 주문으로 올리세요.",
-  "dex.mtWhole": "주문은 전량 체결됩니다. 이 가격의 최우선 주문은 {n} NADO / {f} {c}입니다."
+  "dex.mtWhole": "주문은 전량 체결됩니다. 이 가격의 최우선 주문은 {n} NADO / {f} {c}입니다.",
+  "dex.hLang": "언어"
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8529,7 +8540,8 @@
   "dex.mtTakes": "يأخذ {k} {k|zero:أوامر|one:أمرًا|two:أمرين|few:أوامر|many:أمرًا|other:أمر} من الدفتر: {n} NADO مقابل {f} {c}.",
   "dex.mtOneByOne": "كل أمر مبادلة مستقلة، تُنفَّذ واحدة تلو الأخرى.",
   "dex.mtRest": "ثم انشر الـ {r} NADO المتبقية كأمرك.",
-  "dex.mtWhole": "تُؤخذ الأوامر كاملة. أفضل أمر بهذا السعر هو {n} NADO مقابل {f} {c}."
+  "dex.mtWhole": "تُؤخذ الأوامر كاملة. أفضل أمر بهذا السعر هو {n} NADO مقابل {f} {c}.",
+  "dex.hLang": "اللغة"
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9240,7 +9252,8 @@
   "dex.mtTakes": "बुक से {k} {k|one:ऑर्डर|other:ऑर्डर} लेता है: {n} NADO, {f} {c} में।",
   "dex.mtOneByOne": "हर ऑर्डर अलग स्वैप है, एक के बाद एक।",
   "dex.mtRest": "फिर बाक़ी {r} NADO अपने ऑर्डर के रूप में पोस्ट करें।",
-  "dex.mtWhole": "ऑर्डर पूरे लिए जाते हैं। इस कीमत पर सबसे अच्छा {n} NADO, {f} {c} में है।"
+  "dex.mtWhole": "ऑर्डर पूरे लिए जाते हैं। इस कीमत पर सबसे अच्छा {n} NADO, {f} {c} में है।",
+  "dex.hLang": "भाषा"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -9951,7 +9964,8 @@
   "dex.mtTakes": "Defterden {k} emir alır: {f} {c} karşılığında {n} NADO.",
   "dex.mtOneByOne": "Her biri ayrı bir takas, sırayla alınır.",
   "dex.mtRest": "Sonra kalan {r} NADO'yu kendi emriniz olarak verin.",
-  "dex.mtWhole": "Emirler bütün olarak alınır. Bu fiyattaki en iyisi {f} {c} karşılığında {n} NADO."
+  "dex.mtWhole": "Emirler bütün olarak alınır. Bu fiyattaki en iyisi {f} {c} karşılığında {n} NADO.",
+  "dex.hLang": "Dil"
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -10662,7 +10676,8 @@
   "dex.mtTakes": "Mengambil {k} order dari buku: {n} NADO seharga {f} {c}.",
   "dex.mtOneByOne": "Masing-masing swap tersendiri, diambil satu per satu.",
   "dex.mtRest": "Lalu pasang {r} NADO sisanya sebagai order Anda.",
-  "dex.mtWhole": "Order diambil utuh. Yang terbaik di harga ini: {n} NADO seharga {f} {c}."
+  "dex.mtWhole": "Order diambil utuh. Yang terbaik di harga ini: {n} NADO seharga {f} {c}.",
+  "dex.hLang": "Bahasa"
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -11373,7 +11388,8 @@
   "dex.mtTakes": "Khớp {k} lệnh trong sổ: {n} NADO lấy {f} {c}.",
   "dex.mtOneByOne": "Mỗi lệnh là một giao dịch hoán đổi riêng, lần lượt từng lệnh.",
   "dex.mtRest": "Sau đó đặt {r} NADO còn lại thành lệnh của bạn.",
-  "dex.mtWhole": "Lệnh được khớp nguyên. Lệnh tốt nhất ở giá này là {n} NADO lấy {f} {c}."
+  "dex.mtWhole": "Lệnh được khớp nguyên. Lệnh tốt nhất ở giá này là {n} NADO lấy {f} {c}.",
+  "dex.hLang": "Ngôn ngữ"
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12084,6 +12100,7 @@
   "dex.mtTakes": "Bierze {k} {k|one:zlecenie|few:zlecenia|many:zleceń|other:zlecenia} z arkusza: {n} NADO za {f} {c}.",
   "dex.mtOneByOne": "Każde to osobna wymiana, brane jedno po drugim.",
   "dex.mtRest": "Pozostałe {r} NADO wystaw potem jako swoje zlecenie.",
-  "dex.mtWhole": "Zlecenia bierze się w całości. Najlepsze w tej cenie to {n} NADO za {f} {c}."
+  "dex.mtWhole": "Zlecenia bierze się w całości. Najlepsze w tej cenie to {n} NADO za {f} {c}.",
+  "dex.hLang": "Język"
  }
 }

@@ -517,7 +517,7 @@
   .wrap{padding-top:10px}
   @media (min-width:1000px){ .wrap{max-width:1240px} }
   .mono,.wrap input,.wrap textarea,.mt-table td,.poolrow .num,.poolrow .chgc,.mkt .price{font-family:var(--sans)!important;font-variant-numeric:tabular-nums}
-  /* the header: logo · nav · search · ··· · Connect · language */
+  /* the header: logo · nav · search · ··· (API, apps, language) · Connect */
   header{flex-wrap:wrap;gap:6px 14px;padding:6px 0 14px;margin-bottom:6px}
   header h1{font-size:18px;margin-inline-end:10px}
   #dexNav .modebar{display:flex;gap:2px;margin:0;flex-wrap:nowrap}
@@ -533,6 +533,8 @@
   .hd-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:50;background:var(--elev2);border:1px solid var(--border);border-radius:14px;padding:6px;min-width:190px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
   .hd-menu .hub{display:block;margin:0;border:0;background:none;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--txt)}
   .hd-menu .hub:hover{background:var(--elev);color:var(--accent2)}
+  .hd-lang{display:block;padding:8px 12px 6px;border-top:1px solid var(--border);margin-top:4px;font-size:12.5px;color:var(--dim)}
+  .hd-lang .langsel.mounted{max-width:none;margin-top:6px;font-size:14px}
   @media (max-width:760px){
     #dexNav{order:5;flex:1 1 100%;overflow-x:auto;margin:0 -4px}
     .hd-search{display:none}
@@ -633,7 +635,7 @@
   .tp-mode{align-items:center}
   .tp-mode .tp-share{margin-inline-start:auto;padding:7px 12px!important;font:600 13px/1 var(--sans)!important;border-radius:999px;background:none!important;border:1px solid var(--border)!important;color:var(--dim)!important;flex:none!important}
   .tp-mode .tp-share:hover{color:var(--txt)!important}
-  /* the phone: one header row (logo · ··· · Connect · language), the nav under it */
+  /* the phone: one header row (logo · ··· · Connect), the nav under it */
   @media (max-width:520px){
     header{gap:6px 8px}
     header h1{font-size:15px}
@@ -692,10 +694,14 @@
   .hd-search{width:220px;height:36px;padding:0 12px;background:var(--elev);border-color:var(--border)}
   .wrap .hd-search input{font-size:13.5px;padding:0}
   .hd-more summary{width:34px;height:34px}
+  /* the phone's ··· sits beside the logo, at the left: its menu opens rightward, or it opens off the screen (#234) */
+  @media (max-width:520px){ .hd-menu{inset-inline-end:auto;inset-inline-start:0} }
   header #hdrWallet{height:36px;padding:0 14px!important;font:500 13.5px/36px var(--sans)!important;border-radius:999px;margin-left:6px;white-space:nowrap;flex:none}
   header #hdrWallet:not(.in){background:var(--accent)!important;border:0!important;color:#02221d!important}
   header #hdrWallet.in{background:var(--elev)!important;border:1px solid var(--border)!important;color:var(--txt)!important}
   header #hdrWallet.in .bal{color:var(--dim)}
+  /* Connect at the right edge of a phone's row: the language box used to fill that gap (#234) */
+  @media (max-width:520px){ header #hdrWallet{margin-left:auto!important} }
   header .langsel{height:36px;padding:0 26px 0 12px!important;font:500 13.5px/1 var(--sans)!important;background-color:var(--elev)!important;border:1px solid var(--border)!important;border-radius:999px!important}
   @media (max-width:1180px){ header #hdrWallet .bal{display:none} .hd-search{width:170px} }
   @media (max-width:760px){ header{flex-wrap:wrap} }
@@ -875,6 +881,9 @@
       <div class="hd-menu">
         <a class="hub apihub" href="/static/dex-api.html" data-i18n="dex.apiHdr">API · MCP</a>
         <a class="hub" href="https://nadochain.com/apps" data-i18n="dex.hAllApps">All apps</a>
+        <!-- LANGUAGE IS A SETTING, NOT HEADER CHROME (#234: the "English ▾" box was the widest thing in a phone's top bar).
+             The page opens in the browser's language already; i18n.js mounts its one picker here, as in Uniswap's menu. -->
+        <label class="hd-lang"><span data-i18n="dex.hLang">Language</span><div id="langMount"></div></label>
       </div></details>
   </header>
 

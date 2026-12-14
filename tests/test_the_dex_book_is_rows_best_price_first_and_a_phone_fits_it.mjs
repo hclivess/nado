@@ -7,7 +7,8 @@
  * notice sat inside the chart card. This pins:
  *   - the open book is one row per order: price, NADO, coin, time left, one button; each side best price first;
  *   - every row has its button with no wallet open (taking one starts at the wallet), the prose is the row's details;
- *   - the phone header, stats, trades table and the notice's place, as the CSS/markup that fixed them.
+ *   - the phone header, stats, trades table and the notice's place, as the CSS/markup that fixed them;
+ *   - language as a setting in the ··· menu, and stats that never repeat the header's three figures.
  * Run: node tests/test_the_dex_book_is_rows_best_price_first_and_a_phone_fits_it.mjs
  */
 import { readFileSync } from "node:fs";
@@ -56,6 +57,18 @@ ok(!/id="xReq"/.test(mkt) && /id="btnOtcPost"[\s\S]*?id="xReq"/.test(post), "the
 
 ok(/\.bs-head\{background:var\(--bg\)!important;border-top:1px solid var\(--border\)/.test(html),
   "the phone's Buy / Sell bar is solid with a hairline, not buttons floating over the page");
+
+// 3. a light top bar, and stats that add to the header rather than repeat it (#234)
+const menu = html.slice(html.indexOf('<div class="hd-menu">'), html.indexOf("</details>", html.indexOf('<div class="hd-menu">')));
+ok(/id="langMount"/.test(menu), "the language picker is a setting in the ··· menu, not a box in the top bar");
+ok(/@media \(max-width:520px\)\{ \.hd-menu\{inset-inline-end:auto;inset-inline-start:0\} \}/.test(html), "a phone's ··· menu opens rightward, onto the screen");
+ok(/@media \(max-width:520px\)\{ header #hdrWallet\{margin-left:auto!important\} \}/.test(html), "a phone's Connect sits at the right edge of the row");
+const figsOf = (fn) => { const b = js.slice(js.indexOf(fn)); const f = b.slice(b.indexOf("setFigs(["), b.indexOf('$("mktStats").innerHTML')); const st = b.slice(b.indexOf('$("mktStats").innerHTML'), b.indexOf('.join("")', b.indexOf('$("mktStats").innerHTML')));
+  const keys = (t) => [...t.matchAll(/LT\("(\w+)"|\["(FDV)"/g)].map((m) => m[1] || m[2]); return { figs: keys(f), stats: keys(st) }; };
+for (const [name, fn] of [["cross-chain", "const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel"], ["pool", "const tvlNado = live"]]) {
+  const { figs, stats } = figsOf(fn), rep = figs.filter((k) => stats.includes(k));
+  ok(figs.length === 3 && stats.length >= 6 && !rep.length, `${name}: no stat repeats a header figure (header ${figs}; repeated ${rep})`);
+}
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
