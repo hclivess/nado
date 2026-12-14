@@ -11,7 +11,8 @@
 // bundle finished loading, which aborted the whole module (so sign-in return handling never ran). Binding it
 // eagerly removes that entire class of races. (Node's ESM loader rejects a version query on the specifier, and
 // merkle.js / messaging.js / the crosscheck tests already import this bundle by its bare path — so we match.)
-import { blake2b, ml_dsa44, bytesToHex, hexToBytes } from "./vendor/nado-crypto.js";
+import { blake2b, shake256, ml_dsa44, ml_dsa65, ml_dsa87, slh_dsa_sha2_128s, slh_dsa_sha2_128f, bytesToHex, hexToBytes }
+  from "./vendor/nado-crypto.js";
 
 // Kept as an awaited no-op so every existing call site (nadodapp.init, the .mjs tests, interface.js) is
 // unchanged — the primitives are already bound by the static import above.
@@ -84,8 +85,12 @@ export const ADDR_LEN = ADDR_PREFIX.length + ADDR_BODY + ADDR_CK * 2;    // 50
 export const ADDR_RE = new RegExp("^" + ADDR_PREFIX + "[0-9a-f]{" + (ADDR_BODY + ADDR_CK * 2) + "}$");
 export const isAddress = (a) => typeof a === "string" && ADDR_RE.test(a);
 export function addressBodyV2(pubHex) { return blake2bHash([DOMAIN_ADDRESS_V2, String(pubHex).toLowerCase()], ADDR_BODY / 2); }
-export function makeAddress(pubHex) {
-  const body = ADDR_PREFIX + addressBodyV2(pubHex);
+// `alg`: absent / "mldsa44" = the address exactly as before; any other scheme's address commits to it,
+// [domain, alg, key] — ops/address_ops.address_body_v2 and interface.js makeAddress, byte for byte.
+export function makeAddress(pubHex, alg = SIG_ML44) {
+  const pk = String(pubHex).toLowerCase();
+  const body = ADDR_PREFIX + (alg && alg !== SIG_ML44
+    ? blake2bHash([DOMAIN_ADDRESS_V2, alg, pk], ADDR_BODY / 2) : addressBodyV2(pk));
   return body + blake2bHash(body, ADDR_CK);
 }
 // the FORMAT-1 name of a key, for recognising a format-1 account in the legacy-claim flow — never authorisation
@@ -98,24 +103,55 @@ function reqSeed(seedHex) {
     throw new Error("seed must be exactly 32 bytes (64 hex chars)");
   return seedHex.toLowerCase();
 }
-export function keyFromSeed(seedHex) {
-  const { publicKey } = ml_dsa44.keygen(hexToBytes(reqSeed(seedHex)));
-  const pubHex = bytesToHex(publicKey);
-  return { privateKey: seedHex, publicKey: pubHex, address: makeAddress(pubHex) };
+// ---- every signature scheme (CLAUDE.md rule 12: every transaction type supports every scheme) -------------------
+// A key of any scheme is ONE 32-byte seed, expanded exactly as native/pqsig/src/lib.rs and the wallet's
+// schemeKeygenInput do: ML-DSA takes the seed as FIPS 204's xi; SLH-DSA takes 48 bytes of
+// SHAKE256(domain tag || seed). Before 2026-12-14 this file signed ML-DSA-44 only, so a bot handed the seed of a
+// 128f account silently traded as some OTHER (ML-DSA-44) address — tests/test_every_sdk_signer_speaks_every_scheme.mjs.
+export const SIG_ML44 = "mldsa44";
+export const SCHEMES = ["mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f"];
+const LIBS = { mldsa44: ml_dsa44, mldsa65: ml_dsa65, mldsa87: ml_dsa87, slhdsa128s: slh_dsa_sha2_128s, slhdsa128f: slh_dsa_sha2_128f };
+const SLH_DST = { slhdsa128s: "NADO/sig/slh-dsa-sha2-128s/keygen", slhdsa128f: "NADO/sig/slh-dsa-sha2-128f/keygen" };
+// protocol.SIG_SCHEME_SIZES[alg][2] — a PAYING tx's fee floor is MIN_TX_FEE x this (the test pins both to protocol.py)
+export const SIG_FEE_UNITS = { mldsa44: 1, mldsa65: 2, mldsa87: 2, slhdsa128s: 3, slhdsa128f: 7 };
+export const MIN_TX_FEE = 1000;
+function lib(alg) { const l = LIBS[alg || SIG_ML44]; if (!l) throw new Error("unknown signature scheme " + alg); return l; }
+function keygenInput(alg, seed) {
+  if (!SLH_DST[alg]) return seed;
+  const dst = _enc.encode(SLH_DST[alg]), buf = new Uint8Array(dst.length + seed.length);
+  buf.set(dst); buf.set(seed, dst.length);
+  return shake256(buf, { dkLen: 48 });
 }
-export function genKey() { return keyFromSeed(bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(32)))); }
+// noble's SLH-DSA keygen ZEROES the buffer it is given: keygenInput builds a fresh one per call, never reuse it
+function schemeKeys(alg, seedHex) { return lib(alg).keygen(keygenInput(alg || SIG_ML44, hexToBytes(reqSeed(seedHex)))); }
+export function feeFor(alg, fee) { return fee ? Math.max(Number(fee), MIN_TX_FEE * (SIG_FEE_UNITS[alg || SIG_ML44] || 1)) : fee; }
+
+export function keyFromSeed(seedHex, alg = SIG_ML44) {
+  alg = alg || SIG_ML44;
+  const pubHex = bytesToHex(schemeKeys(alg, seedHex).publicKey);
+  return { privateKey: seedHex, publicKey: pubHex, address: makeAddress(pubHex, alg), ...(alg !== SIG_ML44 ? { alg } : {}) };
+}
+// a NEW key is SLH-DSA-128f unless a scheme is named (rule 12: new keys are 128f; a stored key keeps its scheme)
+export function genKey(alg = "slhdsa128f") { return keyFromSeed(bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(32))), alg); }
 
 // ---- transactions --------------------------------------------------------------------------------
 function createTxid(body) { const pre = {}; for (const k of Object.keys(body)) if (k !== "public_key") pre[k] = body[k]; return blake2bHash(pre); }
 
-export function finalizeTx(draft, privHex, fee) {
-  const body = { ...draft, fee };
+// `alg` is the key's scheme: any scheme but ML-DSA-44 is NAMED in the signed body (the node verifies by it) and its fee
+// meets that scheme's floor — exactly the wallet's finalizeTransaction.
+export function finalizeTx(draft, privHex, fee, alg = SIG_ML44) {
+  alg = alg || SIG_ML44;
+  const body = alg !== SIG_ML44 ? { ...draft, alg, fee: feeFor(alg, fee) } : { ...draft, fee };
   const txid = createTxid(body);
-  const { publicKey, secretKey } = ml_dsa44.keygen(hexToBytes(reqSeed(privHex)));
+  const L = lib(alg), { publicKey, secretKey } = schemeKeys(alg, privHex);
   const m = hexToBytes(txid);
-  // ML-DSA-44 signing is hedged (randomized) — a rare bad hedge yields a non-verifying sig; re-sign until ours verifies.
+  // signing is hedged (randomized) — a rare bad hedge yields a non-verifying sig; re-sign until ours verifies.
   let signature = null;
-  for (let i = 0; i < 8; i++) { const sig = ml_dsa44.sign(secretKey, m); if (ml_dsa44.verify(publicKey, m, sig)) { signature = bytesToHex(sig); break; } }
+  for (let i = 0; i < 8; i++) {
+    const sig = SLH_DST[alg] ? L.sign(secretKey, m, globalThis.crypto.getRandomValues(new Uint8Array(16))) : L.sign(secretKey, m);
+    let ok = false; try { ok = L.verify(publicKey, m, sig) === true; } catch (e) { ok = false; }
+    if (ok) { signature = bytesToHex(sig); break; }
+  }
   if (!signature) throw new Error("could not produce a verifying signature — retry");
   return { ...body, txid, signature };
 }
@@ -132,7 +168,7 @@ export function nowSeconds() { return Math.floor(Date.now() / 1000); }
 export function buildBlobTx(wallet, payload, targetBlock, fee, chainId) {
   const draft = { sender: wallet.address, recipient: "blob", amount: 0, timestamp: nowSeconds(), data: payload,
     nonce: randNonce(), public_key: wallet.publicKey, max_block: targetBlock, chain_id: chainId };
-  return finalizeTx(draft, wallet.privateKey, fee);
+  return finalizeTx(draft, wallet.privateKey, fee, wallet.alg);
 }
 
 export async function submitTx(relayBase, tx) {

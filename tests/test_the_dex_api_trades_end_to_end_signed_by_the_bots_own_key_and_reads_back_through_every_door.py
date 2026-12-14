@@ -47,7 +47,8 @@ async def main():
     (M, TK, B) = keys
     for k in keys:
         st.bridge[k["address"]] = 10 ** 14
-    T.check("NadoDex.keygen makes a fresh 64-hex seed and its address", all(re.fullmatch(r"[0-9a-f]{64}", k["seed"]) for k in keys)
+    T.check("NadoDex.keygen makes a fresh SLH-DSA-128f seed that names its scheme, and its address",
+            all(re.fullmatch(r"slhdsa128f:[0-9a-f]{64}", k["seed"]) and k["alg"] == "slhdsa128f" for k in keys)
             and len({k["address"] for k in keys}) == 3)
 
     # ---- the free reads describe themselves --------------------------------------------------------------------------

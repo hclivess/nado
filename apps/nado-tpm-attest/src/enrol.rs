@@ -166,11 +166,12 @@ const GIVE_UP: Duration = Duration::from_secs(60 * 90);
 pub fn run_auto(relay_arg: &str, vouch_override: Option<String>) -> Result<(), String> {
     crate::colour::enable();
     let relay = Relay::parse(relay_arg)?;
+    let _ = relay_height(&relay);   // the chain's address format, before the identity's address is derived (see run())
     // The signing identity and the identity being VOUCHED FOR are different things, and separating
     // them is what removes every prompt. Enrolment messages are signed by a key this machine owns;
     // the chip's certify then names whichever address the wallet asked for.
-    let (seed, own_address, path) = load_or_create_identity()?;
-    let keys = crate::tx::Keys::from_seed_hex(&seed)?;
+    let (keys, path) = load_or_create_identity()?;
+    let own_address = keys.address.clone();
     // SAY WHOSE IDENTITY THIS BINDS, ALWAYS, INCLUDING THE FALLBACK. An earlier build printed this
     // line only when an address had been found, so when a rename dropped the address out of the
     // filename the program said nothing at all and proceeded to enrol its own throwaway identity.
@@ -234,8 +235,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         relay_arg = pick_relay();
     }
     let relay = Relay::parse(&relay_arg)?;
-    let (seed, address) = read_keys(&keys_path)?;
-    let keys = tx::Keys::from_seed_hex(&seed)?;
+    // LEARN THE CHAIN'S ADDRESS FORMAT BEFORE DERIVING: read_keys compares the derived address with the keyfile's, and
+    // a --relay given on the command line skips pick_relay, which is otherwise what reads /status first.
+    let _ = relay_height(&relay);
+    let keys = read_keys(&keys_path)?;
+    let address = keys.address.clone();
     println!("  identity   {address}");
     println!("  relay      {}:{}", relay.host, relay.port);
     enrol_with(&relay, &keys, &address, &address)
@@ -430,28 +434,30 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     }
 }
 
-/// Accept EITHER a keyfile path or a bare private key. A wallet user has a private key; they do not
-/// necessarily have a file, and telling them to construct one is a step where this stops being usable.
-fn read_keys(arg: &str) -> Result<(String, String), String> {
+/// Accept EITHER a keyfile path or a bare seed (`<hex>` = ML-DSA-44, `<alg>:<hex>` = that scheme, the form the DEX
+/// SDK and the renewer print). A keyfile's own "alg" names its scheme (CLAUDE.md rule 12).
+///
+/// THE SCHEME IS READ, NEVER ASSUMED, AND A MISMATCH IS AN ERROR. Until 2026-12-14 this derived every seed as ML-DSA-44
+/// and, when that disagreed with the keyfile's address, quietly SWAPPED IN the derived one — so a node key of any other
+/// scheme enrolled an address nobody owned, with no message. An absent address is still derived (an older keyfile).
+pub(crate) fn read_keys(arg: &str) -> Result<tx::Keys, String> {
     let bare = arg.trim();
-    if bare.len() == 64 && bare.chars().all(|c| c.is_ascii_hexdigit()) {
-        let keys = crate::tx::Keys::from_seed_hex(&bare.to_ascii_lowercase())?;
-        return Ok((bare.to_ascii_lowercase(), keys.address));
+    let (alg, hex) = bare.split_once(':').filter(|(a, _)| tx::SCHEMES.contains(a)).unwrap_or(("mldsa44", bare));
+    if hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        return tx::Keys::from_seed_alg(&hex.to_ascii_lowercase(), Some(alg));
     }
     let path = bare.trim_matches('"');
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("{path} is not JSON: {e}"))?;
-    let seed = v.get("private_key").and_then(|x| x.as_str())
-        .ok_or("keyfile has no private_key")?.to_string();
-    // The address is DERIVED, so a keyfile that lacks it (or carries a stale one from an address
-    // format change) still works rather than failing with a confusing mismatch later.
-    let address = v.get("address").and_then(|x| x.as_str()).map(String::from)
-        .unwrap_or_else(|| crate::tx::make_address(""));
-    let derived = crate::tx::Keys::from_seed_hex(&seed)?.address;
-    if address != derived {
-        return Ok((seed, derived));
+    let seed = v.get("private_key").and_then(|x| x.as_str()).ok_or("keyfile has no private_key")?;
+    let keys = tx::Keys::from_seed_alg(seed, v.get("alg").and_then(|x| x.as_str()))?;
+    if let Some(a) = v.get("address").and_then(|x| x.as_str()) {
+        if a != keys.address {
+            return Err(format!("{path} names address {a}, but its key ({}) is {} — refusing to enrol a different \
+                                account than the file says", keys.alg, keys.address));
+        }
     }
-    Ok((seed, address))
+    Ok(keys)
 }
 
 /// The enrolment id is DERIVED from public content, so the relay computes it the same way we do. We
@@ -598,6 +604,9 @@ fn submit_built(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
     t.insert("fee".into(), json!(0));
     t.insert("chain_id".into(), json!(chain_id(relay)?));
     t.insert("public_key".into(), json!(keys.public_key));
+    // a key of any scheme but ML-DSA-44 NAMES it, inside the txid preimage, or its signature verifies under no address
+    // (CLAUDE.md rule 12). The fee stays 0: an enrolment message is fee-exempt in every scheme.
+    if keys.alg != "mldsa44" { t.insert("alg".into(), json!(keys.alg)); }
     let txid = tx::create_txid(&t);
     let signature = keys.sign_txid(&txid)?;
     t.insert("txid".into(), json!(txid));
@@ -946,7 +955,7 @@ fn identity_paths() -> Vec<std::path::PathBuf> {
 /// private key — a program that asks a user to paste their key teaches a habit that is otherwise the
 /// definition of a scam, and there is no reason to, because the key never needs to leave this machine
 /// and this machine can make its own.
-fn load_or_create_identity() -> Result<(String, String, std::path::PathBuf), String> {
+fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), String> {
     for path in identity_paths() {
         if !path.exists() {
             continue;
@@ -960,9 +969,10 @@ fn load_or_create_identity() -> Result<(String, String, std::path::PathBuf), Str
             Err(_) => continue,
         };
         if let Some(seed) = v.get("private_key").and_then(|x| x.as_str()) {
-            let keys = crate::tx::Keys::from_seed_hex(seed)?;
+            // an identity keeps the scheme it was made in ("alg"; absent = ML-DSA-44, every one made before 2026-12-14)
+            let keys = crate::tx::Keys::from_seed_alg(seed, v.get("alg").and_then(|x| x.as_str()))?;
             println!("  signing as {} (from {})", keys.address, path.display());
-            return Ok((seed.to_string(), keys.address, path));
+            return Ok((keys, path));
         }
     }
     // Nothing found: mint one. An attested identity starts from zero by design — the open lane exists
@@ -970,7 +980,8 @@ fn load_or_create_identity() -> Result<(String, String, std::path::PathBuf), Str
     let mut seed = [0u8; 32];
     crate::rand_bytes(&mut seed);
     let seed_hex = crate::tx::hex(&seed);
-    let keys = crate::tx::Keys::from_seed_hex(&seed_hex)?;
+    // a NEW identity is made in the scheme new wallets use (CLAUDE.md rule 12), and the file names it
+    let keys = crate::tx::Keys::from_seed_alg(&seed_hex, Some(crate::tx::NEW_SCHEME))?;
     let path = identity_paths()
         .into_iter()
         .next()
@@ -979,6 +990,7 @@ fn load_or_create_identity() -> Result<(String, String, std::path::PathBuf), Str
         "private_key": seed_hex,
         "public_key": keys.public_key,
         "address": keys.address,
+        "alg": keys.alg,
     });
     // A KEY THAT CANNOT BE SAVED MUST BE A HARD FAILURE, not a shrug. An ephemeral signing key changes
     // the account between runs, and the exchange requires the commitment to come from the same account
@@ -989,7 +1001,7 @@ fn load_or_create_identity() -> Result<(String, String, std::path::PathBuf), Str
                               account changes between runs and the exchange cannot complete. Copy the \
                               program somewhere writable and run it there."))?;
     println!("  signing as {} (new, saved to {})", keys.address, path.display());
-    Ok((seed_hex, keys.address, path))
+    Ok((keys, path))
 }
 
 /// Write a file only the owner can read. THE FILE IS THE IDENTITY — the 32-byte seed alone can spend

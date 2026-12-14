@@ -117,13 +117,13 @@ order or position again.
 mkdir -p nado-dex/vendor && cd nado-dex
 for f in nadodex.mjs nadodex-mcp.mjs nadotx.js blake2s.js vendor/nado-crypto.js; do
   curl -fsS --create-dirs -o "$f" "https://dex.nadochain.com/static/$f"; done
-node nadodex.mjs keygen        # {"seed": "…", "address": "…"}: fund the address, keep the seed secret
+node nadodex.mjs keygen        # {"seed": "slhdsa128f:…", "alg": "slhdsa128f", "address": "…"}: fund the address, keep the seed secret
 node nadodex.mjs markets       # reads need no key
 ```
 
 ```js
 import { NadoDex } from "./nadodex.mjs";
-const dex = new NadoDex({ key: process.env.DEX_BOT_SEED });     // relay defaults to https://get.nadochain.com
+const dex = new NadoDex({ key: process.env.DEX_BOT_SEED, alg: process.env.DEX_BOT_ALG });   // relay defaults to https://get.nadochain.com
 
 // exchange balance
 await dex.deposit("100");                                       // L1 -> exchange
@@ -170,7 +170,7 @@ example, `claude mcp add --transport http nado-dex https://dex.nadochain.com/exe
 
 ```bash
 claude mcp add nado-dex -- node /path/to/nado-dex/nadodex-mcp.mjs                            # reads only
-claude mcp add nado-dex -e DEX_BOT_SEED=<seed> -- node /path/to/nado-dex/nadodex-mcp.mjs     # + trading
+claude mcp add nado-dex -e DEX_BOT_SEED=<seed> -e DEX_BOT_ALG=<alg> -- node /path/to/nado-dex/nadodex-mcp.mjs     # + trading
 ```
 
 With a key it adds `dex_deposit`, `dex_withdraw`, `dex_claim_withdrawals`, `dex_swap`, `dex_claim_swap`,
@@ -182,7 +182,9 @@ With a key it adds `dex_deposit`, `dex_withdraw`, `dex_claim_withdrawals`, `dex_
 model's context, and `dex_settle` reads them from there.
 
 Environment: `DEX_RELAY` (default `https://get.nadochain.com`), `DEX_EXEC` (default = relay), `DEX_BOT_SEED`,
-`DEX_SECRETS`.
+`DEX_BOT_ALG`, `DEX_SECRETS`. Every signature scheme signs: `keygen` makes an SLH-DSA-128f key and prints its seed as
+`slhdsa128f:<hex>`, which names its own scheme. A bare 64-hex seed is ML-DSA-44 unless `DEX_BOT_ALG` names another
+(`mldsa65`, `mldsa87`, `slhdsa128s`, `slhdsa128f`).
 
 ## 7. Errors
 

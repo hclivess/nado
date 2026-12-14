@@ -603,6 +603,7 @@ version = "0.1.0"
 dependencies = [
  "blake2",
  "ml-dsa",
+ "nado_pqsig",
  "serde_json",
 ]
 

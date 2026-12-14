@@ -26,6 +26,9 @@ path = "src/main.rs"
 ml-dsa = "0.1"
 blake2 = "0.10"
 serde_json = { version = "1", features = ["preserve_order"] }
+# Every other offered scheme (ML-DSA-65/87, SLH-DSA-128s/128f) signs through the node's OWN native/pqsig — the same
+# implementation the chain verifies with, pure Rust like the rest (CLAUDE.md rule 12: every client signs every scheme).
+nado_pqsig = { path = "../../native/pqsig" }
 
 [profile.release]
 # Deliberately plain: lto + panic="abort" + strip turn a first-run fault into a silent vanish, which is

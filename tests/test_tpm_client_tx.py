@@ -106,6 +106,52 @@ def main():
     check("a signature does not verify under another key",
           not verify(got["signature"], other["public_key"], bytes.fromhex(got["txid"])))
 
+    # EVERY SIGNATURE SCHEME (CLAUDE.md rule 12). Until 2026-12-14 the client derived every key as ML-DSA-44: a node key
+    # of another scheme enrolled an address nobody owned, and read_keys quietly swapped the keyfile's address for that
+    # one. Each scheme's key, given by seed+alg, by `<alg>:<hex>` and by a keyfile naming "alg", must be the node's key
+    # and the node's address; the message it signs names the scheme and verifies under the node's rules; a keyfile whose
+    # address its key does not derive is refused, never substituted.
+    import signatures as S
+    from ops.address_ops import make_address
+    for i, a in enumerate(["mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f"]):
+        sd = "%02x" % (0x51 + i) * 32
+        nk = S._keydict_from_seed(bytes.fromhex(sd), None if a == "mldsa44" else a)
+        tx = {"sender": nk["address"], "recipient": "tpm_commit", "amount": 0, "data": {"id": "a" * 32, "commit": "d" * 64},
+              "nonce": 5, "max_block": 45900, "min_block": 45850, "timestamp": 1757548800,
+              "chain_id": "nado-betanet-7", "fee": 0, "public_key": nk["public_key"]}
+        kf = os.path.join(os.environ["HOME"], f"keys-{a}.json")
+        doc = {"private_key": sd, "public_key": nk["public_key"], "address": nk["address"]}
+        if a != "mldsa44":
+            doc["alg"] = a
+        else:
+            doc.pop("address")      # no relay here to learn format 2 from; an older keyfile without one derives it
+        json.dump(doc, open(kf, "w"))
+        for how, vec in (("seed+alg", {"seed": sd, "alg": a}), ("<alg>:<hex>", {"keys": f"{a}:{sd}"}), ("keyfile", {"keys": kf})):
+            if a == "mldsa44" and how != "keyfile":
+                continue                      # format-1 vs format-2 for an ML-DSA-44 key is learned from a relay
+            try:
+                got = json.loads(subprocess.run(
+                    [BIN, "selftest-tx"], input=json.dumps({**vec, "tx": tx}), capture_output=True, text=True,
+                    timeout=120).stdout or "{}")
+            except Exception as e:
+                got = {"error": str(e)}
+            signed = {**tx, **({"alg": a} if a != "mldsa44" else {})}
+            check(f"{a} ({how}): the client derives the node's key", got.get("public_key") == nk["public_key"], got)
+            if a != "mldsa44":
+                check(f"{a} ({how}): ...and the node's address for the scheme",
+                      got.get("address") == nk["address"] == make_address(nk["public_key"], alg=a), got.get("address"))
+            check(f"{a} ({how}): the message names its scheme, inside the txid", got.get("txid") == create_txid(signed))
+            check(f"{a} ({how}): the node's verify() accepts it under the scheme",
+                  bool(got.get("signature")) and verify(got["signature"], nk["public_key"], bytes.fromhex(got["txid"]),
+                                                       alg=None if a == "mldsa44" else a))
+        if a != "mldsa44":
+            bad = os.path.join(os.environ["HOME"], f"bad-{a}.json")
+            json.dump({**doc, "alg": "mldsa44"}, open(bad, "w"))          # the key read as the WRONG scheme
+            r = subprocess.run([BIN, "selftest-tx"], input=json.dumps({"keys": bad, "tx": tx}), capture_output=True,
+                               text=True, timeout=120)
+            check(f"{a}: a keyfile whose address its key does not derive is refused, never swapped",
+                  r.returncode != 0 and "refusing" in r.stderr, (r.returncode, r.stderr[-200:]))
+
     print("\n" + ("ALL OK" if not _fails else f"{len(_fails)} FAILURES"))
     return 1 if _fails else 0
 

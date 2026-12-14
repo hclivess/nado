@@ -3,7 +3,9 @@
 // needs an mcp server".
 //
 //   claude mcp add nado-dex -- node /path/to/nadodex-mcp.mjs                          # read-only: markets, books, orders
-//   claude mcp add nado-dex -e DEX_BOT_SEED=<64-hex> -- node /path/to/nadodex-mcp.mjs   # + trading tools
+//   claude mcp add nado-dex -e DEX_BOT_SEED=<64-hex> -e DEX_BOT_ALG=<scheme> -- node /path/to/nadodex-mcp.mjs   # + trading tools
+//   (DEX_BOT_SEED as keygen prints it, "<scheme>:<hex>", names its own scheme; DEX_BOT_ALG is only for a bare seed of
+//    another scheme than mldsa44: mldsa65 / mldsa87 / slhdsa128s / slhdsa128f)
 //
 // The key never leaves this process: tools sign locally through nadodex.mjs and post the signed transaction. Give it a
 // DEDICATED trading key (`node nadodex.mjs keygen`) funded with only what an agent may trade — never your wallet's key.
@@ -16,7 +18,7 @@ import { join } from "node:path";
 
 const PROTOCOL = "2025-06-18";
 const dex = new NadoDex({ relay: process.env.DEX_RELAY || undefined, exec: process.env.DEX_EXEC || undefined,
-                          key: process.env.DEX_BOT_SEED || null });
+                          key: process.env.DEX_BOT_SEED || null, alg: process.env.DEX_BOT_ALG || null });
 const SECRETS = process.env.DEX_SECRETS || join(process.cwd(), "nado-dex-secrets");
 
 function saveSecret(rec) {

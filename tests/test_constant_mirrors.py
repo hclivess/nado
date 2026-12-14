@@ -16,7 +16,7 @@ Now protocol.CLIENT_EXPORTS names what a client needs, nado.py serves it as GET 
       protocol.py's value (BigInt above 2^53, as documented), and the JSON carries the same values;
   (b) refuses any CLIENT_EXPORTS name — or a known renamed alias of one — declared as a LITERAL anywhere under static/
       or website/, and requires the wallet and the dApp SDK to import /protocol.js — except the four address constants
-      static/nadotx.js keeps (it runs in plain Node with no relay), which it pins by VALUE instead;
+      (and MIN_TX_FEE) static/nadotx.js keeps (it runs in plain Node with no relay), which it pins by VALUE instead;
   (c) checks nado.py routes both URLs to the renderer and stamps `from "/protocol.js"` imports with the body hash.
 It also keeps the config.py pin: create_config bakes defaults into every install, so a literal there freezes.
 """
@@ -37,8 +37,10 @@ ALIASES = {
 }
 # THE ONE PINNED EXEMPTION: static/nadotx.js is the environment-free crypto SDK the game engines load in plain Node (no
 # relay to import from), so it keeps the address-format constants — and this test pins each one's VALUE instead.
+# MIN_TX_FEE joined 2026-12-14: the SDK signs every scheme (CLAUDE.md rule 12) and meets each one's fee floor itself —
+# its per-scheme units are pinned to protocol.SIG_SCHEME_SIZES by tests/test_every_sdk_signer_speaks_every_scheme.py.
 PINNED = {"static/nadotx.js": {"ADDR_PREFIX": "ADDRESS_PREFIX", "DOMAIN_ADDRESS_V2": "DOMAIN_ADDRESS_V2",
-                               "ADDR_CK": "ADDRESS_CHECKSUM", "ADDR_BODY": "ADDRESS_BODY"},
+                               "ADDR_CK": "ADDRESS_CHECKSUM", "ADDR_BODY": "ADDRESS_BODY", "MIN_TX_FEE": "MIN_TX_FEE"},
           # the DEX API's SDK (2026-11-25) runs in a bot's plain Node too, with no relay module to import: its raw unit pinned
           "static/nadodex.mjs": {"RAW": "DENOMINATION"}}
 # a declaration (const/let/var, or a later name in a comma list) whose WHOLE value is a number, BigInt, string or array

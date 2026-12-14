@@ -130,14 +130,24 @@ pub fn create_txid(tx: &Map<String, Value>) -> String {
 /// digest. blake2b keys its output length into the IV, so those are different values, and slicing a
 /// long hash yields a checksum that rejects every valid address. And the input is the CANONICAL
 /// encoding of the body string, quotes included, because that is what the node hashes.
-pub fn make_address(public_key: &str) -> String {
+pub fn make_address(public_key: &str) -> String { make_address_alg(public_key, "mldsa44") }
+
+/// The address of a key of scheme `alg`: ML-DSA-44's exactly as before; any other scheme's body commits to the scheme,
+/// ["nado-address-v2", alg, key] (ops/address_ops.address_body_v2) — the same bytes as another scheme's key name
+/// another account. Before 2026-12-14 this crate derived every key as ML-DSA-44, so a node key of another scheme
+/// silently enrolled a different address (CLAUDE.md rule 12; tests/test_tpm_client_tx.py runs every scheme).
+pub fn make_address_alg(public_key: &str, alg: &str) -> String {
     // FORMAT 2 (gen 28, protocol.ADDRESS_FORMAT): the body is blake2b over the canonical ["nado-address-v2", <lowercase
     // key hex>], 21 bytes — the WHOLE key, because format 1's first 21 bytes are the key's rho, which a forger chooses.
     // The format is the CHAIN'S, learned from the relay's /status (set_address_format) before any key is derived.
-    let v2 = ADDRESS_FORMAT.load(Ordering::Relaxed) >= 2;
+    // A key of another scheme exists only on a format-2 chain (SIG_SCHEME_KEYS_HEIGHT came after gen 28), so its address
+    // is format 2 whatever has been learned so far.
+    let v2 = alg != "mldsa44" || ADDRESS_FORMAT.load(Ordering::Relaxed) >= 2;
     let body: String = if v2 {
-        blake2b_hex(&canonical_bytes(&Value::Array(vec![
-            Value::String("nado-address-v2".into()), Value::String(public_key.to_ascii_lowercase())])), 21)
+        let mut parts = vec![Value::String("nado-address-v2".into())];
+        if alg != "mldsa44" { parts.push(Value::String(alg.into())); }
+        parts.push(Value::String(public_key.to_ascii_lowercase()));
+        blake2b_hex(&canonical_bytes(&Value::Array(parts)), 21)
     } else {
         public_key.chars().take(42).collect()
     };
@@ -159,13 +169,41 @@ pub fn set_address_format(v: &Value) {
     }
 }
 
+/// The signature schemes a key may be (protocol.py SIG_SCHEMES_OFFERED), and the one a NEW key is made in — the scheme
+/// new wallets use (CLAUDE.md rule 12). A key already stored keeps its scheme.
+pub const SCHEMES: [&str; 5] = ["mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f"];
+pub const NEW_SCHEME: &str = "slhdsa128f";
+fn pqsig_id(alg: &str) -> Option<u32> {
+    match alg {
+        "mldsa65" => Some(nado_pqsig::ALG_MLDSA65), "mldsa87" => Some(nado_pqsig::ALG_MLDSA87),
+        "slhdsa128s" => Some(nado_pqsig::ALG_SLHDSA128S), "slhdsa128f" => Some(nado_pqsig::ALG_SLHDSA128F), _ => None,
+    }
+}
+
 pub struct Keys {
     pub seed: [u8; 32],
     pub address: String,
     pub public_key: String,
+    /// "mldsa44" or another offered scheme; a transaction of any other names it in its body (`alg`)
+    pub alg: String,
+    sk: Vec<u8>,
 }
 
 impl Keys {
+    /// A key of scheme `alg` (absent, empty or "mldsa44" = ML-DSA-44). ML-DSA-44 through this crate's own signer below;
+    /// the others through the node's own native/pqsig — the same keygen from the same 32-byte seed, so a seed is one
+    /// key everywhere (renew_key_vectors.json and tests/test_tpm_client_tx.py check it against the node).
+    pub fn from_seed_alg(seed_hex: &str, alg: Option<&str>) -> Result<Self, String> {
+        let alg = alg.filter(|a| !a.is_empty()).unwrap_or("mldsa44");
+        if alg == "mldsa44" { return Self::from_seed_hex(seed_hex); }
+        let id = pqsig_id(alg).ok_or_else(|| format!("unknown signature scheme {alg}"))?;
+        let seed = unhex(seed_hex)?;
+        let s: [u8; 32] = seed.as_slice().try_into().map_err(|_| format!("a seed must be exactly 32 bytes, got {}", seed.len()))?;
+        let (pk, sk) = nado_pqsig::keygen(id, &s).ok_or("keygen")?;
+        let public_key = hex(&pk);
+        Ok(Keys { seed: s, address: make_address_alg(&public_key, alg), public_key, alg: alg.into(), sk })
+    }
+
     /// The 32-byte seed alone IS the identity: the node stores nothing else and re-derives the
     /// keypair on every use, so a client that holds the seed can sign exactly what the owner can.
     pub fn from_seed_hex(seed_hex: &str) -> Result<Self, String> {
@@ -178,12 +216,17 @@ impl Keys {
         let b = B32::try_from(&s[..]).map_err(|_| "seed")?;
         let sk = SigningKey::<MlDsa44>::from_seed(&b);
         let public_key = hex(sk.verifying_key().encode().as_slice());
-        Ok(Keys { seed: s, address: make_address(&public_key), public_key })
+        Ok(Keys { seed: s, address: make_address(&public_key), public_key, alg: "mldsa44".into(), sk: vec![] })
     }
 
-    /// Sign the RAW txid bytes, FIPS 204 internal mode, hedged. Not byte-reproducible by design.
+    /// Sign the RAW txid bytes, FIPS 204 / 205 internal mode, hedged. Not byte-reproducible by design.
     pub fn sign_txid(&self, txid: &str) -> Result<String, String> {
         let msg = unhex(txid)?;
+        if let Some(id) = pqsig_id(&self.alg) {
+            let mut rnd = [0u8; 32];
+            crate::rand_bytes(&mut rnd);
+            return nado_pqsig::sign(id, &self.sk, &msg, &rnd).map(|s| hex(&s)).ok_or_else(|| "sign".into());
+        }
         let b = B32::try_from(&self.seed[..]).map_err(|_| "seed")?;
         let sk = SigningKey::<MlDsa44>::from_seed(&b);
         let mut rnd = [0u8; 32];
@@ -214,10 +257,17 @@ pub fn selftest() -> Result<(), String> {
     std::io::stdin().read_to_string(&mut input).map_err(|e| e.to_string())?;
     let v: Value = serde_json::from_str(&input).map_err(|e| format!("stdin is not JSON: {e}"))?;
     let obj = v.as_object().ok_or("vector must be an object")?;
-    let seed = obj.get("seed").and_then(|x| x.as_str()).ok_or("vector needs `seed`")?;
     let tx = obj.get("tx").and_then(|x| x.as_object()).ok_or("vector needs `tx`")?;
-
-    let keys = Keys::from_seed_hex(seed)?;
+    // `seed` (+ optional `alg`), or `keys` — exactly what --keys takes (a keyfile path, `<hex>` or `<alg>:<hex>`), read
+    // by the SAME read_keys the enrolment uses, so the test pins how a real keyfile of each scheme is understood.
+    let keys = match obj.get("keys").and_then(|x| x.as_str()) {
+        Some(k) => crate::enrol::read_keys(k)?,
+        None => Keys::from_seed_alg(obj.get("seed").and_then(|x| x.as_str()).ok_or("vector needs `seed` or `keys`")?,
+                                    obj.get("alg").and_then(|x| x.as_str()))?,
+    };
+    let mut tx = tx.clone();
+    if keys.alg != "mldsa44" { tx.insert("alg".into(), Value::String(keys.alg.clone())); }
+    let tx = &tx;
     let txid = create_txid(tx);
     let sig = keys.sign_txid(&txid)?;
     let canonical = {

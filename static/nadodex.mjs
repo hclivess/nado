@@ -71,16 +71,28 @@ export function nadoToRaw(s) {                                // exact decimal s
 
 export class NadoDex {
   // relay: the L1 node (submit + tip); exec: where /exec/otc/* answers. Both default to the public relay.
-  constructor({ relay = "https://get.nadochain.com", exec = null, key = null, cid = null, fetch: f = null } = {}) {
+  // key: the bot's own key, "<scheme>:<64-hex seed>" as keygen() prints it (a bare seed = ML-DSA-44, as before, unless
+  // `alg` names its scheme)
+  constructor({ relay = "https://get.nadochain.com", exec = null, key = null, alg = null, cid = null, fetch: f = null } = {}) {
     this._cid = cid;
     this._dexCid = null;
     this.relay = relay.replace(/\/$/, "");
     this.exec = (exec || relay).replace(/\/$/, "");
-    this.wallet = key ? keyFromSeed(key) : null;              // {privateKey (seed), publicKey, address} — stays in memory
+    // `key` may carry its scheme, "<alg>:<64 hex>" — what keygen() prints, so the seed alone names the account; a bare
+    // seed is ML-DSA-44 unless `alg` says otherwise. A key whose prefix and `alg` disagree is refused, never guessed.
+    const m = key ? /^(?:([a-z0-9]+):)?([0-9a-fA-F]{64})$/.exec(String(key).trim()) : null;
+    if (key && !m) throw new Error("key: a 64-hex seed, optionally as <scheme>:<seed>");
+    if (m && m[1] && alg && m[1] !== alg) throw new Error(`key is ${m[1]} but alg says ${alg}`);
+    this.wallet = m ? keyFromSeed(m[2], m[1] || alg || undefined) : null;   // {privateKey, publicKey, address, alg} — in memory
     this._fetch = f || globalThis.fetch.bind(globalThis);
     this._chainId = null;
   }
-  static keygen() { const k = genKey(); return { seed: k.privateKey, address: k.address }; }   // a fresh TRADING key
+  // a fresh TRADING key — SLH-DSA-128f unless a scheme is named (CLAUDE.md rule 12); keep `alg` with the seed
+  // `seed` is "<alg>:<hex>": handed back to new NadoDex({ key }) it is the same account, with no separate scheme to forget
+  static keygen(alg = "slhdsa128f") {
+    const k = genKey(alg), a = k.alg || "mldsa44";
+    return { seed: a + ":" + k.privateKey, alg: a, address: k.address };
+  }
   get address() { return this.wallet && this.wallet.address; }
 
   async _get(base, path) {
@@ -144,7 +156,7 @@ export class NadoDex {
     const draft = { sender: this.wallet.address, recipient, amount: amountRaw, timestamp: nowSeconds(), data,
       nonce: randNonce(), public_key: this.wallet.publicKey, max_block: tip + TARGET_MARGIN, chain_id: await this._chain() };
     if (guard) draft.min_block = tip + INCLUSION_DELAY;        // flexibly-landing txs carry the propagation guard
-    const tx = finalizeTx(draft, this.wallet.privateKey, fee);
+    const tx = finalizeTx(draft, this.wallet.privateKey, fee, this.wallet.alg);
     const r = await this._fetch(this.relay + "/submit_transaction", { method: "POST", cache: "no-store",
       headers: { "Content-Type": "application/json" }, body: canonicalize(tx) });
     const j = await r.json().catch(() => ({ result: false, message: `HTTP ${r.status}` }));
@@ -349,15 +361,16 @@ export class NadoDex {
   }
 }
 
-// CLI: `node nadodex.mjs keygen` prints a fresh trading key; `node nadodex.mjs book ETH` prints a book.
+// CLI: `node nadodex.mjs keygen [scheme]` prints a fresh trading key (SLH-DSA-128f unless named); `node nadodex.mjs book ETH` prints a book.
 if (typeof process !== "undefined" && process.argv && import.meta.url === `file://${process.argv[1]}`) {
   const [cmd, a] = process.argv.slice(2);
-  const dex = new NadoDex({ relay: process.env.DEX_RELAY || undefined, key: process.env.DEX_BOT_SEED || null });
+  const dex = new NadoDex({ relay: process.env.DEX_RELAY || undefined, key: process.env.DEX_BOT_SEED || null,
+                            alg: process.env.DEX_BOT_ALG || null });
   const out = (x) => console.log(JSON.stringify(x, null, 2));
-  if (cmd === "keygen") out(NadoDex.keygen());
+  if (cmd === "keygen") out(NadoDex.keygen(process.argv[3] || undefined));
   else if (cmd === "markets") out(await dex.markets());
   else if (cmd === "book") out(await dex.book(a || "ETH"));
   else if (cmd === "order") out(await dex.order(a));
   else if (cmd === "mine") out(await dex.orders());
-  else console.log("usage: node nadodex.mjs keygen | markets | book <ETH|BTC|eth|0x…> | order <id> | mine (DEX_BOT_SEED)");
+  else console.log("usage: node nadodex.mjs keygen | markets | book <ETH|BTC|eth|0x…> | order <id> | mine (DEX_BOT_SEED, DEX_BOT_ALG)");
 }

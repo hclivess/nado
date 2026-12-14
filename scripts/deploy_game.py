@@ -55,14 +55,11 @@ def main():
         payload = {"op": "deploy", "codez": codez, "nonce": os.urandom(6).hex(),
                    "runtime": "zkvm", "abi": mod.ABI}
 
+    # load_keys re-derives the sender from the PUBKEY (a stale cached address from a prefix cutover never signs), under
+    # the key's own scheme ("alg") and honouring a rotated key's "account". Re-deriving here again as ML-DSA-44 is what
+    # this script did until 2026-12-14: a deployer key of any other scheme signed as an address it does not own
+    # (CLAUDE.md rule 12; tests/test_every_sdk_signer_speaks_every_scheme.py refuses the pattern in scripts/).
     keys = load_keys()
-    # Re-derive the sender from the PUBKEY under the current ADDRESS_PREFIX, rather than trusting the address
-    # cached in the keyfile. Across a debrand/prefix cutover (betanet-7: ndo… → mldsa44…) the keyfile can hold
-    # a STALE address string while the funded account lives under the re-rolled current-prefix address — signing
-    # with the stale one is rejected "Empty account". make_address is deterministic, so this is a no-op when the
-    # stored address is already current.
-    from ops.address_ops import make_address
-    keys["address"] = make_address(keys["public_key"])
     tip = int(_get(args.l1, "/get_latest_block")["block_number"])
     # max_block is an EXPIRY DEADLINE, not a target. tip+20 was far too tight — after TX_INCLUSION_DELAY
     # (8) it left ~12 blocks for the tx to gossip to whichever peer is producing (this box is usually not

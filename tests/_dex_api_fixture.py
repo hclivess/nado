@@ -59,9 +59,10 @@ class Chain:
             return "txid does not hash the body"
         if tx.get("chain_id") != CHAIN_ID:
             return "wrong chain_id"
-        if not proof_sender(tx["public_key"], tx["sender"]):
+        # every scheme (CLAUDE.md rule 12): keygen's bots are SLH-DSA-128f, so the key and signature are read by `alg`
+        if not proof_sender(tx["public_key"], tx["sender"], alg=tx.get("alg")):
             return "public key does not derive the sender"
-        if not verify(tx["signature"], tx["public_key"], unhex(tx["txid"])):
+        if not verify(tx["signature"], tx["public_key"], unhex(tx["txid"]), alg=tx.get("alg")):
             return "bad signature"
         if not int(tx["max_block"]) > self.tip:
             return "max_block already passed"
