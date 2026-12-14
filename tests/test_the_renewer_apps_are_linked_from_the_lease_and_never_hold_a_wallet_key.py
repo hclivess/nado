@@ -51,6 +51,12 @@ am = read("apps", "nado-android", "AndroidManifest.xml"); lj = read("apps", "nad
 check(("setRequiredNetworkType" not in lj or 'android.permission.ACCESS_NETWORK_STATE"' in am)
       and re.search(r"static void schedule\(Context c\) \{\s*try \{", lj) is not None,
       "the Android app declares the network permission its job needs, and a refused job never closes the app")
+# a new build is a new URL (2026-12-14: 1.0.1 was live but the phone reinstalled its cached 1.0.0 — the files are served
+# max-age=14400): every app link carries ?v=<the build's sha256 prefix> read from the no-cache checksum file
+check('function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?v=" + APP_VER[f] : ""); }' in js
+      and 'fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" })' in js
+      and "'<a href=\"' + appHref(f) + '\" data-tray=" in js and "TRAY_BASE + (isWin" not in js,
+      "every app download link names its build, so a browser cache can never hand back the previous one")
 # the app is reachable without a lease (2026-12-14, "i can see it on windows but not on android"): the lease notes show only
 # while a lease is live, so Settings lists the app on every device, whatever the lease
 ih = read("static", "interface.html")

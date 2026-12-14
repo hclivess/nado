@@ -1165,8 +1165,8 @@ function renderMineFix(st) {
   if (!isWin && !isLinux) { show("mineFix", false); el.innerHTML = ""; return false; }
   // THE NADO APP PROVES THE CHIP (one app since 2026-12-13 — the helper's enrolment lives in it): the download is the app
   // for this platform, the click copies the address it proves the chip for
-  const primary = TRAY_BASE + (isWin ? "nado-tray.exe" : "nado-tray-linux");
-  const otherHref = TRAY_BASE + (isWin ? "nado-tray-linux" : "nado-tray.exe");
+  const primary = appHref(isWin ? "nado-tray.exe" : "nado-tray-linux");
+  const otherHref = appHref(isWin ? "nado-tray-linux" : "nado-tray.exe");
   const primaryLabel = isWin ? i18("fix.win", "Download for Windows") : i18("fix.linux", "Download for Linux");
   const otherLabel = isWin ? i18("fix.otherLinux", "Linux version") : i18("fix.otherWin", "Windows version");
   el.innerHTML =
@@ -4647,10 +4647,23 @@ const TRAY_BASE = "https://get.nadochain.com/static/";
 // are, each with its platform's drawn icon ("should have os icons included")
 const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-lease.apk"]];
 // the app's download links, this device's platform first and bold; `only` limits them (a chip can be proven on a PC only)
+// A NEW BUILD IS A NEW URL (operator 2026-12-14: the fixed APK 1.0.1 was live, yet the phone crashed again with 1.0.0's
+// stack — the files are served with max-age=14400, so the browser handed back its own four-hour-old copy). Each link
+// carries ?v=<the build's sha256> read from nado-apps.sha256 (served no-cache, any origin), so no cache holds a stale
+// build under the URL a person taps. Unread (offline): the bare URL, as before.
+const APP_VER = {};
+function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?v=" + APP_VER[f] : ""); }
+fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+  for (const m of String(t).matchAll(/^([0-9a-f]{64})\s+\*?([\w.-]+)$/gm)) APP_VER[m[2]] = m[1].slice(0, 12);
+  document.querySelectorAll('a[href^="' + TRAY_BASE + '"]').forEach((a) => {
+    const f = a.getAttribute("href").slice(TRAY_BASE.length).split("?")[0];
+    if (APP_VER[f]) a.setAttribute("href", appHref(f));
+  });
+}).catch(() => {});
 function appLinks(only) {
   const mine = trayPlatform();
   return TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
-    .map(([k, name, f]) => '<a href="' + TRAY_BASE + f + '" data-tray="' + k + '" rel="noopener" class="applink"'
+    .map(([k, name, f]) => '<a href="' + appHref(f) + '" data-tray="' + k + '" rel="noopener" class="applink"'
       + (k === mine ? ' style="font-weight:700"' : "") + '>' + icon(k, 14) + " " + escapeHtml(name) + '</a>').join(" · ")
     + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>';
 }
