@@ -16,50 +16,76 @@
      NO KEY EVER TOUCHES THIS PAGE: the other wallet signs in its own extension; the NADO address comes from the link
      (?to=, which the wallet's own link carries) or is pasted — this page never reads the wallet's stored key (rule 8). -->
 <style>
+  /* THE dAPP LOOK (operator 2026-12-14: "why do the buttons there look different and the style from elsewhere"). This page
+     was built with its own flat palette and buttons; it now takes lend.html's base (glow background, logo header with
+     the All apps / API · MCP pills, uppercase card titles, gradient primary buttons) and loads nadodapp.js below for
+     the theme, the language picker and the header pills — so it changes when the other apps change. Restyle all of
+     them together, never this page alone. */
   :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
-  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  header h1{font-size:22px;margin:0;flex:1 1 auto}
+  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
+    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  header .logo{font-size:26px;display:inline-flex}
+  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
   header h1 .a{color:var(--accent2)}
-  a{color:var(--accent2)}
-  .hub{font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--dim)}
-  .lead{color:var(--dim);font-size:16px;margin:10px 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0}
-  h2{font-size:17px;margin:0 0 8px}
+  header .hub{font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
+  header .hub:first-of-type{margin-left:auto}
+  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
+  p.sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
+  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
   .camps{display:grid;gap:10px}
-  .camp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:start;color:var(--txt);font:inherit;width:100%}
+  .camp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--elev2);border:1px solid var(--border);border-radius:11px;padding:12px;cursor:pointer;text-align:start;color:var(--txt);font:inherit;width:100%}
   .camp[aria-pressed="true"]{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(0,201,167,.25)}
   .camp .amt{font-size:20px;font-weight:800;flex:1 1 auto}
   .camp .sub{color:var(--dim);font-size:12.5px;width:100%}
   .nets{display:inline-flex;gap:6px}
   .net{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
   .net svg{width:16px;height:16px}
-  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
-  input,textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font:13px var(--mono)}
-  textarea{min-height:70px}
-  .btns{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px}
-  button.go{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#04110e;border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:15px;cursor:pointer}
-  button.go.ghost{background:none;color:var(--txt);border:1px solid var(--border)}
-  button.go svg{width:18px;height:18px}
-  .msg{margin-top:12px;padding:11px 13px;border-radius:10px;border:1px solid var(--border);display:none}
+  label{display:block;font-size:12px;color:var(--dim);margin:10px 0 5px}
+  input,textarea{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+  input:focus,textarea:focus{outline:none;border-color:var(--accent2)}
+  textarea{min-height:70px;resize:vertical}
+  .btns{display:grid;gap:8px;margin-top:10px}
+  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
+  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
+  /* a wallet choice is a standard surface button (icon + name, one per row); the gradient is the page's ONE action */
+  button.go{display:flex;align-items:center;gap:12px;width:100%;text-align:start}
+  button.go:hover:not(:disabled){border-color:var(--accent2)}
+  button.go svg{width:20px;height:20px;flex:none;color:var(--accent2)}
+  button.go.primary{justify-content:center}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
+  /* the wallet link sits where every other app has its Connect wallet button, in the same accent pill (nadodapp.js #hdrWallet) */
+  header .hdrw{font-size:12px;font-weight:800;white-space:nowrap;border-radius:999px;padding:7px 13px;text-decoration:none;color:#04110a;
+    border:1px solid var(--accent);background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  header .hdrw:hover{filter:brightness(1.08)}
+  #btcSend{width:100%;margin-top:10px}
+  .msg{margin-top:12px;padding:11px 13px;border-radius:11px;border:1px solid var(--border);display:none}
   .msg.ok{display:block;border-color:var(--accent);background:rgba(0,173,147,.12)}
   .msg.err{display:block;border-color:var(--warn);background:rgba(227,179,65,.10)}
-  pre{background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font:12.5px/1.5 var(--mono);margin:6px 0}
-  .dim{color:var(--dim)} .small{font-size:13px}
+  pre{background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;white-space:pre-wrap;font:12.5px/1.5 var(--mono);margin:6px 0}
+  a{color:var(--accent2)}
+  .dim{color:var(--dim)} .small{font-size:12px}
   .empty{color:var(--dim)}
-  footer{color:var(--faint);font-size:12px;text-align:center;margin-top:22px}
+  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+    <span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+      <path d="M24 5c-8 0-15 6-16 14h32C39 11 32 5 24 5z" fill="#00c9a7"/>
+      <path d="M8 19l13 15M40 19 27 34M24 19v15" stroke="#e6edf3" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <rect x="18" y="33" width="12" height="10" rx="2" fill="#00ad93"/></svg></span>
     <h1>NADO <span class="a" data-i18n="adc.title">Airdrop</span></h1>
-    <a class="hub" href="https://get.nadochain.com/" data-i18n="adc.wallet">Open the NADO wallet</a>
+    <a class="hub" href="https://nadochain.com/apps" data-i18n="dex.hAllApps">All apps</a>
+    <a class="hdrw" href="https://get.nadochain.com/" data-i18n="tab.wallet">Wallet</a>
   </header>
-  <p class="lead" data-i18n="adc.lead">Claim free NADO with your wallet on another network — one signature, nothing to pay.</p>
+  <p class="sub" data-i18n="adc.lead">Claim free NADO with your wallet on another network — one signature, nothing to pay.</p>
 
   <div class="card">
     <h2 data-i18n="adc.pick">Open airdrops</h2>
@@ -80,7 +106,7 @@
       <pre id="btcText"></pre>
       <label data-i18n="adc.btcSig">The signature it gives you</label>
       <textarea id="btcSig" spellcheck="false"></textarea>
-      <button class="go" id="btcSend" type="button" data-i18n="adc.send">Claim</button>
+      <button class="go primary" id="btcSend" type="button" data-i18n="adc.send">Claim</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
   </div>
@@ -153,7 +179,7 @@
     document.querySelectorAll(".camp").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.c) === c)));
     $("claimCard").hidden = false; $("btcBox").hidden = true; $("msg").className = "msg";
     const nets = (sel.rules || {}).networks || [];
-    $("signBtns").innerHTML = nets.map((n) => `<button type="button" class="go${n === "bitcoin" ? " ghost" : ""}" data-net="${n}">${ICON[n]}<span>${esc(T("adc.signWith", "Sign with {w}", { w: EVM.includes(n) ? APP[n] + " · " + NAME[n] : APP[n] }))}</span></button>`).join("");
+    $("signBtns").innerHTML = nets.map((n) => `<button type="button" class="go" data-net="${n}">${ICON[n]}<span>${esc(T("adc.signWith", "Sign with {w}", { w: EVM.includes(n) ? APP[n] + " · " + NAME[n] : APP[n] }))}</span></button>`).join("");
     $("signBtns").querySelectorAll("button").forEach((b) => b.onclick = () => sign(b.dataset.net).catch((e) => say("err", e && e.message ? e.message : String(e))));
     $("claimCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -226,5 +252,7 @@
   $("to").addEventListener("input", () => { if (sel && !$("btcBox").hidden) $("btcText").textContent = message(sel.campaign, toAddr()); });
   load();
 </script>
+<!-- the shared dApp kit: theme, the styled language picker, the API · MCP header pill — the same chrome as every app -->
+<script type="module" src="/static/airdrop-chrome.js"></script>
 </body>
 </html>
