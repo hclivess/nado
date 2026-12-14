@@ -4649,10 +4649,10 @@ const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "
 // the app's download links, this device's platform first and bold; `only` limits them (a chip can be proven on a PC only)
 // A NEW BUILD IS A NEW URL (operator 2026-12-14: the fixed APK 1.0.1 was live, yet the phone crashed again with 1.0.0's
 // stack — the files are served with max-age=14400, so the browser handed back its own four-hour-old copy). Each link
-// carries ?v=<the build's sha256> read from nado-apps.sha256 (served no-cache, any origin), so no cache holds a stale
+// carries ?build=<the build's sha256> read from nado-apps.sha256 (served no-cache, any origin), so no cache holds a stale
 // build under the URL a person taps. Unread (offline): the bare URL, as before.
 const APP_VER = {};
-function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?v=" + APP_VER[f] : ""); }
+function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?build=" + APP_VER[f] : ""); }
 fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
   for (const m of String(t).matchAll(/^([0-9a-f]{64})\s+\*?([\w.-]+)$/gm)) APP_VER[m[2]] = m[1].slice(0, 12);
   document.querySelectorAll('a[href^="' + TRAY_BASE + '"]').forEach((a) => {
