@@ -3697,18 +3697,22 @@ function renewOfferTake() {
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
 function renewKeyIn(keys, key) { const want = JSON.stringify(key); return (keys || []).some((k) => JSON.stringify(k) === want); }
+// THE CACHE HOLDS THE PROOF ONLY, NEVER A GATE (2026-12-14, operator: "i cant click allow"): the card first renders at
+// showWalletUI, before the tip is known, so schemeLive("slhdsa128f") read false — and with the gate inside the cached
+// verdict, an SLH-DSA-128f renewer's offer (the scheme every new renewer key has had since dba25b67) was "invalid" for
+// the life of the page. Gates depend on the tip and are judged on every render (renewOfferLive); the signature does not.
 function renewOfferValid(o) {
   if (o._v && o._v[0] === o.pop) return o._v[1];      // a render re-asks; an SLH-DSA verify is not free
   let ok = false;
   try {
     const size = (P.SIG_SCHEME_SIZES || {})[o.alg];
-    const live = o.alg === SIG_ML44 || (schemeKeysLive() && schemeLive(o.alg));
     const msg = hexToBytes(blake2bHash(["auth-renew-pop-v1", CHAIN_ID, o.addr]));
-    ok = !!size && o.pk.length === size[0] && live && schemeVerify(o.alg, hexToBytes(o.pk), msg, hexToBytes(o.pop));
+    ok = !!size && o.pk.length === size[0] && schemeVerify(o.alg, hexToBytes(o.pk), msg, hexToBytes(o.pop));
   } catch (e) { ok = false; }
   o._v = [o.pop, ok];
   return ok;
 }
+function renewOfferLive(o) { return renewKeyLive() && (o.alg === SIG_ML44 || (schemeKeysLive() && schemeLive(o.alg))); }
 function renderRenewOffer() {
   const o = state.renewOffer, card = $("renewOffer");
   if (!card) return;
@@ -3740,7 +3744,8 @@ function renderRenewOffer() {
   let note = "", ok = true;
   if (o.addr !== state.wallet.address) { ok = false; note = i18("renew.otherAcct", "This offer is for {a} — switch to that account to allow it.", { a: _abShort(o.addr) }); }
   else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
-  else if (!renewKeyLive()) { ok = false; note = i18("renew.notYet", "Renewers join the network at block {b} — this offer will be ready then.", { b: Number(P.RENEW_KEY_HEIGHT).toLocaleString() }); }
+  else if (state.latest == null) ok = false;          // the tip is not known yet: the next refresh judges the gates
+  else if (!renewOfferLive(o)) { ok = false; note = i18("renew.notYet", "Renewers join the network at block {b} — this offer will be ready then.", { b: Number(P.RENEW_KEY_HEIGHT).toLocaleString() }); }
   $("renewOfferNote").textContent = note;
   $("btnRenewAllow").disabled = !ok;
 }
@@ -3783,7 +3788,7 @@ async function renewPhoneBind(ph) {
 }
 async function renewOfferAllow() {
   const o = state.renewOffer;
-  if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o)) return;
+  if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o)) return;
   $("btnRenewAllow").disabled = true;
   try {
     // the bind first: its statement expires in minutes, while the Allow waits for its own change to land
