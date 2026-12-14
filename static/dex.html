@@ -340,6 +340,11 @@
     .mt-table th:nth-child(2){width:84px}.mt-table th:nth-child(3){width:60px}
     .mt-table th{white-space:normal}
     .mt-table td{padding:10px 8px;overflow:hidden}
+    /* a trades table keeps time, side, price and amount on a phone (#234): the board's rule above left TIME alone in a
+       376-px column with the price squeezed to 60 px and the amount gone */
+    .mt-table.trades{min-width:0;width:100%;table-layout:auto}
+    .mt-table.trades :is(th,td):nth-child(4){display:table-cell}
+    .mt-table.trades th:nth-child(n){width:auto;padding:6px 6px}.mt-table.trades td{padding:7px 6px;white-space:nowrap}
     .mt-table td:first-child{white-space:normal}   /* the base nowrap would clip the venue badge; let it drop under the name */
     .mt-table .venue{margin-left:4px}
     .mt-table td:first-child>span:last-child{display:block;min-width:0}   /* the name column wraps its badges instead of pushing the price off-screen */
@@ -426,6 +431,25 @@
   button.bs-row.buy:hover{background:rgba(74,222,128,.22)}
   button.bs-row.sell{background:rgba(248,113,113,.14);color:#f87171}
   button.bs-row.sell:hover{background:rgba(248,113,113,.22)}
+  /* the open cross-chain book as an exchange's book (#234): one row per order, numbers in columns, details on tap */
+  #otcBook .bk-side+.bk-side{margin-top:20px}
+  #otcBook .bk-title{font:600 13px/1 var(--sans);margin:6px 0 8px}
+  #otcBook .bk-title .dim{font-weight:500;margin-left:4px}
+  #otcBook .bk-head,#otcBook .bk-row>summary{display:grid;grid-template-columns:1.3fr 1fr 1fr .9fr 76px;gap:10px;align-items:center;
+    padding:7px 8px;font:500 13px/1.2 var(--sans);font-variant-numeric:tabular-nums}
+  #otcBook .bk-head{color:var(--dim);font-size:11.5px;padding-block:0 6px;border-bottom:1px solid var(--border)}
+  #otcBook .bk-head>span:nth-child(n+2):nth-child(-n+4),#otcBook .bk-row>summary>span:nth-child(n+2){text-align:right}
+  #otcBook .bk-row>summary{list-style:none;cursor:pointer;border-radius:8px}
+  #otcBook .bk-row>summary::-webkit-details-marker{display:none}
+  #otcBook .bk-row>summary:hover,#otcBook .bk-row[open]>summary{background:var(--elev2)}
+  #otcBook .bk-px{font-weight:600}
+  #otcBook .bk-row .bk-exp{color:var(--dim)}
+  #otcBook .bk-act{width:100%;margin:0!important;padding:6px 0!important;min-height:0!important;font-size:12.5px!important;border-radius:8px!important}
+  #otcBook .bk-det{padding:6px 8px 12px}
+  #otcBook .bk-det .loan{border:0!important;padding:0!important;margin:0!important;background:none!important}
+  #otcBook .bk-det .loanacts{display:none}
+  @media (max-width:520px){ #otcBook .bk-head,#otcBook .bk-row>summary{grid-template-columns:1.25fr 1fr 1fr 62px;gap:8px;padding-inline:4px}
+    #otcBook .bk-exp{display:none} }
   /* the cross-chain order form as a trade panel beside the chart (the swap panel's language) */
   #otcPostCard>h2{display:none}
   #otcPostCard:not(.hidden){display:flex;flex-direction:column}
@@ -764,6 +788,34 @@
   #mktHead .chg{font:500 12px/1 var(--sans)!important;padding:5px 9px!important;border-radius:999px;background:var(--elev2)!important;border:0!important;color:var(--dim)}
   #marketCard .chart-empty{display:grid;place-items:center;color:var(--dim);font-size:13px}
   @media (max-width:760px){ #mktHead .mkt-figs{width:100%;margin:0;overflow-x:auto} #mktHead .mkt-figs .fig{padding:0 14px} #mktHead .mkt-figs .fig:first-child{padding-inline-start:0} }
+  /* A PHONE'S HEADER AT LAUNCHY'S SCALE (#234, operator 2026-12-14: "why is the text so fucking huge taking 80% of the
+     screen"). At 390 px the desktop sizes stacked the logo on its own row, wrapped a 20 px name over two lines, and put the
+     chart's top at y 430: half the screen before any chart. Launchy's phone page: logo beside a ~17 px name, ~19 px figures,
+     chart at y ~355. Keep the name, price and figures here no larger than these, and the logo on the name's row. */
+  @media (max-width:620px){
+    #mktHead{gap:8px 12px;margin:0 0 10px}
+    #mktHead #envSeg{margin:0 0 2px!important;max-width:200px!important}
+    #mktHead #envSeg button{font-size:12px!important;padding:6px 10px!important}
+    #mktHead .mkt{gap:6px 10px;flex-wrap:wrap}
+    #mktHead .mkt-av,#mktHead .mkt-av svg{width:30px;height:30px}
+    #mktHead .pick{flex:1 1 calc(100% - 44px)!important;min-width:0}
+    #mktHead .pickbtn{font-size:16px!important;line-height:1.25!important}
+    #mktHead .mkt-px{flex:0 0 auto}
+    #mktHead .mkt .price{font-size:20px!important}
+    #mktHead .mkt-usd{font-size:13px!important}
+    #mktHead .mkt-figs .l{font-size:11px}
+    #mktHead .mkt-figs .v{font-size:15px!important}
+    .bs-head{gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+    .bs-head button{padding:11px 10px;font-size:15px;border-radius:12px}
+    body:has(#marketCard:not(.hidden) .bs-head){padding-bottom:64px}
+    #marketCard .chartwrap{min-height:280px}
+    #marketCard .rangebtns{margin:0 0 6px auto!important}
+    #marketCard #mktStats{margin:10px 0 0!important}
+    /* three figures across, not two: ten stats in two columns stood 368 px between the chart and the trade form */
+    #marketCard #mktStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+    #marketCard #mktStats .l{font-size:11.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #marketCard #mktStats .v{font-size:13px!important;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  }
   /* THE CROSS-CHAIN ORDER FORM = the swap panel's shape and finish */
   #otcPostCard>h2,#otcPostCard>p.lead{display:none}
   #otcPostCard .bs-tabs{display:flex;background:var(--bg)!important;border:1px solid var(--border)!important;border-radius:12px!important;padding:3px!important;margin-bottom:10px}
@@ -875,7 +927,6 @@
     <div class="hidden" id="mktTradesWrap"><h3 class="mt" data-i18n="dex.tTitle">Recent trades</h3><div id="mktTrades"></div></div>
     <div class="mkt-empty" id="mktNone" data-i18n-html="dex.mktNone"><b>No market to chart yet</b>Open the first pool below and seed it — the chart, depth curve and stats appear with the first liquidity.</div>
     <div class="small dim mt" id="mktCap" data-i18n="dex.capLive">Live price, straight from the pool. Nothing is back-filled — a gap means no trading happened.</div>
-    <div class="small mt hidden" id="xReq" aria-live="polite"></div>
   </div>
 
   <!-- SWAP -->
@@ -976,6 +1027,9 @@
     <div class="otc-addr"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
       <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
     <button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button>
+    <!-- what the other chain's side needs, said where the order is made (#234): inside the chart card it put a seven-line
+         paragraph between a phone's chart and its order form -->
+    <div class="small mt hidden" id="xReq" aria-live="polite" style="margin:12px 16px 0"></div>
     <div class="small dim" id="otcKindHint"></div>
     <details class="more otc-adv"><summary data-i18n="dex.otcAdvanced">Advanced</summary>
       <div class="row mt">

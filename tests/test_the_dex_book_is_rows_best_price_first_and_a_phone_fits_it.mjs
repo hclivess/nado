@@ -1,0 +1,58 @@
+/*
+ * test_the_dex_book_is_rows_best_price_first_and_a_phone_fits_it.mjs — #234, operator 2026-12-14: "why is the text so fucking
+ * huge taking 80% of the screen", then "the spacing, the sizing, neither are optimal... focus on general ux, make it better
+ * than uniswap". Measured on a 390-px phone before this: each open cross-chain order was eight lines of prose (50 orders
+ * filled 1,500 px and no two prices could be compared), a person with no wallet saw no button on any order, the recent
+ * trades table showed only TIME, ten stats stood 368 px between the chart and the trade form, and a seven-line extension
+ * notice sat inside the chart card. This pins:
+ *   - the open book is one row per order: price, NADO, coin, time left, one button; each side best price first;
+ *   - every row has its button with no wallet open (taking one starts at the wallet), the prose is the row's details;
+ *   - the phone header, stats, trades table and the notice's place, as the CSS/markup that fixed them.
+ * Run: node tests/test_the_dex_book_is_rows_best_price_first_and_a_phone_fits_it.mjs
+ */
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const js = readFileSync(join(root, "static", "dex.js"), "utf8"), html = readFileSync(join(root, "static", "dex.html"), "utf8");
+let fails = 0;
+const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); if (i < 0 || j < 0) throw new Error("slice " + a); return js.slice(i, j); };
+
+// 1. the book's rows, run on the page's own functions
+const OTC_ASK = 1, OTC_BID = 2;
+const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, namtRaw: BigInt(nado) * 10000000000n, wamt: String(wamt), maker });
+const env = { dapp: { me: null }, OTC_ASK, LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
+  rawToNado: (r) => String(Number(r) / 1e10), fmtPrice: (v) => v.toFixed(2), coinOf: () => "ETH", otcRow: (od) => `<div class="loan">#${od.o} prose</div>`,
+  otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; } };
+const F = new Function(...Object.keys(env), cut("function otcBookRow(", "function renderOtc(") + "return { otcBookHtml };")(...Object.values(env));
+const open = [ord(1, OTC_ASK, 50, 0.05), ord(2, OTC_ASK, 50, 0.0335), ord(3, OTC_BID, 10, 0.01), ord(4, OTC_BID, 10, 0.005), ord(5, OTC_ASK, 50, 0.04)];
+const h = F.otcBookHtml(open);
+const pxs = [...h.matchAll(/class="bk-px [a-z]+">([\d.]+)</g)].map((m) => Number(m[1]));
+ok(JSON.stringify(pxs) === JSON.stringify([1492.54, 1250, 1000, 1000, 2000]),
+  `asks best first (most NADO per coin), then bids best first (fewest): ${pxs}`);
+ok((h.match(/<details class="bk-row">/g) || []).length === 5 && (h.match(/class="loan">/g) || []).length === 5,
+  "one row per order, each order's full prose one tap away in its details");
+ok((h.match(/data-otc="fillask"/g) || []).length === 5, "with no wallet open every order still has its button");
+ok((h.match(/bs-row bk-act buy/g) || []).length === 3 && (h.match(/bs-row bk-act sell/g) || []).length === 2, "Buy on an ask, Sell on a bid");
+env.dapp.me = "m2";
+const h2 = new Function(...Object.keys(env), cut("function otcBookRow(", "function renderOtc(") + "return { otcBookHtml };")(...Object.values(env)).otcBookHtml(open);
+ok(/data-otc="cancel" data-o="2"/.test(h2) && !/data-otc="fillask" data-o="2"/.test(h2), "your own order offers Cancel, not Buy");
+ok(/!dapp\.me && el\.getAttribute\("data-otc"\) === "fillask" && \$\("hdrWallet"\)\) return \$\("hdrWallet"\)\.click\(\)/.test(js),
+  "taking an order with no wallet opens the wallet instead of failing");
+ok(/book\.innerHTML = open\.length \? otcBookHtml\(open\)/.test(js), "the open book renders through the rows");
+
+// 2. the phone's layout
+const phone = html.slice(html.indexOf("A PHONE'S HEADER AT LAUNCHY'S SCALE"));
+const px = (re) => { const m = phone.match(re); return m ? Number(m[1]) : 99; };
+ok(px(/#mktHead \.pickbtn\{font-size:(\d+)px/) <= 16 && px(/#mktHead \.mkt \.price\{font-size:(\d+)px/) <= 20
+  && px(/#mktHead \.mkt-figs \.v\{font-size:(\d+)px/) <= 15, "a phone's header: name ≤ 16 px, price ≤ 20 px, figures ≤ 15 px");
+ok(/#marketCard #mktStats\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(phone), "a phone's stats sit three across");
+ok(/\.mt-table\.trades\{min-width:0;width:100%;table-layout:auto\}/.test(html) && /\.mt-table\.trades :is\(th,td\):nth-child\(4\)\{display:table-cell\}/.test(html),
+  "a phone's trades table keeps time, side, price and amount within the screen");
+ok(/@media \(max-width:520px\)\{ #otcBook \.bk-head,#otcBook \.bk-row>summary\{grid-template-columns:/.test(html), "the book's columns fit a phone");
+const post = html.slice(html.indexOf('id="otcPostCard"')), mkt = html.slice(html.indexOf('id="marketCard"'), html.indexOf('id="otcPostCard"'));
+ok(!/id="xReq"/.test(mkt) && /id="btnOtcPost"[\s\S]*?id="xReq"/.test(post), "the wallet notice sits under the order button, not between the chart and the form");
+
+console.log(fails ? `${fails} FAILED` : "all passed");
+process.exit(fails ? 1 : 0);

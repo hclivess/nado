@@ -1828,18 +1828,45 @@ function otcRow(od, mine) {
       ${detail}${more}
     </div><div class="loanacts">${acts.join("")}</div></div>`;
 }
+// THE OPEN BOOK IS AN EXCHANGE'S BOOK (#234, operator 2026-12-14: "focus on general ux, make it better than uniswap").
+// Each order was eight lines of prose (expiry in blocks, a 42-character address, a UTC deadline): 50 NADO orders filled
+// 1,500 px of a phone and no two prices could be compared. A row is now price · NADO · coin · time left · one button,
+// each side best price first; the prose (otcRow) is one tap away in the row's details. "My swaps" keeps otcRow and its
+// stepper, because a swap in flight needs every line of it.
+function otcBookRow(od) {
+  const me = dapp.me, sells = od.kind === OTC_ASK, left = otcLeft(od), px = otcPrice(od);
+  const nado = rawToNado(od.namtRaw.toString());
+  const act = od.maker === me
+    ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
+    : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
+  return `<details class="bk-row"><summary><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(px)) : "—"}</span>`
+    + `<span>${esc(nado)}</span><span>${esc(od.wamt)}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
+    + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
+}
+function otcBookHtml(open) {
+  const coin = esc(coinOf(open[0]));                 // every row here is one market (xsel), so one coin
+  const head = `<div class="bk-head"><span>${esc(LT("mtPrice", "Price (NADO)"))}</span><span>NADO</span><span>${coin}</span>`
+    + `<span class="bk-exp">${esc(LT("rowExpiresIn", "Expires in"))}</span><span></span></div>`;
+  // asks sell NADO: you buy, best = most NADO per coin; bids buy NADO: you sell, best = fewest NADO per coin
+  const asks = open.filter((x) => x.kind === OTC_ASK).sort((a, b) => otcPrice(b) - otcPrice(a));
+  const bids = open.filter((x) => x.kind !== OTC_ASK).sort((a, b) => otcPrice(a) - otcPrice(b));
+  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length}</span></div>${head}${rows.map(otcBookRow).join("")}</div>` : "";
+  return side(asks, LT("otcBuyNado", "Buy NADO")) + side(bids, LT("otcSellNado", "Sell NADO"));
+}
 function renderOtc() {
   const book = $("otcBook"), mine = $("otcMine");
   if (!book || !mine) return;
   const all = otcOrders(), me = dapp.me;
   const open = all.filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0);
-  book.innerHTML = open.length ? open.map((x) => otcRow(x, false)).join("")
+  book.innerHTML = open.length ? otcBookHtml(open)
     : otcEmpty(esc(LT("bookNone", "No open orders. Post one — the book is permissionless.")));
   const my = all.filter((x) => me && x.kind !== OTC_INTRA && (x.maker === me || x.taker === me));
   mine.innerHTML = my.length ? my.map((x) => otcRow(x, true)).join("")
     : `<p class="small dim">${esc(LT("mineNone", "Nothing yet — post or take an order."))}</p>`;
   [book, mine].forEach((box) => box.querySelectorAll("[data-otc]").forEach((el) => {
     el.onclick = (ev) => { ev.preventDefault();
+      // taking an order with no wallet open starts at the wallet, not at a refusal (the row shows Buy / Sell to everyone)
+      if (!dapp.me && el.getAttribute("data-otc") === "fillask" && $("hdrWallet")) return $("hdrWallet").click();
       runAction(el.tagName === "BUTTON" ? el : null, () => otcAction(el.getAttribute("data-otc"), Number(el.getAttribute("data-o")), el)); };
   }));
 }
@@ -2229,6 +2256,8 @@ function renderLimits() {
     : otcEmpty(esc(LT("limNone", "No limit orders yet — post one below.")));
   box.querySelectorAll("[data-otc]").forEach((el) => {
     el.onclick = (ev) => { ev.preventDefault();
+      // taking an order with no wallet open starts at the wallet, not at a refusal (the row shows Buy / Sell to everyone)
+      if (!dapp.me && el.getAttribute("data-otc") === "fillask" && $("hdrWallet")) return $("hdrWallet").click();
       runAction(el.tagName === "BUTTON" ? el : null, () => otcAction(el.getAttribute("data-otc"), Number(el.getAttribute("data-o")), el)); };
   });
 }
