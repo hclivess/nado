@@ -45,6 +45,14 @@ check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.set
 check("if (got) { trayAgain(box); return; }" in fn and "if (box) trayAgain(box);" in clk and 'box.hidden = true; }' not in clk
       and 'i18("tray.again"' in js and "appLinks()" in js[js.index("function trayAgain("):][:300],
       "after a download the links stay as one quiet line until a renewer is allowed")
+# the app is reachable without a lease (2026-12-14, "i can see it on windows but not on android"): the lease notes show only
+# while a lease is live, so Settings lists the app on every device, whatever the lease
+ih = read("static", "interface.html")
+sa = ih[ih.index('id="settingsCard"'):]
+check('id="settingsApp"' in sa[:sa.index('data-i18n="settings.sectSign"')] and 'data-i18n="settings.sectApp"' in sa
+      and "function renderSettingsApp() { const b = $(\"settingsApp\"); if (b) b.innerHTML = appLinks(); }" in js
+      and "try { renderSettingsApp(); } catch (e) {}" in js,
+      "Settings lists the app's downloads on every device, with no lease needed")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,
       "one app: no page offers the separate TPM helper any more — the app proves the chip")
 nd = read("nado.py"); de = nd[nd.index("async def download_enrol("):]; de = de[:de.index("\n\n\n")]

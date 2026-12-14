@@ -32,7 +32,9 @@
   "settings.trustAnySub": "Off by default — only the official NADO games may request a signature. Turn on to allow other sites; they'll still show a confirm that names the site (never auto-signed).",
   "settings.yourSites": "Your added sites:",
   "settings.appAds": "App ads",
-  "settings.appAdsSub": "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent."
+  "settings.appAdsSub": "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent.",
+  "settings.sectApp": "The NADO app",
+  "settings.appSub": "Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first."
  },
  "cs": {
   "settings.allowSites": "Povolené dApp weby",
@@ -67,7 +69,9 @@
   "settings.trustAnySub": "Ve výchozím stavu vypnuto — o podpis mohou žádat jen oficiální hry NADO. Zapnutím povolíte i jiné weby; ty stále zobrazí potvrzení s názvem webu (nikdy nepodepsáno automaticky).",
   "settings.yourSites": "Vaše přidané weby:",
   "settings.appAds": "Reklamy aplikací",
-  "settings.appAdsSub": "Obrázkové reklamy na vlastní aplikace a hry NADO na kartě {w}. Nic se nenačítá zvenčí a nic o vás se neodesílá."
+  "settings.appAdsSub": "Obrázkové reklamy na vlastní aplikace a hry NADO na kartě {w}. Nic se nenačítá zvenčí a nic o vás se neodesílá.",
+  "settings.sectApp": "Aplikace NADO",
+  "settings.appSub": "Ve Windows a Linuxu udržuje vaši identitu přítomnou sama a v Androidu vám připomene konec pronájmu — vlastním klíčem, nikdy vaším. Vaše zařízení je uvedeno první."
  },
  "es": {
   "settings.allowSites": "Sitios dApp permitidos",
@@ -102,7 +106,9 @@
   "settings.trustAnySub": "Desactivado por defecto: solo los juegos oficiales de NADO pueden solicitar una firma. Actívalo para permitir otros sitios; seguirán mostrando una confirmación que nombra el sitio (nunca se firman automáticamente).",
   "settings.yourSites": "Tus sitios añadidos:",
   "settings.appAds": "Anuncios de apps",
-  "settings.appAdsSub": "Anuncios ilustrados de las apps y juegos de NADO en la pestaña {w}. No se carga nada de fuera ni se envía nada sobre ti."
+  "settings.appAdsSub": "Anuncios ilustrados de las apps y juegos de NADO en la pestaña {w}. No se carga nada de fuera ni se envía nada sobre ti.",
+  "settings.sectApp": "La app NADO",
+  "settings.appSub": "Mantiene tu identidad presente por sí sola en Windows y Linux, y en Android te avisa antes de que termine el arriendo — con una clave propia, nunca la tuya. Tu dispositivo aparece primero."
  },
  "pt": {
   "settings.allowSites": "Sites dApp permitidos",
@@ -137,7 +143,9 @@
   "settings.trustAnySub": "Desativado por predefinição — só os jogos oficiais da NADO podem solicitar uma assinatura. Ative para permitir outros sites; continuarão a mostrar uma confirmação que nomeia o site (nunca assinada automaticamente).",
   "settings.yourSites": "Os seus sites adicionados:",
   "settings.appAds": "Anúncios de apps",
-  "settings.appAdsSub": "Anúncios ilustrados dos apps e jogos da NADO na aba {w}. Nada é carregado de fora e nada sobre você é enviado."
+  "settings.appAdsSub": "Anúncios ilustrados dos apps e jogos da NADO na aba {w}. Nada é carregado de fora e nada sobre você é enviado.",
+  "settings.sectApp": "A app NADO",
+  "settings.appSub": "Mantém a sua identidade presente sozinha no Windows e no Linux, e no Android avisa-o antes de o aluguer terminar — com uma chave própria, nunca a sua. O seu dispositivo aparece primeiro."
  },
  "fr": {
   "settings.allowSites": "Sites dApp autorisés",
@@ -172,7 +180,9 @@
   "settings.trustAnySub": "Désactivé par défaut — seuls les jeux NADO officiels peuvent demander une signature. Activez pour autoriser d'autres sites ; ils afficheront toujours une confirmation qui nomme le site (jamais signée automatiquement).",
   "settings.yourSites": "Vos sites ajoutés :",
   "settings.appAds": "Annonces d’apps",
-  "settings.appAdsSub": "Des annonces illustrées pour les apps et jeux de NADO dans l’onglet {w}. Rien n’est chargé de l’extérieur et rien sur vous n’est envoyé."
+  "settings.appAdsSub": "Des annonces illustrées pour les apps et jeux de NADO dans l’onglet {w}. Rien n’est chargé de l’extérieur et rien sur vous n’est envoyé.",
+  "settings.sectApp": "L'app NADO",
+  "settings.appSub": "Garde votre identité présente toute seule sous Windows et Linux, et vous prévient avant la fin du bail sous Android — avec sa propre clé, jamais la vôtre. Votre appareil est en premier."
  },
  "de": {
   "settings.allowSites": "Erlaubte dApp-Seiten",
@@ -207,7 +217,9 @@
   "settings.trustAnySub": "Standardmäßig aus — nur die offiziellen NADO-Spiele dürfen eine Signatur anfordern. Einschalten, um andere Seiten zuzulassen; sie zeigen weiterhin eine Bestätigung mit dem Namen der Seite (nie automatisch signiert).",
   "settings.yourSites": "Ihre hinzugefügten Seiten:",
   "settings.appAds": "App-Werbung",
-  "settings.appAdsSub": "Bildanzeigen für NADOs eigene Apps und Spiele im Tab {w}. Nichts wird von außen geladen, nichts über dich gesendet."
+  "settings.appAdsSub": "Bildanzeigen für NADOs eigene Apps und Spiele im Tab {w}. Nichts wird von außen geladen, nichts über dich gesendet.",
+  "settings.sectApp": "Die NADO-App",
+  "settings.appSub": "Hält deine Identität unter Windows und Linux von selbst präsent und erinnert dich unter Android vor dem Ende der Laufzeit — mit einem eigenen Schlüssel, nie deinem. Dein Gerät steht zuerst."
  },
  "it": {
   "settings.allowSites": "Siti dApp consentiti",
@@ -242,7 +254,9 @@
   "settings.trustAnySub": "Disattivato per impostazione predefinita — solo i giochi ufficiali NADO possono richiedere una firma. Attiva per consentire altri siti; mostreranno comunque una conferma che nomina il sito (mai firmata automaticamente).",
   "settings.yourSites": "I tuoi siti aggiunti:",
   "settings.appAds": "Annunci delle app",
-  "settings.appAdsSub": "Annunci illustrati per le app e i giochi di NADO nella scheda {w}. Nulla viene caricato dall’esterno e nulla su di te viene inviato."
+  "settings.appAdsSub": "Annunci illustrati per le app e i giochi di NADO nella scheda {w}. Nulla viene caricato dall’esterno e nulla su di te viene inviato.",
+  "settings.sectApp": "L'app NADO",
+  "settings.appSub": "Mantiene la tua identità presente da sola su Windows e Linux, e su Android ti avvisa prima che il lease scada — con una chiave sua, mai la tua. Il tuo dispositivo è il primo."
  },
  "ru": {
   "settings.allowSites": "Разрешённые сайты dApp",
@@ -277,7 +291,9 @@
   "settings.trustAnySub": "Выключено по умолчанию — подпись могут запрашивать только официальные игры NADO. Включите, чтобы разрешить другим сайтам; они всё равно покажут подтверждение с названием сайта (никогда не автоподпись).",
   "settings.yourSites": "Ваши добавленные сайты:",
   "settings.appAds": "Реклама приложений",
-  "settings.appAdsSub": "Рекламные картинки приложений и игр NADO на вкладке «{w}». Ничего не загружается извне, и ничего о вас не отправляется."
+  "settings.appAdsSub": "Рекламные картинки приложений и игр NADO на вкладке «{w}». Ничего не загружается извне, и ничего о вас не отправляется.",
+  "settings.sectApp": "Приложение NADO",
+  "settings.appSub": "Сама поддерживает присутствие вашей личности в Windows и Linux, а в Android напоминает до окончания аренды — своим ключом, никогда не вашим. Ваше устройство — первым."
  },
  "zh": {
   "settings.allowSites": "允许的 dApp 站点",
@@ -312,7 +328,9 @@
   "settings.trustAnySub": "默认关闭——仅官方 NADO 游戏可请求签名。开启以允许其他站点；它们仍会弹出注明站点的确认提示（绝不自动签署）。",
   "settings.yourSites": "你添加的站点：",
   "settings.appAds": "应用广告",
-  "settings.appAdsSub": "在“{w}”页展示 NADO 自家应用和游戏的图片广告。不加载任何外部内容，也不发送任何关于你的信息。"
+  "settings.appAdsSub": "在“{w}”页展示 NADO 自家应用和游戏的图片广告。不加载任何外部内容，也不发送任何关于你的信息。",
+  "settings.sectApp": "NADO 应用",
+  "settings.appSub": "在 Windows 和 Linux 上自动保持你的身份在线，在 Android 上在租期结束前提醒你——用它自己的密钥，绝不用你的。你的设备排在最前。"
  },
  "ja": {
   "settings.allowSites": "許可された dApp サイト",
@@ -347,7 +365,9 @@
   "settings.trustAnySub": "デフォルトでオフ——公式 NADO ゲームのみが署名をリクエストできます。オンにすると他のサイトも許可されますが、サイト名を明記した確認が引き続き表示されます（自動署名は一切されません）。",
   "settings.yourSites": "追加したサイト：",
   "settings.appAds": "アプリ広告",
-  "settings.appAdsSub": "「{w}」タブに NADO 自身のアプリとゲームの画像広告を表示します。外部から何も読み込まず、あなたの情報も送信しません。"
+  "settings.appAdsSub": "「{w}」タブに NADO 自身のアプリとゲームの画像広告を表示します。外部から何も読み込まず、あなたの情報も送信しません。",
+  "settings.sectApp": "NADO アプリ",
+  "settings.appSub": "Windows と Linux ではアイデンティティを自動で維持し、Android ではリース終了前にお知らせします — 専用の鍵を使い、あなたの鍵は使いません。お使いの端末が先頭です。"
  },
  "ko": {
   "settings.allowSites": "허용된 dApp 사이트",
@@ -382,7 +402,9 @@
   "settings.trustAnySub": "기본 꺼짐——공식 NADO 게임만 서명을 요청할 수 있습니다. 켜면 다른 사이트도 허용되며, 그래도 사이트 이름을 명시한 확인 창이 표시됩니다（자동 서명은 절대 안 됨）.",
   "settings.yourSites": "회원님이 추가한 사이트：",
   "settings.appAds": "앱 광고",
-  "settings.appAdsSub": "{w} 탭에 NADO의 자체 앱과 게임 그림 광고를 보여 줍니다. 외부에서 아무것도 불러오지 않으며 사용자 정보도 보내지 않습니다."
+  "settings.appAdsSub": "{w} 탭에 NADO의 자체 앱과 게임 그림 광고를 보여 줍니다. 외부에서 아무것도 불러오지 않으며 사용자 정보도 보내지 않습니다.",
+  "settings.sectApp": "NADO 앱",
+  "settings.appSub": "Windows와 Linux에서는 신원을 스스로 유지하고, Android에서는 임대가 끝나기 전에 알려 줍니다 — 자체 키로, 당신의 키는 절대 쓰지 않습니다. 사용 중인 기기가 맨 앞입니다."
  },
  "ar": {
   "settings.allowSites": "مواقع dApp المسموح بها",
@@ -417,7 +439,9 @@
   "settings.trustAnySub": "مُطفأ افتراضيًا — ألعاب NADO الرسمية وحدها يمكنها طلب التوقيع. فعِّله للسماح للمواقع الأخرى؛ وستظل تُظهر تأكيدًا يذكر اسم الموقع (لا توقيع تلقائي أبدًا).",
   "settings.yourSites": "مواقعك المُضافة:",
   "settings.appAds": "إعلانات التطبيقات",
-  "settings.appAdsSub": "إعلانات مصوّرة لتطبيقات NADO وألعابها في تبويب {w}. لا يُحمَّل شيء من الخارج ولا يُرسَل شيء عنك."
+  "settings.appAdsSub": "إعلانات مصوّرة لتطبيقات NADO وألعابها في تبويب {w}. لا يُحمَّل شيء من الخارج ولا يُرسَل شيء عنك.",
+  "settings.sectApp": "تطبيق NADO",
+  "settings.appSub": "يُبقي هويتك حاضرة تلقائيًا على Windows وLinux، ويذكّرك قبل انتهاء الإيجار على Android — بمفتاح خاص به، لا بمفتاحك أبدًا. جهازك مذكور أولًا."
  },
  "hi": {
   "settings.allowSites": "अनुमत dApp साइटें",
@@ -452,7 +476,9 @@
   "settings.trustAnySub": "डिफ़ॉल्ट रूप से बंद — केवल आधिकारिक NADO गेम्स ही हस्ताक्षर माँग सकते हैं। अन्य साइटों को अनुमति देने के लिए चालू करें; वे फिर भी साइट का नाम बताने वाली पुष्टि दिखाएँगी (कभी स्वतः-हस्ताक्षरित नहीं)।",
   "settings.yourSites": "आपकी जोड़ी गई साइटें:",
   "settings.appAds": "ऐप विज्ञापन",
-  "settings.appAdsSub": "{w} टैब पर NADO के अपने ऐप और गेम के चित्र-विज्ञापन। बाहर से कुछ लोड नहीं होता और आपके बारे में कुछ नहीं भेजा जाता।"
+  "settings.appAdsSub": "{w} टैब पर NADO के अपने ऐप और गेम के चित्र-विज्ञापन। बाहर से कुछ लोड नहीं होता और आपके बारे में कुछ नहीं भेजा जाता।",
+  "settings.sectApp": "NADO ऐप",
+  "settings.appSub": "Windows और Linux पर आपकी पहचान को अपने आप उपस्थित रखता है, और Android पर लीज़ खत्म होने से पहले याद दिलाता है — अपनी कुंजी से, कभी आपकी नहीं। आपका डिवाइस सबसे पहले है।"
  },
  "tr": {
   "settings.allowSites": "İzin verilen dApp siteleri",
@@ -487,7 +513,9 @@
   "settings.trustAnySub": "Varsayılan olarak kapalı — yalnızca resmi NADO oyunları imza isteyebilir. Diğer sitelere izin vermek için açın; yine de siteyi belirten bir onay gösterirler (asla otomatik imzalanmaz).",
   "settings.yourSites": "Eklediğiniz siteler:",
   "settings.appAds": "Uygulama reklamları",
-  "settings.appAdsSub": "{w} sekmesinde NADO'nun kendi uygulama ve oyunları için görsel reklamlar. Dışarıdan hiçbir şey yüklenmez, hakkınızda hiçbir şey gönderilmez."
+  "settings.appAdsSub": "{w} sekmesinde NADO'nun kendi uygulama ve oyunları için görsel reklamlar. Dışarıdan hiçbir şey yüklenmez, hakkınızda hiçbir şey gönderilmez.",
+  "settings.sectApp": "NADO uygulaması",
+  "settings.appSub": "Windows ve Linux'ta kimliğini kendi başına etkin tutar, Android'de kiralama bitmeden hatırlatır — kendi anahtarıyla, asla seninkiyle değil. Cihazın ilk sırada."
  },
  "id": {
   "settings.allowSites": "Situs dApp yang diizinkan",
@@ -522,7 +550,9 @@
   "settings.trustAnySub": "Mati secara default — hanya game resmi NADO yang boleh meminta tanda tangan. Aktifkan untuk mengizinkan situs lain; mereka tetap menampilkan konfirmasi yang menyebutkan situsnya (tidak pernah ditandatangani otomatis).",
   "settings.yourSites": "Situs yang Anda tambahkan:",
   "settings.appAds": "Iklan aplikasi",
-  "settings.appAdsSub": "Iklan bergambar untuk aplikasi dan game NADO sendiri di tab {w}. Tidak ada yang dimuat dari luar dan tidak ada data tentang Anda yang dikirim."
+  "settings.appAdsSub": "Iklan bergambar untuk aplikasi dan game NADO sendiri di tab {w}. Tidak ada yang dimuat dari luar dan tidak ada data tentang Anda yang dikirim.",
+  "settings.sectApp": "Aplikasi NADO",
+  "settings.appSub": "Menjaga identitasmu tetap hadir dengan sendirinya di Windows dan Linux, dan mengingatkanmu sebelum sewa berakhir di Android — dengan kuncinya sendiri, bukan kuncimu. Perangkatmu tercantum pertama."
  },
  "vi": {
   "settings.allowSites": "Các trang dApp được phép",
@@ -557,7 +587,9 @@
   "settings.trustAnySub": "Tắt mặc định — chỉ các game NADO chính thức mới có thể yêu cầu chữ ký. Bật để cho phép các trang khác; chúng vẫn hiện xác nhận nêu tên trang (không bao giờ tự động ký).",
   "settings.yourSites": "Các trang bạn đã thêm:",
   "settings.appAds": "Quảng cáo ứng dụng",
-  "settings.appAdsSub": "Quảng cáo hình ảnh cho các ứng dụng và trò chơi của chính NADO trên thẻ {w}. Không tải gì từ bên ngoài và không gửi thông tin gì về bạn."
+  "settings.appAdsSub": "Quảng cáo hình ảnh cho các ứng dụng và trò chơi của chính NADO trên thẻ {w}. Không tải gì từ bên ngoài và không gửi thông tin gì về bạn.",
+  "settings.sectApp": "Ứng dụng NADO",
+  "settings.appSub": "Tự giữ danh tính của bạn hiện diện trên Windows và Linux, và nhắc bạn trước khi hợp đồng thuê hết hạn trên Android — bằng khóa riêng của nó, không bao giờ là khóa của bạn. Thiết bị của bạn được xếp đầu."
  },
  "pl": {
   "settings.allowSites": "Dozwolone strony dApp",
@@ -592,6 +624,8 @@
   "settings.trustAnySub": "Domyślnie wyłączone — o podpis mogą prosić tylko oficjalne gry NADO. Włącz, by zezwolić innym stronom; nadal wyświetlą potwierdzenie z nazwą strony (nigdy nie podpisują się automatycznie).",
   "settings.yourSites": "Twoje dodane strony:",
   "settings.appAds": "Reklamy aplikacji",
-  "settings.appAdsSub": "Obrazkowe reklamy własnych aplikacji i gier NADO na karcie {w}. Nic nie jest pobierane z zewnątrz i nic o Tobie nie jest wysyłane."
+  "settings.appAdsSub": "Obrazkowe reklamy własnych aplikacji i gier NADO na karcie {w}. Nic nie jest pobierane z zewnątrz i nic o Tobie nie jest wysyłane.",
+  "settings.sectApp": "Aplikacja NADO",
+  "settings.appSub": "Sama utrzymuje Twoją tożsamość obecną w Windows i Linuksie, a w Androidzie przypomina przed końcem dzierżawy — własnym kluczem, nigdy Twoim. Twoje urządzenie jest pierwsze."
  }
 }

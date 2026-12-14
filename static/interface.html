@@ -1522,6 +1522,12 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <label for="appAdsOn" style="margin:0;flex:1;cursor:pointer"><b data-i18n="settings.appAds">App ads</b>
           <span class="small faint" style="display:block" id="appAdsSub"></span></label>
       </div>
+      <!-- THE APP, ALWAYS REACHABLE (operator 2026-12-14: "i can see it on windows but not on android"): the lease notes
+           offer it only while this wallet holds a live lease, so a phone without one had no path to the app at all.
+           Settings lists it on every device, this device's build first. Filled by renderSettingsApp(). -->
+      <div class="settings-sect" data-i18n="settings.sectApp">The NADO app</div>
+      <span class="small faint" style="display:block" data-i18n="settings.appSub">Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.</span>
+      <div class="small" id="settingsApp" style="margin-top:6px"></div>
     </div>
     <div class="settings-sect" data-i18n="settings.sectSign">Signing & dApps</div>
     <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">

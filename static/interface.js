@@ -4688,6 +4688,10 @@ function trayAgain(box) {
   box.hidden = false;
   box.innerHTML = '<span class="dim">' + escapeHtml(i18("tray.again", "Not on this device yet? Get the app again:")) + "</span> " + appLinks();
 }
+// the app's links in Settings, on every device whatever the lease (see the comment at #settingsApp in interface.html)
+function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appLinks(); }
+try { renderSettingsApp(); } catch (e) {}
+if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
 async function renewLeaseManually() {
   if (!state.wallet || _renewingLease || state.registering) return;
   state.tapArmed = true;                        // the user pressed Renew: one attestation prompt may follow
