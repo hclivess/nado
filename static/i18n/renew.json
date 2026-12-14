@@ -13,7 +13,11 @@
   "renew.removed": "Renewers removed — your lease renews here, in the wallet.",
   "renew.has": "{n} {n|one:renewer keeps|other:renewers keep} this identity present by {n|one:itself|other:themselves} — {n|one:it|other:they} can renew its device and nothing else.",
   "renew.remove": "Remove",
-  "renew.addDevice": "Add another device:"
+  "renew.addDevice": "Add another device:",
+  "renew.phoneTitle": "Let this phone renew for you?",
+  "renew.phoneBody": "The NADO app keeps your identity present by itself, before every lease ends — nothing to tap. Allow binds your identity to the app's own secure key and gives the app a key that can renew this identity and nothing else: it cannot spend, change your keys or move your identity.",
+  "renew.phoneExpired": "This link from the app has expired — open it again from the NADO app.",
+  "renew.phoneBound": "Your identity is moving to the NADO app's secure key — it lands at block {b}."
  },
  "cs": {
   "renew.title": "Nechat tento počítač obnovovat za vás?",
@@ -29,7 +33,11 @@
   "renew.removed": "Obnovovače odebrány — pronájem se obnovuje tady, v peněžence.",
   "renew.has": "{n} {n|one:obnovovač udržuje|few:obnovovače udržují|many:obnovovače udržuje|other:obnovovačů udržuje} tuto identitu přítomnou samo — umí obnovit její zařízení a nic jiného.",
   "renew.remove": "Odebrat",
-  "renew.addDevice": "Přidat další zařízení:"
+  "renew.addDevice": "Přidat další zařízení:",
+  "renew.phoneTitle": "Nechat tento telefon obnovovat za vás?",
+  "renew.phoneBody": "Aplikace NADO udrží vaši identitu přítomnou sama, před koncem každého pronájmu — nic neklepete. Povolení naváže vaši identitu na vlastní zabezpečený klíč aplikace a dá aplikaci klíč, který umí obnovit tuto identitu a nic jiného: nemůže utrácet, měnit vaše klíče ani přesunout vaši identitu.",
+  "renew.phoneExpired": "Platnost tohoto odkazu z aplikace vypršela — otevřete ho znovu z aplikace NADO.",
+  "renew.phoneBound": "Vaše identita přechází na zabezpečený klíč aplikace NADO — zapíše se v bloku {b}."
  },
  "es": {
   "renew.title": "¿Dejar que este equipo renueve por ti?",
@@ -45,7 +53,11 @@
   "renew.removed": "Renovadores quitados: tu permiso se renueva aquí, en la cartera.",
   "renew.has": "{n} {n|one:renovador mantiene|other:renovadores mantienen} esta identidad presente solos — solo pueden renovar su dispositivo.",
   "renew.remove": "Quitar",
-  "renew.addDevice": "Añadir otro dispositivo:"
+  "renew.addDevice": "Añadir otro dispositivo:",
+  "renew.phoneTitle": "¿Dejar que este teléfono renueve por ti?",
+  "renew.phoneBody": "La app NADO mantiene tu identidad presente por sí sola, antes de que termine cada arrendamiento: nada que tocar. Permitir vincula tu identidad a la clave segura propia de la app y le da una clave que puede renovar esta identidad y nada más: no puede gastar, cambiar tus claves ni mover tu identidad.",
+  "renew.phoneExpired": "Este enlace de la app ha caducado: ábrelo de nuevo desde la app NADO.",
+  "renew.phoneBound": "Tu identidad pasa a la clave segura de la app NADO: se registra en el bloque {b}."
  },
  "pt": {
   "renew.title": "Deixar este computador renovar por você?",
@@ -61,7 +73,11 @@
   "renew.removed": "Renovadores removidos — sua permissão renova aqui, na carteira.",
   "renew.has": "{n} {n|one:renovador mantém|other:renovadores mantêm} esta identidade presente sozinhos — só renovam o dispositivo dela.",
   "renew.remove": "Remover",
-  "renew.addDevice": "Adicionar outro dispositivo:"
+  "renew.addDevice": "Adicionar outro dispositivo:",
+  "renew.phoneTitle": "Deixar este telefone renovar por você?",
+  "renew.phoneBody": "O app NADO mantém sua identidade presente sozinho, antes de cada locação terminar — nada para tocar. Permitir vincula sua identidade à chave segura do próprio app e dá ao app uma chave que pode renovar esta identidade e nada mais: não pode gastar, mudar suas chaves nem mover sua identidade.",
+  "renew.phoneExpired": "Este link do app expirou — abra-o de novo pelo app NADO.",
+  "renew.phoneBound": "Sua identidade está passando para a chave segura do app NADO — ela entra no bloco {b}."
  },
  "fr": {
   "renew.title": "Laisser cet ordinateur renouveler pour vous ?",
@@ -77,7 +93,11 @@
   "renew.removed": "Renouveleurs retirés — votre bail se renouvelle ici, dans le portefeuille.",
   "renew.has": "{n} {n|one:renouveleur garde|other:renouveleurs gardent} cette identité présente tout seuls — ils ne peuvent que renouveler son appareil.",
   "renew.remove": "Retirer",
-  "renew.addDevice": "Ajouter un autre appareil :"
+  "renew.addDevice": "Ajouter un autre appareil :",
+  "renew.phoneTitle": "Laisser ce téléphone renouveler pour vous ?",
+  "renew.phoneBody": "L'app NADO garde votre identité présente toute seule, avant la fin de chaque bail — rien à toucher. Autoriser lie votre identité à la clé sécurisée propre à l'app et donne à l'app une clé qui peut renouveler cette identité et rien d'autre : elle ne peut ni dépenser, ni changer vos clés, ni déplacer votre identité.",
+  "renew.phoneExpired": "Ce lien de l'app a expiré — rouvrez-le depuis l'app NADO.",
+  "renew.phoneBound": "Votre identité passe sur la clé sécurisée de l'app NADO — elle est inscrite au bloc {b}."
  },
  "de": {
   "renew.title": "Diesen Computer für dich verlängern lassen?",
@@ -93,7 +113,11 @@
   "renew.removed": "Verlängerer entfernt — deine Lease verlängert sich hier im Wallet.",
   "renew.has": "{n} {n|one:Verlängerer hält|other:Verlängerer halten} diese Identität selbst präsent — sie können nur ihr Gerät verlängern.",
   "renew.remove": "Entfernen",
-  "renew.addDevice": "Weiteres Gerät hinzufügen:"
+  "renew.addDevice": "Weiteres Gerät hinzufügen:",
+  "renew.phoneTitle": "Dieses Telefon für Sie erneuern lassen?",
+  "renew.phoneBody": "Die NADO-App hält Ihre Identität von selbst präsent, vor dem Ende jeder Laufzeit — nichts zu tippen. Erlauben bindet Ihre Identität an den eigenen sicheren Schlüssel der App und gibt der App einen Schlüssel, der diese Identität erneuern kann und sonst nichts: Er kann nichts ausgeben, Ihre Schlüssel nicht ändern und Ihre Identität nicht verschieben.",
+  "renew.phoneExpired": "Dieser Link aus der App ist abgelaufen — öffnen Sie ihn erneut aus der NADO-App.",
+  "renew.phoneBound": "Ihre Identität wechselt auf den sicheren Schlüssel der NADO-App — sie landet in Block {b}."
  },
  "it": {
   "renew.title": "Lasciare che questo computer rinnovi per te?",
@@ -109,7 +133,11 @@
   "renew.removed": "Rinnovatori rimossi: la tua concessione si rinnova qui, nel portafoglio.",
   "renew.has": "{n} {n|one:rinnovatore mantiene|other:rinnovatori mantengono} questa identità presente da soli — possono solo rinnovarne il dispositivo.",
   "renew.remove": "Rimuovi",
-  "renew.addDevice": "Aggiungi un altro dispositivo:"
+  "renew.addDevice": "Aggiungi un altro dispositivo:",
+  "renew.phoneTitle": "Lasciare che questo telefono rinnovi per te?",
+  "renew.phoneBody": "L'app NADO mantiene presente la tua identità da sola, prima della fine di ogni locazione — niente da toccare. Consenti lega la tua identità alla chiave sicura dell'app e le dà una chiave che può rinnovare questa identità e nient'altro: non può spendere, cambiare le tue chiavi né spostare la tua identità.",
+  "renew.phoneExpired": "Questo link dell'app è scaduto — riaprilo dall'app NADO.",
+  "renew.phoneBound": "La tua identità passa alla chiave sicura dell'app NADO — viene registrata al blocco {b}."
  },
  "ru": {
   "renew.title": "Пусть этот компьютер продлевает за вас?",
@@ -125,7 +153,11 @@
   "renew.removed": "Продлеватели удалены — аренда продлевается здесь, в кошельке.",
   "renew.has": "{n} {n|one:продлеватель поддерживает|few:продлевателя поддерживают|many:продлевателей поддерживают|other:продлевателя поддерживают} эту личность сами — они могут только продлевать её устройство.",
   "renew.remove": "Удалить",
-  "renew.addDevice": "Добавить другое устройство:"
+  "renew.addDevice": "Добавить другое устройство:",
+  "renew.phoneTitle": "Разрешить этому телефону продлевать за вас?",
+  "renew.phoneBody": "Приложение NADO само поддерживает присутствие вашей личности до конца каждой аренды — ничего нажимать не нужно. «Разрешить» привязывает вашу личность к собственному защищённому ключу приложения и даёт приложению ключ, который может продлевать эту личность и ничего больше: он не может тратить, менять ваши ключи или переносить вашу личность.",
+  "renew.phoneExpired": "Срок действия этой ссылки из приложения истёк — откройте её снова из приложения NADO.",
+  "renew.phoneBound": "Ваша личность переходит на защищённый ключ приложения NADO — она будет записана в блоке {b}."
  },
  "zh": {
   "renew.title": "让这台电脑替你续期？",
@@ -141,7 +173,11 @@
   "renew.removed": "已移除续期程序——你的租约在此钱包中续期。",
   "renew.has": "{n} 个续期程序会自动让此身份保持在线——它们只能为其设备续期。",
   "renew.remove": "移除",
-  "renew.addDevice": "添加另一台设备："
+  "renew.addDevice": "添加另一台设备：",
+  "renew.phoneTitle": "让这部手机替你续期？",
+  "renew.phoneBody": "NADO 应用会在每次租期结束前自动保持你的身份在线——无需点击。允许会把你的身份绑定到应用自己的安全密钥，并给应用一个只能续期此身份的密钥：它不能花费、不能更改你的密钥，也不能转移你的身份。",
+  "renew.phoneExpired": "这个来自应用的链接已过期——请从 NADO 应用重新打开。",
+  "renew.phoneBound": "你的身份正在转到 NADO 应用的安全密钥——将在区块 {b} 生效。"
  },
  "ja": {
   "renew.title": "このコンピューターに更新を任せますか？",
@@ -157,7 +193,11 @@
   "renew.removed": "更新役を外しました — リースはこのウォレットで更新されます。",
   "renew.has": "{n} 個の更新役がこの ID を自動で在席状態に保ちます — デバイスの更新しかできません。",
   "renew.remove": "外す",
-  "renew.addDevice": "別のデバイスを追加："
+  "renew.addDevice": "別のデバイスを追加：",
+  "renew.phoneTitle": "このスマートフォンに更新を任せますか？",
+  "renew.phoneBody": "NADO アプリが各リース期間の終了前に、自動であなたのアイデンティティを維持します — タップは不要です。「許可」はあなたのアイデンティティをアプリ自身のセキュアな鍵に結び付け、このアイデンティティの更新だけができる鍵をアプリに与えます。送金も鍵の変更もアイデンティティの移動もできません。",
+  "renew.phoneExpired": "アプリからのこのリンクは期限切れです — NADO アプリからもう一度開いてください。",
+  "renew.phoneBound": "あなたのアイデンティティは NADO アプリのセキュアな鍵へ移ります — ブロック {b} で反映されます。"
  },
  "ko": {
   "renew.title": "이 컴퓨터가 대신 갱신하게 할까요?",
@@ -173,7 +213,11 @@
   "renew.removed": "갱신기를 뺐어요 — 임대는 여기 지갑에서 갱신돼요.",
   "renew.has": "갱신기 {n}개가 이 신원을 알아서 유지해요 — 기기 갱신만 할 수 있어요.",
   "renew.remove": "빼기",
-  "renew.addDevice": "다른 기기 추가:"
+  "renew.addDevice": "다른 기기 추가:",
+  "renew.phoneTitle": "이 휴대폰이 대신 갱신하도록 할까요?",
+  "renew.phoneBody": "NADO 앱이 매 임대가 끝나기 전에 스스로 신원을 유지합니다 — 누를 것이 없습니다. 허용하면 신원이 앱 자체의 보안 키에 연결되고, 앱은 이 신원을 갱신만 할 수 있는 키를 받습니다. 지출하거나 키를 바꾸거나 신원을 옮길 수 없습니다.",
+  "renew.phoneExpired": "앱에서 온 이 링크가 만료되었습니다 — NADO 앱에서 다시 여세요.",
+  "renew.phoneBound": "신원이 NADO 앱의 보안 키로 옮겨지고 있습니다 — 블록 {b}에 반영됩니다."
  },
  "ar": {
   "renew.title": "هل تدع هذا الحاسوب يجدد عنك؟",
@@ -189,7 +233,11 @@
   "renew.removed": "أُزيل المجدِّدون — يتجدد تصريحك هنا في المحفظة.",
   "renew.has": "{n} {n|zero:مجدِّد|one:مجدِّد|two:مجدِّدان|few:مجدِّدين|many:مجدِّدًا|other:مجدِّد} يُبقي هذه الهوية حاضرة بنفسه — لا يستطيع إلا تجديد جهازها.",
   "renew.remove": "إزالة",
-  "renew.addDevice": "أضف جهازًا آخر:"
+  "renew.addDevice": "أضف جهازًا آخر:",
+  "renew.phoneTitle": "هل تسمح لهذا الهاتف بالتجديد نيابةً عنك؟",
+  "renew.phoneBody": "يحافظ تطبيق NADO على حضور هويتك تلقائيًا قبل انتهاء كل إيجار — لا شيء لتنقر عليه. «السماح» يربط هويتك بالمفتاح الآمن الخاص بالتطبيق ويمنح التطبيق مفتاحًا يستطيع تجديد هذه الهوية فقط: لا يمكنه الإنفاق أو تغيير مفاتيحك أو نقل هويتك.",
+  "renew.phoneExpired": "انتهت صلاحية هذا الرابط من التطبيق — افتحه مرة أخرى من تطبيق NADO.",
+  "renew.phoneBound": "تنتقل هويتك إلى المفتاح الآمن لتطبيق NADO — وتُسجَّل في الكتلة {b}."
  },
  "hi": {
   "renew.title": "क्या यह कंप्यूटर आपके लिए नवीनीकरण करे?",
@@ -205,7 +253,11 @@
   "renew.removed": "नवीनीकरणकर्ता हटाए गए — आपकी लीज़ यहीं वॉलेट में नवीनीकृत होगी।",
   "renew.has": "{n} {n|one:नवीनीकरणकर्ता|other:नवीनीकरणकर्ता} इस पहचान को अपने आप मौजूद रखते हैं — वे केवल इसके डिवाइस का नवीनीकरण कर सकते हैं।",
   "renew.remove": "हटाएँ",
-  "renew.addDevice": "दूसरा डिवाइस जोड़ें:"
+  "renew.addDevice": "दूसरा डिवाइस जोड़ें:",
+  "renew.phoneTitle": "क्या यह फ़ोन आपके लिए नवीनीकरण करे?",
+  "renew.phoneBody": "NADO ऐप हर लीज़ ख़त्म होने से पहले आपकी पहचान को अपने-आप उपस्थित रखता है — कुछ टैप नहीं करना। अनुमति दें आपकी पहचान को ऐप की अपनी सुरक्षित कुंजी से जोड़ता है और ऐप को एक ऐसी कुंजी देता है जो केवल इस पहचान का नवीनीकरण कर सकती है: वह ख़र्च नहीं कर सकती, आपकी कुंजियाँ नहीं बदल सकती और आपकी पहचान नहीं हटा सकती।",
+  "renew.phoneExpired": "ऐप का यह लिंक समाप्त हो गया है — इसे NADO ऐप से फिर खोलें।",
+  "renew.phoneBound": "आपकी पहचान NADO ऐप की सुरक्षित कुंजी पर जा रही है — यह ब्लॉक {b} पर दर्ज होगी।"
  },
  "tr": {
   "renew.title": "Bu bilgisayar senin yerine yenilesin mi?",
@@ -221,7 +273,11 @@
   "renew.removed": "Yenileyiciler kaldırıldı — kiran burada, cüzdanda yenilenir.",
   "renew.has": "{n} yenileyici bu kimliği kendiliğinden mevcut tutuyor — yalnızca cihazını yenileyebilir.",
   "renew.remove": "Kaldır",
-  "renew.addDevice": "Başka bir cihaz ekle:"
+  "renew.addDevice": "Başka bir cihaz ekle:",
+  "renew.phoneTitle": "Bu telefon sizin için yenilesin mi?",
+  "renew.phoneBody": "NADO uygulaması her kiralama bitmeden kimliğinizi kendiliğinden mevcut tutar — dokunacak bir şey yok. İzin ver, kimliğinizi uygulamanın kendi güvenli anahtarına bağlar ve uygulamaya yalnızca bu kimliği yenileyebilen bir anahtar verir: harcama yapamaz, anahtarlarınızı değiştiremez, kimliğinizi taşıyamaz.",
+  "renew.phoneExpired": "Uygulamadan gelen bu bağlantının süresi doldu — NADO uygulamasından yeniden açın.",
+  "renew.phoneBound": "Kimliğiniz NADO uygulamasının güvenli anahtarına geçiyor — {b} numaralı blokta işlenecek."
  },
  "id": {
   "renew.title": "Biarkan komputer ini memperpanjang untukmu?",
@@ -237,7 +293,11 @@
   "renew.removed": "Pemerpanjang dihapus — sewamu diperpanjang di sini, di dompet.",
   "renew.has": "{n} pemerpanjang menjaga identitas ini tetap hadir dengan sendirinya — hanya bisa memperpanjang perangkatnya.",
   "renew.remove": "Hapus",
-  "renew.addDevice": "Tambahkan perangkat lain:"
+  "renew.addDevice": "Tambahkan perangkat lain:",
+  "renew.phoneTitle": "Biarkan ponsel ini memperbarui untuk Anda?",
+  "renew.phoneBody": "Aplikasi NADO menjaga identitas Anda tetap hadir dengan sendirinya, sebelum setiap sewa berakhir — tidak perlu mengetuk apa pun. Izinkan mengikat identitas Anda ke kunci aman milik aplikasi dan memberi aplikasi kunci yang hanya bisa memperbarui identitas ini: tidak bisa membelanjakan, mengubah kunci Anda, atau memindahkan identitas Anda.",
+  "renew.phoneExpired": "Tautan dari aplikasi ini sudah kedaluwarsa — buka lagi dari aplikasi NADO.",
+  "renew.phoneBound": "Identitas Anda berpindah ke kunci aman aplikasi NADO — tercatat di blok {b}."
  },
  "vi": {
   "renew.title": "Để máy tính này gia hạn cho bạn?",
@@ -253,7 +313,11 @@
   "renew.removed": "Đã gỡ bộ gia hạn — thời hạn được gia hạn tại đây, trong ví.",
   "renew.has": "{n} bộ gia hạn tự giữ danh tính này — chỉ có thể gia hạn thiết bị của nó.",
   "renew.remove": "Gỡ",
-  "renew.addDevice": "Thêm thiết bị khác:"
+  "renew.addDevice": "Thêm thiết bị khác:",
+  "renew.phoneTitle": "Để điện thoại này gia hạn thay bạn?",
+  "renew.phoneBody": "Ứng dụng NADO tự giữ danh tính của bạn hiện diện trước khi mỗi kỳ thuê kết thúc — không cần chạm gì. Cho phép sẽ gắn danh tính của bạn với khóa bảo mật riêng của ứng dụng và cấp cho ứng dụng một khóa chỉ có thể gia hạn danh tính này: không thể chi tiêu, đổi khóa của bạn hay chuyển danh tính của bạn.",
+  "renew.phoneExpired": "Liên kết từ ứng dụng này đã hết hạn — hãy mở lại từ ứng dụng NADO.",
+  "renew.phoneBound": "Danh tính của bạn đang chuyển sang khóa bảo mật của ứng dụng NADO — được ghi ở khối {b}."
  },
  "pl": {
   "renew.title": "Pozwolić temu komputerowi odnawiać za ciebie?",
@@ -269,6 +333,10 @@
   "renew.removed": "Odnawiacze usunięte — dzierżawa odnawia się tutaj, w portfelu.",
   "renew.has": "{n} {n|one:odnawiacz utrzymuje|few:odnawiacze utrzymują|many:odnawiaczy utrzymuje|other:odnawiacza utrzymuje} tę tożsamość samodzielnie — mogą tylko odnawiać jej urządzenie.",
   "renew.remove": "Usuń",
-  "renew.addDevice": "Dodaj inne urządzenie:"
+  "renew.addDevice": "Dodaj inne urządzenie:",
+  "renew.phoneTitle": "Pozwolić temu telefonowi odnawiać za Ciebie?",
+  "renew.phoneBody": "Aplikacja NADO sama utrzymuje Twoją tożsamość obecną przed końcem każdej dzierżawy — nic nie trzeba stukać. Zezwól wiąże Twoją tożsamość z własnym bezpiecznym kluczem aplikacji i daje aplikacji klucz, który może odnawiać tę tożsamość i nic więcej: nie może wydawać, zmieniać Twoich kluczy ani przenosić Twojej tożsamości.",
+  "renew.phoneExpired": "Ten link z aplikacji wygasł — otwórz go ponownie z aplikacji NADO.",
+  "renew.phoneBound": "Twoja tożsamość przechodzi na bezpieczny klucz aplikacji NADO — zostanie zapisana w bloku {b}."
  }
 }

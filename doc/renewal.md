@@ -15,7 +15,7 @@ renews itself, and the only question is *who may sign it*.
 | a Ledger | `ledger` | for life | nothing (statement-free) | **a renewer**, or the wallet when open |
 | a Trezor | `trezor` | for life | nothing (statement-free) | **a renewer**, or the wallet when open |
 | a Windows Hello PC | `tpm` | 7-day lease | a signature by its Hello credential | the wallet when open, with a Hello confirmation. **Enrol the chip once with the TPM helper** and it becomes `ek` (for life), then a renewer renews it |
-| an Android phone | `android-key` | 36-hour lease | a fresh attestation from the phone | the wallet on the phone, with a tap. Not yet by itself (see "Phones") |
+| an Android phone | `android-key` | 36-hour lease | a fresh attestation from the phone | the NADO app on the phone, by itself after one Allow (see "Phones"); or the wallet, with a tap |
 | a node | `ek` (self-enrolled) | for life | a fresh certify / nothing | the node itself (`ops/node_attest`), with its own key |
 
 Every class the chain binds is one device per identity: `device_binding_key` refuses FIDO2 batch keys (`packed`),
@@ -64,7 +64,7 @@ signing come from `apps/nado-tpm-attest`'s `tx` module, which is pinned against 
 | face | what it is | where |
 |---|---|---|
 | the NADO app | ONE binary: the tray on a desktop; proves the PC's TPM chip where the binding is Windows Hello or none (the old helper's enrolment), the wallet confirming the proof once; headless on a server (`--headless <address>`, `--once`, `--offer`; by itself on Linux with no display) | `static/nado-tray.exe`, `static/nado-tray-linux` |
-| the Android app | reminders for a phone's own identity (see "Phones") | `static/nado-lease.apk` |
+| the Android app | a phone's own identity, by itself (see "Phones") | `static/nado-lease.apk` |
 
 The app keeps its config directory (`~/.config/nado-renew/` on Linux,
 `%APPDATA%\nado-renew\` on Windows), so they are one renewer with one key. The directory holds only `address` and
@@ -107,10 +107,29 @@ download copies the address, and the app takes it from the clipboard on first st
 ## Phones
 
 A phone's binding (`android-key`) renews with a fresh attestation from the phone's secure element every 36 hours.
-A browser asks for that only after a tap. An app could produce it natively with no tap, but that rests on how the
-chain verifies Android key attestations, which is an open operator decision. Until then, the Android app reminds
-before the lease ends and opens the wallet. A phone owner who binds a Ledger or Trezor instead gets a permanent
-binding that any renewer renews.
+The Android app (1.0.2 on) makes that attestation itself with no tap — the operator's decision of 2026-12-14:
+
+- **The statement.** `Device.java` asks the Android Keystore for a new P-256 key whose attestation challenge is
+  sha256 of the client data, and `Phone.java` builds the `android-key` statement from the chain. The challenge is
+  the register's own, so the statement vouches for that one register. The key signs once and is deleted.
+- **The renew key.** As on the desktop, the app makes its own renew-only key (SLH-DSA-128f; a stored key keeps its
+  scheme) and the wallet's Allow installs it. A renewal is a `register` signed by that key alone, carrying the fresh
+  statement; `renew_scope` accepts it only when the statement names the device the identity is already bound to.
+- **The one tap.** That device is the attestation certificate, `x5c[1]`. If the account is bound elsewhere — the
+  browser's WebAuthn chain, or nothing yet — the app's Allow link also carries a statement (`&phone=<block>.<att>.<cdj>`)
+  that the wallet submits as the owner's register, binding the identity to this phone; the same tap installs the key.
+  The link's register lands 100 blocks out (~11 minutes) with its anchor 50 blocks deep, so the app makes the link
+  when tapped, never ahead of time.
+- **Rotation.** Remotely provisioned phones get a new `x5c[1]` about every two weeks. After a rotation the app sees a
+  binding key that is no longer the account's, stops, and asks for the Allow again — one tap re-binds it. A phone whose
+  `x5c[1]` is a long-lived factory batch certificate (valid over `DEVICE_BIND_MAX_CERT_SECS`) cannot vouch for itself;
+  the app says so and the wallet renews it with a tap.
+- **Bound for life.** An identity bound to a TPM, a Ledger or a Trezor renews without a statement, and the app renews
+  it like the desktop app does; its Allow link carries no statement and never re-binds such an identity to the phone.
+- **The build.** BouncyCastle (pinned SHA-1 in `build.sh`) signs ML-DSA and SLH-DSA. R8 shrinks it into one dex with
+  `-dontoptimize`, because R8 8.2's optimizer miscompiled its BLAKE2b. The build re-runs the shrunk code on the JVM and
+  refuses to pack it unless it matches the source. `tests/test_the_android_app_renews_its_phone_in_every_scheme.py`
+  runs the app's own Java against the node's validation in every scheme (`NADO_ANDROID_CLS` points it at shrunk classes).
 
 ## Changing any of this
 

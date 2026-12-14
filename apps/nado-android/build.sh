@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds nado-lease.apk with the Android SDK's own tools — no Gradle, no libraries: javac -> d8 -> aapt2 -> zipalign ->
-# apksigner. Needs ANDROID_HOME (platforms;android-34, build-tools;34.0.0) and a JDK 17.
+# Builds nado-lease.apk with the Android SDK's own tools — no Gradle: javac -> R8 (with BouncyCastle, the one library) ->
+# aapt2 -> zipalign -> apksigner. Needs ANDROID_HOME (platforms;android-34, build-tools;34.0.0) and a JDK 17.
 #   apps/nado-android/build.sh [out.apk]
 # The APK is signed with the app's RELEASE key at $NADO_APK_KEYSTORE (default ~/.nado-android/release.jks). That key
 # signs THE APP, not anyone's wallet — but every later version must be signed with the same one or phones refuse the
@@ -14,8 +14,17 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 python3 "$here/strings.py" "$W/res"; cp -r "$here/res/." "$W/res/"
 "$BT/aapt2" compile --dir "$W/res" -o "$W/res.zip"
 mkdir -p "$W/gen" "$W/cls"
-"$BT/aapt2" link -I "$JAR" --manifest "$here/AndroidManifest.xml" -o "$W/base.apk" --java "$W/gen" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 34
-javac --release 8 -nowarn -cp "$JAR" -d "$W/cls" $(find "$here/src" "$W/gen" -name '*.java')
+"$BT/aapt2" link -I "$JAR" --manifest "$here/AndroidManifest.xml" -o "$W/base.apk" --java "$W/gen" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 34 \
+  --proguard "$W/aapt.pro"
+# the renew key signs in every offered scheme (CLAUDE.md rule 12) with BouncyCastle's ML-DSA and SLH-DSA, fetched once
+# and checked against the SHA-1 pinned HERE (not one read beside the download) — then shrunk by R8 to what Sig calls
+BC=${NADO_BCPROV:-$HOME/.nado-android/bcprov-jdk18on-1.80.jar}
+if [ ! -f "$BC" ]; then
+  mkdir -p "$(dirname "$BC")"
+  curl -sSfL -o "$BC.tmp" https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+  [ "$(sha1sum "$BC.tmp" | cut -d' ' -f1)" = e22100b41042decf09cab914a5af8d2c57b5ac4a ]; mv "$BC.tmp" "$BC"
+fi
+javac --release 8 -nowarn -cp "$JAR:$BC" -d "$W/cls" $(find "$here/src" "$W/gen" -name '*.java')
 # the lease arithmetic is tested on this JVM before anything is packed. android.jar's org.json is stubs, so the test
 # runs against the real one from Maven Central, fetched once and checked against Maven's published SHA-1.
 OJ=${NADO_ORGJSON:-$HOME/.nado-android/json.jar}
@@ -24,7 +33,29 @@ if [ ! -f "$OJ" ]; then
   curl -sSfL -o "$OJ.tmp" "$u"; [ "$(sha1sum "$OJ.tmp" | cut -d' ' -f1)" = "$(curl -sSfL "$u.sha1")" ]; mv "$OJ.tmp" "$OJ"
 fi
 javac -cp "$W/cls:$OJ" -d "$W/t" "$here/test/LeaseTest.java" && java -cp "$W/t:$W/cls:$OJ" LeaseTest
-"$BT/d8" --release --min-api 26 --lib "$JAR" --output "$W" $(find "$W/cls" -name "*.class")
+# one dex with BouncyCastle in it: R8 keeps what the manifest's components reach (aapt2's rules) and drops the rest of
+# the jar; names are kept so a crash report reads. BC's optional JNDI/LDAP references have nothing to resolve on Android.
+# -dontoptimize: R8 8.2's OPTIMIZER MISCOMPILES BouncyCastle's Blake2bDigest (2026-12-14: blake2b-256("abc") came out
+# e1f296c3… instead of bddd813c…), so every challenge and txid the phone made was wrong and the node refused them all.
+# Shrinking alone is enough to fit one dex. The check below proves it on every build — keep both.
+printf '%s\n' '-dontobfuscate' '-dontoptimize' '-dontwarn javax.naming.**' '-dontwarn org.bouncycastle.**' > "$W/r8.pro"
+(cd "$W/cls" && jar cf "$W/app.jar" .)
+R8() { java -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release "$@" 2>&1 | grep -v "META-INF/MANIFEST.MF" || true; }
+R8 --min-api 26 --lib "$JAR" --output "$W" --pg-conf "$W/aapt.pro" --pg-conf "$W/r8.pro" "$W/app.jar" "$BC"
+# THE SHRINK CHANGES NOTHING: the same rules, to class files this JVM runs, must give the unshrunk code's answers — every
+# scheme's key from a fixed seed, and a challenge (blake2b over canonical JSON) — byte for byte
+mkdir -p "$W/h" "$W/hs"
+javac --release 8 -nowarn -cp "$OJ:$BC" -d "$W/h" "$here"/src/com/nadochain/lease/{Sig,Tx,Phone,Renew}.java "$here/test/RenewTool.java"
+(cd "$W/h" && jar cf "$W/h.jar" .)
+{ cat "$W/r8.pro"; echo '-keep class RenewTool { public static void main(java.lang.String[]); }'; } > "$W/r8h.pro"
+R8 --classfile --lib "$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")" --lib "$OJ" --output "$W/hs" --pg-conf "$W/r8h.pro" "$W/h.jar" "$BC"
+ops='{"op":"client_data","chain_id":"betanet-10","sender":"ndo0","anchor":"00","max_block":12345}'
+for a in mldsa44 mldsa65 mldsa87 slhdsa128s slhdsa128f; do ops="$ops,{\"op\":\"key\",\"stored\":\"$a:$(printf '5a%.0s' {1..32})\"}"; done
+echo "{\"ops\":[$ops]}" > "$W/k.json"
+java -cp "$W/h:$OJ:$BC" RenewTool "$W/k.json" "$W/k1.json"; java -cp "$W/hs:$OJ:$BC" RenewTool "$W/k.json" "$W/k2.json"
+grep -q '"challenge":"' "$W/k1.json" && ! grep -q '"error"' "$W/k1.json" && cmp -s "$W/k1.json" "$W/k2.json" \
+  || { echo "R8's shrink changed what the app computes — refusing to pack it"; exit 1; }
+echo "PASS  the shrunk app computes every scheme's key and the challenge exactly as the source does"
 cp "$W/base.apk" "$W/u.apk"; (cd "$W" && zip -q u.apk classes.dex)
 "$BT/zipalign" -f 4 "$W/u.apk" "$W/a.apk"
 if [ ! -f "$KS" ]; then

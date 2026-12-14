@@ -85,10 +85,25 @@ for d in ("nado-renew", "nado-tray", "nado-android"):
 check(len(srcs) >= 14, f"the app sources are found ({len(srcs)})")
 code = {f: re.sub(r"(//|#)[^\n]*|<!--.*?-->|/\*.*?\*/", "", s, flags=re.S) for f, s in srcs.items()}
 BAD = re.compile(r"keys\.dat|private_?key|privateKey|nado_miner_wallet|mnemonic|seed phrase|localStorage", re.I)
-hits = [f for f, s in code.items() if BAD.search(s)]
+# THE PHONE'S ATTESTATION KEY IS NOT A WALLET KEY (2026-12-14, Android auto-renewal): Java's JCA type `PrivateKey` names the
+# one-statement P-256 key the Keystore makes in the phone's hardware (Device.java, deleted after it signs) and the test
+# tool's openssl fixture — so the type name is set aside here, and where such a key may come from is pinned below
+JCA = re.compile(r"\bPrivateKey\b")
+hits = [f for f, s in code.items() if BAD.search(JCA.sub("", s))]
 check(not hits, "no app reads a wallet key, a wallet file or a seed phrase " + repr(hits))
+pk = sorted(f for f, s in code.items() if JCA.search(s))
+dv = code.get("apps/nado-android/src/com/nadochain/lease/Device.java", "")
+check(pk == ["apps/nado-android/src/com/nadochain/lease/Device.java", "apps/nado-android/src/com/nadochain/lease/Phone.java",
+             "apps/nado-android/test/RenewTool.java"]
+      and '"AndroidKeyStore"' in dv and "ks.getKey(ALIAS, null)" in dv and "ks.deleteEntry(ALIAS)" in dv,
+      "...the only private key the phone touches is the Keystore's own attestation key, made for one statement and deleted " + repr(pk))
 subs = [f for f, s in code.items() if "/submit_transaction" in s]
-check(subs == ["apps/nado-renew/src/lib.rs"], "only the renewer core submits anything " + repr(subs))
+check(subs == ["apps/nado-renew/src/lib.rs", "apps/nado-android/src/com/nadochain/lease/Auto.java"],
+      "only the renewer core and the phone's renewal submit anything " + repr(subs))
+rj = code["apps/nado-android/src/com/nadochain/lease/Renew.java"]
+check(re.findall(r'\.put\("recipient", "(\w+)"\)', rj) == ["register"]
+      and re.findall(r'Chain\.post\("/submit_transaction", (\w+\.\w+)\(', code["apps/nado-android/src/com/nadochain/lease/Auto.java"]) == ["Renew.renewal"],
+      "...and the phone's only transaction is its renewal register")
 lib = srcs["apps/nado-renew/src/lib.rs"]
 body = re.sub(r"//[^\n]*", "", srcs["apps/nado-renew/src/lib.rs"].split("#[cfg(test)]")[0])   # the shipped code, not its unit tests
 check(re.findall(r'"recipient"\.into\(\), json!\("(\w+)"\)', body) == ["register"] and '"device"' not in body,

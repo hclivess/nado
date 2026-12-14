@@ -5,7 +5,7 @@ from xml.sax.saxutils import escape
 here = os.path.dirname(os.path.abspath(__file__))
 T = json.load(open(os.path.join(here, "..", "nado-tray", "i18n.json")))
 DIR = {"en": "values", "id": "values-in"}          # Android's resource name for Indonesian is still "in"
-ARGS = {"dh": ("{d}", "{h}"), "hm": ("{h}", "{m}"), "m": ("{m}",)}
+ARGS = {"dh": ("{d}", "{h}"), "hm": ("{h}", "{m}"), "m": ("{m}",), "allowPending": ("{b}",)}
 def fmt(k, s):
     for i, a in enumerate(ARGS.get(k, ())): s = s.replace(a, f"%{i+1}$d")
     s = s.replace("{t}", "%1$s")

@@ -3681,12 +3681,19 @@ function renderAuth() {
  * form) and its proof verified under that scheme. The three-part form with no scheme is ML-DSA-44 — what every renewer
  * made before sends, so an installed one never needs a second Allow. Every comparison of an offered key against a config
  * goes through JSON (renewKeyIn): a bare-string compare finds no [alg, pubkey] key and would ask the owner again. */
-const RENEW_OFFER_RE = /^#renew=([0-9a-zA-Z]{40,60})\.(?:(mldsa44|mldsa65|mldsa87|slhdsa128s|slhdsa128f)\.)?([0-9a-f]{64,5184})\.([0-9a-f]{100,40000})$/;
+// THE PHONE'S BIND (apps/nado-android Renew.offerUrl): `&phone=<landing block>.<att>.<cdj>` (base64url) is the app's own
+// Keystore statement over this account's challenge at that block. A renew key renews only the device the identity is
+// already bound to (transaction_ops.renew_scope), and the app's chain may name another attestation certificate than the
+// browser's did — so the same Allow first submits ONE register carrying that statement, signed here by the account's own
+// key, which binds the identity to the app. Nothing in the link can sign: the statement is a device's, the key is ours.
+const RENEW_OFFER_RE = /^#renew=([0-9a-zA-Z]{40,60})\.(?:(mldsa44|mldsa65|mldsa87|slhdsa128s|slhdsa128f)\.)?([0-9a-f]{64,5184})\.([0-9a-f]{100,40000})(?:&phone=(\d{1,12})\.([A-Za-z0-9_-]{100,90000})\.([A-Za-z0-9_-]{20,6000}))?$/;
+function b64urlStd(s) { const t = s.replace(/-/g, "+").replace(/_/g, "/"); return t + "===".slice((t.length + 3) % 4); }
 function renewOfferTake() {
   const m = RENEW_OFFER_RE.exec(location.hash || "");
   if (!m) return;
   const alg = m[2] || SIG_ML44;
-  state.renewOffer = { addr: m[1], alg, pk: m[3], pop: m[4], key: alg === SIG_ML44 ? m[3] : [alg, m[3]] };
+  state.renewOffer = { addr: m[1], alg, pk: m[3], pop: m[4], key: alg === SIG_ML44 ? m[3] : [alg, m[3]],
+                       phone: m[5] ? { mb: Number(m[5]), att: b64urlStd(m[6]), cdj: b64urlStd(m[7]), rp: "get.nadochain.com" } : null };
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
 function renewKeyIn(keys, key) { const want = JSON.stringify(key); return (keys || []).some((k) => JSON.stringify(k) === want); }
@@ -3715,6 +3722,8 @@ function renderRenewOffer() {
       getAccount(o.addr).then((acc) => {
         const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
         if (cfgs.some((c) => renewKeyIn(authRenewers(c), o.key))) {
+          // a PHONE's offer may still carry a bind the identity needs: keep the card for that, with nothing to allow
+          if (o.phone) { o.allowed = true; o.checked = true; return; }
           state.renewOffer = null;
           log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself."));
         } else o.checked = true;
@@ -3724,6 +3733,10 @@ function renderRenewOffer() {
   }
   show("renewOffer", !!(o && state.wallet));
   if (!o || !state.wallet) return;
+  $("renewOfferTitle").textContent = o.phone ? i18("renew.phoneTitle", "Let this phone renew for you?") : i18("renew.title", "Let this computer renew for you?");
+  $("renewOfferBody").textContent = o.phone
+    ? i18("renew.phoneBody", "The NADO app keeps your identity present by itself, before every lease ends — nothing to tap. Allow binds your identity to the app's own secure key and gives the app a key that can renew this identity and nothing else: it cannot spend, change your keys or move your identity.")
+    : i18("renew.body", "It keeps your identity present by itself, before every lease ends — nothing to tap, wallet open or not. It gets a key of its own that can renew this identity's device and nothing else: it cannot spend, change your keys or move your identity.");
   let note = "", ok = true;
   if (o.addr !== state.wallet.address) { ok = false; note = i18("renew.otherAcct", "This offer is for {a} — switch to that account to allow it.", { a: _abShort(o.addr) }); }
   else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
@@ -3756,12 +3769,26 @@ async function renewersSet(addKey, addPop) {
                           : i18("renew.removed", "Renewers removed — your lease renews here, in the wallet."));
   return ok;
 }
+// THE PHONE'S BIND: one register with the app's statement, signed by this wallet. It lands EXACTLY at the block the
+// statement names (a register's rule), so a link opened after that block can no longer land — the app makes a new one.
+async function renewPhoneBind(ph) {
+  const latest = await getLatestBlock(); if (!latest) return false;
+  if (Number(latest.block_number) >= ph.mb - 1) { log("err", i18("renew.phoneExpired", "This link from the app has expired — open it again from the NADO app.")); return false; }
+  const tx = await buildRegisterTx(state.wallet, ph.mb, null, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
+  const res = await submitTransaction(tx);
+  const m = res.data && (res.data.message || "");
+  if (!(res.data && res.data.result)) { log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
+  log("ok", i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
+  return true;
+}
 async function renewOfferAllow() {
   const o = state.renewOffer;
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o)) return;
   $("btnRenewAllow").disabled = true;
   try {
-    if (await renewersSet(o.key, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
+    // the bind first: its statement expires in minutes, while the Allow waits for its own change to land
+    if (o.phone && !o.bound) { if (!(await renewPhoneBind(o.phone))) return; o.bound = true; }
+    if (o.allowed || await renewersSet(o.key, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
   } catch (e) { log("err", e.message); }
   finally { if ($("btnRenewAllow")) $("btnRenewAllow").disabled = false; }
 }

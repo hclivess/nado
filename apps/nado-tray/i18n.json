@@ -39,7 +39,12 @@
   "chipDoneB": "Open the wallet once to confirm it — no prompt. From then on this computer renews by itself.",
   "chipConfirm": "Confirm in the wallet (one time)",
   "chipFailT": "Could not prove the chip",
-  "unboundLine": "Not collecting yet — this PC's chip can start it"
+  "unboundLine": "Not collecting yet — this PC's chip can start it",
+  "allowPhone": "Let this phone renew for you",
+  "allowT": "Renew without tapping",
+  "allowB": "Allow this phone once in the wallet — from then on it renews your lease by itself.",
+  "noAttest": "This phone's chip cannot vouch for it — renew in the wallet instead.",
+  "aboutAuto": "Reads the public chain for your address and renews your lease with a key of its own that can only renew. It never holds your wallet's key."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -81,7 +86,12 @@
   "chipDoneB": "Jednou otevřete peněženku a potvrďte — bez výzvy. Od té doby se tento počítač obnovuje sám.",
   "chipConfirm": "Potvrdit v peněžence (jednou)",
   "chipFailT": "Čip se nepodařilo prokázat",
-  "unboundLine": "Zatím se nesbírá — čip tohoto PC to může spustit"
+  "unboundLine": "Zatím se nesbírá — čip tohoto PC to může spustit",
+  "allowPhone": "Nechte tento telefon obnovovat za vás",
+  "allowT": "Obnova bez klepnutí",
+  "allowB": "Povolte tento telefon jednou v peněžence — od té doby obnovuje váš pronájem sám.",
+  "noAttest": "Čip tohoto telefonu za něj nemůže ručit — obnovujte místo toho v peněžence.",
+  "aboutAuto": "Čte veřejný řetězec pro vaši adresu a obnovuje váš pronájem vlastním klíčem, který umí jen obnovovat. Klíč vaší peněženky nikdy nedrží."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -123,7 +133,12 @@
   "chipDoneB": "Abre la cartera una vez para confirmarlo, sin avisos. Desde entonces este equipo se renueva solo.",
   "chipConfirm": "Confirmar en la cartera (una vez)",
   "chipFailT": "No se pudo demostrar el chip",
-  "unboundLine": "Aún no recolecta: el chip de este PC puede empezar"
+  "unboundLine": "Aún no recolecta: el chip de este PC puede empezar",
+  "allowPhone": "Deja que este teléfono renueve por ti",
+  "allowT": "Renueva sin tocar nada",
+  "allowB": "Autoriza este teléfono una vez en la billetera: desde entonces renueva tu arrendamiento por sí solo.",
+  "noAttest": "El chip de este teléfono no puede avalarlo: renueva en la billetera.",
+  "aboutAuto": "Lee la cadena pública para tu dirección y renueva tu arrendamiento con una clave propia que solo puede renovar. Nunca guarda la clave de tu billetera."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -165,7 +180,12 @@
   "chipDoneB": "Abra a carteira uma vez para confirmar — sem prompt. A partir daí este computador renova sozinho.",
   "chipConfirm": "Confirmar na carteira (uma vez)",
   "chipFailT": "Não foi possível provar o chip",
-  "unboundLine": "Ainda não coletando — o chip deste PC pode começar"
+  "unboundLine": "Ainda não coletando — o chip deste PC pode começar",
+  "allowPhone": "Deixe este telefone renovar por você",
+  "allowT": "Renove sem tocar",
+  "allowB": "Autorize este telefone uma vez na carteira — a partir daí ele renova seu arrendamento sozinho.",
+  "noAttest": "O chip deste telefone não pode atestá-lo — renove na carteira.",
+  "aboutAuto": "Lê a cadeia pública para o seu endereço e renova seu arrendamento com uma chave própria que só pode renovar. Nunca guarda a chave da sua carteira."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -207,7 +227,12 @@
   "chipDoneB": "Ouvrez le portefeuille une fois pour confirmer — sans invite. Ensuite cet ordinateur se renouvelle tout seul.",
   "chipConfirm": "Confirmer dans le portefeuille (une fois)",
   "chipFailT": "Impossible de prouver la puce",
-  "unboundLine": "Pas encore de collecte — la puce de ce PC peut la lancer"
+  "unboundLine": "Pas encore de collecte — la puce de ce PC peut la lancer",
+  "allowPhone": "Laissez ce téléphone renouveler pour vous",
+  "allowT": "Renouveler sans rien toucher",
+  "allowB": "Autorisez ce téléphone une fois dans le portefeuille — il renouvelle ensuite votre bail tout seul.",
+  "noAttest": "La puce de ce téléphone ne peut pas se porter garante — renouvelez dans le portefeuille.",
+  "aboutAuto": "Lit la chaîne publique pour votre adresse et renouvelle votre bail avec sa propre clé, qui ne peut que renouveler. Elle ne détient jamais la clé de votre portefeuille."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -249,7 +274,12 @@
   "chipDoneB": "Öffne das Wallet einmal zum Bestätigen — ohne Abfrage. Danach verlängert dieser Computer von selbst.",
   "chipConfirm": "Im Wallet bestätigen (einmalig)",
   "chipFailT": "Chip konnte nicht nachgewiesen werden",
-  "unboundLine": "Sammelt noch nicht — der Chip dieses PCs kann starten"
+  "unboundLine": "Sammelt noch nicht — der Chip dieses PCs kann starten",
+  "allowPhone": "Dieses Telefon für dich verlängern lassen",
+  "allowT": "Verlängern ohne Tippen",
+  "allowB": "Erlaube dieses Telefon einmal in der Wallet — danach verlängert es deine Lease von selbst.",
+  "noAttest": "Der Chip dieses Telefons kann nicht für es bürgen — verlängere stattdessen in der Wallet.",
+  "aboutAuto": "Liest die öffentliche Chain für deine Adresse und verlängert deine Lease mit einem eigenen Schlüssel, der nur verlängern kann. Den Schlüssel deiner Wallet hält es nie."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -291,7 +321,12 @@
   "chipDoneB": "Apri il portafoglio una volta per confermare, senza richieste. Da allora questo computer si rinnova da solo.",
   "chipConfirm": "Conferma nel portafoglio (una volta)",
   "chipFailT": "Impossibile dimostrare il chip",
-  "unboundLine": "Non raccoglie ancora: il chip di questo PC può iniziare"
+  "unboundLine": "Non raccoglie ancora: il chip di questo PC può iniziare",
+  "allowPhone": "Lascia che questo telefono rinnovi per te",
+  "allowT": "Rinnova senza toccare nulla",
+  "allowB": "Autorizza questo telefono una volta nel portafoglio: da allora rinnova il tuo lease da solo.",
+  "noAttest": "Il chip di questo telefono non può garantirlo: rinnova nel portafoglio.",
+  "aboutAuto": "Legge la catena pubblica per il tuo indirizzo e rinnova il tuo lease con una chiave propria che può solo rinnovare. Non detiene mai la chiave del tuo portafoglio."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -333,7 +368,12 @@
   "chipDoneB": "Откройте кошелёк один раз, чтобы подтвердить, — без запросов. Дальше этот компьютер продлевает сам.",
   "chipConfirm": "Подтвердить в кошельке (один раз)",
   "chipFailT": "Не удалось подтвердить чип",
-  "unboundLine": "Сбор ещё не идёт — чип этого ПК может его начать"
+  "unboundLine": "Сбор ещё не идёт — чип этого ПК может его начать",
+  "allowPhone": "Пусть этот телефон продлевает за вас",
+  "allowT": "Продление без нажатий",
+  "allowB": "Разрешите этот телефон один раз в кошельке — дальше он сам продлевает вашу аренду.",
+  "noAttest": "Чип этого телефона не может за него поручиться — продлевайте в кошельке.",
+  "aboutAuto": "Читает публичную цепочку по вашему адресу и продлевает аренду собственным ключом, который умеет только продлевать. Ключ вашего кошелька он никогда не хранит."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -375,7 +415,12 @@
   "chipDoneB": "打开钱包确认一次——无需额外操作。此后这台电脑会自动续期。",
   "chipConfirm": "在钱包中确认（一次）",
   "chipFailT": "无法证明芯片",
-  "unboundLine": "尚未收集——这台电脑的芯片可以开始"
+  "unboundLine": "尚未收集——这台电脑的芯片可以开始",
+  "allowPhone": "让这部手机替你续期",
+  "allowT": "无需点按即可续期",
+  "allowB": "在钱包中允许这部手机一次——此后它会自动为你的租期续期。",
+  "noAttest": "这部手机的芯片无法为其担保——请改在钱包中续期。",
+  "aboutAuto": "读取你地址的公开链数据,并用一把只能续期的自有密钥为你的租期续期。它从不持有你钱包的密钥。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -417,7 +462,12 @@
   "chipDoneB": "ウォレットを一度開いて確認してください — 確認画面は出ません。以後このコンピューターが自動で更新します。",
   "chipConfirm": "ウォレットで確認（1回）",
   "chipFailT": "チップを証明できませんでした",
-  "unboundLine": "まだ収集していません — この PC のチップで始められます"
+  "unboundLine": "まだ収集していません — この PC のチップで始められます",
+  "allowPhone": "このスマホに更新を任せる",
+  "allowT": "タップ不要で更新",
+  "allowB": "ウォレットでこのスマホを一度許可すると、以後はリースを自動で更新します。",
+  "noAttest": "このスマホのチップは自身を証明できません。ウォレットで更新してください。",
+  "aboutAuto": "あなたのアドレスの公開チェーンを読み、更新しかできない専用の鍵でリースを更新します。ウォレットの鍵は決して保持しません。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -459,7 +509,12 @@
   "chipDoneB": "지갑을 한 번 열어 확인하세요 — 추가 확인창은 없어요. 그 뒤로 이 컴퓨터가 알아서 갱신해요.",
   "chipConfirm": "지갑에서 확인 (한 번)",
   "chipFailT": "칩을 증명하지 못했어요",
-  "unboundLine": "아직 수집하지 않아요 — 이 PC의 칩으로 시작할 수 있어요"
+  "unboundLine": "아직 수집하지 않아요 — 이 PC의 칩으로 시작할 수 있어요",
+  "allowPhone": "이 휴대폰이 대신 갱신하도록 허용",
+  "allowT": "탭 없이 갱신",
+  "allowB": "지갑에서 이 휴대폰을 한 번 허용하면 그때부터 리스를 스스로 갱신합니다.",
+  "noAttest": "이 휴대폰의 칩은 자신을 보증할 수 없습니다 — 지갑에서 갱신하세요.",
+  "aboutAuto": "주소의 공개 체인을 읽고, 갱신만 할 수 있는 자체 키로 리스를 갱신합니다. 지갑의 키는 절대 보관하지 않습니다."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -501,7 +556,12 @@
   "chipDoneB": "افتح المحفظة مرة واحدة لتأكيدها — بلا مطالبة. بعدها يجدد هذا الحاسوب بنفسه.",
   "chipConfirm": "التأكيد في المحفظة (مرة واحدة)",
   "chipFailT": "تعذّر إثبات الشريحة",
-  "unboundLine": "لا يجمع بعد — يمكن لشريحة هذا الحاسوب أن تبدأ"
+  "unboundLine": "لا يجمع بعد — يمكن لشريحة هذا الحاسوب أن تبدأ",
+  "allowPhone": "دع هذا الهاتف يجدد نيابةً عنك",
+  "allowT": "جدّد دون أي نقرة",
+  "allowB": "اسمح لهذا الهاتف مرة واحدة في المحفظة — ومن ثم يجدد عقدك تلقائيًا.",
+  "noAttest": "لا تستطيع شريحة هذا الهاتف أن تشهد له — جدّد من المحفظة بدلًا من ذلك.",
+  "aboutAuto": "يقرأ السلسلة العامة لعنوانك ويجدد عقدك بمفتاح خاص به لا يستطيع إلا التجديد. لا يحتفظ أبدًا بمفتاح محفظتك."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -543,7 +603,12 @@
   "chipDoneB": "पुष्टि के लिए वॉलेट एक बार खोलें — कोई संकेत नहीं। उसके बाद यह कंप्यूटर अपने आप नवीनीकरण करेगा।",
   "chipConfirm": "वॉलेट में पुष्टि करें (एक बार)",
   "chipFailT": "चिप प्रमाणित नहीं हो सकी",
-  "unboundLine": "अभी इकट्ठा नहीं हो रहा — इस पीसी की चिप शुरू कर सकती है"
+  "unboundLine": "अभी इकट्ठा नहीं हो रहा — इस पीसी की चिप शुरू कर सकती है",
+  "allowPhone": "इस फ़ोन को आपके लिए नवीनीकरण करने दें",
+  "allowT": "बिना टैप किए नवीनीकरण",
+  "allowB": "वॉलेट में इस फ़ोन को एक बार अनुमति दें — उसके बाद यह आपकी लीज़ अपने आप नवीनीकृत करता है।",
+  "noAttest": "इस फ़ोन की चिप इसकी पुष्टि नहीं कर सकती — इसके बजाय वॉलेट में नवीनीकरण करें।",
+  "aboutAuto": "आपके पते के लिए सार्वजनिक चेन पढ़ता है और अपनी ऐसी कुंजी से लीज़ नवीनीकृत करता है जो केवल नवीनीकरण कर सकती है। यह आपके वॉलेट की कुंजी कभी नहीं रखता।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -585,7 +650,12 @@
   "chipDoneB": "Onaylamak için cüzdanı bir kez aç — istem yok. Bundan sonra bu bilgisayar kendiliğinden yeniler.",
   "chipConfirm": "Cüzdanda onayla (bir kez)",
   "chipFailT": "Çip kanıtlanamadı",
-  "unboundLine": "Henüz toplamıyor — bu bilgisayarın çipi başlatabilir"
+  "unboundLine": "Henüz toplamıyor — bu bilgisayarın çipi başlatabilir",
+  "allowPhone": "Bu telefon sizin yerinize yenilesin",
+  "allowT": "Dokunmadan yenileyin",
+  "allowB": "Bu telefona cüzdanda bir kez izin verin — sonrasında kiranızı kendisi yeniler.",
+  "noAttest": "Bu telefonun çipi ona kefil olamıyor — bunun yerine cüzdanda yenileyin.",
+  "aboutAuto": "Adresiniz için açık zinciri okur ve kiranızı yalnızca yenileyebilen kendi anahtarıyla yeniler. Cüzdanınızın anahtarını asla tutmaz."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -627,7 +697,12 @@
   "chipDoneB": "Buka dompet sekali untuk mengonfirmasi — tanpa prompt. Setelah itu komputer ini memperpanjang sendiri.",
   "chipConfirm": "Konfirmasi di dompet (sekali)",
   "chipFailT": "Chip tidak dapat dibuktikan",
-  "unboundLine": "Belum mengumpulkan — chip PC ini bisa memulainya"
+  "unboundLine": "Belum mengumpulkan — chip PC ini bisa memulainya",
+  "allowPhone": "Biarkan ponsel ini memperpanjang untuk Anda",
+  "allowT": "Perpanjang tanpa mengetuk",
+  "allowB": "Izinkan ponsel ini sekali di dompet — setelah itu ia memperpanjang sewa Anda dengan sendirinya.",
+  "noAttest": "Chip ponsel ini tidak dapat menjaminnya — perpanjang di dompet saja.",
+  "aboutAuto": "Membaca rantai publik untuk alamat Anda dan memperpanjang sewa dengan kunci miliknya sendiri yang hanya bisa memperpanjang. Ia tidak pernah menyimpan kunci dompet Anda."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -669,7 +744,12 @@
   "chipDoneB": "Mở ví một lần để xác nhận — không có hộp thoại. Từ đó máy này tự gia hạn.",
   "chipConfirm": "Xác nhận trong ví (một lần)",
   "chipFailT": "Không thể chứng minh chip",
-  "unboundLine": "Chưa thu — chip của máy này có thể bắt đầu"
+  "unboundLine": "Chưa thu — chip của máy này có thể bắt đầu",
+  "allowPhone": "Để điện thoại này gia hạn thay bạn",
+  "allowT": "Gia hạn không cần chạm",
+  "allowB": "Cho phép điện thoại này một lần trong ví — từ đó nó tự gia hạn hợp đồng của bạn.",
+  "noAttest": "Chip của điện thoại này không thể bảo chứng cho nó — hãy gia hạn trong ví.",
+  "aboutAuto": "Đọc chuỗi công khai cho địa chỉ của bạn và gia hạn hợp đồng bằng một khóa riêng chỉ có thể gia hạn. Nó không bao giờ giữ khóa ví của bạn."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -711,6 +791,11 @@
   "chipDoneB": "Otwórz portfel raz, by potwierdzić — bez monitu. Od tej pory ten komputer odnawia sam.",
   "chipConfirm": "Potwierdź w portfelu (raz)",
   "chipFailT": "Nie udało się potwierdzić chipu",
-  "unboundLine": "Jeszcze nie zbiera — chip tego komputera może zacząć"
+  "unboundLine": "Jeszcze nie zbiera — chip tego komputera może zacząć",
+  "allowPhone": "Pozwól temu telefonowi odnawiać za Ciebie",
+  "allowT": "Odnawiaj bez stukania",
+  "allowB": "Zezwól temu telefonowi raz w portfelu — od tej pory sam odnawia Twoją dzierżawę.",
+  "noAttest": "Układ tego telefonu nie może za niego poręczyć — odnawiaj w portfelu.",
+  "aboutAuto": "Czyta publiczny łańcuch dla Twojego adresu i odnawia dzierżawę własnym kluczem, który potrafi tylko odnawiać. Nigdy nie trzyma klucza Twojego portfela."
  }
 }

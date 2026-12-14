@@ -8,10 +8,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
 
-/** The public chain, read for one address. The address is the only thing this app stores. */
+/** The public chain, read for one address. The app stores that address and its own renew-only key (Auto.key) — never a
+ *  wallet's. */
 final class Chain {
     static final String RELAY = "https://get.nadochain.com";
-    static final String WALLET = "https://get.nadochain.com/";
+    static final String WALLET = Renew.WALLET;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("nado", Context.MODE_PRIVATE); }
     static String address(Context c) { String a = prefs(c).getString("address", null); return Lease.valid(a) ? a : null; }
@@ -21,12 +22,30 @@ final class Chain {
             HttpURLConnection h = (HttpURLConnection) new URL(RELAY + path).openConnection();
             h.setConnectTimeout(20000); h.setReadTimeout(20000);
             if (h.getResponseCode() != 200) return null;
-            try (InputStream in = h.getInputStream()) {
-                ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
-                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-                return new JSONObject(b.toString("UTF-8"));
-            }
+            try (InputStream in = h.getInputStream()) { return new JSONObject(body(in)); }
         } catch (Exception e) { return null; }
+    }
+    /** The node's reply to a transaction, read on a refusal too (a 4xx carries the reason); null when out of reach. */
+    static JSONObject post(String path, JSONObject tx) {
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(RELAY + path).openConnection();
+            h.setConnectTimeout(20000); h.setReadTimeout(60000);
+            h.setDoOutput(true); h.setRequestMethod("POST"); h.setRequestProperty("Content-Type", "application/json");
+            try (java.io.OutputStream o = h.getOutputStream()) { o.write(Tx.canonical(tx)); }     // the wallet posts canonical JSON too
+            InputStream in = h.getResponseCode() < 400 ? h.getInputStream() : h.getErrorStream();
+            if (in == null) return null;
+            try (InputStream i = in) { return new JSONObject(body(i)); }
+        } catch (Exception e) { return null; }
+    }
+    static String body(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        return b.toString("UTF-8");
+    }
+    /** A block's hash — the anchor a statement's challenge names. */
+    static String blockHash(long n) {
+        JSONObject b = get("/get_block?number=" + n);
+        return b == null ? null : b.optString("block_hash", null);
     }
     /** Seconds left, or Lease.PAUSED / UNKNOWN / NO_ADDRESS. Blocking: call off the main thread. */
     static long read(Context c) {
