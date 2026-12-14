@@ -11,7 +11,7 @@ thread), and runs headless on a server (`--headless <address>`, `--once`, `--off
 | app | source | build | served at |
 |---|---|---|---|
 | NADO app (Windows, Linux) | `apps/nado-tray` over `apps/nado-renew` (the core) and `apps/nado-tpm-attest` (the chip) | `cargo build --release`; Windows: `cargo xwin build --release --target x86_64-pc-windows-msvc` with `RUSTFLAGS="-C target-feature=+crt-static"`; Linux needs GTK 3 dev + AppIndicator | `static/nado-tray.exe`, `static/nado-tray-linux` |
-| Android (reminders for a phone's own identity) | `apps/nado-android` | `./build.sh` — SDK tools only, no Gradle, Android 8+ | `static/nado-lease.apk` |
+| Android (renews a phone's own identity by itself from 1.0.2; doc/renewal.md "Phones") | `apps/nado-android` | `./build.sh` — SDK tools only, no Gradle, Android 8+ | `static/nado-lease.apk` |
 
 `apps/nado-renew` still builds a `nado-renew` binary for testing the core on its own; it is not published. The separate
 TPM helper (`nado-tpm-enrol`) is retired: no page offers it, nothing publishes it, and `/download_enrol` (kept for links
