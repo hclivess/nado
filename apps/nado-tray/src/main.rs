@@ -177,7 +177,7 @@ fn main() {
     let (tx_addr, rx_addr) = mpsc::channel::<Option<String>>();
     {
         let mut a = addr.clone();
-        let mut r = nr::Renewer::new(nr::tx::Keys::from_seed_hex(&nr::tx::hex(&keys.seed)).expect("key"));
+        let mut r = nr::Renewer::new(nr::RenewKey::parse(&keys.stored()).expect("key"));   // its own copy: the UI thread keeps `keys` for the offer
         thread::spawn(move || loop {
             if a.is_none() { a = nr::load_addr(); }
             let v = a.as_ref().and_then(|x| r.tick(x));

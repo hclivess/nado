@@ -219,6 +219,23 @@ and it needs a real reason — then runs the core guards and every test the push
 *Why:* on 2026-09-26 an audit of one session's 43 commits found 8 code changes with no test of their own, 60 tests
 that reached the live database when run directly, and a wallet test runner that had never run the `.mjs` tests.
 
+### 12. Every transaction type supports every signature scheme — a hard rule
+
+*"all transaction types should support all transaction schemes. thats a hard rule"* (the operator, 2026-12-14). Every
+transaction type, and every client that builds one (the wallet, the desktop renewer, the Android app, the TPM helper,
+the MCP, the games), works with every scheme in `protocol.SIG_SCHEMES_OFFERED` — ML-DSA-44/65/87, SLH-DSA-128s/128f.
+A new transaction type or a new client that signs is not finished until it does, with a test running each scheme
+through the node's own validation. A key the chain stores is `[alg, pubkey]` for any scheme but ML-DSA-44, so compare
+keys structurally (JSON), never as bare strings. Make a new key in the scheme new wallets use (`slhdsa128f`), and keep
+the scheme of a key that is already stored.
+
+The single exception is `legacy_claim` (`SIG_ML44_ONLY_AFTER`), because a format-1 address is a slice of an ML-DSA-44
+key and nothing else can prove it. Consensus has met the rule since `SIG_EVERYWHERE_HEIGHT` (570420); see
+`tests/test_every_offered_scheme_signs_for_every_surface.py`.
+
+*Why:* the operator is moving off ML-DSA-44. The renew key shipped ML-DSA-44-only on 2026-12-13, a day after every
+consensus surface already took every scheme. The only thing missing was the client.
+
 ---
 
 ## How a block gets made, and how a tip goes wrong

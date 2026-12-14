@@ -28,19 +28,72 @@ pub const RETRY_SECS: u64 = 5 * 60;   // static/interface.js RENEW_RETRY_MS: a r
 pub fn dir() -> PathBuf { dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("nado-renew") }
 pub fn load_addr() -> Option<String> { fs::read_to_string(dir().join("address")).ok().map(|s| s.trim().to_string()).filter(|a| valid(a)) }
 pub fn save_addr(a: &str) { let _ = fs::create_dir_all(dir()); let _ = fs::write(dir().join("address"), a); }
+// ---- THIS RENEWER'S KEY, OF ANY OFFERED SCHEME ------------------------------------------------------------------------
+// The operator, 2026-12-14: "ML-DSA-44 is nice but we need to support all schemes, and will be probably stepping away from
+// ML-DSA-44". A renew-only key is an auth key like any other ([alg, pubkey] in the config from SIG_SCHEME_KEYS_HEIGHT; its
+// renewal a `register` from SIG_EVERYWHERE_HEIGHT), so every scheme the chain offers works here: ML-DSA-44 through this
+// crate's tx::Keys, the others through the node's own native/pqsig (the same keygen from the same 32-byte seed, so a
+// seed is one key everywhere). tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py runs one of each scheme
+// through the node's validation; renew_key_vectors.json pins this crate's output against the node's verify.
+/// The scheme a NEW renewer key is made with — the one new wallets are made with (the hash-based SLH-DSA-128f). A key
+/// already stored keeps its scheme: installed renewers never need a second Allow.
+pub const RENEW_SCHEME: &str = "slhdsa128f";
+/// The schemes a renewer key may be (protocol.py SIG_SCHEMES_OFFERED).
+pub const SCHEMES: [&str; 5] = ["mldsa44", "mldsa65", "mldsa87", "slhdsa128s", "slhdsa128f"];
+fn pqsig_id(alg: &str) -> Option<u32> {
+    match alg {
+        "mldsa65" => Some(nado_pqsig::ALG_MLDSA65), "mldsa87" => Some(nado_pqsig::ALG_MLDSA87),
+        "slhdsa128s" => Some(nado_pqsig::ALG_SLHDSA128S), "slhdsa128f" => Some(nado_pqsig::ALG_SLHDSA128F), _ => None,
+    }
+}
+pub struct RenewKey { pub alg: String, pub seed: [u8; 32], pub public_key: String, sk: Vec<u8> }
+impl RenewKey {
+    pub fn from_seed(alg: &str, seed: [u8; 32]) -> Result<Self, String> {
+        if alg == "mldsa44" {
+            let k = tx::Keys::from_seed_hex(&tx::hex(&seed))?;
+            return Ok(RenewKey { alg: alg.into(), seed, public_key: k.public_key, sk: vec![] });
+        }
+        let id = pqsig_id(alg).ok_or_else(|| format!("unknown scheme {alg}"))?;
+        let (pk, sk) = nado_pqsig::keygen(id, &seed).ok_or("keygen")?;
+        Ok(RenewKey { alg: alg.into(), seed, public_key: tx::hex(&pk), sk })
+    }
+    /// What is stored: `<alg>:<seed hex>`; a bare seed (every renewer made before 2026-12-14) is ML-DSA-44.
+    pub fn parse(stored: &str) -> Result<Self, String> {
+        let (alg, hex) = stored.trim().split_once(':').unwrap_or(("mldsa44", stored.trim()));
+        let b = tx::unhex(hex)?;
+        let seed: [u8; 32] = b.as_slice().try_into().map_err(|_| "a renewer seed is 32 bytes".to_string())?;
+        Self::from_seed(alg, seed)
+    }
+    pub fn stored(&self) -> String { format!("{}:{}", self.alg, tx::hex(&self.seed)) }
+    /// A signature over raw bytes, as the chain verifies it (FIPS 204 / 205 internal mode, hedged).
+    pub fn sign(&self, msg: &[u8]) -> Result<String, String> {
+        if self.alg == "mldsa44" { return tx::Keys::from_seed_hex(&tx::hex(&self.seed))?.sign_txid(&tx::hex(msg)); }
+        let mut rnd = [0u8; 32];
+        nado_tpm_attest::rand_bytes(&mut rnd);
+        nado_pqsig::sign(pqsig_id(&self.alg).ok_or("scheme")?, &self.sk, msg, &rnd).map(|s| tx::hex(&s)).ok_or_else(|| "sign".into())
+    }
+    /// How an auth config names this key (ops/auth_ops.key_pair): a bare pubkey for ML-DSA-44, [alg, pubkey] otherwise.
+    pub fn cfg_key(&self) -> Value { if self.alg == "mldsa44" { json!(self.public_key) } else { json!([self.alg, self.public_key]) } }
+    /// One signature entry over a txid (transaction_ops._signature_entry): `alg` only for a scheme other than ML-DSA-44.
+    pub fn entry(&self, txid: &str) -> Result<Value, String> {
+        let mut e = json!({"public_key": self.public_key, "signature": self.sign(&tx::unhex(txid)?)?});
+        if self.alg != "mldsa44" { e["alg"] = json!(self.alg); }
+        Ok(e)
+    }
+}
 /// THIS RENEWER'S OWN KEY — made here, never the wallet's, readable by this user only. Installed by a wallet, it renews
-/// that account's bound device and nothing else.
-pub fn renew_keys() -> Result<tx::Keys, String> {
+/// that account's bound device and nothing else. A key already stored is kept, whatever its scheme.
+pub fn renew_keys() -> Result<RenewKey, String> {
     let p = dir().join("renew-key");
     if let Ok(s) = fs::read_to_string(&p) {
-        if let Ok(k) = tx::Keys::from_seed_hex(s.trim()) { return Ok(k); }
+        if let Ok(k) = RenewKey::parse(&s) { return Ok(k); }
     }
     let mut seed = [0u8; 32];
     nado_tpm_attest::rand_bytes(&mut seed);
-    let hex = tx::hex(&seed);
+    let k = RenewKey::from_seed(RENEW_SCHEME, seed)?;
     fs::create_dir_all(dir()).map_err(|e| e.to_string())?;
-    write_private(&p, &hex)?;
-    tx::Keys::from_seed_hex(&hex)
+    write_private(&p, &k.stored())?;
+    Ok(k)
 }
 fn write_private(p: &std::path::Path, s: &str) -> Result<(), String> {
     #[cfg(unix)]
@@ -121,18 +174,18 @@ fn policy_keys(p: &Value, out: &mut Vec<i64>) {
         _ => {}
     }
 }
-/// Has the account installed THIS key in its renew policy?
-pub fn allowed(cfg: &Option<Value>, pk: &str) -> bool {
+/// Has the account installed THIS key (as the config names it, RenewKey::cfg_key) in its renew policy?
+pub fn allowed(cfg: &Option<Value>, key: &Value) -> bool {
     let Some(c) = cfg else { return false };
-    let Some(i) = c["keys"].as_array().and_then(|ks| ks.iter().position(|k| k.as_str() == Some(pk))) else { return false };
+    let Some(i) = c["keys"].as_array().and_then(|ks| ks.iter().position(|k| k == key)) else { return false };
     let mut ids = vec![];
     policy_keys(&c["renew"], &mut ids);
     ids.contains(&(i as i64))
 }
-pub fn kind(acc: &Value, cfg: &Option<Value>, pk: &str) -> Kind {
+pub fn kind(acc: &Value, cfg: &Option<Value>, key: &Value) -> Kind {
     let db = &acc["devbind"];
     if db["mode"].as_str() == Some("perm") {
-        return if allowed(cfg, pk) { Kind::Auto } else { Kind::NotAllowed };
+        return if allowed(cfg, key) { Kind::Auto } else { Kind::NotAllowed };
     }
     match db["cls"].as_str().unwrap_or("") { "tpm" => Kind::Hello, "android-key" => Kind::Phone, "" => Kind::Unbound, _ => Kind::Other }
 }
@@ -154,7 +207,7 @@ pub fn due(acc: &Value, ms: &Value) -> bool {
 }
 /// The renewal: a statement-free `register` for the account (a permanent binding's renewal), signed by this renewer's key
 /// as the one signature entry — the shape transaction_ops.sign_entries builds; no top-level public_key.
-pub fn renewal(addr: &str, chain_id: &str, tip: i64, keys: &tx::Keys) -> Result<Value, String> {
+pub fn renewal(addr: &str, chain_id: &str, tip: i64, keys: &RenewKey) -> Result<Value, String> {
     let mut nonce = [0u8; 16];
     nado_tpm_attest::rand_bytes(&mut nonce);
     let mut t = Map::new();
@@ -168,25 +221,29 @@ pub fn renewal(addr: &str, chain_id: &str, tip: i64, keys: &tx::Keys) -> Result<
     t.insert("chain_id".into(), json!(chain_id));
     t.insert("fee".into(), json!(0));
     let txid = tx::create_txid(&t);
-    let sig = keys.sign_txid(&txid)?;
+    let entry = keys.entry(&txid)?;
     t.insert("txid".into(), json!(txid));
-    t.insert("signature".into(), json!([{"public_key": keys.public_key, "signature": sig}]));
+    t.insert("signature".into(), json!([entry]));
     Ok(Value::Object(t))
 }
 /// The proof of possession a renew-only key gives (ops/auth_ops.renew_pop_message =
 /// blake2b(["auth-renew-pop-v1", CHAIN_ID, account])) — bound to the account, so it can be made before any config exists.
-pub fn renew_pop(addr: &str, chain_id: &str, keys: &tx::Keys) -> Result<String, String> {
-    keys.sign_txid(&tx::blake2b_hex(&tx::canonical_bytes(&json!(["auth-renew-pop-v1", chain_id, addr])), 32))
+pub fn renew_pop(addr: &str, chain_id: &str, keys: &RenewKey) -> Result<String, String> {
+    keys.sign(&tx::unhex(&tx::blake2b_hex(&tx::canonical_bytes(&json!(["auth-renew-pop-v1", chain_id, addr])), 32))?)
 }
-/// The one-time hand-off: the wallet opens with `#renew=<account>.<this key>.<proof>` and asks its owner to allow it.
-pub fn offer_url(addr: &str, chain_id: &str, keys: &tx::Keys) -> Result<String, String> {
-    Ok(format!("{WALLET}#renew={addr}.{}.{}", keys.public_key, renew_pop(addr, chain_id, keys)?))
+/// The one-time hand-off: the wallet opens with `#renew=<account>.<scheme>.<this key>.<proof>` and asks its owner to allow
+/// it. An ML-DSA-44 key keeps the three-part form every wallet already reads (`#renew=<account>.<key>.<proof>`); the two
+/// SLH-DSA sets share a key length, so any other key names its scheme.
+pub fn offer_url(addr: &str, chain_id: &str, keys: &RenewKey) -> Result<String, String> {
+    let pop = renew_pop(addr, chain_id, keys)?;
+    Ok(if keys.alg == "mldsa44" { format!("{WALLET}#renew={addr}.{}.{pop}", keys.public_key) }
+       else { format!("{WALLET}#renew={addr}.{}.{}.{pop}", keys.alg, keys.public_key) })
 }
 
 /// One look at the chain for one address, and a renewal when it is due and this renewer may sign it.
-pub struct Renewer { pub keys: tx::Keys, pub chain_id: Option<String>, pending: Option<(i64, i64)>, retry_at: Option<Instant> }
+pub struct Renewer { pub keys: RenewKey, pub chain_id: Option<String>, pending: Option<(i64, i64)>, retry_at: Option<Instant> }
 impl Renewer {
-    pub fn new(keys: tx::Keys) -> Self { Renewer { keys, chain_id: None, pending: None, retry_at: None } }
+    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, pending: None, retry_at: None } }
     pub fn tick(&mut self, addr: &str) -> Option<View> {
         let st = get("/status")?;
         let tip = st["latest_block_height"].as_i64()?;
@@ -195,10 +252,10 @@ impl Renewer {
         let acc = get(&format!("/get_account?address={addr}"))?;
         let ms = get(&format!("/mining_status?address={addr}"))?;
         let cfg = effective_cfg(&acc, tip);
-        let mut k = kind(&acc, &cfg, &self.keys.public_key);
+        let mut k = kind(&acc, &cfg, &self.keys.cfg_key());
         if k == Kind::NotAllowed {                                  // allowed, but still pending: say when it goes live
             if let Some(p) = acc.get("auth_pending").filter(|p| p.is_object()) {
-                if allowed(&Some(p["cfg"].clone()), &self.keys.public_key) { k = Kind::AllowPending(p["eff"].as_i64().unwrap_or(0)); }
+                if allowed(&Some(p["cfg"].clone()), &self.keys.cfg_key()) { k = Kind::AllowPending(p["eff"].as_i64().unwrap_or(0)); }
             }
         }
         let reg = acc["reg_epoch"].as_i64().unwrap_or(-1);
@@ -277,7 +334,7 @@ fn last_line(line: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn keys() -> tx::Keys { tx::Keys::from_seed_hex(&"11".repeat(32)).unwrap() }
+    fn keys() -> RenewKey { RenewKey::from_seed("mldsa44", [0x11; 32]).unwrap() }
     #[test]
     fn time_left_is_the_wallets() {
         let s = secs_left(&json!({"reg_epoch": 100, "devbind": {"lease_epochs": 360}}), &json!({"registered_present": true, "epoch": 400, "block_time": 6}));
@@ -287,14 +344,21 @@ mod tests {
     #[test]
     fn it_renews_only_a_permanent_binding_that_installed_its_key() {
         let k = keys();
+        let ck = k.cfg_key();
         let cfg = Some(json!({"v": 1, "keys": ["aa", k.public_key], "sign": ["ID", 0], "reconf": ["ID", 0], "renew": ["ID", 1]}));
         let perm = json!({"devbind": {"mode": "perm", "cls": "ek"}});
-        assert_eq!(kind(&perm, &cfg, &k.public_key), Kind::Auto);
-        assert_eq!(kind(&perm, &None, &k.public_key), Kind::NotAllowed);
+        assert_eq!(kind(&perm, &cfg, &ck), Kind::Auto);
+        assert_eq!(kind(&perm, &None, &ck), Kind::NotAllowed);
         let sign = Some(json!({"v": 1, "keys": ["aa", k.public_key], "sign": ["THRESHOLD", 1, [["ID", 0], ["ID", 1]]], "reconf": ["ID", 0]}));
-        assert_eq!(kind(&perm, &sign, &k.public_key), Kind::NotAllowed, "the signing policy is not the renew policy");
-        assert_eq!(kind(&json!({"devbind": {"mode": "lease", "cls": "tpm"}}), &cfg, &k.public_key), Kind::Hello);
-        assert_eq!(kind(&json!({"devbind": {"mode": "lease", "cls": "android-key"}}), &cfg, &k.public_key), Kind::Phone);
+        assert_eq!(kind(&perm, &sign, &ck), Kind::NotAllowed, "the signing policy is not the renew policy");
+        assert_eq!(kind(&json!({"devbind": {"mode": "lease", "cls": "tpm"}}), &cfg, &ck), Kind::Hello);
+        assert_eq!(kind(&json!({"devbind": {"mode": "lease", "cls": "android-key"}}), &cfg, &ck), Kind::Phone);
+        // a key of another scheme is named [alg, pubkey]: the bare pubkey of it is not this renewer
+        let f = RenewKey::from_seed("slhdsa128f", [0x11; 32]).unwrap();
+        let cf = Some(json!({"v": 1, "keys": ["aa", ["slhdsa128f", f.public_key]], "sign": ["ID", 0], "reconf": ["ID", 0], "renew": ["ID", 1]}));
+        assert_eq!(kind(&perm, &cf, &f.cfg_key()), Kind::Auto);
+        let bare = Some(json!({"v": 1, "keys": ["aa", f.public_key], "sign": ["ID", 0], "reconf": ["ID", 0], "renew": ["ID", 1]}));
+        assert_eq!(kind(&perm, &bare, &f.cfg_key()), Kind::NotAllowed);
     }
     #[test]
     fn a_matured_pending_config_is_the_live_one() {
@@ -335,6 +399,24 @@ mod tests {
         let u = offer_url("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f", "betanet-10", &k).unwrap();
         let parts: Vec<&str> = u.split("#renew=").nth(1).unwrap().split('.').collect();
         assert_eq!((parts.len(), parts[1], parts[1].len()), (3, k.public_key.as_str(), 2624));
+        let f = RenewKey::from_seed("slhdsa128f", [0x11; 32]).unwrap();
+        let u = offer_url("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f", "betanet-10", &f).unwrap();
+        let parts: Vec<&str> = u.split("#renew=").nth(1).unwrap().split('.').collect();
+        assert_eq!((parts.len(), parts[1], parts[2].len(), parts[3].len()), (4, "slhdsa128f", 64, 2 * 17088), "another scheme names itself");
+    }
+    #[test]
+    fn a_stored_key_keeps_its_scheme_and_a_new_one_is_slh_dsa_128f() {
+        let old = RenewKey::parse(&"11".repeat(32)).unwrap();
+        assert_eq!((old.alg.as_str(), old.public_key.len()), ("mldsa44", 2624), "a renewer made before keeps its ML-DSA-44 key");
+        for alg in SCHEMES {
+            let k = RenewKey::from_seed(alg, [0x22; 32]).unwrap();
+            let back = RenewKey::parse(&k.stored()).unwrap();
+            assert_eq!((back.alg.as_str(), back.public_key.as_str()), (alg, k.public_key.as_str()));
+            let e = k.entry(&"ab".repeat(32)).unwrap();
+            assert_eq!(e.get("alg").is_some(), alg != "mldsa44", "only another scheme names itself in the entry");
+        }
+        assert_eq!(RENEW_SCHEME, "slhdsa128f");
+        assert!(RenewKey::parse("rsa:00").is_err() && RenewKey::parse("slhdsa128f:00").is_err());
     }
     /// Writes tests/vectors/renew_key_vectors.json — what this crate produces, which
     /// tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py verifies with the NODE's own code (the proof of
@@ -343,10 +425,11 @@ mod tests {
     #[test]
     #[ignore]
     fn write_vectors() {
-        let k = keys();
         let addr = "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f";
-        let v = json!({"seed": tx::hex(&k.seed), "public_key": k.public_key, "chain_id": "betanet-10", "address": addr,
-                       "pop": renew_pop(addr, "betanet-10", &k).unwrap(), "renewal": renewal(addr, "betanet-10", 670000, &k).unwrap()});
+        let one = |k: &RenewKey| json!({"alg": k.alg, "seed": tx::hex(&k.seed), "public_key": k.public_key, "chain_id": "betanet-10",
+            "address": addr, "pop": renew_pop(addr, "betanet-10", k).unwrap(), "renewal": renewal(addr, "betanet-10", 670000, k).unwrap()});
+        let mut v = one(&keys());
+        v["schemes"] = json!(SCHEMES.iter().map(|a| one(&RenewKey::from_seed(a, [0x33; 32]).unwrap())).collect::<Vec<_>>());
         let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/vectors/renew_key_vectors.json");
         std::fs::write(p, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
     }

@@ -70,13 +70,27 @@ The app keeps its config directory (`~/.config/nado-renew/` on Linux,
 `%APPDATA%\nado-renew\` on Windows), so they are one renewer with one key. The directory holds only `address` and
 `renew-key`, this renewer's own seed, readable by its user only.
 
+## The renewer's key, in any scheme
+
+A renewer's key can be any scheme the chain offers: ML-DSA-44, -65, -87, SLH-DSA-128s or -128f. A new renewer key is
+**SLH-DSA-128f**, the scheme new wallets use. The config names it as `[alg, pubkey]`, and its renewal's signature entry
+carries `alg`. The `renew-key` file holds `<scheme>:<seed hex>`. A file with only a seed is an ML-DSA-44 key, which is
+what every renewer made before 2026-12-14 holds. That key keeps working, so an installed renewer never needs a second
+Allow. An ML-DSA-44 offer keeps the three-part form `#renew=<account>.<key>.<proof>`.
+
+The chain needs no new rule for this: auth keys of every scheme are live from `SIG_SCHEME_KEYS_HEIGHT`, and a
+`register` signed in any scheme from `SIG_EVERYWHERE_HEIGHT`. A renewal is fee 0, so the scheme's fee floor, which binds
+only a paying transaction, does not apply. Pinned by `tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py`
+(the node and the app's vectors, every scheme) and `tests/test_the_wallet_allows_a_renewer_the_chain_accepts.py` (the
+wallet's offer, Allow and Remove, every scheme).
+
 ## The one-time Allow
 
-1. The renewer opens `https://get.nadochain.com/#renew=<account>.<its public key>.<its proof>`. The tray does this
-   by itself on first start; headless, `nado-renew --offer` prints the link. A fragment never reaches a server, and
-   the wallet scrubs it from the address bar at once (`renewOfferTake`).
-2. The wallet checks the offer: it is for the open account, its proof verifies (`renewOfferValid`), and the gate
-   has passed. Then it shows **"Let this computer renew for you?"**, which says what the key can and cannot do.
+1. The renewer opens `https://get.nadochain.com/#renew=<account>.<scheme>.<its public key>.<its proof>`. The tray
+   does this by itself on first start; headless, `nado-renew --offer` prints the link. A fragment never reaches a
+   server, and the wallet scrubs it from the address bar at once (`renewOfferTake`).
+2. The wallet checks the offer: it is for the open account, the key has the length of the scheme it names, its proof
+   verifies under that scheme (`renewOfferValid`), and the gate has passed. Then it shows **"Let this computer renew for you?"**, which says what the key can and cannot do.
 3. **Allow** sends one `auth` tx signed by the account's own key (`renewersSet`). It adds the renewer to the `renew`
    policy and keeps every other key. An account keeps at most three renewers, newest first: a computer replaced or
    reinstalled offers a new key, and the oldest renewer makes room for it.

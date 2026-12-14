@@ -197,6 +197,46 @@ def main():
     node_shape = TO.sign_entries(TO.construct_register_tx(hw, 1000), [hw_app])
     check("...and carries exactly the fields the node's own renewal carries (no device, no referrer, no public_key)",
           set(rt) == set(node_shape) and rt["data"] == "" and rt["fee"] == 0 and rt["amount"] == 0, sorted(set(rt) ^ set(node_shape)))
+    # the renewer's key of every offered scheme (apps/nado-renew RenewKey: a new key is SLH-DSA-128f, a stored one keeps
+    # its scheme): the same seed is the same key as the node derives, and the node verifies its proof and its renewal
+    from signatures import _keydict_from_seed
+    got = {s["alg"]: s for s in vec["schemes"]}
+    check("the renewer app makes a key of every offered scheme", set(got) == set(P.SIG_SCHEMES_OFFERED), sorted(got))
+    for alg, s in sorted(got.items()):
+        a = None if alg == P.SIG_DEFAULT else alg
+        check(f"{alg}: the app's key from its seed is the node's key from that seed",
+              _keydict_from_seed(unhex(s["seed"]), a)["public_key"] == s["public_key"])
+        check(f"{alg}: the app's proof of possession verifies under the node's renew message",
+              verify(signed=s["pop"], public_key=s["public_key"], message=msg, alg=a))
+        e = s["renewal"]["signature"]
+        check(f"{alg}: its renewal is one entry the node verifies, naming the scheme only when it is not ML-DSA-44",
+              len(e) == 1 and e[0].get("alg") == a and TO.create_txid({k: v for k, v in s["renewal"].items() if k not in ("txid", "signature")}) == s["renewal"]["txid"]
+              and verify(signed=e[0]["signature"], public_key=s["public_key"], message=unhex(s["renewal"]["txid"]), alg=a))
+
+    # ---- A RENEWER OF EVERY OFFERED SCHEME (the operator, 2026-12-14: "we need to support all schemes, and will be
+    # probably stepping away from ML-DSA-44") — the app's key is [alg, pubkey] in the config, its proof and its renewal
+    # verified under that scheme, the renewal still fee-exempt (the scheme floor binds only a paying tx) ---------------
+    # the scheme gates are live on the chain (SIG_SCHEME_KEYS_HEIGHT 123000, SIG_EVERYWHERE_HEIGHT 570420, SLHDSA128F_HEIGHT
+    # 609480); the fixture's heights sit below them, so they are moved to its gate as RENEW_KEY_HEIGHT is, and put back
+    live_sk, live_se, live_f = P.SIG_SCHEME_KEYS_HEIGHT, P.SIG_EVERYWHERE_HEIGHT, P.SLHDSA128F_HEIGHT
+    P.SIG_SCHEME_KEYS_HEIGHT = P.SIG_EVERYWHERE_HEIGHT = P.SLHDSA128F_HEIGHT = GATE
+    for alg in [a for a in P.SIG_SCHEMES_OFFERED if a != P.SIG_DEFAULT]:
+        o2, app2 = generate_keydict(), generate_keydict(alg)
+        create_account(o2["address"], balance=100 * P.MIN_TX_FEE)
+        dev2 = RC.TpmPC("rk_" + alg)
+        bind(o2, lambda mb, d=dev2, a=o2: d.statement("c0", RC.challenge(a["address"], mb)))
+        cfg_a = {"v": 1, "keys": [o2["public_key"], [alg, app2["public_key"]]], "sign": ["ID", 0], "reconf": ["ID", 0],
+                 "renew": ["ID", 1]}
+        t = install(o2, app2, h_auth, cfg=cfg_a)
+        v = verdict(t, h_auth)
+        check(f"{alg}: the account installs a renewer of this scheme ([alg, pubkey], address-bound proof)", v is None, v)
+        reflect_transaction(t, RC.logger, block_height=h_auth)
+        rt = renewal(o2, mb, dev2.statement("c1", RC.challenge(o2["address"], mb)), [app2])
+        v = both(rt)
+        check(f"{alg}: ...and it renews the bound PC, fee 0", v is None and rt["fee"] == 0, v)
+        v = both(renewal(o2, mb, RC.TpmPC("rk_x_" + alg).statement("x", RC.challenge(o2["address"], mb)), [app2]))
+        check(f"{alg}: ...and only that device", v and "only the device this identity is bound to" in v, v)
+    P.SIG_SCHEME_KEYS_HEIGHT, P.SIG_EVERYWHERE_HEIGHT, P.SLHDSA128F_HEIGHT = live_sk, live_se, live_f
 
     P.RENEW_KEY_HEIGHT = live_gate
     R.done("ALL PASS — a renew key renews its own device and nothing else")

@@ -16,6 +16,8 @@ path = "src/main.rs"
 [dependencies]
 # keys, hashing and signing exactly as the chain does them (pinned by that crate's tests against the node's own vectors)
 nado-tpm-attest = { path = "../nado-tpm-attest" }
+# every other offered scheme, from the node's own implementation (one seed, one key, wherever it is derived)
+nado_pqsig = { path = "../../native/pqsig" }
 serde_json = "1"
 dirs = "5"
 

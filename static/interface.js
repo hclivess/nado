@@ -3673,21 +3673,34 @@ function renderAuth() {
 }
 
 /* THE RENEWER'S OFFER (doc/renewal.md "The one-time Allow"). A renewer opens this wallet with
- * #renew=<account>.<its public key>.<proof of possession over auth_ops.renew_pop_message(account)>; the fragment never
- * reaches a server, and it is scrubbed from the address bar at once. The card says what the key can do — renew this
- * identity's device, nothing else — and one Allow installs it with the account's own key. */
-const RENEW_OFFER_RE = /^#renew=([0-9a-zA-Z]{40,60})\.([0-9a-f]{2624})\.([0-9a-f]{100,10000})$/;
+ * #renew=<account>.<scheme>.<its public key>.<proof of possession over auth_ops.renew_pop_message(account)>; the fragment
+ * never reaches a server, and it is scrubbed from the address bar at once. The card says what the key can do — renew this
+ * identity's device, nothing else — and one Allow installs it with the account's own key.
+ * EVERY OFFERED SCHEME (the operator, 2026-12-14: "we need to support all schemes, and will be probably stepping away from
+ * ML-DSA-44"): a renewer's key is any scheme the chain offers, installed as the config names it ([alg, pubkey], authKey's
+ * form) and its proof verified under that scheme. The three-part form with no scheme is ML-DSA-44 — what every renewer
+ * made before sends, so an installed one never needs a second Allow. Every comparison of an offered key against a config
+ * goes through JSON (renewKeyIn): a bare-string compare finds no [alg, pubkey] key and would ask the owner again. */
+const RENEW_OFFER_RE = /^#renew=([0-9a-zA-Z]{40,60})\.(?:(mldsa44|mldsa65|mldsa87|slhdsa128s|slhdsa128f)\.)?([0-9a-f]{64,5184})\.([0-9a-f]{100,40000})$/;
 function renewOfferTake() {
   const m = RENEW_OFFER_RE.exec(location.hash || "");
   if (!m) return;
-  state.renewOffer = { addr: m[1], pk: m[2], pop: m[3] };
+  const alg = m[2] || SIG_ML44;
+  state.renewOffer = { addr: m[1], alg, pk: m[3], pop: m[4], key: alg === SIG_ML44 ? m[3] : [alg, m[3]] };
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
+function renewKeyIn(keys, key) { const want = JSON.stringify(key); return (keys || []).some((k) => JSON.stringify(k) === want); }
 function renewOfferValid(o) {
+  if (o._v && o._v[0] === o.pop) return o._v[1];      // a render re-asks; an SLH-DSA verify is not free
+  let ok = false;
   try {
+    const size = (P.SIG_SCHEME_SIZES || {})[o.alg];
+    const live = o.alg === SIG_ML44 || (schemeKeysLive() && schemeLive(o.alg));
     const msg = hexToBytes(blake2bHash(["auth-renew-pop-v1", CHAIN_ID, o.addr]));
-    return ml_dsa44.verify(hexToBytes(o.pk), msg, hexToBytes(o.pop));
-  } catch (e) { return false; }
+    ok = !!size && o.pk.length === size[0] && live && schemeVerify(o.alg, hexToBytes(o.pk), msg, hexToBytes(o.pop));
+  } catch (e) { ok = false; }
+  o._v = [o.pop, ok];
+  return ok;
 }
 function renderRenewOffer() {
   const o = state.renewOffer, card = $("renewOffer");
@@ -3701,7 +3714,7 @@ function renderRenewOffer() {
       o.checking = true;
       getAccount(o.addr).then((acc) => {
         const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
-        if (cfgs.some((c) => authRenewers(c).includes(o.pk))) {
+        if (cfgs.some((c) => renewKeyIn(authRenewers(c), o.key))) {
           state.renewOffer = null;
           log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself."));
         } else o.checked = true;
@@ -3718,7 +3731,8 @@ function renderRenewOffer() {
   $("renewOfferNote").textContent = note;
   $("btnRenewAllow").disabled = !ok;
 }
-async function renewersSet(addPk, addPop) {
+// addKey: the renewer's key as the config names it (a bare pubkey, or [alg, pubkey]); its proof is keyed by the pubkey
+async function renewersSet(addKey, addPop) {
   if (!state.wallet || !renewKeyLive()) return;
   await authReady();
   const account = state.wallet.address;
@@ -3727,18 +3741,18 @@ async function renewersSet(addPk, addPop) {
   if (acc && acc.auth_pending && Number(acc.auth_pending.eff) > latest.block_number) throw new Error(i18("renew.pending", "Another key change is pending — try again once it has landed."));
   const cur = authEffective(acc, latest.block_number) || { v: 0, keys: [authKey(state.wallet)], sign: ["ID", 0], reconf: ["ID", 0] };
   const have = authRenewers(cur);
-  if (addPk && have.includes(addPk)) { log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself.")); return true; }
+  if (addKey && renewKeyIn(have, addKey)) { log("ok", i18("renew.already", "This renewer is already allowed — it keeps your identity present by itself.")); return true; }
   // newest kept: a computer replaced or reinstalled offers a new key, and the oldest renewer makes room for it
   const room = AUTH_MAX_KEYS - (cur.keys.length - have.length);
-  const want = addPk ? [...have, addPk].slice(-Math.max(1, room)) : [];
+  const want = addKey ? [...have, addKey].slice(-Math.max(1, room)) : [];
   const cfg = authWithRenewers({ ...cur, v: cur.v + 1 }, want);
-  const tx = authBuildTx(account, [state.wallet], { op: "set", cfg, pop: addPk ? { [addPk]: addPop } : {} }, latest.block_number);
+  const tx = authBuildTx(account, [state.wallet], { op: "set", cfg, pop: addKey ? { [Array.isArray(addKey) ? addKey[1] : addKey]: addPop } : {} }, latest.block_number);
   const res = await submitTransaction(tx);
   if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return false; }
   log("info", i18("auth.submitted", "Key change submitted — waiting for it to land…"));
   const landed = (a2) => [a2.auth, a2.auth_pending && a2.auth_pending.cfg].some((c) => c && c.v === cfg.v);
   const ok = await authWaitLanded(account, landed, i18("renew.title", "Let this computer renew for you?"));
-  if (ok) log("ok", addPk ? i18("renew.allowed", "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.")
+  if (ok) log("ok", addKey ? i18("renew.allowed", "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.")
                           : i18("renew.removed", "Renewers removed — your lease renews here, in the wallet."));
   return ok;
 }
@@ -3747,7 +3761,7 @@ async function renewOfferAllow() {
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o)) return;
   $("btnRenewAllow").disabled = true;
   try {
-    if (await renewersSet(o.pk, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
+    if (await renewersSet(o.key, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
   } catch (e) { log("err", e.message); }
   finally { if ($("btnRenewAllow")) $("btnRenewAllow").disabled = false; }
 }

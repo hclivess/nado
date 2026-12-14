@@ -49,10 +49,12 @@ const sent = [], logs = [];
 let replaced = null;
 const env = {
   state: { wallet: input.wallet, latest: input.tip }, CHAIN_ID: input.chain_id,
-  P: { RENEW_KEY_HEIGHT: 1, SIG_SCHEME_SIZES: input.sizes }, MIN_TX_FEE: input.min_fee, SIG_ML44: "mldsa44",
-  ml_dsa44: NC.ml_dsa44, hexToBytes: NC.hexToBytes, bytesToHex: NC.bytesToHex, blake2b: NC.blake2b,
+  P: { RENEW_KEY_HEIGHT: 1, SIG_SCHEME_SIZES: input.sizes, SIG_SCHEME_KEYS_HEIGHT: 1, SLHDSA128F_HEIGHT: 1 }, MIN_TX_FEE: input.min_fee,
+  SIG_ML44: "mldsa44", ml_dsa44: NC.ml_dsa44, hexToBytes: NC.hexToBytes, bytesToHex: NC.bytesToHex, blake2b: NC.blake2b,
   schemeKeygen: (alg, seed) => NC.ml_dsa44.keygen(seed), schemeSign: (alg, sk, m) => NC.ml_dsa44.sign(sk, m),
-  schemeVerify: (alg, pk, m, s) => { try { return NC.ml_dsa44.verify(pk, m, s); } catch (e) { return false; } },
+  // the page's own libraries, by scheme (schemeLib's table)
+  schemeVerify: (alg, pk, m, s) => { try { return ({ mldsa44: NC.ml_dsa44, mldsa65: NC.ml_dsa65, mldsa87: NC.ml_dsa87,
+    slhdsa128s: NC.slh_dsa_sha2_128s, slhdsa128f: NC.slh_dsa_sha2_128f })[alg || "mldsa44"].verify(pk, m, s) === true; } catch (e) { return false; } },
   nowSeconds: () => input.now, randNonce: () => "abcdefgh", guardFrom: (h) => h,
   log: (l, m) => logs.push([l, m]), i18: (k, en) => en, authReady: async () => {},
   getLatestBlock: async () => ({ block_number: input.tip }), getAccount: async () => input.acc,
@@ -68,14 +70,14 @@ const PRE = "const {state, CHAIN_ID, P, MIN_TX_FEE, SIG_ML44, ml_dsa44, hexToByt
 const FNS = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "createTxid", "schemeSignEntry", "authKey",
   "policySatisfied", "policyKeys", "authEffective", "authBuildTx", "authProtectedCfg", "authRenewOnly", "authRenewers",
   "authRemap", "authWithRenewers", "authCore", "authCoreIsSingle", "renewKeyLive", "renewOfferTake", "renewOfferValid",
-  "renewersSet"];
+  "renewersSet", "renewKeyIn", "schemeLive", "schemeKeysLive"];
 const W = new Function("env", PRE + FNS.map(grab).join("\n") + "\nreturn {" + FNS.join(", ") + "};")(env);
 const out = {};
 for (const op of input.ops) {
   if (op === "take") { W.renewOfferTake(); out.offer = env.state.renewOffer || null; out.replaced = replaced; }
   if (op === "valid") out.valid = W.renewOfferValid(env.state.renewOffer);
   if (op === "tampered") { const o = { ...env.state.renewOffer, pop: env.state.renewOffer.pop.slice(0, -2) + (env.state.renewOffer.pop.endsWith("00") ? "11" : "00") }; out.tampered = W.renewOfferValid(o); }
-  if (op === "allow") { const o = env.state.renewOffer; out.allow = await W.renewersSet(o.pk, o.pop); out.tx = sent.at(-1) || null; }
+  if (op === "allow") { const o = env.state.renewOffer; out.allow = await W.renewersSet(o.key, o.pop); out.tx = sent.at(-1) || null; }
   if (op === "remove") { out.remove = await W.renewersSet(null); out.tx = sent.at(-1) || null; }
   if (op === "protect") {
     const cur = W.authEffective(input.acc, input.tip), rec = input.rec;
@@ -167,6 +169,41 @@ def main():
     v = RC.verdict(TO.sign_entries(TO.construct_register_tx(owner, mb), [app]), mb)
     check("after Remove the renewer is refused (its key no longer authorizes the account)", v and "does not authorize this account" in v, v)
     check("...and the owner's own key still renews", RC.verdict(TO.construct_register_tx(owner, mb), mb) is None)
+
+    # 5. A RENEWER OF EVERY OFFERED SCHEME (the operator, 2026-12-14: "we need to support all schemes, and will be probably
+    # stepping away from ML-DSA-44"; apps/nado-renew makes new keys SLH-DSA-128f): the offer names its scheme, the wallet
+    # verifies the proof under it and installs [alg, pubkey], the node accepts both the Allow and the renewal, and the
+    # account read back is "already allowed" — never asked twice. The fixture's heights sit below the live scheme gates.
+    live_g = P.SIG_SCHEME_KEYS_HEIGHT, P.SIG_EVERYWHERE_HEIGHT, P.SLHDSA128F_HEIGHT
+    P.SIG_SCHEME_KEYS_HEIGHT = P.SIG_EVERYWHERE_HEIGHT = P.SLHDSA128F_HEIGHT = 1
+    t = tip + 3
+    for alg in P.SIG_SCHEMES_OFFERED:
+        a = generate_keydict(None if alg == P.SIG_DEFAULT else alg)
+        pop_a = TO.renew_pop(owner["address"], a)
+        frag_a = f"#renew={owner['address']}.{alg}.{a['public_key']}.{pop_a}"
+        key = a["public_key"] if alg == P.SIG_DEFAULT else [alg, a["public_key"]]
+        w = wallet(["take", "valid", "tampered", "allow"], owner, relay_acc(owner["address"]), t, frag_a)
+        check(f"{alg}: the wallet takes an offer that names its scheme, as the config will name the key",
+              (w["offer"] or {}).get("key") == key and w["replaced"] == "/", w.get("offer") and w["offer"].get("key"))
+        check(f"{alg}: its proof checks out under that scheme, a tampered one does not", w["valid"] is True and w["tampered"] is False)
+        tx = w["tx"]
+        check(f"{alg}: Allow installs [alg, pubkey] (bare for ML-DSA-44) with the proof keyed by the pubkey",
+              tx and tx["data"]["cfg"]["keys"] == [owner["public_key"], key] and tx["data"]["pop"] == {a["public_key"]: pop_a}, tx and tx["data"]["cfg"])
+        v = RC.verdict(tx, t)
+        check(f"{alg}: the node ACCEPTS the wallet's Allow", v is None, v)
+        reflect_transaction(tx, RC.logger, block_height=t)
+        v = RC.verdict(TO.sign_entries(TO.construct_register_tx(owner, mb), [a]), mb)
+        check(f"{alg}: the renewer's own renewal is then accepted", v is None, v)
+        w = wallet(["take", "allow"], owner, relay_acc(owner["address"]), t, frag_a)
+        check(f"{alg}: offered again, it is already allowed and nothing is sent", w["allow"] is True and w["tx"] is None, w.get("tx"))
+        w = wallet(["remove"], owner, relay_acc(owner["address"]), t + 1)
+        check(f"{alg}: Remove is accepted", RC.verdict(w["tx"], t + 1) is None, RC.verdict(w["tx"], t + 1))
+        reflect_transaction(w["tx"], RC.logger, block_height=t + 1)
+        t += 2
+    bad = f"#renew={owner['address']}.slhdsa128f.{app['public_key']}.{pop}"
+    w = wallet(["take", "valid"], owner, relay_acc(owner["address"]), t, bad)
+    check("an offer whose key is not of the scheme it names is refused", w["valid"] is False)
+    P.SIG_SCHEME_KEYS_HEIGHT, P.SIG_EVERYWHERE_HEIGHT, P.SLHDSA128F_HEIGHT = live_g
 
     P.RENEW_KEY_HEIGHT = live_gate
     R.done("ALL PASS — the wallet allows a renewer the chain accepts, keeps it through protection and removes it")

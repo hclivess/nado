@@ -129,7 +129,7 @@ for k in ("next", "allowPending", "noAddr"):
 # AN OFFER ALREADY IN FORCE IS NOT ASKED AGAIN (operator 2026-12-13: "why am i seeing 'Let this computer renew for you?'
 # when i already have enabled it?") — the account is read before the card shows
 ro = js[js.index("function renderRenewOffer"):]; ro = ro[:ro.index("\n}\n")]
-check("getAccount(o.addr)" in ro and "authRenewers(c).includes(o.pk)" in ro and "auth_pending" in ro
+check("getAccount(o.addr)" in ro and "renewKeyIn(authRenewers(c), o.key)" in ro and "auth_pending" in ro
       and ro.index('show("renewOffer", false)') < ro.index('show("renewOffer", !!(o && state.wallet))'),
       "the wallet hides a renewer's offer whose key the account already has (installed or pending), deciding before it shows")
 
