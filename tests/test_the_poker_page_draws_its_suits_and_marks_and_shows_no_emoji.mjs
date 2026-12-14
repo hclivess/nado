@@ -26,6 +26,10 @@ for (const [f, src] of [["poker.html", html], ["poker.js", js]]) {
 const T = JSON.parse(rd("static/i18n_games/poker.json"));
 const bad = Object.entries(T).flatMap(([l, keys]) => Object.entries(keys).filter(([, v]) => PIC.test(v)).map(([k]) => l + ":" + k));
 ok(Object.keys(T).length === 17 && !bad.length, `no emoji in any language of the poker strings ${bad.slice(0, 6)}`);
+// removing an emoji takes the emoji and its one space, never the space after a tag: an earlier cut glued 221 strings
+// together ("Hold'em</b>on the NADO…") in every spaced language
+const glued = Object.entries(T).filter(([l]) => !["zh", "ja", "ko"].includes(l)).flatMap(([l, keys]) => Object.entries(keys).filter(([, v]) => /<\/(b|a|span|i)>[\p{L}\p{N}—]/u.test(v)).map(([k]) => l + ":" + k));
+ok(!glued.length, `no string lost the space after a closing tag ${glued.slice(0, 6)}`);
 const miss = Object.entries(T).filter(([, k]) => !['<i class="live"></i>', '<i data-ic="cards"></i>'].every((x) => (k["poker.lobbyHint"] || "").includes(x))).map(([l]) => l);
 ok(!miss.length, `every language's lobby legend keeps the drawn dot and cards ${miss}`);
 
