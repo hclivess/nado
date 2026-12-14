@@ -33,19 +33,19 @@ let fails = 0;
 const check = (name, ok, detail = "") => { console.log((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : "  " + detail)); if (!ok) fails++; };
 
 const SCHEMES = { mldsa44: [2624], mldsa65: [3904], mldsa87: [5184], slhdsa128s: [64], slhdsa128f: [64] };
-const fns = ["schemeLive", "schemeKeysLive", "renewKeyLive", "renewOfferValid", "renewKeyIn", "renderRenewOffer"]
+const fns = ["schemeLive", "schemeKeysLive", "renewKeyLive", "renewOfferValid", "renewKeyIn", "renderRenewOffer", "renewOfferBusy", "renewOfferIdle"]
   .map((n) => fnSrc(n)).concat([fnSrc("renewOfferAllow", true)]);
 const live = SRC.includes("function renewOfferLive(") ? fnSrc("renewOfferLive") : "";
 
 function page(alg, { goodProof = true } = {}) {
   const el = {};
-  const $ = (id) => (el[id] = el[id] || { textContent: "", disabled: false, hidden: true });
+  const $ = (id) => (el[id] = el[id] || { textContent: "", innerHTML: "", className: "", disabled: false, hidden: true });
   const ctx = {
     state: { wallet: { address: "ndoowner" }, latest: null, renewOffer: null },
     P: { SIG_SCHEME_SIZES: SCHEMES, SIG_SCHEME_KEYS_HEIGHT: 123000, SLHDSA128F_HEIGHT: 609480, RENEW_KEY_HEIGHT: 671040 },
     SIG_ML44: "mldsa44", CHAIN_ID: "betanet-10", verifies: 0, allowCalls: 0,
     $, show: (id, on) => { $(id).hidden = !on; },
-    i18: (k, d) => k, _abShort: (a) => a, log: () => {}, hexToBytes: () => new Uint8Array(1), blake2bHash: () => "00",
+    i18: (k, d) => k, escapeHtml: (x) => String(x), _abShort: (a) => a, log: () => {}, hexToBytes: () => new Uint8Array(1), blake2bHash: () => "00",
     getAccount: () => Promise.resolve({ auth: null }), authRenewers: () => [],
     renewersSet: async () => { ctx.allowCalls++; return true; },
   };

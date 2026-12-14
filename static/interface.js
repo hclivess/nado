@@ -3610,9 +3610,10 @@ async function authSync(acc) {
   }
 }
 
-async function authWaitLanded(account, pred, label) {
+async function authWaitLanded(account, pred, label, onTick) {
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 6000));
+    if (onTick) try { onTick((i + 1) * 6); } catch (e) {}
     let acc = null; try { acc = await getAccount(account); } catch (e) {}
     if (acc && pred(acc)) { await authSync(acc); renderAuth(); return true; }
   }
@@ -3737,6 +3738,7 @@ function renderRenewOffer() {
   }
   show("renewOffer", !!(o && state.wallet));
   if (!o || !state.wallet) return;
+  if (o.busy || o.done) return;                      // the dashboard refresh re-renders: never over Allow's own progress
   $("renewOfferTitle").textContent = o.phone ? i18("renew.phoneTitle", "Let this phone renew for you?") : i18("renew.title", "Let this computer renew for you?");
   $("renewOfferBody").textContent = o.phone
     ? i18("renew.phoneBody", "The NADO app keeps your identity present by itself, before every lease ends — nothing to tap. Allow binds your identity to the app's own secure key and gives the app a key that can renew this identity and nothing else: it cannot spend, change your keys or move your identity.")
@@ -3749,12 +3751,15 @@ function renderRenewOffer() {
   $("renewOfferNote").textContent = note;
   $("btnRenewAllow").disabled = !ok;
 }
-// addKey: the renewer's key as the config names it (a bare pubkey, or [alg, pubkey]); its proof is keyed by the pubkey
-async function renewersSet(addKey, addPop) {
+// addKey: the renewer's key as the config names it (a bare pubkey, or [alg, pubkey]); its proof is keyed by the pubkey.
+// step(text): optional — the Allow card shows each stage there (renewOfferStep); the log gets the same lines either way
+async function renewersSet(addKey, addPop, step) {
+  const say = (t) => { if (step) try { step(t); } catch (e) {} };
   if (!state.wallet || !renewKeyLive()) return;
+  say(i18("renew.stepPrep", "Preparing the key change…"));
   await authReady();
   const account = state.wallet.address;
-  const latest = await getLatestBlock(); if (!latest) return;
+  const latest = await getLatestBlock(); if (!latest) throw new Error(i18("renew.noRelay", "The network did not answer — check your connection and try again."));
   const acc = await getAccount(account);
   if (acc && acc.auth_pending && Number(acc.auth_pending.eff) > latest.block_number) throw new Error(i18("renew.pending", "Another key change is pending — try again once it has landed."));
   const cur = authEffective(acc, latest.block_number) || { v: 0, keys: [authKey(state.wallet)], sign: ["ID", 0], reconf: ["ID", 0] };
@@ -3765,11 +3770,19 @@ async function renewersSet(addKey, addPop) {
   const want = addKey ? [...have, addKey].slice(-Math.max(1, room)) : [];
   const cfg = authWithRenewers({ ...cur, v: cur.v + 1 }, want);
   const tx = authBuildTx(account, [state.wallet], { op: "set", cfg, pop: addKey ? { [Array.isArray(addKey) ? addKey[1] : addKey]: addPop } : {} }, latest.block_number);
+  say(i18("renew.stepSend", "Sending the key change to the network…"));
   const res = await submitTransaction(tx);
-  if (!(res.data && res.data.result)) { log("err", i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" })); return false; }
+  if (!(res.data && res.data.result)) {
+    const m = i18("auth.refused", "Key change refused: {m}", { m: (res.data && res.data.message) || "" });
+    if (step) throw new Error(m);                     // the card shows it where the owner is looking
+    log("err", m); return false;
+  }
   log("info", i18("auth.submitted", "Key change submitted — waiting for it to land…"));
+  const wait = (s) => say(i18("renew.stepWait", "Sent ✓ Waiting for the next blocks to include it — usually under a minute ({s} s)", { s }));
+  wait(0);
   const landed = (a2) => [a2.auth, a2.auth_pending && a2.auth_pending.cfg].some((c) => c && c.v === cfg.v);
-  const ok = await authWaitLanded(account, landed, i18("renew.title", "Let this computer renew for you?"));
+  const ok = await authWaitLanded(account, landed, i18("renew.title", "Let this computer renew for you?"), wait);
+  if (!ok && step) throw new Error(i18("renew.notLanded", "The network has not included it yet — it may still land. Check again in a minute, or try again."));
   if (ok) log("ok", addKey ? i18("renew.allowed", "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.")
                           : i18("renew.removed", "Renewers removed — your lease renews here, in the wallet."));
   return ok;
@@ -3786,16 +3799,55 @@ async function renewPhoneBind(ph) {
   log("ok", i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
   return true;
 }
+// THE CARD SAYS WHAT ALLOW IS DOING (operator 2026-12-14: "there is no feedback when i click allow i just wait ... as a
+// user idk whats going on"): a spinner on the button, each stage and the seconds waited under a progress bar, then the
+// result IN the card — a success state with Done, or the reason and Try again. Never only the activity log.
+function renewOfferBusy(text) {
+  show("renewOfferProgress", true);
+  $("renewOfferStep").textContent = text;
+  $("renewOfferNote").textContent = "";
+  const b = $("btnRenewAllow");
+  b.disabled = true;
+  b.innerHTML = '<span class="spin"></span>' + escapeHtml(i18("renew.allowing", "Allowing…"));
+}
+function renewOfferIdle(note) {
+  show("renewOfferProgress", false);
+  const b = $("btnRenewAllow");
+  b.disabled = false;
+  b.textContent = note ? i18("renew.retry", "Try again") : i18("renew.allow", "Allow");
+  $("renewOfferNote").textContent = note || "";
+  $("renewOfferNote").className = note ? "small value warn" : "small faint";
+}
 async function renewOfferAllow() {
   const o = state.renewOffer;
-  if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o)) return;
-  $("btnRenewAllow").disabled = true;
+  if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o) || o.busy) return;
+  o.busy = true;
+  renewOfferBusy(i18("renew.stepPrep", "Preparing the key change…"));
   try {
     // the bind first: its statement expires in minutes, while the Allow waits for its own change to land
-    if (o.phone && !o.bound) { if (!(await renewPhoneBind(o.phone))) return; o.bound = true; }
-    if (o.allowed || await renewersSet(o.key, o.pop)) { state.renewOffer = null; renderRenewOffer(); }
-  } catch (e) { log("err", e.message); }
-  finally { if ($("btnRenewAllow")) $("btnRenewAllow").disabled = false; }
+    if (o.phone && !o.bound) {
+      renewOfferBusy(i18("renew.stepBind", "Binding your identity to the phone's secure key…"));
+      if (!(await renewPhoneBind(o.phone))) { o.busy = false; renewOfferIdle(i18("renew.bindFailed", "The phone's link could not be used — open Allow again from the NADO app.")); return; }
+      o.bound = true;
+    }
+    if (o.allowed || await renewersSet(o.key, o.pop, renewOfferBusy)) {
+      o.busy = false;
+      show("renewOfferProgress", false); show("renewOfferBtns", false); show("renewOfferDoneRow", true);
+      $("renewOfferTitle").textContent = i18("renew.doneTitle", "Allowed ✓");
+      $("renewOfferBody").textContent = o.phone
+        ? i18("renew.allowedPhone", "The NADO app now renews your lease by itself, before every lease ends — nothing to tap.")
+        : i18("renew.allowed", "Allowed ✓ — that computer now renews your lease by itself, wallet open or not.");
+      $("renewOfferNote").textContent = "";
+      o.done = true;
+      return;
+    }
+    o.busy = false; renewOfferIdle(i18("renew.notLanded", "The network has not included it yet — it may still land. Check again in a minute, or try again."));
+  } catch (e) { o.busy = false; log("err", e.message); renewOfferIdle(e.message); }
+}
+function renewOfferClose() {
+  state.renewOffer = null;
+  show("renewOfferDoneRow", false); show("renewOfferBtns", true); show("renewOfferProgress", false);
+  renderRenewOffer();
 }
 
 renewOfferTake();                                   // before the tab router reads the hash (it never sees #renew=)
@@ -4033,6 +4085,7 @@ function wireAuthButtons() {
   if ($("btnAuthScheme")) $("btnAuthScheme").onclick = () => authSchemeStart().catch((e) => log("err", e.message));
   if ($("btnRenewAllow")) $("btnRenewAllow").onclick = () => renewOfferAllow();
   if ($("btnRenewLater")) $("btnRenewLater").onclick = () => { state.renewOffer = null; renderRenewOffer(); };
+  if ($("btnRenewDone")) $("btnRenewDone").onclick = renewOfferClose;
   if ($("btnAuthHold")) $("btnAuthHold").onclick = () => authHoldStart().catch((e) => log("err", e.message));
   if ($("btnAuthGo")) $("btnAuthGo").onclick = () => {
     const kind = _authAction; show("authRecoveryBox", false);

@@ -342,9 +342,18 @@
     <h2 id="renewOfferTitle" data-i18n="renew.title">Let this computer renew for you?</h2>
     <p class="small" id="renewOfferBody" data-i18n="renew.body">It keeps your identity present by itself, before every lease ends — nothing to tap, wallet open or not. It gets a key of its own that can renew this identity's device and nothing else: it cannot spend, change your keys or move your identity.</p>
     <div class="small faint" id="renewOfferNote"></div>
-    <div class="row mt">
+    <!-- WHAT ALLOW IS DOING, on the card itself (operator 2026-12-14: "no feedback when i click allow ... idk whats going
+         on"): each step, the seconds waited, then the result — the activity log below the fold is not where anyone looks -->
+    <div id="renewOfferProgress" class="hidden mt" role="status" aria-live="polite">
+      <div class="progress indet"><span></span></div>
+      <div class="small mt" id="renewOfferStep"></div>
+    </div>
+    <div class="row mt" id="renewOfferBtns">
       <button id="btnRenewAllow" class="primary" data-i18n="renew.allow">Allow</button>
       <button id="btnRenewLater" class="ghost" data-i18n="renew.later">Not now</button>
+    </div>
+    <div class="row mt hidden" id="renewOfferDoneRow">
+      <button id="btnRenewDone" class="primary" data-i18n="renew.done">Done</button>
     </div>
   </div>
   <!-- MINING -->
