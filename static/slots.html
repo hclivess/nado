@@ -81,9 +81,19 @@
   .machine{background:linear-gradient(180deg,#182230,#10161f);border:2px solid var(--gold);border-radius:18px;padding:18px 14px 14px;box-shadow:0 10px 34px rgba(0,0,0,.5), inset 0 0 40px rgba(227,179,65,.05)}
   .reels{display:flex;gap:10px;justify-content:center}
   .reel{flex:0 0 92px;height:104px;background:#f5f2ea;border-radius:12px;border:3px solid #243140;display:flex;align-items:center;justify-content:center;font-size:54px;overflow:hidden;position:relative}
-  .reel.spin::after{content:"🍒\A🍋\A🍊\A🍇\A🔔\A💎\A7️⃣";white-space:pre;position:absolute;inset:0;font-size:54px;line-height:104px;text-align:center;animation:reelspin .28s linear infinite}
-  .reel.spin span{visibility:hidden}
-  @keyframes reelspin{0%{transform:translateY(-728px)}100%{transform:translateY(0)}}
+  /* THE REELS ARE DRAWN (static/slotsyms.js, #233): a stopped reel holds one symbol; a spinning one scrolls the drawn
+     strip, seven symbols twice over, one 98-px stop each (104 px less the 3-px border), so -686 px loops without a seam */
+  .reel>span{width:66px;height:66px;display:block}
+  .reel .sym{width:100%;height:100%;display:block}
+  .reel .strip{position:absolute;left:0;right:0;top:0;animation:reelspin .45s linear infinite}
+  .reel .strip i{display:grid;place-items:center;height:98px}
+  .reel .strip .sym{width:66px;height:66px}
+  @keyframes reelspin{0%{transform:translateY(-686px)}100%{transform:translateY(0)}}
+  /* a symbol inside a sentence (the win line, the history, the paytable) is the size of the text around it */
+  #spinVerdict .sym,#pResult .sym,.btl .sym,.paytable .sym,[data-i18n-sym] .sym,.chip .sym,.logo .sym{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.35em}
+  .paytable .sym+.sym{margin-left:2px}
+  /* painted by slots.js with the drawn symbols; hidden until then so "{s7}" never shows */
+  [data-i18n-sym]:not([data-painted]){visibility:hidden}
   .reel.hit{box-shadow:0 0 18px rgba(227,179,65,.9);border-color:var(--gold)}
   #spinVerdict{text-align:center;font-weight:800;font-size:16px;min-height:24px;margin-top:10px}
   #spinVerdict .win{color:var(--gold);text-shadow:0 0 12px rgba(227,179,65,.6)}
@@ -101,8 +111,8 @@
 </head>
 <body>
 <div class="wrap">
-  <header><span class="logo">🎰</span><h1>NADO <span class="a">Slots</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="slots.allApps">🎮 All apps</a></header>
-  <p class="sub" data-i18n-html="slots.sub">Classic 3-reel slots where <b>players own the machines</b>. Anyone can open a machine and bank it — the bank earns the published <b>4.2% edge</b>; spinners win up to <b>150×</b> on triple 7️⃣. Every spin is decided by the chain's <b>epoch beacon</b>, a random value nobody can know when you pull the lever — no house secrets: the reels stop within a few minutes. Exact RTP <b>95.80%</b>, proven by full enumeration of the reels, enforced on-chain.</p>
+  <header><span class="logo" id="logoSym"></span><h1>NADO <span class="a">Slots</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="slots.allApps">All apps</a></header>
+  <p class="sub" data-i18n-sym="slots.sub">Classic 3-reel slots where <b>players own the machines</b>. Anyone can open a machine and bank it — the bank earns the published <b>4.2% edge</b>; spinners win up to <b>150×</b> on triple {s7}. Every spin is decided by the chain's <b>epoch beacon</b>, a random value nobody can know when you pull the lever — no house secrets: the reels stop within a few minutes. Exact RTP <b>95.80%</b>, proven by full enumeration of the reels, enforced on-chain.</p>
 
   <div id="status"></div>
 
@@ -111,9 +121,9 @@
     <h2 data-i18n="slots.machine">Machine <span id="gameId" class="mono"></span> <span id="bankTag" class="dim" style="text-transform:none;letter-spacing:0"></span></h2>
     <div class="machine">
       <div class="reels">
-        <div class="reel" id="reel0"><span>❔</span></div>
-        <div class="reel" id="reel1"><span>❔</span></div>
-        <div class="reel" id="reel2"><span>❔</span></div>
+        <div class="reel" id="reel0"><span></span></div>
+        <div class="reel" id="reel1"><span></span></div>
+        <div class="reel" id="reel2"><span></span></div>
       </div>
       <div id="spinVerdict"></div>
     </div>
@@ -121,7 +131,7 @@
     <div class="kv"><span class="k" data-i18n="slots.maxBetNow">Max bet right now</span><span class="mono" id="gMax">—</span></div>
     <div class="row mt">
       <input id="stakeAmt" value="1" placeholder="bet (NADO)" data-i18n-ph="slots.betPh" inputmode="decimal" autocomplete="off">
-      <button class="primary" id="btnSpin" style="flex:2 1 auto">🎰 SPIN</button>
+      <button class="primary" id="btnSpin" style="flex:2 1 auto">SPIN</button>
     </div>
     <div id="stakeSliderWrap" class="hidden">
       <input type="range" id="stakeSlider" min="0" max="100" value="0" step="0.01" class="mt">
@@ -158,11 +168,11 @@
 
   <!-- OPEN A MACHINE -->
   <div class="card hidden" id="opencard">
-    <h2 data-i18n="slots.openTitle">🏦 Bankroll your own machine</h2>
+    <h2 data-i18n="slots.openTitle">Bankroll your own machine</h2>
     <p class="small dim" data-i18n-html="slots.openHelp">Bank a machine and earn the <b>4.2% house edge</b> on every spin. The bank must always cover a 150× jackpot, so the max bet scales with your bank (max bet ≈ bank ÷ 149). Top it up or close and cash out any time — open spins always settle first.</p>
     <div class="row">
       <input id="bankrollAmt" value="200" placeholder="bank (NADO)" data-i18n-ph="slots.bankPh" inputmode="decimal" autocomplete="off">
-      <button class="primary" id="btnNewMachine" style="flex:0 0 auto" data-i18n="slots.openMachine">🎰 Open machine</button>
+      <button class="primary" id="btnNewMachine" style="flex:0 0 auto" data-i18n="slots.openMachine">Open machine</button>
     </div>
   </div>
 
@@ -170,20 +180,20 @@
   <div class="card" id="paytableCard">
     <h2 data-i18n="slots.paytableTitle">Paytable — per 1 bet</h2>
     <table class="score paytable">
-      <tr><td>7️⃣ 7️⃣ 7️⃣</td><td class="m">150×</td><td>💎 💎 💎</td><td class="m">50×</td></tr>
-      <tr><td>🔔 🔔 🔔</td><td class="m">30×</td><td>🍇 🍇 🍇</td><td class="m">15×</td></tr>
-      <tr><td>🍊 🍊 🍊</td><td class="m">12×</td><td>🍋 🍋 🍋</td><td class="m">10×</td></tr>
-      <tr><td>🍒 🍒 🍒</td><td class="m">8×</td><td data-i18n="slots.two7">two 7️⃣</td><td class="m">5×</td></tr>
-      <tr><td data-i18n="slots.twoCherry">two 🍒 (no 7)</td><td class="m">3×</td><td data-i18n="slots.one7">one 7️⃣</td><td class="m">1.5×</td></tr>
+      <tr><td data-sym="6 6 6"></td><td class="m">150×</td><td data-sym="5 5 5"></td><td class="m">50×</td></tr>
+      <tr><td data-sym="4 4 4"></td><td class="m">30×</td><td data-sym="3 3 3"></td><td class="m">15×</td></tr>
+      <tr><td data-sym="2 2 2"></td><td class="m">12×</td><td data-sym="1 1 1"></td><td class="m">10×</td></tr>
+      <tr><td data-sym="0 0 0"></td><td class="m">8×</td><td data-i18n-sym="slots.two7">two {s7}</td><td class="m">5×</td></tr>
+      <tr><td data-i18n-sym="slots.twoCherry">two {cherry} (no 7)</td><td class="m">3×</td><td data-i18n-sym="slots.one7">one {s7}</td><td class="m">1.5×</td></tr>
     </table>
-    <p class="small dim mt" data-i18n-html="slots.reelWeights">Reel weights (of 64 stops): 🍒16 🍋14 🍊12 🍇10 🔔6 💎4 7️⃣2 — identical on all three reels. RTP is exactly <span class="mono">95.796%</span> (full 64³ enumeration); the remaining 4.204% is the machine owner's edge. Hit rate ≈ 26%.</p>
+    <p class="small dim mt" data-i18n-sym="slots.reelWeights">Reel weights (of 64 stops): {weights} — identical on all three reels. RTP is exactly <span class="mono">95.796%</span> (full 64³ enumeration); the remaining 4.204% is the machine owner's edge. Hit rate ≈ 26%.</p>
   </div>
 
   <!-- WALLET -->
   <div class="card" id="walletcard">
     <h2 data-i18n="slots.walletTitle">Wallet</h2>
     <div class="kv"><span class="k" data-i18n="slots.signedInAs">Signed in as</span><span class="addr" id="who">not signed in</span></div>
-    <div class="kv"><span class="k" data-i18n="slots.tokensPlayable">🪙 Tokens (playable)</span><span class="mono" id="bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="slots.tokensPlayable">Tokens (playable)</span><span class="mono" id="bal">—</span></div>
     <div class="kv"><span class="k" data-i18n="slots.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="slots.signIn">Sign in with NADO wallet</button></div>
     <p class="small dim mt" data-i18n-html="slots.walletHelp">Your key never touches this page — signing happens in your wallet at get.nadochain.com, then you bounce back.</p>
@@ -191,7 +201,7 @@
 
   <!-- TOKENS -->
   <div class="card hidden" id="bankroll">
-    <h2 data-i18n="slots.tokensTitle">🪙 Tokens — buy in / cash out</h2>
+    <h2 data-i18n="slots.tokensTitle">Tokens — buy in / cash out</h2>
     <label data-i18n="slots.amountNado">Amount (NADO)</label>
     <div class="row">
       <input id="bankAmt" value="10" placeholder="e.g. 10" data-i18n-ph="slots.egTen" inputmode="decimal" autocomplete="off">
@@ -203,7 +213,7 @@
 
   <!-- SCOREBOARD -->
   <div class="card" id="scoreboard">
-    <h2 data-i18n="slots.scoreTitle">🏆 Scoreboard — luckiest spinners</h2>
+    <h2 data-i18n="slots.scoreTitle">Scoreboard — luckiest spinners</h2>
     <div id="scoreList"><span class="dim" data-i18n="slots.loading">Loading…</span></div>
   </div>
 
@@ -215,17 +225,17 @@
 
   <!-- PRACTICE — free, fully in-browser, nothing on-chain -->
   <div class="card" id="practice">
-    <h2 data-i18n="sdk.prHead">🎯 Practice — free, in your browser</h2>
+    <h2 data-i18n="sdk.prHead">Practice — free, in your browser</h2>
     <p class="small dim" data-i18n="sdk.prHelp">Same game, play chips: nothing touches the chain, no wallet needed. When you're ready for real NADO, use the tables above.</p>
     <div id="pStrip" class="small mt"></div>
     <div class="reels mt">
-      <div class="reel" id="pReel0"><span>❔</span></div>
-      <div class="reel" id="pReel1"><span>❔</span></div>
-      <div class="reel" id="pReel2"><span>❔</span></div>
+      <div class="reel" id="pReel0"><span></span></div>
+      <div class="reel" id="pReel1"><span></span></div>
+      <div class="reel" id="pReel2"><span></span></div>
     </div>
     <div class="row mt">
       <input id="pStake" value="50" inputmode="numeric" autocomplete="off">
-      <button class="primary" id="pSpin" style="flex:0 0 auto">🎰 <span data-i18n="sdk.prPlay">Play</span></button>
+      <button class="primary" id="pSpin" style="flex:0 0 auto"><span data-i18n="sdk.prPlay">Play</span></button>
     </div>
     <div id="pResult" class="mt" style="min-height:22px;text-align:center;font-weight:800"></div>
   </div>

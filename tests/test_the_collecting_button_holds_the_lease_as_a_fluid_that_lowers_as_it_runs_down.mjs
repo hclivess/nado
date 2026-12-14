@@ -55,6 +55,7 @@ const i18 = (k, d, v) => String(d).replace(/\\{(\\w+)\\}/g, (_, n) => (v && n in
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const EPOCH_LENGTH = 60, FIDELITY_MIN_GAP_EPOCHS = 190, leaseEpochsOf = () => ${LEASE};
 const _fmtClock = () => "18:12", bindDeviceName = () => "TPM chip", leaseText = () => "7 days", tpmHelperLinks = () => "";
+const renderTrayApps = () => {};   // the renewer apps beside the lease (#228) are their own test; this one is the button
 let _renewSubmitted = null, _renewingLease = false;
 const logs = [], log = (lvl, m) => logs.push(m);
 const state = { latest: null, blockTime: 6, wallet: { address: "n1" }, devbind: null, leaseFrac: null, leaseLine: "", leaseAria: "" };

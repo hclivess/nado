@@ -10,12 +10,13 @@
 import { NadoDapp, chainResultAlg, rawToNado, nadoToRaw, randId, _m, $, gate, canPay, orderCards, alertBar, okBar, notify, confirmingLabel, lsLoad as load, wireWallet, stickyInputs, renderWallet, renderScore, scoreBump, scoreSort, loadQR, resolveAliases, disp, share, shareInvite , installModes , playModes} from "./nadodapp.js";
 import { BankedGame } from "./bankedgame.js";
 import { Practice } from "./practice.js";      // free in-browser practice (play chips, no chain)
+import { SYM_SVG, SYM_BLANK, SYM_STRIP, symLine } from "./slotsyms.js";   // the drawn reel symbols — never emoji (#233)
+import { icon } from "./icons.js";
 
 const CID = "13b82a08e3278cc56f50c14b092804d4";
 const dapp = new NadoDapp({ cid: CID, app: "Slots" });
-const bg = new BankedGame(dapp, { icon: "🎰", bankIcon: "🎰" });   // shared banked-table SDK (reader/actions/tracking/chips); slots shows 🎰 for banked machines too
+const bg = new BankedGame(dapp, { icon: SYM_SVG[6], bankIcon: SYM_SVG[6] });   // shared banked-table SDK (reader/actions/tracking/chips); a machine's chip shows the drawn 7, banked or played
 const SPIN_D = 2, MAXM2 = 300, COVER = (MAXM2 - 2) / 2;   // cover per spin = stake * 149
-const SYM = ["🍒", "🍋", "🍊", "🍇", "🔔", "💎", "7️⃣"];
 const LS_S = "nado_slots_spins";
 bg.LS_T = "nado_slots_machines"; bg.LS_S = LS_S;   // keep slots' pre-SDK localStorage keys — existing machine/spin records survive the upgrade
 
@@ -78,10 +79,10 @@ async function doSpin() {
   if (!canPay(dapp, raw, "This spin")) return;
   const g = randId();
   bg.rememberSeat(g);
-  dapp.call("spin", [g, bg.active], raw, window.t("slots.spinLabel", "🎰 spin machine #{t} · {n} NADO", { t: bg.active, n: rawToNado(raw) }), { table: bg.active, seat: g, phase: "spin" });
+  dapp.call("spin", [g, bg.active], raw, window.t("slots.spinLabel", "spin machine #{t} · {n} NADO", { t: bg.active, n: rawToNado(raw) }), { table: bg.active, seat: g, phase: "spin" });
 }
 const settleSpin = (g, m2, stake) => { if (dapp.busy("settle", "seat", g)) return; dapp.call("settle", [g], null,
-  (m2 > 0 ? window.t("slots.collectLabel", "💰 collect {n} NADO", { n: rawToNado(BigInt(stake) * BigInt(m2) / 2n) }) : window.t("slots.finishLabel", "finish spin #{g}", { g })), { table: bg.active, seat: g, phase: "settle" }); };
+  (m2 > 0 ? window.t("slots.collectLabel", "collect {n} NADO", { n: rawToNado(BigInt(stake) * BigInt(m2) / 2n) }) : window.t("slots.finishLabel", "finish spin #{g}", { g })), { table: bg.active, seat: g, phase: "settle" }); };
 // claim(g) is the TIMEOUT op: after 18000 blocks an unsettled spin resolves to the BANK and pays nobody, so the
 // page never calls it for the player (and offers no "refund" button). A spin past the window is shown as
 // expired; settling a win is always possible inside the window — auto-collect does it the moment it resolves.
@@ -173,7 +174,7 @@ function renderLobby(sto) {
   const ms = bg.ids(sto).map((t) => machineFrom(sto, t)).filter((m) => m.exists && !m.closed);
   ms.sort((a, b) => b.tk - a.tk);
   el.innerHTML = ms.length ? ms.slice(0, lobbyN).map((m) =>
-    '<button class="chip betting" data-t="' + m.id + '">' + window.t("slots.chip", "🎰 #{id} · bank {bank} · max bet {max}", { id: m.id, bank: rawToNado(m.tk), max: rawToNado(maxBet(m)) }) + "</button>").join(" ")
+    '<button class="chip betting" data-t="' + m.id + '">' + SYM_SVG[6] + " " + window.t("slots.chip", "#{id} · bank {bank} · max bet {max}", { id: m.id, bank: rawToNado(m.tk), max: rawToNado(maxBet(m)) }) + "</button>").join(" ")
     : '<span class="dim">' + window.t("slots.noMachines", "No machines on the floor yet — open the first one below and earn the edge.") + "</span>";
   const bm = $("btnMoreLobby");
   if (bm) {
@@ -189,9 +190,29 @@ function setReels(syms, spinning, winning) {
     const el = $("reel" + i);
     el.classList.toggle("spin", !!spinning);
     el.classList.toggle("hit", !!winning);
-    el.innerHTML = "<span>" + (syms && syms[i] != null ? SYM[syms[i]] : "❔") + "</span>";
+    el.innerHTML = reelHtml(syms, i, spinning);
   }
 }
+// one reel: the drawn strip while it spins, the symbol the chain stopped on, or a blank before any spin
+function reelHtml(syms, i, spinning) {
+  return spinning ? SYM_STRIP : "<span>" + (syms && syms[i] != null ? SYM_SVG[syms[i]] : SYM_BLANK) + "</span>";
+}
+// THE STRINGS THAT SHOW A SYMBOL ({s7}, {cherry}, {weights}) are painted here with the drawn art, on load and on every
+// language change — the i18n runtime's data-i18n-html cannot pass the art in, and an emoji in a string is what #233 removed
+function paintSymText() {
+  const W = [16, 14, 12, 10, 6, 4, 2];   // stops per symbol of 64, identical on all three reels (symOf)
+  const vars = { s7: SYM_SVG[6], cherry: SYM_SVG[0], weights: W.map((w, i) => SYM_SVG[i] + w).join(" ") };
+  document.querySelectorAll("[data-i18n-sym]").forEach((el) => {
+    if (el.dataset.src == null) el.dataset.src = el.innerHTML;
+    el.innerHTML = window.t ? window.t(el.dataset.i18nSym, el.dataset.src, vars) : el.dataset.src.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+    el.dataset.painted = "1";
+  });
+  document.querySelectorAll("[data-sym]").forEach((el) => { el.innerHTML = symLine(el.dataset.sym.split(" ").map(Number), ""); });
+  const lg = $("logoSym"); if (lg && !lg.firstChild) lg.innerHTML = SYM_SVG[6];
+  document.querySelectorAll(".reel>span:empty").forEach((el) => { el.innerHTML = SYM_BLANK; });   // a reel nobody has spun yet
+}
+paintSymText();
+window.addEventListener("nado-lang", paintSymText);
 var render = function render() {
   dapp.reflectUrl("table", bg.active);   // address bar = the shareable link to the selected machine
   dapp.syncPctSlider("bankroll", { slider: "bankrollSlider", input: "bankrollAmt" }, dapp.exec);
@@ -220,13 +241,13 @@ var render = function render() {
   // The SPIN button is locked for the WHOLE window — you can't fire a second spin over a spinning reel.
   const spinning = dapp.busy("spin") || (cur && cur.pending);
   $("btnSpin").disabled = mc.closed || !dapp.me || spinning;
-  $("btnSpin").textContent = spinning ? window.t("slots.spinning", "🎲 Spinning…") : mc.closed ? window.t("slots.machineClosed", "machine closed") : window.t("slots.spin", "🎰 SPIN");
-  if (spinning) { setReels(null, true, false); $("spinVerdict").textContent = window.t("slots.spinningReels", "🎲 The chain is spinning the reels…"); }
+  $("btnSpin").textContent = spinning ? window.t("slots.spinning", "Spinning…") : mc.closed ? window.t("slots.machineClosed", "machine closed") : window.t("slots.spin", "SPIN");
+  if (spinning) { setReels(null, true, false); $("spinVerdict").textContent = window.t("slots.spinningReels", "The chain is spinning the reels…"); }
   else if (!cur) { setReels(null, false, false); $("spinVerdict").textContent = mc.closed ? window.t("slots.machineClosedMsg", "This machine is closed.") : window.t("slots.placeBet", "Place a bet and pull the lever."); }
   else if (cur.syms) {
     const win = cur.m2 > 0, payout = BigInt(cur.stake) * BigInt(cur.m2) / 2n;
     setReels(cur.syms, false, win);
-    const reelSyms = cur.syms.map((s) => SYM[s]).join(" ");
+    const reelSyms = symLine(cur.syms);
     $("spinVerdict").innerHTML = win
       ? '<span class="win">' + window.t("slots.winLine", "{syms} — WIN {n} NADO ({mult}×)!", { syms: reelSyms, n: rawToNado(payout), mult: cur.m2 / 2 }) + "</span>"
       : window.t("slots.noLuck", "{syms} — no luck, spin again", { syms: reelSyms });
@@ -235,15 +256,15 @@ var render = function render() {
   const wins = mySpins.filter((s) => s.addr === dapp.me && !s.settled && s.ready && s.m2 > 0);
   const winTotal = wins.reduce((a, s) => a + BigInt(s.stake) * BigInt(s.m2) / 2n, 0n);
   $("btnCollect").classList.toggle("hidden", wins.length === 0);
-  if (wins.length) $("btnCollect").textContent = window.t("slots.collectTotal", "💰 Collect {many}{n} NADO", { many: wins.length > 1 ? window.t("slots.winsCount", "{c} wins · ", { c: wins.length }) : "", n: rawToNado(winTotal) });
+  if (wins.length) $("btnCollect").textContent = window.t("slots.collectTotal", "Collect {many}{n} NADO", { many: wins.length > 1 ? window.t("slots.winsCount", "{c} wins · ", { c: wins.length }) : "", n: rawToNado(winTotal) });
   // spin history with collect buttons
   $("mySpins").innerHTML = mySpins.slice(0, 8).map((s) => {
     const who = s.addr === dapp.me ? "<b>" + window.t("slots.youLower", "you") + "</b>" : disp(s.addr);
-    const res = s.syms ? s.syms.map((x) => SYM[x]).join("") : "⏳";
+    const res = s.syms ? symLine(s.syms, "") : icon("hourglass");
     const pay = s.m2 ? rawToNado(BigInt(s.stake) * BigInt(s.m2) / 2n) + " NADO" : "";
     const act = expired(s) && !s.ready ? '<span class="dim">' + window.t("slots.expiredBank", "expired — stake to the bank") + "</span>"
       : !s.settled && s.ready
-      ? (s.m2 > 0 ? '<button class="pulse" style="padding:4px 10px;font-size:12px" data-collect="' + s.g + '" data-m2="' + s.m2 + '" data-stake="' + s.stake + '">' + window.t("slots.collectShort", "💰 Collect {pay}", { pay }) + "</button>"
+      ? (s.m2 > 0 ? '<button class="pulse" style="padding:4px 10px;font-size:12px" data-collect="' + s.g + '" data-m2="' + s.m2 + '" data-stake="' + s.stake + '">' + window.t("slots.collectShort", "Collect {pay}", { pay }) + "</button>"
                   : '<button class="ghost" style="padding:4px 10px;font-size:12px" data-collect="' + s.g + '" data-m2="0" data-stake="' + s.stake + '">' + window.t("slots.settleShort", "settle") + "</button>")
       : s.settled ? (s.m2 > 0 ? '<span style="color:var(--gold)">' + window.t("slots.paid", "paid {pay}", { pay }) + "</span>" : '<span class="dim">—</span>') : "";
     return '<div class="btl">' + window.t("slots.betRow", "{who} bet {n} → {res} {act}", { who, n: rawToNado(s.stake), res, act }) + "</div>";
@@ -266,7 +287,7 @@ dapp.onReturn((pend, ok, err) => {
   if (pend && pend.table != null) bg.active = pend.table;
   if (ok && pend && ["open", "spin", "settle", "close", "fund"].includes(pend.phase)) watch = pend;
   dapp.showReturn(pend, ok, err, {
-    open: window.t("slots.openingMsg", "Machine opening — confirming…"), spin: window.t("slots.spinSubmittedMsg", "🎰 Spin submitted — the reels lock to the next epoch beacon…"),
+    open: window.t("slots.openingMsg", "Machine opening — confirming…"), spin: window.t("slots.spinSubmittedMsg", "Spin submitted — the reels lock to the next epoch beacon…"),
     settle: window.t("slots.settlingMsg", "Settling on-chain…"), fund: window.t("slots.toppingMsg", "Topping up the bank…"), close: window.t("slots.closingMsg", "Closing the machine…") });
 });
 function wireUI() {
@@ -292,7 +313,7 @@ async function boot() {
 // below the staked game with no way to switch to it; now it is a mode you choose, and ?mode=practice
 // links straight to it.
 const modes = installModes(dapp, {
-  modes: playModes({ icon: "🎰", play: ["lobby", "opencard", "scoreboard"] }),
+  modes: playModes({ icon: "", play: ["lobby", "opencard", "scoreboard"] }),
 });
 // mode gating layers OVER the game's own render, which gates cards by sign-in/table state
 render = modes.wrap(render);   // re-apply the mode gating after every render
@@ -313,7 +334,7 @@ function pracSetReels(syms, spinning, winning) {
     const el = $("pReel" + i); if (!el) return;
     el.classList.toggle("spin", !!spinning);
     el.classList.toggle("hit", !!winning);
-    el.innerHTML = "<span>" + (syms && syms[i] != null ? SYM[syms[i]] : "❔") + "</span>";
+    el.innerHTML = reelHtml(syms, i, spinning);
   }
 }
 function pracRender() { prac.strip($("pStrip"), { chips: true, onReset: pracRender }); }
@@ -329,7 +350,7 @@ function pracSpin() {
     pracSpinning = false; $("pSpin").disabled = false;
     const net = Math.floor(bet * m2 / 2) - bet;   // contract payout: stake × m2 ÷ 2 (m2 is the halved multiplier)
     prac.addChips(net);
-    const line = syms.map((s) => SYM[s]).join(" ");
+    const line = symLine(syms);
     pracSetReels(syms, false, m2 > 0);
     $("pResult").innerHTML = m2 > 0
       ? '<span style="color:var(--gold);text-shadow:0 0 12px rgba(227,179,65,.6)">' + window.t("sdk.prSlWin", "{syms} — WIN +{net} chips ({m}×)!", { syms: line, net, m: m2 / 2 }) + "</span>"
