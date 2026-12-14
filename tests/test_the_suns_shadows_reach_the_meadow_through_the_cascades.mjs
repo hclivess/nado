@@ -139,6 +139,15 @@ try {
   const con = (line) => evl(S, `(() => { const i = document.getElementById('conIn'); i.value = ${JSON.stringify(line)}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); i.value = ''; return true; })()`);
   await con("/fly");
   ok(await until(S, "/Flying/.test(document.getElementById('conLog').textContent)", 10000), "…and hangs in free flight (/fly)");
+  // BACK UP TO THE EYE THE TEST CHOSE (#213). The page lands the eye at H and gravity pulls it down until /fly takes; at
+  // the headless renderer's few frames a second that fall was 60, 106 and 186 m over the meadow in three runs of one tree,
+  // and a low eye sees too little of the 40–250 m ring, so the counts swung 10–57 with nothing changed. Hold Space (fly up)
+  // until the HUD reads the chosen height again, then let go: flying, the eye hangs where it is released.
+  const hudAt = async () => Number((/height (-?\d+) m/.exec(await evl(S, "document.getElementById('hudPos').textContent")) || [])[1]);
+  const WANT = Math.round(H - Wd.SEA) - 5;
+  await evl(S, "document.activeElement && document.activeElement.blur(), document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })), true");
+  for (let t = 0; t < 120000 && !(await hudAt() >= WANT); t += 250) await sleep(250);
+  await evl(S, "document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true })), true");
   // the far trees round the eye are built (the stats readout counts them), and a few frames with the cascades have drawn
   ok(await until(S, "/ [1-9]\\d* far trees/.test(document.getElementById('hudGpu').textContent)", 300000), "the far trees round the eye stand (the stats readout counts them): " + await evl(S, "document.getElementById('hudGpu').textContent"));
   await sleep(6000);
@@ -149,7 +158,8 @@ try {
   await sleep(5000);
   const noS = await shot(S);
   const h2 = await hudH();
-  ok(Number.isFinite(h1) && h1 === h2 && h1 + Wd.SEA > TOP + 60, `the eye hung still between the two views, ${h1} m over the sea (${h1 + Wd.SEA - TOP} m over the meadow)`);
+  // the eye at the chosen height (not merely somewhere over the meadow): the sample geometry below assumes that view (#213)
+  ok(Number.isFinite(h1) && h1 === h2 && h1 >= WANT && h1 + Wd.SEA + 20 < Wd.SEA + C.BASE, `the eye hung still between the two views at the chosen height, ${h1} m over the sea (${h1 + Wd.SEA - TOP} m over the meadow; wanted ≥ ${WANT})`);
   if (process.env.SHOTS) { writeFileSync(join(process.env.SHOTS, "shadows3.png"), withS); writeFileSync(join(process.env.SHOTS, "shadows0.png"), noS); }
   const A = decodePng(withS), B = decodePng(noS);
   // the camera, as land.js builds it, at the eye the HUD gives
