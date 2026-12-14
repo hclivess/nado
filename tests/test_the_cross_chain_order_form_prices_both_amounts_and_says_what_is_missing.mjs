@@ -7,7 +7,10 @@
  *   - names the SELECTED side on the button, or the one thing still missing ("Enter an amount", "Enter your ETH address");
  *   - puts the box you pay from first;
  *   - shrinks a long amount to fit instead of cutting it mid-digit;
- * and the chart shows the whole record, lighting ALL, when the chosen range has nothing in it, with no axis label below 0.
+ * The form also takes the book first (operator 2026-12-14, "You pay 10 NADO - is there no automatching?"): an amount at a
+ * price that crosses open orders takes the best of them, whole, and the line under the button says what it takes and what
+ * is left to post; when no order fits inside the amount, it names the best one with its own size and offers to take it.
+ * And the chart shows the whole record, lighting ALL, when the chosen range has nothing in it, with no axis label below 0.
  * Run: node tests/test_the_cross_chain_order_form_prices_both_amounts_and_says_what_is_missing.mjs
  */
 import { readFileSync } from "node:fs";
@@ -26,17 +29,25 @@ const el = (id, value = "") => ({ id, value, textContent: "", title: "", disable
   setAttribute() {}, querySelectorAll: () => [],
   after(x) { order.splice(order.indexOf(x), 1); order.splice(order.indexOf(this) + 1, 0, x); } });
 const E = Object.fromEntries(["otcKind", "otcNet", "otcNado", "otcFAmt", "otcPx", "otcPxMkt", "btnOtcPost", "otcSide", "otcNadoLbl",
-  "otcCoinLbl", "otcNadoBox", "otcCoinBox", "otcPxRow"].map((id) => [id, el(id)]));
+  "otcCoinLbl", "otcNadoBox", "otcCoinBox", "otcPxRow", "otcMatch"].map((id) => [id, el(id)]));
 order.push(E.otcNadoBox, E.otcPxRow, E.otcCoinBox);
 E.otcNet.value = "eth";
 const LT = (k, d, v) => d.replace(/\{(\w+)\}/g, (m, n) => (v || {})[n] ?? m);
 let mid = 1492.5373134328;
-const env = { $: (id) => E[id], LT, NETS: { eth: { coin: "ETH" } }, bookOf: () => ({ mid }), xTrades: () => [], otcPrice: () => 0, xsel: "eth",
+// the book the form matches against: kind 1 = an ask (someone sells NADO), 2 = a bid; namtRaw in raw units (1e10 per NADO)
+let book = [];
+const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, st: 1, namtRaw: BigInt(Math.round(nado * 1e10)), wamt: String(wamt), maker, net: "eth" });
+const env = { $: (id) => E[id], LT, NETS: { eth: { coin: "ETH" } }, bookOf: () => ({ mid }), xTrades: () => [], xsel: "eth",
+  otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; },
+  otcOrders: () => book, mktKeyOf: (x) => x.net, otcLeft: () => 100, OTC_ASK: 1, OTC_INTRA: 3, dapp: { me: "me" }, esc: (x) => String(x),
+  runAction: (b, f) => f(), otcAction: (...a) => { taken.push(a); }, };
+const taken = [];
+Object.assign(env, {
   kindHint: () => {}, getComputedStyle: () => ({ fontSize: "28px", fontWeight: "500", fontFamily: "sans-serif" }),
   // a canvas whose text measures 17 px a character: "0.00669999" is 170 px in a 140 px box at 28 px
-  document: { createElement: () => ({ getContext: () => ({ font: "", measureText: (s) => ({ width: s.length * 17 }) }) }) } };
+  document: { createElement: () => ({ getContext: () => ({ font: "", measureText: (s) => ({ width: s.length * 17 }) }) }) } });
 const src = cut("function setOtcSide(", "function otcPxMarket(") + cut("function otcPxMarket(", "\n}\n") + "\n}\n"
-  + "return { setOtcSide, otcBtn, otcPxSync, otcPxMarket, otcFmt, setAddr: (v) => { otcAddrOk = v; } };";
+  + "return { setOtcSide, otcBtn, otcPxSync, otcPxMarket, otcFmt, otcMatch, otcTakeFromForm, setAddr: (v) => { otcAddrOk = v; } };";
 const F = new Function(...Object.keys(env), src)(...Object.values(env));
 
 // 1. the price opens at the market, and the coin amount follows the NADO amount at that price
@@ -72,6 +83,33 @@ ok(E.btnOtcPost.textContent === "Post sell order", "switching to Sell NADO relab
 E.btnOtcPost.title = "trading opens when the swap contract is live"; E.btnOtcPost.disabled = true; F.otcBtn();
 ok(E.btnOtcPost.disabled, "a market-level block keeps the button disabled");
 
+// 3b. the form takes the book first: whole orders, best price first, only those that fit inside the amount
+E.btnOtcPost.title = ""; F.setAddr(false); F.setOtcSide(2);           // buying NADO, no address typed yet
+book = [ord(1, 1, 50, 0.0335), ord(2, 1, 50, 0.035175), ord(3, 1, 50, 0.05), ord(4, 2, 10, 0.006), ord(5, 1, 30, 0.0201, "me")];
+E.otcPx.value = "1400"; E.otcPx.dataset.touched = "1";
+E.otcNado.value = "10"; F.otcBtn();
+ok(F.otcMatch().take.length === 0 && /taken whole/.test(E.otcMatch.innerHTML) && /50 NADO for 0\.0335 ETH/.test(E.otcMatch.innerHTML)
+  && /Take this order/.test(E.otcMatch.innerHTML), `10 NADO under the smallest order names the best one, whole, with a Take: "${E.otcMatch.innerHTML.replace(/<[^>]+>/g, "")}"`);
+E.otcNado.value = "120"; F.otcBtn();
+let m = F.otcMatch();
+ok(m.take.map((x) => x.o).join() === "1,2", `120 NADO at 1400 takes orders 1 then 2, the best two that fit (${m.take.map((x) => x.o)})`);
+ok(!m.take.some((x) => x.o === 3 || x.o === 4 || x.o === 5), "never an order worse than the price, a bid when buying, or your own");
+ok(E.btnOtcPost.textContent === "Buy 50 NADO…" && !E.btnOtcPost.disabled && E.btnOtcPost.dataset.take === "1",
+  `the button starts the first swap, enabled with no address (the take asks for it): "${E.btnOtcPost.textContent}"`);
+ok(/Takes 2 /.test(E.otcMatch.innerHTML) && /one after another/.test(E.otcMatch.innerHTML) && /other 20 NADO/.test(E.otcMatch.innerHTML),
+  `the line says what is taken and what is left to post: "${E.otcMatch.innerHTML}"`);
+F.otcTakeFromForm(E.btnOtcPost, 1);
+ok(taken.length === 1 && taken[0][0] === "fillask" && taken[0][1] === 1, "pressing it runs the book's own Take on the best order");
+E.otcPx.value = "1492.54"; F.otcBtn();
+ok(F.otcMatch().take.map((x) => x.o).join() === "1", "the price shown to six figures still matches the order it was read from (1492.537…)");
+F.setOtcSide(1); E.otcNado.value = "10"; E.otcPx.value = "1700"; F.otcBtn();
+ok(F.otcMatch().take.map((x) => x.o).join() === "4" && E.btnOtcPost.textContent === "Sell 10 NADO…", "selling takes a bid that pays at least the price (10 NADO for 0.006)");
+E.otcPx.value = "1600"; F.otcBtn();
+ok(!F.otcMatch().take.length && !F.otcMatch().best && E.btnOtcPost.textContent === "Enter your ETH address", "nothing crosses: the form posts, as before");
+book = []; E.otcNado.value = ""; delete E.otcPx.dataset.touched;
+const mt = (() => { const i = js.indexOf("function otcMatch("); return js.slice(i - 900, i); })();
+ok(/one secret/.test(mt), "the reason orders are taken whole is written where the matching is");
+
 // 4. a long amount shrinks to fit its box instead of being cut mid-digit
 E.btnOtcPost.title = ""; F.setOtcSide(2); E.otcPx.value = "1492.54"; E.otcNado.value = "10"; F.otcPxSync("nado");
 const fs = parseFloat(E.otcFAmt.style.fontSize);
@@ -85,6 +123,11 @@ const src18 = JSON.parse(readFileSync(join(root, "static", "i18n_games", "dex.js
 const langs = Object.keys(src18);
 ok(langs.length === 17 && langs.every((l) => src18[l]["dex.otcEnterAmt"] && /\{c\}/.test(src18[l]["dex.otcEnterAddr"] || "")),
   "Enter an amount / Enter your {c} address in all 17 languages, the placeholder kept");
+ok(langs.every((l) => ["mtTakes", "mtOneByOne", "mtRest", "mtWhole", "bBuyN", "bSellN", "pTake"].every((k) => src18[l]["dex." + k]))
+  && langs.every((l) => /\{n\}/.test(src18[l]["dex.mtWhole"]) && /\{f\}/.test(src18[l]["dex.mtWhole"]) && /\{r\}/.test(src18[l]["dex.mtRest"])),
+  "the matching line and its buttons in all 17 languages, placeholders kept");
+ok(/<span class="otc-fixed">NADO<\/span>/.test(html) && !/<span class="tokpill">NADO<\/span>/.test(html),
+  "NADO in the order form is plain text beside the amount, not a lopsided pill (nothing to pick there)");
 
 // 6. the chart: an empty range falls back to the whole record and says so; the axis never labels a price below zero
 const rc = cut("function renderChart(", "\n}\n");

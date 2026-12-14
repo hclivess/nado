@@ -209,6 +209,46 @@ function setOtcSide(kind) {
   kindHint();
   otcBtn();
 }
+// THE FORM TAKES THE BOOK FIRST (#234, operator 2026-12-14: "You pay 10 NADO - is there no automatching?"). An amount at a
+// price that crosses open orders takes them, best price first, as an exchange's order does; only what is left is posted.
+// An order is taken WHOLE: its NADO leg and its foreign leg open under one secret (execnode/games/otc.py), and revealing
+// it for part of the order would hand anyone the rest. So the match is the best orders that fit inside the amount, and
+// when none fits, the best one is named with its own size. Each taken order is its own swap, one at a time.
+function otcMatch() {
+  const buy = (($("otcKind") || {}).value) === "2", px = otcNum("otcPx"), want = otcNum("otcNado");
+  if (!(want > 0) || !(px > 0)) return { take: [], n: 0, f: 0, best: null };
+  // buying NADO takes asks that give at least px NADO per coin; selling takes bids that ask at most px
+  const side = otcOrders().filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0
+      && !(dapp.me && x.maker === dapp.me) && (x.kind === OTC_ASK) === buy && otcPrice(x) > 0
+      // the shown price is rounded to six figures (1492.54 for 1492.5373…), so "at this price" allows that rounding
+      && (buy ? otcPrice(x) >= px * (1 - 5e-6) : otcPrice(x) <= px * (1 + 5e-6)))
+    .sort((a, b) => buy ? otcPrice(b) - otcPrice(a) : otcPrice(a) - otcPrice(b));
+  const take = []; let n = 0, f = 0;
+  for (const x of side) { const a = Number(x.namtRaw) / 1e10; if (n + a <= want * (1 + 1e-9)) { take.push(x); n += a; f += Number(x.wamt) || 0; } }
+  return { take, n, f, best: take.length ? null : side[0] || null };
+}
+const otcNice = (v) => otcFmt(v, v >= 1 ? 4 : 8) || "0";
+function otcMatchLine(m) {
+  const el = $("otcMatch"); if (!el) return;
+  const c = (NETS[(($("otcNet") || {}).value)] || {}).coin || "";
+  if (m.take.length) {
+    const rest = otcNum("otcNado") - m.n;
+    el.innerHTML = esc(LT("mtTakes", "Takes {k} {k|one:order|other:orders} from the book: {n} NADO for {f} {c}.", { k: m.take.length, n: otcNice(m.n), f: otcNice(m.f), c }))
+      + (m.take.length > 1 ? " " + esc(LT("mtOneByOne", "Each is its own swap, taken one after another.")) : "")
+      + (rest > 1e-9 ? " " + esc(LT("mtRest", "Then post the other {r} NADO as your order.", { r: otcNice(rest) })) : "");
+  } else if (m.best) {
+    el.innerHTML = esc(LT("mtWhole", "Orders are taken whole. The best one at this price is {n} NADO for {f} {c}.",
+      { n: otcNice(Number(m.best.namtRaw) / 1e10), f: otcNice(Number(m.best.wamt) || 0), c }))
+      + ` <button type="button" class="linkish" id="otcTakeBest" data-o="${m.best.o}">${esc(LT("pTake", "Take this order"))}</button>`;
+    const tb = $("otcTakeBest"); if (tb) tb.onclick = (e) => otcTakeFromForm(e.currentTarget, m.best.o);
+  } else el.innerHTML = "";
+  el.classList.toggle("hidden", !el.innerHTML);
+}
+// taking from the form is the book's own Take: no wallet open starts at the wallet
+function otcTakeFromForm(btn, o) {
+  if (!dapp.me && $("hdrWallet")) return $("hdrWallet").click();
+  return runAction(btn, () => otcAction("fillask", o, btn));
+}
 // THE POST BUTTON NAMES THE SIDE THAT IS SELECTED, ALWAYS (#234: a disabled button kept "Post sell order" under the
 // Buy tab, because the label was only rewritten while enabled) — and, like Uniswap's, says what is missing instead
 let otcAddrOk = false;
@@ -216,9 +256,16 @@ function otcBtn() {
   const pb = $("btnOtcPost"); if (!pb) return;
   const buy = (($("otcKind") || {}).value) === "2", n = NETS[($("otcNet") || {}).value] || {};
   const amt = Number((($("otcNado") || {}).value || "").replace(",", ".")) > 0 && Number((($("otcFAmt") || {}).value || "").replace(",", ".")) > 0;
-  pb.textContent = !amt ? LT("otcEnterAmt", "Enter an amount") : !otcAddrOk ? LT("otcEnterAddr", "Enter your {c} address", { c: n.coin || "" })
+  const m = amt ? otcMatch() : { take: [], n: 0, f: 0, best: null };
+  otcMatchLine(m);
+  pb.dataset.take = m.take.length ? String(m.take[0].o) : "";
+  // taking needs no address here: the take asks for it (or connects the wallet) the way the book's Take does
+  pb.textContent = !amt ? LT("otcEnterAmt", "Enter an amount")
+    // the button names the ONE swap a click starts (the first order); the line under it counts the rest
+    : m.take.length ? (n1 => buy ? LT("bBuyN", "Buy {n} NADO…", { n: n1 }) : LT("bSellN", "Sell {n} NADO…", { n: n1 }))(otcNice(Number(m.take[0].namtRaw) / 1e10))
+    : !otcAddrOk ? LT("otcEnterAddr", "Enter your {c} address", { c: n.coin || "" })
     : buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
-  if (!pb.title) pb.disabled = !(amt && otcAddrOk);    // a market-level block (title set) wins
+  if (!pb.title) pb.disabled = !(amt && (m.take.length || otcAddrOk));    // a market-level block (title set) wins
 }
 // ---- the order's price: NADO per 1 coin, opened at the market; either amount fills the other at it ----
 const otcNum = (id) => Number(((($(id) || {}).value) || "").trim().replace(/[\s']/g, "").replace(",", "."));
@@ -1860,6 +1907,7 @@ function renderOtc() {
   const open = all.filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0);
   book.innerHTML = open.length ? otcBookHtml(open)
     : otcEmpty(esc(LT("bookNone", "No open orders. Post one — the book is permissionless.")));
+  otcBtn();                                            // the form's match follows the book as orders come and go
   const my = all.filter((x) => me && x.kind !== OTC_INTRA && (x.maker === me || x.taker === me));
   mine.innerHTML = my.length ? my.map((x) => otcRow(x, true)).join("")
     : `<p class="small dim">${esc(LT("mineNone", "Nothing yet — post or take an order."))}</p>`;
@@ -2968,7 +3016,9 @@ function wireUI() {
   $("btnRefund").onclick = (e) => runAction(e.currentTarget, refundPos);
   $("btnExit").onclick = (e) => runAction(e.currentTarget, exitPos);
   $("btnSwap").onclick = (e) => runAction(e.currentTarget, doSwap);
-  const bp = $("btnOtcPost"); if (bp) bp.onclick = (e) => runAction(e.currentTarget, otcPost);
+  // the button takes the best crossing order first (otcMatch), and posts only when nothing on the book crosses
+  const bp = $("btnOtcPost"); if (bp) bp.onclick = (e) => { const t = Number(e.currentTarget.dataset.take || 0);
+    return t ? otcTakeFromForm(e.currentTarget, t) : runAction(e.currentTarget, otcPost); };
   { const n = $("otcNado"), c = $("otcFAmt"), px = $("otcPx"), mk = $("otcPxMkt");
     if (n) n.addEventListener("input", () => otcPxSync("nado"));
     if (c) c.addEventListener("input", () => otcPxSync("coin"));

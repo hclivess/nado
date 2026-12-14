@@ -829,6 +829,11 @@
   #otcPostCard .otc-box .top{font-size:13.5px;color:var(--dim)}
   #otcPostCard .tp-amt{flex-wrap:nowrap;align-items:center}
   .wrap #otcPostCard .otc-box input{border:0!important;background:none!important;padding:6px 0!important;font:500 28px/1.15 var(--sans);min-width:0}   /* not !important: fitAmt shrinks a long amount inline */
+  /* NADO is fixed on this side, so it is a plain label, not a pill (#234, operator 2026-12-14: "the NADO cartouche has more
+     space to the right than to the left and I dont even see why it should be in one" — .tokpill's padding is shaped for a
+     logo on its left; a pill reads as something to pick). The coin on the other side IS picked, so it keeps its pill. */
+  #otcMatch button{background:none;border:0;padding:0;margin:0;min-height:0;font:600 inherit/inherit var(--sans);font-size:inherit;color:var(--accent2);cursor:pointer}
+  #otcPostCard .otc-fixed{flex:none;font:600 18px/1 var(--sans);color:var(--txt);padding:0 2px}
   #otcPostCard .tokpill{flex:none;font:600 14px/1 var(--sans)!important;background:var(--elev)!important;border:1px solid var(--border)!important}
   .wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{flex:0 0 auto!important;max-width:150px;font:600 13.5px/1 var(--sans)!important}
   @media (max-width:620px){.wrap #otcPostCard .otc-net,#otcPostCard .otc-box .pick{max-width:104px}}   /* a phone: 150 px left the amount 90 of 284 px, and 0.00669999 ran past it even at 16 px (#234) */
@@ -1010,7 +1015,7 @@
     </select>
     <div class="amtbox otc-box" id="otcNadoBox">
       <div class="top"><span id="otcNadoLbl" data-i18n="dex.swPay">You pay</span></div>
-      <div class="row tp-amt"><input id="otcNado" aria-label="NADO amount" placeholder="0" inputmode="decimal" autocomplete="off"><span class="tokpill">NADO</span></div>
+      <div class="row tp-amt"><input id="otcNado" aria-label="NADO amount" placeholder="0" inputmode="decimal" autocomplete="off"><span class="otc-fixed">NADO</span></div>
     </div>
     <!-- THE PRICE LINKS THE TWO BOXES (#234 — the operator: "10 ETH for 10 NADO" was accepted as typed): it opens at the
          market, typing either amount fills the other at it, and an edited price is a limit order at that price -->
@@ -1030,6 +1035,7 @@
     <div class="otc-addr"><input id="otcFAddr" aria-label="Your address on that network" placeholder="your address on that network (saved for next time)" data-i18n-ph="dex.otcFAddrPh" autocomplete="off" spellcheck="false">
       <div id="otcFAddrHint" class="hint" aria-live="polite"></div></div>
     <button class="primary" id="btnOtcPost" data-i18n="dex.otcPostBtn">Post order</button>
+    <div class="small hidden" id="otcMatch" aria-live="polite" style="margin:10px 16px 0;color:var(--dim)"></div>
     <!-- what the other chain's side needs, said where the order is made (#234): inside the chart card it put a seven-line
          paragraph between a phone's chart and its order form -->
     <div class="small mt hidden" id="xReq" aria-live="polite" style="margin:12px 16px 0"></div>
