@@ -12,7 +12,7 @@
  *   - Your airdrops: "Return the rest to me" only once the deadline passed;
  *   - ANYONE WITH AN ACTIVE WALLET (other networks): create_open with the claim service's own address as verifier, the
  *     rules text (sorted keys, no spaces — what the index reads back) and its hash, whole claims only; a share link to the
- *     claim page; and a wallet sees "Free NADO for your Ethereum, Solana or Bitcoin wallet" (its address filled in)
+ *     claim page; and a wallet sees "Free NADO for your wallet on another network" (its address filled in)
  *     whenever an open campaign exists.
  * SHOTS=<dir> saves airdrops-en.png (phone width, the wallet's own stylesheet).
  * Run: node tests/test_the_wallet_sends_and_claims_airdrops.mjs
@@ -162,10 +162,10 @@ try {
   check("anyone with an active wallet: create_open naming the claim service's own address as verifier",
     op.method === "create_open" && op.args[1] === "20000000000" && op.args[4] === "ndo" + "V".repeat(45), JSON.stringify(op));
   check("...with the rules text the index reads back and its hash, and only whole claims deposited (5 × 2 of 10.5)",
-    op.rules === '{"min_tx":7,"networks":["ethereum","solana","bitcoin"]}' && op.hashOk && op.value === "100000000000", JSON.stringify(op));
+    op.rules === '{"min_tx":7,"networks":["ethereum","bnb","base","arbitrum","solana","ton","bitcoin"]}' && op.hashOk && op.value === "100000000000", JSON.stringify(op));
   check("...and a share link to the claim page", /^https:\/\/get\.nadochain\.com\/static\/airdrop\.html\?c=\d+$/.test(op.share || ""), op.share);
   const oh = await evl(`(async () => { W.open = [{ campaign: 5 }]; await T.adHomeCheck(); const a = $("adOtherHint"); return { shown: !a.classList.contains("hidden"), href: a.href }; })()`);
-  check("a wallet sees 'Free NADO for your Ethereum, Solana or Bitcoin wallet' with its own address filled in",
+  check("a wallet sees 'Free NADO for your wallet on another network' with its own address filled in",
     oh.shown && oh.href === "https://get.nadochain.com/static/airdrop.html?to=" + ME, JSON.stringify(oh));
   if (process.env.SHOTS) {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 1500, deviceScaleFactor: 2, mobile: true });

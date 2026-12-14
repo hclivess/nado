@@ -40,7 +40,7 @@ SCHEMA = (
     " UNIQUE (ns, cid, c))",
 )
 TABLES = ("airdrop_campaigns", "airdrop_recips", "airdrop_open")   # trimmed on a rewind, reset with the namespace — NOT on a gap
-NETWORKS = ("ethereum", "solana", "bitcoin")
+from ops.foreign_sig import NETWORKS   # ONE list: a network the verifier can check is one a campaign may name (#224)
 MIN_TX_MAX = 1000
 
 

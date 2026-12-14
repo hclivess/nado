@@ -2,7 +2,7 @@
  "en": {
   "adc.title": "Airdrop",
   "adc.wallet": "Open the NADO wallet",
-  "adc.lead": "Claim free NADO with your Ethereum, Solana or Bitcoin wallet — one signature, nothing to pay.",
+  "adc.lead": "Claim free NADO with your wallet on another network — one signature, nothing to pay.",
   "adc.pick": "Open airdrops",
   "adc.loading": "Loading…",
   "adc.step1": "1 · Your NADO address",
@@ -29,12 +29,13 @@
   "adc.rNet": "This airdrop is for other networks.",
   "adc.rGone": "This airdrop has ended or been fully claimed.",
   "adc.rBusy": "Too many tries — wait a minute and claim again.",
-  "adc.rLater": "The claim service is busy right now — try again in a minute."
+  "adc.rLater": "The claim service is busy right now — try again in a minute.",
+  "adc.noWallet": "No {w} wallet found in this browser — install {app} (or open this page in your wallet's browser)."
  },
  "cs": {
   "adc.title": "Airdrop",
   "adc.wallet": "Otevřít peněženku NADO",
-  "adc.lead": "Získejte NADO zdarma se svou peněženkou Ethereum, Solana nebo Bitcoin — jeden podpis, nic neplatíte.",
+  "adc.lead": "Vyzvedněte si NADO zdarma s peněženkou z jiné sítě — jeden podpis, nic neplatíte.",
   "adc.pick": "Otevřené airdropy",
   "adc.loading": "Načítání…",
   "adc.step1": "1 · Vaše adresa NADO",
@@ -61,12 +62,13 @@
   "adc.rNet": "Tento airdrop je pro jiné sítě.",
   "adc.rGone": "Tento airdrop skončil nebo už je celý vyzvednutý.",
   "adc.rBusy": "Příliš mnoho pokusů — počkejte minutu a zkuste znovu.",
-  "adc.rLater": "Služba pro vyzvednutí je teď vytížená — zkuste to za minutu."
+  "adc.rLater": "Služba pro vyzvednutí je teď vytížená — zkuste to za minutu.",
+  "adc.noWallet": "V tomto prohlížeči není peněženka {w} — nainstalujte {app} (nebo otevřete tuto stránku v prohlížeči své peněženky)."
  },
  "es": {
   "adc.title": "Airdrop",
   "adc.wallet": "Abrir la cartera NADO",
-  "adc.lead": "Reclama NADO gratis con tu cartera de Ethereum, Solana o Bitcoin: una firma, nada que pagar.",
+  "adc.lead": "Reclama NADO gratis con tu cartera de otra red: una firma, nada que pagar.",
   "adc.pick": "Airdrops abiertos",
   "adc.loading": "Cargando…",
   "adc.step1": "1 · Tu dirección NADO",
@@ -93,12 +95,13 @@
   "adc.rNet": "Este airdrop es para otras redes.",
   "adc.rGone": "Este airdrop terminó o ya se reclamó por completo.",
   "adc.rBusy": "Demasiados intentos: espera un minuto y reclama de nuevo.",
-  "adc.rLater": "El servicio de reclamos está ocupado ahora mismo: inténtalo en un minuto."
+  "adc.rLater": "El servicio de reclamos está ocupado ahora mismo: inténtalo en un minuto.",
+  "adc.noWallet": "No hay ninguna cartera de {w} en este navegador: instala {app} (o abre esta página en el navegador de tu cartera)."
  },
  "pt": {
   "adc.title": "Airdrop",
   "adc.wallet": "Abrir a carteira NADO",
-  "adc.lead": "Resgate NADO grátis com sua carteira Ethereum, Solana ou Bitcoin — uma assinatura, nada a pagar.",
+  "adc.lead": "Resgate NADO grátis com sua carteira de outra rede — uma assinatura, nada a pagar.",
   "adc.pick": "Airdrops abertos",
   "adc.loading": "Carregando…",
   "adc.step1": "1 · Seu endereço NADO",
@@ -125,12 +128,13 @@
   "adc.rNet": "Este airdrop é para outras redes.",
   "adc.rGone": "Este airdrop terminou ou já foi totalmente resgatado.",
   "adc.rBusy": "Tentativas demais — espere um minuto e resgate de novo.",
-  "adc.rLater": "O serviço de resgate está ocupado agora — tente de novo em um minuto."
+  "adc.rLater": "O serviço de resgate está ocupado agora — tente de novo em um minuto.",
+  "adc.noWallet": "Nenhuma carteira {w} neste navegador — instale {app} (ou abra esta página no navegador da sua carteira)."
  },
  "fr": {
   "adc.title": "Airdrop",
   "adc.wallet": "Ouvrir le portefeuille NADO",
-  "adc.lead": "Réclamez des NADO gratuits avec votre portefeuille Ethereum, Solana ou Bitcoin — une signature, rien à payer.",
+  "adc.lead": "Réclamez des NADO gratuits avec votre portefeuille d'un autre réseau — une signature, rien à payer.",
   "adc.pick": "Airdrops ouverts",
   "adc.loading": "Chargement…",
   "adc.step1": "1 · Votre adresse NADO",
@@ -157,12 +161,13 @@
   "adc.rNet": "Cet airdrop concerne d’autres réseaux.",
   "adc.rGone": "Cet airdrop est terminé ou entièrement réclamé.",
   "adc.rBusy": "Trop de tentatives — patientez une minute puis réessayez.",
-  "adc.rLater": "Le service de réclamation est occupé — réessayez dans une minute."
+  "adc.rLater": "Le service de réclamation est occupé — réessayez dans une minute.",
+  "adc.noWallet": "Aucun portefeuille {w} dans ce navigateur — installez {app} (ou ouvrez cette page dans le navigateur de votre portefeuille)."
  },
  "de": {
   "adc.title": "Airdrop",
   "adc.wallet": "NADO-Wallet öffnen",
-  "adc.lead": "Hol dir kostenlose NADO mit deinem Ethereum-, Solana- oder Bitcoin-Wallet — eine Signatur, nichts zu zahlen.",
+  "adc.lead": "Hol dir kostenlose NADO mit deinem Wallet aus einem anderen Netzwerk — eine Signatur, nichts zu bezahlen.",
   "adc.pick": "Offene Airdrops",
   "adc.loading": "Wird geladen…",
   "adc.step1": "1 · Deine NADO-Adresse",
@@ -189,12 +194,13 @@
   "adc.rNet": "Dieser Airdrop ist für andere Netzwerke.",
   "adc.rGone": "Dieser Airdrop ist beendet oder vollständig abgeholt.",
   "adc.rBusy": "Zu viele Versuche — warte eine Minute und hol es erneut ab.",
-  "adc.rLater": "Der Abholdienst ist gerade beschäftigt — versuch es in einer Minute erneut."
+  "adc.rLater": "Der Abholdienst ist gerade beschäftigt — versuch es in einer Minute erneut.",
+  "adc.noWallet": "Kein {w}-Wallet in diesem Browser — installiere {app} (oder öffne diese Seite im Browser deines Wallets)."
  },
  "it": {
   "adc.title": "Airdrop",
   "adc.wallet": "Apri il portafoglio NADO",
-  "adc.lead": "Riscatta NADO gratis con il tuo portafoglio Ethereum, Solana o Bitcoin: una firma, nulla da pagare.",
+  "adc.lead": "Riscatta NADO gratis con il tuo portafoglio di un'altra rete: una firma, niente da pagare.",
   "adc.pick": "Airdrop aperti",
   "adc.loading": "Caricamento…",
   "adc.step1": "1 · Il tuo indirizzo NADO",
@@ -221,12 +227,13 @@
   "adc.rNet": "Questo airdrop è per altre reti.",
   "adc.rGone": "Questo airdrop è terminato o è stato riscattato del tutto.",
   "adc.rBusy": "Troppi tentativi: aspetta un minuto e riprova.",
-  "adc.rLater": "Il servizio di riscatto è occupato: riprova tra un minuto."
+  "adc.rLater": "Il servizio di riscatto è occupato: riprova tra un minuto.",
+  "adc.noWallet": "Nessun portafoglio {w} in questo browser: installa {app} (o apri questa pagina nel browser del tuo portafoglio)."
  },
  "ru": {
   "adc.title": "Аирдроп",
   "adc.wallet": "Открыть кошелёк NADO",
-  "adc.lead": "Получите бесплатные NADO с кошельком Ethereum, Solana или Bitcoin — одна подпись, ничего платить не нужно.",
+  "adc.lead": "Получите бесплатные NADO с кошельком из другой сети — одна подпись, ничего платить не нужно.",
   "adc.pick": "Открытые аирдропы",
   "adc.loading": "Загрузка…",
   "adc.step1": "1 · Ваш адрес NADO",
@@ -253,12 +260,13 @@
   "adc.rNet": "Этот аирдроп для других сетей.",
   "adc.rGone": "Этот аирдроп завершён или уже полностью получен.",
   "adc.rBusy": "Слишком много попыток — подождите минуту и повторите.",
-  "adc.rLater": "Сервис выдачи сейчас занят — попробуйте через минуту."
+  "adc.rLater": "Сервис выдачи сейчас занят — попробуйте через минуту.",
+  "adc.noWallet": "В этом браузере нет кошелька {w} — установите {app} (или откройте эту страницу в браузере кошелька)."
  },
  "zh": {
   "adc.title": "空投",
   "adc.wallet": "打开 NADO 钱包",
-  "adc.lead": "用你的以太坊、Solana 或比特币钱包免费领取 NADO——只需一次签名，无需付费。",
+  "adc.lead": "用你在其他网络上的钱包免费领取 NADO——只需一次签名，无需付费。",
   "adc.pick": "进行中的空投",
   "adc.loading": "加载中…",
   "adc.step1": "1 · 你的 NADO 地址",
@@ -285,12 +293,13 @@
   "adc.rNet": "此空投面向其他网络。",
   "adc.rGone": "此空投已结束或已被领完。",
   "adc.rBusy": "尝试次数过多——请等一分钟再领取。",
-  "adc.rLater": "领取服务暂时繁忙——请一分钟后再试。"
+  "adc.rLater": "领取服务暂时繁忙——请一分钟后再试。",
+  "adc.noWallet": "此浏览器中没有 {w} 钱包——请安装 {app}（或在钱包内置浏览器中打开此页面）。"
  },
  "ja": {
   "adc.title": "エアドロップ",
   "adc.wallet": "NADO ウォレットを開く",
-  "adc.lead": "Ethereum・Solana・Bitcoin のウォレットで NADO を無料で受け取れます — 署名 1 回、支払いは不要です。",
+  "adc.lead": "ほかのネットワークのウォレットで無料の NADO を受け取れます — 署名は一度だけ、支払いは不要です。",
   "adc.pick": "受付中のエアドロップ",
   "adc.loading": "読み込み中…",
   "adc.step1": "1 · あなたの NADO アドレス",
@@ -317,12 +326,13 @@
   "adc.rNet": "このエアドロップは別のネットワーク向けです。",
   "adc.rGone": "このエアドロップは終了したか、すべて受け取られました。",
   "adc.rBusy": "試行回数が多すぎます — 1 分待ってからもう一度どうぞ。",
-  "adc.rLater": "受け取りサービスが混み合っています — 1 分後にもう一度どうぞ。"
+  "adc.rLater": "受け取りサービスが混み合っています — 1 分後にもう一度どうぞ。",
+  "adc.noWallet": "このブラウザに {w} ウォレットがありません — {app} をインストールしてください（またはウォレットのブラウザでこのページを開いてください）。"
  },
  "ko": {
   "adc.title": "에어드롭",
   "adc.wallet": "NADO 지갑 열기",
-  "adc.lead": "이더리움, 솔라나 또는 비트코인 지갑으로 NADO를 무료로 받으세요 — 서명 한 번, 비용 없음.",
+  "adc.lead": "다른 네트워크의 지갑으로 NADO를 무료로 받으세요 — 서명 한 번, 비용 없음.",
   "adc.pick": "진행 중인 에어드롭",
   "adc.loading": "불러오는 중…",
   "adc.step1": "1 · 내 NADO 주소",
@@ -349,12 +359,13 @@
   "adc.rNet": "이 에어드롭은 다른 네트워크 대상이에요.",
   "adc.rGone": "이 에어드롭은 끝났거나 모두 수령되었어요.",
   "adc.rBusy": "시도가 너무 많아요 — 1분 뒤에 다시 받아 보세요.",
-  "adc.rLater": "수령 서비스가 지금 바빠요 — 1분 뒤 다시 시도하세요."
+  "adc.rLater": "수령 서비스가 지금 바빠요 — 1분 뒤 다시 시도하세요.",
+  "adc.noWallet": "이 브라우저에 {w} 지갑이 없습니다 — {app}을(를) 설치하세요(또는 지갑의 브라우저에서 이 페이지를 여세요)."
  },
  "ar": {
   "adc.title": "إسقاط جوي",
   "adc.wallet": "افتح محفظة NADO",
-  "adc.lead": "احصل على NADO مجانًا بمحفظة إيثريوم أو سولانا أو بيتكوين — توقيع واحد ولا شيء تدفعه.",
+  "adc.lead": "احصل على NADO مجانًا بمحفظتك على شبكة أخرى — توقيع واحد، ولا شيء تدفعه.",
   "adc.pick": "إسقاطات جوية متاحة",
   "adc.loading": "جارٍ التحميل…",
   "adc.step1": "1 · عنوان NADO الخاص بك",
@@ -381,12 +392,13 @@
   "adc.rNet": "هذا الإسقاط مخصص لشبكات أخرى.",
   "adc.rGone": "انتهى هذا الإسقاط أو تمت المطالبة به بالكامل.",
   "adc.rBusy": "محاولات كثيرة — انتظر دقيقة ثم طالب مجددًا.",
-  "adc.rLater": "خدمة المطالبة مشغولة الآن — حاول بعد دقيقة."
+  "adc.rLater": "خدمة المطالبة مشغولة الآن — حاول بعد دقيقة.",
+  "adc.noWallet": "لا توجد محفظة {w} في هذا المتصفح — ثبّت {app} (أو افتح هذه الصفحة في متصفح محفظتك)."
  },
  "hi": {
   "adc.title": "एयरड्रॉप",
   "adc.wallet": "NADO वॉलेट खोलें",
-  "adc.lead": "अपने Ethereum, Solana या Bitcoin वॉलेट से मुफ़्त NADO पाएँ — एक हस्ताक्षर, कोई भुगतान नहीं।",
+  "adc.lead": "किसी दूसरे नेटवर्क के अपने वॉलेट से मुफ़्त NADO पाएँ — एक हस्ताक्षर, कोई भुगतान नहीं।",
   "adc.pick": "खुले एयरड्रॉप",
   "adc.loading": "लोड हो रहा है…",
   "adc.step1": "1 · आपका NADO पता",
@@ -413,12 +425,13 @@
   "adc.rNet": "यह एयरड्रॉप दूसरे नेटवर्क के लिए है।",
   "adc.rGone": "यह एयरड्रॉप समाप्त हो गया या पूरा ले लिया गया।",
   "adc.rBusy": "बहुत ज़्यादा कोशिशें — एक मिनट रुककर फिर लें।",
-  "adc.rLater": "दावा सेवा अभी व्यस्त है — एक मिनट में फिर कोशिश करें।"
+  "adc.rLater": "दावा सेवा अभी व्यस्त है — एक मिनट में फिर कोशिश करें।",
+  "adc.noWallet": "इस ब्राउज़र में कोई {w} वॉलेट नहीं मिला — {app} इंस्टॉल करें (या यह पेज अपने वॉलेट के ब्राउज़र में खोलें)।"
  },
  "tr": {
   "adc.title": "Airdrop",
   "adc.wallet": "NADO cüzdanını aç",
-  "adc.lead": "Ethereum, Solana ya da Bitcoin cüzdanınla ücretsiz NADO al — tek imza, ödeme yok.",
+  "adc.lead": "Başka bir ağdaki cüzdanınla ücretsiz NADO al — tek imza, ödeme yok.",
   "adc.pick": "Açık airdrop'lar",
   "adc.loading": "Yükleniyor…",
   "adc.step1": "1 · NADO adresin",
@@ -445,12 +458,13 @@
   "adc.rNet": "Bu airdrop başka ağlar için.",
   "adc.rGone": "Bu airdrop sona erdi ya da tamamı alındı.",
   "adc.rBusy": "Çok fazla deneme — bir dakika bekleyip yeniden al.",
-  "adc.rLater": "Talep hizmeti şu an yoğun — bir dakika sonra yeniden dene."
+  "adc.rLater": "Talep hizmeti şu an yoğun — bir dakika sonra yeniden dene.",
+  "adc.noWallet": "Bu tarayıcıda {w} cüzdanı yok — {app} yükle (ya da bu sayfayı cüzdanının tarayıcısında aç)."
  },
  "id": {
   "adc.title": "Airdrop",
   "adc.wallet": "Buka dompet NADO",
-  "adc.lead": "Klaim NADO gratis dengan dompet Ethereum, Solana, atau Bitcoin Anda — satu tanda tangan, tanpa biaya.",
+  "adc.lead": "Klaim NADO gratis dengan dompet Anda di jaringan lain — satu tanda tangan, tanpa biaya.",
   "adc.pick": "Airdrop terbuka",
   "adc.loading": "Memuat…",
   "adc.step1": "1 · Alamat NADO Anda",
@@ -477,12 +491,13 @@
   "adc.rNet": "Airdrop ini untuk jaringan lain.",
   "adc.rGone": "Airdrop ini sudah berakhir atau habis diklaim.",
   "adc.rBusy": "Terlalu banyak percobaan — tunggu semenit lalu klaim lagi.",
-  "adc.rLater": "Layanan klaim sedang sibuk — coba lagi semenit lagi."
+  "adc.rLater": "Layanan klaim sedang sibuk — coba lagi semenit lagi.",
+  "adc.noWallet": "Tidak ada dompet {w} di browser ini — pasang {app} (atau buka halaman ini di browser dompet Anda)."
  },
  "vi": {
   "adc.title": "Airdrop",
   "adc.wallet": "Mở ví NADO",
-  "adc.lead": "Nhận NADO miễn phí bằng ví Ethereum, Solana hoặc Bitcoin của bạn — một chữ ký, không mất phí.",
+  "adc.lead": "Nhận NADO miễn phí bằng ví của bạn trên mạng khác — một chữ ký, không mất phí.",
   "adc.pick": "Airdrop đang mở",
   "adc.loading": "Đang tải…",
   "adc.step1": "1 · Địa chỉ NADO của bạn",
@@ -509,12 +524,13 @@
   "adc.rNet": "Airdrop này dành cho mạng khác.",
   "adc.rGone": "Airdrop này đã kết thúc hoặc đã được nhận hết.",
   "adc.rBusy": "Thử quá nhiều lần — đợi một phút rồi nhận lại.",
-  "adc.rLater": "Dịch vụ nhận đang bận — thử lại sau một phút."
+  "adc.rLater": "Dịch vụ nhận đang bận — thử lại sau một phút.",
+  "adc.noWallet": "Không có ví {w} trong trình duyệt này — hãy cài {app} (hoặc mở trang này trong trình duyệt của ví)."
  },
  "pl": {
   "adc.title": "Airdrop",
   "adc.wallet": "Otwórz portfel NADO",
-  "adc.lead": "Odbierz darmowe NADO portfelem Ethereum, Solana lub Bitcoin — jeden podpis, nic nie płacisz.",
+  "adc.lead": "Odbierz darmowe NADO portfelem z innej sieci — jeden podpis, nic nie płacisz.",
   "adc.pick": "Otwarte airdropy",
   "adc.loading": "Ładowanie…",
   "adc.step1": "1 · Twój adres NADO",
@@ -541,6 +557,7 @@
   "adc.rNet": "Ten airdrop jest dla innych sieci.",
   "adc.rGone": "Ten airdrop się zakończył lub został w całości odebrany.",
   "adc.rBusy": "Za dużo prób — odczekaj minutę i spróbuj ponownie.",
-  "adc.rLater": "Usługa odbioru jest teraz zajęta — spróbuj za minutę."
+  "adc.rLater": "Usługa odbioru jest teraz zajęta — spróbuj za minutę.",
+  "adc.noWallet": "W tej przeglądarce nie ma portfela {w} — zainstaluj {app} (albo otwórz tę stronę w przeglądarce portfela)."
  }
 }

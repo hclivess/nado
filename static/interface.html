@@ -292,7 +292,7 @@
 
 
     <!-- an airdrop waiting for this wallet: one line on the home card, so a recipient finds it without knowing the tab -->
-    <a id="adOtherHint" class="ad-hint hidden" target="_blank" rel="noopener"><svg class="ad-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg><span data-i18n="ad.claimOther">Free NADO for your Ethereum, Solana or Bitcoin wallet — claim it here</span></a>
+    <a id="adOtherHint" class="ad-hint hidden" target="_blank" rel="noopener"><svg class="ad-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg><span data-i18n="ad.claimOther">Free NADO for your wallet on another network — claim it here</span></a>
     <button type="button" id="adHomeHint" class="ad-hint hidden"><svg class="ad-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg><span></span></button>
 
     <!-- PENDING EXPLAINER: shown only while something is confirming, so a mid-flight send/buy-in/cash-out
@@ -765,7 +765,13 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <label class="mt" data-i18n="ad.networks">On these networks</label>
         <div class="ad-nets" id="adNets">
           <label><input type="checkbox" value="ethereum" checked> Ethereum</label>
+          <label><input type="checkbox" value="bnb" checked> BNB Chain</label>
+          <label><input type="checkbox" value="base" checked> Base</label>
+          <label><input type="checkbox" value="arbitrum" checked> Arbitrum</label>
           <label><input type="checkbox" value="solana" checked> Solana</label>
+          <label><input type="checkbox" value="ton" checked> TON</label>
+          <label><input type="checkbox" value="cosmos"> Cosmos</label>
+          <label><input type="checkbox" value="starknet"> Starknet</label>
           <label><input type="checkbox" value="bitcoin"> Bitcoin</label>
         </div>
         <label class="mt" data-i18n="ad.total">Total to give</label>

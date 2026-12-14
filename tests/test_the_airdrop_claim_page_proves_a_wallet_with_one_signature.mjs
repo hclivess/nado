@@ -74,7 +74,8 @@ try {
     btns: [...document.querySelectorAll("#signBtns button")].map((b) => b.textContent) }))()`);
   check("the open campaigns are listed: the amount per claim, claims left, the networks as drawn marks", l.camps[0] === "2 NADO|5 claims left · for wallets with 5+ transactions · until " + new Date(1900000000 * 1000).toLocaleDateString() + "|3" && !l.emoji, JSON.stringify(l));
   check("?c= opens that campaign, ?to= fills the NADO address", l.sel === "42" && l.to === NADO, JSON.stringify(l));
-  check("...offering MetaMask, Phantom and Bitcoin", l.btns.join() === "Sign with MetaMask,Sign with Phantom,Sign with Bitcoin", l.btns.join());
+  check("...offering MetaMask (naming the EVM chain, since one MetaMask signs for four), Phantom and Bitcoin",
+    l.btns.join() === "Sign with MetaMask · Ethereum,Sign with Phantom,Sign with Bitcoin", l.btns.join());
   const eth = await evl(`(async () => { document.querySelector('#signBtns [data-net="ethereum"]').click(); await new Promise((r) => setTimeout(r, 400));
     const s = signed.at(-1), p = posted.at(-1); return { hex: s && s.params[0], acct: s && s.params[1], post: p, msg: document.getElementById("msg").textContent }; })()`);
   const want = "0x" + Buffer.from(PYMSG, "utf8").toString("hex");

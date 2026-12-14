@@ -10,8 +10,9 @@ verifier. A claim is granted ONLY when every one of these holds, and each refusa
      back through the exec index) — and none is in flight from here (`pending`, the minutes until finality);
   4. the NADO address is a REGISTERED identity with an attested device — one device, one claim per campaign: what keeps
      "anyone with an active wallet" from being farmed with bought or freshly made wallets;
-  5. the wallet is ACTIVE on its own network: at least the campaign's min_tx transactions (Ethereum: sent transactions,
-     the account nonce; Solana: signatures; Bitcoin: confirmed transactions), read from a public endpoint.
+  5. the wallet is ACTIVE on its own network: at least the campaign's min_tx transactions (an EVM chain: sent transactions,
+     the account nonce ON THAT CHAIN; Solana: signatures; Bitcoin: confirmed transactions; TON: the wallet's seqno;
+     Cosmos Hub: the account sequence; Starknet: the account nonce), read from a public endpoint.
 Then it signs grant(c, nado_address, wallet_key). The contract still enforces everything it can on its own (verifier only,
 once per wallet, once per identity, the per-claim amount, the deadline, what is left), so a broken verifier can at worst
 spend one campaign's budget in per-claim slices.
@@ -24,16 +25,65 @@ import urllib.parse
 
 from ops import foreign_sig as FS
 
-RPC = {"ethereum": "https://ethereum-rpc.publicnode.com", "solana": "https://api.mainnet-beta.solana.com",
-       "bitcoin": "https://mempool.space/api/address/"}
+RPC = {"ethereum": "https://ethereum-rpc.publicnode.com", "bnb": "https://bsc-rpc.publicnode.com",
+       "base": "https://base-rpc.publicnode.com", "arbitrum": "https://arbitrum-one-rpc.publicnode.com",
+       "solana": "https://api.mainnet-beta.solana.com", "bitcoin": "https://mempool.space/api/address/",
+       "ton": "https://toncenter.com/api/v2/", "cosmos": "https://cosmos-rest.publicnode.com/cosmos/auth/v1beta1/accounts/",
+       "starknet": "https://starknet-rpc.publicnode.com"}
 PENDING_S = 1800                      # a granted claim is in flight until finality; refuse a repeat meanwhile
+
+
+STARK_IS_VALID = FS.starknet_keccak(b"is_valid_signature")
+_STARK_VALID = (0x56414C4944, 1)                       # SNIP-6 'VALID'; older Argent accounts answer 1
+
+
+def lookups(get, post_json):
+    """The chain reads foreign_sig needs for a contract wallet: a TON wallet's own key, a Starknet account's verdict."""
+    def ton_pubkey(raw_address):
+        try:
+            j = post_json(RPC["ton"] + "runGetMethod", {"address": raw_address, "method": "get_public_key", "stack": []})
+            r = j["result"]
+            if r.get("exit_code") != 0:
+                return None
+            return int(r["stack"][0][1], 16).to_bytes(32, "big")
+        except Exception:
+            return None
+
+    def stark_valid(account, msg_hash, sig):
+        try:
+            j = post_json(RPC["starknet"], {"jsonrpc": "2.0", "id": 1, "method": "starknet_call", "params": [
+                {"contract_address": account, "entry_point_selector": hex(STARK_IS_VALID),
+                 "calldata": [hex(msg_hash), hex(len(sig)), *sig]}, "latest"]})
+            return bool(j.get("result")) and int(j["result"][0], 16) in _STARK_VALID
+        except Exception:
+            return None
+    return {"ton_pubkey": ton_pubkey, "stark_valid": stark_valid}
 
 
 def activity(network, address, need, get, post_json):
     """How many transactions the wallet has on its own network (capped at `need`), or None when the network did not answer."""
     try:
-        if network == "ethereum":
-            j = post_json(RPC["ethereum"], {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionCount", "params": [address, "latest"]})
+        if network in FS.EVM:                                  # activity is counted on the chain the claim names
+            j = post_json(RPC[network], {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionCount", "params": [address, "latest"]})
+            return int(j["result"], 16)
+        if network == "ton":
+            st, body = get(RPC["ton"] + "getWalletInformation?address=" + urllib.parse.quote(address))
+            if st != 200:
+                return None
+            r = json.loads(body)["result"]
+            return int(r.get("seqno") or 0) if r.get("wallet") else 0
+        if network == "cosmos":
+            st, body = get(RPC["cosmos"] + urllib.parse.quote(address))
+            if st == 404:
+                return 0                                       # never used: the chain has no account for it yet
+            if st != 200:
+                return None
+            a = json.loads(body)["account"]
+            return int((a.get("base_account") or a).get("sequence") or 0)
+        if network == "starknet":
+            j = post_json(RPC["starknet"], {"jsonrpc": "2.0", "id": 1, "method": "starknet_getNonce", "params": ["latest", address]})
+            if "error" in j:
+                return 0                                       # an undeployed account has no nonce
             return int(j["result"], 16)
         if network == "solana":
             j = post_json(RPC["solana"], {"jsonrpc": "2.0", "id": 1, "method": "getSignaturesForAddress",
@@ -93,7 +143,7 @@ class Verifier:
         if network not in (rules.get("networks") or []):
             return {"result": False, "reason": "network_not_in_campaign"}
         # 2. the wallet's own signature, over this campaign and this payee
-        if not FS.verify(network, address, FS.claim_message(c, nado), signature or ""):
+        if not FS.verify(network, address, FS.claim_message(c, nado), signature or "", lookups(self.get, self.post_json)):
             return {"result": False, "reason": "signature"}
         wk = FS.wallet_key(network, address)
         # 3. once per wallet and once per identity — on chain, and in flight from here
@@ -112,7 +162,7 @@ class Verifier:
             return {"result": False, "reason": "not_registered"}
         # 5. an active wallet on its own network
         need = int(rules.get("min_tx") or 1)
-        n = activity(network, FS.normalize(network, address) if network == "ethereum" else address.strip(), need, self.get, self.post_json)
+        n = activity(network, FS.normalize(network, address), need, self.get, self.post_json)
         if n is None:
             return {"result": False, "reason": "network_unavailable"}
         if n < need:

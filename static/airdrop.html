@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NADO Airdrop</title>
-<meta name="description" content="Claim free NADO with your Ethereum, Solana or Bitcoin wallet — one signature, nothing to pay.">
+<meta name="description" content="Claim free NADO with your wallet on Ethereum, BNB Chain, Base, Arbitrum, Solana, TON, Cosmos, Starknet or Bitcoin — one signature, nothing to pay.">
 <link rel="canonical" href="https://get.nadochain.com/static/airdrop.html">
 <meta name="theme-color" content="#0b0f14">
 <script src="/static/i18n.js"></script>
 <!-- CROSS-NETWORK AIRDROP CLAIM (#224, operator: "airdrop nado to other networks", "anyone with an active wallet"). The
-     public page a campaign's link opens: someone with an Ethereum, Solana or Bitcoin wallet proves it with ONE signature
-     (MetaMask / Phantom / any Bitcoin wallet's "Sign message") and names the NADO address to pay; the verifier
+     public page a campaign's link opens: someone with a wallet on any of ops/foreign_sig.NETWORKS proves it with ONE
+     signature in that wallet's own extension (MetaMask or any EVM wallet for Ethereum/BNB/Base/Arbitrum, Phantom, Tonkeeper
+     or any TonConnect wallet, Keplr/Leap, Argent/Braavos, any Bitcoin wallet's "Sign message") and names the NADO address to pay; the verifier
      (posts.nadochain.com/posts/airdrop_claim, ops/airdrop_verifier.py) checks it and the airdrop contract pays.
      NO KEY EVER TOUCHES THIS PAGE: the other wallet signs in its own extension; the NADO address comes from the link
      (?to=, which the wallet's own link carries) or is pasted — this page never reads the wallet's stored key (rule 8). -->
@@ -58,7 +59,7 @@
     <h1>NADO <span class="a" data-i18n="adc.title">Airdrop</span></h1>
     <a class="hub" href="https://get.nadochain.com/" data-i18n="adc.wallet">Open the NADO wallet</a>
   </header>
-  <p class="lead" data-i18n="adc.lead">Claim free NADO with your Ethereum, Solana or Bitcoin wallet — one signature, nothing to pay.</p>
+  <p class="lead" data-i18n="adc.lead">Claim free NADO with your wallet on another network — one signature, nothing to pay.</p>
 
   <div class="card">
     <h2 data-i18n="adc.pick">Open airdrops</h2>
@@ -96,7 +97,17 @@
     solana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6h14l-2 3H4zM4 11h14l2 3H6zM6 16h14l-2 3H4z"/></svg>',
     bitcoin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 7.5v9M9.5 7.5h3.3a2.1 2.1 0 0 1 0 4.2H9.5h3.8a2.2 2.2 0 0 1 0 4.4H9.5M11 6v1.5M11 16.5V18M13 6v1.5M13 16.5V18"/></svg>',
   };
-  const NAME = { ethereum: "Ethereum", solana: "Solana", bitcoin: "Bitcoin" };
+  ICON.bnb = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l3 3-3 3-3-3zM6 9l3 3-3 3-3-3zM18 9l3 3-3 3-3-3zM12 15l3 3-3 3-3-3zM12 9.5l2.5 2.5-2.5 2.5-2.5-2.5z"/></svg>';
+  ICON.base = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12H15"/></svg>';
+  ICON.arbitrum = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M9 16.5l4-9M12.5 16.5l3.5-7.5"/></svg>';
+  ICON.ton = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4.5 5h15L12 20.5z"/><path d="M12 5v15.5"/></svg>';
+  ICON.cosmos = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/></svg>';
+  ICON.starknet = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7z"/></svg>';
+  const NAME = { ethereum: "Ethereum", bnb: "BNB Chain", base: "Base", arbitrum: "Arbitrum", solana: "Solana", ton: "TON", cosmos: "Cosmos", starknet: "Starknet", bitcoin: "Bitcoin" };
+  // the wallet a button names, and the one the "no wallet" line suggests installing
+  const APP = { ethereum: "MetaMask", bnb: "MetaMask", base: "MetaMask", arbitrum: "MetaMask", solana: "Phantom", ton: "Tonkeeper", cosmos: "Keplr", starknet: "Argent", bitcoin: "Bitcoin" };
+  const EVM = ["ethereum", "bnb", "base", "arbitrum"];
+  const noWallet = (n) => say("err", T("adc.noWallet", "No {w} wallet found in this browser — install {app} (or open this page in your wallet's browser).", { w: NAME[n], app: APP[n] }));
   const q = new URLSearchParams(location.search);
   let camps = [], sel = null, assets = {};
   if (q.get("to")) $("to").value = q.get("to");
@@ -142,7 +153,7 @@
     document.querySelectorAll(".camp").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.c) === c)));
     $("claimCard").hidden = false; $("btcBox").hidden = true; $("msg").className = "msg";
     const nets = (sel.rules || {}).networks || [];
-    $("signBtns").innerHTML = nets.map((n) => `<button type="button" class="go${n === "bitcoin" ? " ghost" : ""}" data-net="${n}">${ICON[n]}<span>${esc(T("adc.signWith", "Sign with {w}", { w: n === "ethereum" ? "MetaMask" : n === "solana" ? "Phantom" : NAME[n] }))}</span></button>`).join("");
+    $("signBtns").innerHTML = nets.map((n) => `<button type="button" class="go${n === "bitcoin" ? " ghost" : ""}" data-net="${n}">${ICON[n]}<span>${esc(T("adc.signWith", "Sign with {w}", { w: EVM.includes(n) ? APP[n] + " · " + NAME[n] : APP[n] }))}</span></button>`).join("");
     $("signBtns").querySelectorAll("button").forEach((b) => b.onclick = () => sign(b.dataset.net).catch((e) => say("err", e && e.message ? e.message : String(e))));
     $("claimCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -158,11 +169,49 @@
   async function sign(net) {
     if (!/^ndo[a-z0-9]{45}$/.test(toAddr())) return say("err", reasonText({ reason: "nado_address" }));
     const msg = message(sel.campaign, toAddr());
-    if (net === "ethereum") {
+    if (EVM.includes(net)) {
+      // personal_sign is the same on every EVM chain and needs no chain switch; the verifier counts the activity on the
+      // chain the button names, and one key counts as one wallet on all of them (ops/foreign_sig.wallet_key)
       if (!window.ethereum) return say("err", T("adc.noEth", "No Ethereum wallet found in this browser — install MetaMask (or open this page in your wallet's browser)."));
       const [acct] = await window.ethereum.request({ method: "eth_requestAccounts" });
       const sig = await window.ethereum.request({ method: "personal_sign", params: ["0x" + hex(new TextEncoder().encode(msg)), acct] });
-      return submit("ethereum", acct, sig);
+      return submit(net, acct, sig);
+    }
+    if (net === "ton") {
+      // TonConnect's injected bridge (Tonkeeper, MyTonWallet, Tonhub… as an extension or in the wallet's own browser): the
+      // ton_proof payload IS the claim message, so the proof names the campaign and the payee (ops/foreign_sig.ton_verify)
+      const key = Object.keys(window).find((k) => { try { return window[k] && window[k].tonconnect && typeof window[k].tonconnect.connect === "function"; } catch (e) { return false; } });
+      if (!key) return noWallet(net);
+      const ev = await window[key].tonconnect.connect(2, { manifestUrl: location.origin + "/static/tonconnect-manifest.json", items: [{ name: "ton_addr" }, { name: "ton_proof", payload: msg }] });
+      if (!ev || ev.event !== "connect") throw new Error((ev && ev.payload && ev.payload.message) || "TON wallet refused");
+      const items = ev.payload.items || [], a = items.find((i) => i.name === "ton_addr"), pr = items.find((i) => i.name === "ton_proof");
+      if (!a || !pr || !pr.proof) throw new Error((pr && pr.error && pr.error.message) || "TON wallet sent no proof");
+      return submit("ton", a.address, JSON.stringify({ proof: pr.proof }));
+    }
+    if (net === "cosmos") {
+      const k = window.keplr || window.leap;
+      if (!k) return noWallet(net);
+      await k.enable("cosmoshub-4");
+      const acct = (await k.getKey("cosmoshub-4")).bech32Address;
+      const s = await k.signArbitrary("cosmoshub-4", acct, msg);
+      return submit("cosmos", acct, JSON.stringify(s));
+    }
+    if (net === "starknet") {
+      // SNIP-12 typed data — ops/foreign_sig.stark_claim_typed, field for field; the account contract judges the signature
+      const w = window.starknet_argentX || window.starknet_braavos || window.starknet;
+      if (!w) return noWallet(net);
+      const typed = { types: { StarknetDomain: [{ name: "name", type: "shortstring" }, { name: "version", type: "shortstring" }, { name: "chainId", type: "shortstring" }, { name: "revision", type: "shortstring" }],
+                               Claim: [{ name: "campaign", type: "u128" }, { name: "pay to", type: "string" }] },
+                      primaryType: "Claim", domain: { name: "NADO airdrop", version: "1", chainId: "SN_MAIN", revision: "1" },
+                      message: { campaign: String(sel.campaign), "pay to": toAddr() } };
+      let acct, sig;
+      if (typeof w.request === "function") {
+        acct = (await w.request({ type: "wallet_requestAccounts" }))[0];
+        sig = await w.request({ type: "wallet_signTypedData", params: typed });
+      } else {
+        await w.enable(); acct = w.selectedAddress; sig = await w.account.signMessage(typed);
+      }
+      return submit("starknet", acct, JSON.stringify((sig.signature || sig).map(String)));
     }
     if (net === "solana") {
       const p = (window.phantom && window.phantom.solana) || window.solana;
