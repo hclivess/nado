@@ -163,10 +163,10 @@ try {
     op.method === "create_open" && op.args[1] === "20000000000" && op.args[4] === "ndo" + "V".repeat(45), JSON.stringify(op));
   check("...with the rules text the index reads back and its hash, and only whole claims deposited (5 × 2 of 10.5)",
     op.rules === '{"min_tx":7,"networks":["ethereum","bnb","base","arbitrum","solana","ton","bitcoin"]}' && op.hashOk && op.value === "100000000000", JSON.stringify(op));
-  check("...and a share link to the claim page", /^https:\/\/get\.nadochain\.com\/static\/airdrop\.html\?c=\d+$/.test(op.share || ""), op.share);
+  check("...and a share link to the claim page", /^https:\/\/airdrop\.nadochain\.com\/\?c=\d+$/.test(op.share || ""), op.share);
   const oh = await evl(`(async () => { W.open = [{ campaign: 5 }]; await T.adHomeCheck(); const a = $("adOtherHint"); return { shown: !a.classList.contains("hidden"), href: a.href }; })()`);
   check("a wallet sees 'Free NADO for your wallet on another network' with its own address filled in",
-    oh.shown && oh.href === "https://get.nadochain.com/static/airdrop.html?to=" + ME, JSON.stringify(oh));
+    oh.shown && oh.href === "https://airdrop.nadochain.com/?to=" + ME, JSON.stringify(oh));
   if (process.env.SHOTS) {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 1500, deviceScaleFactor: 2, mobile: true });
     await evl(`(async () => { localStorage.clear(); W.playable = "5000000000000"; W.airdrops = [{ cid: "1ddc97b89bc990dbc87bf2191285efa1", campaign: 43, amount: "25000000000", asset: "0", end: 2000000, open: true, claimed: false, proof: [] },

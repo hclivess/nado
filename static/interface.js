@@ -7758,7 +7758,9 @@ async function adCreate() {
 // the network's claim service: open campaigns name ITS address as their verifier (scripts/posts_server.py, the key that
 // signs each grant) — read from the service itself, so a key change there never leaves a campaign naming a stale one
 const AD_VERIFIER_INFO = "https://posts.nadochain.com/posts/info";
-const AD_CLAIM_PAGE = "https://get.nadochain.com/static/airdrop.html";
+// the claim page's own host (nginx vhost airdrop.nadochain.com -> static/airdrop.html): a link people share and type
+// carries no /static/ path (operator, 2026-12-14). The old path still serves the same page.
+const AD_CLAIM_PAGE = "https://airdrop.nadochain.com/";
 async function adCreateOpen(p, c, end) {
   let ver = "";
   try { ver = (await (await fetch(AD_VERIFIER_INFO, { cache: "no-store" })).json()).judge_address || ""; } catch (e) {}

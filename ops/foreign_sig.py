@@ -207,7 +207,8 @@ def wallet_key(network, address):
 
 
 # ---- TON: TonConnect ton_proof -------------------------------------------------------------------------------------
-TON_DOMAINS = ("get.nadochain.com", "nadochain.com")      # the claim page's hosts: a proof made for another site is refused
+TON_DOMAINS = ("airdrop.nadochain.com", "get.nadochain.com", "nadochain.com")   # the claim page's hosts (airdrop. is the one
+#   links carry; get./static/airdrop.html still serves it): a proof made for another site is refused
 
 
 def _crc16(data):

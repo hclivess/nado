@@ -189,5 +189,11 @@ man = json.load(open(os.path.join(ROOT, "static", "tonconnect-manifest.json")))
 check("the TonConnect manifest names a host a ton_proof is accepted from, and an icon that exists",
       man["url"].split("//", 1)[1].rstrip("/") in FS.TON_DOMAINS
       and os.path.exists(os.path.join(ROOT, "static", man["iconUrl"].rsplit("/static/", 1)[1])))
+js = open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read()
+link = re.search(r'const AD_CLAIM_PAGE = "([^"]+)"', js).group(1)
+host = link.split("//", 1)[1].split("/", 1)[0]
+check("the link the wallet shares is the claim page's own host, with no /static/ path, and a ton_proof made there is accepted",
+      link == "https://airdrop.nadochain.com/" and host in FS.TON_DOMAINS
+      and man["url"] == "https://" + host and f'href="{link}"' in page)
 print("ALL PASS" if not _r.fails else f"{_r.fails} FAILURES")
 raise SystemExit(1 if _r.fails else 0)
