@@ -12,9 +12,11 @@
 //   bg.lobby($("lobbyList"), sto, (tb) => "…chip text…", select, sortFn);
 //   bg.recent($("recent"), select, tagFn);
 import { _m, $, lsLoad, lsSave, lsPrune, randId, recentChips, notify, confirmingLabel, scoreBump, scoreSort, EPOCH_LENGTH } from "./nadodapp.js";
+import { icon as drawIcon } from "./icons.js";
+const ICON_BANK = drawIcon("coin", 14);
 
 export class BankedGame {
-  constructor(dapp, { icon = "🎯", bankIcon = "🏦" } = {}) {
+  constructor(dapp, { icon = "", bankIcon = ICON_BANK } = {}) {   // a game passes its own drawn mark; the bank defaults to the drawn coin (#233)
     this.dapp = dapp; this.icon = icon; this.bankIcon = bankIcon;
     const slug = dapp.app.replace(/\W+/g, "").toLowerCase();
     this.LS_T = "nado_" + slug + "_tables";

@@ -10,6 +10,7 @@
 // the common chrome. The distinction from real play is loud by design (see [[ux-is-priority]]): the
 // strip always says these are play chips.
 import { $ } from "./nadodapp.js";
+import { icon } from "./icons.js";   // drawn, never emoji (#233)
 
 const T = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("sdk." + k, d, v) : d;
 
@@ -77,9 +78,9 @@ export class Practice {
   strip(el, opts) {
     if (!el) return;
     opts = opts || {};
-    const bits = ['<span class="chip" style="border-color:var(--gold);color:var(--gold)">🎯 '
+    const bits = ['<span class="chip" style="border-color:var(--gold);color:var(--gold)">'
       + T("prBanner", "PRACTICE — free play, nothing on-chain") + "</span>"];
-    if (opts.chips !== false) bits.push('<span class="chip">🪙 ' + this.chips() + " " + T("prChips", "play chips") + "</span>");
+    if (opts.chips !== false) bits.push('<span class="chip">' + icon("coin", 14) + " " + this.chips() + " " + T("prChips", "play chips") + "</span>");
     if (opts.tally) { const t = this.tallies(); bits.push('<span class="chip">' + T("prTally", "W{w}–L{l}–D{d} vs computer", t) + "</span>"); }
     el.innerHTML = bits.join(" ");
     if (opts.chips !== false) {

@@ -20,6 +20,7 @@ import { loadCrypto, blake2bHash } from "./nadotx.js";
 // countdowns, EPOCH_LENGTH for beacon seats); tests/test_constant_mirrors.py refuses a literal copy anywhere in static/.
 import { EPOCH_LENGTH, BLOCK_TIME, DENOMINATION, ADDRESS_PREFIX, ADDRESS_BODY, ADDRESS_CHECKSUM, CHAIN_ID } from "/protocol.js";
 import { hashWords } from "./blake2s.js";
+import { icon } from "./icons.js";   // the drawn icons every game shares — never emoji (#233)
 export { loadCrypto, blake2bHash, EPOCH_LENGTH, BLOCK_TIME };
 
 export const RAW = BigInt(DENOMINATION);       // 1 NADO = 1e10 raw units (protocol.DENOMINATION)
@@ -156,6 +157,7 @@ export function polishPage() {
       + ":is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2,#00c9a7);outline-offset:2px}"
       + ".fair-facts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:7px}"
       + ".fair-facts li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--txt,#e6edf3)}"
+      + "svg.ic{display:inline-block;vertical-align:-.18em;flex:none}"   // a drawn icon inside a line of text (#233)
       + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent2,#00c9a7);background:rgba(var(--accent-rgb,0,173,147),.14)}"
       + "[data-fair] details.more{margin-top:4px}";
     document.head.appendChild(st);
@@ -715,9 +717,9 @@ export const FAUCET_TAPER = [0.40, 0.25, 0.15, 0.12, 0.08];
 export const FAUCET_DAILY_RAW = 1_000_000_000;                       // per-game daily prize pool, raw (0.1 NADO)
 export const faucetPrizeRaw = (rank) => (rank >= 1 && rank <= FAUCET_TAPER.length) ? Math.floor(FAUCET_DAILY_RAW * FAUCET_TAPER[rank - 1]) : 0;
 const _prizeCell = (i) => { const raw = faucetPrizeRaw(i + 1);
-  return raw ? '<td class="pos" style="color:var(--gold,#e3b341);white-space:nowrap">🏆 ' + rawToNado(raw) + "</td>" : '<td class="dim">—</td>'; };
+  return raw ? '<td class="pos" style="color:var(--gold,#e3b341);white-space:nowrap">' + icon("trophy", 14) + " " + rawToNado(raw) + "</td>" : '<td class="dim">—</td>'; };
 const _prizeHead = (prize) => prize ? "<th>" + _t("prizeCol", "Daily prize") + "</th>" : "";
-const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;color:var(--gold,#e3b341)">🏆 ' + _t("prizeNote", "Top {k} each day win NADO from the faucet prize pool — paid automatically to the leaders.", { k: FAUCET_TAPER.length }) + "</div>" : "";
+const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;color:var(--gold,#e3b341)">' + icon("trophy", 14) + " " + _t("prizeNote", "Top {k} each day win NADO from the faucet prize pool — paid automatically to the leaders.", { k: FAUCET_TAPER.length }) + "</div>" : "";
 /* ---- ONE play-mode picker + ONE daily-challenge frame -------------------------------------------
  * Every game offers roughly the same three things — play for stakes, practise free against a bot, and
  * the free provable Daily Challenge that the faucet pays out on — but each one used to present them
@@ -792,14 +794,14 @@ export function modeBar(el, modes, active, onChange) {
  *
  * `extra` appends game-specific modes (scrapline's solo gauntlet, hexholm's daily island).
  */
-export function playModes({ icon = "\uD83C\uDFB2", play = [], practice = ["practice"],
+export function playModes({ icon = "", play = [], practice = ["practice"],
                             keep = ["activeGame"], extra = [] } = {}) {
   const t = (k, d) => (typeof window !== "undefined" && window.t) ? window.t("sdk." + k, d) : d;
   return [
     { key: "play", icon, label: t("modePlay", "Play for stakes"),
       hint: t("modePlayHint", "Head-to-head for real NADO on the execution layer."),
       cards: play, keep },
-    { key: "practice", icon: "\uD83C\uDFAF", label: t("modePractice", "Practice"),
+    { key: "practice", icon: "", label: t("modePractice", "Practice"),
       badge: t("free", "free"),
       hint: t("modePracticeHint", "Play the computer in your browser — nothing on-chain."),
       cards: practice, keep },
@@ -919,7 +921,7 @@ export function dailyFrame(dapp, o) {
     } else {
       h += '<button class="primary mt" id="sdkDailyPost" style="width:100%">'
         + (dapp.busy("post") ? confirmingLabel()
-           : (o.postLabel || _t("dailyPost", "🏆 Post my score to the board"))) + "</button>";
+           : (o.postLabel || icon("trophy", 15) + " " + _t("dailyPost", "Post my score to the board"))) + "</button>";
     }
     h += '<button class="ghost mt" id="sdkDailyReplay" style="width:100%">'
       + _t("dailyReplay", "↺ Replay today (won't repost)") + "</button></div>";
@@ -979,7 +981,7 @@ export const scoreSort = (stats) => Object.values(stats).sort((a, b) => (b.net -
 export function recentChips(el, items, onSelect, emptyMsg) {
   if (!el) return;
   el.innerHTML = items.length ? items.map((x) => '<button class="chip' + (x.live ? "" : " pending") + '" data-t="' + x.id + '"'
-      + (x.live ? "" : ' title="' + _t("chipConfirmingTitle", "still confirming on-chain — your entry hasn't vanished") + '"') + ">" + (x.icon || "🎯") + " #" + x.id
+      + (x.live ? "" : ' title="' + _t("chipConfirmingTitle", "still confirming on-chain — your entry hasn't vanished") + '"') + ">" + (x.icon ? x.icon + " " : "") + "#" + x.id
       + (x.live ? (x.tag ? " · " + x.tag : "") : " · " + _t("chipConfirming", "confirming…")) + "</button>").join(" ")
     : '<span class="dim">' + (emptyMsg || _t("noGamesYet", "No games yet.")) + "</span>";
   el.querySelectorAll(".chip").forEach((b) => b.onclick = () => onSelect(parseInt(b.dataset.t, 10)));
@@ -1270,7 +1272,7 @@ export function enhanceFile(input, { onFile, onRemove, hint = "" } = {}) {
   wrap.appendChild(input);
   const box = document.createElement("div");
   wrap.appendChild(box);
-  const empty = () => `<div class="fdicon">⬆</div>
+  const empty = () => `<div class="fdicon">${icon("arrowUp", 20)}</div>
     <div class="fdt1">${esc(_t("fileDrop", "Drag and drop a file here, or click to browse"))}</div>
     ${hint ? `<div class="fdt2">${esc(hint)}</div>` : ""}`;
   let state = "empty";
@@ -1602,7 +1604,7 @@ export class NadoDapp {
     if (on) {
       if (!el) { el = document.createElement("div"); el.id = "nadoBgBusy";
         el.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9998;background:var(--bg-elev);border:1px solid var(--accent-2);color:var(--accent-2);font:600 12px/1.4 system-ui,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none";
-        el.textContent = _t("signing", "🔏 Signing…"); (document.body || document.documentElement).appendChild(el); }
+        el.textContent = _t("signing", "Signing…"); (document.body || document.documentElement).appendChild(el); }
     } else if (el) el.remove();
   }
   _bgPump() {
@@ -2214,7 +2216,7 @@ export class NadoDapp {
     // problem — it's the network not landing it in time. Say that plainly and point to the retry; never ask
     // the user a question they can't answer, and never touch their money to find out.
     if (openedTs) return Date.now() - openedTs > 150000
-      ? _t("whereFailed", "⚠ {kind} #{id} didn't confirm — the network was busy. Your funds weren't touched; tap Re-open to try again.", { kind, id })
+      ? _t("whereFailed", "{kind} #{id} didn't confirm — the network was busy. Your funds weren't touched; tap Re-open to try again.", { kind, id })
       : _t("whereConfirming", "{kind} #{id} is confirming on-chain (~1 min)…", { kind, id });
     return _t("whereMissing", "{kind} #{id} isn't on-chain yet — if you just opened it, give it ~1 min; otherwise check the ID.", { kind, id });
   }
