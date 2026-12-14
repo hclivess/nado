@@ -968,13 +968,11 @@ header.app .site-link:hover { text-decoration:underline; }
 /* an empty pile is a faint outline to fill */
 .pile-ghost { color: var(--txt-faint); }
 #coinPileWrap svg:has(.pile-ghost) { max-width: 140px; margin: 0 auto; }
-/* the invite card: one row of share chips (scrolls sideways if it must), the sticker big with its buttons beneath,
-   a compact leaderboard, and the next badge ringed by how close it is */
-.ie-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
-  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-.ie-chips button:last-child { margin-right: 24px; }       /* the fade says "more this way"; the last chip scrolls clear of it */
-.ie-chips::-webkit-scrollbar { display: none; }
-.ie-chips button { flex: 1 0 auto; min-width: 0; border-radius: 999px; }
+/* the invite card: the share chips WRAP onto the screen (operator 2026-12-14: "the referral line with social networks is
+   too wide for a phone - the end of reddit is outside and requires scrolling" — a sideways-scrolling row hid the last
+   network), the sticker big with its buttons beneath, a compact leaderboard, and the next badge ringed by how close it is */
+.ie-chips { flex-wrap: wrap; gap: 4px; }
+.ie-chips button { flex: 1 1 auto; min-width: 0; border-radius: 999px; padding: 7px 3px; font-size: 12px; }
 .ie-sticker { flex-direction: column; align-items: stretch; }
 .ie-sticker img { width: 100%; max-width: 250px; align-self: center; cursor: zoom-in; }   /* tap for full size */
 .ie-sticker-actions { flex-direction: row; }

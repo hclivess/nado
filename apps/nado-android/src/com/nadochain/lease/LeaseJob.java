@@ -19,12 +19,19 @@ public class LeaseJob extends JobService {
     static final int ID = 228;
     static final String CH = "lease";
 
+    // NEVER CRASHES THE SCREEN (2026-12-14: a missing ACCESS_NETWORK_STATE made schedule() throw inside
+    // MainActivity.onCreate, so the app closed on start): a refused job loses only the background reminder, and the
+    // screen still reads the lease every time it opens.
     static void schedule(Context c) {
-        JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js.getPendingJob(ID) != null) return;
-        js.schedule(new JobInfo.Builder(ID, new ComponentName(c, LeaseJob.class))
-                .setPeriodic(60 * 60 * 1000L).setPersisted(true)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        try {
+            JobScheduler js = c.getSystemService(JobScheduler.class);
+            if (js.getPendingJob(ID) != null) return;
+            js.schedule(new JobInfo.Builder(ID, new ComponentName(c, LeaseJob.class))
+                    .setPeriodic(60 * 60 * 1000L).setPersisted(true)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        } catch (RuntimeException e) {
+            android.util.Log.w("nado", "lease job not scheduled", e);
+        }
     }
 
     @Override public boolean onStartJob(JobParameters p) {

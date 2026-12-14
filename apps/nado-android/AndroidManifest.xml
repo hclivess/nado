@@ -2,9 +2,12 @@
 <!-- NADO lease reminder (#228). Reads the public chain for ONE address and reminds before the presence lease ends;
      it never holds, reads or asks for a key (CLAUDE.md rule 8) — renewal happens in the wallet it opens. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nadochain.lease"
-    android:versionCode="1" android:versionName="1.0.0">
+    android:versionCode="2" android:versionName="1.0.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- REQUIRED by the hourly job's network constraint (LeaseJob.schedule): without it JobScheduler throws a
+       SecurityException and 1.0.0 crashed on its first screen (operator's phone, 2026-12-14). -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@android:style/Theme.DeviceDefault"

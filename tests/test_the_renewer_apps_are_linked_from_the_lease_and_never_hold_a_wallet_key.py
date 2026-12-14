@@ -45,6 +45,12 @@ check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.set
 check("if (got) { trayAgain(box); return; }" in fn and "if (box) trayAgain(box);" in clk and 'box.hidden = true; }' not in clk
       and 'i18("tray.again"' in js and "appLinks()" in js[js.index("function trayAgain("):][:300],
       "after a download the links stay as one quiet line until a renewer is allowed")
+# the Android app starts (2026-12-14: 1.0.0 crashed on open — JobScheduler refuses a network-constrained job without
+# ACCESS_NETWORK_STATE, and the throw came from onCreate): the permission is declared and scheduling can never crash it
+am = read("apps", "nado-android", "AndroidManifest.xml"); lj = read("apps", "nado-android", "src", "com", "nadochain", "lease", "LeaseJob.java")
+check(("setRequiredNetworkType" not in lj or 'android.permission.ACCESS_NETWORK_STATE"' in am)
+      and re.search(r"static void schedule\(Context c\) \{\s*try \{", lj) is not None,
+      "the Android app declares the network permission its job needs, and a refused job never closes the app")
 # the app is reachable without a lease (2026-12-14, "i can see it on windows but not on android"): the lease notes show only
 # while a lease is live, so Settings lists the app on every device, whatever the lease
 ih = read("static", "interface.html")
