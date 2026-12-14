@@ -10,6 +10,7 @@ import sys
 
 from ops import codec
 from ops.gossip import should_gossip, gossip_targets
+from ops.message_gossip import newly_admitted
 from ops.stwo_relay import StwoRelay, make_handlers as _stwo_relay_handlers, STWO_RELAY_MAX_BODY
 import zstandard as _zstd
 from aiohttp import web
@@ -3086,14 +3087,20 @@ async def post_message(request):
     The node is a blind relay: admission checks shape/size/PoW plus a REGISTERED sender with a valid
     ML-DSA signature (size-bounded decode via unpack_tx) — it never decrypts. Returns {result, reason,
     id}; 403 on rejection, 429 over the 30/min IP rate limit."""
-    if _rate_limited(request, 30):
+    # A LINKED PEER relays gossip (#220): it gets a larger but FINITE bucket, like /submit_transaction — becoming a peer
+    # is permissionless, so never an unconditional bypass; every relayed envelope still pays its PoW and signature.
+    ip = _ip(request)
+    if _rate_limited(request, 600 if ip in memserver.peers else 30):
         return _RL()
     def _work(body):
-        """Decode + pool-admit the envelope (worker thread)."""
+        """Decode + pool-admit the envelope (worker thread); a first-sight admission is pushed on to our peers."""
         try:
             env = unpack_tx(body)
             ok, why, mid = memserver.message_pool.add_message(
                 env, get_timestamp_seconds(), _msg_is_registered, _msg_verify_sig)
+            # ONLY a first sight is forwarded: a "duplicate" is ok=True as well, and re-pushing it never terminates
+            if newly_admitted(ok, why):
+                memserver.enqueue_message_gossip(env, exclude_ip=ip)
             return {"result": ok, "reason": why, "id": mid}, (200 if ok else 403)
         except Exception as e:
             return f"Error: {e}", 403
@@ -4168,5 +4175,39 @@ def _gossip_worker():
 
 
 _threading.Thread(target=_gossip_worker, daemon=True, name="gossip").start()
+
+
+def _message_gossip_worker():
+    """Message-pool push-gossip (#220, ops/message_gossip.py): drain memserver.message_gossip_queue and POST each newly
+    admitted envelope to our peers' /message, minus the relay it came from, so a wallet on one relay reaches a recipient
+    polling another. Best-effort, off the request path; the receiving relay re-validates everything."""
+    from ops import codec
+    from ops.message_gossip import push
+    import aiohttp
+    from config import hostport
+
+    async def _post(peer, env):
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized request here
+            async with session.post(f"http://{hostport(peer, memserver.port)}/message", data=codec.pack(env),
+                                    allow_redirects=False) as r:
+                await r.read()
+
+    q = memserver.message_gossip_queue
+    while not memserver.terminate:
+        try:
+            batch = [q.get()]
+            for _ in range(255):                      # coalesce a burst into one round
+                try:
+                    batch.append(q.get_nowait())
+                except queue.Empty:
+                    break
+            asyncio.run(push(batch, list(memserver.peers), _post))
+        except Exception as e:
+            logger.error(f"Message gossip worker error: {e}")
+            time.sleep(1)
+
+
+_threading.Thread(target=_message_gossip_worker, daemon=True, name="message_gossip").start()
 
 asyncio.run(make_app(get_config()["port"]))

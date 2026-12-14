@@ -103,6 +103,7 @@ class MemServer:
         # in one hop instead of waiting for the txid-diff pull reconcile. Bounded + best-effort: if it
         # backs up (a flood), we drop the overflow — the pull reconcile is the correctness backstop.
         self.gossip_queue = queue.Queue(maxsize=10000)
+        self.message_gossip_queue = queue.Queue(maxsize=2000)   # envelopes newly admitted to the message pool (#220)
 
         self.transaction_pool_hash = None
         self.upcoming_block_hash = None   # hash of the NEXT block's tx set (mature subset) — the determinism signal
@@ -1089,6 +1090,14 @@ class MemServer:
         if str(transaction.get("txid")) < str(worst.get("txid")):
             return True, worst
         return False, None
+
+    def enqueue_message_gossip(self, envelope, exclude_ip=None) -> None:
+        """Queue an envelope the message pool admitted for the FIRST time for push to peers (nado._message_gossip_worker,
+        ops/message_gossip.py). A full queue drops the overflow: the envelope still sits in this relay's pool."""
+        try:
+            self.message_gossip_queue.put_nowait((envelope, exclude_ip))
+        except queue.Full:
+            pass
 
     def enqueue_gossip(self, transaction, exclude_ip=None) -> None:
         """Queue a NEWLY-accepted tx for push-fan-out to peers (nado._gossip_worker), skipping the
