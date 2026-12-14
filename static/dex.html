@@ -666,6 +666,9 @@
     .bs-head .buy{background:var(--accent)!important;color:#03211c!important}
     .bs-head .sell{background:var(--elev2)!important;color:var(--txt)!important;border:1px solid var(--border)!important}
     body.panel-in-view .bs-head{display:none!important}
+    /* a SOLID bar with a hairline, as Launchy's (#234, operator 2026-12-14: "the buy and sell buttons are floating?"): the
+       old clear-to-dark fade let the stats show through around the buttons, so they read as loose buttons over the page */
+    .bs-head{background:var(--bg)!important;border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
   }
   /* ===== v5 — THE FINISH (#234; the operator: "nowhere near the sleekness of those two leading exchanges", "this
      takes so much fucking space"). v4 copied their STRUCTURE; this copies their FINISH, measured on the saved Launchy

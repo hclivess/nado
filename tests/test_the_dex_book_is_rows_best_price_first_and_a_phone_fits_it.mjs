@@ -54,5 +54,8 @@ ok(/@media \(max-width:520px\)\{ #otcBook \.bk-head,#otcBook \.bk-row>summary\{g
 const post = html.slice(html.indexOf('id="otcPostCard"')), mkt = html.slice(html.indexOf('id="marketCard"'), html.indexOf('id="otcPostCard"'));
 ok(!/id="xReq"/.test(mkt) && /id="btnOtcPost"[\s\S]*?id="xReq"/.test(post), "the wallet notice sits under the order button, not between the chart and the form");
 
+ok(/\.bs-head\{background:var\(--bg\)!important;border-top:1px solid var\(--border\)/.test(html),
+  "the phone's Buy / Sell bar is solid with a hairline, not buttons floating over the page");
+
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
