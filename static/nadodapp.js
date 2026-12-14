@@ -158,6 +158,9 @@ export function polishPage() {
       + ".fair-facts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:7px}"
       + ".fair-facts li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--txt,#e6edf3)}"
       + "svg.ic{display:inline-block;vertical-align:-.18em;flex:none}"   // a drawn icon inside a line of text (#233)
+      + "i[data-ic]{font-style:normal}"
+      // a table open for bets: a drawn green dot, where a 🟢 emoji used to stand (#233)
+      + "i.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent2,#00c9a7);box-shadow:0 0 0 3px rgba(0,201,167,.2);vertical-align:.06em;margin:0 3px}"
       + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent2,#00c9a7);background:rgba(var(--accent-rgb,0,173,147),.14)}"
       + "[data-fair] details.more{margin-top:4px}";
     document.head.appendChild(st);
@@ -228,6 +231,9 @@ export function polishPage() {
     });
     // glyphs out of chrome text
     document.querySelectorAll(".hub, #walletcard .k, .card h2, #modeBar, .seg button, #walletcard button").forEach(_stripEmoji);
+    // A DRAWN MARK INSIDE A TRANSLATED STRING (#233): where a string once wrote an emoji it now writes <i data-ic="coin"></i>,
+    // and this fills it with the wallet's icon. i18n rewrites the node on every language apply, so this runs again then.
+    document.querySelectorAll("i[data-ic]:empty").forEach((e) => { e.innerHTML = icon(e.dataset.ic, 14); });
     // the wallet card: rows that only mean something once signed in
     for (const id of ["l1bal", "bal"]) { const e = document.getElementById(id); const row = e && e.closest(".kv"); if (row) row.classList.add("needsig"); }
     for (const id of ["buyinSlider", "cashoutSlider"]) { const e = document.getElementById(id); const box = e && e.parentElement && e.parentElement.parentElement; if (box) box.classList.add("needsig"); }

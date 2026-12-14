@@ -656,15 +656,22 @@ const lpFact = (ok, text) => `<div class="lp-fact${ok ? "" : " caution"}"><svg v
 function renderLpPreview() {
   const name = ($("lpName").value || "").trim(), sym = ($("lpSym").value || "").trim().toUpperCase(), img = lpImg(($("lpUri").value || "").trim());
   const units = Number(String(($("lpSupply").value || "").replace(/[\s_,]/g, "")) || 0);
-  let target = 0; try { target = Number(fromUnits(toUnits(String(($("lpTarget").value || "").trim())))); } catch (e) {}
+  // THE PREVIEW CHECKS WHAT THE LAUNCH BUTTON CHECKS (operator 2026-12-14: an out-of-range target previewed a
+  // "5e+36 NADO" market cap at "≈ $4 896 460 500 000 000 500 …"): a target outside dex.py VN_MIN..VN_MAX, or a supply
+  // outside MIN_SUPPLY..2^31, can never launch, so it previews no figure — it names the range instead (createLaunch's rule)
+  const tu = toUnits(String(($("lpTarget").value || "").trim())), vnU = tu / 4n;
+  const targetOk = vnU >= LP_VN_MIN && vnU < LP_VN_MAX, supplyOk = units >= Number(LP_MIN_SUPPLY) && units < 2 ** 31;
+  const target = targetOk ? Number(fromUnits(tu)) : 0;
   const start = target / 4;                                  // the curve's virtual NADO: the opening market cap (dex.py VN)
+  const tHint = !targetOk && tu > 0n ? LT("needTarget", "The graduation target is between {a} and {b} NADO.", { a: fromUnits(LP_VN_MIN * 4n), b: fromUnits((LP_VN_MAX - 1n) * 4n) }) : "";
+  const sHint = !supplyOk && units > 0 ? LT("needSupply", "Supply is between {a} and {b} coins.", { a: LP_MIN_SUPPLY, b: (1n << 31n) - 1n }) : "";
   const mark = img ? `<img src="${esc(img)}" alt="">` : tokMark(sym || "?");
   const logo = $("lpLogo"); if (logo && logo.dataset.k !== (img || sym)) { logo.innerHTML = mark; logo.dataset.k = img || sym; }
   const prev = $("lpPrev");
   if (prev) prev.innerHTML = `<div class="top"><span class="mk">${mark}</span><span><div class="nm">${esc(name || LT("lpYourCoin", "Your coin"))}</div>`
     + `<div class="pr">${esc(sym || "SYMBOL")} / NADO</div></span></div>`
-    + `<div class="big">${esc(LT("lpStartMc", "Starting market cap"))}<b>${esc(start > 0 ? sig3(start) + " NADO" : "—")}</b><small>${esc(start > 0 ? usdLine(start) : "")}</small></div>`
-    + `<div class="big">${esc(LT("lpStartPx", "Starting price"))}<b>${esc(start > 0 && units > 0 ? sig3(start / units) + " NADO" : "—")}</b></div>`;
+    + `<div class="big">${esc(LT("lpStartMc", "Starting market cap"))}<b>${esc(start > 0 ? sig3(start) + " NADO" : "—")}</b><small>${esc(start > 0 ? usdLine(start) : tHint)}</small></div>`
+    + `<div class="big">${esc(LT("lpStartPx", "Starting price"))}<b>${esc(start > 0 && supplyOk ? sig3(start / units) + " NADO" : "—")}</b><small>${esc(sHint)}</small></div>`;
   const fee = Number(fromUnits(LP_CREATE_FEE));
   const rev = $("lpReview");
   if (rev) rev.innerHTML = [

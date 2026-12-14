@@ -8,6 +8,7 @@
 // so the table keeps rolling. A seat nobody settles within HORIZON blocks of gh goes to the bank (reclaim).
 import { NadoDapp, rawToNado, nadoToRaw, randId, _m, $, base, gate, canPay, orderCards, chainResultAlg, blocksToTime, wireWallet, stickyInputs, renderWallet, renderScore, scoreBump, scoreSort, alertBar, notify, confirmingLabel, loadQR, resolveAliases, disp, share, shareInvite , installModes , playModes, EPOCH_LENGTH, BLOCK_TIME } from "./nadodapp.js";
 import { BankedGame } from "./bankedgame.js";
+import { icon } from "./icons.js";   // drawn marks, never emoji (#233)
 import { Practice } from "./practice.js";      // free in-browser practice (play chips, no chain)
 
 const CID = "28da34f204923d91f6486edfa4504427";
@@ -15,7 +16,7 @@ const GICON = '<svg style="vertical-align:-3px" viewBox="0 0 48 48" width="16" h
 // BLOCK_TIME: protocol.BLOCK_TIME from the relay's /protocol.js via the SDK — never a literal copy (tests/test_constant_mirrors.py)
 const PN = 100, MMIN = 2, MMAX = 98, EDGE = 99, BLOCK_SECS = BLOCK_TIME, ROUND = EPOCH_LENGTH;   // a bet binds to the beacon epoch after next, so seats resolve once per epoch (_lib.beacon_bind)
 const dapp = new NadoDapp({ cid: CID, app: "Dice" });
-const bg = new BankedGame(dapp, { icon: "🎲" });   // shared table reader/actions/lobby/tracking (bg.active = selected table)
+const bg = new BankedGame(dapp, { icon: icon("die", 14) });   // shared table reader/actions/lobby/tracking (bg.active = selected table)
 
 let lastSto = null;
 let lastTable = null, lastSeats = [], target = 50;
@@ -137,7 +138,8 @@ function renderLobby(sto) {
   bg.lobby($("lobbyList"), sto, (t) => {
     const left = t.roundEndsIn != null ? window.t("dice.nextRoll", " · next roll {time}", { time: blocksToTime(t.roundEndsIn) }) : "";
     const rolls = t.seatCount === 1 ? window.t("dice.roll", "roll") : window.t("dice.rolls", "rolls");
-    return window.t("dice.lobbyChip", "🟢 #{id} · bank {bank} · {n} {rolls}{left}", { id: t.id, bank: rawToNado(t.pool), n: t.seatCount, rolls, left });
+    // an open table wears the drawn green dot; the string itself carries no emoji (#233)
+    return '<i class="live"></i>' + window.t("dice.lobbyChip", "#{id} · bank {bank} · {n} {rolls}{left}", { id: t.id, bank: rawToNado(t.pool), n: t.seatCount, rolls, left });
   }, selectTable, (a, b) => (b.seatCount - a.seatCount) || (b.id - a.id));   // busiest tables first
 }
 function selectTable(id) {
@@ -222,11 +224,11 @@ var render = function render() {
     if (!lastSto) return null;
     const tb = tableFrom(lastSto, x.id);
     if (!tb.exists) return null;
-    if (tb.closed) return "finished ✓";
+    if (tb.closed) return window.t("dice.tagFinished", "finished ✓");
     const mySeats = seatsOfTable(lastSto, x.id).filter((st) => st.addr === dapp.me);
-    if (mySeats.some((st) => !st.settled && st.ready && st.win)) return "💰 win to collect";
-    if (mySeats.some((st) => st.pending)) return "your bet spins soon";
-    return "live";
+    if (mySeats.some((st) => !st.settled && st.ready && st.win)) return window.t("dice.tagWin", "win to collect");
+    if (mySeats.some((st) => st.pending)) return window.t("dice.tagRollsSoon", "your bet rolls soon");
+    return window.t("dice.tagLive", "live");
   });
   renderActive();
 }
@@ -242,9 +244,10 @@ function renderActive() {
   let phaseTxt = dapp.whereIs("table", bg.active, T.ts);
   if (tb.exists) {
     if (tb.closed) phaseTxt = window.t("dice.phaseClosed", "table closed");
-    else phaseTxt = window.t("dice.phaseRolling", "🟢 rolling every {every} — next roll in {next} · {n} {rolls}", { every: blocksToTime(ROUND), next: tb.roundEndsIn != null ? blocksToTime(tb.roundEndsIn) : "…", n: tb.seatCount, rolls: tb.seatCount === 1 ? window.t("dice.roll", "roll") : window.t("dice.rolls", "rolls") });
+    else phaseTxt = window.t("dice.phaseRolling", "rolling every {every} — next roll in {next} · {n} {rolls}", { every: blocksToTime(ROUND), next: tb.roundEndsIn != null ? blocksToTime(tb.roundEndsIn) : "…", n: tb.seatCount, rolls: tb.seatCount === 1 ? window.t("dice.roll", "roll") : window.t("dice.rolls", "rolls") });
   }
   $("gStatus").textContent = phaseTxt;
+  if (tb.exists && !tb.closed) $("gStatus").insertAdjacentHTML("afterbegin", '<i class="live"></i>');   // a rolling table: the drawn green dot (#233)
   $("btnReopen").classList.toggle("hidden", !(!tb.exists && T.bankroll && T.ts && Date.now() - T.ts > 120000));
   // die shows the most recent resolved roll — lastSeats is already newest-first, so the first with a roll wins
   const top = lastSeats.find((s) => s.roll != null);
@@ -275,7 +278,7 @@ function renderActive() {
     // bank and returns nothing to them; the settle path below stays open for a win until someone reclaims it.
     if (!s.ready) continue;
     b.className = "primary";
-    b.textContent = s.win ? window.t("dice.collectSeat", "💰 Collect {amt} (seat #{g})", { amt: rawToNado(returnRaw(s.stake, s.M)), g: s.g }) : window.t("dice.closeOutSeat", "Close out seat #{g}", { g: s.g });
+    b.textContent = s.win ? window.t("dice.collectSeat", "Collect {amt} (seat #{g})", { amt: rawToNado(returnRaw(s.stake, s.M)), g: s.g }) : window.t("dice.closeOutSeat", "Close out seat #{g}", { g: s.g });
     b.onclick = () => settleSeat(s.g); if (s.win || iAmBank) wrap.appendChild(b);
   }
   // the bank releases seats nobody settled inside the window (their stakes stay in its pot) so the table can close
@@ -302,7 +305,7 @@ async function boot() {
 // below the staked game with no way to switch to it; now it is a mode you choose, and ?mode=practice
 // links straight to it.
 const modes = installModes(dapp, {
-  modes: playModes({ icon: "🎲", play: ["lobby", "play", "bankcard", "scoreboard"] }),
+  modes: playModes({ icon: "", play: ["lobby", "play", "bankcard", "scoreboard"] }),
 });
 // mode gating layers OVER the game's own render, which gates cards by sign-in/table state
 render = modes.wrap(render);   // re-apply the mode gating after every render
@@ -333,7 +336,7 @@ function pracRoll() {
   prac.addChips(net);
   pracHist.unshift({ roll, win });
   $("pResult").innerHTML = win
-    ? '<span style="color:var(--accent2)">🎉 ' + window.t("sdk.prWin", "Rolled {r} — WIN +{n} chips!", { r: roll, n: net }) + "</span>"
+    ? '<span style="color:var(--accent2)">' + window.t("sdk.prWin", "Rolled {r} — WIN +{n} chips!", { r: roll, n: net }) + "</span>"
     : '<span style="color:var(--danger)">' + window.t("sdk.prLose", "Rolled {r} — lost {n} chips.", { r: roll, n: -net }) + "</span>";
   pracRender();
 }

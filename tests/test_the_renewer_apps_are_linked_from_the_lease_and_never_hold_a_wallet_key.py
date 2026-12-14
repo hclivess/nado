@@ -39,7 +39,12 @@ clk = js[js.index('document.addEventListener("click", (e) => {\n  const a = e.ta
 check("navigator.clipboard.writeText(state.wallet.address)" in clk and "nado-apps.sha256" in al and "icon(k, 14)" in al,
       "every app link carries its platform's drawn icon; a click copies the address for the app's first start; checksums one tap away")
 check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.setItem(LS_APP_DL" in clk and "renderTrayApps(acc);" in js,
-      "the app is not offered again once the account has a renewer, or once this browser downloaded it")
+      "the full offer goes once the account has a renewer; a browser that downloaded it remembers that")
+# a download is not an install (2026-12-14, the operator could not find the Android app): until a renewer is allowed, a
+# browser that already downloaded keeps one line of links — never an empty box with no way back to the app
+check("if (got) { trayAgain(box); return; }" in fn and "if (box) trayAgain(box);" in clk and 'box.hidden = true; }' not in clk
+      and 'i18("tray.again"' in js and "appLinks()" in js[js.index("function trayAgain("):][:300],
+      "after a download the links stay as one quiet line until a renewer is allowed")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,
       "one app: no page offers the separate TPM helper any more — the app proves the chip")
 nd = read("nado.py"); de = nd[nd.index("async def download_enrol("):]; de = de[:de.index("\n\n\n")]

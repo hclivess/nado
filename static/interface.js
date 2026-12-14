@@ -4660,7 +4660,7 @@ document.addEventListener("click", (e) => {
   if (!a || !state.wallet) return;
   if (navigator.clipboard) navigator.clipboard.writeText(state.wallet.address).catch(() => {});
   try { localStorage.setItem(LS_APP_DL, state.wallet.address); } catch (e) {}
-  const box = $("trayApps"); if (box) { box.innerHTML = ""; box.hidden = true; }    // downloaded: the offer goes
+  const box = $("trayApps"); if (box) trayAgain(box);    // downloaded: the offer shrinks to one line, never vanishes
 });
 function trayPlatform() {
   const ua = navigator.userAgent || "";
@@ -4675,10 +4675,18 @@ function renderTrayApps(acc) {
   if (!box || !state.wallet || !state.wallet.address) return;
   const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
   let got = false; try { got = localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) {}
-  if (got || cfgs.some((c) => authRenewers(c).length)) { box.innerHTML = ""; box.hidden = true; return; }
+  if (cfgs.some((c) => authRenewers(c).length)) { box.innerHTML = ""; box.hidden = true; return; }
+  // A DOWNLOAD IS NOT AN INSTALL (operator 2026-12-14: "i dont see the nado lease app on my android, what to do?"): the
+  // links used to vanish for good on the first tap, so a download that failed or never installed left no way back to the
+  // app. Only an allowed renewer proves the app runs; until then a downloaded browser keeps one quiet line of links.
+  if (got) { trayAgain(box); return; }
   box.hidden = false;
   box.innerHTML = icon("refresh", 14) + " " + escapeHtml(i18("tray.title", "Renew by itself — get the app:")) + " " + appLinks()
     + '<br>' + escapeHtml(i18("tray.note", "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it."));
+}
+function trayAgain(box) {
+  box.hidden = false;
+  box.innerHTML = '<span class="dim">' + escapeHtml(i18("tray.again", "Not on this device yet? Get the app again:")) + "</span> " + appLinks();
 }
 async function renewLeaseManually() {
   if (!state.wallet || _renewingLease || state.registering) return;

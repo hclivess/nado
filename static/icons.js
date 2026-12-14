@@ -40,6 +40,7 @@ const P = {
   windows: '<path d="M3 5.5l7.5-1v7H3v-6zM12 4.3L21 3v8.5h-9V4.3zM3 12.5h7.5v7L3 18.5v-6zM12 12.5h9V21l-9-1.3v-7.2z" fill="currentColor" stroke="none"/>',
   linux: '<path d="M12 3c-2.2 0-3.5 1.9-3.5 4.4 0 1.4-.3 2.4-1.2 3.7C6 12.8 5 14.6 5 16.4c0 1.3.6 2.1 1.6 2.6.8.4 1.7.8 2.4 1.5.6.6 1.6.5 2-.2.2-.3.6-.5 1-.5s.8.2 1 .5c.4.7 1.4.8 2 .2.7-.7 1.6-1.1 2.4-1.5 1-.5 1.6-1.3 1.6-2.6 0-1.8-1-3.6-2.3-5.3-.9-1.3-1.2-2.3-1.2-3.7C15.5 4.9 14.2 3 12 3z"/><circle cx="10.6" cy="7.6" r=".7" fill="currentColor"/><circle cx="13.4" cy="7.6" r=".7" fill="currentColor"/><path d="M11 9.6l1 .7 1-.7"/>',
   android: '<path d="M6 10a6 6 0 0 1 12 0v7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 17v-7zM6 11.5h12M8.5 4.5l1.3 2M15.5 4.5l-1.3 2M3.5 11v5M20.5 11v5"/><circle cx="9.7" cy="9" r=".6" fill="currentColor"/><circle cx="14.3" cy="9" r=".6" fill="currentColor"/>',
+  die: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
 };
 export function icon(name, size = 16, cls = "ic") {
