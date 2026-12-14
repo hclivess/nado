@@ -3286,7 +3286,10 @@ def _mcp_ctx(client_ip):
                 return f.read()
         except OSError:
             return None
-    return {"get": get, "post": post, "ext": ext, "games": lambda: mcp_api.apps_from(read_js)}
+    from ops import mcp_content
+    root = os.path.dirname(os.path.abspath(__file__))
+    return {"get": get, "post": post, "ext": ext, "games": lambda: mcp_api.apps_from(read_js),
+            "content": lambda: mcp_content.index(root, mcp_api.APPS)}   # the site, app pages and docs, from this checkout
 
 
 async def mcp_endpoint(request):
@@ -3297,7 +3300,7 @@ async def mcp_endpoint(request):
     if request.method == "GET":
         return web.json_response({"mcp": "POST JSON-RPC 2.0 here (Streamable HTTP, JSON responses, no session). Read-only: the "
                                   "whole of NADO — chain, accounts, aliases, staking, treasury, stats, contracts, tokens, games, "
-                                  "the DEX, invite & earn, and improvement proposals.",
+                                  "the DEX, invite & earn, improvement proposals, and every page and doc of the domain.",
                                   "connect": "claude mcp add --transport http nado https://get.nadochain.com/mcp",
                                   "docs": "https://get.nadochain.com/static/api.html"}, status=405, headers=dict(cors, Allow="POST"))
     if _rate_limited(request, 120):

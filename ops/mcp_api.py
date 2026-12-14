@@ -25,6 +25,8 @@ import re
 import time
 import urllib.parse
 
+from ops import mcp_content as _content
+
 MCP_PROTOCOL = "2025-06-18"
 REPO = "hclivess/nado"
 MAX_TEXT = 60_000                    # a tool's answer is cut to this many characters (a contract's storage can be big)
@@ -146,6 +148,15 @@ TOOLS = [
     # what NADO costs
     ("nado_price", "What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market).",
      _schema(), lambda a, c: _price(c)),
+    # what NADO says about itself: the website, every app's page, the docs (ops/mcp_content.py)
+    ("nado_pages", "Every page of the domain an agent can read: the nadochain.com site, each app's page, and the docs (how NADO works, its design, its rules). Filter by kind: site, app, doc.",
+     _schema({"kind": {"type": "string", "enum": ["all", "site", "app", "doc"]}}), lambda a, c: _content.pages(c["content"](), a.get("kind"))),
+    ("nado_read", "Read one page or doc as text, by its id from nado_pages (or its url). A long one comes in parts: pass next_offset as offset.",
+     _schema({"page": {"type": "string"}, "offset": {"type": "integer"}}, ["page"]),
+     lambda a, c: (_need(a, "page"), _content.read(c["content"](), a["page"], a.get("offset")))[1]),
+    ("nado_search_content", "Search the text of the whole domain — site, app pages and docs — for pages containing every word of the query, best first, with snippets.",
+     _schema({"query": {"type": "string"}, "kind": {"type": "string", "enum": ["all", "site", "app", "doc"]}, "limit": {"type": "integer"}}, ["query"]),
+     lambda a, c: (_need(a, "query"), _content.search(c["content"](), a["query"], a.get("kind"), _int(a.get("limit"), 1, 50, 20)))[1]),
     # improvement proposals
     ("nado_proposals", "Improvement proposals for NADO (GitHub issues labelled 'proposal'): open by default, or all.",
      _schema({"state": {"type": "string", "enum": ["open", "closed", "all"]}}), lambda a, c: _proposals(a, c)),
@@ -372,7 +383,8 @@ def call_tool(name, args, ctx):
 
 INSTRUCTIONS = ("NADO is a post-quantum blockchain with an execution layer (contracts, tokens, games), a DEX that trades NADO "
                 "against real BTC, ETH and SOL, and a wallet where people collect NADO by proving a real device. These tools "
-                "READ everything public; nothing here signs or moves funds. Amounts named raw are in units of 10^-10 NADO. "
+                "READ everything public — the chain, and every page and doc of the domain (nado_pages, nado_read, nado_search_content); "
+                "nothing here signs or moves funds. Amounts named raw are in units of 10^-10 NADO. "
                 "To change NADO itself, draft an improvement proposal with nado_proposal_template and nado_propose.")
 
 

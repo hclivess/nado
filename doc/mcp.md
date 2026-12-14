@@ -29,6 +29,21 @@ connect (405 with the instructions).
   with the bot's OWN key on its own machine — never a wallet's key ([dex-api.md](dex-api.md)).
 * The DEX's own `dex_*` tools are listed and answered here too (proxied to `/exec/otc/mcp`).
 
+## The whole domain, as text
+
+The chain tools answer numbers; `nado_pages`, `nado_read` and `nado_search_content` answer words — what NADO says about
+itself, so an agent asked "how does collecting work?" or "what is Land?" reads the answer instead of being handed a URL.
+They cover three folders of the node's own checkout and nothing else (ops/mcp_content.py):
+
+| kind | source | url given |
+|---|---|---|
+| `site` | `website/*.html` | `https://nadochain.com/<page>` |
+| `app` | `static/*.html` | the app's subdomain (`https://land.nadochain.com/`), else `https://get.nadochain.com/static/<page>` |
+| `doc` | `doc/**/*.md`, `doc/*.txt` | the file on GitHub |
+
+A page is read only by an id the list itself produced, so no argument can reach another path. An app page is mostly a
+script; its text is what it shows before the script runs: headings, labels, and the English default of every string.
+
 ## Improvement proposals
 
 `nado_propose` never posts: it returns `submit_url`, a link that opens a GitHub issue on `hclivess/nado` filled in
@@ -83,6 +98,9 @@ by title, cached 10 minutes); `nado_proposal_template` says how to write a good 
 | `nado_price` | What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market). |
 | `nado_proposals` | Improvement proposals for NADO (GitHub issues labelled 'proposal'): open by default, or all. |
 | `nado_proposal_template` | How to write a good improvement proposal for NADO, and the sections it needs. |
+| `nado_pages` | Every page of the domain an agent can read: the nadochain.com site, each app's page, and the docs. Filter by kind: site, app, doc. |
+| `nado_read` | One page or doc as text, by its id from `nado_pages` (or its url); a long one in parts (`offset`, `next_offset`). |
+| `nado_search_content` | The text of the whole domain searched for every word of a query, best first, with snippets. |
 | `nado_propose` | Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a GitHub issue for a person to review and submit. Nothing is posted by this tool. |
 
 …plus the DEX's `dex_*` tools ([dex-api.md](dex-api.md)).
