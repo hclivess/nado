@@ -10,5 +10,5 @@ RUSTFLAGS="-C target-feature=+crt-static" cargo xwin build --release --target x8
 **The Windows binary is built ONLY with the MSVC target above** (static CRT, no runtime to install). No other Windows
 target is installed on the build host, built, or published — the operator removed it (2026-09-27).
 
-**Authenticode signing is the only thing that reliably clears SmartScreen.** Publish `nado-tpm-enrol.sha256` beside the binary either way, so anyone can verify what
+**Authenticode signing is the only thing that reliably clears SmartScreen.** Publish `nado-apps.sha256` beside the binary either way, so anyone can verify what
 they downloaded without trusting a hash quoted in a chat.

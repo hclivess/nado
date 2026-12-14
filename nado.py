@@ -1418,32 +1418,23 @@ async def tpm_proof_drop(request):
 
 
 async def download_enrol(request):
-    """GET /download_enrol?address=<addr>&os=win|linux — the enrolment helper, with the caller's address
-    BAKED INTO THE FILENAME.
+    """GET /download_enrol?address=<addr>&os=win|linux — links already out for the old TPM enrolment helper.
 
-    A downloaded binary cannot be told anything at launch: it has no arguments, because a person
-    double-clicks it. But it can read its own filename, and a browser saves the name the server sends.
-    So the wallet — which already knows the address — hands it over through the one channel that
-    survives the round trip, and the user pastes nothing.
-
-    THE ADDRESS IS NOT A SECRET AND NOT A CREDENTIAL. It only tells the helper which identity the chip
-    should vouch for; the registration that follows is still signed by whoever owns that address, which
-    is why naming someone else's address here achieves nothing."""
+    ONE APP (#228, operator 2026-12-13: "we should not have two apps"): the tray app proves the PC's chip itself
+    (nado_renew::attest::enrol), so this endpoint serves THAT app, never the retired standalone helper. It used to
+    bake the address into the helper's filename; the tray takes the address from the clipboard or asks for it, so
+    the address here is checked and otherwise unused (it was never a credential: the wallet still signs)."""
     addr = str(request.query.get("address", "")).strip()
+    if addr and not (12 <= len(addr) <= 64 and all(c in "0123456789abcdef" for c in addr)):
+        return _resp({"error": "malformed address"}, status=400)
     want = "linux" if str(request.query.get("os", "win")).lower().startswith("lin") else "win"
-    name = "nado-tpm-enrol.exe" if want == "win" else "nado-tpm-enrol-linux"
+    # the one app, by its published names (doc/apps.md); the retired helper binary is never served from here
+    name = "nado-tray.exe" if want == "win" else "nado-tray-linux"
     path = os.path.join(_STATIC_DIR, name)
     if not os.path.isfile(path):
-        return _resp({"error": "the enrolment helper is not published on this node"}, status=404)
-    if addr:
-        if not (12 <= len(addr) <= 64 and all(c in "0123456789abcdef" for c in addr)):
-            return _resp({"error": "malformed address"}, status=400)
-        stem = f"nado-tpm-enrol-{addr}"
-    else:
-        stem = "nado-tpm-enrol"
-    filename = stem + (".exe" if want == "win" else "")
+        return _resp({"error": "the NADO app is not published on this node"}, status=404)
     return web.FileResponse(path, headers={
-        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Content-Disposition": f'attachment; filename="{name}"',
         "Cache-Control": "no-cache",
     })
 

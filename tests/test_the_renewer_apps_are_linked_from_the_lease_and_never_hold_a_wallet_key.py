@@ -42,6 +42,12 @@ check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.set
       "the app is not offered again once the account has a renewer, or once this browser downloaded it")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,
       "one app: no page offers the separate TPM helper any more — the app proves the chip")
+nd = read("nado.py"); de = nd[nd.index("async def download_enrol("):]; de = de[:de.index("\n\n\n")]
+de_code = de[de.index('"""', de.index('"""') + 3) + 3:]
+check('"nado-tray.exe" if want == "win" else "nado-tray-linux"' in de_code and "nado-tpm-enrol" not in de_code,
+      "a link already out for the old helper (/download_enrol) downloads the one app, never the retired helper")
+pub = read(".claude", "skills", "publish-client-binary", "SKILL.md")
+check("static/nado-tpm-enrol" not in pub and "nado-tray" in pub, "the publishing procedure publishes the one app, not the retired helper")
 
 srcs = {}
 for d in ("nado-renew", "nado-tray", "nado-android"):

@@ -14,10 +14,10 @@ thread), and runs headless on a server (`--headless <address>`, `--once`, `--off
 | Android (reminders for a phone's own identity) | `apps/nado-android` | `./build.sh` — SDK tools only, no Gradle, Android 8+ | `static/nado-lease.apk` |
 
 `apps/nado-renew` still builds a `nado-renew` binary for testing the core on its own; it is not published. The separate
-TPM helper (`nado-tpm-enrol`) is no longer offered by any page; its `/download_enrol` endpoint stays for links already out.
+TPM helper (`nado-tpm-enrol`) is retired: no page offers it, nothing publishes it, and `/download_enrol` (kept for links
+already out) serves the NADO app.
 
-`static/nado-apps.sha256` lists every binary. The binaries are untracked files in the relay's checkout, like the TPM
-helper, so the wallet links name `https://get.nadochain.com/static/` rather than `homeRelay()`.
+`static/nado-apps.sha256` lists every binary. The binaries are untracked files in the relay's checkout, so the wallet links name `https://get.nadochain.com/static/` rather than `homeRelay()`.
 
 **Where users find them:** the wallet's lease notes under Start collecting (`#trayApps`, `renderTrayApps`), this
 device's platform first. Clicking a link copies the wallet's address; each app takes a valid address from the
