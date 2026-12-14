@@ -43,6 +43,15 @@ const P = {
   // two playing cards fanned, and a finish flag (poker, #233)
   cards: '<rect x="3.5" y="6" width="10" height="14" rx="1.8" transform="rotate(-12 8.5 13)"/><rect x="10" y="4" width="10" height="14" rx="1.8" transform="rotate(10 15 11)"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  // NADO Pets (#233): its resources, trades, gear and creatures — a resource is a unit beside a number, so it stays drawn
+  log: '<path d="M7 7h10M7 17h10M7 7a2.5 5 0 0 0 0 10M17 7a2.5 5 0 0 1 0 10 2.5 5 0 0 1 0-10z"/>',
+  rock: '<path d="M3 19l2.5-7L10 7l5 1 4 5 2 6H3z"/><path d="M10 7l1.5 6 4.5 2"/>',
+  grain: '<path d="M12 21V9M12 9c-2.5-1-3.5-3-3.5-6 2.5.5 3.5 3 3.5 6zm0 0c2.5-1 3.5-3 3.5-6-2.5.5-3.5 3-3.5 6zM12 14.5c-2.5-1-4-2.5-4-5 2.5.5 4 2.5 4 5zm0 0c2.5-1 4-2.5 4-5-2.5.5-4 2.5-4 5z"/>',
+  bolt: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>',
+  sword: '<path d="M20 3h1v1L10 15l-1-1L20 3zM6.5 12.5l5 5M8 16l-4.5 4.5"/>',
+  gem: '<path d="M6.5 4h11L21 9l-9 11L3 9l3.5-5zM3 9h18M9.5 4L12 20l2.5-16"/>',
+  egg: '<path d="M12 3c-3.6 0-6.5 5.6-6.5 10.2a6.5 6.5 0 0 0 13 0C18.5 8.6 15.6 3 12 3z"/>',
+  meat: '<path d="M15.6 3.4a5 5 0 0 1 0 7.1l-3.2 3.2a5 5 0 0 1-7.1-7.1l3.2-3.2a5 5 0 0 1 7.1 0zM12.4 13.7l4.2 4.2"/><circle cx="17.8" cy="19.1" r="1.9"/><circle cx="19.1" cy="17.8" r="1.9"/>',
   die: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
 };

@@ -241,6 +241,15 @@ export function polishPage() {
   } catch (e) { /* cosmetic — never let the polish pass break a page */ }
 }
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => setTimeout(polishPage, 0));
+// ...and in what a game renders AFTER load (#233): pets builds its homestead, bag and fuse buttons from strings carrying
+// marks long after polishPage ran, and an empty <i data-ic> there is a missing picture beside a number. Filling one
+// mutates the page again, so the observer runs once more, finds nothing empty and stops.
+if (typeof window !== "undefined" && typeof MutationObserver !== "undefined") try {
+  new MutationObserver((muts) => {
+    if (!muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1))) return;
+    document.querySelectorAll("i[data-ic]:empty").forEach((e) => { e.innerHTML = icon(e.dataset.ic, 14); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+} catch (e) {}
 
 let _clickFxOn = false;
 function enableClickFeedback() {
@@ -485,7 +494,16 @@ export function alertBar(msg, actionLabel, actionFn, opts) {
   el.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:999;max-width:600px;margin:0 auto;"
     + "background:" + t.bg + ";border:1px solid " + t.bd + ";color:" + t.fg + ";font-weight:700;font-size:13.5px;"
     + "border-radius:14px;padding:13px 40px 13px 14px;line-height:1.5;box-shadow:0 10px 34px rgba(0,0,0,.6)";
+  // a translated message may carry a drawn mark where it once wrote an emoji ("{t} <i data-ic="log"></i>", #233). The text
+  // stays TEXT — vars can hold a player's name — and only the exact mark becomes the icon, so no markup ever reaches the page.
   el.textContent = t.icon + msg + " ";
+  if (/<i data-ic="[a-zA-Z]+"><\/i>/.test(msg)) {
+    el.textContent = "";
+    String(t.icon + msg + " ").split(/<i data-ic="([a-zA-Z]+)"><\/i>/).forEach((part, i) => {
+      if (i % 2) { const m = document.createElement("i"); m.dataset.ic = part; m.innerHTML = icon(part, 14); el.appendChild(m); }
+      else if (part) el.appendChild(document.createTextNode(part));
+    });
+  }
   if (actionLabel && actionFn) {
     const b = document.createElement("button");
     b.textContent = actionLabel;

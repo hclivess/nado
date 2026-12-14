@@ -8,6 +8,7 @@
 // contract (execnode/contracts/pets.json); this file is reads + UI + the wallet-signed calls.
 import { NadoDapp, rawToNado, nadoToRaw, randId, randSecret, algHashn, ALG_P, EPOCH_LENGTH, _m, $, base, gate, canPay, orderCards, alertBar, notify, blocksToTime, lsLoad, lsSave, wireWallet, stickyInputs, renderWallet, loadQR, drawQR, resolveAliases, disp, shortAddr, shareInvite, confirmingLabel, esc, BLOCK_TIME } from "./nadodapp.js";
 import * as G from "./pets-genes.js";
+import { icon } from "./icons.js";   // drawn marks — a resource, a trade, power and gear, never emoji (#233)
 import { HAND_ART } from "./pets-art-hand.js";   // bespoke per-animal art (grows toward the full roster)
 import { loadCrypto, ADDR_PREFIX, ADDR_LEN } from "./nadotx.js";
 
@@ -496,7 +497,7 @@ function graveSvg() {
     <path d="M38 104 L38 56 Q38 34 60 34 Q82 34 82 56 L82 104 Z" fill="#67788a" stroke="#43525f" stroke-width="2.5"/>
     <text x="60" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="#2c3944" font-family="system-ui">RIP</text>
     <path d="M52 74 h16 M60 66 v16" stroke="#2c3944" stroke-width="3"/>
-    <g class="ghostup"><text x="60" y="30" text-anchor="middle" font-size="16">👻</text></g></g></svg>`;
+    <g class="ghostup"><path d="M53 34v-10a7 7 0 0 1 14 0v10l-2.3-2.2-2.4 2.2-2.3-2.2-2.3 2.2-2.4-2.2z" fill="#e8eef5" opacity=".9"/><circle cx="57.5" cy="24" r="1.3" fill="#2c3944"/><circle cx="62.5" cy="24" r="1.3" fill="#2c3944"/></g></g></svg>`;
 }
 // draw a pet: its animal's archetype body in its gene-derived coat, inside a rarity-aura span
 function drawOf(a) { return ART[petSlug(a.n)] || ART[a.a] || quadArt; }   // per-animal HAND art wins; archetype is the fallback
@@ -506,6 +507,10 @@ function petBody(p, cls = "pet-idle") {
   const floats = a.float || FLOATERS.has(a.a);
   return `<span class="aura ${aura}">${wrap(cls + (floats && cls ? " swim" : ""), drawOf(a)(coat, a.v || {}), floats)}</span>`;
 }
+// a pet's name in a line of text wears a small copy of its own drawing — where it once wore its species emoji (#233)
+const petMini = (p, s = 18) => p.hatched && !p.dead && p.animal
+  ? `<svg class="petmini" viewBox="4 4 112 112" width="${s}" height="${s}" aria-hidden="true">${drawOf(p.animal)(G.coatOf(p.gene, p.animal, p.rolls), p.animal.v || {})}</svg>`
+  : icon(p.dead ? "dot" : "egg", s - 4);
 const petArt = (p, cls = "pet-idle") => p.dead ? graveSvg() : (p.hatched ? petBody(p, cls) : eggSvg(p.hatchReady ? "egg-ready egg-glow" : "egg-idle", 0));
 
 // ---- CHALLENGER CARD: a downloadable PNG — the pet's WARRIOR face, name, power and a QR to its page ---
@@ -543,14 +548,14 @@ async function challengerCanvas(p) {
   x.strokeStyle = "#e3b34188"; x.lineWidth = 2; x.stroke(rr(26, 26, W - 52, H - 52, 16));
   // header
   x.textAlign = "center"; x.fillStyle = "#e3b341"; x.font = "800 26px system-ui";
-  x.fillText(window.t("pets.cardHeader", "⚔  C H A L L E N G E R  ⚔"), W / 2, 78);
+  x.fillText(window.t("pets.cardHeader", "C H A L L E N G E R"), W / 2, 78);
   const name = p.label;
   x.fillStyle = "#f2f4f6"; x.font = `900 ${name.length > 14 ? 40 : 52}px system-ui`;
   x.shadowColor = tier.color; x.shadowBlur = 18;
   x.fillText(name, W / 2, name.length > 14 ? 130 : 138, W - 90);
   x.shadowBlur = 0;
   x.fillStyle = tier.color; x.font = "700 24px system-ui";
-  x.fillText(`${an.e}  ${CN(coat)} ${AN(an)} · ${tier.rarity}${coat.shiny ? " ✦" : ""}`, W / 2, 176, W - 80);
+  x.fillText(`${CN(coat)} ${AN(an)} · ${tier.rarity}${coat.shiny ? " · " + window.t("pets.shiny", "shiny") : ""}`, W / 2, 176, W - 80);
   // the warrior
   x.drawImage(img, W / 2 - 190, 192, 380, 380);
   URL.revokeObjectURL(url);
@@ -558,7 +563,7 @@ async function challengerCanvas(p) {
   x.fillStyle = "#0b0f14cc"; x.fill(rr(W / 2 - 190, 586, 380, 72, 16));
   x.strokeStyle = "#e3b341"; x.lineWidth = 2.5; x.stroke(rr(W / 2 - 190, 586, 380, 72, 16));
   x.fillStyle = "#ffd35a"; x.font = "900 38px system-ui";
-  x.fillText(window.t("pets.cardPower", "⚡ POWER {pw}", { pw: p.pw }), W / 2, 636);
+  x.fillText(window.t("pets.cardPower", "POWER {pw}", { pw: p.pw }), W / 2, 636);
   x.fillStyle = "#93a1b0"; x.font = "700 20px system-ui";
   x.fillText(window.t("pets.cardRecord", "Lv {lv} · record {rec}", { lv: p.level, rec: recordOf(p) }), W / 2, 688);
   // QR to this pet (scan -> its page, Challenge button and all)
@@ -689,24 +694,24 @@ const REROLL_FEE = 500000000n, FUSE_FEE = 1000000000n;   // burned — the sink 
 const REROLL_STALE_EPOCHS = 3900;
 const BUILD_FEE = 5000000000n;                 // 0.5 NADO per level — mirrors the contract
 const RES = [
-  { k: "fodder", icon: "🌾", name: () => window.t("pets.resFodder", "Fodder") },
-  { k: "timber", icon: "🪵", name: () => window.t("pets.resTimber", "Timber") },
-  { k: "stone",  icon: "🪨", name: () => window.t("pets.resStone", "Stone") },
-  { k: "ore",    icon: "⛏", name: () => window.t("pets.resOre", "Ore") },
-  { k: "essence", icon: "✨", name: () => window.t("pets.resEssence", "Essence") },
+  { k: "fodder", ic: "grain", name: () => window.t("pets.resFodder", "Fodder") },
+  { k: "timber", ic: "log", name: () => window.t("pets.resTimber", "Timber") },
+  { k: "stone",  ic: "rock", name: () => window.t("pets.resStone", "Stone") },
+  { k: "ore",    ic: "pick", name: () => window.t("pets.resOre", "Ore") },
+  { k: "essence", ic: "spark", name: () => window.t("pets.resEssence", "Essence") },
 ];
 const TRADES = [
-  { icon: "🌾", name: () => window.t("pets.tradeFarmer", "Farmhand"), build: () => window.t("pets.bldFarm", "Farm") },
-  { icon: "🪓", name: () => window.t("pets.tradeForester", "Forester"), build: () => window.t("pets.bldMill", "Sawmill") },
-  { icon: "🧱", name: () => window.t("pets.tradeMason", "Mason"), build: () => window.t("pets.bldQuarry", "Quarry") },
-  { icon: "⛏", name: () => window.t("pets.tradeMiner", "Miner"), build: () => window.t("pets.bldMine", "Mine") },
-  { icon: "🔮", name: () => window.t("pets.tradeSeeker", "Seeker"), build: () => window.t("pets.bldShrine", "Shrine") },
+  { ic: "grain", name: () => window.t("pets.tradeFarmer", "Farmhand"), build: () => window.t("pets.bldFarm", "Farm") },
+  { ic: "log", name: () => window.t("pets.tradeForester", "Forester"), build: () => window.t("pets.bldMill", "Sawmill") },
+  { ic: "rock", name: () => window.t("pets.tradeMason", "Mason"), build: () => window.t("pets.bldQuarry", "Quarry") },
+  { ic: "pick", name: () => window.t("pets.tradeMiner", "Miner"), build: () => window.t("pets.bldMine", "Mine") },
+  { ic: "spark", name: () => window.t("pets.tradeSeeker", "Seeker"), build: () => window.t("pets.bldShrine", "Shrine") },
 ];
 const GEAR_KIND = [
-  { icon: "🗡", name: () => window.t("pets.slotTool", "Tool") },
-  { icon: "🛡", name: () => window.t("pets.slotBarding", "Barding") },
-  { icon: "📿", name: () => window.t("pets.slotCharm", "Charm") },
-  { icon: "💎", name: () => window.t("pets.slotRelic", "Relic") },
+  { ic: "sword", name: () => window.t("pets.slotTool", "Tool") },
+  { ic: "shield", name: () => window.t("pets.slotBarding", "Barding") },
+  { ic: "heart", name: () => window.t("pets.slotCharm", "Charm") },
+  { ic: "gem", name: () => window.t("pets.slotRelic", "Relic") },
 ];
 let BASES = {}, ITEMS = {}, RESOURCES = [0, 0, 0, 0, 0], GEARED = {};   // GEARED: pid -> [iid per slot]
 
@@ -898,7 +903,7 @@ function fuseItems(targetId, foodId) {
   const nt = t.rarity + 1;
   if (RESOURCES[1] < nt * FUSE_TIMBER || RESOURCES[2] < nt * FUSE_STONE
       || RESOURCES[3] < nt * FUSE_ORE || RESOURCES[4] < nt * FUSE_ESSENCE)
-    return alertBar(window.t("pets.needFuse", "Fusing costs {t} 🪵, {s} 🪨, {o} ⛏, {e} ✨ and {f} NADO.",
+    return alertBar(window.t("pets.needFuse", "Fusing costs {t} <i data-ic=\"log\"></i>, {s} <i data-ic=\"rock\"></i>, {o} <i data-ic=\"pick\"></i>, {e} <i data-ic=\"spark\"></i> and {f} NADO.",
       { t: nt * FUSE_TIMBER, s: nt * FUSE_STONE, o: nt * FUSE_ORE, e: nt * FUSE_ESSENCE, f: rawToNado(FUSE_FEE) }));
   if (!canPay(dapp, FUSE_FEE, window.t("pets.thisFuse", "This fusion"))) return;
   dapp.call("fuse", [Number(targetId), Number(foodId)], FUSE_FEE,
@@ -919,11 +924,11 @@ function rerollItem(iid) {
   const it = ITEMS[iid];
   if (!it || dapp.busy("reroll", "iid", iid)) return notify(confirmingLabel());
   // a STALE pin (its beacon may already be pruned) is re-pinned by a fresh, fully paid reroll below
-  if (it.pin && !pinStale(it.pin)) return pinReady(it.pin) ? resolveReroll(iid) : notify(window.t("pets.rerollPendingN", "🎲 Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }));
+  if (it.pin && !pinStale(it.pin)) return pinReady(it.pin) ? resolveReroll(iid) : notify(window.t("pets.rerollPendingN", "Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }));
   const cost = it.rarity * REROLL_ESSENCE;
   const mt = it.rarity * REROLL_TIMBER, ms = it.rarity * REROLL_STONE, mo = it.rarity * REROLL_ORE;
   if (RESOURCES[4] < cost || RESOURCES[1] < mt || RESOURCES[2] < ms || RESOURCES[3] < mo)
-    return alertBar(window.t("pets.needReroll2", "Rerolling this costs {e} ✨, {t} 🪵, {s} 🪨, {o} ⛏ and {f} NADO.",
+    return alertBar(window.t("pets.needReroll2", "Rerolling this costs {e} <i data-ic=\"spark\"></i>, {t} <i data-ic=\"log\"></i>, {s} <i data-ic=\"rock\"></i>, {o} <i data-ic=\"pick\"></i> and {f} NADO.",
       { e: cost, t: mt, s: ms, o: mo, f: rawToNado(REROLL_FEE) }));
   if (!canPay(dapp, REROLL_FEE, window.t("pets.thisReroll", "This re-roll"))) return;
   dapp.call("reroll", [Number(iid)], REROLL_FEE,
@@ -1170,7 +1175,7 @@ function statRow(p, i, busy) {
   return `<div class="statrow"><span title="${G.STAT_ROLES[i]}">${G.STAT_ICONS[i]}</span><span title="In battle: ${G.STAT_ROLES[i]}">${G.STAT_NAMES[i]}</span>
     <span class="sv">${val}${bonus ? ` <span class="up" title="+${bonus} from training${i === 9 ? " — battle bonus only; the food bill stays at the hatched appetite" : ""}">+${bonus}</span>` : ""}</span>
     ${bar}
-    ${canTrain ? `<button class="mini train" data-train="${i}" title="Train ${G.STAT_NAMES[i]} — 0.5 NADO, ${chance.toFixed(0)}% chance to gain +1">🏋 Train · ${chance.toFixed(0)}%</button>` : `<span class="small dim" title="${busy && !p.th ? "training session confirming on-chain…" : "train success chance"}">${busy && !p.th ? "⏳" : chance.toFixed(0) + "%"}</span>`}
+    ${canTrain ? `<button class="mini train" data-train="${i}" title="Train ${G.STAT_NAMES[i]} — 0.5 NADO, ${chance.toFixed(0)}% chance to gain +1">${icon("up", 12)} Train · ${chance.toFixed(0)}%</button>` : `<span class="small dim" title="${busy && !p.th ? "training session confirming on-chain…" : "train success chance"}">${busy && !p.th ? icon("hourglass", 12) : chance.toFixed(0) + "%"}</span>`}
   </div>`;
 }
 function renderActive() {
@@ -1196,13 +1201,13 @@ function renderActive() {
     $("activePet").className = "card " + moodOf(p);
     $("petStage").innerHTML = petArt(p);
   }
-  $("petName").textContent = p.label + (p.dead ? " ✝" : "");
+  $("petName").textContent = p.label + (p.dead ? " †" : "");
   const coat = p.gene && an ? G.coatOf(p.gene, an, p.rolls) : null;
   $("petSpecies").innerHTML = p.hatched
-    ? an.e + " " + esc(CN(coat)) + " " + esc(AN(an)) + (coat.shiny ? ' <span style="color:#ffd35a">' + window.t("pets.shiny", "✦ shiny") + '</span>' : "") + ' · <span class="dim">' + window.t("pets.oneOfN", "1 of {n} animals", { n: G.ANIMALS.length }) + '</span>' + (p.nm ? ' · <span class="dim">#' + p.id + "</span>" : "")
+    ? petMini(p, 18) + " " + esc(CN(coat)) + " " + esc(AN(an)) + (coat.shiny ? ' <span style="color:#ffd35a">' + icon("star", 12) + " " + window.t("pets.shiny", "shiny") + '</span>' : "") + ' · <span class="dim">' + window.t("pets.oneOfN", "1 of {n} animals", { n: G.ANIMALS.length }) + '</span>' + (p.nm ? ' · <span class="dim">#' + p.id + "</span>" : "")
     : window.t("pets.unhatchedEgg", "Unhatched egg");
   $("petOwner").innerHTML = esc(disp(p.owner)) + (p.mine ? ' <span class="b ok">' + window.t("pets.yours", "yours") + '</span>' : "");
-  $("petLp").textContent = p.hatched ? "Lv " + p.level + " · ⚡ " + p.pw + " · " + recordOf(p) : "—";
+  $("petLp").innerHTML = p.hatched ? "Lv " + p.level + " · " + icon("bolt", 12) + " " + p.pw + " · " + esc(recordOf(p)) : "—";
   $("petUpkeep").textContent = p.hatched ? window.t("pets.upkeepLine", "{ap} (locked at hatch) · {perday} NADO/day", { ap: p.ap, perday: rawToNado(G.feedCost(BLOCKS_PER_DAY, p.ap)) }) : window.t("pets.decidedAtHatch", "decided at hatch");
   if ($("petInvested")) $("petInvested").textContent = p.hatched || p.tf ? rawToNado(p.tf) + " NADO" : "—";
   renderTradeAndGear(p);
@@ -1211,7 +1216,7 @@ function renderActive() {
   const lb = lifeBlocks(p), pct = lb == null ? 0 : Math.max(0, Math.min(100, 100 * lb / G.BELLY_CAP));
   $("lifeBar").className = "bar" + (p.dead ? " crit" : lb < BLOCKS_PER_DAY / 2 ? " crit" : lb < 3 * BLOCKS_PER_DAY ? " low" : "");
   $("lifeBar").firstElementChild.style.width = pct + "%";
-  $("lifeLabel").textContent = p.dead ? window.t("pets.starvedFallen", "☠ starved / fallen") : lifeText(p) + (lb != null && lb < 3 * BLOCKS_PER_DAY && !p.dead ? window.t("pets.feedSoon", " — FEED SOON") : "");
+  $("lifeLabel").textContent = p.dead ? window.t("pets.starvedFallen", "starved / fallen") : lifeText(p) + (lb != null && lb < 3 * BLOCKS_PER_DAY && !p.dead ? window.t("pets.feedSoon", " — FEED SOON") : "");
   // exhaustion (post-battle rest): recovery bar counts UP to ready
   if (p.resting) {
     $("restLabel").textContent = dhm(p.restBlocks);
@@ -1237,13 +1242,13 @@ function renderActive() {
   }
   if (p.mine && !p.dead && incoming.length) {
     incoming.sort((a, b) => b.value - a.value);
-    $("offersInList").innerHTML = incoming.map((o) => '<div class="btl">💬 <b>' + rawToNado(o.value) + " NADO</b> from " + esc(disp(o.buyer))
+    $("offersInList").innerHTML = incoming.map((o) => '<div class="btl">' + icon("chat", 12) + ' <b>' + rawToNado(o.value) + " NADO</b> from " + esc(disp(o.buyer))
       + ' <div class="act"><button class="mini primary" data-acceptoffer="' + o.id + '">' + window.t("pets.acceptSell", "Accept &amp; sell") + '</button></div></div>').join("");
     $("offersInList").querySelectorAll("[data-acceptoffer]").forEach((b) => b.onclick = () => acceptOffer(b.dataset.acceptoffer, p.label));
   }
   if (p.price && !p.mine && !p.dead) {
     const busyBuy = dapp.busy("buy", "pid", p.id);
-    $("btnBuy").textContent = busyBuy ? window.t("pets.buyingConfirm", "⏳ Buying — confirming on-chain…") : window.t("pets.buyBtn", "🛒 Buy {label} · {price} NADO", { label: p.label, price: rawToNado(p.price) });
+    $("btnBuy").textContent = busyBuy ? window.t("pets.buyingConfirm", "Buying — confirming on-chain…") : window.t("pets.buyBtn", "Buy {label} · {price} NADO", { label: p.label, price: rawToNado(p.price) });
     $("btnBuy").disabled = busyBuy;
   }
   if (p.mine && !p.dead) {
@@ -1259,14 +1264,14 @@ function renderActive() {
     $("btnCombine").classList.toggle("hidden", !dups.length && !cb);
     $("mergeHint").classList.toggle("hidden", !dups.length);
     $("btnCombine").disabled = cb || dapp.inflight;
-    $("btnCombine").textContent = cb ? window.t("pets.combiningConfirm", "⏳ Combining — confirming on-chain…")
+    $("btnCombine").textContent = cb ? window.t("pets.combiningConfirm", "Combining — confirming on-chain…")
       : window.t("pets.combineN", "⊕ Combine a duplicate → +1 random stat · {n} spare", { n: dups.length });
     if (dups.length) $("mergeHint").innerHTML = window.t("pets.mergeHintDup", "You own <b>{n}</b> spare <b>{sp}</b> — combine one in for a permanent <b>+1 to a random stat</b>. The spare is consumed (a dead one is spent first).", { n: dups.length, sp: esc(AN(p.animal)) });
     const rb = dapp.busy("release", "pid", p.id);
     $("btnRelease").disabled = rb || dapp.inflight || !rested;
-    $("btnRelease").textContent = rb ? window.t("pets.releasingConfirm", "⏳ Releasing — confirming on-chain…")
-      : (!rested ? window.t("pets.releaseResting", "🕊 Release — resting until the battle cooldown ends")
-                 : window.t("pets.release", "🕊 Release into the wild — free your roster"));
+    $("btnRelease").textContent = rb ? window.t("pets.releasingConfirm", "Releasing — confirming on-chain…")
+      : (!rested ? window.t("pets.releaseResting", "Release — resting until the battle cooldown ends")
+                 : window.t("pets.release", "Release into the wild — free your roster"));
   }
   if (!p.hatched && !p.dead) {
     // busy() is click-instant AND mempool-covering now (SDK click-time pending registry): true from the
@@ -1274,11 +1279,11 @@ function renderActive() {
     const _hatchBusy = dapp.busy("hatch", "pid", p.id);
     $("btnHatch").disabled = !p.hatchReady || _hatchBusy;
     $("btnHatch").classList.toggle("pulse", p.hatchReady && !_hatchBusy);
-    $("btnHatch").textContent = _hatchBusy ? window.t("pets.hatchingConfirm", "⏳ Hatching — confirming on-chain…") : window.t("pets.hatchEgg", "🐣 Hatch the egg");
+    $("btnHatch").textContent = _hatchBusy ? window.t("pets.hatchingConfirm", "Hatching — confirming on-chain…") : window.t("pets.hatchEgg", "Hatch the egg");
     $("hatchHint").textContent = p.hatchReady ? window.t("pets.hatchReadyHint", "Anyone may hatch it; the animal was already decided by blocks {a}–{b}.", { a: p.bh, b: p.bh + 1 })
       : window.t("pets.hatchWaitHint", "Hatchable once blocks {a}–{b} are finalized", { a: p.bh, b: p.bh + 1 }) + (dapp.cursor ? window.t("pets.hatchWaitNow", " (now at {cur}, ~{time} + finality)", { cur: dapp.cursor, time: blocksToTime(Math.max(0, p.bh + 1 - dapp.cursor)) }) : "") + ".";
     $("btnRebirth").classList.toggle("hidden", !(p.stale && p.mine));
-    $("btnRebirth").textContent = window.t("pets.rerollEggFee", "♻ Re-roll the egg · {fee} NADO (its gene block was pruned)", { fee: rawToNado(G.REBIRTH_FEE) });
+    $("btnRebirth").textContent = window.t("pets.rerollEggFee", "Re-roll the egg · {fee} NADO (its gene block was pruned)", { fee: rawToNado(G.REBIRTH_FEE) });
   }
   if (p.hatched && !p.dead) {
     $("feed1d").textContent = window.t("pets.feed1d", "+7 days · {cost} N", { cost: rawToNado(G.feedCost(7 * BLOCKS_PER_DAY, p.ap)) });
@@ -1302,13 +1307,13 @@ function renderActive() {
       // immediate, in-place answer (the old p.th-only gate left this window silent: the exact "I click and
       // nothing happens" report). The stamp self-expires (trainBusy) so a lost tx re-opens the buttons.
       tp.classList.remove("hidden");
-      tp.innerHTML = window.t("pets.trainingStat", "🏋 Training <b>{stat}</b>… ", { stat: local.trainStat || "" })
+      tp.innerHTML = window.t("pets.trainingStat", "Training <b>{stat}</b>… ", { stat: local.trainStat || "" })
         + '<span class="waitpulse">' + window.t("pets.trainBooking", "session confirming on-chain…") + "</span>";
     } else if (p.th) {
       const ready = dapp.cursor != null && dapp.cursor >= p.th + 1 && dapp.bh(p.th) && dapp.bh(p.th + 1);
       const i = p.ti - 1;
       tp.classList.remove("hidden");
-      tp.innerHTML = window.t("pets.trainingStat", "🏋 Training <b>{stat}</b>… ", { stat: G.STAT_NAMES[i] }) + (ready
+      tp.innerHTML = window.t("pets.trainingStat", "Training <b>{stat}</b>… ", { stat: G.STAT_NAMES[i] }) + (ready
         ? '<button class="mini primary" id="btnTrainRes">' + window.t("pets.revealResult", "Reveal the result") + '</button>'
         : '<span class="waitpulse">' + window.t("pets.resultLocking", "result locking in blocks {a}–{b} (~{time} + finality)…", { a: p.th, b: p.th + 1, time: blocksToTime(Math.max(0, p.th + 1 - (dapp.cursor || p.th))) }) + '</span>');
       if (ready) $("btnTrainRes").onclick = () => trainResolve(p.id);
@@ -1316,7 +1321,7 @@ function renderActive() {
       tp.classList.add("hidden");
       if (local.trainPending === 2 && p.tr) {     // its resolve just landed — announce it once
         const ok = p.tr === 1;
-        alertBar(ok ? window.t("pets.trainWin", "🎉 Training paid off — {label} got +1 {stat}!", { label: p.label, stat: local.trainStat || window.t("pets.aStat", "to a stat") }) : window.t("pets.trainFail", "Training didn't stick this time — the fee is spent, try again."));
+        alertBar(ok ? window.t("pets.trainWin", "Training paid off — {label} got +1 {stat}!", { label: p.label, stat: local.trainStat || window.t("pets.aStat", "to a stat") }) : window.t("pets.trainFail", "Training didn't stick this time — the fee is spent, try again."));
         const l = L(); delete l[p.id].trainPending; delete l[p.id].trainStat; Lsave(l);
       }
     }
@@ -1326,10 +1331,10 @@ function renderActive() {
   if (p.hatched && !p.dead && !p.mine && dapp.me) {
     const mine = myPets().filter((x) => x.hatched && !x.dead);
     $("myPetSel").innerHTML = mine.length
-      ? mine.map((x) => `<option value="${x.id}"${x.resting ? " disabled" : ""}>${esc(x.label)} · ⚡${x.pw}${x.resting ? " · 💤 " + window.t("pets.restingLc", "resting") : ""}</option>`).join("")
+      ? mine.map((x) => `<option value="${x.id}"${x.resting ? " disabled" : ""}>${esc(x.label)} · ${esc(window.t("pets.cardPower", "POWER {pw}", { pw: x.pw }))}${x.resting ? " · " + window.t("pets.restingLc", "resting") : ""}</option>`).join("")
       : '<option value="">' + window.t("pets.noLivingPet", "no living pet — adopt below") + '</option>';
     $("btnChallenge").disabled = p.resting;
-    $("btnChallenge").textContent = p.resting ? window.t("pets.restingReady", "💤 Resting · ready in {time}", { time: dhm(p.restBlocks) }) : window.t("pets.challenge", "⚔ Challenge");
+    $("btnChallenge").textContent = p.resting ? window.t("pets.restingReady", "Resting · ready in {time}", { time: dhm(p.restBlocks) }) : window.t("pets.challenge", "Challenge");
   }
   if (p.mine && !p.dead) {
     const named = !!p.nm;
@@ -1342,11 +1347,11 @@ function renderActive() {
 }
 function petCard(p, sel) {
   const cls = "pcard" + (p.dead ? " dead" : "") + (!p.hatched ? " egg" : "") + (sel ? " sel" : "") + " " + moodOf(p);
-  const flags = (p.resting ? " 💤" : "") + (!p.dead && moodOf(p) === "hungry" ? " 🍖" : "") + (!p.dead && moodOf(p) === "starving" ? ' <span class="warn">🍖!</span>' : "");
+  const flags = (p.resting ? " " + icon("hourglass", 12) : "") + (!p.dead && moodOf(p) === "hungry" ? " " + icon("meat", 12) : "") + (!p.dead && moodOf(p) === "starving" ? ' <span class="warn">' + icon("meat", 12) + "!</span>" : "");
   return `<div class="${cls}" data-pet="${p.id}">${petArt(p, "")}
-    <div class="pn">${p.hatched ? p.animal.e + " " : "🥚 "}${esc(p.label)}</div>
-    <div class="po">${p.hatched ? `<span style="color:${p.tier.color}">${p.tier.rarity}</span> · ⚡${p.pw}` : window.t("pets.incubatingShort", "incubating")}${p.dead ? " · ✝" : ""}${flags}</div>
-    <div class="po">${p.price && !p.dead ? `🏷 ${rawToNado(p.price)} NADO` : esc(disp(p.owner))}</div></div>`;
+    <div class="pn">${esc(p.label)}</div>
+    <div class="po">${p.hatched ? `<span style="color:${p.tier.color}">${p.tier.rarity}</span> · ${icon("bolt", 11)}${p.pw}` : window.t("pets.incubatingShort", "incubating")}${p.dead ? " · †" : ""}${flags}</div>
+    <div class="po">${p.price && !p.dead ? `${icon("coin", 12)} ${rawToNado(p.price)} NADO` : esc(disp(p.owner))}</div></div>`;
 }
 // grid view state: search + sort + how many are shown (pagination keeps 10k pets browsable)
 const VIEW = { g: { q: "", sort: "new", n: 24 }, m: { q: "", sort: "priceAsc", n: 24 }, me: { n: 24 } };
@@ -1381,7 +1386,7 @@ function renderGrids() {
   // are inherently few, so they always show.
   const mineShown = mine.slice(0, VIEW.me.n);
   $("myPetGrid").innerHTML = (mineShown.map((p) => petCard(p, String(active) === p.id)).join("")
-    + pendings.map((pid) => `<div class="pcard egg pending" data-pet="${pid}">${eggSvg("egg-idle", 0)}<div class="pn">🥚 #${String(pid).slice(-4)}</div><div class="po">${window.t("pets.confirming", "confirming ⏳")}</div></div>`).join(""))
+    + pendings.map((pid) => `<div class="pcard egg pending" data-pet="${pid}">${eggSvg("egg-idle", 0)}<div class="pn">#${String(pid).slice(-4)}</div><div class="po">${window.t("pets.confirming", "confirming")}</div></div>`).join(""))
     || '<span class="dim small">' + window.t("pets.noPetsYet", "No pets yet — adopt your first egg below.") + '</span>';
   const bmm = $("btnMoreMine");
   if (bmm) {
@@ -1393,7 +1398,7 @@ function renderGrids() {
   if (bha) {
     bha.classList.toggle("hidden", nReady === 0 && !running);
     bha.disabled = !!dapp.inflight || nReady === 0;
-    bha.textContent = running ? window.t("pets.hatchingAll", "🐣 Hatching all… ({n} left)", { n: nReady }) : window.t("pets.hatchAllN", "🐣 Hatch all ready eggs ({n})", { n: nReady });
+    bha.textContent = running ? window.t("pets.hatchingAll", "Hatching all… ({n} left)", { n: nReady }) : window.t("pets.hatchAllN", "Hatch all ready eggs ({n})", { n: nReady });
   }
   $("petCount").textContent = all.length ? "— " + all.length : "";
   grid($("gallery"), $("btnMoreGallery"),
@@ -1406,7 +1411,7 @@ function renderGrids() {
   // hall of fame
   const top = Object.values(PETS).filter((p) => p.hatched && !p.dead).sort((a, b) => b.pw - a.pw).slice(0, 10);
   $("fameList").innerHTML = top.length ? '<table class="score"><thead><tr><th>#</th><th>' + window.t("pets.thPet", "Pet") + '</th><th>' + window.t("pets.thAnimal", "Animal") + '</th><th>' + window.t("pets.thPower", "Power") + '</th><th>' + window.t("pets.thOwner", "Owner") + '</th></tr></thead><tbody>'
-    + top.map((p, i) => `<tr${p.mine ? ' class="me"' : ""}><td>${i + 1}</td><td>${p.animal.e} ${esc(p.label)}</td><td style="color:${p.tier.color}">${esc(AN(p.animal))}</td><td class="mono">⚡${p.pw} · Lv${p.level}</td><td>${esc(disp(p.owner))}</td></tr>`).join("") + "</tbody></table>"
+    + top.map((p, i) => `<tr${p.mine ? ' class="me"' : ""}><td>${i + 1}</td><td>${petMini(p, 18)} ${esc(p.label)}</td><td style="color:${p.tier.color}">${esc(AN(p.animal))}</td><td class="mono">${icon("bolt", 11)}${p.pw} · Lv${p.level}</td><td>${esc(disp(p.owner))}</td></tr>`).join("") + "</tbody></table>"
     : '<span class="dim small">' + window.t("pets.noLivingPets", "No living pets yet.") + '</span>';
 }
 function renderBattles() {
@@ -1425,21 +1430,21 @@ function renderBattles() {
     const stakeTxt = b.ws ? window.t("pets.stakeEach", "{price} NADO each", { price: rawToNado(b.ws) }) : window.t("pets.noStake", "no stake (still deadly)");
     if (b.wn === 1 && (involved || String(activeBattle) === b.id)) {
       const tired = pa.resting || pb.resting;   // accept would revert until both fighters are rested
-      rows.push(`<div class="btl"><span class="who">${esc(pa.label)}</span>${window.t("pets.challengesMid", " ⚔ challenges ")}<span class="who">${esc(pb.label)}</span> · ${stakeTxt}
-        <div class="act">${inc ? (tired ? `<span class="small dim">${window.t("pets.isResting", "💤 {label} is resting — acceptable in {time}", { label: esc((pa.resting ? pa : pb).label), time: dhm(Math.max(pa.restBlocks, pb.restBlocks)) })}</span>`
+      rows.push(`<div class="btl"><span class="who">${esc(pa.label)}</span>${window.t("pets.challengesMid", " challenges ")}<span class="who">${esc(pb.label)}</span> · ${stakeTxt}
+        <div class="act">${inc ? (tired ? `<span class="small dim">${window.t("pets.isResting", "{label} is resting — acceptable in {time}", { label: esc((pa.resting ? pa : pb).label), time: dhm(Math.max(pa.restBlocks, pb.restBlocks)) })}</span>`
           : `<button class="mini primary" data-acc="${b.id}">${window.t("pets.acceptBattle", "Accept the battle")}</button>`) : ""}
         ${out ? `<button class="mini ghost" data-cxl="${b.id}">${window.t("pets.withdraw", "Withdraw")}</button>` : ""}
         <button class="mini ghost" data-view="${b.id}">${window.t("pets.view", "View")}</button></div></div>`);
     } else if (b.wn === 2 && (involved || String(activeBattle) === b.id)) {
       const sealed = b.wm === 1 && !(b.wr1 && b.wr2)
-        ? " · " + window.t("pets.secretsN", "🔒 {n}/2 secrets revealed", { n: (b.wr1 ? 1 : 0) + (b.wr2 ? 1 : 0) }) : "";
-      rows.push(`<div class="btl">⚡ <span class="who">${esc(pa.label)}</span> ${window.t("pets.vsLc", "vs")} <span class="who">${esc(pb.label)}</span> ${window.t("pets.fighting", "— fighting!")} · ${stakeTxt}${sealed}
+        ? " · " + window.t("pets.secretsN", "{n}/2 secrets revealed", { n: (b.wr1 ? 1 : 0) + (b.wr2 ? 1 : 0) }) : "";
+      rows.push(`<div class="btl">${icon("bolt", 12)} <span class="who">${esc(pa.label)}</span> ${window.t("pets.vsLc", "vs")} <span class="who">${esc(pb.label)}</span> ${window.t("pets.fighting", "— fighting!")} · ${stakeTxt}${sealed}
         <div class="act"><button class="mini primary" data-view="${b.id}">${window.t("pets.watchBattle", "Watch the battle")}</button></div></div>`);
     } else if (b.wn === 3 && involved && rows.length < 14 && !b.ww && b.wm === 1) {
       rows.push(`<div class="btl">↩ <span class="who">${esc(pa.label)}</span> ${window.t("pets.vsLc", "vs")} <span class="who">${esc(pb.label)}</span> · ${window.t("pets.voidRow", "void — nobody revealed, stakes returned")}</div>`);
     } else if (b.wn === 3 && involved && rows.length < 14 && b.ww) {
       const w = PETS[b.ww];
-      rows.push(`<div class="btl">✓ <span class="who">${esc(w ? w.label : "#" + b.ww)}</span> ${window.t("pets.wonResult", "won {a} vs {b}", { a: esc(pa.label), b: esc(pb.label) })}${b.wd ? window.t("pets.diedSuffix", " · ☠ {d} died", { d: esc((PETS[b.wd] || {}).label || "#" + b.wd) }) : ""}
+      rows.push(`<div class="btl">✓ <span class="who">${esc(w ? w.label : "#" + b.ww)}</span> ${window.t("pets.wonResult", "won {a} vs {b}", { a: esc(pa.label), b: esc(pb.label) })}${b.wd ? window.t("pets.diedSuffix", " · {d} died", { d: esc((PETS[b.wd] || {}).label || "#" + b.wd) }) : ""}
         <div class="act"><button class="mini ghost" data-view="${b.id}">${window.t("pets.replay", "Replay")}</button></div></div>`);
     }
   }
@@ -1458,7 +1463,7 @@ function renderArena() {
     $("arenaR").innerHTML = pb.hatched ? petBody(pb, "pet-idle") : eggSvg("egg-idle", 0);
   }
   $("arenaLName").textContent = pa.label; $("arenaRName").textContent = pb.label;
-  $("arenaLPow").textContent = "⚡ " + pa.pw + " · " + recordOf(pa); $("arenaRPow").textContent = "⚡ " + pb.pw + " · " + recordOf(pb);
+  $("arenaLPow").innerHTML = icon("bolt", 12) + " " + pa.pw + " · " + esc(recordOf(pa)); $("arenaRPow").innerHTML = icon("bolt", 12) + " " + pb.pw + " · " + esc(recordOf(pb));
   const effA = effOf(pa), effB = effOf(pb), bid = Number(b.id);
   // wm == 1: the duel runs over HASH(s1 + s2 + bid) once BOTH secrets are revealed; a battle issued before the
   // commit-reveal upgrade (wm == 0) still runs over the block-hash pair bh(wh), bh(wh+1).
@@ -1488,7 +1493,7 @@ function renderArena() {
   if (b.wn === 1) { $("arenaVerdict").textContent = window.t("pets.awaitingConsent", "Awaiting consent…"); hint.textContent = window.t("pets.awaitConsentHint", "The challenged pet's owner must accept (matching the stake) before the chain schedules the fight."); }
   else if (cr && forfeit) {
     const winP = b.wr1 ? pa : pb, loseP = b.wr1 ? pb : pa;
-    $("arenaVerdict").innerHTML = window.t("pets.forfeitWin", "🏳 <b>{w}</b> wins by forfeit — <b>{l}</b>'s owner did not reveal in time.", { w: esc(winP.label), l: esc(loseP.label) });
+    $("arenaVerdict").innerHTML = window.t("pets.forfeitWin", "<b>{w}</b> wins by forfeit — <b>{l}</b>'s owner did not reveal in time.", { w: esc(winP.label), l: esc(loseP.label) });
     hint.textContent = b.wn === 3 ? window.t("pets.settledOnchain", "Settled on-chain.")
       : window.t("pets.forfeitHint", "Settling hands the pot and the silent side's pet to the side that revealed. Anyone may settle.");
   }
@@ -1498,11 +1503,11 @@ function renderArena() {
       : window.t("pets.voidHint", "Reclaiming returns each side's own stake; no pet changes hands. Anyone may send it.");
   }
   else if (cr && b.wn === 2 && !res) {
-    $("arenaVerdict").textContent = window.t("pets.sealedVerdict", "🔒 Sealed secrets — {n}/2 revealed", { n: nRev });
+    $("arenaVerdict").textContent = window.t("pets.sealedVerdict", "Sealed secrets — {n}/2 revealed", { n: nRev });
     hint.textContent = window.t("pets.sealedHint", "Each owner's browser reveals its secret automatically. {time} left to reveal — a side that has not revealed by then forfeits the battle (the side that revealed wins); if neither reveals, both stakes go back.", { time: blocksToTime(Math.max(0, b.wrd - (dapp.cursor || 0))) })
       + (mine ? "" : " " + window.t("pets.sealedNoSecret", "Your secret isn't in this browser — open this battle where you issued or accepted it."));
   }
-  else if (b.wn === 2 && !res) { $("arenaVerdict").textContent = window.t("pets.fightLocked", "⚡ Fight locked to blocks {a}–{b}", { a: b.wh, b: b.wh + 1 }); hint.textContent = window.t("pets.fightLockedHint", "Nobody can know the outcome until those blocks are finalized (~{time} + finality).", { time: blocksToTime(Math.max(0, b.wh + 1 - (dapp.cursor || b.wh))) }); }
+  else if (b.wn === 2 && !res) { $("arenaVerdict").textContent = window.t("pets.fightLocked", "Fight locked to blocks {a}–{b}", { a: b.wh, b: b.wh + 1 }); hint.textContent = window.t("pets.fightLockedHint", "Nobody can know the outcome until those blocks are finalized (~{time} + finality).", { time: blocksToTime(Math.max(0, b.wh + 1 - (dapp.cursor || b.wh))) }); }
   else if ((b.wn === 2 && res) || (b.wn === 3 && res)) {
     const aWins = b.wn === 3 ? b.ww === b.a : res.aWins;
     const died = b.wn === 3 ? b.wd : (res.dies ? (aWins ? b.b : b.a) : 0);
@@ -1525,7 +1530,7 @@ function playBattle(b, pa, pb, aWins, died, res) {
   const log = res && res.log ? res.log.filter((e) => e.dmg > 0 || e.hit) : null;
   const hp0max = res ? res.hpA : 100, hp1max = res ? res.hpB : 100;
   if (hpL) hpL.style.width = "100%"; if (hpR) hpR.style.width = "100%";
-  V.textContent = window.t("pets.fight", "⚔ FIGHT!"); if (LOG) LOG.textContent = "";
+  V.textContent = window.t("pets.fight", "FIGHT!"); if (LOG) LOG.textContent = "";
   let t = 300;
   const turns = log && log.length ? log.slice(0, 14) : [{ atk: aWins ? 0 : 1, dmg: 1, hit: 1 }];
   turns.forEach((e) => {
@@ -1535,7 +1540,7 @@ function playBattle(b, pa, pb, aWins, died, res) {
         if (hpL) hpL.style.width = Math.max(0, 100 * e.h0 / hp0max) + "%";
         if (hpR) hpR.style.width = Math.max(0, 100 * e.h1 / hp1max) + "%";
       }
-      if (LOG) LOG.textContent = (e.atk === 0 ? pa.label : pb.label) + (e.hit ? window.t(e.crit ? "pets.critsFor" : "pets.hitsFor", e.crit ? " CRITS 💥 for " : " hits for ") + e.dmg : window.t("pets.misses", " misses"));
+      if (LOG) LOG.textContent = (e.atk === 0 ? pa.label : pb.label) + (e.hit ? window.t(e.crit ? "pets.critsFor" : "pets.hitsFor", e.crit ? " CRITS for " : " hits for ") + e.dmg : window.t("pets.misses", " misses"));
     }, t);
     t += 560;
   });
@@ -1545,8 +1550,8 @@ function playBattle(b, pa, pb, aWins, died, res) {
     if (died) l.innerHTML = graveSvg(); else l.classList.add("faint");
     const wp2 = aWins ? pa : pb, lp = aWins ? pb : pa;
     if (LOG) LOG.textContent = "";
-    V.innerHTML = window.t("pets.wins", "🏆 <b>{w}</b> wins!", { w: esc(wp2.label) }) + (died
-      ? window.t("pets.fell", " ☠ <b>{l}</b> fell in battle.", { l: esc(lp.label) })
+    V.innerHTML = window.t("pets.wins", "<b>{w}</b> wins!", { w: esc(wp2.label) }) + (died
+      ? window.t("pets.fell", " <b>{l}</b> fell in battle.", { l: esc(lp.label) })
       : window.t("pets.claims", " <b>{w}</b>'s owner claims <b>{l}</b>.", { w: esc(wp2.label), l: esc(lp.label) }));
   }, t + 300);
 }
@@ -1566,14 +1571,14 @@ function maybePlayHatch(p) {
   setTimeout(() => {
     stage.innerHTML = petBody(p, "pet-idle pet-pop flash");
     for (let s = 0; s < 8; s++) {
-      const sp = document.createElement("span"); sp.className = "spark"; sp.textContent = ["✨", "⭐", "💫"][s % 3];
+      const sp = document.createElement("span"); sp.className = "spark"; sp.innerHTML = icon(s % 2 ? "star" : "spark", 18);
       sp.style.setProperty("--dx", (Math.cos(s * 0.785) * 70) + "px"); sp.style.setProperty("--dy", (Math.sin(s * 0.785) * 70 - 20) + "px");
       stage.style.position = "relative"; sp.style.left = "50%"; sp.style.top = "45%"; stage.appendChild(sp);
       setTimeout(() => sp.remove(), 1100);
     }
     const an = p.animal, coat = G.coatOf(p.gene, an, p.rolls);
-    alertBar(window.t("pets.hatchReveal", "🎉 It's a {rarity} — {coat} {emoji} {animal}{shiny}! One of {total} possible animals across six rarity tiers — its species, coat and 10 abilities are all written into its gene, locked forever. Name it, feed it, train it.",
-      { rarity: p.tier.rarity.toUpperCase(), coat: CN(coat), emoji: an.e, animal: AN(an), total: G.ANIMALS.length, shiny: coat.shiny ? window.t("pets.shinySuffix", " ✦ SHINY") : "" }), null, null, { tone: "ok" });
+    alertBar(window.t("pets.hatchReveal", "It's a {rarity} — {coat} {animal}{shiny}! One of {total} possible animals across six rarity tiers — its species, coat and 10 abilities are all written into its gene, locked forever. Name it, feed it, train it.",
+      { rarity: p.tier.rarity.toUpperCase(), coat: CN(coat), animal: AN(an), total: G.ANIMALS.length, shiny: coat.shiny ? window.t("pets.shinySuffix", " SHINY") : "" }), null, null, { tone: "ok" });
   }, t + 600);
   setTimeout(() => { hatchPlaying = false; render(); }, t + 2400);
 }
@@ -1587,7 +1592,7 @@ function renderTradeAndGear(p) {
   if (!p.hatched) return;
   const t = tradeOf(p), T = TRADES[t];
   const gearPts = (p.gear || []).reduce((a, b) => a + b, 0);
-  $("tradeLine").innerHTML = T.icon + " <b>" + esc(T.name()) + "</b> "
+  $("tradeLine").innerHTML = icon(T.ic, 14) + " <b>" + esc(T.name()) + "</b> "
     + '<span class="dim">' + window.t("pets.canWork", "can raise and work a {bld}", { bld: T.build() }) + "</span>"
     + (gearPts ? ' · <span class="under">' + window.t("pets.gearPts", "+{n} from gear", { n: gearPts }) + "</span>" : "");
   const worn = GEARED[p.id] || [];
@@ -1595,7 +1600,7 @@ function renderTradeAndGear(p) {
     const iid = worn[i], it = iid ? ITEMS[iid] : null;
     return '<div class="gslot' + (it ? " filled q" + it.rarity : "") + '" data-g="' + i + '"'
       + (iid ? ' data-i="' + iid + '"' : "") + ' title="' + esc(it ? itemTitle(it) : k.name()) + '">'
-      + (it ? k.icon : '<span style="opacity:.4">' + k.icon + "</span>")
+      + (it ? icon(k.ic, 20) : '<span style="opacity:.4">' + icon(k.ic, 20) + "</span>")
       + '<span class="lbl">' + esc(k.name()) + "</span></div>";
   }).join("");
   $("gearRow").querySelectorAll(".gslot").forEach((el) => el.onclick = () => {
@@ -1623,7 +1628,7 @@ function feedBarn() {
 function renderHomestead() {
   const store = $("resBar");
   if (store) store.innerHTML = RES.map((r, k) =>
-    '<div class="res" title="' + esc(r.name()) + '">' + r.icon + "<b>" + RESOURCES[k] + "</b></div>").join("");
+    '<div class="res" title="' + esc(r.name()) + '">' + icon(r.ic, 16) + "<b>" + RESOURCES[k] + "</b></div>").join("");
 
   const mine = Object.values(BASES).filter((b) => b.mine)
     .sort((a, b) => a.trade - b.trade || Number(a.id) - Number(b.id));
@@ -1646,22 +1651,22 @@ function renderHomestead() {
       let yieldLine;
       if (!b.staffed) yieldLine = '<span class="dim">' + window.t("pets.idleBase", "idle — nobody working") + "</span>";
       else if (b.capped) yieldLine = '<span style="color:var(--gold)">' + window.t("pets.baseFull",
-        "🧺 {n} {res} — full, collect to keep earning", { n: b.pending, res: RES[b.trade].name() }) + "</span>";
-      else yieldLine = window.t("pets.basePending", "🧺 {n} {res} ready · {rate}/1k blocks",
+        "{n} {res} — full, collect to keep earning", { n: b.pending, res: RES[b.trade].name() }) + "</span>";
+      else yieldLine = window.t("pets.basePending", "{n} {res} ready · {rate}/1k blocks",
         { n: b.pending, res: RES[b.trade].name(), rate: Math.floor(b.rate * 1000 / RATE_DIV) });
       // the find roll is two-phase: a collect pins a LATER epoch beacon, and the next collect after it reveals
-      const findLine = !b.pin ? window.t("pets.findNone", "🎲 Collect to start a find roll (a later beacon decides it)")
-        : pinReady(b.pin) ? window.t("pets.findReady", "🎲 A find roll is ready — collect to reveal it")
-        : window.t("pets.findPending", "🎲 Next find decided by the epoch {e} beacon (~{time})", { e: b.pin, time: pinWait(b.pin) });
+      const findLine = !b.pin ? window.t("pets.findNone", "Collect to start a find roll (a later beacon decides it)")
+        : pinReady(b.pin) ? window.t("pets.findReady", "A find roll is ready — collect to reveal it")
+        : window.t("pets.findPending", "Next find decided by the epoch {e} beacon (~{time})", { e: b.pin, time: pinWait(b.pin) });
       return '<div class="base" data-b="' + b.id + '">'
-        + '<div class="top"><span class="ttl">' + T.icon + " " + esc(T.build())
+        + '<div class="top"><span class="ttl">' + icon(T.ic, 16) + " " + esc(T.build())
         + ' <span class="dim small">' + window.t("pets.lvl", "lv{n}", { n: b.level }) + "</span></span>"
         + "<span class='small'>" + yieldLine + "</span></div>"
         + '<div class="rowb"><select class="bStaff" data-b="' + b.id + '">' + staffOpts + "</select>"
         + '<button class="ghost bColl" data-b="' + b.id + '">' + (busyC ? confirmingLabel() : window.t("pets.collect", "Collect")) + "</button>"
         + (b.level < MAX_LEVEL && bldOpts
             ? '<button class="ghost bUp" data-b="' + b.id + '" data-p="' + workers.filter((p) => tradeOf(p) === b.trade)[0].id + '">'
-              + (busyU ? confirmingLabel() : window.t("pets.upgradeTo", "⬆ lv{n} · {cost} NADO",
+              + (busyU ? confirmingLabel() : window.t("pets.upgradeTo", "lv{n} · {cost} NADO",
                   { n: b.level + 1, cost: rawToNado(BUILD_FEE * BigInt(b.level + 1)) })) + "</button>"
             : "")
         + "</div>"
@@ -1679,7 +1684,7 @@ function renderHomestead() {
   const tSel = $("buildTrade"), pSel = $("buildPet");
   const want = tSel.value === "" ? 0 : Number(tSel.value);
   const opts = TRADES.map((T, i) => '<option value="' + i + '"' + (i === want ? " selected" : "") + ">"
-    + T.icon + " " + esc(T.build()) + "</option>").join("");
+    + esc(T.build()) + "</option>").join("");
   if (tSel.innerHTML !== opts) tSel.innerHTML = opts;
   const able = workers.filter((p) => tradeOf(p) === want);
   pSel.innerHTML = able.map((p) => '<option value="' + p.id + '">' + esc(p.label) + " · "
@@ -1694,13 +1699,13 @@ function renderHomestead() {
   const due = Object.values(BASES).filter((b) => b.mine && b.pending > 0).length;
   $("btnCollectAll").disabled = !due || dapp.busy("collect");
   $("btnCollectAll").textContent = due
-    ? window.t("pets.collectAllN", "🧺 Collect everything ({n} ready)", { n: due })
-    : window.t("pets.collectAll", "🧺 Collect everything");
+    ? window.t("pets.collectAllN", "Collect everything ({n} ready)", { n: due })
+    : window.t("pets.collectAll", "Collect everything");
   const hungry = myPets().filter((p) => p.hatched && !p.dead && lifeBlocks(p) < G.BELLY_CAP / 2).length;
   $("btnFeedAll").disabled = !RESOURCES[0] || !hungry;
   $("btnFeedAll").textContent = RESOURCES[0]
-    ? window.t("pets.feedAllN", "🌾 Feed the barn ({n} hungry)", { n: hungry })
-    : window.t("pets.feedAllNone", "🌾 No fodder yet");
+    ? window.t("pets.feedAllN", "Feed the barn ({n} hungry)", { n: hungry })
+    : window.t("pets.feedAllNone", "No fodder yet");
 }
 
 // ---- BAG render (Diablo-style) ----------------------------------------------------------------------
@@ -1726,7 +1731,7 @@ function fuseRow(it) {
       '<option value="' + x.id + '">' + esc(itemTitle(x)) + " #" + x.id + "</option>").join("") + "</select>"
     + '<button class="ghost" id="btnFuse">' 
     + (dapp.busy("fuse", "iid", it.id) ? confirmingLabel()
-       : window.t("pets.fuseFor2", "⚗ Fuse → {r}", { r: RAR_NAME(nt) })) + "</button></div>";
+       : window.t("pets.fuseFor2", "Fuse → {r}", { r: RAR_NAME(nt) })) + "</button></div>";
 }
 
 function renderBag() {
@@ -1739,8 +1744,8 @@ function renderBag() {
     if (!it) { html += '<div class="slot empty"></div>'; continue; }
     const k = GEAR_KIND[it.kind] || GEAR_KIND[0];
     html += '<div class="slot q' + it.rarity + (bagSel === it.id ? " sel" : "") + '" data-i="' + it.id
-      + '" title="' + esc(itemTitle(it)) + '">' + k.icon
-      + (it.worn ? '<span class="wear">🔗</span>' : "") + "</div>";
+      + '" title="' + esc(itemTitle(it)) + '">' + icon(k.ic, 22)
+      + (it.worn ? '<span class="wear">' + icon("link", 11) + "</span>" : "") + "</div>";
   }
   grid.innerHTML = html;
   grid.querySelectorAll(".slot[data-i]").forEach((el) => el.onclick = () => {
@@ -1757,37 +1762,37 @@ function renderBag() {
   const worn = it.worn ? PETS[it.worn] : null;
   const wearers = myPets().filter((p) => p.hatched && !p.dead);
   det.innerHTML = '<div class="base"><div class="top"><span class="ttl">'
-    + (GEAR_KIND[it.kind] || GEAR_KIND[0]).icon + " " + esc(itemTitle(it))
+    + icon((GEAR_KIND[it.kind] || GEAR_KIND[0]).ic, 16) + " " + esc(itemTitle(it))
     + '</span><span class="rar r' + it.rarity + '">' + esc(RAR_NAME(it.rarity)) + "</span></div>"
     + '<div class="mt">' + it.affixes.map((a) =>
         '<div class="aff">+' + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?") + "</div>").join("")
     + "</div>"
     + (worn ? '<div class="small dim mt">' + window.t("pets.wornBy", "worn by {pet}", { pet: esc(worn.label) }) + "</div>" : "")
     + (it.pin ? '<div class="small mt" style="color:var(--gold)">' + (pinStale(it.pin)
-        ? window.t("pets.rerollExpired", "🎲 This re-roll waited too long and its beacon is expiring — re-roll again (full cost) to free the item.")
+        ? window.t("pets.rerollExpired", "This re-roll waited too long and its beacon is expiring — re-roll again (full cost) to free the item.")
         : pinReady(it.pin)
-        ? window.t("pets.rerollReady", "🎲 Its beacon is out — revealing the re-roll…")
-        : window.t("pets.rerollPendingN", "🎲 Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }))
+        ? window.t("pets.rerollReady", "Its beacon is out — revealing the re-roll…")
+        : window.t("pets.rerollPendingN", "Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }))
         + " " + window.t("pets.rerollPendingNote", "It can't be worn or fused until then.") + "</div>" : "")
     + '<div class="rowb">'
     + (it.pin && pinStale(it.pin)
         ? '<button class="ghost" id="btnReroll"' + (RESOURCES[4] >= it.rarity * REROLL_ESSENCE ? "" : " disabled") + ">"
           + (dapp.busy("reroll", "iid", it.id) ? confirmingLabel()
-             : window.t("pets.rerollAgain", "🎲 Re-roll again (the pending roll expired) · {n} ✨", { n: it.rarity * REROLL_ESSENCE })) + "</button>"
-          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "♻ Scrap")) + "</button>"
+             : window.t("pets.rerollAgain", "Re-roll again (the pending roll expired) · {n} <i data-ic=\"spark\"></i>", { n: it.rarity * REROLL_ESSENCE })) + "</button>"
+          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "Scrap")) + "</button>"
         : it.pin
         ? '<button class="ghost" id="btnReroll"' + (pinReady(it.pin) ? "" : " disabled") + ">"
-          + (dapp.busy("rerollres", "iid", it.id) ? confirmingLabel() : window.t("pets.rerollReveal", "🎲 Reveal the re-roll")) + "</button>"
-          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "♻ Scrap")) + "</button>"
+          + (dapp.busy("rerollres", "iid", it.id) ? confirmingLabel() : window.t("pets.rerollReveal", "Reveal the re-roll")) + "</button>"
+          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "Scrap")) + "</button>"
         : it.worn
         ? '<button class="ghost" id="btnUnequip">' + (dapp.busy("unequip", "iid", it.id) ? confirmingLabel() : window.t("pets.unequip", "Take off")) + "</button>"
         : '<select id="equipTo">' + wearers.map((p) => '<option value="' + p.id + '">' + esc(p.label) + "</option>").join("") + "</select>"
           + '<button class="primary" id="btnEquip"' + (wearers.length ? "" : " disabled") + ">"
           + (dapp.busy("equip", "iid", it.id) ? confirmingLabel() : window.t("pets.equip", "Equip")) + "</button>"
-          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "♻ Scrap")) + "</button>"
+          + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "Scrap")) + "</button>"
           + '<button class="ghost" id="btnReroll"' + (RESOURCES[4] >= it.rarity * REROLL_ESSENCE ? "" : " disabled") + ">"
           + (dapp.busy("reroll", "iid", it.id) ? confirmingLabel()
-             : window.t("pets.rerollFor", "🎲 Re-roll · {n} ✨", { n: it.rarity * REROLL_ESSENCE })) + "</button>")
+             : window.t("pets.rerollFor", "Re-roll · {n} <i data-ic=\"spark\"></i>", { n: it.rarity * REROLL_ESSENCE })) + "</button>")
     + "</div>"
     + fuseRow(it)
     + "</div>";
@@ -1806,9 +1811,9 @@ function render() {
   let mintLeft = 0; try { mintLeft = parseInt(localStorage.getItem("nado_pets_mintq") || "0", 10) || 0; } catch (e) {}
   const qty = Math.max(1, Math.min(20, parseInt(($("mintQty") || {}).value, 10) || 1));
   $("btnMint").disabled = dapp.busy("mint") || mintLeft > 0;
-  $("btnMint").textContent = mintLeft > 0 ? window.t("pets.adoptingN", "⏳ Adopting… ({n} left)", { n: mintLeft }) : dapp.busy("mint") ? window.t("pets.eggConfirming", "⏳ Egg confirming on-chain…")
-    : qty > 1 ? window.t("pets.adoptManyBtn", "🥚 Adopt {n} eggs · burn {n} NADO", { n: qty }) : window.t("pets.adoptOneBtn", "🥚 Adopt an egg · burn 1 NADO");
-  if ($("burnTally")) $("burnTally").textContent = BURNED > 0n ? window.t("pets.burnTally", "🔥 {amt} NADO burned by pets so far — adoption, food and training all destroy supply.", { amt: rawToNado(BURNED) }) : "";
+  $("btnMint").textContent = mintLeft > 0 ? window.t("pets.adoptingN", "Adopting… ({n} left)", { n: mintLeft }) : dapp.busy("mint") ? window.t("pets.eggConfirming", "Egg confirming on-chain…")
+    : qty > 1 ? window.t("pets.adoptManyBtn", "Adopt {n} eggs · burn {n} NADO", { n: qty }) : window.t("pets.adoptOneBtn", "Adopt an egg · burn 1 NADO");
+  if ($("burnTally")) $("burnTally").textContent = BURNED > 0n ? window.t("pets.burnTally", "{amt} NADO burned by pets so far — adoption, food and training all destroy supply.", { amt: rawToNado(BURNED) }) : "";
   renderActive(); renderGrids(); renderBattles(); renderArena();
 }
 

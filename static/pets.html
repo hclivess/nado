@@ -100,7 +100,7 @@
   .aura.rare svg{filter:drop-shadow(0 0 7px rgba(200,107,250,.75))}
   .aura.legend svg{filter:drop-shadow(0 0 10px rgba(0,201,167,.85)) drop-shadow(0 0 20px rgba(0,201,167,.4));animation:legendpulse 2.6s ease-in-out infinite}
   @keyframes legendpulse{0%,100%{filter:drop-shadow(0 0 8px rgba(0,201,167,.7)) drop-shadow(0 0 16px rgba(0,201,167,.3))}50%{filter:drop-shadow(0 0 14px rgba(0,201,167,1)) drop-shadow(0 0 28px rgba(0,201,167,.55))}}
-  .aura.shiny::after{content:"✦";position:absolute;top:2px;right:4px;font-size:13px;color:#ffe08a;text-shadow:0 0 6px #ffd35a;animation:twinkle 1.6s ease-in-out infinite}
+  .aura.shiny::after{content:"";position:absolute;top:4px;right:6px;width:13px;height:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z' fill='%23ffe08a'/%3E%3C/svg%3E") center/contain no-repeat;text-shadow:0 0 6px #ffd35a;animation:twinkle 1.6s ease-in-out infinite}
   @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.85) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
   .aura.shiny svg{animation:shimmer 2.4s linear infinite}
   @keyframes shimmer{0%,100%{filter:saturate(1) brightness(1)}50%{filter:saturate(1.5) brightness(1.18)}}
@@ -205,8 +205,8 @@
   .hungry #petStage::after,.starving #petStage::after{position:absolute;top:4px;right:14%;font-size:19px;
     background:var(--elev2);border:1px solid var(--border);border-radius:12px 12px 12px 3px;padding:5px 9px;
     animation:bubfloat 2.6s ease-in-out infinite}
-  .hungry #petStage::after{content:"🍖?"}
-  .starving #petStage::after{content:"🍖‼";border-color:var(--danger);box-shadow:0 0 12px rgba(248,81,73,.35);animation-duration:1.2s}
+  .hungry #petStage::after{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='%23f2a03b' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M15.6 3.4a5 5 0 0 1 0 7.1l-3.2 3.2a5 5 0 0 1-7.1-7.1l3.2-3.2a5 5 0 0 1 7.1 0zM12.4 13.7l4.2 4.2'/%3E%3Ccircle cx='17.8' cy='19.1' r='1.9'/%3E%3Ccircle cx='19.1' cy='17.8' r='1.9'/%3E%3C/svg%3E") "?"}   /* drawn, not an emoji (#233) */
+  .starving #petStage::after{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='%23f2a03b' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M15.6 3.4a5 5 0 0 1 0 7.1l-3.2 3.2a5 5 0 0 1-7.1-7.1l3.2-3.2a5 5 0 0 1 7.1 0zM12.4 13.7l4.2 4.2'/%3E%3Ccircle cx='17.8' cy='19.1' r='1.9'/%3E%3Ccircle cx='19.1' cy='17.8' r='1.9'/%3E%3C/svg%3E") "!!";border-color:var(--danger);box-shadow:0 0 12px rgba(248,81,73,.35);animation-duration:1.2s}
   @keyframes bubfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   .pcard.hungry svg{filter:saturate(.72)}
   .pcard.starving svg{filter:saturate(.4) brightness(.85)}
@@ -324,9 +324,9 @@
   <header><span class="logo"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
     <ellipse cx="24" cy="26" rx="14" ry="17" fill="#f5e9d0" stroke="#c8a96a" stroke-width="2"/>
     <circle cx="19" cy="20" r="2.2" fill="#c8a96a"/><circle cx="29" cy="30" r="2.8" fill="#c8a96a"/><circle cx="25" cy="13" r="1.8" fill="#c8a96a"/></svg></span>
-    <h1>NADO <span class="a">Pets</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="pets.allApps">🎮 All apps</a></header>
+    <h1>NADO <span class="a">Pets</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="pets.allApps">All apps</a></header>
   <p class="sub" data-i18n-html="pets.sub">Digital pets that <b>live on the chain</b> — true NFTs you own, name, feed, train, battle and trade. Adopt an egg for <b>1 NADO</b>; a <b>future block hash</b> nobody can predict decides which of <b>1000+ hand-drawn animals</b> hatches — dogs, cats, turtles, fish, bugs, octopuses, dragons… across <b>six rarity tiers</b> from Common to Omega (Dragon, Phoenix, Kraken, Unicorn…), with 10 stats locked at hatch. Pets eat real NADO to stay alive — <b>stop feeding and they die</b> (a full belly lasts 30 days). Train them (rarer = easier), then challenge other pets to <b>turn-based duels</b> for stakes where <b>every stat fights</b> — the winner takes the pot and <b>claims the losing pet</b>, though the loser has a small <b>10% chance to die</b>; both fighters are <b>exhausted for 6 hours</b> after. Sell and buy pets on the built-in <b>marketplace</b>. Everything — genes, species, coats, meals, training rolls, fights, sales — is decided and recorded on-chain.</p>
-  <p class="sub" data-i18n-html="pets.subWork" style="margin-top:-8px">🏡 <b>New — Homestead:</b> every species is born to a <b>trade</b>. Raise a building of that trade, staff it with a matching pet, and it works while you are away: <b>farmed fodder feeds your barn for free</b>, materials build the base, and working pets dig up <b>gear</b> whose random stat rolls scale with the finder's rarity — equipping it makes that pet measurably stronger in the arena.</p>
+  <p class="sub" data-i18n-html="pets.subWork" style="margin-top:-8px"><b>New — Homestead:</b> every species is born to a <b>trade</b>. Raise a building of that trade, staff it with a matching pet, and it works while you are away: <b>farmed fodder feeds your barn for free</b>, materials build the base, and working pets dig up <b>gear</b> whose random stat rolls scale with the finder's rarity — equipping it makes that pet measurably stronger in the arena.</p>
 
   <div id="status"></div>
 
@@ -334,7 +334,7 @@
   <div class="card" id="walletcard">
     <h2 data-i18n="pets.wallet">Wallet</h2>
     <div class="kv"><span class="k" data-i18n="pets.signedInAs">Signed in as</span><span class="addr" id="who">not signed in</span></div>
-    <div class="kv"><span class="k" data-i18n="pets.tokensPlayable">🪙 Tokens (playable)</span><span class="mono" id="bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="pets.tokensPlayable">Tokens (playable)</span><span class="mono" id="bal">—</span></div>
     <div class="kv"><span class="k" data-i18n="pets.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="pets.signIn">Sign in with NADO wallet</button></div>
     <p class="small dim mt" data-i18n="pets.keyNote">Your key never touches this page — signing happens in your wallet at get.nadochain.com, then you bounce back.</p>
@@ -342,7 +342,7 @@
 
   <!-- BANKROLL -->
   <div class="card hidden" id="bankroll">
-    <h2 data-i18n="pets.tokensBuyCash">🪙 Tokens — buy in / cash out</h2>
+    <h2 data-i18n="pets.tokensBuyCash">Tokens — buy in / cash out</h2>
     <label data-i18n="pets.amountNado">Amount (NADO)</label>
     <div class="row">
       <input id="bankAmt" value="10" placeholder="e.g. 10" data-i18n-ph="pets.egAmt" inputmode="decimal" autocomplete="off">
@@ -363,7 +363,7 @@
       <div class="bar" id="lifeBar"><i style="width:0%"></i></div>
     </div>
     <div class="mt hidden" id="restWrap">
-      <label data-i18n="pets.exhaustedReady">💤 Exhausted after battle — ready to fight again in <b id="restLabel"></b></label>
+      <label data-i18n="pets.exhaustedReady">Exhausted after battle — ready to fight again in <b id="restLabel"></b></label>
       <div class="bar rest" id="restBar"><i style="width:0%"></i></div>
     </div>
     <div class="kv mt"><span class="k" data-i18n="pets.owner">Owner</span><span id="petOwner"></span></div>
@@ -374,9 +374,9 @@
 
     <!-- hatch -->
     <div class="mt hidden" id="hatchRow">
-      <button class="primary" id="btnHatch" style="width:100%" data-i18n="pets.hatchEgg">🐣 Hatch the egg</button>
+      <button class="primary" id="btnHatch" style="width:100%" data-i18n="pets.hatchEgg">Hatch the egg</button>
       <p class="small dim mt" id="hatchHint"></p>
-      <button class="ghost hidden mt" id="btnRebirth">♻ Re-roll the egg · 0.1 NADO (its gene block was pruned)</button>
+      <button class="ghost hidden mt" id="btnRebirth">Re-roll the egg · 0.1 NADO (its gene block was pruned)</button>
     </div>
 
     <!-- feed -->
@@ -384,7 +384,7 @@
       <label data-i18n="pets.feedLabel">Feed (NADO from your exec balance)</label>
       <div class="row">
         <input id="feedAmt" placeholder="amount (NADO)" data-i18n-ph="pets.amountNadoPh" inputmode="decimal" autocomplete="off">
-        <button class="primary" id="btnFeed" data-i18n="pets.feed">🍖 Feed</button>
+        <button class="primary" id="btnFeed" data-i18n="pets.feed">Feed</button>
       </div>
       <div class="presets">
         <button class="mini ghost" id="feed1d"></button>
@@ -403,7 +403,7 @@
     </div>
 
     <div class="mt hidden" id="statsWrap">
-      <h2 data-i18n="pets.abilities">Abilities <span class="dim" style="text-transform:none;letter-spacing:0" data-i18n="pets.abilitiesHint">— tap 🏋 Train on a stat to improve it (0.5 NADO/try)</span></h2>
+      <h2 data-i18n="pets.abilities">Abilities <span class="dim" style="text-transform:none;letter-spacing:0" data-i18n="pets.abilitiesHint">— tap Train on a stat to improve it (0.5 NADO/try)</span></h2>
       <div id="statList"></div>
       <div id="trainPending" class="trainbox hidden"></div>
       <p class="small dim mt" id="trainHint"></p>
@@ -415,9 +415,9 @@
       <div class="row">
         <select id="myPetSel"></select>
         <input id="stakeAmt" value="1" placeholder="stake (NADO, 0 ok)" data-i18n-ph="pets.stakePh" inputmode="decimal" autocomplete="off">
-        <button class="primary" id="btnChallenge" data-i18n="pets.challenge">⚔ Challenge</button>
+        <button class="primary" id="btnChallenge" data-i18n="pets.challenge">Challenge</button>
       </div>
-      <p class="small dim" id="challengeHint" data-i18n-html="pets.challengeHint">A turn-based duel decided by <b>both owners' sealed secrets</b> where <b>every stat fights</b>: 💪 damage · 🤸 dodge · ❤️ HP · 🧠 accuracy · 🦉 mitigation · ✨ intimidation · 🤝 regen · 🍀 crits · ⚡ turn share · 🍖 bulk — Monte-Carlo balanced so <b>power is a true score</b> (equal power ≈ 50/50, any +12 stat points ≈ +4-7% win). The <b>defender's owner must accept</b>. Winner takes both stakes and <b>claims the losing pet</b> — but the loser has a small <b>10% chance to die</b> instead. Both fighters are then <b>exhausted for 6 hours</b> — no back-to-back battles. Each browser commits its secret when it challenges or accepts and reveals it automatically; a side that doesn't reveal within ~2 hours <b>forfeits</b>.</p>
+      <p class="small dim" id="challengeHint" data-i18n-html="pets.challengeHint">A turn-based duel decided by <b>both owners' sealed secrets</b> where <b>every stat fights</b>: damage · dodge · HP · accuracy · mitigation · intimidation · regen · crits · turn share · bulk — Monte-Carlo balanced so <b>power is a true score</b> (equal power ≈ 50/50, any +12 stat points ≈ +4-7% win). The <b>defender's owner must accept</b>. Winner takes both stakes and <b>claims the losing pet</b> — but the loser has a small <b>10% chance to die</b> instead. Both fighters are then <b>exhausted for 6 hours</b> — no back-to-back battles. Each browser commits its secret when it challenges or accepts and reveals it automatically; a side that doesn't reveal within ~2 hours <b>forfeits</b>.</p>
     </div>
 
     <!-- buy (someone else's listed pet) -->
@@ -431,7 +431,7 @@
       <label data-i18n="pets.makeOfferLabel">Make an offer (bid held in escrow until the owner accepts)</label>
       <div class="row">
         <input id="offerAmt" placeholder="your offer (NADO)" data-i18n-ph="pets.offerPh" inputmode="decimal" autocomplete="off">
-        <button class="ghost" id="btnOffer" data-i18n="pets.sendOffer">💬 Send offer</button>
+        <button class="ghost" id="btnOffer" data-i18n="pets.sendOffer">Send offer</button>
       </div>
       <p class="small dim" id="myOffersOut"></p>
     </div>
@@ -464,7 +464,7 @@
 
     <!-- release: give up any pet you don't want (works for dead pets too — frees your roster) -->
     <div class="mt hidden" id="releaseRow">
-      <button class="ghost" id="btnRelease" style="width:100%" data-i18n="pets.release">🕊 Release into the wild — free your roster</button>
+      <button class="ghost" id="btnRelease" style="width:100%" data-i18n="pets.release">Release into the wild — free your roster</button>
       <p class="small dim mt" id="releaseHint" data-i18n-html="pets.releaseHint">Releasing gives up the pet forever with no reward — it just clears your roster. Duplicates you want gone are better <b>combined</b> (above) for a +1 stat.</p>
     </div>
 
@@ -475,7 +475,7 @@
         <input id="shareLink" readonly>
         <button class="ghost" id="btnShare" data-i18n="pets.share">Share</button>
       </div>
-      <button class="ghost mt hidden" id="btnCard" style="width:100%" data-i18n="pets.downloadCard">⚔ Download the challenger card — fierce face, power &amp; QR</button>
+      <button class="ghost mt hidden" id="btnCard" style="width:100%" data-i18n="pets.downloadCard">Download the challenger card — fierce face, power &amp; QR</button>
       <canvas id="shareQR" class="hidden mt" style="border-radius:10px;display:block;margin:8px auto 0"></canvas>
       <p class="small dim hidden" id="shareQRNote"></p>
     </div>
@@ -494,8 +494,8 @@
     <div id="arenaVerdict"></div>
     <div id="arenaLog" class="small dim" style="text-align:center;min-height:16px;margin-top:4px"></div>
     <div class="row mt">
-      <button class="primary hidden" id="btnRevealBattle" data-i18n="pets.revealSecret">🔓 Reveal my secret</button>
-      <button class="primary hidden" id="btnResolve" data-i18n="pets.settleBattle">⚔ Settle the battle on-chain</button>
+      <button class="primary hidden" id="btnRevealBattle" data-i18n="pets.revealSecret">Reveal my secret</button>
+      <button class="primary hidden" id="btnResolve" data-i18n="pets.settleBattle">Settle the battle on-chain</button>
       <button class="ghost hidden" id="btnCancelBattle" data-i18n="pets.withdrawChallenge">Withdraw challenge</button>
       <button class="ghost hidden" id="btnRefundBattle" data-i18n="pets.reclaimStakes">Reclaim stale stakes</button>
     </div>
@@ -511,19 +511,19 @@
   <!-- MY PETS -->
   <div class="card hidden" id="myPets">
     <h2 data-i18n="pets.myPets">My pets</h2>
-    <button class="primary hidden mt" id="btnHatchAll" style="width:100%" data-i18n="pets.hatchAllBtn">🐣 Hatch all ready eggs</button>
+    <button class="primary hidden mt" id="btnHatchAll" style="width:100%" data-i18n="pets.hatchAllBtn">Hatch all ready eggs</button>
     <div class="pgrid mt" id="myPetGrid"></div>
     <button class="ghost mt hidden" id="btnMoreMine" style="width:100%" data-i18n="pets.showMore">Show more</button>
   </div>
 
   <!-- HOMESTEAD: bases, trades and resources -->
   <div class="card hidden" id="homestead">
-    <h2 data-i18n="pets.homeHead">🏡 Homestead — put your pets to work</h2>
+    <h2 data-i18n="pets.homeHead">Homestead — put your pets to work</h2>
     <p class="small dim" data-i18n-html="pets.homeNote">Every pet is born to a <b>trade</b> its species decides. Raise a building of that trade, staff it with a matching pet, and it produces while you're away — <b>fodder feeds your whole barn for free</b>, and the rest builds the base. Work also turns up <b>gear</b>. Nothing runs on a timer: a base banks what it earned and you collect when you like.</p>
     <div id="resBar" class="resbar mt"></div>
     <div class="row mt">
-      <button class="primary" id="btnCollectAll" style="flex:1 1 auto" data-i18n="pets.collectAll">🧺 Collect everything</button>
-      <button class="ghost" id="btnFeedAll" style="flex:1 1 auto" data-i18n="pets.feedAllFodder">🌾 Feed the barn</button>
+      <button class="primary" id="btnCollectAll" style="flex:1 1 auto" data-i18n="pets.collectAll">Collect everything</button>
+      <button class="ghost" id="btnFeedAll" style="flex:1 1 auto" data-i18n="pets.feedAllFodder">Feed the barn</button>
     </div>
     <div id="baseList" class="mt"></div>
     <div class="divlabel" data-i18n="pets.raiseHead">Raise a building</div>
@@ -537,7 +537,7 @@
 
   <!-- INVENTORY: the bag, Diablo-style -->
   <div class="card hidden" id="inventory">
-    <h2 data-i18n="pets.bagHead">🎒 Bag</h2>
+    <h2 data-i18n="pets.bagHead">Bag</h2>
     <p class="small dim" data-i18n-html="pets.bagNote">Gear your pets dig up rolls <b>random points on real stats</b>, scaled by the rarity of the pet that found it — a Legendary miner finds better things than a Common one. Equipping is not decoration: those points go straight into the pet's stats and into the arena. Junk scraps for <b>essence</b>.</p>
     <div id="bagGrid" class="bag mt"></div>
     <div id="bagDetail" class="mt"></div>
@@ -550,7 +550,7 @@
     <div class="row mt" style="align-items:center;gap:8px">
       <label class="small dim" for="mintQty" style="flex:0 0 auto" data-i18n="pets.howMany">How many?</label>
       <input id="mintQty" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" style="flex:0 0 72px;text-align:center">
-      <button class="primary" id="btnMint" style="flex:1 1 auto" data-i18n="pets.adoptBtn">🥚 Adopt · burn 1 NADO</button>
+      <button class="primary" id="btnMint" style="flex:1 1 auto" data-i18n="pets.adoptBtn">Adopt · burn 1 NADO</button>
     </div>
     <p class="small mt" id="burnTally" style="color:#ff8d5a"></p>
   </div>
