@@ -12,7 +12,8 @@
 //     hand on-chain (straight flush … high card, kickers included — 4000/4000 differential-verified).
 //     Best hand takes the pot. Board + each hand draw from independent decks (exact duplicates are legal).
 //     A seat that does not reveal by the showdown deadline cannot win any pot layer (settle values it at 0).
-import { NadoDapp, EPOCH_LENGTH, rawToNado, nadoToRaw, randId, randSecret, algHashn, ALG_P, _m, $, base, gate, canPay, alertBar, confirmingLabel, inviteGate, orderCards, blocksToTime, lsLoad as load, lsSave as save, wireWallet, stickyInputs, renderWallet, renderScore, notify, okBar, scoreBump, scoreSort, loadQR, resolveAliases, disp, share, shareInvite , installModes , playModes} from "./nadodapp.js";
+import { NadoDapp, EPOCH_LENGTH, rawToNado, nadoToRaw, randId, randSecret, algHashn, ALG_P, _m, $, base, gate, canPay, alertBar, confirmingLabel, inviteGate, orderCards, blocksToTime, lsLoad as load, lsSave as save, wireWallet, stickyInputs, renderWallet, renderScore, notify, okBar, scoreBump, scoreSort, loadQR, resolveAliases, disp, share, shareInvite , installModes , playModes, esc} from "./nadodapp.js";
+import { icon } from "./icons.js";   // drawn marks, never emoji (#233)
 import { BankedGame } from "./bankedgame.js";   // the ONE banked-table reader — hold'em overlays its street phases
 import { Practice } from "./practice.js";       // free in-browser practice (play chips, no chain)
 
@@ -262,9 +263,9 @@ function maybeAutoSettle() {
 const reclaimTable = () => { if (dapp.busy("reclaim", "table", activeTable)) return notify(confirmingLabel()); dapp.call("reclaim", [activeTable], null, window.t("poker.reclaimDesc", "void the hand — refund every seat · table #{t}", { t: activeTable }), { table: activeTable, phase: "reclaim" }); };
 const cancelTable = () => { if (dapp.busy("cancel", "table", activeTable)) return notify(confirmingLabel()); dapp.call("cancel", [activeTable], null, window.t("poker.cancelDesc", "cancel table #{t}", { t: activeTable }), { table: activeTable, phase: "cancel" }); };
 // the HOST deals: binds the hand to an epoch beacon that doesn't exist yet (tg) — nobody can know the cards
-const startTable = () => { if (dapp.busy("start", "table", activeTable)) return notify(confirmingLabel()); dapp.call("start", [activeTable], null, window.t("poker.startDesc", "🃏 deal now · table #{t}", { t: activeTable }), { table: activeTable, phase: "start" }); };
+const startTable = () => { if (dapp.busy("start", "table", activeTable)) return notify(confirmingLabel()); dapp.call("start", [activeTable], null, window.t("poker.startDesc", "deal now · table #{t}", { t: activeTable }), { table: activeTable, phase: "start" }); };
 // the HOST fast-forwards a street once nobody owes a call — a checked-around street ends NOW
-const closeStreet = () => { if (dapp.busy("closest", "table", activeTable)) return notify(confirmingLabel()); dapp.call("close_street", [activeTable], null, window.t("poker.closeDesc", "⏩ close the {street} · table #{t}", { street: streetName((lastTable && lastTable.street) || 1), t: activeTable }),
+const closeStreet = () => { if (dapp.busy("closest", "table", activeTable)) return notify(confirmingLabel()); dapp.call("close_street", [activeTable], null, window.t("poker.closeDesc", "close the {street} · table #{t}", { street: streetName((lastTable && lastTable.street) || 1), t: activeTable }),
   { table: activeTable, phase: "closest", k: (lastTable && lastTable.street) || 1 }); };
 function leaveTable() {
   const s = mySeat(); if (!s) return;
@@ -363,7 +364,8 @@ function renderLobby(sto) {
   const tables = Object.keys(_m(sto, "ta")).map((t) => tableFrom(sto, t)).filter((t) => t.exists && !t.closed);
   tables.sort((a, b) => (b.phase === "join") - (a.phase === "join") || b.id - a.id);
   el.innerHTML = tables.length ? tables.slice(0, 24).map((t) => {
-    const tag = t.phase === "join" ? "🟢" : t.phase === "showdown" ? "🃏" : t.phase === "over" ? "🏁" : "▶";
+    // drawn marks, never emoji (#233): the green dot = seating open, cards = showdown, a flag = finished
+    const tag = t.phase === "join" ? '<i class="live"></i>' : t.phase === "showdown" ? icon("cards", 14) : t.phase === "over" ? icon("flag", 14) : "▶";
     const info = t.phase === "join" ? window.t("poker.lobbySeatingOpen", " · seating open") : t.phase === "street" || t.phase === "dealing" ? window.t("poker.lobbyPlaying", " · playing") : "";
     const players = t.seatCount === 1 ? window.t("poker.players1", "{n} player", { n: t.seatCount }) : window.t("poker.playersN", "{n} players", { n: t.seatCount });
     return '<button class="chip ' + (t.phase === "join" ? "betting" : "") + '" data-t="' + t.id + '">' + tag + " #" + t.id
@@ -381,7 +383,15 @@ function selectTable(id) {
 }
 
 // ---- card rendering (rank top-left, suit centered, correct red/black) ------------------------------
-const SUITS = ["♠", "♥", "♦", "♣"];                 // suit = card // 13 : 0=♠ 1=♥ 2=♦ 3=♣
+// suit = card // 13 : 0=spades 1=hearts 2=diamonds 3=clubs. DRAWN, not typed (#233): a suit character is an emoji on
+// some systems (a red-boxed heart on one, a black glyph on the next), so the card face carries its own filled shape.
+const SUIT_PATHS = [
+  "M12 3C9 7 4 9.5 4 13.5a4 4 0 0 0 6.6 3L9 21h6l-1.6-4.5A4 4 0 0 0 20 13.5C20 9.5 15 7 12 3z",
+  "M12 20.5S3.5 15 3.5 9.2A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8.5 2.4C20.5 15 12 20.5 12 20.5z",
+  "M12 2.5l7 9.5-7 9.5-7-9.5z",
+  "M12 3a3.8 3.8 0 0 0-3.4 5.5A3.8 3.8 0 1 0 10.4 15L9 21h6l-1.4-6a3.8 3.8 0 1 0 1.8-6.5A3.8 3.8 0 0 0 12 3z",
+];
+const SUITS = SUIT_PATHS.map((d) => '<svg class="suitic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="currentColor"/></svg>');
 function cardHTML(c, big) {
   if (c == null) return '<div class="card back' + (big ? " big" : "") + '"></div>';
   const r = RANK_NAMES[c % 13], s = Math.floor(c / 13), red = (s === 1 || s === 2);
@@ -392,7 +402,7 @@ const handHTML = (cards, n, big) => Array.from({ length: n }, (_, i) => cardHTML
 // Hand-rankings cheat sheet (strongest -> weakest). `cat` matches eval7's category (v / 14^5), so the
 // player's CURRENT best hand row lights up live as the board deals — beginners see exactly where they
 // stand and what beats it. Example card indices are suit*13 + rank (see cardHTML): they're illustrative
-// only, never re-evaluated. Card ranks: 0='2'…8='10',9='J',10='Q',11='K',12='A'; suits ♠0 ♥1 ♦2 ♣3.
+// only, never re-evaluated. Card ranks: 0='2'…8='10',9='J',10='Q',11='K',12='A'; suits spades 0, hearts 1, diamonds 2, clubs 3.
 const RANK_GUIDE = [
   [8, "Straight Flush", "Five in a row, all one suit (10–A = Royal Flush)", [21, 22, 23, 24, 25]],
   [7, "Four of a Kind", "All four cards of one rank", [7, 20, 33, 46, 11]],
@@ -474,14 +484,15 @@ function renderActive() {
   if (tb.exists) {
     const players = tb.seatCount === 1 ? window.t("poker.players1", "{n} player", { n: tb.seatCount }) : window.t("poker.playersN", "{n} players", { n: tb.seatCount });
     if (tb.closed) phaseTxt = window.t("poker.phaseOver", "hand over — settled ✓");
-    else if (tb.phase === "join") phaseTxt = window.t("poker.phaseSeating", "🟢 seating open — {players} · {who}", { players, who: tb.host === dapp.me ? window.t("poker.youDeal", "YOU deal when ready") : window.t("poker.hostDeals", "the host deals when ready") });
-    else if (tb.phase === "shuffle") phaseTxt = window.t("poker.phaseShuffle", "🂠 shuffling — your cards land in {time} (betting opens with cards visible)", { time: blocksToTime(tb.left) });
-    else if (tb.phase === "dealing") phaseTxt = window.t("poker.phaseDealing", "🂠 dealing the {street} — its cards land in {time}, then betting opens", { street: streetName(tb.street).toUpperCase(), time: blocksToTime(tb.left) });
+    else if (tb.phase === "join") phaseTxt = window.t("poker.phaseSeating", "seating open — {players} · {who}", { players, who: tb.host === dapp.me ? window.t("poker.youDeal", "YOU deal when ready") : window.t("poker.hostDeals", "the host deals when ready") });
+    else if (tb.phase === "shuffle") phaseTxt = window.t("poker.phaseShuffle", "shuffling — your cards land in {time} (betting opens with cards visible)", { time: blocksToTime(tb.left) });
+    else if (tb.phase === "dealing") phaseTxt = window.t("poker.phaseDealing", "dealing the {street} — its cards land in {time}, then betting opens", { street: streetName(tb.street).toUpperCase(), time: blocksToTime(tb.left) });
     else if (tb.phase === "street") phaseTxt = window.t("poker.phaseStreet", "▶ {street} betting — closes in {time} (or when the host fast-forwards)", { street: streetName(tb.street).toUpperCase(), time: blocksToTime(tb.left) });
-    else if (tb.phase === "showdown") phaseTxt = window.t("poker.phaseShowdown", "🃏 SHOWDOWN — show your cards within {time} · {n} shown", { time: blocksToTime(tb.left), n: tb.revealCount });
-    else phaseTxt = window.t("poker.phaseFinished", "🏁 hand finished — pay out below");
+    else if (tb.phase === "showdown") phaseTxt = window.t("poker.phaseShowdown", "SHOWDOWN — show your cards within {time} · {n} shown", { time: blocksToTime(tb.left), n: tb.revealCount });
+    else phaseTxt = window.t("poker.phaseFinished", "hand finished — pay out below");
   }
   $("gStatus").textContent = phaseTxt;
+  if (tb.exists && !tb.closed && tb.phase === "join") $("gStatus").insertAdjacentHTML("afterbegin", '<i class="live"></i>');   // seating open: the drawn green dot (#233)
 
   // the felt: community + my hole cards
   const drawn = tb.exists && tb.td && dapp.cursor != null ? boardCards(activeTable, tb) : [];
@@ -511,7 +522,7 @@ function renderActive() {
     holeTxt = preReroll ? "" : !rec || !rec.secret ? window.t("poker.secretElsewhere", "your secret lives in the browser you joined with — open this page there to see your cards")
       : !hole ? (tb.tg ? window.t("poker.holePendingBeacon", "your hole cards land when the deal's epoch beacon is final…")
                        : window.t("poker.holePending", "your hole cards land when the deal blocks finalize…")) : "";
-  } else if (me) holeTxt = tb.host === dapp.me ? window.t("poker.hostHitDeal", "hit 🃏 Deal now below when everyone's seated") : window.t("poker.holeAfterStart", "your hole cards deal when the host starts the hand");
+  } else if (me) holeTxt = tb.host === dapp.me ? window.t("poker.hostHitDeal", "hit Deal now below when everyone's seated") : window.t("poker.holeAfterStart", "your hole cards deal when the host starts the hand");
   $("holeWrap").classList.toggle("hidden", !me);
   $("hole").innerHTML = handHTML(hole, 2, true);
   let handName = "", curCat = -1;
@@ -532,7 +543,7 @@ function renderActive() {
     if (s.revealed) {
       const oppHole = s.secret != null && !preReroll ? holeCards(...holeBase(tb), BigInt(s.secret)) : null;
       const nm = oppHole && board.length === 5 ? eval7(board.concat(oppHole)).name : window.t("poker.shown", "shown");
-      tag = '<span class="minihand">' + (oppHole ? handHTML(oppHole, 2, false) : "") + '</span> <span class="b ' + (tb.leader === s.g ? 'ok">👑 ' : 'dimb">') + nm + "</span>";
+      tag = '<span class="minihand">' + (oppHole ? handHTML(oppHole, 2, false) : "") + '</span> <span class="b ' + (tb.leader === s.g ? 'ok">' + icon("crown", 12) + ' ' : 'dimb">') + nm + "</span>";
     }
     else if (f) tag = '<span class="b dimb">' + window.t("poker.foldedTag", "folded ({street})", { street: streetName(f) }) + "</span>";
     else if (tb.phase === "street" && s.cs[tb.street] < priceNow) tag = '<span class="b pend">' + window.t("poker.mustCall", "must call {a}", { a: rawToNado(priceNow - s.cs[tb.street]) }) + "</span>";
@@ -554,32 +565,32 @@ function renderActive() {
   }
   if (tb.exists && !tb.closed && dapp.me) {
     if (tb.phase === "join" && !me) {
-      if (watch && watch.phase === "join") btn(window.t("poker.takingSeat", "⏳ Taking your seat — confirming on-chain…"), () => {}, false).disabled = true;
-      else btn(window.t("poker.sitDownBtn", "🪑 Sit down — buy-in {b} NADO (ante {a})", { b: ($("buyinAmt").value || rawToNado(tb.ante)), a: rawToNado(tb.ante) }), joinTable, true, true);
+      if (watch && watch.phase === "join") btn(window.t("poker.takingSeat", "Taking your seat — confirming on-chain…"), () => {}, false).disabled = true;
+      else btn(window.t("poker.sitDownBtn", "Sit down — buy-in {b} NADO (ante {a})", { b: ($("buyinAmt").value || rawToNado(tb.ante)), a: rawToNado(tb.ante) }), joinTable, true, true);
     }
     if (tb.phase === "street" && iAmHost) {
       // closable iff nobody owes a call: every seat matched the street price, is all-in, or folded earlier
       const pk = tb.price(tb.street);
       const closable = lastSeats.length > 0 && lastSeats.every((s) => s.cs[tb.street] === pk || s.stack === 0 || foldedAt(s, tb) > 0)
         && !((_m(lastSto, "sc")[String(Number(activeTable) * 8 + tb.street)] || 0) > 0);
-      if (watch && watch.phase === "closest") btn(window.t("poker.fastForwarding", "⏳ Fast-forwarding the street…"), () => {}, false).disabled = true;
-      else if (closable) btn(window.t("poker.dealNextNow", "⏩ Everyone's in — deal the next card NOW"), closeStreet, true);
+      if (watch && watch.phase === "closest") btn(window.t("poker.fastForwarding", "Fast-forwarding the street…"), () => {}, false).disabled = true;
+      else if (closable) btn(window.t("poker.dealNextNow", "Everyone's in — deal the next card NOW"), closeStreet, true);
     }
     // the HOST controls the start — nothing happens until they deal
     if (tb.phase === "join" && iAmHost) {
-      if (watch && watch.phase === "start") btn(window.t("poker.dealingConfirm", "⏳ Dealing — confirming on-chain…"), () => {}, false).disabled = true;
-      else btn(tb.seatCount >= 2 ? window.t("poker.dealNowStart", "🃏 Deal now — start the hand ({n} players)", { n: tb.seatCount })
-                                 : window.t("poker.dealNowWait", "🃏 Deal now — or wait for players (share the invite below)"), startTable, tb.seatCount >= 2);
+      if (watch && watch.phase === "start") btn(window.t("poker.dealingConfirm", "Dealing — confirming on-chain…"), () => {}, false).disabled = true;
+      else btn(tb.seatCount >= 2 ? window.t("poker.dealNowStart", "Deal now — start the hand ({n} players)", { n: tb.seatCount })
+                                 : window.t("poker.dealNowWait", "Deal now — or wait for players (share the invite below)"), startTable, tb.seatCount >= 2);
     }
     if (tb.phase === "join" && me && !iAmHost) {
-      if (watch && watch.phase === "leave") btn(window.t("poker.leavingRefund", "⏳ Leaving — refunding…"), () => {}, false).disabled = true;
-      else btn(window.t("poker.leaveBtn", "🚪 Leave the table — full refund (ante + stack)"), leaveTable, false);
+      if (watch && watch.phase === "leave") btn(window.t("poker.leavingRefund", "Leaving — refunding…"), () => {}, false).disabled = true;
+      else btn(window.t("poker.leaveBtn", "Leave the table — full refund (ante + stack)"), leaveTable, false);
     }
     if (tb.phase === "shuffle") {
       const note = document.createElement("div"); note.className = "small"; note.style.cssText = "flex:1 1 100%;color:var(--accent2);font-weight:700";
       note.textContent = tb.tg
-        ? window.t("poker.shufflingNoteBeacon", "🂠 Shuffling — your hole cards lock to epoch beacon {e} (final at block {h}); betting opens right after.", { e: tb.tg, h: tb.b0 })
-        : window.t("poker.shufflingNote", "🂠 Shuffling — your hole cards lock to blocks {a}–{b} and appear once final; betting opens right after.", { a: tb.d0, b: tb.d0 + 1 });
+        ? window.t("poker.shufflingNoteBeacon", "Shuffling — your hole cards lock to epoch beacon {e} (final at block {h}); betting opens right after.", { e: tb.tg, h: tb.b0 })
+        : window.t("poker.shufflingNote", "Shuffling — your hole cards lock to blocks {a}–{b} and appear once final; betting opens right after.", { a: tb.d0, b: tb.d0 + 1 });
       wrap.appendChild(note);
     }
     const rec = me ? (bg.seatRec(me.g) || {}) : {};
@@ -587,13 +598,13 @@ function renderActive() {
     const setFold = (v) => { bg.patchSeat(me.g, { folded: v ? Date.now() : 0 }); render(); };
     if (tb.phase === "street" && me && !fk && localFold) {
       const note = document.createElement("div"); note.className = "small"; note.style.cssText = "flex:1 1 100%;color:var(--dim);font-weight:700";
-      note.textContent = window.t("poker.foldedSitOut", "✋ You folded — sitting this hand out. Your chips stay in the pot.");
+      note.textContent = window.t("poker.foldedSitOut", "You folded — sitting this hand out. Your chips stay in the pot.");
       wrap.appendChild(note);
       btn(window.t("poker.undoFold", "↩ Undo fold — you can still call until the street closes"), () => setFold(false), false);
     }
     if (tb.phase === "street" && me && !fk && !localFold && me.stack === 0) {
       const note = document.createElement("div"); note.className = "small"; note.style.cssText = "flex:1 1 100%;color:var(--accent2);font-weight:700";
-      note.textContent = window.t("poker.allInNote", "🔥 You're ALL-IN — nothing left to do; you're live for every pot you funded.");
+      note.textContent = window.t("poker.allInNote", "You're ALL-IN — nothing left to do; you're live for every pot you funded.");
       wrap.appendChild(note);
     }
     if (tb.phase === "street" && me && !fk && !localFold && me.stack > 0) {
@@ -613,30 +624,30 @@ function renderActive() {
       $("betInfo").innerHTML = betInfo;
       if (owe > 0) {
         const callAmt = owe > me.stack ? me.stack : owe;
-        btn((owe > me.stack ? window.t("poker.callAllInBtn", "🔥 Call ALL-IN {a} — stay in", { a: rawToNado(callAmt) }) : window.t("poker.callBtn", "📞 Call {a} — stay in", { a: rawToNado(callAmt) })), () => doBet(BigInt(callAmt), window.t("poker.callLabel", "call {a} NADO", { a: rawToNado(callAmt) })), true);
+        btn((owe > me.stack ? window.t("poker.callAllInBtn", "Call ALL-IN {a} — stay in", { a: rawToNado(callAmt) }) : window.t("poker.callBtn", "Call {a} — stay in", { a: rawToNado(callAmt) })), () => doBet(BigInt(callAmt), window.t("poker.callLabel", "call {a} NADO", { a: rawToNado(callAmt) })), true);
       }
       const canRaise = tb.left > GRACE;
-      const rb = btn(canRaise ? window.t("poker.raiseBtn", "⬆ Bet / raise the amount above") : window.t("poker.raiseClosed", "⬆ Raising closed (last {n} blocks are calls only)", { n: GRACE }), () => {
+      const rb = btn(canRaise ? window.t("poker.raiseBtn", "Bet / raise the amount above") : window.t("poker.raiseClosed", "Raising closed (last {n} blocks are calls only)", { n: GRACE }), () => {
         const raw = nadoToRaw($("betAmt").value);
         if (!raw) return alertBar(window.t("poker.enterRaise", "Enter an amount — your street total above {price} raises the price for everyone.", { price: rawToNado(priceNow) }));
         if (raw > BigInt(me.stack)) { alertBar(window.t("poker.overStack", "That's more than your stack ({stack} NADO) — table stakes: you bet what you brought. Use ALL-IN for everything.", { stack: rawToNado(me.stack) })); return; }
         doBet(raw, window.t("poker.betLabel", "bet {a} NADO", { a: rawToNado(raw) }));
       }, owe <= 0);
       rb.disabled = !canRaise;
-      if (canRaise || owe > 0) btn(window.t("poker.allInBtn", "🔥 ALL-IN — push your whole stack ({stack})", { stack: rawToNado(me.stack) }), () => doBet(BigInt(me.stack), window.t("poker.allInLabel", "ALL-IN {a} NADO", { a: rawToNado(me.stack) })), false);
-      btn(window.t("poker.foldBtn", "🙅 Fold") + (owe > 0 ? window.t("poker.foldGiveUp", " — give up {a} in the pot", { a: rawToNado(me.total + Number(tb.ante || 0)) }) : ""), () => setFold(true), false);
+      if (canRaise || owe > 0) btn(window.t("poker.allInBtn", "ALL-IN — push your whole stack ({stack})", { stack: rawToNado(me.stack) }), () => doBet(BigInt(me.stack), window.t("poker.allInLabel", "ALL-IN {a} NADO", { a: rawToNado(me.stack) })), false);
+      btn(window.t("poker.foldBtn", "Fold") + (owe > 0 ? window.t("poker.foldGiveUp", " — give up {a} in the pot", { a: rawToNado(me.total + Number(tb.ante || 0)) }) : ""), () => setFold(true), false);
     }
     if (tb.phase === "showdown" && me && !fk && localFold && !me.revealed) {
       const note = document.createElement("div"); note.className = "small"; note.style.cssText = "flex:1 1 100%;color:var(--dim);font-weight:700";
-      note.textContent = window.t("poker.foldedMucked", "✋ You folded — your cards stay mucked.");
+      note.textContent = window.t("poker.foldedMucked", "You folded — your cards stay mucked.");
       wrap.appendChild(note);
       btn(window.t("poker.undoShow", "↩ Undo — show your cards after all (you're still eligible)"), () => setFold(false), false);
     }
     if (tb.phase === "showdown" && me && !fk && !localFold) {
       const stillIn = lastSeats.filter((x) => !foldedAt(x, tb));
       const waitingOn = stillIn.filter((x) => !x.revealed);
-      if (!me.revealed && watch && watch.phase === "reveal") btn(window.t("poker.showingHand", "⏳ Showing your hand — confirming on-chain…"), () => {}, false).disabled = true;
-      else if (!me.revealed) btn(window.t("poker.showCardsBtn", "🃏 Show your cards — claim the pot"), doReveal, true);
+      if (!me.revealed && watch && watch.phase === "reveal") btn(window.t("poker.showingHand", "Showing your hand — confirming on-chain…"), () => {}, false).disabled = true;
+      else if (!me.revealed) btn(window.t("poker.showCardsBtn", "Show your cards — claim the pot"), doReveal, true);
       else {
         const note = document.createElement("div"); note.className = "small"; note.style.cssText = "flex:1 1 100%;color:var(--accent2);font-weight:700";
         note.textContent = window.t("poker.handShown", "✓ Your hand is shown ({shown}/{total}) — ", { shown: stillIn.filter((x) => x.revealed).length, total: stillIn.length }) +
@@ -644,7 +655,7 @@ function renderActive() {
         wrap.appendChild(note);
       }
     }
-    if (tb.phase === "over" && tb.leader) btn(window.t("poker.payPotBtn", "🏆 Pay the pot to the best hand ({pot})", { pot: rawToNado(tb.pot) }), settleTable, true);
+    if (tb.phase === "over" && tb.leader) btn(window.t("poker.payPotBtn", "Pay the pot to the best hand ({pot})", { pot: rawToNado(tb.pot) }), settleTable, true);
   }
   // reclaim is PERMISSIONLESS in the contract — the showdown window lapsed with nobody revealed, so the
   // host may well be the one who walked. Anyone looking at the table can unwind it; the payout is fixed
@@ -678,7 +689,7 @@ async function boot() {
 // below the staked game with no way to switch to it; now it is a mode you choose, and ?mode=practice
 // links straight to it.
 const modes = installModes(dapp, {
-  modes: playModes({ icon: "🂡", play: ["lobby", "play", "opencard", "scoreboard"] }),
+  modes: playModes({ icon: "", play: ["lobby", "play", "opencard", "scoreboard"] }),
 });
 // mode gating layers OVER the game's own render, which gates cards by sign-in/table state
 render = modes.wrap(render);   // re-apply the mode gating after every render
@@ -722,9 +733,9 @@ function pShowdown() {         // same on-chain evaluator ranks both hands; chip
   pPracOver = true; pShowBot = true;
   const me = eval7(pMe.concat(pComm)), bot = eval7(pBotC.concat(pComm));
   const names = " · " + me.name + " vs " + bot.name;
-  if (me.v > bot.v) { prac.addChips(pPot); prac.tally("w"); $("pResult").textContent = "🏆 " + window.t("sdk.prYouWin", "You win!") + names; }
-  else if (me.v < bot.v) { prac.tally("l"); $("pResult").textContent = "💀 " + window.t("sdk.prAiWins", "The computer wins.") + names; }
-  else { prac.addChips(Math.floor(pPot / 2)); prac.tally("d"); $("pResult").textContent = "🤝 " + window.t("sdk.prDraw", "Draw.") + names; }
+  if (me.v > bot.v) { prac.addChips(pPot); prac.tally("w"); $("pResult").innerHTML = icon("trophy", 16) + " " + esc(window.t("sdk.prYouWin", "You win!") + names); }
+  else if (me.v < bot.v) { prac.tally("l"); $("pResult").textContent = window.t("sdk.prAiWins", "The computer wins.") + names; }
+  else { prac.addChips(Math.floor(pPot / 2)); prac.tally("d"); $("pResult").textContent = window.t("sdk.prDraw", "Draw.") + names; }
   pPracRender();
 }
 function pCheckCall() {
@@ -746,7 +757,7 @@ function pBetAct() {
   // bot: pre-flop always calls; post-flop calls with a pair or better, else folds to the bet 30% of the time
   if (pStreet > 1 && pBotCat() < 1 && Math.random() < 0.3) {
     pPracOver = true; pShowBot = true; prac.addChips(pPot); prac.tally("w");
-    $("pResult").textContent = "🏆 " + window.t("sdk.prBotFolds", "The computer folds — you take the pot.");
+    $("pResult").innerHTML = icon("trophy", 16) + " " + esc(window.t("sdk.prBotFolds", "The computer folds — you take the pot."));
     return pPracRender();
   }
   pPot += b;                   // bot calls
@@ -755,7 +766,7 @@ function pBetAct() {
 function pFoldAct() {
   if (pPracOver) return;
   pPracOver = true; pShowBot = true; prac.tally("l");
-  $("pResult").textContent = "💀 " + window.t("sdk.prAiWins", "The computer wins.");
+  $("pResult").textContent = window.t("sdk.prAiWins", "The computer wins.");
   pPracRender();
 }
 function pPracRender() {
@@ -765,11 +776,11 @@ function pPracRender() {
   $("pBotHole").innerHTML = handHTML(pShowBot ? pBotC : null, 2, false);
   $("pInfo").textContent = pPot ? window.t("sdk.prPot", "Pot: {n} play chips", { n: pPot }) + (pPracOver ? "" : " · " + streetName(pStreet)) : "";
   gate({ pDeal: pPracOver, pCheck: !pPracOver, pBet: !pPracOver && !pToCall, pFold: !pPracOver });
-  $("pCheck").textContent = pToCall ? window.t("sdk.prCall", "📞 Call {n}", { n: pToCall }) : window.t("sdk.prCheck", "✋ Check");
-  $("pBet").textContent = window.t("sdk.prBet", "⬆ Bet {n}", { n: pBetSize() });
+  $("pCheck").textContent = pToCall ? window.t("sdk.prCall", "Call {n}", { n: pToCall }) : window.t("sdk.prCheck", "Check");
+  $("pBet").textContent = window.t("sdk.prBet", "Bet {n}", { n: pBetSize() });
 }
 if ($("pDeal")) {
-  $("pDeal").textContent = window.t("sdk.prDeal", "🃏 Deal a practice hand — ante {n} play chips", { n: P_ANTE });
+  $("pDeal").textContent = window.t("sdk.prDeal", "Deal a practice hand — ante {n} play chips", { n: P_ANTE });
   $("pDeal").onclick = pDealHand;
   $("pCheck").onclick = pCheckCall;
   $("pBet").onclick = pBetAct;

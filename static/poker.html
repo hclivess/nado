@@ -87,6 +87,7 @@
     font-weight:800;font-size:16px;padding-top:4px;box-shadow:0 2px 6px rgba(0,0,0,.4);font-family:var(--mono)}
   .card.red{color:var(--cardred)}
   .card .suit{font-size:21px;line-height:1.1}
+  .card .suit svg.suitic{display:block;width:.9em;height:.9em;margin:2px auto 0}   /* drawn suits (#233) */
   .card.back{background:repeating-linear-gradient(45deg,#1c6b52,#1c6b52 6px,#134e3c 6px,#134e3c 12px);border:2px solid #0c3527}
   .card.big{width:58px;height:82px;font-size:21px;padding-top:6px}
   .card.big .suit{font-size:28px}
@@ -121,7 +122,7 @@
     <rect x="8" y="13" width="18" height="24" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6" transform="rotate(-9 17 25)"/>
     <path d="M14 20c-2.4 2.4-4 3.4-4 5.4 0 1.4 1.1 2.2 2.2 2.2.5 0 1-.2 1.3-.5-.2 1-.6 1.7-1.2 2.2h3.4c-.6-.5-1-1.2-1.2-2.2.3.3.8.5 1.3.5 1.1 0 2.2-.8 2.2-2.2 0-2-1.6-3-4-5.4z" fill="#20272f" transform="rotate(-9 14 25)"/>
     <rect x="22" y="13" width="18" height="24" rx="3" fill="#fff" stroke="#243140" stroke-width="1.6" transform="rotate(9 31 25)"/>
-    <path d="M31 30c-.7-.7-3.2-2.3-3.2-4.6 0-1.3 1-2.2 2.1-2.2.6 0 1.1.3 1.1.9 0-.6.5-.9 1.1-.9 1.1 0 2.1.9 2.1 2.2 0 2.3-2.5 3.9-3.2 4.6z" fill="#d0362b" transform="rotate(9 31 26)"/></svg></span><h1>NADO <span class="a">Hold'em</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="poker.allApps">🎮 All apps</a></header>
+    <path d="M31 30c-.7-.7-3.2-2.3-3.2-4.6 0-1.3 1-2.2 2.1-2.2.6 0 1.1.3 1.1.9 0-.6.5-.9 1.1-.9 1.1 0 2.1.9 2.1 2.2 0 2.3-2.5 3.9-3.2 4.6z" fill="#d0362b" transform="rotate(9 31 26)"/></svg></span><h1>NADO <span class="a">Hold'em</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="poker.allApps">All apps</a></header>
   <p class="sub" data-i18n-html="poker.sub">Real <b>multiplayer Texas Hold'em</b> on the NADO execution layer — no house, no dealer. Your hole cards come from a secret <b>only your browser knows</b>; the flop, turn and river come from <b>future epoch beacons</b> nobody can predict while you bet. At showdown the <b>contract itself</b> ranks the hands on-chain and pays every pot — main and side pots, all-ins and splits included. Post-quantum wallet, no install.</p>
 
   <div id="status"></div>
@@ -131,13 +132,13 @@
     <p class="small dim" data-i18n-html="poker.walletHint">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a> — confirm each move there, then bounce back; your key never touches this site.</p>
     <div class="kv mt"><span class="k" data-i18n="poker.playingAs">Playing as</span><span class="mono" id="who">not signed in</span></div>
     <div class="kv"><span class="k" data-i18n="poker.l1label">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="poker.tokensPlayable">🪙 Tokens (playable)</span><span class="mono" id="bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="poker.tokensPlayable">Tokens (playable)</span><span class="mono" id="bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="poker.signIn">Sign in with NADO wallet</button></div>
   </div>
 
   <!-- FIND A TABLE -->
   <div class="card-box hidden" id="play">
-    <h2 data-i18n="poker.findTable">🃏 Find a table</h2>
+    <h2 data-i18n="poker.findTable">Find a table</h2>
     <p class="small dim" data-i18n="poker.findTableHint">Pick a table from the lobby, or go to one by ID. Sit down while seating is open — then the hand plays out street by street.</p>
     <div class="row">
       <input id="joinId" placeholder="table ID" data-i18n-ph="poker.tableIdPh" inputmode="numeric" autocomplete="off">
@@ -149,7 +150,7 @@
 
   <!-- OPEN A TABLE -->
   <div class="card-box hidden" id="opencard">
-    <h2 data-i18n="poker.openTable">🪑 Open a table</h2>
+    <h2 data-i18n="poker.openTable">Open a table</h2>
     <p class="small dim" data-i18n-html="poker.openHint">Set the ante — everyone (you included) pays it into the pot to sit down. Seating stays open until <b>you deal</b> — you control the start; then the hand plays itself out on-chain: four betting streets, then showdown.</p>
     <div class="row">
       <input id="anteAmt" value="1" placeholder="ante (NADO)" data-i18n-ph="poker.antePh" inputmode="decimal" autocomplete="off">
@@ -161,7 +162,7 @@
 
   <!-- BANKROLL -->
   <div class="card-box hidden" id="bankroll">
-    <h2 data-i18n="poker.tokensTitle">🪙 Tokens — buy in / cash out</h2>
+    <h2 data-i18n="poker.tokensTitle">Tokens — buy in / cash out</h2>
     <div class="row">
       <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="poker.amountPh" inputmode="decimal" autocomplete="off">
       <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="poker.deposit">Deposit</button>
@@ -172,14 +173,14 @@
 
   <!-- LOBBY -->
   <div class="card-box" id="lobby">
-    <h2 data-i18n="poker.publicTables">🃏 Public tables</h2>
-    <p class="small dim" data-i18n-html="poker.lobbyHint">Live hold'em tables — tap one to watch or sit down. <span style="opacity:.7">🟢 seating open · ▶ playing · 🃏 showdown</span></p>
+    <h2 data-i18n="poker.publicTables">Public tables</h2>
+    <p class="small dim" data-i18n-html="poker.lobbyHint">Live hold'em tables — tap one to watch or sit down. <span style="opacity:.7"><i class="live"></i> seating open · ▶ playing · <i data-ic="cards"></i> showdown</span></p>
     <div class="small mt" id="lobbyList"><span class="dim">Loading…</span></div>
   </div>
 
   <!-- SCOREBOARD -->
   <div class="card-box" id="scoreboard">
-    <h2 data-i18n="poker.scoreboard">🏆 Scoreboard</h2>
+    <h2 data-i18n="poker.scoreboard">Scoreboard</h2>
     <p class="small dim" data-i18n="poker.scoreHint">Global standings across every finished hand, ranked by net NADO.</p>
     <div class="mt" id="scoreList"><span class="dim">Loading…</span></div>
   </div>
@@ -217,7 +218,7 @@
     <div class="row mt" id="myActions"></div>
     <label class="small dim mt" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="switch" id="autoCollect"> <span style="flex:1" data-i18n="poker.autoCollect">Auto-collect my winnings — pays the pot to me the moment I win the hand</span></label>
     <div class="row mt">
-      <button class="primary hidden" id="btnReopen" data-i18n="poker.reopen">🔄 Re-open — try again</button>
+      <button class="primary hidden" id="btnReopen" data-i18n="poker.reopen">Re-open — try again</button>
       <button class="ghost hidden" id="btnReclaim" data-i18n="poker.reclaimBtn">Void the hand — refund every seat</button>
       <button class="ghost hidden" id="btnCancel" data-i18n="poker.cancelBtn">Cancel — refund the ante</button>
     </div>
@@ -240,13 +241,13 @@
     <p class="small dim" style="line-height:1.6" data-i18n-html="poker.howBody">
       <b>Sit down:</b> everyone antes; your browser generates a secret and commits <span class="mono">HASH(secret)</span> on-chain — your hole cards are derived from that secret + a future epoch beacon, so only you can see them and nobody can fake them later.
       <b>Bet:</b> four streets (pre-flop, flop, turn, river). Pre-flop opens only after your hole cards are dealt and visible — no blind betting. Each street has a 2-minute ceiling, but the <b>host can deal the next card the instant everyone's matched</b> (a checked-around street ends at once), so play is fast. Match the street's highest bet to stay in, put in more to raise (raises close in the last few blocks so they're always callable), do nothing to check. You can re-raise any number of times — no-limit up to your STACK (table stakes: you bet what you bought in with). Can't match a raise? Go ALL-IN with the rest of your stack and stay live: SIDE POTS make sure you can only win what you matched from each opponent, exactly like a casino table. Split pots divide evenly. Each new street's cards come from the next epoch beacon, so a street opens after a short dealing pause, once that beacon is final.
-      <b>Showdown:</b> one click reveals your secret; the <b>contract</b> re-derives your 7 cards and ranks the full hand on-chain — straight flush to high card, kickers included. Best hand takes the pot; ties keep the first hand shown. The board and each player's hand draw from independent decks, so an exact duplicate card can legally appear — it counts naturally (two K♥ = a pair of kings) and the odds are identical for everyone. Show before the showdown deadline: a hand that is not shown cannot win any pot (your unbet stack still comes back).
+      <b>Showdown:</b> one click reveals your secret; the <b>contract</b> re-derives your 7 cards and ranks the full hand on-chain — straight flush to high card, kickers included. Best hand takes the pot; ties keep the first hand shown. The board and each player's hand draw from independent decks, so an exact duplicate card can legally appear — it counts naturally (two K= a pair of kings) and the odds are identical for everyone. Show before the showdown deadline: a hand that is not shown cannot win any pot (your unbet stack still comes back).
     </p>
   </div>
 
   <!-- PRACTICE — free heads-up hand vs the computer, fully in-browser -->
   <div class="card-box" id="practice" style="--gold:#e3b341">
-    <h2 data-i18n="sdk.prHead">🎯 Practice — free, in your browser</h2>
+    <h2 data-i18n="sdk.prHead">Practice — free, in your browser</h2>
     <p class="small dim" data-i18n="sdk.prHelp">Same game, play chips: nothing touches the chain, no wallet needed. When you're ready for real NADO, use the tables above.</p>
     <div id="pStrip" class="small mt"></div>
     <div class="felt mt">
@@ -260,10 +261,10 @@
     <div id="pInfo" class="small dim mt" style="text-align:center"></div>
     <div id="pResult" class="mt" style="min-height:22px;text-align:center;font-weight:700"></div>
     <div class="row mt" id="pActions">
-      <button class="primary" id="pDeal">🃏 Deal</button>
+      <button class="primary" id="pDeal">Deal</button>
       <button class="primary hidden" id="pCheck"></button>
       <button class="ghost hidden" id="pBet"></button>
-      <button class="ghost hidden" id="pFold" data-i18n="poker.foldBtn">🙅 Fold</button>
+      <button class="ghost hidden" id="pFold" data-i18n="poker.foldBtn">Fold</button>
     </div>
   </div>
 
