@@ -80,7 +80,7 @@ check("no tool writes: no submit, register, message or POST route in the catalog
 for n, _d, _s, _r2 in M.TOOLS:                       # every tool, with the arguments it requires, answers
     req = next(t for t in tools if t["name"] == n)["inputSchema"].get("required", [])
     args = {k: ("ab" * 25 if k in ("address", "holder", "issuer", "deployer") else "x1") for k in req}
-    if n == "nado_propose": args.update(title="Dark mode for Land", area="Land", summary="s" * 20, motivation="m" * 60, proposal="p" * 100)
+    if n == "nado_propose": args.update(title="Dark mode for Land", area="Land", reward=0, summary="s" * 20, motivation="m" * 60, proposal="p" * 100)
     if n == "nado_assets": args.update(holder="ab" * 25)
     if n == "nado_read": args.update(page="site/index")
     r = call(n, args)
@@ -124,7 +124,7 @@ check("every app has a public URL", all(a["url"].startswith("https://") for a in
 # 6
 calls.clear()
 SUM, MOT, PRO = "S. " + "s" * 20, "M. " + "m" * 60, "P. " + "p" * 100       # each past its minimum (forum/proposal_rules.py)
-d = json.loads(txt(call("nado_propose", {"title": "Dark mode for Land", "area": "Land", "summary": SUM, "motivation": MOT, "proposal": PRO, "alternatives": "A."})))
+d = json.loads(txt(call("nado_propose", {"title": "Dark mode for Land", "area": "Land", "reward": "500", "summary": SUM, "motivation": MOT, "proposal": PRO, "alternatives": "A."})))
 u = urllib.parse.urlparse(d["submit_url"]); frag, _, fq = u.fragment.partition("?"); q = urllib.parse.parse_qs(fq)
 check("nado_propose opens a new thread on the forum's Proposals board, the draft in the fragment (no server sees it)",
       u.scheme == "https" and u.netloc == "forum.nadochain.com" and u.path == "/" and not u.query and frag == "/b/proposals"
@@ -132,9 +132,9 @@ check("nado_propose opens a new thread on the forum's Proposals board, the draft
 check("...its body carries every section, in order", all(s in q["body"][0] for s in ("**Area:** Land", "**Summary**\nS. ", "**Motivation**\nM. ", "**Proposal**\nP. ", "**Alternatives**\nA."))
       and q["body"][0].index("**Summary**") < q["body"][0].index("**Proposal**") < q["body"][0].index("**Alternatives**"))
 check("...and nothing was posted: no outside call, only a link for a person to sign in and post", not calls and "Post thread" in d["next"] and "registered" in d["next"], calls)
-long = json.loads(txt(call("nado_propose", {"title": "A long proposal", "area": "other", "summary": SUM, "motivation": MOT, "proposal": "word " * 5000})))
+long = json.loads(txt(call("nado_propose", {"title": "A long proposal", "area": "other", "reward": 0, "summary": SUM, "motivation": MOT, "proposal": "word " * 5000})))
 check("a draft past the forum's post size is cut to it, and says so", len(long["body"]) <= 20000 and long["trimmed"] is True and "add the rest in a reply" in long["body"])
-short = json.loads(txt(call("nado_propose", {"title": "A long proposal", "area": "other", "summary": SUM, "motivation": MOT, "proposal": "word " * 3000})))
+short = json.loads(txt(call("nado_propose", {"title": "A long proposal", "area": "other", "reward": 0, "summary": SUM, "motivation": MOT, "proposal": "word " * 3000})))
 check("...one inside it rides whole, however long its link", short["trimmed"] is False and len(short["submit_url"]) > 7500)
 fsrv = open(os.path.join(ROOT, "forum", "server.py")).read()
 check("the link's board and size are the forum's own", '("proposals", ' in fsrv and "BODY_MAX      = 20000" in fsrv and M.FORUM_BODY_MAX == 20000)

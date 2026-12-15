@@ -7,7 +7,10 @@
  *   - signed out, the link shows the draft (escaped, never raw markup) and a sign-in button, and keeps the draft;
  *   - the address bar is cleaned to #/b/proposals (the draft is not left in it);
  *   - signing in remembers the page; back from the wallet at "/", the page returns to the board;
- *   - signed in, the new-thread form is filled with the draft; posting it sends exactly the draft and clears it.
+ *   - signed in, the new-thread form is filled with the draft; posting it sends exactly the draft and clears it;
+ *   - a proposal's reward (the operator: "there should also be like a reward a user asks for it in NADO"): the board lists
+ *     it, and the thread offers the treasury spend for it — a link that opens the wallet's Quorum form filled in for the
+ *     author, never anything that moves a coin — and shows the open vote for it.
  * Run: node tests/test_an_agents_proposal_opens_filled_in_on_the_forum_and_survives_the_sign_in.mjs
  */
 import { readFileSync } from "node:fs";
@@ -27,11 +30,11 @@ ok(/PROPOSALS_BOARD = \("proposals", /.test(srv) && /INSERT OR IGNORE INTO board
   "the forum has a Proposals board, added on start to a forum seeded before it (outside the first-seed branch)");
 
 const disk = {};
-let p_refuse = false;                              // the server refuses the next post, naming its problems                                   // localStorage, kept across "page loads" like the browser's
+let p_refuse = false, LIST = [], THREAD = null, TREAS = { proposals: [], quorum_shares: 3, max_spend: "2817645441974" };                              // the server refuses the next post, naming its problems                                   // localStorage, kept across "page loads" like the browser's
 function load(hash, me) {
   const els = {}, posted = [];
-  const el = (id) => (els[id] = els[id] || { id, innerHTML: "", textContent: "", value: "", disabled: false, onclick: null });
-  const loc = { hash, pathname: "/", search: "", href: "https://forum.nadochain.com/" + hash };
+  const el = (id) => (els[id] = els[id] || { id, innerHTML: "", textContent: "", value: "", disabled: false, onclick: null, querySelectorAll: () => [], querySelector: () => null, addEventListener: () => {}, style: {} });
+  const loc = { hash, pathname: "/", search: "", origin: "https://forum.nadochain.com", href: "https://forum.nadochain.com/" + hash };
   const ctx = {
     document: { getElementById: (id) => {
       if (["app", "who"].includes(id)) return el(id);
@@ -48,7 +51,9 @@ function load(hash, me) {
     window: { addEventListener: () => {} },
     fetch: async (url, o) => ({ json: async () => {
       if (url === "/api/me") return { user: me };
-      if (url.startsWith("/api/threads")) return { ok: true, board: { slug: "proposals", title: "Improvement proposals", post_min_role: "user" }, threads: [], authors: {} };
+      if (url.startsWith("/api/threads")) return { ok: true, board: { slug: "proposals", title: "Improvement proposals", post_min_role: "user" }, threads: LIST, authors: {} };
+      if (url.startsWith("/api/thread?id=")) return THREAD;
+      if (url === "/api/treasury") return TREAS;
       if (url === "/api/proposal_rules") return RULES;
       if (url === "/api/thread" && o && o.method === "POST") {
         posted.push(JSON.parse(o.body));
@@ -96,8 +101,8 @@ ok(!/_Drafted/.test(mcp) && /Drafted with the NADO MCP \(nado_propose\)\."/.test
 p = load("#/b/proposals", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
 ok(p.ctx.document.getElementById("ntTitle").value === "" && !/Your draft/.test(p.els.app.innerHTML), "with no draft, the title is empty");
 ok(p.ctx.document.getElementById("ntBody").value === RULES.skeleton, "...and the body starts from the proposal skeleton: every heading, the areas, what each holds");
-ok(/A proposal needs a title of 10–120 characters, an <b>Area<\/b> line and the sections <b>Summary<\/b> \(20\+ characters\), <b>Motivation<\/b> \(60\+ characters\), <b>Proposal<\/b> \(100\+ characters\)/.test(p.els.app.innerHTML),
-  "the board says what a proposal needs, from the forum's own rules");
+ok(/A proposal needs a title of 10–120 characters, an <b>Area<\/b> line, a <b>Reward<\/b> line \(the NADO you ask from the treasury[^)]*\) and the sections <b>Summary<\/b> \(20\+ characters\), <b>Motivation<\/b> \(60\+ characters\), <b>Proposal<\/b> \(100\+ characters\)/.test(p.els.app.innerHTML),
+  "the board says what a proposal needs, from the forum's own rules — its Reward line too");
 p_refuse = true; p.ctx.document.getElementById("ntTitle").value = "x";
 await p.ctx.document.getElementById("ntPost").onclick(); await p.tick();
 ok(p.els.ntErr && p.els.ntErr.innerHTML === 'Add a section &quot;**Motivation**&quot;<br>x &lt;b&gt;y&lt;/b&gt;', "a refused proposal lists each problem on its own line, escaped");
@@ -106,6 +111,35 @@ p_refuse = false;
 // 5. other boards are as they were: no rules, no skeleton
 p = load("#/b/general", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
 ok(p.ctx.document.getElementById("ntBody").value === "" && !/A proposal needs/.test(p.els.app.innerHTML), "other boards start empty, with no proposal rules");
+
+// 6. the reward a proposal asks
+LIST = [{ id: 7, title: "Dark mode for Land", author: "ndoauthor", replies: 0, reward: "5000000000000" },
+        { id: 8, title: "Free idea for Land", author: "ndoauthor", replies: 0, reward: "0" }];
+p = load("#/b/proposals", null); await p.tick();
+ok(/<span class="pill reward">asks 500 NADO<\/span>/.test(p.els.app.innerHTML) && (p.els.app.innerHTML.match(/pill reward/g) || []).length === 1,
+  "the board lists the reward a proposal asks, and nothing for one that asks none");
+const memo = "forum proposal: https://forum.nadochain.com/#/t/7";
+THREAD = { ok: true, board: { slug: "proposals", title: "Improvement proposals" }, authors: { ndoauthor: { alias: "ann" } },
+  thread: { id: 7, title: "Dark mode for Land", author: "ndoauthor", reward: "2500000000" }, posts: [] };
+p = load("#/t/7", null); await p.tick();
+const card = p.els.app.innerHTML;
+const href = (card.match(/id="rewardPropose"[^>]*href="([^"]+)"/) || [])[1] || "";
+const q = new URLSearchParams(href.replace(/&amp;/g, "&").split("#treasury?")[1] || "");
+ok(/asks <b>0\.25 NADO<\/b> from the treasury, paid to @ann if the bonded stakers approve/.test(card), "the thread says what is asked, exactly (BigInt, 0.25 NADO), of whom, and who decides");
+ok(href.startsWith("https://get.nadochain.com/quorum#treasury?") && q.get("to") === "ndoauthor" && q.get("amount") === "0.25" && q.get("memo") === memo,
+  `...and links the wallet's Quorum form filled in: to the author, the amount, a memo naming the thread (${href})`);
+ok(/No treasury vote for it yet/.test(p.els.rewardTally && p.els.rewardTally.textContent), "with no open vote it says so");
+TREAS = { ...TREAS, proposals: [{ recipient: "ndoauthor", amount: "2500000000", memo, approving_shares: 1, voters: 1, status: "open" },
+                                 { recipient: "ndoother", amount: "2500000000", memo, approving_shares: 9, voters: 9, status: "open" }] };
+p = load("#/t/7", null); await p.tick();
+ok(/treasury vote: 1 of 3 share\(s\) needed · 1 voter\(s\) · open/.test(p.els.rewardTally.textContent) && !/9 of/.test(p.els.rewardTally.textContent),
+  "an open treasury vote for exactly this spend is found and its tally shown; one to someone else is not");
+THREAD.thread.reward = "9000000000000"; TREAS.proposals = [];
+p = load("#/t/7", null); await p.tick();
+ok(/at most 281\.7645441974 NADO in one proposal/.test(p.els.rewardTally.textContent), "a reward over one proposal's cap says it needs to be split");
+THREAD.thread.reward = "0";
+p = load("#/t/7", null); await p.tick();
+ok(/asks no reward/.test(p.els.app.innerHTML) && !/rewardPropose/.test(p.els.app.innerHTML), "a proposal asking 0 says so and offers no payout");
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

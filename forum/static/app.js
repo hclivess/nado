@@ -125,6 +125,7 @@ async function viewBoard(slug) {
     (t.deleted ? ' <span class="pill del">deleted</span>' : "") +
     (t.pinned ? ' <span class="pill">pinned</span>' : "") + (t.locked ? ' <span class="pill">locked</span>' : "") +
     (t.pid ? ' <span class="pill pid">proposal</span>' : "") +
+    (t.reward && t.reward !== "0" ? ' <span class="pill reward">asks ' + esc(nadoText(t.reward)) + "</span>" : "") +
     '<div class="meta">by ' + userLink(t.author, d.authors) + " · " + ago(t.bumped_at) + "</div></div>" +
     '<div class="count">' + t.replies + " replies</div></div>").join("") : '<div class="empty">No threads yet.</div>') + "</div>";
   // compose
@@ -133,7 +134,7 @@ async function viewBoard(slug) {
   // it needs and start the form from its skeleton, so the person fills sections in rather than guessing them
   const rules = slug === "proposals" ? await getJSON("/api/proposal_rules").catch(() => null) : null;
   const need = rules && rules.ok ? '<div class="note">A proposal needs a title of ' + rules.title.min + "–" + rules.title.max +
-    " characters, an <b>Area</b> line and the sections " + rules.sections.filter((x) => x.required).map((x) =>
+    " characters, an <b>Area</b> line, a <b>Reward</b> line (the NADO you ask from the treasury if it is built; 0 asks nothing — the bonded stakers vote to pay it) and the sections " + rules.sections.filter((x) => x.required).map((x) =>
       "<b>" + esc(x.name) + "</b> (" + x.min + "+ characters)").join(", ") + "; <b>Alternatives</b> is optional.</div>" : "";
   if (ME && ME.can_post && (d.board.post_min_role !== "mod" || ME.role === "mod")) {
     html += '<div class="card"><h2>New thread</h2>' + need +
@@ -187,6 +188,7 @@ async function viewThread(id) {
       '<button class="btn ghost sm" id="modMove">Move…</button>' +
       "</div>";
   }
+  if (d.thread.reward != null) html += rewardCard(d.thread, d.authors);
   if (d.thread.pid) html += '<div class="card" id="pidBox"><span class="pill pid">treasury proposal</span> ' +
     '<span class="addr">' + esc(d.thread.pid.slice(0, 18)) + '…</span><div class="tally" id="tally">loading tally…</div></div>';
   html += d.posts.map((p) => {
@@ -232,6 +234,7 @@ async function viewThread(id) {
     if (slug) modAction({ action: "move_thread", thread_id: d.thread.id, board: slug.trim() });
   };
   if (d.thread.pid) renderTally(d.thread.pid);
+  if (d.thread.reward && d.thread.reward !== "0") renderRewardSpend(d.thread);
   const rb = document.getElementById("rPost");
   if (rb) rb.onclick = async () => {
     rb.disabled = true;
@@ -275,6 +278,41 @@ async function saveEdit(id) {
   const r = await postJSON("/api/edit_post", { post_id: id, body });
   if (r.ok) route();                                        // re-render the thread (shows the "edited" tag)
   else if (errEl) errEl.textContent = r.error || "failed";
+}
+
+// ---- a proposal's reward -------------------------------------------------------------------------
+// The author asks a reward in NADO (forum/proposal_rules.py, the "**Reward:**" line); the treasury pays it only if the
+// bonded stakers vote that spend (doc/treasury.md). The forum moves nothing: it links the wallet's Quorum form filled in
+// with exactly that spend — to the author, the asked amount, a memo naming this thread — and shows the open vote for it.
+function nadoText(raw) {                                    // raw units (a string) -> "500 NADO"; BigInt, never a float
+  const r = BigInt(raw), w = r / 10000000000n, f = r % 10000000000n;
+  return w.toString() + (f ? "." + f.toString().padStart(10, "0").replace(/0+$/, "") : "") + " NADO";
+}
+function rewardMemo(t) { return "forum proposal: " + location.origin + "/#/t/" + t.id; }
+function rewardCard(t, authors) {
+  if (t.reward === "0") return '<div class="note">This proposal asks no reward.</div>';
+  const q = new URLSearchParams({ to: t.author, amount: nadoText(t.reward).replace(/ NADO$/, ""), memo: rewardMemo(t) });
+  return '<div class="card" id="rewardBox"><span class="pill reward">reward</span> The author asks <b>' + esc(nadoText(t.reward)) +
+    "</b> from the treasury, paid to " + esc(uname(t.author, authors)) + " if the bonded stakers approve it." +
+    '<div class="row" style="margin-top:8px"><a class="btn" id="rewardPropose" target="_blank" rel="noopener" href="' +
+    esc(INTERFACE + "/quorum#treasury?" + q.toString()) + '">Propose this payout in the wallet</a></div>' +
+    '<div class="tally" id="rewardTally"></div></div>';
+}
+async function renderRewardSpend(t) {
+  try {
+    if (!TREASURY) TREASURY = await getJSON("/api/treasury");
+    const el = document.getElementById("rewardTally");
+    if (!el) return;
+    const want = BigInt(t.reward), memo = rewardMemo(t);
+    const open = (TREASURY.proposals || []).filter((p) => p.recipient === t.author && BigInt(p.amount) === want && p.memo === memo);
+    const cap = TREASURY.max_spend != null ? BigInt(TREASURY.max_spend) : null;
+    el.textContent = open.length
+      ? open.map((p) => `treasury vote: ${p.approving_shares} of ${TREASURY.quorum_shares} share(s) needed · ${p.voters} voter(s) · ${p.status}`).join(" | ") +
+        " — vote in the wallet's Quorum tab"
+      : cap != null && want > cap
+      ? "The treasury pays at most " + nadoText(String(cap)) + " in one proposal today, so this reward needs to be split."
+      : "No treasury vote for it yet — anyone can propose it with the button.";
+  } catch (e) { /* non-fatal: the card still shows the ask and the button */ }
 }
 
 async function renderTally(pid) {

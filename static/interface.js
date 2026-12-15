@@ -9202,9 +9202,43 @@ function consumePayRequest() {
   }
 }
 
+/* A proposal's reward (forum/proposal_rules.py): the forum links #treasury?to=<author>&amount=<NADO>&memo=<thread> so a
+ * person proposes that treasury spend without retyping it. SECURITY: like #pay, it only PREFILLS the Quorum form —
+ * the person reads it and presses Propose themselves; nothing is signed or sent from the link. */
+const LS_PENDING_TREASURY = "nado_pending_treasury";   // sessionStorage: a treasury-spend link awaiting wallet setup
+function parseTreasuryHash() {
+  const h = location.hash || "";
+  if (!h.startsWith("#treasury?")) return null;
+  const q = new URLSearchParams(h.slice(10));
+  return { to: (q.get("to") || "").trim().toLowerCase(), amount: (q.get("amount") || "").trim(), memo: (q.get("memo") || "").slice(0, 256) };
+}
+function applyTreasuryRequest(req) {
+  showTab("quorum");
+  $("qPropRecipient").value = req.to;
+  let amtOk = false;
+  try { if (req.amount && nadoToRaw(req.amount) > 0n) { $("qPropAmount").value = req.amount; amtOk = true; } } catch (e) {}
+  $("qPropMemo").value = req.memo;
+  toast(i18("quorum.linkLoaded", "Treasury proposal filled in from the link — read it over, then propose it."), "info", 7000);
+  try { $("qPropRecipient").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+  setTimeout(() => { const f = amtOk ? $("qPropBtn") : $("qPropAmount"); if (f) f.focus(); }, 350);
+}
+function consumeTreasuryRequest() {
+  const req = parseTreasuryHash();
+  if (!req) return;
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}   // a refresh must not re-fill it
+  if (!validateAddress(req.to)) { toast(i18("quorum.linkBad", "This treasury link names no valid NADO address, so nothing was filled in."), "err"); return; }
+  if (state.wallet) return applyTreasuryRequest(req);
+  try { sessionStorage.setItem(LS_PENDING_TREASURY, JSON.stringify(req)); } catch (e) {}
+  toast(i18("quorum.linkPending", "Set up your wallet and the treasury proposal is filled in for you."), "info", 7000);
+}
+
 // After a wallet becomes active (created / imported / loaded), resume any stashed pay-request.
 function resumePendingPay() {
   if (!state.wallet) return;
+  try {                                                // a stashed #treasury link first: it is independent of a #pay one
+    const t = sessionStorage.getItem(LS_PENDING_TREASURY);
+    if (t) { sessionStorage.removeItem(LS_PENDING_TREASURY); const r = JSON.parse(t); if (validateAddress(r.to)) applyTreasuryRequest(r); }
+  } catch (e) {}
   let req = pendingPay;
   if (!req) { try { const s = sessionStorage.getItem(LS_PENDING_PAY); if (s) req = JSON.parse(s); } catch (e) {} }
   if (!req) return;
@@ -15785,10 +15819,12 @@ async function boot() {
   // payment-request deep link (#pay?to=…&amount=…): prefill a Send if a wallet exists, else stash it
   // and resume after onboarding. Never auto-submits — the user still reviews + confirms.
   try { consumePayRequest(); } catch (e) { log("err", "Pay-link error: " + e.message); }
+  try { consumeTreasuryRequest(); } catch (e) { log("err", "Treasury-link error: " + e.message); }
   try { consumeClaimRequest(); } catch (e) { log("err", "Claim-link error: " + e.message); }
   try { consumeInviteRequest() || renderInviteBanner(); } catch (e) { log("err", "Invite-link error: " + e.message); }
   // An invite link opened in a tab that already shows the wallet changes only the #fragment — no reload, no boot.
   window.addEventListener("hashchange", () => { try { consumeInviteRequest(); } catch (e) {} });
+  window.addEventListener("hashchange", () => { try { consumeTreasuryRequest(); } catch (e) {} });   // a #treasury link opened in a tab already on the wallet
   // a public room's link (/messages#room=<id>): open Messages and join it — at boot and when only the #fragment changes
   msgRoomFromHash().catch(() => {});
   window.addEventListener("hashchange", () => { msgRoomFromHash().catch(() => {}); });

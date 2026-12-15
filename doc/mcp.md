@@ -64,6 +64,13 @@ moderators are free, for a pinned how-to). The board's form starts from the skel
 `nado_propose` checks the draft against the same rules before it hands out a link, so an agent never gives a person a
 draft the board would refuse; its schema lists the areas and the required sections.
 
+**A proposal names its reward.** Under the Area, a `**Reward:** <amount> NADO` line states what the author asks from the
+treasury if the proposal is built (`0` asks nothing); `nado_propose` takes it as the required `reward`. Nothing in the
+forum or the MCP moves a coin: the thread shows the amount and a button that opens the wallet's Quorum tab with that
+treasury spend filled in (`#treasury?to=<author>&amount=<NADO>&memo=<thread>`), for a person to read and propose, and
+the bonded stakers decide whether it is paid (doc/treasury.md). The thread shows the open vote for it when there is
+one, and says so when the amount is over what one treasury proposal may spend.
+
 ## Tools
 
 | Tool | What it reads |

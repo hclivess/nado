@@ -506,8 +506,19 @@ async def api_threads(request):
         "FROM threads t WHERE t.board_id=?" + ("" if mod else " AND t.deleted=0") +
         " ORDER BY t.pinned DESC, t.bumped_at DESC LIMIT 100", (b["id"],)).fetchall()
     authors = await authors_meta(con, (r["author"] for r in rows))
+    threads = [dict(r) for r in rows]
+    if b["slug"] == proposal_rules.BOARD:      # each proposal's asked reward, read from its opening post (one definition)
+        for t in threads:
+            t["reward"] = _reward_of(con, t["id"])
     con.close()
-    return web.json_response({"ok": True, "board": dict(b), "threads": [dict(r) for r in rows], "authors": authors})
+    return web.json_response({"ok": True, "board": dict(b), "threads": threads, "authors": authors})
+
+def _reward_of(con, tid):
+    """The reward (raw NADO units, as a string: JSON numbers lose precision past 2**53) that a Proposals thread's
+    OPENING post asks for, or None — read from the post itself every time, so an edit that changes it shows at once."""
+    first = con.execute("SELECT body_md FROM posts WHERE thread_id=? ORDER BY id LIMIT 1", (tid,)).fetchone()
+    r = proposal_rules.reward(first["body_md"]) if first else None
+    return None if r is None else str(r)
 
 async def api_thread(request):
     """GET /api/thread?id=<int> — one thread with its board and its posts in created order. Deleted
@@ -526,8 +537,11 @@ async def api_thread(request):
                         " ORDER BY created_at", (tid,)).fetchall()
     b = con.execute("SELECT * FROM boards WHERE id=?", (t["board_id"],)).fetchone()
     authors = await authors_meta(con, [t["author"]] + [p["author"] for p in posts])
+    thread = dict(t)
+    if b and b["slug"] == proposal_rules.BOARD:
+        thread["reward"] = _reward_of(con, tid)   # what the author asks; the page offers the treasury spend for it
     con.close()
-    return web.json_response({"ok": True, "board": dict(b), "thread": dict(t),
+    return web.json_response({"ok": True, "board": dict(b), "thread": thread,
                               "posts": [dict(p) for p in posts], "authors": authors})
 
 def _proposal_refused(board_row, role, title, body):

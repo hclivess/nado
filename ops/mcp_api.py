@@ -169,8 +169,9 @@ TOOLS = [
     ("nado_propose", "Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a new thread on the NADO forum's Proposals board, for a person to read over, sign in with their NADO wallet and post. Nothing is posted by this tool.",
      _schema({"title": {"type": "string", "description": f"what changes, {_rules.TITLE_MIN}-{_rules.TITLE_MAX} characters"},
               "area": {"type": "string", "enum": list(_rules.AREAS)},
+              "reward": {"type": ["string", "number"], "description": "The reward in NADO the person posting asks from the treasury if this is built, e.g. 500; 0 asks nothing. Paid only if the bonded stakers vote that spend to them."},
               **{n.lower(): {"type": "string", "description": h + (f" At least {m} characters." if m else "")} for n, m, h in _rules.SECTIONS}},
-             ["title", "area"] + [n.lower() for n, m, _ in _rules.SECTIONS if m]),
+             ["title", "area", "reward"] + [n.lower() for n, m, _ in _rules.SECTIONS if m]),
      lambda a, c: propose_link(a)),
 ]
 
@@ -179,6 +180,8 @@ PROPOSAL_GUIDE = {
     # one definition with the forum, which refuses a proposal without it (forum/proposal_rules.py)
     "areas": list(_rules.AREAS),
     "title": f"{_rules.TITLE_MIN}-{_rules.TITLE_MAX} characters, saying what changes",
+    "reward": "Required: the NADO the author asks from the treasury if this is built (0 asks nothing). The forum shows it and "
+              "offers the treasury spend to the author; the bonded stakers decide whether it is paid (doc/treasury.md).",
     "sections": {n.lower(): h + (f" Required, at least {m} characters." if m else "") for n, m, h in _rules.SECTIONS},
     "good_to_know": [
         "A change to what blocks or transactions are valid (consensus) takes a scheduled activation height — say if yours does.",
@@ -194,7 +197,12 @@ def propose_link(a):
     """A link that opens the forum's Proposals board with a new thread filled in, for a person to sign in and post."""
     title = re.sub(r"\s+", " ", str(a.get("title") or "")).strip()[:_rules.TITLE_MAX]
     area = next((x for x in _rules.AREAS if x.lower() == str(a.get("area") or "").strip().lower()), str(a.get("area") or "").strip())
-    body = _rules.compose(area, {n: str(a.get(n.lower()) or "") for n, *_ in _rules.SECTIONS})
+    # the reward as the board reads it: a valid amount is written in its canonical form, anything else is passed through
+    # as given so problems() names it ("is not an amount of NADO") rather than this tool guessing a number
+    rw = a.get("reward")
+    raw = _rules.reward_raw(rw) if rw is not None and not isinstance(rw, bool) else None
+    reward_line = _rules.reward_text(raw) if raw is not None else (None if rw is None else str(rw))
+    body = _rules.compose(area, {n: str(a.get(n.lower()) or "") for n, *_ in _rules.SECTIONS}, reward_line=reward_line)
     # the board refuses what is not a proposal; refuse it HERE, every problem at once, so the agent fixes the draft
     # before a person is handed a link that cannot post. Checked BEFORE the footer: appended after the last section, it
     # would count toward that section's length and pass a proposal of one word.
