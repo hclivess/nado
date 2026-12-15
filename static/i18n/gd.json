@@ -41,7 +41,18 @@
   "gd.aInvite": "Invite & earn",
   "gd.aInviteD": "NADO for you and every friend you bring",
   "gd.aApi": "For developers and AI agents",
-  "gd.aApiD": "one API and MCP for the whole network"
+  "gd.aApiD": "one API and MCP for the whole network",
+  "gd.ask": "Ask me anything",
+  "gd.askHi": "Ask me anything about NADO — collecting, the exchange, games, your account. I read NADO's own pages and the live chain to answer.",
+  "gd.thinking": "Reading NADO's pages…",
+  "gd.askPh": "Type a question…",
+  "gd.send": "Ask",
+  "gd.note": "Answers are written by an AI from NADO's pages — open the linked page for anything important. Nado never needs your key.",
+  "gd.busyHour": "You have asked a lot this hour — I can answer again within the hour. The tour and the app list are here meanwhile.",
+  "gd.busyDay": "That is today's questions from this connection — I can answer again tomorrow. The tour and the app list are here meanwhile.",
+  "gd.full": "I have answered all the questions I can today — I can answer again tomorrow. The tour and the app list are here meanwhile.",
+  "gd.busy": "Many people are asking right now — please ask again in a minute.",
+  "gd.failed": "I could not answer that just now — please try again, or ask on the {forum}."
  },
  "cs": {
   "gd.close": "Zavřít",
@@ -85,7 +96,18 @@
   "gd.aInvite": "Pozvi a vydělej",
   "gd.aInviteD": "NADO pro vás i každého přítele, kterého přivedete",
   "gd.aApi": "Pro vývojáře a AI agenty",
-  "gd.aApiD": "jedno API a MCP pro celou síť"
+  "gd.aApiD": "jedno API a MCP pro celou síť",
+  "gd.ask": "Zeptej se mě",
+  "gd.askHi": "Zeptej se mě na cokoli o NADO — sbírání, směnárnu, hry, svůj účet. Odpovídám podle vlastních stránek NADO a živého řetězce.",
+  "gd.thinking": "Čtu stránky NADO…",
+  "gd.askPh": "Napiš otázku…",
+  "gd.send": "Zeptat se",
+  "gd.note": "Odpovědi píše AI podle stránek NADO — u všeho důležitého otevři odkazovanou stránku. Nado tvůj klíč nikdy nepotřebuje.",
+  "gd.busyHour": "Tuto hodinu ses ptal hodně — znovu odpovím do hodiny. Prohlídka a seznam aplikací jsou tu zatím pro tebe.",
+  "gd.busyDay": "To jsou dnešní otázky z tohoto připojení — znovu odpovím zítra. Prohlídka a seznam aplikací jsou tu zatím pro tebe.",
+  "gd.full": "Dnes jsem odpověděl na všechny otázky, na které mohu — znovu odpovím zítra. Prohlídka a seznam aplikací jsou tu zatím pro tebe.",
+  "gd.busy": "Právě se ptá hodně lidí — zeptej se prosím znovu za minutu.",
+  "gd.failed": "Na tohle teď nedokážu odpovědět — zkus to prosím znovu, nebo se zeptej na {forum}."
  },
  "es": {
   "gd.close": "Cerrar",
@@ -129,7 +151,18 @@
   "gd.aInvite": "Invita y gana",
   "gd.aInviteD": "NADO para ti y para cada amigo que traigas",
   "gd.aApi": "Para desarrolladores y agentes de IA",
-  "gd.aApiD": "una API y un MCP para toda la red"
+  "gd.aApiD": "una API y un MCP para toda la red",
+  "gd.ask": "Pregúntame lo que quieras",
+  "gd.askHi": "Pregúntame lo que quieras sobre NADO: recolectar, el exchange, los juegos, tu cuenta. Respondo leyendo las páginas de NADO y la cadena en vivo.",
+  "gd.thinking": "Leyendo las páginas de NADO…",
+  "gd.askPh": "Escribe una pregunta…",
+  "gd.send": "Preguntar",
+  "gd.note": "Las respuestas las escribe una IA a partir de las páginas de NADO; para algo importante, abre la página enlazada. Nado nunca necesita tu clave.",
+  "gd.busyHour": "Has preguntado mucho esta hora: podré responder de nuevo dentro de una hora. Mientras tanto tienes el recorrido y la lista de apps.",
+  "gd.busyDay": "Esas son las preguntas de hoy desde esta conexión: podré responder de nuevo mañana. Mientras tanto tienes el recorrido y la lista de apps.",
+  "gd.full": "Hoy ya he respondido todas las preguntas que puedo: podré responder de nuevo mañana. Mientras tanto tienes el recorrido y la lista de apps.",
+  "gd.busy": "Mucha gente está preguntando ahora mismo; vuelve a preguntar en un minuto.",
+  "gd.failed": "No he podido responder ahora mismo; inténtalo de nuevo o pregunta en el {forum}."
  },
  "pt": {
   "gd.close": "Fechar",
@@ -173,7 +206,18 @@
   "gd.aInvite": "Convide e ganhe",
   "gd.aInviteD": "NADO para você e para cada amigo que trouxer",
   "gd.aApi": "Para desenvolvedores e agentes de IA",
-  "gd.aApiD": "uma API e um MCP para a rede inteira"
+  "gd.aApiD": "uma API e um MCP para a rede inteira",
+  "gd.ask": "Pergunte-me qualquer coisa",
+  "gd.askHi": "Pergunte-me qualquer coisa sobre o NADO — coletar, a exchange, jogos, sua conta. Respondo lendo as páginas do NADO e a cadeia ao vivo.",
+  "gd.thinking": "Lendo as páginas do NADO…",
+  "gd.askPh": "Digite uma pergunta…",
+  "gd.send": "Perguntar",
+  "gd.note": "As respostas são escritas por uma IA a partir das páginas do NADO — para algo importante, abra a página indicada. O Nado nunca precisa da sua chave.",
+  "gd.busyHour": "Você perguntou bastante nesta hora — posso responder de novo dentro de uma hora. O tour e a lista de apps estão aqui enquanto isso.",
+  "gd.busyDay": "Essas são as perguntas de hoje desta conexão — posso responder de novo amanhã. O tour e a lista de apps estão aqui enquanto isso.",
+  "gd.full": "Já respondi todas as perguntas que posso hoje — posso responder de novo amanhã. O tour e a lista de apps estão aqui enquanto isso.",
+  "gd.busy": "Muitas pessoas estão perguntando agora — pergunte de novo em um minuto.",
+  "gd.failed": "Não consegui responder agora — tente de novo ou pergunte no {forum}."
  },
  "fr": {
   "gd.close": "Fermer",
@@ -217,7 +261,18 @@
   "gd.aInvite": "Invitez et gagnez",
   "gd.aInviteD": "des NADO pour vous et chaque ami que vous amenez",
   "gd.aApi": "Pour les développeurs et les agents d’IA",
-  "gd.aApiD": "une API et un MCP pour tout le réseau"
+  "gd.aApiD": "une API et un MCP pour tout le réseau",
+  "gd.ask": "Pose-moi une question",
+  "gd.askHi": "Pose-moi n'importe quelle question sur NADO — la collecte, l'échange, les jeux, ton compte. Je réponds en lisant les pages de NADO et la chaîne en direct.",
+  "gd.thinking": "Je lis les pages de NADO…",
+  "gd.askPh": "Écris une question…",
+  "gd.send": "Demander",
+  "gd.note": "Les réponses sont rédigées par une IA à partir des pages de NADO — pour tout point important, ouvre la page indiquée. Nado n'a jamais besoin de ta clé.",
+  "gd.busyHour": "Tu as posé beaucoup de questions cette heure-ci — je pourrai répondre à nouveau d'ici une heure. La visite et la liste des applis sont là en attendant.",
+  "gd.busyDay": "Ce sont les questions du jour pour cette connexion — je pourrai répondre à nouveau demain. La visite et la liste des applis sont là en attendant.",
+  "gd.full": "J'ai répondu à toutes les questions possibles aujourd'hui — je pourrai répondre à nouveau demain. La visite et la liste des applis sont là en attendant.",
+  "gd.busy": "Beaucoup de personnes posent des questions en ce moment — repose la tienne dans une minute.",
+  "gd.failed": "Je n'ai pas pu répondre pour l'instant — réessaie, ou pose la question sur le {forum}."
  },
  "de": {
   "gd.close": "Schließen",
@@ -261,7 +316,18 @@
   "gd.aInvite": "Einladen & verdienen",
   "gd.aInviteD": "NADO für dich und jeden Freund, den du mitbringst",
   "gd.aApi": "Für Entwickler und KI-Agenten",
-  "gd.aApiD": "eine API und ein MCP für das ganze Netzwerk"
+  "gd.aApiD": "eine API und ein MCP für das ganze Netzwerk",
+  "gd.ask": "Frag mich etwas",
+  "gd.askHi": "Frag mich alles über NADO — Sammeln, die Börse, Spiele, dein Konto. Ich antworte anhand der Seiten von NADO und der Live-Chain.",
+  "gd.thinking": "Ich lese die Seiten von NADO…",
+  "gd.askPh": "Stell eine Frage…",
+  "gd.send": "Fragen",
+  "gd.note": "Die Antworten schreibt eine KI anhand der Seiten von NADO — öffne bei allem Wichtigen die verlinkte Seite. Nado braucht nie deinen Schlüssel.",
+  "gd.busyHour": "Du hast in dieser Stunde viel gefragt — ich antworte innerhalb der Stunde wieder. Die Tour und die App-Liste sind so lange für dich da.",
+  "gd.busyDay": "Das waren die heutigen Fragen von dieser Verbindung — ich antworte morgen wieder. Die Tour und die App-Liste sind so lange für dich da.",
+  "gd.full": "Ich habe heute alle Fragen beantwortet, die ich kann — ich antworte morgen wieder. Die Tour und die App-Liste sind so lange für dich da.",
+  "gd.busy": "Gerade fragen viele Leute — frag bitte in einer Minute noch einmal.",
+  "gd.failed": "Darauf konnte ich gerade nicht antworten — versuch es bitte noch einmal oder frag im {forum}."
  },
  "it": {
   "gd.close": "Chiudi",
@@ -305,7 +371,18 @@
   "gd.aInvite": "Invita e guadagna",
   "gd.aInviteD": "NADO per te e per ogni amico che porti",
   "gd.aApi": "Per sviluppatori e agenti IA",
-  "gd.aApiD": "un’API e un MCP per tutta la rete"
+  "gd.aApiD": "un’API e un MCP per tutta la rete",
+  "gd.ask": "Chiedimi qualsiasi cosa",
+  "gd.askHi": "Chiedimi qualsiasi cosa su NADO: la raccolta, l'exchange, i giochi, il tuo account. Rispondo leggendo le pagine di NADO e la catena dal vivo.",
+  "gd.thinking": "Leggo le pagine di NADO…",
+  "gd.askPh": "Scrivi una domanda…",
+  "gd.send": "Chiedi",
+  "gd.note": "Le risposte sono scritte da un'IA a partire dalle pagine di NADO: per le cose importanti apri la pagina indicata. Nado non ha mai bisogno della tua chiave.",
+  "gd.busyHour": "Hai fatto molte domande in quest'ora: potrò rispondere di nuovo entro un'ora. Intanto hai il tour e l'elenco delle app.",
+  "gd.busyDay": "Sono le domande di oggi da questa connessione: potrò rispondere di nuovo domani. Intanto hai il tour e l'elenco delle app.",
+  "gd.full": "Oggi ho risposto a tutte le domande possibili: potrò rispondere di nuovo domani. Intanto hai il tour e l'elenco delle app.",
+  "gd.busy": "Molte persone stanno chiedendo in questo momento: riprova tra un minuto.",
+  "gd.failed": "Non sono riuscito a rispondere ora: riprova, oppure chiedi sul {forum}."
  },
  "ru": {
   "gd.close": "Закрыть",
@@ -349,7 +426,18 @@
   "gd.aInvite": "Приглашай и зарабатывай",
   "gd.aInviteD": "NADO вам и каждому другу, которого вы приведёте",
   "gd.aApi": "Для разработчиков и ИИ-агентов",
-  "gd.aApiD": "один API и MCP для всей сети"
+  "gd.aApiD": "один API и MCP для всей сети",
+  "gd.ask": "Спроси меня",
+  "gd.askHi": "Спроси меня о NADO что угодно — сбор, биржа, игры, твой аккаунт. Я отвечаю по страницам NADO и живой цепочке.",
+  "gd.thinking": "Читаю страницы NADO…",
+  "gd.askPh": "Напиши вопрос…",
+  "gd.send": "Спросить",
+  "gd.note": "Ответы пишет ИИ по страницам NADO — для важного открой страницу по ссылке. Nado никогда не нужен твой ключ.",
+  "gd.busyHour": "В этот час ты задал много вопросов — я снова отвечу в течение часа. Пока что к твоим услугам тур и список приложений.",
+  "gd.busyDay": "Это все вопросы на сегодня с этого подключения — я снова отвечу завтра. Пока что к твоим услугам тур и список приложений.",
+  "gd.full": "Сегодня я ответил на все вопросы, на какие мог, — снова отвечу завтра. Пока что к твоим услугам тур и список приложений.",
+  "gd.busy": "Сейчас спрашивают многие — спроси, пожалуйста, ещё раз через минуту.",
+  "gd.failed": "Сейчас не получилось ответить — попробуй ещё раз или спроси на {forum}."
  },
  "zh": {
   "gd.close": "关闭",
@@ -393,7 +481,18 @@
   "gd.aInvite": "邀请赚取",
   "gd.aInviteD": "你和你带来的每位朋友都能获得 NADO",
   "gd.aApi": "面向开发者与 AI 智能体",
-  "gd.aApiD": "一个 API 和 MCP 覆盖整个网络"
+  "gd.aApiD": "一个 API 和 MCP 覆盖整个网络",
+  "gd.ask": "问我任何问题",
+  "gd.askHi": "关于 NADO 的任何问题都可以问我——收集、交易所、游戏、你的账户。我会阅读 NADO 自己的页面和实时链上数据来回答。",
+  "gd.thinking": "正在阅读 NADO 的页面…",
+  "gd.askPh": "输入问题…",
+  "gd.send": "提问",
+  "gd.note": "回答由 AI 根据 NADO 的页面撰写——重要事项请打开所附链接的页面。Nado 永远不需要你的密钥。",
+  "gd.busyHour": "你这一小时问了很多——一小时内我就能再次回答。在此期间，导览和应用列表随时可用。",
+  "gd.busyDay": "这是此连接今天的提问额度——明天我就能再次回答。在此期间，导览和应用列表随时可用。",
+  "gd.full": "今天我已回答了能回答的所有问题——明天我就能再次回答。在此期间，导览和应用列表随时可用。",
+  "gd.busy": "现在提问的人很多——请一分钟后再问。",
+  "gd.failed": "暂时无法回答——请再试一次，或在{forum}提问。"
  },
  "ja": {
   "gd.close": "閉じる",
@@ -437,7 +536,18 @@
   "gd.aInvite": "招待して稼ぐ",
   "gd.aInviteD": "あなたと連れてきた友達みんなに NADO",
   "gd.aApi": "開発者と AI エージェント向け",
-  "gd.aApiD": "ネットワーク全体で 1 つの API と MCP"
+  "gd.aApiD": "ネットワーク全体で 1 つの API と MCP",
+  "gd.ask": "何でも聞いてね",
+  "gd.askHi": "NADO について何でも聞いてください——収集、取引所、ゲーム、あなたのアカウント。NADO 自身のページとライブのチェーンを読んで答えます。",
+  "gd.thinking": "NADO のページを読んでいます…",
+  "gd.askPh": "質問を入力…",
+  "gd.send": "質問する",
+  "gd.note": "回答は NADO のページをもとに AI が書いています——大切なことはリンク先のページを開いて確認してください。Nado があなたの鍵を必要とすることはありません。",
+  "gd.busyHour": "この1時間でたくさん質問がありました——1時間以内にまたお答えできます。その間はツアーとアプリ一覧をどうぞ。",
+  "gd.busyDay": "この接続からの今日の質問はここまでです——明日またお答えできます。その間はツアーとアプリ一覧をどうぞ。",
+  "gd.full": "今日お答えできる質問にはすべて答えました——明日またお答えできます。その間はツアーとアプリ一覧をどうぞ。",
+  "gd.busy": "今たくさんの人が質問しています——1分後にもう一度聞いてください。",
+  "gd.failed": "今はお答えできませんでした——もう一度試すか、{forum}で質問してください。"
  },
  "ko": {
   "gd.close": "닫기",
@@ -481,7 +591,18 @@
   "gd.aInvite": "초대하고 벌기",
   "gd.aInviteD": "나와 데려온 모든 친구에게 NADO",
   "gd.aApi": "개발자와 AI 에이전트용",
-  "gd.aApiD": "네트워크 전체를 위한 하나의 API와 MCP"
+  "gd.aApiD": "네트워크 전체를 위한 하나의 API와 MCP",
+  "gd.ask": "무엇이든 물어보세요",
+  "gd.askHi": "NADO에 대해 무엇이든 물어보세요 — 수집, 거래소, 게임, 내 계정. NADO의 페이지와 실시간 체인을 읽고 답해 드려요.",
+  "gd.thinking": "NADO 페이지를 읽는 중…",
+  "gd.askPh": "질문을 입력하세요…",
+  "gd.send": "질문하기",
+  "gd.note": "답변은 AI가 NADO의 페이지를 바탕으로 작성합니다 — 중요한 내용은 연결된 페이지를 열어 확인하세요. Nado는 절대 당신의 키를 필요로 하지 않아요.",
+  "gd.busyHour": "이번 시간에 많이 물어보셨어요 — 한 시간 안에 다시 답해 드릴 수 있어요. 그동안 둘러보기와 앱 목록을 이용하세요.",
+  "gd.busyDay": "이 연결의 오늘 질문은 여기까지예요 — 내일 다시 답해 드릴 수 있어요. 그동안 둘러보기와 앱 목록을 이용하세요.",
+  "gd.full": "오늘 답할 수 있는 질문은 모두 답했어요 — 내일 다시 답해 드릴 수 있어요. 그동안 둘러보기와 앱 목록을 이용하세요.",
+  "gd.busy": "지금 많은 분들이 질문하고 있어요 — 1분 뒤에 다시 물어봐 주세요.",
+  "gd.failed": "지금은 답하지 못했어요 — 다시 시도하거나 {forum}에서 물어보세요."
  },
  "ar": {
   "gd.close": "إغلاق",
@@ -525,7 +646,18 @@
   "gd.aInvite": "ادعُ واربح",
   "gd.aInviteD": "‏NADO لك ولكل صديق تجلبه",
   "gd.aApi": "للمطورين ووكلاء الذكاء الاصطناعي",
-  "gd.aApiD": "واجهة API وMCP واحدة للشبكة كلها"
+  "gd.aApiD": "واجهة API وMCP واحدة للشبكة كلها",
+  "gd.ask": "اسألني أي شيء",
+  "gd.askHi": "اسألني أي شيء عن NADO — الجمع، والمنصة، والألعاب، وحسابك. أجيب بقراءة صفحات NADO نفسها والسلسلة الحية.",
+  "gd.thinking": "أقرأ صفحات NADO…",
+  "gd.askPh": "اكتب سؤالاً…",
+  "gd.send": "اسأل",
+  "gd.note": "يكتب الإجابات ذكاء اصطناعي من صفحات NADO — افتح الصفحة المرتبطة لأي أمر مهم. لا يحتاج Nado إلى مفتاحك أبداً.",
+  "gd.busyHour": "سألت كثيراً في هذه الساعة — يمكنني الإجابة مجدداً خلال ساعة. الجولة وقائمة التطبيقات متاحة لك في الأثناء.",
+  "gd.busyDay": "هذه أسئلة اليوم من هذا الاتصال — يمكنني الإجابة مجدداً غداً. الجولة وقائمة التطبيقات متاحة لك في الأثناء.",
+  "gd.full": "أجبت اليوم عن كل الأسئلة الممكنة — يمكنني الإجابة مجدداً غداً. الجولة وقائمة التطبيقات متاحة لك في الأثناء.",
+  "gd.busy": "كثيرون يسألون الآن — اسأل مجدداً بعد دقيقة من فضلك.",
+  "gd.failed": "لم أتمكن من الإجابة الآن — حاول مجدداً، أو اسأل في {forum}."
  },
  "hi": {
   "gd.close": "बंद करें",
@@ -569,7 +701,18 @@
   "gd.aInvite": "बुलाएँ और कमाएँ",
   "gd.aInviteD": "आपके और हर लाए गए दोस्त के लिए NADO",
   "gd.aApi": "डेवलपर और AI एजेंट के लिए",
-  "gd.aApiD": "पूरे नेटवर्क के लिए एक API और MCP"
+  "gd.aApiD": "पूरे नेटवर्क के लिए एक API और MCP",
+  "gd.ask": "मुझसे कुछ भी पूछें",
+  "gd.askHi": "NADO के बारे में कुछ भी पूछें — कलेक्ट करना, एक्सचेंज, गेम, आपका खाता। मैं NADO के अपने पेज और लाइव चेन पढ़कर जवाब देता हूँ।",
+  "gd.thinking": "NADO के पेज पढ़ रहा हूँ…",
+  "gd.askPh": "सवाल लिखें…",
+  "gd.send": "पूछें",
+  "gd.note": "जवाब AI NADO के पेजों से लिखता है — किसी भी ज़रूरी बात के लिए लिंक वाला पेज खोलें। Nado को कभी आपकी कुंजी नहीं चाहिए।",
+  "gd.busyHour": "आपने इस घंटे बहुत पूछा है — मैं एक घंटे के भीतर फिर जवाब दे सकूँगा। तब तक टूर और ऐप सूची आपके लिए यहाँ है।",
+  "gd.busyDay": "इस कनेक्शन के आज के सवाल पूरे हुए — मैं कल फिर जवाब दे सकूँगा। तब तक टूर और ऐप सूची आपके लिए यहाँ है।",
+  "gd.full": "आज मैं जितने सवालों के जवाब दे सकता था, दे चुका — कल फिर जवाब दे सकूँगा। तब तक टूर और ऐप सूची आपके लिए यहाँ है।",
+  "gd.busy": "इस समय बहुत लोग पूछ रहे हैं — कृपया एक मिनट बाद फिर पूछें।",
+  "gd.failed": "अभी इसका जवाब नहीं दे सका — कृपया फिर कोशिश करें, या {forum} पर पूछें।"
  },
  "tr": {
   "gd.close": "Kapat",
@@ -613,7 +756,18 @@
   "gd.aInvite": "Davet et ve kazan",
   "gd.aInviteD": "senin ve getirdiğin her arkadaş için NADO",
   "gd.aApi": "Geliştiriciler ve yapay zekâ ajanları için",
-  "gd.aApiD": "tüm ağ için tek API ve MCP"
+  "gd.aApiD": "tüm ağ için tek API ve MCP",
+  "gd.ask": "Bana her şeyi sor",
+  "gd.askHi": "NADO hakkında her şeyi sor — toplama, borsa, oyunlar, hesabın. NADO'nun kendi sayfalarını ve canlı zinciri okuyarak yanıtlıyorum.",
+  "gd.thinking": "NADO'nun sayfalarını okuyorum…",
+  "gd.askPh": "Bir soru yaz…",
+  "gd.send": "Sor",
+  "gd.note": "Yanıtları NADO'nun sayfalarından bir yapay zekâ yazar — önemli bir konuda bağlantılı sayfayı aç. Nado'nun anahtarına asla ihtiyacı yoktur.",
+  "gd.busyHour": "Bu saat içinde çok soru sordun — bir saat içinde yeniden yanıtlayabilirim. Bu arada tur ve uygulama listesi seni bekliyor.",
+  "gd.busyDay": "Bu bağlantıdan bugünkü sorular bu kadar — yarın yeniden yanıtlayabilirim. Bu arada tur ve uygulama listesi seni bekliyor.",
+  "gd.full": "Bugün yanıtlayabileceğim tüm soruları yanıtladım — yarın yeniden yanıtlayabilirim. Bu arada tur ve uygulama listesi seni bekliyor.",
+  "gd.busy": "Şu an çok kişi soru soruyor — lütfen bir dakika sonra yeniden sor.",
+  "gd.failed": "Şu an yanıtlayamadım — lütfen yeniden dene ya da {forum} üzerinden sor."
  },
  "id": {
   "gd.close": "Tutup",
@@ -657,7 +811,18 @@
   "gd.aInvite": "Undang & dapatkan",
   "gd.aInviteD": "NADO untukmu dan setiap teman yang kamu ajak",
   "gd.aApi": "Untuk pengembang dan agen AI",
-  "gd.aApiD": "satu API dan MCP untuk seluruh jaringan"
+  "gd.aApiD": "satu API dan MCP untuk seluruh jaringan",
+  "gd.ask": "Tanya apa saja",
+  "gd.askHi": "Tanyakan apa saja tentang NADO — mengumpulkan, bursa, game, akunmu. Aku menjawab dengan membaca halaman NADO sendiri dan rantai langsung.",
+  "gd.thinking": "Membaca halaman NADO…",
+  "gd.askPh": "Ketik pertanyaan…",
+  "gd.send": "Tanya",
+  "gd.note": "Jawaban ditulis oleh AI dari halaman NADO — untuk hal penting, buka halaman yang ditautkan. Nado tidak pernah membutuhkan kuncimu.",
+  "gd.busyHour": "Kamu sudah banyak bertanya jam ini — aku bisa menjawab lagi dalam satu jam. Sementara itu, tur dan daftar aplikasi ada di sini.",
+  "gd.busyDay": "Itu pertanyaan hari ini dari koneksi ini — aku bisa menjawab lagi besok. Sementara itu, tur dan daftar aplikasi ada di sini.",
+  "gd.full": "Aku sudah menjawab semua pertanyaan yang bisa kujawab hari ini — aku bisa menjawab lagi besok. Sementara itu, tur dan daftar aplikasi ada di sini.",
+  "gd.busy": "Banyak orang sedang bertanya — silakan tanya lagi dalam satu menit.",
+  "gd.failed": "Aku belum bisa menjawabnya sekarang — coba lagi, atau tanyakan di {forum}."
  },
  "vi": {
   "gd.close": "Đóng",
@@ -701,7 +866,18 @@
   "gd.aInvite": "Mời và kiếm",
   "gd.aInviteD": "NADO cho bạn và mỗi người bạn bạn mời",
   "gd.aApi": "Cho nhà phát triển và tác tử AI",
-  "gd.aApiD": "một API và MCP cho toàn mạng"
+  "gd.aApiD": "một API và MCP cho toàn mạng",
+  "gd.ask": "Hỏi tôi bất cứ điều gì",
+  "gd.askHi": "Hỏi tôi bất cứ điều gì về NADO — thu thập, sàn giao dịch, trò chơi, tài khoản của bạn. Tôi trả lời bằng cách đọc các trang của NADO và chuỗi trực tiếp.",
+  "gd.thinking": "Đang đọc các trang của NADO…",
+  "gd.askPh": "Nhập câu hỏi…",
+  "gd.send": "Hỏi",
+  "gd.note": "Câu trả lời do AI viết dựa trên các trang của NADO — với điều quan trọng, hãy mở trang được liên kết. Nado không bao giờ cần khóa của bạn.",
+  "gd.busyHour": "Bạn đã hỏi nhiều trong giờ này — tôi có thể trả lời lại trong vòng một giờ. Trong lúc đó, tour và danh sách ứng dụng luôn ở đây.",
+  "gd.busyDay": "Đó là các câu hỏi hôm nay từ kết nối này — tôi có thể trả lời lại vào ngày mai. Trong lúc đó, tour và danh sách ứng dụng luôn ở đây.",
+  "gd.full": "Hôm nay tôi đã trả lời mọi câu hỏi có thể — tôi có thể trả lời lại vào ngày mai. Trong lúc đó, tour và danh sách ứng dụng luôn ở đây.",
+  "gd.busy": "Hiện có nhiều người đang hỏi — vui lòng hỏi lại sau một phút.",
+  "gd.failed": "Hiện tôi chưa trả lời được — hãy thử lại, hoặc hỏi trên {forum}."
  },
  "pl": {
   "gd.close": "Zamknij",
@@ -745,6 +921,17 @@
   "gd.aInvite": "Zapraszaj i zarabiaj",
   "gd.aInviteD": "NADO dla ciebie i każdego znajomego, którego przyprowadzisz",
   "gd.aApi": "Dla programistów i agentów AI",
-  "gd.aApiD": "jedno API i MCP dla całej sieci"
+  "gd.aApiD": "jedno API i MCP dla całej sieci",
+  "gd.ask": "Zapytaj mnie o cokolwiek",
+  "gd.askHi": "Zapytaj mnie o cokolwiek w NADO — zbieranie, giełdę, gry, swoje konto. Odpowiadam, czytając strony NADO i żywy łańcuch.",
+  "gd.thinking": "Czytam strony NADO…",
+  "gd.askPh": "Wpisz pytanie…",
+  "gd.send": "Zapytaj",
+  "gd.note": "Odpowiedzi pisze AI na podstawie stron NADO — w ważnych sprawach otwórz podlinkowaną stronę. Nado nigdy nie potrzebuje twojego klucza.",
+  "gd.busyHour": "W tej godzinie pytań było dużo — odpowiem znowu w ciągu godziny. W międzyczasie masz tu wycieczkę i listę aplikacji.",
+  "gd.busyDay": "To dzisiejsze pytania z tego połączenia — odpowiem znowu jutro. W międzyczasie masz tu wycieczkę i listę aplikacji.",
+  "gd.full": "Odpowiedziałem dziś na wszystkie pytania, na które mogę — odpowiem znowu jutro. W międzyczasie masz tu wycieczkę i listę aplikacji.",
+  "gd.busy": "Teraz pyta wiele osób — zapytaj ponownie za minutę.",
+  "gd.failed": "Nie udało mi się teraz odpowiedzieć — spróbuj ponownie albo zapytaj na {forum}."
  }
 }

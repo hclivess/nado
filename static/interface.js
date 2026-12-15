@@ -7853,7 +7853,8 @@ function guideMenu(greet) {
   _gdSay(greet ? i18("gd.hi", "Hi! I'm Nado.") : i18("gd.hey", "How can I help?"),
     escapeHtml(greet ? i18("gd.hiB", "New here? I can show you around the wallet in five quick steps, or show you everything you can do with NADO.")
                      : i18("gd.heyB", "A quick tour of the wallet, or everything you can do with NADO.")),
-    [[i18("gd.tour", "Show me around"), () => guideTour(0), "accent grow"], [i18("gd.what", "What can I do with NADO?"), guideApps, "ghost grow"],
+    [...(_gdChat.ok ? [[i18("gd.ask", "Ask me anything"), () => guideChat(), "accent grow"]] : []),
+     [i18("gd.tour", "Show me around"), () => guideTour(0), _gdChat.ok ? "ghost grow" : "accent grow"], [i18("gd.what", "What can I do with NADO?"), guideApps, "ghost grow"],
      [i18("gd.hide", "Hide me"), guideHide, "ghost"]]);
 }
 function guideTour(i) {
@@ -7881,6 +7882,86 @@ function guideApps() {
     if (h === "#invite") { guideClose(); showTab("wallet"); setTimeout(() => _gdSpot("#inviteCard"), 80); setTimeout(() => _gdSpot(null), 3500); }
   });
 }
+/* THE GUIDE ANSWERS (#240): a question typed here goes to the relay's POST /guide (ops/guide.py), where a small model reads
+ * NADO's own pages, docs and the live chain through the read-only MCP and answers in the wallet's language. Only the
+ * question, the language, this wallet's PUBLIC address (for "my balance" questions) and the last few turns are sent —
+ * never a key, and nothing the guide answers can sign or send. The answer is drawn as text: links only to NADO's own
+ * domain and repository, bold, line breaks, and buttons for the wallet places it named (GD_GO) — nothing else of the
+ * model's text becomes markup. The button shows only when a relay answers GET /guide with available: true. */
+const _gdChat = { ok: null, host: "", hist: [], busy: false };
+const GD_LINK = /^https:\/\/([a-z0-9-]+\.)*nadochain\.com(\/|$)|^https:\/\/github\.com\/hclivess\/nado(\/|$)/;
+const GD_GO = { wallet: ["tab.overview", "Overview"], send: ["tab.send", "Send"], receive: ["tab.receive", "Receive"],
+  history: ["tab.history", "History"], stake: ["tab.stake", "Stake"], swap: ["tab.swap", "Swap"], assets: ["tab.assets", "Assets"],
+  aliases: ["tab.aliases", "Aliases"], messages: ["tab.messages", "Messages"], quorum: ["tab.quorum", "Quorum"],
+  explore: ["tab.explorer", "Explorer"], settings: ["tab.settings", "Settings"], tour: ["gd.tour", "Show me around"],
+  invite: ["gd.s4t", "Invite friends"], apps: ["gd.what", "What can I do with NADO?"] };
+function gdMd(text) {
+  return escapeHtml(String(text || ""))
+    .replace(/\[([^\]\n]{1,120})\]\((https:\/\/[^)\s]+)\)/g, (m, t, u) => GD_LINK.test(u.replace(/&amp;/g, "&")) ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t)
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/\n/g, "<br>");
+}
+function gdGo(place) {
+  if (place === "tour") return guideTour(0);
+  if (place === "apps") return guideApps();
+  guideClose();
+  if (place === "invite") { showTab("wallet"); setTimeout(() => _gdSpot("#inviteCard"), 80); setTimeout(() => _gdSpot(null), 3500); return; }
+  if (GD_GO[place]) showTab(place);
+}
+// The guide answers from the relay this wallet uses, else from its home relay (a pool relay may run without a model).
+async function guideProbe() {
+  for (const h of [...new Set([relayBase(), homeRelay()])]) {
+    try {
+      const d = await (await fetch(h + "/guide", { cache: "no-store" })).json();
+      if (d && d.available) { _gdChat.ok = true; _gdChat.host = h; return true; }
+    } catch (e) {}
+  }
+  _gdChat.ok = false;
+  return false;
+}
+const GD_REFUSED = {
+  busy_hour: ["gd.busyHour", "You have asked a lot this hour — I can answer again within the hour. The tour and the app list are here meanwhile."],
+  busy_day: ["gd.busyDay", "That is today's questions from this connection — I can answer again tomorrow. The tour and the app list are here meanwhile."],
+  full: ["gd.full", "I have answered all the questions I can today — I can answer again tomorrow. The tour and the app list are here meanwhile."],
+  busy: ["gd.busy", "Many people are asking right now — please ask again in a minute."],
+};
+function guideChat() {
+  _gdSpot(null); _gdStep = -1;
+  const log = _gdChat.hist.map((t) => t.role === "user" ? `<div class="gq">${escapeHtml(t.text)}</div>`
+    : `<div class="ga">${gdMd(t.text)}${(t.go || []).length ? `<div class="gd-go">${t.go.map((p) => `<button type="button" class="ghost" data-go="${escapeHtml(p)}">${escapeHtml(i18(GD_GO[p][0], GD_GO[p][1]))}</button>`).join("")}</div>` : ""}</div>`).join("");
+  _gdSay(i18("gd.ask", "Ask me anything"),
+    `<div class="guide-chat" id="guideLog">${log || `<div class="ga">${escapeHtml(i18("gd.askHi", "Ask me anything about NADO — collecting, the exchange, games, your account. I read NADO's own pages and the live chain to answer."))}</div>`}`
+    + (_gdChat.busy ? `<div class="ga gd-wait">${escapeHtml(i18("gd.thinking", "Reading NADO's pages…"))}</div>` : "") + `</div>`
+    + `<form class="gd-form" id="guideForm"><input id="guideQ" maxlength="500" autocomplete="off" placeholder="${escapeHtml(i18("gd.askPh", "Type a question…"))}">`
+    + `<button type="submit" class="accent"${_gdChat.busy ? " disabled" : ""}>${escapeHtml(i18("gd.send", "Ask"))}</button></form>`
+    + `<small class="gd-note">${escapeHtml(i18("gd.note", "Answers are written by an AI from NADO's pages — open the linked page for anything important. Nado never needs your key."))}</small>`,
+    [[i18("gd.back", "Back"), () => guideMenu(false), "ghost"]]);
+  const lg = $("guideLog"); lg.scrollTop = lg.scrollHeight;
+  lg.querySelectorAll("button[data-go]").forEach((b) => b.onclick = () => gdGo(b.dataset.go));
+  $("guideForm").onsubmit = (e) => { e.preventDefault(); guideAsk($("guideQ").value); };
+  if (!_gdChat.busy) setTimeout(() => { try { $("guideQ").focus(); } catch (e) {} }, 30);
+}
+async function guideAsk(q) {
+  q = String(q || "").trim();
+  if (!q || _gdChat.busy) return;
+  const history = _gdChat.hist.slice(-4).map((t) => ({ role: t.role, text: t.text }));
+  _gdChat.hist.push({ role: "user", text: q });
+  _gdChat.busy = true; guideChat();
+  let turn;
+  try {
+    const lang = (window.NADO_i18n && window.NADO_i18n.lang()) || "en";
+    const r = await fetch((_gdChat.host || relayBase()) + "/guide", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, lang, address: (state.wallet && state.wallet.address) || "", history }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.answer) turn = { role: "guide", text: d.answer, go: (d.go || []).filter((p) => GD_GO[p]) };
+    else { const k = GD_REFUSED[d.error]; turn = { role: "guide", text: k ? i18(k[0], k[1]) : i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: k ? ["tour", "apps"] : [] }; }
+  } catch (e) {
+    turn = { role: "guide", text: i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: [] };
+  }
+  _gdChat.busy = false;
+  _gdChat.hist.push(turn);
+  if (!$("guideBubble").classList.contains("hidden")) guideChat();
+}
 function guideHide() { _gdSave({ hidden: true }); guideClose(); $("guide").classList.add("hidden"); }
 function guideInit() {
   const g = $("guide"); if (!g || !state.wallet) return;
@@ -7891,6 +7972,7 @@ function guideInit() {
     const again = $("guideAgain"); if (again) again.onclick = () => { _gdSave({ hidden: false }); g.classList.remove("hidden"); guideMenu(false); };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("guideBubble").classList.contains("hidden")) guideClose(); });
   }
+  if (_gdChat.ok === null) guideProbe().catch(() => {});
   const st = _gd();
   g.classList.toggle("hidden", !!st.hidden);
   if (!st.hidden && !st.greeted) { _gdSave({ greeted: true }); setTimeout(() => guideMenu(true), 1200); }   // once per device

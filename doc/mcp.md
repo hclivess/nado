@@ -127,3 +127,21 @@ one, and says so when the amount is over what one treasury proposal may spend.
 the constant the page uses and a redeploy rewires — so the MCP and the page cannot disagree.
 
 Test: `tests/test_one_mcp_reads_the_whole_of_nado_and_drafts_proposals.py`.
+
+## The wallet's guide answers with this MCP (#240)
+
+"Ask me anything" in the wallet's guide (Nado) posts `{question, lang, address, history}` to the relay's `POST /guide`
+(ops/guide.py). The node hands the question to a small model (Haiku, through the `claude` CLI signed in as the node's
+own account) whose ONLY tools are this MCP's read tools over loopback. It has no shell, no files and no settings, and
+`nado_propose` is refused by name. The model can read and link; it cannot sign, send or post. The answer comes back with
+its sources (links to nadochain.com and this repository only) and up to three `[[go:PLACE]]` buttons into the wallet.
+The wallet draws the answer as text: only those links, **bold** and line breaks become markup.
+
+- **Who pays:** the operator's Claude subscription. The per-answer budget is `BUDGET_USD`. Each connection is limited
+  to `PER_IP_HOUR` and `PER_IP_DAY` questions, everyone together to `DAILY_ANSWERS` a day, `CONCURRENT` at once and
+  `QUEUE_MAX` waiting. Every refusal has its own wallet text in all 17 languages.
+- **On by default:** `GET /guide` says `available: true` once the CLI is signed in. Turn it off with `"guide": false`
+  in private/config.json. Point `guide_cli` at another binary if `claude` is not on the node account's PATH.
+- **Sign in once, as the node's account:** `sudo -u nado -H ~nado/.local/bin/claude auth login`. A node that is not
+  signed in shows the tour as before, with no button that cannot answer.
+- **Never a key:** the wallet sends only the public address, and the system prompt refuses to discuss private keys.

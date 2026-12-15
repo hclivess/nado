@@ -3378,6 +3378,40 @@ async def mcp_endpoint(request):
     return web.json_response(out, headers=cors, dumps=lambda o: json.dumps(o, ensure_ascii=False))
 
 
+# THE GUIDE ANSWERS QUESTIONS (#240): GET /guide says whether this node can answer (and its limits); POST /guide asks one
+# question. The answer is made by ops/guide.py — a small model whose only tools are the read-only /mcp above — in a
+# subprocess, so the event loop never waits on it. INVARIANT: nothing here signs, sends or reads a key; every refusal
+# names its reason (offline / busy_hour / busy_day / full / busy / failed / bad) so the wallet can say it plainly.
+_GUIDE_POST_MAX = 16_384
+
+
+async def guide_endpoint(request):
+    cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type"}
+    if request.method == "OPTIONS":
+        return web.Response(status=204, headers=dict(cors, **{"Access-Control-Allow-Methods": "POST, GET, OPTIONS"}))
+    from ops import guide
+    cfg = get_config()
+    ok = await guide.available(cfg)
+    if request.method == "GET":
+        return web.json_response(guide.status(ok), headers=cors)
+    if not ok:
+        return web.json_response({"error": "offline"}, status=503, headers=cors)
+    body = await request.read()
+    if len(body) > _GUIDE_POST_MAX:
+        return web.json_response({"error": "bad", "message": "request too large"}, status=413, headers=cors)
+    try:
+        v = guide.check(json.loads(body.decode() or "null"))
+    except Exception as e:
+        return web.json_response({"error": "bad", "message": str(e)[:200]}, status=400, headers=cors)
+    ip = _ip(request)
+    try:
+        guide.admit(ip)
+        out = await guide.ask(v, ip, get_port(), cfg)
+    except guide.Refused as r:
+        return web.json_response({"error": r.code}, status=503 if r.code in ("offline", "failed") else 429, headers=cors)
+    return web.json_response(out, headers=cors, dumps=lambda o: json.dumps(o, ensure_ascii=False))
+
+
 async def daily_stats_report(request):
     """GET /daily_stats?days=: per-UTC-day network telemetry sampled by this node (ops/daily_stats.py):
     transactions + fees per day from the block walk, daily-peak peers/miners/mempool gauges. Node-local
@@ -3661,6 +3695,7 @@ async def make_app(port):
         web.get("/rollback_stats", rollback_stats_report),
         web.get("/daily_stats", daily_stats_report),
         web.post("/mcp", mcp_endpoint), web.get("/mcp", mcp_endpoint), web.options("/mcp", mcp_endpoint),   # #229: one MCP for NADO
+        web.post("/guide", guide_endpoint), web.get("/guide", guide_endpoint), web.options("/guide", guide_endpoint),   # #240: the guide answers
         web.get("/treasury_history", treasury_history_report),
         web.get("/state_health", state_health),
         web.get("/update", update_node),
