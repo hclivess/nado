@@ -33,7 +33,6 @@ import { blake2bHash } from "./nadotx.js";
 
 // ---- resources / costs / scrolls -------------------------------------------------------------------
 export const RES = ["timber", "clay", "wool", "grain", "ore"];
-export const RES_ICON = ["🌲", "🧱", "🐑", "🌾", "⛰️"];
 export const COST = {
   road: [1, 1, 0, 0, 0], stead: [1, 1, 1, 1, 0], keep: [0, 0, 0, 2, 3], scroll: [0, 0, 1, 1, 1],
 };
@@ -212,7 +211,7 @@ function refreshBadges(st, L) {
 // tokens (the way players think about spots), a hex as its token (or the Wastes flag).
 export function hexLabel(st, h) {
   const t = st.layout.tokens[h];
-  return t ? String(t) : "\u{1F3F4}";
+  return t ? String(t) : "W";   // the Wastes: the page draws a flag for the "W" (no emoji, #233)
 }
 export function vertexLabel(st, v) {
   return GEO.verts[v].hexes.map((h) => hexLabel(st, h)).join("\u00B7");

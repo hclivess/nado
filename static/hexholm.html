@@ -83,7 +83,10 @@
   #board .tok.hot{fill:#a01818}
   #board .port{font:.24px var(--sans);font-weight:800;text-anchor:middle;fill:#cfe8ff}
   #board .port.sm{font-size:.17px;fill:#9dbfd8}
-  #board .porticon{font:.24px var(--sans);text-anchor:middle}
+  /* drawn marks (#233): a resource wears its tile's hue, a seat its colour square */
+  .rs{display:inline-flex;vertical-align:-2px}.rs.r0{color:#4fb36f}.rs.r1{color:#d9774f}.rs.r2{color:#cfe6c0}.rs.r3{color:#e6b552}.rs.r4{color:#a9b6c6}
+  .seatm{vertical-align:-1px}.ic{vertical-align:-3px}.ic.die{margin-right:2px}
+  #board .porticon{stroke-width:2.2}
   #board .paid{stroke:var(--gold);stroke-width:.07;pointer-events:none;animation:paidflash 1.7s ease-in-out infinite}
   @keyframes paidflash{0%,100%{fill:rgba(255,214,90,.30)}60%{fill:rgba(255,214,90,.05)}}
   #board .tgt{fill:transparent;cursor:pointer}
@@ -132,7 +135,7 @@
 <body>
 <div class="wrap">
   <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" fill="#00ad93" stroke="#0b3d36" stroke-width="2"/><polygon points="24,12 33,17 33,27 24,32 15,27 15,17" fill="#e3b341"/><rect x="21" y="20" width="6" height="6" fill="#7a3b1e"/><polygon points="20,20 24,15 28,20" fill="#a04a20"/></svg></span>
-    <h1>NADO <span class="a">Hexholm</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="hex.allApps">🎮 All apps</a></header>
+    <h1>NADO <span class="a">Hexholm</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="hex.allApps">All apps</a></header>
   <p class="sub" data-i18n-html="hex.sub">The <b>classic island-settlement strategy game, 2-4 players for stakes</b>, fully on-chain. Roll for resources, build roads, homesteads and keeps, trade with the table, and race to <b>10 points</b>. Dice and draws pin their randomness to <b>future L1 block hashes</b> — provably fair, nobody can rig a roll. Scrolls (development cards) stay <b>hidden by commit-reveal</b> until the game ends. The full rules run in your browser; the pot settles by result confirmation / resign / refund-timeout. Post-quantum wallet, no install.</p>
 
   <div id="status"></div>
@@ -142,13 +145,13 @@
     <p class="small dim" data-i18n-html="hex.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a> — confirm each move there, then bounce back; your key never touches this site.</p>
     <div class="kv mt"><span class="k" data-i18n="hex.playingAs">Playing as</span><span class="mono" id="who">not signed in</span></div>
     <div class="kv"><span class="k" data-i18n="hex.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="hex.tokensStakeable">🪙 Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="hex.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="hex.signIn">Sign in with NADO wallet</button></div>
   </div>
 
   <!-- PLAY -->
   <div class="card hidden" id="play">
-    <h2 data-i18n="hex.playHead">⬡ Play for stakes</h2>
+    <h2 data-i18n="hex.playHead">Play for stakes</h2>
     <div class="row">
       <input id="stakeAmt" value="1" placeholder="stake (NADO)" data-i18n-ph="hex.stakePh" inputmode="decimal" autocomplete="off">
       <select id="capSel" style="flex:0 0 110px">
@@ -169,7 +172,7 @@
 
   <!-- BANKROLL -->
   <div class="card hidden" id="bankroll">
-    <h2 data-i18n="hex.bankHead">🪙 Tokens — buy in / cash out</h2>
+    <h2 data-i18n="hex.bankHead">Tokens — buy in / cash out</h2>
     <div class="row">
       <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="hex.amountPh" inputmode="decimal" autocomplete="off">
       <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="hex.deposit">Deposit</button>
@@ -180,10 +183,10 @@
 
   <!-- LOBBY -->
   <div class="card" id="lobby">
-    <h2 data-i18n="hex.lobbyHead">⬡ Open tables</h2>
+    <h2 data-i18n="hex.lobbyHead">Open tables</h2>
     <p class="small dim" data-i18n="hex.lobbyHelp">Take a seat at an open table or watch one in progress. A table starts the moment its last seat fills.</p>
     <div class="row" style="margin-bottom:8px">
-      <button class="ghost" id="btnDaily" data-i18n="hex.dailyBtn">📅 Daily island — free, post your score</button>
+      <button class="ghost" id="btnDaily" data-i18n="hex.dailyBtn">Daily island — free, post your score</button>
     </div>
     <div class="small mt" id="lobbyList"><span class="dim" data-i18n="hex.loading">Loading…</span></div>
   </div>
@@ -192,9 +195,9 @@
   <!-- PRACTICE (free, vs the computer) — its own card so the free options are never mixed into the
        stakes lobby, where two different free things read as the same thing -->
   <div class="card hidden" id="practice">
-    <h2 data-i18n="sdk.modePracticeHead">🎯 Practice vs computer</h2>
+    <h2 data-i18n="sdk.modePracticeHead">Practice vs computer</h2>
     <p class="small dim" data-i18n="sdk.modePracticeCard">One free match against the computer, right now, in your browser. Nothing is staked, nothing is recorded on-chain, and no wallet is needed — it is here to learn the rules.</p>
-    <div class="row"><button class="primary" id="btnPractice" style="width:100%" data-i18n="sdk.prStart">🎯 Start a practice match</button></div>
+    <div class="row"><button class="primary" id="btnPractice" style="width:100%" data-i18n="sdk.prStart">Start a practice match</button></div>
   </div>
   <div class="card hidden" id="activeGame">
     <h2 data-i18n="hex.gameLabel">Table <span id="gameId" class="mono"></span></h2>
@@ -223,7 +226,7 @@
       <div id="tradeBox" class="hidden">
         <div class="tradegrid" id="tradeGrid"></div>
         <div class="row mt">
-          <button class="ghost" id="btnOfferSend" data-i18n="hex.offerSend">📣 Post this offer</button>
+          <button class="ghost" id="btnOfferSend" data-i18n="hex.offerSend">Post this offer</button>
           <button class="ghost" id="btnOfferClose" data-i18n="hex.offerClose">Close</button>
         </div>
       </div>
@@ -245,7 +248,7 @@
       <button class="ghost hidden" id="btnDraw"></button>
       <button class="ghost hidden" id="btnLeave" data-i18n="hex.leave">Leave table (refund)</button>
       <button class="ghost hidden" id="btnCancel" data-i18n="hex.cancel">Dissolve table (refund all)</button>
-      <button class="ghost hidden" id="btnAbort" data-i18n="hex.abort">⏱ Claim timeout refund</button>
+      <button class="ghost hidden" id="btnAbort" data-i18n="hex.abort">Claim timeout refund</button>
     </div>
     <label class="mt" data-i18n="hex.inviteLabel">Invite link — anyone can take a seat</label>
     <div class="row">
@@ -256,14 +259,14 @@
 
   <!-- DAILY BOARD -->
   <div class="card" id="dailyBoard">
-    <h2 data-i18n="hex.dailyHead">📅 Daily island — verified scoreboard</h2>
+    <h2 data-i18n="hex.dailyHead">Daily island — verified scoreboard</h2>
     <p class="small dim" data-i18n="hex.dailyHelp">Everyone gets their own 12-turn island each day, seeded by the chain and your address. Post your run and every browser re-verifies it by replay — a fake score never renders. Top places win NADO from the faucet prize bank daily.</p>
     <div id="dailyList"><span class="dim small" data-i18n="hex.loading">Loading…</span></div>
   </div>
 
   <!-- SCOREBOARD -->
   <div class="card" id="scoreboard">
-    <h2 data-i18n="hex.scoreHead">🏆 Scoreboard — settled tables</h2>
+    <h2 data-i18n="hex.scoreHead">Scoreboard — settled tables</h2>
     <div id="scoreList"><span class="dim small" data-i18n="hex.loading">Loading…</span></div>
   </div>
 

@@ -52,6 +52,19 @@ const P = {
   gem: '<path d="M6.5 4h11L21 9l-9 11L3 9l3.5-5zM3 9h18M9.5 4L12 20l2.5-16"/>',
   egg: '<path d="M12 3c-3.6 0-6.5 5.6-6.5 10.2a6.5 6.5 0 0 0 13 0C18.5 8.6 15.6 3 12 3z"/>',
   meat: '<path d="M15.6 3.4a5 5 0 0 1 0 7.1l-3.2 3.2a5 5 0 0 1-7.1-7.1l3.2-3.2a5 5 0 0 1 7.1 0zM12.4 13.7l4.2 4.2"/><circle cx="17.8" cy="19.1" r="1.9"/><circle cx="19.1" cy="17.8" r="1.9"/>',
+  tree: '<path d="M12 3l-5 7h3l-4 6h12l-4-6h3zM12 16v5"/>',
+  brick: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/>',
+  wool: '<path d="M6.5 15.5a3 3 0 0 1-.5-5.9A3 3 0 0 1 11 7a3 3 0 0 1 5 1.5 3 3 0 0 1 .5 7z"/><path d="M8.5 15.5V19M14.5 15.5V19"/><circle cx="19" cy="10.5" r="1.8"/>',
+  mountain: '<path d="M2 20l7-12 4 6 3-4 6 10z"/><path d="M7 11.5l2 1.5 2-1.5"/>',
+  road: '<path d="M9 3L5 21M15 3l4 18M12 4.5v2.5M12 10.5v3M12 17v3"/>',
+  house: '<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+  keep: '<path d="M4 21V7h2.5v2.5H9V7h2v2.5h2V7h2v2.5h2.5V7H20v14z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',
+  scroll: '<path d="M8 4h10a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H5a2 2 0 0 1 0-4h1V6a2 2 0 0 1 2-2z"/><path d="M9.5 9.5h4.5M9.5 13h4.5"/>',
+  scales: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+  skip: '<path d="M5 6l8 6-8 6zM17 6v12"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  hex: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
   die: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
 };
@@ -65,5 +78,12 @@ export function medal(place, size = 18) {
   if (!c) return "#" + place;
   return `<svg class="ic medal" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M8 2h8l-2.2 6.5h-3.6z" fill="${c}" opacity=".55"/><circle cx="12" cy="15" r="7" fill="${c}"/>`
     + `<text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1a1205" font-family="system-ui,sans-serif">${place}</text></svg>`;
+}
+// a die face 1-6 with its pips drawn: the typed faces (U+2680-2685) are emoji on some systems (#233)
+const PIPS = { 1: [[12, 12]], 2: [[8, 8], [16, 16]], 3: [[8, 8], [12, 12], [16, 16]], 4: [[8, 8], [16, 8], [8, 16], [16, 16]],
+  5: [[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]], 6: [[8, 7.5], [16, 7.5], [8, 12], [16, 12], [8, 16.5], [16, 16.5]] };
+export function dieFace(n, size = 16) {
+  return `<svg class="ic die" viewBox="0 0 24 24" width="${size}" height="${size}" aria-label="${n}" role="img"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/>`
+    + (PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="currentColor"/>`).join("") + "</svg>";
 }
 export const ICON_NAMES = Object.keys(P);

@@ -9,6 +9,7 @@ import { NadoDapp, rawToNado, nadoToRaw, randId, _m, $, base, canPay, alertBar, 
          renderWallet, renderScore, renderTopScores, scoreBump, scoreSort, resolveAliases, blocksToTime,
          randSecret, algHashn, ALG_P , installModes } from "./nadodapp.js";
 import { DuelGame } from "./duelgame.js";
+import { icon, dieFace } from "./icons.js";   // drawn marks, never emoji (#233)
 import * as E from "./hexholm-engine.js";
 import { pickMove, prng, soloReplay, soloScore, botMustAct, seedOfDay, packRun, verifyClaim,
          MAX_MY, SOLO_TURNS } from "./hexholm-bot.js";
@@ -20,8 +21,11 @@ const dapp = new NadoDapp({ cid: CID, app: "Hexholm" });
 const T = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("hex." + k, d, v) : d;
 const TS = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("sdk." + k, d, v) : d;   // shared SDK strings (practice chrome)
 
-const SEAT_MARK = ["🟥", "🟦", "🟨", "⬜"];
 const SEAT_COL = ["#e0705f", "#5fa8e0", "#e3c34a", "#e6edf3"];
+// drawn marks, never emoji (#233): a seat is its colour square, a resource its drawn icon in its tile's hue
+const SEAT_MARK = SEAT_COL.map((c) => `<svg class="seatm" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2.5" fill="${c}"/></svg>`);
+const RES_IC = ["tree", "brick", "wool", "grain", "mountain"];
+const RI = (r, s = 14) => r >= 0 && r < 5 ? `<span class="rs r${r}">${icon(RES_IC[r], s)}</span>` : "";
 const TILE_COL = { 0: "#2b7a45", 1: "#b0563a", 2: "#8fbf76", 3: "#d9a94a", 4: "#7d8a99", "-1": "#c9b98a" };
 const TILE_LIGHT = { 0: "#3f9c5c", 1: "#cc7047", 2: "#abd28e", 3: "#eec55e", 4: "#9aa9b9" };
 const RESN = (r) => T("res_" + E.RES[r], E.RES[r]);
@@ -102,8 +106,8 @@ class TableDuel extends DuelGame {
       if (!wasDone && this.soloDone() && this.eng && !this.eng.corrupt) {
         const vp = E.totalVp(this.eng, 1), n = this.practice.recs.filter((r) => r.side === 1).length;
         notify(this.practice.daily
-          ? T("dailyOverNotify", "🏁 Daily island complete — {vp} points in {n} moves. Post your score on the board!", { vp, n })
-          : this.eng.winner === 1 ? T("prYouWin", "🏆 YOU WIN — first to 10 points!")
+          ? T("dailyOverNotify", "Daily island complete — {vp} points in {n} moves. Post your score on the board!", { vp, n })
+          : this.eng.winner === 1 ? T("prYouWin", "YOU WIN — first to 10 points!")
           : T("prCpuWins", "Game over — the computer reaches 10 points first. New island?"));
       }
       this.render();
@@ -233,7 +237,7 @@ class TableDuel extends DuelGame {
     el.innerHTML = shown.length ? shown.map((g) => {
       const open = g.nn < g.cap;
       const verb = open ? T("joinSuffix", " · join") : T("watchSuffix", " · watch");
-      return '<button class="chip ' + (open ? "open" : "live") + '" data-g="' + g.id + '">' + (open ? "⬡" : "▶")
+      return '<button class="chip ' + (open ? "open" : "live") + '" data-g="' + g.id + '">' + (open ? icon("hex", 13) : "▶")
         + " #" + g.id + " · " + g.nn + "/" + g.cap + " · " + rawToNado(g.stake) + " NADO" + verb + "</button>";
     }).join(" ") : '<span class="dim">' + T("noGamesLobby", "No tables yet — open one above.") + "</span>";
     el.querySelectorAll(".chip").forEach((b) => b.onclick = () => { this.active = parseInt(b.dataset.g, 10); this.resetLocal(); $("joinId").value = b.dataset.g;
@@ -244,7 +248,7 @@ class TableDuel extends DuelGame {
   pracGm() {
     const recs = (this.practice.recs || []).map((r, i) => ({ enc: r.enc, side: r.side, rh: 1000 + i }));
     return { exists: true, practice: true, id: 0, nn: 2, cap: 2,
-      seats: [TS("prYou", "You"), "\u{1F916} " + TS("prCpu", "Computer"), null, null],
+      seats: [TS("prYou", "You"), TS("prCpu", "Computer"), null, null],
       seatNames: true, commits: [1, 1, 0, 0], agrees: [0, 0, 0, 0],
       resigned: [false, false, false, false], reveals: [0n, 0n, 0n, 0n], rc: 0,
       p1: "you", p2: "cpu", stake: 0, pot: 0, settled: false, mc: recs.length,
@@ -369,15 +373,15 @@ class TableDuel extends DuelGame {
     const winnerSeat = eng && eng.over ? eng.winner : 0;
     if (gm.exists && gm.settled) {
       st = gm.wr === 5 ? T("refunded", "✓ dissolved — stakes refunded")
-        : gm.wr ? (me != null && gm.wr === me + 1 ? T("winYou", "✓ You won the pot! 🏆")
+        : gm.wr ? (me != null && gm.wr === me + 1 ? T("winYou", "✓ You won the pot!")
           : T("winSeat", "✓ {who} takes the pot", { who: disp(gm.seats[gm.wr - 1] || "?") }))
         : T("settled", "✓ settled");
     }
-    else if (gm.exists && eng && eng.corrupt) st = T("illegal", "⚠ an illegal move reached the chain (seat {s}) — honest clients stop here; refund after the timeout.", { s: eng.corrupt });
+    else if (gm.exists && eng && eng.corrupt) st = T("illegal", "an illegal move reached the chain (seat {s}) — honest clients stop here; refund after the timeout.", { s: eng.corrupt });
     else if (gm.exists && gm.nn < gm.cap) st = T("waitingSeats", "waiting for players — {n}/{cap} seated. Share the invite below.", { n: gm.nn, cap: gm.cap });
-    else if (eng && eng.blocked) st = T("shuffling", "🌀 waiting for the randomness block…");
+    else if (eng && eng.blocked) st = T("shuffling", "waiting for the randomness block…");
     else if (eng && eng.mi < gm.mc) st = T("catchingUp", "replaying the on-chain log…");
-    else if (eng && eng.over) st = winnerSeat === me + 1 ? T("overWin", "Game over — YOU WIN 🏆")
+    else if (eng && eng.over) st = winnerSeat === me + 1 ? T("overWin", "Game over — YOU WIN")
       : T("overSeat", "Game over — {who} wins", { who: disp(gm.seats[winnerSeat - 1] || "?") });
     else if (live && eng) {
       const mine = this.canAct() && E.actorsNow(eng)[0] === me + 1;
@@ -403,7 +407,7 @@ class TableDuel extends DuelGame {
     box.classList.remove("hidden");
     const gm = this.pracGm(), eng = this.eng;
     this.last = gm;
-    $("gameId").textContent = this.practice.daily ? "\u{1F4C5}" : "\u{1F3AF}";
+    $("gameId").innerHTML = icon(this.practice.daily ? "calendar" : "target", 16);
     $("shareLink").value = base();
     $("gPot").textContent = this.practice.daily
       ? T("dailyBanner", "DAILY ISLAND — {n} turns, free, postable to the board", { n: SOLO_TURNS })
@@ -415,8 +419,8 @@ class TableDuel extends DuelGame {
     $("gStatus").innerHTML = !eng ? "…"
       : eng.corrupt ? T("prCorrupt", "practice run desynced — start a new one")
       : done ? (daily
-          ? "<span class='yourturn'>🏁 " + T("dailyDone", "Run complete — {vp} points in {n} moves", { vp, n: myN }) + "</span>"
-          : eng.winner === 1 ? "<span class='yourturn'>" + T("prYouWin", "🏆 YOU WIN — first to 10 points!") + "</span>"
+          ? "<span class='yourturn'>" + icon("flag", 15) + " " + T("dailyDone", "Run complete — {vp} points in {n} moves", { vp, n: myN }) + "</span>"
+          : eng.winner === 1 ? "<span class='yourturn'>" + icon("trophy", 15) + " " + T("prYouWin", "YOU WIN — first to 10 points!") + "</span>"
           : T("prCpuWins", "Game over — the computer reaches 10 points first. New island?"))
       : this.canAct() ? "<span class='yourturn'>" + T("yourMove", "\u25B6 YOUR MOVE") + "</span>"
           + (daily ? " · " + T("dailyTurnN", "turn {t}/{n}", { t: Math.min(SOLO_TURNS, this.myEnds() + 1), n: SOLO_TURNS }) : "")
@@ -450,7 +454,7 @@ class TableDuel extends DuelGame {
     const canPost = done && this.practice.daily && eng && !eng.corrupt && this.dapp.me
       && this.practice.seed === seedOfDay(this.practice.daily, this._anch.hash, this.dapp.me);
     pp.classList.toggle("hidden", !canPost);
-    if (canPost) pp.textContent = "\u{1F3C6} " + T("postScore", "Post my score on the daily board");
+    if (canPost) pp.textContent = T("postScore", "Post my score on the daily board");
   }
 }
 
@@ -498,7 +502,7 @@ function renderBoard(duel, gm, eng, me) {
     out.push(`<line x1="${mx}" y1="${my}" x2="${ox}" y2="${oy}" stroke="#6d5236" stroke-width=".07" stroke-linecap="round"/>`);
     out.push(`<g filter="url(#soft)"><circle cx="${ox}" cy="${oy}" r=".27" fill="#10222f" stroke="#3c5b76" stroke-width=".035"/></g>`);
     if (t < 0) out.push(`<text class="port" x="${ox}" y="${oy + 0.1}">3:1</text>`);
-    else { out.push(`<text class="porticon" x="${ox}" y="${oy - 0.005}">${E.RES_ICON[t]}</text>`);
+    else { out.push(`<g class="rs r${t}">${icon(RES_IC[t], 0.3, "porticon").replace("<svg ", `<svg x="${ox - 0.15}" y="${oy - 0.25}" `)}</g>`);
            out.push(`<text class="port sm" x="${ox}" y="${oy + 0.21}">2:1</text>`); }
   });
   for (let s = 1; s <= st.cap; s++) {                       // roads under buildings
@@ -588,7 +592,7 @@ function boardTap(duel, el) {
 function renderSeats(duel, gm, eng, me) {
   const el = $("seatPanels");
   if (!gm.exists || !eng || !eng.layout) { el.innerHTML = ""; $("bankLine").textContent = ""; return; }
-  $("bankLine").textContent = T("bankLine", "bank") + ": " + eng.bank.map((n, r) => E.RES_ICON[r] + n).join(" ");
+  $("bankLine").innerHTML = T("bankLine", "bank") + ": " + eng.bank.map((n, r) => RI(r) + n).join(" ");
   const meSeat = me != null ? me + 1 : 0, inc = $("incomeLine");
   if (inc) {
     if (meSeat && eng.players[meSeat] && eng.phase !== "setup") {
@@ -602,7 +606,7 @@ function renderSeats(duel, gm, eng, me) {
   }
   const lgd = $("legendRow");
   if (lgd) lgd.innerHTML = [0, 1, 2, 3, 4].map((r) =>
-    `<span class="lgd"><i style="background:${TILE_COL[r]}"></i>${E.RES_ICON[r]} ${RESN(r)}</span>`).join("")
+    `<span class="lgd"><i style="background:${TILE_COL[r]}"></i>${RI(r)} ${RESN(r)}</span>`).join("")
     + `<span class="lgd"><i style="background:#c9b98a"></i>${T("wastesLegend", "Wastes — pays nothing; the Marauder starts here")}</span>`;
   el.innerHTML = Array.from({ length: gm.cap }, (_, i) => {
     const s = i + 1, p = eng.players[s];
@@ -613,18 +617,18 @@ function renderSeats(duel, gm, eng, me) {
     return `<div class="seatp${turn ? " turn" : ""}${i === me ? " me" : ""}${gm.resigned[i] ? " resigned" : ""}">
       <div class="nm"><span>${SEAT_MARK[i]} ${nm}</span>
         <span class="vp">${vp != null ? vp : pub + "+?"} ${T("vp", "pts")}</span></div>
-      <div class="resrow">${eng.secrets[s] != null || i === me ? p.res.map((n, r) => E.RES_ICON[r] + n).join(" ") : p.res.map((n, r) => E.RES_ICON[r] + n).join(" ")}</div>
-      <div class="badges">🛣${p.roadLen}${eng.roadHolder === s ? "🏅" : ""} · ⚔${p.plays[E.WARDEN]}${eng.watchHolder === s ? "🏅" : ""} · 📜${held}</div>
+      <div class="resrow">${eng.secrets[s] != null || i === me ? p.res.map((n, r) => RI(r) + n).join(" ") : p.res.map((n, r) => RI(r) + n).join(" ")}</div>
+      <div class="badges">${icon("road", 13)}${p.roadLen}${eng.roadHolder === s ? icon("medal", 13) : ""} · ${icon("sword", 13)}${p.plays[E.WARDEN]}${eng.watchHolder === s ? icon("medal", 13) : ""} · ${icon("scroll", 13)}${held}</div>
     </div>`;
   }).join("");
 }
 
 // ---- contextual controls ---------------------------------------------------------------------------
-const costTxt = (c) => c.map((n, r) => n ? E.RES_ICON[r] + n : "").filter(Boolean).join("");
+const costTxt = (c) => c.map((n, r) => n ? RI(r, 12) + n : "").filter(Boolean).join("");
 function renderCtrls(duel, gm, eng, me) {
   const el = $("ctrls"), meSeat = me != null ? me + 1 : 0;
-  $("myRes").textContent = eng && meSeat && eng.players[meSeat]
-    ? eng.players[meSeat].res.map((n, r) => E.RES_ICON[r] + n).join("  ") : "";
+  $("myRes").innerHTML = eng && meSeat && eng.players[meSeat]
+    ? eng.players[meSeat].res.map((n, r) => RI(r) + n).join("  ") : "";
   if (!duel.canAct() || !eng) { el.innerHTML = ""; if (!duel.mode) $("tradeBox").classList.add("hidden"); return; }
   const st = eng, moves = E.legalMoves(st, meSeat), ops = new Set(moves.map((m) => E.dec(m).op));
   const B = [];
@@ -653,23 +657,23 @@ function renderCtrls(duel, gm, eng, me) {
     el.innerHTML = `<span class="small dim">${T("robberTurn", "A 7! Move the Marauder — tap a hex above.")}</span>`;
     return;
   }
-  if (ops.has(E.OP.ROLL)) btn("bRoll", "🎲 " + T("roll", "Roll the dice"), "primary pulse");
-  if (ops.has(E.OP.WIN)) btn("bWin", "🏆 " + T("callWin", "Call the win — 10+ points!"), "primary pulse");
+  if (ops.has(E.OP.ROLL)) btn("bRoll", icon("die", 15) + " " + T("roll", "Roll the dice"), "primary pulse");
+  if (ops.has(E.OP.WIN)) btn("bWin", icon("trophy", 15) + " " + T("callWin", "Call the win — 10+ points!"), "primary pulse");
   if (st.phase === "main" && meSeat === st.turnSeat) {
     const p = st.players[meSeat];
     const aff = (c) => c.every((n, r) => p.res[r] >= n);
-    B.push(`<button id="bRoad" class="ghost${duel.mode && duel.mode.kind === "road" ? " armed" : ""}" ${ops.has(E.OP.ROAD) ? "" : "disabled"}>🛣 ${T("road", "Road")}<span class="cost">${costTxt(E.COST.road)}</span></button>`);
-    B.push(`<button id="bStead" class="ghost${duel.mode && duel.mode.kind === "stead" ? " armed" : ""}" ${ops.has(E.OP.STEAD) ? "" : "disabled"}>🏠 ${T("stead", "Homestead")}<span class="cost">${costTxt(E.COST.stead)}</span></button>`);
-    B.push(`<button id="bKeep" class="ghost${duel.mode && duel.mode.kind === "keep" ? " armed" : ""}" ${ops.has(E.OP.KEEP) ? "" : "disabled"}>🏰 ${T("keep", "Keep")}<span class="cost">${costTxt(E.COST.keep)}</span></button>`);
-    B.push(`<button id="bBuy" class="ghost" ${ops.has(E.OP.BUY) ? "" : "disabled"}>📜 ${T("scroll", "Scroll")}<span class="cost">${costTxt(E.COST.scroll)}</span></button>`);
+    B.push(`<button id="bRoad" class="ghost${duel.mode && duel.mode.kind === "road" ? " armed" : ""}" ${ops.has(E.OP.ROAD) ? "" : "disabled"}>${icon("road", 15)} ${T("road", "Road")}<span class="cost">${costTxt(E.COST.road)}</span></button>`);
+    B.push(`<button id="bStead" class="ghost${duel.mode && duel.mode.kind === "stead" ? " armed" : ""}" ${ops.has(E.OP.STEAD) ? "" : "disabled"}>${icon("house", 15)} ${T("stead", "Homestead")}<span class="cost">${costTxt(E.COST.stead)}</span></button>`);
+    B.push(`<button id="bKeep" class="ghost${duel.mode && duel.mode.kind === "keep" ? " armed" : ""}" ${ops.has(E.OP.KEEP) ? "" : "disabled"}>${icon("keep", 15)} ${T("keep", "Keep")}<span class="cost">${costTxt(E.COST.keep)}</span></button>`);
+    B.push(`<button id="bBuy" class="ghost" ${ops.has(E.OP.BUY) ? "" : "disabled"}>${icon("scroll", 15)} ${T("scroll", "Scroll")}<span class="cost">${costTxt(E.COST.scroll)}</span></button>`);
     // bank trade: pick give (best rate shown) + get
     const rates = E.RES.map((_, r) => E.bankRate(st, meSeat, r));
     const canBank = E.RES.some((_, r) => p.res[r] >= rates[r]);
-    B.push(`<button id="bBank" class="ghost${duel.mode && duel.mode.kind === "bank" ? " armed" : ""}" ${canBank ? "" : "disabled"}>⚖ ${T("bankTrade", "Bank trade")}</button>`);
-    btn("bOffer", "📣 " + T("tableTrade", "Table trade"));
-    btn("bEnd", "⏭ " + T("endTurn", "End turn"));
+    B.push(`<button id="bBank" class="ghost${duel.mode && duel.mode.kind === "bank" ? " armed" : ""}" ${canBank ? "" : "disabled"}>${icon("scales", 15)} ${T("bankTrade", "Bank trade")}</button>`);
+    btn("bOffer", icon("megaphone", 15) + " " + T("tableTrade", "Table trade"));
+    btn("bEnd", icon("skip", 15) + " " + T("endTurn", "End turn"));
   } else if (st.phase === "main") {
-    btn("bOffer", "📣 " + T("offerMover", "Offer a trade to the mover"));
+    btn("bOffer", icon("megaphone", 15) + " " + T("offerMover", "Offer a trade to the mover"));
   }
   el.innerHTML = B.join("");
   const arm = (kind) => { duel.mode = duel.mode && duel.mode.kind === kind ? null : { kind, picks: [] }; duel.render(); };
@@ -692,7 +696,7 @@ function renderBankPrompt(duel, st, meSeat) {
   if (!opts.length) { duel.mode = null; el.innerHTML = ""; return; }
   el.innerHTML = `<span class="small dim">${T("bankPick", "Bank trade — pick an exchange:")}</span>`
     + opts.map((o, i) =>
-    `<button class="ghost" data-i="${i}">${E.RES_ICON[o.g]}×${o.rate} → ${E.RES_ICON[o.t]}</button>`).join("")
+    `<button class="ghost" data-i="${i}">${RI(o.g)}×${o.rate} → ${RI(o.t)}</button>`).join("")
     + `<button class="ghost" id="bBankBack">↩</button>`;
   el.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { const o = opts[Number(b.dataset.i)];
     duel.submit(E.enc(E.OP.BANK, o.g * 8 + o.rate, o.t), "bank trade"); });
@@ -701,7 +705,7 @@ function renderBankPrompt(duel, st, meSeat) {
 function renderTradeGrid(duel) {
   const gr = $("tradeGrid"), tr = duel.tr;
   const row = (key, label) => `<div class="small dim">${label}</div>` + E.RES.map((_, r) =>
-    `<div class="rc"><button data-k="${key}" data-r="${r}" data-d="-1">−</button><span class="n">${E.RES_ICON[r]}${tr[key][r]}</span><button data-k="${key}" data-r="${r}" data-d="1">＋</button></div>`).join("");
+    `<div class="rc"><button data-k="${key}" data-r="${r}" data-d="-1">−</button><span class="n">${RI(r)}${tr[key][r]}</span><button data-k="${key}" data-r="${r}" data-d="1">＋</button></div>`).join("");
   gr.innerHTML = row("give", T("give", "give")) + row("get", T("get", "get"));
   gr.querySelectorAll("button").forEach((b) => b.onclick = () => {
     const k = b.dataset.k, r = Number(b.dataset.r), d = Number(b.dataset.d);
@@ -721,8 +725,8 @@ function renderOffers(duel, gm, eng, me) {
   if (!eng || !eng.offers.length) { el.innerHTML = ""; return; }
   const moves = duel.canAct() ? E.legalMoves(eng, meSeat) : [];
   el.innerHTML = eng.offers.map((o) => {
-    const txt = o.give.map((n, r) => n ? n + E.RES_ICON[r] : "").filter(Boolean).join("+")
-      + " ⇄ " + o.get.map((n, r) => n ? n + E.RES_ICON[r] : "").filter(Boolean).join("+");
+    const txt = o.give.map((n, r) => n ? n + RI(r) : "").filter(Boolean).join("+")
+      + " ⇄ " + o.get.map((n, r) => n ? n + RI(r) : "").filter(Boolean).join("+");
     const acceptable = moves.includes(E.enc(E.OP.ACCEPT, o.at));
     const mine = o.by === meSeat;
     return `<div class="offer"><span>${SEAT_MARK[o.by - 1]} ${txt}</span><span>
@@ -764,7 +768,7 @@ function renderScrolls(duel, gm, eng, me) {
 function renderBountyPrompt(duel) {
   const el = $("ctrls"), picks = duel.mode.picks;
   el.innerHTML = `<span class="small dim">${T("bountyPick", "Bounty — pick {n} from the bank", { n: 2 - picks.length })}</span>`
-    + E.RES.map((_, r) => `<button class="ghost" data-r="${r}">${E.RES_ICON[r]}</button>`).join("")
+    + E.RES.map((_, r) => `<button class="ghost" data-r="${r}">${RI(r)} ${RESN(r)}</button>`).join("")
     + `<button class="ghost" id="bBountyBack">↩</button>`;
   el.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { picks.push(Number(b.dataset.r));
     if (picks.length === 2) duel.submit(E.enc(E.OP.BOUNTY, picks[0], picks[1]), "play a Bounty"); else duel.render(); });
@@ -773,7 +777,7 @@ function renderBountyPrompt(duel) {
 function renderLevyPrompt(duel) {
   const el = $("ctrls");
   el.innerHTML = `<span class="small dim">${T("levyPick", "Levy — name the resource every rival must hand over")}</span>`
-    + E.RES.map((_, r) => `<button class="ghost" data-r="${r}">${E.RES_ICON[r]}</button>`).join("")
+    + E.RES.map((_, r) => `<button class="ghost" data-r="${r}">${RI(r)} ${RESN(r)}</button>`).join("")
     + `<button class="ghost" id="bLevyBack">↩</button>`;
   el.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => duel.submit(E.enc(E.OP.LEVY, Number(b.dataset.r)), "play a Levy"));
   $("bLevyBack").onclick = () => { duel.mode = null; duel.render(); };
@@ -786,7 +790,7 @@ function renderDiscard(duel, gm, eng, me) {
   const n = duel.disc.reduce((a, b) => a + b, 0);
   el.innerHTML = `<div class="small"><b>${T("discardOwed", "A 7 was rolled — discard {n} cards", { n: owe })}</b> (${n}/${owe})${n === owe ? " ✓" : ""}</div>`
     + `<div class="tradegrid">` + `<div></div>` + E.RES.map((_, r) =>
-      `<div class="rc"><button data-r="${r}" data-d="-1" ${duel.disc[r] > 0 ? "" : "disabled"}>−</button><span class="n">${E.RES_ICON[r]}${duel.disc[r]}</span><button data-r="${r}" data-d="1" ${n < owe && duel.disc[r] < p.res[r] ? "" : "disabled"}>＋</button></div>`).join("") + `</div>`
+      `<div class="rc"><button data-r="${r}" data-d="-1" ${duel.disc[r] > 0 ? "" : "disabled"}>−</button><span class="n">${RI(r)}${duel.disc[r]}</span><button data-r="${r}" data-d="1" ${n < owe && duel.disc[r] < p.res[r] ? "" : "disabled"}>＋</button></div>`).join("") + `</div>`
     + `<div class="row mt"><button class="primary${n === owe ? " pulse" : ""}" id="bDisc" ${n === owe ? "" : "disabled"}>${T("discardGo", "Discard")}</button></div>`;
   el.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
     const r = Number(b.dataset.r), d = Number(b.dataset.d);
@@ -798,14 +802,16 @@ function renderDiscard(duel, gm, eng, me) {
   if ($("bDisc")) $("bDisc").onclick = () => { const pack = E.pack5(duel.disc); duel.disc = null;
     duel.submit(E.enc(E.OP.DISCARD, 0, pack), "discard"); };
 }
-const DICE_F = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
-const resPack = (c) => (c || []).map((n, r) => n ? (n > 3 ? E.RES_ICON[r] + "×" + n : E.RES_ICON[r].repeat(n)) : "").filter(Boolean).join(" ") || "—";
+// a log location: the engine names the Wastes "W" (language-neutral); the page draws a flag there (#233)
+const atL = (at) => String(at).split("\u00B7").map((x) => x === "W" ? icon("flag", 13) : x).join("\u00B7");
+const DICE_F = (d) => dieFace(d, 16);   // drawn pips: the typed faces are emoji on some systems (#233)
+const resPack = (c) => (c || []).map((n, r) => n ? (n > 3 ? RI(r) + "×" + n : RI(r).repeat(n)) : "").filter(Boolean).join(" ") || "—";
 function diceLine(eng) {
   if (!eng || !eng.dice || eng.phase === "preroll") return "";
   const rolls = eng.log.filter((l) => l.k === "roll");
   const last = rolls[rolls.length - 1];
   const hist = rolls.slice(-10, -1).map((l) => l.p.t).join(" ");
-  return "🎲 " + (last ? DICE_F[last.p.d1] + DICE_F[last.p.d2] + " " : "") + eng.dice
+  return (last ? DICE_F(last.p.d1) + DICE_F(last.p.d2) + " " : icon("die", 16) + " ") + eng.dice
     + (eng.dice === 7 ? " — " + T("marauderMoves", "the Marauder moves!") : "")
     + (hist ? ` <span class="dim" style="font-size:12px;letter-spacing:1px">· ${T("prevRolls", "earlier")}: ${hist}</span>` : "");
 }
@@ -824,36 +830,36 @@ function incomeOf(eng, s) {
 function stealTail(p, names) {
   if (!p.from) return "";
   return p.got >= 0
-    ? " — " + T("lgSteals", "steals {res} from {who}", { res: E.RES_ICON[p.got], who: names[p.from - 1] || "?" })
+    ? " — " + T("lgSteals", "steals {res} from {who}", { res: RI(p.got), who: names[p.from - 1] || "?" })
     : " — " + T("lgStealsNone", "{who} had nothing to steal", { who: names[p.from - 1] || "?" });
 }
 function fmtLog(l, names) {
   const p = l.p || {};
   switch (l.k) {
-    case "found": return T("lgFound", "founds a homestead at {at}", { at: p.at })
+    case "found": return T("lgFound", "founds a homestead at {at}", { at: atL(p.at) })
       + (p.gain && p.gain.some(Boolean) ? " (+" + resPack(p.gain) + ")" : "");
-    case "roll": return T("lgRoll", "rolls {d} {t}", { d: DICE_F[p.d1] + DICE_F[p.d2], t: p.t });
+    case "roll": return T("lgRoll", "rolls {d} {t}", { d: DICE_F(p.d1) + DICE_F(p.d2), t: p.t });
     case "gain": return T("lgGain", "collects {res}", { res: resPack(p.res) });
     case "seven": return T("lgSeven", "a 7 — no one produces, the Marauder stirs");
     case "discard": return T("lgDiscard", "discards {res}", { res: resPack(p.res) });
-    case "marauder": return T("lgMarauder", "sends the Marauder to hex {at}", { at: p.at }) + stealTail(p, names);
-    case "warden": return T("lgWarden", "plays a Warden ⚔ — Marauder to hex {at}", { at: p.at }) + stealTail(p, names);
+    case "marauder": return T("lgMarauder", "sends the Marauder to hex {at}", { at: atL(p.at) }) + stealTail(p, names);
+    case "warden": return T("lgWarden", "plays a Warden — Marauder to hex {at}", { at: atL(p.at) }) + stealTail(p, names);
     case "pathwright": return T("lgPath", "plays a Pathwright — two free roads");
-    case "bounty": return T("lgBounty", "plays a Bounty — takes {r} from the bank", { r: E.RES_ICON[p.r1] + " " + E.RES_ICON[p.r2] });
-    case "levy": return T("lgLevy", "plays a Levy — every rival hands over their {r} ({n} taken)", { r: E.RES_ICON[p.r], n: p.n });
-    case "road": return T("lgRoad", "builds a road 🛣");
-    case "stead": return T("lgStead", "founds a homestead 🏠 at {at} (+1 pt)", { at: p.at });
-    case "keep": return T("lgKeep", "raises a homestead into a keep 🏰 at {at} (+1 pt)", { at: p.at });
-    case "scroll": return T("lgScroll", "buys a scroll 📜 ({left} left in the world)", { left: p.left });
-    case "bank": return T("lgBank", "trades {gn}× {gr} → 1 {tr} with the bank", { gn: p.gn, gr: E.RES_ICON[p.gr], tr: E.RES_ICON[p.tr] });
+    case "bounty": return T("lgBounty", "plays a Bounty — takes {r} from the bank", { r: RI(p.r1) + " " + RI(p.r2) });
+    case "levy": return T("lgLevy", "plays a Levy — every rival hands over their {r} ({n} taken)", { r: RI(p.r), n: p.n });
+    case "road": return T("lgRoad", "builds a road");
+    case "stead": return T("lgStead", "founds a homestead at {at} (+1 pt)", { at: atL(p.at) });
+    case "keep": return T("lgKeep", "raises a homestead into a keep at {at} (+1 pt)", { at: atL(p.at) });
+    case "scroll": return T("lgScroll", "buys a scroll ({left} left in the world)", { left: p.left });
+    case "bank": return T("lgBank", "trades {gn}× {gr} → 1 {tr} with the bank", { gn: p.gn, gr: RI(p.gr), tr: RI(p.tr) });
     case "offer": return T("lgOffer", "offers the table {give} ⇄ {get}", { give: resPack(p.give), get: resPack(p.get) });
     case "tradeWith": return T("lgTradeWith", "trades {give} ⇄ {get} with {who}", { give: resPack(p.give), get: resPack(p.get), who: names[p.w - 1] || "?" });
     case "end": return T("lgEnd", "ends turn {n}", { n: p.turn });
-    case "longroad": return T("lgLongroad", "claims the LONG ROAD 🏅 ({len} segments — +2 pts)", { len: p.len });
+    case "longroad": return T("lgLongroad", "claims the LONG ROAD ({len} segments — +2 pts)", { len: p.len });
     case "longroadLost": return T("lgLongroadLost", "the Long Road badge is shelved — the lead is tied");
-    case "banner": return T("lgBanner", "claims the WARDENS' BANNER 🏅 ({k} Wardens — +2 pts)", { k: p.k });
-    case "winClaim": return T("lgWinClaim", "calls the win 🏆 — scroll claims verify at reveal");
-    case "win": return T("lgWin", "WINS with {vp} points 🏆", { vp: p.vp });
+    case "banner": return T("lgBanner", "claims the WARDENS' BANNER ({k} Wardens — +2 pts)", { k: p.k });
+    case "winClaim": return T("lgWinClaim", "calls the win — scroll claims verify at reveal");
+    case "win": return T("lgWin", "WINS with {vp} points", { vp: p.vp });
     default: return l.msg || l.k || "";
   }
 }
@@ -884,8 +890,8 @@ function renderSettle(duel, gm, eng, me) {
   $("btnJoinGame").classList.toggle("hidden", !(gm.exists && gm.nn < gm.cap && !iAmIn && !gm.settled));
   if (gm.exists && gm.nn < gm.cap && !iAmIn)
     $("btnJoinGame").textContent = duel.dapp.me
-      ? T("joinStake", "⬡ Take a seat — stake {amt} NADO", { amt: rawToNado(gm.stake) })
-      : T("signJoinStake", "⬡ Sign in to take a seat — stake {amt} NADO", { amt: rawToNado(gm.stake) });
+      ? T("joinStake", "Take a seat — stake {amt} NADO", { amt: rawToNado(gm.stake) })
+      : T("signJoinStake", "Sign in to take a seat — stake {amt} NADO", { amt: rawToNado(gm.stake) });
   // reveal + confirm flow
   const rb = $("revealBar");
   let hint = "";
@@ -895,7 +901,7 @@ function renderSettle(duel, gm, eng, me) {
     // re-offer the tap and answer it with a toast that reads the same either way.
     const revealing = duel.dapp.busy("reveal", "game", duel.active);
     rb.innerHTML = needReveal
-      ? `<button class="primary${revealing ? "" : " pulse"}" id="bReveal"${revealing ? " disabled" : ""}>${revealing ? confirmingLabel() : "🔓 " + T("revealBtn", "Reveal your scrolls — lets everyone verify the game")}</button>` : "";
+      ? `<button class="primary${revealing ? "" : " pulse"}" id="bReveal"${revealing ? " disabled" : ""}>${revealing ? confirmingLabel() : icon("unlock", 15) + " " + T("revealBtn", "Reveal your scrolls — lets everyone verify the game")}</button>` : "";
     if ($("bReveal")) $("bReveal").onclick = () => duel.reveal();
     const committed = gm.commits.slice(0, gm.cap).map((c, i) => c && !gm.resigned[i]);
     const revealedAll = committed.every((c, i) => !c || gm.reveals[i]);
@@ -904,13 +910,13 @@ function renderSettle(duel, gm, eng, me) {
     const votes = gm.agrees.slice(0, gm.cap).filter((a, i) => !gm.resigned[i] && a === winner).length;
     const myVote = iAmIn && !gm.resigned[me] && gm.agrees[me] === winner;
     $("btnSettle").classList.toggle("hidden", !(iAmIn && !gm.resigned[me] && !myVote));
-    $("btnSettle").textContent = "✔ " + T("confirmResult", "Confirm the result — {who} takes the pot", { who: disp(gm.seats[winner - 1] || "?") });
+    $("btnSettle").textContent = "✓ " + T("confirmResult", "Confirm the result — {who} takes the pot", { who: disp(gm.seats[winner - 1] || "?") });
     const voting = duel.dapp.busy("agree", "game", duel.active);
     $("btnSettle").disabled = voting;
     if (voting) $("btnSettle").textContent = confirmingLabel();
     if (revealedAll && !verified) {
       $("btnSettle").classList.add("hidden");
-      hint = T("verifyFail", "⚠ VERIFICATION FAILED — a revealed secret contradicts a play. Do not confirm; the timeout refund protects the honest.");
+      hint = T("verifyFail", "VERIFICATION FAILED — a revealed secret contradicts a play. Do not confirm; the timeout refund protects the honest.");
     } else hint = T("confirmHint", "{v}/{n} confirmations — the pot pays out when every unresigned player confirms.", { v: votes, n: alive })
       + (revealedAll ? " " + T("verifiedOk", "✓ all scroll claims verified.") : "");
   } else { rb.innerHTML = ""; $("btnSettle").classList.add("hidden"); }
@@ -922,7 +928,7 @@ function renderSettle(duel, gm, eng, me) {
 
 // =====================================================================================================
 const duel = new TableDuel(dapp, {
-  prefix: "hex", icon: "⬡", marks: ["🟥", "🟦"],
+  prefix: "hex", icon: icon("hex", 13), marks: SEAT_MARK.slice(0, 2),
   appendMaps: ["cap", "p3", "p4", "c1", "c2", "c3", "c4", "a1", "a2", "a3", "a4", "rc",
                "rs1", "rs2", "rs3", "rs4", "r1h", "r1l", "r2h", "r2l", "r3h", "r3l", "r4h", "r4l"],
   openExtra: (gm, id) => [gm ? gm.cap : parseInt($("capSel").value, 10) || 2, commitFor(id)],
@@ -939,8 +945,8 @@ const duel = new TableDuel(dapp, {
       const b = $("btnDaily");
       b.onclick = () => this.startDaily();
       b.disabled = !!this._dailyWaiting;
-      b.textContent = this._dailyWaiting ? T("dailySeedingBtn", "⏳ Seeding today's island…")
-                                         : T("dailyBtn", "📅 Daily island — free, post your score");
+      b.textContent = this._dailyWaiting ? T("dailySeedingBtn", "Seeding today's island…")
+                                         : T("dailyBtn", "Daily island — free, post your score");
     }
   },
 });
@@ -956,14 +962,14 @@ duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll", "dailyBoard"
 // boot's .then) so a ?mode=daily deep link is read before the first render canonicalises the URL.
 const modes = installModes(dapp, {
   modes: [
-    { key: "play", icon: "\uD83C\uDFDD", label: window.t("sdk.modePlay", "Play for stakes"),
+    { key: "play", label: window.t("sdk.modePlay", "Play for stakes"),
       hint: window.t("sdk.modePlayHint", "Head-to-head against another player for real NADO."),
       cards: ["lobby", "play", "scoreboard"], keep: ["activeGame"] },
-    { key: "practice", icon: "\uD83C\uDFAF", label: window.t("sdk.modePractice", "Practice"),
+    { key: "practice", label: window.t("sdk.modePractice", "Practice"),
       badge: window.t("sdk.free", "free"),
       hint: window.t("sdk.modePracticeHint", "Play the computer in your browser — nothing on-chain."),
       cards: ["practice"], keep: ["activeGame"] },
-    { key: "daily", icon: "\uD83C\uDFC6", label: window.t("hex.modeDaily", "Daily island"),
+    { key: "daily", label: window.t("hex.modeDaily", "Daily island"),
       badge: window.t("sdk.free", "free"),
       hint: window.t("hex.modeDailyHint", "Today's free provable island — the faucet pays the daily leaders."),
       cards: ["dailyBoard"], keep: ["activeGame"] },
