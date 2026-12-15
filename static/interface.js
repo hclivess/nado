@@ -11757,11 +11757,12 @@ async function renderRollbacks() {
   const vals = days.map((d) => d.count), sum = (a) => a.reduce((x, y) => x + y, 0);
   const last7 = sum(vals.slice(-7)), prev7 = sum(vals.slice(-14, -7));
   const t = last7 > prev7 ? i18("stats.trendRising", "rising") : last7 < prev7 ? i18("stats.trendFalling", "falling") : i18("stats.trendFlat", "flat");
-  sub.textContent = i18("stats.rbSub", "{n} in 30 days · {a} this week vs {b} the week before — trend: {t} · gold line = 7-day average",
+  // "over the range", not "in 30 days": the window is the range the reader chose (#243)
+  sub.textContent = i18("stats.sumSubR", "{n} over the range · {a} this week vs {b} the week before — trend: {t} · gold line = 7-day average",
     { n: sum(vals), a: last7, b: prev7, t });
   // deepest single reorg over the whole window — the depth marks' headline, null days ("not measured") skipped.
   const depths = days.map((d) => d.depth).filter((v) => v != null && v > 0);
-  if (depths.length) sub.textContent += i18("stats.rbDepthNote", " · deepest reorg this month: {d} blocks", { d: Math.max(...depths) });
+  if (depths.length) sub.textContent += i18("stats.rbDepthNoteR", " · deepest reorg over the range: {d} {d|one:block|other:blocks}", { d: Math.max(...depths) });
 }
 
 // CONSENSUS-HEALTH panel: state-root REJECTS (blocks refused because our as-of-parent L1 root diverged
@@ -11805,7 +11806,7 @@ function _trendSub(elId, values, mode, fmt) {
   const t = A > B ? i18("stats.trendRising", "rising") : A < B ? i18("stats.trendFalling", "falling") : i18("stats.trendFlat", "flat");
   const F = fmt || ((v) => String(Math.round(v * 10) / 10));
   el.textContent = mode === "sum"
-    ? i18("stats.sumSub", "{n} in 30 days · {a} this week vs {b} the week before — trend: {t} · gold line = 7-day average",
+    ? i18("stats.sumSubR", "{n} over the range · {a} this week vs {b} the week before — trend: {t} · gold line = 7-day average",
         { n: F(red(obs)), a: F(A), b: F(B), t })
     : mode === "low"
     ? i18("stats.lowSub", "daily low · avg {a} this week vs {b} the week before — trend: {t}", { a: F(A), b: F(B), t })
@@ -11882,6 +11883,7 @@ async function renderDailyStats() {
   if (!rows.length) return;
   const dates = rows.map((r) => r.date);
   renderLongTerm(rows).catch(() => {});
+  renderBlockDays(rows);
   const txs = rows.map((r) => r.txs);
   // Split each day by transaction type (stacked). A day carries `types` {category:count}; days sampled
   // before the split shipped have types==null and draw empty (unmeasured, not a fake zero).
@@ -11915,6 +11917,38 @@ async function renderDailyStats() {
   _trendSub("agreeDaySub", rows.map((r) => r.up_agree), "low", pfmt);
 }
 
+// BLOCKS PER DAY on the range (#243 — the operator: "why the fuck is this separate and not subject to configurable
+// timeframe"): the sampler's per-day block walk (ops/daily_stats.py) gives each day's interval, rewards and transactions per
+// block. A day's interval is its block-time span over the blocks it covers (ts_first..ts_last, span_blocks); a day walked
+// before the span was recorded falls back to 86400 / blocks only when the sampler also ran the day before (the day is whole —
+// the sampler's first day began mid-day and would read slow). The longest gap is a mark over each day's column.
+function renderBlockDays(rows) {
+  const iv = rows.map((r, i) => (r.span_blocks > 1 && r.ts_last > r.ts_first ? (r.ts_last - r.ts_first) / (r.span_blocks - 1)
+    : r.blocks > 0 && i > 0 && rows[i - 1].blocks != null && i < rows.length - 1 ? 86400 / r.blocks : null));
+  const secs = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + " s";
+  dailyTrendChart("chartBlockTime", rows.map((r) => r.date), [{ values: iv, color: _CACC, name: i18("stats.ivAvg", "average interval") }],
+    { marks: { values: rows.map((r) => r.gap_max ?? null), color: _CPUR, name: i18("stats.ivGap", "longest gap") }, fmt: secs, floor: 0, trend: false });
+  const sum = (a) => a.reduce((x, y) => x + (y || 0), 0), blocks = sum(rows.map((r) => r.blocks));
+  const span = rows.filter((r) => r.span_blocks > 1 && r.ts_last > r.ts_first);
+  const avg = span.length ? sum(span.map((r) => r.ts_last - r.ts_first)) / sum(span.map((r) => r.span_blocks - 1)) : null;
+  const gaps = rows.map((r) => r.gap_max).filter((v) => v != null);
+  const ivSub = $("blockTimeSub");
+  if (ivSub) ivSub.textContent = !blocks ? i18("stats.nodata", "no data yet")
+    : i18("stats.ivSub", "{n} {n|one:block|other:blocks} over the range · {a} a block on average · longest gap {g}",
+        { n: blocks, a: avg != null ? secs(avg) : "—", g: gaps.length ? secs(Math.max(...gaps)) : "—" });
+  const rw = rows.map((r) => (r.rewards == null ? null : _nadoNum(r.rewards)));
+  const nfmt = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v >= 10 ? v.toFixed(0) : v >= 0.01 ? v.toFixed(2) : v > 0 ? v.toPrecision(2) : "0");
+  dailyTrendChart("chartReward", rows.map((r) => r.date), [{ values: rw, color: _CGOLD }], { fmt: nfmt, floor: 0, trend: false });
+  const rwSub = $("rewardSub"), cov = sum(rows.map((r) => (r.rewards == null ? 0 : r.span_blocks)));
+  if (rwSub) rwSub.textContent = !rw.some((v) => v != null) ? i18("stats.ltNotYet", "measured from today on — the chart fills day by day")
+    : i18("stats.rewardSub", "{v} NADO over the range · {p} NADO a block", { v: nfmt(sum(rw)), p: cov ? Number((sum(rw) / cov).toPrecision(3)) : "—" });
+  const tpb = rows.map((r) => (r.blocks > 0 && r.txs != null ? r.txs / r.blocks : null));
+  dailyTrendChart("chartTxCount", rows.map((r) => r.date), [{ values: tpb, color: _CMUT }], { fmt: (v) => v.toFixed(2), floor: 0, trend: false });
+  const tSub = $("txCountSub");
+  if (tSub) tSub.textContent = !blocks ? i18("stats.nodata", "no data yet")
+    : i18("stats.txpbSub", "{v} a block on average over the range", { v: (sum(rows.map((r) => (r.blocks > 0 ? r.txs : 0))) / blocks).toFixed(2) });
+}
+
 function _sizeFmt(bytes) {
   const b = Number(bytes) || 0, gb = b >= 1e9, v = gb ? b / 1e9 : b / 1e6;
   try {
@@ -11937,17 +11971,8 @@ async function renderStats() {
   let tip = state.latest, tipTs = null;
   try { const lb = await getLatestBlock(); if (lb && typeof lb.block_number === "number") { tip = lb.block_number; tipTs = lb.block_timestamp; } } catch {}
   renderExecStats(tip, tipTs).catch(() => {});  // zkVM L2 vitals — independent of the block charts
-  const N = 16, nums = [];
-  for (let i = Math.max(1, (tip || 0) - N + 1); i <= (tip || 0); i++) nums.push(i);
-  const blocks = (await Promise.all(nums.map((n) =>
-    fetch(relayBase() + "/get_block?number=" + n, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-  ))).filter((b) => b && typeof b.block_number === "number");
-  blocks.sort((a, b) => a.block_number - b.block_number);
-  const times = [], tlabels = [];
-  for (let i = 1; i < blocks.length; i++) { times.push(Math.max(0, (blocks[i].block_timestamp || 0) - (blocks[i - 1].block_timestamp || 0))); tlabels.push("#" + blocks[i].block_number); }
-  barChart("chartBlockTime", times, tlabels, { color: _CACC, fmt: (v) => Math.round(v) + "s" });
-  barChart("chartReward", blocks.map((b) => _nadoNum(b.block_reward)), blocks.map((b) => "#" + b.block_number), { color: _CGOLD, fmt: (v) => v.toFixed(2) });
-  barChart("chartTxCount", blocks.map((b) => (b.block_transactions || []).length), blocks.map((b) => "#" + b.block_number), { color: _CMUT, fmt: (v) => String(v) });
+  // the block interval, rewards and transactions per block are DAILY charts on the range (renderBlockDays) — they were the
+  // last 16 blocks, fetched one by one on every refresh, and ignored the range (#243)
   try {
     const d = await (await fetch(relayBase() + "/get_rich_list?n=8", { cache: "no-store" })).json();
     const rows = ((d && d.rich_list) || []).slice(0, 8).map((e) => ({ label: ADDR_PRE_RE.test(e.address) ? e.address.slice(0, 8) + "…" : e.address, value: _nadoNum(e.total) }));

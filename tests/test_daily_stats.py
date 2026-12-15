@@ -179,7 +179,34 @@ def t_reroll_resets_watermark():
     assert DS._load()["last_height"] == 50
 
 
+def t_block_days_follow_the_range():
+    """#243 (operator: "why the fuck is this separate and not subject to configurable timeframe"): the block interval,
+    rewards and transactions per block are DAILY series on the range — the sampler records each day's rewards (raw, served
+    as a string), its block-time span, its longest gap between two blocks walked back to back, and how many blocks those
+    cover (the day they shipped began mid-day, after `blocks`). A day walked before carries null."""
+    reset()
+    ts = {h: NOW - 600 + h * 7 + (30 if h >= 8 else 0) for h in range(1, 13)}       # 7 s apart; block 8 comes 37 s after 7
+    load = lambda h: h in ts and {"block_number": h, "block_timestamp": ts[h], "block_transactions": [{}],
+                                  "cumulative_fees": h, "block_reward": 192300000}
+    DS.sample(3, load, {})                       # first pass: block 3 only
+    DS.sample(12, load, {})                      # walks 4..12 back to back
+    t = DS.daily_counts(1)[-1]
+    assert t["rewards"] == str(10 * 192300000) and isinstance(t["rewards"], str), t
+    assert t["span_blocks"] == 10 and t["ts_first"] == ts[3] and t["ts_last"] == ts[12], (t, ts[3], ts[12])
+    assert t["gap_max"] == 37, t                 # the late block's gap; the first pass measured none
+    # a reset (a reroll) never measures the span from the abandoned chain's last stamp as a gap
+    DS.sample(12 + DS._MAX_WALK + 5, lambda h: {"block_number": h, "block_timestamp": NOW, "block_transactions": []}, {})
+    assert DS.daily_counts(1)[-1]["gap_max"] == 37
+    # a day recorded before these fields existed is served null, not 0
+    data = DS._load(); data["days"][DAY(1)] = {"txs": 5, "blocks": 5}
+    with open(DS._stats_path(), "w") as f: json.dump(data, f)
+    y = DS.daily_counts(2)[0]
+    assert y["blocks"] == 5 and y["rewards"] is None and y["span_blocks"] is None and y["gap_max"] is None, y
+    assert all(k in DS.daily_counts(3)[0] and DS.daily_counts(3)[0][k] is None for k in ("rewards", "ts_first", "ts_last", "gap_max", "span_blocks"))
+
+
 for name, fn in [
+    ("block interval, rewards and txs per block are daily series on the range (#243)", t_block_days_follow_the_range),
     ("first pass starts AT the tip (no history replay)", t_first_pass_starts_at_tip),
     ("walk resumes and credits blocks to their own day", t_walk_resumes_and_credits_block_days),
     ("catch-up walk is bounded", t_walk_is_bounded),

@@ -15,6 +15,13 @@ Per UTC day the file records:
   peers, open, bonded, mempool, volatility — gauge MAXIMA for the day (daily peak, not average:
                   "how big did the network get / how bad did mempool dissent spike today" is the
                   operator question, and a max is restart-proof)
+  rewards       — block_reward summed over the day's blocks (raw units, served AS A STRING)
+  ts_first, ts_last, gap_max — the day's first and last block timestamps and the longest gap between two consecutive
+                  blocks (seconds): the block-interval chart's daily average and worst gap, so it follows the Stats range
+                  like every other chart (operator 2026-12-15, #243: "why the fuck is this separate and not subject to
+                  configurable timeframe" — it showed the last 16 blocks only)
+  span_blocks   — how many blocks rewards and the span cover: the day they shipped began mid-day, after `blocks`, so the
+                  averages divide by this, never by `blocks`
   up_agree, tip_agree — consensus-agreement FLOOR gauges (daily MINIMUM): the worst upcoming-block
                   and tip agreement seen at sample times — for agreement the LOW is the alarm
 
@@ -45,6 +52,8 @@ _GAUGES = ("peers", "open", "bonded", "mempool", "volatility")   # daily-peak ga
 _LEVELS = ("supply", "accounts", "identities", "chain_bytes")
 LEVELS_EVERY = 1800
 _FLOORS = ("up_agree", "tip_agree")                              # daily-low gauges (min)
+_SPAN = ("ts_first", "ts_last", "gap_max", "span_blocks")        # the day's block-time span, its longest gap (s), and
+                                                                 # how many blocks the span and the rewards cover
 
 # Per-day TRANSACTION-TYPE split (the Stats tab's stacked "Transactions per day by type" chart). A tx's
 # type is its `recipient`: a plain keyed address = "transfer" (value payment); a reserved protocol name is
@@ -142,6 +151,9 @@ def sample(tip_height, load_block, gauges: dict, floors: dict = None) -> dict:
             last = 0
         start = max(last + 1, tip_height - _MAX_WALK + 1) if last else tip_height
         walked = 0
+        # a gap is measured only between blocks walked back to back: after a reset or a skipped window the stored stamp
+        # belongs to another stretch, and that span is not a block interval
+        prev_ts = int(data.get("last_ts") or 0) if last and start == last + 1 else 0
         for h in range(start, tip_height + 1):
             b = load_block(h)
             if not b:
@@ -155,6 +167,16 @@ def sample(tip_height, load_block, gauges: dict, floors: dict = None) -> dict:
                 c = _tx_category(t)
                 types[c] = types.get(c, 0) + 1
             rec["fees_last"] = int(b.get("cumulative_fees") or 0)
+            rec["rewards"] = int(rec.get("rewards") or 0) + int(b.get("block_reward") or 0)
+            rec["span_blocks"] = int(rec.get("span_blocks") or 0) + 1    # the blocks rewards + span cover (the day
+                                                                           # they shipped began mid-day, after `blocks`)
+            ts = int(b.get("block_timestamp") or 0)
+            if ts:
+                rec["ts_first"] = min(int(rec.get("ts_first") or ts), ts)
+                rec["ts_last"] = max(int(rec.get("ts_last") or 0), ts)
+                if prev_ts:
+                    rec["gap_max"] = max(int(rec.get("gap_max") or 0), ts - prev_ts)
+                prev_ts = data["last_ts"] = ts
             data["last_height"] = h
             walked += 1
         today = days.setdefault(_day(), _fresh())
@@ -216,7 +238,7 @@ def daily_counts(days: int = 30) -> list:
         d = _day(now - i * 86400)
         rec = recorded.get(d)
         if rec is None:
-            out.append({"date": d, "txs": None, "blocks": None, "fees": None, "types": None,
+            out.append({"date": d, "txs": None, "blocks": None, "fees": None, "rewards": None, **{k: None for k in _SPAN}, "types": None,
                         **{k: None for k in _GAUGES + _FLOORS + _LEVELS}})
             continue
         fl = rec.get("fees_last")
@@ -227,6 +249,9 @@ def daily_counts(days: int = 30) -> list:
         # null on days sampled before the split shipped (drawn empty, like any unmeasured series).
         rt = rec.get("types")
         types = {c: int(rt.get(c, 0)) for c in _TX_CATEGORIES} if rt is not None else None
+        # rewards ride as a string (raw units, like fees); a day walked before they were recorded carries null
+        rw = rec.get("rewards")
         out.append({"date": d, "txs": rec.get("txs"), "blocks": rec.get("blocks"), "fees": fees,
+                    "rewards": str(rw) if rw is not None else None, **{k: rec.get(k) for k in _SPAN},
                     "types": types, **{k: rec.get(k) for k in _GAUGES + _FLOORS + _LEVELS}})
     return out

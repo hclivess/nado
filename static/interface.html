@@ -1070,18 +1070,31 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       <div id="execStatsGrid" class="stat-grid mt"><div class="faint small" data-i18n="stats.nodata">no data yet</div></div>
       <div id="execRootLine" class="mono small" style="word-break:break-all;margin-top:6px"></div>
       <div class="faint small" data-i18n="stats.execSub">The execution layer applies contract blobs once their L1 block is final, so its height intentionally trails the L1 tip by the finality window. Deploy and call contracts on the Rollup tab; settlement detail is on the Settlement tab.</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.blockTimes">Block interval (recent, seconds)</div>
-      <svg id="chartBlockTime" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg></div>
-    <div class="mt"><div class="label" data-i18n="stats.rewards">Block reward (recent, NADO)</div>
-      <svg id="chartReward" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg></div>
-    <div class="mt"><div class="label" data-i18n="stats.txPerBlock">Transactions per block (recent)</div>
-      <svg id="chartTxCount" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg></div>
-    <!-- OVER TIME (#227 "Long-term stats"): every daily chart below follows one range — 30 days to the whole history the
+    <!-- OVER TIME (#227 "Long-term stats"): every chart down to "Right now" follows one range (#243: the block charts too —
+         they showed the last 16 blocks and ignored it) — 30 days to the whole history the
          node keeps — and four charts show the network's size over that range. Days before a series was measured draw empty. -->
     <div class="settings-sect" data-i18n="stats.overTime">Over time</div>
     <div class="ie-span" id="statsRange" role="group">
       <button type="button" class="ghost" data-days="30" data-i18n="stats.r30">30 days</button><button type="button" class="ghost" data-days="90" data-i18n="stats.r90">90 days</button><button type="button" class="ghost" data-days="365" data-i18n="stats.r365">1 year</button><button type="button" class="ghost" data-days="400" data-i18n="stats.rAll">All</button>
     </div>
+    <div class="small faint" data-i18n="stats.rangeNote">Every chart down to "Right now" follows this range, in UTC days; a day not yet measured draws empty.</div>
+    <div class="settings-sect" data-i18n="stats.secBlocks">Blocks and transactions</div>
+    <div class="mt"><div class="label" data-i18n="stats.blockTimesDay">Block interval per day — the average, and the longest gap (seconds, UTC)</div>
+      <svg id="chartBlockTime" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="blockTimeSub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.rewardsDay">Block rewards per day (NADO, UTC)</div>
+      <svg id="chartReward" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="rewardSub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.txPerBlockDay">Transactions per block — the day's average (UTC)</div>
+      <svg id="chartTxCount" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="txCountSub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.txsDayR">Transactions per day by type (UTC)</div>
+      <svg id="chartTxDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="txDaySub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.feesDayR">Fees burned per day (NADO)</div>
+      <svg id="chartFeesDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="feesDaySub">—</div></div>
+    <div class="settings-sect" data-i18n="stats.secSize">Network size</div>
     <div class="mt"><div class="label" data-i18n="stats.supplyLT">Circulating supply (NADO)</div>
       <svg id="chartSupplyLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="supplyLTSub">—</div></div>
@@ -1091,36 +1104,32 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div class="mt"><div class="label" data-i18n="stats.idsLT">Live identities — attested devices vouching for a collector</div>
       <svg id="chartIdsLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="idsLTSub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.diskLT">Chain size on this relay's drive</div>
-      <svg id="chartDiskLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="diskLTSub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.priceLT">Price of 1 NADO — daily close on the DEX</div>
-      <svg id="chartPriceLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="priceLTSub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.rollbacksR">Reorgs per day — blocks this relay reverted, and the deepest single reorg (UTC)</div>
-      <svg id="chartRollbacks" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="rollbacksSub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.divergenceR">Consensus health per day — state-root rejects and emergency-mode entries, stacked (UTC)</div>
-      <svg id="chartDivergence" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="divergenceSub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.txsDayR">Transactions per day by type (UTC)</div>
-      <svg id="chartTxDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="txDaySub">—</div></div>
-    <div class="mt"><div class="label" data-i18n="stats.feesDayR">Fees burned per day (NADO)</div>
-      <svg id="chartFeesDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
-      <div class="small faint" id="feesDaySub">—</div></div>
     <div class="mt"><div class="label" data-i18n="stats.minersDay">Collecting participation per day — present collectors at daily peak</div>
       <svg id="chartMinersDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="minersDaySub">—</div></div>
     <div class="mt"><div class="label" data-i18n="stats.peersDay">Network size per day — peers this relay knew at daily peak</div>
       <svg id="chartPeersDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="peersDaySub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.diskLT">Chain size on this relay's drive</div>
+      <svg id="chartDiskLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="diskLTSub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.priceLT">Price of 1 NADO — daily close on the DEX</div>
+      <svg id="chartPriceLT" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="priceLTSub">—</div></div>
+    <div class="settings-sect" data-i18n="stats.secHealth">Consensus health</div>
+    <div class="mt"><div class="label" data-i18n="stats.rollbacksR">Reorgs per day — blocks this relay reverted, and the deepest single reorg (UTC)</div>
+      <svg id="chartRollbacks" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="rollbacksSub">—</div></div>
+    <div class="mt"><div class="label" data-i18n="stats.divergenceR">Consensus health per day — state-root rejects and emergency-mode entries, stacked (UTC)</div>
+      <svg id="chartDivergence" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
+      <div class="small faint" id="divergenceSub">—</div></div>
     <div class="mt"><div class="label" data-i18n="stats.volDay">Transaction volatility per day — mempool dissent across peers at daily peak (%)</div>
       <svg id="chartVolDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="volDaySub">—</div></div>
     <div class="mt"><div class="label" data-i18n="stats.agreeDay">Upcoming-block consensus per day — peers agreeing on the next block's transactions, daily low (%)</div>
       <svg id="chartAgreeDay" viewBox="0 0 320 120" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg>
       <div class="small faint" id="agreeDaySub">—</div></div>
+    <div class="settings-sect" data-i18n="stats.secNow">Right now</div>
     <div class="mt"><div class="label" data-i18n="stats.wealth">Top balances (NADO)</div>
       <svg id="chartWealth" viewBox="0 0 320 150" width="100%" style="height:auto;max-width:520px" aria-hidden="true"></svg></div>
     <div class="mt"><div class="label" data-i18n="stats.holders">Wallet distribution — wallets by holdings (NADO)</div>
@@ -1145,7 +1154,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div class="mt"><div class="label" data-i18n="stats.nodes">Network nodes — what each peer is running</div>
       <div id="nodesTable" style="max-width:100%;overflow-x:auto"></div>   <!-- built to FIT; overflow-x is a guard so a wide row can never bleed past the card -->
       <div class="faint small" id="nodesSub">—</div></div>
-    <div class="faint small mt" data-i18n="stats.note">Live from the relay you're connected to. Time-series cover the most recent blocks.</div>
+    <div class="faint small mt" data-i18n="stats.note2">Live from the relay you're connected to.</div>
   </div>
 
   <!-- ROLLUP (execution-layer contracts: browse / deploy / call) -->
