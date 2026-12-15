@@ -59,6 +59,7 @@ REG_CACHE_TTL = 60
 BODY_MAX      = 20000
 TITLE_MAX     = 200
 PID_MAX       = 128
+PROPOSALS_BOARD = ("proposals", "Improvement proposals", "Ideas to change any part of NADO, drafted by people and their AI agents.", 2, "user")
 # __Host- prefix (production) locks the cookie to the exact host, no Domain override from a sibling subdomain.
 SESS_COOKIE   = "__Host-nadoforum" if COOKIE_SECURE else "nadoforum"
 LOGIN_COOKIE  = "__Host-nadologin" if COOKIE_SECURE else "nadologin"
@@ -122,6 +123,10 @@ def init_db():
             ("dev", "Development", "Protocol, exec layer, the shielded pool, the stablecoin.", 4, "user"),
         ]
         con.executemany("INSERT INTO boards(slug,title,description,position,post_min_role) VALUES(?,?,?,?,?)", seed)
+    # the MCP's nado_propose links here (the operator, 2026-12-15: proposals belong on our forum, not on GitHub). A forum
+    # seeded before this board existed gains it on its next start; a board the mods renamed or moved is left as it is.
+    con.execute("INSERT OR IGNORE INTO boards(slug,title,description,position,post_min_role) VALUES(?,?,?,?,?)",
+                PROPOSALS_BOARD)
     con.commit(); con.close()
 
 # ---- request helpers -----------------------------------------------------------------------------

@@ -87,9 +87,24 @@ function renderWho() {
     document.getElementById("logout").onclick = async () => { await postJSON("/api/logout", {}); ME = null; renderWho(); route(); };
   } else {
     who.innerHTML = '<button class="btn sm" id="login">Sign in with NADO wallet</button>';
-    document.getElementById("login").onclick = () => { location.href = "/api/sso_start"; };
+    document.getElementById("login").onclick = signIn;
   }
 }
+
+// ---- a draft brought by a link ------------------------------------------------------------------
+// The MCP's nado_propose hands a person #/b/proposals?title=…&body=… (the operator, 2026-12-15: proposals go to our forum).
+// The text rides in the FRAGMENT, which no server sees or logs, and is kept in this browser until it is posted: signing in
+// leaves for the wallet and comes back to "/", so the draft and the page it was on must outlive that round trip.
+const DRAFT_KEY = "forumDraft", RETURN_KEY = "forumReturn", DRAFT_TTL = 7 * 86400e3;
+function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function load(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function draftFor(slug) {
+  const d = load(DRAFT_KEY);
+  return d && d.board === slug && Date.now() - (d.at || 0) < DRAFT_TTL ? d : null;
+}
+
+// sign-in comes back to "/": remember the page, so a person returns to the draft they were posting
+function signIn() { store(RETURN_KEY, { hash: location.hash, at: Date.now() }); location.href = "/api/sso_start"; }
 
 // ---- views ---------------------------------------------------------------------------------------
 async function viewBoards() {
@@ -113,25 +128,33 @@ async function viewBoard(slug) {
     '<div class="meta">by ' + userLink(t.author, d.authors) + " · " + ago(t.bumped_at) + "</div></div>" +
     '<div class="count">' + t.replies + " replies</div></div>").join("") : '<div class="empty">No threads yet.</div>') + "</div>";
   // compose
+  const draft = draftFor(slug);
   if (ME && ME.can_post && (d.board.post_min_role !== "mod" || ME.role === "mod")) {
     html += '<div class="card"><h2>New thread</h2>' +
-      '<input id="ntTitle" maxlength="200" placeholder="Title">' +
-      '<textarea id="ntBody" placeholder="Write your post… (**bold**, `code`, links)"></textarea>' +
+      (draft ? '<div class="note">Your draft is filled in below — read it over, then post it.</div>' : "") +
+      '<input id="ntTitle" maxlength="200" placeholder="Title" value="' + esc(draft ? draft.title : "") + '">' +
+      '<textarea id="ntBody" placeholder="Write your post… (**bold**, `code`, links)">' + esc(draft ? draft.body : "") + '</textarea>' +
       '<div class="row" style="margin-top:8px"><input id="ntPid" placeholder="Treasury proposal id (optional)" style="flex:1">' +
       '<button class="btn" id="ntPost">Post thread</button></div><div class="err" id="ntErr"></div></div>';
   } else if (!ME) {
-    html += '<div class="note">Sign in with your NADO wallet to start a thread.</div>';
+    html += draft
+      ? '<div class="card"><h2>' + esc(draft.title) + '</h2><div class="body">' + fmt(draft.body) + '</div></div>' +
+        '<div class="note">Your draft is kept in this browser. <button class="btn sm" id="draftLogin">Sign in with NADO wallet</button> to post it.</div>'
+      : '<div class="note">Sign in with your NADO wallet to start a thread.</div>';
   } else if (!ME.can_post) {
-    html += '<div class="note">Posting requires a <b>registered</b> NADO address — register (one-time) in the wallet, then reload.</div>';
+    html += '<div class="note">Posting requires a <b>registered</b> NADO address — register (one-time) in the wallet, then reload.' +
+      (draft ? " Your draft is kept in this browser until then." : "") + '</div>';
   }
   app.innerHTML = html;
+  const dl = document.getElementById("draftLogin");
+  if (dl) dl.onclick = signIn;
   const btn = document.getElementById("ntPost");
   if (btn) btn.onclick = async () => {
     btn.disabled = true;
     const res = await postJSON("/api/thread", { board: slug,
       title: document.getElementById("ntTitle").value, body: document.getElementById("ntBody").value,
       pid: document.getElementById("ntPid").value });
-    if (res.ok) location.hash = "#/t/" + res.thread_id;
+    if (res.ok) { if (draftFor(slug)) store(DRAFT_KEY, null); location.hash = "#/t/" + res.thread_id; }
     else { document.getElementById("ntErr").textContent = res.error || "failed"; btn.disabled = false; }
   };
 }
@@ -332,7 +355,16 @@ async function viewProfile(addr) {
 
 // ---- router --------------------------------------------------------------------------------------
 function route() {
-  const h = location.hash || "#/";
+  let h = location.hash || "#/";
+  const qi = h.indexOf("?");
+  if (qi >= 0) {                     // a draft in the link: keep it, and show the board under a short, clean address
+    const q = new URLSearchParams(h.slice(qi + 1));
+    h = h.slice(0, qi);
+    if (h.startsWith("#/b/") && (q.get("title") || q.get("body")))
+      store(DRAFT_KEY, { board: decodeURIComponent(h.slice(4)), title: (q.get("title") || "").slice(0, 200),
+                         body: (q.get("body") || "").slice(0, 20000), at: Date.now() });
+    history.replaceState(null, "", location.pathname + location.search + h);
+  }
   app.innerHTML = '<div class="loading">Loading…</div>';
   if (h.startsWith("#/b/")) return viewBoard(decodeURIComponent(h.slice(4)));
   if (h.startsWith("#/t/")) return viewThread(decodeURIComponent(h.slice(4)));
@@ -343,6 +375,12 @@ function route() {
 async function init() {
   try { const m = await getJSON("/api/me"); ME = m.user; if (m.interface) INTERFACE = m.interface; } catch (e) { ME = null; }
   renderWho();
+  const back = load(RETURN_KEY);     // back from signing in: return to the page it started on (a draft, usually)
+  if (back) {
+    store(RETURN_KEY, null);
+    if ((!location.hash || location.hash === "#/") && back.hash && Date.now() - (back.at || 0) < 3600e3)
+      history.replaceState(null, "", location.pathname + location.search + back.hash);
+  }
   window.addEventListener("hashchange", route);
   route();
 }

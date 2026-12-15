@@ -3328,7 +3328,7 @@ def _mcp_ctx(client_ip):
             return json.loads(r.read().decode())
 
     def ext(url):
-        with _ur.urlopen(_ur.Request(url, headers={"User-Agent": "nado-mcp", "Accept": "application/vnd.github+json"}), timeout=8) as r:  # nosec B310 # fixed https://api.github.com read
+        with _ur.urlopen(_ur.Request(url, headers={"User-Agent": "nado-mcp", "Accept": "application/json"}), timeout=8) as r:  # nosec B310 # fixed https://forum.nadochain.com read (mcp_api.FORUM)
             return json.loads(r.read().decode())
 
     def read_js(name):

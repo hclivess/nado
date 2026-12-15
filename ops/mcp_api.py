@@ -13,9 +13,10 @@ HOW IT IS BUILT, AND WHY:
     each caller (never one shared 127.0.0.1 bucket), and a forwarded request is never "local" (nado._is_local_request);
   * nothing that writes, nothing private: no messaging pool, no peer IPs, no admin or update routes, no node-attestation
     plumbing; reads that can be unbounded are given a bound here (a required address, a row cap, a size cap);
-  * PROPOSALS never post anything: nado_propose returns a link that opens a pre-filled GitHub issue (label "proposal")
-    for a PERSON to submit — no token on the server, nothing an agent can spam; nado_proposals lists the open ones;
-  * pure apart from the injected `get` (loopback JSON) and `ext` (the one outside read: GitHub's public issue list), so
+  * PROPOSALS never post anything: nado_propose returns a link that opens the forum's Proposals board with a new thread
+    filled in, for a PERSON to sign in with their wallet and post — the forum takes posts only from a registered address,
+    so nothing an agent can spam, and no key of anyone's is ever asked for; nado_proposals lists that board;
+  * pure apart from the injected `get` (loopback JSON) and `ext` (the one outside read: the forum's public thread list), so
     the whole catalogue is tested without a network.
 JSON-RPC 2.0 over Streamable HTTP with JSON responses, no session (MCP 2025-06-18), the same shape as the DEX's endpoint
 (execnode/otc_api.py mcp_handle). doc/mcp.md is the reference; static/api.html is the page every app links to.
@@ -28,7 +29,9 @@ import urllib.parse
 from ops import mcp_content as _content
 
 MCP_PROTOCOL = "2025-06-18"
-REPO = "hclivess/nado"
+FORUM = "https://forum.nadochain.com"
+PROPOSALS_URL = FORUM + "/#/b/proposals"   # forum/server.py PROPOSALS_BOARD
+FORUM_BODY_MAX = 20000                     # forum/server.py BODY_MAX
 MAX_TEXT = 60_000                    # a tool's answer is cut to this many characters (a contract's storage can be big)
 ADDR = {"type": "string", "description": "a NADO address (or an alias where it says so)"}
 
@@ -158,18 +161,18 @@ TOOLS = [
      _schema({"query": {"type": "string"}, "kind": {"type": "string", "enum": ["all", "site", "app", "doc"]}, "limit": {"type": "integer"}}, ["query"]),
      lambda a, c: (_need(a, "query"), _content.search(c["content"](), a["query"], a.get("kind"), _int(a.get("limit"), 1, 50, 20)))[1]),
     # improvement proposals
-    ("nado_proposals", "Improvement proposals for NADO (GitHub issues labelled 'proposal'): open by default, or all.",
-     _schema({"state": {"type": "string", "enum": ["open", "closed", "all"]}}), lambda a, c: _proposals(a, c)),
+    ("nado_proposals", "Improvement proposals for NADO: the threads of the forum's Proposals board, most recently active first.",
+     _schema(), lambda a, c: _proposals(a, c)),
     ("nado_proposal_template", "How to write a good improvement proposal for NADO, and the sections it needs.", _schema(),
      lambda a, c: PROPOSAL_GUIDE),
-    ("nado_propose", "Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a GitHub issue for a person to review and submit. Nothing is posted by this tool.",
+    ("nado_propose", "Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a new thread on the NADO forum's Proposals board, for a person to read over, sign in with their NADO wallet and post. Nothing is posted by this tool.",
      _schema({"title": {"type": "string"}, "area": {"type": "string"}, "summary": {"type": "string"}, "motivation": {"type": "string"},
               "proposal": {"type": "string"}, "alternatives": {"type": "string"}}, ["title", "summary", "proposal"]),
      lambda a, c: propose_link(a)),
 ]
 
 PROPOSAL_GUIDE = {
-    "where": f"https://github.com/{REPO}/issues?q=label%3Aproposal",
+    "where": PROPOSALS_URL,
     "areas": ["wallet", "chain / consensus", "execution layer & contracts", "DEX & launchpad", "games", "Land", "messaging",
               "API / MCP", "website & docs", "economics & governance", "other"],
     "sections": {
@@ -182,35 +185,33 @@ PROPOSAL_GUIDE = {
         "A change to what blocks or transactions are valid (consensus) takes a scheduled activation height — say if yours does.",
         "Anything that moves funds needs an exit for whoever funded it; nothing may hold coins forever.",
         "The wallet speaks 17 languages; a new user-facing string is written in all of them.",
-        "Search the open proposals first (nado_proposals) and comment on one that already covers yours.",
+        "Search the proposals first (nado_proposals) and reply to one that already covers yours.",
+        "Posting needs a registered NADO address — the one-time registration in the wallet.",
     ],
 }
 
 
 def propose_link(a):
-    """A link that opens a GitHub issue pre-filled with the proposal (label 'proposal'), for a person to submit."""
+    """A link that opens the forum's Proposals board with a new thread filled in, for a person to sign in and post."""
     _need(a, "title", "summary", "proposal")
     title = re.sub(r"\s+", " ", str(a["title"])).strip()[:120]
     area = str(a.get("area") or "").strip()[:60]
-    parts = [f"**Area:** {area}" if area else None, "## Summary\n" + str(a["summary"]).strip(),
-             ("## Motivation\n" + str(a["motivation"]).strip()) if a.get("motivation") else None,
-             "## Proposal\n" + str(a["proposal"]).strip(),
-             ("## Alternatives\n" + str(a["alternatives"]).strip()) if a.get("alternatives") else None,
+    parts = [f"**Area:** {area}" if area else None, "**Summary**\n" + str(a["summary"]).strip(),
+             ("**Motivation**\n" + str(a["motivation"]).strip()) if a.get("motivation") else None,
+             "**Proposal**\n" + str(a["proposal"]).strip(),
+             ("**Alternatives**\n" + str(a["alternatives"]).strip()) if a.get("alternatives") else None,
              "_Drafted with the NADO MCP (nado_propose)._"]
     body = "\n\n".join(p for p in parts if p)
-    # template=proposal.md: the repo's issue template applies the "proposal" label for ANYONE (a `labels=` in the link is
-    # dropped for people who are not maintainers); the "[Proposal]" title prefix finds it even if a label is lost
-    q = {"template": "proposal.md", "title": ("[Proposal] " + title) if not title.lower().startswith("[proposal]") else title,
-         "labels": "proposal", "body": body}
-    url = f"https://github.com/{REPO}/issues/new?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
-    trimmed = False
-    while len(url) > 7500 and len(q["body"]) > 200:                  # GitHub refuses very long new-issue URLs
-        q["body"] = q["body"][: int(len(q["body"]) * 0.85)].rstrip() + "\n\n…(continued — paste the rest)"
-        trimmed = True
-        url = f"https://github.com/{REPO}/issues/new?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
-    return {"submit_url": url, "title": q["title"], "body": body, "trimmed": trimmed,
-            "next": "Open submit_url, read it over, and press Submit — nothing is posted until a person does. "
-                    "No GitHub account? Post the same text on the forum: https://forum.nadochain.com"}
+    # the forum stores a post of up to BODY_MAX (forum/server.py, 20,000 characters); a longer draft is cut there and says so
+    trimmed = len(body) > FORUM_BODY_MAX
+    if trimmed:
+        body = body[: FORUM_BODY_MAX - 40].rstrip() + "\n\n…(continued — add the rest in a reply)"
+    # the draft rides in the FRAGMENT (#/b/proposals?…): no server sees it or logs it, and its length meets no URL limit;
+    # the forum page keeps it in the browser through the wallet sign-in (forum/static/app.js, "a draft brought by a link")
+    url = PROPOSALS_URL + "?" + urllib.parse.urlencode({"title": title, "body": body}, quote_via=urllib.parse.quote)
+    return {"submit_url": url, "title": title, "body": body, "trimmed": trimmed,
+            "next": "Open submit_url, read the draft over, sign in with your NADO wallet and press Post thread — nothing is "
+                    "posted until a person does. Posting needs a registered NADO address (the one-time registration in the wallet)."}
 
 
 def _acct_txs(a, c):
@@ -274,31 +275,19 @@ def _price(c):
                     "figure is the coin's price on public exchanges times NADO's price in that coin — a label, not a NADO market."}
 
 
-_prop_cache = {"at": 0, "key": "", "data": None}
+_prop_cache = {"at": 0, "data": None}
 
 
 def _proposals(a, c):
-    state = a.get("state") if a.get("state") in ("open", "closed", "all") else "open"
-    if _prop_cache["data"] is not None and _prop_cache["key"] == state and time.time() - _prop_cache["at"] < 600:
+    if _prop_cache["data"] is not None and time.time() - _prop_cache["at"] < 600:
         return _prop_cache["data"]
-    # by label AND by the "[Proposal]" title prefix (a label can be lost on a link; the prefix travels with the title)
-    rows = list(c["ext"](f"https://api.github.com/repos/{REPO}/issues?labels=proposal&state={state}&per_page=50") or [])
-    try:
-        st = "" if state == "all" else f"+state:{state}"
-        found = c["ext"](f"https://api.github.com/search/issues?q=repo:{REPO}+is:issue+in:title+%22%5BProposal%5D%22{st}&per_page=50")
-        rows += (found or {}).get("items", []) if isinstance(found, dict) else []
-    except Exception:
-        pass
-    seen, uniq = set(), []
-    for r in rows:
-        if isinstance(r, dict) and "pull_request" not in r and r.get("number") not in seen:
-            seen.add(r.get("number")); uniq.append(r)
-    uniq.sort(key=lambda r: str(r.get("updated_at") or ""), reverse=True)
-    out = {"proposals": [{"number": r.get("number"), "title": r.get("title"), "state": r.get("state"), "url": r.get("html_url"),
-                          "comments": r.get("comments"), "created": r.get("created_at"), "updated": r.get("updated_at")}
-                         for r in uniq],
-           "browse": f"https://github.com/{REPO}/issues?q=label%3Aproposal", "write_one": "nado_proposal_template, then nado_propose"}
-    _prop_cache.update(at=time.time(), key=state, data=out)
+    d = c["ext"](f"{FORUM}/api/threads?board=proposals") or {}
+    rows = [t for t in (d.get("threads") or []) if isinstance(t, dict) and not t.get("deleted")]
+    out = {"proposals": [{"title": t.get("title"), "url": f"{FORUM}/#/t/{t.get('id')}", "author": t.get("author"),
+                          "posts": t.get("replies"), "pinned": bool(t.get("pinned")), "locked": bool(t.get("locked")),
+                          "created": t.get("created_at"), "active": t.get("bumped_at")} for t in rows],
+           "browse": PROPOSALS_URL, "write_one": "nado_proposal_template, then nado_propose"}
+    _prop_cache.update(at=time.time(), data=out)
     return out
 
 

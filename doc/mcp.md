@@ -46,12 +46,15 @@ script; its text is what it shows before the script runs: headings, labels, and 
 
 ## Improvement proposals
 
-`nado_propose` never posts: it returns `submit_url`, a link that opens a GitHub issue on `hclivess/nado` filled in
-from the proposal — template [`.github/ISSUE_TEMPLATE/proposal.md`](../.github/ISSUE_TEMPLATE/proposal.md), label
-`proposal`, title `[Proposal] …`, sections Summary / Motivation / Proposal / Alternatives — for a **person** to read and
-submit. No server token, nothing an agent can spam. The template carries the label (a `labels=` in a link is dropped for
-non-maintainers); the title prefix finds a proposal even if a label is lost. `nado_proposals` lists them (by label and
-by title, cached 10 minutes); `nado_proposal_template` says how to write a good one.
+`nado_propose` never posts: it returns `submit_url`, a link to the forum's **Proposals** board
+(`https://forum.nadochain.com/#/b/proposals?title=…&body=…`) that opens a new thread filled in from the proposal —
+sections Summary / Motivation / Proposal / Alternatives, the area on top — for a **person** to read, sign in with their
+NADO wallet and post. No key is asked for and nothing an agent can spam: posting needs a registered address, under the
+forum's own rate limits. The draft rides in the URL fragment, which no server receives, and the forum page
+(`forum/static/app.js`) keeps it in the browser through the wallet sign-in, so it is still there on the way back. A draft
+past the forum's post size (20,000 characters) is cut there and says so. `nado_proposals` lists the board's threads
+(cached 10 minutes); `nado_proposal_template` says how to write a good one. The board is created on the forum's start
+(`forum/server.py` `PROPOSALS_BOARD`).
 
 ## Tools
 
@@ -96,12 +99,12 @@ by title, cached 10 minutes); `nado_proposal_template` says how to write a good 
 | `nado_dividend` | An address's presence dividend: accrued and pending claims. |
 | `nado_withdrawals` | An address's withdrawals from the execution layer to the main chain. |
 | `nado_price` | What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market). |
-| `nado_proposals` | Improvement proposals for NADO (GitHub issues labelled 'proposal'): open by default, or all. |
+| `nado_proposals` | Improvement proposals for NADO: the threads of the forum's Proposals board, most recently active first. |
 | `nado_proposal_template` | How to write a good improvement proposal for NADO, and the sections it needs. |
 | `nado_pages` | Every page of the domain an agent can read: the nadochain.com site, each app's page, and the docs. Filter by kind: site, app, doc. |
 | `nado_read` | One page or doc as text, by its id from `nado_pages` (or its url); a long one in parts (`offset`, `next_offset`). |
 | `nado_search_content` | The text of the whole domain searched for every word of a query, best first, with snippets. |
-| `nado_propose` | Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a GitHub issue for a person to review and submit. Nothing is posted by this tool. |
+| `nado_propose` | Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a new thread on the NADO forum's Proposals board, for a person to read over, sign in with their NADO wallet and post. Nothing is posted by this tool. |
 
 …plus the DEX's `dex_*` tools ([dex-api.md](dex-api.md)).
 

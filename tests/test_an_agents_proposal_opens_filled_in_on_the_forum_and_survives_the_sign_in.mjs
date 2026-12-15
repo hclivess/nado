@@ -1,0 +1,87 @@
+/*
+ * An agent's proposal opens filled in on the forum and survives the sign-in (the operator, 2026-12-15: "MCP could open
+ * issues on our forum actually … that would be a better idea"). nado_propose (ops/mcp_api.py) hands a person
+ * https://forum.nadochain.com/#/b/proposals?title=…&body=…; the forum page (forum/static/app.js) is run here as the
+ * browser runs it, with the forum's API stubbed. Pinned:
+ *   - the forum has a Proposals board, and a forum seeded before it gains it on its next start (INSERT OR IGNORE);
+ *   - signed out, the link shows the draft (escaped, never raw markup) and a sign-in button, and keeps the draft;
+ *   - the address bar is cleaned to #/b/proposals (the draft is not left in it);
+ *   - signing in remembers the page; back from the wallet at "/", the page returns to the board;
+ *   - signed in, the new-thread form is filled with the draft; posting it sends exactly the draft and clears it.
+ * Run: node tests/test_an_agents_proposal_opens_filled_in_on_the_forum_and_survives_the_sign_in.mjs
+ */
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const src = readFileSync(join(root, "forum", "static", "app.js"), "utf8"), srv = readFileSync(join(root, "forum", "server.py"), "utf8");
+let fails = 0;
+const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+
+ok(/PROPOSALS_BOARD = \("proposals", /.test(srv) && /INSERT OR IGNORE INTO boards\(slug,title,description,position,post_min_role\) VALUES\(\?,\?,\?,\?,\?\)",\s*PROPOSALS_BOARD\)/.test(srv)
+  && srv.indexOf("INSERT OR IGNORE INTO boards") > srv.indexOf('if not con.execute("SELECT 1 FROM boards LIMIT 1")'),
+  "the forum has a Proposals board, added on start to a forum seeded before it (outside the first-seed branch)");
+
+const disk = {};                                   // localStorage, kept across "page loads" like the browser's
+function load(hash, me) {
+  const els = {}, posted = [];
+  const el = (id) => (els[id] = els[id] || { id, innerHTML: "", textContent: "", value: "", disabled: false, onclick: null });
+  const loc = { hash, pathname: "/", search: "", href: "https://forum.nadochain.com/" + hash };
+  const ctx = {
+    document: { getElementById: (id) => {
+      if (["app", "who"].includes(id)) return el(id);
+      const html = els.app ? els.app.innerHTML + (els.who ? els.who.innerHTML : "") : "";
+      if (!new RegExp(`id="${id}"`).test(html)) return null;
+      const e = el(id);                            // an input's value is the one the markup set
+      const m = html.match(new RegExp(`id="${id}"[^>]*value="([^"]*)"`)) || html.match(new RegExp(`id="${id}"[^>]*>([^<]*)</textarea>`));
+      if (m && !e._set) { e.value = m[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&amp;/g, "&"); e._set = 1; }
+      return e;
+    } },
+    location: loc, URLSearchParams, Date, JSON, String, Math, Promise, setTimeout, console,
+    history: { replaceState: (_s, _t, url) => { loc.hash = url.slice(url.indexOf("#")) || ""; } },
+    localStorage: { getItem: (k) => (k in disk ? disk[k] : null), setItem: (k, v) => { disk[k] = String(v); }, removeItem: (k) => { delete disk[k]; } },
+    window: { addEventListener: () => {} },
+    fetch: async (url, o) => ({ json: async () => {
+      if (url === "/api/me") return { user: me };
+      if (url.startsWith("/api/threads")) return { ok: true, board: { slug: "proposals", title: "Improvement proposals", post_min_role: "user" }, threads: [], authors: {} };
+      if (url === "/api/thread" && o && o.method === "POST") { posted.push(JSON.parse(o.body)); return { ok: true, thread_id: 41 }; }
+      return { ok: true };
+    } }),
+  };
+  vm.createContext(ctx); vm.runInContext(src, ctx);
+  return { ctx, els, posted, loc, tick: () => new Promise((r) => setTimeout(r, 20)) };
+}
+
+const title = 'Dark mode for "Land"', body = "**Summary**\nNights <script>x</script> & days.";
+const link = "#/b/proposals?" + new URLSearchParams({ title, body }).toString().replace(/\+/g, "%20");
+
+// 1. signed out: the draft is shown, kept, and the address is clean
+let p = load(link, null); await p.tick();
+ok(p.loc.hash === "#/b/proposals", `the address bar is cleaned to the board (${p.loc.hash})`);
+ok(p.els.app.innerHTML.includes("Dark mode for &quot;Land&quot;") && p.els.app.innerHTML.includes("&lt;script&gt;") && !p.els.app.innerHTML.includes("<script>"),
+  "signed out, the draft is shown, escaped — never as raw markup");
+ok(/id="draftLogin"/.test(p.els.app.innerHTML) && /kept in this browser/.test(p.els.app.innerHTML), "...with a sign-in button, and says the draft is kept");
+const kept = JSON.parse(disk.forumDraft || "{}");
+ok(kept.board === "proposals" && kept.title === title && kept.body === body, "the draft is kept in the browser, exactly");
+
+// 2. sign in: the page is remembered; the wallet sends the person back to "/"
+p.ctx.document.getElementById("draftLogin").onclick();
+ok(p.loc.href === "/api/sso_start" && JSON.parse(disk.forumReturn).hash === "#/b/proposals", "signing in remembers the board it started from");
+p = load("", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
+ok(p.loc.hash === "#/b/proposals" && !("forumReturn" in disk), "back from the wallet at \"/\", the page returns to the board");
+
+// 3. signed in: the form is filled; posting sends the draft and clears it
+ok(p.ctx.document.getElementById("ntTitle").value === title && p.ctx.document.getElementById("ntBody").value === body,
+  "signed in, the new-thread form holds the draft, exactly");
+ok(/Your draft is filled in below/.test(p.els.app.innerHTML), "...and says so");
+await p.ctx.document.getElementById("ntPost").onclick(); await p.tick();
+ok(p.posted.length === 1 && p.posted[0].board === "proposals" && p.posted[0].title === title && p.posted[0].body === body, "posting sends exactly the draft to the Proposals board");
+ok(!("forumDraft" in disk) && p.loc.hash === "#/t/41", "the posted draft is cleared, and the page opens the new thread");
+
+// 4. an ordinary visit to a board stays an empty form
+p = load("#/b/proposals", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
+ok(p.ctx.document.getElementById("ntTitle").value === "" && !/draft/.test(p.els.app.innerHTML), "with no draft, the form is empty as before");
+
+console.log(fails ? `${fails} FAILED` : "all passed");
+process.exit(fails ? 1 : 0);

@@ -1,13 +1,14 @@
 """One MCP reads the whole of NADO and drafts improvement proposals (ops/mcp_api.py, nado.py POST /mcp) — #229, the
 operator: "one MCP for everything", "the mcp should make it easy to submit improvement proposals for the entirety of
-nado", "those mcp proposals go to create issues on github". With the reads stubbed (no network, no node import):
+nado", and on 2026-12-15 "MCP could open issues on our forum actually … that would be a better idea". With the reads stubbed (no network, no node import):
   1. initialize / tools/list speak MCP 2025-06-18 and list every nado_* tool plus the DEX's dex_* tools;
   2. every tool reads ONLY a public GET route the node, exec node or posts server really serves, and none writes;
   3. unbounded reads are bounded: a required address/id, row caps, and an answer cut at 60,000 characters;
   4. a bad argument is a tool error the agent can read, an unknown tool a JSON-RPC error, a notification no reply;
   5. nado_apps names each game's contract id as read from the game's OWN page script (never a second copy);
-  6. nado_propose returns a link that opens a pre-filled GitHub issue (template proposal.md, label "proposal") and
-     posts nothing; a long proposal is trimmed to a URL GitHub accepts, and says so;
+  6. nado_propose returns a link that opens the forum's Proposals board with a new thread filled in (the draft in the
+     fragment, which no server sees) and posts nothing; a draft past the forum's post size is cut there, and says so;
+     nado_proposals lists that board's threads, deleted ones left out;
   7. nado_price prices 1 NADO in each main-net cross-chain market's coin and in dollars — never a test net, never a
      stale quote in dollars;
   8. the node's endpoint forwards the caller's IP (each caller meets each route's own limit), caps body and batch;
@@ -47,10 +48,10 @@ def post(path, body, base="exec"):
     return {"result": {"content": [{"type": "text", "text": "dex says hi"}]}}
 def ext(url):
     calls.append(("ext", url, None))
-    if "search/issues" in url:
-        return {"items": [{"number": 7, "title": "[Proposal] b", "state": "open", "html_url": "u7", "updated_at": "2026-12-02"}]}
-    return [{"number": 5, "title": "[Proposal] a", "state": "open", "html_url": "u5", "updated_at": "2026-12-01"},
-            {"number": 6, "title": "pr", "pull_request": {}}]
+    if url == "https://forum.nadochain.com/api/threads?board=proposals":
+        return {"ok": True, "threads": [{"id": 7, "title": "b", "author": "x", "replies": 3, "bumped_at": 2, "created_at": 1},
+                                        {"id": 6, "title": "gone", "deleted": 1}, {"id": 5, "title": "a", "replies": 1}]}
+    raise AssertionError("an outside read the MCP does not make: " + url)
 def read_js(name):
     p = os.path.join(ROOT, "static", name + ".js")
     return open(p).read() if os.path.exists(p) else None
@@ -121,22 +122,27 @@ check("each game's contract id is the one its own page script uses", all(got[n] 
 check("every app has a public URL", all(a["url"].startswith("https://") for a in apps))
 
 # 6
+calls.clear()
 d = json.loads(txt(call("nado_propose", {"title": "Dark mode for Land", "area": "Land", "summary": "S.", "motivation": "M.", "proposal": "P.", "alternatives": "A."})))
-u = urllib.parse.urlparse(d["submit_url"]); q = urllib.parse.parse_qs(u.query)
-check("nado_propose opens a pre-filled issue on hclivess/nado: template proposal.md, label proposal, [Proposal] title",
-      u.netloc == "github.com" and u.path == "/hclivess/nado/issues/new" and q["template"] == ["proposal.md"] and q["labels"] == ["proposal"]
-      and q["title"] == ["[Proposal] Dark mode for Land"], d["submit_url"])
-check("...its body carries every section, in order", all(s in q["body"][0] for s in ("**Area:** Land", "## Summary\nS.", "## Motivation\nM.", "## Proposal\nP.", "## Alternatives\nA."))
-      and q["body"][0].index("## Summary") < q["body"][0].index("## Proposal") < q["body"][0].index("## Alternatives"))
-check("...and nothing was posted: no outside call, only a link for a person to submit", not any(c[0] == "ext" and "issues/new" in c[1] for c in calls) and "Submit" in d["next"])
-long = json.loads(txt(call("nado_propose", {"title": "t", "summary": "s", "proposal": "word " * 4000})))
-check("a long proposal is trimmed to a URL GitHub accepts, and says so", len(long["submit_url"]) <= 7500 and long["trimmed"] is True and "word word" in long["body"])
-tmpl = open(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "proposal.md")).read()
-check("the repo's proposal template exists and labels every proposal (anyone's, not only a maintainer's)", "labels: proposal" in tmpl and 'title: "[Proposal] "' in tmpl and "## Proposal" in tmpl)
+u = urllib.parse.urlparse(d["submit_url"]); frag, _, fq = u.fragment.partition("?"); q = urllib.parse.parse_qs(fq)
+check("nado_propose opens a new thread on the forum's Proposals board, the draft in the fragment (no server sees it)",
+      u.scheme == "https" and u.netloc == "forum.nadochain.com" and u.path == "/" and not u.query and frag == "/b/proposals"
+      and q["title"] == ["Dark mode for Land"], d["submit_url"])
+check("...its body carries every section, in order", all(s in q["body"][0] for s in ("**Area:** Land", "**Summary**\nS.", "**Motivation**\nM.", "**Proposal**\nP.", "**Alternatives**\nA."))
+      and q["body"][0].index("**Summary**") < q["body"][0].index("**Proposal**") < q["body"][0].index("**Alternatives**"))
+check("...and nothing was posted: no outside call, only a link for a person to sign in and post", not calls and "Post thread" in d["next"] and "registered" in d["next"], calls)
+long = json.loads(txt(call("nado_propose", {"title": "t", "summary": "s", "proposal": "word " * 5000})))
+check("a draft past the forum's post size is cut to it, and says so", len(long["body"]) <= 20000 and long["trimmed"] is True and "add the rest in a reply" in long["body"])
+short = json.loads(txt(call("nado_propose", {"title": "t", "summary": "s", "proposal": "word " * 3000})))
+check("...one inside it rides whole, however long its link", short["trimmed"] is False and len(short["submit_url"]) > 7500)
+fsrv = open(os.path.join(ROOT, "forum", "server.py")).read()
+check("the link's board and size are the forum's own", '("proposals", ' in fsrv and "BODY_MAX      = 20000" in fsrv and M.FORUM_BODY_MAX == 20000)
+M._prop_cache.update(at=0, data=None)                       # the catalogue walk above already filled it
 pr = json.loads(txt(call("nado_proposals")))
-check("nado_proposals lists open proposals by label and by [Proposal] title, newest first, no pull requests",
-      [p["number"] for p in pr["proposals"]] == [7, 5])
-check("the proposal guide names where and how", "issues?q=label%3Aproposal" in M.PROPOSAL_GUIDE["where"] and "proposal" in M.PROPOSAL_GUIDE["sections"])
+check("nado_proposals lists the forum board's threads, with their links, deleted ones left out",
+      [(p["title"], p["url"]) for p in pr["proposals"]] == [("b", "https://forum.nadochain.com/#/t/7"), ("a", "https://forum.nadochain.com/#/t/5")]
+      and pr["proposals"][0]["posts"] == 3 and calls == [("ext", "https://forum.nadochain.com/api/threads?board=proposals", None)], pr)
+check("the proposal guide names where and how", M.PROPOSAL_GUIDE["where"] == "https://forum.nadochain.com/#/b/proposals" and "proposal" in M.PROPOSAL_GUIDE["sections"])
 
 # 7
 d = json.loads(txt(call("nado_price")))
@@ -157,7 +163,7 @@ page = open(os.path.join(ROOT, "static", "api.html")).read()
 check("the API page reads its tools and apps from the live MCP, so it cannot drift from the server",
       'fetch("/mcp"' in page and 'rpc("tools/list")' in page and 'name: "nado_apps"' in page)
 check("...gives the one connect line and the proposal form", "claude mcp add --transport http nado https://get.nadochain.com/mcp" in page
-      and "issues/new?template=proposal.md" in page and "label%3Aproposal" in page)
+      and 'href="https://forum.nadochain.com/#/b/proposals"' in page and "github.com/hclivess/nado/issues" not in page)
 check("...and keeps the agent-facing English off the page (app cards show name, page and contract id only)", "a.what" not in page)
 sdk = open(os.path.join(ROOT, "static", "nadodapp.js")).read()
 pp = sdk[sdk.index("API · MCP ON EVERY APP"):sdk.index("// intro: one sentence stays")]
