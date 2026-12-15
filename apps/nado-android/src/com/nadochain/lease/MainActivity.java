@@ -23,6 +23,10 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.main);
+        // THE VERSION IS ON THE SCREEN (#248, "INCLUDE VERSION DISPLAY"): read from the installed package, never a literal
+        try { ((TextView) findViewById(R.id.ver)).setText(getString(R.string.version,
+                getPackageManager().getPackageInfo(getPackageName(), 0).versionName)); }
+        catch (Exception e) { android.util.Log.w("nado", "no version", e); }
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         LeaseJob.schedule(this);
         findViewById(R.id.open).setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Chain.WALLET))));

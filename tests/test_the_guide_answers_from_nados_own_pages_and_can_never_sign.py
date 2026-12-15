@@ -77,6 +77,19 @@ allowed = a[a.index("--allowedTools") + 1].split(",")
 names = {n for n, _d, _s, _r in mcp_api.TOOLS}
 ok(allowed and all(t.startswith("mcp__nado__") and t[len("mcp__nado__"):] in names for t in allowed),
    f"every allowed tool is a real nado_* MCP tool ({len(allowed)})")
+# "who made nado and on what day" / the genesis block "tool wasn't permitted" (the operator, 2026-12-15): the guide reads
+# blocks and the project's own history, and is told the live chain outranks a doc that is older than it
+ok({"mcp__nado__nado_block", "mcp__nado__nado_history", "mcp__nado__nado_protocol"} <= set(allowed),
+   "the guide may read a block (genesis included), the project's history and the live protocol constants")
+sp = a[a.index("--system-prompt") + 1]
+ok("the chain is right" in sp and "nado_history" in sp and "block 0 of this chain is the current network's start" in sp,
+   "the guide is told the live chain outranks an older doc, and where the project's own history is")
+h = mcp_api._history({"query": "post-quantum", "limit": 3}, {"root": ROOT})
+ok(h["started"] and h["started"][0]["date"] == "2022-07-31" and h["changes"] > 4000 and len(h["newest"]) == 3
+   and h["started"][-1]["author"] == "hclivess" and h["matching"]["count"] > 0 and len(h["matching"]["oldest"]) == 3,
+   f"nado_history names the project's start from git ({h['started'][:1]}) and finds the changes a question mentions")
+ok(mcp_api._history({"query": "--output=/tmp/x"}, {"root": ROOT})["matching"]["count"] == 0,
+   "a query is a fixed-string grep, never a git option")
 ok("mcp__nado__nado_propose" not in allowed and "mcp__nado__nado_propose" in a[a.index("--disallowedTools") + 1].split(","),
    "nado_propose, the one MCP tool that drafts a post, is refused by name")
 mcp = json.loads(a[a.index("--mcp-config") + 1])["mcpServers"]

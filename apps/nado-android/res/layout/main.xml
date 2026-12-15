@@ -43,5 +43,7 @@
   </LinearLayout>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
       android:gravity="center" android:textSize="13sp" android:textColor="#8A96A3" android:text="@string/aboutAuto"/>
+  <TextView android:id="@+id/ver" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+      android:gravity="center" android:textSize="12sp" android:textColor="#5F6B77"/>
 </LinearLayout>
 </ScrollView>

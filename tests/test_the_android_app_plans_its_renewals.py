@@ -95,7 +95,7 @@ ok("nm(c).cancel(N_ALERT)" in job and "setOnlyAlertOnce(!loud)" in job, "an aler
 # 5. the action
 ok(re.search(r'<receiver android:name="\.RenewNow" android:exported="false"/>', manifest), "the notification's Renew now cannot be called from outside the app")
 m = re.search(r'android:versionCode="(\d+)" android:versionName="([\d.]+)"', manifest)
-ok(int(m.group(1)) >= 4, f"a new version code, so phones take the update ({m.group(2)})")
+ok(int(m.group(1)) >= 5, f"a new version code, so phones take the update ({m.group(2)})")
 
 # 6. words
 T = json.loads(read(ROOT, "apps", "nado-tray", "i18n.json"))
@@ -105,7 +105,9 @@ ok(len(T) == 17 and not missing, f"every word the app uses is in all 17 language
 bad = [(l, k) for l in T for k in T["en"] for ph in re.findall(r"\{\w\}", T["en"][k]) if ph not in T[l].get(k, "")]
 ok(not bad, f"every placeholder kept in every language{': ' + repr(bad[:6]) if bad else ''}")
 sp = read(APP, "strings.py")
-ok(all(x in sp for x in ('"{t}", "%1$s"', '"{u}", "%2$s"', '"{e}", "%2$s"')), "the generator maps {t}, {u} and {e}")
+ok("R.string.version" in main and "getPackageInfo(getPackageName(), 0).versionName" in main and 'android:id="@+id/ver"' in read(APP, "res", "layout", "main.xml"),
+   "the screen shows the installed version, read from the package rather than written into the code")
+ok(all(x in sp for x in ('"{v}", "%1$s"', '"{t}", "%1$s"', '"{u}", "%2$s"', '"{e}", "%2$s"')), "the generator maps {t}, {u} and {e}")
 ok(not [k for k in T["en"] if "{u}" in T["en"][k] and "{e}" in T["en"][k]], "no string carries both {u} and {e} (they share %2$s)")
 print(f"{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

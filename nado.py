@@ -3340,7 +3340,7 @@ def _mcp_ctx(client_ip):
     from ops import mcp_content
     root = os.path.dirname(os.path.abspath(__file__))
     return {"get": get, "post": post, "ext": ext, "games": lambda: mcp_api.apps_from(read_js),
-            "content": lambda: mcp_content.index(root, mcp_api.APPS)}   # the site, app pages and docs, from this checkout
+            "content": lambda: mcp_content.index(root, mcp_api.APPS), "root": root}   # the site, app pages and docs, from this checkout
 
 
 async def mcp_endpoint(request):

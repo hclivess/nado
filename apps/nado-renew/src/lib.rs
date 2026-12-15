@@ -22,7 +22,38 @@ use serde_json::{json, Map, Value};
 pub const RELAY: &str = "https://get.nadochain.com";
 pub const WALLET: &str = "https://get.nadochain.com/";
 pub const MARGIN: i64 = 30;           // static/interface.js REG_TARGET_MARGIN (<= POSW_ANCHOR_OFFSET, 150)
-pub const RETRY_SECS: u64 = 5 * 60;   // static/interface.js RENEW_RETRY_MS: a refusal waits, never spins
+/// Tries again after a refused or unreachable renewal: 2, 5, 15, 30 minutes, then hourly — the Android app's
+/// Plan.BACKOFF_MIN (#248), so every face of the renewer waits the same way and none spins.
+pub const BACKOFF_MIN: [u64; 5] = [2, 5, 15, 30, 60];
+pub fn backoff_secs(fails: u32) -> u64 { BACKOFF_MIN[(fails.max(1).min(BACKOFF_MIN.len() as u32) - 1) as usize] * 60 }
+
+// ---- THE RHYTHM: WHEN IT RENEWS (the operator, 2026-12-15: "add manual renewal, pick renewal frequency, have retries" —
+// "ACROSS THE BOARD": the Android app had them in 1.1.0 and the desktop app did not). The same plan as the phone's
+// Plan.java, over the node's own fidelity rule (protocol.fidelity_step): a renewal earns fidelity once per
+// FIDELITY_MIN_GAP_EPOCHS since the last, so EARLY renews at the first multiple of that gap at or past half the lease —
+// fidelity at the fastest rate the rule allows, and the most time for retries. STANDARD is the wallet's 80 %, LATE 90 %.
+/// protocol.FIDELITY_MIN_GAP_EPOCHS — tests/test_every_renewer_renews_on_a_tap_on_its_rhythm_and_tries_again.py pins it.
+pub const MIN_GAP: i64 = 192;
+pub const EARLY: u8 = 0;
+pub const STANDARD: u8 = 1;
+pub const LATE: u8 = 2;
+pub const RHYTHMS: [&str; 3] = ["early", "standard", "late"];
+pub fn load_rhythm() -> u8 {
+    fs::read_to_string(dir().join("rhythm")).ok().and_then(|s| RHYTHMS.iter().position(|r| *r == s.trim())).map(|i| i as u8).unwrap_or(EARLY)
+}
+pub fn save_rhythm(r: u8) { let _ = fs::create_dir_all(dir()); let _ = fs::write(dir().join("rhythm"), RHYTHMS[(r as usize).min(2)]); }
+/// Epochs after the last renewal at which `rhythm` renews a lease of `lease` epochs. Always inside the lease.
+pub fn gap(rhythm: u8, lease: i64) -> i64 {
+    let g = match rhythm { LATE => lease * 9 / 10, STANDARD => lease * 8 / 10, _ => MIN_GAP.max((lease / 2) / MIN_GAP * MIN_GAP) };
+    g.max(MIN_GAP.min(lease - 1)).min(lease - 1)
+}
+fn lease_of(acc: &Value) -> i64 { acc["devbind"]["lease_epochs"].as_i64().filter(|n| *n > 0).unwrap_or(360) }
+fn block_time(ms: &Value) -> i64 { ms["block_time"].as_i64().filter(|n| *n > 0).unwrap_or(6) }
+/// Epochs since the last renewal, None when unknown.
+fn since(acc: &Value, ms: &Value) -> Option<i64> {
+    let reg = acc["reg_epoch"].as_i64().filter(|r| *r >= 0)?;
+    Some(ms["epoch"].as_i64()? - reg)
+}
 
 // ---- what is stored: the address, and this renewer's own key -----------------------------------------------------------
 pub fn dir() -> PathBuf { dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("nado-renew") }
@@ -146,8 +177,21 @@ pub enum Kind {
     /// bound to a class this renewer does not know
     Other,
 }
+/// What became of the owner's "Renew now".
 #[derive(Clone, Debug, PartialEq)]
-pub struct View { pub secs: Option<i64>, pub kind: Kind, pub renewed: bool, pub refused: Option<String>, pub next: Option<i64> }
+pub enum Manual { Sent, Already, InFlight, NotAllowed, Failed }
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct View {
+    pub secs: Option<i64>, pub kind: Kind, pub renewed: bool, pub refused: Option<String>, pub next: Option<i64>,
+    /// failures in a row, and seconds until the next try (the backoff) — shown with the node's last answer (`refused`)
+    pub fails: u32, pub retry_in: Option<i64>,
+    /// seconds between renewals under each rhythm, and until a renewal would earn fidelity again
+    pub every: [i64; 3], pub earns_in: i64,
+    /// how far apart renewals must be to grow fidelity (MIN_GAP epochs at this chain's block time)
+    pub gap_secs: i64,
+    pub manual: Option<Manual>,
+}
+impl Default for Kind { fn default() -> Self { Kind::Other } }
 
 /// Time left, exactly as the wallet computes it: (reg_epoch + lease_epochs - epoch) * EPOCH_LENGTH(60) * block_time.
 /// None when the identity is not present.
@@ -189,22 +233,31 @@ pub fn kind(acc: &Value, cfg: &Option<Value>, key: &Value) -> Kind {
     }
     match db["cls"].as_str().unwrap_or("") { "tpm" => Kind::Hello, "android-key" => Kind::Phone, "" => Kind::Unbound, _ => Kind::Other }
 }
-/// Seconds until the next renewal is due (the 80 % point), 0 when it is due now; None when the identity is not present.
-pub fn next_secs(acc: &Value, ms: &Value) -> Option<i64> {
-    let reg = acc["reg_epoch"].as_i64().filter(|r| *r >= 0)?;
-    let epoch = ms["epoch"].as_i64()?;
+/// Seconds until `rhythm` renews, 0 when it is due now; None when the identity is not present.
+pub fn next_secs(rhythm: u8, acc: &Value, ms: &Value) -> Option<i64> {
+    let s = since(acc, ms)?;
     if !ms["registered_present"].as_bool().unwrap_or(false) { return None; }
-    let lease = acc["devbind"]["lease_epochs"].as_i64().filter(|n| *n > 0).unwrap_or(360);
-    let bt = ms["block_time"].as_i64().filter(|n| *n > 0).unwrap_or(6);
-    Some(((reg + lease * 8 / 10 - epoch) * 60 * bt).max(0))
+    Some(((gap(rhythm, lease_of(acc)) - s) * 60 * block_time(ms)).max(0))
 }
-/// Due: past 80 % of the lease (the wallet's own trigger, maybeRenewLease), or already lapsed.
-pub fn due(acc: &Value, ms: &Value) -> bool {
-    let reg = acc["reg_epoch"].as_i64().unwrap_or(-1);
-    let (Some(epoch), true) = (ms["epoch"].as_i64(), reg >= 0) else { return false };
-    let lease = acc["devbind"]["lease_epochs"].as_i64().filter(|n| *n > 0).unwrap_or(360);
-    !ms["registered_present"].as_bool().unwrap_or(false) || (epoch - reg) >= lease * 8 / 10
+/// Due under `rhythm`, or already lapsed.
+pub fn due(rhythm: u8, acc: &Value, ms: &Value) -> bool {
+    let Some(s) = since(acc, ms) else { return false };
+    !ms["registered_present"].as_bool().unwrap_or(false) || s >= gap(rhythm, lease_of(acc))
 }
+/// Seconds between renewals under each rhythm, for this account's lease and the chain's block time.
+pub fn every_secs(acc: &Value, ms: &Value) -> [i64; 3] {
+    let (l, bt) = (lease_of(acc), block_time(ms));
+    [EARLY, STANDARD, LATE].map(|r| gap(r, l) * 60 * bt)
+}
+/// Seconds until a renewal would earn fidelity again (0 = now, or lapsed: any renewal starts it again).
+pub fn earns_in_secs(acc: &Value, ms: &Value) -> i64 {
+    match since(acc, ms) {
+        Some(s) if ms["registered_present"].as_bool().unwrap_or(false) => ((MIN_GAP - s) * 60 * block_time(ms)).max(0),
+        _ => 0,
+    }
+}
+/// Already renewed in this epoch: the node takes one register per epoch, so a second would be refused.
+pub fn renewed_this_epoch(acc: &Value, ms: &Value) -> bool { since(acc, ms) == Some(0) }
 /// The renewal: a statement-free `register` for the account (a permanent binding's renewal), signed by this renewer's key
 /// as the one signature entry — the shape transaction_ops.sign_entries builds; no top-level public_key.
 pub fn renewal(addr: &str, chain_id: &str, tip: i64, keys: &RenewKey) -> Result<Value, String> {
@@ -240,11 +293,18 @@ pub fn offer_url(addr: &str, chain_id: &str, keys: &RenewKey) -> Result<String, 
        else { format!("{WALLET}#renew={addr}.{}.{}.{pop}", keys.alg, keys.public_key) })
 }
 
-/// One look at the chain for one address, and a renewal when it is due and this renewer may sign it.
-pub struct Renewer { pub keys: RenewKey, pub chain_id: Option<String>, pending: Option<(i64, i64)>, retry_at: Option<Instant> }
+/// One look at the chain for one address, and a renewal when it is due under the owner's rhythm and this renewer may sign it.
+pub struct Renewer {
+    pub keys: RenewKey, pub chain_id: Option<String>, pub rhythm: u8,
+    pending: Option<(i64, i64)>, retry_at: Option<Instant>, fails: u32, last_err: Option<String>,
+}
 impl Renewer {
-    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, pending: None, retry_at: None } }
-    pub fn tick(&mut self, addr: &str) -> Option<View> {
+    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, rhythm: load_rhythm(), pending: None, retry_at: None, fails: 0, last_err: None } }
+    pub fn tick(&mut self, addr: &str) -> Option<View> { self.look(addr, false) }
+    /// The owner's "Renew now": skips the rhythm and the backoff — never the node's one renewal per epoch, never a second
+    /// renewal while one is on its way.
+    pub fn renew_now(&mut self, addr: &str) -> Option<View> { self.look(addr, true) }
+    fn look(&mut self, addr: &str, force: bool) -> Option<View> {
         let st = get("/status")?;
         let tip = st["latest_block_height"].as_i64()?;
         let chain_id = st["chain_id"].as_str()?.to_string();
@@ -263,22 +323,44 @@ impl Renewer {
         if let Some((target, at_reg)) = self.pending {             // landed, or missed its block (then tries again)
             if reg > at_reg { self.pending = None; renewed = true; } else if tip > target { self.pending = None; }
         }
-        if k == Kind::Auto && self.pending.is_none() && self.retry_at.map(|t| Instant::now() >= t).unwrap_or(true) && due(&acc, &ms) {
+        if renewed { self.fails = 0; self.last_err = None; self.retry_at = None; }
+        let waited = self.retry_at.map(|t| Instant::now() >= t).unwrap_or(true);
+        let mut manual = None;
+        if force {
+            manual = Some(if k != Kind::Auto { Manual::NotAllowed } else if self.pending.is_some() { Manual::InFlight }
+                          else if renewed_this_epoch(&acc, &ms) { Manual::Already } else { Manual::Failed });
+        }
+        // a tap never sends a second renewal in one epoch, nor one while another is on its way
+        let go = k == Kind::Auto && self.pending.is_none() && !renewed_this_epoch(&acc, &ms)
+            && (force || (waited && due(self.rhythm, &acc, &ms)));
+        if go {
             match renewal(addr, &chain_id, tip, &self.keys).and_then(|t| post("/submit_transaction", &t)) {
-                Ok(r) if r["result"].as_bool() == Some(true) => { self.pending = Some((tip + MARGIN, reg)); self.retry_at = None; }
-                Ok(r) => { refused = Some(r.to_string()); self.retry_at = Some(Instant::now() + Duration::from_secs(RETRY_SECS)); }
-                Err(e) => { refused = Some(e); self.retry_at = Some(Instant::now() + Duration::from_secs(RETRY_SECS)); }
+                Ok(r) if r["result"].as_bool() == Some(true) => {
+                    self.pending = Some((tip + MARGIN, reg)); self.retry_at = None;
+                    if force { manual = Some(Manual::Sent); }
+                }
+                Ok(r) => refused = Some(r["message"].as_str().map(String::from).unwrap_or_else(|| r.to_string())),
+                Err(e) => refused = Some(e),
+            }
+            if let Some(e) = &refused {
+                // counted, its reason kept, and tried again after the backoff — not on the next look
+                self.fails += 1; self.last_err = Some(e.clone());
+                self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
             }
         }
-        Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused, next: next_secs(&acc, &ms) })
+        let retry_in = self.retry_at.filter(|_| self.fails > 0).map(|t| t.saturating_duration_since(Instant::now()).as_secs() as i64);
+        Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused: refused.or_else(|| self.last_err.clone().filter(|_| self.fails > 0)),
+                    next: next_secs(self.rhythm, &acc, &ms), fails: self.fails, retry_in,
+                    every: every_secs(&acc, &ms), earns_in: earns_in_secs(&acc, &ms),
+                    gap_secs: MIN_GAP * 60 * block_time(&ms), manual })
     }
 }
 
-fn describe(v: &Option<View>) -> String {
+fn describe(v: &Option<View>, rhythm: u8) -> String {
     let Some(v) = v else { return "the network is out of reach — retrying".into() };
     let t = v.secs.map(|s| format!("{}d {}h", s / 86400, (s % 86400) / 3600)).unwrap_or_else(|| "lapsed".into());
     let mut s = match v.kind {
-        Kind::Auto => format!("renews by itself · {t} left{}", v.next.map(|n| format!(" · next renewal in {}d {}h", n / 86400, (n % 86400) / 3600)).unwrap_or_default()),
+        Kind::Auto => format!("renews by itself, {} rhythm · {t} left{}", RHYTHMS[rhythm as usize], v.next.map(|n| format!(" · next renewal in {}d {}h", n / 86400, (n % 86400) / 3600)).unwrap_or_default()),
         Kind::NotAllowed => "waiting for the wallet to allow this renewer — run with --offer and open the link".into(),
         Kind::AllowPending(b) => format!("allowed — the change takes effect at block {b} ({t} left)"),
         Kind::Hello => format!("a Windows Hello binding ({t} left): enrol the chip once with the TPM helper and it renews by itself"),
@@ -287,17 +369,37 @@ fn describe(v: &Option<View>) -> String {
         Kind::Other => format!("{t} left"),
     };
     if v.renewed { s.push_str(" · renewed"); }
-    if let Some(r) = &v.refused { s.push_str(&format!(" · the relay refused the renewal, retrying in 5 min: {r}")); }
+    if let (Some(r), Some(w)) = (&v.refused, v.retry_in) {
+        s.push_str(&format!(" · try {} was not taken, trying again in {} min: {r}", v.fails, (w + 59) / 60));
+    }
+    match v.manual {
+        Some(Manual::Sent) => s.push_str(" · renewal sent, it lands within a few minutes"),
+        Some(Manual::Already) => s.push_str(" · renewed moments ago: the chain takes one renewal per epoch"),
+        Some(Manual::InFlight) => s.push_str(" · a renewal is already on its way"),
+        Some(Manual::NotAllowed) => s.push_str(" · not sent: this renewer is not allowed yet"),
+        Some(Manual::Failed) | None => {}
+    }
     s
 }
 
-/// The headless renewer: `<address>` forever, `--once`, `--offer`. Returns the process exit code. The one app (the tray
-/// binary) serves this too, for a server with no desktop.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const USAGE: &str = "usage: nado-tray --headless <address> | --once [address] | --renew-now [address] | --offer [address] | --rhythm early|standard|late | --version   (doc/renewal.md)";
+/// The headless renewer: `<address>` forever, `--once`, `--renew-now`, `--offer`, `--rhythm <r>`, `--version`. Returns the
+/// process exit code. The one app (the tray binary) serves this too, for a server with no desktop — so a server gets the
+/// same Renew now, rhythm and retries as the tray and the phone.
 pub fn cli(args: &[String]) -> i32 {
     let flag = args.iter().find(|a| a.starts_with("--")).cloned();
+    if flag.as_deref() == Some("--version") { println!("nado-renew {VERSION} · {}", attest::enrol::BUILD); return 0; }
+    if flag.as_deref() == Some("--rhythm") {
+        let want = args.iter().skip_while(|a| *a != "--rhythm").nth(1).cloned().unwrap_or_default();
+        let Some(i) = RHYTHMS.iter().position(|r| *r == want) else { eprintln!("{USAGE}"); return 2; };
+        save_rhythm(i as u8);
+        println!("renews on the {} rhythm", RHYTHMS[i]);
+        return 0;
+    }
     let addr = args.iter().find(|a| valid(a)).cloned().or_else(load_addr);
     let Some(addr) = addr else {
-        eprintln!("usage: nado-tray --headless <address> | --once [address] | --offer [address]   (doc/renewal.md)");
+        eprintln!("{USAGE}");
         return 2;
     };
     save_addr(&addr);
@@ -312,9 +414,15 @@ pub fn cli(args: &[String]) -> i32 {
             }
             0
         }
-        Some("--once") => { println!("{}", describe(&r.tick(&addr))); 0 }
+        Some("--once") => { println!("{}", describe(&r.tick(&addr), r.rhythm)); 0 }
+        Some("--renew-now") => {
+            let v = r.renew_now(&addr);
+            println!("{}", describe(&v, r.rhythm));
+            if v.as_ref().and_then(|v| v.manual.clone()) == Some(Manual::Sent) { 0 } else { 1 }
+        }
         Some("--headless") | None => loop {
-            let line = describe(&r.tick(&addr));
+            r.rhythm = load_rhythm();                         // `--rhythm` from another shell takes effect on the next look
+            let line = describe(&r.tick(&addr), r.rhythm);
             if line != last_line(&line) { println!("{line}"); }
             std::thread::sleep(Duration::from_secs(60));
         },
@@ -367,19 +475,47 @@ mod tests {
         assert_eq!(effective_cfg(&acc, 100).unwrap()["v"], 2);
     }
     #[test]
-    fn the_next_renewal_is_at_eighty_percent() {
+    fn the_standard_rhythm_renews_at_eighty_percent_like_the_wallet() {
         // the trial account of 2026-12-13: reg 11142, a 1680-epoch lease, now 11185 -> due at 12486, 1301 epochs away
         let acc = json!({"reg_epoch": 11142, "devbind": {"lease_epochs": 1680}});
-        assert_eq!(next_secs(&acc, &json!({"registered_present": true, "epoch": 11185, "block_time": 6})), Some(1301 * 360));
-        assert_eq!(next_secs(&acc, &json!({"registered_present": true, "epoch": 13000, "block_time": 6})), Some(0));
-        assert_eq!(next_secs(&acc, &json!({"registered_present": false, "epoch": 11185})), None);
+        assert_eq!(next_secs(STANDARD, &acc, &json!({"registered_present": true, "epoch": 11185, "block_time": 6})), Some(1301 * 360));
+        assert_eq!(next_secs(STANDARD, &acc, &json!({"registered_present": true, "epoch": 13000, "block_time": 6})), Some(0));
+        assert_eq!(next_secs(STANDARD, &acc, &json!({"registered_present": false, "epoch": 11185})), None);
     }
     #[test]
-    fn due_at_eighty_percent_or_lapsed() {
+    fn each_rhythm_is_due_at_its_own_point_or_lapsed() {
         let acc = json!({"reg_epoch": 100, "devbind": {"lease_epochs": 1680}});
-        assert!(!due(&acc, &json!({"registered_present": true, "epoch": 100 + 1343})));
-        assert!(due(&acc, &json!({"registered_present": true, "epoch": 100 + 1344})));
-        assert!(due(&acc, &json!({"registered_present": false, "epoch": 101})));
+        let at = |e: i64| json!({"registered_present": true, "epoch": 100 + e});
+        assert!(!due(STANDARD, &acc, &at(1343)) && due(STANDARD, &acc, &at(1344)));
+        assert!(!due(LATE, &acc, &at(1511)) && due(LATE, &acc, &at(1512)));
+        // EARLY: the first multiple of the fidelity gap at or past half the lease (840 -> 768)
+        assert!(!due(EARLY, &acc, &at(767)) && due(EARLY, &acc, &at(768)));
+        for r in [EARLY, STANDARD, LATE] { assert!(due(r, &acc, &json!({"registered_present": false, "epoch": 101}))); }
+    }
+    #[test]
+    fn every_rhythm_renews_inside_the_lease_and_never_short_of_the_fidelity_gap() {
+        for lease in [360, 1680, 2160, 10080] {
+            for r in [EARLY, STANDARD, LATE] {
+                let g = gap(r, lease);
+                assert!(g < lease && g >= MIN_GAP, "lease {lease} rhythm {r}: {g}");
+            }
+            assert_eq!(gap(EARLY, lease) % MIN_GAP, 0, "early earns fidelity at every renewal");
+        }
+        assert_eq!(gap(EARLY, 2160), 960);
+        assert_eq!(every_secs(&json!({"devbind": {"lease_epochs": 1680}}), &json!({"block_time": 6})), [768 * 360, 1344 * 360, 1512 * 360]);
+    }
+    #[test]
+    fn a_failed_try_waits_longer_each_time_then_hourly() {
+        assert_eq!([1, 2, 3, 4, 5, 9].map(backoff_secs), [120, 300, 900, 1800, 3600, 3600]);
+        assert_eq!(backoff_secs(0), 120);
+    }
+    #[test]
+    fn one_renewal_per_epoch_and_fidelity_only_past_the_gap() {
+        let acc = json!({"reg_epoch": 100});
+        assert!(renewed_this_epoch(&acc, &json!({"epoch": 100})) && !renewed_this_epoch(&acc, &json!({"epoch": 101})));
+        assert_eq!(earns_in_secs(&acc, &json!({"registered_present": true, "epoch": 100 + 190, "block_time": 6})), 2 * 360);
+        assert_eq!(earns_in_secs(&acc, &json!({"registered_present": true, "epoch": 100 + 192, "block_time": 6})), 0);
+        assert_eq!(earns_in_secs(&acc, &json!({"registered_present": false, "epoch": 101})), 0);
     }
     #[test]
     fn the_renewal_is_a_statement_free_register_signed_by_its_own_key() {

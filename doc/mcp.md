@@ -116,6 +116,7 @@ one, and says so when the amount is over what one treasury proposal may spend.
 | `nado_price` | What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market). |
 | `nado_proposals` | Improvement proposals for NADO: the threads of the forum's Proposals board, most recently active first. |
 | `nado_proposal_template` | How to write a good improvement proposal for NADO, and the sections it needs. |
+| `nado_history` | NADO's project history from its git repository: who started it and when, how many changes, the newest, and (with `query`) the changes that mention something. This chain's block 0 is the current network's start, not the project's. |
 | `nado_pages` | Every page of the domain an agent can read: the nadochain.com site, each app's page, and the docs. Filter by kind: site, app, doc. |
 | `nado_read` | One page or doc as text, by its id from `nado_pages` (or its url); a long one in parts (`offset`, `next_offset`). |
 | `nado_search_content` | The text of the whole domain searched for every word of a query, best first, with snippets. |

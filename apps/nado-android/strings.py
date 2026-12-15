@@ -9,7 +9,7 @@ DIR = {"en": "values", "id": "values-in"}          # Android's resource name for
 ARGS = {"dh": ("{d}", "{h}"), "hm": ("{h}", "{m}"), "m": ("{m}",), "allowPending": ("{b}",)}
 def fmt(k, s):
     for i, a in enumerate(ARGS.get(k, ())): s = s.replace(a, f"%{i+1}$d")
-    s = s.replace("{t}", "%1$s").replace("{u}", "%2$s").replace("{e}", "%2$s")
+    s = s.replace("{t}", "%1$s").replace("{v}", "%1$s").replace("{u}", "%2$s").replace("{e}", "%2$s")
     return escape(s).replace("'", "\\'").replace('"', '\\"')
 out = sys.argv[1]
 for lang, words in T.items():

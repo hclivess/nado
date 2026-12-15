@@ -64,7 +64,10 @@
   "reallowB": "Android renewed this phone's certificate — allow it once more in the wallet and it keeps renewing by itself.",
   "chAlerts": "Lease alerts",
   "chRenewals": "Renewals",
-  "errAttest": "This phone could not vouch for itself just now"
+  "errAttest": "This phone could not vouch for itself just now",
+  "version": "Version {v}",
+  "retryIn": "Trying again in {t} · last answer: {e}",
+  "failInB": "It tries again in {t} by itself. Last answer: {e}"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -131,7 +134,10 @@
   "reallowB": "Android obnovil certifikát tohoto telefonu — povolte ho ještě jednou v peněžence a bude dál obnovovat sám.",
   "chAlerts": "Upozornění na pronájem",
   "chRenewals": "Obnovy",
-  "errAttest": "Tento telefon se teď nemohl sám ověřit"
+  "errAttest": "Tento telefon se teď nemohl sám ověřit",
+  "version": "Verze {v}",
+  "retryIn": "Další pokus za {t} · poslední odpověď: {e}",
+  "failInB": "Za {t} to zkusí znovu samo. Poslední odpověď: {e}"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -198,7 +204,10 @@
   "reallowB": "Android renovó el certificado de este teléfono: permítelo una vez más en la billetera y seguirá renovando solo.",
   "chAlerts": "Avisos del permiso",
   "chRenewals": "Renovaciones",
-  "errAttest": "Este teléfono no pudo avalarse ahora mismo"
+  "errAttest": "Este teléfono no pudo avalarse ahora mismo",
+  "version": "Versión {v}",
+  "retryIn": "Se reintenta en {t} · última respuesta: {e}",
+  "failInB": "Lo reintenta solo en {t}. Última respuesta: {e}"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -265,7 +274,10 @@
   "reallowB": "O Android renovou o certificado deste telefone — permita-o mais uma vez na carteira e ele continua renovando sozinho.",
   "chAlerts": "Alertas da permissão",
   "chRenewals": "Renovações",
-  "errAttest": "Este telefone não conseguiu se atestar agora"
+  "errAttest": "Este telefone não conseguiu se atestar agora",
+  "version": "Versão {v}",
+  "retryIn": "Nova tentativa em {t} · última resposta: {e}",
+  "failInB": "Tenta de novo sozinho em {t}. Última resposta: {e}"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -332,7 +344,10 @@
   "reallowB": "Android a renouvelé le certificat de ce téléphone — autorisez-le une fois de plus dans le portefeuille et il continue de renouveler seul.",
   "chAlerts": "Alertes du bail",
   "chRenewals": "Renouvellements",
-  "errAttest": "Ce téléphone n'a pas pu se porter garant à l'instant"
+  "errAttest": "Ce téléphone n'a pas pu se porter garant à l'instant",
+  "version": "Version {v}",
+  "retryIn": "Nouvel essai dans {t} · dernière réponse : {e}",
+  "failInB": "Il réessaie tout seul dans {t}. Dernière réponse : {e}"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -399,7 +414,10 @@
   "reallowB": "Android hat das Zertifikat dieses Telefons erneuert — erlaube es noch einmal in der Wallet, dann erneuert es weiter von selbst.",
   "chAlerts": "Lease-Hinweise",
   "chRenewals": "Erneuerungen",
-  "errAttest": "Dieses Telefon konnte sich gerade nicht ausweisen"
+  "errAttest": "Dieses Telefon konnte sich gerade nicht ausweisen",
+  "version": "Version {v}",
+  "retryIn": "Neuer Versuch in {t} · letzte Antwort: {e}",
+  "failInB": "Es versucht es in {t} von selbst erneut. Letzte Antwort: {e}"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -466,7 +484,10 @@
   "reallowB": "Android ha rinnovato il certificato di questo telefono: consentilo ancora una volta nel portafoglio e continuerà a rinnovare da solo.",
   "chAlerts": "Avvisi della concessione",
   "chRenewals": "Rinnovi",
-  "errAttest": "Questo telefono non è riuscito a garantire per sé in questo momento"
+  "errAttest": "Questo telefono non è riuscito a garantire per sé in questo momento",
+  "version": "Versione {v}",
+  "retryIn": "Nuovo tentativo tra {t} · ultima risposta: {e}",
+  "failInB": "Riprova da solo tra {t}. Ultima risposta: {e}"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -533,7 +554,10 @@
   "reallowB": "Android обновил сертификат этого телефона — разрешите его ещё раз в кошельке, и он продолжит продлевать сам.",
   "chAlerts": "Оповещения об аренде",
   "chRenewals": "Продления",
-  "errAttest": "Этот телефон сейчас не смог подтвердить себя"
+  "errAttest": "Этот телефон сейчас не смог подтвердить себя",
+  "version": "Версия {v}",
+  "retryIn": "Новая попытка через {t} · последний ответ: {e}",
+  "failInB": "Попробует снова сам через {t}. Последний ответ: {e}"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -600,7 +624,10 @@
   "reallowB": "Android 已更新这部手机的证书——在钱包中再允许一次，它就会继续自动续期。",
   "chAlerts": "租约提醒",
   "chRenewals": "续期",
-  "errAttest": "这部手机暂时无法为自己作证"
+  "errAttest": "这部手机暂时无法为自己作证",
+  "version": "版本 {v}",
+  "retryIn": "{t} 后重试 · 上次回复：{e}",
+  "failInB": "{t} 后自动重试。上次回复：{e}"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -667,7 +694,10 @@
   "reallowB": "Android がこのスマホの証明書を更新しました — ウォレットでもう一度許可すると、引き続き自動で更新します。",
   "chAlerts": "リースのお知らせ",
   "chRenewals": "更新",
-  "errAttest": "このスマホは今、自身を証明できませんでした"
+  "errAttest": "このスマホは今、自身を証明できませんでした",
+  "version": "バージョン {v}",
+  "retryIn": "{t} 後に再試行 · 前回の応答: {e}",
+  "failInB": "{t} 後に自動で再試行します。前回の応答: {e}"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -734,7 +764,10 @@
   "reallowB": "Android가 이 휴대폰의 인증서를 갱신했습니다 — 지갑에서 한 번 더 허용하면 계속 알아서 갱신합니다.",
   "chAlerts": "임대 알림",
   "chRenewals": "갱신",
-  "errAttest": "이 휴대폰이 지금은 스스로를 증명하지 못했습니다"
+  "errAttest": "이 휴대폰이 지금은 스스로를 증명하지 못했습니다",
+  "version": "버전 {v}",
+  "retryIn": "{t} 후 다시 시도 · 마지막 응답: {e}",
+  "failInB": "{t} 후 자동으로 다시 시도합니다. 마지막 응답: {e}"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -801,7 +834,10 @@
   "reallowB": "جدّد Android شهادة هذا الهاتف — اسمح له مرة أخرى في المحفظة ويواصل التجديد تلقائيًا.",
   "chAlerts": "تنبيهات التصريح",
   "chRenewals": "التجديدات",
-  "errAttest": "تعذّر على هذا الهاتف أن يشهد لنفسه الآن"
+  "errAttest": "تعذّر على هذا الهاتف أن يشهد لنفسه الآن",
+  "version": "الإصدار {v}",
+  "retryIn": "محاولة جديدة بعد {t} · آخر رد: {e}",
+  "failInB": "يحاول من جديد تلقائيًا بعد {t}. آخر رد: {e}"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -868,7 +904,10 @@
   "reallowB": "Android ने इस फ़ोन का प्रमाणपत्र नवीनीकृत किया — वॉलेट में इसे एक बार और अनुमति दें और यह खुद नवीनीकरण करता रहेगा।",
   "chAlerts": "लीज़ अलर्ट",
   "chRenewals": "नवीनीकरण",
-  "errAttest": "यह फ़ोन अभी अपनी पुष्टि नहीं कर सका"
+  "errAttest": "यह फ़ोन अभी अपनी पुष्टि नहीं कर सका",
+  "version": "संस्करण {v}",
+  "retryIn": "{t} में फिर से कोशिश · पिछला उत्तर: {e}",
+  "failInB": "यह {t} में अपने आप फिर कोशिश करेगा। पिछला उत्तर: {e}"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -935,7 +974,10 @@
   "reallowB": "Android bu telefonun sertifikasını yeniledi — cüzdanda bir kez daha izin verin, kendi kendine yenilemeye devam etsin.",
   "chAlerts": "Kiralama uyarıları",
   "chRenewals": "Yenilemeler",
-  "errAttest": "Bu telefon şu an kendine kefil olamadı"
+  "errAttest": "Bu telefon şu an kendine kefil olamadı",
+  "version": "Sürüm {v}",
+  "retryIn": "{t} sonra yeniden denenecek · son yanıt: {e}",
+  "failInB": "{t} sonra kendiliğinden yeniden dener. Son yanıt: {e}"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1002,7 +1044,10 @@
   "reallowB": "Android memperbarui sertifikat ponsel ini — izinkan sekali lagi di dompet dan ponsel terus memperpanjang sendiri.",
   "chAlerts": "Peringatan sewa",
   "chRenewals": "Perpanjangan",
-  "errAttest": "Ponsel ini belum bisa menjamin dirinya sendiri saat ini"
+  "errAttest": "Ponsel ini belum bisa menjamin dirinya sendiri saat ini",
+  "version": "Versi {v}",
+  "retryIn": "Mencoba lagi dalam {t} · jawaban terakhir: {e}",
+  "failInB": "Aplikasi mencoba lagi sendiri dalam {t}. Jawaban terakhir: {e}"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1069,7 +1114,10 @@
   "reallowB": "Android đã làm mới chứng chỉ của điện thoại này — cho phép thêm một lần trong ví và nó tiếp tục tự gia hạn.",
   "chAlerts": "Thông báo hợp đồng thuê",
   "chRenewals": "Gia hạn",
-  "errAttest": "Điện thoại này lúc này chưa thể tự chứng thực"
+  "errAttest": "Điện thoại này lúc này chưa thể tự chứng thực",
+  "version": "Phiên bản {v}",
+  "retryIn": "Thử lại sau {t} · phản hồi gần nhất: {e}",
+  "failInB": "Ứng dụng tự thử lại sau {t}. Phản hồi gần nhất: {e}"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1136,6 +1184,9 @@
   "reallowB": "Android odnowił certyfikat tego telefonu — zezwól mu jeszcze raz w portfelu, a będzie dalej odnawiał sam.",
   "chAlerts": "Powiadomienia o dzierżawie",
   "chRenewals": "Odnowienia",
-  "errAttest": "Ten telefon nie mógł teraz za siebie poręczyć"
+  "errAttest": "Ten telefon nie mógł teraz za siebie poręczyć",
+  "version": "Wersja {v}",
+  "retryIn": "Kolejna próba za {t} · ostatnia odpowiedź: {e}",
+  "failInB": "Sama spróbuje ponownie za {t}. Ostatnia odpowiedź: {e}"
  }
 }

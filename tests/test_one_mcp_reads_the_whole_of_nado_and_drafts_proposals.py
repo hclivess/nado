@@ -56,7 +56,7 @@ def read_js(name):
     p = os.path.join(ROOT, "static", name + ".js")
     return open(p).read() if os.path.exists(p) else None
 from ops import mcp_content
-ctx = {"get": get, "post": post, "ext": ext, "games": lambda: M.apps_from(read_js), "content": lambda: mcp_content.index(ROOT, M.APPS)}
+ctx = {"get": get, "post": post, "ext": ext, "games": lambda: M.apps_from(read_js), "content": lambda: mcp_content.index(ROOT, M.APPS), "root": ROOT}
 rpc = lambda method, params=None, i=1: M.handle({"jsonrpc": "2.0", "id": i, "method": method, **({"params": params} if params else {})}, ctx)
 call = lambda name, args=None: rpc("tools/call", {"name": name, "arguments": args or {}})["result"]
 txt = lambda r: r["content"][0]["text"]

@@ -13,6 +13,11 @@
 //! binary also PROVES THE PC'S TPM CHIP — the old standalone helper's enrolment (nado_renew::attest::enrol), run on its own
 //! thread — and runs HEADLESS on a server (`--headless <address>`, `--once`, `--offer`; by itself on Linux with no display).
 //!
+//! THE OWNER'S CONTROLS, AS ON THE PHONE (operator 2026-12-15: "add manual renewal, pick renewal frequency, have
+//! retries" — then, finding only the phone had them: "ACROSS THE BOARD", "INCLUDE VERSION DISPLAY"): "Renew now", the
+//! renewal rhythm (Early / Standard / Late, nado_renew::gap), retries with backoff that say when they try again and the
+//! node's last answer, an alert when tries keep failing, and the version and build in the menu (`--version` on a server).
+//!
 //! IT NEVER TOUCHES YOUR WALLET'S KEY (CLAUDE.md rule 8): the renewer makes a key of its own, the wallet installs it once
 //! as the account's renew-only key, and that key can renew this identity's bound device and nothing else.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -20,7 +25,7 @@ use std::{fs, sync::mpsc, thread, time::{Duration, Instant}};
 use nado_renew::{self as nr, Kind, View};
 use serde_json::Value;
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use tray_icon::{menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem}, Icon, TrayIconBuilder};
+use tray_icon::{menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, Icon, TrayIconBuilder};
 
 include!("../../nado-renew/res/drop.rs");
 
@@ -28,6 +33,9 @@ const POLL: Duration = Duration::from_secs(60);
 const POLL_WAITING: Duration = Duration::from_secs(10);   // until allowed: the status changes within seconds of Allow
 const WARN_SECS: i64 = 12 * 3600;                         // remind half a day ahead — only where it cannot renew by itself
 const APP_ID: &str = "NadoChain.Renewer";                 // the notifications' identity on Windows (register_app_id)
+const FAILING: u32 = 3;                                   // tries in a row before the owner is told (the phone's "failing")
+/// What the menu and `--version` show: the app's version and the commit it was built from.
+fn version() -> String { format!("{} · {}", env!("CARGO_PKG_VERSION"), nr::attest::enrol::BUILD) }
 
 // ---- words, in the system's language (17, as the wallet) -----------------------------------------------------------
 static I18N: &str = include_str!("../i18n.json");
@@ -55,7 +63,10 @@ fn human(secs: i64, w: &Words) -> String {
 /// The status line, and the line under it (when it next renews), for what the chain says.
 fn lines(v: &Option<View>, has_addr: bool, w: &Words) -> (String, Option<String>) {
     let Some(v) = v else { return (if has_addr { w.t("offline", &[]) } else { w.t("noAddr", &[]) }, None) };
-    let next = v.next.map(|n| if n > 0 { w.t("next", &[("t", human(n, w))]) } else { w.t("autoNow", &[]) });
+    let next = match (v.retry_in, &v.refused) {
+        (Some(r), Some(e)) if v.fails > 0 => Some(w.t("retryIn", &[("t", human(r.max(60), w)), ("e", e.chars().take(80).collect())])),
+        _ => v.next.map(|n| if n > 0 { w.t("next", &[("t", human(n, w))]) } else { w.t("autoNow", &[]) }),
+    };
     match (&v.kind, v.secs) {
         (Kind::Auto, Some(s)) => (w.t("auto", &[("t", human(s, w))]), next),
         (Kind::Auto, None) => (w.t("autoNow", &[]), None),
@@ -109,6 +120,8 @@ fn notify(title: &str, body: &str, own_id: bool) {
 }
 
 enum Msg { Tick(Option<View>, Option<String>), Chip(Result<(), String>) }
+/// What the menu asks of the renewer's thread.
+enum Cmd { Addr(Option<String>), Now, Rhythm(u8) }
 #[derive(Clone, PartialEq)]
 enum Chip { Idle, Busy, Done, Failed }
 /// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
@@ -120,11 +133,12 @@ fn clipboard_addr() -> Option<String> {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--version") { println!("NADO {}", version()); return; }   // makes no key
     let w = Words::load();
     let keys = match nr::renew_keys() { Ok(k) => k, Err(e) => { eprintln!("nado-tray: cannot keep its key: {e}"); return; } };
     // HEADLESS (a server): the renewer's own command line, in this same binary
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().skip(1).any(|a| matches!(a.as_str(), "--headless" | "--once" | "--offer")) {
+    if args.iter().skip(1).any(|a| matches!(a.as_str(), "--headless" | "--once" | "--offer" | "--renew-now" | "--rhythm")) {
         std::process::exit(nr::cli(&args[1..]));
     }
     #[cfg(target_os = "linux")]
@@ -160,9 +174,17 @@ fn main() {
     let autostart = CheckMenuItem::new(w.t("autostart", &[]), launcher.is_some(),
         launcher.as_ref().and_then(|l| l.is_enabled().ok()).unwrap_or(false), None);
     let quit = MenuItem::new(w.t("quit", &[]), true, None);
+    let ver = MenuItem::new(w.t("version", &[("v", version())]), false, None);
+    // the owner's controls, shown while it renews by itself: Renew now, and the rhythm (labels carry each one's interval)
+    let now = MenuItem::new(w.t("renewNow", &[]), true, None);
+    let rhythm0 = nr::load_rhythm();
+    let rhythms: Vec<CheckMenuItem> = ["freqEarly", "freqStd", "freqLate"].iter().enumerate()
+        .map(|(i, k)| CheckMenuItem::new(w.t(k, &[("t", "…".into())]), true, i as u8 == rhythm0, None)).collect();
+    let rhythm_menu = Submenu::new(w.t("freqT", &[]), true);
+    for r in &rhythms { let _ = rhythm_menu.append(r); }
     let menu = Menu::new();
-    let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &quit]);
-    let (mut has_next, mut has_allow, mut has_chip, mut has_confirm) = (false, false, false, false);
+    let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &ver, &quit]);
+    let (mut has_next, mut has_allow, mut has_chip, mut has_confirm, mut has_ctl) = (false, false, false, false, false);
     let mut chip = Chip::Idle;
     let chip_tried = nr::dir().join("chip-tried");
     let proxy2 = event_loop.create_proxy();
@@ -174,25 +196,35 @@ fn main() {
     let mut tray = None;
 
     // the renewer runs on its own thread; the UI thread only draws. It looks every 10 s until it is allowed, then every minute.
-    let (tx_addr, rx_addr) = mpsc::channel::<Option<String>>();
+    let (tx_cmd, rx_cmd) = mpsc::channel::<Cmd>();
     {
         let mut a = addr.clone();
         let mut r = nr::Renewer::new(nr::RenewKey::parse(&keys.stored()).expect("key"));   // its own copy: the UI thread keeps `keys` for the offer
+        let mut force = false;
         thread::spawn(move || loop {
             if a.is_none() { a = nr::load_addr(); }
-            let v = a.as_ref().and_then(|x| r.tick(x));
-            let wait = if matches!(v.as_ref().map(|v| &v.kind), Some(Kind::Auto)) { POLL } else { POLL_WAITING };
+            let v = a.as_ref().and_then(|x| if force { r.renew_now(x) } else { r.tick(x) });
+            force = false;
+            // a renewal on its way or a retry waiting: look again when it is due, not a minute later
+            let auto = matches!(v.as_ref().map(|v| &v.kind), Some(Kind::Auto));
+            let wait = v.as_ref().and_then(|v| v.retry_in).map(|s| Duration::from_secs(s.max(5) as u64).min(POLL))
+                .unwrap_or(if auto { POLL } else { POLL_WAITING });
             let _ = proxy.send_event(Msg::Tick(v, r.chain_id.clone()));
             let until = Instant::now() + wait;
             while Instant::now() < until {
-                if let Ok(n) = rx_addr.recv_timeout(Duration::from_millis(500)) { a = n; break; }
+                match rx_cmd.recv_timeout(Duration::from_millis(500)) {
+                    Ok(Cmd::Addr(n)) => { a = n; break; }
+                    Ok(Cmd::Now) => { force = true; break; }
+                    Ok(Cmd::Rhythm(x)) => { r.rhythm = x; nr::save_rhythm(x); break; }
+                    Err(_) => {}
+                }
             }
         });
     }
     let mut cur_addr = addr.clone();
     let mut chain_id: Option<String> = None;
     let mut offered = nr::dir().join("offered").exists();
-    let (mut warned, mut was_auto) = (false, false);
+    let (mut warned, mut was_auto, mut fail_told) = (false, false, false);
 
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
@@ -208,7 +240,7 @@ fn main() {
         if let tao::event::Event::UserEvent(Msg::Tick(v, cid)) = &event {
             if cid.is_some() { chain_id = cid.clone(); }
             if cur_addr.is_none() {                                  // no address yet: the clipboard, quietly, every look
-                if let Some(a) = clipboard_addr() { cur_addr = Some(a.clone()); let _ = tx_addr.send(Some(a)); }
+                if let Some(a) = clipboard_addr() { cur_addr = Some(a.clone()); let _ = tx_cmd.send(Cmd::Addr(Some(a))); }
             }
             let (mut l, n) = lines(v, cur_addr.is_some(), &w);
             let k0 = v.as_ref().map(|v| v.kind.clone());
@@ -226,6 +258,38 @@ fn main() {
                        None => if has_next { let _ = menu.remove(&next); has_next = false; } }
             let k = v.as_ref().map(|v| v.kind.clone());
             let auto = k == Some(Kind::Auto);
+            // Renew now and the rhythm, while it renews by itself; each rhythm's label says how often, for this lease
+            if auto != has_ctl {
+                if auto { let _ = menu.insert(&now, 1); let _ = menu.insert(&rhythm_menu, 2); }
+                else { let _ = menu.remove(&now); let _ = menu.remove(&rhythm_menu); }
+                has_ctl = auto;
+            }
+            if let Some(v) = v {
+                if v.every[0] > 0 {
+                    for (i, k) in ["freqEarly", "freqStd", "freqLate"].iter().enumerate() { rhythms[i].set_text(w.t(k, &[("t", human(v.every[i], &w))])); }
+                }
+                // what became of the owner's tap — said once, in a notification, with the node's answer when it was not sent
+                match &v.manual {
+                    Some(nr::Manual::Sent) => {
+                        let mut b = w.t("renewSent", &[]);
+                        if v.earns_in > 0 {                       // it renews, but adds no fidelity yet: say when one would
+                            b = format!("{b} {}", w.t("earlyB", &[("t", human(v.gap_secs, &w)), ("u", human(v.earns_in, &w))]));
+                        }
+                        notify(&w.t("renewNow", &[]), &b, own_id);
+                    }
+                    Some(nr::Manual::Already) => notify(&w.t("renewNow", &[]), &w.t("renewAlready", &[]), own_id),
+                    Some(nr::Manual::InFlight) => notify(&w.t("renewNow", &[]), &w.t("renewInFlight", &[]), own_id),
+                    Some(nr::Manual::NotAllowed) => notify(&w.t("renewNow", &[]), &w.t("allowLine", &[]), own_id),
+                    Some(nr::Manual::Failed) => notify(&w.t("renewNow", &[]), &w.t("renewLater", &[("t", v.refused.clone().unwrap_or_else(|| w.t("offline", &[])))]), own_id),
+                    None => {}
+                }
+                // renewals keep being refused: one alert per streak, cleared by the next landed renewal
+                if v.fails >= FAILING && !fail_told {
+                    fail_told = true;
+                    notify(&w.t("failT", &[]), &w.t("failInB", &[("t", human(v.retry_in.unwrap_or(60).max(60), &w)), ("e", v.refused.clone().unwrap_or_default())]), own_id);
+                }
+                if v.fails == 0 { fail_told = false; }
+            }
             // the one link to the wallet, and only until it is allowed
             let want_allow = k == Some(Kind::NotAllowed);
             if want_allow != has_allow {
@@ -262,6 +326,12 @@ fn main() {
                 let _ = open::that(nr::WALLET);
             } else if ev.id == allow.id() {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); } }
+            } else if ev.id == now.id() {
+                status.set_text(&w.t("autoNow", &[]));
+                let _ = tx_cmd.send(Cmd::Now);
+            } else if let Some(i) = rhythms.iter().position(|r| ev.id == *r.id()) {
+                for (j, r) in rhythms.iter().enumerate() { r.set_checked(i == j); }   // one rhythm, like radio buttons
+                let _ = tx_cmd.send(Cmd::Rhythm(i as u8));
             } else if ev.id == autostart.id() {
                 if let Some(l) = &launcher { let _ = if autostart.is_checked() { l.enable() } else { l.disable() }; }
             } else if ev.id == quit.id() { *flow = ControlFlow::Exit; }
@@ -273,7 +343,7 @@ fn main() {
 mod tests {
     use super::*;
     fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
-    fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, renewed: false, refused: None, next }) }
+    fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, next, ..Default::default() }) }
     #[test]
     fn every_language_has_every_word() {
         let all: Value = serde_json::from_str(I18N).unwrap();
@@ -291,6 +361,24 @@ mod tests {
         assert!(lines(&view(Kind::NotAllowed, Some(1), None), true, &w).0.contains("allow it in the wallet"));
         assert!(lines(&view(Kind::AllowPending(672480), Some(1), None), true, &w).0.contains("672480"));
         assert!(lines(&view(Kind::Hello, Some(1), None), true, &w).0.contains("Windows Hello"));
+    }
+    #[test]
+    fn a_refused_renewal_says_when_it_tries_again_and_what_the_node_said() {
+        let w = en();
+        let mut v = view(Kind::Auto, Some(86400 * 3), Some(3600)).unwrap();
+        (v.fails, v.retry_in, v.refused) = (2, Some(290), Some("relay busy".into()));
+        assert_eq!(lines(&Some(v.clone()), true, &w).1.as_deref(), Some("Trying again in 4 min · last answer: relay busy"));
+        v.fails = 0;                                               // a landed renewal clears it: back to the next renewal
+        assert_eq!(lines(&Some(v), true, &w).1.as_deref(), Some("Next renewal in about 1h 0m"));
+    }
+    #[test]
+    fn the_menu_has_renew_now_the_rhythm_and_the_version() {
+        let src = include_str!("main.rs");
+        let code = &src[..src.find("#[cfg(test)]").unwrap()];
+        for k in ["w.t(\"renewNow\"", "w.t(\"freqT\"", "\"freqEarly\", \"freqStd\", \"freqLate\"", "w.t(\"version\"", "Cmd::Now", "Cmd::Rhythm("] {
+            assert!(code.contains(k), "{k}");
+        }
+        assert!(version().starts_with(env!("CARGO_PKG_VERSION")) && version().contains(" · "), "the version names its build");
     }
     #[test]
     fn no_menu_item_asks_to_paste_or_opens_the_wallet() {

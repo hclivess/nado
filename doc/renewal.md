@@ -22,9 +22,10 @@ Every class the chain binds is one device per identity: `device_binding_key` ref
 Apple statements and batch-attested Android. So renewing with nobody present does not make an identity cheaper
 for a farm. It still costs one real device each.
 
-When: the wallet and every desktop renewer start at **80 % of the lease** (`maybeRenewLease`, `nado_renew::due`) and
-retry 5 minutes after a refusal. The Android app renews on a rhythm its owner picks (see "Phones": from 1.1.0, Early by
-default). A lapsed lease is renewed as soon as it is seen. A renewal lands exactly at its
+When: the wallet starts at **80 % of the lease** (`maybeRenewLease`) and retries 5 minutes after a refusal. The NADO
+app (desktop tray, headless) and the Android app renew on a rhythm their owner picks — Early by default, Standard (the
+wallet's 80 %) or Late — with Renew now, and retries after 2, 5, 15, 30 minutes then hourly (see "The owner's controls"
+below; `nado_renew::due`, `Plan.due`). A lapsed lease is renewed as soon as it is seen. A renewal lands exactly at its
 `max_block`, one per epoch.
 
 ## The renew-only key (consensus: `protocol.py` "A RENEW-ONLY KEY", `RENEW_KEY_HEIGHT`)
@@ -69,7 +70,21 @@ signing come from `apps/nado-tpm-attest`'s `tx` module, which is pinned against 
 
 The app keeps its config directory (`~/.config/nado-renew/` on Linux,
 `%APPDATA%\nado-renew\` on Windows), so they are one renewer with one key. The directory holds only `address` and
-`renew-key`, this renewer's own seed, readable by its user only.
+`renew-key`, this renewer's own seed, readable by its user only, and `rhythm` (early, standard or late).
+
+### The owner's controls, on every face (NADO app 2.1, nado-renew 1.1, Android 1.1.1; #248)
+
+The phone got these first, in 1.1.0; the operator: "ACROSSS THE BOARD", "INCLUDE VERSION DISPLAY". One rule set in
+`apps/nado-renew` (`gap`, `due`, `backoff_secs`) mirrors the phone's `Plan.java`, and
+`tests/test_every_renewer_renews_on_a_tap_on_its_rhythm_and_tries_again.py` holds them equal:
+
+| control | tray (Windows, Linux) | headless | Android |
+|---|---|---|---|
+| Renew now (skips the rhythm and the backoff, never one-per-epoch or a renewal in flight) | menu item | `--renew-now [address]` (exit 0 only when sent) | button, and the alert's action |
+| rhythm: Early / Standard / Late, each labelled with its real interval | submenu | `--rhythm early\|standard\|late` (read again on every look) | radio buttons |
+| retries 2, 5, 15, 30 min then hourly, with the node's last answer shown | the status line says when, and why | printed | screen line and alert |
+| alert after three failed tries in a row, once per streak | notification | — | heads-up alert with badge |
+| version | menu line, `--version` (`2.1.0 · <build>`) | `--version` | bottom of the screen (from the package) |
 
 ## The renewer's key, in any scheme
 
@@ -167,9 +182,9 @@ The operator asked for manual renewal, a chosen frequency, retries, heads-up not
 ## Changing any of this
 
 - A new class: add its row above, its `Kind` in `apps/nado-renew`, and its branch in `renew_scope`.
-- The 80 % trigger, the 30-block margin and the 5-minute retry exist in three places: `static/interface.js`
-  (`maybeRenewLease`, `REG_TARGET_MARGIN`, `RENEW_RETRY_MS`), `apps/nado-renew` (`due`, `MARGIN`, `RETRY_SECS`)
-  and the Android app (`Renew.due` and `Plan.STANDARD`, `Renew.MARGIN`; its retries are `Plan.BACKOFF_MIN`). Change them
-  together. `Plan.MIN_GAP` is `FIDELITY_MIN_GAP_EPOCHS`, and a test holds them equal.
+- The 80 % trigger and the 30-block margin exist in three places: `static/interface.js` (`maybeRenewLease`,
+  `REG_TARGET_MARGIN`; its retry is `RENEW_RETRY_MS`), `apps/nado-renew` (`gap(STANDARD, …)`, `MARGIN`) and the Android
+  app (`Plan.STANDARD`, `Renew.MARGIN`). The rhythms and the backoff (`gap`, `BACKOFF_MIN`) are in `apps/nado-renew` and
+  `Plan.java`. Change them together. `Plan.MIN_GAP` is `FIDELITY_MIN_GAP_EPOCHS`, and a test holds them equal.
 - Regenerate the renewer's vectors after changing what it signs:
   `cd apps/nado-renew && cargo test --release -- --ignored write_vectors`.

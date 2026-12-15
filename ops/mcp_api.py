@@ -23,6 +23,7 @@ JSON-RPC 2.0 over Streamable HTTP with JSON responses, no session (MCP 2025-06-1
 """
 import json
 import re
+import subprocess  # nosec B404 # nado_history: a fixed git log of this checkout
 import time
 import urllib.parse
 
@@ -152,6 +153,9 @@ TOOLS = [
     # what NADO costs
     ("nado_price", "What 1 NADO costs: in each cross-chain market's coin (NADO is traded against real BTC, ETH and SOL) and in US dollars (that coin's exchange price; a label, not a NADO market).",
      _schema(), lambda a, c: _price(c)),
+    # where NADO came from: the project's own git history (who started it, when, what changed when)
+    ("nado_history", "NADO's project history from its git repository: when and by whom it was started, how many changes it has, the newest changes, and — with `query` — the changes whose message mentions it (oldest and newest first). This chain's own block 0 is the current network's start, not the project's: NADO has been relaunched since 2022.",
+     _schema({"query": {"type": "string"}, "limit": {"type": "integer"}}), lambda a, c: _history(a, c)),
     # what NADO says about itself: the website, every app's page, the docs (ops/mcp_content.py)
     ("nado_pages", "Every page of the domain an agent can read: the nadochain.com site, each app's page, and the docs (how NADO works, its design, its rules). Filter by kind: site, app, doc.",
      _schema({"kind": {"type": "string", "enum": ["all", "site", "app", "doc"]}}), lambda a, c: _content.pages(c["content"](), a.get("kind"))),
@@ -174,6 +178,27 @@ TOOLS = [
              ["title", "area", "reward"] + [n.lower() for n, m, _ in _rules.SECTIONS if m]),
      lambda a, c: propose_link(a)),
 ]
+
+def _git(c, *args):
+    # fixed arguments only; a query is a --fixed-strings grep, never a pattern or a revision (no option can be injected:
+    # it is passed after "=" in one argv element)
+    # safe.directory: the node's checkout may be owned by another account than the one reading it (a root-run test)
+    r = subprocess.run(["git", "-c", f"safe.directory={c['root']}", "-C", c["root"], "log", "--format=%h\t%ad\t%an\t%s", "--date=short", *args],
+                       capture_output=True, text=True, timeout=15)
+    return [dict(zip(("commit", "date", "author", "subject"), ln.split("\t", 3))) for ln in r.stdout.splitlines() if ln]
+
+
+def _history(a, c):
+    n = _int(a.get("limit"), 1, 50, 15)
+    every = _git(c)
+    out = {"repository": "https://github.com/hclivess/nado", "started": every[::-1][:2], "changes": len(every),
+           "newest": _git(c, f"-{n}")}
+    q = str(a.get("query") or "").strip()[:100]
+    if q:
+        hits = _git(c, "-i", "--fixed-strings", f"--grep={q}")
+        out["matching"] = {"query": q, "count": len(hits), "oldest": hits[::-1][:n], "newest": hits[:n]}
+    return out
+
 
 PROPOSAL_GUIDE = {
     "where": PROPOSALS_URL,

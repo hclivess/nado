@@ -46,7 +46,7 @@ AUTH_TTL = 300
 READ_TOOLS = ("nado_search_content", "nado_read", "nado_pages", "nado_status", "nado_supply", "nado_fee", "nado_protocol",
               "nado_account", "nado_mining_status", "nado_resolve_alias", "nado_aliases_of", "nado_price", "nado_treasury",
               "nado_invite_earn", "nado_apps", "nado_daily_stats", "nado_proposals", "nado_dividend", "nado_unbond",
-              "nado_account_transactions")
+              "nado_account_transactions", "nado_block", "nado_latest_block", "nado_transaction", "nado_history")
 REFUSED_TOOLS = ("nado_propose",)
 
 # Wallet places an answer may send the person to, as [[go:<place>]] — the wallet's own tabs (static/interface.html
@@ -70,7 +70,10 @@ How to answer:
 - Answer in {lang}, whatever language the question is in.
 - Look things up before you answer: search NADO's pages and docs with nado_search_content, read the best match with \
 nado_read, and use the chain tools for live numbers. Prefer the site and app pages; use the technical docs when the \
-question is technical. Never state a number you did not read from a tool. Keep each condition exactly as the page \
+question is technical. What NADO is and does NOW comes from the live chain first (nado_protocol's constants, \
+nado_status, nado_block): a doc can be older than the chain, and where they differ the chain is right — say what the \
+chain says. Where NADO came from (who started it, when, what changed when) comes from nado_history, the project's git \
+history; block 0 of this chain is the current network's start, not the project's. Never state a number you did not read from a tool. Keep each condition exactly as the page \
 states it (locked or unlocked, before or after, can or cannot): a reversed condition misleads more than no answer.
 - Be short and plain: two to five sentences, or a few short steps, for someone new to crypto. Say what the person can \
 do and what it gets them. Explain a technical word the first time you use one.
