@@ -119,7 +119,19 @@ const FLAGS = {
         + `<path d="M10.5,4.6 13,9 8,9 Z M10.5,10.4 8,6 13,6 Z" fill="none" stroke="#0038B8" stroke-width="0.7"/>`,
   CZ: () => `<rect width="${W}" height="${H}" fill="#FFF"/><rect y="7.5" width="${W}" height="7.5" fill="#D7141A"/>`
         + `<polygon points="0,0 10,7.5 0,15" fill="#11457E"/>`,
-  SK: () => stripes(["#FFF", "#0B4EA2", "#EE1C25"]),
+  // Slovakia's stripes are Russia's too: its coat of arms (a red shield edged white, the white double cross on three blue
+  // hills) is what tells them apart
+  SK: () => stripes(["#FFF", "#0B4EA2", "#EE1C25"])
+        + `<path d="M3.6,2.6 H9 V7.4 Q9,10.2 6.3,11.2 Q3.6,10.2 3.6,7.4 Z" fill="#EE1C25" stroke="#FFF" stroke-width="0.5"/>`
+        + `<path d="M6.3,3.4 V9 M4.9,4.6 H7.7 M4.4,6.1 H8.2" stroke="#FFF" stroke-width="0.75"/>`
+        + `<path d="M4.3,9.3 Q4.9,8.3 5.6,9 Q6.3,8 7,9 Q7.7,8.3 8.3,9.3 Q7.4,10.5 6.3,10.9 Q5.2,10.5 4.3,9.3 Z" fill="#0B4EA2"/>`,
+  // Slovenia's stripes are Russia's (white, blue, red), so the coat of arms is what makes it Slovenia: a blue shield
+  // edged red over the white and blue, Triglav's three white peaks, two wavy lines of sea, three gold stars
+  SI: () => stripes(["#FFF", "#0000FF", "#F00"])
+        + `<path d="M3.4,2.2 H8.2 V6.4 Q8.2,8.6 5.8,9.4 Q3.4,8.6 3.4,6.4 Z" fill="#0000FF" stroke="#F00" stroke-width="0.45"/>`
+        + `<path d="M3.7,7.4 L4.8,5.6 L5.3,6.3 L5.8,4.6 L6.3,6.3 L6.8,5.6 L7.9,7.4 Z" fill="#FFF"/>`
+        + `<path d="M3.9,7.9 q0.5,-0.35 1,0 t1,0 t1,0 t1,0 M4.2,8.55 q0.4,-0.3 0.8,0 t0.8,0 t0.8,0 t0.8,0" fill="none" stroke="#FFF" stroke-width="0.3"/>`
+        + [[4.9, 3.0], [6.7, 3.0], [5.8, 3.9]].map(([x, y]) => star(x, y, 0.5, "#FFDD00")).join(""),
   GR: () => stripes(["#0D5EAF", "#FFF", "#0D5EAF", "#FFF", "#0D5EAF", "#FFF", "#0D5EAF", "#FFF", "#0D5EAF"])
         + `<rect width="8.4" height="8.4" fill="#0D5EAF"/>`
         + `<path d="M4.2,0 V8.4 M0,4.2 H8.4" stroke="#FFF" stroke-width="1.7"/>`,
