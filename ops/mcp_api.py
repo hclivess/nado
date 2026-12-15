@@ -27,6 +27,7 @@ import time
 import urllib.parse
 
 from ops import mcp_content as _content
+from forum import proposal_rules as _rules   # the structure the forum's Proposals board requires; checked here first
 
 MCP_PROTOCOL = "2025-06-18"
 FORUM = "https://forum.nadochain.com"
@@ -166,21 +167,19 @@ TOOLS = [
     ("nado_proposal_template", "How to write a good improvement proposal for NADO, and the sections it needs.", _schema(),
      lambda a, c: PROPOSAL_GUIDE),
     ("nado_propose", "Draft an improvement proposal for any part of NADO and get a link that opens it, filled in, as a new thread on the NADO forum's Proposals board, for a person to read over, sign in with their NADO wallet and post. Nothing is posted by this tool.",
-     _schema({"title": {"type": "string"}, "area": {"type": "string"}, "summary": {"type": "string"}, "motivation": {"type": "string"},
-              "proposal": {"type": "string"}, "alternatives": {"type": "string"}}, ["title", "summary", "proposal"]),
+     _schema({"title": {"type": "string", "description": f"what changes, {_rules.TITLE_MIN}-{_rules.TITLE_MAX} characters"},
+              "area": {"type": "string", "enum": list(_rules.AREAS)},
+              **{n.lower(): {"type": "string", "description": h + (f" At least {m} characters." if m else "")} for n, m, h in _rules.SECTIONS}},
+             ["title", "area"] + [n.lower() for n, m, _ in _rules.SECTIONS if m]),
      lambda a, c: propose_link(a)),
 ]
 
 PROPOSAL_GUIDE = {
     "where": PROPOSALS_URL,
-    "areas": ["wallet", "chain / consensus", "execution layer & contracts", "DEX & launchpad", "games", "Land", "messaging",
-              "API / MCP", "website & docs", "economics & governance", "other"],
-    "sections": {
-        "summary": "One or two sentences: what changes, for whom.",
-        "motivation": "The problem as a user meets it today — what they try, what happens, why it matters. Real cases beat theory.",
-        "proposal": "What NADO should do instead, concretely enough to build: the behaviour, the screens or the API, the rules.",
-        "alternatives": "Other ways considered, and why this one.",
-    },
+    # one definition with the forum, which refuses a proposal without it (forum/proposal_rules.py)
+    "areas": list(_rules.AREAS),
+    "title": f"{_rules.TITLE_MIN}-{_rules.TITLE_MAX} characters, saying what changes",
+    "sections": {n.lower(): h + (f" Required, at least {m} characters." if m else "") for n, m, h in _rules.SECTIONS},
     "good_to_know": [
         "A change to what blocks or transactions are valid (consensus) takes a scheduled activation height — say if yours does.",
         "Anything that moves funds needs an exit for whoever funded it; nothing may hold coins forever.",
@@ -193,15 +192,16 @@ PROPOSAL_GUIDE = {
 
 def propose_link(a):
     """A link that opens the forum's Proposals board with a new thread filled in, for a person to sign in and post."""
-    _need(a, "title", "summary", "proposal")
-    title = re.sub(r"\s+", " ", str(a["title"])).strip()[:120]
-    area = str(a.get("area") or "").strip()[:60]
-    parts = [f"**Area:** {area}" if area else None, "**Summary**\n" + str(a["summary"]).strip(),
-             ("**Motivation**\n" + str(a["motivation"]).strip()) if a.get("motivation") else None,
-             "**Proposal**\n" + str(a["proposal"]).strip(),
-             ("**Alternatives**\n" + str(a["alternatives"]).strip()) if a.get("alternatives") else None,
-             "Drafted with the NADO MCP (nado_propose)."]   # plain: the forum renders **bold** and `code` only (app.js fmt), an _italic_ shows its underscores
-    body = "\n\n".join(p for p in parts if p)
+    title = re.sub(r"\s+", " ", str(a.get("title") or "")).strip()[:_rules.TITLE_MAX]
+    area = next((x for x in _rules.AREAS if x.lower() == str(a.get("area") or "").strip().lower()), str(a.get("area") or "").strip())
+    body = _rules.compose(area, {n: str(a.get(n.lower()) or "") for n, *_ in _rules.SECTIONS})
+    # the board refuses what is not a proposal; refuse it HERE, every problem at once, so the agent fixes the draft
+    # before a person is handed a link that cannot post. Checked BEFORE the footer: appended after the last section, it
+    # would count toward that section's length and pass a proposal of one word.
+    bad = _rules.problems(title, body)
+    if bad:
+        raise ValueError("not yet a proposal the forum accepts — " + " ".join(bad))
+    body += "\n\nDrafted with the NADO MCP (nado_propose)."   # plain: the forum renders **bold** and `code` only (app.js fmt), an _italic_ shows its underscores
     # the forum stores a post of up to BODY_MAX (forum/server.py, 20,000 characters); a longer draft is cut there and says so
     trimmed = len(body) > FORUM_BODY_MAX
     if trimmed:

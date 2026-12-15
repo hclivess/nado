@@ -14,8 +14,11 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { execFileSync } from "node:child_process";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(root, "forum", "static", "app.js"), "utf8"), srv = readFileSync(join(root, "forum", "server.py"), "utf8");
+// the forum's own rules, read from forum/proposal_rules.py (pure: no node module, no database)
+const RULES = JSON.parse(execFileSync("python3", ["-I", "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); from forum.proposal_rules import rules; print(json.dumps({'ok': True, **rules()}))", root]));
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 
@@ -23,7 +26,8 @@ ok(/PROPOSALS_BOARD = \("proposals", /.test(srv) && /INSERT OR IGNORE INTO board
   && srv.indexOf("INSERT OR IGNORE INTO boards") > srv.indexOf('if not con.execute("SELECT 1 FROM boards LIMIT 1")'),
   "the forum has a Proposals board, added on start to a forum seeded before it (outside the first-seed branch)");
 
-const disk = {};                                   // localStorage, kept across "page loads" like the browser's
+const disk = {};
+let p_refuse = false;                              // the server refuses the next post, naming its problems                                   // localStorage, kept across "page loads" like the browser's
 function load(hash, me) {
   const els = {}, posted = [];
   const el = (id) => (els[id] = els[id] || { id, innerHTML: "", textContent: "", value: "", disabled: false, onclick: null });
@@ -45,7 +49,11 @@ function load(hash, me) {
     fetch: async (url, o) => ({ json: async () => {
       if (url === "/api/me") return { user: me };
       if (url.startsWith("/api/threads")) return { ok: true, board: { slug: "proposals", title: "Improvement proposals", post_min_role: "user" }, threads: [], authors: {} };
-      if (url === "/api/thread" && o && o.method === "POST") { posted.push(JSON.parse(o.body)); return { ok: true, thread_id: 41 }; }
+      if (url === "/api/proposal_rules") return RULES;
+      if (url === "/api/thread" && o && o.method === "POST") {
+        posted.push(JSON.parse(o.body));
+        return p_refuse ? { ok: false, error: "a b", problems: ["Add a section \"**Motivation**\"", "x <b>y</b>"] } : { ok: true, thread_id: 41 };
+      }
       return { ok: true };
     } }),
   };
@@ -82,11 +90,22 @@ ok(!("forumDraft" in disk) && p.loc.hash === "#/t/41", "the posted draft is clea
 // 3b. it reads as it will once posted: the forum keeps a post's line breaks, and the draft's preview keeps them too
 const css = readFileSync(join(root, "forum", "static", "style.css"), "utf8"), mcp = readFileSync(join(root, "ops", "mcp_api.py"), "utf8");
 ok(/\.draft \.body\{white-space:pre-wrap/.test(css) && /class="card draft"/.test(src), "the draft's preview keeps its line breaks, as a posted thread does");
-ok(!/"_Drafted/.test(mcp) && /"Drafted with the NADO MCP/.test(mcp), "the MCP's draft uses only what the forum renders (no _italics_ showing underscores)");
+ok(!/_Drafted/.test(mcp) && /Drafted with the NADO MCP \(nado_propose\)\."/.test(mcp), "the MCP's draft uses only what the forum renders (no _italics_ showing underscores)");
 
 // 4. an ordinary visit to a board stays an empty form
 p = load("#/b/proposals", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
-ok(p.ctx.document.getElementById("ntTitle").value === "" && !/draft/.test(p.els.app.innerHTML), "with no draft, the form is empty as before");
+ok(p.ctx.document.getElementById("ntTitle").value === "" && !/Your draft/.test(p.els.app.innerHTML), "with no draft, the title is empty");
+ok(p.ctx.document.getElementById("ntBody").value === RULES.skeleton, "...and the body starts from the proposal skeleton: every heading, the areas, what each holds");
+ok(/A proposal needs a title of 10–120 characters, an <b>Area<\/b> line and the sections <b>Summary<\/b> \(20\+ characters\), <b>Motivation<\/b> \(60\+ characters\), <b>Proposal<\/b> \(100\+ characters\)/.test(p.els.app.innerHTML),
+  "the board says what a proposal needs, from the forum's own rules");
+p_refuse = true; p.ctx.document.getElementById("ntTitle").value = "x";
+await p.ctx.document.getElementById("ntPost").onclick(); await p.tick();
+ok(p.els.ntErr && p.els.ntErr.innerHTML === 'Add a section &quot;**Motivation**&quot;<br>x &lt;b&gt;y&lt;/b&gt;', "a refused proposal lists each problem on its own line, escaped");
+p_refuse = false;
+
+// 5. other boards are as they were: no rules, no skeleton
+p = load("#/b/general", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
+ok(p.ctx.document.getElementById("ntBody").value === "" && !/A proposal needs/.test(p.els.app.innerHTML), "other boards start empty, with no proposal rules");
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

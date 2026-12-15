@@ -56,6 +56,14 @@ past the forum's post size (20,000 characters) is cut there and says so. `nado_p
 (cached 10 minutes); `nado_proposal_template` says how to write a good one. The board is created on the forum's start
 (`forum/server.py` `PROPOSALS_BOARD`).
 
+**A proposal has a shape, and both sides hold to it.** `forum/proposal_rules.py` is the one definition: a title of
+10–120 characters, an `**Area:**` line naming one of the listed areas, and the sections **Summary** (20+ characters),
+**Motivation** (60+) and **Proposal** (100+); **Alternatives** is optional. The forum refuses an opening post on the
+Proposals board without them, naming every problem at once, and refuses an edit that would strip them (replies are free;
+moderators are free, for a pinned how-to). The board's form starts from the skeleton (`GET /api/proposal_rules`).
+`nado_propose` checks the draft against the same rules before it hands out a link, so an agent never gives a person a
+draft the board would refuse; its schema lists the areas and the required sections.
+
 ## Tools
 
 | Tool | What it reads |

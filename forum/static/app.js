@@ -129,11 +129,17 @@ async function viewBoard(slug) {
     '<div class="count">' + t.replies + " replies</div></div>").join("") : '<div class="empty">No threads yet.</div>') + "</div>";
   // compose
   const draft = draftFor(slug);
+  // the Proposals board takes a proposal, not a chat line (forum/proposal_rules.py, enforced by the server): say what
+  // it needs and start the form from its skeleton, so the person fills sections in rather than guessing them
+  const rules = slug === "proposals" ? await getJSON("/api/proposal_rules").catch(() => null) : null;
+  const need = rules && rules.ok ? '<div class="note">A proposal needs a title of ' + rules.title.min + "–" + rules.title.max +
+    " characters, an <b>Area</b> line and the sections " + rules.sections.filter((x) => x.required).map((x) =>
+      "<b>" + esc(x.name) + "</b> (" + x.min + "+ characters)").join(", ") + "; <b>Alternatives</b> is optional.</div>" : "";
   if (ME && ME.can_post && (d.board.post_min_role !== "mod" || ME.role === "mod")) {
-    html += '<div class="card"><h2>New thread</h2>' +
+    html += '<div class="card"><h2>New thread</h2>' + need +
       (draft ? '<div class="note">Your draft is filled in below — read it over, then post it.</div>' : "") +
       '<input id="ntTitle" maxlength="200" placeholder="Title" value="' + esc(draft ? draft.title : "") + '">' +
-      '<textarea id="ntBody" placeholder="Write your post… (**bold**, `code`, links)">' + esc(draft ? draft.body : "") + '</textarea>' +
+      '<textarea id="ntBody" placeholder="Write your post… (**bold**, `code`, links)">' + esc(draft ? draft.body : rules && rules.ok ? rules.skeleton : "") + '</textarea>' +
       '<div class="row" style="margin-top:8px"><input id="ntPid" placeholder="Treasury proposal id (optional)" style="flex:1">' +
       '<button class="btn" id="ntPost">Post thread</button></div><div class="err" id="ntErr"></div></div>';
   } else if (!ME) {
@@ -155,7 +161,10 @@ async function viewBoard(slug) {
       title: document.getElementById("ntTitle").value, body: document.getElementById("ntBody").value,
       pid: document.getElementById("ntPid").value });
     if (res.ok) { if (draftFor(slug)) store(DRAFT_KEY, null); location.hash = "#/t/" + res.thread_id; }
-    else { document.getElementById("ntErr").textContent = res.error || "failed"; btn.disabled = false; }
+    else {           // a refused proposal names each thing it lacks; show them one per line
+      document.getElementById("ntErr").innerHTML = (res.problems || [res.error || "failed"]).map(esc).join("<br>");
+      btn.disabled = false;
+    }
   };
 }
 

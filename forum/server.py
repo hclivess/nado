@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from signatures import verify_with_key, unhex
 from ops.address_ops import proof_sender, validate_address
 from hashing import blake2b_hash
+from forum import proposal_rules   # what an opening post on the Proposals board must hold (shared with ops/mcp_api.py)
 
 import aiohttp
 from aiohttp import web
@@ -475,6 +476,11 @@ def _is_mod(request, con):
     a = current_user(request)
     return bool(a) and user_role(con, a) == "mod"
 
+async def api_proposal_rules(request):
+    """GET /api/proposal_rules — what an opening post on the Proposals board must hold: title length, areas, sections
+    with their minimum length, and an empty skeleton the page starts the form from (forum/proposal_rules.py)."""
+    return web.json_response({"ok": True, **proposal_rules.rules()})
+
 async def api_boards(request):
     """GET /api/boards — all boards ordered by position, each with its non-deleted thread count.
     Public, no auth."""
@@ -523,6 +529,14 @@ async def api_thread(request):
     return web.json_response({"ok": True, "board": dict(b), "thread": dict(t),
                               "posts": [dict(p) for p in posts], "authors": authors})
 
+def _proposal_refused(board_row, role, title, body):
+    """An opening post on the Proposals board that is not a proposal (forum/proposal_rules.py) -> the error response,
+    naming everything missing at once; None otherwise. Moderators are free (a pinned how-to is not a proposal)."""
+    if board_row["slug"] != proposal_rules.BOARD or role == "mod":
+        return None
+    p = proposal_rules.problems(title, body)
+    return web.json_response({"ok": False, "error": " ".join(p), "problems": p}, status=400) if p else None
+
 def _board_allows(board_row, role):
     """True unless the board is mod-only (post_min_role='mod') and the caller's role isn't 'mod'."""
     return board_row["post_min_role"] != "mod" or role == "mod"
@@ -546,8 +560,12 @@ async def api_new_thread(request):
     b = con.execute("SELECT * FROM boards WHERE slug=?", (slug,)).fetchone()
     if not b:
         con.close(); return jerr("no such board", 404)
-    if not _board_allows(b, user_role(con, a)):
+    role = user_role(con, a)
+    if not _board_allows(b, role):
         con.close(); return jerr("only moderators can post in this board", 403)
+    bad = _proposal_refused(b, role, title, body)     # the structure a proposal needs (forum/proposal_rules.py)
+    if bad:
+        con.close(); return bad
     now = int(time.time())
     cur = con.execute("INSERT INTO threads(board_id,author,title,created_at,bumped_at,pid) VALUES(?,?,?,?,?,?)",
                       (b["id"], a, title, now, now, pid))
@@ -625,6 +643,12 @@ async def api_edit_post(request):
         con.close(); return jerr("no such thread", 404)
     if t["locked"] and role != "mod":
         con.close(); return jerr("thread is locked", 403)
+    # an edit must not strip a proposal of what posting it required: the thread's OPENING post keeps the structure
+    first = con.execute("SELECT MIN(id) FROM posts WHERE thread_id=?", (t["id"],)).fetchone()[0]
+    b = con.execute("SELECT * FROM boards WHERE id=?", (t["board_id"],)).fetchone()
+    bad = _proposal_refused(b, role, t["title"], body) if b and first == pid else None
+    if bad:
+        con.close(); return bad
     now = int(time.time())
     con.execute("UPDATE posts SET body_md=?, edited_at=? WHERE id=?", (body, now, pid))
     touch_user(con, a); con.commit(); con.close()
@@ -830,6 +854,7 @@ def build_app():
         web.get("/api/me", api_me),
         web.post("/api/logout", api_logout),
         web.get("/api/boards", api_boards),
+        web.get("/api/proposal_rules", api_proposal_rules),
         web.get("/api/threads", api_threads),
         web.get("/api/thread", api_thread),
         web.post("/api/thread", api_new_thread),
