@@ -1642,11 +1642,12 @@ function renderXMarket() {
   if (rq) {
     rq.classList.remove("hidden");
     const ch = net.chain, has = ch === "eth" ? !!ethProv() : ch === "sol" ? solHas() : true;
-    rq.className = "small mt " + (has ? "dim" : "reqnote");   // a calm info box, not bold red (#232)
+    rq.className = "small mt " + (has || ch === "eth" ? "dim" : "reqnote");   // ETH needs nothing extra since #235   // a calm info box, not bold red (#232)
     const c = { c: esc(net.coin) };
     rq.innerHTML = ch === "eth"
       ? (has ? LT("reqEthOk", "Ethereum wallet connected — the {c} side is signed by it.", c)
-             : LT("reqEthNo", "<b>An Ethereum wallet extension (MetaMask or similar) is required to trade {c} here.</b> None is detected in this browser. You can still post and take orders, but locking, claiming or reclaiming the {c} side must then be done from a terminal (shown on the swap row).", c))
+             // #235: with no extension the swap's own key signs (ethLegPage) — never say an extension is required here
+             : LT("reqEthPage", "No wallet extension needed: this page makes a key for the swap, shows you its address to fund with {c} from any wallet or exchange, and signs the lock, claim and reclaim itself. With MetaMask or similar installed, that wallet signs instead.", c))
       : ch === "sol"
       ? (has ? LT("reqSolOk", "Solana wallet detected — the {c} side is signed by it.", c)
              : LT("reqSolNo", "<b>A Solana wallet extension (Phantom or similar) is required to trade {c} here.</b> None is detected in this browser.", c))
