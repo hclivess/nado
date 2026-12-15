@@ -32,7 +32,11 @@ checkout (install.sh). So root runs only `/usr/local/sbin/nado-reconcile-units`,
 bridge (`nado-restart.service`) calls it before restarting services. It reads the manifest and templates from the
 checkout as untrusted data and installs a unit only if it is named `nado-*`, runs as the account (`User=` from the
 installed `nado.service`), has no escalating `Exec` prefix, and — for a timer — triggers only its own validated
-service. It installs and enables; it never disables, stops or removes. `tests/test_reconcile_units.py` pins all of it.
+service. It installs and enables; it never disables, stops or removes. It also **restarts** (`try-restart`: only a
+unit already running) every long-running job it manages, since it runs after every self-update and a running job
+otherwise keeps the code it started with (#245: five jobs were still on the morning's code after a day of updates). A
+timer's service starts fresh on each run and is left alone; a job opts out with `"restart_on_update": false` (the IPFS
+daemon, an outside binary). The root copy changes only when install.sh is re-run, or with the one `install` line below. `tests/test_reconcile_units.py` pins all of it.
 
 ## Seeing it
 

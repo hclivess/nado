@@ -16,7 +16,11 @@ by the node's account and treated as UNTRUSTED DATA. A unit is installed only if
   * a timer triggers only its own validated service (Unit= absent or equal to it).
 So the account can at most schedule its own code as itself — which it can already run. Units install.sh generates
 per machine (nado, nado-exec, forum, the restart bridge) are never written from here. It installs and enables; it
-never disables, stops or removes. Template tokens @USER@ @GROUP@ @HOME@ @REPO@ come from the installed nado.service.
+never disables, stops or removes. It RESTARTS (try-restart: only a unit already running) each long-running job it
+manages, because it runs after every self-update and a running job otherwise keeps the code it started with — #245,
+2026-12-15: watchtower, posts, nft-upload, land and reimburse were all still on the morning's code after the day's
+updates, while nado, nado-exec and forum (restarted by the bridge) were current. A timer's service is not restarted:
+it starts fresh on each run. A job opts out with "restart_on_update": false in the manifest. Template tokens @USER@ @GROUP@ @HOME@ @REPO@ come from the installed nado.service.
 Stdlib only (system python3). Result -> /run/nado/jobs-reconcile.json for /status.
 
 Run: sudo /usr/local/sbin/nado-reconcile-units [--dry-run]     (install.sh installs it and the bridge calls it)
@@ -136,8 +140,21 @@ def main(dry=False):
                 r = run("enable", "--now", unit)
                 if r.returncode != 0:
                     errors.append(f"{unit}: {r.stderr.strip()[:200]}")
+    # #245: the new code reaches a running job only through a restart. Every validated long-running service the manifest
+    # declares, that was running before this pass (not one just enabled above), is restarted — the same as the bridge
+    # does for nado itself. Timers ("runs") start a fresh process each time and need nothing.
+    restarted = []
+    for job in todo:
+        unit = job["unit"]
+        if unit not in ok or not unit.endswith(".service") or unit in enabled or job.get("restart_on_update") is False:
+            continue
+        restarted.append(unit)
+        if not dry:
+            r = subprocess.run(["systemctl", "try-restart", unit], capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                errors.append(f"{unit}: restart: {r.stderr.strip()[:200]}")
     out = {"at": int(time.time()), "roles": sorted(roles), "written": written, "enabled": enabled,
-           "errors": errors, "dry_run": dry}
+           "restarted": restarted, "errors": errors, "dry_run": dry}
     print(json.dumps(out))
     if not dry:
         try:

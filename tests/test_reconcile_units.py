@@ -108,6 +108,30 @@ check("...which runs as the node's account and wants nado-exec", "User=nado" in 
 check("...and its timer is enabled and started", ["enable", "--now", "nado-exec-keeper.timer"] in calls, calls)
 check("...while the machine's install.sh unit nado-exec.service is never rewritten",
       open(os.path.join(etc, "nado-exec.service")).read() == "[Service]\nUser=nado\n")
+# 4. after an update, a RUNNING long-running job is restarted onto the new code (#245: watchtower, posts, nft-upload,
+#    land and reimburse kept the morning's code through a day of updates); a timer's service is not (each run is fresh);
+#    a job just enabled is not restarted again; a job may opt out
+etc, repo = machine(True)
+R.DEST = etc
+R.main()                                                 # installed on a first pass
+calls.clear()
+R.subprocess.run = lambda args, **kw: (calls.append(args[1:]), _Done("enabled" if args[1] == "is-enabled" else "active" if args[1] == "is-active" else ""))[1]
+rc = R.main()
+long_running = sorted(j["unit"] for j in manifest["jobs"] if j.get("source") == "repo" and j["role"] == "operator"
+                      and j["unit"].endswith(".service") and j.get("restart_on_update") is not False)
+restarted = sorted(c[1] for c in calls if c[0] == "try-restart")
+check("every running long-running operator job is restarted after an update (try-restart: never starts a stopped one)",
+      rc == 0 and restarted == long_running and "nado-watchtower.service" in restarted and "nado-land.service" in restarted, (restarted, long_running))
+check("...a timer, or a timer's service, is not (each run starts fresh)", not any(u.endswith(".timer") or u in ("nado-faucet-rewards.service", "nado-bet-oracle.service") for u in restarted), restarted)
+check("...and the result names what was restarted, for /status", sorted(json.load(open(R.RESULT))["restarted"]) == restarted)
+mf = os.path.join(repo, "deploy", "units", "manifest.json")
+m = json.load(open(mf)); next(j for j in m["jobs"] if j["unit"] == "nado-land.service")["restart_on_update"] = False; json.dump(m, open(mf, "w"))
+calls.clear(); R.main()
+check("a job marked restart_on_update: false is left running", ["try-restart", "nado-land.service"] not in calls and ["try-restart", "nado-watchtower.service"] in calls)
+R.subprocess.run = fake_run                              # all stopped: a job enabled in this pass is not restarted too
+calls.clear(); R.main()
+check("a job that was not running is enabled and started once, not also restarted", not any(c[0] == "try-restart" for c in calls), calls)
+
 etc, repo = machine(False)
 R.DEST = etc
 calls.clear()
