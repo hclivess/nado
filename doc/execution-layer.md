@@ -244,11 +244,12 @@ key-controlled and reserved accounts.
 
 ### 5.4 Post-quantum alignment
 
-L1 user authentication is ML-DSA-44 (FIPS 204) and stays that way. The execution layer
-should not weaken that: external calls authenticate with PQ signatures, and the Phase 2
-proof system should be chosen PQ-soundly (a hash-based / lattice-friendly proving system),
-so "PQ-secure base layer + PQ-sound RISC-V execution layer" is one coherent story rather
-than a quantum-soft L2 bolted onto a quantum-hard L1.
+L1 user authentication is post-quantum in every scheme an account can choose (`protocol.SIG_SCHEMES_OFFERED`:
+ML-DSA-44/65/87, FIPS 204, and SLH-DSA-128s/128f, FIPS 205; new wallets make SLH-DSA-128f keys —
+[signature-schemes.md](signature-schemes.md)). The execution layer keeps that: external calls authenticate with the
+same PQ signatures, and the proof system is **Stwo**, a hash-based Circle STARK over M31 with BLAKE2s commitments
+(chosen 2026-10; [stwo-migration.md](stwo-migration.md)), so "PQ-secure base layer + PQ-sound execution layer" is one
+coherent story rather than a quantum-soft L2 bolted onto a quantum-hard L1.
 
 > **The VM is irrelevant to quantum resistance — the *proof system* decides it.** RISC-V
 > (any ISA) is quantum-*neutral*; a "RISC-V zkVM" is PQ only if its final verifier is

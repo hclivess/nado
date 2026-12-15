@@ -10,7 +10,7 @@ Every account can sign with one of these schemes, all post-quantum and all final
 
 | scheme | standard | public key | signature | fee floor | why pick it |
 |---|---|---|---|---|---|
-| **ML-DSA-44** (default) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for mining and messaging) |
+| **ML-DSA-44** (absent `alg`) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for mining and messaging) |
 | ML-DSA-65 | FIPS 204 | 1,952 B | 3,309 B | x2 | NIST category 3 instead of 2 |
 | ML-DSA-87 | FIPS 204 | 2,592 B | 4,627 B | x2 | NIST category 5 |
 | SLH-DSA-SHA2-128s | FIPS 205 | 32 B | 7,856 B | x3 | hash-based: it survives a break of lattice cryptography, which ML-DSA does not — but signing takes ~8 s in the browser |

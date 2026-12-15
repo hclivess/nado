@@ -374,7 +374,7 @@ Not zero-knowledge, but the same threat model, and the reason the proof stack is
 
 | Component | Where | Status |
 |---|---|---|
-| ML-DSA-44 signatures | `native/mldsa44`, `nado_pq_native` | **LIVE** — every transaction |
+| ML-DSA-44/65/87 + SLH-DSA-128s/128f signatures | `native/mldsa44`, `nado_pq_native`, `native/pqsig` | **LIVE** — every transaction, scheme chosen per account (new wallets: SLH-DSA-128f) |
 | Block authorization + detached evidence | `ops/mldsa_block_auth.py` (moved out of `execnode/stark/` in G9; `auth_root` is a BLAKE2s chain) | **LIVE** |
 | ML-KEM-768 | on-chain messaging | **LIVE** |
 

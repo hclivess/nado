@@ -11,7 +11,7 @@ Both speak JSON over HTTP. All state-changing actions go through **one** endpoin
 
 **For an AI agent:** one read-only MCP server covers all of this — `POST /mcp`, see [mcp.md](mcp.md); the page is `https://get.nadochain.com/static/api.html`.
 
-Signing is ML-DSA-44 over `create_txid(body)` (blake2b of the canonical body minus `public_key`). A browser-ready, node-identical implementation is `static/nadotx.js` (`buildBlobTx`, `finalizeTx`, `canonicalize`, `blake2bHash`).
+Signing is over `create_txid(body)` (blake2b of the canonical body minus `public_key`), in any scheme of `SIG_SCHEMES_OFFERED` — ML-DSA-44/65/87 or SLH-DSA-128s/128f; the body's `alg` names it (absent = ML-DSA-44), and new wallets use SLH-DSA-128f ([signature-schemes.md](signature-schemes.md)). A browser-ready, node-identical implementation is `static/nadotx.js` (`buildBlobTx`, `finalizeTx`, `canonicalize`, `blake2bHash`).
 
 ---
 

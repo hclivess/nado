@@ -110,9 +110,12 @@ them: no puzzles to keep solving, no efficient rig to keep running, and no requi
 - **Two-lane "diligence" mining.** A free **OPEN lane** anyone can win with no coins (capped at ~30%
   of blocks, a *population-independent* Sybil ceiling) plus a **BONDED lane** won with refundable
   stake, weighted one-for-one (no per-key cap). Bonding is **optional** and only boosts the bonded lane — never required.
-- **Post-quantum signatures.** ML-DSA-44 (NIST FIPS 204 / Dilithium) via pure-Python `dilithium-py`
-  — no native build, in keeping with the lightweight goal. Cross-validated against the browser's
-  `@noble/post-quantum` so a phone and a full node verify each other.
+- **Post-quantum signatures, in the scheme you choose.** Every account signs with a final NIST standard:
+  ML-DSA-44/65/87 (FIPS 204, lattice-based) or SLH-DSA-128s/128f (FIPS 205, hash-based — it survives a break of
+  lattice cryptography). New wallets make **SLH-DSA-128f** keys, and every transaction type supports every scheme
+  ([doc/signature-schemes.md](doc/signature-schemes.md)). Nodes verify natively (Rust), cross-validated against the
+  browser's `@noble/post-quantum` so a phone and a full node verify each other. The execution layer's proofs are
+  **Stwo** Circle STARKs, hash-based as well ([doc/quantum-resistance-and-vms.md](doc/quantum-resistance-and-vms.md)).
 - **Lightweight & reproducible.** Consensus hashing is over canonical JSON, so a browser client
   reproduces every address, transaction id, and verification byte-for-byte. State is a single
   memory-mapped key-value store; block bodies are compact zstd-compressed blobs.
@@ -685,7 +688,7 @@ bond/unbond, browse the chain, and runs in **16 languages** (browser-locale defa
 **how busy each lane is right now** — live **OPEN** and **BONDED** participant counts (from
 `/mining_status` `open_registry_size` / `bonded_registry_size`) alongside your own bonded shares — so a
 miner can see the field it is competing against. Crypto is **vendored** (`static/vendor/nado-crypto.js`:
-blake2b + ML-DSA-44) so it works offline, and an in-page self-test asserts byte-equality of its canonical
+blake2b, every offered ML-DSA and SLH-DSA scheme, ML-KEM-768) so it works offline, and an in-page self-test asserts byte-equality of its canonical
 encoding against the live repo on boot.
 
 > The NADO Interface keeps its private key in browser `localStorage` in **plaintext** (disclosed in the
@@ -937,8 +940,13 @@ live.)
 
 ## Cryptography & determinism
 
-- **Signatures** — ML-DSA-44 (FIPS 204, post-quantum) via `dilithium-py`. Keys are a **32-byte seed**
-  from which the 1312-byte public key and ~2420-byte signatures are deterministically regenerated.
+- **Signatures** — post-quantum, one scheme per account from `protocol.SIG_SCHEMES_OFFERED`: ML-DSA-44, -65, -87
+  (FIPS 204) and SLH-DSA-SHA2-128s, -128f (FIPS 205). New wallets use SLH-DSA-128f (32-byte public key, 17,088-byte
+  signature); ML-DSA-44 is 1,312 / 2,420 bytes. Every transaction type supports every scheme; the one exception is
+  `legacy_claim`, because a format-1 address is a slice of an ML-DSA-44 key. A transaction names its scheme in `alg`
+  (absent = ML-DSA-44), and the fee floor scales with the witness size. Nodes verify with the RustCrypto `ml-dsa` crate
+  and `native/pqsig`. Keys are a **32-byte seed** from which the scheme's public key is deterministically regenerated
+  ([doc/signature-schemes.md](doc/signature-schemes.md)).
   Consensus only ever checks `verify(sig, pk, msg) == True`, never signature-byte equality, so hedged
   signatures interoperate across implementations. Signatures authenticate transactions/heartbeats and
   are **deliberately never** the randomness source (a malleable signature would be grindable).
@@ -963,7 +971,7 @@ live.)
   float-free). Every consensus integer is a raw integer, so a browser reproduces identical bytes with
   BigInt-aware serialization. Transaction ids and blocks bind `CHAIN_ID` (the current network's id —
   `/status` reports it), blocking cross-chain / pre-relaunch replay.
-- **Wire** — transactions submit over **HTTP POST** with a JSON-codec body (`ops/codec.py`; an ML-DSA-44 tx is
+- **Wire** — transactions submit over **HTTP POST** with a JSON-codec body (`ops/codec.py`; a post-quantum signed tx is
   too large for a GET URL); the wire encoding is transport only and never the hashed preimage.
 
 ### Zero-knowledge proof stack
@@ -1061,8 +1069,9 @@ keeps phones viable under adoption; see [`doc/rolling-mode-and-da.md`](doc/rolli
 
 ## Private key storage
 
-Keys are post-quantum **ML-DSA-44 (FIPS 204)**; what is stored is the 32-byte seed. Your address is the
-50-char format-2 hash of the public key derived from it.
+Keys are post-quantum; what is stored is the 32-byte seed. A node's own key file is ML-DSA-44 (FIPS 204) unless it
+carries `alg` naming another offered scheme; the browser wallet makes new wallets with SLH-DSA-128f (FIPS 205). Your
+address is the 50-char format-2 hash of the public key derived from it, under its scheme.
 
 - Linux: `~/nado/private/keys.dat`
 - Windows: `C:\Users\<username>\nado\private`
@@ -1131,6 +1140,14 @@ Keys are post-quantum **ML-DSA-44 (FIPS 204)**; what is stored is the 32-byte se
 
 `protocol.py` and the `ops/` modules are the source of truth; where an older companion doc disagrees,
 the code wins.
+
+## History
+
+NADO was started by **hclivess** (<https://github.com/hclivess>); the repository,
+[github.com/hclivess/nado](https://github.com/hclivess/nado), begins on **2022-07-31** — the date of its first commit.
+Today's network is a relaunch of that project, restarted from a fresh genesis at each reroll with balances carried
+forward. The current network's name is the `chain_id` field of any node's `/status`; [doc/reroll.md](doc/reroll.md)
+records how each relaunch carried the chain forward.
 
 ## Related repositories
 

@@ -112,16 +112,20 @@ first-class goal: **the whole experience must be seamless.**
 - **Fair launch, no premine.** Genesis mints **zero** coins. There is no founder
   balance and no treasury seed; the chain bootstraps purely through the open
   mining lane.
-- **Post-quantum.** Signatures are ML-DSA-44 (FIPS 204 / Dilithium), not
-  elliptic-curve. The implementation is pure-Python with a vendored JS twin, so
-  there is no native dependency to compile and the same crypto "runs on
-  anything."
+- **Post-quantum.** Every signature is a NIST post-quantum standard, never
+  elliptic-curve: ML-DSA-44/65/87 (FIPS 204, lattice-based) or SLH-DSA-128s/128f
+  (FIPS 205, hash-based), chosen per account; new wallets make SLH-DSA-128f keys.
+  Every transaction type takes every scheme. Nodes verify natively (Rust) and the
+  browser signs with `@noble/post-quantum`, cross-validated byte for byte. The
+  execution layer's proofs are Stwo Circle STARKs — hash-based too.
 - **Lightweight and reproducible.** All consensus-hashed structures are integers
   and strings serialized as canonical JSON, so a browser client with BigInt-aware
   serialization reproduces every consensus byte. State is a single schemaless,
   memory-mapped key-value index (LMDB); block bodies are compact compressed blobs.
 
-NADO is a relaunch. There is no live legacy network to migrate; `protocol.py`
+NADO was started by **hclivess** (GitHub: <https://github.com/hclivess/nado>, first commit
+2022-07-31). The current network is a relaunch of that project; its name is the
+`chain_id` field of any node's `/status`. There is no live legacy network to migrate; `protocol.py`
 defines genesis behavior directly, with no fork-height activation gates.
 
 ---
@@ -594,15 +598,31 @@ prices the bytes + verification it adds). *(implemented — `ops/multisig_ops.py
 
 NADO's consensus crypto rests on three live pillars.
 
-### 5.1 Post-quantum signatures (ML-DSA-44)
+### 5.1 Post-quantum signatures (ML-DSA and SLH-DSA, every scheme for every transaction)
 
-Signatures are **ML-DSA-44 (FIPS 204 / Dilithium)**, via the pure-Python
-`dilithium-py` library (no native build). The module is still named
-signatures are handled in `signatures.py` — the algorithm is **not** Ed25519.
-Keys use a **32-byte seed** from which the 1312-byte public key and the ~2420-byte
-signatures are deterministically regenerated via `KeyGen_internal(seed)`. Signing
-uses ML-DSA **INTERNAL** mode with a fresh 32-byte hedge, chosen to match
-`@noble/post-quantum`'s default so a browser client and a node interoperate.
+Every account signs with one of the schemes in `protocol.SIG_SCHEMES_OFFERED`, all
+final NIST post-quantum standards: **ML-DSA-44, ML-DSA-65, ML-DSA-87** (FIPS 204,
+lattice-based) and **SLH-DSA-SHA2-128s, SLH-DSA-SHA2-128f** (FIPS 205, hash-based —
+they rest on nothing but a hash function and survive a break of lattice
+cryptography). The wallet makes a new wallet's Main account with **SLH-DSA-128f**;
+a wallet made before keeps the scheme it was made with. *(implemented)*
+
+**Every transaction type supports every scheme** (from `SIG_EVERYWHERE_HEIGHT`):
+transfers, multisig members and auth keys, registration, bonding, validator duties,
+the TPM ceremony and messaging keys. The single exception is `legacy_claim`
+(`SIG_ML44_ONLY_AFTER`), because a format-1 address is a slice of an ML-DSA-44 key
+and nothing else can prove it. A transaction names its scheme in `alg` (absent means
+ML-DSA-44) and `alg` rides in the txid, so the signature binds it; a key the chain
+stores for any scheme but ML-DSA-44 is `[alg, pubkey]`. The fee floor scales with
+the witness size (Appendix: Constants). Full table and rules: `doc/signature-schemes.md`.
+
+Signatures are handled in `signatures.py` — the algorithm is **not** Ed25519. Nodes
+verify natively: ML-DSA-44 through the RustCrypto `ml-dsa` crate
+(`nado_pq_native`), the other schemes through `native/pqsig`, each self-tested
+at load before it is trusted (a library that fails is never used). Keys use a
+**32-byte seed** from which the scheme's public key is deterministically regenerated.
+Signing uses **INTERNAL** mode (FIPS 204/205 `*_internal`, no context) with a fresh
+hedge, matching `@noble/post-quantum` so a browser client and a node interoperate.
 `verify()` returns `False` on any exception (fail-closed). *(implemented)*
 
 Crucially, consensus **only ever checks `verify(sig, pk, msg) == True`, never
@@ -733,7 +753,7 @@ is simultaneously:
 - a **wallet** — generate/import a post-quantum key, transfer, bond/unbond, QR +
   `#pay` deep links, history, key-file download, `localStorage` persistence;
 - a **miner** — it reproduces the node's canonical encoding and crypto exactly
-  (addresses, txids, ML-DSA-44 signatures) and obtains the **device attestation** for
+  (addresses, txids, ML-DSA and SLH-DSA signatures) and obtains the **device attestation** for
   registration from the platform authenticator; it registers and **auto-renews its presence
   lease** just before it lapses, and a relay assembles the crediting block. Because **one
   renewal buys a full lease** (36 h to 7 days by device class), the phone keeps earning while locked with **no heartbeats and no
@@ -745,7 +765,7 @@ is simultaneously:
   resolves to your own address (so others send to `alice` instead of a 49-char
   `ndo…`), transfer it, or free it; and the Send field accepts an alias directly.
 
-Crypto is **vendored** (`./vendor/nado-crypto.js`, blake2b + ML-DSA-44) so it works
+Crypto is **vendored** (`./vendor/nado-crypto.js`: blake2b, ML-DSA-44/65/87, SLH-DSA-128s/128f, ML-KEM-768) so it works
 offline, with a CDN fallback only if the local bundle is absent; an in-page
 self-test asserts byte-equality of the canonical encoding against live-repo vectors
 on boot. It also surfaces the **live OPEN and BONDED lane participant counts**
@@ -1292,8 +1312,12 @@ All values from `protocol.py` (and noted modules) at this revision. **Provisiona
 | `BASE_SUBSIDY` | `1e9` (0.1 NADO) | Flat base; `reward = BASE_SUBSIDY·m(r)`, so the max/block (no `REWARD_CAP`). |
 | `MIN_TX_FEE` | `1000` raw | Deterministic minimum fee floor (ordinary transfers and `bond`; `register`/recert, `unbond`, `withdraw` and the reserved consensus/exec txns — `slash`/`attest`/`commit`/`reveal`/`settle`/`bridge_withdraw`/`dividend_withdraw` — are fee-exempt). |
 | `TREASURY_ADDRESS` | `"treasury"` | Keyless reserved account; coins leave only by a passing bonded-quorum `treasury_vote`/`treasury_execute` (Section 4.3). |
-| ML-DSA-44 pubkey | `1312` bytes (from 32-byte seed) | Post-quantum public key (FIPS 204). |
-| ML-DSA-44 signature | `~2420` bytes | Post-quantum signature length. |
+| `SIG_SCHEMES_OFFERED` | `mldsa44, mldsa65, mldsa87, slhdsa128s, slhdsa128f` | Every scheme an account may sign with, for every transaction type (Section 5.1); new wallets use `slhdsa128f`. |
+| ML-DSA-44 key / signature | `1312` / `2420` bytes | FIPS 204, lattice; fee floor x1. Keys from a 32-byte seed. |
+| ML-DSA-65 key / signature | `1952` / `3309` bytes | FIPS 204, NIST category 3; fee floor x2. |
+| ML-DSA-87 key / signature | `2592` / `4627` bytes | FIPS 204, NIST category 5; fee floor x2. |
+| SLH-DSA-SHA2-128s key / signature | `32` / `7856` bytes | FIPS 205, hash-based; fee floor x3. |
+| SLH-DSA-SHA2-128f key / signature | `32` / `17088` bytes | FIPS 205, hash-based, fast signing; fee floor x7. The default for new wallets. |
 | Address format | format 2: 21-byte (42-hex) blake2b of the whole public key + 8-hex checksum (50 chars, no prefix) | Checksum = `blake2b_hash(body, size=4)`; multisig addresses carry `msig`. |
 | `RESERVED_RECIPIENTS` | `{bond, unbond, withdraw, register, slash, attest, commit, reveal, duty, alias, blob, settle, bridge, bridge_withdraw, dividend, dividend_withdraw, htlc, htlc_lock, htlc_claim, htlc_refund, treasury*, msgkey, xmsg}` | Keyless pseudo-recipients; valid as recipient/target only. **No `heartbeat`** (removed). `duty` is the merged FFG-attest + RANDAO-commit/reveal consensus tx (consensus-aggregation.md); the standalone `attest`/`commit`/`reveal` stay valid for historical replay but are no longer emitted. |
 | `ALIAS_REGISTRATION_FEE` | `10_000_000` (0.001 NADO) | Anti-squat fee to register an alias (name → owner address). |

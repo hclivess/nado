@@ -96,7 +96,7 @@ private.** Fund (transparently, via quorum, ROI-throttled):
 - **Founder/team physical presence** at reputable conferences — being in the room, talking to people, is exactly
   the participation whose *absence* hurt Bismuth.
 - **Sponsorship of credible events** (selective — reputable venues, not pay-to-play scam-adjacent ones).
-- **Engagement with PQ-crypto / interop communities** where NADO's ML-DSA-44 substance is real and checkable —
+- **Engagement with PQ-crypto / interop communities** where NADO's ML-DSA / SLH-DSA substance is real and checkable —
   the strongest possible counter to "scam," because it is a technical claim experts can verify.
 
 ## 4. Founder & team participation (the direct fix)

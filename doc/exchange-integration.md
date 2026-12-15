@@ -17,7 +17,7 @@ deposit detection, confirmation/finality rules, and withdrawal signing + broadca
 | Property | Value | Integration impact |
 |---|---|---|
 | Ledger model | **Account-based** (direct balances) | No UTXO tracking; balance = one lookup. ETH-style. |
-| Signatures | **ML-DSA-44** (post-quantum, FIPS 204) | secp256k1 HSMs/libs do **not** apply. Needs the NADO signer. |
+| Signatures | **Post-quantum**: ML-DSA-44/65/87 (FIPS 204) or SLH-DSA-128s/128f (FIPS 205), per account; ML-DSA-44 when `alg` is absent | secp256k1 HSMs/libs do **not** apply. Needs the NADO signer. Every tx type takes every scheme ([signature-schemes.md](signature-schemes.md)). |
 | Finality | Depth floor `finalized_height` (tip − 45, still reorgable) + un-crossable `hard_finality` (FFG checkpoint / backstop) | Credit deposits at `hard_finality` — no reorg guesswork. |
 | Address | 42 hex body + 8 hex checksum (50 chars, lowercase hex, no prefix) | Custom validation; not base58/bech32/EIP-55. |
 | Amount unit | integer **raw**, `1 NADO = 10_000_000_000 raw` (10 decimals) | Not 8 (BTC sats) / 18 (ETH wei). |
@@ -159,7 +159,7 @@ A transfer is a flat dict (field order is irrelevant — the txid uses a canonic
   "max_block":   17600,               // the last block this tx may land in (expiry)
   "chain_id":    "<from /status>",    // binds the tx to this network
   "data":        "",                  // "" for a plain transfer
-  "public_key":  "…",                 // ML-DSA-44 pubkey (hex); omittable after first on-chain use (pubkey-once)
+  "public_key":  "…",                 // pubkey (hex) of the scheme in "alg" (absent = ML-DSA-44); omittable after first on-chain use (pubkey-once)
   "txid":        "…",                 // blake2b of the canonical body, EXCLUDING public_key
   "signature":   "…"                  // ML-DSA sign(private_key, unhex(txid))
 }
@@ -171,7 +171,7 @@ A transfer is a flat dict (field order is irrelevant — the txid uses a canonic
 2. `txid = blake2b(canonical_sorted_json(body without "public_key"))` — `public_key` is a recoverable witness,
    not identity, so it is excluded from the hash (this is what lets a later tx omit the 1.3 KB key and still
    hash the same). See `ops/transaction_ops.create_txid`.
-3. `signature = ML-DSA-44_sign(private_key, unhex(txid))`.
+3. `signature = sign(private_key, unhex(txid))` in the account's scheme (ML-DSA-44 when the body carries no `alg`).
 4. The node re-derives the txid and verifies the signature identically; any encoding divergence forks the txid,
    so match the canonical encoding exactly (the browser light-miner and CLI both do).
 
@@ -211,7 +211,7 @@ To make CEX integration turnkey, the following are worth adding to the node (tra
    block_number`, and whether `block_number ≤ hard_finality`, so integrators don't cross-reference the block
    store themselves.
 2. **A push feed for new finalized blocks** (websocket or long-poll) so deposit detection isn't heavy polling.
-3. **A standalone signing SDK/CLI** (offline ML-DSA-44 signer + txid/canonical-encoding + address-checksum
+3. **A standalone signing SDK/CLI** (offline ML-DSA/SLH-DSA signer + txid/canonical-encoding + address-checksum
    helpers) in a couple of languages — this is the single biggest blocker to third-party integration, since no
    existing secp256k1 tooling applies. `scripts/nado_cli.py` already builds and signs txs against the exact
    `ops.transaction_ops.construct_*` helpers and is the reference implementation.
@@ -230,7 +230,7 @@ RPC-shape compatibility.
 ## Minimal integration checklist
 
 - [ ] Run a local NADO node; poll `GET /status` for `hard_finality` / `chain_id`.
-- [ ] Generate ML-DSA-44 keypairs; derive + checksum 50-char addresses; validate all external addresses.
+- [ ] Generate keypairs in an offered scheme (ML-DSA-44 is the smallest; SLH-DSA-128f is hash-based); derive + checksum 50-char addresses; validate all external addresses.
 - [ ] Deposits: scan `GET /get_transactions_of_account`; **credit at `block_number ≤ hard_finality`**.
 - [ ] Withdrawals: build → `create_txid` (canonical, pubkey-excluded) → ML-DSA sign → `POST /submit_transaction`;
       handle `max_block` expiry + `429` backoff.

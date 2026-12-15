@@ -21,7 +21,7 @@ Any host that serves the exec node answers the same paths: `https://get.nadochai
 
 ## 1. Security model — why "free" and "authenticated" are not in tension
 
-* **Authentication is the signature.** A trade is an ordinary NADO transaction: ML-DSA-44 over `create_txid(body)`
+* **Authentication is the signature.** A trade is an ordinary NADO transaction: a post-quantum signature (any offered ML-DSA or SLH-DSA scheme) over `create_txid(body)`
   (`static/nadotx.js`, byte-identical to the node). Every node verifies the txid, that the public key derives the
   sender address, and the signature, before anything is applied. Forging a trade means forging the signature.
 * **No API keys, sessions or accounts.** There is nothing a server could leak that lets someone trade as you.
@@ -93,7 +93,7 @@ Every write is `POST /submit_transaction` with a signed transaction. A contract 
   "data": { "op": "call", "contract": "<cid from /exec/dexapi>", "method": "obuy", "args": [pool, order, units, minOut],
             "value": <raw escrowed from your exchange balance>, "asset": "<asset id when the value is a token>" },
   "timestamp": …, "nonce": "<random>", "max_block": <tip + 40>, "chain_id": "<from /status>",
-  "public_key": "<hex>", "txid": "<blake2b of the canonical body minus public_key, txid, signature>", "signature": "<ML-DSA-44 over txid>" }
+  "public_key": "<hex>", "txid": "<blake2b of the canonical body minus public_key, txid, signature>", "signature": "<over txid, in the scheme alg names (absent = ML-DSA-44)>" }
 ```
 
 The SDK builds all of this. Contract ids come from `/exec/dexapi` (`contracts`), so a redeploy cannot leave a bot

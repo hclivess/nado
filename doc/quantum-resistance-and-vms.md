@@ -1,8 +1,9 @@
 # Quantum resistance lives in the proof system, not the VM
 
-**Status: reference note.** Clears up a category confusion that matters for NADO's
-execution-layer decision (`doc/execution-layer.md`): *"Is RISC-V quantum resistant?"* The
-honest answer is that the question doesn't type-check — and understanding *why* is what
+**Status: reference note.** In short: NADO's signatures are post-quantum (ML-DSA, FIPS 204, and SLH-DSA,
+FIPS 205 — new wallets use hash-based SLH-DSA-128f), and its proof system is Stwo, a hash-based Circle STARK (§4).
+This note clears up a category confusion that mattered for NADO's execution-layer decision
+(`doc/execution-layer.md`): *"Is RISC-V quantum resistant?"* The honest answer is that the question doesn't type-check — and understanding *why* is what
 disqualifies a whole class of otherwise-attractive VMs for NADO.
 
 ---
@@ -62,14 +63,20 @@ with a quantum-breakable signature, which is incoherent. They qualify only in ST
 
 NADO's stack must be PQ end-to-end, or it isn't PQ at all:
 
-- **L1 signatures — already PQ.** User authentication is ML-DSA-44 (FIPS 204). Good.
+- **L1 signatures — PQ, in every scheme an account can choose.** Every transaction type signs with any
+  of `protocol.SIG_SCHEMES_OFFERED`: ML-DSA-44/65/87 (FIPS 204, lattice-based) and SLH-DSA-128s/128f (FIPS 205,
+  hash-based). New wallets make SLH-DSA-128f keys, which rest on nothing but a hash function. See
+  [signature-schemes.md](signature-schemes.md).
 - **The VM — irrelevant.** RISC-V or any ISA is quantum-neutral; pick it on toolchain /
   proving-friendliness grounds, not quantum grounds.
-- **The Phase-2 execution-layer proof verifier — MUST be chosen PQ-sound.** A hash-based
-  STARK/FRI (or a matured lattice proof), with **no pairing-SNARK wrapper**. Anything
-  pairing-based here would be the one quantum-breakable link in an otherwise PQ chain.
+- **The execution-layer proof system — chosen, and PQ-sound: Stwo.** A Circle STARK over the M31 field with
+  BLAKE2s commitments: hash-based end to end, with **no pairing-SNARK wrapper**. It proves the live shielded pool
+  (`native/stwo_js`), and the execution layer's state root is a BLAKE2s tree (`execnode/exec_root_b2.py`) built for it.
+  Stwo proofs of settlement spans (`execnode/settle_b2.py`) are built and checked off-chain against live spans; L1
+  verifies them from `STWO_SETTLE_HEIGHT`, which the operator sets once that shadow run is clean (until then a span
+  settles by the validator quorum). Details: [stwo-migration.md](stwo-migration.md).
 
-### The central tension (the thing the research is hunting)
+### The central tension, and how it was resolved
 
 The PQ-sound proof systems (hash-based STARKs/FRI) tend to have **larger / heavier
 verifiers** than the pairing-SNARKs everyone reaches for to get tiny on-chain proofs. But
@@ -80,18 +87,14 @@ hardware**. So NADO needs a proof that is simultaneously:
 2. **phone-cheap to verify** (the axis the rest of the field under-weights because their
    verifiers run on servers).
 
-That pair of constraints — PQ-mandatory **and** verifier-must-run-on-a-phone — is exactly
-the gap an existing product may not fill, and is why the execution-layer proving choice is
-treated as an open research question (next-gen PQ fields like Circle STARKs / Binius, or
-lattice proofs) rather than a settled pick.
-
-**Update (2026-10):** the pick has since been made — Stwo, a Circle STARK over M31 with BLAKE2s commitments. It
-proves the live shielded pool (`native/stwo_js`) and is the generation-29 settlement backend
+NADO chose Stwo for this (2026-10): it is hash-based, so it is PQ-sound, and its verifier is
+fast. Before that pick, this pair of constraints — PQ-mandatory **and** verifier-must-run-on-a-phone
+— was the gap no existing product clearly filled, and the candidates were next-gen PQ fields
+(Circle STARKs, Binius) and lattice proofs. The shielded pool has run on Stwo since generation 28
 ([stwo-migration.md](stwo-migration.md)).
 
 ---
 
 > Cross-references: `doc/execution-layer.md` §5.4 (PQ alignment of the execution layer),
-> `protocol.py` (ML-DSA-44 L1 signatures), `doc/determinism-and-chain-id.md` (the L1 PQ
-> signature scheme). The frontier survey of PQ-sound, phone-cheap proving systems is an
-> in-flight research item.
+> `protocol.py` (`SIG_SCHEMES_OFFERED`, the L1 signature schemes), `doc/signature-schemes.md`
+> (every scheme and its sizes), `doc/stwo-migration.md` (the Stwo proof system and its rollout).

@@ -1,7 +1,7 @@
 # NADO messaging — off-chain, end-to-end-encrypted, free
 
 **Status:** LIVE — implemented and running (message pool + gossip: `ops/message_pool.py`, node endpoints;
-E2E crypto: ML-KEM-768 encapsulation + blake2b-CTR AEAD + ML-DSA-44 signatures + hashcash PoW; wallet UI with
+E2E crypto: ML-KEM-768 encapsulation + blake2b-CTR AEAD + post-quantum signatures in the account's scheme (ML-DSA or SLH-DSA) + hashcash PoW; wallet UI with
 local history; tests: `tests/test_message_pool*.py`, `tests/test_msgkey.py`). This document is the design it
 was built from; sections read as design language but describe the shipped system.
 
@@ -31,7 +31,7 @@ right model for chat (store-and-forward), not for value.
 
 ## 2. Identity & keys — the one subtlety
 
-A NADO address is an **ML-DSA-44 signing** key. ML-DSA **cannot encrypt** — it only signs. So to encrypt
+A NADO address is a **post-quantum signing** key (ML-DSA or SLH-DSA). A signature scheme **cannot encrypt** — it only signs. So to encrypt
 *to* an address we need separate **post-quantum KEM** keys. Every KEM key is **ML-KEM-768** (FIPS 203 /
 Kyber) and every long-term key is **derived deterministically from the wallet seed** (same HD trick as
 accounts), so the one recovery phrase restores your whole messaging identity — no extra backup.

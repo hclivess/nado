@@ -29,8 +29,8 @@ cross-validates with the browser light-miner), but slow. So verification is now 
 
 | backend | verify | sign+keygen | when |
 |---|---|---|---|
-| `dilithium-py` (pure-Python, default) | ~15.6 ms | ~65 ms | phones, browsers, any host with no toolchain |
-| **native Rust (`native/mldsa44`)** | **~0.28 ms** (**~55×**) | ~1.1 ms (~59×) | validators / full nodes that build it |
+| `dilithium-py` (pure-Python) | ~15.6 ms | ~65 ms | builds and the Python-vs-Rust conformance tests only (`NADO_ALLOW_PYTHON_KERNELS`); since betanet-14 a node refuses to start without the native backend |
+| **native Rust (`native/mldsa44`)** | **~0.28 ms** (**~55×**) | ~1.1 ms (~59×) | every node (production) |
 
 The Rust crate is a thin `cdylib` over the audited RustCrypto [`ml-dsa`](https://crates.io/crates/ml-dsa)
 implementation, exposing exactly the three **FIPS 204 *internal*-mode** primitives the seam expects

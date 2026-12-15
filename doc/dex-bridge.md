@@ -78,7 +78,7 @@ The design is thin because NADO already ships the hard parts.
 - **Deterministic finality + the inclusion delay** ([`../protocol.py`](../protocol.py) `TX_INCLUSION_DELAY`,
   and the block-timing note) — a tx is only block-eligible once it has propagated to every producer, so all
   nodes hold the same mempool and there is no ordering ambiguity a matcher could exploit (§9, front-running).
-- **Post-quantum signatures** (ML-DSA-44) — every NADO-side action is PQ-signed; the foreign leg uses that
+- **Post-quantum signatures** (ML-DSA or SLH-DSA, the account's chosen scheme) — every NADO-side action is PQ-signed; the foreign leg uses that
   chain's own signature scheme.
 
 ---
