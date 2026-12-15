@@ -241,6 +241,28 @@ Because the contract can **only** pay escrow back to its funder (cancel/expire) 
 counterparty against the preimage the maker themselves committed to, there is no method and no caller that
 can divert a swap. That is the whole point.
 
+### 4.3.1 Taking an order in parts — a fresh secret per part (#236)
+
+One hashlock cannot be split: claiming any part reveals the secret, and then anyone can claim the rest. But the maker
+already acts after every fill (an ASK maker locks the NADO leg, a BID maker the foreign one), so a part's secret does not
+have to exist when the order is posted:
+
+- **`fill_part(o, c, amt, tadr, fref, wamt)`** takes `amt` raw NADO of an open order into a **child order `c`** (a fresh
+  id the taker picks), `filled` at once with that taker. The rest stays on the book as `namt − taken` (slot 38). A part
+  is at least `PART_MIN` (0.1 NADO), and so is whatever it leaves. Every check `fill()` makes on the order is made here,
+  and the taker bond is `fill()`'s rule on the part's own amount. The maker's collateral and the bounty go with the part
+  pro rata to what is left (`held·amt / remaining`), so the last part takes exactly the rest and rounding strands nothing.
+- **`arm(c, hsha, p0..p7)`** — the maker gives the part **its own** hashlock (a fresh secret), once, before either leg is
+  locked. `bind` and `settle` refuse an unarmed part, so revealing its secret opens that part and nothing else.
+- **The price is the pages' to hold.** The part's foreign amount (`wamt`) is a digest to the VM, so the contract cannot
+  check it against the order's price. The taker's page states it at the order's price, rounded in the maker's favour (an
+  ASK's taker pays it: up; a BID's maker pays it: down), in BigInt. The maker's page (and `scripts/otc_mm.py`) arms a part
+  only when it holds the price; one that does not is never armed, and `release()` after `FILL_WINDOW` closes it and
+  gives its NADO, collateral and bounty back to the order (or to the maker, if the order has closed).
+- After it is armed, a part is a full order: `bind`, `settle`, `release`, `expire` and `boost` treat it exactly as a
+  whole fill. `fill()` (whole) needs an untouched order (`taken == 0`), so the order's own hashlock is only ever used by
+  one whole fill.
+
 ### 4.4 Reroll survivability & venue
 
 Every escrowed raw is **attributable on-chain**: orders are enumerable and each carries its funder and live

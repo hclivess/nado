@@ -69,9 +69,13 @@ def root():
     return get(EX + "/exec/root?ns=default&provisional=1")
 
 
+def contract():
+    return get(EX + f"/exec/contract?ns=default&cid={OTC}&provisional=1").get("storage", {})
+
+
 def order(o):
-    s = get(EX + f"/exec/contract?ns=default&cid={OTC}&provisional=1").get("storage", {})
-    return {k: (s.get(k) or {}).get(str(o)) for k in ("st", "namt", "hid", "taker", "tadr", "expn", "expf", "hsha")}
+    s = contract()
+    return {k: (s.get(k) or {}).get(str(o)) for k in ("st", "namt", "hid", "taker", "tadr", "expn", "expf", "hsha", "hvm")}
 
 
 def blob(kd, payload, label):
@@ -139,10 +143,11 @@ def balance(addr):
 
 def book(addr):
     """The wallet's orders on the book as the contract holds them: [(oid, st, namt raw)]."""
-    s = get(EX + f"/exec/contract?ns=default&cid={OTC}&provisional=1").get("storage", {})
+    s = contract()
     m = lambda k: dict(s[k]) if isinstance(s.get(k), list) else (s.get(k) or {})
-    mk, st, maker, namt = m("mk"), m("st"), m("maker"), m("namt")
-    return [(int(o), int(st.get(o) or 0), int(namt.get(o) or 0)) for o in mk if maker.get(o) == addr]
+    mk, st, maker, namt, taken = m("mk"), m("st"), m("maker"), m("namt"), m("taken")
+    # what is still OURS to lock: an ask taken in parts (#236) owes only its remainder here — each part is its own row
+    return [(int(o), int(st.get(o) or 0), int(namt.get(o) or 0) - int(taken.get(o) or 0)) for o in mk if maker.get(o) == addr]
 
 
 def refill(kd):
@@ -251,6 +256,46 @@ def due(rec, key, every=300):
     return True
 
 
+def parts(kd, now=None):
+    """AN ASK TAKEN IN PARTS (#236): a part is a child order with its own id, taken FILLED with no hashlock, and nothing
+    can be locked against it until its maker gives it a secret of its own (arm). Each part of one of our asks that pays
+    at least the ask's own price gets a record — its fresh secret on disk BEFORE anything is sent, as post_one does —
+    and step() then arms it and runs it like any order. A part under the price is never armed: once its taker's window
+    has passed it is released, and its NADO goes back to the ask. Returns the new records."""
+    now = int(time.time()) if now is None else now
+    s = contract()
+    m = lambda k: dict(s[k]) if isinstance(s.get(k), list) else (s.get(k) or {})
+    ours = {str(r["oid"]): r for r in mine() if not r.get("part_of")}
+    have = {os.path.basename(p)[13:-5] for p in glob.glob(os.path.join(PRIV, "otc_position_*.json"))}
+    cur = int(root()["cursor"]); out = []
+    for k, p in m("parent").items():
+        par = ours.get(str(p))
+        if not par or int(m("st").get(k) or 0) != 2 or int(m("hvm").get(k) or 0) or k in have:
+            continue
+        namt, wamt = int(m("namt").get(k) or 0), m("wamt").get(k) or "0"
+        try:
+            # exact, in the maker's favour: the part's ETH per NADO is at least the ask's (wamt/namt >= foreign/nado)
+            fair = _D(wamt) * _D(par["nado"]) * RAW >= _D(par["foreign"]) * namt
+        except Exception:
+            fair = False
+        if not fair:
+            if cur >= int(m("fillh").get(k) or cur) + O.FILL_WINDOW + 1 and due(par, f"release_{k}"):
+                blob(kd, {"op": "call", "contract": OTC, "method": "release", "args": [int(k)]}, "release")
+                log(f"#{p} part #{k} ({namt / RAW} NADO for {wamt} ETH) is under the price — released back to the ask")
+            else:
+                once(par, f"unfair_{k}", f"#{p} part #{k} ({namt / RAW} NADO for {wamt} ETH) is under the price — not armed")
+            continue
+        sec = os.urandom(32).hex()
+        rec = {"oid": int(k), "part_of": int(p), "kind": "ask", "hashlock": hashlib.sha256(bytes.fromhex(sec)).hexdigest(),
+               "secret": sec, "net": par.get("net", "eth"), "nado": format(_D(namt) / RAW, "f"), "foreign": wamt,
+               "addr": par["addr"], "expn": int(m("expn").get(k) or par["expn"]), "expf": int(m("expf").get(k) or par["expf"]),
+               "maker": par["maker"], "posted": now, "posted_cur": cur, "mm": "otc_mm.py"}
+        save(rec, new=True)                                   # the secret is on disk BEFORE the part is armed
+        log(f"#{p} part #{k} taken: {rec['nado']} NADO for {wamt} ETH")
+        out.append(rec)
+    return out
+
+
 def step(kd, rec, now=None):
     """One pass over one of our orders. EVERY PATH ENDS WITH THE MONEY WHERE IT BELONGS (e2e 2026-11-04):
       open, then expired          -> expire the order (it leaves the book) -> done
@@ -293,6 +338,11 @@ def step(kd, rec, now=None):
             log(f"#{o} expired — expire sent")
         return
     if st == 1:
+        return
+    if rec.get("part_of") and not int(od.get("hvm") or 0):    # a part: its own secret goes on chain before any lock
+        if due(rec, "arm_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "arm", "args": [o, rec["hashlock"], *O.vm_hashlock_parts(rec["secret"])]}, "arm")
+            log(f"#{o} (a part of #{rec['part_of']}) arm sent")
         return
     taker = od["taker"]; refundee = (od["tadr"] or "").split("|")[-1]
     if not rec.get("l1_lock"):
@@ -352,6 +402,10 @@ def watch(kd):
     log("watching", [r["oid"] for r in mine()])
     last = 0.0
     while True:
+        try:
+            parts(kd)
+        except Exception as e:
+            log(f"parts error: {e}")
         for rec in mine():
             try:
                 step(kd, rec)

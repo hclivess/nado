@@ -53,7 +53,8 @@ Storage (order id `o` = a frontend random int < 2^32; all slot-keyed => enumerab
   opaque)  13 st(1 open 2 filled 3 settled 4 refunded 5 cancelled)  14 taker(digest)  15 tadr(taker's
   foreign addr digest)  16 fref(foreign HTLC txid/outpoint digest)  18 LIST  20..24 s0..s4(revealed limbs)
   25 gast/26 wast/27 want(SWAP_INTRA: give-asset, want-asset — 0 = native — and want amount)
-  28 bnty(§8 bounty) 29 prem/30 pheld(§9.1 maker collateral: promised / held).
+  28 bnty(§8 bounty) 29 prem/30 pheld(§9.1 maker collateral: promised / held)  37 parent(a part: the order it was
+  taken from)  38 taken(an order: the NADO already taken from it in parts).
 Methods (fill of a BID carries VALUE = the taker bond, 1% of namt / min 0.01 NADO; back at bind, to the
 maker at release/expire-unbound): post(o,kind,namt,wch,wamt,wadr,hsha,p0..p7,expn,expf) — the
   VM hashlock rides as eight 32-bit pieces because a JS JSON number only holds 2^53 exactly. NO VALUE —
@@ -65,8 +66,24 @@ maker at release/expire-unbound): post(o,kind,namt,wch,wamt,wadr,hsha,p0..p7,exp
   completion/cancel returns it, and walking (expire after a fill) forfeits it to the taker ·
   post_intra(o,ga,gv,wa,wv,expn)[VALUE=gv of ga] / fill_intra(o)[VALUE=wv of wa] — SWAP_INTRA (§7): both
   sides on the exec layer, both legs in one atomic call, no hashlock, open→settled directly.
-Amounts are RAW NADO throughout: no products, no pro-rata — only EQ/escrow moves — and the `namt > 0` range
-gate bounds every amount below the 2^62 LT window at the door.
+Amounts are RAW NADO throughout, and the `namt > 0` range gate bounds every amount below the 2^62 LT window at the
+door. The one product is the pro-rata split of a part (below), a muldiv over the whole 256-bit word.
+
+PARTIAL FILLS — A FRESH SECRET PER PART (#236; the operator, 2026-12-14: "why can people choose the amount they like
+to buy/sell and get a partial match like on a normal exchange?"). One hashlock cannot be split: claiming any part
+reveals s, and then anyone can claim the rest. But the maker already acts after every fill (an ASK maker locks the
+NADO leg, a BID maker the foreign one), so the secret does not have to exist at post time:
+  fill_part(o, c, amt, tadr, fref, wamt) takes `amt` of the order's NADO into a CHILD order `c` (a fresh id the
+    taker picks), FILLED at once with that taker; the rest stays on the book as `namt - taken`. A part is at least
+    PART_MIN, and so is whatever it leaves. The child carries the taker's stated foreign amount (`wamt`, a digest:
+    the contract cannot compute a price), and the maker's page checks it against the order's price before arming —
+    a wrong one is never armed, and release() returns it to the order after FILL_WINDOW.
+  arm(c, hsha, p0..p7) — the maker gives the child ITS OWN hashlock (a fresh secret), before either leg is locked.
+    bind() and settle() refuse an unarmed child, so revealing that secret opens only that part.
+  The maker's collateral and the bounty go with a part pro rata to what is left (`held * amt // remaining`), so the
+  last part takes exactly what is left and nothing is stranded by rounding. A taken part is a full order from then
+  on: bind, settle, release, expire and boost treat it exactly as they treat a whole fill. fill() (whole) needs an
+  untouched order, so the parent's own hashlock is only ever used by a whole fill.
 """
 from execnode import zkpy
 from execnode.games import _lib
@@ -85,6 +102,9 @@ TAKER_BOND_BPS = 100               # 1% of the NADO amount …
 TAKER_BOND_MIN = 10 ** 8           # … and never less than 0.01 NADO: a fill must cost something a griefer feels
 BNTY = 28                          # attached NADO bounty (§8) — first correct actor (settle/fill_intra/expire) wins it
 PREM, PHELD = 29, 30               # §9.1 free-option premium: required (maker-set) / escrowed by the taker at fill
+PARENT = 37                        # a part (child order): the order it was taken from — 0 on every order posted whole
+TAKEN = 38                         # an order: the NADO taken from it in parts so far (namt - taken is still on the book)
+PART_MIN = 10 ** 9                 # 0.1 NADO: the smallest part, and the smallest remainder a part may leave behind
 ASK, BID, INTRA = 1, 2, 3
 OPEN, FILLED, SETTLED, REFUNDED, CANCELLED = 1, 2, 3, 4, 5
 ID_MAX = 1 << 32
@@ -287,6 +307,9 @@ def build():
         # the NADO leg is locked AFTER the fill with expiry expn, so there must still be room for a lock
         m.require(m.cursor() + HTLC_MIN_TIMELOCK < m.slot(EXPN, o).get() + 1)
         m.require(m.slot(MAKER, o).get() != m.caller())         # self-fill would farm third-party bounties
+        # WHOLE fills only take an untouched order: a partly taken one is filled in parts (fill_part), each under its own
+        # secret — a whole fill of the rest would use the post's hashlock, and that is fine only while it is used ONCE
+        m.require(m.slot(TAKEN, o).get() == 0)
         # §6.3 again at FILL, in the same kind-dependent direction as post: the NADO window shrinks in
         # real time while the foreign deadline stays put, so an ASK that was safe to post can become
         # unsafe to fill (the taker is the one who loses). A BID's inequality only gets looser with time,
@@ -326,6 +349,107 @@ def build():
         m.slot(FILLH, o).set(m.cursor())
         m.slot(ST, o).set(m.const(FILLED))
         m.ret(o)
+
+    # fill_part(o, c, amt, tadr, fref, wamt) [VALUE = the taker bond for a BID part] — takes `amt` of an open order into a
+    # fresh CHILD order `c` (PARTIAL FILLS above). Every check fill() makes on the order is made here, on the order, and
+    # the bond rule is fill()'s, applied to the part's own amount.
+    with c.method("fill_part") as m:
+        o = m.arg(0)
+        m.require(o > 0)
+        m.require(o < ID_MAX)
+        m.require(m.slot(MK, o).get() == 1)
+        m.require(m.slot(ST, o).get() == OPEN)
+        m.require((m.slot(KIND, o).get() - ASK) * (m.slot(KIND, o).get() - BID) == 0)
+        m.require(m.slot(PARENT, o).get() == 0)                 # a part is never split again (it is never OPEN anyway)
+        m.require(m.cursor() < m.slot(EXPN, o).get())
+        m.require(m.cursor() + HTLC_MIN_TIMELOCK < m.slot(EXPN, o).get() + 1)
+        m.require(m.slot(MAKER, o).get() != m.caller())
+        m.jnz(m.slot(KIND, o).get() == BID, "bid")              # §6.3 at the fill, as fill() states it
+        m.require(m.slot(EXPF, o).get() + FOREIGN_MARGIN_S
+                  < m.time() + (m.slot(EXPN, o).get() - m.cursor()) * BLOCK_SECS)
+        m.jmp("ordered")
+        m.label("bid")
+        m.require(m.time() + (m.slot(EXPN, o).get() - m.cursor()) * BLOCK_SECS + FOREIGN_MARGIN_S
+                  < m.slot(EXPF, o).get())
+        m.label("ordered")
+        m.require(m.in_asset() == 0)
+        k = m.arg(1)                                            # the part's id: fresh, like a posted order's
+        m.require(k > 0)
+        m.require(k < ID_MAX)
+        m.require(m.slot(MK, k).get() == 0)
+        m.require(m.arg(3) != 0)                                # taker's foreign receiving address
+        m.require(m.arg(4) != 0)                                # foreign HTLC txid/outpoint
+        m.require(m.arg(5) != 0)                                # the part's foreign amount (checked by the maker's page)
+        amt = m.set(m.arg(2), "amt")
+        rem = m.set(m.slot(NAMT, o).get() - m.slot(TAKEN, o).get(), "rem")
+        m.require(m.const(PART_MIN) < amt + 1)                  # a part is at least PART_MIN …
+        m.require(amt < rem + 1)                                # … and at most what is left …
+        m.jnz(amt == rem, "sized")                              # … and takes it all, or leaves at least PART_MIN
+        m.require(m.const(PART_MIN) < rem - amt + 1)
+        m.label("sized")
+        m.jnz(m.slot(KIND, o).get() == BID, "bid_bond")         # THE TAKER BOND, fill()'s rule on the part's amount
+        m.require(m.value() == 0)
+        m.jmp("bonded")
+        m.label("bid_bond")
+        m.require(amt < m.value() * 100 + 1)
+        m.require(m.const(TAKER_BOND_MIN) < m.value() + 1)
+        m.jnz(m.value() == TAKER_BOND_MIN, "bonded")
+        m.require(m.value() * 10 < amt + 1)
+        m.label("bonded")
+        m.slot(TB, k).set(m.value())
+        # the collateral and the bounty go with the part, pro rata to what is LEFT — so the part that takes the rest
+        # takes all of it, and rounding strands nothing on the order
+        m.slot(PHELD, k).set(m.muldiv(m.slot(PHELD, o).get(), amt, rem))
+        m.slot(PREM, k).set(m.slot(PHELD, k).get())
+        m.slot(PHELD, o).set(m.slot(PHELD, o).get() - m.slot(PHELD, k).get())
+        m.slot(BNTY, k).set(m.muldiv(m.slot(BNTY, o).get(), amt, rem))
+        m.slot(BNTY, o).set(m.slot(BNTY, o).get() - m.slot(BNTY, k).get())
+        m.slot(TAKEN, o).set(m.slot(TAKEN, o).get() + amt)
+        m.slot(KIND, k).set(m.slot(KIND, o).get())
+        m.slot(MAKER, k).set(m.slot(MAKER, o).get())
+        m.slot(NAMT, k).set(amt)
+        m.slot(WCH, k).set(m.slot(WCH, o).get())
+        m.slot(WAMT, k).set(m.arg(5))
+        m.slot(WADR, k).set(m.slot(WADR, o).get())
+        m.slot(EXPN, k).set(m.slot(EXPN, o).get())
+        m.slot(EXPF, k).set(m.slot(EXPF, o).get())
+        m.slot(PARENT, k).set(o)
+        m.slot(TAKER, k).set(m.caller())
+        m.slot(TADR, k).set(m.arg(3))
+        m.slot(FREF, k).set(m.arg(4))
+        m.slot(FILLH, k).set(m.cursor())
+        m.slot(ST, k).set(m.const(FILLED))                      # HSHA/HVM stay 0 until the maker arms it
+        m.slot(MK, k).set(m.const(1))
+        m.slot(LIST, m.slot(0, m.const(0)).get()).set(k)        # enumerable like any order (the carry, the views)
+        m.slot(0, m.const(0)).set(m.slot(0, m.const(0)).get() + 1)
+        m.ret(k)
+
+    # arm(c, hsha, p0..p7) — the maker gives a part its OWN hashlock, once, before any leg of it is locked: the SHA-256
+    # image for the HTLCs and the 256-bit VM image (eight 32-bit pieces, as post takes them) for settle.
+    with c.method("arm") as m:
+        k = m.arg(0)
+        m.require(k > 0)
+        m.require(k < ID_MAX)
+        m.require(m.slot(MK, k).get() == 1)
+        m.require(m.slot(ST, k).get() == FILLED)
+        m.require(m.slot(PARENT, k).get() != 0)                 # only a part: a posted order's hashlock is set at post
+        m.require(m.slot(MAKER, k).get() == m.caller())
+        m.require(m.slot(HVM, k).get() == 0)                    # once — it is what the counterparty verifies
+        m.require(m.slot(HID, k).get() == 0)
+        m.require(m.cursor() < m.slot(EXPN, k).get())
+        m.require(m.in_asset() == 0)
+        m.require(m.value() == 0)
+        m.require(m.arg(1) != 0)
+        for i in range(2, 10):
+            m.require(m.arg(i) < m.const(1 << 32))
+        hl = m.arg(2)
+        for i in range(3, 10):
+            hl = hl * (1 << 32) + m.arg(i)
+        hv = m.set(hl, "hv")
+        m.require(hv != 0)
+        m.slot(HSHA, k).set(m.arg(1))
+        m.slot(HVM, k).set(hv)
+        m.ret(k)
 
     # set_premium(o) [VALUE = the maker's collateral] — maker only, while open. A self-escrowed deposit that
     # comes back on every terminal state (settle, cancel, expire). It is a SIGNAL of commitment, nothing
@@ -380,6 +504,7 @@ def build():
         m.require(m.value() == 0)
         m.require(m.arg(1) != 0)
         m.require(m.slot(HID, o).get() == 0)                    # recorded once — it is what the taker verifies
+        m.require(m.slot(HVM, o).get() != 0)                    # a part is bound only once armed (its own secret)
         m.slot(HID, o).set(m.arg(1))
         # The bond used to be returned HERE. That made bind(o, any-non-zero) a free exit: the taker locked the
         # maker's foreign funds for two fees, took the bond back at once, and `release` (which requires
@@ -399,6 +524,7 @@ def build():
         m.require(m.slot(MK, o).get() == 1)
         m.require(m.slot(ST, o).get() == FILLED)
         m.require(m.cursor() < m.slot(EXPN, o).get())           # claim and refund can never overlap
+        m.require(m.slot(HVM, o).get() != 0)                    # an unarmed part has no secret to prove
         m.require(m.arg(1) < m.const(1 << LIMB_BITS))
         m.require(m.arg(2) < m.const(1 << LIMB_BITS))
         m.require(m.arg(3) < m.const(1 << LIMB_BITS))
@@ -516,11 +642,32 @@ def build():
         m.pay(m.slot(MAKER, o).get(), m.slot(TB, o).get())
         m.label("tbdone")
         m.slot(TB, o).set(m.const(0))
+        m.jnz(m.slot(PARENT, o).get() != 0, "part")
         m.slot(TAKER, o).set(m.const(0))
         m.slot(TADR, o).set(m.const(0))
         m.slot(FREF, o).set(m.const(0))
         m.slot(FILLH, o).set(m.const(0))
         m.slot(ST, o).set(m.const(OPEN))
+        m.jmp("out")
+        # A PART is not reopened on its own (its foreign amount was the walker's to state): it closes, and its NADO, its
+        # collateral and its bounty go back to the order it came from while that is still open — else to the maker,
+        # as cancel() would have paid them.
+        m.label("part")
+        m.slot(ST, o).set(m.const(CANCELLED))
+        p = m.set(m.slot(PARENT, o).get(), "p")
+        b = m.set(m.slot(BNTY, o).get(), "b")
+        h = m.set(m.slot(PHELD, o).get(), "h")
+        m.slot(BNTY, o).set(m.const(0))
+        m.slot(PHELD, o).set(m.const(0))
+        m.jnz(m.slot(ST, p).get() != OPEN, "closed")
+        m.slot(TAKEN, p).set(m.slot(TAKEN, p).get() - m.slot(NAMT, o).get())
+        m.slot(BNTY, p).set(m.slot(BNTY, p).get() + b)
+        m.slot(PHELD, p).set(m.slot(PHELD, p).get() + h)
+        m.jmp("out")
+        m.label("closed")
+        m.jnz(b + h == 0, "out")
+        m.pay(m.slot(MAKER, o).get(), b + h)
+        m.label("out")
         m.ret(o)
 
     with c.method("expire") as m:
@@ -576,6 +723,8 @@ ABI = {
                         "expiryN", "expiryF"], "value": True},
     "cancel": {"args": ["orderId"]},
     "fill":   {"args": ["orderId", "takerAddr", "foreignRef"], "value": True},
+    "fill_part": {"args": ["orderId", "partId", "nadoAmt", "takerAddr", "foreignRef", "wantAmt"], "value": True},
+    "arm":    {"args": ["partId", "shaHashlock", "vm0", "vm1", "vm2", "vm3", "vm4", "vm5", "vm6", "vm7"]},
     "settle": {"args": ["orderId", "l0", "l1", "l2", "l3", "l4"]},
     "bind":   {"args": ["orderId", "l1HtlcId"]},
     "expire": {"args": ["orderId"]},
@@ -594,6 +743,7 @@ ABI = {
                  "expn": {"field": EXPN, "index": "orders"}, "expf": {"field": EXPF, "index": "orders"},
                  "st": {"field": ST, "index": "orders"}, "taker": {"field": TAKER, "index": "orders"},
                  "tadr": {"field": TADR, "index": "orders"}, "fref": {"field": FREF, "index": "orders"}, "hid": {"field": HID, "index": "orders"}, "fillh": {"field": FILLH, "index": "orders"}, "tb": {"field": TB, "index": "orders"},
+                 "parent": {"field": PARENT, "index": "orders"}, "taken": {"field": TAKEN, "index": "orders"},
                  "s0": {"field": S0, "index": "orders"}, "s1": {"field": S0 + 1, "index": "orders"},
                  "s2": {"field": S0 + 2, "index": "orders"}, "s3": {"field": S0 + 3, "index": "orders"},
                  "s4": {"field": S0 + 4, "index": "orders"},

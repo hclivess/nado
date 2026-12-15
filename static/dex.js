@@ -211,21 +211,29 @@ function setOtcSide(kind) {
 }
 // THE FORM TAKES THE BOOK FIRST (#234, operator 2026-12-14: "You pay 10 NADO - is there no automatching?"). An amount at a
 // price that crosses open orders takes them, best price first, as an exchange's order does; only what is left is posted.
-// An order is taken WHOLE: its NADO leg and its foreign leg open under one secret (execnode/games/otc.py), and revealing
-// it for part of the order would hand anyone the rest. So the match is the best orders that fit inside the amount, and
-// when none fits, the best one is named with its own size. Each taken order is its own swap, one at a time.
+// One secret per swap still holds: a part of an order (#236, fill_part) is a child order of its own that the maker arms
+// with a FRESH secret, so revealing one part's secret opens no other part and not the order. Each taken order or part is
+// its own swap, one at a time; when nothing at the price can be taken, the best order is named with what is left of it.
 function otcMatch() {
   const buy = (($("otcKind") || {}).value) === "2", px = otcNum("otcPx"), want = otcNum("otcNado");
   if (!(want > 0) || !(px > 0)) return { take: [], n: 0, f: 0, best: null };
   // buying NADO takes asks that give at least px NADO per coin; selling takes bids that ask at most px
   const side = otcOrders().filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0
-      && !(dapp.me && x.maker === dapp.me) && (x.kind === OTC_ASK) === buy && otcPrice(x) > 0
+      && otcRem(x) > 0n && !(dapp.me && x.maker === dapp.me) && (x.kind === OTC_ASK) === buy && otcPrice(x) > 0
       // the shown price is rounded to six figures (1492.54 for 1492.5373…), so "at this price" allows that rounding
       && (buy ? otcPrice(x) >= px * (1 - 5e-6) : otcPrice(x) <= px * (1 + 5e-6)))
     .sort((a, b) => buy ? otcPrice(b) - otcPrice(a) : otcPrice(a) - otcPrice(b));
-  const take = []; let n = 0, f = 0;
-  for (const x of side) { const a = Number(x.namtRaw) / 1e10; if (n + a <= want * (1 + 1e-9)) { take.push(x); n += a; f += Number(x.wamt) || 0; } }
-  return { take, n, f, best: take.length ? null : side[0] || null };
+  // #236: an order is taken in part like on any exchange — the amount typed is taken order by order, best price first,
+  // and the last order only in part (otcPartSize keeps every part and every remainder at least PART_MIN)
+  const wantRaw = (() => { try { return BigInt(nadoToRaw(String(($("otcNado") || {}).value || "").trim().replace(/[\s']/g, "").replace(",", "."))); } catch (e) { return 0n; } })();
+  const take = []; let got = 0n, f = 0;
+  for (const x of side) {
+    if (got >= wantRaw) break;
+    const a = otcPartSize(x, wantRaw - got);
+    if (a <= 0n) continue;
+    take.push(Object.assign({}, x, { takeRaw: a })); got += a; f += Number(otcPartF(x, a)) || 0;
+  }
+  return { take, n: Number(got) / 1e10, f, best: take.length ? null : side[0] || null };
 }
 const otcNice = (v) => otcFmt(v, v >= 1 ? 4 : 8) || "0";
 function otcMatchLine(m) {
@@ -237,21 +245,23 @@ function otcMatchLine(m) {
       + (m.take.length > 1 ? " " + esc(LT("mtOneByOne", "Each is its own swap, taken one after another.")) : "")
       + (rest > 1e-9 ? " " + esc(LT("mtRest", "Then post the other {r} NADO as your order.", { r: otcNice(rest) })) : "");
   } else if (m.best) {
-    el.innerHTML = esc(LT("mtWhole", "Orders are taken whole. The best one at this price is {n} NADO for {f} {c}.",
-      { n: otcNice(Number(m.best.namtRaw) / 1e10), f: otcNice(Number(m.best.wamt) || 0), c }))
+    el.innerHTML = esc(LT("mtBest", "The best order at this price is {n} NADO for {f} {c} — a part of it is at least 0.1 NADO.",
+      { n: otcNice(Number(otcRem(m.best)) / 1e10), f: otcNice(Number(otcPartF(m.best, otcRem(m.best))) || 0), c }))
       + ` <button type="button" class="linkish" id="otcTakeBest" data-o="${m.best.o}">${esc(LT("pTake", "Take this order"))}</button>`;
     const tb = $("otcTakeBest"); if (tb) tb.onclick = (e) => otcTakeFromForm(e.currentTarget, m.best.o);
   } else el.innerHTML = "";
   el.classList.toggle("hidden", !el.innerHTML);
 }
 // taking from the form is the book's own Take: no wallet open starts at the wallet
-function otcTakeFromForm(btn, o) {
+function otcTakeFromForm(btn, o, takeRaw) {
   if (!dapp.me && $("hdrWallet")) return $("hdrWallet").click();
+  otcTakeN = takeRaw ? BigInt(takeRaw) : 0n;        // #236: the form already says how much — the take does not ask again
   return runAction(btn, () => otcAction("fillask", o, btn));
 }
 // THE POST BUTTON NAMES THE SIDE THAT IS SELECTED, ALWAYS (#234: a disabled button kept "Post sell order" under the
 // Buy tab, because the label was only rewritten while enabled) — and, like Uniswap's, says what is missing instead
 let otcAddrOk = false;
+let otcTakeN = 0n;                                   // the amount the form's take carries into fillask (0 = ask)
 function otcBtn() {
   const pb = $("btnOtcPost"); if (!pb) return;
   const buy = (($("otcKind") || {}).value) === "2", n = NETS[($("otcNet") || {}).value] || {};
@@ -259,10 +269,11 @@ function otcBtn() {
   const m = amt ? otcMatch() : { take: [], n: 0, f: 0, best: null };
   otcMatchLine(m);
   pb.dataset.take = m.take.length ? String(m.take[0].o) : "";
+  pb.dataset.takeRaw = m.take.length ? String(m.take[0].takeRaw) : "";     // #236: the part of it the form takes
   // taking needs no address here: the take asks for it (or connects the wallet) the way the book's Take does
   pb.textContent = !amt ? LT("otcEnterAmt", "Enter an amount")
     // the button names the ONE swap a click starts (the first order); the line under it counts the rest
-    : m.take.length ? (n1 => buy ? LT("bBuyN", "Buy {n} NADO…", { n: n1 }) : LT("bSellN", "Sell {n} NADO…", { n: n1 }))(otcNice(Number(m.take[0].namtRaw) / 1e10))
+    : m.take.length ? (n1 => buy ? LT("bBuyN", "Buy {n} NADO…", { n: n1 }) : LT("bSellN", "Sell {n} NADO…", { n: n1 }))(otcNice(Number(m.take[0].takeRaw) / 1e10))
     : !otcAddrOk ? LT("otcEnterAddr", "Enter your {c} address", { c: n.coin || "" })
     : buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
   if (!pb.title) pb.disabled = !(amt && (m.take.length || otcAddrOk));    // a market-level block (title set) wins
@@ -1136,9 +1147,49 @@ function otcOrders() {
     fref: String(g("fref", o) || ""), hid: String(g("hid", o) || ""), fillh: Number(g("fillh", o) || 0), tb: BigInt(g("tb", o) || 0), limbs: [0, 1, 2, 3, 4].map((i) => g("s" + i, o) || 0),
     gast: String(g("gast", o) || "0"), wast: String(g("wast", o) || "0"), want: BigInt(g("want", o) || 0),
     bnty: BigInt(g("bnty", o) || 0), prem: BigInt(g("prem", o) || 0), pheld: BigInt(g("pheld", o) || 0),
+    parent: Number(g("parent", o) || 0), taken: BigInt(g("taken", o) || 0), hvm: String(g("hvm", o) || "0"),
   })).filter((x) => x.kind);
 }
 const otcLeft = (od) => od.expn - (dapp.cursor || 0);          // blocks until the refund window opens
+
+// ---- PARTIAL FILLS (#236, otc.py fill_part / arm): an order is taken in parts, each part a child order of its own with
+// its own secret. The contract checks a part's SIZE; its PRICE it cannot check (the foreign amount is a string the VM only
+// digests), so the taker's page states the part's foreign amount at the order's posted price, rounded in the maker's
+// favour, and the maker's page arms a part only when that amount holds the price (otcPartFair) — a part that does not is
+// never armed and returns to its order after the fill window. A part's secret lives under the PART's id, like any swap's.
+const PART_MIN = 1000000000n;                                    // otc.py PART_MIN: 0.1 NADO, the smallest part and remainder
+const otcRem = (od) => od.namtRaw - od.taken;                     // what is left of an order taken in parts
+const otcArmed = (od) => !od.parent || (od.hvm !== "0" && od.hvm !== "");
+// the most of `want` raw NADO one part of an order can take: the whole rest, or a part that leaves at least PART_MIN
+function otcPartSize(od, want) {
+  const rem = otcRem(od);
+  if (want >= rem) return rem;
+  if (want < PART_MIN) return 0n;
+  if (rem - want >= PART_MIN) return want;
+  return rem - PART_MIN >= PART_MIN ? rem - PART_MIN : 0n;
+}
+// the decimals a part's foreign amount is stated in: the coin's own, at most 8 (a token's when known, else 6 — every
+// stablecoin's — so the lock amount is always representable on its chain), and never fewer than the order itself used
+const otcPartDec = (od) => {
+  const tok = tokAddrOf(od), meta = tok ? erc20Names[tok.toLowerCase()] : null;
+  const coin = tok ? Math.min(8, meta && Number.isFinite(meta.dec) ? meta.dec : 6) : 8;
+  return Math.max(coin, (String(od.wamt).split(".")[1] || "").length);
+};
+// the foreign amount for `n` raw NADO of an order at its posted price, rounded in the MAKER's favour: an ASK's taker pays
+// it (round up), a BID's maker pays it (round down)
+function otcPartF(od, n) {
+  if (n === od.namtRaw) return od.wamt;
+  const d = otcPartDec(od), w = toUnitsDec(od.wamt, d), num = w * n;
+  return fromUnitsDec(od.kind === OTC_ASK ? (num + od.namtRaw - 1n) / od.namtRaw : num / od.namtRaw, d);
+}
+// a part's stated foreign amount holds its order's price (the maker's check before arming it)
+function otcPartFair(part, parent) {
+  if (!parent) return false;
+  const d = Math.max((String(part.wamt).split(".")[1] || "").length, (String(parent.wamt).split(".")[1] || "").length);
+  const cw = toUnitsDec(part.wamt, d), pw = toUnitsDec(parent.wamt, d);
+  if (cw <= 0n) return false;
+  return part.kind === OTC_ASK ? cw * parent.namtRaw >= pw * part.namtRaw : cw * parent.namtRaw <= pw * part.namtRaw;
+}
 
 // ---- the ETHEREUM leg (injected wallet: the page builds calldata, MetaMask signs and pays the gas) ----
 // One shared ownerless HtlcEth per EVM chain (doc/dex-bridge.md §6.5). Filled once deployed; until then an
@@ -1483,10 +1534,10 @@ const otcPrice = (od) => {                           // NADO per 1 foreign coin
 function bookOf(net) {
   const bids = [], asks = [];                        // bid = someone paying NADO for the coin (ASK_NADO)
   for (const od of otcOrders()) {
-    if (mktKeyOf(od) !== net || od.st !== 1 || od.kind === OTC_INTRA || otcLeft(od) <= 0) continue;   // a token is its own market
+    if (mktKeyOf(od) !== net || od.st !== 1 || od.kind === OTC_INTRA || otcLeft(od) <= 0 || otcRem(od) <= 0n) continue;   // a token is its own market
     const px = otcPrice(od);
     if (!px) continue;
-    (od.kind === OTC_ASK ? bids : asks).push({ px, size: Number(od.wamt), o: od.o, od });
+    (od.kind === OTC_ASK ? bids : asks).push({ px, size: Number(otcPartF(od, otcRem(od))), o: od.o, od });   // #236: what is left
   }
   bids.sort((a, b) => b.px - a.px); asks.sort((a, b) => a.px - b.px);
   const bb = bids[0] ? bids[0].px : 0, ba = asks[0] ? asks[0].px : 0;
@@ -1818,6 +1869,7 @@ function swapPlan(od, S) {
   if (od.st === 4) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
   if (od.st === 1) {
     if (expired) return isMaker ? P({ act: "cancel", label: LT("pCloseExpired", "Close this expired order"), step: 1 }) : P({ done: LT("pExpired", "Expired"), step: 1 });
+    if (od.taken > 0n && otcRem(od) <= 0n) return P({ wait: LT("pAllTaken", "Every part is taken — each runs as its own swap"), step: 1 });
     return isMaker ? P({ wait: LT("pWaitTaker", "Waiting for someone to take it"), step: 1 }) : P({ act: "fillask", label: LT("pTake", "Take this order"), step: 1 });
   }
   const nadoOpen = S.nado === "open", nadoClaimed = S.nado === "claimed", fFunded = S.foreign === "funded", fClaimed = S.foreign === "claimed";
@@ -1827,6 +1879,15 @@ function swapPlan(od, S) {
   if (owesNado && expired && od.hid && nadoOpen) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
   if (owesF && fexp && fFunded) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
   if (expired || fexp) return P({ wait: LT("pExpiredEach", "Expired — each side reclaims its own lock"), step: 5 });
+  // #236: a part has no hashlock until the maker's page arms it, so nobody locks anything against it before that
+  if (od.parent && !otcArmed(od)) {
+    const left = Number(od.fillh || 0) + 600 - (dapp.cursor || 0);
+    if (isMaker && od.fillh && left <= 0) return P({ act: "release", label: LT("pReleasePart", "Return this part to your order"), step: 2 });
+    if (isMaker) return otcPartFair(od, otcOrders().find((x) => x.o === od.parent))
+      ? P({ wait: LT("pArming", "Accepting this part — your page gives it a secret of its own"), step: 2 })
+      : P({ wait: LT("pPartLow", "This part's {c} amount is under your price, so it stays unaccepted and returns to your order in ~{t}", { c: coin, t: blocksToTime(Math.max(0, left)) }), step: 2 });
+    return P({ wait: LT("pWaitArm", "Waiting for the maker's page to accept this part and give it a secret of its own"), step: 2 });
+  }
   // a fill costs nothing: if the taker never bound the NADO leg within the fill window, the maker may
   // release the order back to open (contract: release). Before that, say how long is left.
   if (isMaker && !od.hid) {
@@ -1871,12 +1932,32 @@ function stepperHtml(od, plan) {
   const names = STEPS(od), cur = Math.max(1, Math.min(6, plan.step || 1));
   return `<div class="steps">${names.map((n, i) => `<span class="stp${i + 1 < cur ? " done" : i + 1 === cur ? " cur" : ""}"${i + 1 === cur ? ' aria-current="step"' : ""}>${i + 1 < cur ? "✓ " : i + 1 === cur ? "▸ " : ""}${esc(n)}</span>`).join("")}</div>`;
 }
+// #236: the maker's page ARMS a part taken from their order — a fresh secret of its own, stored under the part's id before
+// the call goes out (the BTC / page key of the order rides along: the part pays and is paid at the order's addresses).
+// Only a part whose stated foreign amount holds the order's price is armed; any other is left unarmed, so nobody can
+// lock against it, and it returns to its order after the fill window (release).
+async function otcArm(od) {
+  if (!otcPartFair(od, otcOrders().find((x) => x.o === od.parent))) return false;
+  if (autoRecently("arm:" + od.o, 180000)) return true;
+  autoMark("arm:" + od.o);
+  if (!otcRec(od.o).s) {
+    const pr = otcRec(od.parent);
+    const sHex = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, "0")).join("");
+    otcSaveRec(od.o, Object.assign({ s: sHex }, pr.k ? { k: pr.k } : {}, pr.pub ? { pub: pr.pub } : {}));
+  }
+  const sHex = otcRec(od.o).s;
+  dapp.call("arm", [od.o, await sha256Hex(sHex), ...otcVmParts(sHex)], null,
+            LT("callArm", "Giving part #{o} a secret of its own…", { o: od.o }), { otc: od.o }, { cid: OTC_CID });
+  return true;
+}
 let _autoBusy = false;
 async function swapAutopilot() {
   // claims and settles fire themselves — once, retried after two minutes, only while the tab is visible
   if (_autoBusy || !dapp.me || document.visibilityState !== "visible") return;
   _autoBusy = true;
   try {
+    for (const od of otcOrders())                       // a part taken from one of my orders: accept it (#236)
+      if (od.parent && od.maker === dapp.me && od.st === 2 && !otcArmed(od) && otcLeft(od) > 0) await otcArm(od);
     for (const od of otcOrders()) {
       if (od.kind === OTC_INTRA || !(od.maker === dapp.me || od.taker === dapp.me) || od.st < 2 || od.st > 3) continue;
       const S = await probeSwap(od);
@@ -1903,7 +1984,9 @@ function otcRow(od, mine) {
   const left = otcLeft(od), expired = left <= 0;
   const chain = esc(coinOf(od));
   const hv = { n: `<b>${rawToNado(od.namtRaw.toString())} NADO</b>`, f: `<b>${esc(od.wamt)} ${chain}</b>` };
-  const head = sells ? LT("rowSells", "sells {n} for {f}", hv) : LT("rowBuys", "buys {n} for {f}", hv);
+  let head = sells ? LT("rowSells", "sells {n} for {f}", hv) : LT("rowBuys", "buys {n} for {f}", hv);
+  if (od.taken > 0n && od.st === 1) head += " · " + esc(LT("rowLeft", "{n} NADO left", { n: rawToNado(otcRem(od).toString()) }));
+  if (od.parent) head += " · " + esc(LT("rowPartOf", "a part of #{o}", { o: od.parent }));
   const pill = od.st === 1
     ? (expired ? `<span class="pill warn">${esc(LT("stExpired", "expired"))}</span>` : `<span class="pill">${esc(LT("stOpen", "open"))}</span>`)
     : `<span class="pill${od.st === 2 ? " warn" : ""}">${OTC_ST()[od.st] || od.st}</span>`;
@@ -1913,9 +1996,9 @@ function otcRow(od, mine) {
   // offered only once the secret is already out (secretPublic): before that, settling is what would reveal it
   if (od.st === 2 && !expired && settler && secretPublic(SWAP[od.o])) acts.push(`<button class="primary" data-otc="settle" data-o="${od.o}">${esc(LT("bSettle", "Settle…"))}</button>`);
   // the taker's side in exchange words: a row that SELLS NADO is one you BUY from (green), one that buys NADO you SELL to (red)
-  if (od.st === 1 && !expired && !isMaker && me && !mine) acts.push(sells
-    ? `<button class="bs-row buy" data-otc="fillask" data-o="${od.o}">${esc(LT("bBuyN", "Buy {n} NADO…", { n: rawToNado(od.namtRaw.toString()) }))}</button>`
-    : `<button class="bs-row sell" data-otc="fillask" data-o="${od.o}">${esc(LT("bSellN", "Sell {n} NADO…", { n: rawToNado(od.namtRaw.toString()) }))}</button>`);
+  if (od.st === 1 && !expired && !isMaker && me && !mine && otcRem(od) > 0n) acts.push(sells
+    ? `<button class="bs-row buy" data-otc="fillask" data-o="${od.o}">${esc(LT("bBuyN", "Buy {n} NADO…", { n: rawToNado(otcRem(od).toString()) }))}</button>`
+    : `<button class="bs-row sell" data-otc="fillask" data-o="${od.o}">${esc(LT("bSellN", "Sell {n} NADO…", { n: rawToNado(otcRem(od).toString()) }))}</button>`);
   if (od.st === 1 && !expired && isMaker) acts.push(`<button class="ghost" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`);
   if ((od.st === 1 || od.st === 2) && expired && party) acts.push(`<button class="ghost" data-otc="expire" data-o="${od.o}">${esc(LT("reclaim", "Reclaim"))}${od.hid && (sells ? isMaker : isTaker) ? " " + rawToNado(od.namtRaw.toString()) + " NADO" : ""}</button>`);
   if ((od.st === 1 || od.st === 2) && !expired && party) acts.push(`<button class="ghost" data-otc="boost" data-o="${od.o}">${esc(LT("bTip", "Tip…"))}</button>`);
@@ -1946,8 +2029,10 @@ function otcRow(od, mine) {
   if (btc && od.st === 2 && btcClaimer && sells && otcRec(od.o).s) acts.unshift(`<button class="primary" data-otc="btcclaim" data-o="${od.o}">${esc(LT("bClaimThe", "Claim the {c}…", { c: "BTC" }))}</button>`);
   if (btc && secretMayExist && btcClaimer && !sells) acts.unshift(`<button class="primary" data-otc="btcclaim" data-o="${od.o}">${esc(LT("bClaimYour", "Claim your {c}…", { c: "BTC" }))}</button>`);
   if (btc && od.st >= 2 && btcFunder && Date.now() / 1000 >= Number(od.expf)) acts.push(`<button class="ghost" data-otc="btcrefund" data-o="${od.o}">${esc(LT("reclaim", "Reclaim"))} BTC</button>`);
+  const unarmed = od.parent && !otcArmed(od);         // #236: nothing locks against a part before it has its hashlock
+  if (unarmed) acts.splice(0, acts.length, ...acts.filter((a) => /data-otc="(expire|boost|release)"/.test(a)));
   let detail = "";
-  if (mine) {
+  if (mine && !unarmed) {
     let hint = "";
     if (od.st === 1 && !expired && isMaker) hint = esc(LT("hintWaitTaker", "Waiting for a taker — your funds stay reclaimable. Cancel any time."));
     else if (od.st === 2 && !expired) {
@@ -2028,12 +2113,12 @@ function otcRow(od, mine) {
 // stepper, because a swap in flight needs every line of it.
 function otcBookRow(od) {
   const me = dapp.me, sells = od.kind === OTC_ASK, left = otcLeft(od), px = otcPrice(od);
-  const nado = rawToNado(od.namtRaw.toString());
+  const nado = rawToNado(otcRem(od).toString());                     // #236: what is left to take
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
   return `<details class="bk-row"><summary><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(px)) : "—"}</span>`
-    + `<span>${esc(nado)}</span><span>${esc(od.wamt)}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
+    + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
 function otcBookHtml(open) {
@@ -2050,7 +2135,7 @@ function renderOtc() {
   const book = $("otcBook"), mine = $("otcMine");
   if (!book || !mine) return;
   const all = otcOrders(), me = dapp.me;
-  const open = all.filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0);
+  const open = all.filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0 && otcRem(x) > 0n);
   book.innerHTML = open.length ? otcBookHtml(open)
     : otcEmpty(esc(LT("bookNone", "No open orders. Post one — the book is permissionless.")));
   otcBtn();                                            // the form's match follows the book as orders come and go
@@ -2264,11 +2349,32 @@ async function otcAction(what, o, btn) {
         "This order's foreign deadline does not line up with its NADO expiry — filling it could let the maker reclaim their own lock and still take yours. Not safe to fill."));
     }
     const coin = coinOf(od);                             // the symbol the taker is paid in ("ETH", "USDC", "SOL", …)
+    // #236: HOW MUCH — the whole rest of the order, or a part of it (otc.py fill_part). The form's take already says how
+    // much (otcTakeN); a take from the book asks, the whole rest filled in. A part is a child order with an id of its own,
+    // and everything this take stores (a BTC key, a page key) is stored under THAT id, the one its row will carry.
+    const rem = otcRem(od), fromForm = otcTakeN > 0n;
+    let n = fromForm ? otcPartSize(od, otcTakeN) : rem;
+    otcTakeN = 0n;
+    if (rem <= 0n) return alertBar(LT("partNone", "Every part of this order is taken."));
+    if (rem >= 2n * PART_MIN && !fromForm) {
+      const typed = await uiPrompt({ title: od.kind === OTC_ASK ? LT("partBuyT", "How much NADO do you buy?") : LT("partSellT", "How much NADO do you sell?"),
+        body: LT("partB", "Take all {n} NADO, or any part of it from 0.1 NADO up, at this order's price. A part must leave at least 0.1 NADO on the order.", { n: rawToNado(rem.toString()) }),
+        value: rawToNado(rem.toString()), placeholder: LT("swAmtPh", "amount in {s}", { s: "NADO" }) });
+      if (typed == null || String(typed).trim() === "") return;
+      const want = (() => { try { return BigInt(nadoToRaw(String(typed).trim().replace(",", "."))); } catch (e) { return 0n; } })();
+      n = otcPartSize(od, want);
+      if (want <= 0n || want > rem || n !== want)
+        return alertBar(LT("partBad", "Choose from 0.1 NADO up to {n} NADO, leaving either nothing or at least 0.1 NADO on the order.", { n: rawToNado(rem.toString()) }));
+    }
+    if (n <= 0n) return alertBar(LT("partBad", "Choose from 0.1 NADO up to {n} NADO, leaving either nothing or at least 0.1 NADO on the order.", { n: rawToNado(rem.toString()) }));
+    const partial = od.taken > 0n || n < od.namtRaw;      // a whole fill only for an order nobody has taken a part of
+    const k = partial ? randId() : o;                     // the id this swap's row (and its stored keys) will carry
+    const fam = otcPartF(od, n);                          // the foreign amount at the order's price, in the maker's favour
     let myf, fref = "pending";
     const ch = chainOf(od);
     if (ch === "btc") {
       const kp = genKeypair();                          // the swap's own key; the address to fund appears on the row after the fill lands
-      otcSaveRec(o, { k: kp.k, pub: kp.pub });
+      otcSaveRec(k, { k: kp.k, pub: kp.pub });
       myf = kp.pub;
     } else if (ch === "eth") {
       if (ethProv()) {                                  // the taker's own EVM account
@@ -2279,15 +2385,15 @@ async function otcAction(what, o, btn) {
         // a taker who did not know a key was generated for them cannot back it up, and the coin it
         // receives is only as safe as this browser's storage.
         const typed = ((await uiPrompt({ title: LT("fillWhereT", "Where should the {c} be paid?", { c: coin }),
-          body: LT("fillWhereB", "Enter an {n} address you control — it receives the {a} {c} when the swap completes. Leave it empty to let this page keep a fresh key for you (you must then back it up from the row).", { n: (netOf(od) || {}).label, a: od.wamt, c: coin }),
+          body: LT("fillWhereB", "Enter an {n} address you control — it receives the {a} {c} when the swap completes. Leave it empty to let this page keep a fresh key for you (you must then back it up from the row).", { n: (netOf(od) || {}).label, a: fam, c: coin }),
           value: faddrGet(netKeyOf(od)) || "", placeholder: LT("fillAddrPh", "0x… address") })) || "").trim();
         if (typed && !/^0x[0-9a-fA-F]{40}$/.test(typed)) return alertBar(LT("badEthAddr", "An Ethereum address is 0x followed by 40 hex characters."));
-        if (typed) { myf = typed; faddrSet(netKeyOf(od), typed); otcSaveRec(o, { k: ethKeypair().k }); }   // the swap's key pays; the typed address is paid
-        else { const ek = ethKeypair(); otcSaveRec(o, { k: ek.k }); myf = ek.addr;
+        if (typed) { myf = typed; faddrSet(netKeyOf(od), typed); otcSaveRec(k, { k: ethKeypair().k }); }   // the swap's key pays; the typed address is paid
+        else { const ek = ethKeypair(); otcSaveRec(k, { k: ek.k }); myf = ek.addr;
           // show the key NOW — the row it will later live on does not exist until the fill lands
-          await uiPrompt({ title: LT("fillKeyT", "Your {c} receive key for swap #{o}", { c: coin, o }),
-            body: LT("fillKeyB", "This page made a fresh Ethereum key to receive your {a} {c} at {addr}. It is stored only in this browser — copy it somewhere safe now. Later it is also under My swaps → #{o} → More → Back up this swap.", { a: od.wamt, c: coin, addr: ek.addr, o }),
-            value: JSON.stringify({ order: o, address: ek.addr, key: ek.k }), confirmText: LT("fillKeySaved", "I saved it") }); }
+          await uiPrompt({ title: LT("fillKeyT", "Your {c} receive key for swap #{o}", { c: coin, o: k }),
+            body: LT("fillKeyB", "This page made a fresh Ethereum key to receive your {a} {c} at {addr}. It is stored only in this browser — copy it somewhere safe now. Later it is also under My swaps → #{o} → More → Back up this swap.", { a: fam, c: coin, addr: ek.addr, o: k }),
+            value: JSON.stringify({ order: k, address: ek.addr, key: ek.k }), confirmText: LT("fillKeySaved", "I saved it") }); }
       }
     } else if (ch === "sol" && solHas()) {
       try { myf = (await (await solMod()).solWalletConnect()).address; }   // the taker's own Solana account
@@ -2304,11 +2410,18 @@ async function otcAction(what, o, btn) {
     }
     // a BID fill carries the taker bond (1% of the NADO, min 0.01) — back the moment you lock the NADO,
     // to the maker if you never do. This is what makes a fill cost something.
-    const bondRaw = od.kind === OTC_BID ? (od.namtRaw * 100n / 10000n > 100000000n ? od.namtRaw * 100n / 10000n : 100000000n) : 0n;
+    // a BID part's bond is the same rule on the PART's amount (otc.py fill_part)
+    const bondRaw = od.kind === OTC_BID ? (n * 100n / 10000n > 100000000n ? n * 100n / 10000n : 100000000n) : 0n;
     if (bondRaw > 0n && !await uiConfirm({ title: LT("pTake", "Take this order"),
-      body: LT("bondBody", "A {b} NADO bond is held while you complete your side. It comes back in full when you lock the {n} NADO; if you never do, it goes to the maker.", { b: rawToNado(bondRaw.toString()), n: rawToNado(od.namtRaw.toString()) }),
-      rows: [{ k: LT("rowBond", "Bond"), v: rawToNado(bondRaw.toString()) + " NADO" }], confirmText: LT("take", "Take") })) return;
-    dapp.call("fill", [o, myf, fref], bondRaw > 0n ? bondRaw : null, LT("callFill", "Filling #{o}…", { o }), { otc: o }, { cid: OTC_CID });
+      body: LT("bondBody", "A {b} NADO bond is held while you complete your side. It comes back in full when you lock the {n} NADO; if you never do, it goes to the maker.", { b: rawToNado(bondRaw.toString()), n: rawToNado(n.toString()) }),
+      rows: [{ k: LT("rowBond", "Bond"), v: rawToNado(bondRaw.toString()) + " NADO" }], confirmText: LT("take", "Take") })) { if (partial) otcForget(k); return; }
+    if (!partial) {
+      dapp.call("fill", [o, myf, fref], bondRaw > 0n ? bondRaw : null, LT("callFill", "Filling #{o}…", { o }), { otc: o }, { cid: OTC_CID });
+      return;
+    }
+    // the part's foreign amount rides in the fill: the maker's page arms the part only if it holds the order's price
+    dapp.call("fill_part", [o, k, n, myf, fref, fam], bondRaw > 0n ? bondRaw : null,
+              LT("callFillPart", "Taking {n} NADO of #{o}…", { n: rawToNado(n.toString()), o }), { otc: k }, { cid: OTC_CID });
     return;
   }
   if (what === "fillintra") {
@@ -2320,6 +2433,10 @@ async function otcAction(what, o, btn) {
               od.wast !== "0" ? { cid: OTC_CID, asset: od.wast } : { cid: OTC_CID });
     return;
   }
+  // #236: a part takes no lock and no claim until the maker's page has armed it with its own hashlock — the guard is here
+  // as well as on the rows, so no path (the autopilot, a stale row, a button) locks money under an empty hashlock
+  if (od.parent && !otcArmed(od) && /^(nadolock|nadobind|ethfund|solfund|btcsend|ethclaim|solclaim|btcclaim|nadoclaim|settle)$/.test(what))
+    return alertBar(LT("partUnarmed", "This part is not accepted yet — its own secret comes from the maker's page first."));
   if (what === "nadolock") {
     // The NADO leg of the swap: an L1 HTLC under the order's OWN SHA-256 hashlock, so the same secret
     // opens it and the foreign lock. The order-book contract never holds this money.
@@ -3166,7 +3283,7 @@ function wireUI() {
   $("btnSwap").onclick = (e) => runAction(e.currentTarget, doSwap);
   // the button takes the best crossing order first (otcMatch), and posts only when nothing on the book crosses
   const bp = $("btnOtcPost"); if (bp) bp.onclick = (e) => { const t = Number(e.currentTarget.dataset.take || 0);
-    return t ? otcTakeFromForm(e.currentTarget, t) : runAction(e.currentTarget, otcPost); };
+    return t ? otcTakeFromForm(e.currentTarget, t, e.currentTarget.dataset.takeRaw) : runAction(e.currentTarget, otcPost); };
   { const n = $("otcNado"), c = $("otcFAmt"), px = $("otcPx"), mk = $("otcPxMkt");
     if (n) n.addEventListener("input", () => otcPxSync("nado"));
     if (c) c.addEventListener("input", () => otcPxSync("coin"));

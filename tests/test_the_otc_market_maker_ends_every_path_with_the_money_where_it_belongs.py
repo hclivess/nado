@@ -242,5 +242,43 @@ n = M.cancel(KD)
 check("cancel takes the open ask off the book and leaves the taken one to finish",
       n == 1 and sent(c, "cancel") == [("cancel", [ra["oid"]])], c.sent)
 
+# 12. AN ASK TAKEN IN PARTS (#236): each part of ours that pays the ask's price gets its own secret (on disk first), is
+# armed before anything is locked, then runs as its own swap; a part under the price is never armed and is released
+import importlib, hashlib; M = importlib.reload(M)
+c = Chain(); c.install()
+par = rec(oid=7, nado="50", foreign="0.0335", maker=KD["address"])
+R = M.RAW
+S = {"parent": {"11": 7, "12": 7, "13": 99}, "st": {"7": 1, "11": 2, "12": 2, "13": 2}, "hvm": {},
+     "namt": {"7": 50 * R, "11": 10 * R, "12": 10 * R, "13": 10 * R}, "taken": {"7": 30 * R},
+     "wamt": {"11": "0.0067", "12": "0.00669999", "13": "1"}, "fillh": {"11": 1000, "12": 1000, "13": 1000},
+     "expn": {"11": 2000, "12": 2000}, "expf": {"11": 10 ** 10, "12": 10 ** 10},
+     "mk": {"7": 1, "11": 1, "12": 1}, "maker": {"7": KD["address"], "11": KD["address"], "12": KD["address"]}}
+M.contract = lambda: S
+new_recs = M.parts(KD)
+p11 = new_recs[0] if new_recs else {}
+check("a part at exactly the ask's price gets a record of its own: a fresh secret on disk, its hashlock that secret's SHA-256",
+      [r["oid"] for r in new_recs] == [11] and p11["part_of"] == 7 and p11["secret"] != par["secret"]
+      and p11["hashlock"] == hashlib.sha256(bytes.fromhex(p11["secret"])).hexdigest() and p11["foreign"] == "0.0067"
+      and p11["nado"] == "10" and json.load(open(M.rec_path(11)))["secret"] == p11["secret"] and c.sent == [], (new_recs, c.sent))
+check("…a part 1e-8 ETH under the price gets none and is not armed; another maker's part is not ours",
+      not os.path.exists(M.rec_path(12)) and not os.path.exists(M.rec_path(13)), os.listdir(M.PRIV))
+check("…and the next pass makes no second record for a part it already holds", M.parts(KD) == [])
+c.od = {"st": 2, "expn": 2000, "namt": 10 * R, "taker": "T", "tadr": "0xr", "hid": None, "hvm": None}
+run(c, p11, 3)
+arms = sent(c, "arm")
+check("an unarmed part: arm is sent (once per 5 min) with the part's own hashlock and its VM image, and NOTHING is locked",
+      len(arms) == 1 and arms[0][1] == [11, p11["hashlock"], *M.O.vm_hashlock_parts(p11["secret"])] and not sent(c, "htlc_lock"), c.sent)
+c.od["hvm"] = 12345
+run(c, p11)
+lk = sent(c, "htlc_lock")
+check("once armed, the part's own NADO is locked under the part's own hashlock",
+      len(lk) == 1 and lk[0][1] == 10 * R and lk[0][2]["hashlock"] == p11["hashlock"], c.sent)
+c.sent.clear(); c.cur = 1000 + M.O.FILL_WINDOW + 1; M.parts(KD); M.parts(KD)
+check("the part under the price is released back to the ask once its taker's window has passed (once, not every pass)",
+      sent(c, "release") == [("release", [12])], c.sent)
+_book = M.book(KD["address"])
+check("what the wallet still owes an ask taken in parts is its remainder: the parts are their own rows",
+      sorted(_book) == [(7, 1, 20 * R), (11, 2, 10 * R), (12, 2, 10 * R)], _book)
+
 print("ALL PASS — every otc_mm path ends with the money where it belongs" if not fails else f"{fails} FAILED")
 raise SystemExit(1 if fails else 0)
