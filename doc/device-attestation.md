@@ -177,7 +177,7 @@ pinned vendor root.
 
 The `tpm` class binds on the AIK certificate, and Windows issues one AIK per **Windows account** on a chip, so one PC
 with N accounts could hold N identities (and one more through the NADO app's `ek` enrolment of the same chip). From
-`TPM_HELLO_SIGNUP_CLOSED_HEIGHT` (701220) a Windows Hello statement is accepted only from a sender already bound to a
+`TPM_HELLO_SIGNUP_CLOSED_HEIGHT` (701700) a Windows Hello statement is accepted only from a sender already bound to a
 Windows Hello device — the same AIK, or a re-issued AIK replacing its own — so the identities that exist keep renewing
 and no new one is made; the wallet sends a Windows PC that is not already one to the NADO app (`ek`: one per chip, bound
 for life). At the next reroll (`TPM_HELLO_RETIRED_HEIGHT`, dormant on gen 29) the class is refused outright, signature

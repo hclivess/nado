@@ -1732,7 +1732,7 @@ def split_open_block_reward(reward: int):
 #                                    Infineon's OPTIGA RSA Root CA 2 or ST's STSAFE RSA Root CA 02 — "INFINEON'S SECOND ROOT AND ST'S OWN")
 #                                    RENEW_KEY_HEIGHT (671040, L1 height = epoch 11184; -> 1: an auth config's renew-only key signs the
 #                                    account's renewal of its bound device and nothing else — "A RENEW-ONLY KEY", doc/renewal.md)
-#                                    TPM_HELLO_SIGNUP_CLOSED_HEIGHT (701220, L1 height = epoch 11687; -> 1: a Windows Hello (`tpm`) statement
+#                                    TPM_HELLO_SIGNUP_CLOSED_HEIGHT (701700, L1 height = epoch 11695; -> 1: a Windows Hello (`tpm`) statement
 #                                    binds no NEW identity, only renews one already bound — "WINDOWS HELLO IS RETIRED")
 #                                    TPM_HELLO_RETIRED_HEIGHT (DORMANT, 1 << 62; -> 1: from the next chain no Windows Hello statement or
 #                                    signature renewal is accepted at all — "WINDOWS HELLO IS RETIRED")
@@ -2480,7 +2480,7 @@ RENEW_KEY_HEIGHT = 671040 if CHAIN_GENERATION == 29 else 1   # L1 height = the s
 # TPM_HELLO_RETIRED_HEIGHT is dormant on gen 29 and 1 on the next chain: there no `tpm` statement and no `tpm` signature
 # renewal is accepted, so the carried Hello identities must move to the app before the reroll (doc/reroll.md).
 # Below the heights every verdict is the old one, so history replays.
-TPM_HELLO_SIGNUP_CLOSED_HEIGHT = 701220 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11687; tip 700644 when set (2026-12-16, ~6.2 s/block, ~60 min out)
+TPM_HELLO_SIGNUP_CLOSED_HEIGHT = 701700 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11695; tip 701063 when set (2026-12-16, ~6.2 s/block, ~60 min out)
 TPM_HELLO_RETIRED_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1      # DORMANT on gen 29: the reroll retires the class
 
 
