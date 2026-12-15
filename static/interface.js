@@ -11246,9 +11246,11 @@ function dailyTrendChart(id, dates, series, opts) {
   const marks = opts.marks;
   // opts.max pins the domain (percent gauges live on a fixed 0-100 — rescaling to the data would
   // turn a steady 97% into fake drama); otherwise the domain follows the data (and any marks, which
-  // share the axis but can in principle exceed the stacked total)
+  // share the axis but can in principle exceed the stacked total). The floor of 1 keeps a count chart of zeros honest;
+  // a chart of AMOUNTS passes floor: 0 — the fee chart measures ~0.0003 NADO a day, and under a floor of 1 every column
+  // was 0.03 % tall: a flat line on the axis (operator 2026-12-15, "no scaling - it is a flat line because too low")
   const max = opts.max || Math.max(1e-9, ...tot.filter((v) => v != null),
-    ...(marks ? marks.values.filter((v) => v != null) : []), 1);
+    ...(marks ? marks.values.filter((v) => v != null) : []), opts.floor != null ? opts.floor : 1);
   const bw = (W - padL - padR) / n;
   const Y = (v) => H - padB - (v / max) * (H - padB - padT);
   const fmt = opts.fmt || ((v) => String(Math.round(v)));
@@ -11862,7 +11864,7 @@ async function renderLongTerm(rows) {
   for (const c of key ? pools[key] : []) close[new Date(c[0] * 1000).toISOString().slice(0, 10)] = c[4];
   const price = dates.map((d) => (close[d] ? 1 / close[d] : null));        // coin per NADO
   const pfmt = (v) => Number(v.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
-  dailyTrendChart("chartPriceLT", dates, [{ values: price, color: _CPUR }], { fmt: pfmt, trend: false });
+  dailyTrendChart("chartPriceLT", dates, [{ values: price, color: _CPUR }], { fmt: pfmt, trend: false, floor: 0 });   // ~0.0007 coin a NADO: scaled to it, as the fee chart
   if (key) _ltSub("priceLTSub", price, (v) => pfmt(v) + " " + coin);
   else $("priceLTSub").textContent = i18("stats.ltNoPrice", "no DEX trade history on this relay yet");
 }
@@ -11890,7 +11892,7 @@ async function renderDailyStats() {
   const fees = rows.map((r) => (r.fees == null ? null : _nadoNum(r.fees)));
   // fee volume spans decades (dust-fee days vs busy days) — adapt precision so 0.0023 never prints "0.00"
   const ffmt = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v >= 10 ? v.toFixed(0) : v >= 0.01 ? v.toFixed(2) : v > 0 ? v.toPrecision(2) : "0");
-  dailyTrendChart("chartFeesDay", dates, [{ values: fees, color: _CGRN }], { fmt: ffmt });
+  dailyTrendChart("chartFeesDay", dates, [{ values: fees, color: _CGRN }], { fmt: ffmt, floor: 0 });   // scaled to the fees, however small
   _trendSub("feesDaySub", fees, "sum", (v) => ffmt(v) + " NADO");
   dailyTrendChart("chartMinersDay", dates,
     [{ values: rows.map((r) => r.open), color: _CACC, name: i18("lane.open", "Open") },
