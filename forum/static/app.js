@@ -138,7 +138,7 @@ async function viewBoard(slug) {
       '<button class="btn" id="ntPost">Post thread</button></div><div class="err" id="ntErr"></div></div>';
   } else if (!ME) {
     html += draft
-      ? '<div class="card"><h2>' + esc(draft.title) + '</h2><div class="body">' + fmt(draft.body) + '</div></div>' +
+      ? '<div class="card draft"><h2>' + esc(draft.title) + '</h2><div class="body">' + fmt(draft.body) + '</div></div>' +
         '<div class="note">Your draft is kept in this browser. <button class="btn sm" id="draftLogin">Sign in with NADO wallet</button> to post it.</div>'
       : '<div class="note">Sign in with your NADO wallet to start a thread.</div>';
   } else if (!ME.can_post) {

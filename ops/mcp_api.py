@@ -200,7 +200,7 @@ def propose_link(a):
              ("**Motivation**\n" + str(a["motivation"]).strip()) if a.get("motivation") else None,
              "**Proposal**\n" + str(a["proposal"]).strip(),
              ("**Alternatives**\n" + str(a["alternatives"]).strip()) if a.get("alternatives") else None,
-             "_Drafted with the NADO MCP (nado_propose)._"]
+             "Drafted with the NADO MCP (nado_propose)."]   # plain: the forum renders **bold** and `code` only (app.js fmt), an _italic_ shows its underscores
     body = "\n\n".join(p for p in parts if p)
     # the forum stores a post of up to BODY_MAX (forum/server.py, 20,000 characters); a longer draft is cut there and says so
     trimmed = len(body) > FORUM_BODY_MAX

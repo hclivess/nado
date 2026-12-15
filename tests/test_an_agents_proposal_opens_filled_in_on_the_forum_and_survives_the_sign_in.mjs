@@ -79,6 +79,11 @@ await p.ctx.document.getElementById("ntPost").onclick(); await p.tick();
 ok(p.posted.length === 1 && p.posted[0].board === "proposals" && p.posted[0].title === title && p.posted[0].body === body, "posting sends exactly the draft to the Proposals board");
 ok(!("forumDraft" in disk) && p.loc.hash === "#/t/41", "the posted draft is cleared, and the page opens the new thread");
 
+// 3b. it reads as it will once posted: the forum keeps a post's line breaks, and the draft's preview keeps them too
+const css = readFileSync(join(root, "forum", "static", "style.css"), "utf8"), mcp = readFileSync(join(root, "ops", "mcp_api.py"), "utf8");
+ok(/\.draft \.body\{white-space:pre-wrap/.test(css) && /class="card draft"/.test(src), "the draft's preview keeps its line breaks, as a posted thread does");
+ok(!/"_Drafted/.test(mcp) && /"Drafted with the NADO MCP/.test(mcp), "the MCP's draft uses only what the forum renders (no _italics_ showing underscores)");
+
 // 4. an ordinary visit to a board stays an empty form
 p = load("#/b/proposals", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
 ok(p.ctx.document.getElementById("ntTitle").value === "" && !/draft/.test(p.els.app.innerHTML), "with no draft, the form is empty as before");
