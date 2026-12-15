@@ -54,7 +54,8 @@
   "device.title": "جهاز حقيقي",
   "device.unsupported": "لا يستطيع هذا المتصفح توثيق الجهاز (لا يوجد مصادق منصة WebAuthn).",
   "device.verify": "التحقق من هذا الجهاز",
-  "device.weak": "التوثيق موجود لكنه لا ينتهي بجذر شركة مصنّعة مثبّت"
+  "device.weak": "التوثيق موجود لكنه لا ينتهي بجذر شركة مصنّعة مثبّت",
+  "device.helloClosed": "يسجّل هذا الحاسوب عبر تطبيق NADO: يُثبت شريحة الأمان في الحاسوب مرة واحدة مدى الحياة، ويُبقي هذه الهوية حاضرة تلقائيًا. نزّله من الأسفل."
  },
  "cs": {
   "device.attestSkipped": "Atestace zařízení není k dispozici: {e}",
@@ -111,7 +112,8 @@
   "device.title": "Skutečné zařízení",
   "device.unsupported": "Tento prohlížeč neumí atestovat zařízení (chybí platformní autentikátor WebAuthn).",
   "device.verify": "Ověřit toto zařízení",
-  "device.weak": "Atestace existuje, ale nekončí u pevně daného kořene výrobce"
+  "device.weak": "Atestace existuje, ale nekončí u pevně daného kořene výrobce",
+  "device.helloClosed": "Tento počítač se registruje aplikací NADO: jednou a natrvalo prokáže bezpečnostní čip počítače a sama udržuje tuto identitu přítomnou. Stáhněte si ji níže."
  },
  "de": {
   "device.attestSkipped": "Geräteattestierung nicht verfügbar: {e}",
@@ -168,7 +170,8 @@
   "device.title": "Echtes Gerät",
   "device.unsupported": "Dieser Browser kann kein Gerät attestieren (kein WebAuthn-Plattform-Authenticator).",
   "device.verify": "Dieses Gerät verifizieren",
-  "device.weak": "Attestierung vorhanden, aber ohne verankerte Hersteller-Wurzel"
+  "device.weak": "Attestierung vorhanden, aber ohne verankerte Hersteller-Wurzel",
+  "device.helloClosed": "Dieser PC meldet sich mit der NADO-App an: Sie weist den Sicherheitschip des PCs einmal und dauerhaft nach und hält diese Identität selbstständig präsent. Unten herunterladen."
  },
  "en": {
   "device.attestSkipped": "Device attestation unavailable: {e}",
@@ -225,7 +228,8 @@
   "device.title": "Real device",
   "device.unsupported": "This browser cannot attest a device (no WebAuthn platform authenticator).",
   "device.verify": "Verify this device",
-  "device.weak": "Attestation present but not a pinned vendor root"
+  "device.weak": "Attestation present but not a pinned vendor root",
+  "device.helloClosed": "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below."
  },
  "es": {
   "device.attestSkipped": "Atestación del dispositivo no disponible: {e}",
@@ -282,7 +286,8 @@
   "device.title": "Dispositivo real",
   "device.unsupported": "Este navegador no puede atestar un dispositivo (sin autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
-  "device.weak": "Atestación presente pero sin raíz de fabricante fijada"
+  "device.weak": "Atestación presente pero sin raíz de fabricante fijada",
+  "device.helloClosed": "Este PC se registra con la app NADO: demuestra el chip de seguridad del PC una vez, de por vida, y mantiene esta identidad presente por sí sola. Descárgala abajo."
  },
  "fr": {
   "device.attestSkipped": "Attestation de l'appareil indisponible : {e}",
@@ -339,7 +344,8 @@
   "device.title": "Appareil réel",
   "device.unsupported": "Ce navigateur ne peut pas attester un appareil (pas d'authentificateur de plateforme WebAuthn).",
   "device.verify": "Vérifier cet appareil",
-  "device.weak": "Attestation présente mais sans racine de fabricant figée"
+  "device.weak": "Attestation présente mais sans racine de fabricant figée",
+  "device.helloClosed": "Ce PC s'inscrit avec l'app NADO : elle prouve la puce de sécurité du PC une fois pour toutes et garde cette identité présente toute seule. Téléchargez-la ci-dessous."
  },
  "hi": {
   "device.attestSkipped": "डिवाइस प्रमाणन उपलब्ध नहीं: {e}",
@@ -396,7 +402,8 @@
   "device.title": "असली डिवाइस",
   "device.unsupported": "यह ब्राउज़र डिवाइस को प्रमाणित नहीं कर सकता (कोई WebAuthn प्लेटफ़ॉर्म प्रमाणक नहीं)।",
   "device.verify": "इस डिवाइस को सत्यापित करें",
-  "device.weak": "प्रमाणन मौजूद है पर निश्चित निर्माता रूट नहीं"
+  "device.weak": "प्रमाणन मौजूद है पर निश्चित निर्माता रूट नहीं",
+  "device.helloClosed": "यह पीसी NADO ऐप से साइन अप करता है: यह पीसी की सुरक्षा चिप को एक बार, हमेशा के लिए सिद्ध करता है और इस पहचान को अपने आप उपस्थित रखता है। इसे नीचे से डाउनलोड करें।"
  },
  "id": {
   "device.attestSkipped": "Atestasi perangkat tidak tersedia: {e}",
@@ -453,7 +460,8 @@
   "device.title": "Perangkat asli",
   "device.unsupported": "Browser ini tidak dapat mengatestasi perangkat (tidak ada autentikator platform WebAuthn).",
   "device.verify": "Verifikasi perangkat ini",
-  "device.weak": "Atestasi ada tetapi bukan akar pabrikan yang disematkan"
+  "device.weak": "Atestasi ada tetapi bukan akar pabrikan yang disematkan",
+  "device.helloClosed": "PC ini mendaftar dengan aplikasi NADO: aplikasi membuktikan chip keamanan PC sekali, seumur hidup, dan menjaga identitas ini tetap hadir dengan sendirinya. Unduh di bawah."
  },
  "it": {
   "device.attestSkipped": "Attestazione del dispositivo non disponibile: {e}",
@@ -510,7 +518,8 @@
   "device.title": "Dispositivo reale",
   "device.unsupported": "Questo browser non può attestare un dispositivo (nessun autenticatore di piattaforma WebAuthn).",
   "device.verify": "Verifica questo dispositivo",
-  "device.weak": "Attestazione presente ma senza radice del produttore fissata"
+  "device.weak": "Attestazione presente ma senza radice del produttore fissata",
+  "device.helloClosed": "Questo PC si registra con l'app NADO: dimostra il chip di sicurezza del PC una volta, per sempre, e mantiene presente questa identità da sola. Scaricala qui sotto."
  },
  "ja": {
   "device.attestSkipped": "端末の証明を利用できません：{e}",
@@ -567,7 +576,8 @@
   "device.title": "実機",
   "device.unsupported": "このブラウザーは端末を証明できません（WebAuthn プラットフォーム認証器がありません）。",
   "device.verify": "この端末を検証",
-  "device.weak": "証明はありますが、固定されたメーカーのルートではありません"
+  "device.weak": "証明はありますが、固定されたメーカーのルートではありません",
+  "device.helloClosed": "このPCはNADOアプリで登録します。アプリがPCのセキュリティチップを一度だけ永続的に証明し、このIDを自動でオンラインに保ちます。下からダウンロードしてください。"
  },
  "ko": {
   "device.attestSkipped": "기기 증명을 사용할 수 없습니다: {e}",
@@ -624,7 +634,8 @@
   "device.title": "실제 기기",
   "device.unsupported": "이 브라우저는 기기를 증명할 수 없습니다(WebAuthn 플랫폼 인증기 없음).",
   "device.verify": "이 기기 검증",
-  "device.weak": "증명은 있으나 고정된 제조사 루트가 아닙니다"
+  "device.weak": "증명은 있으나 고정된 제조사 루트가 아닙니다",
+  "device.helloClosed": "이 PC는 NADO 앱으로 가입합니다. 앱이 PC의 보안 칩을 한 번, 영구적으로 증명하고 이 신원을 스스로 유지합니다. 아래에서 다운로드하세요."
  },
  "pl": {
   "device.attestSkipped": "Atestacja urządzenia niedostępna: {e}",
@@ -681,7 +692,8 @@
   "device.title": "Prawdziwe urządzenie",
   "device.unsupported": "Ta przeglądarka nie może zatestować urządzenia (brak platformowego authenticatora WebAuthn).",
   "device.verify": "Zweryfikuj to urządzenie",
-  "device.weak": "Atestacja jest, ale nie od przypiętego certyfikatu głównego producenta"
+  "device.weak": "Atestacja jest, ale nie od przypiętego certyfikatu głównego producenta",
+  "device.helloClosed": "Ten komputer rejestruje się aplikacją NADO: raz, na zawsze potwierdza układ zabezpieczeń komputera i sama utrzymuje tę tożsamość obecną. Pobierz ją poniżej."
  },
  "pt": {
   "device.attestSkipped": "Atestação do dispositivo indisponível: {e}",
@@ -738,7 +750,8 @@
   "device.title": "Dispositivo real",
   "device.unsupported": "Este navegador não consegue atestar um dispositivo (sem autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
-  "device.weak": "Atestação presente mas sem raiz do fabricante fixada"
+  "device.weak": "Atestação presente mas sem raiz do fabricante fixada",
+  "device.helloClosed": "Este PC se registra com o app NADO: ele comprova o chip de segurança do PC uma vez, para sempre, e mantém esta identidade presente sozinho. Baixe-o abaixo."
  },
  "ru": {
   "device.attestSkipped": "Аттестация устройства недоступна: {e}",
@@ -795,7 +808,8 @@
   "device.title": "Реальное устройство",
   "device.unsupported": "Этот браузер не может аттестовать устройство (нет платформенного аутентификатора WebAuthn).",
   "device.verify": "Проверить это устройство",
-  "device.weak": "Аттестация есть, но без закреплённого корня производителя"
+  "device.weak": "Аттестация есть, но без закреплённого корня производителя",
+  "device.helloClosed": "Этот ПК регистрируется через приложение NADO: оно один раз и навсегда подтверждает чип безопасности ПК и само поддерживает присутствие этой личности. Скачайте его ниже."
  },
  "tr": {
   "device.attestSkipped": "Cihaz tasdiki kullanılamıyor: {e}",
@@ -852,7 +866,8 @@
   "device.title": "Gerçek cihaz",
   "device.unsupported": "Bu tarayıcı bir cihazı tasdik edemiyor (WebAuthn platform doğrulayıcısı yok).",
   "device.verify": "Bu cihazı doğrula",
-  "device.weak": "Tasdik var ama sabitlenmiş üretici kökü değil"
+  "device.weak": "Tasdik var ama sabitlenmiş üretici kökü değil",
+  "device.helloClosed": "Bu bilgisayar NADO uygulamasıyla kaydolur: uygulama bilgisayarın güvenlik çipini bir kez, ömür boyu kanıtlar ve bu kimliği kendiliğinden etkin tutar. Aşağıdan indirin."
  },
  "vi": {
   "device.attestSkipped": "Không thể chứng thực thiết bị: {e}",
@@ -909,7 +924,8 @@
   "device.title": "Thiết bị thật",
   "device.unsupported": "Trình duyệt này không thể chứng thực thiết bị (không có trình xác thực nền tảng WebAuthn).",
   "device.verify": "Xác minh thiết bị này",
-  "device.weak": "Có chứng thực nhưng không phải gốc nhà sản xuất đã ghim"
+  "device.weak": "Có chứng thực nhưng không phải gốc nhà sản xuất đã ghim",
+  "device.helloClosed": "Máy tính này đăng ký bằng ứng dụng NADO: ứng dụng chứng minh chip bảo mật của máy một lần, vĩnh viễn, và tự giữ danh tính này luôn hiện diện. Tải xuống bên dưới."
  },
  "zh": {
   "device.attestSkipped": "设备认证不可用：{e}",
@@ -966,6 +982,7 @@
   "device.title": "真实设备",
   "device.unsupported": "此浏览器无法认证设备（没有 WebAuthn 平台认证器）。",
   "device.verify": "验证此设备",
-  "device.weak": "存在认证，但根证书不是固定的厂商根"
+  "device.weak": "存在认证，但根证书不是固定的厂商根",
+  "device.helloClosed": "这台电脑通过 NADO 应用注册：它一次性、永久地证明电脑的安全芯片，并自动保持此身份在线。请在下方下载。"
  }
 }

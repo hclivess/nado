@@ -43,6 +43,8 @@ REROLL = {
     "TRANSFER_HOLD_HEIGHT": 1,                 # gen 29 (613080): a protected account's payments wait, cancellable
     "DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT": 1,     # gen 29 (640080): Infineon OPTIGA RSA Root CA 2 + ST's STSAFE RSA Root CA 02
     "RENEW_KEY_HEIGHT": 1,                     # gen 29: an auth config's renew-only key renews the bound device (#228)
+    "TPM_HELLO_SIGNUP_CLOSED_HEIGHT": 1,       # gen 29 (701220): a Windows Hello statement renews, never binds a new identity
+    "TPM_HELLO_RETIRED_HEIGHT": 1,             # gen 29 DORMANT (1 << 62): the next chain accepts no Windows Hello at all
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

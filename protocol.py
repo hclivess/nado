@@ -1732,6 +1732,10 @@ def split_open_block_reward(reward: int):
 #                                    Infineon's OPTIGA RSA Root CA 2 or ST's STSAFE RSA Root CA 02 — "INFINEON'S SECOND ROOT AND ST'S OWN")
 #                                    RENEW_KEY_HEIGHT (671040, L1 height = epoch 11184; -> 1: an auth config's renew-only key signs the
 #                                    account's renewal of its bound device and nothing else — "A RENEW-ONLY KEY", doc/renewal.md)
+#                                    TPM_HELLO_SIGNUP_CLOSED_HEIGHT (701220, L1 height = epoch 11687; -> 1: a Windows Hello (`tpm`) statement
+#                                    binds no NEW identity, only renews one already bound — "WINDOWS HELLO IS RETIRED")
+#                                    TPM_HELLO_RETIRED_HEIGHT (DORMANT, 1 << 62; -> 1: from the next chain no Windows Hello statement or
+#                                    signature renewal is accepted at all — "WINDOWS HELLO IS RETIRED")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2467,6 +2471,19 @@ HOLD_ESCROW = "hold"               # keyless escrow pseudo-account holding every
 RENEW_KEY_HEIGHT = 671040 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11184; tip 670457 when set (2026-12-13, 6.19 s/block, ~60 min out)
 
 
+# WINDOWS HELLO IS RETIRED (operator, 2026-12-16: "stop the new signups", "retire with the next reroll"). The `tpm` class
+# binds on the AIK certificate, and Windows issues one AIK per WINDOWS ACCOUNT on a chip: one PC with N accounts held N
+# identities, and the same chip could hold one more through the NADO app's `ek` enrolment, which binds the chip itself
+# (one per chip, for life). From TPM_HELLO_SIGNUP_CLOSED_HEIGHT a `tpm` statement is accepted only from a sender ALREADY
+# bound to a Windows Hello device (the same AIK, or a re-issued one replacing the sender's own) — nobody loses an
+# identity, and no new one is made. Windows PCs sign up through the NADO app (apps/nado-tpm-attest, the `ek` class).
+# TPM_HELLO_RETIRED_HEIGHT is dormant on gen 29 and 1 on the next chain: there no `tpm` statement and no `tpm` signature
+# renewal is accepted, so the carried Hello identities must move to the app before the reroll (doc/reroll.md).
+# Below the heights every verdict is the old one, so history replays.
+TPM_HELLO_SIGNUP_CLOSED_HEIGHT = 701220 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11687; tip 700644 when set (2026-12-16, ~6.2 s/block, ~60 min out)
+TPM_HELLO_RETIRED_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1      # DORMANT on gen 29: the reroll retires the class
+
+
 def renew_key_live(height) -> bool:
     """May an auth config carry a renew-only policy at `height`? (None = judged under the rule.)"""
     return height is None or int(height) >= RENEW_KEY_HEIGHT
@@ -3080,6 +3097,8 @@ CLIENT_EXPORTS = (
     "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",
     # a protected account's transfer hold (static/interface.js holdLive; the Protect card's hold choice)
     "TRANSFER_HOLD_HEIGHT", "HOLD_MAX", "AUTH_DELAY", "RENEW_KEY_HEIGHT",
+    # the wallet stops offering Windows Hello to a new identity (static/interface.js helloClosed)
+    "TPM_HELLO_SIGNUP_CLOSED_HEIGHT", "TPM_HELLO_RETIRED_HEIGHT",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)

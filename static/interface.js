@@ -944,6 +944,15 @@ async function bindIsPermanent() {
   } catch (e) { /* keep the last answer */ }
   return !!(state.devbind && state.devbind.mode === "perm" && state.devbind.live);
 }
+// WINDOWS HELLO IS RETIRED (protocol.py): from TPM_HELLO_SIGNUP_CLOSED_HEIGHT only an identity already bound to Windows Hello
+// renews with it, and from TPM_HELLO_RETIRED_HEIGHT (the next chain) nobody does. The chain decides; this only spares a
+// prompt it would refuse. A relay without the constants reads as open, as before.
+function helloClosed() {
+  const h = Number(P.TPM_HELLO_SIGNUP_CLOSED_HEIGHT), r = Number(P.TPM_HELLO_RETIRED_HEIGHT);
+  if (!Number.isFinite(h) || state.latest == null || state.latest < h) return false;
+  if (Number.isFinite(r) && state.latest >= r) return true;
+  return !(state.devbind && state.devbind.cls === "tpm");
+}
 function bindDeviceName(cls) {
   return cls === "ledger" ? "Ledger" : cls === "trezor" ? "Trezor" : cls === "tpm" ? "Windows PC" : cls === "ek" ? "TPM chip" : cls === "android-key" ? "phone" : (cls || "device");
 }
@@ -1029,6 +1038,12 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
     return buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
   }
   if (opts && opts.noPrompt && !state.tapArmed) throw new RenewNeedsTap("a device prompt needs a tap");
+  // WINDOWS HELLO IS RETIRED (protocol.py TPM_HELLO_SIGNUP_CLOSED_HEIGHT): the chain no longer lets a Hello statement make a
+  // new identity, so a Windows PC that is not already one is sent to the NADO app instead of a prompt the chain refuses
+  if (/Windows/i.test(navigator.userAgent || "") && helloClosed()) {
+    renderMineFix({ ok: false });
+    throw new Error(i18("device.helloClosed", "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below."));
+  }
   const device = await attestDevice(state.wallet.address, anchorHash, targetBlock);
   if (!device) {
     // SAY THE REAL REASON. attestDevice() has just stored the verdict (fmt none under Windows Hello VBS, no chain,

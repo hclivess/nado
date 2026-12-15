@@ -173,6 +173,18 @@ Microsoft's own id 4D534654 is the Hyper-V/Azure virtual TPM and is refused); `p
 the metadata snapshot AND a chain ending at that AAGUID's own root; `apple`/`android-key` a chain ending at a
 pinned vendor root.
 
+### Windows Hello is retired (2026-12-16)
+
+The `tpm` class binds on the AIK certificate, and Windows issues one AIK per **Windows account** on a chip, so one PC
+with N accounts could hold N identities (and one more through the NADO app's `ek` enrolment of the same chip). From
+`TPM_HELLO_SIGNUP_CLOSED_HEIGHT` (701220) a Windows Hello statement is accepted only from a sender already bound to a
+Windows Hello device — the same AIK, or a re-issued AIK replacing its own — so the identities that exist keep renewing
+and no new one is made; the wallet sends a Windows PC that is not already one to the NADO app (`ek`: one per chip, bound
+for life). At the next reroll (`TPM_HELLO_RETIRED_HEIGHT`, dormant on gen 29) the class is refused outright, signature
+renewals included. Measured when this shipped: 18 live `tpm` identities, 34 live `ek`. Test:
+tests/test_windows_hello_makes_no_new_identity_and_retires_at_the_reroll.py. The sections below describe the class as
+it ran, for history and for the identities still renewing with it.
+
 ### Windows: the TPM proof decides, not the AAGUID
 
 Below `DEVICE_ATTEST_TPM_ANY_AAGUID_HEIGHT` a `tpm` statement ALSO had to carry the Windows Hello *hardware*
