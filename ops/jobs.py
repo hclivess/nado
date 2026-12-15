@@ -13,7 +13,7 @@ import time
 
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(_HERE, "deploy", "units", "manifest.json")
-RECONCILE_RESULT = "/run/nado/jobs-reconcile.json"
+RECONCILE_RESULT = "/run/nado-jobs-reconcile.json"   # outside nado.service's RuntimeDirectory, wiped on its restart
 
 # In-node jobs report here: {name: {"role": which machines should run it, "since": loop start, "last_ok": unix of the
 # last success, ...}} — set by the loops in nado.py. A job past STALE_S without a success is listed under `problems`.

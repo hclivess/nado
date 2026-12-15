@@ -138,5 +138,15 @@ calls.clear()
 R.main()
 check("a machine without an exec node gets no keeper", not any(f.startswith("nado-exec-keeper") for f in os.listdir(etc)))
 
+# the report outlives the node's restart: the bridge restarts nado right after the reconciler, and systemd deletes
+# nado.service's RuntimeDirectory on stop — a report inside it never reached /status (2026-12-15)
+import re as _re
+_rt = _re.findall(r"^RuntimeDirectory=(\S+)", open(os.path.join(ROOT, "scripts", "install.sh")).read(), _re.M)
+_jobs = open(os.path.join(ROOT, "ops", "jobs.py")).read()
+_result = _re.search(r'^RESULT = "([^"]+)"', open(os.path.join(ROOT, "scripts", "reconcile_units.py")).read(), _re.M).group(1)   # R.RESULT is a temp path here
+check("the reconciler's report is outside nado.service's RuntimeDirectory, which a restart of nado deletes",
+      _rt and not any(_result.startswith(f"/run/{d}/") for d in _rt))
+check("/status reads the report where the reconciler writes it", f'RECONCILE_RESULT = "{_result}"' in _jobs)
+
 print("ALL PASS" if not _report.fails else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)

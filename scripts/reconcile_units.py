@@ -21,7 +21,7 @@ manages, because it runs after every self-update and a running job otherwise kee
 2026-12-15: watchtower, posts, nft-upload, land and reimburse were all still on the morning's code after the day's
 updates, while nado, nado-exec and forum (restarted by the bridge) were current. A timer's service is not restarted:
 it starts fresh on each run. A job opts out with "restart_on_update": false in the manifest. Template tokens @USER@ @GROUP@ @HOME@ @REPO@ come from the installed nado.service.
-Stdlib only (system python3). Result -> /run/nado/jobs-reconcile.json for /status.
+Stdlib only (system python3). Result -> /run/nado-jobs-reconcile.json for /status.
 
 Run: sudo /usr/local/sbin/nado-reconcile-units [--dry-run]     (install.sh installs it and the bridge calls it)
 """
@@ -33,7 +33,10 @@ import sys
 import time
 
 DEST = "/etc/systemd/system"
-RESULT = "/run/nado/jobs-reconcile.json"
+# NOT INSIDE /run/nado: that is nado.service's RuntimeDirectory, which systemd deletes when nado stops — and the bridge
+# restarts nado right after this pass, so a report written there was gone a second later (2026-12-15, the first update
+# after #245: every job restarted, /status saw nothing). ops/jobs.RECONCILE_RESULT reads the same path.
+RESULT = "/run/nado-jobs-reconcile.json"
 NAME_RE = re.compile(r"^nado-[a-z0-9][a-z0-9-]*\.(service|timer)$")
 BAD_EXEC = re.compile(r"^\s*Exec[A-Za-z]*\s*=\s*[-@:]*[+!]", re.M)
 
