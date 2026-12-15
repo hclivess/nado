@@ -7,7 +7,8 @@
  *   - "What can I do with NADO?" lists every app with a working link (the exchange, games, NFTs, Land, lend, messages,
  *     invite, the API for agents);
  *   - "Hide me" sticks across a reload; Settings → "Show the guide" brings it back; Escape closes the bubble;
- *   - it signs and sends nothing.
+ *   - it signs nothing and sends only a question to the relay's /guide; opening it never pins the drop's own
+ *     "Need a hand?" hint over the bubble.
  * SHOTS=<dir> saves guide-<lang>.png at phone width.
  * Run: node tests/test_the_guide_shows_a_newcomer_around.mjs
  */
@@ -24,7 +25,14 @@ const markup = cut(html, '<div id="guide" class="guide hidden"', "\n\n  <footer"
 let fails = 0;
 const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + d + "]")); if (!ok) fails++; };
 check("the guide's code and markup were found", block.length > 2000 && markup.includes('id="guideBtn"'));
-check("it signs and sends nothing", !/buildBlobTx|submitTransaction|submitAndReport|signBlob|dapp\.call|fetch\(/.test(block));
+// it SIGNS nothing; its only requests are to the relay's /guide (#240: the probe and the question), never a transaction
+const fetches = block.match(/fetch\([^;]*/g) || [];
+check("it signs and sends nothing but a question to /guide", !/buildBlobTx|submitTransaction|submitAndReport|signBlob|dapp\.call/.test(block)
+  && fetches.length === 2 && fetches.every((f) => f.includes('+ "/guide"')), fetches.join(" | "));
+// 2026-12-15: a click on the drop opened the bubble AND the wallet's tap-tip pinned "Need a hand?" over "Hide me"
+check("opening the guide never pins its own hint over the bubble",
+  /id="guideBtn"[^>]*\bdata-notip\b/.test(markup) && js.includes('if (trigger.closest("[data-notip]")) { _hideTip(); return; }')
+  && js.indexOf('trigger.closest("[data-notip]")') < js.indexOf("t.textContent = text;"));
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
 if (!BROWSER) { console.log("SKIP  no Chromium"); process.exit(fails ? 1 : 0); }
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

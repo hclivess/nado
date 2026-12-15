@@ -5336,6 +5336,9 @@ if (typeof document !== "undefined") {
     // don't hijack real controls (links/buttons/inputs) that merely happen to have a title
     const tag = (trigger.tagName || "").toLowerCase();
     if (["a", "button", "input", "select", "textarea", "label"].includes(tag) && !trigger.matches(".hint, [data-i18n-title]")) return;
+    // A CONTROL WHOSE CLICK OPENS ITS OWN PANEL never pins its hint (2026-12-15: the guide's drop opened its bubble AND
+    // pinned "Need a hand?" over the bubble's buttons, covering "Hide me"). Its title stays the hover hint and the name.
+    if (trigger.closest("[data-notip]")) { _hideTip(); return; }
     if (_tipEl && _tipEl.style.display === "block" && _tipEl.textContent === text) { _hideTip(); return; } // toggle off
     const t = _mkTip();
     t.textContent = text;
