@@ -11852,6 +11852,10 @@ async function renderLongTerm(rows) {
   const ids = rows.map((r) => r.identities);
   dailyTrendChart("chartIdsLT", dates, [{ values: ids, color: _CGRN }], { trend: false });
   _ltSub("idsLTSub", ids, (v) => String(Math.round(v)));
+  // the chain on this relay's drive (chain_bytes, each day's last reading), charted in GB and labelled in the reader's unit
+  const disk = rows.map((r) => (r.chain_bytes == null ? null : r.chain_bytes / 1e9));
+  dailyTrendChart("chartDiskLT", dates, [{ values: disk, color: _CPUR }], { fmt: (v) => _sizeFmt(v * 1e9), trend: false, floor: 0 });
+  _ltSub("diskLTSub", disk, (v) => _sizeFmt(v * 1e9));
   // the price: the DEX's hourly candles (NADO per coin), the deepest cross-chain market, each day's last close
   if (!_histDoc || Date.now() - _histAt > 600000) {
     try { _histDoc = await (await fetch(relayBase() + "/static/market/history.json", { cache: "no-store" })).json(); _histAt = Date.now(); } catch (e) { _histDoc = null; }

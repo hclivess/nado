@@ -6,7 +6,8 @@ statistic is missing: Chain size on the local drive"). Pinned, on nado.py's own 
     and the total is their sum; build output beside them (native/*/target, logs) is not the chain;
   - a sparse file counts what it occupies, not its apparent size (LMDB's data.mdb is sparse);
   - the live call is cached for five minutes (every peer polls /status);
-  - /status carries it as chain_size, and the stats tab shows it as a tile with the parts in its tooltip.
+  - /status carries it as chain_size, and the stats tab shows it as a tile with the parts in its tooltip;
+  - the daily sampler records it as each day's last chain_bytes, and the stats tab charts it over the chosen range.
 Run: python3 tests/test_status_reports_the_chain_size_on_the_local_drive.py
 """
 import ast, sys, time
@@ -53,4 +54,17 @@ js = open(os.path.join(ROOT, "static", "interface.js")).read()
 ok('i18("stats.chainSize", "Chain size on disk"), _sizeFmt(cs.total)' in js and "b: _sizeFmt(cs.blocks), s: _sizeFmt(cs.state)" in js,
    "the stats tab shows the total as a tile and the parts in its tooltip")
 ok('unit: gb ? "gigabyte" : "megabyte"' in js, "the size is written in the reader's language's own unit (Intl), never a hand-translated GB")
+sys.path.insert(0, ROOT)
+from ops import daily_stats as D
+D.record_levels({"chain_bytes": 3_508_000_000}); D.record_levels({"chain_bytes": 3_510_000_000, "accounts": 2})
+today = D.daily_counts(1)[-1]
+ok(today["chain_bytes"] == 3_510_000_000 and isinstance(today["chain_bytes"], int), f"a day's chain size is its last reading ({today['chain_bytes']})")
+ok(D.daily_counts(3)[0]["chain_bytes"] is None, "a day before it was measured is null (no bar), never a fake zero")
+lt = src[src.index("def _long_term_levels"):src.index("def _daily_stats_loop")]
+ok('out["chain_bytes"] = int(_chain_size()["total"])' in lt, "the long-term pass reads the chain size beside supply, wallets and identities")
+html = open(os.path.join(ROOT, "static", "interface.html")).read()
+ok('id="chartDiskLT"' in html and 'data-i18n="stats.diskLT"' in html, "the stats tab has the chain-size chart")
+ok('dailyTrendChart("chartDiskLT", dates, [{ values: disk, color: _CPUR }], { fmt: (v) => _sizeFmt(v * 1e9), trend: false, floor: 0 });' in js,
+   "it charts chain_bytes in GB, labelled in the reader's unit, scaled to the data")
+
 print(f"{passed} passed, {failed} failed"); sys.exit(1 if failed else 0)

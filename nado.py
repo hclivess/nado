@@ -4069,7 +4069,7 @@ _levels_at = [-1e9]
 
 
 def _long_term_levels(tip):
-    """{supply, accounts, identities} at `tip` for the long-term charts (#227); a level that cannot be read is left out."""
+    """{supply, accounts, identities, chain_bytes} at `tip` for the long-term charts (#227); a level that cannot be read is left out."""
     out = {}
     try:
         t = fetch_totals()
@@ -4090,6 +4090,10 @@ def _long_term_levels(tip):
         from ops.node_attest import device_histogram
         ep = epoch_of(tip + 1)
         out["identities"] = int(device_histogram(kv_ops.devbind_rows(), ep, set(get_open_registry(ep))).get("live_total") or 0)
+    except Exception:
+        pass
+    try:
+        out["chain_bytes"] = int(_chain_size()["total"])
     except Exception:
         pass
     return out

@@ -131,7 +131,8 @@
   "stats.ltNow": "now {v} · {c} over the range",
   "stats.ltNoPrice": "no DEX trade history on this relay yet",
   "stats.chainSize": "Chain size on disk",
-  "stats.chainSizeTip": "block bodies {b} · state and indexes {s} · snapshots {n} · execution layer {e} — measured on this relay's drive"
+  "stats.chainSizeTip": "block bodies {b} · state and indexes {s} · snapshots {n} · execution layer {e} — measured on this relay's drive",
+  "stats.diskLT": "Chain size on this relay's drive"
  },
  "cs": {
   "stats.agreeDay": "Konsenzus nadcházejícího bloku za den — peery shodující se na transakcích příštího bloku, denní minimum (%)",
@@ -265,7 +266,8 @@
   "stats.ltNow": "nyní {v} · {c} za období",
   "stats.ltNoPrice": "tento relay zatím nemá historii obchodů DEX",
   "stats.chainSize": "Velikost řetězce na disku",
-  "stats.chainSizeTip": "těla bloků {b} · stav a indexy {s} · snapshoty {n} · exekuční vrstva {e} — změřeno na disku tohoto relé"
+  "stats.chainSizeTip": "těla bloků {b} · stav a indexy {s} · snapshoty {n} · exekuční vrstva {e} — změřeno na disku tohoto relé",
+  "stats.diskLT": "Velikost řetězce na disku tohoto relé"
  },
  "es": {
   "stats.agreeDay": "Consenso del próximo bloque por día — pares de acuerdo en las transacciones del siguiente bloque, mínimo diario (%)",
@@ -399,7 +401,8 @@
   "stats.ltNow": "ahora {v} · {c} en el periodo",
   "stats.ltNoPrice": "este relay aún no tiene historial de operaciones del DEX",
   "stats.chainSize": "Tamaño de la cadena en disco",
-  "stats.chainSizeTip": "cuerpos de bloque {b} · estado e índices {s} · instantáneas {n} · capa de ejecución {e} — medido en el disco de este relé"
+  "stats.chainSizeTip": "cuerpos de bloque {b} · estado e índices {s} · instantáneas {n} · capa de ejecución {e} — medido en el disco de este relé",
+  "stats.diskLT": "Tamaño de la cadena en el disco de este relé"
  },
  "pt": {
   "stats.agreeDay": "Consenso do próximo bloco por dia — pares de acordo nas transações do próximo bloco, mínimo diário (%)",
@@ -533,7 +536,8 @@
   "stats.ltNow": "agora {v} · {c} no período",
   "stats.ltNoPrice": "este relay ainda não tem histórico de negociações da DEX",
   "stats.chainSize": "Tamanho da cadeia em disco",
-  "stats.chainSizeTip": "corpos de bloco {b} · estado e índices {s} · snapshots {n} · camada de execução {e} — medido no disco deste relé"
+  "stats.chainSizeTip": "corpos de bloco {b} · estado e índices {s} · snapshots {n} · camada de execução {e} — medido no disco deste relé",
+  "stats.diskLT": "Tamanho da cadeia no disco deste relé"
  },
  "fr": {
   "stats.agreeDay": "Consensus du bloc à venir par jour — pairs d'accord sur les transactions du prochain bloc, minimum quotidien (%)",
@@ -667,7 +671,8 @@
   "stats.ltNow": "maintenant {v} · {c} sur la période",
   "stats.ltNoPrice": "ce relais n’a pas encore d’historique d’échanges du DEX",
   "stats.chainSize": "Taille de la chaîne sur disque",
-  "stats.chainSizeTip": "corps de blocs {b} · état et index {s} · instantanés {n} · couche d'exécution {e} — mesuré sur le disque de ce relais"
+  "stats.chainSizeTip": "corps de blocs {b} · état et index {s} · instantanés {n} · couche d'exécution {e} — mesuré sur le disque de ce relais",
+  "stats.diskLT": "Taille de la chaîne sur le disque de ce relais"
  },
  "de": {
   "stats.agreeDay": "Konsens zum kommenden Block pro Tag — Peers einig über die Transaktionen des nächsten Blocks, Tagestief (%)",
@@ -801,7 +806,8 @@
   "stats.ltNow": "jetzt {v} · {c} im Zeitraum",
   "stats.ltNoPrice": "dieses Relay hat noch keinen DEX-Handelsverlauf",
   "stats.chainSize": "Kettengröße auf der Festplatte",
-  "stats.chainSizeTip": "Blockinhalte {b} · Zustand und Indizes {s} · Snapshots {n} · Ausführungsschicht {e} — gemessen auf dem Laufwerk dieses Relays"
+  "stats.chainSizeTip": "Blockinhalte {b} · Zustand und Indizes {s} · Snapshots {n} · Ausführungsschicht {e} — gemessen auf dem Laufwerk dieses Relays",
+  "stats.diskLT": "Kettengröße auf dem Laufwerk dieses Relays"
  },
  "it": {
   "stats.agreeDay": "Consenso sul blocco in arrivo al giorno — peer d'accordo sulle transazioni del prossimo blocco, minimo giornaliero (%)",
@@ -935,7 +941,8 @@
   "stats.ltNow": "ora {v} · {c} nel periodo",
   "stats.ltNoPrice": "questo relay non ha ancora uno storico degli scambi DEX",
   "stats.chainSize": "Dimensione della catena su disco",
-  "stats.chainSizeTip": "corpi dei blocchi {b} · stato e indici {s} · snapshot {n} · livello di esecuzione {e} — misurato sul disco di questo relay"
+  "stats.chainSizeTip": "corpi dei blocchi {b} · stato e indici {s} · snapshot {n} · livello di esecuzione {e} — misurato sul disco di questo relay",
+  "stats.diskLT": "Dimensione della catena sul disco di questo relay"
  },
  "ru": {
   "stats.agreeDay": "Консенсус по будущему блоку за день — пиры, согласные с транзакциями следующего блока, дневной минимум (%)",
@@ -1069,7 +1076,8 @@
   "stats.ltNow": "сейчас {v} · {c} за период",
   "stats.ltNoPrice": "на этом релее пока нет истории сделок DEX",
   "stats.chainSize": "Размер цепочки на диске",
-  "stats.chainSizeTip": "тела блоков {b} · состояние и индексы {s} · снимки {n} · слой исполнения {e} — измерено на диске этого релея"
+  "stats.chainSizeTip": "тела блоков {b} · состояние и индексы {s} · снимки {n} · слой исполнения {e} — измерено на диске этого релея",
+  "stats.diskLT": "Размер цепочки на диске этого релея"
  },
  "zh": {
   "stats.agreeDay": "每日下一区块共识 — 就下一区块交易达成一致的节点，当日最低（%）",
@@ -1203,7 +1211,8 @@
   "stats.ltNow": "当前 {v} · 区间内 {c}",
   "stats.ltNoPrice": "此中继尚无 DEX 成交历史",
   "stats.chainSize": "链在磁盘上的大小",
-  "stats.chainSizeTip": "区块正文 {b} · 状态与索引 {s} · 快照 {n} · 执行层 {e} — 在此中继的磁盘上测得"
+  "stats.chainSizeTip": "区块正文 {b} · 状态与索引 {s} · 快照 {n} · 执行层 {e} — 在此中继的磁盘上测得",
+  "stats.diskLT": "链在此中继磁盘上的大小"
  },
  "ja": {
   "stats.agreeDay": "1日あたりの次ブロック合意 — 次ブロックのトランザクションに合意するピア、日次最低（%）",
@@ -1337,7 +1346,8 @@
   "stats.ltNow": "現在 {v} · 期間中 {c}",
   "stats.ltNoPrice": "このリレーにはまだ DEX の取引履歴がありません",
   "stats.chainSize": "ディスク上のチェーンサイズ",
-  "stats.chainSizeTip": "ブロック本体 {b} · 状態とインデックス {s} · スナップショット {n} · 実行レイヤー {e} — このリレーのディスクで計測"
+  "stats.chainSizeTip": "ブロック本体 {b} · 状態とインデックス {s} · スナップショット {n} · 実行レイヤー {e} — このリレーのディスクで計測",
+  "stats.diskLT": "このリレーのディスク上のチェーンサイズ"
  },
  "ko": {
   "stats.agreeDay": "일별 다음 블록 합의 — 다음 블록 트랜잭션에 동의하는 피어, 일일 최저 (%)",
@@ -1471,7 +1481,8 @@
   "stats.ltNow": "현재 {v} · 기간 중 {c}",
   "stats.ltNoPrice": "이 릴레이에는 아직 DEX 거래 기록이 없습니다",
   "stats.chainSize": "디스크상의 체인 크기",
-  "stats.chainSizeTip": "블록 본문 {b} · 상태와 인덱스 {s} · 스냅샷 {n} · 실행 계층 {e} — 이 릴레이의 디스크에서 측정"
+  "stats.chainSizeTip": "블록 본문 {b} · 상태와 인덱스 {s} · 스냅샷 {n} · 실행 계층 {e} — 이 릴레이의 디스크에서 측정",
+  "stats.diskLT": "이 릴레이 디스크의 체인 크기"
  },
  "ar": {
   "stats.agreeDay": "إجماع الكتلة القادمة يوميًا — النظراء المتفقون على معاملات الكتلة التالية، أدنى مستوى يومي (%)",
@@ -1605,7 +1616,8 @@
   "stats.ltNow": "الآن {v} · {c} خلال الفترة",
   "stats.ltNoPrice": "لا يوجد سجل صفقات DEX على هذا المرحّل بعد",
   "stats.chainSize": "حجم السلسلة على القرص",
-  "stats.chainSizeTip": "أجسام الكتل {b} · الحالة والفهارس {s} · اللقطات {n} · طبقة التنفيذ {e} — مُقاس على قرص هذا المُرحِّل"
+  "stats.chainSizeTip": "أجسام الكتل {b} · الحالة والفهارس {s} · اللقطات {n} · طبقة التنفيذ {e} — مُقاس على قرص هذا المُرحِّل",
+  "stats.diskLT": "حجم السلسلة على قرص هذا المُرحِّل"
  },
  "hi": {
   "stats.agreeDay": "प्रति दिन अगले ब्लॉक की सहमति — अगले ब्लॉक के लेनदेन पर सहमत पीयर, दैनिक न्यूनतम (%)",
@@ -1739,7 +1751,8 @@
   "stats.ltNow": "अभी {v} · अवधि में {c}",
   "stats.ltNoPrice": "इस रिले पर अभी DEX सौदों का इतिहास नहीं है",
   "stats.chainSize": "डिस्क पर चेन का आकार",
-  "stats.chainSizeTip": "ब्लॉक बॉडी {b} · स्थिति और इंडेक्स {s} · स्नैपशॉट {n} · निष्पादन परत {e} — इस रिले की डिस्क पर मापा गया"
+  "stats.chainSizeTip": "ब्लॉक बॉडी {b} · स्थिति और इंडेक्स {s} · स्नैपशॉट {n} · निष्पादन परत {e} — इस रिले की डिस्क पर मापा गया",
+  "stats.diskLT": "इस रिले की डिस्क पर चेन का आकार"
  },
  "tr": {
   "stats.agreeDay": "Günlük gelecek blok mutabakatı — sonraki bloğun işlemlerinde hemfikir eşler, günlük en düşük (%)",
@@ -1873,7 +1886,8 @@
   "stats.ltNow": "şimdi {v} · aralıkta {c}",
   "stats.ltNoPrice": "bu rölede henüz DEX işlem geçmişi yok",
   "stats.chainSize": "Diskteki zincir boyutu",
-  "stats.chainSizeTip": "blok gövdeleri {b} · durum ve dizinler {s} · anlık görüntüler {n} · yürütme katmanı {e} — bu aktarıcının diskinde ölçüldü"
+  "stats.chainSizeTip": "blok gövdeleri {b} · durum ve dizinler {s} · anlık görüntüler {n} · yürütme katmanı {e} — bu aktarıcının diskinde ölçüldü",
+  "stats.diskLT": "Bu aktarıcının diskindeki zincir boyutu"
  },
  "id": {
   "stats.agreeDay": "Konsensus blok berikutnya per hari — peer yang setuju atas transaksi blok berikutnya, terendah harian (%)",
@@ -2007,7 +2021,8 @@
   "stats.ltNow": "sekarang {v} · {c} dalam rentang",
   "stats.ltNoPrice": "relay ini belum punya riwayat transaksi DEX",
   "stats.chainSize": "Ukuran rantai di disk",
-  "stats.chainSizeTip": "isi blok {b} · status dan indeks {s} · snapshot {n} · lapisan eksekusi {e} — diukur di disk relay ini"
+  "stats.chainSizeTip": "isi blok {b} · status dan indeks {s} · snapshot {n} · lapisan eksekusi {e} — diukur di disk relay ini",
+  "stats.diskLT": "Ukuran rantai di disk relay ini"
  },
  "vi": {
   "stats.agreeDay": "Đồng thuận block sắp tới mỗi ngày — các peer đồng ý về giao dịch của block kế, mức thấp nhất trong ngày (%)",
@@ -2141,7 +2156,8 @@
   "stats.ltNow": "hiện {v} · {c} trong khoảng",
   "stats.ltNoPrice": "relay này chưa có lịch sử giao dịch DEX",
   "stats.chainSize": "Dung lượng chuỗi trên đĩa",
-  "stats.chainSizeTip": "thân khối {b} · trạng thái và chỉ mục {s} · ảnh chụp {n} · lớp thực thi {e} — đo trên ổ đĩa của relay này"
+  "stats.chainSizeTip": "thân khối {b} · trạng thái và chỉ mục {s} · ảnh chụp {n} · lớp thực thi {e} — đo trên ổ đĩa của relay này",
+  "stats.diskLT": "Dung lượng chuỗi trên ổ đĩa của relay này"
  },
  "pl": {
   "stats.agreeDay": "Zgodność co do następnego bloku dziennie — peery zgodne co do transakcji następnego bloku, dzienne minimum (%)",
@@ -2275,6 +2291,7 @@
   "stats.ltNow": "teraz {v} · {c} w okresie",
   "stats.ltNoPrice": "ten przekaźnik nie ma jeszcze historii transakcji DEX",
   "stats.chainSize": "Rozmiar łańcucha na dysku",
-  "stats.chainSizeTip": "treść bloków {b} · stan i indeksy {s} · migawki {n} · warstwa wykonawcza {e} — zmierzone na dysku tego przekaźnika"
+  "stats.chainSizeTip": "treść bloków {b} · stan i indeksy {s} · migawki {n} · warstwa wykonawcza {e} — zmierzone na dysku tego przekaźnika",
+  "stats.diskLT": "Rozmiar łańcucha na dysku tego przekaźnika"
  }
 }

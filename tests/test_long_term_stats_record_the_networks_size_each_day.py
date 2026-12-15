@@ -42,6 +42,6 @@ check("/daily_stats clamps to the 400 days kept, not 365", "_RETENTION_DAYS as _
 loop = src[src.index("def _daily_stats_loop"):src.index("def _daily_stats_loop") + 4000]
 lt = src[src.index("def _long_term_levels"):src.index("def _daily_stats_loop")]
 check("the node records them on the slower LEVELS_EVERY cadence", "daily_stats.LEVELS_EVERY" in loop and "record_levels(_long_term_levels(tip))" in loop)
-check("...reading each level on its own (three separate try blocks)", lt.count("try:") == 3 and lt.count("except Exception:") == 3)
+check("...reading each level on its own (one try block per level: supply, wallets, identities, chain size)", lt.count("try:") == 4 and lt.count("except Exception:") == 4)
 print("ALL PASS" if not _r.fails else f"{_r.fails} FAILURES")
 sys.exit(1 if _r.fails else 0)

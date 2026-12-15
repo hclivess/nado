@@ -40,7 +40,9 @@ _GAUGES = ("peers", "open", "bonded", "mempool", "volatility")   # daily-peak ga
 #   identities — device-attested identities still vouching for a present collector (the device table's live total)
 # Sampled every LEVELS_EVERY seconds by nado.py (each is a table scan — cheap once in a while, not every minute); days
 # before this shipped carry none and are served null — "not measured yet", never a fake zero.
-_LEVELS = ("supply", "accounts", "identities")
+#   chain_bytes — the chain's size on THIS node's drive (nado._chain_size total: block bodies, state, snapshots, exec), so the
+#                 growth per day is visible (operator 2026-12-15: "did you add a chart over time for disk size?")
+_LEVELS = ("supply", "accounts", "identities", "chain_bytes")
 LEVELS_EVERY = 1800
 _FLOORS = ("up_agree", "tip_agree")                              # daily-low gauges (min)
 
