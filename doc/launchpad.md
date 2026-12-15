@@ -175,8 +175,13 @@ funds ships before it has been run end to end (ROADMAP §12).
 - **Three approvals to launch.** Issue the coin (fixed supply), pay the fee (`prelaunch`, reserving the id), send the
   supply (`launch`) — the wallet's one-approval follow-up (`opts.then`) is value-free by design (wallet audit) and two of
   these carry value. The order strands nothing; the page reads each step's completion from the chain.
-- **Images** are `ipfs://` links shown through the NFT host's gateway (content-addressed). Upload from the DEX page
-  needs `/upload` and `/ipfs/` routed on dex.nadochain.com — an nginx change waiting for the operator's yes.
+- **Images** are `ipfs://` links shown through the NFT host's gateway (content-addressed). The launch form uploads
+  them itself (#106, 2026-12-15): a drop zone posts the file to the page's own `/upload` and fills the link. The vhost
+  `/etc/nginx/sites-available/dex.nadochain.com` (not tracked — install it by hand on a new host) routes `/upload`,
+  `/upload/health` and `/ipfs/` exactly as `nft.nadochain.com` does: the same media service on 127.0.0.1:9180
+  (`nado-nft-upload`), the same IPFS gateway on 127.0.0.1:8089 (`nado-ipfs`), and the same `sandbox` CSP and `nosniff`
+  on every `/ipfs/` response — an uploaded file is someone else's bytes on the origin that signs swaps, so it may
+  never run script there. Copy those three `location` blocks from the NFT vhost; they are identical.
 - **In-block ordering.** A gated reorder by `hash(set digest, txid)` was scoped (2026-11-07) and NOT shipped: the
   mempool is shared in a leaderless chain, so a sender can grind a txid against the known set (≈N tries to go first, N²
   to sandwich), and no in-block order stops a sandwich across two blocks. The operator chose batches instead: the

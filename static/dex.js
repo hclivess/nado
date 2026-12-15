@@ -17,7 +17,7 @@ import { htlcAbi, htlcErc20Abi, erc20Abi, erc20Meta, toUnitsDec, fromUnitsDec, e
 import { NadoDapp, rawToNado, nadoToRaw, _m, $, gate, wireWallet, financeLabels, stickyInputs, alertBar, loadQR, isAddress,
          orderCards, disp, share, installModes, algHashn, base, esc, randId, enhanceSelect, refreshPickers,
          renderWallet,
-         uiConfirm, uiPrompt,
+         uiConfirm, uiPrompt, enhanceFile,
          blocksToTime } from "./nadodapp.js";
 
 const CID = "08b256c6278ef1f6eed766c08095b460";
@@ -684,9 +684,46 @@ function renderLpPreview() {
   document.querySelectorAll(".lp-chips").forEach((g) => { const v = ($(g.dataset.for) || {}).value;
     g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(String(v).replace(/[\s_,]/g, "") === b.dataset.v))); });
 }
+// the coin's image, uploaded from this page (#106): the file goes to this host's IPFS node (nginx routes /upload and
+// /ipfs/ on dex.nadochain.com to the same sandboxed media service as the NFT host) and its ipfs:// link fills lpUri.
+// The service re-checks size, type and rate; these checks only save a pointless upload.
+const LP_MAX_UPLOAD = 5 * 1024 * 1024;   // scripts/operator/nft_upload.py MAX_BYTES
+function lpPostFile(file, onPct) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(), fd = new FormData();
+    fd.append("file", file, "media");
+    x.open("POST", base() + "/upload");
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(100 * e.loaded / e.total); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      x.status >= 200 && x.status < 300 && j.cid ? resolve(j) : reject(new Error(j.error || ("HTTP " + x.status))); };
+    x.onerror = () => reject(new Error(LT("netErr", "network error")));
+    x.send(fd);
+  });
+}
+async function lpUpload(file, zone) {
+  if (!file) return;
+  if (file.size > LP_MAX_UPLOAD) { zone.reset(); return alertBar(LT("lpTooBig", "The image is larger than 5 MB.")); }
+  const up = (pct) => zone.busy(pct, LT("lpUploading", "Uploading {n}…", { n: file.name }) + (pct == null ? "" : " " + Math.round(pct) + " %"));
+  up(0);
+  const go = $("lpCreate"); if (go) go.disabled = true;
+  try {
+    const j = await lpPostFile(file, up);
+    $("lpUri").value = "ipfs://" + j.cid;
+    zone.done(`<img src="${URL.createObjectURL(file)}" alt="">`, `${file.name} · ${LT("lpUploaded", "Stored on IPFS · {c}", { c: j.cid })}`   /* done() escapes the name */);
+    renderLpPreview();
+  } catch (e) {
+    zone.reset();
+    alertBar(LT("lpUploadFail", "Upload failed: {e}", { e: String(e.message || e) }));
+  } finally { if (go) go.disabled = false; }
+}
 function wireLpCreate() {
   const f = $("lpForm"); if (!f || f.dataset.w) return;
   f.dataset.w = "1";
+  enhanceFile($("lpFile"), {
+    hint: LT("lpFileHint", "The coin's image · PNG, JPG, GIF, WEBP or AVIF · at most 5 MB"),
+    onFile: (file, z) => lpUpload(file, z),
+    onRemove: () => { if ($("lpUri").value.startsWith("ipfs://")) { $("lpUri").value = ""; renderLpPreview(); } },
+  });
   ["lpName", "lpSym", "lpUri", "lpSupply", "lpTarget"].forEach((id) => { const e = $(id); if (e) e.addEventListener("input", renderLpPreview); });
   document.querySelectorAll(".lp-chips").forEach((g) => g.querySelectorAll("button").forEach((b) => {
     b.onclick = () => { const e = $(g.dataset.for); if (e) { e.value = b.dataset.v; renderLpPreview(); } }; }));
