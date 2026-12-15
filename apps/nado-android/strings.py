@@ -1,5 +1,6 @@
 """Writes res/values*/strings.xml from apps/nado-tray/i18n.json — ONE table of the 17 languages for the desktop tray and
-the Android app, so the two never say different things. {t} -> %1$s; {d}/{h}/{m} -> positional integers."""
+the Android app, so the two never say different things. {t} -> %1$s and a second text ({u} or {e}, never both) -> %2$s;
+{d}/{h}/{m} -> positional integers."""
 import json, os, sys
 from xml.sax.saxutils import escape
 here = os.path.dirname(os.path.abspath(__file__))
@@ -8,7 +9,7 @@ DIR = {"en": "values", "id": "values-in"}          # Android's resource name for
 ARGS = {"dh": ("{d}", "{h}"), "hm": ("{h}", "{m}"), "m": ("{m}",), "allowPending": ("{b}",)}
 def fmt(k, s):
     for i, a in enumerate(ARGS.get(k, ())): s = s.replace(a, f"%{i+1}$d")
-    s = s.replace("{t}", "%1$s")
+    s = s.replace("{t}", "%1$s").replace("{u}", "%2$s").replace("{e}", "%2$s")
     return escape(s).replace("'", "\\'").replace('"', '\\"')
 out = sys.argv[1]
 for lang, words in T.items():

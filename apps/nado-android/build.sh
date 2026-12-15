@@ -32,7 +32,8 @@ if [ ! -f "$OJ" ]; then
   u=https://repo1.maven.org/maven2/org/json/json/20231013/json-20231013.jar; mkdir -p "$(dirname "$OJ")"
   curl -sSfL -o "$OJ.tmp" "$u"; [ "$(sha1sum "$OJ.tmp" | cut -d' ' -f1)" = "$(curl -sSfL "$u.sha1")" ]; mv "$OJ.tmp" "$OJ"
 fi
-javac -cp "$W/cls:$OJ" -d "$W/t" "$here/test/LeaseTest.java" && java -cp "$W/t:$W/cls:$OJ" LeaseTest
+# android.jar comes AFTER the real org.json: its stubs only let LeaseJob load for the alert checks (#248)
+javac -cp "$W/cls:$OJ:$JAR" -d "$W/t" "$here/test/LeaseTest.java" && java -cp "$W/t:$W/cls:$OJ:$JAR" LeaseTest
 # one dex with BouncyCastle in it: R8 keeps what the manifest's components reach (aapt2's rules) and drops the rest of
 # the jar; names are kept so a crash report reads. BC's optional JNDI/LDAP references have nothing to resolve on Android.
 # -dontoptimize: R8 8.2's OPTIMIZER MISCOMPILES BouncyCastle's Blake2bDigest (2026-12-14: blake2b-256("abc") came out

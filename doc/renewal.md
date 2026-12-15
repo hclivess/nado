@@ -22,8 +22,9 @@ Every class the chain binds is one device per identity: `device_binding_key` ref
 Apple statements and batch-attested Android. So renewing with nobody present does not make an identity cheaper
 for a farm. It still costs one real device each.
 
-When: the wallet and every renewer start at **80 % of the lease** (`maybeRenewLease`, `nado_renew::due`) and retry
-5 minutes after a refusal. A lapsed lease is renewed as soon as it is seen. A renewal lands exactly at its
+When: the wallet and every desktop renewer start at **80 % of the lease** (`maybeRenewLease`, `nado_renew::due`) and
+retry 5 minutes after a refusal. The Android app renews on a rhythm its owner picks (see "Phones": from 1.1.0, Early by
+default). A lapsed lease is renewed as soon as it is seen. A renewal lands exactly at its
 `max_block`, one per epoch.
 
 ## The renew-only key (consensus: `protocol.py` "A RENEW-ONLY KEY", `RENEW_KEY_HEIGHT`)
@@ -131,11 +132,44 @@ The Android app (1.0.2 on) makes that attestation itself with no tap — the ope
   refuses to pack it unless it matches the source. `tests/test_the_android_app_renews_its_phone_in_every_scheme.py`
   runs the app's own Java against the node's validation in every scheme (`NADO_ANDROID_CLS` points it at shrunk classes).
 
+### The phone's rhythm, retries and alerts (1.1.0, #248)
+
+The operator asked for manual renewal, a chosen frequency, retries, heads-up notifications and badges.
+
+- **Rhythm** (`Plan.java`). The node's fidelity rule (`protocol.fidelity_step`) gives a continuous renewal
+  `gap // FIDELITY_MIN_GAP_EPOCHS` (192) fidelity steps. A renewal under 192 epochs after the last renews the lease and
+  earns nothing. The app offers three rhythms, each labelled with the real interval from the account's lease and the
+  chain's block time:
+  - **Early** (the default) renews at the last multiple of 192 inside the lease's first half: epoch 192, about 19 h, on
+    a phone's 360-epoch lease. That earns fidelity at the fastest rate the rule allows and leaves the most time for
+    retries.
+  - **Standard** renews at 80 %, the wallet's rhythm.
+  - **Late** renews at 90 %.
+  - No rhythm renews under 192 epochs when the lease is longer than that.
+- **Renew now.** A button on the screen, and an action on the alert (the `RenewNow` receiver, not exported). It skips
+  the rhythm and the backoff, but never the node's one renewal per epoch. Before 192 epochs it first says the renewal
+  keeps the lease full and when the next fidelity-earning one opens.
+- **Retries.** A refused or unreachable renewal is counted and the node's `message` is kept. It is tried again on a
+  one-shot job after 2, 5, 15 and 30 minutes, then hourly, instead of waiting for the hourly job. A sent renewal is read
+  back after 4 minutes; one that missed its block is sent again. The screen shows the next try and the last answer.
+- **Alerts.** One alert stays while something needs the owner:
+  - the lease ended;
+  - under 2 h are left while renewing by itself (12 h before the Allow);
+  - Allow again after a certificate rotation;
+  - three failed tries in a row.
+
+  The alert is on the `alerts` channel at `IMPORTANCE_HIGH`, so it pops up when a condition appears. It carries the
+  number of conditions for the launcher badge and is cancelled when they clear. "Renewed" goes on a quiet channel and
+  never badges. Android fixes a channel's importance when it is created, so 1.0.2's `lease` channel is deleted rather
+  than raised. `tests/test_the_android_app_plans_its_renewals.py` runs `test/LeaseTest.java` against the node's
+  constants.
+
 ## Changing any of this
 
 - A new class: add its row above, its `Kind` in `apps/nado-renew`, and its branch in `renew_scope`.
 - The 80 % trigger, the 30-block margin and the 5-minute retry exist in three places: `static/interface.js`
   (`maybeRenewLease`, `REG_TARGET_MARGIN`, `RENEW_RETRY_MS`), `apps/nado-renew` (`due`, `MARGIN`, `RETRY_SECS`)
-  and the Android app. Change them together.
+  and the Android app (`Renew.due` and `Plan.STANDARD`, `Renew.MARGIN`; its retries are `Plan.BACKOFF_MIN`). Change them
+  together. `Plan.MIN_GAP` is `FIDELITY_MIN_GAP_EPOCHS`, and a test holds them equal.
 - Regenerate the renewer's vectors after changing what it signs:
   `cd apps/nado-renew && cargo test --release -- --ignored write_vectors`.

@@ -1,18 +1,25 @@
 package com.nadochain.lease;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** One screen: the lease line, "Let this phone renew for you" until it may, "Open the wallet", and "Use the address I
- *  copied". The only key it holds is its own renew-only one (Auto.key) — never a wallet's. */
+/** One screen: the lease line; once this phone renews by itself, when it renews next (or when it tries again, and the
+ *  node's last answer), "Renew now", and the renewal rhythm (#248); "Let this phone renew for you" until it may, "Open the
+ *  wallet", and "Use the address I copied". The only key it holds is its own renew-only one (Auto.key) — never a wallet's. */
 public class MainActivity extends Activity {
+    static final int[] FREQ = {R.id.f0, R.id.f1, R.id.f2};
+    Auto.View last;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.main);
@@ -29,6 +36,23 @@ public class MainActivity extends Activity {
                     else startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
                 });
             }).start();
+        });
+        findViewById(R.id.renew).setOnClickListener(v -> {
+            // RENEWS NOW, AND SAYS WHAT IT EARNS: closer than Plan.MIN_GAP epochs to the last renewal the node renews the
+            // lease and leaves fidelity as it is (protocol.fidelity_step) — the owner hears that once, before it is sent
+            if (last != null && last.earnsIn > 0 && last.secs > 0)
+                new AlertDialog.Builder(this).setTitle(R.string.earlyT)
+                        .setMessage(getString(R.string.earlyB, Chain.human(this, last.gapSecs), Chain.human(this, last.earnsIn)))
+                        .setPositiveButton(R.string.renewNow, (d, w) -> renewNow()).setNegativeButton(R.string.notNow, null).show();
+            else renewNow();
+        });
+        ((RadioGroup) findViewById(R.id.freq)).setOnCheckedChangeListener((g, id) -> {
+            for (int i = 0; i < FREQ.length; i++)
+                if (FREQ[i] == id && i != Auto.freq(this)) {
+                    // a new rhythm moves the next renewal at once, and a renewal it makes due now is made now
+                    Chain.prefs(this).edit().putInt("freq", i).apply();
+                    refresh();
+                }
         });
         findViewById(R.id.paste).setOnClickListener(v -> {
             String a = clip();
@@ -59,12 +83,53 @@ public class MainActivity extends Activity {
         st.setText(R.string.loading);
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);
+            runOnUiThread(() -> show(v));
+        }).start();
+    }
+
+    void renewNow() {
+        View b = findViewById(R.id.renew);
+        b.setEnabled(false);
+        new Thread(() -> {
+            Auto.View v = LeaseJob.check(this, true);
             runOnUiThread(() -> {
-                findViewById(R.id.allow).setVisibility(v.kind == Auto.ALLOW ? View.VISIBLE : View.GONE);
-                if (v.kind == Auto.AUTO && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
-                else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
-                else st.setText(Chain.line(this, v.secs));
+                b.setEnabled(true);
+                int say = v.manual == Auto.SENT ? R.string.renewSent : v.manual == Auto.ALREADY ? R.string.renewAlready
+                        : v.manual == Auto.IN_FLIGHT ? R.string.renewInFlight : v.manual == Auto.NOT_ALLOWED ? R.string.allowB
+                        : 0;
+                // the node's own answer when it refused, never a promise of a retry the app will not make (Auto.failed)
+                String text = say != 0 ? getString(say) : getString(R.string.renewLater, v.err != null ? v.err : getString(R.string.offline));
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+                show(v);
             });
         }).start();
+    }
+
+    void show(Auto.View v) {
+        last = v;
+        TextView st = findViewById(R.id.status), dt = findViewById(R.id.detail);
+        boolean auto = v.kind == Auto.AUTO;
+        findViewById(R.id.allow).setVisibility(v.kind == Auto.ALLOW ? View.VISIBLE : View.GONE);
+        findViewById(R.id.renew).setVisibility(auto ? View.VISIBLE : View.GONE);
+        findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
+        if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
+        else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
+        else st.setText(Chain.line(this, v.secs));
+        String d = null;
+        if (auto) {
+            if (v.inFlight) d = getString(R.string.renewInFlight);
+            else if (v.fails > 0 && v.err != null) d = getString(R.string.retryLine, LeaseJob.clock(this, v.retryAt), v.err);
+            else if (v.next > 0) d = getString(R.string.next, Chain.human(this, v.next));
+            else if (v.next == 0) d = getString(R.string.autoNow);
+            int[] label = {R.string.freqEarly, R.string.freqStd, R.string.freqLate};
+            for (int i = 0; i < FREQ.length; i++) {
+                RadioButton r = findViewById(FREQ[i]);
+                r.setText(v.every[i] > 0 ? getString(label[i], Chain.human(this, v.every[i])) : "");
+            }
+            RadioGroup g = findViewById(R.id.freq);
+            if (g.getCheckedRadioButtonId() != FREQ[Auto.freq(this)]) g.check(FREQ[Auto.freq(this)]);
+        }
+        dt.setText(d == null ? "" : d);
+        dt.setVisibility(d == null ? View.GONE : View.VISIBLE);
     }
 }
