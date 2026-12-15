@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import json
+import re
 import hmac
 import base64
 import asyncio
@@ -822,9 +823,26 @@ async def sec_headers(request, handler):
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     return resp
 
+_ASSET = re.compile(r'(/static/([\w.-]+\.(?:js|css|svg)))(?:\?v=[^"\']*)?(?=["\'])')
+_index_cache = {"key": None, "html": None}
+
+def _stamped_index():
+    """index.html with each /static asset stamped by its CONTENT (?v=<blake2b>). Cloudflare keeps /static for 4 hours,
+    and a hand-kept ?v=9 never changed, so a forum update reached readers hours late or as an old stylesheet beside
+    new code (2026-12-15: the draft preview's line breaks). Re-stamped whenever a file changes (keyed on mtimes)."""
+    d = os.path.join(HERE, "static")
+    names = sorted(f for f in os.listdir(d) if f.endswith((".js", ".css", ".svg", ".html")))
+    key = tuple((f, os.stat(os.path.join(d, f)).st_mtime_ns) for f in names)
+    if _index_cache["key"] != key:
+        stamp = lambda f: hashlib.blake2b(open(os.path.join(d, f), "rb").read(), digest_size=5).hexdigest() \
+            if os.path.isfile(os.path.join(d, f)) else "0"
+        html = open(os.path.join(d, "index.html"), encoding="utf-8").read()
+        _index_cache.update(key=key, html=_ASSET.sub(lambda m: m.group(1) + "?v=" + stamp(m.group(2)), html))
+    return _index_cache["html"]
+
 async def index(request):
-    """GET / — serve the single-page UI (static/index.html)."""
-    return web.FileResponse(os.path.join(HERE, "static", "index.html"))
+    """GET / — serve the single-page UI (static/index.html), its assets stamped by content (_stamped_index)."""
+    return web.Response(text=_stamped_index(), content_type="text/html", headers={"Cache-Control": "no-cache"})
 
 async def robots_txt(request):
     """GET /robots.txt — allow-all + the shared sitemap (makes nadochain.com/sitemap.xml's cross-host
