@@ -11419,9 +11419,8 @@ function _shortIp(ip) {
 }
 
 /**
- * _ccFlag(ip): the peer's country as a drawn flag. Emoji flags were tried first and are useless here —
- * they are regional-indicator pairs and Windows has no glyphs for them, so it prints "NL" as text. These
- * are inline SVG (static/flags.js), with a two-letter badge for countries we have not drawn.
+ * _ccFlag(ip): the peer's country as its flag — the emoji, drawn by the flag font static/flags.js serves (Windows has no
+ * flag glyphs of its own and printed "NL"); every country has one, the badge is only for a malformed code.
  */
 function _ccFlag(ip) {
   const g = (state._geoCC || {})[ip];
