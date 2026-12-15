@@ -11911,6 +11911,14 @@ async function renderDailyStats() {
   _trendSub("agreeDaySub", rows.map((r) => r.up_agree), "low", pfmt);
 }
 
+function _sizeFmt(bytes) {
+  const b = Number(bytes) || 0, gb = b >= 1e9, v = gb ? b / 1e9 : b / 1e6;
+  try {
+    return new Intl.NumberFormat(document.documentElement.lang || undefined,
+      { style: "unit", unit: gb ? "gigabyte" : "megabyte", maximumFractionDigits: gb ? 2 : 0 }).format(v);
+  } catch { return (gb ? v.toFixed(2) + " GB" : Math.round(v) + " MB"); }
+}
+
 async function renderStats() {
   if (!state.wallet) return;
   wireStatsRange();
@@ -12017,6 +12025,14 @@ async function renderStats() {
             i18("stats.nextAgreeTip", "share of peers agreeing on the upcoming block's transaction set — what the fast-forward depends on"));
     addStat(i18("stats.txVol", "Tx volatility"), pct(now.volatility),
             i18("stats.txVolTip", "share of peers whose mempool disagrees with the majority right now (100% − tx-pool agreement)"));
+  } catch {}
+  // CHAIN SIZE ON DISK (operator 2026-12-15): /status chain_size, allocated bytes on this relay's drive, by part.
+  // The unit is the language's own (Intl "gigabyte": GB, Go, ГБ, …), so no unit string is translated by hand.
+  try {
+    const cs = (await (await fetch(relayBase() + "/status", { cache: "no-store" })).json()).chain_size;
+    if (cs && cs.total > 0) addStat(i18("stats.chainSize", "Chain size on disk"), _sizeFmt(cs.total),
+      i18("stats.chainSizeTip", "block bodies {b} · state and indexes {s} · snapshots {n} · execution layer {e} — measured on this relay's drive",
+        { b: _sizeFmt(cs.blocks), s: _sizeFmt(cs.state), n: _sizeFmt(cs.snapshots), e: _sizeFmt(cs.exec) }));
   } catch {}
   if (head) head.replaceChildren(headFrag);   // one swap: the old values stay on screen until the new ones exist
 }

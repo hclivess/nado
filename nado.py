@@ -356,6 +356,48 @@ async def relays(request):
 _ATTEST_KERNEL_OK = [None]
 
 
+_CHAIN_SIZE = {"at": 0.0, "v": None}
+
+
+def _chain_size(home: str = None, now: float = None) -> dict:
+    """CHAIN SIZE ON THE LOCAL DRIVE (operator 2026-12-15: "one important statistic is missing"): the bytes this node's
+    chain occupies, by part — block bodies, state + indexes (LMDB), snapshots, the exec layer's state and DA — measured as
+    ALLOCATED blocks (what du and a full disk count; LMDB's data.mdb is sparse, so its apparent size overstates it).
+    A walk is ~2,500 files and ~0.1 s on the relay; /status is polled by every peer, so it is cached for five minutes."""
+    now = time.time() if now is None else now
+    if home is None and _CHAIN_SIZE["v"] is not None and now - _CHAIN_SIZE["at"] < 300:
+        return _CHAIN_SIZE["v"]
+    root = home or get_home()
+
+    def used(path):
+        try:
+            st = os.lstat(path)
+        except OSError:
+            return 0
+        if not os.path.isdir(path) or os.path.islink(path):
+            return getattr(st, "st_blocks", 0) * 512 or st.st_size
+        total = 0
+        for dirpath, _dirs, files in os.walk(path):
+            for f in files:
+                try:
+                    fs = os.lstat(os.path.join(dirpath, f))
+                    total += getattr(fs, "st_blocks", 0) * 512 or fs.st_size
+                except OSError:
+                    pass
+        return total
+
+    try:
+        exec_paths = [os.path.join(root, n) for n in os.listdir(root) if n.startswith("exec_state.json") or n == "exec_da"]
+    except OSError:
+        exec_paths = []
+    parts = {"blocks": used(os.path.join(root, "blocks")), "state": used(os.path.join(root, "index")),
+             "snapshots": used(os.path.join(root, "snapshots")), "exec": sum(used(p) for p in exec_paths)}
+    v = {"total": sum(parts.values()), **parts, "measured_at": int(now)}
+    if home is None:
+        _CHAIN_SIZE.update(at=now, v=v)
+    return v
+
+
 _TPM_STATE = [None]
 
 
@@ -570,6 +612,8 @@ async def status(request):
             # check said they were fine.
             "update_warnings": (memserver.updatability or {}).get("warnings") or [],
             "update_free_disk_mb": ((memserver.updatability or {}).get("checks") or {}).get("free_disk_mb"),
+            # bytes the chain occupies on this node's drive, by part (_chain_size; the explorer's "Chain size on disk")
+            "chain_size": _chain_size(),
             "update_remote_reachable": ((memserver.updatability or {}).get("checks") or {}).get("remote_reachable"),
             "dead_fork_probe": getattr(memserver, "dead_fork_probe", None),
             # NETWORK PARTITION KEY: peers gate admission on this (peer_loop) so nodes on a different
