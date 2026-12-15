@@ -67,6 +67,22 @@ const P = {
   hex: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
   die: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
+  // Sovereign's nation, army and arsenal (#233)
+  flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/>',
+  rocket: '<path d="M12 2.5c3.5 2.5 5 6.5 4.5 11.5h-9C7 9 8.5 5 12 2.5zM7.5 14L5 18h4M16.5 14l2.5 4h-4M10.5 18h3l-1.5 3.5z"/><circle cx="12" cy="9" r="1.6"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  helmet: '<path d="M4 15a8 8 0 0 1 16 0v1H4v-1zM2.5 16h19M12 7v3"/>',
+  map: '<path d="M3 6l6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5V6zM9 3.5V18M15 6v14.5"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14.5a5 5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>',
+  pillar: '<path d="M3 9l9-5 9 5H3zM4 21h16M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3.5 18h17"/>',
+  ticket: '<path d="M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3V7zM14 7v10"/>',
+  handshake: '<path d="M2 11l4-4 4 2 3-2 3 1 6 4M2 11l4 5 2-1M22 11l-4 5-5 3-3-2M10 9l3 3 2-1M8 15l2 2"/>',
+  ufo: '<path d="M8.5 9.5a3.5 3.5 0 0 1 7 0"/><ellipse cx="12" cy="12" rx="9.5" ry="3"/><path d="M8 17.5l-1 2.5M16 17.5l1 2.5M12 18v3"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/>',
+  hammer: '<path d="M14 6l4 4M5 19l9-9M12 4l3-1 6 6-1 3-2-2-2 2-4-4 2-2-2-2z"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 1 5-4.5l-3 3 .5 2.5 2.5.5 3-3a4 4 0 0 1-4.5 5L8 20a2 2 0 0 1-3-3l9.5-10.5z"/>',
+  fire: '<path d="M12 21c-4 0-6.5-2.8-6.5-6.2 0-3.5 2.5-5.3 3.5-8.3 1.5 1.5 2 3 2 4.5 1-1 2-3 1.5-7 3.5 2 7 6 7 10.8 0 3.4-2.5 6.2-7.5 6.2z"/>',
+  square: '<rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" fill-opacity=".35"/>',
 };
 export function icon(name, size = 16, cls = "ic") {
   const p = P[name] || P.dot;

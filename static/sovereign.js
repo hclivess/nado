@@ -8,6 +8,7 @@ import { NadoDapp, $, _m, base, notify, confirmingLabel, alertBar, disp, share, 
 import * as E from "./sovereign-engine.js";
 import { ART } from "./sovereign-art.js";
 import { Practice, prand } from "./practice.js";
+import { icon } from "./icons.js";   // drawn marks, never emoji (#233)
 
 const CID = "sovereign";                              // fixed-name deploy (like the faucet); set at deploy
 const dapp = new NadoDapp({ cid: CID, app: "Sovereign" });
@@ -78,10 +79,10 @@ let feedSeen = -1, feedWho = null;   // -1 = not yet initialised; on first load 
 const troops = (m) => Object.values(m || {}).reduce((s, v) => s + (v || 0), 0);
 function lootStr(loot) {
   const p = [];
-  if (loot.money) p.push("+" + fmt(Math.abs(loot.money)) + "💰");
-  if (loot.food) p.push("+" + fmt(Math.abs(loot.food)) + "🌾");
-  if (loot.energy) p.push("+" + fmt(Math.abs(loot.energy)) + "⚡");
-  if (loot.tech) p.push("+" + fmt(Math.abs(loot.tech)) + "🔬");
+  if (loot.money) p.push("+" + fmt(Math.abs(loot.money)) + "<i data-ic=\"coin\"></i>");
+  if (loot.food) p.push("+" + fmt(Math.abs(loot.food)) + "<i data-ic=\"grain\"></i>");
+  if (loot.energy) p.push("+" + fmt(Math.abs(loot.energy)) + "<i data-ic=\"bolt\"></i>");
+  if (loot.tech) p.push("+" + fmt(Math.abs(loot.tech)) + "<i data-ic=\"flask\"></i>");
   return p.length ? " " + p.join(" ") : "";
 }
 function showFeed(feed) {
@@ -100,20 +101,20 @@ function showFeed(feed) {
 function toastMine(f) {
   const who = practice ? f.target : disp(f.target), r = f.rep;
   if (f.op === E.OP.attack) return r.win
-    ? alertBar("⚔ " + T("raidWon", "Raid on {who}: VICTORY!", { who }) + " +" + fmt(r.lootLand) + " km²" + lootStr(r.loot) + " · −" + fmt(troops(r.atkLoss)) + " 🪖 · +" + fmt(r.xp) + " XP", null, null, { tone: "ok" })
-    : alertBar("⚔ " + T("raidLost", "Raid on {who}: defeat — lost {t} troops.", { who, t: fmt(troops(r.atkLoss)) }), null, null, { tone: "warn" });
-  if (f.op === E.OP.tactical) return alertBar("🎯 " + (r.win ? T("tacHit", "Strike on {who} landed — {h} destroyed.", { who, h: fmt(r.hit) }) : T("tacMiss", "Strike on {who} missed.", { who })), null, null, { tone: r.win ? "ok" : "warn" });
-  if (f.op === E.OP.launch) return alertBar("🚀 " + T("misHit", "Missiles struck {who}.", { who }), null, null, { tone: "ok" });
-  if (f.op === E.OP.spy) return alertBar("🕵 " + (r.win ? T("spyWon", "Spy op on {who} succeeded.", { who }) : T("spyLost", "Spy op on {who} failed — lost {l} agents.", { who, l: fmt(r.lost) })), null, null, { tone: r.win ? "ok" : "warn" });
+    ? alertBar("<i data-ic=\"sword\"></i> " + T("raidWon", "Raid on {who}: VICTORY!", { who }) + " +" + fmt(r.lootLand) + " km²" + lootStr(r.loot) + " · −" + fmt(troops(r.atkLoss)) + " <i data-ic=\"helmet\"></i> · +" + fmt(r.xp) + " XP", null, null, { tone: "ok" })
+    : alertBar("<i data-ic=\"sword\"></i> " + T("raidLost", "Raid on {who}: defeat — lost {t} troops.", { who, t: fmt(troops(r.atkLoss)) }), null, null, { tone: "warn" });
+  if (f.op === E.OP.tactical) return alertBar("<i data-ic=\"target\"></i> " + (r.win ? T("tacHit", "Strike on {who} landed — {h} destroyed.", { who, h: fmt(r.hit) }) : T("tacMiss", "Strike on {who} missed.", { who })), null, null, { tone: r.win ? "ok" : "warn" });
+  if (f.op === E.OP.launch) return alertBar("<i data-ic=\"rocket\"></i> " + T("misHit", "Missiles struck {who}.", { who }), null, null, { tone: "ok" });
+  if (f.op === E.OP.spy) return alertBar("<i data-ic=\"eye\"></i> " + (r.win ? T("spyWon", "Spy op on {who} succeeded.", { who }) : T("spyLost", "Spy op on {who} failed — lost {l} agents.", { who, l: fmt(r.lost) })), null, null, { tone: r.win ? "ok" : "warn" });
 }
 function toastVictim(f) {
   const who = practice ? f.actor : disp(f.actor), r = f.rep;
   if (f.op === E.OP.attack) return r.win
-    ? alertBar("🛡 " + T("raidedLost", "{who} raided you: −{land} km², −{t} troops.", { who, land: fmt(r.lootLand), t: fmt(troops(r.defLoss)) }), null, null, { tone: "warn" })
-    : alertBar("🛡 " + T("raidedHeld", "You repelled {who}'s raid!", { who }), null, null, { tone: "ok" });
-  if (f.op === E.OP.tactical) return alertBar("🎯 " + T("tacVictim", "{who} hit you with a tactical strike.", { who }), null, null, { tone: "warn" });
-  if (f.op === E.OP.launch) return alertBar("🚀 " + T("misVictim", "{who} struck you with missiles.", { who }), null, null, { tone: "warn" });
-  if (f.op === E.OP.spy) return alertBar("🕵 " + T("spyVictim", "{who} ran a spy op against you.", { who }), null, null, { tone: "warn" });
+    ? alertBar("<i data-ic=\"shield\"></i> " + T("raidedLost", "{who} raided you: −{land} km², −{t} troops.", { who, land: fmt(r.lootLand), t: fmt(troops(r.defLoss)) }), null, null, { tone: "warn" })
+    : alertBar("<i data-ic=\"shield\"></i> " + T("raidedHeld", "You repelled {who}'s raid!", { who }), null, null, { tone: "ok" });
+  if (f.op === E.OP.tactical) return alertBar("<i data-ic=\"target\"></i> " + T("tacVictim", "{who} hit you with a tactical strike.", { who }), null, null, { tone: "warn" });
+  if (f.op === E.OP.launch) return alertBar("<i data-ic=\"rocket\"></i> " + T("misVictim", "{who} struck you with missiles.", { who }), null, null, { tone: "warn" });
+  if (f.op === E.OP.spy) return alertBar("<i data-ic=\"eye\"></i> " + T("spyVictim", "{who} ran a spy op against you.", { who }), null, null, { tone: "warn" });
 }
 
 // ---- submit an action (ply-bound to the current log length) ------------------------------------------
@@ -190,30 +191,30 @@ const gicon = (k) => '<span class="gi">' + (ART[k] || "") + "</span>";
 function ratesLine(n) {
   const p = E.production(n), pay = E.upkeep(n);
   const r = (lab, v, unit) => '<span class="rate"><b>' + lab + '</b> ' + sign(v) + (unit || "") + "/t</span>";
-  return r("💰", p.money - pay) + r("🌾", p.food) + r("⚡", p.energy) + r("🔬", p.tech) + r("👥", p.grow, "");
+  return r(icon("coin", 14), p.money - pay) + r(icon("grain", 14), p.food) + r(icon("bolt", 14), p.energy) + r(icon("flask", 14), p.tech) + r(icon("people", 14), p.grow, "");
 }
 function nationHead(n) {
   return '<div class="stats">'
-    + '<span class="stat">🗺 <b>' + fmt(n.land) + "</b> km²</span>"
-    + '<span class="stat">👥 <b>' + fmt(n.people) + "</b></span>"
-    + '<span class="stat">💰 <b>' + fmt(n.money) + "</b></span>"
-    + '<span class="stat">🌾 <b>' + fmt(n.food) + "</b></span>"
-    + '<span class="stat">⚡ <b>' + fmt(n.energy) + "</b></span>"
-    + '<span class="stat">😊 <b>' + Math.round(n.joy) + "%</b></span>"
-    + '<span class="stat">🏛 <b>' + T("gov_" + n.gov, E.GOV[n.gov].k) + "</b></span>"
-    + '<span class="stat prestige">⭐ <b>' + fmt(E.prestige(n)) + "</b></span></div>"
+    + '<span class="stat">' + icon("map", 14) + ' <b>' + fmt(n.land) + "</b> km²</span>"
+    + '<span class="stat">' + icon("people", 14) + ' <b>' + fmt(n.people) + "</b></span>"
+    + '<span class="stat">' + icon("coin", 14) + ' <b>' + fmt(n.money) + "</b></span>"
+    + '<span class="stat">' + icon("grain", 14) + ' <b>' + fmt(n.food) + "</b></span>"
+    + '<span class="stat">' + icon("bolt", 14) + ' <b>' + fmt(n.energy) + "</b></span>"
+    + '<span class="stat">' + icon("smile", 14) + ' <b>' + Math.round(n.joy) + "%</b></span>"
+    + '<span class="stat">' + icon("pillar", 14) + ' <b>' + T("gov_" + n.gov, E.GOV[n.gov].k) + "</b></span>"
+    + '<span class="stat prestige">' + icon("star", 14) + ' <b>' + fmt(E.prestige(n)) + "</b></span></div>"
     + '<div class="stats mt">'
-    + '<span class="stat">🎖 <b>' + T("rank_" + E.RANKS[E.rankOf(n)].k, E.RANKS[E.rankOf(n)].k) + "</b> · " + fmt(n.exp) + " XP</span>"
-    + '<span class="stat">🛡 ' + T("ready", "readiness") + " <b>" + Math.round(n.ready) + "%</b></span>"
-    + '<span class="stat">⏳ ' + T("roundN", "round") + " <b>" + fmtInt(n.tick) + "</b>" + turnClock() + "</span>"
+    + '<span class="stat">' + icon("medal", 14) + ' <b>' + T("rank_" + E.RANKS[E.rankOf(n)].k, E.RANKS[E.rankOf(n)].k) + "</b> · " + fmt(n.exp) + " XP</span>"
+    + '<span class="stat">' + icon("shield", 14) + ' ' + T("ready", "readiness") + " <b>" + Math.round(n.ready) + "%</b></span>"
+    + '<span class="stat">' + icon("hourglass", 14) + ' ' + T("roundN", "round") + " <b>" + fmtInt(n.tick) + "</b>" + turnClock() + "</span>"
     + (function () { const b = bankedRounds(), hot = b >= E.MAX_BANK * 0.85;
-        return '<span class="stat" style="' + (hot ? "border-color:var(--gold)" : "") + '">🎟 ' + T("banked", "banked") + ' <b style="' + (hot ? "color:var(--gold)" : "") + '">' + b + "/" + E.MAX_BANK + "</b></span>"; })()
-    + (n.generals && n.generals.length ? '<span class="stat">⭐ ' + n.generals.map((gn) => T("gen_" + gn.type, E.GENERALS[gn.type].k) + " " + genLvl(gn)).join(", ") + "</span>" : "")
-    + (n.ally ? '<span class="stat">🤝 ' + T("alliance", "alliance") + " #" + n.ally + "</span>" : "")
-    + (n.ufoExplore > 0 ? '<span class="stat">👽 ' + Math.round(n.ufoExplore) + "%</span>" : "")
+        return '<span class="stat" style="' + (hot ? "border-color:var(--gold)" : "") + '">' + icon("ticket", 14) + ' ' + T("banked", "banked") + ' <b style="' + (hot ? "color:var(--gold)" : "") + '">' + b + "/" + E.MAX_BANK + "</b></span>"; })()
+    + (n.generals && n.generals.length ? '<span class="stat">' + icon("star", 14) + ' ' + n.generals.map((gn) => T("gen_" + gn.type, E.GENERALS[gn.type].k) + " " + genLvl(gn)).join(", ") + "</span>" : "")
+    + (n.ally ? '<span class="stat">' + icon("handshake", 14) + ' ' + T("alliance", "alliance") + " #" + n.ally + "</span>" : "")
+    + (n.ufoExplore > 0 ? '<span class="stat">' + icon("ufo", 14) + ' ' + Math.round(n.ufoExplore) + "%</span>" : "")
     + "</div>"
     + '<div class="rates">' + ratesLine(n) + "</div>"
-    + (n.lastEvent ? '<div class="evline">📣 ' + T("ev_" + n.lastEvent, n.lastEvent) + "</div>" : "");
+    + (n.lastEvent ? '<div class="evline">' + icon("megaphone", 14) + ' ' + T("ev_" + n.lastEvent, n.lastEvent) + "</div>" : "");
 }
 function genLvl(gn) { return "L" + (E.genLevel ? E.genLevel(gn.xp) : 0); }
 // estimated live cursor: last polled cursor + wall-clock blocks elapsed since (so the countdown ticks every
@@ -281,14 +282,14 @@ function renderBuild(el) {
   // Colonize is a TILE like the buildings (same size/shape) but with its own accent background, and it holds
   // the two live counters (open land + builds left this turn) INSIDE it.
   const colTile = '<div class="tile colonize" data-colonize="1">'
-    + '<span class="gi" style="font-size:24px;line-height:26px">🧭</span>'
+    + '<span class="gi">' + icon("compass", 26) + '</span>'
     + '<div class="tn">' + T("colonizeShort", "Colonize") + '</div>'
     + '<div class="tx dim">' + T("claimLand", "claim more land") + '</div>'
-    + '<div class="tcost">🟩 <b>' + fmt(n.bld.unbuilt) + "</b> " + T("openLandShort", "open")
-    + (practice ? "" : " · 🏗 <b>" + left + "/" + per + "</b>") + "</div></div>";
+    + '<div class="tcost">' + icon("square", 14) + ' <b>' + fmt(n.bld.unbuilt) + "</b> " + T("openLandShort", "open")
+    + (practice ? "" : " · " + icon("hammer", 14) + " <b>" + left + "/" + per + "</b>") + "</div></div>";
   h += '<div class="grid">' + colTile + E.BUILDABLE.map((k) => tile(
       gicon(k) + '<div class="tn">' + T("b_" + k, E.B[k].k) + '</div><div class="tc">' + n.bld[k] + "</div>"
-      + '<div class="tx dim">' + T("bx_" + k, E.B[k].txt) + '</div><div class="tcost">💰 ' + fmt(unit) + " " + T("each", "each") + "</div>",
+      + '<div class="tx dim">' + T("bx_" + k, E.B[k].txt) + '</div><div class="tcost">' + icon("coin", 14) + ' ' + fmt(unit) + " " + T("each", "each") + "</div>",
       "b-" + k + (n.money >= unit && n.bld.unbuilt > 0 && left > 0 ? " ready" : ""), 'data-build="' + k + '"')).join("") + "</div>";
   el.innerHTML = h;
   el.querySelector("[data-colonize]").onclick = () => act(E.encAction(E.OP.colonize), 0, T("cfColonize", "colonize"));
@@ -300,7 +301,7 @@ async function promptCount(type, per) {
   if (max < 1) return notify(T("noOpenLand", "No open land — colonize first."));
   const each = E.buildCost(me, 1);
   const q = Math.min(max, await askNum(T("howMany", "Build how many {t}? (max {m})", { t: T("b_" + type, E.B[type].k), m: max }), max,
-    T("costEach", "💰 {c} each · you have {have}", { c: fmt(each), have: fmt(me.money) })));
+    T("costEach", "{c} each · you have {have}", { c: fmt(each), have: fmt(me.money) })));
   if (!q) return;
   if (me.money < E.buildCost(me, q)) return notify(T("tooPoor", "Not enough money for that."));
   act(E.encAction(E.OP.build, E.BUILDABLE.indexOf(type), q), 0, "build " + q + " " + type);
@@ -311,9 +312,9 @@ function renderArmy(el) {
   const recruitCost = (k) => k === "agent" ? E.U[k].pay * 30 : E.U[k].pay * 20;   // mirrors engine recruit()
   h += '<div class="grid">' + E.UKEYS.map((k) => { const u = E.U[k]; const machine = k !== "soldier" && k !== "agent";
     const costLine = k === "soldier" ? T("fromBarracks", "auto from barracks")
-      : "💰 " + fmt(recruitCost(k)) + (machine ? " +1 🔧" : "") + " " + T("each", "each");
+      : icon("coin", 14) + " " + fmt(recruitCost(k)) + (machine ? " +1 " + icon("wrench", 14) : "") + " " + T("each", "each");
     return tile(gicon(k) + '<div class="tn">' + T("u_" + k, u.k) + '</div><div class="tc">' + fmt(n.units[k]) + "</div>"
-      + '<div class="tx dim">⚔' + u.a + " 🛡" + u.d + " · 💰" + u.pay + "/t</div>"
+      + '<div class="tx dim">' + icon("sword", 14) + u.a + " " + icon("shield", 14) + u.d + " · " + icon("coin", 14) + u.pay + "/t</div>"
       + '<div class="tcost">' + costLine + "</div>",
       "u-" + k, 'data-unit="' + k + '"'); }).join("") + "</div>";
   h += '<p class="hint mt">' + T("compHave", "Components in stock: {c}", { c: Math.floor(n.comps) }) + "</p>";
@@ -323,17 +324,17 @@ function renderArmy(el) {
     if (k === "soldier") return notify(T("soldierAuto", "Soldiers come from barracks automatically — build more barracks."));
     const each = recruitCost(k);
     const q = await askNum(T("recruitHow", "Recruit how many {u}?", { u: T("u_" + k, E.U[k].k) }), 10,
-      T("costEach", "💰 {c} each · you have {have}", { c: fmt(each), have: fmt(me.money) }));
+      T("costEach", "{c} each · you have {have}", { c: fmt(each), have: fmt(me.money) }));
     if (!q) return;
     act(E.encAction(E.OP.recruit, E.UKEYS.indexOf(k), q), 0, "recruit " + q + " " + k);
   });
 }
 function renderTech(el) {
   const n = me;
-  let h = '<p class="hint">' + T("techHint", "Laboratories generate research points. Spend them to raise a technology a level — each level is a permanent production multiplier.", {}) + '</p><div class="techpts">🔬 ' + T("points", "points") + " <b>" + Math.floor(n.techPts) + "</b></div>";
+  let h = '<p class="hint">' + T("techHint", "Laboratories generate research points. Spend them to raise a technology a level — each level is a permanent production multiplier.", {}) + '</p><div class="techpts">' + icon("flask", 14) + ' ' + T("points", "points") + " <b>" + Math.floor(n.techPts) + "</b></div>";
   h += '<div class="grid">' + E.TKEYS.map((k) => { const tk = E.TECH[k], lv = n.tech[k], cost = E.TECH_COST(lv);
     return tile(gicon("lab") + '<div class="tn">' + T("t_" + k, tk.k) + '</div><div class="tc">' + T("lvl", "lvl") + " " + lv + "/" + tk.cap + "</div>"
-      + '<div class="tx dim">' + T("tx_" + k, tk.txt) + '</div><div class="tcost">' + (lv >= tk.cap ? T("maxed", "maxed") : cost + " 🔬") + "</div>",
+      + '<div class="tx dim">' + T("tx_" + k, tk.txt) + '</div><div class="tcost">' + (lv >= tk.cap ? T("maxed", "maxed") : cost + " " + icon("flask", 14)) + "</div>",
       "t-" + k + (n.techPts >= cost && lv < tk.cap ? " ready" : ""), 'data-tech="' + k + '"'); }).join("") + "</div>";
   el.innerHTML = h;
   el.querySelectorAll("[data-tech]").forEach((d) => d.onclick = () => {
@@ -364,13 +365,13 @@ function renderWorld(el) {
     .map((n) => ({ n, p: E.prestige(n) })).sort((a, b) => b.p - a.p).slice(0, 40);
   const mine = me ? E.prestige(me) : 0;
   let h = '<p class="hint">' + T("worldHint", "Every nation in the world, by prestige. Raid one for land and loot — young or tiny nations are shielded.") + "</p>";
-  if (me) h += '<div class="myrank">' + T("yourPrestige", "Your prestige") + ": <b>⭐ " + fmt(mine) + "</b></div>";
-  h += '<table class="wtab"><thead><tr><th>#</th><th>' + T("nation", "Nation") + "</th><th>🗺</th><th>⭐</th><th></th></tr></thead><tbody>";
+  if (me) h += '<div class="myrank">' + T("yourPrestige", "Your prestige") + ": <b>" + icon("star", 14) + " " + fmt(mine) + "</b></div>";
+  h += '<table class="wtab"><thead><tr><th>#</th><th>' + T("nation", "Nation") + "</th><th>" + icon("map", 14) + "</th><th>" + icon("star", 14) + "</th><th></th></tr></thead><tbody>";
   h += rows.map((r, i) => {
     const shielded = r.n.tick < E.PROTECT_TURNS && r.p < 200;
     const nm = practice ? r.n.owner : disp(r.n.owner);
     return "<tr><td>" + (i + 1) + '</td><td class="nm">' + nm + "</td><td>" + fmt(r.n.land) + "</td><td>" + fmt(r.p) + "</td>"
-      + "<td>" + (me && !shielded ? '<button class="raid" data-raid="' + r.n.owner + '">⚔ ' + T("raid", "Raid") + "</button>" : (shielded ? '<span class="dim small">🛡</span>' : "")) + "</td></tr>";
+      + "<td>" + (me && !shielded ? '<button class="raid" data-raid="' + r.n.owner + '">' + icon("sword", 14) + ' ' + T("raid", "Raid") + "</button>" : (shielded ? '<span class="dim small">' + icon("shield", 14) + '</span>' : "")) + "</td></tr>";
   }).join("") + "</tbody></table>";
   if (!rows.length) h += '<p class="dim">' + T("worldEmpty", "No rivals yet — be the first, and grow before others arrive.") + "</p>";
   el.innerHTML = h;
@@ -378,21 +379,21 @@ function renderWorld(el) {
 }
 function renderArsenal(el) {
   const n = me;
-  let h = '<p class="hint">' + T("arsenalHint", "Military bases generate research points; spend them on missiles. Advances are permanent nation-wide upgrades bought with technology points.") + '</p><div class="techpts">🚀 ' + T("rocketPts", "research") + " <b>" + Math.floor(n.rocketPts) + "</b></div>";
+  let h = '<p class="hint">' + T("arsenalHint", "Military bases generate research points; spend them on missiles. Advances are permanent nation-wide upgrades bought with technology points.") + '</p><div class="techpts">' + icon("rocket", 14) + ' ' + T("rocketPts", "research") + " <b>" + Math.floor(n.rocketPts) + "</b></div>";
   h += '<h3 class="sub2">' + T("missiles", "Missiles") + "</h3><div class=\"grid\">" + E.MKEYS.map((k) => { const M = E.MISSILES[k];
     return tile(gicon("base") + '<div class="tn">' + T("m_" + k, M.k) + '</div><div class="tc">' + fmt(n.rockets[k] || 0) + "</div>"
-      + '<div class="tx dim">' + T("mx_" + k, M.txt) + '</div><div class="tcost">' + M.cost + " 🚀</div>",
+      + '<div class="tx dim">' + T("mx_" + k, M.txt) + '</div><div class="tcost">' + M.cost + " " + icon("rocket", 14) + "</div>",
       "m-" + k + (n.rocketPts >= M.cost ? " ready" : ""), 'data-mis="' + k + '"'); }).join("") + "</div>";
-  h += '<h3 class="sub2 mt">' + T("advances", "Advances") + '</h3><div class="techpts">🔬 <b>' + Math.floor(n.techPts) + "</b></div><div class=\"grid\">"
+  h += '<h3 class="sub2 mt">' + T("advances", "Advances") + '</h3><div class="techpts">' + icon("flask", 14) + ' <b>' + Math.floor(n.techPts) + "</b></div><div class=\"grid\">"
     + E.ADV_KEYS.filter((k) => E.ADVANCES[k].type !== "M").map((k) => { const A = E.ADVANCES[k], owned = E.hasAdv(n, k), cost = E.advCost(n, k);
-      return tile('<div class="tn">' + T("adv_" + k, A.k) + (owned ? " ✓" : "") + '</div><div class="tx dim">' + T("advx_" + k, A.txt) + '</div><div class="tcost">' + (owned ? T("owned", "owned") : cost + " 🔬") + "</div>",
+      return tile('<div class="tn">' + T("adv_" + k, A.k) + (owned ? " ✓" : "") + '</div><div class="tx dim">' + T("advx_" + k, A.txt) + '</div><div class="tcost">' + (owned ? T("owned", "owned") : cost + " " + icon("flask", 14)) + "</div>",
         "a-" + k + (owned ? " on" : n.techPts >= cost ? " ready" : ""), owned ? "" : 'data-adv="' + k + '"'); }).join("")
-    + E.ADV_KEYS.filter((k) => E.ADVANCES[k].type === "M" && E.hasAdv(n, k)).map((k) => tile('<div class="tn">👽 ' + T("adv_" + k, E.ADVANCES[k].k) + ' ✓</div><div class="tx dim">' + T("advx_" + k, E.ADVANCES[k].txt) + "</div>", "a-" + k + " on")).join("") + "</div>";
+    + E.ADV_KEYS.filter((k) => E.ADVANCES[k].type === "M" && E.hasAdv(n, k)).map((k) => tile('<div class="tn">' + icon("ufo", 14) + ' ' + T("adv_" + k, E.ADVANCES[k].k) + ' ✓</div><div class="tx dim">' + T("advx_" + k, E.ADVANCES[k].txt) + "</div>", "a-" + k + " on")).join("") + "</div>";
   el.innerHTML = h;
   el.querySelectorAll("[data-mis]").forEach((d) => d.onclick = async () => { const k = d.dataset.mis;
     if (n.rocketPts < E.MISSILES[k].cost) return notify(T("needRocketPts", "Not enough research points."));
     const q = await askNum(T("buildHowMany", "Build how many {m}?", { m: T("m_" + k, E.MISSILES[k].k) }), 1,
-      T("costEachRkt", "🚀 {c} each · you have {have}", { c: E.MISSILES[k].cost, have: Math.floor(n.rocketPts) }));
+      T("costEachRkt", "{c} each · you have {have}", { c: E.MISSILES[k].cost, have: Math.floor(n.rocketPts) }));
     if (q) act(E.encAction(E.OP.missile, E.MKEYS.indexOf(k), q), 0, "build " + q + " " + k); });
   el.querySelectorAll("[data-adv]").forEach((d) => d.onclick = () => { const k = d.dataset.adv;
     if (me.techPts < E.advCost(me, k)) return notify(T("needPts", "Not enough research points yet."));
@@ -403,11 +404,11 @@ function renderMarket(el) {
   let h = '<p class="hint">' + T("marketHint", "The domestic market: buy or sell food, energy and units for money. Prices rise as your stock of an item falls; you sell to Country #0 at a discount.") + "</p>";
   h += '<table class="wtab"><thead><tr><th>' + T("good", "Good") + "</th><th>" + T("stock", "Stock") + "</th><th>" + T("buyPrice", "Buy") + "</th><th></th><th></th></tr></thead><tbody>";
   h += items.map((it) => { const have = (it === "food" || it === "energy") ? n[it] : n.units[it];
-    return "<tr><td>" + T(it === "food" || it === "energy" ? it : "u_" + it, it) + "</td><td>" + fmt(have) + "</td><td>💰" + fmt(E.unitPrice(n, it)) + "</td>"
+    return "<tr><td>" + T(it === "food" || it === "energy" ? it : "u_" + it, it) + "</td><td>" + fmt(have) + "</td><td>" + icon("coin", 14) + fmt(E.unitPrice(n, it)) + "</td>"
       + '<td><button class="mk" data-buy="' + it + '">' + T("buy", "Buy") + '</button></td><td><button class="mk ghost" data-sell="' + it + '">' + T("sell", "Sell") + "</button></td></tr>"; }).join("") + "</tbody></table>";
   el.innerHTML = h;
   const amt = (verb, it) => askNum(verb + " " + T(it === "food" || it === "energy" ? it : "u_" + it, it) + " — " + T("howMuch", "how much?"), 100,
-    T("unitPriceNote", "💰 {p} per unit · you have {have}", { p: fmt(E.unitPrice(n, it)), have: fmt(n.money) }));
+    T("unitPriceNote", "{p} per unit · you have {have}", { p: fmt(E.unitPrice(n, it)), have: fmt(n.money) }));
   el.querySelectorAll("[data-buy]").forEach((b) => b.onclick = async () => { const it = b.dataset.buy, q = await amt(T("buy", "Buy"), it); if (!q) return;
     const ti = E.MARKET_ITEMS.indexOf(it); act(E.encBig(E.OP.market, 0 * 64 + ti, q), 0, "buy " + q + " " + it); });
   el.querySelectorAll("[data-sell]").forEach((b) => b.onclick = async () => { const it = b.dataset.sell, q = await amt(T("sell", "Sell"), it); if (!q) return;
@@ -425,7 +426,7 @@ function renderDiplo(el) {
     const b = (n._ally && n._ally.bonus) || {}, parts = Object.keys(b).filter((k) => b[k]).map((k) => "+" + Math.round(b[k] * 100) + "% " + T("ab_" + k, k));
     h += parts.length
       ? '<div class="mt small"><b style="color:var(--green)">' + T("allyActive", "Active alliance bonus:") + "</b> " + parts.join(" · ") + "</div>"
-      : '<div class="mt small" style="color:var(--gold)">⚠ ' + T("allySolo", "No bonus yet — an alliance grants shared bonuses only with 2+ members (scales with size). Recruit allies into #{id}.", { id: n.ally }) + "</div>";
+      : '<div class="mt small" style="color:var(--gold)">' + icon("warn", 14) + ' ' + T("allySolo", "No bonus yet — an alliance grants shared bonuses only with 2+ members (scales with size). Recruit allies into #{id}.", { id: n.ally }) + "</div>";
   }
   // alliance roster
   const mates = Object.values(world).filter((x) => x && x.ally && x.ally === n.ally);
@@ -442,7 +443,7 @@ function openRaid(owner) {
   target = world[owner]; if (!target || !me) return; const tgt = target;
   raidOwner = owner;                       // marks the war council open so the auto-refresh won't wipe it
   const who = practice ? tgt.owner : disp(tgt.owner);
-  let h = '<div class="raidbox"><h3>⚔ ' + T("warOn", "War council — {who}", { who }) + "</h3>";
+  let h = '<div class="raidbox"><h3>' + icon("sword", 14) + ' ' + T("warOn", "War council — {who}", { who }) + "</h3>";
   h += '<div class="kinds">' + WAR_MODES.map((m) => '<button class="kind' + (m === warMode ? " on" : "") + '" data-mode="' + m + '">' + T("wm_" + m, m) + "</button>").join("") + "</div>";
   if (warMode === "attack") {
     const kinds = Object.keys(E.ATTACK_KINDS);
@@ -461,7 +462,7 @@ function openRaid(owner) {
     h += '<select id="spySel">' + E.ESP_KEYS.map((k) => '<option value="' + k + '"' + (k === spyOpK ? " selected" : "") + ">" + T("esp_" + k, E.ESPIONAGE[k].k) + "</option>").join("") + "</select>";
     h += '<p class="dim small">' + T("espx_" + spyOpK, E.ESPIONAGE[spyOpK].txt) + "</p>";
   }
-  h += '<div class="row2"><button class="primary" id="btnLaunch">🔥 ' + T("launch", "Launch") + '</button><button class="ghost" id="btnCancelRaid">' + T("cancel", "Cancel") + "</button></div></div>";
+  h += '<div class="row2"><button class="primary" id="btnLaunch">' + icon("fire", 14) + ' ' + T("launch", "Launch") + '</button><button class="ghost" id="btnCancelRaid">' + T("cancel", "Cancel") + "</button></div></div>";
   $("panel").innerHTML = h;
   const P = $("panel");
   P.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { warMode = b.dataset.mode; openRaid(owner); });
