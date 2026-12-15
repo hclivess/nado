@@ -13,7 +13,7 @@
 import { htlcScript, p2wshAddress } from "./btcleg.js";
 import { blake2s, personOf, bytesWord, hashWords } from "./blake2s.js";
 import { claimTx, refundTx, addressToScript, genKeypair } from "./btcsign.js";
-import { htlcAbi, htlcErc20Abi, erc20Abi, erc20Meta, toUnitsDec, fromUnitsDec, ethKeypair } from "./ethsign.js";
+import { htlcAbi, htlcErc20Abi, erc20Abi, erc20Meta, toUnitsDec, fromUnitsDec, ethKeypair, ethAddress, ethBalance, tokenBalance, pageLeg, sweepAll } from "./ethsign.js";
 import { NadoDapp, rawToNado, nadoToRaw, _m, $, gate, wireWallet, financeLabels, stickyInputs, alertBar, loadQR, isAddress,
          orderCards, disp, share, installModes, algHashn, base, esc, randId, enhanceSelect, refreshPickers,
          renderWallet,
@@ -1170,6 +1170,7 @@ async function legConfirm(od, mode, netLabel) {
   return uiConfirm(Object.assign(spec, { rows: [{ k: LT("amount", "Amount"), v: amt }, { k: LT("rowNetwork", "Network"), v: netLabel || coin }, { k: LT("rowDeadline", "Deadline"), v: when }] }));
 }
 async function ethLeg(od, mode) {
+  if (!ethProv()) return ethLegPage(od, mode);         // #235: no extension needed — the swap's own key signs
   // mode: fund (the ETH/token sender locks) · claim (reveal s, get paid) · refund (after the deadline)
   try {
     const { addr, chain } = await ethConnect();
@@ -1220,14 +1221,111 @@ async function ethLeg(od, mode) {
     } else data = token ? htlcErc20Abi.refund(key) : htlcAbi.refund(key);
     if (!await legConfirm(od, mode, net.label)) return;
     const txid = await ethReq("eth_sendTransaction", [{ from: addr, to: htlc, data, value: valueHex }]);
-    alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: String(txid).slice(0, 20) }));
+    alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: String(txid).slice(0, 20) }), null, null, { tone: "ok" });
   } catch (e) { alertBar(walletErr(e)); }
 }
-// a token's symbol/decimals, read once from the chain and cached (the row shows the symbol, the lock needs the decimals)
-async function ethTokenMeta(token) {
+// ---- the Ethereum leg WITHOUT an extension (#235) -----------------------------------------------------
+// As the Bitcoin leg does, the page makes a key for the swap (kept with the swap's secret, in the backup). The
+// person funds that address from any wallet or exchange and the page signs each step itself over the network's
+// public RPC. The key only PAYS: the order names the person's own address as claimant/refundee, so a claim pays
+// their wallet directly and a reclaim returns to it. ethsign.pageLeg reads the lock and the balances first and
+// answers what to send instead of signing anything it could not complete (tests/test_an_eth_swap_completes_
+// without_a_wallet_extension.mjs runs it on a real EVM).
+function ethPageKey(od) {
+  const rec = otcRec(od.o) || {};
+  if (rec.k && /^[0-9a-f]{64}$/i.test(rec.k)) return rec.k;
+  const ek = ethKeypair(); otcSaveRec(od.o, { k: ek.k }); return ek.k;
+}
+const ethUp6 = (wei) => fromUnitsDec(((wei + 999999999999n) / 1000000000000n) * 1000000000000n, 18);   // a quote, rounded UP to 6 decimals
+async function ethLegPage(od, mode) {
+  try {
+    const net = netOf(od) || {}, token = tokAddrOf(od);
+    const htlc = token ? (net.erc20 || "") : ethHtlcFor(od);
+    if (!htlc || !net.rpc) return alertBar(token ? LT("ethNoTokCtr", "No token swap contract is deployed on {n} yet — use the command shown on this row.", { n: net.label || LT("thatNet", "that network") })
+                                                 : LT("ethNoCtr", "No swap contract is deployed on {n} yet — use the command shown on this row.", { n: net.label || LT("thatNet", "that network") }));
+    const sells = od.kind === OTC_ASK;
+    const senderAddr = sells ? ethAddrOf(od.tadr) : ethAddrOf(od.wadr), claimAddr = sells ? ethAddrOf(od.wadr) : ethAddrOf(od.tadr);
+    if (!senderAddr || !claimAddr) return alertBar(LT("flNoAddrs", "addresses not both published yet"));
+    const dl = ethDeadline(od), meta = token ? await ethTokenMeta(token, net.rpc) : { decimals: 18, symbol: "ETH" };
+    const amount = toUnitsDec(od.wamt, meta.decimals);
+    if (amount <= 0n) return alertBar(LT("ethBadAmt", "That order's token amount is not a number."));
+    let secret;
+    if (mode === "claim") {
+      secret = await otcKnownSecret(od);
+      if (!secret) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
+      if (Math.floor(Date.now() / 1000) > dl - 900)     // a claim that misses the deadline still leaks s
+        return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
+    }
+    const k = ethPageKey(od);
+    const step = (dryRun) => pageLeg({ url: net.rpc, htlc, token, privHex: k, mode, claimant: claimAddr, refundee: senderAddr, H: od.hsha, deadline: dl, amount, secret, dryRun });
+    let r = await step(true);
+    if (r.already) return alertBar(LT("ethAlreadyLocked", "This swap's lock is already in place — nothing more to send."), null, null, { tone: "info" });
+    if (r.error) return alertBar(r.error === "short" ? LT("ethShort", "That lock holds less than the agreed amount — claiming it would publish your secret for nothing.")
+                                                     : LT("flNoLockTerms", "nothing locked under these terms yet"));
+    if (r.need) return ethDepositAsk(od, mode, r, meta, net);
+    if (!await legConfirm(od, mode, net.label)) return;
+    r = await step(false);
+    if (r.need) return ethDepositAsk(od, mode, r, meta, net);   // the fee rose between the check and the send
+    alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: String(r.txid).slice(0, 20) }), null, null, { tone: "ok" });
+    render();
+  } catch (e) { alertBar(walletErr(e)); }
+}
+// "send this much to this address": the one thing the person does for an extension-free step
+async function ethDepositAsk(od, mode, r, meta, net) {
+  const e = ethUp6(r.need.eth), to = mode === "fund" ? "" : ethAddrOf(od.kind === OTC_ASK ? (mode === "claim" ? od.wadr : od.tadr) : (mode === "claim" ? od.tadr : od.wadr));
+  const body = r.need.token > 0n
+    ? LT("ethDepTokB", "Send {t} {s} and {e} ETH (the network fee) to this swap's address, from any wallet or exchange on {n}. When both have arrived, press the button again — the page then locks them.", { t: fromUnitsDec(r.need.token, meta.decimals), s: meta.symbol || "", e, n: net.label || "" })
+    : mode === "fund"
+    ? LT("ethDepLockB", "Send {e} ETH to this swap's address, from any wallet or exchange on {n}: the {a} to lock plus the network fee. When it has arrived, press Lock again — the page then locks it. Fee left over stays at the address; \"Send what's left\" on the row returns it.", { e, n: net.label || "", a: od.wamt + " " + coinOf(od) })
+    : LT("ethDepFeeB", "Send {e} ETH to this swap's address for the network fee, from any wallet or exchange on {n}. The {a} itself goes straight to {to}. When it has arrived, press the button again.", { e, n: net.label || "", a: od.wamt + " " + coinOf(od), to: to.slice(0, 10) + "…" });
+  const ok = await uiPrompt({ title: LT("ethDepT", "Send {e} ETH to this swap's address", { e }), body, value: r.address, confirmText: LT("aCopy", "copy") });
+  if (ok != null) navigator.clipboard.writeText(r.address).then(() => alertBar(LT("ethDepOk", "Address copied. Press the button again once the deposit has arrived.")), () => {});
+  render();
+}
+function ethPagePanel(od) {
+  const k = (otcRec(od.o) || {}).k, a = k && /^[0-9a-f]{64}$/i.test(k) ? ethAddress(k) : "";
+  if (a) setTimeout(() => ethPanelBal(od, a), 0);
+  return `<div class="small mt">${a ? `${esc(LT("ethPanel", "This swap's own address — it pays the network fees, and you fund it from any wallet or exchange:"))} <span class="mono" style="word-break:break-all">${a}</span>
+    <a href="#" data-otc="ethcopy" data-o="${od.o}">${esc(LT("aCopy", "copy"))}</a> <span id="ethb${od.o}" class="dim"></span>
+    · <a href="#" data-otc="ethsweep" data-o="${od.o}">${esc(LT("ethSweepBtn", "Send what's left to my address"))}</a>` : ""}${ethCliHint(od)}</div>`;
+}
+async function ethPanelBal(od, a) {
+  try {
+    const net = netOf(od) || {}, token = tokAddrOf(od), el = document.getElementById("ethb" + od.o);
+    if (!el || !net.rpc) return;
+    const e = await ethBalance(net.rpc, a), meta = token ? await ethTokenMeta(token, net.rpc) : null;
+    const t = token ? await tokenBalance(net.rpc, token, a) : 0n;
+    el.textContent = "· " + LT("ethPanelBal", "holds {v}", { v: fromUnitsDec(e, 18) + " ETH" + (token ? " + " + fromUnitsDec(t, meta.decimals) + " " + (meta.symbol || "") : "") });
+  } catch (e) {}
+}
+async function ethSweep(od) {
+  try {
+    const net = netOf(od) || {}, token = tokAddrOf(od), rec = otcRec(od.o) || {};
+    if (!rec.k || !net.rpc) return;
+    const from = ethAddress(rec.k), e = await ethBalance(net.rpc, from), t = token ? await tokenBalance(net.rpc, token, from) : 0n;
+    if (e === 0n && t === 0n) return alertBar(LT("ethSweepNothing", "This swap's address is already empty."));
+    const isMaker = od.maker === dapp.me;
+    const mine = ethAddrOf(isMaker ? od.wadr : od.tadr), def = faddrGet(netKeyOf(od)) || (mine.toLowerCase() !== from.toLowerCase() ? mine : "");
+    const to = ((await uiPrompt({ title: LT("ethSweepT", "Send what's left at this swap's address"),
+      body: LT("ethSweepB", "Everything at {a} goes to the address below — the token first, then the ETH less its fee. Do this once the swap is finished or reclaimed.", { a: from.slice(0, 10) + "…" }),
+      value: def, placeholder: LT("fillAddrPh", "0x… address") })) || "").trim();
+    if (!to) return;
+    if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return alertBar(LT("badEthAddr", "An Ethereum address is 0x followed by 40 hex characters."));
+    const txs = await sweepAll(net.rpc, rec.k, to, token || undefined);
+    alertBar(txs.length ? LT("legDone", "{w} — tx {t}…", { w: LT("wSent", "Sent"), t: String(txs[txs.length - 1]).slice(0, 20) }) : LT("ethSweepNothing", "This swap's address is already empty."), null, null, { tone: txs.length ? "ok" : "info" });
+    render();
+  } catch (e) { alertBar(walletErr(e)); }
+}
+// a token's symbol/decimals, read once from the chain and cached (the row shows the symbol, the lock needs the decimals).
+// Without an extension it reads over the network's public RPC: answering 18 from a failed ethReq once made a
+// 6-decimal token's lock key wrong for every extension-free visitor.
+async function ethTokenMeta(token, rpcUrl) {
   const k = token.toLowerCase();
   if (erc20Names[k]) return erc20Names[k];
-  const url = ethProv() ? null : null;
+  if (!ethProv()) {
+    if (!rpcUrl) return { symbol: "TOKEN", decimals: 18 };   // not cached: a later call with the RPC reads the truth
+    try { erc20Names[k] = await erc20Meta(rpcUrl, token); render(); return erc20Names[k]; } catch (e) { return { symbol: "TOKEN", decimals: 18 }; }
+  }
   try {
     const dec = await ethReq("eth_call", [{ to: token, data: erc20Abi.decimals() }, "latest"]);
     const raw = await ethReq("eth_call", [{ to: token, data: erc20Abi.symbol() }, "latest"]);
@@ -1246,6 +1344,7 @@ async function ethFoundSecret(od) {
   try {
     const htlc = ethHtlcFor(od);
     if (!htlc) return null;
+    if (!ethProv()) return (netOf(od) || {}).rpc ? ethFoundSecretRpc(od, netOf(od).rpc, htlc) : null;   // #235: no extension, the public RPC
     const logs = await ethReq("eth_getLogs", [{ address: htlc, fromBlock: "earliest", toBlock: "latest",
       topics: ["0x" + (await (async () => { const { keccak_256 } = await import("./vendor/noble-sha3.js");
         return Array.from(keccak_256(new TextEncoder().encode("Claimed(bytes32,bytes32)")), (x) => x.toString(16).padStart(2, "0")).join(""); })())] }]);
@@ -1254,9 +1353,7 @@ async function ethFoundSecret(od) {
   return null;
 }
 function ethCliHint(od) {
-  const rec = otcRec(od.o);
-  return `<div class="small dim mt">${esc(LT("ethCli", "No Ethereum wallet in this browser. Install MetaMask (or open this page in a wallet browser) to finish this step here."))}
-    <details class="more"><summary>${esc(LT("cliAdv", "Advanced: finish it from a terminal"))}</summary><span class="mono" style="word-break:break-all">node scripts/otc_eth_leg.mjs claim --rpc ${od.wch === "eths" ? "https://ethereum-sepolia-rpc.publicnode.com" : "&lt;rpc&gt;"} --htlc ${esc((netOf(od) || {}).htlc || "&lt;deploy first&gt;")} --key &lt;your-eth-key&gt; --hash ${esc(od.hsha)} --claimant &lt;addr&gt; --refundee &lt;addr&gt; --deadline ${ethDeadline(od)} --secret &lt;s&gt;</span></details></div>`;
+  return `<div class="small dim mt"><details class="more"><summary>${esc(LT("cliAdv", "Advanced: finish it from a terminal"))}</summary><span class="mono" style="word-break:break-all">node scripts/otc_eth_leg.mjs claim --rpc ${od.wch === "eths" ? "https://ethereum-sepolia-rpc.publicnode.com" : "&lt;rpc&gt;"} --htlc ${esc((netOf(od) || {}).htlc || "&lt;deploy first&gt;")} --key &lt;your-eth-key&gt; --hash ${esc(od.hsha)} --claimant &lt;addr&gt; --refundee &lt;addr&gt; --deadline ${ethDeadline(od)} --secret &lt;s&gt;</span></details></div>`;
 }
 
 // ---- the Solana leg (scripts/solana-htlc, via static/solsign.js) -------------------------------------
@@ -1335,7 +1432,7 @@ async function solLeg(od, mode) {
     }
     if (!await legConfirm(od, mode, (netOf(od) || {}).label)) return;
     const sig = await t.S.solWalletSend(t.rpc, provider, me, [ix]);
-    alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: sig.slice(0, 20) }));
+    alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: sig.slice(0, 20) }), null, null, { tone: "ok" });
   } catch (e) { alertBar(walletErr(e)); }
 }
 async function solFoundSecret(od) {
@@ -1603,7 +1700,7 @@ async function foreignLockState(od) {
       const sells = od.kind === OTC_ASK;
       const senderAddr = sells ? ethAddrOf(od.tadr) : ethAddrOf(od.wadr), claimAddr = sells ? ethAddrOf(od.wadr) : ethAddrOf(od.tadr);
       if (!senderAddr || !claimAddr) return { state: "none", html: "— " + esc(LT("flNoAddrs", "addresses not both published yet")) };
-      const dec = token ? (await ethTokenMeta(token) || {}).decimals : 18;
+      const dec = token ? (await ethTokenMeta(token, net.rpc) || {}).decimals : 18;
       const amtWei = toUnitsDec(od.wamt, dec == null ? 18 : dec), dl = ethDeadline(od);
       const key = token ? htlcErc20Abi.lockKey(token, od.hsha, claimAddr, senderAddr, dl, amtWei) : htlcAbi.lockKey(od.hsha, claimAddr, senderAddr, dl, amtWei);
       const r = await (await fetch(net.rpc, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -1684,6 +1781,11 @@ const AUTO_LS = "nado_otc_auto";
 const autoLog = () => { try { return JSON.parse(localStorage.getItem(AUTO_LS) || "{}"); } catch (e) { return {}; } };
 const autoMark = (k) => { const m = autoLog(); m[k] = Date.now(); try { localStorage.setItem(AUTO_LS, JSON.stringify(m)); } catch (e) {} };
 const autoRecently = (k, ms) => (Date.now() - (autoLog()[k] || 0)) < ms;
+// settle() writes the secret's limbs on NADO, so it may only REPEAT a reveal, never be the first one: until a lock has
+// been claimed (the NADO HTLC or the foreign one), the secret is the maker's only protection. A filled order with no
+// NADO lock bound probes as nado "none", and "anything but open" once read that as done — a BID maker's page would
+// have published s at the fill, before the taker locked anything (walk of 2026-12-15; no live order was hit).
+const secretPublic = (S) => !!S && (S.nado === "claimed" || S.foreign === "claimed");
 async function probeSwap(od) {
   const cur = SWAP[od.o];
   if (cur && Date.now() - cur.at < 8000) return cur;
@@ -1786,7 +1888,7 @@ async function swapAutopilot() {
       }
       // settle is bookkeeping (publishes the secret on NADO, returns tips): value-free, so a wallet with
       // auto-sign on signs it silently; either party may send it
-      if (od.st === 2 && S.secret && S.nado !== "open" && !autoRecently("settle:" + od.o, 180000)) {
+      if (od.st === 2 && S.secret && secretPublic(S) && !autoRecently("settle:" + od.o, 180000)) {   // never the first reveal (secretPublic)
         autoMark("settle:" + od.o);
         dapp.call("settle", [od.o, ...otcLimbs(S.secret)], null, LT("callSettle", "Settling #{o}…", { o: od.o }), { otc: od.o }, { cid: OTC_CID });
       }
@@ -1808,7 +1910,8 @@ function otcRow(od, mine) {
   const party = isMaker || isTaker;
   const acts = [];
   const settler = sells ? isTaker : isMaker;            // settle pays ASK->taker, BID->maker (otc.py)
-  if (od.st === 2 && !expired && settler) acts.push(`<button class="primary" data-otc="settle" data-o="${od.o}">${esc(LT("bSettle", "Settle…"))}</button>`);
+  // offered only once the secret is already out (secretPublic): before that, settling is what would reveal it
+  if (od.st === 2 && !expired && settler && secretPublic(SWAP[od.o])) acts.push(`<button class="primary" data-otc="settle" data-o="${od.o}">${esc(LT("bSettle", "Settle…"))}</button>`);
   // the taker's side in exchange words: a row that SELLS NADO is one you BUY from (green), one that buys NADO you SELL to (red)
   if (od.st === 1 && !expired && !isMaker && me && !mine) acts.push(sells
     ? `<button class="bs-row buy" data-otc="fillask" data-o="${od.o}">${esc(LT("bBuyN", "Buy {n} NADO…", { n: rawToNado(od.namtRaw.toString()) }))}</button>`
@@ -1874,7 +1977,7 @@ function otcRow(od, mine) {
       detail += `<div class="small mt">${esc(LT("fLockLbl", "{c} lock:", { c: coinOf(od) }))} <span id="fchk${od.o}" class="dim">${esc(LT("checking", "checking…"))}</span></div>`;
       setTimeout(() => foreignLockCheck(od), 0);
     }
-    if (chainOf(od) === "eth" && od.st >= 2 && (isMaker || isTaker) && !ethProv()) detail += ethCliHint(od);
+    if (chainOf(od) === "eth" && od.st >= 2 && (isMaker || isTaker) && !ethProv()) detail += ethPagePanel(od);
     if (chainOf(od) === "sol" && od.st >= 2 && (isMaker || isTaker)) {
       if (!solProgramOf(od)) detail += `<div class="small dim mt">${esc(LT("solNoProgRow", "No swap program is deployed on {n} yet — this order cannot be completed here.", { n: (netOf(od) || {}).label }))}</div>`;
       else if (!solHas()) detail += solCliHint(od);
@@ -2041,9 +2144,9 @@ async function otcPost() {
   const sHex = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, "0")).join("");
   let kp = null, packed = faddr;
   if (chain === "btc") { kp = genKeypair(); packed = faddr + "|" + kp.pub; }
-  else if (chain === "eth") { const ek = ethProv() ? null : ethKeypair();
-    // with a wallet the maker's own EVM address is used at claim time; without one, a page key is generated for the CLI
-    if (ek) { kp = { k: ek.k }; packed = faddr + "|" + ek.addr; } }
+  // #235: the order names the maker's OWN address either way; without an extension the page also makes the swap's
+  // key, which only pays (the lock, the fees) — publishing it in place of faddr made a claim pay the page key
+  else if (chain === "eth" && !ethProv()) { const ek = ethKeypair(); kp = { k: ek.k }; }
   otcSaveRec(o, Object.assign({ s: sHex }, kp || {})); // BEFORE the wallet redirect can navigate away
   const hsha = await sha256Hex(sHex);
   const vmParts = otcVmParts(sHex);            // the four hashlocks, eight 32-bit halves
@@ -2179,7 +2282,7 @@ async function otcAction(what, o, btn) {
           body: LT("fillWhereB", "Enter an {n} address you control — it receives the {a} {c} when the swap completes. Leave it empty to let this page keep a fresh key for you (you must then back it up from the row).", { n: (netOf(od) || {}).label, a: od.wamt, c: coin }),
           value: faddrGet(netKeyOf(od)) || "", placeholder: LT("fillAddrPh", "0x… address") })) || "").trim();
         if (typed && !/^0x[0-9a-fA-F]{40}$/.test(typed)) return alertBar(LT("badEthAddr", "An Ethereum address is 0x followed by 40 hex characters."));
-        if (typed) { myf = typed; faddrSet(netKeyOf(od), typed); }
+        if (typed) { myf = typed; faddrSet(netKeyOf(od), typed); otcSaveRec(o, { k: ethKeypair().k }); }   // the swap's key pays; the typed address is paid
         else { const ek = ethKeypair(); otcSaveRec(o, { k: ek.k }); myf = ek.addr;
           // show the key NOW — the row it will later live on does not exist until the fill lands
           await uiPrompt({ title: LT("fillKeyT", "Your {c} receive key for swap #{o}", { c: coin, o }),
@@ -2292,6 +2395,8 @@ async function otcAction(what, o, btn) {
   if (what === "solfund") { solLeg(od, "fund"); return; }
   if (what === "solclaim") { solLeg(od, "claim"); return; }
   if (what === "solrefund") { solLeg(od, "refund"); return; }
+  if (what === "ethcopy") { const k = (otcRec(od.o) || {}).k; if (k) navigator.clipboard.writeText(ethAddress(k)).then(() => alertBar(LT("copied", "Address copied."))); return; }
+  if (what === "ethsweep") { ethSweep(od); return; }
   if (what === "ethfund") { ethLeg(od, "fund"); return; }
   if (what === "ethclaim") { ethLeg(od, "claim"); return; }
   if (what === "ethrefund") { ethLeg(od, "refund"); return; }
@@ -2305,6 +2410,8 @@ async function otcAction(what, o, btn) {
         body: LT("pasteSecretB2", "The 64-character secret revealed when the other leg was claimed — this page could not find it automatically."),
         placeholder: LT("hex64", "64 hex characters") })) || "").trim().toLowerCase();
       if (!/^[0-9a-f]{64}$/.test(s || "")) return alertBar(LT("secretLen", "A swap secret is exactly 64 hex characters."));
+      SWAP[o] = null;                                   // a fresh look, not an 8-second-old one (secretPublic)
+      if (!secretPublic(await probeSwap(od))) return alertBar(LT("settleEarly", "Settle comes after a lock has been claimed: settling now would publish the swap secret while the other side can still take your lock without paying."));
       dapp.call("settle", [o, ...otcLimbs(s)], null, LT("callSettle", "Settling #{o}…", { o }), { otc: o }, { cid: OTC_CID });
     })();
   }

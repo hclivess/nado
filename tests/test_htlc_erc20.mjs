@@ -55,7 +55,13 @@ async function deploy(binPath) {
   const r = await E.deployHtlc(URL_, K0, "0x" + bin);
   return r.address;
 }
-async function call(to, data, from = K0) { return E.sendTx(URL_, { privHex: from, to, gasLimit: 900000n, dataHex: data }); }
+// Wait for the receipt before the next read: returning on the txid alone let a check read state the tx had not reached
+// yet, and a different check failed in roughly 1 run in 3 (2026-12-15, the same with origin/main's ethsign.js).
+async function call(to, data, from = K0) {
+  const t = await E.sendTx(URL_, { privHex: from, to, gasLimit: 900000n, dataHex: data });
+  for (let i = 0; i < 200; i++) { if (await E.rpc(URL_, "eth_getTransactionReceipt", [t])) return t; await new Promise((z) => setTimeout(z, 50)); }
+  return t;
+}
 async function view(to, data) { return E.rpc(URL_, "eth_call", [{ to, data: "0x" + data.replace(/^0x/, "") }, "latest"]); }
 
 const HTLC = await deploy(join(HERE, "..", "scripts", "HtlcErc20.bin"));

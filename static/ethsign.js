@@ -108,9 +108,67 @@ export async function sendTx(url, opts) {
     rpc(url, "eth_gasPrice", []),
     rpc(url, "eth_chainId", []),
   ]);
-  const raw = await signTx(Object.assign({}, opts, {
-    nonce: BigInt(nonce), gasPriceWei: (BigInt(gasPrice) * 15n) / 10n, chainId: BigInt(chainId) }));
+  // A caller that names no gas limit gets the node's estimate plus a margin (#235: the page signs each step
+  // of a swap with the swap's own key, and every step has a different cost); GAS_FALLBACK when it cannot.
+  let gasLimit = opts.gasLimit;
+  if (gasLimit == null) {
+    try { gasLimit = (BigInt(await rpc(url, "eth_estimateGas", [{ from, to: opts.to, data: opts.dataHex ? "0x" + opts.dataHex.replace(/^0x/, "") : undefined,
+      value: opts.valueWei ? "0x" + BigInt(opts.valueWei).toString(16) : undefined }])) * 13n) / 10n; }
+    catch (e) { gasLimit = opts.dataHex ? GAS_FALLBACK.fundToken : GAS_FALLBACK.transfer; }
+  }
+  const raw = await signTx(Object.assign({}, opts, { gasLimit, dataHex: (opts.dataHex || "").replace(/^0x/, ""),
+    nonce: BigInt(nonce), gasPriceWei: opts.gasPriceWei || (BigInt(gasPrice) * 15n) / 10n, chainId: BigInt(chainId) }));
   return rpc(url, "eth_sendRawTransaction", [raw]);
+}
+
+// ---- a swap's own address, funded from anywhere (#235) ------------------------------------------------
+// Without a wallet extension the page signs every Ethereum step with a key it made for this swap (like the
+// Bitcoin leg). That key only ever pays: the lock names the person's OWN address as refundee or claimant,
+// so a claim or a reclaim lands in their wallet directly, and the key needs just the lock amount and gas.
+// The gas limit each step is SENT with, and so the gas a deposit is quoted for: measured on the real HtlcEth /
+// HtlcErc20 bytecode (anvil, 2026-12-15: fund 137,330 · claim 85,356 · refund 44,556 · approve 44,215 · token
+// fund 197,266 · token claim 91,220 · token transfer 49,743), plus room for a heavier real token (USDC's
+// transferFrom) and the credit fallback a failed push takes. A first quote of 120,000 for fund was BELOW the
+// measured cost, and a person who sent exactly what the page asked for could not lock — the limit is now the
+// same number the quote uses, so the two can never disagree. Unused gas is refunded by the chain.
+// A token claim or reclaim also MOVES the token, so it has its own limit: the first test sent a token reclaim at
+// the ETH reclaim's 90,000 and it ran out of gas on-chain (the token claim measures 91,220).
+export const GAS_FALLBACK = { transfer: 21000n, approve: 80000n, fund: 180000n, fundToken: 280000n, claim: 140000n, refund: 90000n,
+  claimToken: 160000n, refundToken: 160000n, tokenTransfer: 100000n };
+// the price sendTx pays (the node's price plus half), so a quote covers what is actually spent
+export async function gasPriceWei(url) { return (BigInt(await rpc(url, "eth_gasPrice", [])) * 15n) / 10n; }
+export async function tokenBalance(url, token, who) {
+  return BigInt(await rpc(url, "eth_call", [{ to: token, data: erc20Abi.balanceOf(who) }, "latest"]) || "0x0");
+}
+// A step that the next one depends on (approve before fund) must be MINED first: fund's preflight
+// eth_call would otherwise see no allowance and refuse.
+export async function waitReceipt(url, txid, tries = 90) {
+  for (let i = 0; i < tries; i++) {
+    const r = await rpc(url, "eth_getTransactionReceipt", [txid]).catch(() => null);
+    if (r && r.blockNumber) {
+      if (r.status && BigInt(r.status) === 0n) throw new Error("the transaction failed on-chain (tx " + txid + ")");
+      return r;
+    }
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  throw new Error("sent (" + txid + ") but not mined yet — check the explorer");
+}
+// Send everything the swap's address holds to `to`: the token first (it needs the gas), then the ETH
+// minus exactly the fee of a plain transfer. Returns the txids; [] when nothing covers its own fee.
+export async function sweepAll(url, privHex, to, token) {
+  const from = ethAddress(privHex), out = [];
+  if (token) {
+    const tb = await tokenBalance(url, token, from);
+    if (tb > 0n) { const t = await sendTx(url, { privHex, to: token, gasLimit: GAS_FALLBACK.tokenTransfer, dataHex: erc20Abi.transfer(to, tb) }); await waitReceipt(url, t); out.push(t); }
+  }
+  const [bal, gp, nonce, chainId] = await Promise.all([ethBalance(url, from), gasPriceWei(url),
+    rpc(url, "eth_getTransactionCount", [from, "pending"]), rpc(url, "eth_chainId", [])]);
+  const fee = gp * GAS_FALLBACK.transfer;
+  if (bal > fee) {
+    const raw = await signTx({ privHex, nonce: BigInt(nonce), gasPriceWei: gp, gasLimit: GAS_FALLBACK.transfer, to, valueWei: bal - fee, dataHex: "", chainId: BigInt(chainId) });
+    out.push(await rpc(url, "eth_sendRawTransaction", [raw]));
+  }
+  return out;
 }
 
 
@@ -150,6 +208,7 @@ const _addr = (a) => bytesToHex(_pad32(hexToBytes(a)));
 const _n = (v) => bytesToHex(_pad32(numBytes(v)));
 export const erc20Abi = {
   approve: (spender, amount) => "0x" + _sel("approve(address,uint256)") + _addr(spender) + _n(amount),
+  transfer: (to, amount) => "0x" + _sel("transfer(address,uint256)") + _addr(to) + _n(amount),
   allowance: (owner, spender) => "0x" + _sel("allowance(address,address)") + _addr(owner) + _addr(spender),
   balanceOf: (who) => "0x" + _sel("balanceOf(address)") + _addr(who),
   decimals: () => "0x" + _sel("decimals()"),
@@ -196,3 +255,53 @@ export const fromUnitsDec = (v, decimals) => {
   const w = s.slice(0, s.length - decimals), f = s.slice(s.length - decimals).replace(/0+$/, "");
   return f ? `${w}.${f}` : w;
 };
+
+// One step of a swap signed by the swap's own key (#235) — the whole decision, so the page and its test run
+// the same code. mode: fund | claim | refund. The lock is keyed on (token,) H, claimant, refundee, deadline
+// and amount exactly as the counterparty derives it; the key that SIGNS is none of those parties.
+// Returns { need: { eth, token } } when the address holds too little — the page shows what to send, and
+// nothing is signed — or { txid } once the step is sent. A claim reads the lock back first: a claim that
+// reverts still publishes the secret, so it is never sent against a lock short of the agreed amount.
+export async function pageLeg({ url, htlc, token, privHex, mode, claimant, refundee, H, deadline, amount, secret, dryRun }) {
+  const me = ethAddress(privHex), A = token ? htlcErc20Abi : htlcAbi;
+  const key = token ? htlcErc20Abi.lockKey(token, H, claimant, refundee, deadline, amount) : htlcAbi.lockKey(H, claimant, refundee, deadline, amount);
+  const raw = await rpc(url, "eth_call", [{ to: htlc, data: A.locks(key) }, "latest"]);
+  const words = String(raw || "0x").replace(/^0x/, "").match(/.{64}/g) || [];
+  const held = words.length ? BigInt("0x" + words[token ? 3 : 2]) : 0n;
+  const base = BigInt(await rpc(url, "eth_gasPrice", [])), quote = (base * 15n) / 10n;
+  let gas, needTok = 0n, value = 0n;
+  if (mode === "fund") {
+    if (held >= amount) return { already: true, key };
+    if (token) {
+      const allow = BigInt(await rpc(url, "eth_call", [{ to: token, data: erc20Abi.allowance(me, htlc) }, "latest"]) || "0x0");
+      gas = GAS_FALLBACK.fundToken + (allow < amount ? GAS_FALLBACK.approve : 0n);   // both are sent at these limits below
+      needTok = amount;
+    } else { gas = GAS_FALLBACK.fund; value = amount; }
+  } else {
+    if (held < amount) return { error: mode === "claim" ? "short" : "nolock", key };
+    gas = GAS_FALLBACK[mode + (token ? "Token" : "")];   // the same limit the send below uses
+  }
+  const [bal, tbal] = await Promise.all([ethBalance(url, me), token && needTok ? tokenBalance(url, token, me) : 0n]);
+  // A deposit is quoted at half again the network's price, and the price moves while it is on its way (it
+  // rose sixfold across one anvil block in the test). So the step goes ahead whenever the balance still
+  // covers TODAY's price, paying up to the quoted one; it asks for more only when even today's does not fit.
+  if (bal < value + gas * base || tbal < needTok) {
+    const wantEth = value + gas * quote;
+    return { need: { eth: bal < wantEth ? wantEth - bal : 0n, token: tbal < needTok ? needTok - tbal : 0n }, address: me, key };
+  }
+  const gp = (bal - value) / gas < quote ? (bal - value) / gas : quote;
+  if (dryRun) return { ready: true, key };
+  // every send below uses the limit and the price the quote above used: what the person was asked for is
+  // exactly what the steps may spend
+  const at = (gasLimit) => ({ privHex, gasLimit, gasPriceWei: gp });
+  if (mode === "fund") {
+    if (token) {
+      const allow = BigInt(await rpc(url, "eth_call", [{ to: token, data: erc20Abi.allowance(me, htlc) }, "latest"]) || "0x0");
+      if (allow < amount) await waitReceipt(url, await sendTx(url, { ...at(GAS_FALLBACK.approve), to: token, dataHex: erc20Abi.approve(htlc, amount) }));
+      return { txid: await sendTx(url, { ...at(GAS_FALLBACK.fundToken), to: htlc, dataHex: htlcErc20Abi.fund(token, claimant, refundee, H, deadline, amount) }), key };
+    }
+    return { txid: await sendTx(url, { ...at(GAS_FALLBACK.fund), to: htlc, valueWei: amount, dataHex: htlcAbi.fund(claimant, refundee, H, deadline) }), key };
+  }
+  if (mode === "claim") return { txid: await sendTx(url, { ...at(gas), to: htlc, dataHex: A.claim(key, secret) }), key };
+  return { txid: await sendTx(url, { ...at(gas), to: htlc, dataHex: A.refund(key) }), key };
+}
