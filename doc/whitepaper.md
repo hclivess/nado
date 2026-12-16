@@ -125,8 +125,11 @@ first-class goal: **the whole experience must be seamless.**
 
 NADO was started by **hclivess** (GitHub: <https://github.com/hclivess/nado>, first commit
 2022-07-31). The current network is a relaunch of that project; its name is the
-`chain_id` field of any node's `/status`. There is no live legacy network to migrate; `protocol.py`
-defines genesis behavior directly, with no fork-height activation gates.
+`chain_id` field of any node's `/status`. There is no live legacy network to migrate. A rule change on
+the running chain takes effect at an **activation height**: every such gate is written
+`H if CHAIN_GENERATION == <live generation> else 1`, so the live chain switches at block `H` (set far enough out for
+the whole fleet to update first, and blocks below it replay under the old rule) while a relaunched chain has the rule
+from block 1. Every gate is listed in the GATE LEDGER in `protocol.py` and in `doc/reroll.md`.
 
 ---
 
@@ -389,8 +392,8 @@ Both the node (`maybe_randao`, with in-window commit retry) and the browser inte
 ## 4. Economics
 
 `protocol.py` is the economic source of truth. All amounts are integers in raw
-units where `1 NADO = DENOMINATION = 1e10` raw. There are **no fork-height
-activation gates** — these values define genesis directly.
+units where `1 NADO = DENOMINATION = 1e10` raw. A value that changes on the running chain does so at an
+activation height (section 1, the GATE LEDGER in `protocol.py`); the values below are the ones in force now.
 
 ### 4.1 No premine
 
