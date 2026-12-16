@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
         catch (Exception e) { android.util.Log.w("nado", "no version", e); }
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         LeaseJob.schedule(this);
-        findViewById(R.id.open).setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Chain.WALLET))));
+        findViewById(R.id.open).setOnClickListener(v -> view(Chain.WALLET));
         findViewById(R.id.allow).setOnClickListener(v -> {
             v.setEnabled(false);
             new Thread(() -> {
@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     v.setEnabled(true);
                     if (u == null) Toast.makeText(this, getString(R.string.noAttest), Toast.LENGTH_LONG).show();
-                    else startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+                    else view(u);
                 });
             }).start();
         });
@@ -75,6 +75,17 @@ public class MainActivity extends Activity {
         String a = clip();
         if (Lease.valid(a)) { Chain.prefs(this).edit().putString("address", a).apply(); refresh(); }
     }
+    // EVERY LINK OPENS THROUGH HERE: a phone with no browser (or one disabled) throws ActivityNotFoundException, which
+    // crashed the Allow button. The tray's Allow click once did nothing at all on Windows (2026-12-16); a launch that
+    // cannot happen copies the link and says so, never a crash and never a click with no answer.
+    void view(String u) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
+        catch (android.content.ActivityNotFoundException e) {
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("NADO", u));
+            Toast.makeText(this, getString(R.string.allowCopiedB), Toast.LENGTH_LONG).show();
+        }
+    }
+
     String clip() {
         ClipData cd = getSystemService(ClipboardManager.class).getPrimaryClip();
         return cd != null && cd.getItemCount() > 0 && cd.getItemAt(0).getText() != null ? cd.getItemAt(0).getText().toString().trim() : "";

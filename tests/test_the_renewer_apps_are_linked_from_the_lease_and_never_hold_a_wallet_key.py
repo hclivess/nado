@@ -11,7 +11,8 @@ function". doc/renewal.md is the design; this pins what makes the apps reachable
   - the tray's Allow link reaches a browser on Windows: an SLH-DSA-128f proof makes it ~34,300 characters, past the
     32,767 Windows lets a launcher carry, so "Let this computer renew for you" silently did nothing on a real owner's
     Windows PC (2026-12-16). The link goes into a short local page (handoff_page) that is opened instead, and when no
-    browser opens it is copied and the owner told — never handed to open::that, never a click that does nothing.
+    browser opens it is copied and the owner told — never handed to open::that, never a click that does nothing;
+  - and no app anywhere launches a link outside its one guarded helper (open_offer / view), so no launch fails silently.
 The renewer's own output is verified by the node in tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py;
 the Rust (cargo test) and Java (build.sh) unit tests run with each build."""
 import os, tempfile
@@ -127,7 +128,7 @@ check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" i
 # THE TRAY IS ONE STATUS, NOT A REMINDER APP (operator after the first trial, 2026-12-13: "remove the previous open wallet
 # functionality completely … green icon only on auto renewal going"; "is 'použít zkopírovanou adresu' needed?")
 tray_body = srcs["apps/nado-tray/src/main.rs"].split("#[cfg(test)]")[0]
-check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 2
+check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 1
       and tray_body.count("nr::WALLET") == 1 and "ev.id == confirm.id()" in tray_body,
       "the tray has no 'use the address I copied' and no 'open the wallet' item — it opens the wallet only for the one-time Allow (through its hand-off page) and the chip's one-time confirmation")
 check("nr::attest::enrol::run(" in tray_body and "chip_helps(" in tray_body and "--headless" in tray_body and "pub fn cli(" in srcs["apps/nado-renew/src/lib.rs"],
@@ -183,11 +184,25 @@ check(len(offers) == 2 and all(o.startswith("open_offer(&u") for o in offers),
       "both Allow opens (first start, menu) go through open_offer " + repr(offers))
 oo = tray_body[tray_body.index("fn open_offer("):]
 oo = oo[:oo.index("\n}\n")]
-check("handoff_page(url)" in oo and "open::that(p)" in oo and "open::that(url" not in oo and "set_text(url" in oo
-      and "notify(" in oo, "open_offer launches the short page, else copies the link and says so")
+check("handoff_page(url)" in oo and "open_in_browser(&p)" in oo and "UserChoice" in tray_body and "open::that(url" not in oo and "set_text(url" in oo
+      and "notify(" in oo, "open_offer launches the short page in the https handler the owner chose, else copies the link and says so")
 rs = re.search(r'pub const RENEW_SCHEME: &str = "(\w+)";', lib)
 check(rs and rs.group(1) == "slhdsa128f" and 2 * 17088 > 32767,
       "(why: a new renewer key is SLH-DSA-128f, whose 17,088-byte proof is 34,176 hex characters > Windows' 32,767)")
+
+# NO LAUNCH IS EVER SILENT, IN ANY APP (operator, 2026-12-16: "make sure such fuckups dont come back"). The class: a link
+# handed to the OS with its failure thrown away — `let _ = open::that(..)` on Windows, an uncaught
+# ActivityNotFoundException on Android. Every launcher call in apps/ lives in ONE guarded helper per platform.
+rs_launch = {f: srcs[f].split("#[cfg(test)]")[0] for f in srcs if f.endswith(".rs")}
+bare = [f for f, b in rs_launch.items() if re.search(r"let _ = open::|open::that\(\s*(nr::|url|u\b|&u)", b)]
+outside = [f for f, b in rs_launch.items() if b.count("open::") != (1 if "fn open_offer(" in b else 0)]
+check(not bare and not outside, f"no Rust app launches a link outside open_offer, or drops a launch's failure {bare + outside}")
+java = {f: b for f, b in srcs.items() if f.endswith(".java")}
+views = sum(b.count("new Intent(Intent.ACTION_VIEW") for b in java.values())
+guarded = [b for b in java.values() if "void view(String u)" in b and "catch (android.content.ActivityNotFoundException" in b]
+started = sum(len(re.findall(r"startActivity\(new Intent\(Intent\.ACTION_VIEW", b)) for b in java.values())
+check(len(guarded) == 1 and started == 1,
+      f"Android opens every link through view(), which copies the link and says so when no browser can take it ({started})")
 
 doc = read("doc", "renewal.md")
 import importlib.util

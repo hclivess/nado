@@ -113,6 +113,15 @@ wallet's offer, Allow and Remove, every scheme).
 4. From then on the renewer renews by itself. The wallet's Settings → Account keys lists "N renewers keep this
    identity present" with **Remove**.
 
+**How the link reaches the browser.** With an SLH-DSA-128f key the link is ~34,300 characters, past the 32,767 a
+Windows launcher can carry, so handing it to the OS straight did nothing at all (2026-12-16, tray ≤ 2.1.0). The tray
+writes it into a short local page (`allow.html` beside its key) and opens that page with the **https handler the owner
+chose** (Windows `UserChoice`), the browser a clicked link would open, in its most recent profile, because the wallet lives
+in one browser profile and the `.html` file handler is often another browser. If nothing opens, the link is copied
+and the owner is told. Android opens links through `view()`, which copies and says so when no browser can take it.
+`tests/test_the_renewer_apps_are_linked_from_the_lease_and_never_hold_a_wallet_key.py` fails on any launch in any app
+outside those two helpers, and on any launch whose failure is dropped.
+
 **Invariant:** every config the wallet builds goes through `authWithRenewers` (Protect, rotate, the safety hold),
 so no other key change silently drops a renewer. "Protected" and "single key" are judged with renewers set aside
 (`authCore`).

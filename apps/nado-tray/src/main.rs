@@ -135,8 +135,41 @@ fn handoff_page(url: &str) -> std::io::Result<std::path::PathBuf> {
 }
 /// Opens the one-time Allow in the browser. If no browser can be launched, the link goes to the clipboard and the owner is
 /// told where it is — never a click that silently does nothing.
+// THE PAGE OPENS IN THE BROWSER A LINK WOULD, not the program that owns .html files: on Windows those differ (Edge keeps
+// .html while Chrome or Firefox takes https), and the wallet lives in ONE browser's profile — a page opened in the other
+// one finds no wallet (2026-12-16, an owner with several browsers and profiles). So, like every app that opens a link,
+// it starts the https handler the owner chose (UserChoice), which opens in its most recently used profile.
+fn open_in_browser(page: &std::path::Path) -> bool {
+    #[cfg(windows)]
+    if let Some((exe, args)) = https_handler().and_then(|c| browser_command(&c, &page.to_string_lossy())) {
+        use std::os::windows::process::CommandExt;
+        if std::process::Command::new(exe).raw_arg(args).spawn().is_ok() { return true; }
+    }
+    open::that(page).is_ok()
+}
+#[cfg(windows)]
+fn https_handler() -> Option<String> {
+    use winreg::{enums::*, RegKey};
+    let id: String = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice").ok()?
+        .get_value("ProgId").ok()?;
+    RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"{id}\shell\open\command")).ok()?.get_value("").ok()
+}
+/// A handler's open command (`"C:\..\chrome.exe" --single-argument %1`) -> (program, its arguments with the page in).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn browser_command(cmd: &str, page: &str) -> Option<(String, String)> {
+    let cmd = cmd.trim();
+    let (exe, rest) = match cmd.strip_prefix('"') {
+        Some(r) => { let e = r.find('"')?; (&r[..e], &r[e + 1..]) }
+        None => cmd.split_at(cmd.find(' ').unwrap_or(cmd.len())),
+    };
+    if exe.is_empty() { return None; }
+    let rest = rest.trim();
+    let args = if rest.contains("%1") { rest.replace("%1", page) } else { format!("{rest} \"{page}\"").trim().to_string() };
+    Some((exe.to_string(), args))
+}
 fn open_offer(url: &str, w: &Words, own_id: bool) -> bool {
-    if handoff_page(url).map(|p| open::that(p).is_ok()).unwrap_or(false) { return true; }
+    if handoff_page(url).map(|p| open_in_browser(&p)).unwrap_or(false) { return true; }
     let copied = arboard::Clipboard::new().and_then(|mut c| c.set_text(url.to_string())).is_ok();
     notify(&w.t("allowNoBrowserT", &[]), &w.t(if copied { "allowCopiedB" } else { "allowNoBrowserB" }, &[("a", w.t("allow", &[]))]), own_id);
     copied
@@ -346,7 +379,8 @@ fn main() {
             } else if ev.id == confirm.id() {
                 // the one time the wallet must sign: the proof waits there, confirmed with no prompt (a new binding is the
                 // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
-                let _ = open::that(nr::WALLET);
+                // through open_offer like the Allow link: a launch that fails says so and copies the link, never nothing
+                open_offer(nr::WALLET, &w, own_id);
             } else if ev.id == allow.id() {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); } }
             } else if ev.id == now.id() {
@@ -410,7 +444,7 @@ mod tests {
         for gone in ["w.t(\"paste\"", "w.t(\"openWallet\""] { assert!(!code.contains(gone), "{gone}"); }
         // the wallet opens only for the one-time Allow (offer_url) and the one-time chip confirmation
         assert_eq!(code.matches("open_offer(&u").count(), 2, "offer (first start), offer (menu)");
-        assert_eq!(code.matches("open::that(").count(), 2, "the hand-off page, the chip's confirmation — never the offer link itself");
+        assert_eq!(code.matches("open::that(").count(), 1, "one launcher call, on the hand-off page — every link goes through open_offer");
     }
     #[test]
     fn the_icon_is_teal_only_while_it_renews_by_itself() {
@@ -422,6 +456,26 @@ mod tests {
         for p in g.chunks_mut(4) { if p[3] != 0 && p[1] >= 0x60 { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; } }
         assert!(!teal(&g[centre..centre + 3]));
     }
+    #[test]
+    fn the_page_opens_in_the_browser_the_owner_chose_for_links() {
+        let page = r"C:\Users\Jana Nová\AppData\Roaming\nado-renew\allow.html";
+        for (cmd, exe, args) in [
+            (r#""C:\Program Files\Google\Chrome\Application\chrome.exe" --single-argument %1"#,
+             r"C:\Program Files\Google\Chrome\Application\chrome.exe", format!("--single-argument {page}")),
+            (r#""C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --single-argument %1"#,
+             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", format!("--single-argument {page}")),
+            (r#""C:\Program Files\Mozilla Firefox\firefox.exe" -osint -url "%1""#,
+             r"C:\Program Files\Mozilla Firefox\firefox.exe", format!("-osint -url \"{page}\"")),
+            (r#"C:\Browsers\opera.exe"#, r"C:\Browsers\opera.exe", format!("\"{page}\"")),
+        ] {
+            assert_eq!(browser_command(cmd, page), Some((exe.to_string(), args)), "{cmd}");
+        }
+        assert_eq!(browser_command("\"", page), None, "a broken command falls back to the .html handler");
+        let code = include_str!("main.rs").split("#[cfg(test)]").next().unwrap();
+        let f = &code[code.find("fn open_offer(").unwrap()..];
+        assert!(f[..f.find("\n}\n").unwrap()].contains("open_in_browser(&p)"), "the Allow page opens through the https handler");
+    }
+
     #[test]
     fn the_allow_link_opens_through_a_short_page_because_windows_cannot_launch_it() {
         // the real link, for the scheme a new renewer key takes: longer than Windows lets any launcher carry
