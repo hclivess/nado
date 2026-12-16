@@ -1651,11 +1651,30 @@ class CoreClient(threading.Thread):
             # what turned every >45-block fork into a floor-crossing "wedge recovery"; above the hard floor
             # the verdict is now REORG and the ordinary rollback leg handles it.
             from ops.account_ops import get_hard_finality as _ghf
+            # A SILENT PEER IS DIALLED TWICE PER VERDICT, NOT ONCE PER ROUND (2026-12-16). majority_hash waits
+            # for the slowest probe of every round, and an unreachable seed costs its full timeout twice
+            # (hash_attest, then the get_block fallback) — ~6 s on each of the ~57 rounds of a 4-deep split.
+            # The relay sat 17 min on a fork it had already measured: every verdict took ~4 min, nearly all of
+            # it waiting on one dead seed. A peer that has not answered twice in THIS verdict adds nothing to a
+            # later round (only answers count), so it is skipped for the rest of the verdict — and only here:
+            # _extends_us re-asks failures on purpose, and the next verdict dials every peer afresh.
+            _silent = {}
+
+            def _probe(peer, h):
+                if _silent.get(peer, 0) >= 2:
+                    return None, 0
+                r = self._memo_probe(peer, h, tip)
+                if not (r[0] if isinstance(r, tuple) else r):
+                    _silent[peer] = _silent.get(peer, 0) + 1
+                return r
             verdict = fork_resolution.resolve(
                 our_hash_at=get_block_hash_by_number,
-                tip=tip, finalized=_ghf(), peers=peers,
-                probe=lambda peer, h: self._memo_probe(peer, h, tip))
-            self._fork_state_cache = (now, verdict)   # FULL verdict: the reorg leg needs the ancestor too
+                tip=tip, finalized=_ghf(), peers=peers, probe=_probe)
+            # STAMPED WHEN THE VERDICT EXISTS, not when the measurement began: stamped with the pre-resolve
+            # `now`, a verdict that took longer than FORK_STATE_TTL_S was born expired, so the emergency loop
+            # threw away the reorg verdict check_mode had just paid for and measured it again (2026-12-16:
+            # 10:04:08 and 10:08:10, both reorg ancestor=706290, before the rollback began).
+            self._fork_state_cache = (get_timestamp_seconds(), verdict)   # FULL verdict: the reorg leg needs the ancestor too
             self.logger.info(f"Fork state: {verdict['state']} (ancestor={verdict['ancestor']}, "
                              f"tip={tip}, probes={verdict['probes']})")
             return verdict["state"]
