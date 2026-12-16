@@ -95,6 +95,14 @@ fn write_string(s: &str, out: &mut Vec<u8>) {
     out.push(b'"');
 }
 
+/// The 32 bytes a chip certifies for a `register`: blake2b-256 of [chain id, sender, anchor block hash, landing
+/// height], as ops/transaction_ops.register_device_challenge computes them. COMPUTED HERE, never taken from a relay:
+/// these bytes are the only thing that names WHICH address the chip vouches for, and an `ek` binding is for life.
+pub fn register_challenge(chain_id: &str, sender: &str, anchor: &str, max_block: i64) -> Vec<u8> {
+    let v = Value::Array(vec![chain_id.into(), sender.into(), anchor.into(), max_block.into()]);
+    unhex(&blake2b_hex(&canonical_bytes(&v), 32)).expect("our own hex")
+}
+
 pub fn blake2b_hex(data: &[u8], size: usize) -> String {
     let mut h = Blake2bVar::new(size).expect("blake2b size");
     h.update(data);
@@ -295,6 +303,16 @@ pub fn blake2b_free_sha256(data: &[u8]) -> String {
 #[cfg(test)]
 mod address_tests {
     use super::*;
+
+    /// A live answer of the node's /register_challenge (2026-12-16): the helper computes the same 32 bytes itself, so it
+    /// never has to certify what a relay hands it.
+    #[test]
+    fn the_register_challenge_is_the_chains_own() {
+        let c = register_challenge("betanet-10", "45fe74bcf9c7a0e40edae45e2f3f083ee43716c9f74e3d1170",
+            "48613ca4778c8759a51fadec0ee18c66e44c7d2a4f8ce54cdad1f4337ecafca1", 711690);
+        assert_eq!(hex(&c), "25f60326c0a4e2feb19dea98bfbaa379a59d97dc634ae1777d7c29ea86da1596");
+        assert_ne!(c, register_challenge("betanet-10", "another", "48613ca4778c8759a51fadec0ee18c66e44c7d2a4f8ce54cdad1f4337ecafca1", 711690));
+    }
 
     // Vectors from the node (ops/address_ops.py) for the key "AB" x 1312. Format 1 slices the key as given; format 2
     // hashes the LOWERCASED whole key — so the helper and the node derive the same address in both formats.

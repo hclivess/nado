@@ -627,13 +627,22 @@ fn register(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str, id: &
     let max_block = if vouch_for != signer { tip + 110 } else { tip + 12 };
 
     // The challenge is what makes this registration fresh rather than a replay: it binds this sender,
-    // this anchor block and this landing height. The relay computes it so the client never has to
-    // reproduce the chain's hash of them.
+    // this anchor block and this landing height. THE CHIP CERTIFIES ONLY BYTES COMPUTED HERE FROM
+    // `vouch_for` (2026-12-16 review): a relay is chosen by the height it claims and spoken to over plain
+    // HTTP, so the challenge it returns could name any address, and a chip that certified it would be bound
+    // to that address for life. The relay supplies only the anchor hash and chain id; a wrong one of those
+    // makes a proof the chain refuses, never a proof for another address. A relay whose own challenge
+    // differs from ours is refused before the chip is touched.
     let body = json!({"sender": vouch_for, "max_block": max_block}).to_string();
     let ch_text = relay.post_json("/register_challenge", &body)?;
     let ch: Value = serde_json::from_str(&ch_text).map_err(|e| format!("bad relay reply: {e}"))?;
-    let challenge = tx::unhex(ch.get("challenge").and_then(|x| x.as_str())
-        .ok_or_else(|| format!("relay gave no challenge: {ch_text}"))?)?;
+    let anchor = ch.get("anchor").and_then(|x| x.as_str())
+        .ok_or_else(|| format!("relay gave no anchor: {ch_text}"))?;
+    let challenge = tx::register_challenge(&chain_id(relay)?, vouch_for, anchor, max_block);
+    if ch.get("challenge").and_then(|x| x.as_str()) != Some(tx::hex(&challenge).as_str()) {
+        return Err(format!("the relay {}:{} answered with a challenge that is not for {vouch_for}; nothing was \
+                            certified (the next try picks a relay again)", relay.host, relay.port));
+    }
 
     let (cert_info, sig) = chip.certify_for(attempt, &challenge)?;
     let device = json!({
