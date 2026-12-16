@@ -94,9 +94,28 @@ def _note_attempt(kind: str, ok: bool, message, tip, **extra):
                           "at": int(time.time()), "tip": int(tip or 0), **extra})
 
 
+def _ek_refusal(sender: str, mb: int, device) -> str:
+    """Why the chain would refuse this vendor-endorsed statement as `sender`'s register at `mb`, or "" if it would
+    not: the consensus verifier itself, against this node's anchor block, so the store and the register agree."""
+    from ops.block_ops import get_block_hash_by_number
+    from ops.transaction_ops import verify_register_device_ek
+    from protocol import POSW_ANCHOR_OFFSET
+    anchor = get_block_hash_by_number(max(0, mb - POSW_ANCHOR_OFFSET))
+    if not anchor:
+        return "anchor block unavailable on this node"
+    try:
+        verify_register_device_ek({"sender": sender, "max_block": mb, "device": device}, anchor)
+    except AssertionError as e:
+        return f"chip statement refused: {e}"[:200]
+    except Exception as e:
+        return f"chip statement unreadable: {type(e).__name__}"
+    return ""
+
+
 def drop(sender: str, max_block, device, tip: int) -> dict:
-    """Accept a wallet's attestation for `sender`. Shape-checked only — the kernel verdict happens when the node
-    builds its tx (memserver.merge_transaction -> transaction_ops.verify_register_device). Returns {ok, reason}."""
+    """Accept a wallet's attestation for `sender`. A chip's statement is verified here (_ek_refusal); a WebAuthn one is
+    shape-checked only — its kernel verdict happens when the node builds its tx (memserver.merge_transaction ->
+    transaction_ops.verify_register_device). Returns {ok, reason}."""
     from ops.address_ops import is_address
     if not is_address(sender):
         return {"ok": False, "reason": "sender is not an address"}
@@ -109,19 +128,32 @@ def drop(sender: str, max_block, device, tip: int) -> dict:
         return {"ok": False, "reason": f"max_block {mb} not within ({tip}, {tip + POSW_TARGET_MARGIN + 30}]"}
     if not _valid_device(device):
         return {"ok": False, "reason": "device statement malformed or too large"}
+    # A CHIP'S HAND-BACK IS VERIFIED ON ARRIVAL AND HAS ITS OWN SLOTS (2026-12-16 review). Shape-checked only, four
+    # junk statements per sender filled the store and refused the real hand-back for its whole window. A vendor-
+    # endorsed statement needs nothing the future decides — the enrolment record and the anchor block (150 below
+    # max_block, so already ~30+ blocks deep at any drop this accepts) — so it is checked here exactly as the
+    # register will be, and only a certify the chip really made for THIS sender is kept. The WebAuthn verdict reads
+    # agreed time at max_block, which does not exist yet, so that shape stays shape-checked; and so it is counted
+    # apart, and junk of that shape never crowds a chip out. INVARIANT: an ek-shaped drop in the store has passed
+    # verify_register_device_ek, and no WebAuthn drop counts against an ek drop's room (or the reverse).
+    ek = _is_ek_shape(device)
+    if ek:
+        reason = _ek_refusal(sender, mb, device)
+        if reason:
+            return {"ok": False, "reason": reason}
     h, size = _identity_and_size(device)
     with _lock:
         _prune(int(tip))
         lst = _drops.get(sender)
         if lst is None:
-            if len(_drops) >= MAX_DROPS:
+            if len(_drops) >= MAX_DROPS and not ek:
                 return {"ok": False, "reason": "drop store full"}
             lst = _drops[sender] = []
         if any(b["h"] == h for b in lst):
             return {"ok": True, "dup": True}                       # the same statement again (a forward echo)
-        if len(lst) >= MAX_PER_SENDER:
+        if sum(_is_ek_shape(b["device"]) == ek for b in lst) >= MAX_PER_SENDER:
             return {"ok": False, "reason": "too many pending statements for this sender"}
-        if _bytes[0] + size > MAX_BYTES:
+        if _bytes[0] + size > MAX_BYTES and not ek:
             return {"ok": False, "reason": "drop store byte budget exhausted"}
         # COPY THE STATEMENT BY ITS OWN SHAPE. This rebuilt the dict as {att, cdj, rp} unconditionally,
         # so a vendor-endorsed {ek, id, certinfo, sig} passed the validator two lines up and then died on

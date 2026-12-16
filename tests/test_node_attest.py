@@ -147,7 +147,13 @@ def t_helper_drop_pickup():
     kd = kd[0] if isinstance(kd, tuple) else kd
     mem = _FakeMem(kd, accept=False)
     NA._drops.clear()
-    check("a helper-shaped drop is stored", NA.drop(mem.address, 150, EK_DEV, 100)["ok"])
+    # this test is about PICKUP, so the chip's verdict at drop time is stubbed; the verdict itself is pinned by
+    # tests/test_a_chip_hand_back_is_verified_on_arrival_and_junk_cannot_crowd_it_out.py
+    real, NA._ek_refusal = NA._ek_refusal, lambda *a: ""
+    try:
+        check("a helper-shaped drop is stored", NA.drop(mem.address, 150, EK_DEV, 100)["ok"])
+    finally:
+        NA._ek_refusal = real
     check("its key derives without touching `att`", NA.drop_key(150, EK_DEV).startswith("150:") and NA.drop_key(150, DEV) != NA.drop_key(150, EK_DEV))
     p = NA.NodeAttestPoller(mem, None, 9173)
     p._last = 0.0
