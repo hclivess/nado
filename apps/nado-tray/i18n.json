@@ -67,7 +67,10 @@
   "errAttest": "This phone could not vouch for itself just now",
   "version": "Version {v}",
   "retryIn": "Trying again in {t} · last answer: {e}",
-  "failInB": "It tries again in {t} by itself. Last answer: {e}"
+  "failInB": "It tries again in {t} by itself. Last answer: {e}",
+  "allowNoBrowserT": "Open the wallet to allow",
+  "allowCopiedB": "No browser opened, so the link is copied — paste it into your browser's address bar and allow it there.",
+  "allowNoBrowserB": "No browser opened — open get.nadochain.com in your browser, then choose “{a}” again."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -137,7 +140,10 @@
   "errAttest": "Tento telefon se teď nemohl sám ověřit",
   "version": "Verze {v}",
   "retryIn": "Další pokus za {t} · poslední odpověď: {e}",
-  "failInB": "Za {t} to zkusí znovu samo. Poslední odpověď: {e}"
+  "failInB": "Za {t} to zkusí znovu samo. Poslední odpověď: {e}",
+  "allowNoBrowserT": "Otevřete peněženku a povolte",
+  "allowCopiedB": "Prohlížeč se neotevřel, odkaz je proto zkopírovaný — vložte ho do adresního řádku prohlížeče a povolte to tam.",
+  "allowNoBrowserB": "Prohlížeč se neotevřel — otevřete v prohlížeči get.nadochain.com a znovu zvolte „{a}“."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -207,7 +213,10 @@
   "errAttest": "Este teléfono no pudo avalarse ahora mismo",
   "version": "Versión {v}",
   "retryIn": "Se reintenta en {t} · última respuesta: {e}",
-  "failInB": "Lo reintenta solo en {t}. Última respuesta: {e}"
+  "failInB": "Lo reintenta solo en {t}. Última respuesta: {e}",
+  "allowNoBrowserT": "Abre la billetera para permitirlo",
+  "allowCopiedB": "No se abrió ningún navegador, así que el enlace está copiado: pégalo en la barra de direcciones del navegador y permítelo allí.",
+  "allowNoBrowserB": "No se abrió ningún navegador: abre get.nadochain.com en tu navegador y vuelve a elegir «{a}»."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -277,7 +286,10 @@
   "errAttest": "Este telefone não conseguiu se atestar agora",
   "version": "Versão {v}",
   "retryIn": "Nova tentativa em {t} · última resposta: {e}",
-  "failInB": "Tenta de novo sozinho em {t}. Última resposta: {e}"
+  "failInB": "Tenta de novo sozinho em {t}. Última resposta: {e}",
+  "allowNoBrowserT": "Abra a carteira para permitir",
+  "allowCopiedB": "Nenhum navegador abriu, então o link foi copiado — cole-o na barra de endereço do navegador e permita lá.",
+  "allowNoBrowserB": "Nenhum navegador abriu — abra get.nadochain.com no navegador e escolha de novo “{a}”."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -347,7 +359,10 @@
   "errAttest": "Ce téléphone n'a pas pu se porter garant à l'instant",
   "version": "Version {v}",
   "retryIn": "Nouvel essai dans {t} · dernière réponse : {e}",
-  "failInB": "Il réessaie tout seul dans {t}. Dernière réponse : {e}"
+  "failInB": "Il réessaie tout seul dans {t}. Dernière réponse : {e}",
+  "allowNoBrowserT": "Ouvrez le portefeuille pour autoriser",
+  "allowCopiedB": "Aucun navigateur ne s'est ouvert, le lien est donc copié : collez-le dans la barre d'adresse du navigateur et autorisez-le là.",
+  "allowNoBrowserB": "Aucun navigateur ne s'est ouvert : ouvrez get.nadochain.com dans votre navigateur, puis choisissez à nouveau « {a} »."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -417,7 +432,10 @@
   "errAttest": "Dieses Telefon konnte sich gerade nicht ausweisen",
   "version": "Version {v}",
   "retryIn": "Neuer Versuch in {t} · letzte Antwort: {e}",
-  "failInB": "Es versucht es in {t} von selbst erneut. Letzte Antwort: {e}"
+  "failInB": "Es versucht es in {t} von selbst erneut. Letzte Antwort: {e}",
+  "allowNoBrowserT": "Öffne das Wallet, um es zu erlauben",
+  "allowCopiedB": "Es hat sich kein Browser geöffnet, deshalb ist der Link kopiert — füge ihn in die Adresszeile des Browsers ein und erlaube es dort.",
+  "allowNoBrowserB": "Es hat sich kein Browser geöffnet — öffne get.nadochain.com im Browser und wähle erneut „{a}“."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -487,7 +505,10 @@
   "errAttest": "Questo telefono non è riuscito a garantire per sé in questo momento",
   "version": "Versione {v}",
   "retryIn": "Nuovo tentativo tra {t} · ultima risposta: {e}",
-  "failInB": "Riprova da solo tra {t}. Ultima risposta: {e}"
+  "failInB": "Riprova da solo tra {t}. Ultima risposta: {e}",
+  "allowNoBrowserT": "Apri il wallet per consentire",
+  "allowCopiedB": "Nessun browser si è aperto, quindi il link è copiato: incollalo nella barra degli indirizzi del browser e consentilo lì.",
+  "allowNoBrowserB": "Nessun browser si è aperto: apri get.nadochain.com nel browser, poi scegli di nuovo «{a}»."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -557,7 +578,10 @@
   "errAttest": "Этот телефон сейчас не смог подтвердить себя",
   "version": "Версия {v}",
   "retryIn": "Новая попытка через {t} · последний ответ: {e}",
-  "failInB": "Попробует снова сам через {t}. Последний ответ: {e}"
+  "failInB": "Попробует снова сам через {t}. Последний ответ: {e}",
+  "allowNoBrowserT": "Откройте кошелёк, чтобы разрешить",
+  "allowCopiedB": "Браузер не открылся, поэтому ссылка скопирована — вставьте её в адресную строку браузера и разрешите там.",
+  "allowNoBrowserB": "Браузер не открылся — откройте get.nadochain.com в браузере и снова выберите «{a}»."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -627,7 +651,10 @@
   "errAttest": "这部手机暂时无法为自己作证",
   "version": "版本 {v}",
   "retryIn": "{t} 后重试 · 上次回复：{e}",
-  "failInB": "{t} 后自动重试。上次回复：{e}"
+  "failInB": "{t} 后自动重试。上次回复：{e}",
+  "allowNoBrowserT": "打开钱包以允许",
+  "allowCopiedB": "未能打开浏览器，链接已复制——请粘贴到浏览器地址栏，并在那里允许。",
+  "allowNoBrowserB": "未能打开浏览器——请在浏览器中打开 get.nadochain.com，然后再次选择“{a}”。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -697,7 +724,10 @@
   "errAttest": "このスマホは今、自身を証明できませんでした",
   "version": "バージョン {v}",
   "retryIn": "{t} 後に再試行 · 前回の応答: {e}",
-  "failInB": "{t} 後に自動で再試行します。前回の応答: {e}"
+  "failInB": "{t} 後に自動で再試行します。前回の応答: {e}",
+  "allowNoBrowserT": "ウォレットを開いて許可",
+  "allowCopiedB": "ブラウザが開かなかったため、リンクをコピーしました。ブラウザのアドレスバーに貼り付けて、そこで許可してください。",
+  "allowNoBrowserB": "ブラウザが開きませんでした。ブラウザで get.nadochain.com を開き、もう一度「{a}」を選んでください。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -767,7 +797,10 @@
   "errAttest": "이 휴대폰이 지금은 스스로를 증명하지 못했습니다",
   "version": "버전 {v}",
   "retryIn": "{t} 후 다시 시도 · 마지막 응답: {e}",
-  "failInB": "{t} 후 자동으로 다시 시도합니다. 마지막 응답: {e}"
+  "failInB": "{t} 후 자동으로 다시 시도합니다. 마지막 응답: {e}",
+  "allowNoBrowserT": "지갑을 열어 허용하세요",
+  "allowCopiedB": "브라우저가 열리지 않아 링크를 복사했습니다. 브라우저 주소창에 붙여 넣고 그곳에서 허용하세요.",
+  "allowNoBrowserB": "브라우저가 열리지 않았습니다. 브라우저에서 get.nadochain.com을 연 다음 '{a}'를 다시 선택하세요."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -837,7 +870,10 @@
   "errAttest": "تعذّر على هذا الهاتف أن يشهد لنفسه الآن",
   "version": "الإصدار {v}",
   "retryIn": "محاولة جديدة بعد {t} · آخر رد: {e}",
-  "failInB": "يحاول من جديد تلقائيًا بعد {t}. آخر رد: {e}"
+  "failInB": "يحاول من جديد تلقائيًا بعد {t}. آخر رد: {e}",
+  "allowNoBrowserT": "افتح المحفظة للسماح",
+  "allowCopiedB": "لم يُفتح أي متصفح، لذا نُسخ الرابط — الصقه في شريط العنوان في المتصفح واسمح به هناك.",
+  "allowNoBrowserB": "لم يُفتح أي متصفح — افتح get.nadochain.com في المتصفح، ثم اختر «{a}» مرة أخرى."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -907,7 +943,10 @@
   "errAttest": "यह फ़ोन अभी अपनी पुष्टि नहीं कर सका",
   "version": "संस्करण {v}",
   "retryIn": "{t} में फिर से कोशिश · पिछला उत्तर: {e}",
-  "failInB": "यह {t} में अपने आप फिर कोशिश करेगा। पिछला उत्तर: {e}"
+  "failInB": "यह {t} में अपने आप फिर कोशिश करेगा। पिछला उत्तर: {e}",
+  "allowNoBrowserT": "अनुमति देने के लिए वॉलेट खोलें",
+  "allowCopiedB": "कोई ब्राउज़र नहीं खुला, इसलिए लिंक कॉपी कर दिया गया है — इसे ब्राउज़र के एड्रेस बार में पेस्ट करें और वहीं अनुमति दें।",
+  "allowNoBrowserB": "कोई ब्राउज़र नहीं खुला — ब्राउज़र में get.nadochain.com खोलें, फिर दोबारा '{a}' चुनें।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -977,7 +1016,10 @@
   "errAttest": "Bu telefon şu an kendine kefil olamadı",
   "version": "Sürüm {v}",
   "retryIn": "{t} sonra yeniden denenecek · son yanıt: {e}",
-  "failInB": "{t} sonra kendiliğinden yeniden dener. Son yanıt: {e}"
+  "failInB": "{t} sonra kendiliğinden yeniden dener. Son yanıt: {e}",
+  "allowNoBrowserT": "İzin vermek için cüzdanı aç",
+  "allowCopiedB": "Tarayıcı açılmadı, bu yüzden bağlantı kopyalandı — tarayıcının adres çubuğuna yapıştır ve izni orada ver.",
+  "allowNoBrowserB": "Tarayıcı açılmadı — tarayıcıda get.nadochain.com adresini aç, sonra yeniden “{a}” seçeneğini seç."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1047,7 +1089,10 @@
   "errAttest": "Ponsel ini belum bisa menjamin dirinya sendiri saat ini",
   "version": "Versi {v}",
   "retryIn": "Mencoba lagi dalam {t} · jawaban terakhir: {e}",
-  "failInB": "Aplikasi mencoba lagi sendiri dalam {t}. Jawaban terakhir: {e}"
+  "failInB": "Aplikasi mencoba lagi sendiri dalam {t}. Jawaban terakhir: {e}",
+  "allowNoBrowserT": "Buka dompet untuk mengizinkan",
+  "allowCopiedB": "Tidak ada browser yang terbuka, jadi tautannya sudah disalin — tempel di bilah alamat browser dan izinkan di sana.",
+  "allowNoBrowserB": "Tidak ada browser yang terbuka — buka get.nadochain.com di browser, lalu pilih lagi “{a}”."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1117,7 +1162,10 @@
   "errAttest": "Điện thoại này lúc này chưa thể tự chứng thực",
   "version": "Phiên bản {v}",
   "retryIn": "Thử lại sau {t} · phản hồi gần nhất: {e}",
-  "failInB": "Ứng dụng tự thử lại sau {t}. Phản hồi gần nhất: {e}"
+  "failInB": "Ứng dụng tự thử lại sau {t}. Phản hồi gần nhất: {e}",
+  "allowNoBrowserT": "Mở ví để cho phép",
+  "allowCopiedB": "Không mở được trình duyệt nên liên kết đã được sao chép — hãy dán vào thanh địa chỉ của trình duyệt và cho phép ở đó.",
+  "allowNoBrowserB": "Không mở được trình duyệt — hãy mở get.nadochain.com trong trình duyệt, rồi chọn lại “{a}”."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1187,6 +1235,9 @@
   "errAttest": "Ten telefon nie mógł teraz za siebie poręczyć",
   "version": "Wersja {v}",
   "retryIn": "Kolejna próba za {t} · ostatnia odpowiedź: {e}",
-  "failInB": "Sama spróbuje ponownie za {t}. Ostatnia odpowiedź: {e}"
+  "failInB": "Sama spróbuje ponownie za {t}. Ostatnia odpowiedź: {e}",
+  "allowNoBrowserT": "Otwórz portfel, aby zezwolić",
+  "allowCopiedB": "Nie otworzyła się żadna przeglądarka, więc link jest skopiowany — wklej go w pasek adresu przeglądarki i zezwól tam.",
+  "allowNoBrowserB": "Nie otworzyła się żadna przeglądarka — otwórz get.nadochain.com w przeglądarce, a potem wybierz ponownie „{a}”."
  }
 }

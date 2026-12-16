@@ -7,7 +7,11 @@ function". doc/renewal.md is the design; this pins what makes the apps reachable
   - the tray is a face over apps/nado-renew: it holds no renewal logic of its own;
   - the renewer and the Android app compute time left and the 80 % trigger with the wallet's own formulas;
   - every word of the apps is in all 17 languages, placeholders intact, and Android reads the SAME table;
-  - doc/renewal.md names every class the chain binds and every face, so the design stays written down.
+  - doc/renewal.md names every class the chain binds and every face, so the design stays written down;
+  - the tray's Allow link reaches a browser on Windows: an SLH-DSA-128f proof makes it ~34,300 characters, past the
+    32,767 Windows lets a launcher carry, so "Let this computer renew for you" silently did nothing on a real owner's
+    Windows PC (2026-12-16). The link goes into a short local page (handoff_page) that is opened instead, and when no
+    browser opens it is copied and the owner told — never handed to open::that, never a click that does nothing.
 The renewer's own output is verified by the node in tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py;
 the Rust (cargo test) and Java (build.sh) unit tests run with each build."""
 import os, tempfile
@@ -123,9 +127,9 @@ check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" i
 # THE TRAY IS ONE STATUS, NOT A REMINDER APP (operator after the first trial, 2026-12-13: "remove the previous open wallet
 # functionality completely … green icon only on auto renewal going"; "is 'použít zkopírovanou adresu' needed?")
 tray_body = srcs["apps/nado-tray/src/main.rs"].split("#[cfg(test)]")[0]
-check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 3
+check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 2
       and tray_body.count("nr::WALLET") == 1 and "ev.id == confirm.id()" in tray_body,
-      "the tray has no 'use the address I copied' and no 'open the wallet' item — it opens the wallet only for the one-time Allow and the chip's one-time confirmation")
+      "the tray has no 'use the address I copied' and no 'open the wallet' item — it opens the wallet only for the one-time Allow (through its hand-off page) and the chip's one-time confirmation")
 check("nr::attest::enrol::run(" in tray_body and "chip_helps(" in tray_body and "--headless" in tray_body and "pub fn cli(" in srcs["apps/nado-renew/src/lib.rs"],
       "ONE APP: the tray proves the PC's TPM chip (the old helper's enrolment) and runs headless on a server")
 check("fn tray_icon(auto: bool)" in tray_body and "tray_icon(auto)" in tray_body and "let auto = k == Some(Kind::Auto);" in tray_body,
@@ -155,7 +159,8 @@ check(st.index("renderRenewOffer();") > st.index('el.classList.toggle("hidden", 
 jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
 check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv
       and "(regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs" in js, "time left is the wallet's formula, in every app")
-check("(epoch - reg) >= lease * 8 / 10" in lib and "Math.floor(leaseEpochsOf(acc) * 0.8)" in js, "...and so is the 80 % trigger")
+# the 80 % trigger is the renewer's STANDARD rhythm since the rhythms came in (2eb2a0f7) — "like the wallet", as its label says
+check("STANDARD => lease * 8 / 10" in lib and "Math.floor(leaseEpochsOf(acc) * 0.8)" in js, "...and so is the 80 % trigger (the Standard rhythm)")
 m = re.search(r"const REG_TARGET_MARGIN = (\d+);", js)
 check(m and f"pub const MARGIN: i64 = {m.group(1)};" in lib, "the renewer targets the wallet's margin")
 
@@ -172,6 +177,17 @@ check("nado-tray\", \"i18n.json\"" in srcs["apps/nado-android/strings.py"], "And
 W = json.loads(read("static", "i18n", "tray.json"))
 check(sorted(W) == sorted(LANGS) and all(W[l].get("tray.title") and W[l].get("tray.note") and W[l].get("tray.server") for l in LANGS),
       "the wallet's link line in 17 languages")
+
+offers = re.findall(r"nr::offer_url\(a, c, &keys\) \{ ([^;]+);", tray_body)
+check(len(offers) == 2 and all(o.startswith("open_offer(&u") for o in offers),
+      "both Allow opens (first start, menu) go through open_offer " + repr(offers))
+oo = tray_body[tray_body.index("fn open_offer("):]
+oo = oo[:oo.index("\n}\n")]
+check("handoff_page(url)" in oo and "open::that(p)" in oo and "open::that(url" not in oo and "set_text(url" in oo
+      and "notify(" in oo, "open_offer launches the short page, else copies the link and says so")
+rs = re.search(r'pub const RENEW_SCHEME: &str = "(\w+)";', lib)
+check(rs and rs.group(1) == "slhdsa128f" and 2 * 17088 > 32767,
+      "(why: a new renewer key is SLH-DSA-128f, whose 17,088-byte proof is 34,176 hex characters > Windows' 32,767)")
 
 doc = read("doc", "renewal.md")
 import importlib.util

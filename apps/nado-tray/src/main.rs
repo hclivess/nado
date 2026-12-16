@@ -119,6 +119,29 @@ fn notify(title: &str, body: &str, own_id: bool) {
     let _ = n.show();
 }
 
+/// THE ALLOW LINK IS TOO LONG FOR WINDOWS TO LAUNCH. It carries the renew key's proof, and an SLH-DSA-128f proof is 17,088
+/// bytes = 34,176 hex characters; `open` hands a link to PowerShell in an environment variable and then to explorer.exe on
+/// its command line, and Windows caps both at 32,767 characters — so both launchers failed, the error was dropped, and
+/// "Let this computer renew for you" did nothing at all (a real owner's Windows PC, 2026-12-16; Linux allows 128 KB, so it
+/// worked there). So the link goes into a small page beside the app's key, and THAT short path is what gets opened; the
+/// page sends the browser on. Every Allow link goes through open_offer, never straight to the launcher.
+fn handoff_page(url: &str) -> std::io::Result<std::path::PathBuf> {
+    fs::create_dir_all(nr::dir())?;
+    let page = nr::dir().join("allow.html");
+    let u = serde_json::to_string(url).unwrap_or_default();              // a JS string literal; the link is hex and URL syntax
+    fs::write(&page, format!("<!doctype html><meta charset=utf-8><title>NADO</title><script>location.replace({u})</script>\n\
+        <p style=\"font:16px sans-serif\"><a href={u}>NADO wallet</a></p>"))?;
+    Ok(page)
+}
+/// Opens the one-time Allow in the browser. If no browser can be launched, the link goes to the clipboard and the owner is
+/// told where it is — never a click that silently does nothing.
+fn open_offer(url: &str, w: &Words, own_id: bool) -> bool {
+    if handoff_page(url).map(|p| open::that(p).is_ok()).unwrap_or(false) { return true; }
+    let copied = arboard::Clipboard::new().and_then(|mut c| c.set_text(url.to_string())).is_ok();
+    notify(&w.t("allowNoBrowserT", &[]), &w.t(if copied { "allowCopiedB" } else { "allowNoBrowserB" }, &[("a", w.t("allow", &[]))]), own_id);
+    copied
+}
+
 enum Msg { Tick(Option<View>, Option<String>), Chip(Result<(), String>) }
 /// What the menu asks of the renewer's thread.
 enum Cmd { Addr(Option<String>), Now, Rhythm(u8) }
@@ -300,7 +323,7 @@ fn main() {
             // THE ONE-TIME ALLOW OPENS BY ITSELF on first start — nobody should have to find a menu item to be renewed
             if want_allow && !offered {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) {
-                    if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); offered = true; let _ = fs::write(nr::dir().join("offered"), "1"); }
+                    if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); offered = true; let _ = fs::write(nr::dir().join("offered"), "1"); }
                 }
             }
             if auto && !was_auto {                                    // the moment Allow lands (or on start, once allowed)
@@ -325,7 +348,7 @@ fn main() {
                 // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
                 let _ = open::that(nr::WALLET);
             } else if ev.id == allow.id() {
-                if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { let _ = open::that(u); } }
+                if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); } }
             } else if ev.id == now.id() {
                 status.set_text(&w.t("autoNow", &[]));
                 let _ = tx_cmd.send(Cmd::Now);
@@ -386,7 +409,8 @@ mod tests {
         let code = &src[..src.find("#[cfg(test)]").unwrap()];
         for gone in ["w.t(\"paste\"", "w.t(\"openWallet\""] { assert!(!code.contains(gone), "{gone}"); }
         // the wallet opens only for the one-time Allow (offer_url) and the one-time chip confirmation
-        assert_eq!(code.matches("open::that(").count(), 3, "offer (first start), offer (menu), the chip's confirmation");
+        assert_eq!(code.matches("open_offer(&u").count(), 2, "offer (first start), offer (menu)");
+        assert_eq!(code.matches("open::that(").count(), 2, "the hand-off page, the chip's confirmation — never the offer link itself");
     }
     #[test]
     fn the_icon_is_teal_only_while_it_renews_by_itself() {
@@ -397,5 +421,20 @@ mod tests {
         let mut g = drop_rgba(32);
         for p in g.chunks_mut(4) { if p[3] != 0 && p[1] >= 0x60 { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; } }
         assert!(!teal(&g[centre..centre + 3]));
+    }
+    #[test]
+    fn the_allow_link_opens_through_a_short_page_because_windows_cannot_launch_it() {
+        // the real link, for the scheme a new renewer key takes: longer than Windows lets any launcher carry
+        let k = nr::RenewKey::from_seed(nr::RENEW_SCHEME, [7; 32]).unwrap();
+        let url = nr::offer_url("ab".repeat(25).as_str(), "betanet-10", &k).unwrap();
+        assert!(url.len() > 32_767, "the 128f Allow link is {} characters — past Windows' 32,767 limit", url.len());
+        let home = std::env::temp_dir().join(format!("nado-tray-test-{}", std::process::id()));
+        std::env::set_var("HOME", &home); std::env::set_var("APPDATA", &home); std::env::set_var("XDG_CONFIG_HOME", &home);
+        let page = handoff_page(&url).unwrap();
+        assert!(page.starts_with(&home), "the page is written beside the app's own files, under the test's HOME: {page:?}");
+        assert!(page.display().to_string().len() < 260, "what is launched is a short path");
+        let html = fs::read_to_string(&page).unwrap();
+        assert!(html.contains(&format!("location.replace({})", serde_json::to_string(&url).unwrap())), "the page carries the whole link");
+        let _ = fs::remove_dir_all(&home);
     }
 }
