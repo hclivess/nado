@@ -341,7 +341,14 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
             let got = r.get("blobs").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
             let want = r.get("challengers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
             let waiting = r.get("state").and_then(|v| v.as_str()) == Some("open") && got < want;
-            if waiting {
+            // A DELAYED DRAW IS NOT A STALL (ops/tpm_enrol "COMMIT, THEN DRAW"): nobody is drawn until block draw_at,
+            // ~7 minutes after the enrolment lands. Printing "0/5 answered" and "still 0/5, waiting for the window
+            // to elapse" over that wait made owners quit a run whose five challengers then answered within two
+            // minutes of the draw (measured 2026-12-15, enrolment 0808db47). Say when the draw is, not a count.
+            if let Some(line) = draw_wait_line(r) {
+                stalled_polls = 0;
+                println!("{line}");
+            } else if waiting {
                 stalled_polls += 1;
                 if stalled_polls % REPORT_EVERY == 0 {
                     println!("  .. still {got}/{want} after {}s. Waiting for the enrolment window to \
@@ -379,7 +386,9 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                             .and_then(|v| v.as_array())
                             .map(|a| a.len())
                             .unwrap_or(0);
-                        if blobs.len() < drawn {
+                        if draw_wait_line(&rec).is_some() {
+                            // said above, with the block the draw opens at; a count of placeholders means nothing yet
+                        } else if blobs.len() < drawn {
                             println!("  .. {}/{} challengers have answered", blobs.len(), drawn);
                         } else {
                             println!("  {} opening every challenge inside the chip", head("->"));
@@ -495,6 +504,29 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8]) -> Result<(String,
     }
     let out = if verified.is_empty() { chain.to_vec() } else { verified };
     Ok((id, out))
+}
+
+/// What to print while an open record's challengers are not drawn yet, or None once they are (or for a record from a
+/// node that does not serve the draw fields). The node states "draw_pending", "draw_at" and "tip" on every open record
+/// with an unwritten set (transaction_ops.tpm_challengers_view), so nothing here re-derives the epoch rule.
+fn draw_wait_line(rec: &Map<String, Value>) -> Option<String> {
+    if rec.get("state").and_then(|v| v.as_str()) != Some("open")
+        || rec.get("draw_pending").and_then(|v| v.as_bool()) != Some(true)
+    {
+        return None;
+    }
+    let at = rec.get("draw_at").and_then(|v| v.as_i64())?;
+    let tip = rec.get("tip").and_then(|v| v.as_i64())?;
+    let left = (at - tip).max(0);
+    // ~7 s a block is the live cadence (block time is local pacing, not consensus), so the minutes are an estimate
+    // and the block number is the fact.
+    let mins = (left * 7 + 59) / 60;
+    Some(if left > 0 {
+        format!("  .. enrolment on chain; its challengers are drawn at block {at} ({left} blocks, about {mins} min). \
+                 Keep this window open.")
+    } else {
+        format!("  .. the challengers are being drawn now (block {at}); their challenges follow within a few blocks")
+    })
 }
 
 fn fetch(relay: &Relay, id: &str) -> Result<Option<Map<String, Value>>, String> {
@@ -1060,6 +1092,22 @@ mod tests {
 
     fn rec(v: Value) -> Map<String, Value> {
         v.as_object().cloned().unwrap()
+    }
+
+    #[test]
+    fn a_delayed_draw_names_its_block_and_never_reads_as_unanswered_challengers() {
+        // the record /tpm_enrolment served for 0808db47 before its draw: five placeholders, draw at 699720
+        let r = rec(json!({"state": "open", "draw_pending": true, "draw_at": 699720, "tip": 699680, "blobs": [],
+                           "challengers": vec!["(drawn at block 699720)"; 5]}));
+        let line = draw_wait_line(&r).expect("a pending draw is said");
+        assert!(line.contains("block 699720") && line.contains("40 blocks") && line.contains("about 5 min"), "{line}");
+        assert!(!line.contains("answered"), "nobody is drawn yet, so nobody can have failed to answer: {line}");
+        let now = draw_wait_line(&rec(json!({"state": "open", "draw_pending": true, "draw_at": 699720, "tip": 699721})));
+        assert!(now.unwrap().contains("being drawn now"));
+        // once drawn (or from a node that does not serve the fields) the count of answers is the right report
+        assert!(draw_wait_line(&rec(json!({"state": "open", "draw_pending": false, "draw_at": 699720, "tip": 699730}))).is_none());
+        assert!(draw_wait_line(&rec(json!({"state": "open", "blobs": [], "challengers": ["a", "b", "c"]}))).is_none());
+        assert!(draw_wait_line(&rec(json!({"state": "commit", "draw_pending": true, "draw_at": 1, "tip": 0}))).is_none());
     }
 
     #[test]
