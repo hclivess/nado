@@ -1739,6 +1739,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_KEY_ORIGIN_HEIGHT (706680, L1 height = epoch 11778; -> 1: an Android statement must come from Google's passkey
 #                                    service or the NADO app (renew only), on a locked, verified-boot phone — "ANDROID: THE PASSKEY
 #                                    SERVICE OR THE NADO APP, ON A LOCKED PHONE")
+#                                    TPM_EK_GUARD_HEIGHT (706800, L1 height = epoch 11780; -> 1: a chip binding moves only from an identity
+#                                    that is no longer live, and an enrolled endorsement key is RSA >= 2048 — "A CHIP
+#                                    STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2505,6 +2508,17 @@ ANDROID_KEY_APPS = (
     ("com.nadochain.lease", "8fce3e98b1011e145b9bdd7e6a322aedc4bcdfdf3cacbf600edcf71b2bc74bd3"),     # the NADO app, CN=NADO
 )
 ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
+# ---------------------------------------------------------------------------------------------------------------
+# A CHIP STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA (2026-12-16 audit of the NADO app's chip enrolment).
+# An endorsement certificate is public (every enrolment publishes it), and a `ek` binding is permanent but MOVES to
+# whichever sender registers with a proven record for it — so a record proven for a copied certificate (all k drawn
+# challengers colluding) could take a live identity's chip and evict it. From TPM_EK_GUARD_HEIGHT:
+#   - an `ek` binding moves to another sender only once the identity it backs is no longer live (its lease lapsed or
+#     it was evicted): a chip that changed hands waits at most one lease (LEASE_EPOCHS_BY_CLASS["ek"], 7 days);
+#   - a `tpm_enrol` endorsement key must be rsaEncryption with a modulus of at least 2048 bits: the credential is
+#     sealed with RSA-OAEP, and a non-RSA key read as a modulus is a number anyone may factor.
+# Below the height every verdict is the old one, so history replays.
+TPM_EK_GUARD_HEIGHT = 706800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 11780
 
 
 def renew_key_live(height) -> bool:

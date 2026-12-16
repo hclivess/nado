@@ -1376,17 +1376,26 @@ async def devbind_lookup(request):
         from ops import kv_ops as _kv
         from ops.device_attest import device_binding_key as _dbk
         def _work():
-            key = _dbk({"att": att}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True)
+            # canonical: the SAME key validation and apply bind (the signed part of the certificate) — the raw-bytes
+            # key told a wallet "unbound" for a device the chain holds. INVARIANT: one key function, three readers.
+            key = _dbk({"att": att}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)
             cls = key.split(":", 1)[0]
             row = _kv.devbind_get(key)
             out = {"ok": True, "key_cls": cls, "permanent_class": cls in _p.DEVICE_BIND_PERMANENT_CLASSES,
                    "bound_to": None, "bound_epoch": -1, "mode": None, "movable_at_epoch": None}
             if row:
                 tip = int(memserver.latest_block["block_number"])
+                movable = tip // _p.EPOCH_LENGTH
+                if cls == "ek" and tip + 1 >= _p.TPM_EK_GUARD_HEIGHT:
+                    # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py): it moves once that identity's lease ends or it
+                    # is evicted — the same reading _validate_register makes. INVARIANT: keep the two in step.
+                    lat = _kv.recert_latest(row[0])
+                    if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
+                        movable = max(movable, lat + _kv.lease_of(row[0], lat))
                 out.update({"bound_to": row[0], "bound_epoch": int(row[1]), "mode": row[2],
                             # instant moves (every block from 1; gen 25's DEVICE_REBIND_INSTANT_HEIGHT is deleted):
-                            # movable now, the other identity is evicted in the same block
-                            "movable_at_epoch": tip // _p.EPOCH_LENGTH,
+                            # movable now, the other identity is evicted in the same block — except a chip, above
+                            "movable_at_epoch": movable,
                             "evicts": True})
             return out
         return _resp(await asyncio.to_thread(_work))

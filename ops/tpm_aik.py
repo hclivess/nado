@@ -400,6 +400,25 @@ def rsa_public_numbers_from_spki(spki_der: bytes):
     return n, e
 
 
+_RSA_ENCRYPTION_OID = bytes.fromhex("06092a864886f70d010101")
+
+
+def ek_rsa_ok(spki_der: bytes) -> bool:
+    """True iff the SubjectPublicKeyInfo is rsaEncryption with a modulus of at least 2048 bits and an odd exponent >= 3.
+    rsa_public_numbers_from_spki reads ANY key's bytes as (n, e), so an ECC point became a small "modulus" — the
+    enrolment refuses such a key from TPM_EK_GUARD_HEIGHT rather than seal a credential to it."""
+    try:
+        if len(spki_der) < 4 or spki_der[0] != 0x30:
+            return False
+        h = 2 + (spki_der[1] & 0x7F if spki_der[1] & 0x80 else 0)
+        if spki_der[h] != 0x30 or not spki_der[h + 2:].startswith(_RSA_ENCRYPTION_OID):
+            return False
+        n, e = rsa_public_numbers_from_spki(spki_der)
+        return n.bit_length() >= 2048 and e >= 3 and e % 2 == 1
+    except (IndexError, ValueError):
+        return False
+
+
 def verify_enrolment(ek_spki_der: bytes, aik_pub_area: bytes, secret: bytes, seed: bytes,
                      published_blob: bytes, commitment: str) -> str:
     """The whole enrolment, checked from public data. Returns a short description; raises ValueError with the

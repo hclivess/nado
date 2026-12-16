@@ -46,6 +46,7 @@ REROLL = {
     "TPM_HELLO_SIGNUP_CLOSED_HEIGHT": 1,       # gen 29 (701700): a Windows Hello statement renews, never binds a new identity
     "TPM_HELLO_RETIRED_HEIGHT": 1,             # gen 29 DORMANT (1 << 62): the next chain accepts no Windows Hello at all
     "ANDROID_KEY_ORIGIN_HEIGHT": 1,            # gen 29 (706680): a phone statement needs a locked phone and a pinned app
+    "TPM_EK_GUARD_HEIGHT": 1,                  # gen 29 (706800): a chip stays with its live identity; its key is RSA
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

@@ -2438,7 +2438,8 @@ def _validate_register(transaction, block_height):
     # reroll: a VM, a desktop without hardware, an emulator, a virtual TPM or a rooted phone cannot attest;
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
-        TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS
+        TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
+        TPM_EK_GUARD_HEIGHT
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
     # DEVICE_REBIND_INSTANT_HEIGHT were all 1 from gen 26). `block_height >= 1` below is that value, kept only because
@@ -2490,6 +2491,17 @@ def _validate_register(transaction, block_height):
             _cur = kv_ops.devbind_get(dkey)
             assert not (_cur and _cur[0] != transaction["sender"] and int(_cur[1]) == epoch_now), \
                 "register: this device already moved to another account this epoch — try again next epoch"
+            if dkey.startswith("ek:") and block_height >= TPM_EK_GUARD_HEIGHT and _cur and _cur[0] != transaction["sender"]:
+                # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py). The certificate is public, so a move is only as
+                # strong as the k challengers who proved the mover's record; a live identity is never the price of a
+                # collusion. INVARIANT: an `ek` binding never leaves an identity that is live at this epoch.
+                _h = str(_cur[0])
+                _lat = kv_ops.recert_latest(_h)
+                _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
+                    and _lat > kv_ops.devevict_voided(_h, epoch_now)
+                assert not _live, \
+                    "register: this chip backs another identity that is still live — it can move once that identity " \
+                    "stops renewing and its lease ends (at most 7 days)"
             if dkey.startswith("tpm:") and block_height >= TPM_HELLO_SIGNUP_CLOSED_HEIGHT:
                 # WINDOWS HELLO IS RETIRED (protocol.py): the AIK is per Windows ACCOUNT, so one PC held an identity per
                 # account. A Hello statement may only keep an identity that is already one — the same AIK, or a
@@ -2631,6 +2643,14 @@ def _validate_tpm_ceremony(transaction, block_height, recipient):
         assert ek.get("root_sha256") in ek_roots_at(block_height), \
             "endorsement certificate does not chain to a pinned silicon-vendor root"
         _te.validate_publication(str(ek["identity"]), pub)
+        from protocol import TPM_EK_GUARD_HEIGHT
+        if block_height >= TPM_EK_GUARD_HEIGHT:
+            # ITS KEY IS RSA (protocol.py "A CHIP STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA"): the challengers
+            # seal with RSA-OAEP, and any other key read as a modulus is a number anyone may factor. INVARIANT: no
+            # record opens for an endorsement key the credential cannot be sealed to.
+            from ops.tpm_aik import ek_rsa_ok
+            assert ek_rsa_ok(attest_native.ek_public_der(chain[0])), \
+                "endorsement key is not RSA-2048 or larger — enrol the chip's RSA endorsement key"
         eid = _te.enrol_id(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub))
         # AN EXPIRED ATTEMPT MUST BE RETRYABLE, and making it so is not optional: the enrolment id is
         # DERIVED from (chain id, endorsement identity, attestation key name) with no nonce, so the
