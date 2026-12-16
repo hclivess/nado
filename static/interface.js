@@ -11507,16 +11507,23 @@ async function renderGeoMap() {
     svg.appendChild(_mk("text", { x: W / 2, y: H / 2, fill: _CMUT, "font-size": 12, "text-anchor": "middle" }, msg));
     return;
   }
-  // DEVICES, under the nodes: one marker shape per kind so a phone never reads as a node (operator 2026-12-16: "make nodes
-  // look different than phones and phones different from pcs"). The relay sends a COUNT per whole-degree cell
-  // (node_attest.device_map) — no address, no IP — and the marker grows with the count.
-  const devs = (g && g.devices) || [];
-  for (const d of devs) {
+  // DEVICES, under the nodes: ONE plain dot per place, coloured by the kind that place has most of, sized by its count,
+  // the breakdown on hover. (A shape per kind, three markers stacked per cell, read as clutter — operator 2026-12-16:
+  // "those icons look terrible and the chart is now very convoluted".) The relay sends a COUNT per whole-degree cell
+  // (node_attest.device_map) — no address, no IP.
+  const cells = new Map();
+  for (const d of (g && g.devices) || []) {
+    const key = d.lat + "," + d.lon;
+    const c = cells.get(key) || { lat: d.lat, lon: d.lon, n: 0, by: {}, where: d.country || d.cc || "?" };
     const k = _DEVKIND[d.kind] ? d.kind : "other";
-    const x = (d.lon + 180) / 360 * W, y = (90 - d.lat) / 180 * H, r = 3 + Math.min(5, Math.sqrt(d.n || 1) * 1.2);
-    const m = _devMarker(k, x, y, r);
-    m.appendChild(_mk("title", {}, `${_devLabel(k)}: ${d.n} · ${d.country || d.cc || "?"}`));
-    svg.appendChild(m);
+    c.by[k] = (c.by[k] || 0) + (d.n || 1); c.n += d.n || 1; cells.set(key, c);
+  }
+  for (const c of cells.values()) {
+    const top = Object.keys(c.by).sort((a, b) => c.by[b] - c.by[a])[0];
+    const x = ((c.lon + 180) / 360 * W).toFixed(1), y = ((90 - c.lat) / 180 * H).toFixed(1);
+    const dot = _mk("circle", { cx: x, cy: y, r: (1.8 + Math.min(3, Math.sqrt(c.n))).toFixed(1), fill: _DEVKIND[top], "fill-opacity": 0.75 });
+    dot.appendChild(_mk("title", {}, `${c.where} — ` + Object.keys(c.by).map((k) => `${_devLabel(k)} ${c.by[k]}`).join(" · ")));
+    svg.appendChild(dot);
   }
   const COL = { connected: _CACC, known: _CMUT, unreachable: _CRED };
   // unreachable drawn last (on top) so they're never hidden under a connected dot at the same location
@@ -11525,7 +11532,8 @@ async function renderGeoMap() {
     const x = ((p.lon + 180) / 360 * W).toFixed(1), y = ((90 - p.lat) / 180 * H).toFixed(1);
     const st = p.status || "connected", c = COL[st] || _CACC, r = st === "connected" ? 4 : 3;
     svg.appendChild(_mk("circle", { cx: x, cy: y, r: r + 4, fill: c, "fill-opacity": 0.16 }));
-    const dot = _mk("circle", { cx: x, cy: y, r: r, fill: c, "fill-opacity": st === "known" ? 0.6 : 0.95, stroke: "#0b1016", "stroke-width": 0.5 });
+    // a node carries a light ring, so it never reads as one of the plain device dots around it
+    const dot = _mk("circle", { cx: x, cy: y, r: r, fill: c, "fill-opacity": st === "known" ? 0.6 : 0.95, stroke: "#e8eef5", "stroke-width": 1.2 });
     dot.appendChild(_mk("title", {}, `${st} · ${(p.city ? p.city + ", " : "") + (p.country || "?")} — ${p.ip}`));
     svg.appendChild(dot);
   });
@@ -11541,16 +11549,7 @@ async function renderGeoMap() {
     legend.appendChild(sw(_CMUT, i18("stats.geoKnown", "Known"), sc.known || 0));
     legend.appendChild(sw(_CRED, i18("stats.geoUnreachable", "Unreachable"), sc.unreachable || 0));
     const dc = (g && g.device_counts) || {};
-    for (const k of Object.keys(_DEVKIND)) {
-      if (!dc[k] && k === "other") continue;
-      const s = document.createElement("span"); s.style.marginRight = "14px"; s.style.whiteSpace = "nowrap";
-      const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      ic.setAttribute("viewBox", "0 0 12 12"); ic.setAttribute("width", "11"); ic.setAttribute("height", "11");
-      ic.style.cssText = "vertical-align:-1px;margin-right:5px";
-      ic.appendChild(_devMarker(k, 6, 6, 4.5));
-      s.appendChild(ic); s.appendChild(document.createTextNode(`${_devLabel(k)}: ${dc[k] || 0}`));
-      legend.appendChild(s);
-    }
+    for (const k of Object.keys(_DEVKIND)) if (dc[k] || k !== "other") legend.appendChild(sw(_DEVKIND[k], _devLabel(k), dc[k] || 0));
   }
   if (ctry) {
     const line = (label, list) => (list && list.length)
@@ -11560,18 +11559,11 @@ async function renderGeoMap() {
     ctry.style.whiteSpace = "pre-line";
   }
 }
-// the device layer's kinds: marker shape + colour, distinct from the round node dots
+// the device layer's kinds: one colour each (the nodes keep blue / grey / red)
 const _DEVKIND = { phone: _CGOLD, pc: _CGRN, wallet: _CPUR, other: "#e0e6ee" };
 function _devLabel(k) {
   return { phone: i18("stats.geoPhones", "Phones"), pc: i18("stats.geoPCs", "PCs"),
            wallet: i18("stats.geoHwWallets", "Hardware wallets"), other: i18("stats.geoOtherDev", "Other devices") }[k];
-}
-function _devMarker(k, x, y, r) {
-  const a = { fill: _DEVKIND[k] || _DEVKIND.other, "fill-opacity": 0.9, stroke: "#0b1016", "stroke-width": 0.6 };
-  if (k === "phone") return _mk("rect", { x: (x - r * 0.6).toFixed(1), y: (y - r).toFixed(1), width: (r * 1.2).toFixed(1), height: (r * 2).toFixed(1), rx: (r * 0.3).toFixed(1), ...a });
-  if (k === "pc") return _mk("rect", { x: (x - r).toFixed(1), y: (y - r * 0.75).toFixed(1), width: (r * 2).toFixed(1), height: (r * 1.5).toFixed(1), rx: 0.5, ...a });
-  if (k === "wallet") return _mk("polygon", { points: `${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + r).toFixed(1)} ${(x - r).toFixed(1)},${y.toFixed(1)}`, ...a });
-  return _mk("polygon", { points: `${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r).toFixed(1)},${(y + r * 0.8).toFixed(1)} ${(x - r).toFixed(1)},${(y + r * 0.8).toFixed(1)}`, ...a });
 }
 
 // NETWORK NODES: one row per peer (+ this relay) from the cached /status_pool — what each is running

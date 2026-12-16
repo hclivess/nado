@@ -11,7 +11,10 @@ device layer drawn from it. What must hold:
      same cache as the peers, never becomes a peer point (a peer point carries its IP). Checked on the REAL
      geo_peers, lifted out of nado.py and run against stubs;
   4. identity_log.latest_ips reads the 30 MB log once, then only new lines; it keeps accepted registers only, holds a
-     torn last line back until it is whole, and starts over when the file is replaced.
+     torn last line back until it is whole, and starts over when the file is replaced;
+  5. the page draws ONE plain dot per place (kinds merged, breakdown on hover) and rings the nodes — the first cut drew a
+     shape per kind, three stacked markers per cell, and the operator: "those icons look terrible and the chart is now
+     very convoluted". Checked on the real renderGeoMap, run under node against a stub DOM.
 Run: python3 tests/test_a_device_map_places_every_live_device_and_names_no_one.py
 """
 import os, sys, tempfile
@@ -112,6 +115,50 @@ check(identity_log._LATEST["offset"] == os.path.getsize(log), "only the bytes ap
 with open(log, "w") as f:
     f.write(line("Z", "7.7.7.7"))
 check(identity_log.latest_ips(log) == {"Z": "7.7.7.7"}, "a replaced (shorter) log is read from the start")
+
+# ---- 5. the page: one dot per place, nodes ringed ----
+import subprocess                                                    # noqa: E402
+js = open(os.path.join(ROOT, "static", "interface.js")).read()
+a = js.index("async function renderGeoMap()")
+render = js[a:js.index("\n// NETWORK NODES", a)]
+feed = {"points": [{"ip": "9.9.9.9", "lat": 50.1, "lon": 14.4, "status": "connected", "country": "Czechia"}],
+        "status_counts": {"connected": 1},
+        "devices": [{"lat": 52, "lon": 21, "kind": "phone", "n": 3, "country": "Poland"},
+                    {"lat": 52, "lon": 21, "kind": "pc", "n": 1, "country": "Poland"},
+                    {"lat": 52, "lon": 21, "kind": "wallet", "n": 1, "country": "Poland"},
+                    {"lat": -6, "lon": 107, "kind": "pc", "n": 2, "country": "Indonesia"}],
+        "device_counts": {"phone": 3, "pc": 3, "wallet": 1}}
+harness = """
+const made = [];
+function el(tag) { const e = { tag, attrs: {}, kids: [], style: {}, textContent: "",
+  setAttribute(k, v) { this.attrs[k] = v; }, setAttributeNS(n, k, v) { this.attrs[k] = v; },
+  appendChild(c) { this.kids.push(c); return c; }, set innerHTML(v) { this.kids = []; } }; made.push(e); return e; }
+const nodes = { chartGeo: el("svg"), geoLegend: el("div"), geoCountries: el("div") };
+const document = { createElement: el, createElementNS: (n, t) => el(t), createTextNode: (t) => ({ t }) };
+const $ = (id) => nodes[id], i18 = (k, d) => d, state = {}, relayBase = () => "";
+const _CACC = "#3aa0ff", _CGRID = "#1", _CMUT = "#2", _CGOLD = "#gold", _CGRN = "#grn", _CPUR = "#pur", _CRED = "#red";
+function _mk(tag, attrs, text) { const e = el(tag); for (const k in attrs) e.attrs[k] = attrs[k]; if (text != null) e.textContent = text; return e; }
+function _svgClear(id) { const s = $(id); s.kids = []; return s; }
+const fetch = async () => ({ json: async () => FEED });
+""" + render + """
+renderGeoMap().then(() => {
+  const k = nodes.chartGeo.kids;
+  const dev = k.filter((e) => e.tag === "circle" && e.attrs.fill !== _CACC && (e.kids[0] || {}).tag === "title");
+  const node = k.filter((e) => e.tag === "circle" && e.attrs.fill === _CACC && e.attrs.r === 4);
+  console.log(JSON.stringify({ dev: dev.map((e) => [e.attrs.fill, e.kids[0].textContent]),
+    shapes: k.filter((e) => e.tag === "rect" || e.tag === "polygon").length, nodeStroke: node.map((e) => e.attrs.stroke) }));
+});
+"""
+out = subprocess.run(["node", "-e", "const FEED = " + json.dumps(feed) + ";" + harness], capture_output=True, text=True)
+try:
+    r = json.loads(out.stdout.strip().splitlines()[-1])
+except Exception:
+    r = {"dev": [], "shapes": -1, "nodeStroke": [], "err": out.stderr[-400:]}
+check(len(r["dev"]) == 2, f"one device dot per place — three kinds in one cell make one dot, not three ({r})")
+check(r["dev"] and r["dev"][0][0] == "#gold" and "Phones 3" in r["dev"][0][1] and "PCs 1" in r["dev"][0][1],
+      "the dot takes the colour of the kind the place has most of, and names every kind on hover")
+check(r["shapes"] == 0, "no per-kind shapes are drawn")
+check(r["nodeStroke"] == ["#e8eef5"], "a node carries a light ring, so it never reads as a device dot")
 
 print(("\nFAILED: " + "; ".join(fails)) if fails else "\nall checks passed")
 sys.exit(1 if fails else 0)
