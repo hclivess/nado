@@ -165,7 +165,19 @@ def parse_attestation(att_b64: str, cdj_b64: str) -> dict:
         "auth_data": _auth_data_or_none(ad),      # hardware-wallet statements carry no authenticator data
         "client_data": {k: cd.get(k) for k in ("type", "challenge", "origin", "crossOrigin") if k in cd},
         "cdj_sha256": hashlib.sha256(cdj_raw).hexdigest(),
+        # the hardware-signed boot state and attesting app, so the wallet says "this phone is unlocked" before a
+        # submit every node refuses from ANDROID_KEY_ORIGIN_HEIGHT (2026-12-16)
+        "android_origin": _android_origin_or_none(fmt, x5c),
     }
+
+
+def _android_origin_or_none(fmt, x5c):
+    if fmt != "android-key" or not x5c or not isinstance(x5c[0], (bytes, bytearray)):
+        return None
+    try:
+        return android_key_origin(bytes(x5c[0]))
+    except (ValueError, IndexError):
+        return None
 
 
 def _der_tlv(buf: bytes, pos: int):
@@ -283,6 +295,125 @@ def cert_signed_part(der: bytes) -> bytes:
     if t2 != 0x30 or h + h2 + n2 > len(der):
         raise ValueError("tbsCertificate is not a SEQUENCE")
     return der[h:h + h2 + n2]
+
+
+_ANDROID_KEY_DESC_OID = bytes.fromhex("060a2b06010401d679020111")   # 1.3.6.1.4.1.11129.2.1.17 (KeyDescription)
+
+
+def _der_node(buf: bytes, pos: int, end: int):
+    """One DER element at `pos` -> (tag, content_start, content_end), the tag as (class|constructed byte, number) with
+    the high-tag-number form read (KeyMint's AuthorizationList tags are [704], [709], ...). Raises ValueError on any
+    element that overruns `end`."""
+    if pos + 2 > end:
+        raise ValueError("truncated DER")
+    first, pos = buf[pos], pos + 1
+    num = first & 0x1F
+    if num == 0x1F:
+        num = 0
+        for _ in range(4):
+            b, pos = buf[pos], pos + 1
+            num = (num << 7) | (b & 0x7F)
+            if not b & 0x80:
+                break
+        else:
+            raise ValueError("DER tag too long")
+    l, pos = buf[pos], pos + 1
+    if l >= 0x80:
+        n = l & 0x7F
+        if n == 0 or n > 4 or pos + n > end:
+            raise ValueError("bad DER length")
+        l, pos = int.from_bytes(buf[pos:pos + n], "big"), pos + n
+    if pos + l > end:
+        raise ValueError("DER element overruns its parent")
+    return (first & 0xE0, num), pos, pos + l
+
+
+def _der_children(buf: bytes, start: int, end: int) -> list:
+    out, pos = [], start
+    while pos < end:
+        tag, s, e = _der_node(buf, pos, end)
+        out.append((tag, s, e))
+        pos = e
+    return out
+
+
+def android_key_origin(leaf: bytes) -> dict:
+    """WHO MADE AN ANDROID KEY, AND ON WHAT PHONE — read from the KeyDescription extension of the credential's own
+    certificate (x5c[0]), which the phone's secure hardware signs (doc/device-attestation.md §"Android: the passkey
+    service, on a locked phone"):
+      packages / digests : attestationApplicationId [709] — the app(s) that asked for the key and their signing
+                           certificates' SHA-256, filled in by the system;
+      locked / boot      : RootOfTrust [704] from the HARDWARE-enforced list — deviceLocked and verifiedBootState
+                           (0 Verified, 1 SelfSigned, 2 Unverified, 3 Failed).
+    Pure DER over bytes the native kernel has already verified up to a pinned Google root; deterministic (consensus
+    input). Raises ValueError when the extension or either field is missing."""
+    der = bytes(leaf)
+    _, s, e = _der_node(der, 0, len(der))
+    _, s, e = _der_node(der, s, e)                                     # tbsCertificate
+    ext = None
+    for (cls, num), cs, ce in _der_children(der, s, e):
+        if cls == 0xA0 and num == 3:                                   # [3] extensions
+            _, xs, xe = _der_node(der, cs, ce)
+            for _t, es, ee in _der_children(der, xs, xe):
+                parts = _der_children(der, es, ee)
+                if der[parts[0][1] - 2:parts[0][2]] == _ANDROID_KEY_DESC_OID:
+                    _, vs, ve = parts[-1]
+                    ext = der[vs:ve]
+    if ext is None:
+        raise ValueError("android-key certificate carries no key description")
+    _, s, e = _der_node(ext, 0, len(ext))
+    kd = _der_children(ext, s, e)
+    if len(kd) < 8:
+        raise ValueError("android-key key description is short")
+
+    def auth_list(i):
+        return {num: (cs, ce) for (cls, num), cs, ce in _der_children(ext, kd[i][1], kd[i][2]) if cls == 0xA0}
+    sw, hw = auth_list(6), auth_list(7)
+    if 704 not in hw:
+        raise ValueError("android-key statement has no hardware root of trust")
+    _, rs, re_ = _der_node(ext, hw[704][0], hw[704][1])
+    rot = _der_children(ext, rs, re_)
+    if len(rot) < 3 or rot[1][0][1] != 1 or rot[2][0][1] != 10:
+        raise ValueError("android-key root of trust is malformed")
+    locked = ext[rot[1][1]:rot[1][2]] != b"\x00"
+    boot = int.from_bytes(ext[rot[2][1]:rot[2][2]], "big")
+    app = sw.get(709) or hw.get(709)
+    if not app:
+        raise ValueError("android-key statement names no application")
+    _, os_, oe = _der_node(ext, app[0], app[1])                        # OCTET STRING wrapping
+    _, as_, ae = _der_node(ext, os_, oe)                               # AttestationApplicationId SEQUENCE
+    sets = _der_children(ext, as_, ae)
+    if len(sets) < 2:
+        raise ValueError("android-key application id is malformed")
+    packages = []
+    for _t, ps, pe in _der_children(ext, sets[0][1], sets[0][2]):
+        info = _der_children(ext, ps, pe)
+        packages.append(ext[info[0][1]:info[0][2]].decode("utf-8", "replace"))
+    digests = [ext[ds:de].hex() for _t, ds, de in _der_children(ext, sets[1][1], sets[1][2])]
+    return {"packages": packages, "digests": digests, "locked": locked, "boot": boot}
+
+
+def android_statement_origin(device: dict) -> dict:
+    """android_key_origin of an `android-key` register statement's credential certificate (x5c[0]); ValueError when the
+    statement is not one. Strict CBOR, like device_binding_key, so the certificate read is the one the kernel verified."""
+    att = cbor_decode(_b64d(str((device or {}).get("att", ""))), strict=True)
+    if not isinstance(att, dict) or att.get("fmt") != "android-key":
+        raise ValueError("not an android-key statement")
+    x5c = [bytes(c) for c in ((att.get("attStmt") or {}).get("x5c") or []) if isinstance(c, (bytes, bytearray))]
+    if not x5c:
+        raise ValueError("android-key statement has no credential certificate")
+    return android_key_origin(x5c[0])
+
+
+def android_key_app(origin: dict, apps) -> str:
+    """The pinned app (protocol.ANDROID_KEY_APPS: (package, signing-certificate sha256) pairs) that made an Android key, or
+    "" for any other. EVERY signing digest the system listed must be that app's: a shared-UID group (gms + gsf) is one
+    signer, and an app signed by anyone else cannot name the package without that signer's key on a locked phone."""
+    ds = origin.get("digests") or []
+    for pkg, dig in apps:
+        if pkg in (origin.get("packages") or []) and ds and all(d == dig for d in ds):
+            return pkg
+    return ""
 
 
 def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, canonical: bool = False) -> str:

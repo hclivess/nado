@@ -1315,6 +1315,7 @@ function deviceHint(st) {
   if (ag.startsWith("9ddd1817")) return i18("device.hint.useHelper", "This browser could not attest this computer, but its security chip (TPM) can. Use the enrolment helper on this page: one download, run it once, then confirm here — no Windows Hello, no PIN and no command line.");
   if (ag.startsWith("6028b017")) return i18("device.hint.winSoftware", "Windows Hello is running as a software key here. Set the PIN up with a TPM 2.0 available (tpm.msc), or use a Ledger, a Trezor, or Attest from another device.");
   if (st && st.reason === "expired") return i18("device.hint.expired", "This phone's attestation certificate has expired. On Android 12+ with Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.");
+  if (st && st.reason === "unlocked") return i18("device.hint.unlocked", "This phone's bootloader is unlocked or it runs a modified system, so its chip cannot vouch for it. Locking the bootloader again with the phone's original system makes it eligible (this resets the phone — back it up first). Or use a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android 12+ phone with Google Play services, a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (12+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unsupported") {
@@ -1734,6 +1735,9 @@ async function attestDevice(sender, anchorHash, maxBlock) {
           if (na < nowS) st.reason = "expired";
           else if (na - nb > 90 * 86400) st.reason = "batch";
         }
+        // the chip's own boot report: every node refuses an unlocked phone from ANDROID_KEY_ORIGIN_HEIGHT, so say why
+        // here, with the one thing that changes it, instead of submitting a refused statement
+        if (!st.reason && s.fmt === "android-key" && s.android_origin && !(s.android_origin.locked && s.android_origin.boot === 0)) st.reason = "unlocked";
         if (st.reason) {
           setDeviceStatus(st);
           log("err", i18("device.refused", "This device cannot register ({f}): ", { f: st.fmt }) + deviceHint(st));

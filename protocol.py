@@ -1736,6 +1736,9 @@ def split_open_block_reward(reward: int):
 #                                    binds no NEW identity, only renews one already bound — "WINDOWS HELLO IS RETIRED")
 #                                    TPM_HELLO_RETIRED_HEIGHT (DORMANT, 1 << 62; -> 1: from the next chain no Windows Hello statement or
 #                                    signature renewal is accepted at all — "WINDOWS HELLO IS RETIRED")
+#                                    ANDROID_KEY_ORIGIN_HEIGHT (706680, L1 height = epoch 11778; -> 1: an Android statement must come from Google's passkey
+#                                    service or the NADO app (renew only), on a locked, verified-boot phone — "ANDROID: THE PASSKEY
+#                                    SERVICE OR THE NADO APP, ON A LOCKED PHONE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2482,6 +2485,26 @@ RENEW_KEY_HEIGHT = 671040 if CHAIN_GENERATION == 29 else 1   # L1 height = the s
 # Below the heights every verdict is the old one, so history replays.
 TPM_HELLO_SIGNUP_CLOSED_HEIGHT = 701700 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 11695; tip 701063 when set (2026-12-16, ~6.2 s/block, ~60 min out)
 TPM_HELLO_RETIRED_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1      # DORMANT on gen 29: the reroll retires the class
+
+# ANDROID: THE PASSKEY SERVICE OR THE NADO APP, ON A LOCKED PHONE (2026-12-16, operator "fix all of them"). An
+# `android-key` statement binds on the phone's attestation certificate, but until this height consensus read nothing
+# else from it: ANY app on the phone could ask the Keystore for an attested key (no tap, any rp), and a phone with an
+# unlocked bootloader — where the system process that names the app can be made to lie — attested like a locked one.
+# From ANDROID_KEY_ORIGIN_HEIGHT the credential certificate's hardware-signed key description must show
+#   - RootOfTrust (hardware-enforced): deviceLocked true and verifiedBootState Verified (0);
+#   - attestationApplicationId: one of ANDROID_KEY_APPS, every listed signing certificate that app's own —
+#     Google's passkey service (the wallet's sign-up), or the NADO app (apps/nado-android, signer CN=NADO);
+# and the NADO app only RENEWS: its statement must carry a device already bound to the sender, or take over the
+# sender's own live phone binding (the app attests under its own per-app key), never make or move an identity
+# (ANDROID_KEY_RENEW_ONLY_APPS). Measured before the gate: all 2,279 genuine stored samples and all 72
+# statements on chain 680000-705800 pass; the two refused were two unlocked phones (doc/device-attestation.md).
+# Below the height every verdict is the old one, so history replays.
+ANDROID_KEY_ORIGIN_HEIGHT = 706680 if CHAIN_GENERATION == 29 else 1   # the start of epoch 11778
+ANDROID_KEY_APPS = (
+    ("com.google.android.gms", "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"),  # Google Play services
+    ("com.nadochain.lease", "8fce3e98b1011e145b9bdd7e6a322aedc4bcdfdf3cacbf600edcf71b2bc74bd3"),     # the NADO app, CN=NADO
+)
+ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
 
 
 def renew_key_live(height) -> bool:

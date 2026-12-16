@@ -60,9 +60,12 @@ real identity, identity farming is what opens the attack vector; with one, the a
   key that lives in that device's hardware, over a challenge the chain chose (fresh, unpredictable).
 - PROVES on renewal: the same device key signed the new beacon-derived challenge — the phone was present.
 - ROOTING IS NOT THE LOOPHOLE. Android key attestation reports the boot state from the secure element
-  (bootloader locked, verified boot); the kernel requires TEE/StrongBox security levels, and phase 2 also
-  requires `deviceLocked` + `verifiedBootState == Verified` from the RootOfTrust field, so rooted and
-  unlocked phones are rejected outright. A rooted phone is exactly what would automate the tap, and it
+  (bootloader locked, verified boot); the kernel requires TEE/StrongBox security levels, and from
+  `ANDROID_KEY_ORIGIN_HEIGHT` consensus also requires `deviceLocked` + `verifiedBootState == Verified` from
+  the RootOfTrust field, so unlocked phones are refused (until that height it did NOT read them, and two
+  unlocked phones' statements were among the stored samples). From the same height the key description's
+  attestationApplicationId must name Google's passkey service or the NADO app, each with its own signing
+  certificate: before it, any app on a phone could mint a statement without a tap. A rooted phone is exactly what would automate the tap, and it
   cannot attest.
 - DOES NOT prove one identity per device: vendors expose no per-device identifier (privacy). A genuine,
   locked phone can create as many credentials as a HUMAN taps — one tap per identity per lease, since
@@ -157,7 +160,8 @@ CA constraints on every non-leaf. The root reached is reported as `root_sha256`.
 - `apple`: nonce extension 1.2.840.113635.100.8.2 == sha256(authData || sha256(cdj)); leaf key == credential key.
 - `android-key`: attStmt.sig by the leaf key over authData || sha256(cdj); key-description extension
   1.3.6.1.4.1.11129.2.1.17 carries clientDataHash and TrustedEnvironment/StrongBox for both levels
-  (phase 2: RootOfTrust `deviceLocked` + `verifiedBootState == Verified`).
+  (from `ANDROID_KEY_ORIGIN_HEIGHT`, read by `ops/device_attest.android_statement_origin`: RootOfTrust
+  `deviceLocked` + `verifiedBootState == Verified`, and the attesting app is one of `ANDROID_KEY_APPS`).
 - `packed`: attStmt.sig by the leaf key (alg from attStmt); leaf X.509 v3, subject OU "Authenticator
   Attestation", not a CA; AAGUID extension 1.3.6.1.4.1.45724.1.1.4 (when present) == authData AAGUID.
   Self-attestation (no x5c) is refused up front.

@@ -2438,7 +2438,7 @@ def _validate_register(transaction, block_height):
     # reroll: a VM, a desktop without hardware, an emulator, a virtual TPM or a rooted phone cannot attest;
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
-        TPM_HELLO_RETIRED_HEIGHT
+        TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
     # DEVICE_REBIND_INSTANT_HEIGHT were all 1 from gen 26). `block_height >= 1` below is that value, kept only because
@@ -2502,6 +2502,32 @@ def _validate_register(transaction, block_height):
                 own = kv_ops.devbind_get(dk_h) if isinstance(dk_h, str) and dk_h.startswith("tpm:") else None
                 assert (_cur and _cur[0] == transaction["sender"]) or (own and own[0] == transaction["sender"]), \
                     "register: new Windows Hello sign-ups are closed — enrol this PC's chip with the NADO app (get.nadochain.com)"
+            if dkey.startswith("android-key:") and block_height >= ANDROID_KEY_ORIGIN_HEIGHT:
+                # ANDROID: THE PASSKEY SERVICE OR THE NADO APP, ON A LOCKED PHONE (protocol.py). The phone's hardware signs
+                # who asked for the key and whether the phone is locked; before this height nothing read either, so any
+                # app (and any rooted phone) could vouch. INVARIANT: an android-key binding needs a locked, verified-boot
+                # phone and a pinned app, and the NADO app never makes or moves an identity — it renews the one it holds.
+                from ops.device_attest import android_statement_origin, android_key_app
+                try:
+                    _o = android_statement_origin(transaction.get("device") or {})
+                except (ValueError, IndexError) as e:
+                    raise AssertionError(f"register: {e}")
+                assert _o["locked"] and _o["boot"] == 0, \
+                    "register: a phone vouches for an identity only with a locked bootloader and verified boot " \
+                    "(this one is unlocked or runs a modified system)"
+                _app = android_key_app(_o, ANDROID_KEY_APPS)
+                assert _app, "register: this phone's statement was not made by its passkey service or the NADO app"
+                if _app in ANDROID_KEY_RENEW_ONLY_APPS and not (_cur and _cur[0] == transaction["sender"]):
+                    # THE APP'S KEY IS ITS OWN (measured 2026-12-16: on one phone the passkey service and the NADO app
+                    # attest under DIFFERENT certificates, 147 blocks apart — remote provisioning assigns a key per
+                    # app), so its first statement can never carry the key the sign-up bound. It may take over the
+                    # sender's OWN live phone binding, which makes no identity; a sender that is not already a phone
+                    # identity is refused. INVARIANT: the NADO app never makes an identity.
+                    acc_a = get_account(transaction["sender"], create_on_error=False) or {}
+                    dk_a = acc_a.get("devkey")
+                    own_a = kv_ops.devbind_get(dk_a) if isinstance(dk_a, str) and dk_a.startswith("android-key:") else None
+                    assert own_a and own_a[0] == transaction["sender"], \
+                        "register: the NADO app renews the identity this phone already holds — sign up in the wallet"
             if dkey.split(":", 1)[0] in permanent_classes_at(block_height):
                 # ONE HARDWARE WALLET PER IDENTITY: an identity whose live permanent device is a DIFFERENT one is refused a
                 # second (a replaced or lost hardware wallet means a new account, or that device rebinding here later).
