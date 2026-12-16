@@ -1,6 +1,6 @@
 [package]
 name = "nado-tray"
-version = "2.1.2"
+version = "2.2.0"
 edition = "2021"
 description = "NADO in the tray: renews your presence lease by itself, with a key of its own that can renew and nothing else"
 license = "MIT"

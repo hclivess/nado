@@ -19,7 +19,6 @@ pub use nado_tpm_attest::tx;
 pub use nado_tpm_attest as attest;
 use serde_json::{json, Map, Value};
 
-pub const RELAY: &str = "https://get.nadochain.com";
 pub const WALLET: &str = "https://get.nadochain.com/";
 pub const MARGIN: i64 = 30;           // static/interface.js REG_TARGET_MARGIN (<= POSW_ANCHOR_OFFSET, 150)
 /// Tries again after a refused or unreachable renewal: 2, 5, 15, 30 minutes, then hourly — the Android app's
@@ -143,20 +142,126 @@ pub fn valid(a: &str) -> bool {
         || (a.len() == 50 && a.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-// ---- the chain ---------------------------------------------------------------------------------------------------------
+// ---- the chain, through more than one door ---------------------------------------------------------------------------
+// ONE ADDRESS WAS ONE POINT OF FAILURE (the operator, 2026-12-16: "the apps are bound to the website or are they sending
+// data to nodes globally? something to think about in terms of resilience"). Up to 2.1.2 every read and every renewal
+// went to get.nadochain.com alone: that name out of reach (DNS, Cloudflare, the one relay behind it) and every desktop
+// and phone renewer stopped together while the leases ran out on schedule. Now:
+//   - each look reads /status from the first TWO seeds that answer on one chain and reads the rest of that look from
+//     the one further along, because a relay frozen at an old tip is the other way a single door fails;
+//   - a relay that goes quiet mid-look hands the call to the next one that answers;
+//   - a renewal is posted to both, so one relay that drops it does not cost the epoch;
+//   - the nodes a relay lists at /relays are remembered on disk and asked ONLY WHEN NO SEED ANSWERS: a node nobody
+//     vetted can stand in for a fleet that is out of reach, but it never outvotes the fleet's own answer.
+// The plain-HTTP seeds carry nothing secret. The reads are public, the renewal is signed, and the renew-only key can
+// sign nothing but this account's renewal (protocol.py "A RENEW-ONLY KEY"). The Android app keeps the same list and
+// rule (apps/nado-android Relays.java); tests/test_the_renewers_reach_the_chain_through_more_than_one_relay.py pins both.
+pub const SEEDS: [&str; 6] = [
+    "https://get.nadochain.com",
+    "http://185.184.192.210:9173",
+    "http://89.143.197.26:9173",
+    "http://89.143.197.28:9173",
+    "http://185.100.232.131:9173",
+    "http://38.242.201.206:9173",   // the node behind get.nadochain.com: last, so the second opinion is another node
+];
+const FOUND_MAX: usize = 16;
+const FOUND_TTL: Duration = Duration::from_secs(6 * 3600);
 fn agent() -> ureq::Agent {
     #[cfg(windows)]
-    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout(Duration::from_secs(20)).build() }
+    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).build() }
     #[cfg(not(windows))]
-    { ureq::AgentBuilder::new().timeout(Duration::from_secs(20)).build() }
+    { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).build() }
 }
-pub fn get(path: &str) -> Option<Value> { agent().get(&format!("{RELAY}{path}")).call().ok()?.into_json().ok() }
-fn post(path: &str, body: &Value) -> Result<Value, String> {
-    match agent().post(&format!("{RELAY}{path}")).send_json(body.clone()) {
+/// The relay this look reads from, and the second one that answered (a renewal goes to both).
+struct Doors { at: Option<String>, also: Option<String> }
+static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors { at: None, also: None });
+#[cfg(test)]
+static TEST_SEEDS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+fn seeds() -> Vec<String> {
+    #[cfg(test)]
+    { return TEST_SEEDS.lock().unwrap().clone(); }
+    #[allow(unreachable_code)]
+    SEEDS.iter().map(|s| s.to_string()).collect()
+}
+fn found_path() -> PathBuf {
+    #[cfg(test)]
+    { return std::env::temp_dir().join(format!("nado-renew-test-{}", std::process::id())).join("relays"); }
+    #[allow(unreachable_code)]
+    dir().join("relays")
+}
+fn usable(u: &str) -> bool {
+    (u.starts_with("https://") || u.starts_with("http://")) && u.len() < 200 && !u.chars().any(|c| c.is_whitespace())
+}
+/// The nodes the fleet listed at /relays, remembered from the last time one answered.
+fn found() -> Vec<String> {
+    let seeds = seeds();
+    fs::read_to_string(found_path()).unwrap_or_default().lines().map(|l| l.trim().trim_end_matches('/').to_string())
+        .filter(|u| usable(u) && !seeds.contains(u)).take(FOUND_MAX).collect()
+}
+fn learn(at: &str, st: &Value) {
+    let p = found_path();
+    let fresh = fs::metadata(&p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map(|a| a < FOUND_TTL);
+    if fresh == Some(true) { return; }
+    let Some(r) = get_at(at, "/relays") else { return };
+    let seeds = seeds();
+    let mut out: Vec<String> = vec![];
+    for e in r["relays"].as_array().into_iter().flatten() {
+        if e["chain_id"] != st["chain_id"] { continue; }
+        let u = e["url"].as_str().filter(|u| usable(u)).or_else(|| e["api"].as_str().filter(|u| usable(u)));
+        if let Some(u) = u.map(|u| u.trim_end_matches('/').to_string()) {
+            if !seeds.contains(&u) && !out.contains(&u) && out.len() < FOUND_MAX { out.push(u); }
+        }
+    }
+    if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
+    let _ = fs::write(&p, out.join("\n"));
+}
+fn get_at(base: &str, path: &str) -> Option<Value> { agent().get(&format!("{base}{path}")).call().ok()?.into_json().ok() }
+fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
+    match agent().post(&format!("{base}{path}")).send_json(body.clone()) {
         Ok(r) => r.into_json().map_err(|e| e.to_string()),
         Err(ureq::Error::Status(_, r)) => Err(r.into_string().unwrap_or_default()),
         Err(e) => Err(e.to_string()),
     }
+}
+/// The status one look reads by: the first two seeds that answer on one chain, and the further along of them (the earlier
+/// seed on a tie). The remembered nodes are asked only when no seed answers.
+pub fn pick() -> Option<Value> {
+    let mut seen: Vec<(String, Value)> = vec![];
+    for group in [seeds(), found()] {
+        for r in group {
+            let Some(st) = get_at(&r, "/status") else { continue };
+            if st["latest_block_height"].as_i64().is_none() { continue; }
+            if seen.first().is_some_and(|(_, f)| f["chain_id"] != st["chain_id"]) { continue; }
+            seen.push((r, st));
+            if seen.len() == 2 { break; }
+        }
+        if !seen.is_empty() { break; }
+    }
+    let best = (0..seen.len()).max_by_key(|&i| (seen[i].1["latest_block_height"].as_i64(), std::cmp::Reverse(i)))?;
+    let also = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, _))| r.clone());
+    let (at, st) = seen.swap_remove(best);
+    *DOORS.lock().unwrap() = Doors { at: Some(at.clone()), also };
+    learn(&at, &st);
+    Some(st)
+}
+/// A read from this look's relay, or, when it has gone quiet, from the next one that answers (which then carries on).
+pub fn get(path: &str) -> Option<Value> {
+    let at = DOORS.lock().unwrap().at.clone();
+    if let Some(v) = at.as_deref().and_then(|a| get_at(a, path)) { return Some(v); }
+    for r in seeds().into_iter().chain(found()) {
+        if at.as_ref() == Some(&r) { continue; }
+        if let Some(v) = get_at(&r, path) { DOORS.lock().unwrap().at = Some(r); return Some(v); }
+    }
+    None
+}
+/// A transaction, posted to both relays this look found: the first that takes it answers for both.
+fn post(path: &str, body: &Value) -> Result<Value, String> {
+    let d = DOORS.lock().unwrap();
+    let doors: Vec<String> = d.at.iter().chain(d.also.iter()).cloned().collect();
+    drop(d);
+    let all: Vec<Result<Value, String>> = doors.iter().map(|r| post_at(r, path, body)).collect();
+    all.iter().find(|r| matches!(r, Ok(v) if v["result"].as_bool() == Some(true))).or(all.first()).cloned()
+        .unwrap_or_else(|| Err("the network is out of reach".into()))
 }
 
 /// Which way this identity renews (doc/renewal.md "Every identity, how it renews").
@@ -305,7 +410,7 @@ impl Renewer {
     /// renewal while one is on its way.
     pub fn renew_now(&mut self, addr: &str) -> Option<View> { self.look(addr, true) }
     fn look(&mut self, addr: &str, force: bool) -> Option<View> {
-        let st = get("/status")?;
+        let st = pick()?;
         let tip = st["latest_block_height"].as_i64()?;
         let chain_id = st["chain_id"].as_str()?.to_string();
         self.chain_id = Some(chain_id.clone());
@@ -443,6 +548,72 @@ fn last_line(line: &str) -> String {
 mod tests {
     use super::*;
     fn keys() -> RenewKey { RenewKey::from_seed("mldsa44", [0x11; 32]).unwrap() }
+    /// A stand-in relay on loopback: answers like a node at `height` on chain "t", records every request, and drops
+    /// every connection while `down` is set.
+    fn relay(height: i64, lists: Vec<Value>) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+        use std::io::{Read, Write};
+        use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let (hits, down) = (Arc::new(Mutex::new(vec![])), Arc::new(AtomicBool::new(false)));
+        let (h2, d2) = (hits.clone(), down.clone());
+        std::thread::spawn(move || for c in l.incoming() {
+            let Ok(mut c) = c else { continue };
+            if d2.load(Ordering::SeqCst) { continue; }                     // dropped: the client sees the door shut
+            let mut buf = vec![0u8; 1 << 16];
+            let mut got = 0;
+            loop {
+                let n = c.read(&mut buf[got..]).unwrap_or(0);
+                if n == 0 { break; }
+                got += n;
+                let t = String::from_utf8_lossy(&buf[..got]).to_string();
+                if let Some(e) = t.find("\r\n\r\n") {
+                    let len = t.lines().find_map(|x| x.to_ascii_lowercase().strip_prefix("content-length: ").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                    if got >= e + 4 + len { break; }
+                }
+            }
+            let t = String::from_utf8_lossy(&buf[..got]).to_string();
+            let mut w = t.split_whitespace();
+            let (m, p) = (w.next().unwrap_or("").to_string(), w.next().unwrap_or("").to_string());
+            h2.lock().unwrap().push(format!("{m} {p}"));
+            let body = match p.as_str() {
+                "/status" => json!({"latest_block_height": height, "chain_id": "t"}),
+                "/relays" => json!({"relays": lists}),
+                "/submit_transaction" => json!({"result": true}),
+                _ => json!({"from": height}),
+            }.to_string();
+            let _ = c.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
+        });
+        (base, hits, down)
+    }
+    #[test]
+    fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {
+        use std::sync::atomic::Ordering;
+        let shut = { let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap(); format!("http://{}", l.local_addr().unwrap()) };
+        let (c, c_hits, _) = relay(999, vec![]);                          // a node only /relays knows about, far "ahead"
+        let lists = vec![json!({"api": c.clone(), "chain_id": "t"}), json!({"api": "http://10.255.255.1:9173", "chain_id": "other"})];
+        let (a, a_hits, a_down) = relay(100, lists.clone());
+        let (b, b_hits, b_down) = relay(105, lists);
+        let _ = fs::remove_file(found_path());
+        *TEST_SEEDS.lock().unwrap() = vec![shut.clone(), a.clone(), b.clone()];   // home first, and home is shut
+
+        let st = pick().expect("two seeds answer");
+        assert_eq!(st["latest_block_height"], 105, "the look reads by the seed further along");
+        assert_eq!(get("/get_account?address=x").unwrap()["from"], 105, "and reads the rest of the look from it");
+        let r = post("/submit_transaction", &json!({"txid": "r"})).unwrap();
+        assert_eq!(r["result"], true);
+        let posted = |h: &std::sync::Arc<std::sync::Mutex<Vec<String>>>| h.lock().unwrap().iter().filter(|x| *x == "POST /submit_transaction").count();
+        assert_eq!((posted(&a_hits), posted(&b_hits)), (1, 1), "the renewal goes to both relays that answered");
+        assert_eq!(found(), vec![c.clone()], "the nodes /relays lists on this chain are remembered");
+
+        b_down.store(true, Ordering::SeqCst);                            // the relay of this look goes quiet mid-look
+        assert_eq!(get("/get_account?address=x").unwrap()["from"], 100, "the next seed that answers carries the call");
+        assert!(c_hits.lock().unwrap().is_empty(), "a remembered node never outvotes a seed that answers");
+
+        a_down.store(true, Ordering::SeqCst);                            // every seed out of reach
+        assert_eq!(pick().unwrap()["latest_block_height"], 999, "with no seed answering, a remembered node stands in");
+        let _ = fs::remove_file(found_path());
+    }
     #[test]
     fn time_left_is_the_wallets() {
         let s = secs_left(&json!({"reg_epoch": 100, "devbind": {"lease_epochs": 360}}), &json!({"registered_present": true, "epoch": 400, "block_time": 6}));

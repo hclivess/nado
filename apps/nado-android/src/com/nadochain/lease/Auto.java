@@ -51,7 +51,7 @@ public final class Auto {
         View v = new View();
         String a = Chain.address(c);
         if (a == null) { v.secs = Lease.NO_ADDRESS; return v; }
-        JSONObject st = Chain.get("/status"), acc = Chain.get("/get_account?address=" + a), ms = Chain.get("/mining_status?address=" + a);
+        JSONObject st = Chain.pick(c), acc = Chain.get("/get_account?address=" + a), ms = Chain.get("/mining_status?address=" + a);
         if (st == null || acc == null || ms == null) { if (force) v.manual = FAILED; return v; }
         long tip = st.optLong("latest_block_height", -1);
         String cid = st.optString("chain_id", "");
@@ -136,7 +136,7 @@ public final class Auto {
      *  for itself. Made on the tap: the statement in it lands HANDOFF_MARGIN blocks out. Blocking. */
     static String offer(Context c) {
         String a = Chain.address(c);
-        JSONObject st = Chain.get("/status"), acc = a == null ? null : Chain.get("/get_account?address=" + a);
+        JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.get("/get_account?address=" + a);
         if (st == null || acc == null) return null;
         String cid = st.optString("chain_id", "");
         Sig k = key(c);

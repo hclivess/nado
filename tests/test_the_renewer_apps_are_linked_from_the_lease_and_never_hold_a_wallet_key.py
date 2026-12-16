@@ -102,7 +102,7 @@ check(pk == ["apps/nado-android/src/com/nadochain/lease/Device.java", "apps/nado
              "apps/nado-android/test/RenewTool.java"]
       and '"AndroidKeyStore"' in dv and "ks.getKey(ALIAS, null)" in dv and "ks.deleteEntry(ALIAS)" in dv,
       "...the only private key the phone touches is the Keystore's own attestation key, made for one statement and deleted " + repr(pk))
-subs = [f for f, s in code.items() if "/submit_transaction" in s]
+subs = [f for f, s in code.items() if "/submit_transaction" in s and "/test/" not in f]   # shipped code, not a stand-in relay
 check(subs == ["apps/nado-renew/src/lib.rs", "apps/nado-android/src/com/nadochain/lease/Auto.java"],
       "only the renewer core and the phone's renewal submit anything " + repr(subs))
 rj = code["apps/nado-android/src/com/nadochain/lease/Renew.java"]
@@ -110,7 +110,7 @@ check(re.findall(r'\.put\("recipient", "(\w+)"\)', rj) == ["register"]
       and re.findall(r'Chain\.post\("/submit_transaction", (\w+\.\w+)\(', code["apps/nado-android/src/com/nadochain/lease/Auto.java"]) == ["Renew.renewal"],
       "...and the phone's only transaction is its renewal register")
 lib = srcs["apps/nado-renew/src/lib.rs"]
-body = re.sub(r"//[^\n]*", "", srcs["apps/nado-renew/src/lib.rs"].split("#[cfg(test)]")[0])   # the shipped code, not its unit tests
+body = re.sub(r"//[^\n]*", "", srcs["apps/nado-renew/src/lib.rs"].split("#[cfg(test)]\nmod tests")[0])   # the shipped code, not its unit tests
 check(re.findall(r'"recipient"\.into\(\), json!\("(\w+)"\)', body) == ["register"] and '"device"' not in body,
       "...and the only transaction it builds is a statement-free register")
 tray = code["apps/nado-tray/src/main.rs"]

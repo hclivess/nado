@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MORE THAN ONE DOOR (Relays.java): when get.nadochain.com is out of reach the app reads the chain from the fleet's own
+     nodes, which answer on plain HTTP at :9173. That carries nothing secret (public reads, a signed renewal from a
+     renew-only key), so cleartext is allowed for them, and nadochain.com itself stays HTTPS-only. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true"/>
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="true">nadochain.com</domain>
+  </domain-config>
+</network-security-config>

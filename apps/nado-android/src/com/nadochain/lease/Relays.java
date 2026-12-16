@@ -1,0 +1,144 @@
+package com.nadochain.lease;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** The chain through more than one door — the desktop renewer's rule (apps/nado-renew/src/lib.rs "the chain, through more
+ *  than one door"), kept free of Android classes so build.sh tests it on the build host.
+ *
+ *  ONE ADDRESS WAS ONE POINT OF FAILURE (the operator, 2026-12-16): up to 1.1.2 every read and every renewal went to
+ *  get.nadochain.com alone, so that name out of reach stopped every phone together while the leases ran out. Each look now
+ *  reads /status from the first TWO seeds that answer on one chain and reads the rest of the look from the one further
+ *  along; a relay that goes quiet hands the call to the next; a renewal is posted to both; and the nodes /relays lists are
+ *  remembered and asked ONLY WHEN NO SEED ANSWERS, so a node nobody vetted can stand in but never outvote the fleet.
+ *  The plain-HTTP seeds carry nothing secret: the reads are public and the renewal is signed by a renew-only key
+ *  (res/xml/network_security_config.xml keeps nadochain.com itself HTTPS-only). */
+public final class Relays {
+    public static final String[] SEEDS = {
+        "https://get.nadochain.com",
+        "http://185.184.192.210:9173",
+        "http://89.143.197.26:9173",
+        "http://89.143.197.28:9173",
+        "http://185.100.232.131:9173",
+        "http://38.242.201.206:9173",   // the node behind get.nadochain.com: last, so the second opinion is another node
+    };
+    static final int FOUND_MAX = 16;
+    static final long FOUND_TTL_MS = 6L * 3600 * 1000;
+    /** The seeds asked (the host test points them at loopback stand-ins). */
+    public static String[] seeds = SEEDS;
+    /** Where the remembered nodes live: the app's own files (Chain sets it); null = none remembered. */
+    public static File file;
+    static String at, also;
+
+    static boolean usable(String u) {
+        return u != null && (u.startsWith("https://") || u.startsWith("http://")) && u.length() < 200 && !u.matches("(?s).*\\s.*");
+    }
+    public static List<String> found() {
+        List<String> out = new ArrayList<>();
+        if (file == null || !file.isFile()) return out;
+        try {
+            for (String l : new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).split("\n")) {
+                String u = l.trim().replaceAll("/+$", "");
+                if (usable(u) && !Arrays.asList(seeds).contains(u) && out.size() < FOUND_MAX) out.add(u);
+            }
+        } catch (Exception e) { }
+        return out;
+    }
+    static void learn(String from, JSONObject st) {
+        if (file == null || (file.isFile() && System.currentTimeMillis() - file.lastModified() < FOUND_TTL_MS)) return;
+        JSONObject r = getAt(from, "/relays");
+        JSONArray rs = r == null ? null : r.optJSONArray("relays");
+        if (rs == null) return;
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < rs.length(); i++) {
+            JSONObject e = rs.optJSONObject(i);
+            if (e == null || !e.optString("chain_id", "").equals(st.optString("chain_id", "\u0000"))) continue;
+            String u = usable(e.optString("url", null)) ? e.optString("url") : e.optString("api", null);
+            if (!usable(u)) continue;
+            u = u.replaceAll("/+$", "");
+            if (!Arrays.asList(seeds).contains(u) && !out.contains(u) && out.size() < FOUND_MAX) out.add(u);
+        }
+        try { Files.write(file.toPath(), String.join("\n", out).getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { }
+    }
+    static JSONObject getAt(String base, String path) {
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(20000);
+            if (h.getResponseCode() != 200) return null;
+            try (InputStream in = h.getInputStream()) { return new JSONObject(body(in)); }
+        } catch (Exception e) { return null; }
+    }
+    /** The node's reply, read on a refusal too (a 4xx carries the reason); null when out of reach. */
+    static JSONObject postAt(String base, String path, byte[] tx) {
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(60000);
+            h.setDoOutput(true); h.setRequestMethod("POST"); h.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = h.getOutputStream()) { o.write(tx); }
+            InputStream in = h.getResponseCode() < 400 ? h.getInputStream() : h.getErrorStream();
+            if (in == null) return null;
+            try (InputStream i = in) { return new JSONObject(body(i)); }
+        } catch (Exception e) { return null; }
+    }
+    static String body(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        return b.toString("UTF-8");
+    }
+    /** The status one look reads by: the first two seeds that answer on one chain and the further along of them (the
+     *  earlier seed on a tie); the remembered nodes only when no seed answers. null when nothing answers. */
+    public static synchronized JSONObject pick() {
+        List<String> urls = new ArrayList<>();
+        List<JSONObject> sts = new ArrayList<>();
+        for (List<String> group : Arrays.asList(Arrays.asList(seeds), found())) {
+            for (String r : group) {
+                JSONObject st = getAt(r, "/status");
+                if (st == null || !st.has("latest_block_height")) continue;
+                if (!sts.isEmpty() && !sts.get(0).optString("chain_id").equals(st.optString("chain_id"))) continue;
+                urls.add(r); sts.add(st);
+                if (sts.size() == 2) break;
+            }
+            if (!sts.isEmpty()) break;
+        }
+        if (sts.isEmpty()) return null;
+        int best = sts.size() == 2 && sts.get(1).optLong("latest_block_height") > sts.get(0).optLong("latest_block_height") ? 1 : 0;
+        at = urls.get(best);
+        also = sts.size() == 2 ? urls.get(1 - best) : null;
+        learn(at, sts.get(best));
+        return sts.get(best);
+    }
+    /** A read from this look's relay, or, when it has gone quiet, from the next one that answers (which carries on). */
+    public static synchronized JSONObject get(String path) {
+        if (at != null) { JSONObject v = getAt(at, path); if (v != null) return v; }
+        List<String> all = new ArrayList<>(Arrays.asList(seeds)); all.addAll(found());
+        for (String r : all) {
+            if (r.equals(at)) continue;
+            JSONObject v = getAt(r, path);
+            if (v != null) { at = r; return v; }
+        }
+        return null;
+    }
+    /** A transaction, posted to both relays this look found: the first that takes it answers for both. */
+    public static synchronized JSONObject post(String path, byte[] tx) {
+        JSONObject first = null, took = null;
+        for (String r : new String[] {at, also}) {
+            if (r == null) continue;
+            JSONObject v = postAt(r, path, tx);
+            if (v != null && v.optBoolean("result", false) && took == null) took = v;
+            if (first == null) first = v;
+        }
+        return took != null ? took : first;
+    }
+    private Relays() {}
+}

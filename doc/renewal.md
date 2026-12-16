@@ -86,6 +86,26 @@ The phone got these first, in 1.1.0; the operator: "ACROSSS THE BOARD", "INCLUDE
 | alert after three failed tries in a row, once per streak | notification | — | heads-up alert with badge |
 | version | menu line, `--version` (`2.1.0 · <build>`) | `--version` | bottom of the screen (from the package) |
 
+### Reaching the chain: more than one relay (NADO app 2.2, nado-renew 1.2, Android 1.2; 2026-12-16)
+
+Up to tray 2.1.2 and Android 1.1.2, every read and every renewal went to `get.nadochain.com` alone, so one name out of
+reach stopped every renewer at once. Both apps now carry the same seed list (`SEEDS` in `apps/nado-renew/src/lib.rs`
+and `Relays.java`): home over HTTPS first, then the fleet's own nodes on their plain-HTTP port. The node behind home
+comes last, so the second opinion is a different node.
+
+- **Each look** reads `/status` from the first two seeds that answer on one chain. The rest of that look is read from
+  whichever of the two is further along, because a relay frozen at an old tip is the other way a single door fails.
+- **A relay that goes quiet** mid-look hands the call to the next one that answers.
+- **A renewal** is posted to both relays, so one relay that drops it does not cost the epoch.
+- **Nodes listed at `/relays`** are remembered (`relays` beside the renewer's files, refreshed every 6 h). They are
+  asked only when no seed answers: a node nobody vetted can stand in for a fleet that is out of reach, but it never
+  outvotes the fleet's own answer.
+
+Plain HTTP carries nothing secret here. The reads are public, the renewal is signed, and the renew-only key signs
+nothing else. Android allows cleartext for the fleet's nodes and keeps `nadochain.com` HTTPS-only
+(`res/xml/network_security_config.xml`). `tests/test_the_renewers_reach_the_chain_through_more_than_one_relay.py`
+pins both apps to this rule and runs it with home shut.
+
 ## The renewer's key, in any scheme
 
 A renewer's key can be any scheme the chain offers: ML-DSA-44, -65, -87, SLH-DSA-128s or -128f. A new renewer key is

@@ -13,6 +13,23 @@ public class LeaseTest {
         v.secs = secs; v.kind = kind; v.fails = fails;
         return v;
     }
+    /** A stand-in relay on loopback at `height` on chain "t": records every request; `down[0]` shuts it. */
+    static final java.util.List<com.sun.net.httpserver.HttpServer> servers = new java.util.ArrayList<>();
+    static String relay(long height, String lists, java.util.List<String> hits, boolean[] down) throws Exception {
+        com.sun.net.httpserver.HttpServer h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        h.createContext("/", x -> {
+            if (down[0]) { x.close(); return; }
+            String p = x.getRequestURI().getPath();
+            hits.add(x.getRequestMethod() + " " + p);
+            String b = p.equals("/status") ? "{\"latest_block_height\":" + height + ",\"chain_id\":\"t\"}"
+                     : p.equals("/relays") ? "{\"relays\":" + lists + "}"
+                     : p.equals("/submit_transaction") ? "{\"result\":true}" : "{\"from\":" + height + "}";
+            byte[] o = b.getBytes("UTF-8");
+            x.sendResponseHeaders(200, o.length); x.getResponseBody().write(o); x.close();
+        });
+        h.start(); servers.add(h);
+        return "http://127.0.0.1:" + h.getAddress().getPort();
+    }
     public static void main(String[] a) throws Exception {
         JSONObject ms = new JSONObject("{\"registered_present\":true,\"epoch\":400,\"block_time\":6}");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":100,\"devbind\":{\"lease_epochs\":360}}"), ms) == 21600,
@@ -66,6 +83,33 @@ public class LeaseTest {
            && LeaseJob.conditions(view(20 * 3600, Auto.ALLOW, 0), false).isEmpty(), "a phone that WAS renewing and no longer may asks to be allowed once more; a new one does not nag");
         ok(LeaseJob.conditions(view(20 * 3600, Auto.AUTO, 2), true).isEmpty() && LeaseJob.conditions(view(3000, Auto.AUTO, 3), true).equals(java.util.Arrays.asList("soon", "failing")),
            "failing renewals alert from the third in a row, beside an ending lease: badge 2");
+
+        // MORE THAN ONE DOOR (Relays.java): the phone reaches the chain with get.nadochain.com out of reach
+        { java.net.ServerSocket z = new java.net.ServerSocket(0); String shut = "http://127.0.0.1:" + z.getLocalPort(); z.close();
+          java.util.List<String> ah = new java.util.concurrent.CopyOnWriteArrayList<>(), bh = new java.util.concurrent.CopyOnWriteArrayList<>(),
+                                 ch = new java.util.concurrent.CopyOnWriteArrayList<>();
+          boolean[] ad = {false}, bd = {false}, cd = {false};
+          String c = relay(999, "[]", ch, cd);
+          String lists = "[{\"api\":\"" + c + "\",\"chain_id\":\"t\"},{\"api\":\"http://10.255.255.1:9173\",\"chain_id\":\"other\"}]";
+          String ra = relay(100, lists, ah, ad), rb = relay(105, lists, bh, bd);
+          java.io.File f = java.io.File.createTempFile("relays", ""); f.delete();
+          com.nadochain.lease.Relays.file = f;
+          com.nadochain.lease.Relays.seeds = new String[] {shut, ra, rb};
+          JSONObject st = com.nadochain.lease.Relays.pick();
+          ok(st != null && st.optLong("latest_block_height") == 105, "home out of reach: the look reads by the seed further along");
+          ok(com.nadochain.lease.Relays.get("/get_account?address=x").optLong("from") == 105, "...and reads the rest of the look from it");
+          JSONObject r = com.nadochain.lease.Relays.post("/submit_transaction", "{}".getBytes("UTF-8"));
+          ok(r != null && r.optBoolean("result") && ah.contains("POST /submit_transaction") && bh.contains("POST /submit_transaction"),
+             "the renewal goes to both relays that answered");
+          ok(com.nadochain.lease.Relays.found().equals(java.util.Arrays.asList(c)), "the nodes /relays lists on this chain are remembered");
+          bd[0] = true;
+          ok(com.nadochain.lease.Relays.get("/get_account?address=x").optLong("from") == 100, "a relay gone quiet mid-look hands the call on");
+          ok(ch.isEmpty(), "a remembered node never outvotes a seed that answers");
+          ad[0] = true;
+          st = com.nadochain.lease.Relays.pick();
+          ok(st != null && st.optLong("latest_block_height") == 999, "with no seed answering, a remembered node stands in");
+          f.delete(); com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS; com.nadochain.lease.Relays.file = null;
+          for (com.sun.net.httpserver.HttpServer h : servers) h.stop(0); }   // or their threads keep the JVM up
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }
