@@ -15,6 +15,7 @@ use crate::http::Relay;
 use crate::chip::{self, Chip};
 use crate::tx;
 use serde_json::{json, Map, Value};
+use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -141,6 +142,37 @@ fn pick_relay() -> String {
 
 const POLL: Duration = Duration::from_secs(10);
 
+/// WHERE A RUN IS, for a face that has no console. The tray proves the chip on a thread of a windowed program, where every
+/// line this file prints goes nowhere: an owner watched one unchanging "Proving this PC's chip…" for the ~10 minutes of a
+/// four-message exchange and could not tell a delayed draw from a dead run (operator 2026-12-16, "make it a nice user
+/// experience"). Each state the console names is also handed to `on_step`, so the tray's menu line can say it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    /// the chip answered and its maker's certificate chain was read
+    ChipRead,
+    /// the enrolment is being published (or re-published over an expired one)
+    Publishing,
+    /// on chain; the checkers are drawn at block `at`, `left` blocks from the tip
+    Drawing { at: i64, left: i64 },
+    /// drawn; `got` of `want` challenges have arrived
+    Answering { got: usize, want: usize },
+    /// every challenge is in; the chip is opening them
+    Opening,
+    /// committed; `got` of `want` checkers have revealed
+    Revealing { got: usize, want: usize },
+    /// proven; registering and handing the proof to the wallet
+    Handing,
+}
+type Sink = Box<dyn Fn(Step) + Send>;
+static SINK: Mutex<Option<Sink>> = Mutex::new(None);
+/// Hand every later Step of every run to `f` (one sink per process: the tray sets it once at start).
+pub fn on_step(f: impl Fn(Step) + Send + 'static) {
+    if let Ok(mut g) = SINK.lock() { *g = Some(Box::new(f)); }
+}
+fn step(s: Step) {
+    if let Ok(g) = SINK.lock() { if let Some(f) = g.as_ref() { f(s) } }
+}
+
 /// How long to wait for a submitted message to be included before sending another.
 ///
 /// A MESSAGE TAKES BLOCKS TO LAND, AND THE CLIENT MUST NOT KEEP SENDING WHILE IT WAITS. Publishing on
@@ -262,6 +294,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     // cost an RSA primary — seconds on a real firmware TPM — to produce a value nobody reads.
     println!("  chip       endorsement chain: {} certificate(s), {} bytes",
              chain.len(), chain.iter().map(|c| c.len()).sum::<usize>());
+    step(Step::ChipRead);
 
     // ONE ATTESTATION KEY PER CHIP, FIXED FOR THE LIFE OF THE PROCESS. The attempt number still selects
     // the key (and so the enrolment id, and so the draw), but it never advances: the chain bounds a chip
@@ -348,6 +381,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
             if let Some(line) = draw_wait_line(r) {
                 stalled_polls = 0;
                 println!("{line}");
+                if let Some((at, left)) = draw_wait(r) { step(Step::Drawing { at, left }); }
             } else if waiting {
                 stalled_polls += 1;
                 if stalled_polls % REPORT_EVERY == 0 {
@@ -372,6 +406,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
         match rec {
             None => {
                 println!("  -> publishing this chip's endorsement chain");
+                step(Step::Publishing);
                 let data = json!({"ek": hexed(&chain), "pub": tx::hex(&aik_pub)});
                 submit(relay, keys, signer, "tpm_enrol", data)?;
                 in_flight = Some(("the enrolment", Instant::now()));
@@ -390,8 +425,10 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                             // said above, with the block the draw opens at; a count of placeholders means nothing yet
                         } else if blobs.len() < drawn {
                             println!("  .. {}/{} challengers have answered", blobs.len(), drawn);
+                            step(Step::Answering { got: blobs.len(), want: drawn });
                         } else {
                             println!("  {} opening every challenge inside the chip", head("->"));
+                            step(Step::Opening);
                             let secret = activate_all(&mut chip, attempt, &blobs)?;
                             let commit = crate::sha::sha256_hex(&secret);
                             submit(relay, keys, signer, "tpm_commit",
@@ -402,9 +439,12 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                     "commit" => {
                         let n = rec.get("reveals").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
                         println!("  .. committed; {n} challenger(s) have revealed");
+                        let want = rec.get("challengers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+                        step(Step::Revealing { got: n, want });
                     }
                     "proven" => {
                         println!("  {} Registering with a fresh certify.", head("-> proven."));
+                        step(Step::Handing);
                         register(relay, keys, signer, vouch_for, &id, &rec, &mut chip, attempt)?;
                         // SAY WHICH OF THE TWO THINGS ACTUALLY HAPPENED. This printed "the identity is
                         // registered" unconditionally — including directly after telling the owner to go
@@ -510,14 +550,7 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8]) -> Result<(String,
 /// node that does not serve the draw fields). The node states "draw_pending", "draw_at" and "tip" on every open record
 /// with an unwritten set (transaction_ops.tpm_challengers_view), so nothing here re-derives the epoch rule.
 fn draw_wait_line(rec: &Map<String, Value>) -> Option<String> {
-    if rec.get("state").and_then(|v| v.as_str()) != Some("open")
-        || rec.get("draw_pending").and_then(|v| v.as_bool()) != Some(true)
-    {
-        return None;
-    }
-    let at = rec.get("draw_at").and_then(|v| v.as_i64())?;
-    let tip = rec.get("tip").and_then(|v| v.as_i64())?;
-    let left = (at - tip).max(0);
+    let (at, left) = draw_wait(rec)?;
     // ~7 s a block is the live cadence (block time is local pacing, not consensus), so the minutes are an estimate
     // and the block number is the fact.
     let mins = (left * 7 + 59) / 60;
@@ -527,6 +560,18 @@ fn draw_wait_line(rec: &Map<String, Value>) -> Option<String> {
     } else {
         format!("  .. the challengers are being drawn now (block {at}); their challenges follow within a few blocks")
     })
+}
+
+/// (the block the draw opens at, blocks left until it) while an open record's challengers are not drawn yet.
+fn draw_wait(rec: &Map<String, Value>) -> Option<(i64, i64)> {
+    if rec.get("state").and_then(|v| v.as_str()) != Some("open")
+        || rec.get("draw_pending").and_then(|v| v.as_bool()) != Some(true)
+    {
+        return None;
+    }
+    let at = rec.get("draw_at").and_then(|v| v.as_i64())?;
+    let tip = rec.get("tip").and_then(|v| v.as_i64())?;
+    Some((at, (at - tip).max(0)))
 }
 
 fn fetch(relay: &Relay, id: &str) -> Result<Option<Map<String, Value>>, String> {
@@ -1108,6 +1153,10 @@ mod tests {
         assert!(draw_wait_line(&rec(json!({"state": "open", "draw_pending": false, "draw_at": 699720, "tip": 699730}))).is_none());
         assert!(draw_wait_line(&rec(json!({"state": "open", "blobs": [], "challengers": ["a", "b", "c"]}))).is_none());
         assert!(draw_wait_line(&rec(json!({"state": "commit", "draw_pending": true, "draw_at": 1, "tip": 0}))).is_none());
+
+        // the tray's menu line reads the same two numbers, never a re-derived epoch rule
+        assert_eq!(draw_wait(&r), Some((699720, 40)));
+        assert_eq!(draw_wait(&rec(json!({"state": "open", "draw_pending": true, "draw_at": 699720, "tip": 699730}))), Some((699720, 0)));
     }
 
     #[test]

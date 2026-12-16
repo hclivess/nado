@@ -70,7 +70,14 @@
   "failInB": "It tries again in {t} by itself. Last answer: {e}",
   "allowNoBrowserT": "Open the wallet to allow",
   "allowCopiedB": "No browser opened, so the link is copied — paste it into your browser's address bar and allow it there.",
-  "allowNoBrowserB": "No browser opened — open get.nadochain.com in your browser, then choose “{a}” again."
+  "allowNoBrowserB": "No browser opened — open get.nadochain.com in your browser, then choose “{a}” again.",
+  "chipStepPublish": "Proving this PC's chip — publishing its certificate…",
+  "chipStepDraw": "Chip on chain — its checks start at block {b} (about {m} min)",
+  "chipStepAnswer": "Chip checks arriving: {g}/{n}",
+  "chipStepOpen": "Answering the checks inside the chip…",
+  "chipStepReveal": "Checks confirming: {g}/{n}",
+  "chipStepHand": "Chip proven — handing the proof to your wallet…",
+  "chipRetry": "Proving the chip again in about {m} min"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -143,7 +150,14 @@
   "failInB": "Za {t} to zkusí znovu samo. Poslední odpověď: {e}",
   "allowNoBrowserT": "Otevřete peněženku a povolte",
   "allowCopiedB": "Prohlížeč se neotevřel, odkaz je proto zkopírovaný — vložte ho do adresního řádku prohlížeče a povolte to tam.",
-  "allowNoBrowserB": "Prohlížeč se neotevřel — otevřete v prohlížeči get.nadochain.com a znovu zvolte „{a}“."
+  "allowNoBrowserB": "Prohlížeč se neotevřel — otevřete v prohlížeči get.nadochain.com a znovu zvolte „{a}“.",
+  "chipStepPublish": "Prokazuji čip tohoto PC — zveřejňuji jeho certifikát…",
+  "chipStepDraw": "Čip je na řetězci — kontroly začnou v bloku {b} (asi {m} min)",
+  "chipStepAnswer": "Přicházejí kontroly čipu: {g}/{n}",
+  "chipStepOpen": "Odpovídám na kontroly uvnitř čipu…",
+  "chipStepReveal": "Kontroly se potvrzují: {g}/{n}",
+  "chipStepHand": "Čip prokázán — předávám důkaz peněžence…",
+  "chipRetry": "Čip prokážu znovu asi za {m} min"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -216,7 +230,14 @@
   "failInB": "Lo reintenta solo en {t}. Última respuesta: {e}",
   "allowNoBrowserT": "Abre la billetera para permitirlo",
   "allowCopiedB": "No se abrió ningún navegador, así que el enlace está copiado: pégalo en la barra de direcciones del navegador y permítelo allí.",
-  "allowNoBrowserB": "No se abrió ningún navegador: abre get.nadochain.com en tu navegador y vuelve a elegir «{a}»."
+  "allowNoBrowserB": "No se abrió ningún navegador: abre get.nadochain.com en tu navegador y vuelve a elegir «{a}».",
+  "chipStepPublish": "Demostrando el chip de este PC: publicando su certificado…",
+  "chipStepDraw": "Chip en la cadena: sus comprobaciones empiezan en el bloque {b} (unos {m} min)",
+  "chipStepAnswer": "Llegan las comprobaciones del chip: {g}/{n}",
+  "chipStepOpen": "Respondiendo a las comprobaciones dentro del chip…",
+  "chipStepReveal": "Comprobaciones confirmándose: {g}/{n}",
+  "chipStepHand": "Chip demostrado: entregando la prueba a tu monedero…",
+  "chipRetry": "Demostraré el chip de nuevo en unos {m} min"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -289,7 +310,14 @@
   "failInB": "Tenta de novo sozinho em {t}. Última resposta: {e}",
   "allowNoBrowserT": "Abra a carteira para permitir",
   "allowCopiedB": "Nenhum navegador abriu, então o link foi copiado — cole-o na barra de endereço do navegador e permita lá.",
-  "allowNoBrowserB": "Nenhum navegador abriu — abra get.nadochain.com no navegador e escolha de novo “{a}”."
+  "allowNoBrowserB": "Nenhum navegador abriu — abra get.nadochain.com no navegador e escolha de novo “{a}”.",
+  "chipStepPublish": "Provando o chip deste PC — publicando o certificado…",
+  "chipStepDraw": "Chip na cadeia — as verificações começam no bloco {b} (cerca de {m} min)",
+  "chipStepAnswer": "Verificações do chip chegando: {g}/{n}",
+  "chipStepOpen": "Respondendo às verificações dentro do chip…",
+  "chipStepReveal": "Verificações confirmando: {g}/{n}",
+  "chipStepHand": "Chip provado — entregando a prova à sua carteira…",
+  "chipRetry": "Provando o chip de novo em cerca de {m} min"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -362,7 +390,14 @@
   "failInB": "Il réessaie tout seul dans {t}. Dernière réponse : {e}",
   "allowNoBrowserT": "Ouvrez le portefeuille pour autoriser",
   "allowCopiedB": "Aucun navigateur ne s'est ouvert, le lien est donc copié : collez-le dans la barre d'adresse du navigateur et autorisez-le là.",
-  "allowNoBrowserB": "Aucun navigateur ne s'est ouvert : ouvrez get.nadochain.com dans votre navigateur, puis choisissez à nouveau « {a} »."
+  "allowNoBrowserB": "Aucun navigateur ne s'est ouvert : ouvrez get.nadochain.com dans votre navigateur, puis choisissez à nouveau « {a} ».",
+  "chipStepPublish": "Preuve de la puce de ce PC — publication de son certificat…",
+  "chipStepDraw": "Puce sur la chaîne — ses vérifications commencent au bloc {b} (environ {m} min)",
+  "chipStepAnswer": "Vérifications de la puce reçues : {g}/{n}",
+  "chipStepOpen": "Réponse aux vérifications dans la puce…",
+  "chipStepReveal": "Vérifications confirmées : {g}/{n}",
+  "chipStepHand": "Puce prouvée — remise de la preuve à votre portefeuille…",
+  "chipRetry": "Nouvelle preuve de la puce dans environ {m} min"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -435,7 +470,14 @@
   "failInB": "Es versucht es in {t} von selbst erneut. Letzte Antwort: {e}",
   "allowNoBrowserT": "Öffne das Wallet, um es zu erlauben",
   "allowCopiedB": "Es hat sich kein Browser geöffnet, deshalb ist der Link kopiert — füge ihn in die Adresszeile des Browsers ein und erlaube es dort.",
-  "allowNoBrowserB": "Es hat sich kein Browser geöffnet — öffne get.nadochain.com im Browser und wähle erneut „{a}“."
+  "allowNoBrowserB": "Es hat sich kein Browser geöffnet — öffne get.nadochain.com im Browser und wähle erneut „{a}“.",
+  "chipStepPublish": "Chip dieses PCs wird nachgewiesen — sein Zertifikat wird veröffentlicht…",
+  "chipStepDraw": "Chip ist auf der Chain — die Prüfungen beginnen bei Block {b} (etwa {m} Min.)",
+  "chipStepAnswer": "Prüfungen des Chips treffen ein: {g}/{n}",
+  "chipStepOpen": "Der Chip beantwortet die Prüfungen…",
+  "chipStepReveal": "Prüfungen werden bestätigt: {g}/{n}",
+  "chipStepHand": "Chip nachgewiesen — der Nachweis geht an deine Wallet…",
+  "chipRetry": "Chip wird in etwa {m} Min. erneut nachgewiesen"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -508,7 +550,14 @@
   "failInB": "Riprova da solo tra {t}. Ultima risposta: {e}",
   "allowNoBrowserT": "Apri il wallet per consentire",
   "allowCopiedB": "Nessun browser si è aperto, quindi il link è copiato: incollalo nella barra degli indirizzi del browser e consentilo lì.",
-  "allowNoBrowserB": "Nessun browser si è aperto: apri get.nadochain.com nel browser, poi scegli di nuovo «{a}»."
+  "allowNoBrowserB": "Nessun browser si è aperto: apri get.nadochain.com nel browser, poi scegli di nuovo «{a}».",
+  "chipStepPublish": "Dimostrazione del chip di questo PC — pubblicazione del certificato…",
+  "chipStepDraw": "Chip sulla catena — le verifiche iniziano al blocco {b} (circa {m} min)",
+  "chipStepAnswer": "Verifiche del chip in arrivo: {g}/{n}",
+  "chipStepOpen": "Risposta alle verifiche dentro il chip…",
+  "chipStepReveal": "Verifiche in conferma: {g}/{n}",
+  "chipStepHand": "Chip dimostrato — consegna della prova al tuo wallet…",
+  "chipRetry": "Nuova dimostrazione del chip tra circa {m} min"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -581,7 +630,14 @@
   "failInB": "Попробует снова сам через {t}. Последний ответ: {e}",
   "allowNoBrowserT": "Откройте кошелёк, чтобы разрешить",
   "allowCopiedB": "Браузер не открылся, поэтому ссылка скопирована — вставьте её в адресную строку браузера и разрешите там.",
-  "allowNoBrowserB": "Браузер не открылся — откройте get.nadochain.com в браузере и снова выберите «{a}»."
+  "allowNoBrowserB": "Браузер не открылся — откройте get.nadochain.com в браузере и снова выберите «{a}».",
+  "chipStepPublish": "Подтверждаем чип этого ПК — публикуем его сертификат…",
+  "chipStepDraw": "Чип в сети — проверки начнутся на блоке {b} (примерно через {m} мин)",
+  "chipStepAnswer": "Проверки чипа поступают: {g}/{n}",
+  "chipStepOpen": "Чип отвечает на проверки…",
+  "chipStepReveal": "Проверки подтверждаются: {g}/{n}",
+  "chipStepHand": "Чип подтверждён — передаём доказательство вашему кошельку…",
+  "chipRetry": "Повторим подтверждение чипа примерно через {m} мин"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -654,7 +710,14 @@
   "failInB": "{t} 后自动重试。上次回复：{e}",
   "allowNoBrowserT": "打开钱包以允许",
   "allowCopiedB": "未能打开浏览器，链接已复制——请粘贴到浏览器地址栏，并在那里允许。",
-  "allowNoBrowserB": "未能打开浏览器——请在浏览器中打开 get.nadochain.com，然后再次选择“{a}”。"
+  "allowNoBrowserB": "未能打开浏览器——请在浏览器中打开 get.nadochain.com，然后再次选择“{a}”。",
+  "chipStepPublish": "正在证明这台电脑的芯片——发布其证书…",
+  "chipStepDraw": "芯片已上链——检验将在区块 {b} 开始（约 {m} 分钟）",
+  "chipStepAnswer": "芯片检验陆续到达：{g}/{n}",
+  "chipStepOpen": "芯片正在回答检验…",
+  "chipStepReveal": "检验确认中：{g}/{n}",
+  "chipStepHand": "芯片已证明——正在把证明交给你的钱包…",
+  "chipRetry": "约 {m} 分钟后再次证明芯片"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -727,7 +790,14 @@
   "failInB": "{t} 後に自動で再試行します。前回の応答: {e}",
   "allowNoBrowserT": "ウォレットを開いて許可",
   "allowCopiedB": "ブラウザが開かなかったため、リンクをコピーしました。ブラウザのアドレスバーに貼り付けて、そこで許可してください。",
-  "allowNoBrowserB": "ブラウザが開きませんでした。ブラウザで get.nadochain.com を開き、もう一度「{a}」を選んでください。"
+  "allowNoBrowserB": "ブラウザが開きませんでした。ブラウザで get.nadochain.com を開き、もう一度「{a}」を選んでください。",
+  "chipStepPublish": "この PC のチップを証明中 — 証明書を公開しています…",
+  "chipStepDraw": "チップはチェーン上にあります — 確認はブロック {b} で始まります（約 {m} 分）",
+  "chipStepAnswer": "チップの確認が届いています: {g}/{n}",
+  "chipStepOpen": "チップ内で確認に応答しています…",
+  "chipStepReveal": "確認を承認中: {g}/{n}",
+  "chipStepHand": "チップを証明しました — 証明をウォレットに渡しています…",
+  "chipRetry": "約 {m} 分後にチップをもう一度証明します"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -800,7 +870,14 @@
   "failInB": "{t} 후 자동으로 다시 시도합니다. 마지막 응답: {e}",
   "allowNoBrowserT": "지갑을 열어 허용하세요",
   "allowCopiedB": "브라우저가 열리지 않아 링크를 복사했습니다. 브라우저 주소창에 붙여 넣고 그곳에서 허용하세요.",
-  "allowNoBrowserB": "브라우저가 열리지 않았습니다. 브라우저에서 get.nadochain.com을 연 다음 '{a}'를 다시 선택하세요."
+  "allowNoBrowserB": "브라우저가 열리지 않았습니다. 브라우저에서 get.nadochain.com을 연 다음 '{a}'를 다시 선택하세요.",
+  "chipStepPublish": "이 PC의 칩을 증명하는 중 — 인증서를 게시하고 있어요…",
+  "chipStepDraw": "칩이 체인에 올라갔어요 — 확인은 블록 {b}에서 시작돼요 (약 {m}분)",
+  "chipStepAnswer": "칩 확인 도착 중: {g}/{n}",
+  "chipStepOpen": "칩 안에서 확인에 답하는 중…",
+  "chipStepReveal": "확인 승인 중: {g}/{n}",
+  "chipStepHand": "칩 증명 완료 — 증명을 지갑에 전달하는 중…",
+  "chipRetry": "약 {m}분 후에 칩을 다시 증명해요"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -873,7 +950,14 @@
   "failInB": "يحاول من جديد تلقائيًا بعد {t}. آخر رد: {e}",
   "allowNoBrowserT": "افتح المحفظة للسماح",
   "allowCopiedB": "لم يُفتح أي متصفح، لذا نُسخ الرابط — الصقه في شريط العنوان في المتصفح واسمح به هناك.",
-  "allowNoBrowserB": "لم يُفتح أي متصفح — افتح get.nadochain.com في المتصفح، ثم اختر «{a}» مرة أخرى."
+  "allowNoBrowserB": "لم يُفتح أي متصفح — افتح get.nadochain.com في المتصفح، ثم اختر «{a}» مرة أخرى.",
+  "chipStepPublish": "جارٍ إثبات شريحة هذا الحاسوب — نشر شهادتها…",
+  "chipStepDraw": "الشريحة على السلسلة — تبدأ فحوصها عند الكتلة {b} (نحو {m} د)",
+  "chipStepAnswer": "فحوص الشريحة تصل: {g}/{n}",
+  "chipStepOpen": "الشريحة تجيب عن الفحوص…",
+  "chipStepReveal": "الفحوص تتأكد: {g}/{n}",
+  "chipStepHand": "تم إثبات الشريحة — تسليم الإثبات إلى محفظتك…",
+  "chipRetry": "إثبات الشريحة مجددًا بعد نحو {m} د"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -946,7 +1030,14 @@
   "failInB": "यह {t} में अपने आप फिर कोशिश करेगा। पिछला उत्तर: {e}",
   "allowNoBrowserT": "अनुमति देने के लिए वॉलेट खोलें",
   "allowCopiedB": "कोई ब्राउज़र नहीं खुला, इसलिए लिंक कॉपी कर दिया गया है — इसे ब्राउज़र के एड्रेस बार में पेस्ट करें और वहीं अनुमति दें।",
-  "allowNoBrowserB": "कोई ब्राउज़र नहीं खुला — ब्राउज़र में get.nadochain.com खोलें, फिर दोबारा '{a}' चुनें।"
+  "allowNoBrowserB": "कोई ब्राउज़र नहीं खुला — ब्राउज़र में get.nadochain.com खोलें, फिर दोबारा '{a}' चुनें।",
+  "chipStepPublish": "इस पीसी की चिप प्रमाणित हो रही है — उसका प्रमाणपत्र प्रकाशित हो रहा है…",
+  "chipStepDraw": "चिप चेन पर है — जाँचें ब्लॉक {b} पर शुरू होंगी (लगभग {m} मिनट)",
+  "chipStepAnswer": "चिप की जाँचें आ रही हैं: {g}/{n}",
+  "chipStepOpen": "चिप के भीतर जाँचों का उत्तर दिया जा रहा है…",
+  "chipStepReveal": "जाँचें पुष्ट हो रही हैं: {g}/{n}",
+  "chipStepHand": "चिप प्रमाणित — प्रमाण आपके वॉलेट को सौंपा जा रहा है…",
+  "chipRetry": "लगभग {m} मिनट में चिप फिर से प्रमाणित होगी"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1019,7 +1110,14 @@
   "failInB": "{t} sonra kendiliğinden yeniden dener. Son yanıt: {e}",
   "allowNoBrowserT": "İzin vermek için cüzdanı aç",
   "allowCopiedB": "Tarayıcı açılmadı, bu yüzden bağlantı kopyalandı — tarayıcının adres çubuğuna yapıştır ve izni orada ver.",
-  "allowNoBrowserB": "Tarayıcı açılmadı — tarayıcıda get.nadochain.com adresini aç, sonra yeniden “{a}” seçeneğini seç."
+  "allowNoBrowserB": "Tarayıcı açılmadı — tarayıcıda get.nadochain.com adresini aç, sonra yeniden “{a}” seçeneğini seç.",
+  "chipStepPublish": "Bu bilgisayarın çipi kanıtlanıyor — sertifikası yayımlanıyor…",
+  "chipStepDraw": "Çip zincirde — kontroller {b} numaralı blokta başlıyor (yaklaşık {m} dk)",
+  "chipStepAnswer": "Çip kontrolleri geliyor: {g}/{n}",
+  "chipStepOpen": "Çip kontrolleri yanıtlıyor…",
+  "chipStepReveal": "Kontroller onaylanıyor: {g}/{n}",
+  "chipStepHand": "Çip kanıtlandı — kanıt cüzdanınıza iletiliyor…",
+  "chipRetry": "Çip yaklaşık {m} dk sonra yeniden kanıtlanacak"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1092,7 +1190,14 @@
   "failInB": "Aplikasi mencoba lagi sendiri dalam {t}. Jawaban terakhir: {e}",
   "allowNoBrowserT": "Buka dompet untuk mengizinkan",
   "allowCopiedB": "Tidak ada browser yang terbuka, jadi tautannya sudah disalin — tempel di bilah alamat browser dan izinkan di sana.",
-  "allowNoBrowserB": "Tidak ada browser yang terbuka — buka get.nadochain.com di browser, lalu pilih lagi “{a}”."
+  "allowNoBrowserB": "Tidak ada browser yang terbuka — buka get.nadochain.com di browser, lalu pilih lagi “{a}”.",
+  "chipStepPublish": "Sedang membuktikan chip PC ini — menerbitkan sertifikatnya…",
+  "chipStepDraw": "Chip sudah di chain — pemeriksaannya mulai di blok {b} (sekitar {m} mnt)",
+  "chipStepAnswer": "Pemeriksaan chip berdatangan: {g}/{n}",
+  "chipStepOpen": "Chip sedang menjawab pemeriksaan…",
+  "chipStepReveal": "Pemeriksaan dikonfirmasi: {g}/{n}",
+  "chipStepHand": "Chip terbukti — menyerahkan bukti ke dompet Anda…",
+  "chipRetry": "Membuktikan chip lagi dalam sekitar {m} mnt"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1165,7 +1270,14 @@
   "failInB": "Ứng dụng tự thử lại sau {t}. Phản hồi gần nhất: {e}",
   "allowNoBrowserT": "Mở ví để cho phép",
   "allowCopiedB": "Không mở được trình duyệt nên liên kết đã được sao chép — hãy dán vào thanh địa chỉ của trình duyệt và cho phép ở đó.",
-  "allowNoBrowserB": "Không mở được trình duyệt — hãy mở get.nadochain.com trong trình duyệt, rồi chọn lại “{a}”."
+  "allowNoBrowserB": "Không mở được trình duyệt — hãy mở get.nadochain.com trong trình duyệt, rồi chọn lại “{a}”.",
+  "chipStepPublish": "Đang chứng minh chip của máy này — đang công bố chứng chỉ…",
+  "chipStepDraw": "Chip đã lên chuỗi — các lượt kiểm tra bắt đầu ở khối {b} (khoảng {m} phút)",
+  "chipStepAnswer": "Các lượt kiểm tra chip đang đến: {g}/{n}",
+  "chipStepOpen": "Chip đang trả lời các lượt kiểm tra…",
+  "chipStepReveal": "Các lượt kiểm tra đang xác nhận: {g}/{n}",
+  "chipStepHand": "Đã chứng minh chip — đang chuyển bằng chứng cho ví của bạn…",
+  "chipRetry": "Sẽ chứng minh chip lại sau khoảng {m} phút"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1238,6 +1350,13 @@
   "failInB": "Sama spróbuje ponownie za {t}. Ostatnia odpowiedź: {e}",
   "allowNoBrowserT": "Otwórz portfel, aby zezwolić",
   "allowCopiedB": "Nie otworzyła się żadna przeglądarka, więc link jest skopiowany — wklej go w pasek adresu przeglądarki i zezwól tam.",
-  "allowNoBrowserB": "Nie otworzyła się żadna przeglądarka — otwórz get.nadochain.com w przeglądarce, a potem wybierz ponownie „{a}”."
+  "allowNoBrowserB": "Nie otworzyła się żadna przeglądarka — otwórz get.nadochain.com w przeglądarce, a potem wybierz ponownie „{a}”.",
+  "chipStepPublish": "Potwierdzanie chipu tego komputera — publikowanie jego certyfikatu…",
+  "chipStepDraw": "Chip jest w łańcuchu — kontrole zaczną się w bloku {b} (ok. {m} min)",
+  "chipStepAnswer": "Kontrole chipu napływają: {g}/{n}",
+  "chipStepOpen": "Chip odpowiada na kontrole…",
+  "chipStepReveal": "Kontrole są potwierdzane: {g}/{n}",
+  "chipStepHand": "Chip potwierdzony — przekazywanie dowodu do portfela…",
+  "chipRetry": "Ponowne potwierdzenie chipu za ok. {m} min"
  }
 }

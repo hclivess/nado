@@ -23,6 +23,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 use std::{fs, sync::mpsc, thread, time::{Duration, Instant}};
 use nado_renew::{self as nr, Kind, View};
+use nado_renew::attest::enrol::Step;
 use serde_json::Value;
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tray_icon::{menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, Icon, TrayIconBuilder};
@@ -175,11 +176,28 @@ fn open_offer(url: &str, w: &Words, own_id: bool) -> bool {
     copied
 }
 
-enum Msg { Tick(Option<View>, Option<String>), Chip(Result<(), String>) }
+enum Msg { Tick(Option<View>, Option<String>), Chip(Result<(), String>), ChipStep(Step) }
 /// What the menu asks of the renewer's thread.
 enum Cmd { Addr(Option<String>), Now, Rhythm(u8) }
 #[derive(Clone, PartialEq)]
-enum Chip { Idle, Busy, Done, Failed }
+enum Chip { Idle, Busy, Retry(Instant), Done, Failed }
+/// A RUN THAT REACHED THE CHAIN TRIES AGAIN BY ITSELF, quietly, before anyone is told (the operator, answering an owner who
+/// quit at "still 0/5": "a better auto retry"). Waits before each new try; the owner hears only when all of them are spent.
+/// A run that never read the chip (no TPM, no maker's certificate) fails at once: no wait makes a chip appear.
+const CHIP_RETRY: [u64; 3] = [120, 600, 1800];
+
+/// The menu line for where a chip run is (nado_tpm_attest::enrol::Step), in the owner's language.
+fn chip_line(s: &Step, w: &Words) -> String {
+    match s {
+        Step::ChipRead | Step::Publishing => w.t("chipStepPublish", &[]),
+        // ~7 s a block (local pacing, not consensus): the block is the fact, the minutes an estimate
+        Step::Drawing { at, left } => w.t("chipStepDraw", &[("b", at.to_string()), ("m", ((left * 7 + 59) / 60).max(1).to_string())]),
+        Step::Answering { got, want } => w.t("chipStepAnswer", &[("g", got.to_string()), ("n", want.to_string())]),
+        Step::Opening => w.t("chipStepOpen", &[]),
+        Step::Revealing { got, want } => w.t("chipStepReveal", &[("g", got.to_string()), ("n", want.to_string())]),
+        Step::Handing => w.t("chipStepHand", &[]),
+    }
+}
 /// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
 fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(Kind::Unbound)) && cfg!(any(windows, target_os = "linux")) }
 
@@ -242,9 +260,15 @@ fn main() {
     let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &ver, &quit]);
     let (mut has_next, mut has_allow, mut has_chip, mut has_confirm, mut has_ctl) = (false, false, false, false, false);
     let mut chip = Chip::Idle;
+    // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
+    let (mut chip_now, mut chip_read, mut chip_retries): (Option<String>, bool, usize) = (None, false, 0);
     let chip_tried = nr::dir().join("chip-tried");
     let proxy2 = event_loop.create_proxy();
     // PROVING THE CHIP (the old helper's enrolment): on its own thread; the result comes back as a message
+    {
+        let p = event_loop.create_proxy();
+        nr::attest::enrol::on_step(move |s| { let _ = p.send_event(Msg::ChipStep(s)); });
+    }
     let start_chip = move |addr: String| {
         let p = proxy2.clone();
         thread::spawn(move || { let r = nr::attest::enrol::run(&["--vouch".to_string(), addr]); let _ = p.send_event(Msg::Chip(r)); });
@@ -287,11 +311,25 @@ fn main() {
         if let tao::event::Event::NewEvents(tao::event::StartCause::Init) = event {
             tray = TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("NADO").with_icon(tray_icon(false)).build().ok();
         }
+        if let tao::event::Event::UserEvent(Msg::ChipStep(s)) = &event {
+            if *s == Step::ChipRead { chip_read = true; }
+            let l = chip_line(s, &w);
+            if chip == Chip::Busy { status.set_text(&l); }
+            chip_now = Some(l);
+        }
         if let tao::event::Event::UserEvent(Msg::Chip(r)) = &event {
+            chip_now = None;
             match r {
-                Ok(()) => { chip = Chip::Done; status.set_text(&w.t("chipDoneLine", &[])); notify(&w.t("chipDoneT", &[]), &w.t("chipDoneB", &[]), own_id); }
-                Err(e) => { chip = Chip::Failed; notify(&w.t("chipFailT", &[]), &e.chars().take(240).collect::<String>(), own_id); }
+                Ok(()) => { chip = Chip::Done; chip_retries = 0; status.set_text(&w.t("chipDoneLine", &[])); notify(&w.t("chipDoneT", &[]), &w.t("chipDoneB", &[]), own_id); }
+                Err(_) if chip_read && chip_retries < CHIP_RETRY.len() => {
+                    let wait = CHIP_RETRY[chip_retries];
+                    chip_retries += 1;
+                    chip = Chip::Retry(Instant::now() + Duration::from_secs(wait));
+                    status.set_text(&w.t("chipRetry", &[("m", (wait / 60).to_string())]));
+                }
+                Err(e) => { chip = Chip::Failed; chip_retries = 0; notify(&w.t("chipFailT", &[]), &e.chars().take(240).collect::<String>(), own_id); }
             }
+            chip_read = false;
         }
         if let tao::event::Event::UserEvent(Msg::Tick(v, cid)) = &event {
             if cid.is_some() { chain_id = cid.clone(); }
@@ -304,8 +342,16 @@ fn main() {
             if chip_helps(&k0) && chip == Chip::Idle && !chip_tried.exists() {
                 if let Some(a) = &cur_addr { chip = Chip::Busy; let _ = fs::write(&chip_tried, "1"); start_chip(a.clone()); }
             }
-            match chip { Chip::Busy => l = w.t("chipBusy", &[]), Chip::Done if chip_helps(&k0) => l = w.t("chipDoneLine", &[]), _ => {} }
-            let want_chip = chip_helps(&k0) && matches!(chip, Chip::Idle | Chip::Failed);
+            if let Chip::Retry(at) = chip {
+                if Instant::now() >= at { if let Some(a) = &cur_addr { chip = Chip::Busy; start_chip(a.clone()); } }
+            }
+            match chip {
+                Chip::Busy => l = chip_now.clone().unwrap_or_else(|| w.t("chipBusy", &[])),
+                Chip::Retry(at) => l = w.t("chipRetry", &[("m", ((at.saturating_duration_since(Instant::now()).as_secs() + 59) / 60).max(1).to_string())]),
+                Chip::Done if chip_helps(&k0) => l = w.t("chipDoneLine", &[]),
+                _ => {}
+            }
+            let want_chip = chip_helps(&k0) && matches!(chip, Chip::Idle | Chip::Failed | Chip::Retry(_));   // during a wait: "now" is one tap
             if want_chip != has_chip { if want_chip { let _ = menu.insert(&chip_item, 1); } else { let _ = menu.remove(&chip_item); } has_chip = want_chip; }
             let want_confirm = chip == Chip::Done && chip_helps(&k0);
             if want_confirm != has_confirm { if want_confirm { let _ = menu.insert(&confirm, 1); } else { let _ = menu.remove(&confirm); } has_confirm = want_confirm; }
@@ -375,7 +421,7 @@ fn main() {
         }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == chip_item.id() {
-                if let Some(a) = &cur_addr { chip = Chip::Busy; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
+                if let Some(a) = &cur_addr { chip = Chip::Busy; chip_retries = 0; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
             } else if ev.id == confirm.id() {
                 // the one time the wallet must sign: the proof waits there, confirmed with no prompt (a new binding is the
                 // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
