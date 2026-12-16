@@ -7,7 +7,8 @@ identity now costs an attested device and a human tap — but the OBSERVATION st
 senders behind one IP, one AIK certificate across many identities, one AAGUID dominating a subnet. The log is the
 evidence; tools/identity_audit.py is the reading glass.
 
-What is written (node-local, NEVER consensus, NEVER served): an append-only JSONL file at <home>/identity_log.jsonl —
+What is written (node-local, NEVER consensus, NEVER served line by line — the network map publishes only device COUNTS
+per whole-degree cell, see latest_ips and node_attest.device_map): an append-only JSONL file at <home>/identity_log.jsonl —
 OUTSIDE <home>/index so a generation purge (ops/data_ops.purge_chain_data) does not erase the history that makes a
 reroll's first day comparable with the last one. One line per register tx seen at the /submit ingress:
 
@@ -135,6 +136,43 @@ def iter_records(path: str | None = None):
                 yield json.loads(line)
             except Exception:
                 continue
+
+
+_LATEST = {"path": None, "offset": 0, "ips": {}}
+_LATEST_LOCK = threading.Lock()     # NOT _LOCK: the first read takes seconds, and record() runs in /submit
+
+
+def latest_ips(path: str | None = None) -> dict:
+    """{sender: the IP of its last ACCEPTED register} — where each identity last signed in from, for the network
+    map's device layer (nado.py /geo_peers). Only the map's per-cell COUNTS leave the node (node_attest.device_map);
+    this dict never does.
+
+    Incremental: the log is ~30 MB and grows with every renewal, so the first call reads it once and every later call
+    reads only the lines appended since (a shorter file than the offset means it was replaced: start over). A torn
+    last line is left for the next call rather than skipped, so a half-written record is never lost."""
+    p = path or log_path()
+    with _LATEST_LOCK:
+        st = _LATEST
+        try:
+            size = os.path.getsize(p)
+        except OSError:
+            return {}
+        if st["path"] != p or size < st["offset"]:
+            st.update(path=p, offset=0, ips={})
+        with open(p, "rb") as f:
+            f.seek(st["offset"])
+            for raw in f:
+                if not raw.endswith(b"\n"):
+                    break
+                st["offset"] += len(raw)
+                try:
+                    rec = json.loads(raw)
+                except Exception:
+                    continue
+                ip = rec.get("ip")
+                if rec.get("accepted") and isinstance(ip, str) and ip and ip != "self":
+                    st["ips"][str(rec.get("sender", ""))] = ip
+        return dict(st["ips"])
 
 
 def audit(records, window_s: float = 36 * 3600.0, now: float | None = None) -> dict:

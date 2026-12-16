@@ -33,7 +33,7 @@
   "stats.geoConnected": "Connected",
   "stats.geoKnown": "Known",
   "stats.geoUnreachable": "Unreachable",
-  "stats.geomap": "Node map — where the network's peers are",
+  "stats.geomap": "Network map — nodes and the devices that mine",
   "stats.holders": "Wallet distribution — wallets by holdings (NADO)",
   "stats.holdersSub": "{n} wallets hold coins · top 10 hold {a}% · top 100 hold {b}% of held supply",
   "stats.lanes": "Lane participation",
@@ -141,7 +141,13 @@
   "stats.secSize": "Network size",
   "stats.secHealth": "Consensus health",
   "stats.secNow": "Right now",
-  "stats.note2": "Live from the relay you're connected to."
+  "stats.note2": "Live from the relay you're connected to.",
+  "stats.geoPhones": "Phones",
+  "stats.geoPCs": "PCs",
+  "stats.geoHwWallets": "Hardware wallets",
+  "stats.geoOtherDev": "Other devices",
+  "stats.geoNodesBy": "Nodes",
+  "stats.geoDevicesBy": "Devices"
  },
  "cs": {
   "stats.agreeDay": "Konsenzus nadcházejícího bloku za den — peery shodující se na transakcích příštího bloku, denní minimum (%)",
@@ -177,7 +183,7 @@
   "stats.geoConnected": "Připojené",
   "stats.geoKnown": "Známé",
   "stats.geoUnreachable": "Nedostupné",
-  "stats.geomap": "Mapa uzlů — kde jsou peery sítě",
+  "stats.geomap": "Mapa sítě — uzly a zařízení, která těží",
   "stats.holders": "Rozložení peněženek — počet peněženek dle drženého množství (NADO)",
   "stats.holdersSub": "{n} peněženek drží mince · top 10 drží {a} % · top 100 drží {b} % držené zásoby",
   "stats.lanes": "Účast v drahách",
@@ -285,7 +291,13 @@
   "stats.secSize": "Velikost sítě",
   "stats.secHealth": "Zdraví konsenzu",
   "stats.secNow": "Právě teď",
-  "stats.note2": "Živě z relé, ke kterému jste připojeni."
+  "stats.note2": "Živě z relé, ke kterému jste připojeni.",
+  "stats.geoPhones": "Telefony",
+  "stats.geoPCs": "Počítače",
+  "stats.geoHwWallets": "Hardwarové peněženky",
+  "stats.geoOtherDev": "Jiná zařízení",
+  "stats.geoNodesBy": "Uzly",
+  "stats.geoDevicesBy": "Zařízení"
  },
  "es": {
   "stats.agreeDay": "Consenso del próximo bloque por día — pares de acuerdo en las transacciones del siguiente bloque, mínimo diario (%)",
@@ -321,7 +333,7 @@
   "stats.geoConnected": "Conectados",
   "stats.geoKnown": "Conocidos",
   "stats.geoUnreachable": "Inalcanzables",
-  "stats.geomap": "Mapa de nodos — dónde están los pares de la red",
+  "stats.geomap": "Mapa de la red — nodos y los dispositivos que minan",
   "stats.holders": "Distribución de carteras — carteras según tenencias (NADO)",
   "stats.holdersSub": "{n} carteras tienen monedas · el top 10 posee el {a}% · el top 100 posee el {b}% del suministro en manos",
   "stats.lanes": "Participación por carril",
@@ -429,7 +441,13 @@
   "stats.secSize": "Tamaño de la red",
   "stats.secHealth": "Salud del consenso",
   "stats.secNow": "Ahora mismo",
-  "stats.note2": "En directo desde el relé al que estás conectado."
+  "stats.note2": "En directo desde el relé al que estás conectado.",
+  "stats.geoPhones": "Teléfonos",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "Monederos físicos",
+  "stats.geoOtherDev": "Otros dispositivos",
+  "stats.geoNodesBy": "Nodos",
+  "stats.geoDevicesBy": "Dispositivos"
  },
  "pt": {
   "stats.agreeDay": "Consenso do próximo bloco por dia — pares de acordo nas transações do próximo bloco, mínimo diário (%)",
@@ -465,7 +483,7 @@
   "stats.geoConnected": "Conectados",
   "stats.geoKnown": "Conhecidos",
   "stats.geoUnreachable": "Inalcançáveis",
-  "stats.geomap": "Mapa de nós — onde estão os pares da rede",
+  "stats.geomap": "Mapa da rede — nós e os dispositivos que mineram",
   "stats.holders": "Distribuição de carteiras — carteiras por quantia detida (NADO)",
   "stats.holdersSub": "{n} carteiras detêm moedas · o top 10 detém {a}% · o top 100 detém {b}% da oferta detida",
   "stats.lanes": "Participação por faixa",
@@ -573,7 +591,13 @@
   "stats.secSize": "Tamanho da rede",
   "stats.secHealth": "Saúde do consenso",
   "stats.secNow": "Agora",
-  "stats.note2": "Ao vivo a partir do relay a que está ligado."
+  "stats.note2": "Ao vivo a partir do relay a que está ligado.",
+  "stats.geoPhones": "Celulares",
+  "stats.geoPCs": "PCs",
+  "stats.geoHwWallets": "Carteiras físicas",
+  "stats.geoOtherDev": "Outros dispositivos",
+  "stats.geoNodesBy": "Nós",
+  "stats.geoDevicesBy": "Dispositivos"
  },
  "fr": {
   "stats.agreeDay": "Consensus du bloc à venir par jour — pairs d'accord sur les transactions du prochain bloc, minimum quotidien (%)",
@@ -609,7 +633,7 @@
   "stats.geoConnected": "Connectés",
   "stats.geoKnown": "Connus",
   "stats.geoUnreachable": "Injoignables",
-  "stats.geomap": "Carte des nœuds — où se trouvent les pairs du réseau",
+  "stats.geomap": "Carte du réseau — les nœuds et les appareils qui minent",
   "stats.holders": "Répartition des portefeuilles — portefeuilles par avoirs (NADO)",
   "stats.holdersSub": "{n} portefeuilles détiennent des pièces · le top 10 détient {a} % · le top 100 détient {b} % de l'offre détenue",
   "stats.lanes": "Participation par voie",
@@ -717,7 +741,13 @@
   "stats.secSize": "Taille du réseau",
   "stats.secHealth": "Santé du consensus",
   "stats.secNow": "En ce moment",
-  "stats.note2": "En direct depuis le relais auquel vous êtes connecté."
+  "stats.note2": "En direct depuis le relais auquel vous êtes connecté.",
+  "stats.geoPhones": "Téléphones",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "Portefeuilles matériels",
+  "stats.geoOtherDev": "Autres appareils",
+  "stats.geoNodesBy": "Nœuds",
+  "stats.geoDevicesBy": "Appareils"
  },
  "de": {
   "stats.agreeDay": "Konsens zum kommenden Block pro Tag — Peers einig über die Transaktionen des nächsten Blocks, Tagestief (%)",
@@ -753,7 +783,7 @@
   "stats.geoConnected": "Verbunden",
   "stats.geoKnown": "Bekannt",
   "stats.geoUnreachable": "Unerreichbar",
-  "stats.geomap": "Knotenkarte — wo die Peers des Netzwerks sitzen",
+  "stats.geomap": "Netzwerkkarte — Knoten und die Geräte, die minen",
   "stats.holders": "Wallet-Verteilung — Wallets nach Beständen (NADO)",
   "stats.holdersSub": "{n} Wallets halten Coins · Top 10 halten {a} % · Top 100 halten {b} % des gehaltenen Angebots",
   "stats.lanes": "Spur-Beteiligung",
@@ -861,7 +891,13 @@
   "stats.secSize": "Netzwerkgröße",
   "stats.secHealth": "Zustand des Konsenses",
   "stats.secNow": "Gerade jetzt",
-  "stats.note2": "Live vom Relay, mit dem Sie verbunden sind."
+  "stats.note2": "Live vom Relay, mit dem Sie verbunden sind.",
+  "stats.geoPhones": "Handys",
+  "stats.geoPCs": "PCs",
+  "stats.geoHwWallets": "Hardware-Wallets",
+  "stats.geoOtherDev": "Andere Geräte",
+  "stats.geoNodesBy": "Knoten",
+  "stats.geoDevicesBy": "Geräte"
  },
  "it": {
   "stats.agreeDay": "Consenso sul blocco in arrivo al giorno — peer d'accordo sulle transazioni del prossimo blocco, minimo giornaliero (%)",
@@ -897,7 +933,7 @@
   "stats.geoConnected": "Connessi",
   "stats.geoKnown": "Noti",
   "stats.geoUnreachable": "Irraggiungibili",
-  "stats.geomap": "Mappa dei nodi — dove sono i peer della rete",
+  "stats.geomap": "Mappa della rete — nodi e dispositivi che minano",
   "stats.holders": "Distribuzione dei wallet — wallet per possesso (NADO)",
   "stats.holdersSub": "{n} wallet detengono monete · i top 10 detengono il {a}% · i top 100 il {b}% dell'offerta detenuta",
   "stats.lanes": "Partecipazione per corsia",
@@ -1005,7 +1041,13 @@
   "stats.secSize": "Dimensione della rete",
   "stats.secHealth": "Salute del consenso",
   "stats.secNow": "In questo momento",
-  "stats.note2": "In diretta dal relay a cui sei connesso."
+  "stats.note2": "In diretta dal relay a cui sei connesso.",
+  "stats.geoPhones": "Telefoni",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "Wallet hardware",
+  "stats.geoOtherDev": "Altri dispositivi",
+  "stats.geoNodesBy": "Nodi",
+  "stats.geoDevicesBy": "Dispositivi"
  },
  "ru": {
   "stats.agreeDay": "Консенсус по будущему блоку за день — пиры, согласные с транзакциями следующего блока, дневной минимум (%)",
@@ -1041,7 +1083,7 @@
   "stats.geoConnected": "Подключены",
   "stats.geoKnown": "Известны",
   "stats.geoUnreachable": "Недоступны",
-  "stats.geomap": "Карта узлов — где находятся пиры сети",
+  "stats.geomap": "Карта сети — узлы и устройства, которые майнят",
   "stats.holders": "Распределение кошельков — кошельки по объёму владения (NADO)",
   "stats.holdersSub": "{n} кошельков держат монеты · топ-10 владеют {a}% · топ-100 — {b}% удерживаемого объёма",
   "stats.lanes": "Участие в полосах",
@@ -1149,7 +1191,13 @@
   "stats.secSize": "Размер сети",
   "stats.secHealth": "Состояние консенсуса",
   "stats.secNow": "Прямо сейчас",
-  "stats.note2": "В реальном времени с ретранслятора, к которому вы подключены."
+  "stats.note2": "В реальном времени с ретранслятора, к которому вы подключены.",
+  "stats.geoPhones": "Телефоны",
+  "stats.geoPCs": "ПК",
+  "stats.geoHwWallets": "Аппаратные кошельки",
+  "stats.geoOtherDev": "Другие устройства",
+  "stats.geoNodesBy": "Узлы",
+  "stats.geoDevicesBy": "Устройства"
  },
  "zh": {
   "stats.agreeDay": "每日下一区块共识 — 就下一区块交易达成一致的节点，当日最低（%）",
@@ -1185,7 +1233,7 @@
   "stats.geoConnected": "已连接",
   "stats.geoKnown": "已知",
   "stats.geoUnreachable": "不可达",
-  "stats.geomap": "节点地图——网络节点的位置",
+  "stats.geomap": "网络地图——节点与挖矿设备",
   "stats.holders": "钱包分布——按持有量统计的钱包数（NADO）",
   "stats.holdersSub": "{n} 个钱包持有代币 · 前10名持有 {a}% · 前100名持有 {b}% 的流通持有量",
   "stats.lanes": "通道参与度",
@@ -1293,7 +1341,13 @@
   "stats.secSize": "网络规模",
   "stats.secHealth": "共识健康",
   "stats.secNow": "当前",
-  "stats.note2": "实时来自你所连接的中继节点。"
+  "stats.note2": "实时来自你所连接的中继节点。",
+  "stats.geoPhones": "手机",
+  "stats.geoPCs": "电脑",
+  "stats.geoHwWallets": "硬件钱包",
+  "stats.geoOtherDev": "其他设备",
+  "stats.geoNodesBy": "节点",
+  "stats.geoDevicesBy": "设备"
  },
  "ja": {
   "stats.agreeDay": "1日あたりの次ブロック合意 — 次ブロックのトランザクションに合意するピア、日次最低（%）",
@@ -1329,7 +1383,7 @@
   "stats.geoConnected": "接続中",
   "stats.geoKnown": "既知",
   "stats.geoUnreachable": "到達不能",
-  "stats.geomap": "ノードマップ — ネットワークのピアの所在",
+  "stats.geomap": "ネットワークマップ — ノードとマイニングするデバイス",
   "stats.holders": "ウォレット分布——保有量別のウォレット数（NADO）",
   "stats.holdersSub": "{n} 個のウォレットがコインを保有 · 上位10が{a}%、上位100が{b}%を保有",
   "stats.lanes": "レーン参加状況",
@@ -1437,7 +1491,13 @@
   "stats.secSize": "ネットワークの規模",
   "stats.secHealth": "コンセンサスの健全性",
   "stats.secNow": "現在",
-  "stats.note2": "接続中のリレーからのライブデータです。"
+  "stats.note2": "接続中のリレーからのライブデータです。",
+  "stats.geoPhones": "スマホ",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "ハードウェアウォレット",
+  "stats.geoOtherDev": "その他のデバイス",
+  "stats.geoNodesBy": "ノード",
+  "stats.geoDevicesBy": "デバイス"
  },
  "ko": {
   "stats.agreeDay": "일별 다음 블록 합의 — 다음 블록 트랜잭션에 동의하는 피어, 일일 최저 (%)",
@@ -1473,7 +1533,7 @@
   "stats.geoConnected": "연결됨",
   "stats.geoKnown": "알려짐",
   "stats.geoUnreachable": "도달 불가",
-  "stats.geomap": "노드 지도 — 네트워크 피어의 위치",
+  "stats.geomap": "네트워크 지도 — 노드와 채굴하는 기기",
   "stats.holders": "지갑 분포 — 보유량별 지갑 수 (NADO)",
   "stats.holdersSub": "{n}개 지갑이 코인 보유 · 상위 10개가 {a}% · 상위 100개가 {b}% 보유",
   "stats.lanes": "레인 참여도",
@@ -1581,7 +1641,13 @@
   "stats.secSize": "네트워크 규모",
   "stats.secHealth": "합의 상태",
   "stats.secNow": "지금",
-  "stats.note2": "연결된 릴레이에서 실시간으로 가져옵니다."
+  "stats.note2": "연결된 릴레이에서 실시간으로 가져옵니다.",
+  "stats.geoPhones": "휴대폰",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "하드웨어 지갑",
+  "stats.geoOtherDev": "기타 기기",
+  "stats.geoNodesBy": "노드",
+  "stats.geoDevicesBy": "기기"
  },
  "ar": {
   "stats.agreeDay": "إجماع الكتلة القادمة يوميًا — النظراء المتفقون على معاملات الكتلة التالية، أدنى مستوى يومي (%)",
@@ -1617,7 +1683,7 @@
   "stats.geoConnected": "متصلة",
   "stats.geoKnown": "معروفة",
   "stats.geoUnreachable": "غير قابلة للوصول",
-  "stats.geomap": "خريطة العُقد — أين يقع أقران الشبكة",
+  "stats.geomap": "خريطة الشبكة — العُقد والأجهزة التي تعدّن",
   "stats.holders": "توزيع المحافظ — عدد المحافظ حسب الحيازة (NADO)",
   "stats.holdersSub": "{n} محفظة تحمل عملات · أكبر 10 تملك {a}% · أكبر 100 تملك {b}% من المعروض المحتفظ به",
   "stats.lanes": "مشاركة المسارات",
@@ -1725,7 +1791,13 @@
   "stats.secSize": "حجم الشبكة",
   "stats.secHealth": "صحة الإجماع",
   "stats.secNow": "الآن",
-  "stats.note2": "مباشرة من المرحّل الذي تتصل به."
+  "stats.note2": "مباشرة من المرحّل الذي تتصل به.",
+  "stats.geoPhones": "هواتف",
+  "stats.geoPCs": "حواسيب",
+  "stats.geoHwWallets": "محافظ عتادية",
+  "stats.geoOtherDev": "أجهزة أخرى",
+  "stats.geoNodesBy": "العُقد",
+  "stats.geoDevicesBy": "الأجهزة"
  },
  "hi": {
   "stats.agreeDay": "प्रति दिन अगले ब्लॉक की सहमति — अगले ब्लॉक के लेनदेन पर सहमत पीयर, दैनिक न्यूनतम (%)",
@@ -1761,7 +1833,7 @@
   "stats.geoConnected": "जुड़े हुए",
   "stats.geoKnown": "ज्ञात",
   "stats.geoUnreachable": "पहुँच से बाहर",
-  "stats.geomap": "नोड मानचित्र — नेटवर्क के पीयर कहाँ हैं",
+  "stats.geomap": "नेटवर्क मानचित्र — नोड और माइन करने वाले डिवाइस",
   "stats.holders": "वॉलेट वितरण — होल्डिंग के अनुसार वॉलेट (NADO)",
   "stats.holdersSub": "{n} वॉलेट में कॉइन हैं · शीर्ष 10 के पास {a}% · शीर्ष 100 के पास {b}% धारित आपूर्ति",
   "stats.lanes": "लेन भागीदारी",
@@ -1869,7 +1941,13 @@
   "stats.secSize": "नेटवर्क का आकार",
   "stats.secHealth": "सहमति की सेहत",
   "stats.secNow": "अभी",
-  "stats.note2": "जिस रिले से आप जुड़े हैं, वहाँ से लाइव।"
+  "stats.note2": "जिस रिले से आप जुड़े हैं, वहाँ से लाइव।",
+  "stats.geoPhones": "फ़ोन",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "हार्डवेयर वॉलेट",
+  "stats.geoOtherDev": "अन्य डिवाइस",
+  "stats.geoNodesBy": "नोड",
+  "stats.geoDevicesBy": "डिवाइस"
  },
  "tr": {
   "stats.agreeDay": "Günlük gelecek blok mutabakatı — sonraki bloğun işlemlerinde hemfikir eşler, günlük en düşük (%)",
@@ -1905,7 +1983,7 @@
   "stats.geoConnected": "Bağlı",
   "stats.geoKnown": "Bilinen",
   "stats.geoUnreachable": "Ulaşılamaz",
-  "stats.geomap": "Düğüm haritası — ağın eşleri nerede",
+  "stats.geomap": "Ağ haritası — düğümler ve madencilik yapan cihazlar",
   "stats.holders": "Cüzdan dağılımı — varlığa göre cüzdan sayısı (NADO)",
   "stats.holdersSub": "{n} cüzdan coin tutuyor · ilk 10 %{a} · ilk 100 %{b} tutulan arzı elinde",
   "stats.lanes": "Şerit katılımı",
@@ -2013,7 +2091,13 @@
   "stats.secSize": "Ağ büyüklüğü",
   "stats.secHealth": "Uzlaşı sağlığı",
   "stats.secNow": "Şu anda",
-  "stats.note2": "Bağlı olduğunuz aktarıcıdan canlı."
+  "stats.note2": "Bağlı olduğunuz aktarıcıdan canlı.",
+  "stats.geoPhones": "Telefonlar",
+  "stats.geoPCs": "Bilgisayarlar",
+  "stats.geoHwWallets": "Donanım cüzdanları",
+  "stats.geoOtherDev": "Diğer cihazlar",
+  "stats.geoNodesBy": "Düğümler",
+  "stats.geoDevicesBy": "Cihazlar"
  },
  "id": {
   "stats.agreeDay": "Konsensus blok berikutnya per hari — peer yang setuju atas transaksi blok berikutnya, terendah harian (%)",
@@ -2049,7 +2133,7 @@
   "stats.geoConnected": "Terhubung",
   "stats.geoKnown": "Dikenal",
   "stats.geoUnreachable": "Tak terjangkau",
-  "stats.geomap": "Peta node — di mana para peer jaringan berada",
+  "stats.geomap": "Peta jaringan — node dan perangkat yang menambang",
   "stats.holders": "Distribusi dompet — dompet menurut kepemilikan (NADO)",
   "stats.holdersSub": "{n} dompet memegang koin · 10 teratas memegang {a}% · 100 teratas {b}% dari pasokan yang dipegang",
   "stats.lanes": "Partisipasi jalur",
@@ -2157,7 +2241,13 @@
   "stats.secSize": "Ukuran jaringan",
   "stats.secHealth": "Kesehatan konsensus",
   "stats.secNow": "Saat ini",
-  "stats.note2": "Langsung dari relay yang Anda sambungkan."
+  "stats.note2": "Langsung dari relay yang Anda sambungkan.",
+  "stats.geoPhones": "Ponsel",
+  "stats.geoPCs": "PC",
+  "stats.geoHwWallets": "Dompet perangkat keras",
+  "stats.geoOtherDev": "Perangkat lain",
+  "stats.geoNodesBy": "Node",
+  "stats.geoDevicesBy": "Perangkat"
  },
  "vi": {
   "stats.agreeDay": "Đồng thuận block sắp tới mỗi ngày — các peer đồng ý về giao dịch của block kế, mức thấp nhất trong ngày (%)",
@@ -2193,7 +2283,7 @@
   "stats.geoConnected": "Đã kết nối",
   "stats.geoKnown": "Đã biết",
   "stats.geoUnreachable": "Không liên lạc được",
-  "stats.geomap": "Bản đồ node — các peer của mạng ở đâu",
+  "stats.geomap": "Bản đồ mạng — các node và thiết bị đang đào",
   "stats.holders": "Phân bố ví — số ví theo lượng nắm giữ (NADO)",
   "stats.holdersSub": "{n} ví đang giữ coin · top 10 giữ {a}% · top 100 giữ {b}% nguồn cung đang nắm giữ",
   "stats.lanes": "Mức tham gia làn",
@@ -2301,7 +2391,13 @@
   "stats.secSize": "Quy mô mạng",
   "stats.secHealth": "Sức khỏe đồng thuận",
   "stats.secNow": "Hiện tại",
-  "stats.note2": "Trực tiếp từ relay bạn đang kết nối."
+  "stats.note2": "Trực tiếp từ relay bạn đang kết nối.",
+  "stats.geoPhones": "Điện thoại",
+  "stats.geoPCs": "Máy tính",
+  "stats.geoHwWallets": "Ví phần cứng",
+  "stats.geoOtherDev": "Thiết bị khác",
+  "stats.geoNodesBy": "Node",
+  "stats.geoDevicesBy": "Thiết bị"
  },
  "pl": {
   "stats.agreeDay": "Zgodność co do następnego bloku dziennie — peery zgodne co do transakcji następnego bloku, dzienne minimum (%)",
@@ -2337,7 +2433,7 @@
   "stats.geoConnected": "Połączone",
   "stats.geoKnown": "Znane",
   "stats.geoUnreachable": "Nieosiągalne",
-  "stats.geomap": "Mapa węzłów — gdzie są peery sieci",
+  "stats.geomap": "Mapa sieci — węzły i urządzenia, które wydobywają",
   "stats.holders": "Rozkład portfeli — portfele według zasobów (NADO)",
   "stats.holdersSub": "portfele z monetami: {n} · top 10 ma {a}% · top 100 ma {b}% posiadanej podaży",
   "stats.lanes": "Udział w ścieżkach",
@@ -2445,6 +2541,12 @@
   "stats.secSize": "Rozmiar sieci",
   "stats.secHealth": "Kondycja konsensusu",
   "stats.secNow": "Teraz",
-  "stats.note2": "Na żywo z przekaźnika, z którym jesteś połączony."
+  "stats.note2": "Na żywo z przekaźnika, z którym jesteś połączony.",
+  "stats.geoPhones": "Telefony",
+  "stats.geoPCs": "Komputery",
+  "stats.geoHwWallets": "Portfele sprzętowe",
+  "stats.geoOtherDev": "Inne urządzenia",
+  "stats.geoNodesBy": "Węzły",
+  "stats.geoDevicesBy": "Urządzenia"
  }
 }

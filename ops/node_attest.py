@@ -220,6 +220,16 @@ def bind_info(address: str, acc: dict | None = None) -> dict:
     return out
 
 
+def _binding_live(key, address, epoch, mode, epoch_now: int, present) -> bool:
+    """live = the chain says present AND the binding is current: a permanent row for life, an assert-class row (its
+    credential renews without refreshing the statement epoch) while present, a leased row within its class's lease.
+    ONE rule for the Devices donut and the device map, so the two can never count a different network."""
+    from protocol import LEASE_ASSERT_CLASSES, lease_epochs_for
+    cls = key.split(":", 1)[0]
+    within = int(epoch_now) - int(epoch) <= lease_epochs_for(cls, epoch_now)
+    return address in present and (mode == "perm" or cls in LEASE_ASSERT_CLASSES or within)
+
+
 def device_histogram(rows, epoch_now: int, present) -> dict:
     """Device population by class, from devbind rows: {cls: {"total": n, "live": n}} plus totals.
 
@@ -243,16 +253,57 @@ def device_histogram(rows, epoch_now: int, present) -> dict:
         cls = key.split(":", 1)[0] if ":" in key else "unknown"
         slot = out.setdefault(cls, {"total": 0, "live": 0})
         slot["total"] += 1
-        # live = the chain says present AND the binding is current: a permanent row for life, an assert-class row (its
-        # credential renews without refreshing the statement epoch) while present, a leased row within its class's lease
-        from protocol import LEASE_ASSERT_CLASSES, lease_epochs_for
-        cls_here = key.split(":", 1)[0]
-        within = int(epoch_now) - int(epoch) <= lease_epochs_for(cls_here, epoch_now)
-        if address in present and (mode == "perm" or cls_here in LEASE_ASSERT_CLASSES or within):
+        if _binding_live(key, address, epoch, mode, epoch_now, present):
             slot["live"] += 1
     return {"classes": out,
             "live_total": sum(v["live"] for v in out.values()),
             "bound_total": sum(v["total"] for v in out.values())}
+
+
+# The map's four markers. A class the map does not know yet is drawn as "other" rather than dropped, so a new device
+# class shows up on the map the day it binds instead of silently shrinking the count.
+DEVICE_MAP_KINDS = {"android-key": "phone", "apple": "phone", "tpm": "pc", "ek": "pc", "ledger": "wallet", "trezor": "wallet"}
+
+
+def live_device_classes(rows, epoch_now: int, present) -> dict:
+    """{address: class} for every LIVE binding — the same rows and the same liveness rule as device_histogram, so the
+    map shows exactly the devices the donut counts. Pure."""
+    present = set(present or ())
+    out = {}
+    for key, address, epoch, mode in rows:
+        if key.startswith("tpmek:"):
+            continue
+        if _binding_live(key, address, epoch, mode, epoch_now, present):
+            out[address] = key.split(":", 1)[0]
+    return out
+
+
+def device_map(live: dict, ips: dict, geo: dict) -> dict:
+    """The device layer of the network map: live {address: class}, the last IP each address registered from
+    (identity_log.latest_ips) and the relay's IP geolocation -> {"devices": [{lat, lon, kind, n, cc, country}],
+    "device_counts": {kind: n, "unlocated": n}, "device_countries": [{cc, country, count}]}.
+
+    PRIVACY: what leaves is a COUNT per whole-degree cell (~100 km) and per country. No address, no IP and no city
+    is in the output — the identity log stays node-local (ops/identity_log), and a cell holding one phone names a
+    region, not a street. Pure, so tests/test_a_device_map_places_every_live_device_and_names_no_one.py pins it."""
+    cells, counts, by_country = {}, {}, {}
+    for address, cls in sorted(live.items()):
+        kind = DEVICE_MAP_KINDS.get(cls, "other")
+        counts[kind] = counts.get(kind, 0) + 1
+        g = geo.get(ips.get(address) or "") or {}
+        if g.get("lat") is None or g.get("lon") is None:
+            counts["unlocated"] = counts.get("unlocated", 0) + 1
+            continue
+        lat, lon = int(round(float(g["lat"]))), int(round(float(g["lon"])))
+        cell = cells.setdefault((lat, lon, kind), {"lat": lat, "lon": lon, "kind": kind, "n": 0,
+                                                   "cc": g.get("cc"), "country": g.get("country")})
+        cell["n"] += 1
+        key = (g.get("cc") or "??", g.get("country") or "Unknown")
+        by_country[key] = by_country.get(key, 0) + 1
+    return {"devices": [cells[k] for k in sorted(cells)],
+            "device_counts": counts,
+            "device_countries": [{"cc": cc, "country": c, "count": n}
+                                 for (cc, c), n in sorted(by_country.items(), key=lambda kv: (-kv[1], kv[0]))]}
 
 
 def renew_without_statement(memserver, tip: int, logger=None) -> dict:

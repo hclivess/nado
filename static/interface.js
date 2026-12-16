@@ -11502,10 +11502,21 @@ async function renderGeoMap() {
   for (let lon = -150; lon <= 150; lon += 30) { const x = ((lon + 180) / 360 * W).toFixed(1); svg.appendChild(_mk("line", { x1: x, y1: 0, x2: x, y2: H, stroke: _CGRID, "stroke-opacity": 0.6 })); }
   for (let lat = -60; lat <= 60; lat += 30) { const y = ((90 - lat) / 180 * H).toFixed(1); svg.appendChild(_mk("line", { x1: 0, y1: y, x2: W, y2: y, stroke: _CGRID, "stroke-opacity": 0.6 })); }
   const pts = (g && g.points) || [];
-  if (!pts.length) {
+  if (!pts.length && !((g && g.devices) || []).length) {
     const msg = g && g.status === "computing" ? i18("stats.geoComputing", "locating peers… (check back in a minute)") : i18("stats.nodata", "no data yet");
     svg.appendChild(_mk("text", { x: W / 2, y: H / 2, fill: _CMUT, "font-size": 12, "text-anchor": "middle" }, msg));
     return;
+  }
+  // DEVICES, under the nodes: one marker shape per kind so a phone never reads as a node (operator 2026-12-16: "make nodes
+  // look different than phones and phones different from pcs"). The relay sends a COUNT per whole-degree cell
+  // (node_attest.device_map) — no address, no IP — and the marker grows with the count.
+  const devs = (g && g.devices) || [];
+  for (const d of devs) {
+    const k = _DEVKIND[d.kind] ? d.kind : "other";
+    const x = (d.lon + 180) / 360 * W, y = (90 - d.lat) / 180 * H, r = 3 + Math.min(5, Math.sqrt(d.n || 1) * 1.2);
+    const m = _devMarker(k, x, y, r);
+    m.appendChild(_mk("title", {}, `${_devLabel(k)}: ${d.n} · ${d.country || d.cc || "?"}`));
+    svg.appendChild(m);
   }
   const COL = { connected: _CACC, known: _CMUT, unreachable: _CRED };
   // unreachable drawn last (on top) so they're never hidden under a connected dot at the same location
@@ -11529,10 +11540,38 @@ async function renderGeoMap() {
     legend.appendChild(sw(_CACC, i18("stats.geoConnected", "Connected"), sc.connected || 0));
     legend.appendChild(sw(_CMUT, i18("stats.geoKnown", "Known"), sc.known || 0));
     legend.appendChild(sw(_CRED, i18("stats.geoUnreachable", "Unreachable"), sc.unreachable || 0));
+    const dc = (g && g.device_counts) || {};
+    for (const k of Object.keys(_DEVKIND)) {
+      if (!dc[k] && k === "other") continue;
+      const s = document.createElement("span"); s.style.marginRight = "14px"; s.style.whiteSpace = "nowrap";
+      const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      ic.setAttribute("viewBox", "0 0 12 12"); ic.setAttribute("width", "11"); ic.setAttribute("height", "11");
+      ic.style.cssText = "vertical-align:-1px;margin-right:5px";
+      ic.appendChild(_devMarker(k, 6, 6, 4.5));
+      s.appendChild(ic); s.appendChild(document.createTextNode(`${_devLabel(k)}: ${dc[k] || 0}`));
+      legend.appendChild(s);
+    }
   }
-  if (ctry && g.countries && g.countries.length) {
-    ctry.textContent = g.countries.slice(0, 10).map((c) => `${c.country || c.cc || "?"} ${c.count}`).join(" · ");
+  if (ctry) {
+    const line = (label, list) => (list && list.length)
+      ? `${label}: ` + list.slice(0, 10).map((c) => `${c.country || c.cc || "?"} ${c.count}`).join(" · ") : "";
+    ctry.textContent = [line(i18("stats.geoNodesBy", "Nodes"), g.countries),
+                        line(i18("stats.geoDevicesBy", "Devices"), g.device_countries)].filter(Boolean).join("\n");
+    ctry.style.whiteSpace = "pre-line";
   }
+}
+// the device layer's kinds: marker shape + colour, distinct from the round node dots
+const _DEVKIND = { phone: _CGOLD, pc: _CGRN, wallet: _CPUR, other: "#e0e6ee" };
+function _devLabel(k) {
+  return { phone: i18("stats.geoPhones", "Phones"), pc: i18("stats.geoPCs", "PCs"),
+           wallet: i18("stats.geoHwWallets", "Hardware wallets"), other: i18("stats.geoOtherDev", "Other devices") }[k];
+}
+function _devMarker(k, x, y, r) {
+  const a = { fill: _DEVKIND[k] || _DEVKIND.other, "fill-opacity": 0.9, stroke: "#0b1016", "stroke-width": 0.6 };
+  if (k === "phone") return _mk("rect", { x: (x - r * 0.6).toFixed(1), y: (y - r).toFixed(1), width: (r * 1.2).toFixed(1), height: (r * 2).toFixed(1), rx: (r * 0.3).toFixed(1), ...a });
+  if (k === "pc") return _mk("rect", { x: (x - r).toFixed(1), y: (y - r * 0.75).toFixed(1), width: (r * 2).toFixed(1), height: (r * 1.5).toFixed(1), rx: 0.5, ...a });
+  if (k === "wallet") return _mk("polygon", { points: `${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + r).toFixed(1)} ${(x - r).toFixed(1)},${y.toFixed(1)}`, ...a });
+  return _mk("polygon", { points: `${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r).toFixed(1)},${(y + r * 0.8).toFixed(1)} ${(x - r).toFixed(1)},${(y + r * 0.8).toFixed(1)}`, ...a });
 }
 
 // NETWORK NODES: one row per peer (+ this relay) from the cached /status_pool — what each is running

@@ -2333,6 +2333,29 @@ def _geo_peer_status() -> dict:
     return dict(sorted(status.items())[:500])
 
 
+_live_dev_cache = {"height": None, "live": {}}
+
+
+def _live_device_ips() -> tuple[dict, dict]:
+    """(live {address: class}, {address: last register IP}) for the map's device layer. The live set is the Devices
+    donut's own rule (node_attest.live_device_classes), cached per height; the IPs come from this node's identity log,
+    which sees every registration submitted through it — on the relay, every live identity but its own (106 of 107
+    measured 2026-12-16). Addresses whose IP is not routable are left unlocated, never guessed."""
+    from ops import kv_ops
+    from ops.account_ops import get_open_registry
+    from ops.mining_ops import epoch_of
+    from ops.node_attest import live_device_classes
+    from ops import identity_log
+    h = int(memserver.latest_block["block_number"])
+    if _live_dev_cache["height"] != h:
+        epoch = epoch_of(h + 1)
+        _live_dev_cache.update(height=h, live=live_device_classes(kv_ops.devbind_rows(), epoch,
+                                                                  set(get_open_registry(epoch))))
+    live = _live_dev_cache["live"]
+    ips = {a: ip for a, ip in identity_log.latest_ips().items() if a in live and check_ip(ip)}
+    return live, ips
+
+
 def _geo_fetch(ips):
     """Batch-geolocate up to 100 IPs per ip-api.com call (SERVER-side, so the browser never talks to the
     http-only free tier — no mixed content). Returns {ip: {country, cc, lat, lon, city}}; best-effort —
@@ -2371,11 +2394,18 @@ def _geo_compute():
             import json as _json
             import time as _time
             ips = list(_geo_peer_status().keys())
+            peer_ips = list(ips)
+            try:                # the device layer: where each live identity last registered from (capped like peers)
+                ips += sorted(set(_live_device_ips()[1].values()) - set(ips))[:500]
+            except Exception as e:
+                logger.warning(f"geo device ips failed: {e}")
             geo = _geo_fetch(ips) if ips else {}
             old = _geo_state["cache"]
             if not geo and old and old.get("geo"):
                 geo = old["geo"]    # ip-api down: keep the last good locations rather than blanking the map
-            cache = {"ts": int(_time.time()), "geo": geo}
+            # peer_ips: which located IPs are PEERS. The cache also holds the device layer's IPs, and those must never
+            # become a peer point — a point carries its IP (geo_peers below)
+            cache = {"ts": int(_time.time()), "geo": geo, "peer_ips": peer_ips}
             _geo_state["cache"] = cache
             try:
                 tmp = _geo_cache_path() + ".tmp"
@@ -2393,11 +2423,13 @@ def _geo_compute():
 
 
 async def geo_peers(request):
-    """GET /geo_peers: geolocated peers for the interface's stats world map — {status, ts, count,
-    status_counts, points:[{ip,lat,lon,country,cc,city,status}], countries}. Geolocation is TTL-cached
+    """GET /geo_peers: geolocated peers AND live devices for the interface's stats world map — {status, ts, count,
+    status_counts, points:[{ip,lat,lon,country,cc,city,status}], countries, devices:[{lat,lon,kind,n,cc,country}],
+    device_counts, device_countries}. Devices are COUNTS per whole-degree cell (node_attest.device_map). Geolocation is TTL-cached
     server-side + persisted across restarts; each peer's live status (connected|known|unreachable) is
     recomputed fresh per call. The first (cold) call kicks a background lookup and returns 'computing'.
-    Exposes nothing new: /peers and /unreachable already publish these IPs."""
+    The peer points expose nothing new (/peers and /unreachable already publish these IPs); the device layer is
+    counts only, and the identity log behind it is never served."""
     def _work():
         import json as _json
         import time as _time
@@ -2413,14 +2445,22 @@ async def geo_peers(request):
         geo = (cache.get("geo", {}) or {}) if cache else {}
         age = int(_time.time()) - int(cache.get("ts", 0)) if cache else GEO_TTL
         unlocated = [ip for ip, st in status_map.items() if st == "connected" and ip not in geo]
+        try:
+            live, dev_ips = _live_device_ips()
+        except Exception:
+            live, dev_ips = {}, {}
+        # a device that registered since the last lookup earns the same 5-minute refresh an unlocated peer does
+        unlocated += [ip for ip in set(dev_ips.values()) if ip not in geo]
         if cache is None or age >= GEO_TTL or (unlocated and age >= GEO_MIN_REFRESH):
             _geo_compute()      # refresh in the background; serve stale meanwhile if we have it
         if cache is None or (not geo and _geo_state["computing"]):
             return {"status": "computing", "points": [], "countries": []}
         points, by_country = [], {}
         counts = {"connected": 0, "known": 0, "unreachable": 0}
+        peer_ips = set(cache.get("peer_ips") or geo.keys()) | set(status_map)   # a cache from before the device layer is all peers
         for ip, g in geo.items():
-            if g.get("lat") is None or g.get("lon") is None:
+            # a device's IP is located in the same cache but is NEVER a point: points carry their IP (node_attest.device_map)
+            if ip not in peer_ips or g.get("lat") is None or g.get("lon") is None:
                 continue
             st = status_map.get(ip, "known")    # located earlier but no longer in any set -> merely known
             points.append({"ip": ip, "lat": g["lat"], "lon": g["lon"], "country": g.get("country"),
@@ -2430,8 +2470,11 @@ async def geo_peers(request):
             by_country[key] = by_country.get(key, 0) + 1
         countries = [{"cc": cc, "country": c, "count": n}
                      for (cc, c), n in sorted(by_country.items(), key=lambda kv: -kv[1])]
-        return {"status": "ok", "ts": cache.get("ts"), "count": len(points),
-                "status_counts": counts, "points": points, "countries": countries}
+        from ops.node_attest import device_map
+        out = {"status": "ok", "ts": cache.get("ts"), "count": len(points),
+               "status_counts": counts, "points": points, "countries": countries}
+        out.update(device_map(live, dev_ips, geo))     # counts per whole-degree cell only: no address, no IP
+        return out
     return _resp(await asyncio.to_thread(_work))
 
 
