@@ -1742,6 +1742,9 @@ def split_open_block_reward(reward: int):
 #                                    TPM_EK_GUARD_HEIGHT (706800, L1 height = epoch 11780; -> 1: a chip binding moves only from an identity
 #                                    that is no longer live, and an enrolled endorsement key is RSA >= 2048 — "A CHIP
 #                                    STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA")
+#                                    DEVICE_SUPERSEDED_GUARD_HEIGHT (717300, L1 height = epoch 11955; -> 1: a device key an
+#                                    identity replaced backs no other sender while that identity is live — "A REPLACED
+#                                    DEVICE KEY BACKS NO SECOND IDENTITY")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2519,6 +2522,16 @@ ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
 #     sealed with RSA-OAEP, and a non-RSA key read as a modulus is a number anyone may factor.
 # Below the height every verdict is the old one, so history replays.
 TPM_EK_GUARD_HEIGHT = 706800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 11780
+# ---------------------------------------------------------------------------------------------------------------
+# A REPLACED DEVICE KEY BACKS NO SECOND IDENTITY (2026-12-17 audit of the attestation apps). When an identity registers
+# with a new device key (the NADO app taking over its passkey binding: on one phone the two attest under different
+# certificates), the old key's row still names it. Moving that old key to another sender evicts the identity, but only
+# its CURRENT recert — it renews with the key it holds now, so one phone backed two identities. From the height, a key
+# whose identity's own device is now another key never moves while that identity is live (renewed inside its lease, not
+# evicted). Measured at tip 716416: 399 phone rows and 8 Windows Hello rows are such replaced keys, nearly all a phone's
+# rotated certificate, which the phone no longer holds; the cost to an honest owner is waiting for the next rotation.
+# Below the height every verdict is the old one, so history replays.
+DEVICE_SUPERSEDED_GUARD_HEIGHT = 717300 if CHAIN_GENERATION == 29 else 1   # the start of epoch 11955
 
 
 def renew_key_live(height) -> bool:

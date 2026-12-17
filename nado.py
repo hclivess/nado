@@ -1393,6 +1393,16 @@ async def devbind_lookup(request):
                     lat = _kv.recert_latest(row[0])
                     if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
                         movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                if tip + 1 >= _p.DEVICE_SUPERSEDED_GUARD_HEIGHT:
+                    # A REPLACED DEVICE KEY BACKS NO SECOND IDENTITY (protocol.py): a key its identity replaced moves once
+                    # that identity's lease ends — the same reading _validate_register makes. INVARIANT: keep in step.
+                    acc_h = _kv.get_account(row[0]) or {}
+                    dk_h = acc_h.get("devkey")
+                    if isinstance(dk_h, str) and dk_h and dk_h != key:
+                        lat = _kv.recert_latest(row[0])
+                        if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
+                            movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                        out["replaced"] = True
                 out.update({"bound_to": row[0], "bound_epoch": int(row[1]), "mode": row[2],
                             # instant moves (every block from 1; gen 25's DEVICE_REBIND_INSTANT_HEIGHT is deleted):
                             # movable now, the other identity is evicted in the same block — except a chip, above

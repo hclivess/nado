@@ -2439,7 +2439,7 @@ def _validate_register(transaction, block_height):
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
-        TPM_EK_GUARD_HEIGHT
+        TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
     # DEVICE_REBIND_INSTANT_HEIGHT were all 1 from gen 26). `block_height >= 1` below is that value, kept only because
@@ -2502,6 +2502,21 @@ def _validate_register(transaction, block_height):
                 assert not _live, \
                     "register: this chip backs another identity that is still live — it can move once that identity " \
                     "stops renewing and its lease ends (at most 7 days)"
+            if block_height >= DEVICE_SUPERSEDED_GUARD_HEIGHT and _cur and _cur[0] != transaction["sender"]:
+                # A REPLACED DEVICE KEY BACKS NO SECOND IDENTITY (protocol.py). The row still names an identity whose own
+                # device is now ANOTHER key (the NADO app took over a passkey binding — both keys stay on one phone).
+                # Moving it evicts that identity, but the eviction never bites: it renews with the key it holds now, so
+                # one phone would back two. INVARIANT: a key an identity replaced never backs another sender while that
+                # identity is live (renewed inside its lease, not evicted); /devbind_lookup reads the same.
+                _h = str(_cur[0])
+                _dk_h = (get_account(_h, create_on_error=False) or {}).get("devkey")
+                if isinstance(_dk_h, str) and _dk_h and _dk_h != dkey:
+                    _lat = kv_ops.recert_latest(_h)
+                    _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
+                        and _lat > kv_ops.devevict_voided(_h, epoch_now)
+                    assert not _live, \
+                        "register: this device key was replaced by another one for a live identity — it backs no " \
+                        "second identity while that one renews (a phone's key renews itself within about two weeks)"
             if dkey.startswith("tpm:") and block_height >= TPM_HELLO_SIGNUP_CLOSED_HEIGHT:
                 # WINDOWS HELLO IS RETIRED (protocol.py): the AIK is per Windows ACCOUNT, so one PC held an identity per
                 # account. A Hello statement may only keep an identity that is already one — the same AIK, or a
