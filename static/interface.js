@@ -4763,6 +4763,7 @@ function refreshLeasePanel(acc, ms) {
     state.leaseFrac = null; state.leaseLine = ""; state.leaseAria = "";
     if ($("colLease")) $("colLease").textContent = "";
     show("leaseWrap", false);
+    renderAppUnder();
     btn.style.display = "none"; btn.disabled = true;   // Renew lives beside Start now, outside the panel
     return;
   }
@@ -4848,6 +4849,7 @@ function refreshLeasePanel(acc, ms) {
   btn.style.display = enabled ? "" : "none";     // a disabled full-width accent button is noise; the note says when
   renderTrayApps(acc);
   show("leaseWrap", true);
+  renderAppUnder();
 }
 // THE RENEWER APPS (#228 — the operator: "Android app and windows app, linux app for automatic renewals"; doc/renewal.md).
 // A renewer keeps this identity present by itself with a renew-only key of ITS OWN that this wallet allows once
@@ -4890,6 +4892,7 @@ document.addEventListener("click", (e) => {
   if (navigator.clipboard) navigator.clipboard.writeText(state.wallet.address).catch(() => {});
   try { localStorage.setItem(LS_APP_DL, state.wallet.address); } catch (e) {}
   const box = $("trayApps"); if (box) trayAgain(box);    // downloaded: the offer shrinks to one line, never vanishes
+  renderAppUnder();
 });
 function trayPlatform() {
   const ua = navigator.userAgent || "";
@@ -4922,8 +4925,16 @@ function trayAgain(box) {
   box.hidden = false;
   box.innerHTML = '<div class="dl-text">' + escapeHtml(i18("tray.again", "Not on this device yet? Get the app again:")) + "</div>" + appBadges();
 }
-// the app's links in Settings, on every device whatever the lease (see the comment at #settingsApp in interface.html)
-function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appBadges(); }
+// the app's links under the Collecting button, on every device whatever the lease (see #appUnder in interface.html)
+function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appBadges(); renderAppUnder(); }
+// NEVER TWICE, NEVER NONE: #appUnder is hidden exactly while the lease notes are showing and #trayApps holds badges of
+// its own. INVARIANT: every path that changes #trayApps or #leaseWrap ends in renderAppUnder().
+function renderAppUnder() {
+  const u = $("appUnder"), w = $("leaseWrap"), t = $("trayApps");
+  if (!u) return;
+  const trayShows = !!(w && !w.classList.contains("hidden") && t && !t.hidden && t.querySelector("a[data-tray]"));
+  u.classList.toggle("hidden", trayShows);
+}
 try { renderSettingsApp(); } catch (e) {}
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
 async function renewLeaseManually() {

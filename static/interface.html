@@ -365,6 +365,16 @@
       <button id="btnMine" class="big primary" data-i18n="btn.startMining">Start collecting</button>
       <button id="btnRenewLease" class="accent" data-i18n="lease.renew" style="display:none;flex:0 0 auto;padding:0 18px" disabled>Renew</button>
     </div>
+    <!-- THE APP, ALWAYS REACHABLE, UNDER THE BUTTON IT KEEPS GOING (operator 2026-12-14: "i can see it on windows but not
+         on android" — the lease notes offer it only while this wallet holds a live lease; operator 2026-12-17: "move those
+         buttons from settings to under Collecting on the landing page"). Every device, this device's build first. It steps
+         aside only while #trayApps below shows its own badges, so they are never listed twice (renderAppUnder).
+         Filled by renderSettingsApp(). -->
+    <div id="appUnder" class="lease-notes">
+      <b data-i18n="settings.sectApp">The NADO app</b>
+      <div class="dl-text" data-i18n="settings.appSub">Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.</div>
+      <div class="dl-text" id="settingsApp" style="margin-top:6px"></div>
+    </div>
     <!-- PRESENCE LEASE, RIGHT UNDER THE BUTTON IT KEEPS ALIVE (operator 2026-12-09: "all of this should be a part of the
          'collecting...' button - no separate progress bar ... all the remaining info should be close to one another, idk
          why it has a separate section"). The lease itself is the button's fluid (fluidTick) and, while collecting, its
@@ -1549,12 +1559,6 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <label for="appAdsOn" style="margin:0;flex:1;cursor:pointer"><b data-i18n="settings.appAds">App ads</b>
           <span class="small faint" style="display:block" id="appAdsSub"></span></label>
       </div>
-      <!-- THE APP, ALWAYS REACHABLE (operator 2026-12-14: "i can see it on windows but not on android"): the lease notes
-           offer it only while this wallet holds a live lease, so a phone without one had no path to the app at all.
-           Settings lists it on every device, this device's build first. Filled by renderSettingsApp(). -->
-      <div class="settings-sect" data-i18n="settings.sectApp">The NADO app</div>
-      <span class="small faint" style="display:block" data-i18n="settings.appSub">Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.</span>
-      <div class="dl-text" id="settingsApp" style="margin-top:6px"></div>
     </div>
     <div class="settings-sect" data-i18n="settings.sectSign">Signing & dApps</div>
     <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">

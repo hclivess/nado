@@ -308,8 +308,12 @@ try {
     const t = await evl(`(() => { const b = document.getElementById("trayApps");
       return { txt: b.textContent, hrefs: [...b.querySelectorAll("a")].map((a) => a.getAttribute("href")), inWrap: !!b.closest("#leaseWrap") }; })()`);
     assert(t.inWrap && /Renew by itself/.test(t.txt) && /can renew and nothing else — never yours/.test(t.txt), "trayApps: " + JSON.stringify(t));
-    for (const f of ["nado-lease.apk", "nado-tray.exe", "nado-tray-linux", "nado-renew-linux", "nado-apps.sha256"])
-      assert(t.hrefs.includes("https://get.nadochain.com/static/" + f), "no link to " + f + ": " + JSON.stringify(t.hrefs));
+    // each download carries ?build=<sha256 prefix> (appHref); the checksum file is linked bare
+    for (const f of ["nado-lease.apk", "nado-tray.exe", "nado-tray-linux", "nado-apps.sha256"])
+      assert(t.hrefs.some((h) => h.split("?")[0] === "https://get.nadochain.com/static/" + f), "no link to " + f + ": " + JSON.stringify(t.hrefs));
+    // under the Collecting button the same badges step aside while these show — never listed twice (renderAppUnder)
+    const u = await evl(`(() => { const u = document.getElementById("appUnder"); return { hidden: u.classList.contains("hidden"), links: u.querySelectorAll("a[data-tray]").length }; })()`);
+    assert(u.hidden && u.links === 3, "appUnder while the lease notes show the apps: " + JSON.stringify(u));
   });
   // A RENEWER'S ONE-TIME ALLOW (#228, doc/renewal.md): the tray opens the wallet with #renew=<account>.<its key>.<its proof>
   // the Wallet tab shows the Allow card to nobody who did not arrive with an offer — the tab switch un-hid every card of
@@ -346,7 +350,7 @@ app = generate_keydict(); print(app["public_key"]); print(renew_pop(${JSON.strin
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
     r = (await until(async () => { const x = await look().catch(() => null); return x && x.allow ? x : null; }, 30000)) || r;
     const dbg = await evl(`fetch("/protocol.js").then((x) => x.text()).then((t) => (t.match(/RENEW_KEY_HEIGHT[^,;\\n]*/) || [""])[0])`);
-    assert(r && r.allow && r.note === "", "after the gate Allow is ready: " + JSON.stringify(r) + " served: " + dbg);
+    assert(r && r.allow && /^Pairing code [0-9A-F]{4}-[0-9A-F]{4} /.test(r.note), "after the gate Allow is ready, with its pairing code: " + JSON.stringify(r) + " served: " + dbg);
     await send("Page.navigate", { url: "about:blank" }); await sleep(300);   // a FULL load each time: a fragment-only change is a same-page navigation
     await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop.slice(0, 10) + (pop[10] === "0" ? "1" : "0") + pop.slice(11)  /* in the challenge hash c~ (the first 32 bytes), which verify recomputes exactly — a nibble in z can round away, and the tail is padding */ });
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
@@ -443,6 +447,16 @@ app = generate_keydict(); print(app["public_key"]); print(renew_pop(${JSON.strin
       p, red: document.querySelectorAll("#walPresent .badge.no, #walBadge.no").length, tiles: document.getElementById("mineTiles").classList.contains("hidden"),
       reg: document.getElementById("walRegLine").classList.contains("hidden"), ghost: !!document.querySelector("#coinPile .pile-ghost") } : null; })()`));
     assert(r && r.red === 0 && r.tiles && r.reg && r.ghost, "new wallet: " + JSON.stringify(r));
+  });
+  // THE APP UNDER THE BUTTON (operator 2026-12-17: "move those buttons from settings to under Collecting"): with no lease the
+  // lease notes are hidden, so the badges show right under the button — every system, nothing in Settings
+  await scenario("with no lease the app's badges sit right under the Collecting button, and Settings no longer lists them", async () => {
+    const r = await until(() => evl(`(() => { const u = document.getElementById("appUnder"), b = document.getElementById("btnMine");
+      const n = u.querySelectorAll("a[data-tray]").length; if (!n) return null;
+      const ub = u.getBoundingClientRect(), bb = b.getBoundingClientRect();
+      return { n, shown: !u.classList.contains("hidden") && ub.height > 0, below: ub.top >= bb.bottom - 1 && ub.top - bb.bottom < 120,
+               inSettings: !!document.querySelector("#settingsCard #settingsApp") }; })()`));
+    assert(r && r.n === 3 && r.shown && r.below && !r.inSettings, "appUnder: " + JSON.stringify(r));
   });
 } catch (e) {
   fails++; console.log("FAIL  harness: " + (e.message || e));

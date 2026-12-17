@@ -63,13 +63,20 @@ check('function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?build=" + AP
       and "'\" href=\"' + appHref(f) + '\" data-tray=\"' + k" in js and "TRAY_BASE + (isWin" not in js,
       "every app download link names its build, so a browser cache can never hand back the previous one")
 # the app is reachable without a lease (2026-12-14, "i can see it on windows but not on android"): the lease notes show only
-# while a lease is live, so Settings lists the app on every device, whatever the lease
+# while a lease is live, so the app is listed on every device, whatever the lease — under the Collecting button (operator
+# 2026-12-17: "move those buttons from settings to under Collecting on the landing page"), no longer in Settings
 ih = read("static", "interface.html")
-sa = ih[ih.index('id="settingsCard"'):]
-check('id="settingsApp"' in sa[:sa.index('data-i18n="settings.sectSign"')] and 'data-i18n="settings.sectApp"' in sa
-      and "function renderSettingsApp() { const b = $(\"settingsApp\"); if (b) b.innerHTML = appBadges(); }" in js
+under = ih[ih.index('id="btnMine"'):ih.index('id="leaseWrap"')]
+check('<div id="appUnder" class="lease-notes">' in under and 'id="settingsApp"' in under and 'data-i18n="settings.sectApp"' in under
+      and "function renderSettingsApp() { const b = $(\"settingsApp\"); if (b) b.innerHTML = appBadges(); renderAppUnder(); }" in js
       and "try { renderSettingsApp(); } catch (e) {}" in js,
-      "Settings lists the app's downloads on every device, with no lease needed")
+      "the app's downloads sit under the Collecting button on every device, with no lease needed")
+sa = ih[ih.index('id="settingsCard"'):]
+check('id="settingsApp"' not in sa and 'data-i18n="settings.sectApp"' not in sa, "...and Settings no longer lists them")
+ua = js[js.index("function renderAppUnder()"):]; ua = ua[:ua.index("\n}\n")]
+check('u.classList.toggle("hidden", trayShows)' in ua and '!w.classList.contains("hidden")' in ua and 'querySelector("a[data-tray]")' in ua,
+      "it steps aside only while the lease notes show #trayApps with badges of their own — never twice, never none")
+check(js.count("renderAppUnder();") >= 4, "every path that changes #trayApps or #leaseWrap re-decides it")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,
       "one app: no page offers the separate TPM helper any more — the app proves the chip")
 nd = read("nado.py"); de = nd[nd.index("async def download_enrol("):]; de = de[:de.index("\n\n\n")]
