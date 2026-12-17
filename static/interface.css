@@ -655,6 +655,10 @@ input[type="checkbox"].switch:disabled { opacity: .5; cursor: not-allowed; }
 .mine-chart .val { fill: var(--txt-dim); font-size: 10.5px; font-family: var(--mono); }
 .mine-chart .bar { transition: opacity .15s ease; }
 .mine-chart g.col:hover .bar { opacity: .82; }
+/* the savings bars grow up from the axis when the tab opens, one after another (transform only: the compositor runs it) */
+.save-chart .bar.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: barGrow .7s cubic-bezier(.3, 1.35, .55, 1) backwards; }
+@keyframes barGrow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .save-chart .bar.grow { animation: none; } }
 .mine-chart .empty { fill: var(--txt-faint); font-size: 12px; font-family: var(--sans); }
 .mine-note { margin-top: 8px; font-size: 11.5px; color: var(--txt-faint); }
 .mine-note.warn { color: #f0d488; }

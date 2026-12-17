@@ -1009,9 +1009,15 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <label style="margin:0" data-i18n="stake.apyLabel">Savings APY
           <span class="hint" data-i18n-title="tip.apy" title="Estimated from the reward of recent blocks: the savings lane mints 70 % of blocks and a savings block pays its producer 50 % of the reward (40 % feeds the presence dividend, 10 % the treasury), shared across all bonded stake. Your weight is your stake. An estimate, not a promise.">ⓘ</span>
         </label>
-        <button id="btnApy" class="ghost" style="width:auto;padding:6px 12px" data-i18n="stake.apyBtn">Estimate</button>
       </div>
-      <div id="apyResult" class="small mt faint" data-i18n="stake.apyHint">Tap Estimate to compute the current bonded-stake APY from recent blocks.</div>
+      <!-- computed on its own when Savings opens (the operator, 2026-12-17: an "Estimate" button "looks cheap") -->
+      <div id="apyResult" class="small mt faint" data-i18n="apy.calc">estimating from recent blocks…</div>
+    </div>
+    <!-- YOUR SAVINGS PER DAY, the Collecting card's chart for the savings lane (/mining_history's "bonded" per day) -->
+    <div id="saveChartBox" class="mt hidden">
+      <div class="label" data-i18n="stake.chartT">Your savings, per day</div>
+      <div id="saveChart" class="mine-chart save-chart"></div>
+      <div id="saveChartNote" class="small faint hidden" data-i18n="stake.chartNone">Bonded coins earn from the savings lane; each day they earn shows here.</div>
     </div>
 
     <div class="warnbox mt" data-i18n-html="stake.warn">Unbonded stake stays locked for <b id="stkDelay">1440</b> blocks (BOND_UNLOCK_DELAY) after an unbond request before it is spendable again.</div>

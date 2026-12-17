@@ -3004,10 +3004,14 @@ let FIDELITY_MIN_GAP_EPOCHS = P.FIDELITY_MIN_GAP_EPOCHS;   // a recert earns +1 
 // Reward split per lane (protocol.py, basis points) — shown on the Selection lanes card: TREASURY_BPS (every block's
 // treasury cut), OPEN_TIP_BPS (open-lane producer's tip; the rest minus treasury is the presence pot) and
 // BONDED_DIVIDEND_BPS (savings-lane slice into the presence pot) are imported from /protocol.js above.
+// AUTOMATIC, NO BUTTON (the operator, 2026-12-17: an "Estimate" button "looks cheap"): Savings computes it on opening,
+// at most once a minute (30 block reads each time), and the figure counts up into place.
+let _apyAt = 0;
 async function estimateSavingsApy() {
   const box = $("apyResult");
-  if (!box) return;
-  box.textContent = i18("apy.calc", "estimating from recent blocks…");
+  if (!box || Date.now() - _apyAt < 60000) return;
+  _apyAt = Date.now();
+  if (!box.querySelector(".apy-num")) box.textContent = i18("apy.calc", "estimating from recent blocks…");
   try {
     const addr = state.wallet && state.wallet.address;
     // rpcJSON returns a {ok,status,data} envelope — unwrap .data (reading fields off the envelope zeroed
@@ -3044,7 +3048,7 @@ async function estimateSavingsApy() {
       const perShareYearRaw = (avgReward * bondedBlocksYear * producerFrac) / effTotal;   // raw/yr per bonded share
       const apy = (perShareYearRaw / Number(B_MIN_RAW)) * 100;
       const shown = apy >= 1000 ? Math.round(apy).toLocaleString() : apy.toFixed(1);
-      head = `<b class="ok">${shown}% ${i18("apy.savings", "APY on bonded stake")}</b>`
+      head = `<b class="ok"><span class="apy-num" data-to="${apy}">${shown}</span>% ${i18("apy.savings", "APY on bonded stake")}</b>`
         + (apy >= 500 ? ` <span class="faint">${i18("apy.earlyNote", "(very high while little is bonded — it falls as more coins stake)")}</span>` : "");
     } else {
       head = `<span class="faint">${i18("apy.noBond", "No bonded stake yet — APY is undefined until the savings lane has stake.")}</span>`;
@@ -3056,9 +3060,19 @@ async function estimateSavingsApy() {
     box.innerHTML = head
       + `<span class="faint"> · ${i18("apy.from", "from the last {n} blocks", { n: rewards.length })}</span>`
       + `<div class="faint mt">${i18("apy.divNote", "+ presence dividend ≈ {a} NADO/yr per present open-lane collector (a capital-free bonus if you also collect from the open lane).", { a: divNado })}</div>`;
+    _countUp(box.querySelector(".apy-num"));
   } catch (e) {
+    _apyAt = 0;
     box.innerHTML = `<span class="warn">${i18("apy.err", "Couldn't estimate APY:")} ${escapeHtml(e.message)}</span>`;
   }
+}
+
+/** the APY figure rises from 0 to its value (~0.9 s, ease-out); still under prefers-reduced-motion */
+function _countUp(el) {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const to = Number(el.dataset.to), fmt = (v) => (to >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(1)), t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 /* EARNING PER DAY — ONE figure for everything the identity earns, on the Collecting card (#minePerDay): collecting
@@ -6028,11 +6042,64 @@ function drawMiningChart(d) {
   }
 }
 
+/* YOUR SAVINGS PER DAY (the Savings tab; the operator, 2026-12-17: "there should be a [c]hart here too"): the
+ * Collecting chart's geometry over /mining_history's "bonded" series alone — what the savings lane paid this wallet each
+ * UTC day. The bars grow in when the tab opens. Shown to a wallet that has bonded coins or earned from savings in the
+ * window; a pure holder is not shown an empty chart. */
+let _saveAt = 0;
+function drawSavingsChart(d, grow) {
+  const host = $("saveChart");
+  if (!host || !d || !Array.isArray(d.series)) return;
+  const rows = d.series.map((r) => ({ date: r.date, v: Number(r.bonded || 0) }));
+  const W = Math.max(300, Math.min(920, Math.round(host.clientWidth || 700))), narrow = W < 460;
+  const H = narrow ? 140 : 160, padL = narrow ? 30 : 40, padR = 10, padT = 14, padB = narrow ? 26 : 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const max = Math.max(...rows.map((r) => r.v), 1), pow = Math.pow(10, Math.floor(Math.log10(max)));
+  const top = Math.ceil(max / pow * 2) / 2 * pow, step = plotW / rows.length, bw = Math.min(46, step * 0.56);
+  const yOf = (v) => padT + plotH - (v / top) * plotH;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(i18("stake.chartAria", "Savings earned per day over the past week"))}">`;
+  for (let g = 0; g <= 2; g++) {
+    const v = (top / 2) * g, y = yOf(v);
+    svg += `<line class="grid" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"` + (g ? ` stroke-dasharray="3 4"` : ``) + ` />`
+         + `<text class="axis" x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${_mineShort(v)}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const cx = padL + i * step + step / 2, x = cx - bw / 2, today = i === rows.length - 1;
+    const label = narrow ? String(Number((r.date || "").slice(8)) || "") : (r.date || "").slice(5).replace("-", "/");
+    svg += `<g class="col"><title>${escapeHtml(r.date + "\n" + rawToNado(r.v) + " NADO")}</title>`;
+    if (r.v > 0) {
+      const h = Math.max(3, (r.v / top) * plotH);
+      svg += `<path class="bar${grow ? " grow" : ""}" style="animation-delay:${i * 70}ms" d="${_barPath(x, padT + plotH - h, bw, h, 4)}" fill="var(--bonded)"/>`
+           + `<text class="val" x="${cx}" y="${(padT + plotH - h - 5).toFixed(1)}" text-anchor="middle">${_mineShort(r.v)}</text>`;
+    } else {
+      svg += `<line class="grid" x1="${x}" y1="${padT + plotH}" x2="${x + bw}" y2="${padT + plotH}" stroke-width="2"/>`;
+    }
+    svg += `<text class="axis${today ? " today" : ""}" x="${cx}" y="${H - 10}" text-anchor="middle">${today ? i18("mine.today", "today") : escapeHtml(label)}</text></g>`;
+  });
+  host.innerHTML = svg + `</svg>`;
+  $("saveChartNote").classList.toggle("hidden", rows.some((r) => r.v > 0));
+}
+async function refreshSavingsChart() {
+  const addr = state.wallet && state.wallet.address, box = $("saveChartBox");
+  if (!addr || !box) return;
+  if (!_mineData || Date.now() - _mineAt > 60000) {
+    try {
+      const r = await rpcJSON("/mining_history?address=" + encodeURIComponent(addr) + "&days=" + MINE_DAYS, { retry: false });
+      if (r.ok && r.data && Array.isArray(r.data.series)) { _mineData = r.data; _mineAt = Date.now(); }
+    } catch (e) { /* relay blip: keep the last drawing */ }
+  }
+  let bonded = 0n;
+  try { bonded = BigInt(((await rpcJSON("/get_account?address=" + encodeURIComponent(addr))).data || {}).bonded || 0); } catch (e) {}
+  const show = !!_mineData && (bonded > 0n || Number(_mineData.bonded || 0) > 0);
+  box.classList.toggle("hidden", !show);
+  if (show) { drawSavingsChart(_mineData, Date.now() - _saveAt > 60000); _saveAt = Date.now(); }
+}
+
 // geometry is derived from the container width, so a rotate/resize has to redraw (debounced)
 let _mineRz = null;
 window.addEventListener("resize", () => {
   clearTimeout(_mineRz);
-  _mineRz = setTimeout(() => { if (_mineData) drawMiningChart(_mineData); }, 150);
+  _mineRz = setTimeout(() => { if (_mineData) { drawMiningChart(_mineData); if (!$("saveChartBox").classList.contains("hidden")) drawSavingsChart(_mineData, false); } }, 150);
 });
 
 /** the mining card is visible only when it has something to show AND the wallet tab is the active one */
@@ -12523,7 +12590,7 @@ function showTab(name) {
   else if (name === "settlement") renderSettlement().catch(() => {});
   else if (name === "rollup") renderRollup().catch(() => {});
   else if (name === "send") { updateFeeInfo().catch(() => {}); validateSendTo().catch(() => {}); addrBookRender(); }
-  else if (name === "stake") { updateFeeInfo().catch(() => {}); refreshDashboard().catch(() => {}); }
+  else if (name === "stake") { updateFeeInfo().catch(() => {}); refreshDashboard().catch(() => {}); estimateSavingsApy().catch(() => {}); refreshSavingsChart().catch(() => {}); }
   else if (name === "quorum") renderQuorum().catch(() => {});
   else if (name === "multisig") renderMsig().catch(() => {});
   else if (name === "messages") msgOpen().catch(() => {});
@@ -15866,7 +15933,6 @@ function wireEvents() {
   $("sendTo").oninput = validateSendTo;
   $("btnBond").onclick = () => doBond("bond");
   $("btnUnbond").onclick = () => doBond("unbond");
-  if ($("btnApy")) $("btnApy").onclick = () => estimateSavingsApy();
   if ($("autoBondPct")) {
     const apply = () => { const p = setAutoBondPct($("autoBondPct").value); $("autoBondPct").value = String(p); };
     $("autoBondPct").onchange = apply;
