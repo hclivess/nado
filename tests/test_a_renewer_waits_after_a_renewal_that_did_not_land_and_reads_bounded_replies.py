@@ -37,7 +37,8 @@ check("desktop: every reply is parsed through the bounded reader",
       ".into_json()" not in rs and rs.count("json_of(") >= 3 and "pub const REPLY_MAX: u64 = 1 << 20;" in rs
       and "r.take(REPLY_MAX + 1)" in rs)
 check("desktop: a node's reason is one line of at most 160 characters wherever it is kept",
-      "filter(|c| !c.is_control()).take(160)" in rs and rs.count("reason_of(") >= 4)
+      # the filter also drops direction marks (fde9633e): a reason cannot turn the line it is shown in around
+      "filter(|c| !c.is_control() && !bidi(c)).take(160)" in rs and rs.count("reason_of(") >= 4)
 
 LEASE = "apps/nado-android/src/com/nadochain/lease/"
 auto, relays = src(LEASE + "Auto.java"), src(LEASE + "Relays.java")

@@ -43,9 +43,13 @@ check("key: the seed is written sealed, and the plain copy removed in the same e
       'putString("renew_key_sealed", w).remove("renew_key")' in k)
 check("key: the plain copy goes only after the sealed one reads back equal",
       k.index("Vault.seal(k.stored())") < k.index("k.stored().equals(Vault.open(w))") < k.index('putString("renew_key_sealed", w)'))
+# a busy keystore throws runtime errors too (ProviderException just after unlock): only Gone, or an opened seed that
+# does not parse, is loss (a590910a); every other failure of open() keeps the allowed key
 check("key: a busy keystore answers null, a seed gone for good is replaced",
       'catch (Exception e) { android.util.Log.w("nado", "keystore busy: " + e); return null; }' in k
-      and "catch (Vault.Gone | RuntimeException e)" in k)
+      and "catch (Vault.Gone e) { open = null;" in k
+      and "catch (Vault.Gone | RuntimeException e)" not in k
+      and k.index("catch (Vault.Gone e)") < k.index('"keystore busy: "') < k.index("return Sig.parse(open)"))
 check("key: plain storage only where the keystore cannot seal",
       len(re.findall(r'putString\("renew_key",', k)) == 1 and k.index('putString("renew_key",') > k.index("} catch (Exception e) {"))
 check("nowhere else writes the seed", len(re.findall(r'putString\("renew_key', auto + ui)) == 2)
