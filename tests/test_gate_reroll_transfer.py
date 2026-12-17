@@ -30,6 +30,7 @@ REROLL = {
     "EXEC_CARRY_ROOT_HEIGHT": 1,               # gen 29: the dividend carry is committed in the exec root (G8 prerequisite)
     "EXEC_ASSET_ID_ROOT_HEIGHT": 1,            # gen 29 (115000): every asset's id is committed in the exec root (G8 prerequisite)
     "STWO_SETTLE_HEIGHT": 1,                   # gen 29 DORMANT (1 << 62): a settle carries a Stwo proof of its span (G8)
+    "STWO_FOLD_HEIGHT": 1,                     # gen 29 DORMANT (1 << 62): a settle's Stwo proof may be folded (#247)
     "SETTLE_FIELDS_HEIGHT": 1,                 # gen 29 (86400): a settle's retired proof fields are refused by key
     "STWO_JS_GRIND_HEIGHT": 1,                 # gen 29 DORMANT (1 << 62): a Stwo spend grinds before LogUp and composition
     "SIG_SCHEME_KEYS_HEIGHT": 1,               # gen 29 (123000): multisig members and auth keys sign with any offered scheme
@@ -172,7 +173,9 @@ def main():
     #     may never fire before the carry gate, or every Stwo settle between them is refused (live AND at a reroll)
     for g in (P.CHAIN_GENERATION, P.CHAIN_GENERATION + 1):
         _v = {n: eval(re.search(r"^" + n + r" = ([^#\n]+)", src, re.M).group(1).strip(), {"CHAIN_GENERATION": g})  # noqa: S307
-              for n in ("STWO_SETTLE_HEIGHT", "EXEC_CARRY_ROOT_HEIGHT", "EXEC_ASSET_ID_ROOT_HEIGHT")}
+              for n in ("STWO_SETTLE_HEIGHT", "STWO_FOLD_HEIGHT", "EXEC_CARRY_ROOT_HEIGHT", "EXEC_ASSET_ID_ROOT_HEIGHT")}
+        # a folded settlement proves what an unfolded one does: it may never be accepted before the unfolded one is
+        check(f"generation {g}: STWO_FOLD_HEIGHT >= STWO_SETTLE_HEIGHT", _v["STWO_FOLD_HEIGHT"] >= _v["STWO_SETTLE_HEIGHT"] >= 1, _v)
         check(f"generation {g}: STWO_SETTLE_HEIGHT >= EXEC_CARRY_ROOT_HEIGHT",
               _v["STWO_SETTLE_HEIGHT"] >= _v["EXEC_CARRY_ROOT_HEIGHT"] >= 1, _v)
         # ...and the asset ids: below EXEC_ASSET_ID_ROOT_HEIGHT a span that asks for a missing asset is unprovable, so a

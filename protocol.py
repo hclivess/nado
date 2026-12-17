@@ -1705,6 +1705,8 @@ def split_open_block_reward(reward: int):
 #                                    the exec root as a T_ASSET_ID record, so a settlement proof shows an asset absent)
 #                                    STWO_SETTLE_HEIGHT ((1 << 62) = DORMANT; -> 1: a settle may carry a Stwo settlement
 #                                    proof of its span, which L1 verifies and marks proven — G8)
+#                                    STWO_FOLD_HEIGHT ((1 << 62) = DORMANT, >= STWO_SETTLE_HEIGHT; -> 1: a settle's Stwo
+#                                    proof may be folded, L1 comparing its statement digest — #247)
 #                                    STWO_JS_GRIND_HEIGHT ((1 << 62) = DORMANT; -> 1: a Stwo spend proves at NODE_CFG_128G,
 #                                    which grinds before its LogUp elements and composition coefficient too)
 #                                    SIG_SCHEME_KEYS_HEIGHT (123000, L1 height; -> 1: a multisig member and an auth key may
@@ -2378,6 +2380,17 @@ EXEC_ASSET_ID_ROOT_HEIGHT = 115000 if CHAIN_GENERATION == 29 else 1   # exec cur
 # every span `proven` with `chain_eq` true), at the fleet's adoption block (CLAUDE.md rule 3), once every node reports
 # native/stwo_settle built. Live from block 1 at the next reroll.
 STWO_SETTLE_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1
+
+# A FOLDED STWO SETTLEMENT (#247 step 1, 2026-12-17). From this L1 height the `stwo` of a settle may be a FOLDED proof: one
+# outer Stwo proof that a settlement's VM proof verifies (its Blake2s transcript, Merkle openings, DEEP quotients and
+# FRI folds re-run inside one AIR), so L1 checks a constant-size proof instead of the inner one. The outer proof states
+# exactly one thing, its statement digest (native/stwo_settle blake/record.statement_digest: the inner entry digest and
+# the inner shape), and L1 accepts it only when that digest equals the one it derives from its own blocks and chain
+# inputs. Below the gate a folded proof is refused as an unknown format, so every pre-gate verdict is unchanged.
+# DORMANT on generation 29 and never before STWO_SETTLE_HEIGHT: a fold settles nothing that L1 does not yet accept
+# unfolded. INVARIANT: STWO_FOLD_HEIGHT >= STWO_SETTLE_HEIGHT (tests/test_gate_reroll_transfer.py). Live from block 1
+# at the next reroll.
+STWO_FOLD_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1
 
 # A STWO SPEND GRINDS BEFORE EVERY CHALLENGE IT CAN RE-ROLL (2026-11-02). NODE_CFG_128 grinds before the FRI queries and
 # the OODS point only. The LogUp elements (drawn right after the trace commitment) and the composition coefficient (right
