@@ -2247,6 +2247,18 @@ async def device_stats(request):
     return _resp(await asyncio.to_thread(_work))
 
 
+async def refused_ek(request):
+    """GET /refused_ek: the endorsement chains this node's tpm_enrol pre-flight refused — verdict, the leaf's issuer and
+    vendor URLs, and the vendor CA certificates the chain carried. The LEAF is never served (ops/refused_ek.py: it
+    names one machine for life). This is how a missing vendor root seen by any node is found from anywhere (#223)."""
+    if _rate_limited(request, 6):
+        return _RL()
+    from ops import refused_ek as _r
+    from ops.data_ops import get_home as _home
+    rows = await asyncio.to_thread(_r.summary, os.path.join(_home(), "refused_ek"))
+    return _resp({"count": len(rows), "refused": rows})
+
+
 async def get_wealth_stats(request):
     """GET /wealth_stats: log-normal fit of the wealth distribution — {count, richest, log_mean,
     log_std, block_number} over non-zero accounts (balance+bonded). The client converts its own
@@ -3815,6 +3827,7 @@ async def make_app(port):
         web.get("/get_recommended_fee", get_recommended_fee),
         web.get("/wealth_stats", get_wealth_stats),
         web.get("/device_stats", device_stats),
+        web.get("/refused_ek", refused_ek),
         web.get("/treasury_status", get_treasury_status),
         web.get("/posw_difficulty", get_posw_difficulty),
         web.get("/get_rich_list", get_rich_list),

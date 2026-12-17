@@ -42,6 +42,7 @@ REROLL = {
     "SLH_EVERYWHERE_HEIGHT": 1,                # gen 29 (610740): SLH-DSA-128f invite keys, a scheme-sized byte cap
     "TRANSFER_HOLD_HEIGHT": 1,                 # gen 29 (613080): a protected account's payments wait, cancellable
     "DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT": 1,     # gen 29 (640080): Infineon OPTIGA RSA Root CA 2 + ST's STSAFE RSA Root CA 02
+    "DEVICE_ATTEST_EK_ROOTS_V4_HEIGHT": 1,     # gen 29 (725400): Nuvoton 2210 + ST's EK root key + Infineon RSA Root CA 3
     "RENEW_KEY_HEIGHT": 1,                     # gen 29: an auth config's renew-only key renews the bound device (#228)
     "TPM_HELLO_SIGNUP_CLOSED_HEIGHT": 1,       # gen 29 (701700): a Windows Hello statement renews, never binds a new identity
     "TPM_HELLO_RETIRED_HEIGHT": 1,             # gen 29 DORMANT (1 << 62): the next chain accepts no Windows Hello at all

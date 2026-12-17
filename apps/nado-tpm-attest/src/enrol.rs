@@ -33,14 +33,13 @@ pub const BUILD: &str = env!("NADO_BUILD");
 /// The numeric address stays as the fallback: it needs no DNS, which is the other thing that breaks.
 /// A seed that stops answering is DROPPED here, not left in: these are the ONLY relays the run relay and the registration
 /// check may come from (pick_relay, present_on_chain), so a dead entry is a seed that can never vouch, and every
-/// unreachable one narrows the set a person's enrolment depends on (208.87.242.141 refused connections, removed
-/// 2026-12-17, on the operator's word). Check every entry's /status when a release is cut.
-pub const DEFAULT_RELAYS: [&str; 5] = [
+/// unreachable one narrows the set a person's enrolment depends on (208.87.242.141 refused connections and
+/// 173.242.56.148 stopped answering; both removed 2026-12-17, on the operator's word). Check every entry's /status when a release is cut.
+pub const DEFAULT_RELAYS: [&str; 4] = [
     "get.nadochain.com:80",       // port 80: the one a filtered network lets through
     "38.242.201.206:9173",
     "185.100.232.131:9173",
     "89.143.197.28:9173",
-    "173.242.56.148:9173",
 ];
 pub const DEFAULT_RELAY: &str = DEFAULT_RELAYS[0];
 

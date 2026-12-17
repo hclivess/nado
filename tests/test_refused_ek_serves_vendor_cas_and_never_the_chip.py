@@ -1,0 +1,103 @@
+"""GET /refused_ek lets any node's refused endorsement chains be read from anywhere, and never serves the chip itself
+(ops/refused_ek.py; nado.refused_ek; #223).
+
+A refused chain is how a missing vendor root is found, and until 2026-12-17 only the node that refused it could see it.
+Pins:
+  1. the verdict, the leaf's issuer and its AIA/CRL URLs, and every vendor CA certificate (position >= 1) are served;
+  2. the leaf's bytes, its sha256 (the directory name) and its subject appear NOWHERE in the reply — an endorsement
+     certificate names one machine for life;
+  3. an oversized "CA" is not served, the listing is bounded, an empty or missing directory is an empty list;
+  4. a leaf that does not parse costs its facts, not the entry;
+  5. the route is registered and rate-limited.
+Run: python3 tests/test_refused_ek_serves_vendor_cas_and_never_the_chip.py
+"""
+import os, tempfile
+os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-refused-ek-")
+import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
+os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import sys, json, hashlib, datetime
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+
+from cryptography import x509
+from cryptography.x509.oid import NameOID, AuthorityInformationAccessOID
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from ops import refused_ek as R
+
+import _harness
+_report = _harness.Report()
+check = _report.check
+
+
+def name(cn):
+    return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+
+
+def cert(subject, issuer, key, signer, extra=()):
+    b = (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer).public_key(key.public_key())
+         .serial_number(x509.random_serial_number())
+         .not_valid_before(datetime.datetime(2024, 1, 1)).not_valid_after(datetime.datetime(2034, 1, 1)))
+    for e in extra:
+        b = b.add_extension(e, critical=False)
+    return b.sign(signer, hashes.SHA256()).public_bytes(serialization.Encoding.DER)
+
+
+ca_key, leaf_key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+CA = cert(name("Example Vendor TPM CA 07"), name("Example Vendor Root"), ca_key, ca_key)
+AIA = "http://pki.example.test/ca07.crt"
+LEAF = cert(name("chip-serial-0042"), name("Example Vendor TPM CA 07"), leaf_key, ca_key, extra=(
+    x509.AuthorityInformationAccess([x509.AccessDescription(AuthorityInformationAccessOID.CA_ISSUERS,
+                                                            x509.UniformResourceIdentifier(AIA))]),))
+base = os.path.join(os.environ["HOME"], "nado", "refused_ek")
+
+
+def keep(chain, reason, at):
+    d = os.path.join(base, hashlib.sha256(chain[0]).hexdigest())
+    os.makedirs(d)
+    for i, der in enumerate(chain):
+        open(os.path.join(d, f"{i}.der"), "wb").write(der)
+    json.dump({"reason": reason, "root_reached": "", "chain_len": len(chain),
+               "sha256": [hashlib.sha256(c).hexdigest() for c in chain], "at": at}, open(os.path.join(d, "verdict.json"), "w"))
+    return d
+
+
+check("a missing directory is an empty list", R.summary(base) == [])
+keep([LEAF, CA], "x5c[1] signature does not verify against its issuer", 200)
+keep([b"\x30\x03junk", b"\x00" * (R.MAX_CA_BYTES + 1)], "leaf does not parse", 100)
+rows = R.summary(base)
+blob = json.dumps(rows)
+
+# 1. what is served
+check("both refusals are listed, oldest first", [r["at"] for r in rows] == [100, 200], [r["at"] for r in rows])
+r = rows[1]
+check("the verdict is served", r["reason"].startswith("x5c[1]") and r["chain_len"] == 2)
+check("the leaf's issuer and AIA URL are served", "Example Vendor TPM CA 07" in (r["leaf"]["issuer"] or "")
+      and r["leaf"]["aia"] == [AIA], r["leaf"])
+check("the vendor CA certificate is served byte for byte", r["ca"] == [CA.hex()])
+
+# 2. what is never served
+LEAF_SHA = hashlib.sha256(LEAF).hexdigest()
+check("the leaf's bytes appear nowhere in the reply", LEAF.hex() not in blob)
+check("the leaf's sha256 (the directory name) appears nowhere", LEAF_SHA not in blob)
+check("the leaf's subject appears nowhere", "chip-serial-0042" not in blob)
+check("no entry carries the verdict's per-certificate hashes", all("sha256" not in x for x in rows))
+
+# 3, 4. bounds and an unparseable leaf
+check("an oversized 'CA' is not served", rows[0]["ca"] == [])
+check("an unparseable leaf costs its facts, not the entry", rows[0]["leaf"] == {"issuer": None, "aia": [], "crl": []}
+      and rows[0]["reason"] == "leaf does not parse")
+check("the listing is bounded at the directory's own cap", R.MAX_ENTRIES == 200
+      and "_REFUSED_EK_MAX = 200" in open(os.path.join(ROOT, "nado.py")).read())
+
+# 5. the route
+src = open(os.path.join(ROOT, "nado.py")).read()
+h = src[src.index("async def refused_ek(request):"):]
+h = h[:h.index("\nasync def ")]
+check("GET /refused_ek is registered", 'web.get("/refused_ek", refused_ek)' in src)
+check("...rate-limited before it reads the disk", h.index("_rate_limited") < h.index("summary"))
+
+print("ALL PASS" if not _report.fails else f"{_report.fails} FAILURES")
+sys.exit(1 if _report.fails else 0)

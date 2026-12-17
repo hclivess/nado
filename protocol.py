@@ -1730,6 +1730,8 @@ def split_open_block_reward(reward: int):
 #                                    for up to a day, cancellable by the owner — "DELAYED, CANCELLABLE TRANSFERS")
 #                                    DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT (640080, L1 height = epoch 10668; -> 1: a TPM enrolment may walk to
 #                                    Infineon's OPTIGA RSA Root CA 2 or ST's STSAFE RSA Root CA 02 — "INFINEON'S SECOND ROOT AND ST'S OWN")
+#                                    DEVICE_ATTEST_EK_ROOTS_V4_HEIGHT (725400, L1 height = epoch 12090; -> 1: a TPM enrolment may walk to
+#                                    Nuvoton 2210, ST's EK root key or Infineon RSA Root CA 3 — "ST'S OLDER CHIPS, NUVOTON 2210, ...")
 #                                    RENEW_KEY_HEIGHT (671040, L1 height = epoch 11184; -> 1: an auth config's renew-only key signs the
 #                                    account's renewal of its bound device and nothing else — "A RENEW-ONLY KEY", doc/renewal.md)
 #                                    TPM_HELLO_SIGNUP_CLOSED_HEIGHT (701700, L1 height = epoch 11695; -> 1: a Windows Hello (`tpm`) statement
@@ -2975,16 +2977,38 @@ DEVICE_ATTEST_EK_ROOTS_V2 = frozenset((
 # sw-center.st.com/STSAFE/STSAFERsaRootCA02.crt), self-signed with CA:TRUE, and the chip's OWN intermediate and root
 # byte-identical to the vendor's copies (the Infineon chain) or fetched by the chip's own AIA (ST); each real EK walks to
 # its root in openssl and in this kernel. The STSAFE root is ST's self-signed root, NOT the GlobalSign-cross-signed
-# "STM TPM EK Root CA" the base set declines below — that decision stands, and ST's older chips stay refused.
+# "STM TPM EK Root CA" the base set declined — ST's own key behind it is pinned from DEVICE_ATTEST_EK_ROOTS_V4_HEIGHT.
 # NOT PINNED, deliberately: "Infineon OPTIGA(TM) ECC Root CA 2". Its chain is P-521 / SHA-512 at every link and the
-# kernel verifies P-256, P-384 and RSA only (native/attest/src/chain.rs), so pinning it would admit nothing; it comes
-# with P-521 support, as its own gated change.
+# kernel verifies P-256, P-384 and RSA only (native/attest/src/chain.rs), so pinning it would admit nothing. Nor would
+# P-521 support: an ECC root issues ECC endorsement keys, and a tpm_enrol key must be RSA >= 2048 from
+# TPM_EK_GUARD_HEIGHT (the credential ceremony is RSA-OAEP). Re-checked 2026-12-17; still not pinned, still no P-521.
 # A wider root set is a consensus change (a node with it accepts an enrolment a node without it refuses): gated.
 DEVICE_ATTEST_EK_ROOTS_V3 = frozenset((
     "b413c71580af3ec5efe83fad31db2d4af4612355e3b01e50903b10763d738894",  # Infineon OPTIGA RSA Root CA 2 (2054)
     "c8f179943356e13d9d84b100201cefabbf408880241e5329e60d950ce1dea623",  # STSAFE RSA Root CA 02 (no expiry: 9999)
 ))
 DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT = 640080 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 10668; tip 639440 when set (2026-12-11, 9 blocks/min, ~71 min out)
+# ST'S OLDER CHIPS, NUVOTON 2210, INFINEON RSA ROOT CA 3 (2026-12-17, #223). Two more real chips were refused and kept by
+# the relay's refused_ek/, both with RSA-2048 endorsement keys (the only kind tpm_enrol takes):
+#   * a Nuvoton chip (manufacturer 4E544300): EK -> "NuvotonTPMRootCA2210", Nuvoton's 2022 root (to 2052), named by the
+#     EK's own AIA and fetched from www.nuvoton.com/security/NTC-TPM-EK-Cert/; self-signed, CA:TRUE.
+#   * an ST chip (53544D20): EK -> "STM TPM EK Intermediate CA 06" -> "STM TPM EK Root CA". ST never self-signed that
+#     root; GlobalSign's Trusted Platform Module Root CA signed it (verified against GlobalSign's published copy). The
+#     V3 comment declined it for that reason, and the decision is now taken the other way, narrowly: verify_chain
+#     anchors on a pinned certificate's OWN key, so pinning it trusts ST's key and nothing GlobalSign signed; GlobalSign's
+#     root is not and must not be pinned (tests/test_tpm_aik.py holds both). Fetched from secure.globalsign.com, its
+#     key verifies the chip's intermediate 06.
+#   * Infineon's "OPTIGA(TM) RSA Root CA 3" (2021-2099, pki.infineon.com/OptigaRsaRootCA3): self-signed, and Infineon's
+#     published "TPM 2.0 RSA CA 067" issues from it — the root the chips after CA 064 will walk to. Same vendor, same
+#     standard as Root CA 2; no chip refused yet, pinned so the first one is not.
+# ECC-only roots (Infineon ECC Root CA 2/3, STSAFE ECC Root CA 02, STM TPM ECC Root CA 01) are NOT pinned: they issue
+# ECC endorsement keys, which tpm_enrol refuses from TPM_EK_GUARD_HEIGHT, so they would admit nothing.
+DEVICE_ATTEST_EK_ROOTS_V4 = frozenset((
+    "fc61abbc18100f460205ebe09d8c3e6995ac2be2234344a7facb62e15f9a7584",  # Nuvoton TPM Root CA 2210 (2052)
+    "f8e37a86b689a20a6cc0c40cc3f81fb130fa9f44ce7ffa60d62590aaf87273a9",  # STM TPM EK Root CA — ST's key (2039)
+    "976b0579c016741b0003bf8055e920ab08f72abc819547b3480b0c141e956b70",  # Infineon OPTIGA RSA Root CA 3 (2099)
+))
+DEVICE_ATTEST_EK_ROOTS_V4_HEIGHT = 725400 if CHAIN_GENERATION == 29 else 1   # L1 height = the start of epoch 12090; tip 723864 when set (2026-12-17, ~6.2 s/block, ~2.6 h out)
 # ENROLMENT TRUSTS THE ROOTS IN FORCE (2026-09-25). The kernel verified a tpm_enrol chain against ek_roots_at(height)
 # (V2 included), and the next line re-checked the root against the BASE set only, so an Intel chip whose endorsement
 # certificate walks to the V2 root passed the kernel and was refused anyway — while the wallet's pre-flight (every
@@ -3100,6 +3124,8 @@ def ek_roots_at(height) -> frozenset:
         base = base | DEVICE_ATTEST_EK_ROOTS_V2
     if h >= DEVICE_ATTEST_EK_ROOTS_V3_HEIGHT:
         base = base | DEVICE_ATTEST_EK_ROOTS_V3
+    if h >= DEVICE_ATTEST_EK_ROOTS_V4_HEIGHT:
+        base = base | DEVICE_ATTEST_EK_ROOTS_V4
     return base
 
 
@@ -3112,10 +3138,9 @@ DEVICE_ATTEST_EK_ROOTS = frozenset((
     "cd8185ff8995ed09811970090a8c36fafab34ef87f47fa51fdb9ecf95c9c2e04",  # Nuvoton TPM Root CA 2111 (2037)
     "899e35474c9807eb4c7f2f7a12da0028fb250cd02154d0009fca7d9c66574f3b",  # Infineon OPTIGA RSA Root (2043)
     "cfeb02fecd55ad7a73c6e1d11985d4c47dee248ab63dcb66091a2489660443c3",  # Infineon OPTIGA ECC Root (2043)
-    # STMicroelectronics is NOT pinned yet. The certificate published as "STM TPM EK Root CA" is cross-signed
-    # by GlobalSign and is therefore an intermediate, not a root — pinning it would be a decision to trust
-    # GlobalSign's Trusted Computing CA, which is a different assertion from "ST made this chip". Add ST when
-    # its self-signed root is in hand.
+    # STMicroelectronics was not pinned here: "STM TPM EK Root CA" is cross-signed by GlobalSign. ST's self-signed
+    # STSAFE root came in V3, and from V4 (2026-12-17) the cross-signed certificate is pinned as ST's KEY — the kernel
+    # anchors on the pinned certificate itself, so GlobalSign's CA is still trusted for nothing.
 ))
 
 # Relying-party ids whose hash may appear in authenticator data: the public wallet hosts. A wallet served from a

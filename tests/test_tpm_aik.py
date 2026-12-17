@@ -168,13 +168,20 @@ def main():
 
     # These are TRUST ANCHORS: a root that is not self-signed is an intermediate, and pinning one silently
     # extends trust to whoever signed it. ST's published "root" is cross-signed by GlobalSign, which is why it
-    # is not in the set.
+    # was kept out of the set until 2026-12-17.
+    # ST'S OWN KEY, CROSS-SIGNED (2026-12-17, protocol.py "ST'S OLDER CHIPS, NUVOTON 2210, INFINEON RSA ROOT CA 3").
+    # ST's older chips issue from "STM TPM EK Root CA", which ST never self-signed: GlobalSign's TPM root signed it.
+    # Pinning it by fingerprint trusts ST's KEY (verify_chain anchors on the pinned cert, never on its issuer), so the
+    # exception is exactly this file, it must name ST as subject, and GlobalSign's root must NOT be pinned — that
+    # would extend trust to everything else GlobalSign's TPM CA ever signed.
+    # INVARIANT: an entry here is a vendor's own key; a third-party CA never is.
+    CROSS_SIGNED_VENDOR_KEYS = {"stm_tpm_ek_root.pem": "STM TPM EK Root CA"}
     # openssl, NOT python cryptography: three of these six vendor roots are not strictly DER and the strict
     # parser refuses them outright — Intel's has ExtraData in signature_alg, both Nuvoton roots have an
     # InvalidSetOrder in their multi-valued RDN. Half the TPM ecosystem ships certificates a strict parser
     # will not read, which is exactly why endorsement parsing lives in the kernel behind x509-parser.
     import subprocess
-    not_self_signed, unreadable = [], []
+    not_self_signed, unreadable, subjects, cross = [], [], set(), {}
     for fp, name in on_disk.items():
         f = os.path.join(ekdir, name)
         def field(which):
@@ -184,10 +191,20 @@ def main():
         sub, iss = field("subject"), field("issuer")
         if sub is None or iss is None:
             unreadable.append(name)
-        elif sub != iss:
-            not_self_signed.append(name)
+        else:
+            subjects.add(sub)
+            if name in CROSS_SIGNED_VENDOR_KEYS:
+                cross[name] = (sub, iss)
+            elif sub != iss:
+                not_self_signed.append(name)
     check("every pinned endorsement root is readable", not unreadable, sorted(unreadable))
-    check("every pinned endorsement root is self-signed", not not_self_signed, sorted(not_self_signed))
+    check("every pinned endorsement root is self-signed, or one of ST's own keys", not not_self_signed,
+          sorted(not_self_signed))
+    check("ST's cross-signed certificate is on disk and names ST's key as its subject",
+          set(cross) == set(CROSS_SIGNED_VENDOR_KEYS) and all(
+              CROSS_SIGNED_VENDOR_KEYS[n] in s and "STMicroelectronics" in s for n, (s, _) in cross.items()), cross)
+    check("...and the CA that cross-signed them is never pinned (trust stops at ST's key)",
+          all("GlobalSign" in i and i not in subjects for _, i in cross.values()), sorted(subjects))
 
     # THE ENROLMENT AS CONSENSUS WILL SEE IT.
     from ops.tpm_aik import verify_enrolment, credential_commitment

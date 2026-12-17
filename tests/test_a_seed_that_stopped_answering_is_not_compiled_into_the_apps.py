@@ -2,8 +2,8 @@
 
 The TPM helper takes its run relay and its registration check ONLY from DEFAULT_RELAYS (the seeds), and the tray and the
 desktop renewer carry the same code, so a dead seed is one that can never vouch and only narrows the set a person's
-enrolment depends on. 208.87.242.141 refused connections and was removed on the operator's word (2026-12-17); this
-keeps it from coming back with a copy-paste. Reads source only: no node import, no network.
+enrolment depends on. 208.87.242.141 refused connections and 173.242.56.148 stopped answering; both were removed on
+the operator's word (2026-12-17); this keeps them from coming back with a copy-paste. Reads source only: no node import, no network.
 """
 import os
 import re
@@ -12,7 +12,7 @@ import tempfile
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-dead-seed-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEAD = ["208.87.242.141"]
+DEAD = ["208.87.242.141", "173.242.56.148"]   # the second stopped answering; removed the same day
 fails = []
 
 
