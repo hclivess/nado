@@ -32,6 +32,13 @@ name = "csmt_ref_roots"
 path = "src/bin/csmt_ref_roots.rs"
 required-features = ["prover"]
 
+# #247: proves a settle proof's verification as one folded stark and refuses every forgery
+# (tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py)
+[[bin]]
+name = "fold_check"
+path = "src/bin/fold_check.rs"
+required-features = ["prover"]
+
 [features]
 # NEVER a default feature: a node builds this crate on stable Rust (ops/self_update), and the verifier must not pull
 # Stwo's prover (tests/test_the_stwo_settle_verifier_builds_on_stable_without_the_prover.py).

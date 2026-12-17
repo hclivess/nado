@@ -1,0 +1,67 @@
+"""A folded Stwo settle proof verifies as one shared stark, and every forgery of it is refused (#247).
+
+native/stwo_settle/src/blake/{chain,fold,bridge,record}.rs prove an inner stwo proof's WHOLE verification — its
+Fiat-Shamir transcript (chain), its DEEP quotients, the bridge from the opened Merkle leaves to the DEEP cells, and the
+FRI folds — as ONE stark, verified through the one entry point L1 will call, record::verify_folded_merged, against the
+statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.rs) proves an honest bundle and then:
+  1. the honest bundle verifies;
+  2. every dishonest fold (a flipped position bit, a forged twiddle, a forged fold output, butterfly and point rows laid
+     out as padding, duplicated, renumbered or spliced, constants not the shape's) is refused by the prover or the
+     verifier;
+  3. every moved sum (between the fold's two sums, from the fold to the bridge, the fold's sums dropped) and every
+     substituted statement (the fold's last layer changed after proving, a merged proof with no fold in it) is refused;
+  4. every draw relabelled Bits (the AIR leaves a Bits draw free, so only the verifier's derived roles refuse it) is
+     refused with Roles, and a prefix group ending in a rejected draw is not one stwo's verifier makes;
+  5. an honest bundle asked about another statement, a bundle whose entry names another statement, and L1's shape
+     differing are all refused with Digest, before any proof is checked.
+The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
+
+Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
+Needs the nightly toolchain to build the crate; skips with the reason when it is not installed.
+Run: python3 tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py
+"""
+import os
+_REAL_HOME = os.path.expanduser("~")      # BEFORE isolate: the toolchain lives under the real HOME
+import _harness
+HOME = _harness.isolate("nado-test-stwo-fold-")
+import subprocess
+
+from tests._stwo_settle_build import NIGHTLY, build
+
+T = _harness.Report()
+
+binp, build_log = build(_REAL_HOME, "fold_check")
+T.check("the crate builds when its toolchain is present", binp is not None or not build_log, build_log)
+if binp is None:
+    print(f"SKIP  no {NIGHTLY} toolchain: the Stwo prover cannot be run here")
+else:
+    r = subprocess.run([binp], capture_output=True, text=True, timeout=3600)
+    out = r.stdout
+    tail = (out + r.stderr)[-3000:]
+    T.check("the fold check runs to the end", r.returncode == 0, tail)
+    T.check("1. the honest shared bundle verifies through verify_folded_merged",
+            "verify_folded_merged, honest: Ok(())" in out, tail)
+    lines = out.splitlines()
+    fold_lines = [l for l in lines if l.startswith(("a flipped position bit", "a forged twiddle", "a forged fold output",
+                                                     "a real butterfly", "a butterfly ", "one butterfly", "a point ",
+                                                     "a padding row spliced"))]
+    T.check(f"2. every dishonest fold is refused ({len(fold_lines)} cases)",
+            len(fold_lines) == 11 and all("prover refuses" in l or ": Err(" in l for l in fold_lines), "\n".join(fold_lines))
+    moved = [l for l in lines if l.startswith(("one unit moved", "the fold's sums dropped", "the fold statement's last",
+                                               "stage 8c's merged proof alone"))]
+    T.check(f"3. every moved sum and substituted statement is refused ({len(moved)} cases)",
+            len(moved) == 5 and all(": Err(" in l for l in moved), "\n".join(moved))
+    roles = [l for l in lines if "relabelled Bits" in l]
+    T.check(f"4. every relabelled draw is refused with Roles ({len(roles)} cases)",
+            len(roles) == 4 and all(l.endswith("Err(Roles)") for l in roles), "\n".join(roles))
+    T.check("4. a prefix group ending in a rejected draw is refused",
+            any(l.startswith("a prefix group ending in a rejected draw: Err(") for l in lines))
+    digest = [l for l in lines if l.startswith(("an honest bundle, but L1 asked", "a bundle whose entry names",
+                                                "the right statement, but L1's shape"))]
+    T.check(f"5. another statement digest is refused ({len(digest)} cases)",
+            len(digest) == 3 and all(l.endswith("Err(Digest)") for l in digest), "\n".join(digest))
+    T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
+    for l in lines:
+        if l.startswith(("one shared stark:", "verify_folded_merged, honest")):
+            print("  " + l)
+T.done("ALL PASS — a folded Stwo settle proof verifies as one shared stark and refuses every forgery")

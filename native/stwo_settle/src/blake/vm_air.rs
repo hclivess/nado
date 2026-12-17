@@ -1226,7 +1226,8 @@ fn log_sizes(logs: (u32, u32, u32)) -> TreeVec<Vec<u32>> {
 }
 
 impl VmStatement {
-    fn mix_into(&self, ch: &mut impl Channel) {
+    /// pub for #247: the folded verifier's transcript (chain::entry_ops) replays this exact mix, so it must be the one.
+    pub fn mix_into(&self, ch: &mut impl Channel) {
         let w = |ch: &mut dyn FnMut(&[u32]), x: &W| ch(&vm::limbs16(x));
         let mut words: Vec<u32> = vec![];
         let mut push = |s: &[u32]| words.extend_from_slice(s);
