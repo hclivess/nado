@@ -118,28 +118,50 @@ impl RenewKey {
 }
 /// THIS RENEWER'S OWN KEY — made here, never the wallet's, readable by this user only. Installed by a wallet, it renews
 /// that account's bound device and nothing else. A key already stored is kept, whatever its scheme.
+/// THE ALLOWED KEY IS NEVER QUIETLY REPLACED (2026-12-17 third review): a key file that could not be READ (locked, a
+/// permission, a busy disk) used to be overwritten with a new key, and the renewer then signed with a key the chain had
+/// never allowed until the owner allowed it again. Now a read failure other than "not there" is an error (the next look
+/// tries again), and only a file that is there but is not a key is moved aside, kept, before a new one is made.
+/// INVARIANT: here and in the phone's Auto.key (Vault.Gone or an unparseable seed only).
 pub fn renew_keys() -> Result<RenewKey, String> {
-    let p = dir().join("renew-key");
-    if let Ok(s) = fs::read_to_string(&p) {
-        if let Ok(k) = RenewKey::parse(&s) { return Ok(k); }
+    renew_keys_at(&dir())
+}
+fn renew_keys_at(d: &std::path::Path) -> Result<RenewKey, String> {
+    let p = d.join("renew-key");
+    match fs::read_to_string(&p) {
+        Ok(s) => match RenewKey::parse(&s) {
+            Ok(k) => return Ok(k),
+            Err(_) => {
+                let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                fs::rename(&p, d.join(format!("renew-key.unreadable-{t}"))).map_err(|e| format!("renew key unreadable and kept: {e}"))?;
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("the renew key could not be read ({e}); it is kept and read again next time")),
     }
     let mut seed = [0u8; 32];
     nado_tpm_attest::rand_bytes(&mut seed);
     let k = RenewKey::from_seed(RENEW_SCHEME, seed)?;
-    fs::create_dir_all(dir()).map_err(|e| e.to_string())?;
+    fs::create_dir_all(d).map_err(|e| e.to_string())?;
     write_private(&p, &k.stored())?;
     Ok(k)
 }
+/// Written beside, made owner-only, then renamed over: a crash mid-write leaves the old file whole, and the file is 0600
+/// even when one with looser bits was there before (mode() applies only to a file it CREATES — 2026-12-17 third review).
 fn write_private(p: &std::path::Path, s: &str) -> Result<(), String> {
+    let tmp = p.with_extension("new");
+    let _ = fs::remove_file(&tmp);
     #[cfg(unix)]
     {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut f = fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(p).map_err(|e| e.to_string())?;
-        f.write_all(s.as_bytes()).map_err(|e| e.to_string())
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut f = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp).map_err(|e| e.to_string())?;
+        f.set_permissions(fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
+        f.write_all(s.as_bytes()).and_then(|_| f.sync_all()).map_err(|e| e.to_string())?;
     }
     #[cfg(not(unix))]
-    { fs::write(p, s).map_err(|e| e.to_string()) }
+    fs::write(&tmp, s).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, p).map_err(|e| e.to_string())
 }
 /// "ndo" + 45 alphanumerics, or the 50-hex form the relay answers for.
 pub fn valid(a: &str) -> bool {
@@ -469,10 +491,11 @@ pub fn offer_url(addr: &str, chain_id: &str, keys: &RenewKey) -> Result<String, 
 /// THE PAIRING CODE (2026-12-17 review of the attestation apps): anyone can make a `#renew` link for any address — its
 /// proof is the sender's own key over a public message — so the wallet's Allow card shows this code for the key in the
 /// link, and the renewer shows it for its own key; the owner allows when the two match. blake2b(["renew-pair-v1", key hex])
-/// as XXXX-XXXX, byte for byte the wallet's renewPairCode and the phone app's Renew.pairCode.
+/// as XXXX-XXXX-XXXX-XXXX, byte for byte the wallet's renewPairCode and the phone app's Renew.pairCode.
 pub fn pair_code(public_key_hex: &str) -> String {
+    // 64 bits as XXXX-XXXX-XXXX-XXXX: 32 could be ground to a match (interface.js renewPairCode says why). Never shorten.
     let h = tx::blake2b_hex(&tx::canonical_bytes(&json!(["renew-pair-v1", public_key_hex])), 32).to_uppercase();
-    format!("{}-{}", &h[..4], &h[4..8])
+    format!("{}-{}-{}-{}", &h[..4], &h[4..8], &h[8..12], &h[12..16])
 }
 
 /// One look at the chain for one address, and a renewal when it is due under the owner's rhythm and this renewer may sign it.
@@ -694,7 +717,7 @@ mod tests {
     #[test]
     fn the_pairing_code_is_the_wallets_and_the_apps() {
         // the vector tests/test_a_renewer_offer_shows_a_pairing_code.py computes with the node's own hash
-        assert_eq!(pair_code(&"ab".repeat(32)), "094D-EA6F");
+        assert_eq!(pair_code(&"ab".repeat(32)), "094D-EA6F-E73B-3176");
     }
     #[test]
     fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {
@@ -752,6 +775,35 @@ mod tests {
         set(false, Some(100));
         assert!(!tip_agreed(1_000), "a far-ahead tip beside a second relay that disagrees is not signed against");
         set(false, None);
+    }
+    #[test]
+    fn the_allowed_key_is_kept_unless_its_file_is_not_a_key() {
+        let d = std::env::temp_dir().join(format!("nado-renew-key-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        let k1 = renew_keys_at(&d).unwrap();
+        assert_eq!(renew_keys_at(&d).unwrap().public_key, k1.public_key, "a stored key is read back, not replaced");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let p = d.join("renew-key");
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o644)).unwrap();
+            write_private(&p, &k1.stored()).unwrap();
+            assert_eq!(fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600, "rewriting a loose file leaves it owner-only");
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o000)).unwrap();
+            if fs::read_to_string(&p).is_err() {   // root reads a 000 file anyway; the case runs where the bits bite
+                assert!(renew_keys_at(&d).is_err(), "an unreadable key file is an error, not a new key");
+            }
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(renew_keys_at(&d).unwrap().public_key, k1.public_key, "...and the key is still there afterwards");
+        }
+        fs::write(d.join("renew-key"), "not a key").unwrap();
+        let k2 = renew_keys_at(&d).unwrap();
+        assert_ne!(k2.public_key, k1.public_key);
+        let kept: Vec<_> = fs::read_dir(&d).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("renew-key.unreadable-")).collect();
+        assert_eq!(kept.len(), 1, "a file that is not a key is moved aside, never deleted");
+        fs::remove_dir_all(&d).unwrap();
     }
     #[test]
     fn without_tls_a_tip_is_held_to_the_last_one_read_over_https() {

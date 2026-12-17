@@ -4,7 +4,7 @@ attestation apps).
 Anyone can make a `#renew` link for any address: its proof of possession is the sender's own key over a public message,
 and a phone statement is whatever phone made it. An owner who allowed a stranger's link would bind their identity to the
 stranger's phone, or give the stranger's key a renewer's place (the oldest renewer makes room). Pinned:
-  1. one pairing code, blake2b(["renew-pair-v1", key hex]) as XXXX-XXXX: the node's own hash gives the vector, and the
+  1. one pairing code, blake2b(["renew-pair-v1", key hex]) as XXXX-XXXX-XXXX-XXXX: the node's own hash gives the vector, and the
      wallet (renewPairCode), the desktop renewer (pair_code, its cargo test) and the phone app (Renew.pairCode, checked by
      build.sh through RenewTool before and after the shrink) all compute that formula on that vector;
   2. the wallet's Allow card shows it whenever Allow can be pressed, in all 17 languages; the tray shows it under Allow,
@@ -30,15 +30,16 @@ def src(p):
     return open(os.path.join(ROOT, p), encoding="utf-8").read()
 
 
-h = blake2b_hash(["renew-pair-v1", "ab" * 32])[:8].upper()
-VEC = h[:4] + "-" + h[4:]
-check("the node's own hash gives the vector every implementation is checked against", VEC == "094D-EA6F", VEC)
+h = blake2b_hash(["renew-pair-v1", "ab" * 32])[:16].upper()
+VEC = "-".join(h[i:i + 4] for i in range(0, 16, 4))
+check("the node's own hash gives the vector every implementation is checked against", VEC == "094D-EA6F-E73B-3176", VEC)
+check("the code is 64 bits: 32 could be ground to a match with a key seen once (third review)", len(VEC.replace("-", "")) == 16)
 
 rs, js = src("apps/nado-renew/src/lib.rs"), src("static/interface.js")
 check("desktop: pair_code is blake2b over [\"renew-pair-v1\", key] and its cargo test pins the vector",
       'json!(["renew-pair-v1", public_key_hex])' in rs and f'assert_eq!(pair_code(&"ab".repeat(32)), "{VEC}");' in rs)
 check("wallet: renewPairCode is the same formula",
-      'function renewPairCode(pk) { const h = blake2bHash(["renew-pair-v1", pk]).slice(0, 8).toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4); }' in js)
+      'function renewPairCode(pk) { const h = blake2bHash(["renew-pair-v1", pk]).slice(0, 16).toUpperCase(); return [0, 4, 8, 12].map((i) => h.slice(i, i + 4)).join("-"); }' in js)
 L = "apps/nado-android/"
 renew, build = src(L + "src/com/nadochain/lease/Renew.java"), src(L + "build.sh")
 check("phone: Renew.pairCode is the same formula, and the build refuses an APK whose code differs from the vector",

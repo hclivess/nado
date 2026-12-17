@@ -350,7 +350,7 @@ app = generate_keydict(); print(app["public_key"]); print(renew_pop(${JSON.strin
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);
     r = (await until(async () => { const x = await look().catch(() => null); return x && x.allow ? x : null; }, 30000)) || r;
     const dbg = await evl(`fetch("/protocol.js").then((x) => x.text()).then((t) => (t.match(/RENEW_KEY_HEIGHT[^,;\\n]*/) || [""])[0])`);
-    assert(r && r.allow && /^Pairing code [0-9A-F]{4}-[0-9A-F]{4} /.test(r.note), "after the gate Allow is ready, with its pairing code: " + JSON.stringify(r) + " served: " + dbg);
+    assert(r && r.allow && /^Pairing code [0-9A-F]{4}(-[0-9A-F]{4}){3} /.test(r.note), "after the gate Allow is ready, with its pairing code: " + JSON.stringify(r) + " served: " + dbg);
     await send("Page.navigate", { url: "about:blank" }); await sleep(300);   // a FULL load each time: a fragment-only change is a same-page navigation
     await send("Page.navigate", { url: URL0 + "#renew=" + ME + "." + pk + "." + pop.slice(0, 10) + (pop[10] === "0" ? "1" : "0") + pop.slice(11)  /* in the challenge hash c~ (the first 32 bytes), which verify recomputes exactly — a nibble in z can round away, and the tail is padding */ });
     r = await until(async () => { const x = await look().catch(() => null); return x && x.shown ? x : null; }, 20000);

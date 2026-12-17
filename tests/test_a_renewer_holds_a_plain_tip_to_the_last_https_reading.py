@@ -64,4 +64,10 @@ check("phone: the host test runs the anchor cases",
                             '"the HTTPS reading survives the app being restarted"',
                             '"after a reboot the old reading\'s age is unknown, so it holds nothing up"',
                             '"an HTTPS reading older than six hours holds nothing up"')))
+import re
+ver = lambda p, rx: tuple(int(x) for x in re.search(rx, src(p), re.M).group(1).split("."))
+check("the builds that ship this: renewer 1.2.5, tray 2.3.8, phone app 1.3.5 or later",
+      ver("apps/nado-renew/Cargo.toml", r'^version = "([\d.]+)"') >= (1, 2, 5)
+      and ver("apps/nado-tray/Cargo.toml", r'^version = "([\d.]+)"') >= (2, 3, 8)
+      and ver("apps/nado-android/AndroidManifest.xml", r'android:versionName="([\d.]+)"') >= (1, 3, 5))
 _report.done()

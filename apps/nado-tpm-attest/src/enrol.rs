@@ -115,8 +115,13 @@ fn relay_height(r: &Relay) -> Option<i64> {
 /// The run's relay is now the most current of those that sit with the rest: at most RELAY_AHEAD_BLOCKS above the
 /// median claim (lower median, so a liar is never half of the middle) and no more than RELAY_STALE_BLOCKS below it.
 /// Relays outside that band are named and skipped. INVARIANT: no single relay's claim can move the band.
+/// ONLY THE COMPILED-IN SEEDS ARE CANDIDATES HERE (2026-12-17 third review). /peers is one seed's word, and a seed that
+/// listed twenty addresses of its own, all claiming one height, outvoted every other relay in the median and made one
+/// of them the run's relay. A peer is still used where nothing rests on its word (the proof broadcast, which every
+/// relay re-verifies); the relay this run trusts, and the one confirming a registration, is always a seed.
+/// INVARIANT: pick_relay and present_on_chain read DEFAULT_RELAYS, never relay_candidates().
 fn pick_relay() -> String {
-    let cands = relay_candidates();
+    let cands: Vec<String> = DEFAULT_RELAYS.iter().map(|s| s.to_string()).collect();
     let mut seen: Vec<(String, i64)> = Vec::new();
     for cand in &cands {
         let r = match Relay::parse(cand) {
@@ -993,7 +998,7 @@ fn present_on_chain(relay: &Relay, address: &str) -> bool {
         return false;
     }
     let me = format!("{}:{}", relay.host, relay.port);
-    relay_candidates().iter().filter(|c| **c != me && !(relay.port == 80 && **c == relay.host)).take(3)
+    DEFAULT_RELAYS.iter().filter(|c| **c != me && !(relay.port == 80 && **c == relay.host)).take(3)
         .filter_map(|c| Relay::parse(c).ok())
         .any(|r| registered_present(&r, address))
 }

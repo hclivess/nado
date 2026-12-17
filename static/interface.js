@@ -3789,9 +3789,10 @@ function renewOfferTake() {
 // is the sender's own key over a public message, and a phone statement is any phone's — so an Allow on a stranger's link
 // would bind this identity to their device or give their key a renewer's place. The card shows this code for the key in
 // the link and the app shows it for its own key; the owner allows when they match. blake2b(["renew-pair-v1", key hex]) as
-// XXXX-XXXX — apps/nado-renew pair_code and the phone's Renew.pairCode, byte for byte. INVARIANT: an Allow card that can
-// be allowed always shows it.
-function renewPairCode(pk) { const h = blake2bHash(["renew-pair-v1", pk]).slice(0, 8).toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4); }
+// XXXX-XXXX-XXXX-XXXX — apps/nado-renew pair_code and the phone's Renew.pairCode, byte for byte. INVARIANT: an Allow card
+// that can be allowed always shows it. 64 BITS, NOT 32 (2026-12-17 third review): with a renewer's key seen once, 2^32
+// key generations found a key of one's own showing the same code; 2^64 is out of reach. Never shorten it.
+function renewPairCode(pk) { const h = blake2bHash(["renew-pair-v1", pk]).slice(0, 16).toUpperCase(); return [0, 4, 8, 12].map((i) => h.slice(i, i + 4)).join("-"); }
 function renewKeyIn(keys, key) { const want = JSON.stringify(key); return (keys || []).some((k) => JSON.stringify(k) === want); }
 // THE CACHE HOLDS THE PROOF ONLY, NEVER A GATE (2026-12-14, operator: "i cant click allow"): the card first renders at
 // showWalletUI, before the tip is known, so schemeLive("slhdsa128f") read false — and with the gate inside the cached

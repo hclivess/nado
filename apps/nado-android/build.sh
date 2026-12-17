@@ -58,7 +58,7 @@ for a in mldsa44 mldsa65 mldsa87 slhdsa128s slhdsa128f; do ops="$ops,{\"op\":\"k
 ops="$ops,{\"op\":\"pair_code\",\"public_key\":\"$(printf 'ab%.0s' {1..32})\"}"
 echo "{\"ops\":[$ops]}" > "$W/k.json"
 java -cp "$W/h:$OJ:$BC" RenewTool "$W/k.json" "$W/k1.json"; java -cp "$W/hs:$OJ:$BC" RenewTool "$W/k.json" "$W/k2.json"
-grep -q '"challenge":"' "$W/k1.json" && grep -q '"code":"094D-EA6F"' "$W/k1.json" && ! grep -q '"error"' "$W/k1.json" && cmp -s "$W/k1.json" "$W/k2.json" \
+grep -q '"challenge":"' "$W/k1.json" && grep -q '"code":"094D-EA6F-E73B-3176"' "$W/k1.json" && ! grep -q '"error"' "$W/k1.json" && cmp -s "$W/k1.json" "$W/k2.json" \
   || { echo "R8's shrink changed what the app computes — refusing to pack it"; exit 1; }
 echo "PASS  the shrunk app computes every scheme's key and the challenge exactly as the source does"
 cp "$W/base.apk" "$W/u.apk"; (cd "$W" && zip -q u.apk classes.dex)

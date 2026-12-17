@@ -82,11 +82,12 @@ public final class Renew {
     }
     /** THE PAIRING CODE (2026-12-17 review of the attestation apps): anyone can make a `#renew` link for any address, so the
      *  wallet's Allow card shows this code for the key in the link and this app shows it for its own; the owner allows when
-     *  they match. blake2b(["renew-pair-v1", key hex]) as XXXX-XXXX — apps/nado-renew pair_code, byte for byte. */
+     *  they match. blake2b(["renew-pair-v1", key hex]) as XXXX-XXXX-XXXX-XXXX — apps/nado-renew pair_code, byte for byte. */
     public static String pairCode(String publicKeyHex) {
-        String h = Tx.hex(Tx.blake2b(Tx.canonical(new JSONArray().put("renew-pair-v1").put(publicKeyHex)), 32)).substring(0, 8)
+        // 64 bits as XXXX-XXXX-XXXX-XXXX: 32 could be ground to a match (interface.js renewPairCode says why). Never shorten.
+        String h = Tx.hex(Tx.blake2b(Tx.canonical(new JSONArray().put("renew-pair-v1").put(publicKeyHex)), 32)).substring(0, 16)
                 .toUpperCase(java.util.Locale.ROOT);
-        return h.substring(0, 4) + "-" + h.substring(4);
+        return h.substring(0, 4) + "-" + h.substring(4, 8) + "-" + h.substring(8, 12) + "-" + h.substring(12);
     }
     /** The wallet link: `#renew=<account>[.<scheme>].<key>.<proof>` (apps/nado-renew offer_url), plus, when this phone is not
      *  yet the bound device, `&phone=<landing block>.<att>.<cdj>` (base64url) — the statement the wallet submits to bind it. */
