@@ -39,7 +39,8 @@ public final class Relays {
     public static String[] seeds = SEEDS;
     /** Where the remembered nodes live: the app's own files (Chain sets it); null = none remembered. */
     public static File file;
-    static String at, also;
+    /** This look's relay and its second opinion (pick sets them; public so the host test can start a look on TLS). */
+    public static String at, also;
 
     static boolean usable(String u) {
         return u != null && (u.startsWith("https://") || u.startsWith("http://")) && u.length() < 200 && !u.matches("(?s).*\\s.*");
@@ -141,12 +142,16 @@ public final class Relays {
         learn(at, sts.get(best));
         return sts.get(best);
     }
-    /** A read from this look's relay, or, when it has gone quiet, from the next one that answers (which carries on). */
+    /** A read from this look's relay, or, when it has gone quiet, from the next one that answers (which carries on).
+     *  A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest
+     *  of the look (the account, the lease, the anchor) to the first plain seed that answered, which undid best()'s rule
+     *  through the side door. INVARIANT: here and in the desktop renewer's get(), the fallback never leaves TLS once on it. */
     public static synchronized JSONObject get(String path) {
         if (at != null) { JSONObject v = getAt(at, path); if (v != null) return v; }
+        boolean tls = at != null && at.startsWith("https://");
         List<String> all = new ArrayList<>(Arrays.asList(seeds)); all.addAll(found());
         for (String r : all) {
-            if (r.equals(at)) continue;
+            if (r.equals(at) || tls && !r.startsWith("https://")) continue;
             JSONObject v = getAt(r, path);
             if (v != null) { at = r; return v; }
         }

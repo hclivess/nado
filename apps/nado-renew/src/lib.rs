@@ -276,11 +276,15 @@ pub fn pick() -> Option<Value> {
     Some(st)
 }
 /// A read from this look's relay, or, when it has gone quiet, from the next one that answers (which then carries on).
+/// A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest of
+/// the look to the first plain seed that answered, undoing best_of's rule through the side door. INVARIANT: here and in
+/// the phone's Relays.get, the fallback never leaves TLS once the look is on it.
 pub fn get(path: &str) -> Option<Value> {
     let at = DOORS.lock().unwrap().at.clone();
     if let Some(v) = at.as_deref().and_then(|a| get_at(a, path)) { return Some(v); }
+    let tls = at.as_deref().is_some_and(|a| a.starts_with("https://"));
     for r in seeds().into_iter().chain(found()) {
-        if at.as_ref() == Some(&r) { continue; }
+        if at.as_ref() == Some(&r) || tls && !r.starts_with("https://") { continue; }
         if let Some(v) = get_at(&r, path) { DOORS.lock().unwrap().at = Some(r); return Some(v); }
     }
     None
@@ -676,6 +680,19 @@ mod tests {
 
         a_down.store(true, Ordering::SeqCst);                            // every seed out of reach
         assert_eq!(pick().unwrap()["latest_block_height"], 999, "with no seed answering, a remembered node stands in");
+
+        // A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS: its TLS relay goes quiet and a plain seed answers — the read fails
+        // rather than come from the plain one; a look on a plain relay still hands on as before
+        a_down.store(false, Ordering::SeqCst);
+        let tls_shut = shut.replacen("http://", "https://", 1);
+        *TEST_SEEDS.lock().unwrap() = vec![tls_shut.clone(), a.clone()];
+        DOORS.lock().unwrap().at = Some(tls_shut);
+        let before = a_hits.lock().unwrap().len();
+        assert!(get("/get_account?address=x").is_none(), "a look on HTTPS whose relay goes quiet never reads from a plain seed");
+        assert_eq!(a_hits.lock().unwrap().len(), before, "...and never even asks one");
+        *TEST_SEEDS.lock().unwrap() = vec![shut.clone(), a.clone()];
+        DOORS.lock().unwrap().at = Some(shut);
+        assert_eq!(get("/get_account?address=x").unwrap()["from"], 100, "...while a plain look still hands on");
         let _ = fs::remove_file(found_path());
     }
     #[test]

@@ -117,6 +117,16 @@ public class LeaseTest {
           ad[0] = true;
           st = com.nadochain.lease.Relays.pick();
           ok(st != null && st.optLong("latest_block_height") == 999, "with no seed answering, a remembered node stands in");
+          // A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS: its TLS relay goes quiet and a plain seed answers — the read
+          // fails rather than come from the plain one; a look on a plain relay still hands on as before
+          ad[0] = false; java.util.List<String> aBefore = new java.util.ArrayList<>(ah);
+          String tlsShut = "https://" + shut.substring("http://".length());
+          com.nadochain.lease.Relays.seeds = new String[] {tlsShut, ra};
+          com.nadochain.lease.Relays.at = tlsShut;
+          ok(com.nadochain.lease.Relays.get("/get_account?address=x") == null && ah.equals(aBefore),
+             "a look on HTTPS whose relay goes quiet never reads from a plain seed");
+          com.nadochain.lease.Relays.at = shut; com.nadochain.lease.Relays.seeds = new String[] {shut, ra};
+          ok(com.nadochain.lease.Relays.get("/get_account?address=x").optLong("from") == 100, "...while a plain look still hands on");
           f.delete(); com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS; com.nadochain.lease.Relays.file = null;
           for (com.sun.net.httpserver.HttpServer h : servers) h.stop(0); }   // or their threads keep the JVM up
         { java.util.List<JSONObject> two = java.util.Arrays.asList(new JSONObject("{\"latest_block_height\":100}"), new JSONObject("{\"latest_block_height\":9999999}"));
