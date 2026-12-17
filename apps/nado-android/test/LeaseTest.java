@@ -110,6 +110,13 @@ public class LeaseTest {
           ok(st != null && st.optLong("latest_block_height") == 999, "with no seed answering, a remembered node stands in");
           f.delete(); com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS; com.nadochain.lease.Relays.file = null;
           for (com.sun.net.httpserver.HttpServer h : servers) h.stop(0); }   // or their threads keep the JVM up
+        { java.util.List<JSONObject> two = java.util.Arrays.asList(new JSONObject("{\"latest_block_height\":100}"), new JSONObject("{\"latest_block_height\":9999999}"));
+          ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("https://get.nadochain.com", "http://1.2.3.4:9173"), two) == 0
+             && com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "https://get.nadochain.com"),
+                java.util.Arrays.asList(two.get(1), two.get(0))) == 1,
+             "a plain seed claiming a far higher tip never takes the look from HTTPS");
+          ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "http://5.6.7.8:9173"), two) == 1,
+             "between plain seeds, the further along"); }
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }

@@ -1,6 +1,6 @@
 [package]
 name = "nado-renew"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "Keeps a NADO identity present: renews its lease by itself with a renew-only key of its own (doc/renewal.md)"
 license = "MIT"

@@ -5,7 +5,11 @@ Three findings of the 2026-12-17 audit of the attestation apps, pinned from the 
      certificate walk follows URLs from inside certificates, so the far end can be anyone's server;
   2. nado-renew's key directory never falls back to the shared temp directory (on Linux /tmp, writable by every
      account), only to the home directory and then the working directory;
-  3. the node's refused endorsement chains (refused_ek/, written into the checkout's home) are ignored by git.
+  3. the node's refused endorsement chains (refused_ek/, written into the checkout's home) are ignored by git;
+  4. the Android app's renew-only key never leaves the phone: no backup AND no device-to-device transfer (from Android
+     12 allowBackup="false" alone still lets a transfer copy it);
+  5. a renewer never lets a plain-HTTP answer outrank the HTTPS relay, and learns its fallback nodes over TLS only;
+  6. the APK build stops when its Java tests fail to compile OR fail: no test step hides behind && under set -e.
 Run: python3 tests/test_the_helper_apps_bound_every_reply_and_keep_their_keys_in_the_owners_home.py
 """
 import os, tempfile
@@ -50,6 +54,32 @@ ok(d is not None and "home_dir" in d.group(1), "it falls back to the home direct
 # read .gitignore rather than ask git: git refuses a checkout another account owns (the node's), and the suite runs as both
 ok(any(l.strip() in ("refused_ek/", "/refused_ek/", "refused_ek") for l in src(".gitignore").splitlines()),
    "refused_ek/ is ignored by git")
+
+man = src("apps/nado-android/AndroidManifest.xml")
+ok('android:allowBackup="false"' in man and 'android:dataExtractionRules="@xml/data_extraction_rules"' in man,
+   "the Android app opts out of backup and names its extraction rules")
+rules = src("apps/nado-android/res/xml/data_extraction_rules.xml")
+for part in ("cloud-backup", "device-transfer"):
+    body = re.search(rf"<{part}>(.*?)</{part}>", rules, re.S)
+    ok(body is not None and all(f'<exclude domain="{d}"/>' in body.group(1) for d in ("root", "file", "database", "sharedpref", "external"))
+       and "<include" not in body.group(1), f"{part}: every domain is excluded")
+
+relays = src("apps/nado-android/src/com/nadochain/lease/Relays.java")
+ok("fn a_plain_http_answer_never_outranks_the_https_relay" in renew and "let best = best_of(&seen)?;" in renew,
+   "the desktop renewer ranks by best_of, and its test pins HTTPS first")
+ok(re.search(r'max_by_key\(\|&i\| \(seen\[i\]\.0\.starts_with\("https://"\), seen\[i\]\.1\["latest_block_height"\]', renew) is not None,
+   "best_of compares TLS before height")
+ok("int best = best(urls, sts);" in relays and "ti != tb ? ti :" in relays, "the phone ranks HTTPS before height")
+ok('if !at.starts_with("https://") && seeds().iter().any(|s| s.starts_with("https://")) { return; }' in renew
+   and 'if (tls && !from.startsWith("https://")) return;' in relays, "both learn fallback nodes over TLS only")
+ok("never takes the look from HTTPS" in src("apps/nado-android/test/LeaseTest.java"), "the Java test pins it (build.sh runs it)")
+
+build = src("apps/nado-android/build.sh")
+ok("set -euo pipefail" in build, "build.sh stops on the first failure")
+ok(not [l for l in build.splitlines() if not l.lstrip().startswith("#") and re.search(r"javac .*&&|LeaseTest.*\|\||&& java ", l)],
+   "no Java test step sits in an && or || list, where set -e ignores its failure")
+ok(re.search(r'^javac [^\n]*LeaseTest\.java"\n(?:#.*\n)*java [^\n]* LeaseTest$', build, re.M) is not None,
+   "the test compiles and runs on lines of their own")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

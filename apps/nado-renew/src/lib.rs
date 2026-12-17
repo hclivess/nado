@@ -207,6 +207,9 @@ fn learn(at: &str, st: &Value) {
     let p = found_path();
     let fresh = fs::metadata(&p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map(|a| a < FOUND_TTL);
     if fresh == Some(true) { return; }
+    // the list of fallback nodes is learned over TLS only, while an HTTPS seed exists: a plain answer could plant a
+    // stranger's node in it (2026-12-17 review). With home out of reach the list learned earlier is kept as it is.
+    if !at.starts_with("https://") && seeds().iter().any(|s| s.starts_with("https://")) { return; }
     let Some(r) = get_at(at, "/relays") else { return };
     let seeds = seeds();
     let mut out: Vec<String> = vec![];
@@ -228,8 +231,17 @@ fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
         Err(e) => Err(e.to_string()),
     }
 }
-/// The status one look reads by: the first two seeds that answer on one chain, and the further along of them (the earlier
-/// seed on a tie). The remembered nodes are asked only when no seed answers.
+/// Which of the answers a look reads by: an HTTPS relay over any plain-HTTP one, then the further along, then the earlier.
+/// A PLAIN ANSWER NEVER OUTRANKS AN HTTPS ONE (the 2026-12-17 review): anyone on the path to a plain seed could claim a
+/// higher tip, and "the further along wins" then handed that stranger every read of the look: the lease it reports, the
+/// renewal it says already landed. A renewal is signed, so a liar cannot forge one; it could only talk the renewer out
+/// of sending it until the lease ran out. The plain seeds still receive the renewal and still carry the look when HTTPS
+/// is out of reach. INVARIANT: TLS is the FIRST key here (and in Relays.best); never compare a height ahead of it.
+fn best_of(seen: &[(String, Value)]) -> Option<usize> {
+    (0..seen.len()).max_by_key(|&i| (seen[i].0.starts_with("https://"), seen[i].1["latest_block_height"].as_i64(), std::cmp::Reverse(i)))
+}
+/// The status one look reads by: the first two seeds that answer on one chain, and of them the HTTPS one, else the
+/// further along (best_of). The remembered nodes are asked only when no seed answers.
 pub fn pick() -> Option<Value> {
     let mut seen: Vec<(String, Value)> = vec![];
     for group in [seeds(), found()] {
@@ -242,7 +254,7 @@ pub fn pick() -> Option<Value> {
         }
         if !seen.is_empty() { break; }
     }
-    let best = (0..seen.len()).max_by_key(|&i| (seen[i].1["latest_block_height"].as_i64(), std::cmp::Reverse(i)))?;
+    let best = best_of(&seen)?;
     let also = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, _))| r.clone());
     let (at, st) = seen.swap_remove(best);
     *DOORS.lock().unwrap() = Doors { at: Some(at.clone()), also };
@@ -618,6 +630,15 @@ mod tests {
         a_down.store(true, Ordering::SeqCst);                            // every seed out of reach
         assert_eq!(pick().unwrap()["latest_block_height"], 999, "with no seed answering, a remembered node stands in");
         let _ = fs::remove_file(found_path());
+    }
+    #[test]
+    fn a_plain_http_answer_never_outranks_the_https_relay() {
+        let s = |u: &str, h: i64| (u.to_string(), json!({"latest_block_height": h}));
+        assert_eq!(best_of(&[s("https://get.nadochain.com", 100), s("http://1.2.3.4:9173", 9_999_999)]), Some(0),
+            "a plain seed claiming a far higher tip does not take the look from HTTPS");
+        assert_eq!(best_of(&[s("http://1.2.3.4:9173", 9_999_999), s("https://get.nadochain.com", 100)]), Some(1), "in either order");
+        assert_eq!(best_of(&[s("http://1.2.3.4:9173", 100), s("http://5.6.7.8:9173", 105)]), Some(1), "between plain seeds, the further along");
+        assert_eq!(best_of(&[s("http://1.2.3.4:9173", 105), s("http://5.6.7.8:9173", 105)]), Some(0), "on a tie, the earlier");
     }
     #[test]
     fn time_left_is_the_wallets() {

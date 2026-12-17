@@ -57,6 +57,9 @@ public final class Relays {
     }
     static void learn(String from, JSONObject st) {
         if (file == null || (file.isFile() && System.currentTimeMillis() - file.lastModified() < FOUND_TTL_MS)) return;
+        // learned over TLS only while an HTTPS seed exists: a plain answer could plant a stranger's node (2026-12-17 review)
+        boolean tls = false; for (String s : seeds) tls |= s.startsWith("https://");
+        if (tls && !from.startsWith("https://")) return;
         JSONObject r = getAt(from, "/relays");
         JSONArray rs = r == null ? null : r.optJSONArray("relays");
         if (rs == null) return;
@@ -96,8 +99,21 @@ public final class Relays {
         while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
         return b.toString("UTF-8");
     }
-    /** The status one look reads by: the first two seeds that answer on one chain and the further along of them (the
-     *  earlier seed on a tie); the remembered nodes only when no seed answers. null when nothing answers. */
+    /** Which of two answers a look reads by: an HTTPS relay over a plain-HTTP one, then the further along, then the
+     *  earlier. A PLAIN ANSWER NEVER OUTRANKS AN HTTPS ONE (2026-12-17 review): anyone on the path to a plain seed could
+     *  claim a higher tip and take every read of the look (the lease it reports, a renewal it says landed). A renewal is
+     *  signed, so a liar cannot forge one, only talk the phone out of sending it. INVARIANT: TLS is the first key here
+     *  (and in the desktop renewer's best_of); never compare a height ahead of it. */
+    public static int best(List<String> urls, List<JSONObject> sts) {
+        int b = 0;
+        for (int i = 1; i < urls.size(); i++) {
+            boolean ti = urls.get(i).startsWith("https://"), tb = urls.get(b).startsWith("https://");
+            if (ti != tb ? ti : sts.get(i).optLong("latest_block_height") > sts.get(b).optLong("latest_block_height")) b = i;
+        }
+        return b;
+    }
+    /** The status one look reads by: the first two seeds that answer on one chain and of them the HTTPS one, else the
+     *  further along (best); the remembered nodes only when no seed answers. null when nothing answers. */
     public static synchronized JSONObject pick() {
         List<String> urls = new ArrayList<>();
         List<JSONObject> sts = new ArrayList<>();
@@ -112,7 +128,7 @@ public final class Relays {
             if (!sts.isEmpty()) break;
         }
         if (sts.isEmpty()) return null;
-        int best = sts.size() == 2 && sts.get(1).optLong("latest_block_height") > sts.get(0).optLong("latest_block_height") ? 1 : 0;
+        int best = best(urls, sts);
         at = urls.get(best);
         also = sts.size() == 2 ? urls.get(1 - best) : null;
         learn(at, sts.get(best));
