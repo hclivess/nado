@@ -298,6 +298,10 @@ def t_binding_modes():
     check("node: a hardware-bound node renews on its own without a statement", "def renew_without_statement" in na and 'st.get("bind_mode") == "perm" and st.get("bind_live")' in na)
     nd = open(os.path.join(ROOT, "nado.py")).read()
     check("relay: /devbind_lookup answers what a device vouches for; /get_account carries devbind", '"/devbind_lookup"' in nd and 'data["devbind"]' in nd)
+    look = nd[nd.index("async def devbind_lookup("):nd.index("# --- TPM ENROLMENT")]
+    check("relay: /devbind_lookup reads the CANONICAL key, the one validation and apply bind (the raw key never found a "
+          "gen-29 binding)", '_dbk({"att": att}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)' in look
+          and "canonical=False" not in look)
     js = open(os.path.join(ROOT, "static", "interface.js")).read()
     check("wallet: a live-permanent identity renews with no statement and no prompt", "if (await bindIsPermanent())" in js and "buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), null)" in js)
     check("wallet: the Register gate is skipped for a live-permanent identity", "!state.pendingRegisterTx && !permLive" in js)
