@@ -7,7 +7,7 @@ roots of 2026-12-17 were read off the relay's). A gap one node saw is invisible 
 
 PRIVACY, the invariant: the LEAF never leaves the node, nor anything derived from it that names the chip. An
 endorsement certificate (and its hash, which the directory is named after) identifies one machine for life. Served:
-the verdict, the leaf's ISSUER and its AIA/CRL URLs (vendor CA facts, the same for every chip of that CA), and the
+the verdict, the leaf's ISSUER and its AIA/CRL URLs (as `urls`) (vendor CA facts, the same for every chip of that CA), and the
 vendor CA certificates the chain carried at positions >= 1 — the published certificates a missing root is found from.
 Entries are numbered, never named by the leaf hash.
 """
@@ -18,26 +18,79 @@ MAX_ENTRIES = 200          # = nado._REFUSED_EK_MAX: the directory never holds m
 MAX_CA_BYTES = 8192        # a vendor CA certificate is ~1-2 KiB; anything larger is not one, and is not served
 
 
+_ATTR = {b"\x55\x04\x03": "CN", b"\x55\x04\x0a": "O", b"\x55\x04\x0b": "OU", b"\x55\x04\x06": "C",
+         b"\x55\x04\x08": "ST", b"\x55\x04\x07": "L"}
+
+
+def _tlv(der, o):
+    """(tag, value start, value end) of the DER element at o. Raises on a truncated or indefinite length."""
+    tag, ln = der[o], der[o + 1]
+    o += 2
+    if ln & 0x80:
+        n = ln & 0x7F
+        if not 1 <= n <= 4:
+            raise ValueError("length")
+        ln = int.from_bytes(der[o:o + n], "big")
+        o += n
+    if o + ln > len(der):
+        raise ValueError("truncated")
+    return tag, o, o + ln
+
+
+def _children(der, start, end):
+    o = start
+    while o < end:
+        t, vs, ve = _tlv(der, o)
+        yield t, vs, ve
+        o = ve
+
+
+def _issuer(der):
+    """The issuer Name as "CN=...,O=...", read by a DER walk of the certificate's own bytes. A self-contained reader on
+    purpose: the node's venv carries no x509 library, and Nuvoton's certificates carry an RDN order strict parsers
+    refuse — a name nobody can read is None, never a guess."""
+    _, cs, ce = _tlv(der, 0)                             # Certificate
+    _, ts, te = _tlv(der, cs)                            # tbsCertificate
+    kids = list(_children(der, ts, te))
+    if kids and kids[0][0] == 0xA0:                      # [0] version
+        kids = kids[1:]
+    _, ns, ne = kids[2][:3]                              # serial, signature alg, ISSUER
+    parts = []
+    for _, ss, se in _children(der, ns, ne):             # SET
+        for _, as_, ae in _children(der, ss, se):        # SEQUENCE { OID, value }
+            (_, os_, oe), (_, vs, ve) = list(_children(der, as_, ae))[:2]
+            key = _ATTR.get(bytes(der[os_:oe]))
+            if key:
+                parts.append(f"{key}={bytes(der[vs:ve]).decode('utf-8', 'replace').strip()}")
+    return ",".join(parts) or None
+
+
+def _urls(der):
+    """Every URI GeneralName (tag 0x86) in the certificate: its AIA and CRL locations, the vendor's published URLs."""
+    out, i = [], 0
+    while True:
+        j = der.find(b"\x86", i)
+        if j < 0 or j + 2 > len(der):
+            return out
+        i = j + 1
+        ln = der[j + 1]
+        u = der[j + 2:j + 2 + ln]
+        if ln < 0x80 and len(u) == ln and (u.startswith(b"http://") or u.startswith(b"https://")) \
+                and all(0x21 <= c <= 0x7E for c in u):
+            s = u.decode("ascii")
+            if s not in out:
+                out.append(s)
+
+
 def _leaf_facts(der):
-    """The leaf's issuer and the vendor URLs printed in it. None where the certificate does not parse (Nuvoton's
-    roots carry an RDN the strict parser refuses) — a fact we cannot read is omitted, never guessed."""
-    out = {"issuer": None, "aia": [], "crl": []}
+    """The leaf's issuer and the vendor URLs printed in it: facts about the CA, the same for every chip it issued."""
+    out = {"issuer": None, "urls": []}
     try:
-        from cryptography import x509
-        from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
-        c = x509.load_der_x509_certificate(bytes(der))
-        out["issuer"] = c.issuer.rfc4514_string()
-        try:
-            for d in c.extensions.get_extension_for_oid(ExtensionOID.AUTHORITY_INFORMATION_ACCESS).value:
-                if d.access_method == AuthorityInformationAccessOID.CA_ISSUERS:
-                    out["aia"].append(str(d.access_location.value))
-        except Exception:
-            pass
-        try:
-            for p in c.extensions.get_extension_for_oid(ExtensionOID.CRL_DISTRIBUTION_POINTS).value:
-                out["crl"].extend(str(n.value) for n in (p.full_name or []))
-        except Exception:
-            pass
+        out["issuer"] = _issuer(bytes(der))
+    except Exception:
+        pass
+    try:
+        out["urls"] = _urls(bytes(der))
     except Exception:
         pass
     return out
@@ -58,7 +111,7 @@ def summary(base):
         except Exception:
             v = {}
         row = {"reason": v.get("reason"), "root_reached": v.get("root_reached") or "",
-               "chain_len": v.get("chain_len"), "at": v.get("at"), "leaf": {"issuer": None, "aia": [], "crl": []},
+               "chain_len": v.get("chain_len"), "at": v.get("at"), "leaf": {"issuer": None, "urls": []},
                "ca": []}
         i = 0
         while os.path.isfile(os.path.join(d, f"{i}.der")):

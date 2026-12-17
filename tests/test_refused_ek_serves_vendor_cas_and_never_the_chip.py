@@ -75,7 +75,7 @@ check("both refusals are listed, oldest first", [r["at"] for r in rows] == [100,
 r = rows[1]
 check("the verdict is served", r["reason"].startswith("x5c[1]") and r["chain_len"] == 2)
 check("the leaf's issuer and AIA URL are served", "Example Vendor TPM CA 07" in (r["leaf"]["issuer"] or "")
-      and r["leaf"]["aia"] == [AIA], r["leaf"])
+      and r["leaf"]["urls"] == [AIA], r["leaf"])
 check("the vendor CA certificate is served byte for byte", r["ca"] == [CA.hex()])
 
 # 2. what is never served
@@ -87,10 +87,14 @@ check("no entry carries the verdict's per-certificate hashes", all("sha256" not 
 
 # 3, 4. bounds and an unparseable leaf
 check("an oversized 'CA' is not served", rows[0]["ca"] == [])
-check("an unparseable leaf costs its facts, not the entry", rows[0]["leaf"] == {"issuer": None, "aia": [], "crl": []}
+check("an unparseable leaf costs its facts, not the entry", rows[0]["leaf"] == {"issuer": None, "urls": []}
       and rows[0]["reason"] == "leaf does not parse")
 check("the listing is bounded at the directory's own cap", R.MAX_ENTRIES == 200
       and "_REFUSED_EK_MAX = 200" in open(os.path.join(ROOT, "nado.py")).read())
+
+# 4b. read with no x509 library (the node's venv has none): the same facts from the module's own DER walk
+check("the module imports no x509 library (the live node's venv carries none)",
+      "cryptography" not in open(os.path.join(ROOT, "ops", "refused_ek.py")).read())
 
 # 5. the route
 src = open(os.path.join(ROOT, "nado.py")).read()
