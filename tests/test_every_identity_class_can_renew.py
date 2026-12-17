@@ -17,7 +17,7 @@ against what the node's validation accepts for that class. This test walks that 
     node with only the browser and the network stubbed (navigator.credentials, fetch, localStorage).
 
 THE CLASSES (protocol.LEASE_EPOCHS_BY_CLASS, permanent_classes_at, LEASE_ASSERT_CLASSES):
-  android-key  phone (Android 12+)      leased 360 epochs   renews with a FRESH statement (a prompt on the phone)
+  android-key  phone (shipped with 13+) leased 360 epochs   renews with a FRESH statement (a prompt on the phone)
   tpm          Windows Hello PC         leased 1680         renews with a SIGNATURE by the credential the chain holds
                                                             (no attestation), falling back to a fresh statement
   ledger       Ledger (WebHID)          bound for life      renews with NO statement (account key only, no prompt)

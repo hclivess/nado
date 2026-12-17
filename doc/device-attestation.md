@@ -21,7 +21,7 @@ returns a statement, signed inside that hardware, that chains to a vendor attest
 
 | class | statement format | hardware | pinned root(s) | one identity per device? |
 |---|---|---|---|---|
-| Android phone | `android-key` | TEE / StrongBox (locked bootloader) | Google Hardware Attestation roots, Key Attestation CA1 | YES on remotely-provisioned devices (Android 12+): x5c[1] is a per-device attestation certificate (≈2-week validity, see below) |
+| Android phone | `android-key` | TEE / StrongBox (locked bootloader) | Google Hardware Attestation roots, Key Attestation CA1 | YES on remotely-provisioned devices (RKP is mandatory for phones that SHIPPED with Android 13+; an update never adds it — measured 2026-12-17: 255 of 323 refused batch samples already ran 12+): x5c[1] is a per-device attestation certificate (≈2-week validity, see below) |
 | Windows PC | `tpm` | a physical TPM 2.0 (Windows Hello) | Microsoft TPM Root Certificate Authority 2014 | YES: the AIK certificate is per (TPM, Windows account) |
 | (refused) | `packed` | a FIDO2 security key with full attestation (USB, NFC) | that authenticator's own root from the FIDO metadata snapshot | NO: one batch certificate per ≥100k units, so REFUSED since 2026-12-13 (`device_binding_key`) |
 | iPhone / iPad / Mac | `apple` | Secure Enclave | Apple WebAuthn Root CA | the format is pinned but **passkeys return no attestation** (`fmt: none`, iOS 16+ / macOS 13+), so Apple devices cannot attest through a web page today — confirmed live 2026-09-07. NOT a FIDO2 key either: `packed` is refused since 2026-12-13 (batch certificate). An Apple user attests with a Ledger/Trezor genuineness key from Chrome on a Mac, or from another device they own (RKP Android, a TPM PC) |
