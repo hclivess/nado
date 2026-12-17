@@ -104,6 +104,8 @@ public final class Auto {
         boolean due = Plan.due(f, acc, ms);
         if (!force && (!due || System.currentTimeMillis() < v.retryAt)) return v;
         if (tip < 0) return v;
+        // one plain relay's word for the tip is not signed against: counted, and tried again after the backoff (tipAgreed)
+        if (!Relays.tipAgreed(tip)) return failed(c, v, force, due, c.getString(R.string.offline));
         long mb = tip + Renew.MARGIN;
         JSONObject device = null;
         if (!perm(acc)) {                                        // a phone's binding renews with the phone's own statement

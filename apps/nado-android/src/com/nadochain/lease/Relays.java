@@ -139,8 +139,20 @@ public final class Relays {
         int best = best(urls, sts);
         at = urls.get(best);
         also = sts.size() == 2 ? urls.get(1 - best) : null;
+        tls = at.startsWith("https://");
+        alsoTip = also == null ? null : sts.get(1 - best).optLong("latest_block_height", Long.MIN_VALUE / 2);
         learn(at, sts.get(best));
         return sts.get(best);
+    }
+    /** Whether this look's status came over HTTPS, and its second relay's tip (public so the host test can set a look). */
+    public static boolean tls; public static Long alsoTip;
+    /** A TIP IS SIGNED AGAINST ONLY WHEN TLS OR A SECOND RELAY VOUCHES FOR IT (2026-12-17 second review): a renewal lands
+     *  exactly at its max_block (tip + MARGIN), and a chip's or a Ledger's renewal carries no statement, so a lone plain
+     *  relay claiming a far-ahead tip collected renewals for blocks of its choosing, to land after the device is gone. The
+     *  tip counts when the look's status came over HTTPS, or when the look's second relay stands within MARGIN of it.
+     *  INVARIANT: here and in the desktop renewer's tip_agreed; Auto.tick signs nothing when this is false. */
+    public static synchronized boolean tipAgreed(long tip) {
+        return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN;
     }
     /** A read from this look's relay, or, when it has gone quiet, from the next one that answers (which carries on).
      *  A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest

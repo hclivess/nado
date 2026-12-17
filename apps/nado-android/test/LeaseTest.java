@@ -136,6 +136,15 @@ public class LeaseTest {
              "a plain seed claiming a far higher tip never takes the look from HTTPS");
           ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "http://5.6.7.8:9173"), two) == 1,
              "between plain seeds, the further along"); }
+        { com.nadochain.lease.Relays.tls = true; com.nadochain.lease.Relays.alsoTip = null;
+          ok(com.nadochain.lease.Relays.tipAgreed(1000), "a tip read over HTTPS stands alone");
+          com.nadochain.lease.Relays.tls = false;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1000), "one plain relay's word for the tip is not signed against");
+          com.nadochain.lease.Relays.alsoTip = 1000L - com.nadochain.lease.Renew.MARGIN;
+          ok(com.nadochain.lease.Relays.tipAgreed(1000), "a second relay within the margin vouches for it");
+          com.nadochain.lease.Relays.alsoTip = 100L;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1000), "a far-ahead tip beside a second relay that disagrees is not signed against");
+          com.nadochain.lease.Relays.alsoTip = null; }
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }

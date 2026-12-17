@@ -178,8 +178,8 @@ fn agent() -> ureq::Agent {
     { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).build() }
 }
 /// The relay this look reads from, and the second one that answered (a renewal goes to both).
-struct Doors { at: Option<String>, also: Option<String> }
-static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors { at: None, also: None });
+struct Doors { at: Option<String>, also: Option<String>, tls: bool, also_tip: Option<i64> }
+static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors { at: None, also: None, tls: false, also_tip: None });
 #[cfg(test)]
 static TEST_SEEDS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 fn seeds() -> Vec<String> {
@@ -269,11 +269,21 @@ pub fn pick() -> Option<Value> {
         if !seen.is_empty() { break; }
     }
     let best = best_of(&seen)?;
-    let also = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, _))| r.clone());
+    let other = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, st))| (r.clone(), st["latest_block_height"].as_i64()));
+    let (also, also_tip) = other.map_or((None, None), |(r, h)| (Some(r), h));
     let (at, st) = seen.swap_remove(best);
-    *DOORS.lock().unwrap() = Doors { at: Some(at.clone()), also };
+    *DOORS.lock().unwrap() = Doors { tls: at.starts_with("https://"), at: Some(at.clone()), also, also_tip };
     learn(&at, &st);
     Some(st)
+}
+/// A TIP IS SIGNED AGAINST ONLY WHEN TLS OR A SECOND RELAY VOUCHES FOR IT (2026-12-17 second review): a renewal lands
+/// exactly at its max_block (tip + MARGIN), and this renewer's renewals carry no statement, so a lone plain relay claiming a
+/// far-ahead tip collected renewals for blocks of its choosing, to land after the machine is gone. The tip counts when the
+/// look's status came over HTTPS, or when the look's second relay stands within MARGIN of it. INVARIANT: here and in the
+/// phone's Relays.tipAgreed; look() signs nothing when this is false.
+pub fn tip_agreed(tip: i64) -> bool {
+    let d = DOORS.lock().unwrap();
+    d.tls || d.also_tip.is_some_and(|h| (h - tip).abs() <= MARGIN)
 }
 /// A read from this look's relay, or, when it has gone quiet, from the next one that answers (which then carries on).
 /// A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest of
@@ -490,7 +500,12 @@ impl Renewer {
         // a tap never sends a second renewal in one epoch, nor one while another is on its way
         let go = k == Kind::Auto && self.pending.is_none() && !renewed_this_epoch(&acc, &ms)
             && (force || (waited && due(self.rhythm, &acc, &ms)));
-        if go {
+        if go && !tip_agreed(tip) {
+            // one plain relay's word for the tip: not signed, counted, and tried again after the backoff (tip_agreed)
+            refused = Some("the relays disagree on the chain's height".to_string());
+            self.fails += 1; self.last_err = refused.clone();
+            self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
+        } else if go {
             match renewal(addr, &chain_id, tip, &self.keys).and_then(|t| post("/submit_transaction", &t)) {
                 Ok(r) if r["result"].as_bool() == Some(true) => {
                     self.pending = Some((tip + MARGIN, reg)); self.retry_at = None;
@@ -694,6 +709,19 @@ mod tests {
         DOORS.lock().unwrap().at = Some(shut);
         assert_eq!(get("/get_account?address=x").unwrap()["from"], 100, "...while a plain look still hands on");
         let _ = fs::remove_file(found_path());
+    }
+    #[test]
+    fn a_tip_is_signed_against_only_over_tls_or_with_a_second_relay_beside_it() {
+        let set = |tls: bool, also_tip: Option<i64>| *DOORS.lock().unwrap() = Doors { at: None, also: None, tls, also_tip };
+        set(true, None);
+        assert!(tip_agreed(1_000), "a status that came over HTTPS stands alone");
+        set(false, None);
+        assert!(!tip_agreed(1_000), "one plain relay's word for the tip is not signed against");
+        set(false, Some(1_000 - MARGIN));
+        assert!(tip_agreed(1_000), "a second relay within the margin vouches for it");
+        set(false, Some(100));
+        assert!(!tip_agreed(1_000), "a far-ahead tip beside a second relay that disagrees is not signed against");
+        set(false, None);
     }
     #[test]
     fn a_plain_http_answer_never_outranks_the_https_relay() {
