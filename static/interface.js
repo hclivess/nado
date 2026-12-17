@@ -7969,7 +7969,9 @@ const GUIDE_APPS = [
 let _gdStep = -1;
 function _gdSpot(sel) {
   document.querySelectorAll(".guide-spot").forEach((e) => e.classList.remove("guide-spot"));
-  const el = sel && [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null);
+  // SHOWN = HAS A BOX, not offsetParent: a position:fixed element has no offsetParent, so on a phone (the tab bar is fixed
+  // at the bottom) the last stop spotlit nothing (2026-12-17). INVARIANT: never test visibility with offsetParent here.
+  const el = sel && [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length > 0);
   if (el) { el.classList.add("guide-spot"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
   return !!el;
 }

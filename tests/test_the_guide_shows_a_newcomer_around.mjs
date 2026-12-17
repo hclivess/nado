@@ -39,7 +39,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 <link rel="stylesheet" href="/static/interface.css"><script src="/static/i18n.js"></script></head><body>
 <div id="wallet" class="card"><div class="stat-grid mt"><div class="stat">Balance 12 NADO</div></div><button id="btnMine" class="big primary">Start collecting</button>
 <div class="bs-wal mt"><a class="bs-btn buy" id="walBuy" href="#">Buy NADO</a></div></div>
-<div id="inviteCard" class="card">Invite &amp; earn</div><nav id="tabbar"><button class="tab">Send</button></nav>
+<div id="inviteCard" class="card">Invite &amp; earn</div><nav id="tabbar" class="tabbar"><button class="tab">Wallet</button><button class="tab">Savings</button><button class="tab">Rollups</button><button class="tab">Explore</button><button class="tab">More</button></nav>
 <div style="height:1400px"></div><button id="guideAgain">Show the guide</button>
 ${markup}
 <script type="module">
@@ -84,6 +84,11 @@ try {
     g.open && /Hi! I'm Nado/.test(g.t) && g.acts.join("|") === "Show me around|What can I do with NADO?|Hide me" && !g.hidden, JSON.stringify(g));
   const drawn = await evl(`!!$("guideBtn").querySelector("svg ellipse") && !/\\p{Extended_Pictographic}/u.test($("guide").textContent)`);
   check("...from a drawn character, never an emoji", drawn === true);
+  // 2026-12-17, the operator: "he's covering the bottom menu" — at phone width the drop sat on More (Messages, Settings)
+  const clear = await evl(`(() => { const a = $("guideBtn").getBoundingClientRect(), b = $("tabbar").getBoundingClientRect(),
+    c = $("guideBubble").getBoundingClientRect(); return { btn: a.bottom, bubble: c.bottom, bar: b.top, fixed: getComputedStyle($("tabbar")).position }; })()`);
+  check("at phone width the guide and its bubble stand above the bottom tab bar, never on it",
+    clear.fixed === "fixed" && clear.btn <= clear.bar && clear.bubble <= clear.bar, JSON.stringify(clear));
   if (process.env.SHOTS) { const s = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.env.SHOTS, "guide-en.png"), Buffer.from(s.result.data, "base64")); }
   await load();
   const again = await evl(`(async () => { G.guideInit(); await new Promise((r) => setTimeout(r, 1500)); return ${bubble}; })()`);
@@ -96,6 +101,8 @@ try {
     stops.length === 5 && ids[0] === "stat-grid mt guide-spot" && ids[1] === "btnMine" && ids[2] === "walBuy" && ids[3] === "inviteCard" && ids[4] === "tabbar", JSON.stringify(ids));
   check("...with its step count, Back from the second stop, Done at the last",
     stops[0].acts.join("|") === "1 of 5|Next" && stops[1].acts.join("|") === "2 of 5|Back|Next" && stops[4].acts.join("|") === "5 of 5|Back|Done", JSON.stringify(stops.map((s) => s.acts)));
+  const barStays = await evl(`getComputedStyle($("tabbar")).position`);
+  check("...and on a phone the spotlit tab bar stays fixed at the bottom", barStays === "fixed", barStays);
   const done = await evl(`(async () => { [...$("guideActs").children].at(-1).click(); await new Promise((r) => setTimeout(r, 200)); return ${bubble}; })()`);
   check("Done closes the bubble and lifts the spotlight", !done.open && !done.spot, JSON.stringify(done));
   const apps = await evl(`(() => { G.guideApps(); return [...$("guideBody").querySelectorAll("a")].map((a) => a.getAttribute("href") + "|" + a.querySelector("b").textContent); })()`);
