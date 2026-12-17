@@ -53,6 +53,12 @@ check("wallet: whenever Allow can be pressed the card shows the code for the key
 w = json.loads(src("static/i18n/renew.json"))
 check("wallet: the card's line is in all 17 languages with its {c}",
       len(w) == 17 and all("{c}" in w[l].get("renew.pairCode", "") for l in w))
+# the code proves nothing when the sender shows it on their own screen too (2026-12-17 second review): every language
+# sends the owner to the NADO app on the device in front of them
+check("wallet: the line compares against the NADO app on the owner's own device, in every language",
+      "on your own phone or computer, in front of you" in w["en"]["renew.pairCode"]
+      and all("NADO" in w[l]["renew.pairCode"] for l in w)
+      and "allow only when the NADO app on your own phone or computer" in js)
 tray = src("apps/nado-tray/src/main.rs")
 check("tray: the code sits under Allow and leaves with it",
       'nr::pair_code(&keys.public_key)' in tray and "menu.insert(&pair, 2)" in tray and "menu.remove(&pair)" in tray)

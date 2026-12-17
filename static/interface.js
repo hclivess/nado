@@ -3838,7 +3838,7 @@ function renderRenewOffer() {
   else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
   else if (state.latest == null) ok = false;          // the tip is not known yet: the next refresh judges the gates
   else if (!renewOfferLive(o)) { ok = false; note = i18("renew.notYet", "Renewers join the network at block {b} — this offer will be ready then.", { b: Number(P.RENEW_KEY_HEIGHT).toLocaleString() }); }
-  if (ok) note = i18("renew.pairCode", "Pairing code {c} — allow when your app shows the same code. Anyone can send a link like this; the code is how you know it is yours.", { c: renewPairCode(o.pk) });
+  if (ok) note = i18("renew.pairCode", "Pairing code {c} — allow only when the NADO app on your own phone or computer, in front of you, shows this same code. Anyone can send a link like this and show a matching code on their own screen; the check is your device, not the message.", { c: renewPairCode(o.pk) });
   $("renewOfferNote").textContent = note;
   $("btnRenewAllow").disabled = !ok;
 }
