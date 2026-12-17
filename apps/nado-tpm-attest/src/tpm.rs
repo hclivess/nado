@@ -466,6 +466,49 @@ pub fn nv_read(t: &dyn Tpm, index: u32, size: u16) -> Result<Vec<u8>, u32> {
 /// hands the verifier a chain it cannot complete, and the machine is refused for a reason that has
 /// nothing to do with its hardware.
 const NV_EK_CHAIN: [u32; 4] = [0x01C0_0100, 0x01C0_0101, 0x01C0_0102, 0x01C0_0103];
+const NV_EK_CHAIN_FIRST: u32 = 0x01C0_0100;
+const NV_EK_CHAIN_LAST: u32 = 0x01C0_01FF;
+
+/// Every DEFINED index in the EK certificate chain range, asked of the chip (TPM_CAP_HANDLES), plus the four
+/// fixed indices whatever it answers.
+///
+/// THE RANGE IS 256 HANDLES, NOT FOUR. Reading only 0x01C00100-103 is a guess about where a vendor put its
+/// intermediates, and a Meteor Lake PTT was refused (2026-11-13) holding its ROM and Kernel CAs while the PTT
+/// CA that issued its leaf was nowhere in what the helper read. That CA is generated on the die and published
+/// nowhere, so if the chip does not hand it over no relay can find it. Reading more costs nothing in trust:
+/// every certificate is checked link by link up to a pinned vendor root, so an extra one is only a hint.
+pub fn ek_chain_indices(t: &dyn Tpm) -> Vec<u32> {
+    let mut c = Cmd::new(ST_NO_SESSIONS, CC_GET_CAPABILITY);
+    c.u32(1).u32(NV_EK_CHAIN_FIRST).u32(256);            // TPM_CAP_HANDLES from the first chain index
+    let listed = (|| {
+        let raw = t.transmit(&c.finish()).ok()?;
+        let mut r = Rsp::parse(&raw)?;
+        if !r.ok() {
+            return None;
+        }
+        let _more = r.u8()?;                             // TPMI_YES_NO is ONE byte (see transient_handles)
+        let _capability = r.u32()?;
+        let n = r.u32()?;
+        let mut v = Vec::new();
+        for _ in 0..n.min(256) {
+            let h = r.u32()?;
+            // the list runs on past the range into whatever NV the platform defined next; only the chain range
+            if (NV_EK_CHAIN_FIRST..=NV_EK_CHAIN_LAST).contains(&h) {
+                v.push(h);
+            }
+        }
+        Some(v)
+    })();
+    // the fixed four are always read, so a firmware that enumerates wrongly never reads LESS than before
+    let mut v = listed.unwrap_or_default();
+    for h in NV_EK_CHAIN {
+        if !v.contains(&h) {
+            v.push(h);
+        }
+    }
+    v.sort_unstable();
+    v
+}
 
 /// The chip's endorsement certificate chain (DER), leaf first, or an empty vec if it holds none.
 ///
@@ -504,7 +547,7 @@ pub fn ek_chain(t: &dyn Tpm) -> Vec<Vec<u8>> {
 /// that is not a certificate, so it must be split on the DER structure itself.
 pub fn ek_chain_extra(t: &dyn Tpm) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
-    for index in NV_EK_CHAIN {
+    for index in ek_chain_indices(t) {
         if let Some(size) = nv_size(t, index) {
             if size > 0 {
                 if let Ok(bytes) = nv_read(t, index, size) {
@@ -625,4 +668,47 @@ fn tpm2b_of(b: &[u8]) -> Vec<u8> {
     let mut v = (b.len() as u16).to_be_bytes().to_vec();
     v.extend_from_slice(b);
     v
+}
+
+#[cfg(test)]
+mod chain_range_tests {
+    use super::*;
+
+    /// A chip that answers TPM_CAP_HANDLES with `handles` (or refuses it), and nothing else.
+    struct Lists(Option<Vec<u32>>);
+    impl Tpm for Lists {
+        fn transmit(&self, cmd: &[u8]) -> Result<Vec<u8>, u32> {
+            assert_eq!(u32::from_be_bytes([cmd[6], cmd[7], cmd[8], cmd[9]]), CC_GET_CAPABILITY);
+            let mut body = Vec::new();
+            let code: u32 = match &self.0 {
+                Some(hs) => {
+                    body.push(0u8);                                   // moreData: one byte
+                    body.extend_from_slice(&1u32.to_be_bytes());      // TPM_CAP_HANDLES
+                    body.extend_from_slice(&(hs.len() as u32).to_be_bytes());
+                    for h in hs {
+                        body.extend_from_slice(&h.to_be_bytes());
+                    }
+                    0
+                }
+                None => 0x0000_0143,                                  // a failure code: no listing
+            };
+            let mut r = 0x8001u16.to_be_bytes().to_vec();
+            r.extend_from_slice(&((10 + body.len()) as u32).to_be_bytes());
+            r.extend_from_slice(&code.to_be_bytes());
+            r.extend_from_slice(&body);
+            Ok(r)
+        }
+    }
+
+    #[test]
+    fn an_intermediate_past_the_first_four_indices_is_read() {
+        let v = ek_chain_indices(&Lists(Some(vec![0x01C0_0100, 0x01C0_0105, 0x01C0_01FF, 0x01C0_0200, 0x0150_0000])));
+        assert_eq!(v, vec![0x01C0_0100, 0x01C0_0101, 0x01C0_0102, 0x01C0_0103, 0x01C0_0105, 0x01C0_01FF]);
+    }
+
+    #[test]
+    fn a_chip_that_will_not_list_still_has_the_fixed_four_read() {
+        assert_eq!(ek_chain_indices(&Lists(None)), NV_EK_CHAIN.to_vec());
+        assert_eq!(ek_chain_indices(&Lists(Some(vec![]))), NV_EK_CHAIN.to_vec());
+    }
 }

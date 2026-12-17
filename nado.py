@@ -1744,6 +1744,24 @@ def _fetch_der(url: str):
     return None
 
 
+def _path_to_root(chain, root_hex):
+    """`chain` cut just after the pinned root the kernel reached, when that root is IN the chain.
+
+    A VERIFIED CHAIN STILL CARRIES WHAT THE WALK NEVER USED. The kernel stops at the first certificate whose sha256 is
+    a pinned root, so anything after it (an unplaced store entry, a second AIA answer) verified nothing, and the client
+    puts this chain on chain where consensus caps it at 8 certificates (transaction_ops, "ek chain"): a chip that
+    handed over more than it needed (the helper reads the whole TCG chain range, 2026-12-17) would pass this
+    pre-flight and then have its enrolment refused. Cutting at the root is exact, because a successful walk
+    either ends there or ends at a last certificate a root signed, which leaves nothing to cut."""
+    import hashlib as _hashlib
+    if not root_hex:
+        return chain
+    for i, c in enumerate(chain):
+        if _hashlib.sha256(bytes(c)).hexdigest() == root_hex:
+            return chain[:i + 1]
+    return chain
+
+
 def _complete_ek_chain(chain):
     """`chain` plus every issuer reachable from it. Breadth-first over everything already fetched, because
     a certificate may publish several locations and the one that closes to a pinned root may not be the
@@ -1849,6 +1867,7 @@ async def tpm_enrol_id(request):
         # consensus for exactly the reason we just fixed. Returning the verified chain lets the client put
         # the complete one on chain, which keeps validation a purely offline check of a self-contained
         # proof. A client that already had a complete chain gets back what it sent.
+        chain = _path_to_root(chain, ek.get("root_sha256"))
         return _resp({"id": _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)),
                       "ek": identity, "manufacturer": ek.get("manufacturer"),
                       "chain": [bytes(c).hex() for c in chain]})
