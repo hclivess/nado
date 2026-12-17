@@ -9,7 +9,7 @@
 //! node emits, no connection reuse. It talks to one relay.
 
 use std::io::{Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, TcpStream, ToSocketAddrs};
 
 /// The most a reply may carry (see the read in `request`).
 const MAX_REPLY: u64 = 4 << 20;
@@ -18,6 +18,46 @@ use std::time::Duration;
 pub struct Relay {
     pub host: String,
     pub port: u16,
+    /// Dial only public addresses (see `outside`).
+    pub public_only: bool,
+}
+
+/// Whether `ip` is an address on the public internet. A URL read out of a certificate, or a relay address another relay
+/// listed, is chosen by someone else, and this program runs inside the owner's own network: a loopback, private,
+/// link-local, shared (CGNAT) or reserved address is where their router, printer and NAS answer. The node refuses the
+/// same set for its own certificate fetches (ops/outbound_guard). INVARIANT: an IPv4-mapped IPv6 address is judged as
+/// the IPv4 address it carries.
+pub fn is_public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v) => {
+            let o = v.octets();
+            !(v.is_unspecified() || v.is_loopback() || v.is_private() || v.is_link_local() || v.is_broadcast()
+                || v.is_documentation() || v.is_multicast()
+                || o[0] == 0                                    // "this network"
+                || (o[0] == 100 && (o[1] & 0xc0) == 64)        // 100.64/10, carrier-grade NAT
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0)     // 192.0.0/24, protocol assignments
+                || (o[0] == 198 && (o[1] & 0xfe) == 18)        // 198.18/15, benchmarking
+                || o[0] >= 240)                                 // reserved
+        }
+        IpAddr::V6(v) => {
+            if let Some(m) = v.to_ipv4_mapped() {
+                return is_public(IpAddr::V4(m));
+            }
+            let s = v.segments();
+            !(v.is_unspecified() || v.is_loopback() || v.is_multicast()
+                || (s[0] & 0xfe00) == 0xfc00                    // fc00::/7, unique local
+                || (s[0] & 0xffc0) == 0xfe80                    // fe80::/10, link local
+                || (s[0] == 0x2001 && s[1] == 0x0db8))          // documentation
+        }
+    }
+}
+
+/// Whether `s` may go into a request line or a Host header as it is. A certificate's URL is a length-prefixed string
+/// that is decoded as UTF-8, so it can carry CR/LF: written into "GET {path} HTTP/1.1\r\nHost: {host}" those end the
+/// line and add headers, or a whole second request, that the certificate's author chose. INVARIANT: no request is
+/// written from a host or path holding a control character, a space or a non-ASCII byte.
+pub fn request_safe(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_graphic())
 }
 
 impl Relay {
@@ -38,7 +78,17 @@ impl Relay {
         if host.is_empty() {
             return Err("relay host is empty".into());
         }
-        Ok(Relay { host, port })
+        Ok(Relay { host, port, public_only: false })
+    }
+
+    /// A host SOMEONE ELSE named — a certificate's issuer URL, a relay another relay listed — which is dialled only at a
+    /// public address. The address is checked as it is dialled, after resolution, so a name that resolves to the
+    /// owner's own network is refused however it is spelled. A relay the owner named themselves (--relay) is theirs to
+    /// choose and is parsed with `parse`.
+    pub fn outside(s: &str, default_port: u16) -> Result<Relay, String> {
+        let mut r = Relay::parse_with_default(s, default_port)?;
+        r.public_only = true;
+        Ok(r)
     }
 
     pub fn get(&self, path: &str) -> Result<String, String> {
@@ -66,6 +116,9 @@ impl Relay {
     }
 
     fn request_raw(&self, method: &str, path: &str, body: Option<&str>) -> Result<Vec<u8>, String> {
+        if !request_safe(&self.host) || !request_safe(path) {
+            return Err("refusing a request whose host or path holds a control character or a space".into());
+        }
         let addr = format!("{}:{}", self.host, self.port);
         // CONNECT WITH A DEADLINE. A plain TcpStream::connect to a host that drops packets waits for
         // the OS default, which is minutes — long enough that a user reasonably concludes the program
@@ -74,8 +127,10 @@ impl Relay {
         let mut stream = addr
             .to_socket_addrs()
             .map_err(|e| format!("resolve {addr}: {e}"))?
+            .filter(|sa| !self.public_only || is_public(sa.ip()))
             .find_map(|sa| TcpStream::connect_timeout(&sa, deadline).ok())
-            .ok_or_else(|| format!("connect {addr}: unreachable"))?;
+            .ok_or_else(|| format!("connect {addr}: unreachable{}",
+                                   if self.public_only { " at a public address" } else { "" }))?;
         stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
         stream.set_write_timeout(Some(Duration::from_secs(20))).ok();
 
@@ -105,10 +160,14 @@ impl Relay {
     }
 
     fn finish_text(&self, raw: &[u8]) -> Result<String, String> {
-        let text = String::from_utf8_lossy(raw).into_owned();
-        let (head, rest) = text
-            .split_once("\r\n\r\n")
+        // HEADERS AND CHUNKS ARE FRAMED IN BYTES, so they are taken apart as bytes and only the finished body becomes
+        // text. De-chunking the lossily decoded text counted chunk sizes in bytes over a string in which every invalid
+        // byte had become the three-byte U+FFFD, so a size landing inside one panicked on a char boundary and took the
+        // tray's proving thread with it. INVARIANT: no slice of a reply is taken on a str.
+        let pos = raw.windows(4).position(|w| w == b"\r\n\r\n")
             .ok_or_else(|| "malformed response (no header terminator)".to_string())?;
+        let head = String::from_utf8_lossy(&raw[..pos]).into_owned();
+        let rest = &raw[pos + 4..];
 
         let status: u16 = head
             .lines()
@@ -120,31 +179,90 @@ impl Relay {
         // The node closes the connection, so a chunked body still arrives whole; de-chunk it when the
         // header says so rather than handing the caller size markers it would parse as JSON.
         let body = if head.to_ascii_lowercase().contains("transfer-encoding: chunked") {
-            dechunk(rest)?
+            String::from_utf8_lossy(&dechunk(rest)?).into_owned()
         } else {
-            rest.to_string()
+            String::from_utf8_lossy(rest).into_owned()
         };
 
         if !(200..300).contains(&status) {
-            return Err(format!("relay returned HTTP {status}: {}", body.trim().chars().take(300).collect::<String>()));
+            return Err(format!("relay returned HTTP {status}: {}", printable(body.trim(), 300)));
         }
         Ok(body)
     }
 }
 
-fn dechunk(mut s: &str) -> Result<String, String> {
-    let mut out = String::new();
+fn dechunk(mut s: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
     loop {
-        let (size_line, rest) = s.split_once("\r\n").ok_or("truncated chunk header")?;
+        let k = s.windows(2).position(|w| w == b"\r\n").ok_or("truncated chunk header")?;
+        let size_line = std::str::from_utf8(&s[..k]).map_err(|_| "bad chunk size")?;
         let n = usize::from_str_radix(size_line.trim().split(';').next().unwrap_or("0"), 16)
             .map_err(|_| "bad chunk size")?;
+        let rest = &s[k + 2..];
         if n == 0 {
             return Ok(out);
         }
         if rest.len() < n {
             return Err("truncated chunk body".into());
         }
-        out.push_str(&rest[..n]);
-        s = rest.get(n + 2..).ok_or("truncated chunk terminator")?;
+        out.extend_from_slice(&rest[..n]);
+        s = rest.get(n.checked_add(2).ok_or("bad chunk size")?..).ok_or("truncated chunk terminator")?;
+    }
+}
+
+/// `s` as one line of at most `max` characters with every control character dropped. Text a relay or a certificate
+/// supplied reaches a console, and an escape sequence in it can move the cursor, recolour or overwrite the lines this
+/// program printed — a refusal could be made to look like a success line. INVARIANT: text from outside this program is
+/// printed only through this (or `crate::enrol::shown`, which calls it).
+pub fn printable(s: &str, max: usize) -> String {
+    s.chars().filter(|c| !c.is_control()).take(max).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_chunk_size_inside_an_invalid_byte_is_an_answer_not_a_panic() {
+        // 3 bytes declared, the body is one invalid byte then "ab": the old str slice fell inside U+FFFD
+        let mut raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n\xffa\r\n1\r\nb\r\n0\r\n\r\n".to_vec();
+        let r = Relay::parse("x:1").unwrap();
+        assert_eq!(r.finish_text(&raw).unwrap(), "\u{fffd}ab");
+        raw.truncate(raw.len() - 9);
+        assert!(r.finish_text(&raw).is_err());
+        let huge = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\nab".to_vec();
+        assert!(r.finish_text(&huge).is_err());
+    }
+
+    #[test]
+    fn a_request_is_never_written_from_a_host_or_path_holding_a_line_break() {
+        assert!(request_safe("/ca/intel.cer"));
+        for bad in ["/a\r\nX-Evil: 1", "/a b", "/a\tb", "", "/\u{e9}"] {
+            assert!(!request_safe(bad), "{bad:?}");
+        }
+        let e = Relay::outside("example.com", 80).unwrap().get_bytes("/a\r\nX-Evil: 1").unwrap_err();
+        assert!(e.contains("control character"), "{e}");
+        let e = Relay::outside("example.com\r\nX-Evil", 80).unwrap().get_bytes("/").unwrap_err();
+        assert!(e.contains("control character"), "{e}");
+    }
+
+    #[test]
+    fn only_a_public_address_is_dialled_for_a_host_someone_else_named() {
+        for ip in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0",
+                   "255.255.255.255", "240.0.0.1", "::1", "fe80::1", "fd00::1", "::ffff:192.168.1.1"] {
+            assert!(!is_public(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in ["8.8.8.8", "185.100.232.131", "2606:4700::1111", "::ffff:8.8.8.8"] {
+            assert!(is_public(ip.parse().unwrap()), "{ip}");
+        }
+        // dialled at a private address, refused before any connection is tried
+        let e = Relay::outside("127.0.0.1:9", 80).unwrap().get_bytes("/").unwrap_err();
+        assert!(e.contains("at a public address"), "{e}");
+    }
+
+    #[test]
+    fn text_from_outside_reaches_the_console_without_control_characters() {
+        assert_eq!(printable("ok\x1b[2K\rDONE\n", 160), "ok[2KDONE");
+        assert_eq!(printable(&"x".repeat(500), 300).len(), 300);
     }
 }

@@ -10,8 +10,8 @@
 //! for it to land, waits for the drawn challengers to answer, and only then continues. A client that
 //! sent everything at once would be describing a proof rather than producing one.
 
-use crate::colour::{bad, dim, head, id, ok, progress, warn};
-use crate::http::Relay;
+use crate::colour::{bad, dim, head, id, ok, warn};
+use crate::http::{printable, Relay};
 use crate::chip::{self, Chip};
 use crate::tx;
 use serde_json::{json, Map, Value};
@@ -67,6 +67,12 @@ fn relay_candidates() -> Vec<String> {
                     if ip.contains(':') {
                         continue;
                     }
+                    // A LISTED PEER IS ANOTHER RELAY'S WORD, so it is used only if it is a public IPv4 address: a relay
+                    // that listed 192.168.1.1 would otherwise have this program probe the owner's own network.
+                    match ip.parse::<std::net::Ipv4Addr>() {
+                        Ok(a) if crate::http::is_public(a.into()) => {}
+                        _ => continue,
+                    }
                     let hp = format!("{ip}:9173");
                     if !out.contains(&hp) {
                         out.push(hp);
@@ -102,11 +108,15 @@ fn relay_height(r: &Relay) -> Option<i64> {
 /// LAND before the next is sent: against a relay whose mempool never produces, the run cannot progress
 /// and cannot say why.
 ///
-/// So probe the candidates, read what height each is actually at, and take the highest. Relays that
-/// trail it by more than RELAY_STALE_BLOCKS are named and skipped rather than silently preferred.
+/// So probe the candidates and read what height each is actually at.
+///
+/// THE MIDDLE, NOT THE TOP (2026-12-17 review). Taking the highest claim let any relay in a /peers list that said
+/// "block 9223372036854775807" become the one this run trusted for its records, its chain id and its last line.
+/// The run's relay is now the most current of those that sit with the rest: at most RELAY_AHEAD_BLOCKS above the
+/// median claim (lower median, so a liar is never half of the middle) and no more than RELAY_STALE_BLOCKS below it.
+/// Relays outside that band are named and skipped. INVARIANT: no single relay's claim can move the band.
 fn pick_relay() -> String {
     let cands = relay_candidates();
-    let mut best: Option<(String, i64)> = None;
     let mut seen: Vec<(String, i64)> = Vec::new();
     for cand in &cands {
         let r = match Relay::parse(cand) {
@@ -114,30 +124,45 @@ fn pick_relay() -> String {
             Err(_) => continue,
         };
         match relay_height(&r) {
-            Some(h) => {
-                seen.push((cand.clone(), h));
-                if best.as_ref().map_or(true, |(_, bh)| h > *bh) {
-                    best = Some((cand.clone(), h));
-                }
-            }
+            Some(h) => seen.push((cand.clone(), h)),
             None => println!("  {} {}", warn(".."),
-                             dim(&format!("{cand} did not answer; trying the next relay"))),
+                             dim(&format!("{} did not answer; trying the next relay", printable(cand, 80)))),
         }
     }
-    let (chosen, top) = match best {
-        Some(b) => b,
-        // Nothing answered at all. Keep the compiled-in default so the caller's own error path reports
-        // the real failure (no network / everything blocked) rather than this function inventing one.
-        None => return DEFAULT_RELAYS[0].to_string(),
-    };
-    for (cand, h) in &seen {
-        if top - *h > RELAY_STALE_BLOCKS {
-            println!("  {} {}", warn(".."),
-                     dim(&format!("{cand} is {} blocks behind the chain — skipping it", top - h)));
-        }
+    // Nothing answered at all. Keep the compiled-in default so the caller's own error path reports the real failure
+    // (no network / everything blocked) rather than this function inventing one.
+    let Some((chosen, top, skipped)) = choose_relay(&seen) else { return DEFAULT_RELAYS[0].to_string() };
+    for (cand, h) in skipped {
+        let why = if h > top { format!("claims block {h}, ahead of every other relay") }
+                  else { format!("is {} blocks behind the chain", top - h) };
+        println!("  {} {}", warn(".."), dim(&format!("{} {why} — skipping it", printable(&cand, 80))));
     }
     println!("  {} {}", ok(".."), dim(&format!("using {chosen} at block {top}")));
     chosen
+}
+
+/// How far above the median claim a relay may be and still be the one used: honest relays sit within a block or two.
+const RELAY_AHEAD_BLOCKS: i64 = 3;
+
+/// (the relay to use, its height, the relays skipped with their claims) from the answers in `seen`, in candidate order;
+/// ties keep the earlier candidate. None when nothing answered. Pure, so the choice is tested without a network.
+fn choose_relay(seen: &[(String, i64)]) -> Option<(String, i64, Vec<(String, i64)>)> {
+    let mut hs: Vec<i64> = seen.iter().map(|s| s.1).collect();
+    if hs.is_empty() {
+        return None;
+    }
+    hs.sort_unstable();
+    let mid = hs[(hs.len() - 1) / 2];
+    let fits = |h: i64| h <= mid.saturating_add(RELAY_AHEAD_BLOCKS) && h >= mid.saturating_sub(RELAY_STALE_BLOCKS);
+    let mut best: Option<(String, i64)> = None;
+    for (c, h) in seen {
+        if fits(*h) && best.as_ref().map_or(true, |b| *h > b.1) {
+            best = Some((c.clone(), *h));
+        }
+    }
+    let (chosen, top) = best?;
+    let skipped = seen.iter().filter(|s| !fits(s.1)).cloned().collect();
+    Some((chosen, top, skipped))
 }
 
 const POLL: Duration = Duration::from_secs(10);
@@ -413,6 +438,13 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
             }
             Some(rec) => {
                 let state = rec.get("state").and_then(|v| v.as_str()).unwrap_or("");
+                // A RECORD ANOTHER IDENTITY OPENED IS NOT OURS TO ANSWER (2026-12-17 review). Its id is derived from
+                // public content — the chip's certificate and this attestation key — so anyone who saw them can open
+                // it first, and the chain takes the commitment only from its opener. Going on would end at the commit
+                // with a refusal that names neither cause; say it, and when the chip may try again.
+                if let Some(line) = foreign_owner_line(&rec, signer) {
+                    return Err(line);
+                }
                 match state {
                     "open" => {
                         let blobs = rec.get("blobs").and_then(|v| v.as_array()).cloned().unwrap_or_default();
@@ -528,7 +560,12 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8]) -> Result<(String,
     let text = relay.post_json("/tpm_enrol_id", &body)?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
     let id = v.get("id").and_then(|x| x.as_str()).map(String::from)
-        .ok_or_else(|| format!("relay could not derive the enrolment id: {text}"))?;
+        .ok_or_else(|| format!("relay could not derive the enrolment id: {}", printable(&text, 300)))?;
+    // THE ID GOES INTO A URL AND A SIGNED TRANSACTION, and it is the relay's text. The chain's id is 32 lowercase hex
+    // (ops/tpm_enrol.enrol_id); anything else is refused here rather than carried. INVARIANT: valid_id before any use.
+    if !valid_id(&id) {
+        return Err(format!("the relay answered an enrolment id that is not one: {}", printable(&id, 80)));
+    }
     let mut verified: Vec<Vec<u8>> = Vec::new();
     if let Some(arr) = v.get("chain").and_then(|x| x.as_array()) {
         for h in arr {
@@ -572,6 +609,25 @@ fn draw_wait(rec: &Map<String, Value>) -> Option<(i64, i64)> {
     let at = rec.get("draw_at").and_then(|v| v.as_i64())?;
     let tip = rec.get("tip").and_then(|v| v.as_i64())?;
     Some((at, (at - tip).max(0)))
+}
+
+/// What to say when the live record for this chip and key was opened by an identity other than `signer`, or None.
+fn foreign_owner_line(rec: &Map<String, Value>, signer: &str) -> Option<String> {
+    let state = rec.get("state").and_then(|v| v.as_str()).unwrap_or("");
+    let owner = rec.get("owner").and_then(|v| v.as_str())?;
+    if !matches!(state, "open" | "commit") || owner == signer {
+        return None;
+    }
+    let when = rec.get("expires_at").and_then(|v| v.as_i64())
+        .map(|b| format!(" It ends at block {b}; run this program again after that."))
+        .unwrap_or_else(|| " Run this program again once it has ended.".into());
+    Some(format!("this chip's current enrolment was opened by another identity ({}), and only its opener can \
+                  answer it. Nothing was registered.{when}", printable(owner, 80)))
+}
+
+/// The chain's enrolment id: blake2b(...)[:32], 32 lowercase hex characters.
+fn valid_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn fetch(relay: &Relay, id: &str) -> Result<Option<Map<String, Value>>, String> {
@@ -711,7 +767,7 @@ fn submit_built(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
         },
     };
     if let Some(n) = retry_block(&reply) {
-        println!("  !! the relay refused it: {}", reply.trim());
+        println!("  !! the relay refused it: {}", printable(reply.trim(), 300));
         return Err(retry_refusal(relay, n));
     }
     if reply.contains("\"result\": true") || reply.contains("\"result\":true") {
@@ -726,8 +782,8 @@ fn submit_built(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
         // PRINT THE REFUSAL, DO NOT ONLY RETURN IT. Two separate bugs presented to a remote tester as a
         // silent line repeating with an empty stderr, because the loop's error path was reached on a
         // later iteration or not at all. The relay always says why; the client should always show it.
-        println!("  !! the relay refused it: {}", reply.trim());
-        Err(format!("the relay refused the transaction: {}", reply.trim()))
+        println!("  !! the relay refused it: {}", printable(reply.trim(), 300));
+        Err(format!("the relay refused the transaction: {}", printable(reply.trim(), 300)))
     }
 }
 
@@ -884,12 +940,7 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
     // sends them looking for a control that will never appear, which is exactly what happened to the first
     // owner to complete this flow: they registered successfully, ran the helper again, and were told to
     // confirm something the wallet had no reason to show.
-    let live = relay.get(&format!("/mining_status?address={address}"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|v| v.get("registered_present").and_then(|x| x.as_bool()))
-        .unwrap_or(false);
-    if live {
+    if present_on_chain(relay, address) {
         println!("  That address is ALREADY registered with a device and mining, so there is nothing to");
         println!("  confirm right now. The proof has been left on the relay anyway: your wallet will pick");
         println!("  it up by itself if the registration ever lapses and needs renewing.");
@@ -905,12 +956,7 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
     let mut registered = false;
     while started.elapsed() < WALLET_PICKUP_WAIT {
         sleep(POLL);
-        let now_live = relay.get(&format!("/mining_status?address={address}"))
-            .ok()
-            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-            .and_then(|v| v.get("registered_present").and_then(|x| x.as_bool()))
-            .unwrap_or(false);
-        if now_live {
+        if present_on_chain(relay, address) {
             registered = true;
             break;
         }
@@ -926,6 +972,30 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
         println!("  registration is signed by the identity it registers. The proof is waiting for it.");
     }
     Ok(())
+}
+
+/// What one relay says about `address`: registered with a device and present.
+fn registered_present(relay: &Relay, address: &str) -> bool {
+    relay.get(&format!("/mining_status?address={address}"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.get("registered_present").and_then(|x| x.as_bool()))
+        .unwrap_or(false)
+}
+
+/// Whether `address` is registered and present, by the run's relay AND a second relay (2026-12-17 review). A success
+/// line — "ALREADY registered", "the registration is on chain" — sends the owner away, so one relay's word is not
+/// enough: a relay that lied here ended the run over a registration that did not exist (CLAUDE.md rule 6).
+/// INVARIANT: neither line is printed on a single relay's answer; with no second relay answering, the owner is asked
+/// to confirm, which is true either way.
+fn present_on_chain(relay: &Relay, address: &str) -> bool {
+    if !registered_present(relay, address) {
+        return false;
+    }
+    let me = format!("{}:{}", relay.host, relay.port);
+    relay_candidates().iter().filter(|c| **c != me && !(relay.port == 80 && **c == relay.host)).take(3)
+        .filter_map(|c| Relay::parse(c).ok())
+        .any(|r| registered_present(&r, address))
 }
 
 /// Watch the chain until `txid` is in a block, or until `max_block` passes and it never can be.
@@ -1142,6 +1212,42 @@ pub fn run_interactive() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_relay_claiming_a_height_far_ahead_of_the_rest_is_never_the_one_used() {
+        let s = |v: &[(&str, i64)]| v.iter().map(|(c, h)| (c.to_string(), *h)).collect::<Vec<_>>();
+        let (c, h, skipped) = super::choose_relay(&s(&[("a", 1000), ("liar", i64::MAX), ("b", 1001), ("c", 999)])).unwrap();
+        assert_eq!((c.as_str(), h), ("b", 1001));
+        assert_eq!(skipped, s(&[("liar", i64::MAX)]));
+        // two liars out of five still do not move the middle
+        let (c, _, _) = super::choose_relay(&s(&[("x", 5000), ("a", 1000), ("y", 5000), ("b", 1000), ("c", 1002)])).unwrap();
+        assert_eq!(c, "c");
+        // a stale relay is skipped, a lone relay is used, nothing answering is None
+        let (_, _, skipped) = super::choose_relay(&s(&[("a", 1000), ("b", 1000), ("old", 500)])).unwrap();
+        assert_eq!(skipped, s(&[("old", 500)]));
+        assert_eq!(super::choose_relay(&s(&[("a", 7)])).unwrap().0, "a");
+        assert!(super::choose_relay(&[]).is_none());
+    }
+
+    #[test]
+    fn an_enrolment_id_is_the_chains_32_hex_form_or_it_is_refused() {
+        assert!(super::valid_id(&"0a".repeat(16)));
+        for bad in ["", "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A", &"0".repeat(33), "0000000000000000000000000000000&", "x"] {
+            assert!(!super::valid_id(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_record_another_identity_opened_stops_the_run_and_says_when_to_retry() {
+        let rec = |state: &str, owner: &str| serde_json::json!({"state": state, "owner": owner, "expires_at": 720900})
+            .as_object().unwrap().clone();
+        let line = super::foreign_owner_line(&rec("open", "ndo_them\u{1b}[2K"), "ndo_me").unwrap();
+        assert!(line.contains("another identity") && line.contains("720900") && line.contains("Nothing was registered"));
+        assert!(!line.contains('\u{1b}'));
+        assert!(super::foreign_owner_line(&rec("commit", "ndo_them"), "ndo_me").is_some());
+        assert!(super::foreign_owner_line(&rec("open", "ndo_me"), "ndo_me").is_none());
+        assert!(super::foreign_owner_line(&rec("proven", "ndo_them"), "ndo_me").is_none());
+    }
+
     use super::*;
 
     fn rec(v: Value) -> Map<String, Value> {

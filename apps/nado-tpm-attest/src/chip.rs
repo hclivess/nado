@@ -666,7 +666,10 @@ fn http_get_der(url: &str) -> Option<Vec<u8>> {
         Some(k) => (&rest[..k], &rest[k..]),
         None => (rest, "/"),
     };
-    let relay = crate::http::Relay::parse_with_default(hostport, 80).ok()?;
+    // A URL INSIDE A CERTIFICATE IS SOMEONE ELSE'S CHOICE, and a plain-http fetch can be answered by anyone on the path
+    // with a substitute certificate naming any URL it likes. So it is dialled only at a public address and never
+    // written into a request with a line break in it (http.rs `outside`, `request_safe`); the node refuses the same.
+    let relay = crate::http::Relay::outside(hostport, 80).ok()?;
     let bytes = relay.get_bytes(path).ok()?;
     // A certificate, not a CRL or an OCSP response: DER SEQUENCE with a long-form length, sane size.
     if bytes.len() > 256 && bytes[0] == 0x30 && bytes[1] == 0x82 {

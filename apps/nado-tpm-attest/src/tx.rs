@@ -119,6 +119,12 @@ pub fn unhex(s: &str) -> Result<Vec<u8>, String> {
     if s.len() % 2 != 0 {
         return Err("odd-length hex".into());
     }
+    // HEX DIGITS ONLY, CHECKED BEFORE ANY SLICE. The text is a relay's, and a multi-byte character put a two-byte slice
+    // inside it — a panic, not an error — while from_str_radix alone also took "+f" as a byte. INVARIANT: unhex
+    // returns Err for anything that is not an even run of [0-9a-fA-F], and never panics.
+    if !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("not hex".into());
+    }
     (0..s.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string()))
@@ -303,6 +309,14 @@ pub fn blake2b_free_sha256(data: &[u8]) -> String {
 #[cfg(test)]
 mod address_tests {
     use super::*;
+
+    #[test]
+    fn unhex_refuses_what_is_not_hex_and_never_panics() {
+        assert_eq!(unhex("0aFf").unwrap(), vec![0x0a, 0xff]);
+        for bad in ["\u{e9}a", "a\u{e9}", "+f", "0x", "zz", "abc"] {
+            assert!(unhex(bad).is_err(), "{bad:?}");
+        }
+    }
 
     /// A live answer of the node's /register_challenge (2026-12-16): the helper computes the same 32 bytes itself, so it
     /// never has to certify what a relay hands it.
