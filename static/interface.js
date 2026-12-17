@@ -27,7 +27,7 @@ import { poswProveAsync, challengeBytes } from "./posw.js";
 import { share as sdkShare, autoEnhanceSelects } from "./nadodapp.js";   // THE one share implementation (SDK) + the shared select picker
 import { flagSvg, ccBadge } from "./flags.js";
 import * as ADT from "./airdrop-tree.js";
-import { icon, medal as medalIcon } from "./icons.js";   // the wallet's drawn icons — never emoji (#233)   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
+import { icon, medal as medalIcon, osLogo } from "./icons.js";   // the wallet's drawn icons — never emoji (#233)   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
 import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
@@ -1211,7 +1211,7 @@ function renderMineFix(st) {
     el.innerHTML =
       '<div class="card" style="text-align:left">'
       + '<b>' + escapeHtml(i18("fix.androidCheckH", "First, check this phone")) + '</b>'
-      + '<div class="small faint" style="margin-top:4px">'
+      + '<div class="dl-text" style="margin-top:4px">'
       + escapeHtml(i18("fix.androidCheckP", "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here."))
       + '</div></div>';
     show("mineFix", true);
@@ -1221,13 +1221,11 @@ function renderMineFix(st) {
     el.innerHTML =
       '<div class="card" style="text-align:left">'
       + '<b>' + escapeHtml(i18("fix.androidH", "Join with the NADO app")) + '</b>'
-      + '<div class="small faint" style="margin:4px 0 10px">'
+      + '<div class="dl-text" style="margin:4px 0 10px">'
       + escapeHtml(i18("fix.androidP", "Your phone's secure chip vouches for you through the NADO app, which then keeps this identity present by itself. 1. Download and install it. 2. Open it and tap Join. 3. Confirm here. Your wallet key never leaves this browser."))
       + '</div>'
-      + '<a class="btn primary" data-tray="android" style="display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none" href="' + escapeHtml(appHref("nado-lease.apk")) + '" rel="noopener">'
-      + icon("android", 16) + " " + escapeHtml(i18("fix.android", "Download for Android")) + '</a>'
-      + '<div class="small faint" style="margin-top:8px">' + escapeHtml(i18("fix.androidCopy", "Downloading copies your address — the app picks it up by itself.")) + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">'
-      + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>'
+      + appBadges(["android"])
+      + '<div class="dl-text" style="margin-top:8px">' + escapeHtml(i18("fix.androidCopy", "Downloading copies your address — the app picks it up by itself.")) + '</div>'
       + '</div>';
     show("mineFix", true);
     return true;
@@ -1239,25 +1237,15 @@ function renderMineFix(st) {
   if (!isWin && !isLinux) { show("mineFix", false); el.innerHTML = ""; return false; }
   // THE NADO APP PROVES THE CHIP (one app since 2026-12-13 — the helper's enrolment lives in it): the download is the app
   // for this platform, the click copies the address it proves the chip for
-  const primary = appHref(isWin ? "nado-tray.exe" : "nado-tray-linux");
-  const otherHref = appHref(isWin ? "nado-tray-linux" : "nado-tray.exe");
-  const primaryLabel = isWin ? i18("fix.win", "Download for Windows") : i18("fix.linux", "Download for Linux");
-  const otherLabel = isWin ? i18("fix.otherLinux", "Linux version") : i18("fix.otherWin", "Windows version");
   el.innerHTML =
     '<div class="card" style="text-align:left">'
     + '<b>' + escapeHtml(i18("fix.h", "Use this computer's security chip instead")) + '</b>'
-    + '<div class="small faint" style="margin:4px 0 10px">'
+    + '<div class="dl-text" style="margin:4px 0 10px">'
     + escapeHtml(i18("fix.pApp", "Windows Hello cannot vouch for this PC, but its TPM chip still can. The NADO app proves the chip, then keeps this identity present by itself — your key never leaves this browser."))
     + '</div>'
-    // FULL WIDTH, LIKE EVERY OTHER PRIMARY ACTION HERE (2026-09-18). As an inline-block it sat hugging the left
-    // edge, sized to its own label, directly under a full-width "Start collecting" — so the one control that
-    // unblocks a refused owner read as a minor link beside the button that had just failed them.
-    + '<a class="btn primary" data-tray="' + (isWin ? "windows" : "linux") + '" style="display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none" href="' + escapeHtml(primary) + '" rel="noopener">'
-    + icon(isWin ? "windows" : "linux", 16) + " " + escapeHtml(primaryLabel) + '</a>'
-    + '<div class="small faint" style="margin-top:8px">'
-    + '<a href="' + escapeHtml(otherHref) + '" data-tray="' + (isWin ? "linux" : "windows") + '" rel="noopener">' + icon(isWin ? "linux" : "windows", 13) + " " + escapeHtml(otherLabel) + '</a>'
-    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">'
-    + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>'
+    // A BADGE PER SYSTEM THAT HAS A CHIP TO PROVE (2026-12-17; before: one full-width accent button, 2026-09-18, which
+    // replaced a link that read as minor) — this PC's own system first and ringed
+    + appBadges(["windows", "linux"])
     + '</div>';
   show("mineFix", true);
   return true;
@@ -3727,7 +3715,7 @@ function renderAuth() {
     "{n} {n|one:renewer keeps|other:renewers keep} this identity present by {n|one:itself|other:themselves} — {n|one:it|other:they} can renew its device and nothing else.", { n: renewers.length }))
     + ' <a href="#" id="lnkRemoveRenewers">' + escapeHtml(i18("renew.remove", "Remove")) + "</a>"
     // still reachable once the lease notes stop offering it: another device's app, from here
-    + '<div class="small faint mt">' + escapeHtml(i18("renew.addDevice", "Add another device:")) + " " + appLinks() + "</div></div>";
+    + '<div class="dl-text mt">' + escapeHtml(i18("renew.addDevice", "Add another device:")) + "</div>" + appBadges() + "</div>";
   $("authStatus").innerHTML = s;
   if ($("lnkRemoveRenewers")) $("lnkRemoveRenewers").onclick = (e) => { e.preventDefault(); renewersSet(null).catch((er) => log("err", er.message)); };
   if (pend) {
@@ -3783,6 +3771,13 @@ function renewOfferTake() {
                        phone: m[5] ? { mb: Number(m[5]), att: b64urlStd(m[6]), cdj: b64urlStd(m[7]), rp: "get.nadochain.com" } : null };
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
+// THE PAIRING CODE (2026-12-17 review of the attestation apps): anyone can make a #renew link for any address — its proof
+// is the sender's own key over a public message, and a phone statement is any phone's — so an Allow on a stranger's link
+// would bind this identity to their device or give their key a renewer's place. The card shows this code for the key in
+// the link and the app shows it for its own key; the owner allows when they match. blake2b(["renew-pair-v1", key hex]) as
+// XXXX-XXXX — apps/nado-renew pair_code and the phone's Renew.pairCode, byte for byte. INVARIANT: an Allow card that can
+// be allowed always shows it.
+function renewPairCode(pk) { const h = blake2bHash(["renew-pair-v1", pk]).slice(0, 8).toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4); }
 function renewKeyIn(keys, key) { const want = JSON.stringify(key); return (keys || []).some((k) => JSON.stringify(k) === want); }
 // THE CACHE HOLDS THE PROOF ONLY, NEVER A GATE (2026-12-14, operator: "i cant click allow"): the card first renders at
 // showWalletUI, before the tip is known, so schemeLive("slhdsa128f") read false — and with the gate inside the cached
@@ -3843,6 +3838,7 @@ function renderRenewOffer() {
   else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
   else if (state.latest == null) ok = false;          // the tip is not known yet: the next refresh judges the gates
   else if (!renewOfferLive(o)) { ok = false; note = i18("renew.notYet", "Renewers join the network at block {b} — this offer will be ready then.", { b: Number(P.RENEW_KEY_HEIGHT).toLocaleString() }); }
+  if (ok) note = i18("renew.pairCode", "Pairing code {c} — allow when your app shows the same code. Anyone can send a link like this; the code is how you know it is yours.", { c: renewPairCode(o.pk) });
   $("renewOfferNote").textContent = note;
   $("btnRenewAllow").disabled = !ok;
 }
@@ -4863,7 +4859,6 @@ const TRAY_BASE = "https://get.nadochain.com/static/";
 // renews, proves a PC's TPM chip (the old helper), and runs headless on a server — so these are all the downloads there
 // are, each with its platform's drawn icon ("should have os icons included")
 const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-lease.apk"]];
-// the app's download links, this device's platform first and bold; `only` limits them (a chip can be proven on a PC only)
 // A NEW BUILD IS A NEW URL (operator 2026-12-14: the fixed APK 1.0.1 was live, yet the phone crashed again with 1.0.0's
 // stack — the files are served with max-age=14400, so the browser handed back its own four-hour-old copy). Each link
 // carries ?build=<the build's sha256> read from nado-apps.sha256 (served no-cache, any origin), so no cache holds a stale
@@ -4877,12 +4872,16 @@ fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" }).then((r) => r.ok ? 
     if (APP_VER[f]) a.setAttribute("href", appHref(f));
   });
 }).catch(() => {});
-function appLinks(only) {
+// ONE SHINY BADGE PER OPERATING SYSTEM (operator 2026-12-17: "button is nice but we have a plenty of fucking buttons, why
+// not add like a real icon with the os on it? like every normal sowftware" — "one for each applicable os, shiny badgy app
+// icon to download"). A download is a store-style badge with the system's own logo, never one more accent button and
+// never a line of small print; `only` names the systems that apply where it is offered, this device's first and ringed.
+function appBadges(only) {
   const mine = trayPlatform();
-  return TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
-    .map(([k, name, f]) => '<a href="' + appHref(f) + '" data-tray="' + k + '" rel="noopener" class="applink"'
-      + (k === mine ? ' style="font-weight:700"' : "") + '>' + icon(k, 14) + " " + escapeHtml(name) + '</a>').join(" · ")
-    + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a>';
+  return '<div class="dl-badges">' + TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
+    .map(([k, name, f]) => '<a class="dl-badge' + (k === mine ? " mine" : "") + '" href="' + appHref(f) + '" data-tray="' + k + '" rel="noopener">'
+      + osLogo(k, 30) + '<span><small>' + escapeHtml(i18("tray.dlFor", "Download for")) + '</small><b>' + escapeHtml(name) + '</b></span></a>').join("")
+    + '</div><div class="dl-text dl-sum"><a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>';
 }
 // a click on any app link copies this wallet's address: the app takes it from the clipboard on its first start
 document.addEventListener("click", (e) => {
@@ -4911,15 +4910,20 @@ function renderTrayApps(acc) {
   // app. Only an allowed renewer proves the app runs; until then a downloaded browser keeps one quiet line of links.
   if (got) { trayAgain(box); return; }
   box.hidden = false;
-  box.innerHTML = icon("refresh", 14) + " " + escapeHtml(i18("tray.title", "Renew by itself — get the app:")) + " " + appLinks()
-    + '<br>' + escapeHtml(i18("tray.note", "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it."));
+  // A CARD OF BADGES, NOT A LINE OF SMALL PRINT (operator 2026-12-17: "is the app download well presented in the wallet?
+  // no more supertiny text?"): measured on the live page at 412 px, this offer was one 12 px line in the faint grey with
+  // three inline links, under a lease that lapses without it. One badge per system (appBadges), this device's first.
+  box.innerHTML = '<div class="card dl-card"><b>' + icon("refresh", 16) + " "
+    + escapeHtml(i18("tray.title", "Renew by itself — get the app:").replace(/\s*[:：]\s*$/, "")) + '</b>'
+    + '<div class="dl-text" style="margin:4px 0 10px">' + escapeHtml(i18("tray.note", "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it.")) + '</div>'
+    + appBadges() + '</div>';
 }
 function trayAgain(box) {
   box.hidden = false;
-  box.innerHTML = '<span class="dim">' + escapeHtml(i18("tray.again", "Not on this device yet? Get the app again:")) + "</span> " + appLinks();
+  box.innerHTML = '<div class="dl-text">' + escapeHtml(i18("tray.again", "Not on this device yet? Get the app again:")) + "</div>" + appBadges();
 }
 // the app's links in Settings, on every device whatever the lease (see the comment at #settingsApp in interface.html)
-function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appLinks(); }
+function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appBadges(); }
 try { renderSettingsApp(); } catch (e) {}
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
 async function renewLeaseManually() {
@@ -5031,7 +5035,7 @@ async function maybeRegister() {
         // the NADO app proves the chip since 2026-12-13 (one app: the helper's enrolment lives in it)
         const _help = '<div class="mt">'
           + escapeHtml(i18("remote.tpmOfferApp", "Or use this PC's security chip: if Windows Hello will not attest here, the NADO app proves the TPM directly and leaves the proof for this wallet to confirm.")) + ' '
-          + appLinks(["windows", "linux"]) + '</div>';
+          + appBadges(["windows", "linux"]) + '</div>';
         setRegBanner(i18("remote.switchBack", "To go back to attesting on this device instead, open \"Attest another way\" below and pick \"This device\". ") +
           i18("remote.waiting", "Waiting for another device to vouch: on that device's wallet open Collecting → \"Attest another wallet or node\", paste this address and confirm there: {a}", { a: state.wallet.address }) + _help, "warn", "remote");
         clearRegProgress();

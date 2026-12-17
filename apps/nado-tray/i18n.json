@@ -88,7 +88,11 @@
   "bgMi": "Turn on Autostart (Xiaomi)",
   "pausedAuto": "Paused — tap Renew now to collect again",
   "pausedAutoB": "Your lease has ended — tap Renew now and this phone collects again.",
-  "resuming": "Resuming — your renewal is on its way"
+  "resuming": "Resuming — your renewal is on its way",
+  "adoptT": "Renew for this address?",
+  "adoptB": "{a}\n\nThis is the address you copied. Use it when it is the one your wallet shows.",
+  "adoptYes": "Use this address",
+  "pairCode": "Pairing code: {t} — the wallet shows the same"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -179,7 +183,11 @@
   "bgMi": "Zapnout Autostart (Xiaomi)",
   "pausedAuto": "Pozastaveno — klepněte na Obnovit teď a znovu sbírejte",
   "pausedAutoB": "Váš pronájem skončil — klepněte na Obnovit teď a tento telefon bude znovu sbírat.",
-  "resuming": "Obnovuje se — vaše obnova je na cestě"
+  "resuming": "Obnovuje se — vaše obnova je na cestě",
+  "adoptT": "Obnovovat pro tuto adresu?",
+  "adoptB": "{a}\n\nTuto adresu jste zkopírovali. Použijte ji, pokud je to ta, kterou ukazuje vaše peněženka.",
+  "adoptYes": "Použít tuto adresu",
+  "pairCode": "Párovací kód: {t} — peněženka ukazuje stejný"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -270,7 +278,11 @@
   "bgMi": "Activar Inicio automático (Xiaomi)",
   "pausedAuto": "En pausa — toca Renovar ahora para volver a cobrar",
   "pausedAutoB": "Tu arrendamiento terminó — toca Renovar ahora y este teléfono vuelve a cobrar.",
-  "resuming": "Reanudando — tu renovación está en camino"
+  "resuming": "Reanudando — tu renovación está en camino",
+  "adoptT": "¿Renovar para esta dirección?",
+  "adoptB": "{a}\n\nEsta es la dirección que copiaste. Úsala si es la que muestra tu billetera.",
+  "adoptYes": "Usar esta dirección",
+  "pairCode": "Código de emparejamiento: {t} — la billetera muestra el mismo"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -361,7 +373,11 @@
   "bgMi": "Ativar Início automático (Xiaomi)",
   "pausedAuto": "Em pausa — toque em Renovar agora para voltar a receber",
   "pausedAutoB": "O seu arrendamento terminou — toque em Renovar agora e este telefone volta a receber.",
-  "resuming": "Retomando — a sua renovação está a caminho"
+  "resuming": "Retomando — a sua renovação está a caminho",
+  "adoptT": "Renovar para este endereço?",
+  "adoptB": "{a}\n\nEste é o endereço que copiou. Use-o se for o que a sua carteira mostra.",
+  "adoptYes": "Usar este endereço",
+  "pairCode": "Código de emparelhamento: {t} — a carteira mostra o mesmo"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -452,7 +468,11 @@
   "bgMi": "Activer le démarrage automatique (Xiaomi)",
   "pausedAuto": "En pause — touchez Renouveler maintenant pour percevoir à nouveau",
   "pausedAutoB": "Votre bail a pris fin — touchez Renouveler maintenant et ce téléphone perçoit à nouveau.",
-  "resuming": "Reprise — votre renouvellement est en route"
+  "resuming": "Reprise — votre renouvellement est en route",
+  "adoptT": "Renouveler pour cette adresse ?",
+  "adoptB": "{a}\n\nC'est l'adresse que vous avez copiée. Utilisez-la si c'est celle qu'affiche votre portefeuille.",
+  "adoptYes": "Utiliser cette adresse",
+  "pairCode": "Code d'appairage : {t} — le portefeuille affiche le même"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -543,7 +563,11 @@
   "bgMi": "Autostart einschalten (Xiaomi)",
   "pausedAuto": "Pausiert — tippen Sie auf Jetzt erneuern, um wieder zu sammeln",
   "pausedAutoB": "Ihre Lease ist abgelaufen — tippen Sie auf Jetzt erneuern, und dieses Telefon sammelt wieder.",
-  "resuming": "Wird fortgesetzt — Ihre Erneuerung ist unterwegs"
+  "resuming": "Wird fortgesetzt — Ihre Erneuerung ist unterwegs",
+  "adoptT": "Für diese Adresse erneuern?",
+  "adoptB": "{a}\n\nDas ist die Adresse, die Sie kopiert haben. Verwenden Sie sie, wenn Ihre Wallet genau diese zeigt.",
+  "adoptYes": "Diese Adresse verwenden",
+  "pairCode": "Kopplungscode: {t} — die Wallet zeigt denselben"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -634,7 +658,11 @@
   "bgMi": "Attiva Avvio automatico (Xiaomi)",
   "pausedAuto": "In pausa — tocca Rinnova ora per tornare a raccogliere",
   "pausedAutoB": "Il tuo lease è terminato — tocca Rinnova ora e questo telefono torna a raccogliere.",
-  "resuming": "Ripresa in corso — il tuo rinnovo è in arrivo"
+  "resuming": "Ripresa in corso — il tuo rinnovo è in arrivo",
+  "adoptT": "Rinnovare per questo indirizzo?",
+  "adoptB": "{a}\n\nQuesto è l'indirizzo che hai copiato. Usalo se è quello mostrato dal tuo wallet.",
+  "adoptYes": "Usa questo indirizzo",
+  "pairCode": "Codice di abbinamento: {t} — il wallet mostra lo stesso"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -725,7 +753,11 @@
   "bgMi": "Включить автозапуск (Xiaomi)",
   "pausedAuto": "Пауза — нажмите «Продлить сейчас», чтобы снова получать",
   "pausedAutoB": "Ваша аренда закончилась — нажмите «Продлить сейчас», и телефон снова начнёт получать.",
-  "resuming": "Возобновление — продление уже в пути"
+  "resuming": "Возобновление — продление уже в пути",
+  "adoptT": "Продлевать для этого адреса?",
+  "adoptB": "{a}\n\nЭто адрес, который вы скопировали. Используйте его, если именно он указан в вашем кошельке.",
+  "adoptYes": "Использовать этот адрес",
+  "pairCode": "Код сопряжения: {t} — кошелёк показывает такой же"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -816,7 +848,11 @@
   "bgMi": "开启自启动（小米）",
   "pausedAuto": "已暂停 — 点按“立即续期”即可重新领取",
   "pausedAutoB": "您的租约已结束 — 点按“立即续期”，此手机将重新领取。",
-  "resuming": "正在恢复 — 您的续期正在上链"
+  "resuming": "正在恢复 — 您的续期正在上链",
+  "adoptT": "为此地址续期？",
+  "adoptB": "{a}\n\n这是您复制的地址。若与您钱包中显示的一致，请使用它。",
+  "adoptYes": "使用此地址",
+  "pairCode": "配对码：{t} — 钱包显示相同的码"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -907,7 +943,11 @@
   "bgMi": "自動起動をオン（Xiaomi）",
   "pausedAuto": "一時停止中 — 「今すぐ更新」をタップすると再び受け取れます",
   "pausedAutoB": "リースが終了しました — 「今すぐ更新」をタップすると、この電話で再び受け取れます。",
-  "resuming": "再開中 — 更新を送信しています"
+  "resuming": "再開中 — 更新を送信しています",
+  "adoptT": "このアドレスで更新しますか？",
+  "adoptB": "{a}\n\nコピーしたアドレスです。ウォレットに表示されているものと同じなら使用してください。",
+  "adoptYes": "このアドレスを使う",
+  "pairCode": "ペアリングコード：{t} — ウォレットにも同じコードが表示されます"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -998,7 +1038,11 @@
   "bgMi": "자동 시작 켜기 (Xiaomi)",
   "pausedAuto": "일시 중지됨 — 지금 갱신을 눌러 다시 받으세요",
   "pausedAutoB": "임대가 끝났습니다 — 지금 갱신을 누르면 이 휴대폰이 다시 받습니다.",
-  "resuming": "재개 중 — 갱신이 전송되고 있습니다"
+  "resuming": "재개 중 — 갱신이 전송되고 있습니다",
+  "adoptT": "이 주소로 갱신할까요?",
+  "adoptB": "{a}\n\n복사한 주소입니다. 지갑에 표시된 주소와 같다면 사용하세요.",
+  "adoptYes": "이 주소 사용",
+  "pairCode": "페어링 코드: {t} — 지갑에도 같은 코드가 표시됩니다"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1089,7 +1133,11 @@
   "bgMi": "تشغيل البدء التلقائي (Xiaomi)",
   "pausedAuto": "متوقف مؤقتًا — اضغط «جدّد الآن» لتعود إلى التحصيل",
   "pausedAutoB": "انتهت مدة إيجارك — اضغط «جدّد الآن» وسيعود هذا الهاتف إلى التحصيل.",
-  "resuming": "جارٍ الاستئناف — تجديدك في الطريق"
+  "resuming": "جارٍ الاستئناف — تجديدك في الطريق",
+  "adoptT": "هل تريد التجديد لهذا العنوان؟",
+  "adoptB": "{a}\n\nهذا هو العنوان الذي نسخته. استخدمه إذا كان هو العنوان الذي تعرضه محفظتك.",
+  "adoptYes": "استخدم هذا العنوان",
+  "pairCode": "رمز الاقتران: {t} — تعرض المحفظة الرمز نفسه"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1180,7 +1228,11 @@
   "bgMi": "ऑटोस्टार्ट चालू करें (Xiaomi)",
   "pausedAuto": "रुका हुआ — फिर से पाने के लिए अभी नवीनीकरण करें दबाएँ",
   "pausedAutoB": "आपकी लीज़ समाप्त हो गई है — अभी नवीनीकरण करें दबाएँ और यह फ़ोन फिर से पाने लगेगा।",
-  "resuming": "फिर से शुरू हो रहा है — आपका नवीनीकरण रास्ते में है"
+  "resuming": "फिर से शुरू हो रहा है — आपका नवीनीकरण रास्ते में है",
+  "adoptT": "क्या इस पते के लिए नवीनीकरण करें?",
+  "adoptB": "{a}\n\nयह वह पता है जो आपने कॉपी किया है। अगर आपका वॉलेट यही पता दिखाता है तो इसका उपयोग करें।",
+  "adoptYes": "यह पता उपयोग करें",
+  "pairCode": "पेयरिंग कोड: {t} — वॉलेट वही कोड दिखाता है"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1271,7 +1323,11 @@
   "bgMi": "Otomatik başlatmayı aç (Xiaomi)",
   "pausedAuto": "Duraklatıldı — yeniden toplamak için Şimdi yenile'ye dokunun",
   "pausedAutoB": "Kiralamanız sona erdi — Şimdi yenile'ye dokunun, bu telefon yeniden toplar.",
-  "resuming": "Devam ediyor — yenilemeniz yolda"
+  "resuming": "Devam ediyor — yenilemeniz yolda",
+  "adoptT": "Bu adres için yenilensin mi?",
+  "adoptB": "{a}\n\nBu, kopyaladığınız adres. Cüzdanınızın gösterdiği adres buysa kullanın.",
+  "adoptYes": "Bu adresi kullan",
+  "pairCode": "Eşleştirme kodu: {t} — cüzdan aynısını gösterir"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1362,7 +1418,11 @@
   "bgMi": "Aktifkan Mulai otomatis (Xiaomi)",
   "pausedAuto": "Dijeda — ketuk Perpanjang sekarang untuk mengumpulkan lagi",
   "pausedAutoB": "Sewa Anda telah berakhir — ketuk Perpanjang sekarang dan ponsel ini mengumpulkan lagi.",
-  "resuming": "Melanjutkan — pembaruan Anda sedang dikirim"
+  "resuming": "Melanjutkan — pembaruan Anda sedang dikirim",
+  "adoptT": "Perpanjang untuk alamat ini?",
+  "adoptB": "{a}\n\nIni alamat yang Anda salin. Gunakan jika sama dengan yang ditampilkan dompet Anda.",
+  "adoptYes": "Gunakan alamat ini",
+  "pairCode": "Kode pemasangan: {t} — dompet menampilkan kode yang sama"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1453,7 +1513,11 @@
   "bgMi": "Bật Tự khởi động (Xiaomi)",
   "pausedAuto": "Đã tạm dừng — chạm Gia hạn ngay để nhận lại",
   "pausedAutoB": "Hợp đồng thuê của bạn đã kết thúc — chạm Gia hạn ngay và điện thoại này sẽ nhận lại.",
-  "resuming": "Đang tiếp tục — lượt gia hạn của bạn đang được gửi"
+  "resuming": "Đang tiếp tục — lượt gia hạn của bạn đang được gửi",
+  "adoptT": "Gia hạn cho địa chỉ này?",
+  "adoptB": "{a}\n\nĐây là địa chỉ bạn đã sao chép. Hãy dùng nếu đó là địa chỉ ví của bạn hiển thị.",
+  "adoptYes": "Dùng địa chỉ này",
+  "pairCode": "Mã ghép nối: {t} — ví hiển thị cùng mã này"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1544,6 +1608,10 @@
   "bgMi": "Włącz Autostart (Xiaomi)",
   "pausedAuto": "Wstrzymano — dotknij Odnów teraz, aby znów zbierać",
   "pausedAutoB": "Twoja dzierżawa wygasła — dotknij Odnów teraz, a ten telefon znów zacznie zbierać.",
-  "resuming": "Wznawianie — Twoje odnowienie jest w drodze"
+  "resuming": "Wznawianie — Twoje odnowienie jest w drodze",
+  "adoptT": "Odnawiać dla tego adresu?",
+  "adoptB": "{a}\n\nTo adres, który skopiowano. Użyj go, jeśli to ten, który pokazuje Twój portfel.",
+  "adoptYes": "Użyj tego adresu",
+  "pairCode": "Kod parowania: {t} — portfel pokazuje ten sam"
  }
 }

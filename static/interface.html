@@ -382,7 +382,7 @@
            AVAILABLE." Filled by refreshLeasePanel() for LEASED bindings on a platform that can run it. -->
       <div class="small" id="leaseHelper" style="margin-top:6px"></div>
       <!-- THE REMINDER APPS (#228), next to the lease they remind about. Filled by renderTrayApps(). -->
-      <div class="small faint" id="trayApps" style="margin-top:6px"></div>
+      <div id="trayApps" style="margin-top:6px"></div>
     </div>
     <!-- NO CEREMONY, BUT NOT NO BACKUP (operator 2026-09-13: "just generate a wallet by default and show them
          the landing page with the start mining button"). A first visit now creates the wallet silently and
@@ -1554,7 +1554,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
            Settings lists it on every device, this device's build first. Filled by renderSettingsApp(). -->
       <div class="settings-sect" data-i18n="settings.sectApp">The NADO app</div>
       <span class="small faint" style="display:block" data-i18n="settings.appSub">Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.</span>
-      <div class="small" id="settingsApp" style="margin-top:6px"></div>
+      <div class="dl-text" id="settingsApp" style="margin-top:6px"></div>
     </div>
     <div class="settings-sect" data-i18n="settings.sectSign">Signing & dApps</div>
     <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">

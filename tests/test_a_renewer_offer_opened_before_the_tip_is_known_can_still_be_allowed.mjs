@@ -33,7 +33,7 @@ let fails = 0;
 const check = (name, ok, detail = "") => { console.log((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : "  " + detail)); if (!ok) fails++; };
 
 const SCHEMES = { mldsa44: [2624], mldsa65: [3904], mldsa87: [5184], slhdsa128s: [64], slhdsa128f: [64] };
-const fns = ["schemeLive", "schemeKeysLive", "renewKeyLive", "renewOfferValid", "renewKeyIn", "renderRenewOffer", "renewOfferBusy", "renewOfferIdle"]
+const fns = ["schemeLive", "schemeKeysLive", "renewKeyLive", "renewOfferValid", "renewKeyIn", "renderRenewOffer", "renewPairCode", "renewOfferBusy", "renewOfferIdle"]
   .map((n) => fnSrc(n)).concat([fnSrc("renewOfferAllow", true)]);
 const live = SRC.includes("function renewOfferLive(") ? fnSrc("renewOfferLive") : "";
 
@@ -65,8 +65,9 @@ for (const alg of Object.keys(SCHEMES)) {
         $("btnRenewAllow").disabled === true && $("renewOfferNote").textContent === "", JSON.stringify($("renewOfferNote")));
   ctx.state.latest = 681107;                          // the dashboard refresh: the tip is known
   ctx.renderRenewOffer();
+  // an Allow that can be pressed shows the pairing code (test_a_renewer_offer_shows_a_pairing_code.py), and nothing else
   check(`${alg}: once the tip is known, the next render enables Allow`,
-        $("btnRenewAllow").disabled === false && $("renewOfferNote").textContent === "", JSON.stringify([$("btnRenewAllow"), $("renewOfferNote")]));
+        $("btnRenewAllow").disabled === false && $("renewOfferNote").textContent === "renew.pairCode", JSON.stringify([$("btnRenewAllow"), $("renewOfferNote")]));
   ctx.renderRenewOffer();
   check(`${alg}: the proof is verified once — the cache holds the proof, never a gate`, ctx.verifies === 1, String(ctx.verifies));
   await ctx.renewOfferAllow();

@@ -62,5 +62,6 @@ for key in ("pausedAuto", "pausedAutoB", "resuming"):
 check("...and names the Renew now button exactly as each language shows it",
       all(tables[l]["renewNow"] in tables[l]["pausedAuto"] and tables[l]["renewNow"] in tables[l]["pausedAutoB"] for l in tables))
 man = src("apps/nado-android/AndroidManifest.xml")
-check("the phone app is 1.3.2", re.search(r'android:versionCode="11" android:versionName="1\.3\.2"', man) is not None)
+vc = re.search(r'android:versionCode="(\d+)"', man)
+check("the phone app is 1.3.2 or later (versionCode 11 on)", vc is not None and int(vc.group(1)) >= 11)
 _report.done()

@@ -88,6 +88,23 @@ export function icon(name, size = 16, cls = "ic") {
   const p = P[name] || P.dot;
   return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 }
+// AN OPERATING SYSTEM'S OWN LOGO, IN ITS OWN COLOURS, for the app download badges (operator 2026-12-17: "why not add like a
+// real icon with the os on it? like every normal software" — "one for each applicable os, shiny badgy app icon"). The
+// drawn monochrome glyphs above stay for inline text; these are the marks a person looks for on a download page.
+const OS_LOGO = {
+  windows: '<defs><linearGradient id="osWinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ccbf4"/><stop offset="1" stop-color="#0a6fd8"/></linearGradient></defs>'
+    + '<g fill="url(#osWinG)"><rect x="2.5" y="2.5" width="9" height="9" rx=".6"/><rect x="12.5" y="2.5" width="9" height="9" rx=".6"/><rect x="2.5" y="12.5" width="9" height="9" rx=".6"/><rect x="12.5" y="12.5" width="9" height="9" rx=".6"/></g>',
+  android: '<g stroke="#3ddc84" stroke-width="1.6" stroke-linecap="round"><path d="M7.6 10.2L5.6 6.8M16.4 10.2l2-3.4"/></g>'
+    + '<path d="M3.5 18a8.5 8.5 0 0 1 17 0z" fill="#3ddc84"/><circle cx="8.6" cy="14.2" r="1.1" fill="#0b2a18"/><circle cx="15.4" cy="14.2" r="1.1" fill="#0b2a18"/>',
+  linux: '<path d="M12 2.4c-2.8 0-4.2 2.3-4.2 5.2 0 1.5-.5 2.6-1.6 4.2C5 13.5 4.5 15.2 4.6 16.9c.1 2 1.8 3.4 3.6 3.5h7.6c1.8-.1 3.5-1.5 3.6-3.5.1-1.7-.4-3.4-1.6-5.1-1.1-1.6-1.6-2.7-1.6-4.2 0-2.9-1.4-5.2-4.2-5.2z" fill="#16181b" stroke="#c9d1da" stroke-width=".6"/>'
+    + '<ellipse cx="12" cy="15.4" rx="4.1" ry="4.7" fill="#f4f4f2"/><ellipse cx="10.6" cy="7.1" rx="1" ry="1.3" fill="#fff"/><ellipse cx="13.4" cy="7.1" rx="1" ry="1.3" fill="#fff"/>'
+    + '<circle cx="10.8" cy="7.4" r=".45" fill="#111"/><circle cx="13.2" cy="7.4" r=".45" fill="#111"/>'
+    + '<path d="M10.2 9.3c.7-.8 2.9-.8 3.6 0-.4 1.1-1.1 1.6-1.8 1.6s-1.4-.5-1.8-1.6z" fill="#f5b800"/>'
+    + '<ellipse cx="8.2" cy="20.6" rx="3" ry="1.4" fill="#f5b800"/><ellipse cx="15.8" cy="20.6" rx="3" ry="1.4" fill="#f5b800"/>',
+};
+export function osLogo(name, size = 30) {
+  return `<svg class="os-logo" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${OS_LOGO[name] || ""}</svg>`;
+}
 // a medal for a podium place: a drawn disc in gold / silver / bronze with its number
 export function medal(place, size = 18) {
   const c = ["#e8b923", "#c0c7d1", "#cd7f45"][place - 1];

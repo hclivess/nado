@@ -244,6 +244,8 @@ fn main() {
     let status = MenuItem::new(w.t("loading", &[]), false, None);
     let next = MenuItem::new("", false, None);
     let allow = MenuItem::new(w.t("allow", &[]), true, None);
+    // shown under Allow: the wallet's Allow card shows the same code for the key in its link (nr::pair_code)
+    let pair = MenuItem::new(w.t("pairCode", &[("t", nr::pair_code(&keys.public_key))]), false, None);
     let chip_item = MenuItem::new(w.t("chipBtn", &[]), true, None);
     let confirm = MenuItem::new(w.t("chipConfirm", &[]), true, None);
     let launcher = auto_launch::AutoLaunchBuilder::new().set_app_name("NADO").set_app_path(
@@ -403,7 +405,8 @@ fn main() {
             // the one link to the wallet, and only until it is allowed
             let want_allow = k == Some(Kind::NotAllowed);
             if want_allow != has_allow {
-                if want_allow { let _ = menu.insert(&allow, 1); } else { let _ = menu.remove(&allow); }
+                if want_allow { let _ = menu.insert(&allow, 1); let _ = menu.insert(&pair, 2); }
+                else { let _ = menu.remove(&allow); let _ = menu.remove(&pair); }
                 has_allow = want_allow;
             }
             if let Some(t) = &tray { let _ = t.set_tooltip(Some(format!("NADO · {l}"))); let _ = t.set_icon(Some(tray_icon(auto))); }

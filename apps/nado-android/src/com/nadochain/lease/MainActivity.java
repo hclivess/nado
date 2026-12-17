@@ -19,6 +19,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final int[] FREQ = {R.id.f0, R.id.f1, R.id.f2};
     Auto.View last;
+    String pair;                                   // this app's pairing code (Renew.pairCode), read off the UI thread
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -69,19 +70,33 @@ public class MainActivity extends Activity {
         findViewById(R.id.paste).setOnClickListener(v -> {
             String a = clip();
             if (!Lease.valid(a)) { Toast.makeText(this, getString(R.string.pasteB), Toast.LENGTH_LONG).show(); return; }
-            Chain.prefs(this).edit().putString("address", a).putBoolean("warned", false).apply();
-            refresh();
+            adopt(a);
         });
     }
     @Override protected void onResume() { super.onResume(); refresh(); }
 
     // FIRST START: the wallet's download link copied this wallet's address (static/interface.js renderTrayApps); Android
-    // lets an app read the clipboard only while it has focus, so it is taken here. Only ever an address.
+    // lets an app read the clipboard only while it has focus, so it is offered here. Only ever an address.
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (!focus || Chain.address(this) != null) return;
+        if (!focus || Chain.address(this) != null || asking) return;
         String a = clip();
-        if (Lease.valid(a)) { Chain.prefs(this).edit().putString("address", a).apply(); refresh(); }
+        if (Lease.valid(a) && !a.equals(declined)) adopt(a);
+    }
+    boolean asking;
+    String declined;
+    // THE OWNER SEES THE ADDRESS BEFORE IT IS KEPT (2026-12-17 review of the attestation apps): an address copied from a
+    // page or a chat was adopted unseen, and every renewal and the phone's join then named it. INVARIANT: no path stores
+    // "address" without this dialog, and one the owner turned down is not offered again on the next focus.
+    void adopt(String a) {
+        asking = true;
+        new AlertDialog.Builder(this).setTitle(R.string.adoptT).setMessage(getString(R.string.adoptB, a))
+                .setPositiveButton(R.string.adoptYes, (d, w) -> {
+                    Chain.prefs(this).edit().putString("address", a).putBoolean("warned", false).apply();
+                    refresh();
+                })
+                .setNegativeButton(R.string.notNow, (d, w) -> declined = a)
+                .setOnDismissListener(d -> asking = false).show();
     }
     // EVERY LINK OPENS THROUGH HERE: a phone with no browser (or one disabled) throws ActivityNotFoundException, which
     // crashed the Allow button. The tray's Allow click once did nothing at all on Windows (2026-12-16); a launch that
@@ -129,7 +144,8 @@ public class MainActivity extends Activity {
         keepAlive();
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);
-            runOnUiThread(() -> show(v));
+            String pc = pair != null ? pair : Renew.pairCode(Auto.key(this).publicKey());
+            runOnUiThread(() -> { pair = pc; show(v); });
         }).start();
     }
 
@@ -157,6 +173,9 @@ public class MainActivity extends Activity {
         boolean auto = v.kind == Auto.AUTO;
         findViewById(R.id.allow).setVisibility(v.kind == Auto.ALLOW ? View.VISIBLE : View.GONE);
         ((android.widget.Button) findViewById(R.id.allow)).setText(v.fresh ? R.string.joinPhone : R.string.allowPhone);
+        TextView pc = findViewById(R.id.pair);
+        pc.setVisibility(v.kind == Auto.ALLOW && pair != null ? View.VISIBLE : View.GONE);
+        if (pair != null) pc.setText(getString(R.string.pairCode, pair));
         findViewById(R.id.renew).setVisibility(auto ? View.VISIBLE : View.GONE);
         findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));

@@ -27,6 +27,8 @@ public final class RenewTool {
                 return new JSONObject().put("stored", k.stored()).put("alg", k.alg).put("public_key", k.publicKey())
                         .put("cfg_key", Renew.cfgKey(k));
             }
+            case "pair_code":                // the wallet's renewPairCode and apps/nado-renew pair_code agree on it
+                return new JSONObject().put("code", Renew.pairCode(o.getString("public_key")));
             case "client_data": {
                 byte[] ch = Phone.challenge(o.getString("chain_id"), o.getString("sender"), o.getString("anchor"), o.getLong("max_block"));
                 byte[] cdj = Phone.clientData(ch);

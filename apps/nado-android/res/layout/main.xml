@@ -20,6 +20,9 @@
   <Button android:id="@+id/allow" android:layout_width="match_parent" android:layout_height="56dp"
       android:layout_marginTop="28dp" android:text="@string/allowPhone" android:textColor="#062A24"
       android:backgroundTint="#00C9A7" android:textAllCaps="false" android:textSize="16sp" android:visibility="gone"/>
+  <TextView android:id="@+id/pair" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layout_marginTop="8dp" android:gravity="center" android:textColor="#9AA7B4" android:textSize="15sp"
+      android:visibility="gone"/>
   <Button android:id="@+id/open" android:layout_width="match_parent" android:layout_height="52dp"
       android:layout_marginTop="10dp" android:text="@string/openWallet" android:textAllCaps="false"
       android:backgroundTint="#1A222C" android:textColor="#E8EEF3"/>

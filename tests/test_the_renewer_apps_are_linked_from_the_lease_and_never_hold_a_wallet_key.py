@@ -39,16 +39,16 @@ check('const TRAY_BASE = "https://get.nadochain.com/static/"' in js,
 files = re.findall(r'\["(android|windows|linux|server)", (?:"\w+"|null), "([\w.-]+)"\]', js)
 check(sorted(f for _, f in files) == ["nado-lease.apk", "nado-tray-linux", "nado-tray.exe"], "one app, three platforms: " + repr(files))
 fn = js[js.index("function renderTrayApps"):]; fn = fn[:fn.index("\n}\n")]
-al = js[js.index("function appLinks("):]; al = al[:al.index("\n}\n")]
+al = js[js.index("function appBadges("):]; al = al[:al.index("\n}\n")]
 clk = js[js.index('document.addEventListener("click", (e) => {\n  const a = e.target.closest && e.target.closest("a[data-tray]")'):][:700]
-check("navigator.clipboard.writeText(state.wallet.address)" in clk and "nado-apps.sha256" in al and "icon(k, 14)" in al,
-      "every app link carries its platform's drawn icon; a click copies the address for the app's first start; checksums one tap away")
+check("navigator.clipboard.writeText(state.wallet.address)" in clk and "nado-apps.sha256" in al and "osLogo(k, 30)" in al,
+      "every app download is a badge with its system's own logo; a click copies the address for the app's first start; checksums one tap away")
 check("authRenewers(c).length" in fn and "LS_APP_DL" in fn and "localStorage.setItem(LS_APP_DL" in clk and "renderTrayApps(acc);" in js,
       "the full offer goes once the account has a renewer; a browser that downloaded it remembers that")
 # a download is not an install (2026-12-14, the operator could not find the Android app): until a renewer is allowed, a
 # browser that already downloaded keeps one line of links — never an empty box with no way back to the app
 check("if (got) { trayAgain(box); return; }" in fn and "if (box) trayAgain(box);" in clk and 'box.hidden = true; }' not in clk
-      and 'i18("tray.again"' in js and "appLinks()" in js[js.index("function trayAgain("):][:300],
+      and 'i18("tray.again"' in js and "appBadges()" in js[js.index("function trayAgain("):][:300],
       "after a download the links stay as one quiet line until a renewer is allowed")
 # the Android app starts (2026-12-14: 1.0.0 crashed on open — JobScheduler refuses a network-constrained job without
 # ACCESS_NETWORK_STATE, and the throw came from onCreate): the permission is declared and scheduling can never crash it
@@ -60,14 +60,14 @@ check(("setRequiredNetworkType" not in lj or 'android.permission.ACCESS_NETWORK_
 # max-age=14400): every app link carries ?build=<the build's sha256 prefix> read from the no-cache checksum file
 check('function appHref(f) { return TRAY_BASE + f + (APP_VER[f] ? "?build=" + APP_VER[f] : ""); }' in js
       and 'fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" })' in js
-      and "'<a href=\"' + appHref(f) + '\" data-tray=" in js and "TRAY_BASE + (isWin" not in js,
+      and "'\" href=\"' + appHref(f) + '\" data-tray=\"' + k" in js and "TRAY_BASE + (isWin" not in js,
       "every app download link names its build, so a browser cache can never hand back the previous one")
 # the app is reachable without a lease (2026-12-14, "i can see it on windows but not on android"): the lease notes show only
 # while a lease is live, so Settings lists the app on every device, whatever the lease
 ih = read("static", "interface.html")
 sa = ih[ih.index('id="settingsCard"'):]
 check('id="settingsApp"' in sa[:sa.index('data-i18n="settings.sectSign"')] and 'data-i18n="settings.sectApp"' in sa
-      and "function renderSettingsApp() { const b = $(\"settingsApp\"); if (b) b.innerHTML = appLinks(); }" in js
+      and "function renderSettingsApp() { const b = $(\"settingsApp\"); if (b) b.innerHTML = appBadges(); }" in js
       and "try { renderSettingsApp(); } catch (e) {}" in js,
       "Settings lists the app's downloads on every device, with no lease needed")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,

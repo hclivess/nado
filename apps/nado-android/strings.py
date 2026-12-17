@@ -10,7 +10,7 @@ ARGS = {"dh": ("{d}", "{h}"), "hm": ("{h}", "{m}"), "m": ("{m}",), "allowPending
 def fmt(k, s):
     for i, a in enumerate(ARGS.get(k, ())): s = s.replace(a, f"%{i+1}$d")
     s = s.replace("{t}", "%1$s").replace("{v}", "%1$s").replace("{u}", "%2$s").replace("{e}", "%2$s").replace("{a}", "%1$s")
-    return escape(s).replace("'", "\\'").replace('"', '\\"')
+    return escape(s).replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n")   # aapt2 folds a raw newline to a space
 out = sys.argv[1]
 for lang, words in T.items():
     d = os.path.join(out, DIR.get(lang, "values-" + lang)); os.makedirs(d, exist_ok=True)

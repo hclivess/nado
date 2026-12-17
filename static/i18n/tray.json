@@ -3,102 +3,119 @@
   "tray.title": "Renew by itself — get the app:",
   "tray.note": "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it.",
   "tray.server": "Server",
-  "tray.again": "Not on this device yet? Get the app again:"
+  "tray.again": "Not on this device yet? Get the app again:",
+  "tray.dlFor": "Download for"
  },
  "cs": {
   "tray.title": "Obnovujte samo — stáhněte aplikaci:",
   "tray.note": "Udržuje tuto identitu přítomnou před koncem každého pronájmu, s vlastním klíčem, který umí jen obnovovat — nikdy ne s vaším. Stažením se pro ni zkopíruje vaše adresa.",
   "tray.server": "Server",
-  "tray.again": "Ještě ji v tomto zařízení nemáte? Stáhněte aplikaci znovu:"
+  "tray.again": "Ještě ji v tomto zařízení nemáte? Stáhněte aplikaci znovu:",
+  "tray.dlFor": "Stáhnout pro"
  },
  "es": {
   "tray.title": "Que se renueve solo — descarga la app:",
   "tray.note": "Mantiene esta identidad presente antes de que acabe cada permiso, con una clave propia que solo puede renovar, nunca la tuya. Al descargarla se copia tu dirección para ella.",
   "tray.server": "Servidor",
-  "tray.again": "¿Aún no está en este dispositivo? Descarga la app de nuevo:"
+  "tray.again": "¿Aún no está en este dispositivo? Descarga la app de nuevo:",
+  "tray.dlFor": "Descargar para"
  },
  "pt": {
   "tray.title": "Renove sozinho — baixe o app:",
   "tray.note": "Mantém esta identidade presente antes de cada permissão acabar, com uma chave própria que só renova — nunca a sua. Ao baixar, seu endereço é copiado para ele.",
   "tray.server": "Servidor",
-  "tray.again": "Ainda não está neste dispositivo? Descarregue a app de novo:"
+  "tray.again": "Ainda não está neste dispositivo? Descarregue a app de novo:",
+  "tray.dlFor": "Baixar para"
  },
  "fr": {
   "tray.title": "Renouvellement automatique — l’appli :",
   "tray.note": "Elle garde cette identité présente avant la fin de chaque bail, avec sa propre clé qui ne sait que renouveler — jamais la vôtre. Le téléchargement copie votre adresse pour elle.",
   "tray.server": "Serveur",
-  "tray.again": "Pas encore sur cet appareil ? Téléchargez l'app à nouveau :"
+  "tray.again": "Pas encore sur cet appareil ? Téléchargez l'app à nouveau :",
+  "tray.dlFor": "Télécharger pour"
  },
  "de": {
   "tray.title": "Verlängert sich selbst — hol dir die App:",
   "tray.note": "Sie hält diese Identität vor dem Ende jeder Lease präsent, mit einem eigenen Schlüssel, der nur verlängern kann — nie deinem. Beim Herunterladen wird deine Adresse für sie kopiert.",
   "tray.server": "Server",
-  "tray.again": "Noch nicht auf diesem Gerät? Hol dir die App noch einmal:"
+  "tray.again": "Noch nicht auf diesem Gerät? Hol dir die App noch einmal:",
+  "tray.dlFor": "Download für"
  },
  "it": {
   "tray.title": "Si rinnova da solo — scarica l’app:",
   "tray.note": "Mantiene questa identità presente prima che finisca ogni concessione, con una chiave sua che può solo rinnovare, mai la tua. Scaricandola, il tuo indirizzo viene copiato per lei.",
   "tray.server": "Server",
-  "tray.again": "Non è ancora su questo dispositivo? Scarica di nuovo l'app:"
+  "tray.again": "Non è ancora su questo dispositivo? Scarica di nuovo l'app:",
+  "tray.dlFor": "Scarica per"
  },
  "ru": {
   "tray.title": "Продление само по себе — приложение:",
   "tray.note": "Оно поддерживает эту личность до конца каждой аренды собственным ключом, который умеет только продлевать, — никогда не вашим. При загрузке ваш адрес копируется для него.",
   "tray.server": "Сервер",
-  "tray.again": "Ещё нет на этом устройстве? Скачайте приложение снова:"
+  "tray.again": "Ещё нет на этом устройстве? Скачайте приложение снова:",
+  "tray.dlFor": "Скачать для"
  },
  "zh": {
   "tray.title": "自动续期——下载应用：",
   "tray.note": "它会在每次租约结束前让此身份保持在线，用的是它自己的、只能续期的密钥——绝不是你的。下载时会为它复制你的地址。",
   "tray.server": "服务器",
-  "tray.again": "这台设备上还没有？再次获取应用："
+  "tray.again": "这台设备上还没有？再次获取应用：",
+  "tray.dlFor": "下载适用于"
  },
  "ja": {
   "tray.title": "自動で更新 — アプリを入手：",
   "tray.note": "リースが切れる前にこの ID を在席状態に保ちます。使うのは更新しかできない専用の鍵で、あなたの鍵ではありません。ダウンロードするとアドレスがコピーされます。",
   "tray.server": "サーバー",
-  "tray.again": "まだこの端末にありませんか？もう一度アプリを入手："
+  "tray.again": "まだこの端末にありませんか？もう一度アプリを入手：",
+  "tray.dlFor": "ダウンロード"
  },
  "ko": {
   "tray.title": "알아서 갱신 — 앱 받기:",
   "tray.note": "임대가 끝나기 전마다 이 신원을 유지해요. 갱신만 할 수 있는 자기 키를 쓰고, 당신의 키는 절대 쓰지 않아요. 다운로드하면 주소가 복사돼요.",
   "tray.server": "서버",
-  "tray.again": "아직 이 기기에 없나요? 앱을 다시 받으세요:"
+  "tray.again": "아직 이 기기에 없나요? 앱을 다시 받으세요:",
+  "tray.dlFor": "다운로드"
  },
  "ar": {
   "tray.title": "يتجدد تلقائيًا — احصل على التطبيق:",
   "tray.note": "يُبقي هذه الهوية حاضرة قبل انتهاء كل تصريح، بمفتاح خاص به لا يستطيع إلا التجديد — وليس مفتاحك أبدًا. التنزيل ينسخ عنوانك له.",
   "tray.server": "خادم",
-  "tray.again": "ليس على هذا الجهاز بعد؟ نزّل التطبيق مرة أخرى:"
+  "tray.again": "ليس على هذا الجهاز بعد؟ نزّل التطبيق مرة أخرى:",
+  "tray.dlFor": "تنزيل لـ"
  },
  "hi": {
   "tray.title": "अपने आप नवीनीकरण — ऐप पाएँ:",
   "tray.note": "यह हर लीज़ खत्म होने से पहले इस पहचान को मौजूद रखता है, अपनी एक कुंजी से जो केवल नवीनीकरण कर सकती है — आपकी कभी नहीं। डाउनलोड करने पर आपका पता उसके लिए कॉपी हो जाता है।",
   "tray.server": "सर्वर",
-  "tray.again": "इस डिवाइस पर अभी तक नहीं है? ऐप फिर से पाएं:"
+  "tray.again": "इस डिवाइस पर अभी तक नहीं है? ऐप फिर से पाएं:",
+  "tray.dlFor": "डाउनलोड करें"
  },
  "tr": {
   "tray.title": "Kendiliğinden yenilensin — uygulamayı al:",
   "tray.note": "Her kira bitmeden bu kimliği mevcut tutar; yalnızca yenileyebilen kendi anahtarıyla — asla seninkiyle değil. İndirince adresin onun için kopyalanır.",
   "tray.server": "Sunucu",
-  "tray.again": "Bu cihazda henüz yok mu? Uygulamayı yeniden indir:"
+  "tray.again": "Bu cihazda henüz yok mu? Uygulamayı yeniden indir:",
+  "tray.dlFor": "İndir"
  },
  "id": {
   "tray.title": "Diperpanjang otomatis — unduh aplikasinya:",
   "tray.note": "Ia menjaga identitas ini tetap hadir sebelum setiap sewa habis, dengan kunci sendiri yang hanya bisa memperpanjang — tak pernah kuncimu. Mengunduh akan menyalin alamatmu untuknya.",
   "tray.server": "Server",
-  "tray.again": "Belum ada di perangkat ini? Unduh aplikasinya lagi:"
+  "tray.again": "Belum ada di perangkat ini? Unduh aplikasinya lagi:",
+  "tray.dlFor": "Unduh untuk"
  },
  "vi": {
   "tray.title": "Tự gia hạn — tải ứng dụng:",
   "tray.note": "Nó giữ danh tính này có mặt trước khi mỗi thời hạn kết thúc, bằng khóa riêng chỉ có thể gia hạn — không bao giờ là khóa của bạn. Khi tải về, địa chỉ của bạn được sao chép cho nó.",
   "tray.server": "Máy chủ",
-  "tray.again": "Chưa có trên thiết bị này? Tải lại ứng dụng:"
+  "tray.again": "Chưa có trên thiết bị này? Tải lại ứng dụng:",
+  "tray.dlFor": "Tải về cho"
  },
  "pl": {
   "tray.title": "Odnawia się samo — pobierz aplikację:",
   "tray.note": "Utrzymuje tę tożsamość obecną przed końcem każdej dzierżawy, własnym kluczem, który umie tylko odnawiać — nigdy twoim. Pobranie kopiuje dla niej twój adres.",
   "tray.server": "Serwer",
-  "tray.again": "Nie masz jej jeszcze na tym urządzeniu? Pobierz aplikację ponownie:"
+  "tray.again": "Nie masz jej jeszcze na tym urządzeniu? Pobierz aplikację ponownie:",
+  "tray.dlFor": "Pobierz na"
  }
 }

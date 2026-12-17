@@ -429,6 +429,15 @@ pub fn offer_url(addr: &str, chain_id: &str, keys: &RenewKey) -> Result<String, 
        else { format!("{WALLET}#renew={addr}.{}.{}.{pop}", keys.alg, keys.public_key) })
 }
 
+/// THE PAIRING CODE (2026-12-17 review of the attestation apps): anyone can make a `#renew` link for any address — its
+/// proof is the sender's own key over a public message — so the wallet's Allow card shows this code for the key in the
+/// link, and the renewer shows it for its own key; the owner allows when the two match. blake2b(["renew-pair-v1", key hex])
+/// as XXXX-XXXX, byte for byte the wallet's renewPairCode and the phone app's Renew.pairCode.
+pub fn pair_code(public_key_hex: &str) -> String {
+    let h = tx::blake2b_hex(&tx::canonical_bytes(&json!(["renew-pair-v1", public_key_hex])), 32).to_uppercase();
+    format!("{}-{}", &h[..4], &h[4..8])
+}
+
 /// One look at the chain for one address, and a renewal when it is due under the owner's rhythm and this renewer may sign it.
 pub struct Renewer {
     pub keys: RenewKey, pub chain_id: Option<String>, pub rhythm: u8,
@@ -553,7 +562,8 @@ pub fn cli(args: &[String]) -> i32 {
         Some("--offer") => {
             let cid = get("/status").and_then(|s| s["chain_id"].as_str().map(String::from));
             match cid.map(|c| offer_url(&addr, &c, &r.keys)) {
-                Some(Ok(u)) => println!("{u}"),
+                // the link on stdout (it is piped), the code the wallet's Allow card must show on stderr
+                Some(Ok(u)) => { println!("{u}"); eprintln!("pairing code (the wallet's Allow card shows the same): {}", pair_code(&r.keys.public_key)); }
                 _ => { eprintln!("the network is out of reach"); return 1; }
             }
             0
@@ -634,6 +644,11 @@ mod tests {
         assert!(json_of(endless).is_err());
         assert_eq!(reason_of("a\nb\u{1b}[31m"), "ab[31m");
         assert_eq!(reason_of(&"x".repeat(5000)).len(), 160);
+    }
+    #[test]
+    fn the_pairing_code_is_the_wallets_and_the_apps() {
+        // the vector tests/test_a_renewer_offer_shows_a_pairing_code.py computes with the node's own hash
+        assert_eq!(pair_code(&"ab".repeat(32)), "094D-EA6F");
     }
     #[test]
     fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {

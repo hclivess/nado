@@ -121,10 +121,10 @@ check("a phone qualifies by the pre-flight's verdict on its own statement; a can
       "readDeviceStatus()" in q and all(r in q for r in ('"none"', '"unbindable"', '"expired"', '"batch"', '"unlocked"')))
 fix = ui[ui.index("function renderMineFix("):]
 fix = fix[:fix.index("\nfunction ")]
-check("the app card leads with the download, full width, the APK served beside the wallet",
-      'appHref("nado-lease.apk")' in fix and "btn primary" in fix and "fix.androidH" in fix)
+check("the app card leads with the download: the Android badge (appBadges, served beside the wallet)",
+      'appBadges(["android"])' in fix and "fix.androidH" in fix)
 check("no download for a phone that cannot join, and a one-tap check (no download) for one not checked yet",
-      fix.index("phoneQualifies() === false") < fix.index("phoneQualifies() !== true") < fix.index('appHref("nado-lease.apk")')
+      fix.index("phoneQualifies() === false") < fix.index("phoneQualifies() !== true") < fix.index('appBadges(["android"])')
       and "fix.androidCheckH" in fix)
 check("the device status line points at the app before a phone has joined",
       "androidAppSignup() && phoneQualifies() !== false && !(state.lastMs && state.lastMs.registered_present === true)" in ui)
