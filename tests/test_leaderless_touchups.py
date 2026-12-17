@@ -66,6 +66,7 @@ def t2_next_block_set_matches_upcoming_hash():
     ms._transaction_pool = []
     ms._txid_set_cache = None
     ms._upcoming_hash_cache = None
+    ms.arrived = {}
     ms.latest_block = {"block_hash": "ab" * 32, "block_number": 41}
     h0 = ms.get_upcoming_block_hash()
     tip, height, ids = ms.get_next_block_txids()
@@ -83,6 +84,31 @@ def t2_next_block_set_matches_upcoming_hash():
     check("upcoming hash moved with the pool, cache keyed on pool_gen", h1 != h0 or expect == [])
     ms.transaction_pool = [mature]
     check("cache invalidates on mutation", ms.get_next_block_txids()[2] == [mature["txid"]] or expect == [])
+    # THE SET WE ADVERTISE IS THE SET WE BUILD (2026-12-17): a tx that arrived this slot is left out of the advertised
+    # next set exactly as the candidate pass leaves it out, and comes back once a same-tip peer lists it
+    # a flexibly-landing value transfer (a real address recipient, a window ahead) so the set is not vacuously empty
+    from ops.address_ops import make_address
+    flex = {"txid": "33" * 32, "sender": "s", "recipient": make_address("00" * 32), "min_block": 40, "max_block": 300,
+            "fee": 1, "amount": 1, "timestamp": 1}
+    ms.transaction_pool = [flex]
+    check("a flexible tx with no arrival record is in the next set", ms.get_next_block_txids()[2] == [flex["txid"]])
+    mature = flex
+    ms.arrived = {mature["txid"]: 41}
+    ms.transaction_pool = [mature]
+    check("a tx that arrived this slot is not advertised for the next block", ms.get_next_block_txids()[2] == [])
+    ms._vouched = ("ab" * 32, frozenset([mature["txid"]]))
+    check("...until a same-tip peer lists it (the union)", ms.get_next_block_txids()[2] == [mature["txid"]])
+    ms._vouched = ("cd" * 32, frozenset([mature["txid"]]))
+    check("...and a peer on another tip vouches for nothing", ms.get_next_block_txids()[2] == [])
+    ms.latest_block = {"block_hash": "ef" * 32, "block_number": 42}
+    check("...and from the next tip it is eligible anyway", ms.get_next_block_txids()[2] == [mature["txid"]])
+    # an exact-landing tx has ONE slot: holding it would kill it, so it is never held (the hold costs a block, never a life)
+    exact = {"txid": "44" * 32, "sender": "s", "recipient": "register", "max_block": 43, "fee": 1, "amount": 0, "timestamp": 1}
+    last = dict(flex, txid="55" * 32, max_block=43)
+    ms.arrived = {exact["txid"]: 42, last["txid"]: 42}
+    check("an exact-landing tx that arrived this slot is not held (its only slot)", not ms.held_back(exact, 43))
+    check("a window tx at its last block is not held either", not ms.held_back(last, 43))
+    check("...but the same window tx with a later slot waits one", ms.held_back(dict(last, max_block=44), 43))
     kv_ops.close_all()
 
 
@@ -105,8 +131,49 @@ def t3_wiring_by_source():
     check("fetched txs go through ordinary admission", "self.merge_transaction(tx)" in seg)
 
 
+def t4_a_tx_a_same_tip_peer_lists_is_built_at_once_and_a_differing_peer_is_named():
+    """2026-12-17: the arrival hold must never split the mesh the other way. A tx one node heard a slot earlier is in its
+    next set; the node that heard it this slot must follow (the union), and a peer that still differs is named."""
+    d = tempfile.mkdtemp(prefix="nado-touchups4-")
+    os.environ["HOME"] = d
+    from ops import kv_ops
+    kv_ops.close_all(); kv_ops.init_env()
+    import logging, compounder
+    from memserver import MemServer
+    from ops.address_ops import make_address
+    ms = MemServer.__new__(MemServer)
+    ms.logger = logging.getLogger("t4")
+    ms.pool_gen = 0; ms._transaction_pool = []; ms._txid_set_cache = None; ms._upcoming_hash_cache = None
+    ms.port = 9173
+    tip = "ab" * 32
+    ms.latest_block = {"block_hash": tip, "block_number": 41}
+    flex = {"txid": "33" * 32, "sender": "s", "recipient": make_address("00" * 32), "min_block": 40, "max_block": 300,
+            "fee": 1, "amount": 1, "timestamp": 1}
+    ms.arrived = {flex["txid"]: 41}          # heard THIS slot: held, unless a same-tip peer already lists it
+    ms.transaction_pool = [flex]
+    check("held before the reconcile", ms.get_next_block_txids()[2] == [])
+    answers = {"a": {"tip": tip, "txids": [flex["txid"]]},          # heard it a slot earlier: builds it now
+               "b": {"tip": "cd" * 32, "txids": ["77" * 32]},       # another tip: says nothing about ours
+               "c": {"tip": tip, "txids": [flex["txid"], "99" * 32]}}  # lists one we cannot fetch
+    async def fake_ids(peers, port, logger, sem, timeout): return answers
+    async def fake_bodies(*a, **k): return {}
+    orig = (compounder.compound_get_next_block_txids, compounder.post_txs_by_id)
+    compounder.compound_get_next_block_txids, compounder.post_txs_by_id = fake_ids, fake_bodies
+    try:
+        r = ms.reconcile_next_block_set(["a", "b", "c"])
+    finally:
+        compounder.compound_get_next_block_txids, compounder.post_txs_by_id = orig
+    check("a tx a same-tip peer lists is built at once (the union)", ms.get_next_block_txids()[2] == [flex["txid"]], str(r))
+    check("...so we agree with that peer", r.get("agreed") == 1 and r.get("same_tip") == 2, str(r))
+    check("the peer that still differs is NAMED, with the tx only it lists",
+          r.get("diff") == {"c": {"only_theirs": ["99999999"], "only_ours": []}}, str(r.get("diff")))
+    check("a peer on another tip vouches for nothing", "77" * 32 not in ms._vouched[1])
+    kv_ops.close_all()
+
+
 if __name__ == "__main__":
-    for name in ("t1_tie_winner_superset", "t2_next_block_set_matches_upcoming_hash", "t3_wiring_by_source"):
+    for name in ("t1_tie_winner_superset", "t2_next_block_set_matches_upcoming_hash", "t3_wiring_by_source",
+                 "t4_a_tx_a_same_tip_peer_lists_is_built_at_once_and_a_differing_peer_is_named"):
         try:
             globals()[name]()
         except Exception:

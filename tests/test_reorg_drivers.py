@@ -4,7 +4,7 @@
 
   * 115 of 141 different-tx-set splits were a `tpm_ready` WE held and the peer did not — our own
     announcement, born in the same pass that built the block. A transaction that entered the pool through
-    this node waits one slot before it is eligible for this node's own block (_held_back).
+    this node waits one slot before it is eligible for this node's own block (_held_back), whatever route it came by.
   * 185.238.249.208 carried ITSELF in its peer list with no config ip, answered its own fork question,
     and sat BEHIND on an orphaned branch. A signed probe answer from our own key is not an answer
     (probe_block_hash_signed self_address).
@@ -41,22 +41,36 @@ class _Quiet:
 
 class Stub:
     def __init__(self, tip):
-        self.memserver = type("M", (), {})()
-        self.memserver.latest_block = {"block_number": tip}
-        self.memserver.own_born = {}
+        from memserver import MemServer
+        self.memserver = MemServer.__new__(MemServer)
+        self.memserver.latest_block = {"block_number": tip, "block_hash": "t%d" % tip}
+        self.memserver.arrived = {}
         self.logger = _Quiet()
         self._held_back = CoreClient._held_back.__get__(self)
         self._purge_index_residue = CoreClient._purge_index_residue.__get__(self)
 
 
-# ---------------------------------------------------------------- 1. born here, this slot -> wait
+# ---------------------------------------------------------------- 1. arrived here, this slot -> wait
+# 2026-12-17: EVERY arrival waits its slot, not only a tx born through us: 113 of ~130 differing txs in a week of splits
+# were one outside validator's duty/tpm_ready reaching the mesh by gossip after their window had opened
 s = Stub(tip=100)
-s.memserver.own_born = {"fresh": 100, "old": 98}
-check(s._held_back({"txid": "fresh"}, 101), "a tx born through us at the current tip is held out of our block for this slot")
-check(not s._held_back({"txid": "old"}, 101), "one born two tips ago is eligible")
-check(not s._held_back({"txid": "gossip"}, 101), "a tx that arrived by gossip is never held — peers already have it")
-s.memserver.latest_block = {"block_number": 101}
-check(not s._held_back({"txid": "fresh"}, 102), "...and the fresh one is eligible from the very next tip")
+from ops.address_ops import make_address
+_R = make_address("00" * 32)
+def tx(i, max_block=200): return {"txid": i, "recipient": _R, "min_block": 1, "max_block": max_block}
+
+s.memserver.arrived = {"fresh": 100, "old": 98, "gossip": 100}
+check(s._held_back(tx("fresh"), 101), "a tx that arrived at the current tip is held out of our block for this slot")
+check(not s._held_back(tx("old"), 101), "one that arrived two tips ago is eligible")
+check(s._held_back(tx("gossip"), 101), "a tx that arrived by gossip this slot waits too — the first node to hear it must not build it alone")
+check(not s._held_back(tx("unknown"), 101), "a tx with no arrival record (restored pool) is not held")
+s.memserver._vouched = ("t100", frozenset(["gossip"]))
+check(not s._held_back(tx("gossip"), 101), "a tx a same-tip peer lists for the next block is never held: the mesh builds the union")
+s.memserver._vouched = ("t99", frozenset(["fresh"]))
+check(not s._held_back(tx("fresh", max_block=101), 101), "a tx at its last block is never held — the hold costs a block, never a life")
+check(not s._held_back({"txid": "fresh", "recipient": "register", "max_block": 101}, 101), "nor an exact-landing tx: its one slot is the next block")
+check(s._held_back(tx("fresh"), 101), "a vouch from a peer on another tip counts for nothing")
+s.memserver.latest_block = {"block_number": 101, "block_hash": "t101"}
+check(not s._held_back(tx("fresh"), 102), "...and the fresh one is eligible from the very next tip")
 
 # ---------------------------------------------------------------- 2. our own signed answer is not an answer
 class _Resp(io.BytesIO):

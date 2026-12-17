@@ -2970,22 +2970,10 @@ class CoreClient(threading.Thread):
         return pending
 
     def _held_back(self, tx, next_height: int) -> bool:
-        """True when `tx` entered the pool THROUGH THIS NODE in the current slot, so it must not go into
-        the block this node builds now.
-
-        THE REORG DRIVER, MEASURED (2026-09-13, /root/nado/fork_diffs.jsonl over three days): of 141 splits
-        where the two sides built from different transaction sets, 115 were a `tpm_ready` that WE held and
-        the peer did not, and the rest were our own duty transactions or a wallet's fresh submit. Every node
-        assembles every block, so a transaction only one node knows guarantees a same-height split — and
-        maybe_epoch_duty / maybe_tpm_ready run at the top of the pass, before production, putting our own
-        announcement into our block in the very slot it was created, before any gossip pass could carry it.
-
-        One slot of patience (~7 s, several 1 s gossip passes) is the whole fix: eligible from the next tip
-        on, by which time the reconcile can see it on peers. Applies to everything born through us, not only
-        our own duties — a wallet's submit is the same hazard. Local pacing, never consensus: it decides what
-        WE include, not what is valid."""
-        born = self.memserver.own_born.get(tx.get("txid"))
-        return born is not None and int(born) >= int(next_height) - 1
+        """True when `tx` arrived in our pool this slot and no same-tip peer lists it: not in the block we build now.
+        The rule and its incidents live in memserver.held_back, which the advertised next-block set applies too.
+        INVARIANT: never a second copy of the rule here — what we build must equal what /next_block_txids says."""
+        return self.memserver.held_back(tx, next_height)
 
     def _purge_index_residue(self, txids) -> list:
         """Drop tx-index rows that name a block which is NOT on our chain; return the txids dropped.
@@ -3283,7 +3271,7 @@ class CoreClient(threading.Thread):
                 # correct from the start. Same tx-index oracle verify_block/the pool-cull already use.
                 if kv_ops.tx_get(tx.get("txid")) is not None:
                     continue
-                # BORN THIS SLOT, THROUGH US -> NOT IN OUR BLOCK YET (2026-09-13). See _held_back.
+                # ARRIVED THIS SLOT, BY ANY ROUTE -> NOT IN OUR BLOCK YET (2026-09-13, widened 2026-12-17). See _held_back.
                 if self._held_back(tx, next_height):
                     continue
                 validate_transaction(transaction=tx, logger=self.logger, block_height=next_height)
@@ -3302,10 +3290,10 @@ class CoreClient(threading.Thread):
         # keep the log-once set bounded and self-healing: drop ids no longer in the pool (mined or aged
         # out) so a genuinely fresh occurrence of the same id logs again.
         self._excluded_logged &= {tx.get("txid") for tx in pool}
-        # the born-tip map follows the pool the same way: an id that is mined or aged out leaves it
+        # the arrival map follows the pool the same way: an id that is mined or aged out leaves it
         _in_pool = {tx.get("txid") for tx in pool}
-        for _k in [k for k in self.memserver.own_born if k not in _in_pool]:
-            self.memserver.own_born.pop(_k, None)
+        for _k in [k for k in self.memserver.arrived if k not in _in_pool]:
+            self.memserver.arrived.pop(_k, None)
         return selected
 
     def _tpm_tx_pending(self, recipient, enrol_id=None):

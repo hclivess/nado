@@ -110,11 +110,17 @@ class MemServer:
         self.reported_uptime = self.get_uptime()
 
         self.emergency_mode = False
-        # BORN HERE, AT WHICH TIP. txid -> the tip height when a transaction entered the pool THROUGH THIS
-        # NODE (user_origin: our own duties and tpm_ready, a wallet's submit) rather than through gossip.
-        # Read by core_loop._held_back: such a tx is not eligible for OUR OWN block in the slot it was born,
-        # because in that slot nobody else can have it yet. Pruned with the pool. Local, never consensus.
-        self.own_born = {}
+        # ARRIVED HERE, AT WHICH TIP. txid -> the tip height when a transaction entered OUR pool, by ANY route:
+        # our own duties and tpm_ready, a wallet's submit, gossip, a reconcile fetch. Read by held_back: a tx is
+        # not eligible for the next block in the slot it arrived in. Until 2026-12-17 only txs born THROUGH US
+        # were recorded, and that left two split drivers (measured over 7 days of fork_diffs: 113 of the ~130
+        # differing txs in 119 splits were one outside validator's duty and tpm_ready, each arriving AFTER its
+        # window had opened, so whichever node heard it first put it straight into its block). Pruned with the
+        # pool. Local, never consensus.
+        self.arrived = {}
+        # (tip hash, txids): what same-tip peers said they would put in the next block, from the last pre-build
+        # reconcile. A tx a peer already lists is never held: the mesh converges on the UNION (see held_back).
+        self._vouched = (None, frozenset())
         self.pool_warmed = False     # production gate: True after the first completed pool reconcile
                                      # with a peer (or solo/timeout fallback) — see core_loop.normal_mode
 
@@ -311,7 +317,8 @@ class MemServer:
     # turns the old O(pool)·sort + canonical-serialize EVERY SECOND into O(1) between pool changes —
     # the whole-mempool rehash was the classic hot-loop serialization cost at mempool scale.
     _pool_hash_cache = None            # (pool_gen, hash)
-    _upcoming_hash_cache = None        # (pool_gen, parent_hash, kv_write_gen, hash)
+    _vouched = (None, frozenset())     # class default (held_back); reconcile_next_block_set replaces it per tip
+    _upcoming_hash_cache = None        # (pool_gen, parent_hash, kv_write_gen, vouch tip, vouch count, hash, txids)
 
     # The pool is a property so EVERY reassignment (merge append path, purges, the core loop's
     # drain/cull swaps) bumps pool_gen — the one content-change signal all pool-derived caches key on.
@@ -372,10 +379,14 @@ class MemServer:
         parent = self.latest_block
         pool = self.transaction_pool
         cached = self._upcoming_hash_cache
-        key = (self.pool_gen, parent["block_hash"], kv_ops.write_generation())
-        if cached is not None and cached[0:3] == key:
-            return cached[3]
+        key = (self.pool_gen, parent["block_hash"], kv_ops.write_generation(), self._vouched[0], len(self._vouched[1]))
+        if cached is not None and cached[0:5] == key:
+            return cached[5]
         next_height = parent["block_number"] + 1
+        # THE SET WE ADVERTISE IS THE SET WE BUILD (2026-12-17): held txs are left out here exactly as the candidate
+        # pass leaves them out. Before, a tx born through us was advertised in the very slot we held it back, so
+        # peers fetched it from our own /next_block_txids, built it in, and split from us.
+        pool = [tx for tx in pool if not self.held_back(tx, next_height)] if pool else pool
         matched = match_transactions_target(transaction_list=pool.copy(),
                                             block_number=next_height, logger=self.logger) if pool else []
         if matched is False:                              # a match error -> treat as empty
@@ -384,12 +395,44 @@ class MemServer:
         self._upcoming_hash_cache = (*key, upcoming, [t.get("txid") for t in matched])
         return upcoming
 
+    def held_back(self, tx, next_height: int) -> bool:
+        """True when `tx` arrived in our pool in the current slot and no same-tip peer lists it for the next block,
+        so it must stay out of the next block — the one we build AND the one we advertise.
+
+        THE REORG DRIVER, MEASURED TWICE. 2026-09-13: 115 of 141 splits were a `tpm_ready` we held and the peer did
+        not, our own announcement put into our block in the slot it was made, before gossip could carry it; the fix
+        then held only txs born THROUGH US. 2026-12-17: 113 of the ~130 differing txs in 7 days of splits were one
+        outside validator's duty and tpm_ready, arriving by gossip after their window had opened, eligible the
+        instant they landed, so the first node to hear one built it in and the rest did not.
+
+        One slot of patience for EVERY arrival (~7 s, several 1 s gossip passes) puts every node that heard it in
+        the same slot at the same eligible height. A tx a same-tip peer already lists is never held, which closes
+        the remaining straddle: one node heard it a slot earlier and lists it, the other fetched or holds it and
+        follows. Local pacing, never consensus: it decides what we include, not what is valid.
+        INVARIANT: get_upcoming_block_hash and core_loop._candidate_pool both apply this rule, so what we advertise
+        is what we build."""
+        txid = tx.get("txid")
+        born = self.arrived.get(txid)
+        if born is None or int(born) < int(next_height) - 1:
+            return False
+        # ONLY A TX WITH A LATER SLOT WAITS. An exact-landing tx (register, settle, governance, legacy duty) or a
+        # window tx at its last block has NO next slot: holding it does not delay it, it kills it. Those keep the
+        # old behaviour, eligible on arrival. INVARIANT: the hold may only ever cost a tx one block, never its life.
+        try:
+            from ops.block_ops import _lands_flexibly
+            if not _lands_flexibly(tx, next_height) or int(tx.get("max_block", 0)) <= int(next_height):
+                return False
+        except Exception:
+            return False
+        tip, vouched = self._vouched
+        return not (tip == self.latest_block.get("block_hash") and txid in vouched)
+
     def get_next_block_txids(self):
         """(tip_hash, next_height, [txid, ...]) — the exact tx set get_upcoming_block_hash hashes, served
         by /next_block_txids for the PRE-ASSEMBLY RECONCILE (reconcile_next_block_set). Same cache."""
         self.get_upcoming_block_hash()
-        c = self._upcoming_hash_cache
-        return c[1], self.latest_block["block_number"] + 1, list(c[4])
+        c = self._upcoming_hash_cache    # (pool_gen, tip, write_gen, vouch tip, vouch count, hash, txids)
+        return c[1], self.latest_block["block_number"] + 1, list(c[6])
 
     def reconcile_next_block_set(self, peers, timeout=1.5) -> dict:
         """PRE-ASSEMBLY TX-SET RECONCILE (2026-09-01, leaderless assembly touch-up; doc/leaderless-assembly.md).
@@ -415,6 +458,8 @@ class MemServer:
         answers = asyncio.run(compound_get_next_block_txids(peers, self.port, self.logger,
                                                             asyncio.Semaphore(16), timeout))
         same = {p: d for p, d in answers.items() if d.get("tip") == tip}
+        # what same-tip peers would build is never held back here (held_back): the union, not the intersection
+        self._vouched = (tip, frozenset(i for d in same.values() for i in d.get("txids", []) if isinstance(i, str)))
         local = self._pool_txid_set()
         want_by_peer, claimed = {}, set()
         for p, d in same.items():
@@ -448,9 +493,21 @@ class MemServer:
                     # counters could not tell a peer that did not answer from a body our own admission refused.
                     m = str((r or {}).get("message") if isinstance(r, dict) else r)[:60]
                     refused[m] = refused.get(m, 0) + 1
+        ours = set(self.get_next_block_txids()[2])     # after the vouch and the fetches: the set we will build
         agreed = sum(1 for d in same.values() if set(d["txids"]) == ours)
         out = {"peers": len(answers), "same_tip": len(same), "agreed": agreed,
                "missing": sum(len(v) for v in want_by_peer.values()), "fetched": fetched}
+        # NAME THE DIFFERENCE, NOT ONLY ITS COUNT (2026-12-17): every logged reconcile said "agreed = same_tip - 1" while
+        # outside probes saw agreement, and a count cannot say which tx or which peer. Up to 3 disagreeing peers, each
+        # with the txids only it lists and only we list (8 chars, at most 4 each), so the log can name the cause.
+        diff = {}
+        for p, d in same.items():
+            theirs = set(d["txids"])
+            if theirs != ours and len(diff) < 3:
+                diff[p] = {"only_theirs": sorted(i[:8] for i in theirs - ours)[:4],
+                           "only_ours": sorted(i[:8] for i in ours - theirs)[:4]}
+        if diff:
+            out["diff"] = diff
         if want_by_peer:
             out["received"] = got            # bodies that came back at all; missing - received = peers that did not answer
             if refused:
@@ -816,11 +873,12 @@ class MemServer:
                     return {"message": "Already being validated", "result": True}
                 self._inflight_txids.add(_txid)
         try:
-            if user_origin:
-                # Remember the slot this tx was born in on THIS node. A refused merge leaves a harmless
-                # entry that the candidate pass prunes along with everything not in the pool.
+            # Remember the slot this tx ARRIVED in on this node, by any route (held_back). The first arrival counts:
+            # a re-offer of a tx already here changes nothing. A refused merge leaves a harmless entry that the
+            # candidate pass prunes along with everything not in the pool.
+            if isinstance(_txid, str) and _txid not in self.arrived:
                 try:
-                    self.own_born[_txid] = int(self.latest_block["block_number"])
+                    self.arrived[_txid] = int(self.latest_block["block_number"])
                 except Exception:
                     pass
             return self._merge_transaction_validated(transaction, user_origin, _txid)
