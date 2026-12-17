@@ -53,4 +53,8 @@ check("phone: the host test runs the four cases",
       all(s in lt for s in ('"a tip read over HTTPS stands alone"', '"one plain relay\'s word for the tip is not signed against"',
                             '"a second relay within the margin vouches for it"',
                             '"a far-ahead tip beside a second relay that disagrees is not signed against"')))
+import re
+ver = lambda p: tuple(int(x) for x in re.search(r'^version = "([\d.]+)"', src(p), re.M).group(1).split("."))
+check("the renewer that ships this is 1.2.4 or later, inside tray 2.3.7 or later",
+      ver("apps/nado-renew/Cargo.toml") >= (1, 2, 4) and ver("apps/nado-tray/Cargo.toml") >= (2, 3, 7))
 _report.done()

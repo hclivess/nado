@@ -53,5 +53,8 @@ check("every caller of key() waits when it is null",
       "if (k == null) { if (force) v.manual = FAILED; return v; }" in auto and "if (k == null) return null;" in auto
       and "k == null ? null : Renew.pairCode(k.publicKey())" in ui)
 check("the invariant is written at the site", "THE RENEW KEY IS KEPT SEALED UNDER A KEYSTORE KEY" in vault)
-check("the app keeps no backup of its data", 'android:allowBackup="false"' in src("apps/nado-android/AndroidManifest.xml"))
+man = src("apps/nado-android/AndroidManifest.xml")
+check("the app keeps no backup of its data", 'android:allowBackup="false"' in man)
+vc = re.search(r'android:versionCode="(\d+)"', man)
+check("the app that ships the sealed key is 1.3.4 or later (versionCode 13 on)", vc is not None and int(vc.group(1)) >= 13)
 _report.done()
