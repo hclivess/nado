@@ -140,11 +140,37 @@ public class LeaseTest {
           ok(com.nadochain.lease.Relays.tipAgreed(1000), "a tip read over HTTPS stands alone");
           com.nadochain.lease.Relays.tls = false;
           ok(!com.nadochain.lease.Relays.tipAgreed(1000), "one plain relay's word for the tip is not signed against");
+          com.nadochain.lease.Relays.anchorTip = 1000; com.nadochain.lease.Relays.anchorMs = com.nadochain.lease.Relays.clock.getAsLong();
           com.nadochain.lease.Relays.alsoTip = 1000L - com.nadochain.lease.Renew.MARGIN;
           ok(com.nadochain.lease.Relays.tipAgreed(1000), "a second relay within the margin vouches for it");
           com.nadochain.lease.Relays.alsoTip = 100L;
           ok(!com.nadochain.lease.Relays.tipAgreed(1000), "a far-ahead tip beside a second relay that disagrees is not signed against");
           com.nadochain.lease.Relays.alsoTip = null; }
+        // WITHOUT TLS A TIP IS HELD TO THE LAST ONE READ OVER HTTPS (one path can answer as every plain seed at once)
+        { final long[] now = { 50_000_000L };
+          com.nadochain.lease.Relays.clock = () -> now[0]; com.nadochain.lease.Relays.tls = false;
+          java.io.File af = new java.io.File(System.getProperty("java.io.tmpdir"), "lease-anchor-" + System.nanoTime());
+          com.nadochain.lease.Relays.anchorFile = af; com.nadochain.lease.Relays.anchorTip = -1;
+          com.nadochain.lease.Relays.alsoTip = 1000L;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1000), "no HTTPS read yet: two plain relays agreeing are not enough");
+          com.nadochain.lease.Relays.anchor(1000);
+          now[0] += 600_000;   // ten minutes: at most 120 blocks, plus the margin
+          com.nadochain.lease.Relays.alsoTip = 1100L;
+          ok(com.nadochain.lease.Relays.tipAgreed(1100), "a tip the chain can have reached since the HTTPS read is signed against");
+          com.nadochain.lease.Relays.alsoTip = 1151L;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1151), "...and not one block past it");
+          com.nadochain.lease.Relays.alsoTip = 1_000_000L;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1_000_000), "two plain relays agreeing on a far-ahead tip are refused");
+          com.nadochain.lease.Relays.anchorTip = -1;   // a new process: the anchor comes back from its file
+          com.nadochain.lease.Relays.alsoTip = 1100L;
+          ok(com.nadochain.lease.Relays.tipAgreed(1100), "the HTTPS reading survives the app being restarted");
+          com.nadochain.lease.Relays.anchorTip = -1; now[0] = 1000;   // elapsedRealtime restarted: the phone rebooted
+          ok(!com.nadochain.lease.Relays.tipAgreed(1100), "after a reboot the old reading's age is unknown, so it holds nothing up");
+          com.nadochain.lease.Relays.anchor(1000); now[0] += 7L * 3600 * 1000; com.nadochain.lease.Relays.alsoTip = 1000L;
+          ok(!com.nadochain.lease.Relays.tipAgreed(1000), "an HTTPS reading older than six hours holds nothing up");
+          af.delete(); com.nadochain.lease.Relays.anchorFile = null; com.nadochain.lease.Relays.anchorTip = -1; com.nadochain.lease.Relays.alsoTip = null; }
+        ok("refuseddeneweRx".equals(com.nadochain.lease.Auto.reason("refused\u202edeneweR\u2066x\u200f\n")),
+           "a relay's reason keeps no direction mark (an RLO would reverse the words shown)");
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }

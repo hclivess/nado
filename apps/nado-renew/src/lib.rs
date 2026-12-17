@@ -173,13 +173,21 @@ const FOUND_MAX: usize = 16;
 const FOUND_TTL: Duration = Duration::from_secs(6 * 3600);
 fn agent() -> ureq::Agent {
     #[cfg(windows)]
-    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).build() }
+    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).build() }
+    // NO REDIRECTS (2026-12-17 third review): a relay's 30x could hand a read on to an address of its choosing, an
+    // HTTPS look among them to plain HTTP. INVARIANT: redirects(0) in both arms; the phone's Relays turns them off too.
     #[cfg(not(windows))]
-    { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).build() }
+    { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).build() }
 }
 /// The relay this look reads from, and the second one that answered (a renewal goes to both).
 struct Doors { at: Option<String>, also: Option<String>, tls: bool, also_tip: Option<i64> }
 static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors { at: None, also: None, tls: false, also_tip: None });
+/// The last tip read over HTTPS, and when (a monotonic Instant: nobody on the network can move it). Kept in memory only:
+/// a fresh start has none, and signs against no plain relay until one HTTPS read has been made.
+static ANCHOR: std::sync::Mutex<Option<(i64, std::time::Instant)>> = std::sync::Mutex::new(None);
+/// The fastest the chain can make blocks (it keeps ~6.8 s), and how long an HTTPS reading stays good.
+const FAST_BLOCK: Duration = Duration::from_secs(5);
+const ANCHOR_MAX: Duration = Duration::from_secs(6 * 3600);
 #[cfg(test)]
 static TEST_SEEDS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 fn seeds() -> Vec<String> {
@@ -236,7 +244,10 @@ pub fn json_of(r: impl std::io::Read) -> Result<Value, String> {
 }
 /// A node's reason, as the owner sees it: one line, at most 160 characters — a relay writes this text, and it appears
 /// under the NADO name in a notification.
-pub fn reason_of(m: &str) -> String { m.chars().filter(|c| !c.is_control()).take(160).collect() }
+// DIRECTION MARKS GO TOO (2026-12-17 third review): an RLO in a relay's reason reverses the rest of the line, so the
+// words shown are not the words sent. INVARIANT: here, in tpm-attest's printable, and in the phone's Auto.reason.
+pub fn reason_of(m: &str) -> String { m.chars().filter(|c| !c.is_control() && !bidi(c)).take(160).collect() }
+pub fn bidi(c: &char) -> bool { matches!(*c, '\u{200e}' | '\u{200f}' | '\u{061c}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') }
 fn get_at(base: &str, path: &str) -> Option<Value> { json_of(agent().get(&format!("{base}{path}")).call().ok()?.into_reader()).ok() }
 fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
     match agent().post(&format!("{base}{path}")).send_json(body.clone()) {
@@ -272,6 +283,9 @@ pub fn pick() -> Option<Value> {
     let other = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, st))| (r.clone(), st["latest_block_height"].as_i64()));
     let (also, also_tip) = other.map_or((None, None), |(r, h)| (Some(r), h));
     let (at, st) = seen.swap_remove(best);
+    if at.starts_with("https://") {
+        if let Some(h) = st["latest_block_height"].as_i64() { *ANCHOR.lock().unwrap() = Some((h, std::time::Instant::now())); }
+    }
     *DOORS.lock().unwrap() = Doors { tls: at.starts_with("https://"), at: Some(at.clone()), also, also_tip };
     learn(&at, &st);
     Some(st)
@@ -281,9 +295,18 @@ pub fn pick() -> Option<Value> {
 /// far-ahead tip collected renewals for blocks of its choosing, to land after the machine is gone. The tip counts when the
 /// look's status came over HTTPS, or when the look's second relay stands within MARGIN of it. INVARIANT: here and in the
 /// phone's Relays.tipAgreed; look() signs nothing when this is false.
+/// THE PLAIN RELAYS ARE HELD TO THE LAST TIP SEEN OVER HTTPS (2026-12-17 third review): with TLS to the one HTTPS seed
+/// blocked, whoever sits on the path answers as EVERY plain seed at once, so two of them agreeing proved nothing. Without
+/// TLS a tip now also has to stand under ceiling(): the last HTTPS height plus the blocks the chain can have made since at
+/// its fastest, for ANCHOR_MAX after that read. INVARIANT: here and in the phone's Relays.ceiling; never a wall clock.
 pub fn tip_agreed(tip: i64) -> bool {
     let d = DOORS.lock().unwrap();
-    d.tls || d.also_tip.is_some_and(|h| (h - tip).abs() <= MARGIN)
+    d.tls || d.also_tip.is_some_and(|h| (h - tip).abs() <= MARGIN) && ceiling().is_some_and(|c| tip <= c)
+}
+fn ceiling() -> Option<i64> {
+    let (h, at) = (*ANCHOR.lock().unwrap())?;
+    let age = at.elapsed();
+    (age <= ANCHOR_MAX).then(|| h + (age.as_millis() / FAST_BLOCK.as_millis()) as i64 + MARGIN)
 }
 /// A read from this look's relay, or, when it has gone quiet, from the next one that answers (which then carries on).
 /// A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest of
@@ -615,6 +638,9 @@ fn last_line(line: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The relay statics (DOORS, ANCHOR, TEST_SEEDS) are shared: a test that sets them holds this for its whole run.
+    static NET: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    fn net() -> std::sync::MutexGuard<'static, ()> { NET.lock().unwrap_or_else(|e| e.into_inner()) }
     fn keys() -> RenewKey { RenewKey::from_seed("mldsa44", [0x11; 32]).unwrap() }
     /// A stand-in relay on loopback: answers like a node at `height` on chain "t", records every request, and drops
     /// every connection while `down` is set.
@@ -662,6 +688,7 @@ mod tests {
         let endless = std::io::repeat(b'[');                       // a reply that never ends is cut at the bound
         assert!(json_of(endless).is_err());
         assert_eq!(reason_of("a\nb\u{1b}[31m"), "ab[31m");
+        assert_eq!(reason_of("refused\u{202e}deneweR\u{2066}x\u{200f}"), "refuseddeneweRx", "no direction mark survives");
         assert_eq!(reason_of(&"x".repeat(5000)).len(), 160);
     }
     #[test]
@@ -671,6 +698,7 @@ mod tests {
     }
     #[test]
     fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {
+        let _net = net();
         use std::sync::atomic::Ordering;
         let shut = { let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap(); format!("http://{}", l.local_addr().unwrap()) };
         let (c, c_hits, _) = relay(999, vec![]);                          // a node only /relays knows about, far "ahead"
@@ -712,16 +740,39 @@ mod tests {
     }
     #[test]
     fn a_tip_is_signed_against_only_over_tls_or_with_a_second_relay_beside_it() {
+        let _net = net();
         let set = |tls: bool, also_tip: Option<i64>| *DOORS.lock().unwrap() = Doors { at: None, also: None, tls, also_tip };
         set(true, None);
         assert!(tip_agreed(1_000), "a status that came over HTTPS stands alone");
         set(false, None);
         assert!(!tip_agreed(1_000), "one plain relay's word for the tip is not signed against");
+        *ANCHOR.lock().unwrap() = Some((1_000, std::time::Instant::now()));
         set(false, Some(1_000 - MARGIN));
         assert!(tip_agreed(1_000), "a second relay within the margin vouches for it");
         set(false, Some(100));
         assert!(!tip_agreed(1_000), "a far-ahead tip beside a second relay that disagrees is not signed against");
         set(false, None);
+    }
+    #[test]
+    fn without_tls_a_tip_is_held_to_the_last_one_read_over_https() {
+        let _net = net();
+        let set = |also_tip: i64| *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: Some(also_tip) };
+        let ago = |s: u64| std::time::Instant::now().checked_sub(Duration::from_secs(s)).unwrap();
+        *ANCHOR.lock().unwrap() = None;
+        set(1_000);
+        assert!(!tip_agreed(1_000), "no HTTPS read yet: two plain relays agreeing are not enough (one path can be both)");
+        *ANCHOR.lock().unwrap() = Some((1_000, ago(600)));   // ten minutes ago: at most 120 blocks since, plus the margin
+        set(1_100);
+        assert!(tip_agreed(1_100), "a tip the chain can have reached since the HTTPS read is signed against");
+        set(1_000_000);
+        assert!(!tip_agreed(1_000_000), "two plain relays agreeing on a far-ahead tip are refused");
+        set(1_151);
+        assert!(!tip_agreed(1_151), "...even one block past what the chain can have made");
+        *ANCHOR.lock().unwrap() = Some((1_000, ago(7 * 3600)));
+        set(1_000);
+        assert!(!tip_agreed(1_000), "an HTTPS reading older than six hours holds nothing up");
+        *ANCHOR.lock().unwrap() = None;
+        *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: None };
     }
     #[test]
     fn a_plain_http_answer_never_outranks_the_https_relay() {

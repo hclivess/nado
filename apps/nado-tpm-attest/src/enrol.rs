@@ -925,8 +925,8 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
         // a proof no relay holds is a failed hand-back, and saying so is the whole point of counting.
         let reply = relay.post_json("/tpm_proof_drop", &body)?;
         if !(reply.contains("\"ok\": true") || reply.contains("\"ok\":true")) {
-            println!("  {} {}", bad("!!"), format!("no relay kept the proof: {}", reply.trim()));
-            return Err(format!("no relay accepted the device proof: {}", reply.trim()));
+            println!("  {} {}", bad("!!"), format!("no relay kept the proof: {}", printable(reply.trim(), 300)));
+            return Err(format!("no relay accepted the device proof: {}", printable(reply.trim(), 300)));
         }
         accepted = 1;
     }

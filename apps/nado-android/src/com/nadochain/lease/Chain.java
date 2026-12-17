@@ -13,7 +13,12 @@ final class Chain {
     static String address(Context c) { String a = prefs(c).getString("address", null); return Lease.valid(a) ? a : null; }
 
     /** Reads and renewals go through Relays (more than one door); the nodes it remembers live in this app's files. */
-    static JSONObject pick(Context c) { Relays.file = new java.io.File(c.getFilesDir(), "relays"); return Relays.pick(); }
+    static JSONObject pick(Context c) {
+        Relays.file = new java.io.File(c.getFilesDir(), "relays");
+        Relays.anchorFile = new java.io.File(c.getFilesDir(), "tls_tip");
+        Relays.clock = android.os.SystemClock::elapsedRealtime;   // monotonic, deep sleep included: the network cannot move it
+        return Relays.pick();
+    }
     static JSONObject get(String path) { return Relays.get(path); }
     /** The node's reply to a transaction, read on a refusal too (a 4xx carries the reason); null when out of reach. */
     static JSONObject post(String path, JSONObject tx) { return Relays.post(path, Tx.canonical(tx)); }   // the wallet posts canonical JSON too
@@ -26,8 +31,10 @@ final class Chain {
     static long read(Context c) {
         String a = address(c);
         if (a == null) return Lease.NO_ADDRESS;
-        if (pick(c) == null) return Lease.UNKNOWN;
-        return Lease.secondsLeft(get("/get_account?address=" + a), get("/mining_status?address=" + a));
+        synchronized (Auto.class) {   // one look at a time (Auto.offer says why)
+            if (pick(c) == null) return Lease.UNKNOWN;
+            return Lease.secondsLeft(get("/get_account?address=" + a), get("/mining_status?address=" + a));
+        }
     }
     static String human(Context c, long s) {
         long d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60;

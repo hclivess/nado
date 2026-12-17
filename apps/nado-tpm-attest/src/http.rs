@@ -215,7 +215,8 @@ fn dechunk(mut s: &[u8]) -> Result<Vec<u8>, String> {
 /// program printed — a refusal could be made to look like a success line. INVARIANT: text from outside this program is
 /// printed only through this (or `crate::enrol::shown`, which calls it).
 pub fn printable(s: &str, max: usize) -> String {
-    s.chars().filter(|c| !c.is_control()).take(max).collect()
+    // and every direction mark: an RLO reverses the rest of the line, so the words shown are not the words sent
+    s.chars().filter(|c| !c.is_control() && !matches!(*c, '\u{200e}' | '\u{200f}' | '\u{061c}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')).take(max).collect()
 }
 
 #[cfg(test)]
@@ -263,6 +264,7 @@ mod tests {
     #[test]
     fn text_from_outside_reaches_the_console_without_control_characters() {
         assert_eq!(printable("ok\x1b[2K\rDONE\n", 160), "ok[2KDONE");
+        assert_eq!(printable("no\u{202e}KO\u{2067}\u{061c}", 160), "noKO", "no direction mark survives");
         assert_eq!(printable(&"x".repeat(500), 300).len(), 300);
     }
 }

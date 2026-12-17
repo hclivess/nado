@@ -32,9 +32,15 @@ public final class Auto {
         SharedPreferences p = Chain.prefs(c);
         String sealed = p.getString("renew_key_sealed", null);
         if (sealed != null) {
-            try { return Sig.parse(Vault.open(sealed)); }
-            catch (Vault.Gone | RuntimeException e) { /* never readable again: make a new one below */ }
+            // ONLY A SEED THAT CAN NEVER BE READ AGAIN IS REPLACED (2026-12-17 third review): a keystore that throws a
+            // runtime error while busy (ProviderException, just after unlock) once counted as gone, and a new key silently
+            // took the place of the allowed one, so renewals stopped until the owner allowed again. INVARIANT: Gone, or an
+            // opened seed that does not parse, is loss; ANY other failure of open() is "busy" and keeps the key.
+            String open;
+            try { open = Vault.open(sealed); }
+            catch (Vault.Gone e) { open = null; /* never readable again: make a new one below */ }
             catch (Exception e) { android.util.Log.w("nado", "keystore busy: " + e); return null; }
+            if (open != null) try { return Sig.parse(open); } catch (RuntimeException e) { /* unreadable: a new one below */ }
         }
         String s = p.getString("renew_key", null);
         Sig k = null;
@@ -150,10 +156,15 @@ public final class Auto {
     static View tick(Context c) { return tick(c, false); }
     /** A node's reason as the owner sees it: one line, at most 160 characters — a relay writes this text and it is shown
      *  under the NADO name (the desktop renewer's reason_of is the twin). */
+    /** A direction mark (LRM, RLM, ALM, the embeddings/overrides and the isolates): an RLO in a relay's reason reverses
+     *  the rest of the line, so the words shown are not the words sent (2026-12-17 third review; lib.rs bidi too). */
+    static boolean bidi(char c) {
+        return c == '\u200e' || c == '\u200f' || c == '\u061c' || c >= '\u202a' && c <= '\u202e' || c >= '\u2066' && c <= '\u2069';
+    }
     public static String reason(String m) {
         if (m == null) return null;
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < m.length() && b.length() < 160; i++) if (!Character.isISOControl(m.charAt(i))) b.append(m.charAt(i));
+        for (int i = 0; i < m.length() && b.length() < 160; i++) if (!Character.isISOControl(m.charAt(i)) && !bidi(m.charAt(i))) b.append(m.charAt(i));
         return b.toString();
     }
 
@@ -177,7 +188,10 @@ public final class Auto {
     /** The wallet link that allows this app — and, unless the identity is bound for life or already to this phone's
      *  attestation certificate, binds it to this phone in the same tap (Renew.offerUrl). null when this phone cannot vouch
      *  for itself. Made on the tap: the statement in it lands HANDOFF_MARGIN blocks out. Blocking. */
-    static String offer(Context c) {
+    // ONE LOOK AT A TIME (2026-12-17 third review): pick() sets the look's relays and whether it came over TLS, so an
+    // offer (or Chain.read) running beside a tick could flip them between the tick's pick and its tipAgreed, and the tick
+    // signed against a tip no second relay had seen. INVARIANT: every caller of Chain.pick holds Auto.class.
+    static synchronized String offer(Context c) {
         String a = Chain.address(c);
         JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.get("/get_account?address=" + a),
                    ms = a == null ? null : Chain.get("/mining_status?address=" + a);

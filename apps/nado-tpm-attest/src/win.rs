@@ -98,10 +98,26 @@ pub fn w(s: &str) -> Vec<u16> {
 pub const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
 pub const ENABLE_VIRTUAL_TERMINAL_PROCESSING: u32 = 0x0004;
 pub const TOKEN_QUERY: u32 = 0x0008;
+/// libloaderapi.h: search System32 only. A bare LoadLibrary("tbs.dll") looks in the helper's OWN folder first, and the
+/// helper is run from wherever it was downloaded to (2026-12-17 third review; tbs.dll is not a KnownDLL).
+pub const LOAD_LIBRARY_SEARCH_SYSTEM32: u32 = 0x0000_0800;
+
+/// The TPM Base Services library, from System32 and nowhere else. INVARIANT: every tbs.dll load goes through here.
+pub unsafe fn load_tbs() -> *mut c_void { LoadLibraryExA(b"tbs.dll\0".as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) }
+
+/// The absolute path of a program in System32 (certreq.exe): a bare name is looked up in the current and the helper's
+/// own folder before the system's, so a file planted beside the download would run instead (2026-12-17 third review).
+pub fn system32(exe: &str) -> Option<std::path::PathBuf> {
+    let mut buf = [0u16; 260];
+    let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
+    if n == 0 || n >= buf.len() { return None; }
+    Some(std::path::PathBuf::from(String::from_utf16_lossy(&buf[..n])).join(exe))
+}
 
 #[link(name = "kernel32")]
 extern "system" {
-    pub fn LoadLibraryA(lpLibFileName: *const u8) -> *mut c_void;
+    pub fn LoadLibraryExA(lpLibFileName: *const u8, hFile: *mut c_void, dwFlags: u32) -> *mut c_void;
+    pub fn GetSystemDirectoryW(lpBuffer: *mut u16, uSize: u32) -> u32;
     pub fn GetProcAddress(hModule: *mut c_void, lpProcName: *const u8) -> *mut c_void;
     pub fn GetStdHandle(nStdHandle: u32) -> *mut c_void;
     pub fn GetConsoleMode(hConsoleHandle: *mut c_void, lpMode: *mut u32) -> i32;
@@ -143,7 +159,7 @@ pub fn is_elevated() -> bool {
 /// and a missing DLL or missing export simply reads as "no TPM".
 pub fn tbs_tpm_present() -> bool {
     unsafe {
-        let h = LoadLibraryA(b"tbs.dll\0".as_ptr());
+        let h = load_tbs();
         if h.is_null() { return false; }
         let create = GetProcAddress(h, b"Tbsi_Context_Create\0".as_ptr());
         let close = GetProcAddress(h, b"Tbsip_Context_Close\0".as_ptr());
@@ -203,7 +219,7 @@ pub struct NCryptBufferDesc {
 /// program cannot use", which are completely different pieces of news.
 pub fn tbs_is_tpm12() -> bool {
     unsafe {
-        let h = LoadLibraryA(b"tbs.dll\0".as_ptr());
+        let h = load_tbs();
         if h.is_null() {
             return false;
         }
@@ -227,7 +243,7 @@ pub fn tbs_is_tpm12() -> bool {
 
 pub fn open_tbs() -> Result<crate::tbs::Tbs, u32> {
     unsafe {
-        let h = LoadLibraryA(b"tbs.dll\0".as_ptr());
+        let h = load_tbs();
         if h.is_null() {
             return Err(0xFFFF_FFFF);
         }

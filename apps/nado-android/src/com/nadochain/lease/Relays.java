@@ -78,6 +78,7 @@ public final class Relays {
     static JSONObject getAt(String base, String path) {
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setInstanceFollowRedirects(false);   // a relay's 30x never hands the read on (2026-12-17 third review; lib.rs agent too)
             h.setConnectTimeout(8000); h.setReadTimeout(20000);
             if (h.getResponseCode() != 200) return null;
             try (InputStream in = h.getInputStream()) { return new JSONObject(body(in)); }
@@ -87,6 +88,7 @@ public final class Relays {
     static JSONObject postAt(String base, String path, byte[] tx) {
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setInstanceFollowRedirects(false);   // a relay's 30x never hands the read on (2026-12-17 third review; lib.rs agent too)
             h.setConnectTimeout(8000); h.setReadTimeout(60000);
             h.setDoOutput(true); h.setRequestMethod("POST"); h.setRequestProperty("Content-Type", "application/json");
             try (OutputStream o = h.getOutputStream()) { o.write(tx); }
@@ -141,6 +143,7 @@ public final class Relays {
         also = sts.size() == 2 ? urls.get(1 - best) : null;
         tls = at.startsWith("https://");
         alsoTip = also == null ? null : sts.get(1 - best).optLong("latest_block_height", Long.MIN_VALUE / 2);
+        if (tls) anchor(sts.get(best).optLong("latest_block_height", -1));
         learn(at, sts.get(best));
         return sts.get(best);
     }
@@ -152,7 +155,34 @@ public final class Relays {
      *  tip counts when the look's status came over HTTPS, or when the look's second relay stands within MARGIN of it.
      *  INVARIANT: here and in the desktop renewer's tip_agreed; Auto.tick signs nothing when this is false. */
     public static synchronized boolean tipAgreed(long tip) {
-        return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN;
+        return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN && tip <= ceiling();
+    }
+    /** THE PLAIN RELAYS ARE HELD TO THE LAST TIP SEEN OVER HTTPS (2026-12-17 third review): with TLS to the one HTTPS seed
+     *  blocked, everyone on the path answers as EVERY plain seed at once, so two of them agreeing proved nothing, and a
+     *  far-ahead tip was signed against again. Without TLS a tip now counts only up to the last height read over HTTPS
+     *  plus the blocks the chain can have made since at its fastest (FAST_BLOCK_MS, under the ~6.8 s it keeps), and only
+     *  for ANCHOR_MAX_MS after that read; no HTTPS read yet, or one too old, and nothing is signed until one comes. The
+     *  time is the phone's MONOTONIC clock (Chain sets elapsedRealtime), which nobody on the network can move.
+     *  INVARIANT: here and in the desktop renewer's ceiling(); never widen it to a wall clock or a relay's word. */
+    public static final long FAST_BLOCK_MS = 5000, ANCHOR_MAX_MS = 6L * 3600 * 1000;
+    public static java.util.function.LongSupplier clock = () -> System.nanoTime() / 1000000;
+    /** Where the anchor lives between runs (Chain sets it next to the remembered relays); null = this process only. */
+    public static File anchorFile;
+    public static long anchorTip = -1, anchorMs;
+    public static synchronized void anchor(long tip) {
+        if (tip < 0) return;
+        anchorTip = tip; anchorMs = clock.getAsLong();
+        if (anchorFile != null) try { Files.write(anchorFile.toPath(), (tip + " " + anchorMs).getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { }
+    }
+    static synchronized long ceiling() {
+        if (anchorTip < 0 && anchorFile != null && anchorFile.isFile()) try {
+            String[] w = new String(Files.readAllBytes(anchorFile.toPath()), StandardCharsets.UTF_8).trim().split(" ");
+            anchorTip = Long.parseLong(w[0]); anchorMs = Long.parseLong(w[1]);
+        } catch (Exception e) { anchorTip = -1; }
+        long age = clock.getAsLong() - anchorMs;
+        // a clock BEFORE the anchor is a reboot (elapsedRealtime restarts): the anchor's age is unknown, so it is not used
+        if (anchorTip < 0 || age < 0 || age > ANCHOR_MAX_MS) return Long.MIN_VALUE;
+        return anchorTip + age / FAST_BLOCK_MS + Renew.MARGIN;
     }
     /** A read from this look's relay, or, when it has gone quiet, from the next one that answers (which carries on).
      *  A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS (2026-12-17 second review): one dropped TLS read used to hand the rest

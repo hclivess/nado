@@ -42,7 +42,7 @@ rj, auto = src(L + "src/com/nadochain/lease/Relays.java"), src(L + "src/com/nado
 check("phone: pick records whether the look is on TLS and its second relay's tip",
       'tls = at.startsWith("https://");' in rj and "alsoTip = also == null ? null :" in rj)
 check("phone: tipAgreed is TLS, or the second relay within MARGIN",
-      "return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN;" in rj
+      "return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN" in rj
       and "A TIP IS SIGNED AGAINST ONLY WHEN TLS OR A SECOND RELAY VOUCHES FOR IT" in rj)
 gate = "if (!Relays.tipAgreed(tip)) return failed(c, v, force, due,"
 check("phone: tick signs only after tipAgreed, through failed (which counts and backs off)",

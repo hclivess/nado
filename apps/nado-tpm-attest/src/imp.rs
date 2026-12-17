@@ -77,7 +77,9 @@ fn tpm_present() -> bool { tbs_tpm_present() }
 /// a NAMED, persistent key we can open again afterwards — unlike a bare `certreq -enrollaik`, which makes an
 /// anonymous TestAIK nobody can reopen. Returns (succeeded, human explanation).
 fn enrol_aik() -> (bool, String) {
-    let out = std::process::Command::new("certreq")
+    // certreq by its System32 path, never by bare name (win::system32 says why)
+    let Some(certreq) = system32("certreq.exe") else { return (false, "could not find the Windows system folder".into()) };
+    let out = std::process::Command::new(certreq)
         .args(["-enrollaik", "-f", "-machine", "-config", "", AIK_NAME])
         .output();
     let out = match out {
