@@ -30,6 +30,14 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         LeaseJob.schedule(this);
         findViewById(R.id.open).setOnClickListener(v -> view(Chain.WALLET));
+        findViewById(R.id.bgBattery).setOnClickListener(v -> settings(
+                new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())),
+                new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        findViewById(R.id.bgMi).setOnClickListener(v -> {
+            Chain.prefs(this).edit().putBoolean("miOpened", true).apply();
+            settings(new Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                     new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        });
         findViewById(R.id.allow).setOnClickListener(v -> {
             v.setEnabled(false);
             new Thread(() -> {
@@ -86,6 +94,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** A settings page, or the fallback when this phone has no such page; never a crash (as `view`). */
+    void settings(Intent first, Intent fallback) {
+        try { startActivity(first); }
+        catch (RuntimeException e) {
+            try { startActivity(fallback); } catch (RuntimeException e2) { android.util.Log.w("nado", "no settings page", e2); }
+        }
+    }
+
+    // KEEPS THE HOURLY JOB RUNNING (#228, 2026-12-17): the operator's Xiaomi stopped running it at 23:55 one night and the
+    // lease lapsed a day later — a renewer the phone pauses renews nothing. While Android still battery-optimises the app
+    // the screen offers its exemption; on a Xiaomi/Redmi/POCO (whose Autostart switch no app can read) it offers that
+    // page until the owner has opened it once. Shown only once there is an address to renew.
+    void keepAlive() {
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        boolean free = pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+        String m = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        boolean mi = (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) && !Chain.prefs(this).getBoolean("miOpened", false);
+        findViewById(R.id.bgBattery).setVisibility(free ? View.GONE : View.VISIBLE);
+        findViewById(R.id.bgMi).setVisibility(mi ? View.VISIBLE : View.GONE);
+        findViewById(R.id.bgBox).setVisibility(Chain.address(this) != null && (!free || mi) ? View.VISIBLE : View.GONE);
+    }
+
     String clip() {
         ClipData cd = getSystemService(ClipboardManager.class).getPrimaryClip();
         return cd != null && cd.getItemCount() > 0 && cd.getItemAt(0).getText() != null ? cd.getItemAt(0).getText().toString().trim() : "";
@@ -96,6 +126,7 @@ public class MainActivity extends Activity {
         String a = Chain.address(this);
         ad.setText(a == null ? "" : a);
         st.setText(R.string.loading);
+        keepAlive();
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);
             runOnUiThread(() -> show(v));

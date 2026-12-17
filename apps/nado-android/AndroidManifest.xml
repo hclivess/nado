@@ -3,7 +3,7 @@
      allows its own renew-only key (Auto.java); until then it reminds. It never holds, reads or asks for a WALLET key
      (CLAUDE.md rule 8). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nadochain.lease"
-    android:versionCode="9" android:versionName="1.3.0">
+    android:versionCode="10" android:versionName="1.3.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <!-- REQUIRED by the hourly job's network constraint (LeaseJob.schedule): without it JobScheduler throws a
@@ -11,6 +11,9 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <!-- the screen's "Allow background activity" (MainActivity.keepAlive): asks Android, once, to stop pausing the
+       hourly renewal job; the owner answers in Android's own dialog -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@android:style/Theme.DeviceDefault"
       android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
       android:networkSecurityConfig="@xml/network_security_config">
@@ -23,5 +26,13 @@
     <service android:name=".LeaseJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <!-- the alert's "Renew now" (#248): not exported, so only this app's own notification can send it -->
     <receiver android:name=".RenewNow" android:exported="false"/>
+    <!-- re-schedules the hourly job after a reboot or an update (Rearm.java, #228): not exported — both are system
+         broadcasts, which reach it anyway, and no other app can poke it -->
+    <receiver android:name=".Rearm" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

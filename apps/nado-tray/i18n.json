@@ -81,7 +81,11 @@
   "joinPhone": "Join with this phone",
   "joinLine": "Tap Join, then confirm in the wallet — this phone vouches for you and keeps you collecting.",
   "pausedAllowB": "Tap here, then confirm in the wallet — your identity collects again.",
-  "noAttestJoin": "This phone's chip cannot vouch for it, so it cannot join — a Windows or Linux PC with a TPM chip can, with the NADO app."
+  "noAttestJoin": "This phone's chip cannot vouch for it, so it cannot join — a Windows or Linux PC with a TPM chip can, with the NADO app.",
+  "bgT": "Keep renewing in the background",
+  "bgB": "Android pauses apps it thinks are idle. Let NADO run in the background and your renewals arrive on time, with no need to open the app.",
+  "bgBattery": "Allow background activity",
+  "bgMi": "Turn on Autostart (Xiaomi)"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -165,7 +169,11 @@
   "joinPhone": "Připojit se tímto telefonem",
   "joinLine": "Klepněte na Připojit a potvrďte v peněžence — tento telefon se za vás zaručí a udrží vás ve sběru.",
   "pausedAllowB": "Klepněte sem a potvrďte v peněžence — vaše identita znovu sbírá.",
-  "noAttestJoin": "Čip tohoto telefonu se za něj nemůže zaručit, takže se nemůže připojit — počítač s Windows nebo Linuxem s čipem TPM to s aplikací NADO zvládne."
+  "noAttestJoin": "Čip tohoto telefonu se za něj nemůže zaručit, takže se nemůže připojit — počítač s Windows nebo Linuxem s čipem TPM to s aplikací NADO zvládne.",
+  "bgT": "Obnovovat i na pozadí",
+  "bgB": "Android uspává aplikace, které považuje za nečinné. Povolte NADO běh na pozadí a obnovy proběhnou včas, aniž byste aplikaci otevírali.",
+  "bgBattery": "Povolit činnost na pozadí",
+  "bgMi": "Zapnout Autostart (Xiaomi)"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -249,7 +257,11 @@
   "joinPhone": "Unirse con este teléfono",
   "joinLine": "Toca Unirse y confirma en la billetera — este teléfono responde por ti y te mantiene recolectando.",
   "pausedAllowB": "Toca aquí y confirma en la billetera — tu identidad vuelve a recolectar.",
-  "noAttestJoin": "El chip de este teléfono no puede responder por él, así que no puede unirse — un PC con Windows o Linux y chip TPM sí puede, con la app NADO."
+  "noAttestJoin": "El chip de este teléfono no puede responder por él, así que no puede unirse — un PC con Windows o Linux y chip TPM sí puede, con la app NADO.",
+  "bgT": "Seguir renovando en segundo plano",
+  "bgB": "Android pausa las apps que cree inactivas. Deja que NADO funcione en segundo plano y tus renovaciones llegarán a tiempo, sin abrir la app.",
+  "bgBattery": "Permitir actividad en segundo plano",
+  "bgMi": "Activar Inicio automático (Xiaomi)"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -333,7 +345,11 @@
   "joinPhone": "Entrar com este telefone",
   "joinLine": "Toque em Entrar e confirme na carteira — este telefone garante você e mantém você coletando.",
   "pausedAllowB": "Toque aqui e confirme na carteira — sua identidade volta a coletar.",
-  "noAttestJoin": "O chip deste telefone não pode garanti-lo, então ele não pode entrar — um PC Windows ou Linux com chip TPM pode, com o app NADO."
+  "noAttestJoin": "O chip deste telefone não pode garanti-lo, então ele não pode entrar — um PC Windows ou Linux com chip TPM pode, com o app NADO.",
+  "bgT": "Continuar renovando em segundo plano",
+  "bgB": "O Android pausa apps que considera inativos. Deixe o NADO funcionar em segundo plano e suas renovações chegam no prazo, sem abrir o app.",
+  "bgBattery": "Permitir atividade em segundo plano",
+  "bgMi": "Ativar Início automático (Xiaomi)"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -417,7 +433,11 @@
   "joinPhone": "Rejoindre avec ce téléphone",
   "joinLine": "Touchez Rejoindre, puis confirmez dans le portefeuille — ce téléphone se porte garant de vous et vous fait collecter.",
   "pausedAllowB": "Touchez ici, puis confirmez dans le portefeuille — votre identité collecte à nouveau.",
-  "noAttestJoin": "La puce de ce téléphone ne peut pas se porter garante de lui, il ne peut donc pas rejoindre — un PC Windows ou Linux doté d'une puce TPM le peut, avec l'app NADO."
+  "noAttestJoin": "La puce de ce téléphone ne peut pas se porter garante de lui, il ne peut donc pas rejoindre — un PC Windows ou Linux doté d'une puce TPM le peut, avec l'app NADO.",
+  "bgT": "Continuer à renouveler en arrière-plan",
+  "bgB": "Android met en pause les applis qu'il juge inactives. Laissez NADO fonctionner en arrière-plan et vos renouvellements arrivent à temps, sans ouvrir l'appli.",
+  "bgBattery": "Autoriser l'activité en arrière-plan",
+  "bgMi": "Activer le démarrage automatique (Xiaomi)"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -501,7 +521,11 @@
   "joinPhone": "Mit diesem Telefon beitreten",
   "joinLine": "Tippen Sie auf Beitreten und bestätigen Sie im Wallet — dieses Telefon bürgt für Sie und hält Sie beim Sammeln.",
   "pausedAllowB": "Hier tippen und im Wallet bestätigen — Ihre Identität sammelt wieder.",
-  "noAttestJoin": "Der Chip dieses Telefons kann nicht für es bürgen, daher kann es nicht beitreten — ein Windows- oder Linux-PC mit TPM-Chip kann es, mit der NADO-App."
+  "noAttestJoin": "Der Chip dieses Telefons kann nicht für es bürgen, daher kann es nicht beitreten — ein Windows- oder Linux-PC mit TPM-Chip kann es, mit der NADO-App.",
+  "bgT": "Im Hintergrund weiter verlängern",
+  "bgB": "Android pausiert Apps, die es für untätig hält. Lassen Sie NADO im Hintergrund laufen, dann kommen Ihre Verlängerungen pünktlich – ohne die App zu öffnen.",
+  "bgBattery": "Hintergrundaktivität erlauben",
+  "bgMi": "Autostart einschalten (Xiaomi)"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -585,7 +609,11 @@
   "joinPhone": "Unisciti con questo telefono",
   "joinLine": "Tocca Unisciti, poi conferma nel wallet — questo telefono garantisce per te e ti fa continuare a raccogliere.",
   "pausedAllowB": "Tocca qui, poi conferma nel wallet — la tua identità torna a raccogliere.",
-  "noAttestJoin": "Il chip di questo telefono non può garantire per lui, quindi non può unirsi — un PC Windows o Linux con chip TPM può farlo, con l'app NADO."
+  "noAttestJoin": "Il chip di questo telefono non può garantire per lui, quindi non può unirsi — un PC Windows o Linux con chip TPM può farlo, con l'app NADO.",
+  "bgT": "Continua a rinnovare in background",
+  "bgB": "Android mette in pausa le app che ritiene inattive. Lascia che NADO funzioni in background e i rinnovi arriveranno in tempo, senza aprire l'app.",
+  "bgBattery": "Consenti attività in background",
+  "bgMi": "Attiva Avvio automatico (Xiaomi)"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -669,7 +697,11 @@
   "joinPhone": "Присоединиться с этим телефоном",
   "joinLine": "Нажмите «Присоединиться» и подтвердите в кошельке — этот телефон поручится за вас и сохранит сбор.",
   "pausedAllowB": "Нажмите здесь и подтвердите в кошельке — ваша личность снова собирает.",
-  "noAttestJoin": "Чип этого телефона не может поручиться за него, поэтому он не может присоединиться — ПК с Windows или Linux и чипом TPM может, с приложением NADO."
+  "noAttestJoin": "Чип этого телефона не может поручиться за него, поэтому он не может присоединиться — ПК с Windows или Linux и чипом TPM может, с приложением NADO.",
+  "bgT": "Продлевать в фоне",
+  "bgB": "Android приостанавливает приложения, которые считает неактивными. Разрешите NADO работать в фоне — и продления будут приходить вовремя, без открытия приложения.",
+  "bgBattery": "Разрешить работу в фоне",
+  "bgMi": "Включить автозапуск (Xiaomi)"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -753,7 +785,11 @@
   "joinPhone": "用这部手机加入",
   "joinLine": "点按“加入”，然后在钱包中确认——这部手机为你担保，让你持续收集。",
   "pausedAllowB": "点按这里，然后在钱包中确认——你的身份将重新开始收集。",
-  "noAttestJoin": "这部手机的芯片无法为其担保，因此无法加入——带 TPM 芯片的 Windows 或 Linux 电脑可以通过 NADO 应用加入。"
+  "noAttestJoin": "这部手机的芯片无法为其担保，因此无法加入——带 TPM 芯片的 Windows 或 Linux 电脑可以通过 NADO 应用加入。",
+  "bgT": "在后台持续续期",
+  "bgB": "Android 会暂停它认为闲置的应用。允许 NADO 在后台运行，续期就会按时完成，无需打开应用。",
+  "bgBattery": "允许后台活动",
+  "bgMi": "开启自启动（小米）"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -837,7 +873,11 @@
   "joinPhone": "このスマートフォンで参加",
   "joinLine": "「参加」をタップしてウォレットで確認 — このスマートフォンがあなたを保証し、収集を続けます。",
   "pausedAllowB": "ここをタップしてウォレットで確認 — あなたの ID が再び収集します。",
-  "noAttestJoin": "このスマートフォンのチップは保証できないため参加できません — TPM チップ搭載の Windows または Linux PC なら NADO アプリで参加できます。"
+  "noAttestJoin": "このスマートフォンのチップは保証できないため参加できません — TPM チップ搭載の Windows または Linux PC なら NADO アプリで参加できます。",
+  "bgT": "バックグラウンドで更新を続ける",
+  "bgB": "Android は使われていないと判断したアプリを一時停止します。NADO のバックグラウンド実行を許可すると、アプリを開かなくても更新が時間どおりに行われます。",
+  "bgBattery": "バックグラウンド動作を許可",
+  "bgMi": "自動起動をオン（Xiaomi）"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -921,7 +961,11 @@
   "joinPhone": "이 휴대폰으로 참여하기",
   "joinLine": "참여를 누른 뒤 지갑에서 확인하세요 — 이 휴대폰이 당신을 보증하고 계속 수집하게 합니다.",
   "pausedAllowB": "여기를 누른 뒤 지갑에서 확인하세요 — 신원이 다시 수집합니다.",
-  "noAttestJoin": "이 휴대폰의 칩은 보증할 수 없어 참여할 수 없습니다 — TPM 칩이 있는 Windows 또는 Linux PC라면 NADO 앱으로 참여할 수 있습니다."
+  "noAttestJoin": "이 휴대폰의 칩은 보증할 수 없어 참여할 수 없습니다 — TPM 칩이 있는 Windows 또는 Linux PC라면 NADO 앱으로 참여할 수 있습니다.",
+  "bgT": "백그라운드에서 계속 갱신",
+  "bgB": "Android는 유휴 상태로 판단한 앱을 일시 중지합니다. NADO가 백그라운드에서 실행되도록 허용하면 앱을 열지 않아도 갱신이 제때 이루어집니다.",
+  "bgBattery": "백그라운드 활동 허용",
+  "bgMi": "자동 시작 켜기 (Xiaomi)"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1005,7 +1049,11 @@
   "joinPhone": "انضم بهذا الهاتف",
   "joinLine": "اضغط انضمام ثم أكّد في المحفظة — يضمنك هذا الهاتف ويُبقيك في الجمع.",
   "pausedAllowB": "اضغط هنا ثم أكّد في المحفظة — تعود هويتك إلى الجمع.",
-  "noAttestJoin": "لا تستطيع شريحة هذا الهاتف أن تضمنه، لذا لا يمكنه الانضمام — يمكن ذلك لحاسوب Windows أو Linux فيه شريحة TPM، عبر تطبيق NADO."
+  "noAttestJoin": "لا تستطيع شريحة هذا الهاتف أن تضمنه، لذا لا يمكنه الانضمام — يمكن ذلك لحاسوب Windows أو Linux فيه شريحة TPM، عبر تطبيق NADO.",
+  "bgT": "واصل التجديد في الخلفية",
+  "bgB": "يوقف Android مؤقتًا التطبيقات التي يعتبرها خاملة. اسمح لـ NADO بالعمل في الخلفية لتصل تجديداتك في موعدها دون فتح التطبيق.",
+  "bgBattery": "السماح بالنشاط في الخلفية",
+  "bgMi": "تشغيل البدء التلقائي (Xiaomi)"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1089,7 +1137,11 @@
   "joinPhone": "इस फ़ोन से जुड़ें",
   "joinLine": "जुड़ें पर टैप करें, फिर वॉलेट में पुष्टि करें — यह फ़ोन आपकी गारंटी देता है और आपको संग्रह करते रखता है।",
   "pausedAllowB": "यहाँ टैप करें, फिर वॉलेट में पुष्टि करें — आपकी पहचान फिर से संग्रह करती है।",
-  "noAttestJoin": "इस फ़ोन की चिप इसकी गारंटी नहीं दे सकती, इसलिए यह नहीं जुड़ सकता — TPM चिप वाला Windows या Linux पीसी NADO ऐप से जुड़ सकता है।"
+  "noAttestJoin": "इस फ़ोन की चिप इसकी गारंटी नहीं दे सकती, इसलिए यह नहीं जुड़ सकता — TPM चिप वाला Windows या Linux पीसी NADO ऐप से जुड़ सकता है।",
+  "bgT": "पृष्ठभूमि में नवीनीकरण जारी रखें",
+  "bgB": "Android उन ऐप्स को रोक देता है जिन्हें वह निष्क्रिय मानता है। NADO को पृष्ठभूमि में चलने दें, और आपके नवीनीकरण ऐप खोले बिना समय पर होंगे।",
+  "bgBattery": "पृष्ठभूमि गतिविधि की अनुमति दें",
+  "bgMi": "ऑटोस्टार्ट चालू करें (Xiaomi)"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1173,7 +1225,11 @@
   "joinPhone": "Bu telefonla katıl",
   "joinLine": "Katıl'a dokunun, ardından cüzdanda onaylayın — bu telefon size kefil olur ve toplamaya devam etmenizi sağlar.",
   "pausedAllowB": "Buraya dokunun, ardından cüzdanda onaylayın — kimliğiniz yeniden toplar.",
-  "noAttestJoin": "Bu telefonun çipi ona kefil olamıyor, bu yüzden katılamaz — TPM çipli bir Windows veya Linux bilgisayar NADO uygulamasıyla katılabilir."
+  "noAttestJoin": "Bu telefonun çipi ona kefil olamıyor, bu yüzden katılamaz — TPM çipli bir Windows veya Linux bilgisayar NADO uygulamasıyla katılabilir.",
+  "bgT": "Arka planda yenilemeye devam et",
+  "bgB": "Android boşta saydığı uygulamaları duraklatır. NADO'nun arka planda çalışmasına izin verin; yenilemeleriniz uygulamayı açmadan zamanında yapılır.",
+  "bgBattery": "Arka plan etkinliğine izin ver",
+  "bgMi": "Otomatik başlatmayı aç (Xiaomi)"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1257,7 +1313,11 @@
   "joinPhone": "Gabung dengan ponsel ini",
   "joinLine": "Ketuk Gabung, lalu konfirmasi di dompet — ponsel ini menjamin Anda dan menjaga Anda tetap mengumpulkan.",
   "pausedAllowB": "Ketuk di sini, lalu konfirmasi di dompet — identitas Anda kembali mengumpulkan.",
-  "noAttestJoin": "Chip ponsel ini tidak dapat menjaminnya, jadi tidak dapat bergabung — PC Windows atau Linux dengan chip TPM bisa, dengan aplikasi NADO."
+  "noAttestJoin": "Chip ponsel ini tidak dapat menjaminnya, jadi tidak dapat bergabung — PC Windows atau Linux dengan chip TPM bisa, dengan aplikasi NADO.",
+  "bgT": "Tetap memperbarui di latar belakang",
+  "bgB": "Android menjeda aplikasi yang dianggap tidak aktif. Izinkan NADO berjalan di latar belakang agar perpanjangan Anda tepat waktu, tanpa perlu membuka aplikasi.",
+  "bgBattery": "Izinkan aktivitas latar belakang",
+  "bgMi": "Aktifkan Mulai otomatis (Xiaomi)"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1341,7 +1401,11 @@
   "joinPhone": "Tham gia bằng điện thoại này",
   "joinLine": "Chạm Tham gia, rồi xác nhận trong ví — điện thoại này bảo chứng cho bạn và giúp bạn tiếp tục thu thập.",
   "pausedAllowB": "Chạm vào đây, rồi xác nhận trong ví — danh tính của bạn thu thập trở lại.",
-  "noAttestJoin": "Chip của điện thoại này không thể bảo chứng cho nó, nên không thể tham gia — máy tính Windows hoặc Linux có chip TPM thì có thể, bằng ứng dụng NADO."
+  "noAttestJoin": "Chip của điện thoại này không thể bảo chứng cho nó, nên không thể tham gia — máy tính Windows hoặc Linux có chip TPM thì có thể, bằng ứng dụng NADO.",
+  "bgT": "Tiếp tục gia hạn trong nền",
+  "bgB": "Android tạm dừng các ứng dụng mà nó cho là không hoạt động. Hãy cho NADO chạy trong nền để việc gia hạn diễn ra đúng hạn mà không cần mở ứng dụng.",
+  "bgBattery": "Cho phép hoạt động trong nền",
+  "bgMi": "Bật Tự khởi động (Xiaomi)"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1425,6 +1489,10 @@
   "joinPhone": "Dołącz z tym telefonem",
   "joinLine": "Stuknij Dołącz, a potem potwierdź w portfelu — ten telefon za Ciebie poręczy i utrzyma Twoje zbieranie.",
   "pausedAllowB": "Stuknij tutaj, a potem potwierdź w portfelu — Twoja tożsamość znów zbiera.",
-  "noAttestJoin": "Chip tego telefonu nie może za niego poręczyć, więc nie może dołączyć — komputer z Windows lub Linuksem z chipem TPM może, z aplikacją NADO."
+  "noAttestJoin": "Chip tego telefonu nie może za niego poręczyć, więc nie może dołączyć — komputer z Windows lub Linuksem z chipem TPM może, z aplikacją NADO.",
+  "bgT": "Odnawiaj w tle",
+  "bgB": "Android wstrzymuje aplikacje, które uznaje za nieaktywne. Pozwól NADO działać w tle, a odnowienia będą na czas, bez otwierania aplikacji.",
+  "bgBattery": "Zezwól na działanie w tle",
+  "bgMi": "Włącz Autostart (Xiaomi)"
  }
 }
