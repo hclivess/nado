@@ -162,6 +162,10 @@ public class MainActivity extends Activity {
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
         else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
         else if (v.kind == Auto.ALLOW && v.fresh) st.setText(R.string.joinLine);
+        // THE APP RENEWS A LAPSED LEASE ITSELF (operator's phone, 2026-12-17: "Ready to collect — open the wallet" sat
+        // beside "A renewal is on its way", and Renew now was what brought it back). INVARIANT: with the renew key held,
+        // a paused lease points at Renew now, never at the wallet.
+        else if (auto && (v.secs == Lease.PAUSED || v.secs == 0)) st.setText(v.inFlight ? R.string.resuming : R.string.pausedAuto);
         else st.setText(Chain.line(this, v.secs));
         String d = null;
         if (auto) {

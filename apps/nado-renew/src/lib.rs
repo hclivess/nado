@@ -223,11 +223,25 @@ fn learn(at: &str, st: &Value) {
     if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
     let _ = fs::write(&p, out.join("\n"));
 }
-fn get_at(base: &str, path: &str) -> Option<Value> { agent().get(&format!("{base}{path}")).call().ok()?.into_json().ok() }
+/// A reply is read up to REPLY_MAX and no further (the 2026-12-17 review): ureq's `into_json` reads without a bound, and a
+/// plain seed is asked on every look, so anyone on that path could stream a reply until the renewer ran out of memory —
+/// and a renewer that is not running renews nothing. INVARIANT: every reply this app parses goes through `json_of`.
+pub const REPLY_MAX: u64 = 1 << 20;
+pub fn json_of(r: impl std::io::Read) -> Result<Value, String> {
+    use std::io::Read;
+    let mut b = Vec::new();
+    r.take(REPLY_MAX + 1).read_to_end(&mut b).map_err(|e| e.to_string())?;
+    if b.len() as u64 > REPLY_MAX { return Err("the node's reply was too large".into()); }
+    serde_json::from_slice(&b).map_err(|e| e.to_string())
+}
+/// A node's reason, as the owner sees it: one line, at most 160 characters — a relay writes this text, and it appears
+/// under the NADO name in a notification.
+pub fn reason_of(m: &str) -> String { m.chars().filter(|c| !c.is_control()).take(160).collect() }
+fn get_at(base: &str, path: &str) -> Option<Value> { json_of(agent().get(&format!("{base}{path}")).call().ok()?.into_reader()).ok() }
 fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
     match agent().post(&format!("{base}{path}")).send_json(body.clone()) {
-        Ok(r) => r.into_json().map_err(|e| e.to_string()),
-        Err(ureq::Error::Status(_, r)) => Err(r.into_string().unwrap_or_default()),
+        Ok(r) => json_of(r.into_reader()),
+        Err(ureq::Error::Status(_, r)) => Err(reason_of(&r.into_string().unwrap_or_default())),
         Err(e) => Err(e.to_string()),
     }
 }
@@ -443,7 +457,15 @@ impl Renewer {
         let reg = acc["reg_epoch"].as_i64().unwrap_or(-1);
         let (mut renewed, mut refused) = (false, None);
         if let Some((target, at_reg)) = self.pending {             // landed, or missed its block (then tries again)
-            if reg > at_reg { self.pending = None; renewed = true; } else if tip > target { self.pending = None; }
+            if reg > at_reg { self.pending = None; renewed = true; }
+            else if tip > target {
+                // A RENEWAL THAT DID NOT LAND COUNTS AS A FAILED TRY (the 2026-12-17 review): it used to be forgotten
+                // with no backoff, so a node that said "taken" every time and reported a far-ahead tip had this app sign
+                // a fresh renewal every minute, each one valid at a block of the node's choosing. INVARIANT: a renewal is
+                // signed again only after the backoff, whatever the node answered.
+                self.pending = None; self.fails += 1;
+                self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
+            }
         }
         if renewed { self.fails = 0; self.last_err = None; self.retry_at = None; }
         let waited = self.retry_at.map(|t| Instant::now() >= t).unwrap_or(true);
@@ -461,8 +483,8 @@ impl Renewer {
                     self.pending = Some((tip + MARGIN, reg)); self.retry_at = None;
                     if force { manual = Some(Manual::Sent); }
                 }
-                Ok(r) => refused = Some(r["message"].as_str().map(String::from).unwrap_or_else(|| r.to_string())),
-                Err(e) => refused = Some(e),
+                Ok(r) => refused = Some(reason_of(&r["message"].as_str().map(String::from).unwrap_or_else(|| r.to_string()))),
+                Err(e) => refused = Some(reason_of(&e)),
             }
             if let Some(e) = &refused {
                 // counted, its reason kept, and tried again after the backoff — not on the next look
@@ -602,6 +624,16 @@ mod tests {
             let _ = c.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
         });
         (base, hits, down)
+    }
+    #[test]
+    fn a_reply_is_read_only_up_to_its_bound_and_a_relay_reason_is_one_short_line() {
+        assert_eq!(json_of(&b"{\"a\":1}"[..]).unwrap()["a"], 1);
+        let big = vec![b' '; (REPLY_MAX + 1) as usize];
+        assert!(json_of(&big[..]).unwrap_err().contains("too large"));
+        let endless = std::io::repeat(b'[');                       // a reply that never ends is cut at the bound
+        assert!(json_of(endless).is_err());
+        assert_eq!(reason_of("a\nb\u{1b}[31m"), "ab[31m");
+        assert_eq!(reason_of(&"x".repeat(5000)).len(), 160);
     }
     #[test]
     fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {

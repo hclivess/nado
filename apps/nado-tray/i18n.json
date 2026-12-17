@@ -85,7 +85,10 @@
   "bgT": "Keep renewing in the background",
   "bgB": "Android pauses apps it thinks are idle. Let NADO run in the background and your renewals arrive on time, with no need to open the app.",
   "bgBattery": "Allow background activity",
-  "bgMi": "Turn on Autostart (Xiaomi)"
+  "bgMi": "Turn on Autostart (Xiaomi)",
+  "pausedAuto": "Paused — tap Renew now to collect again",
+  "pausedAutoB": "Your lease has ended — tap Renew now and this phone collects again.",
+  "resuming": "Resuming — your renewal is on its way"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -173,7 +176,10 @@
   "bgT": "Obnovovat i na pozadí",
   "bgB": "Android uspává aplikace, které považuje za nečinné. Povolte NADO běh na pozadí a obnovy proběhnou včas, aniž byste aplikaci otevírali.",
   "bgBattery": "Povolit činnost na pozadí",
-  "bgMi": "Zapnout Autostart (Xiaomi)"
+  "bgMi": "Zapnout Autostart (Xiaomi)",
+  "pausedAuto": "Pozastaveno — klepněte na Obnovit teď a znovu sbírejte",
+  "pausedAutoB": "Váš pronájem skončil — klepněte na Obnovit teď a tento telefon bude znovu sbírat.",
+  "resuming": "Obnovuje se — vaše obnova je na cestě"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -261,7 +267,10 @@
   "bgT": "Seguir renovando en segundo plano",
   "bgB": "Android pausa las apps que cree inactivas. Deja que NADO funcione en segundo plano y tus renovaciones llegarán a tiempo, sin abrir la app.",
   "bgBattery": "Permitir actividad en segundo plano",
-  "bgMi": "Activar Inicio automático (Xiaomi)"
+  "bgMi": "Activar Inicio automático (Xiaomi)",
+  "pausedAuto": "En pausa — toca Renovar ahora para volver a cobrar",
+  "pausedAutoB": "Tu arrendamiento terminó — toca Renovar ahora y este teléfono vuelve a cobrar.",
+  "resuming": "Reanudando — tu renovación está en camino"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -349,7 +358,10 @@
   "bgT": "Continuar renovando em segundo plano",
   "bgB": "O Android pausa apps que considera inativos. Deixe o NADO funcionar em segundo plano e suas renovações chegam no prazo, sem abrir o app.",
   "bgBattery": "Permitir atividade em segundo plano",
-  "bgMi": "Ativar Início automático (Xiaomi)"
+  "bgMi": "Ativar Início automático (Xiaomi)",
+  "pausedAuto": "Em pausa — toque em Renovar agora para voltar a receber",
+  "pausedAutoB": "O seu arrendamento terminou — toque em Renovar agora e este telefone volta a receber.",
+  "resuming": "Retomando — a sua renovação está a caminho"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -437,7 +449,10 @@
   "bgT": "Continuer à renouveler en arrière-plan",
   "bgB": "Android met en pause les applis qu'il juge inactives. Laissez NADO fonctionner en arrière-plan et vos renouvellements arrivent à temps, sans ouvrir l'appli.",
   "bgBattery": "Autoriser l'activité en arrière-plan",
-  "bgMi": "Activer le démarrage automatique (Xiaomi)"
+  "bgMi": "Activer le démarrage automatique (Xiaomi)",
+  "pausedAuto": "En pause — touchez Renouveler maintenant pour percevoir à nouveau",
+  "pausedAutoB": "Votre bail a pris fin — touchez Renouveler maintenant et ce téléphone perçoit à nouveau.",
+  "resuming": "Reprise — votre renouvellement est en route"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -525,7 +540,10 @@
   "bgT": "Im Hintergrund weiter verlängern",
   "bgB": "Android pausiert Apps, die es für untätig hält. Lassen Sie NADO im Hintergrund laufen, dann kommen Ihre Verlängerungen pünktlich – ohne die App zu öffnen.",
   "bgBattery": "Hintergrundaktivität erlauben",
-  "bgMi": "Autostart einschalten (Xiaomi)"
+  "bgMi": "Autostart einschalten (Xiaomi)",
+  "pausedAuto": "Pausiert — tippen Sie auf Jetzt erneuern, um wieder zu sammeln",
+  "pausedAutoB": "Ihre Lease ist abgelaufen — tippen Sie auf Jetzt erneuern, und dieses Telefon sammelt wieder.",
+  "resuming": "Wird fortgesetzt — Ihre Erneuerung ist unterwegs"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -613,7 +631,10 @@
   "bgT": "Continua a rinnovare in background",
   "bgB": "Android mette in pausa le app che ritiene inattive. Lascia che NADO funzioni in background e i rinnovi arriveranno in tempo, senza aprire l'app.",
   "bgBattery": "Consenti attività in background",
-  "bgMi": "Attiva Avvio automatico (Xiaomi)"
+  "bgMi": "Attiva Avvio automatico (Xiaomi)",
+  "pausedAuto": "In pausa — tocca Rinnova ora per tornare a raccogliere",
+  "pausedAutoB": "Il tuo lease è terminato — tocca Rinnova ora e questo telefono torna a raccogliere.",
+  "resuming": "Ripresa in corso — il tuo rinnovo è in arrivo"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -701,7 +722,10 @@
   "bgT": "Продлевать в фоне",
   "bgB": "Android приостанавливает приложения, которые считает неактивными. Разрешите NADO работать в фоне — и продления будут приходить вовремя, без открытия приложения.",
   "bgBattery": "Разрешить работу в фоне",
-  "bgMi": "Включить автозапуск (Xiaomi)"
+  "bgMi": "Включить автозапуск (Xiaomi)",
+  "pausedAuto": "Пауза — нажмите «Продлить сейчас», чтобы снова получать",
+  "pausedAutoB": "Ваша аренда закончилась — нажмите «Продлить сейчас», и телефон снова начнёт получать.",
+  "resuming": "Возобновление — продление уже в пути"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -789,7 +813,10 @@
   "bgT": "在后台持续续期",
   "bgB": "Android 会暂停它认为闲置的应用。允许 NADO 在后台运行，续期就会按时完成，无需打开应用。",
   "bgBattery": "允许后台活动",
-  "bgMi": "开启自启动（小米）"
+  "bgMi": "开启自启动（小米）",
+  "pausedAuto": "已暂停 — 点按“立即续期”即可重新领取",
+  "pausedAutoB": "您的租约已结束 — 点按“立即续期”，此手机将重新领取。",
+  "resuming": "正在恢复 — 您的续期正在上链"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -877,7 +904,10 @@
   "bgT": "バックグラウンドで更新を続ける",
   "bgB": "Android は使われていないと判断したアプリを一時停止します。NADO のバックグラウンド実行を許可すると、アプリを開かなくても更新が時間どおりに行われます。",
   "bgBattery": "バックグラウンド動作を許可",
-  "bgMi": "自動起動をオン（Xiaomi）"
+  "bgMi": "自動起動をオン（Xiaomi）",
+  "pausedAuto": "一時停止中 — 「今すぐ更新」をタップすると再び受け取れます",
+  "pausedAutoB": "リースが終了しました — 「今すぐ更新」をタップすると、この電話で再び受け取れます。",
+  "resuming": "再開中 — 更新を送信しています"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -965,7 +995,10 @@
   "bgT": "백그라운드에서 계속 갱신",
   "bgB": "Android는 유휴 상태로 판단한 앱을 일시 중지합니다. NADO가 백그라운드에서 실행되도록 허용하면 앱을 열지 않아도 갱신이 제때 이루어집니다.",
   "bgBattery": "백그라운드 활동 허용",
-  "bgMi": "자동 시작 켜기 (Xiaomi)"
+  "bgMi": "자동 시작 켜기 (Xiaomi)",
+  "pausedAuto": "일시 중지됨 — 지금 갱신을 눌러 다시 받으세요",
+  "pausedAutoB": "임대가 끝났습니다 — 지금 갱신을 누르면 이 휴대폰이 다시 받습니다.",
+  "resuming": "재개 중 — 갱신이 전송되고 있습니다"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1053,7 +1086,10 @@
   "bgT": "واصل التجديد في الخلفية",
   "bgB": "يوقف Android مؤقتًا التطبيقات التي يعتبرها خاملة. اسمح لـ NADO بالعمل في الخلفية لتصل تجديداتك في موعدها دون فتح التطبيق.",
   "bgBattery": "السماح بالنشاط في الخلفية",
-  "bgMi": "تشغيل البدء التلقائي (Xiaomi)"
+  "bgMi": "تشغيل البدء التلقائي (Xiaomi)",
+  "pausedAuto": "متوقف مؤقتًا — اضغط «جدّد الآن» لتعود إلى التحصيل",
+  "pausedAutoB": "انتهت مدة إيجارك — اضغط «جدّد الآن» وسيعود هذا الهاتف إلى التحصيل.",
+  "resuming": "جارٍ الاستئناف — تجديدك في الطريق"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1141,7 +1177,10 @@
   "bgT": "पृष्ठभूमि में नवीनीकरण जारी रखें",
   "bgB": "Android उन ऐप्स को रोक देता है जिन्हें वह निष्क्रिय मानता है। NADO को पृष्ठभूमि में चलने दें, और आपके नवीनीकरण ऐप खोले बिना समय पर होंगे।",
   "bgBattery": "पृष्ठभूमि गतिविधि की अनुमति दें",
-  "bgMi": "ऑटोस्टार्ट चालू करें (Xiaomi)"
+  "bgMi": "ऑटोस्टार्ट चालू करें (Xiaomi)",
+  "pausedAuto": "रुका हुआ — फिर से पाने के लिए अभी नवीनीकरण करें दबाएँ",
+  "pausedAutoB": "आपकी लीज़ समाप्त हो गई है — अभी नवीनीकरण करें दबाएँ और यह फ़ोन फिर से पाने लगेगा।",
+  "resuming": "फिर से शुरू हो रहा है — आपका नवीनीकरण रास्ते में है"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1229,7 +1268,10 @@
   "bgT": "Arka planda yenilemeye devam et",
   "bgB": "Android boşta saydığı uygulamaları duraklatır. NADO'nun arka planda çalışmasına izin verin; yenilemeleriniz uygulamayı açmadan zamanında yapılır.",
   "bgBattery": "Arka plan etkinliğine izin ver",
-  "bgMi": "Otomatik başlatmayı aç (Xiaomi)"
+  "bgMi": "Otomatik başlatmayı aç (Xiaomi)",
+  "pausedAuto": "Duraklatıldı — yeniden toplamak için Şimdi yenile'ye dokunun",
+  "pausedAutoB": "Kiralamanız sona erdi — Şimdi yenile'ye dokunun, bu telefon yeniden toplar.",
+  "resuming": "Devam ediyor — yenilemeniz yolda"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1317,7 +1359,10 @@
   "bgT": "Tetap memperbarui di latar belakang",
   "bgB": "Android menjeda aplikasi yang dianggap tidak aktif. Izinkan NADO berjalan di latar belakang agar perpanjangan Anda tepat waktu, tanpa perlu membuka aplikasi.",
   "bgBattery": "Izinkan aktivitas latar belakang",
-  "bgMi": "Aktifkan Mulai otomatis (Xiaomi)"
+  "bgMi": "Aktifkan Mulai otomatis (Xiaomi)",
+  "pausedAuto": "Dijeda — ketuk Perpanjang sekarang untuk mengumpulkan lagi",
+  "pausedAutoB": "Sewa Anda telah berakhir — ketuk Perpanjang sekarang dan ponsel ini mengumpulkan lagi.",
+  "resuming": "Melanjutkan — pembaruan Anda sedang dikirim"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1405,7 +1450,10 @@
   "bgT": "Tiếp tục gia hạn trong nền",
   "bgB": "Android tạm dừng các ứng dụng mà nó cho là không hoạt động. Hãy cho NADO chạy trong nền để việc gia hạn diễn ra đúng hạn mà không cần mở ứng dụng.",
   "bgBattery": "Cho phép hoạt động trong nền",
-  "bgMi": "Bật Tự khởi động (Xiaomi)"
+  "bgMi": "Bật Tự khởi động (Xiaomi)",
+  "pausedAuto": "Đã tạm dừng — chạm Gia hạn ngay để nhận lại",
+  "pausedAutoB": "Hợp đồng thuê của bạn đã kết thúc — chạm Gia hạn ngay và điện thoại này sẽ nhận lại.",
+  "resuming": "Đang tiếp tục — lượt gia hạn của bạn đang được gửi"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1493,6 +1541,9 @@
   "bgT": "Odnawiaj w tle",
   "bgB": "Android wstrzymuje aplikacje, które uznaje za nieaktywne. Pozwól NADO działać w tle, a odnowienia będą na czas, bez otwierania aplikacji.",
   "bgBattery": "Zezwól na działanie w tle",
-  "bgMi": "Włącz Autostart (Xiaomi)"
+  "bgMi": "Włącz Autostart (Xiaomi)",
+  "pausedAuto": "Wstrzymano — dotknij Odnów teraz, aby znów zbierać",
+  "pausedAutoB": "Twoja dzierżawa wygasła — dotknij Odnów teraz, a ten telefon znów zacznie zbierać.",
+  "resuming": "Wznawianie — Twoje odnowienie jest w drodze"
  }
 }

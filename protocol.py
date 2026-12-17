@@ -1748,6 +1748,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_APP_SIGNUP_HEIGHT (720000, L1 height = epoch 12000; -> 1: the NADO app makes
 #                                    phone identities, the passkey service only renews the key it holds — "A PHONE
 #                                    SIGNS UP WITH THE NADO APP")
+#                                    ANDROID_RKP_CHAIN_HEIGHT (720600, L1 height = epoch 12010; -> 1: an android-key
+#                                    chain is the remote-provisioning one, root and Droid CA2 pinned — "A PHONE KEY IS
+#                                    A REMOTELY PROVISIONED ONE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2546,6 +2549,21 @@ DEVICE_SUPERSEDED_GUARD_HEIGHT = 717300 if CHAIN_GENERATION == 29 else 1   # the
 # the way on. Below the height every verdict is the old one (ANDROID_KEY_RENEW_ONLY_APPS), so history replays.
 ANDROID_APP_SIGNUP_HEIGHT = 720000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12000
 ANDROID_KEY_PASSKEY_APPS = ("com.google.android.gms",)   # from the height: renews its own key, makes no identity
+# ---------------------------------------------------------------------------------------------------------------
+# A PHONE KEY IS A REMOTELY PROVISIONED ONE, BY ITS WHOLE CHAIN (2026-12-17 review of the attestation apps). Binding reads
+# x5c[1] as the phone's provisioned attestation key and refuses a long-lived one, but nothing pinned WHERE that
+# certificate came from: any CA under any pinned Android root passed. Measured over the relay's 2,374 stored android-key
+# statements: every one with a short-lived x5c[1] (2,050) is exactly five certificates — the key, its Droid CA3 (which
+# rotates monthly), one of three Droid CA2 certificates (valid to 2029) and the Key Attestation CA1 root — and every
+# other chain (324) is a batch chain, refused already. From the height an android-key statement must have exactly that
+# shape: its root is ANDROID_RKP_ROOT and its fourth certificate one of ANDROID_RKP_CA2 (sha256 of the DER), so the
+# certificate bound is one Google's provisioning service issued. A new Droid CA2 is a gated addition here.
+# Below the height every verdict is the old one, so history replays.
+ANDROID_RKP_CHAIN_HEIGHT = 720600 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12010
+ANDROID_RKP_ROOT = "6d9db4ce6c5c0b293166d08986e05774a8776ceb525d9e4329520de12ba4bcc0"   # Key Attestation CA1
+ANDROID_RKP_CA2 = ("b8b0741e7a5ad98c996cf81eb46ac2d3fb1c28a3bdb2b89eaa930a64ad871632",
+                   "187521be8eec99791aa793ab339172a67f05b1ec1d1259adbe6d5fe7d7f5d43b",
+                   "0177a95ec9370b170569c977f5b5d8cec1135d662f966f85ebbcb869d339f3f6")   # Droid CA2 (to 2029-02-08)
 
 
 def renew_key_live(height) -> bool:

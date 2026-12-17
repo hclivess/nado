@@ -406,6 +406,22 @@ def android_statement_origin(device: dict) -> dict:
     return android_key_origin(x5c[0])
 
 
+def android_rkp_chain(device: dict, root: str, ca2s) -> bool:
+    """True when an `android-key` statement's chain is exactly Google's remote-provisioning one: five certificates, the
+    root `root` and the fourth one of `ca2s` (sha256 of the DER, protocol.ANDROID_RKP_*). The kernel has verified every
+    link up to the root, so the third (Droid CA3, which rotates) was signed by a pinned Droid CA2 and the certificate the
+    binding reads (x5c[1]) by that CA3 — never by a CA anyone else holds. Strict CBOR, as everywhere a binding is read."""
+    try:
+        att = cbor_decode(_b64d(str((device or {}).get("att", ""))), strict=True)
+    except (ValueError, IndexError, TypeError):
+        return False
+    if not isinstance(att, dict) or att.get("fmt") != "android-key":
+        return False
+    x5c = [bytes(c) for c in ((att.get("attStmt") or {}).get("x5c") or []) if isinstance(c, (bytes, bytearray))]
+    return (len(x5c) == 5 and len((att.get("attStmt") or {}).get("x5c") or []) == 5
+            and hashlib.sha256(x5c[4]).hexdigest() == root and hashlib.sha256(x5c[3]).hexdigest() in ca2s)
+
+
 def android_key_app(origin: dict, apps) -> str:
     """The pinned app (protocol.ANDROID_KEY_APPS: (package, signing-certificate sha256) pairs) that made an Android key, or
     "" for any other. EVERY signing digest the system listed must be that app's: a shared-UID group (gms + gsf) is one

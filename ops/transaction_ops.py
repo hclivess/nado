@@ -2439,6 +2439,7 @@ def _validate_register(transaction, block_height):
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
+        ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, \
         TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
@@ -2539,6 +2540,14 @@ def _validate_register(transaction, block_height):
                     _o = android_statement_origin(transaction.get("device") or {})
                 except (ValueError, IndexError) as e:
                     raise AssertionError(f"register: {e}")
+                if block_height >= ANDROID_RKP_CHAIN_HEIGHT:
+                    # THE REMOTE-PROVISIONING CHAIN, PINNED (protocol.py "A PHONE KEY IS A REMOTELY PROVISIONED ONE").
+                    # INVARIANT: an android-key binding is a certificate Google's provisioning service issued — root and
+                    # Droid CA2 by hash, exactly five certificates — so no other CA can mint the key the binding reads.
+                    from ops.device_attest import android_rkp_chain
+                    assert android_rkp_chain(transaction.get("device") or {}, ANDROID_RKP_ROOT, ANDROID_RKP_CA2), \
+                        "register: this phone's key was not issued by Google's remote key provisioning — a phone from " \
+                        "Android 12 on, with Google services, provisions one"
                 assert _o["locked"] and _o["boot"] == 0, \
                     "register: a phone vouches for an identity only with a locked bootloader and verified boot " \
                     "(this one is unlocked or runs a modified system)"

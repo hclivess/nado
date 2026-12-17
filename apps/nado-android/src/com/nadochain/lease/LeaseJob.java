@@ -103,7 +103,7 @@ public class LeaseJob extends JobService {
             // statement that renews or joins (Auto.offer); the wallet's Start would prompt a passkey the chain refuses
             case "paused":  if (toApp) { t = c.getString(v.fresh ? R.string.joinPhone : R.string.pausedT);
                                          b = c.getString(v.fresh ? R.string.joinLine : R.string.pausedAllowB); }
-                            else { t = c.getString(R.string.pausedT); b = c.getString(R.string.pausedB); } break;
+                            else { t = c.getString(R.string.pausedT); b = c.getString(auto ? R.string.pausedAutoB : R.string.pausedB); } break;
             case "soon":    t = c.getString(toApp ? R.string.allowT : R.string.soonT);
                             b = toApp ? c.getString(R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
             case "reallow": t = c.getString(R.string.reallowT); b = c.getString(R.string.reallowB); toApp = true; break;

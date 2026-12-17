@@ -87,7 +87,15 @@ public final class Auto {
                 v.renewed = true;
                 pr.edit().remove("pending_target").putInt("fails", 0).remove("last_error").remove("retry_at").apply();
                 v.fails = 0; v.err = null; v.retryAt = 0;
-            } else if (tip > target) pr.edit().remove("pending_target").apply();
+            } else if (tip > target) {
+                // A RENEWAL THAT DID NOT LAND COUNTS AS A FAILED TRY (the 2026-12-17 review): forgotten with no backoff, a
+                // node that said "taken" every time and reported a far-ahead tip had this app sign a fresh renewal on every
+                // look, each valid at a block of the node's choosing. INVARIANT: signed again only after the backoff.
+                int n = pr.getInt("fails", 0) + 1;
+                long wait = Plan.backoffMs(n);
+                pr.edit().remove("pending_target").putInt("fails", n).putLong("retry_at", System.currentTimeMillis() + wait).apply();
+                v.fails = n; v.retryAt = System.currentTimeMillis() + wait;
+            }
             else { v.inFlight = true; if (force) v.manual = IN_FLIGHT; return v; }
         }
         if (force && Plan.renewedThisEpoch(acc, ms)) { v.manual = ALREADY; return v; }   // the node takes one per epoch
@@ -119,12 +127,21 @@ public final class Auto {
         return failed(c, v, force, due, r == null ? c.getString(R.string.offline) : r.optString("message", "?"));
     }
     static View tick(Context c) { return tick(c, false); }
+    /** A node's reason as the owner sees it: one line, at most 160 characters — a relay writes this text and it is shown
+     *  under the NADO name (the desktop renewer's reason_of is the twin). */
+    public static String reason(String m) {
+        if (m == null) return null;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < m.length() && b.length() < 160; i++) if (!Character.isISOControl(m.charAt(i))) b.append(m.charAt(i));
+        return b.toString();
+    }
 
     /** A failed try: count it, keep the node's reason for the screen, and try again after the backoff.
      *  ONLY A DUE RENEWAL IS RETRIED: an early "Renew now" that fails is answered with the node's reason and nothing
      *  more — the retry job is an ordinary tick, which would not renew before the rhythm does, so scheduling one (and
      *  showing "trying again at …") would promise a renewal that never comes. */
     static View failed(Context c, View v, boolean force, boolean due, String why) {
+        why = reason(why);
         if (!due) { v.err = why; v.manual = FAILED; return v; }
         SharedPreferences pr = Chain.prefs(c);
         int n = pr.getInt("fails", 0) + 1;

@@ -30,6 +30,9 @@ for d in ("index", "blocks", "logs", "peers"):
 from genesis import create_indexers
 create_indexers()
 import protocol as P
+# Synthetic chains here are not the five-certificate remote-provisioning chain; that rule has its own test
+# (test_a_phone_key_is_bound_only_under_the_remote_provisioning_chain.py), so it is held off for this one.
+P.ANDROID_RKP_CHAIN_HEIGHT = 1 << 62
 from ops import transaction_ops as T, kv_ops, block_ops
 from ops.device_attest import android_statement_origin, android_key_app, device_binding_key
 import _attest_fixtures as F

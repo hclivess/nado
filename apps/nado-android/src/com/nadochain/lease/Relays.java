@@ -94,9 +94,16 @@ public final class Relays {
             try (InputStream i = in) { return new JSONObject(body(i)); }
         } catch (Exception e) { return null; }
     }
+    /** A reply is read up to REPLY_MAX and no further (the 2026-12-17 review): a plain seed is asked on every look, so
+     *  anyone on that path could stream a reply until the app ran out of memory, and a renewer that is not running renews
+     *  nothing. INVARIANT: every reply this app parses is read here (the desktop renewer's json_of is the twin). */
+    public static final int REPLY_MAX = 1 << 20;
     static String body(InputStream in) throws java.io.IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
-        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            b.write(buf, 0, n);
+            if (b.size() > REPLY_MAX) throw new java.io.IOException("the node's reply was too large");
+        }
         return b.toString("UTF-8");
     }
     /** Which of two answers a look reads by: an HTTPS relay over a plain-HTTP one, then the further along, then the
