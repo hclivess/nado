@@ -55,7 +55,12 @@ fn since(acc: &Value, ms: &Value) -> Option<i64> {
 }
 
 // ---- what is stored: the address, and this renewer's own key -----------------------------------------------------------
-pub fn dir() -> PathBuf { dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("nado-renew") }
+// NEVER THE TEMP DIRECTORY. With no config dir this fell back to temp_dir, which on Linux is /tmp: shared by every
+// account, so another user could create /tmp/nado-renew first and hand this renewer an address or a key of their choosing.
+// INVARIANT: the key directory is under the user's own home (config dir, else home), else the working directory.
+pub fn dir() -> PathBuf {
+    dirs::config_dir().or_else(dirs::home_dir).unwrap_or_else(|| PathBuf::from(".")).join("nado-renew")
+}
 pub fn load_addr() -> Option<String> { fs::read_to_string(dir().join("address")).ok().map(|s| s.trim().to_string()).filter(|a| valid(a)) }
 pub fn save_addr(a: &str) { let _ = fs::create_dir_all(dir()); let _ = fs::write(dir().join("address"), a); }
 // ---- THIS RENEWER'S KEY, OF ANY OFFERED SCHEME ------------------------------------------------------------------------

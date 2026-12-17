@@ -38,6 +38,17 @@ def t_drop_store():
     import protocol as P
     a, b, c = _addr(), _addr(), _addr()
     NA._drops.clear()
+    # the real kernel refuses DEV (it is no device's statement): pinned in
+    # test_a_webauthn_drop_is_verified_on_arrival_so_junk_cannot_fill_a_senders_slots.py. Here the store's
+    # bookkeeping is under test, so every statement is taken as one the kernel accepted.
+    real_refusal, NA._webauthn_refusal = NA._webauthn_refusal, lambda *a: ""
+    try:
+        _drop_store_checks(NA, P, a, b, c)
+    finally:
+        NA._webauthn_refusal = real_refusal
+
+
+def _drop_store_checks(NA, P, a, b, c):
     check("bad sender refused", not NA.drop("nope", 200, DEV, 100)["ok"])
     check("max_block must be ahead of the tip", not NA.drop(a, 100, DEV, 100)["ok"] and not NA.drop(a, 50, DEV, 100)["ok"])
     check("max_block must be within the proving budget", not NA.drop(a, 100 + P.POSW_TARGET_MARGIN + 31, DEV, 100)["ok"])

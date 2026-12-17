@@ -201,6 +201,13 @@ fn chip_line(s: &Step, w: &Words) -> String {
 /// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
 fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(Kind::Unbound)) && cfg!(any(windows, target_os = "linux")) }
 
+/// The address on the chip button: its head and tail, enough to check against the wallet's before the tap that vouches.
+fn short_addr(a: &str) -> String {
+    let c: Vec<char> = a.chars().collect();
+    if c.len() <= 18 { return a.to_string(); }
+    format!("{}…{}", c[..10].iter().collect::<String>(), c[c.len() - 6..].iter().collect::<String>())
+}
+
 fn clipboard_addr() -> Option<String> {
     let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
     nr::valid(&a).then(|| { nr::save_addr(&a); a })
@@ -262,7 +269,6 @@ fn main() {
     let mut chip = Chip::Idle;
     // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
     let (mut chip_now, mut chip_read, mut chip_retries): (Option<String>, bool, usize) = (None, false, 0);
-    let chip_tried = nr::dir().join("chip-tried");
     let proxy2 = event_loop.create_proxy();
     // PROVING THE CHIP (the old helper's enrolment): on its own thread; the result comes back as a message
     {
@@ -338,10 +344,12 @@ fn main() {
             }
             let (mut l, n) = lines(v, cur_addr.is_some(), &w);
             let k0 = v.as_ref().map(|v| v.kind.clone());
-            // THE CHIP: proven once by itself where it helps (a Hello binding, or none yet), then from the menu until it is
-            if chip_helps(&k0) && chip == Chip::Idle && !chip_tried.exists() {
-                if let Some(a) = &cur_addr { chip = Chip::Busy; let _ = fs::write(&chip_tried, "1"); start_chip(a.clone()); }
-            }
+            // THE CHIP STARTS ONLY FROM THE OWNER'S TAP, on a menu line that names the address it vouches for. The address
+            // can come from the clipboard, and anything can write a clipboard (a web page on a click, an address copied to pay
+            // someone): a run that started by itself certified this PC's chip for whatever was there, and the ek guard then
+            // kept the owner from moving it back. Before a binding there is no allowed renew key to prove the address is
+            // theirs, so the tap is the proof. INVARIANT: no start_chip without a tap, except the Retry of a tapped run.
+            if let Some(a) = &cur_addr { chip_item.set_text(w.t("chipBtn", &[("a", short_addr(a))])); }
             if let Chip::Retry(at) = chip {
                 if Instant::now() >= at { if let Some(a) = &cur_addr { chip = Chip::Busy; start_chip(a.clone()); } }
             }

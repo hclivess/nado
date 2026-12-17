@@ -10,6 +10,9 @@
 
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
+
+/// The most a reply may carry (see the read in `request`).
+const MAX_REPLY: u64 = 4 << 20;
 use std::time::Duration;
 
 pub struct Relay {
@@ -90,8 +93,14 @@ impl Relay {
         }
         stream.write_all(req.as_bytes()).map_err(|e| format!("write: {e}"))?;
 
+        // A REPLY IS CAPPED. The certificate walk (chip.rs) follows URLs from inside certificates, so the far end is
+        // anyone's server, and an endless body grew this buffer until the machine ran out of memory. The largest real
+        // reply (a challenger list, a DER certificate) is a few KB. INVARIANT: no read here is unbounded.
         let mut raw = Vec::new();
-        stream.read_to_end(&mut raw).map_err(|e| format!("read: {e}"))?;
+        stream.take(MAX_REPLY + 1).read_to_end(&mut raw).map_err(|e| format!("read: {e}"))?;
+        if raw.len() as u64 > MAX_REPLY {
+            return Err(format!("reply larger than {MAX_REPLY} bytes"));
+        }
         Ok(raw)
     }
 

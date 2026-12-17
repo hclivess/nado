@@ -112,10 +112,40 @@ def _ek_refusal(sender: str, mb: int, device) -> str:
     return ""
 
 
+def _webauthn_refusal(sender: str, mb: int, device, tip: int) -> str:
+    """Why this WebAuthn statement is not a real device's attestation for `sender` at `mb`, or "" if it is: the kernel's
+    own check (the challenge bound to sender, anchor and max_block, the signature, the chain to a pinned root) at the
+    agreed clock of the TIP. Node-local admission only: the register's verdict is still transaction_ops.
+    verify_register_device at max_block's clock, so this refuses junk and what that would refuse, and accepts nothing."""
+    import base64
+    from ops.block_ops import get_block_hash_by_number
+    from ops import attest_native
+    from ops.transaction_ops import agreed_time, cert_verdict, register_device_challenge
+    from protocol import DEVICE_ATTEST_FORMATS, DEVICE_ATTEST_RP_IDS, POSW_ANCHOR_OFFSET
+    anchor = get_block_hash_by_number(max(0, mb - POSW_ANCHOR_OFFSET))
+    if not anchor:
+        return "anchor block unavailable on this node"
+    try:
+        att = base64.b64decode(device["att"], validate=True)
+        cdj = base64.b64decode(device["cdj"], validate=True)
+        rp = device["rp"]
+        challenge = register_device_challenge(sender, anchor, mb)
+        v = cert_verdict(lambda t: attest_native.verify(att, cdj, challenge, t, rp_ids=list(DEVICE_ATTEST_RP_IDS) + [rp]),
+                         agreed_time(tip))
+    except Exception as e:
+        return f"device statement unreadable: {type(e).__name__}"
+    if not v.get("ok"):
+        return f"device statement refused: {v.get('reason')}"[:200]
+    if v.get("fmt") not in DEVICE_ATTEST_FORMATS:
+        return f"device attestation format not accepted: {v.get('fmt')}"[:200]
+    return ""
+
+
 def drop(sender: str, max_block, device, tip: int) -> dict:
-    """Accept a wallet's attestation for `sender`. A chip's statement is verified here (_ek_refusal); a WebAuthn one is
-    shape-checked only — its kernel verdict happens when the node builds its tx (memserver.merge_transaction ->
-    transaction_ops.verify_register_device). Returns {ok, reason}."""
+    """Accept a wallet's attestation for `sender`. Both shapes are verified on arrival: a chip's certify by the chain's
+    own rule (_ek_refusal), a WebAuthn statement by the kernel at the tip's agreed clock (_webauthn_refusal); the
+    register's final verdict is still memserver.merge_transaction -> transaction_ops.verify_register_device. Returns
+    {ok, reason}. Blocking (the kernel runs here): a caller on the event loop runs it in a thread."""
     from ops.address_ops import is_address
     if not is_address(sender):
         return {"ok": False, "reason": "sender is not an address"}
@@ -132,15 +162,18 @@ def drop(sender: str, max_block, device, tip: int) -> dict:
     # junk statements per sender filled the store and refused the real hand-back for its whole window. A vendor-
     # endorsed statement needs nothing the future decides — the enrolment record and the anchor block (150 below
     # max_block, so already ~30+ blocks deep at any drop this accepts) — so it is checked here exactly as the
-    # register will be, and only a certify the chip really made for THIS sender is kept. The WebAuthn verdict reads
-    # agreed time at max_block, which does not exist yet, so that shape stays shape-checked; and so it is counted
-    # apart, and junk of that shape never crowds a chip out. INVARIANT: an ek-shaped drop in the store has passed
-    # verify_register_device_ek, and no WebAuthn drop counts against an ek drop's room (or the reverse).
+    # register will be, and only a certify the chip really made for THIS sender is kept. Each shape is counted apart,
+    # so neither crowds the other out.
+    # A WEBAUTHN DROP IS VERIFIED ON ARRIVAL TOO (2026-12-17 audit). Shape-checked only, four junk statements naming a
+    # sender filled that sender's slots on every relay (one forward hop reaches 32 peers, which skip the rate limit),
+    # refilled each window, and ~500 of 16 KB filled the whole byte budget. Everything but the certificate clock is
+    # known now and agreed_time(tip) is agreed data, so the kernel judges it here and a junk drop needs a real device.
+    # INVARIANT: every drop in the store, of either shape, has passed the kernel for THIS sender, anchor and max_block,
+    # and no WebAuthn drop counts against an ek drop's room (or the reverse).
     ek = _is_ek_shape(device)
-    if ek:
-        reason = _ek_refusal(sender, mb, device)
-        if reason:
-            return {"ok": False, "reason": reason}
+    reason = _ek_refusal(sender, mb, device) if ek else _webauthn_refusal(sender, mb, device, int(tip))
+    if reason:
+        return {"ok": False, "reason": reason}
     h, size = _identity_and_size(device)
     with _lock:
         _prune(int(tip))

@@ -70,10 +70,13 @@ try:
     r = NA.drop(A, MB - 5, REAL_EK, TIP)
     ok(not r["ok"] and "anchor" in r["reason"], "with no anchor block here, the chip statement is refused, not kept unverified", r)
 
-    # 3. junk of the other shape everywhere
+    # 3. junk WebAuthn is refused outright now (the kernel runs at drop); and even statements the kernel accepted, filling
+    # every slot, never crowd a chip out
     NA._drops.clear(); NA._bytes[0] = 0
+    ok(not any(NA.drop(A, MB, WA(i), TIP)["ok"] for i in range(3)), "junk WebAuthn is refused on arrival")
+    real_wa, NA._webauthn_refusal = NA._webauthn_refusal, lambda *a: ""
     junk = [NA.drop(A, MB, WA(i), TIP)["ok"] for i in range(NA.MAX_PER_SENDER + 2)]
-    ok(junk.count(True) == NA.MAX_PER_SENDER, f"junk WebAuthn fills this sender's {NA.MAX_PER_SENDER} slots", junk)
+    ok(junk.count(True) == NA.MAX_PER_SENDER, f"accepted WebAuthn fills this sender's {NA.MAX_PER_SENDER} slots", junk)
     saved = NA.MAX_DROPS, NA.MAX_BYTES
     try:
         NA.MAX_DROPS, NA.MAX_BYTES = len(NA._drops), NA._bytes[0]          # the table and the budget are full too
@@ -96,12 +99,13 @@ try:
            f"chip statements are still bounded per sender ({NA.MAX_PER_SENDER})", many)
     finally:
         NA.MAX_DROPS, NA.MAX_BYTES = saved
+        NA._webauthn_refusal = real_wa
 finally:
     transaction_ops.verify_register_device_ek = real_verify
     block_ops.get_block_hash_by_number = real_hash
 
 # 4. both endpoints reach this store
 src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
-ok(src.count("_na.drop(") >= 2, "the wallet's /node_attest_drop and the helper's /tpm_proof_drop both drop through node_attest.drop")
+ok(src.count("_na.drop(") + src.count("(_na.drop,") >= 2, "the wallet's /node_attest_drop and the helper's /tpm_proof_drop both drop through node_attest.drop")
 print(f"{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

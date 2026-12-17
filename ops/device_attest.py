@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import time
 
 
@@ -477,12 +478,30 @@ def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, c
                      "(accepted: Android with remote key provisioning, Windows Hello on a physical TPM)")
 
 
+# THE SAMPLE STORE IS BOUNDED. /device_attest_probe is public, and every probe wrote one file with no cap on count or
+# size: 10 a minute per address, each up to the 200 KB a statement may be, on the disk that once failed to save a block on
+# Errno 28. Real statements measured ≤ 7.3 KB (2,493 kept, 2026-12-17), so a larger one is not a phone's and is not kept,
+# and the store stops at a count (the earliest samples are kept, as refused_ek does) instead of evicting per request.
+# Worst case: SAMPLE_MAX_FILES × SAMPLE_MAX_BYTES = 160 MB. INVARIANT: nothing writes here without both checks.
+SAMPLE_MAX_BYTES = 16_384
+SAMPLE_MAX_FILES = 10_000
+
+
 def store_sample(summary: dict, raw: dict, ip: str = "") -> str:
-    """Keep the full statement under <home>/index/device_attest/ for the phase-1 kernel's test vectors."""
+    """Keep the full statement under <home>/index/device_attest/ for the phase-1 kernel's test vectors. Returns the file
+    name, or "" when the sample is not kept (too large to be a real statement, or the store is full)."""
     from ops.data_ops import get_home
     d = os.path.join(get_home(), "index", "device_attest")
     os.makedirs(d, exist_ok=True)
-    name = f"{int(time.time())}_{summary.get('fmt') or 'unknown'}_{(summary.get('auth_data') or {}).get('aaguid', 'noaaguid')[:8]}.json"
+    body = json.dumps({"summary": summary, "raw": raw, "ip": ip, "at": time.time()})
+    if len(body) > SAMPLE_MAX_BYTES:
+        return ""
+    with os.scandir(d) as it:
+        if sum(1 for _ in it) >= SAMPLE_MAX_FILES:
+            return ""
+    # fmt and aaguid are the sender's own bytes: only [A-Za-z0-9-] reaches the file name, so none can name a path
+    safe = lambda s, n: re.sub(r"[^A-Za-z0-9-]", "", str(s))[:n] or "unknown"
+    name = f"{int(time.time())}_{safe(summary.get('fmt'), 24)}_{safe((summary.get('auth_data') or {}).get('aaguid', 'noaaguid'), 8)}.json"
     with open(os.path.join(d, name), "w") as f:
-        json.dump({"summary": summary, "raw": raw, "ip": ip, "at": time.time()}, f)
+        f.write(body)
     return name

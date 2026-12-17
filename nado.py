@@ -1,4 +1,5 @@
 import asyncio
+import concurrent.futures
 import functools
 import json
 import os
@@ -1555,6 +1556,14 @@ def _keep_refused_ek(chain, verdict):
 _AIA_MAX_FETCH = 12
 _AIA_MAX_BYTES = 64_000
 _AIA_TIMEOUT = 6
+# THE WALK HAS A POOL OF ITS OWN. One walk can hold a thread for _AIA_MAX_FETCH × _AIA_TIMEOUT ≈ 72 s, and the URLs
+# are the caller's: on the shared default executor, an unauthenticated caller pointing them at a slow host took the
+# threads every other to_thread handler (the dumps, the probes) waits on. Two workers, at most _AIA_MAX_INFLIGHT walks
+# admitted; a walk not admitted is simply not attempted and the chain is judged as sent. INVARIANT: _complete_ek_chain
+# never runs on the default executor.
+_AIA_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="aia")
+_AIA_MAX_INFLIGHT = 4
+_aia_inflight = 0
 
 
 def _split_der_certs(buf: bytes):
@@ -1757,6 +1766,10 @@ async def tpm_enrol_id(request):
     instead so there is ONE implementation of that derivation rather than two that must be kept in
     step. This verifies nothing and grants nothing: it is a hash of values the caller already holds.
     """
+    global _aia_inflight
+    # unauthenticated, and each call may start an AIA walk: an enrolment asks once, so 10 a minute is room to spare
+    if _rate_limited(request, 10):
+        return _RL()
     from ops import tpm_enrol as _te
     from protocol import CHAIN_ID as _cid
     from ops import attest_native as _an
@@ -1787,11 +1800,15 @@ async def tpm_enrol_id(request):
             return _resp({"error": "need ek chain and pub"}, status=400)
         now = int((memserver.latest_block or {}).get("block_timestamp") or time.time())
         ek = _an.verify_ek(chain, now)
-        if not ek.get("ok"):
+        if not ek.get("ok") and _aia_inflight < _AIA_MAX_INFLIGHT:
             # BEFORE REFUSING, FINISH THE WALK THE CLIENT COULD NOT. The URLs are inside the certificates
             # the caller already sent; an Intel laptop was refused for nothing but a missing intermediate
             # its own platform does not store and its client could not fetch.
-            completed, n = await asyncio.to_thread(_complete_ek_chain, chain)
+            _aia_inflight += 1
+            try:
+                completed, n = await asyncio.get_running_loop().run_in_executor(_AIA_POOL, _complete_ek_chain, chain)
+            finally:
+                _aia_inflight -= 1
             completed = _order_chain(completed)
             if n and len(completed) > len(chain):
                 ek2 = _an.verify_ek(completed, now)
@@ -1953,7 +1970,8 @@ async def node_attest_drop(request):
             raise ValueError("body must be an object")
         from ops import node_attest as _na
         tip = int(memserver.latest_block["block_number"])
-        out = _na.drop(str(body.get("sender") or ""), body.get("max_block"), body.get("device"), tip)
+        # in a thread: drop() runs the attestation kernel on every statement now, never on the event loop
+        out = await asyncio.to_thread(_na.drop, str(body.get("sender") or ""), body.get("max_block"), body.get("device"), tip)
         if not out.get("ok"):
             return _resp(out, status=400)
         if not body.get("hop"):                       # one hop only: a forwarded drop is never forwarded again
