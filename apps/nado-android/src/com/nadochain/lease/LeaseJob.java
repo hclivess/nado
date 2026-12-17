@@ -99,7 +99,11 @@ public class LeaseJob extends JobService {
         boolean toApp = v.kind == Auto.ALLOW, auto = v.kind == Auto.AUTO;
         String t, b;
         switch (l.get(0)) {
-            case "paused":  t = c.getString(R.string.pausedT); b = c.getString(R.string.pausedB); break;
+            // NOT YET ALLOWED, THE APP'S ALLOW IS THE WAY BACK (A PHONE SIGNS UP WITH THE NADO APP): its link carries the
+            // statement that renews or joins (Auto.offer); the wallet's Start would prompt a passkey the chain refuses
+            case "paused":  if (toApp) { t = c.getString(v.fresh ? R.string.joinPhone : R.string.pausedT);
+                                         b = c.getString(v.fresh ? R.string.joinLine : R.string.pausedAllowB); }
+                            else { t = c.getString(R.string.pausedT); b = c.getString(R.string.pausedB); } break;
             case "soon":    t = c.getString(toApp ? R.string.allowT : R.string.soonT);
                             b = toApp ? c.getString(R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
             case "reallow": t = c.getString(R.string.reallowT); b = c.getString(R.string.reallowB); toApp = true; break;

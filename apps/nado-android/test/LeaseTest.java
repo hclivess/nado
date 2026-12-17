@@ -68,6 +68,15 @@ public class LeaseTest {
         ok(Plan.due(Plan.LATE, acc, new JSONObject("{\"registered_present\":false,\"epoch\":120}")), "a lapsed lease is due under every rhythm");
         ok(Plan.renewedThisEpoch(acc, new JSONObject("{\"epoch\":100}")) && !Plan.renewedThisEpoch(acc, at200),
            "the node takes one renewal per epoch, and the button knows");
+        // A PHONE SIGNS UP WITH THE NADO APP: the Allow's link carries a renewing statement for a newcomer and when due
+        JSONObject fresh = new JSONObject("{\"address\":\"Not found\"}");
+        ok(Plan.offerRenews(Plan.EARLY, fresh, at200) && Auto.fresh(fresh) && !Auto.fresh(acc),
+           "a never-registered address's Allow is its join");
+        ok(Plan.offerRenews(Plan.EARLY, acc, at292) && !Plan.offerRenews(Plan.EARLY, acc, at291)
+           && Plan.offerRenews(Plan.LATE, acc, new JSONObject("{\"registered_present\":false,\"epoch\":120}")),
+           "a due or lapsed lease renews through the Allow; one not due yet leaves the Allow bare");
+        ok(!Plan.offerRenews(Plan.EARLY, acc, new JSONObject("{\"registered_present\":false,\"epoch\":100}")),
+           "never a second register in the epoch it renewed (the node refuses it, and the Allow would stop there)");
         ok(Plan.backoffMs(1) == 120_000 && Plan.backoffMs(2) == 300_000 && Plan.backoffMs(3) == 900_000
            && Plan.backoffMs(4) == 1_800_000 && Plan.backoffMs(5) == 3_600_000 && Plan.backoffMs(40) == 3_600_000,
            "a failed renewal tries again after 2, 5, 15, 30 minutes, then hourly");

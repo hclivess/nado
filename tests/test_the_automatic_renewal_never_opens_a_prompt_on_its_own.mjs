@@ -38,7 +38,7 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
   const rec = { prompts: 0, logs: [], built: [] };
   const state = { wallet: { address: "aaaa" }, tapArmed, attestVia, devbind: null, latest: 1000, pendingDrops: [] };
   const env = {
-    state, REG_TARGET_MARGIN: 30, POSW_ANCHOR_OFFSET: 6,
+    state, REG_TARGET_MARGIN: 30, POSW_ANCHOR_OFFSET: 6, P: {},
     log: (lvl, m) => rec.logs.push(lvl + ": " + m),
     i18: (k, d) => k + "|" + d,
     rpcJSON: async () => ({ data: { block_hash: "ab".repeat(32) } }),
@@ -55,7 +55,7 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     submitTransaction: async () => ({ data: { result: true } }),
     acceptedRegisterTx: () => {}, healSignatureRenewal: () => false,
   };
-  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("computeRegisterTx", true),
+  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");
   const f = new Function(...Object.keys(env), body)(...Object.values(env));
   rec.ok = await f(7, noPrompt ? { noPrompt: true } : {});

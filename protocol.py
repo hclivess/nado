@@ -1745,6 +1745,9 @@ def split_open_block_reward(reward: int):
 #                                    DEVICE_SUPERSEDED_GUARD_HEIGHT (717300, L1 height = epoch 11955; -> 1: a device key an
 #                                    identity replaced backs no other sender while that identity is live — "A REPLACED
 #                                    DEVICE KEY BACKS NO SECOND IDENTITY")
+#                                    ANDROID_APP_SIGNUP_HEIGHT (720000, L1 height = epoch 12000; -> 1: the NADO app makes
+#                                    phone identities, the passkey service only renews the key it holds — "A PHONE
+#                                    SIGNS UP WITH THE NADO APP")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2532,6 +2535,17 @@ TPM_EK_GUARD_HEIGHT = 706800 if CHAIN_GENERATION == 29 else 1   # the start of e
 # rotated certificate, which the phone no longer holds; the cost to an honest owner is waiting for the next rotation.
 # Below the height every verdict is the old one, so history replays.
 DEVICE_SUPERSEDED_GUARD_HEIGHT = 717300 if CHAIN_GENERATION == 29 else 1   # the start of epoch 11955
+# ---------------------------------------------------------------------------------------------------------------
+# A PHONE SIGNS UP WITH THE NADO APP (2026-12-17, operator: "App is the one path"). On one phone Google's passkey service
+# and the NADO app attest under DIFFERENT certificates (remote provisioning gives each app its own), so nothing on chain
+# says they are one phone: a passkey identity moved into the app, the passkey service's next certificate signed up a
+# second identity, and each renewed through its own app — one phone, two identities. From the height ONE app makes
+# phone identities, the NADO app (the wallet collects its statement from the relay and signs the register itself; the
+# app holds no wallet key), and the passkey service only RENEWS the very key it already holds (its row names the
+# sender). A passkey identity moves into the app with the app's Allow; when its passkey certificate rotates, that is
+# the way on. Below the height every verdict is the old one (ANDROID_KEY_RENEW_ONLY_APPS), so history replays.
+ANDROID_APP_SIGNUP_HEIGHT = 720000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12000
+ANDROID_KEY_PASSKEY_APPS = ("com.google.android.gms",)   # from the height: renews its own key, makes no identity
 
 
 def renew_key_live(height) -> bool:
@@ -3149,6 +3163,8 @@ CLIENT_EXPORTS = (
     "TRANSFER_HOLD_HEIGHT", "HOLD_MAX", "AUTH_DELAY", "RENEW_KEY_HEIGHT",
     # the wallet stops offering Windows Hello to a new identity (static/interface.js helloClosed)
     "TPM_HELLO_SIGNUP_CLOSED_HEIGHT", "TPM_HELLO_RETIRED_HEIGHT",
+    # an Android wallet with no phone binding signs up through the NADO app (static/interface.js androidAppSignup; the app's Join)
+    "ANDROID_APP_SIGNUP_HEIGHT",
     # multisig members and auth keys of every offered scheme from this height (static/interface.js schemeKeysLive)
     "SIG_SCHEME_KEYS_HEIGHT", "MSIG_MEMBER_AUTH_HEIGHT",
     # reusable invites (static/interface.js: a gift's people cap; the printed id became the referrer's address, INVITE & EARN)

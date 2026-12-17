@@ -77,7 +77,11 @@
   "chipStepOpen": "Answering the checks inside the chip…",
   "chipStepReveal": "Checks confirming: {g}/{n}",
   "chipStepHand": "Chip proven — handing the proof to your wallet…",
-  "chipRetry": "Proving the chip again in about {m} min"
+  "chipRetry": "Proving the chip again in about {m} min",
+  "joinPhone": "Join with this phone",
+  "joinLine": "Tap Join, then confirm in the wallet — this phone vouches for you and keeps you collecting.",
+  "pausedAllowB": "Tap here, then confirm in the wallet — your identity collects again.",
+  "noAttestJoin": "This phone's chip cannot vouch for it, so it cannot join — a Windows or Linux PC with a TPM chip can, with the NADO app."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -157,7 +161,11 @@
   "chipStepOpen": "Odpovídám na kontroly uvnitř čipu…",
   "chipStepReveal": "Kontroly se potvrzují: {g}/{n}",
   "chipStepHand": "Čip prokázán — předávám důkaz peněžence…",
-  "chipRetry": "Čip prokážu znovu asi za {m} min"
+  "chipRetry": "Čip prokážu znovu asi za {m} min",
+  "joinPhone": "Připojit se tímto telefonem",
+  "joinLine": "Klepněte na Připojit a potvrďte v peněžence — tento telefon se za vás zaručí a udrží vás ve sběru.",
+  "pausedAllowB": "Klepněte sem a potvrďte v peněžence — vaše identita znovu sbírá.",
+  "noAttestJoin": "Čip tohoto telefonu se za něj nemůže zaručit, takže se nemůže připojit — počítač s Windows nebo Linuxem s čipem TPM to s aplikací NADO zvládne."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -237,7 +245,11 @@
   "chipStepOpen": "Respondiendo a las comprobaciones dentro del chip…",
   "chipStepReveal": "Comprobaciones confirmándose: {g}/{n}",
   "chipStepHand": "Chip demostrado: entregando la prueba a tu monedero…",
-  "chipRetry": "Demostraré el chip de nuevo en unos {m} min"
+  "chipRetry": "Demostraré el chip de nuevo en unos {m} min",
+  "joinPhone": "Unirse con este teléfono",
+  "joinLine": "Toca Unirse y confirma en la billetera — este teléfono responde por ti y te mantiene recolectando.",
+  "pausedAllowB": "Toca aquí y confirma en la billetera — tu identidad vuelve a recolectar.",
+  "noAttestJoin": "El chip de este teléfono no puede responder por él, así que no puede unirse — un PC con Windows o Linux y chip TPM sí puede, con la app NADO."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -317,7 +329,11 @@
   "chipStepOpen": "Respondendo às verificações dentro do chip…",
   "chipStepReveal": "Verificações confirmando: {g}/{n}",
   "chipStepHand": "Chip provado — entregando a prova à sua carteira…",
-  "chipRetry": "Provando o chip de novo em cerca de {m} min"
+  "chipRetry": "Provando o chip de novo em cerca de {m} min",
+  "joinPhone": "Entrar com este telefone",
+  "joinLine": "Toque em Entrar e confirme na carteira — este telefone garante você e mantém você coletando.",
+  "pausedAllowB": "Toque aqui e confirme na carteira — sua identidade volta a coletar.",
+  "noAttestJoin": "O chip deste telefone não pode garanti-lo, então ele não pode entrar — um PC Windows ou Linux com chip TPM pode, com o app NADO."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -397,7 +413,11 @@
   "chipStepOpen": "Réponse aux vérifications dans la puce…",
   "chipStepReveal": "Vérifications confirmées : {g}/{n}",
   "chipStepHand": "Puce prouvée — remise de la preuve à votre portefeuille…",
-  "chipRetry": "Nouvelle preuve de la puce dans environ {m} min"
+  "chipRetry": "Nouvelle preuve de la puce dans environ {m} min",
+  "joinPhone": "Rejoindre avec ce téléphone",
+  "joinLine": "Touchez Rejoindre, puis confirmez dans le portefeuille — ce téléphone se porte garant de vous et vous fait collecter.",
+  "pausedAllowB": "Touchez ici, puis confirmez dans le portefeuille — votre identité collecte à nouveau.",
+  "noAttestJoin": "La puce de ce téléphone ne peut pas se porter garante de lui, il ne peut donc pas rejoindre — un PC Windows ou Linux doté d'une puce TPM le peut, avec l'app NADO."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -477,7 +497,11 @@
   "chipStepOpen": "Der Chip beantwortet die Prüfungen…",
   "chipStepReveal": "Prüfungen werden bestätigt: {g}/{n}",
   "chipStepHand": "Chip nachgewiesen — der Nachweis geht an deine Wallet…",
-  "chipRetry": "Chip wird in etwa {m} Min. erneut nachgewiesen"
+  "chipRetry": "Chip wird in etwa {m} Min. erneut nachgewiesen",
+  "joinPhone": "Mit diesem Telefon beitreten",
+  "joinLine": "Tippen Sie auf Beitreten und bestätigen Sie im Wallet — dieses Telefon bürgt für Sie und hält Sie beim Sammeln.",
+  "pausedAllowB": "Hier tippen und im Wallet bestätigen — Ihre Identität sammelt wieder.",
+  "noAttestJoin": "Der Chip dieses Telefons kann nicht für es bürgen, daher kann es nicht beitreten — ein Windows- oder Linux-PC mit TPM-Chip kann es, mit der NADO-App."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -557,7 +581,11 @@
   "chipStepOpen": "Risposta alle verifiche dentro il chip…",
   "chipStepReveal": "Verifiche in conferma: {g}/{n}",
   "chipStepHand": "Chip dimostrato — consegna della prova al tuo wallet…",
-  "chipRetry": "Nuova dimostrazione del chip tra circa {m} min"
+  "chipRetry": "Nuova dimostrazione del chip tra circa {m} min",
+  "joinPhone": "Unisciti con questo telefono",
+  "joinLine": "Tocca Unisciti, poi conferma nel wallet — questo telefono garantisce per te e ti fa continuare a raccogliere.",
+  "pausedAllowB": "Tocca qui, poi conferma nel wallet — la tua identità torna a raccogliere.",
+  "noAttestJoin": "Il chip di questo telefono non può garantire per lui, quindi non può unirsi — un PC Windows o Linux con chip TPM può farlo, con l'app NADO."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -637,7 +665,11 @@
   "chipStepOpen": "Чип отвечает на проверки…",
   "chipStepReveal": "Проверки подтверждаются: {g}/{n}",
   "chipStepHand": "Чип подтверждён — передаём доказательство вашему кошельку…",
-  "chipRetry": "Повторим подтверждение чипа примерно через {m} мин"
+  "chipRetry": "Повторим подтверждение чипа примерно через {m} мин",
+  "joinPhone": "Присоединиться с этим телефоном",
+  "joinLine": "Нажмите «Присоединиться» и подтвердите в кошельке — этот телефон поручится за вас и сохранит сбор.",
+  "pausedAllowB": "Нажмите здесь и подтвердите в кошельке — ваша личность снова собирает.",
+  "noAttestJoin": "Чип этого телефона не может поручиться за него, поэтому он не может присоединиться — ПК с Windows или Linux и чипом TPM может, с приложением NADO."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -717,7 +749,11 @@
   "chipStepOpen": "芯片正在回答检验…",
   "chipStepReveal": "检验确认中：{g}/{n}",
   "chipStepHand": "芯片已证明——正在把证明交给你的钱包…",
-  "chipRetry": "约 {m} 分钟后再次证明芯片"
+  "chipRetry": "约 {m} 分钟后再次证明芯片",
+  "joinPhone": "用这部手机加入",
+  "joinLine": "点按“加入”，然后在钱包中确认——这部手机为你担保，让你持续收集。",
+  "pausedAllowB": "点按这里，然后在钱包中确认——你的身份将重新开始收集。",
+  "noAttestJoin": "这部手机的芯片无法为其担保，因此无法加入——带 TPM 芯片的 Windows 或 Linux 电脑可以通过 NADO 应用加入。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -797,7 +833,11 @@
   "chipStepOpen": "チップ内で確認に応答しています…",
   "chipStepReveal": "確認を承認中: {g}/{n}",
   "chipStepHand": "チップを証明しました — 証明をウォレットに渡しています…",
-  "chipRetry": "約 {m} 分後にチップをもう一度証明します"
+  "chipRetry": "約 {m} 分後にチップをもう一度証明します",
+  "joinPhone": "このスマートフォンで参加",
+  "joinLine": "「参加」をタップしてウォレットで確認 — このスマートフォンがあなたを保証し、収集を続けます。",
+  "pausedAllowB": "ここをタップしてウォレットで確認 — あなたの ID が再び収集します。",
+  "noAttestJoin": "このスマートフォンのチップは保証できないため参加できません — TPM チップ搭載の Windows または Linux PC なら NADO アプリで参加できます。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -877,7 +917,11 @@
   "chipStepOpen": "칩 안에서 확인에 답하는 중…",
   "chipStepReveal": "확인 승인 중: {g}/{n}",
   "chipStepHand": "칩 증명 완료 — 증명을 지갑에 전달하는 중…",
-  "chipRetry": "약 {m}분 후에 칩을 다시 증명해요"
+  "chipRetry": "약 {m}분 후에 칩을 다시 증명해요",
+  "joinPhone": "이 휴대폰으로 참여하기",
+  "joinLine": "참여를 누른 뒤 지갑에서 확인하세요 — 이 휴대폰이 당신을 보증하고 계속 수집하게 합니다.",
+  "pausedAllowB": "여기를 누른 뒤 지갑에서 확인하세요 — 신원이 다시 수집합니다.",
+  "noAttestJoin": "이 휴대폰의 칩은 보증할 수 없어 참여할 수 없습니다 — TPM 칩이 있는 Windows 또는 Linux PC라면 NADO 앱으로 참여할 수 있습니다."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -957,7 +1001,11 @@
   "chipStepOpen": "الشريحة تجيب عن الفحوص…",
   "chipStepReveal": "الفحوص تتأكد: {g}/{n}",
   "chipStepHand": "تم إثبات الشريحة — تسليم الإثبات إلى محفظتك…",
-  "chipRetry": "إثبات الشريحة مجددًا بعد نحو {m} د"
+  "chipRetry": "إثبات الشريحة مجددًا بعد نحو {m} د",
+  "joinPhone": "انضم بهذا الهاتف",
+  "joinLine": "اضغط انضمام ثم أكّد في المحفظة — يضمنك هذا الهاتف ويُبقيك في الجمع.",
+  "pausedAllowB": "اضغط هنا ثم أكّد في المحفظة — تعود هويتك إلى الجمع.",
+  "noAttestJoin": "لا تستطيع شريحة هذا الهاتف أن تضمنه، لذا لا يمكنه الانضمام — يمكن ذلك لحاسوب Windows أو Linux فيه شريحة TPM، عبر تطبيق NADO."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1037,7 +1085,11 @@
   "chipStepOpen": "चिप के भीतर जाँचों का उत्तर दिया जा रहा है…",
   "chipStepReveal": "जाँचें पुष्ट हो रही हैं: {g}/{n}",
   "chipStepHand": "चिप प्रमाणित — प्रमाण आपके वॉलेट को सौंपा जा रहा है…",
-  "chipRetry": "लगभग {m} मिनट में चिप फिर से प्रमाणित होगी"
+  "chipRetry": "लगभग {m} मिनट में चिप फिर से प्रमाणित होगी",
+  "joinPhone": "इस फ़ोन से जुड़ें",
+  "joinLine": "जुड़ें पर टैप करें, फिर वॉलेट में पुष्टि करें — यह फ़ोन आपकी गारंटी देता है और आपको संग्रह करते रखता है।",
+  "pausedAllowB": "यहाँ टैप करें, फिर वॉलेट में पुष्टि करें — आपकी पहचान फिर से संग्रह करती है।",
+  "noAttestJoin": "इस फ़ोन की चिप इसकी गारंटी नहीं दे सकती, इसलिए यह नहीं जुड़ सकता — TPM चिप वाला Windows या Linux पीसी NADO ऐप से जुड़ सकता है।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1117,7 +1169,11 @@
   "chipStepOpen": "Çip kontrolleri yanıtlıyor…",
   "chipStepReveal": "Kontroller onaylanıyor: {g}/{n}",
   "chipStepHand": "Çip kanıtlandı — kanıt cüzdanınıza iletiliyor…",
-  "chipRetry": "Çip yaklaşık {m} dk sonra yeniden kanıtlanacak"
+  "chipRetry": "Çip yaklaşık {m} dk sonra yeniden kanıtlanacak",
+  "joinPhone": "Bu telefonla katıl",
+  "joinLine": "Katıl'a dokunun, ardından cüzdanda onaylayın — bu telefon size kefil olur ve toplamaya devam etmenizi sağlar.",
+  "pausedAllowB": "Buraya dokunun, ardından cüzdanda onaylayın — kimliğiniz yeniden toplar.",
+  "noAttestJoin": "Bu telefonun çipi ona kefil olamıyor, bu yüzden katılamaz — TPM çipli bir Windows veya Linux bilgisayar NADO uygulamasıyla katılabilir."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1197,7 +1253,11 @@
   "chipStepOpen": "Chip sedang menjawab pemeriksaan…",
   "chipStepReveal": "Pemeriksaan dikonfirmasi: {g}/{n}",
   "chipStepHand": "Chip terbukti — menyerahkan bukti ke dompet Anda…",
-  "chipRetry": "Membuktikan chip lagi dalam sekitar {m} mnt"
+  "chipRetry": "Membuktikan chip lagi dalam sekitar {m} mnt",
+  "joinPhone": "Gabung dengan ponsel ini",
+  "joinLine": "Ketuk Gabung, lalu konfirmasi di dompet — ponsel ini menjamin Anda dan menjaga Anda tetap mengumpulkan.",
+  "pausedAllowB": "Ketuk di sini, lalu konfirmasi di dompet — identitas Anda kembali mengumpulkan.",
+  "noAttestJoin": "Chip ponsel ini tidak dapat menjaminnya, jadi tidak dapat bergabung — PC Windows atau Linux dengan chip TPM bisa, dengan aplikasi NADO."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1277,7 +1337,11 @@
   "chipStepOpen": "Chip đang trả lời các lượt kiểm tra…",
   "chipStepReveal": "Các lượt kiểm tra đang xác nhận: {g}/{n}",
   "chipStepHand": "Đã chứng minh chip — đang chuyển bằng chứng cho ví của bạn…",
-  "chipRetry": "Sẽ chứng minh chip lại sau khoảng {m} phút"
+  "chipRetry": "Sẽ chứng minh chip lại sau khoảng {m} phút",
+  "joinPhone": "Tham gia bằng điện thoại này",
+  "joinLine": "Chạm Tham gia, rồi xác nhận trong ví — điện thoại này bảo chứng cho bạn và giúp bạn tiếp tục thu thập.",
+  "pausedAllowB": "Chạm vào đây, rồi xác nhận trong ví — danh tính của bạn thu thập trở lại.",
+  "noAttestJoin": "Chip của điện thoại này không thể bảo chứng cho nó, nên không thể tham gia — máy tính Windows hoặc Linux có chip TPM thì có thể, bằng ứng dụng NADO."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1357,6 +1421,10 @@
   "chipStepOpen": "Chip odpowiada na kontrole…",
   "chipStepReveal": "Kontrole są potwierdzane: {g}/{n}",
   "chipStepHand": "Chip potwierdzony — przekazywanie dowodu do portfela…",
-  "chipRetry": "Ponowne potwierdzenie chipu za ok. {m} min"
+  "chipRetry": "Ponowne potwierdzenie chipu za ok. {m} min",
+  "joinPhone": "Dołącz z tym telefonem",
+  "joinLine": "Stuknij Dołącz, a potem potwierdź w portfelu — ten telefon za Ciebie poręczy i utrzyma Twoje zbieranie.",
+  "pausedAllowB": "Stuknij tutaj, a potem potwierdź w portfelu — Twoja tożsamość znów zbiera.",
+  "noAttestJoin": "Chip tego telefonu nie może za niego poręczyć, więc nie może dołączyć — komputer z Windows lub Linuksem z chipem TPM może, z aplikacją NADO."
  }
 }

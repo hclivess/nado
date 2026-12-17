@@ -18,6 +18,9 @@ public final class Auto {
         long[] every = {-1, -1, -1};                       // seconds between renewals under each rhythm (Plan)
         public int kind, fails, manual;
         boolean renewed, inFlight;
+        /** never registered and bound to no device: this phone's Allow is the identity's JOIN (A PHONE SIGNS UP WITH THE
+         *  NADO APP, protocol.py ANDROID_APP_SIGNUP_HEIGHT — from it the passkey service makes no identity) */
+        public boolean fresh;
         String err;
     }
     static int freq(Context c) { return Chain.prefs(c).getInt("freq", Plan.DEFAULT); }
@@ -40,6 +43,7 @@ public final class Auto {
         try { return Device.statement(Phone.clientData(Phone.challenge(chainId, addr, anchor, mb))); }
         catch (Exception e) { android.util.Log.w("nado", "no statement", e); return null; }
     }
+    public static boolean fresh(JSONObject acc) { return acc.optLong("reg_epoch", -1) < 0 && acc.optString("devkey", "").isEmpty(); }
     static boolean perm(JSONObject acc) {
         JSONObject db = acc.optJSONObject("devbind");
         return db != null && "perm".equals(db.optString("mode"));
@@ -56,6 +60,7 @@ public final class Auto {
         long tip = st.optLong("latest_block_height", -1);
         String cid = st.optString("chain_id", "");
         v.secs = Lease.secondsLeft(acc, ms);
+        v.fresh = fresh(acc);
         Sig k = key(c);
         if (!Renew.allowed(Renew.effectiveCfg(acc, tip), k)) {
             JSONObject p = acc.optJSONObject("auth_pending");    // allowed, but the change is still pending: say when
@@ -136,8 +141,9 @@ public final class Auto {
      *  for itself. Made on the tap: the statement in it lands HANDOFF_MARGIN blocks out. Blocking. */
     static String offer(Context c) {
         String a = Chain.address(c);
-        JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.get("/get_account?address=" + a);
-        if (st == null || acc == null) return null;
+        JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.get("/get_account?address=" + a),
+                   ms = a == null ? null : Chain.get("/mining_status?address=" + a);
+        if (st == null || acc == null || ms == null) return null;
         String cid = st.optString("chain_id", "");
         Sig k = key(c);
         try {
@@ -145,7 +151,12 @@ public final class Auto {
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;
             Object[] s = statement(a, cid, mb);
             if (s == null || s[1] == null) return null;
-            return Renew.offerUrl(a, cid, k, mb, s[1].equals(acc.optString("devkey")) ? null : (JSONObject) s[0]);
+            // THE ALLOW ALSO RENEWS WHEN A RENEWAL IS DUE (2026-12-17, "users can still join"): an identity that cannot pay
+            // the renewer's key change yet (a newcomer before the first dividend) renews through this register, signed
+            // in the wallet — the passkey no longer renews a key the app holds. Not due: the bare Allow, since a second
+            // register in one epoch is refused and would stop the Allow before it sets the renewer.
+            boolean bind = !s[1].equals(acc.optString("devkey")) || Plan.offerRenews(freq(c), acc, ms);
+            return Renew.offerUrl(a, cid, k, mb, bind ? (JSONObject) s[0] : null);
         } catch (org.json.JSONException e) { return null; }
     }
     private Auto() {}

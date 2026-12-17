@@ -105,6 +105,9 @@ T.verify_register_device = lambda tx, anchor: {"ok": True}        # the kernel's
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
 GATE = 800_000
 P.ANDROID_KEY_ORIGIN_HEIGHT, was = GATE, P.ANDROID_KEY_ORIGIN_HEIGHT
+# these are the origin gate's own rules, the ones that held until ANDROID_APP_SIGNUP_HEIGHT (from it the NADO app signs
+# phones up and the passkey only renews — tests/test_a_phone_signs_up_with_the_nado_app_and_the_passkey_only_renews.py)
+P.ANDROID_APP_SIGNUP_HEIGHT, was_signup = 1 << 62, P.ANDROID_APP_SIGNUP_HEIGHT
 
 
 def register(height, device, bound_to=None, sender=ME, own=None):
@@ -166,7 +169,7 @@ r = register(GATE, nado_app(phone="p9"), own=("ek:" + "e" * 64, ME))
 check("...and a PC chip identity is not a phone identity", "renews the identity this phone already holds" in r, r)
 r = register(GATE, nado_app(phone="p6", locked=False, boot=2), bound_to=ME)
 check("...and on an unlocked phone it renews nothing", "locked bootloader" in r, r)
-P.ANDROID_KEY_ORIGIN_HEIGHT = was
+P.ANDROID_KEY_ORIGIN_HEIGHT, P.ANDROID_APP_SIGNUP_HEIGHT = was, was_signup
 
 # 5. the gate
 src = open(os.path.join(ROOT, "protocol.py")).read()

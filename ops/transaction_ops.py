@@ -2439,7 +2439,7 @@ def _validate_register(transaction, block_height):
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
-        TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT
+        TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
     # DEVICE_REBIND_INSTANT_HEIGHT were all 1 from gen 26). `block_height >= 1` below is that value, kept only because
@@ -2544,7 +2544,15 @@ def _validate_register(transaction, block_height):
                     "(this one is unlocked or runs a modified system)"
                 _app = android_key_app(_o, ANDROID_KEY_APPS)
                 assert _app, "register: this phone's statement was not made by its passkey service or the NADO app"
-                if _app in ANDROID_KEY_RENEW_ONLY_APPS and not (_cur and _cur[0] == transaction["sender"]):
+                if block_height >= ANDROID_APP_SIGNUP_HEIGHT:
+                    # A PHONE SIGNS UP WITH THE NADO APP (protocol.py). INVARIANT: from the height the passkey service only
+                    # renews the very key whose row already names the sender — it never makes, moves or re-keys an
+                    # identity — so the passkey and the app never hold two identities on one phone. The app is the one
+                    # path, under every device rule above and below (the replaced-key guard included).
+                    assert _app not in ANDROID_KEY_PASSKEY_APPS or (_cur and _cur[0] == transaction["sender"]), \
+                        "register: phones sign up with the NADO app (get.nadochain.com) — it also keeps this identity " \
+                        "renewed once the passkey's certificate changes"
+                elif _app in ANDROID_KEY_RENEW_ONLY_APPS and not (_cur and _cur[0] == transaction["sender"]):
                     # THE APP'S KEY IS ITS OWN (measured 2026-12-16: on one phone the passkey service and the NADO app
                     # attest under DIFFERENT certificates, 147 blocks apart — remote provisioning assigns a key per
                     # app), so its first statement can never carry the key the sign-up bound. It may take over the

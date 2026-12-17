@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
                 String u = Auto.offer(this);
                 runOnUiThread(() -> {
                     v.setEnabled(true);
-                    if (u == null) Toast.makeText(this, getString(R.string.noAttest), Toast.LENGTH_LONG).show();
+                    if (u == null) Toast.makeText(this, getString(last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
                     else view(u);
                 });
             }).start();
@@ -125,10 +125,12 @@ public class MainActivity extends Activity {
         TextView st = findViewById(R.id.status), dt = findViewById(R.id.detail);
         boolean auto = v.kind == Auto.AUTO;
         findViewById(R.id.allow).setVisibility(v.kind == Auto.ALLOW ? View.VISIBLE : View.GONE);
+        ((android.widget.Button) findViewById(R.id.allow)).setText(v.fresh ? R.string.joinPhone : R.string.allowPhone);
         findViewById(R.id.renew).setVisibility(auto ? View.VISIBLE : View.GONE);
         findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
         else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
+        else if (v.kind == Auto.ALLOW && v.fresh) st.setText(R.string.joinLine);
         else st.setText(Chain.line(this, v.secs));
         String d = null;
         if (auto) {

@@ -29,7 +29,14 @@
   "renew.bindFailed": "The phone's link could not be used — open Allow again from the NADO app.",
   "renew.doneTitle": "Allowed ✓",
   "renew.allowedPhone": "The NADO app now renews your lease by itself, before every lease ends — nothing to tap.",
-  "renew.done": "Done"
+  "renew.done": "Done",
+  "renew.joinTitle": "Join with this phone?",
+  "renew.joinBody": "Your phone's secure chip vouches that a real phone stands behind this identity, and the NADO app keeps it present from then on. Allow signs that here, with your wallet's key — the app never holds it.",
+  "renew.joinedTitle": "You're in ✓",
+  "renew.joinedBody": "Your identity joins at block {b} and starts collecting. Until your first dividend arrives, tap Allow in the NADO app when it asks — after that it renews by itself.",
+  "renew.phoneJoined": "Your identity joins with this phone's secure key at block {b}.",
+  "renew.renewedTitle": "Renewed ✓",
+  "renew.renewedBody": "Your identity renews at block {b} and keeps collecting. Until your first dividend arrives, tap Allow in the NADO app when it asks — after that it renews by itself."
  },
  "cs": {
   "renew.title": "Nechat tento počítač obnovovat za vás?",
@@ -61,7 +68,14 @@
   "renew.bindFailed": "Odkaz z telefonu nešel použít — otevřete Povolit znovu z aplikace NADO.",
   "renew.doneTitle": "Povoleno ✓",
   "renew.allowedPhone": "Aplikace NADO teď obnovuje váš pronájem sama, před koncem každého pronájmu — není třeba nic ťukat.",
-  "renew.done": "Hotovo"
+  "renew.done": "Hotovo",
+  "renew.joinTitle": "Připojit se tímto telefonem?",
+  "renew.joinBody": "Bezpečnostní čip vašeho telefonu potvrdí, že za touto identitou stojí skutečný telefon, a aplikace NADO ji od té chvíle udržuje přítomnou. Povolit to podepíše zde klíčem vaší peněženky — aplikace jej nikdy nedrží.",
+  "renew.joinedTitle": "Jste uvnitř ✓",
+  "renew.joinedBody": "Vaše identita se připojí v bloku {b} a začne sbírat. Než dorazí první dividenda, klepněte v aplikaci NADO na Povolit, když o to požádá — potom obnovuje sama.",
+  "renew.phoneJoined": "Vaše identita se připojí s bezpečnostním klíčem tohoto telefonu v bloku {b}.",
+  "renew.renewedTitle": "Obnoveno ✓",
+  "renew.renewedBody": "Vaše identita se obnoví v bloku {b} a dál sbírá. Než dorazí první dividenda, klepněte v aplikaci NADO na Povolit, když o to požádá — potom obnovuje sama."
  },
  "es": {
   "renew.title": "¿Dejar que este equipo renueve por ti?",
@@ -93,7 +107,14 @@
   "renew.bindFailed": "No se pudo usar el enlace del teléfono: abre Permitir de nuevo desde la app NADO.",
   "renew.doneTitle": "Permitido ✓",
   "renew.allowedPhone": "La app NADO renueva ahora tu arrendamiento por sí sola, antes de que termine cada uno; no hay que tocar nada.",
-  "renew.done": "Listo"
+  "renew.done": "Listo",
+  "renew.joinTitle": "¿Unirte con este teléfono?",
+  "renew.joinBody": "El chip seguro de tu teléfono garantiza que un teléfono real respalda esta identidad, y la app NADO la mantiene presente desde entonces. Permitir lo firma aquí, con la clave de tu billetera — la app nunca la tiene.",
+  "renew.joinedTitle": "¡Ya estás dentro! ✓",
+  "renew.joinedBody": "Tu identidad se une en el bloque {b} y empieza a recolectar. Hasta que llegue tu primer dividendo, toca Permitir en la app NADO cuando lo pida — después renueva por sí sola.",
+  "renew.phoneJoined": "Tu identidad se une con la clave segura de este teléfono en el bloque {b}.",
+  "renew.renewedTitle": "Renovado ✓",
+  "renew.renewedBody": "Tu identidad se renueva en el bloque {b} y sigue recolectando. Hasta que llegue tu primer dividendo, toca Permitir en la app NADO cuando lo pida — después renueva por sí sola."
  },
  "pt": {
   "renew.title": "Deixar este computador renovar por você?",
@@ -125,7 +146,14 @@
   "renew.bindFailed": "Não foi possível usar a ligação do telemóvel — abra Permitir de novo na app NADO.",
   "renew.doneTitle": "Permitido ✓",
   "renew.allowedPhone": "A app NADO renova agora o seu arrendamento sozinha, antes de cada um terminar — sem nada para tocar.",
-  "renew.done": "Concluído"
+  "renew.done": "Concluído",
+  "renew.joinTitle": "Entrar com este telefone?",
+  "renew.joinBody": "O chip seguro do seu telefone garante que um telefone real está por trás desta identidade, e o app NADO a mantém presente a partir daí. Permitir assina isso aqui, com a chave da sua carteira — o app nunca a guarda.",
+  "renew.joinedTitle": "Você entrou ✓",
+  "renew.joinedBody": "Sua identidade entra no bloco {b} e começa a coletar. Até chegar seu primeiro dividendo, toque em Permitir no app NADO quando ele pedir — depois ele renova sozinho.",
+  "renew.phoneJoined": "Sua identidade entra com a chave segura deste telefone no bloco {b}.",
+  "renew.renewedTitle": "Renovado ✓",
+  "renew.renewedBody": "Sua identidade é renovada no bloco {b} e continua coletando. Até chegar seu primeiro dividendo, toque em Permitir no app NADO quando ele pedir — depois ele renova sozinho."
  },
  "fr": {
   "renew.title": "Laisser cet ordinateur renouveler pour vous ?",
@@ -157,7 +185,14 @@
   "renew.bindFailed": "Le lien du téléphone n'a pas pu être utilisé — rouvrez Autoriser depuis l'app NADO.",
   "renew.doneTitle": "Autorisé ✓",
   "renew.allowedPhone": "L'app NADO renouvelle désormais votre bail toute seule, avant la fin de chaque bail — rien à toucher.",
-  "renew.done": "Terminé"
+  "renew.done": "Terminé",
+  "renew.joinTitle": "Rejoindre avec ce téléphone ?",
+  "renew.joinBody": "La puce sécurisée de votre téléphone atteste qu'un vrai téléphone se tient derrière cette identité, et l'app NADO la garde présente dès lors. Autoriser le signe ici, avec la clé de votre portefeuille — l'app ne la détient jamais.",
+  "renew.joinedTitle": "Vous y êtes ✓",
+  "renew.joinedBody": "Votre identité rejoint au bloc {b} et commence à collecter. Jusqu'à votre premier dividende, touchez Autoriser dans l'app NADO quand elle le demande — ensuite elle renouvelle toute seule.",
+  "renew.phoneJoined": "Votre identité rejoint avec la clé sécurisée de ce téléphone au bloc {b}.",
+  "renew.renewedTitle": "Renouvelé ✓",
+  "renew.renewedBody": "Votre identité se renouvelle au bloc {b} et continue de collecter. Jusqu'à votre premier dividende, touchez Autoriser dans l'app NADO quand elle le demande — ensuite elle renouvelle toute seule."
  },
  "de": {
   "renew.title": "Diesen Computer für dich verlängern lassen?",
@@ -189,7 +224,14 @@
   "renew.bindFailed": "Der Link vom Telefon ließ sich nicht verwenden — öffne Erlauben erneut in der NADO-App.",
   "renew.doneTitle": "Erlaubt ✓",
   "renew.allowedPhone": "Die NADO-App erneuert deine Lease jetzt selbst, vor jedem Ablauf — nichts zu tippen.",
-  "renew.done": "Fertig"
+  "renew.done": "Fertig",
+  "renew.joinTitle": "Mit diesem Telefon beitreten?",
+  "renew.joinBody": "Der Sicherheitschip Ihres Telefons bürgt dafür, dass ein echtes Telefon hinter dieser Identität steht, und die NADO-App hält sie ab dann präsent. Erlauben signiert das hier mit dem Schlüssel Ihres Wallets — die App hält ihn nie.",
+  "renew.joinedTitle": "Sie sind dabei ✓",
+  "renew.joinedBody": "Ihre Identität tritt bei Block {b} bei und beginnt zu sammeln. Bis Ihre erste Dividende eintrifft, tippen Sie in der NADO-App auf Erlauben, wenn sie fragt — danach verlängert sie von selbst.",
+  "renew.phoneJoined": "Ihre Identität tritt mit dem sicheren Schlüssel dieses Telefons bei Block {b} bei.",
+  "renew.renewedTitle": "Verlängert ✓",
+  "renew.renewedBody": "Ihre Identität verlängert sich bei Block {b} und sammelt weiter. Bis Ihre erste Dividende eintrifft, tippen Sie in der NADO-App auf Erlauben, wenn sie fragt — danach verlängert sie von selbst."
  },
  "it": {
   "renew.title": "Lasciare che questo computer rinnovi per te?",
@@ -221,7 +263,14 @@
   "renew.bindFailed": "Il link del telefono non è utilizzabile: riapri Consenti dall'app NADO.",
   "renew.doneTitle": "Consentito ✓",
   "renew.allowedPhone": "L'app NADO ora rinnova da sola il tuo lease, prima di ogni scadenza: niente da toccare.",
-  "renew.done": "Fatto"
+  "renew.done": "Fatto",
+  "renew.joinTitle": "Unirti con questo telefono?",
+  "renew.joinBody": "Il chip sicuro del tuo telefono garantisce che dietro questa identità c'è un telefono reale, e l'app NADO la mantiene presente da allora in poi. Consenti lo firma qui, con la chiave del tuo wallet — l'app non la detiene mai.",
+  "renew.joinedTitle": "Ci sei ✓",
+  "renew.joinedBody": "La tua identità entra al blocco {b} e inizia a raccogliere. Finché non arriva il tuo primo dividendo, tocca Consenti nell'app NADO quando lo chiede — poi rinnova da sola.",
+  "renew.phoneJoined": "La tua identità entra con la chiave sicura di questo telefono al blocco {b}.",
+  "renew.renewedTitle": "Rinnovato ✓",
+  "renew.renewedBody": "La tua identità si rinnova al blocco {b} e continua a raccogliere. Finché non arriva il tuo primo dividendo, tocca Consenti nell'app NADO quando lo chiede — poi rinnova da sola."
  },
  "ru": {
   "renew.title": "Пусть этот компьютер продлевает за вас?",
@@ -253,7 +302,14 @@
   "renew.bindFailed": "Ссылку с телефона не удалось использовать — откройте «Разрешить» снова из приложения NADO.",
   "renew.doneTitle": "Разрешено ✓",
   "renew.allowedPhone": "Приложение NADO теперь само продлевает вашу аренду до её окончания — ничего нажимать не нужно.",
-  "renew.done": "Готово"
+  "renew.done": "Готово",
+  "renew.joinTitle": "Присоединиться с этим телефоном?",
+  "renew.joinBody": "Защищённый чип телефона подтверждает, что за этой личностью стоит настоящий телефон, а приложение NADO с этого момента поддерживает её присутствие. «Разрешить» подписывает это здесь ключом вашего кошелька — у приложения его нет.",
+  "renew.joinedTitle": "Вы с нами ✓",
+  "renew.joinedBody": "Ваша личность присоединяется в блоке {b} и начинает сбор. Пока не придёт первый дивиденд, нажимайте «Разрешить» в приложении NADO, когда оно попросит, — дальше оно продлевает само.",
+  "renew.phoneJoined": "Ваша личность присоединяется с защищённым ключом этого телефона в блоке {b}.",
+  "renew.renewedTitle": "Продлено ✓",
+  "renew.renewedBody": "Ваша личность продлевается в блоке {b} и продолжает сбор. Пока не придёт первый дивиденд, нажимайте «Разрешить» в приложении NADO, когда оно попросит, — дальше оно продлевает само."
  },
  "zh": {
   "renew.title": "让这台电脑替你续期？",
@@ -285,7 +341,14 @@
   "renew.bindFailed": "无法使用手机的链接——请在 NADO 应用中再次打开“允许”。",
   "renew.doneTitle": "已允许 ✓",
   "renew.allowedPhone": "NADO 应用现在会在每次租约结束前自动为你续期——无需点按。",
-  "renew.done": "完成"
+  "renew.done": "完成",
+  "renew.joinTitle": "用这部手机加入？",
+  "renew.joinBody": "你手机的安全芯片证明此身份背后是一部真实的手机，此后由 NADO 应用保持其在线。“允许”会在这里用你的钱包密钥签署——应用从不持有它。",
+  "renew.joinedTitle": "你已加入 ✓",
+  "renew.joinedBody": "你的身份将在区块 {b} 加入并开始收集。在第一笔分红到账前，NADO 应用提示时请点按“允许”——之后它会自动续期。",
+  "renew.phoneJoined": "你的身份将在区块 {b} 以这部手机的安全密钥加入。",
+  "renew.renewedTitle": "已续期 ✓",
+  "renew.renewedBody": "你的身份将在区块 {b} 续期并继续收集。在第一笔分红到账前，NADO 应用提示时请点按“允许”——之后它会自动续期。"
  },
  "ja": {
   "renew.title": "このコンピューターに更新を任せますか？",
@@ -317,7 +380,14 @@
   "renew.bindFailed": "スマートフォンからのリンクを使えませんでした。NADOアプリから「許可」をもう一度開いてください。",
   "renew.doneTitle": "許可しました ✓",
   "renew.allowedPhone": "NADOアプリが、各リースの終了前に自動で更新します。タップは不要です。",
-  "renew.done": "完了"
+  "renew.done": "完了",
+  "renew.joinTitle": "このスマートフォンで参加しますか？",
+  "renew.joinBody": "スマートフォンのセキュリティチップが、この ID の背後に本物のスマートフォンがあることを保証し、以後は NADO アプリが在席を保ちます。「許可」はここでウォレットの鍵で署名します — アプリが鍵を持つことはありません。",
+  "renew.joinedTitle": "参加しました ✓",
+  "renew.joinedBody": "あなたの ID はブロック {b} で参加し、収集を始めます。最初の配当が届くまでは、NADO アプリに求められたら「許可」をタップしてください — その後は自動で更新します。",
+  "renew.phoneJoined": "あなたの ID はブロック {b} でこのスマートフォンの安全な鍵とともに参加します。",
+  "renew.renewedTitle": "更新しました ✓",
+  "renew.renewedBody": "あなたの ID はブロック {b} で更新され、収集を続けます。最初の配当が届くまでは、NADO アプリに求められたら「許可」をタップしてください — その後は自動で更新します。"
  },
  "ko": {
   "renew.title": "이 컴퓨터가 대신 갱신하게 할까요?",
@@ -349,7 +419,14 @@
   "renew.bindFailed": "휴대폰의 링크를 사용할 수 없습니다. NADO 앱에서 허용을 다시 여세요.",
   "renew.doneTitle": "허용됨 ✓",
   "renew.allowedPhone": "이제 NADO 앱이 매 임대가 끝나기 전에 자동으로 갱신합니다 — 탭할 필요가 없습니다.",
-  "renew.done": "완료"
+  "renew.done": "완료",
+  "renew.joinTitle": "이 휴대폰으로 참여할까요?",
+  "renew.joinBody": "휴대폰의 보안 칩이 이 신원 뒤에 실제 휴대폰이 있음을 보증하고, 그때부터 NADO 앱이 참여 상태를 유지합니다. 허용은 여기서 지갑 키로 서명하며, 앱은 그 키를 절대 갖지 않습니다.",
+  "renew.joinedTitle": "참여했습니다 ✓",
+  "renew.joinedBody": "신원은 블록 {b}에서 참여하고 수집을 시작합니다. 첫 배당이 도착할 때까지 NADO 앱이 요청하면 허용을 누르세요 — 그 후에는 스스로 갱신합니다.",
+  "renew.phoneJoined": "신원은 블록 {b}에서 이 휴대폰의 보안 키로 참여합니다.",
+  "renew.renewedTitle": "갱신됨 ✓",
+  "renew.renewedBody": "신원은 블록 {b}에서 갱신되어 계속 수집합니다. 첫 배당이 도착할 때까지 NADO 앱이 요청하면 허용을 누르세요 — 그 후에는 스스로 갱신합니다."
  },
  "ar": {
   "renew.title": "هل تدع هذا الحاسوب يجدد عنك؟",
@@ -381,7 +458,14 @@
   "renew.bindFailed": "تعذّر استخدام رابط الهاتف — افتح «السماح» مرة أخرى من تطبيق NADO.",
   "renew.doneTitle": "تم السماح ✓",
   "renew.allowedPhone": "يجدّد تطبيق NADO الآن إيجارك تلقائيًا قبل انتهاء كل إيجار — دون أي نقرة.",
-  "renew.done": "تم"
+  "renew.done": "تم",
+  "renew.joinTitle": "الانضمام بهذا الهاتف؟",
+  "renew.joinBody": "تضمن الشريحة الآمنة في هاتفك أن هاتفًا حقيقيًا يقف خلف هذه الهوية، ويُبقيها تطبيق NADO حاضرة من بعدها. يوقّع السماح ذلك هنا بمفتاح محفظتك — ولا يحمله التطبيق أبدًا.",
+  "renew.joinedTitle": "لقد انضممت ✓",
+  "renew.joinedBody": "تنضم هويتك عند الكتلة {b} وتبدأ الجمع. إلى أن تصل أول أرباحك، اضغط سماح في تطبيق NADO عندما يطلب ذلك — بعدها يجدّد من تلقاء نفسه.",
+  "renew.phoneJoined": "تنضم هويتك بالمفتاح الآمن لهذا الهاتف عند الكتلة {b}.",
+  "renew.renewedTitle": "تم التجديد ✓",
+  "renew.renewedBody": "تتجدد هويتك عند الكتلة {b} وتواصل الجمع. إلى أن تصل أول أرباحك، اضغط سماح في تطبيق NADO عندما يطلب ذلك — بعدها يجدّد من تلقاء نفسه."
  },
  "hi": {
   "renew.title": "क्या यह कंप्यूटर आपके लिए नवीनीकरण करे?",
@@ -413,7 +497,14 @@
   "renew.bindFailed": "फ़ोन का लिंक इस्तेमाल नहीं हो सका — NADO ऐप से अनुमति दें फिर से खोलें।",
   "renew.doneTitle": "अनुमति दी गई ✓",
   "renew.allowedPhone": "NADO ऐप अब हर लीज़ खत्म होने से पहले उसे खुद नवीनीकृत करता है — कुछ टैप नहीं करना।",
-  "renew.done": "हो गया"
+  "renew.done": "हो गया",
+  "renew.joinTitle": "इस फ़ोन से जुड़ें?",
+  "renew.joinBody": "आपके फ़ोन की सुरक्षित चिप गारंटी देती है कि इस पहचान के पीछे एक असली फ़ोन है, और तब से NADO ऐप इसे उपस्थित रखता है। अनुमति दें इसे यहीं आपकी वॉलेट कुंजी से साइन करता है — ऐप उसे कभी नहीं रखता।",
+  "renew.joinedTitle": "आप जुड़ गए ✓",
+  "renew.joinedBody": "आपकी पहचान ब्लॉक {b} पर जुड़ती है और संग्रह शुरू करती है। पहला लाभांश आने तक, NADO ऐप के पूछने पर अनुमति दें पर टैप करें — उसके बाद यह अपने आप नवीनीकरण करता है।",
+  "renew.phoneJoined": "आपकी पहचान ब्लॉक {b} पर इस फ़ोन की सुरक्षित कुंजी के साथ जुड़ती है।",
+  "renew.renewedTitle": "नवीनीकृत ✓",
+  "renew.renewedBody": "आपकी पहचान ब्लॉक {b} पर नवीनीकृत होती है और संग्रह जारी रखती है। पहला लाभांश आने तक, NADO ऐप के पूछने पर अनुमति दें पर टैप करें — उसके बाद यह अपने आप नवीनीकरण करता है।"
  },
  "tr": {
   "renew.title": "Bu bilgisayar senin yerine yenilesin mi?",
@@ -445,7 +536,14 @@
   "renew.bindFailed": "Telefonun bağlantısı kullanılamadı — NADO uygulamasından İzin ver'i yeniden açın.",
   "renew.doneTitle": "İzin verildi ✓",
   "renew.allowedPhone": "NADO uygulaması artık kiralamanızı her biri bitmeden kendisi yeniliyor — dokunmanız gerekmez.",
-  "renew.done": "Tamam"
+  "renew.done": "Tamam",
+  "renew.joinTitle": "Bu telefonla katılınsın mı?",
+  "renew.joinBody": "Telefonunuzun güvenli çipi bu kimliğin arkasında gerçek bir telefon olduğuna kefil olur ve NADO uygulaması o andan itibaren onu etkin tutar. İzin ver bunu burada cüzdanınızın anahtarıyla imzalar — uygulama onu asla tutmaz.",
+  "renew.joinedTitle": "Katıldınız ✓",
+  "renew.joinedBody": "Kimliğiniz {b} numaralı blokta katılır ve toplamaya başlar. İlk temettünüz gelene kadar NADO uygulaması istediğinde İzin ver'e dokunun — sonrasında kendiliğinden yeniler.",
+  "renew.phoneJoined": "Kimliğiniz {b} numaralı blokta bu telefonun güvenli anahtarıyla katılır.",
+  "renew.renewedTitle": "Yenilendi ✓",
+  "renew.renewedBody": "Kimliğiniz {b} numaralı blokta yenilenir ve toplamaya devam eder. İlk temettünüz gelene kadar NADO uygulaması istediğinde İzin ver'e dokunun — sonrasında kendiliğinden yeniler."
  },
  "id": {
   "renew.title": "Biarkan komputer ini memperpanjang untukmu?",
@@ -477,7 +575,14 @@
   "renew.bindFailed": "Tautan dari ponsel tidak dapat dipakai — buka Izinkan lagi dari aplikasi NADO.",
   "renew.doneTitle": "Diizinkan ✓",
   "renew.allowedPhone": "Aplikasi NADO kini memperpanjang sewa Anda sendiri sebelum setiap sewa berakhir — tanpa perlu mengetuk.",
-  "renew.done": "Selesai"
+  "renew.done": "Selesai",
+  "renew.joinTitle": "Gabung dengan ponsel ini?",
+  "renew.joinBody": "Chip aman ponsel Anda menjamin bahwa ada ponsel sungguhan di balik identitas ini, dan aplikasi NADO menjaganya tetap hadir sejak itu. Izinkan menandatanganinya di sini, dengan kunci dompet Anda — aplikasi tidak pernah memegangnya.",
+  "renew.joinedTitle": "Anda sudah bergabung ✓",
+  "renew.joinedBody": "Identitas Anda bergabung di blok {b} dan mulai mengumpulkan. Sampai dividen pertama Anda tiba, ketuk Izinkan di aplikasi NADO saat diminta — setelah itu ia memperbarui dengan sendirinya.",
+  "renew.phoneJoined": "Identitas Anda bergabung dengan kunci aman ponsel ini di blok {b}.",
+  "renew.renewedTitle": "Diperbarui ✓",
+  "renew.renewedBody": "Identitas Anda diperbarui di blok {b} dan terus mengumpulkan. Sampai dividen pertama Anda tiba, ketuk Izinkan di aplikasi NADO saat diminta — setelah itu ia memperbarui dengan sendirinya."
  },
  "vi": {
   "renew.title": "Để máy tính này gia hạn cho bạn?",
@@ -509,7 +614,14 @@
   "renew.bindFailed": "Không dùng được liên kết từ điện thoại — hãy mở lại Cho phép từ ứng dụng NADO.",
   "renew.doneTitle": "Đã cho phép ✓",
   "renew.allowedPhone": "Ứng dụng NADO giờ tự gia hạn hợp đồng thuê của bạn trước khi mỗi kỳ kết thúc — không cần chạm.",
-  "renew.done": "Xong"
+  "renew.done": "Xong",
+  "renew.joinTitle": "Tham gia bằng điện thoại này?",
+  "renew.joinBody": "Chip bảo mật của điện thoại bảo chứng rằng có một điện thoại thật đứng sau danh tính này, và từ đó ứng dụng NADO giữ nó luôn hiện diện. Cho phép ký điều đó tại đây, bằng khóa ví của bạn — ứng dụng không bao giờ giữ khóa.",
+  "renew.joinedTitle": "Bạn đã tham gia ✓",
+  "renew.joinedBody": "Danh tính của bạn tham gia ở khối {b} và bắt đầu thu thập. Cho đến khi cổ tức đầu tiên đến, hãy chạm Cho phép trong ứng dụng NADO khi được hỏi — sau đó nó tự gia hạn.",
+  "renew.phoneJoined": "Danh tính của bạn tham gia bằng khóa bảo mật của điện thoại này ở khối {b}.",
+  "renew.renewedTitle": "Đã gia hạn ✓",
+  "renew.renewedBody": "Danh tính của bạn gia hạn ở khối {b} và tiếp tục thu thập. Cho đến khi cổ tức đầu tiên đến, hãy chạm Cho phép trong ứng dụng NADO khi được hỏi — sau đó nó tự gia hạn."
  },
  "pl": {
   "renew.title": "Pozwolić temu komputerowi odnawiać za ciebie?",
@@ -541,6 +653,13 @@
   "renew.bindFailed": "Nie udało się użyć linku z telefonu — otwórz Zezwól ponownie w aplikacji NADO.",
   "renew.doneTitle": "Zezwolono ✓",
   "renew.allowedPhone": "Aplikacja NADO sama odnawia teraz Twoją dzierżawę przed końcem każdej — nic nie trzeba stukać.",
-  "renew.done": "Gotowe"
+  "renew.done": "Gotowe",
+  "renew.joinTitle": "Dołączyć z tym telefonem?",
+  "renew.joinBody": "Bezpieczny chip telefonu poręcza, że za tą tożsamością stoi prawdziwy telefon, a aplikacja NADO od tej chwili utrzymuje ją obecną. Zezwól podpisuje to tutaj kluczem Twojego portfela — aplikacja nigdy go nie ma.",
+  "renew.joinedTitle": "Jesteś w środku ✓",
+  "renew.joinedBody": "Twoja tożsamość dołącza w bloku {b} i zaczyna zbierać. Do czasu pierwszej dywidendy stuknij Zezwól w aplikacji NADO, gdy poprosi — potem odnawia sama.",
+  "renew.phoneJoined": "Twoja tożsamość dołącza z bezpiecznym kluczem tego telefonu w bloku {b}.",
+  "renew.renewedTitle": "Odnowiono ✓",
+  "renew.renewedBody": "Twoja tożsamość odnawia się w bloku {b} i dalej zbiera. Do czasu pierwszej dywidendy stuknij Zezwól w aplikacji NADO, gdy poprosi — potem odnawia sama."
  }
 }

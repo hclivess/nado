@@ -304,7 +304,13 @@
   "addr.saveRecipient": "Save recipient to address book",
   "settle.title": "Settlement (L2)",
   "fix.pApp": "Windows Hello cannot vouch for this PC, but its TPM chip still can. The NADO app proves the chip, then keeps this identity present by itself — your key never leaves this browser.",
-  "remote.tpmOfferApp": "Or use this PC's security chip: if Windows Hello will not attest here, the NADO app proves the TPM directly and leaves the proof for this wallet to confirm."
+  "remote.tpmOfferApp": "Or use this PC's security chip: if Windows Hello will not attest here, the NADO app proves the TPM directly and leaves the proof for this wallet to confirm.",
+  "fix.androidH": "Join with the NADO app",
+  "fix.androidP": "Your phone's secure chip vouches for you through the NADO app, which then keeps this identity present by itself. 1. Download and install it. 2. Open it and tap Join. 3. Confirm here. Your wallet key never leaves this browser.",
+  "fix.android": "Download for Android",
+  "fix.androidCopy": "Downloading copies your address — the app picks it up by itself.",
+  "fix.androidCheckH": "First, check this phone",
+  "fix.androidCheckP": "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here."
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -611,7 +617,13 @@
   "addr.saveRecipient": "Uložit příjemce do adresáře",
   "settle.title": "Vypořádání (L2)",
   "fix.pApp": "Windows Hello za tento počítač ručit nemůže, ale jeho čip TPM ano. Aplikace NADO čip prokáže a pak udrží tuto identitu přítomnou sama — váš klíč nikdy neopustí tento prohlížeč.",
-  "remote.tpmOfferApp": "Nebo použijte bezpečnostní čip tohoto PC: pokud zde Windows Hello neověří, aplikace NADO prokáže TPM přímo a nechá důkaz k potvrzení této peněžence."
+  "remote.tpmOfferApp": "Nebo použijte bezpečnostní čip tohoto PC: pokud zde Windows Hello neověří, aplikace NADO prokáže TPM přímo a nechá důkaz k potvrzení této peněžence.",
+  "fix.androidH": "Připojte se aplikací NADO",
+  "fix.androidP": "Bezpečnostní čip vašeho telefonu se za vás zaručí přes aplikaci NADO, která pak tuto identitu udržuje přítomnou sama. 1. Stáhněte a nainstalujte ji. 2. Otevřete ji a klepněte na Připojit. 3. Potvrďte zde. Klíč peněženky nikdy neopustí tento prohlížeč.",
+  "fix.android": "Stáhnout pro Android",
+  "fix.androidCopy": "Stažení zkopíruje vaši adresu — aplikace si ji převezme sama.",
+  "fix.androidCheckH": "Nejdřív ověřte tento telefon",
+  "fix.androidCheckP": "Stiskněte Start: telefon potvrdí zámkem obrazovky a síť ověří, že se za vás jeho bezpečnostní čip může zaručit. Nic nejde na řetězec a nic se neinstaluje. Pokud telefon vyhoví, objeví se zde stažení aplikace NADO."
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -918,7 +930,13 @@
   "addr.saveRecipient": "Guardar destinatario en la libreta",
   "settle.title": "Liquidación (L2)",
   "fix.pApp": "Windows Hello no puede avalar este PC, pero su chip TPM sí. La app NADO demuestra el chip y luego mantiene esta identidad presente por sí sola: tu clave nunca sale de este navegador.",
-  "remote.tpmOfferApp": "O usa el chip de seguridad de este PC: si Windows Hello no certifica aquí, la app NADO demuestra el TPM directamente y deja la prueba para que esta cartera la confirme."
+  "remote.tpmOfferApp": "O usa el chip de seguridad de este PC: si Windows Hello no certifica aquí, la app NADO demuestra el TPM directamente y deja la prueba para que esta cartera la confirme.",
+  "fix.androidH": "Únete con la app NADO",
+  "fix.androidP": "El chip seguro de tu teléfono responde por ti a través de la app NADO, que luego mantiene esta identidad presente por sí sola. 1. Descárgala e instálala. 2. Ábrela y toca Unirse. 3. Confirma aquí. La clave de tu billetera nunca sale de este navegador.",
+  "fix.android": "Descargar para Android",
+  "fix.androidCopy": "Al descargar se copia tu dirección — la app la toma por sí sola.",
+  "fix.androidCheckH": "Primero, comprueba este teléfono",
+  "fix.androidCheckP": "Pulsa Iniciar: tu teléfono confirma con su bloqueo de pantalla y la red comprueba que su chip seguro puede responder por ti. Nada va a la cadena y no se instala nada. Si cumple, aquí aparece la descarga de la app NADO."
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1225,7 +1243,13 @@
   "addr.saveRecipient": "Salvar destinatário na agenda",
   "settle.title": "Liquidação (L2)",
   "fix.pApp": "O Windows Hello não pode garantir este PC, mas o chip TPM pode. O app NADO prova o chip e depois mantém esta identidade presente sozinho — sua chave nunca sai deste navegador.",
-  "remote.tpmOfferApp": "Ou use o chip de segurança deste PC: se o Windows Hello não atestar aqui, o app NADO prova o TPM diretamente e deixa a prova para esta carteira confirmar."
+  "remote.tpmOfferApp": "Ou use o chip de segurança deste PC: se o Windows Hello não atestar aqui, o app NADO prova o TPM diretamente e deixa a prova para esta carteira confirmar.",
+  "fix.androidH": "Entre com o app NADO",
+  "fix.androidP": "O chip seguro do seu telefone garante você pelo app NADO, que depois mantém esta identidade presente sozinho. 1. Baixe e instale. 2. Abra e toque em Entrar. 3. Confirme aqui. A chave da sua carteira nunca sai deste navegador.",
+  "fix.android": "Baixar para Android",
+  "fix.androidCopy": "Baixar copia o seu endereço — o app o pega sozinho.",
+  "fix.androidCheckH": "Primeiro, verifique este telefone",
+  "fix.androidCheckP": "Toque em Iniciar: o telefone confirma com o bloqueio de tela e a rede verifica se o chip seguro dele pode garantir você. Nada vai para a cadeia e nada é instalado. Se ele se qualificar, o download do app NADO aparece aqui."
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1532,7 +1556,13 @@
   "addr.saveRecipient": "Enregistrer le destinataire dans le carnet",
   "settle.title": "Règlement (L2)",
   "fix.pApp": "Windows Hello ne peut pas se porter garant de ce PC, mais sa puce TPM le peut. L’appli NADO prouve la puce, puis garde cette identité présente toute seule — votre clé ne quitte jamais ce navigateur.",
-  "remote.tpmOfferApp": "Ou utilisez la puce de sécurité de ce PC : si Windows Hello n’atteste pas ici, l’appli NADO prouve directement le TPM et laisse la preuve à confirmer par ce portefeuille."
+  "remote.tpmOfferApp": "Ou utilisez la puce de sécurité de ce PC : si Windows Hello n’atteste pas ici, l’appli NADO prouve directement le TPM et laisse la preuve à confirmer par ce portefeuille.",
+  "fix.androidH": "Rejoignez avec l'app NADO",
+  "fix.androidP": "La puce sécurisée de votre téléphone se porte garante de vous via l'app NADO, qui garde ensuite cette identité présente toute seule. 1. Téléchargez-la et installez-la. 2. Ouvrez-la et touchez Rejoindre. 3. Confirmez ici. La clé de votre portefeuille ne quitte jamais ce navigateur.",
+  "fix.android": "Télécharger pour Android",
+  "fix.androidCopy": "Le téléchargement copie votre adresse — l'app la récupère toute seule.",
+  "fix.androidCheckH": "D'abord, vérifiez ce téléphone",
+  "fix.androidCheckP": "Touchez Démarrer : le téléphone confirme avec son verrouillage d'écran et le réseau vérifie que sa puce sécurisée peut se porter garante de vous. Rien ne va sur la chaîne et rien n'est installé. S'il est éligible, le téléchargement de l'app NADO apparaît ici."
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1839,7 +1869,13 @@
   "addr.saveRecipient": "Empfänger im Adressbuch speichern",
   "settle.title": "Abrechnung (L2)",
   "fix.pApp": "Windows Hello kann für diesen PC nicht bürgen, sein TPM-Chip schon. Die NADO-App weist den Chip nach und hält diese Identität dann selbst präsent — dein Schlüssel verlässt diesen Browser nie.",
-  "remote.tpmOfferApp": "Oder nutze den Sicherheitschip dieses PCs: Wenn Windows Hello hier nicht bestätigt, weist die NADO-App das TPM direkt nach und hinterlegt den Nachweis zur Bestätigung in diesem Wallet."
+  "remote.tpmOfferApp": "Oder nutze den Sicherheitschip dieses PCs: Wenn Windows Hello hier nicht bestätigt, weist die NADO-App das TPM direkt nach und hinterlegt den Nachweis zur Bestätigung in diesem Wallet.",
+  "fix.androidH": "Mit der NADO-App beitreten",
+  "fix.androidP": "Der Sicherheitschip Ihres Telefons bürgt über die NADO-App für Sie, die diese Identität danach von selbst präsent hält. 1. Herunterladen und installieren. 2. Öffnen und auf Beitreten tippen. 3. Hier bestätigen. Ihr Wallet-Schlüssel verlässt diesen Browser nie.",
+  "fix.android": "Für Android herunterladen",
+  "fix.androidCopy": "Beim Herunterladen wird Ihre Adresse kopiert — die App übernimmt sie von selbst.",
+  "fix.androidCheckH": "Zuerst dieses Telefon prüfen",
+  "fix.androidCheckP": "Tippen Sie auf Start: Das Telefon bestätigt mit seiner Displaysperre, und das Netzwerk prüft, ob sein Sicherheitschip für Sie bürgen kann. Nichts geht auf die Chain und nichts wird installiert. Wenn es geeignet ist, erscheint hier der Download der NADO-App."
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2146,7 +2182,13 @@
   "addr.saveRecipient": "Salva il destinatario in rubrica",
   "settle.title": "Regolamento (L2)",
   "fix.pApp": "Windows Hello non può garantire per questo PC, ma il suo chip TPM sì. L’app NADO dimostra il chip e poi mantiene questa identità presente da sola: la tua chiave non lascia mai questo browser.",
-  "remote.tpmOfferApp": "Oppure usa il chip di sicurezza di questo PC: se Windows Hello qui non attesta, l’app NADO dimostra direttamente il TPM e lascia la prova da confermare a questo portafoglio."
+  "remote.tpmOfferApp": "Oppure usa il chip di sicurezza di questo PC: se Windows Hello qui non attesta, l’app NADO dimostra direttamente il TPM e lascia la prova da confermare a questo portafoglio.",
+  "fix.androidH": "Unisciti con l'app NADO",
+  "fix.androidP": "Il chip sicuro del tuo telefono garantisce per te tramite l'app NADO, che poi mantiene presente questa identità da sola. 1. Scaricala e installala. 2. Aprila e tocca Unisciti. 3. Conferma qui. La chiave del tuo wallet non lascia mai questo browser.",
+  "fix.android": "Scarica per Android",
+  "fix.androidCopy": "Scaricando si copia il tuo indirizzo — l'app lo prende da sola.",
+  "fix.androidCheckH": "Prima, verifica questo telefono",
+  "fix.androidCheckP": "Premi Avvia: il telefono conferma con il blocco schermo e la rete verifica che il suo chip sicuro possa garantire per te. Niente va sulla catena e niente viene installato. Se è idoneo, qui compare il download dell'app NADO."
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2453,7 +2495,13 @@
   "addr.saveRecipient": "Сохранить получателя в адресную книгу",
   "settle.title": "Расчёт (L2)",
   "fix.pApp": "Windows Hello не может поручиться за этот ПК, а его чип TPM — может. Приложение NADO подтвердит чип и дальше само будет поддерживать эту личность — ваш ключ никогда не покидает этот браузер.",
-  "remote.tpmOfferApp": "Или используйте чип безопасности этого ПК: если Windows Hello здесь не подтверждает, приложение NADO подтвердит TPM напрямую и оставит доказательство для подтверждения в этом кошельке."
+  "remote.tpmOfferApp": "Или используйте чип безопасности этого ПК: если Windows Hello здесь не подтверждает, приложение NADO подтвердит TPM напрямую и оставит доказательство для подтверждения в этом кошельке.",
+  "fix.androidH": "Присоединяйтесь через приложение NADO",
+  "fix.androidP": "Защищённый чип вашего телефона ручается за вас через приложение NADO, которое затем само поддерживает присутствие этой личности. 1. Скачайте и установите его. 2. Откройте и нажмите «Присоединиться». 3. Подтвердите здесь. Ключ кошелька никогда не покидает этот браузер.",
+  "fix.android": "Скачать для Android",
+  "fix.androidCopy": "При скачивании ваш адрес копируется — приложение подхватит его само.",
+  "fix.androidCheckH": "Сначала проверьте этот телефон",
+  "fix.androidCheckP": "Нажмите «Старт»: телефон подтвердит блокировкой экрана, а сеть проверит, может ли его защищённый чип поручиться за вас. Ничего не попадает в цепочку и ничего не устанавливается. Если телефон подходит, здесь появится загрузка приложения NADO."
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2760,7 +2808,13 @@
   "addr.saveRecipient": "将收款人存入地址簿",
   "settle.title": "结算（L2）",
   "fix.pApp": "Windows Hello 无法为这台电脑担保，但它的 TPM 芯片可以。NADO 应用会证明芯片，然后自动让此身份保持在线——你的密钥永远不会离开此浏览器。",
-  "remote.tpmOfferApp": "或使用这台电脑的安全芯片：如果 Windows Hello 在此无法认证，NADO 应用会直接证明 TPM，并把证明留给此钱包确认。"
+  "remote.tpmOfferApp": "或使用这台电脑的安全芯片：如果 Windows Hello 在此无法认证，NADO 应用会直接证明 TPM，并把证明留给此钱包确认。",
+  "fix.androidH": "使用 NADO 应用加入",
+  "fix.androidP": "你手机的安全芯片通过 NADO 应用为你担保，之后应用会自动保持此身份在线。1. 下载并安装。2. 打开后点按“加入”。3. 在这里确认。你的钱包密钥始终不会离开此浏览器。",
+  "fix.android": "下载 Android 版",
+  "fix.androidCopy": "下载时会复制你的地址——应用会自动读取。",
+  "fix.androidCheckH": "先检查这部手机",
+  "fix.androidCheckP": "点按“开始”：手机用屏幕锁确认，网络检查它的安全芯片能否为你担保。不会写入链上，也不会安装任何东西。如果符合条件，NADO 应用的下载会出现在这里。"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3067,7 +3121,13 @@
   "addr.saveRecipient": "受取人をアドレス帳に保存",
   "settle.title": "決済（L2）",
   "fix.pApp": "Windows Hello はこの PC を保証できませんが、TPM チップなら可能です。NADO アプリがチップを証明し、その後は自動でこの ID を在席状態に保ちます — 鍵はこのブラウザから出ません。",
-  "remote.tpmOfferApp": "またはこの PC のセキュリティチップを使えます：ここで Windows Hello が証明できない場合、NADO アプリが TPM を直接証明し、このウォレットで確認できるよう証明を残します。"
+  "remote.tpmOfferApp": "またはこの PC のセキュリティチップを使えます：ここで Windows Hello が証明できない場合、NADO アプリが TPM を直接証明し、このウォレットで確認できるよう証明を残します。",
+  "fix.androidH": "NADO アプリで参加",
+  "fix.androidP": "スマートフォンのセキュリティチップが NADO アプリを通じてあなたを保証し、その後アプリがこの ID の在席を自動で保ちます。1. ダウンロードしてインストール。2. 開いて「参加」をタップ。3. ここで確認。ウォレットの鍵はこのブラウザから出ません。",
+  "fix.android": "Android 版をダウンロード",
+  "fix.androidCopy": "ダウンロードするとアドレスがコピーされ、アプリが自動で読み取ります。",
+  "fix.androidCheckH": "まずこのスマートフォンを確認",
+  "fix.androidCheckP": "「開始」を押してください：スマートフォンが画面ロックで確認し、ネットワークがそのセキュアチップであなたを保証できるかを確認します。チェーンには何も載らず、何もインストールされません。条件を満たせば、ここに NADO アプリのダウンロードが表示されます。"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3374,7 +3434,13 @@
   "addr.saveRecipient": "받는 사람을 주소록에 저장",
   "settle.title": "정산 (L2)",
   "fix.pApp": "Windows Hello는 이 PC를 보증할 수 없지만 TPM 칩은 할 수 있어요. NADO 앱이 칩을 증명하고, 그 뒤로 이 신원을 알아서 유지해요 — 키는 이 브라우저를 떠나지 않아요.",
-  "remote.tpmOfferApp": "또는 이 PC의 보안 칩을 쓰세요: 여기서 Windows Hello가 증명하지 못하면 NADO 앱이 TPM을 직접 증명하고 이 지갑에서 확인하도록 증명을 남겨요."
+  "remote.tpmOfferApp": "또는 이 PC의 보안 칩을 쓰세요: 여기서 Windows Hello가 증명하지 못하면 NADO 앱이 TPM을 직접 증명하고 이 지갑에서 확인하도록 증명을 남겨요.",
+  "fix.androidH": "NADO 앱으로 참여하기",
+  "fix.androidP": "휴대폰의 보안 칩이 NADO 앱을 통해 당신을 보증하고, 이후 앱이 이 신원의 참여 상태를 스스로 유지합니다. 1. 내려받아 설치하세요. 2. 열고 참여를 누르세요. 3. 여기서 확인하세요. 지갑 키는 이 브라우저를 절대 떠나지 않습니다.",
+  "fix.android": "Android용 내려받기",
+  "fix.androidCopy": "내려받으면 주소가 복사되고, 앱이 알아서 가져옵니다.",
+  "fix.androidCheckH": "먼저 이 휴대폰을 확인하세요",
+  "fix.androidCheckP": "시작을 누르세요: 휴대폰이 화면 잠금으로 확인하고, 네트워크가 보안 칩이 당신을 보증할 수 있는지 확인합니다. 체인에는 아무것도 올라가지 않고 아무것도 설치되지 않습니다. 조건을 충족하면 여기에 NADO 앱 다운로드가 나타납니다."
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3681,7 +3747,13 @@
   "addr.saveRecipient": "احفظ المستلم في دفتر العناوين",
   "settle.title": "التسوية (L2)",
   "fix.pApp": "لا يستطيع Windows Hello أن يضمن هذا الحاسوب، لكن شريحة TPM فيه تستطيع. يثبت تطبيق NADO الشريحة ثم يُبقي هذه الهوية حاضرة بنفسه — لا يغادر مفتاحك هذا المتصفح أبدًا.",
-  "remote.tpmOfferApp": "أو استخدم شريحة الأمان في هذا الحاسوب: إن لم يشهد Windows Hello هنا، يثبت تطبيق NADO وحدة TPM مباشرة ويترك الإثبات لتؤكده هذه المحفظة."
+  "remote.tpmOfferApp": "أو استخدم شريحة الأمان في هذا الحاسوب: إن لم يشهد Windows Hello هنا، يثبت تطبيق NADO وحدة TPM مباشرة ويترك الإثبات لتؤكده هذه المحفظة.",
+  "fix.androidH": "انضم عبر تطبيق NADO",
+  "fix.androidP": "تضمنك الشريحة الآمنة في هاتفك عبر تطبيق NADO، الذي يُبقي هذه الهوية حاضرة من تلقاء نفسه بعد ذلك. 1. نزّله وثبّته. 2. افتحه واضغط انضمام. 3. أكّد هنا. مفتاح محفظتك لا يغادر هذا المتصفح أبدًا.",
+  "fix.android": "التنزيل لنظام Android",
+  "fix.androidCopy": "يؤدي التنزيل إلى نسخ عنوانك — ويلتقطه التطبيق من تلقاء نفسه.",
+  "fix.androidCheckH": "أولًا، افحص هذا الهاتف",
+  "fix.androidCheckP": "اضغط ابدأ: يؤكد هاتفك بقفل الشاشة، وتتحقق الشبكة من أن شريحته الآمنة تستطيع أن تضمنك. لا يُكتب شيء على السلسلة ولا يُثبَّت شيء. إذا كان مؤهلًا، يظهر تنزيل تطبيق NADO هنا."
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -3988,7 +4060,13 @@
   "addr.saveRecipient": "प्राप्तकर्ता को पता पुस्तिका में सहेजें",
   "settle.title": "सेटलमेंट (L2)",
   "fix.pApp": "Windows Hello इस पीसी की पुष्टि नहीं कर सकता, लेकिन इसकी TPM चिप कर सकती है। NADO ऐप चिप प्रमाणित करता है, फिर इस पहचान को अपने आप मौजूद रखता है — आपकी कुंजी कभी इस ब्राउज़र से बाहर नहीं जाती।",
-  "remote.tpmOfferApp": "या इस पीसी की सुरक्षा चिप इस्तेमाल करें: अगर यहाँ Windows Hello प्रमाणित नहीं करता, तो NADO ऐप सीधे TPM प्रमाणित करता है और इस वॉलेट की पुष्टि के लिए प्रमाण छोड़ देता है।"
+  "remote.tpmOfferApp": "या इस पीसी की सुरक्षा चिप इस्तेमाल करें: अगर यहाँ Windows Hello प्रमाणित नहीं करता, तो NADO ऐप सीधे TPM प्रमाणित करता है और इस वॉलेट की पुष्टि के लिए प्रमाण छोड़ देता है।",
+  "fix.androidH": "NADO ऐप से जुड़ें",
+  "fix.androidP": "आपके फ़ोन की सुरक्षित चिप NADO ऐप के ज़रिए आपकी गारंटी देती है, फिर ऐप इस पहचान को अपने आप उपस्थित रखता है। 1. इसे डाउनलोड करके इंस्टॉल करें। 2. खोलें और जुड़ें पर टैप करें। 3. यहाँ पुष्टि करें। आपकी वॉलेट कुंजी कभी इस ब्राउज़र से बाहर नहीं जाती।",
+  "fix.android": "Android के लिए डाउनलोड करें",
+  "fix.androidCopy": "डाउनलोड करने से आपका पता कॉपी हो जाता है — ऐप उसे अपने आप ले लेता है।",
+  "fix.androidCheckH": "पहले, इस फ़ोन की जाँच करें",
+  "fix.androidCheckP": "स्टार्ट दबाएँ: आपका फ़ोन स्क्रीन लॉक से पुष्टि करता है, और नेटवर्क जाँचता है कि उसकी सुरक्षित चिप आपकी गारंटी दे सकती है। चेन पर कुछ नहीं जाता और कुछ इंस्टॉल नहीं होता। अगर यह योग्य है, तो NADO ऐप का डाउनलोड यहाँ दिखेगा।"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4295,7 +4373,13 @@
   "addr.saveRecipient": "Alıcıyı adres defterine kaydet",
   "settle.title": "Uzlaşma (L2)",
   "fix.pApp": "Windows Hello bu bilgisayara kefil olamaz ama TPM çipi olabilir. NADO uygulaması çipi kanıtlar, sonra bu kimliği kendiliğinden mevcut tutar — anahtarın bu tarayıcıdan asla çıkmaz.",
-  "remote.tpmOfferApp": "Ya da bu bilgisayarın güvenlik çipini kullan: Windows Hello burada doğrulamazsa NADO uygulaması TPM'yi doğrudan kanıtlar ve kanıtı bu cüzdanın onayına bırakır."
+  "remote.tpmOfferApp": "Ya da bu bilgisayarın güvenlik çipini kullan: Windows Hello burada doğrulamazsa NADO uygulaması TPM'yi doğrudan kanıtlar ve kanıtı bu cüzdanın onayına bırakır.",
+  "fix.androidH": "NADO uygulamasıyla katılın",
+  "fix.androidP": "Telefonunuzun güvenli çipi NADO uygulaması üzerinden size kefil olur; uygulama ardından bu kimliği kendiliğinden etkin tutar. 1. İndirip kurun. 2. Açın ve Katıl'a dokunun. 3. Burada onaylayın. Cüzdan anahtarınız bu tarayıcıdan hiç çıkmaz.",
+  "fix.android": "Android için indir",
+  "fix.androidCopy": "İndirmek adresinizi kopyalar — uygulama onu kendiliğinden alır.",
+  "fix.androidCheckH": "Önce bu telefonu kontrol edin",
+  "fix.androidCheckP": "Başlat'a basın: telefonunuz ekran kilidiyle onaylar ve ağ, güvenli çipinin size kefil olup olamayacağını kontrol eder. Zincire hiçbir şey yazılmaz ve hiçbir şey yüklenmez. Uygunsa NADO uygulamasının indirmesi burada görünür."
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4602,7 +4686,13 @@
   "addr.saveRecipient": "Simpan penerima ke buku alamat",
   "settle.title": "Penyelesaian (L2)",
   "fix.pApp": "Windows Hello tidak bisa menjamin PC ini, tetapi chip TPM-nya bisa. Aplikasi NADO membuktikan chip itu, lalu menjaga identitas ini tetap hadir dengan sendirinya — kuncimu tak pernah meninggalkan peramban ini.",
-  "remote.tpmOfferApp": "Atau gunakan chip keamanan PC ini: jika Windows Hello tidak bisa mengesahkan di sini, aplikasi NADO membuktikan TPM secara langsung dan meninggalkan buktinya untuk dikonfirmasi dompet ini."
+  "remote.tpmOfferApp": "Atau gunakan chip keamanan PC ini: jika Windows Hello tidak bisa mengesahkan di sini, aplikasi NADO membuktikan TPM secara langsung dan meninggalkan buktinya untuk dikonfirmasi dompet ini.",
+  "fix.androidH": "Gabung dengan aplikasi NADO",
+  "fix.androidP": "Chip aman ponsel Anda menjamin Anda lewat aplikasi NADO, yang lalu menjaga identitas ini tetap hadir dengan sendirinya. 1. Unduh dan pasang. 2. Buka dan ketuk Gabung. 3. Konfirmasi di sini. Kunci dompet Anda tidak pernah keluar dari peramban ini.",
+  "fix.android": "Unduh untuk Android",
+  "fix.androidCopy": "Mengunduh menyalin alamat Anda — aplikasi mengambilnya dengan sendirinya.",
+  "fix.androidCheckH": "Pertama, periksa ponsel ini",
+  "fix.androidCheckP": "Tekan Mulai: ponsel Anda mengonfirmasi dengan kunci layarnya, dan jaringan memeriksa apakah chip amannya dapat menjamin Anda. Tidak ada yang masuk ke rantai dan tidak ada yang dipasang. Jika memenuhi syarat, unduhan aplikasi NADO muncul di sini."
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -4909,7 +4999,13 @@
   "addr.saveRecipient": "Lưu người nhận vào sổ địa chỉ",
   "settle.title": "Thanh toán (L2)",
   "fix.pApp": "Windows Hello không thể bảo đảm cho máy này, nhưng chip TPM thì có thể. Ứng dụng NADO chứng minh chip, rồi tự giữ danh tính này — khóa của bạn không bao giờ rời trình duyệt này.",
-  "remote.tpmOfferApp": "Hoặc dùng chip bảo mật của máy này: nếu Windows Hello không chứng thực được ở đây, ứng dụng NADO chứng minh TPM trực tiếp và để lại bằng chứng cho ví này xác nhận."
+  "remote.tpmOfferApp": "Hoặc dùng chip bảo mật của máy này: nếu Windows Hello không chứng thực được ở đây, ứng dụng NADO chứng minh TPM trực tiếp và để lại bằng chứng cho ví này xác nhận.",
+  "fix.androidH": "Tham gia bằng ứng dụng NADO",
+  "fix.androidP": "Chip bảo mật của điện thoại bảo chứng cho bạn qua ứng dụng NADO, rồi ứng dụng tự giữ danh tính này luôn hiện diện. 1. Tải xuống và cài đặt. 2. Mở ra và chạm Tham gia. 3. Xác nhận tại đây. Khóa ví của bạn không bao giờ rời khỏi trình duyệt này.",
+  "fix.android": "Tải xuống cho Android",
+  "fix.androidCopy": "Khi tải xuống, địa chỉ của bạn được sao chép — ứng dụng tự nhận nó.",
+  "fix.androidCheckH": "Trước tiên, kiểm tra điện thoại này",
+  "fix.androidCheckP": "Nhấn Bắt đầu: điện thoại xác nhận bằng khóa màn hình, và mạng kiểm tra xem chip bảo mật của nó có thể bảo chứng cho bạn không. Không có gì được ghi lên chuỗi và không có gì được cài đặt. Nếu đủ điều kiện, nút tải ứng dụng NADO sẽ xuất hiện ở đây."
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5216,6 +5312,12 @@
   "addr.saveRecipient": "Zapisz odbiorcę w książce adresowej",
   "settle.title": "Rozliczenie (L2)",
   "fix.pApp": "Windows Hello nie może poręczyć za ten komputer, ale jego chip TPM tak. Aplikacja NADO potwierdzi chip, a potem sama utrzyma tę tożsamość obecną — twój klucz nigdy nie opuszcza tej przeglądarki.",
-  "remote.tpmOfferApp": "Albo użyj chipu bezpieczeństwa tego komputera: jeśli Windows Hello tu nie poświadczy, aplikacja NADO potwierdzi TPM bezpośrednio i zostawi dowód do potwierdzenia w tym portfelu."
+  "remote.tpmOfferApp": "Albo użyj chipu bezpieczeństwa tego komputera: jeśli Windows Hello tu nie poświadczy, aplikacja NADO potwierdzi TPM bezpośrednio i zostawi dowód do potwierdzenia w tym portfelu.",
+  "fix.androidH": "Dołącz przez aplikację NADO",
+  "fix.androidP": "Bezpieczny chip Twojego telefonu poręcza za Ciebie przez aplikację NADO, która potem sama utrzymuje tę tożsamość obecną. 1. Pobierz ją i zainstaluj. 2. Otwórz ją i stuknij Dołącz. 3. Potwierdź tutaj. Klucz portfela nigdy nie opuszcza tej przeglądarki.",
+  "fix.android": "Pobierz dla Androida",
+  "fix.androidCopy": "Pobranie kopiuje Twój adres — aplikacja sama go odczyta.",
+  "fix.androidCheckH": "Najpierw sprawdź ten telefon",
+  "fix.androidCheckP": "Naciśnij Start: telefon potwierdzi blokadą ekranu, a sieć sprawdzi, czy jego bezpieczny chip może za Ciebie poręczyć. Nic nie trafia do łańcucha i nic nie jest instalowane. Jeśli telefon się kwalifikuje, tutaj pojawi się pobieranie aplikacji NADO."
  }
 }

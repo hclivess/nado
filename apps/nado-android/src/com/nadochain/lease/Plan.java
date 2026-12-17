@@ -66,6 +66,11 @@ public final class Plan {
         return s < 0 ? 0 : Math.max(0, (MIN_GAP - s) * EPOCH_SLOTS * blockTime(ms));
     }
     /** Already renewed in this epoch: the node takes one register per epoch, so a second would be refused. */
+    /** The app's Allow carries a statement that renews: never registered, or due (or lapsed) and not renewed this epoch. */
+    public static boolean offerRenews(int choice, JSONObject acc, JSONObject ms) {
+        long s = since(acc, ms);
+        return acc != null && acc.optLong("reg_epoch", -1) < 0 || s > 0 && due(choice, acc, ms);
+    }
     public static boolean renewedThisEpoch(JSONObject acc, JSONObject ms) { return since(acc, ms) == 0; }
     /** Milliseconds before try number `fails` + 1, after `fails` failures in a row (fails >= 1). */
     public static long backoffMs(int fails) {

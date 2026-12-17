@@ -953,6 +953,31 @@ function helloClosed() {
   if (Number.isFinite(r) && state.latest >= r) return true;
   return !(state.devbind && state.devbind.cls === "tpm");
 }
+// A PHONE SIGNS UP WITH THE NADO APP (protocol.py ANDROID_APP_SIGNUP_HEIGHT): from the height the passkey service only renews
+// the key an identity already holds, so an Android wallet with no phone binding is sent to the app — the download is the
+// first thing it sees (operator 2026-12-17: "you MUST make the app download more visible") — instead of a prompt the chain
+// refuses. A phone-bound identity keeps its prompt: the chain says whether that passkey is still the bound key. A relay
+// without the constant reads as open, as before.
+function androidAppSignup() {
+  if (!/Android/i.test(navigator.userAgent || "")) return false;
+  const h = Number(P.ANDROID_APP_SIGNUP_HEIGHT);
+  if (!Number.isFinite(h) || state.latest == null || state.latest < h) return false;
+  if (state.hwDevice && (state.attestVia === "ledger" || state.attestVia === "trezor")) return false;   // a hardware wallet vouches itself
+  const db = state.devbind;
+  return !(db && (db.cls === "android-key" || (db.mode === "perm" && db.live)));   // bound for life: renews with no prompt
+}
+// THE PHONE IS CHECKED BEFORE THE APP IS OFFERED (operator 2026-12-17: "people who are not eligible for mining will
+// download the app for no reason"). The passkey statement Start makes is graded by the relay's pre-flight
+// (attestDevice -> /device_attest_probe), and what it grades is the PHONE's, the same for every app on it: a factory
+// batch certificate, an expired one, an unlocked bootloader, no hardware chain. true = this phone qualifies (offer the
+// app), false = it cannot join (say why, offer nothing), null = not checked yet (offer the one-tap check, not the app).
+// INVARIANT: the download is never the first thing an unchecked or refused phone is shown.
+function phoneQualifies() {
+  let st = null; try { st = readDeviceStatus(); } catch (e) {}
+  if (!st) return null;
+  if (st.ok) return st.fmt === "android-key" || st.fmt === "attested";   // "attested": a relay without the pre-flight
+  return ["none", "unbindable", "expired", "batch", "unlocked"].includes(st.reason) ? false : null;   // a cancelled prompt is no verdict
+}
 function bindDeviceName(cls) {
   return cls === "ledger" ? "Ledger" : cls === "trezor" ? "Trezor" : cls === "tpm" ? "Windows PC" : cls === "ek" ? "TPM chip" : cls === "android-key" ? "phone" : (cls || "device");
 }
@@ -1052,6 +1077,12 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
     let st = null; try { st = readDeviceStatus(); } catch (e) {}
     const hint = (st && !st.ok) ? deviceHint(st) : "";
     throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
+  }
+  // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the statement above only CHECKED this phone (phoneQualifies) —
+  // the chain refuses a passkey sign-up from the gate, so it is never submitted; the phone passed, and the app is offered
+  if (androidAppSignup()) {
+    renderMineFix({ ok: false });
+    throw new Error(i18("device.appSignup", "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself."));
   }
   return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), device);
 }
@@ -1173,6 +1204,34 @@ function renderMineFix(st) {
   const w = state.wallet;
   if (!w || !w.address || (st && st.ok)) { show("mineFix", false); el.innerHTML = ""; return false; }
   const ua = navigator.userAgent || "";
+  // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the download leads, full width, before any prompt — the one
+  // control that gets an Android newcomer in (operator 2026-12-17: "you MUST make the app download more visible")
+  if (androidAppSignup() && phoneQualifies() === false) { show("mineFix", false); el.innerHTML = ""; return false; }   // the guide says why
+  if (androidAppSignup() && phoneQualifies() !== true) {
+    el.innerHTML =
+      '<div class="card" style="text-align:left">'
+      + '<b>' + escapeHtml(i18("fix.androidCheckH", "First, check this phone")) + '</b>'
+      + '<div class="small faint" style="margin-top:4px">'
+      + escapeHtml(i18("fix.androidCheckP", "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here."))
+      + '</div></div>';
+    show("mineFix", true);
+    return true;
+  }
+  if (androidAppSignup()) {
+    el.innerHTML =
+      '<div class="card" style="text-align:left">'
+      + '<b>' + escapeHtml(i18("fix.androidH", "Join with the NADO app")) + '</b>'
+      + '<div class="small faint" style="margin:4px 0 10px">'
+      + escapeHtml(i18("fix.androidP", "Your phone's secure chip vouches for you through the NADO app, which then keeps this identity present by itself. 1. Download and install it. 2. Open it and tap Join. 3. Confirm here. Your wallet key never leaves this browser."))
+      + '</div>'
+      + '<a class="btn primary" data-tray="android" style="display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none" href="' + escapeHtml(appHref("nado-lease.apk")) + '" rel="noopener">'
+      + icon("android", 16) + " " + escapeHtml(i18("fix.android", "Download for Android")) + '</a>'
+      + '<div class="small faint" style="margin-top:8px">' + escapeHtml(i18("fix.androidCopy", "Downloading copies your address — the app picks it up by itself.")) + ' · <a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">'
+      + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>'
+      + '</div>';
+    show("mineFix", true);
+    return true;
+  }
   const isWin = /Windows/i.test(ua);
   const isLinux = /Linux/i.test(ua) && !/Android/i.test(ua);
   // A phone or a Mac cannot run the helper at all — offering it there would be the same mistake in a
@@ -1401,6 +1460,14 @@ function renderDeviceStatus() {
   renderDeviceCartouche();
   let st = null; try { st = readDeviceStatus(); } catch (e) {}
   show("mineDeviceGuide", false);                    // shown again below only for a failed verdict
+  // A PHONE SIGNS UP WITH THE NADO APP: a newcomer sees the app first, before any verdict or prompt (androidAppSignup)
+  if (androidAppSignup() && phoneQualifies() !== false && !(state.lastMs && state.lastMs.registered_present === true)) {
+    el.textContent = phoneQualifies() ? i18("device.appSignupLine", "This phone joins through the NADO app — three taps, below.")
+      : i18("device.appCheckLine", "Press Start to check this phone — if it qualifies, it joins through the NADO app.");
+    el.className = "small mt";
+    renderMineFix({ ok: false });
+    return;
+  }
   if (!st) {
     // NO LOCAL MEMORY IS NOT "NOT ATTESTED". This wallet may have been attested from another browser,
     // another machine, or by the enrolment helper — and it is exactly what an existing user sees the
@@ -3744,6 +3811,10 @@ function renderRenewOffer() {
     if (!o.checking) {
       o.checking = true;
       getAccount(o.addr).then((acc) => {
+        // A NEWCOMER JOINS HERE (2026-12-17, "users can still join"): no phone binding yet means this Allow is their
+        // sign-up, and the card says so — and with no balance for the key change it lands the join alone (renewOfferAllow)
+        o.fresh = !(acc && acc.devkey);
+        o.funds = Number((acc && acc.balance) || 0);
         const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
         if (cfgs.some((c) => renewKeyIn(authRenewers(c), o.key))) {
           // a PHONE's offer may still carry a bind the identity needs: keep the card for that, with nothing to allow
@@ -3758,10 +3829,15 @@ function renderRenewOffer() {
   show("renewOffer", !!(o && state.wallet));
   if (!o || !state.wallet) return;
   if (o.busy || o.done) return;                      // the dashboard refresh re-renders: never over Allow's own progress
+  if (o.phone && o.fresh) {
+    $("renewOfferTitle").textContent = i18("renew.joinTitle", "Join with this phone?");
+    $("renewOfferBody").textContent = i18("renew.joinBody", "Your phone's secure chip vouches that a real phone stands behind this identity, and the NADO app keeps it present from then on. Allow signs that here, with your wallet's key — the app never holds it.");
+  } else {
   $("renewOfferTitle").textContent = o.phone ? i18("renew.phoneTitle", "Let this phone renew for you?") : i18("renew.title", "Let this computer renew for you?");
   $("renewOfferBody").textContent = o.phone
     ? i18("renew.phoneBody", "The NADO app keeps your identity present by itself, before every lease ends — nothing to tap. Allow binds your identity to the app's own secure key and gives the app a key that can renew this identity and nothing else: it cannot spend, change your keys or move your identity.")
     : i18("renew.body", "It keeps your identity present by itself, before every lease ends — nothing to tap, wallet open or not. It gets a key of its own that can renew this identity's device and nothing else: it cannot spend, change your keys or move your identity.");
+  }
   let note = "", ok = true;
   if (o.addr !== state.wallet.address) { ok = false; note = i18("renew.otherAcct", "This offer is for {a} — switch to that account to allow it.", { a: _abShort(o.addr) }); }
   else if (!renewOfferValid(o)) { ok = false; note = i18("renew.badProof", "This offer's proof does not check out — open the link from the app again."); }
@@ -3815,7 +3891,9 @@ async function renewPhoneBind(ph) {
   const res = await submitTransaction(tx);
   const m = res.data && (res.data.message || "");
   if (!(res.data && res.data.result)) { log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
-  log("ok", i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
+  log("ok", state.renewOffer && state.renewOffer.fresh
+    ? i18("renew.phoneJoined", "Your identity joins with this phone's secure key at block {b}.", { b: ph.mb.toLocaleString() })
+    : i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
   return true;
 }
 // THE CARD SAYS WHAT ALLOW IS DOING (operator 2026-12-14: "there is no feedback when i click allow i just wait ... as a
@@ -3837,6 +3915,11 @@ function renewOfferIdle(note) {
   $("renewOfferNote").textContent = note || "";
   $("renewOfferNote").className = note ? "small value warn" : "small faint";
 }
+// the most a renewer key change can cost: the owner's key and the renewer's, each at the costliest offered scheme's fee multiple
+function renewerChangeFeeCap() {
+  const units = Math.max(1, ...Object.values(P.SIG_SCHEME_SIZES || {}).map((v) => Number(v[2]) || 1));
+  return AUTH_FEE_PER_ENTRY * 2 * units;
+}
 async function renewOfferAllow() {
   const o = state.renewOffer;
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o) || o.busy) return;
@@ -3848,6 +3931,22 @@ async function renewOfferAllow() {
       renewOfferBusy(i18("renew.stepBind", "Binding your identity to the phone's secure key…"));
       if (!(await renewPhoneBind(o.phone))) { o.busy = false; renewOfferIdle(i18("renew.bindFailed", "The phone's link could not be used — open Allow again from the NADO app.")); return; }
       o.bound = true;
+    }
+    // NO BALANCE YET (a newcomer before the first dividend): the register (fee-free) has carried the phone's statement —
+    // a join, or a renewal when the app's link came due (Auto.offer) — while the renewer's key change pays a fee they
+    // cannot pay yet, so it waits and the app's Allow sets it once a dividend arrives. Never shown as a failure: it is
+    // not one. (With a balance the paid step runs, and its own refusal still shows if it fails.)
+    if (o.phone && o.bound && !o.allowed && o.funds < renewerChangeFeeCap()) {
+      o.busy = false;
+      show("renewOfferProgress", false); show("renewOfferBtns", false); show("renewOfferDoneRow", true);
+      const b = { b: o.phone.mb.toLocaleString() };
+      $("renewOfferTitle").textContent = o.fresh ? i18("renew.joinedTitle", "You're in ✓") : i18("renew.renewedTitle", "Renewed ✓");
+      $("renewOfferBody").textContent = o.fresh
+        ? i18("renew.joinedBody", "Your identity joins at block {b} and starts collecting. Until your first dividend arrives, tap Allow in the NADO app when it asks — after that it renews by itself.", b)
+        : i18("renew.renewedBody", "Your identity renews at block {b} and keeps collecting. Until your first dividend arrives, tap Allow in the NADO app when it asks — after that it renews by itself.", b);
+      $("renewOfferNote").textContent = "";
+      o.done = true;
+      return;
     }
     if (o.allowed || await renewersSet(o.key, o.pop, renewOfferBusy)) {
       o.busy = false;
