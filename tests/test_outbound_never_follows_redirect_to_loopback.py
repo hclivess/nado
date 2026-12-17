@@ -151,10 +151,11 @@ def t4_fetch_der_refuses_redirect_to_loopback():
     """nado._fetch_der, exec'd from source (importing nado would start a node): let 127.0.0.2 count as public so the
     first hop is made, and prove the redirect to 127.0.0.1 is still refused."""
     src = open(os.path.join(ROOT, "nado.py")).read()
-    seg = src[src.index("def _fetch_der(url: str):"):src.index("def _complete_ek_chain(chain):")]
+    seg = src[src.index("def _fetch_der(url: str"):src.index("def _complete_ek_chain(chain):")]
     check("_fetch_der has no bare urlopen (every hop goes through public_only_opener)",
           "urlopen(" not in seg and "public_only_opener().open(" in seg)
-    ns = {"_AIA_TIMEOUT": 5, "_AIA_MAX_BYTES": 64_000, "_tbs_name": lambda b, i: True}
+    import time
+    ns = {"_AIA_TIMEOUT": 5, "_AIA_MAX_BYTES": 64_000, "_AIA_FETCH_SECS": 10, "time": time, "_tbs_name": lambda b, i: True}
     exec(seg, ns)
     real = og.is_public_address
     og.is_public_address = lambda ip: str(ip) == "127.0.0.2"

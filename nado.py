@@ -1514,6 +1514,7 @@ async def download_enrol(request):
 # NOT CONSENSUS, purely operational: a directory of files this node writes for its operator. It grants
 # nothing, and nothing reads it back into validation — pinning a root stays a gated protocol commit.
 _REFUSED_EK_MAX = 200
+_REFUSED_EK_MAX_BYTES = 64_000
 
 
 def _keep_refused_ek(chain, verdict):
@@ -1538,12 +1539,17 @@ def _keep_refused_ek(chain, verdict):
         if os.path.isdir(d):
             return                                    # same chip again: keep the first copy, write nothing
         os.makedirs(d, exist_ok=True)
-        for i, der in enumerate(chain):
-            with open(os.path.join(d, f"{i}.der"), "wb") as f:
-                f.write(bytes(der))
+        # BOUNDED IN BYTES TOO (2026-12-17 audit): the directory count alone let each of the _REFUSED_EK_MAX samples
+        # carry a whole request body. A real endorsement chain is a few KB; a sample larger than
+        # _REFUSED_EK_MAX_BYTES keeps its verdict and hashes, never its bodies.
+        size = sum(len(bytes(c)) for c in chain)
+        if size <= _REFUSED_EK_MAX_BYTES and len(chain) <= 16:
+            for i, der in enumerate(chain):
+                with open(os.path.join(d, f"{i}.der"), "wb") as f:
+                    f.write(bytes(der))
         meta = {"reason": verdict.get("reason"), "root_reached": verdict.get("root_sha256") or "",
-                "chain_len": len(chain), "sha256": [_h.sha256(bytes(c)).hexdigest() for c in chain],
-                "at": int(time.time())}
+                "chain_len": len(chain), "sha256": [_h.sha256(bytes(c)).hexdigest() for c in chain[:64]],
+                "bytes": size, "at": int(time.time())}
         with open(os.path.join(d, "verdict.json"), "w") as f:
             json.dump(meta, f, indent=1, sort_keys=True)
         logger.warning(f"kept the refused endorsement chain at {d} — inspect it with "
@@ -1566,7 +1572,14 @@ def _keep_refused_ek(chain, verdict):
 _AIA_MAX_FETCH = 12
 _AIA_MAX_BYTES = 64_000
 _AIA_TIMEOUT = 6
-# THE WALK HAS A POOL OF ITS OWN. One walk can hold a thread for _AIA_MAX_FETCH × _AIA_TIMEOUT ≈ 72 s, and the URLs
+# A WALL-CLOCK DEADLINE, NOT ONLY A SOCKET TIMEOUT (2026-12-17 audit). _AIA_TIMEOUT bounds each recv, so a host that
+# drips one byte every few seconds kept a fetch alive for 64,000 recvs — days — and two such calls held both workers
+# of _AIA_POOL, starving every honest chain that needs completing. A fetch ends at _AIA_FETCH_SECS and a walk at
+# _AIA_WALK_SECS, whatever the far end does; worst case one recv past either, so a walk holds a worker for at most
+# _AIA_WALK_SECS + _AIA_TIMEOUT. INVARIANT: _fetch_der reads in pieces and checks its deadline between them.
+_AIA_FETCH_SECS = 10
+_AIA_WALK_SECS = 30
+# THE WALK HAS A POOL OF ITS OWN. One walk can hold a thread for up to _AIA_WALK_SECS + _AIA_TIMEOUT, and the URLs
 # are the caller's: on the shared default executor, an unauthenticated caller pointing them at a slow host took the
 # threads every other to_thread handler (the dumps, the probes) waits on. Two workers, at most _AIA_MAX_INFLIGHT walks
 # admitted; a walk not admitted is simply not attempted and the chain is judged as sent. INVARIANT: _complete_ek_chain
@@ -1708,10 +1721,14 @@ def _aia_urls(der: bytes):
     return out
 
 
-def _fetch_der(url: str):
+def _fetch_der(url: str, deadline: float = None):
     """One certificate over plain HTTP. TLS buys nothing here: the object is verified by signature to a
     pinned root, so a substituted response fails exactly as a corrupt one does, and the certificate is
-    public by construction. Refuses anything that is not a plausible DER certificate."""
+    public by construction. Refuses anything that is not a plausible DER certificate. Gives up at
+    `deadline` (time.monotonic) or _AIA_FETCH_SECS from now, whichever is first."""
+    end = time.monotonic() + _AIA_FETCH_SECS
+    if deadline is not None:
+        end = min(end, deadline)
     try:
         if url.startswith("https://"):
             url = "http://" + url[len("https://"):]
@@ -1735,8 +1752,18 @@ def _fetch_der(url: str):
         # address it checked, on the first hop and on every redirect. Never go back to a pre-flight check
         # followed by a bare urlopen here (tests/test_outbound_never_follows_redirect_to_loopback.py).
         from ops.outbound_guard import public_only_opener
+        if time.monotonic() >= end:
+            return None
         with public_only_opener().open(url, timeout=_AIA_TIMEOUT) as r:
-            b = r.read(_AIA_MAX_BYTES + 1)
+            # INVARIANT: never one r.read(n) here — it loops recv until n bytes, so a drip outlives every deadline
+            b = b""
+            while len(b) <= _AIA_MAX_BYTES:
+                if time.monotonic() >= end:
+                    return None
+                piece = r.read1(_AIA_MAX_BYTES + 1 - len(b))
+                if not piece:
+                    break
+                b += piece
         if 256 < len(b) <= _AIA_MAX_BYTES and b[0] == 0x30 and b[1] == 0x82 and _tbs_name(b, 1):
             return b
     except Exception:
@@ -1769,14 +1796,17 @@ def _complete_ek_chain(chain):
     out = [bytes(c) for c in chain]
     seen = {bytes(c) for c in out}
     frontier, fetched = list(out), 0
+    # INVARIANT: the whole walk shares one deadline (see _AIA_WALK_SECS); twelve fetches each just under the
+    # per-fetch limit would otherwise hold the worker for two minutes
+    deadline = time.monotonic() + _AIA_WALK_SECS
     for _depth in range(6):
         nxt = []
         for cert in frontier:
             for url in _aia_urls(cert):
-                if fetched >= _AIA_MAX_FETCH:
+                if fetched >= _AIA_MAX_FETCH or time.monotonic() >= deadline:
                     break
                 fetched += 1
-                der = _fetch_der(url)
+                der = _fetch_der(url, deadline)
                 if der and der not in seen:
                     seen.add(der)
                     out.append(der)
