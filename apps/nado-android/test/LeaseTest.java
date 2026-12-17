@@ -129,6 +129,28 @@ public class LeaseTest {
           ok(com.nadochain.lease.Relays.get("/get_account?address=x").optLong("from") == 100, "...while a plain look still hands on");
           f.delete(); com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS; com.nadochain.lease.Relays.file = null;
           for (com.sun.net.httpserver.HttpServer h : servers) h.stop(0); }   // or their threads keep the JVM up
+        // A WHOLE REQUEST HAS A DEADLINE (Relays.getAt): a relay that drips its reply a byte at a time, in the body or
+        // still in the headers, is cut off at the deadline instead of holding the look (and both locks) for days
+        for (final boolean inHeaders : new boolean[] {false, true}) {
+          final java.net.ServerSocket drip = new java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"));
+          Thread t = new Thread(() -> {
+              try { while (true) { final java.net.Socket k = drip.accept(); new Thread(() -> {
+                  try { java.io.OutputStream o = k.getOutputStream();
+                        String head = "HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n{";
+                        if (!inHeaders) { o.write(head.getBytes("UTF-8")); o.flush(); }
+                        for (int i = 0; i < 1000; i++) { o.write(inHeaders && i < head.length() ? head.charAt(i) : ' '); o.flush(); Thread.sleep(150); }
+                  } catch (Exception e) { } }).start(); } } catch (Exception e) { } });
+          t.setDaemon(true); t.start();
+          long was = com.nadochain.lease.Relays.GET_DEADLINE_MS;
+          com.nadochain.lease.Relays.GET_DEADLINE_MS = 2000;
+          com.nadochain.lease.Relays.seeds = new String[] {"http://127.0.0.1:" + drip.getLocalPort()};
+          long t0 = System.currentTimeMillis();
+          JSONObject st = com.nadochain.lease.Relays.pick();
+          long took = System.currentTimeMillis() - t0;
+          ok(st == null && took < 6000, "a relay dripping its reply " + (inHeaders ? "headers" : "body") + " is cut off at the deadline (" + took + " ms)");
+          com.nadochain.lease.Relays.GET_DEADLINE_MS = was; com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS;
+          drip.close();
+        }
         { java.util.List<JSONObject> two = java.util.Arrays.asList(new JSONObject("{\"latest_block_height\":100}"), new JSONObject("{\"latest_block_height\":9999999}"));
           ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("https://get.nadochain.com", "http://1.2.3.4:9173"), two) == 0
              && com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "https://get.nadochain.com"),

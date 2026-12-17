@@ -151,12 +151,7 @@ impl Relay {
         // A REPLY IS CAPPED. The certificate walk (chip.rs) follows URLs from inside certificates, so the far end is
         // anyone's server, and an endless body grew this buffer until the machine ran out of memory. The largest real
         // reply (a challenger list, a DER certificate) is a few KB. INVARIANT: no read here is unbounded.
-        let mut raw = Vec::new();
-        stream.take(MAX_REPLY + 1).read_to_end(&mut raw).map_err(|e| format!("read: {e}"))?;
-        if raw.len() as u64 > MAX_REPLY {
-            return Err(format!("reply larger than {MAX_REPLY} bytes"));
-        }
-        Ok(raw)
+        read_reply(&mut stream, MAX_REPLY, REPLY_DEADLINE)
     }
 
     fn finish_text(&self, raw: &[u8]) -> Result<String, String> {
@@ -188,6 +183,43 @@ impl Relay {
             return Err(format!("relay returned HTTP {status}: {}", printable(body.trim(), 300)));
         }
         Ok(body)
+    }
+}
+
+/// How long a whole reply may take to arrive.
+const REPLY_DEADLINE: Duration = Duration::from_secs(60);
+
+/// A REPLY HAS A DEADLINE, NOT ONLY EACH READ (the 2026-12-17 fourth review): the 20 s read timeout bounds one read, so a
+/// relay or a certificate's server that sent a byte every 19 s kept a 4 MiB reply coming for most of a day while the
+/// enrolment, or the tray's proving thread, waited on it. Each read now waits at most what is left of `total`, and a reply
+/// still arriving at the deadline is refused. INVARIANT: every reply this program reads goes through here, capped in
+/// size AND in time (the phone's Relays.getAt and the desktop renewer's ureq timeout are the twins).
+fn read_reply(stream: &mut TcpStream, cap: u64, total: Duration) -> Result<Vec<u8>, String> {
+    let until = std::time::Instant::now() + total;
+    let mut raw = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        let left = until.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return Err(format!("reply still arriving after {} s", total.as_secs()));
+        }
+        let per_read = Duration::from_secs(20);
+        stream.set_read_timeout(Some(left.min(per_read))).map_err(|e| format!("read: {e}"))?;
+        // a read cut short by the deadline's own timeout is the deadline, said as such (decided by which timeout was set:
+        // the OS can wake a hair before `until`, so comparing clocks here made the message flip)
+        let n = stream.read(&mut buf).map_err(|e| if left < per_read
+            && matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) {
+            format!("reply still arriving after {} s", total.as_secs())
+        } else {
+            format!("read: {e}")
+        })?;
+        if n == 0 {
+            return Ok(raw);
+        }
+        raw.extend_from_slice(&buf[..n]);
+        if raw.len() as u64 > cap {
+            return Err(format!("reply larger than {cap} bytes"));
+        }
     }
 }
 
@@ -266,5 +298,29 @@ mod tests {
         assert_eq!(printable("ok\x1b[2K\rDONE\n", 160), "ok[2KDONE");
         assert_eq!(printable("no\u{202e}KO\u{2067}\u{061c}", 160), "noKO", "no direction mark survives");
         assert_eq!(printable(&"x".repeat(500), 300).len(), 300);
+    }
+
+    #[test]
+    fn a_reply_dripped_a_byte_at_a_time_is_refused_at_its_deadline() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut k, _) = l.accept().unwrap();
+            for _ in 0..200 {
+                if k.write_all(b" ").is_err() { return; }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        let mut s = TcpStream::connect(at).unwrap();
+        let t0 = std::time::Instant::now();
+        let e = read_reply(&mut s, MAX_REPLY, Duration::from_secs(1)).unwrap_err();
+        assert!(e.contains("still arriving"), "{e}");
+        assert!(t0.elapsed() < Duration::from_secs(5), "cut at the deadline, not by the 20 s read timeout");
+        // and a reply that ends in time is read whole
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = l.local_addr().unwrap();
+        std::thread::spawn(move || { let (mut k, _) = l.accept().unwrap(); k.write_all(b"HTTP/1.1 200 OK\r\n\r\nok").ok(); });
+        let mut s = TcpStream::connect(at).unwrap();
+        assert_eq!(read_reply(&mut s, MAX_REPLY, Duration::from_secs(5)).unwrap(), b"HTTP/1.1 200 OK\r\n\r\nok");
     }
 }

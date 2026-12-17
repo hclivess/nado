@@ -46,10 +46,17 @@ m = auto[auto.index("} else if (tip > target) {"):]
 m = m[:m.index("\n            }")]
 check("phone: a renewal that missed its block counts a failure and sets the backoff",
       'pr.getInt("fails", 0) + 1' in m and "Plan.backoffMs(n)" in m and '"retry_at"' in m)
-b = relays[relays.index("static String body(InputStream in)"):]
+b = relays[relays.index("static String body(InputStream in, long until)"):]
 b = b[:b.index("\n    }")]
 check("phone: a reply is read up to 1 MiB and no further",
       "REPLY_MAX = 1 << 20" in relays and "b.size() > REPLY_MAX" in b)
+# the 2026-12-17 fourth review: a per-read timeout let a relay drip a reply for days while the look held both locks
+check("phone: a whole request has a deadline, enforced by a watchdog and by the body reader",
+      relays.count("cut = cutAt(h, ") == 2 and relays.count("finally { if (cut != null) cut.cancel(); }") == 2
+      and "h.disconnect()" in relays and "System.currentTimeMillis() > until" in b
+      and "body(in, until)" in relays and "body(i, until)" in relays)
+check("phone: the host test drips a reply in the body and in the headers and sees it cut off",
+      "a relay dripping its reply" in src("apps/nado-android/test/LeaseTest.java"))
 check("phone: a node's reason is one line of at most 160 characters before it is shown",
       "why = reason(why);" in auto and "b.length() < 160" in auto and "isISOControl" in auto)
 

@@ -75,37 +75,58 @@ public final class Relays {
         }
         try { Files.write(file.toPath(), String.join("\n", out).getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { }
     }
+    /** A WHOLE REQUEST HAS A DEADLINE, NOT EACH READ (2026-12-17 fourth review): the timeouts below bound one read, so a
+     *  relay answering a byte every 19 s kept a reply (headers or body) going for days, while pick/get/post held this class's
+     *  lock and Auto's, and the job, Renew now and Allow all waited behind it until the lease ran out. The watchdog
+     *  disconnects the request at its deadline wherever it is blocked, and body() refuses a reply still arriving after it.
+     *  INVARIANT: every request this app makes goes through getAt/postAt (the desktop renewer's ureq timeout is the twin). */
+    public static long GET_DEADLINE_MS = 30000, POST_DEADLINE_MS = 75000;
+    private static final java.util.Timer WATCHDOG = new java.util.Timer("relay-deadline", true);
+    private static java.util.TimerTask cutAt(final HttpURLConnection h, long ms) {
+        java.util.TimerTask t = new java.util.TimerTask() { public void run() { h.disconnect(); } };
+        WATCHDOG.schedule(t, ms);
+        return t;
+    }
     static JSONObject getAt(String base, String path) {
+        java.util.TimerTask cut = null;
         try {
+            long until = System.currentTimeMillis() + GET_DEADLINE_MS;
             HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
             h.setInstanceFollowRedirects(false);   // a relay's 30x never hands the read on (2026-12-17 third review; lib.rs agent too)
             h.setConnectTimeout(8000); h.setReadTimeout(20000);
+            cut = cutAt(h, GET_DEADLINE_MS);
             if (h.getResponseCode() != 200) return null;
-            try (InputStream in = h.getInputStream()) { return new JSONObject(body(in)); }
+            try (InputStream in = h.getInputStream()) { return new JSONObject(body(in, until)); }
         } catch (Exception e) { return null; }
+        finally { if (cut != null) cut.cancel(); }
     }
     /** The node's reply, read on a refusal too (a 4xx carries the reason); null when out of reach. */
     static JSONObject postAt(String base, String path, byte[] tx) {
+        java.util.TimerTask cut = null;
         try {
+            long until = System.currentTimeMillis() + POST_DEADLINE_MS;
             HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
             h.setInstanceFollowRedirects(false);   // a relay's 30x never hands the read on (2026-12-17 third review; lib.rs agent too)
             h.setConnectTimeout(8000); h.setReadTimeout(60000);
+            cut = cutAt(h, POST_DEADLINE_MS);      // the deadline covers the whole post (getAt's comment)
             h.setDoOutput(true); h.setRequestMethod("POST"); h.setRequestProperty("Content-Type", "application/json");
             try (OutputStream o = h.getOutputStream()) { o.write(tx); }
             InputStream in = h.getResponseCode() < 400 ? h.getInputStream() : h.getErrorStream();
             if (in == null) return null;
-            try (InputStream i = in) { return new JSONObject(body(i)); }
+            try (InputStream i = in) { return new JSONObject(body(i, until)); }
         } catch (Exception e) { return null; }
+        finally { if (cut != null) cut.cancel(); }
     }
     /** A reply is read up to REPLY_MAX and no further (the 2026-12-17 review): a plain seed is asked on every look, so
      *  anyone on that path could stream a reply until the app ran out of memory, and a renewer that is not running renews
      *  nothing. INVARIANT: every reply this app parses is read here (the desktop renewer's json_of is the twin). */
     public static final int REPLY_MAX = 1 << 20;
-    static String body(InputStream in) throws java.io.IOException {
+    static String body(InputStream in, long until) throws java.io.IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
         while ((n = in.read(buf)) > 0) {
             b.write(buf, 0, n);
             if (b.size() > REPLY_MAX) throw new java.io.IOException("the node's reply was too large");
+            if (System.currentTimeMillis() > until) throw new java.io.IOException("the node's reply was too slow");
         }
         return b.toString("UTF-8");
     }

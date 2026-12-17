@@ -1,7 +1,7 @@
 """THE HELPER APPS BOUND EVERY REPLY AND KEEP THEIR KEYS IN THE OWNER'S HOME.
 
 Three findings of the 2026-12-17 audit of the attestation apps, pinned from the source:
-  1. nado-tpm-attest's HTTP client reads every reply through take(MAX_REPLY + 1) and refuses a longer one: the
+  1. nado-tpm-attest's HTTP client reads every reply through read_reply, capped in size and in time: the
      certificate walk follows URLs from inside certificates, so the far end can be anyone's server;
   2. nado-renew's key directory never falls back to the shared temp directory (on Linux /tmp, writable by every
      account), only to the home directory and then the working directory;
@@ -35,8 +35,15 @@ def src(p):
 
 http = src("apps/nado-tpm-attest/src/http.rs")
 ok(not re.search(r"stream\s*\.\s*read_to_end", http), "no reply is read straight off the socket")
-ok(".take(MAX_REPLY + 1).read_to_end(" in http and "raw.len() as u64 > MAX_REPLY" in http,
+# the fourth review (2026-12-17): a per-read timeout alone let a server drip a reply for most of a day, so the cap is in
+# bytes AND in time, and the reader is the one place both are applied
+ok("read_reply(&mut stream, MAX_REPLY, REPLY_DEADLINE)" in http and "if raw.len() as u64 > cap" in http,
    "every reply is read through the cap, and one over it is refused")
+ok("let left = until.saturating_duration_since(" in http and "left.min(per_read)" in http
+   and "fn a_reply_dripped_a_byte_at_a_time_is_refused_at_its_deadline" in http,
+   "every reply has a deadline: each read waits only what is left of it, and a test drips a reply past it")
+m = re.search(r"const REPLY_DEADLINE: Duration = Duration::from_secs\((\d+)\);", http)
+ok(m is not None and 20 <= int(m.group(1)) <= 120, "the deadline is a minute or two, not a day")
 m = re.search(r"const MAX_REPLY: u64 = (\d+) << (\d+);", http)
 ok(m is not None and 1 << 16 <= int(m.group(1)) << int(m.group(2)) <= 16 << 20, "the cap is a few MB, room for any real reply")
 
