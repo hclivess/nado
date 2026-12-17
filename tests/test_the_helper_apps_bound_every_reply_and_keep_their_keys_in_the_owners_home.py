@@ -9,7 +9,9 @@ Three findings of the 2026-12-17 audit of the attestation apps, pinned from the 
   4. the Android app's renew-only key never leaves the phone: no backup AND no device-to-device transfer (from Android
      12 allowBackup="false" alone still lets a transfer copy it);
   5. a renewer never lets a plain-HTTP answer outrank the HTTPS relay, and learns its fallback nodes over TLS only;
-  6. the APK build stops when its Java tests fail to compile OR fail: no test step hides behind && under set -e.
+  6. the APK build stops when its Java tests fail to compile OR fail: no test step hides behind && under set -e;
+  7. every app's Cargo.lock names the version its own Cargo.toml and its app crates carry: a bump in one file only
+     fails every `cargo test --locked` (8c52ef68 shipped nado-renew 1.2.1 with a 1.2.0 lock).
 Run: python3 tests/test_the_helper_apps_bound_every_reply_and_keep_their_keys_in_the_owners_home.py
 """
 import os, tempfile
@@ -80,6 +82,15 @@ ok(not [l for l in build.splitlines() if not l.lstrip().startswith("#") and re.s
    "no Java test step sits in an && or || list, where set -e ignores its failure")
 ok(re.search(r'^javac [^\n]*LeaseTest\.java"\n(?:#.*\n)*java [^\n]* LeaseTest$', build, re.M) is not None,
    "the test compiles and runs on lines of their own")
+
+APPS = ("nado-renew", "nado-tpm-attest", "nado-tray")
+ver = {a: re.search(r'^version = "([^"]+)"', src(f"apps/{a}/Cargo.toml"), re.M).group(1) for a in APPS}
+for a in APPS:
+    lock = src(f"apps/{a}/Cargo.lock")
+    for b in APPS:
+        m = re.search(rf'name = "{b}"\nversion = "([^"]+)"', lock)
+        if m:
+            ok(m.group(1) == ver[b], f"apps/{a}/Cargo.lock names {b} {ver[b]} ({m.group(1)})")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
