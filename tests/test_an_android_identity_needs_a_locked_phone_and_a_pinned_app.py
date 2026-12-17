@@ -169,6 +169,22 @@ r = register(GATE, nado_app(phone="p9"), own=("ek:" + "e" * 64, ME))
 check("...and a PC chip identity is not a phone identity", "renews the identity this phone already holds" in r, r)
 r = register(GATE, nado_app(phone="p6", locked=False, boot=2), bound_to=ME)
 check("...and on an unlocked phone it renews nothing", "locked bootloader" in r, r)
+
+# 4b. from ANDROID_APP_SIGNUP_HEIGHT the NADO app is the sign-up path, so the operator's warning lands here: "people can
+# recompile our app and have 100 of them". A rebuild is signed by someone else's key, and a locked phone reports the
+# signer the OS verified — the pin is (package, signer), never the package name alone.
+P.ANDROID_APP_SIGNUP_HEIGHT = GATE
+r = register(GATE, nado_app(phone="q1"))
+check("from the sign-up height the genuine NADO app signs a newcomer up", r == "ok", r)
+r = register(GATE, statement([NADO[0]], ["ab" * 32], phone="q2"))
+check("a recompiled NADO app (its package name, another signer) is refused", "passkey service or the NADO app" in r, r)
+r = register(GATE, statement([NADO[0], "com.example.farm"], [NADO[1], "ab" * 32], phone="q3"))
+check("...and so is one sharing a signer group with another app", "passkey service or the NADO app" in r, r)
+r = register(GATE, nado_app(phone="q4", locked=False, boot=2))
+check("...and the genuine app on an unlocked phone (where the OS could lie about the signer) signs nobody up",
+      "locked bootloader" in r, r)
+r = register(GATE, nado_app(phone="q5", boot=1))
+check("...nor on a phone booting a self-signed system", "locked bootloader" in r, r)
 P.ANDROID_KEY_ORIGIN_HEIGHT, P.ANDROID_APP_SIGNUP_HEIGHT = was, was_signup
 
 # 5. the gate
