@@ -201,16 +201,14 @@ fn chip_line(s: &Step, w: &Words) -> String {
 /// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
 fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(Kind::Unbound)) && cfg!(any(windows, target_os = "linux")) }
 
-/// The address on the chip button: its head and tail, enough to check against the wallet's before the tap that vouches.
-fn short_addr(a: &str) -> String {
-    let c: Vec<char> = a.chars().collect();
-    if c.len() <= 18 { return a.to_string(); }
-    format!("{}…{}", c[..10].iter().collect::<String>(), c[c.len() - 6..].iter().collect::<String>())
-}
-
+// A CLIPBOARD ADDRESS IS ONLY A SUGGESTION until the owner taps for it (audit 2026-12-17). Anything can write a clipboard,
+// and an address kept the moment it was seen won every later start (load_addr), so one stray copy before the first run
+// stayed the address the chip button offered. INVARIANT: clipboard_addr never saves; save_addr runs only on the owner's
+// tap of the chip button or Allow, and the chip button names the WHOLE address (a head and tail can be matched by a
+// ground one).
 fn clipboard_addr() -> Option<String> {
     let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
-    nr::valid(&a).then(|| { nr::save_addr(&a); a })
+    nr::valid(&a).then_some(a)
 }
 
 fn main() {
@@ -351,7 +349,7 @@ fn main() {
             // someone): a run that started by itself certified this PC's chip for whatever was there, and the ek guard then
             // kept the owner from moving it back. Before a binding there is no allowed renew key to prove the address is
             // theirs, so the tap is the proof. INVARIANT: no start_chip without a tap, except the Retry of a tapped run.
-            if let Some(a) = &cur_addr { chip_item.set_text(w.t("chipBtn", &[("a", short_addr(a))])); }
+            if let Some(a) = &cur_addr { chip_item.set_text(w.t("chipBtn", &[("a", a.clone())])); }
             if let Chip::Retry(at) = chip {
                 if Instant::now() >= at { if let Some(a) = &cur_addr { chip = Chip::Busy; start_chip(a.clone()); } }
             }
@@ -432,14 +430,14 @@ fn main() {
         }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == chip_item.id() {
-                if let Some(a) = &cur_addr { chip = Chip::Busy; chip_retries = 0; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
+                if let Some(a) = &cur_addr { nr::save_addr(a); chip = Chip::Busy; chip_retries = 0; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
             } else if ev.id == confirm.id() {
                 // the one time the wallet must sign: the proof waits there, confirmed with no prompt (a new binding is the
                 // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
                 // through open_offer like the Allow link: a launch that fails says so and copies the link, never nothing
                 open_offer(nr::WALLET, &w, own_id);
             } else if ev.id == allow.id() {
-                if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); } }
+                if let (Some(a), Some(c)) = (&cur_addr, &chain_id) { nr::save_addr(a); if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); } }
             } else if ev.id == now.id() {
                 status.set_text(&w.t("autoNow", &[]));
                 let _ = tx_cmd.send(Cmd::Now);

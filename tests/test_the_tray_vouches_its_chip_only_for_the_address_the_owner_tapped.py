@@ -7,7 +7,10 @@ Before a binding there is no allowed renew key to prove the address is the owner
 Pinned here:
   1. start_chip runs from exactly two places: the chip menu item's tap, and the Retry of a run that tap started;
   2. the chip button names the address it vouches for, in all 17 languages, with the {a} placeholder;
-  3. no "chip-tried" one-shot flag remains (it existed only to start the run by itself).
+  3. no "chip-tried" one-shot flag remains (it existed only to start the run by itself);
+  4. a clipboard address is only a suggestion: it is saved (and so wins every later start) only on the owner's tap of the
+     chip button or Allow, never when it is merely seen, and the chip button names the WHOLE address, not a head and tail
+     a ground address could match (audit 2026-12-17).
 Run: python3 tests/test_the_tray_vouches_its_chip_only_for_the_address_the_owner_tapped.py
 """
 import os, tempfile
@@ -34,7 +37,19 @@ ok(any("Chip::Retry" in tray[tray.rfind("\n", 0, tray.rfind("\n", 0, i)):i] or "
 tap = tray.find("ev.id == chip_item.id()")
 ok(tap != -1 and any(abs(i - tap) < 300 for i in calls), "the other is the chip menu item's tap")
 ok("chip_tried" not in tray and "chip-tried" not in tray, "no one-shot flag that started a run by itself")
-ok('w.t("chipBtn", &[("a", short_addr(' in tray, "the chip button is labelled with the address it vouches for")
+ok('w.t("chipBtn", &[("a", a.clone())])' in tray and "short_addr" not in tray,
+   "the chip button is labelled with the whole address it vouches for")
+cb = tray[tray.index("fn clipboard_addr()"):]
+cb = cb[:cb.index("\n}")]
+ok("save_addr" not in cb, "reading the clipboard saves nothing")
+saves = [m.start() for m in re.finditer(r"nr::save_addr\(", tray)]
+taps = [tray.find("ev.id == chip_item.id()"), tray.find("ev.id == allow.id()")]
+ok(len(saves) == 2 and all(any(0 < s - t < 200 for t in taps) for s in saves),
+   f"the address is saved only inside the chip and Allow taps ({len(saves)} saves)")
+
+# the served 2.3.10 was built before (4); a fix that is not in the served build does not exist for its users
+ver = re.search(r'^version = "([\d.]+)"', open(os.path.join(ROOT, "apps/nado-tray/Cargo.toml")).read(), re.M).group(1)
+ok(tuple(map(int, ver.split("."))) >= (2, 3, 11), f"(4) ships as tray 2.3.11 or later ({ver})")
 
 words = json.load(open(os.path.join(ROOT, "apps/nado-tray/i18n.json"), encoding="utf-8"))
 ok(len(words) == 17, f"17 languages ({len(words)})")
