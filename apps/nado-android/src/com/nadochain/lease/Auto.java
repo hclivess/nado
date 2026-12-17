@@ -25,13 +25,31 @@ public final class Auto {
     }
     static int freq(Context c) { return Chain.prefs(c).getInt("freq", Plan.DEFAULT); }
 
-    /** This app's renew key: the stored one in its own scheme, else a new one (Sig.NEW, the scheme new wallets use). */
+    /** This app's renew key: the stored one in its own scheme, else a new one (Sig.NEW, the scheme new wallets use).
+     *  Kept sealed (Vault): a plain one from an earlier version is sealed on its first read and the plain copy removed.
+     *  null while the keystore cannot answer — a busy keystore never costs the key (a new one would need a new Allow). */
     static synchronized Sig key(Context c) {
         SharedPreferences p = Chain.prefs(c);
+        String sealed = p.getString("renew_key_sealed", null);
+        if (sealed != null) {
+            try { return Sig.parse(Vault.open(sealed)); }
+            catch (Vault.Gone | RuntimeException e) { /* never readable again: make a new one below */ }
+            catch (Exception e) { android.util.Log.w("nado", "keystore busy: " + e); return null; }
+        }
         String s = p.getString("renew_key", null);
-        if (s != null) try { return Sig.parse(s); } catch (RuntimeException e) { /* unreadable: make a new one below */ }
-        Sig k = Sig.create();
-        p.edit().putString("renew_key", k.stored()).commit();
+        Sig k = null;
+        if (s != null) try { k = Sig.parse(s); } catch (RuntimeException e) { /* unreadable: make a new one below */ }
+        if (k == null) k = Sig.create();
+        try {
+            String w = Vault.seal(k.stored());
+            // the plain copy goes only once the sealed one reads back: a keystore that seals but cannot open never costs it
+            if (!k.stored().equals(Vault.open(w))) throw new IllegalStateException("the sealed key does not read back");
+            p.edit().putString("renew_key_sealed", w).remove("renew_key").commit();
+        } catch (Exception e) {
+            // no working keystore on this phone: kept as before, so it still renews; sealed on a later read
+            android.util.Log.w("nado", "renew key not sealed: " + e);
+            if (s == null || !s.equals(k.stored())) p.edit().putString("renew_key", k.stored()).commit();
+        }
         return k;
     }
 
@@ -62,6 +80,7 @@ public final class Auto {
         v.secs = Lease.secondsLeft(acc, ms);
         v.fresh = fresh(acc);
         Sig k = key(c);
+        if (k == null) { if (force) v.manual = FAILED; return v; }   // the keystore is busy: the next look reads it
         if (!Renew.allowed(Renew.effectiveCfg(acc, tip), k)) {
             JSONObject p = acc.optJSONObject("auth_pending");    // allowed, but the change is still pending: say when
             if (p != null && Renew.allowed(p.optJSONObject("cfg"), k)) { v.kind = PENDING; v.eff = p.optLong("eff"); }
@@ -165,6 +184,7 @@ public final class Auto {
         if (st == null || acc == null || ms == null) return null;
         String cid = st.optString("chain_id", "");
         Sig k = key(c);
+        if (k == null) return null;
         try {
             if (perm(acc)) return Renew.offerUrl(a, cid, k, 0, null);
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;

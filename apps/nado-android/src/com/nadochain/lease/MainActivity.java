@@ -144,7 +144,8 @@ public class MainActivity extends Activity {
         keepAlive();
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);
-            String pc = pair != null ? pair : Renew.pairCode(Auto.key(this).publicKey());
+            Sig k = pair != null ? null : Auto.key(this);          // null while the keystore is busy: no code yet
+            String pc = pair != null ? pair : k == null ? null : Renew.pairCode(k.publicKey());
             runOnUiThread(() -> { pair = pc; show(v); });
         }).start();
     }
