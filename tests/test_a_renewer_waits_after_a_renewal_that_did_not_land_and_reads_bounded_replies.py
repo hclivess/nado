@@ -72,4 +72,9 @@ check("...and names the Renew now button exactly as each language shows it",
 man = src("apps/nado-android/AndroidManifest.xml")
 vc = re.search(r'android:versionCode="(\d+)"', man)
 check("the phone app is 1.3.2 or later (versionCode 11 on)", vc is not None and int(vc.group(1)) >= 11)
+# the whole-reply deadline (02240749) was committed after 1.3.5 / 2.3.8 were built and served; a fix that is not in the
+# served build does not exist for its users, so the builds that carry it have their own version
+check("the whole-reply deadline ships as phone app 1.3.6 (versionCode 15) and tray 2.3.9 or later",
+      int(vc.group(1)) >= 15 and tuple(map(int, re.search(r'^version = "([\d.]+)"', src("apps/nado-tray/Cargo.toml"),
+                                                           re.M).group(1).split("."))) >= (2, 3, 9))
 _report.done()
