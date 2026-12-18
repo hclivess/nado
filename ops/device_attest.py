@@ -353,11 +353,13 @@ def android_key_origin(leaf: bytes) -> dict:
     _, s, e = _der_node(der, 0, len(der))
     _, s, e = _der_node(der, s, e)                                     # tbsCertificate
     ext = None
+    oids = []
     for (cls, num), cs, ce in _der_children(der, s, e):
         if cls == 0xA0 and num == 3:                                   # [3] extensions
             _, xs, xe = _der_node(der, cs, ce)
             for _t, es, ee in _der_children(der, xs, xe):
                 parts = _der_children(der, es, ee)
+                oids.append(der[parts[0][1]:parts[0][2]])
                 if der[parts[0][1] - 2:parts[0][2]] == _ANDROID_KEY_DESC_OID:
                     _, vs, ve = parts[-1]
                     ext = der[vs:ve]
@@ -392,7 +394,12 @@ def android_key_origin(leaf: bytes) -> dict:
         info = _der_children(ext, ps, pe)
         packages.append(ext[info[0][1]:info[0][2]].decode("utf-8", "replace"))
     digests = [ext[ds:de].hex() for _t, ds, de in _der_children(ext, sets[1][1], sets[1][2])]
-    return {"packages": packages, "digests": digests, "locked": locked, "boot": boot}
+    # dup_ext: an extension OID appears twice. This parser keeps the LAST KeyDescription and the kernel's
+    # (native/attest/src/chain.rs ext_value) the FIRST, so a leaf carrying two could pass the challenge on one and the
+    # boot and app checks on the other (2026-12-18 audit). INVARIANT: refused from protocol.ANDROID_KEY_EXT_UNIQUE_HEIGHT
+    # (transaction_ops._validate_register) — RFC 5280 already forbids a repeated extension.
+    return {"packages": packages, "digests": digests, "locked": locked, "boot": boot,
+            "dup_ext": len(set(oids)) != len(oids)}
 
 
 def android_statement_origin(device: dict) -> dict:

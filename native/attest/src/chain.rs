@@ -151,6 +151,9 @@ pub fn verify_chain(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, out: &mut Out)
 }
 
 /// Raw value of the certificate extension with dotted `oid`, if present.
+// INVARIANT: this takes the FIRST copy and ops/device_attest.android_key_origin the LAST, so an android-key leaf naming
+// an extension twice is refused at consensus from protocol.ANDROID_KEY_EXT_UNIQUE_HEIGHT (x509-parser parses a repeat
+// without complaint). Changing which copy this returns is a consensus change below that height.
 pub fn ext_value<'a>(cert: &'a X509Certificate, oid: &str) -> Option<&'a [u8]> {
     let parts: Vec<u64> = oid.split('.').filter_map(|p| p.parse().ok()).collect();
     let want = oid_registry::Oid::from(&parts[..]).ok()?;

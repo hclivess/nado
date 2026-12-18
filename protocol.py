@@ -1758,6 +1758,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_APP_DEVICE_HEIGHT (729000, L1 height = epoch 12150; -> 1: a NADO-app
 #                                    statement binds on the phone id it attests, from the main user only — "ONE
 #                                    PHONE, ONE IDENTITY, IN EVERY PROFILE")
+#                                    ANDROID_KEY_EXT_UNIQUE_HEIGHT (733080, L1 height = epoch 12218; -> 1: an
+#                                    android-key leaf naming an extension twice is refused — "ONE READING OF A
+#                                    PHONE'S KEY DESCRIPTION")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2598,6 +2601,14 @@ ANDROID_RKP_CA2 = ("b8b0741e7a5ad98c996cf81eb46ac2d3fb1c28a3bdb2b89eaa930a64ad87
 # first such statement while its x5c[1] is still the bound one, so a renewing phone changes keys without a tap
 # (transaction_ops.renew_scope). Below the height every verdict is the old one, so history replays.
 ANDROID_APP_DEVICE_HEIGHT = 729000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12150
+
+# ONE READING OF A PHONE'S KEY DESCRIPTION (2026-12-18 audit). The kernel (native/attest/src/chain.rs ext_value) reads
+# the FIRST copy of the KeyDescription extension for the challenge, and ops/device_attest.android_key_origin the LAST
+# for the boot state and the app, so a leaf carrying two would be judged on two different descriptions. Only a key the
+# phone's hardware signs can carry one, so it needs a leaked key to use, but RFC 5280 forbids a repeated extension and no
+# genuine phone writes one: from the height an android-key leaf with any repeated extension is refused. Below it every
+# verdict is as before, so history replays.
+ANDROID_KEY_EXT_UNIQUE_HEIGHT = 733080 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12218
 
 
 def android_device_apps_at(height) -> tuple:

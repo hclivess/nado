@@ -2450,7 +2450,7 @@ def _validate_register(transaction, block_height):
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
-        ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, \
+        ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, ANDROID_KEY_EXT_UNIQUE_HEIGHT, \
         TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS, \
         android_device_apps_at
     epoch_now = block_height // EPOCH_LENGTH
@@ -2554,6 +2554,12 @@ def _validate_register(transaction, block_height):
                     _o = android_statement_origin(transaction.get("device") or {})
                 except (ValueError, IndexError) as e:
                     raise AssertionError(f"register: {e}")
+                if block_height >= ANDROID_KEY_EXT_UNIQUE_HEIGHT:
+                    # ONE READING OF A PHONE'S KEY DESCRIPTION (protocol.py). The kernel reads the first copy of an
+                    # extension and android_key_origin the last. INVARIANT: a leaf naming an extension twice is refused,
+                    # so both always read the same one.
+                    assert not _o.get("dup_ext"), \
+                        "register: this phone's key certificate repeats an extension — no genuine phone writes one"
                 if block_height >= ANDROID_RKP_CHAIN_HEIGHT:
                     # THE REMOTE-PROVISIONING CHAIN, PINNED (protocol.py "A PHONE KEY IS A REMOTELY PROVISIONED ONE").
                     # INVARIANT: an android-key binding is a certificate Google's provisioning service issued — root and

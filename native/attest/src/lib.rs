@@ -24,6 +24,28 @@ use sha2::{Digest, Sha256};
 use std::os::raw::c_char;
 use x509_parser::prelude::*;
 
+/// The JSON verdict of `f`, or a REFUSAL if anything under it panics. The bytes these entry points parse come from the
+/// network (x509-parser, der-parser, ciborium on a submitted statement), and a panic crossing the C ABI aborts the
+/// whole node: one malformed statement would be a remote kill (2026-12-18 audit, F1).
+// INVARIANT: a panic is a deterministic REFUSAL of the input, never -1. -1 raises AttestKernelUnavailable in
+// ops/attest_native.py, which is "this machine has no kernel", not a verdict; every node that panics on the same bytes
+// must refuse them the same way (tests/test_the_attest_kernel_refuses_rather_than_aborts_on_a_panic.py).
+fn guarded(f: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+        .unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"the attestation kernel could not parse this input\"}".to_vec())
+}
+
+#[cfg(test)]
+mod guarded_tests {
+    #[test]
+    fn a_panic_under_an_entry_point_is_a_refusal_not_an_abort() {
+        let js = super::guarded(|| panic!("a parser panicked"));
+        let v: serde_json::Value = serde_json::from_slice(&js).unwrap();
+        assert_eq!(v["ok"], false);
+        assert_eq!(super::guarded(|| b"{\"ok\":true}".to_vec()), b"{\"ok\":true}".to_vec());
+    }
+}
+
 #[derive(serde::Serialize, Default)]
 pub struct Out {
     pub ok: bool,
@@ -193,8 +215,11 @@ pub extern "C" fn nado_attest_verify(
     }
     let rp_str = if rp_ids.is_null() { String::new() } else { unsafe { std::ffi::CStr::from_ptr(rp_ids) }.to_string_lossy().into_owned() };
     let rp_list: Vec<String> = rp_str.split('\0').filter(|s| !s.is_empty()).map(|s| s.to_string()).collect();
-    let o = verify_inner(att, cdj, chal, &root_list, &rp_list, now_unix);
-    let js = serde_json::to_vec(&o).unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec());
+    // INVARIANT (F1): the parse runs under guarded(), so a panic is a refusal, never a process abort
+    let js = guarded(|| {
+        let o = verify_inner(att, cdj, chal, &root_list, &rp_list, now_unix);
+        serde_json::to_vec(&o).unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec())
+    });
     let n = js.len().min(out_cap);
     unsafe { std::ptr::copy_nonoverlapping(js.as_ptr(), out, n) };
     n as i64
@@ -254,8 +279,9 @@ pub extern "C" fn nado_attest_assert(
     let chal = unsafe { std::slice::from_raw_parts(chal, chal_len) };
     let rp_str = if rp_ids.is_null() { String::new() } else { unsafe { std::ffi::CStr::from_ptr(rp_ids) }.to_string_lossy().into_owned() };
     let rp_list: Vec<String> = rp_str.split('\0').filter(|s| !s.is_empty()).map(|s| s.to_string()).collect();
-    let js = serde_json::to_vec(&assert_inner(cose, ad, cdj, chal, sig, &rp_list))
-        .unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec());
+    // INVARIANT (F1): the parse runs under guarded(), so a panic is a refusal, never a process abort
+    let js = guarded(|| serde_json::to_vec(&assert_inner(cose, ad, cdj, chal, sig, &rp_list))
+        .unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec()));
     let n = js.len().min(out_cap);
     unsafe { std::ptr::copy_nonoverlapping(js.as_ptr(), out, n) };
     n as i64
@@ -288,12 +314,16 @@ pub extern "C" fn nado_ek_verify(
         }
         v
     };
-    let js = match ek::verify_ek(&unpack(chain, chain_len), &unpack(roots, roots_len), now_unix) {
-        Ok(e) => serde_json::json!({"ok": true, "ek_identity": e.identity,
-                                    "manufacturer": e.manufacturer, "root_sha256": e.root_sha256}),
-        Err(why) => serde_json::json!({"ok": false, "reason": why}),
-    };
-    let js = serde_json::to_vec(&js).unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec());
+    let (chain_v, roots_v) = (unpack(chain, chain_len), unpack(roots, roots_len));
+    // INVARIANT (F1): the parse runs under guarded(), so a panic is a refusal, never a process abort
+    let js = guarded(|| {
+        let js = match ek::verify_ek(&chain_v, &roots_v, now_unix) {
+            Ok(e) => serde_json::json!({"ok": true, "ek_identity": e.identity,
+                                        "manufacturer": e.manufacturer, "root_sha256": e.root_sha256}),
+            Err(why) => serde_json::json!({"ok": false, "reason": why}),
+        };
+        serde_json::to_vec(&js).unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec())
+    });
     let n = js.len().min(out_cap);
     unsafe { std::ptr::copy_nonoverlapping(js.as_ptr(), out, n) };
     n as i64
@@ -312,9 +342,10 @@ pub extern "C" fn nado_ek_public(cert: *const u8, cert_len: usize, out: *mut u8,
         return -1;
     }
     let der = unsafe { std::slice::from_raw_parts(cert, cert_len) };
-    let spki = match X509Certificate::from_der(der) {
-        Ok((_, c)) => c.public_key().raw.to_vec(),
-        Err(_) => return -1,
+    // INVARIANT (F1): a panic in the parser is "could not read", never a process abort
+    let spki = match std::panic::catch_unwind(|| X509Certificate::from_der(der).map(|(_, c)| c.public_key().raw.to_vec())) {
+        Ok(Ok(s)) => s,
+        _ => return -1,
     };
     if spki.len() > out_cap {
         return -1;
