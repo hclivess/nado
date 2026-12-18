@@ -50,7 +50,11 @@ ok("redirects(0)" in renew and "fn tls_request(" in renew and "agent().request(m
    "the transport is the renewals' agent, redirects off")
 
 # 4 + 5
-ok('c.starts_with("https://") && fits(*h)' in enrol, "choose_relay keeps a current https seed")
+# an https seed that answered is used whatever the plain seeds claim (2026-12-19 review: plain claims of "tip + 3" used to
+# walk the run off it); the crate's an_https_seed_at_the_current_height_is_the_relay_used drives the lies
+ok('filter(|(c, _)| c.starts_with("https://")).max_by_key' in enrol and "tls.or(best)" in enrol,
+   "choose_relay keeps an https seed that answered, and no plain claim outranks it")
+ok("seeds_kept_ok(tls_said, seeds_kept)" in enrol, "while the https seed answers, only its word says the proof was kept")
 outside = http[http.index("pub fn outside("):][:600]
 ok("if r.tls {" in outside and "return Err(" in outside, "a named https host is refused")
 

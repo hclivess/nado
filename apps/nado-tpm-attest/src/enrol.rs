@@ -179,10 +179,13 @@ fn choose_relay(seen: &[(String, i64)]) -> Option<(String, i64, Vec<(String, i64
             best = Some((c.clone(), *h));
         }
     }
-    // an HTTPS relay at the current height is the one used: a plain relay's every reply can be rewritten on the path
-    let best = best.map(|b| seen.iter().find(|(c, h)| c.starts_with("https://") && fits(*h) && *h + 2 >= b.1)
-                                       .cloned().unwrap_or(b));
-    let (chosen, top) = best?;
+    // AN HTTPS SEED THAT ANSWERED IS THE RELAY USED, WHATEVER THE PLAIN ONES CLAIM (2026-12-19 review): this used to keep
+    // it only while it was within 2 blocks of the best plain claim, and every plain reply can be rewritten on the path —
+    // four plain seeds saying "tip + 3" (or "+ 200", moving the median off it) walked the run off HTTPS. Plain claims
+    // now never outrank or exclude an authenticated one; a seed that truly lags only slows this run.
+    // INVARIANT: no plain-HTTP reply can make the run leave an HTTPS seed that answered.
+    let tls = seen.iter().filter(|(c, _)| c.starts_with("https://")).max_by_key(|(_, h)| *h).cloned();
+    let (chosen, top) = tls.or(best)?;
     let skipped = seen.iter().filter(|s| !fits(s.1)).cloned().collect();
     Some((chosen, top, skipped))
 }
@@ -942,6 +945,9 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
     // wallet alone. One relay accepting is enough; we only fail if none did.
     let mut accepted = 0usize;
     let mut seeds_kept = 0usize;
+    // (answered, kept) of the HTTPS seed: while it answers, only ITS word counts for "any wallet can find it" — a plain
+    // seed's {"ok": true} can be written by whoever sits on the path (2026-12-19 review). INVARIANT: see seeds_ok below.
+    let mut tls_said: Option<bool> = None;
     let mut tried = 0usize;
     for cand in relay_candidates() {
         let r = match Relay::parse(&cand) {
@@ -959,13 +965,17 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
         // CONTAINED `"ok": true` (a reason string quoting it, an injected page). INVARIANT: drop_kept parses the reply;
         // the run succeeds only if a DEFAULT_RELAYS seed kept the proof — wallets read the seeds.
         if let Ok(reply) = r.post_json("/tpm_proof_drop", &body) {
+            if cand.starts_with("https://") && DEFAULT_RELAYS.contains(&cand.as_str()) {
+                tls_said = Some(tls_said.unwrap_or(false) || drop_kept(&reply));
+            }
             if drop_kept(&reply) {
                 accepted += 1;
                 if DEFAULT_RELAYS.contains(&cand.as_str()) { seeds_kept += 1; }
             }
         }
     }
-    if seeds_kept == 0 {
+    let seeds_ok = seeds_kept_ok(tls_said, seeds_kept);
+    if !seeds_ok {
         // NO SEED KEPT IT. Try the relay this run used one more time and report what it actually says —
         // a proof no relay holds is a failed hand-back, and saying so is the whole point of counting.
         let reply = relay.post_json("/tpm_proof_drop", &body)?;
@@ -1020,6 +1030,12 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
 }
 
 /// Did this /tpm_proof_drop reply say the relay KEPT the proof? Only a JSON object whose "ok" is the boolean true.
+/// Did a seed keep the proof, so the success line may say any wallet can find it? An HTTPS seed that answered decides;
+/// only when none answered do the plain seeds' replies count.
+fn seeds_kept_ok(tls_said: Option<bool>, plain_or_any_seeds_kept: usize) -> bool {
+    match tls_said { Some(kept) => kept, None => plain_or_any_seeds_kept > 0 }
+}
+
 fn drop_kept(reply: &str) -> bool {
     serde_json::from_str::<Value>(reply.trim()).ok()
         .and_then(|v| v.get("ok").and_then(|o| o.as_bool()))
@@ -1299,13 +1315,24 @@ mod tests {
     }
 
     #[test]
+    fn a_plain_seeds_ok_never_stands_in_for_an_https_seed_that_refused() {
+        assert!(!super::seeds_kept_ok(Some(false), 4));
+        assert!(super::seeds_kept_ok(Some(true), 1));
+        assert!(super::seeds_kept_ok(None, 1));
+        assert!(!super::seeds_kept_ok(None, 0));
+    }
+
+    #[test]
     fn an_https_seed_at_the_current_height_is_the_relay_used() {
         let s = |v: &[(&str, i64)]| v.iter().map(|(c, h)| (c.to_string(), *h)).collect::<Vec<_>>();
         let tls = "https://get.nadochain.com";
         assert_eq!(super::choose_relay(&s(&[(tls, 1000), ("a", 1001), ("b", 1002)])).unwrap().0, tls);
-        // but never a lagging one, and never one outside the band
-        assert_eq!(super::choose_relay(&s(&[(tls, 990), ("a", 1001), ("b", 1002)])).unwrap().0, "b");
-        assert_eq!(super::choose_relay(&s(&[(tls, 1100), ("a", 1001), ("b", 1002)])).unwrap().0, "b");
+        // plain seeds rewritten on the path cannot walk the run off it: not by claiming a few blocks more, nor by
+        // moving the median so far that the https seed looks stale or ahead (2026-12-19 review)
+        let lie = |d: i64| s(&[(tls, 1000), ("a", 1000 + d), ("b", 1000 + d), ("c", 1000 + d), ("d", 1000 + d)]);
+        for d in [3, 50, 200, -200, i64::MAX / 2] { assert_eq!(super::choose_relay(&lie(d)).unwrap().0, tls, "{d}"); }
+        // with no https seed answering, the plain choice is unchanged
+        assert_eq!(super::choose_relay(&s(&[("a", 1001), ("b", 1002)])).unwrap().0, "b");
         // the https seed is first in the compiled-in list, and a plain build never probes it
         assert_eq!(DEFAULT_RELAYS[0], tls);
         assert!(crate::http::has_tls() || !super::seeds().contains(&tls));

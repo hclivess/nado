@@ -130,6 +130,11 @@ elevated copy of the same exe:
 
 `tests/test_only_the_chip_step_runs_as_administrator_and_it_writes_only_to_its_pipe.py` pins each of these.
 
+**Libraries come from System32 only (2.3.22).** The tray runs from its download folder, and from 2.3.21 a copy of it
+runs elevated. Both exes are linked with `/DEPENDENTLOADFLAG:0x800`, so their own imports resolve in System32, and
+`elevate::child_main`, the first line of each `main`, calls `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`
+for every load after that. Check a build with the PE load-config `DependentLoadFlags` field: it must read 0x800.
+
 ## Vendor EK roots (phase 2 groundwork, verified 2026-09-10)
 
 An AMD fTPM EK certificate from a real machine chains publicly, with no Microsoft involvement:

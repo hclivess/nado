@@ -88,6 +88,12 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
 
 /// Call first in main(). `Some(code)` = this process was the elevated child and has finished; exit with it.
 pub fn child_main(args: &[String]) -> Option<i32> {
+    // SYSTEM32 ONLY, FOR EVERY START OF EITHER EXE (2026-12-19 review of 2.3.21): this exe runs from wherever it was
+    // downloaded, and since 2.3.21 a copy of it runs as administrator. A DLL planted beside it in Downloads would load
+    // into that copy. The static imports are pinned by /DEPENDENTLOADFLAG:0x800 (build.rs); this pins every load after.
+    // INVARIANT: child_main is the first line of both mains, so this runs before anything can load a library.
+    #[cfg(windows)]
+    sys::system32_only();
     if args.get(1).map(String::as_str) != Some(CHILD_ARG) { return None; }
     #[cfg(windows)]
     {
@@ -150,6 +156,12 @@ mod sys {
     }
     #[link(name = "shell32")]
     extern "system" { fn ShellExecuteExW(i: *mut SHELLEXECUTEINFOW) -> i32; }
+    #[link(name = "kernel32")]
+    extern "system" { fn SetDefaultDllDirectories(flags: u32) -> i32; }
+
+    /// Every later LoadLibrary searches System32 and nowhere else (LOAD_LIBRARY_SEARCH_SYSTEM32), so a DLL beside the
+    /// download is never picked up. See child_main for why this is first.
+    pub fn system32_only() { unsafe { SetDefaultDllDirectories(crate::win::LOAD_LIBRARY_SEARCH_SYSTEM32); } }
 
     fn w(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
     fn path(pipe: &str) -> Vec<u16> { w(&format!(r"\\.\pipe\{pipe}")) }

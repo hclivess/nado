@@ -6,6 +6,10 @@
 use std::process::Command;
 
 fn main() {
+    // IMPORTS FROM SYSTEM32 ONLY (2026-12-19 review of 2.3.21): the exe runs from its download folder and a copy of it runs
+    // as administrator, so a crypt32/secur32/bcryptprimitives.dll planted there would load before main. 0x800 =
+    // LOAD_LIBRARY_SEARCH_SYSTEM32 for the static imports; elevate::child_main pins later loads. INVARIANT: both exes.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") { println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800"); }
     let git = Command::new("git")
         .args(["rev-parse", "--short=8", "HEAD"])
         .output()

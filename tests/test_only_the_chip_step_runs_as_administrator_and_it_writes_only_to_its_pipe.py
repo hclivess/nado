@@ -63,7 +63,7 @@ hit = [f for f in forbidden if f in child]
 ok(not hit, f"the child touches no file, network, config, key or console{': ' + repr(hit) if hit else ''}")
 calls = set(re.findall(r"(?<![\w:])([A-Za-z_][\w]*(?:::[A-Za-z_][\w]*)*)\s*\(", child))
 allowed = {"get", "map", "parse_child_args", "crate::chip::open", "Vec::new", "extend_from_slice", "activate_credential_for",
-           "Ok", "Some", "Err", "sys::write_pipe", "reply", "as_bytes", "cfg", "not", "if", "for", "match", "Result", "let"}
+           "Ok", "Some", "Err", "sys::write_pipe", "sys::system32_only", "reply", "as_bytes", "cfg", "not", "if", "for", "match", "Result", "let"}
 extra = sorted(c for c in calls if c not in allowed)
 ok(not extra, f"the child calls only argument parsing, the chip, and the pipe write{': ' + repr(extra) if extra else ''}")
 ok(not re.search(r"std::(fs|net|process::Command)|reqwest|ureq|TcpStream", code(el)),
@@ -99,6 +99,18 @@ ok("Step::Elevating => w.t(\"chipStepElevate\"" in tray, "the tray has a line fo
 T = json.loads(read("apps", "nado-tray", "i18n.json"))
 miss = [l for l in T if not T[l].get("chipStepElevate")]
 ok(len(T) == 17 and not miss, f"chipStepElevate is in all 17 languages{': ' + repr(miss) if miss else ''}")
+
+# 5. the elevated copy loads no DLL from the download folder (2026-12-19 review of 2.3.21: the served exe's
+#    DependentLoadFlags was 0, so a crypt32/secur32/bcryptprimitives.dll planted in Downloads loaded before main —
+#    and, once the owner said Yes, as administrator)
+for crate in ("nado-tray", "nado-tpm-attest"):
+    b = read("apps", crate, "build.rs")
+    ok('Ok("msvc")' in b and "cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800" in b,
+       f"{crate}'s static imports are linked to load from System32 only")
+cm = code(body(el, "pub fn child_main("))
+ok("sys::system32_only();" in cm and cm.index("sys::system32_only();") < cm.index("CHILD_ARG"),
+   "every start of either exe pins later DLL loads to System32 before it does anything else")
+ok("SetDefaultDllDirectories(crate::win::LOAD_LIBRARY_SEARCH_SYSTEM32)" in el, "the pin is System32 and nothing wider")
 
 cargo = shutil.which("cargo") or next((c for c in ("/root/.cargo/bin/cargo",) if os.path.exists(c)), None)
 if cargo:
