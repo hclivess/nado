@@ -2009,6 +2009,16 @@ async def tpm_enrol_id(request):
         # the complete one on chain, which keeps validation a purely offline check of a self-contained
         # proof. A client that already had a complete chain gets back what it sent.
         chain = _path_to_root(chain, ek.get("root_sha256"))
+        # MEASUREMENT: an app from 2026-12-18 also sends the chip's high-range RSA-2048 EK certificate ("ek_h1", null when
+        # none). It never enters the enrolment; only a per-chip count of its verdict is kept (ops/ek_h1_seen). Never let the measurement fail an enrolment. INVARIANT: tests/test_a_second_endorsement_key_is_counted_never_enrolled.py
+        if "ek_h1" in body:
+            try:
+                from ops import ek_h1_seen as _h1
+                from ops.data_ops import get_home as _home
+                await asyncio.to_thread(_h1.note, _home(), identity, ek.get("manufacturer"), body.get("ek_h1"),
+                                        chain, lambda c: _an.verify_ek(c, now))
+            except Exception as e:
+                logger.warning(f"ek_h1 measurement skipped: {type(e).__name__}: {e}")
         return _resp({"id": _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)),
                       "ek": identity, "manufacturer": ek.get("manufacturer"),
                       "chain": [bytes(c).hex() for c in chain]})
@@ -2019,6 +2029,13 @@ async def tpm_enrol_id(request):
         return _resp({"error": f"missing field {e} in the request payload"}, status=400)
     except Exception as e:
         return _resp({"error": f"{type(e).__name__}: {str(e)[:200]}"}, status=400)
+
+
+async def ek_h1_seen(request):
+    """GET -> counts of measured TPMs by their high-range RSA-2048 EK certificate verdict (ops/ek_h1_seen)."""
+    from ops import ek_h1_seen as _h1
+    from ops.data_ops import get_home as _home
+    return _resp(await asyncio.to_thread(_h1.summary, _home()))
 
 
 async def register_challenge(request):
@@ -4000,6 +4017,7 @@ async def make_app(port):
         web.get("/wealth_stats", get_wealth_stats),
         web.get("/device_stats", device_stats),
         web.get("/refused_ek", refused_ek),
+        web.get("/ek_h1_seen", ek_h1_seen),
         web.get("/treasury_status", get_treasury_status),
         web.get("/posw_difficulty", get_posw_difficulty),
         web.get("/get_rich_list", get_rich_list),

@@ -418,6 +418,20 @@ pub fn flush_all_transient(t: &dyn Tpm) -> usize {
 
 pub const NV_EK_CERT_RSA: u32 = 0x01C0_0002;
 pub const NV_EK_CERT_ECC: u32 = 0x01C0_000A;
+/// The HIGH-RANGE RSA-2048 EK certificate (TCG EK Credential Profile H-1). It is NEVER part of an enrolment: it is
+/// read only so the relay can count, without keeping it, which chips carry one and whether it is the same key as the
+/// low-range one (newer chips are moving to the high range; ops/ek_h1_seen). INVARIANT: ek_chain never reads it.
+pub const NV_EK_CERT_RSA_H1: u32 = 0x01C0_0012;
+
+/// The H-1 certificate bytes, or None when the chip has none (or will not hand it over). Measurement only.
+pub fn ek_h1_cert(t: &dyn Tpm) -> Option<Vec<u8>> {
+    let size = nv_size(t, NV_EK_CERT_RSA_H1)?;
+    if size == 0 {
+        return None;
+    }
+    let bytes = nv_read(t, NV_EK_CERT_RSA_H1, size).ok()?;
+    split_der_certs(&bytes).into_iter().next()
+}
 const CC_NV_READ: u32 = 0x0000_014E;
 const CC_NV_READ_PUBLIC: u32 = 0x0000_0169;
 const NV_CHUNK: u16 = 512;
@@ -704,6 +718,72 @@ mod chain_range_tests {
     fn an_intermediate_past_the_first_four_indices_is_read() {
         let v = ek_chain_indices(&Lists(Some(vec![0x01C0_0100, 0x01C0_0105, 0x01C0_01FF, 0x01C0_0200, 0x0150_0000])));
         assert_eq!(v, vec![0x01C0_0100, 0x01C0_0101, 0x01C0_0102, 0x01C0_0103, 0x01C0_0105, 0x01C0_01FF]);
+    }
+
+    /// A chip holding DER blobs at given NV indices; it lists no chain range and records every index it was asked for.
+    struct NvChip(Vec<(u32, Vec<u8>)>, std::cell::RefCell<Vec<u32>>);
+    impl Tpm for NvChip {
+        fn transmit(&self, cmd: &[u8]) -> Result<Vec<u8>, u32> {
+            let be = |o: usize| u32::from_be_bytes([cmd[o], cmd[o + 1], cmd[o + 2], cmd[o + 3]]);
+            let reply = |tag: u16, code: u32, body: Vec<u8>| {
+                let mut r = tag.to_be_bytes().to_vec();
+                r.extend_from_slice(&((10 + body.len()) as u32).to_be_bytes());
+                r.extend_from_slice(&code.to_be_bytes());
+                r.extend_from_slice(&body);
+                r
+            };
+            let find = |i: u32| self.0.iter().find(|(h, _)| *h == i).map(|(_, b)| b.clone());
+            match be(6) {
+                CC_GET_CAPABILITY => {
+                    let mut b = vec![0u8];
+                    b.extend_from_slice(&1u32.to_be_bytes());
+                    b.extend_from_slice(&0u32.to_be_bytes());
+                    Ok(reply(0x8001, 0, b))
+                }
+                CC_NV_READ_PUBLIC => {
+                    let i = be(10);
+                    self.1.borrow_mut().push(i);
+                    let Some(data) = find(i) else { return Ok(reply(0x8001, 0x018B, vec![])) };
+                    let mut area = i.to_be_bytes().to_vec();              // nvIndex
+                    area.extend_from_slice(&0x000Bu16.to_be_bytes());     // nameAlg
+                    area.extend_from_slice(&0u32.to_be_bytes());          // attributes
+                    area.extend_from_slice(&0u16.to_be_bytes());          // empty authPolicy
+                    area.extend_from_slice(&(data.len() as u16).to_be_bytes());
+                    let mut b = (area.len() as u16).to_be_bytes().to_vec();
+                    b.extend_from_slice(&area);
+                    Ok(reply(0x8001, 0, b))
+                }
+                CC_NV_READ => {
+                    let i = be(14);
+                    self.1.borrow_mut().push(i);
+                    let n = cmd.len();
+                    let want = u16::from_be_bytes([cmd[n - 4], cmd[n - 3]]) as usize;
+                    let off = u16::from_be_bytes([cmd[n - 2], cmd[n - 1]]) as usize;
+                    let data = find(i).ok_or(0x018Bu32)?;
+                    let chunk = &data[off..off + want];
+                    let mut b = ((2 + chunk.len()) as u32).to_be_bytes().to_vec();   // parameterSize
+                    b.extend_from_slice(&(chunk.len() as u16).to_be_bytes());
+                    b.extend_from_slice(chunk);
+                    Ok(reply(0x8002, 0, b))
+                }
+                _ => Err(0x0143),
+            }
+        }
+    }
+
+    // Measurement (2026-12-18): the H-1 certificate is read for the relay's count and NEVER joins the enrolment chain.
+    #[test]
+    fn the_high_range_certificate_is_measured_but_never_enrolled() {
+        // long-form lengths, as every real certificate has (split_der_certs reads only those)
+        let l1 = vec![0x30, 0x81, 0x03, 0x02, 0x01, 0x01];
+        let h1 = vec![0x30, 0x81, 0x03, 0x02, 0x01, 0x12];
+        let chip = NvChip(vec![(NV_EK_CERT_RSA, l1.clone()), (NV_EK_CERT_RSA_H1, h1.clone())], Default::default());
+        let chain = ek_chain(&chip);
+        assert_eq!(chain, vec![l1.clone()]);
+        assert!(!chip.1.borrow().contains(&NV_EK_CERT_RSA_H1), "the enrolment chain read touched the H-1 index");
+        assert_eq!(ek_h1_cert(&chip), Some(h1));
+        let none = NvChip(vec![(NV_EK_CERT_RSA, l1)], Default::default());
+        assert_eq!(ek_h1_cert(&none), None);
     }
 
     #[test]

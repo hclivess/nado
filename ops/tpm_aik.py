@@ -91,6 +91,10 @@ def make_credential(ek_spki_der: bytes, name: bytes, secret: bytes, seed: bytes 
     Returns (credential_blob, encrypted_seed), each already TPM2B-wrapped, which is the form
     TPM2_ActivateCredential expects.
     """
+    # SHA-256 / AES-128 ONLY, AND THAT IS A SECURITY PROPERTY. The chip unwraps this with its EK's OWN nameAlg and
+    # symmetric scheme, so only an EK on a SHA-256/AES-128 template (TCG L-1, H-1) can activate it; a high-range
+    # RSA-3072/4096 EK (SHA-384/AES-256) never can, and so cannot become an extra identity for a chip. Measured on a
+    # TPM 2.0 (swtpm) 2026-12-18. INVARIANT: tests/test_only_a_sha256_endorsement_template_activates_the_relays_credential.py
     if seed is None:
         seed = os.urandom(32)                      # size of the EK's nameAlg digest
 

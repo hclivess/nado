@@ -336,7 +336,10 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     // are keyed on it and a future reroll may need more than one.
     let attempt: u32 = 0;
     let aik_pub = chip.aik_public_for(attempt)?;
-    let (id, chain) = enrol_id(relay, &chain, &aik_pub)?;
+    // MEASUREMENT ONLY: a second (high-range) vendor-certified RSA-2048 EK, if the chip has one. It never enters the
+    // enrolment; the relay counts whether it chains to a pinned root and keeps nothing (nado.py _note_ek_h1).
+    let h1 = crate::tpm::ek_h1_cert(chip.t.as_ref());
+    let (id, chain) = enrol_id(relay, &chain, &aik_pub, h1.as_deref())?;
     println!("  enrolment  {}", crate::colour::id(&id));
     let mut stalled_polls: u32 = 0;
 
@@ -560,8 +563,11 @@ fn hexed(chain: &[Vec<u8>]) -> Vec<String> {
 /// refuse the enrolment for the very reason the relay just repaired. The returned chain is not trusted
 /// blindly: every node re-verifies it offline to a pinned root, so the worst a lying relay achieves is an
 /// enrolment nobody accepts.
-fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8]) -> Result<(String, Vec<Vec<u8>>), String> {
-    let body = json!({"ek": hexed(chain), "pub": tx::hex(aik_pub)}).to_string();
+fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>)
+            -> Result<(String, Vec<Vec<u8>>), String> {
+    // "ek_h1" is ALWAYS present (null = this chip has none), so the relay tells "measured, no second key" from an
+    // older client that never looked. Measurement only: the relay keeps counts, never the certificate.
+    let body = json!({"ek": hexed(chain), "pub": tx::hex(aik_pub), "ek_h1": h1.map(tx::hex)}).to_string();
     let text = relay.post_json("/tpm_enrol_id", &body)?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
     let id = v.get("id").and_then(|x| x.as_str()).map(String::from)
