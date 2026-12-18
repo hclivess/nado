@@ -1671,8 +1671,12 @@ def reserved_uniqueness_keys(tx) -> list:
                 # the SAME key validation and apply use (canonical: the signed part of the certificate — gen 27's
                 # DEVICE_BIND_CANONICAL_HEIGHT, 1 from gen 28 and deleted; the `>= 1` above already covers it), so two
                 # statements of one device with different trailing junk collide here too
+                # ...and at the tx's own height (max_block, where a register lands): a NADO-app statement binds on its
+                # attested phone id from ANDROID_APP_DEVICE_HEIGHT, so two profiles of one phone collide here as well
+                from protocol import android_device_apps_at
                 keys.append(("devbind", device_binding_key(
-                    tx.get("device") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)))
+                    tx.get("device") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True,
+                    device_apps=android_device_apps_at(int(tx.get("max_block", 0))))))
         except Exception:
             pass
     if tx.get("recipient") == "duty":
@@ -2414,13 +2418,20 @@ def renew_scope(transaction, acc):
     dev = transaction.get("device")
     if not isinstance(dev, dict) or is_assert_device(dev):
         return                                    # statement-free (perm, checked in _validate_register) or an assertion
-    from protocol import DEVICE_BIND_MAX_CERT_SECS
+    from protocol import DEVICE_BIND_MAX_CERT_SECS, android_device_apps_at
     from ops.device_attest import device_binding_key
+    # at the tx's own height: a register lands exactly at max_block (the same key _validate_register and apply derive)
+    apps = android_device_apps_at(int(transaction.get("max_block", 0)))
     try:
-        dkey = device_binding_key(dev, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)
+        dkey = device_binding_key(dev, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True, device_apps=apps)
+        cert = device_binding_key(dev, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True) if apps else dkey
     except (ValueError, IndexError) as e:
         raise AssertionError(f"register: {e}")
-    assert dkey == dk, "the renew key renews only the device this identity is bound to"
+    # ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py): the first statement keyed on the app's phone id is taken
+    # while its certificate is still the one this identity is bound to — the same app instance, proven by the key the
+    # phone's hardware assigned it — so a renewing phone changes keys without its owner's tap. INVARIANT: the renew key
+    # never binds a key whose statement shows neither the bound key nor the bound certificate.
+    assert dkey == dk or cert == dk, "the renew key renews only the device this identity is bound to"
 
 
 def _validate_register(transaction, block_height):
@@ -2440,7 +2451,8 @@ def _validate_register(transaction, block_height):
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
         ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, \
-        TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS
+        TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS, \
+        android_device_apps_at
     epoch_now = block_height // EPOCH_LENGTH
     # THE DEVICE GATES ARE GONE (gen 25's DEVICE_BIND_HEIGHT, DEVICE_BIND_STRICT_HEIGHT, DEVICE_BIND_PERMANENT_HEIGHT and
     # DEVICE_REBIND_INSTANT_HEIGHT were all 1 from gen 26). `block_height >= 1` below is that value, kept only because
@@ -2476,8 +2488,10 @@ def _validate_register(transaction, block_height):
                 # canonical: keyed on the certificate's SIGNED part, trailing bytes refused — the raw-bytes key let
                 # one device back unlimited identities (protocol.py "ONE DEVICE, ONE IDENTITY — FOR REAL"; gen 27's
                 # DEVICE_BIND_CANONICAL_HEIGHT, 1 from gen 28 and deleted — this block already requires height >= 1)
+                # device_apps: ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py) — from its height a NADO-app
+                # statement binds on the phone id it attests, and one without it (an older app, another profile) is refused
                 dkey = device_binding_key(transaction.get("device") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True,
-                                          canonical=True)
+                                          canonical=True, device_apps=android_device_apps_at(block_height))
             except (ValueError, IndexError) as e:
                 raise AssertionError(f"register: {e}")
             # NO COOLDOWN (gen 25's DEVICE_REBIND_INSTANT_HEIGHT, 1 from gen 26, deleted with the pre-gate cooldown it

@@ -28,11 +28,36 @@ public final class Phone {
     public static byte[] challenge(String chainId, String sender, String anchorHash, long maxBlock) {
         return Tx.blake2b(Tx.canonical(new JSONArray().put(chainId).put(sender).put(anchorHash).put(maxBlock)), 32);
     }
-    /** The client data. The origin names THIS app truthfully — the kernel reads only type and challenge. */
-    public static byte[] clientData(byte[] challenge) {
+    /** The client data. The origin names THIS app truthfully — the kernel reads type and challenge; the node reads `user`
+     *  and `dev` (protocol.py "ONE PHONE, ONE IDENTITY, IN EVERY PROFILE"): the phone user this app runs in and the phone
+     *  id (deviceId). The phone's hardware signs sha256 of these bytes as the key's attestation challenge, so the two are
+     *  this app's word — only code signed with its key can make a key the node takes as the app's. */
+    public static byte[] clientData(byte[] challenge, int user, String dev) {
         String c = Base64.getUrlEncoder().withoutPadding().encodeToString(challenge);
-        return ("{\"type\":\"webauthn.create\",\"challenge\":\"" + c + "\",\"origin\":\"android:apk:com.nadochain.lease\"}")
-                .getBytes(StandardCharsets.US_ASCII);
+        if (dev == null || !dev.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("no phone id");
+        return ("{\"type\":\"webauthn.create\",\"challenge\":\"" + c + "\",\"origin\":\"android:apk:com.nadochain.lease\""
+                + ",\"user\":" + user + ",\"dev\":\"" + dev + "\"}").getBytes(StandardCharsets.US_ASCII);
+    }
+    /** The phone id the node binds this app's statements on: sha256 of the Android ID under a NADO domain. The system
+     *  gives one Android ID per (signing key, phone user, phone) — kept across reinstalls, new after a factory reset — so
+     *  every install of this app in the main user names the same phone. The raw Android ID never leaves the phone. */
+    public static String deviceId(String androidId) {
+        if (androidId == null || androidId.isEmpty()) throw new IllegalArgumentException("no Android ID");
+        return Tx.hex(sha256(("nado-android-id:" + androidId).getBytes(StandardCharsets.US_ASCII)));
+    }
+    /** The node's binding key for a statement carrying `dev` from ANDROID_APP_DEVICE_HEIGHT
+     *  (ops/device_attest.device_binding_key: sha256 of ANDROID_DEVICE_DOMAIN || dev). */
+    public static String deviceKey(String dev) {
+        byte[] d = "nado/android-device/v1\u0000".getBytes(StandardCharsets.US_ASCII), b = Tx.unhex(dev);
+        byte[] m = new byte[d.length + b.length];
+        System.arraycopy(d, 0, m, 0, d.length);
+        System.arraycopy(b, 0, m, d.length, b.length);
+        return "android-key:" + Tx.hex(sha256(m));
+    }
+    /** Is `devkey` (the account's) this phone — under the certificate key, or the phone-id key the node uses from its
+     *  height? Both are taken, so the app is right on either side of the gate. */
+    public static boolean isBound(String devkey, String certKey, String dev) {
+        return devkey != null && !devkey.isEmpty() && (devkey.equals(certKey) || devkey.equals(deviceKey(dev)));
     }
     public static byte[] sha256(byte[] b) {
         try { return MessageDigest.getInstance("SHA-256").digest(b); } catch (Exception e) { throw new IllegalStateException(e); }

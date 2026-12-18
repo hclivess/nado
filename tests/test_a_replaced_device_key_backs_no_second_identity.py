@@ -46,7 +46,7 @@ T.get_account = lambda a, create_on_error=False: {"devkey": world["devkey"][a]} 
 T.validate_register_referrer = lambda tx, h: None
 T.verify_register_device = lambda tx, anchor: {"ok": True}
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
-DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False: world["key"]
+DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False, device_apps=(): world["key"]
 was = P.DEVICE_SUPERSEDED_GUARD_HEIGHT, P.ANDROID_KEY_ORIGIN_HEIGHT
 P.DEVICE_SUPERSEDED_GUARD_HEIGHT, P.ANDROID_KEY_ORIGIN_HEIGHT = GATE, 1 << 62
 

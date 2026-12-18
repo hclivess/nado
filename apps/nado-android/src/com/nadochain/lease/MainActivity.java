@@ -45,7 +45,8 @@ public class MainActivity extends Activity {
                 String u = Auto.offer(this);
                 runOnUiThread(() -> {
                     v.setEnabled(true);
-                    if (u == null) Toast.makeText(this, getString(last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
+                    if (u == null) Toast.makeText(this, getString(!Device.mainUser(this) ? R.string.mainProfile
+                            : last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
                     else view(u);
                 });
             }).start();

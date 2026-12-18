@@ -181,7 +181,8 @@ def t_strict_binding():
     except ValueError as e:
         check("two senders, one device, one block -> refused", "devbind" in str(e), e)
     src = open(os.path.join(ROOT, "ops", "account_ops.py")).read()
-    check("apply parses with the same strictness as validation", "strict=True, canonical=True)   # same parse as validation" in src)
+    check("apply parses with the same strictness as validation", "strict=True, canonical=True, device_apps=android_device_apps_at(block_height))" in src
+          and "# same parse as validation" in src)
 
 
 def t_binding_modes():
@@ -300,7 +301,7 @@ def t_binding_modes():
     check("relay: /devbind_lookup answers what a device vouches for; /get_account carries devbind", '"/devbind_lookup"' in nd and 'data["devbind"]' in nd)
     look = nd[nd.index("async def devbind_lookup("):nd.index("# --- TPM ENROLMENT")]
     check("relay: /devbind_lookup reads the CANONICAL key, the one validation and apply bind (the raw key never found a "
-          "gen-29 binding)", '_dbk({"att": att}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)' in look
+          "gen-29 binding)", '_dbk({"att": att, "cdj": cdj}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True,' in look
           and "canonical=False" not in look)
     js = open(os.path.join(ROOT, "static", "interface.js")).read()
     check("wallet: a live-permanent identity renews with no statement and no prompt", "if (await bindIsPermanent())" in js and "buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), null)" in js)

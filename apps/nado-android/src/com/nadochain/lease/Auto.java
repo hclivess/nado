@@ -59,14 +59,23 @@ public final class Auto {
         return k;
     }
 
-    /** {device, bindingKey} for a register of `addr` landing at `mb`, or null when the anchor is out of reach or this phone
-     *  cannot attest. Blocking. */
-    static Object[] statement(String addr, String chainId, long mb) {
+    /** {device, certificate binding key, phone id} for a register of `addr` landing at `mb`, or null when the anchor is out
+     *  of reach, this phone cannot attest, or the app runs outside the main user. Blocking. */
+    static Object[] statement(Context c, String addr, String chainId, long mb) {
+        // ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py): a work profile or a second space is the same phone,
+        // so it vouches for nothing. INVARIANT: no statement leaves the app outside the main user.
+        if (!Device.mainUser(c)) return null;
         String anchor = Chain.blockHash(mb - Renew.ANCHOR_OFFSET);
         if (anchor == null) return null;
-        try { return Device.statement(Phone.clientData(Phone.challenge(chainId, addr, anchor, mb))); }
+        try {
+            String dev = Device.dev(c);
+            Object[] s = Device.statement(Phone.clientData(Phone.challenge(chainId, addr, anchor, mb), Device.user(), dev));
+            return new Object[]{s[0], s[1], dev};
+        }
         catch (Exception e) { android.util.Log.w("nado", "no statement", e); return null; }
     }
+    /** Is the account's device this phone? Its certificate key, or the phone-id key the node binds from its height. */
+    static boolean bound(JSONObject acc, Object[] s) { return Phone.isBound(acc.optString("devkey"), (String) s[1], (String) s[2]); }
     public static boolean fresh(JSONObject acc) { return acc.optLong("reg_epoch", -1) < 0 && acc.optString("devkey", "").isEmpty(); }
     static boolean perm(JSONObject acc) {
         JSONObject db = acc.optJSONObject("devbind");
@@ -134,11 +143,11 @@ public final class Auto {
         long mb = tip + Renew.MARGIN;
         JSONObject device = null;
         if (!perm(acc)) {                                        // a phone's binding renews with the phone's own statement
-            Object[] s = statement(a, cid, mb);
-            if (s == null) return failed(c, v, force, due, c.getString(R.string.errAttest));
+            Object[] s = statement(c, a, cid, mb);
+            if (s == null) return failed(c, v, force, due, c.getString(Device.mainUser(c) ? R.string.errAttest : R.string.mainProfile));
             // the attestation certificate rotated (about every two weeks), or the identity is bound elsewhere: the node
             // would refuse the renew key for this device, so the owner allows it once more instead (Allow re-binds it)
-            if (!acc.optString("devkey").equals(s[1])) { v.kind = ALLOW; if (force) v.manual = NOT_ALLOWED; return v; }
+            if (!bound(acc, s)) { v.kind = ALLOW; if (force) v.manual = NOT_ALLOWED; return v; }
             device = (JSONObject) s[0];
         }
         JSONObject r;
@@ -202,13 +211,13 @@ public final class Auto {
         try {
             if (perm(acc)) return Renew.offerUrl(a, cid, k, 0, null);
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;
-            Object[] s = statement(a, cid, mb);
+            Object[] s = statement(c, a, cid, mb);
             if (s == null || s[1] == null) return null;
             // THE ALLOW ALSO RENEWS WHEN A RENEWAL IS DUE (2026-12-17, "users can still join"): an identity that cannot pay
             // the renewer's key change yet (a newcomer before the first dividend) renews through this register, signed
             // in the wallet — the passkey no longer renews a key the app holds. Not due: the bare Allow, since a second
             // register in one epoch is refused and would stop the Allow before it sets the renewer.
-            boolean bind = !s[1].equals(acc.optString("devkey")) || Plan.offerRenews(freq(c), acc, ms);
+            boolean bind = !bound(acc, s) || Plan.offerRenews(freq(c), acc, ms);
             return Renew.offerUrl(a, cid, k, mb, bind ? (JSONObject) s[0] : null);
         } catch (org.json.JSONException e) { return null; }
     }

@@ -16,6 +16,20 @@ import org.json.JSONObject;
 final class Device {
     static final String ALIAS = "nado-renew-att";
 
+    /** The phone user this app runs in: 0 is the main user; a work profile, Secure Folder, a cloned app, a private space
+     *  and a second user each have their own (android.os.UserHandle.PER_USER_RANGE = 100000 uids per user). */
+    static int user() { return android.os.Process.myUid() / 100000; }
+    /** ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py): every profile is its own app instance with its own
+     *  Keystore key, so the app vouches from the main user only — the node refuses `user` other than 0 as well. */
+    static boolean mainUser(android.content.Context c) {
+        android.os.UserManager um = (android.os.UserManager) c.getSystemService(android.content.Context.USER_SERVICE);
+        return user() == 0 && um != null && um.isSystemUser();
+    }
+    /** This phone's id for the node (Phone.deviceId of the Android ID the system gives this app's signer in this user). */
+    static String dev(android.content.Context c) {
+        return Phone.deviceId(android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
+    }
+
     /** {device, bindingKey}; bindingKey is null when the node would refuse this phone's chain (Phone.bindingKey). Throws
      *  when the Keystore cannot attest at all (an emulator, or a phone without hardware attestation). */
     static synchronized Object[] statement(byte[] cdj) throws Exception {

@@ -1755,6 +1755,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_RKP_CHAIN_HEIGHT (720600, L1 height = epoch 12010; -> 1: an android-key
 #                                    chain is the remote-provisioning one, root and Droid CA2 pinned — "A PHONE KEY IS
 #                                    A REMOTELY PROVISIONED ONE")
+#                                    ANDROID_APP_DEVICE_HEIGHT (729000, L1 height = epoch 12150; -> 1: a NADO-app
+#                                    statement binds on the phone id it attests, from the main user only — "ONE
+#                                    PHONE, ONE IDENTITY, IN EVERY PROFILE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2579,6 +2582,31 @@ ANDROID_RKP_ROOT = "6d9db4ce6c5c0b293166d08986e05774a8776ceb525d9e4329520de12ba4
 ANDROID_RKP_CA2 = ("b8b0741e7a5ad98c996cf81eb46ac2d3fb1c28a3bdb2b89eaa930a64ad871632",
                    "187521be8eec99791aa793ab339172a67f05b1ec1d1259adbe6d5fe7d7f5d43b",
                    "0177a95ec9370b170569c977f5b5d8cec1135d662f966f85ebbcb869d339f3f6")   # Droid CA2 (to 2029-02-08)
+# ---------------------------------------------------------------------------------------------------------------
+# ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (2026-12-18 review of the attestation apps). Remote provisioning assigns an
+# attestation key per calling UID, and a work profile, Secure Folder, a cloned "dual app", a private space or a second
+# user each run the app under a UID of their own — so one locked phone attested under one x5c[1] per profile, and the
+# binding (keyed on x5c[1]) let each back an identity; a reinstall could draw a fresh UID and a fresh key as well. From
+# the height a NADO-app statement carries two fields in its client data, whose sha256 the phone's hardware signs as the
+# key's attestation challenge for a key the pinned app made on a locked, verified-boot phone — so they are the app's own
+# word, which no other code can put there: `user`, the phone user it runs in, which must be 0 (the app vouches from the
+# main user only), and `dev`, a hash of the Android ID the system gives the app's signer in that user — one per phone,
+# kept across reinstalls, new only after a factory reset (developer.android.com, Settings.Secure.ANDROID_ID). The binding
+# keys on `dev` (ops/device_attest.device_binding_key, still the "android-key" class), so every profile and every
+# reinstall of one phone is one binding, and a NADO-app statement without the fields (an older app) is refused. The
+# passkey service's statements are unchanged: their client data is the browser's, not ours. A renew-only key takes the
+# first such statement while its x5c[1] is still the bound one, so a renewing phone changes keys without a tap
+# (transaction_ops.renew_scope). Below the height every verdict is the old one, so history replays.
+ANDROID_APP_DEVICE_HEIGHT = 729000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12150
+
+
+def android_device_apps_at(height) -> tuple:
+    """The (package, signer) pins whose android-key statements bind on the app's attested phone id at `height` (passed to
+    device_attest.device_binding_key; () = every statement binds on its certificate, the rule below the gate). None = the
+    latest rule, as permanent_classes_at; validation and apply pass the block's height."""
+    if height is not None and int(height) < ANDROID_APP_DEVICE_HEIGHT:
+        return ()
+    return tuple(p for p in ANDROID_KEY_APPS if p[0] in ANDROID_KEY_RENEW_ONLY_APPS)
 
 
 def renew_key_live(height) -> bool:

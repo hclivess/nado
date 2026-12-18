@@ -31,9 +31,14 @@ public final class RenewTool {
                 return new JSONObject().put("code", Renew.pairCode(o.getString("public_key")));
             case "client_data": {
                 byte[] ch = Phone.challenge(o.getString("chain_id"), o.getString("sender"), o.getString("anchor"), o.getLong("max_block"));
-                byte[] cdj = Phone.clientData(ch);
+                // the phone's user and Android ID are what Device reads on the phone (Device.user, Device.dev)
+                String dev = Phone.deviceId(o.optString("android_id", "0123456789abcdef"));
+                byte[] cdj = Phone.clientData(ch, o.optInt("user", 0), dev);
                 return new JSONObject().put("challenge", Tx.hex(ch)).put("cdj", Base64.getEncoder().encodeToString(cdj))
-                        .put("cdj_sha256", Tx.hex(Phone.sha256(cdj)));
+                        .put("cdj_sha256", Tx.hex(Phone.sha256(cdj))).put("dev", dev).put("device_key", Phone.deviceKey(dev));
+            }
+            case "is_bound": {               // Auto.bound: the account's devkey against both keys this phone has
+                return new JSONObject().put("bound", Phone.isBound(o.getString("devkey"), o.optString("cert_key", null), o.getString("dev")));
             }
             case "device": {                 // chain: DER files, leaf first; key: the leaf's PKCS#8 DER
                 JSONArray ps = o.getJSONArray("chain");

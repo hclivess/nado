@@ -121,9 +121,10 @@ ac = open(os.path.join(ROOT, "ops", "account_ops.py")).read()
 # whitespace-free: the rule moved into _validate_register (2026-10-19) and its continuation line moved with it
 check("validation keys canonically", "DEVICE_BIND_MAX_CERT_SECS,strict=True,canonical=True)" in "".join(to.split()))
 check("the one-device-per-block key too (register lands at max_block)",
-      "tx.get(\"device\") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)))" in to)
+      "tx.get(\"device\") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True," in to
+      and "device_apps=android_device_apps_at(int(tx.get(\"max_block\", 0)))" in to)
 check("apply too, and passes the legacy key",
-      "strict=True, canonical=True)   # same parse as validation" in ac and "legacy_key=legacy_key,\n                       height=block_height)" in ac)
+      "strict=True, canonical=True, device_apps=android_device_apps_at(block_height))" in ac and "legacy_key=legacy_key,\n                       height=block_height)" in ac)
 check("the gate is deleted", not hasattr(P, "DEVICE_BIND_CANONICAL_HEIGHT"))
 
 kv_ops.close_all()

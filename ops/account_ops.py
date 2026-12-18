@@ -105,8 +105,11 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
         elif has_device:
             from ops.device_attest import device_binding_key
             # canonical: keyed on the certificate's SIGNED part (protocol.py "ONE DEVICE, ONE IDENTITY — FOR REAL")
+            # same parse as validation, at the block's own height: from ANDROID_APP_DEVICE_HEIGHT a NADO-app statement
+            # binds on the phone id it attests (protocol.py "ONE PHONE, ONE IDENTITY, IN EVERY PROFILE")
+            from protocol import android_device_apps_at
             device_key = device_binding_key(transaction.get("device") or {}, DEVICE_BIND_MAX_CERT_SECS,
-                                            strict=True, canonical=True)   # same parse as validation
+                                            strict=True, canonical=True, device_apps=android_device_apps_at(block_height))
             # THE SAME DEVICE UNDER ITS OLD RAW-BYTES KEY: a device bound on betanet-8 below block 19800 sits in devbind
             # under sha256(raw certificate), and the reroll carried those rows into betanet-9 verbatim. Its canonical key
             # is new to the table, so without this lookup the switch would let every such device back one more identity.

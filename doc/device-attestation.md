@@ -307,6 +307,15 @@ give that — on a genuine, unrooted Android `adb input tap` automates the tap. 
   attestation-key certificate; a certificate valid longer than `DEVICE_BIND_MAX_CERT_SECS` = 90 days is a shared
   batch certificate and the statement is REFUSED) or `tpm:sha256(x5c[0])` (the AIK certificate). `packed`, `apple`
   and anything else are refused: they carry no per-device certificate, so the property cannot be enforced for them.
+- From `ANDROID_APP_DEVICE_HEIGHT` a statement made by the NADO app binds on the PHONE, not on x5c[1]:
+  `android-key:sha256("nado/android-device/v1\0" ‖ dev)`, where `dev` (64 hex) is sha256 of the app's Android ID, which
+  the app writes into its client data beside `"user": 0`. The client data's sha256 is the attestation challenge the
+  hardware signs, and the app is pinned (package and signer) on a locked, verified-boot phone, so both fields are the
+  app's own word. The Android ID is one per phone in the main user and survives a reinstall; an attestation certificate
+  is assigned per app user (work profile, secure folder, second space), so it was never one per phone. The app vouches
+  from the main user only and says so in the others (`mainProfile`). Google's passkey service keeps the certificate key
+  — it signs nobody up. A bound identity moves onto the phone key on its next renewal with no tap (`renew_scope` takes
+  the first such statement while its certificate is still the bound one).
 - Consensus table `devbind` (kv_ops): key → (address, recert epoch). Written by `apply_register` from the gate,
   journaled in `devbind_revert` and restored exactly on rollback; snapshot-carried and in the state root.
 - Rule (`transaction_ops`, register branch, after the kernel verdict, at the block's own height): if the key is

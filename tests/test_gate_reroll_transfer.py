@@ -52,6 +52,7 @@ REROLL = {
     "DEVICE_SUPERSEDED_GUARD_HEIGHT": 1,       # gen 29 (717300): a device key an identity replaced backs no second identity
     "ANDROID_APP_SIGNUP_HEIGHT": 1,            # gen 29 (720000): phones sign up with the NADO app; the passkey only renews
     "ANDROID_RKP_CHAIN_HEIGHT": 1,             # gen 29 (720600): a phone key binds only under the remote-provisioning chain
+    "ANDROID_APP_DEVICE_HEIGHT": 1,            # gen 29 (729000): a NADO-app statement binds on its attested phone id
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

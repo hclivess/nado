@@ -71,7 +71,7 @@ T.get_account = lambda a, create_on_error=False: {"devkey": K} if a == ME else N
 T.validate_register_referrer = lambda tx, h: None
 T.verify_register_device = lambda tx, anchor: {"ok": True}
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
-DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False: K
+DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False, device_apps=(): K
 DA.android_statement_origin = lambda dev: {"locked": True, "boot": 0, "app": "com.nadochain.lease"}
 DA.android_key_app = lambda origin, apps: origin["app"]
 GATE = 800_040

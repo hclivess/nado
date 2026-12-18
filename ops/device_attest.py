@@ -7,6 +7,7 @@ the authenticator-data layout, so the relay can log what real phones send and th
 No third-party parser: the node has none installed and consensus code must not grow a dependency here.
 """
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -433,7 +434,47 @@ def android_key_app(origin: dict, apps) -> str:
     return ""
 
 
-def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, canonical: bool = False) -> str:
+# ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py): the phone id a NADO-app statement attests is hashed under this
+# domain, so a binding on it can never equal one on a certificate. INVARIANT: never change it — every such row is keyed on it.
+ANDROID_DEVICE_DOMAIN = b"nado/android-device/v1\x00"
+
+
+def android_app_device(device: dict) -> str:
+    """The `dev` of a NADO-app statement's client data (protocol.py "ONE PHONE, ONE IDENTITY, IN EVERY PROFILE"): 64
+    lowercase hex, written by the pinned app beside `user` 0. Raises ValueError with the reason the owner reads when the
+    client data has no such field (an older app), names another phone user, or is not one JSON object. Deterministic:
+    the bytes are the ones whose sha256 the phone's hardware signed, parsed with duplicate keys refused."""
+    def _obj(pairs):
+        o = {}
+        for k, v in pairs:
+            if k in o:
+                raise ValueError("client data repeats a field")
+            o[k] = v
+        return o
+    if not (device or {}).get("cdj"):
+        raise ValueError("this NADO app is older than the chain's phone rule — update it from get.nadochain.com")
+    try:
+        cdj = base64.b64decode(str(device["cdj"]), validate=True)
+        if not 0 < len(cdj) <= 4_000:
+            raise ValueError("client data size out of bounds")
+        c = json.loads(cdj.decode("ascii"), object_pairs_hook=_obj)
+    except RecursionError:
+        raise ValueError("client data is not one JSON object")
+    except (UnicodeDecodeError, json.JSONDecodeError, binascii.Error) as e:
+        raise ValueError(f"client data is not one JSON object ({type(e).__name__})")
+    if not isinstance(c, dict):
+        raise ValueError("client data is not one JSON object")
+    user, dev = c.get("user"), c.get("dev")
+    if "user" in c and not (isinstance(user, int) and not isinstance(user, bool) and user == 0):
+        raise ValueError("the NADO app vouches from the phone's main profile — open it there to renew (not in a work "
+                         "profile, a secure folder or a second space)")
+    if not (isinstance(dev, str) and len(dev) == 64 and all(ch in "0123456789abcdef" for ch in dev)) or "user" not in c:
+        raise ValueError("this NADO app is older than the chain's phone rule — update it from get.nadochain.com")
+    return dev
+
+
+def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, canonical: bool = False,
+                       device_apps=()) -> str:
     """The ONE-IDENTITY-PER-DEVICE handle of an attestation (doc/device-attestation.md §"One device, one identity"):
       android-key : "android-key:" + sha256(x5c[1]) — the device's remotely-provisioned attestation-key certificate
                     (subject O=TEE, CN=<device id>, issued by a Droid CA), reused for every credential the device
@@ -452,6 +493,10 @@ def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, c
     1). The raw-bytes form (canonical=False) survives for ONE caller: apply looks up the row a device bound under it on
     betanet-8, carried into betanet-9 by the reroll (account_ops, the register branch's legacy key). INVARIANT: keep the
     raw-bytes form exactly as it was while such a row can exist.
+    `device_apps`: protocol.android_device_apps_at(height) — an android-key statement made by one of these pinned apps
+    binds on the phone id its client data attests (android_app_device), not on x5c[1], because x5c[1] is per phone USER
+    and profile (protocol.py "ONE PHONE, ONE IDENTITY, IN EVERY PROFILE"). () keeps the certificate key: the rule below
+    the gate, and the raw-bytes legacy lookup. INVARIANT: every consensus caller passes the value at the tx's own height.
     Raises ValueError with the reason (the validation turns it into the tx's rejection message). Pure parsing over
     bytes the native kernel has already verified; deterministic by construction (consensus input)."""
     _h = (lambda c: hashlib.sha256(cert_signed_part(c)).hexdigest()) if canonical \
@@ -477,6 +522,15 @@ def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, c
         if na - nb > int(max_cert_secs):
             raise ValueError("batch-attested Android device (long-lived attestation certificate) cannot be bound to one "
                              "identity — a device with remote key provisioning (Android 12+) is required")
+        if device_apps:
+            # ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py). A statement whose origin cannot be read is not the
+            # app's: it keeps the certificate key, and the validation's own origin rule refuses it with its own reason.
+            try:
+                _app = android_key_app(android_key_origin(x5c[0]), device_apps)
+            except (ValueError, IndexError):
+                _app = ""
+            if _app:
+                return "android-key:" + hashlib.sha256(ANDROID_DEVICE_DOMAIN + bytes.fromhex(android_app_device(device))).hexdigest()
         return "android-key:" + _h(x5c[1])
     if fmt == "tpm":
         if not x5c:
