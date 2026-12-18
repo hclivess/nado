@@ -325,11 +325,19 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
     # #247: the folded settlement proves it replayed THIS verifier's transcript, so vm_air.record_verify_vm (verify_vm
     # on the recording channel) must accept the honest proof, record the grinds and draws, and begin with the
     # statement's own entry ops (vm_air.vm_entry_ops, which L1 recomputes).
-    rec = [l for l in out.splitlines() if l.startswith("RECORDED")]
+    recd = [l for l in out.splitlines() if l.startswith("RECORDED")]
     T.check(f"2a. {name}: the verifier replays on the recording channel with the same verdict, from the statement's "
-            "entry ops", len(rec) == 1 and rec[0].startswith("RECORDED ok ") and "entry_prefix=True" in rec[0]
-            and " pow=0 " not in rec[0] and " draws=0 " not in rec[0], rec)
-    muts = [l for l in out.splitlines() if l.startswith("MUTATE ")]
+            "entry ops", len(recd) == 1 and recd[0].startswith("RECORDED ok ") and "entry_prefix=true" in recd[0]
+            and " pow=0 " not in recd[0] and " draws=0 " not in recd[0], recd)
+    # #247: the DEEP inputs the fold proves (vm_air.capture_deep_vm, which replays the grinds before its draws) match the
+    # AIR's model at EVERY query, and every opened tree is a committed one: its paths climb to its root and the
+    # recorded transcript mixed that root. All counts are compared to the totals, never to a fixed number.
+    cap = [l for l in out.splitlines() if l.startswith("CAPTURED")]
+    kv = dict(x.split("=", 1) for x in cap[0].split()[2:]) if len(cap) == 1 and cap[0].startswith("CAPTURED ok ") else {}
+    T.check(f"2c. {name}: the fold's DEEP capture of the VM proof equals the model's answers at every query, and opens "
+            "only committed trees", bool(kv) and int(kv["queries"]) > 0 and kv["answers"] == kv["queries"]
+            and kv["trees"] == "4" and kv["paths"] == kv["trees"] and kv["roots_mixed"] == kv["trees"], cap)
+    muts =[l for l in out.splitlines() if l.startswith("MUTATE ")]
     T.check(f"2b. {name}: the proof's table multiplicities are bound: each of {len(muts)} mutations of the honest proof is "
             "refused (one more, one fewer, moved to another row, an extra row)",
             len(muts) >= 3 and all(" refused " in l for l in muts), muts)

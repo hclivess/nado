@@ -85,6 +85,27 @@ fn main() {
                           r.pow.len(), r.ops.len() >= entry.len() && r.ops[..entry.len()] == entry[..]),
         Err(e) => println!("RECORDED {e:?}"),
     }
+    // #247: the DEEP inputs of THIS proof (vm_air::capture_deep_vm, grind-aware), held to the AIR's model: the model's
+    // answer equals stwo's fri_answers at every query, every opened path climbs to its tree's root, and every root is
+    // one the recorded transcript mixed (so the openings are the committed trees, not trees beside them).
+    match (vm_air::capture_deep_vm(&st, proof.clone(), cfg), &recorded) {
+        (Ok(inp), Ok(r)) => {
+            use nado_stwo_settle::blake::{chain::TOp, deep_ref, merkle_ref};
+            let bs = deep_ref::batches(&inp);
+            let answers = inp.positions.iter().zip(&inp.rows).zip(&inp.stwo)
+                .filter(|((q, row), want)| deep_ref::answer(&bs, inp.lifting_log, **q, row) == **want).count();
+            let paths = inp.trees.iter()
+                .filter(|t| merkle_ref::paths(t).is_ok_and(|ps| ps.iter().all(|p| merkle_ref::root_of(t.height, p) == t.root)))
+                .count();
+            let mixed = inp.trees.iter()
+                .filter(|t| r.ops.iter().any(|o| matches!(o, TOp::Mix(w) if w[..] == t.root[..])))
+                .count();
+            println!("CAPTURED ok queries={} answers={} trees={} paths={} roots_mixed={}", inp.positions.len(), answers,
+                     inp.trees.len(), paths, mixed);
+        }
+        (Err(e), _) => println!("CAPTURED {e}"),
+        (_, Err(_)) => println!("CAPTURED no recording"),
+    }
     if tamper != Tamper::None {
         return;
     }

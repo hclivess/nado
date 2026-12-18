@@ -61,6 +61,52 @@ pub fn capture(
     let _composition_coeff = channel.draw_secure_felt();
     cs.commit(*proof.commitments.last().ok_or("no commitments")?, &[mld; 2 * SECURE_EXTENSION_DEGREE], channel);
     let oods_point = CirclePoint::<SecureField>::get_random_point(channel);
+    capture_from_oods(&comps, channel, cs, proof, oods_point, mld, lifting_log)
+}
+
+/// #247 the VM settle proof's capture: grind::verify_grinding's order (composition grind, then the OODS grind, each
+/// checked and mixed before its draw) up to the OODS point, then the SAME tail as `capture`. The caller has committed
+/// every tree but the composition's, exactly as before verify_grinding; the proof must already have been verified.
+// INVARIANT: this head is verify_grinding's, line for line. A capture that drew the OODS point without the grind's mixes
+// describes a transcript the verifier never ran, so the fold would prove answers for points no proof was checked at.
+pub fn capture_grinding(
+    components: &[&dyn Component],
+    channel: &mut Blake2sChannel,
+    cs: &mut CommitmentSchemeVerifier<Blake2sMerkleChannel>,
+    proof: StarkProof<Blake2sMerkleHasher>,
+    nonces: super::grind::TailNonces,
+) -> Result<DeepInputs, String> {
+    if cs.config.min_lifting_log_size != 0 {
+        return Err("min_lifting_log_size must be 0".into());
+    }
+    let n_pre = cs.trees[0].column_log_sizes.len();
+    let comps = Components { components: components.to_vec(), n_preprocessed_columns: n_pre };
+    let mld = comps.composition_log_degree_bound() - COMPOSITION_LOG_SPLIT;
+    let lifting_log = mld + cs.config.fri_config.log_blowup_factor;
+    if !channel.verify_pow_nonce(super::grind::COMPOSITION_POW_BITS, nonces.composition) {
+        return Err("composition grind".into());
+    }
+    channel.mix_u64(nonces.composition);
+    let _composition_coeff = channel.draw_secure_felt();
+    cs.commit(*proof.commitments.last().ok_or("no commitments")?, &[mld; 2 * SECURE_EXTENSION_DEGREE], channel);
+    if !channel.verify_pow_nonce(super::grind::OODS_POW_BITS, nonces.oods) {
+        return Err("oods grind".into());
+    }
+    channel.mix_u64(nonces.oods);
+    let oods_point = CirclePoint::<SecureField>::get_random_point(channel);
+    capture_from_oods(&comps, channel, cs, proof, oods_point, mld, lifting_log)
+}
+
+/// Everything after the OODS point, shared by both captures: the sampled values, FRI, the queries and the answers.
+fn capture_from_oods(
+    comps: &Components,
+    channel: &mut Blake2sChannel,
+    cs: &mut CommitmentSchemeVerifier<Blake2sMerkleChannel>,
+    proof: StarkProof<Blake2sMerkleHasher>,
+    oods_point: CirclePoint<SecureField>,
+    mld: u32,
+    lifting_log: u32,
+) -> Result<DeepInputs, String> {
     let mut sp = comps.mask_points(oods_point, mld, false);
     sp.push(vec![vec![oods_point]; 2 * SECURE_EXTENSION_DEGREE]);
     let p = proof.0;

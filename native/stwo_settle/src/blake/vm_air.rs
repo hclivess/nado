@@ -1612,6 +1612,30 @@ pub fn vm_entry_ops(st: &VmStatement, config: PcsConfig) -> (Vec<super::chain::T
 fn verify_vm_with<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher>>(
     st: &VmStatement, proof: VmProof, config: PcsConfig, mut ch: MC::C,
 ) -> Result<(), VmVerifyError> {
+    let channel = &mut ch;
+    let (mut cs, el, lg) = vm_head::<MC>(st, &proof, config, channel)?;
+    let comps = Components::new(lg, &el, &proof.sums);
+    grind::verify_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail).map_err(VmVerifyError::Stark)
+}
+
+/// #247: verify_vm's DEEP inputs for the fold. The proof is verified first (so the capture never describes one the
+/// verifier refuses), then the SAME head (vm_head) commits every tree but the composition's and the capture runs
+/// grind::verify_grinding's order up to the queries (deep_ref::capture_grinding).
+pub fn capture_deep_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<super::deep_ref::DeepInputs, String> {
+    verify_vm(st, proof.clone(), config).map_err(|e| format!("{e:?}"))?;
+    let channel = &mut Blake2sChannel::default();
+    let (mut cs, el, lg) = vm_head::<Blake2sMerkleChannel>(st, &proof, config, channel).map_err(|e| format!("{e:?}"))?;
+    let comps = Components::new(lg, &el, &proof.sums);
+    super::deep_ref::capture_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail)
+}
+
+/// Everything verify_vm checks and draws before the composition: the statement's bounds, the four trees committed in
+/// prove_vm's order, the interaction grind, the LogUp elements and the zero sum.
+// INVARIANT: ONE head for the verifier and the fold's capture; a second copy of this prefix is a capture of a transcript
+// the verifier may not run (the DEEP inputs would then be answers for the wrong points).
+fn vm_head<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher>>(
+    st: &VmStatement, proof: &VmProof, config: PcsConfig, channel: &mut MC::C,
+) -> Result<(CommitmentSchemeVerifier<MC>, Elements, (u32, u32, u32)), VmVerifyError> {
     if proof.stark.config != config {
         return Err(VmVerifyError::WeakConfig);
     }
@@ -1636,7 +1660,6 @@ fn verify_vm_with<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher
         return Err(VmVerifyError::Shape);
     }
     // the scheduler's size is the prover's (the number of HABS rows is not public): bounded by the CPU's
-    let channel = &mut ch;
     config.mix_into(channel);
     st.mix_into(channel);
     if proof.stark.commitments[0] != PREPROCESSED_ROOT {
@@ -1665,8 +1688,7 @@ fn verify_vm_with<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher
     if total != SecureField::zero() {
         return Err(VmVerifyError::Sum);
     }
-    let comps = Components::new(lg, &el, &proof.sums);
-    grind::verify_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail).map_err(VmVerifyError::Stark)
+    Ok((cs, el, lg))
 }
 
 /// DEBUG: evaluate every CPU constraint on the honest witness (field arithmetic, row by row), naming the first that fails.
