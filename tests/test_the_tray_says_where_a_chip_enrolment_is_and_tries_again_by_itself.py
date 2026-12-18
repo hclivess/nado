@@ -63,6 +63,14 @@ ok(re.search(r"#\[cfg\(windows\)\]\s*log_to_file\(\);", tray) and "SetStdHandle(
    "on Windows the helper's report goes to nado-tray.log in the app's folder, bounded")
 ok(tray.index("log_to_file();") < tray.index("start_chip(a.clone())"), "the log is in place before any chip run starts")
 ok("Chip::Retry(at) = chip" in tray and "Instant::now() >= at" in tray, "the retry starts by itself when its wait is over")
+# 3b. a failed run's reason is in the LOG, not only in a notification (tester 2026-12-18: the log ended at "opening every
+#     challenge inside the chip" while the notification said ActivateCredential (0x80280400)); and every start logs
+#     whether it is elevated, which decides what Windows' TPM services let through
+chipev = tray[tray.index("UserEvent(Msg::Chip(r))"):]
+ok(chipev.index("println!(\"{}\", chip_fail_line(e))") < chipev.index("match r"),
+   "every failed chip run prints its reason to the log before any branch decides whether to notify")
+ok("IsUserAnAdmin" in tray[tray.index("fn log_to_file"):tray.index("fn chip_fail_line")],
+   "each start writes whether it runs as administrator")
 
 # 4. words
 T = json.loads(read("apps", "nado-tray", "i18n.json"))

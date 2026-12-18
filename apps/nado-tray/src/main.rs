@@ -139,7 +139,16 @@ fn log_to_file() {
         SetStdHandle(STD_ERROR, f2.into_raw_handle() as _);
     }
     println!("\n==== NADO {} started, {} ====", version(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+    // WHETHER THIS RUN IS ELEVATED decides which TPM commands Windows' TPM Base Services lets through, and a tester
+    // could not say which way they had started it (2026-12-18, ActivateCredential refused with 0x80280400). One line
+    // per start turns the next report into a measurement instead of a recollection. Public, nothing about the owner.
+    #[link(name = "shell32")]
+    extern "system" { fn IsUserAnAdmin() -> i32; }
+    println!("  windows    running as administrator: {}", if unsafe { IsUserAnAdmin() } != 0 { "yes" } else { "no" });
 }
+
+/// The log line for a chip run that ended without a result.
+fn chip_fail_line(e: &str) -> String { format!("  !! the chip run ended: {e}") }
 
 /// What the owner is told when a chip run ends without a result: the helper's own reason, and on Windows where the
 /// whole report is. INVARIANT: every failed run says its reason (the retry branch used to drop it).
@@ -413,6 +422,11 @@ fn main() {
         }
         if let tao::event::Event::UserEvent(Msg::Chip(r)) = &event {
             chip_now = None;
+            // EVERY FAILED RUN IS IN THE LOG, not only in a notification (a tester, 2026-12-18: the notification said
+            // "ActivateCredential (0x80280400)", the log they were asked for ended at "opening every challenge inside the
+            // chip" three times with no reason, and the retry branch's once-per-reason notice was the only record).
+            // INVARIANT: the reason is printed for every Err, before any branch decides whether to notify.
+            if let Err(e) = r { println!("{}", chip_fail_line(e)); }
             match r {
                 Ok(()) => { chip = Chip::Done; chip_retries = 0; status.set_text(&w.t("chipDoneLine", &[])); notify(&w.t("chipDoneT", &[]), &w.t("chipDoneB", &[]), own_id); }
                 // A RETRY SAYS WHY, once per distinct reason (a tester, 2026-12-18: it cycled silently and nobody could
@@ -567,6 +581,11 @@ mod tests {
     use super::*;
     fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
     fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, next, ..Default::default() }) }
+    #[test]
+    fn a_failed_chip_run_writes_its_whole_reason_to_the_log() {
+        let e = "ActivateCredential (0x80280400)";
+        assert!(chip_fail_line(e).contains(e), "the log line carries the chip's reason and its code");
+    }
     #[test]
     fn the_chip_starts_on_the_second_tap_for_the_same_address() {
         let (a, b, t0) = ("ab".repeat(25), "cd".repeat(25), Instant::now());
