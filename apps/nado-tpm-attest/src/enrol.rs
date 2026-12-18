@@ -35,13 +35,25 @@ pub const BUILD: &str = env!("NADO_BUILD");
 /// check may come from (pick_relay, present_on_chain), so a dead entry is a seed that can never vouch, and every
 /// unreachable one narrows the set a person's enrolment depends on (208.87.242.141 refused connections and
 /// 173.242.56.148 stopped answering; both removed 2026-12-17, on the operator's word). Check every entry's /status when a release is cut.
-pub const DEFAULT_RELAYS: [&str; 4] = [
+///
+/// HTTPS FIRST (2026-12-18 app review): the enrolment ran over plain HTTP end to end, so anyone on the path could block or
+/// rewrite it. `https://get.nadochain.com` is tried first whenever the program carries TLS (the tray lends nado-renew's,
+/// http::set_tls_transport), and choose_relay keeps it whenever it is current. The plain entries stay for a network that
+/// filters 443, which is no worse than before. INVARIANT: the https seed stays first here and in nado-renew's SEEDS.
+pub const DEFAULT_RELAYS: [&str; 5] = [
+    "https://get.nadochain.com",
     "get.nadochain.com:80",       // port 80: the one a filtered network lets through
     "38.242.201.206:9173",
     "185.100.232.131:9173",
     "89.143.197.28:9173",
 ];
 pub const DEFAULT_RELAY: &str = DEFAULT_RELAYS[0];
+
+/// The seeds this process can reach: an https one only when a TLS transport is registered, so a build without one does
+/// not spend a probe (and a "did not answer" line) on an address it can never dial.
+fn seeds() -> Vec<&'static str> {
+    DEFAULT_RELAYS.iter().copied().filter(|c| !c.starts_with("https://") || crate::http::has_tls()).collect()
+}
 
 /// The first relay that answers, then everything that relay knows about.
 ///
@@ -51,8 +63,8 @@ pub const DEFAULT_RELAY: &str = DEFAULT_RELAYS[0];
 /// answers is asked for its peers, so the client ends up choosing among every relay that node can see,
 /// and a host that goes down mid-enrolment is not the end of the attempt.
 fn relay_candidates() -> Vec<String> {
-    let mut out: Vec<String> = DEFAULT_RELAYS.iter().map(|s| s.to_string()).collect();
-    for cand in DEFAULT_RELAYS {
+    let mut out: Vec<String> = seeds().iter().map(|s| s.to_string()).collect();
+    for cand in seeds() {
         let r = match Relay::parse(cand) {
             Ok(r) => r,
             Err(_) => continue,
@@ -121,9 +133,9 @@ fn relay_height(r: &Relay) -> Option<i64> {
 /// listed twenty addresses of its own, all claiming one height, outvoted every other relay in the median and made one
 /// of them the run's relay. A peer is still used where nothing rests on its word (the proof broadcast, which every
 /// relay re-verifies); the relay this run trusts, and the one confirming a registration, is always a seed.
-/// INVARIANT: pick_relay and present_on_chain read DEFAULT_RELAYS, never relay_candidates().
+/// INVARIANT: pick_relay and present_on_chain read seeds() (the compiled-in DEFAULT_RELAYS), never relay_candidates().
 fn pick_relay() -> String {
-    let cands: Vec<String> = DEFAULT_RELAYS.iter().map(|s| s.to_string()).collect();
+    let cands: Vec<String> = seeds().iter().map(|s| s.to_string()).collect();
     let mut seen: Vec<(String, i64)> = Vec::new();
     for cand in &cands {
         let r = match Relay::parse(cand) {
@@ -138,7 +150,7 @@ fn pick_relay() -> String {
     }
     // Nothing answered at all. Keep the compiled-in default so the caller's own error path reports the real failure
     // (no network / everything blocked) rather than this function inventing one.
-    let Some((chosen, top, skipped)) = choose_relay(&seen) else { return DEFAULT_RELAYS[0].to_string() };
+    let Some((chosen, top, skipped)) = choose_relay(&seen) else { return seeds()[0].to_string() };
     for (cand, h) in skipped {
         let why = if h > top { format!("claims block {h}, ahead of every other relay") }
                   else { format!("is {} blocks behind the chain", top - h) };
@@ -167,6 +179,9 @@ fn choose_relay(seen: &[(String, i64)]) -> Option<(String, i64, Vec<(String, i64
             best = Some((c.clone(), *h));
         }
     }
+    // an HTTPS relay at the current height is the one used: a plain relay's every reply can be rewritten on the path
+    let best = best.map(|b| seen.iter().find(|(c, h)| c.starts_with("https://") && fits(*h) && *h + 2 >= b.1)
+                                       .cloned().unwrap_or(b));
     let (chosen, top) = best?;
     let skipped = seen.iter().filter(|s| !fits(s.1)).cloned().collect();
     Some((chosen, top, skipped))
@@ -1003,9 +1018,8 @@ fn present_on_chain(relay: &Relay, address: &str) -> bool {
     if !registered_present(relay, address) {
         return false;
     }
-    let me = format!("{}:{}", relay.host, relay.port);
-    DEFAULT_RELAYS.iter().filter(|c| **c != me && !(relay.port == 80 && **c == relay.host)).take(3)
-        .filter_map(|c| Relay::parse(c).ok())
+    // the second relay is another HOST: the same one over https and over port 80 is one relay's word twice
+    seeds().iter().filter_map(|c| Relay::parse(c).ok()).filter(|r| r.host != relay.host).take(3)
         .any(|r| registered_present(&r, address))
 }
 
@@ -1098,10 +1112,13 @@ pub fn pause() {
 ///
 /// NOT BESIDE THE PROGRAM ANY MORE (audit 2026-12-18): a program run from a shared, served or synced folder
 /// (C:\Users\Public, a network share, a web root) wrote its signing key there for anyone who can read the folder — one
-/// such file once sat in this node's own served static/ for 16 days. A file still found beside the program is moved
-/// into the config folder on the next run (load_or_create_identity), so an enrolment in flight keeps its signer.
-/// INVARIANT: a new identity is only ever written under the user's own config folder, never next to the executable,
-/// and never in a shared temp directory.
+/// such file once sat in this node's own served static/ for 16 days.
+/// AND NOTHING BESIDE THE PROGRAM IS READ EITHER (2026-12-18 app review): a file found next to the exe used to be adopted
+/// as the signer and moved into the config folder. Whoever can drop a file into the download folder could then choose the
+/// signing key (and so race the enrolment's own messages), and a wallet keyfile that happened to carry this name would
+/// have been read and moved, which rule 8 forbids outright. The identity is throwaway by design, so a run that finds none
+/// here simply makes a new one. INVARIANT: an identity is only ever read from, and written to, the user's own config
+/// folder; never next to the executable, never in a shared temp directory.
 fn config_identity_path() -> Option<std::path::PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("APPDATA").map(std::path::PathBuf::from)
@@ -1112,12 +1129,15 @@ fn config_identity_path() -> Option<std::path::PathBuf> {
     base.filter(|p| p.is_absolute()).map(|b| b.join("nado-renew").join("nado-identity.json"))
 }
 
-fn legacy_identity_path() -> Option<std::path::PathBuf> {
-    std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("nado-identity.json")))
-}
 
-fn identity_paths() -> Vec<std::path::PathBuf> {
-    config_identity_path().into_iter().chain(legacy_identity_path()).collect()
+/// The identity in `path` only when it is the file this helper writes: a seed whose derived address is the "address" it
+/// names. Anything else (a wallet export, a truncated or foreign file) is not this helper's and is never used as a signer.
+fn own_identity(path: &std::path::Path) -> Option<crate::tx::Keys> {
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    let seed = v.get("private_key")?.as_str()?;
+    // an identity keeps the scheme it was made in ("alg"; absent = ML-DSA-44, every one made before 2026-12-14)
+    let keys = crate::tx::Keys::from_seed_alg(seed, v.get("alg").and_then(|x| x.as_str())).ok()?;
+    (v.get("address").and_then(|x| x.as_str()) == Some(keys.address.as_str())).then_some(keys)
 }
 
 /// Find an identity, or make one. NO PROMPTING, EVER: this asks a person for nothing, least of all a
@@ -1125,34 +1145,16 @@ fn identity_paths() -> Vec<std::path::PathBuf> {
 /// definition of a scam, and there is no reason to, because the key never needs to leave this machine
 /// and this machine can make its own.
 fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), String> {
-    for path in identity_paths() {
-        if !path.exists() {
-            continue;
-        }
-        let text = match std::fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(_) => continue,
-        };
-        let v: Value = match serde_json::from_str(&text) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
-        if let Some(seed) = v.get("private_key").and_then(|x| x.as_str()) {
-            // an identity keeps the scheme it was made in ("alg"; absent = ML-DSA-44, every one made before 2026-12-14)
-            let keys = crate::tx::Keys::from_seed_alg(seed, v.get("alg").and_then(|x| x.as_str()))?;
-            // an identity found BESIDE THE PROGRAM moves into the config folder (same key, so an enrolment in flight
-            // keeps its signer); the old file is removed only once the new one is written
-            if let Some(home) = config_identity_path().filter(|h| *h != path && !h.exists()) {
-                if home.parent().map(|d| std::fs::create_dir_all(d).is_ok()).unwrap_or(false)
-                    && write_private(&home, &text).is_ok() {
-                    let _ = std::fs::remove_file(&path);
-                    println!("  signing as {} (moved to {})", keys.address, home.display());
-                    return Ok((keys, home));
-                }
+    if let Some(path) = config_identity_path().filter(|p| p.exists()) {
+        return match own_identity(&path) {
+            Some(keys) => {
+                println!("  signing as {} (from {})", keys.address, path.display());
+                Ok((keys, path))
             }
-            println!("  signing as {} (from {})", keys.address, path.display());
-            return Ok((keys, path));
-        }
+            // never overwritten and never used: it is not a file this app wrote, so it may be someone's key
+            None => Err(format!("{} is not this app's own identity file, so it is left exactly as it is. Move it \
+                                 somewhere else and run again; the app then makes a new one.", path.display())),
+        };
     }
     // Nothing found: mint one. An attested identity starts from zero by design — the open lane exists
     // so that a participant with no capital can produce blocks from ordinary hardware.
@@ -1252,6 +1254,19 @@ mod tests {
     }
 
     #[test]
+    fn an_https_seed_at_the_current_height_is_the_relay_used() {
+        let s = |v: &[(&str, i64)]| v.iter().map(|(c, h)| (c.to_string(), *h)).collect::<Vec<_>>();
+        let tls = "https://get.nadochain.com";
+        assert_eq!(super::choose_relay(&s(&[(tls, 1000), ("a", 1001), ("b", 1002)])).unwrap().0, tls);
+        // but never a lagging one, and never one outside the band
+        assert_eq!(super::choose_relay(&s(&[(tls, 990), ("a", 1001), ("b", 1002)])).unwrap().0, "b");
+        assert_eq!(super::choose_relay(&s(&[(tls, 1100), ("a", 1001), ("b", 1002)])).unwrap().0, "b");
+        // the https seed is first in the compiled-in list, and a plain build never probes it
+        assert_eq!(DEFAULT_RELAYS[0], tls);
+        assert!(crate::http::has_tls() || !super::seeds().contains(&tls));
+    }
+
+    #[test]
     fn an_enrolment_id_is_the_chains_32_hex_form_or_it_is_refused() {
         assert!(super::valid_id(&"0a".repeat(16)));
         for bad in ["", "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A", &"0".repeat(33), "0000000000000000000000000000000&", "x"] {
@@ -1292,7 +1307,30 @@ mod tests {
         if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
             assert!(!p.starts_with(&exe_dir), "the identity must not live beside the program: {p:?}");
         }
-        assert_eq!(identity_paths().first(), Some(&p), "the config folder is read first");
+    }
+
+    #[test]
+    fn only_the_apps_own_identity_file_is_ever_used_as_a_signer() {
+        let dir = std::env::temp_dir().join(format!("nado-own-identity-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let seed = "11".repeat(32);
+        let keys = crate::tx::Keys::from_seed_alg(&seed, Some(crate::tx::NEW_SCHEME)).unwrap();
+        let put = |name: &str, v: Value| { let p = dir.join(name); std::fs::write(&p, v.to_string()).unwrap(); p };
+        // the file this app writes: a seed and the address it derives
+        let own = put("own.json", json!({"private_key": seed, "public_key": keys.public_key, "address": keys.address, "alg": keys.alg}));
+        assert_eq!(own_identity(&own).map(|k| k.address), Some(keys.address.clone()));
+        // a wallet export or any other key file: no address, another address, or an unreadable seed is never adopted
+        for (name, v) in [("bare.json", json!({"private_key": seed})),
+                          ("other.json", json!({"private_key": seed, "address": "ndo".to_string() + &"a".repeat(45), "alg": keys.alg})),
+                          ("junk.json", json!({"private_key": "zz", "address": keys.address}))] {
+            assert!(own_identity(&put(name, v)).is_none(), "{name} must not be used as a signer");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        // and nothing beside the program is a candidate at all: the loader names one path, the config folder's
+        let src = include_str!("enrol.rs");
+        let body = &src[src.find("fn load_or_create_identity").unwrap()..];
+        let body = &body[..body.find("\n}\n").unwrap()];
+        assert!(!body.contains("current_exe") && !body.contains("legacy"), "the identity is read from the config folder only");
     }
 
     fn rec(v: Value) -> Map<String, Value> {

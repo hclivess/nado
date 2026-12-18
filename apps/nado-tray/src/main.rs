@@ -273,6 +273,8 @@ fn clipboard_addr() -> Option<String> {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--version") { println!("NADO {}", version()); return; }   // makes no key
     let w = Words::load();
+    // the chip enrolment speaks HTTPS through the renewer's agent; INVARIANT: before anything can start a chip run
+    nr::install_tls();
     let keys = match nr::renew_keys() { Ok(k) => k, Err(e) => { eprintln!("nado-tray: cannot keep its key: {e}"); return; } };
     // HEADLESS (a server): the renewer's own command line, in this same binary
     let args: Vec<String> = std::env::args().collect();

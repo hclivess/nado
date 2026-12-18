@@ -24,10 +24,12 @@ def src(p):
 
 e = src("apps/nado-tpm-attest/src/enrol.rs")
 fn = lambda name: e[e.index(f"fn {name}("):][:e[e.index(f"fn {name}("):].index("\n}\n")]
+# seeds() is DEFAULT_RELAYS less an https entry a build without TLS cannot dial (2026-12-18)
+check("seeds() is the compiled-in list and nothing learned", "DEFAULT_RELAYS.iter()" in fn("seeds") and "relay_candidates()" not in fn("seeds"))
 check("the run's relay is chosen among the seeds only",
-      "DEFAULT_RELAYS.iter()" in fn("pick_relay") and "relay_candidates()" not in fn("pick_relay"))
+      "seeds()" in fn("pick_relay") and "relay_candidates()" not in fn("pick_relay"))
 check("a registration is confirmed by a seed only",
-      "DEFAULT_RELAYS.iter()" in fn("present_on_chain") and "relay_candidates()" not in fn("present_on_chain"))
+      "seeds()" in fn("present_on_chain") and "relay_candidates()" not in fn("present_on_chain"))
 check("the invariant is written at the site", "ONLY THE COMPILED-IN SEEDS ARE CANDIDATES HERE" in e)
 rs = src("apps/nado-renew/src/lib.rs")
 keys = rs[rs.index("fn renew_keys_at("):][:1600]

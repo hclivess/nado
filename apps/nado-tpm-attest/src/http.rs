@@ -12,7 +12,7 @@ use std::io::{Read, Write};
 use std::net::{IpAddr, TcpStream, ToSocketAddrs};
 
 /// The most a reply may carry (see the read in `request`).
-const MAX_REPLY: u64 = 4 << 20;
+pub const MAX_REPLY: u64 = 4 << 20;
 use std::time::Duration;
 
 pub struct Relay {
@@ -20,6 +20,26 @@ pub struct Relay {
     pub port: u16,
     /// Dial only public addresses (see `outside`).
     pub public_only: bool,
+    /// Reached over HTTPS, through the TLS transport the program registered (set_tls_transport), never over plain TCP.
+    pub tls: bool,
+}
+
+/// A request over HTTPS: (method, full https URL, JSON body) -> (status, body). Returns the body capped at MAX_REPLY.
+pub type TlsTransport = fn(&str, &str, Option<&str>) -> Result<(u16, Vec<u8>), String>;
+static TLS: std::sync::OnceLock<TlsTransport> = std::sync::OnceLock::new();
+
+/// THE ENROLMENT SPEAKS TLS THROUGH THE PROGRAM THAT CARRIES IT (2026-12-18 app review). This crate has no TLS stack of
+/// its own, so a chip enrolment ran over plain HTTP to every relay, where anyone on the path could block or rewrite it.
+/// The tray registers nado-renew's (the same ureq agent its renewals use, redirects off) before a run, and an
+/// `https://` relay then goes through it. INVARIANT: an https relay is never dialled over plain TCP; without a transport
+/// it fails loudly, so a TLS address can never quietly become a plain one.
+pub fn set_tls_transport(f: TlsTransport) {
+    let _ = TLS.set(f);
+}
+
+/// Whether this process can reach an `https://` relay.
+pub fn has_tls() -> bool {
+    TLS.get().is_some()
 }
 
 /// Whether `ip` is an address on the public internet. A URL read out of a certificate, or a relay address another relay
@@ -70,7 +90,12 @@ impl Relay {
     /// 80, and defaulting a vendor's certificate host to 9173 does not fail — it HANGS, connecting to a
     /// port nothing answers on, which presents as the program freezing rather than as a wrong address.
     pub fn parse_with_default(s: &str, default_port: u16) -> Result<Relay, String> {
-        let s = s.trim().trim_start_matches("http://").trim_end_matches('/');
+        let s = s.trim();
+        let (s, tls, default_port) = match s.strip_prefix("https://") {
+            Some(rest) => (rest, true, 443),
+            None => (s.trim_start_matches("http://"), false, default_port),
+        };
+        let s = s.trim_end_matches('/');
         let (host, port) = match s.rsplit_once(':') {
             Some((h, p)) => (h.to_string(), p.parse::<u16>().map_err(|_| "bad port")?),
             None => (s.to_string(), default_port),
@@ -78,7 +103,7 @@ impl Relay {
         if host.is_empty() {
             return Err("relay host is empty".into());
         }
-        Ok(Relay { host, port, public_only: false })
+        Ok(Relay { host, port, public_only: false, tls })
     }
 
     /// A host SOMEONE ELSE named — a certificate's issuer URL, a relay another relay listed — which is dialled only at a
@@ -87,6 +112,11 @@ impl Relay {
     /// choose and is parsed with `parse`.
     pub fn outside(s: &str, default_port: u16) -> Result<Relay, String> {
         let mut r = Relay::parse_with_default(s, default_port)?;
+        // the public-address check runs on the address this file dials itself; a TLS request is dialled by the transport,
+        // which cannot be held to it, so a host someone else named is never reached that way
+        if r.tls {
+            return Err("an https address someone else named is not followed".into());
+        }
         r.public_only = true;
         Ok(r)
     }
@@ -118,6 +148,19 @@ impl Relay {
     fn request_raw(&self, method: &str, path: &str, body: Option<&str>) -> Result<Vec<u8>, String> {
         if !request_safe(&self.host) || !request_safe(path) {
             return Err("refusing a request whose host or path holds a control character or a space".into());
+        }
+        if self.tls {
+            let send = TLS.get().ok_or_else(|| format!("https://{} needs TLS, which this program was built without",
+                                                       self.host))?;
+            let port = if self.port == 443 { String::new() } else { format!(":{}", self.port) };
+            let (status, reply) = send(method, &format!("https://{}{port}{path}", self.host), body)?;
+            if reply.len() as u64 > MAX_REPLY {
+                return Err(format!("reply larger than {MAX_REPLY} bytes"));
+            }
+            // framed as the plain path frames a reply, so finish_text and get_bytes read both the same way
+            let mut raw = format!("HTTP/1.1 {status} -\r\n\r\n").into_bytes();
+            raw.extend_from_slice(&reply);
+            return Ok(raw);
         }
         let addr = format!("{}:{}", self.host, self.port);
         // CONNECT WITH A DEADLINE. A plain TcpStream::connect to a host that drops packets waits for
@@ -265,6 +308,35 @@ mod tests {
         assert!(r.finish_text(&raw).is_err());
         let huge = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\nab".to_vec();
         assert!(r.finish_text(&huge).is_err());
+    }
+
+    #[test]
+    fn an_https_relay_goes_only_through_the_registered_tls_transport_never_plain_tcp() {
+        let r = Relay::parse("https://get.nadochain.com").unwrap();
+        assert!(r.tls && r.port == 443 && r.host == "get.nadochain.com");
+        let p = Relay::parse("get.nadochain.com:80").unwrap();
+        assert!(!p.tls && p.port == 80);
+        assert!(Relay::outside("https://ca.example", 80).is_err(), "a named https host is never followed");
+        // no transport: a loud refusal, never a plain dial of the same host
+        if !has_tls() {
+            let e = r.get("/status").unwrap_err();
+            assert!(e.contains("needs TLS"), "{e}");
+        }
+        fn fake(m: &str, url: &str, body: Option<&str>) -> Result<(u16, Vec<u8>), String> {
+            match url {
+                "https://get.nadochain.com/status" if m == "GET" && body.is_none() => Ok((200, b"{\"ok\":1}".to_vec())),
+                "https://get.nadochain.com:8443/x" => Ok((200, vec![0xff, 0])),
+                "https://get.nadochain.com/drop" if m == "POST" => Ok((400, b"no".to_vec())),
+                "https://get.nadochain.com/big" => Ok((200, vec![b'a'; MAX_REPLY as usize + 1])),
+                _ => Err(format!("unexpected {m} {url}")),
+            }
+        }
+        set_tls_transport(fake);
+        assert_eq!(r.get("/status").unwrap(), "{\"ok\":1}");
+        assert_eq!(Relay::parse("https://get.nadochain.com:8443").unwrap().get_bytes("/x").unwrap(), vec![0xff, 0]);
+        assert!(r.post_json("/drop", "{}").unwrap_err().contains("HTTP 400"));
+        assert!(r.get("/big").unwrap_err().contains("larger than"));
+        assert!(r.get("/a\r\nX: 1").unwrap_err().contains("control character"));
     }
 
     #[test]

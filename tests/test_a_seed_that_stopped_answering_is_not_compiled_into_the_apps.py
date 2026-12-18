@@ -27,7 +27,8 @@ m = re.search(r"pub const DEFAULT_RELAYS: \[&str; (\d+)\] = \[(.*?)\];", enrol, 
 check("the TPM helper's seed list is where the apps read it", m is not None)
 entries = re.findall(r'"([^"]+)"', m.group(2)) if m else []
 check("its declared length matches its entries", m is not None and int(m.group(1)) == len(entries))
-check("it still starts with the public name on port 80", entries[:1] == ["get.nadochain.com:80"])
+# the https seed leads (the enrolment speaks TLS when the program carries it, 2026-12-18); port 80 stays the plain fallback
+check("it starts with the public name over https, then on port 80", entries[:2] == ["https://get.nadochain.com", "get.nadochain.com:80"])
 check("it keeps more than one relay to fall back on", len(entries) >= 3)
 for app, path in [("TPM helper", "apps/nado-tpm-attest/src/enrol.rs"), ("renewer", "apps/nado-renew/src/lib.rs"),
                   ("phone app", "apps/nado-android/src/com/nadochain/lease/Relays.java")]:

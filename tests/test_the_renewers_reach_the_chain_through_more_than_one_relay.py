@@ -80,8 +80,11 @@ check('base-config cleartextTrafficPermitted="true"' in nsc
 # /relays lists any node, so a learned https:// relay proves only who answered; every TLS decision asks trusted()
 check("fn trusted(u: &str) -> bool { u.starts_with(\"https://\") && seeds().iter().any(|s| s == u) }" in rs
       and 'startsWith("https://") && Arrays.asList(seeds).contains(u)' in java, "both apps trust TLS only from a seed")
-check(rs.count('starts_with("https://")') == 3 and java.count('startsWith("https://")') == 3,
-      "no TLS decision reads the scheme alone (in each app the three are trusted(), usable() and 'is any seed HTTPS')")
+# the fourth in the renewer is tls_request's guard (the chip enrolment's TLS, 2026-12-18): it REFUSES a plain URL and
+# trusts nothing, so it is counted by name rather than let a fourth unnamed scheme check slip in
+guard = 'if !url.starts_with("https://") {\n        return Err("only an https address goes through TLS".into());'
+check(guard in rs and rs.count('starts_with("https://")') == 4 and java.count('startsWith("https://")') == 3,
+      "no TLS decision reads the scheme alone (in each app the three are trusted(), usable() and 'is any seed HTTPS'; the renewer's fourth only refuses)")
 check("!st[\"chain_id\"].as_str().is_some_and(chain_id_ok)" in rs and 'chainOk(st.optString("chain_id", null))' in java,
       "both apps skip a relay whose chain id is not a name")
 check("a_learned_https_relay_is_held_like_a_plain_one" in rs and '"only an HTTPS seed is trusted"' in read(AND, "test", "LeaseTest.java"),

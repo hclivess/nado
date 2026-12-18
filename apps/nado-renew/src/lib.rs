@@ -203,6 +203,34 @@ fn agent() -> ureq::Agent {
     #[cfg(not(windows))]
     { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).build() }
 }
+/// THE CHIP ENROLMENT'S TLS (2026-12-18 app review): attest has no TLS stack, so its run spoke plain HTTP to every relay.
+/// This lends it the renewals' own agent (redirects off, so an https read is never handed on to plain HTTP), body capped
+/// at attest's MAX_REPLY. The tray installs it before any chip run. INVARIANT: only an https:// URL goes through here.
+fn tls_request(method: &str, url: &str, body: Option<&str>) -> Result<(u16, Vec<u8>), String> {
+    use std::io::Read;
+    if !url.starts_with("https://") {
+        return Err("only an https address goes through TLS".into());
+    }
+    let req = agent().request(method, url).set("User-Agent", "nado-tpm-attest");
+    let sent = match body {
+        Some(b) => req.set("Content-Type", "application/json").send_string(b),
+        None => req.call(),
+    };
+    let resp = match sent {
+        Ok(r) | Err(ureq::Error::Status(_, r)) => r,
+        Err(e) => return Err(format!("{}: {e}", attest::http::printable(url, 120))),
+    };
+    let status = resp.status();
+    let mut out = Vec::new();
+    resp.into_reader().take(attest::http::MAX_REPLY + 1).read_to_end(&mut out).map_err(|e| format!("read: {e}"))?;
+    Ok((status, out))
+}
+
+/// Give the chip enrolment (attest::enrol) HTTPS. Call once at start; later calls change nothing.
+pub fn install_tls() {
+    attest::http::set_tls_transport(tls_request);
+}
+
 /// The relay this look reads from, and the second one that answered (a renewal goes to both).
 struct Doors { at: Option<String>, also: Option<String>, tls: bool, also_tip: Option<i64> }
 static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors { at: None, also: None, tls: false, also_tip: None });
@@ -691,6 +719,15 @@ fn last_line(line: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chip_enrolment_gets_https_from_this_agent_and_nothing_plain_goes_through_it() {
+        assert!(tls_request("GET", "http://get.nadochain.com/status", None).unwrap_err().contains("only an https"));
+        install_tls();
+        assert!(attest::http::has_tls());
+        assert!(attest::enrol::DEFAULT_RELAYS[0] == "https://get.nadochain.com" && SEEDS[0] == attest::enrol::DEFAULT_RELAYS[0],
+                "the https seed leads both lists");
+    }
     /// The relay statics (DOORS, ANCHOR, TEST_SEEDS) are shared: a test that sets them holds this for its whole run.
     static NET: std::sync::Mutex<()> = std::sync::Mutex::new(());
     fn net() -> std::sync::MutexGuard<'static, ()> { NET.lock().unwrap_or_else(|e| e.into_inner()) }
