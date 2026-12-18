@@ -1412,7 +1412,25 @@ fn prove_merged_in(
 
 /// Merkle root of the merged preprocessed tree (the chain's columns, then the DEEP shape's, then the bridge's, then
 /// the fold's when it is in the trace).
+/// #247 step 2: computed through blake::pre_root (stable Rust, no prover backend), so the verifier can leave the prover
+/// feature.
+// INVARIANT: the columns go in extend_evals order (pre_root's tie order). fold_check asserts this equals
+// merged_preprocessed_root_prover on the honest bundle, and the honest verify passes only if it equals what the
+// prover committed.
 pub fn merged_preprocessed_root(
+    lens: &Shape, dshape: &super::fold::DeepShape, bshape: &[super::bridge::Half], fshape: Option<&super::fold::FoldShape>, config: PcsConfig,
+) -> super::pre_root::Hash {
+    let (_, dpre, _) = super::fold::deep_verify_parts(dshape);
+    let (_, bpre, _) = super::bridge::bridge_verify_parts(bshape);
+    let fpre = fshape.map(|s| super::fold::fold_verify_parts(s).1).unwrap_or_default();
+    let cols: Vec<super::pre_root::Column> = chain![pre_tree(log_for(lens)), dpre, bpre, fpre]
+        .map(|e| (e.domain.log_size(), e.values.into_cpu_vec()))
+        .collect();
+    super::pre_root::root(&cols, config)
+}
+
+/// The same root through CommitmentSchemeProver<SimdBackend>: the reference fold_check holds pre_root to.
+pub fn merged_preprocessed_root_prover(
     lens: &Shape, dshape: &super::fold::DeepShape, bshape: &[super::bridge::Half], fshape: Option<&super::fold::FoldShape>, config: PcsConfig,
 ) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
     let log = log_for(lens);

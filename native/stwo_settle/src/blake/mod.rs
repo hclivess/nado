@@ -52,6 +52,8 @@ pub mod record;
 pub mod bridge;
 #[cfg(feature = "prover")]
 pub mod merkle_ref;
+// #247 step 2: the verifier's preprocessed root on stable (no prover feature); see the INVARIANT above
+pub mod pre_root;
 
 const STATE_SIZE: usize = 16;
 const MESSAGE_SIZE: usize = 16;

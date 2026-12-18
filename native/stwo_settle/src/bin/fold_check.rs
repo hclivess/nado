@@ -63,6 +63,22 @@ fn main() {
     let sep_merged = prove_merged(&rec.ops, &rec.roles, &pts, &roots, &ds, &inner, cfg, BridgeTamper::None).expect("merged proves").1.stark.size_estimate();
     println!("one shared stark: {} bytes; stage 8c's merged + fold proofs: {} + {} = {} bytes",
         honest.merged_proof.stark.size_estimate(), sep_merged, sep_fold, sep_merged + sep_fold);
+    // #247 step 2: the verifier's stable preprocessed root (blake::pre_root) equals the prover backend's, bit for bit
+    {
+        use nado_stwo_settle::blake::chain::{merged_preprocessed_root, merged_preprocessed_root_prover};
+        let lens = honest.chain.shape().expect("chain shape");
+        let dshape = ds.shape().expect("deep shape");
+        let bshape = nado_stwo_settle::blake::bridge::bridge_shape(&honest.chain, &inner, &ds).expect("bridge shape");
+        let fshape = fst.shape(cfg.fri_config).expect("fold shape");
+        let t0 = std::time::Instant::now();
+        let stable = merged_preprocessed_root(&lens, &dshape, &bshape, Some(&fshape), cfg);
+        let t_s = t0.elapsed();
+        let t0 = std::time::Instant::now();
+        let reference = merged_preprocessed_root_prover(&lens, &dshape, &bshape, Some(&fshape), cfg);
+        println!("the stable preprocessed root = the prover's: {} (stable {t_s:?}, prover {:?})", stable == reference, t0.elapsed());
+        assert!(stable == reference, "pre_root equals the prover's preprocessed root");
+        assert!(stable == honest.merged_proof.stark.commitments[0], "and the root the prover committed");
+    }
     let t0 = std::time::Instant::now();
     let r = verify_folded_merged(honest, &inner, &want, cfg);
     println!("verify_folded_merged, honest: {r:?} (shared prove {t_p:?}, verify {:?})", t0.elapsed());
