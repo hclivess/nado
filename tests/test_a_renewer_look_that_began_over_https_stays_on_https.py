@@ -33,8 +33,9 @@ def body(text, head, end):
 rs = src("apps/nado-renew/src/lib.rs")
 g = body(rs, "pub fn get(path: &str)", "\n}\n")
 check("desktop: once the look is on HTTPS the fallback skips plain relays",
-      'let tls = at.as_deref().is_some_and(|a| a.starts_with("https://"));' in g
-      and '|| tls && !r.starts_with("https://") { continue; }' in g)
+      # trusted() (2026-12-18): only an HTTPS SEED counts as TLS, so a learned https:// stranger neither starts nor continues one
+      'let tls = at.as_deref().is_some_and(trusted);' in g
+      and '|| tls && !trusted(&r) { continue; }' in g)
 check("desktop: the invariant is written at the site", "A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS" in rs)
 check("desktop: its cargo test runs a quiet HTTPS relay beside a live plain seed",
       '"a look on HTTPS whose relay goes quiet never reads from a plain seed"' in rs and '"...and never even asks one"' in rs)
@@ -43,8 +44,8 @@ L = "apps/nado-android/"
 rj = src(L + "src/com/nadochain/lease/Relays.java")
 gj = body(rj, "public static synchronized JSONObject get(String path)", "\n    }\n")
 check("phone: once the look is on HTTPS the fallback skips plain relays",
-      'boolean tls = at != null && at.startsWith("https://");' in gj
-      and 'if (r.equals(at) || tls && !r.startsWith("https://")) continue;' in gj)
+      'boolean tls = trusted(at);' in gj
+      and 'if (r.equals(at) || tls && !trusted(r)) continue;' in gj)
 check("phone: the invariant is written at the site", "A LOOK THAT BEGAN OVER HTTPS STAYS ON HTTPS" in rj)
 lt = src(L + "test/LeaseTest.java")
 check("phone: the host test runs a quiet HTTPS relay beside a live plain seed",

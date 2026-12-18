@@ -323,10 +323,12 @@ fn claim_certify(b: &[u8], nonce: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     let off = find_attests(b).into_iter()
         .find(|&o| matches!(attest_at(b, o), Some((0x8017, _, ref e)) if e == nonce))?;
     let kads = b[..off].windows(4).rposition(|w| w == b"KADS")?;
-    let u = |o: usize| u32::from_le_bytes([b[o], b[o+1], b[o+2], b[o+3]]) as usize;
-    let (ci, sg) = (u(kads + 12), u(kads + 16));
+    // read with get() and checked sums: a truncated or hostile container is None, never a panic (2026-12-18 app review)
+    let u = |o: usize| b.get(o..o + 4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]) as usize);
+    let (ci, sg) = (u(kads + 12)?, u(kads + 16)?);
     if kads + 24 != off { return None; }                      // certInfo must start right after the header
-    Some((b.get(off..off + ci)?.to_vec(), b.get(off + ci..off + ci + sg)?.to_vec()))
+    let end = off.checked_add(ci)?;
+    Some((b.get(off..end)?.to_vec(), b.get(end..end.checked_add(sg)?)?.to_vec()))
 }
 
 /// The DER of the AIK's certificate, matched by its issuer naming a TPM-vendor KeyId.

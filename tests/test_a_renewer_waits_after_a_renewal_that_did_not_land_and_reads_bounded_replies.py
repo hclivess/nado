@@ -52,7 +52,7 @@ check("phone: a reply is read up to 1 MiB and no further",
       "REPLY_MAX = 1 << 20" in relays and "b.size() > REPLY_MAX" in b)
 # the 2026-12-17 fourth review: a per-read timeout let a relay drip a reply for days while the look held both locks
 check("phone: a whole request has a deadline, enforced by a watchdog and by the body reader",
-      relays.count("cut = cutAt(h, ") == 2 and relays.count("finally { if (cut != null) cut.cancel(); }") == 2
+      relays.count("cut = cutAt(h, ") == 3 and relays.count("finally { if (cut != null) cut.cancel(); }") == 3   # getAt, postAt, the 404 probe
       and "h.disconnect()" in relays and "System.currentTimeMillis() > until" in b
       and "body(in, until)" in relays and "body(i, until)" in relays)
 check("phone: the host test drips a reply in the body and in the headers and sees it cut off",

@@ -382,9 +382,13 @@ pub fn check_creation() -> Result<(), String> {
         tpm::flush(t, child).ok();
         let (info, sig) = r?;
         println!("  [5/5] TPM2_CertifyCreation ............... OK  attest {} sig {}", info.len(), sig.len());
-        let magic = u32::from_be_bytes([info[0], info[1], info[2], info[3]]);
-        let typ = u16::from_be_bytes([info[4], info[5]]);
-        println!("        TPM_GENERATED 0x{magic:08x}, type 0x{typ:04x} (want 0xff544347 / 0x801a)");
+        // the chip's reply is read with get(): a short attest is a line saying so, never a panic in a diagnostic
+        // (2026-12-18 app review). INVARIANT: no index into a chip's or a file's bytes here is unchecked.
+        match (info.get(0..4), info.get(4..6)) {
+            (Some(m), Some(t)) => println!("        TPM_GENERATED 0x{:08x}, type 0x{:04x} (want 0xff544347 / 0x801a)",
+                                           u32::from_be_bytes([m[0], m[1], m[2], m[3]]), u16::from_be_bytes([t[0], t[1]])),
+            _ => println!("        the attest is only {} bytes, too short to carry its header", info.len()),
+        }
         println!("        creationData {} bytes; parent named inside it", cdata.len());
         Ok(())
     })();

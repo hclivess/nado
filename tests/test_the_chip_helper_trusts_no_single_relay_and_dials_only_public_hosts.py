@@ -49,7 +49,8 @@ check("no success line reads one relay's registered_present directly",
 p = enrol[enrol.index("fn present_on_chain("):]
 p = p[:p.index("\n}\n")]
 check("present_on_chain needs the run's relay and another one", "registered_present(relay, address)" in p
-      and "c != me" in p and ".any(|r| registered_present(&r, address))" in p)
+      # another HOST, not another URL (2026-12-18): the seed over https and over :80 is one relay's word twice
+      and "r.host != relay.host" in p and ".any(|r| registered_present(&r, address))" in p)
 
 # 3. public hosts only, no request smuggling
 rc = enrol[enrol.index("fn relay_candidates("):]

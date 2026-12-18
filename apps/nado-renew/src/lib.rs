@@ -683,7 +683,10 @@ pub fn cli(args: &[String]) -> i32 {
     let mut r = Renewer::new(keys);
     match flag.as_deref() {
         Some("--offer") => {
-            let cid = get("/status").and_then(|s| s["chain_id"].as_str().filter(|c| chain_id_ok(c)).map(String::from));
+            // THE CHAIN ID IS READ THROUGH pick(), NOT get() (2026-12-18 app review): get() took the first seed that
+            // answered, plain HTTP included, while pick() lets an HTTPS answer outrank every plain one, as each renewal
+            // look already does. INVARIANT: the Allow link's chain id comes from the same choice a renewal reads by.
+            let cid = pick().and_then(|s| s["chain_id"].as_str().filter(|c| chain_id_ok(c)).map(String::from));
             match cid.map(|c| offer_url(&addr, &c, &r.keys)) {
                 // the link on stdout (it is piped), the code the wallet's Allow card must show on stderr
                 Some(Ok(u)) => { println!("{u}"); eprintln!("pairing code (the wallet's Allow card shows the same): {}", pair_code(&r.keys.public_key)); }

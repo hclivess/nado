@@ -244,6 +244,11 @@ const GIVE_UP: Duration = Duration::from_secs(60 * 90);
 /// asks a user to paste a private key teaches a habit that is otherwise the definition of a scam.
 pub fn run_auto(relay_arg: &str, vouch_override: Option<String>) -> Result<(), String> {
     crate::colour::enable();
+    // A --vouch THAT IS NOT AN ADDRESS STOPS HERE, before any relay, identity file or chip is touched. INVARIANT: first.
+    let vouch_override = vouch_override.map(|a| a.trim().to_ascii_lowercase());   // the chain's form is lowercase hex
+    if let Some(a) = vouch_override.as_deref().filter(|a| !tx::address_ok(a)) {
+        return Err(format!("--vouch needs a NADO address (as the wallet copies it); {} is not one", printable(a, 80)));
+    }
     let relay = Relay::parse(relay_arg)?;
     let _ = relay_height(&relay);   // the chain's address format, before the identity's address is derived (see run())
     // The signing identity and the identity being VOUCHED FOR are different things, and separating
@@ -257,7 +262,7 @@ pub fn run_auto(relay_arg: &str, vouch_override: Option<String>) -> Result<(), S
     // Silence read as "fine". The whole value of an enrolment is WHICH identity gains the weight, so
     // the fallback is the case that most needs announcing, not the one to stay quiet about.
     let (vouch_for, source) = match vouch_override {
-        Some(a) => (a, "from --vouch on the command line"),
+        Some(a) => (a.trim().to_string(), "from --vouch on the command line"),
         None => (own_address.clone(), "NO ADDRESS GIVEN — this enrols the throwaway identity \
                                         beside this program, which has no stake and no weight. \
                                         Use the NADO app (get.nadochain.com), or pass --vouch."),
@@ -1251,6 +1256,25 @@ mod tests {
         assert_eq!(skipped, s(&[("old", 500)]));
         assert_eq!(super::choose_relay(&s(&[("a", 7)])).unwrap().0, "a");
         assert!(super::choose_relay(&[]).is_none());
+    }
+
+    #[test]
+    fn a_vouch_address_must_be_a_checksummed_address() {
+        let k = tx::Keys::from_seed_alg(&"22".repeat(32), Some(tx::NEW_SCHEME)).unwrap();
+        assert!(tx::address_ok(&k.address), "{}", k.address);
+        // two senders read from live blocks (738100s): what the chain itself holds must pass
+        for live in ["5322ac583b84e02a9cc381515a576c53b4944345aaa45674ff", "7c5ebd5981baa9609d293b90588bf2b963d2b1f0fbff972aa8"] {
+            assert!(tx::address_ok(live), "{live}");
+        }
+        let mut bad = k.address.clone().into_bytes();
+        bad[3] = if bad[3] == b'0' { b'1' } else { b'0' };
+        for a in [String::from_utf8(bad).unwrap(), k.address.to_uppercase(), format!("ndo{}", k.address), "".into(),
+                  k.address[..48].into(), format!("{}\x1b[2J", &k.address[..46])] {
+            assert!(!tx::address_ok(&a), "{a:?}");
+        }
+        // refused before any relay, identity file or chip (a relay that cannot exist proves nothing was dialled first)
+        let e = run_auto("relay.invalid:1", Some("not-an-address".into())).unwrap_err();
+        assert!(e.contains("--vouch needs a NADO address"), "{e}");
     }
 
     #[test]

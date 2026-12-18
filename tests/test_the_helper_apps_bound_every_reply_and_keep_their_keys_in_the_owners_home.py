@@ -76,11 +76,12 @@ for part in ("cloud-backup", "device-transfer"):
 relays = src("apps/nado-android/src/com/nadochain/lease/Relays.java")
 ok("fn a_plain_http_answer_never_outranks_the_https_relay" in renew and "let best = best_of(&seen)?;" in renew,
    "the desktop renewer ranks by best_of, and its test pins HTTPS first")
-ok(re.search(r'max_by_key\(\|&i\| \(seen\[i\]\.0\.starts_with\("https://"\), seen\[i\]\.1\["latest_block_height"\]', renew) is not None,
+# trusted() (2026-12-18): TLS means an HTTPS SEED, so a learned https:// stranger does not outrank a plain seed either
+ok(re.search(r'max_by_key\(\|&i\| \(trusted\(&seen\[i\]\.0\), seen\[i\]\.1\["latest_block_height"\]', renew) is not None,
    "best_of compares TLS before height")
 ok("int best = best(urls, sts);" in relays and "ti != tb ? ti :" in relays, "the phone ranks HTTPS before height")
-ok('if !at.starts_with("https://") && seeds().iter().any(|s| s.starts_with("https://")) { return; }' in renew
-   and 'if (tls && !from.startsWith("https://")) return;' in relays, "both learn fallback nodes over TLS only")
+ok('if !trusted(at) && seeds().iter().any(|s| s.starts_with("https://")) { return; }' in renew
+   and 'if (tls && !trusted(from)) return;' in relays, "both learn fallback nodes over TLS only")
 ok("never takes the look from HTTPS" in src("apps/nado-android/test/LeaseTest.java"), "the Java test pins it (build.sh runs it)")
 
 build = src("apps/nado-android/build.sh")

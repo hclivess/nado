@@ -26,7 +26,7 @@ def src(p):
 
 rs = src("apps/nado-renew/src/lib.rs")
 check("desktop: pick records whether the look is on TLS and its second relay's tip",
-      'tls: at.starts_with("https://")' in rs and "also_tip" in rs)
+      'tls: trusted(&at)' in rs and "also_tip" in rs)
 check("desktop: tip_agreed is TLS, or the second relay within MARGIN",
       "d.tls || d.also_tip.is_some_and(|h| (h - tip).abs() <= MARGIN)" in rs)
 look = rs[rs.index("fn look(&mut self"):]
@@ -40,7 +40,7 @@ check("desktop: the invariant is written at the site, and its cargo test runs th
 L = "apps/nado-android/"
 rj, auto = src(L + "src/com/nadochain/lease/Relays.java"), src(L + "src/com/nadochain/lease/Auto.java")
 check("phone: pick records whether the look is on TLS and its second relay's tip",
-      'tls = at.startsWith("https://");' in rj and "alsoTip = also == null ? null :" in rj)
+      'tls = trusted(at);' in rj and "alsoTip = also == null ? null :" in rj)
 check("phone: tipAgreed is TLS, or the second relay within MARGIN",
       "return tls || alsoTip != null && Math.abs(alsoTip - tip) <= Renew.MARGIN" in rj
       and "A TIP IS SIGNED AGAINST ONLY WHEN TLS OR A SECOND RELAY VOUCHES FOR IT" in rj)

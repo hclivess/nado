@@ -35,7 +35,8 @@ check("desktop: the ceiling is the HTTPS height plus the fastest chain since, on
       and "const ANCHOR_MAX: Duration = Duration::from_secs(6 * 3600);" in rs and "SystemTime" not in ceil)
 pick = rs[rs.index("pub fn pick() -> Option<Value> {"):rs.index("pub fn tip_agreed")]
 check("desktop: only a status read over HTTPS sets the reading",
-      'if at.starts_with("https://") {' in pick and "*ANCHOR.lock().unwrap() = Some((h, std::time::Instant::now()));" in pick)
+      # trusted() (2026-12-18): an HTTPS SEED, not any https:// a stranger was learned under
+      'if trusted(&at) {' in pick and "*ANCHOR.lock().unwrap() = Some((h, std::time::Instant::now()));" in pick)
 agent = rs[rs.index("fn agent() -> ureq::Agent {"):][:900]
 check("desktop: the agent follows no redirect, on Windows and elsewhere", agent.count(".redirects(0)") == 2)
 check("desktop: its cargo test runs the anchor cases",
@@ -57,7 +58,7 @@ key = auto[auto.index("Vault.open(sealed)") - 200:auto.index("Vault.open(sealed)
 check("phone: only Gone or an unparseable seed replaces the key; any other keystore failure keeps it",
       "catch (Vault.Gone e)" in key and "Vault.Gone | RuntimeException" not in auto
       and 'catch (Exception e) { android.util.Log.w("nado", "keystore busy: " + e); return null; }' in key)
-check("phone: no redirect is followed", rj.count("h.setInstanceFollowRedirects(false);") == 2)
+check("phone: no redirect is followed", rj.count("h.setInstanceFollowRedirects(false);") == 3)   # getAt, postAt, the 404 probe
 lt = src("apps/nado-android/test/LeaseTest.java")
 check("phone: the host test runs the anchor cases",
       all(s in lt for s in ('"no HTTPS read yet: two plain relays agreeing are not enough"', '"...and not one block past it"',

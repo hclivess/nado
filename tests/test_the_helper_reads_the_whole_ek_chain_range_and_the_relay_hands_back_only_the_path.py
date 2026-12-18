@@ -37,7 +37,9 @@ env = dict(os.environ, RUSTUP_HOME=os.environ.get("RUSTUP_HOME") or os.path.join
 r = subprocess.run(["cargo", "test", "--release", "--quiet", "chain_range"], cwd=HELPER, capture_output=True, text=True,
                    env=env)
 check("its cargo test passes (an index past the first four is read; a chip that will not list keeps the four)",
-      r.returncode == 0 and "2 passed" in r.stdout, (r.stdout + r.stderr)[-600:])
+      # at least the two range tests: the filter is a substring, and later tests also carry "chain_range" in their names
+      r.returncode == 0 and any(int(n) >= 2 for n in __import__("re").findall(r"test result: ok\. (\d+) passed", r.stdout)),
+      (r.stdout + r.stderr)[-600:])
 
 # 2, 3. the relay's cut, loaded from nado.py without importing the node
 src = open(os.path.join(ROOT, "nado.py")).read()

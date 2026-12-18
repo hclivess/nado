@@ -170,6 +170,20 @@ pub fn make_address_alg(public_key: &str, alg: &str) -> String {
     format!("{body}{checksum}")
 }
 
+/// Whether `a` is a well-formed address, checksum included (the node's ops/address_ops rule): 42 hex of body and a
+/// 4-byte (format 2) or 2-byte (format 1) blake2b checksum over the body's canonical encoding. Either format is taken,
+/// so the answer does not depend on whether a relay has answered yet; the chain refuses the wrong one by shape. An
+/// address typed on the command line is the one a chip's certify names for life, so it is checked before anything
+/// else runs (2026-12-18 app review: --vouch took any string).
+pub fn address_ok(a: &str) -> bool {
+    let n = match a.len() { 50 => 4, 46 => 2, _ => return false };
+    if !a.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return false;
+    }
+    let (body, sum) = a.split_at(42);
+    blake2b_hex(&canonical_bytes(&Value::String(body.to_string())), n) == sum
+}
+
 use std::sync::atomic::{AtomicU8, Ordering};
 static ADDRESS_FORMAT: AtomicU8 = AtomicU8::new(1);
 
