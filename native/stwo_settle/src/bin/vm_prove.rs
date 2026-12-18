@@ -13,10 +13,10 @@ use std::time::Instant;
 use nado_stwo_settle::blake::vm_air::{self, Tamper, debug_cpu_constraints, node_config, probe_free_cells, prove_vm, verify_vm};
 use nado_stwo_settle::vm::{self, VmStatement, W};
 
-fn parse() -> VmStatement {
+fn parse() -> (VmStatement, String) {
     let mut text = String::new();
     io::stdin().read_to_string(&mut text).expect("stdin");
-    vm::parse_statement(&text).expect("statement")
+    (vm::parse_statement(&text).expect("statement"), text)
 }
 
 fn main() {
@@ -26,7 +26,7 @@ fn main() {
         println!("PREROOT {}", r.0.iter().map(|b| format!("{b:02x}")).collect::<String>());
         return;
     }
-    let st = parse();
+    let (st, st_text) = parse();
     if std::env::var("VM_DEBUG").is_ok() {
         match debug_cpu_constraints(&st) {
             Ok(()) => println!("DEBUG every CPU constraint holds on every row"),
@@ -128,6 +128,32 @@ fn main() {
                     println!("TAIL ok oods={} queries={} sampled={} nonces={} forged_refused={}/{} no_grind_tail_refused={}",
                              Some(tail.oods) == oods, tail.fri.queries == inp.positions, tail.sampled == flat,
                              tail.nonces.is_some(), refused, tries.len(), plain);
+                    // #247 step 3: the shape L1 computes from the statement (and the bundle's range-checked blake_log)
+                    // equals the shape read off THIS proof, field for field, and a blake_log outside the verifier's
+                    // range names no shape at all.
+                    {
+                        use nado_stwo_settle::blake::{chain::TOp, folded_wire::encode_shape, grind, record::{InnerShape, shifts}};
+                        let from_proof = (|| -> Option<InnerShape> {
+                            Some(InnerShape {
+                                lifting_log: cl,
+                                heights: inp.trees.iter().map(|t| t.height).collect(),
+                                column_log_sizes: inp.column_log_sizes.clone(),
+                                shifts: shifts(&inp)?,
+                                root_ops: inp.trees.iter()
+                                    .map(|t| r.ops.iter().position(|o| matches!(o, TOp::Mix(w) if w[..] == t.root[..])))
+                                    .collect::<Option<_>>()?,
+                                grinds: Some((grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS)),
+                            })
+                        })();
+                        let from_statement = vm_air::vm_inner_shape(&st, proof.blake_log, cfg);
+                        let same = match (&from_proof, &from_statement) {
+                            (Some(a), Ok(b)) => encode_shape(a) == encode_shape(b),
+                            _ => false,
+                        };
+                        let low = vm_air::vm_inner_shape(&st, 3, cfg).is_err();
+                        let high = vm_air::vm_inner_shape(&st, vm_air::MAX_BLAKE_LOG + 1, cfg).is_err();
+                        println!("SHAPE from_statement_equals_proof={same} blake_log={} out_of_range_refused={}", proof.blake_log, low && high);
+                    }
                     // #247: fold THIS proof end to end: its whole verifier transcript (grinds included), its DEEP
                     // quotients, its Merkle openings and its FRI folding proven as ONE shared stark, then verified the
                     // way L1 will: from the statement digest it computes itself (the VM statement's entry + the shape).
@@ -167,8 +193,22 @@ fn main() {
                             let mut plain = inner.clone(); plain.grinds = None;
                             let again = nado_stwo_settle::blake::folded_wire::decode(&bytes).map_err(|e| format!("{e:?}"))?;
                             let no_grind = verify_folded_merged(again, &plain, &statement_digest(&entry_d, &plain), cfg).is_err();
-                            Ok(format!("verify={ok:?} shared_stark={size} wire={} prove_ms={} verify_ms={} grind_free_shape_refused={no_grind}",
-                                       bytes.len(), t_p.as_millis(), t_v.as_millis()))
+                            // #247 step 3: L1's path, from the statement TEXT and the prover's blake_log alone (the shape and
+                            // the digest computed inside, ffi::verify_folded_statement_bytes). Another in-range blake_log names
+                            // another shape, and the same bundle must be refused under it; so must an out-of-range one.
+                            use nado_stwo_settle::ffi::{RC_OK, verify_folded_statement_bytes};
+                            let l1 = verify_folded_statement_bytes(st_text.as_bytes(), proof.blake_log, &bytes);
+                            let other = verify_folded_statement_bytes(st_text.as_bytes(), proof.blake_log + 1, &bytes).0 != RC_OK;
+                            let oor = verify_folded_statement_bytes(st_text.as_bytes(), vm_air::MAX_BLAKE_LOG + 1, &bytes).0 != RC_OK;
+                            // VM_FOLD_DUMP=<dir>: the bundle and its blake_log, for the node's Python binding over the
+                            // node's own (stable, prover-free) build of the library
+                            if let Ok(d) = std::env::var("VM_FOLD_DUMP") {
+                                std::fs::write(format!("{d}/bundle.bin"), &bytes).map_err(|e| e.to_string())?;
+                                std::fs::write(format!("{d}/blake_log.txt"), proof.blake_log.to_string()).map_err(|e| e.to_string())?;
+                            }
+                            Ok(format!("verify={ok:?} shared_stark={size} wire={} prove_ms={} verify_ms={} grind_free_shape_refused={no_grind} \
+                                        l1_statement_verify={} other_blake_log_refused={other} out_of_range_blake_log_refused={oor}",
+                                       bytes.len(), t_p.as_millis(), t_v.as_millis(), l1.0 == RC_OK))
                         };
                         match fold() { Ok(s) => println!("FOLDED {s}"), Err(e) => println!("FOLDED err {e}") }
                     }

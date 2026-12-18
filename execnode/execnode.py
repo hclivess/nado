@@ -1234,13 +1234,13 @@ async def _stwo_settle_bundle(session, ns, st, cur, latest_height):
     _settle_proving = True
     handed = [False]
     try:
-        return await _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN, handed)
+        return await _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN, handed, latest_height)
     finally:
         if not handed[0]:
             _settle_proving = False
 
 
-async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN, handed):
+async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN, handed, latest_height):
     """_stwo_settle_bundle's body, entered with _settle_proving raised."""
     from execnode import settle_b2 as _S2
 
@@ -1282,12 +1282,17 @@ async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN,
     except Exception as e:
         return bare(f"span {sc}->{bc} inputs unavailable ({type(e).__name__}: {e})")
     binary = STWO_VM_SETTLE if os.access(STWO_VM_SETTLE, os.X_OK) else None
+    # #247: fold only when the settle cannot land below protocol.STWO_FOLD_HEIGHT (it lands above the tip we read). A
+    # plain proof stays valid above the gate (verify_span), so a span proven plain while the gate passes is never wasted.
+    # INVARIANT: the same comparison L1 makes on the block that carries the settle (ops/transaction_ops._stwo_settle_check).
+    from protocol import STWO_FOLD_HEIGHT
+    fold = int(latest_height) + 1 >= STWO_FOLD_HEIGHT
 
     def _prove():
         # Unprovable is a BaseException (settle_b2): returned as a value here so the worker's done-callback never sees it
         try:
             chain = _S2.reference_chain(pre, blocks, lambda E: acc[E])
-            return _S2.prove_span(pre, blocks, chain, binary)
+            return _S2.prove_span(pre, blocks, chain, binary, fold=fold)
         except _S2.Unprovable as u:
             return ("unprovable", str(u))
 

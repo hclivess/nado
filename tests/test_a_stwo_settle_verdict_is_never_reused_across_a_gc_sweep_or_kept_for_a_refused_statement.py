@@ -43,6 +43,9 @@ k0 = stwo_verify_key(*base, 0, 0)
 T.check("1. the key binds the row-sweep watermark", stwo_verify_key(*base, 5, 0) != k0)
 T.check("1. the key binds the account-sweep watermark", stwo_verify_key(*base, 0, 5) != k0)
 T.check("1. and is stable when nothing changes", stwo_verify_key(*base, 0, 0) == k0)
+# #247: the fold gate is a rule; the same folded bundle is refused below protocol.STWO_FOLD_HEIGHT and accepted at it
+T.check("1. the key binds the fold rule (protocol.STWO_FOLD_HEIGHT)", stwo_verify_key(*base, 0, 0, True) != k0
+        and stwo_verify_key(*base, 0, 0, False) == k0)
 
 # ---- 2: the real _stwo_settle_check, its chain context stubbed ---------------------------------------------------------
 protocol.STWO_SETTLE_HEIGHT = 1                       # the gate open (the shipped value is dormant on generation 29)
@@ -87,7 +90,7 @@ settle_chain.l1_span_blocks = lambda sc, cursor: []
 answer = {"raise": True}
 
 
-def fake_verify_span(sc, sroot, blocks, chain, bundle):
+def fake_verify_span(sc, sroot, blocks, chain, bundle, fold=False):
     if answer["raise"]:
         raise NativeStatementRefused("the library refused this node's own statement")
     return False, "the VM proof: REFUSED Sum", None

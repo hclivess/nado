@@ -773,6 +773,34 @@ def _vm_verify(text, proof_bytes, binary=None):
         return _vm_settle(binary, "verify", text, proof_bytes)
 
 
+def _vm_verify_folded(text, blake_log, bundle_bytes):
+    """"OK" or "REFUSED <why>" for a FOLDED VM proof (#247): the node's native verifier computes the shape and the
+    statement digest from `text` and the range-checked `blake_log` itself (ffi::verify_folded_statement_bytes). There is
+    no binary fallback: a node without the library raises NativeMissing, a fact about the machine, never a verdict."""
+    from execnode import stwo_settle_native as N
+    ok, why = N.verify_folded_statement(text, blake_log, bundle_bytes)
+    return "OK" if ok else f"REFUSED {why}"
+
+
+def _vm_settle_fold(binary, text):
+    """(blake_log, folded bundle bytes) from the prover's `vm_settle fold` (native/stwo_settle vm_air::fold_vm, which
+    verifies its own fold the way L1 will before writing it)."""
+    if binary is None:
+        raise RuntimeError("folding needs the prover's vm_settle binary")
+    with tempfile.TemporaryDirectory(prefix="nado-vm-fold-") as d:
+        sp, bp = os.path.join(d, "stmt.txt"), os.path.join(d, "fold.bin")
+        with open(sp, "w") as f:
+            f.write(text)
+        r = subprocess.run([binary, "fold", sp, bp], capture_output=True, text=True, timeout=7200)
+        out = r.stdout.strip().splitlines()
+        last = out[-1] if out else (r.stderr.strip()[-300:] or "no output")
+        if r.returncode != 0 or not last.startswith("FOLDED "):
+            raise RuntimeError(f"vm_settle fold: {last}")
+        kv = dict(x.split("=", 1) for x in last.split()[1:])
+        with open(bp, "rb") as f:
+            return int(kv["blake_log"]), f.read()
+
+
 # ---- the bundle (JSON) ---------------------------------------------------------------------------------------------------
 def _enc(v):
     return None if v is ABSENT else v
@@ -820,9 +848,11 @@ def span_post_root(pre_root: bytes, changes, proof_value, opens=None, on_open=No
     return pt.root(), pt.opens
 
 
-def prove_span(pre_state, blocks, chain, binary):
+def prove_span(pre_state, blocks, chain, binary, fold=False):
     """-> bundle (a JSON-able dict) proving `blocks` applied to `pre_state` (an ExecState at the span's start; not
-    modified). Raises Unprovable naming why a span cannot be proven."""
+    modified). Raises Unprovable naming why a span cannot be proven. `fold` (#247, protocol.STWO_FOLD_HEIGHT): the VM
+    runs are proven FOLDED, `vm_fold` = {blake_log, bundle} in place of `vm_proof`; the prover sets it for the L1 block
+    the settle will land in, exactly as verify_span's caller does."""
     real = pre_state.clone()
     trace = []
     real._rt_run = lambda rt, *a, **kw: ExecState._rt_run(rt, *a, trace=trace, **kw)
@@ -873,9 +903,13 @@ def prove_span(pre_state, blocks, chain, binary):
     }
     # the Stwo proof of every VM run, over the statement the VERIFIER will rebuild (verify_span recomputes it)
     stmt = _statement_of(bundle, blocks, chain)
-    bundle["vm_proof"] = _vm_settle(binary, "prove", stmt).hex() if stmt is not None else None
+    if fold and stmt is not None:
+        blog, fb = _vm_settle_fold(binary, stmt)
+        bundle["vm_proof"], bundle["vm_fold"] = None, {"blake_log": blog, "bundle": fb.hex()}
+    else:
+        bundle["vm_proof"] = _vm_settle(binary, "prove", stmt).hex() if stmt is not None else None
     ok, why, root = verify_span(int(pre_state.cursor), B2.full_root(kv_tree.root(), rec_tree.root()).hex(), blocks, chain,
-                                bundle, binary)
+                                bundle, binary, fold=fold)
     if not ok or root != post_root:
         raise RuntimeError(f"the prover's own bundle does not verify: {why}")
     return bundle
@@ -1022,11 +1056,13 @@ def _verifier_store(bundle):
     return store
 
 
-def verify_span(cursor, pre_root, blocks, chain, bundle, binary=None):
+def verify_span(cursor, pre_root, blocks, chain, bundle, binary=None, fold=False):
     """(ok, reason, post_root hex) for the span `blocks` after `cursor` from `pre_root`, under `chain`'s inputs.
     ok False with a reason on any refusal; Unprovable is also a refusal here (the bundle does not prove the span).
     The VM proof is checked by the native verifier (_vm_verify; `binary` only as the fallback a prover or a test has).
-    NativeMissing (no verifier on this machine) propagates: it is not a verdict."""
+    NativeMissing (no verifier on this machine) propagates: it is not a verdict.
+    `fold` is whether the L1 block judging the bundle is at or above protocol.STWO_FOLD_HEIGHT: only then may the VM runs
+    be proven by a FOLDED proof (`vm_fold`, #247); below it a `vm_fold` key is refused, so every pre-gate verdict stands."""
     try:
         if not isinstance(bundle, dict) or bundle.get("v") != 1 or int(bundle.get("cursor", -2)) != int(cursor):
             return False, "malformed bundle or wrong cursor", None
@@ -1046,14 +1082,29 @@ def verify_span(cursor, pre_root, blocks, chain, bundle, binary=None):
             roots[half], _ = span_post_root(pre, changes[half], lambda k, half=half: (
                 store.truth[half][k], _proof_from_json(bundle["proofs"][half][k.hex()])), opens=opens)
         post = B2.full_root(roots["kv"], roots["rec"]).hex()
+        # INVARIANT (#247): a folded proof is accepted only when the CALLER says the fold gate is open for the block it
+        # judges (ops/transaction_ops._stwo_settle_check); the key is refused below it, and never alongside `vm_proof`.
+        fb = bundle.get("vm_fold")
+        if fb is not None and not fold:
+            return False, "a folded VM proof below protocol.STWO_FOLD_HEIGHT", None
         if oracle.calls:
             pb = bundle.get("vm_proof")
-            if not isinstance(pb, str):
-                return False, "no VM proof for a span with contract calls", None
-            verdict = _vm_verify(vm_statement_text(oracle.calls), bytes.fromhex(pb), binary)
-            if verdict != "OK":
-                return False, f"the VM proof: {verdict}", None
-        elif bundle.get("vm_proof") is not None:
+            if fb is not None:
+                if pb is not None:
+                    return False, "both a VM proof and a folded one", None
+                if not (isinstance(fb, dict) and set(fb) == {"blake_log", "bundle"} and type(fb["blake_log"]) is int
+                        and isinstance(fb["bundle"], str)):
+                    return False, "malformed folded VM proof", None
+                verdict = _vm_verify_folded(vm_statement_text(oracle.calls), fb["blake_log"], bytes.fromhex(fb["bundle"]))
+                if verdict != "OK":
+                    return False, f"the folded VM proof: {verdict}", None
+            else:
+                if not isinstance(pb, str):
+                    return False, "no VM proof for a span with contract calls", None
+                verdict = _vm_verify(vm_statement_text(oracle.calls), bytes.fromhex(pb), binary)
+                if verdict != "OK":
+                    return False, f"the VM proof: {verdict}", None
+        elif bundle.get("vm_proof") is not None or fb is not None:
             return False, "a VM proof for a span with no contract call", None
         if post != bundle.get("post_root"):
             return False, "the replayed post root is not the bundle's", None

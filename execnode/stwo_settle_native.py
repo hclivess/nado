@@ -124,3 +124,37 @@ def verify_folded(shape_bytes, digest, bundle_bytes):
         return False, why or "refused"
     # INVARIANT, as verify(): only RC_REFUSED is a verdict; RC_BAD_ARGS is this node's own shape or digest
     raise NativeStatementRefused(f"stwo_settle verify_folded: the library refused this node's own input ({why})")
+
+
+def verify_folded_statement(statement_text, blake_log, bundle_bytes):
+    """(True, "") if `bundle_bytes` (folded_wire's encoding, the prover's) is a folded settlement of the VM statement
+    `statement_text` (vm::parse_statement's text, built by this node from its own replay), else (False, why).
+    `blake_log` is the prover's size for its hashing component, carried beside the bundle; the library range-checks it
+    and computes the inner shape and the statement digest ITSELF (#247 step 3, ffi.rs
+    nado_stwo_settle_verify_folded_statement), so no shape or digest crosses this boundary. A statement the library
+    cannot parse is NativeStatementRefused, never a verdict; a library without the symbol is NativeMissing.
+    DORMANT: nothing in consensus calls this until protocol.STWO_FOLD_HEIGHT."""
+    if not isinstance(statement_text, str) or not isinstance(bundle_bytes, (bytes, bytearray)) \
+            or not isinstance(blake_log, int) or isinstance(blake_log, bool):
+        raise ValueError("verify_folded_statement(statement text, blake_log int, bundle bytes)")
+    if not 0 <= blake_log < 1 << 32:
+        return False, "blake_log out of range"
+    lib = _load()
+    try:
+        fn = lib.nado_stwo_settle_verify_folded_statement
+    except AttributeError:
+        raise NativeMissing(f"native crate 'stwo_settle' library {lib_path()} has no "
+                            f"nado_stwo_settle_verify_folded_statement: rebuild it") from None
+    fn.restype = ctypes.c_int32
+    fn.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_size_t,
+                   ctypes.c_char_p, ctypes.c_size_t]
+    st, bu = statement_text.encode(), bytes(bundle_bytes)
+    out = ctypes.create_string_buffer(_REASON_CAP)
+    rc = fn(st, len(st), blake_log, bu, len(bu), out, _REASON_CAP)
+    why = out.value.decode(errors="replace")
+    if rc == RC_OK:
+        return True, ""
+    if rc == RC_REFUSED:
+        return False, why or "refused"
+    # INVARIANT, as verify(): only RC_REFUSED is a verdict; RC_BAD_ARGS is this node's own statement
+    raise NativeStatementRefused(f"stwo_settle verify_folded_statement: the library refused this node's own statement ({why})")

@@ -3018,19 +3018,21 @@ def _stwo_verify_lock(key):
         return _STWO_VERIFY_LOCKS.setdefault(key, threading.Lock())
 
 
-def stwo_verify_key(commitment, sc, sroot, cursor, root, cursor_hash, gc_rows_below, gc_accts_below):
+def stwo_verify_key(commitment, sc, sroot, cursor, root, cursor_hash, gc_rows_below, gc_accts_below, fold=False):
     """The verdict memo key of a Stwo settle (see above): commitment, span, claimed root, chain context, rules.
     The two GC watermarks are chain context the cursor's hash does NOT fix, and both rise with the TIP, not with the span
     (zk audit 2026-11-02): ops/settle_chain.l1_weights_at refuses a span whose epoch weights must be rebuilt from recert
     rows the row sweep has since pruned (gc_rows_below), and the rebuild (dividend_ops.weights_at_epoch) reads recert rows
     of idle identities the account sweep deletes (gc_accts_below). Unbound, a verdict computed before a sweep answered
     after it: accept on the node that had cached it, refuse on one judging fresh, a split over one pooled settle.
-    INVARIANT: every committed-state read the verdict makes that a later block can change belongs in this key."""
+    INVARIANT: every committed-state read the verdict makes that a later block can change belongs in this key.
+    `fold` is a RULE (protocol.STWO_FOLD_HEIGHT): the same folded bundle is refused one block below the gate and
+    accepted at it, so a verdict memoised under one must never answer under the other."""
     return ("stwo", str(commitment), int(sc), str(sroot), int(cursor), str(root), str(cursor_hash), int(gc_rows_below),
-            int(gc_accts_below), _STWO_RULES)
+            int(gc_accts_below), _STWO_RULES, bool(fold))
 
 
-def _stwo_verdict(commitment, sc, sroot, cursor, root):
+def _stwo_verdict(commitment, sc, sroot, cursor, root, fold=False):
     """(ok, why) for the bundle behind `commitment` proving the span (sc, cursor] from `sroot` to `root`, judged on THIS
     node's L1 state. Raises ProofUnavailable for anything that is not a judgement (never memoised)."""
     from ops import settle_chain as SC
@@ -3048,7 +3050,7 @@ def _stwo_verdict(commitment, sc, sroot, cursor, root):
     try:
         chain = SC.l1_chain(sc)
         blocks = SC.l1_span_blocks(sc, cursor)
-        ok, why, post = settle_b2.verify_span(int(sc), str(sroot), blocks, chain, bundle)
+        ok, why, post = settle_b2.verify_span(int(sc), str(sroot), blocks, chain, bundle, fold=fold)
     except SC.ChainUnavailable as e:
         raise ProofUnavailable(f"this node cannot judge the Stwo settle yet: {e}")
     except NODE_LOCAL_ERRORS as e:
@@ -3106,15 +3108,18 @@ def _stwo_settle_check(data, ns, cursor, root, block_height, deep):
     assert _why is None, _why
     if deep and SETTLE_PROOF_DEPTH_GATED:
         return
+    # #247: a folded VM proof is a rule of the block being judged, never of the node's tip (pure function of height)
+    from protocol import STWO_FOLD_HEIGHT
+    fold = int(block_height) >= STWO_FOLD_HEIGHT
     key = stwo_verify_key(c, sc, sroot, cursor, root, kv_ops.hash_by_number(cursor),
-                          kv_ops.meta_get_int("gc_rows_below", 0), kv_ops.meta_get_int("gc_accts_below", 0))
+                          kv_ops.meta_get_int("gc_rows_below", 0), kv_ops.meta_get_int("gc_accts_below", 0), fold)
     hit = _STWO_VERIFY_MEMO.get(key)
     if hit is None:
         with _stwo_verify_lock(key):                        # single flight per bundle
             hit = _STWO_VERIFY_MEMO.get(key)
             if hit is None:
                 with _STWO_VERIFY_GATE:
-                    hit = _stwo_verdict(c, sc, sroot, cursor, root)     # raises ProofUnavailable: not memoised
+                    hit = _stwo_verdict(c, sc, sroot, cursor, root, fold)   # raises ProofUnavailable: not memoised
                 if len(_STWO_VERIFY_MEMO) >= _STWO_VERIFY_MEMO_MAX:
                     _STWO_VERIFY_MEMO.clear()
                 _STWO_VERIFY_MEMO[key] = hit

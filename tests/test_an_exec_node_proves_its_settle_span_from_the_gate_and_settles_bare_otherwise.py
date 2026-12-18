@@ -151,6 +151,23 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=1):
             T.check("2c. the publish hold is raised for the submit (no bare settle may walk the tip past the span)",
                     EN._settle_publishing > 0)
             T.check("2d. the in-flight prove flag is released when the prove thread ends", EN._settle_proving is False)
+        # ---- 2e. the fold gate (#247, protocol.STWO_FOLD_HEIGHT): the settle lands ABOVE the tip the settler read, so
+        # it folds exactly when (tip + 1) is at or above the gate, and the bundle it publishes is what L1 verifies there
+        with _harness.pinned(STWO_FOLD_HEIGHT=3 * L + 6):
+            out = run()                                      # latest 3L+5: the settle lands at 3L+6, the gate
+            fb = json.loads(EN.DA.get(out[0])) if out else {}
+            ok, why, post = S2.verify_span(L, roots[L], span, S2.reference_chain(pre, span, accrual), fb, fold=True) \
+                if out else (False, "no bundle", None)
+            T.check("2e. from the fold gate the settler publishes a FOLDED proof (vm_fold, no vm_proof) that L1 verifies "
+                    "with the gate open and lands on the boundary root", ok and post == roots[3 * L]
+                    and fb.get("vm_proof") is None and isinstance(fb.get("vm_fold"), dict), (why, sorted(fb)))
+            r = S2.verify_span(L, roots[L], span, S2.reference_chain(pre, span, accrual), fb, fold=False) if out else (True,)
+            T.check("2e. ...and the same bundle is refused one block below the gate", not r[0], r)
+        with _harness.pinned(STWO_FOLD_HEIGHT=3 * L + 7):
+            out = run()                                      # the settle could land at 3L+6, below the gate: plain
+            T.check("2e. one block before the fold gate the settler proves PLAIN (a fold could land below the gate)",
+                    out is not None and json.loads(EN.DA.get(out[0])).get("vm_fold") is None
+                    and json.loads(EN.DA.get(out[0]))["vm_proof"], out)
 
     # ---- 3. no prover on this node
     EN.STWO_VM_SETTLE = os.path.join(HOME, "no-such-vm_settle")

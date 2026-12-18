@@ -1629,6 +1629,106 @@ pub fn capture_deep_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> R
     super::deep_ref::capture_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail)
 }
 
+/// #247: FOLD a VM settle proof. Its whole verifier transcript (grinds included), its DEEP quotients, its Merkle
+/// openings and its FRI folding are proven as ONE shared stark (chain::prove_shared), against the shape L1 itself
+/// computes from the statement and `proof.blake_log` (vm_inner_shape). Returns (blake_log, folded_wire bytes): what
+/// a folded settle bundle carries, and exactly what ffi::verify_folded_statement_bytes takes beside the statement.
+/// The prover verifies its own bundle the way L1 will before returning it, so a fold L1 would refuse never leaves here.
+// INVARIANT: the shape is vm_inner_shape's, never one read off the proof (a prover-side shape could drift from L1's and
+// every honest fold would be refused); the roots this proof mixed must sit exactly where that shape says.
+#[cfg(feature = "prover")]
+pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u32, Vec<u8>), String> {
+    use super::chain::{PathTree, TOp, prove_shared};
+    use super::fold::{FoldStatement, Tamper as FoldTamper, deep_statement, fri_layers};
+    use super::record::{MergedFolded, entry_digest, statement_digest, verifier_tail_grinding, verify_folded_merged};
+    let blog = proof.blake_log;
+    let inner = vm_inner_shape(st, blog, config).map_err(|e| format!("shape {e:?}"))?;
+    let r = record_verify_vm(st, proof.clone(), config).map_err(|e| format!("record {e:?}"))?;
+    let inp = capture_deep_vm(st, proof.clone(), config)?;
+    let cl = inp.lifting_log;
+    if cl != inner.lifting_log {
+        return Err(format!("lifting log {cl} is not the shape's {}", inner.lifting_log));
+    }
+    let tail = verifier_tail_grinding(&r.ops, &r.draws, cl, fri_layers(&config.fri_config, cl), config.fri_config.n_queries)
+        .map_err(|e| format!("tail {e:?}"))?;
+    let pts: Vec<PathTree> = inp.trees.iter().map(|t| PathTree::from_open(t).ok_or("stwo refuses an opening"))
+        .collect::<Result<_, _>>()?;
+    let roots: Vec<usize> = inp.trees.iter()
+        .map(|t| r.ops.iter().position(|o| matches!(o, TOp::Mix(w) if w[..] == t.root[..])).ok_or("a root never mixed"))
+        .collect::<Result<_, _>>()?;
+    if roots != inner.root_ops {
+        return Err(format!("the proof mixes its roots at {roots:?}, the shape says {:?}", inner.root_ops));
+    }
+    let ds = deep_statement(&inp).ok_or("no deep statement")?;
+    let (opened, last) = super::fri_ref::opened_from_proof(config.fri_config, cl, &tail.fri.alphas, &tail.fri.queries,
+                                                           &inp.stwo, &proof.stark.0.fri_proof)?;
+    let fst = FoldStatement { column_log: cl, alphas: tail.fri.alphas.clone(), queries: tail.fri.queries.clone(), opened, last };
+    let (entry, entry_d) = vm_entry_ops(st, config);
+    if entry_digest(&entry) != entry_d {
+        return Err("entry replay differs".into());
+    }
+    let want = statement_digest(&entry_d, &inner);
+    let (chain, merged_proof) = prove_shared(&r.ops, &r.roles, &pts, &roots, &ds, &fst, &inner, config, FoldTamper::None)?;
+    let bytes = super::folded_wire::encode(&MergedFolded { entry, chain, deep: ds, merged_proof, fold: fst });
+    let again = super::folded_wire::decode(&bytes).map_err(|e| format!("decode {e:?}"))?;
+    verify_folded_merged(again, &inner, &want, config).map_err(|e| format!("the fold does not verify: {e:?}"))?;
+    Ok((blog, bytes))
+}
+
+/// Where vm_head's transcript mixes each tree's root, counted from the end of the statement's entry: root 0 right
+/// after the entry, the sizes word, root 1, then tab_mult, the interaction grind and the LogUp draws before root 2,
+/// then the composition grind and draw before root 3.
+// INVARIANT: these follow vm_head's and deep_ref::capture_grinding's order op for op. Reordering either changes
+// where the roots sit, and vm_inner_shape then names a shape no honest fold has (pinned against the proof's own
+// shape by check 2f of tests/test_a_stwo_proof_of_contract_execution_proves_its_io_log_and_refuses_forgeries.py).
+const VM_ROOT_OFFSETS: [usize; 4] = [0, 2, 18, 22];
+
+/// #247 step 3: the folded proof's InnerShape, computed by L1 from the statement it holds plus the ONE size the
+/// prover chooses: the scheduler log `blog`. It is range-checked here exactly as vm_head checks it, and the
+/// transcript mixes it (clog<<16 | tlog<<8 | blog), so a fold against another blog ends at another digest. No proof
+/// is read. The trees are committed with zero roots to a throwaway verifier, so the heights and column sizes are
+/// stwo's own arithmetic over log_sizes(logs(st)), never a second copy of it. The shifts are the components'
+/// mask points minus the point they are taken at; the group is abelian, so they are the same at every OODS point.
+pub fn vm_inner_shape(st: &VmStatement, blog: u32, config: PcsConfig) -> Result<super::record::InnerShape, VmVerifyError> {
+    use stwo::core::air::Components as StwoComponents;
+    use stwo::core::circle::CirclePoint;
+    use stwo::core::fields::qm31::SECURE_EXTENSION_DEGREE;
+    use stwo::core::verifier::COMPOSITION_LOG_SPLIT;
+    if st.calls.is_empty() {
+        return Err(VmVerifyError::Static("no calls".into()));
+    }
+    if !(LANES_LOG..=MAX_BLAKE_LOG).contains(&blog) {
+        return Err(VmVerifyError::Shape);
+    }
+    let (clog, tlog, _) = logs(st);
+    let lg = (clog, tlog, blog);
+    let sizes = log_sizes(lg);
+    let ch = &mut Blake2sChannel::default();
+    let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
+    for t in 0..3 {
+        cs.commit(Default::default(), &sizes[t], ch);
+    }
+    // the elements and sums are drawn values that do not move a size or a mask; any will do
+    let comps = Components::new(lg, &Elements::draw(ch), &[SecureField::zero(); N_SUMS]);
+    let n_pre = cs.trees[0].column_log_sizes.len();
+    let all = StwoComponents { components: comps.components(), n_preprocessed_columns: n_pre };
+    let mld = all.composition_log_degree_bound() - COMPOSITION_LOG_SPLIT;
+    cs.commit(Default::default(), &[mld; 2 * SECURE_EXTENSION_DEGREE], ch);
+    let p = CirclePoint::<SecureField>::get_random_point(ch);
+    let mut sp = all.mask_points(p, mld, false);
+    sp.push(vec![vec![p]; 2 * SECURE_EXTENSION_DEGREE]);
+    let shifts = sp.0.iter().map(|t| t.iter().map(|c| c.iter().map(|&q| q - p).collect()).collect()).collect();
+    let entry = vm_entry_ops(st, config).0.len();
+    Ok(super::record::InnerShape {
+        lifting_log: mld + config.fri_config.log_blowup_factor,
+        heights: cs.trees.iter().map(|t| t.height).collect(),
+        column_log_sizes: TreeVec::new(cs.trees.iter().map(|t| t.column_log_sizes.clone()).collect()),
+        shifts,
+        root_ops: VM_ROOT_OFFSETS.iter().map(|o| entry + o).collect(),
+        grinds: Some((grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS)),
+    })
+}
+
 /// Everything verify_vm checks and draws before the composition: the statement's bounds, the four trees committed in
 /// prove_vm's order, the interaction grind, the LogUp elements and the zero sum.
 // INVARIANT: ONE head for the verifier and the fold's capture; a second copy of this prefix is a capture of a transcript

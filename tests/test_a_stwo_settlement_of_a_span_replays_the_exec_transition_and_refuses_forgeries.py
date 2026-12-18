@@ -28,6 +28,12 @@ Then:
      root, a Chain's carry is ignored, a forged, dropped or absent-claimed carry opening is refused, a span crossing the
      gate is unprovable (prover) and refused (verifier), the root commits the carry exactly from the gate, and an exec
      node that mutates nothing at the gate still moves its memoised root there (block_apply.close's touch);
+  8. BOTH RULE SETS of the fold gate (protocol.STWO_FOLD_HEIGHT, #247): the same span proven FOLDED (vm_settle fold,
+     one shared stark, verified by the node's own stable build of the library from the statement alone) lands on the
+     exec node's root when the caller says the gate is open, and is refused below it; a folded proof under another
+     blake_log, a bool or missing blake_log, a flipped byte, a folded proof beside a plain one, a truncated one,
+     and a folded proof of another statement are each refused; the plain bundle still verifies
+     with the gate open;
   4. the partial tree (execnode/csmt_partial.py) agrees with csmt.Tree on 400 random write batches (inserts beside deep
      shared prefixes, collapsing deletes, updates) and refuses an opening that does not hash to its node.
 Prints the prove / verify time and the witness size.
@@ -52,7 +58,7 @@ from execnode.csmt_partial import PartialTree, opener_for
 from execnode.games import coinflip, dice, tictactoe
 from execnode.state import ExecState, asset_id
 from protocol import EPOCH_LENGTH
-from tests._stwo_settle_build import NIGHTLY, build
+from tests._stwo_settle_build import NIGHTLY, build, build_verifier
 
 T = _harness.Report()
 A = "ndo" + "A" * 45
@@ -335,6 +341,55 @@ _rv = next(i for i, r in enumerate(bundle["runs"]) if not r["ok"])
 refused("a reverted run's revert kind (the Stwo proof)", edit(lambda b: b["runs"][_rv].update(revert=zkvm2.REVERT_KINDS.index("ASEL"))),
         want="VM proof")
 refused("a reverted run claimed returning", edit(lambda b: b["runs"][_rv].update(ok=True, revert=None)))
+
+
+# ---- 8. the fold gate (#247): both rule sets -------------------------------------------------------------------------
+# HERE, right after section 2: pre / span / chain / bundle / real still name the MAIN span (sections 3, 5, 7 rebind them)
+so, vlog = build_verifier(_REAL_HOME)
+T.check("8. the node's build of the library (stable, no prover) builds", so is not None, vlog)
+if so is not None:
+    os.environ["NADO_STWO_SETTLE_LIB"] = so
+    t0 = time.time()
+    fbundle = S.prove_span(pre, span, chain, BIN, fold=True)
+    fold_s = time.time() - t0
+    T.check("8a. the span proves FOLDED: a vm_fold and no vm_proof",
+            fbundle.get("vm_proof") is None and isinstance(fbundle.get("vm_fold"), dict), sorted(fbundle))
+    t0 = time.time()
+    okf, whyf, postf = S.verify_span(cur, pre_root, span, chain, fbundle, BIN, fold=True)
+    fverify_s = time.time() - t0
+    T.check("8b. with the gate open the folded span verifies and lands on exactly the exec node's root",
+            okf and postf == real.state_root(), whyf)
+    r = S.verify_span(cur, pre_root, span, chain, fbundle, BIN, fold=False)
+    T.check("8c. below the gate the same folded bundle is refused (pre-gate verdicts unchanged)",
+            not r[0] and "below protocol.STWO_FOLD_HEIGHT" in r[1], r[1])
+    r = S.verify_span(cur, pre_root, span, chain, bundle, BIN, fold=True)
+    T.check("8d. with the gate open the PLAIN bundle still verifies", r[0] and r[2] == real.state_root(), r[1])
+
+    def frefused(name, b, *, blocks=None, ch=None, want=None):
+        r = S.verify_span(cur, pre_root, blocks or span, ch or chain, b, BIN, fold=True)
+        T.check(f"8e. refused with the gate open: {name}", (not r[0]) and (want is None or want in r[1]), r[1])
+
+    def fedit(f):
+        b = copy.deepcopy(fbundle)
+        f(b)
+        return b
+    fb = fbundle["vm_fold"]
+    frefused("another in-range blake_log", fedit(lambda b: b["vm_fold"].update(blake_log=fb["blake_log"] + 1)), want="folded VM proof")
+    frefused("an out-of-range blake_log", fedit(lambda b: b["vm_fold"].update(blake_log=99)), want="folded VM proof")
+    frefused("a bool blake_log", fedit(lambda b: b["vm_fold"].update(blake_log=True)), want="malformed folded")
+    frefused("no blake_log", fedit(lambda b: b["vm_fold"].pop("blake_log")), want="malformed folded")
+    frefused("a byte of the folded bundle flipped", fedit(lambda b: b["vm_fold"].update(
+        bundle=fb["bundle"][:200] + "%02x" % (int(fb["bundle"][200:202], 16) ^ 1) + fb["bundle"][202:])), want="folded VM proof")
+    frefused("a folded proof beside a plain one", fedit(lambda b: b.update(vm_proof=bundle["vm_proof"])), want="both")
+    frefused("the folded bundle truncated", fedit(lambda b: b["vm_fold"].update(bundle=fb["bundle"][:-2])), want="folded VM proof")
+    # a folded proof of ANOTHER statement: the same span with one call's io changed is another statement, so the digest
+    # L1 computes is not the one this fold states
+    other = fedit(lambda b: None)
+    other["runs"] = copy.deepcopy(bundle["runs"])
+    other["runs"][0]["n_steps"] += 1
+    frefused("a folded proof of another statement (a run's step count)", other)
+    print(f"TIME fold blocks={len(span)} runs={len(fbundle['runs'])} fold_prove_s={fold_s:.1f} fold_verify_s={fverify_s:.2f} "
+          f"fold_bytes={len(fb['bundle']) // 2}")
 
 
 # ---- 3: unprovable, named ---------------------------------------------------------------------------------------------

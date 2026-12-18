@@ -39,7 +39,7 @@ import subprocess
 import sys
 
 from execnode import zkvm2
-from tests._stwo_settle_build import NIGHTLY, build
+from tests._stwo_settle_build import NIGHTLY, build, build_verifier
 
 T = _harness.Report()
 ROOT = _harness.ROOT
@@ -348,6 +348,15 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
             "grind nonces, and refuses every forged grind", bool(tk) and all(tk.get(k) == "true" for k in
             ("oods", "queries", "sampled", "nonces", "no_grind_tail_refused")) and fr[0] == fr[1] and int(fr[1]) >= 6,
             tl)
+    # #247 step 3: L1 computes the folded proof's inner shape ITSELF (vm_air::vm_inner_shape), from the statement and
+    # the proof's range-checked blake_log. It must equal the shape read off the honest proof field for field: tree
+    # heights, column sizes, sample shifts, root positions and grinds. A blake_log outside the verifier's range names
+    # no shape. Measured 2026-12-18 on four synthetic statements of 1-8 calls: only the column sizes move, and they
+    # move with the statement.
+    sh = [l for l in out.splitlines() if l.startswith("SHAPE")]
+    T.check(f"2f. {name}: the inner shape L1 computes from the statement equals the honest proof's, and an "
+            "out-of-range blake_log is refused", len(sh) == 1 and "from_statement_equals_proof=true" in sh[0]
+            and "out_of_range_refused=true" in sh[0], sh)
     muts =[l for l in out.splitlines() if l.startswith("MUTATE ")]
     T.check(f"2b. {name}: the proof's table multiplicities are bound: each of {len(muts)} mutations of the honest proof is "
             "refused (one more, one fewer, moved to another row, an extra row)",
@@ -361,12 +370,49 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
 # computes itself (the VM statement's entry ops + the inner shape naming the grinds). The same bundle against a shape
 # without the grinds is refused (record.rs INVARIANT: the verifier reads the tail the SHAPE names). Once, on the
 # synthetic calls: measured 2026-12-18 at 51 s prove, 0.43 s verify, 6.7 GB peak.
-out, err = drive(binp, syn[:3], VM_FOLD="1")
+import tempfile
+DUMP = tempfile.mkdtemp(prefix="nado-vm-fold-")
+out, err = drive(binp, syn[:3], VM_FOLD="1", VM_FOLD_DUMP=DUMP)
 fl = [l for l in out.splitlines() if l.startswith("FOLDED")]
 fk = dict(x.split("=", 1) for x in fl[0].split()[1:]) if len(fl) == 1 and not fl[0].startswith("FOLDED err") else {}
 T.check("2e. a real VM settle proof folds into one shared stark that verifies from L1's own statement digest, and a "
         "shape that drops its grinds is refused", fk.get("verify") == "Ok(())" and fk.get("grind_free_shape_refused") == "true",
         (fl, err[-600:]))
+# #247 step 3: L1's own entry point (ffi::verify_folded_statement_bytes) verifies the same bundle from the statement TEXT
+# and the prover's blake_log alone, with the shape and the digest computed inside; the same bundle under another in-range
+# blake_log, or an out-of-range one, is refused.
+T.check("2g. L1 verifies the folded bundle from the statement alone, and refuses it under any other blake_log",
+        all(fk.get(k) == "true" for k in ("l1_statement_verify", "other_blake_log_refused", "out_of_range_blake_log_refused")),
+        (fl, err[-600:]))
+# ...and so does the NODE: its Python binding (execnode/stwo_settle_native.verify_folded_statement) over the node's own
+# stable, prover-free build of the library, with the statement text this test built and the bundle the prover dumped.
+so, vlog = build_verifier(_REAL_HOME)
+if so is None and not vlog:
+    print("SKIP  2h. no stable toolchain: the node's build of the library cannot be checked here")
+else:
+    T.check("2h. the node's build of the library (stable, no prover) builds", so is not None, vlog)
+if so is not None:
+    os.environ["NADO_STWO_SETTLE_LIB"] = so
+    from execnode import stwo_settle_native as ssn
+    from execnode.native_guard import NativeStatementRefused
+    bun = open(os.path.join(DUMP, "bundle.bin"), "rb").read() if os.path.exists(os.path.join(DUMP, "bundle.bin")) else b""
+    blog = int(open(os.path.join(DUMP, "blake_log.txt")).read()) if bun else 0
+    text = statement(syn[:3])
+    honest = ssn.verify_folded_statement(text, blog, bun)
+    other = ssn.verify_folded_statement(text, blog + 1, bun)
+    another_stmt = ssn.verify_folded_statement(statement(syn[3:6]), blog, bun)
+    short = ssn.verify_folded_statement(text, blog, bun[:-1])
+    try:
+        ssn.verify_folded_statement("not a statement", blog, bun); bad = "answered"
+    except NativeStatementRefused:
+        bad = "NativeStatementRefused"
+    T.check("2h. the node's binding verifies the folded bundle from its own statement text, refuses it under another "
+            "blake_log, for another statement and one byte short, and raises (not a verdict) on a statement it cannot parse",
+            bool(bun) and honest == (True, "") and other[0] is False and another_stmt[0] is False and short[0] is False
+            and bad == "NativeStatementRefused",
+            f"honest {honest} other {other} another statement {another_stmt} short {short} bad {bad}")
+import shutil
+shutil.rmtree(DUMP, ignore_errors=True)
 
 for t in ("mul_result", "jnz_not_taken", "stray_write", "hash_state", "lt_flipped"):
     out, err = drive(binp, syn[:3], VM_TAMPER=t)
