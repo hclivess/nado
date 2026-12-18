@@ -46,10 +46,22 @@ ok("if let Some(line) = draw_wait_line(r)" in enrol and "draw_wait_line(&rec).is
 # 3. retries
 retry = [int(x) for x in re.search(r"const CHIP_RETRY: \[u64; \d+\] = \[([\d, ]+)\];", tray).group(1).split(",")]
 ok(len(retry) >= 2 and retry == sorted(retry) and retry[0] >= 60, f"a run that reached the chain tries again after {retry} s")
-ok("Err(_) if chip_read && chip_retries < CHIP_RETRY.len()" in tray,
+ok("Err(e) if chip_read && chip_retries < CHIP_RETRY.len()" in tray,
    "only a run that read the chip retries; a PC with no usable chip is told at once")
-ok(re.search(r"Err\(_\) if chip_read[^}]*\}", tray, re.S) and "notify(" not in re.search(r"Err\(_\) if chip_read[^}]*\}", tray, re.S).group(0),
-   "a quiet retry does not notify; only the spent run does")
+# 3b. A RETRY SAYS WHY (a tester, 2026-12-18): the run cycled "answering the checks inside the chip" / "again in about
+# 2 min" and the chip's reason was dropped, on a Windows tray that has no console. Each distinct reason is notified
+# once, the spent run always, and on Windows the helper's whole report goes to a file in the app's folder.
+retry_arm = re.search(r"Err\(e\) if chip_read.*?\n                \}", tray, re.S).group(0)
+ok("chip_told.as_deref() != Some(e.as_str())" in retry_arm and "notify(" in retry_arm and "chip_cause(e)" in retry_arm,
+   "a retry notifies its reason, once per distinct reason")
+ok(re.search(r"Err\(e\) => \{ chip = Chip::Failed;[^\n]*notify\([^\n]*chip_cause\(e\)", tray),
+   "the spent run notifies its reason")
+ok(not re.search(r"Msg::Chip\(r\).*?Err\(_\)", tray, re.S) or "Err(_)" not in re.search(r"if let tao::event::Event::UserEvent\(Msg::Chip\(r\)\).*?chip_read = false;", tray, re.S).group(0),
+   "no arm of a chip run's result drops its error")
+ok(re.search(r"#\[cfg\(windows\)\]\s*log_to_file\(\);", tray) and "SetStdHandle(STD_OUTPUT" in tray and "SetStdHandle(STD_ERROR" in tray
+   and 'LOG_NAME: &str = "nado-tray.log"' in tray and "LOG_MAX" in tray,
+   "on Windows the helper's report goes to nado-tray.log in the app's folder, bounded")
+ok(tray.index("log_to_file();") < tray.index("start_chip(a.clone())"), "the log is in place before any chip run starts")
 ok("Chip::Retry(at) = chip" in tray and "Instant::now() >= at" in tray, "the retry starts by itself when its wait is over")
 
 # 4. words

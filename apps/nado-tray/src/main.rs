@@ -111,6 +111,43 @@ fn register_app_id() -> bool {
 #[cfg(not(windows))]
 fn register_app_id() -> bool { false }
 
+/// The file the chip helper's report goes to on Windows: %APPDATA%\nado-renew\nado-tray.log.
+pub const LOG_NAME: &str = "nado-tray.log";
+/// Past this the log starts over (the previous one kept as .old), so a chip that keeps retrying never fills a disk.
+const LOG_MAX: u64 = 1 << 20;
+
+/// A WINDOWS TRAY HAS NO CONSOLE, so everything the chip helper says went nowhere (a tester, 2026-12-18: the run cycled
+/// between "answering the checks inside the chip" and "again in about 2 min", and neither they nor we could see why —
+/// the reason it printed, and the chip's response code, were dropped). Point stdout and stderr at a file in the app's
+/// own folder: Rust's standard streams ask Windows for the handle on every write, so every later println! lands there.
+/// What it holds: relay replies, block heights, the enrolment id and addresses — public data. INVARIANT: nothing that
+/// prints to stdout may print a key or a challenge secret (the helper's own identity file is never echoed).
+#[cfg(windows)]
+fn log_to_file() {
+    use std::os::windows::io::IntoRawHandle;
+    #[link(name = "kernel32")]
+    extern "system" { fn SetStdHandle(which: u32, handle: *mut core::ffi::c_void) -> i32; }
+    const STD_OUTPUT: u32 = -11i32 as u32;
+    const STD_ERROR: u32 = -12i32 as u32;
+    let path = nr::dir().join(LOG_NAME);
+    if fs::metadata(&path).map(|m| m.len() > LOG_MAX).unwrap_or(false) { let _ = fs::rename(&path, path.with_extension("log.old")); }
+    let _ = fs::create_dir_all(nr::dir());
+    let Ok(f) = fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
+    let Ok(f2) = f.try_clone() else { return };
+    unsafe {
+        SetStdHandle(STD_OUTPUT, f.into_raw_handle() as _);
+        SetStdHandle(STD_ERROR, f2.into_raw_handle() as _);
+    }
+    println!("\n==== NADO {} started, {} ====", version(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+}
+
+/// What the owner is told when a chip run ends without a result: the helper's own reason, and on Windows where the
+/// whole report is. INVARIANT: every failed run says its reason (the retry branch used to drop it).
+fn chip_cause(e: &str) -> String {
+    let e: String = e.chars().take(240).collect();
+    if cfg!(windows) { format!("{e}\n{}", nr::dir().join(LOG_NAME).display()) } else { e }
+}
+
 fn notify(title: &str, body: &str, own_id: bool) {
     let mut n = notify_rust::Notification::new();
     n.summary(title).body(body).appname("NADO");
@@ -239,6 +276,8 @@ fn main() {
         if let Some(n) = n { println!("{n}"); }
         return;
     }
+    #[cfg(windows)]
+    log_to_file();
     let own_id = register_app_id();
     let addr = nr::load_addr().or_else(clipboard_addr);           // the wallet's download link copied it
     let event_loop = EventLoopBuilder::<Msg>::with_user_event().build();
@@ -274,6 +313,7 @@ fn main() {
     let mut chip = Chip::Idle;
     // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
     let (mut chip_now, mut chip_read, mut chip_retries): (Option<String>, bool, usize) = (None, false, 0);
+    let mut chip_told: Option<String> = None;   // the last failure reason already notified (chip_cause)
     let proxy2 = event_loop.create_proxy();
     // PROVING THE CHIP (the old helper's enrolment): on its own thread; the result comes back as a message
     {
@@ -338,13 +378,17 @@ fn main() {
             chip_now = None;
             match r {
                 Ok(()) => { chip = Chip::Done; chip_retries = 0; status.set_text(&w.t("chipDoneLine", &[])); notify(&w.t("chipDoneT", &[]), &w.t("chipDoneB", &[]), own_id); }
-                Err(_) if chip_read && chip_retries < CHIP_RETRY.len() => {
+                // A RETRY SAYS WHY, once per distinct reason (a tester, 2026-12-18: it cycled silently and nobody could
+                // tell what the chip answered). The same reason again stays quiet, so a deterministic refusal is not a
+                // notification every two minutes. INVARIANT: no Err of a chip run is dropped unsaid.
+                Err(e) if chip_read && chip_retries < CHIP_RETRY.len() => {
                     let wait = CHIP_RETRY[chip_retries];
                     chip_retries += 1;
                     chip = Chip::Retry(Instant::now() + Duration::from_secs(wait));
                     status.set_text(&w.t("chipRetry", &[("m", (wait / 60).to_string())]));
+                    if chip_told.as_deref() != Some(e.as_str()) { notify(&w.t("chipFailT", &[]), &chip_cause(e), own_id); chip_told = Some(e.clone()); }
                 }
-                Err(e) => { chip = Chip::Failed; chip_retries = 0; notify(&w.t("chipFailT", &[]), &e.chars().take(240).collect::<String>(), own_id); }
+                Err(e) => { chip = Chip::Failed; chip_retries = 0; chip_told = None; notify(&w.t("chipFailT", &[]), &chip_cause(e), own_id); }
             }
             chip_read = false;
         }
