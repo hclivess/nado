@@ -210,6 +210,10 @@ public final class Auto {
         if (k == null) return null;
         try {
             if (perm(acc)) return Renew.offerUrl(a, cid, k, 0, null);
+            // THE ALLOW'S STATEMENT IS HELD TO THE SAME TIP AS THE TICK'S (2026-12-18): it is signed against a landing
+            // block and an anchor read from this look, so one plain relay's word for the tip is not signed against here
+            // either. INVARIANT: every device statement this app signs follows Relays.tipAgreed (tick and offer).
+            if (!Relays.tipAgreed(st.optLong("latest_block_height"))) return null;
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;
             Object[] s = statement(c, a, cid, mb);
             if (s == null || s[1] == null) return null;

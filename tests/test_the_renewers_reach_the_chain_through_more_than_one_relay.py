@@ -87,6 +87,11 @@ check("!st[\"chain_id\"].as_str().is_some_and(chain_id_ok)" in rs and 'chainOk(s
 check("a_learned_https_relay_is_held_like_a_plain_one" in rs and '"only an HTTPS seed is trusted"' in read(AND, "test", "LeaseTest.java"),
       "the behaviour tests for both exist")
 
+offer = auto[auto.index("static synchronized String offer("):]
+offer = offer[:offer.index("private Auto()")]
+check(offer.index("Relays.tipAgreed(") < offer.index("statement(c, a, cid, mb)")
+      and auto.count("Relays.tipAgreed(") == 2, "the phone's Allow signs its device statement only on an agreed tip, like its tick")
+
 # ---- 5. the behaviour (Rust; Java runs in build.sh) ----
 check("the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach" in rs, "the Rust behaviour test exists")
 check('"home out of reach: the look reads by the seed further along"' in read(AND, "test", "LeaseTest.java"),
