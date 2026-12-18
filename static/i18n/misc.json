@@ -311,7 +311,8 @@
   "fix.android": "Download for Android",
   "fix.androidCopy": "Downloading copies your address — the app picks it up by itself.",
   "fix.androidCheckH": "First, check this phone",
-  "fix.androidCheckP": "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here."
+  "fix.androidCheckP": "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here.",
+  "bind.foreignDrop": "A proof from the device {h} is waiting for this account. Use it only if you made it on your own device: that device will hold this identity."
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -625,7 +626,8 @@
   "fix.android": "Stáhnout pro Android",
   "fix.androidCopy": "Stažení zkopíruje vaši adresu — aplikace si ji převezme sama.",
   "fix.androidCheckH": "Nejdřív ověřte tento telefon",
-  "fix.androidCheckP": "Stiskněte Start: telefon potvrdí zámkem obrazovky a síť ověří, že se za vás jeho bezpečnostní čip může zaručit. Nic nejde na řetězec a nic se neinstaluje. Pokud telefon vyhoví, objeví se zde stažení aplikace NADO."
+  "fix.androidCheckP": "Stiskněte Start: telefon potvrdí zámkem obrazovky a síť ověří, že se za vás jeho bezpečnostní čip může zaručit. Nic nejde na řetězec a nic se neinstaluje. Pokud telefon vyhoví, objeví se zde stažení aplikace NADO.",
+  "bind.foreignDrop": "Pro tento účet čeká důkaz ze zařízení {h}. Použijte ho, jen pokud jste ho vytvořili na svém vlastním zařízení: toto zařízení bude držet tuto identitu."
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -939,7 +941,8 @@
   "fix.android": "Descargar para Android",
   "fix.androidCopy": "Al descargar se copia tu dirección — la app la toma por sí sola.",
   "fix.androidCheckH": "Primero, comprueba este teléfono",
-  "fix.androidCheckP": "Pulsa Iniciar: tu teléfono confirma con su bloqueo de pantalla y la red comprueba que su chip seguro puede responder por ti. Nada va a la cadena y no se instala nada. Si cumple, aquí aparece la descarga de la app NADO."
+  "fix.androidCheckP": "Pulsa Iniciar: tu teléfono confirma con su bloqueo de pantalla y la red comprueba que su chip seguro puede responder por ti. Nada va a la cadena y no se instala nada. Si cumple, aquí aparece la descarga de la app NADO.",
+  "bind.foreignDrop": "Hay una prueba del dispositivo {h} esperando para esta cuenta. Úsala solo si la creaste en tu propio dispositivo: ese dispositivo tendrá esta identidad."
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1253,7 +1256,8 @@
   "fix.android": "Baixar para Android",
   "fix.androidCopy": "Baixar copia o seu endereço — o app o pega sozinho.",
   "fix.androidCheckH": "Primeiro, verifique este telefone",
-  "fix.androidCheckP": "Toque em Iniciar: o telefone confirma com o bloqueio de tela e a rede verifica se o chip seguro dele pode garantir você. Nada vai para a cadeia e nada é instalado. Se ele se qualificar, o download do app NADO aparece aqui."
+  "fix.androidCheckP": "Toque em Iniciar: o telefone confirma com o bloqueio de tela e a rede verifica se o chip seguro dele pode garantir você. Nada vai para a cadeia e nada é instalado. Se ele se qualificar, o download do app NADO aparece aqui.",
+  "bind.foreignDrop": "Há uma prova do dispositivo {h} à espera desta conta. Use-a apenas se a fez no seu próprio dispositivo: esse dispositivo ficará com esta identidade."
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1567,7 +1571,8 @@
   "fix.android": "Télécharger pour Android",
   "fix.androidCopy": "Le téléchargement copie votre adresse — l'app la récupère toute seule.",
   "fix.androidCheckH": "D'abord, vérifiez ce téléphone",
-  "fix.androidCheckP": "Touchez Démarrer : le téléphone confirme avec son verrouillage d'écran et le réseau vérifie que sa puce sécurisée peut se porter garante de vous. Rien ne va sur la chaîne et rien n'est installé. S'il est éligible, le téléchargement de l'app NADO apparaît ici."
+  "fix.androidCheckP": "Touchez Démarrer : le téléphone confirme avec son verrouillage d'écran et le réseau vérifie que sa puce sécurisée peut se porter garante de vous. Rien ne va sur la chaîne et rien n'est installé. S'il est éligible, le téléchargement de l'app NADO apparaît ici.",
+  "bind.foreignDrop": "Une preuve de l'appareil {h} attend ce compte. Utilisez-la seulement si vous l'avez faite sur votre propre appareil : cet appareil portera cette identité."
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1881,7 +1886,8 @@
   "fix.android": "Für Android herunterladen",
   "fix.androidCopy": "Beim Herunterladen wird Ihre Adresse kopiert — die App übernimmt sie von selbst.",
   "fix.androidCheckH": "Zuerst dieses Telefon prüfen",
-  "fix.androidCheckP": "Tippen Sie auf Start: Das Telefon bestätigt mit seiner Displaysperre, und das Netzwerk prüft, ob sein Sicherheitschip für Sie bürgen kann. Nichts geht auf die Chain und nichts wird installiert. Wenn es geeignet ist, erscheint hier der Download der NADO-App."
+  "fix.androidCheckP": "Tippen Sie auf Start: Das Telefon bestätigt mit seiner Displaysperre, und das Netzwerk prüft, ob sein Sicherheitschip für Sie bürgen kann. Nichts geht auf die Chain und nichts wird installiert. Wenn es geeignet ist, erscheint hier der Download der NADO-App.",
+  "bind.foreignDrop": "Für dieses Konto wartet ein Nachweis vom Gerät {h}. Verwende ihn nur, wenn du ihn auf deinem eigenen Gerät erstellt hast: Dieses Gerät trägt dann diese Identität."
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2195,7 +2201,8 @@
   "fix.android": "Scarica per Android",
   "fix.androidCopy": "Scaricando si copia il tuo indirizzo — l'app lo prende da sola.",
   "fix.androidCheckH": "Prima, verifica questo telefono",
-  "fix.androidCheckP": "Premi Avvia: il telefono conferma con il blocco schermo e la rete verifica che il suo chip sicuro possa garantire per te. Niente va sulla catena e niente viene installato. Se è idoneo, qui compare il download dell'app NADO."
+  "fix.androidCheckP": "Premi Avvia: il telefono conferma con il blocco schermo e la rete verifica che il suo chip sicuro possa garantire per te. Niente va sulla catena e niente viene installato. Se è idoneo, qui compare il download dell'app NADO.",
+  "bind.foreignDrop": "Una prova dal dispositivo {h} è in attesa per questo account. Usala solo se l'hai creata sul tuo dispositivo: quel dispositivo terrà questa identità."
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2509,7 +2516,8 @@
   "fix.android": "Скачать для Android",
   "fix.androidCopy": "При скачивании ваш адрес копируется — приложение подхватит его само.",
   "fix.androidCheckH": "Сначала проверьте этот телефон",
-  "fix.androidCheckP": "Нажмите «Старт»: телефон подтвердит блокировкой экрана, а сеть проверит, может ли его защищённый чип поручиться за вас. Ничего не попадает в цепочку и ничего не устанавливается. Если телефон подходит, здесь появится загрузка приложения NADO."
+  "fix.androidCheckP": "Нажмите «Старт»: телефон подтвердит блокировкой экрана, а сеть проверит, может ли его защищённый чип поручиться за вас. Ничего не попадает в цепочку и ничего не устанавливается. Если телефон подходит, здесь появится загрузка приложения NADO.",
+  "bind.foreignDrop": "Для этого аккаунта ждёт доказательство с устройства {h}. Используйте его, только если создали его на своём устройстве: эта идентичность будет закреплена за ним."
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2823,7 +2831,8 @@
   "fix.android": "下载 Android 版",
   "fix.androidCopy": "下载时会复制你的地址——应用会自动读取。",
   "fix.androidCheckH": "先检查这部手机",
-  "fix.androidCheckP": "点按“开始”：手机用屏幕锁确认，网络检查它的安全芯片能否为你担保。不会写入链上，也不会安装任何东西。如果符合条件，NADO 应用的下载会出现在这里。"
+  "fix.androidCheckP": "点按“开始”：手机用屏幕锁确认，网络检查它的安全芯片能否为你担保。不会写入链上，也不会安装任何东西。如果符合条件，NADO 应用的下载会出现在这里。",
+  "bind.foreignDrop": "有一个来自设备 {h} 的证明正在等待此账户。仅当它是您在自己的设备上生成的时才使用：该设备将持有此身份。"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3137,7 +3146,8 @@
   "fix.android": "Android 版をダウンロード",
   "fix.androidCopy": "ダウンロードするとアドレスがコピーされ、アプリが自動で読み取ります。",
   "fix.androidCheckH": "まずこのスマートフォンを確認",
-  "fix.androidCheckP": "「開始」を押してください：スマートフォンが画面ロックで確認し、ネットワークがそのセキュアチップであなたを保証できるかを確認します。チェーンには何も載らず、何もインストールされません。条件を満たせば、ここに NADO アプリのダウンロードが表示されます。"
+  "fix.androidCheckP": "「開始」を押してください：スマートフォンが画面ロックで確認し、ネットワークがそのセキュアチップであなたを保証できるかを確認します。チェーンには何も載らず、何もインストールされません。条件を満たせば、ここに NADO アプリのダウンロードが表示されます。",
+  "bind.foreignDrop": "デバイス {h} からの証明がこのアカウントを待っています。ご自身のデバイスで作成した場合にのみ使用してください。そのデバイスがこの ID を保持します。"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3451,7 +3461,8 @@
   "fix.android": "Android용 내려받기",
   "fix.androidCopy": "내려받으면 주소가 복사되고, 앱이 알아서 가져옵니다.",
   "fix.androidCheckH": "먼저 이 휴대폰을 확인하세요",
-  "fix.androidCheckP": "시작을 누르세요: 휴대폰이 화면 잠금으로 확인하고, 네트워크가 보안 칩이 당신을 보증할 수 있는지 확인합니다. 체인에는 아무것도 올라가지 않고 아무것도 설치되지 않습니다. 조건을 충족하면 여기에 NADO 앱 다운로드가 나타납니다."
+  "fix.androidCheckP": "시작을 누르세요: 휴대폰이 화면 잠금으로 확인하고, 네트워크가 보안 칩이 당신을 보증할 수 있는지 확인합니다. 체인에는 아무것도 올라가지 않고 아무것도 설치되지 않습니다. 조건을 충족하면 여기에 NADO 앱 다운로드가 나타납니다.",
+  "bind.foreignDrop": "기기 {h}의 증명이 이 계정을 기다리고 있습니다. 본인 기기에서 만든 경우에만 사용하세요. 그 기기가 이 신원을 보유하게 됩니다."
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3765,7 +3776,8 @@
   "fix.android": "التنزيل لنظام Android",
   "fix.androidCopy": "يؤدي التنزيل إلى نسخ عنوانك — ويلتقطه التطبيق من تلقاء نفسه.",
   "fix.androidCheckH": "أولًا، افحص هذا الهاتف",
-  "fix.androidCheckP": "اضغط ابدأ: يؤكد هاتفك بقفل الشاشة، وتتحقق الشبكة من أن شريحته الآمنة تستطيع أن تضمنك. لا يُكتب شيء على السلسلة ولا يُثبَّت شيء. إذا كان مؤهلًا، يظهر تنزيل تطبيق NADO هنا."
+  "fix.androidCheckP": "اضغط ابدأ: يؤكد هاتفك بقفل الشاشة، وتتحقق الشبكة من أن شريحته الآمنة تستطيع أن تضمنك. لا يُكتب شيء على السلسلة ولا يُثبَّت شيء. إذا كان مؤهلًا، يظهر تنزيل تطبيق NADO هنا.",
+  "bind.foreignDrop": "يوجد إثبات من الجهاز {h} بانتظار هذا الحساب. استخدمه فقط إذا أنشأته على جهازك: سيحمل ذلك الجهاز هذه الهوية."
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -4079,7 +4091,8 @@
   "fix.android": "Android के लिए डाउनलोड करें",
   "fix.androidCopy": "डाउनलोड करने से आपका पता कॉपी हो जाता है — ऐप उसे अपने आप ले लेता है।",
   "fix.androidCheckH": "पहले, इस फ़ोन की जाँच करें",
-  "fix.androidCheckP": "स्टार्ट दबाएँ: आपका फ़ोन स्क्रीन लॉक से पुष्टि करता है, और नेटवर्क जाँचता है कि उसकी सुरक्षित चिप आपकी गारंटी दे सकती है। चेन पर कुछ नहीं जाता और कुछ इंस्टॉल नहीं होता। अगर यह योग्य है, तो NADO ऐप का डाउनलोड यहाँ दिखेगा।"
+  "fix.androidCheckP": "स्टार्ट दबाएँ: आपका फ़ोन स्क्रीन लॉक से पुष्टि करता है, और नेटवर्क जाँचता है कि उसकी सुरक्षित चिप आपकी गारंटी दे सकती है। चेन पर कुछ नहीं जाता और कुछ इंस्टॉल नहीं होता। अगर यह योग्य है, तो NADO ऐप का डाउनलोड यहाँ दिखेगा।",
+  "bind.foreignDrop": "डिवाइस {h} का एक प्रमाण इस खाते के लिए प्रतीक्षा कर रहा है। इसका उपयोग तभी करें जब आपने इसे अपने डिवाइस पर बनाया हो: वही डिवाइस यह पहचान रखेगा।"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4393,7 +4406,8 @@
   "fix.android": "Android için indir",
   "fix.androidCopy": "İndirmek adresinizi kopyalar — uygulama onu kendiliğinden alır.",
   "fix.androidCheckH": "Önce bu telefonu kontrol edin",
-  "fix.androidCheckP": "Başlat'a basın: telefonunuz ekran kilidiyle onaylar ve ağ, güvenli çipinin size kefil olup olamayacağını kontrol eder. Zincire hiçbir şey yazılmaz ve hiçbir şey yüklenmez. Uygunsa NADO uygulamasının indirmesi burada görünür."
+  "fix.androidCheckP": "Başlat'a basın: telefonunuz ekran kilidiyle onaylar ve ağ, güvenli çipinin size kefil olup olamayacağını kontrol eder. Zincire hiçbir şey yazılmaz ve hiçbir şey yüklenmez. Uygunsa NADO uygulamasının indirmesi burada görünür.",
+  "bind.foreignDrop": "{h} cihazından bir kanıt bu hesabı bekliyor. Yalnızca kendi cihazınızda oluşturduysanız kullanın: bu kimliği o cihaz taşıyacak."
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4707,7 +4721,8 @@
   "fix.android": "Unduh untuk Android",
   "fix.androidCopy": "Mengunduh menyalin alamat Anda — aplikasi mengambilnya dengan sendirinya.",
   "fix.androidCheckH": "Pertama, periksa ponsel ini",
-  "fix.androidCheckP": "Tekan Mulai: ponsel Anda mengonfirmasi dengan kunci layarnya, dan jaringan memeriksa apakah chip amannya dapat menjamin Anda. Tidak ada yang masuk ke rantai dan tidak ada yang dipasang. Jika memenuhi syarat, unduhan aplikasi NADO muncul di sini."
+  "fix.androidCheckP": "Tekan Mulai: ponsel Anda mengonfirmasi dengan kunci layarnya, dan jaringan memeriksa apakah chip amannya dapat menjamin Anda. Tidak ada yang masuk ke rantai dan tidak ada yang dipasang. Jika memenuhi syarat, unduhan aplikasi NADO muncul di sini.",
+  "bind.foreignDrop": "Bukti dari perangkat {h} menunggu untuk akun ini. Gunakan hanya jika Anda membuatnya di perangkat sendiri: perangkat itu akan memegang identitas ini."
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -5021,7 +5036,8 @@
   "fix.android": "Tải xuống cho Android",
   "fix.androidCopy": "Khi tải xuống, địa chỉ của bạn được sao chép — ứng dụng tự nhận nó.",
   "fix.androidCheckH": "Trước tiên, kiểm tra điện thoại này",
-  "fix.androidCheckP": "Nhấn Bắt đầu: điện thoại xác nhận bằng khóa màn hình, và mạng kiểm tra xem chip bảo mật của nó có thể bảo chứng cho bạn không. Không có gì được ghi lên chuỗi và không có gì được cài đặt. Nếu đủ điều kiện, nút tải ứng dụng NADO sẽ xuất hiện ở đây."
+  "fix.androidCheckP": "Nhấn Bắt đầu: điện thoại xác nhận bằng khóa màn hình, và mạng kiểm tra xem chip bảo mật của nó có thể bảo chứng cho bạn không. Không có gì được ghi lên chuỗi và không có gì được cài đặt. Nếu đủ điều kiện, nút tải ứng dụng NADO sẽ xuất hiện ở đây.",
+  "bind.foreignDrop": "Một bằng chứng từ thiết bị {h} đang chờ cho tài khoản này. Chỉ dùng nếu bạn tạo nó trên thiết bị của mình: thiết bị đó sẽ giữ danh tính này."
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5335,6 +5351,7 @@
   "fix.android": "Pobierz dla Androida",
   "fix.androidCopy": "Pobranie kopiuje Twój adres — aplikacja sama go odczyta.",
   "fix.androidCheckH": "Najpierw sprawdź ten telefon",
-  "fix.androidCheckP": "Naciśnij Start: telefon potwierdzi blokadą ekranu, a sieć sprawdzi, czy jego bezpieczny chip może za Ciebie poręczyć. Nic nie trafia do łańcucha i nic nie jest instalowane. Jeśli telefon się kwalifikuje, tutaj pojawi się pobieranie aplikacji NADO."
+  "fix.androidCheckP": "Naciśnij Start: telefon potwierdzi blokadą ekranu, a sieć sprawdzi, czy jego bezpieczny chip może za Ciebie poręczyć. Nic nie trafia do łańcucha i nic nie jest instalowane. Jeśli telefon się kwalifikuje, tutaj pojawi się pobieranie aplikacji NADO.",
+  "bind.foreignDrop": "Na to konto czeka dowód z urządzenia {h}. Użyj go tylko wtedy, gdy utworzono go na Twoim urządzeniu: to urządzenie będzie trzymać tę tożsamość."
  }
 }

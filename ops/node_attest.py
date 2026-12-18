@@ -175,6 +175,7 @@ def drop(sender: str, max_block, device, tip: int) -> dict:
     if reason:
         return {"ok": False, "reason": reason}
     h, size = _identity_and_size(device)
+    dks = drop_binding_keys(device, mb)
     with _lock:
         _prune(int(tip))
         lst = _drops.get(sender)
@@ -195,7 +196,8 @@ def drop(sender: str, max_block, device, tip: int) -> dict:
         # storing the caller's dict wholesale, so an oversized or unexpected extra field cannot ride in.
         kept = ({k: device[k] for k in ("ek", "id", "certinfo", "sig")} if _is_ek_shape(device)
                 else {k: device[k] for k in ("att", "cdj", "rp")})
-        lst.append({"device": kept,
+        # the binding handle rides along so a wallet can tell its own device's proof from a stranger's (dropIsOwnDevice)
+        lst.append({"device": kept, "devkey": dks[0] if dks else None, "devkeys": list(dks),
                     "max_block": mb, "at": time.time(), "h": h, "size": size})
         _bytes[0] += size
     return {"ok": True}
@@ -434,10 +436,84 @@ def poll_peers(address: str, peers, port: int, timeout: float = 4.0, limit: int 
     return None
 
 
+def _tip_of(memserver) -> int:
+    try:
+        return int(memserver.latest_block["block_number"])
+    except Exception:
+        return 0
+
+
+def drop_binding_keys(device, max_block) -> tuple:
+    """The handles under which consensus takes `device` as the account's own device, for a register landing at
+    `max_block` (the height validation derives them at, transaction_ops "at the tx's own height"): the canonical key with
+    the phone apps pinned at that height, then the phone's certificate key when it differs (the same app instance moving
+    to its phone-id key renews as the same phone). () when none can be derived. Node-local and advisory: validation
+    derives its own."""
+    try:
+        import protocol as _p
+        from ops.device_attest import device_binding_key
+        apps = _p.android_device_apps_at(int(max_block))
+        dkey = device_binding_key(device, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True, device_apps=apps)
+        out = [dkey] if dkey else []
+        if apps:
+            cert = device_binding_key(device, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True)
+            if cert and cert not in out:
+                out.append(cert)
+        return tuple(out)
+    except Exception:
+        return ()
+
+
+def drop_binding_key(device, max_block):
+    """The first of drop_binding_keys (the key the register would bind on), or None."""
+    ks = drop_binding_keys(device, max_block)
+    return ks[0] if ks else None
+
+
+def foreign_device_reason(address: str, device, max_block, config: dict | None = None) -> str:
+    """"" when a dropped statement may renew `address` without its owner choosing it, else the reason it may not.
+    It may when it is the account's own bound device (its `devkey`, under either handle drop_binding_keys names), when
+    the account has no device yet (the operator's first statement), or when the operator named that device as
+    `attest_device` in private/config.json (how a node moves to a new device). Anything else is a stranger's proof
+    (see register_from_drop)."""
+    own = bind_info(address).get("bind_handle")
+    if not own:
+        return ""
+    keys = drop_binding_keys(device, max_block)
+    if own in keys:
+        return ""
+    if config is None:
+        try:
+            from config import get_config
+            config = get_config() or {}
+        except Exception:
+            config = {}
+    pin = str(config.get("attest_device") or "")
+    if pin and pin in keys:
+        return ""
+    key = keys[0] if keys else ""
+    return (f"this node renews with its own device ({own[:28]}…); the proof that arrived is from another device "
+            f"({(key or 'unknown')[:28]}…). To move the node to that device, set \"attest_device\": \"{key}\" "
+            f"in private/config.json")
+
+
 def register_from_drop(memserver, blob: dict, logger=None) -> dict:
     """Build + sign the node's own register tx around the dropped attestation and merge it like a wallet submission
     (the merge runs the full consensus validation, kernel included). Gossips on accept; logs to the identity log."""
     from ops.transaction_ops import construct_register_tx
+    # ONLY THIS NODE'S OWN DEVICE RENEWS IT UNASKED (2026-12-18 review). A drop is verified as a proof made FOR this
+    # address, not as one made BY the operator's device, and anyone's device can make one. Used as it arrived, a
+    # stranger's proof rebound the node onto the stranger's device, and that device could later be moved away, ending
+    # the node's lease. INVARIANT: every path that signs a register around a dropped statement passes here first
+    # (the local store and the peer poll both reach this function; the wallet keeps the same rule, interface.js
+    # dropIsOwnDevice).
+    _why = foreign_device_reason(memserver.address, blob["device"], int(blob["max_block"]))
+    if _why:
+        _note_attempt("drop", False, _why, _tip_of(memserver), max_block=int(blob["max_block"]),
+                      via=str(blob.get("from", "local")), shape="ek" if _is_ek_shape(blob["device"]) else "webauthn")
+        if logger:
+            logger.warning(f"node attest: left a dropped attestation unused: {_why}")
+        return {"result": False, "message": _why}
     tx = construct_register_tx(memserver.keydict, blob["max_block"], device=blob["device"])
     result = memserver.merge_transaction(tx, user_origin=True)
     ok = bool(isinstance(result, dict) and result.get("result"))

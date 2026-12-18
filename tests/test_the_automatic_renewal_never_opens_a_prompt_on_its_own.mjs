@@ -34,9 +34,9 @@ const check = (name, ok, detail = "") => { console.log((ok ? "PASS  " : "FAIL  "
 const cls = SRC.match(/class RenewNeedsTap extends Error \{[^\n]*\}/);
 check("RenewNeedsTap is defined", !!cls);
 
-async function run({ tapArmed = false, attestVia = "platform", drops = [], perm = false, noPrompt = true }) {
-  const rec = { prompts: 0, logs: [], built: [] };
-  const state = { wallet: { address: "aaaa" }, tapArmed, attestVia, devbind: null, latest: 1000, pendingDrops: [] };
+async function run({ tapArmed = false, attestVia = "platform", drops = [], perm = false, noPrompt = true, devbind = null }) {
+  const rec = { prompts: 0, logs: [], built: [], asked: 0 };
+  const state = { wallet: { address: "aaaa" }, tapArmed, attestVia, devbind, latest: 1000, pendingDrops: [] };
   const env = {
     state, REG_TARGET_MARGIN: 30, POSW_ANCHOR_OFFSET: 6, P: {},
     log: (lvl, m) => rec.logs.push(lvl + ": " + m),
@@ -54,8 +54,10 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     registrationDifficulty: async () => ({ reqT: 0 }),
     submitTransaction: async () => ({ data: { result: true } }),
     acceptedRegisterTx: () => {}, healSignatureRenewal: () => false,
+    window: { confirm: () => { rec.asked++; return true; } },
   };
-  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"), fnSrc("computeRegisterTx", true),
+  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"),
+                fnSrc("dropDeviceKey"), fnSrc("dropIsOwnDevice"), fnSrc("pickDrop"), fnSrc("askOwner"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");
   const f = new Function(...Object.keys(env), body)(...Object.values(env));
   rec.ok = await f(7, noPrompt ? { noPrompt: true } : {});
@@ -74,9 +76,14 @@ check("2. the timer on a vouched-for wallet with no drop opens NONE and points a
 r = await run({ tapArmed: true, noPrompt: false });
 check("3. a press (the tap armed by Renew) opens exactly one prompt and renews", r.prompts === 1 && r.ok === true, JSON.stringify(r));
 
-r = await run({ drops: [{ max_block: 1030, device: { att: "from-helper" } }] });
-check("4. the timer still renews from a helper / voucher drop, with no prompt", r.prompts === 0 && r.ok === true
+// the drop is the account's OWN device's proof (its handle is the account's devbind handle): used unasked
+r = await run({ devbind: { handle: "android-key:own" }, drops: [{ max_block: 1030, devkey: "android-key:own", device: { att: "from-helper" } }] });
+check("4. the timer still renews from a helper / voucher drop, with no prompt", r.prompts === 0 && r.asked === 0 && r.ok === true
   && r.built[0] && r.built[0].device && r.built[0].device.att === "from-helper", JSON.stringify(r));
+// another device's proof dropped for this address: the timer neither uses it nor asks (tests/test_a_wallet_uses_a_dropped_proof_unasked_only_from_its_own_device.mjs)
+r = await run({ devbind: { handle: "android-key:own" }, drops: [{ max_block: 1030, devkey: "android-key:other", device: { att: "stranger" } }] });
+check("4. ...but never from another device's drop, and it asks nothing", r.prompts === 0 && r.asked === 0 && r.ok === false
+  && r.built.length === 0, JSON.stringify(r));
 r = await run({ perm: true });
 check("...and a bound-for-life identity renews statement-free, with no prompt", r.prompts === 0 && r.ok === true
   && r.built[0] && r.built[0].device === null, JSON.stringify(r));

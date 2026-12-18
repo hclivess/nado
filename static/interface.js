@@ -1014,6 +1014,45 @@ async function helperDrops(tipHint) {
 // had not dropped a proof yet, this device's own prompt or a device.required error every few minutes. Now the timer
 // stops before the prompt with RenewNeedsTap and tells the owner the one thing that renews it: press Renew, or attest
 // on the vouching device. A press (renewLeaseManually) arms the tap and goes through as before.
+// ONLY THE ACCOUNT'S OWN DEVICE IS USED UNASKED (2026-12-18 review). The relay keeps a dropped statement after checking
+// it was made FOR this address, not that it was made BY the owner's device, and any device can make one. Used as it
+// arrived, a stranger's proof rebound the account onto the stranger's device, and that device could later be moved away,
+// ending this identity's lease. A proof from the device the chain already binds (`devkey`, the account's devbind.handle)
+// is used as before. Any other needs the owner's tap, and the question names the device. INVARIANT: every path that
+// builds a register around a dropped statement picks it with pickDrop (the node keeps the same rule,
+// ops/node_attest.foreign_device_reason).
+function dropDeviceKey(b) {
+  const d = (b && b.device) || {};
+  // a chip's handle is in the statement itself ("ek:" + the endorsement identity, device_binding_key), so it is read
+  // here rather than taken from the relay; a WebAuthn statement's handle is the relay's devkey (its kernel derived it)
+  if (typeof d.ek === "string" && typeof d.id === "string" && !d.att) return "ek:" + d.ek;
+  return (b && typeof b.devkey === "string" && b.devkey) || "";
+}
+function dropIsOwnDevice(b, handle) {
+  if (!handle) return false;
+  const k = dropDeviceKey(b);
+  if (k && k === handle) return true;
+  // a phone's statement keyed on its phone id is still the phone the account is bound to under its certificate key
+  // (the relay names both, ops/node_attest.drop_binding_keys); a chip's handle is only ever its own
+  const d = (b && b.device) || {};
+  if (typeof d.ek === "string" && !d.att) return false;
+  return Array.isArray(b && b.devkeys) && b.devkeys.includes(handle);
+}
+function pickDrop(live, handle, mayAsk, ask) {
+  const own = live.find((b) => dropIsOwnDevice(b, handle));
+  if (own) return own;
+  if (!mayAsk) return null;
+  state.declinedDrops = state.declinedDrops || new Set();
+  for (const b of live) {
+    const id = String(b.max_block) + ":" + (dropDeviceKey(b) || "?");
+    if (state.declinedDrops.has(id)) continue;
+    const k = dropDeviceKey(b) || "?";
+    if (ask(i18("bind.foreignDrop", "A proof from the device {h} is waiting for this account. Use it only if you made it on your own device: that device will hold this identity.", { h: k.length > 28 ? k.slice(0, 28) + "…" : k }))) return b;
+    state.declinedDrops.add(id);
+  }
+  return null;
+}
+function askOwner(q) { try { return window.confirm(q); } catch (e) { return false; } }
 class RenewNeedsTap extends Error { constructor(m) { super(m); this.name = "RenewNeedsTap"; } }
 
 async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   // opts: { noPrompt } (the renewal timer)
@@ -1055,9 +1094,11 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
   // fall straight through to WebAuthn — summoning a Windows Hello prompt that the chip cannot answer, on
   // a machine whose owner had just produced a perfectly good proof with the helper. Ask for it first.
   const drops = await helperDrops(targetBlock);
-  if (drops.length) {
-    const fresh = drops[0];
-    state.pendingDrops = drops.slice(1);
+  // the renewal timer (noPrompt) never asks: it uses the owner's own device's proof or none
+  const fresh = drops.length ? pickDrop(drops, state.devbind && state.devbind.handle,
+                                        !(opts && opts.noPrompt) || state.tapArmed, askOwner) : null;
+  if (fresh) {
+    state.pendingDrops = drops.filter((b) => b !== fresh);
     log("ok", i18("bind.renewFromHelper",
         "Renewing with the proof from the enrolment helper — no prompt needed."));
     return buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
@@ -5049,9 +5090,9 @@ async function maybeRegister() {
       // while their real proof sat underneath it.
       const live = cands.filter((b) => b && b.device && Number(b.max_block) > tipNow + 2);
       live.reverse();
-      const fresh = live[0];
+      const fresh = live.length ? pickDrop(live, state.devbind && state.devbind.handle, true, askOwner) : null;
       if (fresh) {
-        state.pendingDrops = live.slice(1);
+        state.pendingDrops = live.filter((b) => b !== fresh);
         // RECORD WHAT VOUCHED, AND ITS HANDLE. The relay cannot tell us: `devkey` is stamped on the
         // account only for PERMANENT classes (Ledger, Trezor), so a leased class — a TPM, an endorsement
         // key, an Android phone — leaves /get_account reporting cls: null, and the wallet had nothing to

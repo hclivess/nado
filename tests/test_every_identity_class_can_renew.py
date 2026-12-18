@@ -373,7 +373,7 @@ const env = {
     if (p.rawId) W.rememberCredentialId(sender, fromB64(p.rawId), p.device.att);   // as the real attestDevice does
     return p.device;
   },
-  window: { PublicKeyCredential: function () {} },
+  window: { PublicKeyCredential: function () {}, confirm: (q) => { cur.asked.push(q); return true; } },   // the owner says yes
   location: { hostname: "get.nadochain.com" },
   navigator: { credentials: { get: async ({ publicKey }) => {      // the authenticator: signs only for a credential it holds
     const id = Buffer.from(publicKey.allowCredentials[0].id).toString("base64");
@@ -405,7 +405,7 @@ const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_
   "let _pendingCred = null, _renewingLease = false, _renewSubmitted = null, _renewFailedAt = 0;\n" +
   "const _enc = new TextEncoder();\n";
 const WALLET = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "leaseEpochsOf", "bindIsPermanent",
-  "helperDrops", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
+  "helperDrops", "dropDeviceKey", "dropIsOwnDevice", "pickDrop", "askOwner", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
   "healSignatureRenewal", "assertCredential", "buildRegisterTx", "humanizeSeconds", "maybeRenewLease", "broadcastLeaseRenewal",
   "androidAppSignup"];
 const W = new Function("env", PRE + WALLET.map(grab).join("\n") +
@@ -418,12 +418,12 @@ const T = new Function("env", "rec", PRE + ["leaseEpochsOf", "maybeRenewLease"].
 const results = [];
 for (const op of input.ops) {
   cur = { accs: op.accs || [{}], tip: op.tip, drops: op.drops, promptDevice: op.prompt, assertions: op.assertions,
-          verdicts: op.verdicts, submitted: [], prompt: null, get: null };
+          verdicts: op.verdicts, submitted: [], prompt: null, get: null, asked: [] };
   const out = { op: op.op };
   try {
     if (op.op === "compute") {
       const tx = await W.computeRegisterTx(op.target, null, 0);
-      Object.assign(out, { kind: kindOf(tx), tx, prompt: cur.prompt, get: cur.get });
+      Object.assign(out, { kind: kindOf(tx), tx, prompt: cur.prompt, get: cur.get, asked: cur.asked });
     } else if (op.op === "remember") {
       W.rememberCredentialId(input.sender, fromB64(op.rawId), op.att);
     } else if (op.op === "accepted") {
@@ -541,6 +541,9 @@ def walk(label, kd, cls, perm, first_device, wallet, renew_prompt=None, assertio
         if expect_kind:
             exp = expect_kind if what == "on time" or not late_expect_kind else late_expect_kind
             check(f"{label}: {what}: the wallet takes the {exp} path", k == exp, k)
+            if k == "drop":   # the account's own device made the drop (its handle is devbind's): used without a question
+                check(f"{label}: {what}: the owner's own device's drop is used without a question", not r.get("asked"),
+                      r.get("asked"))
         if expect_prompt is not None:
             check(f"{label}: {what}: " + ("a device prompt opens (this class renews with the device)" if expect_prompt
                                          else "NO device prompt opens"), bool(r["prompt"]) == expect_prompt, r["prompt"])
@@ -732,6 +735,13 @@ def t_bundle_without_devbind():
 
 
 # ---- vouched for by another device (4b1f70d7) and the helper's dropped proof (78fe55ff) ---------------------------------
+def relay_drop(mb, tip, device):
+    """A drop as /node_attest_pickup returns it: the node computes its device handle (ops/node_attest.drop)."""
+    from ops import node_attest as _NA
+    ks = list(_NA.drop_binding_keys(device, int(mb)))
+    return {"max_block": mb, "device": device, "devkey": ks[0] if ks else None, "devkeys": ks}
+
+
 def t_vouched():
     pc = TpmPC("voucher")
     kd = ident()
@@ -742,7 +752,7 @@ def t_vouched():
 
     def drop(mb, tip):
         n["i"] += 1
-        return [{"max_block": mb, "device": pc.statement(f"V{n['i']}", challenge(addr, mb))}]
+        return [relay_drop(mb, tip, pc.statement(f"V{n['i']}", challenge(addr, mb)))]
 
     walk("vouched for by a Windows PC", kd, "tpm", False, lambda mb: pc.statement("V0", challenge(addr, mb)), w,
          renew_prompt=lambda mb: None, assertions=lambda mb: {}, drops=drop, expect_kind="drop", expect_prompt=False)
@@ -873,10 +883,14 @@ def t_ek_and_node():
         tip, mb = e * L, e * L + WALLET_MARGIN
         bare = {k: v for k, v in relay_account(addr, tip).items() if k != "devbind"}
         if certify:
-            dr = [{"max_block": mb, "device": certify(mb)}]
+            dr = [relay_drop(mb, tip, certify(mb))]
+            # a read that never carried devbind cannot tell whose chip made the proof: the owner's tap is asked once (a
+            # stranger's proof is dropped the same way, test_a_wallet_uses_a_dropped_proof_unasked_only_from_its_own_device),
+            # and still no device ceremony opens (78fe55ff)
             r = Wallet(kd).run({"op": "compute", "target": mb, "tip": tip, "accs": [bare], "drops": dr, "prompt": None})
-            check("helper drop: a renewal with no devbind known uses the helper's proof, no prompt (78fe55ff)",
-                  r.get("kind") == "drop" and not r.get("prompt"), {k: r.get(k) for k in ("kind", "prompt", "error")})
+            check("helper drop: a renewal with no devbind known asks the owner, then uses the helper's proof, no prompt (78fe55ff)",
+                  r.get("kind") == "drop" and not r.get("prompt") and len(r.get("asked") or []) == 1,
+                  {k: r.get(k) for k in ("kind", "prompt", "asked", "error")})
             v = admit_and_land(sealed(kd, r["tx"])) if r.get("tx") else r.get("error")
             check("...and the node accepts the helper's certify as a renewal", v is None, v)
             # the self-enrolled node renews with a fresh certify of its own (core_loop.maybe_tpm_self_enrol)
