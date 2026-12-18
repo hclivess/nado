@@ -102,6 +102,35 @@ fn main() {
                 .count();
             println!("CAPTURED ok queries={} answers={} trees={} paths={} roots_mixed={}", inp.positions.len(), answers,
                      inp.trees.len(), paths, mixed);
+            // #247: the GRINDING tail read back out of the recording determines exactly what the capture used: the
+            // OODS point (every sample point's base), the query positions, the DEEP coefficient's sampled values. And a
+            // transcript whose grind is missing, at other bits, or checks one nonce and mixes another is refused.
+            use nado_stwo_settle::blake::{fold::fri_layers, record};
+            let (cl, nl, nq) = (inp.lifting_log, fri_layers(&cfg.fri_config, inp.lifting_log), cfg.fri_config.n_queries);
+            match record::verifier_tail_grinding(&r.ops, &r.draws, cl, nl, nq) {
+                Ok(tail) => {
+                    let oods = inp.samples.last().and_then(|t| t.first()).and_then(|c| c.first()).map(|s| s.point);
+                    let flat: Vec<u32> = deep_ref::flat_values(&inp).iter()
+                        .flat_map(|v| v.to_m31_array().map(|m| m.0)).collect();
+                    let mut refused = 0;
+                    let tries: Vec<Vec<TOp>> = {
+                        let pows: Vec<usize> = r.ops.iter().enumerate().filter(|(_, o)| matches!(o, TOp::Pow(..))).map(|(i, _)| i).collect();
+                        let mut v = vec![];
+                        for &p in pows.iter().rev().skip(1).take(2) {      // the OODS and composition grinds (not FRI's, not interaction's)
+                            let mut a = r.ops.clone(); if let TOp::Pow(b, n) = a[p].clone() { a[p] = TOp::Pow(b - 1, n); } v.push(a);
+                            let mut a = r.ops.clone(); if let TOp::Pow(b, n) = a[p].clone() { a[p] = TOp::Pow(b, n ^ 1); } v.push(a);
+                            let mut a = r.ops.clone(); a.drain(p..p + 2); v.push(a);
+                        }
+                        v
+                    };
+                    for t in &tries { if record::verifier_tail_grinding(t, &r.draws, cl, nl, nq).is_err() { refused += 1; } }
+                    let plain = record::verifier_tail(&r.ops, &r.draws, cl, nl, nq).is_err();
+                    println!("TAIL ok oods={} queries={} sampled={} nonces={} forged_refused={}/{} no_grind_tail_refused={}",
+                             Some(tail.oods) == oods, tail.fri.queries == inp.positions, tail.sampled == flat,
+                             tail.nonces.is_some(), refused, tries.len(), plain);
+                }
+                Err(e) => println!("TAIL {e:?}"),
+            }
         }
         (Err(e), _) => println!("CAPTURED {e}"),
         (_, Err(_)) => println!("CAPTURED no recording"),

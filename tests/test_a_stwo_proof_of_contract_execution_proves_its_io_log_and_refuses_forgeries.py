@@ -337,6 +337,17 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
     T.check(f"2c. {name}: the fold's DEEP capture of the VM proof equals the model's answers at every query, and opens "
             "only committed trees", bool(kv) and int(kv["queries"]) > 0 and kv["answers"] == kv["queries"]
             and kv["trees"] == "4" and kv["paths"] == kv["trees"] and kv["roots_mixed"] == kv["trees"], cap)
+    # #247: the fold's tail reader (record::verifier_tail_grinding) reads the VM transcript's own grinds: from the
+    # recorded ops alone it finds the OODS point, the sampled values and the query positions the verifier used, and the
+    # two grind nonces; a grind with its bits lowered, its nonce flipped or dropped is refused, and the grind-free
+    # reader refuses this transcript (a tail read without the grinds would mis-locate every draw).
+    tl = [l for l in out.splitlines() if l.startswith("TAIL")]
+    tk = dict(x.split("=", 1) for x in tl[0].split()[2:]) if len(tl) == 1 and tl[0].startswith("TAIL ok ") else {}
+    fr = tk.get("forged_refused", "0/1").split("/")
+    T.check(f"2d. {name}: the fold's grind-aware tail reads the VM transcript's OODS point, sampled values, queries and "
+            "grind nonces, and refuses every forged grind", bool(tk) and all(tk.get(k) == "true" for k in
+            ("oods", "queries", "sampled", "nonces", "no_grind_tail_refused")) and fr[0] == fr[1] and int(fr[1]) >= 6,
+            tl)
     muts =[l for l in out.splitlines() if l.startswith("MUTATE ")]
     T.check(f"2b. {name}: the proof's table multiplicities are bound: each of {len(muts)} mutations of the honest proof is "
             "refused (one more, one fewer, moved to another row, an extra row)",

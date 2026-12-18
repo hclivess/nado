@@ -154,9 +154,23 @@ pub struct Tail {
     /// the draw index of the composition coefficient's first attempt, and every tail draw's role from there
     pub first_draw: usize,
     pub roles: Vec<Role>,
+    /// the (composition, OODS) grind nonces, when the tail is a grinding one (verifier_tail_grinding)
+    pub nonces: Option<(u64, u64)>,
 }
 
 pub fn verifier_tail(ops: &[TOp], draws: &[[u32; 8]], column_log: u32, n_layers: usize, n_queries: usize) -> Result<Tail, super::fold::LinkError> {
+    verifier_tail_with(ops, draws, column_log, n_layers, n_queries, None)
+}
+
+/// #247: the VM settle proof's tail, as grind::verify_grinding runs it — a composition grind before the composition
+/// coefficient and an OODS grind before the OODS point, at the grind module's pinned bits (never the proof's).
+pub fn verifier_tail_grinding(ops: &[TOp], draws: &[[u32; 8]], column_log: u32, n_layers: usize, n_queries: usize) -> Result<Tail, super::fold::LinkError> {
+    verifier_tail_with(ops, draws, column_log, n_layers, n_queries,
+                       Some((super::grind::COMPOSITION_POW_BITS, super::grind::OODS_POW_BITS)))
+}
+
+fn verifier_tail_with(ops: &[TOp], draws: &[[u32; 8]], column_log: u32, n_layers: usize, n_queries: usize,
+                      grinds: Option<(u32, u32)>) -> Result<Tail, super::fold::LinkError> {
     use super::fold::LinkError;
     let is_draw = |i: usize| ops.get(i) == Some(&TOp::Draw);
     let mix_len = |i: usize| match ops.get(i) { Some(TOp::Mix(w)) => Some(w.len()), _ => None };
@@ -189,8 +203,36 @@ pub fn verifier_tail(ops: &[TOp], draws: &[[u32; 8]], column_log: u32, n_layers:
     }
     let at = i;
     let (sv, deep_end) = back_group(at)?;
-    let (cr, oods_end) = back_group(sv)?;
-    let (ir, comp_end) = back_group(cr)?;
+    // #247 THE GRINDING TAIL (grind::verify_grinding): before each of the composition and OODS draws, the verifier
+    // checks a nonce on the digest (Pow) and mixes it (mix_u64 = a two-word Mix). INVARIANT: the Pow op and the mixed
+    // nonce are the SAME nonce at the CONFIGURED bits, or the AIR would prove the work of one nonce (or of fewer bits)
+    // and draw the coefficient of another; a transcript without the grind is refused when one is required.
+    let grind = |m: usize, want_bits: u32| -> Result<(usize, u64), LinkError> {
+        let n = match ops.get(m) {
+            Some(TOp::Mix(w)) if w.len() == 2 => w[0] as u64 | (w[1] as u64) << 32,
+            _ => return Err(LinkError::Ops(m)),
+        };
+        let p = m.checked_sub(1).ok_or(LinkError::Ops(m))?;
+        match ops.get(p) {
+            Some(TOp::Pow(b, c)) if *b == want_bits && *c == n => {}
+            _ => return Err(LinkError::Ops(p)),
+        }
+        Ok((p.checked_sub(1).ok_or(LinkError::Ops(p))?, n))
+    };
+    let (mut nonces, (cr, oods_end)) = (None, back_group(sv)?);
+    let (cr, ir, comp_end) = match grinds {
+        None => {
+            let (ir, comp_end) = back_group(cr)?;
+            (cr, ir, comp_end)
+        }
+        Some((comp_bits, oods_bits)) => {
+            let (cr, oods_nonce) = grind(cr, oods_bits)?;
+            let (ir, comp_end) = back_group(cr)?;
+            let (ir, comp_nonce) = grind(ir, comp_bits)?;
+            nonces = Some((comp_nonce, oods_nonce));
+            (cr, ir, comp_end)
+        }
+    };
     if mix_len(cr) != Some(8) || mix_len(ir) != Some(8) || mix_len(sv).is_none_or(|n| n == 0 || n % 4 != 0) {
         return Err(LinkError::Ops(cr));
     }
@@ -224,7 +266,7 @@ pub fn verifier_tail(ops: &[TOp], draws: &[[u32; 8]], column_log: u32, n_layers:
         y: (oods_t + oods_t) * inv,
     };
     let sampled = match &ops[sv] { TOp::Mix(w) => w.clone(), _ => unreachable!() };
-    Ok(Tail { composition_coeff, oods_t, oods, sampled, random_coeff, fri, first_draw: di(ir + 1), roles })
+    Ok(Tail { composition_coeff, oods_t, oods, sampled, random_coeff, fri, first_draw: di(ir + 1), roles, nonces })
 }
 
 /// Stage 6c: every sample point of the inner proof is the OODS point plus a SHIFT that depends only on the AIR's
