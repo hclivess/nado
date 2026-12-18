@@ -666,6 +666,16 @@ def _slot_finals(store, cid, c):
         keys |= set(o.w)
     if isinstance(m, dict):
         keys |= set(m)
+    # INVARIANT: a slot a call WROTE without ever reading it still needs its PRE value, because the leaf changes from
+    # that value. Pets' battle scratch is the case that broke: `SC + i` is set during a fight and zeroed on success, and
+    # the zero (zkvm2: st.pop) pops the call's OWN Overlay write, never reaching the stored value. Unopened, the pre
+    # defaulted to ABSENT, "absent -> absent" recorded no change, and the witness root kept the stale leaf a failed
+    # fight had left (shadow span 735960 -> 736020, 2026-12-18: pets field 950 key 0 held 3). Opening it here runs on
+    # both sides (the verifier's source refuses a witness without the opening), so prover and verifier stay one
+    # function. tests/test_a_stwo_settlement_of_a_span_... check 3f.
+    if existed:
+        for k in sorted(keys):
+            store.load("slots", (cid, str(k)))
     out = {}
     for k in keys:
         if c is ABSENT:

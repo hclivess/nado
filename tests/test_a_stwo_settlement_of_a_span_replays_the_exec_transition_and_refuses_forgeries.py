@@ -470,6 +470,45 @@ T.check("3a. a span whose call reverts proves: the revert is proven and lands on
         ok3 and post3 == real3.state_root() and [r["ok"] for r in b3["runs"]] == [True, False]
         and real3.bridge.get(B) == 10**6, (why3, b3["runs"], real3.bridge.get(B)))
 
+
+# 3f. a call that WRITES a slot it never read and then ZEROES it (pets' battle scratch: `SC + i` is set during the fight
+# and scrubbed to 0 on success): the slot held a value before the span (a failed fight's scratch), so the leaf is
+# DELETED. The zero pops the call's own overlay write and never reaches the stored value, so the witness took the pre
+# as absent, saw "absent -> absent" and kept the stale leaf: the proof landed off the exec node's root (live shadow
+# span 735960 -> 736020, 2026-12-18). settle_b2._slot_finals opens every written slot of a contract that existed
+# before the span. (A bare zero with no write before it pops through to the stored value, which opens it: "wipe".)
+def _blind_zero_code():
+    from execnode import zkpy
+    c = zkpy.Contract()
+    with c.method("put") as m:
+        m.slot(5, m.arg(0)).set(m.arg(1))
+        m.ret(m.const(1))
+    with c.method("wipe") as m:                      # a bare zero
+        m.slot(5, m.arg(0)).set(m.const(0))
+        m.ret(m.const(1))
+    with c.method("scratch") as m:                   # write, then zero, never a load: the pets scrub
+        m.slot(5, m.arg(0)).set(m.const(7))
+        m.slot(5, m.arg(0)).set(m.const(0))
+        m.ret(m.const(1))
+    return c.build()
+
+
+w4 = World(7000)
+bz = _blind_zero_code()
+w4.apply([w4.block([w4.blob(A, {"op": "deploy", "runtime": "zkvm", "code": bz, "nonce": "z"}),
+                    {"recipient": "bridge", "sender": A, "amount": 10**6}])], w4.st)
+c4 = w4.st.contract_id(A, bz, "z")
+w4.apply([w4.block([w4.call(c4, A, "put", [0, 3]), w4.call(c4, A, "put", [1, 4])])], w4.st)
+p4 = w4.st.clone()
+s4 = [w4.block([w4.call(c4, A, "scratch", [0]), w4.call(c4, A, "wipe", [1])])]
+real4 = p4.clone()
+w4.apply(s4, real4)
+ch4 = w4.chain_for(p4, s4)
+b4 = S.prove_span(p4, s4, ch4, BIN)
+ok4, why4, post4 = S.verify_span(p4.cursor, p4.state_root(), s4, ch4, b4, BIN)
+T.check("3f. a call that writes then zeroes a slot it never read proves the DELETE and lands on the exec node's root",
+        ok4 and post4 == real4.state_root() and post4 != p4.state_root(), (why4, post4, real4.state_root()))
+
 # the four reverts the circuit leaves to the verifier: each judged exactly as zkvm2 fails it, and refused otherwise
 RK = zkvm2.REVERT_KINDS.index
 o = S.Oracle([], S.Chain(None, 0, lambda kind, key, h: 99 if key == 5 else None))
