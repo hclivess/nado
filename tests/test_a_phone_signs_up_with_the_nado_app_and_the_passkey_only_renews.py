@@ -108,7 +108,12 @@ ui = src("static/interface.js")
 f = ui[ui.index("function androidAppSignup()"):]
 f = f[:f.index("\n}\n")]
 check("the wallet sends an Android phone to the app from the gate, read from the chain's exported height",
-      "P.ANDROID_APP_SIGNUP_HEIGHT" in f and "/Android/i" in f and "state.latest < h" in f)
+      "P.ANDROID_APP_SIGNUP_HEIGHT" in f and "onAndroidPhone()" in f and "state.latest < h" in f)
+# a phone is known by its chip as well as its UA (desktop-site mode, 2026-12-18): the full check is
+# tests/test_a_phone_in_desktop_site_mode_is_still_sent_to_the_nado_app.mjs
+_p = ui[ui.index("function onAndroidPhone()"):]
+_p = _p[:_p.index("\n}\n")]
+check("...and a phone is known by its UA or by its own android-key verdict", "/Android/i" in _p and '"android-key"' in _p)
 check("...but never a phone already bound (it renews with no prompt)", 'db.cls === "android-key"' in f)
 reg = ui[ui.index("function computeRegisterTx("):]
 reg = reg[:reg.index("\nfunction ")]

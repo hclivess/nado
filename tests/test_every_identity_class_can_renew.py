@@ -411,7 +411,7 @@ const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_
 const WALLET = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "leaseEpochsOf", "bindIsPermanent",
   "helperDrops", "markDropSource", "homeDevHandle", "dropDeviceKey", "dropIsOwnDevice", "pickDrop", "askOwner", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
   "healSignatureRenewal", "assertCredential", "buildRegisterTx", "humanizeSeconds", "maybeRenewLease", "broadcastLeaseRenewal",
-  "androidAppSignup"];
+  "onAndroidPhone", "androidAppSignup"];   // androidAppSignup asks onAndroidPhone (2026-12-18)
 const W = new Function("env", PRE + WALLET.map(grab).join("\n") +
   "\nreturn {" + WALLET.join(", ") + ", reset: () => { _renewingLease = false; _renewSubmitted = null; _renewFailedAt = 0; }};")(env);
 // the TRIGGER probe: the real maybeRenewLease, with the broadcast replaced by a recorder

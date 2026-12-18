@@ -958,8 +958,18 @@ function helloClosed() {
 // first thing it sees (operator 2026-12-17: "you MUST make the app download more visible") — instead of a prompt the chain
 // refuses. A phone-bound identity keeps its prompt: the chain says whether that passkey is still the bound key. A relay
 // without the constant reads as open, as before.
+// A PHONE IS KNOWN BY ITS CHIP, NOT BY ITS USER AGENT (2026-12-18): Chrome's "Desktop site" mode sends an X11 Linux UA,
+// so a Galaxy S23 owner who had it on was never shown the app — the wallet submitted the passkey sign-up the chain refuses,
+// three times in an hour, and offered the Linux download. Only an Android phone's KeyMint makes an "android-key" statement,
+// and the Start check stores it (readDeviceStatus), so that verdict counts as "this is a phone" whatever the UA says.
+// INVARIANT: every "is this an Android phone?" question in the wallet goes through onAndroidPhone(), never a bare UA test.
+function onAndroidPhone() {
+  if (/Android/i.test(navigator.userAgent || "")) return true;
+  let st = null; try { st = readDeviceStatus(); } catch (e) {}
+  return !!(st && st.fmt === "android-key");
+}
 function androidAppSignup() {
-  if (!/Android/i.test(navigator.userAgent || "")) return false;
+  if (!onAndroidPhone()) return false;
   const h = Number(P.ANDROID_APP_SIGNUP_HEIGHT);
   if (!Number.isFinite(h) || state.latest == null || state.latest < h) return false;
   if (state.hwDevice && (state.attestVia === "ledger" || state.attestVia === "trezor")) return false;   // a hardware wallet vouches itself
@@ -1298,7 +1308,7 @@ function renderMineFix(st) {
     return true;
   }
   const isWin = /Windows/i.test(ua);
-  const isLinux = /Linux/i.test(ua) && !/Android/i.test(ua);
+  const isLinux = /Linux/i.test(ua) && !onAndroidPhone();
   // A phone or a Mac cannot run the helper at all — offering it there would be the same mistake in a
   // different direction, so those keep the existing guidance and this card stays hidden.
   if (!isWin && !isLinux) { show("mineFix", false); el.innerHTML = ""; return false; }
@@ -1336,7 +1346,7 @@ function deviceGuide(st) {
   if (st.reason === "unsupported") return i18("device.guide.none", "What happened: the credential came without a hardware attestation chain, so the network cannot verify the device or bind it to one identity.\n\nWhat is accepted: an Android phone that shipped with 13+ (locked bootloader, Chrome) or a Windows PC whose Windows Hello key lives in a TPM 2.0.");
   if (/NotAllowedError|AbortError|cancel|abort/i.test(st.reason || "")) return i18("device.guide.cancelled", "The prompt was cancelled or timed out before the device answered. Press Start again and confirm the prompt on the device within a minute.");
   const ua = navigator.userAgent || "";
-  const isWin = /Windows/i.test(ua), isAndroid = /Android/i.test(ua);
+  const isWin = /Windows/i.test(ua), isAndroid = onAndroidPhone();
   const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1), isMac = /Macintosh/i.test(ua) && !isIos;
   // A REAL `tpm` STATEMENT OUTRANKS ITS AAGUID (2026-09-10). The two branches below key on the AAGUID alone, and an
   // Intel-PTT PC that produced a fully valid TPM statement under the "VBS" AAGUID 9ddd1817 was shown the Credential
@@ -1402,7 +1412,7 @@ function deviceHint(st) {
   const fmt = st && st.fmt;
   if (st && !st.ok && (fmt === "ledger" || fmt === "trezor")) return st.reason || "";   // the device's own words (review 2026-09-07)
   const ua = navigator.userAgent || "";
-  const isWin = /Windows/i.test(ua), isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1), isAndroid = /Android/i.test(ua), isLinux = /Linux/i.test(ua) && !isAndroid, isMac = /Macintosh/i.test(ua) && !isIos;
+  const isWin = /Windows/i.test(ua), isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1), isAndroid = onAndroidPhone(), isLinux = /Linux/i.test(ua) && !isAndroid, isMac = /Macintosh/i.test(ua) && !isIos;
   if (st && st.ok) return "";
   // fmt BEFORE aaguid, both here and in deviceGuide (2026-09-10): a statement that IS a `tpm` statement was certified by
   // the TPM, whichever Hello flavour the AAGUID names — telling that owner "not using a TPM" sent a real user chasing
@@ -4909,7 +4919,7 @@ function refreshLeasePanel(acc, ms) {
   const lh = $("leaseHelper");
   if (lh) {
     const ua = navigator.userAgent || "";
-    const canRunHelper = /Windows/i.test(ua) || (/Linux/i.test(ua) && !/Android/i.test(ua));
+    const canRunHelper = /Windows/i.test(ua) || (/Linux/i.test(ua) && !onAndroidPhone());
     // Read the binding from the ACCOUNT, not from state.devbind: that mirror is assigned inside the
     // bindModeLine block above, so it is only current when that element happens to exist. A DOM node's
     // presence must not decide whether a download link appears.
@@ -4992,7 +5002,7 @@ document.addEventListener("click", (e) => {
 });
 function trayPlatform() {
   const ua = navigator.userAgent || "";
-  return /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
+  return onAndroidPhone() ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
 }
 // NOT OFFERED TWICE (operator 2026-12-13: "the Renew by itself section should not appear when we have already downloaded
 // it, same as with the prompt"): hidden once this account has a renewer (installed or pending, read off the account the
