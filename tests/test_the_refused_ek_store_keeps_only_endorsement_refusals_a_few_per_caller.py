@@ -1,0 +1,75 @@
+"""THE REFUSED-EK STORE KEEPS ONLY ENDORSEMENT REFUSALS, A FEW PER CALLER.
+
+/tpm_enrol_id is unauthenticated and keeps each refused chain for the root-pinning workflow (#223). It kept anything,
+first come and never evicted: 200 junk posts filled it for good, and /refused_ek then served the junk's "CA
+certificates" as leads to pin (2026-12-18 audit). Measured with the REAL functions from nado.py's source (importing nado
+would open the live database), writing into a temp HOME:
+  1. a chain whose leaf is marked an endorsement certificate (tcg-kp-EKCertificate) and that the chain walk refused is
+     kept, at the top of the chain AND lower (real samples fail at x5c[0] of 2- and 3-long chains);
+  2. bytes that do not parse, and a leaf without the endorsement mark, are not kept;
+  3. one caller IP keeps at most _REFUSED_EK_PER_IP samples, and a second caller still has room;
+  4. /refused_ek says, beside the samples, that every certificate in them is unverified.
+Run: python3 tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py
+"""
+import os, tempfile
+os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-refused-ek-keep-")
+import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import ast, json, logging, sys, time
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+passed = failed = 0
+
+
+def ok(c, m):
+    global passed, failed
+    passed, failed = passed + bool(c), failed + (not c)
+    print(("  ok   " if c else "  FAIL ") + m)
+
+
+src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
+want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
+        "_refused_ek_by_ip", "_EK_EKU_OID_DER"}
+nodes = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name in want)
+         or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) in want for t in n.targets))]
+ok(len(nodes) == len(want), "nado.py has the sample writer, its rule and its caps")
+
+home = os.environ["HOME"]
+dops = type(sys)("ops.data_ops")
+dops.get_home = lambda: home
+real_ops = __import__("ops.refused_ek", fromlist=["NOTE"])          # pure module: no database, no node state
+sys.modules["ops.data_ops"] = dops
+ns = {"os": os, "json": json, "time": time, "logger": logging.getLogger("t")}
+exec(compile(ast.Module(body=nodes, type_ignores=[]), "nado.py", "exec"), ns)
+base = os.path.join(home, "refused_ek")
+OID = ns["_EK_EKU_OID_DER"]
+logging.disable(logging.CRITICAL)
+
+
+def kept():
+    return len(os.listdir(base)) if os.path.isdir(base) else 0
+
+
+n0 = kept()
+ns["_keep_refused_ek"]([b"\x30\x82leaf-A" + OID, b"\x30\x82ca"], {"reason": "x5c[1] signature does not verify against its issuer"}, "198.51.100.1")
+ns["_keep_refused_ek"]([b"\x30\x82leaf-B" + OID, b"\x30\x82ca", b"\x30\x82r"], {"reason": "x5c[0] signature does not verify against its issuer"}, "198.51.100.1")
+ok(kept() == n0 + 2, "1. endorsement leaves refused by the chain walk are kept, at the top of the chain and below it")
+n0 = kept()
+ns["_keep_refused_ek"]([b"junk" + OID], {"reason": "x5c parse: Parsing Error"}, "198.51.100.2")
+ns["_keep_refused_ek"]([b"\x30\x82leaf-C", b"\x30\x82ca"], {"reason": "x5c[1] signature does not verify against its issuer"}, "198.51.100.2")
+ok(kept() == n0, "2. unparsable bytes and a leaf without the endorsement mark are not kept")
+n0 = kept()
+for i in range(10):
+    ns["_keep_refused_ek"]([b"\x30\x82flood-%d" % i + OID], {"reason": "x5c[0] signature does not verify against its issuer"}, "203.0.113.9")
+per = ns["_REFUSED_EK_PER_IP"]
+ok(kept() == n0 + per, f"3a. one caller keeps at most {per} samples (10 posted, {kept() - n0} kept)")
+ns["_keep_refused_ek"]([b"\x30\x82other" + OID], {"reason": "x5c[0] signature does not verify against its issuer"}, "192.0.2.7")
+ok(kept() == n0 + per + 1, "3b. another caller still has room")
+
+h = src[src.index("async def refused_ek(request):"):]
+h = h[:h.index("\nasync def ", 10)]
+ok('"note": _r.NOTE' in h and "unverified" in real_ops.NOTE, "4. /refused_ek labels every certificate it serves unverified")
+ok("_keep_refused_ek(chain, ek, _ip(request))" in src, "4b. /tpm_enrol_id passes the caller's IP to the store")
+
+print(f"\n{passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)

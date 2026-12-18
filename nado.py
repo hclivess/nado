@@ -1519,15 +1519,38 @@ async def download_enrol(request):
 # nothing, and nothing reads it back into validation — pinning a root stays a gated protocol commit.
 _REFUSED_EK_MAX = 200
 _REFUSED_EK_MAX_BYTES = 64_000
+# ONLY A REFUSAL A PINNING DECISION COULD FIX, AND A FEW PER CALLER (2026-12-18 audit). The store kept whatever anyone
+# posted, first come and never evicted, so 200 junk chains filled it for good and /refused_ek then served the junk's
+# "CA certificates" to the root-pinning workflow. A sample is kept only when its leaf is marked an endorsement
+# certificate (the tcg-kp-EKCertificate OID, 2.23.133.8.1) and the refusal came from the chain walk ("x5c[i] ...":
+# an unpinned root, a missing intermediate, a link out of order) rather than from bytes that do not parse. NOT a
+# top-of-chain-only rule: two of the six real samples on the relay (2026-12-17) fail at x5c[0] of a 2- and 3-long
+# chain, and every one of the six carries the OID. Per caller IP, at most _REFUSED_EK_PER_IP since this process started. What /refused_ek serves stays the caller's bytes and is labelled so (ops/refused_ek.NOTE).
+# INVARIANT: tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py
+_REFUSED_EK_PER_IP = 4
+_refused_ek_by_ip = {}
 
 
-def _keep_refused_ek(chain, verdict):
+_EK_EKU_OID_DER = bytes.fromhex("06056781050801")
+
+
+def _refusal_worth_keeping(chain, verdict):
+    import re as _re
+    return (bool(_re.fullmatch(r"x5c\[\d+\] .*", str(verdict.get("reason") or "")))
+            and _EK_EKU_OID_DER in bytes(chain[0]))
+
+
+def _keep_refused_ek(chain, verdict, who=None):
     """Write a refused endorsement chain to $HOME/nado/refused_ek/<leaf sha256>/ for later inspection."""
     try:
         import hashlib as _h
         from ops.data_ops import get_home as _home
-        if not chain:
+        if not chain or not _refusal_worth_keeping(chain, verdict):
             return
+        if who is not None:
+            if _refused_ek_by_ip.get(who, 0) >= _REFUSED_EK_PER_IP or len(_refused_ek_by_ip) >= 4 * _REFUSED_EK_MAX:
+                return
+            _refused_ek_by_ip[who] = _refused_ek_by_ip.get(who, 0) + 1
         base = os.path.join(_home(), "refused_ek")
         os.makedirs(base, exist_ok=True)
         # BOUNDED: anyone can post a chain, so this must not become an unbounded write primitive. Once the
@@ -1593,7 +1616,7 @@ _AIA_MAX_INFLIGHT = 4
 _aia_inflight = 0
 
 
-def _split_der_certs(buf: bytes):
+def _split_der_certs(buf: bytes, limit=None):
     """Split concatenated DER certificates. One "certificate" a caller hands over is frequently several.
 
     THIS IS THE WHOLE OF A BUG THAT LOOKED LIKE MISSING HARDWARE. Intel's ODCA stores the ROM, Kernel and
@@ -1618,6 +1641,8 @@ def _split_der_certs(buf: bytes):
         if ln == 0 or end > len(buf):
             break
         out.append(buf[o:end])
+        if limit is not None and len(out) > limit:
+            break                     # the caller refuses past its limit: splitting 2 MiB of slivers is time on the loop
         o = end
     return out or [buf]
 
@@ -1821,6 +1846,50 @@ def _complete_ek_chain(chain):
     return out, fetched
 
 
+# A REAL ENDORSEMENT CHAIN IS A HANDFUL OF CERTIFICATES OF A FEW KB: Intel's PTT path is leaf, PTT, Kernel, ROM, root.
+# /tpm_enrol_id is unauthenticated and ordering a bag is quadratic in its size, so a 2 MiB body of ~58,000 minimal
+# chained "certificates" held the event loop for minutes per call (2026-12-18 audit). Refused by count and size here,
+# before any ordering or parsing.
+# INVARIANT: every bag a stranger sends passes through _ek_bag before _order_chain or verify_ek sees it, and both of
+# those run off the event loop (tests/test_an_endorsement_chain_bag_is_bounded_before_it_is_ordered.py).
+_EK_MAX_CERTS = 16
+_EK_MAX_CERT_BYTES = 8192
+
+
+def _ek_bag(ek_hex):
+    """The caller's hex certificates -> (deduplicated certificates, None) or (None, why it is refused)."""
+    ek_hex = list(ek_hex or [])
+    if len(ek_hex) > _EK_MAX_CERTS:
+        return None, f"more than {_EK_MAX_CERTS} certificates"
+    # SPLIT EVERY ELEMENT: a caller may hand over one "certificate" that is several concatenated.
+    chain = []
+    # A bag may also carry revocation lists, dropped below, so the split stops at a generous multiple of the cap.
+    for x in ek_hex:
+        chain.extend(_split_der_certs(bytes.fromhex(x), 4 * _EK_MAX_CERTS))
+        if len(chain) > 4 * _EK_MAX_CERTS:
+            return None, f"more than {_EK_MAX_CERTS} certificates"
+    # DROP WHAT IS NOT A CERTIFICATE. A caller hands over what its platform gave it, and platforms
+    # store revocation lists beside certificates — both are DER SEQUENCEs, so one arriving in the
+    # bag would otherwise reach the parser and fail the whole chain for a machine that supplied
+    # everything correctly. Judged by structure (a certificate has a subject Name where a CRL does
+    # not), never by where it came from.
+    chain = [c for c in chain if _tbs_name(c, 1)]
+    # Bounded AFTER the revocation lists are dropped, which may be large and are not part of the chain; the split and
+    # the filter are linear in the 2 MiB body, the ordering after this is not.
+    if len(chain) > _EK_MAX_CERTS or any(len(c) > _EK_MAX_CERT_BYTES for c in chain):
+        return None, f"an endorsement chain is at most {_EK_MAX_CERTS} certificates of {_EK_MAX_CERT_BYTES} bytes"
+    # DEDUPLICATE. A store can hand back the same certificate twice, and a duplicate is not harmless:
+    # the path walk can step into the copy instead of the issuer, and the leaf test ("issued nothing
+    # else here") is confused by a second copy of the leaf. Order-preserving so the result stays a
+    # pure function of the input.
+    _seen, _uniq = set(), []
+    for c in chain:
+        if c not in _seen:
+            _seen.add(c)
+            _uniq.append(c)
+    return _uniq, None
+
+
 async def tpm_enrol_id(request):
     """POST {"ek": [<hex DER>...], "pub": <hex>} -> {"id": <32 hex>}.
 
@@ -1837,31 +1906,15 @@ async def tpm_enrol_id(request):
     from ops import attest_native as _an
     try:
         body = await request.json()
-        # SPLIT EVERY ELEMENT: a caller may hand over one "certificate" that is several concatenated.
-        chain = []
-        for x in (body.get("ek") or []):
-            chain.extend(_split_der_certs(bytes.fromhex(x)))
-        # DROP WHAT IS NOT A CERTIFICATE. A caller hands over what its platform gave it, and platforms
-        # store revocation lists beside certificates — both are DER SEQUENCEs, so one arriving in the
-        # bag would otherwise reach the parser and fail the whole chain for a machine that supplied
-        # everything correctly. Judged by structure (a certificate has a subject Name where a CRL does
-        # not), never by where it came from.
-        chain = [c for c in chain if _tbs_name(c, 1)]
-        # DEDUPLICATE. A store can hand back the same certificate twice, and a duplicate is not harmless:
-        # the path walk can step into the copy instead of the issuer, and the leaf test ("issued nothing
-        # else here") is confused by a second copy of the leaf. Order-preserving so the result stays a
-        # pure function of the input.
-        _seen, _uniq = set(), []
-        for c in chain:
-            if c not in _seen:
-                _seen.add(c)
-                _uniq.append(c)
-        chain = _order_chain(_uniq)
+        _bag, _why = _ek_bag(body.get("ek"))
+        if _bag is None:
+            return _resp({"error": f"endorsement chain refused: {_why}"}, status=400)
+        chain = await asyncio.to_thread(_order_chain, _bag)
         pub = bytes.fromhex(str(body.get("pub") or ""))
         if not chain or not pub:
             return _resp({"error": "need ek chain and pub"}, status=400)
         now = int((memserver.latest_block or {}).get("block_timestamp") or time.time())
-        ek = _an.verify_ek(chain, now)
+        ek = await asyncio.to_thread(_an.verify_ek, chain, now)
         if not ek.get("ok") and _aia_inflight < _AIA_MAX_INFLIGHT:
             # BEFORE REFUSING, FINISH THE WALK THE CLIENT COULD NOT. The URLs are inside the certificates
             # the caller already sent; an Intel laptop was refused for nothing but a missing intermediate
@@ -1871,9 +1924,9 @@ async def tpm_enrol_id(request):
                 completed, n = await asyncio.get_running_loop().run_in_executor(_AIA_POOL, _complete_ek_chain, chain)
             finally:
                 _aia_inflight -= 1
-            completed = _order_chain(completed)
+            completed = await asyncio.to_thread(_order_chain, completed)
             if n and len(completed) > len(chain):
-                ek2 = _an.verify_ek(completed, now)
+                ek2 = await asyncio.to_thread(_an.verify_ek, completed, now)
                 if ek2.get("ok"):
                     logger.info("completed a partial endorsement chain from %d to %d certificate(s) "
                                 "by following AIA" % (len(chain), len(completed)))
@@ -1889,7 +1942,7 @@ async def tpm_enrol_id(request):
                 "tpm_enrol_id refused an endorsement chain: reason=%s root_reached=%s chain_len=%d "
                 "leaf_bytes=%d" % (ek.get("reason"), ek.get("root_sha256") or "(none)", len(chain),
                                    len(chain[0]) if chain else 0))
-            _keep_refused_ek(chain, ek)
+            _keep_refused_ek(chain, ek, _ip(request))
             return _resp({"error": f"endorsement certificate rejected: {ek.get('reason')}",
                           "root_reached": ek.get("root_sha256") or ""}, status=400)
         identity = ek.get("identity") or ek.get("ek_identity")
@@ -2309,7 +2362,7 @@ async def refused_ek(request):
     from ops import refused_ek as _r
     from ops.data_ops import get_home as _home
     rows = await asyncio.to_thread(_r.summary, os.path.join(_home(), "refused_ek"))
-    return _resp({"count": len(rows), "refused": rows})
+    return _resp({"count": len(rows), "refused": rows, "note": _r.NOTE})
 
 
 async def get_wealth_stats(request):

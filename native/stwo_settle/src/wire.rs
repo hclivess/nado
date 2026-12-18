@@ -51,14 +51,25 @@ pub fn decode(bytes: &[u8]) -> Result<VmProof, DecodeError> {
         .reject_trailing_bytes()
         .deserialize(bytes)
         .map_err(|e| DecodeError::Malformed(format!("{e}")))?;
+    canonical(&(&tab_mult, &sums, &stark))?;
+    last_layer_canonical(&stark)?;
+    let tail = TailNonces { composition: nonces.1, oods: nonces.2 };
+    Ok(VmProof { blake_log, tab_mult, sums, interaction_nonce: nonces.0, tail, stark })
+}
+
+/// Every u32 in `v` a canonical M31 (< P). For the FIELD parts of a decoded value only: a hash word is a raw u32.
+// INVARIANT: shared by every decoder in this crate (decode, blake::folded_wire::decode), so one rule refuses a
+// non-canonical element wherever a stranger's bytes become field elements.
+pub(crate) fn canonical<T: Serialize>(v: &T) -> Result<(), DecodeError> {
     let mut chk = Canon { ok: true };
-    (&tab_mult, &sums, &stark).serialize(&mut chk).map_err(|e| DecodeError::Malformed(e.0))?;
-    if !chk.ok {
-        return Err(DecodeError::NonCanonical);
-    }
-    // THE FRI LAST LAYER'S SIZE FIELD must equal log2 of its coefficient count: Stwo deserializes it unchecked and the
-    // transcript does not cover it (native/stwo_js/src/wire.rs last_layer_size). This format has no history, so anything
-    // but the canonical field is refused: one encoding per proof.
+    v.serialize(&mut chk).map_err(|e| DecodeError::Malformed(e.0))?;
+    if chk.ok { Ok(()) } else { Err(DecodeError::NonCanonical) }
+}
+
+/// THE FRI LAST LAYER'S SIZE FIELD must equal log2 of its coefficient count: Stwo deserializes it unchecked and the
+/// transcript does not cover it (native/stwo_js/src/wire.rs last_layer_size). These formats have no history, so
+/// anything but the canonical field is refused: one encoding per proof.
+pub(crate) fn last_layer_canonical(stark: &StarkProof<Blake2sMerkleHasher>) -> Result<(), DecodeError> {
     let poly = &stark.0.fri_proof.last_layer_poly;
     let n = { let s: &[SecureField] = poly; s.len() };
     let enc = bincode::serialize(poly).map_err(|e| DecodeError::Malformed(format!("{e}")))?;
@@ -66,8 +77,7 @@ pub fn decode(bytes: &[u8]) -> Result<VmProof, DecodeError> {
     if !n.is_power_of_two() || field != n.ilog2() {
         return Err(DecodeError::NonCanonical);
     }
-    let tail = TailNonces { composition: nonces.1, oods: nonces.2 };
-    Ok(VmProof { blake_log, tab_mult, sums, interaction_nonce: nonces.0, tail, stark })
+    Ok(())
 }
 
 /// A serializer that writes nothing and records whether every u32 it is shown is a canonical M31 (< P).

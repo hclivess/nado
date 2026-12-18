@@ -25,10 +25,11 @@ def ok(c, m):
 
 
 src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
-want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES"}
+want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
+        "_refused_ek_by_ip", "_EK_EKU_OID_DER"}
 nodes = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name in want)
          or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) in want for t in n.targets))]
-ok(len(nodes) == len(want), "nado.py has the sample writer and both of its caps")
+ok(len(nodes) == len(want), "nado.py has the sample writer and its caps")
 
 home = os.environ["HOME"]
 dops = type(sys)("ops.data_ops")
@@ -43,7 +44,9 @@ base = os.path.join(home, "refused_ek")
 
 def sample(chain):
     import hashlib
-    ns["_keep_refused_ek"](chain, {"reason": "test"})
+    # an endorsement leaf refused by the chain walk, the only kind kept (test_the_refused_ek_store_keeps_only_...)
+    chain = [bytes(chain[0]) + ns["_EK_EKU_OID_DER"]] + list(chain[1:])
+    ns["_keep_refused_ek"](chain, {"reason": f"x5c[{len(chain) - 1}] signature does not verify against its issuer"})
     d = os.path.join(base, hashlib.sha256(chain[0]).hexdigest())
     ders = sorted(n for n in os.listdir(d) if n.endswith(".der")) if os.path.isdir(d) else None
     meta = json.load(open(os.path.join(d, "verdict.json"))) if os.path.isdir(d) else {}
@@ -53,7 +56,7 @@ def sample(chain):
 ders, meta, _ = sample([b"\x30\x82" + b"a" * 1500, b"\x30\x82" + b"b" * 1200])
 ok(ders == ["0.der", "1.der"] and meta.get("chain_len") == 2, "a real-sized chain is kept in full")
 ders, meta, disk = sample([b"\x30\x82" + b"c" * 900_000])
-ok(ders == [] and meta.get("bytes") == 900_002 and len(meta.get("sha256", [])) == 1 and disk < 4096,
+ok(ders == [] and meta.get("bytes") == 900_002 + len(ns["_EK_EKU_OID_DER"]) and len(meta.get("sha256", [])) == 1 and disk < 4096,
    f"a 900 KB chain keeps its verdict and hash, no body ({disk} bytes on disk)")
 ders, meta, disk = sample([b"\x30\x82" + bytes([i]) * 300 for i in range(200)])
 ok(ders == [] and meta.get("chain_len") == 200 and len(meta.get("sha256", [])) <= 64 and disk < 8192,

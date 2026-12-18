@@ -2570,8 +2570,11 @@ def _validate_register(transaction, block_height):
                 if block_height >= ANDROID_APP_SIGNUP_HEIGHT:
                     # A PHONE SIGNS UP WITH THE NADO APP (protocol.py). INVARIANT: from the height the passkey service only
                     # renews the very key whose row already names the sender — it never makes, moves or re-keys an
-                    # identity — so the passkey and the app never hold two identities on one phone. The app is the one
-                    # path, under every device rule above and below (the replaced-key guard included).
+                    # identity. The app is the one path, under every device rule above and below (the replaced-key guard
+                    # included). NOT "one identity per phone" for a passkey identity bound BEFORE this height: the two
+                    # keys are unlinkable, so it renews alongside an app identity on the same phone until its provisioned
+                    # certificate rotates (at most DEVICE_BIND_MAX_CERT_SECS); closing that sooner is a gated deadline on
+                    # passkey renewals, the operator's decision (2026-12-18 audit).
                     assert _app not in ANDROID_KEY_PASSKEY_APPS or (_cur and _cur[0] == transaction["sender"]), \
                         "register: phones sign up with the NADO app (get.nadochain.com) — it also keeps this identity " \
                         "renewed once the passkey's certificate changes"

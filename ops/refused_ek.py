@@ -16,6 +16,10 @@ import os
 
 MAX_ENTRIES = 200          # = nado._REFUSED_EK_MAX: the directory never holds more
 MAX_CA_BYTES = 8192        # a vendor CA certificate is ~1-2 KiB; anything larger is not one, and is not served
+# UNVERIFIED, AND SAID SO (2026-12-18 audit): a "CA certificate" here is whatever a stranger sent. It is a lead to the
+# vendor's own publication, never a root to pin from this copy.
+NOTE = ("as the callers sent them: every certificate here is unverified. Fetch the vendor's own published root and "
+        "compare it before pinning anything.")
 
 
 _ATTR = {b"\x55\x04\x03": "CN", b"\x55\x04\x0a": "O", b"\x55\x04\x0b": "OU", b"\x55\x04\x06": "C",

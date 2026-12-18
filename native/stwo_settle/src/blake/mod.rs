@@ -50,6 +50,7 @@ pub mod record;
 pub mod bridge;
 pub mod merkle_ref;
 pub mod pre_root;
+pub mod folded_wire;
 
 /// The SIMD backend's lane count (log2), which sets the smallest trace a component may have. A verifier needs the same
 /// number to recompute a shape's log sizes, and the backend is prover-only, so it is restated here.

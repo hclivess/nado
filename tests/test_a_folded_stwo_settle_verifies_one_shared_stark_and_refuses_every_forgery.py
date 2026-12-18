@@ -17,7 +17,10 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
   6. the preprocessed root the verifier checks, computed on stable Rust by blake/pre_root.rs (no prover backend), equals
      the prover backend's root and the root the prover committed, bit for bit (#247 step 2: the verifier leaves the
      prover feature); the standalone fold and DEEP verifiers accept an honest proof on pre_root's empty-tree root
-     (#247 step 2b: the root an empty preprocessed tree commits is the lone empty leaf).
+     (#247 step 2b: the root an empty preprocessed tree commits is the lone empty leaf);
+  7. the bundle L1 receives is bytes (blake/folded_wire.rs, #247 step 3): the honest bundle round-trips to the same bytes
+     and verifies after decoding; a trailing byte, a short read, an oversize input, an op tag out of range, a Draw
+     carrying words and a non-canonical M31 are each refused by the decode.
 The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
 
 Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
@@ -68,8 +71,13 @@ else:
             any(l.startswith("the stable preprocessed root = the prover's: true") for l in lines), tail)
     T.check("6b. the standalone fold and DEEP proofs verify on the stable empty preprocessed root",
             any(l == "standalone honest fold / DEEP proofs on pre_root's empty root: Ok(()) / Ok(())" for l in lines), tail)
+    T.check("7a. the honest bundle round-trips through its wire format to the same bytes",
+            any(l.startswith("the folded bundle on the wire:") and l.endswith("same bytes: true") for l in lines), tail)
+    wire = [l for l in lines if l.startswith("wire: ")]
+    T.check(f"7b. every forged encoding is refused by the decode ({len(wire)} cases)",
+            len(wire) == 6 and all(": Err(" in l for l in wire), "\n".join(wire))
     T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
     for l in lines:
-        if l.startswith(("one shared stark:", "verify_folded_merged, honest", "the stable preprocessed root")):
+        if l.startswith(("one shared stark:", "the folded bundle on the wire:", "verify_folded_merged, honest", "the stable preprocessed root")):
             print("  " + l)
 T.done("ALL PASS — a folded Stwo settle proof verifies as one shared stark and refuses every forgery")

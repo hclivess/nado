@@ -13,6 +13,7 @@ use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, 
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use nado_stwo_settle::blake::fold::{DeepTamper, FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, prove_deep, prove_fold, verify_deep, verify_fold};
+use nado_stwo_settle::blake::folded_wire;
 use nado_stwo_settle::blake::fri_ref::opened_from_proof;
 use nado_stwo_settle::blake::record::{FoldedError, MergedFolded, InnerShape, entry_digest, prefix_roles, shifts, statement_digest, verifier_tail, verify_folded_merged};
 use nado_stwo_settle::blake::settle::node_config;
@@ -86,6 +87,31 @@ fn main() {
         assert!(stable == reference, "pre_root equals the prover's preprocessed root");
         assert!(stable == honest.merged_proof.stark.commitments[0], "and the root the prover committed");
     }
+    // #247 step 3: the bundle L1 receives is BYTES (blake::folded_wire). The honest bundle verifies after a round trip,
+    // and every second or broken encoding is refused by the decode, before any proof is checked.
+    let bytes = folded_wire::encode(&honest);
+    drop(honest);
+    let honest = folded_wire::decode(&bytes).expect("the honest encoding decodes");
+    println!("the folded bundle on the wire: {} bytes; it re-encodes to the same bytes: {}", bytes.len(), folded_wire::encode(&honest) == bytes);
+    let mut wire_ok = true;
+    {
+        let mut forged = |name: &str, b: Vec<u8>| {
+            let r = folded_wire::decode(&b).map(|_| ());
+            println!("wire: {name}: {r:?}");
+            wire_ok &= r.is_err();
+        };
+        forged("a trailing byte", [&bytes[..], &[0]].concat());
+        forged("one byte short", bytes[..bytes.len() - 1].to_vec());
+        forged("over the size cap", vec![0; folded_wire::MAX_BYTES + 1]);
+        // the first entry op is the config's Mix: its tag is the byte after the list length
+        let mut b = bytes.clone(); b[8] = 3; forged("an op tag out of range", b);
+        let mut b = bytes.clone(); b[8] = 1; forged("a Draw carrying the Mix's words", b);
+        // the last field is the fold's last-layer constant: P is a second encoding of 0
+        let mut b = bytes.clone(); let n = b.len(); b[n - 4..].copy_from_slice(&((1u32 << 31) - 1).to_le_bytes());
+        forged("a non-canonical M31 in the fold's constant", b);
+    }
+    println!("every forged encoding is refused: {wire_ok}");
+    assert!(wire_ok, "every forged encoding is refused");
     let t0 = std::time::Instant::now();
     let r = verify_folded_merged(honest, &inner, &want, cfg);
     println!("verify_folded_merged, honest: {r:?} (shared prove {t_p:?}, verify {:?})", t0.elapsed());
