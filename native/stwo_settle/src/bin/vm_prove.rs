@@ -76,6 +76,15 @@ fn main() {
     let honest = verify_vm(&st, proof.clone(), cfg);
     let verify_ms = t.elapsed().as_secs_f64() * 1e3;
     println!("HONEST {}", match &honest { Ok(()) => "ok".to_string(), Err(e) => format!("{e:?}") });
+    // #247: the same verifier, replayed on the recording channel, reaches the same verdict, and its transcript begins
+    // with exactly the statement's entry ops (the part L1 recomputes from the statement it holds).
+    let recorded = nado_stwo_settle::blake::vm_air::record_verify_vm(&st, proof.clone(), cfg);
+    let (entry, _) = nado_stwo_settle::blake::vm_air::vm_entry_ops(&st, cfg);
+    match &recorded {
+        Ok(r) => println!("RECORDED ok ops={} draws={} pow={} entry_prefix={}", r.ops.len(), r.draws.len(),
+                          r.pow.len(), r.ops.len() >= entry.len() && r.ops[..entry.len()] == entry[..]),
+        Err(e) => println!("RECORDED {e:?}"),
+    }
     if tamper != Tamper::None {
         return;
     }

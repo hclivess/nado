@@ -57,7 +57,9 @@ rlib = os.path.join(os.path.dirname(so), "libnado_stwo_settle.rlib")
 nm = subprocess.run(["nm", "--defined-only", rlib], capture_output=True, text=True, timeout=300)
 want = ["verify_folded_merged", "verify_shared", "merged_preprocessed_root", "verify_fold", "verify_deep"]
 # legacy mangling: <len><name>17h<hash>, so verify_fold is not matched by verify_folded_merged
-missing = [w for w in want if not re.search(r"(?<![0-9])%d%s17h" % (len(w), w), nm.stdout)]
+# EITHER MANGLING: legacy (`<len><name>17h<hash>`) or v0 (`<len><name>` ending the path), which stable 1.100 emits
+# (measured 2026-12-18: the check read "missing" for every symbol the day the toolchain moved, with all of them there).
+missing = [w for w in want if not re.search(r"(?<![0-9])%d%s(?:17h|(?![0-9A-Za-z_]))" % (len(w), w), nm.stdout)]
 T.check("1c. the folded settlement's verifier (record::verify_folded_merged and the roots it checks) is in the stable "
         "library", os.path.exists(rlib) and not missing, (missing, nm.stderr[-300:]))
 # #247 step 4: the node's library EXPORTS the folded entry point by its C name (ctypes looks it up there), beside the

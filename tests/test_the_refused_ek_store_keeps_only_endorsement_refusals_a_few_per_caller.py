@@ -29,7 +29,7 @@ def ok(c, m):
 
 src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
 want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
-        "_refused_ek_by_ip", "_EK_EKU_OID_DER"}
+        "_refused_ek_by_ip", "_EK_EKU_OID_DER", "_refused_ek_caller", "_REFUSED_EK_SUMMARY_TTL", "_refused_ek_summary_cache"}
 nodes = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name in want)
          or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) in want for t in n.targets))]
 ok(len(nodes) == len(want), "nado.py has the sample writer, its rule and its caps")
@@ -65,10 +65,18 @@ per = ns["_REFUSED_EK_PER_IP"]
 ok(kept() == n0 + per, f"3a. one caller keeps at most {per} samples (10 posted, {kept() - n0} kept)")
 ns["_keep_refused_ek"]([b"\x30\x82other" + OID], {"reason": "x5c[0] signature does not verify against its issuer"}, "192.0.2.7")
 ok(kept() == n0 + per + 1, "3b. another caller still has room")
+n0 = kept()
+for i in range(10):          # ten addresses of one /24: one rented block is one caller
+    ns["_keep_refused_ek"]([b"\x30\x82net-%d" % i + OID], {"reason": "x5c[0] signature does not verify against its issuer"}, f"198.18.7.{i + 1}")
+ok(kept() == n0 + per, f"3c. the cap is per network: ten addresses of one /24 keep {kept() - n0}, at most {per}")
+ok(ns["_refused_ek_caller"]("2001:db8:1:2::5") == ns["_refused_ek_caller"]("2001:db8:1:ffff::9")
+   and ns["_refused_ek_caller"]("not-an-ip") == "not-an-ip", "3d. an IPv6 caller is its /48; a non-address is itself")
 
 h = src[src.index("async def refused_ek(request):"):]
 h = h[:h.index("\nasync def ", 10)]
 ok('"note": _r.NOTE' in h and "unverified" in real_ops.NOTE, "4. /refused_ek labels every certificate it serves unverified")
+ok("_refused_ek_summary_cache" in h and "_REFUSED_EK_SUMMARY_TTL" in h and h.count("_r.summary") == 1
+   and ns["_REFUSED_EK_SUMMARY_TTL"] >= 30, "4c. /refused_ek rebuilds its summary at most once a TTL, whoever asks")
 ok("_keep_refused_ek(chain, ek, _ip(request))" in src, "4b. /tpm_enrol_id passes the caller's IP to the store")
 
 print(f"\n{passed} passed, {failed} failed")

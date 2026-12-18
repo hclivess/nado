@@ -322,6 +322,13 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
     forged = [l for l in out.splitlines() if l.startswith("FORGED")]
     acc = [l for l in out.splitlines() if l.startswith("FORGE ") and l.endswith("ACCEPTED")]
     T.check(f"2. {name}: the honest proof verifies", "HONEST ok" in out and finished(out), (out[-800:], err))
+    # #247: the folded settlement proves it replayed THIS verifier's transcript, so vm_air.record_verify_vm (verify_vm
+    # on the recording channel) must accept the honest proof, record the grinds and draws, and begin with the
+    # statement's own entry ops (vm_air.vm_entry_ops, which L1 recomputes).
+    rec = [l for l in out.splitlines() if l.startswith("RECORDED")]
+    T.check(f"2a. {name}: the verifier replays on the recording channel with the same verdict, from the statement's "
+            "entry ops", len(rec) == 1 and rec[0].startswith("RECORDED ok ") and "entry_prefix=True" in rec[0]
+            and " pow=0 " not in rec[0] and " draws=0 " not in rec[0], rec)
     muts = [l for l in out.splitlines() if l.startswith("MUTATE ")]
     T.check(f"2b. {name}: the proof's table multiplicities are bound: each of {len(muts)} mutations of the honest proof is "
             "refused (one more, one fewer, moved to another row, an extra row)",

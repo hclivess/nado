@@ -21,12 +21,16 @@
 //! protocol.STWO_SETTLE_HEIGHT; after it, a change needs its own gate).
 
 use stwo::core::air::{Component, Components};
-use stwo::core::channel::{Blake2sChannel, Channel};
+#[cfg(feature = "prover")]
+use stwo::core::channel::Blake2sChannel;
+use stwo::core::channel::{Channel, MerkleChannel};
 use stwo::core::circle::CirclePoint;
 use stwo::core::fields::qm31::{SECURE_EXTENSION_DEGREE, SecureField};
 use stwo::core::pcs::CommitmentSchemeVerifier;
 use stwo::core::proof::StarkProof;
-use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
+#[cfg(feature = "prover")]
+use stwo::core::vcs_lifted::blake2_merkle::Blake2sMerkleChannel;
+use stwo::core::vcs_lifted::blake2_merkle::Blake2sMerkleHasher;
 use stwo::core::verifier::{COMPOSITION_LOG_SPLIT, PREPROCESSED_TRACE_IDX, VerificationError};
 #[cfg(feature = "prover")]
 use stwo::core::proof_of_work::GrindOps;
@@ -108,10 +112,12 @@ pub fn prove_grinding(
 
 /// upstream verify_ex (include_all_preprocessed_columns = false), with the composition and OODS grinds. The caller has
 /// committed every tree but the composition's (the last commitment); `commitments.len()` is the caller's to check.
-pub fn verify_grinding(
+/// Generic over the Merkle channel only so #247 can replay it on record::RecMerkleChannel (the same Blake2s transcript,
+/// recorded): verify_vm runs it on Blake2sMerkleChannel, and a recording that differed would fold another verifier.
+pub fn verify_grinding<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
     components: &[&dyn Component],
-    channel: &mut Blake2sChannel,
-    cs: &mut CommitmentSchemeVerifier<Blake2sMerkleChannel>,
+    channel: &mut MC::C,
+    cs: &mut CommitmentSchemeVerifier<MC>,
     proof: StarkProof<Blake2sMerkleHasher>,
     nonces: TailNonces,
 ) -> Result<(), VerificationError> {

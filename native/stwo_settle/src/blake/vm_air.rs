@@ -1584,6 +1584,34 @@ fn public_sum(st: &VmStatement, el: &Elements, tab_mult: &[u32]) -> SecureField 
 
 /// Verify that `proof` proves `st`. Never panics on a malformed proof it can recognize; returns why it refused.
 pub fn verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(), VmVerifyError> {
+    verify_vm_with::<Blake2sMerkleChannel>(st, proof, config, Blake2sChannel::default())
+}
+
+/// #247: verify_vm on the recording channel — the same checks and the same Blake2s transcript, with every mix, draw and
+/// grind recorded (record::Recording). The ops are what a folded settlement proof must prove it replayed, so this is
+/// verify_vm itself, not a second copy of it: INVARIANT: every check verify_vm makes lives in verify_vm_with.
+pub fn record_verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<super::record::Recording, VmVerifyError> {
+    let rec = std::rc::Rc::new(std::cell::RefCell::new(super::record::Recording::default()));
+    let ch = super::record::RecChannel { ch: Blake2sChannel::default(), rec: rec.clone() };
+    verify_vm_with::<super::record::RecMerkleChannel>(st, proof, config, ch)?;
+    let out = rec.borrow().clone();
+    Ok(out)
+}
+
+/// #247: how a VM statement enters its own transcript (config, then the statement), as recorded ops and the channel
+/// digest they end at — chain::entry_ops for the settlement proof. L1 holds the statement, so it recomputes both.
+pub fn vm_entry_ops(st: &VmStatement, config: PcsConfig) -> (Vec<super::chain::TOp>, [u32; 8]) {
+    let mut ch = super::record::RecChannel::default();
+    config.mix_into(&mut ch);
+    st.mix_into(&mut ch);
+    let d = ch.digest();
+    let ops = ch.rec.borrow().ops.clone();
+    (ops, d)
+}
+
+fn verify_vm_with<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher>>(
+    st: &VmStatement, proof: VmProof, config: PcsConfig, mut ch: MC::C,
+) -> Result<(), VmVerifyError> {
     if proof.stark.config != config {
         return Err(VmVerifyError::WeakConfig);
     }
@@ -1608,7 +1636,7 @@ pub fn verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<
         return Err(VmVerifyError::Shape);
     }
     // the scheduler's size is the prover's (the number of HABS rows is not public): bounded by the CPU's
-    let channel = &mut Blake2sChannel::default();
+    let channel = &mut ch;
     config.mix_into(channel);
     st.mix_into(channel);
     if proof.stark.commitments[0] != PREPROCESSED_ROOT {
@@ -1620,7 +1648,7 @@ pub fn verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<
     }
     let lg = (clog, tlog, blog);
     let sizes = log_sizes(lg);
-    let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
+    let mut cs = CommitmentSchemeVerifier::<MC>::new(config);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);
     channel.mix_u64(((clog as u64) << 16) | ((tlog as u64) << 8) | blog as u64);
     cs.commit(proof.stark.commitments[1], &sizes[1], channel);

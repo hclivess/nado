@@ -241,12 +241,11 @@ pub fn run_auto(relay_arg: &str, vouch_override: Option<String>) -> Result<(), S
     // filename the program said nothing at all and proceeded to enrol its own throwaway identity.
     // Silence read as "fine". The whole value of an enrolment is WHICH identity gains the weight, so
     // the fallback is the case that most needs announcing, not the one to stay quiet about.
-    let (vouch_for, source) = match (vouch_override, address_from_filename()) {
-        (Some(a), _) => (a, "from --vouch on the command line"),
-        (None, Some(a)) => (a, "from this file's name — your wallet put it there"),
-        (None, None) => (own_address.clone(), "NO ADDRESS GIVEN — this enrols the throwaway identity \
-                                               beside this program, which has no stake and no weight. \
-                                               Download the file from your wallet, or pass --vouch."),
+    let (vouch_for, source) = match vouch_override {
+        Some(a) => (a, "from --vouch on the command line"),
+        None => (own_address.clone(), "NO ADDRESS GIVEN — this enrols the throwaway identity \
+                                        beside this program, which has no stake and no weight. \
+                                        Use the NADO app (get.nadochain.com), or pass --vouch."),
     };
     let target = if vouch_for == own_address { None } else { Some(vouch_for.clone()) };
     let _ = &path;
@@ -276,10 +275,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 keys_path = args.get(i + 1).cloned().unwrap_or_default();
                 i += 2;
             }
-            // AN EXPLICIT ADDRESS TO VOUCH FOR. The filename is the channel a double-clicked download
-            // uses, but it is fragile in exactly one way that bit us: rename the artifact and the
-            // address silently disappears. Anyone invoking this by hand gets a flag that cannot be
-            // lost by a rename.
+            // AN EXPLICIT ADDRESS TO VOUCH FOR — the ONLY one this helper takes (the filename channel is
+            // deleted: a renamed genuine binary vouched for whoever named it; see "NO ADDRESS FROM THE
+            // FILENAME" below).
             "--vouch" => {
                 vouch_arg = args.get(i + 1).cloned().unwrap_or_default();
                 i += 2;
@@ -1077,23 +1075,12 @@ pub fn pause() {
     std::io::stdin().lock().read_line(&mut line).ok();
 }
 
-/// The address baked into this binary's own filename by /download_enrol.
-///
-/// A DOWNLOADED BINARY CANNOT BE TOLD ANYTHING AT LAUNCH — it has no arguments, because a person
-/// double-clicks it — but it can read its own name, and a browser saves the name the server sent. So
-/// the wallet, which already knows the address, hands it over through the one channel that survives
-/// the round trip, and the user pastes nothing.
-///
-/// Renaming the file changes which identity this vouches for, which is fine: the address is not a
-/// credential. Whoever owns it still has to sign the registration.
-fn address_from_filename() -> Option<String> {
-    let exe = std::env::current_exe().ok()?;
-    let stem = exe.file_stem()?.to_str()?;
-    let rest = stem.strip_prefix("nado-tpm-enrol-")?;
-    let addr = rest.trim_end_matches("-linux");
-    let ok = (12..=64).contains(&addr.len()) && addr.chars().all(|c| c.is_ascii_hexdigit());
-    if ok { Some(addr.to_ascii_lowercase()) } else { None }
-}
+// NO ADDRESS FROM THE FILENAME (2026-12-18 audit). This helper used to vouch for whatever hex address its own
+// filename carried (`nado-tpm-enrol-<addr>.exe`), on a double-click, with no prompt — so the genuine, signed binary,
+// renamed by someone else, made a stranger's chip certify THEIR identity, and the chip then stayed with it while it
+// was live (TPM_EK_GUARD_HEIGHT), locking the owner out of their own. INVARIANT: the vouch address comes only from
+// --vouch on the command line (or the tray's tap that names the full address), never from anything a sender of the
+// file controls. tests/test_the_tpm_helper_never_vouches_for_an_address_in_its_filename.py pins this.
 
 /// The identity file: beside the program, and ONLY beside the program.
 ///

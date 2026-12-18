@@ -1529,6 +1529,19 @@ _REFUSED_EK_MAX_BYTES = 64_000
 # INVARIANT: tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py
 _REFUSED_EK_PER_IP = 4
 _refused_ek_by_ip = {}
+_REFUSED_EK_SUMMARY_TTL = 60
+_refused_ek_summary_cache = {}
+
+
+def _refused_ek_caller(ip):
+    """The unit the per-caller cap counts: an IPv4 /24 or an IPv6 /48, not one address (2026-12-18 audit: 50 addresses
+    filled the 200 slots for good, and a block of addresses is one rented server). INVARIANT: the cap is per network."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(str(ip))
+        return str(ipaddress.ip_network(f"{a}/{24 if a.version == 4 else 48}", strict=False))
+    except ValueError:
+        return str(ip)
 
 
 _EK_EKU_OID_DER = bytes.fromhex("06056781050801")
@@ -1548,6 +1561,7 @@ def _keep_refused_ek(chain, verdict, who=None):
         if not chain or not _refusal_worth_keeping(chain, verdict):
             return
         if who is not None:
+            who = _refused_ek_caller(who)
             if _refused_ek_by_ip.get(who, 0) >= _REFUSED_EK_PER_IP or len(_refused_ek_by_ip) >= 4 * _REFUSED_EK_MAX:
                 return
             _refused_ek_by_ip[who] = _refused_ek_by_ip.get(who, 0) + 1
@@ -2361,7 +2375,16 @@ async def refused_ek(request):
         return _RL()
     from ops import refused_ek as _r
     from ops.data_ops import get_home as _home
-    rows = await asyncio.to_thread(_r.summary, os.path.join(_home(), "refused_ek"))
+    # CACHED FOR _REFUSED_EK_SUMMARY_TTL (2026-12-18 audit): the summary reads up to _REFUSED_EK_MAX directories of
+    # certificates and hex-encodes them, tens of MB at worst, and the 6/min limit is per caller — many callers rebuilt
+    # it back to back. The store changes a few times a day, so a minute-old answer costs nobody anything.
+    # INVARIANT: /refused_ek never rebuilds the summary more than once per TTL, whoever asks.
+    now = time.monotonic()
+    c = _refused_ek_summary_cache
+    if c.get("at") is None or now - c["at"] >= _REFUSED_EK_SUMMARY_TTL:
+        rows = await asyncio.to_thread(_r.summary, os.path.join(_home(), "refused_ek"))
+        c.update(at=now, rows=rows)
+    rows = c["rows"]
     return _resp({"count": len(rows), "refused": rows, "note": _r.NOTE})
 
 
