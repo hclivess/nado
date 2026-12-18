@@ -353,9 +353,14 @@ function schemeFee(alg, fee) {
 // EVERY SCHEME FOR EVERY SURFACE (protocol SIG_EVERYWHERE_HEIGHT, issue #219 — operator 2026-12-06: "you added multiple
 // schemes into the system and have not pulled them through the system?"): from that height an account of any offered
 // scheme mines, stakes, sends encrypted messages and signs in to the forum; only a legacy claim stays ML-DSA-44.
+// INVARIANT: a tip not read YET counts as past the gate. Right after a refresh state.latest is null for a few seconds;
+// reading that as "below the gate" told a tester's SLH-DSA-128f Main that mining needs ML-DSA-44 and refused the
+// registration a finished chip proof handed back (2026-12-18), until an account switch happened to land after the
+// first /status. The live chain is far past SIG_EVERYWHERE_HEIGHT and a fresh chain has it at 1, so the unknown tip is
+// the past-gate case; were it ever wrong the node refuses the tx, nothing is lost.
 function sigEverywhereLive() {
   const h = Number(P.SIG_EVERYWHERE_HEIGHT);
-  return Number.isFinite(h) && state.latest != null && state.latest >= h;
+  return Number.isFinite(h) && (state.latest == null || state.latest >= h);
 }
 function ml44OnlyKinds() { return sigEverywhereLive() ? (P.SIG_ML44_ONLY_AFTER || ["legacy_claim"]) : (P.SIG_ML44_ONLY_RECIPIENTS || []); }
 function ml44Only(w, what) {
