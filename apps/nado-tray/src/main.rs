@@ -264,6 +264,7 @@ fn chip_line(s: &Step, w: &Words) -> String {
         Step::Drawing { at, left } => w.t("chipStepDraw", &[("b", at.to_string()), ("m", ((left * 7 + 59) / 60).max(1).to_string())]),
         Step::Answering { got, want } => w.t("chipStepAnswer", &[("g", got.to_string()), ("n", want.to_string())]),
         Step::Opening => w.t("chipStepOpen", &[]),
+        Step::Elevating => w.t("chipStepElevate", &[]),
         Step::Revealing { got, want } => w.t("chipStepReveal", &[("g", got.to_string()), ("n", want.to_string())]),
         Step::Handing => w.t("chipStepHand", &[]),
     }
@@ -292,6 +293,9 @@ fn clipboard_addr() -> Option<String> {
 }
 
 fn main() {
+    // THE ELEVATED CHIP STEP (nado_tpm_attest::elevate) is this same exe started by Windows' prompt. It runs before the
+    // words, the TLS agent and the renew key: it reads no config, makes no key, writes no log. INVARIANT: first in main.
+    if let Some(code) = nr::attest::elevate::child_main(&std::env::args().collect::<Vec<_>>()) { std::process::exit(code); }
     if std::env::args().nth(1).as_deref() == Some("--version") { println!("NADO {}", version()); return; }   // makes no key
     let w = Words::load();
     // the chip enrolment speaks HTTPS through the renewer's agent; INVARIANT: before anything can start a chip run
@@ -432,7 +436,8 @@ fn main() {
                 // A RETRY SAYS WHY, once per distinct reason (a tester, 2026-12-18: it cycled silently and nobody could
                 // tell what the chip answered). The same reason again stays quiet, so a deterministic refusal is not a
                 // notification every two minutes. INVARIANT: no Err of a chip run is dropped unsaid.
-                Err(e) if chip_read && chip_retries < CHIP_RETRY.len() => {
+                // A DECLINED WINDOWS PROMPT IS THE OWNER'S ANSWER: no quiet retry brings the prompt back every few minutes.
+                Err(e) if chip_read && chip_retries < CHIP_RETRY.len() && !e.contains(nr::attest::elevate::DECLINED) => {
                     let wait = CHIP_RETRY[chip_retries];
                     chip_retries += 1;
                     chip = Chip::Retry(Instant::now() + Duration::from_secs(wait));

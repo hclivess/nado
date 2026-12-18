@@ -492,12 +492,26 @@ function accountLabel(i) {
 }
 // Keep the HD layer consistent with state.wallet. A wallet (re)loaded by unlock/import/boot is ALWAYS the
 // master on account 0 — its address won't match our expected active-account address — so re-anchor to it.
+// THE ACCOUNT IN USE SURVIVES A REFRESH (a tester, 2026-12-18: "refreshing the page switched back" to Main, mid-way through
+// registering another account). Kept per master address, so another wallet loaded in this browser starts on its own Main.
+const LS_HD_ACTIVE = "nado_hd_active_v1";
+function hdActiveSaved(masterAddr) { try { const v = (JSON.parse(localStorage.getItem(LS_HD_ACTIVE) || "{}") || {})[masterAddr]; return Number.isInteger(v) ? v : 0; } catch (e) { return 0; } }
+function hdActiveSave(masterAddr, i) {
+  try { const m = JSON.parse(localStorage.getItem(LS_HD_ACTIVE) || "{}") || {}; if (i > 0) m[masterAddr] = i; else delete m[masterAddr]; localStorage.setItem(LS_HD_ACTIVE, JSON.stringify(m)); } catch (e) {}
+}
 function hdSync() {
   if (!state.wallet) return;
   if (state.masterSeed == null || state.wallet.address !== state._hdExpectedAddr) {
     state.masterSeed = state.wallet.privateKey;
     state.activeIdx = 0;
     state._hdExpectedAddr = state.wallet.address;
+    state.devbind = null; state.devbindFor = null;
+    state._hdMasterAddr = state.wallet.address;     // Main's address: the key the saved account is kept under
+    const k = hdActiveSaved(state.wallet.address);
+    if (k > 0 && k <= hdCount()) {                   // the account last used with this wallet, as switchAccount sets it
+      const kp = accountKeypair(state.masterSeed, k);
+      state.wallet = kp; state.activeIdx = k; state._hdExpectedAddr = kp.address;
+    }
   }
 }
 function switchAccount(i) {
@@ -516,6 +530,8 @@ function switchAccount(i) {
   state.wallet = kp;
   state.activeIdx = i;
   state._hdExpectedAddr = kp.address;      // so hdSync won't mistake this switch for an external reload
+  state.devbind = null; state.devbindFor = null;   // the old account's binding is not this one's (bindIsPermanent)
+  if (state._hdMasterAddr) hdActiveSave(state._hdMasterAddr, i);
   // NEVER persistWallet here — LS_WALLET must stay the master seed so one phrase restores every account.
   state.authAcct = null;
   state._authReady = null;                 // the new account's signer is not known yet (authReady)
@@ -945,8 +961,12 @@ async function bindIsPermanent() {
     // ONLY OVERWRITE WHEN THE ANSWER CARRIES THE FIELD. A read that omits `devbind` (an older relay, or a
     // bundled endpoint that forgot to enrich it — the 2026-09-17 Hello-prompt bug) is not evidence that the
     // binding is gone, and treating it as such is what sent a permanently-bound identity into a device prompt.
-    if (acc && "devbind" in acc) state.devbind = acc.devbind || null;
+    if (acc && "devbind" in acc) { state.devbind = acc.devbind || null; state.devbindFor = state.wallet.address; }
   } catch (e) { /* keep the last answer */ }
+  // THE KEPT ANSWER IS ONE ACCOUNT'S (a tester, 2026-12-18): after a switch, the last account's "bound for life" made the
+  // new account send a register with no statement, and the relay answered "Missing device attestation". INVARIANT: a
+  // binding read for another address never counts for this one (devbindFor; switchAccount and hdSync clear it too).
+  if (state.devbindFor !== state.wallet.address) return false;
   return !!(state.devbind && state.devbind.mode === "perm" && state.devbind.live);
 }
 // WINDOWS HELLO IS RETIRED (protocol.py): from TPM_HELLO_SIGNUP_CLOSED_HEIGHT only an identity already bound to Windows Hello
@@ -4909,7 +4929,8 @@ function refreshLeasePanel(acc, ms) {
   const bm = $("bindModeLine");
   if (bm) {
     const db = acc && acc.devbind;
-    state.devbind = db || state.devbind;
+    // only this account's own answer is kept (bindIsPermanent: devbindFor)
+    if (db && acc.address === state.wallet.address) { state.devbind = db; state.devbindFor = acc.address; }
     if (db && db.mode === "perm" && db.live) bm.textContent = i18("bind.perm", "Bound for life to a {d} — renews without a prompt.", { d: bindDeviceName(db.cls) });
     else if (state.attestVia === "remote") bm.textContent = i18("bind.remote", "Vouched for by another device — that device must attest this address again before the lease ends.");
     else if (db && db.assert_ok) bm.textContent = i18("bind.assert", "Leased — renews every {t} with a Windows Hello confirmation, no attestation prompt.", { t: leaseText(acc, epochSecs) });
@@ -5365,6 +5386,16 @@ async function submitRegisterTx(tx, targetBlock) {
     // mine instead of aborting; re-registering only renews the lease, which isn't needed again this epoch.
     if (/already recerted|one register per epoch|already registered/i.test(m || "")) {
       log("ok", i18("log.alreadyRegistered", "Already registered this epoch — presence lease active, collecting."));
+      return true;
+    }
+    // ALREADY ON ITS WAY is not a failure either (a tester, 2026-12-18: "a second registration transaction was rejected",
+    // read as an error beside the first one that landed). The pool keeps one register per sender, so this answer means an
+    // earlier attempt for THIS account (often the chip app's hand-back) is waiting to land: wait for it like our own.
+    // INVARIANT: the relay's "registration already pending" never shows as a rejection.
+    if (/registration already pending/i.test(m || "")) {
+      state.regSubmitted = { targetBlock, txid: null };
+      log("info", i18("log.regAlreadyPending", "A registration for this account is already on its way — collecting starts by itself when it lands."));
+      showRegProgress(i18("reg.submitted", "Registration submitted — waiting for it to be included in a block…"), `target block ${targetBlock}`);
       return true;
     }
     // surface the relay's exact reason (e.g. "Empty account") so the user isn't blind.

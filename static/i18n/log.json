@@ -60,7 +60,8 @@
   "log.walletForgotten": "Wallet forgotten.",
   "log.walletLoaded": "Wallet loaded: {a}",
   "log.walletLoadedDevice": "Loaded wallet from this device: {a}",
-  "log.leaseSent": "Renewal sent — it lands in about {t}, and the button refills when it does."
+  "log.leaseSent": "Renewal sent — it lands in about {t}, and the button refills when it does.",
+  "log.regAlreadyPending": "A registration for this account is already on its way — collecting starts by itself when it lands."
  },
  "cs": {
   "log.aliasDisagree": "Relay {a} překládá „{n}“ na jinou adresu než váš domácí relay — odmítnuto. Před platbou na alias přepněte relay.",
@@ -123,7 +124,8 @@
   "log.walletForgotten": "Peněženka zapomenuta.",
   "log.walletLoaded": "Peněženka načtena: {a}",
   "log.walletLoadedDevice": "Peněženka načtena z tohoto zařízení: {a}",
-  "log.leaseSent": "Obnovení odesláno — dorazí asi za {t} a tlačítko se pak znovu naplní."
+  "log.leaseSent": "Obnovení odesláno — dorazí asi za {t} a tlačítko se pak znovu naplní.",
+  "log.regAlreadyPending": "Registrace tohoto účtu už je na cestě — sběr se spustí sám, jakmile dorazí do bloku."
  },
  "es": {
   "log.aliasDisagree": "El relay {a} resuelve \"{n}\" a una dirección distinta de tu relay principal: rechazado. Cambia de relay antes de pagar a un alias.",
@@ -186,7 +188,8 @@
   "log.walletForgotten": "Cartera olvidada.",
   "log.walletLoaded": "Cartera cargada: {a}",
   "log.walletLoadedDevice": "Cartera cargada desde este dispositivo: {a}",
-  "log.leaseSent": "Renovación enviada: llega en unos {t} y el botón se rellena cuando lo haga."
+  "log.leaseSent": "Renovación enviada: llega en unos {t} y el botón se rellena cuando lo haga.",
+  "log.regAlreadyPending": "Ya hay un registro de esta cuenta en camino: la recolección empieza sola cuando entre en un bloque."
  },
  "pt": {
   "log.aliasDisagree": "O relay {a} resolve \"{n}\" para um endereço diferente do seu relay principal — recusado. Troque de relay antes de pagar a um alias.",
@@ -249,7 +252,8 @@
   "log.walletForgotten": "Carteira esquecida.",
   "log.walletLoaded": "Carteira carregada: {a}",
   "log.walletLoadedDevice": "Carteira carregada deste dispositivo: {a}",
-  "log.leaseSent": "Renovação enviada — chega em cerca de {t}, e o botão volta a encher quando chegar."
+  "log.leaseSent": "Renovação enviada — chega em cerca de {t}, e o botão volta a encher quando chegar.",
+  "log.regAlreadyPending": "Já há um registro desta conta a caminho — a coleta começa sozinha quando ele entrar num bloco."
  },
  "fr": {
   "log.aliasDisagree": "Le relais {a} résout « {n} » vers une adresse différente de votre relais principal — refusé. Changez de relais avant de payer un alias.",
@@ -312,7 +316,8 @@
   "log.walletForgotten": "Portefeuille oublié.",
   "log.walletLoaded": "Portefeuille chargé : {a}",
   "log.walletLoadedDevice": "Portefeuille chargé depuis cet appareil : {a}",
-  "log.leaseSent": "Renouvellement envoyé — il arrive dans environ {t}, et le bouton se remplit à ce moment-là."
+  "log.leaseSent": "Renouvellement envoyé — il arrive dans environ {t}, et le bouton se remplit à ce moment-là.",
+  "log.regAlreadyPending": "Une inscription de ce compte est déjà en route — la collecte démarre d'elle-même dès qu'elle entre dans un bloc."
  },
  "de": {
   "log.aliasDisagree": "Relay {a} löst „{n}“ zu einer anderen Adresse auf als dein Heim-Relay – abgelehnt. Wechsle das Relay, bevor du an einen Alias zahlst.",
@@ -375,7 +380,8 @@
   "log.walletForgotten": "Wallet vergessen.",
   "log.walletLoaded": "Wallet geladen: {a}",
   "log.walletLoadedDevice": "Wallet von diesem Gerät geladen: {a}",
-  "log.leaseSent": "Erneuerung gesendet — sie kommt in etwa {t} an, dann füllt sich der Button wieder."
+  "log.leaseSent": "Erneuerung gesendet — sie kommt in etwa {t} an, dann füllt sich der Button wieder.",
+  "log.regAlreadyPending": "Eine Registrierung für dieses Konto ist schon unterwegs – das Sammeln startet von selbst, sobald sie im Block ist."
  },
  "it": {
   "log.aliasDisagree": "Il relay {a} risolve \"{n}\" a un indirizzo diverso dal tuo relay principale — rifiutato. Cambia relay prima di pagare un alias.",
@@ -438,7 +444,8 @@
   "log.walletForgotten": "Portafoglio dimenticato.",
   "log.walletLoaded": "Portafoglio caricato: {a}",
   "log.walletLoadedDevice": "Portafoglio caricato da questo dispositivo: {a}",
-  "log.leaseSent": "Rinnovo inviato: arriva tra circa {t} e il pulsante si riempie quando arriva."
+  "log.leaseSent": "Rinnovo inviato: arriva tra circa {t} e il pulsante si riempie quando arriva.",
+  "log.regAlreadyPending": "Una registrazione di questo account è già in arrivo: la raccolta parte da sola quando entra in un blocco."
  },
  "ru": {
   "log.aliasDisagree": "Релей {a} разрешает «{n}» в другой адрес, чем ваш домашний релей — отклонено. Смените релей перед оплатой по алиасу.",
@@ -501,7 +508,8 @@
   "log.walletForgotten": "Кошелёк забыт.",
   "log.walletLoaded": "Кошелёк загружен: {a}",
   "log.walletLoadedDevice": "Кошелёк загружен с этого устройства: {a}",
-  "log.leaseSent": "Продление отправлено — оно придёт примерно через {t}, и тогда кнопка снова наполнится."
+  "log.leaseSent": "Продление отправлено — оно придёт примерно через {t}, и тогда кнопка снова наполнится.",
+  "log.regAlreadyPending": "Регистрация этого аккаунта уже в пути — сбор начнётся сам, как только она попадёт в блок."
  },
  "zh": {
   "log.aliasDisagree": "中继 {a} 将“{n}”解析为与主中继不同的地址——已拒绝。向别名付款前请切换中继。",
@@ -564,7 +572,8 @@
   "log.walletForgotten": "钱包已忘记。",
   "log.walletLoaded": "钱包已加载：{a}",
   "log.walletLoadedDevice": "已从此设备加载钱包：{a}",
-  "log.leaseSent": "续期已发送——大约 {t} 后上链，届时按钮会重新注满。"
+  "log.leaseSent": "续期已发送——大约 {t} 后上链，届时按钮会重新注满。",
+  "log.regAlreadyPending": "此账户的注册已在途中——一旦写入区块，收集会自动开始。"
  },
  "ja": {
   "log.aliasDisagree": "リレー {a} は「{n}」をホームリレーと異なるアドレスに解決しました — 拒否します。エイリアスに支払う前にリレーを切り替えてください。",
@@ -627,7 +636,8 @@
   "log.walletForgotten": "ウォレットを破棄。",
   "log.walletLoaded": "ウォレットを読み込み: {a}",
   "log.walletLoadedDevice": "この端末からウォレットを読み込み: {a}",
-  "log.leaseSent": "更新を送信しました — 約 {t} で反映され、そのときボタンが満たされます。"
+  "log.leaseSent": "更新を送信しました — 約 {t} で反映され、そのときボタンが満たされます。",
+  "log.regAlreadyPending": "このアカウントの登録はすでに送信済みです。ブロックに入ると収集が自動で始まります。"
  },
  "ko": {
   "log.aliasDisagree": "릴레이 {a}가 \"{n}\"을 홈 릴레이와 다른 주소로 해석했습니다 — 거부합니다. 별칭에 결제하기 전에 릴레이를 바꾸세요.",
@@ -690,7 +700,8 @@
   "log.walletForgotten": "지갑 삭제됨.",
   "log.walletLoaded": "지갑 불러옴: {a}",
   "log.walletLoadedDevice": "이 기기에서 지갑 불러옴: {a}",
-  "log.leaseSent": "갱신을 보냈습니다 — 약 {t} 후에 반영되며, 그때 버튼이 다시 채워집니다."
+  "log.leaseSent": "갱신을 보냈습니다 — 약 {t} 후에 반영되며, 그때 버튼이 다시 채워집니다.",
+  "log.regAlreadyPending": "이 계정의 등록이 이미 진행 중입니다. 블록에 포함되면 수집이 자동으로 시작됩니다."
  },
  "ar": {
   "log.aliasDisagree": "المرحّل {a} يحلّ \"{n}\" إلى عنوان مختلف عن مرحّلك الرئيسي — مرفوض. بدّل المرحّل قبل الدفع لاسم مستعار.",
@@ -753,7 +764,8 @@
   "log.walletForgotten": "نُسيت المحفظة.",
   "log.walletLoaded": "تم تحميل المحفظة: {a}",
   "log.walletLoadedDevice": "حُمّلت المحفظة من هذا الجهاز: {a}",
-  "log.leaseSent": "أُرسل التجديد — يصل بعد نحو {t}، وعندها يمتلئ الزر من جديد."
+  "log.leaseSent": "أُرسل التجديد — يصل بعد نحو {t}، وعندها يمتلئ الزر من جديد.",
+  "log.regAlreadyPending": "تسجيل هذا الحساب في طريقه بالفعل — يبدأ الجمع تلقائيًا عند إدراجه في كتلة."
  },
  "hi": {
   "log.aliasDisagree": "रिले {a} \"{n}\" को आपके होम रिले से अलग पते पर हल करता है — अस्वीकृत। उपनाम को भुगतान से पहले रिले बदलें।",
@@ -816,7 +828,8 @@
   "log.walletForgotten": "वॉलेट भुला दिया।",
   "log.walletLoaded": "वॉलेट लोड हुआ: {a}",
   "log.walletLoadedDevice": "इस डिवाइस से वॉलेट लोड हुआ: {a}",
-  "log.leaseSent": "नवीनीकरण भेजा गया — यह लगभग {t} में पहुँचेगा, और तब बटन फिर से भर जाएगा।"
+  "log.leaseSent": "नवीनीकरण भेजा गया — यह लगभग {t} में पहुँचेगा, और तब बटन फिर से भर जाएगा।",
+  "log.regAlreadyPending": "इस खाते का पंजीकरण पहले से रास्ते में है — ब्लॉक में आते ही संग्रह अपने आप शुरू हो जाएगा।"
  },
  "tr": {
   "log.aliasDisagree": "Röle {a} \"{n}\" adını ana rölenizden farklı bir adrese çözüyor — reddedildi. Bir takma ada ödeme yapmadan önce röleyi değiştirin.",
@@ -879,7 +892,8 @@
   "log.walletForgotten": "Cüzdan unutuldu.",
   "log.walletLoaded": "Cüzdan yüklendi: {a}",
   "log.walletLoadedDevice": "Cüzdan bu cihazdan yüklendi: {a}",
-  "log.leaseSent": "Yenileme gönderildi — yaklaşık {t} içinde işlenecek ve o zaman düğme yeniden dolacak."
+  "log.leaseSent": "Yenileme gönderildi — yaklaşık {t} içinde işlenecek ve o zaman düğme yeniden dolacak.",
+  "log.regAlreadyPending": "Bu hesabın kaydı zaten yolda — bir bloğa girdiğinde toplama kendiliğinden başlar."
  },
  "id": {
   "log.aliasDisagree": "Relay {a} menyelesaikan \"{n}\" ke alamat yang berbeda dari relay utama Anda — ditolak. Ganti relay sebelum membayar ke alias.",
@@ -942,7 +956,8 @@
   "log.walletForgotten": "Dompet dilupakan.",
   "log.walletLoaded": "Dompet dimuat: {a}",
   "log.walletLoadedDevice": "Dompet dimuat dari perangkat ini: {a}",
-  "log.leaseSent": "Perpanjangan terkirim — masuk dalam sekitar {t}, dan tombol terisi lagi saat itu."
+  "log.leaseSent": "Perpanjangan terkirim — masuk dalam sekitar {t}, dan tombol terisi lagi saat itu.",
+  "log.regAlreadyPending": "Pendaftaran akun ini sudah dalam perjalanan — pengumpulan dimulai sendiri begitu masuk ke blok."
  },
  "vi": {
   "log.aliasDisagree": "Relay {a} phân giải \"{n}\" thành địa chỉ khác với relay chính của bạn — từ chối. Hãy đổi relay trước khi trả cho bí danh.",
@@ -1005,7 +1020,8 @@
   "log.walletForgotten": "Đã quên ví.",
   "log.walletLoaded": "Đã tải ví: {a}",
   "log.walletLoadedDevice": "Đã tải ví từ thiết bị này: {a}",
-  "log.leaseSent": "Đã gửi gia hạn — sẽ được ghi nhận sau khoảng {t}, khi đó nút sẽ đầy lại."
+  "log.leaseSent": "Đã gửi gia hạn — sẽ được ghi nhận sau khoảng {t}, khi đó nút sẽ đầy lại.",
+  "log.regAlreadyPending": "Đăng ký của tài khoản này đang trên đường — việc thu thập tự bắt đầu khi nó vào một khối."
  },
  "pl": {
   "log.aliasDisagree": "Przekaźnik {a} wskazuje dla „{n}” inny adres niż Twój przekaźnik domowy — odmowa. Zmień przekaźnik, zanim zapłacisz na alias.",
@@ -1068,6 +1084,7 @@
   "log.walletForgotten": "Portfel zapomniany.",
   "log.walletLoaded": "Wczytano portfel: {a}",
   "log.walletLoadedDevice": "Wczytano portfel z tego urządzenia: {a}",
-  "log.leaseSent": "Odnowienie wysłane — dotrze za około {t}, a wtedy przycisk znów się napełni."
+  "log.leaseSent": "Odnowienie wysłane — dotrze za około {t}, a wtedy przycisk znów się napełni.",
+  "log.regAlreadyPending": "Rejestracja tego konta jest już w drodze — zbieranie zacznie się samo, gdy trafi do bloku."
  }
 }

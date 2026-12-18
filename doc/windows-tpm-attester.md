@@ -113,6 +113,23 @@ EK, one identity. Two costs that are new and real:
 - **the human gesture disappears** — WebAuthn requires a tap per credential, a headless helper does not. The
   per-TPM binding cap is the only thing that makes that acceptable, so that rule must never regress.
 
+## One command needs administrator (0x80280400), and only that one runs elevated
+
+Windows' TPM Base Services keep `TPM2_ActivateCredential` for administrators on a default install: a standard user
+gets `TPM_E_COMMAND_BLOCKED` (0x80280400) at the step that opens the challengers' blobs, after everything else has
+worked. Measured on a tester's PC, 2026-12-18: the enrolment finished only once the whole tray was started "as
+administrator". From tray 2.3.21 (`apps/nado-tpm-attest/src/elevate.rs`) that one step asks Windows once and runs in an
+elevated copy of the same exe:
+
+- the parent creates a random, one-instance, local-only pipe (`FILE_FLAG_FIRST_PIPE_INSTANCE`,
+  `PIPE_REJECT_REMOTE_CLIENTS`) and starts itself with `runas` and `--chip-open <attempt> <pipe> <blob:seed>…`;
+- the child is dispatched on the first line of `main`, before words, config, the TLS agent or any key; it checks its
+  arguments, opens the chip, opens each blob in the given (consensus, sorted) order and writes `ok <hex>` or
+  `err <reason>` to the pipe at identification level, then exits; it reads no file, dials nothing and writes no log;
+- a declined prompt ends the run with "Windows did not allow the chip step" and the tray does not retry it.
+
+`tests/test_only_the_chip_step_runs_as_administrator_and_it_writes_only_to_its_pipe.py` pins each of these.
+
 ## Vendor EK roots (phase 2 groundwork, verified 2026-09-10)
 
 An AMD fTPM EK certificate from a real machine chains publicly, with no Microsoft involvement:

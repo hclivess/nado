@@ -4,6 +4,7 @@
 //! a hardware problem, so they get tested where testing is cheap.
 pub mod chip;
 pub mod colour;
+pub mod elevate;
 #[cfg(unix)]
 pub mod devtpm;
 pub mod enrol;

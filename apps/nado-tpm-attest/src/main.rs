@@ -16,6 +16,8 @@ mod imp;
 use nado_tpm_attest::{enrol, tx};
 
 fn main() {
+    // the elevated chip step (nado_tpm_attest::elevate): before anything else runs. INVARIANT: first line of main.
+    if let Some(code) = nado_tpm_attest::elevate::child_main(&std::env::args().collect::<Vec<_>>()) { std::process::exit(code); }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("enrol") => enrol::run(&args[1..]),

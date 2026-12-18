@@ -205,6 +205,8 @@ pub enum Step {
     Answering { got: usize, want: usize },
     /// every challenge is in; the chip is opening them
     Opening,
+    /// Windows refused that step to a user who is not an administrator; it is asking once to run it elevated
+    Elevating,
     /// committed; `got` of `want` checkers have revealed
     Revealing { got: usize, want: usize },
     /// proven; registering and handing the proof to the wallet
@@ -671,8 +673,22 @@ fn activate_all(chip: &mut Chip, attempt: u32, blobs: &[Value]) -> Result<Vec<u8
     }
     rows.sort_by(|x, y| x.0.cmp(&y.0));
     let mut out = Vec::new();
-    for (_who, blob, enc) in rows {
-        out.extend_from_slice(&chip.activate_credential_for(attempt, &blob, &enc)?);
+    for (_who, blob, enc) in &rows {
+        match chip.activate_credential_for(attempt, blob, enc) {
+            Ok(s) => out.extend_from_slice(&s),
+            // WINDOWS KEEPS THIS ONE COMMAND FOR ADMINISTRATORS (0x80280400 on a default install; a tester's PC finished
+            // only when the whole tray ran as administrator, 2026-12-18). So the challenges are opened in an elevated
+            // copy of this program after one Windows prompt, and nothing else is elevated (crate::elevate says what that
+            // copy may do). INVARIANT: the rows go over in the SAME sorted order; the child does not reorder.
+            #[cfg(windows)]
+            Err(e) if crate::elevate::blocked_for_user(&e) => {
+                println!("  {} Windows asks once to let this step open the chip's challenges as administrator", head("->"));
+                step(Step::Elevating);
+                let rows: Vec<(Vec<u8>, Vec<u8>)> = rows.into_iter().map(|(_, b, s)| (b, s)).collect();
+                return crate::elevate::activate_elevated(attempt, &rows);
+            }
+            Err(e) => return Err(e),
+        }
     }
     Ok(out)
 }

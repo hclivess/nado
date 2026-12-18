@@ -54,8 +54,8 @@ const show = (id, on) => { const e = $(id); if (e) e.classList.toggle("hidden", 
 const i18 = (k, d, v) => String(d).replace(/\\{(\\w+)\\}/g, (_, n) => (v && n in v ? v[n] : ""));
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const EPOCH_LENGTH = 60, FIDELITY_MIN_GAP_EPOCHS = 190, leaseEpochsOf = () => ${LEASE};
-const _fmtClock = () => "18:12", bindDeviceName = () => "TPM chip", leaseText = () => "7 days", tpmHelperLinks = () => "";
-const renderTrayApps = () => {};   // the renewer apps beside the lease (#228) are their own test; this one is the button
+const _fmtClock = () => "18:12", bindDeviceName = () => "TPM chip", leaseText = () => "7 days", tpmHelperLinks = () => "", onAndroidPhone = () => false;   // (fcb778ba: refreshLeasePanel asks it)
+const renderTrayApps = () => {}, renderAppUnder = () => {};   // the renewer apps beside the lease (#228) are their own test; this one is the button
 let _renewSubmitted = null, _renewingLease = false;
 const logs = [], log = (lvl, m) => logs.push(m);
 const state = { latest: null, blockTime: 6, wallet: { address: "n1" }, devbind: null, leaseFrac: null, leaseLine: "", leaseAria: "" };
@@ -134,7 +134,10 @@ try {
   await open(true);
   await evl(`at(0); setStartBtnMining()`);
   await sleep(1500);
-  const full = await evl(`(async () => { const b = $("btnMine"), n = $("leaseWrap"), rb = b.getBoundingClientRect(), rn = n.getBoundingClientRect();
+  const full = await evl(`(async () => { const b = $("btnMine"), n = $("leaseWrap"), rn = n.getBoundingClientRect(), au = $("appUnder");
+    // the NADO app's block sits between the button and the notes since 2026-12-17 (operator: "under Collecting"): measure
+    // from the last block above the notes
+    const rb = au && au.offsetHeight ? au.getBoundingClientRect() : b.getBoundingClientRect();
     return { lvl: await level(), text: b.textContent, aria: b.getAttribute("aria-label"), rowShown: getComputedStyle($("leaseLeftRow")).display !== "none",
       bars: document.querySelectorAll(".lease-bar, #leaseBar, [role=progressbar]").length, gap: rn.top - rb.bottom, card: getComputedStyle(n).borderTopWidth,
       notes: n.textContent, over: document.documentElement.scrollWidth > 390 }; })()`);
