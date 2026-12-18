@@ -26,7 +26,7 @@ pub mod grind;
 mod preprocessed_columns;
 mod round;
 mod scheduler;
-#[cfg(feature = "prover")]
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub mod path;
 #[cfg(feature = "prover")]
 pub mod settle;
@@ -34,26 +34,29 @@ pub mod vm_air;
 mod xor_table;
 // #247 THE FOLDED SETTLEMENT (dormant: protocol.STWO_FOLD_HEIGHT): one stark that verifies a settle proof — its
 // transcript (chain), DEEP quotients (fold::deep), leaf bridge (bridge) and FRI folds (fold) in one shared trace, behind
-// record::verify_folded_merged. Prover-only until L1 verifies it: a node builds this crate on stable without the
-// prover (tests/test_the_stwo_settle_verifier_builds_on_stable_without_the_prover.py), and nothing it runs reads these
-// yet. INVARIANT: the day L1 calls verify_folded_merged, its verifier half moves out of this gate WITH a stable build
-// test, never by turning the prover on for the fleet.
-#[cfg(feature = "prover")]
+// record::verify_folded_merged. #247 step 2b: the modules build on stable, as a fleet node builds this crate (no
+// prover feature), and only the items that make a trace or a proof are gated inside them, item by item; the
+// preprocessed roots come from pre_root. INVARIANT: L1 reaches verify_folded_merged on the stable build, never by
+// turning the prover on for the fleet — tests/test_the_stwo_settle_verifier_builds_on_stable_without_the_prover.py
+// builds it so. The witness builders the gated provers call are dead code on stable, hence the allow.
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub mod chain;
-#[cfg(feature = "prover")]
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub mod fold;
-#[cfg(feature = "prover")]
 pub mod fri_ref;
-#[cfg(feature = "prover")]
 pub mod deep_ref;
-#[cfg(feature = "prover")]
 pub mod record;
-#[cfg(feature = "prover")]
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub mod bridge;
-#[cfg(feature = "prover")]
 pub mod merkle_ref;
-// #247 step 2: the verifier's preprocessed root on stable (no prover feature); see the INVARIANT above
 pub mod pre_root;
+
+/// The SIMD backend's lane count (log2), which sets the smallest trace a component may have. A verifier needs the same
+/// number to recompute a shape's log sizes, and the backend is prover-only, so it is restated here.
+// INVARIANT: equal to stwo's, asserted at compile time wherever the prover is built.
+pub(crate) const LOG_N_LANES: u32 = 4;
+#[cfg(feature = "prover")]
+const _: () = assert!(LOG_N_LANES == stwo::prover::backend::simd::m31::LOG_N_LANES);
 
 const STATE_SIZE: usize = 16;
 const MESSAGE_SIZE: usize = 16;

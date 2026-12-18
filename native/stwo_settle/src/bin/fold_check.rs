@@ -12,7 +12,7 @@ use nado_stwo_settle::blake::bridge::BridgeTamper;
 use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, entry_ops, prove_chain, prove_merged, prove_shared, record_verify};
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
-use nado_stwo_settle::blake::fold::{FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, prove_fold};
+use nado_stwo_settle::blake::fold::{DeepTamper, FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, prove_deep, prove_fold, verify_deep, verify_fold};
 use nado_stwo_settle::blake::fri_ref::opened_from_proof;
 use nado_stwo_settle::blake::record::{FoldedError, MergedFolded, InnerShape, entry_digest, prefix_roles, shifts, statement_digest, verifier_tail, verify_folded_merged};
 use nado_stwo_settle::blake::settle::node_config;
@@ -38,7 +38,14 @@ fn main() {
     let (opened, last) = opened_from_proof(cfg.fri_config, column_log, &tail.fri.alphas, &tail.fri.queries, &inp.stwo, &apf.stark.0.fri_proof).expect("opened");
     let fst = FoldStatement { column_log, alphas: tail.fri.alphas.clone(), queries: tail.fri.queries.clone(), opened, last };
     // the stage-8c form, for the size comparison only: the fold as a second proof beside the merged one
-    let sep_fold = prove_fold(&fst, cfg.fri_config, cfg, FoldTamper::None).expect("fold proves").stark.size_estimate();
+    let sep = prove_fold(&fst, cfg.fri_config, cfg, FoldTamper::None).expect("fold proves");
+    let sep_fold = sep.stark.size_estimate();
+    // #247 step 2b: the standalone fold and DEEP verifiers check commitments[0] against pre_root's empty-tree root
+    // (the lone empty leaf); an honest proof verifying is the measurement that it is the root the prover commits
+    let fold_ok = verify_fold(&fst, cfg.fri_config, sep, cfg);
+    let deep_ok = verify_deep(&ds, prove_deep(&ds, cfg, DeepTamper::None).expect("deep proves"), cfg);
+    println!("standalone honest fold / DEEP proofs on pre_root's empty root: {fold_ok:?} / {deep_ok:?}");
+    assert!(fold_ok.is_ok() && deep_ok.is_ok(), "the empty preprocessed root is the prover's");
     let inner = InnerShape {
         lifting_log: column_log,
         heights: inp.trees.iter().map(|t| t.height).collect(),

@@ -28,19 +28,30 @@ use stwo::core::proof::StarkProof;
 use stwo::core::utils::bit_reverse_index;
 use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
 use stwo::core::verifier::{VerificationError, verify};
+// #247 step 2b: as chain.rs, the verifier half builds on stable and only trace and proof builders are gated.
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::SimdBackend;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::column::BaseColumn;
-use stwo::prover::backend::simd::m31::{LOG_N_LANES, PackedBaseField};
+#[cfg(feature = "prover")]
+use stwo::prover::backend::simd::m31::PackedBaseField;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::qm31::PackedSecureField;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::BitReversedOrder;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::circle::{CircleEvaluation, PolyOps};
+#[cfg(feature = "prover")]
 use stwo::prover::{CommitmentSchemeProver, ComponentProver, prove};
 use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
+#[cfg(feature = "prover")]
+use stwo_constraint_framework::LogupTraceGenerator;
 use stwo_constraint_framework::{
-    EvalAtRow, FrameworkComponent, FrameworkEval, LogupTraceGenerator, ORIGINAL_TRACE_IDX, PREPROCESSED_TRACE_IDX,
-    Relation, RelationEntry, TraceLocationAllocator, relation,
+    EvalAtRow, FrameworkComponent, FrameworkEval, ORIGINAL_TRACE_IDX, PREPROCESSED_TRACE_IDX, Relation, RelationEntry,
+    TraceLocationAllocator, relation,
 };
 
+use super::LOG_N_LANES;
 use super::bridge::{SW, ShapeElements};
 use super::path::pos;
 
@@ -447,6 +458,7 @@ fn bf_entries(r: &[BaseField; NBF], el: &FoldElements, sel: &ShapeElements) -> V
     .collect()
 }
 /// The butterflies' LogUp columns: their entries span two relations, so each is combined before pairing.
+#[cfg(feature = "prover")]
 fn bf_interaction(rows: &[[BaseField; NBF]], log: u32, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
     combined_interaction(&in_storage(rows, pad_bf(), log, |r| bf_entries(r, el, sel)), log)
 }
@@ -513,6 +525,7 @@ fn pt_entries(r: &[BaseField; NPF], el: &FoldElements, sel: &ShapeElements, fam:
     ]
     .collect()
 }
+#[cfg(feature = "prover")]
 fn pt_interaction(rows: &[[BaseField; NPF]], log: u32, el: &FoldElements, sel: &ShapeElements, fam: u32) -> (Evals, SecureField) {
     combined_interaction(&in_storage(rows, pad_ptf(), log, |r| pt_entries(r, el, sel, fam)), log)
 }
@@ -535,6 +548,7 @@ fn in_storage<const N: usize, T: Clone>(rows: &[[BaseField; N]], pad: [BaseField
     out
 }
 /// LogUp columns of entries already combined, (multiplicity, denominator), paired as finalize_logup_in_pairs pairs them.
+#[cfg(feature = "prover")]
 fn combined_interaction(ent: &[Vec<(BaseField, SecureField)>], log: u32) -> (Evals, SecureField) {
     let mut lg = LogupTraceGenerator::new(log);
     let n_ent = ent[0].len();
@@ -563,8 +577,10 @@ fn combined_interaction(ent: &[Vec<(BaseField, SecureField)>], log: u32) -> (Eva
     lg.finalize_last()
 }
 
+#[cfg(feature = "prover")]
 type Evals = Vec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>;
 /// Columns of `rows` (logical order, padded with `pad`) in storage order at 2^log rows.
+#[cfg(feature = "prover")]
 fn cols<const N: usize>(rows: &[[BaseField; N]], pad: [BaseField; N], log: u32) -> Evals {
     let n = 1usize << log;
     let dom = CanonicCoset::new(log).circle_domain();
@@ -741,6 +757,7 @@ impl FrameworkEval for BflyEval {
     }
 }
 
+#[cfg(feature = "prover")]
 fn interaction(entries: &[Vec<(BaseField, [BaseField; FW])>], log: u32, el: &FoldElements) -> (Evals, SecureField) {
     let mut lg = LogupTraceGenerator::new(log);
     let n_ent = entries[0].len();
@@ -770,6 +787,7 @@ fn interaction(entries: &[Vec<(BaseField, [BaseField; FW])>], log: u32, el: &Fol
 
 // stage 12: the point rows' and the butterflies' shapes are both in the base trace (pt_rows, bf_rows), so the fold
 // has no preprocessed column left; the tree stays (empty) so the proof keeps stwo's tree layout.
+#[cfg(feature = "prover")]
 fn pre_tree() -> Evals {
     vec![]
 }
@@ -792,6 +810,7 @@ impl Components {
     pub(super) fn components(&self) -> Vec<&dyn Component> {
         vec![&self.point, &self.bfly]
     }
+    #[cfg(feature = "prover")]
     pub(super) fn provers(&self) -> Vec<&dyn ComponentProver<SimdBackend>> {
         vec![&self.point, &self.bfly]
     }
@@ -800,6 +819,7 @@ impl Components {
 /// #247 stage 11: a fold proof's trees as parts, committed beside the chain's, the DEEP proof's and the bridge's in
 /// ONE stark (as DeepParts). The fold keeps its own relation, drawn separately from the DEEP proof's FoldElements:
 /// both emit TB/TQ entries keyed (query, ...) and with one set of elements a DEEP row could consume a fold row's yield.
+#[cfg(feature = "prover")]
 pub(super) struct FoldParts {
     pub(super) ls: (u32, u32),
     pub(super) pre: Evals,
@@ -807,6 +827,7 @@ pub(super) struct FoldParts {
     pt: Vec<[BaseField; NPF]>,
     bf: Vec<[BaseField; NBF]>,
 }
+#[cfg(feature = "prover")]
 pub(super) fn fold_parts(st: &FoldStatement, fri: FriConfig, tamper: Tamper) -> Result<FoldParts, String> {
     let shape = st.shape(fri).ok_or("the statement is not one FRI query shape")?;
     let w = walk(&shape, Some(st), tamper);
@@ -816,6 +837,7 @@ pub(super) fn fold_parts(st: &FoldStatement, fri: FriConfig, tamper: Tamper) -> 
     let base = chain![cols(&pt, pad_ptf(), lp), cols(&bf, pad_bf(), lb)].collect_vec();
     Ok(FoldParts { ls: (lp, lb), pre: pre_tree(), base, pt, bf })
 }
+#[cfg(feature = "prover")]
 impl FoldParts {
     pub(super) fn inter(&self, el: &FoldElements, sel: &ShapeElements) -> (Evals, Vec<SecureField>) {
         let (lp, lb) = self.ls;
@@ -824,11 +846,12 @@ impl FoldParts {
         (chain![ip, ib].collect_vec(), vec![sp, sb])
     }
 }
-/// What a verifier of the parts needs without a witness: the logs, the preprocessed tree, and the column sizes.
-pub(super) fn fold_verify_parts(shape: &FoldShape) -> ((u32, u32), Evals, TreeVec<Vec<u32>>) {
+/// What a verifier of the parts needs without a witness: the logs, the preprocessed columns (none since stage 12), and
+/// the column sizes.
+pub(super) fn fold_verify_parts(shape: &FoldShape) -> ((u32, u32), Vec<super::pre_root::Column>, TreeVec<Vec<u32>>) {
     let w = walk(shape, None, Tamper::None);
     let (lp, lb) = logs(&w);
-    ((lp, lb), pre_tree(), log_sizes(lp, lb))
+    ((lp, lb), vec![], log_sizes(lp, lb))
 }
 /// The fold's public terms, for a verifier closing them in a shared sum.
 pub(super) fn fold_public_sum(st: &FoldStatement, shape: &FoldShape, el: &FoldElements) -> SecureField {
@@ -845,19 +868,15 @@ fn log_sizes(lp: u32, lb: u32) -> TreeVec<Vec<u32>> {
     out
 }
 
+#[cfg(feature = "prover")]
 fn twiddles_for(lp: u32, lb: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
     SimdBackend::precompute_twiddles(CanonicCoset::new(lp.max(lb) + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
 
-pub fn preprocessed_root(shape: &FoldShape, config: PcsConfig) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
-    let w = walk(shape, None, Tamper::None);
-    let (lp, lb) = logs(&w);
-    let tw = twiddles_for(lp, lb, config);
-    let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
-    let mut tb = cs.tree_builder();
-    tb.extend_evals(pre_tree());
-    tb.commit(&mut Blake2sChannel::default());
-    cs.roots()[0]
+/// #247 step 2b: on stable, through blake::pre_root. The fold commits an empty preprocessed tree (the lone empty leaf);
+/// prove_fold commits it through the prover, so an honest verify_fold proves the two agree.
+pub fn preprocessed_root(shape: &FoldShape, config: PcsConfig) -> super::pre_root::Hash {
+    super::pre_root::root(&fold_verify_parts(shape).1, config)
 }
 
 #[derive(Clone)]
@@ -868,6 +887,7 @@ pub struct FoldProof {
 
 /// Prove that every query of `st` folds to the last layer's constant. `fri` is the FRI config the statement was
 /// made under (its fold widths); `config` the config of this proof.
+#[cfg(feature = "prover")]
 pub fn prove_fold(st: &FoldStatement, fri: FriConfig, config: PcsConfig, tamper: Tamper) -> Result<FoldProof, String> {
     let parts = fold_parts(st, fri, tamper)?;
     let (lp, lb) = parts.ls;
@@ -1598,6 +1618,7 @@ fn w_tuple(id: BaseField, p: &[BaseField]) -> [BaseField; SW] {
     t[2..2 + NPW].copy_from_slice(&p[..NPW]);
     t
 }
+#[cfg(feature = "prover")]
 fn w_interaction(rows: &[[BaseField; NWF]], log: u32, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
     let ent = |r: &[BaseField; NWF]| -> Vec<(BaseField, SecureField)> {
         let p: &[BaseField; NPW] = r[..NPW].try_into().unwrap();
@@ -1652,6 +1673,7 @@ fn h_tuple(id: BaseField, p: &[BaseField]) -> [BaseField; SW] {
     t[2..2 + NPH].copy_from_slice(&p[..NPH]);
     t
 }
+#[cfg(feature = "prover")]
 fn h_interaction(rows: &[[BaseField; NHF]], log: u32, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
     let ent = |r: &[BaseField; NHF]| -> Vec<(BaseField, SecureField)> {
         let p: &[BaseField; NPH] = r[..NPH].try_into().unwrap();
@@ -1711,6 +1733,7 @@ fn l_tuple(id: BaseField, p: &[BaseField]) -> [BaseField; SW] {
     t[2..2 + NPL].copy_from_slice(&p[..NPL]);
     t
 }
+#[cfg(feature = "prover")]
 fn l_interaction(rows: &[[BaseField; NLF]], log: u32, nq: u32, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
     let ent = |r: &[BaseField; NLF]| -> Vec<(BaseField, SecureField)> {
         let p: &[BaseField; NPL] = r[..NPL].try_into().unwrap();
@@ -2007,6 +2030,7 @@ fn deep_logs(w: &DeepWalk) -> DeepLogs {
 pub(super) fn deep_pre_ids() -> Vec<PreProcessedColumnId> {
     vec![]
 }
+#[cfg(feature = "prover")]
 fn deep_pre_tree(_: &DeepWalk, _: DeepLogs) -> Evals {
     vec![]
 }
@@ -2037,6 +2061,7 @@ impl DeepComponents {
     pub(super) fn components(&self) -> Vec<&dyn Component> {
         vec![&self.point, &self.w, &self.h, &self.l]
     }
+    #[cfg(feature = "prover")]
     pub(super) fn provers(&self) -> Vec<&dyn ComponentProver<SimdBackend>> {
         vec![&self.point, &self.w, &self.h, &self.l]
     }
@@ -2045,6 +2070,7 @@ impl DeepComponents {
 /// #247 stage 8a: a DEEP proof's trees as parts, for a proof that commits them beside its own in ONE stark (one
 /// commitment per tree, one composition, one FRI). `pre`/`base` are trees 0/1; `inter` is tree 2 once the elements
 /// are drawn. The DEEP components keep their own relation (FoldElements) until the leaves are bridged.
+#[cfg(feature = "prover")]
 pub(super) struct DeepParts {
     pub(super) ls: DeepLogs,
     pub(super) pre: Evals,
@@ -2056,6 +2082,7 @@ pub(super) struct DeepParts {
     l: Vec<[BaseField; NLF]>,
     nq: u32,
 }
+#[cfg(feature = "prover")]
 pub(super) fn deep_parts(st: &DeepStatement, tamper: DeepTamper) -> Result<DeepParts, String> {
     let shape = st.shape().ok_or("the statement is not a DEEP shape")?;
     let w = deep_walk(&shape, Some(st), tamper);
@@ -2070,6 +2097,7 @@ pub(super) fn deep_parts(st: &DeepStatement, tamper: DeepTamper) -> Result<DeepP
         .collect_vec();
     Ok(DeepParts { ls, pre, base, w, pt, w_: wr, h, l, nq: st.queries.len() as u32 })
 }
+#[cfg(feature = "prover")]
 impl DeepParts {
     pub(super) fn inter(&self, el: &FoldElements, sel: &ShapeElements) -> (Evals, Vec<SecureField>) {
         let (lp, lw, lh, ll) = self.ls;
@@ -2080,11 +2108,12 @@ impl DeepParts {
         (chain![ip, iw, ih, il].collect_vec(), vec![sp, sw, sh, sl])
     }
 }
-/// What a verifier of the parts needs without a witness: the logs, the preprocessed tree, and the column sizes.
-pub(super) fn deep_verify_parts(shape: &DeepShape) -> (DeepLogs, Evals, TreeVec<Vec<u32>>) {
+/// What a verifier of the parts needs without a witness: the logs, the preprocessed columns (none since stage 12), and
+/// the column sizes.
+pub(super) fn deep_verify_parts(shape: &DeepShape) -> (DeepLogs, Vec<super::pre_root::Column>, TreeVec<Vec<u32>>) {
     let w = deep_walk(shape, None, DeepTamper::None);
     let ls = deep_logs(&w);
-    (ls, deep_pre_tree(&w, ls), deep_log_sizes(ls))
+    (ls, vec![], deep_log_sizes(ls))
 }
 
 fn deep_log_sizes((lp, lw, lh, ll): DeepLogs) -> TreeVec<Vec<u32>> {
@@ -2108,22 +2137,18 @@ fn deep_log_sizes((lp, lw, lh, ll): DeepLogs) -> TreeVec<Vec<u32>> {
     out
 }
 
+#[cfg(feature = "prover")]
 fn deep_twiddles((lp, lw, lh, ll): DeepLogs, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
     SimdBackend::precompute_twiddles(CanonicCoset::new(lp.max(lw).max(lh).max(ll) + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
 
-pub fn deep_preprocessed_root(shape: &DeepShape, config: PcsConfig) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
-    let w = deep_walk(shape, None, DeepTamper::None);
-    let ls = deep_logs(&w);
-    let tw = deep_twiddles(ls, config);
-    let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
-    let mut tb = cs.tree_builder();
-    tb.extend_evals(deep_pre_tree(&w, ls));
-    tb.commit(&mut Blake2sChannel::default());
-    cs.roots()[0]
+/// #247 step 2b: on stable, as fold::preprocessed_root (an empty tree; an honest verify_deep proves the agreement).
+pub fn deep_preprocessed_root(shape: &DeepShape, config: PcsConfig) -> super::pre_root::Hash {
+    super::pre_root::root(&deep_verify_parts(shape).1, config)
 }
 
 /// Prove that every query's first-layer value is the DEEP quotient of its opened row.
+#[cfg(feature = "prover")]
 pub fn prove_deep(st: &DeepStatement, config: PcsConfig, tamper: DeepTamper) -> Result<FoldProof, String> {
     let parts = deep_parts(st, tamper)?;
     let ls = parts.ls;

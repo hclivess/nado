@@ -20,9 +20,15 @@
 //! PROTOTYPE: the mixed data, the draws, the final digest, the opened values, the query positions and the roots are
 //! public terms here; in the recursion they become links between the transcript, Merkle, DEEP and FRI parts, and then
 //! the zero padding of a partial block needs its own constraint.
+// #247 step 2b: the verifier half of this file builds on stable (no `prover` feature); every item that makes a trace or
+// a proof is gated, item by item. INVARIANT: nothing a verify_* function reaches may sit behind the gate —
+// tests/test_the_stwo_settle_verifier_builds_on_stable_without_the_prover.py builds this file without it.
+#[cfg(feature = "prover")]
 use std::simd::u32x16;
 
-use itertools::{Itertools, chain, multiunzip};
+use itertools::{Itertools, chain};
+#[cfg(feature = "prover")]
+use itertools::multiunzip;
 use num_traits::{One, Zero};
 use stwo::core::air::Component;
 use stwo::core::channel::{Blake2sChannel, Channel, MerkleChannel};
@@ -30,30 +36,45 @@ use stwo::core::fields::FieldExpOps;
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use stwo::core::pcs::{CommitmentSchemeVerifier, PcsConfig, TreeVec};
+#[cfg(feature = "prover")]
 use stwo::core::poly::circle::CanonicCoset;
 use stwo::core::proof::StarkProof;
 use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
 use stwo::core::verifier::{VerificationError, verify};
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::SimdBackend;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::column::BaseColumn;
-use stwo::prover::backend::simd::m31::{LOG_N_LANES, PackedBaseField};
+#[cfg(feature = "prover")]
+use stwo::prover::backend::simd::m31::PackedBaseField;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::qm31::PackedSecureField;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::BitReversedOrder;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::circle::{CircleEvaluation, PolyOps};
+#[cfg(feature = "prover")]
 use stwo::prover::{CommitmentSchemeProver, ComponentProver, prove};
 use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
+#[cfg(feature = "prover")]
+use stwo_constraint_framework::LogupTraceGenerator;
 use stwo_constraint_framework::{
-    EvalAtRow, FrameworkComponent, FrameworkEval, LogupTraceGenerator, ORIGINAL_TRACE_IDX, PREPROCESSED_TRACE_IDX,
-    Relation, RelationEntry, TraceLocationAllocator, relation,
+    EvalAtRow, FrameworkComponent, FrameworkEval, ORIGINAL_TRACE_IDX, PREPROCESSED_TRACE_IDX, Relation, RelationEntry,
+    TraceLocationAllocator, relation,
 };
 
+use super::LOG_N_LANES;
 use super::bridge::{SW, ShapeElements};
 use super::path::pos;
 use super::preprocessed_columns::XorTable;
 use super::round::{BlakeRoundComponent, BlakeRoundEval, RoundElements, blake_round_info};
-use super::scheduler::{self, BlakeElements, BlakeInput, BlakeSchedulerComponent, BlakeSchedulerEval, blake_scheduler_info};
+use super::scheduler::{BlakeElements, BlakeSchedulerComponent, BlakeSchedulerEval, blake_scheduler_info};
+#[cfg(feature = "prover")]
+use super::scheduler::{self, BlakeInput};
 use super::xor_table::{xor4, xor7, xor8, xor9, xor12};
-use super::{BlakeXorElements, Fu32, ROUND_LOG_SPLIT, XorAccums, round};
+use super::{BlakeXorElements, Fu32, ROUND_LOG_SPLIT};
+#[cfg(feature = "prover")]
+use super::{XorAccums, round};
 use crate::csmt_ref::{IV, rounds};
 
 pub const N_PUB: usize = 34;
@@ -519,19 +540,43 @@ fn log_for(shape: &Shape) -> u32 {
     (n_rows(shape).next_power_of_two().trailing_zeros()).max(LOG_N_LANES)
 }
 
+#[cfg(feature = "prover")]
 type Evals = Vec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>;
+#[cfg(feature = "prover")]
 fn evals(cols: Vec<Vec<BaseField>>, log: u32) -> Evals {
     let dom = CanonicCoset::new(log).circle_domain();
     cols.into_iter().map(|c| CircleEvaluation::new(dom, c.into_iter().collect::<BaseColumn>())).collect()
 }
 /// stage 12: the chain's one preprocessed column, seq (the logical row number at its stored position): no shape in it.
-fn pre_evals(log: u32) -> Evals {
+fn seq_col(log: u32) -> Vec<BaseField> {
     let n = 1usize << log;
     let mut out = vec![BaseField::zero(); n];
     for r in 0..n {
         out[pos(r, log)] = f(r as u32);
     }
-    evals(vec![out], log)
+    out
+}
+#[cfg(feature = "prover")]
+fn pre_evals(log: u32) -> Evals {
+    evals(vec![seq_col(log)], log)
+}
+
+/// #247 step 2b: the chain's preprocessed columns as stored, on stable — the five xor tables' (a, b, a^b) columns,
+/// then seq — for blake::pre_root. pre_tree builds the same columns through XorTable::generate_constant_trace.
+// INVARIANT: the same values in the same order as pre_tree. fold_check holds the stable root to the prover's, and the
+// honest proof verifies only if they agree.
+fn pre_cols(log: u32) -> Vec<super::pre_root::Column> {
+    let mut out = vec![];
+    for (w, e) in [(12, 4), (9, 2), (8, 2), (7, 2), (4, 0)] {
+        let t = XorTable::new(w, e, 0);
+        let (limb, bits) = (t.limb_bits(), t.column_bits());
+        let at = |g: fn(u32, u32) -> u32| (0..1u32 << bits).map(|i| f(g(i >> limb, i & ((1 << limb) - 1)))).collect();
+        out.push((bits, at(|a, _| a)));
+        out.push((bits, at(|_, b| b)));
+        out.push((bits, at(|a, b| a ^ b)));
+    }
+    out.push((log, seq_col(log)));
+    out
 }
 
 pub struct ChainEval {
@@ -957,11 +1002,13 @@ fn signed(x: i64) -> BaseField {
     if x >= 0 { f(x as u32) } else { -f((-x) as u32) }
 }
 
+#[cfg(feature = "prover")]
 struct Trace {
     trace: Evals,
     entries: Vec<Vec<(i64, Rel, Vec<u32>)>>,
 }
 
+#[cfg(feature = "prover")]
 fn chain_trace(rows: &[RowW], lens: &Shape, log: u32, xor: &mut XorAccums, tamper: Tamper) -> Trace {
     let n = 1usize << log;
     let mut pre = pre_logical(lens, log);
@@ -999,6 +1046,7 @@ fn chain_trace(rows: &[RowW], lens: &Shape, log: u32, xor: &mut XorAccums, tampe
     Trace { trace: evals(cols, log), entries }
 }
 
+#[cfg(feature = "prover")]
 fn interaction(pt: &Trace, log: u32, el: &Elements) -> (Evals, SecureField) {
     let mut lg = LogupTraceGenerator::new(log);
     let n_ent = pt.entries[0].len();
@@ -1117,6 +1165,7 @@ impl Components {
     fn components(&self) -> Vec<&dyn Component> {
         chain![[&self.scheduler as &dyn Component], self.rounds.iter().map(|c| c as &dyn Component), [&self.xor12 as &dyn Component, &self.xor9, &self.xor8, &self.xor7, &self.xor4, &self.chain]].collect()
     }
+    #[cfg(feature = "prover")]
     fn provers(&self) -> Vec<&dyn ComponentProver<SimdBackend>> {
         chain![
             [&self.scheduler as &dyn ComponentProver<SimdBackend>],
@@ -1153,6 +1202,7 @@ fn log_sizes(log: u32) -> TreeVec<Vec<u32>> {
     out
 }
 
+#[cfg(feature = "prover")]
 fn pre_tree(log: u32) -> Evals {
     chain![
         XorTable::new(12, 4, 0).generate_constant_trace(),
@@ -1172,23 +1222,20 @@ pub struct ChainProof {
     pub stark: StarkProof<Blake2sMerkleHasher>,
 }
 
+#[cfg(feature = "prover")]
 fn twiddles_for(log: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
     let log_max = (log + *ROUND_LOG_SPLIT.iter().max().unwrap()).max(16);
     SimdBackend::precompute_twiddles(CanonicCoset::new(log_max + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
 
-pub fn preprocessed_root(lens: &Shape, config: PcsConfig) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
-    let log = log_for(lens);
-    let tw = twiddles_for(log, config);
-    let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
-    let mut tb = cs.tree_builder();
-    tb.extend_evals(pre_tree(log));
-    tb.commit(&mut Blake2sChannel::default());
-    cs.roots()[0]
+/// #247 step 2b: on stable, through blake::pre_root (see pre_cols' INVARIANT).
+pub fn preprocessed_root(lens: &Shape, config: PcsConfig) -> super::pre_root::Hash {
+    super::pre_root::root(&pre_cols(log_for(lens)), config)
 }
 
 /// Prove the transcript `ops` and the openings of `trees`. With a Tamper the prover may refuse (Err) or emit a proof
 /// the verifier must refuse.
+#[cfg(feature = "prover")]
 pub fn prove_chain(ops: &[TOp], trees: &[TreeIn], config: PcsConfig, tamper: Tamper) -> Result<(Statement, ChainProof), String> {
     let pts: Vec<PathTree> = trees.iter().map(|t| t.paths(tamper == Tamper::WrongPos)).collect();
     prove_chain_paths(ops, &pts, config, tamper)
@@ -1196,6 +1243,7 @@ pub fn prove_chain(ops: &[TOp], trees: &[TreeIn], config: PcsConfig, tamper: Tam
 
 /// #247 stage 4: prove the transcript and the openings of trees known only by their paths (a real stwo proof's,
 /// PathTree::from_open). Same AIR, same statement; the Merkle rows read the given leaves and siblings.
+#[cfg(feature = "prover")]
 pub fn prove_chain_paths(ops: &[TOp], trees: &[PathTree], config: PcsConfig, tamper: Tamper) -> Result<(Statement, ChainProof), String> {
     let roles = vec![Role::Bits; ops.iter().filter(|o| matches!(o, TOp::Draw)).count()];
     prove_chain_roles(ops, &roles, trees, config, tamper)
@@ -1203,12 +1251,14 @@ pub fn prove_chain_paths(ops: &[TOp], trees: &[PathTree], config: PcsConfig, tam
 
 /// #247 stage 5: as prove_chain_paths, with each draw's role (Felt / Retry / Bits). The witness is computed honestly
 /// from the digests, so a role the draw does not have yields a proof the verifier refuses.
+#[cfg(feature = "prover")]
 pub fn prove_chain_roles(ops: &[TOp], roles: &[Role], trees: &[PathTree], config: PcsConfig, tamper: Tamper) -> Result<(Statement, ChainProof), String> {
     prove_chain_linked(ops, roles, trees, &[], config, tamper)
 }
 
 /// #247 stage 7b: as prove_chain_roles, with each tree's root mixed by the op `root_ops[t]` and linked in the trace
 /// (the root is private: the statement carries neither that op's words nor the opening's root as inputs).
+#[cfg(feature = "prover")]
 pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], config: PcsConfig, tamper: Tamper) -> Result<(Statement, ChainProof), String> {
     let p = chain_parts(ops, roles, trees, root_ops, tamper)?;
     let log = p.log;
@@ -1238,6 +1288,7 @@ pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_
 
 /// #247 stage 8a: a linked chain proof's trees as parts (trees 0/1, and tree 2 as a function of the drawn elements),
 /// so prove_merged can commit them beside the DEEP proof's in one stark.
+#[cfg(feature = "prover")]
 struct ChainParts {
     st: Statement,
     log: u32,
@@ -1246,6 +1297,7 @@ struct ChainParts {
     inter: Box<dyn FnOnce(&Elements) -> (Evals, Vec<SecureField>)>,
 }
 
+#[cfg(feature = "prover")]
 fn chain_parts(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], tamper: Tamper) -> Result<ChainParts, String> {
     let (rows, _, _, opens) = witness(ops, trees, tamper);
     let honest: Vec<PathTree> = trees.iter().cloned()
@@ -1311,6 +1363,7 @@ pub struct MergedProof {
     pub stark: StarkProof<Blake2sMerkleHasher>,
 }
 
+#[cfg(feature = "prover")]
 fn merged_twiddles(log: u32, (lp, lw, lh, ll): super::fold::DeepLogs, lb: u32, lf: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
     let log_max = (log + *ROUND_LOG_SPLIT.iter().max().unwrap()).max(16).max(lp).max(lw).max(lh).max(ll).max(lb).max(lf);
     SimdBackend::precompute_twiddles(CanonicCoset::new(log_max + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
@@ -1338,6 +1391,7 @@ fn merged_channel(st: &Statement, ds: &super::fold::DeepStatement, fold: Option<
 
 /// Prove the merged stark. `tamper` lets a test make the bridge's witness or wiring dishonest (the proof must then be
 /// refused).
+#[cfg(feature = "prover")]
 #[allow(clippy::too_many_arguments)]
 pub fn prove_merged(
     ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], ds: &super::fold::DeepStatement,
@@ -1348,6 +1402,7 @@ pub fn prove_merged(
 
 /// #247 stage 11: ONE stark for the whole settlement — the chain, the DEEP quotients, the leaf bridge AND the FRI fold
 /// in one trace (one commitment per tree, one composition, one FRI). `ftamper` makes the fold's witness dishonest.
+#[cfg(feature = "prover")]
 #[allow(clippy::too_many_arguments)]
 pub fn prove_shared(
     ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], ds: &super::fold::DeepStatement,
@@ -1356,6 +1411,7 @@ pub fn prove_shared(
     prove_merged_in(ops, roles, trees, root_ops, ds, Some((fold, ftamper)), inner, config, super::bridge::BridgeTamper::None)
 }
 
+#[cfg(feature = "prover")]
 #[allow(clippy::too_many_arguments)]
 fn prove_merged_in(
     ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], ds: &super::fold::DeepStatement,
@@ -1423,13 +1479,13 @@ pub fn merged_preprocessed_root(
     let (_, dpre, _) = super::fold::deep_verify_parts(dshape);
     let (_, bpre, _) = super::bridge::bridge_verify_parts(bshape);
     let fpre = fshape.map(|s| super::fold::fold_verify_parts(s).1).unwrap_or_default();
-    let cols: Vec<super::pre_root::Column> = chain![pre_tree(log_for(lens)), dpre, bpre, fpre]
-        .map(|e| (e.domain.log_size(), e.values.into_cpu_vec()))
-        .collect();
+    let cols = chain![pre_cols(log_for(lens)), dpre, bpre, fpre].collect_vec();
     super::pre_root::root(&cols, config)
 }
 
-/// The same root through CommitmentSchemeProver<SimdBackend>: the reference fold_check holds pre_root to.
+/// The same root through CommitmentSchemeProver<SimdBackend>, from the prover's own column builders (pre_tree and the
+/// parts' pre trees): the reference fold_check holds pre_root and pre_cols to.
+#[cfg(feature = "prover")]
 pub fn merged_preprocessed_root_prover(
     lens: &Shape, dshape: &super::fold::DeepShape, bshape: &[super::bridge::Half], fshape: Option<&super::fold::FoldShape>, config: PcsConfig,
 ) -> <Blake2sMerkleHasher as stwo::core::vcs_lifted::merkle_hasher::MerkleHasherLifted>::Hash {
@@ -1441,7 +1497,11 @@ pub fn merged_preprocessed_root_prover(
     let tw = merged_twiddles(log, ls, lb, lf, config);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     let mut tb = cs.tree_builder();
-    tb.extend_evals(chain![pre_tree(log), dpre, bpre, fv.map(|(_, p, _)| p).unwrap_or_default()].collect_vec());
+    // the DEEP, bridge and fold trees are empty since stage 12; only the chain's columns have a second builder to check
+    let parts = chain![dpre, bpre, fv.map(|(_, p, _)| p).unwrap_or_default()]
+        .flat_map(|(log, v)| evals(vec![v], log))
+        .collect_vec();
+    tb.extend_evals(chain![pre_tree(log), parts].collect_vec());
     tb.commit(&mut Blake2sChannel::default());
     cs.roots()[0]
 }

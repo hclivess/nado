@@ -16,7 +16,8 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
      differing are all refused with Digest, before any proof is checked;
   6. the preprocessed root the verifier checks, computed on stable Rust by blake/pre_root.rs (no prover backend), equals
      the prover backend's root and the root the prover committed, bit for bit (#247 step 2: the verifier leaves the
-     prover feature).
+     prover feature); the standalone fold and DEEP verifiers accept an honest proof on pre_root's empty-tree root
+     (#247 step 2b: the root an empty preprocessed tree commits is the lone empty leaf).
 The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
 
 Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
@@ -65,6 +66,8 @@ else:
             len(digest) == 3 and all(l.endswith("Err(Digest)") for l in digest), "\n".join(digest))
     T.check("6. the stable preprocessed root equals the prover's, bit for bit",
             any(l.startswith("the stable preprocessed root = the prover's: true") for l in lines), tail)
+    T.check("6b. the standalone fold and DEEP proofs verify on the stable empty preprocessed root",
+            any(l == "standalone honest fold / DEEP proofs on pre_root's empty root: Ok(()) / Ok(())" for l in lines), tail)
     T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
     for l in lines:
         if l.startswith(("one shared stark:", "verify_folded_merged, honest", "the stable preprocessed root")):

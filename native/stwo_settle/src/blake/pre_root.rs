@@ -171,6 +171,11 @@ fn build_leaves(columns: &[&Vec<BaseField>], lifting_log_size: u32) -> Vec<Hash>
 
 /// The root CommitmentSchemeProver commits for these columns (extend_evals + commit), on stable.
 pub fn root(columns: &[Column], config: PcsConfig) -> Hash {
+    // MerkleProverLifted::commit: no columns is one leaf (the empty hash) and no layers above it, whatever the lifting
+    // size. The standalone fold and DEEP proofs commit exactly this tree.
+    if columns.is_empty() {
+        return build_leaves(&[], 0)[0];
+    }
     let blowup = config.fri_config.log_blowup_factor;
     let max_ext = columns.iter().map(|(l, _)| l + blowup).max().unwrap_or_default();
     let tw = Twiddles::new(CanonicCoset::new(max_ext.max(1)).circle_domain().half_coset);

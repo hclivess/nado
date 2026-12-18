@@ -21,6 +21,7 @@
 //! cell — its chain term already has multiplicity real, and (1 - real) * readers = 0 holds the cell terms.
 use std::collections::HashMap;
 
+#[cfg(feature = "prover")]
 use itertools::Itertools;
 use num_traits::{One, Zero};
 use stwo::core::air::Component;
@@ -29,25 +30,36 @@ use stwo::core::fields::FieldExpOps;
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use stwo::core::pcs::{CommitmentSchemeVerifier, PcsConfig, TreeVec};
+#[cfg(feature = "prover")]
 use stwo::core::poly::circle::CanonicCoset;
 use stwo::core::proof::StarkProof;
 use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
 use stwo::core::verifier::verify;
+// #247 step 2b: as chain.rs, the verifier half builds on stable and only trace and proof builders are gated.
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::SimdBackend;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::column::BaseColumn;
-use stwo::prover::backend::simd::m31::LOG_N_LANES;
+#[cfg(feature = "prover")]
 use stwo::prover::backend::simd::qm31::PackedSecureField;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::BitReversedOrder;
+#[cfg(feature = "prover")]
 use stwo::prover::poly::circle::{CircleEvaluation, PolyOps};
+#[cfg(feature = "prover")]
 use stwo::prover::{CommitmentSchemeProver, ComponentProver, prove};
 use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
+#[cfg(feature = "prover")]
+use stwo_constraint_framework::LogupTraceGenerator;
 use stwo_constraint_framework::{
-    EvalAtRow, FrameworkComponent, FrameworkEval, InfoEvaluator, LogupTraceGenerator, PREPROCESSED_TRACE_IDX, Relation,
-    RelationEntry, TraceLocationAllocator, relation,
+    EvalAtRow, FrameworkComponent, FrameworkEval, InfoEvaluator, PREPROCESSED_TRACE_IDX, Relation, RelationEntry,
+    TraceLocationAllocator, relation,
 };
 
+use super::LOG_N_LANES;
 use super::chain::{ChainPubElements, N_PUB, Statement, TAG_MSGA, TAG_MSGB, VerifyError, blocks, leaf_rows, limbs};
 use super::fold::{DeepStatement, FW, FoldElements, TF, tup};
+#[cfg(feature = "prover")]
 use super::path::pos;
 use super::record::{InnerShape, bridge_map};
 
@@ -74,6 +86,7 @@ pub(super) const BRIDGE_FAM: u32 = 1;
 pub(super) const SW: usize = 2 + NS - 1;
 relation!(ShapeElements, SW);
 
+#[cfg(feature = "prover")]
 type Evals = Vec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>;
 
 fn f(x: u32) -> BaseField {
@@ -284,6 +297,7 @@ fn log_for(n: usize) -> u32 {
     (n.next_power_of_two().trailing_zeros()).max(LOG_N_LANES)
 }
 
+#[cfg(feature = "prover")]
 fn cols<const N: usize>(rows: &[[BaseField; N]], pad: [BaseField; N], log: u32) -> Evals {
     let n = 1usize << log;
     let dom = CanonicCoset::new(log).circle_domain();
@@ -298,7 +312,8 @@ fn cols<const N: usize>(rows: &[[BaseField; N]], pad: [BaseField; N], log: u32) 
         .collect()
 }
 
-fn interaction(tr: &[[BaseField; NB]], log: u32, pubs: &ChainPubElements, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
+#[cfg(feature = "prover")]
+fn interaction(tr:&[[BaseField; NB]], log: u32, pubs: &ChainPubElements, el: &FoldElements, sel: &ShapeElements) -> (Evals, SecureField) {
     let n = 1usize << log;
     let pad = pad_row();
     let mut ent = vec![vec![]; n];
@@ -341,6 +356,7 @@ fn log_sizes(log: u32) -> TreeVec<Vec<u32>> {
     out
 }
 
+#[cfg(feature = "prover")]
 fn twiddles(log: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
     SimdBackend::precompute_twiddles(CanonicCoset::new(log + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
@@ -424,10 +440,12 @@ fn channel(st: &Statement, ds: &DeepStatement, config: PcsConfig) -> Blake2sChan
 /// #247 stage 8c: the bridge as parts (its base tree, and the interaction tree as a function of the drawn elements), so
 /// chain::prove_merged commits them beside the chain's and the DEEP proof's in one stark. Since stage 12 it has no
 /// preprocessed columns.
+#[cfg(feature = "prover")]
 pub(super) struct BridgeParts {
     pub(super) log: u32,
     rows: Vec<[BaseField; NB]>,
 }
+#[cfg(feature = "prover")]
 pub(super) fn bridge_parts(st: &Statement, inner: &InnerShape, ds: &DeepStatement, tamper: BridgeTamper) -> Result<BridgeParts, String> {
     let mut shape = bridge_shape(st, inner, ds).ok_or("the map is not a bijection")?;
     let mut words = bridge_words(st);
@@ -454,6 +472,7 @@ pub(super) fn bridge_parts(st: &Statement, inner: &InnerShape, ds: &DeepStatemen
     }
     Ok(BridgeParts { log: log_for(shape.len()), rows })
 }
+#[cfg(feature = "prover")]
 impl BridgeParts {
     pub(super) fn pre(&self) -> Evals {
         vec![]
@@ -469,7 +488,7 @@ pub(super) fn bridge_pre_ids() -> Vec<PreProcessedColumnId> {
     vec![]
 }
 /// What a verifier of the parts needs without a witness: the log, the (empty) preprocessed tree, and the column sizes.
-pub(super) fn bridge_verify_parts(shape: &[Half]) -> (u32, Evals, TreeVec<Vec<u32>>) {
+pub(super) fn bridge_verify_parts(shape: &[Half]) -> (u32, Vec<super::pre_root::Column>, TreeVec<Vec<u32>>) {
     let log = log_for(shape.len());
     (log, vec![], log_sizes(log))
 }
@@ -481,6 +500,7 @@ pub(super) fn bridge_component(
 
 /// Prove the bridge alone (stage 8b standalone): one witness word per leaf word, yielding both sides' terms. The
 /// preprocessed tree is committed empty, so the stark keeps its four commitments.
+#[cfg(feature = "prover")]
 pub fn prove_bridge(st: &Statement, inner: &InnerShape, ds: &DeepStatement, config: PcsConfig, tamper: BridgeTamper) -> Result<BridgeProof, String> {
     let b = bridge_parts(st, inner, ds, tamper)?;
     let log = b.log;

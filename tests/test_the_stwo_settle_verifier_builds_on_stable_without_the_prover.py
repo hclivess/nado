@@ -6,6 +6,7 @@ prover's machinery. The statement's table is now public LogUp terms whose multip
 transcript fixes, and the remaining preprocessed columns are constant, with their root pinned (vm_air::PREPROCESSED_ROOT).
 Checked:
   1. the library builds on STABLE with default features, and no package in that build has Stwo's `prover` feature on;
+     the folded settlement's verifier (#247) is compiled into it, not configured out;
   2. the pinned preprocessed root is the one the prover recomputes (vm_prove VM_PREROOT);
   3. through the node's binding (execnode/stwo_settle_native.py, ctypes into ffi.rs): an honest proof of real
      tictactoe calls verifies; a changed io value, a changed step count, a proof of other calls, corrupted and garbage
@@ -48,6 +49,17 @@ tree = subprocess.run([os.path.join(sbin, "cargo"), "tree", "-e", "normal", "-f"
 with_prover = [l for l in tree.stdout.splitlines() if re.search(r"\[[^\]]*\bprover\b", l)]
 T.check("1b. no package in the node's build has Stwo's `prover` feature on", tree.returncode == 0 and not with_prover,
         (with_prover[:5], tree.stderr[-500:]))
+# #247 step 2b: the folded settlement's verifier is compiled INTO the node's build, not configured out of it. Measured on
+# the stable rlib's symbols, because a module gated behind `prover` still lets 1a pass. The roots it checks are the
+# prover's: fold_check asserts merged_preprocessed_root == the prover's root == the honest proof's commitments[0]
+# (tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py).
+rlib = os.path.join(os.path.dirname(so), "libnado_stwo_settle.rlib")
+nm = subprocess.run(["nm", "--defined-only", rlib], capture_output=True, text=True, timeout=300)
+want = ["verify_folded_merged", "verify_shared", "merged_preprocessed_root", "verify_fold", "verify_deep"]
+# legacy mangling: <len><name>17h<hash>, so verify_fold is not matched by verify_folded_merged
+missing = [w for w in want if not re.search(r"(?<![0-9])%d%s17h" % (len(w), w), nm.stdout)]
+T.check("1c. the folded settlement's verifier (record::verify_folded_merged and the roots it checks) is in the stable "
+        "library", os.path.exists(rlib) and not missing, (missing, nm.stderr[-300:]))
 
 PROVE, plog = build(_REAL_HOME, "vm_prove")
 SETTLE, slog = build(_REAL_HOME, "vm_settle")
