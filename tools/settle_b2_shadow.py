@@ -1,7 +1,7 @@
 """THE SHADOW SETTLEMENT RUN (G8's two weeks of off-chain proofs, doc/stwo-migration.md 9.5): prove every span the exec node
 settled, verify each proof as L1 would, and check the verified root against the exec node's own. READ-ONLY: it reads the
 exec node's settled snapshots (exec_state.json~stash~<ns>~<cursor>.json) and GETs blocks and accrual inputs from L1; it
-writes only --out. Nothing it finds changes anything on the chain.
+writes only --out (and, for a span that errors, a copy of its two stashes beside it, in kept/). Nothing it finds changes anything on the chain.
 
     python3 tools/settle_b2_shadow.py (--bin <vm_settle> | --build) --out <results.jsonl> [--state-dir DIR] [--l1 URL]
                                       [--last N] [--no-fold]
@@ -53,6 +53,23 @@ def stashes(state_dir, ns):
         if m:
             out[int(m.group(1))] = p
     return out
+
+
+KEEP_SPANS = 4
+
+
+def keep_failed(kept, *paths):
+    """copy a failing span's stashes into `kept`, keeping the newest KEEP_SPANS spans' worth. KEEP WHAT FAILED (#247,
+    2026-12-18): the exec node keeps its last 6 stashes (~6 min of chain), so the three spans that ever failed the witness
+    replay (191460, 216480, 735960) could not be replayed by the time anyone read the error; a copy is the only repro."""
+    os.makedirs(kept, exist_ok=True)
+    for p in paths:
+        shutil.copy2(p, os.path.join(kept, os.path.basename(p)))
+    # newest = highest cursor (the name's last field), never mtime: copy2 keeps the exec node's own write times
+    old = sorted(glob.glob(os.path.join(kept, "exec_state.json~stash~*.json")),
+                 key=lambda p: int(re.sub(r"\D", "", p.rsplit("~", 1)[-1]) or 0))
+    for p in old[:max(0, len(old) - 2 * KEEP_SPANS)]:
+        os.remove(p)
 
 
 def main():
@@ -126,6 +143,8 @@ def main():
             except Exception:
                 l1_inputs = None
             rec = S.shadow_span(pre, blocks, post_doc["state_root"], accrual, a.bin, l1_inputs=l1_inputs, fold=not a.no_fold)
+            if rec.get("result") == "error":
+                keep_failed(os.path.join(os.path.dirname(os.path.abspath(a.out)), "kept"), st[c0], st[c1])
         with open(a.out, "a") as f:
             f.write(json.dumps(rec, sort_keys=True) + "\n")
         print(json.dumps(rec, sort_keys=True), flush=True)

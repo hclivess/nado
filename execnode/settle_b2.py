@@ -858,6 +858,22 @@ def span_post_root(pre_root: bytes, changes, proof_value, opens=None, on_open=No
     return pt.root(), pt.opens
 
 
+def _replay_mismatch(pre_state, real, changes):
+    """-> where the witness replay's leaf changes differ from the transition's, per half (diagnosis only: called once a
+    replay root already disagreed, so the full projections it rebuilds cost nothing on any path that succeeds)"""
+    out = []
+    for half, proj in (("kv", lambda s: B2.kv_projection(s.contracts)), ("rec", B2.records_projection)):
+        a, b = proj(pre_state), proj(real)
+        truth = {k: b.get(k) for k in set(a) | set(b) if a.get(k) != b.get(k)}
+        got = {k: v for k, v in changes[half].items() if a.get(k) != v}
+        missed = sorted(k.hex()[:16] for k in truth if got.get(k, a.get(k)) != truth[k])
+        extra = sorted(k.hex()[:16] for k in got if k not in truth)
+        if missed or extra:
+            out.append(f"{half}: the transition changed {len(truth)} leaves; the replay missed or mis-valued {len(missed)} "
+                       f"{missed[:6]}, and changed {len(extra)} it did not {extra[:6]}")
+    return "; ".join(out) or "every changed leaf agrees (the half-root update is what differs)"
+
+
 def prove_span(pre_state, blocks, chain, binary, fold=False):
     """-> bundle (a JSON-able dict) proving `blocks` applied to `pre_state` (an ExecState at the span's start; not
     modified). Raises Unprovable naming why a span cannot be proven. `fold` (#247, protocol.STWO_FOLD_HEIGHT): the VM
@@ -901,7 +917,11 @@ def prove_span(pre_state, blocks, chain, binary, fold=False):
                                            on_open=opener_for(t))
         opens[half] = {h.hex(): _open_json(p) for h, p in used.items()}
     if B2.full_root(roots["kv"], roots["rec"]).hex() != post_root:
-        raise RuntimeError("the witness replay's root is not the transition's (a bug in settle_b2, not the span)")
+        # SAY WHICH LEAVES (#247, 2026-12-18): this fired on 3 of 12,142 live shadow spans (191460, 216480, 735960) with no
+        # more than this sentence, and each span's stash had rotated out before anyone looked, so none could be replayed.
+        # The message now names the half and the leaves the replay got wrong; the shadow keeps the span's stashes.
+        raise RuntimeError("the witness replay's root is not the transition's (a bug in settle_b2, not the span): "
+                           + _replay_mismatch(pre_state, real, changes))
     bundle = {
         "v": 1, "cursor": int(pre_state.cursor), "post_cursor": int(blocks[-1]["block_number"]) if blocks else int(pre_state.cursor),
         "kv_pre": kv_tree.root().hex(), "rec_pre": rec_tree.root().hex(), "post_root": post_root,
