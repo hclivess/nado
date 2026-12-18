@@ -699,6 +699,11 @@ fn register(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str, id: &
     // is cheap: the enrolment is already PROVEN on chain, so it skips the whole four-message ceremony and
     // only produces a fresh certify.
     let max_block = if vouch_for != signer { tip + 110 } else { tip + 12 };
+    // A RELAY THAT LIES ABOUT THE TIP BUYS MINUTES, NEVER AN ADDRESS (app audit 2026-12-18). The tip above is one relay's
+    // word, but the node takes the anchor from ITS OWN chain at max_block - POSW_ANCHOR_OFFSET (150): an inflated tip can
+    // push the landing at most 150 - 110 = 40 blocks out, and any further the anchor block does not exist yet, so its hash
+    // is unknowable and the proof can never land. INVARIANT: both margins here stay below POSW_ANCHOR_OFFSET
+    // (tests/test_a_lying_relay_can_delay_a_chip_registration_by_minutes_at_most_and_never_redirect_it.py).
 
     // The challenge is what makes this registration fresh rather than a replay: it binds this sender,
     // this anchor block and this landing height. THE CHIP CERTIFIES ONLY BYTES COMPUTED HERE FROM
