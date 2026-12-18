@@ -13,7 +13,10 @@ crafted statement would take down every node that validated it (2026-12-18 audit
 Run: python3 tests/test_the_attest_kernel_refuses_rather_than_aborts_on_a_panic.py
 """
 import os, tempfile
-_REAL_HOME = os.path.expanduser("~")   # the toolchains (rustup/cargo) live under the real home
+import pwd
+# the toolchains live under the ACCOUNT's home: the suite runner (scripts/run_tests.sh, the pre-push hook) has already
+# given this process a throwaway HOME, so ~ would name a home with no rustup in it
+_REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-attest-panic-")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 import re, subprocess, sys
