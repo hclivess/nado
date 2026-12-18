@@ -1033,6 +1033,20 @@ function markDropSource(base, list) {
   if (String(base || "").replace(/\/+$/, "") !== homeRelay()) return;
   for (const b of list) if (b && typeof b === "object") HOME_DROPS.add(b);
 }
+// THE HANDLE IS HOME'S WORD TOO (2026-12-18 re-review, second pass). The handle a drop is compared with used to be
+// state.devbind.handle, which the poll reads through relayBase(): a failover relay adopted while home was down could set
+// it to a stranger's device key, and once home came back the stranger's genuine drop, fetched from home, matched it and
+// was signed unasked. So the handle is read from the home relay at the moment of choosing; unreadable = no handle, and
+// a drop is then used only through the owner's tap. INVARIANT: every pickDrop call takes its handle from here.
+async function homeDevHandle() {
+  try {
+    const r = await fetchWithTimeout(homeRelay() + "/get_account?address=" + encodeURIComponent(state.wallet.address),
+                                     { method: "GET", cache: "no-store" }, 8000);
+    const a = r.ok ? await r.json() : null;
+    const h = a && a.devbind && a.devbind.handle;
+    return typeof h === "string" && h ? h : null;
+  } catch (e) { return null; }
+}
 function dropDeviceKey(b) {
   const d = (b && b.device) || {};
   // a chip's handle is in the statement itself ("ek:" + the endorsement identity, device_binding_key), so it is read
@@ -1107,7 +1121,7 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
   // a machine whose owner had just produced a perfectly good proof with the helper. Ask for it first.
   const drops = await helperDrops(targetBlock);
   // the renewal timer (noPrompt) never asks: it uses the owner's own device's proof or none
-  const fresh = drops.length ? pickDrop(drops, state.devbind && state.devbind.handle,
+  const fresh = drops.length ? pickDrop(drops, await homeDevHandle(),
                                         !(opts && opts.noPrompt) || state.tapArmed, askOwner) : null;
   if (fresh) {
     state.pendingDrops = drops.filter((b) => b !== fresh);
@@ -5104,7 +5118,7 @@ async function maybeRegister() {
       const live = cands.filter((b) => b && b.device && Number(b.max_block) > tipNow + 2);
       live.reverse();
       markDropSource(base, live);
-      const fresh = live.length ? pickDrop(live, state.devbind && state.devbind.handle, true, askOwner) : null;
+      const fresh = live.length ? pickDrop(live, await homeDevHandle(), true, askOwner) : null;
       if (fresh) {
         state.pendingDrops = live.filter((b) => b !== fresh);
         // RECORD WHAT VOUCHED, AND ITS HANDLE. The relay cannot tell us: `devkey` is stamped on the

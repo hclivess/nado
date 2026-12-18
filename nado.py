@@ -2017,7 +2017,7 @@ async def tpm_enrol_id(request):
                 from ops.data_ops import get_home as _home
                 await asyncio.to_thread(_h1.note, _home(), identity, ek.get("manufacturer"), body.get("ek_h1"),
                                         chain, lambda c: _an.verify_ek(c, now),
-                                        _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)))
+                                        _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)), _ek_h1_proven)
             except Exception as e:
                 logger.warning(f"ek_h1 measurement skipped: {type(e).__name__}: {e}")
         return _resp({"id": _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)),
@@ -2032,15 +2032,18 @@ async def tpm_enrol_id(request):
         return _resp({"error": f"{type(e).__name__}: {str(e)[:200]}"}, status=400)
 
 
+def _ek_h1_proven(eid):
+    """True when enrolment `eid` is proven on chain: a measurement counts only then, and a proven one is promoted
+    before any eviction (ops/ek_h1_seen docstring). Shared by the measuring and the summarising endpoint."""
+    from ops import kv_ops as _kv
+    return isinstance(eid, str) and len(eid) == 32 and ((_kv.tpm_enrol_get(eid) or {}).get("state") == "proven")
+
+
 async def ek_h1_seen(request):
     """GET -> counts of measured TPMs by their high-range RSA-2048 EK certificate verdict (ops/ek_h1_seen)."""
     from ops import ek_h1_seen as _h1
     from ops.data_ops import get_home as _home
-    from ops import kv_ops as _kv
-
-    def _proven(eid):          # counted only once the chip proved it is present (ops/ek_h1_seen docstring)
-        return isinstance(eid, str) and len(eid) == 32 and ((_kv.tpm_enrol_get(eid) or {}).get("state") == "proven")
-    return _resp(await asyncio.to_thread(_h1.summary, _home(), _proven))
+    return _resp(await asyncio.to_thread(_h1.summary, _home(), _ek_h1_proven))
 
 
 async def register_challenge(request):

@@ -9,6 +9,9 @@ the verdict (ops/ek_h1_seen, GET /ek_h1_seen); this pins that the measurement:
   4. never puts the H-1 certificate into the enrolment (the app's own Rust test, and its tpm_enrol payload)
   5. counts a chip only once its enrolment is PROVEN on chain (the chip was present), and never overwrites a counted
      verdict: public EK certificates posted as each other's H-1, or a chip's chain re-posted, steer nothing
+  6. the first request for an enrolment id is the one kept (the owner's, made before the enrolment is public); made-up
+     enrolments cannot push a pending one out while it can still prove; a borrowed low-range certificate is not counted
+     as a second key
 
 Run: python3 tests/test_a_second_endorsement_key_is_counted_never_enrolled.py
 """
@@ -116,7 +119,8 @@ check("5c. a chip counts from the enrolment it PROVED, not from a stranger's pos
 h1.note(h5, "chip-X", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-Y"}), enrol_id="b" * 32)
 s5 = h1.summary(h5, lambda e: True)
 check("5d. a counted verdict is never overwritten by a later posting, even one whose enrolment proves",
-      s5["none"] == 1 and s5["second_certified_key"] == 1 and s5["chips_measured"] == 2, s5)
+      s5["none"] == 1 and s5["chips_measured"] == 2
+      and s5["another_chips_key"] == 1 and s5["second_certified_key"] == 0, s5)   # Y's "H-1" is X's own certificate (6e)
 check("5e. a measurement with no enrolment id records nothing",
       h1.note(h5, "chip-Z", "IFX", None, L1, verify({})) is None and h1.summary(h5, lambda e: True)["pending"] == 0)
 for i in range(h1.MAX_PENDING + 5):
@@ -124,6 +128,52 @@ for i in range(h1.MAX_PENDING + 5):
 rows = json.load(open(os.path.join(h5, "ek_h1_seen.json")))
 check("5f. a chip keeps at most MAX_PENDING pending measurements", max(len(r.get("pending") or []) for r in rows.values())
       <= h1.MAX_PENDING)
+
+# 6. first word per enrolment; no eviction while it can prove; a borrowed certificate is not a second key
+h6 = tempfile.mkdtemp(dir=os.environ["HOME"])
+OWN6 = "1" * 32
+h1.note(h6, "chip-P", "IFX", None, L1, verify({}), enrol_id=OWN6, now=1000)          # the owner, before it is public
+r = h1.note(h6, "chip-P", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-Q"}), enrol_id=OWN6, now=1100)
+s6 = h1.summary(h6, lambda e: e == OWN6)
+check("6a. a later request for the same enrolment changes nothing: the owner's verdict counts",
+      r is None and s6["none"] == 1 and s6["second_certified_key"] == 0, (r, s6))
+h6b = tempfile.mkdtemp(dir=os.environ["HOME"])
+h1.note(h6b, "chip-P", "IFX", None, L1, verify({}), enrol_id=OWN6, now=1000)
+for i in range(h1.MAX_PENDING * 2):                                                     # made-up AIKs, same chip
+    h1.note(h6b, "chip-P", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-Q"}),
+            enrol_id="%032x" % (0xabc000 + i), now=1200 + i)
+s6 = h1.summary(h6b, lambda e: e == OWN6)
+check("6b. made-up enrolments for the same chip cannot push the owner's pending entry out while it can still prove",
+      s6["none"] == 1 and s6["chips_measured"] == 1, s6)
+h6c = tempfile.mkdtemp(dir=os.environ["HOME"])
+for i in range(h1.MAX_PENDING):
+    h1.note(h6c, "chip-R", "IFX", None, L1, verify({}), enrol_id="%032x" % (0xd000 + i), now=1000)
+late = "%032x" % 0xeeee
+r = h1.note(h6c, "chip-R", "IFX", None, L1, verify({}), enrol_id=late, now=1000 + h1.PENDING_KEEP_S + 1)
+check("6c. a full list still takes a new measurement once its oldest is past any enrolment's life",
+      r is not None and h1.summary(h6c, lambda e: e == late)["chips_measured"] == 1, r)
+h6d = tempfile.mkdtemp(dir=os.environ["HOME"])
+for i in range(h1.MAX_PENDING):
+    h1.note(h6d, "chip-S", "IFX", None, L1, verify({}), enrol_id="%032x" % (0xf000 + i), now=1000)
+first = "%032x" % 0xf000
+h1.note(h6d, "chip-S", "IFX", None, L1, verify({}), enrol_id="%032x" % 0xf999,
+        now=1000 + h1.PENDING_KEEP_S + 1, proven=lambda e: e == first)
+check("6d. a proven entry is counted before anything could evict it",
+      h1.summary(h6d)["chips_measured"] == 1, json.load(open(os.path.join(h6d, "ek_h1_seen.json"))))
+for order in ("borrower-first", "lender-first"):
+    h6e = tempfile.mkdtemp(dir=os.environ["HOME"])
+    lend = lambda: h1.note(h6e, "chip-L", "IFX", None, L1, verify({}), enrol_id="c" * 32, now=1000)
+    borrow = lambda: h1.note(h6e, "chip-B", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-L"}),
+                             enrol_id="d" * 32, now=1000)
+    (borrow(), lend()) if order == "borrower-first" else (lend(), borrow())
+    s6 = h1.summary(h6e, lambda e: True)
+    check(f"6e. another chip's low-range certificate posted as H-1 is another_chips_key, not a second key ({order})",
+          s6["second_certified_key"] == 0 and s6["another_chips_key"] == 1, s6)
+h6f = tempfile.mkdtemp(dir=os.environ["HOME"])
+with open(os.path.join(h6f, "ek_h1_seen.json"), "w") as f:                               # a file written before this change
+    json.dump({h1._chip_key("chip-O"): {"mfr": "IFX", "pending": [["9" * 32, "none"]]}}, f)
+check("6f. pending entries in the earlier two-field form still count once proven",
+      h1.summary(h6f, lambda e: e == "9" * 32)["none"] == 1)
 
 # 3. the relay's wiring
 src = open(os.path.join(ROOT, "nado.py")).read()
@@ -135,9 +185,10 @@ check("3b. a failed measurement never fails the enrolment", "except Exception" i
 check("3c. the enrolment id and the chain returned never include the H-1 certificate",
       "ek_h1" not in fn[i_ret:fn.index("except KeyError")])
 check("3d. /ek_h1_seen is served, read-only", 'web.get("/ek_h1_seen", ek_h1_seen)' in src)
-fn2 = src[src.index("async def ek_h1_seen("):src.index("async def register_challenge(")]
+fn2 = src[src.index("def _ek_h1_proven("):src.index("async def register_challenge(")]
 check("3e. the relay passes the enrolment id it hands back, and serves counts only from PROVEN enrolments",
-      "_te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)))" in blk and '"proven"' in fn2 and "_proven" in fn2)
+      "_te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)), _ek_h1_proven)" in blk and '"proven"' in fn2
+      and "_h1.summary, _home(), _ek_h1_proven" in fn2)
 
 # 4. the app: H-1 is read for the count only
 enrol = open(os.path.join(ROOT, "apps/nado-tpm-attest/src/enrol.rs")).read()

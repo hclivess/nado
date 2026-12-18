@@ -55,11 +55,15 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     submitTransaction: async () => ({ data: { result: true } }),
     acceptedRegisterTx: () => {}, healSignatureRenewal: () => false,
     window: { confirm: () => { rec.asked++; return true; } },
+    // the HOME relay's /get_account, read by the real homeDevHandle: the account's binding as home reports it
+    homeRelay: () => "https://home.invalid",
+    fetchWithTimeout: async (url) => ({ ok: true, json: async () => (String(url).startsWith("https://home.invalid/get_account")
+      ? { devbind } : {}) }),
   };
   // the mocked helperDrops stands for the home relay's pickup, so its drops are marked as home's (markDropSource)
   const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;",
                 "const HOME_DROPS = new WeakSet(); for (const d of (Array.isArray(__drops) ? __drops : [])) if (d && typeof d === 'object') HOME_DROPS.add(d);", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"),
-                fnSrc("dropDeviceKey"), fnSrc("dropIsOwnDevice"), fnSrc("pickDrop"), fnSrc("askOwner"), fnSrc("computeRegisterTx", true),
+                fnSrc("homeDevHandle", true), fnSrc("dropDeviceKey"), fnSrc("dropIsOwnDevice"), fnSrc("pickDrop"), fnSrc("askOwner"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");
   const f = new Function(...Object.keys(env), body)(...Object.values(env));
   rec.ok = await f(7, noPrompt ? { noPrompt: true } : {});

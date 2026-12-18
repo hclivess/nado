@@ -10,7 +10,9 @@
 //   4. a chip's handle is read from the statement, so a relay that labels a stranger's chip with the owner's handle
 //      gains nothing; a WebAuthn statement's handle is the relay's devkey;
 //   5. both pickup paths choose through pickDrop and neither takes the newest drop blindly;
-//   6. only the HOME relay's devkey counts: a failover relay's label on a stranger's statement is never "own".
+//   6. only the HOME relay's devkey counts: a failover relay's label on a stranger's statement is never "own";
+//   7. ...and only the HOME relay's handle: the handle a drop is compared with is read from home when choosing, never from
+//      the polled account a failover relay may have answered, and an unreadable home means no handle (the owner is asked).
 // Run: node tests/test_a_wallet_uses_a_dropped_proof_unasked_only_from_its_own_device.mjs
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -90,9 +92,29 @@ const pickups = src.split("/node_attest_pickup").length - 1;
 check("5. the wallet has exactly the two known pickup paths", pickups === 2, pickups);
 const renewal = grab("computeRegisterTx");
 check("5. the renewal path chooses through pickDrop, and never asks on the timer without a tap",
-  /pickDrop\(drops, state\.devbind && state\.devbind\.handle,\s*!\(opts && opts\.noPrompt\) \|\| state\.tapArmed/.test(renewal));
+  /pickDrop\(drops, await homeDevHandle\(\),\s*!\(opts && opts\.noPrompt\) \|\| state\.tapArmed/.test(renewal));
 check("5. neither path takes the newest drop blindly",
-  !/const fresh = drops\[0\]/.test(src) && !/const fresh = live\[0\]/.test(src) && /pickDrop\(live, state\.devbind/.test(src));
+  !/const fresh = drops\[0\]/.test(src) && !/const fresh = live\[0\]/.test(src) && /pickDrop\(live, await homeDevHandle\(\)/.test(src));
+
+// 7. the handle is home's word too. A failover relay answered the poll while home was down and set state.devbind.handle to
+// a stranger's device key; home came back, the stranger's genuine drop was fetched from home, matched, and was signed unasked.
+const calls = [...src.matchAll(/(function )?pickDrop\((\w+), ([^,]+),/g)].filter((m) => !m[1]).map((m) => m[3]);
+check("7. every pickDrop call takes its handle from homeDevHandle(), none from the polled state",
+  calls.length === 2 && calls.every((h) => h === "await homeDevHandle()"), calls);
+const hd = grab("homeDevHandle");
+check("7. homeDevHandle reads the HOME relay, never relayBase() or the cached view",
+  /homeRelay\(\) \+ "\/get_account/.test(hd) && !/relayBase|getAccount|viewFresh|state\.devbind/.test(hd), hd);
+const mk = (fetchImpl) => new Function("state", "homeRelay", "fetchWithTimeout", "async " + hd + "\nreturn homeDevHandle;")(
+  { wallet: { address: "ndoA" } }, () => HOME, fetchImpl);
+const seenUrls = [];
+const okFetch = async (url) => { seenUrls.push(url); return { ok: true, json: async () => ({ devbind: { handle: "ek:" + OWN } }) }; };
+check("7. home's handle is used when home answers", (await mk(okFetch)()) === "ek:" + OWN && seenUrls[0].startsWith(HOME + "/get_account"));
+check("7. home unreachable -> no handle, so nothing is used unasked",
+  (await mk(async () => { throw new Error("down"); })()) === null);
+check("7. home answering an error -> no handle", (await mk(async () => ({ ok: false, json: async () => ({}) }))()) === null);
+const strangerOnHome = home(chip(OTHER, 990));
+check("7. with no home handle, a stranger's home drop is not used on the timer",
+  W.pickDrop([strangerOnHome], null, false, say(true)) === null);
 
 console.log(fails ? fails + " FAILED" : "ALL PASS");
 process.exit(fails ? 1 : 0);
