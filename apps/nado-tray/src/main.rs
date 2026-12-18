@@ -129,9 +129,14 @@ fn notify(title: &str, body: &str, own_id: bool) {
 fn handoff_page(url: &str) -> std::io::Result<std::path::PathBuf> {
     fs::create_dir_all(nr::dir())?;
     let page = nr::dir().join("allow.html");
-    let u = serde_json::to_string(url).unwrap_or_default();              // a JS string literal; the link is hex and URL syntax
-    fs::write(&page, format!("<!doctype html><meta charset=utf-8><title>NADO</title><script>location.replace({u})</script>\n\
-        <p style=\"font:16px sans-serif\"><a href={u}>NADO wallet</a></p>"))?;
+    // THE LINK IS ESCAPED FOR THE PAGE IT IS WRITTEN INTO (2026-12-18 app review): its chain id comes from a relay, and
+    // serde_json leaves `<` and `/` as they are, so `</script>` in it closed the script and the rest ran as the relay's
+    // own, in the page the owner expects to be their wallet. The script gets a JSON literal with < > & as \u escapes;
+    // the link gets an attribute with & " < > as entities. INVARIANT: nr::chain_id_ok refuses such a chain id upstream too.
+    let js = serde_json::to_string(url).unwrap_or_default().replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026");
+    let attr = url.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;");
+    fs::write(&page, format!("<!doctype html><meta charset=utf-8><title>NADO</title><script>location.replace({js})</script>\n\
+        <p style=\"font:16px sans-serif\"><a href=\"{attr}\">NADO wallet</a></p>"))?;
     Ok(page)
 }
 /// Opens the one-time Allow in the browser. If no browser can be launched, the link goes to the clipboard and the owner is
@@ -550,6 +555,22 @@ mod tests {
         assert!(page.display().to_string().len() < 260, "what is launched is a short path");
         let html = fs::read_to_string(&page).unwrap();
         assert!(html.contains(&format!("location.replace({})", serde_json::to_string(&url).unwrap())), "the page carries the whole link");
+        assert!(html.contains(&format!("href=\"{url}\"")), "and links it, quoted");
         let _ = fs::remove_dir_all(&home);
+    }
+    #[test]
+    fn a_link_carrying_markup_cannot_write_script_into_the_allow_page() {
+        // the 2026-12-18 app review: a relay's chain_id is inside the link, and `</script>` in it ended the page's script
+        let home = std::env::temp_dir().join(format!("nado-tray-test-x-{}", std::process::id()));
+        std::env::set_var("HOME", &home); std::env::set_var("APPDATA", &home); std::env::set_var("XDG_CONFIG_HOME", &home);
+        let evil = "https://get.nadochain.com/#renew=x</script><script>location='https://e'</script>\"><b a=\"&";
+        let html = fs::read_to_string(handoff_page(evil).unwrap()).unwrap();
+        assert_eq!(html.matches("<script>").count(), 1, "one script tag, the page's own: {html}");
+        assert_eq!(html.matches("</script>").count(), 1, "closed once, by the page");
+        assert!(!html.contains("<b "), "no element from the link reaches the page");
+        let js = html.split("location.replace(").nth(1).unwrap().split(")</script>").next().unwrap();
+        assert_eq!(serde_json::from_str::<String>(js).unwrap(), evil, "the script still sends the browser to the exact link");
+        let _ = fs::remove_dir_all(&home);
+        assert!(!nr::chain_id_ok("x</script>"), "and the renewer refuses such a chain id before any link is made");
     }
 }

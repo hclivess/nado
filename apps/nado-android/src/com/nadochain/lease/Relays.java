@@ -42,6 +42,15 @@ public final class Relays {
     /** This look's relay and its second opinion (pick sets them; public so the host test can start a look on TLS). */
     public static String at, also;
 
+    /** AN HTTPS RELAY IS TRUSTED ONLY WHEN IT IS ONE OF THE SEEDS (2026-12-18 app review): /relays lists every node that
+     *  advertises a relay_url, so anyone can be learned, and a learned https:// stranger counted as TLS: with the seeds out
+     *  of reach it skipped the ceiling, set the anchor and handed out the fallback list. TLS proves who answered; only the
+     *  seed list says that party is ours. INVARIANT: every TLS decision here (best, pick, learn, get) asks trusted(), and
+     *  the desktop renewer's trusted() is the twin. */
+    public static boolean trusted(String u) { return u != null && u.startsWith("https://") && Arrays.asList(seeds).contains(u); }
+    /** A CHAIN ID IS A NAME (2026-12-18 app review; the desktop renewer's chain_id_ok is the twin): a status whose chain_id
+     *  is not lowercase letters, digits and hyphens is read like a relay that did not answer. */
+    public static boolean chainOk(String c) { return c != null && c.matches("[a-z0-9-]{1,40}"); }
     static boolean usable(String u) {
         return u != null && (u.startsWith("https://") || u.startsWith("http://")) && u.length() < 200 && !u.matches("(?s).*\\s.*");
     }
@@ -60,7 +69,7 @@ public final class Relays {
         if (file == null || (file.isFile() && System.currentTimeMillis() - file.lastModified() < FOUND_TTL_MS)) return;
         // learned over TLS only while an HTTPS seed exists: a plain answer could plant a stranger's node (2026-12-17 review)
         boolean tls = false; for (String s : seeds) tls |= s.startsWith("https://");
-        if (tls && !from.startsWith("https://")) return;
+        if (tls && !trusted(from)) return;
         JSONObject r = getAt(from, "/relays");
         JSONArray rs = r == null ? null : r.optJSONArray("relays");
         if (rs == null) return;
@@ -138,7 +147,7 @@ public final class Relays {
     public static int best(List<String> urls, List<JSONObject> sts) {
         int b = 0;
         for (int i = 1; i < urls.size(); i++) {
-            boolean ti = urls.get(i).startsWith("https://"), tb = urls.get(b).startsWith("https://");
+            boolean ti = trusted(urls.get(i)), tb = trusted(urls.get(b));
             if (ti != tb ? ti : sts.get(i).optLong("latest_block_height") > sts.get(b).optLong("latest_block_height")) b = i;
         }
         return b;
@@ -151,7 +160,7 @@ public final class Relays {
         for (List<String> group : Arrays.asList(Arrays.asList(seeds), found())) {
             for (String r : group) {
                 JSONObject st = getAt(r, "/status");
-                if (st == null || !st.has("latest_block_height")) continue;
+                if (st == null || !st.has("latest_block_height") || !chainOk(st.optString("chain_id", null))) continue;
                 if (!sts.isEmpty() && !sts.get(0).optString("chain_id").equals(st.optString("chain_id"))) continue;
                 urls.add(r); sts.add(st);
                 if (sts.size() == 2) break;
@@ -162,7 +171,7 @@ public final class Relays {
         int best = best(urls, sts);
         at = urls.get(best);
         also = sts.size() == 2 ? urls.get(1 - best) : null;
-        tls = at.startsWith("https://");
+        tls = trusted(at);
         alsoTip = also == null ? null : sts.get(1 - best).optLong("latest_block_height", Long.MIN_VALUE / 2);
         if (tls) anchor(sts.get(best).optLong("latest_block_height", -1));
         learn(at, sts.get(best));
@@ -211,10 +220,10 @@ public final class Relays {
      *  through the side door. INVARIANT: here and in the desktop renewer's get(), the fallback never leaves TLS once on it. */
     public static synchronized JSONObject get(String path) {
         if (at != null) { JSONObject v = getAt(at, path); if (v != null) return v; }
-        boolean tls = at != null && at.startsWith("https://");
+        boolean tls = trusted(at);
         List<String> all = new ArrayList<>(Arrays.asList(seeds)); all.addAll(found());
         for (String r : all) {
-            if (r.equals(at) || tls && !r.startsWith("https://")) continue;
+            if (r.equals(at) || tls && !trusted(r)) continue;
             JSONObject v = getAt(r, path);
             if (v != null) { at = r; return v; }
         }

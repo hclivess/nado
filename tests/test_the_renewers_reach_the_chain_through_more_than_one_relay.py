@@ -61,8 +61,10 @@ post_rs = rs[rs.index("fn post(path"):rs.index("\n}\n", rs.index("fn post(path")
 check("d.at.iter().chain(d.also.iter())" in post_rs and "{at, also}" in java, "a renewal is posted to both relays")
 
 # ---- 3. one door into the network per app ----
-check(len(re.findall(r"agent\(\)\.(get|post)\(", rs)) == 2 and "RELAY}" not in rs,
-      "the desktop renewer's only HTTP calls are get_at / post_at")
+# the third is account()'s read of a new address's 404, from the look's own relay only (DOORS.at), never a stranger
+check(len(re.findall(r"agent\(\)\.(get|post)\(", rs)) == 3 and "RELAY}" not in rs
+      and 'agent().get(&format!("{at}/get_account?address={addr}"))' in rs,
+      "the desktop renewer's only HTTP calls are get_at / post_at, and account()'s 404 read on the look's own relay")
 android_http = [f for f in os.listdir(os.path.join(ROOT, AND, "src", "com", "nadochain", "lease"))
                 if "openConnection" in read(AND, "src", "com", "nadochain", "lease", f)]
 check(android_http == ["Relays.java"], f"the Android app opens connections only in Relays.java ({android_http})")
@@ -73,6 +75,17 @@ check('android:networkSecurityConfig="@xml/network_security_config"' in manifest
 check('base-config cleartextTrafficPermitted="true"' in nsc
       and re.search(r'domain-config cleartextTrafficPermitted="false">\s*<domain includeSubdomains="true">nadochain.com<', nsc),
       "plain HTTP reaches the fleet's nodes; nadochain.com itself is HTTPS-only")
+
+# ---- 4b. TLS is trusted only from a seed, and a chain id is a name (2026-12-18) ----
+# /relays lists any node, so a learned https:// relay proves only who answered; every TLS decision asks trusted()
+check("fn trusted(u: &str) -> bool { u.starts_with(\"https://\") && seeds().iter().any(|s| s == u) }" in rs
+      and 'startsWith("https://") && Arrays.asList(seeds).contains(u)' in java, "both apps trust TLS only from a seed")
+check(rs.count('starts_with("https://")') == 3 and java.count('startsWith("https://")') == 3,
+      "no TLS decision reads the scheme alone (in each app the three are trusted(), usable() and 'is any seed HTTPS')")
+check("!st[\"chain_id\"].as_str().is_some_and(chain_id_ok)" in rs and 'chainOk(st.optString("chain_id", null))' in java,
+      "both apps skip a relay whose chain id is not a name")
+check("a_learned_https_relay_is_held_like_a_plain_one" in rs and '"only an HTTPS seed is trusted"' in read(AND, "test", "LeaseTest.java"),
+      "the behaviour tests for both exist")
 
 # ---- 5. the behaviour (Rust; Java runs in build.sh) ----
 check("the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach" in rs, "the Rust behaviour test exists")

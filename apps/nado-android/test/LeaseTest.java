@@ -166,6 +166,18 @@ public class LeaseTest {
              "a plain seed claiming a far higher tip never takes the look from HTTPS");
           ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "http://5.6.7.8:9173"), two) == 1,
              "between plain seeds, the further along"); }
+        // A LEARNED HTTPS RELAY IS HELD LIKE A PLAIN ONE (2026-12-18 app review): /relays lists any node, so TLS to a
+        // stranger proves nothing about it; only the HTTPS seed skips the ceiling, sets the anchor and feeds the list
+        { com.nadochain.lease.Relays.seeds = com.nadochain.lease.Relays.SEEDS;
+          java.util.List<JSONObject> two = java.util.Arrays.asList(new JSONObject("{\"latest_block_height\":100}"), new JSONObject("{\"latest_block_height\":9999999}"));
+          ok(com.nadochain.lease.Relays.trusted("https://get.nadochain.com") && !com.nadochain.lease.Relays.trusted("https://stranger.example")
+             && !com.nadochain.lease.Relays.trusted("http://185.184.192.210:9173"), "only an HTTPS seed is trusted");
+          ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("https://get.nadochain.com", "https://stranger.example"), two) == 0,
+             "a learned HTTPS relay claiming a far higher tip never takes the look from the HTTPS seed");
+          ok(com.nadochain.lease.Relays.best(java.util.Arrays.asList("http://1.2.3.4:9173", "https://stranger.example"),
+             java.util.Arrays.asList(two.get(1), two.get(0))) == 0, "and earns no rank over a plain relay for its TLS");
+          ok(com.nadochain.lease.Relays.chainOk("betanet-10") && !com.nadochain.lease.Relays.chainOk("x</script>")
+             && !com.nadochain.lease.Relays.chainOk("") && !com.nadochain.lease.Relays.chainOk(null), "a chain id is a name, not text"); }
         { com.nadochain.lease.Relays.tls = true; com.nadochain.lease.Relays.alsoTip = null;
           ok(com.nadochain.lease.Relays.tipAgreed(1000), "a tip read over HTTPS stands alone");
           com.nadochain.lease.Relays.tls = false;

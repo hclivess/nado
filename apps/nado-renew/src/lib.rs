@@ -226,6 +226,18 @@ fn found_path() -> PathBuf {
     #[allow(unreachable_code)]
     dir().join("relays")
 }
+/// AN HTTPS RELAY IS TRUSTED ONLY WHEN IT IS ONE OF THE SEEDS (2026-12-18 app review): /relays lists every node that
+/// advertises a relay_url, so anyone can be learned, and a learned `https://` stranger counted as TLS. With the seeds out
+/// of reach it then skipped the ceiling, set the anchor and handed out the fallback list. TLS proves who answered; only the
+/// seed list says that party is ours. INVARIANT: every TLS decision here (best_of, pick, learn, get) asks trusted(), and
+/// the phone's Relays.trusted is the twin.
+/// A CHAIN ID IS A NAME, NOT TEXT (2026-12-18 app review): the relay's chain_id reaches the Allow link, and the tray writes
+/// that link into a local page it opens in the browser, so a relay answering `x</script><script>...` ran its script in
+/// the page the owner expects to be their wallet. A status whose chain_id is not lowercase letters, digits and hyphens
+/// is read like a relay that did not answer. INVARIANT: pick() and the --offer read both ask this; the phone's
+/// Relays.chainOk is the twin, and the tray's handoff_page escapes the link besides.
+pub fn chain_id_ok(c: &str) -> bool { (1..=40).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') }
+fn trusted(u: &str) -> bool { u.starts_with("https://") && seeds().iter().any(|s| s == u) }
 fn usable(u: &str) -> bool {
     (u.starts_with("https://") || u.starts_with("http://")) && u.len() < 200 && !u.chars().any(|c| c.is_whitespace())
 }
@@ -241,7 +253,7 @@ fn learn(at: &str, st: &Value) {
     if fresh == Some(true) { return; }
     // the list of fallback nodes is learned over TLS only, while an HTTPS seed exists: a plain answer could plant a
     // stranger's node in it (2026-12-17 review). With home out of reach the list learned earlier is kept as it is.
-    if !at.starts_with("https://") && seeds().iter().any(|s| s.starts_with("https://")) { return; }
+    if !trusted(at) && seeds().iter().any(|s| s.starts_with("https://")) { return; }
     let Some(r) = get_at(at, "/relays") else { return };
     let seeds = seeds();
     let mut out: Vec<String> = vec![];
@@ -287,7 +299,7 @@ fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
 /// of sending it until the lease ran out. The plain seeds still receive the renewal and still carry the look when HTTPS
 /// is out of reach. INVARIANT: TLS is the FIRST key here (and in Relays.best); never compare a height ahead of it.
 fn best_of(seen: &[(String, Value)]) -> Option<usize> {
-    (0..seen.len()).max_by_key(|&i| (seen[i].0.starts_with("https://"), seen[i].1["latest_block_height"].as_i64(), std::cmp::Reverse(i)))
+    (0..seen.len()).max_by_key(|&i| (trusted(&seen[i].0), seen[i].1["latest_block_height"].as_i64(), std::cmp::Reverse(i)))
 }
 /// The status one look reads by: the first two seeds that answer on one chain, and of them the HTTPS one, else the
 /// further along (best_of). The remembered nodes are asked only when no seed answers.
@@ -296,7 +308,7 @@ pub fn pick() -> Option<Value> {
     for group in [seeds(), found()] {
         for r in group {
             let Some(st) = get_at(&r, "/status") else { continue };
-            if st["latest_block_height"].as_i64().is_none() { continue; }
+            if st["latest_block_height"].as_i64().is_none() || !st["chain_id"].as_str().is_some_and(chain_id_ok) { continue; }
             if seen.first().is_some_and(|(_, f)| f["chain_id"] != st["chain_id"]) { continue; }
             seen.push((r, st));
             if seen.len() == 2 { break; }
@@ -307,10 +319,10 @@ pub fn pick() -> Option<Value> {
     let other = seen.iter().enumerate().find(|(i, _)| *i != best).map(|(_, (r, st))| (r.clone(), st["latest_block_height"].as_i64()));
     let (also, also_tip) = other.map_or((None, None), |(r, h)| (Some(r), h));
     let (at, st) = seen.swap_remove(best);
-    if at.starts_with("https://") {
+    if trusted(&at) {
         if let Some(h) = st["latest_block_height"].as_i64() { *ANCHOR.lock().unwrap() = Some((h, std::time::Instant::now())); }
     }
-    *DOORS.lock().unwrap() = Doors { tls: at.starts_with("https://"), at: Some(at.clone()), also, also_tip };
+    *DOORS.lock().unwrap() = Doors { tls: trusted(&at), at: Some(at.clone()), also, also_tip };
     learn(&at, &st);
     Some(st)
 }
@@ -339,9 +351,9 @@ fn ceiling() -> Option<i64> {
 pub fn get(path: &str) -> Option<Value> {
     let at = DOORS.lock().unwrap().at.clone();
     if let Some(v) = at.as_deref().and_then(|a| get_at(a, path)) { return Some(v); }
-    let tls = at.as_deref().is_some_and(|a| a.starts_with("https://"));
+    let tls = at.as_deref().is_some_and(trusted);
     for r in seeds().into_iter().chain(found()) {
-        if at.as_ref() == Some(&r) || tls && !r.starts_with("https://") { continue; }
+        if at.as_ref() == Some(&r) || tls && !trusted(&r) { continue; }
         if let Some(v) = get_at(&r, path) { DOORS.lock().unwrap().at = Some(r); return Some(v); }
     }
     None
@@ -643,7 +655,7 @@ pub fn cli(args: &[String]) -> i32 {
     let mut r = Renewer::new(keys);
     match flag.as_deref() {
         Some("--offer") => {
-            let cid = get("/status").and_then(|s| s["chain_id"].as_str().map(String::from));
+            let cid = get("/status").and_then(|s| s["chain_id"].as_str().filter(|c| chain_id_ok(c)).map(String::from));
             match cid.map(|c| offer_url(&addr, &c, &r.keys)) {
                 // the link on stdout (it is piped), the code the wallet's Allow card must show on stderr
                 Some(Ok(u)) => { println!("{u}"); eprintln!("pairing code (the wallet's Allow card shows the same): {}", pair_code(&r.keys.public_key)); }
@@ -686,6 +698,10 @@ mod tests {
     /// A stand-in relay on loopback: answers like a node at `height` on chain "t", records every request, and drops
     /// every connection while `down` is set.
     fn relay(height: i64, lists: Vec<Value>) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+        relay_with(height, lists, "t")
+    }
+    fn relay_with(height: i64, lists: Vec<Value>, cid: &str) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+        let cid = cid.to_string();
         use std::io::{Read, Write};
         use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -712,7 +728,7 @@ mod tests {
             let (m, p) = (w.next().unwrap_or("").to_string(), w.next().unwrap_or("").to_string());
             h2.lock().unwrap().push(format!("{m} {p}"));
             let (code, body) = match p.as_str() {
-                "/status" => ("200 OK", json!({"latest_block_height": height, "chain_id": "t"})),
+                "/status" => ("200 OK", json!({"latest_block_height": height, "chain_id": cid})),
                 "/relays" => ("200 OK", json!({"relays": lists})),
                 "/submit_transaction" => ("200 OK", json!({"result": true})),
                 "/get_account?address=new" => ("404 Not Found", json!({"address": "Not found"})),   // as the node answers
@@ -866,12 +882,57 @@ mod tests {
     }
     #[test]
     fn a_plain_http_answer_never_outranks_the_https_relay() {
+        let _net = net();
+        *TEST_SEEDS.lock().unwrap() = vec!["https://get.nadochain.com".into(), "http://1.2.3.4:9173".into(), "http://5.6.7.8:9173".into()];
         let s = |u: &str, h: i64| (u.to_string(), json!({"latest_block_height": h}));
         assert_eq!(best_of(&[s("https://get.nadochain.com", 100), s("http://1.2.3.4:9173", 9_999_999)]), Some(0),
             "a plain seed claiming a far higher tip does not take the look from HTTPS");
         assert_eq!(best_of(&[s("http://1.2.3.4:9173", 9_999_999), s("https://get.nadochain.com", 100)]), Some(1), "in either order");
         assert_eq!(best_of(&[s("http://1.2.3.4:9173", 100), s("http://5.6.7.8:9173", 105)]), Some(1), "between plain seeds, the further along");
         assert_eq!(best_of(&[s("http://1.2.3.4:9173", 105), s("http://5.6.7.8:9173", 105)]), Some(0), "on a tie, the earlier");
+    }
+    #[test]
+    fn a_relay_whose_chain_id_is_not_a_name_is_not_read() {
+        let _net = net();
+        assert!(chain_id_ok("betanet-10") && chain_id_ok("t"), "real chain ids pass");
+        for bad in ["", "x</script><script>location='https://e'</script>", "Betanet-10", "a\"b", "a b", &"a".repeat(41)] {
+            assert!(!chain_id_ok(bad), "{bad:?} is refused");
+        }
+        let (a, _, _) = relay(100, vec![]);
+        let _ = fs::remove_file(found_path());
+        *TEST_SEEDS.lock().unwrap() = vec![a.clone()];
+        assert!(pick().is_some(), "a relay on a named chain is read");
+        let (evil, _, _) = relay_with(100, vec![], "x</script><script>alert(1)</script>");
+        *TEST_SEEDS.lock().unwrap() = vec![evil];
+        assert!(pick().is_none(), "a status whose chain_id is markup is read like no answer at all");
+        *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: None };
+    }
+    #[test]
+    fn a_learned_https_relay_is_held_like_a_plain_one() {
+        // the 2026-12-18 app review: /relays lists any node that advertises a relay_url, and a learned https:// stranger
+        // counted as TLS, so with the seeds out of reach it skipped the ceiling, set the anchor and fed the relay list
+        let _net = net();
+        *TEST_SEEDS.lock().unwrap() = vec!["https://get.nadochain.com".into(), "http://1.2.3.4:9173".into()];
+        assert!(trusted("https://get.nadochain.com"), "the HTTPS seed is trusted");
+        assert!(!trusted("https://stranger.example"), "an HTTPS relay that is not a seed is not");
+        assert!(!trusted("http://1.2.3.4:9173"), "nor is a plain seed");
+        let s = |u: &str, h: i64| (u.to_string(), json!({"latest_block_height": h}));
+        assert_eq!(best_of(&[s("http://1.2.3.4:9173", 100), s("https://stranger.example", 105)]), Some(1),
+            "a stranger's HTTPS earns no rank over a plain seed: only the height decides between untrusted relays");
+        assert_eq!(best_of(&[s("https://stranger.example", 9_999_999), s("https://get.nadochain.com", 100)]), Some(1),
+            "and never outranks the HTTPS seed");
+
+        // a whole look over a learned relay: seeds out of reach, the stranger is the only one answering, far ahead
+        let (c, _, _) = relay(5_000_000, vec![]);
+        let stranger = c.replacen("http://", "https://", 1);
+        let (shut, _, _) = relay(1, vec![]);
+        *TEST_SEEDS.lock().unwrap() = vec![shut.replacen("http://", "https://", 1)];
+        *ANCHOR.lock().unwrap() = None;
+        *DOORS.lock().unwrap() = Doors { tls: trusted(&stranger), at: Some(stranger.clone()), also: None, also_tip: None };
+        assert!(!DOORS.lock().unwrap().tls, "a look on a learned HTTPS relay is not a TLS look");
+        assert!(!tip_agreed(5_000_000), "so its far-ahead tip is not signed against");
+        *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: None };
+        let _ = fs::remove_file(found_path());
     }
     #[test]
     fn time_left_is_the_wallets() {

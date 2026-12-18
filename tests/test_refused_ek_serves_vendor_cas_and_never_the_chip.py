@@ -3,8 +3,9 @@
 
 A refused chain is how a missing vendor root is found, and until 2026-12-17 only the node that refused it could see it.
 Pins:
-  1. the verdict, the leaf's issuer and its AIA/CRL URLs, and every vendor CA certificate (position >= 1, cA=TRUE) are
-     served — never the chip's second endorsement certificate, nor any certificate that is not a CA;
+  1. the verdict, the leaf's issuer and its AIA/CRL URLs, and every vendor CA certificate (position >= 1, cA=TRUE) that
+     TWO refusals carry are served — never one seen once, never an on-die CA (Intel CSME/ODCA: made inside the part,
+     so it may name one machine), never the chip's second endorsement certificate, nor any certificate not a CA;
   2. the leaf's bytes, its sha256 (the directory name) and its subject appear NOWHERE in the reply — an endorsement
      certificate names one machine for life;
   3. an oversized "CA" is not served, the listing is bounded, an empty or missing directory is an empty list;
@@ -76,21 +77,39 @@ check("a missing directory is an empty list", R.summary(base) == [])
 keep([LEAF, CA, LEAF2, NOBC], "x5c[1] signature does not verify against its issuer", 200)
 keep([b"\x30\x03junk", b"\x00" * (R.MAX_CA_BYTES + 1)], "leaf does not parse", 100)
 rows = R.summary(base)
+check("a CA certificate only one refusal carries is not served (it may belong to one machine)", rows[1]["ca"] == [])
+# a second chip of the same vendor CA: now two refusals carry it, so it is a shared vendor CA and is served
+leaf3_key = ec.generate_private_key(ec.SECP256R1())
+LEAF3 = cert(name("chip-serial-0077"), name("Example Vendor TPM CA 07"), leaf3_key, ca_key)
+keep([LEAF3, CA], "x5c[1] signature does not verify against its issuer", 300)
+# AN ON-DIE CA IS NEVER SERVED, even when two refusals carry it (a part's RSA and ECC keys share their on-die CA)
+odca_key = ec.generate_private_key(ec.SECP256R1())
+ODCA = cert(name("CSME ADL PTT  01SVN"), name("ODCA 2 CSME P_ADP_S PCH SVN 01"), odca_key, odca_key,
+            extra=(x509.BasicConstraints(ca=True, path_length=0),))
+for n_, at in (("chip-ptt-0001", 400), ("chip-ptt-0002", 500)):
+    k_ = ec.generate_private_key(ec.SECP256R1())
+    keep([cert(name(n_), name("CSME ADL PTT  01SVN"), k_, odca_key), ODCA], "x5c[0] signature does not verify against its issuer", at)
+rows = R.summary(base)
 blob = json.dumps(rows)
+check("an on-die CA (CSME/ODCA) is never served, even when two refusals carry it", ODCA.hex() not in blob
+      and all(x["ca"] == [] for x in rows[3:]))
+check("...while its issuer, a fact about the CA, still is", "CSME ADL PTT" in (rows[3]["leaf"]["issuer"] or ""))
 
 # 1. what is served
-check("both refusals are listed, oldest first", [r["at"] for r in rows] == [100, 200], [r["at"] for r in rows])
+check("every refusal is listed, oldest first", [r["at"] for r in rows] == [100, 200, 300, 400, 500], [r["at"] for r in rows])
 r = rows[1]
 check("the verdict is served", r["reason"].startswith("x5c[1]") and r["chain_len"] == 4)
 check("the leaf's issuer and AIA URL are served", "Example Vendor TPM CA 07" in (r["leaf"]["issuer"] or "")
       and r["leaf"]["urls"] == [AIA], r["leaf"])
-check("the vendor CA certificate is served byte for byte", r["ca"] == [CA.hex()])
+check("the vendor CA certificate two refusals carry is served byte for byte, in each", r["ca"] == [CA.hex()]
+      and rows[2]["ca"] == [CA.hex()])
 
 # 2. what is never served
 LEAF_SHA = hashlib.sha256(LEAF).hexdigest()
 check("the leaf's bytes appear nowhere in the reply", LEAF.hex() not in blob)
 check("the leaf's sha256 (the directory name) appears nowhere", LEAF_SHA not in blob)
-check("the leaf's subject appears nowhere", "chip-serial-0042" not in blob)
+check("the leaf's subject appears nowhere", "chip-serial-0042" not in blob and "chip-serial-0077" not in blob
+      and "chip-ptt-000" not in blob)
 check("a second endorsement certificate (cA=FALSE) is never served", LEAF2.hex() not in blob
       and "chip-serial-0042-ecc" not in blob)
 check("a certificate with no basicConstraints is never served", NOBC.hex() not in blob)

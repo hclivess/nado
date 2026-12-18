@@ -8,7 +8,7 @@ roots of 2026-12-17 were read off the relay's). A gap one node saw is invisible 
 PRIVACY, the invariant: the LEAF never leaves the node, nor anything derived from it that names the chip. An
 endorsement certificate (and its hash, which the directory is named after) identifies one machine for life. Served:
 the verdict, the leaf's ISSUER and its AIA/CRL URLs (as `urls`) (vendor CA facts, the same for every chip of that CA), and the
-vendor CA certificates the chain carried at positions >= 1 — the published certificates a missing root is found from.
+vendor CA certificates the chain carried at positions >= 1 that at least two refusals carry, never an on-die one.
 Entries are numbered, never named by the leaf hash.
 """
 import json
@@ -117,6 +117,35 @@ def _is_vendor_ca(der):
         return False
 
 
+def _subject(der):
+    """The subject Name, read like _issuer (the field two after the issuer: validity, then subject)."""
+    _, cs, ce = _tlv(der, 0)
+    _, ts, te = _tlv(der, cs)
+    kids = list(_children(der, ts, te))
+    if kids and kids[0][0] == 0xA0:
+        kids = kids[1:]
+    _, ns, ne = kids[4][:3]
+    parts = []
+    for _, ss, se in _children(der, ns, ne):
+        for _, as_, ae in _children(der, ss, se):
+            (_, os_, oe), (_, vs, ve) = list(_children(der, as_, ae))[:2]
+            key = _ATTR.get(bytes(der[os_:oe]))
+            if key:
+                parts.append(f"{key}={bytes(der[vs:ve]).decode('utf-8', 'replace').strip()}")
+    return ",".join(parts)
+
+
+def _on_die(der):
+    """True for a certificate of a firmware TPM's ON-DIE chain (Intel PTT: "CSME ... PTT", "ODCA ..."), by subject or
+    issuer. An on-die CA is made inside the part, so it may name one machine as surely as the leaf does. A certificate
+    whose names cannot be read counts as on-die (fail closed)."""
+    try:
+        names = (_subject(bytes(der)) + "," + (_issuer(bytes(der)) or "")).upper()
+    except Exception:
+        return True
+    return any(w in names for w in ("CSME", "ODCA", "ON DIE", "ON-DIE", "ONDIE"))
+
+
 def _leaf_facts(der):
     """The leaf's issuer and the vendor URLs printed in it: facts about the CA, the same for every chip it issued."""
     out = {"issuer": None, "urls": []}
@@ -157,9 +186,19 @@ def summary(base):
             elif os.path.getsize(p) <= MAX_CA_BYTES:
                 with open(p, "rb") as f:
                     c = f.read()
-                if _is_vendor_ca(c):                     # INVARIANT: never a second endorsement certificate (above)
-                    row["ca"].append(c.hex())
+                if _is_vendor_ca(c) and not _on_die(c):  # INVARIANT: never a second endorsement certificate (above),
+                    row["ca"].append(c.hex())            # never an on-die CA (_on_die)
             i += 1
         rows.append(row)
+    # A CA IS SERVED ONLY WHEN TWO REFUSALS CARRY IT (2026-12-18): a vendor CA is shared by every chip it issued, so a
+    # real one recurs; a certificate seen once may belong to one machine whatever its basicConstraints says, and the
+    # vendor's published copy is found from the issuer and urls served beside it.
+    # INVARIANT: tests/test_refused_ek_serves_vendor_cas_and_never_the_chip.py (pins 1, 2)
+    seen = {}
+    for r in rows:
+        for c in set(r["ca"]):
+            seen[c] = seen.get(c, 0) + 1
+    for r in rows:
+        r["ca"] = [c for c in r["ca"] if seen[c] >= 2]
     rows.sort(key=lambda r: (r["at"] or 0))
     return rows
