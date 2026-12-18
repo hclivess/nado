@@ -1251,8 +1251,30 @@ impl VmStatement {
                 w(&mut push, &e.b);
             }
         }
-        ch.mix_u32s(&words);
+        // THE STATEMENT ENTERS AS ITS DIGEST (#247 fold memory). Mixing the words themselves made every fold re-hash
+        // the whole statement in-circuit: 362,314 words, 22,645 of a 390-call span's 42,603 BLAKE2s rows, which pushed
+        // the fold to 2^16 rows and 12.3 GB. Both sides hold the statement (L1 recomputes vm_entry_ops natively), so a
+        // tagged BLAKE2s-256 of the same words binds it as tightly: `words` is self-delimiting (every list is preceded
+        // by its length) and the word count is hashed too, so two statements share a digest only through a collision.
+        // INVARIANT: prover and verifier both reach this one function (vm_head, vm_entry_ops); a second encoding of the
+        // statement anywhere is a second transcript. Format change of the dormant settle proof (STWO_SETTLE_HEIGHT and
+        // STWO_FOLD_HEIGHT unset): a proof made before it does not verify after it, and none is on chain.
+        ch.mix_u32s(&vm_statement_digest(&words));
     }
+}
+
+/// The domain tag of vm_statement_digest: no other hash in the crate starts with these bytes.
+pub const VM_STATEMENT_TAG: &[u8] = b"nado-vm-statement-v1";
+
+/// BLAKE2s-256(len(tag) || tag || len(words) || words as LE u32), as eight LE words: what VmStatement::mix_into mixes.
+pub fn vm_statement_digest(words: &[u32]) -> Vec<u32> {
+    use blake2::{Blake2s256, Digest};
+    let mut h = Blake2s256::new();
+    h.update((VM_STATEMENT_TAG.len() as u64).to_le_bytes());
+    h.update(VM_STATEMENT_TAG);
+    h.update((words.len() as u64).to_le_bytes());
+    words.iter().for_each(|w| h.update(w.to_le_bytes()));
+    h.finalize().chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
 }
 
 #[derive(Clone)]
@@ -1952,4 +1974,36 @@ pub fn probe_free_cells(st: &VmStatement, per_op: usize) -> Result<ProbeReport, 
         }
     }
     Ok(rep)
+}
+
+#[cfg(test)]
+mod statement_digest_tests {
+    use super::{vm_statement_digest, VM_STATEMENT_TAG};
+
+    /// THE STATEMENT ENTERS THE TRANSCRIPT AS ITS DIGEST (#247): eight words whatever the statement's size, so the fold
+    /// re-hashes 8 words in-circuit instead of the ~362k words of a 390-call span (the 2^16 -> 2^15 rows, 12.3 -> 6.9 GB).
+    #[test]
+    fn a_statement_of_any_size_mixes_eight_words() {
+        assert_eq!(vm_statement_digest(&[]).len(), 8);
+        assert_eq!(vm_statement_digest(&vec![7u32; 362_314]).len(), 8);
+    }
+
+    /// The digest binds every word, the word count and the domain tag: a digest that missed any of them would let two
+    /// statements share one transcript.
+    #[test]
+    fn the_digest_binds_every_word_and_the_length() {
+        let base: Vec<u32> = (0..1000u32).map(|i| i.wrapping_mul(2654435761)).collect();
+        let d = vm_statement_digest(&base);
+        for i in [0usize, 1, 499, 999] {
+            let mut m = base.clone();
+            m[i] ^= 1;
+            assert_ne!(vm_statement_digest(&m), d, "word {i} is bound");
+        }
+        let mut longer = base.clone();
+        longer.push(0);
+        assert_ne!(vm_statement_digest(&longer), d, "a trailing zero word is bound");
+        assert_ne!(vm_statement_digest(&base[..999]), d, "a dropped word is bound");
+        assert_eq!(vm_statement_digest(&base), d, "deterministic");
+        assert_eq!(VM_STATEMENT_TAG, b"nado-vm-statement-v1");
+    }
 }
