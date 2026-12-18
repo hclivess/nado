@@ -234,6 +234,18 @@ enum Chip { Idle, Busy, Retry(Instant), Done, Failed }
 /// quit at "still 0/5": "a better auto retry"). Waits before each new try; the owner hears only when all of them are spent.
 /// A run that never read the chip (no TPM, no maker's certificate) fails at once: no wait makes a chip appear.
 const CHIP_RETRY: [u64; 3] = [120, 600, 1800];
+/// How long the "is {a} your own wallet? tap again" line waits for its second tap (chip_sure_tap).
+const CHIP_SURE_SECS: u64 = 120;
+
+/// Does this tap on the chip line START a run (true) or ask first (false)? THE OWNER SAYS IT IS THEIR WALLET (audit
+/// 2026-12-18): the address can arrive from the clipboard with no question asked, and anything can write a clipboard, so a
+/// single tap on "Prove this PC's chip for <50 hex>" bound this PC's chip to whatever was there. The first tap now turns the
+/// line into a question naming the address; only a second tap for the SAME address within CHIP_SURE_SECS starts. A run
+/// already confirmed for this address (its retry, a re-tap after a failure) is one tap. INVARIANT: start_chip from a menu
+/// tap only where this returns true.
+fn chip_sure_tap(a: &str, ok_for: Option<&str>, armed: Option<(&str, Instant)>, now: Instant) -> bool {
+    ok_for == Some(a) || matches!(armed, Some((x, t)) if x == a && now.saturating_duration_since(t) < Duration::from_secs(CHIP_SURE_SECS))
+}
 
 /// The menu line for where a chip run is (nado_tpm_attest::enrol::Step), in the owner's language.
 fn chip_line(s: &Step, w: &Words) -> String {
@@ -373,6 +385,8 @@ fn main() {
     }
     let mut cur_addr = addr.clone();
     let mut chain_id: Option<String> = None;
+    let mut chip_armed: Option<(String, Instant)> = None;   // the address a first tap asked about, and when (chip_sure_tap)
+    let mut chip_ok_for: Option<String> = None;             // the address the owner confirmed with a second tap
     // WHERE IT IS, SAID ONCE (a tester, 2026-12-18: started NADO Tray and saw nothing): it opens no window, so the first
     // start says where its icon is. INVARIANT: the wallet's download badges say the same (interface.js tray.where).
     if !nr::dir().join("told-where").exists() {
@@ -426,8 +440,17 @@ fn main() {
             // can come from the clipboard, and anything can write a clipboard (a web page on a click, an address copied to pay
             // someone): a run that started by itself certified this PC's chip for whatever was there, and the ek guard then
             // kept the owner from moving it back. Before a binding there is no allowed renew key to prove the address is
-            // theirs, so the tap is the proof. INVARIANT: no start_chip without a tap, except the Retry of a tapped run.
-            if let Some(a) = &cur_addr { chip_item.set_text(w.t("chipBtn", &[("a", a.clone())])); }
+            // theirs, so the owner's word is the proof: a first tap asks "is {a} your own wallet?" and the second starts
+            // (chip_sure_tap). INVARIANT: no start_chip without that second tap, except the Retry of a confirmed run.
+            if let Some(a) = &cur_addr {
+                // the question line stays while it waits for its second tap (chip_sure_tap), then reads as the button again
+                if chip_armed.as_ref().map_or(false, |(x, t)| x == a && t.elapsed() < Duration::from_secs(CHIP_SURE_SECS)) {
+                    chip_item.set_text(w.t("chipSure", &[("a", a.clone())]));
+                } else {
+                    chip_armed = None;
+                    chip_item.set_text(w.t("chipBtn", &[("a", a.clone())]));
+                }
+            }
             if let Chip::Retry(at) = chip {
                 if Instant::now() >= at { if let Some(a) = &cur_addr { chip = Chip::Busy; start_chip(a.clone()); } }
             }
@@ -508,7 +531,17 @@ fn main() {
         }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == chip_item.id() {
-                if let Some(a) = &cur_addr { nr::save_addr(a); chip = Chip::Busy; chip_retries = 0; status.set_text(&w.t("chipBusy", &[])); start_chip(a.clone()); }
+                if let Some(a) = cur_addr.clone() {
+                    // INVARIANT (chip_sure_tap): a first tap only asks; a run starts on the owner's second tap
+                    let now_i = Instant::now();
+                    if chip_sure_tap(&a, chip_ok_for.as_deref(), chip_armed.as_ref().map(|(x, t)| (x.as_str(), *t)), now_i) {
+                        chip_ok_for = Some(a.clone()); chip_armed = None;
+                        nr::save_addr(&a); chip = Chip::Busy; chip_retries = 0; status.set_text(&w.t("chipBusy", &[])); start_chip(a);
+                    } else {
+                        chip_item.set_text(w.t("chipSure", &[("a", a.clone())]));
+                        chip_armed = Some((a, now_i));
+                    }
+                }
             } else if ev.id == confirm.id() {
                 // the one time the wallet must sign: the proof waits there, confirmed with no prompt (a new binding is the
                 // account key's to make — a renew key may only renew the device already bound, transaction_ops.renew_scope)
@@ -534,6 +567,16 @@ mod tests {
     use super::*;
     fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
     fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, next, ..Default::default() }) }
+    #[test]
+    fn the_chip_starts_on_the_second_tap_for_the_same_address() {
+        let (a, b, t0) = ("ab".repeat(25), "cd".repeat(25), Instant::now());
+        assert!(!chip_sure_tap(&a, None, None, t0), "a first tap only asks");
+        assert!(chip_sure_tap(&a, None, Some((&a, t0)), t0 + Duration::from_secs(5)), "the second tap starts");
+        assert!(!chip_sure_tap(&b, None, Some((&a, t0)), t0 + Duration::from_secs(5)), "a tap for another address asks again");
+        assert!(!chip_sure_tap(&a, None, Some((&a, t0)), t0 + Duration::from_secs(CHIP_SURE_SECS + 1)), "a stale question asks again");
+        assert!(chip_sure_tap(&a, Some(&a), None, t0), "a run already confirmed for it is one tap");
+        assert!(!chip_sure_tap(&b, Some(&a), None, t0), "confirming one address confirms no other");
+    }
     #[test]
     fn every_language_has_every_word() {
         let all: Value = serde_json::from_str(I18N).unwrap();
