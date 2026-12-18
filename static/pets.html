@@ -326,7 +326,6 @@
     <circle cx="19" cy="20" r="2.2" fill="#c8a96a"/><circle cx="29" cy="30" r="2.8" fill="#c8a96a"/><circle cx="25" cy="13" r="1.8" fill="#c8a96a"/></svg></span>
     <h1>NADO <span class="a">Pets</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="pets.allApps">All apps</a></header>
   <p class="sub" data-i18n-html="pets.sub">Digital pets that <b>live on the chain</b> — true NFTs you own, name, feed, train, battle and trade. Adopt an egg for <b>1 NADO</b>; a <b>future block hash</b> nobody can predict decides which of <b>1000+ hand-drawn animals</b> hatches — dogs, cats, turtles, fish, bugs, octopuses, dragons… across <b>six rarity tiers</b> from Common to Omega (Dragon, Phoenix, Kraken, Unicorn…), with 10 stats locked at hatch. Pets eat real NADO to stay alive — <b>stop feeding and they die</b> (a full belly lasts 30 days). Train them (rarer = easier), then challenge other pets to <b>turn-based duels</b> for stakes where <b>every stat fights</b> — the winner takes the pot and <b>claims the losing pet</b>, though the loser has a small <b>10% chance to die</b>; both fighters are <b>exhausted for 6 hours</b> after. Sell and buy pets on the built-in <b>marketplace</b>. Everything — genes, species, coats, meals, training rolls, fights, sales — is decided and recorded on-chain.</p>
-  <p class="sub" data-i18n-html="pets.subWork" style="margin-top:-8px"><b>New — Homestead:</b> every species is born to a <b>trade</b>. Raise a building of that trade, staff it with a matching pet, and it works while you are away: <b>farmed fodder feeds your barn for free</b>, materials build the base, and working pets dig up <b>gear</b> whose random stat rolls scale with the finder's rarity — equipping it makes that pet measurably stronger in the arena.</p>
 
   <div id="status"></div>
 
@@ -334,22 +333,22 @@
   <div class="card" id="walletcard">
     <h2 data-i18n="pets.wallet">Wallet</h2>
     <div class="kv"><span class="k" data-i18n="pets.signedInAs">Signed in as</span><span class="addr" id="who">not signed in</span></div>
-    <div class="kv"><span class="k" data-i18n="pets.tokensPlayable">Tokens (playable)</span><span class="mono" id="bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="pets.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="pets.tokensK">Tokens</span><span class="mono" id="bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="pets.walletK">In your wallet</span><span class="mono" id="l1bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="pets.signIn">Sign in with NADO wallet</button></div>
     <p class="small dim mt" data-i18n="pets.keyNote">Your key never touches this page — signing happens in your wallet at get.nadochain.com, then you bounce back.</p>
   </div>
 
   <!-- BANKROLL -->
   <div class="card hidden" id="bankroll">
-    <h2 data-i18n="pets.tokensBuyCash">Tokens — buy in / cash out</h2>
+    <h2 data-i18n="pets.tokensH">Tokens</h2>
     <label data-i18n="pets.amountNado">Amount (NADO)</label>
     <div class="row">
       <input id="bankAmt" value="10" placeholder="e.g. 10" data-i18n-ph="pets.egAmt" inputmode="decimal" autocomplete="off">
       <button id="btnDeposit" data-i18n="pets.deposit">Deposit</button>
       <button class="ghost" id="btnWithdraw" data-i18n="pets.withdraw">Withdraw</button>
     </div>
-    <p class="small dim mt" data-i18n="pets.depositNote">Deposits buy tokens with NADO (1 : 1) — the playable balance your pets eat from; withdraw back to your wallet any time.</p>
+    <p class="small dim mt" data-i18n="pets.tokensNote">Your pets eat, train and fight with tokens. Cash out to your wallet any time.</p>
   </div>
 
   <!-- ACTIVE PET -->
@@ -519,7 +518,7 @@
   <!-- HOMESTEAD: bases, trades and resources -->
   <div class="card hidden" id="homestead">
     <h2 data-i18n="pets.homeHead">Homestead — put your pets to work</h2>
-    <p class="small dim" data-i18n-html="pets.homeNote">Every pet is born to a <b>trade</b> its species decides. Raise a building of that trade, staff it with a matching pet, and it produces while you're away — <b>fodder feeds your whole barn for free</b>, and the rest builds the base. Work also turns up <b>gear</b>. Nothing runs on a timer: a base banks what it earned and you collect when you like.</p>
+    <p class="small dim" data-fold data-i18n-html="pets.homeNote">Every pet is born to a <b>trade</b> its species decides. Raise a building of that trade, staff it with a matching pet, and it produces while you're away — <b>fodder feeds your whole barn for free</b>, and the rest builds the base. Work also turns up <b>gear</b>. Nothing runs on a timer: a base banks what it earned and you collect when you like.</p>
     <div id="resBar" class="resbar mt"></div>
     <div class="row mt">
       <button class="primary" id="btnCollectAll" style="flex:1 1 auto" data-i18n="pets.collectAll">Collect everything</button>
@@ -538,7 +537,7 @@
   <!-- INVENTORY: the bag, Diablo-style -->
   <div class="card hidden" id="inventory">
     <h2 data-i18n="pets.bagHead">Bag</h2>
-    <p class="small dim" data-i18n-html="pets.bagNote">Gear your pets dig up rolls <b>random points on real stats</b>, scaled by the rarity of the pet that found it — a Legendary miner finds better things than a Common one. Equipping is not decoration: those points go straight into the pet's stats and into the arena. Junk scraps for <b>essence</b>.</p>
+    <p class="small dim" data-fold data-i18n-html="pets.bagNote">Gear your pets dig up rolls <b>random points on real stats</b>, scaled by the rarity of the pet that found it — a Legendary miner finds better things than a Common one. Equipping is not decoration: those points go straight into the pet's stats and into the arena. Junk scraps for <b>essence</b>.</p>
     <div id="bagGrid" class="bag mt"></div>
     <div id="bagDetail" class="mt"></div>
   </div>
@@ -546,7 +545,7 @@
   <!-- ADOPT -->
   <div class="card hidden" id="adopt">
     <h2 data-i18n="pets.adoptHead">Adopt an egg — burn 1 NADO</h2>
-    <p class="small dim" data-i18n-html="pets.adoptNote">Eggs are bought by <b>burning NADO</b> — the 1 NADO fee is destroyed forever (sent to a dead key no wallet controls), not paid to anyone. Your egg's animal is decided by a block hash that <b>doesn't exist yet</b> when you sign — not by us, not by you: one of <b>1000+ animals</b> across six rarity tiers (Common → Omega). It hatches fed for <b>30 days</b>; after that it eats real NADO (burned too — about 0.1 NADO/day for an average appetite, belly holds up to 30 days) and <b>dies if you stop</b>. You can own as many as you can feed.</p>
+    <p class="small dim" data-fold data-i18n-html="pets.adoptNote">Eggs are bought by <b>burning NADO</b> — the 1 NADO fee is destroyed forever (sent to a dead key no wallet controls), not paid to anyone. Your egg's animal is decided by a block hash that <b>doesn't exist yet</b> when you sign — not by us, not by you: one of <b>1000+ animals</b> across six rarity tiers (Common → Omega). It hatches fed for <b>30 days</b>; after that it eats real NADO (burned too — about 0.1 NADO/day for an average appetite, belly holds up to 30 days) and <b>dies if you stop</b>. You can own as many as you can feed.</p>
     <div class="row mt" style="align-items:center;gap:8px">
       <label class="small dim" for="mintQty" style="flex:0 0 auto" data-i18n="pets.howMany">How many?</label>
       <input id="mintQty" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" style="flex:0 0 72px;text-align:center">

@@ -143,7 +143,8 @@ async function buyer() {
   const have = BigInt(((await exj("/exec/bridge?provisional=1")).balances || {})[W.address] || 0);
   if (have > 0n) log("  usable balance already on the exec layer:", String(have)); else {
   await until("wallet balance shown", async () => { const t = await evl(`(document.getElementById("l1bal")||{}).textContent||""`); return /[1-9]/.test(t) ? t : false; }, 60000);
-  await evl(`(() => { const s = document.getElementById("buyinSlider"); s.value = "60"; s.dispatchEvent(new Event("input", {bubbles:true})); return document.getElementById("buyinSliderP").textContent; })()`).then((t) => log("  slider:", t));
+  // the buy-in is an AMOUNT since 2026-12-18 (the % slider is gone): deposit the 1 NADO the buy needs
+  await evl(`(() => { const s = document.getElementById("buyAmt"); s.value = "1"; return s.value; })()`).then((t) => log("  buy-in amount:", t));
   await evl(`document.getElementById("btnDeposit").click(); true`);
   await until("deposit landed (usable balance > 0)", async () => {
     const h = await href(); if (h && h.startsWith("https://nft.")) { const b = await evl(`(document.getElementById("bal")||{}).textContent||""`); return /[1-9]/.test(b) ? b : false; }

@@ -1896,8 +1896,10 @@ dapp.onReturn((pend, ok, err) => {
 async function boot() {
   try { await dapp.init(); } catch (e) { alertBar(window.t("pets.cryptoFail", "Crypto bundle failed to load — reload.")); return; }
   wireUI(); loadQR();
-  orderCards(["activePet", "arenaCard", "battlesCard", "myPets", "homestead", "inventory", "adopt",
-              "marketCard", "galleryCard", "fameCard", "walletcard", "bankroll"]);
+  // the wallet and its tokens come right after the pet in play: a newcomer needs tokens before anything else works, and
+  // with them at the bottom of a long page a user could not find where to buy them (2026-12-18)
+  orderCards(["activePet", "walletcard", "bankroll", "arenaCard", "battlesCard", "myPets", "homestead", "inventory", "adopt",
+              "marketCard", "galleryCard", "fameCard"]);
   const q = new URLSearchParams(location.search);
   if (q.get("pet")) active = q.get("pet");
   if (q.get("battle")) activeBattle = q.get("battle");

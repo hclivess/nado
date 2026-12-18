@@ -144,6 +144,30 @@ const FAIR_FACTS = {
   private: ['<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>', "fairPrivate", "Your secret never leaves your browser"],
   pool: ['<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15c.9-.6 1.9-1 3-1 2.8 0 4 2 4 5"/>', "fairPool", "Winners split the whole pool"],
 };
+// _foldAfterLead(p, label): keep a long paragraph's first sentence, move the rest into a "label ›" fold right after it.
+// i18n rewrites the paragraph's innerHTML on every language apply, which puts the folded text back; a long paragraph
+// next to an existing fold means exactly that — the fold is redone from scratch. Idempotent.
+function _foldAfterLead(p, label) {
+  const long = (p.textContent || "").trim().length > 170;
+  if (long && p.nextElementSibling?.classList?.contains("more")) p.nextElementSibling.remove();
+  if (!long || p.nextElementSibling?.classList?.contains("more")) return;
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  let seen = 0, cut = null;
+  for (let n = w.nextNode(); n && !cut; n = w.nextNode()) {
+    const m = /[.!?。](\s|$)/.exec(n.nodeValue);
+    if (m && seen + m.index > 50) cut = [n, m.index + 1];
+    seen += n.nodeValue.length;
+  }
+  if (!cut) return;
+  const r = document.createRange(); r.setStart(cut[0], cut[1]); r.setEndAfter(p.lastChild);
+  const rest = r.extractContents();
+  if ((rest.textContent || "").trim().length > 40) {
+    const d = document.createElement("details"); d.className = "more";
+    d.innerHTML = "<summary></summary><div></div>"; d.firstChild.textContent = label;
+    d.lastChild.appendChild(rest);
+    p.after(d);
+  } else p.append(rest);
+}
 let _polishCssOn = false;
 export function polishPage() {
   if (typeof document === "undefined") return;
@@ -180,30 +204,11 @@ export function polishPage() {
     }
   } catch (e) {}
   try {
-    // intro: one sentence stays, the rest folds
+    // intro: one sentence stays, the rest folds — and so does any card paragraph marked data-fold (2026-12-18, a user:
+    // "way too much text"). The lead sentence says what the card is for; the rules open under "More ›" for whoever asks.
     const sub = document.querySelector("header + p.sub, header ~ p.sub, p.sub");
-    // i18n rewrites the paragraph's innerHTML on every language apply, which puts the folded text back;
-    // a long paragraph next to an existing fold means exactly that — redo it from scratch
-    if (sub && sub.nextElementSibling?.classList?.contains("more") && (sub.textContent || "").trim().length > 170) sub.nextElementSibling.remove();
-    if (sub && !sub.nextElementSibling?.classList?.contains("more") && (sub.textContent || "").trim().length > 170) {
-      const w = document.createTreeWalker(sub, NodeFilter.SHOW_TEXT);
-      let seen = 0, cut = null;
-      for (let n = w.nextNode(); n && !cut; n = w.nextNode()) {
-        const m = /[.!?](\s)/.exec(n.nodeValue);
-        if (m && seen + m.index > 50) cut = [n, m.index + 1];
-        seen += n.nodeValue.length;
-      }
-      if (cut) {
-        const r = document.createRange(); r.setStart(cut[0], cut[1]); r.setEndAfter(sub.lastChild);
-        const rest = r.extractContents();
-        if ((rest.textContent || "").trim().length > 40) {
-          const d = document.createElement("details"); d.className = "more";
-          d.innerHTML = "<summary>" + (typeof _t === "function" ? _t("howThisWorks", "How this works") : "How this works") + "</summary><div></div>";
-          d.lastChild.appendChild(rest);
-          sub.after(d);
-        } else sub.append(rest);
-      }
-    }
+    if (sub) _foldAfterLead(sub, _t("howThisWorks", "How this works"));
+    document.querySelectorAll("p[data-fold]").forEach((p) => _foldAfterLead(p, _t("more", "More")));
     // FAIRNESS IN THREE LINES (operator 2026-12-12: "nobody is interested in these walls of text: How it's provably
     // fair"). A card marked data-fair="future,cover,noHouse" says those facts as short lines with an icon each, and its
     // technical paragraph — the formula, the windows, the edge cases — folds under "The details ›" for whoever wants it.
@@ -236,7 +241,7 @@ export function polishPage() {
     document.querySelectorAll("i[data-ic]:empty").forEach((e) => { e.innerHTML = icon(e.dataset.ic, 14); });
     // the wallet card: rows that only mean something once signed in
     for (const id of ["l1bal", "bal"]) { const e = document.getElementById(id); const row = e && e.closest(".kv"); if (row) row.classList.add("needsig"); }
-    for (const id of ["buyinSlider", "cashoutSlider"]) { const e = document.getElementById(id); const box = e && e.parentElement && e.parentElement.parentElement; if (box) box.classList.add("needsig"); }
+    for (const id of ["buyAmt", "cashAmt"]) { const e = document.getElementById(id); const box = e && e.parentElement && e.parentElement.parentElement; if (box) box.classList.add("needsig"); }
     const ba = document.getElementById("bankAmt"); const brow = ba && ba.closest(".row"); if (brow) brow.classList.add("needsig");
   } catch (e) { /* cosmetic — never let the polish pass break a page */ }
 }
@@ -255,7 +260,9 @@ let _clickFxOn = false;
 function enableClickFeedback() {
   if (_clickFxOn || typeof document === "undefined") return; _clickFxOn = true;
   const s = document.createElement("style");
-  s.textContent = "@keyframes nadoClickFx{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);transform:scale(.96)}100%{box-shadow:0 0 0 16px rgba(var(--accent-rgb),0);transform:scale(1)}}button.nado-fx{animation:nadoClickFx .5s ease-out}";
+  s.textContent = "@keyframes nadoClickFx{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);transform:scale(.96)}100%{box-shadow:0 0 0 16px rgba(var(--accent-rgb),0);transform:scale(1)}}button.nado-fx{animation:nadoClickFx .5s ease-out}"
+    + ".nd-spin{display:inline-block;width:12px;height:12px;border:2px solid var(--accent,#00ad93);border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:ndSpin .8s linear infinite}@keyframes ndSpin{to{transform:rotate(360deg)}}"
+    + ".nd-flash{animation:ndFlash 2.4s ease-out}@keyframes ndFlash{0%,40%{color:var(--accent2,#00c9a7);text-shadow:0 0 12px rgba(0,201,167,.6)}100%{}}";
   document.head.appendChild(s);
   document.addEventListener("click", (e) => {
     const b = e.target && e.target.closest && e.target.closest("button");
@@ -641,7 +648,8 @@ export const disp = (addr) => !addr ? "—" : (_aliasCache[addr] ? "@" + _aliasC
 
 // ---- shared UI blocks (every game has these exact elements — keep them in ONE place) --------------
 // wireWallet(dapp): the sign-in / deposit / withdraw buttons ("bankAmt" input) — identical in every game.
-const _L1_FEE_RESERVE = RAW / 1000n;   // leave ~0.001 NADO of L1 for the deposit tx fee when buying in 100%
+const _L1_FEE_RESERVE = RAW / 1000n;
+const BANK_WATCH_MS = 5 * 60 * 1000;   // how long a buy-in / cash-out line waits for the balance before saying it has not arrived   // leave ~0.001 NADO of L1 for the deposit tx fee when buying in 100%
 // The header wallet button every exchange has, top-right: "Connect wallet" until you sign in, then your
 // address and usable balance (a click goes to the wallet card). Mounted into the page's <header> by the
 // SDK so every dApp gets the same one; renderWallet keeps it current.
@@ -674,51 +682,74 @@ export function wireWallet(dapp) {
   if ($("btnSignIn")) $("btnSignIn").onclick = () => dapp.signIn();
   if ($("btnDeposit")) $("btnDeposit").onclick = () => { const raw = nadoToRaw($("bankAmt").value); if (!raw) return st(_t("depositEnter", "Enter an amount to deposit.")); if (raw + 1000n > dapp.l1) return st(_t("depositShort", "Not enough in your L1 wallet ({bal} NADO).", { bal: rawToNado(dapp.l1) })); dapp.deposit(raw); };
   if ($("btnWithdraw")) $("btnWithdraw").onclick = () => { const raw = nadoToRaw($("bankAmt").value); if (!raw) return st(_t("withdrawEnter", "Enter an amount to withdraw.")); if (dapp.exec < raw) return st(_t("withdrawShort", "You only have {bal} NADO in the exec layer.", { bal: rawToNado(dapp.exec) })); dapp.withdraw(raw); };
-  // BUY-IN / CASH-OUT % sliders: replace the Tokens amount row with two slider rows, each with ITS OWN button
-  // on the right — Buy in (a % of your L1 wallet, minus a tiny fee reserve) with Deposit, Cash out (a % of your
-  // playable balance) with Withdraw. Each button submits its own slider's resolved amount (independent).
+  // BUY-IN / CASH-OUT BY AMOUNT. Until 2026-12-18 these were two % sliders ("60% · 3.2 NADO"): a player picked a fraction
+  // of a balance they could not see and read the price second, and a user reported "tokens are represented in
+  // percentages". Each action is now an AMOUNT in NADO (1 NADO = 1 token) with quick picks, beside its own button.
+  // INVARIANT: no percentage anywhere on this surface — the number typed is the number sent.
   const bankInput = $("bankAmt");
-  if (bankInput && !document.getElementById("buyinSlider")) {
+  if (bankInput && !document.getElementById("buyAmt")) {
     const dep = $("btnDeposit"), wd = $("btnWithdraw");
     const oldRow = bankInput.closest(".row") || bankInput;
     const buyMax = () => dapp.l1 > _L1_FEE_RESERVE ? dapp.l1 - _L1_FEE_RESERVE : 0n;
-    const pctOf = (slId, maxRaw) => { const p = Math.max(0, Math.min(100, parseFloat(document.getElementById(slId).value) || 0)); return p >= 100 ? maxRaw : (BigInt(Math.round(p * 100)) * maxRaw) / 10000n; };
-    const mkRow = (slId, label, btn) => {
-      const box = document.createElement("div"); box.className = "needsig"; box.style.margin = "14px 0 0";   // bank controls: signed-in only
-      // header: the action verb (left) + the resolved % · amount (right) — well ABOVE the slider so the knob never covers it
-      const head = document.createElement("div"); head.className = "small"; head.style.cssText = "display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;font-weight:700;color:var(--txt)";
-      head.innerHTML = '<span>' + label + '</span><span class="mono dim" id="' + slId + 'P">0% · 0 NADO</span>';
-      // slider + its button on ONE line — the slider flexes, the button is fixed on the right (never wraps below)
-      const r = document.createElement("div"); r.style.cssText = "display:flex;gap:10px;align-items:center";
-      const sl = document.createElement("input"); sl.type = "range"; sl.id = slId; sl.min = "0"; sl.max = "100"; sl.value = "0"; sl.step = "1"; sl.style.cssText = "flex:1 1 auto;width:auto;min-width:0;margin:0";
-      r.appendChild(sl); if (btn) { btn.style.cssText = "flex:0 0 auto"; r.appendChild(btn); }
-      const hint = document.createElement("div"); hint.className = "small dim"; hint.style.marginTop = "3px"; hint.id = slId + "M";
-      box.appendChild(head); box.appendChild(r); box.appendChild(hint);
-      return { box, sl };
-    };
-    // WORDING follows the app: games buy in / cash out a PLAYABLE balance; an exchange deposits / withdraws a
-    // USABLE one. A page sets dapp.walletLabels = {buyIn, cashOut, ofPlayable(n)} before wireWallet.
-    const WL = Object.assign({ buyIn: _t("buyIn", "Buy in"), cashOut: _t("cashOut", "Cash out"),
-                               ofPlayable: (n) => _t("ofPlayable", "of {n} playable", { n }) }, dapp.walletLabels || {});
+    const WL = walletWords(dapp);
     if (dep) dep.textContent = WL.buyIn; if (wd) wd.textContent = WL.cashOut;
-    const bi = mkRow("buyinSlider", WL.buyIn, dep);
-    const co = mkRow("cashoutSlider", WL.cashOut, wd);
-    oldRow.insertAdjacentElement("afterend", co.box);
-    oldRow.insertAdjacentElement("afterend", bi.box);
-    oldRow.classList.add("hidden");   // the old amount+buttons row (buttons were moved into the slider rows)
-    const upd = (slId, maxFn) => { const p = Math.round(parseFloat(document.getElementById(slId).value) || 0); document.getElementById(slId + "P").textContent = p + "% · " + rawToNado(pctOf(slId, maxFn())) + " NADO"; };
-    bi.sl.oninput = () => upd("buyinSlider", buyMax);
-    co.sl.oninput = () => upd("cashoutSlider", () => dapp.exec);
-    if (dep) dep.onclick = () => { const raw = pctOf("buyinSlider", buyMax()); if (raw <= 0n) return st(_t("slideBuyIn", "Slide how much to buy in.")); if (raw + 1000n > dapp.l1) return st(_t("depositShort", "Not enough in your L1 wallet ({bal} NADO).", { bal: rawToNado(dapp.l1) })); dapp.deposit(raw); };
-    if (wd) wd.onclick = () => { const raw = pctOf("cashoutSlider", dapp.exec); if (raw <= 0n) return st(_t("slideCashOut", "Slide how much to cash out.")); if (dapp.exec < raw) return st(_t("cashOutShort", "You only have {bal} NADO playable.", { bal: rawToNado(dapp.exec) })); dapp.withdraw(raw); };
+    // no row heading: the button beside the field already says what it does (a user called the card "way too much text")
+    const mkRow = (inId, btn, picks) => {
+      const box = document.createElement("div"); box.className = "needsig"; box.style.margin = "14px 0 0";   // bank controls: signed-in only
+      // the amount + its unit + its button on ONE line (the field flexes, the button never wraps below it)
+      const r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;align-items:center";
+      const inp = document.createElement("input"); inp.id = inId; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.placeholder = "0";
+      inp.style.cssText = "flex:1 1 auto;width:auto;min-width:0;margin:0";
+      const unit = document.createElement("span"); unit.className = "mono dim"; unit.textContent = "NADO";
+      r.appendChild(inp); r.appendChild(unit); if (btn) { btn.style.cssText = "flex:0 0 auto"; r.appendChild(btn); }
+      const chips = document.createElement("div"); chips.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+      for (const [lab, val] of picks) {
+        const c = document.createElement("button"); c.type = "button"; c.className = "ghost"; c.dataset.pick = lab;
+        c.style.cssText = "padding:4px 12px;font-size:12px;min-height:0"; c.textContent = lab;
+        c.onclick = () => { inp.value = val(); inp.focus(); };
+        chips.appendChild(c);
+      }
+      const hint = document.createElement("div"); hint.className = "small dim"; hint.style.marginTop = "4px"; hint.id = inId + "M";
+      box.appendChild(r); box.appendChild(chips); box.appendChild(hint);
+      return box;
+    };
+    const bi = mkRow("buyAmt", dep, [["1", () => "1"], ["5", () => "5"], ["10", () => "10"], [_t("pickMax", "Max"), () => rawToNado(buyMax())]]);
+    const co = mkRow("cashAmt", wd, [[_t("pickAll", "All"), () => rawToNado(dapp.exec)]]);
+    // what is on its way: ONE line that stays until the balance shows it (the toast that used to say "submitted" faded in
+    // seconds, and a user saw "nothing happens"). renderWallet draws it from dapp._balWatch.
+    const pendEl = document.createElement("div"); pendEl.id = "bankPend"; pendEl.className = "hidden"; pendEl.setAttribute("role", "status");
+    pendEl.style.cssText = "margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--accent,#00ad93);font-weight:700;font-size:13px;color:var(--txt,#e6edf3);background:rgba(0,173,147,.08)";
+    oldRow.insertAdjacentElement("afterend", co);
+    oldRow.insertAdjacentElement("afterend", bi);
+    oldRow.insertAdjacentElement("afterend", pendEl);
+    oldRow.classList.add("hidden");   // the old amount+buttons row (its buttons moved into the rows above)
+    // ...and its "Amount (NADO)" label, which now labels nothing (each field carries its own NADO unit)
+    const oldLab = oldRow.previousElementSibling; if (oldLab && oldLab.tagName === "LABEL") oldLab.classList.add("hidden");
+    const amtOf = (id) => nadoToRaw(document.getElementById(id).value || "");
+    if (dep) dep.onclick = () => { const raw = amtOf("buyAmt"); if (!raw) return st(_t("depositEnter", "Enter an amount to deposit.")); if (raw + 1000n > dapp.l1) return st(_t("depositShort", "Not enough in your L1 wallet ({bal} NADO).", { bal: rawToNado(dapp.l1) })); dapp.deposit(raw); };
+    if (wd) wd.onclick = () => { const raw = amtOf("cashAmt"); if (!raw) return st(_t("withdrawEnter", "Enter an amount to withdraw.")); if (dapp.exec < raw) return st(_t("cashOutShort", "You only have {bal} NADO playable.", { bal: rawToNado(dapp.exec) })); dapp.withdraw(raw); };
+    try { renderWallet(dapp); } catch (e) {}
   }
+}
+// walletWords(dapp): the bank surface's words. Games buy in / cash out a PLAYABLE balance; an exchange deposits / withdraws a
+// USABLE one (financeLabels). A page sets dapp.walletLabels before wireWallet; anything it leaves out is the game wording.
+function walletWords(dapp) {
+  return Object.assign({ buyIn: _t("buyIn", "Buy in"), cashOut: _t("cashOut", "Cash out"),
+    buyHint: (n) => _t("buyHint", "{n} NADO in your wallet · 1 NADO buys 1 token", { n }),
+    cashHint: (n) => _t("cashHint", "{n} NADO in tokens", { n }),
+    pendIn: (n) => _t("pendBuy", "Buying {n} NADO of tokens… this usually takes under a minute.", { n }),
+    pendOut: (n) => _t("pendCash", "Cashing out {n} NADO… this usually takes under a minute.", { n }),
+    doneIn: (n, b) => _t("boughtN", "✓ Done: {n} NADO of tokens added. You now have {b}.", { n, b }) }, dapp.walletLabels || {});
 }
 // financeLabels(): the wallet row's words for an app that is NOT a game (DEX, Lend, NFT). "Buy in" / "Cash out" / "playable"
 // tell a trader or a lender they are at a casino; these deposit to and withdraw from a USABLE balance. One translated set
 // for every finance page (the DEX carried English-only literals until 2026-11-02). Set before wireWallet:
 //   dapp.walletLabels = financeLabels();
 export const financeLabels = () => ({ buyIn: _t("depositBtn", "Deposit"), cashOut: _t("withdrawBtn", "Withdraw"),
-  ofPlayable: (n) => _t("ofUsable", "of {n} usable", { n }) });
+  buyHint: (n) => _t("depositHint", "{n} NADO in your wallet", { n }), cashHint: (n) => _t("usableHint", "{n} NADO usable here", { n }),
+  pendIn: (n) => _t("pendDeposit", "Depositing {n} NADO… this usually takes under a minute.", { n }),
+  pendOut: (n) => _t("pendWithdraw", "Withdrawing {n} NADO… this usually takes under a minute.", { n }),
+  doneIn: (n, b) => _t("depositedN", "✓ Done: {n} NADO deposited. You now have {b} to use.", { n, b }) });
 // renderWallet(dapp): the who/bal/l1bal header row; returns signedIn so render() can gate on it.
 export function renderWallet(dapp) {
   const signedIn = !!dapp.me;
@@ -734,8 +765,17 @@ export function renderWallet(dapp) {
   }
   if ($("bal")) $("bal").textContent = rawToNado(dapp.exec) + " NADO";
   if ($("l1bal")) $("l1bal").textContent = rawToNado(dapp.l1) + " NADO";
-  const bm = document.getElementById("buyinSliderM"); if (bm) bm.textContent = _t("ofWallet", "of {n} wallet", { n: rawToNado(dapp.l1) });
-  const cm = document.getElementById("cashoutSliderM"); if (cm) cm.textContent = (dapp.walletLabels && dapp.walletLabels.ofPlayable ? dapp.walletLabels.ofPlayable : (n) => _t("ofPlayable", "of {n} playable", { n }))(rawToNado(dapp.exec));
+  const WL = walletWords(dapp);
+  const bm = document.getElementById("buyAmtM"); if (bm) bm.textContent = WL.buyHint(rawToNado(dapp.l1));
+  const cm = document.getElementById("cashAmtM"); if (cm) cm.textContent = WL.cashHint(rawToNado(dapp.exec));
+  // the line that says a buy-in / cash-out is ON ITS WAY, from the click's return until the balance shows it
+  // (INVARIANT: it is drawn from dapp._balWatch and nothing else, so it can never outlive the watch or contradict it)
+  const pe = document.getElementById("bankPend"), w = dapp._balWatch;
+  if (pe) {
+    const on = !!(signedIn && w && w.amt);
+    pe.classList.toggle("hidden", !on);
+    if (on) { const n = rawToNado(BigInt(w.amt)); pe.innerHTML = '<span class="nd-spin" aria-hidden="true"></span> ' + esc(w.phase === "deposit" ? WL.pendIn(n) : WL.pendOut(n)); }
+  }
   return signedIn;
 }
 // The faucet PRIZE TAPER — rank 1..5 shares of a game's daily faucet budget. MIRRORS scripts/operator/_faucet_rewards.py
@@ -1415,6 +1455,8 @@ export class NadoDapp {
     this._stakeMode = "amount";   // bet slider: "amount" = user typed a NADO figure; "pct" = user set a % of the table max
     this.me = this._healMe();
     this.exec = 0n; this.l1 = 0n; this.cursor = null; this.now = null;
+    this.LS_BW = "nado_" + slug + "_balwatch";   // a buy-in / cash-out on its way survives a reload (the line stays until it lands)
+    this._balWatch = null; try { const w = JSON.parse(localStorage.getItem(this.LS_BW) || "null"); if (w && w.amt && Date.now() - (w.ts || 0) < BANK_WATCH_MS) this._balWatch = w; } catch (e) {}
     this._healedMe = false;   // whether the stored session address has been checked against the current format
     // Capture a wallet return (?ok=1&addr=…) SYNCHRONOUSLY at construction — before any early render() can
     // canonicalise the URL via reflectUrl() and wipe these params. _handleReturn() (in init, after the game has
@@ -1668,8 +1710,11 @@ export class NadoDapp {
     else this._goRedirect(obj, pend);
   }
   signIn() { this._goRedirect({ connect: true, label: "sign in" }, { phase: "connect" }); }
-  deposit(raw) { this._goRedirect({ deposit: { amount: raw.toString() }, label: "buy in " + rawToNado(raw) + " NADO" }, { phase: "deposit" }); }
-  withdraw(raw, pend) { this.signBlob({ op: "bridge_withdraw", amount: raw }, "cash out " + rawToNado(raw) + " NADO", pend || { phase: "withdraw" }); }
+  // A buy-in / cash-out carries its AMOUNT and the balances it started from across the wallet round-trip, so the page can
+  // say what is on its way and recognise it ARRIVING (exec grew by the amount), not merely "something moved" (_balances).
+  _bankPend(phase, raw) { return { phase, amt: BigInt(raw).toString(), exec0: this.exec.toString(), l10: this.l1.toString() }; }
+  deposit(raw) { this._goRedirect({ deposit: { amount: raw.toString() }, label: "buy in " + rawToNado(raw) + " NADO" }, this._bankPend("deposit", raw)); }
+  withdraw(raw, pend) { this.signBlob({ op: "bridge_withdraw", amount: raw }, "cash out " + rawToNado(raw) + " NADO", pend || this._bankPend("withdraw", raw)); }
   // htlcLock: the NADO leg of a cross-chain atomic swap — an L1 escrow under a SHA-256 hashlock that only
   // the named claimant can take, and only with the secret, before `blocks` have passed. It is an L1 tx (not
   // a contract call) because L1 verifies SHA-256 natively, so this lock and the foreign chain's lock share
@@ -1750,7 +1795,11 @@ export class NadoDapp {
     }
     // deposit/withdraw confirmations are watched by the SDK itself: their optimistic status line clears the
     // moment the balances MOVE (or after 3 min).
-    if (ok && pend && (pend.phase === "deposit" || pend.phase === "withdraw")) this._balWatch = { phase: pend.phase, exec: null };
+    if (pend && (pend.phase === "deposit" || pend.phase === "withdraw")) {
+      if (ok) this._setBalWatch({ phase: pend.phase, amt: pend.amt || null, exec0: pend.exec0 || null, l10: pend.l10 || null, exec: null, ts: Date.now() });
+      // closed or declined in the wallet: say so — a return that shows nothing reads as "nothing happens"
+      else if (!err) { try { notify(_t("bankCancelled", "Cancelled in the wallet — nothing was sent.")); } catch (e) {} }
+    }
     if (this._onReturn) this._onReturn(pend, ok, err, err2);
   }
   // Read + STRIP the wallet return params right now (constructor time), so a later reflectUrl() can't clobber
@@ -2078,24 +2127,48 @@ export class NadoDapp {
 
   // --- reads ---
   async refresh() { await Promise.all([this._balances(), this._cursor()]); this._cashOuts().catch(() => {}); }
+  _setBalWatch(w) { this._balWatch = w; try { if (w) localStorage.setItem(this.LS_BW, JSON.stringify(w)); else localStorage.removeItem(this.LS_BW); } catch (e) {} }
   async _balances() {
     if (!this.me) { this.exec = 0n; this.l1 = 0n; return; }
-    try { const b = await (await fetch(base() + "/exec/bridge?ns=" + this.ns + "&provisional=1", { cache: "no-store" })).json(); this.exec = BigInt((b.balances || {})[this.me] || 0); } catch { this.exec = 0n; }
-    try { const a = await (await fetch(base() + "/get_account?address=" + encodeURIComponent(this.me), { cache: "no-store" })).json(); this.l1 = BigInt(a.balance || 0); } catch { this.l1 = 0n; }
+    let read = true;   // a failed read is shown as 0 but must never be judged as a balance that MOVED (a cash-out "landing" on a timeout)
+    try { const b = await (await fetch(base() + "/exec/bridge?ns=" + this.ns + "&provisional=1", { cache: "no-store" })).json(); this.exec = BigInt((b.balances || {})[this.me] || 0); } catch { this.exec = 0n; read = false; }
+    try { const a = await (await fetch(base() + "/get_account?address=" + encodeURIComponent(this.me), { cache: "no-store" })).json(); this.l1 = BigInt(a.balance || 0); } catch { this.l1 = 0n; read = false; }
     // deposit landed while a share-link join is still pending → replay it now that funds are here, so the
     // seat is taken automatically. Fire only on an INCREASE (never every poll) so it can't spam the toast.
     if (this._inviteFn && this._inviteExec != null && this.exec > this._inviteExec) this.consumeInvite();
     const w = this._balWatch;
-    if (w) {
-      if (w.exec == null) { w.exec = this.exec; w.l1 = this.l1; w.ts = Date.now(); }   // baseline: first read after return
-      else if (this.exec !== w.exec || this.l1 !== w.l1 || Date.now() - w.ts > 180000) {
-        this._balWatch = null;   // balances moved (or timed out) → the buy-in / cash-out landed
+    if (w && read) {
+      // a watch a page made itself carries no start time: start the clock at its FIRST read. Without this its age read as
+      // "since 1970" and the 5-minute "not here yet" fired on the baseline read, before anything could arrive.
+      if (!w.ts) w.ts = Date.now();
+      // ARRIVED = the balance shows THIS action: a buy-in grew the playable balance by its amount (or left the wallet and
+      // the playable balance grew), a cash-out shrank it by its amount. Judged against the balances at the CLICK, not the
+      // first read after the return, which may already include it — that is how a landed buy-in used to raise nothing.
+      // A watch without an amount (a page that passed its own pend) keeps the old "something moved" rule.
+      let landed = false;
+      if (w.amt && w.exec0 != null) {
+        const amt = BigInt(w.amt), e0 = BigInt(w.exec0), l0 = BigInt(w.l10 || 0);
+        landed = w.phase === "deposit" ? (this.exec >= e0 + amt || (this.l1 + amt <= l0 && this.exec > e0)) : this.exec + amt <= e0;
+      } else {
+        if (w.exec == null) { w.exec = this.exec; w.l1 = this.l1; }
+        else landed = this.exec !== w.exec || this.l1 !== w.l1;
+      }
+      if (landed) {
+        this._setBalWatch(null);
         // A cash-out moving the PLAYABLE balance is only its first half: the exec layer recorded a withdrawal, and the
         // coins are not in the main-chain wallet until the L1 claim lands (_cashOuts). This used to say "✓ Cashed out —
         // back in your main-chain wallet" right here, while nothing ever claimed it (four cash-outs stuck, 2026-10-10).
         // INVARIANT: "cashedOk" is raised only by _cashOuts, when the record is gone after its claim finalized.
-        if (w.phase === "deposit") okBar(_t("boughtOk", "✓ Tokens bought — your playable balance is updated."));
+        if (w.phase === "deposit") {
+          const WL = walletWords(this);
+          okBar(w.amt ? WL.doneIn(rawToNado(BigInt(w.amt)), rawToNado(this.exec) + " NADO") : _t("boughtOk", "✓ Tokens bought — your playable balance is updated."), 7000);
+          for (const id of ["bal", "hdrWallet"]) { const e = document.getElementById(id); if (e) { e.classList.remove("nd-flash"); void e.offsetWidth; e.classList.add("nd-flash"); } }
+        }
         else { this._cashAt = 0; notify(_t("cashRecorded", "Cash-out recorded — it reaches your main-chain wallet after the next settlement (a few minutes). This page finishes it automatically."), 9000); }
+      } else if (Date.now() - (w.ts || 0) > BANK_WATCH_MS) {
+        // NOT SEEN: say so. The old timeout announced "✓ Tokens bought" after 3 minutes whether or not anything arrived.
+        this._setBalWatch(null);
+        alertBar(_t("bankSlow", "Not here yet after 5 minutes. Your wallet's activity list shows whether it was sent; if it is not there, try again."));
       }
     }
   }
