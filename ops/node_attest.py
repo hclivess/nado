@@ -470,14 +470,32 @@ def drop_binding_key(device, max_block):
     return ks[0] if ks else None
 
 
+def _bound_elsewhere(own: str, address: str) -> bool:
+    """True only when the chain's binding row for the account's device names ANOTHER address: that device has moved
+    away and no longer vouches for this one, so the node is back where a node with no device starts.
+
+    INVARIANT (2026-12-18 review): a node with no device takes the first statement that arrives, so a stranger can spend
+    one real device to bind a fresh node, then move it away. Read only from `devkey`, the node then refused every other
+    device for good, its operator's own included, until they found the attest_device config key. Releasing it here
+    grants nothing a fresh node does not already grant. FAIL CLOSED: a missing or unreadable row keeps the node bound
+    (only a row naming someone else releases it)."""
+    try:
+        from ops import kv_ops
+        row = kv_ops.devbind_get(own)
+        return bool(row) and str(row[0]) != str(address)
+    except Exception:
+        return False
+
+
 def foreign_device_reason(address: str, device, max_block, config: dict | None = None) -> str:
     """"" when a dropped statement may renew `address` without its owner choosing it, else the reason it may not.
     It may when it is the account's own bound device (its `devkey`, under either handle drop_binding_keys names), when
-    the account has no device yet (the operator's first statement), or when the operator named that device as
+    the account has no device yet (the operator's first statement) or its device has since been bound to another
+    address (_bound_elsewhere), or when the operator named that device as
     `attest_device` in private/config.json (how a node moves to a new device). Anything else is a stranger's proof
     (see register_from_drop)."""
     own = bind_info(address).get("bind_handle")
-    if not own:
+    if not own or _bound_elsewhere(own, address):
         return ""
     keys = drop_binding_keys(device, max_block)
     if own in keys:
