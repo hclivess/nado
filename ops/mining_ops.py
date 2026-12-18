@@ -202,10 +202,19 @@ def _bonded_ramped_weight(epoch: int):
     return lambda info: bond_ramp_weight(_bonded_shares(info), info.get("bond_since"), epoch)
 
 
+def open_weight(info: dict, epoch=None) -> int:
+    """THE open-lane weight of one registry entry: open_shares of its fidelity, or 0 while it is SEASONING a new phone key
+    (protocol.PHONE_KEY_SEASON_HEIGHT; account_ops.get_open_registry marks it). ONE function for the consensus draw and
+    every display of it (block_ops.mining_status) — a wallet estimate that ignored seasoning would promise blocks the
+    draw never gives."""
+    if info.get("seasoning"):
+        return 0
+    return open_shares(info.get("fidelity"), epoch)
+
+
 def _open_weight(epoch: int):
-    """Weight function (closure over the draw's epoch) for the open-lane draw: capital-free open_shares of the
-    entry's fidelity, probation-aware from SYBIL_RULES_EPOCH."""
-    return lambda info: open_shares(info.get("fidelity"), epoch)
+    """Weight function (closure over the draw's epoch) for the open-lane draw (open_weight)."""
+    return lambda info: open_weight(info, epoch)
 
 
 def _weighted_draw(registry: dict, weight_fn, beacon: str, slot: int):
@@ -296,8 +305,17 @@ def select_producer_two_lane(open_registry: dict, bonded_registry: dict, beacon:
         return w
     # the open draw registry (open_lane_draw_registry: every attested identity, staked or not)
     open_draw = open_lane_draw_registry(open_registry, slot)
+    def _open_draw_live():
+        w = _weighted_draw(open_draw, _open_weight(slot // EPOCH_LENGTH), beacon, slot)
+        # LIVENESS: seasoning must never STALL the chain. If every open identity is seasoning (a fresh chain whose only
+        # identities just signed up) the registry is non-empty but weighs 0; draw it unseasoned rather than skip, exactly
+        # as the bonded ramp falls back. Below PHONE_KEY_SEASON_HEIGHT nobody seasons, so this never fires there.
+        # INVARIANT: BOTH open draws (the open slot and the bootstrap bonded slot) go through here.
+        if w is None and open_draw:
+            w = _weighted_draw(open_draw, lambda i: open_shares(i.get("fidelity"), slot // EPOCH_LENGTH), beacon, slot)
+        return w
     if lane_of(slot, beacon) == "open":
-        winner = _weighted_draw(open_draw, _open_weight(slot // EPOCH_LENGTH), beacon, slot)
+        winner = _open_draw_live()
         if winner is not None:
             return winner
         return _bonded_draw()                                     # one-directional open->bonded fallback
@@ -311,5 +329,5 @@ def select_producer_two_lane(open_registry: dict, bonded_registry: dict, beacon:
         # _open_weight is a FACTORY (closure over the epoch, since the probation-aware open_shares); passing
         # the factory itself made _weighted_draw compare a function with 0 and raise — the very halt this
         # branch exists to prevent, on a no-premine chain's first bonded slot or an all-withheld RANDAO epoch.
-        return _weighted_draw(open_draw, _open_weight(slot // EPOCH_LENGTH), beacon, slot)
+        return _open_draw_live()
     return None                                                  # stake exists but draw failed -> skip (no leak)

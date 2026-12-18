@@ -1761,6 +1761,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_KEY_EXT_UNIQUE_HEIGHT (733080, L1 height = epoch 12218; -> 1: an
 #                                    android-key leaf naming an extension twice is refused — "ONE READING OF A
 #                                    PHONE'S KEY DESCRIPTION")
+#                                    PHONE_KEY_SEASON_HEIGHT (733800, L1 height = epoch 12230; -> 1: a phone key
+#                                    new to an identity earns nothing until that key renews it FIDELITY_MIN_GAP_EPOCHS
+#                                    later — "A NEW PHONE KEY EARNS AFTER IT HAS LASTED")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2609,6 +2612,43 @@ ANDROID_APP_DEVICE_HEIGHT = 729000 if CHAIN_GENERATION == 29 else 1   # the star
 # genuine phone writes one: from the height an android-key leaf with any repeated extension is refused. Below it every
 # verdict is as before, so history replays.
 ANDROID_KEY_EXT_UNIQUE_HEIGHT = 733080 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12218
+
+# A NEW PHONE KEY EARNS AFTER IT HAS LASTED (2026-12-18 re-audit of the attestation apps). A factory reset gives a phone a
+# new Android ID, so the NADO app attests a new phone key, and nothing that survives a reset links the two. Each reset
+# could therefore sign up one more identity, every one present for a whole lease (LEASE_EPOCHS_BY_CLASS["android-key"],
+# ~41 h) and earning from its first block: about 41 identities per phone at one reset an hour. From the height a phone
+# (`android-key`) key that is NEW to an identity — its first registration, a move from another device, a new phone —
+# SEASONS: the identity keeps its fidelity, stays present and is counted, but its open-lane and dividend weight are 0 until
+# the SAME key renews it at least FIDELITY_MIN_GAP_EPOCHS (~22 h) after the key started. Renewing an android-key identity
+# takes a fresh statement from the phone (it is not a LEASE_ASSERT class and has no statement-free mode), so only a key
+# that still exists can season, and a phone holds one key at a time. One phone then earns through at most ~(lease + its
+# key's life - 22 h) / its key's life identities at once — under 2 — instead of one per reset.
+# This is NOT the retired gen-24 probation ("Do NOT reintroduce a per-identity delay"): that one charged every identity,
+# so a farm of N devices paid it exactly as N honest people did. This is per KEY on the one class whose key a reset makes
+# new; N real phones pay it once each, and a reset is what it prices. A statement that proves it is the bound phone — its
+# certificate key or its carried raw-bytes key IS the identity's current device — is the same phone and does not season
+# (the NADO app's first statement under the phone-id key, ANDROID_APP_DEVICE_HEIGHT). Honest cost: a new phone, a factory
+# reset or a passkey identity moving into the app earns nothing for ~22 h once. The key starts are the account field
+# `keystarts` (ascending epochs; account_ops.apply_register appends, its revert removes) — consensus state, read by the
+# open draw (account_ops.get_open_registry -> mining_ops.open_weight) and the dividend (dividend_ops.weights_at_epoch,
+# /get_open_weights) through key_seasoning below. Below the height no start is written, so every weight is as before.
+PHONE_KEY_SEASON_HEIGHT = 733800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12230
+
+
+def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
+    """Is an identity still SEASONING a new phone key at `epoch`? `keystarts`: the account's ascending key-start epochs
+    (the field `keystarts`, absent = none); `last_recert`: its latest recert epoch at or before `epoch`. Seasoning iff its
+    latest start S <= epoch is less than FIDELITY_MIN_GAP_EPOCHS behind that recert — every recert after S was made with
+    the key S started (a new key writes a new start), so a recert at S + 192 or later is the key renewing after it lasted.
+    Pure in its arguments: the live registry and the dividend replay of any past epoch call this one function."""
+    s = None
+    for k in (keystarts or ()):
+        k = int(k)
+        if k <= int(epoch):
+            s = k
+    if s is None:
+        return False
+    return int(last_recert) - s < FIDELITY_MIN_GAP_EPOCHS
 
 
 def android_device_apps_at(height) -> tuple:

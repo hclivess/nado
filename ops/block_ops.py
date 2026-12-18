@@ -673,7 +673,7 @@ _ms_lanes_lock = _threading.Lock()
 
 
 def _mining_status_lanes(epoch):
-    from .mining_ops import open_shares, selection_shares, bond_ramp_weight
+    from .mining_ops import open_shares, open_weight, selection_shares, bond_ramp_weight
 
     # apply the producer-selection ramp to the DISPLAY weights too, so a freshly-bonded miner's "expected
     # time to mine" honestly reflects that its bonded weight ramps up over BOND_RAMP_EPOCHS (consensus draw
@@ -698,7 +698,8 @@ def _mining_status_lanes(epoch):
                 bonded_reg = bonded_producer_registry(bonded_registry_for_epoch(epoch), open_reg, epoch * EPOCH_LENGTH)
                 from .mining_ops import open_lane_draw_registry
                 open_draw = open_lane_draw_registry(open_reg, epoch * EPOCH_LENGTH)
-                total_open = sum(open_shares(i.get("fidelity"), epoch) for i in open_draw.values())
+                # mining_ops.open_weight: THE draw's weight, seasoning included (protocol.PHONE_KEY_SEASON_HEIGHT)
+                total_open = sum(open_weight(i, epoch) for i in open_draw.values())
                 total_bonded = sum(_bwt(i) for i in bonded_reg.values())
                 entry = (key, beacon, open_reg, bonded_reg, total_open, total_bonded)
                 _ms_lanes_cache[0] = entry
@@ -718,7 +719,7 @@ def mining_status(address, latest_block_number, block_time):
     beacon, open_reg, bonded_reg, total_open, total_bonded, _bwt, open_shares = _mining_status_lanes(epoch)
     from .mining_ops import open_lane_draw_registry
     _open_draw = open_lane_draw_registry(open_reg, next_block)
-    my_open = open_shares(open_reg[address]["fidelity"], epoch) if address in _open_draw else 0
+    my_open = open_shares(open_reg[address]["fidelity"], epoch) if address in _open_draw and not open_reg[address].get("seasoning") else 0
     my_bonded = _bwt(bonded_reg[address]) if address in bonded_reg else 0
     open_frac = K_OPEN / EPOCH_LENGTH
     bonded_frac = (EPOCH_LENGTH - K_OPEN) / EPOCH_LENGTH

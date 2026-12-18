@@ -14,7 +14,7 @@ immutable, revert-safe recert history — so we replay the exact ramp `apply_reg
 `fidelity_at_epoch` MUST stay byte-identical to that ramp (ops/account_ops.apply_register) — a fraud proof
 that miscomputes it would false-slash honest settlers. test_dividend_fidelity.py pins the two together.
 """
-from protocol import LEASE_EPOCHS_MAX, fidelity_step, dividend_weight
+from protocol import LEASE_EPOCHS_MAX, fidelity_step, dividend_weight, key_seasoning
 from ops import kv_ops
 
 _CARRIED = [None]
@@ -145,6 +145,14 @@ def weights_at_epoch(epoch: int) -> dict:
             # Every epoch: gen 27's DIVIDEND_CARRY_EPOCH was 0 from gen 28 (deleted), and `recs[-1] == 0` means epoch >= 0.
             if not (recs and recs[-1] == 0 and addr in carried_identities()):
                 continue
+        # A NEW PHONE KEY EARNS AFTER IT HAS LASTED (protocol.PHONE_KEY_SEASON_HEIGHT): an identity seasoning its
+        # phone key at this epoch is absent from the weights. The account's `keystarts` only ever gains epochs at or
+        # above the one being applied (a revert restores it exactly), so reading today's list and keeping the starts
+        # <= epoch IS the list as of epoch — the replay of any past epoch agrees with what was live then.
+        # INVARIANT: the same protocol.key_seasoning get_open_registry applies live; never a second reading of it.
+        ks = (kv_ops.get_account(addr) or {}).get("keystarts")
+        if ks and key_seasoning(ks, recs[-1], epoch):
+            continue
         w = dividend_weight(fidelity_at_epoch(addr, epoch), epoch)
         if w > 0:
             out[addr] = w

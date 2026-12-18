@@ -2826,6 +2826,9 @@ async def get_open_weights(request):
         from protocol import dividend_weight
         weights = {}
         for addr, info in reg.items():
+            # seasoning a new phone key = absent, as dividend_ops.weights_at_epoch pays it (protocol.PHONE_KEY_SEASON_HEIGHT)
+            if info.get("seasoning"):
+                continue
             w = dividend_weight(info.get("fidelity", 0), epoch)
             if w > 0:                                   # probation = absent (protocol.dividend_weight)
                 weights[addr] = w

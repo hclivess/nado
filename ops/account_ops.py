@@ -1,7 +1,8 @@
+import json
 import threading
 
 from ops import kv_ops
-from protocol import B_MIN, EPOCH_LENGTH, fidelity_step, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
+from protocol import B_MIN, EPOCH_LENGTH, fidelity_step, key_seasoning, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
 
 # Account state lives in the schemaless `accounts` sub-DB as a msgpack document keyed by address
 # (see ops/kv_ops.py). Missing fields default to 0 on read, so adding a field (as we did with
@@ -91,7 +92,7 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
         # and every one of them held — and so did gen 27's DEVICE_BIND_CANONICAL_HEIGHT (1 from gen 28, deleted after the
         # betanet-9 reroll). (block_height None raises at apply_register's epoch below, as it always did.)
         from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at
-        device_key, permanent, legacy_key = None, False, None
+        device_key, permanent, legacy_key, cert_key = None, False, None, None
         # BINDING MODES (doc/device-attestation.md §"Binding modes"): a register with NO statement is a hardware
         # identity's statement-free presence renewal (validation admitted it only because devbind[devkey] points back at
         # the sender) — it writes nothing to devbind. A statement from a permanent class binds for life. Same parse as
@@ -119,6 +120,14 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
             legacy_key = _lk if _lk != device_key else None
             # permanent_classes_at(height), the same call as validation
             permanent = device_key.split(":", 1)[0] in permanent_classes_at(block_height)
+            # THE SAME PHONE UNDER ITS CERTIFICATE KEY (protocol.PHONE_KEY_SEASON_HEIGHT): a NADO-app statement keyed
+            # on its phone id also names the certificate key it bound under before ANDROID_APP_DEVICE_HEIGHT; when that
+            # is the identity's current device, the move to the phone-id key is the same phone and starts no season.
+            from protocol import PHONE_KEY_SEASON_HEIGHT
+            if int(block_height) >= PHONE_KEY_SEASON_HEIGHT and device_key.startswith("android-key:"):
+                _ck = device_binding_key(transaction.get("device") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True,
+                                         canonical=True, device_apps=())
+                cert_key = _ck if _ck != device_key else None
         # THE CREDENTIAL, from the tx bytes: the COSE public key inside the statement's authenticator data becomes the
         # account's `devcred`, which a later signature renewal is verified against. Pure in the bytes every node holds, so
         # apply stamps the identical value everywhere; None for shapes with no WebAuthn credential.
@@ -137,7 +146,7 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
             _ref = referral_to_write(transaction, block_height, device_key, legacy_key)
         apply_register(address=sender, epoch=(block_height // EPOCH_LENGTH), logger=logger, revert=revert,
                        device_key=device_key, permanent=permanent, cred_pub=cred_pub, legacy_key=legacy_key,
-                       height=block_height)
+                       height=block_height, cert_key=cert_key)
         if not revert and _ref:
             kv_ops.referral_set(sender, _ref, int(block_height))
         return
@@ -877,6 +886,13 @@ def get_open_registry(current_epoch: int):
                 # protocol.py "THE SAVINGS LANE IS PLAIN STAKE"); the entry shape is left as it was. The registry itself
                 # is the ATTESTED set (statement-free renewals, the open draw)
                 registry[address] = {"fidelity": account.get("fidelity", 0), "bonded": int(account.get("bonded", 0) or 0)}
+                # A NEW PHONE KEY EARNS AFTER IT HAS LASTED (protocol.PHONE_KEY_SEASON_HEIGHT): an identity still
+                # seasoning its phone key is present and counted but weighs 0 in the open draw and the dividend
+                # (mining_ops.open_weight, /get_open_weights). The SAME protocol.key_seasoning that
+                # dividend_ops.weights_at_epoch replays for any past epoch. Only set when true, so the entry shape every
+                # other reader sees is unchanged.
+                if key_seasoning(account.get("keystarts"), latest, current_epoch):
+                    registry[address]["seasoning"] = True
         return registry
     if kv_ops.in_write_txn():
         return _compute()
@@ -931,7 +947,7 @@ def _evict_voids(evicted: str, epoch: int, height) -> int:
 
 
 def apply_register(address: str, epoch: int, logger, revert=False, device_key=None, permanent=False, cred_pub=None,
-                   legacy_key=None, height=None):
+                   legacy_key=None, height=None, cert_key=None):
     """Renewable presence LEASE + continuity FIDELITY. A valid register/recert (its PoSW checked in tx
     validation) records a recert at `epoch`, marks the address registered, and updates fidelity: +GAIN if
     this recert is CONTINUOUS with the previous one (gap <= POSW_LEASE_EPOCHS), else it RESETS to GAIN (a
@@ -986,6 +1002,15 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
                     kv_ops.account_del_field(address, name)
                 else:
                     kv_ops.account_set_field(address, name, prev_val)
+            # A NEW PHONE KEY EARNS AFTER IT HAS LASTED (protocol.PHONE_KEY_SEASON_HEIGHT): a third element is the
+            # `keystarts` list this recert replaced (JSON, or None = the field did not exist), present only when it wrote
+            # a start. INVARIANT: restore it from the journal, never by popping the last start — two registers of one
+            # identity can share an epoch, and only the journal knows which of them wrote it.
+            if len(fields) > 2:
+                if fields[2] is None:
+                    kv_ops.account_del_field(address, "keystarts")
+                else:
+                    kv_ops.account_set_field(address, "keystarts", [int(x) for x in json.loads(fields[2])])
     else:
         acc_before = kv_ops.get_account(address) or {}
         fields = None
@@ -1040,6 +1065,21 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
             prev_dk = acc_before.get("devkey") if isinstance(acc_before.get("devkey"), str) else None
             prev_dc = acc_before.get("devcred") if isinstance(acc_before.get("devcred"), str) else None
             fields = [prev_dk, prev_dc]
+            # A NEW PHONE KEY EARNS AFTER IT HAS LASTED (protocol.PHONE_KEY_SEASON_HEIGHT): a phone key new to this
+            # identity starts a season — its epoch is appended to `keystarts`, and the identity weighs nothing in the open
+            # draw or the dividend until this key renews it FIDELITY_MIN_GAP_EPOCHS later (protocol.key_seasoning). A
+            # statement whose certificate key or carried raw-bytes key IS the bound device proves the same phone (the NADO
+            # app's first statement under its phone-id key) and starts nothing. The replaced list is journaled as the
+            # third `fields` element. INVARIANT: compare against prev_dk, the device stamped BEFORE this statement — the
+            # stamp below overwrites it.
+            from protocol import PHONE_KEY_SEASON_HEIGHT
+            if (height is not None and int(height) >= PHONE_KEY_SEASON_HEIGHT
+                    and device_key.split(":", 1)[0] == "android-key" and device_key != prev_dk
+                    and (prev_dk is None or prev_dk not in (cert_key, legacy_key))):
+                prev_ks = acc_before.get("keystarts")
+                prev_ks = [int(x) for x in prev_ks] if isinstance(prev_ks, list) else None
+                fields.append(None if prev_ks is None else json.dumps(prev_ks))
+                kv_ops.account_set_field(address, "keystarts", (prev_ks or []) + [int(epoch)])
             kv_ops.account_set_field(address, "devkey", device_key)
             if cred_pub:
                 kv_ops.account_set_field(address, "devcred", str(cred_pub))
