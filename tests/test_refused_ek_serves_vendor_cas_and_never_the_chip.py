@@ -3,7 +3,8 @@
 
 A refused chain is how a missing vendor root is found, and until 2026-12-17 only the node that refused it could see it.
 Pins:
-  1. the verdict, the leaf's issuer and its AIA/CRL URLs, and every vendor CA certificate (position >= 1) are served;
+  1. the verdict, the leaf's issuer and its AIA/CRL URLs, and every vendor CA certificate (position >= 1, cA=TRUE) are
+     served — never the chip's second endorsement certificate, nor any certificate that is not a CA;
   2. the leaf's bytes, its sha256 (the directory name) and its subject appear NOWHERE in the reply — an endorsement
      certificate names one machine for life;
   3. an oversized "CA" is not served, the listing is bounded, an empty or missing directory is an empty list;
@@ -46,7 +47,14 @@ def cert(subject, issuer, key, signer, extra=()):
 
 
 ca_key, leaf_key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
-CA = cert(name("Example Vendor TPM CA 07"), name("Example Vendor Root"), ca_key, ca_key)
+CA = cert(name("Example Vendor TPM CA 07"), name("Example Vendor Root"), ca_key, ca_key,
+          extra=(x509.BasicConstraints(ca=True, path_length=0),))
+# THE CHIP'S OTHER ENDORSEMENT CERTIFICATE (audit 2026-12-18): the Windows helper sends every EKCertStore entry, so the
+# ECC certificate rides beside the RSA one and lands at position >= 1. Not a CA, so never served; nor any non-CA.
+ecc_key = ec.generate_private_key(ec.SECP256R1())
+LEAF2 = cert(name("chip-serial-0042-ecc"), name("Example Vendor TPM CA 07"), ecc_key, ca_key,
+             extra=(x509.BasicConstraints(ca=False, path_length=None),))
+NOBC = cert(name("chip-serial-0042-nobc"), name("Example Vendor TPM CA 07"), ecc_key, ca_key)
 AIA = "http://pki.example.test/ca07.crt"
 LEAF = cert(name("chip-serial-0042"), name("Example Vendor TPM CA 07"), leaf_key, ca_key, extra=(
     x509.AuthorityInformationAccess([x509.AccessDescription(AuthorityInformationAccessOID.CA_ISSUERS,
@@ -65,7 +73,7 @@ def keep(chain, reason, at):
 
 
 check("a missing directory is an empty list", R.summary(base) == [])
-keep([LEAF, CA], "x5c[1] signature does not verify against its issuer", 200)
+keep([LEAF, CA, LEAF2, NOBC], "x5c[1] signature does not verify against its issuer", 200)
 keep([b"\x30\x03junk", b"\x00" * (R.MAX_CA_BYTES + 1)], "leaf does not parse", 100)
 rows = R.summary(base)
 blob = json.dumps(rows)
@@ -73,7 +81,7 @@ blob = json.dumps(rows)
 # 1. what is served
 check("both refusals are listed, oldest first", [r["at"] for r in rows] == [100, 200], [r["at"] for r in rows])
 r = rows[1]
-check("the verdict is served", r["reason"].startswith("x5c[1]") and r["chain_len"] == 2)
+check("the verdict is served", r["reason"].startswith("x5c[1]") and r["chain_len"] == 4)
 check("the leaf's issuer and AIA URL are served", "Example Vendor TPM CA 07" in (r["leaf"]["issuer"] or "")
       and r["leaf"]["urls"] == [AIA], r["leaf"])
 check("the vendor CA certificate is served byte for byte", r["ca"] == [CA.hex()])
@@ -83,6 +91,10 @@ LEAF_SHA = hashlib.sha256(LEAF).hexdigest()
 check("the leaf's bytes appear nowhere in the reply", LEAF.hex() not in blob)
 check("the leaf's sha256 (the directory name) appears nowhere", LEAF_SHA not in blob)
 check("the leaf's subject appears nowhere", "chip-serial-0042" not in blob)
+check("a second endorsement certificate (cA=FALSE) is never served", LEAF2.hex() not in blob
+      and "chip-serial-0042-ecc" not in blob)
+check("a certificate with no basicConstraints is never served", NOBC.hex() not in blob)
+check("a CA certificate the walk cannot read is not served (fail closed)", not R._is_vendor_ca(b"\x30\x82\xff"))
 check("no entry carries the verdict's per-certificate hashes", all("sha256" not in x for x in rows))
 
 # 3, 4. bounds and an unparseable leaf

@@ -86,6 +86,37 @@ def _urls(der):
                 out.append(s)
 
 
+_BC_OID = b"\x55\x1d\x13"                           # basicConstraints
+
+
+def _is_vendor_ca(der):
+    """True only for a certificate whose basicConstraints says cA=TRUE (an endorsement certificate never does; a vendor
+    CA may itself carry the EK purpose OID, so that OID is not the test).
+    SECOND ENDORSEMENT CERTIFICATES ARE NOT CAs (audit 2026-12-18): the Windows helper sends every EKCertStore entry, so
+    a chip's RSA and ECC endorsement certificates arrive in one bag, and the one the chain does not start with was
+    appended at position >= 1 and served as a "CA" — a certificate that names one machine for life, and links its two
+    keys. INVARIANT: a certificate this cannot read is NOT served (fail closed)."""
+    try:
+        der = bytes(der)
+        _, cs, ce = _tlv(der, 0)
+        _, ts, te = _tlv(der, cs)
+        for t, xs, xe in _children(der, ts, te):
+            if t != 0xA3:                                # [3] extensions
+                continue
+            _, ls, le = _tlv(der, xs)
+            for _, es, ee in _children(der, ls, le):     # Extension
+                kids = list(_children(der, es, ee))
+                if bytes(der[kids[0][1]:kids[0][2]]) != _BC_OID:
+                    continue
+                _, os_, oe = kids[-1]                    # extnValue OCTET STRING -> BasicConstraints SEQUENCE
+                _, bs, be = _tlv(der, os_)
+                first = next(_children(der, bs, be), None)
+                return bool(first and first[0] == 0x01 and first[2] - first[1] == 1 and der[first[1]] != 0)
+        return False
+    except Exception:
+        return False
+
+
 def _leaf_facts(der):
     """The leaf's issuer and the vendor URLs printed in it: facts about the CA, the same for every chip it issued."""
     out = {"issuer": None, "urls": []}
@@ -125,7 +156,9 @@ def summary(base):
                     row["leaf"] = _leaf_facts(f.read(MAX_CA_BYTES))
             elif os.path.getsize(p) <= MAX_CA_BYTES:
                 with open(p, "rb") as f:
-                    row["ca"].append(f.read().hex())
+                    c = f.read()
+                if _is_vendor_ca(c):                     # INVARIANT: never a second endorsement certificate (above)
+                    row["ca"].append(c.hex())
             i += 1
         rows.append(row)
     rows.sort(key=lambda r: (r["at"] or 0))

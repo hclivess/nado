@@ -26,7 +26,8 @@ def ok(c, m):
 
 src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
 want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
-        "_refused_ek_by_ip", "_EK_EKU_OID_DER"}
+        "_refused_ek_by_ip", "_EK_EKU_OID_DER", "_REFUSED_EK_TTL", "_refused_ek_tag", "_refused_ek_disk",
+        "_refused_ek_caller"}
 nodes = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name in want)
          or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) in want for t in n.targets))]
 ok(len(nodes) == len(want), "nado.py has the sample writer and its caps")

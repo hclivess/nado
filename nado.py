@@ -1525,10 +1525,40 @@ _REFUSED_EK_MAX_BYTES = 64_000
 # certificate (the tcg-kp-EKCertificate OID, 2.23.133.8.1) and the refusal came from the chain walk ("x5c[i] ...":
 # an unpinned root, a missing intermediate, a link out of order) rather than from bytes that do not parse. NOT a
 # top-of-chain-only rule: two of the six real samples on the relay (2026-12-17) fail at x5c[0] of a 2- and 3-long
-# chain, and every one of the six carries the OID. Per caller IP, at most _REFUSED_EK_PER_IP since this process started. What /refused_ek serves stays the caller's bytes and is labelled so (ops/refused_ek.NOTE).
+# chain, and every one of the six carries the OID. Per caller network, at most _REFUSED_EK_PER_IP kept at once (counted on disk too, below). What /refused_ek serves stays the caller's bytes and is labelled so (ops/refused_ek.NOTE).
 # INVARIANT: tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py
 _REFUSED_EK_PER_IP = 4
 _refused_ek_by_ip = {}
+# THE CAP SURVIVES A RESTART, AND A FULL STORE RECOVERS (audit 2026-12-18, second pass). The per-network count lived only
+# in _refused_ek_by_ip, which every push empties, and a full directory never gave way: 50 rented /24s at 4 forged
+# samples each filled all 200 slots for good, after which no real refusal was ever written. Each sample now records a
+# hash of its caller's network (never served: ops/refused_ek.summary builds its rows field by field), the per-network
+# count is the larger of memory and disk, and once the directory is full a sample older than _REFUSED_EK_TTL gives way
+# to the new one, oldest first — a flood holds the store for at most that long, and must be paid for again to keep it.
+# INVARIANT: tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py (checks 5a-5c)
+_REFUSED_EK_TTL = 30 * 86400
+
+
+def _refused_ek_tag(who):
+    import hashlib as _h
+    return _h.blake2b(str(who).encode(), digest_size=8, person=b"nado-refused-ek").hexdigest()
+
+
+def _refused_ek_disk(base):
+    """[(at, dir, caller tag)] of every kept sample, oldest first. A sample without a readable verdict is dated 0."""
+    rows = []
+    for n in os.listdir(base):
+        d = os.path.join(base, n)
+        if not os.path.isdir(d):
+            continue
+        try:
+            with open(os.path.join(d, "verdict.json")) as f:
+                v = json.load(f)
+            rows.append((int(v.get("at") or 0), d, v.get("caller")))
+        except Exception:
+            rows.append((0, d, None))
+    rows.sort(key=lambda r: r[0])
+    return rows
 _REFUSED_EK_SUMMARY_TTL = 60
 _refused_ek_summary_cache = {}
 
@@ -1560,21 +1590,31 @@ def _keep_refused_ek(chain, verdict, who=None):
         from ops.data_ops import get_home as _home
         if not chain or not _refusal_worth_keeping(chain, verdict):
             return
-        if who is not None:
-            who = _refused_ek_caller(who)
-            if _refused_ek_by_ip.get(who, 0) >= _REFUSED_EK_PER_IP or len(_refused_ek_by_ip) >= 4 * _REFUSED_EK_MAX:
-                return
-            _refused_ek_by_ip[who] = _refused_ek_by_ip.get(who, 0) + 1
         base = os.path.join(_home(), "refused_ek")
         os.makedirs(base, exist_ok=True)
-        # BOUNDED: anyone can post a chain, so this must not become an unbounded write primitive. Once the
-        # directory is full we stop rather than evict — the EARLIEST refusals are the ones worth keeping,
-        # and a flood must not push them out.
         try:
-            if len(os.listdir(base)) >= _REFUSED_EK_MAX:
-                return
+            disk = _refused_ek_disk(base)
         except OSError:
             return
+        tag = None
+        if who is not None:
+            who = _refused_ek_caller(who)
+            tag = _refused_ek_tag(who)
+            on_disk = sum(1 for r in disk if r[2] == tag)          # INVARIANT: the cap survives a restart (above)
+            if max(_refused_ek_by_ip.get(who, 0), on_disk) >= _REFUSED_EK_PER_IP:
+                return
+            if len(_refused_ek_by_ip) >= 4 * _REFUSED_EK_MAX:      # memory stays bounded; the disk count still holds
+                _refused_ek_by_ip.clear()
+            _refused_ek_by_ip[who] = max(_refused_ek_by_ip.get(who, 0), on_disk) + 1
+        # BOUNDED: anyone can post a chain, so this must not become an unbounded write primitive. A full directory
+        # keeps its samples for _REFUSED_EK_TTL — the earliest refusals are the ones worth keeping, and a flood must
+        # not push them out — and only a sample older than that gives way (above: a flood must not hold it for good).
+        if len(disk) >= _REFUSED_EK_MAX:
+            at, old, _ = disk[0]
+            if time.time() - at < _REFUSED_EK_TTL:
+                return
+            import shutil as _sh
+            _sh.rmtree(old, ignore_errors=True)
         leaf = _h.sha256(chain[0]).hexdigest()
         d = os.path.join(base, leaf)
         if os.path.isdir(d):
@@ -1590,7 +1630,7 @@ def _keep_refused_ek(chain, verdict, who=None):
                     f.write(bytes(der))
         meta = {"reason": verdict.get("reason"), "root_reached": verdict.get("root_sha256") or "",
                 "chain_len": len(chain), "sha256": [_h.sha256(bytes(c)).hexdigest() for c in chain[:64]],
-                "bytes": size, "at": int(time.time())}
+                "bytes": size, "at": int(time.time()), "caller": tag}
         with open(os.path.join(d, "verdict.json"), "w") as f:
             json.dump(meta, f, indent=1, sort_keys=True)
         logger.warning(f"kept the refused endorsement chain at {d} — inspect it with "
