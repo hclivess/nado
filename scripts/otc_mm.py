@@ -117,13 +117,46 @@ def save(rec, new=False):
     os.chown(p, *(lambda s: (s.st_uid, s.st_gid))(os.stat(PRIV)))
 
 
+# AN ASK MUST BE FILLABLE BY THE PAGE THAT SHOWS IT (a tester, 2026-12-18: every ask on the book refused with "the foreign
+# deadline does not line up with its NADO expiry"). The contract judges an order by the CHAIN clock (chain_clock, measured
+# 71.8 h AHEAD of real time that day); the ETH lock's deadline and the buyer's page (static/dex.js fillask, okAsk) judge it
+# by REAL time. expf was set from the chain clock alone, so it fell ~92 real hours out while the NADO side expired in ~50:
+# the maker could reclaim the NADO and still claim the buyer's ETH, and the page rightly refused all eight. INVARIANT: an
+# ask satisfies BOTH clocks when posted (ask_window) and is taken off the book once the buyer's rule would refuse it
+# (step); tests/test_a_market_maker_ask_is_fillable_under_both_clocks.py pins both against dex.js's own rule.
+TAKER_SLACK_S = 48 * 3600          # how long (the buyer's reading, blocks at their fastest) a new ask stays fillable
+
+
+def taker_fills(expn, expf, cur, wall):
+    """static/dex.js fillask's okAsk, verbatim: the ETH deadline sits safely INSIDE the NADO window, in real time, with the
+    window counted at 6 s/block and a 0.75 factor (the earliest the NADO expiry can arrive)."""
+    left = max(0, int(expn) - int(cur))
+    return int(expf) > wall + 1800 and int(expf) < wall + left * 6 * 0.75
+
+
+def ask_window(cur, chain_now, wall):
+    """(expn, expf) for a new ASK that the contract accepts by the chain clock AND a buyer can fill by real time for
+    TAKER_SLACK_S; None when the two clocks are too far apart for one window."""
+    # fundable on both clocks, still > the buyer's now + 30 min after TAKER_SLACK_S has passed, plus posting slack
+    expf = max(chain_now + O.FOREIGN_MIN_S, wall + 1800) + TAKER_SLACK_S + 2 * 3600
+    by_chain = -(-(expf + O.FOREIGN_MARGIN_S - chain_now) // O.BLOCK_SECS)         # contract: expf + margin < expn's time
+    by_taker = -(-(expf - wall + TAKER_SLACK_S) * 2 // 9)                         # page: expf < wall + left * 4.5
+    blocks = max(BLOCKS, by_chain, by_taker) + 600                                  # the blob lands a few blocks later
+    if blocks > O.HTLC_MAX_TIMELOCK // 2 or expf - wall > 29 * 24 * 3600:
+        return None
+    return cur + blocks, expf
+
+
 def post_one(kd, nado, ethamt, rung=None):
     """Post one ASK: its record (with the secret) written to disk BEFORE the order exists, then the order."""
-    r = root(); cur, now = int(r["cursor"]), int(r["block_ts"])     # CHAIN time, as the dApp does
+    r = root(); cur, now = int(r["cursor"]), int(r["block_ts"])     # CHAIN time: what the contract judges by
+    w = ask_window(cur, now, int(time.time()))
+    if w is None:
+        log(f"no ASK posted: the chain clock is {(now - time.time()) / 3600:+.0f} h off real time, past what one order window can bridge")
+        return None
+    expn, expf = w
     s = os.urandom(32).hex(); H = hashlib.sha256(bytes.fromhex(s)).hexdigest()
     o = int.from_bytes(os.urandom(4), "big") or 7
-    expn = cur + BLOCKS
-    expf = min(now + (O.FOREIGN_MIN_S + BLOCKS * 6 - O.FOREIGN_MARGIN_S) // 2, now + 29 * 24 * 3600)
     rec = {"oid": o, "kind": "ask", "hashlock": H, "secret": s, "net": "eth", "nado": str(nado), "foreign": ethamt,
            "addr": PAYOUT, "expn": expn, "expf": expf, "maker": kd["address"], "posted": now, "posted_cur": cur, "mm": "otc_mm.py"}
     if rung is not None:
@@ -338,6 +371,12 @@ def step(kd, rec, now=None):
             log(f"#{o} expired — expire sent")
         return
     if st == 1:
+        # an open ask the buyer's page would refuse is a dead rung: cancel it (an untaken order's escrow returns to us)
+        # and the refill posts a fresh one under ask_window. Parts are left to run their course.
+        if not rec.get("part_of") and not taker_fills(od["expn"] or rec["expn"], od["expf"] or rec["expf"], cur, now) \
+                and due(rec, "retire_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "cancel", "args": [o]}, "cancel")
+            log(f"#{o} no longer fillable by a buyer's clock — cancel sent, the rung is re-posted")
         return
     if rec.get("part_of") and not int(od.get("hvm") or 0):    # a part: its own secret goes on chain before any lock
         if due(rec, "arm_sent"):

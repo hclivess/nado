@@ -34,7 +34,7 @@ from execnode import airdrop_index as AI
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _r = _harness.Report(); check = _r.check
-NADO = "ndo" + "q" * 45
+NADO = "1" * 42 + "f7883bc4"                    # a real address (validate_address), never the retired ndo form
 MSG = FS.claim_message(7, NADO)
 
 # ---- 1 Starknet --------------------------------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ check("a Starknet claim is put to the account as the hash of THIS campaign and p
       FS.verify("starknet", SN, MSG, json.dumps(["0x1f", "0xabc"]), {"stark_valid": stark_ok}) and seen[-1][0] == SN.lower())
 check("...decimal and hex felts are the same felts", FS.verify("starknet", SN, MSG, json.dumps(["31", "2748"]), {"stark_valid": stark_ok}))
 check("...another payee's claim is another hash, which the account refuses",
-      not FS.verify("starknet", SN, FS.claim_message(7, "ndo" + "z" * 45), json.dumps(["0x1f", "0xabc"]), {"stark_valid": stark_ok}))
+      not FS.verify("starknet", SN, FS.claim_message(7, "a" * 42 + "c9bcae5c"), json.dumps(["0x1f", "0xabc"]), {"stark_valid": stark_ok}))
 check("...with no chain read it refuses", not FS.verify("starknet", SN, MSG, json.dumps(["0x1f", "0xabc"])))
 check("an unpadded and a padded Starknet address are one wallet", FS.wallet_key("starknet", "0x" + "5" * 53) == FS.wallet_key("starknet", "0x" + "0" * 11 + "5" * 53))
 

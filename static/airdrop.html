@@ -94,7 +94,7 @@
 
   <div class="card" id="claimCard" hidden>
     <h2 data-i18n="adc.step1">1 · Your NADO address</h2>
-    <input id="to" autocomplete="off" spellcheck="false" placeholder="ndo…">
+    <input id="to" autocomplete="off" spellcheck="false" placeholder="0–9 a–f · 50">
     <p class="small dim" data-i18n-html="adc.needWallet">No NADO wallet yet? <a href="https://get.nadochain.com/" target="_blank" rel="noopener">Make one in a minute</a> — it registers this device, which is what lets each person claim once.</p>
     <h2 style="margin-top:14px" data-i18n="adc.step2">2 · Sign with your wallet</h2>
     <p class="small dim" data-i18n="adc.signLead">Your wallet shows the message and asks you to sign. Signing proves the wallet is yours; it moves nothing and costs nothing.</p>
@@ -142,7 +142,7 @@
   const toAddr = () => ($("to").value || "").trim().toLowerCase();
   const say = (kind, text) => { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; };
   const REASON = {
-    nado_address: ["adc.rNado", "Enter your NADO address (it starts with ndo)."],
+    nado_address: ["adc.rNado", "Enter your NADO address: the 50 characters (0–9, a–f) on your wallet's Receive tab."],
     signature: ["adc.rSig", "The signature does not match this wallet and this claim — sign again from the wallet you named."],
     already_claimed: ["adc.rDone", "This wallet or this NADO identity has already claimed this airdrop."],
     not_registered: ["adc.rReg", "Open your NADO wallet once so it registers this device — then claim again."],
@@ -193,7 +193,12 @@
   }
   const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
   async function sign(net) {
-    if (!/^ndo[a-z0-9]{45}$/.test(toAddr())) return say("err", reasonText({ reason: "nado_address" }));
+    // A NADO ADDRESS IS 50 HEX CHARACTERS (a tester, 2026-12-18: this tested for "ndo" + 45 characters, the format retired at
+    // alphanet-14, so the page refused EVERY real address before asking anyone, and the message sent them hunting for an
+    // "ndo" no wallet shows). The shape only; the verifier runs the node's own validate_address (checksum included).
+    // INVARIANT: the shape is protocol.ADDRESS_LENGTH hex and the message names no prefix —
+    // tests/test_every_page_accepts_the_address_the_wallet_shows.py pins both against protocol.py.
+    if (!/^[0-9a-f]{50}$/.test(toAddr())) return say("err", reasonText({ reason: "nado_address" }));
     const msg = message(sel.campaign, toAddr());
     if (EVM.includes(net)) {
       // personal_sign is the same on every EVM chain and needs no chain switch; the verifier counts the activity on the

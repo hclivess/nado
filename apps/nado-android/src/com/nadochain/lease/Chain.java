@@ -20,6 +20,8 @@ final class Chain {
         return Relays.pick();
     }
     static JSONObject get(String path) { return Relays.get(path); }
+    /** The account, {} for an address the chain has not seen yet, null when out of reach (Relays.account). */
+    static JSONObject account(String addr) { return Relays.account(addr); }
     /** The node's reply to a transaction, read on a refusal too (a 4xx carries the reason); null when out of reach. */
     static JSONObject post(String path, JSONObject tx) { return Relays.post(path, Tx.canonical(tx)); }   // the wallet posts canonical JSON too
     /** A block's hash — the anchor a statement's challenge names. */

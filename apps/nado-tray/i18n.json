@@ -93,7 +93,9 @@
   "adoptT": "Renew for this address?",
   "adoptB": "{a}\n\nThis is the address you copied. Use it when it is the one your wallet shows.",
   "adoptYes": "Use this address",
-  "pairCode": "Pairing code: {t} — the wallet shows the same"
+  "pairCode": "Pairing code: {t} — the wallet shows the same",
+  "whereT": "NADO is running",
+  "whereB": "It lives in the system tray by the clock, not in a window. Don't see the icon? Click the ^ arrow there. Right-click the icon for its menu."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -189,7 +191,9 @@
   "adoptT": "Obnovovat pro tuto adresu?",
   "adoptB": "{a}\n\nTuto adresu jste zkopírovali. Použijte ji, pokud je to ta, kterou ukazuje vaše peněženka.",
   "adoptYes": "Použít tuto adresu",
-  "pairCode": "Párovací kód: {t} — peněženka ukazuje stejný"
+  "pairCode": "Párovací kód: {t} — peněženka ukazuje stejný",
+  "whereT": "NADO běží",
+  "whereB": "Najdete ho v oznamovací oblasti u hodin, ne v okně. Nevidíte ikonu? Klikněte tam na šipku ^. Pravým kliknutím na ikonu otevřete nabídku."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -285,7 +289,9 @@
   "adoptT": "¿Renovar para esta dirección?",
   "adoptB": "{a}\n\nEsta es la dirección que copiaste. Úsala si es la que muestra tu billetera.",
   "adoptYes": "Usar esta dirección",
-  "pairCode": "Código de emparejamiento: {t} — la billetera muestra el mismo"
+  "pairCode": "Código de emparejamiento: {t} — la billetera muestra el mismo",
+  "whereT": "NADO está en marcha",
+  "whereB": "Vive en la bandeja del sistema, junto al reloj, no en una ventana. ¿No ves el icono? Haz clic en la flecha ^. Clic derecho en el icono para su menú."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -381,7 +387,9 @@
   "adoptT": "Renovar para este endereço?",
   "adoptB": "{a}\n\nEste é o endereço que copiou. Use-o se for o que a sua carteira mostra.",
   "adoptYes": "Usar este endereço",
-  "pairCode": "Código de emparelhamento: {t} — a carteira mostra o mesmo"
+  "pairCode": "Código de emparelhamento: {t} — a carteira mostra o mesmo",
+  "whereT": "O NADO está em execução",
+  "whereB": "Fica na bandeja do sistema, junto ao relógio, não numa janela. Não vê o ícone? Clique na seta ^ ali. Clique com o botão direito no ícone para o menu."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -477,7 +485,9 @@
   "adoptT": "Renouveler pour cette adresse ?",
   "adoptB": "{a}\n\nC'est l'adresse que vous avez copiée. Utilisez-la si c'est celle qu'affiche votre portefeuille.",
   "adoptYes": "Utiliser cette adresse",
-  "pairCode": "Code d'appairage : {t} — le portefeuille affiche le même"
+  "pairCode": "Code d'appairage : {t} — le portefeuille affiche le même",
+  "whereT": "NADO est lancé",
+  "whereB": "Il se trouve dans la zone de notification, près de l'horloge, pas dans une fenêtre. Icône invisible ? Cliquez sur la flèche ^. Clic droit sur l'icône pour son menu."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -573,7 +583,9 @@
   "adoptT": "Für diese Adresse erneuern?",
   "adoptB": "{a}\n\nDas ist die Adresse, die Sie kopiert haben. Verwenden Sie sie, wenn Ihre Wallet genau diese zeigt.",
   "adoptYes": "Diese Adresse verwenden",
-  "pairCode": "Kopplungscode: {t} — die Wallet zeigt denselben"
+  "pairCode": "Kopplungscode: {t} — die Wallet zeigt denselben",
+  "whereT": "NADO läuft",
+  "whereB": "Es sitzt im Infobereich der Taskleiste neben der Uhr, nicht in einem Fenster. Kein Symbol zu sehen? Klicken Sie dort auf den Pfeil ^. Rechtsklick auf das Symbol öffnet das Menü."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -669,7 +681,9 @@
   "adoptT": "Rinnovare per questo indirizzo?",
   "adoptB": "{a}\n\nQuesto è l'indirizzo che hai copiato. Usalo se è quello mostrato dal tuo wallet.",
   "adoptYes": "Usa questo indirizzo",
-  "pairCode": "Codice di abbinamento: {t} — il wallet mostra lo stesso"
+  "pairCode": "Codice di abbinamento: {t} — il wallet mostra lo stesso",
+  "whereT": "NADO è in esecuzione",
+  "whereB": "Si trova nell'area di notifica accanto all'orologio, non in una finestra. Non vedi l'icona? Fai clic sulla freccia ^. Clic destro sull'icona per il menu."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -765,7 +779,9 @@
   "adoptT": "Продлевать для этого адреса?",
   "adoptB": "{a}\n\nЭто адрес, который вы скопировали. Используйте его, если именно он указан в вашем кошельке.",
   "adoptYes": "Использовать этот адрес",
-  "pairCode": "Код сопряжения: {t} — кошелёк показывает такой же"
+  "pairCode": "Код сопряжения: {t} — кошелёк показывает такой же",
+  "whereT": "NADO запущен",
+  "whereB": "Он живёт в области уведомлений рядом с часами, а не в окне. Не видно значка? Нажмите там стрелку ^. Правый щелчок по значку открывает меню."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -861,7 +877,9 @@
   "adoptT": "为此地址续期？",
   "adoptB": "{a}\n\n这是您复制的地址。若与您钱包中显示的一致，请使用它。",
   "adoptYes": "使用此地址",
-  "pairCode": "配对码：{t} — 钱包显示相同的码"
+  "pairCode": "配对码：{t} — 钱包显示相同的码",
+  "whereT": "NADO 正在运行",
+  "whereB": "它位于时钟旁的系统托盘中，而不是一个窗口。看不到图标？点击那里的 ^ 箭头。右键单击图标打开菜单。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -957,7 +975,9 @@
   "adoptT": "このアドレスで更新しますか？",
   "adoptB": "{a}\n\nコピーしたアドレスです。ウォレットに表示されているものと同じなら使用してください。",
   "adoptYes": "このアドレスを使う",
-  "pairCode": "ペアリングコード：{t} — ウォレットにも同じコードが表示されます"
+  "pairCode": "ペアリングコード：{t} — ウォレットにも同じコードが表示されます",
+  "whereT": "NADO は実行中です",
+  "whereB": "ウィンドウではなく、時計の横のシステムトレイにあります。アイコンが見えない場合は ^ 矢印をクリックしてください。アイコンを右クリックするとメニューが開きます。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -1053,7 +1073,9 @@
   "adoptT": "이 주소로 갱신할까요?",
   "adoptB": "{a}\n\n복사한 주소입니다. 지갑에 표시된 주소와 같다면 사용하세요.",
   "adoptYes": "이 주소 사용",
-  "pairCode": "페어링 코드: {t} — 지갑에도 같은 코드가 표시됩니다"
+  "pairCode": "페어링 코드: {t} — 지갑에도 같은 코드가 표시됩니다",
+  "whereT": "NADO 실행 중",
+  "whereB": "창이 아니라 시계 옆 시스템 트레이에 있습니다. 아이콘이 안 보이나요? 그곳의 ^ 화살표를 클릭하세요. 아이콘을 오른쪽 클릭하면 메뉴가 열립니다."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1149,7 +1171,9 @@
   "adoptT": "هل تريد التجديد لهذا العنوان؟",
   "adoptB": "{a}\n\nهذا هو العنوان الذي نسخته. استخدمه إذا كان هو العنوان الذي تعرضه محفظتك.",
   "adoptYes": "استخدم هذا العنوان",
-  "pairCode": "رمز الاقتران: {t} — تعرض المحفظة الرمز نفسه"
+  "pairCode": "رمز الاقتران: {t} — تعرض المحفظة الرمز نفسه",
+  "whereT": "NADO يعمل",
+  "whereB": "يعمل في علبة النظام بجوار الساعة، لا في نافذة. لا ترى الأيقونة؟ انقر على السهم ^ هناك. انقر بزر الفأرة الأيمن على الأيقونة لفتح قائمته."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1245,7 +1269,9 @@
   "adoptT": "क्या इस पते के लिए नवीनीकरण करें?",
   "adoptB": "{a}\n\nयह वह पता है जो आपने कॉपी किया है। अगर आपका वॉलेट यही पता दिखाता है तो इसका उपयोग करें।",
   "adoptYes": "यह पता उपयोग करें",
-  "pairCode": "पेयरिंग कोड: {t} — वॉलेट वही कोड दिखाता है"
+  "pairCode": "पेयरिंग कोड: {t} — वॉलेट वही कोड दिखाता है",
+  "whereT": "NADO चल रहा है",
+  "whereB": "यह किसी विंडो में नहीं, घड़ी के पास सिस्टम ट्रे में रहता है। आइकन नहीं दिख रहा? वहाँ ^ तीर पर क्लिक करें। मेनू के लिए आइकन पर राइट-क्लिक करें।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1341,7 +1367,9 @@
   "adoptT": "Bu adres için yenilensin mi?",
   "adoptB": "{a}\n\nBu, kopyaladığınız adres. Cüzdanınızın gösterdiği adres buysa kullanın.",
   "adoptYes": "Bu adresi kullan",
-  "pairCode": "Eşleştirme kodu: {t} — cüzdan aynısını gösterir"
+  "pairCode": "Eşleştirme kodu: {t} — cüzdan aynısını gösterir",
+  "whereT": "NADO çalışıyor",
+  "whereB": "Bir pencerede değil, saatin yanındaki sistem tepsisinde durur. Simgeyi göremiyor musunuz? Oradaki ^ okuna tıklayın. Menü için simgeye sağ tıklayın."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1437,7 +1465,9 @@
   "adoptT": "Perpanjang untuk alamat ini?",
   "adoptB": "{a}\n\nIni alamat yang Anda salin. Gunakan jika sama dengan yang ditampilkan dompet Anda.",
   "adoptYes": "Gunakan alamat ini",
-  "pairCode": "Kode pemasangan: {t} — dompet menampilkan kode yang sama"
+  "pairCode": "Kode pemasangan: {t} — dompet menampilkan kode yang sama",
+  "whereT": "NADO sedang berjalan",
+  "whereB": "Ia ada di baki sistem di samping jam, bukan di jendela. Tidak melihat ikonnya? Klik panah ^ di sana. Klik kanan ikon untuk menunya."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1533,7 +1563,9 @@
   "adoptT": "Gia hạn cho địa chỉ này?",
   "adoptB": "{a}\n\nĐây là địa chỉ bạn đã sao chép. Hãy dùng nếu đó là địa chỉ ví của bạn hiển thị.",
   "adoptYes": "Dùng địa chỉ này",
-  "pairCode": "Mã ghép nối: {t} — ví hiển thị cùng mã này"
+  "pairCode": "Mã ghép nối: {t} — ví hiển thị cùng mã này",
+  "whereT": "NADO đang chạy",
+  "whereB": "Nó nằm ở khay hệ thống cạnh đồng hồ, không phải trong một cửa sổ. Không thấy biểu tượng? Nhấp mũi tên ^ ở đó. Nhấp chuột phải vào biểu tượng để mở menu."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1629,6 +1661,8 @@
   "adoptT": "Odnawiać dla tego adresu?",
   "adoptB": "{a}\n\nTo adres, który skopiowano. Użyj go, jeśli to ten, który pokazuje Twój portfel.",
   "adoptYes": "Użyj tego adresu",
-  "pairCode": "Kod parowania: {t} — portfel pokazuje ten sam"
+  "pairCode": "Kod parowania: {t} — portfel pokazuje ten sam",
+  "whereT": "NADO działa",
+  "whereB": "Działa w zasobniku systemowym obok zegara, nie w oknie. Nie widzisz ikony? Kliknij tam strzałkę ^. Kliknij ikonę prawym przyciskiem, by otworzyć menu."
  }
 }

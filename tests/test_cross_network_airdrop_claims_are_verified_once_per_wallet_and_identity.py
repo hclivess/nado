@@ -78,7 +78,13 @@ check("...another address or message does not", not FS.verify("bitcoin", "1BvBMS
 check("the claim message binds the campaign and the payee", FS.claim_message(5, "ndoX") != FS.claim_message(6, "ndoX") != FS.claim_message(5, "ndoY"))
 
 # ---- 3 ---------------------------------------------------------------------------------------------------------------
-W = lambda c: "ndo" + c * 45                                     # noqa: E731
+from ops.address_ops import make_checksum, validate_address
+# REAL ADDRESSES, NOT A RETIRED SHAPE (2026-12-18): these were "ndo" + 45 letters, the format retired at alphanet-14, and
+# the verifier below took a stand-in validator that accepted exactly that shape — so the suite stayed green while the
+# claim page refused every address a wallet shows. Every address here is one validate_address accepts.
+def W(c):
+    b = hashlib.sha256(c.encode()).hexdigest()[:42]
+    return b + make_checksum(b, checksum_size=4)
 CR, VER, R1, R2, X = W("Z"), W("V"), W("A"), W("B"), W("X")
 T0, DAY = 2_000_000, 86_400
 st = ExecState(os.path.join(tempfile.mkdtemp(prefix="nado_xad_", dir=HOME), "s.json"))
@@ -159,8 +165,10 @@ def post_json(url, body):
 
 sent = []
 V = Verifier({"address": VER}, "http://node", "http://exec", get, post_json,
-             lambda p: (sent.append(p), "tx%d" % len(sent))[1], lambda a: a.startswith("ndo") and len(a) == 48)
+             lambda p: (sent.append(p), "tx%d" % len(sent))[1], validate_address)
 sig = lambda nado, c=13: eth_sign(ETH_KEY, FS.claim_message(c, nado))      # noqa: E731
+check("the verifier refuses the retired ndo address shape before anything else",
+      V.claim(13, "ethereum", ETH_ADDR, "ndo" + "q" * 45, "0x").get("reason") == "nado_address" and not sent)
 r = V.claim(13, "ethereum", ETH_ADDR, NADO_OK, sig(NADO_OK))
 check("an active Ethereum wallet + a registered identity is granted, signing grant(c, nado, wallet_key)",
       r.get("result") and sent and sent[-1] == {"op": "call", "contract": cid, "method": "grant", "args": [13, NADO_OK, wk1]} and r["amount"] == "100", (r, sent[-1:]))
@@ -183,7 +191,7 @@ NET["down"] = True
 check("a network that does not answer is said so (never granted blind)", reason(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW))) == "network_unavailable")
 NET.pop("down")
 check("a network the campaign does not accept is refused", reason(13, "bitcoin", P2PKH, NADO_NEW, btc_sign(K1, FS.claim_message(13, NADO_NEW), 31)) == "network_not_in_campaign")
-check("a campaign that names another verifier is refused", Verifier({"address": W("O")}, "n", "e", get, post_json, lambda p: "t", lambda a: True)
+check("a campaign that names another verifier is refused", Verifier({"address": W("O")}, "n", "e", get, post_json, lambda p: "t", validate_address)
       .claim(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW))).get("reason") == "not_this_verifier")
 check("an unknown or ended campaign is refused", reason(11, "ethereum", addr7, NADO_NEW, "x") == "no_campaign")
 answers["exec"] = False

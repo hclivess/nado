@@ -158,12 +158,12 @@ pub fn decode(bytes: &[u8]) -> Result<MergedFolded, DecodeError> {
 /// cap is small; the decode is as strict as the bundle's all the same: one encoding per shape.
 pub const MAX_SHAPE_BYTES: usize = 1 << 20;
 
-type ShapeW = (u32, Vec<u32>, Vec<Vec<u32>>, Vec<Vec<Vec<(SecureField, SecureField)>>>, Vec<u64>);
+type ShapeW = (u32, Vec<u32>, Vec<Vec<u32>>, Vec<Vec<Vec<(SecureField, SecureField)>>>, Vec<u64>, Option<(u32, u32)>);
 
 pub fn encode_shape(s: &InnerShape) -> Vec<u8> {
     let w: ShapeW = (s.lifting_log, s.heights.clone(), s.column_log_sizes.iter().cloned().collect(),
                      s.shifts.iter().map(|t| t.iter().map(|c| c.iter().map(|p| (p.x, p.y)).collect()).collect()).collect(),
-                     us(&s.root_ops));
+                     us(&s.root_ops), s.grinds);
     bincode::serialize(&w).expect("serialize")
 }
 
@@ -172,7 +172,7 @@ pub fn decode_shape(bytes: &[u8]) -> Result<InnerShape, DecodeError> {
     if bytes.len() > MAX_SHAPE_BYTES {
         return Err(DecodeError::TooLarge);
     }
-    let (lifting_log, heights, cls, shifts, root_ops): ShapeW = bincode::DefaultOptions::new()
+    let (lifting_log, heights, cls, shifts, root_ops, grinds): ShapeW = bincode::DefaultOptions::new()
         .with_fixint_encoding()
         .with_little_endian()
         .with_limit(bytes.len() as u64)
@@ -186,6 +186,7 @@ pub fn decode_shape(bytes: &[u8]) -> Result<InnerShape, DecodeError> {
         column_log_sizes: stwo::core::pcs::TreeVec::new(cls),
         shifts: shifts.into_iter().map(|t| t.into_iter().map(|c| c.into_iter().map(|(x, y)| CirclePoint { x, y }).collect()).collect()).collect(),
         root_ops: root_ops.into_iter().map(u).collect::<Result<_, _>>()?,
+        grinds,
     };
     if encode_shape(&s) != bytes {
         return Err(DecodeError::NonCanonical);

@@ -88,7 +88,7 @@ public final class Auto {
         View v = new View();
         String a = Chain.address(c);
         if (a == null) { v.secs = Lease.NO_ADDRESS; return v; }
-        JSONObject st = Chain.pick(c), acc = Chain.get("/get_account?address=" + a), ms = Chain.get("/mining_status?address=" + a);
+        JSONObject st = Chain.pick(c), acc = Chain.account(a), ms = Chain.get("/mining_status?address=" + a);
         if (st == null || acc == null || ms == null) { if (force) v.manual = FAILED; return v; }
         long tip = st.optLong("latest_block_height", -1);
         String cid = st.optString("chain_id", "");
@@ -202,7 +202,7 @@ public final class Auto {
     // signed against a tip no second relay had seen. INVARIANT: every caller of Chain.pick holds Auto.class.
     static synchronized String offer(Context c) {
         String a = Chain.address(c);
-        JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.get("/get_account?address=" + a),
+        JSONObject st = Chain.pick(c), acc = a == null ? null : Chain.account(a),
                    ms = a == null ? null : Chain.get("/mining_status?address=" + a);
         if (st == null || acc == null || ms == null) return null;
         String cid = st.optString("chain_id", "");

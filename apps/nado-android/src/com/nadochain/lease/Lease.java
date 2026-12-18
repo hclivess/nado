@@ -19,12 +19,14 @@ public final class Lease {
         return Math.max(0, (reg + lease - ms.optLong("epoch")) * 60 * bt);
     }
 
-    /** "ndo" + 45 alphanumerics, or the 50-hex legacy form the relay still answers for. */
+    /** An address is 50 hex characters (protocol.ADDRESS_LENGTH). ONLY THAT FORM (a tester, 2026-12-18): the "ndo" + 45
+     *  form retired at alphanet-14 was still accepted, so one typed in was taken, never found, and waited on for ever.
+     *  INVARIANT: the desktop renewer's valid() is the twin; tests/test_every_page_accepts_the_address_the_wallet_shows.py
+     *  pins both. */
     public static boolean valid(String a) {
-        if (a == null) return false;
-        if (a.length() == 48 && a.startsWith("ndo")) { for (char c : a.substring(3).toCharArray()) if (!Character.isLetterOrDigit(c) || c > 127) return false; return true; }
-        if (a.length() == 50) { for (char c : a.toCharArray()) if (Character.digit(c, 16) < 0) return false; return true; }
-        return false;
+        if (a == null || a.length() != 50) return false;
+        for (char c : a.toCharArray()) if (c > 127 || Character.digit(c, 16) < 0) return false;
+        return true;
     }
     private Lease() {}
 }

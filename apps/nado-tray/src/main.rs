@@ -309,6 +309,12 @@ fn main() {
     }
     let mut cur_addr = addr.clone();
     let mut chain_id: Option<String> = None;
+    // WHERE IT IS, SAID ONCE (a tester, 2026-12-18: started NADO Tray and saw nothing): it opens no window, so the first
+    // start says where its icon is. INVARIANT: the wallet's download badges say the same (interface.js tray.where).
+    if !nr::dir().join("told-where").exists() {
+        notify(&w.t("whereT", &[]), &w.t("whereB", &[]), own_id);
+        let _ = fs::write(nr::dir().join("told-where"), "1");
+    }
     let mut offered = nr::dir().join("offered").exists();
     let (mut warned, mut was_auto, mut fail_told) = (false, false, false);
 

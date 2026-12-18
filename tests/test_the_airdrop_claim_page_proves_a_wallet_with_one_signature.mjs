@@ -22,7 +22,7 @@ let fails = 0;
 const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + d + "]")); if (!ok) fails++; };
 const page = readFileSync(join(ROOT, "static", "airdrop.html"), "utf8");
 check("the page never reads the wallet's stored key", !/localStorage|nado_miner_wallet|sessionStorage/.test(page));
-const NADO = "ndo" + "q".repeat(45);
+const NADO = "1".repeat(42) + "f7883bc4";   // a real address; the retired "ndo" form passed the page's stale test (2026-12-18)
 const home = mkdtempSync(join(tmpdir(), "nado-claimpage-"));
 const PYMSG = execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)}); from ops.foreign_sig import claim_message; sys.stdout.write(claim_message(42, ${JSON.stringify(NADO)}))`],
   { env: { ...process.env, HOME: home }, cwd: home }).toString();
@@ -94,7 +94,10 @@ try {
   check("an inactive wallet is told how many transactions it has and needs", /at least 5 transactions; this one has 2/.test(btc.msg), btc.msg);
   const bad = await evl(`(async () => { const n = posted.length; document.getElementById("to").value = "nope"; document.querySelector('#signBtns [data-net="ethereum"]').click(); await new Promise((r) => setTimeout(r, 300));
     return { posted: posted.length - n, msg: document.getElementById("msg").textContent }; })()`);
-  check("a bad NADO address is caught before anything is signed or sent", bad.posted === 0 && /starts with ndo/.test(bad.msg), JSON.stringify(bad));
+  check("a bad NADO address is caught before anything is signed or sent, naming the real shape", bad.posted === 0 && /50 characters/.test(bad.msg) && !/\bndo\b/.test(bad.msg), JSON.stringify(bad));
+  const old = await evl(`(async () => { const n = posted.length; document.getElementById("to").value = "ndo" + "q".repeat(45); document.querySelector('#signBtns [data-net="ethereum"]').click(); await new Promise((r) => setTimeout(r, 300));
+    return { posted: posted.length - n }; })()`);
+  check("...the retired ndo form is refused too, and a real address (above) went through", old.posted === 0 && eth.post, JSON.stringify(old));
   const noext = await evl(`(async () => { delete window.ethereum; document.getElementById("to").value = "${NADO}"; document.querySelector('#signBtns [data-net="ethereum"]').click(); await new Promise((r) => setTimeout(r, 300));
     return document.getElementById("msg").textContent; })()`);
   check("no Ethereum wallet in the browser: it says to install MetaMask", /install MetaMask/.test(noext), noext);

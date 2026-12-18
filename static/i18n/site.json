@@ -93,7 +93,12 @@
   "games.posts.m0": "+2.5 NADO each",
   "games.posts.m1": "Weekly leaderboard",
   "games.posts.m2": "Referral share",
-  "apps.kind.posts": "not a game — get paid to bring people in"
+  "apps.kind.posts": "not a game — get paid to bring people in",
+  "sitebar.wallet": "Wallet",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Apps",
+  "sitebar.forum": "Forum"
  },
  "cs": {
   "apps.fairBody": "Hry, DEX, Půjčky a trh NFT jsou běžné <b>on-chain kontrakty</b> na exekuční vrstvě NADO — žádný zvláštní server a žádný účet banky, který by patřil nám. <b>Pokud je aplikace hra</b>, její výsledky pocházejí z <b>budoucích hašů bloků L1</b>, které v době otevřených sázek ještě neexistují, takže žádný hráč, hostitel ani producent bloků nemůže výsledek znát ani ovlivnit (Hold'em přidává commit-reveal, aby vaše karty v ruce zůstaly jen vaše); kde má hra banku, financuje ji hráč, který se rozhodl vzít tuto stranu, a tím hráčem můžete být vy. <b>Pokud aplikace hra není</b> — například Půjčky — žádná náhoda v ní není: podmínky jsou pevně dané při podpisu kontraktu a řetězec rozhoduje jen o tom, zda uplynula lhůta. V obou případech jsou prostředky v úschově a vypořádá je samotný kontrakt, nic se nerazí ani neztrácí a váš klíč nikdy neopustí vaši <a href=\"https://get.nadochain.com/\">peněženku NADO</a>; každá aplikace vás tam jen přesměruje k podpisu. Tři položky fungují jinak a každá to vysvětluje na své stránce: Land běží na herním serveru, Pozvi a vydělej se vyplácí z faucetu a Nároky NADO 2022 vyplácí pokladna po hlasování. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Podívejte se, jak kontrakty fungují →</a>",
@@ -189,7 +194,12 @@
   "games.posts.m0": "+2,5 NADO pro každého",
   "games.posts.m1": "Týdenní žebříček",
   "games.posts.m2": "Podíl za doporučení",
-  "apps.kind.posts": "není to hra — vydělávejte za přivedené lidi"
+  "apps.kind.posts": "není to hra — vydělávejte za přivedené lidi",
+  "sitebar.wallet": "Peněženka",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Aplikace",
+  "sitebar.forum": "Fórum"
  },
  "es": {
   "apps.fairBody": "Los juegos, el DEX, Préstamos y el mercado NFT son <b>contratos on-chain</b> corrientes en la capa de ejecución de NADO — sin servidor especial y sin ninguna cuenta de la casa que nos pertenezca. <b>Cuando la aplicación es un juego</b>, sus resultados salen de <b>hashes de bloques L1 futuros</b> que aún no existen mientras las apuestas están abiertas, así que ningún jugador, ningún anfitrión y ningún productor de bloques puede conocer ni dirigir un resultado (Hold'em añade commit-reveal para que tus cartas ocultas sean solo tuyas); cuando un juego tiene banca, la financia un jugador que eligió ocupar ese lado, y ese jugador puedes ser tú. <b>Cuando la aplicación no es un juego</b> — Préstamos, por ejemplo — no hay azar alguno: las condiciones se fijan al firmar el contrato y lo único que decide la cadena es si ha vencido un plazo. En cualquier caso, los fondos quedan en depósito y los liquida el propio contrato, no se acuña ni se pierde nada, y tu clave nunca sale de tu <a href=\"https://get.nadochain.com/\">cartera NADO</a>; cada aplicación solo te redirige allí para firmar. Tres entradas funcionan de otra manera, y cada una lo explica en su propia página: Land funciona en un servidor de mundo, Invita y gana se paga desde el faucet y las Reclamaciones NADO 2022 las paga la tesorería tras una votación. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Mira cómo funcionan los contratos →</a>",
@@ -285,7 +295,12 @@
   "games.posts.m0": "+2,5 NADO cada uno",
   "games.posts.m1": "Clasificación semanal",
   "games.posts.m2": "Parte por referido",
-  "apps.kind.posts": "no es un juego: cobra por traer gente"
+  "apps.kind.posts": "no es un juego: cobra por traer gente",
+  "sitebar.wallet": "Monedero",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Apps",
+  "sitebar.forum": "Foro"
  },
  "pt": {
   "apps.fairBody": "Os jogos, a DEX, Empréstimos e o mercado de NFT são <b>contratos on-chain</b> comuns na camada de execução da NADO — nenhum servidor especial e nenhuma conta da casa que pertença a nós. <b>Quando um aplicativo é um jogo</b>, seus resultados vêm de <b>hashes de blocos L1 futuros</b> que ainda não existem enquanto as apostas estão abertas, então nenhum jogador, nenhum anfitrião e nenhum produtor de blocos pode saber ou direcionar um resultado (o Hold'em acrescenta commit-reveal para que suas cartas fechadas sejam só suas); quando um jogo tem banca, ela é financiada por um jogador que escolheu assumir esse lado, e esse jogador pode ser você. <b>Quando um aplicativo não é um jogo</b> — Empréstimos, por exemplo — não há aleatoriedade alguma: os termos são fixados quando o contrato é assinado e a única coisa que a cadeia decide é se um prazo já passou. De qualquer forma, os fundos ficam em custódia e são liquidados pelo próprio contrato, nada é cunhado nem perdido, e sua chave nunca sai da sua <a href=\"https://get.nadochain.com/\">carteira NADO</a>; cada aplicativo apenas redireciona você para lá para assinar. Três itens funcionam de outro jeito, e cada um explica como na própria página: Land roda num servidor de mundo, Convide e ganhe é pago pelo faucet e as Reivindicações NADO 2022 são pagas pela tesouraria após uma votação. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Veja como os contratos funcionam →</a>",
@@ -381,7 +396,12 @@
   "games.posts.m0": "+2,5 NADO cada",
   "games.posts.m1": "Ranking semanal",
   "games.posts.m2": "Parte por indicação",
-  "apps.kind.posts": "não é um jogo — ganhe por trazer pessoas"
+  "apps.kind.posts": "não é um jogo — ganhe por trazer pessoas",
+  "sitebar.wallet": "Carteira",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Apps",
+  "sitebar.forum": "Fórum"
  },
  "fr": {
   "apps.fairBody": "Les jeux, le DEX, Prêts et le marché NFT sont des <b>contrats on-chain</b> ordinaires sur la couche d'exécution de NADO — pas de serveur spécial, et aucun compte de la maison qui nous appartienne. <b>Lorsqu'une application est un jeu</b>, ses résultats proviennent de <b>futurs hachages de blocs L1</b> qui n'existent pas encore tant que les paris sont ouverts, si bien qu'aucun joueur, aucun hôte et aucun producteur de blocs ne peut connaître ou orienter un résultat (le Hold'em ajoute un commit-reveal pour que vos cartes fermées restent à vous seul) ; lorsqu'un jeu a une banque, elle est financée par un joueur qui a choisi de tenir ce rôle, et ce joueur peut être vous. <b>Lorsqu'une application n'est pas un jeu</b> — Prêts, par exemple — il n'y a aucun hasard : les conditions sont fixées à la signature du contrat, et la seule chose que la chaîne décide est si une échéance est passée. Dans tous les cas, les fonds sont placés sous séquestre et réglés par le contrat lui-même, rien n'est créé ni perdu, et votre clé ne quitte jamais votre <a href=\"https://get.nadochain.com/\">portefeuille NADO</a> ; chaque application ne fait que vous y renvoyer pour signer. Trois entrées fonctionnent autrement, et chacune l'explique sur sa propre page : Land tourne sur un serveur de monde, Invitez et gagnez est payé par le faucet, et les Demandes NADO 2022 sont payées par la trésorerie après un vote. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Voir comment fonctionnent les contrats →</a>",
@@ -477,7 +497,12 @@
   "games.posts.m0": "+2,5 NADO chacun",
   "games.posts.m1": "Palmarès hebdomadaire",
   "games.posts.m2": "Part de parrainage",
-  "apps.kind.posts": "pas un jeu — soyez payé pour faire venir du monde"
+  "apps.kind.posts": "pas un jeu — soyez payé pour faire venir du monde",
+  "sitebar.wallet": "Portefeuille",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Applis",
+  "sitebar.forum": "Forum"
  },
  "de": {
   "apps.fairBody": "Die Spiele, die DEX, Kredite und der NFT-Markt sind gewöhnliche <b>On-Chain-Contracts</b> auf der Ausführungsschicht von NADO — kein spezieller Server und kein Hauskonto, das uns gehört. <b>Wo eine App ein Spiel ist</b>, stammen ihre Ergebnisse aus <b>zukünftigen L1-Block-Hashes</b>, die noch nicht existieren, solange Wetten offen sind, sodass kein Spieler, kein Host und kein Blockproduzent ein Ergebnis kennen oder lenken kann (Hold'em ergänzt Commit-Reveal, damit deine verdeckten Karten allein dir gehören); wo ein Spiel eine Bank hat, wird sie von einem Spieler finanziert, der sich für diese Seite entschieden hat, und dieser Spieler kannst du sein. <b>Wo eine App kein Spiel ist</b> — etwa Kredite — gibt es überhaupt keinen Zufall: Die Bedingungen stehen fest, wenn der Vertrag unterzeichnet wird, und das Einzige, was die Chain entscheidet, ist, ob eine Frist abgelaufen ist. So oder so werden die Mittel treuhänderisch hinterlegt und vom Contract selbst abgerechnet, nichts wird geprägt oder geht verloren, und dein Schlüssel verlässt nie deine <a href=\"https://get.nadochain.com/\">NADO-Wallet</a>; jede App leitet dich nur zum Signieren dorthin weiter. Drei Einträge funktionieren anders, und jeder erklärt auf seiner eigenen Seite, wie: Land läuft auf einem Weltserver, Einladen & verdienen wird aus dem Faucet bezahlt, und die NADO-2022-Ansprüche zahlt die Treasury nach einer Abstimmung aus. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">So funktionieren die Contracts →</a>",
@@ -573,7 +598,12 @@
   "games.posts.m0": "+2,5 NADO je Person",
   "games.posts.m1": "Wöchentliche Rangliste",
   "games.posts.m2": "Empfehlungsanteil",
-  "apps.kind.posts": "kein Spiel — verdiene, indem du Leute mitbringst"
+  "apps.kind.posts": "kein Spiel — verdiene, indem du Leute mitbringst",
+  "sitebar.wallet": "Wallet",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Apps",
+  "sitebar.forum": "Forum"
  },
  "it": {
   "apps.fairBody": "I giochi, il DEX, Prestiti e il mercato NFT sono normali <b>contratti on-chain</b> sul livello di esecuzione di NADO — nessun server speciale e nessun conto del banco che appartenga a noi. <b>Quando un'app è un gioco</b>, i suoi esiti provengono da <b>hash di blocchi L1 futuri</b> che non esistono ancora mentre le scommesse sono aperte, così nessun giocatore, nessun host e nessun produttore di blocchi può conoscere o pilotare un risultato (Hold'em aggiunge il commit-reveal perché le tue carte coperte restino solo tue); quando un gioco ha un banco, è finanziato da un giocatore che ha scelto di stare da quella parte, e quel giocatore puoi essere tu. <b>Quando un'app non è un gioco</b> — Prestiti, per esempio — non c'è alcuna casualità: le condizioni sono fissate quando il contratto viene firmato e l'unica cosa che la catena decide è se una scadenza è passata. In ogni caso i fondi sono tenuti in deposito vincolato e regolati dal contratto stesso, nulla viene coniato o perso, e la tua chiave non lascia mai il tuo <a href=\"https://get.nadochain.com/\">portafoglio NADO</a>; ogni app ti rimanda lì solo per firmare. Tre voci funzionano diversamente, e ognuna spiega come nella propria pagina: Land gira su un server di mondo, Invita e guadagna è pagato dal faucet e le Richieste NADO 2022 sono pagate dalla tesoreria dopo un voto. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Scopri come funzionano i contratti →</a>",
@@ -669,7 +699,12 @@
   "games.posts.m0": "+2,5 NADO ciascuno",
   "games.posts.m1": "Classifica settimanale",
   "games.posts.m2": "Quota di referral",
-  "apps.kind.posts": "non è un gioco: guadagna portando persone"
+  "apps.kind.posts": "non è un gioco: guadagna portando persone",
+  "sitebar.wallet": "Portafoglio",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "App",
+  "sitebar.forum": "Forum"
  },
  "ru": {
   "apps.fairBody": "Игры, DEX, «Займы» и рынок NFT — обычные <b>on-chain контракты</b> на исполнительном уровне NADO: ни специального сервера, ни принадлежащего нам счёта заведения. <b>Если приложение — игра</b>, её исходы определяются <b>хешами будущих блоков L1</b>, которых ещё не существует, пока открыт приём ставок, поэтому ни игрок, ни хост, ни производитель блока не может узнать или направить результат (в Hold'em добавлен commit-reveal, чтобы ваши карманные карты оставались только вашими); если у игры есть банк, его финансирует игрок, который сам выбрал эту сторону, — и этим игроком можете быть вы. <b>Если приложение — не игра</b>, например «Займы», случайности нет вовсе: условия фиксируются при подписании контракта, и единственное, что решает цепочка, — прошёл ли срок. В любом случае средства депонируются и рассчитываются самим контрактом, ничего не выпускается и не теряется, а ваш ключ никогда не покидает ваш <a href=\"https://get.nadochain.com/\">кошелёк NADO</a>; каждое приложение лишь перенаправляет вас туда для подписи. Три раздела работают иначе, и каждый объясняет это на своей странице: Land работает на сервере мира, «Приглашай и зарабатывай» оплачивается из крана, а «Заявки NADO 2022» выплачивает казна после голосования. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Как работают контракты →</a>",
@@ -765,7 +800,12 @@
   "games.posts.m0": "+2,5 NADO каждому",
   "games.posts.m1": "Недельный рейтинг",
   "games.posts.m2": "Реферальная доля",
-  "apps.kind.posts": "не игра — зарабатывайте, приводя людей"
+  "apps.kind.posts": "не игра — зарабатывайте, приводя людей",
+  "sitebar.wallet": "Кошелёк",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Аирдроп",
+  "sitebar.apps": "Приложения",
+  "sitebar.forum": "Форум"
  },
  "zh": {
   "apps.fairBody": "这里的游戏、DEX、借贷和 NFT 市场都是 NADO 执行层上的普通<b>链上合约</b>——没有特殊服务器，也没有属于我们的庄家账户。<b>如果应用是游戏</b>，其结果来自下注期间尚不存在的<b>未来 L1 区块哈希</b>，因此任何玩家、主持方或出块者都无法预知或操控结果（德州扑克还加入了承诺-揭示，让你的底牌只属于你自己）；如果游戏有庄家，那么庄家资金来自主动选择站在那一方的玩家，而你也可以成为那位玩家。<b>如果应用不是游戏</b>——比如借贷——那就完全不涉及随机性：条款在合约签署时就已固定，链唯一要判定的只是期限是否已过。无论哪种情况，资金都由合约本身托管和结算，不会凭空铸造，也不会丢失，你的密钥也绝不会离开你的<a href=\"https://get.nadochain.com/\">NADO 钱包</a>；每个应用只会把你跳转到那里签名。有三个条目的运作方式不同，各自在其页面上说明：Land 运行在世界服务器上，邀请并赚取由水龙头支付，NADO 2022 申领则在投票后由国库支付。<a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">了解合约如何运作 →</a>",
@@ -861,7 +901,12 @@
   "games.posts.m0": "每人 +2.5 NADO",
   "games.posts.m1": "每周排行榜",
   "games.posts.m2": "推荐分成",
-  "apps.kind.posts": "不是游戏——带人来就能赚"
+  "apps.kind.posts": "不是游戏——带人来就能赚",
+  "sitebar.wallet": "钱包",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "空投",
+  "sitebar.apps": "应用",
+  "sitebar.forum": "论坛"
  },
  "ja": {
   "apps.fairBody": "ゲーム、DEX、レンディング、NFT マーケットは、NADO の実行レイヤー上の普通の<b>オンチェーンコントラクト</b>です——特別なサーバーも、私たちが持つハウスアカウントもありません。<b>アプリがゲームの場合</b>、結果はベットの受付中にはまだ存在しない<b>未来の L1 ブロックハッシュ</b>から決まるため、プレイヤーもホストもブロック生成者も結果を知ることも操ることもできません（ホールデムではコミット・リビールを加え、ホールカードをあなただけのものにしています）。ゲームに胴元がいる場合、その資金はその側に立つことを選んだプレイヤーが出しており、あなたがそのプレイヤーになることもできます。<b>アプリがゲームでない場合</b>——たとえばレンディング——ランダム性はまったくありません。条件はコントラクト締結時に固定され、チェーンが判断するのは期限が過ぎたかどうかだけです。いずれの場合も、資金はコントラクト自体がエスクローして決済し、何かが新たに発行されることも失われることもなく、あなたの鍵が<a href=\"https://get.nadochain.com/\">NADO ウォレット</a>から出ることはありません。各アプリは署名のためにそこへ案内するだけです。3 つの項目は仕組みが異なり、それぞれのページで説明しています：Land はワールドサーバー上で動き、招待して稼ぐはフォーセットから支払われ、NADO 2022 請求は投票の後に財務から支払われます。<a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">コントラクトの仕組みを見る →</a>",
@@ -957,7 +1002,12 @@
   "games.posts.m0": "各 +2.5 NADO",
   "games.posts.m1": "週間ランキング",
   "games.posts.m2": "紹介シェア",
-  "apps.kind.posts": "ゲームではありません — 人を連れてきて稼ぐ"
+  "apps.kind.posts": "ゲームではありません — 人を連れてきて稼ぐ",
+  "sitebar.wallet": "ウォレット",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "エアドロップ",
+  "sitebar.apps": "アプリ",
+  "sitebar.forum": "フォーラム"
  },
  "ko": {
   "apps.fairBody": "게임, DEX, 대출, NFT 마켓은 NADO 실행 레이어 위의 평범한 <b>온체인 컨트랙트</b>입니다 — 특별한 서버도, 저희 소유의 하우스 계정도 없습니다. <b>앱이 게임인 경우</b>, 결과는 베팅이 열려 있는 동안에는 아직 존재하지 않는 <b>미래 L1 블록 해시</b>에서 나오므로 어떤 플레이어도, 호스트도, 블록 생산자도 결과를 알거나 조종할 수 없습니다(홀덤은 커밋-리빌을 더해 당신의 홀 카드를 오직 당신만 알게 합니다). 게임에 뱅크가 있다면 그 편을 맡기로 선택한 플레이어가 자금을 대며, 그 플레이어가 당신일 수도 있습니다. <b>앱이 게임이 아닌 경우</b> — 예를 들어 대출 — 무작위성은 전혀 없습니다: 조건은 컨트랙트에 서명할 때 고정되고, 체인이 판단하는 것은 기한이 지났는지 여부뿐입니다. 어느 쪽이든 자금은 컨트랙트 자체가 에스크로하고 정산하며, 아무것도 발행되거나 사라지지 않고, 당신의 키는 결코 <a href=\"https://get.nadochain.com/\">NADO 지갑</a>을 떠나지 않습니다. 각 앱은 서명할 때만 그곳으로 보냅니다. 세 가지 항목은 다르게 작동하며, 각자의 페이지에서 그 방식을 설명합니다: Land는 월드 서버에서 실행되고, 초대하고 벌기는 포싯에서 지급되며, NADO 2022 청구는 투표 후 트레저리가 지급합니다. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">컨트랙트 작동 방식 보기 →</a>",
@@ -1053,7 +1103,12 @@
   "games.posts.m0": "각자 +2.5 NADO",
   "games.posts.m1": "주간 순위",
   "games.posts.m2": "추천 몫",
-  "apps.kind.posts": "게임이 아닙니다 — 사람을 데려오고 받으세요"
+  "apps.kind.posts": "게임이 아닙니다 — 사람을 데려오고 받으세요",
+  "sitebar.wallet": "지갑",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "에어드롭",
+  "sitebar.apps": "앱",
+  "sitebar.forum": "포럼"
  },
  "ar": {
   "apps.fairBody": "الألعاب والـ DEX و«إقراض» وسوق NFT <b>عقود على السلسلة</b> عادية على طبقة التنفيذ في NADO — بلا خادم خاص، ولا حساب دار يعود إلينا. <b>حين يكون التطبيق لعبة</b>، تأتي نتائجه من <b>تجزئات كتل L1 مستقبلية</b> لا وجود لها بعد ما دام الرهان مفتوحًا، فلا يستطيع أي لاعب أو مضيف أو منتج كتل معرفة النتيجة أو توجيهها (وتضيف لعبة هولدم آلية commit-reveal لتبقى أوراقك المخفية لك وحدك)؛ وحين يكون في اللعبة بنك، فإن من يموّله لاعبٌ اختار أن يأخذ ذلك الجانب، ويمكنك أن تكون ذلك اللاعب. <b>وحين لا يكون التطبيق لعبة</b> — «إقراض» مثلًا — فلا عشوائية على الإطلاق: تُثبَّت الشروط عند توقيع العقد، والشيء الوحيد الذي تقرّره السلسلة هو ما إذا كان موعد نهائي قد انقضى. وفي الحالتين، يحتجز العقد نفسه الأموال ويسوّيها، فلا يُسكّ شيء ولا يضيع شيء، ولا يغادر مفتاحك أبدًا <a href=\"https://get.nadochain.com/\">محفظة NADO</a> الخاصة بك؛ ولا يحيلك كل تطبيق إليها إلا للتوقيع. ثلاثة عناصر تعمل بشكل مختلف، ويشرح كلٌّ منها ذلك في صفحته: Land يعمل على خادم عالم، و«ادعُ واربح» يُدفع من الصنبور، و«مطالبات NADO 2022» تدفعها الخزينة بعد تصويت. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">اطّلع على كيفية عمل العقود →</a>",
@@ -1149,7 +1204,12 @@
   "games.posts.m0": "+2.5 NADO لكلٍّ",
   "games.posts.m1": "لوحة صدارة أسبوعية",
   "games.posts.m2": "حصة الإحالة",
-  "apps.kind.posts": "ليست لعبة — اربح بجلب الناس"
+  "apps.kind.posts": "ليست لعبة — اربح بجلب الناس",
+  "sitebar.wallet": "المحفظة",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "الإسقاط الجوي",
+  "sitebar.apps": "التطبيقات",
+  "sitebar.forum": "المنتدى"
  },
  "hi": {
   "apps.fairBody": "गेम, DEX, उधार और NFT मार्केट NADO की एक्ज़ीक्यूशन लेयर पर साधारण <b>ऑन-चेन कॉन्ट्रैक्ट</b> हैं — न कोई ख़ास सर्वर, न हमारा कोई हाउस खाता। <b>जहाँ ऐप एक गेम है</b>, वहाँ उसके नतीजे <b>भावी L1 ब्लॉक हैश</b> से आते हैं जो दांव खुले रहने तक मौजूद ही नहीं होते, इसलिए कोई खिलाड़ी, कोई होस्ट और कोई ब्लॉक प्रोड्यूसर नतीजा न जान सकता है न मोड़ सकता है (होल्डेम commit-reveal जोड़ता है ताकि आपके होल कार्ड सिर्फ़ आपके रहें); जहाँ किसी गेम में बैंक है, उसे वह खिलाड़ी फंड करता है जिसने वह पक्ष लेना चुना, और वह खिलाड़ी आप भी हो सकते हैं। <b>जहाँ ऐप गेम नहीं है</b> — जैसे उधार — वहाँ कोई यादृच्छिकता है ही नहीं: शर्तें कॉन्ट्रैक्ट पर हस्ताक्षर होते ही तय हो जाती हैं और चेन केवल यह तय करती है कि कोई समय-सीमा बीत गई या नहीं। दोनों ही सूरतों में, फंड कॉन्ट्रैक्ट ख़ुद एस्क्रो और सेटल करता है, न कुछ मिंट होता है न खोता है, और आपकी कुंजी कभी आपके <a href=\"https://get.nadochain.com/\">NADO वॉलेट</a> से बाहर नहीं जाती; हर ऐप आपको वहाँ सिर्फ़ हस्ताक्षर के लिए भेजता है। तीन प्रविष्टियाँ अलग तरह से काम करती हैं, और हर एक अपने पेज पर बताती है कैसे: Land एक वर्ल्ड सर्वर पर चलता है, आमंत्रित करें और कमाएँ का भुगतान फ़ॉसेट से होता है, और NADO 2022 दावों का भुगतान वोट के बाद ट्रेज़री करती है। <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">देखें कि कॉन्ट्रैक्ट कैसे काम करते हैं →</a>",
@@ -1245,7 +1305,12 @@
   "games.posts.m0": "हर किसी को +2.5 NADO",
   "games.posts.m1": "साप्ताहिक लीडरबोर्ड",
   "games.posts.m2": "रेफ़रल हिस्सा",
-  "apps.kind.posts": "खेल नहीं — लोगों को लाकर कमाएँ"
+  "apps.kind.posts": "खेल नहीं — लोगों को लाकर कमाएँ",
+  "sitebar.wallet": "वॉलेट",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "एयरड्रॉप",
+  "sitebar.apps": "ऐप्स",
+  "sitebar.forum": "फ़ोरम"
  },
  "tr": {
   "apps.fairBody": "Oyunlar, DEX, Borç Ver ve NFT pazarı, NADO'nun yürütme katmanında sıradan <b>zincir üstü kontratlardır</b> — özel sunucu yok, bize ait bir kasa hesabı da yok. <b>Uygulama bir oyunsa</b>, sonuçları bahisler açıkken henüz var olmayan <b>gelecekteki L1 blok hash'lerinden</b> gelir; böylece hiçbir oyuncu, sunucu ya da blok üreticisi bir sonucu bilemez veya yönlendiremez (Hold'em, kapalı kartların yalnız sende kalması için commit-reveal ekler); bir oyunda kasa varsa, onu o tarafa geçmeyi seçen bir oyuncu finanse eder ve o oyuncu sen de olabilirsin. <b>Uygulama bir oyun değilse</b> — örneğin Borç Ver — hiç rastgelelik yoktur: koşullar kontrat imzalandığında sabitlenir ve zincirin karar verdiği tek şey bir son tarihin geçip geçmediğidir. Her iki durumda da fonlar emanette tutulur ve kontratın kendisi tarafından sonuçlandırılır, hiçbir şey yaratılmaz ya da kaybolmaz ve anahtarın <a href=\"https://get.nadochain.com/\">NADO cüzdanından</a> asla çıkmaz; her uygulama seni oraya yalnızca imza için yönlendirir. Üç giriş farklı çalışır ve her biri bunu kendi sayfasında anlatır: Land bir dünya sunucusunda çalışır, Davet et ve kazan musluktan ödenir, NADO 2022 talepleri ise bir oylamadan sonra hazine tarafından ödenir. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Kontratların nasıl çalıştığını gör →</a>",
@@ -1341,7 +1406,12 @@
   "games.posts.m0": "Her birine +2,5 NADO",
   "games.posts.m1": "Haftalık sıralama",
   "games.posts.m2": "Davet payı",
-  "apps.kind.posts": "oyun değil — insan getirerek kazan"
+  "apps.kind.posts": "oyun değil — insan getirerek kazan",
+  "sitebar.wallet": "Cüzdan",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Uygulamalar",
+  "sitebar.forum": "Forum"
  },
  "id": {
   "apps.fairBody": "Game, DEX, Pinjaman, dan pasar NFT adalah <b>kontrak on-chain</b> biasa di lapisan eksekusi NADO — tanpa server khusus, dan tanpa akun bandar milik kami. <b>Jika aplikasinya adalah game</b>, hasilnya berasal dari <b>hash blok L1 masa depan</b> yang belum ada selama taruhan masih terbuka, sehingga tak ada pemain, penyelenggara, maupun produsen blok yang bisa tahu atau mengarahkan hasil (Hold'em menambah commit-reveal agar kartu tertutup Anda tetap milik Anda sendiri); jika sebuah game punya bank, dananya berasal dari pemain yang memilih mengambil sisi itu, dan pemain itu bisa jadi Anda. <b>Jika aplikasinya bukan game</b> — Pinjaman, misalnya — tidak ada keacakan sama sekali: syaratnya ditetapkan saat kontrak ditandatangani dan satu-satunya yang diputuskan rantai adalah apakah tenggat sudah lewat. Apa pun itu, dana ditahan di escrow dan diselesaikan oleh kontrak itu sendiri, tak ada yang tercipta atau hilang, dan kunci Anda tak pernah meninggalkan <a href=\"https://get.nadochain.com/\">dompet NADO Anda</a>; tiap aplikasi hanya mengarahkan Anda ke sana untuk menandatangani. Tiga entri bekerja dengan cara berbeda, dan masing-masing menjelaskannya di halamannya sendiri: Land berjalan di server dunia, Undang & dapatkan dibayar dari faucet, dan Klaim NADO 2022 dibayar oleh treasury setelah pemungutan suara. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Lihat cara kerja kontraknya →</a>",
@@ -1437,7 +1507,12 @@
   "games.posts.m0": "+2,5 NADO masing-masing",
   "games.posts.m1": "Peringkat mingguan",
   "games.posts.m2": "Bagian referal",
-  "apps.kind.posts": "bukan permainan — dibayar karena mengajak orang"
+  "apps.kind.posts": "bukan permainan — dibayar karena mengajak orang",
+  "sitebar.wallet": "Dompet",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Aplikasi",
+  "sitebar.forum": "Forum"
  },
  "vi": {
   "apps.fairBody": "Các trò chơi, DEX, Cho vay và chợ NFT đều là những <b>hợp đồng on-chain</b> bình thường trên lớp thực thi của NADO — không máy chủ đặc biệt, và không tài khoản nhà cái nào của chúng tôi. <b>Nếu ứng dụng là trò chơi</b>, kết quả của nó đến từ <b>hash khối L1 trong tương lai</b> — chúng chưa tồn tại khi cược còn mở, nên không người chơi, người tổ chức hay người tạo khối nào biết trước hoặc lái được kết quả (Hold'em còn thêm commit-reveal để bài tẩy chỉ thuộc về bạn); trò nào có nhà cái thì vốn do một người chơi tự chọn đứng về phía đó bỏ ra, và người chơi đó có thể là bạn. <b>Nếu ứng dụng không phải trò chơi</b> — chẳng hạn Cho vay — thì hoàn toàn không có ngẫu nhiên: các điều khoản được cố định khi hợp đồng được ký và điều duy nhất chuỗi quyết định là thời hạn đã qua hay chưa. Dù thế nào, tiền được ký quỹ và do chính hợp đồng thanh toán, không gì được tạo ra hay mất đi, và khóa của bạn không bao giờ rời <a href=\"https://get.nadochain.com/\">ví NADO của bạn</a>; mỗi ứng dụng chỉ đưa bạn đến đó để ký. Ba mục hoạt động khác đi, và mỗi mục giải thích cách đó trên trang riêng: Land chạy trên máy chủ thế giới, Mời và kiếm được trả từ vòi, còn Yêu cầu NADO 2022 do ngân quỹ chi trả sau một cuộc bỏ phiếu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Xem cách hợp đồng vận hành →</a>",
@@ -1533,7 +1608,12 @@
   "games.posts.m0": "+2,5 NADO mỗi người",
   "games.posts.m1": "Bảng xếp hạng tuần",
   "games.posts.m2": "Phần giới thiệu",
-  "apps.kind.posts": "không phải trò chơi — được trả khi mời người khác"
+  "apps.kind.posts": "không phải trò chơi — được trả khi mời người khác",
+  "sitebar.wallet": "Ví",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Ứng dụng",
+  "sitebar.forum": "Diễn đàn"
  },
  "pl": {
   "apps.fairBody": "Gry, DEX, Lend i rynek NFT to zwykłe <b>kontrakty w łańcuchu</b> na warstwie wykonawczej NADO — bez specjalnego serwera i bez konta kasyna należącego do nas. <b>Jeśli aplikacja jest grą</b>, jej wyniki pochodzą z <b>przyszłych haszy bloków L1</b>, które nie istnieją jeszcze, gdy zakłady są otwarte, więc żaden gracz, gospodarz ani producent bloków nie może poznać ani sterować wynikiem (Hold'em dodaje commit-reveal, aby twoje karty własne znał tylko ty); jeśli gra ma bank, finansuje go gracz, który wybrał tę stronę — i możesz nim być ty. <b>Jeśli aplikacja nie jest grą</b> — np. Lend — nie ma w niej żadnej losowości: warunki są ustalone w chwili podpisania kontraktu, a łańcuch rozstrzyga tylko, czy minął termin. Tak czy inaczej środki są blokowane w depozycie i rozliczane przez sam kontrakt, nic nie jest wybijane ani tracone, a twój klucz nigdy nie opuszcza <a href=\"https://get.nadochain.com/\">portfela NADO</a>; każda aplikacja tylko przekierowuje cię tam do podpisu. Trzy pozycje działają inaczej i każda wyjaśnia to na własnej stronie: Land działa na serwerze świata, Zaproś i zarabiaj jest wypłacane z kranu, a Roszczenia NADO 2022 wypłaca skarbiec po głosowaniu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Zobacz, jak działają kontrakty →</a>",
@@ -1629,6 +1709,11 @@
   "games.posts.m0": "+2,5 NADO dla każdego",
   "games.posts.m1": "Tygodniowy ranking",
   "games.posts.m2": "Udział z poleceń",
-  "apps.kind.posts": "to nie gra — zarabiaj, przyprowadzając ludzi"
+  "apps.kind.posts": "to nie gra — zarabiaj, przyprowadzając ludzi",
+  "sitebar.wallet": "Portfel",
+  "sitebar.dex": "DEX",
+  "sitebar.airdrop": "Airdrop",
+  "sitebar.apps": "Aplikacje",
+  "sitebar.forum": "Forum"
  }
 }

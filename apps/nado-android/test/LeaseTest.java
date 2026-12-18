@@ -19,8 +19,12 @@ public class LeaseTest {
         com.sun.net.httpserver.HttpServer h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         h.createContext("/", x -> {
             if (down[0]) { x.close(); return; }
-            String p = x.getRequestURI().getPath();
+            String p = x.getRequestURI().getPath(), q = String.valueOf(x.getRequestURI().getRawQuery());
             hits.add(x.getRequestMethod() + " " + p);
+            if (p.equals("/get_account") && (q.equals("address=new") || q.equals("address=gone"))) {   // the node's 404s
+                byte[] o = (q.equals("address=new") ? "{\"address\":\"Not found\"}" : "{\"error\":\"x\"}").getBytes("UTF-8");
+                x.sendResponseHeaders(404, o.length); x.getResponseBody().write(o); x.close(); return;
+            }
             String b = p.equals("/status") ? "{\"latest_block_height\":" + height + ",\"chain_id\":\"t\"}"
                      : p.equals("/relays") ? "{\"relays\":" + lists + "}"
                      : p.equals("/submit_transaction") ? "{\"result\":true}" : "{\"from\":" + height + "}";
@@ -39,8 +43,8 @@ public class LeaseTest {
            "not present -> paused");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":1,\"devbind\":{\"lease_epochs\":5}}"), ms) == 0, "past the end -> 0");
         ok(Lease.secondsLeft(null, ms) == Lease.UNKNOWN, "unreachable -> unknown, never a false 'paused'");
-        ok(Lease.valid("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f") && Lease.valid("ndo" + "a".repeat(45))
-           && !Lease.valid("hello") && !Lease.valid("ndo" + "a".repeat(44)), "addresses");
+        ok(Lease.valid("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f") && !Lease.valid("ndo" + "a".repeat(45))
+           && !Lease.valid("hello") && !Lease.valid("ndo" + "a".repeat(44)), "addresses: 50 hex only, never the retired ndo form");
 
         // #248: the renewal rhythm, over the node's fidelity rule (FIDELITY_MIN_GAP_EPOCHS 192, gap // 192 per step)
         ok(Plan.gap(Plan.EARLY, 360) == 192 && Plan.gap(Plan.STANDARD, 360) == 288 && Plan.gap(Plan.LATE, 360) == 324,
@@ -114,6 +118,10 @@ public class LeaseTest {
           bd[0] = true;
           ok(com.nadochain.lease.Relays.get("/get_account?address=x").optLong("from") == 100, "a relay gone quiet mid-look hands the call on");
           ok(ch.isEmpty(), "a remembered node never outvotes a seed that answers");
+          JSONObject nw = com.nadochain.lease.Relays.account("new");
+          ok(nw != null && nw.length() == 0 && Auto.fresh(nw) && Lease.secondsLeft(nw, new JSONObject()) == Lease.PAUSED,
+             "an address the chain has not seen yet is a fresh account, not an unreachable network");
+          ok(com.nadochain.lease.Relays.account("gone") == null, "...while any other 404 is still out of reach");
           ad[0] = true;
           st = com.nadochain.lease.Relays.pick();
           ok(st != null && st.optLong("latest_block_height") == 999, "with no seed answering, a remembered node stands in");

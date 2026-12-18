@@ -384,6 +384,11 @@ pub struct InnerShape {
     pub shifts: Shifts,
     /// the transcript ops that mix each tree's root (chain::Statement::root_ops of an honest outer statement)
     pub root_ops: Vec<usize>,
+    /// (composition, OODS) proof-of-work bits when the inner proof grinds before those draws (a VM settle proof:
+    /// grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS), None when it does not. L1's OWN input like every field here.
+    // INVARIANT: the verifier reads the tail the SHAPE names (verifier_tail_with in folded_links), never whichever parse
+    // succeeds: a fold that could pick the grind-free reading would verify a VM proof with its grinds dropped.
+    pub grinds: Option<(u32, u32)>,
 }
 
 pub struct Folded {
@@ -510,7 +515,7 @@ pub fn verify_folded_merged(b: MergedFolded, inner: &InnerShape, expected: &[u8;
 /// proving another statement, or the same statement against another shape, carries another digest.
 // INVARIANT: canonical bytes only — u32/u64 little-endian, every list length-prefixed, the fields in the order below,
 // no serde (an encoder's map order or a default it adds is a second digest for one statement on another build).
-pub const STATEMENT_DIGEST_TAG: &[u8] = b"nado-fold-statement-v1";
+pub const STATEMENT_DIGEST_TAG: &[u8] = b"nado-fold-statement-v2";
 
 /// The channel digest after the entry ops, replayed on a fresh Blake2sChannel exactly as stwo ran them (a Pow check
 /// leaves the digest untouched; stwo mixes its nonce with a separate mix). Equals entry_ops(st, config).1.
@@ -554,6 +559,12 @@ pub fn statement_digest(entry_digest: &[u32; 8], inner: &InnerShape) -> [u8; 32]
     }
     n(&mut h, inner.root_ops.len());
     inner.root_ops.iter().for_each(|&x| n(&mut h, x));
+    // #247: whether the inner proof grinds, and at what bits — the same statement read with its grinds dropped is
+    // another statement. 0 = none; 1 then (composition bits, OODS bits).
+    match inner.grinds {
+        None => n(&mut h, 0),
+        Some((c, o)) => { n(&mut h, 1); w(&mut h, c); w(&mut h, o); }
+    }
     h.finalize().into()
 }
 
@@ -590,7 +601,9 @@ fn folded_links(entry: &[TOp], st: &super::chain::Statement, deep: super::fold::
     use super::fold::{answers_link, check_link, fri_layers};
     entry_link(&st.ops, entry).map_err(FoldedError::Entry)?;
     let n_layers = fri_layers(&config.fri_config, inner.lifting_log);
-    let tail = verifier_tail(&st.ops, &st.draws, inner.lifting_log, n_layers, config.fri_config.n_queries).map_err(FoldedError::Tail)?;
+    // #247: the tail the shape names (InnerShape::grinds), the VM proof's grinds included.
+    let tail = verifier_tail_with(&st.ops, &st.draws, inner.lifting_log, n_layers, config.fri_config.n_queries, inner.grinds)
+        .map_err(FoldedError::Tail)?;
     // #247 draw-rejection: EVERY draw's role is the verifier's, derived from the public draws, never the statement's.
     // INVARIANT: the prefix too; checking only the tail let a prover label an accepted interaction-element draw Retry
     // and take a later one as the LogUp challenge.

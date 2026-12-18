@@ -20,6 +20,20 @@ Both launch real `nado.py` processes on loopback IPs (`127.0.0.2`, `127.0.0.3`, 
 - **skips the baked-in mainnet operator seeds** (`ops/peer_ops.seed_peers`), so testnet children
   never dial production boxes. A testnet that wants seeds sets `NADO_SEED_PEERS` itself.
 
+## The browser walks: run every one before a release
+
+Each launches its own testnet on its own port and drives the REAL wallet page in headless Chrome as a user would,
+then confirms every on-chain effect on every node. They take minutes, so `scripts/run_tests.sh` does not run them;
+`tests/test_every_user_journey_has_an_end_to_end_walk.py` lists them with the journey each proves and refuses a
+scenario nobody listed.
+
+| walk | journey |
+|---|---|
+| `test_onboarding_walk.py 3 900` | a first visit through a referral link: wallet made, backup, funded, Send, reload, Start collecting names the referrer, apps say where they live, sites strip |
+| `test_scheme_wallet.py 3 900` | accounts in every signature scheme, the scheme's fee |
+| `test_auth_wallet.py` | auth keys: protect and rotate |
+| `test_shield_wallet.py` | shield and unshield (launches exec nodes) |
+
 ## Scenarios (`test_fork_resolution.py`)
 
 - **behind** — one node SIGSTOPped while the rest produce, then resumed: must catch up by pure

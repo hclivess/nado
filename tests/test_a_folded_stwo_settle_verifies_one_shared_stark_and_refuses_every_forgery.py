@@ -88,7 +88,10 @@ else:
     ffi = [l for l in lines if l.startswith("ffi: ")]
     rc = {l.split(": rc ")[0][5:]: l.split(": rc ")[1].split()[0] for l in ffi if ": rc " in l}
     want_rc = {"honest": "0", "another statement digest": "1", "a bundle one byte short": "1", "an empty bundle": "1",
-               "a digest of 31 bytes": "2", "a shape with a trailing byte": "2", "another inner shape (lifting log)": "1"}
+               "a digest of 31 bytes": "2", "a shape with a trailing byte": "2", "another inner shape (lifting log)": "1",
+               # the shape names the VM transcript's grinds (2271173c): a shape naming other grinds re-derives another
+               # digest, so a bundle proven for one shape can never be verified against a shape that skips a grind
+               "another inner shape (grinds named)": "1"}
     T.check("8. the FFI entry point verifies the honest bundle from bytes and answers every other case with its rc",
             rc == want_rc and any(l.startswith("ffi: the inner shape on the wire:") and l.endswith("Ok(true)") for l in ffi),
             "\n".join(ffi))

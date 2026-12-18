@@ -60,6 +60,10 @@ if os.path.exists(cargo_bin):
                        timeout=1800, env=env)
     ok(r.returncode == 0 and "a_panic_under_an_entry_point_is_a_refusal_not_an_abort ... ok" in r.stdout,
        "4. cargo: a panic under guarded() is a refusal", (r.stdout + r.stderr)[-600:])
+    # re-audit F7 (2026-12-18): nado_ek_verify used to verify a truncated roots/chain blob as its prefix
+    ok("a_truncated_roots_or_chain_blob_is_refused_not_read_as_its_prefix ... ok" in r.stdout,
+       "4b. cargo: a (len || DER) blob that does not parse exactly is refused whole, not read as its prefix",
+       (r.stdout + r.stderr)[-600:])
 else:
     print("  SKIP 4. no cargo on this machine")
 

@@ -671,7 +671,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
      <span id="payBannerMsg" data-i18n="payBanner.msg">Payment request loaded — review and confirm.</span>
     </div>
     <label data-i18n="send.recipient">Recipient address
-      <span class="hint" data-i18n-title="tip.recipient" title="A 49-character NADO address starting with 'ndo'. The final 4 characters are a checksum — a mistyped address fails validation and is never broadcast.">ⓘ</span>
+      <span class="hint" data-i18n-title="tip.recipient" title="A 50-character NADO address (0–9, a–f), or a registered alias. The last 8 characters are a checksum — a mistyped address fails validation and is never broadcast.">ⓘ</span>
     </label>
     <input id="sendTo" placeholder="NADO address or an alias name" autocomplete="off" spellcheck="false" list="sendToBook" />
     <datalist id="sendToBook"></datalist>
@@ -757,7 +757,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       </div>
       <div id="adListBox">
         <label class="mt" data-i18n="ad.listLabel">Recipients — one per line: address or @alias, then the amount</label>
-        <textarea id="adList" rows="5" spellcheck="false" autocomplete="off" placeholder="ndo… 10&#10;@alice 25"></textarea>
+        <textarea id="adList" rows="5" spellcheck="false" autocomplete="off" placeholder="c4f1… 10&#10;@alice 25"></textarea>
       </div>
       <div id="adHoldBox" class="hidden">
         <label class="mt" data-i18n="ad.holdersOf">Holders of</label>
@@ -968,7 +968,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
   <div id="aliasCard" class="card hidden" data-tab="aliases">
     <h2 data-i18n="alias.title">Aliases <span class="pill" data-i18n="alias.pill">a name instead of a hash</span></h2>
     <p class="small dim" data-i18n-html="alias.intro">Register a short name that resolves to <b>your own address</b> (self) — others
-      can then send to the name instead of your 49-char NADO address. Names are global and first-come:
+      can then send to the name instead of your 50-character NADO address. Names are global and first-come:
       3–32 chars, lowercase letters/digits/<code>_</code>/<code>-</code>, starting with a letter.
       Registering costs a small anti-squat fee; use <b>Transfer</b> to point it at a different address,
       or <b>Unregister</b> to free it.</p>

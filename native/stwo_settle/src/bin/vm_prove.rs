@@ -128,6 +128,50 @@ fn main() {
                     println!("TAIL ok oods={} queries={} sampled={} nonces={} forged_refused={}/{} no_grind_tail_refused={}",
                              Some(tail.oods) == oods, tail.fri.queries == inp.positions, tail.sampled == flat,
                              tail.nonces.is_some(), refused, tries.len(), plain);
+                    // #247: fold THIS proof end to end: its whole verifier transcript (grinds included), its DEEP
+                    // quotients, its Merkle openings and its FRI folding proven as ONE shared stark, then verified the
+                    // way L1 will: from the statement digest it computes itself (the VM statement's entry + the shape).
+                    // Opt-in (VM_FOLD=1): the shared prove is minutes, and check 2d must stay cheap.
+                    if std::env::var("VM_FOLD").is_ok() {
+                        use nado_stwo_settle::blake::{chain::{PathTree, prove_shared}, fold::{FoldStatement, Tamper as FoldTamper, deep_statement},
+                            fri_ref::opened_from_proof, grind, record::{InnerShape, MergedFolded, entry_digest, shifts, statement_digest, verify_folded_merged}};
+                        let fold = || -> Result<String, String> {
+                            let pts: Vec<PathTree> = inp.trees.iter().map(|t| PathTree::from_open(t).ok_or("stwo refuses an opening")).collect::<Result<_, _>>()?;
+                            let roots: Vec<usize> = inp.trees.iter()
+                                .map(|t| r.ops.iter().position(|o| matches!(o, TOp::Mix(w) if w[..] == t.root[..])).ok_or("a root never mixed"))
+                                .collect::<Result<_, _>>()?;
+                            let ds = deep_statement(&inp).ok_or("no deep statement")?;
+                            let (opened, last) = opened_from_proof(cfg.fri_config, cl, &tail.fri.alphas, &tail.fri.queries, &inp.stwo, &proof.stark.0.fri_proof)?;
+                            let fst = FoldStatement { column_log: cl, alphas: tail.fri.alphas.clone(), queries: tail.fri.queries.clone(), opened, last };
+                            let inner = InnerShape {
+                                lifting_log: cl,
+                                heights: inp.trees.iter().map(|t| t.height).collect(),
+                                column_log_sizes: inp.column_log_sizes.clone(),
+                                shifts: shifts(&inp).ok_or("no shifts")?,
+                                root_ops: roots.clone(),
+                                grinds: Some((grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS)),
+                            };
+                            let (entry, entry_d) = vm_air::vm_entry_ops(&st, cfg);
+                            if entry_digest(&entry) != entry_d { return Err("entry replay differs".into()); }
+                            let want = statement_digest(&entry_d, &inner);
+                            let t0 = Instant::now();
+                            let (chain, merged_proof) = prove_shared(&r.ops, &r.roles, &pts, &roots, &ds, &fst, &inner, cfg, FoldTamper::None)?;
+                            let t_p = t0.elapsed();
+                            let b = MergedFolded { entry, chain, deep: ds, merged_proof, fold: fst };
+                            let bytes = nado_stwo_settle::blake::folded_wire::encode(&b);
+                            let size = b.merged_proof.stark.size_estimate();
+                            let t0 = Instant::now();
+                            let ok = verify_folded_merged(b, &inner, &want, cfg);
+                            let t_v = t0.elapsed();
+                            // the same bundle against a shape that drops the grinds: L1 must refuse (record.rs INVARIANT)
+                            let mut plain = inner.clone(); plain.grinds = None;
+                            let again = nado_stwo_settle::blake::folded_wire::decode(&bytes).map_err(|e| format!("{e:?}"))?;
+                            let no_grind = verify_folded_merged(again, &plain, &statement_digest(&entry_d, &plain), cfg).is_err();
+                            Ok(format!("verify={ok:?} shared_stark={size} wire={} prove_ms={} verify_ms={} grind_free_shape_refused={no_grind}",
+                                       bytes.len(), t_p.as_millis(), t_v.as_millis()))
+                        };
+                        match fold() { Ok(s) => println!("FOLDED {s}"), Err(e) => println!("FOLDED err {e}") }
+                    }
                 }
                 Err(e) => println!("TAIL {e:?}"),
             }

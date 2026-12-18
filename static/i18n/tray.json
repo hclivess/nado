@@ -4,118 +4,135 @@
   "tray.note": "It keeps this identity present before every lease ends, with a key of its own that can renew and nothing else — never yours. Downloading copies your address for it.",
   "tray.server": "Server",
   "tray.again": "Not on this device yet? Get the app again:",
-  "tray.dlFor": "Download for"
+  "tray.dlFor": "Download for",
+  "tray.where": "On a computer NADO Tray opens no window: it runs in the system tray by the clock (click the ^ arrow there if the icon is hidden)."
  },
  "cs": {
   "tray.title": "Obnovujte samo — stáhněte aplikaci:",
   "tray.note": "Udržuje tuto identitu přítomnou před koncem každého pronájmu, s vlastním klíčem, který umí jen obnovovat — nikdy ne s vaším. Stažením se pro ni zkopíruje vaše adresa.",
   "tray.server": "Server",
   "tray.again": "Ještě ji v tomto zařízení nemáte? Stáhněte aplikaci znovu:",
-  "tray.dlFor": "Stáhnout pro"
+  "tray.dlFor": "Stáhnout pro",
+  "tray.where": "Na počítači NADO Tray neotevírá okno: běží v oznamovací oblasti u hodin (pokud je ikona skrytá, klikněte tam na šipku ^)."
  },
  "es": {
   "tray.title": "Que se renueve solo — descarga la app:",
   "tray.note": "Mantiene esta identidad presente antes de que acabe cada permiso, con una clave propia que solo puede renovar, nunca la tuya. Al descargarla se copia tu dirección para ella.",
   "tray.server": "Servidor",
   "tray.again": "¿Aún no está en este dispositivo? Descarga la app de nuevo:",
-  "tray.dlFor": "Descargar para"
+  "tray.dlFor": "Descargar para",
+  "tray.where": "En un ordenador NADO Tray no abre ninguna ventana: funciona en la bandeja del sistema, junto al reloj (haz clic en la flecha ^ si el icono está oculto)."
  },
  "pt": {
   "tray.title": "Renove sozinho — baixe o app:",
   "tray.note": "Mantém esta identidade presente antes de cada permissão acabar, com uma chave própria que só renova — nunca a sua. Ao baixar, seu endereço é copiado para ele.",
   "tray.server": "Servidor",
   "tray.again": "Ainda não está neste dispositivo? Descarregue a app de novo:",
-  "tray.dlFor": "Baixar para"
+  "tray.dlFor": "Baixar para",
+  "tray.where": "Num computador o NADO Tray não abre janela: funciona na bandeja do sistema, junto ao relógio (clique na seta ^ se o ícone estiver oculto)."
  },
  "fr": {
   "tray.title": "Renouvellement automatique — l’appli :",
   "tray.note": "Elle garde cette identité présente avant la fin de chaque bail, avec sa propre clé qui ne sait que renouveler — jamais la vôtre. Le téléchargement copie votre adresse pour elle.",
   "tray.server": "Serveur",
   "tray.again": "Pas encore sur cet appareil ? Téléchargez l'app à nouveau :",
-  "tray.dlFor": "Télécharger pour"
+  "tray.dlFor": "Télécharger pour",
+  "tray.where": "Sur un ordinateur, NADO Tray n'ouvre aucune fenêtre : il tourne dans la zone de notification, près de l'horloge (cliquez sur la flèche ^ si l'icône est masquée)."
  },
  "de": {
   "tray.title": "Verlängert sich selbst — hol dir die App:",
   "tray.note": "Sie hält diese Identität vor dem Ende jeder Lease präsent, mit einem eigenen Schlüssel, der nur verlängern kann — nie deinem. Beim Herunterladen wird deine Adresse für sie kopiert.",
   "tray.server": "Server",
   "tray.again": "Noch nicht auf diesem Gerät? Hol dir die App noch einmal:",
-  "tray.dlFor": "Download für"
+  "tray.dlFor": "Download für",
+  "tray.where": "Auf einem Computer öffnet NADO Tray kein Fenster: Es läuft im Infobereich neben der Uhr (ist das Symbol ausgeblendet, klicken Sie dort auf den Pfeil ^)."
  },
  "it": {
   "tray.title": "Si rinnova da solo — scarica l’app:",
   "tray.note": "Mantiene questa identità presente prima che finisca ogni concessione, con una chiave sua che può solo rinnovare, mai la tua. Scaricandola, il tuo indirizzo viene copiato per lei.",
   "tray.server": "Server",
   "tray.again": "Non è ancora su questo dispositivo? Scarica di nuovo l'app:",
-  "tray.dlFor": "Scarica per"
+  "tray.dlFor": "Scarica per",
+  "tray.where": "Su un computer NADO Tray non apre finestre: funziona nell'area di notifica accanto all'orologio (fai clic sulla freccia ^ se l'icona è nascosta)."
  },
  "ru": {
   "tray.title": "Продление само по себе — приложение:",
   "tray.note": "Оно поддерживает эту личность до конца каждой аренды собственным ключом, который умеет только продлевать, — никогда не вашим. При загрузке ваш адрес копируется для него.",
   "tray.server": "Сервер",
   "tray.again": "Ещё нет на этом устройстве? Скачайте приложение снова:",
-  "tray.dlFor": "Скачать для"
+  "tray.dlFor": "Скачать для",
+  "tray.where": "На компьютере NADO Tray не открывает окно: он работает в области уведомлений рядом с часами (если значок скрыт, нажмите там стрелку ^)."
  },
  "zh": {
   "tray.title": "自动续期——下载应用：",
   "tray.note": "它会在每次租约结束前让此身份保持在线，用的是它自己的、只能续期的密钥——绝不是你的。下载时会为它复制你的地址。",
   "tray.server": "服务器",
   "tray.again": "这台设备上还没有？再次获取应用：",
-  "tray.dlFor": "下载适用于"
+  "tray.dlFor": "下载适用于",
+  "tray.where": "在电脑上，NADO Tray 不会打开窗口：它在时钟旁的系统托盘中运行（如果图标被隐藏，请点击那里的 ^ 箭头）。"
  },
  "ja": {
   "tray.title": "自動で更新 — アプリを入手：",
   "tray.note": "リースが切れる前にこの ID を在席状態に保ちます。使うのは更新しかできない専用の鍵で、あなたの鍵ではありません。ダウンロードするとアドレスがコピーされます。",
   "tray.server": "サーバー",
   "tray.again": "まだこの端末にありませんか？もう一度アプリを入手：",
-  "tray.dlFor": "ダウンロード"
+  "tray.dlFor": "ダウンロード",
+  "tray.where": "パソコンでは NADO Tray はウィンドウを開きません。時計の横のシステムトレイで動作します（アイコンが隠れている場合は ^ 矢印をクリック）。"
  },
  "ko": {
   "tray.title": "알아서 갱신 — 앱 받기:",
   "tray.note": "임대가 끝나기 전마다 이 신원을 유지해요. 갱신만 할 수 있는 자기 키를 쓰고, 당신의 키는 절대 쓰지 않아요. 다운로드하면 주소가 복사돼요.",
   "tray.server": "서버",
   "tray.again": "아직 이 기기에 없나요? 앱을 다시 받으세요:",
-  "tray.dlFor": "다운로드"
+  "tray.dlFor": "다운로드",
+  "tray.where": "컴퓨터에서 NADO Tray는 창을 열지 않습니다. 시계 옆 시스템 트레이에서 실행됩니다(아이콘이 숨겨져 있으면 그곳의 ^ 화살표를 클릭하세요)."
  },
  "ar": {
   "tray.title": "يتجدد تلقائيًا — احصل على التطبيق:",
   "tray.note": "يُبقي هذه الهوية حاضرة قبل انتهاء كل تصريح، بمفتاح خاص به لا يستطيع إلا التجديد — وليس مفتاحك أبدًا. التنزيل ينسخ عنوانك له.",
   "tray.server": "خادم",
   "tray.again": "ليس على هذا الجهاز بعد؟ نزّل التطبيق مرة أخرى:",
-  "tray.dlFor": "تنزيل لـ"
+  "tray.dlFor": "تنزيل لـ",
+  "tray.where": "على الحاسوب لا يفتح NADO Tray أي نافذة: يعمل في علبة النظام بجوار الساعة (انقر على السهم ^ هناك إن كانت الأيقونة مخفية)."
  },
  "hi": {
   "tray.title": "अपने आप नवीनीकरण — ऐप पाएँ:",
   "tray.note": "यह हर लीज़ खत्म होने से पहले इस पहचान को मौजूद रखता है, अपनी एक कुंजी से जो केवल नवीनीकरण कर सकती है — आपकी कभी नहीं। डाउनलोड करने पर आपका पता उसके लिए कॉपी हो जाता है।",
   "tray.server": "सर्वर",
   "tray.again": "इस डिवाइस पर अभी तक नहीं है? ऐप फिर से पाएं:",
-  "tray.dlFor": "डाउनलोड करें"
+  "tray.dlFor": "डाउनलोड करें",
+  "tray.where": "कंप्यूटर पर NADO Tray कोई विंडो नहीं खोलता: यह घड़ी के पास सिस्टम ट्रे में चलता है (आइकन छिपा हो तो वहाँ ^ तीर पर क्लिक करें)।"
  },
  "tr": {
   "tray.title": "Kendiliğinden yenilensin — uygulamayı al:",
   "tray.note": "Her kira bitmeden bu kimliği mevcut tutar; yalnızca yenileyebilen kendi anahtarıyla — asla seninkiyle değil. İndirince adresin onun için kopyalanır.",
   "tray.server": "Sunucu",
   "tray.again": "Bu cihazda henüz yok mu? Uygulamayı yeniden indir:",
-  "tray.dlFor": "İndir"
+  "tray.dlFor": "İndir",
+  "tray.where": "Bilgisayarda NADO Tray pencere açmaz: saatin yanındaki sistem tepsisinde çalışır (simge gizliyse oradaki ^ okuna tıklayın)."
  },
  "id": {
   "tray.title": "Diperpanjang otomatis — unduh aplikasinya:",
   "tray.note": "Ia menjaga identitas ini tetap hadir sebelum setiap sewa habis, dengan kunci sendiri yang hanya bisa memperpanjang — tak pernah kuncimu. Mengunduh akan menyalin alamatmu untuknya.",
   "tray.server": "Server",
   "tray.again": "Belum ada di perangkat ini? Unduh aplikasinya lagi:",
-  "tray.dlFor": "Unduh untuk"
+  "tray.dlFor": "Unduh untuk",
+  "tray.where": "Di komputer, NADO Tray tidak membuka jendela: ia berjalan di baki sistem di samping jam (klik panah ^ di sana jika ikonnya tersembunyi)."
  },
  "vi": {
   "tray.title": "Tự gia hạn — tải ứng dụng:",
   "tray.note": "Nó giữ danh tính này có mặt trước khi mỗi thời hạn kết thúc, bằng khóa riêng chỉ có thể gia hạn — không bao giờ là khóa của bạn. Khi tải về, địa chỉ của bạn được sao chép cho nó.",
   "tray.server": "Máy chủ",
   "tray.again": "Chưa có trên thiết bị này? Tải lại ứng dụng:",
-  "tray.dlFor": "Tải về cho"
+  "tray.dlFor": "Tải về cho",
+  "tray.where": "Trên máy tính, NADO Tray không mở cửa sổ: nó chạy ở khay hệ thống cạnh đồng hồ (nhấp mũi tên ^ ở đó nếu biểu tượng bị ẩn)."
  },
  "pl": {
   "tray.title": "Odnawia się samo — pobierz aplikację:",
   "tray.note": "Utrzymuje tę tożsamość obecną przed końcem każdej dzierżawy, własnym kluczem, który umie tylko odnawiać — nigdy twoim. Pobranie kopiuje dla niej twój adres.",
   "tray.server": "Serwer",
   "tray.again": "Nie masz jej jeszcze na tym urządzeniu? Pobierz aplikację ponownie:",
-  "tray.dlFor": "Pobierz na"
+  "tray.dlFor": "Pobierz na",
+  "tray.where": "Na komputerze NADO Tray nie otwiera okna: działa w zasobniku systemowym obok zegara (kliknij tam strzałkę ^, jeśli ikona jest ukryta)."
  }
 }

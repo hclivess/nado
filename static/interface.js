@@ -570,8 +570,8 @@ function renderAccountBar() {
 }
 
 // Validate a recipient address byte-identically to ops/address_ops.validate_address: a canonical
-// An address is ADDR_PREFIX + 42-hex pubkey body + a 4-hex blake2b checksum over everything-but-the-last-4
-// (== 49 chars). A mistyped address fails the checksum and is rejected before any tx is built.
+// An address is ADDR_PREFIX ("" since alphanet-14) + a 42-hex body + an ADDR_CK-byte blake2b checksum (8 hex) over the rest
+// (== 50 chars, protocol.ADDRESS_LENGTH). A mistyped address fails the checksum and is rejected before any tx is built.
 function validateAddress(addr) {
   addr = (addr || "").trim();
   if (!ADDR_RE.test(addr)) return false; // prefix + body + checksum hex
@@ -2929,7 +2929,16 @@ function log(kind, msg) {
   el.appendChild(line);
   el.scrollTop = el.scrollHeight;
   if (state.wallet) show("logCard", true);              // the activity log is part of the wallet, not of onboarding
+  // AN ERROR AFTER A PRESS IS SHOWN, NOT LEFT BELOW THE FOLD (a tester, 2026-12-18): Start collecting failed and the
+  // reason sat in the Activity log off-screen, so the press looked like it did nothing. The first error within
+  // START_ERR_MS of a press (startPressed) brings the log into view, once per press; a background error never scrolls.
+  if (kind === "err" && state.wallet && state.pressAt && Date.now() - state.pressAt < START_ERR_MS) {
+    state.pressAt = 0;
+    try { $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+  }
 }
+const START_ERR_MS = 180000;                            // a registration's PoW + submit fit inside three minutes
+function startPressed() { state.pressAt = Date.now(); }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
@@ -4898,7 +4907,12 @@ function appBadges(only) {
   return '<div class="dl-badges">' + TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
     .map(([k, name, f]) => '<a class="dl-badge' + (k === mine ? " mine" : "") + '" href="' + appHref(f) + '" data-tray="' + k + '" rel="noopener">'
       + osLogo(k, 30) + '<span><small>' + escapeHtml(i18("tray.dlFor", "Download for")) + '</small><b>' + escapeHtml(name) + '</b></span></a>').join("")
-    + '</div><div class="dl-text dl-sum"><a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>';
+    + '</div>'
+    // WHERE THE APP IS (a tester, 2026-12-18: "explain that NADO Tray runs in the system tray, not as a window"): a
+    // desktop download opens no window, so a newcomer who ran it saw nothing happen. Said wherever a computer's badge is.
+    + (TRAY_APPS.some(([k]) => k !== "android" && (!only || only.includes(k)))
+      ? '<div class="dl-text dl-where">' + escapeHtml(i18("tray.where", "On a computer NADO Tray opens no window: it runs in the system tray by the clock (click the ^ arrow there if the icon is hidden).")) + '</div>' : "")
+    + '<div class="dl-text dl-sum"><a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>';
 }
 // a click on any app link copies this wallet's address: the app takes it from the clipboard on its first start
 document.addEventListener("click", (e) => {
@@ -15759,6 +15773,7 @@ function wireEvents() {
     // ONE BUTTON (operator, 2026-09-08: "start mining and register this device should be handled automatically as
     // needed in ONE BUTTON"): the press arms the one device prompt; the loop spends it only if a lease is needed.
     state.tapArmed = true;
+    startPressed();                                // an error from this press scrolls the Activity log into view (log)
     startMining();
   };
   $("btnCancelPow").onclick = () => { stopMining(); };  // escape hatch while the main button is disabled
@@ -15772,6 +15787,7 @@ function wireEvents() {
       try { localStorage.setItem("nado_attest_via", kind); } catch (e) {}
       log("ok", i18("hw.connected", "{n} connected — it will vouch for this identity at registration.", { n: state.hwDevice.name }));
       state.tapArmed = true;                     // the hardware button IS the register click (no gesture needed later)
+      startPressed();
       if (!state.mining) startMining();
     } catch (e) { log("err", i18("hw.failed", "{n}: {e}", { n: kind, e: (e && e.message) || String(e) })); }
   };
@@ -15912,6 +15928,7 @@ function wireEvents() {
       g.classList.remove("closing");
       tgGroups.forEach((o) => { if (o !== g) o.classList.remove("open"); });
       g.classList.add("open");
+      try { guideClose(); } catch (e) {}                 // a menu opened by hover steps the greeting aside too (below)
     });
     g.addEventListener("mouseleave", () => {
       clearTimeout(closeT);
@@ -15923,6 +15940,13 @@ function wireEvents() {
       tgCloseAll(false);
       g.classList.remove("closing");
       g.classList.toggle("open", !was);
+      // A MENU OPENED = THE PERSON CHOSE WHERE TO GO: the guide's greeting steps aside (the mascot brings it back). On a
+      // phone the greeting opens over the bottom-left of the screen, exactly where this menu unfolds, so a newcomer's
+      // tap on "Send" landed on the guide's "What can I do with NADO?" (found by scripts/testnet/test_onboarding_walk.py,
+      // 2026-12-18). The pointer ENTERING the menu already opened it (mouseenter above), so this tap saw was=true and the
+      // first fix, here only, never ran: both opening paths close it. INVARIANT: no bubble stays open over an open menu —
+      // tests/test_the_guide_shows_a_newcomer_around.mjs (source) + wallet_onboarding.mjs (the real page, a real tap).
+      if (!was) { try { guideClose(); } catch (e) {} }
     };
   });
   document.addEventListener("click", (e) => { if (!e.target.closest("#tabbar .tabgroup")) tgCloseAll(false); });

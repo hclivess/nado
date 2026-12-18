@@ -356,6 +356,18 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
             bool(forged) and not acc and int(forged[0].split("total=")[1].split()[0]) >= 100, (acc[:5], forged, err))
     print("     " + " ".join(l for l in out.splitlines() if l.startswith("TIME")))
 
+# #247: a REAL VM settle proof folds end to end: its whole verifier transcript (the composition and OODS grinds included),
+# DEEP quotients, Merkle openings and FRI folding proven as ONE shared stark, verified from the statement digest L1
+# computes itself (the VM statement's entry ops + the inner shape naming the grinds). The same bundle against a shape
+# without the grinds is refused (record.rs INVARIANT: the verifier reads the tail the SHAPE names). Once, on the
+# synthetic calls: measured 2026-12-18 at 51 s prove, 0.43 s verify, 6.7 GB peak.
+out, err = drive(binp, syn[:3], VM_FOLD="1")
+fl = [l for l in out.splitlines() if l.startswith("FOLDED")]
+fk = dict(x.split("=", 1) for x in fl[0].split()[1:]) if len(fl) == 1 and not fl[0].startswith("FOLDED err") else {}
+T.check("2e. a real VM settle proof folds into one shared stark that verifies from L1's own statement digest, and a "
+        "shape that drops its grinds is refused", fk.get("verify") == "Ok(())" and fk.get("grind_free_shape_refused") == "true",
+        (fl, err[-600:]))
+
 for t in ("mul_result", "jnz_not_taken", "stray_write", "hash_state", "lt_flipped"):
     out, err = drive(binp, syn[:3], VM_TAMPER=t)
     T.check(f"4. a dishonest prover ({t}) is refused", "HONEST" in out and "HONEST ok" not in out and "\nEXIT " not in out,

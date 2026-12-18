@@ -44,6 +44,27 @@ mod guarded_tests {
         assert_eq!(v["ok"], false);
         assert_eq!(super::guarded(|| b"{\"ok\":true}".to_vec()), b"{\"ok\":true}".to_vec());
     }
+
+    // re-audit F7: a (len || DER) blob that does not parse exactly is refused whole, never verified as its prefix
+    #[test]
+    fn a_truncated_roots_or_chain_blob_is_refused_not_read_as_its_prefix() {
+        let call = |chain: &[u8], roots: &[u8]| -> serde_json::Value {
+            let mut out = vec![0u8; 4096];
+            let n = super::nado_ek_verify(chain.as_ptr(), chain.len(), roots.as_ptr(), roots.len(), 0, out.as_mut_ptr(), out.len());
+            serde_json::from_slice(&out[..n as usize]).unwrap()
+        };
+        let entry = |d: &[u8]| -> Vec<u8> { let mut v = (d.len() as u32).to_be_bytes().to_vec(); v.extend_from_slice(d); v };
+        let good = entry(b"\x30\x00");
+        let mut cut = good.clone(); cut.extend_from_slice(&entry(b"\x30\x03abc")[..5]);   // a second entry cut short
+        let stub = [0u8, 0, 0];                                                          // a length header cut short
+        for (c, r) in [(&good[..], &cut[..]), (&cut[..], &good[..]), (&good[..], &stub[..])] {
+            let v = call(c, r);
+            assert_eq!(v["ok"], false);
+            assert_eq!(v["reason"], "malformed (len || DER) blob");
+        }
+        // a well-formed blob still reaches the verifier (refused there, for its own reason)
+        assert_ne!(call(&good, &good)["reason"], "malformed (len || DER) blob");
+    }
 }
 
 #[derive(serde::Serialize, Default)]
@@ -301,22 +322,31 @@ pub extern "C" fn nado_ek_verify(
     if out.is_null() {
         return -1;
     }
-    let unpack = |p: *const u8, n: usize| -> Vec<Vec<u8>> {
+    // INVARIANT (re-audit F7, 2026-12-18): a blob that does not parse EXACTLY into (len || DER) entries is refused
+    // whole. It used to stop at the first entry that ran past the end and verify the prefix, so a truncated roots
+    // blob silently verified against fewer roots (and a truncated chain against a shorter chain). Every caller packs
+    // well-formed blobs (ops/device_attest), so honest input is unchanged; only a malformed packing now says so.
+    let unpack = |p: *const u8, n: usize| -> Option<Vec<Vec<u8>>> {
         let raw = if p.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(p, n) } };
         let mut v = Vec::new();
         let mut i = 0usize;
-        while i + 4 <= raw.len() {
+        while i < raw.len() {
+            if i + 4 > raw.len() { return None; }
             let l = u32::from_be_bytes([raw[i], raw[i + 1], raw[i + 2], raw[i + 3]]) as usize;
             i += 4;
-            if i + l > raw.len() { break; }
+            if l > raw.len() - i { return None; }
             v.push(raw[i..i + l].to_vec());
             i += l;
         }
-        v
+        Some(v)
     };
     let (chain_v, roots_v) = (unpack(chain, chain_len), unpack(roots, roots_len));
     // INVARIANT (F1): the parse runs under guarded(), so a panic is a refusal, never a process abort
     let js = guarded(|| {
+        let (chain_v, roots_v) = match (chain_v, roots_v) {
+            (Some(c), Some(r)) => (c, r),
+            _ => return br#"{"ok":false,"reason":"malformed (len || DER) blob"}"#.to_vec(),
+        };
         let js = match ek::verify_ek(&chain_v, &roots_v, now_unix) {
             Ok(e) => serde_json::json!({"ok": true, "ek_identity": e.identity,
                                         "manufacturer": e.manufacturer, "root_sha256": e.root_sha256}),

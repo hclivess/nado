@@ -220,6 +220,34 @@ public final class Relays {
         }
         return null;
     }
+    /** An account, or {} for an address the chain has not seen yet; null only when no relay answers. A NEW ADDRESS IS NOT A
+     *  NETWORK FAULT (a tester's second PC, 2026-12-18): the node answers an unknown address with 404 {"address": "Not
+     *  found"}, getAt read every non-200 as out of reach, and a newcomer was told the network was unreachable — with no way
+     *  to start, since "start" is offered only to an address the app could read. INVARIANT: the desktop renewer's
+     *  account() is the twin; LeaseTest and nado-renew's cargo test run a relay that does not know the address. */
+    public static synchronized JSONObject account(String addr) {
+        String path = "/get_account?address=" + addr;
+        JSONObject v = get(path);
+        if (v != null || at == null) return v;
+        return unknownAt(at, path) ? new JSONObject() : null;
+    }
+    /** True when `base` answers 404 with the node's own "Not found" for this address — and nothing else (a 404 from a
+     *  proxy, or any other body, stays out of reach). Read under getAt's deadline and size bound. */
+    static boolean unknownAt(String base, String path) {
+        java.util.TimerTask cut = null;
+        try {
+            long until = System.currentTimeMillis() + GET_DEADLINE_MS;
+            HttpURLConnection h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setInstanceFollowRedirects(false);
+            h.setConnectTimeout(8000); h.setReadTimeout(20000);
+            cut = cutAt(h, GET_DEADLINE_MS);
+            if (h.getResponseCode() != 404) return false;
+            InputStream in = h.getErrorStream();
+            if (in == null) return false;
+            try (InputStream i = in) { return "Not found".equals(new JSONObject(body(i, until)).optString("address")); }
+        } catch (Exception e) { return false; }
+        finally { if (cut != null) cut.cancel(); }
+    }
     /** A transaction, posted to both relays this look found: the first that takes it answers for both. */
     public static synchronized JSONObject post(String path, byte[] tx) {
         JSONObject first = null, took = null;

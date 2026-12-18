@@ -33,6 +33,12 @@ check("it signs and sends nothing but a question to /guide", !/buildBlobTx|submi
 check("opening the guide never pins its own hint over the bubble",
   /id="guideBtn"[^>]*\bdata-notip\b/.test(markup) && js.includes('if (trigger.closest("[data-notip]")) { _hideTip(); return; }')
   && js.indexOf('trigger.closest("[data-notip]")') < js.indexOf("t.textContent = text;"));
+// 2026-12-18 (the onboarding walk): on a phone the first-visit greeting opens exactly where the Wallet menu unfolds, and
+// a newcomer's tap on "Send" landed on "What can I do with NADO?". Opening a tab menu must close the greeting.
+const tgOpen = cut(js, 'if (btn) btn.onclick = () => {', "\n    };");
+const tgHover = cut(js, 'g.addEventListener("mouseenter", () => {', "\n    });");
+check("...and so does a menu opened by the pointer entering it (a tap enters first, then clicks)", /g\.classList\.add\("open"\);\s*try \{ guideClose\(\); \}/.test(tgHover), tgHover);
+check("opening a tab menu closes the guide's greeting (it never covers Send)", /g\.classList\.toggle\("open", !was\);[\s\S]*if \(!was\) \{ try \{ guideClose\(\); \}/.test(tgOpen), tgOpen.slice(0, 200));
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
 if (!BROWSER) { console.log("SKIP  no Chromium"); process.exit(fails ? 1 : 0); }
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

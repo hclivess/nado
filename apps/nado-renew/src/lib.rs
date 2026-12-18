@@ -163,10 +163,12 @@ fn write_private(p: &std::path::Path, s: &str) -> Result<(), String> {
     fs::write(&tmp, s).map_err(|e| e.to_string())?;
     fs::rename(&tmp, p).map_err(|e| e.to_string())
 }
-/// "ndo" + 45 alphanumerics, or the 50-hex form the relay answers for.
+/// An address is 50 hex characters (protocol.ADDRESS_LENGTH). ONLY THAT FORM (a tester, 2026-12-18): the "ndo" + 45 form
+/// retired at alphanet-14 was still accepted here, so one typed in was taken, never found on the chain, and the renewer
+/// waited on it for ever. INVARIANT: the phone's Lease.valid is the twin; tests/test_every_page_accepts_the_address_the_wallet_shows.py
+/// pins both.
 pub fn valid(a: &str) -> bool {
-    (a.len() == 48 && a.starts_with("ndo") && a[3..].chars().all(|c| c.is_ascii_alphanumeric()))
-        || (a.len() == 50 && a.chars().all(|c| c.is_ascii_hexdigit()))
+    a.len() == 50 && a.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 // ---- the chain, through more than one door ---------------------------------------------------------------------------
@@ -344,6 +346,22 @@ pub fn get(path: &str) -> Option<Value> {
     }
     None
 }
+/// The account, or an empty one when the relay this look reads from says the chain has none yet.
+/// A NEW ADDRESS IS NOT A NETWORK FAULT (a tester's second PC, 2026-12-18): the node answers 404 {"address": "Not found"}
+/// for an address no transaction has touched yet, and `get` read that like a dropped connection, so a newcomer whose
+/// device registration had not landed saw "the network is out of reach" with every relay answering — and with no view
+/// there was no kind, so the tray never offered the chip enrolment that would have registered them (chip_helps needs
+/// Unbound). Only the look's own relay's exact 404 counts; a relay that lies here gains nothing it could not already say
+/// with an account lacking a binding, and nothing is signed for an Unbound identity. INVARIANT: here and in the phone's
+/// Chain/Relays: "not on the chain yet" is an empty account, never "out of reach".
+fn account(addr: &str) -> Option<Value> {
+    if let Some(a) = get(&format!("/get_account?address={addr}")) { return Some(a); }
+    let at = DOORS.lock().unwrap().at.clone()?;
+    match agent().get(&format!("{at}/get_account?address={addr}")).call() {
+        Err(ureq::Error::Status(404, r)) => json_of(r.into_reader()).ok().filter(|v| v["address"] == "Not found").map(|_| json!({})),
+        _ => None,
+    }
+}
 /// A transaction, posted to both relays this look found: the first that takes it answers for both.
 fn post(path: &str, body: &Value) -> Result<Value, String> {
     let d = DOORS.lock().unwrap();
@@ -514,7 +532,7 @@ impl Renewer {
         let tip = st["latest_block_height"].as_i64()?;
         let chain_id = st["chain_id"].as_str()?.to_string();
         self.chain_id = Some(chain_id.clone());
-        let acc = get(&format!("/get_account?address={addr}"))?;
+        let acc = account(addr)?;
         let ms = get(&format!("/mining_status?address={addr}"))?;
         let cfg = effective_cfg(&acc, tip);
         let mut k = kind(&acc, &cfg, &self.keys.cfg_key());
@@ -693,13 +711,16 @@ mod tests {
             let mut w = t.split_whitespace();
             let (m, p) = (w.next().unwrap_or("").to_string(), w.next().unwrap_or("").to_string());
             h2.lock().unwrap().push(format!("{m} {p}"));
-            let body = match p.as_str() {
-                "/status" => json!({"latest_block_height": height, "chain_id": "t"}),
-                "/relays" => json!({"relays": lists}),
-                "/submit_transaction" => json!({"result": true}),
-                _ => json!({"from": height}),
-            }.to_string();
-            let _ = c.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
+            let (code, body) = match p.as_str() {
+                "/status" => ("200 OK", json!({"latest_block_height": height, "chain_id": "t"})),
+                "/relays" => ("200 OK", json!({"relays": lists})),
+                "/submit_transaction" => ("200 OK", json!({"result": true})),
+                "/get_account?address=new" => ("404 Not Found", json!({"address": "Not found"})),   // as the node answers
+                "/get_account?address=gone" => ("404 Not Found", json!({"error": "something else"})),
+                _ => ("200 OK", json!({"from": height})),
+            };
+            let body = body.to_string();
+            let _ = c.write_all(format!("HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
         });
         (base, hits, down)
     }
@@ -759,6 +780,23 @@ mod tests {
         *TEST_SEEDS.lock().unwrap() = vec![shut.clone(), a.clone()];
         DOORS.lock().unwrap().at = Some(shut);
         assert_eq!(get("/get_account?address=x").unwrap()["from"], 100, "...while a plain look still hands on");
+        let _ = fs::remove_file(found_path());
+    }
+    #[test]
+    fn an_address_the_chain_has_not_seen_yet_is_unbound_not_out_of_reach() {
+        // a tester's second PC (2026-12-18): a newcomer's address answers 404 until its device registration lands; the
+        // tray said "the network is out of reach" and never offered the chip enrolment that registers it
+        let _net = net();
+        let (a, _, _) = relay(100, vec![]);
+        let _ = fs::remove_file(found_path());
+        *TEST_SEEDS.lock().unwrap() = vec![a.clone()];
+        *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: None };
+        let mut r = Renewer::new(keys());
+        let v = r.tick("new").expect("a relay that answers is never 'out of reach'");
+        assert_eq!(v.kind, Kind::Unbound, "an address with no account yet is one the chip can start (chip_helps)");
+        assert_eq!((v.secs, v.next), (None, None), "...with no lease to count down");
+        assert!(r.tick("gone").is_none(), "any other 404 is still no answer");
+        assert!(r.tick("x").is_some(), "an account the relay has reads as before");
         let _ = fs::remove_file(found_path());
     }
     #[test]
@@ -963,6 +1001,7 @@ mod tests {
     }
     #[test]
     fn addresses() {
-        assert!(valid(&("ndo".to_string() + &"a".repeat(45))) && valid("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f") && !valid("hello"));
+        assert!(valid("3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f") && !valid("hello"));
+        assert!(!valid(&("ndo".to_string() + &"a".repeat(45))), "the retired ndo form is not an address");
     }
 }

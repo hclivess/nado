@@ -53,6 +53,7 @@ fn main() {
         column_log_sizes: inp.column_log_sizes.clone(),
         shifts: shifts(&inp).expect("shifts"),
         root_ops: roots.clone(),
+        grinds: None,                    // the outer Blake chain proof grinds only before its queries
     };
     let (entry, entry_d) = entry_ops(&ast, cfg);
     // L1's side: the digest of the settlement it was asked about, from the statement and the shape, never the bundle
@@ -139,6 +140,9 @@ fn main() {
         case("a shape with a trailing byte", RC_BAD_ARGS, verify_folded_bytes(&[&shape[..], &[0]].concat(), &want, &bytes));
         let mut s2 = shape.clone(); s2[0] ^= 1;
         case("another inner shape (lifting log)", RC_REFUSED, verify_folded_bytes(&s2, &want, &bytes));
+        let mut i4 = inner.clone();
+        i4.grinds = Some((16, 24));
+        case("another inner shape (grinds named)", RC_REFUSED, verify_folded_bytes(&folded_wire::encode_shape(&i4), &want, &bytes));
         println!("ffi: the entry point verifies the honest bundle and refuses every other case: {ffi_ok}");
         assert!(ffi_ok, "the FFI entry point's verdicts");
         // #247 step 5: the honest bytes for the Python binding's check (execnode/stwo_settle_native.verify_folded), run
@@ -237,6 +241,14 @@ fn main() {
     let r = verify_folded_merged(bundle(&rec.roles).unwrap(), &inner, &statement_digest(&entry_d, &i2), cfg);
     println!("the right statement, but L1's shape differs: {r:?}");
     refused_all &= r == Err(FoldedError::Digest);
+    // #247: the shape names whether the inner proof grinds. Naming grinds this inner proof never made is another
+    // statement (another digest), and even under its own digest the tail reader finds no such grinds and refuses.
+    let mut i3 = inner.clone();
+    i3.grinds = Some((nado_stwo_settle::blake::grind::COMPOSITION_POW_BITS, nado_stwo_settle::blake::grind::OODS_POW_BITS));
+    let d3 = statement_digest(&entry_d, &i3);
+    let r = verify_folded_merged(bundle(&rec.roles).unwrap(), &i3, &d3, cfg);
+    println!("a shape naming grinds the inner proof never made: digest differs {}, verdict {r:?}", d3 != statement_digest(&entry_d, &inner));
+    refused_all &= d3 != statement_digest(&entry_d, &inner) && matches!(r, Err(FoldedError::Tail(_)));
     assert!(refused_all, "every relabelling is refused");
     println!("ALL REFUSED, HONEST VERIFIES");
 }
