@@ -95,3 +95,32 @@ def verify(statement_text, proof_bytes):
     # NOT A VERDICT: the library refused the caller's own statement (NativeStatementRefused). Raised as ValueError it was
     # caught by settle_b2.verify_span as a malformed bundle and memoised as a refusal. INVARIANT: only RC_REFUSED is a verdict.
     raise NativeStatementRefused(f"stwo_settle verify: the library refused this node's own statement ({why})")
+
+
+def verify_folded(shape_bytes, digest, bundle_bytes):
+    """(True, "") if `bundle_bytes` (blake/folded_wire.rs's encoding, the prover's) is a folded settlement of the
+    statement `digest` (32 bytes) over the inner proof shape `shape_bytes` (folded_wire::encode_shape), else (False, why).
+    The shape and the digest are L1's OWN inputs (#247 step 4, ffi.rs nado_stwo_settle_verify_folded): one it cannot use
+    is NativeStatementRefused, never a verdict; a library without the symbol (built before 6b539fa4) is NativeMissing.
+    DORMANT: nothing in consensus calls this until protocol.STWO_FOLD_HEIGHT."""
+    if not all(isinstance(b, (bytes, bytearray)) for b in (shape_bytes, digest, bundle_bytes)):
+        raise ValueError("verify_folded(shape bytes, digest bytes, bundle bytes)")
+    lib = _load()
+    try:
+        fn = lib.nado_stwo_settle_verify_folded
+    except AttributeError:
+        raise NativeMissing(f"native crate 'stwo_settle' library {lib_path()} has no nado_stwo_settle_verify_folded: "
+                            f"rebuild it") from None
+    fn.restype = ctypes.c_int32
+    fn.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t,
+                   ctypes.c_char_p, ctypes.c_size_t]
+    sh, dg, bu = bytes(shape_bytes), bytes(digest), bytes(bundle_bytes)
+    out = ctypes.create_string_buffer(_REASON_CAP)
+    rc = fn(sh, len(sh), dg, len(dg), bu, len(bu), out, _REASON_CAP)
+    why = out.value.decode(errors="replace")
+    if rc == RC_OK:
+        return True, ""
+    if rc == RC_REFUSED:
+        return False, why or "refused"
+    # INVARIANT, as verify(): only RC_REFUSED is a verdict; RC_BAD_ARGS is this node's own shape or digest
+    raise NativeStatementRefused(f"stwo_settle verify_folded: the library refused this node's own input ({why})")

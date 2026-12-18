@@ -141,6 +141,14 @@ fn main() {
         case("another inner shape (lifting log)", RC_REFUSED, verify_folded_bytes(&s2, &want, &bytes));
         println!("ffi: the entry point verifies the honest bundle and refuses every other case: {ffi_ok}");
         assert!(ffi_ok, "the FFI entry point's verdicts");
+        // #247 step 5: the honest bytes for the Python binding's check (execnode/stwo_settle_native.verify_folded), run
+        // against the node's STABLE build of the library — the prover only runs here, under nightly
+        if let Ok(dir) = std::env::var("NADO_FOLD_DUMP") {
+            for (name, b) in [("shape.bin", &shape[..]), ("digest.bin", &want[..]), ("bundle.bin", &bytes[..])] {
+                std::fs::write(std::path::Path::new(&dir).join(name), b).expect("write the honest bytes");
+            }
+            println!("ffi: the honest shape, digest and bundle were written to NADO_FOLD_DUMP");
+        }
     }
 
     // stage 11: the fold now lives in the shared trace; every dishonest fold, and every way of moving its sums or

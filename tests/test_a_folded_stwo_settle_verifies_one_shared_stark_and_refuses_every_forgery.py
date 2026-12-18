@@ -24,7 +24,11 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
   8. the node's entry point, ffi::verify_folded_bytes (exported as nado_stwo_settle_verify_folded, #247 step 4), takes
      only bytes — L1's inner shape (folded_wire::encode_shape, one encoding), L1's digest, the bundle — verifies the
      honest bundle (rc 0), refuses another digest, a short or empty bundle and another shape (rc 1), and answers rc 2
-     (L1's own input unusable, not a verdict) for a 31-byte digest and a shape with a trailing byte.
+     (L1's own input unusable, not a verdict) for a 31-byte digest and a shape with a trailing byte;
+  9. the node's Python binding, execnode/stwo_settle_native.verify_folded (#247 step 5), over the NODE'S build of the
+     library (stable Rust, no prover — tests/_stwo_settle_build.build_verifier) verifies the honest bytes the prover
+     wrote, refuses another digest and a short bundle as verdicts (False, why), and raises NativeStatementRefused —
+     never a verdict — for a 31-byte digest.
 The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
 
 Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
@@ -37,7 +41,7 @@ import _harness
 HOME = _harness.isolate("nado-test-stwo-fold-")
 import subprocess
 
-from tests._stwo_settle_build import NIGHTLY, build
+from tests._stwo_settle_build import NIGHTLY, build, build_verifier
 
 T = _harness.Report()
 
@@ -46,7 +50,8 @@ T.check("the crate builds when its toolchain is present", binp is not None or no
 if binp is None:
     print(f"SKIP  no {NIGHTLY} toolchain: the Stwo prover cannot be run here")
 else:
-    r = subprocess.run([binp], capture_output=True, text=True, timeout=3600)
+    dump = os.path.join(HOME, "fold-dump"); os.makedirs(dump, exist_ok=True)
+    r = subprocess.run([binp], capture_output=True, text=True, timeout=3600, env=dict(os.environ, NADO_FOLD_DUMP=dump))
     out = r.stdout
     tail = (out + r.stderr)[-3000:]
     T.check("the fold check runs to the end", r.returncode == 0, tail)
@@ -88,6 +93,31 @@ else:
             rc == want_rc and any(l.startswith("ffi: the inner shape on the wire:") and l.endswith("Ok(true)") for l in ffi),
             "\n".join(ffi))
     T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
+    so, vlog = build_verifier(_REAL_HOME)
+    if so is None and not vlog:
+        print("SKIP  9. no stable toolchain: the node's build of the library cannot be checked here")
+    else:
+        T.check("9. the node's build of the library (stable, no prover) builds", so is not None, vlog)
+    if so is not None and os.path.exists(os.path.join(dump, "bundle.bin")):
+        os.environ["NADO_STWO_SETTLE_LIB"] = so
+        from execnode import stwo_settle_native as ssn
+        from execnode.native_guard import NativeStatementRefused
+        rd = lambda n: open(os.path.join(dump, n), "rb").read()
+        shape, dig, bun = rd("shape.bin"), rd("digest.bin"), rd("bundle.bin")
+        honest = ssn.verify_folded(shape, dig, bun)
+        other = ssn.verify_folded(shape, bytes([dig[0] ^ 1]) + dig[1:], bun)
+        short = ssn.verify_folded(shape, dig, bun[:-1])
+        try:
+            ssn.verify_folded(shape, dig[:31], bun); bad = "answered"
+        except NativeStatementRefused:
+            bad = "NativeStatementRefused"
+        T.check("9. the Python binding verifies the honest bytes on the node's build, refuses another digest and a short "
+                "bundle, and raises (not a verdict) for a 31-byte digest",
+                honest == (True, "") and other[0] is False and short[0] is False and bad == "NativeStatementRefused",
+                f"honest {honest} other {other} short {short} bad {bad}")
+        print(f"  binding: honest {honest}; another digest {other[0]}; short bundle {short[0]}; 31-byte digest {bad}")
+    elif so is not None:
+        T.check("9. the fold check wrote the honest bytes for the binding", False, "no bundle.bin in NADO_FOLD_DUMP")
     for l in lines:
         if l.startswith(("one shared stark:", "the folded bundle on the wire:", "verify_folded_merged, honest", "the stable preprocessed root", "ffi: honest", "ffi: the inner shape")):
             print("  " + l)
