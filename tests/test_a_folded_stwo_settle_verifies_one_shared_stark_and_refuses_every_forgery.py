@@ -20,7 +20,11 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
      (#247 step 2b: the root an empty preprocessed tree commits is the lone empty leaf);
   7. the bundle L1 receives is bytes (blake/folded_wire.rs, #247 step 3): the honest bundle round-trips to the same bytes
      and verifies after decoding; a trailing byte, a short read, an oversize input, an op tag out of range, a Draw
-     carrying words and a non-canonical M31 are each refused by the decode.
+     carrying words and a non-canonical M31 are each refused by the decode;
+  8. the node's entry point, ffi::verify_folded_bytes (exported as nado_stwo_settle_verify_folded, #247 step 4), takes
+     only bytes — L1's inner shape (folded_wire::encode_shape, one encoding), L1's digest, the bundle — verifies the
+     honest bundle (rc 0), refuses another digest, a short or empty bundle and another shape (rc 1), and answers rc 2
+     (L1's own input unusable, not a verdict) for a 31-byte digest and a shape with a trailing byte.
 The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
 
 Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
@@ -76,8 +80,15 @@ else:
     wire = [l for l in lines if l.startswith("wire: ")]
     T.check(f"7b. every forged encoding is refused by the decode ({len(wire)} cases)",
             len(wire) == 6 and all(": Err(" in l for l in wire), "\n".join(wire))
+    ffi = [l for l in lines if l.startswith("ffi: ")]
+    rc = {l.split(": rc ")[0][5:]: l.split(": rc ")[1].split()[0] for l in ffi if ": rc " in l}
+    want_rc = {"honest": "0", "another statement digest": "1", "a bundle one byte short": "1", "an empty bundle": "1",
+               "a digest of 31 bytes": "2", "a shape with a trailing byte": "2", "another inner shape (lifting log)": "1"}
+    T.check("8. the FFI entry point verifies the honest bundle from bytes and answers every other case with its rc",
+            rc == want_rc and any(l.startswith("ffi: the inner shape on the wire:") and l.endswith("Ok(true)") for l in ffi),
+            "\n".join(ffi))
     T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
     for l in lines:
-        if l.startswith(("one shared stark:", "the folded bundle on the wire:", "verify_folded_merged, honest", "the stable preprocessed root")):
+        if l.startswith(("one shared stark:", "the folded bundle on the wire:", "verify_folded_merged, honest", "the stable preprocessed root", "ffi: honest", "ffi: the inner shape")):
             print("  " + l)
 T.done("ALL PASS — a folded Stwo settle proof verifies as one shared stark and refuses every forgery")

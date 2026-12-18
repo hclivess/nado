@@ -60,6 +60,13 @@ want = ["verify_folded_merged", "verify_shared", "merged_preprocessed_root", "ve
 missing = [w for w in want if not re.search(r"(?<![0-9])%d%s17h" % (len(w), w), nm.stdout)]
 T.check("1c. the folded settlement's verifier (record::verify_folded_merged and the roots it checks) is in the stable "
         "library", os.path.exists(rlib) and not missing, (missing, nm.stderr[-300:]))
+# #247 step 4: the node's library EXPORTS the folded entry point by its C name (ctypes looks it up there), beside the
+# settle one, and the settle ABI it reports is unchanged (the entry is additive)
+dyn = subprocess.run(["nm", "-D", "--defined-only", so], capture_output=True, text=True, timeout=120)
+exported = set(re.findall(r"\bT (nado_stwo_settle_\w+)$", dyn.stdout, re.M))
+T.check("1d. the node's library exports nado_stwo_settle_verify_folded beside nado_stwo_settle_verify and _abi",
+        {"nado_stwo_settle_verify_folded", "nado_stwo_settle_verify", "nado_stwo_settle_abi"} <= exported,
+        (sorted(exported), dyn.stderr[-300:]))
 
 PROVE, plog = build(_REAL_HOME, "vm_prove")
 SETTLE, slog = build(_REAL_HOME, "vm_settle")

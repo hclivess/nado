@@ -55,6 +55,51 @@ pub extern "C" fn nado_stwo_settle_verify(stmt: *const u8, stmt_len: usize, proo
     rc
 }
 
+/// #247 THE FOLDED SETTLEMENT'S ENTRY POINT: verify a folded bundle (blake::folded_wire bytes, the prover's) against
+/// L1's own inner shape (folded_wire::encode_shape bytes) and L1's own 32-byte statement digest. Additive: the settle
+/// ABI above is unchanged, a caller looks this symbol up by name.
+/// rc 0 verifies; rc 1 refused (the bundle's fault: undecodable, another statement, a failing proof); rc 2 L1's own
+/// input is unusable (a shape that does not decode, a digest that is not 32 bytes): a caller error, not a verdict.
+// INVARIANT: the shape and the digest come from L1, never from the bundle; the bundle decodes strictly BEFORE any
+// proof is checked (fold check: "ffi:" lines, tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py check 8).
+pub fn verify_folded_bytes(shape: &[u8], expected: &[u8], bundle: &[u8]) -> (i32, String) {
+    use crate::blake::{folded_wire, record::verify_folded_merged};
+    let Ok(want) = <[u8; 32]>::try_from(expected) else { return (RC_BAD_ARGS, "the statement digest is not 32 bytes".into()) };
+    let inner = match folded_wire::decode_shape(shape) {
+        Ok(s) => s,
+        Err(e) => return (RC_BAD_ARGS, format!("shape {e:?}")),
+    };
+    let b = match folded_wire::decode(bundle) {
+        Ok(b) => b,
+        Err(e) => return (RC_REFUSED, format!("decode {e:?}")),
+    };
+    match catch_unwind(AssertUnwindSafe(|| verify_folded_merged(b, &inner, &want, node_config()))) {
+        Ok(Ok(())) => (RC_OK, String::new()),
+        Ok(Err(e)) => (RC_REFUSED, format!("{e:?}")),
+        Err(_) => (RC_REFUSED, "verifier panicked".into()),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn nado_stwo_settle_verify_folded(shape: *const u8, shape_len: usize, expected: *const u8, expected_len: usize,
+                                                 bundle: *const u8, bundle_len: usize, out: *mut u8, out_cap: usize) -> i32 {
+    if (shape.is_null() && shape_len != 0) || (expected.is_null() && expected_len != 0)
+        || (bundle.is_null() && bundle_len != 0) || (out.is_null() && out_cap != 0) {
+        return RC_BAD_ARGS;
+    }
+    let (rc, why) = match catch_unwind(AssertUnwindSafe(|| verify_folded_bytes(unsafe { bytes(shape, shape_len) },
+                                                                                unsafe { bytes(expected, expected_len) },
+                                                                                unsafe { bytes(bundle, bundle_len) }))) {
+        Ok(r) => r,
+        Err(_) => (RC_REFUSED, "verifier panicked".into()),
+    };
+    let n = why.len().min(out_cap);
+    if n > 0 {
+        unsafe { std::ptr::copy_nonoverlapping(why.as_ptr(), out, n) };
+    }
+    rc
+}
+
 /// The ABI version: a caller refuses a library whose version it does not know.
 #[unsafe(no_mangle)]
 pub extern "C" fn nado_stwo_settle_abi() -> u32 {

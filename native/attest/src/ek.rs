@@ -68,7 +68,11 @@ pub fn verify_ek(chain: &[Vec<u8>], roots: &[Vec<u8>], now: i64) -> Result<Ek, S
         None => return Err("endorsement certificate has no key usage".into()),
     }
 
-    // The TPM maker, from the SAN's directoryName. The caller refuses virtual TPMs by this value.
+    // The TPM maker, from the SAN's directoryName: REPORTED, not judged. No caller refuses by this value (2026-12-18
+    // audit: this line once said one did). A virtual TPM is refused by the chain walk instead: its endorsement
+    // certificate is issued by its cloud's own CA, and every pinned EK root (protocol.DEVICE_ATTEST_EK_ROOTS*) is a
+    // physical chip vendor's. INVARIANT: pinning a root that also issues virtual TPMs needs a manufacturer check here
+    // first (tests/test_no_pinned_ek_root_issues_virtual_tpms.py).
     let manufacturer = ext_value(&leaf, SAN_OID)
         .and_then(manufacturer_from_san)
         .ok_or("endorsement certificate names no TPM manufacturer")?;

@@ -117,6 +117,32 @@ fn main() {
     println!("verify_folded_merged, honest: {r:?} (shared prove {t_p:?}, verify {:?})", t0.elapsed());
     assert!(r.is_ok(), "the honest shared bundle verifies");
 
+    // #247 step 4: the node's entry point, ffi::verify_folded_bytes, on bytes only: L1's shape and digest, the bundle
+    {
+        use nado_stwo_settle::ffi::{RC_BAD_ARGS, RC_OK, RC_REFUSED, verify_folded_bytes};
+        let shape = folded_wire::encode_shape(&inner);
+        let back = folded_wire::decode_shape(&shape).map(|s| folded_wire::encode_shape(&s) == shape);
+        println!("ffi: the inner shape on the wire: {} bytes; it re-encodes to the same bytes: {back:?}", shape.len());
+        assert!(matches!(back, Ok(true)));
+        let (rc, why) = verify_folded_bytes(&shape, &want, &bytes);
+        println!("ffi: honest: rc {rc} {why}");
+        let mut ffi_ok = rc == RC_OK;
+        let mut case = |name: &str, want_rc: i32, (rc, why): (i32, String)| {
+            println!("ffi: {name}: rc {rc} {why}");
+            ffi_ok &= rc == want_rc;
+        };
+        let mut other = want; other[0] ^= 1;
+        case("another statement digest", RC_REFUSED, verify_folded_bytes(&shape, &other, &bytes));
+        case("a bundle one byte short", RC_REFUSED, verify_folded_bytes(&shape, &want, &bytes[..bytes.len() - 1]));
+        case("an empty bundle", RC_REFUSED, verify_folded_bytes(&shape, &want, &[]));
+        case("a digest of 31 bytes", RC_BAD_ARGS, verify_folded_bytes(&shape, &want[..31], &bytes));
+        case("a shape with a trailing byte", RC_BAD_ARGS, verify_folded_bytes(&[&shape[..], &[0]].concat(), &want, &bytes));
+        let mut s2 = shape.clone(); s2[0] ^= 1;
+        case("another inner shape (lifting log)", RC_REFUSED, verify_folded_bytes(&s2, &want, &bytes));
+        println!("ffi: the entry point verifies the honest bundle and refuses every other case: {ffi_ok}");
+        assert!(ffi_ok, "the FFI entry point's verdicts");
+    }
+
     // stage 11: the fold now lives in the shared trace; every dishonest fold, and every way of moving its sums or
     // swapping its statement, must be refused by the ONE verifier
     let mut shared_ok = true;
