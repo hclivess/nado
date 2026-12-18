@@ -775,11 +775,23 @@ const moodOf = (p) => { if (p.dead) return "dead"; if (!p.hatched) return ""; co
 
 // ---- actions ---------------------------------------------------------------------------------------
 const L = () => lsLoad(LS_P), Lsave = (v) => lsSave(LS_P, v);
+// ADOPT HATCHES TOO (2026-12-18, "egg hatching takes too long"): the hatch rides the mint's own approval as its `then`,
+// landing HATCH_THEN_AFTER blocks after the mint's earliest block. Measured on a real egg: mint in 735959, hatch signed by
+// a second approval ~55 s later and landing at 735973 (each tx waits TX_INCLUSION_DELAY, 8 blocks, before any producer
+// may include it), so the animal came ~90 s after the mint. Now one approval and one inclusion delay.
+// INVARIANT: the hatch is valid from block mint + HATCH_DELAY + 1 (the gene blocks bh, bh+1 with bh = mint block +
+// HATCH_DELAY), so THEN_AFTER = HATCH_DELAY + 1 + 2 blocks of slack for a mint that lands late. A later mint makes the
+// hatch revert harmlessly (value-free) and selfHatching() below hands the egg back to the Hatch button.
+const HATCH_THEN_AFTER = G.HATCH_DELAY + 3;
+const SELF_HATCH_GRACE = 6;   // blocks past the hatch's earliest landing before the page offers the button again
 function mint() {
   if (!canPay(dapp, G.MINT_FEE, "Adopting an egg")) return;
-  const pid = randId(); const l = L(); l[pid] = { ts: Date.now() }; Lsave(l); active = pid;
-  dapp.call("mint", [pid], G.MINT_FEE, "adopt egg #" + pid + " · 1 NADO", { pid, phase: "mint" });
+  const pid = randId(); const l = L(); l[pid] = { ts: Date.now(), selfHatch: 1, hatchPending: Date.now() }; Lsave(l); active = pid;
+  dapp.call("mint", [pid], G.MINT_FEE, "adopt egg #" + pid + " · 1 NADO", { pid, phase: "mint" },
+            { then: { op: "call", contract: CID, method: "hatch", args: [Number(pid)] }, thenAfter: HATCH_THEN_AFTER });
 }
+// the adopt's own hatch is still on its way: keep the egg out of the Hatch button (a second hatch would only revert)
+const selfHatching = (p) => { const e = L()[p.id]; return !!(e && e.selfHatch) && !p.hatched && dapp.cursor != null && dapp.cursor < p.bh + 1 + HATCH_THEN_AFTER + SELF_HATCH_GRACE; };
 // BUY MULTIPLE: adopt N eggs in one go. Each mint BURNS 1 NADO and takes a wallet round-trip, so they're
 // chained — mint one, and on return maybeAutoMint() fires the next until the batch is done. The remaining
 // count lives in localStorage so it survives the redirects. A shortfall stops the batch (canPay guards each).
@@ -812,7 +824,7 @@ function hatch(pid) {
 // HATCH ALL: spam-adopting leaves several ready eggs; hatching them one card at a time feels stuck. This
 // hatches EVERY ready egg — the wallet redirect serialises each (value-free hatch → auto-signs, a quick
 // bounce), and on return maybeAutoHatch() fires the next until none remain. Flag survives the round-trips.
-const readyEggs = () => myPets().filter((p) => !p.hatched && !p.dead && p.hatchReady);
+const readyEggs = () => myPets().filter((p) => !p.hatched && !p.dead && p.hatchReady && !selfHatching(p));
 function hatchAll() {
   const eggs = readyEggs();
   if (!eggs.length) return;
@@ -1223,7 +1235,7 @@ function renderActive() {
     $("restBar").firstElementChild.style.width = Math.max(2, Math.min(100, 100 * (1 - p.restBlocks / G.EXHAUST))) + "%";
   }
   $("petMsg").textContent = p.dead ? (p.hatched ? window.t("pets.petDied", "This pet has died. Its record stays on-chain forever.") : window.t("pets.eggExpired", "This egg expired unhatched."))
-    : !p.hatched ? (p.hatchReady ? window.t("pets.genesFinal", "The gene blocks are final — hatch it!") : p.stale ? window.t("pets.genePruned", "Its gene block was pruned — re-roll below.") : window.t("pets.incubating", "Incubating… the chain is minting its gene blocks (~2 min).")) : "";
+    : !p.hatched ? (selfHatching(p) ? window.t("pets.rtHatch", "Hatching — confirming on-chain…") : p.hatchReady ? window.t("pets.genesFinal", "The gene blocks are final — hatch it!") : p.stale ? window.t("pets.genePruned", "Its gene block was pruned — re-roll below.") : window.t("pets.incubating", "Incubating… the chain is minting its gene blocks (~30 s).")) : "";
   // sections
   const canOffer = p.hatched && !p.dead && !p.mine && dapp.me;
   const incoming = Object.values(OFFERS).filter((o) => o.state === 1 && o.pet === p.id);
@@ -1276,7 +1288,7 @@ function renderActive() {
   if (!p.hatched && !p.dead) {
     // busy() is click-instant AND mempool-covering now (SDK click-time pending registry): true from the
     // click until refreshAll's landedFn sees p.hatched, self-expiring so a lost tx can still be retried.
-    const _hatchBusy = dapp.busy("hatch", "pid", p.id);
+    const _hatchBusy = dapp.busy("hatch", "pid", p.id) || selfHatching(p);
     $("btnHatch").disabled = !p.hatchReady || _hatchBusy;
     $("btnHatch").classList.toggle("pulse", p.hatchReady && !_hatchBusy);
     $("btnHatch").textContent = _hatchBusy ? window.t("pets.hatchingConfirm", "Hatching — confirming on-chain…") : window.t("pets.hatchEgg", "Hatch the egg");
@@ -1871,8 +1883,10 @@ function wireUI() {
     try { $("activePet").scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
   });
 }
-dapp.onReturn((pend, ok, err) => {
+dapp.onReturn((pend, ok, err, err2) => {
   if (pend && pend.pid != null) active = pend.pid;
+  // the adopt's `then` hatch was not sent (refused, or an older wallet): the egg goes back to the Hatch button
+  if (pend && pend.phase === "mint" && (!ok || err2)) { const l = L(); if (l[pend.pid]) { delete l[pend.pid].selfHatch; delete l[pend.pid].hatchPending; Lsave(l); } }
   if (pend && pend.bid != null) activeBattle = pend.bid;
   if (pend && pend.phase === "train") {
     const l = L();

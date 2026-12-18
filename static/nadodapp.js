@@ -1745,7 +1745,9 @@ export class NadoDapp {
     // opts.then: ONE value-free contract call the wallet signs and submits right after `blob`, under the SAME confirm —
     // one approval for a two-step action (the NFT mint + its royalty, as objkt/fxhash configure everything before the
     // mint; a second popup minutes later lost royalties, 2026-11-04). Always the visible confirm, never background.
-    const then = opts && opts.then ? { then: encBig(opts.then), confirm: 1 } : {};
+    // opts.thenAfter: land the follow-up that many blocks after the first (the wallet caps it at 20) — Pets' hatch must
+    // land after the gene blocks its mint names, or it reverts in the mint's own block
+    const then = opts && opts.then ? Object.assign({ then: encBig(opts.then), confirm: 1 }, opts.thenAfter ? { then_after: opts.thenAfter | 0 } : {}) : {};
     this._go(Object.assign({ blob: encBig(blob), label }, (opts && opts.confirm) ? { confirm: 1 } : {}, then), pend,
              !!(opts && opts.bg) && !opts.then, !!(opts && opts.isValue));
   }

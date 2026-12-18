@@ -70,6 +70,8 @@ JOURNEYS = {
     "NFT: mint, list, buy": (["static/nft.html"], [T_ + "test_a_file_drop_replaces_the_os_file_picker.mjs"]),
     "buy tokens in an app by amount, see them on the way and arriving, cash out": (
         ["static/pets.html"], [T_ + "test_buying_tokens_takes_an_amount_and_shows_it_arriving.mjs"]),
+    "pets: adopt an egg and it hatches in the same approval": (
+        ["static/pets.html"], [T_ + "test_adopting_an_egg_hatches_it_in_the_same_approval.mjs"]),
     "pool": (["static/pool.html"], [T_ + "pool_ui_e2e.mjs"]),
     "stormhold": (["static/stormhold.html"], [T_ + "stormhold_ui_e2e.mjs"]),
     "autogame": (["static/autogame.html"], [T_ + "autogame_ui_test.py", T_ + "autogame_daily_play.mjs"]),

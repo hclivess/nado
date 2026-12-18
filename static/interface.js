@@ -6798,6 +6798,17 @@ async function resumePendingExecSign() {
     if (call.ns && call.ns !== "default" && thenBlob.ns === undefined) thenBlob.ns = call.ns;
     if (bg) return needUI();
   }
+  // THEN_AFTER: the follow-up may ask to land N blocks AFTER the first (Pets: adopt + hatch in one approval — the hatch
+  // reads the gene blocks the mint names, two and three blocks after the mint's own, so sent with the mint's min_block
+  // it would land in the same block and revert; before 2026-12-18 hatching took a second approval and a second ~50 s
+  // inclusion delay). It only DELAYS a value-free call the confirm already shows, and it is capped so a follow-up can
+  // never be parked far ahead. INVARIANT: an integer in [0, THEN_AFTER_MAX]; anything else refuses the request.
+  const THEN_AFTER_MAX = 20;
+  let thenAfter = 0;
+  if (call.then_after !== undefined) {
+    thenAfter = Number(call.then_after);
+    if (!thenBlob || !Number.isInteger(thenAfter) || thenAfter < 0 || thenAfter > THEN_AFTER_MAX) { back("ok=0&err=" + encodeURIComponent("bad follow-up delay")); return; }
+  }
   // AUDIT FIX: show the REAL action (op + key fields), never just the dApp's free-text label, so the confirm can't be spoofed
   const rows = [{ k: i18("dapp.action", "Action"), v: String(blob.op || "call") }];
   if (blob.contract) rows.push({ k: i18("dapp.contract", "Contract"), v: String(blob.contract).slice(0, 22) });
@@ -6847,7 +6858,9 @@ async function resumePendingExecSign() {
       const r2 = await submitResilient(async () => {
         const latest = await getLatestBlock();
         if (!latest) throw new Error("relay unavailable");
-        return buildBlobTx(signer, thenBlob, latest.block_number + 300, MIN_TX_FEE, nowSeconds(), guardFrom(latest.block_number));
+        // counted from the FIRST tx's own signed min_block, not from a re-read tip, so the gap is what the dApp asked for
+        return buildBlobTx(signer, thenBlob, latest.block_number + 300, MIN_TX_FEE, nowSeconds(),
+                           Math.max(guardFrom(latest.block_number), (Number(tx.min_block) || 0) + thenAfter));
       });
       tail = r2.res && r2.res.data && r2.res.data.result ? "&txid2=" + r2.tx.txid
         : "&err2=" + encodeURIComponent(((r2.res && r2.res.data && r2.res.data.message) || "rejected").slice(0, 80));
