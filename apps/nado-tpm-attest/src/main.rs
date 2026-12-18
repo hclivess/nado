@@ -6,7 +6,7 @@
 //! binary's output and looked, correctly, like the wrong file had been shipped.
 //!
 //!   (no arguments)                     enrol, asking for what it needs
-//!   enrol --relay <host> --keys <file> enrol without prompts, for scripts and scheduled tasks
+//!   enrol --vouch <address>            enrol for that wallet address, without prompts (never reads a key)
 //!   diagnose                           the older Windows Hello device check (Windows only)
 //!   selftest-tx                        encoding self-check, used by the test suite
 
@@ -54,9 +54,8 @@ fn print_help() {
     println!("nado-tpm-attest — enrol this machine's TPM");
     println!();
     println!("  (no arguments)                        enrol, asking for what it needs");
-    println!("  enrol --relay <host[:port]> --keys <keys.dat>");
-    println!("  enrol --vouch <address>          enrol on behalf of that wallet address");
-    println!("                                        enrol without prompts");
+    println!("  enrol --vouch <address> [--relay <host[:port]>]");
+    println!("                                        enrol for that wallet address, without prompts");
     println!("  diagnose                              the older Windows device check");
     println!("  check-cert <file>                     assemble a chain from a certificate, no TPM");
     println!("  check-creation                        probe: will this chip parent a key under its EK?");

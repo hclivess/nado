@@ -45,6 +45,7 @@ public final class Auto {
         String s = p.getString("renew_key", null);
         Sig k = null;
         if (s != null) try { k = Sig.parse(s); } catch (RuntimeException e) { /* unreadable: make a new one below */ }
+        if (k == null) k = unsealed;
         if (k == null) k = Sig.create();
         try {
             String w = Vault.seal(k.stored());
@@ -52,12 +53,19 @@ public final class Auto {
             if (!k.stored().equals(Vault.open(w))) throw new IllegalStateException("the sealed key does not read back");
             p.edit().putString("renew_key_sealed", w).remove("renew_key").commit();
         } catch (Exception e) {
-            // no working keystore on this phone: kept as before, so it still renews; sealed on a later read
-            android.util.Log.w("nado", "renew key not sealed: " + e);
-            if (s == null || !s.equals(k.stored())) p.edit().putString("renew_key", k.stored()).commit();
+            // A KEY THAT COULD NOT BE SEALED IS NEVER WRITTEN IN THE CLEAR (audit 2026-12-18): this branch used to store
+            // the seed as plain hex in prefs, readable from any backup or root shell. It is kept in memory instead and
+            // sealed on a later read (the keystore is usually only busy). A plain copy an older version already wrote
+            // is left where it is until the seal works, so an allowed key is never lost. INVARIANT: no code path
+            // putString()s "renew_key"; only the sealed copy is written. A phone whose keystore never seals also cannot
+            // attest, so it never reaches an Allow with a key that lives only in memory.
+            android.util.Log.w("nado", "renew key not sealed yet: " + e);
+            unsealed = k;
         }
         return k;
     }
+    /** A key made while the keystore could not seal it: memory only, until a later read seals it. */
+    private static Sig unsealed;
 
     /** {device, certificate binding key, phone id} for a register of `addr` landing at `mb`, or null when the anchor is out
      *  of reach, this phone cannot attest, or the app runs outside the main user. Blocking. */

@@ -8,7 +8,8 @@ the host build compiles it, LeaseTest runs the rest):
   2. Auto.key writes the seed only sealed; a plain seed from an earlier version is sealed on its first read, and the
      plain copy is removed only once the sealed one reads back equal (a keystore that seals but cannot open keeps it);
   3. a keystore that is busy never costs the key: key() answers null, and every caller waits for the next look;
-  4. a seed that can never be read again (its keystore key gone) is replaced, as an unreadable one always was.
+  4. a seed that can never be read again (its keystore key gone) is replaced, as an unreadable one always was;
+  5. a seed the keystore cannot seal yet is kept in memory, never written in the clear (2026-12-18 audit).
 Run: python3 tests/test_the_phone_keeps_its_renew_key_sealed_under_the_keystore.py
 """
 import os, tempfile
@@ -50,9 +51,12 @@ check("key: a busy keystore answers null, a seed gone for good is replaced",
       and "catch (Vault.Gone e) { open = null;" in k
       and "catch (Vault.Gone | RuntimeException e)" not in k
       and k.index("catch (Vault.Gone e)") < k.index('"keystore busy: "') < k.index("return Sig.parse(open)"))
-check("key: plain storage only where the keystore cannot seal",
-      len(re.findall(r'putString\("renew_key",', k)) == 1 and k.index('putString("renew_key",') > k.index("} catch (Exception e) {"))
-check("nowhere else writes the seed", len(re.findall(r'putString\("renew_key', auto + ui)) == 2)
+# 2026-12-18 audit: the fallback used to write the seed as PLAIN HEX when the keystore could not seal it. Now it is
+# never written in the clear: kept in memory (unsealed) and sealed on a later read.
+check("key: a seed is never written in the clear, not even when the keystore cannot seal it",
+      len(re.findall(r'putString\("renew_key",', k)) == 0 and "unsealed = k;" in k
+      and "if (k == null) k = unsealed;" in k and k.index("if (k == null) k = unsealed;") < k.index("Sig.create()"))
+check("nowhere else writes the seed", len(re.findall(r'putString\("renew_key', auto + ui)) == 1)
 check("every caller of key() waits when it is null",
       "if (k == null) { if (force) v.manual = FAILED; return v; }" in auto and "if (k == null) return null;" in auto
       and "k == null ? null : Renew.pairCode(k.publicKey())" in ui)

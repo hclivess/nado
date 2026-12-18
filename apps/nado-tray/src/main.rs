@@ -208,7 +208,14 @@ fn browser_command(cmd: &str, page: &str) -> Option<(String, String)> {
     };
     if exe.is_empty() { return None; }
     let rest = rest.trim();
-    let args = if rest.contains("%1") { rest.replace("%1", page) } else { format!("{rest} \"{page}\"").trim().to_string() };
+    // A BARE %1 IS QUOTED (audit 2026-12-18): a handler registered as `browser.exe %1` split a page path with a space in it
+    // (C:\Users\Jan Novak\...) into two arguments, and the browser opened neither. INVARIANT: the page reaches the browser
+    // as ONE argument — already quoted ("%1"), after --single-argument (which takes the rest of the line verbatim), or
+    // quoted here.
+    let page_arg = if page.contains('"') { return None } else { format!("\"{page}\"") };
+    let args = if rest.contains("\"%1\"") || rest.contains("--single-argument") { rest.replace("%1", page) }
+               else if rest.contains("%1") { rest.replace("%1", &page_arg) }
+               else { format!("{rest} {page_arg}").trim().to_string() };
     Some((exe.to_string(), args))
 }
 fn open_offer(url: &str, w: &Words, own_id: bool) -> bool {
@@ -248,6 +255,16 @@ fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(K
 // stayed the address the chip button offered. INVARIANT: clipboard_addr never saves; save_addr runs only on the owner's
 // tap of the chip button or Allow, and the chip button names the WHOLE address (a head and tail can be matched by a
 // ground one).
+/// Has the one-time Allow already opened by itself for `cur`? `marker` is the "offered" file: the address it was opened
+/// for, or an older marker ("1") that names none and counts as done for any address.
+fn allow_opened_for(marker: Option<&str>, cur: Option<&str>) -> bool {
+    match (marker, cur) {
+        (Some(o), Some(a)) => !nr::valid(o) || o == a,
+        (Some(_), None) => true,
+        (None, _) => false,
+    }
+}
+
 fn clipboard_addr() -> Option<String> {
     let a = arboard::Clipboard::new().ok()?.get_text().ok()?.trim().to_string();
     nr::valid(&a).then_some(a)
@@ -360,7 +377,11 @@ fn main() {
         notify(&w.t("whereT", &[]), &w.t("whereB", &[]), own_id);
         let _ = fs::write(nr::dir().join("told-where"), "1");
     }
-    let mut offered = nr::dir().join("offered").exists();
+    // THE ONE-TIME ALLOW IS ONCE PER ADDRESS, not once ever (audit 2026-12-18): a first start that opened it for a stray
+    // clipboard address (the wallet refuses an offer for another account) used to mark it done, so the real address never
+    // got its Allow opened by itself. The marker now holds the address it was opened for. Older markers ("1") name no
+    // address and count as done for whichever address is current, as before.
+    let mut offered_for = fs::read_to_string(nr::dir().join("offered")).ok().map(|s| s.trim().to_string());
     let (mut warned, mut was_auto, mut fail_told) = (false, false, false);
 
     event_loop.run(move |event, _, flow| {
@@ -464,9 +485,9 @@ fn main() {
             }
             if let Some(t) = &tray { let _ = t.set_tooltip(Some(format!("NADO · {l}"))); let _ = t.set_icon(Some(tray_icon(auto))); }
             // THE ONE-TIME ALLOW OPENS BY ITSELF on first start — nobody should have to find a menu item to be renewed
-            if want_allow && !offered {
+            if want_allow && !allow_opened_for(offered_for.as_deref(), cur_addr.as_deref()) {
                 if let (Some(a), Some(c)) = (&cur_addr, &chain_id) {
-                    if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); offered = true; let _ = fs::write(nr::dir().join("offered"), "1"); }
+                    if let Ok(u) = nr::offer_url(a, c, &keys) { open_offer(&u, &w, own_id); offered_for = Some(a.clone()); let _ = fs::write(nr::dir().join("offered"), a); }
                 }
             }
             if auto && !was_auto {                                    // the moment Allow lands (or on start, once allowed)
@@ -567,6 +588,16 @@ mod tests {
         assert!(!teal(&g[centre..centre + 3]));
     }
     #[test]
+    fn the_allow_opens_by_itself_again_for_a_different_address_but_never_twice_for_one() {
+        let (a, b) = (&"a".repeat(50)[..], &"b".repeat(50)[..]);
+        assert!(nr::valid(a) && nr::valid(b), "the sample addresses must be real ones, or this test proves nothing");
+        assert!(!allow_opened_for(None, Some(a)), "never opened: open it");
+        assert!(allow_opened_for(Some(a), Some(a)), "opened for this address: not again");
+        assert!(!allow_opened_for(Some(a), Some(b)), "opened for a stray clipboard address: open it for the real one");
+        assert!(allow_opened_for(Some("1"), Some(b)), "an older marker counts as done, as before");
+    }
+
+    #[test]
     fn the_page_opens_in_the_browser_the_owner_chose_for_links() {
         let page = r"C:\Users\Jana Nová\AppData\Roaming\nado-renew\allow.html";
         for (cmd, exe, args) in [
@@ -577,6 +608,9 @@ mod tests {
             (r#""C:\Program Files\Mozilla Firefox\firefox.exe" -osint -url "%1""#,
              r"C:\Program Files\Mozilla Firefox\firefox.exe", format!("-osint -url \"{page}\"")),
             (r#"C:\Browsers\opera.exe"#, r"C:\Browsers\opera.exe", format!("\"{page}\"")),
+            // a bare %1 is quoted, so the space in "Jana Nová" does not split the page into two arguments
+            (r#""C:\Browsers\vivaldi.exe" %1"#, r"C:\Browsers\vivaldi.exe", format!("\"{page}\"")),
+            (r#"C:\Browsers\brave.exe --new-window %1"#, r"C:\Browsers\brave.exe", format!("--new-window \"{page}\"")),
         ] {
             assert_eq!(browser_command(cmd, page), Some((exe.to_string(), args)), "{cmd}");
         }

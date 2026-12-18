@@ -115,7 +115,10 @@ impl<'a> Rsp<'a> {
         let tag = u16::from_be_bytes([b[0], b[1]]);
         let size = u32::from_be_bytes([b[2], b[3], b[4], b[5]]) as usize;
         let code = u32::from_be_bytes([b[6], b[7], b[8], b[9]]);
-        if size > b.len() { return None; }
+        // A SIZE BELOW THE 10-BYTE HEADER IS MALFORMED, not a panic: `&b[10..size]` with size < 10 aborted the chip
+        // thread, and the tray, which never heard back, showed "busy" forever (audit 2026-12-18). INVARIANT: every
+        // slice of a chip reply is bounds-checked here or through get().
+        if size < 10 || size > b.len() { return None; }
         Some(Rsp { tag, code, body: &b[10..size], pos: 0 })
     }
     pub fn ok(&self) -> bool { self.code == 0 }
@@ -687,6 +690,24 @@ fn tpm2b_of(b: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod chain_range_tests {
     use super::*;
+
+    #[test]
+    fn a_chip_reply_whose_size_field_is_below_its_header_is_refused_not_a_panic() {
+        for size in [0u32, 1, 9] {
+            let mut b = vec![0x80, 0x01];
+            b.extend_from_slice(&size.to_be_bytes());
+            b.extend_from_slice(&[0, 0, 0, 0, 0, 0]);
+            assert!(Rsp::parse(&b).is_none(), "size {size}");
+        }
+        let mut b = vec![0x80, 0x01];
+        b.extend_from_slice(&64u32.to_be_bytes());
+        b.extend_from_slice(&[0, 0, 0, 0]);
+        assert!(Rsp::parse(&b).is_none(), "a size past the reply is refused too");
+        let mut b = vec![0x80, 0x01];
+        b.extend_from_slice(&10u32.to_be_bytes());
+        b.extend_from_slice(&[0, 0, 0, 0]);
+        assert!(Rsp::parse(&b).map(|r| r.ok()).unwrap_or(false), "an empty success still parses");
+    }
 
     /// A chip that answers TPM_CAP_HANDLES with `handles` (or refuses it), and nothing else.
     struct Lists(Option<Vec<u32>>);

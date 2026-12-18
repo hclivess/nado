@@ -262,7 +262,6 @@ pub fn run_auto(relay_arg: &str, vouch_override: Option<String>) -> Result<(), S
 pub fn run(args: &[String]) -> Result<(), String> {
     crate::colour::enable();
     let mut relay_arg = String::new();
-    let mut keys_path = String::new();
     let mut vouch_arg = String::new();
     let mut i = 0;
     while i < args.len() {
@@ -271,10 +270,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 relay_arg = args.get(i + 1).cloned().unwrap_or_default();
                 i += 2;
             }
-            "--keys" => {
-                keys_path = args.get(i + 1).cloned().unwrap_or_default();
-                i += 2;
-            }
+            // NO --keys (deleted 2026-12-18, CLAUDE.md rule 8: "an existing wallet key is never read"). It read
+            // `private_key` from any keyfile, or took a raw seed on the command line where every local user's process
+            // list shows it. The helper signs only as the identity it makes for itself and vouches for --vouch; a node
+            // enrols its own chip through ops/tpm_linux.py. INVARIANT: no argument of this program names a key.
+            "--keys" => return Err("--keys is gone: this program never reads a wallet key. Run it with --vouch \
+                                    <your address>; it signs with an identity it makes for itself, and the wallet \
+                                    finishes the registration".into()),
             // AN EXPLICIT ADDRESS TO VOUCH FOR — the ONLY one this helper takes (the filename channel is
             // deleted: a renamed genuine binary vouched for whoever named it; see "NO ADDRESS FROM THE
             // FILENAME" below).
@@ -288,23 +290,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             other => return Err(format!("unknown argument {other}")),
         }
     }
-    if keys_path.is_empty() {
-        let picked = if relay_arg.is_empty() { pick_relay() } else { relay_arg.clone() };
-        return run_auto(&picked,
-                        if vouch_arg.is_empty() { None } else { Some(vouch_arg) });
-    }
-    if relay_arg.is_empty() {
-        relay_arg = pick_relay();
-    }
-    let relay = Relay::parse(&relay_arg)?;
-    // LEARN THE CHAIN'S ADDRESS FORMAT BEFORE DERIVING: read_keys compares the derived address with the keyfile's, and
-    // a --relay given on the command line skips pick_relay, which is otherwise what reads /status first.
-    let _ = relay_height(&relay);
-    let keys = read_keys(&keys_path)?;
-    let address = keys.address.clone();
-    println!("  identity   {address}");
-    println!("  relay      {}:{}", relay.host, relay.port);
-    enrol_with(&relay, &keys, &address, &address)
+    let picked = if relay_arg.is_empty() { pick_relay() } else { relay_arg };
+    run_auto(&picked, if vouch_arg.is_empty() { None } else { Some(vouch_arg) })
 }
 
 /// `signer` sends the enrolment messages; `vouch_for` is the identity the chip's certify names. They
@@ -913,6 +900,7 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
     // is not a credential — consensus re-verifies the certify and the register is still signed by the
     // wallet alone. One relay accepting is enough; we only fail if none did.
     let mut accepted = 0usize;
+    let mut seeds_kept = 0usize;
     let mut tried = 0usize;
     for cand in relay_candidates() {
         let r = match Relay::parse(&cand) {
@@ -925,21 +913,26 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
         // would print "left on 6 of 6 relays, so any wallet can find it" over a proof that no relay
         // kept, which is the exact class of false success line this program has already burned an owner
         // with once.
+        // A REPLY IS COUNTED BY ITS JSON, AND ONLY A SEED'S COUNTS FOR "ANY WALLET CAN FIND IT" (audit 2026-12-18): a
+        // listed peer is another relay's word, spoken over plain HTTP, and a substring test counted any body that merely
+        // CONTAINED `"ok": true` (a reason string quoting it, an injected page). INVARIANT: drop_kept parses the reply;
+        // the run succeeds only if a DEFAULT_RELAYS seed kept the proof — wallets read the seeds.
         if let Ok(reply) = r.post_json("/tpm_proof_drop", &body) {
-            if reply.contains("\"ok\": true") || reply.contains("\"ok\":true") {
+            if drop_kept(&reply) {
                 accepted += 1;
+                if DEFAULT_RELAYS.contains(&cand.as_str()) { seeds_kept += 1; }
             }
         }
     }
-    if accepted == 0 {
-        // NOBODY KEPT IT. Try the relay this run used one more time and report what it actually says —
+    if seeds_kept == 0 {
+        // NO SEED KEPT IT. Try the relay this run used one more time and report what it actually says —
         // a proof no relay holds is a failed hand-back, and saying so is the whole point of counting.
         let reply = relay.post_json("/tpm_proof_drop", &body)?;
-        if !(reply.contains("\"ok\": true") || reply.contains("\"ok\":true")) {
+        if !drop_kept(&reply) {
             println!("  {} {}", bad("!!"), format!("no relay kept the proof: {}", printable(reply.trim(), 300)));
             return Err(format!("no relay accepted the device proof: {}", printable(reply.trim(), 300)));
         }
-        accepted = 1;
+        accepted = accepted.max(1);
     }
     println!("  {} {}", ok(".."),
              dim(&format!("proof left on {accepted} of {tried} relays, so any wallet can find it")));
@@ -983,6 +976,13 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
         println!("  registration is signed by the identity it registers. The proof is waiting for it.");
     }
     Ok(())
+}
+
+/// Did this /tpm_proof_drop reply say the relay KEPT the proof? Only a JSON object whose "ok" is the boolean true.
+fn drop_kept(reply: &str) -> bool {
+    serde_json::from_str::<Value>(reply.trim()).ok()
+        .and_then(|v| v.get("ok").and_then(|o| o.as_bool()))
+        .unwrap_or(false)
 }
 
 /// What one relay says about `address`: registered with a device and present.
@@ -1088,23 +1088,36 @@ pub fn pause() {
 // --vouch on the command line (or the tray's tap that names the full address), never from anything a sender of the
 // file controls. tests/test_the_tpm_helper_never_vouches_for_an_address_in_its_filename.py pins this.
 
-/// The identity file: beside the program, and ONLY beside the program.
+/// The identity file: the helper's OWN, in the user's own config folder — the renewer's folder
+/// (%APPDATA%\nado-renew on Windows, $XDG_CONFIG_HOME or ~/.config/nado-renew elsewhere; nado-renew's dir()).
 ///
 /// IT USED TO FALL BACK TO THE NODE'S OWN KEYFILE, and that was a bad idea that a test on a machine
 /// running a node exposed immediately: it silently signed as the production node's address. A program
 /// someone downloads and double-clicks must not reach into `~/nado/private/keys.dat` and use an
-/// operator's live signing key because it happens to be on the same disk. The blast radius of a
-/// downloaded helper should be the folder it was downloaded into.
+/// operator's live signing key because it happens to be on the same disk.
 ///
-/// A node operator who genuinely wants to enrol an existing identity passes `--keys` and says so.
+/// NOT BESIDE THE PROGRAM ANY MORE (audit 2026-12-18): a program run from a shared, served or synced folder
+/// (C:\Users\Public, a network share, a web root) wrote its signing key there for anyone who can read the folder — one
+/// such file once sat in this node's own served static/ for 16 days. A file still found beside the program is moved
+/// into the config folder on the next run (load_or_create_identity), so an enrolment in flight keeps its signer.
+/// INVARIANT: a new identity is only ever written under the user's own config folder, never next to the executable,
+/// and never in a shared temp directory.
+fn config_identity_path() -> Option<std::path::PathBuf> {
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(std::path::PathBuf::from)
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+    };
+    base.filter(|p| p.is_absolute()).map(|b| b.join("nado-renew").join("nado-identity.json"))
+}
+
+fn legacy_identity_path() -> Option<std::path::PathBuf> {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("nado-identity.json")))
+}
+
 fn identity_paths() -> Vec<std::path::PathBuf> {
-    let mut out = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            out.push(dir.join("nado-identity.json"));
-        }
-    }
-    out
+    config_identity_path().into_iter().chain(legacy_identity_path()).collect()
 }
 
 /// Find an identity, or make one. NO PROMPTING, EVER: this asks a person for nothing, least of all a
@@ -1127,6 +1140,16 @@ fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), St
         if let Some(seed) = v.get("private_key").and_then(|x| x.as_str()) {
             // an identity keeps the scheme it was made in ("alg"; absent = ML-DSA-44, every one made before 2026-12-14)
             let keys = crate::tx::Keys::from_seed_alg(seed, v.get("alg").and_then(|x| x.as_str()))?;
+            // an identity found BESIDE THE PROGRAM moves into the config folder (same key, so an enrolment in flight
+            // keeps its signer); the old file is removed only once the new one is written
+            if let Some(home) = config_identity_path().filter(|h| *h != path && !h.exists()) {
+                if home.parent().map(|d| std::fs::create_dir_all(d).is_ok()).unwrap_or(false)
+                    && write_private(&home, &text).is_ok() {
+                    let _ = std::fs::remove_file(&path);
+                    println!("  signing as {} (moved to {})", keys.address, home.display());
+                    return Ok((keys, home));
+                }
+            }
             println!("  signing as {} (from {})", keys.address, path.display());
             return Ok((keys, path));
         }
@@ -1138,10 +1161,9 @@ fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), St
     let seed_hex = crate::tx::hex(&seed);
     // a NEW identity is made in the scheme new wallets use (CLAUDE.md rule 12), and the file names it
     let keys = crate::tx::Keys::from_seed_alg(&seed_hex, Some(crate::tx::NEW_SCHEME))?;
-    let path = identity_paths()
-        .into_iter()
-        .next()
-        .ok_or("cannot determine where to store the identity")?;
+    let path = config_identity_path().ok_or("cannot find this user's config folder (APPDATA or HOME) to keep \
+                                              the enrolment's own signing key in")?;
+    if let Some(d) = path.parent() { let _ = std::fs::create_dir_all(d); }
     let doc = json!({
         "private_key": seed_hex,
         "public_key": keys.public_key,
@@ -1154,8 +1176,9 @@ fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), St
     // consensus rule rejecting a legitimate prover.
     write_private(&path, &serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?)
         .map_err(|e| format!("{e}. The enrolment needs a signing key it can keep: without one the \
-                              account changes between runs and the exchange cannot complete. Copy the \
-                              program somewhere writable and run it there."))?;
+                              account changes between runs and the exchange cannot complete. Check that \
+                              this account can write to {}.", path.parent().map(|d| d.display().to_string())
+                                  .unwrap_or_default()))?;
     println!("  signing as {} (new, saved to {})", keys.address, path.display());
     Ok((keys, path))
 }
@@ -1249,6 +1272,28 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_proof_counts_as_kept_only_when_the_reply_says_ok_true_as_json() {
+        assert!(drop_kept(r#"{"ok": true}"#));
+        assert!(drop_kept(" {\"ok\":true,\"id\":\"ab\"}\n"));
+        for no in [r#"{"ok": false, "reason": "said \"ok\": true"}"#, r#"<html>"ok": true</html>"#,
+                   r#"{"ok": "true"}"#, r#"{"result": {"ok": true}}"#, "", "ok"] {
+            assert!(!drop_kept(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn the_helper_never_takes_a_wallet_key_and_keeps_its_own_in_the_config_folder() {
+        let err = run(&["--keys".into(), "keys.dat".into()]).unwrap_err();
+        assert!(err.contains("never reads a wallet key"), "{err}");
+        let p = config_identity_path().expect("HOME or APPDATA is set in tests");
+        assert!(p.ends_with("nado-renew/nado-identity.json") || p.ends_with(r"nado-renew\nado-identity.json"), "{p:?}");
+        if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+            assert!(!p.starts_with(&exe_dir), "the identity must not live beside the program: {p:?}");
+        }
+        assert_eq!(identity_paths().first(), Some(&p), "the config folder is read first");
+    }
 
     fn rec(v: Value) -> Map<String, Value> {
         v.as_object().cloned().unwrap()
