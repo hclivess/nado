@@ -55,6 +55,7 @@ REROLL = {
     "ANDROID_APP_DEVICE_HEIGHT": 1,            # gen 29 (729000): a NADO-app statement binds on its attested phone id
     "ANDROID_KEY_EXT_UNIQUE_HEIGHT": 1,        # gen 29 (733080): an android-key leaf repeating an extension is refused
     "PHONE_KEY_SEASON_HEIGHT": 1,              # gen 29 (733800): a phone key new to an identity earns after it has lasted
+    "TPM_AIK_FLOOR_HEIGHT": 1,                 # gen 29 (735180): a tpm_enrol attestation key is RSA >= 2048
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

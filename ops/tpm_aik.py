@@ -485,6 +485,19 @@ def pub_area_rsa(pub_area: bytes, require_scheme: bool = True) -> tuple:
     return n, exponent
 
 
+def aik_rsa_ok(pub_area: bytes) -> bool:
+    """True iff the attestation key is RSA with a modulus of at least 2048 bits and an odd exponent >= 3.
+    validate_aik_pub_area checks the key's attributes but not its size, and an attestation key's signature is the
+    chip's renewal evidence for as long as the enrolment lasts; a 1024-bit one is within reach of factoring. Every
+    enrolment on chain at 2026-12-18 (45) is RSA-2048 / 65537. INVARIANT: transaction_ops refuses a tpm_enrol whose
+    key fails this from TPM_AIK_FLOOR_HEIGHT; tests/test_an_attestation_key_is_rsa_2048_or_larger_from_its_gate.py"""
+    try:
+        n, e = pub_area_rsa(pub_area)
+        return n.bit_length() >= 2048 and e >= 3 and e % 2 == 1
+    except (IndexError, ValueError):
+        return False
+
+
 def verify_rsassa_sha256(n: int, e: int, message: bytes, signature: bytes) -> bool:
     """RSASSA-PKCS1-v1_5 over SHA-256, by hand. The node's runtime has no crypto library — that absence is
     what this whole module is written around — and this is twenty lines of integer arithmetic.

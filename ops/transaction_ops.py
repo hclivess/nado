@@ -2706,6 +2706,12 @@ def _validate_tpm_ceremony(transaction, block_height, recipient):
             from ops.tpm_aik import ek_rsa_ok
             assert ek_rsa_ok(attest_native.ek_public_der(chain[0])), \
                 "endorsement key is not RSA-2048 or larger — enrol the chip's RSA endorsement key"
+        from protocol import TPM_AIK_FLOOR_HEIGHT
+        if block_height >= TPM_AIK_FLOOR_HEIGHT:
+            # AN ATTESTATION KEY IS RSA-2048 OR LARGER (protocol.py): its certify signatures are the chip's renewal
+            # evidence for the life of the enrolment. INVARIANT: tests/test_an_attestation_key_is_rsa_2048_or_larger_from_its_gate.py
+            from ops.tpm_aik import aik_rsa_ok
+            assert aik_rsa_ok(pub), "attestation key is not RSA-2048 or larger — let the app create its key again"
         eid = _te.enrol_id(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub))
         # AN EXPIRED ATTEMPT MUST BE RETRYABLE, and making it so is not optional: the enrolment id is
         # DERIVED from (chain id, endorsement identity, attestation key name) with no nonce, so the

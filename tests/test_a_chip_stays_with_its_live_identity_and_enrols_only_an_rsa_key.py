@@ -48,7 +48,7 @@ T.get_account = lambda a, create_on_error=False: {"devkey": world["key"]} if a i
 T.validate_register_referrer = lambda tx, h: None
 T.verify_register_device = lambda tx, anchor: {"ok": True}
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
-DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False: world["key"]
+DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False, **kw: world["key"]  # **kw: device_apps and any later keyword
 P.TPM_EK_GUARD_HEIGHT, was = GATE, P.TPM_EK_GUARD_HEIGHT
 
 
@@ -115,7 +115,7 @@ src_n = open(os.path.join(ROOT, "nado.py")).read()
 j = src_n.index("async def devbind_lookup(")
 look = src_n[j:src_n.index("\nasync def ", j + 10)]
 check("/devbind_lookup keys a statement as validation and apply do (canonical)",
-      "strict=True, canonical=True)" in look)
+      "strict=True, canonical=True," in look and "device_apps=_p.android_device_apps_at(" in look)
 check("...and a chip backing a live identity reads as movable only when its lease ends",
       "_p.TPM_EK_GUARD_HEIGHT" in look and "lat + _kv.lease_of(row[0], lat)" in look and "_kv.devevict_voided(row[0], movable)" in look)
 

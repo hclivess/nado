@@ -1764,6 +1764,9 @@ def split_open_block_reward(reward: int):
 #                                    PHONE_KEY_SEASON_HEIGHT (733800, L1 height = epoch 12230; -> 1: a phone key
 #                                    new to an identity earns nothing until that key renews it FIDELITY_MIN_GAP_EPOCHS
 #                                    later — "A NEW PHONE KEY EARNS AFTER IT HAS LASTED")
+#                                    TPM_AIK_FLOOR_HEIGHT (735180, L1 height = epoch 12253; -> 1: a tpm_enrol
+#                                    attestation key is RSA >= 2048 with an odd exponent >= 3 — "AN ATTESTATION KEY IS
+#                                    RSA-2048 OR LARGER")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2633,6 +2636,14 @@ ANDROID_KEY_EXT_UNIQUE_HEIGHT = 733080 if CHAIN_GENERATION == 29 else 1   # the 
 # open draw (account_ops.get_open_registry -> mining_ops.open_weight) and the dividend (dividend_ops.weights_at_epoch,
 # /get_open_weights) through key_seasoning below. Below the height no start is written, so every weight is as before.
 PHONE_KEY_SEASON_HEIGHT = 733800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12230
+# ---------------------------------------------------------------------------------------------------------------
+# AN ATTESTATION KEY IS RSA-2048 OR LARGER (2026-12-18 re-audit, F9). validate_aik_pub_area checks the attestation
+# key's attributes (restricted, signing, fixed, TPM-originated) but not its size, and that key's certify signatures
+# are the chip's renewal evidence for the life of the enrolment. From TPM_AIK_FLOOR_HEIGHT a `tpm_enrol` attestation
+# key must be RSA with a modulus of at least 2048 bits and an odd exponent >= 3 (ops/tpm_aik.aik_rsa_ok). Measured
+# before the gate: all 45 enrolments on chain are RSA-2048 / 65537, so no honest enrolment changes verdict. Below the
+# height every verdict is as before.
+TPM_AIK_FLOOR_HEIGHT = 735180 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12253
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
