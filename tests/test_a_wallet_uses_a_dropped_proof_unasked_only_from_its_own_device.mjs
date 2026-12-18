@@ -9,7 +9,8 @@
 //   3. with a tap the owner is asked, the question names the device, a yes uses it, a no is remembered;
 //   4. a chip's handle is read from the statement, so a relay that labels a stranger's chip with the owner's handle
 //      gains nothing; a WebAuthn statement's handle is the relay's devkey;
-//   5. both pickup paths choose through pickDrop and neither takes the newest drop blindly.
+//   5. both pickup paths choose through pickDrop and neither takes the newest drop blindly;
+//   6. only the HOME relay's devkey counts: a failover relay's label on a stranger's statement is never "own".
 // Run: node tests/test_a_wallet_uses_a_dropped_proof_unasked_only_from_its_own_device.mjs
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,9 +34,13 @@ function grab(name) {
   throw new Error("unbalanced " + name);
 }
 const state = {};
-const W = new Function("state", "i18",
-  ["dropDeviceKey", "dropIsOwnDevice", "pickDrop"].map(grab).join("\n") + "\nreturn { dropDeviceKey, dropIsOwnDevice, pickDrop };")(
-  state, (k, en, v) => en.replace(/\{(\w+)\}/g, (_, n) => (v && n in v ? v[n] : "{" + n + "}")));
+const HOME = "https://get.nadochain.com";
+const W = new Function("state", "i18", "homeRelay",
+  "const HOME_DROPS = new WeakSet();\n" +
+  ["markDropSource", "dropDeviceKey", "dropIsOwnDevice", "pickDrop"].map(grab).join("\n") +
+  "\nreturn { markDropSource, dropDeviceKey, dropIsOwnDevice, pickDrop };")(
+  state, (k, en, v) => en.replace(/\{(\w+)\}/g, (_, n) => (v && n in v ? v[n] : "{" + n + "}")), () => HOME);
+const home = (...ds) => { W.markDropSource(HOME + "/", ds); return ds.length === 1 ? ds[0] : ds; };   // fetched from home
 
 const OWN = "1".repeat(64), OTHER = "2".repeat(64);
 const chip = (ek, mb, devkey) => ({ max_block: mb, devkey, device: { ek, id: "e".repeat(16), certinfo: "aa", sig: "bb" } });
@@ -43,7 +48,7 @@ const handle = "ek:" + OWN;
 const asked = [];
 const say = (ans) => (q) => { asked.push(q); return ans; };
 
-const own = chip(OWN, 900), stranger = chip(OTHER, 901);
+const own = home(chip(OWN, 900)), stranger = home(chip(OTHER, 901));
 check("1. the account's own device is used without a question, even on the timer",
   W.pickDrop([stranger, own], handle, false, say(true)) === own && asked.length === 0);
 check("2. on the timer another device's proof is never used and nothing is asked",
@@ -51,20 +56,33 @@ check("2. on the timer another device's proof is never used and nothing is asked
 check("3. with a tap the owner is asked and a yes uses it", W.pickDrop([stranger], handle, true, say(true)) === stranger);
 check("3. ...the question names the device", asked.length === 1 && asked[0].includes(("ek:" + OTHER).slice(0, 28)), asked);
 asked.length = 0;
-const s2 = chip(OTHER, 950);
+const s2 = home(chip(OTHER, 950));
 check("3. a no leaves it unused", W.pickDrop([s2], handle, true, say(false)) === null && asked.length === 1);
 check("3. ...and is remembered: the same proof is not asked about again",
   W.pickDrop([s2], handle, true, say(true)) === null && asked.length === 1, asked);
-const liar = chip(OTHER, 960, handle);   // a relay labels a stranger's chip with the owner's handle
+const liar = home(chip(OTHER, 960, handle));   // a relay labels a stranger's chip with the owner's handle
 check("4. a chip's handle is read from the statement, not from the relay's label",
   W.dropDeviceKey(liar) === "ek:" + OTHER && !W.dropIsOwnDevice(liar, handle));
-const wa = { max_block: 970, devkey: "android-key:abc", device: { att: "x", cdj: "y", rp: "z" } };
-check("4. a WebAuthn statement's handle is the relay's devkey", W.dropIsOwnDevice(wa, "android-key:abc")
-  && !W.dropIsOwnDevice({ ...wa, devkey: undefined }, "android-key:abc"));
+const wa = home({ max_block: 970, devkey: "android-key:abc", device: { att: "x", cdj: "y", rp: "z" } });
+check("4. a WebAuthn statement's handle is the home relay's devkey", W.dropIsOwnDevice(wa, "android-key:abc")
+  && !W.dropIsOwnDevice(home({ ...wa, devkey: undefined }), "android-key:abc"));
 check("4. a phone moving to its phone-id key is still its own: the relay names the certificate key too",
-  W.dropIsOwnDevice({ ...wa, devkey: "android-key:phoneid", devkeys: ["android-key:phoneid", "android-key:abc"] }, "android-key:abc"));
+  W.dropIsOwnDevice(home({ ...wa, devkey: "android-key:phoneid", devkeys: ["android-key:phoneid", "android-key:abc"] }), "android-key:abc"));
 check("4. ...but a chip is only ever its own handle, whatever the relay lists",
-  !W.dropIsOwnDevice({ ...liar, devkeys: ["ek:" + OTHER, handle] }, handle));
+  !W.dropIsOwnDevice(home({ ...liar, devkeys: ["ek:" + OTHER, handle] }), handle));
+// 6. a FAILOVER relay (adopted on its own word when home is down) could label a stranger's real phone statement with
+// this account's handle: its word is not evidence, so such a drop is never "own" and never used unasked
+asked.length = 0;
+const failover = { max_block: 980, devkey: "android-key:abc", device: { att: "x", cdj: "y", rp: "z" } };
+W.markDropSource("https://evil.example", [failover]);
+check("6. a drop from a failover relay labelled with the owner's handle is not the own device",
+  !W.dropIsOwnDevice(failover, "android-key:abc"));
+check("6. ...so the timer never uses it and asks nothing", W.pickDrop([failover], "android-key:abc", false, say(true)) === null
+  && asked.length === 0);
+check("6. ...and with a tap the owner is asked first", W.pickDrop([failover], "android-key:abc", true, say(true)) === failover
+  && asked.length === 1);
+const pathsMark = src.split("markDropSource(base, live)").length - 1;
+check("6. both pickup paths mark where their drops came from", pathsMark === 2, pathsMark);
 check("1. an account with no device yet never matches, so a first registration asks",
   !W.dropIsOwnDevice(own, null) && !W.dropIsOwnDevice(own, ""));
 

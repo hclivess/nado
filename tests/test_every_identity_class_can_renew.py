@@ -362,6 +362,7 @@ const env = {
   RelayUnreachable: class extends Error {},
   readDeviceStatus: () => null, deviceHint: () => "",
   relayBase: () => "https://relay.invalid",
+  homeRelay: () => "https://relay.invalid",                      // the drops come from the home relay (markDropSource)
   getAccount: async () => (cur.accs.length > 1 ? cur.accs.shift() : cur.accs[0]),
   rpcJSON: async (url) => ({ data: { block_hash: anchorHex(Number(url.split("number=")[1])) } }),
   fetch: async (url) => ({ json: async () => (String(url).includes("/node_attest_pickup")
@@ -399,13 +400,13 @@ function kindOf(tx) {
 const REG_TARGET_MARGIN = Number(src.match(/const REG_TARGET_MARGIN = (\d+);/)[1]);
 const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_CLASS, blake2b, bytesToHex, log, i18, " +
   "nowSeconds, randNonce, registerData, finalizeTransaction, localStorage, btoa, atob, RelayUnreachable, readDeviceStatus, " +
-  "deviceHint, relayBase, getAccount, rpcJSON, fetch, attestDevice, window, location, navigator, getLatestBlock, " +
+  "deviceHint, relayBase, homeRelay, getAccount, rpcJSON, fetch, attestDevice, window, location, navigator, getLatestBlock, " +
   "registrationDifficulty, submitTransaction} = env;\n let POSW_LEASE_EPOCHS = env.POSW_LEASE_EPOCHS;\n" +
   "const REG_TARGET_MARGIN = " + REG_TARGET_MARGIN + ";\nconst RENEW_RETRY_MS = 5 * 60 * 1000;\nconst P = env.P || {};\n" +
-  "let _pendingCred = null, _renewingLease = false, _renewSubmitted = null, _renewFailedAt = 0;\n" +
+  "let _pendingCred = null, _renewingLease = false, _renewSubmitted = null, _renewFailedAt = 0;\nconst HOME_DROPS = new WeakSet();\n" +
   "const _enc = new TextEncoder();\n";
 const WALLET = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "leaseEpochsOf", "bindIsPermanent",
-  "helperDrops", "dropDeviceKey", "dropIsOwnDevice", "pickDrop", "askOwner", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
+  "helperDrops", "markDropSource", "dropDeviceKey", "dropIsOwnDevice", "pickDrop", "askOwner", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
   "healSignatureRenewal", "assertCredential", "buildRegisterTx", "humanizeSeconds", "maybeRenewLease", "broadcastLeaseRenewal",
   "androidAppSignup"];
 const W = new Function("env", PRE + WALLET.map(grab).join("\n") +

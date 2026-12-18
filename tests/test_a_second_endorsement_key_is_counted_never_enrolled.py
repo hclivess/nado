@@ -7,6 +7,8 @@ the verdict (ops/ek_h1_seen, GET /ek_h1_seen); this pins that the measurement:
   2. counts a chip ONCE however often it runs, keeps no certificate, and is bounded
   3. runs only AFTER the low-range chain verified, never fails an enrolment, and is served read-only
   4. never puts the H-1 certificate into the enrolment (the app's own Rust test, and its tpm_enrol payload)
+  5. counts a chip only once its enrolment is PROVEN on chain (the chip was present), and never overwrites a counted
+     verdict: public EK certificates posted as each other's H-1, or a chip's chain re-posted, steer nothing
 
 Run: python3 tests/test_a_second_endorsement_key_is_counted_never_enrolled.py
 """
@@ -34,6 +36,20 @@ L1 = [b"\x30\x82leaf", b"\x30\x82issuer"]
 seen = []
 
 
+PROVEN = set()
+
+
+def note(home_, ident, *a):
+    """a measurement for an enrolment that the chain then proves (section 5 tests the ones it never proves)"""
+    eid = ("%032x" % abs(hash(("e", ident))))[:32]
+    PROVEN.add(eid)
+    return h1.note(home_, ident, *a, enrol_id=eid)
+
+
+def summary(home_):
+    return h1.summary(home_, lambda e: e in PROVEN)
+
+
 def verify(verdict):
     def v(chain):
         seen.append(chain)
@@ -42,32 +58,32 @@ def verify(verdict):
 
 
 # 1. classification
-r = h1.note(home, "id-a", "IFX", None, L1, verify({"ok": True}))
+r = note(home, "id-a", "IFX", None, L1, verify({"ok": True}))
 check("1a. a chip with no H-1 certificate is counted as none", r == {"mfr": "IFX", "h1": "none"}, r)
 check("1b. ...and the kernel is not even asked", seen == [], seen)
-r = h1.note(home, "id-b", "IFX", "zz", L1, verify({"ok": True}))
+r = note(home, "id-b", "IFX", "zz", L1, verify({"ok": True}))
 check("1c. a certificate that is not hex is unreadable", r["h1"] == "unreadable", r)
-r = h1.note(home, "id-c", "IFX", "ab" * (h1.MAX_CERT_HEX), L1, verify({"ok": True}))
+r = note(home, "id-c", "IFX", "ab" * (h1.MAX_CERT_HEX), L1, verify({"ok": True}))
 check("1d. an oversized certificate is unreadable, never parsed", r["h1"] == "unreadable", r)
-r = h1.note(home, "id-d", "STM", "3082aa", L1, verify({"ok": False, "reason": "x5c[0] signature"}))
+r = note(home, "id-d", "STM", "3082aa", L1, verify({"ok": False, "reason": "x5c[0] signature"}))
 check("1e. an H-1 that does not chain to a pinned root is not_certified", r["h1"] == "not_certified", r)
 check("1f. ...and it was offered the low-range chain's issuers", seen[-1] == [bytes.fromhex("3082aa"), L1[1]], seen[-1])
-r = h1.note(home, "id-e", "STM", "3082bb", L1, verify({"ok": True, "ek_identity": "id-e"}))
+r = note(home, "id-e", "STM", "3082bb", L1, verify({"ok": True, "ek_identity": "id-e"}))
 check("1g. the same key's certificate stored twice is same_key, not a second identity", r["h1"] == "same_key", r)
-r = h1.note(home, "id-f", "NTC", "3082cc", L1, verify({"ok": True, "ek_identity": "id-OTHER"}))
+r = note(home, "id-f", "NTC", "3082cc", L1, verify({"ok": True, "ek_identity": "id-OTHER"}))
 check("1h. a vendor-certified second key is the finding", r["h1"] == "second_certified_key", r)
 
 # real kernel, real refusal (no stub): a malformed H-1 is not_certified and nothing throws
 try:
     from ops import attest_native as an
-    r = h1.note(home, "id-g", "IFX", "3082ffff", L1, lambda c: an.verify_ek(c, 1757548800))
+    r = note(home, "id-g", "IFX", "3082ffff", L1, lambda c: an.verify_ek(c, 1757548800))
     check("1i. the real kernel refuses a malformed H-1 and the row says not_certified", r["h1"] == "not_certified", r)
 except ImportError as e:
     print(f"SKIP  1i. native attest kernel not built here ({e})")
 
 # 2. once per chip, no certificate kept, bounded
-h1.note(home, "id-f", "NTC", "3082cc", L1, verify({"ok": True, "ek_identity": "id-OTHER"}))
-s = h1.summary(home)
+note(home, "id-f", "NTC", "3082cc", L1, verify({"ok": True, "ek_identity": "id-OTHER"}))
+s = summary(home)
 check("2a. a chip run twice is one chip", s["second_certified_key"] == 1, s)
 raw = open(os.path.join(home, "ek_h1_seen.json")).read()
 check("2b. the file holds no certificate bytes and no identity in the clear",
@@ -75,13 +91,39 @@ check("2b. the file holds no certificate bytes and no identity in the clear",
 check("2c. the summary counts every chip once and every class", s["chips_measured"] == s["none"] + s["unreadable"]
       + s["not_certified"] + s["same_key"] + s["second_certified_key"] and s["unreadable"] == 2 and s["same_key"] == 1, s)
 check("2d. the summary names the vendor of a second key", s["second_key_by_manufacturer"] == {"NTC": 1}, s)
-check("2e. no identity means no row", h1.note(home, "", "IFX", None, L1, verify({})) is None)
+check("2e. no identity means no row", note(home, "", "IFX", None, L1, verify({})) is None)
 small = tempfile.mkdtemp(dir=os.environ["HOME"])
 h1.MAX_CHIPS, _old = 2, h1.MAX_CHIPS
 for i in range(5):
-    h1.note(small, f"chip-{i}", "IFX", None, L1, verify({}))
-check("2f. the file is bounded", h1.summary(small)["chips_measured"] == 2, h1.summary(small))
+    note(small, f"chip-{i}", "IFX", None, L1, verify({}))
+check("2f. the file is bounded", summary(small)["chips_measured"] == 2, summary(small))
 h1.MAX_CHIPS = _old
+
+# 5. counted only once the enrolment is proven; a counted verdict is never overwritten
+h5 = tempfile.mkdtemp(dir=os.environ["HOME"])
+# two REAL chips' public certificates, each posted as the other's H-1, for enrolments nobody can prove without the chips
+h1.note(h5, "chip-X", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-Y"}), enrol_id="f" * 32)
+h1.note(h5, "chip-Y", "IFX", "3082ee", L1, verify({"ok": True, "ek_identity": "chip-X"}), enrol_id="e" * 32)
+s5 = h1.summary(h5, lambda e: False)
+check("5a. certificates posted for enrolments never proven count nothing", s5["chips_measured"] == 0
+      and s5["second_certified_key"] == 0 and s5["pending"] == 2, s5)
+check("5b. the relay's own summary has no way to count without the proof", h1.summary(h5)["chips_measured"] == 0)
+# the real chip X runs: its enrolment is proven, and the forged pending row does not ride along
+h1.note(h5, "chip-X", "IFX", None, L1, verify({}), enrol_id="a" * 32)
+s5 = h1.summary(h5, lambda e: e == "a" * 32)
+check("5c. a chip counts from the enrolment it PROVED, not from a stranger's posting", s5["chips_measured"] == 1
+      and s5["none"] == 1 and s5["second_certified_key"] == 0, s5)
+h1.note(h5, "chip-X", "IFX", "3082dd", L1, verify({"ok": True, "ek_identity": "chip-Y"}), enrol_id="b" * 32)
+s5 = h1.summary(h5, lambda e: True)
+check("5d. a counted verdict is never overwritten by a later posting, even one whose enrolment proves",
+      s5["none"] == 1 and s5["second_certified_key"] == 1 and s5["chips_measured"] == 2, s5)
+check("5e. a measurement with no enrolment id records nothing",
+      h1.note(h5, "chip-Z", "IFX", None, L1, verify({})) is None and h1.summary(h5, lambda e: True)["pending"] == 0)
+for i in range(h1.MAX_PENDING + 5):
+    h1.note(h5, "chip-W", "IFX", None, L1, verify({}), enrol_id="%032x" % i)
+rows = json.load(open(os.path.join(h5, "ek_h1_seen.json")))
+check("5f. a chip keeps at most MAX_PENDING pending measurements", max(len(r.get("pending") or []) for r in rows.values())
+      <= h1.MAX_PENDING)
 
 # 3. the relay's wiring
 src = open(os.path.join(ROOT, "nado.py")).read()
@@ -93,6 +135,9 @@ check("3b. a failed measurement never fails the enrolment", "except Exception" i
 check("3c. the enrolment id and the chain returned never include the H-1 certificate",
       "ek_h1" not in fn[i_ret:fn.index("except KeyError")])
 check("3d. /ek_h1_seen is served, read-only", 'web.get("/ek_h1_seen", ek_h1_seen)' in src)
+fn2 = src[src.index("async def ek_h1_seen("):src.index("async def register_challenge(")]
+check("3e. the relay passes the enrolment id it hands back, and serves counts only from PROVEN enrolments",
+      "_te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)))" in blk and '"proven"' in fn2 and "_proven" in fn2)
 
 # 4. the app: H-1 is read for the count only
 enrol = open(os.path.join(ROOT, "apps/nado-tpm-attest/src/enrol.rs")).read()

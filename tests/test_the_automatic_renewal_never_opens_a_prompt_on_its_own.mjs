@@ -45,7 +45,7 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     RelayUnreachable: class extends Error {},
     bindIsPermanent: async () => perm,
     storedCredentialId: () => null, assertCredential: async () => null,
-    helperDrops: async () => drops,
+    helperDrops: async () => drops, __drops: drops,
     attestDevice: async () => { rec.prompts++; state.tapArmed = false; return { att: "x" }; },
     readDeviceStatus: () => null, setRegBanner: () => {}, setDeviceStatus: () => {},
     buildRegisterTx: (w, tb, _p, _t, device) => { const tx = { txid: "t" + rec.built.length, max_block: tb, device }; rec.built.push(tx); return tx; },
@@ -56,7 +56,9 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
     acceptedRegisterTx: () => {}, healSignatureRenewal: () => false,
     window: { confirm: () => { rec.asked++; return true; } },
   };
-  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"),
+  // the mocked helperDrops stands for the home relay's pickup, so its drops are marked as home's (markDropSource)
+  const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;",
+                "const HOME_DROPS = new WeakSet(); for (const d of (Array.isArray(__drops) ? __drops : [])) if (d && typeof d === 'object') HOME_DROPS.add(d);", fnSrc("humanizeSeconds"), fnSrc("androidAppSignup"),
                 fnSrc("dropDeviceKey"), fnSrc("dropIsOwnDevice"), fnSrc("pickDrop"), fnSrc("askOwner"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");
   const f = new Function(...Object.keys(env), body)(...Object.values(env));

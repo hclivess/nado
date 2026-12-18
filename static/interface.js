@@ -995,7 +995,8 @@ function bindDeviceName(cls) {
 /// one underneath it).
 async function helperDrops(tipHint) {
   try {
-    const r = await fetch(relayBase() + "/node_attest_pickup?sender=" + encodeURIComponent(state.wallet.address),
+    const base = relayBase();
+    const r = await fetch(base + "/node_attest_pickup?sender=" + encodeURIComponent(state.wallet.address),
                           { cache: "no-store" });
     const d = await r.json();
     const tipNow = Number(d.tip || tipHint || state.latest || 0);
@@ -1004,6 +1005,7 @@ async function helperDrops(tipHint) {
     // max_block, so one that has passed can never be included and must not be built on.
     const live = cands.filter((b) => b && b.device && Number(b.max_block) > tipNow + 2);
     live.reverse();
+    markDropSource(base, live);
     return live;
   } catch (e) { return []; }
 }
@@ -1021,6 +1023,16 @@ async function helperDrops(tipHint) {
 // is used as before. Any other needs the owner's tap, and the question names the device. INVARIANT: every path that
 // builds a register around a dropped statement picks it with pickDrop (the node keeps the same rule,
 // ops/node_attest.foreign_device_reason).
+// ONLY THE HOME RELAY'S WORD NAMES THE OWN DEVICE (2026-12-18 re-review). A WebAuthn or phone statement's handle is the
+// relay's `devkey` (its kernel parses the certificate), and a failover relay is adopted on its own word when home is
+// down (relayBase / enrolBase): such a relay could label a stranger's real statement with this account's handle and
+// have the renewal timer sign it unasked. A drop fetched from any relay but home is therefore never "own": it still
+// works, through the owner's tap. INVARIANT: every pickup path passes its drops through markDropSource.
+const HOME_DROPS = new WeakSet();
+function markDropSource(base, list) {
+  if (String(base || "").replace(/\/+$/, "") !== homeRelay()) return;
+  for (const b of list) if (b && typeof b === "object") HOME_DROPS.add(b);
+}
 function dropDeviceKey(b) {
   const d = (b && b.device) || {};
   // a chip's handle is in the statement itself ("ek:" + the endorsement identity, device_binding_key), so it is read
@@ -1029,7 +1041,7 @@ function dropDeviceKey(b) {
   return (b && typeof b.devkey === "string" && b.devkey) || "";
 }
 function dropIsOwnDevice(b, handle) {
-  if (!handle) return false;
+  if (!handle || !HOME_DROPS.has(b)) return false;      // see markDropSource: a failover relay's label is not evidence
   const k = dropDeviceKey(b);
   if (k && k === handle) return true;
   // a phone's statement keyed on its phone id is still the phone the account is bound to under its certificate key
@@ -5080,7 +5092,8 @@ async function maybeRegister() {
   // nobody else. The worst a junk drop can do is produce a register that validation refuses.
   if (!state.pendingRegisterTx && !state.regSubmitted) {
     try {
-      const r = await fetch(relayBase() + "/node_attest_pickup?sender=" + encodeURIComponent(state.wallet.address), { cache: "no-store" });
+      const base = relayBase();
+      const r = await fetch(base + "/node_attest_pickup?sender=" + encodeURIComponent(state.wallet.address), { cache: "no-store" });
       const d = await r.json();
       const tipNow = Number(d.tip || state.latest || 0);
       const cands = Array.isArray(d.drops) ? d.drops : (d.drop ? [d.drop] : []);
@@ -5090,6 +5103,7 @@ async function maybeRegister() {
       // while their real proof sat underneath it.
       const live = cands.filter((b) => b && b.device && Number(b.max_block) > tipNow + 2);
       live.reverse();
+      markDropSource(base, live);
       const fresh = live.length ? pickDrop(live, state.devbind && state.devbind.handle, true, askOwner) : null;
       if (fresh) {
         state.pendingDrops = live.filter((b) => b !== fresh);
