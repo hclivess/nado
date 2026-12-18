@@ -903,10 +903,20 @@ def prove_span(pre_state, blocks, chain, binary, fold=False):
     }
     # the Stwo proof of every VM run, over the statement the VERIFIER will rebuild (verify_span recomputes it)
     stmt = _statement_of(bundle, blocks, chain)
+    folded = False
     if fold and stmt is not None:
-        blog, fb = _vm_settle_fold(binary, stmt)
-        bundle["vm_proof"], bundle["vm_fold"] = None, {"blake_log": blog, "bundle": fb.hex()}
-    else:
+        # A FAILED FOLD FALLS BACK TO THE PLAIN PROOF (#247). Measured 2026-12-18 on one statement with the fleet's
+        # vm_settle: plain 1.4 GB / 16 s, fold 6.7 GB / 76 s (12.3 GB for a 195-call real span). A node with the memory
+        # for the plain proof but not the fold used to have its fold killed and settle BARE; a plain proof is still valid
+        # above STWO_FOLD_HEIGHT (verify_span), so it proves plain instead.
+        # INVARIANT: only the fold's own failure falls back. Unprovable is a BaseException and passes through untouched.
+        try:
+            blog, fb = _vm_settle_fold(binary, stmt)
+            bundle["vm_proof"], bundle["vm_fold"] = None, {"blake_log": blog, "bundle": fb.hex()}
+            folded = True
+        except Exception as e:
+            print(f"[settle_b2] the fold failed ({type(e).__name__}: {str(e)[:160]}) — proving the span plain", flush=True)
+    if not folded:
         bundle["vm_proof"] = _vm_settle(binary, "prove", stmt).hex() if stmt is not None else None
     ok, why, root = verify_span(int(pre_state.cursor), B2.full_root(kv_tree.root(), rec_tree.root()).hex(), blocks, chain,
                                 bundle, binary, fold=fold)
@@ -1162,6 +1172,11 @@ def _shadow_fold(pre_state, blocks, chain, want_root, binary):
             return out
         out["fold_prove_s"] = round(time.time() - t, 2)
         f = bundle.get("vm_fold") or {}
+        # INVARIANT: prove_span falls back to a PLAIN proof when the fold fails; that is a failed fold for this measurement,
+        # never a "proven" one (the plain proof would verify and read as a fold that worked)
+        if not f:
+            out.update(fold_result="failed", fold_reason="the fold failed; the prover fell back to a plain proof (see its log)")
+            return out
         out["vm_fold_bytes"] = len(f.get("bundle", "")) // 2
         t = time.time()
         ok, why, post = verify_span(int(pre_state.cursor), pre_state.state_root(), blocks, chain, bundle, binary, fold=True)

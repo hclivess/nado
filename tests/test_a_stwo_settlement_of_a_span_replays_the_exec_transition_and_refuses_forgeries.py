@@ -32,7 +32,8 @@ Then:
      one shared stark, verified by the node's own stable build of the library from the statement alone) lands on the
      exec node's root when the caller says the gate is open, and is refused below it; a folded proof under another
      blake_log, a bool or missing blake_log, a flipped byte, a folded proof beside a plain one, a truncated one,
-     and a folded proof of another statement are each refused; the plain bundle still verifies
+     and a folded proof of another statement are each refused; the plain bundle still verifies; a fold that fails
+     falls back to a plain proof (8g) instead of settling bare
      with the gate open;
   4. the partial tree (execnode/csmt_partial.py) agrees with csmt.Tree on 400 random write batches (inserts beside deep
      shared prefixes, collapsing deletes, updates) and refuses an opening that does not hash to its node.
@@ -390,6 +391,25 @@ if so is not None:
     frefused("a folded proof of another statement (a run's step count)", other)
     print(f"TIME fold blocks={len(span)} runs={len(fbundle['runs'])} fold_prove_s={fold_s:.1f} fold_verify_s={fverify_s:.2f} "
           f"fold_bytes={len(fb['bundle']) // 2}")
+    # 8g. a fold that fails (a node without the memory for it: measured 6.7 GB against 1.4 GB plain) proves the span
+    # PLAIN instead of settling bare, and that plain bundle is accepted with the gate open
+    _real_fold = S._vm_settle_fold
+    def _oom(*a, **k): raise RuntimeError("vm_settle fold: killed (out of memory)")
+    S._vm_settle_fold = _oom
+    try:
+        pbundle = S.prove_span(pre, span, chain, BIN, fold=True)
+    finally:
+        S._vm_settle_fold = _real_fold
+    S._vm_settle_fold = _oom
+    try:
+        srec = S._shadow_fold(pre, span, chain, real.state_root(), BIN)
+    finally:
+        S._vm_settle_fold = _real_fold
+    T.check("8g. ...and the shadow run records that fallback as a FAILED fold, never as a proven one",
+            srec.get("fold_result") == "failed", srec)
+    r = S.verify_span(cur, pre_root, span, chain, pbundle, BIN, fold=True)
+    T.check("8g. a failed fold falls back to a plain proof, which verifies with the gate open on the exec node's root",
+            pbundle.get("vm_fold") is None and isinstance(pbundle.get("vm_proof"), str) and r[0] and r[2] == postf, (r[0], r[1]))
     # 8f. the shadow run (tools/settle_b2_shadow.py) measures the fold on every real call span, beside the plain proof
     rec = S.shadow_span(pre, span, real.state_root(), w.accrual, BIN)
     T.check("8f. the shadow run also proves a call span FOLDED and verifies it with the gate open, on the exec node's root",
