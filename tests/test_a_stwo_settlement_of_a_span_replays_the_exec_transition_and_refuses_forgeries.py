@@ -390,6 +390,16 @@ if so is not None:
     frefused("a folded proof of another statement (a run's step count)", other)
     print(f"TIME fold blocks={len(span)} runs={len(fbundle['runs'])} fold_prove_s={fold_s:.1f} fold_verify_s={fverify_s:.2f} "
           f"fold_bytes={len(fb['bundle']) // 2}")
+    # 8f. the shadow run (tools/settle_b2_shadow.py) measures the fold on every real call span, beside the plain proof
+    rec = S.shadow_span(pre, span, real.state_root(), w.accrual, BIN)
+    T.check("8f. the shadow run also proves a call span FOLDED and verifies it with the gate open, on the exec node's root",
+            rec["result"] == "proven" and rec.get("fold_result") == "proven" and rec.get("vm_fold_bytes", 0) > 0,
+            {k: rec.get(k) for k in ("result", "reason", "fold_result", "fold_reason", "vm_fold_bytes")})
+    rec = S.shadow_span(pre, span, "00" * 32, w.accrual, BIN)
+    T.check("8f. ...a span off the exec node's root is a mismatch, and a span that is not proven is never folded",
+            rec["result"] == "mismatch" and "fold_result" not in rec, {k: rec.get(k) for k in ("result", "fold_result")})
+    rec = S.shadow_span(pre, span, real.state_root(), w.accrual, BIN, fold=False)
+    T.check("8f. ...and --no-fold skips it", rec["result"] == "proven" and "fold_result" not in rec, rec.get("fold_result"))
 
 
 # ---- 3: unprovable, named ---------------------------------------------------------------------------------------------

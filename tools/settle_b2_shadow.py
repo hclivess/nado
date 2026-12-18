@@ -4,7 +4,7 @@ exec node's settled snapshots (exec_state.json~stash~<ns>~<cursor>.json) and GET
 writes only --out. Nothing it finds changes anything on the chain.
 
     python3 tools/settle_b2_shadow.py (--bin <vm_settle> | --build) --out <results.jsonl> [--state-dir DIR] [--l1 URL]
-                                      [--last N]
+                                      [--last N] [--no-fold]
 
 One JSON line per span (execnode/settle_b2.shadow_span): "proven" (the verifier accepted, on the exec node's root),
 "chain_eq" (G8: the Chain L1 derives from its own state, GET /settle_chain_inputs, equals the exec node's for every read
@@ -65,6 +65,8 @@ def main():
     ap.add_argument("--l1", default="http://127.0.0.1:9173", help="an L1 node's HTTP base")
     ap.add_argument("--ns", default="default")
     ap.add_argument("--last", type=int, default=0, help="only the last N spans (0: all)")
+    ap.add_argument("--no-fold", action="store_true",
+                    help="#247: skip the folded second proof of each call span (settle_b2.shadow_span's fold_* fields)")
     a = ap.parse_args()
     if not a.bin:
         if not a.build:
@@ -123,7 +125,7 @@ def main():
                     l1_inputs = None
             except Exception:
                 l1_inputs = None
-            rec = S.shadow_span(pre, blocks, post_doc["state_root"], accrual, a.bin, l1_inputs=l1_inputs)
+            rec = S.shadow_span(pre, blocks, post_doc["state_root"], accrual, a.bin, l1_inputs=l1_inputs, fold=not a.no_fold)
         with open(a.out, "a") as f:
             f.write(json.dumps(rec, sort_keys=True) + "\n")
         print(json.dumps(rec, sort_keys=True), flush=True)

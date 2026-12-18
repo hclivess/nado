@@ -1149,7 +1149,35 @@ def reference_chain(pre_state, blocks, accrual):
     return ch
 
 
-def shadow_span(pre_state, blocks, want_root, accrual, binary, l1_inputs=None):
+def _shadow_fold(pre_state, blocks, chain, want_root, binary):
+    """shadow_span's folded second proof of a call span (#247) -> the fold_* fields. Never raises."""
+    import time
+    out = {"fold_result": None, "fold_reason": "", "fold_prove_s": None, "fold_verify_s": None, "vm_fold_bytes": None}
+    try:
+        t = time.time()
+        try:
+            bundle = prove_span(pre_state, blocks, chain, binary, fold=True)
+        except Unprovable as e:
+            out.update(fold_result="unprovable", fold_reason=str(e))
+            return out
+        out["fold_prove_s"] = round(time.time() - t, 2)
+        f = bundle.get("vm_fold") or {}
+        out["vm_fold_bytes"] = len(f.get("bundle", "")) // 2
+        t = time.time()
+        ok, why, post = verify_span(int(pre_state.cursor), pre_state.state_root(), blocks, chain, bundle, binary, fold=True)
+        out["fold_verify_s"] = round(time.time() - t, 3)
+        if not ok:
+            out.update(fold_result="refused", fold_reason=why)
+        elif post != want_root:
+            out.update(fold_result="mismatch", fold_reason=f"verified root {post[:16]}... is not the exec node's")
+        else:
+            out["fold_result"] = "proven"
+    except (Exception, Refused) as e:
+        out.update(fold_result="error", fold_reason=f"{type(e).__name__}: {e}")
+    return out
+
+
+def shadow_span(pre_state, blocks, want_root, accrual, binary, l1_inputs=None, fold=True):
     """Prove `blocks` from `pre_state` (an ExecState at a settled cursor) and verify the proof as L1 would, then compare
     the verified post root with `want_root`, the exec node's own root after the span. -> a JSON-able record:
     {"from", "to", "blocks", "calls", "reverts", "steps", "result": "proven" | "unprovable" | "refused" | "mismatch",
@@ -1159,7 +1187,12 @@ def shadow_span(pre_state, blocks, want_root, accrual, binary, l1_inputs=None):
     `l1_inputs` (G8): L1's own chain inputs for the span (ops/settle_chain.l1_inputs_doc, served by /settle_chain_inputs).
     With it, "chain_eq" says whether the Chain L1 derives from its state equals reference_chain (the exec node's own
     bookkeeping) for every read a call in the span could make, the carry and the accruals ("chain_diff": where not) —
-    so the shadow weeks prove the derivation the settle branch verifies with, not only the prover. None: not checked."""
+    so the shadow weeks prove the derivation the settle branch verifies with, not only the prover. None: not checked.
+    `fold` (#247, on by default): a span that is "proven" and has a contract call is ALSO proven and verified FOLDED, as
+    the settler and L1 will from protocol.STWO_FOLD_HEIGHT, so every real call span measures the fold before its gate is
+    set: "fold_result" ("proven" | "unprovable" | "refused" | "mismatch" | "error"), "fold_reason", "fold_prove_s",
+    "fold_verify_s", "vm_fold_bytes". A fold failure never changes "result" (the plain proof is what lands today).
+    INVARIANT: tests/test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py (8f)."""
     import time
     rec = {"from": int(pre_state.cursor), "to": int(blocks[-1]["block_number"]) if blocks else int(pre_state.cursor),
            "blocks": len(blocks), "calls": None, "reverts": None, "steps": None, "result": None, "reason": "",
@@ -1194,6 +1227,8 @@ def shadow_span(pre_state, blocks, want_root, accrual, binary, l1_inputs=None):
             rec.update(result="mismatch", reason=f"verified root {post[:16]}... is not the exec node's {str(want_root)[:16]}...")
         else:
             rec["result"] = "proven"
+            if fold and runs:
+                rec.update(_shadow_fold(pre_state, blocks, chain, want_root, binary))
         return rec
     except (Exception, Refused) as e:            # a bug here must not stop the shadow run; it is reported, loudly
         rec.update(result="error", reason=f"{type(e).__name__}: {e}")
