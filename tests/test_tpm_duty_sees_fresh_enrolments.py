@@ -63,6 +63,25 @@ def main():
     live = [e for e, _r in kv_ops.tpm_enrols_live(tip=tip)]
     check("with the tip the fresh enrolment is on the work list", live == [fresh], live[:3])
 
+    # NO CAP ON THE DUTY'S LIST (2026-12-19 review): 70 LIVE records, all sorting before one more, are all work
+    many = [f"{i:032x}" for i in range(100, 170)]
+    for eid in many:
+        kv_ops.tpm_enrol_set(eid, record(tip - 10))
+    late = "fc" * 16
+    kv_ops.tpm_enrol_set(late, record(tip - 10))
+    unbounded = [e for e, _r in kv_ops.tpm_enrols_live(limit=None, tip=tip)]
+    check("an enrolment past the 64th live one is still on the unbounded list", late in unbounded
+          and set(many) <= set(unbounded), len(unbounded))
+    import inspect
+    from loops import core_loop as _cl
+    src_loop = inspect.getsource(_cl.CoreClient)
+    check("the challenger loop reads the list unbounded", "tpm_enrols_live(limit=None, tip=tip)" in src_loop)
+    nado_src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "nado.py")).read()
+    check("/tpm_duty reads the list unbounded", "tpm_enrols_live(limit=None, tip=tip)" in nado_src
+          and "tpm_enrols_live(limit=256" not in nado_src)
+    for eid in many + [late]:
+        kv_ops.tpm_enrol_del(eid)
+
     # the expiry edge is /tpm_enrol_status's: expired iff tip >= h + enrol_window(h)
     edge_h = tip - 5
     w = E.enrol_window(edge_h)

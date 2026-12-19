@@ -1661,6 +1661,7 @@ def _keep_refused_ek_locked(chain, verdict, who=None):
 # which would be a determinism break (see CLAUDE.md). It also cannot widen what is accepted: the
 # completed chain must still reach a PINNED root, and fetching an unknown root does not pin it.
 _AIA_MAX_FETCH = 12
+_AIA_MAX_URLS = 8
 _AIA_MAX_BYTES = 64_000
 _AIA_TIMEOUT = 6
 # A WALL-CLOCK DEADLINE, NOT ONLY A SOCKET TIMEOUT (2026-12-17 audit). _AIA_TIMEOUT bounds each recv, so a host that
@@ -1828,12 +1829,19 @@ def _aia_urls(der: bytes):
                 k = j
                 while k < len(der) and 0x21 <= der[k] <= 0x7E and der[k] not in b',()<>"':
                     k += 1
+                # LINEAR, NOT QUADRATIC (2026-12-19 review): resume AFTER the scanned run. Resuming at j + 1 rescanned
+                # the same run once per "http://" inside it, so an 8 KB certificate of repeated "http://" held the GIL
+                # for half a second. INVARIANT: every byte is scanned at most once per scheme, and at most
+                # _AIA_MAX_URLS are returned (a caller's certificate decides how many there are).
+                i = max(i, k)
                 try:
                     url = der[j:k].decode("ascii").rstrip(".,;")
                 except Exception:
                     url = None
             if url and url not in out:
                 out.append(url)
+                if len(out) >= _AIA_MAX_URLS:
+                    return out
     return out
 
 
@@ -1920,6 +1928,9 @@ def _complete_ek_chain(chain):
     for _depth in range(6):
         nxt = []
         for cert in frontier:
+            # nothing left to spend: do not even parse the rest (a refused bag is the caller's 16 certificates)
+            if fetched >= _AIA_MAX_FETCH or time.monotonic() >= deadline:
+                break
             for url in _aia_urls(cert):
                 if fetched >= _AIA_MAX_FETCH or time.monotonic() >= deadline:
                     break
@@ -1933,6 +1944,76 @@ def _complete_ek_chain(chain):
             break
         frontier = nxt
     return out, fetched
+
+
+# THE VENDORS' INTERMEDIATES LIVE IN THE REPO (2026-12-19, operator: "we cannot rely on some stupid website").
+# protocol_roots/ek_intermediates/ holds every vendor CA certificate the kernel verified to a pinned root, so a chain
+# the machine could not complete is finished HERE, offline, before the AIA walk is even considered; the walk is only
+# the fallback for an issuer the store does not hold. The store grants nothing: whatever it adds must still verify to
+# a pinned root, and consensus verifies the chain the transaction carries. INVARIANT: tpm_enrol_id tries
+# _complete_from_store before _complete_ek_chain; the store is read once and indexed by raw subject Name bytes
+# (tests/test_an_endorsement_chain_completes_from_the_repos_intermediate_store_without_the_network.py).
+_EK_STORE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "protocol_roots", "ek_intermediates")
+_EK_STORE_MAX_TRIES = 24
+_ek_store_index = None
+
+
+def _ek_store():
+    """{raw subject Name: [DER, ...]} of the repo's intermediate store, read once."""
+    global _ek_store_index
+    if _ek_store_index is None:
+        import base64 as _b64
+        idx = {}
+        try:
+            names = sorted(os.listdir(_EK_STORE_DIR))
+        except OSError:
+            names = []
+        for name in names:
+            if not name.endswith(".pem"):
+                continue
+            try:
+                with open(os.path.join(_EK_STORE_DIR, name)) as f:
+                    lines = f.read().splitlines()
+                a = lines.index("-----BEGIN CERTIFICATE-----")
+                b = lines.index("-----END CERTIFICATE-----")
+                der = _b64.b64decode("".join(lines[a + 1:b]))
+            except (OSError, ValueError):
+                continue
+            s = _tbs_name(der, 1)
+            if s:
+                idx.setdefault(s, []).append(der)
+        _ek_store_index = idx
+    return _ek_store_index
+
+
+def _complete_from_store(chain, verify):
+    """(chain completed from the store, its verdict), or (None, None). Every prefix of the caller's ordered chain is
+    extended upward by issuer Name, depth-first (a vendor may reissue a CA under the same name with a new key, so a
+    name can match several certificates), and the first path `verify` accepts wins. Bounded by _EK_STORE_MAX_TRIES."""
+    store = _ek_store()
+    if not store or not chain:
+        return None, None
+    tries = 0
+    for k in range(len(chain), 0, -1):
+        stack = [list(chain[:k])]
+        while stack:
+            path = stack.pop()
+            top = path[-1]
+            issuer = _tbs_name(top, 0)
+            if not issuer or issuer == _tbs_name(top, 1):
+                continue
+            for der in reversed(store.get(issuer, ())):
+                if der in path or len(path) >= 8:
+                    continue
+                cand = path + [der]
+                tries += 1
+                v = verify(cand)
+                if v.get("ok"):
+                    return cand, v
+                if tries >= _EK_STORE_MAX_TRIES:
+                    return None, None
+                stack.append(cand)
+    return None, None
 
 
 # A REAL ENDORSEMENT CHAIN IS A HANDFUL OF CERTIFICATES OF A FEW KB: Intel's PTT path is leaf, PTT, Kernel, ROM, root.
@@ -2005,6 +2086,13 @@ async def tpm_enrol_id(request):
         now = int((memserver.latest_block or {}).get("block_timestamp") or time.time())
         ek = await asyncio.to_thread(_an.verify_ek, chain, now)
         _who = _refused_ek_caller(_ip(request))
+        if not ek.get("ok"):
+            # FROM THE REPO FIRST (see _EK_STORE_DIR): no network, no vendor website
+            _sc, _sv = await asyncio.to_thread(_complete_from_store, chain, lambda c: _an.verify_ek(c, now))
+            if _sc:
+                logger.info("completed a partial endorsement chain from %d to %d certificate(s) "
+                            "from the repo's intermediate store" % (len(chain), len(_sc)))
+                chain, ek = _sc, _sv
         if not ek.get("ok") and _aia_inflight < _AIA_MAX_INFLIGHT and _who not in _aia_callers:
             # BEFORE REFUSING, FINISH THE WALK THE CLIENT COULD NOT. The URLs are inside the certificates
             # the caller already sent; an Intel laptop was refused for nothing but a missing intermediate
@@ -2185,7 +2273,10 @@ async def tpm_duty(request):
         from ops import kv_ops as _kv
         from ops.transaction_ops import tpm_pending_duties
         try:
-            index = tpm_pending_duties(tip, _kv.tpm_enrols_live(limit=256, tip=tip))
+            # limit=None: a cap hides every enrolment past it from the wallets drawn for it (kv_ops.tpm_enrols_live);
+            # unbounded, so it runs off the event loop
+            index = await asyncio.to_thread(
+                lambda: tpm_pending_duties(tip, _kv.tpm_enrols_live(limit=None, tip=tip)))
         except Exception as e:
             return _resp({"error": f"duties unavailable: {str(e)[:160]}"}, status=503)
         _tpm_duty_cache.update(tip=tip, index=index)

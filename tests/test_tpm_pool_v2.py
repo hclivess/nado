@@ -433,7 +433,7 @@ def load_handler():
     tree = ast.parse(src)
     keep = [n for n in tree.body if (isinstance(n, ast.AsyncFunctionDef) and n.name == "tpm_duty")
             or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "_tpm_duty_cache" for t in n.targets))]
-    ns = {"memserver": types.SimpleNamespace(latest_block={"block_number": opens + 12}),
+    ns = {"asyncio": asyncio, "memserver": types.SimpleNamespace(latest_block={"block_number": opens + 12}),
           "_resp": lambda out, status=200: (status, out), "_rate_limited": lambda req, n: False,
           "_RL": lambda: (429, {})}
     exec(compile(ast.Module(body=keep, type_ignores=[]), "nado.py", "exec"), ns)   # noqa: S102 - our own source

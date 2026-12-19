@@ -2956,7 +2956,7 @@ def tpm_enrol_revert_pop(height: int, enrol_id: str):
     return _write(_do)
 
 
-def tpm_enrols_live(limit: int = 64, tip: int = None):
+def tpm_enrols_live(limit=64, tip: int = None):
     """(id, record) for every enrolment still in progress — the challenger loop's work list. A PROVEN
     record is skipped: it needs nothing from anyone, and the loop must not keep re-reading it forever.
     Bounded, because this runs once per block on every node.
@@ -2965,7 +2965,13 @@ def tpm_enrols_live(limit: int = 64, tip: int = None):
     expired) is skipped too. Incomplete rows are never collected (nothing deletes them), so they
     accumulate for the life of the chain; counted against `limit` in key order, 64 dead rows sorting before a
     fresh enrolment id hid it from every challenger, and the enrolment expired unanswered. The skip happens
-    BEFORE the limit, so the limit bounds live work only. A node-local read: nothing consensus calls this."""
+    BEFORE the limit, so the limit bounds live work only. A node-local read: nothing consensus calls this.
+
+    `limit=None` is UNBOUNDED, and the challenger loop and /tpm_duty pass it (2026-12-19 review): a cap counted in key
+    order hid every live enrolment past the 64th from every challenger, and ids are hashes an enroller can grind to sort
+    first, so 64 open records made the rest expire unanswered — charging every drawn challenger a miss and excluding
+    it from the pool for a day. Live rows are bounded by the window and by one open record per chip.
+    INVARIANT: a caller that acts on the list (a duty) never passes a numeric limit."""
     from ops.tpm_enrol import enrol_window    # local: tpm_enrol is a leaf, but keep kv_ops' import graph flat
 
     def _do(txn):
@@ -2973,7 +2979,7 @@ def tpm_enrols_live(limit: int = 64, tip: int = None):
         with txn.cursor(db=_dbs()["devbind"]) as cur:
             if cur.set_range(b"tpm:"):
                 for k, v in cur:
-                    if not k.startswith(b"tpm:") or len(out) >= limit:
+                    if not k.startswith(b"tpm:") or (limit is not None and len(out) >= limit):
                         break
                     rec = _unpack(v)
                     if not _is_enrol_record(rec):

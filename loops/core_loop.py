@@ -3675,7 +3675,8 @@ class CoreClient(threading.Thread):
             # it: the draw named three producers and the loop asked a different question.
             # tip=: EXPIRED incomplete rows are never collected, and counted against the scan's limit they hid
             # fresh enrolments from every challenger (kv_ops.tpm_enrols_live). Keep the tip here.
-            live = kv_ops.tpm_enrols_live(tip=tip)
+            # limit=None: ANY cap hides the records past it from every challenger (see tpm_enrols_live)
+            live = kv_ops.tpm_enrols_live(limit=None, tip=tip)
             # WHAT THIS DUTY LAST DID, READABLE FROM OUTSIDE. A duty that catches its own exceptions so it
             # cannot stop block production is a duty that fails invisibly, and the only place the reason
             # lands is a log file on a machine somebody else operates. The first real enrolment on this

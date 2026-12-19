@@ -11,6 +11,10 @@ from collections import deque, defaultdict
 _buckets = defaultdict(deque)
 _MAX_KEYS = 100_000
 _last_gc = [0.0]      # time-gate for the over-cap sweep (see allow)
+# EACH KEY IS SWEPT BY ITS OWN WINDOW (2026-12-19 review). The sweep used the CURRENT call's cutoff for every key, so
+# once the map passed _MAX_KEYS (one /48 is 65k /64s) any 60 s call emptied the 3600 s and 86400 s buckets and reset
+# those limits. INVARIANT: the sweep never drops a timestamp younger than the longest window that key was asked with.
+_windows = {}
 
 # (The progressive per-IP registration budget and the per-IP identity cap that lived here were RETIRED at gen 25:
 #  an open-lane identity now costs an attested device — doc/device-attestation.md.)
@@ -42,6 +46,8 @@ def allow(ip: str, limit: int, window: float = 60.0) -> bool:
     now = time.time()
     cutoff = now - window
     dq = _buckets[ip]
+    if window > _windows.get(ip, 0.0):
+        _windows[ip] = window
     while dq and dq[0] < cutoff:
         dq.popleft()
     if len(dq) >= limit:
@@ -54,8 +60,10 @@ def allow(ip: str, limit: int, window: float = 60.0) -> bool:
         _last_gc[0] = now
         for k in list(_buckets.keys()):
             d = _buckets[k]
-            while d and d[0] < cutoff:
+            kc = now - _windows.get(k, window)
+            while d and d[0] < kc:
                 d.popleft()
             if not d:
                 del _buckets[k]
+                _windows.pop(k, None)
     return True
