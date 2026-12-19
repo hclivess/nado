@@ -721,6 +721,18 @@ def mining_status(address, latest_block_number, block_time):
     _open_draw = open_lane_draw_registry(open_reg, next_block)
     my_open = open_shares(open_reg[address]["fidelity"], epoch) if address in _open_draw and not open_reg[address].get("seasoning") else 0
     my_bonded = _bwt(bonded_reg[address]) if address in bonded_reg else 0
+    # SAY WHY A PRESENT PHONE EARNS 0 (2026-12-19): an owner whose new phone key was seasoning (protocol.key_seasoning) saw
+    # "Collecting" beside "collecting 0.0000 · dividend 0.0000" and nothing else, and asked whether it was broken. The
+    # wallet reads these two fields and names the epoch from which the key's next renewal ends the season.
+    # INVARIANT: read from the registry's own `seasoning` flag (the draw's truth), never a second evaluation of the rule.
+    seasoning = bool(address in open_reg and open_reg[address].get("seasoning"))
+    season_ends_epoch = None
+    if seasoning:
+        from protocol import FIDELITY_MIN_GAP_EPOCHS
+        starts = [int(k) for k in ((get_account(address, create_on_error=False) or {}).get("keystarts") or ())
+                  if int(k) <= epoch]
+        if starts:
+            season_ends_epoch = max(starts) + FIDELITY_MIN_GAP_EPOCHS
     open_frac = K_OPEN / EPOCH_LENGTH
     bonded_frac = (EPOCH_LENGTH - K_OPEN) / EPOCH_LENGTH
     expected_wins_per_block = 0.0
@@ -739,6 +751,7 @@ def mining_status(address, latest_block_number, block_time):
         # for every address, kept because wallets read it
         "open_excluded_bonded": bool(address in open_reg and address not in _open_draw),
         "my_open_weight": my_open, "my_bonded_shares": my_bonded,
+        "seasoning": seasoning, "season_ends_epoch": season_ends_epoch,
         # The savings lane is plain stake (protocol.py "THE SAVINGS LANE IS PLAIN STAKE"): no device is required and
         # weight = stake. The two flags stay because wallets read them; the gen-25 cap / knee / pool fields went with
         # the gates (bond_cap_active, pools_retired, bond_device_cap, bond_knee and the delegation view).

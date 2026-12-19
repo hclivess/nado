@@ -3265,8 +3265,18 @@ async function refreshCollectPerDay(ms) {
     val.textContent = i18("mine.perDayValue", "≈ {x} NADO/day", { x: fmtPerDay(r.total) });
     if (split) {
       const parts = [];
-      if (r.blocks != null) parts.push(i18("mine.earnCollect", "collecting {x}", { x: fmtPerDay(r.blocks) }));
-      if (r.dividend != null) parts.push(i18("mine.earnDividend", "dividend {x}", { x: fmtPerDay(r.dividend) }));
+      // A NEW PHONE KEY SETTLES IN FIRST (protocol.key_seasoning; 2026-12-19 an owner read "collecting 0.0000 · dividend
+      // 0.0000" beside "Collecting" as a fault). Name the reason and when it ends instead of two bare zeros.
+      // INVARIANT: never show collecting/dividend as 0.0000 for a seasoning key without this line.
+      if (ms.seasoning) {
+        const left = ms.season_ends_epoch != null ? (num(ms.season_ends_epoch) - num(ms.epoch)) * (num(ms.epoch_length) || EPOCH_LENGTH) * (num(ms.block_time) || state.blockTime || 6) : 0;
+        parts.push(left > 0
+          ? i18("mine.seasoningUntil", "new phone key settling in for about {t} more: collecting and the dividend begin at its first renewal after that", { t: humanizeSeconds(left) })
+          : i18("mine.seasoningNext", "new phone key settling in: collecting and the dividend begin at its next renewal"));
+      } else {
+        if (r.blocks != null) parts.push(i18("mine.earnCollect", "collecting {x}", { x: fmtPerDay(r.blocks) }));
+        if (r.dividend != null) parts.push(i18("mine.earnDividend", "dividend {x}", { x: fmtPerDay(r.dividend) }));
+      }
       if (r.savings != null) parts.push(i18("mine.earnSavings", "savings {x}", { x: fmtPerDay(r.savings) }));
       split.textContent = parts.join(" · ");
     }

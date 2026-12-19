@@ -88,9 +88,29 @@ check("2. a seasoning identity is absent from the dividend weights", not paid("n
 reg("newbie", S + GAP - 1, key("newbie"))
 check("3. a renewal one epoch short of FIDELITY_MIN_GAP_EPOCHS keeps it seasoning",
       seasoning("newbie", S + GAP - 1) and open_w("newbie", S + GAP - 1) == 0 and not paid("newbie", S + GAP - 1))
+# 2b. the wallet is TOLD why a present phone earns 0 (2026-12-19: an owner saw "collecting 0.0000 · dividend 0.0000" beside
+# "Collecting" and asked whether it was broken). mining_status names the season and the epoch the key has lasted from.
+from ops import block_ops
+block_ops.epoch_beacon = lambda e: "00" * 32           # no blocks in this DB; the beacon does not enter any weight
+block_ops.get_block_reward = lambda *a, **k: 10 ** 10
+block_ops.bonded_registry_for_epoch = lambda e: {}     # nobody bonded here; the open lane is what is under test
+ms = block_ops.mining_status("newbie", (S + GAP - 1) * EL, 6)
+check("2b. mining_status reports a seasoning key, its 0 open weight and the epoch its season can end",
+      ms["registered_present"] and ms["seasoning"] is True and ms["my_open_weight"] == 0
+      and ms["season_ends_epoch"] == S + GAP, {k: ms.get(k) for k in ("seasoning", "season_ends_epoch", "my_open_weight")})
+ms_old = block_ops.mining_status("old_phone", (S + GAP - 1) * EL, 6)
+check("2b. an identity that is not seasoning reports seasoning False and no end epoch",
+      ms_old["seasoning"] is False and ms_old["season_ends_epoch"] is None, ms_old.get("seasoning"))
 reg("newbie", S + GAP, key("newbie"))
 check("3. the same key renewing FIDELITY_MIN_GAP_EPOCHS after it started earns",
       not seasoning("newbie", S + GAP) and open_w("newbie", S + GAP) > 0 and paid("newbie", S + GAP))
+ms2 = block_ops.mining_status("newbie", (S + GAP) * EL, 6)
+check("2b. once the key has lasted, mining_status stops reporting the season",
+      ms2["seasoning"] is False and ms2["season_ends_epoch"] is None and ms2["my_open_weight"] > 0,
+      {k: ms2.get(k) for k in ("seasoning", "season_ends_epoch", "my_open_weight")})
+src_js = open(os.path.join(ROOT, "static", "interface.js")).read()
+check("2b. the wallet shows the season line instead of bare collecting/dividend zeros",
+      "if (ms.seasoning)" in src_js and "mine.seasoningUntil" in src_js and "mine.seasoningNext" in src_js)
 check("2. replaying an epoch inside the season after the key seasoned still pays it nothing",
       not paid("newbie", S + 5) and not paid("newbie", S + GAP - 1))
 check("3. the identity kept its fidelity through the season (seasoning is not a lapse)",
