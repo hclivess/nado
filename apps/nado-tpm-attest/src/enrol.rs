@@ -568,7 +568,10 @@ fn enrol_once(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                 // otherwise leave 10 NADO with an identity they cannot easily reach. A bond is admitted with or without a
                 // live enrolment beside it; only before TPM_ENROL_BOND_HEIGHT is it refused (BOND_REFUSED), and then the
                 // free form is used. INVARIANT: never publish free while this identity holds the bond and the rule is live.
-                let funded = !bond_refused && balance(relay, signer) >= ENROL_BOND;
+                // A BOND ONLY WHEN THE CHAIN ASKED FOR ONE (need_bond). An identity that merely HOLDS 10 NADO — one its owner
+                // imported and funded — used to bond on every run, and return_unneeded then sent up to another bond on top,
+                // so a run moved up to twice ENROL_BOND out of it (review 2026-12-19). INVARIANT: funded implies need_bond.
+                let funded = need_bond && !bond_refused && balance(relay, signer) >= ENROL_BOND;
                 if need_bond && !funded && !bond_refused {
                     // THE OWNER PAYS THE BOND FROM THEIR WALLET, to this run's own identity; nothing here touches their key
                     // (CLAUDE.md rule 8). The tray opens the wallet's #pay link, which only prefills a Send for them to
@@ -836,7 +839,9 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>,
 /// The chain this run enrols with: the relay's completed path when it LEADS WITH ONE OF THIS CHIP'S OWN certificates, byte
 /// for byte, and the chip's own bag otherwise. The relay may add intermediates (every node re-verifies them to a pinned
 /// root), but the leaf is the chip's identity: a relay that put another chip's certificate first would have this run open
-/// an enrolment its own TPM can never answer, and lock up a bond on it (attestation audit 2026-12-19).
+/// an enrolment its own TPM can never answer, and lock up a bond on it (attestation audit 2026-12-19). This checks that the
+/// first certificate came from THIS chip's bag, not that it is the leaf: a relay that put one of the chip's own CA
+/// certificates first gets the enrolment refused at admission (the kernel refuses a CA as an EK leaf), and no bond moves.
 /// INVARIANT: the relay's chain is used only when its first certificate is in `own`.
 fn relay_chain_or_own(own: &[Vec<u8>], relay: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
     match relay.first() {

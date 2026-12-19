@@ -248,6 +248,9 @@ _rt = _rs[_rs.index("fn returnable("):]
 _rt = _rt[:_rt.index("\n}\n")]
 check("a refund never moves more than the bond: coins the owner keeps in a self-enrolled identity stay there (2.3.33)",
       "balance.min(ENROL_BOND)" in _rt)
+check("the app bonds only when the chain asked for a bond — an identity that merely holds 10 NADO opens free (2.3.35)",
+      "let funded = need_bond && !bond_refused && balance(relay, signer) >= ENROL_BOND;" in _rs
+      and "let funded = !bond_refused" not in _rs)
 _ew = _rs[_rs.index("fn enrol_with("):_rs.index("fn enrol_once(")]
 check("a run that ends in an error returns what its identity holds to this run's wallet",
       "if r.is_err() {" in _ew and "return_unneeded(relay, keys, signer, vouch_for, false);" in _ew)
