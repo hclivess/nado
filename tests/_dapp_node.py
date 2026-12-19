@@ -11,8 +11,11 @@ Used by tests/_dapp_walk.mjs. Not a test itself (the leading underscore keeps it
   python3 tests/_dapp_node.py --page pets --game pets --addr <the walker's address>
 prints {"port": N} on its first line, then serves until killed. Besides the read endpoints:
   POST /__apply   {"who": addr, "blob": {...}}  applies one blob in its own block; replies {"result": "<apply_blob's>"}
-  POST /__advance {"n": k, "secs": s}            advances k blocks, and the TIME clock by s seconds more (deadlines)
-  POST /__fund    {"who": addr, "amount": raw}    credits a second party's exec balance (a counterparty, an oracle)
+  POST /__advance {"n": k, "secs": s}            advances k blocks (TIME moves 7 s a block), and TIME by s seconds more
+  POST /__fund    {"who", "amount", "l1"?}        credits a second party's exec balance; "l1" (optional) sets its L1 balance
+  --also game=CONST                              also deploys <game> under the cid this page's `const CONST` holds
+  --also <page>:<game>                           also deploys <game> under static/<page>.js's CID (a second contract)
+  GET  /exec/assets, /exec/asset                 the asset registry, as the exec node serves it
   GET  /__state                                  {cursor, storage} for assertions
   POST /__htlc    {"id": hid, "htlc": {...}}     an L1 HTLC as the counterparty left it, served at GET /get_htlc?id=
 """
@@ -45,8 +48,9 @@ ap.add_argument("--game", required=True)            # execnode.games.<game>
 ap.add_argument("--addr", required=True)
 ap.add_argument("--exec-balance", type=int, default=1000 * 10**10)
 ap.add_argument("--l1-balance", type=int, default=1000 * 10**10)
-# a page that also calls a SECOND contract (dex.js: the OTC book at OTC_CID) names it: game=CONST deploys
-# execnode.games.<game> under the cid the page's `const CONST = "…"` holds. Repeatable.
+# a SECOND contract the page calls, filed under the cid a page hard-codes, exactly as the page's own contract is. Two forms,
+# repeatable: game=CONST names a const in THIS page (dex.js: the OTC book at OTC_CID); page:game takes static/<page>.js's
+# CID (land sells its titles on the NFT market: --also nft:nft deploys execnode.games.nft as static/nft.js's CID)
 ap.add_argument("--also", action="append", default=[])
 a = ap.parse_args()
 
@@ -69,8 +73,14 @@ st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": getattr(G
 st.contracts[CID] = st.contracts.pop(st.contract_id(DEPLOYER, code, "walk"))
 CIDS = {a.game: CID}
 for _i, _spec in enumerate(a.also):
-    _g, _const = _spec.split("=", 1)
-    _cid = re.search(r'\bconst ' + re.escape(_const) + r'\s*=\s*"([0-9a-f]{32})"', PAGE_JS).group(1)
+    if "=" in _spec:
+        _g, _const = _spec.split("=", 1)
+        _src = PAGE_JS
+    else:
+        _pg, _g = _spec.split(":", 1)
+        _const = "CID"
+        _src = open(os.path.join(ROOT, "static", _pg + ".js"), encoding="utf-8").read()
+    _cid = re.search(r'\bconst ' + re.escape(_const) + r'\s*=\s*"([0-9a-f]{32})"', _src).group(1)
     _mod = importlib.import_module("execnode.games." + _g)
     _code = _mod.build()
     st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": _code, "abi": getattr(_mod, "ABI", None) or {},
@@ -141,7 +151,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/__fund":                        # setup: credit a (second) player's exchange balance
             with LOCK:
                 who = body.get("who") or body.get("addr")
-                st.bridge[who] = st.bridge.get(who, 0) + int(body.get("amount", a.exec_balance))
+                st.bridge[who] = st.bridge.get(who, 0) + int(body.get("amount", body.get("exec", a.exec_balance)))
+                if "l1" in body:                       # a seller or borrower who also acts on L1
+                    L1[who] = int(body["l1"])
             return self._send(200, {"balance": str(st.bridge[who])})
         # setup: an L1 HTLC as another user left it (claimed, refunded, ...): the L1 is not this node, and a swap page
         # reads its NADO leg back through /get_htlc — this is the counterparty's L1 action, never a walked click
@@ -210,6 +222,29 @@ class H(BaseHTTPRequestHandler):
                     args = []
                 r = st.view(q.get("cid", ""), q.get("method", ""), args)
                 return self._send(200, {"result": None if r is None else str(r)})
+            # the asset registry (execnode.h_assets / h_asset), same shapes: a page that sells or shows assets (nft, land)
+            if p == "/exec/assets":
+                out = []
+                for aid, meta in sorted(st.assets.items()):
+                    if q.get("issuer") and meta["issuer"] != q["issuer"]:
+                        continue
+                    row = dict(meta, id=aid, supply=str(meta["supply"]), holders=len(st.abal.get(aid, {})))
+                    if q.get("holder"):
+                        bal = st.asset_balance(aid, q["holder"])
+                        if not bal:
+                            continue
+                        row["balance"] = str(bal)
+                    out.append(row)
+                return self._send(200, {"assets": out, "cursor": st.cursor})
+            if p == "/exec/asset":
+                meta = st.assets.get(q.get("id", ""))
+                if meta is None:
+                    return self._send(404, {"error": "no such asset"})
+                return self._send(200, {"asset": dict(meta, id=q["id"], supply=str(meta["supply"])),
+                                        "holders": {h: str(v) for h, v in st.abal.get(q["id"], {}).items()}, "cursor": st.cursor})
+            if p == "/exec/asset_history":           # the node-local index is not run here: answered as a node without it
+                return self._send(200, {"asset": q.get("id"), "events": [], "indexed_from": None, "next_before": None,
+                                        "cursor": st.cursor, "enabled": False})
             if p == "/exec/root":
                 return self._send(200, {"cursor": st.cursor, "root": "00" * 32, "block_ts": st.block_ts})   # the SDK's chainNow()
             if p == "/exec/bridge":

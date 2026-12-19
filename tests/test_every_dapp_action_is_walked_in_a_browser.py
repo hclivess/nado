@@ -97,16 +97,26 @@ def walked_actions():
 
 # page -> actions no walk clicks yet. ONLY SHRINKS (see the docstring).
 GAPS = {
+    # reclaim voids only a game opened by the pre-commit-reveal code (open now refuses a zero commitment): no game
+    # that reclaim accepts can be created any more, so no click can reach it.
     "coinflip": {"reclaim"},
+    # fund / close: farkle.js imports bankedgame.js as a READER only; the farkle contract has neither method.
+    # hold / settle: farkle's _view does not expose grn (a seat's roll count), which the contract seeds the dice
+    # with (execnode/games/farkle.py), so the page shows dice the contract never rolled and an honest keep is refused;
+    # settle needs a seat banked to the target, so it falls with hold. Contract/view fix owed, then walk them.
     "farkle": {"close", "fund", "hold", "settle"},
+    # agree/reveal: the page offers Settle (agree) and the reveal only once its engine has a 10-point winner —
+    # a whole game of hexholm, which the table walk does not play out.
     "hexholm": {"agree", "reveal"},
-    "land": {"allow", "anchor", "list", "reprice", "unlist"},
-    "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
-    "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
+    # land anchor: needs the world server's socket (net.online) and its /land/api/plot salt + commitment matching
+    # Wd.plotCommitment — the walk harness serves no world server (tests/_land_live_fixture.py does, without a contract)
+    "land": {"anchor"},
+    # fund / close: poker.js imports bankedgame.js as a READER only; the holdem contract has neither method.
     "poker": {"close", "fund"},
+    # reveal: sent only by a hidden-deck game whose engine reached "over" — a full deck-building game.
     "stormhold": {"reveal"},
 }
-MAX_GAPS = 32
+MAX_GAPS = 11
 
 fails = 0
 

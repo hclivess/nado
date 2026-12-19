@@ -17,6 +17,9 @@
  *   w.check("adopting an egg mints it", s.ok, s.result);
  *   await w.finish();                              // checks the declarations, kills everything, exits 0/1
  *
+ * flags: extra Chromium switches — a 3D page needs ["--use-angle=swiftshader"] for a WebGL2 context headless.
+ * also: ["nft:nft"] deploys a second contract under another page's CID, for a page that calls it (dapp.call opts.cid).
+ *
  * The wallet answers like the real one: a redirect back with ok=1&addr=, or (autosign: true, the default) the hidden
  * background frame signing without navigation. `then` follow-ups (a two-step request) are applied after their
  * then_after blocks, as the wallet's guarded follow-up lands.
@@ -52,7 +55,7 @@ export function realAddress(seedHex = "ab") {
 // sits after the arrow, so a "^revert" test never matched and every revert counted as accepted (walk 2026-12-19: both
 // of the scrapline daily's anchor calls reverted while the walk reported them accepted). Match it anywhere it can sit.
 export const REFUSED = /(^|-> ?)(revert|skip|error)/i;
-export async function startWalk({ page, game, name = "", autosign = true, width = 390, height = 844, lang = "en", addrSeed = "ab", also = [] }) {
+export async function startWalk({ page, game, name = "", autosign = true, width = 390, height = 844, lang = "en", addrSeed = "ab", also = [], flags = [] }) {
   const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
   const label = basename(String(name || page)).replace(/^file:.*\//, "");
   if (!BROWSER) { console.log("SKIP  no Chromium (" + label + ")"); return null; }
@@ -68,7 +71,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     body: JSON.stringify(body, (k, v) => typeof v === "bigint" ? `__big${v}__` : v).replace(/"__big(\d+)__"/g, "$1") })).json();
 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
-  const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
+  const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", ...flags, "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
   let ws, id = 0, sid; const pend = new Map();
   const w = { ADDR, ORIGIN, CID: first.cid, CIDS: first.cids || {}, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null, decline: false, hold: false };
   const send = (m, p, s = sid) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
@@ -79,7 +82,8 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.until = async (what, expr, ms = 20000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await w.evl(expr).catch(() => null); if (v) return v; await sleep(200); } throw new Error("timed out: " + what); };
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n, secs = 0) => nodePost("/__advance", { n, secs });
-  w.fund = (who, amount) => nodePost("/__fund", { who, amount: String(amount) });   // a second party's exec balance (a rival, a counterparty, an oracle)
+  // a second party's exec balance is credited (a rival, a counterparty, an oracle); l1, when given, SETS its L1 balance
+  w.fund = (who, amount, l1 = null) => nodePost("/__fund", { who, amount: String(amount), ...(l1 == null ? {} : { l1: String(l1) }) });
   w.htlc = (id, htlc) => nodePost("/__htlc", { id, htlc });                     // an L1 HTLC as the counterparty left it
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
   w.state = async (cid = "") => (await fetch(ORIGIN + "/__state" + (cid ? "?cid=" + cid : ""))).json();
@@ -87,6 +91,25 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   // a read-only contract view (e.g. res_of), the same GET /exec/view the page reads
   w.view = async (method, args) => (await (await fetch(ORIGIN + "/exec/view?ns=default&cid=" + w.CID + "&method=" + encodeURIComponent(method)
     + "&args=" + encodeURIComponent(JSON.stringify(args || [])))).json()).result;
+  // TIME moves on: the contract's clock (7 s a block in _dapp_node.py) AND the page's Date.now, by the same amount, so a
+  // page that compares a deadline with the wall clock (lend's "overdue", an auction's end) sees what the contract sees
+  let clockShift = 0, clockScript = null;
+  w.advanceTime = async (secs) => {
+    const n = Math.ceil(secs / 7); const r = await w.advance(n); clockShift += n * 7;
+    const src = `(() => { window.__walkNow = window.__walkNow || Date.now.bind(Date); const s = ${clockShift * 1000};
+      Date.now = () => window.__walkNow() + s; })()`;
+    if (clockScript) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: clockScript });
+    clockScript = (await send("Page.addScriptToEvaluateOnNewDocument", { source: src })).result.identifier;
+    await w.evl(src + "; true");
+    return r;
+  };
+  // the SDK's own dialog (uiConfirm / uiPrompt): answer it like a person would, optionally typing into a prompt first
+  w.modal = async (ok = true, text = null, ms = 8000) => {
+    await w.until("a dialog", `!!document.querySelector(".sdk-modal-bg:not(.hidden)")`, ms);
+    if (text != null) await w.evl(`(() => { const i = document.querySelector(".sdk-modal-bg:not(.hidden) .sdk-modal-input"); i.value = ${JSON.stringify(String(text))};
+      i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+    await w.click(".sdk-modal-bg:not(.hidden) button." + (ok ? "ok" : "cancel"));
+  };
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
   w.clearAlert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); if (a) a.remove(); return true; })()`);
   // a bare id gets "#"; anything that reads as CSS (a space, "[", ".", "#") is used as it is — click and set alike
@@ -106,7 +129,6 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     await w.until("a visible, enabled " + sel, `(() => { const b = document.querySelector(${JSON.stringify(q)}); return !!b && !b.disabled && b.offsetParent !== null; })()`, ms);
     return w.click(q);
   };
-  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(cssOf(sel))}); if (!e) return false;
   // click the button (or any element matching `tag`) whose text matches `re`, inside `within` (a selector, default the
   // whole page): action buttons a page builds without ids ("Resign", "Cancel", "Join") are found the way a player finds them
   w.clickText = async (re, within = "body", tag = "button") => {
@@ -118,6 +140,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
       b.scrollIntoView({ block: "center" }); b.click(); return "ok"; })()`);
     if (r !== "ok") throw new Error(`click text ${re}: ${r}`);
   };
+  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(cssOf(sel))}); if (!e) return false;
     e.value = ${JSON.stringify(String(value))}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
   // the next wallet request for `method` (waits for it), already applied to the contract
   w.signed = async (method, ms = 25000) => {
@@ -125,18 +148,23 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     while (Date.now() - t0 < ms) { const s = w.signs.find((x) => !x.taken && (!method || x.method === method)); if (s && s.done) { s.taken = true; return s; } await sleep(150); }
     throw new Error("no wallet request for " + (method || "anything") + " (sent: " + w.signs.map((s) => s.method).join(",") + ")");
   };
-  // path: "/?game=7&mode=daily" opens the page as a shared link would (default "/")
-  w.load = async (readyExpr, ms = 30000, path = "/") => {
+  // path: "/?game=7&mode=daily" opens the page as a shared link would (default "/"). firstRead: the exec endpoint whose
+  // first read means the page is up — "contract" for most; Land reads its titles from "assets", never its contract's
+  // storage. A third argument that is not a path ("assets") is firstRead, so w.load(ready, ms, "assets") reads as it says.
+  w.load = async (readyExpr, ms = 30000, path = "/", firstRead = "contract") => {
+    if (!path.startsWith("/")) { firstRead = path; path = "/"; }
     await send("Page.navigate", { url: ORIGIN + path });
     // the page has read its contract at least once (init done, handlers bound), then the asked-for condition
-    await w.until("the page's first contract read", `performance.getEntriesByType("resource").some((r) => /\\/exec\\/contract\\?/.test(r.name))`, ms);
+    await w.until("the page's first contract read", `performance.getEntriesByType("resource").some((r) => /\\/exec\\/${firstRead}\\?/.test(r.name))`, ms);
     if (readyExpr) await w.until("the page", readyExpr, ms);
     await sleep(400);
   };
   // the wallet: decode the request, apply it (and its follow-up) to the real contract, answer the page
   const execute = async (p) => {
     const blob = p.blob || {};
-    const rec = { method: blob.method || blob.op, args: blob.args, value: blob.value, label: p.label, raw: p, done: false };
+    // args and value as the chain reads them: the SDK sends a BigInt as {$big: "…"}
+    const big = (v) => (v && typeof v === "object" && !Array.isArray(v) && "$big" in v) ? BigInt(v.$big) : Array.isArray(v) ? v.map(big) : v;
+    const rec = { method: blob.method || blob.op, args: big(blob.args), value: big(blob.value), label: p.label, raw: p, done: false };
     w.signs.push(rec);
     // w.decline = true: the player says no in the wallet — nothing reaches the contract, the page gets the refusal
     // w.hold = true: the wallet signs and the page hears ok, but no block carries it yet — the "on its way" window
@@ -148,7 +176,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     if (p.then) {
       if (p.then_after) await w.advance(p.then_after);
       const r2 = await nodePost("/__apply", { who: ADDR, blob: { contract: blob.contract, ...p.then } });
-      w.signs.push({ method: p.then.method, args: p.then.args, result: r2.result, ok: refusedNot(r2.result), followUp: true, done: true });
+      w.signs.push({ method: p.then.method, args: big(p.then.args), result: r2.result, ok: refusedNot(r2.result), followUp: true, done: true });
     }
     rec.done = true;
     return w.walletAnswer || (rec.ok ? { ok: 1 } : { ok: 0, err: r.result });
