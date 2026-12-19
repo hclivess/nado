@@ -11,7 +11,10 @@ Used by tests/_dapp_walk.mjs. Not a test itself (the leading underscore keeps it
   python3 tests/_dapp_node.py --page pets --game pets --addr <the walker's address>
 prints {"port": N} on its first line, then serves until killed. Besides the read endpoints:
   POST /__apply   {"who": addr, "blob": {...}}  applies one blob in its own block; replies {"result": "<apply_blob's>"}
-  POST /__advance {"n": k}                       advances k blocks (hatch delays, deadlines)
+  POST /__advance {"n": k}                       advances k blocks (hatch delays, deadlines); TIME moves 7 s a block
+  POST /__fund    {"addr", "exec", "l1"}         gives a second user (a seller, a borrower) balances to act with
+  --also <page>:<game>                           also deploys <game> under static/<page>.js's CID (a second contract)
+  GET  /exec/assets, /exec/asset                 the asset registry, as the exec node serves it
   GET  /__state                                  {cursor, storage} for assertions
 """
 import os
@@ -43,6 +46,9 @@ ap.add_argument("--game", required=True)            # execnode.games.<game>
 ap.add_argument("--addr", required=True)
 ap.add_argument("--exec-balance", type=int, default=1000 * 10**10)
 ap.add_argument("--l1-balance", type=int, default=1000 * 10**10)
+# a SECOND contract the page calls (dapp.call opts.cid: land sells its titles on the NFT market), filed under the cid that
+# page hard-codes, exactly as the page's own contract is: --also nft:nft deploys execnode.games.nft as static/nft.js's CID
+ap.add_argument("--also", action="append", default=[])
 a = ap.parse_args()
 
 GAME = importlib.import_module("execnode.games." + a.game)
@@ -61,6 +67,14 @@ code = GAME.build()
 st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": getattr(GAME, "ABI", None) or {}, "nonce": "walk"},
               DEPLOYER, "deploy")
 st.contracts[CID] = st.contracts.pop(st.contract_id(DEPLOYER, code, "walk"))
+for spec in a.also:
+    pg, gm = spec.split(":")
+    G2 = importlib.import_module("execnode.games." + gm)
+    cid2 = re.search(r'\bconst CID\s*=\s*"([0-9a-f]{32})"', open(os.path.join(ROOT, "static", pg + ".js"), encoding="utf-8").read()).group(1)
+    code2 = G2.build()
+    st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code2, "abi": getattr(G2, "ABI", None) or {}, "nonce": "walk-" + pg},
+                  DEPLOYER, "deploy-" + pg)
+    st.contracts[cid2] = st.contracts.pop(st.contract_id(DEPLOYER, code2, "walk-" + pg))
 st.bridge[a.addr] = a.exec_balance
 L1 = {a.addr: a.l1_balance}
 _txn = [0]
@@ -119,6 +133,11 @@ class H(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0)) or b"{}")
         if u.path == "/__apply":
             return self._send(200, {"result": apply(body.get("who") or a.addr, body["blob"]), "cursor": st.cursor})
+        if u.path == "/__fund":                      # a second user's balances (a seller, a borrower), set up before a walk
+            with LOCK:
+                st.bridge[body["addr"]] = int(body.get("exec", 0))
+                L1[body["addr"]] = int(body.get("l1", 0))
+            return self._send(200, {"ok": True})
         if u.path == "/__advance":
             with LOCK:
                 st.cursor += int(body.get("n", 1))
@@ -155,6 +174,29 @@ class H(BaseHTTPRequestHandler):
                     args = []
                 r = st.view(q.get("cid", ""), q.get("method", ""), args)
                 return self._send(200, {"result": None if r is None else str(r)})
+            # the asset registry (execnode.h_assets / h_asset), same shapes: a page that sells or shows assets (nft, land)
+            if p == "/exec/assets":
+                out = []
+                for aid, meta in sorted(st.assets.items()):
+                    if q.get("issuer") and meta["issuer"] != q["issuer"]:
+                        continue
+                    row = dict(meta, id=aid, supply=str(meta["supply"]), holders=len(st.abal.get(aid, {})))
+                    if q.get("holder"):
+                        bal = st.asset_balance(aid, q["holder"])
+                        if not bal:
+                            continue
+                        row["balance"] = str(bal)
+                    out.append(row)
+                return self._send(200, {"assets": out, "cursor": st.cursor})
+            if p == "/exec/asset":
+                meta = st.assets.get(q.get("id", ""))
+                if meta is None:
+                    return self._send(404, {"error": "no such asset"})
+                return self._send(200, {"asset": dict(meta, id=q["id"], supply=str(meta["supply"])),
+                                        "holders": {h: str(v) for h, v in st.abal.get(q["id"], {}).items()}, "cursor": st.cursor})
+            if p == "/exec/asset_history":           # the node-local index is not run here: answered as a node without it
+                return self._send(200, {"asset": q.get("id"), "events": [], "indexed_from": None, "next_before": None,
+                                        "cursor": st.cursor, "enabled": False})
             if p == "/exec/root":
                 return self._send(200, {"cursor": st.cursor, "root": "00" * 32})
             if p == "/exec/bridge":

@@ -1891,7 +1891,12 @@ class ExecState:
         key_cache = {name: enum(idx) for name, idx in (indexes or {}).items()}
         addr_fields = set(view.get("addr") or [])
         out = {}
-        for name, spec in (view.get("maps") or {}).items():
+        # "fields" IS "maps" (2026-12-19): lend's deployed abi names its maps "fields", and this loop read only "maps", so
+        # /exec/contract served lend's storage as {} — the page showed no offer, no loan and no Collect button to anyone,
+        # while the contract held their escrow. The abi lives on chain with the contract, so the reader takes both names.
+        # INVARIANT: every key a contract's _view uses is one this function reads
+        # (tests/test_every_contract_view_schema_is_one_the_exec_node_decodes.py).
+        for name, spec in (view.get("maps") or view.get("fields") or {}).items():
             if isinstance(spec, dict):
                 field, keys = spec["field"], key_cache.get(spec.get("index"), default_keys)
             else:

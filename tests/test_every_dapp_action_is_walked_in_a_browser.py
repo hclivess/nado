@@ -91,10 +91,10 @@ GAPS = {
     "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
     "hamster": {"anchor", "back", "bclaim", "bet", "book", "bsweep", "claim", "open", "post", "quote", "settle"},
     "hexholm": {"abort", "agree", "anchor", "cancel", "join", "leave", "move", "open", "post", "resign", "reveal"},
-    "land": {"allow", "anchor", "list", "reprice", "unlist"},
-    "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
+    # land anchor: needs the world server's socket (net.online) and its /land/api/plot salt + commitment matching
+    # Wd.plotCommitment — the walk harness serves no world server (tests/_land_live_fixture.py does, without a contract)
+    "land": {"anchor"},
     "mines": {"bet", "cashout", "close", "fund", "open", "pick", "reap", "resolve"},
-    "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
     "pets": {"accept", "accept_offer", "buy", "cancel_battle", "cancel_offer", "challenge", "collect", "combine", "equip", "feed", "fuse", "list", "name", "offer", "provision", "rebirth", "refund_battle", "release", "reroll", "resolve_battle", "reveal_battle", "scrap", "staff", "train", "train_resolve", "transfer", "unequip", "unlist", "upgrade"},
     "poker": {"bet", "cancel", "close", "close_street", "fund", "leave", "open", "reclaim", "reveal", "settle", "start"},
     "pool": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
@@ -106,7 +106,7 @@ GAPS = {
     "stormhold": {"abort", "agree", "cancel", "join", "move", "open", "resign", "reveal"},
     "tictactoe": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
 }
-MAX_GAPS = 239
+MAX_GAPS = 218
 
 fails = 0
 

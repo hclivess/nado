@@ -1843,16 +1843,23 @@ async function refreshTitles() {
       else { const t = titles.get(plot); t.asked = false; t.checked = false; }   // a title can change hands, an invitation
                                                           // come or go: ask again on the next look
     }
-    mine.clear();
-    const me = net.me || dapp.me;
+    // `mine` is swapped whole once the holder's answer is IN, never emptied before the await: cleared first, every
+    // refresh (each 30 s, and after every wallet return) left a round trip in which the HUD still said "Your plot" but
+    // Sell / Invite / Anchor found no title and told the owner to sign in or that the plot was someone else's (the land
+    // walk, 2026-12-19: a Sell click landed in that gap and did nothing but "Sign in to gather and build").
+    // INVARIANT: no await between emptying `mine` and refilling it
+    // (tests/test_land_walk_invite_sell_reprice_and_take_a_plot_off_sale.mjs).
+    const me = net.me || dapp.me, now = new Set();
     if (me) {
       const h = await getAssets("/exec/assets?holder=" + encodeURIComponent(me));
       for (const a of h.assets || []) {
         if (a.issuer !== ISSUER) continue;
         const tt = Wd.titleOf(a.seed);
-        if (tt && tt.planet === Wd.PLANET) { mine.add(tt.plot); const t = titles.get(tt.plot); if (t) t.holder = me; }
+        if (tt && tt.planet === Wd.PLANET) { now.add(tt.plot); const t = titles.get(tt.plot); if (t) t.holder = me; }
       }
     }
+    mine.clear();
+    for (const p of now) mine.add(p);
     // the titles are known (the nearest-source hint waits for it) — counted again only when they CHANGE: refreshed every
     // few seconds, a bump on every refresh restarted the hint's search before a slow device ever finished one (playtest
     // 2026-11-15: no hint after 9 minutes, the region asked for 30 times)
