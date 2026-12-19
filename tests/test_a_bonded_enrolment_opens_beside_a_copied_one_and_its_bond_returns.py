@@ -241,8 +241,13 @@ check("a run whose bond was spent does not report it as never arrived",
       and "if amount > 0 { bond_spent = true; }" in _rs)
 _ru = _rs[_rs.index("fn return_unneeded("):]
 _ru = _ru[:_ru.index("\nfn send_back(")]
-check("the refund says sent only when the identity's balance shows the coins gone",
-      "Ok(()) if balance(relay, signer) < amount =>" in _ru)
+check("the refund says sent only when a block carried it — not on a balance a dead or lying relay answers with 0 (2.3.33)",
+      "Ok(true) => println!" in _ru and "balance(relay, signer) < amount" not in _ru
+      and "Ok(await_inclusion(relay, &txid, max_block))" in _rs)
+_rt = _rs[_rs.index("fn returnable("):]
+_rt = _rt[:_rt.index("\n}\n")]
+check("a refund never moves more than the bond: coins the owner keeps in a self-enrolled identity stay there (2.3.33)",
+      "balance.min(ENROL_BOND)" in _rt)
 _ew = _rs[_rs.index("fn enrol_with("):_rs.index("fn enrol_once(")]
 check("a run that ends in an error returns what its identity holds to this run's wallet",
       "if r.is_err() {" in _ew and "return_unneeded(relay, keys, signer, vouch_for, false);" in _ew)

@@ -904,9 +904,14 @@ fn transfer_fee(alg: &str) -> u64 {
     }
 }
 
-/// The coins a finished run sends back, and the fee it keeps for that: everything above the fee, or nothing.
+/// The coins a finished run sends back, and the fee it keeps for that: at most the BOND, less the fee, or nothing.
+/// CAPPED AT ENROL_BOND (review 2026-12-19): the identity file is shared by every run on this account, and a run with no
+/// --vouch enrols that identity itself and tells the owner to import it into their wallet — so it can hold coins the
+/// owner put there on purpose. An uncapped refund swept ALL of them to whatever address a later run vouched for (a
+/// clipboard address confirmed by mistake). The only coins this program ever asks for are one bond, so that is the most
+/// it ever moves. INVARIANT: no path sends more than ENROL_BOND out of this identity.
 fn returnable(balance: u64, fee: u64) -> Option<u64> {
-    balance.checked_sub(fee).filter(|a| *a > 0)
+    balance.min(ENROL_BOND).checked_sub(fee).filter(|a| *a > 0)
 }
 
 /// Send what this run's own identity holds back to the wallet it enrolled for, once the chip is done. The identity is
@@ -922,12 +927,14 @@ fn return_unneeded(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str
     loop {
         if let Some(amount) = returnable(balance(relay, signer), fee) {
             match send_back(relay, keys, signer, vouch_for, amount, fee) {
-                // ACCEPTED IS NOT LANDED (submit_fee returns Ok after await_inclusion gave up): the line says "sent" only
-                // when this identity's balance shows the coins gone. INVARIANT: every success line is true of the chain.
-                Ok(()) if balance(relay, signer) < amount => println!(
+                // ACCEPTED IS NOT LANDED: the line says "sent" only when a block CARRIED the transfer (await_inclusion's
+                // answer). It read the balance afterwards before, and balance() answers 0 for a relay that times out or
+                // lies — so "sent" printed for a transfer still in a mempool or never landed (review 2026-12-19).
+                // INVARIANT: every success line is true of the chain.
+                Ok(true) => println!(
                     "  -> sent the {} NADO this run did not need back to your wallet {}",
                     nado_amount(amount), printable(vouch_for, 80)),
-                Ok(()) => println!("  .. the {} NADO this run did not need is not back in your wallet yet; the next run \
+                Ok(false) => println!("  .. the {} NADO this run did not need is not back in your wallet yet; the next run \
                                     sends it again", nado_amount(amount)),
                 Err(e) => println!("  .. could not send this identity's {} NADO back yet ({e}); the next run tries again",
                                    nado_amount(amount)),
@@ -944,7 +951,8 @@ fn return_unneeded(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str
     }
 }
 
-fn send_back(relay: &Relay, keys: &tx::Keys, signer: &str, to: &str, amount: u64, fee: u64) -> Result<(), String> {
+/// Ok(true) when a block carried the transfer, Ok(false) when the relay accepted it and no block has (yet).
+fn send_back(relay: &Relay, keys: &tx::Keys, signer: &str, to: &str, amount: u64, fee: u64) -> Result<bool, String> {
     let text = relay.get("/get_latest_block")?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
     let tip = v.get("block_number").and_then(|x| x.as_i64()).ok_or("relay gave no tip")?;
@@ -1120,11 +1128,12 @@ fn submit_amount(relay: &Relay, keys: &tx::Keys, address: &str, recipient: &str,
 
 fn submit_built(relay: &Relay, keys: &tx::Keys, t: Map<String, Value>,
                 max_block: i64) -> Result<(), String> {
-    submit_fee(relay, keys, t, max_block, 0)
+    submit_fee(relay, keys, t, max_block, 0).map(|_| ())
 }
 
+/// Ok(landed): the relay accepted it, and `landed` says whether a block carried it before the wait ended.
 fn submit_fee(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
-              max_block: i64, fee: u64) -> Result<(), String> {
+              max_block: i64, fee: u64) -> Result<bool, String> {
     let mut nonce = [0u8; 16];
     crate::rand_bytes(&mut nonce);
     t.insert("timestamp".into(), json!(now_secs()));
@@ -1163,8 +1172,7 @@ fn submit_fee(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
         // accepts happily and the transaction simply evaporates at max_block, which is how this program
         // could print a success line for a registration that never existed. The chain is the only
         // authority on whether a transaction happened, so ask it.
-        await_inclusion(relay, &txid, max_block);
-        Ok(())
+        Ok(await_inclusion(relay, &txid, max_block))
     } else {
         // PRINT THE REFUSAL, DO NOT ONLY RETURN IT. Two separate bugs presented to a remote tester as a
         // silent line repeating with an empty stderr, because the loop's error path was reached on a
@@ -1660,6 +1668,14 @@ mod tests {
         assert_eq!(super::transfer_fee("slhdsa128f"), 7000);
         assert_eq!(super::transfer_fee("unknown"), 7000, "an unknown scheme pays the largest multiple");
         assert_eq!(super::returnable(super::ENROL_BOND, 7000), Some(super::ENROL_BOND - 7000));
+        // capped at the bond: coins the owner put in a self-enrolled identity are never swept (review 2026-12-19)
+        assert_eq!(super::returnable(5 * super::ENROL_BOND, 7000), Some(super::ENROL_BOND - 7000));
+        assert_eq!(super::returnable(u64::MAX, 7000), Some(super::ENROL_BOND - 7000));
+        // "sent" is printed on the chain's own answer (a block carried it), never on a balance read that a dead or
+        // lying relay answers with 0 (review 2026-12-19)
+        let src = include_str!("enrol.rs");
+        let body = &src[src.find("fn return_unneeded").unwrap()..src.find("fn send_back").unwrap()];
+        assert!(body.contains("Ok(true) => println!") && !body.contains("if balance(relay, signer) < amount"));
         assert_eq!(super::returnable(7000, 7000), None, "nothing to send once the fee is paid");
         assert_eq!(super::returnable(0, 1000), None);
         assert_eq!(super::nado_amount(super::ENROL_BOND - 7000), "9.9999993");
