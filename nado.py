@@ -1986,6 +1986,28 @@ def _ek_store():
     return _ek_store_index
 
 
+# A LONE CA CERTIFICATE "VERIFIES" WHEN THE KERNEL ACCEPTS ITS CHAIN AND REFUSES IT ONLY AS A LEAF: these are the
+# kernel's leaf checks (native/attest/src/ek.rs), which run after the chain has verified to a pinned root.
+_EK_LEAF_ONLY = ("not marked tcg-kp-EKCertificate", "must not be a CA", "encipherment-only", "no key usage")
+
+
+def _ca_reaches_pinned_root(der):
+    """True when CA certificate `der` chains to a pinned vendor root, alone or through the repo's intermediates. Labels
+    /refused_ek's served CAs (ops/refused_ek.label_pinned); grants nothing."""
+    from ops import attest_native as _an
+    now = int(time.time())
+
+    def as_ca(c):
+        v = _an.verify_ek(c, now)
+        if v.get("ok") or any(x in str(v.get("reason") or "") for x in _EK_LEAF_ONLY):
+            return {"ok": True}
+        return v
+    if as_ca([der]).get("ok"):
+        return True
+    cand, _v = _complete_from_store([der], as_ca)
+    return cand is not None
+
+
 def _complete_from_store(chain, verify):
     """(chain completed from the store, its verdict), or (None, None). Every prefix of the caller's ordered chain is
     extended upward by issuer Name, depth-first (a vendor may reissue a CA under the same name with a new key, so a
@@ -2583,7 +2605,7 @@ async def refused_ek(request):
     c = _refused_ek_summary_cache
     if c.get("at") is None or now - c["at"] >= _REFUSED_EK_SUMMARY_TTL:
         def build():
-            rows = _r.summary(os.path.join(_home(), "refused_ek"))
+            rows = _r.label_pinned(_r.summary(os.path.join(_home(), "refused_ek")), _ca_reaches_pinned_root)
             return json.dumps({"count": len(rows), "refused": rows, "note": _r.NOTE}).encode()
         body = await asyncio.to_thread(build)
         c.update(at=now, body=body)

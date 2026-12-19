@@ -18,8 +18,30 @@ MAX_ENTRIES = 200          # = nado._REFUSED_EK_MAX: the directory never holds m
 MAX_CA_BYTES = 8192        # a vendor CA certificate is ~1-2 KiB; anything larger is not one, and is not served
 # UNVERIFIED, AND SAID SO (2026-12-18 audit): a "CA certificate" here is whatever a stranger sent. It is a lead to the
 # vendor's own publication, never a root to pin from this copy.
-NOTE = ("as the callers sent them: every certificate here is unverified. Fetch the vendor's own published root and "
+NOTE = ("as the callers sent them: every certificate here is unverified unless its ca_pinned entry is true (it chains to "
+        "a root this node already pins). A false entry is a stranger's copy: fetch the vendor's own published root and "
         "compare it before pinning anything.")
+
+
+def label_pinned(rows, reaches):
+    """Set row["ca_pinned"], parallel to row["ca"]: whether each served CA reaches a root this node already pins.
+
+    LABELLED, NOT TRUSTED BY RECURRENCE ALONE (2026-12-19 review): two networks are two /24s, which one party can hold, so
+    a made-up "vendor CA" could be served beside the real ones with nothing to tell them apart. Dropping unpinned CAs
+    would end the endpoint's purpose (a missing vendor root is by definition unpinned), so each is labelled instead.
+    INVARIANT: ca_pinned is computed by the kernel (`reaches`), never read from anything a caller sent."""
+    memo = {}
+    for r in rows:
+        out = []
+        for c in r["ca"]:
+            if c not in memo:
+                try:
+                    memo[c] = bool(reaches(bytes.fromhex(c)))
+                except Exception:
+                    memo[c] = False                      # fail closed: unknown is "not pinned"
+            out.append(memo[c])
+        r["ca_pinned"] = out
+    return rows
 
 
 _ATTR = {b"\x55\x04\x03": "CN", b"\x55\x04\x0a": "O", b"\x55\x04\x0b": "OU", b"\x55\x04\x06": "C",
