@@ -83,6 +83,7 @@ The phone got these first, in 1.1.0; the operator: "ACROSSS THE BOARD", "INCLUDE
 | Renew now (skips the rhythm and the backoff, never one-per-epoch or a renewal in flight) | menu item | `--renew-now [address]` (exit 0 only when sent) | button, and the alert's action |
 | rhythm: Early / Standard / Late, each labelled with its real interval | submenu | `--rhythm early\|standard\|late` (read again on every look) | radio buttons |
 | retries 2, 5, 15, 30 min then hourly, with the node's last answer shown | the status line says when, and why | printed | screen line and alert |
+| renewal history: sent, landed, missed, not taken — try number and the node's reason (2026-12-19) | the last one as a menu line; every one in the log (`%APPDATA%\nado-renew\nado-tray.log` on Windows), kept in `last-renewal.json` | each one printed; the last one ends the status line | "Renewal history" button: the last 50, newest first, local time, next try |
 | alert after three failed tries in a row, once per streak | notification | — | heads-up alert with badge |
 | version | menu line, `--version` (`2.1.0 · <build>`) | `--version` | bottom of the screen (from the package) |
 

@@ -213,6 +213,16 @@ public class LeaseTest {
           af.delete(); com.nadochain.lease.Relays.anchorFile = null; com.nadochain.lease.Relays.anchorTip = -1; com.nadochain.lease.Relays.alsoTip = null; }
         ok("refuseddeneweRx".equals(com.nadochain.lease.Auto.reason("refused\u202edeneweR\u2066x\u200f\n")),
            "a relay's reason keeps no direction mark (an RLO would reverse the words shown)");
+        { // RENEWAL HISTORY (operator 2026-12-19): newest first, capped, the node's reason held to one clean line
+          org.json.JSONArray h = com.nadochain.lease.History.read(null);
+          for (int i = 0; i < 60; i++) h = com.nadochain.lease.History.push(h, com.nadochain.lease.History.entry(i, "refused", i, "busy " + i, false, 0, 0));
+          ok(h.length() == 50 && h.getJSONObject(0).getInt("n") == 59 && h.getJSONObject(49).getInt("n") == 10,
+             "the history keeps the newest 50 tries, newest first");
+          org.json.JSONObject e = com.nadochain.lease.History.entry(5, "refused", 2, "a\u202eb\n" + new String(new char[400]).replace('\0', 'x'), true, 99, 0);
+          ok(e.getString("r").length() <= 160 && !e.getString("r").contains("\u202e") && e.getBoolean("m") && e.getLong("next") == 99,
+             "a stored reason is one short line with no direction mark; manual and the next try are kept");
+          ok(com.nadochain.lease.History.read("not json").length() == 0, "a damaged history reads as empty, never a crash");
+        }
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }

@@ -13,7 +13,7 @@
 //!   - `kind` says which way the identity renews — by itself, after the wallet allows it, with a Hello confirmation, on a phone;
 //!   - `renewal` builds and signs the statement-free `register` a permanent binding renews with;
 //!   - `offer_url` is the one-time hand-off: the wallet opens with this key and its proof of possession.
-use std::{fs, path::PathBuf, time::{Duration, Instant}};
+use std::{fs, path::PathBuf, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 pub use nado_tpm_attest::tx;
 /// The TPM chip enrolment (the old standalone helper), for the one app that proves a PC's chip too (apps/nado-tray).
 pub use nado_tpm_attest as attest;
@@ -443,6 +443,50 @@ pub struct View {
     /// how far apart renewals must be to grow fidelity (MIN_GAP epochs at this chain's block time)
     pub gap_secs: i64,
     pub manual: Option<Manual>,
+    /// the last thing that happened to a renewal (Renewer::keep_history), shown by the tray and written to its log
+    pub last: Option<Event>,
+}
+/// What happened to a renewal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Happened { Sent, Landed, Missed, Refused }
+const HAPPENED: [(Happened, &str); 4] = [(Happened::Sent, "sent"), (Happened::Landed, "landed"), (Happened::Missed, "missed"), (Happened::Refused, "refused")];
+/// RENEWAL HISTORY, VISIBLE IN THE APP (operator 2026-12-19: "add renewal history and log … visible from within the app.
+/// retries, failures, reasons. for tray maybe just the last one"). One event: when (unix seconds), what, the try it was in
+/// a failing streak, the node's reason (reason_of: one line, no direction marks), and whether the owner asked (Renew now).
+/// The phone keeps a list (apps/nado-android History.java); the desktop keeps the last one and logs every one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Event { pub at: u64, pub what: Happened, pub tries: u32, pub reason: Option<String>, pub manual: bool }
+impl Event {
+    pub fn to_json(&self) -> Value {
+        let w = HAPPENED.iter().find(|(h, _)| *h == self.what).map(|(_, n)| *n).unwrap_or("refused");
+        json!({"at": self.at, "what": w, "tries": self.tries, "reason": self.reason, "manual": self.manual})
+    }
+    /// A stored event, or None. The file is the owner's own, but its reason is shown under the NADO name, so it is held to
+    /// the same one short line as a relay's answer.
+    pub fn from_json(v: &Value) -> Option<Event> {
+        let w = v["what"].as_str()?;
+        let what = HAPPENED.iter().find(|(_, n)| *n == w)?.0;
+        Some(Event { at: v["at"].as_u64()?, what, tries: v["tries"].as_u64().unwrap_or(0).min(u32::MAX as u64) as u32,
+                     reason: v["reason"].as_str().map(reason_of), manual: v["manual"].as_bool().unwrap_or(false) })
+    }
+    /// The log's line for it, in UTC (the log is for reading back, beside a tester's report).
+    pub fn line(&self) -> String {
+        let mut s = format!("{} renewal {}", utc(self.at), HAPPENED.iter().find(|(h, _)| *h == self.what).map(|(_, n)| *n).unwrap_or("?"));
+        if self.manual { s.push_str(" (Renew now)"); }
+        if self.tries > 0 && self.what != Happened::Sent && self.what != Happened::Landed { s.push_str(&format!(", try {}", self.tries)); }
+        if let Some(r) = &self.reason { s.push_str(&format!(": {r}")); }
+        s
+    }
+}
+pub fn now_unix() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
+/// `YYYY-MM-DD HH:MM UTC` for unix seconds (civil-from-days; no clock crate for one log line).
+pub fn utc(t: u64) -> String {
+    let (days, rem) = ((t / 86400) as i64, t % 86400);
+    let z = days + 719468; let era = z.div_euclid(146097); let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153; let d = doy - (153 * mp + 2) / 5 + 1; let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02} {:02}:{:02} UTC", rem / 3600, (rem % 3600) / 60)
 }
 impl Default for Kind { fn default() -> Self { Kind::Other } }
 
@@ -560,9 +604,28 @@ pub fn pair_code(public_key_hex: &str) -> String {
 pub struct Renewer {
     pub keys: RenewKey, pub chain_id: Option<String>, pub rhythm: u8,
     pending: Option<(i64, i64)>, retry_at: Option<Instant>, fails: u32, last_err: Option<String>,
+    last: Option<Event>, store: Option<PathBuf>,
 }
+pub const LAST_RENEWAL: &str = "last-renewal.json";
 impl Renewer {
-    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, rhythm: load_rhythm(), pending: None, retry_at: None, fails: 0, last_err: None } }
+    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, rhythm: load_rhythm(), pending: None, retry_at: None, fails: 0, last_err: None, last: None, store: None } }
+    /// Keep the last event across restarts (in the app's own folder) and print every one to stderr — the tray's log on
+    /// Windows, the journal or terminal for the headless renewer. Only the apps call it: a test's Renewer writes nothing.
+    pub fn keep_history(&mut self) { self.keep_history_at(dir().join(LAST_RENEWAL)); }
+    pub fn keep_history_at(&mut self, p: PathBuf) {
+        self.last = fs::read_to_string(&p).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()).and_then(|v| Event::from_json(&v));
+        self.store = Some(p);
+    }
+    pub fn last(&self) -> Option<&Event> { self.last.as_ref() }
+    fn note(&mut self, what: Happened, reason: Option<String>, manual: bool) {
+        let e = Event { at: now_unix(), what, tries: if matches!(what, Happened::Missed | Happened::Refused) { self.fails } else { 0 }, reason, manual };
+        if let Some(p) = &self.store {
+            eprintln!("  {}", e.line());
+            if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
+            let _ = fs::write(p, e.to_json().to_string());
+        }
+        self.last = Some(e);
+    }
     pub fn tick(&mut self, addr: &str) -> Option<View> { self.look(addr, false) }
     /// The owner's "Renew now": skips the rhythm and the backoff — never the node's one renewal per epoch, never a second
     /// renewal while one is on its way.
@@ -592,9 +655,12 @@ impl Renewer {
                 // signed again only after the backoff, whatever the node answered.
                 self.pending = None; self.fails += 1;
                 self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
+                self.note(Happened::Missed, None, false);
             }
         }
-        if renewed { self.fails = 0; self.last_err = None; self.retry_at = None; }
+        // EVERY OUTCOME IS NOTED (renewal history): sent, landed, did not land in time, not taken with the node's reason.
+        // INVARIANT: each branch that changes `fails` or `pending` calls note(), so the history never skips a try.
+        if renewed { self.fails = 0; self.last_err = None; self.retry_at = None; self.note(Happened::Landed, None, false); }
         let waited = self.retry_at.map(|t| Instant::now() >= t).unwrap_or(true);
         let mut manual = None;
         if force {
@@ -609,11 +675,13 @@ impl Renewer {
             refused = Some("the relays disagree on the chain's height".to_string());
             self.fails += 1; self.last_err = refused.clone();
             self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
+            self.note(Happened::Refused, refused.clone(), force);
         } else if go {
             match renewal(addr, &chain_id, tip, &self.keys).and_then(|t| post("/submit_transaction", &t)) {
                 Ok(r) if r["result"].as_bool() == Some(true) => {
                     self.pending = Some((tip + MARGIN, reg)); self.retry_at = None;
                     if force { manual = Some(Manual::Sent); }
+                    self.note(Happened::Sent, None, force);
                 }
                 Ok(r) => refused = Some(reason_of(&r["message"].as_str().map(String::from).unwrap_or_else(|| r.to_string()))),
                 Err(e) => refused = Some(reason_of(&e)),
@@ -622,13 +690,14 @@ impl Renewer {
                 // counted, its reason kept, and tried again after the backoff — not on the next look
                 self.fails += 1; self.last_err = Some(e.clone());
                 self.retry_at = Some(Instant::now() + Duration::from_secs(backoff_secs(self.fails)));
+                self.note(Happened::Refused, Some(e.clone()), force);
             }
         }
         let retry_in = self.retry_at.filter(|_| self.fails > 0).map(|t| t.saturating_duration_since(Instant::now()).as_secs() as i64);
         Some(View { secs: secs_left(&acc, &ms), kind: k, renewed, refused: refused.or_else(|| self.last_err.clone().filter(|_| self.fails > 0)),
                     next: next_secs(self.rhythm, &acc, &ms), fails: self.fails, retry_in,
                     every: every_secs(&acc, &ms), earns_in: earns_in_secs(&acc, &ms),
-                    gap_secs: MIN_GAP * 60 * block_time(&ms), manual })
+                    gap_secs: MIN_GAP * 60 * block_time(&ms), manual, last: self.last.clone() })
     }
 }
 
@@ -655,6 +724,7 @@ fn describe(v: &Option<View>, rhythm: u8) -> String {
         Some(Manual::NotAllowed) => s.push_str(" · not sent: this renewer is not allowed yet"),
         Some(Manual::Failed) | None => {}
     }
+    if let Some(e) = &v.last { s.push_str(&format!(" · last: {}", e.line())); }
     s
 }
 
@@ -681,6 +751,7 @@ pub fn cli(args: &[String]) -> i32 {
     save_addr(&addr);
     let keys = match renew_keys() { Ok(k) => k, Err(e) => { eprintln!("cannot keep this renewer's key: {e}"); return 1; } };
     let mut r = Renewer::new(keys);
+    r.keep_history();
     match flag.as_deref() {
         Some("--offer") => {
             // THE CHAIN ID IS READ THROUGH pick(), NOT get() (2026-12-18 app review): get() took the first seed that
@@ -779,6 +850,39 @@ mod tests {
             let _ = c.write_all(format!("HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
         });
         (base, hits, down)
+    }
+    #[test]
+    fn every_renewal_outcome_is_kept_with_its_reason_and_read_back_after_a_restart() {
+        let d = std::env::temp_dir().join(format!("nado-renew-hist-{}", std::process::id()));
+        let p = d.join(LAST_RENEWAL);
+        let _ = fs::remove_dir_all(&d);
+        let mut r = Renewer::new(keys());
+        assert!(r.last().is_none() && r.store.is_none(), "a Renewer that did not ask keeps nothing on disk (tests write nothing)");
+        r.keep_history_at(p.clone());
+        r.fails = 2;
+        r.note(Happened::Refused, Some("relay busy".into()), true);
+        let e = r.last().unwrap().clone();
+        assert_eq!((e.what, e.tries, e.reason.as_deref(), e.manual), (Happened::Refused, 2, Some("relay busy"), true));
+        assert!(e.line().ends_with("renewal refused (Renew now), try 2: relay busy"), "{}", e.line());
+        let mut again = Renewer::new(keys());
+        again.keep_history_at(p.clone());
+        assert_eq!(again.last(), Some(&e), "the last event survives a restart of the app");
+        again.note(Happened::Landed, None, false);
+        assert_eq!(again.last().unwrap().tries, 0, "a landed renewal is not a try in a failing streak");
+        // a stored reason is held to one short line with no direction marks, like a relay's answer
+        let evil = json!({"at": 1, "what": "refused", "tries": 1, "reason": format!("\u{202e}abc{}", "x".repeat(400))});
+        let back = Event::from_json(&evil).unwrap();
+        assert!(!back.reason.as_ref().unwrap().contains('\u{202e}') && back.reason.unwrap().chars().count() <= 160);
+        assert!(Event::from_json(&json!({"at": 1, "what": "anything"})).is_none());
+        assert_eq!(utc(1766102400), "2025-12-19 00:00 UTC");
+        assert_eq!(utc(1766102400 + 13 * 3600 + 7 * 60), "2025-12-19 13:07 UTC");
+        // EVERY TRY IS NOTED: each place a failing streak grows, and the sent and landed branches, write the history
+        let look = &include_str!("lib.rs")[include_str!("lib.rs").find("fn look(&mut self").unwrap()..];
+        let look = &look[..look.find("\nfn describe(").unwrap()];
+        assert_eq!(look.matches("self.fails += 1").count(), 3);
+        assert_eq!(look.matches("self.note(Happened::Missed").count() + look.matches("self.note(Happened::Refused").count(), 3);
+        assert_eq!((look.matches("self.note(Happened::Sent").count(), look.matches("self.note(Happened::Landed").count()), (1, 1));
+        let _ = fs::remove_dir_all(&d);
     }
     #[test]
     fn a_reply_is_read_only_up_to_its_bound_and_a_relay_reason_is_one_short_line() {

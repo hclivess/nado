@@ -129,6 +129,7 @@ public final class Auto {
                 v.renewed = true;
                 pr.edit().remove("pending_target").putInt("fails", 0).remove("last_error").remove("retry_at").apply();
                 v.fails = 0; v.err = null; v.retryAt = 0;
+                History.add(c, History.LANDED, 0, null, pr.getBoolean("pending_manual", false), 0, v.secs);
             } else if (tip > target) {
                 // A RENEWAL THAT DID NOT LAND COUNTS AS A FAILED TRY (the 2026-12-17 review): forgotten with no backoff, a
                 // node that said "taken" every time and reported a far-ahead tip had this app sign a fresh renewal on every
@@ -137,6 +138,7 @@ public final class Auto {
                 long wait = Plan.backoffMs(n);
                 pr.edit().remove("pending_target").putInt("fails", n).putLong("retry_at", System.currentTimeMillis() + wait).apply();
                 v.fails = n; v.retryAt = System.currentTimeMillis() + wait;
+                History.add(c, History.MISSED, n, null, pr.getBoolean("pending_manual", false), v.retryAt, 0);
             }
             else { v.inFlight = true; if (force) v.manual = IN_FLIGHT; return v; }
         }
@@ -162,7 +164,8 @@ public final class Auto {
         try { r = Chain.post("/submit_transaction", Renew.renewal(a, cid, mb, k, device)); }
         catch (org.json.JSONException e) { r = null; }
         if (r != null && r.optBoolean("result", false)) {
-            pr.edit().putLong("pending_target", mb).putLong("pending_reg", reg).apply();
+            pr.edit().putLong("pending_target", mb).putLong("pending_reg", reg).putBoolean("pending_manual", force).apply();
+            History.add(c, History.SENT, 0, null, force, 0, 0);
             v.inFlight = true;
             if (force) v.manual = SENT;
             return v;
@@ -191,6 +194,9 @@ public final class Auto {
      *  showing "trying again at …") would promise a renewal that never comes. */
     static View failed(Context c, View v, boolean force, boolean due, String why) {
         why = reason(why);
+        // EVERY TRY IS IN THE HISTORY (History): an early "Renew now" the node did not take is listed with its reason and
+        // no try number (it is not counted); a due one with its try number and when it tries again
+        if (!due) History.add(c, History.REFUSED, 0, why, true, 0, 0);
         if (!due) { v.err = why; v.manual = FAILED; return v; }
         SharedPreferences pr = Chain.prefs(c);
         int n = pr.getInt("fails", 0) + 1;
@@ -198,6 +204,7 @@ public final class Auto {
         pr.edit().putInt("fails", n).putString("last_error", why).putLong("retry_at", System.currentTimeMillis() + wait).apply();
         LeaseJob.retryIn(c, wait);
         v.fails = n; v.err = why; v.retryAt = System.currentTimeMillis() + wait;
+        History.add(c, History.REFUSED, n, why, force, v.retryAt, 0);
         if (force) v.manual = FAILED;
         return v;
     }

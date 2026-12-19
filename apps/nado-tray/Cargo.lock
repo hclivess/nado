@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "nado-renew"
-version = "1.2.7"
+version = "1.2.8"
 dependencies = [
  "dirs 5.0.1",
  "nado-tpm-attest",
@@ -1564,7 +1564,7 @@ dependencies = [
 
 [[package]]
 name = "nado-tray"
-version = "2.3.22"
+version = "2.3.23"
 dependencies = [
  "arboard",
  "auto-launch",

@@ -81,6 +81,21 @@ fn lines(v: &Option<View>, has_addr: bool, w: &Words) -> (String, Option<String>
     }
 }
 
+/// THE LAST RENEWAL, IN THE MENU (operator 2026-12-19: "renewal history and log … for tray maybe just the last one"): what
+/// happened, how long ago, and the node's reason when it was not taken. Every event is also a line in the log
+/// (Renewer::keep_history). None before the first event.
+fn last_line(v: &Option<View>, now: u64, w: &Words) -> Option<String> {
+    let e = v.as_ref()?.last.as_ref()?;
+    let ago = human((now.saturating_sub(e.at)) as i64, w);
+    let r: String = e.reason.clone().unwrap_or_default().chars().take(80).collect();
+    Some(match e.what {
+        nr::Happened::Landed => w.t("lastLanded", &[("t", ago)]),
+        nr::Happened::Sent => w.t("lastSent", &[("t", ago)]),
+        nr::Happened::Missed => w.t("lastMissed", &[("t", ago)]),
+        nr::Happened::Refused => w.t("lastFailed", &[("t", ago), ("e", r)]),
+    })
+}
+
 /// The tray icon: NADO's drop (res/drop.rs) — teal ONLY while it renews by itself, grey for anything else.
 fn tray_icon(auto: bool) -> Icon {
     let mut px = drop_rgba(32);
@@ -329,6 +344,7 @@ fn main() {
 
     let status = MenuItem::new(w.t("loading", &[]), false, None);
     let next = MenuItem::new("", false, None);
+    let last_item = MenuItem::new("", false, None);
     let allow = MenuItem::new(w.t("allow", &[]), true, None);
     // shown under Allow: the wallet's Allow card shows the same code for the key in its link (nr::pair_code)
     let pair = MenuItem::new(w.t("pairCode", &[("t", nr::pair_code(&keys.public_key))]), false, None);
@@ -353,7 +369,7 @@ fn main() {
     for r in &rhythms { let _ = rhythm_menu.append(r); }
     let menu = Menu::new();
     let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &ver, &quit]);
-    let (mut has_next, mut has_allow, mut has_chip, mut has_confirm, mut has_ctl) = (false, false, false, false, false);
+    let (mut has_next, mut has_allow, mut has_chip, mut has_confirm, mut has_ctl, mut has_last) = (false, false, false, false, false, false);
     let mut chip = Chip::Idle;
     // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
     let (mut chip_now, mut chip_read, mut chip_retries): (Option<String>, bool, usize) = (None, false, 0);
@@ -375,6 +391,7 @@ fn main() {
     {
         let mut a = addr.clone();
         let mut r = nr::Renewer::new(nr::RenewKey::parse(&keys.stored()).expect("key"));   // its own copy: the UI thread keeps `keys` for the offer
+        r.keep_history();                                    // the last event in the menu, every one in the log
         let mut force = false;
         thread::spawn(move || loop {
             if a.is_none() { a = nr::load_addr(); }
@@ -486,6 +503,11 @@ fn main() {
             status.set_text(&l);
             match &n { Some(t) => { next.set_text(t); if !has_next { let _ = menu.insert(&next, 1); has_next = true; } }
                        None => if has_next { let _ = menu.remove(&next); has_next = false; } }
+            // the last renewal sits just above the separator, below every line the menu inserts under the status
+            if let Some(t) = last_line(v, nr::now_unix(), &w) {
+                last_item.set_text(t);
+                if !has_last { let _ = menu.insert(&last_item, menu.items().len().saturating_sub(4)); has_last = true; }
+            }
             let k = v.as_ref().map(|v| v.kind.clone());
             let auto = k == Some(Kind::Auto);
             // Renew now and the rhythm, while it renews by itself; each rhythm's label says how often, for this lease
@@ -618,6 +640,22 @@ mod tests {
         assert!(lines(&view(Kind::NotAllowed, Some(1), None), true, &w).0.contains("allow it in the wallet"));
         assert!(lines(&view(Kind::AllowPending(672480), Some(1), None), true, &w).0.contains("672480"));
         assert!(lines(&view(Kind::Hello, Some(1), None), true, &w).0.contains("Windows Hello"));
+    }
+    #[test]
+    fn the_menu_shows_the_last_renewal_with_its_age_and_the_nodes_reason() {
+        let w = en();
+        assert_eq!(last_line(&view(Kind::Auto, Some(1), None), 100, &w), None, "no line before the first event");
+        let at = |what, reason: Option<&str>| { let mut v = view(Kind::Auto, Some(1), None);
+            v.as_mut().unwrap().last = Some(nr::Event { at: 1000, what, tries: 2, reason: reason.map(String::from), manual: false }); v };
+        let now = 1000 + 3 * 3600 + 5 * 60;
+        assert!(last_line(&at(nr::Happened::Landed, None), now, &w).unwrap().starts_with("Last renewal: 3"));
+        assert!(last_line(&at(nr::Happened::Sent, None), now, &w).unwrap().contains("on its way"));
+        assert!(last_line(&at(nr::Happened::Missed, None), now, &w).unwrap().contains("did not land in time"));
+        let f = last_line(&at(nr::Happened::Refused, Some("relay busy")), now, &w).unwrap();
+        assert!(f.ends_with("not taken: relay busy") && !f.contains('{'), "{f}");
+        // THE LINE IS WIRED: the renewer thread keeps the history and the menu sets the line from it
+        let src = include_str!("main.rs");
+        assert!(src.contains("r.keep_history();") && src.contains("last_item.set_text(t)"));
     }
     #[test]
     fn a_refused_renewal_says_when_it_tries_again_and_what_the_node_said() {

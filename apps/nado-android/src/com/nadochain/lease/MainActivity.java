@@ -21,6 +21,20 @@ public class MainActivity extends Activity {
     Auto.View last;
     String pair;                                   // this app's pairing code (Renew.pairCode), read off the UI thread
 
+    /** The renewal history (History), newest first: every renewal sent and landed, every try that missed or was not
+     *  taken, with the node's reason and when it tries again. */
+    void history() {
+        org.json.JSONArray h = History.all(this);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < h.length(); i++) {
+            org.json.JSONObject e = h.optJSONObject(i);
+            if (e != null) b.append(b.length() > 0 ? "\n\n" : "").append(History.text(this, e));
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.histBtn)
+                .setMessage(b.length() > 0 ? b.toString() : getString(R.string.histNone))
+                .setPositiveButton(R.string.histClose, null).show();
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.main);
@@ -31,6 +45,7 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         LeaseJob.schedule(this);
         findViewById(R.id.open).setOnClickListener(v -> view(Chain.WALLET));
+        findViewById(R.id.history).setOnClickListener(v -> history());
         findViewById(R.id.bgBattery).setOnClickListener(v -> settings(
                 new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())),
                 new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
