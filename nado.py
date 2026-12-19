@@ -1583,8 +1583,18 @@ def _refusal_worth_keeping(chain, verdict):
             and _EK_EKU_OID_DER in bytes(chain[0]))
 
 
+_refused_ek_lock = _threading.Lock()
+
+
 def _keep_refused_ek(chain, verdict, who=None):
     """Write a refused endorsement chain to $HOME/nado/refused_ek/<leaf sha256>/ for later inspection."""
+    # ONE WRITER AT A TIME (2026-12-19): this runs in worker threads now, and the per-caller and total caps are a
+    # count-then-write that two concurrent refusals would both pass. INVARIANT: the whole keep runs under the lock.
+    with _refused_ek_lock:
+        return _keep_refused_ek_locked(chain, verdict, who)
+
+
+def _keep_refused_ek_locked(chain, verdict, who=None):
     try:
         import hashlib as _h
         from ops.data_ops import get_home as _home
@@ -1996,7 +2006,9 @@ async def tpm_enrol_id(request):
                 "tpm_enrol_id refused an endorsement chain: reason=%s root_reached=%s chain_len=%d "
                 "leaf_bytes=%d" % (ek.get("reason"), ek.get("root_sha256") or "(none)", len(chain),
                                    len(chain[0]) if chain else 0))
-            _keep_refused_ek(chain, ek, _ip(request))
+            # OFF THE EVENT LOOP (2026-12-19 review): keeping a sample lists, prunes and writes directories.
+            # INVARIANT: _keep_refused_ek never runs on the event loop.
+            await asyncio.to_thread(_keep_refused_ek, chain, ek, _ip(request))
             return _resp({"error": f"endorsement certificate rejected: {ek.get('reason')}",
                           "root_reached": ek.get("root_sha256") or ""}, status=400)
         identity = ek.get("identity") or ek.get("ek_identity")
@@ -2444,13 +2456,18 @@ async def refused_ek(request):
     # certificates and hex-encodes them, tens of MB at worst, and the 6/min limit is per caller — many callers rebuilt
     # it back to back. The store changes a few times a day, so a minute-old answer costs nobody anything.
     # INVARIANT: /refused_ek never rebuilds the summary more than once per TTL, whoever asks.
+    # THE BODY IS CACHED, NOT ONLY THE ROWS (2026-12-19 review): rows alone were re-serialised to JSON on the event loop for
+    # every request, up to ~25 MB each. The bytes are built once per TTL, in a worker thread.
+    # INVARIANT: no /refused_ek request serialises the summary on the event loop.
     now = time.monotonic()
     c = _refused_ek_summary_cache
     if c.get("at") is None or now - c["at"] >= _REFUSED_EK_SUMMARY_TTL:
-        rows = await asyncio.to_thread(_r.summary, os.path.join(_home(), "refused_ek"))
-        c.update(at=now, rows=rows)
-    rows = c["rows"]
-    return _resp({"count": len(rows), "refused": rows, "note": _r.NOTE})
+        def build():
+            rows = _r.summary(os.path.join(_home(), "refused_ek"))
+            return json.dumps({"count": len(rows), "refused": rows, "note": _r.NOTE}).encode()
+        body = await asyncio.to_thread(build)
+        c.update(at=now, body=body)
+    return web.Response(body=c["body"], content_type="application/json", headers={"Access-Control-Allow-Origin": "*"})
 
 
 async def get_wealth_stats(request):

@@ -31,7 +31,7 @@ def ok(c, m):
 
 
 src = open(os.path.join(ROOT, "nado.py"), encoding="utf-8").read()
-want = {"_keep_refused_ek", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
+want = {"_keep_refused_ek", "_keep_refused_ek_locked", "_refused_ek_lock", "_REFUSED_EK_MAX", "_REFUSED_EK_MAX_BYTES", "_refusal_worth_keeping", "_REFUSED_EK_PER_IP",
         "_refused_ek_by_ip", "_EK_EKU_OID_DER", "_refused_ek_caller", "_REFUSED_EK_SUMMARY_TTL", "_refused_ek_summary_cache",
         "_REFUSED_EK_TTL", "_refused_ek_tag", "_refused_ek_disk"}
 nodes = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name in want)
@@ -44,6 +44,8 @@ dops.get_home = lambda: home
 real_ops = __import__("ops.refused_ek", fromlist=["NOTE"])          # pure module: no database, no node state
 sys.modules["ops.data_ops"] = dops
 ns = {"os": os, "json": json, "time": time, "logger": logging.getLogger("t")}
+import threading as _thr
+ns["_threading"] = _thr
 exec(compile(ast.Module(body=nodes, type_ignores=[]), "nado.py", "exec"), ns)
 base = os.path.join(home, "refused_ek")
 OID = ns["_EK_EKU_OID_DER"]
@@ -81,7 +83,7 @@ h = h[:h.index("\nasync def ", 10)]
 ok('"note": _r.NOTE' in h and "unverified" in real_ops.NOTE, "4. /refused_ek labels every certificate it serves unverified")
 ok("_refused_ek_summary_cache" in h and "_REFUSED_EK_SUMMARY_TTL" in h and h.count("_r.summary") == 1
    and ns["_REFUSED_EK_SUMMARY_TTL"] >= 30, "4c. /refused_ek rebuilds its summary at most once a TTL, whoever asks")
-ok("_keep_refused_ek(chain, ek, _ip(request))" in src, "4b. /tpm_enrol_id passes the caller's IP to the store")
+ok("asyncio.to_thread(_keep_refused_ek, chain, ek, _ip(request))" in src, "4b. /tpm_enrol_id passes the caller's IP to the store (off the event loop)")
 
 # 5. restart, a full store, and its recovery
 ns["_refused_ek_by_ip"].clear()                      # a restart empties the in-memory counts

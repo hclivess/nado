@@ -177,6 +177,8 @@ def summary(base):
         row = {"reason": v.get("reason"), "root_reached": v.get("root_reached") or "",
                "chain_len": v.get("chain_len"), "at": v.get("at"), "leaf": {"issuer": None, "urls": []},
                "ca": []}
+        # INVARIANT: the caller tag is the network the refusal came from; it decides recurrence below and is never served
+        caller = v.get("caller")
         i = 0
         while os.path.isfile(os.path.join(d, f"{i}.der")):
             p = os.path.join(d, f"{i}.der")
@@ -189,16 +191,24 @@ def summary(base):
                 if _is_vendor_ca(c) and not _on_die(c):  # INVARIANT: never a second endorsement certificate (above),
                     row["ca"].append(c.hex())            # never an on-die CA (_on_die)
             i += 1
-        rows.append(row)
+        rows.append((row, caller))
     # A CA IS SERVED ONLY WHEN TWO REFUSALS CARRY IT (2026-12-18): a vendor CA is shared by every chip it issued, so a
     # real one recurs; a certificate seen once may belong to one machine whatever its basicConstraints says, and the
     # vendor's published copy is found from the issuer and urls served beside it.
     # INVARIANT: tests/test_refused_ek_serves_vendor_cas_and_never_the_chip.py (pins 1, 2)
+    # TWO REFUSALS MEANS TWO NETWORKS (2026-12-19 review): counting directories let one caller post two refused chains with
+    # made-up leaves under one made-up "CA" and have it served as a vendor's. Recurrence is now counted over DISTINCT caller
+    # tags (the /24 or /48 nado.py's _refused_ek_caller names), and a sample without a tag (kept before tags existed, or
+    # written by hand) vouches for nothing: its origin is unknown, so it may be the same caller as any other.
+    # INVARIANT: never count rows here, only distinct non-empty caller tags.
     seen = {}
-    for r in rows:
+    for r, who in rows:
         for c in set(r["ca"]):
-            seen[c] = seen.get(c, 0) + 1
+            seen.setdefault(c, set())
+            if isinstance(who, str) and who:
+                seen[c].add(who)
+    rows = [r for r, _ in rows]
     for r in rows:
-        r["ca"] = [c for c in r["ca"] if seen[c] >= 2]
+        r["ca"] = [c for c in r["ca"] if len(seen[c]) >= 2]
     rows.sort(key=lambda r: (r["at"] or 0))
     return rows
