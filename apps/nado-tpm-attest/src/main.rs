@@ -39,7 +39,9 @@ fn main() {
         None => enrol::run_interactive(),
     };
     if let Err(e) = result {
-        eprintln!("\n  FAILED: {e}\n");
+        // ANY ERROR MAY CARRY OUTSIDE TEXT: it is printed through printable whatever built it (2026-12-19 review), so
+        // the next error that forgets to filter a relay's words still cannot paint over this window
+        eprintln!("\n  FAILED: {}\n", nado_tpm_attest::http::printable(&e.to_string(), 2000));
         // A double-clicked window vanishes on exit and takes the error with it, which is exactly how
         // a first run reports nothing at all to the person who needed to read it.
         if args.is_empty() {

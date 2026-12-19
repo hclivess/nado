@@ -269,6 +269,34 @@ fn trusted(u: &str) -> bool { u.starts_with("https://") && seeds().iter().any(|s
 fn usable(u: &str) -> bool {
     (u.starts_with("https://") || u.starts_with("http://")) && u.len() < 200 && !u.chars().any(|c| c.is_whitespace())
 }
+/// A LEARNED RELAY IS A PUBLIC HOST (2026-12-19 review): any node may advertise a relay_url, and one naming
+/// 192.168.x.x, 127.0.0.1 or a name resolving there would have this renewer send requests into its owner's own network
+/// once the seeds were out of reach. Every address the host resolves to must be public (the chip helper's is_public);
+/// userinfo ("a@b") is refused outright. INVARIANT: learn() keeps nothing that fails this.
+#[cfg(test)]
+thread_local! { static TEST_LOOPBACK_RELAYS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+fn public_relay(u: &str) -> bool {
+    use std::net::ToSocketAddrs;
+    let Some((scheme, rest)) = u.split_once("://") else { return false };
+    let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if auth.is_empty() || auth.contains('@') { return false; }
+    let dflt = if scheme == "https" { 443 } else { 80 };
+    let (host, port) = if let Some(r) = auth.strip_prefix('[') {
+        let Some((h, p)) = r.split_once(']') else { return false };
+        (h, p.strip_prefix(':').map(|p| p.parse::<u16>().ok()).unwrap_or(Some(dflt)))
+    } else {
+        match auth.rsplit_once(':') { Some((h, p)) => (h, p.parse::<u16>().ok()), None => (auth, Some(dflt)) }
+    };
+    let Some(port) = port else { return false };
+    #[cfg(test)]
+    let loop_ok = TEST_LOOPBACK_RELAYS.with(|c| c.get());   // test builds only: a mock fleet on 127.0.0.1, one thread
+    #[cfg(not(test))]
+    let loop_ok = false;
+    match (host, port).to_socket_addrs() {
+        Ok(a) => { let a: Vec<_> = a.collect(); !a.is_empty() && a.iter().all(|s| crate::attest::http::is_public(s.ip()) || (loop_ok && s.ip().is_loopback())) }
+        Err(_) => false,
+    }
+}
 /// The nodes the fleet listed at /relays, remembered from the last time one answered.
 fn found() -> Vec<String> {
     let seeds = seeds();
@@ -289,7 +317,7 @@ fn learn(at: &str, st: &Value) {
         if e["chain_id"] != st["chain_id"] { continue; }
         let u = e["url"].as_str().filter(|u| usable(u)).or_else(|| e["api"].as_str().filter(|u| usable(u)));
         if let Some(u) = u.map(|u| u.trim_end_matches('/').to_string()) {
-            if !seeds.contains(&u) && !out.contains(&u) && out.len() < FOUND_MAX { out.push(u); }
+            if !seeds.contains(&u) && !out.contains(&u) && out.len() < FOUND_MAX && public_relay(&u) { out.push(u); }
         }
     }
     if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
@@ -852,6 +880,14 @@ mod tests {
         (base, hits, down)
     }
     #[test]
+    fn a_relay_learned_from_the_fleet_is_never_a_host_in_the_owners_own_network() {
+        for u in ["http://192.168.1.1:9173", "http://127.0.0.1", "https://10.0.0.5", "http://[::1]:9173", "http://[fd00::1]",
+                  "http://169.254.1.1", "http://100.64.0.1", "http://localhost:9173", "http://a@8.8.8.8", "http://8.8.8.8:x", "garbage"] {
+            assert!(!public_relay(u), "{u}");
+        }
+        for u in ["http://8.8.8.8:9173", "https://1.1.1.1", "http://[2606:4700:4700::1111]:9173/"] { assert!(public_relay(u), "{u}"); }
+    }
+    #[test]
     fn every_renewal_outcome_is_kept_with_its_reason_and_read_back_after_a_restart() {
         let d = std::env::temp_dir().join(format!("nado-renew-hist-{}", std::process::id()));
         let p = d.join(LAST_RENEWAL);
@@ -903,6 +939,7 @@ mod tests {
     #[test]
     fn the_renewer_reaches_the_chain_with_its_home_relay_out_of_reach() {
         let _net = net();
+        TEST_LOOPBACK_RELAYS.with(|c| c.set(true));   // this mock fleet lives on 127.0.0.1; refused everywhere else
         use std::sync::atomic::Ordering;
         let shut = { let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap(); format!("http://{}", l.local_addr().unwrap()) };
         let (c, c_hits, _) = relay(999, vec![]);                          // a node only /relays knows about, far "ahead"

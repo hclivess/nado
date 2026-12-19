@@ -527,7 +527,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                         return Err("this enrolment failed; nothing was registered. Run this program \
                                     again after the waiting period described above.".into());
                     }
-                    other => return Err(format!("unexpected enrolment state {other:?}")),
+                    other => return Err(format!("unexpected enrolment state {:?}", crate::http::printable(&other.to_string(), 80))),
                 }
             }
         }
@@ -735,7 +735,9 @@ fn register(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str, id: &
     let ch_text = relay.post_json("/register_challenge", &body)?;
     let ch: Value = serde_json::from_str(&ch_text).map_err(|e| format!("bad relay reply: {e}"))?;
     let anchor = ch.get("anchor").and_then(|x| x.as_str())
-        .ok_or_else(|| format!("relay gave no anchor: {ch_text}"))?;
+        // a relay's reply, so only through printable (2026-12-19 review: this one error carried the raw 4 MiB reply, escape
+        // sequences and direction marks included, to the console, the tray's notification and its log)
+        .ok_or_else(|| format!("relay gave no anchor: {}", crate::http::printable(&ch_text, 300)))?;
     let challenge = tx::register_challenge(&chain_id(relay)?, vouch_for, anchor, max_block);
     if ch.get("challenge").and_then(|x| x.as_str()) != Some(tx::hex(&challenge).as_str()) {
         return Err(format!("the relay {}:{} answered with a challenge that is not for {vouch_for}; nothing was \

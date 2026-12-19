@@ -163,12 +163,14 @@ fn log_to_file() {
 }
 
 /// The log line for a chip run that ended without a result.
-fn chip_fail_line(e: &str) -> String { format!("  !! the chip run ended: {e}") }
+// A CHIP ERROR MAY CARRY A RELAY'S WORDS (2026-12-19 review: one carried a whole 4 MiB reply): the log line and the
+// notification take it through printable — no escape sequence, no direction mark, bounded. INVARIANT: both, always.
+fn chip_fail_line(e: &str) -> String { format!("  !! the chip run ended: {}", nr::attest::http::printable(e, 2000)) }
 
 /// What the owner is told when a chip run ends without a result: the helper's own reason, and on Windows where the
 /// whole report is. INVARIANT: every failed run says its reason (the retry branch used to drop it).
 fn chip_cause(e: &str) -> String {
-    let e: String = e.chars().take(240).collect();
+    let e = nr::attest::http::printable(e, 240);
     if cfg!(windows) { format!("{e}\n{}", nr::dir().join(LOG_NAME).display()) } else { e }
 }
 

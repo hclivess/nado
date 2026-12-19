@@ -54,6 +54,34 @@ public final class Relays {
     static boolean usable(String u) {
         return u != null && (u.startsWith("https://") || u.startsWith("http://")) && u.length() < 200 && !u.matches("(?s).*\\s.*");
     }
+    /** A LEARNED RELAY IS A PUBLIC HOST (2026-12-19 review): any node may advertise a relay_url, and one naming
+     *  192.168.x.x, 127.0.0.1 or a name resolving there would have this app send requests into its owner's own network
+     *  once the seeds were out of reach. Every address the host resolves to must be public; "a@b" is refused.
+     *  INVARIANT: learn() keeps nothing that fails this (nado-renew's public_relay is the twin). Blocking (DNS). */
+    public static boolean publicHost(String u) {
+        try {
+            java.net.URI x = new java.net.URI(u);
+            if (x.getHost() == null || x.getRawUserInfo() != null) return false;
+            java.net.InetAddress[] as = java.net.InetAddress.getAllByName(x.getHost());
+            if (as.length == 0) return false;
+            for (java.net.InetAddress a : as) if (!publicIp(a) && !(testLoopback && a.isLoopbackAddress())) return false;
+            return true;
+        } catch (Exception e) { return false; }
+    }
+    /** Set ONLY by test/LeaseTest, whose mock fleet listens on 127.0.0.1; the app never sets it
+     *  (tests/test_a_relays_words_... pins that no app source assigns it). */
+    public static boolean testLoopback;
+    static boolean publicIp(java.net.InetAddress a) {
+        if (a.isAnyLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress() || a.isMulticastAddress()) return false;
+        byte[] b = a.getAddress();
+        if (b.length == 4) {
+            int o0 = b[0] & 255, o1 = b[1] & 255, o2 = b[2] & 255;
+            return !(o0 == 0 || o0 >= 240 || (o0 == 100 && (o1 & 0xc0) == 64) || (o0 == 192 && o1 == 0 && (o2 == 0 || o2 == 2))
+                     || (o0 == 198 && (o1 & 0xfe) == 18) || (o0 == 198 && o1 == 51 && o2 == 100) || (o0 == 203 && o1 == 0 && o2 == 113)
+                     || (o0 == 169 && o1 == 254));
+        }
+        return (b[0] & 0xfe) != 0xfc && !((b[0] & 255) == 0x20 && (b[1] & 255) == 0x01 && (b[2] & 255) == 0x0d && (b[3] & 255) == 0xb8);
+    }
     public static List<String> found() {
         List<String> out = new ArrayList<>();
         if (file == null || !file.isFile()) return out;
@@ -80,6 +108,7 @@ public final class Relays {
             String u = usable(e.optString("url", null)) ? e.optString("url") : e.optString("api", null);
             if (!usable(u)) continue;
             u = u.replaceAll("/+$", "");
+            if (!publicHost(u)) continue;
             if (!Arrays.asList(seeds).contains(u) && !out.contains(u) && out.size() < FOUND_MAX) out.add(u);
         }
         try { Files.write(file.toPath(), String.join("\n", out).getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { }

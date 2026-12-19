@@ -107,6 +107,7 @@ public class LeaseTest {
           String ra = relay(100, lists, ah, ad), rb = relay(105, lists, bh, bd);
           java.io.File f = java.io.File.createTempFile("relays", ""); f.delete();
           com.nadochain.lease.Relays.file = f;
+          com.nadochain.lease.Relays.testLoopback = true;   // this mock fleet is on 127.0.0.1
           com.nadochain.lease.Relays.seeds = new String[] {shut, ra, rb};
           JSONObject st = com.nadochain.lease.Relays.pick();
           ok(st != null && st.optLong("latest_block_height") == 105, "home out of reach: the look reads by the seed further along");
@@ -213,6 +214,12 @@ public class LeaseTest {
           af.delete(); com.nadochain.lease.Relays.anchorFile = null; com.nadochain.lease.Relays.anchorTip = -1; com.nadochain.lease.Relays.alsoTip = null; }
         ok("refuseddeneweRx".equals(com.nadochain.lease.Auto.reason("refused\u202edeneweR\u2066x\u200f\n")),
            "a relay's reason keeps no direction mark (an RLO would reverse the words shown)");
+        com.nadochain.lease.Relays.testLoopback = false;
+        for (String u : new String[]{"http://192.168.1.1:9173", "http://127.0.0.1", "https://10.0.0.5", "http://[::1]:9173", "http://[fd00::1]",
+                                     "http://169.254.1.1", "http://100.64.0.1", "http://a@8.8.8.8", "garbage"})
+            ok(!com.nadochain.lease.Relays.publicHost(u), "a relay learned from the fleet is never in the owner's own network: " + u);
+        ok(com.nadochain.lease.Relays.publicHost("http://8.8.8.8:9173") && com.nadochain.lease.Relays.publicHost("http://[2606:4700:4700::1111]:9173"),
+           "a public relay is still learned");
         { // RENEWAL HISTORY (operator 2026-12-19): newest first, capped, the node's reason held to one clean line
           org.json.JSONArray h = com.nadochain.lease.History.read(null);
           for (int i = 0; i < 60; i++) h = com.nadochain.lease.History.push(h, com.nadochain.lease.History.entry(i, "refused", i, "busy " + i, false, 0, 0));
