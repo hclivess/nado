@@ -82,31 +82,33 @@ GAPS = {
     "autogame": {"advance", "anchor", "begin", "march", "plan", "post", "retire"},
     "battleship": {"anchor", "answer", "cancel", "claim", "fire", "forfeit", "join", "open", "post", "resign", "timeout"},
     "bet": {"back", "bclaim", "bet", "book", "bsweep", "claim", "create_market", "quote", "resolve", "void"},
-    "blackjack": {"close", "deal", "fund", "hit", "open", "reap", "stand"},
     "chess": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
-    "coinflip": {"cancel", "reclaim", "reveal", "settle"},
+    # reclaim voids only a game opened by the pre-commit-reveal code (open now refuses a zero commitment): no game
+    # that reclaim accepts can be created any more, so no click can reach it.
+    "coinflip": {"reclaim"},
     "connect4": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
     "dex": {"arm", "bind", "boost", "buy", "cancel", "claim", "exit", "expire", "fill", "fill_intra", "fill_part", "fundn", "fundt", "join", "launch", "obuy", "open", "osell", "post", "post_intra", "prelaunch", "refund", "release", "sell", "settle"},
-    "dice": {"bet", "close", "fund", "open", "reclaim", "settle"},
-    "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
+    # fund / close: farkle.js imports bankedgame.js as a READER only; the farkle contract has neither method.
+    # hold / settle: farkle's _view does not expose grn (a seat's roll count), which the contract seeds the dice
+    # with (execnode/games/farkle.py), so the page shows dice the contract never rolled and an honest keep is refused;
+    # settle needs a seat banked to the target, so it falls with hold. Contract/view fix owed, then walk them.
+    "farkle": {"close", "fund", "hold", "settle"},
     "hamster": {"anchor", "back", "bclaim", "bet", "book", "bsweep", "claim", "open", "post", "quote", "settle"},
     "hexholm": {"abort", "agree", "anchor", "cancel", "join", "leave", "move", "open", "post", "resign", "reveal"},
     "land": {"allow", "anchor", "list", "reprice", "unlist"},
     "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
-    "mines": {"bet", "cashout", "close", "fund", "open", "pick", "reap", "resolve"},
     "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
     "pets": {"accept", "accept_offer", "buy", "cancel_battle", "cancel_offer", "challenge", "collect", "combine", "equip", "feed", "fuse", "list", "name", "offer", "provision", "rebirth", "refund_battle", "release", "reroll", "resolve_battle", "reveal_battle", "scrap", "staff", "train", "train_resolve", "transfer", "unequip", "unlist", "upgrade"},
-    "poker": {"bet", "cancel", "close", "close_street", "fund", "leave", "open", "reclaim", "reveal", "settle", "start"},
+    # fund / close: poker.js imports bankedgame.js as a READER only; the holdem contract has neither method.
+    "poker": {"close", "fund"},
     "pool": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
     "reversi": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
-    "roulette": {"bet", "close", "fund", "open", "reclaim", "settle"},
     "scrapline": {"abort", "agree", "anchor", "cancel", "join", "move", "open", "post", "resign"},
-    "slots": {"claim", "close", "fund", "open", "settle", "spin"},
     "sovereign": {"act"},
     "stormhold": {"abort", "agree", "cancel", "join", "move", "open", "resign", "reveal"},
     "tictactoe": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
 }
-MAX_GAPS = 239
+MAX_GAPS = 189
 
 fails = 0
 

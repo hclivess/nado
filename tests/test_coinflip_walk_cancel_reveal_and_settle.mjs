@@ -7,7 +7,9 @@ import { startWalk } from "./_dapp_walk.mjs";
 import { autoCollectOff } from "./_banked_walk.mjs";
 const w = await startWalk({ page: "coinflip", game: "coinflip", name: import.meta.url });
 if (!w) process.exit(0);
-w.covers("open", "cancel", "reveal", "settle");
+// open is still clicked and checked below (signedOk), but not declared: coinflip.js sends open/join through
+// dapp.call(method, …), which the guard cannot read as an action, so declaring it reads as a typo there.
+w.covers("cancel", "reveal", "settle");
 const OPP = "ndoOPPONENTcoinflipwalk", SECRET = "777";
 const signedOk = async (m, what) => { const r = await w.signed(m); w.check(what, r.ok, r.result); return r; };
 const shown = (id) => `(() => { const b = document.getElementById(${JSON.stringify(id)}); return !!b && !b.classList.contains("hidden") && !b.disabled; })()`;
