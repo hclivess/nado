@@ -605,8 +605,14 @@ function lpQuote(c, side, units) {
 async function lpAsset(aid) {                                // the coin's ledger row (issuer, supply, mintable, uri)
   const k = akey(aid);
   if (lpAssets[k] && Date.now() - lpAssets[k].at < 30000) return lpAssets[k].a;
-  try { const a = await (await fetch(base() + "/exec/asset?ns=" + dapp.ns + "&id=" + encodeURIComponent(aid), { cache: "no-store" })).json();
-        lpAssets[k] = { a, at: Date.now() }; return a; } catch (e) { return null; }
+  // /exec/asset answers {asset: {id, issuer, mintable, uri, …}, holders} (execnode h_asset) — the row is WRAPPED. Reading
+  // the wrapper as the row left a.id undefined, so the launch steps never got past "1. Issue" (issuing again was refused),
+  // every coin was called MINTABLE, its issuer was blank and its image never showed. Found by
+  // tests/test_dex_walk_a_coin_launches_through_three_steps_and_trades_on_its_curve.mjs; a missing coin is null.
+  try { const r = await (await fetch(base() + "/exec/asset?ns=" + dapp.ns + "&id=" + encodeURIComponent(aid), { cache: "no-store" })).json();
+        const a = r && r.asset && typeof r.asset === "object" ? r.asset : null;
+        // a coin not issued YET is not remembered: step 1's read-back must see it the moment the issue lands, not 30 s later
+        if (a) lpAssets[k] = { a, at: Date.now() }; return a; } catch (e) { return null; }
 }
 const lpImg = (uri) => {
   const u = String(uri || "");
@@ -838,6 +844,22 @@ function lpAssetId(addr, seed) {
   const digest = bytesWord(blake2s(new TextEncoder().encode(JSON.stringify(["zkvmaddr", String(addr)])), LP_PERSON));
   return hashWords([digest, BigInt(seed)]);
 }
+// Is the launch id reserved (step 2 landed)? dex.py's prelaunch writes CREATOR but does NOT add the id to the pools index,
+// so the contract's view (decode_view enumerates the index) never shows a reservation until launch — the page sat on
+// "Continue: step 2", and paying again was refused, with the fee already sealed. The read-back asks the contract itself:
+// open(pid, 1) as a read-only view refuses exactly when the id is taken (AST or CREATOR set), and AST is 0 until launch.
+// A failed read is "not yet" (the next poll asks again), never a guess. Pinned by
+// tests/test_dex_walk_a_coin_launches_through_three_steps_and_trades_on_its_curve.mjs.
+const lpRes = {};
+async function lpReserved(pid) {
+  if (lpRes[pid]) return true;                              // a reservation is never undone
+  try {
+    const r = await fetch(base() + "/exec/view?ns=" + dapp.ns + "&cid=" + CID + "&method=open&args=" + encodeURIComponent(JSON.stringify([Number(pid), 1])), { cache: "no-store" });
+    if (!r.ok) return false;
+    const j = await r.json();
+    return (lpRes[pid] = !!j && "result" in j && j.result == null && !j.error);
+  } catch (e) { return false; }
+}
 let lpStepAt = 0;
 async function renderLpCreate() {
   const st = $("lpSteps");
@@ -849,7 +871,8 @@ async function renderLpCreate() {
   if (Date.now() - lpStepAt < 2500 && st.dataset.done) return;
   lpStepAt = Date.now();
   const aid = String(lpAssetId(dapp.me, job.seed)), a = await lpAsset(aid);
-  const reserved = lastSto && String((_m(lastSto, "creator") || {})[job.pid] || "") !== "", live = lastSto && curveRunning(lastSto, job.pid);
+  const live = lastSto && curveRunning(lastSto, job.pid);
+  const reserved = live || (lastSto && String((_m(lastSto, "creator") || {})[job.pid] || "") !== "") || (a && a.id && await lpReserved(job.pid));
   const step = live ? 4 : reserved ? 3 : a && a.id ? 2 : 1;
   const row = (n, txt) => `<div class="small">${step > n ? "✓" : step === n ? "▶" : "·"} ${esc(txt)}</div>`;
   st.dataset.done = "1";

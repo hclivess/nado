@@ -43,12 +43,12 @@ export function realAddress(seedHex = "ab") {
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
-export async function startWalk({ page, game, name = "", autosign = true, width = 390, height = 844, lang = "en", addrSeed = "ab" }) {
+export async function startWalk({ page, game, name = "", autosign = true, width = 390, height = 844, lang = "en", addrSeed = "ab", also = [] }) {
   const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
   const label = basename(String(name || page)).replace(/^file:.*\//, "");
   if (!BROWSER) { console.log("SKIP  no Chromium (" + label + ")"); return null; }
   const ADDR = realAddress(addrSeed);
-  const node = spawn("python3", [join(ROOT, "tests", "_dapp_node.py"), "--page", page, "--game", game, "--addr", ADDR], { stdio: ["ignore", "pipe", "inherit"] });
+  const node = spawn("python3", [join(ROOT, "tests", "_dapp_node.py"), "--page", page, "--game", game, "--addr", ADDR, ...also.flatMap((x) => ["--also", x])], { stdio: ["ignore", "pipe", "inherit"] });
   const first = await new Promise((res, rej) => {
     const rl = createInterface({ input: node.stdout }); rl.once("line", (l) => res(JSON.parse(l)));
     node.once("exit", (c) => rej(new Error("the dapp node exited " + c)));
@@ -59,7 +59,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
   const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
   let ws, id = 0, sid; const pend = new Map();
-  const w = { ADDR, ORIGIN, CID: first.cid, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null };
+  const w = { ADDR, ORIGIN, CID: first.cid, CIDS: first.cids || {}, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null };
   const send = (m, p, s = sid) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
   const cleanup = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} try { node.kill("SIGKILL"); } catch {} rmSync(PROFILE, { recursive: true, force: true }); };
 
@@ -68,17 +68,22 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.until = async (what, expr, ms = 20000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await w.evl(expr).catch(() => null); if (v) return v; await sleep(200); } throw new Error("timed out: " + what); };
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n) => nodePost("/__advance", { n });
+  w.fund = (who, amount) => nodePost("/__fund", { who, amount: String(amount) });   // a second player's exchange balance
+  w.htlc = (id, htlc) => nodePost("/__htlc", { id, htlc });                     // an L1 HTLC as the counterparty left it
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
-  w.state = async () => (await fetch(ORIGIN + "/__state")).json();
+  w.state = async (cid = "") => (await fetch(ORIGIN + "/__state" + (cid ? "?cid=" + cid : ""))).json();
+  w.realAddress = realAddress;                                                     // a second player's address
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
   w.clearAlert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); if (a) a.remove(); return true; })()`);
+  // a bare id gets "#"; anything that reads as CSS (a space, "[", ".", "#") is used as it is — click and set alike
+  const cssOf = (sel) => sel.startsWith("#") || sel.includes(" ") || sel.includes("[") || sel.startsWith(".") ? sel : "#" + sel;
   w.click = async (sel) => {
-    const q = sel.startsWith("#") || sel.includes(" ") || sel.includes("[") || sel.startsWith(".") ? sel : "#" + sel;
+    const q = cssOf(sel);
     const r = await w.evl(`(() => { const b = document.querySelector(${JSON.stringify(q)}); if (!b) return "missing"; if (b.disabled) return "disabled";
       b.scrollIntoView({ block: "center" }); b.click(); return "ok"; })()`);
     if (r !== "ok") throw new Error(`click ${sel}: ${r}`);
   };
-  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(sel.startsWith("#") ? sel : "#" + sel)}); if (!e) return false;
+  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(cssOf(sel))}); if (!e) return false;
     e.value = ${JSON.stringify(String(value))}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
   // the next wallet request for `method` (waits for it), already applied to the contract
   w.signed = async (method, ms = 25000) => {
@@ -96,7 +101,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   // the wallet: decode the request, apply it (and its follow-up) to the real contract, answer the page
   const execute = async (p) => {
     const blob = p.blob || {};
-    const rec = { method: blob.method, args: blob.args, value: blob.value, label: p.label, raw: p, done: false };
+    const rec = { method: blob.method || blob.op, args: blob.args, value: blob.value, label: p.label, raw: p, done: false };
     w.signs.push(rec);
     if (p.connect || !blob.op) { rec.method = p.connect ? "(connect)" : "(" + Object.keys(p).join(",") + ")"; rec.ok = true; rec.done = true; return { ok: 1 }; }
     const r = await nodePost("/__apply", { who: ADDR, blob });

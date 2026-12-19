@@ -86,7 +86,6 @@ GAPS = {
     "chess": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
     "coinflip": {"cancel", "reclaim", "reveal", "settle"},
     "connect4": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
-    "dex": {"arm", "bind", "boost", "buy", "cancel", "claim", "exit", "expire", "fill", "fill_intra", "fill_part", "fundn", "fundt", "join", "launch", "obuy", "open", "osell", "post", "post_intra", "prelaunch", "refund", "release", "sell", "settle"},
     "dice": {"bet", "close", "fund", "open", "reclaim", "settle"},
     "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
     "hamster": {"anchor", "back", "bclaim", "bet", "book", "bsweep", "claim", "open", "post", "quote", "settle"},
@@ -106,7 +105,7 @@ GAPS = {
     "stormhold": {"abort", "agree", "cancel", "join", "move", "open", "resign", "reveal"},
     "tictactoe": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
 }
-MAX_GAPS = 239
+MAX_GAPS = 214
 
 fails = 0
 
