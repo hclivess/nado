@@ -215,6 +215,8 @@ check("the app keys its offer on the node's own refusal words",
       'const CHIP_BUSY: &str = "this chip already has an enrolment in progress";' in _rs
       and 'const BOND_CLAUSE: &str = "enrolment bond";' in _rs
       and f"enrolment bond" in (T.P_TPM_ENROL_BOND_TEXT + " enrolment bond"))
+check("and its below-gate fallback on the node's own words (BOND_REFUSED)",
+      'const BOND_REFUSED: &str = "carries no amount";' in _rs)
 
 # --- below the gate: exactly the old rule -----------------------------------------------------------------------------
 if G > 1:

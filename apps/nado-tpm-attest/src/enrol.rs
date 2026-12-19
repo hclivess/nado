@@ -69,6 +69,26 @@ const BOND_RECHECK: u32 = 18;
 const CHIP_BUSY: &str = "this chip already has an enrolment in progress";
 const BOND_CLAUSE: &str = "enrolment bond";
 
+/// The node's refusal of ANY amount on a tpm_enrol before TPM_ENROL_BOND_HEIGHT (ops/transaction_ops "fee-exempt and
+/// carries no amount"). INVARIANT: if the node's words change, change these and their test.
+const BOND_REFUSED: &str = "carries no amount";
+
+enum Corroborated { Busy, Accepted, Unconfirmed }
+
+/// Ask up to three relays on hosts other than `relay`'s whether the free enrolment is really refused with the bond
+/// offered: the first that answers decides. A relay can lie about a refusal, never about an acceptance it then has to
+/// land — and an accepted enrolment is awaited on chain like any other (submit_built).
+fn corroborate_busy(relay: &Relay, keys: &tx::Keys, signer: &str, data: &Value) -> Corroborated {
+    for r in seeds().iter().filter_map(|c| Relay::parse(c).ok()).filter(|r| r.host != relay.host).take(3) {
+        match submit_amount(&r, keys, signer, "tpm_enrol", 0, data.clone()) {
+            Ok(()) => return Corroborated::Accepted,
+            Err(e) if bond_offered(&e) => return Corroborated::Busy,
+            Err(_) => continue,
+        }
+    }
+    Corroborated::Unconfirmed
+}
+
 /// Whether a refusal says another enrolment of this chip is open AND that the bond would open this one beside it.
 fn bond_offered(refusal: &str) -> bool {
     refusal.contains(CHIP_BUSY) && refusal.contains(BOND_CLAUSE)
@@ -390,6 +410,8 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     let mut need_bond = false;
     let mut bond_told = false;
     let mut bond_polls: u32 = 0;
+    // set when the chain refused a bonded enrolment as carrying an amount (before TPM_ENROL_BOND_HEIGHT)
+    let mut bond_refused = false;
     // What to say if a copier holds our id and the chain does NOT offer the bond (before TPM_ENROL_BOND_HEIGHT): the old,
     // true answer — when that enrolment ends — rather than the bare refusal of the rotated key.
     let mut foreign: Option<String> = None;
@@ -496,7 +518,13 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
             None => {
                 let mut data = json!({"ek": hexed(&chain), "pub": tx::hex(&aik_pub)});
                 let mut amount = 0u64;
-                if need_bond {
+                // COINS AT THIS IDENTITY ARE ALWAYS SPENT AS THE BOND, which the chain pays back to the owner's wallet: an
+                // owner whose payment arrives after the chip opened free (the BOND_RECHECK retry), or on a later run, would
+                // otherwise leave 10 NADO with an identity they cannot easily reach. A bond is admitted with or without a
+                // live enrolment beside it; only before TPM_ENROL_BOND_HEIGHT is it refused (BOND_REFUSED), and then the
+                // free form is used. INVARIANT: never publish free while this identity holds the bond and the rule is live.
+                let funded = !bond_refused && balance(relay, signer) >= ENROL_BOND;
+                if need_bond && !funded && !bond_refused {
                     // THE OWNER PAYS THE BOND FROM THEIR WALLET, to this run's own identity; nothing here touches their key
                     // (CLAUDE.md rule 8). The tray opens the wallet's #pay link, which only prefills a Send for them to
                     // confirm. The chain pays it back to `refund` — the wallet this run vouches for — when the window ends.
@@ -515,6 +543,8 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                         sleep(POLL);
                         continue;
                     }
+                }
+                if funded {
                     amount = ENROL_BOND;
                     if vouch_for != signer { data["refund"] = json!(vouch_for); }
                     println!("  -> publishing this chip's endorsement chain with the {ENROL_BOND_NADO} NADO bond");
@@ -522,13 +552,26 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                     println!("  -> publishing this chip's endorsement chain");
                 }
                 step(Step::Publishing);
-                match submit_amount(relay, keys, signer, "tpm_enrol", amount, data) {
+                match submit_amount(relay, keys, signer, "tpm_enrol", amount, data.clone()) {
                     Ok(()) => in_flight = Some(("the enrolment", Instant::now())),
+                    Err(e) if amount > 0 && e.contains(BOND_REFUSED) => {
+                        bond_refused = true;
+                        continue;
+                    }
                     // ANOTHER ENROLMENT OF THIS CHIP IS OPEN — a copied certificate can open one. That is not the end of
                     // the run any more: from TPM_ENROL_BOND_HEIGHT the bond opens this one beside it.
-                    Err(e) if !need_bond && bond_offered(&e) => {
-                        need_bond = true;
-                        continue;
+                    //
+                    // ONE RELAY'S REFUSAL NEVER ASKS FOR COINS (app review 2026-12-19). The refusal is a relay's word, and a
+                    // relay that invented it would have the owner send 10 NADO to this identity for nothing. The same free
+                    // enrolment goes to a relay on ANOTHER host: its own refusal with the bond clause corroborates; its
+                    // acceptance means the chip was never busy, and the run goes on free. INVARIANT: Step::Bond is reached
+                    // only after two hosts said so; with no second host answering, the refusal ends the run as before.
+                    Err(e) if amount == 0 && !need_bond && bond_offered(&e) => {
+                        match corroborate_busy(relay, keys, signer, &data) {
+                            Corroborated::Busy => { need_bond = true; continue; }
+                            Corroborated::Accepted => in_flight = Some(("the enrolment", Instant::now())),
+                            Corroborated::Unconfirmed => return Err(foreign.take().unwrap_or(e)),
+                        }
                     }
                     Err(e) if e.contains(CHIP_BUSY) => return Err(foreign.take().unwrap_or(e)),
                     Err(e) => return Err(e),
@@ -1443,6 +1486,9 @@ mod tests {
         assert!(!super::bond_offered("this attestation key already has an enrolment in progress"));
         assert!(!super::bond_offered("this tpm_enrol holds less than the 10 NADO enrolment bond — send it the bond first"));
         assert_eq!(super::ENROL_BOND, 10 * 10u64.pow(10), "protocol.TPM_ENROL_BOND, raw units");
+        // before the gate a bonded enrolment is refused as carrying an amount, and the run falls back to free
+        let pre = "tpm_enrol tx is fee-exempt and carries no amount";
+        assert!(pre.contains(super::BOND_REFUSED) && !super::bond_offered(pre));
     }
 
     #[test]
