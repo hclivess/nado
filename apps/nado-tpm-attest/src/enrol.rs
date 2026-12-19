@@ -824,13 +824,30 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>,
             }
         }
     }
-    if verified.len() > chain.len() {
-        println!("  chip       the relay completed the chain to {} certificate(s)", verified.len());
+    let out = relay_chain_or_own(chain, verified);
+    if out.len() > chain.len() {
+        println!("  chip       the relay completed the chain to {} certificate(s)", out.len());
     }
-    let out = if verified.is_empty() { chain.to_vec() } else { verified };
     // the other form of the id, held to the same shape as `id` (valid_id) or dropped
     let alt = v.get("alt_id").and_then(|x| x.as_str()).filter(|a| valid_id(a) && *a != id).map(String::from);
     Ok((id, alt, out))
+}
+
+/// The chain this run enrols with: the relay's completed path when it LEADS WITH ONE OF THIS CHIP'S OWN certificates, byte
+/// for byte, and the chip's own bag otherwise. The relay may add intermediates (every node re-verifies them to a pinned
+/// root), but the leaf is the chip's identity: a relay that put another chip's certificate first would have this run open
+/// an enrolment its own TPM can never answer, and lock up a bond on it (attestation audit 2026-12-19).
+/// INVARIANT: the relay's chain is used only when its first certificate is in `own`.
+fn relay_chain_or_own(own: &[Vec<u8>], relay: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+    match relay.first() {
+        Some(leaf) if own.iter().any(|c| c == leaf) => relay,
+        Some(_) => {
+            println!("  chip       the relay's completed chain does not start with this chip's certificate; \
+                      enrolling with the chip's own");
+            own.to_vec()
+        }
+        None => own.to_vec(),
+    }
 }
 
 /// What to print while an open record's challengers are not drawn yet, or None once they are (or for a record from a
@@ -1630,6 +1647,21 @@ pub fn run_interactive() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_relays_chain_is_used_only_when_it_leads_with_the_chips_own_certificate() {
+        let (rom, leaf, inter, other) = (vec![1u8], vec![2u8], vec![3u8], vec![4u8]);
+        let own = vec![rom.clone(), leaf.clone()];                     // platform order: ROM first, leaf second
+        // a completed path that leads with the chip's leaf is taken, intermediates and all
+        assert_eq!(relay_chain_or_own(&own, vec![leaf.clone(), inter.clone(), rom.clone()]),
+                   vec![leaf.clone(), inter.clone(), rom.clone()]);
+        // another chip's certificate first: the chip's own bag, never the relay's
+        assert_eq!(relay_chain_or_own(&own, vec![other.clone(), inter.clone()]), own);
+        // the chip's leaf present but not first is still refused
+        assert_eq!(relay_chain_or_own(&own, vec![inter.clone(), leaf.clone()]), own);
+        // no chain from the relay: the chip's own
+        assert_eq!(relay_chain_or_own(&own, vec![]), own);
+    }
+
     #[test]
     fn the_second_relay_that_confirms_a_busy_chip_is_another_machine_never_the_first_under_another_name() {
         use crate::http::Relay;

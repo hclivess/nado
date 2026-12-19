@@ -9,7 +9,9 @@ Pins:
      answers, and never reads past the range (its cargo test, run here);
   2. the relay cuts a verified chain just after the pinned root the kernel reached, so what the client puts on chain
      never carries certificates the walk did not use (consensus caps an ek chain at 8);
-  3. a chain without its root (last link signed by a root) and a verdict naming no root come back unchanged.
+  3. a chain without its root (last link signed by a root) and a verdict naming no root come back unchanged;
+  4. the helper enrols with the relay's chain only when it LEADS with one of the chip's own certificates, byte for byte —
+     a relay cannot have it open an enrolment for another chip's leaf (tray 2.3.34, attestation audit 2026-12-19).
 Run: python3 tests/test_the_helper_reads_the_whole_ek_chain_range_and_the_relay_hands_back_only_the_path.py
 """
 import os, tempfile
@@ -55,6 +57,17 @@ check("...and a verdict naming no root changes nothing", cut([leaf, ca, extra], 
 h = src[src.index("async def tpm_enrol_id(request):"):]
 h = h[:h.index("\nasync def ")]
 check("tpm_enrol_id hands back the cut chain", h.index("_path_to_root(chain, ek.get(\"root_sha256\"))") < h.index('"chain": [bytes(c).hex() for c in chain]'))
+
+# 4. the relay's chain replaces the chip's own only when it leads with the chip's own certificate
+enrol = open(os.path.join(HELPER, "src", "enrol.rs")).read()
+_eid = enrol[enrol.index("fn enrol_id("):enrol.index("fn relay_chain_or_own(")]
+check("enrol_id takes the relay's chain only through relay_chain_or_own",
+      "let out = relay_chain_or_own(chain, verified);" in _eid and "chain.to_vec() } else { verified }" not in _eid)
+r4 = subprocess.run(["cargo", "test", "--release", "--quiet", "the_relays_chain_is_used_only_when_it_leads_with"],
+                    cwd=HELPER, capture_output=True, text=True, env=env)
+check("its cargo test passes (another chip's leaf first, or ours not first, keeps the chip's own bag)",
+      r4.returncode == 0 and any(int(n) >= 1 for n in __import__("re").findall(r"test result: ok\. (\d+) passed", r4.stdout)),
+      (r4.stdout + r4.stderr)[-600:])
 
 print("ALL PASS" if not _report.fails else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)
