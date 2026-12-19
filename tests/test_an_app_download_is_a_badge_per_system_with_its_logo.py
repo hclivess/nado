@@ -52,6 +52,11 @@ check("every badge links its build and copies the address like any app link",
 for k in ("windows", "android", "linux"):
     m = re.search(k + r": '(.*?)',\n", icons[icons.index("const OS_LOGO = {"):], re.S)
     check(f"the {k} logo is drawn in its own colours", m is not None and "#" in m.group(1) and "currentColor" not in m.group(1))
+# 2026-12-19: the Windows badge was blank in settings: its gradient was found by id, the badges are drawn several times
+# on one page, and url(#id) resolved to a copy in a hidden card. A logo must paint with plain fills only.
+_logos = icons[icons.index("const OS_LOGO = {"):icons.index("export function osLogo(")]
+check("no OS logo paints through an id (a repeated badge would resolve it to a hidden copy and draw nothing)",
+      "url(#" not in _logos and " id=" not in _logos and "<defs" not in _logos)
 check("no inline list of download links is left", "appLinks(" not in js)
 
 # 2. the systems that apply

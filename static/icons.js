@@ -92,8 +92,12 @@ export function icon(name, size = 16, cls = "ic") {
 // real icon with the os on it? like every normal software" — "one for each applicable os, shiny badgy app icon"). The
 // drawn monochrome glyphs above stay for inline text; these are the marks a person looks for on a download page.
 const OS_LOGO = {
-  windows: '<defs><linearGradient id="osWinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ccbf4"/><stop offset="1" stop-color="#0a6fd8"/></linearGradient></defs>'
-    + '<g fill="url(#osWinG)"><rect x="2.5" y="2.5" width="9" height="9" rx=".6"/><rect x="12.5" y="2.5" width="9" height="9" rx=".6"/><rect x="2.5" y="12.5" width="9" height="9" rx=".6"/><rect x="12.5" y="12.5" width="9" height="9" rx=".6"/></g>',
+  // INVARIANT (2026-12-19, the Windows badge rendered BLANK in the wallet's settings): a logo is plain fills only: no
+  // gradient defined once and referenced by its id. appBadges is drawn in several places on one page, so an id repeats and the browser resolves
+  // that reference to the FIRST copy, which sat in a hidden card: the gradient painted nothing and the Windows mark vanished
+  // while Linux and Android (solid fills) showed. The four panes keep the gradient's look as four solid shades.
+  windows: '<rect x="2.5" y="2.5" width="9" height="9" rx=".6" fill="#3ccbf4"/><rect x="12.5" y="2.5" width="9" height="9" rx=".6" fill="#239fe8"/>'
+    + '<rect x="2.5" y="12.5" width="9" height="9" rx=".6" fill="#239fe8"/><rect x="12.5" y="12.5" width="9" height="9" rx=".6" fill="#0a6fd8"/>',
   android: '<g stroke="#3ddc84" stroke-width="1.6" stroke-linecap="round"><path d="M7.6 10.2L5.6 6.8M16.4 10.2l2-3.4"/></g>'
     + '<path d="M3.5 18a8.5 8.5 0 0 1 17 0z" fill="#3ddc84"/><circle cx="8.6" cy="14.2" r="1.1" fill="#0b2a18"/><circle cx="15.4" cy="14.2" r="1.1" fill="#0b2a18"/>',
   linux: '<path d="M12 2.4c-2.8 0-4.2 2.3-4.2 5.2 0 1.5-.5 2.6-1.6 4.2C5 13.5 4.5 15.2 4.6 16.9c.1 2 1.8 3.4 3.6 3.5h7.6c1.8-.1 3.5-1.5 3.6-3.5.1-1.7-.4-3.4-1.6-5.1-1.1-1.6-1.6-2.7-1.6-4.2 0-2.9-1.4-5.2-4.2-5.2z" fill="#16181b" stroke="#c9d1da" stroke-width=".6"/>'
