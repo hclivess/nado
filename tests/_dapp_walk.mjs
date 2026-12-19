@@ -43,6 +43,10 @@ export function realAddress(seedHex = "ab") {
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
+// what the node's apply answers for a call the contract REFUSED: "call <cid>.<m> by <addr> -> revert (…)". The verdict
+// sits after the arrow, so a "^revert" test never matched and every revert counted as accepted (walk 2026-12-19: both
+// of the scrapline daily's anchor calls reverted while the walk reported them accepted). Match it anywhere it can sit.
+export const REFUSED = /(^|-> ?)(revert|skip|error)/i;
 export async function startWalk({ page, game, name = "", autosign = true, width = 390, height = 844, lang = "en", addrSeed = "ab" }) {
   const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
   const label = basename(String(name || page)).replace(/^file:.*\//, "");
@@ -69,14 +73,29 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n) => nodePost("/__advance", { n });
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
+  w.fund = (addr, amount) => nodePost("/__fund", { addr, amount: String(amount) }).then((r) => r.balance);
   w.state = async () => (await fetch(ORIGIN + "/__state")).json();
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
   w.clearAlert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); if (a) a.remove(); return true; })()`);
   w.click = async (sel) => {
     const q = sel.startsWith("#") || sel.includes(" ") || sel.includes("[") || sel.startsWith(".") ? sel : "#" + sel;
     const r = await w.evl(`(() => { const b = document.querySelector(${JSON.stringify(q)}); if (!b) return "missing"; if (b.disabled) return "disabled";
-      b.scrollIntoView({ block: "center" }); b.click(); return "ok"; })()`);
+      b.scrollIntoView({ block: "center" });
+      // an SVG target (a board's vertex/edge) has no .click(): send the same click event a tap does
+      if (typeof b.click === "function") b.click(); else b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+      return "ok"; })()`);
     if (r !== "ok") throw new Error(`click ${sel}: ${r}`);
+  };
+  // click the button (or any element matching `tag`) whose text matches `re`, inside `within` (a selector, default the
+  // whole page): action buttons a page builds without ids ("Resign", "Cancel", "Join") are found the way a player finds them
+  w.clickText = async (re, within = "body", tag = "button") => {
+    const r = await w.evl(`(() => { const rx = new RegExp(${JSON.stringify(re.source || String(re))}, ${JSON.stringify(re.flags || "i")});
+      const root = document.querySelector(${JSON.stringify(within)}); if (!root) return "no " + ${JSON.stringify(within)};
+      const b = [...root.querySelectorAll(${JSON.stringify(tag)})].find((x) => rx.test(x.textContent) && x.offsetParent !== null);
+      if (!b) return "missing: " + [...root.querySelectorAll(${JSON.stringify(tag)})].map((x) => x.textContent.trim().slice(0, 40)).join(" | ");
+      if (b.disabled) return "disabled: " + b.textContent.trim();
+      b.scrollIntoView({ block: "center" }); b.click(); return "ok"; })()`);
+    if (r !== "ok") throw new Error(`click text ${re}: ${r}`);
   };
   w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(sel.startsWith("#") ? sel : "#" + sel)}); if (!e) return false;
     e.value = ${JSON.stringify(String(value))}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
@@ -86,8 +105,9 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     while (Date.now() - t0 < ms) { const s = w.signs.find((x) => !x.taken && (!method || x.method === method)); if (s && s.done) { s.taken = true; return s; } await sleep(150); }
     throw new Error("no wallet request for " + (method || "anything") + " (sent: " + w.signs.map((s) => s.method).join(",") + ")");
   };
-  w.load = async (readyExpr, ms = 30000) => {
-    await send("Page.navigate", { url: ORIGIN + "/" });
+  // path: "/?game=7&mode=daily" opens the page as a shared link would (default "/")
+  w.load = async (readyExpr, ms = 30000, path = "/") => {
+    await send("Page.navigate", { url: ORIGIN + path });
     // the page has read its contract at least once (init done, handlers bound), then the asked-for condition
     await w.until("the page's first contract read", `performance.getEntriesByType("resource").some((r) => /\\/exec\\/contract\\?/.test(r.name))`, ms);
     if (readyExpr) await w.until("the page", readyExpr, ms);
@@ -100,11 +120,11 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     w.signs.push(rec);
     if (p.connect || !blob.op) { rec.method = p.connect ? "(connect)" : "(" + Object.keys(p).join(",") + ")"; rec.ok = true; rec.done = true; return { ok: 1 }; }
     const r = await nodePost("/__apply", { who: ADDR, blob });
-    rec.result = r.result; rec.ok = !/^(revert|skip|error)/i.test(r.result || "");
+    rec.result = r.result; rec.ok = !REFUSED.test(r.result || "");
     if (p.then) {
       if (p.then_after) await w.advance(p.then_after);
       const r2 = await nodePost("/__apply", { who: ADDR, blob: { contract: blob.contract, ...p.then } });
-      w.signs.push({ method: p.then.method, args: p.then.args, result: r2.result, ok: !/^(revert|skip|error)/i.test(r2.result || ""), followUp: true, done: true });
+      w.signs.push({ method: p.then.method, args: p.then.args, result: r2.result, ok: !REFUSED.test(r2.result || ""), followUp: true, done: true });
     }
     rec.done = true;
     return w.walletAnswer || (rec.ok ? { ok: 1 } : { ok: 0, err: r.result });
