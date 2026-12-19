@@ -202,8 +202,12 @@ export function createDaily(o) {
   function post() {
     if (!over()) return;
     if (!guardedAction(dapp, "post", t("whatPost", "Posting your Gauntlet score"), () => {
+      // PADDED TO D.WORDS: the contract's post reads all eight claim words (arg 3..10), and packClaim returns only
+      // the words a run fills — a Gauntlet stopped or lost before the full road packed into fewer, and the call
+      // reverted on chain (walk 2026-12-19: a 20-symbol run sent 2 words). Board and battleship pad the same way.
       const words = D.packClaim(st.tiers, st.actions);
-      dapp.call("post", [st.day, st.score, D.HEAD + st.actions.length, ...words], 0n,
+      while (words.length < D.WORDS) words.push(0);
+      dapp.call("post", [st.day, st.score, D.HEAD + st.actions.length, ...words.slice(0, D.WORDS)], 0n,
         t("labelPost", "post my Daily Gauntlet score ({s})", { s: st.score }), { phase: "post" });
     })) return;
     notify(confirmingLabel());

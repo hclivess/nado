@@ -40,6 +40,10 @@ const WALLET_HOST = "get.nadochain.com";
 // ("call <cid>.<m> by <who>… -> ok"); "-> revert (...)" and "skip: ..." are refusals. INVARIANT: never judge by a leading
 // "revert" alone — the call line STARTS with "call", so that test passed every revert as success (2026-12-19, caught when
 // a roulette bet "seated" while the table showed no seat).
+// a wallet record carries args/value as the chain reads them (BigInt, see execute), and walks print records with
+// JSON.stringify in their check details: without this every such print threw "Do not know how to serialize a BigInt" and
+// the walk died as a harness failure (2026-12-19 merge). Test processes only; a page never loads this module.
+BigInt.prototype.toJSON = function () { return this.toString(); };
 export const refusedNot = (r) => { r = String(r || ""); return /^call /.test(r) ? /-> ok$/.test(r) : !/^(skip|revert|error)|-> revert/i.test(r); };
 
 // a real address of this tree's format, checksum and all, in a throwaway HOME (CLAUDE.md rule 4)
@@ -66,9 +70,10 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     node.once("exit", (c) => rej(new Error("the dapp node exited " + c)));
   });
   const ORIGIN = `http://127.0.0.1:${first.port}`;
-  // a BigInt (a 256-bit commitment an opponent sends) goes out as a bare JSON integer — Python's json reads it exactly
+  // a BigInt (a 256-bit commitment an opponent sends) goes out as a bare JSON integer — Python's json reads it exactly.
+  // The replacer reads `this[k]`, the ORIGINAL value: BigInt.prototype.toJSON (below) has already made `v` a string.
   const nodePost = async (path, body) => (await fetch(ORIGIN + path, { method: "POST",
-    body: JSON.stringify(body, (k, v) => typeof v === "bigint" ? `__big${v}__` : v).replace(/"__big(\d+)__"/g, "$1") })).json();
+    body: JSON.stringify(body, function (k, v) { const o = this[k]; return typeof o === "bigint" ? `__big${o}__` : v; }).replace(/"__big(\d+)__"/g, "$1") })).json();
 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
   const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", ...flags, "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
@@ -163,8 +168,12 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   const execute = async (p) => {
     const blob = p.blob || {};
     // args and value as the chain reads them: the SDK sends a BigInt as {$big: "…"}
+    // the call's value as the chain reads it: {$big} and a plain decimal string both become the integer, so a
+    // record replayed through w.apply (a second player matching a stake) sends an int — a string value is
+    // refused by the node ("bad call value") and every two-player walk's setup failed on it (2026-12-19 merge)
     const big = (v) => (v && typeof v === "object" && !Array.isArray(v) && "$big" in v) ? BigInt(v.$big) : Array.isArray(v) ? v.map(big) : v;
-    const rec = { method: blob.method || blob.op, args: big(blob.args), value: big(blob.value), label: p.label, raw: p, done: false };
+    const amt = (v) => (typeof v === "string" && /^\d+$/.test(v)) ? BigInt(v) : big(v);
+    const rec = { method: blob.method || blob.op, args: big(blob.args), value: amt(blob.value), label: p.label, raw: p, done: false };
     w.signs.push(rec);
     // w.decline = true: the player says no in the wallet — nothing reaches the contract, the page gets the refusal
     // w.hold = true: the wallet signs and the page hears ok, but no block carries it yet — the "on its way" window
