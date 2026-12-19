@@ -60,7 +60,11 @@ async function fetchTable(t) { const sto = await dapp.storage({ append: ["gg", "
 // ---- bet maths -----------------------------------------------------------------------------------
 const betCount = () => selected.size;
 const betMult = () => { const c = betCount(); return c >= 1 && c <= MAXSLOTS ? Math.floor(36 / c) : 0; };
-const betMask = () => { let m = 0n; for (const n of selected) m |= (1n << BigInt(n)); return m.toString(); };   // 37-bit coverage mask (arg-packed)
+// 37-bit coverage mask (arg-packed), as a BigInt. INVARIANT: never a string — a string call arg is an ADDRESS to the zkVM
+// (runtimes.zkvm_statement digests it to 256 bits), so a decimal-string mask popcounts to ~128 numbers and bet reverts.
+// It shipped as m.toString() and every bet from this page reverted; tests/test_roulette_walk_bank_bet_collect_and_close.mjs
+// places one against the real contract. A BigInt travels as {$big} and the wallet hands the contract an int.
+const betMask = () => { let m = 0n; for (const n of selected) m |= (1n << BigInt(n)); return m; };
 
 // ---- actions -------------------------------------------------------------------------------------
 function openTable(t, bankrollRaw) {   // bg.reopen = SDK open with an EXPLICIT id (newTable passes a fresh randId; Reopen retries the stuck one) — the label needs t up front

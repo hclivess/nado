@@ -11,10 +11,10 @@ const CID = "92d2e33c094528aa4cf13fd531e1bba8";
 const GICON = '<svg style="vertical-align:-3px" viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">     <rect x="5" y="21" width="16" height="16" rx="4" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/>     <circle cx="9.5" cy="25.5" r="1.6" fill="#20272f"/><circle cx="16.5" cy="32.5" r="1.6" fill="#20272f"/><circle cx="13" cy="29" r="1.6" fill="#00ad93"/>     <rect x="27" y="21" width="16" height="16" rx="4" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/>     <circle cx="31.5" cy="25.5" r="1.6" fill="#3a2a05"/><circle cx="38.5" cy="25.5" r="1.6" fill="#3a2a05"/><circle cx="31.5" cy="32.5" r="1.6" fill="#3a2a05"/><circle cx="38.5" cy="32.5" r="1.6" fill="#3a2a05"/>     <rect x="16" y="6" width="16" height="16" rx="4" fill="#d0362b" stroke="#8a1a12" stroke-width="1.6"/>     <circle cx="24" cy="14" r="1.9" fill="#fff"/></svg>';
 const dapp = new NadoDapp({ cid: CID, app: "Farkle" });
 const bg = new BankedGame(dapp, { icon: GICON, bankIcon: GICON });   // shared reader for existence + ta/tp/tn/tz; phases overlaid below (both recent-chip roles use the dice mark)
-const JOIN = 20, PLAY = 600, GAP = 2, MAXP = 8, TARGET = 4000;   // MUST match the contract
+const TARGET = 4000;   // MUST match the contract (WIN in execnode/games/farkle.py)
 const BASE = { 1: 1000, 2: 200, 3: 300, 4: 400, 5: 500, 6: 600 };
 
-let activeTable = null, lastTable = null, lastSeats = [], lastSto = null;
+let activeTable = null, lastTable = null, lastSeats = [], lastSeatsOf = null, lastSto = null;
 let keep = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };        // client-side "dice set aside this roll"
 
 // ---- dice + scoring (mirror of execnode/games/farkle.py) -----------------------------------------
@@ -66,28 +66,30 @@ function keepScoreValid(keepC, rolled, diceLeft) {
 function tableFrom(sto, t) {
   const base = bg.read(sto, t);                    // ONE reader: existence (ta), pot (tp), seatCount (tn), closed (tz)
   if (!base.exists) return { exists: false };
-  t = String(t); const t0 = _m(sto, "t0")[t];
-  const tb = { exists: true, id: base.id, host: base.bank, t0, ante: _m(sto, "ts")[t] || 0, pot: base.pool,
+  t = String(t);
+  const tb = { exists: true, id: base.id, host: base.bank, ante: _m(sto, "ts")[t] || 0, pot: base.pool,
     seatCount: base.seatCount, finishedCount: base.settledCount,
     best: _m(sto, "tw")[t] || 0, leader: _m(sto, "tb")[t] || 0, closed: base.closed,
     finalRound: !!_m(sto, "tfr")[t] };
-  const cur = dapp.cursor;
-  if (cur != null) {
-    if (cur < t0 + JOIN) { tb.phase = "join"; tb.left = t0 + JOIN - cur; }
-    else if (cur < t0 + JOIN + PLAY) { tb.phase = "play"; tb.left = t0 + JOIN + PLAY - cur; }
-    else tb.phase = "over";
-    if (tb.closed) tb.phase = "done";
-  }
+  // THE PHASE IS THE CONTRACT'S, NOT A CLOCK. The contract has no join or play window: join takes a seat while the
+  // table is open with no leader (tb==0), roll/hold act on the seat's own state, and settle pays as soon as a seat
+  // has banked to 4000 (tb!=0). This used to time join/play/over off a "t0" map that no _view has ever exposed, so
+  // t0 was undefined, every comparison was false, and EVERY table read "over" — no Roll, no Sit down, unplayable
+  // from the page. tests/test_farkle_walk_open_cancel_roll_sit_down_and_reclaim.mjs plays a table through.
+  tb.phase = tb.closed ? "done" : tb.leader ? "over" : "play";
   return tb;
 }
 // NOT bg.seats: farkle seats live in the ti[t*16+i] turn-order index (not a gg walk), carry per-ROLL state
 // (gts/ggs/gdl/grh/grn — gh rebinds every roll) with gfin/gsc instead of gd, and sort by seat idx ASC.
+// SEATS ARE THE ONES WHOSE gg NAMES THIS TABLE — the contract links a seat to its table by gg[seat] = table (open and
+// join write it; the "seats" index lists every seat id). This read a "ti" map (table*16 + i) that no _view has ever
+// exposed, so every table showed no players and your own seat was never found: no Roll, and Sit down offered to
+// people already seated. tests/test_farkle_walk_open_cancel_roll_sit_down_and_reclaim.mjs plays a seat.
 function seatsOfTable(sto, t) {
-  t = String(t); const tn = _m(sto, "tn")[t] || 0, out = [];
-  for (let i = 0; i < tn; i++) {
-    const g = _m(sto, "ti")[String(Number(t) * 16 + i)];
-    if (!g) continue;
-    const s = { g: Number(g), idx: i, addr: _m(sto, "ga")[g], turnScore: _m(sto, "gts")[g] || 0,
+  t = String(t); const gg = _m(sto, "gg"), out = [];
+  for (const g of Object.keys(gg)) {
+    if (String(gg[g]) !== t) continue;
+    const s = { g: Number(g), idx: Number(g), addr: _m(sto, "ga")[g], turnScore: _m(sto, "gts")[g] || 0,
       grand: _m(sto, "ggs")[g] || 0,
       diceLeft: _m(sto, "gdl")[g] || 0, rollHeight: _m(sto, "grh")[g] || 0, rollNonce: _m(sto, "grn")[g] || 0,
       finished: !!_m(sto, "gfin")[g], final: _m(sto, "gsc")[g] || 0, lastAct: _m(sto, "gla")[g] || 0 };
@@ -96,7 +98,11 @@ function seatsOfTable(sto, t) {
   return out.sort((a, b) => a.idx - b.idx);
 }
 async function fetchTable(t) { const sto = await dapp.storage(); return sto ? tableFrom(sto, t) : null; }
-const mySeat = () => lastSeats.find((s) => s.addr === dapp.me);
+// ONLY the active table's seats. Opening or picking a table switches activeTable at once, but lastSeats is the
+// PREVIOUS table's until the next poll — a Roll tapped in that window rolled your seat at the old (even cancelled)
+// table. tests/test_farkle_walk_open_cancel_roll_sit_down_and_reclaim.mjs rolls right after opening a second table.
+const seatsNow = () => (lastSeatsOf != null && String(lastSeatsOf) === String(activeTable) ? lastSeats : []);
+const mySeat = () => seatsNow().find((s) => s.addr === dapp.me);
 
 // ---- actions -------------------------------------------------------------------------------------
 // NOT bg.open: farkle's open signs open(t, g) — the host ALSO takes a seat and antes — and the table record
@@ -121,8 +127,8 @@ async function joinTable() {
   if (!t) return alertBar(window.t("farkle.pickFirst", "Pick a table first."));
   const tb = await fetchTable(t);
   if (!tb || !tb.exists) return alertBar(dapp.whereIs("table", t));
-  if (tb.phase !== "join") return alertBar(window.t("farkle.joinClosed", "The join window for that table has closed."));
-  if (lastSeats.some((s) => s.addr === dapp.me)) return alertBar(window.t("farkle.alreadySeated", "You're already seated at this table."));
+  if (tb.phase !== "play") return alertBar(window.t("farkle.joinClosed", "The join window for that table has closed."));
+  if (seatsNow().some((s) => s.addr === dapp.me)) return alertBar(window.t("farkle.alreadySeated", "You're already seated at this table."));
   if (dapp.busy("join", "table", t)) return notify(confirmingLabel());
   await dapp.refresh();
   const ante = BigInt(tb.ante);
@@ -146,7 +152,7 @@ async function rematch() {
   await dapp.refresh();
   if (!canPay(dapp, ante, "The rematch")) return;
   const rtid = rematchId(activeTable), rt = await fetchTable(rtid);
-  if (rt && rt.exists && rt.phase === "join") {   // someone already opened the rematch -> take a seat instead of colliding
+  if (rt && rt.exists && rt.phase === "play") {   // someone already opened the rematch -> take a seat instead of colliding
     activeTable = rtid; $("joinId").value = String(rtid); render();
     const g = randId(); bg.rememberSeat(g, { table: rtid });
     dapp.call("join", [rtid, g], ante, window.t("farkle.callJoin", "join Farkle table #{t} · ante {a} NADO", { t: rtid, a: rawToNado(ante) }), { table: rtid, seat: g, phase: "join" });
@@ -190,7 +196,7 @@ async function refreshActive() {
     });
     if (activeTable != null) {
       lastTable = tableFrom(sto, activeTable);
-      lastSeats = seatsOfTable(sto, activeTable);
+      lastSeats = seatsOfTable(sto, activeTable); lastSeatsOf = activeTable;
       const cur = dapp.cursor, need = [];
       for (const s of lastSeats) if (s.rollHeight && cur != null && cur >= s.rollHeight + 1) need.push(s.rollHeight, s.rollHeight + 1);
       if (need.length) await dapp.blockHashes(need, { fast: true });   // Farkle dice: PUBLIC + on-chain-validated -> provisional (fast) is safe (a reorg just reverts a hold)
@@ -216,16 +222,16 @@ function boardFrom(sto) {
   return scoreSort(stats);
 }
 const renderScoreboard = (board) => renderScore($("scoreList"), board, dapp.me, window.t("farkle.noTablesBoard", "No finished tables yet — be the first on the board."), true);
-// NOT bg.lobby: farkle chips need the t0 phase windows (join/play/over via tableFrom, which bg.read lacks),
-// sort join-phase tables first, and only join-phase chips get the "betting" class (bg.lobby styles them all).
+// NOT bg.lobby: farkle chips need the contract phase (play/over via tableFrom, which bg.read lacks), sort the
+// tables you can still sit at first, and only those chips get the "betting" class (bg.lobby styles them all).
 function renderLobby(sto) {
   const el = $("lobbyList"); if (!el) return;
   const tables = Object.keys(_m(sto, "ta")).map((t) => tableFrom(sto, t)).filter((t) => t.exists && !t.closed);
-  tables.sort((a, b) => (b.phase === "join") - (a.phase === "join") || b.id - a.id);
+  tables.sort((a, b) => (b.phase === "play") - (a.phase === "play") || b.id - a.id);
   el.innerHTML = tables.length ? tables.slice(0, 24).map((t) => {
-    const tag = t.phase === "join" ? "🟢" : t.phase === "play" ? "🎲" : "🏁";
-    const info = t.phase === "join" ? window.t("farkle.joinsClose", " · joins close {time}", { time: blocksToTime(t.left) }) : t.phase === "play" ? window.t("farkle.inPlay", " · in play") : "";
-    return '<button class="chip ' + (t.phase === "join" ? "betting" : "") + '" data-t="' + t.id + '">' + tag + " #" + t.id
+    const tag = t.phase === "play" ? "🟢" : "🏁";
+    const info = t.phase === "play" ? window.t("farkle.inPlay", " · in play") : "";
+    return '<button class="chip ' + (t.phase === "play" ? "betting" : "") + '" data-t="' + t.id + '">' + tag + " #" + t.id
       + " · " + window.t("farkle.potLabel", "pot {p}", { p: rawToNado(t.pot) }) + " · "
       + window.t(t.seatCount === 1 ? "farkle.player1" : "farkle.playerN", t.seatCount === 1 ? "{n} player" : "{n} players", { n: t.seatCount }) + info + "</button>";
   }).join(" ") : '<span class="dim">' + window.t("farkle.noTablesLobby", "No tables yet — open one below.") + '</span>';
@@ -283,13 +289,14 @@ var render = function render() {
   bg.recent($("recent"), selectTable, (x) => {
     if (!lastSto) return;
     const tb = tableFrom(lastSto, x.id);
-    if (tb.exists) return tb.closed ? "finished ✓" : tb.phase === "join" ? "joining" : tb.phase === "play" ? "in play" : "settle!";
+    if (tb.exists) return tb.closed ? "finished ✓" : tb.phase === "play" ? "in play" : "settle!";
   });
   renderActive();
 }
 function renderActive() {
   if (activeTable == null) return;
-  const tb = lastTable || {}, T = bg.tableRec(activeTable) || {}, me = mySeat(), iAmHost = tb.host === dapp.me;
+  // the same rule for the table record: another table's data never drives this felt (see seatsNow)
+  const tb = (lastTable && String(lastTable.id) === String(activeTable) ? lastTable : null) || {}, T = bg.tableRec(activeTable) || {}, me = mySeat(), iAmHost = tb.host === dapp.me;
   $("gameId").textContent = "#" + activeTable;
   shareInvite("table", activeTable, window.t("farkle.shareMsg", "Join my Farkle table #{t} on NADO:", { t: activeTable }), 180);
   $("gPot").textContent = tb.exists ? rawToNado(tb.pot) + " NADO" : "—";
@@ -298,8 +305,6 @@ function renderActive() {
   let phaseTxt = dapp.whereIs("table", activeTable, T.ts);
   if (tb.exists) {
     if (tb.closed) phaseTxt = window.t("farkle.tableSettled", "table settled ✓");
-    else if (tb.phase === "join") phaseTxt = window.t(tb.seatCount === 1 ? "farkle.joiningOpen1" : "farkle.joiningOpenN",
-      tb.seatCount === 1 ? "🟢 joining open — closes in {time} · {n} player" : "🟢 joining open — closes in {time} · {n} players", { time: blocksToTime(tb.left), n: tb.seatCount });
     else if (tb.phase === "play") phaseTxt = (tb.finalRound ? window.t("farkle.finalRoundPre", "🏁 FINAL ROUND — last turns! ") : window.t("farkle.inPlayPre", "🎲 in play — "))
       + window.t("farkle.raceTo", "race to {target}", { target: TARGET })
       + (tb.best ? window.t("farkle.leaderPart", " · leader {best}", { best: tb.best }) : "")
@@ -307,8 +312,8 @@ function renderActive() {
     else phaseTxt = window.t("farkle.windowClosed", "🏁 play window closed — settle below");
   }
   $("gStatus").textContent = phaseTxt;
-  // the ONE join affordance: only shown when you can actually take a seat (open window, not already in)
-  const joinable = tb.exists && tb.phase === "join" && dapp.me && !me;
+  // the ONE join affordance: only shown when the contract would take the seat (open, no leader yet, not already in)
+  const joinable = tb.exists && tb.phase === "play" && dapp.me && !me;
   if ($("btnJoin")) { $("btnJoin").classList.toggle("hidden", !joinable); $("btnJoin").textContent = window.t("farkle.sitDown", "🪑 Sit down — ante {a} NADO", { a: tb.exists ? rawToNado(tb.ante) : "?" }); }
   // reopen: your open/join didn't confirm within ~2 min
   const stalled = !tb.exists && T.ts && Date.now() - T.ts > 120000;
@@ -356,9 +361,7 @@ function renderActive() {
         }
       }
     }
-  } else if (me && tb.phase === "join") {
-    feat.innerHTML = '<div class="turnhdr dim">' + window.t("farkle.seatedWait", "You're seated — the table starts when joining closes.") + '</div>';
-  } else if (tb.phase === "join") {
+  } else if (tb.phase === "play") {
     feat.innerHTML = '<div class="turnhdr dim">' + window.t("farkle.anteToSeat", "Ante to take a seat, then it's roll / bank / bust — real Farkle.") + '</div>';
   } else {
     feat.innerHTML = "";
@@ -366,7 +369,7 @@ function renderActive() {
   // the green felt is only shown when it actually holds content (no empty bar before/after play)
   if ($("felt")) $("felt").classList.toggle("hidden", !feat.innerHTML.trim());
 
-  $("seats").innerHTML = lastSeats.length ? lastSeats.map((s) => {
+  $("seats").innerHTML = seatsNow().length ? seatsNow().map((s) => {
     const you = s.addr === dapp.me ? '<b style="color:var(--accent2)">' + window.t("farkle.you", "you") + '</b> ' : "";
     const lead = tb.leader === s.g;
     let tag;
@@ -376,12 +379,14 @@ function renderActive() {
     return '<div class="seat">' + you + disp(s.addr) + " " + tag + "</div>";
   }).join("") : '<span class="dim">' + window.t("farkle.noPlayers", "No players yet.") + '</span>';
 
-  const allDone = tb.exists && tb.seatCount > 0 && tb.finishedCount >= tb.seatCount && !tb.closed;
   // an abandoned seat (idle past the horizon, no winner) can have its ante pulled back — by anyone, but the
   // refund always goes to the seat's own owner, so offer it for MY seat first and otherwise for any stranded one.
-  const stuck = (me && seatReclaimable(me, tb)) ? me : lastSeats.find((s) => seatReclaimable(s, tb));
+  const stuck = (me && seatReclaimable(me, tb)) ? me : seatsNow().find((s) => seatReclaimable(s, tb));
   if (stuck) btn(window.t("farkle.reclaimSeat", "↩ Reclaim seat #{g}'s ante", { g: stuck.g }), () => reclaimSeat(stuck.g), false);
-  $("btnSettle").classList.toggle("hidden", !(allDone && tb.leader));
+  // settle as soon as a seat has banked to 4000: that is the contract's whole condition (tb!=0, table open). Waiting
+  // for allDone as well stranded the pot whenever another seat stopped short of 4000 — no Pay button, and reclaim
+  // refuses once a leader exists — so the leader could never collect from the page.
+  $("btnSettle").classList.toggle("hidden", !(tb.exists && !tb.closed && tb.leader));
   $("btnSettle").textContent = window.t("farkle.paySettleBtn", "🏆 Pay the winner — pot {pot}", { pot: rawToNado(tb.pot || 0) });
   $("btnReclaim").classList.toggle("hidden", !(stuck && iAmHost));
   if (stuck) $("btnReclaim").onclick = () => reclaimSeat(stuck.g);

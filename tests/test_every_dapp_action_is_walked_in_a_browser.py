@@ -97,21 +97,16 @@ def walked_actions():
 
 # page -> actions no walk clicks yet. ONLY SHRINKS (see the docstring).
 GAPS = {
-    "blackjack": {"close", "deal", "fund", "hit", "open", "reap", "stand"},
-    "coinflip": {"cancel", "reclaim", "reveal", "settle"},
-    "dice": {"bet", "close", "fund", "open", "reclaim", "settle"},
-    "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
+    "coinflip": {"reclaim"},
+    "farkle": {"close", "fund", "hold", "settle"},
     "hexholm": {"agree", "reveal"},
     "land": {"allow", "anchor", "list", "reprice", "unlist"},
     "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
-    "mines": {"bet", "cashout", "close", "fund", "open", "pick", "reap", "resolve"},
     "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
-    "poker": {"bet", "cancel", "close", "close_street", "fund", "leave", "open", "reclaim", "reveal", "settle", "start"},
-    "roulette": {"bet", "close", "fund", "open", "reclaim", "settle"},
-    "slots": {"claim", "close", "fund", "open", "settle", "spin"},
+    "poker": {"close", "fund"},
     "stormhold": {"reveal"},
 }
-MAX_GAPS = 82
+MAX_GAPS = 32
 
 fails = 0
 
