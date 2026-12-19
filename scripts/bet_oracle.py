@@ -32,7 +32,7 @@ import argparse, calendar, json, os, sys, time, urllib.request, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops.transaction_ops import construct_blob_tx
 from ops.key_ops import load_keys
-from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY
+from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY, CHAIN_CLOCK_CADENCE_DS
 
 # The live contract id is DISCOVERED, never pasted here. It used to be a constant, and when the contract was
 # redeployed the constant kept pointing at a dead cid: every fill/resolve 404'd against a contract that no
@@ -157,7 +157,7 @@ def parse_markets(sto, chain_now):
             "id": mid, "nout": nout, "title": lines[0] if lines else f"Match #{mid}",
             "labels": labels, "lock": lock, "deadline": deadline,
             "resolved": bool(g("dn")), "void": bool(g("vd")),
-            "source": str(g("so") or ""), "ev": str(g("ev") or ""),
+            "source": str(g("so") or ""), "ev": str(g("ev") or ""), "creator": str(g("mcr") or ""),
             "locked": chain_now is not None and chain_now >= lock,
             # wiggle room: only treat a market as past-deadline once we're VOID_GRACE_SEC beyond it, so the
             # chain clock's tens-of-seconds imprecision can never trigger an auto-void right on the boundary.
@@ -224,12 +224,72 @@ def chain_time(l1):
         return int(time.time())
 
 
+# THE CONTRACT'S CLOCK IS NOT THE WALL CLOCK (2026-12-19). TIME is protocol.chain_clock(h) = GENESIS + h * cadence, a
+# pure function of height, and it runs as fast as blocks do: 6.16 s blocks against the 6.5 s cadence put it ~73 h AHEAD
+# of real time 53 days after the reroll. Writing a real kickoff into lk therefore made every fixture look already
+# started (lead < 30 min) and the board stayed empty. A real instant is mapped into TIME from the clock's MEASURED rate,
+# and shortened by CLOCK_MARGIN so betting closes a little BEFORE kickoff — closing late lets someone bet on a match
+# whose first minutes they have seen. If blocks slow after a market is listed, TIME can still reach lk after kickoff;
+# the resolve run's backstop (kicked_off_while_open) voids such a market, which refunds every stake.
+# INVARIANT: never write a feed timestamp into lk/dl directly; every one goes through to_chain_time().
+CLOCK_MARGIN = 0.98
+CLOCK_RATE_SPAN = 1000      # blocks (~1.7 h) to measure the TIME rate over
+
+
+def _team_words(*names):
+    """Lower-case name words of 4+ letters (drops "FC", "AS", "SC", "CF"...), for matching one fixture across feeds."""
+    return {w for n in names for w in "".join(ch if ch.isalnum() else " " for ch in n.lower()).split() if len(w) >= 4}
+
+
+def chain_clock_rate(l1, span=CLOCK_RATE_SPAN):
+    """TIME seconds per real second over the last `span` blocks, from the blocks' own (per-node, uncommitted, but
+    real) timestamps. None when it cannot be measured — the caller then lists nothing rather than guess."""
+    try:
+        tip = _get(f"{l1}/get_latest_block")
+        h, t1 = int(tip["block_number"]), int(tip["block_timestamp"])
+        if h <= span:
+            return None
+        t0 = int(_get(f"{l1}/get_block?number={h - span}")["block_timestamp"])
+    except Exception:
+        return None
+    if t1 - t0 <= 0:
+        return None
+    return (span * CHAIN_CLOCK_CADENCE_DS / 10) / (t1 - t0)
+
+
+def to_chain_time(real_t, wall_now, chain_now, rate):
+    """The TIME value the contract will read at real instant real_t (closing CLOCK_MARGIN early)."""
+    return chain_now + int((real_t - wall_now) * rate * CLOCK_MARGIN)
+
+
+def source_kickoff(source, ev, sportsdb_key):
+    """The event's REAL kickoff (epoch seconds) from its own source, or None."""
+    try:
+        if source == "espn":
+            d = _get(ESPN_API + "/all/summary?event=" + urllib.parse.quote(str(ev)))
+            c = (((d or {}).get("header") or {}).get("competitions") or [None])[0] or {}
+            return _iso_epoch(c.get("date"))
+        if source == "thesportsdb":
+            d = _get(f"https://www.thesportsdb.com/api/v1/json/{sportsdb_key}/lookupevent.php?id={urllib.parse.quote(str(ev))}")
+            evs = (d or {}).get("events") or []
+            return kickoff_epoch(evs[0]) if evs else None
+    except Exception:
+        return None
+    return None
+
+
+def kicked_off_while_open(m, me, wall_now, kickoff):
+    """A market this oracle listed that still takes bets (TIME < lk) although its match has started in real time."""
+    return (m["creator"] == me and not m["locked"] and not m["resolved"] and not m["void"]
+            and kickoff is not None and wall_now >= kickoff)
+
+
 def espn_result(ev):
     """ESPN's public summary for one event -> (status, home_score, away_score). Free, keyless and
     CORS-open, which is why the website can browse the same feed the resolver reads: a market listed from
     the fixture picker can be checked by the bettor against the exact source that will settle it."""
     try:
-        d = _get("https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event="
+        d = _get(ESPN_API + "/all/summary?event="
                  + urllib.parse.quote(str(ev)))
         c = ((d or {}).get("header") or {}).get("competitions") or []
         if not c:
@@ -307,25 +367,43 @@ def kickoff_epoch(e):
 ESPN_LEAGUES = ["fifa.world", "uefa.champions", "uefa.europa", "eng.1", "esp.1", "ita.1", "ger.1",
                 "fra.1", "ned.1", "por.1", "usa.1", "bra.1", "arg.1", "mex.1"]
 ESPN_WINDOW_DAYS = 45
+# FEED HOST (2026-12-19): site.api.espn.com answers 403 to this host (Akamai, any User-Agent) and to every node host
+# we measured, and a DATE RANGE (dates=A-B) on site.web.api.espn.com returns zero events. The board sat empty for
+# weeks on those two facts alone: every fetch fell into `except: return []`. site.web.api.espn.com with a MONTH
+# (dates=YYYYMM) returns the whole month, CORS-open, so the page (static/bet.js) and this bot read one host and one
+# query shape. INVARIANT: keep the oracle and the page on the same host; tests/test_the_bet_board_lists_*.py pins it.
+ESPN_API = "https://site.web.api.espn.com/apis/site/v2/sports/soccer"
+
+
+def _espn_months(now, days):
+    """The YYYYMM months covering [now, now + days] — ESPN's scoreboard takes a month, not a range."""
+    out, t = [], now
+    while t <= now + days * 86400:
+        m = time.strftime("%Y%m", time.gmtime(t))
+        if m not in out:
+            out.append(m)
+        t += 86400
+    return out
 
 
 def espn_next(league):
     """Upcoming fixtures for an ESPN soccer league slug, normalized."""
-    try:
-        now = int(time.time())
-        dd = lambda t: time.strftime("%Y%m%d", time.gmtime(t))
-        d = _get("https://site.api.espn.com/apis/site/v2/sports/soccer/" + urllib.parse.quote(league)
-                 + f"/scoreboard?dates={dd(now)}-{dd(now + ESPN_WINDOW_DAYS * 86400)}")
-    except Exception:
-        return []
-    lg = (((d or {}).get("leagues") or [{}])[0] or {}).get("name") or league
+    now = int(time.time())
+    events, lg = [], league
+    for month in _espn_months(now, ESPN_WINDOW_DAYS):
+        try:
+            d = _get(ESPN_API + "/" + urllib.parse.quote(league) + f"/scoreboard?dates={month}")
+        except Exception:
+            continue
+        lg = (((d or {}).get("leagues") or [{}])[0] or {}).get("name") or lg
+        events += (d or {}).get("events") or []
     out = []
-    for e in (d or {}).get("events") or []:
+    for e in events:
         comp = ((e.get("competitions") or [{}])[0] or {}).get("competitors") or []
         home = ((next((x for x in comp if x.get("homeAway") == "home"), {}) or {}).get("team") or {}).get("displayName") or ""
         away = ((next((x for x in comp if x.get("homeAway") == "away"), {}) or {}).get("team") or {}).get("displayName") or ""
         ko = _iso_epoch(e.get("date"))
-        if not (e.get("id") and home and away and ko):
+        if not (e.get("id") and home and away and ko) or ko <= now:
             continue
         out.append({"ev": str(e["id"]), "home": home, "away": away,
                     "title": f"{home} vs {away}", "league": lg, "kickoff": ko})
@@ -374,12 +452,13 @@ def main():
     ap.add_argument("--l1", default=os.environ.get("NADO_L1_URL", "http://127.0.0.1:9173").rstrip("/"))
     ap.add_argument("--exec", dest="exec_url", default=os.environ.get("NADO_EXEC_URL", "http://127.0.0.1:9273").rstrip("/"))
     ap.add_argument("--cid", default=None, help="pin the contract id (default: discover — see resolve_cid)")
-    ap.add_argument("--sportsdb-key", default=os.environ.get("SPORTSDB_KEY", "3"))
+    ap.add_argument("--sportsdb-key", default=os.environ.get("SPORTSDB_KEY", "123"))   # "3" was retired by TheSportsDB (2026); "123" is their public test key
     ap.add_argument("--sources", default=os.environ.get("BET_SOURCES", "all"),
                     choices=["all", "espn", "thesportsdb"], help="which public feeds to seed fixtures from")
     ap.add_argument("--leagues", default=os.environ.get("BET_LEAGUES", ""), help="comma-separated TheSportsDB league ids (default: majors)")
     ap.add_argument("--max", type=int, default=int(os.environ.get("BET_FILL_MAX", "24")), help="max new markets to create per fill")
     ap.add_argument("--min-lead-min", type=int, default=30, help="skip matches kicking off sooner than this (need a betting window)")
+    ap.add_argument("--max-lead-hours", type=float, default=72.0, help="list only matches kicking off within this many hours")
     ap.add_argument("--void-hours", type=float, default=6.0, help="auto-void a market this many hours after kickoff if unresolved")
     ap.add_argument("--fee", type=int, default=MIN_TX_FEE)
     ap.add_argument("--submit", action="store_true", help="actually post (default: dry-run)")
@@ -402,6 +481,11 @@ def main():
         # lk/dl are wall-clock epoch seconds now (the contract compares them to TIME), so there is no block-rate
         # conversion at all — kickoff maps to a fixed real instant regardless of how fast the chain runs.
         now = chain_now
+        wall_now = int(time.time())
+        rate = chain_clock_rate(args.l1)
+        if rate is None or not (0.5 < rate < 2.0):
+            print(f"fill: cannot measure the chain clock's rate ({rate}) — listing nothing rather than guess a lock time")
+            return
         # Dedup by event, but only a LIVE market (neither voided nor resolved) blocks re-listing its event —
         # a postponed/voided/finished match may be listed again with fresh timing (create_market needs a fresh
         # market id, so a re-list gets a NEW id below; ev stays the same for source mapping).
@@ -416,28 +500,41 @@ def main():
         feeds = ([("espn", lg) for lg in ESPN_LEAGUES] if args.sources in ("all", "espn") else []) \
               + ([("thesportsdb", lg) for lg in leagues] if args.sources in ("all", "thesportsdb") else [])
         created = 0
-        print(f"fill: chain-time {now} · {len(feeds)} feeds · cap {args.max}"
+        print(f"fill: chain-time {now} (wall {wall_now}, TIME runs x{rate:.3f}) · {len(feeds)} feeds · cap {args.max}"
               + ("" if args.submit else "  (DRY-RUN — add --submit to create)"))
+        # SOONEST FIRST, ACROSS EVERY FEED (2026-12-19): walking the feeds in order filled the whole cap with Champions
+        # League games a month out while this weekend's league games went unlisted, and a month of lead also stretches
+        # CLOCK_MARGIN's early close to most of a day. Collect everything inside --max-lead-hours, then list by kickoff.
+        cands, seen = [], {}
         for li, (src, lg) in enumerate(feeds):
-            if created >= args.max:
-                break
             if li:
                 time.sleep(0.3)   # pace the per-league calls so a wide list stays under the free-key rate limit
-            fixtures = espn_next(lg) if src == "espn" else sportsdb_next_norm(lg, args.sportsdb_key)
-            for e in fixtures:
+            for e in (espn_next(lg) if src == "espn" else sportsdb_next_norm(lg, args.sportsdb_key)):
+                # one match on both feeds lists once (ESPN is walked first): same kickoff and a shared team word —
+                # the feeds spell names differently ("AS Roma" / "Roma", "SC Freiburg" / "Freiburg")
+                if not (0 < e["kickoff"] - wall_now <= args.max_lead_hours * 3600):
+                    continue
+                words = _team_words(e["home"], e["away"])
+                if any(words & w for w in seen.get(e["kickoff"], [])):
+                    continue
+                seen.setdefault(e["kickoff"], []).append(words)
+                cands.append((e["kickoff"], src, e))
+        cands.sort(key=lambda c: (c[0], c[1] != "espn", c[2]["ev"]))
+        if True:
+            for _ko, src, e in cands:
                 if created >= args.max:
                     break
                 ev = e["ev"]
                 if ev in live_ev:
                     continue
                 ko = e["kickoff"]
-                lead = ko - now
+                lead = ko - wall_now                   # REAL seconds to kickoff (see CLOCK_MARGIN)
                 if lead < args.min_lead_min * 60:      # too soon / already kicked off -> no betting window
                     continue
                 home, away, title = e["home"], e["away"], e["title"]
                 desc = "\n".join([title, home, "Draw", away])
-                lock = ko                                          # betting closes at kickoff (epoch secs)
-                deadline = ko + int(args.void_hours * 3600)        # anyone may void this long after kickoff if unresolved
+                lock = to_chain_time(ko, wall_now, now, rate)      # betting closes just BEFORE kickoff, in TIME
+                deadline = lock + int(args.void_hours * 3600 * rate)   # anyone may void this long after kickoff if unresolved
                 # market id defaults to the event id; if that id is taken (a prior VOID market for the same match),
                 # bump DETERMINISTICALLY (ev + k·OFFSET) to the next free id. Deterministic (not random) so two fills
                 # racing before either's create is visible pick the SAME id — the contract's fresh-id gate then makes
@@ -495,6 +592,19 @@ def main():
             else:
                 print(f"#{m['id']} {m['title']}: no automatic source (resolve by hand)")
         return
+
+    # BACKSTOP (see CLOCK_MARGIN): a market of ours still open after its real kickoff is voided, refunding everyone.
+    if args.action == "resolve":
+        wall_now = int(time.time())
+        for m in markets:
+            if m["creator"] != keys["address"] or m["locked"] or m["resolved"] or m["void"] or m["source"] not in RESOLVABLE:
+                continue
+            ko = source_kickoff(m["source"], m["ev"], args.sportsdb_key)
+            if kicked_off_while_open(m, keys["address"], wall_now, ko):
+                print(f"#{m['id']} still open after kickoff (the chain clock fell behind) -> void" + ("" if args.submit else " [dry-run]"))
+                if args.submit:
+                    txid, msg = submit(args.l1, "void", [int(m["id"])], keys, args.fee)
+                    print(f"    void tx {txid} -> {msg}")
 
     # resolve
     print("\n--- resolution plan" + ("" if args.submit else " (DRY-RUN — add --submit to post)") + " ---")

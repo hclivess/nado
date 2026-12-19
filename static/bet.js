@@ -90,6 +90,7 @@ let sweepIdx = 0;
 // Both are free, keyless and send CORS headers, which is the entire bar for being usable here. The old
 // `football-data` entry met neither (403 without a paid token, and no CORS at all — the browser could never
 // read it, and the resolver bot never implemented it), so it is replaced by ESPN, which is genuinely open.
+const ESPN_API = "https://site.web.api.espn.com/apis/site/v2/sports/soccer";
 const SOURCES = {
   thesportsdb: {
     label: "TheSportsDB", site: "thesportsdb.com",
@@ -98,14 +99,14 @@ const SOURCES = {
               ["4337", "Eredivisie"], ["4344", "Primeira Liga"], ["4346", "MLS"], ["4351", "Brasileirão"],
               ["4356", "Primera División (ARG)"], ["4499", "Allsvenskan"], ["4406", "A-League"]],
     async fixtures(lg) {
-      const d = await (await fetch("https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id=" + encodeURIComponent(lg))).json();
+      const d = await (await fetch("https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=" + encodeURIComponent(lg))).json();
       return ((d && d.events) || []).filter((e) => (e.strSport || "Soccer") === "Soccer").map((e) => ({
         ev: String(e.idEvent || ""), home: (e.strHomeTeam || "").trim(), away: (e.strAwayTeam || "").trim(),
         title: (e.strEvent || "").trim(), league: e.strLeague || "", kickoff: _tsOf(e.strTimestamp || (e.dateEvent && e.strTime ? e.dateEvent + "T" + e.strTime : "")),
       })).filter((f) => f.ev && f.home && f.away && f.kickoff);
     },
     async detail(ev) {
-      const d = await (await fetch("https://www.thesportsdb.com/api/v1/json/3/lookupevent.php?id=" + encodeURIComponent(ev))).json();
+      const d = await (await fetch("https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=" + encodeURIComponent(ev))).json();
       const e = (d && d.events && d.events[0]) || null;
       if (!e) return null;
       const hs = e.intHomeScore, as = e.intAwayScore;
@@ -121,13 +122,16 @@ const SOURCES = {
               ["fra.1", "Ligue 1"], ["ned.1", "Eredivisie"], ["por.1", "Primeira Liga"], ["usa.1", "MLS"],
               ["bra.1", "Brasileirão"], ["arg.1", "Primera División (ARG)"], ["mex.1", "Liga MX"]],
     async fixtures(lg) {
-      // the scoreboard defaults to TODAY, which is empty most days — ask for the next six weeks instead,
-      // which is what makes this source actually usable (20 fixtures where TheSportsDB's free tier gives 1)
-      const dd = (t) => { const x = new Date(t * 1000); return x.getUTCFullYear() + String(x.getUTCMonth() + 1).padStart(2, "0") + String(x.getUTCDate()).padStart(2, "0"); };
-      const now = Math.floor(Date.now() / 1000);
-      const d = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + encodeURIComponent(lg)
-        + "/scoreboard?dates=" + dd(now) + "-" + dd(now + 45 * 86400))).json();
-      return ((d && d.events) || []).map((e) => {
+      // the scoreboard defaults to TODAY, which is empty most days — ask for this month and the next. A MONTH
+      // (dates=YYYYMM), on site.web.api.espn.com: site.api.espn.com answers 403 to whole networks and a date RANGE
+      // returns nothing on the web host (2026-12-19, the board sat empty on both). Same host and shape as
+      // scripts/bet_oracle.py ESPN_API — keep them together.
+      const ym = (x) => x.getUTCFullYear() + String(x.getUTCMonth() + 1).padStart(2, "0");
+      const t0 = new Date(), t1 = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() + 1, 1));
+      const pages = await Promise.all([ym(t0), ym(t1)].map((m) => fetch(ESPN_API + "/" + encodeURIComponent(lg)
+        + "/scoreboard?dates=" + m).then((r) => r.json()).catch(() => null)));
+      const d = pages.find((p) => p && p.leagues) || {};
+      return pages.flatMap((p) => (p && p.events) || []).map((e) => {
         const cs = ((e.competitions || [])[0] || {}).competitors || [];
         const home = (cs.find((c) => c.homeAway === "home") || {}).team || {};
         const away = (cs.find((c) => c.homeAway === "away") || {}).team || {};
@@ -137,7 +141,7 @@ const SOURCES = {
       }).filter((f) => f.ev && f.home && f.away && f.kickoff);
     },
     async detail(ev) {
-      const d = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=" + encodeURIComponent(ev))).json();
+      const d = await (await fetch(ESPN_API + "/all/summary?event=" + encodeURIComponent(ev))).json();
       const c = (d && d.header && (d.header.competitions || [])[0]) || null;
       if (!c) return null;
       const cs = c.competitors || [];
@@ -265,7 +269,8 @@ async function loadFixtures() {
   _fixBusy = true;
   box.innerHTML = '<span class="dim">' + window.t("bet.loadingFixtures", "Loading fixtures from {src}…", { src: SOURCES[src].label }) + "</span>";
   try {
-    const now = dapp.chainNow();
+    // REAL time: a feed's kickoff is a wall-clock instant, and the contract's TIME runs ahead of it (see toLockMinutes)
+    const now = Math.floor(Date.now() / 1000);
     _fixtures = (await SOURCES[src].fixtures(lg)).filter((f) => f.kickoff > now + 300);
     _fixtures.sort((a, b) => a.kickoff - b.kickoff);
   } catch (e) { _fixtures = []; }
@@ -284,12 +289,20 @@ async function loadFixtures() {
 }
 // Fill the create form from a fixture: 1X2 outcomes in the order the resolver bot expects (HOME/DRAW/AWAY),
 // betting closing at kickoff, and the source+event id wired so the market resolves itself.
+// THE CONTRACT'S CLOCK IS NOT THE WALL CLOCK (2026-12-19): TIME = chain_clock(height) runs as fast as blocks land, and
+// was ~73 h ahead of real time when every fixture vanished from this picker for being "already past". "Closes in N
+// minutes" is counted on TIME (createMarket: chainNow() + N*60), and TIME has run FASTER than real time, so N = the real
+// lead shortened by 2 % closes betting a little before kickoff, never after. INVARIANT: never compare a feed
+// timestamp with chainNow(); the oracle maps the same way (scripts/bet_oracle.py to_chain_time).
+function toLockMinutes(kickoff) {
+  return Math.max(1, Math.floor((kickoff - Date.now() / 1000) * 0.98 / 60));
+}
 function useFixture(f) {
   if (!f) return;
   $("cmTitle").value = f.title || (f.home + " vs " + f.away);
   $("cmLabels").value = [f.home, window.t("bet.draw", "Draw"), f.away].join(", ");
   $("cmEvent").value = f.ev;
-  const mins = Math.max(1, Math.round((f.kickoff - dapp.chainNow()) / 60));
+  const mins = toLockMinutes(f.kickoff);
   $("cmCloseMin").value = String(mins);
   $("fixList").querySelectorAll(".fix").forEach((el) => el.classList.toggle("sel", _fixtures[Number(el.dataset.f)] === f));
   notify(window.t("bet.fixturePicked", "“{t}” loaded — betting closes at kickoff. Choose parimutuel or bank it below.", { t: $("cmTitle").value }));
