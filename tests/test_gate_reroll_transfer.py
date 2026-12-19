@@ -59,6 +59,7 @@ REROLL = {
     "TPM_EXPIRY_INDEX_HEIGHT": 1,              # gen 29 (750600): enrolment records keep an expiry index row
     "ATTEST_CHAIN_STRICT_HEIGHT": 1,           # gen 29 (751200): every chain issuer must be allowed to vouch
     "TPM_ENROL_OPENER_HEIGHT": 1,              # gen 29 (751800): an enrolment's id binds its opener
+    "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)

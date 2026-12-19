@@ -1778,6 +1778,9 @@ def split_open_block_reward(reward: int):
 #                                    CERTIFICATE BLOCKS NOBODY WHO BONDS")
 #                                    TPM_ENROL_OPENER_HEIGHT (751800, L1 height = epoch 12530; -> 1: an enrolment's id
 #                                    also binds the identity that opened it — "A COPIED ENROLMENT IS ITS COPIER'S OWN")
+#                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
+#                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
+#                                    "A BOND IS NEVER OUTBID BY A TXID")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2698,6 +2701,17 @@ TPM_ENROL_BOND = 10 * 10 ** 10     # 10 NADO (raw units), locked for the enrolme
 # opened below the height keep their ids; the challenge, commit and reveal messages name the id they answer, as before.
 TPM_ENROL_OPENER_HEIGHT = 751800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12530
 
+# A BOND IS NEVER OUTBID BY A TXID (2026-12-19 attestation audit, the per-chip block slot). One tpm_enrol per CHIP per
+# block (transaction_ops.reserved_uniqueness_key), and when two collide the block keeps the LOWEST txid
+# (dedupe_reserved). A txid is the hash of a body its sender chooses, so a copier could grind one below the owner's and
+# push the owner's BONDED enrolment out of every block it wanted, at the price of a bond of its own per block — the
+# very slot the bond was built to open. From TPM_ENROL_BOND_KEY_HEIGHT (judged on the tx's own max_block, the height it
+# lands by) a bonded tpm_enrol is keyed on (chip, sender) and an unbonded one on the chip AND (chip, sender): another
+# opener's tx can no longer displace a bond, one opener still lands one enrolment of a chip per block, and the free
+# first enrolment keeps its one-per-chip-per-block bound. Two enrolments of one chip in a block already apply and revert
+# exactly (the open-marker and retry journals are first-write-wins); below the height every key is as before.
+TPM_ENROL_BOND_KEY_HEIGHT = 755400 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12590
+
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
     """Is an identity still SEASONING a new phone key at `epoch`? `keystarts`: the account's ascending key-start epochs
@@ -2737,6 +2751,16 @@ def tpm_enrol_bond_live(height) -> bool:
 def tpm_enrol_opener_live(height) -> bool:
     """Does an enrolment opened at `height` bind its opener into its id? (None = judged under the rule.)"""
     return height is None or int(height) >= TPM_ENROL_OPENER_HEIGHT
+
+
+def tpm_enrol_bond_key_live(max_block) -> bool:
+    """Is a tpm_enrol landing by `max_block` keyed on its opener as well as its chip ("A BOND IS NEVER OUTBID BY A TXID")?
+    Keyed on the tx's OWN field, so a missing or malformed one is below the gate (the key it had before), never a raise:
+    reserved_uniqueness_key must answer for every tx, valid or not."""
+    try:
+        return isinstance(max_block, int) and not isinstance(max_block, bool) and max_block >= TPM_ENROL_BOND_KEY_HEIGHT
+    except Exception:
+        return False
 
 
 def transfer_hold_live(height) -> bool:

@@ -1639,6 +1639,12 @@ def reserved_uniqueness_key(tx):
         if r in ("tpm_ready", "tpm_enrol") and int(tx.get("max_block") or 0) >= 1:
             if r == "tpm_ready":
                 return ("tpm_ready", tx["sender"])
+            # A BOND IS NEVER OUTBID BY A TXID (protocol.py, TPM_ENROL_BOND_KEY_HEIGHT on the tx's own max_block): a
+            # bonded enrolment is keyed on (chip, sender), so dedupe_reserved's lowest-txid rule can never pick a
+            # copier's ground txid over it. INVARIANT: the unbonded form also takes this key (reserved_uniqueness_keys)
+            # — keep the two spellings identical, or one opener lands both forms of a chip in one block.
+            if _P.tpm_enrol_bond_key_live(tx.get("max_block")) and tpm_enrol_bonded(tx, int(tx["max_block"])):
+                return ("tpm_enrol_by", ek_identity_of(tx), tx["sender"])
             return ("tpm_enrol", ek_identity_of(tx))
     except Exception:
         return ("malformed", tx.get("txid"))   # unique-ish; the tx is rejected by validate_transaction
@@ -1698,6 +1704,12 @@ def reserved_uniqueness_keys(tx) -> list:
                 keys.append(("invite_claimant", tx.get("sender")))
         except (TypeError, ValueError):
             pass
+    # A BOND IS NEVER OUTBID BY A TXID (protocol.py): from TPM_ENROL_BOND_KEY_HEIGHT an UNBONDED tpm_enrol keeps its
+    # chip-wide key and also takes its opener's (chip, sender) key — the one a bonded enrolment holds alone — so one
+    # opener never lands a free and a bonded enrolment of one chip in the same block (both would derive one id).
+    if (tx.get("recipient") == "tpm_enrol" and base and base[0] == "tpm_enrol"
+            and _P.tpm_enrol_bond_key_live(tx.get("max_block"))):
+        keys.append(("tpm_enrol_by", base[1], tx.get("sender")))
     # ONE DEVICE PER BLOCK (the strict binding rule, gen 25's DEVICE_BIND_STRICT_HEIGHT): the devbind rule reads PARENT
     # state, so without this key N senders could bind one device inside a single block. `register` lands exactly at
     # max_block, so max_block is the block height. `>= 1` is the deleted gate's gen-26+ value, kept because max_block is
