@@ -417,6 +417,8 @@ def validate_auth_tx(transaction, block_height: int, signers: set):
         assert isinstance(at, int) and not isinstance(at, bool) and isinstance(txid, str) and _is_hex(txid, 64), \
             "unhold names a release height and a txid"
         row = kv_ops.hold_get(at, txid)
+        # INVARIANT: row[0] must be the SIGNING account. An enrolment bond's row names the reserved "tpm_enrol"
+        # (account_ops.TPM_BOND_HOLDER), which no account signs as, so no unhold can return a bond before its expiry.
         assert row is not None and row[0] == address, "no transfer of this account is held there"
         assert int(block_height) < at, "that transfer has been paid"
         allowed = policy_satisfied(cur["sign"], signers) or (signers & (policy_keys(cur["reconf"]) - policy_keys(cur["sign"])))

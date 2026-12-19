@@ -1773,6 +1773,9 @@ def split_open_block_reward(reward: int):
 #                                    ATTEST_CHAIN_STRICT_HEIGHT (751200, L1 height = epoch 12520; -> 1: every issuer in
 #                                    an attestation or endorsement chain, and the pinned root it reaches, must be
 #                                    allowed to vouch — "AN ISSUER MUST BE ALLOWED TO VOUCH")
+#                                    TPM_ENROL_BOND_HEIGHT (751080, L1 height = epoch 12518; -> 1: a tpm_enrol may lock
+#                                    TPM_ENROL_BOND to open while another enrolment of its chip is live — "A COPIED
+#                                    CERTIFICATE BLOCKS NOBODY WHO BONDS")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2670,6 +2673,19 @@ TPM_EXPIRY_INDEX_HEIGHT = 750600 if CHAIN_GENERATION == 29 else 1   # the start 
 # statement walk (register) on the height of the block judged; advisory callers use the strict rule.
 ATTEST_CHAIN_STRICT_HEIGHT = 751200 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12520
 
+# A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS (2026-12-19 attestation review, F1; operator: "Build it, 10 NADO bond").
+# An endorsement chain is public and a chip's first enrolment is free, so anyone holding a copy could open an enrolment
+# for that chip and keep it open — one free identity per window, each with its own retry spacing — and its real owner
+# was refused "this chip already has an enrolment in progress" for as long as they kept it up. From
+# TPM_ENROL_BOND_HEIGHT a tpm_enrol may carry amount == TPM_ENROL_BOND: it opens even while another enrolment of the
+# same chip is live, and the bond waits in HOLD_ESCROW as a hold row ("tpm_enrol" -> refund) released at the new
+# record's expiry, whether it was proven or not. The first enrolment of a chip stays free; holding the slot against
+# a bonding owner now costs TPM_ENROL_BOND per block for the whole window (one tpm_enrol per chip per block), so it is
+# bounded by capital instead of free. The row's sender is the reserved name "tpm_enrol", which no account signs as,
+# so an `auth` unhold can never return a bond early. Below the height amount must be 0, exactly as before.
+TPM_ENROL_BOND_HEIGHT = 751080 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12518
+TPM_ENROL_BOND = 10 * 10 ** 10     # 10 NADO (raw units), locked for the enrolment's window and then returned
+
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
     """Is an identity still SEASONING a new phone key at `epoch`? `keystarts`: the account's ascending key-start epochs
@@ -2699,6 +2715,11 @@ def android_device_apps_at(height) -> tuple:
 def renew_key_live(height) -> bool:
     """May an auth config carry a renew-only policy at `height`? (None = judged under the rule.)"""
     return height is None or int(height) >= RENEW_KEY_HEIGHT
+
+
+def tpm_enrol_bond_live(height) -> bool:
+    """May a tpm_enrol carry the enrolment bond at `height`? (None = judged under the rule.)"""
+    return height is None or int(height) >= TPM_ENROL_BOND_HEIGHT
 
 
 def transfer_hold_live(height) -> bool:

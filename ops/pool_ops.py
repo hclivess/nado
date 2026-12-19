@@ -13,8 +13,10 @@ FEE_EXEMPT_RECIPIENTS = frozenset({
     # — only the FIRST bind is free, a rotation pays MIN_TX_FEE (protocol.py "NO FREE REPEATABLE TRANSACTIONS") — plus the per-sender cap
     # on pooled fee-exempt txs (memserver._free_pool_admit), which is what keeps protecting it from the cull safe.
     "msgkey",
-    # The four enrolment messages (doc/tpm-attestation-without-a-ca.md) are fee-exempt and zero-value.
-    # Each is bounded: tpm_enrol needs a vendor-signed endorsement chain and only one may be open per
+    # The four enrolment messages (doc/tpm-attestation-without-a-ca.md) are fee-exempt and zero-value — except a
+    # tpm_enrol carrying exactly TPM_ENROL_BOND (protocol.py "A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS"), which
+    # locks capital and is checked against the sender's balance like any spend.
+    # Each is bounded: tpm_enrol needs a vendor-signed endorsement chain and only one FREE one may be open per
     # chip, tpm_challenge/tpm_reveal are accepted only from the challengers consensus DREW for that
     # enrolment, and tpm_commit only from the identity that opened it. Culling them for a fee-bearing
     # flood would strand an enrolment mid-exchange, and an enrolment that loses one message has to start

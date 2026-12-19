@@ -187,6 +187,7 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
     #     implementation of the rules with its own bugs.
     if recipient in ("tpm_enrol", "tpm_challenge", "tpm_commit", "tpm_reveal"):
         apply_tpm_enrol_tx(transaction, block_height, revert=revert)
+        apply_tpm_enrol_bond(transaction, block_height, logger, revert=revert)
         return
 
     # --- ACCOUNT AUTHENTICATION (doc/key-rotation.md): install / rotate / cancel the sender's auth config.
@@ -1110,6 +1111,35 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
             raise AssertionError(f"Fidelity underflow for {address}")
         kv_ops.hb_revert_put(epoch, address, prev, net, fields)   # exact inverse for rollback
     return True
+
+
+TPM_BOND_HOLDER = "tpm_enrol"    # the hold row's sender: a reserved name no account signs as, so no `auth` unhold reaches it
+
+
+def apply_tpm_enrol_bond(transaction, block_height, logger, revert=False):
+    """Escrow / exactly un-escrow a bonded tpm_enrol's bond (protocol.py "A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS").
+
+    The bond is a HOLD ROW, paid back by release_holds like any held transfer: sender -> HOLD_ESCROW now, a row
+    hold:<release>:<txid> naming TPM_BOND_HOLDER -> the refund address, released at the new record's expiry
+    (h + enrol_window(h), the same pure function tpm_enrol.expiry reads), whether the record was proven or not.
+    A pure function of the tx and its height, so apply and revert compute the same row; the release is always after h,
+    so a rollback of the bond's own block finds the row still unpaid (release_holds of a later block is reverted first).
+    INVARIANT: the amount escrowed here is exactly the amount validation admitted (transaction_ops.tpm_enrol_bonded).
+    INVARIANT: the row's sender is TPM_BOND_HOLDER, never the tx's sender — auth_ops' unhold matches row[0] against
+    the signing account, and a bond an attacker could unhold the next block would lock nothing."""
+    from ops.transaction_ops import tpm_enrol_bonded, tpm_enrol_refund_to
+    if not tpm_enrol_bonded(transaction, block_height):
+        return
+    from ops import kv_ops
+    from ops.tpm_enrol import enrol_window
+    h, amount = int(block_height), int(transaction["amount"])
+    release = h + enrol_window(h)
+    change_balance(address=transaction["sender"], amount=-amount, logger=logger, revert=revert)
+    change_balance(address=HOLD_ESCROW, amount=amount, logger=logger, revert=revert)
+    if revert:
+        kv_ops.hold_del(release, transaction["txid"])
+    else:
+        kv_ops.hold_put(release, transaction["txid"], TPM_BOND_HOLDER, tpm_enrol_refund_to(transaction), amount)
 
 
 def apply_tpm_enrol_tx(transaction, block_height, revert=False):

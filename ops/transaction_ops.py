@@ -1645,6 +1645,26 @@ def reserved_uniqueness_key(tx):
     return None
 
 
+P_TPM_ENROL_BOND_TEXT = "10 NADO"     # display only; the rule is protocol.TPM_ENROL_BOND
+
+
+def tpm_enrol_bonded(tx, block_height) -> bool:
+    """Does this tx carry the enrolment bond (protocol.py "A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS")? A tpm_enrol
+    whose amount is exactly TPM_ENROL_BOND, judged at a height the rule holds. A pure read of the tx and the height —
+    validation, apply and revert ask the same question and get the same answer."""
+    from protocol import TPM_ENROL_BOND, tpm_enrol_bond_live
+    return (tx.get("recipient") == "tpm_enrol" and tpm_enrol_bond_live(block_height)
+            and isinstance(tx.get("amount"), int) and not isinstance(tx.get("amount"), bool)
+            and int(tx["amount"]) == TPM_ENROL_BOND)
+
+
+def tpm_enrol_refund_to(tx) -> str:
+    """Where a bonded tpm_enrol's bond is paid back: `data.refund` when the tx names one (the app signs with its own
+    throwaway identity and names the wallet it vouches for), else the sender."""
+    r = (tx.get("data") or {}).get("refund") if isinstance(tx.get("data"), dict) else None
+    return r if r is not None else tx["sender"]
+
+
 def ek_identity_of(tx) -> str:
     """The endorsement identity a tpm_enrol names: sha256 of the leaf certificate's SubjectPublicKeyInfo, lifted by the
     kernel's lenient parser — the handle attest_native.verify_ek reports as `identity`. A leaf that does not parse gets a
@@ -2696,11 +2716,23 @@ def _validate_tpm_ceremony(transaction, block_height, recipient):
     # gen 25's DEVICE_ATTEST_EK_HEIGHT was 1 from gen 26 (deleted); only block_height 0 (mempool admission on a
     # genesis tip) fell below it, and keeps its verdict.
     assert block_height >= 1, "vendor-endorsed TPM enrolment is not enabled yet"
-    assert transaction["amount"] == 0 and transaction["fee"] == 0, \
-        f"{recipient} tx is fee-exempt and carries no amount"
     data = transaction.get("data") or {}
     assert isinstance(data, dict), f"{recipient} data must be an object"
     sender = transaction["sender"]
+    # A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS (protocol.py, F1): from TPM_ENROL_BOND_HEIGHT a tpm_enrol may carry
+    # exactly TPM_ENROL_BOND, which lets it open beside a live enrolment of its chip. Every other message, and every
+    # tpm_enrol below the gate, stays fee-exempt and zero-value. INVARIANT: apply (account_ops.apply_tpm_enrol_bond)
+    # escrows exactly the amount this admits, and the spend ledgers (_spend_costs) count it against the balance.
+    _bonded = tpm_enrol_bonded(transaction, block_height)
+    assert transaction["fee"] == 0 and (transaction["amount"] == 0 or _bonded), \
+        f"{recipient} tx is fee-exempt and carries no amount" + (
+            f" (or exactly the {P_TPM_ENROL_BOND_TEXT} enrolment bond)" if recipient == "tpm_enrol"
+            and _P.tpm_enrol_bond_live(block_height) else "")
+    if _bonded:
+        assert validate_address(tpm_enrol_refund_to(transaction), allow_reserved=False), \
+            "the enrolment bond's refund address is not a valid address"
+        assert int((get_account(sender, create_on_error=False) or {}).get("balance", 0)) >= int(transaction["amount"]), \
+            f"this identity holds less than the {P_TPM_ENROL_BOND_TEXT} enrolment bond — send it the bond first"
     if recipient == "tpm_enrol":
         # STEP 1. The chip's endorsement chain and the public area of the key it will vouch for. The
         # chain is verified by the native kernel against the PINNED vendor roots — real vendor
@@ -2760,9 +2792,16 @@ def _validate_tpm_ceremony(transaction, block_height, recipient):
         _open = kv_ops.tpm_enrol_open_for_ek(str(ek["identity"]))
         if _open:
             _prev = kv_ops.tpm_enrol_get(str(_open))
-            assert not (_prev and _prev.get("state") != "proven"
-                        and block_height < int(_prev["h"]) + _te.enrol_window(_prev["h"])), \
-                "this chip already has an enrolment in progress — finish it or wait for it to expire"
+            _live = bool(_prev and _prev.get("state") != "proven"
+                         and block_height < int(_prev["h"]) + _te.enrol_window(_prev["h"]))
+            # A BOND OPENS BESIDE A LIVE ENROLMENT (TPM_ENROL_BOND_HEIGHT, F1): a copied certificate's squat on the free
+            # slot no longer holds the owner out. Only the LIVE wait is lifted — an expired record's retry spacing below
+            # still holds its own opener back, bonded or not.
+            assert not _live or _bonded, \
+                "this chip already has an enrolment in progress — finish it or wait for it to expire" + (
+                    f", or open yours beside it with the {P_TPM_ENROL_BOND_TEXT} enrolment bond"
+                    if _P.tpm_enrol_bond_live(block_height) else "")
+            _prev = None if _live else _prev
             # TPM_ENROL_V3_HEIGHT / TPM_RETRY_OWNER_HEIGHT (gen 28's gates, 1 from gen 29, inlined in G9): `>= 1` kept,
             # since mempool admission on a genesis tip judges at block_height 0, where neither rule held.
             if _prev and block_height >= 1:
