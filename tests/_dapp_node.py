@@ -14,6 +14,7 @@ prints {"port": N} on its first line, then serves until killed. Besides the read
   POST /__advance {"n": k, "secs": s}            advances k blocks, and the TIME clock by s seconds more (deadlines)
   POST /__fund    {"who": addr, "amount": raw}    credits a second party's exec balance (a counterparty, an oracle)
   GET  /__state                                  {cursor, storage} for assertions
+  POST /__htlc    {"id": hid, "htlc": {...}}     an L1 HTLC as the counterparty left it, served at GET /get_htlc?id=
 """
 import os
 import sys
@@ -44,6 +45,9 @@ ap.add_argument("--game", required=True)            # execnode.games.<game>
 ap.add_argument("--addr", required=True)
 ap.add_argument("--exec-balance", type=int, default=1000 * 10**10)
 ap.add_argument("--l1-balance", type=int, default=1000 * 10**10)
+# a page that also calls a SECOND contract (dex.js: the OTC book at OTC_CID) names it: game=CONST deploys
+# execnode.games.<game> under the cid the page's `const CONST = "…"` holds. Repeatable.
+ap.add_argument("--also", action="append", default=[])
 a = ap.parse_args()
 
 GAME = importlib.import_module("execnode.games." + a.game)
@@ -63,6 +67,16 @@ code = GAME.build()
 st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": getattr(GAME, "ABI", None) or {}, "nonce": "walk"},
               DEPLOYER, "deploy")
 st.contracts[CID] = st.contracts.pop(st.contract_id(DEPLOYER, code, "walk"))
+CIDS = {a.game: CID}
+for _i, _spec in enumerate(a.also):
+    _g, _const = _spec.split("=", 1)
+    _cid = re.search(r'\bconst ' + re.escape(_const) + r'\s*=\s*"([0-9a-f]{32})"', PAGE_JS).group(1)
+    _mod = importlib.import_module("execnode.games." + _g)
+    _code = _mod.build()
+    st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": _code, "abi": getattr(_mod, "ABI", None) or {},
+                   "nonce": "walk%d" % _i}, DEPLOYER, "deploy%d" % _i)
+    st.contracts[_cid] = st.contracts.pop(st.contract_id(DEPLOYER, _code, "walk%d" % _i))
+    CIDS[_g] = _cid
 st.bridge[a.addr] = a.exec_balance
 L1 = {a.addr: a.l1_balance}
 _txn = [0]
@@ -121,15 +135,21 @@ class H(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0)) or b"{}")
         if u.path == "/__apply":
             return self._send(200, {"result": apply(body.get("who") or a.addr, body["blob"]), "cursor": st.cursor})
+        if u.path == "/__fund":                        # setup: credit a (second) player's exchange balance
+            with LOCK:
+                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body.get("amount", 0))
+            return self._send(200, {"balance": str(st.bridge[body["who"]])})
+        # setup: an L1 HTLC as another user left it (claimed, refunded, ...): the L1 is not this node, and a swap page
+        # reads its NADO leg back through /get_htlc — this is the counterparty's L1 action, never a walked click
+        if u.path == "/__htlc":
+            with LOCK:
+                HTLC[str(body["id"])] = body["htlc"]
+            return self._send(200, {"ok": 1})
         if u.path == "/__advance":
             with LOCK:
                 st.cursor += int(body.get("n", 1))
                 st.block_ts += 7 * int(body.get("n", 1)) + int(body.get("secs", 0))
             return self._send(200, {"cursor": st.cursor, "block_ts": st.block_ts})
-        if u.path == "/__fund":
-            with LOCK:
-                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body.get("amount", 0))
-            return self._send(200, {"balance": st.bridge[body["who"]]})
         return self._send(404, {})
 
     def do_GET(self):
@@ -147,7 +167,32 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, b"", "text/plain")
         with LOCK:
             if p == "/__state":
-                return self._send(200, {"cursor": st.cursor, "storage": st.decode_view(st.contracts[CID])})
+                c = st.contracts.get(q.get("cid") or CID)
+                return self._send(200, {"cursor": st.cursor, "storage": st.decode_view(c) if c else None,
+                                        "bridge": {k: str(v) for k, v in st.bridge.items()},
+                                        "abal": {k: {h: str(b) for h, b in v.items()} for k, v in st.abal.items()}})
+            # the asset registry, in execnode.h_assets / h_asset's EXACT shapes (one asset comes WRAPPED in "asset")
+            if p == "/exec/assets":
+                out = []
+                for aid, meta in sorted(st.assets.items()):
+                    row = dict(meta, id=aid, supply=str(meta["supply"]), holders=len(st.abal.get(aid, {})))
+                    if q.get("holder"):
+                        bal = st.asset_balance(aid, q["holder"])
+                        if not bal:
+                            continue
+                        row["balance"] = str(bal)
+                    out.append(row)
+                return self._send(200, {"assets": out, "cursor": st.cursor})
+            if p == "/exec/asset":
+                meta = st.assets.get(str(q.get("id") or ""))
+                if meta is None:
+                    return self._send(404, {"error": "no such asset"})
+                row = dict(meta, id=str(q["id"]), supply=str(meta["supply"]))
+                if q.get("holder"):
+                    return self._send(200, {"asset": row, "holder": q["holder"],
+                                            "balance": str(st.asset_balance(q["id"], q["holder"])), "cursor": st.cursor})
+                return self._send(200, {"asset": row, "holders": {h: str(v) for h, v in st.abal.get(q["id"], {}).items()},
+                                        "cursor": st.cursor})
             if p == "/exec/contract":
                 c = st.contracts.get(q.get("cid", ""))
                 if not c:
@@ -184,6 +229,9 @@ class H(BaseHTTPRequestHandler):
             if p == "/get_account":
                 ad = q.get("address", a.addr)
                 return self._send(200, {"address": ad, "balance": str(L1.get(ad, 0))})
+            if p == "/get_htlc":                       # only what /__htlc set; an unknown lock is "not found", as on L1
+                h = HTLC.get(q.get("id", ""))
+                return self._send(200, {"htlc": h} if h else {"error": "not found"})
             if p == "/status":
                 return self._send(200, {"latest_block_height": st.cursor})
         return self._send(200, {})
@@ -194,6 +242,7 @@ class Srv(ThreadingHTTPServer):
         pass                                         # the browser dropping a socket at teardown is not a finding
 
 
+HTLC = {}
 srv = Srv(("127.0.0.1", 0), H)
-print(json.dumps({"port": srv.server_address[1], "cid": CID}), flush=True)
+print(json.dumps({"port": srv.server_address[1], "cid": CID, "cids": CIDS}), flush=True)
 srv.serve_forever()
