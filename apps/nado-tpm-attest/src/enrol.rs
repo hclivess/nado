@@ -918,6 +918,10 @@ fn send_back(relay: &Relay, keys: &tx::Keys, signer: &str, to: &str, amount: u64
     t.insert("recipient".into(), json!(to));
     t.insert("amount".into(), json!(amount));
     t.insert("data".into(), json!(""));
+    // EVERY TX THIS PROGRAM SENDS NAMES ITS EARLIEST BLOCK (tip + TX_INCLUSION_DELAY, as tpm_enrol does). A transfer
+    // with no min_block is eligible the instant it lands, which the node's one-slot hold covers today; naming the
+    // block makes every node agree on it without relying on that.
+    t.insert("min_block".into(), json!(tip + 8));
     submit_fee(relay, keys, t, tip + 60, fee)
 }
 

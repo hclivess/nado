@@ -232,6 +232,10 @@ check("its transfer fee multiple is the protocol's for every offered scheme",
 check("and an unknown scheme pays the largest", _default == max(v[2] for v in P.SIG_SCHEME_SIZES.values()))
 check("the finished run returns what it holds before it reports done",
       _rs.index("return_unneeded(relay, keys, signer, vouch_for, bond_told);") < _rs.index('DONE: this chip is enrolled'))
+_sb = _rs[_rs.index("fn send_back("):]
+_sb = _sb[:_sb.index("\n}\n")]
+check("the refund transfer names its earliest block (tip + TX_INCLUSION_DELAY) like every other tx the app sends",
+      'json!(tip + 8)' in _sb and '"min_block"' in _sb and P.TX_INCLUSION_DELAY == 8)
 
 # --- below the gate: exactly the old rule -----------------------------------------------------------------------------
 if G > 1:
