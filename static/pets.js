@@ -761,6 +761,9 @@ const tradeOf = (p) => (p && p.si) ? Number(p.si) % NJOBS : null;
 const canWork = (p, trade) => p && p.hatched && !p.dead && tradeOf(p) === trade;
 
 const myPets = () => Object.values(PETS).filter((p) => p.mine);
+// the trades the player's own living, hatched pets can build, in TRADES order
+const buildableTrades = () => TRADES.map((_T, i) => i).filter((i) => myPets().some((p) => canWork(p, i)));
+let buildPicked = false;   // the player chose a building themselves: never move their choice
 // effective stats: gene base + training + GEAR — the exact sum the contract fights and produces with
 const effOf = (p) => (p.base && p.bonus) ? p.base.map((b, i) => b + p.bonus[i] + ((p.gear || [])[i] || 0)) : null;
 const recordOf = (p) => (p.wins || 0) + "W–" + (p.loss || 0) + "L";
@@ -855,8 +858,22 @@ function feed(pid, raw) {
 function buildBase(trade, builderPid) {
   if (dapp.busy("build")) return notify(confirmingLabel());
   const p = PETS[builderPid];
-  if (!canWork(p, trade)) return alertBar(window.t("pets.needTrade", "A {trade} has to raise a {bld} — pick a pet born to that trade.",
-    { trade: TRADES[trade].name(), bld: TRADES[trade].build() }));
+  if (!canWork(p, trade)) {
+    // NEVER A DEAD BUTTON (2026-12-19, a player: "raising a farm does nothing"). The Raise button used to be DISABLED
+    // while no pet of the player's had the chosen trade, and a disabled button swallows the click without a word: the
+    // only explanation was a dim line under it. The button now stays live, and the click says what is missing and
+    // offers the building the player's own pets CAN raise. INVARIANT: btnBuild is disabled only while a build is in flight.
+    const can = buildableTrades();
+    if (!myPets().some((x) => canWork(x, trade))) {
+      const alt = can.length ? can[0] : -1;
+      return alertBar(window.t("pets.buildNoHint", "None of your pets is a {trade}. Every species has one trade — adopt or buy one that does.",
+          { trade: TRADES[trade].name() }),
+        alt >= 0 ? window.t("pets.buildInstead", "Raise a {bld} instead", { bld: TRADES[alt].build() }) : undefined,
+        alt >= 0 ? () => { buildPicked = true; $("buildTrade").value = String(alt); renderHomestead(); } : undefined);
+    }
+    return alertBar(window.t("pets.needTrade", "A {trade} has to raise a {bld} — pick a pet born to that trade.",
+      { trade: TRADES[trade].name(), bld: TRADES[trade].build() }));
+  }
   if (!canPay(dapp, BUILD_FEE, window.t("pets.thisBuild", "This building"))) return;
   const bid = randId();
   dapp.call("build", [bid, trade, Number(builderPid)], BUILD_FEE,
@@ -1694,14 +1711,17 @@ function renderHomestead() {
 
   // raise-a-building form: the builder list is filtered to the trade, so the gate is visible before you pay
   const tSel = $("buildTrade"), pSel = $("buildPet");
-  const want = tSel.value === "" ? 0 : Number(tSel.value);
+  let want = tSel.value === "" ? 0 : Number(tSel.value);
+  // open on a building the player CAN raise (the form used to open on Farm whatever pets they had, with the button
+  // disabled — "raising a farm does nothing"), unless they picked one themselves
+  if (!buildPicked && !workers.some((p) => tradeOf(p) === want)) { const can = buildableTrades(); if (can.length) want = can[0]; }
   const opts = TRADES.map((T, i) => '<option value="' + i + '"' + (i === want ? " selected" : "") + ">"
     + esc(T.build()) + "</option>").join("");
   if (tSel.innerHTML !== opts) tSel.innerHTML = opts;
   const able = workers.filter((p) => tradeOf(p) === want);
   pSel.innerHTML = able.map((p) => '<option value="' + p.id + '">' + esc(p.label) + " · "
     + esc(TRADES[want].name()) + "</option>").join("");
-  $("btnBuild").disabled = !able.length || dapp.busy("build");
+  $("btnBuild").disabled = dapp.busy("build");   // INVARIANT: never disabled for a missing builder — buildBase explains that
   $("btnBuild").textContent = dapp.busy("build") ? confirmingLabel()
     : window.t("pets.raiseFor", "Raise a {bld} · {cost} NADO", { bld: TRADES[want].build(), cost: rawToNado(BUILD_FEE) });
   $("buildHint").textContent = able.length
@@ -1839,7 +1859,7 @@ function wireUI() {
   if ($("btnHatchAll")) $("btnHatchAll").onclick = hatchAll;
   // homestead
   if ($("btnBuild")) $("btnBuild").onclick = () => buildBase(Number($("buildTrade").value || 0), $("buildPet").value);
-  if ($("buildTrade")) $("buildTrade").onchange = () => renderHomestead();
+  if ($("buildTrade")) $("buildTrade").onchange = () => { buildPicked = true; renderHomestead(); };
   if ($("btnCollectAll")) $("btnCollectAll").onclick = collectAll;
   if ($("btnFeedAll")) $("btnFeedAll").onclick = feedBarn;
   $("btnRebirth").onclick = () => rebirth(active);

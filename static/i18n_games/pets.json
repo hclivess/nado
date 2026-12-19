@@ -397,7 +397,8 @@
   "pets.tokensK": "الرموز",
   "pets.walletK": "في محفظتك",
   "pets.tokensH": "الرموز",
-  "pets.tokensNote": "تأكل حيواناتك وتتدرّب وتقاتل بالرموز. اسحب إلى محفظتك في أي وقت."
+  "pets.tokensNote": "تأكل حيواناتك وتتدرّب وتقاتل بالرموز. اسحب إلى محفظتك في أي وقت.",
+  "pets.buildInstead": "ابنِ {bld} بدلًا من ذلك"
  },
  "cs": {
   "pets.aStat": "k vlastnosti",
@@ -797,7 +798,8 @@
   "pets.tokensK": "Tokeny",
   "pets.walletK": "V peněžence",
   "pets.tokensH": "Tokeny",
-  "pets.tokensNote": "Vaši mazlíčci jedí, trénují a bojují za tokeny. Vybrat do peněženky můžete kdykoli."
+  "pets.tokensNote": "Vaši mazlíčci jedí, trénují a bojují za tokeny. Vybrat do peněženky můžete kdykoli.",
+  "pets.buildInstead": "Postavit raději {bld}"
  },
  "de": {
   "pets.aStat": "einen Wert",
@@ -1197,7 +1199,8 @@
   "pets.tokensK": "Token",
   "pets.walletK": "In deiner Wallet",
   "pets.tokensH": "Token",
-  "pets.tokensNote": "Deine Pets fressen, trainieren und kämpfen mit Token. Auszahlen in deine Wallet jederzeit."
+  "pets.tokensNote": "Deine Pets fressen, trainieren und kämpfen mit Token. Auszahlen in deine Wallet jederzeit.",
+  "pets.buildInstead": "Stattdessen {bld} errichten"
  },
  "en": {
   "pets.aStat": "to a stat",
@@ -1597,7 +1600,8 @@
   "pets.tokensK": "Tokens",
   "pets.walletK": "In your wallet",
   "pets.tokensH": "Tokens",
-  "pets.tokensNote": "Your pets eat, train and fight with tokens. Cash out to your wallet any time."
+  "pets.tokensNote": "Your pets eat, train and fight with tokens. Cash out to your wallet any time.",
+  "pets.buildInstead": "Raise a {bld} instead"
  },
  "es": {
   "pets.aStat": "a una estadística",
@@ -1997,7 +2001,8 @@
   "pets.tokensK": "Tokens",
   "pets.walletK": "En tu billetera",
   "pets.tokensH": "Tokens",
-  "pets.tokensNote": "Tus mascotas comen, entrenan y luchan con tokens. Retira a tu billetera cuando quieras."
+  "pets.tokensNote": "Tus mascotas comen, entrenan y luchan con tokens. Retira a tu billetera cuando quieras.",
+  "pets.buildInstead": "Levantar un {bld} en su lugar"
  },
  "fr": {
   "pets.aStat": "à une stat",
@@ -2397,7 +2402,8 @@
   "pets.tokensK": "Jetons",
   "pets.walletK": "Dans votre portefeuille",
   "pets.tokensH": "Jetons",
-  "pets.tokensNote": "Vos animaux mangent, s'entraînent et combattent avec des jetons. Retirez vers votre portefeuille à tout moment."
+  "pets.tokensNote": "Vos animaux mangent, s'entraînent et combattent avec des jetons. Retirez vers votre portefeuille à tout moment.",
+  "pets.buildInstead": "Construire plutôt : {bld}"
  },
  "hi": {
   "pets.aStat": "किसी स्टैट में",
@@ -2797,7 +2803,8 @@
   "pets.tokensK": "टोकन",
   "pets.walletK": "आपके वॉलेट में",
   "pets.tokensH": "टोकन",
-  "pets.tokensNote": "आपके पेट्स टोकन से खाते, ट्रेन करते और लड़ते हैं। कभी भी अपने वॉलेट में कैश आउट करें।"
+  "pets.tokensNote": "आपके पेट्स टोकन से खाते, ट्रेन करते और लड़ते हैं। कभी भी अपने वॉलेट में कैश आउट करें।",
+  "pets.buildInstead": "इसके बजाय {bld} बनाएँ"
  },
  "id": {
   "pets.aStat": "ke sebuah stat",
@@ -3197,7 +3204,8 @@
   "pets.tokensK": "Token",
   "pets.walletK": "Di dompetmu",
   "pets.tokensH": "Token",
-  "pets.tokensNote": "Peliharaanmu makan, berlatih, dan bertarung dengan token. Tarik ke dompetmu kapan saja."
+  "pets.tokensNote": "Peliharaanmu makan, berlatih, dan bertarung dengan token. Tarik ke dompetmu kapan saja.",
+  "pets.buildInstead": "Bangun {bld} saja"
  },
  "it": {
   "pets.aStat": "a una statistica",
@@ -3597,7 +3605,8 @@
   "pets.tokensK": "Token",
   "pets.walletK": "Nel tuo wallet",
   "pets.tokensH": "Token",
-  "pets.tokensNote": "I tuoi pet mangiano, si allenano e combattono con i token. Preleva nel tuo wallet quando vuoi."
+  "pets.tokensNote": "I tuoi pet mangiano, si allenano e combattono con i token. Preleva nel tuo wallet quando vuoi.",
+  "pets.buildInstead": "Costruisci invece: {bld}"
  },
  "ja": {
   "pets.aStat": "ステータス",
@@ -3997,7 +4006,8 @@
   "pets.tokensK": "トークン",
   "pets.walletK": "ウォレット内",
   "pets.tokensH": "トークン",
-  "pets.tokensNote": "ペットはトークンで食べ、訓練し、戦います。いつでもウォレットに出金できます。"
+  "pets.tokensNote": "ペットはトークンで食べ、訓練し、戦います。いつでもウォレットに出金できます。",
+  "pets.buildInstead": "代わりに{bld}を建てる"
  },
  "ko": {
   "pets.aStat": "어떤 스탯",
@@ -4397,7 +4407,8 @@
   "pets.tokensK": "토큰",
   "pets.walletK": "지갑에",
   "pets.tokensH": "토큰",
-  "pets.tokensNote": "펫은 토큰으로 먹고, 훈련하고, 싸웁니다. 언제든 지갑으로 출금할 수 있습니다."
+  "pets.tokensNote": "펫은 토큰으로 먹고, 훈련하고, 싸웁니다. 언제든 지갑으로 출금할 수 있습니다.",
+  "pets.buildInstead": "대신 {bld} 짓기"
  },
  "pt": {
   "pets.aStat": "em um atributo",
@@ -4797,7 +4808,8 @@
   "pets.tokensK": "Tokens",
   "pets.walletK": "Na sua carteira",
   "pets.tokensH": "Tokens",
-  "pets.tokensNote": "Seus pets comem, treinam e lutam com tokens. Saque para a sua carteira quando quiser."
+  "pets.tokensNote": "Seus pets comem, treinam e lutam com tokens. Saque para a sua carteira quando quiser.",
+  "pets.buildInstead": "Construir um {bld} em vez disso"
  },
  "ru": {
   "pets.aStat": "к характеристике",
@@ -5197,7 +5209,8 @@
   "pets.tokensK": "Токены",
   "pets.walletK": "В кошельке",
   "pets.tokensH": "Токены",
-  "pets.tokensNote": "Питомцы едят, тренируются и сражаются за токены. Вывести в кошелёк можно в любой момент."
+  "pets.tokensNote": "Питомцы едят, тренируются и сражаются за токены. Вывести в кошелёк можно в любой момент.",
+  "pets.buildInstead": "Построить вместо этого: {bld}"
  },
  "tr": {
   "pets.aStat": "bir stata",
@@ -5597,7 +5610,8 @@
   "pets.tokensK": "Jetonlar",
   "pets.walletK": "Cüzdanında",
   "pets.tokensH": "Jetonlar",
-  "pets.tokensNote": "Evcil hayvanların jetonla yer, antrenman yapar ve savaşır. İstediğin zaman cüzdanına çek."
+  "pets.tokensNote": "Evcil hayvanların jetonla yer, antrenman yapar ve savaşır. İstediğin zaman cüzdanına çek.",
+  "pets.buildInstead": "Bunun yerine {bld} kur"
  },
  "vi": {
   "pets.aStat": "cho một chỉ số",
@@ -5997,7 +6011,8 @@
   "pets.tokensK": "Token",
   "pets.walletK": "Trong ví",
   "pets.tokensH": "Token",
-  "pets.tokensNote": "Thú cưng của bạn ăn, luyện tập và chiến đấu bằng token. Rút về ví bất cứ lúc nào."
+  "pets.tokensNote": "Thú cưng của bạn ăn, luyện tập và chiến đấu bằng token. Rút về ví bất cứ lúc nào.",
+  "pets.buildInstead": "Xây {bld} thay thế"
  },
  "zh": {
   "pets.aStat": "某项属性",
@@ -6397,7 +6412,8 @@
   "pets.tokensK": "代币",
   "pets.walletK": "钱包中",
   "pets.tokensH": "代币",
-  "pets.tokensNote": "你的宠物用代币进食、训练和战斗。随时可提现到钱包。"
+  "pets.tokensNote": "你的宠物用代币进食、训练和战斗。随时可提现到钱包。",
+  "pets.buildInstead": "改为建造{bld}"
  },
  "pl": {
   "pets.aStat": "do statystyki",
@@ -6797,6 +6813,7 @@
   "pets.tokensK": "Tokeny",
   "pets.walletK": "W portfelu",
   "pets.tokensH": "Tokeny",
-  "pets.tokensNote": "Twoje zwierzaki jedzą, trenują i walczą za tokeny. Wypłać do portfela w dowolnej chwili."
+  "pets.tokensNote": "Twoje zwierzaki jedzą, trenują i walczą za tokeny. Wypłać do portfela w dowolnej chwili.",
+  "pets.buildInstead": "Zbuduj zamiast tego: {bld}"
  }
 }
