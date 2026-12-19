@@ -892,7 +892,7 @@ function staffBase(bid, pid) {
   if (dapp.busy("staff", "bid", bid)) return notify(confirmingLabel());
   dapp.call("staff", [Number(bid), Number(pid) || 0], null,
     Number(pid) ? window.t("pets.callStaff", "put {pet} to work", { pet: (PETS[pid] || {}).label || pid })
-                : window.t("pets.callUnstaff", "clock off"), { bid, phase: "staff", op0: (BASES[bid] || {}).op });
+                : window.t("pets.callUnstaff", "clock off"), { bid, phase: "staff", op0: (BASES[bid] || {}).op, pid: String(Number(pid) || 0) });
 }
 const collectBase = (bid) => { if (dapp.busy("collect", "bid", bid)) return; dapp.call("collect", [Number(bid)], null,
   window.t("pets.callCollect", "collect the harvest"), { bid, phase: "collect", since0: (BASES[bid] || {}).since }); };
@@ -1009,7 +1009,7 @@ function challenge(theirPid) {
   const bid = randId();
   // COMMIT-REVEAL: a fresh secret only this browser knows; the chain gets HASH(secret) now and the secret after
   // the other side has committed. Stored BEFORE the call, so a crash or redirect can never lose it.
-  const commit = keepSecret(bid, "a");
+  const commit = keepSecret(bid, "a", myPid, theirPid);
   if (commit == null) return alertBar(window.t("pets.noStorage", "This browser can't store the battle secret (storage blocked) — enable site storage to battle."));
   dapp.call("challenge", [bid, myPid, Number(theirPid), commit], stake > 0n ? stake : null,
     "challenge " + PETS[theirPid].label + " with " + PETS[myPid].label + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""),
@@ -1029,9 +1029,10 @@ function acceptBattle(bid) {
 // keepSecret(bid, side): mint a CSPRNG secret (field-sized: it rides as a zkVM int arg), persist it, and return
 // its commitment algHashn([secret]) == the VM's HASH(secret). null when storage is unavailable (no secret = no
 // way to reveal = a certain forfeit, so the call is not sent at all).
-function keepSecret(bid, side) {
+function keepSecret(bid, side, pa, pb) {
   const x = randSecret() % ALG_P();
-  const all = lsLoad(LS_B); all[bid] = { s: x.toString(), side, ts: Date.now() }; lsSave(LS_B, all);
+  // pa/pb (a challenge's two pets) let the arena stage the fight while the challenge is still on its way (renderArena)
+  const all = lsLoad(LS_B); all[bid] = Object.assign({ s: x.toString(), side, ts: Date.now() }, pa ? { pa: String(pa), pb: String(pb) } : {}); lsSave(LS_B, all);
   const back = lsLoad(LS_B)[bid];
   if (!back || back.s !== x.toString()) return null;
   return algHashn([x]);
@@ -1485,8 +1486,26 @@ function renderArena() {
   if (activeBattle == null) return;
   const b = BATTLES[activeBattle], hint = $("arenaHint");
   $("arenaId").textContent = "#" + activeBattle;
-  if (!b) { hint.textContent = dapp.whereIs("battle", activeBattle); return; }
-  const pa = PETS[b.a], pb = PETS[b.b]; if (!pa || !pb) return;
+  $("btnCloseArena").onclick = () => { activeBattle = null; battlePlaying = null; render(); };
+  // INVARIANT: every exit below says what is happening — an arena with only its number and "VS" is the bug of 2026-12-19
+  // (a challenge that never landed). A battle not on-chain yet stages the two pets this browser challenged with, if it did.
+  if (!b) {
+    gate({ btnResolve: false, btnCancelBattle: false, btnRevealBattle: false, btnRefundBattle: false });
+    battlePlaying = null;
+    const rec = lsLoad(LS_B)[activeBattle], qa = rec && PETS[rec.pa], qb = rec && PETS[rec.pb];
+    $("arenaL").innerHTML = qa ? (qa.hatched ? petBody(qa, "pet-idle") : eggSvg("egg-idle", 0)) : "";
+    $("arenaR").innerHTML = qb ? (qb.hatched ? petBody(qb, "pet-idle") : eggSvg("egg-idle", 0)) : "";
+    $("arenaLName").textContent = qa ? qa.label : ""; $("arenaRName").textContent = qb ? qb.label : "";
+    $("arenaLPow").textContent = ""; $("arenaRPow").textContent = ""; $("arenaLog").textContent = "";
+    const landing = rec && (dapp.busy("challenge", "bid", activeBattle) || Date.now() - rec.ts < 150000);
+    $("arenaVerdict").textContent = !rec ? "" : landing
+      ? window.t("pets.challengeSending", "Your challenge is on its way — the fight appears here as soon as a block carries it (~1 min).")
+      : window.t("pets.challengeNotLanded", "This challenge did not reach the chain, so nothing was staked and no pet moved. Close this and challenge again.");
+    hint.textContent = rec ? "" : dapp.whereIs("battle", activeBattle);
+    return;
+  }
+  const pa = PETS[b.a], pb = PETS[b.b];
+  if (!pa || !pb) { $("arenaVerdict").textContent = ""; hint.textContent = window.t("pets.battlePetGone", "A pet in this battle is no longer on the chain."); return; }
   if (battlePlaying !== activeBattle) {           // (re)stage the fighters, idle
     $("arenaL").innerHTML = pa.hatched ? petBody(pa, "pet-idle") : eggSvg("egg-idle", 0);
     $("arenaR").innerHTML = pb.hatched ? petBody(pb, "pet-idle") : eggSvg("egg-idle", 0);
@@ -1664,14 +1683,19 @@ function renderHomestead() {
   const workers = myPets().filter((p) => p.hatched && !p.dead);
   const list = $("baseList");
   if (!mine.length) {
+    list.dataset.html = "";
     list.innerHTML = '<span class="dim small">' + window.t("pets.noBases",
       "No buildings yet. Raise one below with a pet born to its trade — that's the whole gate: the right animal for the job.") + "</span>";
   } else {
-    list.innerHTML = mine.map((b) => {
+    const html = mine.map((b) => {
       const T = TRADES[b.trade], op = b.staffed ? PETS[b.op] : null;
+      // NEVER SNAP BACK (2026-12-19, a player: "switching this fights back"): the list shows the worker the
+      // player CHOSE while that staff call is on its way, not the chain's old answer, which every refresh
+      // used to re-select — so the choice jumped back to "— nobody —" until a block carried it.
+      const pendS = dapp.pending("staff", "bid", b.id), shownOp = pendS && pendS.pid != null ? String(pendS.pid) : b.op;
       const staffOpts = ['<option value="0">' + esc(window.t("pets.nobody", "— nobody —")) + "</option>"]
         .concat(workers.filter((p) => tradeOf(p) === b.trade)
-          .map((p) => '<option value="' + p.id + '"' + (b.op === p.id ? " selected" : "") + ">"
+          .map((p) => '<option value="' + p.id + '"' + (shownOp === String(p.id) ? " selected" : "") + ">"
             + esc(p.label) + " · " + esc(p.tier ? p.tier.rarity : "") + "</option>")).join("");
       const bldOpts = workers.filter((p) => tradeOf(p) === b.trade)
         .map((p) => '<option value="' + p.id + '">' + esc(p.label) + "</option>").join("");
@@ -1704,9 +1728,16 @@ function renderHomestead() {
         + '<div class="small dim" style="margin-top:3px">' + findLine + "</div>"
         + "</div>";
     }).join("");
+  // ...and an unchanged list is not rebuilt, nor one whose worker picker is open: a rebuild closes the
+  // dropdown under the player's finger (same incident as above)
+  // (focus alone can linger after a pick, so it only holds the list for a few seconds; a pick blurs it at once)
+  const open = list.contains(document.activeElement) && document.activeElement.tagName === "SELECT"
+    && Date.now() - (Number(list.dataset.focusAt) || 0) < 15000;
+  if (!list.dataset.focusWired) { list.dataset.focusWired = "1"; list.addEventListener("focusin", () => { list.dataset.focusAt = String(Date.now()); }); }
+  if (!open && list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
     list.querySelectorAll(".bColl").forEach((el) => el.onclick = () => collectBase(el.dataset.b));
     list.querySelectorAll(".bUp").forEach((el) => el.onclick = () => upgradeBase(el.dataset.b, el.dataset.p));
-    list.querySelectorAll(".bStaff").forEach((el) => el.onchange = () => staffBase(el.dataset.b, el.value));
+    list.querySelectorAll(".bStaff").forEach((el) => el.onchange = () => { el.blur(); staffBase(el.dataset.b, el.value); renderHomestead(); });
   }
 
   // raise-a-building form: the builder list is filtered to the trade, so the gate is visible before you pay
@@ -1907,7 +1938,11 @@ dapp.onReturn((pend, ok, err, err2) => {
   if (pend && pend.pid != null) active = pend.pid;
   // the adopt's `then` hatch was not sent (refused, or an older wallet): the egg goes back to the Hatch button
   if (pend && pend.phase === "mint" && (!ok || err2)) { const l = L(); if (l[pend.pid]) { delete l[pend.pid].selfHatch; delete l[pend.pid].hatchPending; Lsave(l); } }
-  if (pend && pend.bid != null) activeBattle = pend.bid;
+  // NEVER AN EMPTY ARENA (2026-12-19, a player: "wtf is this it is empty Battle #991608533 VS"): a challenge the wallet
+  // did not sign never exists on-chain, so opening its arena showed only the number and "VS". Open the arena only for a
+  // signed request; a refused challenge also drops its secret, so nothing in this browser points at a battle that is not.
+  if (pend && pend.bid != null && ok) activeBattle = pend.bid;
+  if (pend && pend.phase === "challenge" && !ok) { const all = lsLoad(LS_B); delete all[pend.bid]; lsSave(LS_B, all); }
   if (pend && pend.phase === "train") {
     const l = L();
     if (l[pend.pid]) {

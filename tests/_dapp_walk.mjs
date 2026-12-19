@@ -59,7 +59,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
   const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
   let ws, id = 0, sid; const pend = new Map();
-  const w = { ADDR, ORIGIN, CID: first.cid, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null };
+  const w = { ADDR, ORIGIN, CID: first.cid, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null, decline: false, hold: false };
   const send = (m, p, s = sid) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
   const cleanup = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} try { node.kill("SIGKILL"); } catch {} rmSync(PROFILE, { recursive: true, force: true }); };
 
@@ -98,6 +98,10 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     const blob = p.blob || {};
     const rec = { method: blob.method, args: blob.args, value: blob.value, label: p.label, raw: p, done: false };
     w.signs.push(rec);
+    // w.decline = true: the player says no in the wallet — nothing reaches the contract, the page gets the refusal
+    // w.hold = true: the wallet signs and the page hears ok, but no block carries it yet — the "on its way" window
+    if (w.hold && blob.op) { rec.result = "held"; rec.ok = true; rec.held = true; rec.done = true; return { ok: 1 }; }
+    if (w.decline && blob.op) { rec.result = "declined"; rec.ok = false; rec.declined = true; rec.done = true; return { ok: 0, err: "declined" }; }
     if (p.connect || !blob.op) { rec.method = p.connect ? "(connect)" : "(" + Object.keys(p).join(",") + ")"; rec.ok = true; rec.done = true; return { ok: 1 }; }
     const r = await nodePost("/__apply", { who: ADDR, blob });
     rec.result = r.result; rec.ok = !/^(revert|skip|error)/i.test(r.result || "");
