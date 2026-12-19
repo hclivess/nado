@@ -45,7 +45,13 @@ try {
   // the opening batch closes after its window; the order's Claim button collects it
   await w.advance(12);
   await w.until("the order's Claim button", `!!document.querySelector("[data-claim]")`, 30000);
-  await w.click("[data-claim]");
+  // the page refuses a claim until ITS OWN tip (the next poll after the advance) is past the batch — the honest
+  // "claim after block N" a player would also see for a few seconds; click again until the wallet is asked
+  // (one click raced that poll and the walk failed one run in two, 2026-12-19)
+  for (let i = 0; i < 15 && !w.signs.some((r) => r.method === "claim"); i++) {
+    await w.click("[data-claim]");
+    await new Promise((r) => setTimeout(r, 2000));
+  }
   const c = await w.signed("claim").catch(async (e) => { throw new Error(e.message + " | alert: " + await w.alert()); });
   w.check("Claim collects the bought coins (claim accepted)", c.ok, c.result);
   const st = await w.state();
