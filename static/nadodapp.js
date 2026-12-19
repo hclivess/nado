@@ -1744,12 +1744,16 @@ export class NadoDapp {
     this._pendAdd(pend, !!(opts && opts.stakes), !!(opts && opts.tipExpire));
     // opts.then: ONE value-free contract call the wallet signs and submits right after `blob`, under the SAME confirm —
     // one approval for a two-step action (the NFT mint + its royalty, as objkt/fxhash configure everything before the
-    // mint; a second popup minutes later lost royalties, 2026-11-04). Always the visible confirm, never background.
+    // mint; a second popup minutes later lost royalties, 2026-11-04). The WALLET decides whether it confirms: it autosigns a
+    // two-step request only where the first step autosigns alone and a value-free call would too (interface.js thenAuto).
+    // INVARIANT: the SDK adds no `confirm` of its own to a two-step request and does not keep it out of the hidden frame —
+    // it did until 2026-12-19, and Pets' adopt+hatch then asked for a tap with auto-sign-all on ("the auto sign toggle
+    // doesn't seem to do anything"). A caller that wants the visible confirm passes opts.confirm, as for any call.
     // opts.thenAfter: land the follow-up that many blocks after the first (the wallet caps it at 20) — Pets' hatch must
     // land after the gene blocks its mint names, or it reverts in the mint's own block
-    const then = opts && opts.then ? Object.assign({ then: encBig(opts.then), confirm: 1 }, opts.thenAfter ? { then_after: opts.thenAfter | 0 } : {}) : {};
+    const then = opts && opts.then ? Object.assign({ then: encBig(opts.then) }, opts.thenAfter ? { then_after: opts.thenAfter | 0 } : {}) : {};
     this._go(Object.assign({ blob: encBig(blob), label }, (opts && opts.confirm) ? { confirm: 1 } : {}, then), pend,
-             !!(opts && opts.bg) && !opts.then, !!(opts && opts.isValue));
+             !!(opts && opts.bg), !!(opts && opts.isValue));
   }
   // generic contract call; valueRaw (raw NADO) is ESCROWED from the caller's bridge balance into the contract.
   // opts.confirm forces the wallet's manual confirm (e.g. a poker bet that moves chips you already escrowed) —

@@ -114,7 +114,10 @@ try {
   const blob = JSON.parse(JSON.stringify(s0.blob || {})), then = s0.then || {};
   check("Adopt sends the mint with its fee", blob.method === "mint" && String((blob.value && blob.value.$big) || blob.value) === String(10n ** 10n), JSON.stringify(s0).slice(0, 300));
   check("...and the hatch of the SAME egg as its follow-up, in the same approval",
-    then.method === "hatch" && then.op === "call" && JSON.stringify(then.args) === JSON.stringify([Number(blob.args && blob.args[0])]) && s0.confirm === 1, JSON.stringify(s0).slice(0, 400));
+    then.method === "hatch" && then.op === "call" && JSON.stringify(then.args) === JSON.stringify([Number(blob.args && blob.args[0])]), JSON.stringify(s0).slice(0, 400));
+  // the wallet decides whether to ask: with auto-sign-all on, an adopt signs with no tap (2026-12-19, "the auto sign toggle
+  // doesn't seem to do anything" — the SDK used to force the confirm on every two-step request)
+  check("...and the SDK forces no confirm of its own (the wallet's auto-sign applies)", s0.confirm === undefined, JSON.stringify(s0).slice(0, 200));
   check("...landing HATCH_DELAY + 3 blocks after the mint's earliest block", s0.then_after === HD + 3, s0.then_after);
   check("...and the follow-up moves no value", ["value", "asset", "amount", "to", "spender"].every((k) => then[k] === undefined), JSON.stringify(then));
 

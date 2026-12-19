@@ -6870,8 +6870,10 @@ async function resumePendingExecSign() {
   // mint and its royalty registration — signs both from this one confirm instead of a second popup minutes later, which
   // is how creators lost their royalty (2026-11-04). The follow-up is held to a VALUE-FREE contract call: no value, no
   // asset, no amount, no recipient. So nothing it does can move money the confirm did not show. It is shown as its own
-  // row, it always needs the visible confirm (never autosign, never the hidden frame), and it is submitted only after
-  // the first transaction is accepted.
+  // row, and it is submitted only after the first transaction is accepted. It AUTOSIGNS only where the first step
+  // autosigns by itself AND a value-free call from this origin would too (Settings → auto-sign): a value-free follow-up
+  // can do nothing that autosign would not already sign alone, so asking for a tap there only made the toggle look
+  // broken (Pets adopt+hatch, 2026-12-19: "the auto sign toggle doesn't seem to do anything").
   let thenBlob = null;
   if (call.then !== undefined) {
     thenBlob = decodeDeep(call.then);
@@ -6880,7 +6882,6 @@ async function resumePendingExecSign() {
       && ["value", "asset", "amount", "to", "spender"].every((k) => thenBlob[k] === undefined);
     if (!okThen) { back("ok=0&err=" + encodeURIComponent("bad follow-up call")); return; }
     if (call.ns && call.ns !== "default" && thenBlob.ns === undefined) thenBlob.ns = call.ns;
-    if (bg) return needUI();
   }
   // THEN_AFTER: the follow-up may ask to land N blocks AFTER the first (Pets: adopt + hatch in one approval — the hatch
   // reads the gene blocks the mint names, two and three blocks after the mint's own, so sent with the mint's min_block
@@ -6962,7 +6963,10 @@ async function resumePendingExecSign() {
   // Held to what its label promises — exec-layer contract CALLS — so it never signs an asset_transfer, asset_approve
   // or transfer_contract, and never an asset-valued call (audit 2026-09-25).
   const autosignAll = localStorage.getItem("nado_autosign_all") === "1" && silentOk && (blob.op || "call") === "call" && !_assetId;
-  if (!thenBlob && (autosignAll || (valueFree && autosignOn) || smallBet)) {   // two steps always confirm (thenBlob)
+  // INVARIANT: a two-step request autosigns only when its FIRST step would alone and the value-free follow-up (okThen
+  // above) would alone too — never on the strength of one setting for a step it does not cover. Anything else confirms.
+  const thenAuto = !thenBlob || (silentOk && (autosignOn || autosignAll));
+  if (thenAuto && (autosignAll || (valueFree && autosignOn) || smallBet)) {
     if (!bg) signSplash(req.app);   // full-screen "signing\u2026" cover so the dashboard never flashes before the bounce (not needed in a hidden frame)
     try { await submitBlob(); } catch (e) { back("ok=0&err=" + encodeURIComponent(String(e.message || e).slice(0, 80))); }
     return;
@@ -6992,6 +6996,9 @@ async function resumePendingExecSign() {
   });
   if (!okc) { back("ok=0"); return; }
   if (silentOk && modalCheckValue()) { try { localStorage.setItem("nado_autosign_all", "1"); } catch (e) {} }
+  // FEEDBACK AFTER THE TAP: submitting (two transactions for a two-step request) takes seconds before the bounce back,
+  // and the bare dashboard looked frozen ("takes a lot of time without feedback", Pets egg 2026-12-19). Same cover as autosign.
+  signSplash(req.app);
   try {
     // short expiry; flexible landing mines it in the next produced block. submitResilient re-signs + resubmits
     // on the rare hedged "Invalid signature" rejection so a contract call isn't lost to a bad signature draw.
@@ -7045,10 +7052,12 @@ function signSplash(app) {
     const d = document.createElement("div");
     d.id = "signSplash";
     d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(700px 400px at 50% 40%,rgba(0,173,147,.14),#0b0f14 70%);color:#e6edf3;font:600 15px system-ui";
+    // the app name is the dApp's own text: it goes in as TEXT, never as markup
     d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#00c9a7;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
-      + '<div>' + icon("pen", 15) + ' Signing your ' + (app ? String(app).replace(/[<>&]/g, "") + " " : "") + 'move…</div>'
-      + '<div style="font-size:12px;color:#93a1b0">back to the game in a moment</div>'
+      + '<div class="ss-a">' + icon("pen", 15) + ' <span></span></div><div class="ss-b" style="font-size:12px;color:#93a1b0;text-align:center;padding:0 18px"></div>'
       + '<style>@keyframes ssspin{to{transform:rotate(360deg)}}</style>';
+    d.querySelector(".ss-a span").textContent = i18("dapp.splashSigning", "Signing for {app}…", { app: String(app || "NADO").slice(0, 40) });
+    d.querySelector(".ss-b").textContent = i18("dapp.splashBack", "Sending to the chain — you go back to the game in a moment");
     document.body.appendChild(d);
   } catch (e) {}
 }

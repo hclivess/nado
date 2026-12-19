@@ -12,9 +12,11 @@ Pins:
      the royalty is then paid on a sale exactly as for register-after-mint. The two transactions may land either way;
   3. the page: mint() passes the register call as `then`, with the computed id, and nothing asks a second time (no
      finishMint / pendingMint / uiConfirm left);
-  4. the SDK: opts.then rides the request as `then`, forces the visible confirm and never the hidden frame;
+  4. the SDK: opts.then rides the request as `then`; the NFT page asks for the visible confirm itself (confirm: true);
   5. the wallet: the follow-up must be a VALUE-FREE contract call (value / asset / amount / to / spender refused); it is
-     shown as a row, never autosigned, never signed in the hidden frame, and submitted only after the first is accepted.
+     shown as a row and submitted only after the first is accepted; it autosigns only where its first step autosigns
+     alone and a value-free call would too (2026-12-19: Pets' adopt+hatch asked for a tap with auto-sign-all on — the
+     truth table runs the wallet's own decision code in node).
 
 Run: python3 tests/test_an_nft_mints_with_its_royalty_in_one_approval.py
 """
@@ -105,16 +107,43 @@ check("nothing asks a second time: no finishMint, pendingMint or page confirm le
 sdk = rd("static/nadodapp.js")
 sb = re.search(r"^  signBlob\(blob, label, pend, opts\) \{\n.*?\n  \}\n", sdk, re.S | re.M)
 sb = sb.group(0) if sb else ""
-check("signBlob carries opts.then as `then` with a forced confirm", "then: encBig(opts.then), confirm: 1" in sb, sb)
-check("signBlob never sends a two-step request to the hidden frame", "&& !opts.then" in sb, sb)
+check("signBlob carries opts.then as `then`, and leaves the confirm to the wallet", "then: encBig(opts.then) }" in sb and "confirm: 1 }, opts.thenAfter" not in sb, sb)
+check("the NFT mint asks for the visible confirm itself", "{ confirm: true, then: {" in rd("static/nft.js"))
 check("a failed follow-up reaches the page (err2)", "this._onReturn(pend, ok, err, err2)" in sdk and 'p.get("err2")' in sdk)
 
 # ---- 5. the wallet -----------------------------------------------------------------------------------------------
 w = rd("static/interface.js")
 check("the follow-up must be a value-free contract call",
       'thenBlob.op === "call"' in w and '["value", "asset", "amount", "to", "spender"].every((k) => thenBlob[k] === undefined)' in w)
-check("a two-step request in the hidden frame asks for the visible confirm", "if (bg) return needUI();\n  }" in w)
-check("a two-step request is never autosigned", "if (!thenBlob && (autosignAll || (valueFree && autosignOn) || smallBet))" in w)
+# the wallet's own decision, lifted verbatim and run in node over every combination that matters
+seg = w[w.find('  const AUTOSIGN_KEY = "nado_autosign_dapp";'):]
+seg = seg[:seg.find("  if (thenAuto && (autosignAll || (valueFree && autosignOn) || smallBet)) {")]
+check("the decision code is found", "const thenAuto" in seg and "const autosignAll" in seg, seg[:120])
+js = ("const out=[];for(const c of " + json.dumps([
+    # (name, ls_dapp, ls_all, cap, escrow, confirm, then, silentOk, expect)
+    ("pets adopt+hatch, auto-sign-all on", None, "1", "0", 1, False, True, True, True),
+    ("pets adopt+hatch, defaults (value step needs a tap)", None, None, "0", 1, False, True, True, False),
+    ("pets adopt+hatch, bet cap covers it", None, None, "5", 1, False, True, True, True),
+    ("pets adopt+hatch, value-free auto-sign OFF", "0", None, "5", 1, False, True, True, False),
+    ("value-free two-step, defaults", None, None, "0", 0, False, True, True, True),
+    ("value-free two-step, auto-sign off", "0", None, "0", 0, False, True, True, False),
+    ("two-step from an untrusted origin, everything on", None, "1", "5", 1, False, True, False, False),
+    ("NFT mint (confirm asked) with defaults", None, None, "0", 0, True, True, True, False),
+    ("one value-free step, defaults", None, None, "0", 0, False, False, True, True),
+    ("one staked step, defaults", None, None, "0", 1, False, False, True, False),
+]) + "){const [n,d,a,cap,esc,conf,th,silentOk,exp]=c;"
+      "const store={nado_autosign_dapp:d,nado_autosign_all:a,nado_autosign_bet_cap_raw:cap};"
+      "const localStorage={getItem:(k)=>store[k]===undefined?null:store[k]};"
+      "const escrow=BigInt(esc),_assetId=undefined,blob={op:'call'},call=conf?{confirm:1}:{};"
+      "const thenBlob=th?{op:'call'}:null,thenAfter=0,signer={},back=()=>{},submitResilient=null,getLatestBlock=null,"
+      "buildBlobTx=null,MIN_TX_FEE=0,nowSeconds=null,guardFrom=null;\n" + seg +
+      "\nconst auto=thenAuto&&(autosignAll||(valueFree&&autosignOn)||smallBet);out.push([n,auto,exp]);}"
+      "console.log(JSON.stringify(out));")
+r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+rows = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+check("the decision code runs", len(rows) == 10, r.stderr[-400:])
+for n, got, exp in rows:
+    check(f"{n}: {'autosigns' if exp else 'asks for a tap'}", got == exp, got)
 check("the follow-up is shown on the confirm", 'i18("dapp.then", "Then, in the same approval")' in w)
 sub = w[w.find("const submitBlob = async () => {"):]
 sub = sub[:sub.find("\n  };\n")]
