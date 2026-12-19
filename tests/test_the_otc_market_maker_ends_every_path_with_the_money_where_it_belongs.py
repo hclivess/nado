@@ -6,7 +6,7 @@ Why: on 2026-11-03 the market maker was put on mainnet with real orders while it
 live e2e crashed on a fractional amount, and review found no refund of an unpaid lock, no retry of a reverted claim and
 no close of an expired order. Each of those is a scenario here. Run: python3 tests/<this file>
 """
-import json
+import json, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import otc_mm as M                                                                    # noqa: E402
@@ -27,7 +27,9 @@ class Chain:
     def install(s):
         M.PRIV = tempfile.mkdtemp(prefix="otcmm-")
         json.dump([{"private_key": "0x" + "11" * 32}], open(os.path.join(M.PRIV, "eth_deployer.json"), "w"))
-        M.order = lambda o: dict(s.od)
+        # every key the real order() returns, absent ones as None (it reads the contract's maps, so a key is never
+        # missing): a fake that dropped `expf` broke this whole test when step() began reading it (5e8a5bec)
+        M.order = lambda o: {**{k: None for k in ("st", "namt", "hid", "taker", "tadr", "expn", "expf", "hsha", "hvm")}, **s.od}
         M.root = lambda: {"cursor": s.cur}
         M.htlc = lambda hid: dict(s.locks.get(hid, {}))
         s.receipts = {}                                       # per txid; s.receipt is the default for an unlisted one
@@ -52,7 +54,9 @@ class Chain:
 
 def rec(**k):
     r = {"oid": 5, "kind": "ask", "hashlock": "ab" * 32, "secret": "cd" * 32, "net": "eth", "nado": "0.1", "foreign": "0.00496",
-         "addr": M.PAYOUT, "expn": 2000, "expf": 10 ** 10, "maker": "m", "mm": "otc_mm.py"}
+         "addr": M.PAYOUT, "expn": 2000, "expf": 3000, "maker": "m", "mm": "otc_mm.py"}
+    # expf 3000 at the default now=1, cur 1000, expn 2000: INSIDE the buyer's window (now + 1800 < expf < now + 1000 * 4.5),
+    # so step() keeps an open order open — at 10**10 it read as unfillable and was cancelled (taker_fills, 2026-12-18)
     r.update(k); M.save(r, new=True); return r
 
 
@@ -165,7 +169,9 @@ class Book:
         b.c, b.spend, b.orders, b.posted = c, int(spend_nado * M.RAW), {}, []
         M.balance = lambda addr: b.spend
         M.book = lambda addr: [(o, st, n) for o, (st, n) in b.orders.items()]
-        M.root = lambda: {"cursor": c.cur, "block_ts": 1_800_000_000}
+        # the chain clock RELATIVE to the real one (72 h ahead, as measured 2026-12-19), never a fixed date: a fixed
+        # 1_800_000_000 drifted past what one order window bridges as the real date approached it, and refill posted nothing
+        M.root = lambda: {"cursor": c.cur, "block_ts": int(time.time()) + 72 * 3600}
         def blob(kd, p, label):
             c.sent.append((p["method"], p["args"]))
             if p["method"] == "post":
@@ -175,9 +181,13 @@ class Book:
         M.blob = blob
 
 KD = {"address": "ndoMAKER"}
+_main = M.LADDER[:len(M.LADDER) - len(M.TEST_RUNGS)]
 check("the ladder (funded 2026-11-22): eight asks of 50 NADO from 0.00067 ETH a NADO, each 5 % over the last, exact to the wei, 400 in all",
-      M.LADDER[0] == (50, "0.0335") and len(M.LADDER) == 8 and M.LADDER[-1][1] == "0.04713786" and M.BUDGET_NADO == 400
-      and abs(float(M.LADDER[-1][1]) / 50 - 0.00067 * 1.05 ** 7) < 1e-9, M.LADDER)
+      _main[0] == (50, "0.0335") and len(_main) == 8 and _main[-1][1] == "0.04713786"
+      and abs(float(_main[-1][1]) / 50 - 0.00067 * 1.05 ** 7) < 1e-9, M.LADDER)
+check("the test rungs (2026-12-19): three asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open position's "
+      "rung index moves, and their 3 NADO added to the budget", M.TEST_RUNGS == [(1, "0.0001")] * 3
+      and M.LADDER[8:] == M.TEST_RUNGS and M.LADDER[:8] == _main and M.BUDGET_NADO == 403, (M.LADDER, M.BUDGET_NADO))
 _b = M.BUDGET_NADO; M.BUDGET_NADO = 0
 check("a budget of 0 posts nothing (the switch it was on 2026-11-21, when the wallet's NADO went to staking)",
       (lambda c, b: (M.refill(KD), b.posted)[1] == [])(*(lambda c: (c, Book(c, 500)))((lambda c: (c.install(), c)[1])(Chain()))))

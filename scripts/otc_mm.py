@@ -38,6 +38,13 @@ LADDER = [(RUNG_NADO, format((RUNG_NADO * CENTRE * STEP_PCT ** i).quantize(_D("1
 # THE BUDGET (operator 2026-11-22, the dex funding in the wallet): 400 NADO — the whole ladder. It was 0 from 2026-11-21
 # ("put them into staking" — the wallet's own NADO off the book); `cancel` still takes the open asks off.
 BUDGET_NADO = 400                   # the most the ladder's live positions may hold
+# TEST RUNGS (operator 2026-12-19: "put some really cheap nado orders on the dex eth, we want to test it"): three asks of
+# 1 NADO for 0.0001 ETH — a swap anyone can walk end to end for cents, the claim gas roughly covered. APPENDED after the
+# ladder, never inserted: a live position records its rung by INDEX, so a rung put in front would re-label every open
+# position and the refill would post the ladder a second time. Their 3 NADO ride on top of the ladder's budget.
+TEST_RUNGS = [(1, "0.0001")] * 3
+LADDER = LADDER + TEST_RUNGS
+BUDGET_NADO += sum(n for n, _ in TEST_RUNGS)
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass
 NOT_POSTED_BLOCKS = 200             # a position whose order is still not on the book this long after posting never landed
 RAW = 10 ** 10
