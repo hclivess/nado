@@ -57,6 +57,7 @@ REROLL = {
     "PHONE_KEY_SEASON_HEIGHT": 1,              # gen 29 (733800): a phone key new to an identity earns after it has lasted
     "TPM_AIK_FLOOR_HEIGHT": 1,                 # gen 29 (735180): a tpm_enrol attestation key is RSA >= 2048
     "TPM_EXPIRY_INDEX_HEIGHT": 1,              # gen 29 (750600): enrolment records keep an expiry index row
+    "ATTEST_CHAIN_STRICT_HEIGHT": 1,           # gen 29 (751200): every chain issuer must be allowed to vouch
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
 }

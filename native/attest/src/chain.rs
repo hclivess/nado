@@ -100,7 +100,39 @@ pub fn cert_roots(roots: &[Vec<u8>]) -> Vec<Vec<u8>> {
 /// Walk x5c[0] (leaf) up to a pinned root. Every link's signature is checked; the chain ends when a
 /// certificate's DER SHA-256 is a pinned root, OR when the last certificate is signed by a pinned root
 /// (Apple omits the root). Records the root reached in `out.root_sha256`.
-pub fn verify_chain(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, out: &mut Out) -> Result<(), String> {
+/// What a certificate may vouch for, beyond "it says CA" (`strict`, the 2026-12-18 attestation re-audit; consensus from
+/// protocol.ATTEST_CHAIN_STRICT_HEIGHT). The walk below trusted any certificate marked CA to issue any depth of chain:
+///   - KEY USAGE: a CA certificate that carries a keyUsage without keyCertSign was not issued to sign certificates
+///     (RFC 5280 4.2.1.3); one that carries none is unrestricted, as the RFC reads it;
+///   - PATH LENGTH: a CA certificate with pathLenConstraint p may have at most p CA certificates below it before the leaf
+///     (4.2.1.9) — 189 of the 217 vendor intermediates kept in the repo are p = 0, "signs endorsement leaves only";
+///   - THE ROOT'S OWN DATES and constraints, when the chain stops one link short of it (Apple omits the root): a root
+///     reached by fingerprint was already date-checked as a chain member; one reached by signature never was.
+/// Measured before the gate (2026-12-19): every pinned root and repo intermediate, and every one of the 2,546 real chains
+/// in the node's sample store (2,509 accepted Android chains among them), passes all three, so this refuses no chain
+/// a real device has sent; it refuses only a chain a vendor's own rules forbid. INVARIANT: `strict` false is the exact
+/// pre-gate walk; nothing below changes the walk when it is false.
+fn issue_ok(c: &X509Certificate, cas_below: usize) -> Result<(), String> {
+    // a certificate naming either extension twice is refused (the parser reports it as an error, and reading that as
+    // "absent" would read it as unrestricted)
+    let ku = c.key_usage().map_err(|_| "carries keyUsage twice".to_string())?;
+    let bc = c.basic_constraints().map_err(|_| "carries basicConstraints twice".to_string())?;
+    if let Some(ku) = ku {
+        if !ku.value.key_cert_sign() {
+            return Err("is not allowed to sign certificates (keyUsage)".into());
+        }
+    }
+    if let Some(bc) = bc {
+        if let Some(p) = bc.value.path_len_constraint {
+            if (p as usize) < cas_below {
+                return Err(format!("allows {p} CA certificate(s) below it, the chain has {cas_below} (pathLen)"));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn verify_chain_opts(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, strict: bool, out: &mut Out) -> Result<(), String> {
     if x5c.is_empty() {
         return Err("empty x5c".into());
     }
@@ -125,6 +157,10 @@ pub fn verify_chain(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, out: &mut Out)
         if i > 0 && !c.is_ca() {
             return Err(format!("x5c[{i}] is not a CA"));
         }
+        // the CA certificates strictly between this one and the leaf are x5c[1..i]: i - 1 of them
+        if strict && i > 0 {
+            issue_ok(c, i - 1).map_err(|e| format!("x5c[{i}] {e}"))?;
+        }
         let fp: [u8; 32] = Sha256::digest(&x5c[i]).into();
         if root_fps.contains(&fp) {
             out.root_sha256 = crate::hex(&fp);
@@ -138,13 +174,32 @@ pub fn verify_chain(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, out: &mut Out)
                 return Err(format!("x5c[{i}] signature does not verify against its issuer"));
             }
         } else {
-            match roots.iter().zip(root_certs.iter()).find(|(_, r)| verify_with_cert(r, tbs, sig, hash)) {
-                Some((rd, _)) => {
-                    out.root_sha256 = crate::hex(&Sha256::digest(rd));
-                    return Ok(()); // last link signed by a pinned root
+            // EVERY pinned root whose key verifies the last link is tried, not only the first: a vendor that re-issued
+            // its root under the same key (an expired and a current copy, both pinned) must not be refused because the
+            // walk met the expired copy first. INVARIANT: under `strict` a chain is accepted only through a root that
+            // itself passes the root checks; the first such root names root_sha256, exactly as the plain walk does
+            // when every root passes.
+            let mut refusal: Option<String> = None;
+            for (rd, r) in roots.iter().zip(root_certs.iter()) {
+                if !verify_with_cert(r, tbs, sig, hash) {
+                    continue;
                 }
-                None => return Err(format!("x5c[{i}] signature does not verify against its issuer")),
+                if strict {
+                    let (rnb, rna) = (r.validity().not_before.timestamp(), r.validity().not_after.timestamp());
+                    if now < rnb || now > rna {
+                        refusal.get_or_insert_with(|| "the pinned root that signed the chain is outside its validity".into());
+                        continue;
+                    }
+                    // every certificate of the chain but the leaf is a CA below the root: parsed.len() - 1
+                    if let Err(e) = issue_ok(r, parsed.len() - 1) {
+                        refusal.get_or_insert_with(|| format!("the pinned root {e}"));
+                        continue;
+                    }
+                }
+                out.root_sha256 = crate::hex(&Sha256::digest(rd));
+                return Ok(()); // last link signed by a pinned root
             }
+            return Err(refusal.unwrap_or_else(|| format!("x5c[{i}] signature does not verify against its issuer")));
         }
     }
     Ok(())

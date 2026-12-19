@@ -1165,7 +1165,11 @@ def verify_register_device(transaction: dict, anchor_hash: str) -> dict:
     now = _anchor_time(transaction, int(transaction["max_block"]))
     challenge = register_device_challenge(transaction["sender"], anchor_hash, int(transaction["max_block"]))
     # the notBefore grace (cert_verdict): agreed time lags, a phone's certificate may be minutes old
-    verdict = cert_verdict(lambda t: attest_native.verify(att, cdj, challenge, t, rp_ids=list(DEVICE_ATTEST_RP_IDS) + [rp]),
+    # THE CHAIN RULE IS THE ONE IN FORCE AT max_block (protocol ATTEST_CHAIN_STRICT_HEIGHT), passed as `height`: leaving
+    # it out means "the newest rule" (advisory), and a replay of an older register would then be judged by a rule that
+    # did not exist when it landed. INVARIANT: every consensus call of attest_native.verify/verify_ek passes height.
+    verdict = cert_verdict(lambda t: attest_native.verify(att, cdj, challenge, t, rp_ids=list(DEVICE_ATTEST_RP_IDS) + [rp],
+                                                          height=int(transaction["max_block"])),
                            now)
     assert verdict.get("ok"), f"device attestation rejected: {verdict.get('reason')}"
     fmt = verdict.get("fmt")

@@ -1770,6 +1770,9 @@ def split_open_block_reward(reward: int):
 #                                    TPM_EXPIRY_INDEX_HEIGHT (750600, L1 height = epoch 12510; -> 1: an enrolment
 #                                    record keeps a "tpmx:" expiry-index row and the exclusion scan reads one day of
 #                                    them — "THE ENROLMENT EXCLUSION READS ONE DAY")
+#                                    ATTEST_CHAIN_STRICT_HEIGHT (751200, L1 height = epoch 12520; -> 1: every issuer in
+#                                    an attestation or endorsement chain, and the pinned root it reaches, must be
+#                                    allowed to vouch — "AN ISSUER MUST BE ALLOWED TO VOUCH")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2656,6 +2659,16 @@ TPM_AIK_FLOOR_HEIGHT = 735180 if CHAIN_GENERATION == 29 else 1   # the start of 
 # window (transaction_ops._tpm_excluded) the scan walks the index instead. The excluded set is the same at every height;
 # what changes at the gate is the state (the index rows), which is why it is gated.
 TPM_EXPIRY_INDEX_HEIGHT = 750600 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12510
+
+# AN ISSUER MUST BE ALLOWED TO VOUCH (2026-12-19 attestation review). The kernel's chain walk (native/attest
+# src/chain.rs verify_chain_opts) checked each link's signature and validity and that every issuer is a CA; from
+# ATTEST_CHAIN_STRICT_HEIGHT it also refuses an issuer whose keyUsage leaves out keyCertSign or names a constraint
+# twice, an issuer whose pathLenConstraint is smaller than the CAs below it, and a pinned root reached by signature
+# that is expired, not yet valid or not allowed to issue at that depth — RFC 5280 6.1.4. Measured before shipping:
+# every certificate in protocol_roots/ (15 roots, 217 vendor intermediates) and every stored device statement
+# (2,668) passes. It gates the TPM endorsement walk (tpm_enrol, the chip-renewal check) and the WebAuthn/phone
+# statement walk (register) on the height of the block judged; advisory callers use the strict rule.
+ATTEST_CHAIN_STRICT_HEIGHT = 751200 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12520
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

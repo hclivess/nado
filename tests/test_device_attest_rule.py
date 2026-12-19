@@ -59,7 +59,7 @@ def main():
     # per-device-class constraints: tpm needs the Windows Hello hardware AAGUID, the Microsoft root and a physical
     # manufacturer; packed needs the AAGUID's OWN root. Exercised with fake verdicts (the kernel is tested elsewhere).
     calls = {}
-    def fake_verify(att_, cdj_, chal_, now_, rp_ids=None, roots=None):
+    def fake_verify(att_, cdj_, chal_, now_, rp_ids=None, roots=None, height=None):
         return dict(calls)
     real_verify = AN.verify
     AN.verify = fake_verify

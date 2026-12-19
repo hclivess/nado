@@ -19,7 +19,7 @@ Pins, on the real Android vector's per-device certificate:
 
 Run: python3 tests/test_one_device_one_identity.py
 """
-import base64, json, os, sys, tempfile
+import base64, json, os, re, sys, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-onedev-")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -124,7 +124,8 @@ check("the one-device-per-block key too (register lands at max_block)",
       "tx.get(\"device\") or {}, DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True," in to
       and "device_apps=android_device_apps_at(int(tx.get(\"max_block\", 0)))" in to)
 check("apply too, and passes the legacy key",
-      "strict=True, canonical=True, device_apps=android_device_apps_at(block_height))" in ac and "legacy_key=legacy_key,\n                       height=block_height)" in ac)
+      "strict=True, canonical=True, device_apps=android_device_apps_at(block_height))" in ac and re.search(r"legacy_key=legacy_key,\s+height=block_height[,)]", ac) is not None)
+# (the call gained cert_key= after height= in 432d36ee; the scan pins the legacy key and the height, not the arity)
 check("the gate is deleted", not hasattr(P, "DEVICE_BIND_CANONICAL_HEIGHT"))
 
 kv_ops.close_all()

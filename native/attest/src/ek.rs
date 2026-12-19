@@ -12,7 +12,7 @@
 //! signature instead of auditing their factories. Skip this and the design degrades to "some TPM somewhere
 //! said yes", which a software TPM says just as convincingly.
 
-use crate::chain::{ext_value, verify_chain};
+use crate::chain::{ext_value, verify_chain_opts};
 use crate::tpm::manufacturer_from_san;
 use crate::Out;
 use sha2::{Digest, Sha256};
@@ -36,11 +36,16 @@ pub struct Ek {
 /// checked and only a pinned root is trust input, so a hostile client can supply whatever it likes here and
 /// gain nothing.
 pub fn verify_ek(chain: &[Vec<u8>], roots: &[Vec<u8>], now: i64) -> Result<Ek, String> {
+    verify_ek_opts(chain, roots, now, false)
+}
+
+/// verify_ek with the strict issuer rules (chain::verify_chain_opts) — consensus from ATTEST_CHAIN_STRICT_HEIGHT.
+pub fn verify_ek_opts(chain: &[Vec<u8>], roots: &[Vec<u8>], now: i64, strict: bool) -> Result<Ek, String> {
     if chain.is_empty() {
         return Err("no endorsement certificate".into());
     }
     let mut out = Out::default();
-    verify_chain(chain, roots, now, &mut out)?;
+    verify_chain_opts(chain, roots, now, strict, &mut out)?;
 
     let (_, leaf) = X509Certificate::from_der(&chain[0]).map_err(|e| format!("ek parse: {e}"))?;
 

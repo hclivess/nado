@@ -17,7 +17,7 @@ mod tpm;
 
 use authdata::parse_auth_data;
 use base64::Engine;
-use chain::verify_chain;
+use chain::verify_chain_opts;
 use ciborium::value::Value;
 use formats::{cbor_bytes, cbor_get};
 use sha2::{Digest, Sha256};
@@ -92,7 +92,7 @@ pub fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-fn verify_inner(att: &[u8], cdj: &[u8], challenge: &[u8], roots: &[Vec<u8>], rp_ids: &[String], now: i64) -> Out {
+fn verify_inner(att: &[u8], cdj: &[u8], challenge: &[u8], roots: &[Vec<u8>], rp_ids: &[String], now: i64, strict: bool) -> Out {
     let mut out = Out::default();
     let v: Value = match ciborium::de::from_reader(att) {
         Ok(v) => v,
@@ -186,7 +186,7 @@ fn verify_inner(att: &[u8], cdj: &[u8], challenge: &[u8], roots: &[Vec<u8>], rp_
     if x5c.is_empty() {
         return fail(out, "x5c empty");
     }
-    if let Err(e) = verify_chain(&x5c, roots, now, &mut out) {
+    if let Err(e) = verify_chain_opts(&x5c, roots, now, strict, &mut out) {
         return fail(out, &e);
     }
     let (_, leaf) = match X509Certificate::from_der(&x5c[0]) {
@@ -216,6 +216,25 @@ pub extern "C" fn nado_attest_verify(
     att: *const u8, att_len: usize, cdj: *const u8, cdj_len: usize, chal: *const u8, chal_len: usize,
     roots: *const u8, roots_len: usize, rp_ids: *const c_char, now_unix: i64, out: *mut u8, out_cap: usize,
 ) -> i64 {
+    attest_verify_c(att, att_len, cdj, cdj_len, chal, chal_len, roots, roots_len, rp_ids, now_unix, out, out_cap, false)
+}
+
+/// nado_attest_verify with the strict issuer rules (chain::verify_chain_opts; protocol.ATTEST_CHAIN_STRICT_HEIGHT). A NEW
+/// SYMBOL, NOT A NEW ARGUMENT: ops/attest_native binds argtypes by name, so a Python tree and a library one commit apart
+/// would otherwise call one function with the other's arguments. INVARIANT: never change an exported signature in place.
+#[no_mangle]
+pub extern "C" fn nado_attest_verify_strict(
+    att: *const u8, att_len: usize, cdj: *const u8, cdj_len: usize, chal: *const u8, chal_len: usize,
+    roots: *const u8, roots_len: usize, rp_ids: *const c_char, now_unix: i64, out: *mut u8, out_cap: usize,
+) -> i64 {
+    attest_verify_c(att, att_len, cdj, cdj_len, chal, chal_len, roots, roots_len, rp_ids, now_unix, out, out_cap, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn attest_verify_c(
+    att: *const u8, att_len: usize, cdj: *const u8, cdj_len: usize, chal: *const u8, chal_len: usize,
+    roots: *const u8, roots_len: usize, rp_ids: *const c_char, now_unix: i64, out: *mut u8, out_cap: usize, strict: bool,
+) -> i64 {
     if att.is_null() || cdj.is_null() || chal.is_null() || out.is_null() {
         return -1;
     }
@@ -238,7 +257,7 @@ pub extern "C" fn nado_attest_verify(
     let rp_list: Vec<String> = rp_str.split('\0').filter(|s| !s.is_empty()).map(|s| s.to_string()).collect();
     // INVARIANT (F1): the parse runs under guarded(), so a panic is a refusal, never a process abort
     let js = guarded(|| {
-        let o = verify_inner(att, cdj, chal, &root_list, &rp_list, now_unix);
+        let o = verify_inner(att, cdj, chal, &root_list, &rp_list, now_unix, strict);
         serde_json::to_vec(&o).unwrap_or_else(|_| b"{\"ok\":false,\"reason\":\"serialize\"}".to_vec())
     });
     let n = js.len().min(out_cap);
@@ -319,6 +338,23 @@ pub extern "C" fn nado_ek_verify(
     chain: *const u8, chain_len: usize, roots: *const u8, roots_len: usize, now_unix: i64,
     out: *mut u8, out_cap: usize,
 ) -> i64 {
+    ek_verify_c(chain, chain_len, roots, roots_len, now_unix, out, out_cap, false)
+}
+
+/// nado_ek_verify with the strict issuer rules — a new symbol for the reason nado_attest_verify_strict is one.
+#[no_mangle]
+pub extern "C" fn nado_ek_verify_strict(
+    chain: *const u8, chain_len: usize, roots: *const u8, roots_len: usize, now_unix: i64,
+    out: *mut u8, out_cap: usize,
+) -> i64 {
+    ek_verify_c(chain, chain_len, roots, roots_len, now_unix, out, out_cap, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn ek_verify_c(
+    chain: *const u8, chain_len: usize, roots: *const u8, roots_len: usize, now_unix: i64,
+    out: *mut u8, out_cap: usize, strict: bool,
+) -> i64 {
     if out.is_null() {
         return -1;
     }
@@ -347,7 +383,7 @@ pub extern "C" fn nado_ek_verify(
             (Some(c), Some(r)) => (c, r),
             _ => return br#"{"ok":false,"reason":"malformed (len || DER) blob"}"#.to_vec(),
         };
-        let js = match ek::verify_ek(&chain_v, &roots_v, now_unix) {
+        let js = match ek::verify_ek_opts(&chain_v, &roots_v, now_unix, strict) {
             Ok(e) => serde_json::json!({"ok": true, "ek_identity": e.identity,
                                         "manufacturer": e.manufacturer, "root_sha256": e.root_sha256}),
             Err(why) => serde_json::json!({"ok": false, "reason": why}),
@@ -362,6 +398,12 @@ pub extern "C" fn nado_ek_verify(
 /// Test-only view of ek::verify_ek so integration tests can exercise it without the C ABI.
 pub fn ek_verify_for_test(chain: &[Vec<u8>], roots: &[Vec<u8>], now: i64) -> Result<(String, String, String), String> {
     ek::verify_ek(chain, roots, now).map(|e| (e.identity, e.manufacturer, e.root_sha256))
+}
+
+/// Test-only view of the chain walk, plain or strict.
+pub fn chain_verify_for_test(x5c: &[Vec<u8>], roots: &[Vec<u8>], now: i64, strict: bool) -> Result<String, String> {
+    let mut out = Out::default();
+    chain::verify_chain_opts(x5c, roots, now, strict, &mut out).map(|_| out.root_sha256)
 }
 
 /// The endorsement key's SubjectPublicKeyInfo, in DER. The relay needs it to seal a credential and cannot

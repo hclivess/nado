@@ -35,7 +35,8 @@ def main():
     lib = open(os.path.join(ROOT, "native", "attest", "src", "lib.rs")).read()
 
     # What nado_ek_verify actually puts in its success object.
-    body = lib[lib.index("pub extern \"C\" fn nado_ek_verify"):]
+    # both exports (the plain and the strict chain rule) hand their body to ek_verify_c, which builds the verdict
+    body = lib[lib.index("\nfn ek_verify_c("):]
     body = body[:body.index("\n}\n")]
     emitted = set(re.findall(r'"([a-z_0-9]+)":', body))
     check("the kernel's EK verdict was found in the source", emitted, emitted)

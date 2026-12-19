@@ -42,8 +42,38 @@ def _load():
     lib.nado_attest_verify.argtypes = [
         ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t,
         ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_int64, ctypes.c_char_p, ctypes.c_size_t]
+    # THE STRICT SYMBOLS ARE OPTIONAL TO LOAD, NEVER TO USE: a kernel built before them still serves every height below
+    # ATTEST_CHAIN_STRICT_HEIGHT, and _symbol() refuses (AttestKernelUnavailable) at or above it rather than fall back
+    # to the plain walk — a node judging a post-gate block by the pre-gate rule is a fork, not a degraded mode.
+    for sym in ("nado_attest_verify_strict",):
+        if hasattr(lib, sym):
+            f = getattr(lib, sym)
+            f.restype, f.argtypes = lib.nado_attest_verify.restype, lib.nado_attest_verify.argtypes
+    lib.nado_ek_verify.restype = ctypes.c_int64
+    lib.nado_ek_verify.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t,
+                                   ctypes.c_int64, ctypes.c_char_p, ctypes.c_size_t]
+    if hasattr(lib, "nado_ek_verify_strict"):
+        lib.nado_ek_verify_strict.restype = lib.nado_ek_verify.restype
+        lib.nado_ek_verify_strict.argtypes = lib.nado_ek_verify.argtypes
     _lib = lib
     return lib
+
+
+def strict_at(height) -> bool:
+    """Whether the chain walk also checks that every issuer may vouch (protocol "AN ISSUER MUST BE ALLOWED TO VOUCH").
+    A pure function of height; `height=None` (advisory callers: the wallet pre-flight, the relay's chain completion,
+    the self-enrol probe) is strict, so nothing advisory ever tells a user a chain is fine that a block would refuse."""
+    import protocol as P
+    return height is None or int(height) >= int(getattr(P, "ATTEST_CHAIN_STRICT_HEIGHT", 0))
+
+
+def _symbol(lib, name, height):
+    if not strict_at(height):
+        return getattr(lib, name)
+    f = getattr(lib, name + "_strict", None)
+    if f is None:
+        raise AttestKernelUnavailable(f"{name}_strict missing — rebuild native/attest")
+    return f
 
 
 def pinned_roots_der():
@@ -101,7 +131,9 @@ def _pack_roots(roots):
     return b"".join(len(r).to_bytes(4, "big") + r for r in roots)
 
 
-def verify(att: bytes, cdj: bytes, challenge: bytes, now_unix: int, roots=None, rp_ids=None) -> dict:
+def verify(att: bytes, cdj: bytes, challenge: bytes, now_unix: int, roots=None, rp_ids=None, height=None) -> dict:
+    """`height` is the block being judged (validation MUST pass it — it selects the chain rule in force there); None is
+    for advisory callers and means the newest rule (strict_at)."""
     lib = _load()
     global _roots_blob
     if roots is None:
@@ -115,7 +147,7 @@ def verify(att: bytes, cdj: bytes, challenge: bytes, now_unix: int, roots=None, 
         rp_ids = list(getattr(P, "DEVICE_ATTEST_RP_IDS", ()))
     rp = ("\0".join(rp_ids)).encode() + b"\0"
     out = ctypes.create_string_buffer(65536)
-    n = lib.nado_attest_verify(att, len(att), cdj, len(cdj), challenge, len(challenge), blob, len(blob), rp,
+    n = _symbol(lib, "nado_attest_verify", height)(att, len(att), cdj, len(cdj), challenge, len(challenge), blob, len(blob), rp,
                                int(now_unix), out, len(out))
     if n < 0:
         raise AttestKernelUnavailable("kernel returned an error")
@@ -155,13 +187,10 @@ def verify_ek(chain, now_unix: int, roots=None, height=None) -> dict:
     """Verify an endorsement certificate chain to a pinned vendor root. See native/attest/src/ek.rs — this is
     in the kernel because real vendor certificates are not strictly DER and python cannot read them."""
     lib = _load()
-    lib.nado_ek_verify.restype = ctypes.c_int64
-    lib.nado_ek_verify.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t,
-                                   ctypes.c_int64, ctypes.c_char_p, ctypes.c_size_t]
     blob = _pack_roots([bytes(c) for c in chain])
     rblob = _pack_roots(_ek_roots_blob(height) if roots is None else roots)
     out = ctypes.create_string_buffer(4096)
-    n = lib.nado_ek_verify(blob, len(blob), rblob, len(rblob), int(now_unix), out, len(out))
+    n = _symbol(lib, "nado_ek_verify", height)(blob, len(blob), rblob, len(rblob), int(now_unix), out, len(out))
     if n < 0:
         raise AttestKernelUnavailable("kernel returned an error")
     verdict = json.loads(out.raw[:n].decode("utf-8"))

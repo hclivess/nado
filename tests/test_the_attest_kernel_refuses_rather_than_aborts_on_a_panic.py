@@ -38,10 +38,18 @@ src = open(os.path.join(CRATE, "src", "lib.rs"), encoding="utf-8").read()
 
 def body(name):
     m = re.search(r'pub extern "C" fn ' + name + r'\b.*?\n}\n', src, re.S)
-    return m.group(0) if m else ""
+    b = m.group(0) if m else ""
+    # an export may hand its whole body to one shared function (the plain and the strict chain rule, 2026-12-19,
+    # protocol ATTEST_CHAIN_STRICT_HEIGHT): follow it, so the guard is checked where the parse actually happens
+    for shared in ("attest_verify_c", "ek_verify_c"):
+        if shared + "(" in b and "guarded(" not in b:
+            m2 = re.search(r'\nfn ' + shared + r'\(.*?\n}\n', src, re.S)
+            b += m2.group(0) if m2 else ""
+    return b
 
 
-for fn in ("nado_attest_verify", "nado_attest_assert", "nado_ek_verify"):
+for fn in ("nado_attest_verify", "nado_attest_verify_strict", "nado_attest_assert", "nado_ek_verify",
+           "nado_ek_verify_strict"):
     b = body(fn)
     ok("guarded(" in b, f"1. {fn} parses under guarded()")
 ok("catch_unwind" in body("nado_ek_public"), "1. nado_ek_public parses under catch_unwind")
