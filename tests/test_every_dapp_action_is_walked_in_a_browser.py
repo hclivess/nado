@@ -92,7 +92,6 @@ GAPS = {
     "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
     "mines": {"bet", "cashout", "close", "fund", "open", "pick", "reap", "resolve"},
     "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
-    "pets": {"accept", "accept_offer", "buy", "cancel_battle", "cancel_offer", "challenge", "collect", "combine", "equip", "feed", "fuse", "list", "name", "offer", "provision", "rebirth", "refund_battle", "release", "reroll", "resolve_battle", "reveal_battle", "scrap", "staff", "train", "train_resolve", "transfer", "unequip", "unlist", "upgrade"},
     "poker": {"bet", "cancel", "close", "close_street", "fund", "leave", "open", "reclaim", "reveal", "settle", "start"},
     "pool": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
     "reversi": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},

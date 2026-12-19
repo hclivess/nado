@@ -128,7 +128,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"cursor": st.cursor, "block_ts": st.block_ts})
         if u.path == "/__fund":
             with LOCK:
-                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body["amount"])
+                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body.get("amount", 0))
             return self._send(200, {"balance": st.bridge[body["who"]]})
         return self._send(404, {})
 
