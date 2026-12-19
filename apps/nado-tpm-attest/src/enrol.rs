@@ -75,11 +75,22 @@ const BOND_REFUSED: &str = "carries no amount";
 
 enum Corroborated { Busy, Accepted, Unconfirmed }
 
+/// The machine a seed reaches, for the "another host" rule. get.nadochain.com (https and port 80) IS the relay at
+/// 38.242.201.206 behind a proxy (bond-flow review 2026-12-19): comparing host strings let that one machine
+/// corroborate its own refusal. INVARIANT: every name or address that reaches the same node maps to one key here; a seed
+/// added to DEFAULT_RELAYS that fronts another seed's machine must be added to this list.
+fn machine(host: &str) -> &str {
+    match host {
+        "get.nadochain.com" | "38.242.201.206" | "nadochain.com" | "www.nadochain.com" => "relay-206",
+        h => h,
+    }
+}
+
 /// Ask up to three relays on hosts other than `relay`'s whether the free enrolment is really refused with the bond
 /// offered: the first that answers decides. A relay can lie about a refusal, never about an acceptance it then has to
 /// land — and an accepted enrolment is awaited on chain like any other (submit_built).
 fn corroborate_busy(relay: &Relay, keys: &tx::Keys, signer: &str, data: &Value) -> Corroborated {
-    for r in seeds().iter().filter_map(|c| Relay::parse(c).ok()).filter(|r| r.host != relay.host).take(3) {
+    for r in seeds().iter().filter_map(|c| Relay::parse(c).ok()).filter(|r| machine(&r.host) != machine(&relay.host)).take(3) {
         match submit_amount(&r, keys, signer, "tpm_enrol", 0, data.clone()) {
             Ok(()) => return Corroborated::Accepted,
             Err(e) if bond_offered(&e) => return Corroborated::Busy,
@@ -370,6 +381,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
 /// `signer` sends the enrolment messages; `vouch_for` is the identity the chip's certify names. They
 /// are the same account when a node enrols itself, and different when a wallet user runs the helper.
 fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> Result<(), String> {
+    let r = enrol_once(relay, keys, signer, vouch_for);
+    // A RUN THAT ENDS IN AN ERROR RETURNS WHAT ITS IDENTITY HOLDS TOO (bond-flow review 2026-12-19). The identity file
+    // is shared by every run on this account, so coins left there were spent as the bond — refunded to the NEXT run's
+    // wallet, which a changed address or a shared PC makes somebody else's. INVARIANT: every exit of enrol_once, Ok or
+    // Err, passes through return_unneeded (the Ok path inside, after its late-payment watch; this one without a watch).
+    if r.is_err() {
+        return_unneeded(relay, keys, signer, vouch_for, false);
+    }
+    r
+}
+
+fn enrol_once(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> Result<(), String> {
     let relay = relay;
     let mut chip = chip::open()?;
     let chain = chip.ek_chain()?;
@@ -412,6 +435,10 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     // a bond that then arrives unneeded is sent back to the owner's wallet when the run finishes (return_unneeded).
     let mut need_bond = false;
     let mut bond_told = false;
+    // set once a bonded enrolment was accepted: the coins the run asked for went into the escrow, so nothing is owed back
+    // and nothing is late. INVARIANT: return_unneeded watches for a late payment only when asked && !bond_spent — it
+    // printed "no bond arrived" after the bond had been spent (bond-flow review 2026-12-19).
+    let mut bond_spent = false;
     let mut bond_polls: u32 = 0;
     // set when the chain refused a bonded enrolment as carrying an amount (before TPM_ENROL_BOND_HEIGHT)
     let mut bond_refused = false;
@@ -571,7 +598,10 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                 }
                 step(Step::Publishing);
                 match submit_amount(relay, keys, signer, "tpm_enrol", amount, data.clone()) {
-                    Ok(()) => in_flight = Some(("the enrolment", Instant::now())),
+                    Ok(()) => {
+                        if amount > 0 { bond_spent = true; }
+                        in_flight = Some(("the enrolment", Instant::now()));
+                    }
                     Err(e) if amount > 0 && e.contains(BOND_REFUSED) => {
                         bond_refused = true;
                         continue;
@@ -687,7 +717,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                         // A BOND THIS RUN ASKED FOR AND DID NOT SPEND GOES BACK (review 2026-12-19, L1): the free retry can
                         // open the chip before the owner's payment lands, and nothing here would publish again.
                         // INVARIANT: every Ok return of this loop passes through return_unneeded first.
-                        return_unneeded(relay, keys, signer, vouch_for, bond_told);
+                        return_unneeded(relay, keys, signer, vouch_for, bond_told && !bond_spent);
                         if vouch_for == signer {
                             println!("\n  DONE: this chip is enrolled and the registration is submitted.\n");
                         } else {
@@ -892,8 +922,13 @@ fn return_unneeded(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str
     loop {
         if let Some(amount) = returnable(balance(relay, signer), fee) {
             match send_back(relay, keys, signer, vouch_for, amount, fee) {
-                Ok(()) => println!("  -> sending the {} NADO this run did not need back to your wallet {}",
-                                   nado_amount(amount), printable(vouch_for, 80)),
+                // ACCEPTED IS NOT LANDED (submit_fee returns Ok after await_inclusion gave up): the line says "sent" only
+                // when this identity's balance shows the coins gone. INVARIANT: every success line is true of the chain.
+                Ok(()) if balance(relay, signer) < amount => println!(
+                    "  -> sent the {} NADO this run did not need back to your wallet {}",
+                    nado_amount(amount), printable(vouch_for, 80)),
+                Ok(()) => println!("  .. the {} NADO this run did not need is not back in your wallet yet; the next run \
+                                    sends it again", nado_amount(amount)),
                 Err(e) => println!("  .. could not send this identity's {} NADO back yet ({e}); the next run tries again",
                                    nado_amount(amount)),
             }
@@ -1587,6 +1622,22 @@ pub fn run_interactive() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_second_relay_that_confirms_a_busy_chip_is_another_machine_never_the_first_under_another_name() {
+        use crate::http::Relay;
+        let seeds: Vec<Relay> = super::DEFAULT_RELAYS.iter().filter_map(|c| Relay::parse(c).ok()).collect();
+        let others = |first: &str| -> Vec<String> {
+            seeds.iter().filter(|r| super::machine(&r.host) != super::machine(first)).map(|r| r.host.clone()).collect()
+        };
+        // get.nadochain.com is the .206 relay behind a proxy: neither may confirm the other
+        for first in ["get.nadochain.com", "38.242.201.206"] {
+            let o = others(first);
+            assert!(!o.iter().any(|h| h == "get.nadochain.com" || h == "38.242.201.206"), "{first} -> {o:?}");
+            assert!(!o.is_empty(), "another machine is always left to ask");
+        }
+        assert!(others("185.100.232.131").iter().any(|h| h == "38.242.201.206"));
+    }
+
     #[test]
     fn the_bond_is_offered_only_when_the_chain_says_it_would_open_this_enrolment() {
         // the node's two refusals (ops/transaction_ops, "ONE OPEN ENROLMENT PER CHIP"), word for word

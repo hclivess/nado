@@ -231,11 +231,24 @@ check("its transfer fee multiple is the protocol's for every offered scheme",
       {a: (_mult.get(a, _default), P.SIG_SCHEME_SIZES[a][2]) for a in P.SIG_SCHEMES_OFFERED})
 check("and an unknown scheme pays the largest", _default == max(v[2] for v in P.SIG_SCHEME_SIZES.values()))
 check("the finished run returns what it holds before it reports done",
-      _rs.index("return_unneeded(relay, keys, signer, vouch_for, bond_told);") < _rs.index('DONE: this chip is enrolled'))
+      _rs.index("return_unneeded(relay, keys, signer, vouch_for, bond_told && !bond_spent);") < _rs.index('DONE: this chip is enrolled'))
 _sb = _rs[_rs.index("fn send_back("):]
 _sb = _sb[:_sb.index("\n}\n")]
 check("the refund transfer names its earliest block (tip + TX_INCLUSION_DELAY) like every other tx the app sends",
       'json!(tip + 8)' in _sb and '"min_block"' in _sb and P.TX_INCLUSION_DELAY == 8)
+check("a run whose bond was spent does not report it as never arrived",
+      "return_unneeded(relay, keys, signer, vouch_for, bond_told && !bond_spent);" in _rs
+      and "if amount > 0 { bond_spent = true; }" in _rs)
+_ru = _rs[_rs.index("fn return_unneeded("):]
+_ru = _ru[:_ru.index("\nfn send_back(")]
+check("the refund says sent only when the identity's balance shows the coins gone",
+      "Ok(()) if balance(relay, signer) < amount =>" in _ru)
+_ew = _rs[_rs.index("fn enrol_with("):_rs.index("fn enrol_once(")]
+check("a run that ends in an error returns what its identity holds to this run's wallet",
+      "if r.is_err() {" in _ew and "return_unneeded(relay, keys, signer, vouch_for, false);" in _ew)
+check("the busy-chip corroboration compares machines, not host strings",
+      ".filter(|r| machine(&r.host) != machine(&relay.host))" in _rs
+      and '"get.nadochain.com" | "38.242.201.206"' in _rs)
 
 # --- below the gate: exactly the old rule -----------------------------------------------------------------------------
 if G > 1:
