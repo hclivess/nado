@@ -479,6 +479,32 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                             println!("  .. {}/{} challengers have answered", blobs.len(), drawn);
                             step(Step::Answering { got: blobs.len(), want: drawn });
                         } else {
+                            // THE BLOBS THE CHIP OPENS ARE READ OVER TLS (2026-12-19 review). A plain relay could hand
+                            // the chip blobs it made itself from the public EK and attestation key: the chip opens them,
+                            // commits to the wrong secrets, and the reveals mark the enrolment FAILED — charged to this
+                            // chip and identity as a retry cooldown. Blocking 443 forces exactly that fallback, so when
+                            // this build carries TLS the record is read again from the https seed and only its blobs
+                            // are opened; if that seed cannot be read, the run waits rather than open plain ones.
+                            // INVARIANT: activate_all only ever sees blobs from a TLS read when has_tls() (needs_tls_reread).
+                            let blobs = if !needs_tls_reread(relay.tls, crate::http::has_tls()) { blobs } else {
+                                match Relay::parse(DEFAULT_RELAY).and_then(|r| fetch(&r, &id)) {
+                                    Ok(Some(t)) if t.get("state").and_then(|v| v.as_str()) == Some("open")
+                                        && foreign_owner_line(&t, signer).is_none() => {
+                                        let b = t.get("blobs").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                                        let k = t.get("challengers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+                                        if b.len() < k || k == 0 {
+                                            sleep(POLL);
+                                            continue;
+                                        }
+                                        b
+                                    }
+                                    _ => {
+                                        println!("  {}", warn(".. waiting to read the challenges over HTTPS before the chip opens them"));
+                                        sleep(POLL);
+                                        continue;
+                                    }
+                                }
+                            };
                             println!("  {} opening every challenge inside the chip", head("->"));
                             step(Step::Opening);
                             let secret = activate_all(&mut chip, attempt, &blobs)?;
@@ -652,6 +678,10 @@ fn foreign_owner_line(rec: &Map<String, Value>, signer: &str) -> Option<String> 
 fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
+
+/// True when the record just read must be read again over TLS before the chip opens its blobs: it came over plain HTTP
+/// and this build can speak TLS. A build without TLS has no better source and keeps the record it read.
+fn needs_tls_reread(read_over_tls: bool, have_tls: bool) -> bool { have_tls && !read_over_tls }
 
 fn fetch(relay: &Relay, id: &str) -> Result<Option<Map<String, Value>>, String> {
     let text = relay.get(&format!("/tpm_enrolment?id={id}"))?;
@@ -1232,30 +1262,28 @@ fn load_or_create_identity() -> Result<(crate::tx::Keys, std::path::PathBuf), St
 /// Write a file only the owner can read. THE FILE IS THE IDENTITY — the 32-byte seed alone can spend
 /// and can sign as this machine — so a default-permissions write on a shared box hands it away.
 fn write_private(path: &std::path::Path, contents: &str) -> Result<(), String> {
+    // WHOLE OR ABSENT (2026-12-19 review): the identity was written in place, so a crash mid-write left a truncated file
+    // that every later run refused as "not this app's own identity" until the owner moved it by hand. It is now written
+    // to `<name>.new`, flushed, and hard-linked into place — a link, not a rename, because a link refuses an existing
+    // target exactly as create_new did, so an existing identity is still never overwritten. INVARIANT: never a bare
+    // in-place write of the identity file.
+    use std::io::Write;
+    let tmp = path.with_extension("new");
+    let _ = std::fs::remove_file(&tmp);                  // a .new left by a crash holds nothing worth keeping
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::io::Write;
         use std::os::unix::fs::OpenOptionsExt;
-        let mut f = std::fs::OpenOptions::new()
-            .write(true).create_new(true).mode(0o600)
-            .open(path)
-            .map_err(|e| format!("cannot create {}: {e}", path.display()))?;
-        f.write_all(contents.as_bytes()).map_err(|e| e.to_string())?;
+        o.mode(0o600);                                   // owner-only before the first byte lands
     }
-    #[cfg(not(unix))]
-    {
-        // Windows inherits the parent directory's ACL; a per-user folder is already owner-only, and
-        // this deliberately refuses to overwrite an existing identity.
-        std::fs::OpenOptions::new()
-            .write(true).create_new(true)
-            .open(path)
-            .map_err(|e| format!("cannot create {}: {e}", path.display()))
-            .and_then(|mut f| {
-                use std::io::Write;
-                f.write_all(contents.as_bytes()).map_err(|e| e.to_string())
-            })?;
-    }
-    Ok(())
+    // Windows inherits the parent directory's ACL; a per-user folder is already owner-only.
+    let done = o.open(&tmp)
+        .and_then(|mut f| { f.write_all(contents.as_bytes())?; f.sync_all() })
+        .and_then(|_| std::fs::hard_link(&tmp, path))
+        .map_err(|e| format!("cannot create {}: {e}", path.display()));
+    let _ = std::fs::remove_file(&tmp);
+    done
 }
 
 /// What happens when someone double-clicks the exe: everything, with no questions.
@@ -1483,5 +1511,36 @@ mod tests {
         assert_eq!(approx_wait(5), "about a minute");
         assert_eq!(approx_wait(300), "about 33 minutes");
         assert_eq!(approx_wait(76800), "about 6 days");
+    }
+
+    #[test]
+    fn the_chip_opens_only_blobs_read_over_tls_when_it_can() {
+        assert!(needs_tls_reread(false, true), "a plain read is re-read over TLS");
+        assert!(!needs_tls_reread(true, true), "a TLS read stands");
+        assert!(!needs_tls_reread(false, false), "a build without TLS has nothing better");
+        let src = include_str!("enrol.rs");
+        let at = src.find("let secret = activate_all(").unwrap();
+        assert!(src[..at].rfind("needs_tls_reread(relay.tls, crate::http::has_tls())").map_or(false, |g| at - g < 2500),
+                "the TLS re-read guards the activation");
+    }
+
+    #[test]
+    fn the_identity_file_is_written_whole_and_never_over_an_existing_one() {
+        let d = std::env::temp_dir().join(format!("nado-wp-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&d);
+        let p = d.join("nado-identity.json");
+        let _ = std::fs::remove_file(&p);
+        std::fs::write(p.with_extension("new"), "trunc").unwrap();   // a crash's leftover
+        write_private(&p, "{\"a\":1}").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "{\"a\":1}");
+        assert!(!p.with_extension("new").exists(), "no temp file is left behind");
+        assert!(write_private(&p, "{\"b\":2}").is_err(), "an existing identity is never overwritten");
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "{\"a\":1}");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

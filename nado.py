@@ -1678,6 +1678,29 @@ _AIA_WALK_SECS = 30
 _AIA_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="aia")
 _AIA_MAX_INFLIGHT = 4
 _aia_inflight = 0
+# ONE WALK PER CALLER NETWORK, AND ONLY TO A VENDOR'S OWN PKI (2026-12-19 review). The walk's URLs come from a
+# certificate the caller made up, so any public host:port was fetched: a host answering one byte every 5 s held a
+# walk for its full 36 s, and ~7 junk posts a minute from ONE address kept all four slots busy, so every honest chain
+# that needed completing (the Intel PTT case this walk exists for) was refused; and each post also made this node send
+# twelve GETs to any third party. Now a fetch goes only to port 80 of a host under a TPM vendor's own domain (the
+# vendors behind the pinned roots, protocol.DEVICE_ATTEST_EK_ROOTS*), and one caller /24 (/48) has at most one walk in
+# flight. This is the pre-flight only: consensus verifies the chain the transaction carries and fetches nothing.
+# INVARIANT: _fetch_der refuses a host outside _AIA_HOSTS; tpm_enrol_id holds _aia_callers around the walk.
+_AIA_HOSTS = ("intel.com", "amd.com", "infineon.com", "st.com", "nuvoton.com", "globalsign.com", "microsoft.com")
+_aia_callers = set()
+
+
+def _aia_host_ok(url: str) -> bool:
+    """A vendor PKI address: http (https is fetched as http), port 80, a host that IS or ends in "." + a vendor domain."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(url)
+        if u.scheme not in ("http", "https") or u.username or u.password or u.port not in (None, 80):
+            return False
+    except ValueError:
+        return False
+    h = (u.hostname or "").rstrip(".").lower()
+    return any(h == d or h.endswith("." + d) for d in _AIA_HOSTS)
 
 
 def _split_der_certs(buf: bytes, limit=None):
@@ -1826,6 +1849,8 @@ def _fetch_der(url: str, deadline: float = None):
         if url.startswith("https://"):
             url = "http://" + url[len("https://"):]
         if not url.startswith("http://"):
+            return None
+        if not _aia_host_ok(url):                       # vendor PKI only (see _AIA_HOSTS)
             return None
         # A CRL IS ALSO A DER SEQUENCE. Certificates and revocation lists sit in the same extension and
         # begin with the same two bytes, so "looks like DER" accepts a CRL and splices it into the chain
@@ -1979,15 +2004,19 @@ async def tpm_enrol_id(request):
             return _resp({"error": "need ek chain and pub"}, status=400)
         now = int((memserver.latest_block or {}).get("block_timestamp") or time.time())
         ek = await asyncio.to_thread(_an.verify_ek, chain, now)
-        if not ek.get("ok") and _aia_inflight < _AIA_MAX_INFLIGHT:
+        _who = _refused_ek_caller(_ip(request))
+        if not ek.get("ok") and _aia_inflight < _AIA_MAX_INFLIGHT and _who not in _aia_callers:
             # BEFORE REFUSING, FINISH THE WALK THE CLIENT COULD NOT. The URLs are inside the certificates
             # the caller already sent; an Intel laptop was refused for nothing but a missing intermediate
             # its own platform does not store and its client could not fetch.
+            # one walk per caller network at a time (see _AIA_HOSTS)
             _aia_inflight += 1
+            _aia_callers.add(_who)
             try:
                 completed, n = await asyncio.get_running_loop().run_in_executor(_AIA_POOL, _complete_ek_chain, chain)
             finally:
                 _aia_inflight -= 1
+                _aia_callers.discard(_who)
             completed = await asyncio.to_thread(_order_chain, completed)
             if n and len(completed) > len(chain):
                 ek2 = await asyncio.to_thread(_an.verify_ek, completed, now)

@@ -82,7 +82,9 @@ ok(got is None and t_bag < 0.1,
 h = src[src.index("async def tpm_enrol_id(request):"):]
 h = h[:h.index("\nasync def ", 10)] if "\nasync def " in h[10:] else h
 ok(h.index("_ek_bag(body.get(\"ek\"))") < h.index("_order_chain"), "5a. the handler bounds the bag before ordering it")
-bare = re.findall(r"(?<!to_thread\()(?:_an\.verify_ek|_order_chain)\(", h)
+# a verifier handed to a to_thread call as a callback (the ek_h1 measurement's `lambda c: _an.verify_ek(c, now)`)
+# also runs in that thread, so a lambda argument is not a bare call
+bare = re.findall(r"(?<!to_thread\()(?<!lambda c: )(?:_an\.verify_ek|_order_chain)\(", h)
 ok(not bare and h.count("asyncio.to_thread(_an.verify_ek") == 2 and h.count("asyncio.to_thread(_order_chain") == 2,
    "5b. ordering and verification run only in a thread, never on the event loop")
 

@@ -70,7 +70,9 @@ guard.public_only_opener = lambda: urllib.request.build_opener()
 ops = type(sys)("ops")
 ops.outbound_guard = guard
 sys.modules.update({"ops": ops, "ops.outbound_guard": guard})
-ns = {"time": time, "_tbs_name": lambda b, n: True, "_aia_urls": None}
+# the local dripping server is not a vendor host either; the vendor allowlist has its own test
+# (test_a_chip_chain_walk_fetches_only_from_a_vendors_pki_one_walk_per_caller)
+ns = {"time": time, "_tbs_name": lambda b, n: True, "_aia_urls": None, "_aia_host_ok": lambda u: True}
 exec(compile(ast.Module(body=nodes, type_ignores=[]), "nado.py", "exec"), ns)
 ns["_AIA_FETCH_SECS"], ns["_AIA_WALK_SECS"] = 1.0, 2.5
 

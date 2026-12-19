@@ -62,11 +62,21 @@ public final class Relays {
         try {
             java.net.URI x = new java.net.URI(u);
             if (x.getHost() == null || x.getRawUserInfo() != null) return false;
+            // NO NAME OVER PLAIN HTTP (2026-12-19 review, rebinding): a name judged public here is resolved AGAIN when the
+            // request connects, and a TTL-0 name can answer public now and 192.168.x.x a moment later. A plain-http relay
+            // must therefore be an address literal (no lookup at all); an https name stays, because TLS checks the
+            // certificate against that name, so a rebound internal address cannot finish the handshake and is sent no
+            // request. Every relay /relays lists today is an http IP literal. INVARIANT: learn() and found() both pass here.
+            if ("http".equalsIgnoreCase(x.getScheme()) && !literal(x.getHost())) return false;
             java.net.InetAddress[] as = java.net.InetAddress.getAllByName(x.getHost());
             if (as.length == 0) return false;
             for (java.net.InetAddress a : as) if (!publicIp(a) && !(testLoopback && a.isLoopbackAddress())) return false;
             return true;
         } catch (Exception e) { return false; }
+    }
+    /** An IPv4 dotted quad or a bracketed IPv6 literal: getAllByName returns it without a DNS lookup. */
+    public static boolean literal(String h) {
+        return h != null && (h.matches("\\d{1,3}(\\.\\d{1,3}){3}") || (h.startsWith("[") && h.endsWith("]") && h.matches("\\[[0-9A-Fa-f:.]+\\]")));
     }
     /** Set ONLY by test/LeaseTest, whose mock fleet listens on 127.0.0.1; the app never sets it
      *  (tests/test_a_relays_words_... pins that no app source assigns it). */

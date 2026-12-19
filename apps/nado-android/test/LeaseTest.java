@@ -220,6 +220,12 @@ public class LeaseTest {
             ok(!com.nadochain.lease.Relays.publicHost(u), "a relay learned from the fleet is never in the owner's own network: " + u);
         ok(com.nadochain.lease.Relays.publicHost("http://8.8.8.8:9173") && com.nadochain.lease.Relays.publicHost("http://[2606:4700:4700::1111]:9173"),
            "a public relay is still learned");
+        // NO NAME OVER PLAIN HTTP (rebinding): a name is resolved again at connect, so plain http takes literals only; an
+        // https name stays (TLS binds the request to that name). dns.google resolves public, and is still refused over http.
+        ok(!com.nadochain.lease.Relays.publicHost("http://dns.google:9173"), "a plain-http relay given by name is never learned");
+        ok(com.nadochain.lease.Relays.literal("8.8.8.8") && com.nadochain.lease.Relays.literal("[2606:4700::1]")
+           && !com.nadochain.lease.Relays.literal("dns.google") && !com.nadochain.lease.Relays.literal("8.8.8.8.nip.io"),
+           "only an address literal counts as needing no lookup");
         { // DNS REBINDING (2026-12-19 review): a remembered relay is judged again when it is read, not only when it was learned
           java.io.File rf = java.io.File.createTempFile("relays", ".txt");
           java.nio.file.Files.write(rf.toPath(), "http://192.168.1.1:9173\nhttp://127.0.0.1:9173\nhttp://8.8.8.8:9173".getBytes("UTF-8"));

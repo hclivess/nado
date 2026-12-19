@@ -52,6 +52,9 @@ check("return answer(doors, got);" in p, "the Android post reports through Relay
 a = re.search(r"public static JSONObject answer\(.*?\n    \}", rel, re.S).group(0)
 check("if (tFirst != null) return tTook != null ? tTook : tFirst;" in a, "Relays.answer prefers a trusted relay's answer")
 f = re.search(r"public static List<String> found\(\).*?\n    \}", rel, re.S).group(0)
+ph = re.search(r"public static boolean publicHost\(.*?\n    \}", rel, re.S).group(0)
+check('"http".equalsIgnoreCase(x.getScheme()) && !literal(x.getHost())' in ph,
+      "Android takes a plain-http relay only as an address literal, so no lookup is left to rebind")
 check("publicHost(u)" in f, "Android re-checks every remembered relay when it reads the list")
 lt = src("apps/nado-android/test/LeaseTest.java")
 check("Relays.answer(" in lt and "resolves into the owner's network" in lt, "LeaseTest drives both")
