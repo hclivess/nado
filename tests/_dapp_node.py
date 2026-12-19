@@ -11,7 +11,8 @@ Used by tests/_dapp_walk.mjs. Not a test itself (the leading underscore keeps it
   python3 tests/_dapp_node.py --page pets --game pets --addr <the walker's address>
 prints {"port": N} on its first line, then serves until killed. Besides the read endpoints:
   POST /__apply   {"who": addr, "blob": {...}}  applies one blob in its own block; replies {"result": "<apply_blob's>"}
-  POST /__advance {"n": k}                       advances k blocks (hatch delays, deadlines)
+  POST /__advance {"n": k, "secs": s}            advances k blocks, and the TIME clock by s seconds more (deadlines)
+  POST /__fund    {"who": addr, "amount": raw}    credits a second party's exec balance (a counterparty, an oracle)
   GET  /__state                                  {cursor, storage} for assertions
 """
 import os
@@ -48,7 +49,8 @@ a = ap.parse_args()
 GAME = importlib.import_module("execnode.games." + a.game)
 PAGE_JS = open(os.path.join(ROOT, "static", a.page + ".js"), encoding="utf-8").read()
 # the cid the PAGE hard-codes: the real contract is filed under it, so the page needs no change to be walked
-CID = re.search(r'\bconst CID\s*=\s*"([0-9a-f]{32})"', PAGE_JS).group(1)
+# (or a FIXED-NAME contract such as "sovereign", code_codec.FIXED_CIDS)
+CID = re.search(r'\bconst CID\s*=\s*"([0-9a-f]{32}|[a-z][a-z0-9_]{1,31})"', PAGE_JS).group(1)
 DEPLOYER = "ndoDEPLOYERdappwalk"
 LOCK = threading.Lock()
 
@@ -122,8 +124,12 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/__advance":
             with LOCK:
                 st.cursor += int(body.get("n", 1))
-                st.block_ts += 7 * int(body.get("n", 1))
-            return self._send(200, {"cursor": st.cursor})
+                st.block_ts += 7 * int(body.get("n", 1)) + int(body.get("secs", 0))
+            return self._send(200, {"cursor": st.cursor, "block_ts": st.block_ts})
+        if u.path == "/__fund":
+            with LOCK:
+                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body["amount"])
+            return self._send(200, {"balance": st.bridge[body["who"]]})
         return self._send(404, {})
 
     def do_GET(self):
@@ -156,7 +162,7 @@ class H(BaseHTTPRequestHandler):
                 r = st.view(q.get("cid", ""), q.get("method", ""), args)
                 return self._send(200, {"result": None if r is None else str(r)})
             if p == "/exec/root":
-                return self._send(200, {"cursor": st.cursor, "root": "00" * 32})
+                return self._send(200, {"cursor": st.cursor, "root": "00" * 32, "block_ts": st.block_ts})   # the SDK's chainNow()
             if p == "/exec/bridge":
                 return self._send(200, {"balances": {k: str(v) for k, v in st.bridge.items()}, "withdrawals": {},
                                         "cursor": st.cursor})
@@ -183,6 +189,11 @@ class H(BaseHTTPRequestHandler):
         return self._send(200, {})
 
 
-srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+class Srv(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        pass                                         # the browser dropping a socket at teardown is not a finding
+
+
+srv = Srv(("127.0.0.1", 0), H)
 print(json.dumps({"port": srv.server_address[1], "cid": CID}), flush=True)
 srv.serve_forever()
