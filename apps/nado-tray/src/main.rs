@@ -174,9 +174,16 @@ fn chip_cause(e: &str) -> String {
     if cfg!(windows) { format!("{e}\n{}", nr::dir().join(LOG_NAME).display()) } else { e }
 }
 
+/// NO MARKUP IN A NOTIFICATION (2026-12-19 review): the freedesktop spec lets a server render <b>, <i>, <a href> and <img>
+/// in a body, and a body here can carry a relay's words (renewLater, failInB). Each markup character becomes a look-alike
+/// that no server parses, so a relay can never put a link or an image in front of the owner. INVARIANT: every
+/// notification goes through notify(), and notify() passes both lines through plain_text().
+fn plain_text(s: &str) -> String { s.replace('&', "\u{FF06}").replace('<', "\u{2039}").replace('>', "\u{203A}") }
+
 fn notify(title: &str, body: &str, own_id: bool) {
     let mut n = notify_rust::Notification::new();
-    n.summary(title).body(body).appname("NADO");
+    let (title, body) = (plain_text(title), plain_text(body));
+    n.summary(&title).body(&body).appname("NADO");
     #[cfg(windows)]
     if own_id { n.app_id(APP_ID); }
     let _ = own_id;
@@ -610,6 +617,13 @@ mod tests {
     use super::*;
     fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
     fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, next, ..Default::default() }) }
+    #[test]
+    fn a_notification_carries_no_markup_a_server_could_render() {
+        let t = plain_text("refused: <a href=\"https://x.example\">click</a> &amp; <img src=x>");
+        assert!(!t.contains('<') && !t.contains('>') && !t.contains('&'), "{t}");
+        assert!(t.contains("click") && t.contains("refused:"), "the words themselves stay readable");
+        assert_eq!(plain_text("renewed 3 h ago"), "renewed 3 h ago", "plain text is untouched");
+    }
     #[test]
     fn a_failed_chip_run_writes_its_whole_reason_to_the_log() {
         let e = "ActivateCredential (0x80280400)";

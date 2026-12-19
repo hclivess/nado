@@ -220,6 +220,22 @@ public class LeaseTest {
             ok(!com.nadochain.lease.Relays.publicHost(u), "a relay learned from the fleet is never in the owner's own network: " + u);
         ok(com.nadochain.lease.Relays.publicHost("http://8.8.8.8:9173") && com.nadochain.lease.Relays.publicHost("http://[2606:4700:4700::1111]:9173"),
            "a public relay is still learned");
+        { // DNS REBINDING (2026-12-19 review): a remembered relay is judged again when it is read, not only when it was learned
+          java.io.File rf = java.io.File.createTempFile("relays", ".txt");
+          java.nio.file.Files.write(rf.toPath(), "http://192.168.1.1:9173\nhttp://127.0.0.1:9173\nhttp://8.8.8.8:9173".getBytes("UTF-8"));
+          com.nadochain.lease.Relays.file = rf;
+          ok(com.nadochain.lease.Relays.found().equals(java.util.Arrays.asList("http://8.8.8.8:9173")),
+             "a remembered relay whose name now resolves into the owner's network is dropped before any request");
+          com.nadochain.lease.Relays.file = null; rf.delete(); }
+        { // A PLAIN YES NEVER OUTVOTES A TRUSTED NO (2026-12-19 review)
+          String tls = com.nadochain.lease.Relays.SEEDS[0], plain = "http://8.8.8.8:9173";
+          org.json.JSONObject no = new org.json.JSONObject().put("error", "lease too early"), yes = new org.json.JSONObject().put("result", true);
+          ok(tls.startsWith("https://") && com.nadochain.lease.Relays.answer(new String[]{tls, plain}, new org.json.JSONObject[]{no, yes}) == no,
+             "the trusted relay's refusal is what the owner is told, whatever a plain relay says");
+          ok(com.nadochain.lease.Relays.answer(new String[]{tls, plain}, new org.json.JSONObject[]{null, yes}) == yes,
+             "with the trusted relay unreachable, the plain answer is all there is");
+          ok(com.nadochain.lease.Relays.answer(new String[]{plain, "http://1.1.1.1"}, new org.json.JSONObject[]{no, yes}) == yes,
+             "between plain relays, any yes"); }
         { // RENEWAL HISTORY (operator 2026-12-19): newest first, capped, the node's reason held to one clean line
           org.json.JSONArray h = com.nadochain.lease.History.read(null);
           for (int i = 0; i < 60; i++) h = com.nadochain.lease.History.push(h, com.nadochain.lease.History.entry(i, "refused", i, "busy " + i, false, 0, 0));

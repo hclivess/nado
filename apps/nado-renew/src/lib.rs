@@ -197,11 +197,41 @@ const FOUND_MAX: usize = 16;
 const FOUND_TTL: Duration = Duration::from_secs(6 * 3600);
 fn agent() -> ureq::Agent {
     #[cfg(windows)]
-    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).build() }
+    { ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new().expect("tls"))).timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).resolver(resolve_public).build() }
     // NO REDIRECTS (2026-12-17 third review): a relay's 30x could hand a read on to an address of its choosing, an
     // HTTPS look among them to plain HTTP. INVARIANT: redirects(0) in both arms; the phone's Relays turns them off too.
     #[cfg(not(windows))]
-    { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).build() }
+    { ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout(Duration::from_secs(20)).redirects(0).resolver(resolve_public).build() }
+}
+/// THE PUBLIC-ADDRESS CHECK HAPPENS AT CONNECT, NOT ONLY AT LEARN (2026-12-19 review): public_relay judged a learned
+/// relay's name once, when /relays listed it, and every later request resolved the name again, so a name answering a
+/// public address then and 192.168.x.x now (DNS rebinding) sent this renewer into its owner's own network. This is the
+/// agent's ONLY resolution, so the addresses judged here are the addresses connected to: a host that is not a seed keeps
+/// its public addresses and nothing else. INVARIANT: both agent() arms install it; the phone's Relays.found re-checks.
+fn resolve_public(netloc: &str) -> std::io::Result<Vec<std::net::SocketAddr>> {
+    use std::net::ToSocketAddrs;
+    let all: Vec<std::net::SocketAddr> = netloc.to_socket_addrs()?.collect();
+    // a seed is matched by host AND port: one host may serve a seed on one port and anything at all on another
+    let (host, port) = netloc.rsplit_once(':').unwrap_or((netloc, ""));
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    let seed = seeds().iter().any(|s| {
+        let Some((scheme, rest)) = s.split_once("://") else { return false };
+        let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
+        let dflt = if scheme == "https" { "443" } else { "80" };
+        let (h, p) = if let Some(r) = auth.strip_prefix('[') {
+            let (h, t) = r.split_once(']').unwrap_or((r, ""));
+            (h, t.strip_prefix(':').unwrap_or(dflt))
+        } else { auth.rsplit_once(':').unwrap_or((auth, dflt)) };
+        h.eq_ignore_ascii_case(host) && p == port
+    });
+    if seed { return Ok(all); }
+    #[cfg(test)]
+    let loop_ok = TEST_LOOPBACK_RELAYS.with(|c| c.get());
+    #[cfg(not(test))]
+    let loop_ok = false;
+    let ok: Vec<_> = all.into_iter().filter(|a| crate::attest::http::is_public(a.ip()) || (loop_ok && a.ip().is_loopback())).collect();
+    if ok.is_empty() { return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "not a public address")); }
+    Ok(ok)
 }
 /// THE CHIP ENROLMENT'S TLS (2026-12-18 app review): attest has no TLS stack, so its run spoke plain HTTP to every relay.
 /// This lends it the renewals' own agent (redirects off, so an https read is never handed on to plain HTTP), body capped
@@ -341,11 +371,12 @@ pub fn json_of(r: impl std::io::Read) -> Result<Value, String> {
 pub fn reason_of(m: &str) -> String { m.chars().filter(|c| !c.is_control() && !bidi(c)).take(160).collect() }
 pub fn bidi(c: &char) -> bool { matches!(*c, '\u{200e}' | '\u{200f}' | '\u{061c}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') }
 fn get_at(base: &str, path: &str) -> Option<Value> { json_of(agent().get(&format!("{base}{path}")).call().ok()?.into_reader()).ok() }
-fn post_at(base: &str, path: &str, body: &Value) -> Result<Value, String> {
+/// The answer, and whether the relay answered at all (a refusal is an answer; a dropped connection is not).
+fn post_heard(base: &str, path: &str, body: &Value) -> (bool, Result<Value, String>) {
     match agent().post(&format!("{base}{path}")).send_json(body.clone()) {
-        Ok(r) => json_of(r.into_reader()),
-        Err(ureq::Error::Status(_, r)) => Err(reason_of(&r.into_string().unwrap_or_default())),
-        Err(e) => Err(e.to_string()),
+        Ok(r) => (true, json_of(r.into_reader())),
+        Err(ureq::Error::Status(_, r)) => (true, Err(reason_of(&r.into_string().unwrap_or_default()))),
+        Err(e) => (false, Err(e.to_string())),
     }
 }
 /// Which of the answers a look reads by: an HTTPS relay over any plain-HTTP one, then the further along, then the earlier.
@@ -435,8 +466,18 @@ fn post(path: &str, body: &Value) -> Result<Value, String> {
     let d = DOORS.lock().unwrap();
     let doors: Vec<String> = d.at.iter().chain(d.also.iter()).cloned().collect();
     drop(d);
-    let all: Vec<Result<Value, String>> = doors.iter().map(|r| post_at(r, path, body)).collect();
-    all.iter().find(|r| matches!(r, Ok(v) if v["result"].as_bool() == Some(true))).or(all.first()).cloned()
+    let both: Vec<(bool, Result<Value, String>)> = doors.iter().map(|r| post_heard(r, path, body)).collect();
+    post_answer(&doors, both)
+}
+
+/// The answer a post reports, from every door's (answered at all, answer).
+// A PLAIN ANSWER NEVER OUTVOTES A TRUSTED ONE (2026-12-19 review): the first result:true won, so with a seed over TLS
+// refusing and a plain-HTTP second relay, anyone on the path could answer "taken" and the owner was told a refused
+// renewal was sent. When a trusted door answered at all, only trusted answers count. INVARIANT: here and Relays.post.
+fn post_answer(doors: &[String], both: Vec<(bool, Result<Value, String>)>) -> Result<Value, String> {
+    let tls_heard = doors.iter().zip(&both).any(|(d, (h, _))| trusted(d) && *h);
+    let heard: Vec<Result<Value, String>> = doors.iter().zip(both).filter(|(d, _)| !tls_heard || trusted(d)).map(|(_, (_, r))| r).collect();
+    heard.iter().find(|r| matches!(r, Ok(v) if v["result"].as_bool() == Some(true))).or(heard.first()).cloned()
         .unwrap_or_else(|| Err("the network is out of reach".into()))
 }
 
@@ -1087,6 +1128,36 @@ mod tests {
         *TEST_SEEDS.lock().unwrap() = vec![evil];
         assert!(pick().is_none(), "a status whose chain_id is markup is read like no answer at all");
         *DOORS.lock().unwrap() = Doors { at: None, also: None, tls: false, also_tip: None };
+    }
+    #[test]
+    fn a_plain_relays_yes_never_outvotes_a_trusted_relays_no() {
+        let _net = net();
+        *TEST_SEEDS.lock().unwrap() = vec!["https://get.nadochain.com".into(), "http://1.2.3.4:9173".into()];
+        let d = vec!["https://get.nadochain.com".to_string(), "http://5.6.7.8:9173".to_string()];
+        let yes = || Ok(json!({"result": true}));
+        assert_eq!(post_answer(&d, vec![(true, Err("refused: lease too early".into())), (true, yes())]),
+                   Err("refused: lease too early".into()), "the trusted refusal is what the owner is told");
+        assert_eq!(post_answer(&d, vec![(true, yes()), (true, Err("x".into()))]), yes(), "a trusted yes is a yes");
+        assert_eq!(post_answer(&d, vec![(false, Err("timed out".into())), (true, yes())]), yes(),
+                   "with the trusted door unreachable, the plain one is all there is");
+        let p = vec!["http://1.2.3.4:9173".to_string(), "http://5.6.7.8:9173".to_string()];
+        assert_eq!(post_answer(&p, vec![(true, Err("no".into())), (true, yes())]), yes(), "between plain doors, any yes");
+    }
+    #[test]
+    fn a_learned_relays_name_is_judged_again_at_every_connect() {
+        // DNS rebinding (2026-12-19 review): public_relay judged the name once, at learn time
+        let _net = net();
+        TEST_LOOPBACK_RELAYS.with(|c| c.set(false));
+        let (seed, _, _) = relay(10, vec![]);
+        *TEST_SEEDS.lock().unwrap() = vec![seed.clone()];
+        let seed_loc = seed.trim_start_matches("http://").to_string();
+        assert!(resolve_public(&seed_loc).is_ok(), "a seed resolves to whatever its name says");
+        assert!(resolve_public("10.1.2.3:80").is_err() && resolve_public("192.168.1.1:9173").is_err()
+                && resolve_public("[::1]:80").is_err(), "any other host never resolves to a private address");
+        assert!(resolve_public("1.1.1.1:80").map(|a| a.len() == 1).unwrap_or(false), "a public address passes");
+        let (other, hits, _) = relay(10, vec![]);           // a non-seed on loopback: what a rebound name looks like
+        assert!(get_at(&other, "/status").is_none() && hits.lock().unwrap().is_empty(), "and nothing is sent to it");
+        assert!(get_at(&seed, "/status").is_some(), "while the seed is reached");
     }
     #[test]
     fn a_learned_https_relay_is_held_like_a_plain_one() {

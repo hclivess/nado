@@ -88,7 +88,10 @@ public final class Relays {
         try {
             for (String l : new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).split("\n")) {
                 String u = l.trim().replaceAll("/+$", "");
-                if (usable(u) && !Arrays.asList(seeds).contains(u) && out.size() < FOUND_MAX) out.add(u);
+                // RE-CHECKED AT USE (2026-12-19 review): learn() judged the name once; a name that resolves to a private
+                // address now (DNS rebinding) is dropped here, just before the request resolves it again.
+                // INVARIANT: found() keeps nothing publicHost refuses (nado-renew's resolve_public is the twin).
+                if (usable(u) && !Arrays.asList(seeds).contains(u) && out.size() < FOUND_MAX && publicHost(u)) out.add(u);
             }
         } catch (Exception e) { }
         return out;
@@ -287,14 +290,27 @@ public final class Relays {
         finally { if (cut != null) cut.cancel(); }
     }
     /** A transaction, posted to both relays this look found: the first that takes it answers for both. */
+    // A PLAIN ANSWER NEVER OUTVOTES A TRUSTED ONE (2026-12-19 review): the first result:true won, so with a seed over TLS
+    // refusing and a plain-HTTP second relay, anyone on the path could answer "taken" and the owner was told a refused
+    // renewal was sent. When a trusted relay answered at all, only trusted answers count. INVARIANT: here and nado-renew's post.
     public static synchronized JSONObject post(String path, byte[] tx) {
-        JSONObject first = null, took = null;
-        for (String r : new String[] {at, also}) {
-            if (r == null) continue;
-            JSONObject v = postAt(r, path, tx);
-            if (v != null && v.optBoolean("result", false) && took == null) took = v;
+        String[] doors = {at, also};
+        JSONObject[] got = new JSONObject[2];
+        for (int i = 0; i < 2; i++) if (doors[i] != null) got[i] = postAt(doors[i], path, tx);
+        return answer(doors, got);
+    }
+    /** The answer a post reports: a null answer is a relay that did not answer at all (postAt parses a refusal's body). */
+    public static JSONObject answer(String[] doors, JSONObject[] got) {
+        JSONObject first = null, took = null, tFirst = null, tTook = null;
+        for (int i = 0; i < doors.length; i++) {
+            if (doors[i] == null) continue;
+            JSONObject v = got[i];
+            boolean ok = v != null && v.optBoolean("result", false);
+            if (ok && took == null) took = v;
             if (first == null) first = v;
+            if (trusted(doors[i]) && v != null) { if (ok && tTook == null) tTook = v; if (tFirst == null) tFirst = v; }
         }
+        if (tFirst != null) return tTook != null ? tTook : tFirst;
         return took != null ? took : first;
     }
     private Relays() {}
