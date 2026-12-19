@@ -8,7 +8,10 @@ export const HORIZON = 18000;   // the banked contracts' seat time-out (gh + 180
 // a button in a container chosen by its text: tag it with an id so w.click() reaches it as a player would
 export const byText = (w, what, container, re, ms = 30000) => w.until(what, `(() => {
   const b = [...document.querySelectorAll(${JSON.stringify(container + " button")})].find((x) => ${re}.test(x.textContent) && !x.disabled);
-  if (!b) return null; b.id = "walkPick"; return b.textContent || "button"; })()`, ms);
+  if (!b) return null;
+  // one tag at a time: a button tagged by an earlier pick in the same render would win getElementById over this one
+  document.querySelectorAll("#walkPick").forEach((x) => x.removeAttribute("id"));
+  b.id = "walkPick"; return b.textContent || "button"; })()`, ms);
 
 // the "Auto-collect" switch is ON by default and settles a ready seat with no click; the walk turns it off as a player
 // would, so the settle it checks is the one its click sent (otherwise w.signed("settle") may pick up the auto one).
