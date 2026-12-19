@@ -69,7 +69,11 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n) => nodePost("/__advance", { n });
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
+  w.fund = (who, amount) => nodePost("/__fund", { who, amount: String(amount) });   // setup: a rival player's exec balance
   w.state = async () => (await fetch(ORIGIN + "/__state")).json();
+  // a read-only contract view (e.g. res_of), the same GET /exec/view the page reads
+  w.view = async (method, args) => (await (await fetch(ORIGIN + "/exec/view?ns=default&cid=" + w.CID + "&method=" + encodeURIComponent(method)
+    + "&args=" + encodeURIComponent(JSON.stringify(args || [])))).json()).result;
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
   w.clearAlert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); if (a) a.remove(); return true; })()`);
   w.click = async (sel) => {
@@ -78,7 +82,14 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
       b.scrollIntoView({ block: "center" }); b.click(); return "ok"; })()`);
     if (r !== "ok") throw new Error(`click ${sel}: ${r}`);
   };
-  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(sel.startsWith("#") ? sel : "#" + sel)}); if (!e) return false;
+  // a player can only press what they can SEE: wait until `sel` is rendered, visible and enabled, then click it
+  w.press = async (sel, ms = 30000) => {
+    const q = sel.startsWith("#") || sel.includes(" ") || sel.includes("[") || sel.startsWith(".") ? sel : "#" + sel;
+    await w.until("a visible, enabled " + sel, `(() => { const b = document.querySelector(${JSON.stringify(q)}); return !!b && !b.disabled && b.offsetParent !== null; })()`, ms);
+    return w.click(q);
+  };
+  // sel: an id ("feedAmt") or any selector (".bStaff[data-b='7']") — the same rule as click
+  w.set = (sel, value) => w.evl(`(() => { const e = document.querySelector(${JSON.stringify(sel.startsWith("#") || sel.includes(" ") || sel.includes("[") || sel.startsWith(".") ? sel : "#" + sel)}); if (!e) return false;
     e.value = ${JSON.stringify(String(value))}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
   // the next wallet request for `method` (waits for it), already applied to the contract
   w.signed = async (method, ms = 25000) => {
@@ -86,8 +97,8 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     while (Date.now() - t0 < ms) { const s = w.signs.find((x) => !x.taken && (!method || x.method === method)); if (s && s.done) { s.taken = true; return s; } await sleep(150); }
     throw new Error("no wallet request for " + (method || "anything") + " (sent: " + w.signs.map((s) => s.method).join(",") + ")");
   };
-  w.load = async (readyExpr, ms = 30000) => {
-    await send("Page.navigate", { url: ORIGIN + "/" });
+  w.load = async (readyExpr, ms = 30000, path = "/") => {   // path: e.g. "/?pet=3" — a deep link a player follows
+    await send("Page.navigate", { url: ORIGIN + path });
     // the page has read its contract at least once (init done, handlers bound), then the asked-for condition
     await w.until("the page's first contract read", `performance.getEntriesByType("resource").some((r) => /\\/exec\\/contract\\?/.test(r.name))`, ms);
     if (readyExpr) await w.until("the page", readyExpr, ms);

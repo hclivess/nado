@@ -12,6 +12,7 @@ Used by tests/_dapp_walk.mjs. Not a test itself (the leading underscore keeps it
 prints {"port": N} on its first line, then serves until killed. Besides the read endpoints:
   POST /__apply   {"who": addr, "blob": {...}}  applies one blob in its own block; replies {"result": "<apply_blob's>"}
   POST /__advance {"n": k}                       advances k blocks (hatch delays, deadlines)
+  POST /__fund    {"who": addr, "amount": raw}   funds a SECOND player's exec balance (a rival who buys, offers, accepts)
   GET  /__state                                  {cursor, storage} for assertions
 """
 import os
@@ -124,6 +125,11 @@ class H(BaseHTTPRequestHandler):
                 st.cursor += int(body.get("n", 1))
                 st.block_ts += 7 * int(body.get("n", 1))
             return self._send(200, {"cursor": st.cursor})
+        if u.path == "/__fund":
+            # setup only: the walker is funded at start; a rival player needs a balance to buy/offer/accept
+            with LOCK:
+                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body.get("amount", 0))
+            return self._send(200, {"balance": str(st.bridge[body["who"]])})
         return self._send(404, {})
 
     def do_GET(self):
