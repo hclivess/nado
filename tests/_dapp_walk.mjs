@@ -33,6 +33,11 @@ import { tmpdir } from "node:os";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WALLET_HOST = "get.nadochain.com";
+// what the contract did with a signed call, from apply_blob's own line: a call is accepted only when it ends "-> ok"
+// ("call <cid>.<m> by <who>… -> ok"); "-> revert (...)" and "skip: ..." are refusals. INVARIANT: never judge by a leading
+// "revert" alone — the call line STARTS with "call", so that test passed every revert as success (2026-12-19, caught when
+// a roulette bet "seated" while the table showed no seat).
+export const refusedNot = (r) => { r = String(r || ""); return /^call /.test(r) ? /-> ok$/.test(r) : !/^(skip|revert|error)|-> revert/i.test(r); };
 
 // a real address of this tree's format, checksum and all, in a throwaway HOME (CLAUDE.md rule 4)
 export function realAddress(seedHex = "ab") {
@@ -100,11 +105,11 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     w.signs.push(rec);
     if (p.connect || !blob.op) { rec.method = p.connect ? "(connect)" : "(" + Object.keys(p).join(",") + ")"; rec.ok = true; rec.done = true; return { ok: 1 }; }
     const r = await nodePost("/__apply", { who: ADDR, blob });
-    rec.result = r.result; rec.ok = !/^(revert|skip|error)/i.test(r.result || "");
+    rec.result = r.result; rec.ok = refusedNot(r.result);
     if (p.then) {
       if (p.then_after) await w.advance(p.then_after);
       const r2 = await nodePost("/__apply", { who: ADDR, blob: { contract: blob.contract, ...p.then } });
-      w.signs.push({ method: p.then.method, args: p.then.args, result: r2.result, ok: !/^(revert|skip|error)/i.test(r2.result || ""), followUp: true, done: true });
+      w.signs.push({ method: p.then.method, args: p.then.args, result: r2.result, ok: refusedNot(r2.result), followUp: true, done: true });
     }
     rec.done = true;
     return w.walletAnswer || (rec.ok ? { ok: 1 } : { ok: 0, err: r.result });
