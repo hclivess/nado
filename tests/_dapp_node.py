@@ -12,6 +12,7 @@ Used by tests/_dapp_walk.mjs. Not a test itself (the leading underscore keeps it
 prints {"port": N} on its first line, then serves until killed. Besides the read endpoints:
   POST /__apply   {"who": addr, "blob": {...}}  applies one blob in its own block; replies {"result": "<apply_blob's>"}
   POST /__advance {"n": k}                       advances k blocks (hatch delays, deadlines)
+  POST /__fund    {"who": addr, "amount": raw}   credits another party's exec balance (an opponent who stakes)
   GET  /__state                                  {cursor, storage} for assertions
 """
 import os
@@ -119,6 +120,11 @@ class H(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0)) or b"{}")
         if u.path == "/__apply":
             return self._send(200, {"result": apply(body.get("who") or a.addr, body["blob"]), "cursor": st.cursor})
+        if u.path == "/__fund":                     # a second player's stake: never the walker's own balance
+            with LOCK:
+                who = str(body["who"]); assert who != a.addr, "the walker's balance is set once, by --exec-balance"
+                st.bridge[who] = st.bridge.get(who, 0) + int(body["amount"])
+            return self._send(200, {"ok": True, "balance": st.bridge[who]})
         if u.path == "/__advance":
             with LOCK:
                 st.cursor += int(body.get("n", 1))

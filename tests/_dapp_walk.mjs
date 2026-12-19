@@ -59,7 +59,9 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     node.once("exit", (c) => rej(new Error("the dapp node exited " + c)));
   });
   const ORIGIN = `http://127.0.0.1:${first.port}`;
-  const nodePost = async (path, body) => (await fetch(ORIGIN + path, { method: "POST", body: JSON.stringify(body) })).json();
+  // a BigInt (a 256-bit commitment an opponent sends) goes out as a bare JSON integer — Python's json reads it exactly
+  const nodePost = async (path, body) => (await fetch(ORIGIN + path, { method: "POST",
+    body: JSON.stringify(body, (k, v) => typeof v === "bigint" ? `__big${v}__` : v).replace(/"__big(\d+)__"/g, "$1") })).json();
 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
   const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
@@ -74,6 +76,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n) => nodePost("/__advance", { n });
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
+  w.fund = (who, amount) => nodePost("/__fund", { who, amount: String(amount) });   // an opponent's stake money
   w.state = async () => (await fetch(ORIGIN + "/__state")).json();
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
   w.clearAlert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); if (a) a.remove(); return true; })()`);
