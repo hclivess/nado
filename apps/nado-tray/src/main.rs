@@ -291,7 +291,14 @@ fn chip_line(s: &Step, w: &Words) -> String {
         Step::Elevating => w.t("chipStepElevate", &[]),
         Step::Revealing { got, want } => w.t("chipStepReveal", &[("g", got.to_string()), ("n", want.to_string())]),
         Step::Handing => w.t("chipStepHand", &[]),
+        Step::Bond { .. } => w.t("chipStepBond", &[("n", nr::attest::enrol::ENROL_BOND_NADO.to_string())]),
     }
+}
+/// The wallet's own Send, prefilled with the enrolment bond for this run's identity (Step::Bond). It only PREFILLS: the owner
+/// reviews and confirms the payment in their wallet, and the app never holds their key (CLAUDE.md rule 8). `to` is the
+/// address of the identity this app made for itself, never a relay's word.
+fn bond_link(to: &str) -> String {
+    format!("{}#pay?to={to}&amount={}", nr::WALLET, nr::attest::enrol::ENROL_BOND_NADO)
 }
 /// Where proving the chip helps: a Windows Hello binding (it becomes permanent, then renews by itself) or none yet.
 fn chip_helps(k: &Option<Kind>) -> bool { matches!(k, Some(Kind::Hello) | Some(Kind::Unbound)) && cfg!(any(windows, target_os = "linux")) }
@@ -382,6 +389,9 @@ fn main() {
     let mut chip = Chip::Idle;
     // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
     let (mut chip_now, mut chip_read, mut chip_retries): (Option<String>, bool, usize) = (None, false, 0);
+    // The identity whose bond Send was opened in the wallet: ONCE per identity, so a run polling for the coins does not
+    // open a browser tab every few seconds.
+    let mut bond_opened: Option<String> = None;
     let mut chip_told: Option<String> = None;   // the last failure reason already notified (chip_cause)
     let proxy2 = event_loop.create_proxy();
     // PROVING THE CHIP (the old helper's enrolment): on its own thread; the result comes back as a message
@@ -446,6 +456,13 @@ fn main() {
         }
         if let tao::event::Event::UserEvent(Msg::ChipStep(s)) = &event {
             if *s == Step::ChipRead { chip_read = true; }
+            if let Step::Bond { to } = s {
+                if bond_opened.as_deref() != Some(to.as_str()) {
+                    bond_opened = Some(to.clone());
+                    notify(&w.t("chipBondT", &[]), &w.t("chipBondB", &[("n", nr::attest::enrol::ENROL_BOND_NADO.to_string())]), own_id);
+                    open_offer(&bond_link(to), &w, own_id);
+                }
+            }
             let l = chip_line(s, &w);
             if chip == Chip::Busy { status.set_text(&l); }
             chip_now = Some(l);
@@ -638,6 +655,18 @@ mod tests {
         assert!(!chip_sure_tap(&a, None, Some((&a, t0)), t0 + Duration::from_secs(CHIP_SURE_SECS + 1)), "a stale question asks again");
         assert!(chip_sure_tap(&a, Some(&a), None, t0), "a run already confirmed for it is one tap");
         assert!(!chip_sure_tap(&b, Some(&a), None, t0), "confirming one address confirms no other");
+    }
+    #[test]
+    fn a_chip_that_needs_the_bond_says_so_and_prefills_the_wallets_send() {
+        let to = "ab".repeat(25);
+        let l = chip_line(&Step::Bond { to: to.clone() }, &en());
+        assert!(l.contains("10 NADO") && l.contains("30 min"), "{l}");
+        assert_eq!(bond_link(&to), format!("https://get.nadochain.com/#pay?to={to}&amount=10"), "the wallet's own #pay form");
+        // every language keeps the amount (a dropped {n} is a sentence missing its number)
+        let all: Value = serde_json::from_str(I18N).unwrap();
+        for (l, t) in all.as_object().unwrap() {
+            for k in ["chipStepBond", "chipBondB"] { assert!(t[k].as_str().unwrap().contains("{n}"), "{l}:{k}"); }
+        }
     }
     #[test]
     fn every_language_has_every_word() {

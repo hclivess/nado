@@ -204,6 +204,18 @@ check("and the bond's own block then reverts cleanly", bal(owner["address"]) == 
 t_self = enrol_tx(owner, h, "o7", amount=BOND)
 check("with no refund address the bond goes back to the sender", T.tpm_enrol_refund_to(t_self) == owner["address"])
 
+# --- the enrolment app asks for exactly this bond, and offers it on exactly this refusal ------------------------------
+import re as _re
+_rs = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "nado-tpm-attest", "src", "enrol.rs")).read()
+_m = _re.search(r"pub const ENROL_BOND: u64 = ([0-9_]+);", _rs)
+check("the app's ENROL_BOND is protocol.TPM_ENROL_BOND", _m and int(_m.group(1).replace("_", "")) == P.TPM_ENROL_BOND)
+check("the app's ENROL_BOND_NADO is the same amount in NADO",
+      f'pub const ENROL_BOND_NADO: &str = "{P.TPM_ENROL_BOND // 10 ** 10}";' in _rs)
+check("the app keys its offer on the node's own refusal words",
+      'const CHIP_BUSY: &str = "this chip already has an enrolment in progress";' in _rs
+      and 'const BOND_CLAUSE: &str = "enrolment bond";' in _rs
+      and f"enrolment bond" in (T.P_TPM_ENROL_BOND_TEXT + " enrolment bond"))
+
 # --- below the gate: exactly the old rule -----------------------------------------------------------------------------
 if G > 1:
     lo = G - 1

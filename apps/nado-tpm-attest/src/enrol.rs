@@ -49,6 +49,31 @@ pub const DEFAULT_RELAYS: [&str; 5] = [
 ];
 pub const DEFAULT_RELAY: &str = DEFAULT_RELAYS[0];
 
+/// The refundable enrolment bond, in raw units (protocol.py TPM_ENROL_BOND, 10 NADO; "A COPIED CERTIFICATE BLOCKS NOBODY
+/// WHO BONDS"). A chip's first enrolment is free; while another enrolment of the same chip is open — a copied certificate
+/// can open one — a tpm_enrol carrying exactly this amount opens beside it, and the chain pays it back to `data.refund`
+/// (the wallet this run vouches for) when the window ends. INVARIANT: equal to protocol.TPM_ENROL_BOND
+/// (tests/test_a_bonded_enrolment_opens_beside_a_copied_one_and_its_bond_returns.py reads this line).
+pub const ENROL_BOND: u64 = 100_000_000_000;
+/// The same amount as the wallet's #pay link writes it (NADO, not raw units).
+pub const ENROL_BOND_NADO: &str = "10";
+/// How many fresh attestation keys a run may take when a copier opened its exact enrolment id first. Each copy costs the
+/// copier a bond of its own (only the first open enrolment of a chip is free), so this bounds the run, not the defence.
+const MAX_ATTEMPT: u32 = 3;
+/// While waiting for the bond, how many polls (POLL each) between tries of the FREE form — ~3 minutes.
+const BOND_RECHECK: u32 = 18;
+/// The node's refusal of a FREE tpm_enrol while another enrolment of the chip is open (ops/transaction_ops), and the clause
+/// it appends only once the bond rule is live. The run offers the bond ONLY when both are present, so before
+/// TPM_ENROL_BOND_HEIGHT (or against a relay that does not take bonds) nobody is asked to send coins the chain would refuse.
+/// INVARIANT: if either message changes on the node, change it here and in bond_offered's test.
+const CHIP_BUSY: &str = "this chip already has an enrolment in progress";
+const BOND_CLAUSE: &str = "enrolment bond";
+
+/// Whether a refusal says another enrolment of this chip is open AND that the bond would open this one beside it.
+fn bond_offered(refusal: &str) -> bool {
+    refusal.contains(CHIP_BUSY) && refusal.contains(BOND_CLAUSE)
+}
+
 /// The seeds this process can reach: an https one only when a TLS transport is registered, so a build without one does
 /// not spend a probe (and a "did not answer" line) on an address it can never dial.
 fn seeds() -> Vec<&'static str> {
@@ -214,6 +239,9 @@ pub enum Step {
     Revealing { got: usize, want: usize },
     /// proven; registering and handing the proof to the wallet
     Handing,
+    /// another enrolment of this chip is open, so this one needs the refundable bond (ENROL_BOND): `to` is this run's
+    /// own enrolment identity, which the owner pays from their wallet; the bond returns to that wallet when the window ends
+    Bond { to: String },
 }
 type Sink = Box<dyn Fn(Step) + Send>;
 static SINK: Mutex<Option<Sink>> = Mutex::new(None);
@@ -346,12 +374,25 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     // comes from superseding an EXPIRED record instead, which re-publishes at a new height and is drawn
     // against the duty senders and beacon as of THAT height. Kept as a parameter because the chip helpers
     // are keyed on it and a future reroll may need more than one.
-    let attempt: u32 = 0;
-    let aik_pub = chip.aik_public_for(attempt)?;
+    //
+    // A BOND IS THE ONE EXCEPTION (TPM_ENROL_BOND_HEIGHT): when a copier opened THIS exact enrolment id first (its id is
+    // derived from public content), the run takes the next attestation key — a new id — and opens it with the bond,
+    // which the chain admits beside a live enrolment. Only then does `attempt` advance, at most to MAX_ATTEMPT.
+    let mut attempt: u32 = 0;
+    let mut aik_pub = chip.aik_public_for(attempt)?;
     // MEASUREMENT ONLY: a second (high-range) vendor-certified RSA-2048 EK, if the chip has one. It never enters the
     // enrolment; the relay counts whether it chains to a pinned root and keeps nothing (nado.py _note_ek_h1).
     let h1 = crate::tpm::ek_h1_cert(chip.t.as_ref());
-    let (id, chain) = enrol_id(relay, &chain, &aik_pub, h1.as_deref())?;
+    let ek_chain = chain;
+    let (mut id, mut chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref())?;
+    // Set once the chain has said another enrolment of this chip is open (or a copier holds our id): from then on this run
+    // publishes only with the bond. It never goes back to free, so a bond the owner sent always comes back to them.
+    let mut need_bond = false;
+    let mut bond_told = false;
+    let mut bond_polls: u32 = 0;
+    // What to say if a copier holds our id and the chain does NOT offer the bond (before TPM_ENROL_BOND_HEIGHT): the old,
+    // true answer — when that enrolment ends — rather than the bare refusal of the rotated key.
+    let mut foreign: Option<String> = None;
     println!("  enrolment  {}", crate::colour::id(&id));
     let mut stalled_polls: u32 = 0;
 
@@ -415,6 +456,9 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
         // So the only legal escape from an unanswered draw is the enrolment window elapsing, and the
         // expired branch above then supersedes it. Until then the right thing is to say so and wait:
         // the challengers answer ON CHAIN, not to this process, so waiting costs nothing but patience.
+        // (The ONE rotation that exists is not an escape from a draw: foreign_owner_line's branch takes the next key only
+        // when another identity opened THIS id, and that new id opens with the bond, which the chain admits beside a
+        // live enrolment. INVARIANT: never rotate for a slow draw of our own.)
         if let Some(ref r) = rec {
             let got = r.get("blobs").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
             let want = r.get("challengers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
@@ -450,11 +494,45 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
         }
         match rec {
             None => {
-                println!("  -> publishing this chip's endorsement chain");
+                let mut data = json!({"ek": hexed(&chain), "pub": tx::hex(&aik_pub)});
+                let mut amount = 0u64;
+                if need_bond {
+                    // THE OWNER PAYS THE BOND FROM THEIR WALLET, to this run's own identity; nothing here touches their key
+                    // (CLAUDE.md rule 8). The tray opens the wallet's #pay link, which only prefills a Send for them to
+                    // confirm. The chain pays it back to `refund` — the wallet this run vouches for — when the window ends.
+                    if balance(relay, signer) < ENROL_BOND {
+                        if !bond_told {
+                            for l in bond_lines(signer, vouch_for) { println!("{l}"); }
+                            bond_told = true;
+                        }
+                        step(Step::Bond { to: signer.to_string() });
+                        // THE OTHER ENROLMENT ENDS ON ITS OWN within ~30 minutes, and then this one opens FREE: every
+                        // BOND_RECHECK polls the free form is tried again, so an owner who does not pay is never stuck
+                        // waiting for coins the chain no longer asks for. A refusal that still offers the bond comes
+                        // straight back here (bond_told keeps the request from printing twice).
+                        bond_polls += 1;
+                        if bond_polls % BOND_RECHECK == 0 { need_bond = false; }
+                        sleep(POLL);
+                        continue;
+                    }
+                    amount = ENROL_BOND;
+                    if vouch_for != signer { data["refund"] = json!(vouch_for); }
+                    println!("  -> publishing this chip's endorsement chain with the {ENROL_BOND_NADO} NADO bond");
+                } else {
+                    println!("  -> publishing this chip's endorsement chain");
+                }
                 step(Step::Publishing);
-                let data = json!({"ek": hexed(&chain), "pub": tx::hex(&aik_pub)});
-                submit(relay, keys, signer, "tpm_enrol", data)?;
-                in_flight = Some(("the enrolment", Instant::now()));
+                match submit_amount(relay, keys, signer, "tpm_enrol", amount, data) {
+                    Ok(()) => in_flight = Some(("the enrolment", Instant::now())),
+                    // ANOTHER ENROLMENT OF THIS CHIP IS OPEN — a copied certificate can open one. That is not the end of
+                    // the run any more: from TPM_ENROL_BOND_HEIGHT the bond opens this one beside it.
+                    Err(e) if !need_bond && bond_offered(&e) => {
+                        need_bond = true;
+                        continue;
+                    }
+                    Err(e) if e.contains(CHIP_BUSY) => return Err(foreign.take().unwrap_or(e)),
+                    Err(e) => return Err(e),
+                }
             }
             Some(rec) => {
                 let state = rec.get("state").and_then(|v| v.as_str()).unwrap_or("");
@@ -463,7 +541,23 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                 // it first, and the chain takes the commitment only from its opener. Going on would end at the commit
                 // with a refusal that names neither cause; say it, and when the chip may try again.
                 if let Some(line) = foreign_owner_line(&rec, signer) {
-                    return Err(line);
+                    // THE COPIER HOLDS THIS ID, NOT THE CHIP: a fresh attestation key is a fresh id, and the bond opens it
+                    // beside the copy. INVARIANT: never answer a record another identity opened.
+                    if attempt >= MAX_ATTEMPT {
+                        return Err(line);
+                    }
+                    // THE CHAIN DECIDES WHETHER THE BOND IS OFFERED, not this branch: the rotated key is published FREE
+                    // first, and only a refusal carrying the bond clause (bond_offered) asks the owner for coins. Below
+                    // the gate that refusal has no clause, and the run ends on `line`, exactly as before.
+                    attempt += 1;
+                    println!("  {}", warn(&format!(".. another identity opened this enrolment first; taking a fresh \
+                                                    attestation key (attempt {attempt})")));
+                    aik_pub = chip.aik_public_for(attempt)?;
+                    (id, chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref())?;
+                    println!("  enrolment  {}", crate::colour::id(&id));
+                    foreign = Some(line);
+                    in_flight = None;
+                    continue;
                 }
                 match state {
                     "open" => {
@@ -674,6 +768,29 @@ fn foreign_owner_line(rec: &Map<String, Value>, signer: &str) -> Option<String> 
                   answer it. Nothing was registered.{when}", printable(owner, 80)))
 }
 
+/// What the owner reads when this run needs the bond: where to send it, how much, and that it comes back.
+fn bond_lines(signer: &str, vouch_for: &str) -> Vec<String> {
+    let back = if vouch_for != signer { format!("to your wallet {}", printable(vouch_for, 80)) } else { "here".into() };
+    vec![
+        format!("  {}", warn(".. another enrolment of this chip is open (a copied certificate can open one).")),
+        format!("     To open yours beside it now, send {ENROL_BOND_NADO} NADO from your wallet to this enrolment's identity:"),
+        format!("     {}", printable(signer, 80)),
+        format!("     {DEFAULT_RELAY}/#pay?to={}&amount={ENROL_BOND_NADO}", printable(signer, 80)),
+        format!("     The chain locks it while this enrolment runs and pays it back {back} about 30 minutes later."),
+        "     Waiting for it to arrive; keep this window open.".into(),
+    ]
+}
+
+/// The raw balance of `address` by the relay, 0 when it has no account or the relay does not answer (the run then keeps
+/// waiting; a relay that overstates it only gets a bonded enrolment refused for overspend, never moves a coin).
+fn balance(relay: &Relay, address: &str) -> u64 {
+    relay.get(&format!("/get_account?address={address}"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.get("balance").and_then(|b| b.as_u64()))
+        .unwrap_or(0)
+}
+
 /// The chain's enrolment id: blake2b(...)[:32], 32 lowercase hex characters.
 fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
@@ -798,13 +915,19 @@ fn register(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str, id: &
 
 fn submit(relay: &Relay, keys: &tx::Keys, address: &str, recipient: &str,
           data: Value) -> Result<(), String> {
+    submit_amount(relay, keys, address, recipient, 0, data)
+}
+
+/// `submit` with an amount: 0 for every enrolment message but a bonded tpm_enrol, which carries exactly ENROL_BOND.
+fn submit_amount(relay: &Relay, keys: &tx::Keys, address: &str, recipient: &str, amount: u64,
+                 data: Value) -> Result<(), String> {
     let text = relay.get("/get_latest_block")?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
     let tip = v.get("block_number").and_then(|x| x.as_i64()).ok_or("relay gave no tip")?;
     let mut t = Map::new();
     t.insert("sender".into(), json!(address));
     t.insert("recipient".into(), json!(recipient));
-    t.insert("amount".into(), json!(0));
+    t.insert("amount".into(), json!(amount));
     t.insert("data".into(), data);
     t.insert("min_block".into(), json!(tip + 8));
     submit_built(relay, keys, t, tip + 60)
@@ -1309,6 +1432,28 @@ pub fn run_interactive() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_bond_is_offered_only_when_the_chain_says_it_would_open_this_enrolment() {
+        // the node's two refusals (ops/transaction_ops, "ONE OPEN ENROLMENT PER CHIP"), word for word
+        let below = "this chip already has an enrolment in progress — finish it or wait for it to expire";
+        let at = "this chip already has an enrolment in progress — finish it or wait for it to expire, \
+                  or open yours beside it with the 10 NADO enrolment bond";
+        assert!(!super::bond_offered(below), "before TPM_ENROL_BOND_HEIGHT nobody is asked for coins");
+        assert!(super::bond_offered(&format!("the relay refused the transaction: {{\"result\": false, \"message\": \"{at}\"}}")));
+        assert!(!super::bond_offered("this attestation key already has an enrolment in progress"));
+        assert!(!super::bond_offered("this tpm_enrol holds less than the 10 NADO enrolment bond — send it the bond first"));
+        assert_eq!(super::ENROL_BOND, 10 * 10u64.pow(10), "protocol.TPM_ENROL_BOND, raw units");
+    }
+
+    #[test]
+    fn the_bond_request_names_the_identity_to_pay_the_amount_and_where_it_returns() {
+        let (signer, wallet) = ("ab".repeat(25), "cd".repeat(25));
+        let t = super::bond_lines(&signer, &wallet).join("\n");
+        assert!(t.contains(&format!("#pay?to={signer}&amount=10")), "{t}");
+        assert!(t.contains(&format!("back to your wallet {wallet}")), "{t}");
+        assert!(!super::bond_lines(&signer, &signer).join("\n").contains("back to your wallet"), "a self-vouching run is refunded here");
+    }
+
     #[test]
     fn a_relay_claiming_a_height_far_ahead_of_the_rest_is_never_the_one_used() {
         let s = |v: &[(&str, i64)]| v.iter().map(|(c, h)| (c.to_string(), *h)).collect::<Vec<_>>();
