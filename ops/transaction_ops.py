@@ -2766,7 +2766,8 @@ def _validate_tpm_ceremony(transaction, block_height, recipient):
             # evidence for the life of the enrolment. INVARIANT: tests/test_an_attestation_key_is_rsa_2048_or_larger_from_its_gate.py
             from ops.tpm_aik import aik_rsa_ok
             assert aik_rsa_ok(pub), "attestation key is not RSA-2048 or larger — let the app create its key again"
-        eid = _te.enrol_id(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub))
+        # the opener is in the id from TPM_ENROL_OPENER_HEIGHT; apply derives it the same way (account_ops)
+        eid = _te.enrol_id_for(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub), sender, block_height)
         # AN EXPIRED ATTEMPT MUST BE RETRYABLE, and making it so is not optional: the enrolment id is
         # DERIVED from (chain id, endorsement identity, attestation key name) with no nonce, so the
         # same chip with the same key template derives the same id forever. That is what makes a

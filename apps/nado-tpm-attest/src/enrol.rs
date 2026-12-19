@@ -398,13 +398,15 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     // A BOND IS THE ONE EXCEPTION (TPM_ENROL_BOND_HEIGHT): when a copier opened THIS exact enrolment id first (its id is
     // derived from public content), the run takes the next attestation key — a new id — and opens it with the bond,
     // which the chain admits beside a live enrolment. Only then does `attempt` advance, at most to MAX_ATTEMPT.
+    // From TPM_ENROL_OPENER_HEIGHT the id also binds this run's identity (enrol_id sends it as "opener"), so a copier can no
+    // longer hold our id at all: its copy is its own enrolment, and ours meets only the chip-busy refusal the bond opens.
     let mut attempt: u32 = 0;
     let mut aik_pub = chip.aik_public_for(attempt)?;
     // MEASUREMENT ONLY: a second (high-range) vendor-certified RSA-2048 EK, if the chip has one. It never enters the
     // enrolment; the relay counts whether it chains to a pinned root and keeps nothing (nado.py _note_ek_h1).
     let h1 = crate::tpm::ek_h1_cert(chip.t.as_ref());
     let ek_chain = chain;
-    let (mut id, mut chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref())?;
+    let (mut id, mut alt, mut chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref(), signer)?;
     // Set once the chain has said another enrolment of this chip is open (or a copier holds our id): from then on this run
     // publishes only with the bond. It never goes back to free, so a bond the owner sent always comes back to them.
     let mut need_bond = false;
@@ -438,6 +440,21 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                 sleep(POLL);
                 continue;
             }
+        };
+        // OUR RECORD MAY SIT UNDER THE OTHER FORM OF ITS ID (TPM_ENROL_OPENER_HEIGHT puts the opener in the id): an
+        // enrolment published just below the height lands under the old form, one just above under the new. Take the
+        // other form only when the record there is one THIS identity opened — never adopt a copier's record this way.
+        // INVARIANT: `id` changes to `alt` only through adopt_alt.
+        let rec = match (rec, alt.clone()) {
+            (None, Some(a)) => match fetch(relay, &a) {
+                Ok(Some(r)) if adopt_alt(&r, signer) => {
+                    alt = Some(std::mem::replace(&mut id, a));
+                    println!("  enrolment  {}", crate::colour::id(&id));
+                    Some(r)
+                }
+                _ => None,
+            },
+            (r, _) => r,
         };
         // A DEAD RECORD IS NOT A RECORD. An expired, unproven enrolment has a challenger set drawn under
         // whatever rule applied when it opened, and waiting on it waits forever — the two that never
@@ -596,7 +613,7 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                     println!("  {}", warn(&format!(".. another identity opened this enrolment first; taking a fresh \
                                                     attestation key (attempt {attempt})")));
                     aik_pub = chip.aik_public_for(attempt)?;
-                    (id, chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref())?;
+                    (id, alt, chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref(), signer)?;
                     println!("  enrolment  {}", crate::colour::id(&id));
                     foreign = Some(line);
                     in_flight = None;
@@ -738,11 +755,21 @@ fn hexed(chain: &[Vec<u8>]) -> Vec<String> {
 /// refuse the enrolment for the very reason the relay just repaired. The returned chain is not trusted
 /// blindly: every node re-verifies it offline to a pinned root, so the worst a lying relay achieves is an
 /// enrolment nobody accepts.
-fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>)
-            -> Result<(String, Vec<Vec<u8>>), String> {
+/// Whether a record found under the other form of our id is ours to continue: opened by this run's identity and still
+/// live. A copier's record, or an ended one, is never adopted.
+fn adopt_alt(rec: &Map<String, Value>, signer: &str) -> bool {
+    rec.get("owner").and_then(|v| v.as_str()) == Some(signer)
+        && rec.get("expired").and_then(|v| v.as_bool()) != Some(true)
+}
+
+fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>, signer: &str)
+            -> Result<(String, Option<String>, Vec<Vec<u8>>), String> {
     // "ek_h1" is ALWAYS present (null = this chip has none), so the relay tells "measured, no second key" from an
     // older client that never looked. Measurement only: the relay keeps counts, never the certificate.
-    let body = json!({"ek": hexed(chain), "pub": tx::hex(aik_pub), "ek_h1": h1.map(tx::hex)}).to_string();
+    // "opener" is the identity that signs our tpm_enrol: from TPM_ENROL_OPENER_HEIGHT it is part of the id, so a copy of
+    // our pending enrolment is the copier's own and never holds ours (protocol.py "A COPIED ENROLMENT IS ITS COPIER'S OWN").
+    let body = json!({"ek": hexed(chain), "pub": tx::hex(aik_pub), "ek_h1": h1.map(tx::hex),
+                      "opener": signer}).to_string();
     let text = relay.post_json("/tpm_enrol_id", &body)?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
     let id = v.get("id").and_then(|x| x.as_str()).map(String::from)
@@ -766,7 +793,9 @@ fn enrol_id(relay: &Relay, chain: &[Vec<u8>], aik_pub: &[u8], h1: Option<&[u8]>)
         println!("  chip       the relay completed the chain to {} certificate(s)", verified.len());
     }
     let out = if verified.is_empty() { chain.to_vec() } else { verified };
-    Ok((id, out))
+    // the other form of the id, held to the same shape as `id` (valid_id) or dropped
+    let alt = v.get("alt_id").and_then(|x| x.as_str()).filter(|a| valid_id(a) && *a != id).map(String::from);
+    Ok((id, alt, out))
 }
 
 /// What to print while an open record's challengers are not drawn yet, or None once they are (or for a record from a
@@ -1489,6 +1518,17 @@ mod tests {
         // before the gate a bonded enrolment is refused as carrying an amount, and the run falls back to free
         let pre = "tpm_enrol tx is fee-exempt and carries no amount";
         assert!(pre.contains(super::BOND_REFUSED) && !super::bond_offered(pre));
+    }
+
+    #[test]
+    fn a_record_under_the_other_form_of_the_id_is_continued_only_if_this_identity_opened_it() {
+        let r = |owner: &str, expired: bool| {
+            json!({"state": "open", "owner": owner, "expired": expired}).as_object().unwrap().clone()
+        };
+        assert!(super::adopt_alt(&r("ndo_me", false), "ndo_me"));
+        assert!(!super::adopt_alt(&r("ndo_them", false), "ndo_me"), "a copier's record is never adopted");
+        assert!(!super::adopt_alt(&r("ndo_me", true), "ndo_me"), "an ended record is never adopted");
+        assert!(!super::adopt_alt(&json!({"state": "open"}).as_object().unwrap().clone(), "ndo_me"));
     }
 
     #[test]

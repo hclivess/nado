@@ -1776,6 +1776,8 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_HEIGHT (751080, L1 height = epoch 12518; -> 1: a tpm_enrol may lock
 #                                    TPM_ENROL_BOND to open while another enrolment of its chip is live — "A COPIED
 #                                    CERTIFICATE BLOCKS NOBODY WHO BONDS")
+#                                    TPM_ENROL_OPENER_HEIGHT (751800, L1 height = epoch 12530; -> 1: an enrolment's id
+#                                    also binds the identity that opened it — "A COPIED ENROLMENT IS ITS COPIER'S OWN")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2686,6 +2688,16 @@ ATTEST_CHAIN_STRICT_HEIGHT = 751200 if CHAIN_GENERATION == 29 else 1   # the sta
 TPM_ENROL_BOND_HEIGHT = 751080 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12518
 TPM_ENROL_BOND = 10 * 10 ** 10     # 10 NADO (raw units), locked for the enrolment's window and then returned
 
+# A COPIED ENROLMENT IS ITS COPIER'S OWN (2026-12-19 review of the bond, H1). An enrolment's id was derived from the
+# chip and the attestation key alone, and both travel in the clear in the pending tpm_enrol: anyone watching the
+# mempool could copy them into a tx of their own, land it first (free while the chip's slot is empty), and the owner's
+# own tx was refused "this attestation key already has an enrolment in progress" — a refusal the bond does not lift.
+# The app took a fresh key, which was copied the same way. From TPM_ENROL_OPENER_HEIGHT the id of an enrolment OPENED
+# at or after the height also binds its opener (ops/tpm_enrol.enrol_id_for), so a copy is a different enrolment: the
+# owner's is refused only as "this chip already has an enrolment in progress", which the bond opens beside. Records
+# opened below the height keep their ids; the challenge, commit and reveal messages name the id they answer, as before.
+TPM_ENROL_OPENER_HEIGHT = 751800 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12530
+
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
     """Is an identity still SEASONING a new phone key at `epoch`? `keystarts`: the account's ascending key-start epochs
@@ -2720,6 +2732,11 @@ def renew_key_live(height) -> bool:
 def tpm_enrol_bond_live(height) -> bool:
     """May a tpm_enrol carry the enrolment bond at `height`? (None = judged under the rule.)"""
     return height is None or int(height) >= TPM_ENROL_BOND_HEIGHT
+
+
+def tpm_enrol_opener_live(height) -> bool:
+    """Does an enrolment opened at `height` bind its opener into its id? (None = judged under the rule.)"""
+    return height is None or int(height) >= TPM_ENROL_OPENER_HEIGHT
 
 
 def transfer_hold_live(height) -> bool:

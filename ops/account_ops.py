@@ -1165,7 +1165,8 @@ def apply_tpm_enrol_tx(transaction, block_height, revert=False):
         # would fail to apply here
         from ops.transaction_ops import cert_verdict
         ek = cert_verdict(lambda t: attest_native.verify_ek(chain, t, height=h), _tpm_anchor_time(h))
-        eid = _te.enrol_id(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub))
+        # THE SAME id validation derived (transaction_ops): the opener is in it from TPM_ENROL_OPENER_HEIGHT
+        eid = _te.enrol_id_for(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub), sender, h)
     else:
         eid = str(data["id"])
 

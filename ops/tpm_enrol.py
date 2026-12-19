@@ -65,6 +65,18 @@ def enrol_id(chain_id: str, ek_identity: str, aik_name_hex: str) -> str:
     return blake2b_hash([str(chain_id), str(ek_identity), str(aik_name_hex)])[:32]
 
 
+def enrol_id_for(chain_id: str, ek_identity: str, aik_name_hex: str, opener: str, height) -> str:
+    """The id of an enrolment `opener` opens at `height`: from TPM_ENROL_OPENER_HEIGHT it also binds the opener, so a
+    copy of a pending tpm_enrol is the copier's own enrolment and never holds the owner's id (protocol.py "A COPIED
+    ENROLMENT IS ITS COPIER'S OWN"); below it, enrol_id exactly. Only the OPENING derives an id — every later message
+    names the record's id — so validation, apply, the relay's /tpm_enrol_id and the node's self-enrolment call this
+    one function. INVARIANT: never derive an opening id with enrol_id directly."""
+    from protocol import tpm_enrol_opener_live
+    if not tpm_enrol_opener_live(height):
+        return enrol_id(chain_id, ek_identity, aik_name_hex)
+    return blake2b_hash([str(chain_id), str(ek_identity), str(aik_name_hex), "opener", str(opener)])[:32]
+
+
 def draw_epoch(created_height: int) -> int:
     """The epoch whose beacon draws a delayed enrolment's challengers. INVARIANT: its anchor block
     ((draw_epoch - 1) * EPOCH_LENGTH) must lie STRICTLY AFTER created_height, or the client knows the dice when it

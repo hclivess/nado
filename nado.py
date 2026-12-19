@@ -2160,6 +2160,27 @@ async def tpm_enrol_id(request):
         # the complete one on chain, which keeps validation a purely offline check of a self-contained
         # proof. A client that already had a complete chain gets back what it sent.
         chain = _path_to_root(chain, ek.get("root_sha256"))
+        # THE OPENER IS IN THE ID FROM TPM_ENROL_OPENER_HEIGHT (protocol.py "A COPIED ENROLMENT IS ITS COPIER'S OWN"), so
+        # the caller names the identity that will sign its tpm_enrol ("opener"). "id" is the form the next block derives
+        # and "alt_id" the other one — an enrolment published just below the height lands under the old form, and an app
+        # reads its record under whichever holds one it opened. An app that sends no opener is from before the rule: it
+        # still gets the old form while a record of its own sits there (so it can finish), and otherwise is told to update,
+        # because the id it would wait on is not the one its enrolment would open under.
+        _opener = str(body.get("opener") or "")
+        _h_next = int((memserver.latest_block or {}).get("block_number") or 0) + 1
+        _legacy = _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub))
+        if _opener:
+            from ops.address_ops import validate_address as _va
+            if not _va(_opener, allow_reserved=False):
+                return _resp({"error": "opener is not an address"}, status=400)
+            _eid = _te.enrol_id_for(_cid, str(identity), _te.aik_name_hex(pub), _opener, _h_next)
+        else:
+            _eid = _legacy
+            from protocol import tpm_enrol_opener_live as _ol
+            from ops import kv_ops as _kv
+            if _ol(_h_next) and not _kv.tpm_enrol_get(_legacy):
+                return _resp({"error": "this NADO app is older than the chain's enrolment rule — download the current "
+                                       "one from https://get.nadochain.com and run it again"}, status=400)
         # MEASUREMENT: an app from 2026-12-18 also sends the chip's high-range RSA-2048 EK certificate ("ek_h1", null when
         # none). It never enters the enrolment; only a per-chip count of its verdict is kept (ops/ek_h1_seen). Never let the measurement fail an enrolment. INVARIANT: tests/test_a_second_endorsement_key_is_counted_never_enrolled.py
         if "ek_h1" in body:
@@ -2168,10 +2189,10 @@ async def tpm_enrol_id(request):
                 from ops.data_ops import get_home as _home
                 await asyncio.to_thread(_h1.note, _home(), identity, ek.get("manufacturer"), body.get("ek_h1"),
                                         chain, lambda c: _an.verify_ek(c, now),
-                                        _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)), _ek_h1_proven)
+                                        _eid, _ek_h1_proven)
             except Exception as e:
                 logger.warning(f"ek_h1 measurement skipped: {type(e).__name__}: {e}")
-        return _resp({"id": _te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)),
+        return _resp({"id": _eid, "alt_id": _legacy if _legacy != _eid else None,
                       "ek": identity, "manufacturer": ek.get("manufacturer"),
                       "chain": [bytes(c).hex() for c in chain]})
     except KeyError as e:

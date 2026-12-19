@@ -3455,9 +3455,18 @@ class CoreClient(threading.Thread):
                 return
             ek_id, chain, aik_pub = ident
             me = self.memserver.address
-            eid = _te.enrol_id(CHAIN_ID, ek_id, _te.aik_name_hex(aik_pub))
-            rec = kv_ops.tpm_enrol_get(eid)
             min_block = tip + TX_INCLUSION_DELAY
+            # OUR RECORD MAY SIT UNDER EITHER FORM OF ITS ID across TPM_ENROL_OPENER_HEIGHT: one opened below the height
+            # keeps the id without its opener, one opened from it carries ours (ops/tpm_enrol.enrol_id_for). Read the form
+            # the next block would derive first, then the other; a record found under either is ours to answer only if we
+            # opened it (the owner check below the opener form is the chain's own).
+            _name = _te.aik_name_hex(aik_pub)
+            eid, rec = None, None
+            for _cand in dict.fromkeys((_te.enrol_id_for(CHAIN_ID, ek_id, _name, me, min_block),
+                                        _te.enrol_id(CHAIN_ID, ek_id, _name))):
+                _r = kv_ops.tpm_enrol_get(_cand)
+                if eid is None or (rec is None and _r is not None and str(_r.get("owner")) == str(me)):
+                    eid, rec = _cand, _r
 
             if rec is None:
                 if self._tpm_tx_pending("tpm_enrol"):

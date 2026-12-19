@@ -171,7 +171,7 @@ check("apply debits the bond from the sender", bal(owner["address"]) == ob - BON
 check("and credits it to HOLD_ESCROW", bal(P.HOLD_ESCROW) == eb + BOND)
 check("as one hold row: the reserved holder -> the refund address, the bond, released at the record's expiry",
       row is not None and row[0] == "tpm_enrol" and row[1] == wallet["address"] and int(row[2]) == BOND, row)
-new_eid = E.enrol_id(P.CHAIN_ID, EK, E.aik_name_hex(aik_area(b"o2")))
+new_eid = E.enrol_id_for(P.CHAIN_ID, EK, E.aik_name_hex(aik_area(b"o2")), owner["address"], h)
 check("the release is the new record's own expiry", E.expiry(kv_ops.tpm_enrol_get(new_eid)) == release)
 check("the bonded record opened and took the chip's marker", kv_ops.tpm_enrol_open_for_ek(EK) == new_eid)
 check("no account can sign as the row's holder, so no auth unhold can return it early",

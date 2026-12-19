@@ -1564,7 +1564,7 @@ dependencies = [
 
 [[package]]
 name = "nado-tray"
-version = "2.3.28"
+version = "2.3.29"
 dependencies = [
  "arboard",
  "auto-launch",

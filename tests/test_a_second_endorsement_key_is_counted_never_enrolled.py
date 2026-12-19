@@ -187,12 +187,12 @@ check("3c. the enrolment id and the chain returned never include the H-1 certifi
 check("3d. /ek_h1_seen is served, read-only", 'web.get("/ek_h1_seen", ek_h1_seen)' in src)
 fn2 = src[src.index("def _ek_h1_proven("):src.index("async def register_challenge(")]
 check("3e. the relay passes the enrolment id it hands back, and serves counts only from PROVEN enrolments",
-      "_te.enrol_id(_cid, str(identity), _te.aik_name_hex(pub)), _ek_h1_proven)" in blk and '"proven"' in fn2
+      "_eid, _ek_h1_proven)" in blk and 'return _resp({"id": _eid' in fn and '"proven"' in fn2
       and "_h1.summary, _home(), _ek_h1_proven" in fn2)
 
 # 4. the app: H-1 is read for the count only
 enrol = open(os.path.join(ROOT, "apps/nado-tpm-attest/src/enrol.rs")).read()
-m = re.search(r'let data = json!\(\{"ek": hexed\(&chain\)[^;]*;', enrol)
+m = re.search(r'let (?:mut )?data = json!\(\{"ek": hexed\(&chain\)[^;]*;', enrol)
 check("4a. the tpm_enrol transaction's data carries no H-1 certificate", m and "h1" not in m.group(0), m and m.group(0))
 check("4b. the id request always sends ek_h1 (null when none)", '"ek_h1": h1.map(tx::hex)' in enrol)
 env = dict(os.environ, HOME=_REAL_HOME, PATH=os.environ.get("PATH", "") + ":" + os.path.join(_REAL_HOME, ".cargo/bin"))
