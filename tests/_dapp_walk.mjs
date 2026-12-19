@@ -54,7 +54,9 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     node.once("exit", (c) => rej(new Error("the dapp node exited " + c)));
   });
   const ORIGIN = `http://127.0.0.1:${first.port}`;
-  const nodePost = async (path, body) => (await fetch(ORIGIN + path, { method: "POST", body: JSON.stringify(body) })).json();
+  // BigInt values (raw NADO) travel as their decimal digits: the node reads an int either way
+  const nodePost = async (path, body) => (await fetch(ORIGIN + path, { method: "POST",
+    body: JSON.stringify(body, (_k, v) => typeof v === "bigint" ? Number(v) <= Number.MAX_SAFE_INTEGER ? Number(v) : { $big: String(v) } : v) })).json();
 
   const PORT = 9500 + (process.pid % 400), PROFILE = "/tmp/cdp-walk-" + process.pid;
   const chrome = spawn(BROWSER, ["--headless", "--disable-gpu", "--no-sandbox", "--remote-debugging-port=" + PORT, "--user-data-dir=" + PROFILE, "about:blank"], { stdio: "ignore", detached: true });
@@ -67,7 +69,8 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   w.evl = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value; };
   w.until = async (what, expr, ms = 20000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await w.evl(expr).catch(() => null); if (v) return v; await sleep(200); } throw new Error("timed out: " + what); };
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
-  w.advance = (n) => nodePost("/__advance", { n });
+  w.advance = (n, secs = 0) => nodePost("/__advance", { n, secs });
+  w.fund = (who, amount) => nodePost("/__fund", { who, amount: String(amount) });   // a second party's exec balance
   w.apply = (blob, who = ADDR) => nodePost("/__apply", { who, blob: { op: "call", contract: w.CID, ...blob } });   // setup or a second player, NOT a walked click
   w.state = async () => (await fetch(ORIGIN + "/__state")).json();
   w.alert = () => w.evl(`(() => { const a = document.getElementById("alertBar"); return a ? a.textContent : ""; })()`);
@@ -126,7 +129,8 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
     ws.addEventListener("message", async (e) => {
       const m = JSON.parse(e.data);
       if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); return; }
-      if (m.method === "Runtime.exceptionThrown") { w.pageErrors.push(JSON.stringify(m.params.exceptionDetails).slice(0, 400)); return; }
+      if (m.method === "Runtime.exceptionThrown") { const d = m.params.exceptionDetails;   // the message first: the stack JSON alone hides WHAT threw
+        w.pageErrors.push(((d.exception && d.exception.description) || d.text) + " @ " + JSON.stringify(d).slice(0, 300)); return; }
       if (m.method === "Target.attachedToTarget") { const s = m.params.sessionId;   // the wallet frame (an out-of-process iframe)
         send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] }, s); send("Runtime.runIfWaitingForDebugger", {}, s); return; }
       if (m.method !== "Fetch.requestPaused") return;

@@ -79,9 +79,7 @@ def walked_actions():
 
 # page -> actions no walk clicks yet. ONLY SHRINKS (see the docstring).
 GAPS = {
-    "autogame": {"advance", "anchor", "begin", "march", "plan", "post", "retire"},
     "battleship": {"anchor", "answer", "cancel", "claim", "fire", "forfeit", "join", "open", "post", "resign", "timeout"},
-    "bet": {"back", "bclaim", "bet", "book", "bsweep", "claim", "create_market", "quote", "resolve", "void"},
     "blackjack": {"close", "deal", "fund", "hit", "open", "reap", "stand"},
     "chess": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
     "coinflip": {"cancel", "reclaim", "reveal", "settle"},
@@ -89,7 +87,6 @@ GAPS = {
     "dex": {"arm", "bind", "boost", "buy", "cancel", "claim", "exit", "expire", "fill", "fill_intra", "fill_part", "fundn", "fundt", "join", "launch", "obuy", "open", "osell", "post", "post_intra", "prelaunch", "refund", "release", "sell", "settle"},
     "dice": {"bet", "close", "fund", "open", "reclaim", "settle"},
     "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
-    "hamster": {"anchor", "back", "bclaim", "bet", "book", "bsweep", "claim", "open", "post", "quote", "settle"},
     "hexholm": {"abort", "agree", "anchor", "cancel", "join", "leave", "move", "open", "post", "resign", "reveal"},
     "land": {"allow", "anchor", "list", "reprice", "unlist"},
     "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
@@ -102,11 +99,10 @@ GAPS = {
     "roulette": {"bet", "close", "fund", "open", "reclaim", "settle"},
     "scrapline": {"abort", "agree", "anchor", "cancel", "join", "move", "open", "post", "resign"},
     "slots": {"claim", "close", "fund", "open", "settle", "spin"},
-    "sovereign": {"act"},
     "stormhold": {"abort", "agree", "cancel", "join", "move", "open", "resign", "reveal"},
     "tictactoe": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
 }
-MAX_GAPS = 239
+MAX_GAPS = 210
 
 fails = 0
 

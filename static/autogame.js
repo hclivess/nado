@@ -434,7 +434,12 @@ async function refreshAll() {
   }
 
   dapp.settleInflight((f) => {
-    if (!chain) return false;
+    // Only the RUN's phases wait for a run. This line used to be a bare `if (!chain) return false`, which
+    // held every pend of a player with no march — including the page's own day-anchor upkeep — so the
+    // anchor's pin never released dapp.busy("anchor"), its resolve was never sent, and a player who had not
+    // marched yet sat on "Today's road has not been pinned" in the Daily Gauntlet forever
+    // (tests/test_autogame_walk_set_out_order_march_settle_retire_and_gauntlet.mjs).
+    if (!chain) return !["begin", "plan", "advance", "commit", "retire"].includes(f.phase);
     switch (f.phase) {
       // Landed = THE run this click created is on-chain (its id rides in the pend). The fallback (a pend
       // from before the rid was stamped) demands a run that is actually alive — never the corpse.
@@ -1153,6 +1158,9 @@ function demoStep(now) {
     if (demoOn) { demoOn = false; view = null; queue = []; scene = []; gore = []; fatality = null; camera = 0; }
     return;
   }
+  // anything that clears the animator (a mode switch, a panel update) restarts the demo instead of throwing
+  // on a null view inside the rAF loop — one throw there freezes the stage for good (onDailyChange)
+  if (demoOn && !view) demoOn = false;
   if (demoOn && view && !view.alive && now > holdUntil + 2600) demoOn = false;   // fell: linger, then again
   if (!demoOn) {
     demoOn = true; demoLeg = 0;
@@ -1926,6 +1934,12 @@ function renderReplayBanner() {
  *  settled march uses, so a free run looks exactly like a staked one — including the death scene. */
 function onDailyChange(ev) {
   if (replay) return;            // a replay owns the stage — the live Gauntlet's steps wait behind it
+  // The panel reports in BOTH modes (the day-anchor upkeep's progress fires from the march too). Pointing the
+  // animator at the Gauntlet from the march nulled `view` under the running attract demo, demoStep threw on
+  // view.alive, and the throw ended the animation loop — a frozen stage on a fresh player's first visit
+  // (tests/test_autogame_walk_set_out_order_march_settle_retire_and_gauntlet.mjs). The animator is the
+  // Gauntlet's only while the Gauntlet is on screen.
+  if (mode !== "daily") { render(); return; }
   if (ev) { const evs = Array.isArray(ev) ? ev : [ev]; queue.push(...evs); sceneAddEvents(evs); }
   syncDailyView(!ev && !view);
   render();
