@@ -218,6 +218,21 @@ check("the app keys its offer on the node's own refusal words",
 check("and its below-gate fallback on the node's own words (BOND_REFUSED)",
       'const BOND_REFUSED: &str = "carries no amount";' in _rs)
 
+# --- a bond the run asked for and did not spend goes back at the transfer fee the node asks of its scheme ----------------
+_fee = _re.search(r"fn transfer_fee\(alg: &str\) -> u64 \{(.*?)\n\}", _rs, _re.S).group(1)
+_mult = {}
+for _names, _m in _re.findall(r'((?:"[a-z0-9]+"\s*\|?\s*)+)=> (\d+)', _fee):
+    for _n in _re.findall(r'"([a-z0-9]+)"', _names):
+        _mult[_n] = int(_m)
+_default = int(_re.search(r"_ => (\d+)", _fee).group(1))
+check("the app's MIN_TX_FEE is protocol.MIN_TX_FEE", f"const MIN_TX_FEE: u64 = {P.MIN_TX_FEE};" in _rs)
+check("its transfer fee multiple is the protocol's for every offered scheme",
+      all(_mult.get(a, _default) == P.SIG_SCHEME_SIZES[a][2] for a in P.SIG_SCHEMES_OFFERED),
+      {a: (_mult.get(a, _default), P.SIG_SCHEME_SIZES[a][2]) for a in P.SIG_SCHEMES_OFFERED})
+check("and an unknown scheme pays the largest", _default == max(v[2] for v in P.SIG_SCHEME_SIZES.values()))
+check("the finished run returns what it holds before it reports done",
+      _rs.index("return_unneeded(relay, keys, signer, vouch_for, bond_told);") < _rs.index('DONE: this chip is enrolled'))
+
 # --- below the gate: exactly the old rule -----------------------------------------------------------------------------
 if G > 1:
     lo = G - 1

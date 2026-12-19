@@ -407,8 +407,9 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
     let h1 = crate::tpm::ek_h1_cert(chip.t.as_ref());
     let ek_chain = chain;
     let (mut id, mut alt, mut chain) = enrol_id(relay, &ek_chain, &aik_pub, h1.as_deref(), signer)?;
-    // Set once the chain has said another enrolment of this chip is open (or a copier holds our id): from then on this run
-    // publishes only with the bond. It never goes back to free, so a bond the owner sent always comes back to them.
+    // Set once the chain has said another enrolment of this chip is open: from then on this run publishes with the bond as
+    // soon as it arrives. Every BOND_RECHECK polls it tries the free form once more (the other enrolment may have ended);
+    // a bond that then arrives unneeded is sent back to the owner's wallet when the run finishes (return_unneeded).
     let mut need_bond = false;
     let mut bond_told = false;
     let mut bond_polls: u32 = 0;
@@ -683,6 +684,10 @@ fn enrol_with(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str) -> 
                         // and confirm the registration themselves, which is the opposite claim. A person
                         // read DONE and went looking for a registration that by construction could not
                         // have happened yet, because only the wallet holding the address can sign it.
+                        // A BOND THIS RUN ASKED FOR AND DID NOT SPEND GOES BACK (review 2026-12-19, L1): the free retry can
+                        // open the chip before the owner's payment lands, and nothing here would publish again.
+                        // INVARIANT: every Ok return of this loop passes through return_unneeded first.
+                        return_unneeded(relay, keys, signer, vouch_for, bond_told);
                         if vouch_for == signer {
                             println!("\n  DONE: this chip is enrolled and the registration is submitted.\n");
                         } else {
@@ -853,6 +858,75 @@ fn bond_lines(signer: &str, vouch_for: &str) -> Vec<String> {
     ]
 }
 
+/// protocol.MIN_TX_FEE: the floor a plain transfer pays, times its signature scheme's multiple (transfer_fee).
+const MIN_TX_FEE: u64 = 1000;
+/// How long a finished run that asked for the bond watches for a payment still on its way, to send it back.
+const BOND_LATE_WATCH: Duration = Duration::from_secs(180);
+
+/// What a plain transfer signed by a key of `alg` pays: protocol.SIG_SCHEME_SIZES's fee multiple of MIN_TX_FEE. A
+/// scheme this build does not know pays the largest multiple, so the transfer is never refused as under-paid.
+fn transfer_fee(alg: &str) -> u64 {
+    MIN_TX_FEE * match alg {
+        "mldsa44" => 1,
+        "mldsa65" | "mldsa87" => 2,
+        "slhdsa128s" => 3,
+        _ => 7,
+    }
+}
+
+/// The coins a finished run sends back, and the fee it keeps for that: everything above the fee, or nothing.
+fn returnable(balance: u64, fee: u64) -> Option<u64> {
+    balance.checked_sub(fee).filter(|a| *a > 0)
+}
+
+/// Send what this run's own identity holds back to the wallet it enrolled for, once the chip is done. The identity is
+/// the one this program made for itself (CLAUDE.md rule 8): it signs a plain transfer to `vouch_for` and nothing else.
+/// Coins reach it only as a bond the owner sent on request, so a run that asked for the bond also watches a few minutes
+/// for a payment still in flight. A self-vouching run (`vouch_for == signer`) already holds its own coins.
+fn return_unneeded(relay: &Relay, keys: &tx::Keys, signer: &str, vouch_for: &str, asked: bool) {
+    if vouch_for == signer {
+        return;
+    }
+    let fee = transfer_fee(&keys.alg);
+    let until = Instant::now() + if asked { BOND_LATE_WATCH } else { Duration::ZERO };
+    loop {
+        if let Some(amount) = returnable(balance(relay, signer), fee) {
+            match send_back(relay, keys, signer, vouch_for, amount, fee) {
+                Ok(()) => println!("  -> sending the {} NADO this run did not need back to your wallet {}",
+                                   nado_amount(amount), printable(vouch_for, 80)),
+                Err(e) => println!("  .. could not send this identity's {} NADO back yet ({e}); the next run tries again",
+                                   nado_amount(amount)),
+            }
+            return;
+        }
+        if Instant::now() >= until {
+            if asked {
+                println!("  .. no bond arrived; if you send it later, the next run of this program returns it.");
+            }
+            return;
+        }
+        sleep(POLL);
+    }
+}
+
+fn send_back(relay: &Relay, keys: &tx::Keys, signer: &str, to: &str, amount: u64, fee: u64) -> Result<(), String> {
+    let text = relay.get("/get_latest_block")?;
+    let v: Value = serde_json::from_str(&text).map_err(|e| format!("bad relay reply: {e}"))?;
+    let tip = v.get("block_number").and_then(|x| x.as_i64()).ok_or("relay gave no tip")?;
+    let mut t = Map::new();
+    t.insert("sender".into(), json!(signer));
+    t.insert("recipient".into(), json!(to));
+    t.insert("amount".into(), json!(amount));
+    t.insert("data".into(), json!(""));
+    submit_fee(relay, keys, t, tip + 60, fee)
+}
+
+/// Raw units as NADO for a printed line (10 decimals, trailing zeros dropped).
+fn nado_amount(raw: u64) -> String {
+    let s = format!("{}.{:010}", raw / 10_000_000_000, raw % 10_000_000_000);
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
 /// The raw balance of `address` by the relay, 0 when it has no account or the relay does not answer (the run then keeps
 /// waiting; a relay that overstates it only gets a bonded enrolment refused for overspend, never moves a coin).
 fn balance(relay: &Relay, address: &str) -> u64 {
@@ -1005,18 +1079,23 @@ fn submit_amount(relay: &Relay, keys: &tx::Keys, address: &str, recipient: &str,
     submit_built(relay, keys, t, tip + 60)
 }
 
-fn submit_built(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
+fn submit_built(relay: &Relay, keys: &tx::Keys, t: Map<String, Value>,
                 max_block: i64) -> Result<(), String> {
+    submit_fee(relay, keys, t, max_block, 0)
+}
+
+fn submit_fee(relay: &Relay, keys: &tx::Keys, mut t: Map<String, Value>,
+              max_block: i64, fee: u64) -> Result<(), String> {
     let mut nonce = [0u8; 16];
     crate::rand_bytes(&mut nonce);
     t.insert("timestamp".into(), json!(now_secs()));
     t.insert("nonce".into(), json!(u128::from_be_bytes(nonce) % 1_000_000_000));
     t.insert("max_block".into(), json!(max_block));
-    t.insert("fee".into(), json!(0));
+    t.insert("fee".into(), json!(fee));
     t.insert("chain_id".into(), json!(chain_id(relay)?));
     t.insert("public_key".into(), json!(keys.public_key));
     // a key of any scheme but ML-DSA-44 NAMES it, inside the txid preimage, or its signature verifies under no address
-    // (CLAUDE.md rule 12). The fee stays 0: an enrolment message is fee-exempt in every scheme.
+    // (CLAUDE.md rule 12). An enrolment message is fee-exempt in every scheme (fee 0); only send_back pays one.
     if keys.alg != "mldsa44" { t.insert("alg".into(), json!(keys.alg)); }
     let txid = tx::create_txid(&t);
     let signature = keys.sign_txid(&txid)?;
@@ -1518,6 +1597,18 @@ mod tests {
         // before the gate a bonded enrolment is refused as carrying an amount, and the run falls back to free
         let pre = "tpm_enrol tx is fee-exempt and carries no amount";
         assert!(pre.contains(super::BOND_REFUSED) && !super::bond_offered(pre));
+    }
+
+    #[test]
+    fn an_unneeded_bond_goes_back_above_the_transfer_fee_of_its_scheme() {
+        assert_eq!(super::transfer_fee("mldsa44"), 1000);
+        assert_eq!(super::transfer_fee("slhdsa128f"), 7000);
+        assert_eq!(super::transfer_fee("unknown"), 7000, "an unknown scheme pays the largest multiple");
+        assert_eq!(super::returnable(super::ENROL_BOND, 7000), Some(super::ENROL_BOND - 7000));
+        assert_eq!(super::returnable(7000, 7000), None, "nothing to send once the fee is paid");
+        assert_eq!(super::returnable(0, 1000), None);
+        assert_eq!(super::nado_amount(super::ENROL_BOND - 7000), "9.9999993");
+        assert_eq!(super::nado_amount(super::ENROL_BOND), "10");
     }
 
     #[test]
