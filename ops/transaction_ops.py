@@ -756,7 +756,15 @@ def _tpm_excluded(block_height: int) -> set:
     from ops import tpm_enrol as _te
     h = int(block_height)
     out = set()
-    for _eid, rec in kv_ops.tpm_enrols_all():
+    # ONE DAY OF RECORDS, NOT THE WHOLE HISTORY (TPM_EXPIRY_INDEX_HEIGHT, 2026-12-19 review F2). A record can add to
+    # `out` only while its reach (kv_ops.tpm_index_reach: its expiry, or a carried miss if later — a miss is carried
+    # from a record that had already expired, so it never is) is above h - TPM_MISS_EXCLUDE_BLOCKS. Records written
+    # below the gate are not indexed, so the index alone is used only once none of them can reach that far.
+    # INVARIANT: the excluded set is identical either way; tests/test_the_enrolment_exclusion_reads_one_day_of_records
+    # _from_its_gate.py compares the two scans record for record.
+    rows = (kv_ops.tpm_enrols_reaching(h - TPM_MISS_EXCLUDE_BLOCKS) if tpm_index_covers(h)
+            else kv_ops.tpm_enrols_all())
+    for _eid, rec in rows:
         if not _te.is_v2(rec):
             continue                                  # legacy records fault nobody (rule 6: old records unchanged)
         for e, a in (rec.get("missed") or []):
@@ -766,6 +774,16 @@ def _tpm_excluded(block_height: int) -> set:
         if h - TPM_MISS_EXCLUDE_BLOCKS < exp <= h:
             out.update(tpm_record_faults(rec))
     return out
+
+
+def tpm_index_covers(block_height: int) -> bool:
+    """True when every enrolment that can still exclude a challenger at `block_height` is in the expiry index: no record
+    written below TPM_EXPIRY_INDEX_HEIGHT reaches past its own expiry, and that expiry is below the gate plus the longest
+    enrolment window (TPM_DRAW_DELAY_EPOCHS epochs of waiting for the draw, plus DEVICE_ATTEST_EK_ENROL_SHORT)."""
+    from protocol import (TPM_EXPIRY_INDEX_HEIGHT, TPM_MISS_EXCLUDE_BLOCKS, TPM_DRAW_DELAY_EPOCHS, EPOCH_LENGTH,
+                          DEVICE_ATTEST_EK_ENROL_SHORT)
+    last_unindexed_reach = TPM_EXPIRY_INDEX_HEIGHT + TPM_DRAW_DELAY_EPOCHS * EPOCH_LENGTH + DEVICE_ATTEST_EK_ENROL_SHORT
+    return int(block_height) - TPM_MISS_EXCLUDE_BLOCKS >= last_unindexed_reach
 
 
 def tpm_carry_misses(prev, block_height: int) -> list:

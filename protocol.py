@@ -1767,6 +1767,9 @@ def split_open_block_reward(reward: int):
 #                                    TPM_AIK_FLOOR_HEIGHT (735180, L1 height = epoch 12253; -> 1: a tpm_enrol
 #                                    attestation key is RSA >= 2048 with an odd exponent >= 3 — "AN ATTESTATION KEY IS
 #                                    RSA-2048 OR LARGER")
+#                                    TPM_EXPIRY_INDEX_HEIGHT (750600, L1 height = epoch 12510; -> 1: an enrolment
+#                                    record keeps a "tpmx:" expiry-index row and the exclusion scan reads one day of
+#                                    them — "THE ENROLMENT EXCLUSION READS ONE DAY")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2644,6 +2647,15 @@ PHONE_KEY_SEASON_HEIGHT = 733800 if CHAIN_GENERATION == 29 else 1   # the start 
 # before the gate: all 45 enrolments on chain are RSA-2048 / 65537, so no honest enrolment changes verdict. Below the
 # height every verdict is as before.
 TPM_AIK_FLOOR_HEIGHT = 735180 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12253
+
+# THE ENROLMENT EXCLUSION READS ONE DAY, NOT THE WHOLE HISTORY (2026-12-19 review, F2). The v2 pool leaves out every
+# challenger a record faulted in the last TPM_MISS_EXCLUDE_BLOCKS; it found them by unpacking every enrolment row ever
+# written, at every tpm_enrol validation and apply, and rows are never collected while an enrolment is free to anyone
+# holding a copied endorsement chain. From TPM_EXPIRY_INDEX_HEIGHT a record written at or after it also keeps an index row
+# by its reach (kv_ops "THE EXPIRY INDEX", in the L1 root), and once no record written below the gate can reach the
+# window (transaction_ops._tpm_excluded) the scan walks the index instead. The excluded set is the same at every height;
+# what changes at the gate is the state (the index rows), which is why it is gated.
+TPM_EXPIRY_INDEX_HEIGHT = 750600 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12510
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

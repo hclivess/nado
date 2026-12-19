@@ -2600,7 +2600,8 @@ def devbind_rows():
                 # (_TPM_ENROL_FIELDS) — it used to be skipped only because its hex ek failed int().
                 # A REFERRAL LINK ("referral:<newcomer>" -> [referrer, height]) is two fields and WOULD decode as a binding
                 # of the referrer: skipped by name, so a referral can never be carried or counted as a device.
-                if k.startswith((b"tpmek:", b"evict:", b"lease:", b"tpmretry:", _REFERRAL_PREFIX)):
+                # The enrolment EXPIRY INDEX ("tpmx:<reach>:<id>", tpm_enrol_set) is a packed 0, never a device: skipped by name.
+                if k.startswith((b"tpmek:", b"evict:", b"lease:", b"tpmretry:", _TPM_INDEX_PREFIX, _REFERRAL_PREFIX)):
                     continue
                 try:
                     rec = _unpack(raw)
@@ -2845,16 +2846,85 @@ def tpm_enrol_get(enrol_id: str):
     return _read(_do)
 
 
+# THE EXPIRY INDEX (TPM_EXPIRY_INDEX_HEIGHT, 2026-12-19 review F2). transaction_ops._tpm_excluded used to unpack EVERY
+# enrolment row ever written, at every tpm_enrol validation and apply; rows are never collected and an enrolment is
+# free for anyone holding a copied (public) endorsement chain, so its cost grew without bound at the attacker's pace.
+# A record matters to the exclusion only while its REACH — the later of its expiry and the newest miss it carries — is
+# inside the last TPM_MISS_EXCLUDE_BLOCKS, so a record written at or after the gate also keeps a row
+# "tpmx:<reach, 12 digits>:<enrol id>" and the scan walks only the reach window. A PURE FUNCTION OF THE RECORD ROW:
+# set and del move it together with the row, so a rollback (which restores the journaled row through these two
+# functions) restores the index exactly, and a snapshot carries it like every devbind row. It is in the L1 root,
+# which is why it is gated on the record's own height and never written for an older record.
+# INVARIANT: every write of an enrolment row goes through tpm_enrol_set / tpm_enrol_del.
+_TPM_INDEX_PREFIX = b"tpmx:"
+
+
+def tpm_index_reach(rec: dict) -> int:
+    """The last height at which `rec` can still exclude a challenger: its expiry, or a carried miss if later."""
+    from ops.tpm_enrol import expiry
+    reach = int(expiry(rec))
+    for e, _a in (rec.get("missed") or []):
+        reach = max(reach, int(e))
+    return reach
+
+
+def _tpm_index_key(enrol_id: str, rec: dict):
+    """The record's index row, or None for a record written below the gate (those were never indexed)."""
+    from protocol import TPM_EXPIRY_INDEX_HEIGHT
+    if int(rec["h"]) < TPM_EXPIRY_INDEX_HEIGHT:
+        return None
+    return _TPM_INDEX_PREFIX + b"%012d:" % tpm_index_reach(rec) + str(enrol_id).encode()
+
+
+def _tpm_unindex(txn, enrol_id: str):
+    raw = txn.get(_tpm_enrol_key(enrol_id), db=_dbs()["devbind"])
+    if raw is None:
+        return
+    row = _unpack(raw)
+    if not _is_enrol_record(row):
+        return                               # a device binding sharing the prefix: never indexed
+    k = _tpm_index_key(enrol_id, _tpm_enrol_from_row(row))
+    if k is not None:
+        txn.delete(k, db=_dbs()["devbind"])
+
+
 def tpm_enrol_set(enrol_id: str, rec: dict):
     def _do(txn):
+        _tpm_unindex(txn, enrol_id)          # the row being replaced may sit at another reach
         txn.put(_tpm_enrol_key(enrol_id), _pack(_tpm_enrol_row(rec)), db=_dbs()["devbind"])
+        k = _tpm_index_key(enrol_id, rec)
+        if k is not None:
+            txn.put(k, _pack(0), db=_dbs()["devbind"])
     _write(_do)
 
 
 def tpm_enrol_del(enrol_id: str):
     def _do(txn):
+        _tpm_unindex(txn, enrol_id)
         txn.delete(_tpm_enrol_key(enrol_id), db=_dbs()["devbind"])
     _write(_do)
+
+
+def tpm_enrols_reaching(floor: int):
+    """(id, record) for every INDEXED enrolment whose reach is above `floor`, in index order. Records written below
+    TPM_EXPIRY_INDEX_HEIGHT are not here: the caller (_tpm_excluded) uses this only once none of them can reach."""
+    def _do(txn):
+        out = []
+        db = _dbs()["devbind"]
+        with txn.cursor(db=db) as cur:
+            if cur.set_range(_TPM_INDEX_PREFIX + b"%012d:" % (max(int(floor), -1) + 1)):
+                for k, _v in cur:
+                    if not k.startswith(_TPM_INDEX_PREFIX):
+                        break
+                    eid = k[len(_TPM_INDEX_PREFIX) + 13:].decode()
+                    raw = txn.get(_tpm_enrol_key(eid), db=db)
+                    if raw is None:
+                        continue
+                    row = _unpack(raw)
+                    if _is_enrol_record(row):
+                        out.append((eid, _tpm_enrol_from_row(row)))
+        return out
+    return _read(_do)
 
 
 def tpm_enrol_open_for_ek(ek_identity: str):
