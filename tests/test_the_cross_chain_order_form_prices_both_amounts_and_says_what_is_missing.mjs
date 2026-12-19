@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toUnitsDec, fromUnitsDec } from "../static/ethsign.js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const js = readFileSync(join(root, "static", "dex.js"), "utf8"), html = readFileSync(join(root, "static", "dex.html"), "utf8");
 let fails = 0;
@@ -36,17 +37,22 @@ const LT = (k, d, v) => d.replace(/\{(\w+)\}/g, (m, n) => (v || {})[n] ?? m);
 let mid = 1492.5373134328;
 // the book the form matches against: kind 1 = an ask (someone sells NADO), 2 = a bid; namtRaw in raw units (1e10 per NADO)
 let book = [];
-const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, st: 1, namtRaw: BigInt(Math.round(nado * 1e10)), wamt: String(wamt), maker, net: "eth" });
+const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, st: 1, namtRaw: BigInt(Math.round(nado * 1e10)), taken: 0n, wamt: String(wamt), maker, net: "eth" });
 const env = { $: (id) => E[id], LT, NETS: { eth: { coin: "ETH" } }, bookOf: () => ({ mid }), xTrades: () => [], xsel: "eth",
   otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; },
   otcOrders: () => book, mktKeyOf: (x) => x.net, otcLeft: () => 100, OTC_ASK: 1, OTC_INTRA: 3, dapp: { me: "me" }, esc: (x) => String(x),
-  runAction: (b, f) => f(), otcAction: (...a) => { taken.push(a); }, };
+  runAction: (b, f) => f(), otcAction: (...a) => { taken.push(a); }, tokAddrOf: () => null, erc20Names: {}, toUnitsDec, fromUnitsDec,
+  // nadodapp.js's nadoToRaw for the plain "10" / "120.5" this test types (the SDK imports /protocol.js, which node cannot)
+  nadoToRaw: (v) => { const [w, f = ""] = String(v).split("."); return String(BigInt(w || "0") * 10n ** 10n + BigInt((f + "0000000000").slice(0, 10))); }, };
 const taken = [];
 Object.assign(env, {
   kindHint: () => {}, getComputedStyle: () => ({ fontSize: "28px", fontWeight: "500", fontFamily: "sans-serif" }),
   // a canvas whose text measures 17 px a character: "0.00669999" is 170 px in a 140 px box at 28 px
   document: { createElement: () => ({ getContext: () => ({ font: "", measureText: (s) => ({ width: s.length * 17 }) }) }) } });
-const src = cut("function setOtcSide(", "function otcPxMarket(") + cut("function otcPxMarket(", "\n}\n") + "\n}\n"
+// the order-in-parts helpers (#236) the matcher reads (otcRem, otcPartF), from dex.js itself, not re-typed here: the form
+// broke this test the day it started reading them and the mock had none (2026-12-19, "otcRem is not defined")
+const src = cut("const PART_MIN", "// a part's stated foreign amount holds")
+  + cut("function setOtcSide(", "function otcPxMarket(") + cut("function otcPxMarket(", "\n}\n") + "\n}\n"
   + "return { setOtcSide, otcBtn, otcPxSync, otcPxMarket, otcFmt, otcMatch, otcTakeFromForm, setAddr: (v) => { otcAddrOk = v; } };";
 const F = new Function(...Object.keys(env), src)(...Object.values(env));
 
@@ -83,13 +89,21 @@ ok(E.btnOtcPost.textContent === "Post sell order", "switching to Sell NADO relab
 E.btnOtcPost.title = "trading opens when the swap contract is live"; E.btnOtcPost.disabled = true; F.otcBtn();
 ok(E.btnOtcPost.disabled, "a market-level block keeps the button disabled");
 
-// 3b. the form takes the book first: whole orders, best price first, only those that fit inside the amount
+// 3b. the form takes the book first: best price first, and (#236) the last order only in PART — so 10 NADO under a
+// 50 NADO order takes a 10 NADO part of it, as an exchange's order would, instead of naming the order whole
 E.btnOtcPost.title = ""; F.setAddr(false); F.setOtcSide(2);           // buying NADO, no address typed yet
 book = [ord(1, 1, 50, 0.0335), ord(2, 1, 50, 0.035175), ord(3, 1, 50, 0.05), ord(4, 2, 10, 0.006), ord(5, 1, 30, 0.0201, "me")];
 E.otcPx.value = "1400"; E.otcPx.dataset.touched = "1";
 E.otcNado.value = "10"; F.otcBtn();
-ok(F.otcMatch().take.length === 0 && /taken whole/.test(E.otcMatch.innerHTML) && /50 NADO for 0\.0335 ETH/.test(E.otcMatch.innerHTML)
-  && /Take this order/.test(E.otcMatch.innerHTML), `10 NADO under the smallest order names the best one, whole, with a Take: "${E.otcMatch.innerHTML.replace(/<[^>]+>/g, "")}"`);
+{ const t = F.otcMatch().take;
+  ok(t.length === 1 && t[0].o === 1 && t[0].takeRaw === 10n * 10n ** 10n && /^Takes 1 /.test(E.otcMatch.innerHTML)
+    && E.btnOtcPost.textContent === "Buy 10 NADO…" && E.btnOtcPost.dataset.takeRaw === String(10n * 10n ** 10n),
+    `10 NADO under the smallest order takes a 10 NADO part of the best one: "${E.otcMatch.innerHTML.replace(/<[^>]+>/g, "")}"`); }
+// below the smallest part (PART_MIN, 0.1 NADO) nothing can be taken: the line names the best order, with a Take
+E.otcNado.value = "0.05"; F.otcBtn();
+ok(!F.otcMatch().take.length && /50 NADO for 0\.0335 ETH/.test(E.otcMatch.innerHTML) && /Take this order/.test(E.otcMatch.innerHTML),
+  `0.05 NADO (under the 0.1 NADO smallest part) names the best order with a Take: "${E.otcMatch.innerHTML.replace(/<[^>]+>/g, "")}"`);
+E.otcNado.value = "10"; F.otcBtn();
 E.otcNado.value = "120"; F.otcBtn();
 let m = F.otcMatch();
 ok(m.take.map((x) => x.o).join() === "1,2", `120 NADO at 1400 takes orders 1 then 2, the best two that fit (${m.take.map((x) => x.o)})`);
@@ -108,7 +122,7 @@ E.otcPx.value = "1600"; F.otcBtn();
 ok(!F.otcMatch().take.length && !F.otcMatch().best && E.btnOtcPost.textContent === "Enter your ETH address", "nothing crosses: the form posts, as before");
 book = []; E.otcNado.value = ""; delete E.otcPx.dataset.touched;
 const mt = (() => { const i = js.indexOf("function otcMatch("); return js.slice(i - 900, i); })();
-ok(/one secret/.test(mt), "the reason orders are taken whole is written where the matching is");
+ok(/one secret per swap/i.test(mt) && /fresh secret/i.test(mt), "why each part is its own swap under a fresh secret is written where the matching is");
 
 // 4. a long amount shrinks to fit its box instead of being cut mid-digit
 E.btnOtcPost.title = ""; F.setOtcSide(2); E.otcPx.value = "1492.54"; E.otcNado.value = "10"; F.otcPxSync("nado");
@@ -123,8 +137,8 @@ const src18 = JSON.parse(readFileSync(join(root, "static", "i18n_games", "dex.js
 const langs = Object.keys(src18);
 ok(langs.length === 17 && langs.every((l) => src18[l]["dex.otcEnterAmt"] && /\{c\}/.test(src18[l]["dex.otcEnterAddr"] || "")),
   "Enter an amount / Enter your {c} address in all 17 languages, the placeholder kept");
-ok(langs.every((l) => ["mtTakes", "mtOneByOne", "mtRest", "mtWhole", "bBuyN", "bSellN", "pTake"].every((k) => src18[l]["dex." + k]))
-  && langs.every((l) => /\{n\}/.test(src18[l]["dex.mtWhole"]) && /\{f\}/.test(src18[l]["dex.mtWhole"]) && /\{r\}/.test(src18[l]["dex.mtRest"])),
+ok(langs.every((l) => ["mtTakes", "mtOneByOne", "mtRest", "mtBest", "bBuyN", "bSellN", "pTake"].every((k) => src18[l]["dex." + k]))
+  && langs.every((l) => /\{n\}/.test(src18[l]["dex.mtBest"]) && /\{f\}/.test(src18[l]["dex.mtBest"]) && /\{r\}/.test(src18[l]["dex.mtRest"])),
   "the matching line and its buttons in all 17 languages, placeholders kept");
 ok(/<span class="otc-fixed">NADO<\/span>/.test(html) && !/<span class="tokpill">NADO<\/span>/.test(html),
   "NADO in the order form is plain text beside the amount, not a lopsided pill (nothing to pick there)");
