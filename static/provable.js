@@ -56,13 +56,18 @@ export async function ensureAnchor(dapp, base, sto, _m, day) {
   // window forever — each duplicate reverting on the contract's own guard, each burning a fee, and each
   // popping a rejection bar. The timer says "long enough since we last TRIED"; busy() says "there isn't
   // already one in the air", and both have to hold.
-  if (dapp.busy("anchor")) return null;
+  // KEYED ON THE STAGE (`ah`), not the bare phase (walk 2026-12-19): the pin's own click guard lives
+  // PEND_TTL_MS (2 min) because nothing marks a pin "landed", so a bare busy("anchor") kept refusing the
+  // RESOLVE for two minutes after the pinned block already existed — longer than seedDaily's whole retry
+  // budget (20 x 3 s), so a player opening a fresh daily watched it give up and had to reload. A pin carries
+  // ah 0 and its resolve carries the pinned height: each stage is guarded against its own duplicate only.
+  if (dapp.busy("anchor", "ah", ah)) return null;
   if (_anchDrive[k] && Date.now() - _anchDrive[k] < ANCH_RETRY_MS) return null;
   _anchDrive[k] = Date.now();
   // Its OWN phase: a phase is a global namespace per dapp session, so a shared module that squats a
   // game's ("agree") both blocks that game's buttons through busy() and gets declared landed by its
   // settleInflight — whose predicates key off a game id this pend doesn't carry.
-  dapp.call("anchor", [day], null, "seed the day-" + day + " provable board", { phase: "anchor" });
+  dapp.call("anchor", [day], null, "seed the day-" + day + " provable board", { phase: "anchor", ah });   // ah: see the stage-keyed busy() above
   return null;
 }
 

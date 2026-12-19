@@ -367,6 +367,14 @@ function render() {
 // ---- refresh loop --------------------------------------------------------------------------------
 async function refreshAll() {
   await dapp.refresh();
+  // sticky the APPEND-ONLY maps (fired flags, results, hit counts, settled/decided/winner, join) so they never
+  // blip on a rollback; pex/pf/tf legitimately toggle, so they're left raw.
+  const sto = await dapp.storage({ append: ["fd", "res", "h1", "h2", "sd", "dc", "wr", "p2", "nn"] });
+  if (sto) { lastSto = sto; ingestShots(sto, activeGame); lsPrune(LS_G, allGids(sto)); await resolveAliases(allGids(sto).flatMap((g) => [_m(sto, "p1")[g], _m(sto, "p2")[g]]).filter(Boolean).slice(0, 40)); }
+  // INVARIANT: judge the in-flight action against THIS refresh's read, never the previous one. It used to run
+  // before the read, against the last refresh's lastSto: once the tip had moved two blocks the action was retired
+  // as "unseen" and its click guard was kept for the full 2 min, so Open a battle answered "confirming on-chain…"
+  // and sent nothing for two minutes after any game was opened (tests/test_battleship_walk_every_action_from_a_click.mjs).
   dapp.settleInflight((f) => {
     const g = gameFrom(lastSto || {}, f.game);
     return f.phase === "open" ? g.exists : f.phase === "join" ? g.nn === 2
@@ -377,10 +385,6 @@ async function refreshAll() {
          : f.phase === "post" ? (myBestSalvo(todayIdx()) != null)                // daily score is on-chain
          : (g.dc || g.sd || !g.exists);                                          // resign / timeout → decided
   });
-  // sticky the APPEND-ONLY maps (fired flags, results, hit counts, settled/decided/winner, join) so they never
-  // blip on a rollback; pex/pf/tf legitimately toggle, so they're left raw.
-  const sto = await dapp.storage({ append: ["fd", "res", "h1", "h2", "sd", "dc", "wr", "p2", "nn"] });
-  if (sto) { lastSto = sto; ingestShots(sto, activeGame); lsPrune(LS_G, allGids(sto)); await resolveAliases(allGids(sto).flatMap((g) => [_m(sto, "p1")[g], _m(sto, "p2")[g]]).filter(Boolean).slice(0, 40)); }
   autoSettle(sto);                                                               // reveal my fleet to collect any decided win
   autoAnswer(sto);                                                               // auto-reveal the result of any shot fired at me
   if (sto) {
@@ -558,11 +562,16 @@ dapp.onReturn((pend, ok, err) => {
 async function boot() {
   wireUI();
   orderCards(["activeGame", "setup", "lobby", "practice", "scorecard", "walletcard", "bankroll"]);
+  // INVARIANT: read the shared link's ?game= BEFORE the first render(). render() calls reflectUrl("game", activeGame),
+  // which with activeGame still null DELETES ?game= from the address bar — read afterwards, every shared battleship
+  // link opened a blank setup card instead of the game it named (found by the browser walk,
+  // tests/test_battleship_walk_every_action_from_a_click.mjs).
+  const q = new URLSearchParams(location.search).get("game");
+  if (q) activeGame = parseInt(q, 10);
   render();                                     // draw the fleet-placement UI immediately (needs no crypto/network)
   try { await dapp.init(); } catch (e) { alertBar(window.t("bs.cryptoFail", "Crypto bundle failed to load — reload.")); return; }
   loadQR();
-  const q = new URLSearchParams(location.search).get("game");
-  if (q) { activeGame = parseInt(q, 10); if (!dapp.me) inviteGate(dapp, { kind: "game", id: activeGame, body: window.t("bs.inviteBody", "You've been challenged to a game of Battleship for NADO stakes."), onJoin: () => { const gm = lastGame; if (gm && gm.nn === 1) joinGame(); } }); }
+  if (q) { if (!dapp.me) inviteGate(dapp, { kind: "game", id: activeGame, body: window.t("bs.inviteBody", "You've been challenged to a game of Battleship for NADO stakes."), onJoin: () => { const gm = lastGame; if (gm && gm.nn === 1) joinGame(); } }); }
   render(); refreshAll();
   setInterval(refreshAll, 3000);
 }

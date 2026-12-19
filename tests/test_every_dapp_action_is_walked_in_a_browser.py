@@ -63,14 +63,32 @@ def page_actions():
 def walked_actions():
     """{page: {method}} declared by walks on the shared harness, and the walk files that declare them."""
     out, files = {}, {}
+    def covers_in(src):
+        got = set()
+        for args in re.findall(r'\.covers\(([^)]*)\)', src):
+            got |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', args))
+        return got
+
     for f in sorted(glob.glob(os.path.join(ROOT, "tests", "*.mjs"))):
         src = open(f, encoding="utf-8").read()
-        if "_dapp_walk.mjs" not in src:
-            continue
-        pages = re.findall(r'startWalk\(\s*\{[^}]*\bpage:\s*"([a-z0-9\-]+)"', src)
-        covered = set()
-        for args in re.findall(r'\.covers\(([^)]*)\)', src):
-            covered |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', args))
+        if "_dapp_walk.mjs" in src:
+            pages = re.findall(r'startWalk\(\s*\{[^}]*\bpage:\s*"([a-z0-9\-]+)"', src)
+            covered = covers_in(src)
+        else:
+            # A walk may drive the harness through a shared journey helper (tests/_pvp_walk.mjs, tests/_duel_walk.mjs):
+            # the page is the `page: "x"` the test passes, the covered actions are the helper's own .covers(...) plus
+            # the `covers: [...]` extras the test hands it. Only a test_*.mjs counts — a helper names no page itself.
+            helpers = [os.path.join(ROOT, "tests", h) for h in re.findall(r'from\s+"\./(_[A-Za-z0-9_]+\.mjs)"', src)]
+            helpers = [h for h in helpers if os.path.basename(h) != "_dapp_walk.mjs" and os.path.exists(h)
+                       and "_dapp_walk.mjs" in open(h, encoding="utf-8").read()]
+            if not helpers or not os.path.basename(f).startswith("test_"):
+                continue
+            pages = re.findall(r'\bpage:\s*"([a-z0-9\-]+)"', src)
+            covered = set()
+            for h in helpers:
+                covered |= covers_in(open(h, encoding="utf-8").read())
+            for args in re.findall(r'\bcovers:\s*\[([^\]]*)\]', src):
+                covered |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', args))
         for p in pages:
             out.setdefault(p, set()).update(covered)
             files.setdefault(p, []).append(os.path.basename(f))
@@ -79,28 +97,21 @@ def walked_actions():
 
 # page -> actions no walk clicks yet. ONLY SHRINKS (see the docstring).
 GAPS = {
-    "battleship": {"anchor", "answer", "cancel", "claim", "fire", "forfeit", "join", "open", "post", "resign", "timeout"},
     "blackjack": {"close", "deal", "fund", "hit", "open", "reap", "stand"},
-    "chess": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
     "coinflip": {"cancel", "reclaim", "reveal", "settle"},
-    "connect4": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
     "dice": {"bet", "close", "fund", "open", "reclaim", "settle"},
     "farkle": {"cancel", "close", "fund", "hold", "join", "open", "reclaim", "roll", "settle"},
-    "hexholm": {"abort", "agree", "anchor", "cancel", "join", "leave", "move", "open", "post", "resign", "reveal"},
+    "hexholm": {"agree", "reveal"},
     "land": {"allow", "anchor", "list", "reprice", "unlist"},
     "lend": {"cancel", "claim", "default", "offer", "repay", "take"},
     "mines": {"bet", "cashout", "close", "fund", "open", "pick", "reap", "resolve"},
     "nft": {"accept", "auction", "bid", "buy", "create_collection", "dbuy", "dutch", "list", "offer", "register", "set_profile"},
     "poker": {"bet", "cancel", "close", "close_street", "fund", "leave", "open", "reclaim", "reveal", "settle", "start"},
-    "pool": {"abort", "agree", "cancel", "join", "move", "open", "resign"},
-    "reversi": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
     "roulette": {"bet", "close", "fund", "open", "reclaim", "settle"},
-    "scrapline": {"abort", "agree", "anchor", "cancel", "join", "move", "open", "post", "resign"},
     "slots": {"claim", "close", "fund", "open", "settle", "spin"},
-    "stormhold": {"abort", "agree", "cancel", "join", "move", "open", "resign", "reveal"},
-    "tictactoe": {"abort", "anchor", "cancel", "join", "move", "open", "post", "resign"},
+    "stormhold": {"reveal"},
 }
-MAX_GAPS = 156
+MAX_GAPS = 82
 
 fails = 0
 

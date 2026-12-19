@@ -128,7 +128,10 @@ class H(BaseHTTPRequestHandler):
         self.send_header("content-type", ctype)
         self.send_header("content-length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):   # the browser moved on mid-response (a navigation): not a failure
+            pass
 
     def do_POST(self):
         u = urlparse(self.path)
@@ -137,8 +140,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"result": apply(body.get("who") or a.addr, body["blob"]), "cursor": st.cursor})
         if u.path == "/__fund":                        # setup: credit a (second) player's exchange balance
             with LOCK:
-                st.bridge[body["who"]] = st.bridge.get(body["who"], 0) + int(body.get("amount", 0))
-            return self._send(200, {"balance": str(st.bridge[body["who"]])})
+                who = body.get("who") or body.get("addr")
+                st.bridge[who] = st.bridge.get(who, 0) + int(body.get("amount", a.exec_balance))
+            return self._send(200, {"balance": str(st.bridge[who])})
         # setup: an L1 HTLC as another user left it (claimed, refunded, ...): the L1 is not this node, and a swap page
         # reads its NADO leg back through /get_htlc — this is the counterparty's L1 action, never a walked click
         if u.path == "/__htlc":
