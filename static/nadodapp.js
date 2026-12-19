@@ -1921,6 +1921,19 @@ export class NadoDapp {
     else notify(msg);                           // "…confirming…" — auto-dismisses; the ✓ toast follows on land
   }
   settleInflight(landedFn) {
+    // RELOAD-SAFE: the click registry outlives the page and `inflight` does not — after a reload (or a return
+    // from the wallet that restored nothing) inflight is null, and this function used to return right here, so
+    // a click whose effect had ALREADY landed kept its button busy until the registry's 2-min TTL. The same
+    // landed check now runs over every registry entry (each carries the pend the game passed to call(), plus
+    // ts/cur0 as inflight does) and releases the ones it sees. It only ever RELEASES on the game's own
+    // on-chain check; the tip-moved fallback below stays inflight-only.
+    if (typeof landedFn === "function") {
+      for (const e of this._pendLoad()) {
+        let hit = false;
+        try { hit = !!landedFn(Object.assign({ ts: e.ts, cur0: e.cur0 }, e.p)); } catch (err) {}
+        if (hit) this._pendSettle(e.p);
+      }
+    }
     const f = this.inflight;
     if (!f) return;
     const expired = Date.now() - (f.ts || 0) > 180000;                               // hard timeout (lost tx)

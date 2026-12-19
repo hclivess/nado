@@ -240,5 +240,26 @@ ck("a string amount does not throw and is treated as staking", stakesOf("100") =
   void toasts; void origOk;
 }
 
+// ── after a reload: a landed click is released by the game's own check, though nothing is inflight ──
+// The registry survives the page and `inflight` does not. settleInflight used to return the moment inflight was
+// null, so a click whose effect had already landed held its button busy for the registry's whole 2-min TTL.
+{
+  const d = fresh(100);
+  d._pendAdd({ phase: "build", bid: 7 }, false, false);
+  d._pendAdd({ phase: "build", bid: 8 }, false, false);
+  const reloaded = new Dapp({ cid: "test", app: "test" });   // the same localStorage, a fresh page: inflight null
+  reloaded.me = d.me; reloaded.cursor = 101;
+  ck("a reloaded page still sees both clicks as busy", reloaded.inflight === null && reloaded.busy("build", "bid", 7) && reloaded.busy("build", "bid", 8));
+  let sawTs = false;
+  reloaded.settleInflight((f) => { if (f.ts && f.cur0 === 100) sawTs = true; return f.phase === "build" && f.bid === 7; });
+  ck("after a reload the landed click is released by the game's own check", !reloaded.busy("build", "bid", 7));
+  ck("...and the click that has not landed stays busy", reloaded.busy("build", "bid", 8));
+  ck("...the check sees ts and cur0 as it does for an inflight pend", sawTs);
+  reloaded.settleInflight(() => { throw new Error("a game's check that throws"); });
+  ck("a check that throws releases nothing", reloaded.busy("build", "bid", 8));
+  reloaded.settleInflight();
+  ck("no check at all releases nothing (the tip fallback stays inflight-only)", reloaded.busy("build", "bid", 8));
+}
+
 console.log(fail ? `\n${fail} FAILURES` : `\nALL PASS (${pass} checks)`);
 process.exit(fail ? 1 : 0);
