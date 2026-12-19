@@ -110,9 +110,22 @@ exact question that matters: *what would you put in the next block on this tip?*
 `upcoming_block_hash` hashes, served from the same cache, ~64 B per tx, 1.5 s budget. From every peer **on
 the same tip** it takes the txids it lacks (never one already mined), fetches those bodies (3 s budget,
 `asyncio.wait_for`), merges them through the ordinary admission path — every fetched tx is fully validated,
-nothing is trusted — and only then evaluates `B`. Every peer does the same against us, so the mesh
-converges on the **union** of its next-block sets inside the slot. A peer that does not answer in time
-simply sits the pass out; nothing can hold production beyond the budget.
+nothing is trusted — and only then evaluates `B`. A peer that does not answer in time simply sits the pass out;
+nothing can hold production beyond the budget.
+
+**Majority, not union (2026-12-19, `memserver.deferred`).** Until then a tx any one same-tip peer listed was built at
+once. Two days after the one-slot arrival hold (2026-12-17) about 11 of 15 relay rollbacks were still one flexible duty
+tx straddling two adjacent heights: the node that heard it a slot earlier listed it, and every node whose reconcile saw
+that one listing built it while every node whose reconcile missed it (peer not yet on the tip, the budget, a failed body
+fetch) did not. Now a tx that can still wait (flexible, not at its last block) enters our block only when strictly more
+than half of the voters list it — us, counted when it is in our own advertised set, plus every same-tip peer that
+answered. A tie or a minority defers, so a tx at the edge of propagation waits one more slot at every node and lands
+together the next. Exact-landing txs and txs at their last block are never deferred (the rule may cost a block, never a
+tx's life). With no same-tip answer a node builds exactly its own advertised set.
+- The advertised set (`/next_block_txids`, `upcoming_block_hash`) depends on our own arrival record only and never echoes
+  peers: a set that echoed peers would count one node's early listing again at every node that heard of it.
+- When fewer than half the peers answered on our tip, the rest are asked once more after 0.5 s (the first node onto a tip
+  asks while its peers are still applying it). A missing body is asked of up to three peers that list it.
 
 Logged as `Pre-build reconcile: {...}` only when it fetched something or found a same-tip peer disagreeing;
 a quiet mesh stays quiet.

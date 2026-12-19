@@ -96,10 +96,12 @@ def t2_next_block_set_matches_upcoming_hash():
     ms.arrived = {mature["txid"]: 41}
     ms.transaction_pool = [mature]
     check("a tx that arrived this slot is not advertised for the next block", ms.get_next_block_txids()[2] == [])
-    ms._vouched = ("ab" * 32, frozenset([mature["txid"]]))
-    check("...until a same-tip peer lists it (the union)", ms.get_next_block_txids()[2] == [mature["txid"]])
-    ms._vouched = ("cd" * 32, frozenset([mature["txid"]]))
-    check("...and a peer on another tip vouches for nothing", ms.get_next_block_txids()[2] == [])
+    ms._listed = ("ab" * 32, {mature["txid"]: 3}, 3)
+    check("...and a peer's listing never makes us advertise it (the advertised set does not echo peers)",
+          ms.get_next_block_txids()[2] == [])
+    check("...though it is BUILT once most same-tip peers list it", not ms.deferred(mature, 42))
+    ms._listed = ("cd" * 32, {mature["txid"]: 3}, 3)
+    check("...and peers on another tip decide nothing", ms.deferred(mature, 42))
     ms.latest_block = {"block_hash": "ef" * 32, "block_number": 42}
     check("...and from the next tip it is eligible anyway", ms.get_next_block_txids()[2] == [mature["txid"]])
     # an exact-landing tx has ONE slot: holding it would kill it, so it is never held (the hold costs a block, never a life)
@@ -124,14 +126,14 @@ def t3_wiring_by_source():
     check("no sender-wide purge on an aggregate-spend refusal",
           "self.purge_txs_of_sender(transaction[\"sender\"])" not in ms)
     check("/next_block_txids routed", 'web.get("/next_block_txids", next_block_txids)' in nado)
-    seg = ms[ms.index("def reconcile_next_block_set"):ms.index("def reconcile_next_block_set") + 4000]
+    seg = ms[ms.index("def reconcile_next_block_set"):ms.index("def get_uptime")]
     check("reconcile filters to SAME-TIP peers", 'd.get("tip") == tip' in seg)
     check("reconcile never re-fetches a MINED tx", "kv_ops.tx_get(i) is None" in seg)
     check("reconcile is time-bounded", "wait_for" in seg and "timeout" in seg)
     check("fetched txs go through ordinary admission", "self.merge_transaction(tx)" in seg)
 
 
-def t4_a_tx_a_same_tip_peer_lists_is_built_at_once_and_a_differing_peer_is_named():
+def t4_a_tx_most_same_tip_peers_list_is_built_at_once_and_a_differing_peer_is_named():
     """2026-12-17: the arrival hold must never split the mesh the other way. A tx one node heard a slot earlier is in its
     next set; the node that heard it this slot must follow (the union), and a peer that still differs is named."""
     d = tempfile.mkdtemp(prefix="nado-touchups4-")
@@ -152,28 +154,58 @@ def t4_a_tx_a_same_tip_peer_lists_is_built_at_once_and_a_differing_peer_is_named
     ms.arrived = {flex["txid"]: 41}          # heard THIS slot: held, unless a same-tip peer already lists it
     ms.transaction_pool = [flex]
     check("held before the reconcile", ms.get_next_block_txids()[2] == [])
-    answers = {"a": {"tip": tip, "txids": [flex["txid"]]},          # heard it a slot earlier: builds it now
+    answers = {"a": {"tip": tip, "txids": [flex["txid"]]},          # heard it a slot earlier: lists it
                "b": {"tip": "cd" * 32, "txids": ["77" * 32]},       # another tip: says nothing about ours
                "c": {"tip": tip, "txids": [flex["txid"], "99" * 32]}}  # lists one we cannot fetch
-    async def fake_ids(peers, port, logger, sem, timeout): return answers
-    async def fake_bodies(*a, **k): return {}
+    asked = []
+    async def fake_ids(peers, port, logger, sem, timeout):
+        asked.append(list(peers))
+        return {p: answers[p] for p in peers if p in answers}
+    fetch_from = []
+    async def fake_bodies(peer, port, ids, *a, **k):
+        fetch_from.append(peer)
+        return []
     orig = (compounder.compound_get_next_block_txids, compounder.post_txs_by_id)
     compounder.compound_get_next_block_txids, compounder.post_txs_by_id = fake_ids, fake_bodies
     try:
         r = ms.reconcile_next_block_set(["a", "b", "c"])
+        check("most same-tip peers answered: asked once", len(asked) == 1, str(asked))
+        check("a tx both same-tip peers list is built though it reached us this slot (2 of 3 voters)",
+              not ms.deferred(flex, 42), str(ms._listed))
+        check("...and a tx only one of three voters lists is not", ms._listed[1].get("99" * 32) == 1)
+        check("the missing body is asked of EVERY same-tip peer listing it, not one",
+              sorted(fetch_from) == ["c"] and r.get("missing") == 1, f"{fetch_from} {r}")
+        check("the peer that still differs is NAMED, with the tx only it lists",
+              "99999999" in r.get("diff", {}).get("c", {}).get("only_theirs", []), str(r.get("diff")))
+        check("a peer on another tip is not counted", "77" * 32 not in ms._listed[1] and ms._listed[2] == 2)
+        # 2 of 3 peers SHARE the missing tx -> both are sources
+        answers["a"] = {"tip": tip, "txids": [flex["txid"], "99" * 32]}
+        fetch_from.clear(); asked.clear()
+        r = ms.reconcile_next_block_set(["a", "b", "c"])
+        check("...both peers that list a missing tx are asked for its body", sorted(fetch_from) == ["a", "c"], str(fetch_from))
+        # fewer than half on our tip -> one more ask of the rest, after a short wait
+        answers["a"] = {"tip": "cd" * 32, "txids": []}
+        late = {"a": {"tip": tip, "txids": [flex["txid"]]}}
+        calls = {"n": 0}
+        async def fake_ids2(peers, port, logger, sem, timeout):
+            calls["n"] += 1
+            asked.append(list(peers))
+            src = answers if calls["n"] == 1 else dict(answers, **late)
+            return {p: src[p] for p in peers if p in src}
+        compounder.compound_get_next_block_txids = fake_ids2
+        asked.clear()
+        r = ms.reconcile_next_block_set(["a", "b", "c"])
+        check("fewer than half of the peers on our tip: the rest are asked once more",
+              len(asked) == 2 and sorted(asked[1]) == ["a", "b"] and r.get("retried"), f"{asked} {r}")
+        check("...and the late answer counts", ms._listed[2] == 2 and r.get("same_tip") == 2, str(r))
     finally:
         compounder.compound_get_next_block_txids, compounder.post_txs_by_id = orig
-    check("a tx a same-tip peer lists is built at once (the union)", ms.get_next_block_txids()[2] == [flex["txid"]], str(r))
-    check("...so we agree with that peer", r.get("agreed") == 1 and r.get("same_tip") == 2, str(r))
-    check("the peer that still differs is NAMED, with the tx only it lists",
-          r.get("diff") == {"c": {"only_theirs": ["99999999"], "only_ours": []}}, str(r.get("diff")))
-    check("a peer on another tip vouches for nothing", "77" * 32 not in ms._vouched[1])
     kv_ops.close_all()
 
 
 if __name__ == "__main__":
     for name in ("t1_tie_winner_superset", "t2_next_block_set_matches_upcoming_hash", "t3_wiring_by_source",
-                 "t4_a_tx_a_same_tip_peer_lists_is_built_at_once_and_a_differing_peer_is_named"):
+                 "t4_a_tx_most_same_tip_peers_list_is_built_at_once_and_a_differing_peer_is_named"):
         try:
             globals()[name]()
         except Exception:

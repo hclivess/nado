@@ -812,7 +812,8 @@ class CoreClient(threading.Thread):
                         and not self._tx_index_incomplete()        # blind to at-most-once -> build nothing
                         and not getattr(self.memserver, "purge_breaker", False)):
                     # PRE-ASSEMBLY TX-SET RECONCILE (leaderless assembly touch-up, doc/leaderless-assembly.md):
-                    # before building, hold the union of what our same-tip peers would build — see
+                    # before building, learn what our same-tip peers would build and fetch what we lack; we then build
+                    # only what most of them list (memserver.deferred, 2026-12-19) — see
                     # memserver.reconcile_next_block_set. Once per tip, bounded, best-effort.
                     self._reconcile_before_build(peers)
                     block_candidate = get_block_candidate(logger=self.logger,
@@ -1816,7 +1817,7 @@ class CoreClient(threading.Thread):
         try:
             t0 = time.monotonic()
             r = self.memserver.reconcile_next_block_set(peers)
-            if r.get("fetched") or (r.get("same_tip") and r.get("agreed", 0) < r.get("same_tip", 0)):
+            if r.get("fetched") or r.get("deferred") or (r.get("same_tip") and r.get("agreed", 0) < r.get("same_tip", 0)):
                 self.logger.info(f"Pre-build reconcile: {r} in {time.monotonic() - t0:.2f}s")
         except Exception as e:
             self.logger.info(f"Pre-build reconcile skipped: {e}")
@@ -2970,10 +2971,11 @@ class CoreClient(threading.Thread):
         return pending
 
     def _held_back(self, tx, next_height: int) -> bool:
-        """True when `tx` arrived in our pool this slot and no same-tip peer lists it: not in the block we build now.
-        The rule and its incidents live in memserver.held_back, which the advertised next-block set applies too.
-        INVARIANT: never a second copy of the rule here — what we build must equal what /next_block_txids says."""
-        return self.memserver.held_back(tx, next_height)
+        """True when `tx` stays out of the block we build now: it arrived this slot and most of our same-tip view
+        does not list it, or a minority lists it (memserver.deferred — the majority rule and its incidents).
+        INVARIANT: never a second copy of the rule here; memserver owns both the advertised set (held_back) and the
+        build filter (deferred), so the two cannot drift apart."""
+        return self.memserver.deferred(tx, next_height)
 
     def _purge_index_residue(self, txids) -> list:
         """Drop tx-index rows that name a block which is NOT on our chain; return the txids dropped.
@@ -3271,7 +3273,8 @@ class CoreClient(threading.Thread):
                 # correct from the start. Same tx-index oracle verify_block/the pool-cull already use.
                 if kv_ops.tx_get(tx.get("txid")) is not None:
                     continue
-                # ARRIVED THIS SLOT, BY ANY ROUTE -> NOT IN OUR BLOCK YET (2026-09-13, widened 2026-12-17). See _held_back.
+                # ARRIVED THIS SLOT, OR ONLY A MINORITY OF SAME-TIP PEERS LISTS IT -> NOT IN OUR BLOCK YET (2026-09-13,
+                # widened 2026-12-17, majority 2026-12-19). See _held_back / memserver.deferred.
                 if self._held_back(tx, next_height):
                     continue
                 validate_transaction(transaction=tx, logger=self.logger, block_height=next_height)
