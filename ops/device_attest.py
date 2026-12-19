@@ -379,8 +379,15 @@ def android_key_origin(leaf: bytes) -> dict:
     rot = _der_children(ext, rs, re_)
     if len(rot) < 3 or rot[1][0][1] != 1 or rot[2][0][1] != 10:
         raise ValueError("android-key root of trust is malformed")
-    locked = ext[rot[1][1]:rot[1][2]] != b"\x00"
-    boot = int.from_bytes(ext[rot[2][1]:rot[2][2]], "big")
+    _lk, _bt = ext[rot[1][1]:rot[1][2]], ext[rot[2][1]:rot[2][2]]
+    locked = _lk != b"\x00"
+    boot = int.from_bytes(_bt, "big")
+    # rot_der: deviceLocked is exactly one byte (DER BOOLEAN) and verifiedBootState exactly one (DER ENUMERATED, values
+    # 0-3). The two lines above read an EMPTY or a multi-byte zero boolean (b"", b"\x00\x00") as LOCKED and an empty
+    # or zero-padded enumerated as VERIFIED (2026-12-19 attestation review). The kernel never reads the root of trust,
+    # so this reader is the only check. INVARIANT: refused from protocol.ANDROID_ROT_DER_HEIGHT
+    # (transaction_ops._validate_register); every stored phone statement measured one byte each before the gate.
+    rot_der = len(_lk) == 1 and len(_bt) == 1
     app = sw.get(709) or hw.get(709)
     if not app:
         raise ValueError("android-key statement names no application")
@@ -399,7 +406,7 @@ def android_key_origin(leaf: bytes) -> dict:
     # boot and app checks on the other (2026-12-18 audit). INVARIANT: refused from protocol.ANDROID_KEY_EXT_UNIQUE_HEIGHT
     # (transaction_ops._validate_register) — RFC 5280 already forbids a repeated extension.
     return {"packages": packages, "digests": digests, "locked": locked, "boot": boot,
-            "dup_ext": len(set(oids)) != len(oids)}
+            "dup_ext": len(set(oids)) != len(oids), "rot_der": rot_der}
 
 
 def android_statement_origin(device: dict) -> dict:

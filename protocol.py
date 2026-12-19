@@ -1761,6 +1761,9 @@ def split_open_block_reward(reward: int):
 #                                    ANDROID_KEY_EXT_UNIQUE_HEIGHT (733080, L1 height = epoch 12218; -> 1: an
 #                                    android-key leaf naming an extension twice is refused — "ONE READING OF A
 #                                    PHONE'S KEY DESCRIPTION")
+#                                    ANDROID_ROT_DER_HEIGHT (756000, L1 height = epoch 12600; -> 1: an android-key
+#                                    root of trust whose deviceLocked or verifiedBootState is not exactly one byte is
+#                                    refused — "A PHONE'S BOOT STATE IS READ FROM ONE BYTE")
 #                                    PHONE_KEY_SEASON_HEIGHT (733800, L1 height = epoch 12230; -> 1: a phone key
 #                                    new to an identity earns nothing until that key renews it FIDELITY_MIN_GAP_EPOCHS
 #                                    later — "A NEW PHONE KEY EARNS AFTER IT HAS LASTED")
@@ -2629,6 +2632,15 @@ ANDROID_APP_DEVICE_HEIGHT = 729000 if CHAIN_GENERATION == 29 else 1   # the star
 # genuine phone writes one: from the height an android-key leaf with any repeated extension is refused. Below it every
 # verdict is as before, so history replays.
 ANDROID_KEY_EXT_UNIQUE_HEIGHT = 733080 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12218
+
+# A PHONE'S BOOT STATE IS READ FROM ONE BYTE (2026-12-19 attestation review). ops/device_attest.android_key_origin read
+# deviceLocked as "not b'\x00'" and verifiedBootState as a big-endian integer of whatever length, so an EMPTY boolean or
+# a zero-padded one (00 00) counted as a LOCKED phone and an empty boot state as VERIFIED. The kernel never reads the root
+# of trust; this reader is the only check. Only a key the phone's hardware signs, under the pinned remote-provisioning
+# chain, can carry such a field, so it needs a TEE that writes malformed DER to use — but DER fixes both at exactly one
+# byte and every one of the 2,551 stored phone statements has exactly that (measured at the commit). From the height a
+# root of trust whose deviceLocked or verifiedBootState is not one byte is refused. Below it every verdict is as before.
+ANDROID_ROT_DER_HEIGHT = 756000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12600
 
 # A NEW PHONE KEY EARNS AFTER IT HAS LASTED (2026-12-18 re-audit of the attestation apps). A factory reset gives a phone a
 # new Android ID, so the NADO app attests a new phone key, and nothing that survives a reset links the two. Each reset

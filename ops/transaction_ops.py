@@ -2505,6 +2505,7 @@ def _validate_register(transaction, block_height):
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
         TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
         ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, ANDROID_KEY_EXT_UNIQUE_HEIGHT, \
+        ANDROID_ROT_DER_HEIGHT, \
         TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS, \
         android_device_apps_at
     epoch_now = block_height // EPOCH_LENGTH
@@ -2622,6 +2623,12 @@ def _validate_register(transaction, block_height):
                     assert android_rkp_chain(transaction.get("device") or {}, ANDROID_RKP_ROOT, ANDROID_RKP_CA2), \
                         "register: this phone's key was not issued by Google's remote key provisioning — a phone from " \
                         "Android 12 on, with Google services, provisions one"
+                if block_height >= ANDROID_ROT_DER_HEIGHT:
+                    # A PHONE'S BOOT STATE IS READ FROM ONE BYTE (protocol.py). INVARIANT: the lock and boot fields the
+                    # check below reads are each exactly one byte — an empty or zero-padded field read as locked/verified.
+                    assert _o.get("rot_der"), \
+                        "register: this phone's key certificate states its lock and boot state in a malformed form — " \
+                        "no genuine phone writes one"
                 assert _o["locked"] and _o["boot"] == 0, \
                     "register: a phone vouches for an identity only with a locked bootloader and verified boot " \
                     "(this one is unlocked or runs a modified system)"

@@ -54,6 +54,7 @@ REROLL = {
     "ANDROID_RKP_CHAIN_HEIGHT": 1,             # gen 29 (720600): a phone key binds only under the remote-provisioning chain
     "ANDROID_APP_DEVICE_HEIGHT": 1,            # gen 29 (729000): a NADO-app statement binds on its attested phone id
     "ANDROID_KEY_EXT_UNIQUE_HEIGHT": 1,        # gen 29 (733080): an android-key leaf repeating an extension is refused
+    "ANDROID_ROT_DER_HEIGHT": 1,               # gen 29 (756000): a root of trust's lock and boot fields are one byte each
     "PHONE_KEY_SEASON_HEIGHT": 1,              # gen 29 (733800): a phone key new to an identity earns after it has lasted
     "TPM_AIK_FLOOR_HEIGHT": 1,                 # gen 29 (735180): a tpm_enrol attestation key is RSA >= 2048
     "TPM_EXPIRY_INDEX_HEIGHT": 1,              # gen 29 (750600): enrolment records keep an expiry index row
