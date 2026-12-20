@@ -118,6 +118,28 @@ check("5. rolling back the returning statement restores the account doc exactly"
 check("5. ... and the key's row exactly", kv_ops.devbind_get(key("rb-passkey")) == row_before,
       (row_before, kv_ops.devbind_get(key("rb-passkey"))))
 
+# ---- 7. every signature scheme (CLAUDE.md rule 12) ----------------------------------------------------------------------
+# The rule keys on the sender ADDRESS and the device key, both strings for every scheme; this runs the tester's sequence
+# under a real wallet of each offered scheme (an address that commits to its scheme, ops/address_ops.address_body_v2),
+# so the return is recognised whatever key signs, and two schemes' wallets never share a row.
+from signatures import generate_keydict
+wallets = {alg: generate_keydict(alg)["address"] for alg in P.SIG_SCHEMES_OFFERED}
+check("7. each offered scheme's wallet has its own address", len(set(wallets.values())) == len(wallets), wallets)
+per = {}
+for i, (alg, addr) in enumerate(sorted(wallets.items())):
+    Bs = RETURN_EPOCH + 2000 + i * 1000
+    tester(addr, Bs)
+    per[alg] = (starts(addr) == [Bs, Bs + 36], earns(addr, Bs + 252))
+check("7. under every offered scheme the return writes no start and the identity earns at it",
+      all(a and b for a, b in per.values()), per)
+# the same phone key bound under one scheme's wallet is a key NEW to another scheme's wallet: it seasons there
+A0, A1 = wallets["mldsa44"], wallets["slhdsa128f"]
+Bx = RETURN_EPOCH + 9000
+reg(A0, Bx, key("shared-phone"))
+reg(A1, Bx + GAP + 5, key("shared-phone"))
+check("7. a phone key moved from an ML-DSA-44 wallet to an SLH-DSA-128f wallet seasons there (not 'returning')",
+      (starts(A1) or [])[-1:] == [Bx + GAP + 5] and not earns(A1, Bx + GAP + 5), starts(A1))
+
 # ---- 6. the gate ------------------------------------------------------------------------------------------------------
 src = open(os.path.join(ROOT, "protocol.py")).read()
 check("6. the gate is generation-keyed, live from block 1 on a fresh chain, on an epoch boundary, after the season gate",
