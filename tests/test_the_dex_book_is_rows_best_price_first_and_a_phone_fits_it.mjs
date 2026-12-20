@@ -24,14 +24,17 @@ const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); if (i < 0
 const OTC_ASK = 1, OTC_BID = 2;
 const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, namtRaw: BigInt(nado) * 10000000000n, wamt: String(wamt), maker, taken: 0n });
 const env = { dapp: { me: null }, OTC_ASK, otcRem: (od) => od.namtRaw - od.taken, otcPartF: (od, n) => (n === od.namtRaw ? od.wamt : "part"), LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
-  rawToNado: (r) => String(Number(r) / 1e10), fmtPrice: (v) => v.toFixed(2), coinOf: () => "ETH", otcRow: (od) => `<div class="loan">#${od.o} prose</div>`,
+  rawToNado: (r) => String(Number(r) / 1e10), fmtPrice: (v) => v.toPrecision(6), xpx: (v) => (v > 0 ? 1 / v : 0), coinOf: () => "ETH", otcRow: (od) => `<div class="loan">#${od.o} prose</div>`,
   otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; } };
 const F = new Function(...Object.keys(env), cut("function otcBookRow(", "function renderOtc(") + "return { otcBookHtml };")(...Object.values(env));
 const open = [ord(1, OTC_ASK, 50, 0.05), ord(2, OTC_ASK, 50, 0.0335), ord(3, OTC_BID, 10, 0.01), ord(4, OTC_BID, 10, 0.005), ord(5, OTC_ASK, 50, 0.04)];
 const h = F.otcBookHtml(open);
 const pxs = [...h.matchAll(/class="bk-px [a-z]+">([\d.]+)</g)].map((m) => Number(m[1]));
-ok(JSON.stringify(pxs) === JSON.stringify([1492.54, 1250, 1000, 1000, 2000]),
-  `asks best first (most NADO per coin), then bids best first (fewest): ${pxs}`);
+// 2026-12-20: a cross-chain price reads as the coin per 1 NADO (NADO / ETH, rising with NADO); the order is unchanged:
+// sellers of NADO cheapest first, then buyers paying the most first
+const want = [1492.54, 1250, 1000, 1000, 2000].map((x) => 1 / x);
+ok(pxs.length === 5 && pxs.every((v, i) => Math.abs(v - want[i]) / want[i] < 1e-4),
+  `NADO on sale cheapest first, then NADO wanted best-paying first, each in ETH per NADO: ${pxs}`);
 ok((h.match(/<details class="bk-row">/g) || []).length === 5 && (h.match(/class="loan">/g) || []).length === 5,
   "one row per order, each order's full prose one tap away in its details");
 ok((h.match(/data-otc="fillask"/g) || []).length === 5, "with no wallet open every order still has its button");

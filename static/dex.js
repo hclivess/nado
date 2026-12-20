@@ -1526,6 +1526,16 @@ function solCliHint(od) {
 let xsel = "btc";                                    // selected cross-chain MARKET: a network key, or "net|token"
 let xChosen = false;                                 // the person (or a link) chose a market — until then: the deepest book
 const XKEY = (key) => "x:" + key;
+// NADO IS THE BASE OF A CROSS-CHAIN MARKET (2026-12-20, a tester: "it should be NADO/ETH not ETH/NADO — when the NADO
+// price is rising, on the chart it looks like it's dropping"). The book stores NADO per coin (otcPrice, the contract's
+// ratio); every cross-chain figure a person reads — pair, header, chart, book, trades, board row — is the coin per 1 NADO,
+// so NADO gaining value draws a rising line. INVARIANT: a cross-chain price shown on the page goes through xpx.
+const xpx = (npc) => (npc > 0 ? 1 / npc : 0);
+function xStats24(key, npcNow) {                        // stats24 of the NADO-per-coin series, read as coin per NADO
+  const s = stats24(key, npcNow); if (!s) return null;
+  const now = npcNow || 0;
+  return { pct: now > 0 && s.first > 0 ? (s.first / now - 1) * 100 : 0, hi: xpx(s.lo), lo: xpx(s.hi) };
+}
 /** Every cross-chain market: each network's coin, plus every token known on it (seeded, verified, or seen on a live order). */
 function xMarkets(env = xEnv) {
   const out = [];
@@ -1583,10 +1593,10 @@ function renderXTrades(boxId, key, coin) {
   const list = xTrades(key);
   if (!list.length) { box.innerHTML = `<p class="small dim">${esc(LT("tNoneX", "No swap has settled in this market yet."))}</p>`; return; }
   const ago = (od) => (dapp.cursor && od.fillh ? fmtAgo(Date.now() - Math.max(0, dapp.cursor - od.fillh) * 6000) : "—");
-  box.innerHTML = `<div class="mtwrap"><table class="mt-table trades"><thead><tr><th>${esc(LT("tTime", "Time"))}</th><th>${esc(LT("tType", "Type"))}</th><th>${esc(LT("mtPrice", "Price (NADO)"))}</th><th>NADO</th><th>${esc(coin)}</th><th>${esc(LT("tTaker", "Taker"))}</th></tr></thead><tbody>`
+  box.innerHTML = `<div class="mtwrap"><table class="mt-table trades"><thead><tr><th>${esc(LT("tTime", "Time"))}</th><th>${esc(LT("tType", "Type"))}</th><th>${esc(LT("mtPriceIn", "Price ({c})", { c: coin }))}</th><th>NADO</th><th>${esc(coin)}</th><th>${esc(LT("tTaker", "Taker"))}</th></tr></thead><tbody>`
     + list.map((od) => { const buy = od.kind === OTC_ASK;     // the taker of an ask bought the NADO
       return `<tr><td class="dim">${esc(ago(od))}</td><td class="${buy ? "up" : "dn"}">${esc(buy ? LT("tBuy", "Buy") : LT("tSell", "Sell"))}</td>`
-        + `<td>${fmtPrice(otcPrice(od))}</td><td>${esc(rawToNado(String(od.namtRaw)))}</td><td>${esc(od.wamt)}</td>`
+        + `<td>${fmtPrice(xpx(otcPrice(od)))}</td><td>${esc(rawToNado(String(od.namtRaw)))}</td><td>${esc(od.wamt)}</td>`
         + `<td class="dim" title="${esc(od.taker || "")}">${esc(shortAddr(od.taker))}</td></tr>`; }).join("") + `</tbody></table></div>`;
 }
 function renderXMarket() {
@@ -1606,7 +1616,7 @@ function renderXMarket() {
   }
   const pick = $("mktPick");
   if (pick) {
-    const opts = mkts.map((m) => `<option value="${esc(m.key)}">${esc(m.coin)} / NADO${xMarketBlocker(m) ? " · " + esc(LT("vSoon", "soon")) : ""} — ${esc(m.label)}</option>`).join("");
+    const opts = mkts.map((m) => `<option value="${esc(m.key)}">NADO / ${esc(m.coin)}${xMarketBlocker(m) ? " · " + esc(LT("vSoon", "soon")) : ""} — ${esc(m.label)}</option>`).join("");
     if (pick.dataset.sig !== opts) { pick.dataset.sig = opts; pick.innerHTML = opts; }
     if (!keys.includes(xsel)) xsel = keys[0];
     pick.value = xsel;
@@ -1628,14 +1638,14 @@ function renderXMarket() {
     }
   }
   const net = Object.assign({}, NETS[m.net] || {}, { coin: m.coin, label: m.label }), b = bookOf(xsel);
-  $("mktPair").textContent = `${net.coin} / NADO`;
+  $("mktPair").textContent = `NADO / ${net.coin}`;
   // with its unit, and a lone side named as such: a one-sided book has no mid (#226: the header read a bare "1492.54")
-  $("mktPrice").textContent = b.mid ? fmtPrice(b.mid) + " NADO" : "";   // no book price: the header says so in its chip, not a dash (#234)
+  $("mktPrice").textContent = b.mid ? fmtPrice(xpx(b.mid)) + " " + net.coin : "";   // no book price: the header says so in its chip, not a dash (#234)
   { const av = $("mktAv"); if (av && av.dataset.sym !== net.coin) { av.innerHTML = tokMark(net.coin); av.dataset.sym = net.coin; } }
-  { const u = $("mktUsd"); if (u) u.textContent = b.mid ? usdLine(b.mid) : ""; }
-  $("mktPrice").title = b.mid ? "1 " + net.coin + " = " + fmtPrice(b.mid) + " NADO · 1 NADO = " + sig3(1 / b.mid) + " " + net.coin
+  { const u = $("mktUsd"); if (u) u.textContent = b.mid ? usdLine(1) : ""; }     // what 1 NADO is worth
+  $("mktPrice").title = b.mid ? "1 NADO = " + sig3(xpx(b.mid)) + " " + net.coin + " · 1 " + net.coin + " = " + fmtPrice(b.mid) + " NADO"
     + (b.bb && b.ba ? "" : " · " + LT("xOneSide", "one side quoted")) : "";
-  const st24 = stats24(XKEY(xsel), b.mid);
+  const st24 = xStats24(XKEY(xsel), b.mid);
   const chgEl = $("mktChg");
   if (st24 && b.mid) {
     chgEl.textContent = (st24.pct >= 0 ? "+" : "") + st24.pct.toFixed(2) + "%  24h";
@@ -1647,8 +1657,8 @@ function renderXMarket() {
            [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]]);
   // THE STATS ADD TO THE HEADER, NEVER REPEAT IT (#234): 24h volume, spread and open orders are the header's figures (setFigs)
   $("mktStats").innerHTML = [
-    [LT("stBestBid", "Best bid"), b.bb ? fmtPrice(b.bb) + " NADO" : "—"],
-    [LT("stBestAsk", "Best ask"), b.ba ? fmtPrice(b.ba) + " NADO" : "—"],
+    [LT("stBestBid", "Best bid"), b.ba ? fmtPrice(xpx(b.ba)) + " " + esc(net.coin) : "—"],   // most coin offered for 1 NADO
+    [LT("stBestAsk", "Best ask"), b.bb ? fmtPrice(xpx(b.bb)) + " " + esc(net.coin) : "—"],   // the cheapest NADO on offer
     [LT("st24Hi", "24h high"), st24 && b.mid ? fmtShort(st24.hi) : "—"],
     [LT("st24Lo", "24h low"), st24 && b.mid ? fmtShort(st24.lo) : "—"],
     [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)))],
@@ -1681,7 +1691,9 @@ function renderXMarket() {
   }
   renderChart(XKEY(xsel));
   renderXTrades("mktTrades", xsel, net.coin);
-  renderBookDepth(b, net.coin, blk ? (xEnv === "main" ? LT("depthSoonMain", "trading opens when the swap contract is live — try Testnet") : LT("depthSoonTest", "trading opens when the swap program is live")) : "");
+  const xb = { bids: b.asks.map((x) => ({ px: xpx(x.px), size: x.size * x.px })).sort((p, q) => q.px - p.px),   // buying NADO
+                asks: b.bids.map((x) => ({ px: xpx(x.px), size: x.size * x.px })).sort((p, q) => p.px - q.px), mid: xpx(b.mid) };
+  renderBookDepth(xb, "NADO", blk ? (xEnv === "main" ? LT("depthSoonMain", "trading opens when the swap contract is live — try Testnet") : LT("depthSoonTest", "trading opens when the swap program is live")) : "");
   syncUrl(false);
 }
 // the order book as cumulative depth — the classic book view, drawn from live open orders
@@ -2143,13 +2155,13 @@ function otcBookRow(od) {
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
-  return `<details class="bk-row"><summary><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(px)) : "—"}</span>`
+  return `<details class="bk-row"><summary><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
     + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
 function otcBookHtml(open) {
   const coin = esc(coinOf(open[0]));                 // every row here is one market (xsel), so one coin
-  const head = `<div class="bk-head"><span>${esc(LT("mtPrice", "Price (NADO)"))}</span><span>NADO</span><span>${coin}</span>`
+  const head = `<div class="bk-head"><span>${esc(LT("mtPriceIn", "Price ({c})", { c: coinOf(open[0]) }))}</span><span>NADO</span><span>${coin}</span>`
     + `<span class="bk-exp">${esc(LT("rowExpiresIn", "Expires in"))}</span><span></span></div>`;
   // asks sell NADO: you buy, best = most NADO per coin; bids buy NADO: you sell, best = fewest NADO per coin
   const asks = open.filter((x) => x.kind === OTC_ASK).sort((a, b) => otcPrice(b) - otcPrice(a));
@@ -2897,6 +2909,8 @@ function sparkSvg(pts, w = 96, h = 30) {
 }
 const pxCell = (r) => { const u = nadoUsdNow();
   if (!(r.price > 0)) return `<td class="dim">—</td>`;
+  // a cross-chain row is 1 NADO in the coin (xpx): its dollar line is what 1 NADO is worth
+  if (r.unit) return `<td>${u ? esc(usdFmt(u)) + `<div class="small dim">` : ""}${esc(fmtShort(r.price))} ${esc(r.unit)}${u ? "</div>" : ""}</td>`;
   return u ? `<td>${esc(usdFmt(r.price * u))}<div class="small dim">${esc(fmtShort(r.price))} NADO</div></td>` : `<td>${esc(fmtShort(r.price))} NADO</td>`; };
 const moneyCell = (v) => (v > 0 ? `<td>${esc(usdOrNado(v))}</td>` : `<td class="dim">—</td>`);
 // TRENDING (Uniswap's four cards): the markets with the most 24-h volume, else the largest moves, each with its sparkline
@@ -2939,13 +2953,13 @@ function marketRows() {
       liq: kind === 1 ? unitsNado(c.cn) : unitsNado(c.rn * 2n), fdv: price * tokSupply(c.asset) || null });
   }
   for (const m of xMarkets("main").concat(xMarkets("test"))) {
-    const b = bookOf(m.key), st = stats24(XKEY(m.key), b.mid);
+    const b = bookOf(m.key), st = xStats24(XKEY(m.key), b.mid);
     const open = b.bids.concat(b.asks);
     const liq = open.reduce((a, x) => a + Number(x.od.namtRaw) / 1e10, 0);
     if (!open.length && !vol24(XKEY(m.key)) && m.token) continue;          // a token book nobody has used yet
-    rows.push({ venue: "cross", key: m.key, name: `${m.coin} / NADO`, sub: m.label, env: envOf(m.net), blocked: !!xMarketBlocker(m),
+    rows.push({ venue: "cross", key: m.key, name: `NADO / ${m.coin}`, sub: m.label, unit: m.coin, env: envOf(m.net), blocked: !!xMarketBlocker(m),
       // txns are SETTLED swaps (the sampler counts each order once at SETTLED) — an open order is not a trade
-      price: b.mid || 0, age: null, txns: trades24(XKEY(m.key)) || null, vol: vol24(XKEY(m.key)) || null, makers: null,
+      price: xpx(b.mid), age: null, txns: trades24(XKEY(m.key)) || null, vol: vol24(XKEY(m.key)) || null, makers: null,
       m5: null, h1: null, h6: null, h24: st && b.mid ? st.pct : null, liq, fdv: null });
   }
   return rows;
@@ -3224,6 +3238,7 @@ function renderChart(key) {
   // last hour read "Collecting live prices" over an empty card while a month of candles existed one click away)
   if (data.length < 2 || isFlat(data)) { const all = priceHistory(key, Infinity).concat(priceSeriesAll(key)).filter((d) => d[1] > 0)
     .sort((a, b) => a[0] - b[0]); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
+  if (String(key).startsWith("x:")) data = data.map(([t, v]) => [t, xpx(v)]);   // NADO / coin, rising with NADO (xpx)
   // the buttons say what is drawn: a fallback to the whole record lights ALL, not the 1H that had nothing in it
   for (const b of document.querySelectorAll("#mktRanges button")) { const on = whole ? b.getAttribute("data-range") === "0" : Number(b.getAttribute("data-range")) === mktRange; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very
