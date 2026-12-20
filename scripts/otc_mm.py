@@ -52,6 +52,14 @@ TEST_RUNGS = [(1, "0.0001")] * 50
 RETIRED_RUNGS = frozenset({7})
 LADDER = LADDER + TEST_RUNGS
 BUDGET_NADO += sum(n for n, _ in TEST_RUNGS) - sum(LADDER[i][0] for i in RETIRED_RUNGS)
+# THE NODE'S OWN (operator 2026-12-20: "can you use your own funds? i bonded the dex funds by mistake" -> "as much as was
+# the first dex funding"): 452 NADO of the node's own, as nine more asks of 50 NADO carrying the ladder on upward, 5 % a
+# rung from where the retired top rung stood (0.00094 ETH a NADO) to 0.00139, the last 2 NADO left for fees. APPENDED
+# after the test rungs, the same index rule. The wallet guard in refill holds a rung until its NADO is spendable, so a rung
+# waits rather than fails while the node's unbond (one day) frees the rest.
+OWN_RUNGS = [(RUNG_NADO, format((RUNG_NADO * CENTRE * STEP_PCT ** i).quantize(_D("1e-8")).normalize(), "f")) for i in range(RUNGS - 1, RUNGS + 8)]
+LADDER = LADDER + OWN_RUNGS
+BUDGET_NADO += sum(n for n, _ in OWN_RUNGS)
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass
 NOT_POSTED_BLOCKS = 200             # a position whose order is still not on the book this long after posting never landed
 RAW = 10 ** 10
