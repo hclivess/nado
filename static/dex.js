@@ -1662,8 +1662,10 @@ function renderXMarket() {
     [LT("st24Hi", "24h high"), st24 && b.mid ? fmtShort(st24.hi) : "—"],
     [LT("st24Lo", "24h low"), st24 && b.mid ? fmtShort(st24.lo) : "—"],
     [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)))],
-    [LT("stBuyOrders", "Buy orders"), String(b.bids.length)],
-    [LT("stSellOrders", "Sell orders"), String(b.asks.length)],
+    // READ AS NADO / coin (d6e28d51 flipped the prices but not these): an order SELLING NADO (book.bids, OTC_ASK) is a
+    // sell order on this market, one buying NADO (book.asks) a buy order — the same sides the depth view draws (xb)
+    [LT("stBuyOrders", "Buy orders"), String(b.asks.length)],
+    [LT("stSellOrders", "Sell orders"), String(b.bids.length)],
     [LT("yourOrders", "Your orders"), String(mine)],
   ].map(([l, v]) => `<div class="stat"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
   const mcX = $("marketCard"); if (mcX) mcX.classList.remove("nomarket");   // a cross-chain market always has a book to show
@@ -1727,15 +1729,6 @@ function renderBookDepth(b, coin, emptyText = "") {
   const span = Math.max(hi - lo, mid * 0.05, 1e-9);
   const X = (px) => 8 + (px - (mid - span)) / (2 * span) * (DW - 16);
   const Y = (t) => 6 + (1 - t / maxT) * (DH - 20);
-  // EACH SIDE'S SIZES (operator 2026-12-20: "visualize sell bid and ask sides with their sizes"): a bar at every price,
-  // as tall as what is offered AT that price (the cumulative line only shows the running total, so fifty 1-NADO asks at
-  // one price and one 50-NADO ask read the same), hover names the size, and each side's label carries its total
-  const lv = (arr) => { const m = new Map(); for (const x of arr) m.set(x.px, (m.get(x.px) || 0) + x.size); return [...m]; };
-  const LB = lv(b.bids), LA = lv(b.asks), maxL = Math.max(...LB.concat(LA).map((x) => x[1]), 1e-12);
-  const bars = (lvs, col) => lvs.map(([px, sz]) => { const h = Math.max(2, sz / maxL * (DH - 20) * 0.7);
-    return `<rect x="${(X(px) - 2).toFixed(1)}" y="${(DH - 14 - h).toFixed(1)}" width="4" height="${h.toFixed(1)}" fill="${col}" opacity="0.55">`
-      + `<title>${esc(fmtShort(sz) + " " + coin + " @ " + fmtPrice(px))}</title></rect>`; }).join("");
-  const tot = (arr) => arr.reduce((a, x) => a + x.size, 0), TB = tot(b.bids), TA = tot(b.asks);
   // A depth chart is a STEP: the cumulative total rises at each price and HOLDS until the next one,
   // running outward from mid to the edge of the panel. Plotting only the data points meant a book with a
   // single order — whose price IS the mid — collapsed to a zero-width sliver and rendered blank, which
@@ -1755,11 +1748,10 @@ function renderBookDepth(b, coin, emptyText = "") {
   };
   svg.setAttribute("viewBox", `0 0 ${DW} ${DH}`);
   svg.innerHTML = `<line x1="${X(mid).toFixed(1)}" y1="4" x2="${X(mid).toFixed(1)}" y2="${DH - 14}" stroke="var(--border)"/>` +
-    bars(LB, "var(--accent2)") + bars(LA, "var(--danger)") +
     side(B, "var(--accent2)", -1) + side(A, "var(--danger)", 1) +   // bids run LEFT of mid, asks RIGHT
     `<text x="${X(mid).toFixed(1)}" y="${DH - 2}" fill="var(--faint)" font-size="9" text-anchor="middle" font-family="ui-monospace,monospace">${fmtPrice(mid)}</text>` +
-    `<text x="8" y="${DH - 2}" fill="var(--accent2)" font-size="9.5" font-family="ui-monospace,monospace">${esc(LT("depthBuying", "buying {c}", { c: coin }))}${TB > 0 ? " " + esc(fmtShort(TB)) : ""} ←</text>` +
-    `<text x="${DW - 8}" y="${DH - 2}" fill="var(--danger)" font-size="9.5" text-anchor="end" font-family="ui-monospace,monospace">→ ${esc(LT("depthSelling", "selling {c}", { c: coin }))}${TA > 0 ? " " + esc(fmtShort(TA)) : ""}</text>`;
+    `<text x="8" y="${DH - 2}" fill="var(--accent2)" font-size="9.5" font-family="ui-monospace,monospace">${esc(LT("depthBuying", "buying {c}", { c: coin }))} ←</text>` +
+    `<text x="${DW - 8}" y="${DH - 2}" fill="var(--danger)" font-size="9.5" text-anchor="end" font-family="ui-monospace,monospace">→ ${esc(LT("depthSelling", "selling {c}", { c: coin }))}</text>`;
 }
 
 // ---- the NADO leg on L1 -------------------------------------------------------------------------------
@@ -2172,13 +2164,14 @@ function otcRow(od, mine) {
 // 1,500 px of a phone and no two prices could be compared. A row is now price · NADO · coin · time left · one button,
 // each side best price first; the prose (otcRow) is one tap away in the row's details. "My swaps" keeps otcRow and its
 // stepper, because a swap in flight needs every line of it.
-function otcBookRow(od) {
+function otcBookRow(od, maxN = 0) {
   const me = dapp.me, sells = od.kind === OTC_ASK, left = otcLeft(od), px = otcPrice(od);
+  const sz = maxN > 0 ? Math.max(1, Math.round(Number(otcRem(od)) / 1e10 / maxN * 100)) : 0;   // this row's NADO, % of the book's largest
   const nado = rawToNado(otcRem(od).toString());                     // #236: what is left to take
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
-  return `<details class="bk-row"><summary><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
+  return `<details class="bk-row ${sells ? "bk-s" : "bk-b"}"><summary style="--sz:${sz}%"><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
     + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
@@ -2189,7 +2182,12 @@ function otcBookHtml(open) {
   // asks sell NADO: you buy, best = most NADO per coin; bids buy NADO: you sell, best = fewest NADO per coin
   const asks = open.filter((x) => x.kind === OTC_ASK).sort((a, b) => otcPrice(b) - otcPrice(a));
   const bids = open.filter((x) => x.kind !== OTC_ASK).sort((a, b) => otcPrice(a) - otcPrice(b));
-  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length}</span></div>${head}${rows.map(otcBookRow).join("")}</div>` : "";
+  // EACH SIDE WITH ITS SIZES (operator 2026-12-20: "visualize sell bid and ask sides with their sizes"): every row carries
+  // a bar as wide as its NADO against the book's largest order (--sz, drawn by #otcBook .bk-row>summary::before), green
+  // where you buy NADO and red where you sell it, and each side's title says how much NADO it holds in all. The depth
+  // curve stays hidden (#marketCard .depthwrap, "this looks very stupid"): the sizes live in the rows a person reads.
+  const nOf = (od) => Number(otcRem(od)) / 1e10, maxN = Math.max(0, ...open.map(nOf));
+  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(fmtShort(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
   return side(asks, LT("otcBuyNado", "Buy NADO")) + side(bids, LT("otcSellNado", "Sell NADO"));
 }
 function renderOtc() {

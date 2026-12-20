@@ -440,6 +440,11 @@
   #otcBook .bk-head{color:var(--dim);font-size:11.5px;padding-block:0 6px;border-bottom:1px solid var(--border)}
   #otcBook .bk-head>span:nth-child(n+2):nth-child(-n+4),#otcBook .bk-row>summary>span:nth-child(n+2){text-align:right}
   #otcBook .bk-row>summary{list-style:none;cursor:pointer;border-radius:8px}
+  /* each row's size as a bar behind it (otcBookHtml sets --sz): green where you buy NADO, red where you sell it */
+  #otcBook .bk-row>summary{position:relative;isolation:isolate}
+  #otcBook .bk-row>summary::before{content:"";position:absolute;inset-block:3px;inset-inline-end:0;width:var(--sz,0%);z-index:-1;
+    border-radius:6px;background:var(--up,#22c58b);opacity:.14;pointer-events:none}
+  #otcBook .bk-row.bk-b>summary::before{background:var(--dn,#ff5c5c)}
   #otcBook .bk-row>summary::-webkit-details-marker{display:none}
   #otcBook .bk-row>summary:hover,#otcBook .bk-row[open]>summary{background:var(--elev2)}
   #otcBook .bk-px{font-weight:600}

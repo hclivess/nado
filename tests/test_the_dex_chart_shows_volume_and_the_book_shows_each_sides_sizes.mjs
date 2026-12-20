@@ -1,9 +1,9 @@
 /*
- * The DEX chart shows volume on a cross-chain market, and the depth view shows each side's sizes.
+ * The DEX chart shows volume on a cross-chain market, and the order book shows each side with its sizes.
  * Operator 2026-12-20: "add display of volume to the chart and visualize sell bid and ask sides with their sizes".
- * A NADO / ETH chart was drawn from the book's price series alone, which carries no volume, so no bar ever drew; the depth
- * view drew only the running total, so fifty 1-NADO asks at one price looked like one 50-NADO ask.
- * Run: node tests/test_the_dex_chart_shows_volume_and_the_depth_shows_each_sides_sizes.mjs
+ * A NADO / ETH chart was drawn from the book's price series alone, which carries no volume, so no bar ever drew; the book's
+ * rows gave sizes only as numbers, side by side with nothing to compare them by eye.
+ * Run: node tests/test_the_dex_chart_shows_volume_and_the_book_shows_each_sides_sizes.mjs
  */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -44,19 +44,29 @@ ok(pts.every((p, i) => !i || pts[i - 1][0] <= p[0]), "the series stays in time o
 ok(/data = xFills\(String\(key\)\.slice\(2\), data\.map/.test(js), "renderChart folds the swaps into every cross-chain chart");
 ok(/rows\.some\(\(c\) => c\[5\] > 0\)/.test(js) && /LT\("cVol"/.test(js), "the chart draws volume bars and the legend names the volume when a candle has any");
 
-// 3. the depth view: one bar per price, as tall as the size there, a hover naming it, and each side's total
-const el = { innerHTML: "", setAttribute() {} };
-const RD = new Function("$", "esc", "LT", "fmtShort", "fmtPrice", "DW", "DH",
-  cut("function renderBookDepth(", "\n}\n") + "\n}\n" + "return renderBookDepth;")(
-  () => el, (s) => String(s), (_k, d, v) => d.replace("{c}", (v || {}).c || ""), (v) => String(+v.toFixed(6)), (v) => String(+v.toPrecision(6)), 600, 110);
-const asks = Array.from({ length: 50 }, () => ({ px: 0.0001, size: 1 })).concat([0.00067, 0.0007].map((px) => ({ px, size: 50 })));
-RD({ bids: [{ px: 0.00005, size: 5 }], asks, mid: 0.0001 }, "NADO");
-const rects = el.innerHTML.match(/<rect /g) || [];
-ok(rects.length === 4, `one bar per price: 1 bid level + 3 ask levels (got ${rects.length})`);
-ok(el.innerHTML.includes("<title>50 NADO @ 0.0001</title>"), "fifty 1-NADO asks at one price read as one 50 NADO level on hover");
-ok(/selling NADO 150<\/text>/.test(el.innerHTML) && /buying NADO 5 ←<\/text>/.test(el.innerHTML), "each side's label carries its total (150 offered, 5 wanted)");
-RD({ bids: [], asks: [{ px: 1, size: 2 }], mid: 1 }, "NADO");
-ok(/buying NADO ←<\/text>/.test(el.innerHTML), "an empty side shows no total, not a 0");
+// 3. the order book: each row a bar as wide as its NADO against the book's largest, coloured by side, and each side's
+// total in its title (the depth curve stays hidden by design: "#marketCard .depthwrap ... display:none")
+const OB = new Function("dapp", "OTC_ASK", "otcLeft", "otcPrice", "rawToNado", "otcRem", "esc", "LT", "fmtPrice", "xpx", "otcPartF",
+  "blocksToTime", "otcRow", "coinOf", "fmtShort",
+  cut("function otcBookRow(", "\n}\n") + "\n}\n" + cut("function otcBookHtml(", "\n}\n") + "\n}\nreturn otcBookHtml;")(
+  { me: "me" }, 1, () => 100, (od) => od.px, (r) => String(Number(r) / 1e10), (od) => od.rem, (x) => String(x),
+  (_k, d, v) => d.replace("{c}", (v || {}).c || ""), (v) => String(v), (n) => 1 / n, () => "x", () => "1h", () => "", () => "ETH",
+  (v) => String(+v.toFixed(6)));
+const R = (n) => BigInt(n) * 10n ** 10n;
+const book = Array.from({ length: 50 }, (_, i) => ({ o: i, kind: 1, px: 10000, rem: R(1), maker: "mm" }))
+  .concat([{ o: 90, kind: 1, px: 1492, rem: R(50), maker: "mm" }, { o: 91, kind: 2, px: 20000, rem: R(25), maker: "x" }]);
+const html = OB(book);
+const szs = [...html.matchAll(/bk-row (bk-[sb])"><summary style="--sz:(\d+)%"/g)].map((m) => [m[1], +m[2]]);
+ok(szs.length === 52, `every row carries its size (got ${szs.length})`);
+ok(szs.filter(([c, z]) => c === "bk-s" && z === 2).length === 50 && szs.some(([c, z]) => c === "bk-s" && z === 100)
+   && szs.some(([c, z]) => c === "bk-b" && z === 50), "a 1-NADO row is 2 % of the 50-NADO row, a 25-NADO bid 50 %; sides by class");
+ok(html.includes("Buy NADO <span class=\"dim\">51 · 100 NADO</span>") && html.includes("Sell NADO <span class=\"dim\">1 · 25 NADO</span>"),
+  "each side's title says how many orders and how much NADO it holds");
+const css = readFileSync(join(root, "static", "dex.html"), "utf8");
+ok(/#otcBook \.bk-row>summary::before\{[^}]*width:var\(--sz/.test(css) && /\.bk-row\.bk-b>summary::before\{background:var\(--dn/.test(css),
+  "the page draws the bar from --sz, red on the sell side");
+ok(/\[LT\("stBuyOrders", "Buy orders"\), String\(b\.asks\.length\)\]/.test(js) && /\[LT\("stSellOrders", "Sell orders"\), String\(b\.bids\.length\)\]/.test(js),
+  "the stats count orders selling NADO as sell orders on NADO / coin (the flip's sides)");
 
 if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
 console.log("ALL PASS");
