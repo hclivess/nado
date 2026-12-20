@@ -44,9 +44,14 @@ BUDGET_NADO = 400                   # the most the ladder's live positions may h
 # position and the refill would post the ladder a second time. Their 3 NADO ride on top of the ladder's budget.
 # MORE (operator 2026-12-20: "put up more cheap orders" — two of the three were taken within a day): ten. Grown by APPENDING
 # only, the same index rule as above; 457 NADO in the wallet against 400 + 10 of budget.
-TEST_RUNGS = [(1, "0.0001")] * 10
+# FIFTY (operator 2026-12-20, "open more orders" -> "more cheap ones"): the wallet's free NADO was spoken for (412 free, 410
+# on the book, the rest bonded), so the TOP ladder rung (50 NADO at 0.04713786 ETH) is RETIRED to pay for 40 more. A retired
+# rung keeps its INDEX (so nothing after it is re-labelled): refill never posts it, step() cancels its open order (re-sent every 5 min until it is off), and
+# its NADO leaves the budget. INVARIANT: retire, never delete, a rung while any position may still hold its index.
+TEST_RUNGS = [(1, "0.0001")] * 50
+RETIRED_RUNGS = frozenset({7})
 LADDER = LADDER + TEST_RUNGS
-BUDGET_NADO += sum(n for n, _ in TEST_RUNGS)
+BUDGET_NADO += sum(n for n, _ in TEST_RUNGS) - sum(LADDER[i][0] for i in RETIRED_RUNGS)
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass
 NOT_POSTED_BLOCKS = 200             # a position whose order is still not on the book this long after posting never landed
 RAW = 10 ** 10
@@ -209,7 +214,7 @@ def refill(kd):
     owed += sum(int(_D(r["nado"]) * RAW) for r in live if r["oid"] not in onbook)   # posted, not on the book yet
     spend = balance(kd["address"])
     for i, (nado, ethamt) in enumerate(LADDER):
-        if i in held:
+        if i in held or i in RETIRED_RUNGS:                # a retired rung is never re-posted (FIFTY above)
             continue
         if committed + nado > BUDGET_NADO:
             return _hold(f"budget: {committed} of {BUDGET_NADO} NADO on the ladder")
@@ -247,7 +252,9 @@ def cancel(kd):
 
 
 def post(kd):
-    for nado, ethamt in LADDER:
+    for i, (nado, ethamt) in enumerate(LADDER):
+        if i in RETIRED_RUNGS:                             # retired: never posted again (FIFTY above)
+            continue
         post_one(kd, nado, ethamt)
         time.sleep(2)
     t0 = time.time()
@@ -380,6 +387,13 @@ def step(kd, rec, now=None):
             log(f"#{o} expired — expire sent")
         return
     if st == 1:
+        # a RETIRED rung's open order comes off the book (FIFTY above); its NADO funds the cheap rungs. A taken one runs
+        # its course below like any other — retiring never strands a buyer.
+        if rec.get("rung") in RETIRED_RUNGS and not rec.get("part_of"):
+            if due(rec, "retire_sent"):
+                blob(kd, {"op": "call", "contract": OTC, "method": "cancel", "args": [o]}, "cancel")
+                log(f"#{o} rung {rec['rung']} is retired — cancel sent")
+            return
         # an open ask the buyer's page would refuse is a dead rung: cancel it (an untaken order's escrow returns to us)
         # and the refill posts a fresh one under ask_window. Parts are left to run their course.
         if not rec.get("part_of") and not taker_fills(od["expn"] or rec["expn"], od["expf"] or rec["expf"], cur, now) \

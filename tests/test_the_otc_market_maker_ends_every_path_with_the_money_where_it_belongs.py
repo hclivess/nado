@@ -185,15 +185,17 @@ _main = M.LADDER[:len(M.LADDER) - len(M.TEST_RUNGS)]
 check("the ladder (funded 2026-11-22): eight asks of 50 NADO from 0.00067 ETH a NADO, each 5 % over the last, exact to the wei, 400 in all",
       _main[0] == (50, "0.0335") and len(_main) == 8 and _main[-1][1] == "0.04713786"
       and abs(float(_main[-1][1]) / 50 - 0.00067 * 1.05 ** 7) < 1e-9, M.LADDER)
-check("the test rungs (2026-12-19, ten from 2026-12-20): asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open position's "
-      "rung index moves, and their 10 NADO added to the budget", M.TEST_RUNGS == [(1, "0.0001")] * 10
-      and M.LADDER[8:] == M.TEST_RUNGS and M.LADDER[:8] == _main and M.BUDGET_NADO == 410, (M.LADDER, M.BUDGET_NADO))
+check("the test rungs (2026-12-19; fifty from 2026-12-20): asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open "
+      "position's rung index moves; the top ladder rung RETIRED in place to pay for them, so the budget stays 400",
+      M.TEST_RUNGS == [(1, "0.0001")] * 50 and M.RETIRED_RUNGS == {7}
+      and M.LADDER[8:] == M.TEST_RUNGS and M.LADDER[:8] == _main and M.BUDGET_NADO == 400, (M.LADDER, M.BUDGET_NADO))
 _b = M.BUDGET_NADO; M.BUDGET_NADO = 0
 check("a budget of 0 posts nothing (the switch it was on 2026-11-21, when the wallet's NADO went to staking)",
       (lambda c, b: (M.refill(KD), b.posted)[1] == [])(*(lambda c: (c, Book(c, 500)))((lambda c: (c.install(), c)[1])(Chain()))))
 # the refill's own behaviour on a small ladder of its own (10 NADO rungs, an 80 budget) — the logic, not today's numbers
 M.LADDER = [(10, format((10 * M._D("0.00067") * M._D("1.05") ** i).quantize(M._D("1e-8")).normalize(), "f")) for i in range(8)]
 M.BUDGET_NADO = 80
+M.RETIRED_RUNGS = frozenset()                      # the small ladder retires nothing; today's retirement is checked above
 c = Chain(); c.install(); b = Book(c, 200)
 r0 = M.refill(KD)
 check("an empty book: the lowest rung is posted, its secret on disk BEFORE the order",
@@ -203,6 +205,23 @@ check("one rung a pass: the next pass posts rung 1", [p[2] for p in b.posted] ==
 for _ in range(10): M.refill(KD)
 check("…to the budget and no further: 80 NADO, all eight rungs, no ninth order",
       len(b.posted) == 8 and sorted(r["rung"] for r in M.mine()) == list(range(8)), [p[2] for p in b.posted])
+
+# A RETIRED RUNG (2026-12-20: the top 50-NADO rung retired to fund fifty cheap ones) keeps its index, is never posted, and
+# its open order is cancelled; a taken one runs its course
+_ret = M.RETIRED_RUNGS; M.RETIRED_RUNGS = frozenset({1})
+c = Chain(); c.install(); b = Book(c, 200)
+M.refill(KD); M.refill(KD); M.refill(KD)
+check("a retired rung is skipped: rungs 0, 2, 3 posted, never 1", sorted(r["rung"] for r in M.mine()) == [0, 2, 3], [r["rung"] for r in M.mine()])
+c = Chain(); c.install(); c.od = {"st": 1, "expn": 2000, "expf": 3000}
+rr = rec(oid=41, rung=1); M.step(None, rr, now=1)
+check("a retired rung's open order is cancelled", sent(c, "cancel") == [("cancel", [41])], c.sent)
+c = Chain(); c.install(); c.od = {"st": 1, "expn": 2000, "expf": 3000}
+rk = rec(oid=42, rung=0); M.step(None, rk, now=1)
+check("…and a live rung's open order is left on the book", sent(c, "cancel") == [], c.sent)
+c = Chain(); c.install(); c.od = {"st": 2, "expn": 2000, "expf": 3000, "taker": "t", "tadr": "0x1|r", "namt": M.RAW}
+rt = rec(oid=43, rung=1); M.step(None, rt, now=1)
+check("…a taken order on a retired rung is not cancelled (the buyer's swap runs its course)", sent(c, "cancel") == [], c.sent)
+M.RETIRED_RUNGS = frozenset()
 
 c = Chain(); c.install(); b = Book(c, 25)
 b.orders[999] = (1, 10 * M.RAW)                                # a BTC ask posted by hand, open: its 10 NADO are owed
