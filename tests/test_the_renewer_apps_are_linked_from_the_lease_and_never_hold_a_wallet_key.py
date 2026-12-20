@@ -136,7 +136,10 @@ check("[16, 24, 32, 48, 64, 128, 256]" in icon and "res_entry(&mut out, 14, 1" i
 # functionality completely … green icon only on auto renewal going"; "is 'použít zkopírovanou adresu' needed?")
 tray_body = srcs["apps/nado-tray/src/main.rs"].split("#[cfg(test)]")[0]
 check(not any(x in tray_body for x in ('w.t("paste"', 'w.t("openWallet"')) and tray_body.count("open::that(") == 1
-      and tray_body.count("nr::WALLET") == 1 and "ev.id == confirm.id()" in tray_body,
+      # two wallet links: the one-time Allow, and (tray 2.3.27) the refundable enrolment bond's pay link — both opened
+      # through the one hand-off launcher counted above
+      and tray_body.count("nr::WALLET") == 2 and '#pay?to={to}&amount={}", nr::WALLET, nr::attest::enrol::ENROL_BOND_NADO' in tray_body
+      and "ev.id == confirm.id()" in tray_body,
       "the tray has no 'use the address I copied' and no 'open the wallet' item — it opens the wallet only for the one-time Allow (through its hand-off page) and the chip's one-time confirmation")
 check("nr::attest::enrol::run(" in tray_body and "chip_helps(" in tray_body and "--headless" in tray_body and "pub fn cli(" in srcs["apps/nado-renew/src/lib.rs"],
       "ONE APP: the tray proves the PC's TPM chip (the old helper's enrolment) and runs headless on a server")

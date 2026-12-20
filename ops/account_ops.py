@@ -1073,10 +1073,20 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
             # app's first statement under its phone-id key) and starts nothing. The replaced list is journaled as the
             # third `fields` element. INVARIANT: compare against prev_dk, the device stamped BEFORE this statement — the
             # stamp below overwrites it.
-            from protocol import PHONE_KEY_SEASON_HEIGHT
+            # A KEY COMING BACK HAS ALREADY LASTED (protocol.PHONE_KEY_RETURN_HEIGHT): from the height, a key whose own row
+            # (prev_bind, read before this statement rewrote it) already names THIS identity, bound at least
+            # FIDELITY_MIN_GAP_EPOCHS ago, starts nothing either — one phone signing with Google's passkey in the browser
+            # and with the NADO app attests under two keys, and each switch between them restarted ~22 h at zero (a
+            # tester, 2026-12-20: starts 12387, 12423, 12639 on one phone). A factory reset's key has no row and a key
+            # moved from another identity has a row naming THAT identity, so both still season. INVARIANT: read
+            # prev_bind, never the row as rewritten above (its epoch is now this one).
+            from protocol import PHONE_KEY_SEASON_HEIGHT, PHONE_KEY_RETURN_HEIGHT, FIDELITY_MIN_GAP_EPOCHS
+            _returning = (height is not None and int(height) >= PHONE_KEY_RETURN_HEIGHT
+                          and isinstance(prev_bind, (list, tuple)) and len(prev_bind) >= 2 and prev_bind[0] == address
+                          and int(epoch) - int(prev_bind[1]) >= FIDELITY_MIN_GAP_EPOCHS)
             if (height is not None and int(height) >= PHONE_KEY_SEASON_HEIGHT
                     and device_key.split(":", 1)[0] == "android-key" and device_key != prev_dk
-                    and (prev_dk is None or prev_dk not in (cert_key, legacy_key))):
+                    and (prev_dk is None or prev_dk not in (cert_key, legacy_key)) and not _returning):
                 prev_ks = acc_before.get("keystarts")
                 prev_ks = [int(x) for x in prev_ks] if isinstance(prev_ks, list) else None
                 fields.append(None if prev_ks is None else json.dumps(prev_ks))

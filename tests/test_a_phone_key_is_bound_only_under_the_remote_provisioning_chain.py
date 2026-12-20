@@ -72,7 +72,7 @@ T.validate_register_referrer = lambda tx, h: None
 T.verify_register_device = lambda tx, anchor: {"ok": True}
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
 DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False, device_apps=(): K
-DA.android_statement_origin = lambda dev: {"locked": True, "boot": 0, "app": "com.nadochain.lease"}
+DA.android_statement_origin = lambda dev: {"locked": True, "boot": 0, "rot_der": True, "app": "com.nadochain.lease"}   # a genuine phone (one-byte root-of-trust fields, ANDROID_ROT_DER_HEIGHT)
 DA.android_key_app = lambda origin, apps: origin["app"]
 GATE = 800_040
 was = P.ANDROID_RKP_CHAIN_HEIGHT, P.ANDROID_KEY_ORIGIN_HEIGHT, P.ANDROID_APP_SIGNUP_HEIGHT
