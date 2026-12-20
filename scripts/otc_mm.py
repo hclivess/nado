@@ -42,7 +42,9 @@ BUDGET_NADO = 400                   # the most the ladder's live positions may h
 # 1 NADO for 0.0001 ETH — a swap anyone can walk end to end for cents, the claim gas roughly covered. APPENDED after the
 # ladder, never inserted: a live position records its rung by INDEX, so a rung put in front would re-label every open
 # position and the refill would post the ladder a second time. Their 3 NADO ride on top of the ladder's budget.
-TEST_RUNGS = [(1, "0.0001")] * 3
+# MORE (operator 2026-12-20: "put up more cheap orders" — two of the three were taken within a day): ten. Grown by APPENDING
+# only, the same index rule as above; 457 NADO in the wallet against 400 + 10 of budget.
+TEST_RUNGS = [(1, "0.0001")] * 10
 LADDER = LADDER + TEST_RUNGS
 BUDGET_NADO += sum(n for n, _ in TEST_RUNGS)
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass

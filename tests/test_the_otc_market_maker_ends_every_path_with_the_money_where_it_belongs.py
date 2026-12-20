@@ -185,9 +185,9 @@ _main = M.LADDER[:len(M.LADDER) - len(M.TEST_RUNGS)]
 check("the ladder (funded 2026-11-22): eight asks of 50 NADO from 0.00067 ETH a NADO, each 5 % over the last, exact to the wei, 400 in all",
       _main[0] == (50, "0.0335") and len(_main) == 8 and _main[-1][1] == "0.04713786"
       and abs(float(_main[-1][1]) / 50 - 0.00067 * 1.05 ** 7) < 1e-9, M.LADDER)
-check("the test rungs (2026-12-19): three asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open position's "
-      "rung index moves, and their 3 NADO added to the budget", M.TEST_RUNGS == [(1, "0.0001")] * 3
-      and M.LADDER[8:] == M.TEST_RUNGS and M.LADDER[:8] == _main and M.BUDGET_NADO == 403, (M.LADDER, M.BUDGET_NADO))
+check("the test rungs (2026-12-19, ten from 2026-12-20): asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open position's "
+      "rung index moves, and their 10 NADO added to the budget", M.TEST_RUNGS == [(1, "0.0001")] * 10
+      and M.LADDER[8:] == M.TEST_RUNGS and M.LADDER[:8] == _main and M.BUDGET_NADO == 410, (M.LADDER, M.BUDGET_NADO))
 _b = M.BUDGET_NADO; M.BUDGET_NADO = 0
 check("a budget of 0 posts nothing (the switch it was on 2026-11-21, when the wallet's NADO went to staking)",
       (lambda c, b: (M.refill(KD), b.posted)[1] == [])(*(lambda c: (c, Book(c, 500)))((lambda c: (c.install(), c)[1])(Chain()))))
