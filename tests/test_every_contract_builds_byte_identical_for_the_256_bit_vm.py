@@ -64,11 +64,14 @@ PINS = {
     "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
     "lend": "578d7a1f2cd7a53396f073f69921dade", "mines": "3da1aee0859528f17e6bd36caed7ea2c",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
+    # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
+    # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,
+    # the page's "Fusing costs"), upgraded in place; tests/test_pets_homestead.py pins all four materials exactly.
     # otc, re-pinned DELIBERATELY on 2026-12-15 (old pin e560afe7f1165ef6384049cccec09cd9 — MEASURED first: the code the exec
     # node held for 83562ce0cf5ee023... hashed to it): an order is taken in parts (#236) — fill_part / arm added, a part
     # releasing back to its order, fill / bind / settle refusing what a part changes; a whole swap byte-identical, and an
     # in-place upgrade mid-swap changes nothing (tests/test_an_order_fills_in_parts_each_under_its_own_secret.py).
-    "otc": "2229337cd6693fb4c9c22e86cf4a8bab", "pets": "18f3cf11760a07b9709292abbf678550",
+    "otc": "2229337cd6693fb4c9c22e86cf4a8bab", "pets": "25fc06c764e9425ed2038e323bf31570",
     "pool": "c963f9f838439b87dc2db2d6996a98ac", "reserve": "eab74c5320347bc2e5134e90eac510f3",
     "reversi": "ab009904c8260c41b37b97f174c4799e", "roulette": "46ea1f569de58b423cead372ee448617",
     "scrapline": "b1691cb688a429020bfd2ccf9974999c", "slots": "6524fab380bdf95a2aaa06c0aec6cd17",

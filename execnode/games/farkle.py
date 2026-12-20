@@ -559,6 +559,10 @@ ABI = {
                  "tb": {"field": TB, "index": "tables"}, "tw": {"field": TW, "index": "tables"},
                  "gg": {"field": GG, "index": "seats"}, "ga": {"field": GA, "index": "seats"},
                  "gdl": {"field": GDL, "index": "seats"}, "grh": {"field": GRH, "index": "seats"},
+                 # INVARIANT: grn stays in the view. Every roll is seeded with the seat's roll count (rollDice in
+                 # static/farkle.js); without it the page re-derived every roll after the first with grn = 0, showed
+                 # dice the contract never rolled, and an honest keep was refused (2026-12-20).
+                 "grn": {"field": GRN, "index": "seats"},
                  "gfin": {"field": GFIN, "index": "seats"}, "gsc": {"field": GSC, "index": "seats"},
                  "gts": {"field": GTS, "index": "seats"}, "ggs": {"field": GGS, "index": "seats"},
                  "gla": {"field": GLA, "index": "seats"}},

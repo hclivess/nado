@@ -397,11 +397,15 @@ def test_fusing_absorbs_junk_but_cannot_craft_the_rarest_gear():
     call(st, cid, A, "fuse", [1, 1], P.FUSE_FEE, tag="self")
     ok(rd(P.IR, 1) == 1, "cannot fuse an item into itself")
 
-    ore0 = view("res_of", [A, 3])
+    before = {k: view("res_of", [A, k]) for k in (1, 2, 3, 4)}
     call(st, cid, A, "fuse", [1, 2], P.FUSE_FEE, tag="ok")
     ok(rd(P.IR, 1) == 2, "same slot, owned, unworn -> the target goes up a tier")
     ok(rd(P.IO, 2) == 0, "and the food item is destroyed")
-    ok(view("res_of", [A, 3]) < ore0, "materials are spent — the permanent sink for them")
+    # exactly the price the page states (static/pets.js "Fusing costs"): new tier x each of the FOUR — essence
+    # included, which the contract once left out while the page asked for it
+    spent = {k: before[k] - view("res_of", [A, k]) for k in (1, 2, 3, 4)}
+    ok(spent == {1: 2 * P.FUSE_TIMBER, 2: 2 * P.FUSE_STONE, 3: 2 * P.FUSE_ORE, 4: 2 * P.FUSE_ESSENCE},
+       f"a fuse to tier 2 spends 2 x timber, stone, ore AND essence: {spent}")
 
     call(st, cid, A, "fuse", [1, 4], P.FUSE_FEE, tag="weak")
     ok(rd(P.IR, 1) == 2, "food must be at least as good as the target")
@@ -410,6 +414,16 @@ def test_fusing_absorbs_junk_but_cannot_craft_the_rarest_gear():
     _mint_item(st, cid, rd, A, 6, 0, 6)
     call(st, cid, A, "fuse", [5, 6], P.FUSE_FEE, tag="cap")
     ok(rd(P.IR, 5) == P.FUSE_MAX_TIER, "fusing stops at the cap — the top tiers must be FOUND")
+
+    # short only of essence: the whole fuse is refused, nothing else is spent
+    _mint_item(st, cid, rd, A, 9, 3, 1)
+    _mint_item(st, cid, rd, A, 10, 3, 1)
+    grant(st, cid, A, 4, 2 * P.FUSE_ESSENCE - 1)                  # one short of a tier-2 fuse (grant SETS)
+    hold = {k: view("res_of", [A, k]) for k in (1, 2, 3, 4)}
+    call(st, cid, A, "fuse", [9, 10], P.FUSE_FEE, tag="noess")
+    ok(rd(P.IR, 9) == 1 and rd(P.IO, 10) != 0 and hold == {k: view("res_of", [A, k]) for k in (1, 2, 3, 4)},
+       "a fuse short only of essence is refused whole")
+    grant(st, cid, A, 4, 10000)
 
     _mint_item(st, cid, rd, A, 7, 2, 1)
     _mint_item(st, cid, rd, A, 8, 2, 1)

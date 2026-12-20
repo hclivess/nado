@@ -1185,7 +1185,10 @@ FUSE = "\n".join(
     # Price each material into r3, re-deriving the tier from storage every time. r0/r1 hold the two items
     # and _res_take clobbers r2/r4/r5/r6 — including r2, so caching the tier there silently priced the
     # second and third materials off garbage (the whole fuse then failed).
-    + [op for kind, per in ((1, FUSE_TIMBER), (2, FUSE_STONE), (3, FUSE_ORE)) for op in
+    # INVARIANT: ESSENCE IS CHARGED HERE TOO (kind 4). It was priced (FUSE_ESSENCE, the page's "Fusing costs")
+    # but left out of this loop, so the essence sink the comment above FUSE_TIMBER exists for never ran and the
+    # page asked a player for essence the contract did not take (2026-12-20).
+    + [op for kind, per in ((1, FUSE_TIMBER), (2, FUSE_STONE), (3, FUSE_ORE), (4, FUSE_ESSENCE)) for op in
        ([f"slot r4 {IR} r0", "sload r3 r4", "movi r5 1", "add r3 r5",
          f"movi r5 {per}", "mul r3 r5"] + _res_take(kind, "r3"))]
     + [f"slot r4 {IO} r1", "movi r5 0", "sstore r4 r5"]                         # the food item is destroyed

@@ -101,10 +101,9 @@ GAPS = {
     # that reclaim accepts can be created any more, so no click can reach it.
     "coinflip": {"reclaim"},
     # fund / close: farkle.js imports bankedgame.js as a READER only; the farkle contract has neither method.
-    # hold / settle: farkle's _view does not expose grn (a seat's roll count), which the contract seeds the dice
-    # with (execnode/games/farkle.py), so the page shows dice the contract never rolled and an honest keep is refused;
-    # settle needs a seat banked to the target, so it falls with hold. Contract/view fix owed, then walk them.
-    "farkle": {"close", "fund", "hold", "settle"},
+    # settle needs a seat banked to the 4000 target through honest holds — many turns the walk does not play out.
+    # (hold is walked since grn, the seat's roll count the dice are seeded with, entered farkle's _view, 2026-12-20.)
+    "farkle": {"close", "fund", "settle"},
     # agree/reveal: the page offers Settle (agree) and the reveal only once its engine has a 10-point winner —
     # a whole game of hexholm, which the table walk does not play out.
     "hexholm": {"agree", "reveal"},
@@ -116,7 +115,7 @@ GAPS = {
     # reveal: sent only by a hidden-deck game whose engine reached "over" — a full deck-building game.
     "stormhold": {"reveal"},
 }
-MAX_GAPS = 11
+MAX_GAPS = 10
 
 fails = 0
 
