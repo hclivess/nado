@@ -1696,6 +1696,19 @@ function renderXMarket() {
   renderBookDepth(xb, "NADO", blk ? (xEnv === "main" ? LT("depthSoonMain", "trading opens when the swap contract is live — try Testnet") : LT("depthSoonTest", "trading opens when the swap program is live")) : "");
   syncUrl(false);
 }
+// VOLUME ON A CROSS-CHAIN CHART (operator 2026-12-20: "add display of volume to the chart"): the book's price series has
+// no volume, so its candles drew no bars. Every swap the contract holds SETTLED in this market is folded in as a point at
+// its fill (fill height, ~6 s a block back from the cursor, as the trades table dates it): its price, its NADO as volume,
+// a buy when the taker bought NADO (an ask taken). Only inside the drawn range — a trade older than the first point would
+// stretch a 1H chart back to the day of the swap. INVARIANT: a trade's price goes through xpx like every other point.
+function xFills(mkt, data) {
+  if (!data.length || !dapp.cursor) return data;
+  const from = data[0][0], now = Date.now();
+  const pts = otcOrders().filter((od) => od.st === 3 && od.fillh && mktKeyOf(od) === mkt && od.kind !== OTC_INTRA && otcPrice(od) > 0)
+    .map((od) => [now - Math.max(0, dapp.cursor - od.fillh) * 6000, xpx(otcPrice(od)), Number(od.namtRaw) / 1e10, od.kind === OTC_ASK])
+    .filter((p) => p[0] >= from && p[0] <= now);
+  return pts.length ? data.concat(pts).sort((a, b) => a[0] - b[0]) : data;
+}
 // the order book as cumulative depth — the classic book view, drawn from live open orders
 function renderBookDepth(b, coin, emptyText = "") {
   const svg = $("mktDepth");
@@ -1714,6 +1727,15 @@ function renderBookDepth(b, coin, emptyText = "") {
   const span = Math.max(hi - lo, mid * 0.05, 1e-9);
   const X = (px) => 8 + (px - (mid - span)) / (2 * span) * (DW - 16);
   const Y = (t) => 6 + (1 - t / maxT) * (DH - 20);
+  // EACH SIDE'S SIZES (operator 2026-12-20: "visualize sell bid and ask sides with their sizes"): a bar at every price,
+  // as tall as what is offered AT that price (the cumulative line only shows the running total, so fifty 1-NADO asks at
+  // one price and one 50-NADO ask read the same), hover names the size, and each side's label carries its total
+  const lv = (arr) => { const m = new Map(); for (const x of arr) m.set(x.px, (m.get(x.px) || 0) + x.size); return [...m]; };
+  const LB = lv(b.bids), LA = lv(b.asks), maxL = Math.max(...LB.concat(LA).map((x) => x[1]), 1e-12);
+  const bars = (lvs, col) => lvs.map(([px, sz]) => { const h = Math.max(2, sz / maxL * (DH - 20) * 0.7);
+    return `<rect x="${(X(px) - 2).toFixed(1)}" y="${(DH - 14 - h).toFixed(1)}" width="4" height="${h.toFixed(1)}" fill="${col}" opacity="0.55">`
+      + `<title>${esc(fmtShort(sz) + " " + coin + " @ " + fmtPrice(px))}</title></rect>`; }).join("");
+  const tot = (arr) => arr.reduce((a, x) => a + x.size, 0), TB = tot(b.bids), TA = tot(b.asks);
   // A depth chart is a STEP: the cumulative total rises at each price and HOLDS until the next one,
   // running outward from mid to the edge of the panel. Plotting only the data points meant a book with a
   // single order — whose price IS the mid — collapsed to a zero-width sliver and rendered blank, which
@@ -1733,10 +1755,11 @@ function renderBookDepth(b, coin, emptyText = "") {
   };
   svg.setAttribute("viewBox", `0 0 ${DW} ${DH}`);
   svg.innerHTML = `<line x1="${X(mid).toFixed(1)}" y1="4" x2="${X(mid).toFixed(1)}" y2="${DH - 14}" stroke="var(--border)"/>` +
+    bars(LB, "var(--accent2)") + bars(LA, "var(--danger)") +
     side(B, "var(--accent2)", -1) + side(A, "var(--danger)", 1) +   // bids run LEFT of mid, asks RIGHT
     `<text x="${X(mid).toFixed(1)}" y="${DH - 2}" fill="var(--faint)" font-size="9" text-anchor="middle" font-family="ui-monospace,monospace">${fmtPrice(mid)}</text>` +
-    `<text x="8" y="${DH - 2}" fill="var(--accent2)" font-size="9.5" font-family="ui-monospace,monospace">${esc(LT("depthBuying", "buying {c}", { c: coin }))} ←</text>` +
-    `<text x="${DW - 8}" y="${DH - 2}" fill="var(--danger)" font-size="9.5" text-anchor="end" font-family="ui-monospace,monospace">→ ${esc(LT("depthSelling", "selling {c}", { c: coin }))}</text>`;
+    `<text x="8" y="${DH - 2}" fill="var(--accent2)" font-size="9.5" font-family="ui-monospace,monospace">${esc(LT("depthBuying", "buying {c}", { c: coin }))}${TB > 0 ? " " + esc(fmtShort(TB)) : ""} ←</text>` +
+    `<text x="${DW - 8}" y="${DH - 2}" fill="var(--danger)" font-size="9.5" text-anchor="end" font-family="ui-monospace,monospace">→ ${esc(LT("depthSelling", "selling {c}", { c: coin }))}${TA > 0 ? " " + esc(fmtShort(TA)) : ""}</text>`;
 }
 
 // ---- the NADO leg on L1 -------------------------------------------------------------------------------
@@ -3221,11 +3244,14 @@ function boardFor(amm) {
 // price, sampled, and its hourly history. A candle's period follows the range so a range is ~60-90 candles. ---
 const CW = 600, CH = 220, CML = 6, CMR = 54, CMT = 12, CMB = 20;
 const XTF = [60, 300, 900, 3600, 4 * 3600, 86400, 7 * 86400];
+// A point is [ms, price] or, for a trade, [ms, price, NADO traded, a buy?]: the trade's NADO is the candle's volume and it
+// counts as a buy or a sell (c[5..7], what lwcDraw's bars and lwcLegend's "Vol … · b buys / s sells" read)
 function seriesCandles(data) {
   const t0 = data[0][0] / 1000, span = Math.max(60, data[data.length - 1][0] / 1000 - t0);
   const tf = XTF.find((x) => span / x <= 90) || Math.ceil(span / 90 / 86400) * 86400, byT = new Map();
-  for (const [ms, v] of data) { const t = Math.floor(ms / 1000), k = t - t % tf, c = byT.get(k);
-    if (!c) byT.set(k, [k, v, v, v, v, 0, 0, 0]); else { c[2] = Math.max(c[2], v); c[3] = Math.min(c[3], v); c[4] = v; } }
+  for (const [ms, v, vol, buy] of data) { const t = Math.floor(ms / 1000), k = t - t % tf; let c = byT.get(k);
+    if (!c) byT.set(k, c = [k, v, v, v, v, 0, 0, 0]); else { c[2] = Math.max(c[2], v); c[3] = Math.min(c[3], v); c[4] = v; }
+    if (vol > 0) { c[5] += vol; c[buy ? 6 : 7]++; } }
   const cs = [...byT.values()].sort((x, y) => x[0] - y[0]);
   for (let i = 1; i < cs.length; i++) { cs[i][1] = cs[i - 1][4]; cs[i][2] = Math.max(cs[i][2], cs[i][1]); cs[i][3] = Math.min(cs[i][3], cs[i][1]); }
   return cs;
@@ -3238,7 +3264,7 @@ function renderChart(key) {
   // last hour read "Collecting live prices" over an empty card while a month of candles existed one click away)
   if (data.length < 2 || isFlat(data)) { const all = priceHistory(key, Infinity).concat(priceSeriesAll(key)).filter((d) => d[1] > 0)
     .sort((a, b) => a[0] - b[0]); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
-  if (String(key).startsWith("x:")) data = data.map(([t, v]) => [t, xpx(v)]);   // NADO / coin, rising with NADO (xpx)
+  if (String(key).startsWith("x:")) data = xFills(String(key).slice(2), data.map(([t, v]) => [t, xpx(v)]));   // NADO / coin, rising with NADO (xpx)
   // the buttons say what is drawn: a fallback to the whole record lights ALL, not the 1H that had nothing in it
   for (const b of document.querySelectorAll("#mktRanges button")) { const on = whole ? b.getAttribute("data-range") === "0" : Number(b.getAttribute("data-range")) === mktRange; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very

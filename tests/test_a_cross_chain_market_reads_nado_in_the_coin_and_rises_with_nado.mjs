@@ -34,8 +34,9 @@ ok(/fmtPrice\(xpx\(b\.mid\)\) \+ " " \+ net\.coin/.test(xm), "the header price i
 ok(/xStats24\(XKEY\(xsel\), b\.mid\)/.test(xm) && !/[^x]stats24\(XKEY\(xsel\)/.test(xm), "the header's 24 h change is the NADO / coin change");
 ok(/option value=[^\n]*>NADO \/ \$\{esc\(m\.coin\)\}/.test(xm), "the market picker lists NADO / ETH");
 ok(/renderBookDepth\(xb, "NADO"/.test(xm), "the depth chart is drawn in coin per NADO");
-ok(/if \(String\(key\)\.startsWith\("x:"\)\) data = data\.map\(\(\[t, v\]\) => \[t, xpx\(v\)\]\)/.test(cut("function renderChart(", "// --- depth")),
-  "the price chart of a cross-chain market plots coin per NADO");
+ok(/if \(String\(key\)\.startsWith\("x:"\)\) data = xFills\(String\(key\)\.slice\(2\), data\.map\(\(\[t, v\]\) => \[t, xpx\(v\)\]\)\)/.test(cut("function renderChart(", "// --- depth"))
+   && /\[now - [^\]]*, xpx\(otcPrice\(od\)\)/.test(cut("function xFills(", "\n}\n")),
+  "the price chart of a cross-chain market plots coin per NADO, its settled swaps (volume) too");
 ok(/fmtPrice\(xpx\(otcPrice\(od\)\)\)/.test(cut("function renderXTrades(", "function renderXMarket(")), "the trades table prices each swap in coin per NADO");
 ok(/fmtPrice\(xpx\(px\)\)/.test(cut("function otcBookRow(", "function otcBookHtml(")), "the open book's rows price in coin per NADO");
 const rows = cut("for (const m of xMarkets(\"main\").concat(xMarkets(\"test\"))) {", "return rows;");
