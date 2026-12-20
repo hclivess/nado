@@ -1424,6 +1424,9 @@ async function ethFoundSecret(od) {
         return Array.from(keccak_256(new TextEncoder().encode("Claimed(bytes32,bytes32)")), (x) => x.toString(16).padStart(2, "0")).join(""); })())] }]);
     for (const lg of logs) { const s = (lg.data || "").slice(-64); if (/^[0-9a-f]{64}$/.test(s) && (await sha256Hex(s)) === od.hsha) return s; }
   } catch (e) {}
+  // A WALLET'S PROVIDER REFUSES A WHOLE-CHAIN LOG QUERY ("earliest".."latest" is past every hosted node's range cap), and
+  // the refusal used to end the lookup: fall back to the public RPC, scanned in chunks (ethFoundSecretRpc).
+  try { const htlc = ethHtlcFor(od), rpc = (netOf(od) || {}).rpc; if (htlc && rpc) return await ethFoundSecretRpc(od, rpc, htlc); } catch (e) {}
   return null;
 }
 function ethCliHint(od) {
@@ -1931,7 +1934,7 @@ function swapPlan(od, S) {
     if (isTaker) {
       if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: nado }), step: 2 });
       if (!fFunded && !fClaimed) return P({ act: fundAct, label: LT("pLock", "Lock {a}", { a: fam }), step: 3, hint: S.foreign === "short" ? LT("hShortYours", "your lock is short of the agreed amount") : "" });
-      if (!S.secret) return P({ wait: LT("pWaitMakerClaim", "Waiting for the maker to claim the {c} — that reveals the secret", { c: coin }), step: 4 });
+      if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: coin, a: nado }), step: 4 });
       return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 5 });
     }
   } else {
@@ -1944,7 +1947,7 @@ function swapPlan(od, S) {
     if (isTaker) {
       if (!fFunded) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: fam }), step: 2, hint: S.foreign === "short" ? LT("hShortNoLock", "their lock is short — do not lock yours") : "" });
       if (!od.hid) return P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step: 3 });
-      if (!S.secret) return P({ wait: LT("pWaitMakerClaim", "Waiting for the maker to claim the {c} — that reveals the secret", { c: "NADO" }), step: 4 });
+      if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: "NADO", a: fam }), step: 4 });
       return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5 });
     }
   }
@@ -2104,10 +2107,6 @@ function otcRow(od, mine) {
     }
     if (od.st === 2 && od.fref && od.fref !== "pending") detail += `<div class="small dim mt">${LT("theirTx", "Their {c} transaction:", { c: chain })} <span class="mono">${esc(od.fref).slice(0, 40)}</span>
       · ${esc(LT("counterparty", "counterparty"))} ${esc(disp(isMaker ? od.taker : od.maker))}</div>`;
-    if (od.st === 3 && od.limbs.some((x) => Number(x) > 0)) {
-      const rs = otcSecretFromLimbs(od.limbs);
-      detail += `<div class="small mt">${LT("secretRevealed", "Secret revealed — it unlocks the {c} side:", { c: chain })} <span class="mono" style="word-break:break-all">${rs}</span></div>`;
-    }
   }
   let main = "", more = "";
   if (mine && party && od.kind !== OTC_INTRA) {
@@ -2118,7 +2117,10 @@ function otcRow(od, mine) {
       : plan.act ? `<button class="primary" data-otc="${plan.act}" data-o="${od.o}">${esc(plan.label)}${plan.auto ? " (" + esc(LT("automatic", "automatic")) + ")" : ""}</button>`
       : `<span class="waiting"><span class="spin"></span>${esc(plan.wait || "")}</span>`;
     main = stepperHtml(od, plan) + `<div class="nextact">${primary}${plan.hint ? `<div class="small" style="color:var(--danger)">${esc(plan.hint)}</div>` : ""}</div>`;
-    more = `<details class="more"><summary>${esc(LT("more", "More"))}</summary><div>${detail}<div class="loanacts" style="flex-direction:row;flex-wrap:wrap;margin-top:8px">${acts.join("")}</div></div></details>`;
+    // INVARIANT (2026-12-20, "the dex is a user interface not a robot interface"): the step buttons (claim, settle, lock)
+    // live in the ONE button above, chosen by swapPlan; More holds only reclaim / tip / release / "I already locked it"
+    const spare = acts.filter((a) => /data-otc="(expire|boost|release|cancel|nadobind|ethrefund|solrefund|btcrefund)"/.test(a));
+    more = `<details class="more"><summary>${esc(LT("more", "More"))}</summary><div>${detail}<div class="loanacts" style="flex-direction:row;flex-wrap:wrap;margin-top:8px">${spare.join("")}</div></div></details>`;
     acts.length = 0; detail = "";
   }
   return `<div class="loan"><div class="loanmain">
@@ -2512,9 +2514,11 @@ async function otcAction(what, o, btn) {
       const ch = chainOf(od);
       s = ch === "btc" ? await btcFoundSecret(od) : ch === "eth" ? await ethFoundSecret(od) : ch === "sol" ? await solFoundSecret(od) : null;
     }
-    if (!s) s = ((await uiPrompt({ title: LT("pasteSecret", "Paste the swap secret"),
-      body: LT("pasteSecretB1", "The 64-character secret — this page could not find it on any chain yet."), placeholder: LT("hex64", "64 hex characters") })) || "").trim().toLowerCase();
-    if (!/^[0-9a-f]{64}$/.test(s || "") || (await sha256Hex(s)) !== od.hsha) return alertBar(LT("secretMismatch", "That secret does not match this order's hashlock."));
+    // A DEX IS FOR PEOPLE (2026-12-20, a real buyer was asked to "Paste the swap secret"; the operator: "plain and simple").
+    // INVARIANT: nobody is ever asked to type a secret. The page finds it on chain or says plainly that it is not time yet.
+    if (!s) return alertBar(sells ? LT("swapNotYet", "Not yet — the other side has not collected their {c}. This finishes by itself; keep this page open.", { c: coinOf(od) })
+                                  : LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"));
+    if ((await sha256Hex(s)) !== od.hsha) return;
     const h = await nadoHtlc(od);
     if (h && h.status !== "open") return alertBar(LT("ncAlready", "That NADO lock is already {s}.", { s: htlcStatus(h.status) }));
     if (!sells && Number(od.expf) && Math.floor(Date.now() / 1000) > Number(od.expf) - 7200)
@@ -2547,10 +2551,8 @@ async function otcAction(what, o, btn) {
       if (!s && chainOf(od) === "btc") { alertBar(LT("lookup", "Looking up the revealed secret on {c}…", { c: "Bitcoin" })); s = await btcFoundSecret(od); }
       if (!s && chainOf(od) === "eth") { alertBar(LT("lookup", "Looking up the revealed secret on {c}…", { c: "Ethereum" })); s = await ethFoundSecret(od); }
       if (!s && chainOf(od) === "sol") { alertBar(LT("lookup", "Looking up the revealed secret on {c}…", { c: "Solana" })); s = await solFoundSecret(od); }
-      if (!s) s = ((await uiPrompt({ title: LT("pasteSecret", "Paste the swap secret"),
-        body: LT("pasteSecretB2", "The 64-character secret revealed when the other leg was claimed — this page could not find it automatically."),
-        placeholder: LT("hex64", "64 hex characters") })) || "").trim().toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(s || "")) return alertBar(LT("secretLen", "A swap secret is exactly 64 hex characters."));
+      // INVARIANT (2026-12-20): nobody is asked to paste a secret — see nadoclaim
+      if (!s) return alertBar(LT("swapNotYet", "Not yet — the other side has not collected their {c}. This finishes by itself; keep this page open.", { c: coinOf(od) }));
       SWAP[o] = null;                                   // a fresh look, not an 8-second-old one (secretPublic)
       if (!secretPublic(await probeSwap(od))) return alertBar(LT("settleEarly", "Settle comes after a lock has been claimed: settling now would publish the swap secret while the other side can still take your lock without paying."));
       dapp.call("settle", [o, ...otcLimbs(s)], null, LT("callSettle", "Settling #{o}…", { o }), { otc: o }, { cid: OTC_CID });
