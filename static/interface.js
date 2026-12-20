@@ -4884,6 +4884,30 @@ function renderDelegationLine(acc, ms) {
   badge("no", i18("ovw.idle", "Idle"));
   el.textContent = i18("ovw.idleSoon", "enters the draw on its own");   // savings need no device (bond_attest_required is always false)
 }
+// WHO RENEWS THIS IDENTITY, in one line under the lease. INVARIANT: "only while this wallet is open" is said only when
+// nothing else can renew it. A renew-only key the account INSTALLED (not a pending change) renews a for-life binding
+// statement-free and a phone through the NADO app (doc/renewal.md table) — the wallet need not be open for either. A
+// Windows Hello lease still needs the wallet (a Hello confirmation), whatever renewers the account lists.
+function renewedByRenewer(acc) {
+  const cfg = authEffective(acc, state.latest);      // a matured pending change is the live config (auth_ops)
+  if (!cfg || !authRenewers(cfg).length) return false;
+  const db = acc.devbind;
+  return !!db && ((db.mode === "perm" && db.live) || db.cls === "android-key");
+}
+let _leaseHintBase = null;
+function leaseWarnLine(acc) {
+  const el = $("leaseWarn"); if (!el) return;
+  const byApp = renewedByRenewer(acc);
+  el.textContent = byApp
+    ? i18("lease.byRenewer", "Renewed by the app you allowed — this wallet does not need to be open.")
+    : i18("lease.short", "Renews only while this wallet is open and unlocked.");
+  const full = byApp
+    ? i18("lease.byRenewerWarn", "A renewer you allowed (the NADO app on a computer or the phone) renews this identity by itself with its own renew-only key. Keep that app running; the wallet can stay closed.")
+    : i18("lease.warn",
+      "Collecting stays eligible until the lease expires. Reopen and unlock this wallet before then — it renews only while it is open and unlocked (a phone may suspend a background tab); a saved seed phrase does not renew itself.");
+  const h = document.querySelector('#leaseWrap .hint');
+  if (h) { if (_leaseHintBase == null) _leaseHintBase = h.title || ""; h.title = _leaseHintBase + "\n\n" + full; }
+}
 function refreshLeasePanel(acc, ms) {
   const wrap = $("leaseWrap"), btn = $("btnRenewLease");
   if (!wrap || !btn) return;
@@ -4982,6 +5006,7 @@ function refreshLeasePanel(acc, ms) {
     enabled = false;
   }
   $("leaseNote").textContent = note;
+  leaseWarnLine(acc);
   btn.disabled = !enabled;
   btn.style.display = enabled ? "" : "none";     // a disabled full-width accent button is noise; the note says when
   renderTrayApps(acc);
@@ -16393,12 +16418,9 @@ async function initNetTag() {
   // Lease truth, in plain words, next to the countdown (Discord 2026-08-31: people saved seed phrases expecting
   // hundreds of addresses to "mine forever"): the wallet renews ONLY while this tab is open.
   // One short visible line; the full wording moves into the ⓘ tooltip of the lease label (2026-09-08 UX pass).
-  if ($("leaseWarn")) {
-    $("leaseWarn").textContent = i18("lease.short", "Renews only while this wallet is open and unlocked.");
-    const full = i18("lease.warn",
-      "Collecting stays eligible until the lease expires. Reopen and unlock this wallet before then — it renews only while it is open and unlocked (a phone may suspend a background tab); a saved seed phrase does not renew itself.");
-    const h = document.querySelector('#leaseWrap .hint'); if (h) h.title = (h.title || "") + "\n\n" + full;
-  }
+  // The line itself is written by leaseWarnLine() from the account: an identity with a renewer allowed renews with the
+  // wallet closed, and "renews only while this wallet is open" was shown to exactly those owners (operator 2026-12-20).
+  leaseWarnLine(null);
   await refreshNetIdentity();
   if (!netAdopted) netIdentityRetryLoop();      // detached: boot must not wait on a relay that is down
   else refreshRelayPool(true).catch(() => {});
