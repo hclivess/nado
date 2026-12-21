@@ -36,8 +36,10 @@ for (let s = 1; s <= 4; s++) {
   secrets[s] = xs[s - 1] ? BigInt(xs[s - 1]) : null;
   commits.push(m("c" + s)[g] || 0);
 }
-const st = E.replay(qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })),
-                    { cap, secrets, commits });
+// open rules (#249, rv = 2): the table id decides everything, exactly as static/hexholm.js rebuild() replays it
+const st = (m("rv")[g] || 0) === 2
+  ? E.replay(0n, recs.map((r) => ({ enc: r.enc, side: r.side })), { cap, open: true, gid: Number(g) })
+  : E.replay(qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })), { cap, secrets, commits });
 if (st.corrupt) out({ corrupt: st.corrupt, why: st.why });
 if (st.over) out({ over: true, winner: st.winner, vp: E.totalVp(st, st.winner) });
 if (st.blocked || st.mi < recs.length) out({ blocked: true, mi: st.mi, mc });

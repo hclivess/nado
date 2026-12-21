@@ -18,7 +18,7 @@ side (1..4) — and any illegal move marks the game corrupt client-side; the wag
 (last seat standing takes the pot), unanimous agree(w) among unresigned seats, or the move-clock abort
 (equal refund among alive seats, remainder to the caller).
 
-Game fields: 1 nn 2 st 3 pt 4-7 p1..p4 8 sd 9 wr 10 mc 11 dl 12 cap 13 kh 14-17 c1..c4 18-21 a1..a4
+Game fields: 1 nn 2 st 3 pt 4-7 p1..p4 8 sd 9 wr 10 mc 11 dl 12 cap 13 kh 14-17 c1..c4 18-21 a1..a4 36 rv
 22 rc 23-26 rs1..rs4 27-34 r1h r1l r2h r2l r3h r3l r4h r4l · lobby index: cnt at raw key 0, list 35.
 Move log: mv[mc] at field 1000+mc · seed/actor mh[mc] at field 2000+mc, keyed by gameId (frontend reads
 mv[g*10000+i] / mh[g*10000+i], stride 10000). Methods: open(g,cap,commit)[stake] · join(g,commit)[stake]
@@ -35,6 +35,11 @@ RC = 22
 RS_BASE = 22                # RS_i at field 22+i (23..26)
 RH_BASE, RL_BASE = 25, 26   # R_i hi at 25+2i (27,29,31,33), lo at 26+2i (28,30,32,34)
 LIST = 35
+# rv (#249): the rules a table plays under. open() writes RULES_OPEN, so a table opened from this contract on plays the
+# OPEN rules (static/hexholm-engine.js openSeed/rollOf/openDeck: board, rolls, steals and scrolls follow from the table
+# id and are known before anyone stakes). A table opened earlier reads 0 and replays under the pinned-block rules it
+# was opened with — the engine switches on this field, never on a height, so no game in progress re-deals.
+RV, RULES_OPEN = 36, 2
 MV_BASE, MH_BASE, MAXMOVES = 1000, 2000, 999
 GAP, MOVE_CLOCK = 2, 14400
 _W = 1 << 32
@@ -124,6 +129,9 @@ OPEN = f"""    ctx r3 value
     sstore r4 r6
     slot r4 {NN} r0
     movi r5 1
+    sstore r4 r5
+    slot r4 {RV} r0
+    movi r5 {RULES_OPEN}
     sstore r4 r5
     slot r4 {DL} r0
     ctx r5 cursor
@@ -612,7 +620,7 @@ ABI = {
     "_view": {
         "maps": {"nn": _G(NN), "st": _G(ST), "pt": _G(PT), "p1": _G(4), "p2": _G(5), "p3": _G(6),
                  "p4": _G(7), "sd": _G(SD), "wr": _G(WR), "mc": _G(MC), "dl": _G(DL), "cap": _G(CAP),
-                 "kh": _G(KH), "c1": _G(14), "c2": _G(15), "c3": _G(16), "c4": _G(17), "a1": _G(18),
+                 "kh": _G(KH), "rv": _G(RV), "c1": _G(14), "c2": _G(15), "c3": _G(16), "c4": _G(17), "a1": _G(18),
                  "a2": _G(19), "a3": _G(20), "a4": _G(21), "rc": _G(RC), "rs1": _G(23), "rs2": _G(24),
                  "rs3": _G(25), "rs4": _G(26), "r1h": _G(27), "r1l": _G(28), "r2h": _G(29), "r2l": _G(30),
                  "r3h": _G(31), "r3l": _G(32), "r4h": _G(33), "r4l": _G(34),

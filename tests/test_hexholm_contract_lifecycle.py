@@ -182,8 +182,22 @@ def t_anchor():
     call(C, "b3", "anchor", [day2])
     assert rd(hx.A_V, day2) == 77 and cnt() == 2 and rd(hx.DLIST, 1) == day2
 
+def t_open_marks_the_table_for_the_open_rules():
+    # #249: a table opened from this contract plays the OPEN rules (rv = 2: island, rolls and scrolls follow from the
+    # id, static/hexholm-engine.js). A table opened before the upgrade reads rv 0 and keeps the pinned-block rules, so
+    # the field must be written by open() and only by it — a refused open leaves it 0.
+    st, code, cid, rd, call = _fresh()
+    call(A, "1", "open", [900, 2, 111], 500)
+    assert rd(hx.RV, 900) == hx.RULES_OPEN == 2
+    call(A, "2", "open", [901, 5, 111], 500)               # cap 5 refused -> nothing written
+    assert rd(hx.RV, 901) == 0 and rd(hx.NN, 901) == 0
+    call(B, "3", "join", [900, CB], 500)
+    assert rd(hx.RV, 900) == 2                             # join leaves it
+    assert hx.ABI["_view"]["maps"]["rv"]["field"] == hx.RV
+
+
 for t in (t_lobby_and_agree, t_resign_cascade, t_agree_excludes_resigned, t_cancel_refunds,
-          t_abort_split, t_anchor):
+          t_abort_split, t_anchor, t_open_marks_the_table_for_the_open_rules):
     check(t.__name__, t)
 print("ALL PASS" if _report.fails == 0 else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)

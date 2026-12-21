@@ -68,6 +68,23 @@ const blake2bInt = (v) => BigInt("0x" + blake2bHash(v));
 const der = (q, salt) => blake2bInt(q + BigInt(salt));                       // q = BigInt(bh(h)) + BigInt(bh(h+1))
 const derN = (q, salt, n) => Number(der(q, salt) % BigInt(n));
 
+// ---- OPEN RULES (#249, a table the contract opened with rv = 2) --------------------------------------
+// Everything a seed decides is a function of the table id alone, so it is KNOWN when the table opens and before any
+// seat stakes: the island (openSeed), the k-th roll of the game (rollOf — one roll per turn, so the opening-7 re-roll
+// follows from k too), the k-th marauder steal (a public counter) and the scroll deck (one shared, public order). No
+// block hash and no secret decides anything; the players' choices do. A table opened before the rules changed (rv 0)
+// keeps replaying under the pinned-block rules above, unchanged, so a game in progress never re-deals.
+export const openSeed = (gid) => blake2bInt("hexholm-open/" + String(gid));
+const rollQ = (G, k) => der(G, 100000 + k);
+const stealQ = (G, k) => der(G, 200000 + k);
+export function rollOf(G, k, cap) {                         // the k-th roll (k = 1, 2, …): {d1, d2, t}
+  const q = rollQ(G, k);
+  let d1 = derN(q, 1, 6) + 1, d2 = derN(q, 2, 6) + 1;
+  for (let j = 0; k <= 2 * cap && d1 + d2 === 7 && j < 8; j++) { d1 = derN(q, 31 + 2 * j, 6) + 1; d2 = derN(q, 32 + 2 * j, 6) + 1; }
+  return { d1, d2, t: d1 + d2 };
+}
+export const openDeck = (G) => shuffled(DEV_BAG, G, 9);    // the scroll deck, top first — public from the start
+
 // ---- board geometry (all-integer lattice: x in √3/2 units, y in 1/2 units — no float trig) ----------
 // Pointy-top hex (q,r): center X = 2q+r, Y = 3r; corners at (X,Y±2) and (X±1,Y±1). Every corner lands on
 // the integer lattice, so vertex identity is exact and identical in every runtime.
@@ -234,6 +251,7 @@ export function totalVp(st, s) {
 // remaining 25-composition, indexed by blake2bInt(buy-move seed + secret + n) — unknowable without the secret,
 // un-grindable because the secret commits before the board seed exists.
 function drawDev(st, s, q, n) {
+  if (st.open) return st.deck[st.devBought];               // open rules: the next card of the one public deck
   const x = st.secrets[s];
   if (x == null) return 0;                                 // hidden from this viewer
   const p = st.players[s];
@@ -316,6 +334,9 @@ export function bankRate(st, s, r) { const p = portsOf(st, s); return p.res[r] ?
 // verify pass runs with all revealed secrets and false claims flip `corrupt`.
 export function replay(qkh, recs, opts) {
   const cap = opts.cap;
+  // open rules (#249): the seed is the table's own; every seat's scrolls are public, so every viewer "knows" them
+  const open = !!opts.open, G = open ? openSeed(opts.gid) : null;
+  if (open) qkh = G;
   const st = {
     cap, secrets: opts.secrets || {}, commits: opts.commits || [],
     layout: null, bank: [BANK_EACH, BANK_EACH, BANK_EACH, BANK_EACH, BANK_EACH],
@@ -324,7 +345,9 @@ export function replay(qkh, recs, opts) {
     over: false, winner: 0, corrupt: 0, blocked: false, mi: 0, log: [], turnNo: 0, first: 1,
     pendingWin: 0,                                          // WIN claimed but unverifiable without secrets
     playsLog: [],                                           // public scroll-play claims (verified at reveal)
+    open, G, stealNo: 0, deck: open ? openDeck(G) : null,
   };
+  if (open) { st.secrets = {}; st.commits = []; for (let s = 1; s <= cap; s++) { st.secrets[s] = 0n; st.commits[s - 1] = 1; } }
   for (let s = 1; s <= cap; s++) st.players[s] = newPlayer();
   if (qkh == null) { st.blocked = true; return st; }
   st.layout = layout(qkh, cap); st.first = st.layout.first; st.robber = st.layout.waste;
@@ -334,7 +357,8 @@ export function replay(qkh, recs, opts) {
   const L = (s, k, p) => st.log.push({ s, k, p: p || {}, mi: st.mi });
 
   for (let i = 0; i < recs.length && !st.corrupt && !st.over; i++) {
-    const { enc: e, side, q } = recs[i];
+    const { enc: e, side } = recs[i];
+    const q = open ? 0n : recs[i].q;                        // open rules read no pinned block
     if (q == null) { st.blocked = true; break; }
     const { op, a, b } = dec(e), p = st.players[side];
     st.mi = i + 1;
@@ -402,6 +426,8 @@ export function replay(qkh, recs, opts) {
         for (let k = 0; st.turnNo <= 2 * cap && d1 + d2 === 7 && k < 8; k++) {
           d1 = derN(q, 31 + 2 * k, 6) + 1; d2 = derN(q, 32 + 2 * k, 6) + 1;
         }
+        // open rules: the turnNo-th roll is rollOf(G, turnNo) — one roll per turn, listed on the page from the start
+        if (open) ({ d1, d2 } = rollOf(G, st.turnNo, cap));
         st.dice = d1 + d2; st.rolled = true; L(side, "roll", { d1, d2, t: st.dice });
         if (st.dice === 7) {
           let owing = false;
@@ -425,7 +451,7 @@ export function replay(qkh, recs, opts) {
         if (b === 0) { if (withCards.length) { bad("must steal when possible", side); break; }
                L(side, "marauder", { at: hexLabel(st, a) }); }
         else { if (!withCards.includes(b)) { bad("bad steal target", side); break; }
-               const got = stealFrom(st, side, b, q);
+               const got = stealFrom(st, side, b, open ? stealQ(G, ++st.stealNo) : q);
                L(side, "marauder", { at: hexLabel(st, a), from: b, got }); }
         st.phase = "main";
         break;
@@ -440,7 +466,7 @@ export function replay(qkh, recs, opts) {
         let wFrom = 0, wGot = -1;
         if (b === 0) { if (withCards.length) { bad("must steal when possible", side); break; } }
         else { if (!withCards.includes(b)) { bad("bad steal target", side); break; }
-               wFrom = b; wGot = stealFrom(st, side, b, q); }
+               wFrom = b; wGot = stealFrom(st, side, b, open ? stealQ(G, ++st.stealNo) : q); }
         p.plays[WARDEN]++; st.playedScroll = true; st.playsLog.push({ s: side, t: WARDEN });
         L(side, "warden", { at: hexLabel(st, a), from: wFrom, got: wGot });
         refreshBadges(st, L);

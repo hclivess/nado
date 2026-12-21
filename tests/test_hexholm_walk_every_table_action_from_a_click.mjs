@@ -9,6 +9,8 @@
 // agree and reveal are left in the guard's GAPS: the page offers them only once the engine has a 10-point winner.
 // Why: tests/test_every_dapp_action_is_walked_in_a_browser.py.
 import { startWalk, realAddress, REFUSED } from "./_dapp_walk.mjs";
+import * as E from "../static/hexholm-engine.js";
+import { prng, pickMove } from "../static/hexholm-bot.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MOVE_CLOCK = 14400;
@@ -33,6 +35,19 @@ try {
   const j = await w.apply({ method: "join", args: [g1, 12345], value: op.value }, B);
   w.check("(setup) the opponent takes the second seat", !REFUSED.test(j.result), j.result);
   await w.advance(6);                                      // the layout height KH and the first seed block exist
+  // open rules (#249): the table id picks the first seat, and the page picks a random id — when the opponent founds
+  // first, they place (stead + road, legal moves from the shared bot) until it is my turn, as a real opponent would
+  {
+    const recs = [], rnd = prng("walk-opponent");
+    for (let i = 0; i < 6; i++) {
+      const st = E.replay(0n, recs, { cap: 2, open: true, gid: g1 });
+      if (!E.actorsNow(st).includes(2) || E.actorsNow(st).includes(1)) break;
+      const enc = pickMove(st, 2, rnd);
+      const mv = await w.apply({ method: "move", args: [g1, enc, recs.length] }, B);
+      w.check("(setup) the opponent's founding placement is accepted", !REFUSED.test(mv.result), mv.result);
+      recs.push({ enc, side: 2 });
+    }
+  }
   await w.until("my founding turn", yourMove, 40000);
   // the founding placement, as a player taps it: a corner of the island, then a road beside it
   await w.until("the island's legal corners", `!!document.querySelector("#board .tgt.legal[data-v]")`, 20000);

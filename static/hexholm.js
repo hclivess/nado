@@ -63,7 +63,8 @@ class TableDuel extends DuelGame {
       p1: seats[0], p2: seats[1],                          // base-class compat (recent chips etc.)
       stake: _m(sto, "st")[g] || 0, pot: _m(sto, "pt")[g] || 0, settled: !!_m(sto, "sd")[g],
       dl: _m(sto, "dl")[g] || 0, mc: _m(sto, "mc")[g] || 0, kh: _m(sto, "kh")[g] || 0,
-      wr: _m(sto, "wr")[g] || 0, a1: 0, a2: 0, c1: 0, c2: 0 };
+      wr: _m(sto, "wr")[g] || 0, a1: 0, a2: 0, c1: 0, c2: 0,
+      rv: _m(sto, "rv")[g] || 0 };                        // 2 = open rules (#249): everything follows from the id
   }
   gameFrom(sto, g) {
     const h = this.gameHead(sto, g);
@@ -206,6 +207,9 @@ class TableDuel extends DuelGame {
   }
   rebuild(gm) {
     if (gm && gm.practice) return soloReplay(this.practice.seed, gm.recs);
+    // open rules (#249): no block hash and no secret is read — the table id decides the island, the dice for every
+    // turn and the scroll pile, so the replay never waits on a pinned block and nobody has anything to reveal
+    if (gm.rv === 2) return E.replay(0n, (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side })), { cap: gm.cap, open: true, gid: gm.id });
     const qkh = this.qOf(gm.kh);
     const recs = (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side, q: this.qOf(r.rh) }));
     const me = this.myIdx(gm), secrets = {};
@@ -756,6 +760,9 @@ function renderScrolls(duel, gm, eng, me) {
     if (playable && t === E.LEVY) act = `<button data-play="l">${T("play", "Play")}</button>`;
     items.push(`<span class="sc"><b>${DEVN(t)}</b><span class="small dim">×${n}${t === E.CHARTER ? " · +1 " + T("vp", "pts") : ""}</span>${act}</span>`);
   }
+  // open rules (#249): the scroll pile is one public order, so the next card is shown before anyone buys it
+  if (eng.open && eng.devBought < E.DEV_CAP)
+    items.push(`<span class="sc small dim">${T("nextScroll", "next scroll on the pile: {s}", { s: DEVN(eng.deck[eng.devBought]) })}</span>`);
   el.innerHTML = items.join("");
   el.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => {
     const k = b.dataset.play;
@@ -806,14 +813,23 @@ function renderDiscard(duel, gm, eng, me) {
 const atL = (at) => String(at).split("\u00B7").map((x) => x === "W" ? icon("flag", 13) : x).join("\u00B7");
 const DICE_F = (d) => dieFace(d, 16);   // drawn pips: the typed faces are emoji on some systems (#233)
 const resPack = (c) => (c || []).map((n, r) => n ? (n > 3 ? RI(r) + "×" + n : RI(r).repeat(n)) : "").filter(Boolean).join(" ") || "—";
+// open rules (#249): the dice for every turn are known from the table id, so the bar lists the ones coming up
+function aheadLine(eng) {
+  if (!eng || !eng.open || !eng.layout || eng.over) return "";
+  const from = Math.max(1, eng.turnNo + (eng.phase === "preroll" || eng.phase === "setup" ? 0 : 1)), out = [];
+  for (let k = from; k < from + 8; k++) out.push(E.rollOf(eng.G, k, eng.cap).t);
+  return ` <span class="dim" style="font-size:12px;letter-spacing:1px">· ${T("aheadRolls", "next turns: {list}", { list: out.join(" ") })}</span>`;
+}
 function diceLine(eng) {
+  if (eng && eng.open && (!eng.dice || eng.phase === "preroll")) return aheadLine(eng);
   if (!eng || !eng.dice || eng.phase === "preroll") return "";
   const rolls = eng.log.filter((l) => l.k === "roll");
   const last = rolls[rolls.length - 1];
   const hist = rolls.slice(-10, -1).map((l) => l.p.t).join(" ");
   return (last ? DICE_F(last.p.d1) + DICE_F(last.p.d2) + " " : icon("die", 16) + " ") + eng.dice
     + (eng.dice === 7 ? " — " + T("marauderMoves", "the Marauder moves!") : "")
-    + (hist ? ` <span class="dim" style="font-size:12px;letter-spacing:1px">· ${T("prevRolls", "earlier")}: ${hist}</span>` : "");
+    + (hist ? ` <span class="dim" style="font-size:12px;letter-spacing:1px">· ${T("prevRolls", "earlier")}: ${hist}</span>` : "")
+    + aheadLine(eng);
 }
 // which numbers pay this seat, and what (steads 1x, keeps 2x; the Marauder's hex pays nobody)
 function incomeOf(eng, s) {
@@ -896,14 +912,14 @@ function renderSettle(duel, gm, eng, me) {
   const rb = $("revealBar");
   let hint = "";
   if (live && over && winner) {
-    const needReveal = iAmIn && gm.commits[me] && !gm.reveals[me];
+    const needReveal = gm.rv !== 2 && iAmIn && gm.commits[me] && !gm.reveals[me];   // open rules: nothing hidden
     // a signed reveal/confirm is invisible until it lands, so the button that sent it must say ⏳ rather than
     // re-offer the tap and answer it with a toast that reads the same either way.
     const revealing = duel.dapp.busy("reveal", "game", duel.active);
     rb.innerHTML = needReveal
       ? `<button class="primary${revealing ? "" : " pulse"}" id="bReveal"${revealing ? " disabled" : ""}>${revealing ? confirmingLabel() : icon("unlock", 15) + " " + T("revealBtn", "Reveal your scrolls — lets everyone verify the game")}</button>` : "";
     if ($("bReveal")) $("bReveal").onclick = () => duel.reveal();
-    const committed = gm.commits.slice(0, gm.cap).map((c, i) => c && !gm.resigned[i]);
+    const committed = gm.commits.slice(0, gm.cap).map((c, i) => gm.rv !== 2 && c && !gm.resigned[i]);
     const revealedAll = committed.every((c, i) => !c || gm.reveals[i]);
     const verified = revealedAll && (() => { const vs = duel.rebuild(gm); return !vs.corrupt; })();
     const alive = gm.resigned.slice(0, gm.cap).filter((r) => !r).length;
@@ -918,7 +934,7 @@ function renderSettle(duel, gm, eng, me) {
       $("btnSettle").classList.add("hidden");
       hint = T("verifyFail", "VERIFICATION FAILED — a revealed secret contradicts a play. Do not confirm; the timeout refund protects the honest.");
     } else hint = T("confirmHint", "{v}/{n} confirmations — the pot pays out when every unresigned player confirms.", { v: votes, n: alive })
-      + (revealedAll ? " " + T("verifiedOk", "✓ all scroll claims verified.") : "");
+      + (revealedAll && gm.rv !== 2 ? " " + T("verifiedOk", "✓ all scroll claims verified.") : "");
   } else { rb.innerHTML = ""; $("btnSettle").classList.add("hidden"); }
   if (!hint && live && !over && pastDeadline) hint = T("deadlinePassed", "The move clock ran out — any player can dissolve the table for an equal refund.");
   else if (!hint && live && !over && duel.dapp.cursor != null && iAmIn && eng && !duel.canAct() && !duel.pendingMove)
@@ -929,7 +945,7 @@ function renderSettle(duel, gm, eng, me) {
 // =====================================================================================================
 const duel = new TableDuel(dapp, {
   prefix: "hex", icon: icon("hex", 13), marks: SEAT_MARK.slice(0, 2),
-  appendMaps: ["cap", "p3", "p4", "c1", "c2", "c3", "c4", "a1", "a2", "a3", "a4", "rc",
+  appendMaps: ["rv", "cap", "p3", "p4", "c1", "c2", "c3", "c4", "a1", "a2", "a3", "a4", "rc",
                "rs1", "rs2", "rs3", "rs4", "r1h", "r1l", "r2h", "r2l", "r3h", "r3l", "r4h", "r4l"],
   openExtra: (gm, id) => [gm ? gm.cap : parseInt($("capSel").value, 10) || 2, commitFor(id)],
   shareText: (gm, id) => T("shareText", "Join my Hexholm table #{id} on NADO — settle the island, winner takes the pot!", { id }),

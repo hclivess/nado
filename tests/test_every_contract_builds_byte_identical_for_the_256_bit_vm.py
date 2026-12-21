@@ -58,7 +58,9 @@ PINS = {
     # AND AGAIN the same day (old pin 871cf7745d9ae703b38caefa7013826c — the settled code on chain, measured): post_reward
     # made operator-only, the separate judge address removed (operator: "judge doesnt have to be a separate contract address").
     "faucet": "9314560bd6f58cedbe8958ace8e551b3", "hamster": "e45d4f0af73898daa68605778a3d790a",
-    "hexholm": "73c3c0076a30d7b98591be41fa740258", "holdem": "7ffea58e17b6f151e13db6220441ea2d",
+    # hexholm re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrade): open() writes rv = 2, the open rules
+    # (island, rolls and scrolls from the table id). Old pin 73c3c007... is in git history (d1bbbfc0).
+    "hexholm": "abe5ea8f12c4fdf4797e1b5633dfe4f9", "holdem": "7ffea58e17b6f151e13db6220441ea2d",
     # land, 2026-11-11: the Land contract (new; no earlier build to match) — it shipped without a pin (#189). Measured
     # the same way: the exec node's code for e7dfe9aa3cbb4b0c... hashes to this value.
     "land": "29247a8ec984c6b3497de7eb0cd597ae",
