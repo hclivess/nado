@@ -168,5 +168,30 @@ check("the egg is the same on two chains with different block hashes", one["egg"
 check("training ends the same on both chains", one["train"] == two["train"], (one["train"], two["train"]))
 check("the battle ends the same on both chains", one["battle"] == two["battle"], (one["battle"], two["battle"]))
 
+# The words around the game must match it. After #249 shipped, the pets page and the apps lobby still told every player
+# "a future block hash decides what hatches" and "battles are decided by both owners' committed secrets" — in 17
+# languages. INVARIANT: the explainers a player reads (the page's English defaults and every translation) name no
+# block hash and no secret, and say the result is known before anyone pays.
+import json as _json
+_R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_pets = _json.load(open(os.path.join(_R, "static/i18n_games/pets.json"), encoding="utf-8"))
+_lobby = _json.load(open(os.path.join(_R, "static/i18n_games/gameslobby.json"), encoding="utf-8"))
+_html = open(os.path.join(_R, "static/pets.html"), encoding="utf-8").read()
+_apps = open(os.path.join(_R, "website/apps.html"), encoding="utf-8").read()
+_texts = [("pets.html", _html), ("apps.html pets blurb", _apps[_apps.index('blurb:"On-chain tamagotchi'):][:900])]
+for _lang, _t in _pets.items():
+    for _k in ("pets.sub", "pets.fairNote", "pets.challengeHint"):
+        _texts.append((f"{_lang} {_k}", _t[_k]))
+for _lang, _t in _lobby.items():
+    _texts.append((f"{_lang} games.pets.blurb", _t["games.pets.blurb"]))
+_bad = [n for n, t in _texts if any(w in t for w in ("future block hash", "blockhash(b)", "committed secrets",
+                                                        "sealed secrets", "budoucí hash bloku", "secret"))
+        and not n.startswith("pets.html")]
+_bad += ["pets.html"] if any(w in _html for w in ("future block hash", "blockhash(b)", "committed secrets", "sealed secrets</b>")) else []
+check("no pets explainer, in any language, says a block hash or a secret decides the game", not _bad, _bad)
+check("the English explainer says the battle result is shown before anyone stakes",
+      "shown to both owners before anyone stakes" in _pets["en"]["pets.challengeHint"]
+      and "shown before anyone stakes" in _lobby["en"]["games.pets.blurb"])
+
 print(f"\n{'ALL PASS' if not FAILED else str(len(FAILED)) + ' FAILED'}")
 sys.exit(1 if FAILED else 0)
