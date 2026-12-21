@@ -720,7 +720,7 @@ async def api_mod(request):
 
         elif action in ("ban_user", "unban_user", "add_mod", "remove_mod"):
             target = (data.get("address") or "").strip()
-            if not validate_address(target):
+            if not forum_address_ok(con, target):    # an earlier-format author can still be moderated
                 return jerr("bad address")
             if is_admin(target):
                 return jerr("that address is a bootstrap admin — manage it via FORUM_MODS", 403)
@@ -793,6 +793,19 @@ async def api_set_alias(request):
     con.commit(); con.close()
     return web.json_response({"ok": True, "alias": pref or None})
 
+def forum_address_ok(con, addr) -> bool:
+    """A profile or a moderator action may name any address that validates TODAY, or any address the forum already
+    holds a row for. 13 of the forum's first 20 authors signed in under an earlier address format (46- and 49-char
+    addresses, before format 2); the current checksum refuses those, so clicking their name answered "bad address"
+    on their own old posts (2026-12-21). Their rows are real history; the card shows them with empty chain fields."""
+    if validate_address(addr):
+        return True
+    if not addr or len(addr) > 80:
+        return False
+    return any(con.execute(q, (addr,)).fetchone() for q in (
+        "SELECT 1 FROM users WHERE address=?", "SELECT 1 FROM threads WHERE author=? LIMIT 1",
+        "SELECT 1 FROM posts WHERE author=? LIMIT 1"))
+
 async def api_profile(request):
     """GET /api/profile?address=ndo… — public profile card for any address: on-chain aliases, forum
     role/admin, REGISTERED flag, spendable + bonded balance (raw units, as strings), first/last seen
@@ -801,9 +814,10 @@ async def api_profile(request):
     if not rate_ok("prof:" + client_ip(request), 60, 60):
         return jerr("rate limited — try again shortly", 429)
     addr = (request.query.get("address") or "").strip()
-    if not validate_address(addr):
-        return jerr("bad address")
     con = db()
+    if not forum_address_ok(con, addr):          # (an earlier-format author keeps a card — see forum_address_ok)
+        con.close()
+        return jerr("bad address")
     u = con.execute("SELECT created_at,last_seen,alias FROM users WHERE address=?", (addr,)).fetchone()
     role = user_role(con, addr)
     threads = con.execute("SELECT COUNT(*) AS c FROM threads WHERE author=? AND deleted=0", (addr,)).fetchone()["c"]
