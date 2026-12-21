@@ -62,6 +62,33 @@ def id_guard(reg="r0", limit=1 << 32, scratch=("r4", "r5")):
         require {b}"""
 
 
+def value_free(src, abi):
+    """#249: prefix every method the ABI does not mark `"value": True` with a guard that REVERTS when NADO came with
+    the call. A revert refunds the escrow (state.apply_blob _refund), so NADO sent to a method that never reads
+    `value` goes back to the sender instead of sitting in the contract with no method that can ever pay it out.
+        ctx r7 value ; nez r7 ; notb r7 ; require r7          (r7 = 1 afterwards)
+    INVARIANT: the scratch register holds no argument the body reads. A method with fewer than eight arguments does
+    not read r7 before writing it (a caller may preload any register — id_guard's note — so no body trusts one). A
+    method with eight or more has r7 = argument 7, which the guard puts back with `movi r7 7 ; arg r7 r7`.
+    Payable methods are left untouched, so every honest call runs exactly as before."""
+    out = dict(src)
+    for m in out:
+        spec = abi.get(m) if isinstance(abi.get(m), dict) else {}
+        if spec.get("value"):
+            continue
+        pre = """
+        ctx r7 value
+        nez r7
+        notb r7
+        require r7"""
+        if len(spec.get("args", [])) >= 8:
+            pre += """
+        movi r7 7
+        arg r7 r7"""
+        out[m] = pre + "\n" + out[m]
+    return out
+
+
 def guard_ids(src, plan):
     """Prefix the id guard onto each method named in `plan` ({method: [reg, ...]} or {method: [(reg, limit)]}).
     `src` is a game's {method: asm text}; methods absent from `plan` are returned untouched. Applied in each

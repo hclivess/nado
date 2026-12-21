@@ -37,24 +37,28 @@ T = _harness.Report()
 # upgrade (execnode/games/deploy.py --upgrade). Old pin bd299b5cea3592aec21e71b70481b7b4. Pinned behaviourally by
 # tests/test_reversi_flips_in_every_direction_on_the_256_bit_vm.py.
 PINS = {
-    "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "ea71027c6c935d8e11ad157c58449680",
-    "bet": "ef898a89e973b4c1fd2dfe088c727a38", "blackjack": "cb5455a3532f7919f5dfe8b96b65f4b9",
-    "chess": "0596155c4dd08f436cca88ba815407ce", "coinflip": "137d008be69ab3a2357e4c5836cbbc5c",
-    "connect4": "dbfd066125cdc68d799d6e5974ab719c",
+    # value_free (#249), re-pinned DELIBERATELY on 2026-12-21: every game method its ABI does not mark payable now refuses
+    # NADO sent with it (the revert refunds the escrow) instead of keeping it where no method can pay it out — the 21
+    # game contracts in tests/test_nado_sent_to_a_game_method_that_takes_none_comes_back.py, each upgraded in place on
+    # its cid. Payable methods are byte-identical; the old pins are in git history (4ea4f960).
+    "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "0a7a160cec08433a663e27b3e7e4a2b0",
+    "bet": "2550a8265890d7c39477b2e5e85e29ff", "blackjack": "32d05d1dfbd681480245e3200aaebc39",
+    "chess": "77d33dd7dc4fedf8c67623f4dfa099d9", "coinflip": "6a7b9a6ee4a5dda164d1bf7b17a3fea5",
+    "connect4": "6299d8b0aa3b8b57c9af337ce09d9552",
     # dex, re-pinned DELIBERATELY on 2026-11-11 (old pin 4c0d493a50642aec6df80b08185c17ba): the launchpad (9c8ebea8) and
     # the per-block batches (65aeeb81), both 2026-11-07, were in-place upgrades of the deployed contract and neither
     # moved the pin, so this test was red for four days (#189). MEASURED before re-pinning, not assumed: the code the
     # exec node holds for 08b256c6278ef1f6... (/exec/contract) hashes to this value.
     "dex": "9169e5f83b91006c5ff3b2e74b2b5ba3",
-    "dice": "4c0c7edabfba8e1611723a6fa91fe093", "farkle": "d4d09e98decb5b90b3e9d601d17aac46",
+    "dice": "cdcda66bf748e5f2b73164b115407526", "farkle": "4562a23cf9e87e02a60c454082717f76",
     # faucet, re-pinned DELIBERATELY on 2026-12-07 (old pin a7727680bfb43efbb27029d72519b9da — MEASURED first: the code the
     # exec node held for cid "faucet" hashed to it): pay-per-post pays from the faucet (#218, operator "replace it with
     # faucet, one point of management", "upgrade contract in place") — post_reward / post_paid added, fund / reward /
     # defund byte-identical. Behaviour: tests/test_the_faucet_pays_a_post_once_to_its_judge_within_its_cap.py.
     # AND AGAIN the same day (old pin 871cf7745d9ae703b38caefa7013826c — the settled code on chain, measured): post_reward
     # made operator-only, the separate judge address removed (operator: "judge doesnt have to be a separate contract address").
-    "faucet": "9314560bd6f58cedbe8958ace8e551b3", "hamster": "c3fa475444686ec0e07e3d860603e6c8",
-    "hexholm": "fb2beedd7d9512612bedf6b66d48aadb", "holdem": "33a9aa64ca61443425855809ec5b2d03",
+    "faucet": "9314560bd6f58cedbe8958ace8e551b3", "hamster": "e45d4f0af73898daa68605778a3d790a",
+    "hexholm": "73c3c0076a30d7b98591be41fa740258", "holdem": "7ffea58e17b6f151e13db6220441ea2d",
     # land, 2026-11-11: the Land contract (new; no earlier build to match) — it shipped without a pin (#189). Measured
     # the same way: the exec node's code for e7dfe9aa3cbb4b0c... hashes to this value.
     "land": "29247a8ec984c6b3497de7eb0cd597ae",
@@ -62,7 +66,7 @@ PINS = {
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
     "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
-    "lend": "578d7a1f2cd7a53396f073f69921dade", "mines": "3da1aee0859528f17e6bd36caed7ea2c",
+    "lend": "56b3dab69e443c9e75e8a74c78842ed1", "mines": "9ba713d172c824f5ca12c71137131261",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
     # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,
@@ -75,12 +79,12 @@ PINS = {
     # pets, re-pinned DELIBERATELY on 2026-12-21 (old pin 25fc06c764e9425ed2038e323bf31570): #249 deterministic rules —
     # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
-    "pets": "9266b3efc8034bff4701ab37d4c1740a",
-    "pool": "c963f9f838439b87dc2db2d6996a98ac", "reserve": "eab74c5320347bc2e5134e90eac510f3",
-    "reversi": "ab009904c8260c41b37b97f174c4799e", "roulette": "46ea1f569de58b423cead372ee448617",
-    "scrapline": "b1691cb688a429020bfd2ccf9974999c", "slots": "6524fab380bdf95a2aaa06c0aec6cd17",
-    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "cfb003d37775201200fe1e89ea0d348c",
-    "tictactoe": "c7d3b61a51537a07c35e7dd8a9330cfb",
+    "pets": "1fc89ea5c2939cbffae0637846ca6d5b",
+    "pool": "457ab138b08da1c5f69971a95c1077bb", "reserve": "eab74c5320347bc2e5134e90eac510f3",
+    "reversi": "f86ea8ef99e05828c62fcb28bbd4b473", "roulette": "7d8f3a48c07d9638c838753d27f0101d",
+    "scrapline": "e7b0c9fe07fa0a7793df192d4e499913", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "dcee089725072514c2fe9772cb36d753",
+    "tictactoe": "0fbe9e40de2dcf02d242879525e55a54",
 }
 EXAMPLE_PINS = {"commit_box": "e614388f12a6b5c7105dd3c3f57ca1bf", "counter": "f6f94cddd27ea718cf4a9d0d11486c86",
                 "tip_jar": "16e5516fa26cc7ef74d048f6c7196640"}

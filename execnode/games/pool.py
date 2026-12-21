@@ -120,4 +120,4 @@ def build():
     # C2 (security review 2026-09-23): pool splices tictactoe's `open`, which bounds nothing but g > 0 — the
     # same aliasing hole as the seven board games the review named (this is the eighth). See _lib.id_guard.
     ID_GUARDS = {m: ["r0"] for m in ("open", "join", "move", "agree", "resign", "abort", "cancel")}
-    return zkvmasm.assemble_contract(_lib.guard_ids(SRC, ID_GUARDS))
+    return zkvmasm.assemble_contract(_lib.value_free(_lib.guard_ids(SRC, ID_GUARDS), ABI))  # #249: NADO sent to a method that takes none is refunded

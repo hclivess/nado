@@ -425,7 +425,7 @@ def build():
     src = dict(SRC)
     src["answer"] = "\n".join(_answer())
     src["claim"] = "\n".join(_claim())
-    return zkvmasm.assemble_contract(src)
+    return zkvmasm.assemble_contract(_lib.value_free(src, ABI))  # #249: NADO sent to a method that takes none is refunded
 
 
 # ---- the gen-29 reroll carry (tools/carry.py, doc/stwo/g5-carry.md) -------------------------------------------------
