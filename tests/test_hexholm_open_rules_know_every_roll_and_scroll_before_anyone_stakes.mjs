@@ -99,10 +99,10 @@ ck("most open games reach a win (" + wins + "/" + N + ")", wins >= N * 0.5);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hexlegacy-"));
   let base = null;
   try {
-    const root = execSync("git rev-parse --show-toplevel", { cwd: path.dirname(new URL(import.meta.url).pathname) }).toString().trim();
-    const rev = execSync("git log -n1 --format=%H d1bbbfc0 -- static/hexholm-engine.js", { cwd: root }).toString().trim();
+    const root = execSync("git -c safe.directory=* rev-parse --show-toplevel", { cwd: path.dirname(new URL(import.meta.url).pathname) }).toString().trim();
+    const rev = execSync("git -c safe.directory=* log -n1 --format=%H d1bbbfc0 -- static/hexholm-engine.js", { cwd: root }).toString().trim();
     // the engine as it was before the open rules, its one import pointed back at this tree's nadotx.js
-    const src = execSync(`git show ${rev}:static/hexholm-engine.js`, { cwd: root }).toString()
+    const src = execSync(`git -c safe.directory=* show ${rev}:static/hexholm-engine.js`, { cwd: root }).toString()
       .replace('from "./nadotx.js"', 'from ' + JSON.stringify("file://" + path.join(root, "static/nadotx.js")));
     fs.writeFileSync(path.join(dir, "hexholm-engine.js"), src);
     base = await import(path.join(dir, "hexholm-engine.js"));
