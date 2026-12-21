@@ -60,11 +60,13 @@ const szs = [...html.matchAll(/bk-row (bk-[sb])"><summary style="--sz:(\d+)%"/g)
 ok(szs.length === 52, `every row carries its size (got ${szs.length})`);
 ok(szs.filter(([c, z]) => c === "bk-s" && z === 2).length === 50 && szs.some(([c, z]) => c === "bk-s" && z === 100)
    && szs.some(([c, z]) => c === "bk-b" && z === 50), "a 1-NADO row is 2 % of the 50-NADO row, a 25-NADO bid 50 %; sides by class");
-ok(html.includes("Buy NADO <span class=\"dim\">51 · 100 NADO</span>") && html.includes("Sell NADO <span class=\"dim\">1 · 25 NADO</span>"),
+ok(html.includes("Sell orders <span class=\"dim\">51 · 100 NADO</span>") && html.includes("Buy orders <span class=\"dim\">1 · 25 NADO</span>"),
   "each side's title says how many orders and how much NADO it holds");
 const css = readFileSync(join(root, "static", "dex.html"), "utf8");
-ok(/#otcBook \.bk-row>summary::before\{[^}]*width:var\(--sz/.test(css) && /\.bk-row\.bk-b>summary::before\{background:var\(--dn/.test(css),
-  "the page draws the bar from --sz, red on the sell side");
+ok(/#otcBook \.bk-row>summary::before\{[^}]*width:var\(--sz/.test(css) && /#otcBook \.bk-row>summary::before\{[^}]*background:var\(--dn/.test(css)
+   && /\.bk-row\.bk-b>summary::before\{background:var\(--up/.test(css),
+  "the page draws the bar from --sz: a sell order's red, a buy order's green (2026-12-21: the sell wall was green)");
+ok(/<span class="bk-px \$\{sells \? "dn" : "up"\}">/.test(js), "a sell order's price is red, a buy order's green, the same side as its bar");
 ok(/\[LT\("stBuyOrders", "Buy orders"\), String\(b\.asks\.length\)\]/.test(js) && /\[LT\("stSellOrders", "Sell orders"\), String\(b\.bids\.length\)\]/.test(js),
   "the stats count orders selling NADO as sell orders on NADO / coin (the flip's sides)");
 

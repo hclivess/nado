@@ -2171,7 +2171,7 @@ function otcBookRow(od, maxN = 0) {
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
-  return `<details class="bk-row ${sells ? "bk-s" : "bk-b"}"><summary style="--sz:${sz}%"><span class="bk-px ${sells ? "up" : "dn"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
+  return `<details class="bk-row ${sells ? "bk-s" : "bk-b"}"><summary style="--sz:${sz}%"><span class="bk-px ${sells ? "dn" : "up"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
     + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
@@ -2188,7 +2188,10 @@ function otcBookHtml(open) {
   // curve stays hidden (#marketCard .depthwrap, "this looks very stupid"): the sizes live in the rows a person reads.
   const nOf = (od) => Number(otcRem(od)) / 1e10, maxN = Math.max(0, ...open.map(nOf));
   const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(fmtShort(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
-  return side(asks, LT("otcBuyNado", "Buy NADO")) + side(bids, LT("otcSellNado", "Sell NADO"));
+  // COLOURED AND NAMED BY THE ORDER, NOT BY THE VISITOR (operator 2026-12-21: "why did you make the sell wall on dex
+  // green?"): an order selling NADO is a sell order, red, as on every exchange; the rows were green because they were
+  // labelled "Buy NADO", what a visitor does to them. Keep the price colour, the size bar and the title on the same side.
+  return side(asks, LT("stSellOrders", "Sell orders")) + side(bids, LT("stBuyOrders", "Buy orders"));
 }
 function renderOtc() {
   const book = $("otcBook"), mine = $("otcMine");
