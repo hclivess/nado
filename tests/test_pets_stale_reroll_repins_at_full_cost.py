@@ -1,14 +1,15 @@
-"""A pets reroll whose pinned beacon epoch has gone STALE can be re-pinned by its owner — at the full reroll cost
-(execnode/games/pets.py REROLL, reliability: an item must never be stuck behind a beacon the exec state pruned).
+"""A pets reroll whose pin has gone STALE can be re-pinned by its owner — at the full reroll cost
+(execnode/games/pets.py REROLL). Since #249 a reroll resolves from the item's public counter, not a beacon, so a stale
+pin can always be resolved for free too; the paid re-pin stays as the owner's other choice and never comes cheaper.
 
   * reroll(item)[REROLL_FEE] while irp != 0 and cursor < (irp + REROLL_STALE_EPOCHS) * EPOCH_LENGTH reverts, exactly
     as before (the pin does not move, nothing is charged).
   * once cursor >= (irp + REROLL_STALE_EPOCHS) * EPOCH_LENGTH the same paid call runs phase 1 again: owner only,
     unworn, essence + timber + stone + ore x rarity taken and REROLL_FEE burned — the same charge as a fresh reroll —
     and irp = epoch(cursor) + 2. The affixes are untouched until that new pin resolves.
-  * a value-0 call on a stale pin is still phase 2 (it reverts when the beacon is gone, resolves when present).
-  * the re-pinned item resolves from BEACON(new irp) exactly like any other reroll.
-  * REROLL_STALE_EPOCHS stays inside the exec state's beacon retention, so the re-pin is always reachable first.
+  * a value-0 call on a stale pin is still phase 2 and resolves it from the counter (no beacon is read).
+  * the re-pinned item resolves from the item's counter exactly like any other reroll.
+  * REROLL_STALE_EPOCHS stays inside the exec state's beacon retention (kept from the beacon era; harmless).
 
 Run: python3 tests/test_pets_stale_reroll_repins_at_full_cost.py
 """
@@ -113,9 +114,6 @@ st.cursor = (irp + P.REROLL_STALE_EPOCHS) * EL - 1
 r = call(st, cid, A, "reroll", [IID], P.REROLL_FEE)
 check("one block before the stale age, a paid reroll still reverts (pin kept, nothing charged)",
       "ok" not in r and rd(st, cid, P.IRP, IID) == irp and costs(st, cid, A) == (c1, b1), r)
-r = call(st, cid, A, "reroll", [IID])
-check("a value-0 call on a pin whose beacon is gone reverts (phase 2 cannot read it)",
-      "ok" not in r and rd(st, cid, P.IRP, IID) == irp, r)
 
 st.cursor = (irp + P.REROLL_STALE_EPOCHS) * EL
 r = call(st, cid, B, "reroll", [IID], P.REROLL_FEE)
@@ -135,12 +133,11 @@ r = call(st, cid, A, "reroll", [IID], P.REROLL_FEE)
 check("the new pin is young again: a second paid call reverts and charges nothing",
       "ok" not in r and rd(st, cid, P.IRP, IID) == irp2 and costs(st, cid, A) == (c2, b2), r)
 
-st.beacons[irp2] = 0xC0FFEE1234
 st.cursor = irp2 * EL
 r = call(st, cid, B, "reroll", [IID])
-salt = (st.beacons[irp2] % _lib.vm_mod() + irp2 + IID) % _lib.vm_mod()
+salt = P.ref_reroll_salt(0, IID)
 after = [rd(st, cid, P.IA_BASE + k, IID) for k in range(3)]
-check("the re-pinned reroll resolves from BEACON(new irp) + irp + item and clears the pin",
+check("the re-pinned reroll resolves from the item's counter (0 * 2^32 + item) and clears the pin",
       "ok" in r and after == P.ref_affixes(salt, RAR) and rd(st, cid, P.IRP, IID) == 0, (r, after))
 
 # a worn item can never be re-pinned (equip refuses a pending item, but pin a worn one directly to be sure)
@@ -154,15 +151,15 @@ r = call(st, cid, A, "reroll", [IID], P.REROLL_FEE)
 check("a stale pin on a worn item is not re-pinned (phase 1's unworn rule applies)",
       "ok" not in r and rd(st, cid, P.IRP, IID) == 20, r)
 
-# a stale pin whose beacon IS still present can still be resolved for free (value 0), as before
+# a stale pin with NO beacon recorded anywhere still resolves for free (value 0): the counter needs none
 st, cid = fresh()
 for f, v in ((P.IO, zkvm_addr_digest(A)), (P.IT, 1), (P.IR, RAR), (P.IE, 0), (P.IRP, 20)):
     put(st, cid, f, IID, v)
-st.beacons[20] = 0xABCDEF
+st.beacons = {}
 st.cursor = (20 + P.REROLL_STALE_EPOCHS) * EL + 7
 r = call(st, cid, B, "reroll", [IID])
-salt = (st.beacons[20] % _lib.vm_mod() + 20 + IID) % _lib.vm_mod()
-check("a value-0 call on a stale pin whose beacon is still present resolves it as phase 2",
+salt = P.ref_reroll_salt(0, IID)
+check("a value-0 call on a stale pin resolves it as phase 2 from the counter, with no beacon at all",
       "ok" in r and rd(st, cid, P.IRP, IID) == 0
       and [rd(st, cid, P.IA_BASE + k, IID) for k in range(3)] == P.ref_affixes(salt, RAR), r)
 

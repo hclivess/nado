@@ -756,17 +756,17 @@ def t_pets():
     genes = {}
     for i, pid in enumerate((1, 2, 3, 4)):
         who = A if i % 2 == 0 else B
-        assert "ok" in call("mint", [pid], ptz.MINT_FEE, who)
+        assert "ok" in call("mint", [pid], ptz.ref_egg_price(pid), who)
         gh = rd(ptz.BH, pid)
         h0, h1 = _r.randint(1, 2**60), _r.randint(1, 2**60)
         st.block_hashes[gh] = h0; st.block_hashes[gh + 1] = h1; st.cursor = max(st.cursor, gh + 2)
         assert "ok" in call("hatch", [pid], None, who)
-        gene = ptz.ref_gene(h0, h1, pid); sp = ptz.ref_tier(gene)
+        gene = ptz.ref_gene_open(pid); sp = ptz.ref_tier(gene)          # #249: H(pid); the block hashes play no part
         assert rd(ptz.GL, pid) == (gene & 0xFFFFFFFF) and rd(ptz.GH, pid) == (gene >> 32) & 0xFFFFFFFF   # v2: lo32 of the high word
         assert rd(ptz.SP, pid) == sp and rd(ptz.SI, pid) == ptz.ref_si(gene, sp)
         assert rd(ptz.AP, pid) == ptz.ref_stat(gene, sp, 9) and rd(ptz.PW, pid) == ptz.ref_power(gene, sp)
         genes[pid] = (gene, sp)
-    # feed math + training differential (one success or fail, exact)
+    # feed math + training differential (#249: a deterministic meter — each session adds ref_train_step, exact)
     st.cursor = rd(ptz.FU, 1) - 200000
     fu0 = rd(ptz.FU, 1)
     assert "ok" in call("feed", [1], 7 * 10**9, A)
@@ -775,13 +775,14 @@ def t_pets():
         stat = t % 10
         assert "ok" in call("train", [1, stat], ptz.TRAIN_FEE, A)
         th = rd(ptz.TH, 1)
-        h0, h1 = _r.randint(1, 2**60), _r.randint(1, 2**60)
-        st.block_hashes[th] = h0; st.block_hashes[th + 1] = h1; st.cursor = max(st.cursor, th + 2)
-        tb0 = rd(ptz.TB_BASE + stat, 1)
+        st.cursor = max(st.cursor, th + 1)
+        tb0, tp0 = rd(ptz.TB_BASE + stat, 1), rd(ptz.TP_BASE + stat, 1)
         cur = ptz.ref_stat(*genes[1], stat) + tb0
-        ok_ref = ptz.ref_train_ok(ptz.ref_train_roll(h0, h1, 1, stat), cur, genes[1][1])
+        total = tp0 + ptz.ref_train_step(cur, genes[1][1])
+        gain = 1 if total >= ptz.TRAIN_STEP else 0
         assert "ok" in call("train_resolve", [1], None, A)
-        assert rd(ptz.TB_BASE + stat, 1) - tb0 == (1 if ok_ref else 0), "train differential"
+        assert rd(ptz.TB_BASE + stat, 1) - tb0 == gain, "train differential"
+        assert rd(ptz.TP_BASE + stat, 1) == total - gain * ptz.TRAIN_STEP, "progress carried exactly"
     # battles: several fights, each turn-engine result differentially checked vs ref_battle_turns
     fights = 0
     for bid in range(100, 108):
@@ -794,18 +795,15 @@ def t_pets():
             continue
         pa, pb = a_p[0], b_p[0]
         call("feed", [pa], 5 * 10**9, A); call("feed", [pb], 5 * 10**9, B)
-        # commit-reveal battle (Release B): each owner commits HASH(secret); both reveal; the duel runs over
-        # HASH(s1 + s2 + bid) in place of the block-hash pair
-        s1, s2 = _r.randint(1, 2**60), _r.randint(1, 2**60)
-        if "revert" in call("challenge", [bid, pa, pb, games_lib.vm_hash([s1])], 1000, A):
+        # open battle (#249): the duel is ref_battle_open(bid, ...) over the stats, known before anyone stakes; the
+        # accepter passes the result it saw and the contract settles in that same call
+        if "revert" in call("challenge", [bid, pa, pb, 0], 1000, A):
             continue
-        if "revert" in call("accept", [bid, games_lib.vm_hash([s2])], 1000, B):
-            continue
-        assert "ok" in call("reveal_battle", [bid, s1], None, A) and "ok" in call("reveal_battle", [bid, s2], None, B)
         effA = [ptz.ref_stat(*genes[pa], i) + rd(ptz.TB_BASE + i, pa) for i in range(10)]
         effB = [ptz.ref_stat(*genes[pb], i) + rd(ptz.TB_BASE + i, pb) for i in range(10)]
-        a_wins, dies, _h0, _h1, _log = ptz.ref_battle_turns(ptz.ref_battle_seed(s1, s2, bid), 0, bid, effA, effB)
-        assert "ok" in call("resolve_battle", [bid], None, B)
+        a_wins, dies, _h0, _h1, _log = ptz.ref_battle_open(bid, effA, effB)
+        if "revert" in call("accept", [bid, ptz.ref_battle_expect(a_wins, dies)], 1000, B):
+            continue
         assert rd(ptz.WW, bid) == (pa if a_wins else pb), "battle winner differential"
         loser = pb if a_wins else pa
         assert rd(ptz.WD, bid) == (loser if dies else 0), "death differential"
@@ -825,7 +823,7 @@ def t_pets():
     assert fights >= 3, f"only {fights} fights"
     # marketplace + naming (fresh pets so they're alive)
     for pid, who in ((20, A), (21, B)):
-        call("mint", [pid], ptz.MINT_FEE, who)
+        call("mint", [pid], ptz.ref_egg_price(pid), who)
         gh = rd(ptz.BH, pid)
         st.block_hashes[gh] = _r.randint(1, 2**60); st.block_hashes[gh + 1] = _r.randint(1, 2**60)
         st.cursor = max(st.cursor, gh + 2)
@@ -839,7 +837,7 @@ def t_pets():
     assert "ok" in call("name", [21, "Rex"], None, A)
     assert "revert" in call("name", [21, "Fido"], None, A), "no renames"
     v = st.decode_view(st.contracts[cid])
-    assert v["nm"][str(21)] == "Rex" and "tb" in v
+    assert v["nm"][str(21)] == "Rex" and "tp" in v          # #249: six sessions leave progress on the meter (tp), a point only past 10000
     assert not [k for k in st.contracts[cid]["storage"]["slots"] if int(k) >> 32 == ptz.SC], "scratch"
 
 # pets_hatch_proves retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted

@@ -32,11 +32,28 @@ for (const v of V.hatches) {
   eq(`stats(${v.pid})`, G.baseStats(gene, sp).join(","), v.stats.join(","));
   eq(`power(${v.pid})`, G.powerOf(gene, sp), v.pw);
 }
-for (const v of V.trainings) {
-  const roll = G.trainRollOf(v.bh0, v.bh1, v.pid, v.i);
-  eq(`troll(${v.pid},${v.i})`, roll, v.roll);
-  eq(`tok(${v.pid},${v.i})`, G.trainOk(roll, v.cur, v.sp), v.ok);
+for (const v of V.trainings) eq(`trainStep(${v.sp},${v.cur})`, G.trainStep(v.sp, v.cur), v.step);
+// #249: what the shop shows before an egg is bought is what mint() charges and hatch() makes
+for (const v of V.eggs || []) {
+  eq(`eggGene(${v.pid})`, G.geneOpen(v.pid), v.gene);
+  eq(`eggTier(${v.pid})`, G.eggTierOf(v.pid), v.sp);
+  eq(`eggPrice(${v.pid})`, G.eggPriceOf(v.pid), v.price);
 }
+// #249: the duel shown before accept is the duel accept() settles, and its expect value is the one it requires
+for (const v of V.openBattles || []) {
+  const b = G.battleOpenOf(v.bid, v.effA, v.effB);
+  eq(`openBattle(${v.bid}) winner`, b.aWins, v.aWins);
+  eq(`openBattle(${v.bid}) dies`, b.dies, v.dies);
+  eq(`openBattle(${v.bid}) final HP`, b.h0 + "/" + b.h1, v.hp0 + "/" + v.hp1);
+  eq(`openBattle(${v.bid}) expect`, G.battleExpect(b), v.expect);
+}
+const packed = (a) => a == null ? null : a.map((x) => x.stat * G.AFFIX_MUL + x.points).join(",");
+for (const v of V.finds || []) {
+  const f = G.findOf(v.n, v.bid, v.rarity);
+  eq(`find(${v.n},${v.bid}) hit`, !!f, v.hit);
+  if (v.hit && f) { eq(`find(${v.n},${v.bid}) slot`, f.slot, v.slot); eq(`find(${v.n},${v.bid}) affixes`, packed(f.affixes), v.affixes.join(",")); }
+}
+for (const v of V.rerolls || []) eq(`reroll(${v.n},${v.iid})`, packed(G.rerollOf(v.n, v.iid, v.rarity)), v.affixes.join(","));
 for (const v of V.battles) {
   const b = G.battleOf(v.bh0, v.bh1, v.bid, v.effA, v.effB);
   eq(`battle(${v.bid}) winner`, b.aWins, v.aWins);

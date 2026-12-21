@@ -21,6 +21,10 @@ from execnode.games import _lib   # the contract's hash and word, per generation
 from execnode.games.pets import (                    # noqa: F401 — re-exported for the harnesses
     DIE_PCT, CAP_BATTLE, TIER_CUM, TIER_BASE, TIER_COUNT, STAT_TIER_BONUS,
     roll32, ref_tier, ref_si, ref_stat, ref_power, ref_train_ok,
+    # #249 deterministic rules: open eggs, the training meter, open battles, counter-driven gear
+    EGG_PRICE, TRAIN_STEP, DROP_ONE_IN, GEAR_SLOTS, AFFIX_MUL, AFFIX_CAP,
+    ref_gene_open, ref_egg_price, ref_train_step, ref_find_roll_open, ref_reroll_salt,
+    ref_battle_open, ref_battle_expect, ref_affixes,
 )
 from execnode.games.pets import (
     ref_gene as _ref_gene,
@@ -66,3 +70,29 @@ def ref_battle(bh, wh, bid, pwa, pwb):
     sa = pwa * (75 + roll32((q + 1) % _lib.vm_mod()) % 100)
     sb = pwb * (75 + roll32((q + 2) % _lib.vm_mod()) % 100)
     return (sa > sb), (roll32((q + 3) % _lib.vm_mod()) % 100 < DIE_PCT)
+
+
+# ---- the last commit-reveal code (#249) -----------------------------------------------------------------------------
+# Since #249 challenge() issues OPEN battles (wm == 2) that settle inside accept(), so the current code can no longer
+# CREATE a commit-reveal (wm == 1) battle — but the ones open on chain when the upgrade lands must still settle, carry
+# and refund. Tests build such a battle under this commit's code and then upgrade in place, as the chain does.
+PRE_OPEN = "cdb2d08c"
+
+
+def commit_reveal_module():
+    """execnode/games/pets.py as of PRE_OPEN, imported under its own name; None in a shallow clone without it."""
+    import importlib.util
+    import subprocess
+    import tempfile
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = subprocess.run(["git", "-c", "safe.directory=*", "-C", root, "show", PRE_OPEN + ":execnode/games/pets.py"],
+                         capture_output=True, text=True).stdout
+    if "def build" not in src:
+        return None
+    path = os.path.join(tempfile.mkdtemp(dir=os.environ["HOME"]), "pets_commit_reveal.py")
+    with open(path, "w") as f:
+        f.write(src)
+    spec = importlib.util.spec_from_file_location("pets_commit_reveal", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod

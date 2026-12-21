@@ -6,24 +6,28 @@ on a built-in marketplace (list/buy + escrowed offers), and fights consent-based
 winner's owner CLAIMS the loser. Fees (mint/food/train) are BURNED — accumulated on the contract's own
 balance with no code path that can ever pay them out, publicly tallied in slot 1.
 
-Chain-random formulas (H = the VM's BLAKE2s word hash, sums wrap at 2^256; the browser mirrors them via nadodapp
-algHashn -> blake2s.js hashWords — see static/pets-genes.js):
-    gene    = H(bh(b) + bh(b+1) + pid)                        b = mint cursor + 2
+NO CHANCE DECIDES ANYTHING OF VALUE (issue #249, 2026-12-21). Every outcome below is a fixed function of public
+data, so a player can see it BEFORE paying or accepting: an egg is a purchase of a known animal, training is a
+progress meter, a battle's result is on the page before the defender accepts, and the next gear find and reroll
+are visible in advance. Gambling law in most jurisdictions turns on chance deciding a result that money rides on;
+here nothing hidden is drawn. (H = the VM's BLAKE2s word hash; the browser mirrors every formula in
+static/pets-genes.js.)
+    gene    = H(pid)                                          (eggs minted before #249: same rule at hatch)
     roll(x) = LO32(H(x))                                      (the 32-bit window every derived roll uses)
-    tier sp = 1 + Σ(roll(gene+555) % 100000 >= T)  T ∈ {78000,95000,98900,99750,99960}   (6 tiers,
-              odds 78/17/3.9/0.85/0.21/0.04 % — geometric ~4.5x decay)
+    tier sp = 1 + Σ(roll(gene+555) % 100000 >= T)  T ∈ {78000,95000,98900,99750,99960}
+    price   = EGG_PRICE[sp]  — mint(pid) charges the price of the tier the egg WILL hatch into
     species si = TIER_BASE[sp] + roll(gene+777) % TIER_COUNT[sp]
     stat_i  = roll(gene+1000+i) % 60 + 1 + (sp-1)*6           i = 0..9, locked at hatch
-    train   = roll(bh(th)+bh(th+1)+pid*16+i) % 100 ;  success ⟺ roll·(K+cur) < 100·K,  K = 10+30·sp
-    battle  = the turn-based v2 duel (see _resolve_battle) over q = seed + bid·8, seed = H(s1 + s2 + bid)
-              from the two owners' committed secrets (wm == 1; a battle issued before that upgrade keeps
-              seed = bh(wh) + bh(wh+1)) — every stat
-              fights: str damage · agi dodge · vit HP · int accuracy · wis mitigation · cha intimidation ·
-              loy regen · luck crit · spd turn-share · app bulk+bite. Winner = higher remaining HP FRACTION
-              (integer cross-multiply, tie -> defender); the loser dies iff roll(q+999999) % 100 < 10.
-              A side that does not reveal by wrd forfeits (no death roll); no reveal at all = void.
-    find    = roll(BEACON(bdp) + bdp + bid), bdp pinned at the previous collect (epoch + 2) — see _item_drop
-    reroll  = affixes salted BEACON(irp) + irp + itemId, irp pinned by the paid reroll call — see REROLL
+    train   = progress[pid,i] += TRAIN_STEP·K // (K+cur), K = 10+30·sp; the stat gains +1 each time progress
+              reaches TRAIN_STEP (the same average rate the old K/(K+cur) chance gave, with no draw)
+    battle  = the turn-based v2 duel (see _resolve_battle) over q = H(bid) + bid·8 (wm == 2, every battle
+              issued since #249: public the moment it is issued, so both sides see the result and the loser's
+              fate before any stake is accepted). wm == 1 battles issued before keep their committed secrets,
+              wm == 0 the block-hash pair. Every stat fights: str damage · agi dodge · vit HP · int accuracy ·
+              wis mitigation · cha intimidation · loy regen · luck crit · spd turn-share · app bulk+bite.
+              Winner = higher remaining HP FRACTION (tie -> defender); the loser dies iff roll(q+999999) % 100 < 10.
+    find    = roll(n·2^32 + bid), n = the building's count of resolved finds (BDN) — see _item_drop
+    reroll  = affixes salted n·2^32 + itemId, n = the item's count of rerolls (IRN) — see REROLL
 
 Pet fields (key = pid < 2^32): 1(slot: global burn tally) · 2 ow 3 bh 4 gn 5 gl 6 gh (gene + its lo/hi
   32-bit halves — JS floats can't hold a 256-bit word) 7 sp 8 si 9 ap 10 pw 11 fu 12 tf 13 ex 14 nm
@@ -32,7 +36,7 @@ Offers (key = offerId): 40 ob 41 op 42 ov 43 os. Battles (key = bid): 50 wa 51 w
   55 wn 56 ww 57 wd 44 wx1 45 wx2 46 wr1 47 wr2 48 wm 49 wrd 58 wc1 59 wc2 (commit-reveal). Indexes: pets (cnt slot 0, list field 60) · offers (cnt slot 2, list field 61) ·
   battles (cnt slot 3, list field 62). Battle scratch: 950+i keyed bid (scrubbed on success; a failed
   call reverts to a no-op).
-Methods: mint(pid)[1 NADO] · hatch(pid) · rebirth(pid)[0.1 NADO] · feed(pid)[meal] · transfer(pid,to) ·
+Methods: mint(pid)[EGG_PRICE[tier]] · hatch(pid) · rebirth(pid)[0.1 NADO] · feed(pid)[meal] · transfer(pid,to) ·
   name(pid,name) · list(pid,price) · unlist(pid) · buy(pid)[price] · offer(oid,pid)[bid] ·
   accept_offer(oid) · cancel_offer(oid) · train(pid,stat)[0.5 NADO] · train_resolve(pid) ·
   challenge(bid,myPet,theirPet,commit)[stake] · accept(bid,commit)[stake] · reveal_battle(bid,secret) ·
@@ -58,6 +62,12 @@ TIER_CUM = [78000, 95000, 98900, 99750, 99960]                                  
 TIER_BASE = {1: 1, 2: 205, 3: 571, 4: 840, 5: 965, 6: 1002}                        # first si of each tier band
 TIER_COUNT = {1: 204, 2: 366, 3: 269, 4: 125, 5: 37, 6: 7}                         # species per tier (sum 1008)
 STAT_TIER_BONUS = 6
+# EGG_PRICE (#249): an egg's tier is public before it is bought (gene = H(pid)), so the egg is priced by what it is.
+# Each price is ~0.78/P(tier) NADO — the NADO the old 1-NADO draw spent on average per pet of that tier — so a rare
+# animal costs what it cost before, paid knowingly instead of drawn.
+EGG_PRICE = {1: 10**10, 2: 5 * 10**10, 3: 20 * 10**10, 4: 100 * 10**10, 5: 400 * 10**10, 6: 2000 * 10**10}
+TRAIN_STEP = 10000            # training progress that makes one stat point (#249: a meter, not a roll)
+TP_BASE = 120                 # 120..129: training progress per stat index, keyed pid (parallel to TB_BASE)
 
 BURN_SLOT = 1
 OW, BH, GN, GL, GH, SP, SI, AP, PW, FU, TF, EX, NM = 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
@@ -104,6 +114,22 @@ def roll32(x):
 
 def ref_gene(bh0, bh1, pid):
     return _lib.vm_hash([(bh0 % _lib.vm_mod() + bh1 % _lib.vm_mod() + pid) % _lib.vm_mod()])
+
+
+def ref_gene_open(pid):
+    """#249: the gene of every egg hatched from now on — H(pid), known the moment the egg id is picked."""
+    return _lib.vm_hash([pid % _lib.vm_mod()])
+
+
+def ref_egg_price(pid):
+    """What mint(pid) charges: the price of the tier the egg will hatch into."""
+    return EGG_PRICE[ref_tier(ref_gene_open(pid))]
+
+
+def ref_train_step(cur, sp):
+    """Progress one training session adds to a stat at effective value `cur` (TRAIN_STEP = one point)."""
+    k = 10 + 30 * sp
+    return TRAIN_STEP * k // (k + cur)
 
 
 def ref_tier(gene):
@@ -175,11 +201,25 @@ def ref_battle_seed(s1, s2, bid):
     return _lib.vm_hash([(s1 % _lib.vm_mod() + s2 % _lib.vm_mod() + bid) % _lib.vm_mod()])
 
 
-def ref_find_roll(beacon, pin, bid):
-    """The building-find roll of a pinned collect: LO32(H(BEACON(pin) + pin + bid)). A find happens iff
-    roll % DROP_ONE_IN == 0 and the rarity recorded at pin time is > 0; the roll then salts the gear slot
-    (roll % GEAR_SLOTS) and the affixes, exactly as the pre-beacon find did."""
-    return roll32((beacon % _lib.vm_mod() + pin + bid) % _lib.vm_mod())
+def ref_find_roll_open(n, bid):
+    """#249: the find roll of a building's (n+1)-th resolved find: LO32(H(n * 2^32 + bid)), n = BDN before it."""
+    return roll32(n * _2_32 + bid)
+
+
+def ref_reroll_salt(n, iid):
+    """#249: the affix salt of an item's (n+1)-th reroll: n * 2^32 + iid, n = IRN before it."""
+    return n * _2_32 + iid
+
+
+def ref_battle_open(bid, eff_a, eff_b):
+    """#249: the duel of an open (wm == 2) battle — public the moment it is issued:
+    ref_battle_turns(H(bid), 0, bid, ...) (cr_both with both secrets 0)."""
+    return ref_battle_turns(ref_battle_seed(0, 0, bid), 0, bid, eff_a, eff_b)
+
+
+def ref_battle_expect(a_wins, dies):
+    """What an accepter passes for an open battle: the result it previewed, 1 + a_wins + 2*dies (never 0)."""
+    return 1 + int(bool(a_wins)) + 2 * int(bool(dies))
 
 
 def ref_affixes(salt, rarity):
@@ -216,13 +256,29 @@ def _alive_pid(pid_reg):
             "lt r5 r6", "notb r5", "require r5"]
 
 
+def _egg_tier(gene_reg, out):
+    """out = the tier of `gene_reg`: 1 + Σ(roll(gene+555) % 100000 >= T). Clobbers r4, r5, r6, r7."""
+    L = ["mov r5 " + gene_reg, "movi r6 555", "add r5 r6"] + _roll32("r5", "r5")
+    L += ["movi r6 100000", "divmodw r5 r6", "mov r5 r7", f"movi {out} 1"]
+    for t in TIER_CUM:
+        L += ["mov r6 r5", f"movi r4 {t}", "lt r6 r4", "notb r6", f"add {out} r6"]
+    return L
+
+
+# mint(pid)[EGG_PRICE[tier]] (#249): the egg's gene is H(pid), so its tier — and its animal and stats — are public
+# before the call; the price is the price of that tier. INVARIANT: the egg is a purchase of a known pet, never a
+# draw, because hatch derives the gene from pid alone (no block hash, no beacon) and mint charges the tier's price.
 MINT = "\n".join(
-    ["ctx r3 value", f"movi r5 {MINT_FEE}", "eq r3 r5", "require r3",
+    ["hash r3 <- r0"] + _egg_tier("r3", "r2")                                      # r2 = tier
+    + ["movi r1 0"]
+    + [op for t, price in sorted(EGG_PRICE.items()) for op in
+       ["mov r5 r2", f"movi r6 {t}", "eq r5 r6", f"movi r6 {price}", "mul r5 r6", "add r1 r5"]]   # r1 = price
+    + ["ctx r3 value", "eq r3 r1", "require r3",
      "movi r2 0", "lt r2 r0", "require r2",
      f"movi r2 {_2_32}", "mov r5 r0", "lt r5 r2", "require r5"]
     + _sl(OW) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
     # burn tally += fee (the NADO stays on the contract with no spend path — burned, publicly tallied)
-    + [f"movi r4 {BURN_SLOT}", "sload r5 r4", f"movi r6 {MINT_FEE}", "add r5 r6", "sstore r4 r5"]
+    + [f"movi r4 {BURN_SLOT}", "sload r5 r4", "add r5 r1", "sstore r4 r5"]          # the tier's price
     + ["ctx r5 caller"] + _sl(OW) + ["sstore r4 r5"]
     + _sl(BH) + ["ctx r5 cursor", f"movi r6 {HATCH_DELAY}", "add r5 r6", "sstore r4 r5"]
     + _sl(FU) + ["ctx r5 cursor", f"movi r6 {HATCH_DELAY + START_BELLY}", "add r5 r6", "sstore r4 r5"]
@@ -235,11 +291,11 @@ def _hatch():
     L = _sl(OW) + ["sload r5 r4", "require r5"]                                  # exists
     L += _sl(GN) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]            # not hatched
     L += _sl(BH) + ["sload r5 r4", "movi r6 1", "add r5 r6",
-                    "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]        # gene blocks exist
+                    "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]        # incubated (HATCH_DELAY)
     L += _alive_pid("r0")
-    # gene = H(bh0 + bh1 + pid)
-    L += _sl(BH) + ["sload r5 r4", "bhash r3 r5", "movi r6 1", "add r5 r6", "bhash r6 r5",
-                    "add r3 r6", "add r3 r0", "hash r3 <- r3"]
+    # gene = H(pid) (#249). It was H(bh0 + bh1 + pid), a draw from block hashes nobody knew when paying.
+    # INVARIANT: no block hash or beacon reaches the gene — the egg the buyer saw priced is the pet that hatches.
+    L += ["hash r3 <- r0"]
     L += _sl(GN) + ["sstore r4 r3"]
     # gl/gh: exact 32-bit halves for the browser (JS floats can't carry a 256-bit word)
     L += ["mov r5 r3", "lo32 r5"] + _sl(GL) + ["sstore r4 r5"]
@@ -427,16 +483,15 @@ def _train_resolve():
     # i -> SC1 ; cur = eff stat -> r1
     L += _sl(TI) + ["sload r5 r4", "movi r6 1", "sub r5 r6", f"movi r4 {_sc(1)}", "sstore r4 r5"]
     L += _eff_stat("r0", _sc(1), "r1")
-    # roll = roll32(bh(th)+bh(th+1)+pid*16+i) % 100 -> r2
-    L += _sl(TH) + ["sload r5 r4", "bhash r2 r5", "movi r6 1", "add r5 r6", "bhash r6 r5", "add r2 r6",
-                    "mov r5 r0", "movi r6 16", "mul r5 r6", "add r2 r5",
-                    f"movi r5 {_sc(1)}", "sload r5 r5", "add r2 r5"]
-    L += _roll32("r2", "r2") + ["movi r5 100", "rem r2 r5"]
-    # success = roll*(K+cur) < 100*K ; K = 10 + 30*sp
+    # PROGRESS, not a roll (#249): step = TRAIN_STEP*K // (K+cur), K = 10 + 30*sp. It replaced
+    # roll32(bh(th)+bh(th+1)+pid*16+i) % 100 against K/(K+cur) — the same average rate, with no draw.
+    # INVARIANT: no block hash reaches a training result; a session's outcome is known before its fee is paid.
     L += _sl(SP) + ["sload r5 r4", "movi r6 30", "mul r5 r6", "movi r6 10", "add r5 r6"]   # K
-    L += ["mov r6 r5", "add r6 r1", "mul r2 r6",                                 # roll*(K+cur)
-          "movi r6 100", "mul r5 r6",                                            # 100*K
-          "lt r2 r5"]                                                            # r2 = success
+    L += ["mov r6 r5", "add r6 r1", f"movi r3 {TRAIN_STEP}", "mul r5 r3", "divmod r5 r6", "mov r3 r5"]   # r3 = step
+    L += [f"movi r4 {TP_BASE}", f"movi r5 {_sc(1)}", "sload r5 r5", "add r4 r5",
+          f"movi r5 {_2_32}", "mul r4 r5", "add r4 r0", "sload r6 r4", "add r6 r3"]   # r6 = progress + step
+    L += [f"movi r5 {TRAIN_STEP}", "mov r2 r6", "lt r2 r5", "notb r2",               # r2 = success (a full point)
+          "mov r3 r2", "mul r3 r5", "sub r6 r3", "sstore r4 r6"]                    # keep the remainder
     # tb[pid,i] += success ; pw += success ; tr = 2 - success ; session closed
     L += [f"movi r4 {TB_BASE}", f"movi r5 {_sc(1)}", "sload r5 r5", "add r4 r5",
           f"movi r5 {_2_32}", "mul r4 r5", "add r4 r0", "sload r5 r4", "add r5 r2", "sstore r4 r5"]
@@ -495,13 +550,15 @@ RELEASE = "\n".join(
     + _sl(OW) + ["movi r5 0", "sstore r4 r5"]
     + _sl(MP) + ["movi r5 0", "sstore r4 r5", "ret r0"])
 
-# challenge(bid, myPet, theirPet, commit)[stake]: issue a COMMIT-REVEAL battle. `commit` = HASH(secret), the
-# challenger's half of the battle seed (static/pets.js: algHashn([secret]), the same in-VM BLAKE2s HASH holdem uses).
-# INVARIANT: every battle issued from this code is wm == 1 with a nonzero commitment, because the call reverts on
-# commit == 0 — a new battle can never fall back to the block-hash seed a block producer could choose.
+# challenge(bid, myPet, theirPet, commit)[stake]: issue an OPEN battle (wm == 2, #249). The seed is H(bid): the
+# duel, the winner and the loser's fate are public the moment the challenge lands, so the defender accepts (or not)
+# knowing the result. `commit` is ignored (kept so the ABI and older pages still call it).
+# INVARIANT: every battle issued from this code is wm == 2 with both sides marked revealed (secrets 0), because
+# resolve_battle then reads q = H(0 + 0 + bid) + bid*8 — no hidden secret and no block hash decides a new battle.
+# (wm == 1 commit-reveal battles issued before #249 settle under their own rules below.)
 CHALLENGE = "\n".join(
-    ["mov r5 r3", "nez r5", "require r5"]                                        # a real commitment
-    + _sl(WC1) + ["sstore r4 r3"] + _sl(WM) + ["movi r5 1", "sstore r4 r5"]      # (reverted with the call)
+    _sl(WM) + ["movi r5 2", "sstore r4 r5"]                                      # (reverted with the call)
+    + _sl(WR1) + ["movi r5 1", "sstore r4 r5"] + _sl(WR2) + ["movi r5 1", "sstore r4 r5"]
     + ["movi r3 0", "lt r3 r0", "require r3",
        f"movi r3 {_2_32}", "mov r5 r0", "lt r5 r3", "require r5"]
     + _sl(WN) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
@@ -518,32 +575,6 @@ CHALLENGE = "\n".join(
     + [f"movi r4 {WCNT_SLOT}", "sload r5 r4", f"slot r6 {WLIST} r5", "sstore r6 r0",
        "movi r3 1", "add r5 r3", "sstore r4 r5", "ret r0"])
 
-# accept(bid, commit)[stake]. A wm == 1 battle takes the accepter's commitment (nonzero, and not a copy of the
-# challenger's) and opens the reveal window: wrd = cursor + REVEAL_WINDOW. A challenge issued before the
-# upgrade (wm == 0) is accepted exactly as before and settles from the block-hash pair; its commit arg is ignored.
-# The fighters' rest lock (EX) also covers the reveal window, so neither pet can be sold or transferred while
-# its battle is still undecided.
-ACCEPT = "\n".join(
-    _sl(WM) + ["sload r5 r4", "nez r5", "notb r5", "jnz r5 @acc_legacy"]
-    + ["mov r5 r1", "nez r5", "require r5"]                                      # a real commitment
-    + _sl(WC1) + ["sload r5 r4", "mov r6 r1", "eq r6 r5", "notb r6", "require r6"]   # not the challenger's copy
-    + _sl(WC2) + ["sstore r4 r1"]
-    + _sl(WRD) + ["ctx r5 cursor", f"movi r6 {REVEAL_WINDOW}", "add r5 r6", "sstore r4 r5"]
-    + ["acc_legacy:"]
-    + _sl(WN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
-    + _sl(WB) + ["sload r1 r4"] + _sl(WA) + ["sload r2 r4"]
-    + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "require r6"]   # defender consents
-    + ["ctx r3 value"] + _sl(WS) + ["sload r5 r4", "eq r5 r3", "require r5"]
-    + _alive_pid("r1") + _alive_pid("r2")
-    + [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6",
-       f"slot r4 {EX} r2", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]
-    + _sl(WP) + ["sload r5 r4", "add r5 r3", "sstore r4 r5"]
-    + _sl(WH) + ["ctx r5 cursor", f"movi r6 {HATCH_DELAY}", "add r5 r6", "sstore r4 r5"]
-    # rest lock = cursor + HATCH_DELAY + EXHAUST (+ REVEAL_WINDOW for a commit-reveal battle: wm * window)
-    + [op for pr in ("r1", "r2") for op in
-       [f"slot r4 {EX} {pr}", "ctx r5 cursor", f"movi r6 {HATCH_DELAY + EXHAUST}", "add r5 r6",
-        f"slot r6 {WM} r0", "sload r6 r6", f"movi r7 {REVEAL_WINDOW}", "mul r6 r7", "add r5 r6", "sstore r4 r5"]]
-    + _sl(WN) + ["movi r5 2", "sstore r4 r5", "ret r0"])
 
 # reveal_battle(bid, secret): open one side's commitment. Permissionless (whoever holds the secret may reveal),
 # accepted battles only, and only up to the deadline wrd. The side is the commitment the secret hashes to.
@@ -743,15 +774,71 @@ def _resolve_battle():
     L += [f"movi r4 {_bsl(_M1)}", "sload r5 r4", "mul r1 r5",
           f"movi r4 {_bsl(_M0)}", "sload r5 r4", "mul r2 r5",
           "lt r2 r1"]                                                                 # r2 = a_wins
+    # wm == 2 (open, #249): settle only the result the accepter previewed (wc2 = 1 + a_wins + 2*dies); anything
+    # else means a pet changed before the accept landed -> void, both stakes back. See ACCEPT.
+    L += _sl(WM) + ["sload r5 r4", "movi r6 2", "eq r5 r6", "notb r5", "jnz r5 @aw"]
+    L += [f"movi r4 {_bsl(_Q)}", "sload r5 r4", "movi r6 999999", "add r5 r6"] + _roll32("r5", "r5")
+    L += ["movi r6 100", "rem r5 r6", f"movi r6 {DIE_PCT}", "lt r5 r6",                 # r5 = dies
+          "mov r3 r5", "movi r6 2", "mul r3 r6", "add r3 r2", "movi r6 1", "add r3 r6"]  # r3 = 1 + a + 2*dies
+    L += _sl(WC2) + ["sload r5 r4", "eq r5 r3", "jnz r5 @aw"]
+    L += _refund_stakes() + _scrub_battle() + ["ret r0"]
+    L += ["aw:"]
     L += _award(death=True)
     if DEBUG_PROBE:                                   # test-only: persist the combat scratch for inspection
         for i in list(range(20)) + [_Q, _M0, _M1, _H0, _H1, _SA, _SPAN]:
             L += [f"movi r4 {_bsl(i)}", "sload r5 r4", f"movi r4 {(990 << 32) + i}", "sstore r4 r5"]
-    # scrub the battle scratch
+    L += _scrub_battle() + ["ret r0"]
+    return L
+
+
+def _scrub_battle():
+    """zero the battle scratch (every exit of a fought duel must leave none behind)"""
+    L = []
     for i in list(range(20)) + [_Q, _M0, _M1, _H0, _H1, _SA, _SPAN, _IDX, _T1]:
         L += [f"movi r4 {_bsl(i)}", "movi r5 0", "sstore r4 r5"]
-    L += ["ret r0"]
     return L
+
+
+# accept(bid, commit)[stake]. A wm == 1 battle takes the accepter's commitment (nonzero, and not a copy of the
+# challenger's) and opens the reveal window: wrd = cursor + REVEAL_WINDOW. A challenge issued before the
+# upgrade (wm == 0) is accepted exactly as before and settles from the block-hash pair; its commit arg is ignored.
+# The fighters' rest lock (EX) also covers the reveal window, so neither pet can be sold or transferred while
+# its battle is still undecided.
+# wm == 2 (open, #249): `commit` is the result the accepter SAW — 1 + a_wins + 2*dies (pets-genes.js battleExpect) —
+# stored in wc2, and the duel is FOUGHT INSIDE THIS CALL (the resolve_battle code is appended below), so no gear,
+# training or sale can land between the accept and the settlement. If a pet's stats changed between the preview
+# and this call, the duel no longer gives wc2 and the battle is void, both stakes back.
+# INVARIANT: an accepted open battle settles in the accept, exactly as the accepter previewed it, or not at all —
+# never later, where the side that sees it is losing could move a stat first.
+def _accept():
+    return (
+    _sl(WM) + ["sload r5 r4", "movi r6 2", "eq r5 r6", "jnz r5 @acc_open"]
+    + _sl(WM) + ["sload r5 r4", "nez r5", "notb r5", "jnz r5 @acc_legacy"]
+    + ["mov r5 r1", "nez r5", "require r5"]                                      # a real commitment
+    + _sl(WC1) + ["sload r5 r4", "mov r6 r1", "eq r6 r5", "notb r6", "require r6"]   # not the challenger's copy
+    + _sl(WC2) + ["sstore r4 r1"]
+    + _sl(WRD) + ["ctx r5 cursor", f"movi r6 {REVEAL_WINDOW}", "add r5 r6", "sstore r4 r5"]
+    + ["jmp @acc_legacy"]
+    + ["acc_open:", "mov r5 r1", "nez r5", "require r5"] + _sl(WC2) + ["sstore r4 r1"]   # the previewed result
+    + ["acc_legacy:"]
+    + _sl(WN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
+    + _sl(WB) + ["sload r1 r4"] + _sl(WA) + ["sload r2 r4"]
+    + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "require r6"]   # defender consents
+    + ["ctx r3 value"] + _sl(WS) + ["sload r5 r4", "eq r5 r3", "require r5"]
+    + _alive_pid("r1") + _alive_pid("r2")
+    + [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6",
+       f"slot r4 {EX} r2", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]
+    + _sl(WP) + ["sload r5 r4", "add r5 r3", "sstore r4 r5"]
+    + _sl(WH) + ["ctx r5 cursor", f"movi r6 {HATCH_DELAY}", "add r5 r6", "sstore r4 r5"]
+    # rest lock = cursor + HATCH_DELAY + EXHAUST (+ REVEAL_WINDOW for a commit-reveal battle: (wm == 1) * window;
+    # an open wm == 2 battle has no reveal window — multiplying by wm would have locked it twice as long)
+    + [op for pr in ("r1", "r2") for op in
+       [f"slot r4 {EX} {pr}", "ctx r5 cursor", f"movi r6 {HATCH_DELAY + EXHAUST}", "add r5 r6",
+        f"slot r6 {WM} r0", "sload r6 r6", "movi r7 1", "eq r6 r7",
+        f"movi r7 {REVEAL_WINDOW}", "mul r6 r7", "add r5 r6", "sstore r4 r5"]]
+    + _sl(WN) + ["movi r5 2", "sstore r4 r5"]
+    + _sl(WM) + ["sload r5 r4", "movi r6 2", "eq r5 r6", "jnz r5 @acc_fight", "ret r0", "acc_fight:"]
+    + _resolve_battle())   # GB_BASE etc. are defined below; built at build() time
 
 
 CANCEL_BATTLE = "\n".join(
@@ -793,8 +880,10 @@ GB_BASE = 70                  # 70..79: GEAR bonus per stat index, keyed pid (pa
 BO, BT, BL, BP, BSI = 80, 81, 82, 83, 84    # building: owner · trade · level · operator pid · since-block
 IO, IT, IR, IE = 90, 91, 92, 93             # item: owner · gear slot · rarity · equipped pid (0 = in the bag)
 IA_BASE = 94                                # 94..96: three affixes, each = stat_index * AFFIX_MUL + points
-BDP, BDR = 85, 86             # building: pending find — pinned beacon epoch · the operator's rarity at pin time
-IRP = 97                      # item: pending reroll — pinned beacon epoch (0 = none pending)
+BDP, BDR = 85, 86             # building: pending find — pinned epoch (pacing, #249) · the operator's rarity at pin time
+IRP = 97                      # item: pending reroll — pinned epoch (pacing, #249; 0 = none pending)
+BDN = 87                      # building: finds resolved so far — the public counter its next find rolls from (#249)
+IRN = 98                      # item: rerolls resolved so far — the public counter its next reroll rolls from (#249)
 BLIST, ILIST = 63, 64                       # index lists (mirrors PLIST/OLIST/WLIST)
 BCNT_SLOT, ICNT_SLOT = 4, 5                 # their counters (field 0, like OCNT_SLOT/WCNT_SLOT)
 TG_RES = 700                  # per-owner resource balance: HASH(TG_RES, owner, kind)
@@ -935,34 +1024,37 @@ def _roll_affixes(iid_reg, rarity_reg, salt_reg):
 
 
 def _pin_epoch(field, key="r0"):
-    """Phase 1 of a pinned roll: field[key] = epoch(cursor) + 2, a beacon epoch whose reveals are not on chain
-    yet (they land during the epoch before it). Clobbers r4, r5, r6, r7. Leaves the pin in r5."""
+    """Phase 1 of a paced roll: field[key] = epoch(cursor) + 2, the epoch from which phase 2 may run. Since #249 it
+    only paces (the roll reads a public counter, not that epoch's beacon). Clobbers r4, r5, r6, r7. Leaves the pin
+    in r5."""
     return ["ctx r5 cursor", f"movi r6 {_lib.EPOCH_LENGTH}", "divmod r5 r6", "movi r6 2", "add r5 r6",
             f"slot r4 {field} {key}", "sstore r4 r5"]
 
 
 def _item_drop():
-    """The find roll of collect(bid), TWO-PHASE on the epoch beacon (the _lib.daily_anchor pattern):
+    """The find of collect(bid), TWO-PHASE for PACING, decided by a PUBLIC COUNTER (#249):
       phase 1 (no pin): bdp = epoch(cursor) + 2 and bdr = the operator's tier now; nothing is found yet.
-      phase 2 (any collect once cursor >= bdp * EPOCH_LENGTH): roll = LO32(H(BEACON(bdp) + bdp + bid)); a find
-               iff roll % DROP_ONE_IN == 0 and bdr > 0, minted to the base's owner at rarity bdr with gear slot
-               roll % GEAR_SLOTS and affixes salted by roll. The same call then pins the next find (phase 1).
-    A collect while the pin is still in the future leaves it where it is, so the find is decided by a beacon
-    that did not exist when the pin was written. A pin left unresolved past STALE blocks is re-pinned (that
-    find lapses) so a long-idle base never reads a beacon that has aged out of retention.
-    INVARIANT: no caller can choose a find, because the pin is fixed before its beacon exists, the pin never moves
-    while pending, and the rarity is recorded at pin time (re-staffing a rarer pet after the beacon is public
-    changes nothing). Emits the ret. Clobbers r1..r7."""
+      phase 2 (any collect once cursor >= bdp * EPOCH_LENGTH): roll = LO32(H(n * 2^32 + bid)), n = BDN, then
+               n += 1; a find iff roll % DROP_ONE_IN == 0 and bdr > 0, minted to the base's owner at rarity bdr with
+               gear slot roll % GEAR_SLOTS and affixes salted by roll. The same call then pins the next find.
+    The pin only spaces finds out (one per ~2 epochs); it no longer names a beacon. A pin left unresolved past STALE
+    blocks is re-pinned without resolving (that find waits; the counter does not move).
+    INVARIANT: no find is chance — the page shows every building's next find (pets-genes.js findOf) before the collect,
+    and the rarity is the tier recorded at pin time. Emits the ret. Clobbers r1..r7."""
     L = _sl(BDP) + ["sload r3 r4", "mov r6 r3", "nez r6", "jnz r6 @dp_pinned"]
     L += ["dp_pin:"] + _pin_epoch(BDP)
     L += _sl(BP) + ["sload r6 r4", f"slot r4 {SP} r6", "sload r5 r4"] + _sl(BDR) + ["sstore r4 r5", "ret r0"]
     L += ["dp_pinned:"]
     L += ["mov r5 r3", f"movi r6 {_lib.EPOCH_LENGTH}", "mul r5 r6",
-          "ctx r6 cursor", "lt r6 r5", "jnz r6 @dp_wait"]                            # beacon epoch not reached
+          "ctx r6 cursor", "lt r6 r5", "jnz r6 @dp_wait"]                            # pinned epoch not reached
     L += ["mov r5 r3", f"movi r6 {_lib.EPOCH_LENGTH}", "mul r5 r6", f"movi r6 {STALE}", "add r5 r6",
           "ctx r6 cursor", "lt r5 r6", "jnz r5 @dp_pin"]                             # stale -> re-pin
-    # phase 2: r2 = the roll, r1 = the rarity recorded at pin time; then pin the next find
-    L += ["beacon r2 r3", "add r2 r3", "add r2 r0"] + _roll32("r2", "r2")
+    # phase 2: r2 = the roll, r1 = the rarity recorded at pin time; then pin the next find.
+    # roll = LO32(H(n * 2^32 + bid)), n = this building's resolved-find count (BDN), then n += 1 (#249). It was
+    # LO32(H(BEACON(bdp) + bdp + bid)), unknown until the beacon existed. INVARIANT: a find follows a public
+    # counter, never a beacon or block hash, so the page shows the next find before the collect (pets-genes.js findOf).
+    L += _sl(BDN) + ["sload r2 r4", "mov r5 r2", "movi r6 1", "add r5 r6", "sstore r4 r5",
+                     f"movi r6 {_2_32}", "mul r2 r6", "add r2 r0"] + _roll32("r2", "r2")
     L += _sl(BDR) + ["sload r1 r4"]
     L += _pin_epoch(BDP)
     L += _sl(BP) + ["sload r6 r4", f"slot r4 {SP} r6", "sload r5 r4"] + _sl(BDR) + ["sstore r4 r5"]
@@ -1117,22 +1209,20 @@ SCRAP = "\n".join(
 # or a bag of near-misses is just clutter; this is also the only sink essence has, which is what gives
 # Shrines and scrapping a point. The item keeps its slot and rarity — you are re-rolling the affixes, not
 # gambling for a better item — and it must be off the pet, so the gear board can never drift.
-# TWO-PHASE on the epoch beacon (the _lib.daily_anchor pattern):
+# TWO-PHASE for pacing:
 #   phase 1 (irp == 0, owner, unworn, costs paid): irp = epoch(cursor) + 2. The affixes are NOT touched.
 #   phase 2 (irp != 0, any caller, value 0, once cursor >= irp * EPOCH_LENGTH): the affixes are rolled from
-#            salt BEACON(irp) + irp + itemId and irp is cleared.
+#            salt n * 2^32 + itemId (n = IRN, then n += 1) and irp is cleared.
 # A reroll call while the pin is still in the future reverts, so it neither moves the pin nor charges twice;
 # equip and fuse refuse an item with a pending reroll, so the rolled points can never land on a worn item.
-# STALE PIN: a pin left unresolved until cursor >= (irp + REROLL_STALE_EPOCHS) * EPOCH_LENGTH may name a beacon
-#   that is about to age out of (or has left) the exec state's beacon retention, which would leave the item
-#   stuck with a reroll nobody can resolve. A PAID call (value = REROLL_FEE) on such a pin runs phase 1 again —
-#   owner, unworn, full essence + materials + fee, new irp = epoch(cursor) + 2 — exactly as a fresh reroll.
-#   A value-0 call still goes to phase 2, and a paid call on a younger pin still reverts, as before.
-# INVARIANT: the owner cannot choose a reroll's result, because the paid pin names a beacon that does not exist
-# yet and phase 2 always resolves from that same beacon (any caller may resolve it). The stale re-pin keeps
-# this: it only ever names a new FUTURE beacon, it costs exactly a fresh reroll (so it is never a free re-roll),
-# and by the time it is allowed the old beacon has been public for REROLL_STALE_EPOCHS epochs — skipping a bad
-# public result that way is the same choice as resolving it and paying for another reroll.
+# #249: phase 2 rolls from the item's PUBLIC reroll counter (IRN), so the page shows what a reroll will give before
+#   the fee is paid — the fee buys a known result, never a draw. The pin only paces rerolls.
+# STALE PIN: once cursor >= (irp + REROLL_STALE_EPOCHS) * EPOCH_LENGTH a PAID call (value = REROLL_FEE) runs phase 1
+#   again — owner, unworn, full essence + materials + fee, new irp = epoch(cursor) + 2 — exactly as a fresh reroll
+#   (kept from the beacon era, when an aged-out beacon could strand the item). A value-0 call still resolves it from
+#   the counter, and a paid call on a younger pin still reverts.
+# INVARIANT: a re-pin costs exactly a fresh reroll and does not move the counter, so it never yields a cheaper or
+# different result than resolving.
 REROLL = "\n".join(
     [f"slot r4 {IRP} r0", "sload r3 r4", "mov r6 r3", "nez r6", "jnz r6 @rr_pending"]
     + ["rr_pin:"]
@@ -1156,7 +1246,11 @@ REROLL = "\n".join(
     + [f"slot r4 {IO} r0", "sload r5 r4", "require r5"]                         # the item still exists
     + ["mov r5 r3", f"movi r6 {_lib.EPOCH_LENGTH}", "mul r5 r6",
        "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]                   # cursor >= irp * EPOCH_LENGTH
-    + ["beacon r2 r3", "add r2 r3", "mov r6 r0", "add r2 r6"]                  # salt = BEACON(irp) + irp + item
+    # salt = n * 2^32 + item, n = this item's resolved-reroll count (IRN), then n += 1 (#249). It was
+    # BEACON(irp) + irp + item. INVARIANT: the paid reroll buys a result the page showed before the fee — a
+    # public counter, never a beacon (pets-genes.js rerollOf).
+    + [f"slot r4 {IRN} r0", "sload r2 r4", "mov r5 r2", "movi r6 1", "add r5 r6", "sstore r4 r5",
+       f"movi r6 {_2_32}", "mul r2 r6", "add r2 r0"]
     + [f"slot r4 {IR} r0", "sload r5 r4"]
     + _roll_affixes("r0", "r5", "r2")
     + [f"slot r4 {IRP} r0", "movi r5 0", "sstore r4 r5", "ret r0"])
@@ -1202,7 +1296,7 @@ TRADE_OF = "\n".join(_trade("r0", "r3") + ["ret r3"])
 
 SRC = {"mint": MINT, "rebirth": REBIRTH, "feed": FEED, "transfer": TRANSFER, "name": NAME,
        "list": LIST_, "unlist": UNLIST, "buy": BUY, "offer": OFFER, "accept_offer": ACCEPT_OFFER,
-       "cancel_offer": CANCEL_OFFER, "train": TRAIN, "challenge": CHALLENGE, "accept": ACCEPT,
+       "cancel_offer": CANCEL_OFFER, "train": TRAIN, "challenge": CHALLENGE,
        "cancel_battle": CANCEL_BATTLE, "refund_battle": REFUND_BATTLE, "release": RELEASE,
        "reveal_battle": REVEAL_BATTLE,
        # homestead
@@ -1267,6 +1361,8 @@ ABI = {
                  "bl": {"field": BL, "index": "bases"}, "bp": {"field": BP, "index": "bases"},
                  "bsi": {"field": BSI, "index": "bases"},
                  "bdp": {"field": BDP, "index": "bases"}, "bdr": {"field": BDR, "index": "bases"},
+                 # #249: the public counters the next find / reroll roll from, so the page previews both before a call
+                 "bdn": {"field": BDN, "index": "bases"}, "irn": {"field": IRN, "index": "items"},
                  "io": {"field": IO, "index": "items"}, "it": {"field": IT, "index": "items"},
                  "ir": {"field": IR, "index": "items"}, "ie": {"field": IE, "index": "items"},
                  "irp": {"field": IRP, "index": "items"},
@@ -1287,6 +1383,8 @@ ABI = {
         # gear points per stat (parallel to tb) and each item's three rolled affixes
         "board2": {"name": "gb", "base": GB_BASE, "cells": 10, "stride": 10, "index": "pets"},
         "board3": {"name": "ia", "base": IA_BASE, "cells": 3, "stride": 3, "index": "items"},
+        # #249: training progress per stat (parallel to tb) — the bar the page fills toward TRAIN_STEP
+        "board4": {"name": "tp", "base": TP_BASE, "cells": 10, "stride": 10, "index": "pets"},
     },
 }
 
@@ -1301,6 +1399,7 @@ def build():
     src["hatch"] = "\n".join(_hatch())
     src["train_resolve"] = "\n".join(_train_resolve())
     src["resolve_battle"] = "\n".join(_resolve_battle())
+    src["accept"] = "\n".join(_accept())
     src["combine"] = "\n".join(_combine())
     # C2 (security review 2026-09-23): every id-taking method refuses an id >= 2^32 before touching a slot;
     # see _lib.id_guard. The ABI, the field layout and every honest call are unchanged.
@@ -1357,7 +1456,10 @@ def _carry_pins(storage, tip):
         contract's own stale outcome where one exists — a training session lapses (TH = 0: train() forfeits a stale
         session's fee) — and the rest (an egg whose gene blocks aged out, an item pin whose beacon aged out) re-pin,
         a gain bounded by the fee the owner could have paid for the same re-roll (REBIRTH_FEE / a paid reroll).
-    `tip` None: the visibility rules cannot be applied, so no pin is reported (exec_genesis_doc always passes it)."""
+    `tip` None: the visibility rules cannot be applied, so no pin is reported (exec_genesis_doc always passes it).
+    #249: a gene is H(pid), training fills a counter, finds and rerolls read public counters, so no pin made after the
+    upgrade reads the chain's randomness and re-pinning cannot change its outcome; these rules stay because they are
+    conservative and still right for a pin written before it."""
     if tip is None:
         return [], set()
     from protocol import EPOCH_LENGTH

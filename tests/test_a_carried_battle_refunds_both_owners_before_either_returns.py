@@ -50,8 +50,15 @@ def call(st, cid, who, method, args, value=None):
 old = ExecState(os.path.join(H, "old.json"))
 old.cursor, old.block_ts = 150_000, int(time.time())
 old.block_hashes = {h: (h * 1_000_003 + 7) for h in range(140_000, 160_000)}
-code = P.build()
-old.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": P.ABI, "nonce": "n"}, A, "d")
+# the battle is a commit-reveal one, so it is issued under the last commit-reveal code and the contract is then upgraded
+# in place (#249: the current code issues open battles that settle inside accept, and leaves nothing to refund)
+import pets_ref
+CR = pets_ref.commit_reveal_module()
+if CR is None:
+    print("SKIP  the commit-reveal pets.py is not in this clone (shallow checkout)")
+    sys.exit(0)
+code = CR.build()
+old.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": CR.ABI, "nonce": "n"}, A, "d")
 cid = old.contract_id(A, code, "n")
 rd = lambda st, f, k: int((st.contracts[cid]["storage"].get("slots") or {}).get(str((f << 32) + k), 0))
 for who in (A, B):
@@ -66,6 +73,7 @@ STAKE = 10 ** 9
 Hc = lambda x: _vl.vm_hash([x % _vl.vm_mod()])
 r_ch = call(old, cid, A, "challenge", [70, 1000, 2000, Hc(11)], STAKE)
 r_ac = call(old, cid, B, "accept", [70, Hc(22)], STAKE)
+old.apply_blob({"op": "upgrade", "contract": cid, "code": P.build(), "abi": P.ABI}, A, "up")
 check("setup: an accepted commit-reveal battle, nobody revealed", "ok" in r_ch and "ok" in r_ac and rd(old, P.WN, 70) == 2,
       (r_ch, r_ac))
 TIP = old.cursor

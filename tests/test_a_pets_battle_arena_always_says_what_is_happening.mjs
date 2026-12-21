@@ -6,7 +6,7 @@
  * on its way, one that never landed says so (nothing staked, nothing moved) and offers Close.
  * Run: node tests/test_a_pets_battle_arena_always_says_what_is_happening.mjs
  */
-import { startWalk, realAddress } from "./_dapp_walk.mjs";
+import { startWalk, realAddress, eggPrice } from "./_dapp_walk.mjs";
 const w = await startWalk({ page: "pets", game: "pets", name: import.meta.url });
 if (!w) process.exit(0);
 const MINE = 111111, THEIRS = 222222, FEE = 10 ** 10;
@@ -14,7 +14,7 @@ const arena = () => w.evl(`(() => { const c = document.getElementById("arenaCard
   return { shown: !!c && !c.classList.contains("hidden"), id: g("arenaId"), l: g("arenaLName"), r: g("arenaRName"), verdict: g("arenaVerdict"), hint: g("arenaHint"),
            close: !!document.getElementById("btnCloseArena") }; })()`);
 try {
-  for (const pid of [MINE, THEIRS]) { const r = await w.apply({ method: "mint", args: [pid], value: FEE }); if (!/-> ok/.test(r.result || "")) throw new Error("mint " + r.result); }
+  for (const pid of [MINE, THEIRS]) { const r = await w.apply({ method: "mint", args: [pid], value: eggPrice(pid) }); if (!/-> ok/.test(r.result || "")) throw new Error("mint " + r.result); }
   await w.advance(4);
   for (const pid of [MINE, THEIRS]) await w.apply({ method: "hatch", args: [pid] });
   await w.apply({ method: "transfer", args: [THEIRS, realAddress("cd")] });   // the rival's pet

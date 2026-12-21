@@ -6,7 +6,13 @@
 import { algHashn, ALG_P } from "./nadodapp.js";
 
 // ---- constants (mirror tests/test_pets_contract.py) ------------------------------------------------
-export const MINT_FEE    = 10n ** 10n;        // 1 NADO adopts an egg
+export const MINT_FEE    = 10n ** 10n;        // 1 NADO: a COMMON egg's price (EGG_PRICE[1]) and the pre-#249 flat fee
+// #249: an egg costs the price of the tier it WILL hatch into — the animal is H(pid), shown before it is bought.
+// MUST equal pets.py EGG_PRICE.
+export const EGG_PRICE = { 1: 10n ** 10n, 2: 5n * 10n ** 10n, 3: 20n * 10n ** 10n, 4: 100n * 10n ** 10n,
+                           5: 400n * 10n ** 10n, 6: 2000n * 10n ** 10n };
+export const TRAIN_STEP = 10000;                 // training progress that makes one stat point (pets.py TRAIN_STEP)
+export const TP_ROW = 10;                        // the view's tp board stride (stat i of pet p = tp[p*10 + i])
 export const TRAIN_FEE   = 5n * 10n ** 9n;    // 0.5 NADO per training attempt
 export const HATCH_DELAY = 2;                 // gene block = mint cursor + 2
 export const START_BELLY = 432000;            // fresh egg/pet is fed for 30 days (6s blocks)
@@ -64,6 +70,20 @@ export function geneOf(bh0Hex, bh1Hex, pid) {
   if (!bh0Hex || !bh1Hex) return null;
   const p = ALG_P();
   return algHashn([(hexInt(bh0Hex) % p + hexInt(bh1Hex) % p + BigInt(pid)) % p]);
+}
+// #249: every egg hatched from the upgrade on: gene = HASH(pid) — known the moment the egg id is picked, so the shop
+// shows the animal and its price before the egg is bought (pets.py ref_gene_open; no block hash reaches a gene).
+export const geneOpen = (pid) => algHashn([BigInt(pid)]);
+export const eggTierOf = (pid) => speciesOf(geneOpen(pid));
+export const eggPriceOf = (pid) => EGG_PRICE[eggTierOf(pid)];
+export const eggAnimalOf = (pid) => { const g = geneOpen(pid), sp = speciesOf(g); return { gene: g, sp, si: speciesIdOf(g, sp) }; };
+// an egg id of tier `sp`, searched from `start` (ids 1..1e9, like randId); null if none within `tries`
+export function eggOfTier(sp, start, tries = 200000) {
+  for (let k = 0; k < tries; k++) {
+    const pid = (start + k * 7919) % 1000000000 + 1;
+    if (eggTierOf(pid) === sp) return pid;
+  }
+  return null;
 }
 export const geneFromHalves = (gl, gh) => (BigInt(gh) << 32n) | BigInt(gl);   // exact chain -> JS round-trip
 // TIER (sp, 1..6) from a fresh 100000-wide gene slice — geometric odds 78/17/3.9/0.85/0.21/0.04 %.
@@ -1233,12 +1253,12 @@ export function powerOf(gene, sp, rolls) { return baseStats(gene, sp, rolls).red
 // ---- training: the rarity-scaled limit function ----------------------------------------------------
 export const trainK = (sp) => 10 + 30 * sp;                        // Poodle 40, Parrot 70, Dragon 100
 export const trainChance = (sp, cur) => 100 * trainK(sp) / (trainK(sp) + cur);   // % (display; contract uses ints)
-export function trainRollOf(bh0Hex, bh1Hex, pid, i) {
-  if (!bh0Hex || !bh1Hex) return null;
-  const p = ALG_P();
-  return roll32((hexInt(bh0Hex) % p + hexInt(bh1Hex) % p + BigInt(pid) * 16n + BigInt(i)) % p) % 100;
-}
-export const trainOk = (roll, cur, sp) => roll * (trainK(sp) + cur) < 100 * trainK(sp);
+// #249 PROGRESS, not a roll: each session adds TRAIN_STEP*K // (K + cur) to the stat's meter (tp); a full TRAIN_STEP
+// becomes +1 and the remainder carries. The same average rate as the old K/(K+cur) chance, with no draw: the page shows
+// exactly how many sessions the next point takes (pets.py _train_resolve / ref_train_step).
+export const trainStep = (sp, cur) => Math.floor(TRAIN_STEP * trainK(sp) / (trainK(sp) + cur));
+export const trainOk = (progress, sp, cur) => progress + trainStep(sp, cur) >= TRAIN_STEP;
+export const sessionsToPoint = (progress, sp, cur) => Math.max(1, Math.ceil((TRAIN_STEP - progress) / trainStep(sp, cur)));
 
 // ---- turn-based battle v2 (mirrors tests/pets_ref.ref_battle_turns + the contract bytecode EXACTLY) --
 // EVERY stat fights, Monte-Carlo balanced so power = Σstats is a true score (see pets_ref.py):
@@ -1259,6 +1279,30 @@ export function battleOfSeed(seed, bid, effA, effB) {
   const p = ALG_P();
   return _duel((BigInt(seed) % p + BigInt(bid) * 8n) % p, effA, effB);
 }
+// #249 OPEN battle (wm == 2): the seed is HASH(0 + 0 + bid), public the moment the challenge is issued, so both
+// owners see the whole duel before staking; accept() passes the result it saw (battleExpect) and settles the battle
+// in the same call — if a pet changed in between (trained or geared), the battle is void and both stakes come back, so nobody stakes blind.
+export const battleOpenOf = (bid, effA, effB) => battleOfSeed(battleSeedOf(0, 0, bid), bid, effA, effB);
+export const battleExpect = (r) => 1 + (r.aWins ? 1 : 0) + 2 * (r.dies ? 1 : 0);
+// #249 gear: finds and rerolls read PUBLIC counters (pets.py _item_drop / REROLL). bdn = the building's resolved finds,
+// irn = the item's resolved rerolls. Mirrors ref_find_roll_open / ref_reroll_salt / ref_affixes.
+export const GEAR_SLOTS = 4, AFFIX_MUL = 256, AFFIX_CAP = 12, DROP_ONE_IN = 6;
+const W32 = 4294967296n;
+export function affixesOf(salt, rarity) {
+  const out = [];
+  for (let k = 0; k < 3; k++) {
+    const r = roll32((BigInt(salt) + 5000n + BigInt(k)) % ALG_P());
+    out.push({ stat: r % 10, points: r % (AFFIX_CAP * rarity) + 1 });
+  }
+  return out;
+}
+// the building's next find: null when it finds nothing, else {slot, rarity, affixes}
+export function findOf(n, bid, rarity) {
+  const roll = roll32(BigInt(n) * W32 + BigInt(bid));
+  if (roll % DROP_ONE_IN !== 0 || !rarity) return null;
+  return { slot: roll % GEAR_SLOTS, rarity, affixes: affixesOf(roll, rarity) };
+}
+export const rerollOf = (n, iid, rarity) => affixesOf(BigInt(n) * W32 + BigInt(iid), rarity);
 export const REVEAL_WINDOW = 1200;   // blocks after acceptance to reveal (MUST equal pets.py REVEAL_WINDOW)
 export const REBIRTH_FEE = 10n ** 9n;   // 0.1 NADO per rebirth (MUST equal pets.py REBIRTH_FEE)
 const HP_OFF = 1024;                 // the contract caps one hit at its +HP_OFF shift (pets.py HP_OFF)

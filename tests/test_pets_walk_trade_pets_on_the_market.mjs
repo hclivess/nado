@@ -4,7 +4,7 @@
  * pets, their listing, their offer) are w.apply setup, because another player makes them, not this one.
  * Run: node tests/test_pets_walk_trade_pets_on_the_market.mjs
  */
-import { startWalk, realAddress } from "./_dapp_walk.mjs";
+import { startWalk, realAddress, eggPrice } from "./_dapp_walk.mjs";
 const w = await startWalk({ page: "pets", game: "pets", name: import.meta.url });
 if (!w) process.exit(0);
 const NADO = 10 ** 10;
@@ -13,8 +13,8 @@ const RIVAL = realAddress("cd");
 try {
   w.covers("list", "unlist", "transfer", "buy", "offer", "cancel_offer", "accept_offer");
   await w.fund(RIVAL, 100 * NADO);
-  for (const pid of [201, 202]) w.check(`setup: my egg #${pid}`, ok(await w.apply({ method: "mint", args: [pid], value: NADO })));
-  for (const pid of [301, 302]) w.check(`setup: the rival's egg #${pid}`, ok(await w.apply({ method: "mint", args: [pid], value: NADO }, RIVAL)));
+  for (const pid of [201, 202]) w.check(`setup: my egg #${pid}`, ok(await w.apply({ method: "mint", args: [pid], value: eggPrice(pid) })));
+  for (const pid of [301, 302]) w.check(`setup: the rival's egg #${pid}`, ok(await w.apply({ method: "mint", args: [pid], value: eggPrice(pid) }, RIVAL)));
   await w.advance(3);
   for (const pid of [201, 202, 301, 302]) w.check(`setup: #${pid} hatched`, ok(await w.apply({ method: "hatch", args: [pid] })));
   w.check("setup: the rival lists #301 at 3 NADO", ok(await w.apply({ method: "list", args: [301, 3 * NADO] }, RIVAL)));

@@ -63,13 +63,13 @@ rd = lambda st, f, k: int((st["slots"] if "slots" in st else st).get(str((f << 3
 S = lambda: old.contracts[cid]["storage"]
 old.credit_deposit(A, 100 * P.MINT_FEE)
 
-call(old, cid, A, "mint", [1], P.MINT_FEE)                     # a pet to train
+call(old, cid, A, "mint", [1], P.ref_egg_price(1))                     # a pet to train
 old.cursor += 3
 call(old, cid, A, "hatch", [1])
 call(old, cid, A, "train", [1, 3], P.TRAIN_FEE)                # TH = cursor + 2
-call(old, cid, A, "mint", [2], P.MINT_FEE)                     # an egg: BH = cursor + 2
+call(old, cid, A, "mint", [2], P.ref_egg_price(2))                     # an egg: BH = cursor + 2
 old.cursor += 5                                                # both rolls are now mined and visible
-call(old, cid, A, "mint", [3], P.MINT_FEE)                     # an egg minted AT the tip: BH = tip + 2, not mined
+call(old, cid, A, "mint", [3], P.ref_egg_price(3))                     # an egg minted AT the tip: BH = tip + 2, not mined
 TIP = old.cursor
 check("setup: a visible training roll, a visible egg, and an egg whose gene blocks are not mined yet",
       rd(S(), P.TH, 1) + 1 <= TIP and rd(S(), P.BH, 2) + 1 <= TIP and rd(S(), P.BH, 3) > TIP and not rd(S(), P.GN, 2),

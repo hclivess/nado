@@ -10,6 +10,10 @@ game fairness).
     revealer's pet wins by forfeit, but only once cursor > wrd (no death roll); none revealed -> each side's own
     stake back (and refund_battle does the same, but refuses a battle with one reveal);
   * a battle issued and accepted by the OLD code (deployed, then upgraded in place) keeps the block-hash rule;
+  * since #249 no NEW battle is commit-reveal (challenge issues an open wm == 2 battle — see
+    test_a_pets_battle_result_is_known_before_it_is_accepted.py), so every commit-reveal battle here is issued and
+    accepted under the last commit-reveal code (PRE_OPEN) and then settled by the CURRENT code after an in-place
+    upgrade — exactly what happens to the battles open on chain when the #249 upgrade lands;
   * the browser's commitment (algHashn([secret]) in static/nadodapp.js) equals the VM's HASH, and
     static/pets-genes.js previews the commit-reveal duel exactly as the contract fights it.
 
@@ -31,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the last commit before the beacon / commit-reveal release: HEAD stops being "the old code" once it lands, and
 # main only ever fast-forwards, so this commit stays readable
 PRE_RELEASE = "29dfdc7e"
+PRE_OPEN = "cdb2d08c"     # the last commit whose challenge issued commit-reveal (wm == 1) battles (#249)
 sys.path.insert(0, ROOT)
 
 from execnode.games import _lib   # the reference models' hash and word, per generation
@@ -59,6 +64,38 @@ def H(x):
     return _lib.vm_hash([x % _lib.vm_mod()])
 
 
+def _old_module(commit, name):
+    src = subprocess.run(["git", "-c", "safe.directory=*", "-C", ROOT, "show", commit + ":execnode/games/pets.py"], capture_output=True,
+                         text=True).stdout
+    if "def build" not in src:
+        return None
+    src = src.replace("from execnode.stark import alghash, field as F",
+                      "class F:\n    P = 2**64 - 2**32 + 1   # the Goldilocks prime, as execnode/stark/field.P was\n"
+                      "alghash = None   # (only the reference model used it; this test calls build() alone)")
+    path = os.path.join(os.environ["HOME"], name + ".py")
+    open(path, "w").write(src)
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CR = _old_module(PRE_OPEN, "pets_cr")
+if CR is None:
+    print("SKIP  the commit-reveal pets.py is not in this clone (shallow CI checkout): nothing to test here")
+    sys.exit(0)
+
+
+def fresh_cr():
+    """a contract running the commit-reveal code; upgrade(st, cid) moves it to the current code"""
+    return fresh(CR.build(), CR.ABI)
+
+
+def upgrade(st, cid):
+    r = st.apply_blob({"op": "upgrade", "contract": cid, "code": P.build(), "abi": P.ABI}, A, f"up-{_n[0]}")
+    assert "upgrade" in r.lower() or "ok" in r, r
+
+
 def fresh(code=None, abi=None, cursor=1000):
     st = ExecState(os.path.join(tempfile.mkdtemp(dir=os.environ["HOME"]), "s.json"))
     st.cursor = cursor
@@ -81,9 +118,10 @@ def rd(st, cid, f, k):
     return int((st.contracts[cid]["storage"].get("slots") or {}).get(str(f * (1 << 32) + k), 0))
 
 
-def pet(st, cid, who, pid):
-    """mint + hatch one pet off injected block hashes; return its 10 effective stats."""
-    assert "ok" in call(st, cid, who, "mint", [pid], P.MINT_FEE)
+def pet(st, cid, who, pid, fee=P.MINT_FEE):
+    """mint + hatch one pet off injected block hashes; return its 10 effective stats. The default fee is the old
+    codes' flat MINT_FEE: every contract this file mints on runs pre-#249 code."""
+    assert "ok" in call(st, cid, who, "mint", [pid], fee)
     bh = rd(st, cid, P.BH, pid)
     st.block_hashes[bh] = 1_000_003 * pid + 17
     st.block_hashes[bh + 1] = 7_000_001 * pid + 5
@@ -108,7 +146,7 @@ S1, S2 = 123456789123456789 % _lib.vm_mod(), 987654321987654321 % _lib.vm_mod()
 
 
 # ---- both reveal -> the duel over HASH(s1 + s2 + bid) -------------------------------------------------------------
-st, cid = fresh()
+st, cid = fresh_cr()
 effA, effB = pet(st, cid, A, 1), pet(st, cid, B, 2)
 check("a challenge with a zero commitment is refused",
       "ok" not in call(st, cid, A, "challenge", [70, 1, 2, 0], STAKE))
@@ -124,6 +162,7 @@ check("accept stores the accepter's commitment and the deadline wrd = cursor + R
       "ok" in r and rd(st, cid, P.WC2, 70) == H(S2) and rd(st, cid, P.WRD, 70) == acc_at + P.REVEAL_WINDOW, r)
 check("the fighters' rest lock covers the reveal window",
       rd(st, cid, P.EX, 1) == acc_at + P.HATCH_DELAY + P.EXHAUST + P.REVEAL_WINDOW)
+upgrade(st, cid)                                    # #249 lands with the battle accepted and nothing revealed
 check("resolve_battle with nothing revealed and the window open is refused",
       "ok" not in call(st, cid, C, "resolve_battle", [70]))
 check("a secret matching neither commitment is refused", "ok" not in call(st, cid, C, "reveal_battle", [70, 42]))
@@ -150,10 +189,11 @@ check("the battle scratch is scrubbed",
 
 # ---- only one side reveals -> the revealer wins by forfeit, after the deadline -------------------------------------
 for revealer, sec, label in ((A, S1, "challenger"), (B, S2, "accepter")):
-    st, cid = fresh()
+    st, cid = fresh_cr()
     pet(st, cid, A, 1)
     pet(st, cid, B, 2)
     battle(st, cid, 71, 1, 2, S1, S2)
+    upgrade(st, cid)
     wrd = rd(st, cid, P.WRD, 71)
     assert "ok" in call(st, cid, revealer, "reveal_battle", [71, sec])
     st.cursor = wrd
@@ -177,10 +217,11 @@ for revealer, sec, label in ((A, S1, "challenger"), (B, S2, "accepter")):
 
 # ---- nobody reveals -> void, each stake back --------------------------------------------------------------------
 for method in ("resolve_battle", "refund_battle"):
-    st, cid = fresh()
+    st, cid = fresh_cr()
     pet(st, cid, A, 1)
     pet(st, cid, B, 2)
     battle(st, cid, 72, 1, 2, S1, S2)
+    upgrade(st, cid)
     wrd = rd(st, cid, P.WRD, 72)
     st.cursor = wrd
     check(f"[{method}] a void battle is not refundable inside the window", "ok" not in call(st, cid, C, method, [72]))
@@ -193,7 +234,7 @@ for method in ("resolve_battle", "refund_battle"):
           owner(st, cid, 1) == zkvm_addr_digest(A) and owner(st, cid, 2) == zkvm_addr_digest(B))
 
 # ---- a battle from the OLD code keeps the block-hash rule after the in-place upgrade ---------------------------------
-old_src = subprocess.run(["git", "-C", ROOT, "show", PRE_RELEASE + ":execnode/games/pets.py"], capture_output=True,
+old_src = subprocess.run(["git", "-c", "safe.directory=*", "-C", ROOT, "show", PRE_RELEASE + ":execnode/games/pets.py"], capture_output=True,
                          text=True).stdout
 if "def build" not in old_src:
     print("SKIP  the pre-upgrade pets.py is not in this clone (shallow CI checkout): old-battle replay not run")

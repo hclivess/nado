@@ -71,7 +71,11 @@ PINS = {
     # node held for 83562ce0cf5ee023... hashed to it): an order is taken in parts (#236) — fill_part / arm added, a part
     # releasing back to its order, fill / bind / settle refusing what a part changes; a whole swap byte-identical, and an
     # in-place upgrade mid-swap changes nothing (tests/test_an_order_fills_in_parts_each_under_its_own_secret.py).
-    "otc": "2229337cd6693fb4c9c22e86cf4a8bab", "pets": "25fc06c764e9425ed2038e323bf31570",
+    "otc": "2229337cd6693fb4c9c22e86cf4a8bab",
+    # pets, re-pinned DELIBERATELY on 2026-12-21 (old pin 25fc06c764e9425ed2038e323bf31570): #249 deterministic rules —
+    # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
+    # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
+    "pets": "9266b3efc8034bff4701ab37d4c1740a",
     "pool": "c963f9f838439b87dc2db2d6996a98ac", "reserve": "eab74c5320347bc2e5134e90eac510f3",
     "reversi": "ab009904c8260c41b37b97f174c4799e", "roulette": "46ea1f569de58b423cead372ee448617",
     "scrapline": "b1691cb688a429020bfd2ccf9974999c", "slots": "6524fab380bdf95a2aaa06c0aec6cd17",

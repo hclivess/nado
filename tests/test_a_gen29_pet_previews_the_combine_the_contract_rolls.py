@@ -48,7 +48,7 @@ def call(method, args, value=None):
 
 seen, pair = {}, None
 for pid in range(1000, 1400):
-    call("mint", [pid], P.MINT_FEE)
+    call("mint", [pid], P.ref_egg_price(pid))
     st.cursor += 3
     call("hatch", [pid])
     if not slot(P.GN, pid):

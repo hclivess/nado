@@ -87,7 +87,7 @@ pc = old.contract_id(OWN, pcode, "p")
 prd = lambda st, f, k: int((st.contracts[pc]["storage"].get("slots") or {}).get(str((f << 32) + k), 0))
 farmers = []
 for pid in range(1000, 1800):
-    call(old, pc, OWN, "mint", [pid], P.MINT_FEE)
+    call(old, pc, OWN, "mint", [pid], P.ref_egg_price(pid))
     old.cursor += 3
     call(old, pc, OWN, "hatch", [pid])
     if prd(old, P.GN, pid) and prd(old, P.SI, pid) % P.NJOBS == 0:

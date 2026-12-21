@@ -375,7 +375,6 @@
     <div class="mt hidden" id="hatchRow">
       <button class="primary" id="btnHatch" style="width:100%" data-i18n="pets.hatchEgg">Hatch the egg</button>
       <p class="small dim mt" id="hatchHint"></p>
-      <button class="ghost hidden mt" id="btnRebirth">Re-roll the egg · 0.1 NADO (its gene block was pruned)</button>
     </div>
 
     <!-- feed -->
@@ -493,10 +492,7 @@
     <div id="arenaVerdict"></div>
     <div id="arenaLog" class="small dim" style="text-align:center;min-height:16px;margin-top:4px"></div>
     <div class="row mt">
-      <button class="primary hidden" id="btnRevealBattle" data-i18n="pets.revealSecret">Reveal my secret</button>
-      <button class="primary hidden" id="btnResolve" data-i18n="pets.settleBattle">Settle the battle on-chain</button>
       <button class="ghost hidden" id="btnCancelBattle" data-i18n="pets.withdrawChallenge">Withdraw challenge</button>
-      <button class="ghost hidden" id="btnRefundBattle" data-i18n="pets.reclaimStakes">Reclaim stale stakes</button>
       <button class="ghost" id="btnCloseArena" data-i18n="pets.closeArena">Close</button>
     </div>
     <p class="small dim mt" id="arenaHint"></p>
@@ -545,11 +541,18 @@
 
   <!-- ADOPT -->
   <div class="card hidden" id="adopt">
-    <h2 data-i18n="pets.adoptHead">Adopt an egg — burn 1 NADO</h2>
-    <p class="small dim" data-fold data-i18n-html="pets.adoptNote">Eggs are bought by <b>burning NADO</b> — the 1 NADO fee is destroyed forever (sent to a dead key no wallet controls), not paid to anyone. Your egg's animal is decided by a block hash that <b>doesn't exist yet</b> when you sign — not by us, not by you: one of <b>1000+ animals</b> across six rarity tiers (Common → Omega). It hatches fed for <b>30 days</b>; after that it eats real NADO (burned too — about 0.1 NADO/day for an average appetite, belly holds up to 30 days) and <b>dies if you stop</b>. You can own as many as you can feed.</p>
-    <div class="row mt" style="align-items:center;gap:8px">
+    <h2 data-i18n="pets.adoptHead2">Adopt an egg — see the animal before you buy</h2>
+    <p class="small dim" data-fold data-i18n-html="pets.adoptNote2">Every egg already holds a known animal: its id decides it, so the shop shows you <b>exactly which animal and stats</b> you get before you sign. Pick a rarity — Common 1 NADO, Rare 5, Legendary 20, Epic 100, Mythic 400, Omega 2000 — and the price is <b>burned</b> (sent to a dead key no wallet controls), not paid to anyone. There are <b>1000+ animals</b>. It hatches fed for <b>30 days</b>; after that it eats real NADO (burned too — about 0.1 NADO/day for an average appetite, belly holds up to 30 days) and <b>dies if you stop</b>. You can own as many as you can feed.</p>
+    <!-- #249 EGG SHOP: the eggs shown are the eggs bought (pets.js shopEggs); INVARIANT: nothing on this card is a draw -->
+    <div class="row mt" style="align-items:center;gap:8px;flex-wrap:wrap">
+      <label class="small dim" for="eggTier" style="flex:0 0 auto" data-i18n="pets.eggRarity">Rarity</label>
+      <select id="eggTier" style="flex:1 1 140px"></select>
       <label class="small dim" for="mintQty" style="flex:0 0 auto" data-i18n="pets.howMany">How many?</label>
       <input id="mintQty" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" style="flex:0 0 72px;text-align:center">
+    </div>
+    <div id="eggShop" class="row mt" style="flex-wrap:wrap;gap:8px"></div>
+    <div class="row mt" style="align-items:center;gap:8px">
+      <button id="btnOtherEggs" style="flex:0 0 auto" data-i18n="pets.otherEggs">Show other eggs</button>
       <button class="primary" id="btnMint" style="flex:1 1 auto" data-i18n="pets.adoptBtn">Adopt · burn 1 NADO</button>
     </div>
     <p class="small mt" id="burnTally" style="color:#ff8d5a"></p>

@@ -4,7 +4,7 @@ fairness). A free rebirth let an egg be re-pinned again and again until a pleasi
   * rebirth without value, or with any value other than REBIRTH_FEE, is refused and the egg keeps its pin;
   * rebirth with exactly REBIRTH_FEE re-pins the gene block (bh = cursor + HATCH_DELAY), adds the fee to the burn
     tally (slot 1) and to the pet's lifetime spend (tf);
-  * the client mirrors the fee (static/pets-genes.js REBIRTH_FEE) and sends it with the call (static/pets.js).
+  * the client mirrors the fee (static/pets-genes.js REBIRTH_FEE); since #249 the page no longer offers rebirth.
 
 Run: python3 tests/test_pets_rebirth_costs_a_burned_fee.py
 """
@@ -58,7 +58,7 @@ def rd(f, k):
 
 
 check("REBIRTH_FEE is a small positive NADO amount", 0 < P.REBIRTH_FEE < P.MINT_FEE)
-assert "ok" in call(A, "mint", [5], P.MINT_FEE)
+assert "ok" in call(A, "mint", [5], P.ref_egg_price(5))
 bh0 = rd(P.BH, 5)
 st.cursor = bh0 + P.STALE + 1                                 # the gene block is pruned: rebirth is the way out
 burn0, tf0, bal0 = rd(0, P.BURN_SLOT), rd(P.TF, 5), st.bridge[A]
@@ -81,8 +81,10 @@ m = re.search(r"REBIRTH_FEE\s*=\s*([0-9n *]+);", genes)
 val = eval(m.group(1).replace("n", "")) if m else None                   # "10n ** 9n" -> 10 ** 9
 check("static/pets-genes.js mirrors REBIRTH_FEE", val == P.REBIRTH_FEE, m and m.group(1))
 js = open(os.path.join(ROOT, "static", "pets.js"), encoding="utf-8").read()
-check("static/pets.js sends REBIRTH_FEE with the rebirth call",
-      re.search(r'dapp\.call\("rebirth",[^;]*G\.REBIRTH_FEE', js) is not None)
+# #249: an egg's animal is H(egg id), so an egg never goes stale and the page has nothing to re-pin; rebirth stays
+# callable on the contract (burned fee, checked above) but the page no longer offers it.
+check("static/pets.js no longer offers rebirth (an egg never goes stale under #249)",
+      'dapp.call("rebirth"' not in js)
 
 print(f"\n{'ALL PASS' if not FAILED else str(len(FAILED)) + ' FAILED'}")
 sys.exit(1 if FAILED else 0)

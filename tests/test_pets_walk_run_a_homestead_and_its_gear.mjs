@@ -8,7 +8,7 @@
  * neighbour settling my bases — the yield and the finds are mine either way.
  * Run: node tests/test_pets_walk_run_a_homestead_and_its_gear.mjs
  */
-import { startWalk, realAddress } from "./_dapp_walk.mjs";
+import { startWalk, realAddress, eggPrice } from "./_dapp_walk.mjs";
 const w = await startWalk({ page: "pets", game: "pets", name: import.meta.url });
 if (!w) process.exit(0);
 const NADO = 10 ** 10;
@@ -27,7 +27,7 @@ try {
   let pid = 2000, sto, worker = {}, pair = null;
   for (let batch = 0; batch < 6 && !(Object.keys(worker).length === 5 && pair); batch++) {
     const ids = []; for (let i = 0; i < 20; i++) ids.push(++pid);
-    for (const x of ids) await w.apply({ method: "mint", args: [x], value: NADO });
+    for (const x of ids) await w.apply({ method: "mint", args: [x], value: eggPrice(x) });
     await w.advance(3);
     for (const x of ids) await w.apply({ method: "hatch", args: [x] });
     sto = (await w.state()).storage;

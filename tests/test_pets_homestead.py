@@ -60,7 +60,7 @@ def call(st, cid, who, method, args, value=None, tag=""):
 def hatched(st, cid, rd, owner, pid):
     """mint + hatch one pet and return its trade (si % NJOBS)."""
     st.credit_deposit(owner, P.MINT_FEE)
-    call(st, cid, owner, "mint", [pid], P.MINT_FEE)
+    call(st, cid, owner, "mint", [pid], P.ref_egg_price(pid))
     st.cursor += 3
     call(st, cid, owner, "hatch", [pid])
     return rd(P.SI, pid) % P.NJOBS

@@ -5,14 +5,14 @@
  * refresh re-selected "— nobody —" under the player (and closed the picker if it was open).
  * Run: node tests/test_a_pets_worker_choice_holds_while_its_call_is_on_its_way.mjs
  */
-import { startWalk } from "./_dapp_walk.mjs";
+import { startWalk, eggPrice } from "./_dapp_walk.mjs";
 const w = await startWalk({ page: "pets", game: "pets", name: import.meta.url });
 if (!w) process.exit(0);
 const FEE = 10 ** 10, BFEE = 5 * 10 ** 9, BID = 777;
 const sel = () => w.evl(`(() => { const s = document.querySelector('.bStaff[data-b="${BID}"]'); return s ? { v: s.value, opts: [...s.options].map((o) => o.value) } : null; })()`);
 try {
   const pids = [101, 102, 103, 104, 105, 106, 107, 108];
-  for (const pid of pids) await w.apply({ method: "mint", args: [pid], value: FEE });
+  for (const pid of pids) await w.apply({ method: "mint", args: [pid], value: eggPrice(pid) });
   await w.advance(4);
   for (const pid of pids) await w.apply({ method: "hatch", args: [pid] });
   let built = null;

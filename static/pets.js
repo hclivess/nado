@@ -1,12 +1,12 @@
 // pets.js — NADO Pets: tamagotchi NFTs on the execution layer, built on the shared game SDK (nadodapp.js).
-// Every pet is an on-chain asset: a future block hash decides its species/rarity/stats at hatch (via
-// pets-genes.js, byte-identical to the contract and differentially verified), it eats real NADO to stay
-// alive, trains with a rarity-scaled limit-function success chance, battles other pets for stakes (loser
-// has a 10% chance to die) — each battle decided by both owners' committed secrets (commit-reveal: this file
-// keeps the secret in localStorage before the call and reveals it automatically; a missed reveal forfeits) —
-// and transfers between wallets like any NFT. Gear finds and re-rolls resolve from a LATER epoch beacon. All money moves happen in the
+// Every pet is an on-chain asset. Since #249 nothing in it is a draw: an egg's species/rarity/stats are H(egg id),
+// shown in the shop before it is bought (pets-genes.js, byte-identical to the contract and differentially verified);
+// it eats real NADO to stay alive, trains on a known progress meter, battles other pets for stakes in an open duel
+// whose result both owners see before staking (battles issued earlier still settle by their own commit-reveal or
+// block-hash rules), and transfers between wallets like any NFT. Gear finds and re-rolls follow public counters,
+// shown before the collect or the payment. All money moves happen in the
 // contract (execnode/contracts/pets.json); this file is reads + UI + the wallet-signed calls.
-import { NadoDapp, rawToNado, nadoToRaw, randId, randSecret, algHashn, ALG_P, EPOCH_LENGTH, _m, $, base, gate, canPay, orderCards, alertBar, notify, blocksToTime, lsLoad, lsSave, wireWallet, stickyInputs, renderWallet, loadQR, drawQR, resolveAliases, disp, shortAddr, shareInvite, confirmingLabel, esc, BLOCK_TIME } from "./nadodapp.js";
+import { NadoDapp, rawToNado, nadoToRaw, randId, EPOCH_LENGTH, _m, $, base, gate, canPay, orderCards, alertBar, notify, blocksToTime, lsLoad, lsSave, wireWallet, stickyInputs, renderWallet, loadQR, drawQR, resolveAliases, disp, shortAddr, shareInvite, confirmingLabel, esc, BLOCK_TIME } from "./nadodapp.js";
 import * as G from "./pets-genes.js";
 import { icon } from "./icons.js";   // drawn marks — a resource, a trade, power and gear, never emoji (#233)
 import { HAND_ART } from "./pets-art-hand.js";   // bespoke per-animal art (grows toward the full roster)
@@ -20,7 +20,7 @@ const AN = (a) => a ? window.t("pets.an_" + petSlug(a.n), a.n) : "";     // tran
 const CN = (c) => c ? window.t("pets.coat_" + petSlug(c.name), c.name) : "";  // translated coat name
 // BLOCK_TIME: protocol.BLOCK_TIME from the relay's /protocol.js via the SDK — never a literal copy (tests/test_constant_mirrors.py)
 const BLOCK_SECS = BLOCK_TIME, BLOCKS_PER_DAY = 86400 / BLOCK_SECS;
-const LS_B = "nado_pets_bsec";                    // {bid: {s, side: "a"|"b", ts}} — commit-reveal battle secrets
+const LS_B = "nado_pets_bsec";                    // {bid: {side, ts, pa, pb}} — a challenge's two pets, staged while it lands (no secret since #249)
 const LS_P = "nado_pets_mine";                    // {pid: {ts, hatchPending?, trainPending?}} local flags
 
 
@@ -635,14 +635,18 @@ function petsFrom(sto) {
     p.resting = !p.dead && cur != null && cur < p.ex;       // post-battle exhaustion (no new fights)
     p.restBlocks = p.resting ? p.ex - cur : 0;
     p.mine = dapp.me && p.owner === dapp.me;
-    p.hatchReady = !p.hatched && !!(dapp.bh(p.bh) && dapp.bh(p.bh + 1));
-    p.stale = !p.hatched && cur != null && cur >= p.bh + G.STALE;         // gene block pruned -> rebirth
+    // #249: the gene is H(pid) — no block hash — so an egg is hatchable from block bh+1 and never goes stale.
+    // INVARIANT: nothing here waits on a block hash; the egg's animal was public before it was bought (eggAnimalOf).
+    p.hatchReady = !p.hatched && cur != null && cur >= p.bh + 1;
+    p.stale = false;
     // Board maps are keyed `id * stride + cell` by the exec node's view decoder — the same convention every
     // other game reads. This used to concatenate `pid + "|" + i`, a key the decoder never emits, so EVERY
     // trained stat point silently rendered as zero while the chain was paying on the real number.
     p.bonus = p.gene ? G.STAT_NAMES.map((_n, i) => Number(_m(sto, "tb")[pid * 10 + i] || 0)) : null;
     // gear points, from equipment worn right now — the contract folds these into the same effective stat
     p.gear = p.gene ? G.STAT_NAMES.map((_n, i) => Number(_m(sto, "gb")[pid * 10 + i] || 0)) : null;
+    // training progress toward the next +1 (#249 meter, pets.py _train_resolve): tp[pid*10+i] in 1/TRAIN_STEP of a point
+    p.tp = p.gene ? G.STAT_NAMES.map((_n, i) => Number(_m(sto, "tp")[pid * G.TP_ROW + i] || 0)) : null;
     p.trade = p.si ? Number(p.si) % NJOBS : null;
     p.level = G.levelOf(p.tf || 0);
     p.label = p.nm ? p.nm : (p.hatched ? AN(p.animal) : window.t("pets.egg", "Egg")) + " #" + String(pid).slice(-4);
@@ -690,7 +694,7 @@ const REROLL_ESSENCE = 10, REROLL_TIMBER = 10, REROLL_STONE = 10, REROLL_ORE = 1
 const FUSE_TIMBER = 20, FUSE_STONE = 20, FUSE_ORE = 20, FUSE_ESSENCE = 25;
 const FUSE_MAX_TIER = 4;
 const REROLL_FEE = 500000000n, FUSE_FEE = 1000000000n;   // burned — the sink that replaces the food burn
-// = pets.py REROLL_STALE_EPOCHS: a pin this old may be re-pinned by a PAID reroll (its beacon nears pruning)
+// = pets.py REROLL_STALE_EPOCHS: a pin this old may be re-pinned by a PAID reroll (the contract refuses to resolve it)
 const REROLL_STALE_EPOCHS = 3900;
 const BUILD_FEE = 5000000000n;                 // 0.5 NADO per level — mirrors the contract
 const RES = [
@@ -721,7 +725,9 @@ function basesFrom(sto) {
     const b = { id: bid, owner: String(bo[bid] || ""), trade: Number(_m(sto, "bt")[bid] || 0),
       level: Number(_m(sto, "bl")[bid] || 0), op: String(_m(sto, "bp")[bid] || "0"),
       since: Number(_m(sto, "bsi")[bid] || 0),
-      pin: Number(_m(sto, "bdp")[bid] || 0) };                // the next find's beacon epoch (0 = none yet)
+      pin: Number(_m(sto, "bdp")[bid] || 0),                  // the epoch the next find is ready at (0 = none yet)
+      // #249: the next find follows the PUBLIC counter bdn at the rarity recorded at pin time (bdr) — findOf shows it
+      n: Number(_m(sto, "bdn")[bid] || 0), rar: Number(_m(sto, "bdr")[bid] || 0) };
     b.mine = dapp.me && b.owner === dapp.me;
     b.staffed = b.op !== "0" && b.op !== "";
     const pet = b.staffed ? PETS[b.op] : null;
@@ -745,7 +751,8 @@ function itemsFrom(sto) {
     const it = { id: iid, owner, kind: Number(_m(sto, "it")[iid] || 0),
       rarity: Number(_m(sto, "ir")[iid] || 1), worn: worn !== "0" ? worn : null,
       mine: dapp.me && owner === dapp.me, affixes: [],
-      pin: Number(_m(sto, "irp")[iid] || 0) };                   // a paid re-roll waiting for this beacon epoch
+      pin: Number(_m(sto, "irp")[iid] || 0),                     // a paid re-roll ready from this epoch
+      n: Number(_m(sto, "irn")[iid] || 0) };                     // #249: rerolls resolved — the next one's salt (rerollOf)
     for (let k = 0; k < 3; k++) {
       const packed = Number(_m(sto, "ia")[iid * 3 + k] || 0);
       if (packed > 0) it.affixes.push({ stat: Math.floor(packed / 256), points: packed % 256 });
@@ -787,36 +794,68 @@ const L = () => lsLoad(LS_P), Lsave = (v) => lsSave(LS_P, v);
 // hatch revert harmlessly (value-free) and selfHatching() below hands the egg back to the Hatch button.
 const HATCH_THEN_AFTER = G.HATCH_DELAY + 3;
 const SELF_HATCH_GRACE = 6;   // blocks past the hatch's earliest landing before the page offers the button again
-function mint() {
-  if (!canPay(dapp, G.MINT_FEE, "Adopting an egg")) return;
-  const pid = randId(); const l = L(); l[pid] = { ts: Date.now(), selfHatch: 1, hatchPending: Date.now() }; Lsave(l); active = pid;
-  dapp.call("mint", [pid], G.MINT_FEE, "adopt egg #" + pid + " · 1 NADO", { pid, phase: "mint" },
+// ---- EGG SHOP (#249) -------------------------------------------------------------------------------------------
+// An egg's gene is H(pid) (pets.py MINT/_hatch), so its animal, stats and price are public before the call: the shop
+// picks ids of the chosen rarity, shows each animal, and the mint buys exactly those ids at EGG_PRICE[tier].
+// INVARIANT: the ids previewed are the ids minted (mintNext pops the stored list); a buyer never pays for a draw.
+let shopSp = 1, shopPids = [];
+const _tierOf = new Map();
+const eggTier = (pid) => { let t = _tierOf.get(pid); if (t == null) { t = G.eggTierOf(pid); _tierOf.set(pid, t); } return t; };
+function shopEggs(n) {
+  shopPids = shopPids.filter((pid) => !PETS[pid] && eggTier(pid) === shopSp);
+  for (let guard = 0; shopPids.length < n && guard < 3 * n; guard++) {
+    const pid = G.eggOfTier(shopSp, randId());
+    if (pid != null && !PETS[pid] && !shopPids.includes(pid)) { _tierOf.set(pid, shopSp); shopPids.push(pid); }
+  }
+  return shopPids.slice(0, n);
+}
+const eggPreview = (pid) => { const e = G.eggAnimalOf(pid), animal = G.animalOf(e.si, e.sp);
+  return { id: pid, gene: e.gene, sp: e.sp, animal, rolls: null, base: G.baseStats(e.gene, e.sp) }; };
+function renderShop(qty) {
+  const box = $("eggShop"); if (!box) return [];
+  const pids = shopEggs(qty);
+  box.innerHTML = pids.map((pid) => { const e = eggPreview(pid);
+    return `<div class="card" style="flex:0 0 120px;padding:6px;text-align:center"><div style="height:72px">${petBody(e, "pet-idle")}</div>
+      <div class="small"><b>${esc(AN(e.animal))}</b></div><div class="small dim">${esc(G.TIERS[e.sp].rarity)} · ${icon("bolt", 11)} ${e.base.reduce((a, b) => a + b, 0)}</div>
+      <div class="small">${rawToNado(G.EGG_PRICE[e.sp])} NADO</div></div>`; }).join("");
+  return pids;
+}
+function mint(pid) {
+  const price = G.eggPriceOf(pid);
+  if (!canPay(dapp, price, "Adopting an egg")) return;
+  const l = L(); l[pid] = { ts: Date.now(), selfHatch: 1, hatchPending: Date.now() }; Lsave(l); active = pid;
+  dapp.call("mint", [pid], price, "adopt egg #" + pid + " · " + AN(G.animalOf(G.eggAnimalOf(pid).si, G.eggAnimalOf(pid).sp)) + " · " + rawToNado(price) + " NADO", { pid, phase: "mint" },
             { then: { op: "call", contract: CID, method: "hatch", args: [Number(pid)] }, thenAfter: HATCH_THEN_AFTER });
 }
 // the adopt's own hatch is still on its way: keep the egg out of the Hatch button (a second hatch would only revert)
 const selfHatching = (p) => { const e = L()[p.id]; return !!(e && e.selfHatch) && !p.hatched && dapp.cursor != null && dapp.cursor < p.bh + 1 + HATCH_THEN_AFTER + SELF_HATCH_GRACE; };
-// BUY MULTIPLE: adopt N eggs in one go. Each mint BURNS 1 NADO and takes a wallet round-trip, so they're
-// chained — mint one, and on return maybeAutoMint() fires the next until the batch is done. The remaining
-// count lives in localStorage so it survives the redirects. A shortfall stops the batch (canPay guards each).
+// BUY MULTIPLE: adopt the N eggs on show. Each mint takes a wallet round-trip, so they're chained — mint one, and on
+// return maybeAutoMint() fires the next until the list is empty. The list of ids lives in localStorage so it survives
+// the redirects. A shortfall stops the batch (canPay guards each).
+const MINTQ = "nado_pets_mintl";
+const mintQueue = () => { try { const q = JSON.parse(localStorage.getItem(MINTQ) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } };
+const setMintQueue = (q) => { try { q.length ? localStorage.setItem(MINTQ, JSON.stringify(q)) : localStorage.removeItem(MINTQ); } catch (e) {} };
 function mintMany() {
   const n = Math.max(1, Math.min(20, parseInt($("mintQty").value, 10) || 1));
-  if (n === 1) return mint();
-  const total = G.MINT_FEE * BigInt(n);
-  if (!canPay(dapp, total, "Adopting " + n + " eggs")) return;
-  try { localStorage.setItem("nado_pets_mintq", String(n)); } catch (e) {}
+  const pids = shopEggs(n);
+  if (!pids.length) return;
+  if (pids.length === 1) return mint(pids[0]);
+  const total = pids.reduce((a, pid) => a + G.eggPriceOf(pid), 0n);
+  if (!canPay(dapp, total, "Adopting " + pids.length + " eggs")) return;
+  setMintQueue(pids);
   mintNext();
 }
 function mintNext() {
-  let left = 0; try { left = parseInt(localStorage.getItem("nado_pets_mintq") || "0", 10) || 0; } catch (e) {}
-  if (left <= 0) { try { localStorage.removeItem("nado_pets_mintq"); } catch (e) {} return; }
-  try { localStorage.setItem("nado_pets_mintq", String(left - 1)); } catch (e) {}
-  if (left - 1 <= 0) { try { localStorage.removeItem("nado_pets_mintq"); } catch (e) {} }
-  mint();   // decrement BEFORE the redirect so the count is right when we come back
+  const q = mintQueue();
+  if (!q.length) return;
+  const pid = q.shift(); setMintQueue(q);   // pop BEFORE the redirect so the list is right when we come back
+  if (PETS[pid]) return mintNext();          // taken meanwhile: skip it rather than revert
+  mint(pid);
 }
 function maybeAutoMint() {
-  let left = 0; try { left = parseInt(localStorage.getItem("nado_pets_mintq") || "0", 10) || 0; } catch (e) {}
-  if (left <= 0 || !dapp.me || dapp.inflight || dapp.busy("mint")) return;   // wait for the current mint to confirm first (incl. the click→sign gap)
-  if (dapp.exec < G.MINT_FEE) { try { localStorage.removeItem("nado_pets_mintq"); } catch (e) {} return; }   // out of funds — stop
+  const q = mintQueue();
+  if (!q.length || !dapp.me || dapp.inflight || dapp.busy("mint")) return;   // wait for the current mint to confirm first (incl. the click→sign gap)
+  if (dapp.exec < G.eggPriceOf(q[0])) { setMintQueue([]); return; }        // out of funds — stop
   mintNext();
 }
 function hatch(pid) {
@@ -841,11 +880,8 @@ function maybeAutoHatch() {
   if (!eggs.length) { try { localStorage.removeItem("nado_pets_hatchall"); } catch (e) {} return; }
   hatch(eggs[0].id);
 }
-// rebirth costs G.REBIRTH_FEE (burned, like every pets fee) — the contract refuses it without exactly that value
-function rebirth(pid) {
-  if (!canPay(dapp, G.REBIRTH_FEE, window.t("pets.thisRebirth", "Re-rolling the egg"))) return;
-  dapp.call("rebirth", [Number(pid)], G.REBIRTH_FEE, window.t("pets.callRebirth", "re-roll egg #{id} · {fee} NADO", { id: pid, fee: rawToNado(G.REBIRTH_FEE) }), { pid, phase: "hatch" });   // int pid (consistency + the pid rides into the gene at the next hatch)
-}
+// #249: no rebirth — an egg's animal is H(its id), so an egg left any length of time still hatches as itself. The
+// contract keeps the method for safety; the page never sends it (the live contract held no unhatched egg at the upgrade).
 function feed(pid, raw) {
   const p = PETS[pid]; if (!p) return;
   const blocks = G.feedBlocks(raw, p.ap);
@@ -941,19 +977,20 @@ function fuseItems(targetId, foodId) {
 }
 const scrapItem = (iid) => { if (dapp.busy("scrap", "iid", iid)) return notify(confirmingLabel());
   dapp.call("scrap", [Number(iid)], null, window.t("pets.callScrap", "scrap item #{id} for essence", { id: iid }), { iid, phase: "scrap" }); };
-// A beacon pin is ready once the exec cursor enters its epoch (the contract's own gate).
+// A pin is ready once the exec cursor enters its epoch (the contract's own gate). Pins only PACE finds and rerolls
+// since #249; the result comes from a public counter (bdn / irn), never a beacon.
 const pinReady = (pin) => !!pin && dapp.cursor != null && dapp.cursor >= pin * EPOCH_LENGTH;
 const pinWait = (pin) => blocksToTime(Math.max(0, pin * EPOCH_LENGTH - (dapp.cursor || 0)));
 // INVARIANT: pinStale matches the contract's re-pin gate (cursor >= (irp + REROLL_STALE_EPOCHS) * EPOCH_LENGTH),
 // because the reroll button only offers the paid re-pin when the contract would accept it.
 const pinStale = (pin) => !!pin && dapp.cursor != null && dapp.cursor >= (pin + REROLL_STALE_EPOCHS) * EPOCH_LENGTH;
-// RE-ROLL is two calls: this one PAYS and pins a later epoch beacon (the affixes do not change yet); once that
-// beacon exists, resolveReroll (value-free, anyone may send it) rolls the affixes from it.
+// RE-ROLL is two calls: this one PAYS and pins a later epoch (the affixes do not change yet); once that epoch is
+// reached, resolveReroll (value-free, anyone may send it) applies the affixes the page showed (G.rerollOf).
 function rerollItem(iid) {
   const it = ITEMS[iid];
   if (!it || dapp.busy("reroll", "iid", iid)) return notify(confirmingLabel());
-  // a STALE pin (its beacon may already be pruned) is re-pinned by a fresh, fully paid reroll below
-  if (it.pin && !pinStale(it.pin)) return pinReady(it.pin) ? resolveReroll(iid) : notify(window.t("pets.rerollPendingN", "Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }));
+  // a STALE pin (the contract no longer resolves it) is re-pinned by a fresh, fully paid reroll below
+  if (it.pin && !pinStale(it.pin)) return pinReady(it.pin) ? resolveReroll(iid) : notify(window.t("pets.rerollAt", "Re-roll paid — it applies from epoch {e} (~{time})", { e: it.pin, time: pinWait(it.pin) }));
   const cost = it.rarity * REROLL_ESSENCE;
   const mt = it.rarity * REROLL_TIMBER, ms = it.rarity * REROLL_STONE, mo = it.rarity * REROLL_ORE;
   if (RESOURCES[4] < cost || RESOURCES[1] < mt || RESOURCES[2] < ms || RESOURCES[3] < mo)
@@ -964,10 +1001,10 @@ function rerollItem(iid) {
     window.t("pets.callReroll", "re-roll item #{id}", { id: iid }), { iid, phase: "reroll", pin0: it.pin || 0 });
 }
 const resolveReroll = (iid) => { if (dapp.busy("rerollres", "iid", iid)) return;
-  dapp.call("reroll", [Number(iid)], null, window.t("pets.callRerollRes", "reveal the re-roll of item #{id}", { id: iid }), { iid, phase: "rerollres" }); };
-// a re-roll whose beacon exists resolves itself (value-free -> signs in the background), one per tick
+  dapp.call("reroll", [Number(iid)], null, window.t("pets.callRerollApply", "apply the re-roll of item #{id}", { id: iid }), { iid, phase: "rerollres" }); };
+// a re-roll whose epoch is reached applies itself (value-free -> signs in the background), one per tick
 function maybeAutoRerollResolve() {
-  // a stale pin is left to its owner's paid re-roll: its beacon may be pruned, and phase 2 would only revert
+  // a stale pin is left to its owner's paid re-roll: phase 2 would only revert
   const ready = myItems().filter((it) => it.pin && pinReady(it.pin) && !pinStale(it.pin));
   dapp.autoCollect(ready, (it) => resolveReroll(it.id), { phase: "rerollres", key: (it) => "rr:" + it.id + ":" + it.pin });
 }
@@ -987,12 +1024,12 @@ function train(pid, i) {
   const l = L(); const r = (l[pid] = l[pid] || { ts: Date.now() }); r.trainPending = 1; r.trainStat = G.STAT_NAMES[i]; Lsave(l);
   dapp.call("train", [Number(pid), i], G.TRAIN_FEE, "train " + PETS[pid].label + " · " + G.STAT_NAMES[i] + " · 0.5 NADO", { pid, phase: "train" });
 }
-const trainResolve = (pid) => dapp.call("train_resolve", [Number(pid)], null, "reveal training result for " + PETS[pid].label, { pid, phase: "trainres" });
-// AUTO-REVEAL: a finished training session settles itself the moment its result blocks finalize (value-free →
-// signs silently in the background), so you never have to tap "Reveal the result". One per refresh tick.
+const trainResolve = (pid) => dapp.call("train_resolve", [Number(pid)], null, "record training progress for " + PETS[pid].label, { pid, phase: "trainres" });
+// AUTO-RECORD: a finished training session records its progress the block after it was booked (value-free →
+// signs silently in the background; #249 adds a known step, no roll), so there is nothing to tap. One per refresh tick.
 function maybeAutoReveal() {
-  const ready = myPets().filter((p) => p.th && dapp.cursor != null && dapp.cursor >= p.th + 1 && dapp.bh(p.th) && dapp.bh(p.th + 1));
-  // phase-scoped: a reveal's input is already fixed on-chain, so only another in-flight reveal may hold it.
+  const ready = myPets().filter((p) => p.th && dapp.cursor != null && dapp.cursor >= p.th + 1);   // #249: no block hash
+  // phase-scoped: a record's input is already fixed on-chain, so only another in-flight record may hold it.
   // Without the phase, ANY pend starves it — and a staked pend (feed/train/build/fuse…) holds the full
   // 2-minute TTL, which is two minutes of finished trainings sitting unrevealed behind an unrelated tx.
   dapp.autoCollect(ready, (p) => trainResolve(p.id), { phase: "trainres", key: (p) => "reveal:" + p.id });
@@ -1007,11 +1044,11 @@ function challenge(theirPid) {
   if (stake == null) return alertBar(window.t("pets.enterStake", "Enter a stake in NADO (0 for a friendly-but-deadly match)."));
   if (stake > 0n && !canPay(dapp, stake, "This challenge")) return;
   const bid = randId();
-  // COMMIT-REVEAL: a fresh secret only this browser knows; the chain gets HASH(secret) now and the secret after
-  // the other side has committed. Stored BEFORE the call, so a crash or redirect can never lose it.
-  const commit = keepSecret(bid, "a", myPid, theirPid);
-  if (commit == null) return alertBar(window.t("pets.noStorage", "This browser can't store the battle secret (storage blocked) — enable site storage to battle."));
-  dapp.call("challenge", [bid, myPid, Number(theirPid), commit], stake > 0n ? stake : null,
+  // #249 OPEN BATTLE: the duel is a function of (bid, both pets' stats), public before either side stakes, so no secret
+  // exists and the contract ignores the commit (pets.py CHALLENGE). The two pets are remembered only so the arena can
+  // stage the fight while the challenge is on its way (renderArena). INVARIANT: no secret, no draw.
+  const all = lsLoad(LS_B); all[bid] = { side: "a", ts: Date.now(), pa: String(myPid), pb: String(theirPid) }; lsSave(LS_B, all);
+  dapp.call("challenge", [bid, myPid, Number(theirPid), 0], stake > 0n ? stake : null,
     "challenge " + PETS[theirPid].label + " with " + PETS[myPid].label + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""),
     { bid, phase: "challenge" });   // no forced confirm — the WALLET decides (like chess/farkle joins): default wallets still get the visible confirm via needui→redirect, auto-sign-all plays uninterrupted
 }
@@ -1019,50 +1056,21 @@ function acceptBattle(bid) {
   const b = BATTLES[bid]; if (!b) return;
   const stake = BigInt(b.ws || 0);
   if (stake > 0n && !canPay(dapp, stake, "Accepting this battle")) return;
-  let commit = 0n;                                   // a challenge issued before commit-reveal ignores it
-  if (b.wm === 1) {
-    commit = keepSecret(bid, "b");
-    if (commit == null) return alertBar(window.t("pets.noStorage", "This browser can't store the battle secret (storage blocked) — enable site storage to battle."));
-  }
+  let commit = 0n;
+  if (b.wm === 2) {
+    // #249: pass the result this page SHOWED (battleExpect of the open duel over the pets' effective stats now). The
+    // contract settles in the same call if it computes the same; if a pet's stats moved in between it refunds both
+    // stakes instead, so nobody is ever settled on a result they did not see. INVARIANT: same stats as renderArena.
+    const pa = PETS[b.a], pb = PETS[b.b], effA = pa && effOf(pa), effB = pb && effOf(pb);
+    if (!effA || !effB) return alertBar(window.t("pets.battlePetGone", "A pet in this battle is no longer on the chain."));
+    commit = BigInt(G.battleExpect(G.battleOpenOf(Number(bid), effA, effB)));
+  } else return alertBar(window.t("pets.battleOldRules", "This battle was issued under the earlier rules; it can be withdrawn by its challenger."));
   dapp.call("accept", [Number(bid), commit], stake > 0n ? stake : null, "accept battle #" + bid + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""), { bid, phase: "accept" });   // wallet-policy confirm (see challenge)
 }
-// keepSecret(bid, side): mint a CSPRNG secret (field-sized: it rides as a zkVM int arg), persist it, and return
-// its commitment algHashn([secret]) == the VM's HASH(secret). null when storage is unavailable (no secret = no
-// way to reveal = a certain forfeit, so the call is not sent at all).
-function keepSecret(bid, side, pa, pb) {
-  const x = randSecret() % ALG_P();
-  // pa/pb (a challenge's two pets) let the arena stage the fight while the challenge is still on its way (renderArena)
-  const all = lsLoad(LS_B); all[bid] = Object.assign({ s: x.toString(), side, ts: Date.now() }, pa ? { pa: String(pa), pb: String(pb) } : {}); lsSave(LS_B, all);
-  const back = lsLoad(LS_B)[bid];
-  if (!back || back.s !== x.toString()) return null;
-  return algHashn([x]);
-}
-// mySecret(b): the secret this browser holds for battle b, if it opens one of b's two commitments
-function mySecret(b) {
-  const rec = lsLoad(LS_B)[b.id];
-  if (!rec || rec.s == null) return null;
-  const c = algHashn([BigInt(rec.s)]).toString();
-  if (c === b.wc1) return { s: BigInt(rec.s), side: "a", done: !!b.wr1 };
-  if (c === b.wc2) return { s: BigInt(rec.s), side: "b", done: !!b.wr2 };
-  return null;
-}
-const revealOpen = (b) => b.wm === 1 && b.wn === 2 && dapp.cursor != null && dapp.cursor <= b.wrd;
-function revealBattle(bid) {
-  const b = BATTLES[bid]; if (!b) return;
-  const m = mySecret(b);
-  if (!m) return alertBar(window.t("pets.secretElsewhere", "This browser doesn't hold your secret for battle #{id} — reveal it from the browser you issued or accepted it with.", { id: bid }));
-  if (m.done || dapp.busy("revealb", "bid", bid)) return;
-  dapp.call("reveal_battle", [Number(bid), m.s], null, window.t("pets.callRevealB", "reveal your secret · battle #{id}", { id: bid }), { bid, phase: "revealb", side: m.side });
-}
-// AUTO-REVEAL: an accepted commit-reveal battle reveals this browser's secret on its own (value-free) — missing
-// the deadline forfeits the battle, so nobody should have to remember a button.
-function maybeAutoRevealBattle() {
-  const ready = Object.values(BATTLES).filter((b) => revealOpen(b) && (() => { const m = mySecret(b); return m && !m.done; })());
-  dapp.autoCollect(ready, (b) => revealBattle(b.id), { phase: "revealb", key: (b) => "rb:" + b.id, retryMs: 30000 });
-}
-const resolveBattle = (bid) => dapp.call("resolve_battle", [Number(bid)], null, "settle battle #" + bid, { bid, phase: "resolveb" });
+// #249: battles are OPEN (wm 2): accept settles them inline, so this page sends no reveal, settle or reclaim. Battles of
+// the older rules (wm 0 block-hash, wm 1 commit-reveal) can no longer be issued, and the live contract held none at the
+// upgrade; the contract keeps reveal_battle / resolve_battle / refund_battle for safety.
 const cancelBattle = (bid) => dapp.call("cancel_battle", [Number(bid)], null, "withdraw challenge #" + bid, { bid, phase: "cancelb" });
-const refundBattle = (bid) => dapp.call("refund_battle", [Number(bid)], null, "reclaim stakes of battle #" + bid, { bid, phase: "cancelb" });
 function nameIt(pid) {
   const name = $("nameInput").value.trim().slice(0, 24);
   if (!name) return alertBar(window.t("pets.pickName", "Pick a name — it's permanent, like a real pet's."));
@@ -1189,15 +1197,18 @@ async function refreshAll() {
     maybeAutoHatch();   // continue a "Hatch all" run once the previous hatch has confirmed
     maybeAutoMint();    // continue a "Adopt N eggs" batch once the previous mint has confirmed
     maybeAutoReveal();  // auto-reveal any finished training the moment its result blocks finalize
-    maybeAutoRevealBattle();   // reveal my battle secrets inside their window (a missed reveal forfeits)
-    maybeAutoRerollResolve();  // roll a paid re-roll once its beacon exists
+    maybeAutoRerollResolve();  // apply a paid re-roll once its epoch is reached
   }
   render();
 }
 
 // ---- render ----------------------------------------------------------------------------------------
 function statRow(p, i, busy) {
-  const base = p.base[i], bonus = p.bonus[i], val = base + bonus, chance = G.trainChance(p.sp, val);
+  const base = p.base[i], bonus = p.bonus[i], val = base + bonus;
+  // #249: a session adds a KNOWN step of progress (trainStep over the EFFECTIVE stat, gear included, as pets.py
+  // _train_resolve reads it); a full TRAIN_STEP is +1. INVARIANT: the row shows the step and sessions left, never odds.
+  const eff = (effOf(p) || [])[i] ?? val, prog = (p.tp || [])[i] || 0, step = G.trainStep(p.sp, eff);
+  const left = G.sessionsToPoint(prog, p.sp, eff), pct = Math.floor(100 * prog / G.TRAIN_STEP);
   const canTrain = p.mine && !p.dead && !p.th && !busy;
   // two-segment bar: teal = base (locked at hatch), gold = trained bonus you added
   const baseW = Math.min(100, base), bonusW = Math.min(100 - baseW, bonus);
@@ -1205,7 +1216,7 @@ function statRow(p, i, busy) {
   return `<div class="statrow"><span title="${G.STAT_ROLES[i]}">${G.STAT_ICONS[i]}</span><span title="In battle: ${G.STAT_ROLES[i]}">${G.STAT_NAMES[i]}</span>
     <span class="sv">${val}${bonus ? ` <span class="up" title="+${bonus} from training${i === 9 ? " — battle bonus only; the food bill stays at the hatched appetite" : ""}">+${bonus}</span>` : ""}</span>
     ${bar}
-    ${canTrain ? `<button class="mini train" data-train="${i}" title="Train ${G.STAT_NAMES[i]} — 0.5 NADO, ${chance.toFixed(0)}% chance to gain +1">${icon("up", 12)} Train · ${chance.toFixed(0)}%</button>` : `<span class="small dim" title="${busy && !p.th ? "training session confirming on-chain…" : "train success chance"}">${busy && !p.th ? icon("hourglass", 12) : chance.toFixed(0) + "%"}</span>`}
+    ${canTrain ? `<button class="mini train" data-train="${i}" title="${esc(window.t("pets.trainBtnTitle", "Train {stat} — 0.5 NADO adds {step}% of a point; +1 in {n} {n|one:session|other:sessions}", { stat: G.STAT_NAMES[i], step: (100 * step / G.TRAIN_STEP).toFixed(1), n: left }))}">${icon("up", 12)} ${window.t("pets.trainBtnPct", "Train · {pct}%", { pct })}</button>` : `<span class="small dim" title="${esc(window.t("pets.trainProgTitle", "progress toward the next +1"))}">${busy && !p.th ? icon("hourglass", 12) : pct + "%"}</span>`}
   </div>`;
 }
 function renderActive() {
@@ -1253,7 +1264,7 @@ function renderActive() {
     $("restBar").firstElementChild.style.width = Math.max(2, Math.min(100, 100 * (1 - p.restBlocks / G.EXHAUST))) + "%";
   }
   $("petMsg").textContent = p.dead ? (p.hatched ? window.t("pets.petDied", "This pet has died. Its record stays on-chain forever.") : window.t("pets.eggExpired", "This egg expired unhatched."))
-    : !p.hatched ? (selfHatching(p) ? window.t("pets.rtHatch", "Hatching — confirming on-chain…") : p.hatchReady ? window.t("pets.genesFinal", "The gene blocks are final — hatch it!") : p.stale ? window.t("pets.genePruned", "Its gene block was pruned — re-roll below.") : window.t("pets.incubating", "Incubating… the chain is minting its gene blocks (~30 s).")) : "";
+    : !p.hatched ? (selfHatching(p) ? window.t("pets.rtHatch", "Hatching — confirming on-chain…") : p.hatchReady ? window.t("pets.readyToHatch", "Ready — hatch it!") : window.t("pets.incubating2", "Incubating… ready to hatch in a few blocks (~30 s).")) : "";
   // sections
   const canOffer = p.hatched && !p.dead && !p.mine && dapp.me;
   const incoming = Object.values(OFFERS).filter((o) => o.state === 1 && o.pet === p.id);
@@ -1310,10 +1321,11 @@ function renderActive() {
     $("btnHatch").disabled = !p.hatchReady || _hatchBusy;
     $("btnHatch").classList.toggle("pulse", p.hatchReady && !_hatchBusy);
     $("btnHatch").textContent = _hatchBusy ? window.t("pets.hatchingConfirm", "Hatching — confirming on-chain…") : window.t("pets.hatchEgg", "Hatch the egg");
-    $("hatchHint").textContent = p.hatchReady ? window.t("pets.hatchReadyHint", "Anyone may hatch it; the animal was already decided by blocks {a}–{b}.", { a: p.bh, b: p.bh + 1 })
-      : window.t("pets.hatchWaitHint", "Hatchable once blocks {a}–{b} are finalized", { a: p.bh, b: p.bh + 1 }) + (dapp.cursor ? window.t("pets.hatchWaitNow", " (now at {cur}, ~{time} + finality)", { cur: dapp.cursor, time: blocksToTime(Math.max(0, p.bh + 1 - dapp.cursor)) }) : "") + ".";
-    $("btnRebirth").classList.toggle("hidden", !(p.stale && p.mine));
-    $("btnRebirth").textContent = window.t("pets.rerollEggFee", "Re-roll the egg · {fee} NADO (its gene block was pruned)", { fee: rawToNado(G.REBIRTH_FEE) });
+    // #249: the animal is H(egg id) — the one the shop showed before it was bought; no block decides it
+    const ea = G.eggAnimalOf(p.id);
+    $("hatchHint").textContent = (p.hatchReady ? window.t("pets.hatchReadyHint2", "Anyone may hatch it.")
+      : window.t("pets.hatchWaitHint2", "Hatchable from block {a}", { a: p.bh + 1 }) + (dapp.cursor ? window.t("pets.hatchWaitNow2", " (now at {cur}, ~{time})", { cur: dapp.cursor, time: blocksToTime(Math.max(0, p.bh + 1 - dapp.cursor)) }) : "") + ".")
+      + " " + window.t("pets.eggHolds", "Inside: a {rarity} {animal}.", { rarity: G.TIERS[ea.sp] ? G.TIERS[ea.sp].rarity : "", animal: AN(G.animalOf(ea.si, ea.sp)) });
   }
   if (p.hatched && !p.dead) {
     $("feed1d").textContent = window.t("pets.feed1d", "+7 days · {cost} N", { cost: rawToNado(G.feedCost(7 * BLOCKS_PER_DAY, p.ap)) });
@@ -1340,23 +1352,25 @@ function renderActive() {
       tp.innerHTML = window.t("pets.trainingStat", "Training <b>{stat}</b>… ", { stat: local.trainStat || "" })
         + '<span class="waitpulse">' + window.t("pets.trainBooking", "session confirming on-chain…") + "</span>";
     } else if (p.th) {
-      const ready = dapp.cursor != null && dapp.cursor >= p.th + 1 && dapp.bh(p.th) && dapp.bh(p.th + 1);
+      const ready = dapp.cursor != null && dapp.cursor >= p.th + 1;   // #249: no block hash decides it
       const i = p.ti - 1;
       tp.classList.remove("hidden");
       tp.innerHTML = window.t("pets.trainingStat", "Training <b>{stat}</b>… ", { stat: G.STAT_NAMES[i] }) + (ready
-        ? '<button class="mini primary" id="btnTrainRes">' + window.t("pets.revealResult", "Reveal the result") + '</button>'
-        : '<span class="waitpulse">' + window.t("pets.resultLocking", "result locking in blocks {a}–{b} (~{time} + finality)…", { a: p.th, b: p.th + 1, time: blocksToTime(Math.max(0, p.th + 1 - (dapp.cursor || p.th))) }) + '</span>');
+        ? '<button class="mini primary" id="btnTrainRes">' + window.t("pets.trainRecord", "Record the progress") + '</button>'
+        : '<span class="waitpulse">' + window.t("pets.trainLanding", "the session completes at block {a} (~{time})…", { a: p.th + 1, time: blocksToTime(Math.max(0, p.th + 1 - (dapp.cursor || p.th))) }) + '</span>');
       if (ready) $("btnTrainRes").onclick = () => trainResolve(p.id);
     } else {
       tp.classList.add("hidden");
       if (local.trainPending === 2 && p.tr) {     // its resolve just landed — announce it once
         const ok = p.tr === 1;
-        alertBar(ok ? window.t("pets.trainWin", "Training paid off — {label} got +1 {stat}!", { label: p.label, stat: local.trainStat || window.t("pets.aStat", "to a stat") }) : window.t("pets.trainFail", "Training didn't stick this time — the fee is spent, try again."));
+        const si = G.STAT_NAMES.indexOf(local.trainStat), pr = si >= 0 && p.tp ? Math.floor(100 * p.tp[si] / G.TRAIN_STEP) : null;
+        alertBar(ok ? window.t("pets.trainWin", "Training paid off — {label} got +1 {stat}!", { label: p.label, stat: local.trainStat || window.t("pets.aStat", "to a stat") })
+          : window.t("pets.trainProgress", "Progress recorded — {label} is {pct}% of the way to +1 {stat}.", { label: p.label, pct: pr == null ? "…" : pr, stat: local.trainStat || "" }));
         const l = L(); delete l[p.id].trainPending; delete l[p.id].trainStat; Lsave(l);
       }
     }
     $("trainHint").innerHTML = '<span style="color:var(--accent2)">' + window.t("pets.legBase", "▮ base") + '</span> ' + window.t("pets.legBaseNote", "(locked at hatch)") + ' · <span style="color:var(--gold)">' + window.t("pets.legTrained", "▮ trained") + '</span> ' + window.t("pets.legTrainedNote", "(your gains).") + ' '
-      + window.t("pets.trainFormula", "Each attempt costs 0.5 NADO. Success chance = 100·K/(K+stat), K={k} for a {rarity} — the better the stat, the harder the gain (no cap, ever). Rarer animals train easier.", { k: G.trainK(p.sp), rarity: (tier ? esc(tier.rarity.toLowerCase()) : "") });
+      + window.t("pets.trainMeter", "Each session costs 0.5 NADO and adds a known step of progress: K/(K+stat) of a point, K={k} for a {rarity}. A full point is +1 and the rest carries over — the better the stat, the smaller the step (no cap, ever). Rarer animals train faster.", { k: G.trainK(p.sp), rarity: (tier ? esc(tier.rarity.toLowerCase()) : "") });
   }
   if (p.hatched && !p.dead && !p.mine && dapp.me) {
     const mine = myPets().filter((x) => x.hatched && !x.dead);
@@ -1490,7 +1504,7 @@ function renderArena() {
   // INVARIANT: every exit below says what is happening — an arena with only its number and "VS" is the bug of 2026-12-19
   // (a challenge that never landed). A battle not on-chain yet stages the two pets this browser challenged with, if it did.
   if (!b) {
-    gate({ btnResolve: false, btnCancelBattle: false, btnRevealBattle: false, btnRefundBattle: false });
+    gate({ btnCancelBattle: false });
     battlePlaying = null;
     const rec = lsLoad(LS_B)[activeBattle], qa = rec && PETS[rec.pa], qb = rec && PETS[rec.pb];
     $("arenaL").innerHTML = qa ? (qa.hatched ? petBody(qa, "pet-idle") : eggSvg("egg-idle", 0)) : "";
@@ -1515,8 +1529,10 @@ function renderArena() {
   const effA = effOf(pa), effB = effOf(pb), bid = Number(b.id);
   // wm == 1: the duel runs over HASH(s1 + s2 + bid) once BOTH secrets are revealed; a battle issued before the
   // commit-reveal upgrade (wm == 0) still runs over the block-hash pair bh(wh), bh(wh+1).
-  const cr = b.wm === 1;
+  const cr = b.wm === 1, open = b.wm === 2;
+  // wm == 2 (#249): the open duel — HASH(0 + 0 + bid) over the stats — is known from the moment it is issued
   const res0 = !(effA && effB) ? null
+    : open ? G.battleOpenOf(bid, effA, effB)
     : cr ? (b.wr1 && b.wr2 ? G.battleOfSeed(G.battleSeedOf(b.wx1, b.wx2, bid), bid, effA, effB) : null)
     : (b.wh ? G.battleOf(dapp.bh(b.wh), dapp.bh(b.wh + 1), bid, effA, effB) : null);
   // A SETTLED BATTLE IS REPLAYED ONLY WHEN THE REPLAY IS ITS BATTLE (G6). The turns come from the VM hash over its seed
@@ -1529,16 +1545,16 @@ function renderArena() {
   const past = cr && dapp.cursor != null && dapp.cursor > b.wrd;
   const forfeit = cr && nRev === 1 && (past || (b.wn === 3 && !!b.ww));
   const voided = cr && nRev === 0 && (past || b.wn === 3);
-  const mine = cr ? mySecret(b) : null;
-  gate({ btnResolve: b.wn === 2 && (!!res || (forfeit && past)) && !dapp.busy("resolveb", "bid", b.id),
-         btnCancelBattle: b.wn === 1 && pa.mine,
-         btnRevealBattle: b.wn === 2 && revealOpen(b) && !!mine && !mine.done,
-         btnRefundBattle: b.wn === 2 && (cr ? voided : (!res && dapp.cursor != null && dapp.cursor > b.wh + G.STALE)) });
-  $("btnResolve").onclick = () => resolveBattle(b.id);
+  gate({ btnCancelBattle: b.wn === 1 && pa.mine });
   $("btnCancelBattle").onclick = () => cancelBattle(b.id);
-  $("btnRefundBattle").onclick = () => refundBattle(b.id);
-  $("btnRevealBattle").onclick = () => revealBattle(b.id);
-  if (b.wn === 1) { $("arenaVerdict").textContent = window.t("pets.awaitingConsent", "Awaiting consent…"); hint.textContent = window.t("pets.awaitConsentHint", "The challenged pet's owner must accept (matching the stake) before the chain schedules the fight."); }
+  if (b.wn === 1 && open && res) {
+    // INVARIANT (#249): the challenged owner sees the whole result BEFORE accepting — accept settles exactly this
+    const w = res.aWins ? pa : pb, l = res.aWins ? pb : pa;
+    $("arenaVerdict").innerHTML = window.t("pets.openVerdict", "If accepted: <b>{w}</b> beats <b>{l}</b>", { w: esc(w.label), l: esc(l.label) })
+      + (res.dies ? " — " + window.t("pets.openDies", "{l} would not survive", { l: esc(l.label) }) : "");
+    hint.textContent = window.t("pets.openHint", "This fight is decided by the two pets' stats, and it is shown here before anyone stakes. Accepting settles it in the same step; if either pet's stats change first, both stakes go back.");
+  }
+  else if (b.wn === 1) { $("arenaVerdict").textContent = window.t("pets.awaitingConsent", "Awaiting consent…"); hint.textContent = window.t("pets.awaitConsentHint", "The challenged pet's owner must accept (matching the stake) before the chain schedules the fight."); }
   else if (cr && forfeit) {
     const winP = b.wr1 ? pa : pb, loseP = b.wr1 ? pb : pa;
     $("arenaVerdict").innerHTML = window.t("pets.forfeitWin", "<b>{w}</b> wins by forfeit — <b>{l}</b>'s owner did not reveal in time.", { w: esc(winP.label), l: esc(loseP.label) });
@@ -1707,10 +1723,16 @@ function renderHomestead() {
         "{n} {res} — full, collect to keep earning", { n: b.pending, res: RES[b.trade].name() }) + "</span>";
       else yieldLine = window.t("pets.basePending", "{n} {res} ready · {rate}/1k blocks",
         { n: b.pending, res: RES[b.trade].name(), rate: Math.floor(b.rate * 1000 / RATE_DIV) });
-      // the find roll is two-phase: a collect pins a LATER epoch beacon, and the next collect after it reveals
-      const findLine = !b.pin ? window.t("pets.findNone", "Collect to start a find roll (a later beacon decides it)")
-        : pinReady(b.pin) ? window.t("pets.findReady", "A find roll is ready — collect to reveal it")
-        : window.t("pets.findPending", "Next find decided by the epoch {e} beacon (~{time})", { e: b.pin, time: pinWait(b.pin) });
+      // #249: finds are paced two-phase (a collect pins an epoch ~2 ahead, a collect after it resolves) and DECIDED by
+      // the building's public find counter — so the next find is shown here before anyone collects (G.findOf).
+      // INVARIANT: the rarity is the one the contract uses — bdr once pinned, the operator's tier before that.
+      const rar = b.pin ? b.rar : (op && op.hatched ? op.sp || 0 : 0), nf = G.findOf(b.n, Number(b.id), rar);
+      const what = nf ? window.t("pets.findNext", "Next find: {rarity} {slot} ({aff})", { rarity: esc(RAR_NAME(nf.rarity)), slot: esc((GEAR_KIND[nf.slot] || GEAR_KIND[0]).name()),
+          aff: nf.affixes.map((a) => "+" + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?")).join(", ") })
+        : window.t("pets.findNothing", "Next collect finds nothing; the one after may.");
+      const findLine = !b.pin ? window.t("pets.findStart", "Collect to start the next find.") + " " + what
+        : pinReady(b.pin) ? what + " " + window.t("pets.findReadyNow", "Ready — collect to take it.")
+        : what + " " + window.t("pets.findAt", "Ready from epoch {e} (~{time}).", { e: b.pin, time: pinWait(b.pin) });
       return '<div class="base" data-b="' + b.id + '">'
         + '<div class="top"><span class="ttl">' + icon(T.ic, 16) + " " + esc(T.build())
         + ' <span class="dim small">' + window.t("pets.lvl", "lv{n}", { n: b.level }) + "</span></span>"
@@ -1831,11 +1853,14 @@ function renderBag() {
         '<div class="aff">+' + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?") + "</div>").join("")
     + "</div>"
     + (worn ? '<div class="small dim mt">' + window.t("pets.wornBy", "worn by {pet}", { pet: esc(worn.label) }) + "</div>" : "")
+    // #249: a reroll's result follows the item's public reroll counter (irn), so it is shown before it is paid for
+    + '<div class="small dim mt">' + window.t("pets.rerollGives", "A re-roll gives: {aff}", { aff: G.rerollOf(it.n, Number(it.id), it.rarity)
+        .map((a) => "+" + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?")).join(", ") }) + "</div>"
     + (it.pin ? '<div class="small mt" style="color:var(--gold)">' + (pinStale(it.pin)
-        ? window.t("pets.rerollExpired", "This re-roll waited too long and its beacon is expiring — re-roll again (full cost) to free the item.")
+        ? window.t("pets.rerollExpired2", "This re-roll waited too long to be applied — re-roll again (full cost) to free the item.")
         : pinReady(it.pin)
-        ? window.t("pets.rerollReady", "Its beacon is out — revealing the re-roll…")
-        : window.t("pets.rerollPendingN", "Re-roll pending — decided by the epoch {e} beacon (~{time})", { e: it.pin, time: pinWait(it.pin) }))
+        ? window.t("pets.rerollReady2", "Applying the re-roll…")
+        : window.t("pets.rerollAt", "Re-roll paid — it applies from epoch {e} (~{time})", { e: it.pin, time: pinWait(it.pin) }))
         + " " + window.t("pets.rerollPendingNote", "It can't be worn or fused until then.") + "</div>" : "")
     + '<div class="rowb">'
     + (it.pin && pinStale(it.pin)
@@ -1845,7 +1870,7 @@ function renderBag() {
           + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "Scrap")) + "</button>"
         : it.pin
         ? '<button class="ghost" id="btnReroll"' + (pinReady(it.pin) ? "" : " disabled") + ">"
-          + (dapp.busy("rerollres", "iid", it.id) ? confirmingLabel() : window.t("pets.rerollReveal", "Reveal the re-roll")) + "</button>"
+          + (dapp.busy("rerollres", "iid", it.id) ? confirmingLabel() : window.t("pets.rerollApply", "Apply the re-roll")) + "</button>"
           + '<button class="ghost" id="btnScrap">' + (dapp.busy("scrap", "iid", it.id) ? confirmingLabel() : window.t("pets.scrap", "Scrap")) + "</button>"
         : it.worn
         ? '<button class="ghost" id="btnUnequip">' + (dapp.busy("unequip", "iid", it.id) ? confirmingLabel() : window.t("pets.unequip", "Take off")) + "</button>"
@@ -1871,11 +1896,12 @@ function render() {
   gate({ bankroll: signedIn, myPets: signedIn, adopt: signedIn, battlesCard: signedIn,
          homestead: signedIn, inventory: signedIn });
   if (signedIn) { renderHomestead(); renderBag(); }
-  let mintLeft = 0; try { mintLeft = parseInt(localStorage.getItem("nado_pets_mintq") || "0", 10) || 0; } catch (e) {}
+  const mintLeft = mintQueue().length;
   const qty = Math.max(1, Math.min(20, parseInt(($("mintQty") || {}).value, 10) || 1));
-  $("btnMint").disabled = dapp.busy("mint") || mintLeft > 0;
+  const shown = signedIn ? renderShop(qty) : [], cost = rawToNado(shown.reduce((a, pid) => a + G.eggPriceOf(pid), 0n));
+  $("btnMint").disabled = dapp.busy("mint") || mintLeft > 0 || !shown.length;
   $("btnMint").textContent = mintLeft > 0 ? window.t("pets.adoptingN", "Adopting… ({n} left)", { n: mintLeft }) : dapp.busy("mint") ? window.t("pets.eggConfirming", "Egg confirming on-chain…")
-    : qty > 1 ? window.t("pets.adoptManyBtn", "Adopt {n} eggs · burn {n} NADO", { n: qty }) : window.t("pets.adoptOneBtn", "Adopt an egg · burn 1 NADO");
+    : shown.length > 1 ? window.t("pets.adoptTheseBtn", "Adopt these {n} eggs · burn {amt} NADO", { n: shown.length, amt: cost }) : window.t("pets.adoptThisBtn", "Adopt this egg · burn {amt} NADO", { amt: cost });
   if ($("burnTally")) $("burnTally").textContent = BURNED > 0n ? window.t("pets.burnTally", "{amt} NADO burned by pets so far — adoption, food and training all destroy supply.", { amt: rawToNado(BURNED) }) : "";
   renderActive(); renderGrids(); renderBattles(); renderArena();
 }
@@ -1886,6 +1912,11 @@ function wireUI() {
   stickyInputs(dapp, ['feedAmt', 'bankAmt', 'offerAmt', 'listPrice', 'stakeAmt']);   // typed amounts persist across turns
   $("btnMint").onclick = mintMany;
   if ($("mintQty")) $("mintQty").oninput = () => render();
+  if ($("eggTier")) {
+    $("eggTier").innerHTML = Object.keys(G.EGG_PRICE).map((t) => `<option value="${t}">${esc(G.TIERS[t].rarity)} · ${rawToNado(G.EGG_PRICE[t])} NADO</option>`).join("");
+    $("eggTier").onchange = () => { shopSp = parseInt($("eggTier").value, 10) || 1; shopPids = []; render(); };
+  }
+  if ($("btnOtherEggs")) $("btnOtherEggs").onclick = () => { shopPids = []; render(); };
   $("btnHatch").onclick = () => hatch(active);
   if ($("btnHatchAll")) $("btnHatchAll").onclick = hatchAll;
   // homestead
@@ -1893,7 +1924,6 @@ function wireUI() {
   if ($("buildTrade")) $("buildTrade").onchange = () => { buildPicked = true; renderHomestead(); };
   if ($("btnCollectAll")) $("btnCollectAll").onclick = collectAll;
   if ($("btnFeedAll")) $("btnFeedAll").onclick = feedBarn;
-  $("btnRebirth").onclick = () => rebirth(active);
   $("btnFeed").onclick = () => { const raw = nadoToRaw($("feedAmt").value); if (!raw) return alertBar(window.t("pets.enterFeed", "Enter how much NADO to feed.")); feed(active, raw); };
   dapp.wirePctSlider("feed", { slider: "feedSlider", input: "feedAmt" }, () => dapp.exec, render);   // feed: % of your playable balance
   const preset = (blocks) => { const p = PETS[active]; if (p) feed(active, G.feedCost(blocks, p.ap)); };
@@ -1954,10 +1984,10 @@ dapp.onReturn((pend, ok, err, err2) => {
   dapp.showReturn(pend, ok, err, {
     mint: window.t("pets.rtMint", "Egg adopted — confirming on-chain (~1 min)…"), hatch: window.t("pets.rtHatch", "Hatching — confirming on-chain…"),
     feed: window.t("pets.rtFeed", "Nom nom — the meal is confirming…"), train: window.t("pets.rtTrain", "Training session booked — confirming…"),
-    trainres: window.t("pets.rtTrainres", "Revealing the result — confirming…"), challenge: window.t("pets.rtChallenge", "Challenge sent — the owner must accept it."),
-    accept: window.t("pets.rtAccept2", "Battle on! Both secrets are revealed automatically, then the chain decides."), resolveb: window.t("pets.rtResolveb", "Settling the battle…"),
-    revealb: window.t("pets.rtRevealb", "Revealing your secret — confirming…"), reroll: window.t("pets.rtReroll", "Re-roll paid — its result waits for a later beacon."),
-    rerollres: window.t("pets.rtRerollres", "Revealing the re-roll — confirming…"),
+    trainres: window.t("pets.rtTrainres2", "Recording the progress — confirming…"), challenge: window.t("pets.rtChallenge", "Challenge sent — the owner must accept it."),
+    accept: window.t("pets.rtAccept3", "Battle accepted — the result you saw settles as it confirms…"), resolveb: window.t("pets.rtResolveb", "Settling the battle…"),
+    revealb: window.t("pets.rtRevealb", "Revealing your secret — confirming…"), reroll: window.t("pets.rtReroll2", "Re-roll paid — it applies in about two epochs."),
+    rerollres: window.t("pets.rtRerollApply", "Applying the re-roll — confirming…"),
     cancelb: window.t("pets.rtCancelb", "Withdrawing…"), rename: window.t("pets.rtRename", "Naming — it's for life; confirming…"), xfer: window.t("pets.rtXfer", "Transferring your pet — confirming…"),
     market: window.t("pets.rtMarket", "Updating the listing — confirming…"), buy: window.t("pets.rtBuy", "Buying — confirming on-chain (~1 min)…"),
     offer: window.t("pets.rtOffer", "Offer sent — escrowed until the owner accepts."), offeract: window.t("pets.rtOfferact", "Confirming…") });

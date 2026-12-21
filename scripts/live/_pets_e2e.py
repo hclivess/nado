@@ -1,6 +1,6 @@
 # _pets_e2e.py — LIVE end-to-end exercise of the deployed NADO Pets contract with real txs on the running
 # node: two wallets deposit, mint eggs, hatch (chain-decided species vs the reference), feed, name, train +
-# resolve, list + buy on the marketplace, then battle to a chain-decided end. Every step is verified against
+# resolve, list + buy on the marketplace, then an open battle whose result is read before it is accepted (#249). Every step is verified against
 # /exec/contract storage and the Python reference (tests/pets_ref.py). Run: nado_venv/bin/python scripts/live/_pets_e2e.py
 # (runs against the LIVE node and spends real NADO from the operator key)
 import json, urllib.request, time, sys
@@ -14,11 +14,12 @@ from ops.transaction_ops import construct_blob_tx, construct_bridge_deposit_tx, 
 from hashing import create_nonce
 from config import get_timestamp_seconds
 from protocol import MIN_TX_FEE, CHAIN_ID
-from tests.pets_ref import ref_gene, ref_species, ref_stat, ref_power, ref_train_roll, ref_train_ok, ref_battle_turns
+from tests.pets_ref import ref_species, ref_stat, ref_power
+from execnode.games import pets as ptz   # #249 refs: ref_gene_open, ref_egg_price, ref_train_step, ref_battle_open
 
 L1 = "http://127.0.0.1:9173"; EX = "http://127.0.0.1:9273"
 CID = target_cids()["pets"]   # derived, never pasted: a pasted cid dies at every reroll (13 of these scripts pointed at dead contracts after betanet-8)
-NADO = 10**10; MINT_FEE = NADO; TRAIN_FEE = 5 * 10**9
+NADO = 10**10; TRAIN_FEE = 5 * 10**9
 
 def j(u): return json.load(urllib.request.urlopen(u, timeout=8))  # nosec B310 # operator CLI: the operator's own node URL (literal http:// default or their flag), never peer input
 def post(tx):
@@ -98,7 +99,7 @@ if exbal(B["address"]) < 12 * NADO:
     wait(lambda: exbal(B["address"]) >= 12 * NADO, "B bridge deposit landed")
 
 # 2) mint both eggs
-call(A, "mint", [PA], MINT_FEE); call(B, "mint", [PB], MINT_FEE)
+call(A, "mint", [PA], ptz.ref_egg_price(PA)); call(B, "mint", [PB], ptz.ref_egg_price(PB))   # #249: the price of the tier H(pid) hatches into
 wait(lambda: M("ow", PA) == A["address"] and M("ow", PB) == B["address"], "both eggs minted (NFT records on-chain)")
 ck("mint set gene block + 30-day belly", M("bh", PA) > 0 and M("fu", PA) == M("bh", PA) + 432000)
 
@@ -109,9 +110,8 @@ for P, K in ((PA, A), (PB, B)):
     call(K, "hatch", [P])
 wait(lambda: M("gs", PA) != 0 and M("gs", PB) != 0, "both hatched")
 for P in (PA, PB):
-    gb = M("bh", P); h0, h1 = bh(gb)
-    g = ref_gene({gb: h0, gb + 1: h1}, gb, P); s = ref_species(g)
-    ck(f"pet #{P} gene==reference beacon formula", int(M("gs", P)) == g)
+    g = ptz.ref_gene_open(P); s = ref_species(g)             # #249: the gene is H(egg id), no block hash involved
+    ck(f"pet #{P} gene == H(egg id)", int(M("gs", P)) == g)
     ck(f"pet #{P} species={s} appetite/power == reference", M("sp", P) == s and M("ap", P) == ref_stat(g, s, 9) and M("pw", P) == ref_power(g, s))
 
 # 4) feed + name
@@ -127,19 +127,18 @@ pw0 = M("pw", PA)
 call(A, "train", [PA, 3], TRAIN_FEE)
 wait(lambda: M("th", PA) > 0, "training session booked")
 th = M("th", PA)
-wait(lambda: bh(th) is not None, f"training blocks {th},{th+1} finalized")
-h0, h1 = bh(th)
+wait(lambda: tip() > th, f"training block {th} passed")
 g = int(M("gs", PA)); s = M("sp", PA)
-cur = ref_stat(g, s, 3) + 0
-ok = ref_train_ok(ref_train_roll({th: h0, th + 1: h1}, th, PA, 3), cur, s)
+step = ptz.ref_train_step(ref_stat(g, s, 3), s)            # #249: a known amount of progress, no roll
+ok = step >= ptz.TRAIN_STEP
 call(B, "train_resolve", [PA])   # permissionless
 wait(lambda: M("th", PA) == 0, "training resolved")
-ck(f"training result matches reference (success={ok})", M("tr", PA) == (1 if ok else 2)
-   and M("pw", PA) == pw0 + (1 if ok else 0) and M("tb", f"{PA}|3") == (1 if ok else 0))
+ck(f"training progress matches the meter (step={step})", M("pw", PA) == pw0 + (1 if ok else 0)
+   and M("tb", f"{PA}|3") == (1 if ok else 0) and M("tp", f"{PA}|3") == step - (ptz.TRAIN_STEP if ok else 0))
 
 # 6) marketplace: A lists a second egg, B buys it
 PM = (T + 2) % 10**9
-call(A, "mint", [PM], MINT_FEE)
+call(A, "mint", [PM], ptz.ref_egg_price(PM))
 wait(lambda: M("ow", PM) == A["address"], "market egg minted")
 call(A, "list", [PM, 3 * NADO])
 wait(lambda: M("mp", PM) == 3 * NADO, "egg listed at 3 NADO")
@@ -148,24 +147,20 @@ call(B, "buy", [PM], 3 * NADO)
 wait(lambda: M("ow", PM) == B["address"], "B bought the egg")
 ck("sale paid A exactly the ask", exbal(A["address"]) == ea + 3 * NADO and M("mp", PM) == 0)
 
-# 7) battle: B challenges Zappy with pet B, A accepts, chain resolves
+# 7) battle (#249, open): B challenges Zappy with pet B; the result is a function of the two pets' stats, so A reads it
+# BEFORE staking and passes it with accept, which settles in the same call
 BID = (T + 3) % 10**9
-call(B, "challenge", [BID, PB, PA], 2 * NADO)
+call(B, "challenge", [BID, PB, PA, 0], 2 * NADO)
 wait(lambda: M("wn", BID) == 1, "challenge open (consent required)")
-call(A, "accept", [BID], 2 * NADO)
-wait(lambda: M("wn", BID) == 2, "battle accepted, bound to future blocks")
-wh = M("wh", BID)
-wait(lambda: bh(wh) is not None, f"battle blocks {wh},{wh+1} finalized")
-h0, h1 = bh(wh)
 def eff(pid):
     g = int(M("gs", pid)); sp = ref_species(g)
     return [ref_stat(g, sp, i) + M("tb", f"{pid}|{i}") for i in range(10)]
 # ref A-side = challenger = PB (challenge was B's pet PB vs A's pet PA)
-b_wins, dies, fh0, fh1, _log = ref_battle_turns({wh: h0, wh + 1: h1}, wh, BID, eff(PB), eff(PA))
+b_wins, dies, _fh0, _fh1, _log = ptz.ref_battle_open(BID, eff(PB), eff(PA))
 winner, loser = (PB, PA) if b_wins else (PA, PB)
-w_addr = M("ow", winner); ew = exbal(w_addr)
-call(B, "resolve_battle", [BID])
-wait(lambda: M("wn", BID) == 3, "battle settled on-chain")
+w_addr = M("ow", winner); ew = exbal(w_addr) + (2 * NADO if w_addr == A["address"] else 0)   # A's own stake leaves first
+call(A, "accept", [BID, ptz.ref_battle_expect(b_wins, dies)], 2 * NADO)
+wait(lambda: M("wn", BID) == 3, "battle settled on-chain at accept")
 ck(f"turn-based winner matches reference (pet #{winner}{', loser DIED' if dies else ', loser CLAIMED'})",
    M("ww", BID) == winner and M("wd", BID) == (loser if dies else 0) and exbal(w_addr) == ew + 4 * NADO)
 ck("loser fate: dead (fu=1) or claimed by winner", (M("fu", loser) == 1) if dies else (M("ow", loser) == M("ow", winner)))

@@ -55,6 +55,16 @@ export function realAddress(seedHex = "ab") {
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
+// the burned price of pets egg `pid` (#249: an egg costs EGG_PRICE[its tier], and its tier is H(pid) — a flat 1 NADO
+// reverts for a rarer egg). Read from the contract's own Python reference, so a walk's setup never hard-codes a price.
+export function eggPrice(pid) {
+  const home = mkdtempSync(join(tmpdir(), "nado-walk-egg-"));
+  try {
+    return Number(execFileSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(ROOT)})\nfrom execnode.games.pets import EGG_PRICE\nfrom tests.pets_ref import ref_egg_price\nprint(ref_egg_price(${Number(pid)}))`],
+      { env: { ...process.env, HOME: home, NADO_EXEC_STATE: join(home, "st"), NADO_EXEC_DA: join(home, "da") }, cwd: home }).toString().trim());
+  } finally { rmSync(home, { recursive: true, force: true }); }
+}
+
 // what the node's apply answers for a call the contract REFUSED: "call <cid>.<m> by <addr> -> revert (…)". The verdict
 // sits after the arrow, so a "^revert" test never matched and every revert counted as accepted (walk 2026-12-19: both
 // of the scrapline daily's anchor calls reverted while the walk reported them accepted). Match it anywhere it can sit.
