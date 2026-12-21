@@ -160,7 +160,7 @@ ABI = {
     "anchor": {"args": ["day"]},
     "_view": {
         "maps": {"nn": _G(NN), "st": _G(ST), "pt": _G(PT), "p1": _G(P1), "p2": _G(P2), "sd": _G(SD),
-                 "wr": _G(WR), "mc": _G(MC), "dl": _G(DL), "a1": _G(A1), "a2": _G(A2), "kh": _G(KH),
+                 "wr": _G(WR), "mc": _G(MC), "dl": _G(DL), "a1": _G(A1), "a2": _G(A2), "kh": _G(KH), "rv": _G(_s.RV),
                  "eday": _E(E_DAY), "eaddr": _E(E_ADDR), "escore": _E(E_SCORE), "en": _E(E_N), "ets": _E(E_TS),
                  "ea0": _E(E_A), "ea1": _E(E_A + 1), "ea2": _E(E_A + 2), "ea3": _E(E_A + 3), "ea4": _E(E_A + 4),
                  "ea5": _E(E_A2), "ea6": _E(E_A2 + 1), "ea7": _E(E_A2 + 2),

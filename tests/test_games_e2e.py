@@ -235,9 +235,13 @@ def t_stormhold():
     MASK = 0b1010101010101010101 & ((1 << 26) - 1)   # any 26-bit cfg word — contract stores it verbatim
     st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [G, MASK], "value": 100_000}, A, "o")
     assert rd(sh.CFG, G) == MASK, "creator's kingdom-mask cfg word stored at open"
+    # #249: the contract itself marks the table's rules at open. A table opened before the upgrade reads 0 and replays
+    # under its old rules, so join must leave the marker alone and the view must show it.
+    assert rd(sh.RV, G) == sh.RULES_OPEN == 2 and rd(sh.RV, G + 1) == 0
     st.cursor = 150
     st.apply_blob({"op": "call", "contract": cid, "method": "join", "args": [G], "value": 100_000}, B, "j")
     assert rd(sh.KH, G) == 150 + sh.GAP, "kingdom seed height pinned at join"
+    assert st.decode_view(st.contracts[cid])["rv"][str(G)] == 2, "the page reads the rules marker"
     assert rd(sh.DL, G) == 150 + sh.MOVE_CLOCK
     # moves in a NON-alternating order (A, A, B, A) — Dominion turns are many moves + interposed decisions
     st.cursor = 151
@@ -355,6 +359,7 @@ def t_scrapline():
     st.cursor = 200
     st.apply_blob({"op": "call", "contract": cid, "method": "join", "args": [G], "value": 40_000}, B, "j")
     assert rd(sc.KH, G) == 200 + sc.GAP
+    assert rd(sh.RV, G) == sh.RULES_OPEN and st.decode_view(st.contracts[cid])["rv"][str(G)] == 2   # #249: open rules
     st.apply_blob({"op": "call", "contract": cid, "method": "move", "args": [G, 17, 0]}, B, "m0")   # joiner may move first
     st.apply_blob({"op": "call", "contract": cid, "method": "move", "args": [G, 33, 1]}, A, "m1")
     v = st.decode_view(st.contracts[cid])

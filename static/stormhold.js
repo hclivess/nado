@@ -1,9 +1,10 @@
 // stormhold.js — NADO Stormhold: a 2-player deck-building strategy duel for stakes, built on the shared
 // SDK (nadodapp.js), the shared move-log duel scaffold (duelgame.js) and the headless-tested rules engine
 // (stormhold-engine.js). The contract is the chess model — escrow + ordered on-chain move log + mutual-
-// agreement settle — extended with per-move SEED HEIGHTS: every move pins a future L1 block hash, and the
-// engine derives every shuffle from it, so both browsers replay byte-identical games and no shuffle can be
-// rigged. All information is public on-chain (open-hand play); the skill is the deck-building itself.
+// agreement settle. OPEN RULES (#249, rv = 2): the kingdom and every shuffle follow from the table id, the same for both
+// players, and the page lists the coming cards from before the join — the skill is the deck-building itself. A table
+// opened before that (rv 0) replays under its own rules: shuffles from the block hash each move pinned, and possibly
+// hidden hands, which is why the reveal code below stays.
 // This module owns ONLY the Stormhold-specific half: engine replay, the supply/hand/decision UI, and the
 // move encodings; everything else (escrow actions, lobby, invites, settle chrome) lives in duelgame.js.
 import { NadoDapp, $, notify, confirmingLabel, disp, randSecret, algHashn, ALG_P, installModes } from "./nadodapp.js";
@@ -31,9 +32,8 @@ const PICK_FRAMES = { bur: 1, burH: 1, remT: 1, minT: 1, thr: 1, artT: 1 };
 const GAIN_FRAMES = { remG: 1, minG: 1, wsh: 1, artG: 1 };
 
 // ---- hidden hands (commit-reveal) ------------------------------------------------------------------
-// The per-game SECRET lives only in this browser (localStorage). Its HASH commit (algHashn) rides open()/join();
+// Only games opened before the open rules (#249) have them: new tables commit nothing. The per-game SECRET lives only in this browser (localStorage). Its HASH commit (algHashn) rides open()/join();
 // at game end reveal() posts the secret and every client runs the exact verification replay.
-let hiddenWant = false;                                   // the "hidden hands" toggle for NEW games
 const SKEY = (g) => "nado_stormhold_secret_" + g;
 function mySecret(g) {
   let s = null;
@@ -41,16 +41,19 @@ function mySecret(g) {
   if (!s) { s = (randSecret() % ALG_P()).toString(); try { localStorage.setItem(SKEY(g), s); } catch {} }
   return BigInt(s);
 }
-const isHiddenGame = (gm) => !!(gm && !gm.practice && gm.c1 && gm.c2);
+const isHiddenGame = (gm) => !!(gm && !gm.practice && gm.rv !== 2 && gm.c1 && gm.c2);
 const hid = () => isHiddenGame(duel.last);                // is the ACTIVE game a hidden one?
 const encClaim = (idx, id) => idx + id * 32;              // 5-bit index + card id (engine's claim format)
 
 const duel = new DuelGame(dapp, {
   prefix: "storm", icon: "🏰", marks: ["🏰", "⚔"], prize: true,
-  appendMaps: ["cfg", "c1", "c2", "r1h", "r1l", "r2h", "r2l"],
+  appendMaps: ["rv", "cfg", "c1", "c2", "r1h", "r1l", "r2h", "r2l"],
   rebuild(gm) {
     if (!gm.kh) return null;
     const mask = gm.practice ? kMask : gm.cfg;   // practice honors your current picker choice too
+    // INVARIANT (#249): an open table is replayed from its id alone; no block hash may reach the engine here.
+    const oid = this.openId(gm);
+    if (oid != null) return E.replay(gm.id, null, (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side })), mask, null, oid);
     const recsQ = (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side, q: this.qOf(r.rh) }));
     if (isHiddenGame(gm)) {
       // both secrets revealed → the authoritative EXACT replay: hands go public, claims verified,
@@ -64,11 +67,10 @@ const duel = new DuelGame(dapp, {
     }
     return E.replay(gm.id, this.qOf(gm.kh), recsQ, mask);
   },
-  // extra open() args: the kingdom-mask cfg word + the hidden-hands commit (0 = open-hand). A rematch
-  // (gm != null) keeps the original game's kingdom AND hiddenness, with a FRESH secret for the new id.
-  openExtra: (gm, id) => [gm ? (gm.cfg || 0) : kMask,
-    (gm ? !!gm.c1 : hiddenWant) ? algHashn([mySecret(id)]) : 0],
-  joinExtra: (gm, id) => (gm.c1 ? [algHashn([mySecret(id)])] : []),
+  // extra open() args: the kingdom-mask cfg word + 0 for the commit slot (open rules hide nothing). A rematch
+  // (gm != null) keeps the original game's kingdom.
+  openExtra: (gm) => [gm ? (gm.cfg || 0) : kMask, 0],
+  joinExtra: (gm, id) => (gm.rv !== 2 && gm.c1 ? [algHashn([mySecret(id)])] : []),
   joinGate: (gm) => gm.cfg && !E.maskToKingdom(gm.cfg) ? T("kingdomBad", "⚠ invalid kingdom config — don't join this game") : null,
   canAct: (eng, me) => E.legalActor(eng) === me,
   // practice-vs-computer (duelgame.js SDK feature): direct local apply + the shared fuzz/oracle bot
@@ -86,8 +88,7 @@ const duel = new DuelGame(dapp, {
   shareText: (gm, id) => T("shareText", "Duel me at Stormhold for {stake}on NADO — game #{id}:", { stake: gm && gm.exists ? (Number(gm.stake) / 1e10) + " NADO " : "", id }),
   inviteTitle: T("inviteTitle", "You're invited to a Stormhold duel"),
   inviteBody: (gm) => T("inviteBody", "Duel {who} for <b>{amt} NADO</b> — winner takes the pot.", { who: disp(gm.p1), amt: Number(gm.stake) / 1e10 }),
-  wire() { $("oppHandWrap").onclick = () => { peekOpp = !peekOpp; this.render(); }; wireKingdomPicker();
-    if ($("hiddenToggle")) $("hiddenToggle").onchange = (e) => { hiddenWant = !!e.target.checked; }; },
+  wire() { $("oppHandWrap").onclick = () => { peekOpp = !peekOpp; this.render(); }; wireKingdomPicker(); },
   renderGame,
 });
 
@@ -176,7 +177,7 @@ const K_PRESETS = () => [
 ];
 function kingdomStateLine() {
   const el = $("kingdomState"); if (!el) return;
-  el.innerHTML = kMask === 0 ? T("kingdomRandom", "🎲 random (seeded at join)")
+  el.innerHTML = kMask === 0 ? T("kingdomRandom", "🎲 set by the table number — shown as soon as the table opens")
     : E.maskToKingdom(kMask).map((id) => NAME(id)).join(" · ");
 }
 function renderKingdomPicker() {
@@ -395,6 +396,16 @@ function fmtEv(gm, e) {
   return (M[e.ev] || e.ev).replace("{w}", who).replace("{c}", c).replace("{n}", String(e.n != null ? e.n : ""));
 }
 
+// open rules (#249): what a player's deck deals next, and what a reshuffle made now would deal — nothing here is secret,
+// so both players' lines are always on screen (never behind the opponent's tap-to-peek hand).
+const names = (ids) => ids.map((c) => NAME(c)).join(" · ");
+function comingHtml(eng, p) {
+  if (!eng || eng.openId == null) return "";
+  const u = E.upcoming(eng, p);
+  return (u.deck.length ? "<div>" + T("nextCards", "Next from the deck: {cards}", { cards: names(u.deck) }) + "</div>" : "")
+    + (u.after.length ? "<div>" + T("afterShuffle", "If the discard pile were shuffled now: {cards}", { cards: names(u.after) }) + "</div>" : "");
+}
+
 // the DuelGame renderGame hook — everything between the status line and the settle buttons
 function renderGame(gm, eng) {
   const me = duel.myIdx(gm);
@@ -420,6 +431,7 @@ function renderGame(gm, eng) {
     const op = me != null ? 1 - me : 1, zo = eng.ps[op];
     $("oppHead").textContent = disp(op === 0 ? gm.p1 : gm.p2);
     $("oppCounts").textContent = T("counts", "deck {d} · discard {x} · hand {h}", { d: zo.deck.length, x: zo.disc.length, h: zo.hand.length });
+    $("oppNext").innerHTML = comingHtml(eng, op);
     $("oppHand").innerHTML = peekOpp ? zo.hand.map((c) => tile(c)).join("") : zo.hand.map(() => '<span class="mc"></span>').join("");
     $("oppHand").className = peekOpp ? "handrow" : "mini";
     // While it's their turn: the live play area. Otherwise: what they played/bought LAST turn — a bot
@@ -442,6 +454,7 @@ function renderGame(gm, eng) {
     const mp = me != null ? me : 0, zm = eng.ps[mp];
     $("myHead").textContent = me != null ? T("yourHand", "Your hand") : disp(gm.p1);
     $("myCounts").textContent = T("counts", "deck {d} · discard {x} · hand {h}", { d: zm.deck.length, x: zm.disc.length, h: zm.hand.length });
+    $("myNext").innerHTML = comingHtml(eng, mp);
     $("myPlay").innerHTML = eng.turn === mp && zm.play.length ? zm.play.map((c) => tile(c)).join("") : "";
     const f = topFrame(), selectable = duel.canAct();
     $("hand").innerHTML = zm.hand.map((c, i) => {
@@ -468,9 +481,15 @@ function renderGame(gm, eng) {
   } else {
     oz.classList.add("hidden");
     $("hand").innerHTML = ""; $("myPlay").innerHTML = ""; $("handBtns").innerHTML = ""; $("logPane").innerHTML = ""; $("supply").innerHTML = "";
-    $("myCounts").textContent = ""; $("trashLine").textContent = "";
+    $("myCounts").textContent = ""; $("myNext").innerHTML = ""; $("trashLine").textContent = "";
     // pre-join preview: the creator picked these 10 piles — the joiner sees exactly what they'd play
-    if (gm && gm.exists && gm.nn === 1 && gm.cfg) {
+    if (gm && gm.exists && gm.nn === 1 && gm.rv === 2 && !(gm.cfg && !E.maskToKingdom(gm.cfg))) {
+      // open rules: the whole deal is known before anyone else stakes — show the piles and the opening order
+      const st = E.init(gm.id, null, gm.cfg, null, gm.id), z = st.ps[0];
+      $("supply").innerHTML = '<div class="small dim" style="flex-basis:100%">'
+        + T("openPreview", "⚒ The kingdom of this table:") + "</div>" + st.kingdom.map((id) => tile(id)).join("");
+      $("myNext").innerHTML = T("openOrder", "Both players start with the same ten cards in the same order: {cards}", { cards: names(z.hand.concat(E.upcoming(st, 0).deck)) });
+    } else if (gm && gm.exists && gm.nn === 1 && gm.cfg) {
       const pick = E.maskToKingdom(gm.cfg);
       $("supply").innerHTML = pick
         ? '<div class="small dim" style="flex-basis:100%">' + T("kingdomPreview", "⚒ The creator picked this kingdom:") + "</div>" + pick.map((id) => tile(id)).join("")

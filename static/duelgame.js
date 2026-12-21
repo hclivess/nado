@@ -52,6 +52,13 @@ export class DuelGame {
     const rnd = prand(this.practice.seed + ":" + h);
     return (BigInt(Math.floor(rnd() * 2 ** 30)) << 60n) + (BigInt(Math.floor(rnd() * 2 ** 30)) << 30n) + BigInt(Math.floor(rnd() * 2 ** 30));
   }
+  // openId: what an engine deals from under the open rules (#249), or null for a game opened before them — on-chain that
+  // is the table id once the contract wrote rv = 2, in practice the run's own seed (a practice game's id is always 0). A
+  // practice run saved before the rules changed carries no rv and finishes as it was dealt.
+  openId(gm) {
+    if (gm && gm.practice) return this.practice && this.practice.rv === 2 ? "practice/" + this.practice.seed : null;
+    return gm && gm.rv === 2 ? gm.id : null;
+  }
   pracGm() {
     const recs = (this.practice.recs || []).map((r, i) => ({ enc: r.enc, side: r.side, rh: 1000 + i }));
     return { exists: true, practice: true, id: 0, p1: "you", p2: "cpu", nn: 2, settled: false,
@@ -78,7 +85,7 @@ export class DuelGame {
   }
   startPractice(seed) {
     if (!this.cfg.botMove) return;
-    this.practice = { seed: seed || randomSeed(this.dapp.app.toLowerCase()) };
+    this.practice = { seed: seed || randomSeed(this.dapp.app.toLowerCase()), rv: 2 };
     this.practice.recs = [];
     this.eng = this.cfg.rebuild.call(this, this.pracGm());
     this.last = this.pracGm();               // game modules read duel.last in their tap handlers
@@ -113,6 +120,7 @@ export class DuelGame {
     return { exists: true, id: Number(g), p1: _m(sto, "p1")[g], p2: _m(sto, "p2")[g] || null,
       stake: _m(sto, "st")[g] || 0, pot: _m(sto, "pt")[g] || 0, nn, settled: !!_m(sto, "sd")[g],
       dl: _m(sto, "dl")[g] || 0, mc: _m(sto, "mc")[g] || 0, kh: _m(sto, "kh")[g] || 0,
+      rv: _m(sto, "rv")[g] || 0,       // 2 = open rules (#249): the deal follows from the table id (see openId)
       a1: _m(sto, "a1")[g] || 0, a2: _m(sto, "a2")[g] || 0, wr: _m(sto, "wr")[g] || 0,
       cfg: _m(sto, "cfg")[g] || 0,     // creator's config word (games without a cfg map read 0)
       // hidden-hands protocol fields (stormhold): commits + split-stored reveals (0 when absent)

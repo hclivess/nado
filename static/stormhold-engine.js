@@ -3,7 +3,9 @@
 // text here are original — no trademarked names, no copied text, no art). Deterministic and
 // headless-testable (browser + node). The contract (execnode/games/stormhold.py) is only
 // an escrow + ordered move log; THIS module is the referee: it replays the on-chain log into a complete
-// game state, enforcing every rule. Randomness (every shuffle) comes from L1 block hashes pinned by the
+// game state, enforcing every rule. OPEN RULES (#249, a table with rv = 2): the kingdom and every shuffle follow from
+// the table id, so both players know them before staking — see openSeed below. A table opened before that (rv 0) replays
+// under its own rules forever: every shuffle comes from L1 block hashes pinned by the
 // contract per move — blake2bInt(bh(rh)+bh(rh+1)+salt+i), computed only by browsers (not the VM's HASH) — so both
 // players' browsers derive byte-identical kingdoms, decks and draws, and nobody (including the mover, who
 // signed before the seed block existed) can rig a shuffle.
@@ -48,6 +50,27 @@ import { blake2bHash } from "./nadotx.js";
 // named `H` and described as "the VM's HASH"; renamed 2026-10-10 so nobody copies it into contract-matching code.
 // Changing the hash would re-deal every game in progress, so the function itself is unchanged.
 const blake2bInt = (v) => BigInt("0x" + blake2bHash(v));
+
+// ---- OPEN RULES (#249, a table the contract opened with rv = 2) --------------------------------------
+// Nothing is dealt by a seed nobody has seen. The kingdom and the k-th shuffle of a player's cards are functions of the
+// table id alone, and BOTH players' k-th shuffles are the same function: cards are sorted before they are ordered, so two
+// equal discard piles come back as the same deck and both players open on the same hand. No block hash and no secret
+// decides anything; the players' buys and plays do. Hands are open (there is nothing to hide: each deck's order is
+// public), so there is no commit and no reveal. INVARIANT: never read st._q on the open path — a pending or different
+// block would change the deal. A table opened before the rules changed (rv 0) keeps `shuffled`'s old path unchanged.
+const openShuffle = (id, k, arr) => {
+  const a = arr.slice().sort((x, y) => x - y), G = blake2bInt("stormhold-open/" + String(id) + "/" + k);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Number(blake2bInt(G + BigInt(i)) % BigInt(i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+export const openKingdom = (id, mask) =>
+  (mask && Number(mask) !== 0 ? maskToKingdom(mask) : openShuffle(id, "kingdom", KINGDOM).slice(0, 10));
+// upcoming: the cards player p draws next, first card first — and what a reshuffle made now would deal after them.
+export const upcoming = (st, p) => ({ deck: st.ps[p].deck.slice().reverse(),
+  after: st.openId == null ? [] : openShuffle(st.openId, st.ps[p].shufs + 1, st.ps[p].disc).reverse() });
 
 // ---- card table (Base 2E) --------------------------------------------------------------------------
 export const A = 1, T = 2, V = 4, CU = 8, ATK = 16, RE = 32;   // type bits
@@ -129,6 +152,7 @@ const bits = (mask) => { const r = []; for (let i = 0; mask; i++, mask = Math.fl
 function blockedErr() { const e = new Error("waiting for seed block"); e.blocked = true; return e; }
 
 function shuffled(st, arr, p) {
+  if (st.openId != null) { st.shufN++; return openShuffle(st.openId, ++st.ps[p].shufs, arr); }   // open rules
   // hidden mode: q is a per-player stream {0: q0, 1: q1} (secret-mixed); an OPAQUE player's shuffle is a
   // no-op — their cards dissolve into UNKNOWNs at the call site, so no randomness is consumed for them.
   const q = st.hidden ? (st._q && (p != null ? st._q[p] : st._q.pub)) : st._q;
@@ -187,7 +211,9 @@ export const kingdomToMask = (ids) => ids.reduce((m, id) => m + Math.pow(2, id -
 // hid: falsy for classic public games; { pov: 0|1 } for a hidden game seen from one seat (khQ/move qs are
 // then per-player streams {pub, 0, 1} — the pov's mixed with their secret, the other side's null); or
 // { pov: null } for the reveal-time EXACT verification pass (both streams secret-mixed, claims asserted).
-export function init(g, khQ, mask, hid) {
+// openId: the table id under the open rules (rv = 2), null/absent for a table opened before them.
+export function init(g, khQ, mask, hid, openId) {
+  if (openId != null) hid = null;                          // open rules have no hidden hands
   const st = {
     g: Number(g), kingdom: [], supply: {}, trash: [],
     ps: [{ deck: [], hand: [], disc: [], play: [], turns: 0 }, { deck: [], hand: [], disc: [], play: [], turns: 0 }],
@@ -197,12 +223,13 @@ export function init(g, khQ, mask, hid) {
     hidden: !!hid, pov: hid ? (hid.pov != null ? hid.pov : null) : undefined,
   };
   st._q = khQ;
+  if (openId != null) { st.openId = String(openId); for (const z of st.ps) z.shufs = 0; }
   let pick;
   if (mask && Number(mask) !== 0) {
     pick = maskToKingdom(mask);
     if (!pick) { st.corrupt = true; st.corruptWhy = "invalid kingdom mask"; st.setup = false; return st; }
   } else {
-    pick = shuffled(st, KINGDOM).slice(0, 10);
+    pick = openId != null ? openKingdom(openId) : shuffled(st, KINGDOM).slice(0, 10);
   }
   pick.sort((a, b) => (CARDS[a].c - CARDS[b].c) || (a - b));
   st.kingdom = pick;
@@ -573,9 +600,9 @@ export function computeResult(st) {   // 1 = p1 wins, 2 = p2 wins, 3 = draw (few
 // recs = [{enc, side, q}] where q = BigInt(bh(rh)) + BigInt(bh(rh+1)) or null while the seed block is
 // pending. khQ likewise for the kingdom/setup seed. Replays as far as the available randomness allows;
 // state.blocked/blockedAt mark where it stopped (the UI shows "shuffling…" and retries next poll).
-export function replay(g, khQ, recs, mask, hid) {
+export function replay(g, khQ, recs, mask, hid, openId) {
   let st;
-  try { st = init(g, khQ, mask, hid); } catch (e) { if (e.blocked) return { blocked: true, blockedAt: -1, setup: true }; throw e; }
+  try { st = init(g, khQ, mask, hid, openId); } catch (e) { if (e.blocked) return { blocked: true, blockedAt: -1, setup: true }; throw e; }
   if (st.corrupt) return st;
   for (let i = 0; i < recs.length; i++) {
     const snap = structuredClone(st);

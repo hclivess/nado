@@ -1,9 +1,9 @@
 // scrapline.js — NADO Scrapline: an ORIGINAL cooldown auto-battler duel for stakes (a genre homage,
 // inspired by "From Rust To Ash" by LokiStriker — nothing ported: all code/items/names here are original).
 // Built on the shared SDK (nadodapp.js), the shared move-log duel scaffold (duelgame.js) and the
-// headless-tested rules engine (scrapline-engine.js). Both players DRAFT CONCURRENTLY from their own
-// blockhash-seeded offer streams (each offer derives from the seed height your previous move pinned —
-// unpredictable when you signed, replayable by every browser); once both have drafted 9 rounds the fight
+// headless-tested rules engine (scrapline-engine.js). Both players DRAFT CONCURRENTLY. OPEN
+// RULES (#249, rv = 2): the table id fixes all nine rounds of offers, the same for both, listed before anyone joins. A
+// table opened earlier (rv 0) keeps its own per-player offers from the block hash each move pinned. Once both have drafted 9 rounds the fight
 // resolves as a pure deterministic simulation and the wager settles concede / agree / refund-timeout.
 // This module owns ONLY the Scrapline half: offers, gear slots, and the combat report.
 import { NadoDapp, $, notify, confirmingLabel, disp, _m, renderTopScores, share, base , installModes } from "./nadodapp.js";
@@ -25,10 +25,13 @@ const TAGC = ["tg-blade", "tg-bolt", "tg-spark", "tg-ember", "tg-plate", "tg-men
 
 const duel = new DuelGame(dapp, {
   prefix: "scrap", icon: "⚙", marks: ["⚙", "🔩"], prize: true,
-  appendMaps: ["eday", "eaddr", "escore", "en", "ea0", "ea1", "ea2", "ea3", "ea4", "ea5", "ea6", "ea7", "ah", "av"],
+  appendMaps: ["rv", "eday", "eaddr", "escore", "en", "ea0", "ea1", "ea2", "ea3", "ea4", "ea5", "ea6", "ea7", "ah", "av"],
   onStorage(sto) { renderSoloBoard(sto); },
   rebuild(gm) {
     if (!gm.kh) return null;
+    // INVARIANT (#249): an open table is replayed from its id alone; no block hash may reach the engine here.
+    const oid = this.openId(gm);
+    if (oid != null) return E.replay(gm.id, null, (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side })), oid);
     return E.replay(gm.id, this.qOf(gm.kh), (gm.recs || []).map((r) => ({ enc: r.enc, side: r.side, q: this.qOf(r.rh) })));
   },
   // drafting is concurrent: it's "my move" whenever I still have rounds left
@@ -167,12 +170,22 @@ function fmtCombat(gm, c) {
   }
   return rows.join("");
 }
+// open rules (#249): the rounds still ahead, readable from before the join. done = rounds this viewer has drafted.
+function renderRounds(oid, done) {
+  const el = $("roundsPane"); if (!el) return;
+  if (oid == null || done >= E.ROUNDS) { el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="zh"><span>' + T("roundsHead", "The offers ahead — the same for both players") + "</span></div>"
+    + E.openOffers(oid).map((offer, i) => i < done ? "" : '<div class="small mt"><b>' + T("roundN", "Round {n}", { n: i + 1 }) + "</b> "
+      + offer.map((id) => IN(E.ITEMS[id]) + ' <span class="dim">' + TG(E.ITEMS[id].tag) + " · " + statLine(E.ITEMS[id], E.offerRank(i + 1)) + "</span>").join(" · ") + "</div>").join("");
+}
 function renderGame(gm, eng) {
   const me = duel.myIdx(gm);
   const hud = $("hud");
   if (!eng || eng.setup || gm.nn !== 2) {
     hud.innerHTML = ""; $("offer").innerHTML = ""; $("myGear").innerHTML = ""; $("oppGear").innerHTML = "";
     $("combatPane").innerHTML = ""; $("offerBtns").innerHTML = ""; $("oppZone").classList.add("hidden");
+    $("offerHint").textContent = "";
+    renderRounds(gm && gm.exists && gm.nn === 1 ? duel.openId(gm) : null, 0);   // the joiner reads every offer first
     return;
   }
   $("oppZone").classList.remove("hidden");
@@ -182,6 +195,7 @@ function renderGame(gm, eng) {
     '<span class="turnbadge">' + (eng.over ? T("phaseCombat", "COMBAT RESOLVED") : T("phaseDraft", "DRAFT {a}/{r} vs {b}/{r}", { a: zm.round, b: zo.round, r: E.ROUNDS })) + "</span>"
     + '<span class="stat vp">' + T("hpYou", "Your max HP") + " <b>" + zm.maxhp + "</b></span>"
     + '<span class="stat vp">' + T("hpThem", "Theirs") + " <b>" + zo.maxhp + "</b></span>";
+  renderRounds(eng.over ? null : duel.openId(gm), me != null ? zm.round + 1 : Math.min(zm.round, zo.round));
   // opponent zone
   $("oppHead").textContent = disp(op === 0 ? gm.p1 : gm.p2);
   $("oppCounts").textContent = T("drafted", "drafted {n}/{r}", { n: zo.round, r: E.ROUNDS });
@@ -193,7 +207,7 @@ function renderGame(gm, eng) {
     if (offer == null) {
       $("offer").innerHTML = '<span class="dim">' + (duel.pendingMove ? T("offerConfirming", "move confirming…") : T("offerPending", "🌀 forging your next offer — waiting for the randomness block…")) + "</span>";
     } else {
-      $("offer").innerHTML = offer.map((id, i) => itemTile(id, 1, sel === i ? " sel" : " buyable", 'data-off="' + i + '"')).join("");
+      $("offer").innerHTML = offer.map((id, i) => itemTile(id, E.offerRank(zm.round + 1), sel === i ? " sel" : " buyable", 'data-off="' + i + '"')).join("");
       $("offer").querySelectorAll("[data-off]").forEach((d) => d.onclick = () => onOfferTap(parseInt(d.dataset.off, 10)));
       const b = document.createElement("button"); b.className = "ghost";
       b.textContent = duel.armed && duel.armed.key === "skip" ? duel.armed.label

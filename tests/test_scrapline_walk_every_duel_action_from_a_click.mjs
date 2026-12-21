@@ -6,7 +6,16 @@
 import { duelWalk } from "./_duel_walk.mjs";
 await duelWalk({ page: "scrapline", slug: "scrapline", name: import.meta.url, moveClock: 14400, theirFirst: 2,
   covers: ["anchor", "post"],
-  async myMove(w) { await w.clickText(/Scrap this offer/, "#offerZone"); await w.clickText(/Tap again/, "#offerZone"); },
+  // #249: before staking, the joiner reads all nine rounds of offers, the ones the engine will deal to both players
+  async beforeJoin(w, g) {
+    const E = await import("../static/scrapline-engine.js");
+    await w.until("the rounds list", `document.querySelectorAll("#roundsPane .small").length`, 20000).catch(() => 0);
+    const rows = JSON.parse(await w.evl(`JSON.stringify([...document.querySelectorAll("#roundsPane .small")].map((e) => e.textContent))`));
+    w.check("the page lists all nine rounds before the join, as the engine deals them", rows.length === E.ROUNDS
+      && E.openOffers(g).every((o, i) => o.every((id) => rows[i].includes(E.ITEMS[id].n))), rows);
+    await w.shot("scrap_join");
+  },
+  async myMove(w) { await w.shot("scrap_play"); await w.clickText(/Scrap this offer/, "#offerZone"); await w.clickText(/Tap again/, "#offerZone"); },
   async after(w, { sleep }) {
     await w.load(`!!document.querySelector("#soloTop button")`, 30000, "/?mode=solo");
     await w.clickText(/Daily gauntlet/, "#soloTop");

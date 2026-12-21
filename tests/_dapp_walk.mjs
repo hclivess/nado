@@ -94,6 +94,10 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
 
   w.check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + String(d).slice(0, 600) + "]")); if (!ok) w.fails++; return !!ok; };
   w.evl = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value; };
+  // a picture of the page, for looking at a change: NADO_WALK_SHOTS=<directory>
+  w.shot = async (name) => { if (!process.env.NADO_WALK_SHOTS) return;
+    const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+    (await import("node:fs")).writeFileSync(process.env.NADO_WALK_SHOTS + "/" + name + ".png", Buffer.from(r.result.data, "base64")); };
   w.until = async (what, expr, ms = 20000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await w.evl(expr).catch(() => null); if (v) return v; await sleep(200); } throw new Error("timed out: " + what); };
   w.covers = (...methods) => { for (const m of methods) w.declared.add(m); };
   w.advance = (n, secs = 0) => nodePost("/__advance", { n, secs });

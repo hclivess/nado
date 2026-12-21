@@ -4,7 +4,9 @@
 // game mechanics are not copyrightable). Deterministic and headless-testable (browser + node).
 //
 // Shape: a 2-player staked duel on the stormhold/chess contract (escrow + free-actor move log + agree
-// settle). DRAFT: 9 rounds each, CONCURRENT — every player draws their own offer stream. The offer a
+// settle). DRAFT: 9 rounds each, CONCURRENT. OPEN RULES (#249, a table with rv = 2): round r offers the same three items
+// to both players, fixed by the table id and listed from the start (openOffer). A table opened before that (rv 0) replays
+// under its own rules: every player draws their own offer stream, and the offer a
 // player sees for round r derives from the seed height pinned by their PREVIOUS move (the join-time kh
 // for round 1): blake2bInt(bh(rh)+bh(rh+1)+salt+i), browser-only — unpredictable when the pick before it was signed, and
 // replayable by any browser. Six gear slots; picking a duplicate (same item, same rank) MERGES into a
@@ -100,11 +102,23 @@ export function deriveOffer(g, p, r, q) {
   const salt = BigInt(g) * 16777216n + BigInt(p) * 1048576n + BigInt(r) * 4096n;
   return [0, 1, 2].map((i) => pool[Number(blake2bInt(q + salt + BigInt(i)) % BigInt(pool.length))]);
 }
+// ---- OPEN RULES (#249, a table the contract opened with rv = 2) --------------------------------------
+// Round r's three items are a function of the table id alone and the SAME for both players, so all nine rounds are known
+// before anyone stakes and the better draft wins. INVARIANT: no block hash and no seat number enters here.
+export function openOffer(id, r) {
+  const ok = tiersFor(r), G = blake2bInt("scrapline-open/" + String(id) + "/" + r);
+  const pool = ITEMS.map((it, i) => (ok.includes(it.tier) ? i : -1)).filter((i) => i >= 0);
+  return [0, 1, 2].map((i) => pool[Number(blake2bInt(G + BigInt(i)) % BigInt(pool.length))]);
+}
+export const openOffers = (id) => Array.from({ length: ROUNDS }, (_, i) => openOffer(id, i + 1));
 export const offerFor = (st, p) =>
-  st.ps[p].round >= ROUNDS ? null : deriveOffer(st.g, p, st.ps[p].round + 1, st.ps[p].pendq);
+  st.ps[p].round >= ROUNDS ? null : st.openId != null ? openOffer(st.openId, st.ps[p].round + 1)
+    : deriveOffer(st.g, p, st.ps[p].round + 1, st.ps[p].pendq);
 
-export function init(g, khQ) {
+// openId: the table id under the open rules (rv = 2), null/absent for a table opened before them.
+export function init(g, khQ, openId) {
   return {
+    ...(openId != null ? { openId: String(openId) } : {}),
     g: Number(g),
     ps: [0, 1].map(() => ({ gear: Array(SLOTS).fill(null), round: 0, maxhp: BASE_HP, pendq: khQ })),
     over: false, result: 0, corrupt: false, corruptWhy: "", log: [], mi: 0,
@@ -364,9 +378,9 @@ export function soloFight(run) {
 }
 
 // ---- replay --------------------------------------------------------------------------------------------
-export function replay(g, khQ, recs) {
-  if (khQ == null && recs.length === 0) return { blocked: true, blockedAt: -1, setup: true };
-  let st = init(g, khQ);
+export function replay(g, khQ, recs, openId) {
+  if (openId == null && khQ == null && recs.length === 0) return { blocked: true, blockedAt: -1, setup: true };
+  let st = init(g, khQ, openId);
   for (let i = 0; i < recs.length; i++) {
     const snap = structuredClone(st);
     st._q = recs[i].q;

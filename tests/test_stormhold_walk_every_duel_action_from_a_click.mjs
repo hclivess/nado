@@ -4,4 +4,18 @@
 import { duelWalk } from "./_duel_walk.mjs";
 await duelWalk({ page: "stormhold", slug: "stormhold", name: import.meta.url, moveClock: 14400, theirFirst: 4,
   openArgs: () => [0, 0], joinArgs: () => [],
-  async myMove(w) { await w.clickText(/End turn/); await w.clickText(/Tap again/); } });
+  // #249: before staking, the joiner sees the kingdom and the opening cards the contract's own open rules fix
+  async beforeJoin(w, g) {
+    await w.until("the opening cards", `document.getElementById("myNext").textContent.length > 20`, 20000).catch(() => 0);
+    const t = await w.evl(`document.getElementById("myNext").textContent`);
+    const S = await import("../static/stormhold-engine.js"), z = S.init(g, null, 0, null, g).ps[0];
+    const names = [...z.hand, ...z.deck.slice().reverse()].map((id) => S.CARDS[id].n);
+    w.check("the page lists the opening ten cards before the join, in the engine's order", names.length === 10
+      && t.endsWith(names.join(" · ")), [t, names]);
+    await w.shot("storm_join");
+  },
+  async myMove(w) {
+    const t = await w.evl(`document.getElementById("myNext").textContent + "|" + document.getElementById("oppNext").textContent`);
+    w.check("both players' next cards are listed during play", t.split("|").every((x) => x.length > 10), t);
+    await w.shot("storm_play");
+    await w.clickText(/End turn/); await w.clickText(/Tap again/); } });

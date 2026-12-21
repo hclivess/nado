@@ -84,8 +84,10 @@ PINS = {
     "pets": "1fc89ea5c2939cbffae0637846ca6d5b",
     "pool": "457ab138b08da1c5f69971a95c1077bb", "reserve": "eab74c5320347bc2e5134e90eac510f3",
     "reversi": "f86ea8ef99e05828c62fcb28bbd4b473", "roulette": "7d8f3a48c07d9638c838753d27f0101d",
-    "scrapline": "e7b0c9fe07fa0a7793df192d4e499913", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
-    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "dcee089725072514c2fe9772cb36d753",
+    # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
+    # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).
+    "scrapline": "f9e293eed2fd1df0bb3daf180f6d3913", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "3eebd57c8404ada39405e147ba199045",
     "tictactoe": "0fbe9e40de2dcf02d242879525e55a54",
 }
 EXAMPLE_PINS = {"commit_box": "e614388f12a6b5c7105dd3c3f57ca1bf", "counter": "f6f94cddd27ea718cf4a9d0d11486c86",

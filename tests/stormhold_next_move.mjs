@@ -30,10 +30,12 @@ const heights = [kh, kh + 1, ...recs.flatMap((r) => [r.rh, r.rh + 1])];
 const bh = (await J(`${exec}/exec/blockhash?ns=default&provisional=1&heights=${[...new Set(heights)].join(",")}`)).hashes || {};
 const qOf = (h) => (bh[String(h)] && bh[String(h + 1)]) ? BigInt("0x" + bh[String(h)]) + BigInt("0x" + bh[String(h + 1)]) : null;
 
-const hidden = x1 != null && x2 != null;
+const open = (m("rv")[g] || 0) === 2;      // #249: an open table is dealt from its id, the same switch as static/stormhold.js
+const hidden = !open && x1 != null && x2 != null;
 const cfg = m("cfg")[g] || 0;
 const st = hidden
   ? E.verifyHidden(Number(g), qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })), cfg, [BigInt(x1), BigInt(x2)])
+  : open ? E.replay(Number(g), null, recs.map((r) => ({ enc: r.enc, side: r.side })), cfg, null, g)
   : E.replay(Number(g), qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })), cfg);
 if (st.setup || st.blocked) out({ blocked: true, at: st.blockedAt });
 if (st.corrupt) out({ corrupt: true, why: st.corruptWhy, cheater: st.cheater || 0 });

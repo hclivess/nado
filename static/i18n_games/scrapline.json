@@ -233,7 +233,7 @@
   "scrap.runOver": "انتهت الجولة — النقاط {n}",
   "scrap.runOverMsg": "أطاح بك الحطام في المرحلة {n}. ابدأ جولة جديدة — أو خُض بهذا الأسلوب معركة PvP برهانات في الأعلى.",
   "scrap.safe1": "العقد مجرد <b>ضمانة رهان + سجل نقلات</b> — القواعد كاملة تعمل في متصفحك، وكل اختيار يصل إلى السلسلة بترتيبه.",
-  "scrap.safe2": "<b>العروض:</b> كل اختيار يثبّت <b>تجزئة كتلة مستقبلية</b> تكون بذرة عرضك التالي — يوقَّع قبل وجود الكتلة، فلا يستطيع أي لاعب (ولا العقدة) اصطياد القطع، ويشتق المتصفحان العروض نفسها.",
+  "scrap.safe2": "<b>العروض:</b> رقم الطاولة يحدد جولات العروض التسع كلها، بالقطع الثلاث نفسها للاعبَين. وهي معروضة في الصفحة قبل أن يراهن أحد، فيفوز من يختار أفضل.",
   "scrap.safe3": "<b>القتال:</b> محاكاة حتمية بحتة للتجهيزتين — لا نرد وقت القتال، والمتصفحان يحسبان الفائز نفسه. الخاسر <b>يستسلم</b>؛ والتعادل يُسترد بالتراضي.",
   "scrap.safe4": "<b>التوقف أو النزاع:</b> بعد انتهاء مهلة النقلة يطالب أي لاعب بـ<b>الاسترداد</b>. الاستسلام / الموافقة / الاسترداد هي النتائج الوحيدة — <b>لا يمكن سرقة أحد أبدًا</b>. العقد قابل للترقية.",
   "scrap.safeHead": "كيف يكون الرهان آمنًا وعادلًا",
@@ -263,7 +263,7 @@
   "scrap.stagesHead": "المراحل",
   "scrap.stakePh": "الرهان (NADO)",
   "scrap.statusLabel": "الحالة",
-  "scrap.sub": "<b>مبارزة قتال آلي برهانات</b> على طبقة تنفيذ NADO. اختر أسلحة ودروعًا وأجهزة إصلاح مصنوعة من الخردة من <b>عروض عشوائية قابلة للإثبات</b> (كل عرض مبذور بتجزئة كتلة L1 مستقبلية)، وادمج المكررات لرتب أعلى، وثبّت تجهيزة من 6 خانات — ثم تتقاتل الآلات وحدها: <b>قتال حتمي</b> بالكامل يحسبه المتصفحان بشكل متطابق. الفائز يأخذ كل الرهان؛ استسلام / موافقة / مهلة استرداد، فلا يمكن سرقة أحد أبدًا. محفظة مقاومة للحوسبة الكمومية، بلا تثبيت.",
+  "scrap.sub": "<b>مبارزة قتال آلي برهانات</b> على طبقة تنفيذ NADO. اختر أسلحة ودروعًا وأجهزة إصلاح مصنوعة من الخردة من <b>تسع جولات من العروض يمكنك قراءتها مسبقًا</b> (هي نفسها للاعبَين)، وادمج المكررات لرتب أعلى، وثبّت تجهيزة من 6 خانات — ثم تتقاتل الآلات وحدها: <b>قتال حتمي</b> بالكامل يحسبه المتصفحان بشكل متطابق. الفائز يأخذ كل الرهان؛ استسلام / موافقة / مهلة استرداد، فلا يمكن سرقة أحد أبدًا. محفظة مقاومة للحوسبة الكمومية، بلا تثبيت.",
   "scrap.tagFinished": " · منتهية ✓",
   "scrap.tagLive": " · جارية",
   "scrap.tagWaiting": " · بانتظار خصم",
@@ -297,7 +297,9 @@
   "scrap.youWonWaiting": "لقد فزت! بانتظار استسلام خصمك (أو طالب بالاسترداد بعد انتهاء المهلة).",
   "scrap.yourGames": "معاركك",
   "scrap.yourGear": "عتادك",
-  "scrap.yourMove": "▶ دورك"
+  "scrap.yourMove": "▶ دورك",
+  "scrap.roundsHead": "العروض القادمة — هي نفسها للاعبَين",
+  "scrap.roundN": "الجولة {n}"
  },
  "cs": {
   "scrap.abort": "Nárokovat vrácení (soupeř nehraje)",
@@ -533,7 +535,7 @@
   "scrap.runOver": "KONEC BĚHU — skóre {n}",
   "scrap.runOverMsg": "Vraky tě dostaly v etapě {n}. Začni další běh — nebo vezmi tenhle styl buildu do PvP souboje o sázky výše.",
   "scrap.safe1": "Kontrakt je čistá <b>sázková úschova + záznam tahů</b> — kompletní pravidla běží v tvém prohlížeči a každý draftový výběr dopadá on-chain v pořadí.",
-  "scrap.safe2": "<b>Nabídky:</b> každý výběr fixuje <b>hash budoucího bloku</b>, který seeduje tvou další nabídku — podepsáno dřív, než blok existuje, takže žádný hráč (ani uzel) nemůže lovit předměty a oba prohlížeče odvodí identické nabídky.",
+  "scrap.safe2": "<b>Nabídky:</b> číslo stolu určuje všech devět kol nabídek, stejné tři předměty pro oba hráče. Na stránce jsou vypsané dřív, než kdokoli vsadí, takže vyhrává lepší výběr.",
   "scrap.safe3": "<b>Boj:</b> čistě deterministická simulace obou sestav — v době souboje žádné kostky, oba prohlížeče spočítají stejného vítěze. Poražený <b>se vzdá</b>; remíza se vrací vzájemnou dohodou.",
   "scrap.safe4": "<b>Zdržování nebo spor:</b> po vypršení lhůty na tah může kterýkoli hráč nárokovat <b>vrácení</b>. Vzdání / dohoda / vrácení jsou jediné možné výsledky — <b>nikdo nemůže být nikdy okraden</b>. Kontrakt je upgradovatelný.",
   "scrap.safeHead": "Jak je sázka bezpečná a férová",
@@ -563,7 +565,7 @@
   "scrap.stagesHead": "Etapy",
   "scrap.stakePh": "vklad (NADO)",
   "scrap.statusLabel": "Stav",
-  "scrap.sub": "<b>Auto-battler duel o vklady</b> na exekuční vrstvě NADO. Draftuj zbraně, štíty a opravné soupravy postavené ze šrotu z <b>prokazatelně náhodných nabídek</b> (každá je seedovaná hashem budoucího L1 bloku), slučuj duplikáty do vyšších ranků a uzamkni sestavu se 6 sloty — pak stroje bojují samy: plně <b>deterministický boj</b>, který oba prohlížeče spočítají identicky. Vítěz bere bank; vzdání / dohoda / vrácení po timeoutu, takže nikdo nemůže být nikdy okraden. Postkvantová peněženka, bez instalace.",
+  "scrap.sub": "<b>Auto-battler duel o vklady</b> na exekuční vrstvě NADO. Draftuj zbraně, štíty a opravné soupravy postavené ze šrotu z <b>devíti kol nabídek, které si můžeš přečíst předem</b> (pro oba hráče stejných), slučuj duplikáty do vyšších ranků a uzamkni sestavu se 6 sloty — pak stroje bojují samy: plně <b>deterministický boj</b>, který oba prohlížeče spočítají identicky. Vítěz bere bank; vzdání / dohoda / vrácení po timeoutu, takže nikdo nemůže být nikdy okraden. Postkvantová peněženka, bez instalace.",
   "scrap.tagFinished": " · dokončeno ✓",
   "scrap.tagLive": " · živě",
   "scrap.tagWaiting": " · čeká na soupeře",
@@ -597,7 +599,9 @@
   "scrap.youWonWaiting": "Vyhrál jsi! Čeká se, až se soupeř vzdá (nebo po timeoutu nárokuj vrácení).",
   "scrap.yourGames": "Tvé souboje",
   "scrap.yourGear": "Tvá výstroj",
-  "scrap.yourMove": "▶ TVŮJ TAH"
+  "scrap.yourMove": "▶ TVŮJ TAH",
+  "scrap.roundsHead": "Nadcházející nabídky — pro oba hráče stejné",
+  "scrap.roundN": "Kolo {n}"
  },
  "de": {
   "scrap.abort": "Rückerstattung einfordern (Gegner reagiert nicht)",
@@ -833,7 +837,7 @@
   "scrap.runOver": "RUN VORBEI — Punktzahl {n}",
   "scrap.runOverMsg": "Die Wracks haben dich in Stufe {n} erwischt. Starte einen neuen Run — oder nimm diesen Build-Stil mit in einen PvP-Kampf um Einsätze weiter oben.",
   "scrap.safe1": "Der Contract ist ein reines <b>Wett-Treuhandkonto + Zug-Log</b> — die vollständigen Regeln laufen in deinem Browser, und jeder Draft-Pick landet der Reihe nach on-chain.",
-  "scrap.safe2": "<b>Angebote:</b> jeder Pick pinnt einen <b>zukünftigen Block-Hash</b>, der dein nächstes Angebot seedet — signiert, bevor der Block existiert, sodass kein Spieler (und auch nicht der Node) nach Items fischen kann und beide Browser identische Angebote ableiten.",
+  "scrap.safe2": "<b>Angebote:</b> Die Tischnummer legt alle neun Angebotsrunden fest, dieselben drei Teile für beide Spieler. Sie stehen auf der Seite, bevor jemand setzt – die bessere Auswahl gewinnt.",
   "scrap.safe3": "<b>Kampf:</b> eine rein deterministische Simulation der beiden Builds — keine Würfel im Kampf, beide Browser berechnen denselben Gewinner. Der Verlierer <b>gibt auf</b>; ein Remis wird in gegenseitigem Einvernehmen erstattet.",
   "scrap.safe4": "<b>Blockade oder Streit:</b> nach Ablauf der Zugfrist kann jeder Spieler eine <b>Rückerstattung</b> einfordern. Aufgeben / einigen / erstatten sind die einzigen Ausgänge — <b>niemand kann jemals beraubt werden</b>. Der Contract ist upgradefähig.",
   "scrap.safeHead": "Warum die Wette sicher & fair ist",
@@ -863,7 +867,7 @@
   "scrap.stagesHead": "Stufen",
   "scrap.stakePh": "Einsatz (NADO)",
   "scrap.statusLabel": "Status",
-  "scrap.sub": "Ein <b>Auto-Battler-Duell um Einsätze</b> auf der NADO-Ausführungsschicht. Drafte aus Schrott gebaute Waffen, Schilde und Reparatur-Rigs aus <b>beweisbar zufälligen Angeboten</b> (jedes wird vom Hash eines zukünftigen L1-Blocks geseedet), merge Duplikate zu höheren Rängen und fixiere einen 6-Slot-Build — dann kämpfen die Maschinen von selbst: ein vollständig <b>deterministischer Kampf</b>, den beide Browser identisch berechnen. Der Gewinner nimmt den Pot; Aufgeben / Einigung / Rückerstattung nach Timeout, sodass niemand jemals beraubt werden kann. Post-Quantum-Wallet, keine Installation.",
+  "scrap.sub": "Ein <b>Auto-Battler-Duell um Einsätze</b> auf der NADO-Ausführungsschicht. Drafte aus Schrott gebaute Waffen, Schilde und Reparatur-Rigs aus <b>neun Angebotsrunden, die du vorab lesen kannst</b> (für beide Spieler gleich), merge Duplikate zu höheren Rängen und fixiere einen 6-Slot-Build — dann kämpfen die Maschinen von selbst: ein vollständig <b>deterministischer Kampf</b>, den beide Browser identisch berechnen. Der Gewinner nimmt den Pot; Aufgeben / Einigung / Rückerstattung nach Timeout, sodass niemand jemals beraubt werden kann. Post-Quantum-Wallet, keine Installation.",
   "scrap.tagFinished": " · beendet ✓",
   "scrap.tagLive": " · live",
   "scrap.tagWaiting": " · wartet auf Gegner",
@@ -897,7 +901,9 @@
   "scrap.youWonWaiting": "Du hast gewonnen! Warte, bis dein Gegner aufgibt (oder fordere nach dem Timeout die Rückerstattung ein).",
   "scrap.yourGames": "Deine Kämpfe",
   "scrap.yourGear": "Deine Ausrüstung",
-  "scrap.yourMove": "▶ DEIN ZUG"
+  "scrap.yourMove": "▶ DEIN ZUG",
+  "scrap.roundsHead": "Die kommenden Angebote — für beide Spieler gleich",
+  "scrap.roundN": "Runde {n}"
  },
  "en": {
   "scrap.abort": "Claim refund (opponent stalled)",
@@ -1133,7 +1139,7 @@
   "scrap.runOver": "RUN OVER — score {n}",
   "scrap.runOverMsg": "The wrecks got you at stage {n}. Start another run — or take this build style into a PvP fight for stakes above.",
   "scrap.safe1": "The contract is a pure <b>wager escrow + move log</b> — the full rules run in your browser, and every draft pick lands on-chain in order.",
-  "scrap.safe2": "<b>Offers:</b> each pick pins a <b>future block hash</b> that seeds your next offer — signed before the block exists, so neither player (nor the node) can fish for items, and both browsers derive identical offers.",
+  "scrap.safe2": "<b>Offers:</b> the table number fixes all nine rounds of offers, the same three items for both players. They are listed on the page before anyone stakes, so the better draft wins.",
   "scrap.safe3": "<b>Combat:</b> a pure deterministic simulation of the two builds — no dice at fight time, both browsers compute the same winner. The loser <b>concedes</b>; a draw refunds by mutual agreement.",
   "scrap.safe4": "<b>Stall or dispute:</b> after the move deadline either player claims a <b>refund</b>. Concede / agree / refund are the only outcomes — <b>no one can ever be robbed</b>. The contract is upgradable.",
   "scrap.safeHead": "How the wager is safe & fair",
@@ -1163,7 +1169,7 @@
   "scrap.stagesHead": "Stages",
   "scrap.stakePh": "stake (NADO)",
   "scrap.statusLabel": "Status",
-  "scrap.sub": "An <b>auto-battler duel for stakes</b> on the NADO execution layer. Draft scrap-built weapons, shields and repair rigs from <b>provably random offers</b> (each one is seeded by a future L1 block hash), merge duplicates into higher ranks, and lock a 6-slot build — then the machines fight on their own: a fully <b>deterministic combat</b> both browsers compute identically. Winner takes the pot; concede / agree / refund-timeout, so nobody can ever be robbed. Post-quantum wallet, no install.",
+  "scrap.sub": "An <b>auto-battler duel for stakes</b> on the NADO execution layer. Draft scrap-built weapons, shields and repair rigs from <b>nine rounds of offers you can read in advance</b> — the same for both players — merge duplicates into higher ranks, and lock a 6-slot build. Then the machines fight on their own: a fully <b>deterministic combat</b> both browsers compute identically. Winner takes the pot; concede / agree / refund-timeout, so nobody can ever be robbed. Post-quantum wallet, no install.",
   "scrap.tagFinished": " · finished ✓",
   "scrap.tagLive": " · live",
   "scrap.tagWaiting": " · waiting for opponent",
@@ -1197,7 +1203,9 @@
   "scrap.youWonWaiting": "You won! Waiting for your opponent to concede (or claim a refund after the timeout).",
   "scrap.yourGames": "Your fights",
   "scrap.yourGear": "Your gear",
-  "scrap.yourMove": "▶ YOUR MOVE"
+  "scrap.yourMove": "▶ YOUR MOVE",
+  "scrap.roundsHead": "The offers ahead — the same for both players",
+  "scrap.roundN": "Round {n}"
  },
  "es": {
   "scrap.abort": "Reclamar reembolso (el rival no juega)",
@@ -1433,7 +1441,7 @@
   "scrap.runOver": "FIN DE LA PARTIDA — puntuación {n}",
   "scrap.runOverMsg": "Las carcasas te vencieron en la fase {n}. Empieza otra partida — o lleva este estilo de build a un combate PvP con apuestas, más arriba.",
   "scrap.safe1": "El contrato es una pura <b>custodia de apuestas + registro de jugadas</b> — las reglas completas corren en tu navegador, y cada elección del draft llega on-chain en orden.",
-  "scrap.safe2": "<b>Ofertas:</b> cada elección fija un <b>hash de bloque futuro</b> que genera tu siguiente oferta — firmado antes de que el bloque exista, así que ningún jugador (ni el nodo) puede pescar objetos, y ambos navegadores derivan ofertas idénticas.",
+  "scrap.safe2": "<b>Ofertas:</b> el número de mesa fija las nueve rondas de ofertas, los mismos tres objetos para ambos jugadores. Aparecen en la página antes de que nadie apueste, así que gana quien mejor elige.",
   "scrap.safe3": "<b>Combate:</b> una simulación pura y determinista de las dos builds — sin dados en el combate, ambos navegadores calculan el mismo ganador. El perdedor <b>concede</b>; un empate se reembolsa por mutuo acuerdo.",
   "scrap.safe4": "<b>Bloqueo o disputa:</b> pasado el plazo de jugada, cualquiera de los dos reclama un <b>reembolso</b>. Conceder / acordar / reembolsar son los únicos desenlaces — <b>nadie puede ser robado jamás</b>. El contrato es actualizable.",
   "scrap.safeHead": "Por qué la apuesta es segura y justa",
@@ -1463,7 +1471,7 @@
   "scrap.stagesHead": "Etapas",
   "scrap.stakePh": "apuesta (NADO)",
   "scrap.statusLabel": "Estado",
-  "scrap.sub": "Un <b>duelo auto-battler por apuestas</b> en la capa de ejecución de NADO. Draftea armas, escudos y equipos de reparación hechos de chatarra desde <b>ofertas probadamente aleatorias</b> (cada una se genera con el hash de un bloque L1 futuro), fusiona duplicados en rangos superiores y bloquea una build de 6 ranuras — luego las máquinas pelean solas: un <b>combate determinista</b> que ambos navegadores calculan idéntico. El ganador se lleva el bote; conceder / acordar / reembolso por timeout, así que nadie puede ser robado jamás. Cartera poscuántica, sin instalación.",
+  "scrap.sub": "Un <b>duelo auto-battler por apuestas</b> en la capa de ejecución de NADO. Draftea armas, escudos y equipos de reparación hechos de chatarra desde <b>nueve rondas de ofertas que puedes leer de antemano</b> (iguales para ambos jugadores), fusiona duplicados en rangos superiores y bloquea una build de 6 ranuras — luego las máquinas pelean solas: un <b>combate determinista</b> que ambos navegadores calculan idéntico. El ganador se lleva el bote; conceder / acordar / reembolso por timeout, así que nadie puede ser robado jamás. Cartera poscuántica, sin instalación.",
   "scrap.tagFinished": " · terminada ✓",
   "scrap.tagLive": " · en vivo",
   "scrap.tagWaiting": " · esperando rival",
@@ -1497,7 +1505,9 @@
   "scrap.youWonWaiting": "¡Ganaste! Esperando a que tu rival conceda (o reclama el reembolso tras el timeout).",
   "scrap.yourGames": "Tus combates",
   "scrap.yourGear": "Tu equipo",
-  "scrap.yourMove": "▶ TU JUGADA"
+  "scrap.yourMove": "▶ TU JUGADA",
+  "scrap.roundsHead": "Las próximas ofertas — iguales para ambos jugadores",
+  "scrap.roundN": "Ronda {n}"
  },
  "fr": {
   "scrap.abort": "Réclamer le remboursement (adversaire inactif)",
@@ -1733,7 +1743,7 @@
   "scrap.runOver": "PARTIE TERMINÉE — score {n}",
   "scrap.runOverMsg": "Les épaves t'ont eu à l'étape {n}. Lance une nouvelle partie — ou emmène ce style de build dans un combat PvP avec mise, juste au-dessus.",
   "scrap.safe1": "Le contrat est un pur <b>séquestre de mises + journal de coups</b> — les règles complètes tournent dans votre navigateur, et chaque choix de draft arrive on-chain dans l'ordre.",
-  "scrap.safe2": "<b>Offres :</b> chaque choix épingle un <b>hash de bloc futur</b> qui génère votre offre suivante — signé avant que le bloc n'existe, donc aucun joueur (ni le nœud) ne peut pêcher des objets, et les deux navigateurs dérivent des offres identiques.",
+  "scrap.safe2": "<b>Offres :</b> le numéro de la table fixe les neuf manches d'offres, les trois mêmes objets pour les deux joueurs. Elles sont affichées sur la page avant toute mise : la meilleure sélection gagne.",
   "scrap.safe3": "<b>Combat :</b> une simulation purement déterministe des deux builds — aucun dé au moment du combat, les deux navigateurs calculent le même vainqueur. Le perdant <b>abandonne</b> ; une nulle est remboursée d'un commun accord.",
   "scrap.safe4": "<b>Blocage ou litige :</b> après l'échéance du coup, chaque joueur peut réclamer un <b>remboursement</b>. Abandon / accord / remboursement sont les seules issues — <b>personne ne peut jamais être volé</b>. Le contrat est évolutif.",
   "scrap.safeHead": "Pourquoi le pari est sûr et équitable",
@@ -1763,7 +1773,7 @@
   "scrap.stagesHead": "Étapes",
   "scrap.stakePh": "mise (NADO)",
   "scrap.statusLabel": "Statut",
-  "scrap.sub": "Un <b>duel auto-battler avec mises</b> sur la couche d'exécution NADO. Draftez des armes, boucliers et modules de réparation bricolés à partir de ferraille depuis des <b>offres prouvablement aléatoires</b> (chacune est générée par le hash d'un futur bloc L1), fusionnez les doublons en rangs supérieurs et verrouillez une build à 6 emplacements — puis les machines se battent toutes seules : un <b>combat déterministe</b> que les deux navigateurs calculent à l'identique. Le vainqueur remporte le pot ; abandon / accord / remboursement après délai, donc personne ne peut jamais être volé. Portefeuille post-quantique, aucune installation.",
+  "scrap.sub": "Un <b>duel auto-battler avec mises</b> sur la couche d'exécution NADO. Draftez des armes, boucliers et modules de réparation bricolés à partir de ferraille parmi <b>neuf manches d'offres que vous pouvez lire à l'avance</b> (identiques pour les deux joueurs), fusionnez les doublons en rangs supérieurs et verrouillez une build à 6 emplacements — puis les machines se battent toutes seules : un <b>combat déterministe</b> que les deux navigateurs calculent à l'identique. Le vainqueur remporte le pot ; abandon / accord / remboursement après délai, donc personne ne peut jamais être volé. Portefeuille post-quantique, aucune installation.",
   "scrap.tagFinished": " · terminée ✓",
   "scrap.tagLive": " · en direct",
   "scrap.tagWaiting": " · en attente d'un adversaire",
@@ -1797,7 +1807,9 @@
   "scrap.youWonWaiting": "Vous avez gagné ! En attente de l'abandon de votre adversaire (ou réclamez le remboursement après le délai).",
   "scrap.yourGames": "Vos combats",
   "scrap.yourGear": "Votre équipement",
-  "scrap.yourMove": "▶ À VOUS DE JOUER"
+  "scrap.yourMove": "▶ À VOUS DE JOUER",
+  "scrap.roundsHead": "Les offres à venir — identiques pour les deux joueurs",
+  "scrap.roundN": "Manche {n}"
  },
  "hi": {
   "scrap.abort": "रिफ़ंड का दावा करें (प्रतिद्वंद्वी रुका हुआ है)",
@@ -2033,7 +2045,7 @@
   "scrap.runOver": "रन समाप्त — स्कोर {n}",
   "scrap.runOverMsg": "चरण {n} पर मलबों ने आपको हरा दिया। नई रन शुरू करें — या यही बिल्ड स्टाइल लेकर ऊपर दांव वाली PvP लड़ाई में उतरें।",
   "scrap.safe1": "कॉन्ट्रैक्ट एक शुद्ध <b>दांव एस्क्रो + चाल लॉग</b> है — पूरे नियम आपके ब्राउज़र में चलते हैं, और हर ड्राफ्ट चुनाव क्रम से ऑन-चेन दर्ज होता है।",
-  "scrap.safe2": "<b>ऑफ़र:</b> हर चुनाव एक <b>भविष्य का ब्लॉक हैश</b> तय करता है जो आपके अगले ऑफ़र का सीड बनता है — ब्लॉक के बनने से पहले हस्ताक्षरित, इसलिए कोई खिलाड़ी (न ही नोड) आइटम के लिए ताक-झांक कर सकता है, और दोनों ब्राउज़र एक जैसे ऑफ़र निकालते हैं।",
+  "scrap.safe2": "<b>ऑफ़र:</b> टेबल नंबर ऑफ़र के सभी नौ राउंड तय करता है, दोनों खिलाड़ियों के लिए वही तीन आइटम। वे किसी के दांव लगाने से पहले पेज पर दिखते हैं, इसलिए बेहतर चुनाव जीतता है।",
   "scrap.safe3": "<b>युद्ध:</b> दोनों बिल्ड का शुद्ध नियतात्मक सिमुलेशन — लड़ाई के समय कोई पासा नहीं, दोनों ब्राउज़र एक ही विजेता निकालते हैं। हारने वाला <b>हार मानता है</b>; ड्रॉ आपसी सहमति से रिफ़ंड होता है।",
   "scrap.safe4": "<b>रुकावट या विवाद:</b> चाल की समय-सीमा के बाद कोई भी खिलाड़ी <b>रिफ़ंड</b> का दावा कर सकता है। हार मानना / सहमति / रिफ़ंड ही एकमात्र नतीजे हैं — <b>किसी को कभी लूटा नहीं जा सकता</b>। कॉन्ट्रैक्ट अपग्रेड योग्य है।",
   "scrap.safeHead": "यह दांव कैसे सुरक्षित और निष्पक्ष है",
@@ -2063,7 +2075,7 @@
   "scrap.stagesHead": "चरण",
   "scrap.stakePh": "दांव (NADO)",
   "scrap.statusLabel": "स्थिति",
-  "scrap.sub": "NADO एक्ज़ीक्यूशन लेयर पर <b>दांव के लिए ऑटो-बैटलर द्वंद्व</b>। <b>सिद्ध रूप से रैंडम ऑफ़रों</b> से कबाड़ से बने हथियार, कवच और मरम्मत रिग ड्राफ्ट करें (हर ऑफ़र भविष्य के L1 ब्लॉक हैश से सीड होता है), डुप्लिकेट मिलाकर ऊंची रैंक बनाएं और 6-स्लॉट बिल्ड लॉक करें — फिर मशीनें खुद लड़ती हैं: पूरी तरह <b>नियतात्मक युद्ध</b>, जिसे दोनों ब्राउज़र एक जैसा निकालते हैं। विजेता पॉट ले जाता है; हार मानना / सहमति / रिफ़ंड-टाइमआउट, इसलिए किसी को कभी लूटा नहीं जा सकता। पोस्ट-क्वांटम वॉलेट, कोई इंस्टॉल नहीं।",
+  "scrap.sub": "NADO एक्ज़ीक्यूशन लेयर पर <b>दांव के लिए ऑटो-बैटलर द्वंद्व</b>। <b>पहले से पढ़े जा सकने वाले ऑफ़र के नौ राउंड</b> (दोनों खिलाड़ियों के लिए एक जैसे) से कबाड़ से बने हथियार, कवच और मरम्मत रिग ड्राफ्ट करें, डुप्लिकेट मिलाकर ऊंची रैंक बनाएं और 6-स्लॉट बिल्ड लॉक करें — फिर मशीनें खुद लड़ती हैं: पूरी तरह <b>नियतात्मक युद्ध</b>, जिसे दोनों ब्राउज़र एक जैसा निकालते हैं। विजेता पॉट ले जाता है; हार मानना / सहमति / रिफ़ंड-टाइमआउट, इसलिए किसी को कभी लूटा नहीं जा सकता। पोस्ट-क्वांटम वॉलेट, कोई इंस्टॉल नहीं।",
   "scrap.tagFinished": " · समाप्त ✓",
   "scrap.tagLive": " · लाइव",
   "scrap.tagWaiting": " · प्रतिद्वंद्वी का इंतज़ार",
@@ -2097,7 +2109,9 @@
   "scrap.youWonWaiting": "आप जीत गए! प्रतिद्वंद्वी के हार मानने का इंतज़ार है (या टाइमआउट के बाद रिफ़ंड का दावा करें)।",
   "scrap.yourGames": "आपके मुकाबले",
   "scrap.yourGear": "आपका गियर",
-  "scrap.yourMove": "▶ आपकी चाल"
+  "scrap.yourMove": "▶ आपकी चाल",
+  "scrap.roundsHead": "आगे के ऑफ़र — दोनों खिलाड़ियों के लिए एक जैसे",
+  "scrap.roundN": "राउंड {n}"
  },
  "id": {
   "scrap.abort": "Klaim refund (lawan menunda)",
@@ -2333,7 +2347,7 @@
   "scrap.runOver": "RUN BERAKHIR — skor {n}",
   "scrap.runOverMsg": "Bangkai-bangkai itu mengalahkanmu di tahap {n}. Mulai run baru — atau bawa gaya build ini ke duel PvP bertaruhan di atas.",
   "scrap.safe1": "Kontraknya murni <b>escrow taruhan + log langkah</b> — seluruh aturan berjalan di browser-mu, dan setiap pilihan draft masuk on-chain secara berurutan.",
-  "scrap.safe2": "<b>Penawaran:</b> setiap pilihan mengunci <b>hash blok masa depan</b> yang menjadi benih penawaran berikutnya — ditandatangani sebelum bloknya ada, jadi tidak ada pemain (maupun node) yang bisa memancing item, dan kedua browser menghasilkan penawaran yang identik.",
+  "scrap.safe2": "<b>Penawaran:</b> nomor meja menentukan kesembilan ronde penawaran, tiga barang yang sama untuk kedua pemain. Semuanya tercantum di halaman sebelum siapa pun bertaruh, jadi pilihan yang lebih baik menang.",
   "scrap.safe3": "<b>Pertempuran:</b> simulasi deterministik murni dari kedua rakitan — tanpa dadu saat bertarung, kedua browser menghitung pemenang yang sama. Yang kalah <b>menyerah</b>; seri direfund atas kesepakatan bersama.",
   "scrap.safe4": "<b>Penundaan atau sengketa:</b> setelah tenggat langkah, pemain mana pun mengklaim <b>refund</b>. Menyerah / setuju / refund adalah satu-satunya hasil — <b>tidak ada yang bisa dirampok</b>. Kontraknya dapat di-upgrade.",
   "scrap.safeHead": "Mengapa taruhannya aman & adil",
@@ -2363,7 +2377,7 @@
   "scrap.stagesHead": "Tahap",
   "scrap.stakePh": "taruhan (NADO)",
   "scrap.statusLabel": "Status",
-  "scrap.sub": "Sebuah <b>duel auto-battler bertaruh</b> di lapisan eksekusi NADO. Draft senjata, perisai, dan rig perbaikan rakitan rongsokan dari <b>penawaran acak yang dapat dibuktikan</b> (masing-masing dibenihi hash blok L1 masa depan), gabungkan duplikat menjadi peringkat lebih tinggi, dan kunci rakitan 6 slot — lalu mesin-mesin bertarung sendiri: <b>pertempuran deterministik</b> penuh yang dihitung identik oleh kedua browser. Pemenang mengambil pot; menyerah / setuju / refund-timeout, jadi tidak ada yang bisa dirampok. Dompet pasca-kuantum, tanpa instal.",
+  "scrap.sub": "Sebuah <b>duel auto-battler bertaruh</b> di lapisan eksekusi NADO. Draft senjata, perisai, dan rig perbaikan rakitan rongsokan dari <b>sembilan ronde penawaran yang bisa kamu baca lebih dulu</b> (sama untuk kedua pemain), gabungkan duplikat menjadi peringkat lebih tinggi, dan kunci rakitan 6 slot — lalu mesin-mesin bertarung sendiri: <b>pertempuran deterministik</b> penuh yang dihitung identik oleh kedua browser. Pemenang mengambil pot; menyerah / setuju / refund-timeout, jadi tidak ada yang bisa dirampok. Dompet pasca-kuantum, tanpa instal.",
   "scrap.tagFinished": " · selesai ✓",
   "scrap.tagLive": " · berlangsung",
   "scrap.tagWaiting": " · menunggu lawan",
@@ -2397,7 +2411,9 @@
   "scrap.youWonWaiting": "Kamu menang! Menunggu lawan menyerah (atau klaim refund setelah timeout).",
   "scrap.yourGames": "Duelmu",
   "scrap.yourGear": "Gear kamu",
-  "scrap.yourMove": "▶ GILIRANMU"
+  "scrap.yourMove": "▶ GILIRANMU",
+  "scrap.roundsHead": "Penawaran berikutnya — sama untuk kedua pemain",
+  "scrap.roundN": "Ronde {n}"
  },
  "it": {
   "scrap.abort": "Richiedi il rimborso (avversario fermo)",
@@ -2633,7 +2649,7 @@
   "scrap.runOver": "PARTITA FINITA — punteggio {n}",
   "scrap.runOverMsg": "I relitti ti hanno preso alla fase {n}. Inizia un'altra partita — o porta questo stile di build in uno scontro PvP con posta in palio, qui sopra.",
   "scrap.safe1": "Il contratto è un puro <b>deposito di scommessa + log delle mosse</b> — le regole complete girano nel tuo browser, e ogni scelta del draft arriva on-chain in ordine.",
-  "scrap.safe2": "<b>Offerte:</b> ogni scelta fissa un <b>hash di blocco futuro</b> che genera la tua prossima offerta — firmato prima che il blocco esista, quindi nessun giocatore (né il nodo) può pescare oggetti, ed entrambi i browser derivano offerte identiche.",
+  "scrap.safe2": "<b>Offerte:</b> il numero del tavolo stabilisce tutti e nove i round di offerte, gli stessi tre oggetti per entrambi i giocatori. Sono elencate nella pagina prima che qualcuno punti, quindi vince chi sceglie meglio.",
   "scrap.safe3": "<b>Combattimento:</b> una simulazione puramente deterministica delle due build — niente dadi al momento dello scontro, entrambi i browser calcolano lo stesso vincitore. Il perdente <b>si arrende</b>; una patta viene rimborsata di comune accordo.",
   "scrap.safe4": "<b>Stallo o disputa:</b> superata la scadenza della mossa, ciascun giocatore può richiedere un <b>rimborso</b>. Resa / accordo / rimborso sono gli unici esiti — <b>nessuno può mai essere derubato</b>. Il contratto è aggiornabile.",
   "scrap.safeHead": "Perché la scommessa è sicura ed equa",
@@ -2663,7 +2679,7 @@
   "scrap.stagesHead": "Fasi",
   "scrap.stakePh": "puntata (NADO)",
   "scrap.statusLabel": "Stato",
-  "scrap.sub": "Un <b>duello auto-battler con puntate</b> sul layer di esecuzione NADO. Drafta armi, scudi e sistemi di riparazione costruiti con rottami da <b>offerte dimostrabilmente casuali</b> (ognuna è generata dall'hash di un futuro blocco L1), fondi i duplicati in ranghi superiori e blocca una build a 6 slot — poi le macchine combattono da sole: un <b>combattimento deterministico</b> che entrambi i browser calcolano in modo identico. Il vincitore prende il piatto; resa / accordo / rimborso dopo timeout, quindi nessuno può mai essere derubato. Wallet post-quantistico, nessuna installazione.",
+  "scrap.sub": "Un <b>duello auto-battler con puntate</b> sul layer di esecuzione NADO. Drafta armi, scudi e sistemi di riparazione costruiti con rottami da <b>nove round di offerte che puoi leggere in anticipo</b> (uguali per entrambi i giocatori), fondi i duplicati in ranghi superiori e blocca una build a 6 slot — poi le macchine combattono da sole: un <b>combattimento deterministico</b> che entrambi i browser calcolano in modo identico. Il vincitore prende il piatto; resa / accordo / rimborso dopo timeout, quindi nessuno può mai essere derubato. Wallet post-quantistico, nessuna installazione.",
   "scrap.tagFinished": " · conclusa ✓",
   "scrap.tagLive": " · in corso",
   "scrap.tagWaiting": " · in attesa dell'avversario",
@@ -2697,7 +2713,9 @@
   "scrap.youWonWaiting": "Hai vinto! In attesa che l'avversario si arrenda (o richiedi il rimborso dopo il timeout).",
   "scrap.yourGames": "I tuoi scontri",
   "scrap.yourGear": "Il tuo equipaggiamento",
-  "scrap.yourMove": "▶ TOCCA A TE"
+  "scrap.yourMove": "▶ TOCCA A TE",
+  "scrap.roundsHead": "Le prossime offerte — uguali per entrambi i giocatori",
+  "scrap.roundN": "Round {n}"
  },
  "ja": {
   "scrap.abort": "返金を請求（相手が停滞）",
@@ -2933,7 +2951,7 @@
   "scrap.runOver": "ラン終了 — スコア {n}",
   "scrap.runOverMsg": "ステージ {n} で残骸にやられた。もう一度挑むか、このビルドスタイルで上の賭けあり PvP に挑もう。",
   "scrap.safe1": "コントラクトは純粋な<b>賭け金エスクロー + 手のログ</b>です — ルール全体はブラウザで動作し、すべてのドラフト選択が順番どおりオンチェーンに記録されます。",
-  "scrap.safe2": "<b>オファー:</b> 各選択は次のオファーのシードとなる<b>未来のブロックハッシュ</b>を固定します — ブロックが存在する前に署名されるため、どちらのプレイヤー（もノードも）アイテムを釣ることはできず、両方のブラウザが同一のオファーを導出します。",
+  "scrap.safe2": "<b>オファー：</b>テーブル番号が全9ラウンドのオファーを決め、両プレイヤーに同じ3つのアイテムが出ます。誰かがステークする前からページに表示されるので、選び方の上手い方が勝ちます。",
   "scrap.safe3": "<b>戦闘:</b> 2 つのビルドの純粋な決定論的シミュレーション — 戦闘時にダイスはなく、両方のブラウザが同じ勝者を計算します。敗者は<b>降参</b>し、引き分けは相互の同意で返金されます。",
   "scrap.safe4": "<b>停滞や紛争:</b> 手番の期限後、どちらのプレイヤーも<b>返金</b>を請求できます。降参 / 同意 / 返金だけが結末 — <b>誰も奪われることはありません</b>。コントラクトはアップグレード可能です。",
   "scrap.safeHead": "賭けが安全・公正である理由",
@@ -2963,7 +2981,7 @@
   "scrap.stagesHead": "ステージ",
   "scrap.stakePh": "賭け金（NADO）",
   "scrap.statusLabel": "状態",
-  "scrap.sub": "NADO 実行レイヤー上の<b>賭けて戦うオートバトラー決闘</b>。<b>証明可能なランダムオファー</b>（それぞれ未来の L1 ブロックハッシュでシード）からスクラップ製の武器・シールド・修理リグをドラフトし、同じアイテムをマージしてランクを上げ、6 スロットのビルドを確定 — あとはマシン同士が自動で戦います。両方のブラウザが同一に計算する完全な<b>決定論的戦闘</b>です。勝者がポットを総取り。降参 / 同意 / 返金タイムアウトがあるので、誰も奪われることはありません。ポスト量子ウォレット、インストール不要。",
+  "scrap.sub": "NADO 実行レイヤー上の<b>賭けて戦うオートバトラー決闘</b>。<b>事前に読める9ラウンドのオファー</b>（両プレイヤー共通）からスクラップ製の武器・シールド・修理リグをドラフトし、同じアイテムをマージしてランクを上げ、6 スロットのビルドを確定 — あとはマシン同士が自動で戦います。両方のブラウザが同一に計算する完全な<b>決定論的戦闘</b>です。勝者がポットを総取り。降参 / 同意 / 返金タイムアウトがあるので、誰も奪われることはありません。ポスト量子ウォレット、インストール不要。",
   "scrap.tagFinished": " · 終了 ✓",
   "scrap.tagLive": " · 進行中",
   "scrap.tagWaiting": " · 相手を待機中",
@@ -2997,7 +3015,9 @@
   "scrap.youWonWaiting": "勝利です！相手の降参を待っています（またはタイムアウト後に返金を請求できます）。",
   "scrap.yourGames": "あなたの対戦",
   "scrap.yourGear": "あなたの装備",
-  "scrap.yourMove": "▶ あなたの番"
+  "scrap.yourMove": "▶ あなたの番",
+  "scrap.roundsHead": "この先のオファー — 両プレイヤー共通",
+  "scrap.roundN": "ラウンド {n}"
  },
  "ko": {
   "scrap.abort": "환불 청구 (상대가 지연 중)",
@@ -3233,7 +3253,7 @@
   "scrap.runOver": "런 종료 — 점수 {n}",
   "scrap.runOverMsg": "스테이지 {n}에서 잔해에게 당했습니다. 새 런을 시작하거나, 이 빌드 스타일로 위의 판돈 걸린 PvP 전투에 도전하세요.",
   "scrap.safe1": "컨트랙트는 순수한 <b>판돈 에스크로 + 수 기록</b>입니다 — 전체 규칙은 브라우저에서 실행되고, 모든 드래프트 선택이 순서대로 온체인에 기록됩니다.",
-  "scrap.safe2": "<b>오퍼:</b> 각 선택은 다음 오퍼의 시드가 되는 <b>미래 블록 해시</b>를 고정합니다 — 블록이 존재하기 전에 서명되므로 어느 플레이어도(노드도) 아이템을 낚을 수 없고, 양쪽 브라우저가 동일한 오퍼를 도출합니다.",
+  "scrap.safe2": "<b>오퍼:</b> 테이블 번호가 9라운드 오퍼를 모두 정하며 두 플레이어에게 같은 아이템 세 개가 나옵니다. 누군가 스테이크하기 전부터 페이지에 표시되므로 더 잘 고르는 쪽이 이깁니다.",
   "scrap.safe3": "<b>전투:</b> 두 빌드의 순수한 결정론적 시뮬레이션 — 전투 시점에 주사위가 없어 양쪽 브라우저가 같은 승자를 계산합니다. 패자는 <b>기권</b>하고, 무승부는 상호 동의로 환불됩니다.",
   "scrap.safe4": "<b>지연이나 분쟁:</b> 수 마감 이후 어느 쪽이든 <b>환불</b>을 청구할 수 있습니다. 기권 / 동의 / 환불만이 가능한 결말 — <b>누구도 돈을 빼앗길 수 없습니다</b>. 컨트랙트는 업그레이드 가능합니다.",
   "scrap.safeHead": "이 베팅이 안전하고 공정한 이유",
@@ -3263,7 +3283,7 @@
   "scrap.stagesHead": "스테이지",
   "scrap.stakePh": "판돈 (NADO)",
   "scrap.statusLabel": "상태",
-  "scrap.sub": "NADO 실행 레이어 위의 <b>판돈을 건 오토배틀러 결투</b>. <b>증명 가능한 랜덤 오퍼</b>(각각 미래의 L1 블록 해시로 시드됨)에서 고철로 만든 무기·보호막·수리 장비를 드래프트하고, 중복 아이템을 합쳐 랭크를 올리고, 6슬롯 빌드를 확정하세요 — 그다음엔 기계들이 알아서 싸웁니다. 양쪽 브라우저가 동일하게 계산하는 완전한 <b>결정론적 전투</b>입니다. 승자가 팟을 독식합니다. 기권 / 동의 / 환불 타임아웃이 있어 누구도 돈을 빼앗길 수 없습니다. 포스트 퀀텀 지갑, 설치 불필요.",
+  "scrap.sub": "NADO 실행 레이어 위의 <b>판돈을 건 오토배틀러 결투</b>. <b>미리 읽을 수 있는 9라운드 오퍼</b>(두 플레이어 동일)에서 고철로 만든 무기·보호막·수리 장비를 드래프트하고, 중복 아이템을 합쳐 랭크를 올리고, 6슬롯 빌드를 확정하세요 — 그다음엔 기계들이 알아서 싸웁니다. 양쪽 브라우저가 동일하게 계산하는 완전한 <b>결정론적 전투</b>입니다. 승자가 팟을 독식합니다. 기권 / 동의 / 환불 타임아웃이 있어 누구도 돈을 빼앗길 수 없습니다. 포스트 퀀텀 지갑, 설치 불필요.",
   "scrap.tagFinished": " · 종료 ✓",
   "scrap.tagLive": " · 진행 중",
   "scrap.tagWaiting": " · 상대 대기 중",
@@ -3297,7 +3317,9 @@
   "scrap.youWonWaiting": "승리했습니다! 상대의 기권을 기다리는 중입니다 (또는 타임아웃 후 환불을 청구하세요).",
   "scrap.yourGames": "내 대전",
   "scrap.yourGear": "내 장비",
-  "scrap.yourMove": "▶ 내 차례"
+  "scrap.yourMove": "▶ 내 차례",
+  "scrap.roundsHead": "앞으로 나올 오퍼 — 두 플레이어 동일",
+  "scrap.roundN": "{n}라운드"
  },
  "pl": {
   "scrap.abort": "Odbierz zwrot (przeciwnik zwleka)",
@@ -3533,7 +3555,7 @@
   "scrap.runOver": "KONIEC BIEGU — wynik {n}",
   "scrap.runOverMsg": "Wraki dopadły cię na etapie {n}. Zacznij kolejny bieg — albo zabierz ten styl budowy do walki PvP o stawkę powyżej.",
   "scrap.safe1": "Kontrakt to czysty <b>depozyt zakładu + log ruchów</b> — pełne zasady działają w twojej przeglądarce, a każdy wybór trafia do łańcucha po kolei.",
-  "scrap.safe2": "<b>Oferty:</b> każdy wybór wskazuje <b>hash przyszłego bloku</b>, który jest ziarnem następnej oferty — podpisany, zanim blok powstanie, więc ani gracz (ani węzeł) nie może wyłowić przedmiotów, a obie przeglądarki wyliczają identyczne oferty.",
+  "scrap.safe2": "<b>Oferty:</b> numer stołu ustala wszystkie dziewięć rund ofert, te same trzy przedmioty dla obu graczy. Są wypisane na stronie, zanim ktokolwiek postawi stawkę, więc wygrywa lepszy wybór.",
   "scrap.safe3": "<b>Walka:</b> czysto deterministyczna symulacja dwóch zestawów — bez rzutów kośćmi w trakcie walki, obie przeglądarki wyliczają tego samego zwycięzcę. Przegrany <b>się poddaje</b>; remis to zwrot za wspólną zgodą.",
   "scrap.safe4": "<b>Zwłoka lub spór:</b> po terminie ruchu każdy z graczy może odebrać <b>zwrot</b>. Poddanie / zgoda / zwrot to jedyne wyniki — <b>nikt nigdy nie zostanie okradziony</b>. Kontrakt można aktualizować.",
   "scrap.safeHead": "Dlaczego zakład jest bezpieczny i uczciwy",
@@ -3563,7 +3585,7 @@
   "scrap.stagesHead": "Etapy",
   "scrap.stakePh": "stawka (NADO)",
   "scrap.statusLabel": "Status",
-  "scrap.sub": "<b>Pojedynek auto-battler o stawkę</b> w warstwie wykonawczej NADO. Wybieraj bronie, osłony i zestawy naprawcze ze złomu z <b>dowodliwie losowych ofert</b> (każda ma ziarno z hasha przyszłego bloku L1), scalaj duplikaty w wyższe rangi i zablokuj zestaw 6 slotów — potem maszyny walczą same: w pełni <b>deterministyczna walka</b>, którą obie przeglądarki liczą identycznie. Zwycięzca bierze pulę; poddanie / zgoda / zwrot po limicie czasu, więc nikt nigdy nie zostanie okradziony. Portfel postkwantowy, bez instalacji.",
+  "scrap.sub": "<b>Pojedynek auto-battler o stawkę</b> w warstwie wykonawczej NADO. Wybieraj bronie, osłony i zestawy naprawcze ze złomu z <b>dziewięciu rund ofert, które możesz przeczytać z góry</b> (takich samych dla obu graczy), scalaj duplikaty w wyższe rangi i zablokuj zestaw 6 slotów — potem maszyny walczą same: w pełni <b>deterministyczna walka</b>, którą obie przeglądarki liczą identycznie. Zwycięzca bierze pulę; poddanie / zgoda / zwrot po limicie czasu, więc nikt nigdy nie zostanie okradziony. Portfel postkwantowy, bez instalacji.",
   "scrap.tagFinished": " · zakończona ✓",
   "scrap.tagLive": " · trwa",
   "scrap.tagWaiting": " · czeka na przeciwnika",
@@ -3597,7 +3619,9 @@
   "scrap.youWonWaiting": "Wygrałeś! Czekamy, aż przeciwnik się podda (lub odbierz zwrot po upływie limitu czasu).",
   "scrap.yourGames": "Twoje walki",
   "scrap.yourGear": "Twoje wyposażenie",
-  "scrap.yourMove": "▶ TWÓJ RUCH"
+  "scrap.yourMove": "▶ TWÓJ RUCH",
+  "scrap.roundsHead": "Nadchodzące oferty — takie same dla obu graczy",
+  "scrap.roundN": "Runda {n}"
  },
  "pt": {
   "scrap.abort": "Reivindicar reembolso (oponente parou de jogar)",
@@ -3833,7 +3857,7 @@
   "scrap.runOver": "FIM DA RUN — pontuação {n}",
   "scrap.runOverMsg": "Os destroços te pegaram na fase {n}. Comece outra run — ou leve esse estilo de build para uma luta PvP com apostas, logo acima.",
   "scrap.safe1": "O contrato é uma pura <b>custódia de apostas + registro de jogadas</b> — as regras completas rodam no seu navegador, e cada escolha do draft chega on-chain em ordem.",
-  "scrap.safe2": "<b>Ofertas:</b> cada escolha fixa um <b>hash de bloco futuro</b> que semeia sua próxima oferta — assinado antes de o bloco existir, então nenhum jogador (nem o nó) pode pescar itens, e ambos os navegadores derivam ofertas idênticas.",
+  "scrap.safe2": "<b>Ofertas:</b> o número da mesa define as nove rodadas de ofertas, os mesmos três itens para os dois jogadores. Elas ficam listadas na página antes de alguém apostar, então vence a melhor escolha.",
   "scrap.safe3": "<b>Combate:</b> uma simulação pura e determinística das duas builds — sem dados na hora da luta, ambos os navegadores calculam o mesmo vencedor. O perdedor <b>concede</b>; um empate é reembolsado por acordo mútuo.",
   "scrap.safe4": "<b>Travamento ou disputa:</b> após o prazo da jogada, qualquer jogador reivindica um <b>reembolso</b>. Conceder / acordar / reembolsar são os únicos desfechos — <b>ninguém pode jamais ser roubado</b>. O contrato é atualizável.",
   "scrap.safeHead": "Como a aposta é segura e justa",
@@ -3863,7 +3887,7 @@
   "scrap.stagesHead": "Fases",
   "scrap.stakePh": "aposta (NADO)",
   "scrap.statusLabel": "Status",
-  "scrap.sub": "Um <b>duelo auto-battler por apostas</b> na camada de execução da NADO. Drafte armas, escudos e kits de reparo feitos de sucata a partir de <b>ofertas comprovadamente aleatórias</b> (cada uma é semeada pelo hash de um bloco L1 futuro), funda duplicatas em ranks maiores e trave uma build de 6 slots — depois as máquinas lutam sozinhas: um <b>combate determinístico</b> que ambos os navegadores calculam de forma idêntica. O vencedor leva o pote; conceder / acordar / reembolso por timeout, então ninguém pode jamais ser roubado. Carteira pós-quântica, sem instalação.",
+  "scrap.sub": "Um <b>duelo auto-battler por apostas</b> na camada de execução da NADO. Drafte armas, escudos e kits de reparo feitos de sucata a partir de <b>nove rodadas de ofertas que você pode ler de antemão</b> (iguais para os dois jogadores), funda duplicatas em ranks maiores e trave uma build de 6 slots — depois as máquinas lutam sozinhas: um <b>combate determinístico</b> que ambos os navegadores calculam de forma idêntica. O vencedor leva o pote; conceder / acordar / reembolso por timeout, então ninguém pode jamais ser roubado. Carteira pós-quântica, sem instalação.",
   "scrap.tagFinished": " · terminado ✓",
   "scrap.tagLive": " · ao vivo",
   "scrap.tagWaiting": " · aguardando oponente",
@@ -3897,7 +3921,9 @@
   "scrap.youWonWaiting": "Você venceu! Aguardando seu oponente conceder (ou reivindique o reembolso após o timeout).",
   "scrap.yourGames": "Suas lutas",
   "scrap.yourGear": "Seu equipamento",
-  "scrap.yourMove": "▶ SUA VEZ"
+  "scrap.yourMove": "▶ SUA VEZ",
+  "scrap.roundsHead": "As próximas ofertas — iguais para os dois jogadores",
+  "scrap.roundN": "Rodada {n}"
  },
  "ru": {
   "scrap.abort": "Забрать возврат (соперник тянет время)",
@@ -4133,7 +4159,7 @@
   "scrap.runOver": "ЗАБЕГ ОКОНЧЕН — счёт {n}",
   "scrap.runOverMsg": "Развалины одолели тебя на этапе {n}. Начни новый забег — или испытай этот стиль сборки в PvP-бою на ставки выше.",
   "scrap.safe1": "Контракт — это чистое <b>хранилище ставок + журнал ходов</b>: полные правила выполняются в вашем браузере, а каждый выбор драфта попадает в блокчейн по порядку.",
-  "scrap.safe2": "<b>Предложения:</b> каждый выбор фиксирует <b>хеш будущего блока</b>, который порождает ваше следующее предложение — подписано до появления блока, поэтому ни один игрок (ни узел) не может выуживать предметы, и оба браузера выводят одинаковые предложения.",
+  "scrap.safe2": "<b>Предложения:</b> номер стола задаёт все девять раундов предложений, одни и те же три предмета для обоих игроков. Они показаны на странице до того, как кто-либо сделает ставку, поэтому побеждает лучший выбор.",
   "scrap.safe3": "<b>Бой:</b> чисто детерминированная симуляция двух сборок — никаких кубиков в момент боя, оба браузера вычисляют одного и того же победителя. Проигравший <b>сдаётся</b>; ничья возвращается по обоюдному согласию.",
   "scrap.safe4": "<b>Затягивание или спор:</b> после дедлайна хода любой игрок забирает <b>возврат</b>. Сдача / согласие / возврат — единственные исходы: <b>никого нельзя ограбить</b>. Контракт обновляемый.",
   "scrap.safeHead": "Почему ставка безопасна и честна",
@@ -4163,7 +4189,7 @@
   "scrap.stagesHead": "Этапы",
   "scrap.stakePh": "ставка (NADO)",
   "scrap.statusLabel": "Статус",
-  "scrap.sub": "<b>Дуэль-автобатлер на ставки</b> на исполнительном слое NADO. Драфтите собранные из лома оружие, щиты и ремонтные модули из <b>доказуемо случайных предложений</b> (каждое порождается хешем будущего блока L1), сливайте дубликаты в более высокие ранги и фиксируйте сборку на 6 слотов — затем машины сражаются сами: полностью <b>детерминированный бой</b>, который оба браузера вычисляют одинаково. Победитель забирает банк; сдача / согласие / возврат по таймауту — никого нельзя ограбить. Постквантовый кошелёк, без установки.",
+  "scrap.sub": "<b>Дуэль-автобатлер на ставки</b> на исполнительном слое NADO. Драфтите собранные из лома оружие, щиты и ремонтные модули из <b>девяти раундов предложений, которые можно прочитать заранее</b> (одинаковых для обоих игроков), сливайте дубликаты в более высокие ранги и фиксируйте сборку на 6 слотов — затем машины сражаются сами: полностью <b>детерминированный бой</b>, который оба браузера вычисляют одинаково. Победитель забирает банк; сдача / согласие / возврат по таймауту — никого нельзя ограбить. Постквантовый кошелёк, без установки.",
   "scrap.tagFinished": " · завершена ✓",
   "scrap.tagLive": " · идёт",
   "scrap.tagWaiting": " · ждёт соперника",
@@ -4197,7 +4223,9 @@
   "scrap.youWonWaiting": "Вы победили! Ждём, пока соперник сдастся (или заберите возврат после таймаута).",
   "scrap.yourGames": "Ваши бои",
   "scrap.yourGear": "Ваше снаряжение",
-  "scrap.yourMove": "▶ ВАШ ХОД"
+  "scrap.yourMove": "▶ ВАШ ХОД",
+  "scrap.roundsHead": "Следующие предложения — одинаковые для обоих игроков",
+  "scrap.roundN": "Раунд {n}"
  },
  "tr": {
   "scrap.abort": "İade talep et (rakip oyalanıyor)",
@@ -4433,7 +4461,7 @@
   "scrap.runOver": "SERİ BİTTİ — skor {n}",
   "scrap.runOverMsg": "Enkazlar seni {n}. aşamada yakaladı. Yeni bir seri başlat — ya da bu kurulum tarzını yukarıdaki bahisli PvP dövüşüne taşı.",
   "scrap.safe1": "Kontrat saf bir <b>bahis emaneti + hamle kaydıdır</b> — kuralların tamamı tarayıcında çalışır ve her seçim sırayla zincire yazılır.",
-  "scrap.safe2": "<b>Teklifler:</b> her seçim, bir sonraki teklifini tohumlayan bir <b>gelecek blok karmasını</b> sabitler — blok var olmadan imzalanır, bu yüzden hiçbir oyuncu (düğüm bile) eşya avlayamaz ve iki tarayıcı da aynı teklifleri türetir.",
+  "scrap.safe2": "<b>Teklifler:</b> masa numarası dokuz teklif turunun hepsini belirler; her iki oyuncuya aynı üç parça gelir. Kimse bahis koymadan önce sayfada listelenir, bu yüzden daha iyi seçen kazanır.",
   "scrap.safe3": "<b>Savaş:</b> iki kurulumun saf deterministik simülasyonu — dövüş anında zar yok, iki tarayıcı da aynı kazananı hesaplar. Kaybeden <b>pes eder</b>; beraberlik karşılıklı onayla iade edilir.",
   "scrap.safe4": "<b>Oyalama veya anlaşmazlık:</b> hamle süresi dolduktan sonra iki oyuncudan biri <b>iade</b> talep eder. Pes etme / onay / iade tek olası sonuçlardır — <b>kimse asla soyulamaz</b>. Kontrat yükseltilebilir.",
   "scrap.safeHead": "Bahis nasıl güvenli ve adil",
@@ -4463,7 +4491,7 @@
   "scrap.stagesHead": "Aşamalar",
   "scrap.stakePh": "bahis (NADO)",
   "scrap.statusLabel": "Durum",
-  "scrap.sub": "NADO yürütme katmanında <b>bahisli bir otomatik savaş düellosu</b>. <b>Kanıtlanabilir rastgele tekliflerden</b> (her biri gelecekteki bir L1 blok karmasıyla tohumlanır) hurdadan yapılma silahlar, kalkanlar ve onarım düzenekleri seç, kopyaları birleştirip rütbe yükselt ve 6 yuvalı bir kurulum kilitle — sonra makineler kendi başına savaşır: iki tarayıcının da birebir aynı hesapladığı tamamen <b>deterministik bir savaş</b>. Kazanan potu alır; pes etme / onay / iade zaman aşımı sayesinde kimse asla soyulamaz. Kuantum sonrası cüzdan, kurulum yok.",
+  "scrap.sub": "NADO yürütme katmanında <b>bahisli bir otomatik savaş düellosu</b>. <b>Önceden okuyabileceğin dokuz tur tekliften</b> (her iki oyuncu için aynı) hurdadan yapılma silahlar, kalkanlar ve onarım düzenekleri seç, kopyaları birleştirip rütbe yükselt ve 6 yuvalı bir kurulum kilitle — sonra makineler kendi başına savaşır: iki tarayıcının da birebir aynı hesapladığı tamamen <b>deterministik bir savaş</b>. Kazanan potu alır; pes etme / onay / iade zaman aşımı sayesinde kimse asla soyulamaz. Kuantum sonrası cüzdan, kurulum yok.",
   "scrap.tagFinished": " · bitti ✓",
   "scrap.tagLive": " · canlı",
   "scrap.tagWaiting": " · rakip bekleniyor",
@@ -4497,7 +4525,9 @@
   "scrap.youWonWaiting": "Kazandın! Rakibinin pes etmesi bekleniyor (ya da zaman aşımından sonra iadeyi talep et).",
   "scrap.yourGames": "Dövüşlerin",
   "scrap.yourGear": "Donanımın",
-  "scrap.yourMove": "▶ SIRA SENDE"
+  "scrap.yourMove": "▶ SIRA SENDE",
+  "scrap.roundsHead": "Sıradaki teklifler — her iki oyuncu için aynı",
+  "scrap.roundN": "Tur {n}"
  },
  "vi": {
   "scrap.abort": "Đòi hoàn tiền (đối thủ trì hoãn)",
@@ -4733,7 +4763,7 @@
   "scrap.runOver": "LƯỢT CHƠI KẾT THÚC — điểm {n}",
   "scrap.runOverMsg": "Đám xác máy đã hạ bạn ở chặng {n}. Bắt đầu lượt mới — hoặc mang phong cách build này lên trận PvP có cược ở phía trên.",
   "scrap.safe1": "Hợp đồng chỉ là một <b>két giữ cược + nhật ký nước đi</b> thuần túy — toàn bộ luật chạy trong trình duyệt của bạn, và mọi lượt chọn đều lên chuỗi theo đúng thứ tự.",
-  "scrap.safe2": "<b>Chào hàng:</b> mỗi lượt chọn neo một <b>băm khối tương lai</b> làm hạt giống cho lượt chào kế tiếp — được ký trước khi khối tồn tại, nên không người chơi nào (kể cả node) có thể câu đồ, và cả hai trình duyệt suy ra cùng một lượt chào.",
+  "scrap.safe2": "<b>Lượt chào:</b> số bàn quyết định cả chín vòng chào hàng, cùng ba món cho cả hai người chơi. Chúng được liệt kê trên trang trước khi ai đó đặt cược, nên người chọn giỏi hơn sẽ thắng.",
   "scrap.safe3": "<b>Trận đánh:</b> một mô phỏng tất định thuần túy của hai đội hình — không có xúc xắc lúc đánh, cả hai trình duyệt tính ra cùng một người thắng. Người thua <b>chịu thua</b>; hòa thì hoàn tiền theo thỏa thuận chung.",
   "scrap.safe4": "<b>Trì hoãn hoặc tranh chấp:</b> sau hạn chót nước đi, người chơi nào cũng có thể đòi <b>hoàn tiền</b>. Chịu thua / đồng ý / hoàn tiền là những kết cục duy nhất — <b>không ai có thể bị cướp</b>. Hợp đồng có thể nâng cấp.",
   "scrap.safeHead": "Vì sao tiền cược an toàn & công bằng",
@@ -4763,7 +4793,7 @@
   "scrap.stagesHead": "Chặng",
   "scrap.stakePh": "tiền cược (NADO)",
   "scrap.statusLabel": "Trạng thái",
-  "scrap.sub": "Một <b>trận đấu auto-battler ăn tiền cược</b> trên lớp thực thi NADO. Chọn vũ khí, khiên và giàn sửa chữa lắp từ sắt vụn qua <b>các lượt chào ngẫu nhiên chứng minh được</b> (mỗi lượt được gieo hạt bằng băm khối L1 tương lai), ghép đồ trùng để lên hạng cao hơn, và khóa đội hình 6 ô — rồi các cỗ máy tự đánh nhau: một <b>trận đánh tất định</b> hoàn toàn mà cả hai trình duyệt tính ra giống hệt nhau. Người thắng lấy trọn tiền cược; chịu thua / đồng ý / hoàn tiền khi hết giờ, nên không ai có thể bị cướp. Ví hậu lượng tử, không cần cài đặt.",
+  "scrap.sub": "Một <b>trận đấu auto-battler ăn tiền cược</b> trên lớp thực thi NADO. Chọn vũ khí, khiên và giàn sửa chữa lắp từ sắt vụn qua <b>chín vòng chào hàng bạn có thể đọc trước</b> (giống nhau cho cả hai người chơi), ghép đồ trùng để lên hạng cao hơn, và khóa đội hình 6 ô — rồi các cỗ máy tự đánh nhau: một <b>trận đánh tất định</b> hoàn toàn mà cả hai trình duyệt tính ra giống hệt nhau. Người thắng lấy trọn tiền cược; chịu thua / đồng ý / hoàn tiền khi hết giờ, nên không ai có thể bị cướp. Ví hậu lượng tử, không cần cài đặt.",
   "scrap.tagFinished": " · đã kết thúc ✓",
   "scrap.tagLive": " · đang diễn ra",
   "scrap.tagWaiting": " · đang chờ đối thủ",
@@ -4797,7 +4827,9 @@
   "scrap.youWonWaiting": "Bạn thắng rồi! Đang chờ đối thủ chịu thua (hoặc đòi hoàn tiền sau khi hết giờ).",
   "scrap.yourGames": "Trận của bạn",
   "scrap.yourGear": "Trang bị của bạn",
-  "scrap.yourMove": "▶ ĐẾN LƯỢT BẠN"
+  "scrap.yourMove": "▶ ĐẾN LƯỢT BẠN",
+  "scrap.roundsHead": "Các lượt chào sắp tới — giống nhau cho cả hai người chơi",
+  "scrap.roundN": "Vòng {n}"
  },
  "zh": {
   "scrap.abort": "领取退款（对手拖延不动）",
@@ -5033,7 +5065,7 @@
   "scrap.runOver": "挑战结束 — 得分 {n}",
   "scrap.runOverMsg": "残骸在第 {n} 关击败了你。再来一局——或带着这套配置去上方参加有赌注的 PvP 对战。",
   "scrap.safe1": "合约是纯粹的<b>押注托管 + 行动日志</b> — 完整规则在你的浏览器中运行，每次选牌都按顺序上链。",
-  "scrap.safe2": "<b>补给：</b>每次选择都锚定一个<b>未来区块哈希</b>作为下一批补给的种子 — 在区块存在之前就已签名，因此任何玩家（以及节点）都无法刷取物品，且两端浏览器推导出完全相同的补给。",
+  "scrap.safe2": "<b>补给：</b>桌号决定全部九轮补给，双方得到相同的三件物品。它们在任何人下注之前就列在页面上，因此更会挑选的一方获胜。",
   "scrap.safe3": "<b>战斗：</b>对两套配置进行纯确定性模拟 — 开战时没有任何随机骰子，两端浏览器计算出同一个胜者。败方<b>认输</b>；平局经双方同意后退款。",
   "scrap.safe4": "<b>拖延或争议：</b>超过行动期限后，任一玩家均可领取<b>退款</b>。认输 / 同意 / 退款是仅有的结局 — <b>任何人都绝不会被抢走资金</b>。合约可升级。",
   "scrap.safeHead": "为什么这场押注安全且公平",
@@ -5063,7 +5095,7 @@
   "scrap.stagesHead": "关卡",
   "scrap.stakePh": "押注（NADO）",
   "scrap.statusLabel": "状态",
-  "scrap.sub": "运行在 NADO 执行层上的<b>押注自走棋对决</b>。从<b>可证明随机的补给</b>中选取用废铁拼装的武器、护盾和维修装置（每批补给都以未来的 L1 区块哈希为种子），把重复物品合并升阶，锁定 6 槽配置 — 然后机甲自动开战：完全<b>确定性的战斗</b>，两端浏览器计算结果完全一致。胜者独得奖池；认输 / 同意 / 超时退款，任何人都绝不会被抢走资金。抗量子钱包，无需安装。",
+  "scrap.sub": "运行在 NADO 执行层上的<b>押注自走棋对决</b>。从<b>可提前查看的九轮补给</b>（双方相同）中选取用废铁拼装的武器、护盾和维修装置，把重复物品合并升阶，锁定 6 槽配置 — 然后机甲自动开战：完全<b>确定性的战斗</b>，两端浏览器计算结果完全一致。胜者独得奖池；认输 / 同意 / 超时退款，任何人都绝不会被抢走资金。抗量子钱包，无需安装。",
   "scrap.tagFinished": " · 已结束 ✓",
   "scrap.tagLive": " · 进行中",
   "scrap.tagWaiting": " · 等待对手",
@@ -5097,6 +5129,8 @@
   "scrap.youWonWaiting": "你赢了！等待对手认输（或在超时后领取退款）。",
   "scrap.yourGames": "你的对战",
   "scrap.yourGear": "你的装备",
-  "scrap.yourMove": "▶ 轮到你行动"
+  "scrap.yourMove": "▶ 轮到你行动",
+  "scrap.roundsHead": "接下来的补给 — 双方相同",
+  "scrap.roundN": "第 {n} 轮"
  }
 }

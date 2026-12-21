@@ -29,6 +29,12 @@ from execnode.games import chess as _c
 
 NN, ST, PT, P1, P2, SD, WR, MC, DL, LIST, A1, A2, KH = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 CFG = 14               # creator's game configuration word: 26-bit kingdom-card mask (0 = random kingdom)
+# rv (#249): the rules a table plays under. open() writes RULES_OPEN, so a table opened from this contract on plays the
+# OPEN rules (static/stormhold-engine.js openSeed: the kingdom and every shuffle follow from the table id, the same for
+# both players, known before anyone stakes; Scrapline inherits this open() and reads its offers the same way). A table
+# opened earlier reads 0 and replays under the pinned-block rules it was opened with — the engines switch on this field,
+# never on a height, so no game in progress re-deals.
+RV, RULES_OPEN = 36, 2
 C1, C2 = 15, 16        # hidden-hands commits H(secret) per seat (0 = classic open-hand game)
 # revealed secrets, stored SPLIT into 32-bit halves (hi/lo): the JSON view coerces slot values to JS
 # numbers, and a field-sized secret would lose precision past 2^53 — split halves survive exactly.
@@ -194,7 +200,7 @@ MOVE = f"""
     ret r0
 """
 
-# open(g, cfg, commit): tictactoe's open (stake escrow, seat, lobby index) prefixed with TWO stores — the
+# open(g, cfg, commit): tictactoe's open (stake escrow, seat, lobby index) prefixed with stores of rv (the rules marker), the
 # creator's cfg word (26-bit kingdom mask, 0 = random) and their hidden-hands commit H(secret) (0 = classic
 # open-hand play). Stored FIRST because the base body clobbers r1 with `ctx value`; a failed require later
 # reverts the whole call, so the early writes are safe. Missing args pad to 0 → fully back-compatible.
@@ -203,6 +209,9 @@ OPEN = f"""
         sstore r4 r1
         slot r4 {C1} r0
         sstore r4 r2
+        slot r4 {RV} r0
+        movi r5 {RULES_OPEN}
+        sstore r4 r5
 """ + _t.SRC["open"]
 
 SRC = {"open": OPEN, "join": JOIN, "move": MOVE, "agree": _c.AGREE, "reveal": REVEAL,
@@ -219,7 +228,7 @@ ABI = {
     "cancel": {"args": ["gameId"]},
     "_view": {
         "maps": {"nn": NN, "st": ST, "pt": PT, "p1": P1, "p2": P2, "sd": SD, "wr": WR, "mc": MC, "dl": DL,
-                 "a1": A1, "a2": A2, "kh": KH, "cfg": CFG, "c1": C1, "c2": C2,
+                 "a1": A1, "a2": A2, "kh": KH, "rv": RV, "cfg": CFG, "c1": C1, "c2": C2,
                  "r1h": R1H, "r2h": R2H, "r1l": R1L, "r2l": R2L},
         "index": {"cnt": 0, "list": LIST},
         "board": {"name": "mv", "base": MV_BASE, "cells": MAXMOVES, "stride": 10000},

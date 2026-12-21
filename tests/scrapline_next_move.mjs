@@ -27,7 +27,9 @@ const heights = [kh, kh + 1, ...recs.flatMap((r) => [r.rh, r.rh + 1])];
 const bh = (await J(`${exec}/exec/blockhash?ns=default&provisional=1&heights=${[...new Set(heights)].join(",")}`)).hashes || {};
 const qOf = (h) => (bh[String(h)] && bh[String(h + 1)]) ? BigInt("0x" + bh[String(h)]) + BigInt("0x" + bh[String(h + 1)]) : null;
 
-const st = E.replay(Number(g), qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })));
+// #249: an open table (rv = 2) is dealt from its id, the same switch as static/scrapline.js
+const st = (m("rv")[g] || 0) === 2 ? E.replay(Number(g), null, recs.map((r) => ({ enc: r.enc, side: r.side })), g)
+  : E.replay(Number(g), qOf(kh), recs.map((r) => ({ enc: r.enc, side: r.side, q: qOf(r.rh) })));
 if (st.setup || st.blocked) out({ blocked: true, at: st.blockedAt });
 if (st.corrupt) out({ corrupt: true, why: st.corruptWhy });
 if (st.over) out({ over: true, result: st.result, hp: st.combat && st.combat.hp, mc });

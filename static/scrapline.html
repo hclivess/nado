@@ -114,6 +114,7 @@
   .hplbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
   #combatLog{font-size:12px;color:var(--dim);max-height:180px;overflow-y:auto;font-family:var(--mono);line-height:1.55}
   #combatLog .me,#combatPane .me{color:var(--accent2)}
+  #roundsPane:empty { display:none; }   /* nothing ahead: no empty box */
 </style>
 </head>
 <body>
@@ -123,7 +124,7 @@
     <g fill="#00ad93"><rect x="21" y="4" width="6" height="8" rx="2"/><rect x="21" y="36" width="6" height="8" rx="2"/>
     <rect x="4" y="21" width="8" height="6" rx="2"/><rect x="36" y="21" width="8" height="6" rx="2"/></g></svg></span>
     <h1>NADO <span class="a">Scrapline</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="scrap.allApps">🎮 All apps</a></header>
-  <p class="sub" data-i18n-html="scrap.sub">An <b>auto-battler duel for stakes</b> on the NADO execution layer. Draft scrap-built weapons, shields and repair rigs from <b>provably random offers</b> (each one is seeded by a future L1 block hash), merge duplicates into higher ranks, and lock a 6-slot build — then the machines fight on their own: a fully <b>deterministic combat</b> both browsers compute identically. Winner takes the pot; concede / agree / refund-timeout, so nobody can ever be robbed. Post-quantum wallet, no install.</p>
+  <p class="sub" data-i18n-html="scrap.sub">An <b>auto-battler duel for stakes</b> on the NADO execution layer. Draft scrap-built weapons, shields and repair rigs from <b>nine rounds of offers you can read in advance</b> — the same for both players — merge duplicates into higher ranks, and lock a 6-slot build. Then the machines fight on their own: a fully <b>deterministic combat</b> both browsers compute identically. Winner takes the pot; concede / agree / refund-timeout, so nobody can ever be robbed. Post-quantum wallet, no install.</p>
 
   <div id="status"></div>
 
@@ -229,6 +230,8 @@
       <div id="myGear" class="handrow"></div>
     </div>
 
+    <div class="zone" id="roundsPane"></div>
+
     <div class="zone" id="oppZone">
       <div class="zh"><span id="oppHead">—</span><span id="oppCounts" class="mono"></span></div>
       <div id="oppGear" class="handrow"></div>
@@ -261,7 +264,7 @@
     <h2 data-i18n="scrap.safeHead">How the wager is safe & fair</h2>
     <p class="small dim" style="line-height:1.6">
       <span data-i18n-html="scrap.safe1">The contract is a pure <b>wager escrow + move log</b> — the full rules run in your browser, and every draft pick lands on-chain in order.</span>
-      <br>• <span data-i18n-html="scrap.safe2"><b>Offers:</b> each pick pins a <b>future block hash</b> that seeds your next offer — signed before the block exists, so neither player (nor the node) can fish for items, and both browsers derive identical offers.</span>
+      <br>• <span data-i18n-html="scrap.safe2"><b>Offers:</b> the table number fixes all nine rounds of offers, the same three items for both players. They are listed on the page before anyone stakes, so the better draft wins.</span>
       <br>• <span data-i18n-html="scrap.safe3"><b>Combat:</b> a pure deterministic simulation of the two builds — no dice at fight time, both browsers compute the same winner. The loser <b>concedes</b>; a draw refunds by mutual agreement.</span>
       <br>• <span data-i18n-html="scrap.safe4"><b>Stall or dispute:</b> after the move deadline either player claims a <b>refund</b>. Concede / agree / refund are the only outcomes — <b>no one can ever be robbed</b>. The contract is upgradable.</span>
     </p>

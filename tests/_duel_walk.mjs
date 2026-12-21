@@ -76,6 +76,7 @@ export async function duelWalk(o) {
     const ob = await w.apply({ method: "open", args: [g3, ...(o.openArgs ? o.openArgs(g3) : [])], value: op.value }, B);
     w.check("(setup) the opponent opens game 3", !REFUSED.test(ob.result), ob.result);
     await w.load(visible("btnJoinGame"), 30000, "/?game=" + g3);
+    if (o.beforeJoin) await o.beforeJoin(w, g3);             // what the page shows a player before they stake
     await w.click("btnJoinGame");
     const jn = await w.signed("join");
     w.check("Join from a shared game link sends a join the contract accepts", jn.ok, jn.result);
