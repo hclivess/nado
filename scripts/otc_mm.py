@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Operator market-maker for the cross-chain book: ASK orders (sell NADO for mainnet ETH) from the node wallet.
+"""Operator market-maker for the cross-chain book, BOTH sides: ASK orders (sell NADO for mainnet ETH) from the node
+wallet, and BID orders (buy NADO with mainnet ETH) from PAYOUT's ETH — bought low (BID_LADDER, under the centre), sold
+high (LADDER, over it), the spread between them the maker's margin.
 
   post   — post the ladder (each secret written to private/ BEFORE its order is posted)
   watch  — the daemon (deploy/units/nado-otc-mm.service, operator machine): on a fill, lock the NADO in an L1 HTLC
            to the taker + bind; when the taker's ETH lock matches the terms exactly, claim it (reveals the secret),
            confirm the receipt and settle the order; an order nobody pays is expired and our lock refunded (step()).
+           A BID runs the mirror image (step_bid): fund the ETH lock to the taker, verify the NADO lock they bind,
+           claim it, settle; a bid nobody completes expires and its ETH is refunded after the deadline.
 Every path is pinned by tests/test_the_otc_market_maker_ends_every_path_with_the_money_where_it_belongs.py and was
 run on mainnet by tests/test_otc_market_maker_live_e2e.py (pay + walk, 2026-11-04). Keys: private/keys.dat (the node
 wallet) and private/eth_deployer.json (pays the claim gas); HOME is a temp dir, never the live DB.
@@ -49,7 +53,11 @@ BUDGET_NADO = 400                   # the most the ladder's live positions may h
 # rung keeps its INDEX (so nothing after it is re-labelled): refill never posts it, step() cancels its open order (re-sent every 5 min until it is off), and
 # its NADO leaves the budget. INVARIANT: retire, never delete, a rung while any position may still hold its index.
 TEST_RUNGS = [(1, "0.0001")] * 50
-RETIRED_RUNGS = frozenset({7})
+# TWO-SIDED (operator 2026-12-21: "the mm bot should have some profitable strategy that includes both selling and buying",
+# "place buy orders too" -> centred on 0.00067, the last real trade): the fifty test rungs are RETIRED (the test is done,
+# and an ask at 0.0001 under a bid at 0.0006 would be bought back from us at a loss), and so is rung 0 AT the centre, so
+# the asks start one step over it (0.000703) and the bids one step under (BID_LADDER, 0.00060) — the gap is the margin.
+RETIRED_RUNGS = frozenset({0, 7} | set(range(8, 8 + len(TEST_RUNGS))))
 LADDER = LADDER + TEST_RUNGS
 BUDGET_NADO += sum(n for n, _ in TEST_RUNGS) - sum(LADDER[i][0] for i in RETIRED_RUNGS)
 # THE NODE'S OWN (operator 2026-12-20: "can you use your own funds? i bonded the dex funds by mistake" -> "as much as was
@@ -60,6 +68,18 @@ BUDGET_NADO += sum(n for n, _ in TEST_RUNGS) - sum(LADDER[i][0] for i in RETIRED
 OWN_RUNGS = [(RUNG_NADO, format((RUNG_NADO * CENTRE * STEP_PCT ** i).quantize(_D("1e-8")).normalize(), "f")) for i in range(RUNGS - 1, RUNGS + 8)]
 LADDER = LADDER + OWN_RUNGS
 BUDGET_NADO += sum(n for n, _ in OWN_RUNGS)
+# THE BID LADDER (operator 2026-12-21, "Centre 0.00067" + "0.05 ETH"): seven bids of 10 NADO, the top one at 0.00060 ETH
+# a NADO and each 5 % under the one above — ~0.036 ETH in all from PAYOUT, which the operator funds. A bid's ETH is
+# locked only when a seller TAKES it, so the refill posts a rung only while PAYOUT's balance covers every bid that may
+# yet be funded, the new one, and GAS_RESERVE_ETH for the fund/refund gas. Rungs are found by INDEX ("brung"), the same
+# append-only rule as the asks'.
+BID_TOP, BID_STEP, BID_RUNG_NADO, BID_RUNGS = _D("0.00060"), _D("0.95"), 10, 7
+BID_LADDER = [(BID_RUNG_NADO, format((BID_RUNG_NADO * BID_TOP * BID_STEP ** i).quantize(_D("1e-8")).normalize(), "f")) for i in range(BID_RUNGS)]
+BID_BUDGET_ETH = _D("0.045")        # the most the bid ladder's live positions may hold
+GAS_RESERVE_ETH = _D("0.004")       # kept back in PAYOUT for the fund, claim and refund gas
+BID_BLOCKS = 14400                  # ≈ 1 day: a bid's ETH deadline sits past BOTH clocks' reading of its NADO window,
+                                    # so a shorter window keeps the ETH a walked-away taker strands to days, not a week
+BID_PART_MIN_NADO = 2               # a part smaller than this is not worth the ETH gas of funding it: released
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass
 NOT_POSTED_BLOCKS = 200             # a position whose order is still not on the book this long after posting never landed
 RAW = 10 ** 10
@@ -169,25 +189,86 @@ def ask_window(cur, chain_now, wall):
     return cur + blocks, expf
 
 
-def post_one(kd, nado, ethamt, rung=None):
-    """Post one ASK: its record (with the secret) written to disk BEFORE the order exists, then the order."""
+def bid_fillable(expn, expf, cur, chain_now, wall):
+    """A BID both the contract (CHAIN clock: otc.py post/fill, `time + (expn - cursor) * 6 + 7200 < expf`) and the seller's
+    page (REAL clock: static/dex.js fillask okBid and the nadolock check, `expf > now + blocksLeft * 8 + 7200`) accept:
+    the NADO leg the maker CLAIMS ends safely before the ETH leg the maker FUNDS, on both readings."""
+    left = max(0, int(expn) - int(cur))
+    by_chain = chain_now is None or int(chain_now) + left * O.BLOCK_SECS + O.FOREIGN_MARGIN_S < int(expf)
+    return by_chain and int(expf) > wall + left * 8 + 7200
+
+
+def bid_window(cur, chain_now, wall):
+    """(expn, expf) for a new BID, fillable under bid_fillable with room to spare on both clocks (the chain-side reading
+    drifts ~+1 s per 100 s as the chain clock runs fast, so a 3 h slack covers the order's whole day); None when the ETH
+    deadline would fall past what the ETH contract accepts (HtlcEth.MAX_WINDOW, 30 days)."""
+    expn = cur + BID_BLOCKS
+    expf = max(chain_now + BID_BLOCKS * O.BLOCK_SECS + O.FOREIGN_MARGIN_S + 3 * 3600, wall + BID_BLOCKS * 8 + 7200 + 3600)
+    if expf - wall > 29 * 24 * 3600:
+        return None
+    return expn, expf
+
+
+def post_one(kd, nado, ethamt, rung=None, kind="ask"):
+    """Post one order — an ASK, or a BID (kind="bid", buying `nado` for `ethamt` of PAYOUT's ETH): its record (with the
+    secret) written to disk BEFORE the order exists, then the order."""
     r = root(); cur, now = int(r["cursor"]), int(r["block_ts"])     # CHAIN time: what the contract judges by
-    w = ask_window(cur, now, int(time.time()))
+    w = (bid_window if kind == "bid" else ask_window)(cur, now, int(time.time()))
     if w is None:
-        log(f"no ASK posted: the chain clock is {(now - time.time()) / 3600:+.0f} h off real time, past what one order window can bridge")
+        log(f"no {kind.upper()} posted: the chain clock is {(now - time.time()) / 3600:+.0f} h off real time, past what one order window can bridge")
         return None
     expn, expf = w
     s = os.urandom(32).hex(); H = hashlib.sha256(bytes.fromhex(s)).hexdigest()
     o = int.from_bytes(os.urandom(4), "big") or 7
-    rec = {"oid": o, "kind": "ask", "hashlock": H, "secret": s, "net": "eth", "nado": str(nado), "foreign": ethamt,
+    rec = {"oid": o, "kind": kind, "hashlock": H, "secret": s, "net": "eth", "nado": str(nado), "foreign": ethamt,
            "addr": PAYOUT, "expn": expn, "expf": expf, "maker": kd["address"], "posted": now, "posted_cur": cur, "mm": "otc_mm.py"}
     if rung is not None:
-        rec["rung"] = rung
+        rec["brung" if kind == "bid" else "rung"] = rung
     save(rec, new=True)                                   # the secret is on disk BEFORE the order exists
+    # a BID's wadr is PAYOUT: the ETH lock's REFUNDEE, the address our ETH key funds from (HtlcEth makes the funder the
+    # refundee, and the seller's page reads the lock under exactly that refundee)
     blob(kd, {"op": "call", "contract": OTC, "method": "post",
-              "args": [o, O.ASK, nado * RAW, "eth", ethamt, PAYOUT, H, *O.vm_hashlock_parts(s), expn, expf]}, "post")
-    log(f"posted ASK #{o}{'' if rung is None else f' (rung {rung})'}: {nado} NADO for {ethamt} ETH (1 NADO = {float(ethamt)/nado:.6g} ETH), expn {expn}")
+              "args": [o, O.BID if kind == "bid" else O.ASK, nado * RAW, "eth", ethamt, PAYOUT, H, *O.vm_hashlock_parts(s), expn, expf]}, "post")
+    log(f"posted {kind.upper()} #{o}{'' if rung is None else f' (rung {rung})'}: {nado} NADO for {ethamt} ETH (1 NADO = {float(ethamt)/nado:.6g} ETH), expn {expn}")
     return rec
+
+
+def _wei(eth_amount):
+    return int(_D(str(eth_amount)) * 10 ** 18)          # exact: a float of "0.00496" is not 0.00496
+
+
+def refill_bids(kd):
+    """KEEP THE BUY SIDE FILLED (operator 2026-12-21): post the highest BID_LADDER rung no live bid of ours holds — one a
+    pass — while the bid ladder's live positions stay within BID_BUDGET_ETH and PAYOUT's ETH balance covers every bid
+    not yet funded, the new one, and GAS_RESERVE_ETH. Returns the record or None."""
+    live = [r for r in mine() if r.get("kind") == "bid"]
+    held = {r.get("brung") for r in live if r.get("brung") is not None}
+    committed = sum(_D(r["foreign"]) for r in live if not r.get("part_of"))     # a part's ETH is inside its parent's
+    unfunded = sum(_wei(r["foreign"]) for r in live if not r.get("part_of") and not r.get("fund_tx"))
+    for i, (nado, ethamt) in enumerate(BID_LADDER):
+        if i in held:
+            continue
+        if committed + _D(ethamt) > BID_BUDGET_ETH:
+            return _hold_bid(f"budget: {committed} of {BID_BUDGET_ETH} ETH on the bid ladder")
+        bal = eth_balance(PAYOUT)
+        if bal - unfunded < _wei(ethamt) + _wei(GAS_RESERVE_ETH):
+            return _hold_bid(f"ETH: {bal / 1e18:.6f} ETH at {PAYOUT}, {unfunded / 1e18:.6f} owed to bids that may yet be "
+                             f"funded, {GAS_RESERVE_ETH} kept for gas — bid rung {i} ({nado} NADO for {ethamt} ETH) waits for more")
+        _hold_bid(None)
+        return post_one(kd, nado, ethamt, rung=i, kind="bid")
+    return _hold_bid("the bid ladder is full")
+
+
+def eth_rpc(method, params):
+    rq = urllib.request.Request(ETH_RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
+                                headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(rq, timeout=20) as r:  # nosec B310 # the public ETH RPC above
+        return json.loads(r.read().decode()).get("result")
+
+
+def eth_balance(addr):
+    """PAYOUT's ETH, in wei — what the bid ladder may lock."""
+    return int(eth_rpc("eth_getBalance", [addr, "latest"]), 16)
 
 
 def balance(addr):
@@ -200,9 +281,12 @@ def book(addr):
     """The wallet's orders on the book as the contract holds them: [(oid, st, namt raw)]."""
     s = contract()
     m = lambda k: dict(s[k]) if isinstance(s.get(k), list) else (s.get(k) or {})
-    mk, st, maker, namt, taken = m("mk"), m("st"), m("maker"), m("namt"), m("taken")
-    # what is still OURS to lock: an ask taken in parts (#236) owes only its remainder here — each part is its own row
-    return [(int(o), int(st.get(o) or 0), int(namt.get(o) or 0) - int(taken.get(o) or 0)) for o in mk if maker.get(o) == addr]
+    mk, st, maker, namt, taken, kind = m("mk"), m("st"), m("maker"), m("namt"), m("taken"), m("kind")
+    # what is still OURS to lock: an ask taken in parts (#236) owes only its remainder here — each part is its own row.
+    # ASKS ONLY: a BID (and a bid's part) owes ETH, never the wallet's NADO — counted as NADO owed it held the ask ladder
+    # back by the whole bid ladder (2026-12-21, two-sided)
+    return [(int(o), int(st.get(o) or 0), int(namt.get(o) or 0) - int(taken.get(o) or 0)) for o in mk
+            if maker.get(o) == addr and int(kind.get(o) or O.ASK) != O.BID]
 
 
 def refill(kd):
@@ -213,7 +297,7 @@ def refill(kd):
         is TAKEN, so every order of ours still open or taken-but-unlocked on the book (the ladder's, and any posted by
         hand — a BTC ask this service does not handle) is owed, plus the new rung and its fees.
     A rung frees when its position ends (step: settled, expired, cancelled, or never posted). Returns the record or None."""
-    live = mine()
+    live = [r for r in mine() if r.get("kind", "ask") == "ask"]          # the bids are refill_bids' (ETH, not NADO)
     held = {r.get("rung") for r in live if r.get("rung") is not None}
     committed = sum(_D(r["nado"]) for r in live if r.get("rung") is not None)
     locked = {r["oid"] for r in live if r.get("l1_lock")}
@@ -234,6 +318,16 @@ def refill(kd):
         _hold(None)
         return post_one(kd, nado, ethamt, rung=i)
     return _hold("the ladder is full")
+
+
+_held_bid_why = None
+def _hold_bid(why):
+    """_hold, for the bid ladder: its own reason, so the two ladders' holds do not reset each other's log line."""
+    global _held_bid_why
+    if why != _held_bid_why and why is not None:
+        log("bid refill holds: " + why)
+    _held_bid_why = why
+    return None
 
 
 _held_why = None
@@ -292,11 +386,18 @@ def htlc(hid):
 
 def eth_receipt(txid):
     """1 = mined and succeeded, 0 = mined and reverted, None = not mined (or unknown to the RPC)."""
-    rq = urllib.request.Request(ETH_RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt",
-                                "params": [txid]}).encode(), headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(rq, timeout=20) as r:  # nosec B310 # the public ETH RPC above
-        res = json.loads(r.read().decode()).get("result")
+    res = eth_rpc("eth_getTransactionReceipt", [txid])
     return None if not res else int(res["status"], 16)
+
+
+def eth_busy(o):
+    """ONE ETH tx of ours in flight at a time (see step's claim): any OTHER position's claim, fund or refund unmined."""
+    return any(r["oid"] != o and any(r.get(t) and not r.get(ok) for t, ok in (("claim_tx", "claim_ok"), ("fund_tx", "fund_ok"),
+                                                                             ("refund_tx", "refund_ok"))) for r in mine())
+
+
+def eth_key():
+    return json.load(open(os.path.join(PRIV, "eth_deployer.json")))[0]["private_key"].replace("0x", "")
 
 
 def once(rec, key, msg):
@@ -330,9 +431,12 @@ def parts(kd, now=None):
         if not par or int(m("st").get(k) or 0) != 2 or int(m("hvm").get(k) or 0) or k in have:
             continue
         namt, wamt = int(m("namt").get(k) or 0), m("wamt").get(k) or "0"
+        bid = par.get("kind") == "bid"
         try:
-            # exact, in the maker's favour: the part's ETH per NADO is at least the ask's (wamt/namt >= foreign/nado)
-            fair = _D(wamt) * _D(par["nado"]) * RAW >= _D(par["foreign"]) * namt
+            # exact, in the maker's favour: an ASK part pays at least the ask's ETH per NADO (wamt/namt >= foreign/nado);
+            # a BID part asks at most the bid's, and is big enough to be worth the ETH gas of funding it
+            fair = (_D(wamt) * _D(par["nado"]) * RAW <= _D(par["foreign"]) * namt and namt >= BID_PART_MIN_NADO * RAW) if bid \
+                else _D(wamt) * _D(par["nado"]) * RAW >= _D(par["foreign"]) * namt
         except Exception:
             fair = False
         if not fair:
@@ -343,7 +447,7 @@ def parts(kd, now=None):
                 once(par, f"unfair_{k}", f"#{p} part #{k} ({namt / RAW} NADO for {wamt} ETH) is under the price — not armed")
             continue
         sec = os.urandom(32).hex()
-        rec = {"oid": int(k), "part_of": int(p), "kind": "ask", "hashlock": hashlib.sha256(bytes.fromhex(sec)).hexdigest(),
+        rec = {"oid": int(k), "part_of": int(p), "kind": "bid" if bid else "ask", "hashlock": hashlib.sha256(bytes.fromhex(sec)).hexdigest(),
                "secret": sec, "net": par.get("net", "eth"), "nado": format(_D(namt) / RAW, "f"), "foreign": wamt,
                "addr": par["addr"], "expn": int(m("expn").get(k) or par["expn"]), "expf": int(m("expf").get(k) or par["expf"]),
                "maker": par["maker"], "posted": now, "posted_cur": cur, "mm": "otc_mm.py"}
@@ -362,6 +466,8 @@ def step(kd, rec, now=None):
       expired with our lock open  -> expire the order, refund our NADO lock (the buyer never paid)
       paid, taker never claimed   -> NOT refunded: the NADO is theirs; flagged for the operator
     """
+    if rec.get("kind") == "bid":
+        return step_bid(kd, rec, now)
     now = int(time.time()) if now is None else now
     o = rec["oid"]; od = order(o); st = int(od["st"] or 0); cur = int(root()["cursor"])
     lock = htlc(rec["l1_lock"]) if rec.get("l1_lock") else {}
@@ -458,17 +564,161 @@ def step(kd, rec, now=None):
     # ONE ETH tx of ours in flight at a time: the public RPC is load-balanced, and a backend that has not seen our last
     # tx hands out the same "pending" nonce, so the second tx REPLACES the first (measured 2026-11-04: two refunds sent
     # 30 s apart shared nonce 12 and only the second mined). A claim waits for the other order's claim to mine.
-    if any(r["oid"] != o and r.get("claim_tx") and not r.get("claim_ok") for r in mine()):
+    if eth_busy(o):                                           # a claim, fund or refund of another order unmined
         return
-    key = json.load(open(os.path.join(PRIV, "eth_deployer.json")))[0]["private_key"].replace("0x", "")
-    c = eth("claim", "--key", key, *terms, "--secret", rec["secret"])
+    c = eth("claim", "--key", eth_key(), *terms, "--secret", rec["secret"])
     rec["claim_tx"] = c.get("txid") or str(c); rec["claim_at"] = now; save(rec)
     log(f"#{o} CLAIMED {rec['foreign']} ETH -> {PAYOUT} ({rec['claim_tx']})")
 
 
+ETH_ADDR = __import__("re").compile(r"0x[0-9a-fA-F]{40}")
+
+
+def step_bid(kd, rec, now=None):
+    """One pass over one of our BIDS (buying NADO with PAYOUT's ETH) — the mirror of step(). We hold the secret and FUND
+    the ETH leg first; the seller then locks their NADO to us and binds it; we claim it (revealing the secret on L1) and
+    settle; the seller claims the ETH with that secret. EVERY PATH ENDS WITH THE MONEY WHERE IT BELONGS:
+      open, rules broken on either clock -> cancel (a bid holds nothing while open)
+      filled, fundable                   -> fund the ETH lock to the taker's address (one ETH tx in flight at a time)
+      filled, not fundable, unfunded     -> release after the taker's window (their bond is the lockout's price)
+      funded, never bound                -> NEVER released (a refill's claim would reveal the secret under the first
+                                            taker's live ETH lock — they would take the ETH and the new taker the NADO):
+                                            it expires, and the ETH is refunded after its deadline
+      bound                              -> claim the NADO only once the lock is verified (open, ours, this hashlock,
+                                            the full amount, time to land) AND our ETH lock is still there; then settle
+      closed, NADO claimed               -> done; the ETH is the seller's — NEVER refunded
+      closed, NADO not claimed, funded   -> refund the ETH after its deadline, then done
+    """
+    now = int(time.time()) if now is None else now
+    o = rec["oid"]; od = order(o); st = int(od["st"] or 0); r = root(); cur = int(r["cursor"]); chain_now = r.get("block_ts")
+    if od.get("hid") and rec.get("t_lock") != od["hid"]:
+        rec["t_lock"] = od["hid"]; save(rec)
+    tl = htlc(rec["t_lock"]) if rec.get("t_lock") else {}
+    if tl.get("status") == "claimed" and str(tl.get("claimant")) == kd["address"] and not rec.get("nado_ok"):
+        rec["nado_ok"] = True; save(rec); log(f"#{o} NADO claimed ({rec['nado']} NADO bought for {rec['foreign']} ETH)")
+    taker_eth = rec.get("taker_eth") or (od.get("tadr") or "").split("|")[-1]
+    terms = ["--rpc", ETH_RPC, "--htlc", HTLC, "--hash", rec["hashlock"], "--claimant", taker_eth,
+             "--refundee", PAYOUT, "--deadline", str(rec["expf"]), "--value", str(_wei(rec["foreign"]))]
+    funded = rec.get("fund_tx") or rec.get("funding")         # an ETH lock MAY exist: never release, never reveal blindly
+
+    def receipt(tx_key, ok_key, at_key):
+        """A sent ETH tx: True once mined ok; None while pending; a reverted or vanished one is dropped for a retry."""
+        if rec.get(ok_key):
+            return True
+        rc = eth_receipt(rec[tx_key])
+        if rc == 1:
+            rec[ok_key] = True; save(rec); log(f"#{o} ETH {tx_key[:-3]} confirmed ({rec[tx_key][:12]}…)"); return True
+        if rc == 0 or (rc is None and now - rec.get(at_key, now) > 900):
+            log(f"#{o} ETH {tx_key[:-3]} {'reverted' if rc == 0 else 'not mined after 15 min'} — will retry")
+            rec.pop(tx_key); save(rec)
+        return None
+
+    if st in (3, 4, 5):                                       # the order is closed
+        name = {3: "settled", 4: "expired", 5: "cancelled"}[st]
+        if not funded or rec.get("nado_ok"):
+            # nothing of ours locked, or the NADO is ours and the ETH the seller's — never refunded (it is paid for)
+            rec["done"] = name; save(rec); log(f"#{o} {name}" + (" — NADO bought" if rec.get("nado_ok") else "")); return
+        if now < int(rec["expf"]):                            # our ETH lock refunds only after its deadline
+            once(rec, "flag_refund_wait", f"#{o} {name} with our ETH locked and no NADO — refunded after the deadline"); return
+        if rec.get("refund_tx") and receipt("refund_tx", "refund_ok", "refund_at") is None:
+            return
+        try:
+            sh = eth("show", *terms)
+        except Exception as e:
+            log(f"#{o} eth show: {e}"); return
+        if int(sh.get("held") or 0) == 0:                     # refunded (or never funded, or the seller claimed in time)
+            rec["done"] = name; rec["eth_end"] = "refunded" if rec.get("refund_ok") else "closed"; save(rec)
+            log(f"#{o} {name} — our ETH lock is closed"); return
+        if rec.get("refund_ok") or eth_busy(o):
+            return
+        c = eth("refund", "--key", eth_key(), *terms)
+        rec["refund_tx"] = c.get("txid") or str(c); rec["refund_at"] = now; rec.pop("refund_ok", None); save(rec)
+        log(f"#{o} ETH refund sent ({rec['refund_tx']})")
+        return
+    if st not in (1, 2):                                      # never posted: as step()
+        if st == 0 and not funded and cur > int(rec.get("posted_cur", cur)) + NOT_POSTED_BLOCKS:
+            rec["done"] = "not_posted"; save(rec); log(f"#{o} never reached the book — bid rung freed")
+        return
+    if cur >= int(od["expn"] or rec["expn"]):                 # past the order's window: close it (anyone may)
+        if due(rec, "expire_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "expire", "args": [o]}, "expire")
+            log(f"#{o} expired — expire sent")
+        return
+    expn, expf = int(od["expn"] or rec["expn"]), int(od["expf"] or rec["expf"])
+    if st == 1:
+        # an open bid a seller (or the contract) would refuse is a dead rung: cancel it; refill_bids posts a fresh one
+        if not rec.get("part_of") and not bid_fillable(expn, expf, cur, chain_now, now) and due(rec, "retire_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "cancel", "args": [o]}, "cancel")
+            log(f"#{o} bid no longer fillable — cancel sent, the rung is re-posted")
+        return
+    if rec.get("part_of") and not int(od.get("hvm") or 0):    # a part: its own secret goes on chain before any lock
+        if due(rec, "arm_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "arm", "args": [o, rec["hashlock"], *O.vm_hashlock_parts(rec["secret"])]}, "arm")
+            log(f"#{o} (a part of #{rec['part_of']}) arm sent")
+        return
+    if rec.get("fund_tx") and receipt("fund_tx", "fund_ok", "fund_at") is None:
+        return
+    if not rec.get("fund_ok"):
+        # FUND only while the seller can still lock safely by their page's rule (with 10 min to spare), there are blocks
+        # left for their lock and our claim, and the ETH deadline is hours away
+        fundable = bool(ETH_ADDR.fullmatch(taker_eth)) and expf > now + (expn - cur) * 8 + 7200 + 600 \
+            and cur + 60 < expn and now < expf - 4 * 3600
+        if not fundable:
+            if not funded:
+                fillh = int(od.get("fillh") or rec.setdefault("seen_filled", cur))
+                if cur > fillh + O.FILL_WINDOW and due(rec, "release_sent"):
+                    blob(kd, {"op": "call", "contract": OTC, "method": "release", "args": [o]}, "release")
+                    log(f"#{o} filled but not fundable (taker ETH address {taker_eth[:14]!r}) — released after the taker's window")
+                else:
+                    once(rec, "flag_unfundable", f"#{o} filled but not fundable — released once the taker's window passes")
+            return
+        if eth_busy(o):
+            return
+        try:
+            sh = eth("show", *terms)                          # a lock already there (a fund that mined after a crash)
+        except Exception as e:
+            log(f"#{o} eth show: {e}"); return
+        if sh.get("matchesTerms"):
+            rec.update(taker_eth=taker_eth, fund_ok=True, fund_tx=rec.get("fund_tx") or "found"); save(rec)
+            log(f"#{o} our ETH lock is on chain"); return
+        if eth_balance(PAYOUT) < _wei(rec["foreign"]) + _wei(GAS_RESERVE_ETH) // 4:
+            once(rec, "flag_no_eth", f"#{o} filled, but PAYOUT cannot fund {rec['foreign']} ETH — waiting for ETH"); return
+        rec["funding"] = now; rec["taker_eth"] = taker_eth; save(rec)   # BEFORE the tx: from here it is never released
+        c = eth("fund", "--rpc", ETH_RPC, "--key", eth_key(), "--htlc", HTLC, "--claimant", taker_eth,
+                "--hash", rec["hashlock"], "--deadline", str(expf), "--value", str(_wei(rec["foreign"])))
+        rec["fund_tx"] = c.get("txid") or str(c); rec["fund_at"] = now; save(rec)
+        log(f"#{o} filled by {str(od.get('taker'))[:12]}… — FUNDED {rec['foreign']} ETH to {taker_eth} ({rec['fund_tx']})")
+        return
+    if not od.get("hid"):
+        once(rec, "flag_wait_bind", f"#{o} ETH funded — waiting for the seller's NADO lock"); return
+    if rec.get("nado_ok"):                                    # the NADO is ours: close the order with the secret
+        if due(rec, "settle_sent"):
+            blob(kd, {"op": "call", "contract": OTC, "method": "settle", "args": [o, *O.vm_hashlock_parts(rec["secret"])]}, "settle")
+            log(f"#{o} settle sent")
+        return
+    bad = [why for why, ok in (
+        ("not open", tl.get("status") == "open"),
+        ("not claimable by us", str(tl.get("claimant")) == kd["address"]),
+        ("another hashlock", str(tl.get("hashlock") or "").lower() == rec["hashlock"]),
+        ("short", int(tl.get("amount") or 0) >= int(od["namt"] or 0) > 0),
+        ("expires too soon to claim", cur + 60 < int(tl.get("expiry") or 0)),   # the claim is valid only if max_block (tip + 40) < expiry
+        ("too close to the ETH deadline for the seller to claim", now < expf - 7200 - 1800)) if not ok]
+    if bad:
+        once(rec, "flag_bad_lock", f"#{o} the bound NADO lock is {', '.join(bad)} — NOT claimed (the secret stays ours)"); return
+    try:
+        if not eth("show", *terms).get("matchesTerms"):       # we only take the NADO while our ETH is there for them
+            once(rec, "flag_eth_gone", f"#{o} our ETH lock is not on chain — NADO NOT claimed"); return
+    except Exception as e:
+        log(f"#{o} eth show: {e}"); return
+    if due(rec, "nado_claim_sent", 120):                      # re-sent until the lock reads claimed (an L1 tx can drop)
+        tx = l1(kd, "htlc_claim", 0, {"htlc_id": rec["t_lock"], "preimage": rec["secret"]}, "htlc_claim", fee=0)
+        rec["nado_claim_tx"] = tx["txid"]; save(rec)
+        log(f"#{o} claiming {int(tl['amount']) / RAW} NADO from lock {rec['t_lock'][:12]}…")
+
+
 def watch(kd):
     """Never exits: a service with no live order waits for the next one (an exit would be a restart loop). Every
-    REFILL_S it tops the ladder up by one rung (refill)."""
+    REFILL_S it tops each ladder up by one rung (refill: the asks, refill_bids: the bids)."""
     log("watching", [r["oid"] for r in mine()])
     last = 0.0
     while True:
@@ -487,6 +737,10 @@ def watch(kd):
                 refill(kd)
             except Exception as e:
                 log(f"refill error: {e}")
+            try:
+                refill_bids(kd)
+            except Exception as e:
+                log(f"bid refill error: {e}")
         time.sleep(20)
 
 

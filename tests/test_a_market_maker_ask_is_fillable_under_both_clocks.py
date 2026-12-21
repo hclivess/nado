@@ -91,6 +91,6 @@ src = open(os.path.join(ROOT, "scripts/otc_mm.py"), encoding="utf-8").read()
 step = src[src.index("def step("):src.index("\ndef ", src.index("def step(") + 5)]
 check("step() cancels an untaken open ask the buyer's rule refuses, then the rung re-posts",
       'if not rec.get("part_of") and not taker_fills(' in step and '"method": "cancel"' in step)
-check("post_one takes its window from ask_window, never the chain clock alone",
-      "w = ask_window(cur, now, int(time.time()))" in src and "AN ASK MUST BE FILLABLE BY THE PAGE THAT SHOWS IT" in src)
+check("post_one takes an ASK's window from ask_window (a BID's from bid_window), never the chain clock alone",
+      'w = (bid_window if kind == "bid" else ask_window)(cur, now, int(time.time()))' in src and "AN ASK MUST BE FILLABLE BY THE PAGE THAT SHOWS IT" in src)
 _report.done()
