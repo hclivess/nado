@@ -34,6 +34,15 @@ html, cc = page()
 stamps = dict(re.findall(r'/static/([\w.-]+)\?v=([0-9a-f]{10})"', html))
 check("GET / stamps every asset it names: the stylesheet, the script, the logo", set(stamps) == {"style.css", "app.js", "logo.svg"}, stamps)
 check("...and the page itself is not cached", cc == "no-cache", cc)
+# the forum had no tab icon (2026-12-21): the page names the logo as its icon (stamped), and /favicon.ico leads to it
+check("the page declares a tab icon: the stamped logo", re.search(r'<link rel="icon" type="image/svg\+xml" href="/static/logo\.svg\?v=[0-9a-f]{10}">', html), html[:900])
+fav = [r for r in F.build_app().router.routes() if r.resource is not None and r.resource.canonical == "/favicon.ico" and r.method == "GET"]
+check("/favicon.ico is routed (a browser that asks for it directly gets the logo)", len(fav) == 1)
+try:
+    asyncio.run(F.favicon(None)); loc = None
+except F.web.HTTPMovedPermanently as e:
+    loc = e.location
+check("...redirecting to /static/logo.svg", str(loc) == "/static/logo.svg", loc)
 time.sleep(0.01)
 with open(os.path.join(here, "static", "style.css"), "a") as f: f.write("\n/* changed */\n")
 s2 = dict(re.findall(r'/static/([\w.-]+)\?v=([0-9a-f]{10})"', page()[0]))

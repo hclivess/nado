@@ -887,6 +887,11 @@ async def _on_stop(app):
     """Cleanup hook: close the shared client session."""
     if _HTTP: await _HTTP.close()
 
+async def favicon(request):
+    """GET /favicon.ico — the forum had no tab icon (2026-12-21); index.html names /static/logo.svg, and a browser or
+    crawler that asks this path directly is sent to the same logo instead of a 404."""
+    raise web.HTTPMovedPermanently("/static/logo.svg")
+
 def build_app():
     """Initialize the DB and assemble the aiohttp Application: sec_headers middleware, HTTP-session
     lifecycle hooks, all API routes, / and /static."""
@@ -912,6 +917,8 @@ def build_app():
         web.post("/api/set_alias", api_set_alias),
         web.get("/", index),
         web.get("/robots.txt", robots_txt),
+        # a browser or crawler that asks /favicon.ico directly (ignoring <link rel="icon">) gets the logo, not a 404
+        web.get("/favicon.ico", favicon),
         web.static("/static", os.path.join(HERE, "static")),
     ])
     return app
