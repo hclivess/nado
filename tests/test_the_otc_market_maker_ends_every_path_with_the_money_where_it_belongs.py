@@ -189,15 +189,16 @@ check("the ladder (funded 2026-11-22): eight asks of 50 NADO from 0.00067 ETH a 
 check("the test rungs (2026-12-19; fifty from 2026-12-20): asks of 1 NADO for 0.0001 ETH, APPENDED after the ladder so no open "
       "position's rung index moves — and RETIRED in place with the ladder's centre rung once the book went two-sided "
       "(2026-12-21), so no ask sits at or under the bids and the asks start one step over 0.00067",
-      M.TEST_RUNGS == [(1, "0.0001")] * 50 and M.RETIRED_RUNGS == {0, 7} | set(range(8, 58))
+      M.TEST_RUNGS == [(1, "0.0001")] * 50 and M.RETIRED_RUNGS == {0, 7} | set(range(8, 58)) | set(range(58, 67))
       and M.LADDER[8:58] == M.TEST_RUNGS and M.LADDER[:8] == _main
       and min(_D(e) / n for i, (n, e) in enumerate(M.LADDER) if i not in M.RETIRED_RUNGS) == _D("0.0007035")
       and max(_D(e) / n for n, e in M.BID_LADDER) == _D("0.0006"), (M.LADDER, M.BUDGET_NADO))
 check("the node's own funding (2026-12-20, as much as the first dex funding): nine asks of 50 NADO APPENDED after the test rungs, "
-      "carrying the ladder on 5 % a rung from the retired top rung's price, and the budget grown by exactly their 450 NADO",
+      "carrying the ladder on 5 % a rung from the retired top rung's price — and REMOVED again (2026-12-21, the operator: "
+      "\"remove\", the NADO back into the bond): retired in place, the budget back to the six live main asks' 300 NADO",
       M.LADDER[58:] == M.OWN_RUNGS and len(M.OWN_RUNGS) == 9 and all(n == 50 for n, _ in M.OWN_RUNGS)
       and M.OWN_RUNGS[0] == _main[-1] and all(abs(float(e) / 50 - 0.00067 * 1.05 ** (7 + i)) < 1e-9 for i, (_, e) in enumerate(M.OWN_RUNGS))
-      and M.BUDGET_NADO == 750 == sum(n for i, (n, _) in enumerate(M.LADDER) if i not in M.RETIRED_RUNGS),
+      and M.BUDGET_NADO == 300 == sum(n for i, (n, _) in enumerate(M.LADDER) if i not in M.RETIRED_RUNGS),
       (M.OWN_RUNGS, M.BUDGET_NADO))
 _b = M.BUDGET_NADO; M.BUDGET_NADO = 0
 check("a budget of 0 posts nothing (the switch it was on 2026-11-21, when the wallet's NADO went to staking)",
@@ -358,11 +359,11 @@ FILLED = lambda **k: {"st": 2, "expn": 2000, "expf": W + 20 * 3600, "namt": 10 *
                       "tadr": "ndoSELLER|" + TK, "hid": None, "hvm": 1, **k}
 OPENL = lambda **k: {"status": "open", "claimant": "ndoMAKER", "hashlock": H0, "amount": 10 * M.RAW, "expiry": 2000, **k}
 
-check("the bid ladder: seven bids of 10 NADO, the top at 0.00060 ETH a NADO and each 5 % under the one above, exact to the "
-      "wei, ~0.036 ETH in all — inside the 0.045 budget, which with the gas reserve fits the 0.05 ETH funded",
-      M.BID_LADDER[0] == (10, "0.006") and len(M.BID_LADDER) == 7 and M.BID_LADDER[-1] == (10, "0.00441055")
-      and all(abs(float(e) - 0.006 * 0.95 ** i) <= 5e-9 for i, (_, e) in enumerate(M.BID_LADDER))
-      and sum(_D(e) for _, e in M.BID_LADDER) <= M.BID_BUDGET_ETH and M.BID_BUDGET_ETH + M.GAS_RESERVE_ETH <= _D("0.05"),
+check("the bid ladder, sized to the ETH on hand (2026-12-21, \"use the available money\"): seven bids of 1 NADO, the top at "
+      "0.00060 ETH and each 5 % under the one above, exact to 1e-8 ETH, ~0.0036 ETH in all; a 0.001 ETH gas reserve",
+      M.BID_LADDER[0] == (1, "0.0006") and len(M.BID_LADDER) == 7 and M.BID_LADDER[-1] == (1, "0.00044106")
+      and all(abs(float(e) - 0.0006 * 0.95 ** i) <= 5e-9 for i, (_, e) in enumerate(M.BID_LADDER))
+      and sum(_D(e) for _, e in M.BID_LADDER) <= M.BID_BUDGET_ETH and M.GAS_RESERVE_ETH == _D("0.001"),
       M.BID_LADDER)
 
 # the window: both clocks, at post and through the order's day (the chain clock 72 h ahead, as measured)
@@ -487,26 +488,28 @@ check("the wallet's NADO owed counts its ASKS only — a bid owes ETH", M.book("
 # refill_bids: posts while PAYOUT's ETH covers every unfunded bid, the new one and the gas reserve; holds and says why
 M = importlib.reload(M)
 c = Chain(); c.install(); b = Book(c, 0); said = []; M.log = lambda *a: said.append(" ".join(map(str, a)))
-bal = [2864 * 10 ** 12]                                          # what PAYOUT held on 2026-12-21: gas only
+bal = [2864 * 10 ** 12]                                          # what PAYOUT held on 2026-12-21
 M.eth_balance = lambda addr: bal[0]
-M.refill_bids(KD); M.refill_bids(KD)
+for _ in range(6): M.refill_bids(KD)
 holds = [x for x in said if x.startswith("bid refill holds")]
-check("PAYOUT with gas only: no bid posted, and it says why, once", b.posted == [] and len(holds) == 1 and "0.002864 ETH" in holds[0], said)
-bal[0] = 52864 * 10 ** 12                                        # + the operator's 0.05 ETH
-for _ in range(12): M.refill_bids(KD)
+check("PAYOUT's 0.002864 ETH: three bids go up (0.0006 + 0.00057 + 0.0005415 + the 0.001 reserve = 0.0027115), the fourth "
+      "waits, and it says why, once",
+      [p[2] for p in b.posted] == ["0.0006", "0.00057", "0.0005415"] and len(holds) == 1 and "0.002864 ETH" in holds[0]
+      and "bid rung 3" in holds[0], (b.posted, said))
 posts = [x for x in c.sent if x[0] == "post"]
-check("funded: the bid ladder goes up top rung first, each a BID of 10 NADO for its ETH, the ETH address PAYOUT (the refundee)",
-      [p[1][4] for p in posts] == [e for _, e in M.BID_LADDER] and all(p[1][1] == M.O.BID and p[1][2] == 10 * M.RAW
-      and p[1][5] == M.PAYOUT for p in posts) and all(x[3] for x in b.posted), posts)
-check("…each bid's secret on disk before its order, recorded by bid rung, never counted on the ask ladder",
-      sorted(r.get("brung") for r in M.mine()) == list(range(7)) and all(r["kind"] == "bid" and r.get("rung") is None for r in M.mine()))
-c = Chain(); c.install(); b = Book(c, 0); bal[0] = 2864 * 10 ** 12 + 12 * 10 ** 15
-for _ in range(5): M.refill_bids(KD)
-check("0.012 ETH more than gas: one 0.006 bid, then the next waits (0.006 owed + 0.0057 + the 0.004 reserve > 0.0149)",
-      [p[2] for p in b.posted] == ["0.006"], b.posted)
-rf = M.mine()[0]; rf["fund_tx"] = "0xf"; M.save(rf); bal[0] -= 6 * 10 ** 15
+check("…each a BID of 1 NADO for its ETH, the ETH address PAYOUT (the refundee), secret on disk first",
+      all(p[1][1] == M.O.BID and p[1][2] == 1 * M.RAW and p[1][5] == M.PAYOUT for p in posts) and all(x[3] for x in b.posted), posts)
+check("…recorded by bid rung, never counted on the ask ladder",
+      sorted(r.get("brung") for r in M.mine()) == [0, 1, 2] and all(r["kind"] == "bid" and r.get("rung") is None for r in M.mine()))
+for r in M.mine():                                               # all three taken and funded: their ETH left the balance
+    r["fund_tx"] = "0xf"; M.save(r); bal[0] -= int(_D(r["foreign"]) * 10 ** 18)
 M.refill_bids(KD)
-check("…a funded bid's ETH has left the balance and is not owed twice", [p[2] for p in b.posted] == ["0.006"], b.posted)
+check("…a funded bid's ETH has left the balance and is not owed twice (0.0011525 left: under the next rung + reserve)",
+      len(b.posted) == 3, b.posted)
+bal[0] += 5 * 10 ** 15                                           # the asks sold: their ETH lands in PAYOUT
+for _ in range(8): M.refill_bids(KD)
+check("ETH the asks earn funds the rest of the bid ladder, top rung first, and no more than the ladder",
+      [p[2] for p in b.posted] == [e for _, e in M.BID_LADDER], b.posted)
 
 # bid parts: a seller may take part of a bid at THEIR price — at most ours, and big enough to be worth the gas
 c = Chain(); c.install()

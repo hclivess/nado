@@ -68,15 +68,24 @@ BUDGET_NADO += sum(n for n, _ in TEST_RUNGS) - sum(LADDER[i][0] for i in RETIRED
 OWN_RUNGS = [(RUNG_NADO, format((RUNG_NADO * CENTRE * STEP_PCT ** i).quantize(_D("1e-8")).normalize(), "f")) for i in range(RUNGS - 1, RUNGS + 8)]
 LADDER = LADDER + OWN_RUNGS
 BUDGET_NADO += sum(n for n, _ in OWN_RUNGS)
-# THE BID LADDER (operator 2026-12-21, "Centre 0.00067" + "0.05 ETH"): seven bids of 10 NADO, the top one at 0.00060 ETH
-# a NADO and each 5 % under the one above — ~0.036 ETH in all from PAYOUT, which the operator funds. A bid's ETH is
+# …and RETIRED again the same day (operator 2026-12-21: "remove" — the NADO they held goes back into the bond): rungs
+# 58-66 cancelled in place, the budget back to the six main asks' 300. Indices stay, so no live record's rung moves.
+_OWN0 = len(LADDER) - len(OWN_RUNGS)
+RETIRED_RUNGS = RETIRED_RUNGS | frozenset(range(_OWN0, len(LADDER)))
+BUDGET_NADO -= sum(n for n, _ in OWN_RUNGS)
+# THE BID LADDER (operator 2026-12-21, "Centre 0.00067"): seven bids of 1 NADO, the top one at 0.00060 ETH
+# a NADO and each 5 % under the one above — ~0.0036 ETH in all from PAYOUT. A bid's ETH is
 # locked only when a seller TAKES it, so the refill posts a rung only while PAYOUT's balance covers every bid that may
 # yet be funded, the new one, and GAS_RESERVE_ETH for the fund/refund gas. Rungs are found by INDEX ("brung"), the same
 # append-only rule as the asks'.
-BID_TOP, BID_STEP, BID_RUNG_NADO, BID_RUNGS = _D("0.00060"), _D("0.95"), 10, 7
+# SIZED TO THE ETH ON HAND (operator 2026-12-21: "i dont have that use the available money"): PAYOUT held 0.002864 ETH,
+# so a rung is 1 NADO (0.0006 ETH) and three go up at once; the ETH the asks earn lands in PAYOUT and funds the rest
+# (refill_bids reads the balance every pass), so the book's buying grows out of its own selling.
+BID_TOP, BID_STEP, BID_RUNG_NADO, BID_RUNGS = _D("0.00060"), _D("0.95"), 1, 7
 BID_LADDER = [(BID_RUNG_NADO, format((BID_RUNG_NADO * BID_TOP * BID_STEP ** i).quantize(_D("1e-8")).normalize(), "f")) for i in range(BID_RUNGS)]
 BID_BUDGET_ETH = _D("0.045")        # the most the bid ladder's live positions may hold
-GAS_RESERVE_ETH = _D("0.004")       # kept back in PAYOUT for the fund, claim and refund gas
+GAS_RESERVE_ETH = _D("0.001")       # kept back in PAYOUT for the fund, claim and refund gas: a fund measured ~0.00002 ETH at
+                                    # 0.23 gwei (2026-12-21), so this covers dozens of txs, or a few at a 20x gas spike
 BID_BLOCKS = 14400                  # ≈ 1 day: a bid's ETH deadline sits past BOTH clocks' reading of its NADO window,
                                     # so a shorter window keeps the ETH a walked-away taker strands to days, not a week
 BID_PART_MIN_NADO = 2               # a part smaller than this is not worth the ETH gas of funding it: released
