@@ -66,6 +66,9 @@ const css = readFileSync(join(root, "static", "dex.html"), "utf8");
 ok(/#otcBook \.bk-row>summary::before\{[^}]*width:var\(--sz/.test(css) && /#otcBook \.bk-row>summary::before\{[^}]*background:var\(--dn/.test(css)
    && /\.bk-row\.bk-b>summary::before\{background:var\(--up/.test(css),
   "the page draws the bar from --sz: a sell order's red, a buy order's green (2026-12-21: the sell wall was green)");
+// operator 2026-12-21: the size bar fills from the left (the row's start), never from the right
+ok(/#otcBook \.bk-row>summary::before\{[^}]*inset-inline-start:0/.test(css) && !/#otcBook \.bk-row>summary::before\{[^}]*inset-inline-end/.test(css),
+   "each row's size bar grows from the left, the side its price is on");
 ok(/<span class="bk-px \$\{sells \? "dn" : "up"\}">/.test(js), "a sell order's price is red, a buy order's green, the same side as its bar");
 ok(/\[LT\("stBuyOrders", "Buy orders"\), String\(b\.asks\.length\)\]/.test(js) && /\[LT\("stSellOrders", "Sell orders"\), String\(b\.bids\.length\)\]/.test(js),
   "the stats count orders selling NADO as sell orders on NADO / coin (the flip's sides)");
