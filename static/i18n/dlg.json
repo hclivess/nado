@@ -27,7 +27,8 @@
   "dlg.aliasBuy": "Buy alias",
   "dlg.price": "Price",
   "dlg.seller": "Seller",
-  "dlg.close": "Close"
+  "dlg.close": "Close",
+  "dlg.unbondStops": "This amount stops earning as soon as you confirm; you can keep it in savings any time before it unlocks."
  },
  "cs": {
   "dlg.aliasName": "Alias",
@@ -57,7 +58,8 @@
   "dlg.aliasBuy": "Koupit alias",
   "dlg.price": "Cena",
   "dlg.seller": "Prodávající",
-  "dlg.close": "Zavřít"
+  "dlg.close": "Zavřít",
+  "dlg.unbondStops": "Tato částka přestane vydělávat hned po potvrzení; do odemčení ji můžete kdykoli ponechat ve spoření."
  },
  "es": {
   "dlg.aliasName": "Alias",
@@ -87,7 +89,8 @@
   "dlg.aliasBuy": "Comprar alias",
   "dlg.price": "Precio",
   "dlg.seller": "Vendedor",
-  "dlg.close": "Cerrar"
+  "dlg.close": "Cerrar",
+  "dlg.unbondStops": "Esta cantidad deja de generar en cuanto confirmes; puedes mantenerla en el ahorro en cualquier momento antes de que se desbloquee."
  },
  "pt": {
   "dlg.aliasName": "Alias",
@@ -117,7 +120,8 @@
   "dlg.aliasBuy": "Comprar alias",
   "dlg.price": "Preço",
   "dlg.seller": "Vendedor",
-  "dlg.close": "Fechar"
+  "dlg.close": "Fechar",
+  "dlg.unbondStops": "Este valor deixa de render assim que confirmar; pode mantê-lo na poupança a qualquer momento antes de desbloquear."
  },
  "fr": {
   "dlg.aliasName": "Alias",
@@ -147,7 +151,8 @@
   "dlg.aliasBuy": "Acheter l'alias",
   "dlg.price": "Prix",
   "dlg.seller": "Vendeur",
-  "dlg.close": "Fermer"
+  "dlg.close": "Fermer",
+  "dlg.unbondStops": "Ce montant cesse de rapporter dès votre confirmation ; vous pouvez le garder en épargne à tout moment avant son déverrouillage."
  },
  "de": {
   "dlg.aliasName": "Alias",
@@ -177,7 +182,8 @@
   "dlg.aliasBuy": "Alias kaufen",
   "dlg.price": "Preis",
   "dlg.seller": "Verkäufer",
-  "dlg.close": "Schließen"
+  "dlg.close": "Schließen",
+  "dlg.unbondStops": "Dieser Betrag verdient ab deiner Bestätigung nichts mehr; bis zur Freigabe kannst du ihn jederzeit im Sparen behalten."
  },
  "it": {
   "dlg.aliasName": "Alias",
@@ -207,7 +213,8 @@
   "dlg.aliasBuy": "Compra alias",
   "dlg.price": "Prezzo",
   "dlg.seller": "Venditore",
-  "dlg.close": "Chiudi"
+  "dlg.close": "Chiudi",
+  "dlg.unbondStops": "Questo importo smette di rendere appena confermi; puoi tenerlo nel risparmio in qualsiasi momento prima dello sblocco."
  },
  "ru": {
   "dlg.aliasName": "Алиас",
@@ -237,7 +244,8 @@
   "dlg.aliasBuy": "Купить алиас",
   "dlg.price": "Цена",
   "dlg.seller": "Продавец",
-  "dlg.close": "Закрыть"
+  "dlg.close": "Закрыть",
+  "dlg.unbondStops": "Эта сумма перестаёт приносить доход сразу после подтверждения; до разблокировки её можно в любой момент оставить в сбережениях."
  },
  "zh": {
   "dlg.aliasName": "别名",
@@ -267,7 +275,8 @@
   "dlg.aliasBuy": "购买别名",
   "dlg.price": "价格",
   "dlg.seller": "卖家",
-  "dlg.close": "关闭"
+  "dlg.close": "关闭",
+  "dlg.unbondStops": "确认后这笔金额立即停止收益；在解锁前，你随时可以把它保留在储蓄中。"
  },
  "ja": {
   "dlg.aliasName": "エイリアス",
@@ -297,7 +306,8 @@
   "dlg.aliasBuy": "エイリアスを購入",
   "dlg.price": "価格",
   "dlg.seller": "販売者",
-  "dlg.close": "閉じる"
+  "dlg.close": "閉じる",
+  "dlg.unbondStops": "確認するとすぐにこの金額は収益を生まなくなります。ロック解除までは、いつでも貯蓄に残せます。"
  },
  "ko": {
   "dlg.aliasName": "별칭",
@@ -327,7 +337,8 @@
   "dlg.aliasBuy": "별칭 구매",
   "dlg.price": "가격",
   "dlg.seller": "판매자",
-  "dlg.close": "닫기"
+  "dlg.close": "닫기",
+  "dlg.unbondStops": "확인하는 즉시 이 금액의 수익이 멈춥니다. 잠금 해제 전까지는 언제든 저축에 남길 수 있습니다."
  },
  "ar": {
   "dlg.aliasName": "الاسم المستعار",
@@ -357,7 +368,8 @@
   "dlg.aliasBuy": "شراء الاسم المستعار",
   "dlg.price": "السعر",
   "dlg.seller": "البائع",
-  "dlg.close": "إغلاق"
+  "dlg.close": "إغلاق",
+  "dlg.unbondStops": "يتوقف هذا المبلغ عن تحقيق العائد فور تأكيدك؛ ويمكنك إبقاؤه في الادخار في أي وقت قبل فتحه."
  },
  "hi": {
   "dlg.aliasName": "उपनाम",
@@ -387,7 +399,8 @@
   "dlg.aliasBuy": "उपनाम खरीदें",
   "dlg.price": "कीमत",
   "dlg.seller": "विक्रेता",
-  "dlg.close": "बंद करें"
+  "dlg.close": "बंद करें",
+  "dlg.unbondStops": "पुष्टि करते ही इस राशि पर कमाई रुक जाती है; अनलॉक होने से पहले आप इसे कभी भी बचत में रख सकते हैं।"
  },
  "tr": {
   "dlg.aliasName": "Takma ad",
@@ -417,7 +430,8 @@
   "dlg.aliasBuy": "Takma adı satın al",
   "dlg.price": "Fiyat",
   "dlg.seller": "Satıcı",
-  "dlg.close": "Kapat"
+  "dlg.close": "Kapat",
+  "dlg.unbondStops": "Bu tutar onayladığınız anda kazanç getirmeyi bırakır; kilidi açılmadan önce istediğiniz an birikimde tutabilirsiniz."
  },
  "id": {
   "dlg.aliasName": "Alias",
@@ -447,7 +461,8 @@
   "dlg.aliasBuy": "Beli alias",
   "dlg.price": "Harga",
   "dlg.seller": "Penjual",
-  "dlg.close": "Tutup"
+  "dlg.close": "Tutup",
+  "dlg.unbondStops": "Jumlah ini berhenti menghasilkan begitu Anda mengonfirmasi; Anda bisa menyimpannya di tabungan kapan saja sebelum terbuka."
  },
  "vi": {
   "dlg.aliasName": "Bí danh",
@@ -477,7 +492,8 @@
   "dlg.aliasBuy": "Mua bí danh",
   "dlg.price": "Giá",
   "dlg.seller": "Người bán",
-  "dlg.close": "Đóng"
+  "dlg.close": "Đóng",
+  "dlg.unbondStops": "Khoản này ngừng sinh lời ngay khi bạn xác nhận; bạn có thể giữ nó trong tiết kiệm bất cứ lúc nào trước khi mở khóa."
  },
  "pl": {
   "dlg.aliasName": "Alias",
@@ -507,6 +523,7 @@
   "dlg.aliasBuy": "Kup alias",
   "dlg.price": "Cena",
   "dlg.seller": "Sprzedawca",
-  "dlg.close": "Zamknij"
+  "dlg.close": "Zamknij",
+  "dlg.unbondStops": "Ta kwota przestaje zarabiać zaraz po potwierdzeniu; do odblokowania możesz ją w każdej chwili zostawić w oszczędnościach."
  }
 }

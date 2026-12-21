@@ -1787,6 +1787,9 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    UNBOND_STOPS_EARNING_HEIGHT (777000, L1 height = epoch 12950; -> 1: stake with a
+#                                    pending unbond earns no producer reward and leaves the next registry snapshot, and
+#                                    `unbond` {op: cancel} keeps it bonded — "AN UNBOND STOPS EARNING AT ONCE")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 
@@ -2736,6 +2739,28 @@ TPM_ENROL_OPENER_HEIGHT = 751800 if CHAIN_GENERATION == 29 else 1   # the start 
 # first enrolment keeps its one-per-chip-per-block bound. Two enrolments of one chip in a block already apply and revert
 # exactly (the open-marker and retry journals are first-write-wins); below the height every key is as before.
 TPM_ENROL_BOND_KEY_HEIGHT = 755400 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12590
+
+# AN UNBOND STOPS EARNING AT ONCE, AND CAN BE TAKEN BACK (operator 2026-12-21: "the rewards should stop coming the second
+# you press unbond. and users should be able to cancel it"). An `unbond` only RECORDS a request: the amount stays in
+# `bonded` for BOND_UNLOCK_DELAY (still slashable, so an equivocator cannot pull stake out from under a slash) — and until
+# this gate it also stayed fully WEIGHTED and fully PAID, so a pending unbond was a free exit option: request it once,
+# keep earning on all of it, and once it matured leave in the very next block. From UNBOND_STOPS_EARNING_HEIGHT:
+#   * the BONDED-lane producer cut of a block is paid only on the stake that is staying: the creator receives
+#     producer_cut * (bonded - pending) // bonded, and the part earned by the leaving stake goes to the presence dividend
+#     (DIVIDEND_POOL, booked as that epoch's inflow) — from the block the unbond lands in (reward_ops.credit_block_reward);
+#   * the registry snapshot each anchor freezes (account_ops.registry_less_unbonding) counts each validator's bonded stake
+#     minus its pending unbond, dropping it below B_MIN, so the leaving stake is out of the producer draw, the duty
+#     committee and the FFG weight from the next frozen epoch. The draw is NOT read live: it stays frozen at the anchor, so
+#     an unbond (or a cancel) cannot be timed into the middle of an epoch to move the draw it lands in;
+#   * `unbond` with data {"op": "cancel", "amount", "release_block"} (amount 0, data equal to the pending record) deletes
+#     the pending request — the stake simply stays bonded, its bond age untouched. It pays MIN_TX_FEE times the scheme
+#     multiplier ("NO FREE REPEATABLE TRANSACTIONS": the unbond is free, so a free cancel would make the pair a free
+#     loop), and shares the one-`unbond`-per-sender-per-block key, so a request and its cancel never share a block.
+# Unchanged on purpose: slashing still reads the whole bonded amount, and fork-choice weight, the settlement quorum and
+# treasury justification still read the live registry (finality is never made to depend on a pending request).
+# Below the height every reward, snapshot and verdict is as before (an unbond whose data happened to say "cancel" was an
+# ordinary unbond, and is still read as one there).
+UNBOND_STOPS_EARNING_HEIGHT = 777000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12950
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

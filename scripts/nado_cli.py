@@ -107,6 +107,22 @@ def c_unbond(kd, node, a):
     _submit(node, T.construct_unbond_tx(kd, raw(a.amount), _tip(node) + MARGIN))
 
 
+def c_cancel_unbond(kd, node, a):
+    """Take back a pending unbond: the stake stays bonded and earns again from the block the cancel lands in
+    (protocol.py "AN UNBOND STOPS EARNING AT ONCE"). Pays the network fee. The pending record is read from the node,
+    because the cancel's data must match it exactly."""
+    p = _get(node, "/get_unbond?address=" + kd["address"])
+    pending = p.get("pending")
+    if not pending:
+        sys.exit("no pending unbond on " + kd["address"] + " — your stake is fully bonded already.")
+    if not p.get("cancellable"):
+        sys.exit("this chain does not take an unbond cancel yet (UNBOND_STOPS_EARNING_HEIGHT); try again after it.")
+    print(f"keeping {Decimal(pending['amount']) / DEC} NADO bonded (cancelling the unbond due at block "
+          f"{pending['release_block']})")
+    _submit(node, T.construct_unbond_cancel_tx(kd, int(pending["amount"]), int(pending["release_block"]),
+                                               int(p["height"]) + MARGIN))
+
+
 def c_withdraw(kd, node, a):
     """Claim a MATURED unbond: bonded -> spendable. The second half of leaving savings.
 
@@ -269,6 +285,7 @@ def main():
     s = sub.add_parser("bond"); s.add_argument("amount")
     s = sub.add_parser("unbond"); s.add_argument("amount")
     sub.add_parser("withdraw")
+    sub.add_parser("cancel-unbond")   # take back a pending unbond: the stake stays bonded and earns again
     s = sub.add_parser("alias"); s.add_argument("op", choices=["register", "transfer", "unregister"]); s.add_argument("name"); s.add_argument("--to")
     sub.add_parser("register")
     sub.add_parser("collect")
@@ -296,6 +313,7 @@ def main():
     kd = load_keys(kf) if kf else load_keys()
 
     cmds = {"info": c_info, "send": c_send, "bond": c_bond, "unbond": c_unbond, "withdraw": c_withdraw,
+            "cancel-unbond": c_cancel_unbond,
             "alias": c_alias,
             "register": c_register, "collect": c_collect, "update": c_update, "propose": c_propose, "vote": c_vote,
             "execute": c_execute, "bridge-deposit": c_bridge_deposit,

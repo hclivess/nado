@@ -26,6 +26,28 @@ def block_lane(block) -> str:
     return lane_of(n, epoch_beacon(epoch_of(n)))
 
 
+def unbonding_share(creator, producer_cut: int, height) -> int:
+    """The part of a bonded block's producer cut that the creator's PENDING UNBOND would have earned, which from
+    UNBOND_STOPS_EARNING_HEIGHT it no longer does: producer_cut * pending // bonded, all of it when the whole stake is
+    leaving (protocol.py "AN UNBOND STOPS EARNING AT ONCE"). 0 below the gate and with nothing pending. Integer math on
+    committed state only, so apply, rollback and reindex compute the same number."""
+    import protocol as _P
+    if int(height) < _P.UNBOND_STOPS_EARNING_HEIGHT or producer_cut <= 0:
+        return 0
+    pend = kv_ops.unbond_get(creator)
+    if not pend:
+        return 0
+    from ops.account_ops import get_account
+    acc = get_account(creator, create_on_error=False) or {}
+    bonded = int(acc.get("bonded", 0) or 0)
+    amount = int(pend.get("amount", 0) or 0)
+    if amount <= 0:
+        return 0
+    if bonded <= amount:
+        return producer_cut
+    return producer_cut * amount // bonded
+
+
 def credit_block_reward(block, logger, revert=False):
     """Apply (revert=False) or reverse (revert=True) a block's reward with the lane-aware split. Reverting
     passes the SAME integers to change_balance(..., revert=True), so a rollback returns every balance exactly
@@ -51,6 +73,15 @@ def credit_block_reward(block, logger, revert=False):
         # the split returned producer_cut on apply AND on revert (no "rw:<h>" journal row was ever written) — so it
         # was deleted. INVARIANT: apply and revert pass the SAME integer here; any future split must journal it.)
         creator_share = producer_cut
+        # AN UNBOND STOPS EARNING AT ONCE (protocol.py): from the gate the creator is paid only on the stake that is
+        # staying; the part its pending unbond would have earned goes to the presence dividend instead. INVARIANT:
+        # apply and revert must read the SAME (bonded, pending) — they do because both run after the block's own
+        # transactions are applied and before they are reverted (incorporate_block / rollback.py), and nothing between
+        # (treasury burn, epoch weights, idle GC of an account holding no stake) touches either; any new step placed
+        # between them that moves `bonded` or an unbond must journal this split instead.
+        held = unbonding_share(creator, producer_cut, block["block_number"])
+        creator_share -= held
+        dividend += held
         change_balance(address=creator, amount=creator_share, revert=revert, logger=logger)
         if dividend:
             change_balance(address=DIVIDEND_POOL, amount=dividend, revert=revert, logger=logger)

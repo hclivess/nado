@@ -121,6 +121,11 @@ def _credit(block):
     except Exception:
         return None
     reward = block["block_reward"]
+    # Display only, read from the block alone: from UNBOND_STOPS_EARNING_HEIGHT a creator with a pending unbond is
+    # paid less than this full cut (reward_ops.unbonding_share sends the leaving stake's part to the dividend), and
+    # the unbond the block was judged under is not recoverable here. That shows only while an unbond is pending —
+    # the draw drops the stake at the next anchor — so it is left as an overstatement rather than a second
+    # implementation of the haircut. Balances are never read from this.
     cut = (split_open_block_reward(reward)[0] if lane == "open"
            else split_bonded_block_reward(reward)[0])
     return block["block_creator"], lane, cut

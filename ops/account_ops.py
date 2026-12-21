@@ -56,6 +56,20 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
         # stake-weighted bond age for the producer-selection ramp (anti-sudden-whale); revert-exact by txid
         apply_bond_since(sender, amount, block_height, transaction["txid"], revert=revert)
         return
+    if recipient == "unbond" and is_unbond_cancel(transaction, block_height):
+        # TAKE AN UNBOND BACK (protocol.py "AN UNBOND STOPS EARNING AT ONCE"): the pending request is deleted and the
+        # stake simply stays bonded — `bonded` and the bond age were never touched by the request, so nothing else
+        # moves. The fee is burned like any fee. Revert re-puts the record from the tx's own data, which validation
+        # required to equal the pending record byte for byte (the withdraw pattern), so a rollback is exact.
+        # INVARIANT: this branch must stay keyed on the HEIGHT as well as the data (is_unbond_cancel): below
+        # UNBOND_STOPS_EARNING_HEIGHT an unbond whose data said "cancel" was an ordinary unbond and must replay as one.
+        data = transaction["data"]
+        change_balance(address=sender, amount=-fee, logger=logger, revert=revert)
+        if revert:
+            kv_ops.unbond_put(sender, int(data["amount"]), int(data["release_block"]))
+        else:
+            kv_ops.unbond_del(sender)
+        return
     if recipient == "unbond":
         # UNBOND DELAY: unbond is now a REQUEST, not an instant release. The `amount` STAYS in `bonded`
         # (still slashable AND still selection-weighted) and a release_block = block_height +
@@ -787,6 +801,35 @@ def _compute_bonded_registry():
     # No `pool_to` / `pooled` any more: staking pools never ran from generation 26 on (protocol.py "THE SAVINGS LANE
     # IS PLAIN STAKE") and nothing reads delegation. Same address set, order and `bonded` as the old pool-aware scan.
     return {addr: {"bonded": b, "fidelity": None, "bond_since": since.get(addr)} for addr, b in bm.items()}
+
+
+def is_unbond_cancel(transaction, block_height) -> bool:
+    """Is this `unbond` a CANCEL of the pending request (protocol.py "AN UNBOND STOPS EARNING AT ONCE")? Read from the
+    data AND the height: below UNBOND_STOPS_EARNING_HEIGHT there is no cancel, and an unbond whose data happened to say
+    "cancel" is an ordinary unbond. Shared by validation, apply and revert so the three can never read it differently."""
+    import protocol as _P
+    d = transaction.get("data")
+    return (isinstance(d, dict) and d.get("op") == "cancel"
+            and block_height is not None and int(block_height) >= _P.UNBOND_STOPS_EARNING_HEIGHT)
+
+
+def registry_less_unbonding(reg: dict) -> dict:
+    """The bonded registry as it EARNS (protocol.py "AN UNBOND STOPS EARNING AT ONCE"): each validator's `bonded` less its
+    pending unbond, and a validator left below B_MIN dropped. Written into each anchor's registry snapshot from
+    UNBOND_STOPS_EARNING_HEIGHT, so stake on its way out is out of the next frozen epoch's draw, duty committee and FFG
+    weight. Same address order as `reg` (the snapshot is canonical bytes in the state root); the rows are read in the
+    anchor block's own write txn, after its unbonds and cancels applied. Entries are copied, never mutated: `reg` may be
+    the cached live registry, which fork choice and the settlement quorum still read whole."""
+    out = {}
+    for addr, entry in reg.items():
+        pend = kv_ops.unbond_get(addr)
+        if pend:
+            left = int(entry["bonded"]) - int(pend["amount"])
+            if left < B_MIN:
+                continue
+            entry = dict(entry, bonded=left)
+        out[addr] = entry
+    return out
 
 
 def get_bonded_registry():

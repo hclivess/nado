@@ -102,7 +102,11 @@ check("the root window reads the row's epoch from its key",
 cl = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
 rb = open(os.path.join(ROOT, "rollback.py")).read()
 check("incorporate_block writes regsnap:(h // L + 1) at an epoch's first block but genesis",
-      "if _bn >= 1:\n                    kv_ops.regsnap_put(_bn // EPOCH_LENGTH + 1, get_bonded_registry())" in cl
+      "if _bn >= 1:\n                    _reg = get_bonded_registry()" in cl
+      and "kv_ops.regsnap_put(_bn // EPOCH_LENGTH + 1, _reg)" in cl
+      # from UNBOND_STOPS_EARNING_HEIGHT the row holds the stake that is staying (protocol.py "AN UNBOND STOPS EARNING
+      # AT ONCE"), keyed on the anchor's own height; tests/test_an_unbond_stops_earning_at_once_... pins the helper
+      and "if _bn >= _P.UNBOND_STOPS_EARNING_HEIGHT:" in cl and "_reg = registry_less_unbonding(_reg)" in cl
       and cl.index("if _bn % EPOCH_LENGTH == 0:") < cl.index("kv_ops.regsnap_put("))
 check("rollback_one_block deletes exactly that row under the same test",
       'if block["block_number"] >= 1:\n                kv_ops.regsnap_del(block["block_number"] // _EL + 1)' in rb

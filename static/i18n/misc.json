@@ -314,7 +314,11 @@
   "fix.androidCopy": "Downloading copies your address — the app picks it up by itself.",
   "fix.androidCheckH": "First, check this phone",
   "fix.androidCheckP": "Press Start: your phone confirms with its screen lock, and the network checks that its secure chip can vouch for you. Nothing goes on chain and nothing is installed. If it qualifies, the NADO app download appears here.",
-  "bind.foreignDrop": "A proof from the device {h} is waiting for this account. Use it only if you made it on your own device: that device will hold this identity."
+  "bind.foreignDrop": "A proof from the device {h} is waiting for this account. Use it only if you made it on your own device: that device will hold this identity.",
+  "unb.paused": "This amount has stopped earning. Changed your mind? Keep it in savings and it earns again from the next block.",
+  "unb.keep": "Keep it in savings",
+  "unb.keepNote": "The withdrawal is called off. This amount stays in savings and earns again from the block this lands in.",
+  "unb.keepNoFee": "Keeping it in savings needs {f} NADO of spendable balance for the network fee."
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -631,7 +635,11 @@
   "fix.androidCopy": "Stažení zkopíruje vaši adresu — aplikace si ji převezme sama.",
   "fix.androidCheckH": "Nejdřív ověřte tento telefon",
   "fix.androidCheckP": "Stiskněte Start: telefon potvrdí zámkem obrazovky a síť ověří, že se za vás jeho bezpečnostní čip může zaručit. Nic nejde na řetězec a nic se neinstaluje. Pokud telefon vyhoví, objeví se zde stažení aplikace NADO.",
-  "bind.foreignDrop": "Pro tento účet čeká důkaz ze zařízení {h}. Použijte ho, jen pokud jste ho vytvořili na svém vlastním zařízení: toto zařízení bude držet tuto identitu."
+  "bind.foreignDrop": "Pro tento účet čeká důkaz ze zařízení {h}. Použijte ho, jen pokud jste ho vytvořili na svém vlastním zařízení: toto zařízení bude držet tuto identitu.",
+  "unb.paused": "Tato částka přestala vydělávat. Rozmysleli jste si to? Nechte ji ve spoření a od dalšího bloku vydělává znovu.",
+  "unb.keep": "Ponechat ve spoření",
+  "unb.keepNote": "Výběr se ruší. Částka zůstává ve spoření a vydělává znovu od bloku, ve kterém se to zapíše.",
+  "unb.keepNoFee": "Ponechání ve spoření potřebuje {f} NADO utratitelného zůstatku na síťový poplatek."
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -948,7 +956,11 @@
   "fix.androidCopy": "Al descargar se copia tu dirección — la app la toma por sí sola.",
   "fix.androidCheckH": "Primero, comprueba este teléfono",
   "fix.androidCheckP": "Pulsa Iniciar: tu teléfono confirma con su bloqueo de pantalla y la red comprueba que su chip seguro puede responder por ti. Nada va a la cadena y no se instala nada. Si cumple, aquí aparece la descarga de la app NADO.",
-  "bind.foreignDrop": "Hay una prueba del dispositivo {h} esperando para esta cuenta. Úsala solo si la creaste en tu propio dispositivo: ese dispositivo tendrá esta identidad."
+  "bind.foreignDrop": "Hay una prueba del dispositivo {h} esperando para esta cuenta. Úsala solo si la creaste en tu propio dispositivo: ese dispositivo tendrá esta identidad.",
+  "unb.paused": "Esta cantidad ha dejado de generar. ¿Cambiaste de idea? Mantenla en el ahorro y vuelve a generar desde el siguiente bloque.",
+  "unb.keep": "Mantener en el ahorro",
+  "unb.keepNote": "La retirada se anula. Esta cantidad sigue en el ahorro y vuelve a generar desde el bloque en que se registre.",
+  "unb.keepNoFee": "Mantenerla en el ahorro necesita {f} NADO de saldo disponible para la comisión de red."
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1265,7 +1277,11 @@
   "fix.androidCopy": "Baixar copia o seu endereço — o app o pega sozinho.",
   "fix.androidCheckH": "Primeiro, verifique este telefone",
   "fix.androidCheckP": "Toque em Iniciar: o telefone confirma com o bloqueio de tela e a rede verifica se o chip seguro dele pode garantir você. Nada vai para a cadeia e nada é instalado. Se ele se qualificar, o download do app NADO aparece aqui.",
-  "bind.foreignDrop": "Há uma prova do dispositivo {h} à espera desta conta. Use-a apenas se a fez no seu próprio dispositivo: esse dispositivo ficará com esta identidade."
+  "bind.foreignDrop": "Há uma prova do dispositivo {h} à espera desta conta. Use-a apenas se a fez no seu próprio dispositivo: esse dispositivo ficará com esta identidade.",
+  "unb.paused": "Este valor deixou de render. Mudou de ideia? Mantenha-o na poupança e volta a render a partir do próximo bloco.",
+  "unb.keep": "Manter na poupança",
+  "unb.keepNote": "O levantamento é anulado. Este valor fica na poupança e volta a render a partir do bloco em que isto entrar.",
+  "unb.keepNoFee": "Mantê-lo na poupança precisa de {f} NADO de saldo disponível para a taxa de rede."
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1582,7 +1598,11 @@
   "fix.androidCopy": "Le téléchargement copie votre adresse — l'app la récupère toute seule.",
   "fix.androidCheckH": "D'abord, vérifiez ce téléphone",
   "fix.androidCheckP": "Touchez Démarrer : le téléphone confirme avec son verrouillage d'écran et le réseau vérifie que sa puce sécurisée peut se porter garante de vous. Rien ne va sur la chaîne et rien n'est installé. S'il est éligible, le téléchargement de l'app NADO apparaît ici.",
-  "bind.foreignDrop": "Une preuve de l'appareil {h} attend ce compte. Utilisez-la seulement si vous l'avez faite sur votre propre appareil : cet appareil portera cette identité."
+  "bind.foreignDrop": "Une preuve de l'appareil {h} attend ce compte. Utilisez-la seulement si vous l'avez faite sur votre propre appareil : cet appareil portera cette identité.",
+  "unb.paused": "Ce montant ne rapporte plus. Vous avez changé d'avis ? Gardez-le en épargne et il rapporte de nouveau dès le bloc suivant.",
+  "unb.keep": "Le garder en épargne",
+  "unb.keepNote": "Le retrait est annulé. Ce montant reste en épargne et rapporte de nouveau dès le bloc où ceci est inscrit.",
+  "unb.keepNoFee": "Le garder en épargne demande {f} NADO de solde disponible pour les frais réseau."
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1899,7 +1919,11 @@
   "fix.androidCopy": "Beim Herunterladen wird Ihre Adresse kopiert — die App übernimmt sie von selbst.",
   "fix.androidCheckH": "Zuerst dieses Telefon prüfen",
   "fix.androidCheckP": "Tippen Sie auf Start: Das Telefon bestätigt mit seiner Displaysperre, und das Netzwerk prüft, ob sein Sicherheitschip für Sie bürgen kann. Nichts geht auf die Chain und nichts wird installiert. Wenn es geeignet ist, erscheint hier der Download der NADO-App.",
-  "bind.foreignDrop": "Für dieses Konto wartet ein Nachweis vom Gerät {h}. Verwende ihn nur, wenn du ihn auf deinem eigenen Gerät erstellt hast: Dieses Gerät trägt dann diese Identität."
+  "bind.foreignDrop": "Für dieses Konto wartet ein Nachweis vom Gerät {h}. Verwende ihn nur, wenn du ihn auf deinem eigenen Gerät erstellt hast: Dieses Gerät trägt dann diese Identität.",
+  "unb.paused": "Dieser Betrag verdient gerade nichts. Anders überlegt? Lass ihn im Sparen, dann verdient er ab dem nächsten Block wieder.",
+  "unb.keep": "Im Sparen behalten",
+  "unb.keepNote": "Die Auszahlung wird zurückgenommen. Der Betrag bleibt im Sparen und verdient ab dem Block, in dem dies landet, wieder.",
+  "unb.keepNoFee": "Zum Behalten im Sparen werden {f} NADO verfügbares Guthaben für die Netzwerkgebühr benötigt."
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2216,7 +2240,11 @@
   "fix.androidCopy": "Scaricando si copia il tuo indirizzo — l'app lo prende da sola.",
   "fix.androidCheckH": "Prima, verifica questo telefono",
   "fix.androidCheckP": "Premi Avvia: il telefono conferma con il blocco schermo e la rete verifica che il suo chip sicuro possa garantire per te. Niente va sulla catena e niente viene installato. Se è idoneo, qui compare il download dell'app NADO.",
-  "bind.foreignDrop": "Una prova dal dispositivo {h} è in attesa per questo account. Usala solo se l'hai creata sul tuo dispositivo: quel dispositivo terrà questa identità."
+  "bind.foreignDrop": "Una prova dal dispositivo {h} è in attesa per questo account. Usala solo se l'hai creata sul tuo dispositivo: quel dispositivo terrà questa identità.",
+  "unb.paused": "Questo importo ha smesso di rendere. Hai cambiato idea? Tienilo nel risparmio e torna a rendere dal blocco successivo.",
+  "unb.keep": "Tienilo nel risparmio",
+  "unb.keepNote": "Il prelievo è annullato. L'importo resta nel risparmio e torna a rendere dal blocco in cui questo viene registrato.",
+  "unb.keepNoFee": "Tenerlo nel risparmio richiede {f} NADO di saldo disponibile per la commissione di rete."
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2533,7 +2561,11 @@
   "fix.androidCopy": "При скачивании ваш адрес копируется — приложение подхватит его само.",
   "fix.androidCheckH": "Сначала проверьте этот телефон",
   "fix.androidCheckP": "Нажмите «Старт»: телефон подтвердит блокировкой экрана, а сеть проверит, может ли его защищённый чип поручиться за вас. Ничего не попадает в цепочку и ничего не устанавливается. Если телефон подходит, здесь появится загрузка приложения NADO.",
-  "bind.foreignDrop": "Для этого аккаунта ждёт доказательство с устройства {h}. Используйте его, только если создали его на своём устройстве: эта идентичность будет закреплена за ним."
+  "bind.foreignDrop": "Для этого аккаунта ждёт доказательство с устройства {h}. Используйте его, только если создали его на своём устройстве: эта идентичность будет закреплена за ним.",
+  "unb.paused": "Эта сумма больше не приносит дохода. Передумали? Оставьте её в сбережениях — со следующего блока она снова приносит доход.",
+  "unb.keep": "Оставить в сбережениях",
+  "unb.keepNote": "Вывод отменяется. Сумма остаётся в сбережениях и снова приносит доход с блока, в который это попадёт.",
+  "unb.keepNoFee": "Чтобы оставить её в сбережениях, нужно {f} NADO доступного баланса на сетевую комиссию."
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2850,7 +2882,11 @@
   "fix.androidCopy": "下载时会复制你的地址——应用会自动读取。",
   "fix.androidCheckH": "先检查这部手机",
   "fix.androidCheckP": "点按“开始”：手机用屏幕锁确认，网络检查它的安全芯片能否为你担保。不会写入链上，也不会安装任何东西。如果符合条件，NADO 应用的下载会出现在这里。",
-  "bind.foreignDrop": "有一个来自设备 {h} 的证明正在等待此账户。仅当它是您在自己的设备上生成的时才使用：该设备将持有此身份。"
+  "bind.foreignDrop": "有一个来自设备 {h} 的证明正在等待此账户。仅当它是您在自己的设备上生成的时才使用：该设备将持有此身份。",
+  "unb.paused": "这笔金额已停止收益。改变主意了？保留在储蓄中，从下一个区块起重新开始收益。",
+  "unb.keep": "保留在储蓄中",
+  "unb.keepNote": "提取已取消。这笔金额留在储蓄中，从本操作上链的区块起重新开始收益。",
+  "unb.keepNoFee": "保留在储蓄中需要 {f} NADO 可用余额支付网络费用。"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3167,7 +3203,11 @@
   "fix.androidCopy": "ダウンロードするとアドレスがコピーされ、アプリが自動で読み取ります。",
   "fix.androidCheckH": "まずこのスマートフォンを確認",
   "fix.androidCheckP": "「開始」を押してください：スマートフォンが画面ロックで確認し、ネットワークがそのセキュアチップであなたを保証できるかを確認します。チェーンには何も載らず、何もインストールされません。条件を満たせば、ここに NADO アプリのダウンロードが表示されます。",
-  "bind.foreignDrop": "デバイス {h} からの証明がこのアカウントを待っています。ご自身のデバイスで作成した場合にのみ使用してください。そのデバイスがこの ID を保持します。"
+  "bind.foreignDrop": "デバイス {h} からの証明がこのアカウントを待っています。ご自身のデバイスで作成した場合にのみ使用してください。そのデバイスがこの ID を保持します。",
+  "unb.paused": "この金額は現在収益を生んでいません。気が変わりましたか？貯蓄に残せば、次のブロックから再び収益を生みます。",
+  "unb.keep": "貯蓄に残す",
+  "unb.keepNote": "引き出しを取り消します。この金額は貯蓄に残り、これが記録されたブロックから再び収益を生みます。",
+  "unb.keepNoFee": "貯蓄に残すには、ネットワーク手数料として {f} NADO の利用可能残高が必要です。"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3484,7 +3524,11 @@
   "fix.androidCopy": "내려받으면 주소가 복사되고, 앱이 알아서 가져옵니다.",
   "fix.androidCheckH": "먼저 이 휴대폰을 확인하세요",
   "fix.androidCheckP": "시작을 누르세요: 휴대폰이 화면 잠금으로 확인하고, 네트워크가 보안 칩이 당신을 보증할 수 있는지 확인합니다. 체인에는 아무것도 올라가지 않고 아무것도 설치되지 않습니다. 조건을 충족하면 여기에 NADO 앱 다운로드가 나타납니다.",
-  "bind.foreignDrop": "기기 {h}의 증명이 이 계정을 기다리고 있습니다. 본인 기기에서 만든 경우에만 사용하세요. 그 기기가 이 신원을 보유하게 됩니다."
+  "bind.foreignDrop": "기기 {h}의 증명이 이 계정을 기다리고 있습니다. 본인 기기에서 만든 경우에만 사용하세요. 그 기기가 이 신원을 보유하게 됩니다.",
+  "unb.paused": "이 금액은 수익이 멈췄습니다. 마음이 바뀌셨나요? 저축에 남겨 두면 다음 블록부터 다시 수익이 납니다.",
+  "unb.keep": "저축에 남기기",
+  "unb.keepNote": "인출이 취소됩니다. 이 금액은 저축에 남고 이 거래가 기록된 블록부터 다시 수익이 납니다.",
+  "unb.keepNoFee": "저축에 남기려면 네트워크 수수료로 사용 가능 잔액 {f} NADO가 필요합니다."
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3801,7 +3845,11 @@
   "fix.androidCopy": "يؤدي التنزيل إلى نسخ عنوانك — ويلتقطه التطبيق من تلقاء نفسه.",
   "fix.androidCheckH": "أولًا، افحص هذا الهاتف",
   "fix.androidCheckP": "اضغط ابدأ: يؤكد هاتفك بقفل الشاشة، وتتحقق الشبكة من أن شريحته الآمنة تستطيع أن تضمنك. لا يُكتب شيء على السلسلة ولا يُثبَّت شيء. إذا كان مؤهلًا، يظهر تنزيل تطبيق NADO هنا.",
-  "bind.foreignDrop": "يوجد إثبات من الجهاز {h} بانتظار هذا الحساب. استخدمه فقط إذا أنشأته على جهازك: سيحمل ذلك الجهاز هذه الهوية."
+  "bind.foreignDrop": "يوجد إثبات من الجهاز {h} بانتظار هذا الحساب. استخدمه فقط إذا أنشأته على جهازك: سيحمل ذلك الجهاز هذه الهوية.",
+  "unb.paused": "توقف هذا المبلغ عن تحقيق العائد. غيّرت رأيك؟ أبقه في الادخار ويعود لتحقيق العائد من الكتلة التالية.",
+  "unb.keep": "إبقاؤه في الادخار",
+  "unb.keepNote": "أُلغي السحب. يبقى هذا المبلغ في الادخار ويعود لتحقيق العائد من الكتلة التي يُسجَّل فيها هذا.",
+  "unb.keepNoFee": "يتطلب إبقاؤه في الادخار {f} NADO من الرصيد المتاح لرسوم الشبكة."
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -4118,7 +4166,11 @@
   "fix.androidCopy": "डाउनलोड करने से आपका पता कॉपी हो जाता है — ऐप उसे अपने आप ले लेता है।",
   "fix.androidCheckH": "पहले, इस फ़ोन की जाँच करें",
   "fix.androidCheckP": "स्टार्ट दबाएँ: आपका फ़ोन स्क्रीन लॉक से पुष्टि करता है, और नेटवर्क जाँचता है कि उसकी सुरक्षित चिप आपकी गारंटी दे सकती है। चेन पर कुछ नहीं जाता और कुछ इंस्टॉल नहीं होता। अगर यह योग्य है, तो NADO ऐप का डाउनलोड यहाँ दिखेगा।",
-  "bind.foreignDrop": "डिवाइस {h} का एक प्रमाण इस खाते के लिए प्रतीक्षा कर रहा है। इसका उपयोग तभी करें जब आपने इसे अपने डिवाइस पर बनाया हो: वही डिवाइस यह पहचान रखेगा।"
+  "bind.foreignDrop": "डिवाइस {h} का एक प्रमाण इस खाते के लिए प्रतीक्षा कर रहा है। इसका उपयोग तभी करें जब आपने इसे अपने डिवाइस पर बनाया हो: वही डिवाइस यह पहचान रखेगा।",
+  "unb.paused": "इस राशि पर कमाई रुक गई है। मन बदल गया? इसे बचत में रखें, अगले ब्लॉक से यह फिर कमाने लगेगी।",
+  "unb.keep": "बचत में रखें",
+  "unb.keepNote": "निकासी रद्द हो जाती है। यह राशि बचत में रहती है और जिस ब्लॉक में यह दर्ज होगा, वहीं से फिर कमाने लगती है।",
+  "unb.keepNoFee": "इसे बचत में रखने के लिए नेटवर्क शुल्क हेतु {f} NADO खर्च योग्य शेष चाहिए।"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4435,7 +4487,11 @@
   "fix.androidCopy": "İndirmek adresinizi kopyalar — uygulama onu kendiliğinden alır.",
   "fix.androidCheckH": "Önce bu telefonu kontrol edin",
   "fix.androidCheckP": "Başlat'a basın: telefonunuz ekran kilidiyle onaylar ve ağ, güvenli çipinin size kefil olup olamayacağını kontrol eder. Zincire hiçbir şey yazılmaz ve hiçbir şey yüklenmez. Uygunsa NADO uygulamasının indirmesi burada görünür.",
-  "bind.foreignDrop": "{h} cihazından bir kanıt bu hesabı bekliyor. Yalnızca kendi cihazınızda oluşturduysanız kullanın: bu kimliği o cihaz taşıyacak."
+  "bind.foreignDrop": "{h} cihazından bir kanıt bu hesabı bekliyor. Yalnızca kendi cihazınızda oluşturduysanız kullanın: bu kimliği o cihaz taşıyacak.",
+  "unb.paused": "Bu tutar kazanç getirmeyi durdurdu. Fikrinizi mi değiştirdiniz? Birikimde tutun, bir sonraki bloktan itibaren yeniden kazandırır.",
+  "unb.keep": "Birikimde tut",
+  "unb.keepNote": "Çekim iptal edilir. Bu tutar birikimde kalır ve bunun kaydedildiği bloktan itibaren yeniden kazandırır.",
+  "unb.keepNoFee": "Birikimde tutmak için ağ ücreti olarak {f} NADO kullanılabilir bakiye gerekir."
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4752,7 +4808,11 @@
   "fix.androidCopy": "Mengunduh menyalin alamat Anda — aplikasi mengambilnya dengan sendirinya.",
   "fix.androidCheckH": "Pertama, periksa ponsel ini",
   "fix.androidCheckP": "Tekan Mulai: ponsel Anda mengonfirmasi dengan kunci layarnya, dan jaringan memeriksa apakah chip amannya dapat menjamin Anda. Tidak ada yang masuk ke rantai dan tidak ada yang dipasang. Jika memenuhi syarat, unduhan aplikasi NADO muncul di sini.",
-  "bind.foreignDrop": "Bukti dari perangkat {h} menunggu untuk akun ini. Gunakan hanya jika Anda membuatnya di perangkat sendiri: perangkat itu akan memegang identitas ini."
+  "bind.foreignDrop": "Bukti dari perangkat {h} menunggu untuk akun ini. Gunakan hanya jika Anda membuatnya di perangkat sendiri: perangkat itu akan memegang identitas ini.",
+  "unb.paused": "Jumlah ini berhenti menghasilkan. Berubah pikiran? Simpan di tabungan dan mulai menghasilkan lagi dari blok berikutnya.",
+  "unb.keep": "Tetap di tabungan",
+  "unb.keepNote": "Penarikan dibatalkan. Jumlah ini tetap di tabungan dan menghasilkan lagi sejak blok tempat ini tercatat.",
+  "unb.keepNoFee": "Menyimpannya di tabungan butuh {f} NADO saldo yang bisa dipakai untuk biaya jaringan."
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -5069,7 +5129,11 @@
   "fix.androidCopy": "Khi tải xuống, địa chỉ của bạn được sao chép — ứng dụng tự nhận nó.",
   "fix.androidCheckH": "Trước tiên, kiểm tra điện thoại này",
   "fix.androidCheckP": "Nhấn Bắt đầu: điện thoại xác nhận bằng khóa màn hình, và mạng kiểm tra xem chip bảo mật của nó có thể bảo chứng cho bạn không. Không có gì được ghi lên chuỗi và không có gì được cài đặt. Nếu đủ điều kiện, nút tải ứng dụng NADO sẽ xuất hiện ở đây.",
-  "bind.foreignDrop": "Một bằng chứng từ thiết bị {h} đang chờ cho tài khoản này. Chỉ dùng nếu bạn tạo nó trên thiết bị của mình: thiết bị đó sẽ giữ danh tính này."
+  "bind.foreignDrop": "Một bằng chứng từ thiết bị {h} đang chờ cho tài khoản này. Chỉ dùng nếu bạn tạo nó trên thiết bị của mình: thiết bị đó sẽ giữ danh tính này.",
+  "unb.paused": "Khoản này đã ngừng sinh lời. Đổi ý? Giữ lại trong tiết kiệm và nó sinh lời trở lại từ khối tiếp theo.",
+  "unb.keep": "Giữ trong tiết kiệm",
+  "unb.keepNote": "Lệnh rút được hủy. Khoản này ở lại trong tiết kiệm và sinh lời trở lại từ khối ghi nhận thao tác này.",
+  "unb.keepNoFee": "Để giữ trong tiết kiệm cần {f} NADO số dư khả dụng cho phí mạng."
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5386,6 +5450,10 @@
   "fix.androidCopy": "Pobranie kopiuje Twój adres — aplikacja sama go odczyta.",
   "fix.androidCheckH": "Najpierw sprawdź ten telefon",
   "fix.androidCheckP": "Naciśnij Start: telefon potwierdzi blokadą ekranu, a sieć sprawdzi, czy jego bezpieczny chip może za Ciebie poręczyć. Nic nie trafia do łańcucha i nic nie jest instalowane. Jeśli telefon się kwalifikuje, tutaj pojawi się pobieranie aplikacji NADO.",
-  "bind.foreignDrop": "Na to konto czeka dowód z urządzenia {h}. Użyj go tylko wtedy, gdy utworzono go na Twoim urządzeniu: to urządzenie będzie trzymać tę tożsamość."
+  "bind.foreignDrop": "Na to konto czeka dowód z urządzenia {h}. Użyj go tylko wtedy, gdy utworzono go na Twoim urządzeniu: to urządzenie będzie trzymać tę tożsamość.",
+  "unb.paused": "Ta kwota przestała zarabiać. Zmiana planów? Zostaw ją w oszczędnościach, a od następnego bloku znów zarabia.",
+  "unb.keep": "Zostaw w oszczędnościach",
+  "unb.keepNote": "Wypłata zostaje odwołana. Kwota zostaje w oszczędnościach i znów zarabia od bloku, w którym to trafi do łańcucha.",
+  "unb.keepNoFee": "Pozostawienie w oszczędnościach wymaga {f} NADO dostępnego salda na opłatę sieciową."
  }
 }

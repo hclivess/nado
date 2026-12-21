@@ -740,7 +740,8 @@ async def mining_history_handler(request):
 
 async def get_unbond(request):
     """GET /get_unbond?address=: the sender's PENDING unbond, or null.
-    {"pending": {"amount": raw, "release_block": N}, "matured": bool, "blocks_left": N, "height": tip}
+    {"pending": {"amount": raw, "release_block": N}, "matured": bool, "blocks_left": N, "height": tip,
+     "earning": bool, "cancellable": bool}  (both read from UNBOND_STOPS_EARNING_HEIGHT, see _unbond_terms)
 
     Leaving savings is two steps — `unbond` records a request (the coins stay bonded and slashable), and
     a matured `withdraw` actually moves them to spendable. Nothing exposed the request, so a wallet could
@@ -759,7 +760,17 @@ async def get_unbond(request):
     rb = int(pending.get("release_block", 0))
     return _resp({"address": address,
                   "pending": {"amount": int(pending.get("amount", 0)), "release_block": rb},
-                  "matured": tip >= rb, "blocks_left": max(0, rb - tip), "height": tip})
+                  "matured": tip >= rb, "blocks_left": max(0, rb - tip), "height": tip,
+                  **_unbond_terms(tip)})
+
+
+def _unbond_terms(tip) -> dict:
+    """What a pending unbond means at this tip (protocol.py "AN UNBOND STOPS EARNING AT ONCE"): `earning` — does the
+    leaving stake still earn (only below the gate), `cancellable` — can the next block take an `unbond` {op: cancel}.
+    The wallet shows the cancel button from this, so it never offers a transaction the chain would refuse."""
+    import protocol as _P
+    live = tip + 1 >= _P.UNBOND_STOPS_EARNING_HEIGHT
+    return {"earning": not live, "cancellable": live}
 
 
 async def get_recommended_fee(request):
@@ -1281,7 +1292,9 @@ def _account_mempool_summary(addr):
                     eo += _si(data.get("value"))
                 elif op == "bridge_withdraw":      # playable -> L1 (lands via a later bridge_withdraw claim)
                     eo += _si(data.get("amount"))
-            elif recipient in ("bridge_withdraw", "unshield", "unbond", "register", "heartbeat",
+            elif recipient == "unbond":            # a request is free; taking it back (op: cancel) pays the fee
+                fo += fee
+            elif recipient in ("bridge_withdraw", "unshield", "register", "heartbeat",
                                "msgkey", "attest", "commit", "reveal", "settle", "slash",
                                "xmsg", "htlc_claim", "invite_claim", "invite_refund"):
                 pass                               # fee-exempt / no spendable movement (exit credits handled above)
@@ -2452,7 +2465,7 @@ async def wallet_view(request):
                 rb = int(pending.get("release_block", 0))
                 out["unbond"] = {"address": address, "pending": {"amount": int(pending.get("amount", 0)),
                                  "release_block": rb}, "matured": tip >= rb,
-                                 "blocks_left": max(0, rb - tip), "height": tip}
+                                 "blocks_left": max(0, rb - tip), "height": tip, **_unbond_terms(tip)}
             else:
                 out["unbond"] = {"address": address, "pending": None, "matured": False, "height": tip}
         except Exception as e:

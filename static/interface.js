@@ -2402,6 +2402,47 @@ function buildWithdrawUnbondTx(wallet, amount, releaseBlock, targetBlock, timest
   return finalizeTransaction(draft, wallet, 0);
 }
 
+// TAKE AN UNBOND BACK (protocol.py "AN UNBOND STOPS EARNING AT ONCE"): an `unbond` whose data is {op: cancel, amount,
+// release_block}. The data must equal the pending record exactly and the amount is a BigInt for the same reason as the
+// withdraw's. Unlike the request it PAYS the network fee (a free request plus a free cancel would be a free repeatable
+// pair), lifted to the key's scheme floor by currentFeeRaw — every offered scheme, CLAUDE.md rule 12.
+function buildUnbondCancelTx(wallet, amount, releaseBlock, fee, targetBlock, timestamp, includePubkey = true) {
+  const draft = { sender: wallet.address, recipient: "unbond", amount: 0, timestamp,
+    data: { op: "cancel", amount: BigInt(amount), release_block: Number(releaseBlock) },
+    nonce: randNonce(), max_block: targetBlock, chain_id: CHAIN_ID };
+  if (includePubkey) draft.public_key = wallet.publicKey;
+  return finalizeTransaction(draft, wallet, fee);
+}
+
+async function keepUnbondBonded(pending) {
+  if (!state.wallet) return;
+  const btn = $("btnKeepBonded");
+  const fee = await currentFeeRaw();
+  const acc = await getAccount(state.wallet.address);
+  if (BigInt(fee) > BigInt((acc && acc.balance) || 0)) {
+    setMsg("stakeMsg", i18("unb.keepNoFee", "Keeping it in savings needs {f} NADO of spendable balance for the network fee.",
+      { f: rawToNado(fee) }), "err");
+    return;
+  }
+  const ok = await uiConfirm({
+    title: i18("unb.keep", "Keep it in savings"),
+    rows: [
+      { k: i18("dlg.amount", "Amount"), v: rawToNado(pending.amount) + " NADO" },
+      { k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" },
+    ],
+    note: i18("unb.keepNote", "The withdrawal is called off. This amount stays in savings and earns again from the block this lands in."),
+  });
+  if (!ok) { setMsg("stakeMsg", i18("msg.cancelled", "Cancelled."), null); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const targetBlock = await nextTargetBlock();
+    const tx = await buildUnbondCancelTx(state.wallet, pending.amount, pending.release_block, fee, targetBlock,
+                                         nowSeconds(), !pubkeyEstablished(acc));
+    await submitAndReport(tx, "Keep bonded", "stakeMsg");
+  } catch (e) { setMsg("stakeMsg", i18("msg.failed", "failed:") + " " + e.message, "err"); }
+  finally { if (btn) btn.disabled = false; }
+}
+
 async function claimMaturedUnbond(pending, auto) {
   if (!state.wallet || state._unbondClaiming) return;
   state._unbondClaiming = true;
@@ -2440,6 +2481,12 @@ async function refreshUnbond() {
   panel.classList.toggle("hidden", !p);
   if (!p) return;
   $("unbondAmt").textContent = rawToNado(p.amount) + " NADO";
+  // `cancellable` comes from the node (UNBOND_STOPS_EARNING_HEIGHT): never offer a tx the chain would refuse. Not once
+  // it has matured — then the wallet finishes the withdrawal on its own and there is nothing left to take back.
+  const keep = !!d.cancellable && !d.matured;
+  show("unbondEarning", keep);
+  const kb = $("btnKeepBonded");
+  if (kb) { kb.classList.toggle("hidden", !keep); kb.onclick = () => keepUnbondBonded(p); }
   const btn = $("btnWithdrawUnbond");
   if (d.matured) {
     $("unbondWhen").textContent = i18("unb.ready", "Unlocked — ready to move into your spendable balance.");
@@ -8873,7 +8920,8 @@ async function doBond(kind) {
       { k: i18("dlg.direction", "Direction"), v: isBond ? i18("dlg.dirBond", "spendable → savings") : i18("dlg.dirUnbond", "savings → spendable") },
       { k: i18("dlg.fee", "Network fee"), v: isBond ? rawToNado(fee) + " NADO" : i18("dlg.free", "Free (no fee)") },
     ],
-    note: isBond ? null : i18("dlg.lockNote", "Savings stay locked {n} blocks after withdrawing.", { n: BOND_UNLOCK_DELAY }),
+    note: isBond ? null : i18("dlg.lockNote", "Savings stay locked {n} blocks after withdrawing.", { n: BOND_UNLOCK_DELAY })
+      + " " + i18("dlg.unbondStops", "This amount stops earning as soon as you confirm; you can keep it in savings any time before it unlocks."),
   });
   if (!okBond) { setMsg("stakeMsg", i18("msg.cancelled", "Cancelled."), null); return; }
   btn.disabled = true;

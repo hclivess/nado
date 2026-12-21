@@ -4007,7 +4007,17 @@ class CoreClient(threading.Thread):
                 # REGISTRY_SNAPSHOT_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9): `>= 1` stays because block 0
                 # is an epoch boundary too and never wrote regsnap:1 — rollback.py tests the same expression.
                 if _bn >= 1:
-                    kv_ops.regsnap_put(_bn // EPOCH_LENGTH + 1, get_bonded_registry())
+                    _reg = get_bonded_registry()
+                    # AN UNBOND STOPS EARNING AT ONCE (protocol.py): from the gate the snapshot counts each validator's
+                    # bonded stake LESS its pending unbond, so the leaving stake is out of the next epoch's draw, committee
+                    # and FFG weight. INVARIANT: frozen here at the anchor and nowhere else — reading pending unbonds live
+                    # in the draw would let a request or a cancel be timed into an epoch to move the draw it lands in.
+                    # Keyed on the anchor's own height; rollback.py deletes the row whichever form it took.
+                    import protocol as _P
+                    if _bn >= _P.UNBOND_STOPS_EARNING_HEIGHT:
+                        from ops.account_ops import registry_less_unbonding
+                        _reg = registry_less_unbonding(_reg)
+                    kv_ops.regsnap_put(_bn // EPOCH_LENGTH + 1, _reg)
 
             totals = get_totals(block=block)  # produced = full reward = total emission
             index_totals(produced=totals["produced"],

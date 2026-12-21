@@ -368,6 +368,19 @@ def construct_withdraw_tx(keydict, amount, release_block, max_block):
     return tx
 
 
+def construct_unbond_cancel_tx(keydict, amount, release_block, max_block, fee=MIN_TX_FEE):
+    """Build a SIGNED unbond CANCEL (protocol.py "AN UNBOND STOPS EARNING AT ONCE"): the pending request
+    {amount, release_block} is taken back and the stake stays bonded, earning again. The data must equal the pending
+    record exactly (read it from /get_unbond); it pays the network fee, lifted to the key's scheme floor by _seal."""
+    tx = {"sender": keydict["address"], "recipient": "unbond", "amount": 0,
+          "timestamp": get_timestamp_seconds(),
+          "data": {"op": "cancel", "amount": int(amount), "release_block": int(release_block)},
+          "nonce": create_nonce(), "public_key": keydict["public_key"],
+          "max_block": int(max_block), "chain_id": CHAIN_ID, "fee": max(int(fee), MIN_TX_FEE)}
+    _seal(tx, keydict)
+    return tx
+
+
 def _is_hex_str(s) -> bool:
     return isinstance(s, str) and len(s) % 2 == 0 and all(c in "0123456789abcdef" for c in s)
 
@@ -2291,7 +2304,7 @@ def validate_transaction(transaction, logger, block_height, deep=False):
     elif recipient == "duty":
         _validate_duty(transaction)
     elif recipient in ("unbond", "withdraw"):
-        _validate_unbond_withdraw(transaction, recipient)
+        _validate_unbond_withdraw(transaction, recipient, block_height)
     elif recipient == "register":
         _validate_register(transaction, block_height)
     elif recipient == "legacy_claim":
@@ -2436,10 +2449,14 @@ def _validate_duty(transaction):
         _validate_reveal_fields(r, tb, transaction["sender"])
 
 
-def _validate_unbond_withdraw(transaction, recipient):
+def _validate_unbond_withdraw(transaction, recipient, block_height=None):
     # UNBOND DELAY: fee-exempt actions on the sender's OWN stake. `unbond` requests a release (coins
     # stay bonded + slashable); `withdraw` claims it only at/after the matured release_block. Bound
     # to max_block (the deterministic landing block) so the mempool gate and block validation agree.
+    from ops.account_ops import is_unbond_cancel
+    if recipient == "unbond" and is_unbond_cancel(transaction, block_height):
+        _validate_unbond_cancel(transaction)
+        return
     assert transaction["fee"] == 0, "unbond/withdraw is fee-exempt (fee must be 0)"
     acc = get_account(transaction["sender"], create_on_error=False)
     assert acc, "unbond/withdraw from an account with no stake"
@@ -2456,6 +2473,29 @@ def _validate_unbond_withdraw(transaction, recipient):
         assert data.get("amount") == pending["amount"] and data.get("release_block") == pending["release_block"], \
             "withdraw data does not match the pending unbond"
         assert acc.get("bonded", 0) >= pending["amount"], "bonded stake is below the pending unbond"
+
+
+def _validate_unbond_cancel(transaction):
+    """`unbond` {op: cancel, amount, release_block}: take back the sender's pending unbond (protocol.py "AN UNBOND STOPS
+    EARNING AT ONCE"). The data must be EXACTLY the pending record — apply deletes it and revert re-puts it from these
+    fields, so a mismatch would make rollback write a different record than the one it removed. INVARIANT: the fee
+    floor stays (an unbond is free, so a free cancel would make request+cancel a free repeatable pair — protocol.py "NO
+    FREE REPEATABLE TRANSACTIONS"), and it is the scheme's floor, like every paying transaction (rule 12)."""
+    from protocol import MIN_TX_FEE
+    data = transaction.get("data")
+    assert set(data) == {"op", "amount", "release_block"}, "an unbond cancel carries exactly op, amount and release_block"
+    assert transaction["amount"] == 0, "an unbond cancel moves no coins (amount must be 0)"
+    floor = MIN_TX_FEE * _P.SIG_SCHEME_SIZES[tx_alg(transaction)][2]
+    assert transaction["fee"] >= floor, f"an unbond cancel pays the network fee (at least {floor})"
+    acc = get_account(transaction["sender"], create_on_error=False)
+    assert acc, "unbond cancel from an account with no stake"
+    assert int(acc.get("balance", 0)) >= transaction["fee"], "spendable balance does not cover the fee"
+    pending = kv_ops.unbond_get(transaction["sender"])
+    assert pending, "no pending unbond to cancel"
+    for k in ("amount", "release_block"):
+        v = data.get(k)
+        assert isinstance(v, int) and not isinstance(v, bool) and v == pending[k], \
+            "cancel data does not match the pending unbond"
 
 
 def renew_scope(transaction, acc):
