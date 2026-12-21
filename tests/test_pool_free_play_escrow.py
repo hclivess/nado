@@ -46,6 +46,7 @@ def t_free_game_full_lifecycle():
     G = 4242
     call(A, "1", "open", [G, 0], 0)
     assert rd(P.NN, G) == 1, "free open must seat p1"
+    assert rd(P.RV, G) == P.RULES_OPEN == 2, "open marks the frame rv = 2: its rack is the table id's (#249)"
     assert rd(P.ST, G) == 0 and rd(P.PT, G) == 0, "free game has no stake and no pot"
     assert cid not in st.bridge or st.bridge[cid] == 0, "a free open must not move money"
     assert st.bridge[A] == 1_000_000, "opener keeps every coin"

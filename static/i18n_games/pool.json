@@ -128,7 +128,7 @@
   "pool.rulesHead": "قواعد الصالة",
   "pool.safe1": "العقد مجرد <b>ضمان + سجل ضربات</b> — القواعد تعمل في متصفحك، وكل ضربة تُسجَّل على السلسلة بالترتيب.",
   "pool.safe2": "<b>لا وجود لأي عدد عشري في الفيزياء.</b> المواقع والسرعات والزوايا والجذور كلها أعداد صحيحة دقيقة، لذا يتفق متصفحان يعيدان تشغيل السجل نفسه كرةً بكرة — لا يوجد تقريب يستغله أي طرف.",
-  "pool.safe3": "<b>المثلث تسحبه السلسلة.</b> الانضمام يثبّت ارتفاع كتلة لم تُعدَّن بعد، وهاشها يخلط الكرات — فلا اللاعب ولا العقدة يستطيع اصطياد كسرة.",
+  "pool.safe3": "<b>ترتيب الكرات معروف منذ البداية.</b> رقم الجولة وحده يحدد المثلث، والصفحة تعرضه قبل أن يراهن أحد. بعد ذلك لا يحسم النتيجة سوى ضرباتكما.",
   "pool.safe4": "<b>التعطيل أو الخلاف:</b> بعد انتهاء المؤقّت يطالب أي لاعب <b>باسترداد المال</b>. الاستسلام أو الاتفاق أو الاسترداد هي النهايات الوحيدة — <b>لا يمكن سرقة أحد أبدًا</b>. العقد قابل للترقية.",
   "pool.safeHead": "لماذا الجولة آمنة وعادلة",
   "pool.scoreboardHead": "🏆 لوحة الجولات ذات الرهان",
@@ -148,7 +148,7 @@
   "pool.stakePh": "الرهان (NADO)",
   "pool.statusLabel": "الحالة",
   "pool.stripes": "المخططة",
-  "pool.sub": "لعبة <b>الكرة 8 حقيقية، واحد ضد واحد</b> على طبقة تنفيذ NADO — <b>برهان أو بدونه</b>. صوّب، اختر القوة والدوران، وتنطلق الكرات في <b>محاكاة عددية بفاصلة ثابتة</b> يحسبها كل متصفح حتى الوحدة نفسها: بلا أعداد عشرية، بلا خادم، بلا شيء تضطر للوثوق به. المثلث يوزّعه <b>هاش كتلة مستقبلية</b>، فلا أحد يستطيع اصطياد كسرة مواتية، وكل ضربة سطر واحد على السلسلة، فتستطيع أي جهة إعادة تشغيل الجولة كاملة. الفائز يأخذ القِدر — أو لا شيء إطلاقًا، إن أردت اللعب هكذا. محفظة ما بعد الكم، بلا تثبيت.",
+  "pool.sub": "لعبة <b>الكرة 8 حقيقية، واحد ضد واحد</b> على طبقة تنفيذ NADO — <b>برهان أو بدونه</b>. صوّب، اختر القوة والدوران، وتنطلق الكرات في <b>محاكاة عددية بفاصلة ثابتة</b> يحسبها كل متصفح حتى الوحدة نفسها: بلا أعداد عشرية، بلا خادم، بلا شيء تضطر للوثوق به. ترتيب الكرات <b>يحدده رقم الجولة</b> ويظهر قبل أن يراهن أحد، وكل ضربة سطر واحد على السلسلة، فتستطيع أي جهة إعادة تشغيل الجولة كاملة. الفائز يأخذ القِدر — أو لا شيء إطلاقًا، إن أردت اللعب هكذا. محفظة ما بعد الكم، بلا تثبيت.",
   "pool.tagFinished": " · منتهية ✓",
   "pool.tagLive": " · جارية",
   "pool.tagWaiting": " · بانتظار خصم",
@@ -180,7 +180,8 @@
   "pool.yourGames": "جولاتك",
   "pool.yourMove": "▶ دورك",
   "pool.yourShot": "دورك",
-  "pool.yourShotWait": "دورك — جارٍ المزامنة…"
+  "pool.yourShotWait": "دورك — جارٍ المزامنة…",
+  "pool.rackOpen": "🎱 هذا هو ترتيب الكرات الذي ستلعبان به. يحدده رقم الجولة، ويراه اللاعبان الآن."
  },
  "cs": {
   "pool.abort": "Nárokovat vrácení (soupeř nehraje)",
@@ -311,7 +312,7 @@
   "pool.rulesHead": "Pravidla podniku",
   "pool.safe1": "Kontrakt je čistá <b>úschova + záznam úderů</b> — pravidla běží v prohlížeči a každý úder se ukládá na řetězec v pořadí.",
   "pool.safe2": "<b>Fyzika neobsahuje žádná desetinná čísla.</b> Pozice, rychlosti, úhly i odmocniny jsou přesná celá čísla, takže dva prohlížeče přehrávající stejný záznam se shodnou kouli po kouli — není žádné zaokrouhlení, které by šlo zneužít.",
-  "pool.safe3": "<b>Trojúhelník losuje řetězec.</b> Připojení připne výšku bloku, který ještě není vytěžený, a jeho hash koule zamíchá — ani hráč, ani uzel si rozstřel nevyčíhá.",
+  "pool.safe3": "<b>Rozestavení je známé od začátku.</b> Trojúhelník určuje jen číslo partie a stránka ho ukáže dřív, než kdokoli vsadí. Dál už rozhodují jen vaše údery.",
   "pool.safe4": "<b>Zdržování nebo spor:</b> po vypršení hodin si kterýkoli hráč nárokuje <b>vrácení sázky</b>. Vzdát se / dohodnout / vrátit — jiné konce neexistují, <b>okrást tě nikdo nemůže</b>. Kontrakt lze aktualizovat.",
   "pool.safeHead": "Proč je partie férová a bezpečná",
   "pool.scoreboardHead": "🏆 Žebříček sázených partií",
@@ -331,7 +332,7 @@
   "pool.stakePh": "vklad (NADO)",
   "pool.statusLabel": "Stav",
   "pool.stripes": "půlené",
-  "pool.sub": "Opravdová <b>osmička jeden na jednoho</b> na exekuční vrstvě NADO — <b>se sázkou i bez ní</b>. Zamiř, zvol sílu a faleš a koule proběhnou <b>celočíselnou simulací v pevné řádové čárce</b>, kterou každý prohlížeč spočítá na stejnou jednotku: žádná desetinná čísla, žádný server, nic, čemu bys musel věřit. Trojúhelník rozdá <b>hash budoucího bloku</b>, takže si nikdo nevyčíhá výhodný rozstřel, a každý úder je jeden řádek v řetězci — celou partii si může přehrát kdokoli. Vítěz bere bank — nebo vůbec nic, pokud chceš hrát takhle. Postkvantová peněženka, nic se neinstaluje.",
+  "pool.sub": "Opravdová <b>osmička jeden na jednoho</b> na exekuční vrstvě NADO — <b>se sázkou i bez ní</b>. Zamiř, zvol sílu a faleš a koule proběhnou <b>celočíselnou simulací v pevné řádové čárce</b>, kterou každý prohlížeč spočítá na stejnou jednotku: žádná desetinná čísla, žádný server, nic, čemu bys musel věřit. Rozestavení koulí <b>určuje číslo partie</b> a vidíš ho dřív, než kdokoli vsadí, a každý úder je jeden řádek v řetězci — celou partii si může přehrát kdokoli. Vítěz bere bank — nebo vůbec nic, pokud chceš hrát takhle. Postkvantová peněženka, nic se neinstaluje.",
   "pool.tagFinished": " · dokončeno ✓",
   "pool.tagLive": " · živě",
   "pool.tagWaiting": " · čeká na soupeře",
@@ -363,7 +364,8 @@
   "pool.yourGames": "Tvoje partie",
   "pool.yourMove": "▶ TVŮJ TAH",
   "pool.yourShot": "TVŮJ ÚDER",
-  "pool.yourShotWait": "TVŮJ ÚDER — synchronizuji…"
+  "pool.yourShotWait": "TVŮJ ÚDER — synchronizuji…",
+  "pool.rackOpen": "🎱 S tímto rozestavením se bude hrát. Určuje ho číslo partie a oba hráči ho vidí už teď."
  },
  "de": {
   "pool.abort": "Rückerstattung einfordern (Gegner reagiert nicht)",
@@ -494,7 +496,7 @@
   "pool.rulesHead": "Hausregeln",
   "pool.safe1": "Der Vertrag ist reines <b>Treuhand + Stoßprotokoll</b> — die Regeln laufen im Browser, und jeder Stoß landet der Reihe nach in der Kette.",
   "pool.safe2": "<b>In der Physik steckt kein Fließkomma.</b> Positionen, Geschwindigkeiten, Winkel und Wurzeln sind exakte Ganzzahlen, also stimmen zwei Browser beim Nachspielen desselben Protokolls Kugel für Kugel überein — es gibt keine Rundung, die jemand ausnutzen könnte.",
-  "pool.safe3": "<b>Das Dreieck wird von der Kette ausgelost.</b> Der Beitritt fixiert eine noch nicht geschürfte Blockhöhe, deren Hash die Kugeln mischt — weder Spieler noch Node können sich einen Anstoß aussuchen.",
+  "pool.safe3": "<b>Die Aufstellung ist von Anfang an bekannt.</b> Allein die Partienummer bestimmt das Dreieck, und die Seite zeigt es, bevor jemand setzt. Danach entscheiden nur eure Stöße.",
   "pool.safe4": "<b>Verzögerung oder Streit:</b> nach Ablauf der Uhr fordert jeder Spieler die <b>Rückerstattung</b>. Aufgeben / einigen / erstatten sind die einzigen Ausgänge — <b>niemand kann bestohlen werden</b>. Der Vertrag ist aktualisierbar.",
   "pool.safeHead": "Warum die Partie sicher und fair ist",
   "pool.scoreboardHead": "🏆 Bestenliste der Einsatz-Partien",
@@ -514,7 +516,7 @@
   "pool.stakePh": "Einsatz (NADO)",
   "pool.statusLabel": "Status",
   "pool.stripes": "Halbe",
-  "pool.sub": "Echtes <b>8-Ball, einer gegen einen</b>, auf der NADO-Ausführungsschicht — <b>mit oder ohne Einsatz</b>. Zielen, Kraft und Effet wählen, und die Kugeln laufen durch eine <b>ganzzahlige Festkomma-Simulation</b>, die jeder Browser auf dieselbe Einheit genau berechnet: keine Fließkommazahlen, kein Server, nichts, dem man glauben müsste. Das Dreieck wird vom <b>Hash eines künftigen Blocks</b> gemischt, niemand kann sich also einen günstigen Anstoß erschleichen, und jeder Stoß ist eine Zeile in der Kette — die ganze Partie kann jeder nachspielen. Der Gewinner nimmt den Pot — oder eben gar nichts, wenn du so spielen willst. Post-Quantum-Wallet, keine Installation.",
+  "pool.sub": "Echtes <b>8-Ball, einer gegen einen</b>, auf der NADO-Ausführungsschicht — <b>mit oder ohne Einsatz</b>. Zielen, Kraft und Effet wählen, und die Kugeln laufen durch eine <b>ganzzahlige Festkomma-Simulation</b>, die jeder Browser auf dieselbe Einheit genau berechnet: keine Fließkommazahlen, kein Server, nichts, dem man glauben müsste. Die Aufstellung <b>ergibt sich aus der Partienummer</b> und ist zu sehen, bevor jemand setzt, und jeder Stoß ist eine Zeile in der Kette — die ganze Partie kann jeder nachspielen. Der Gewinner nimmt den Pot — oder eben gar nichts, wenn du so spielen willst. Post-Quantum-Wallet, keine Installation.",
   "pool.tagFinished": " · beendet ✓",
   "pool.tagLive": " · live",
   "pool.tagWaiting": " · wartet auf Gegner",
@@ -546,7 +548,8 @@
   "pool.yourGames": "Deine Partien",
   "pool.yourMove": "▶ DEIN ZUG",
   "pool.yourShot": "DU BIST DRAN",
-  "pool.yourShotWait": "DU BIST DRAN — Abgleich…"
+  "pool.yourShotWait": "DU BIST DRAN — Abgleich…",
+  "pool.rackOpen": "🎱 Mit dieser Aufstellung wird gespielt. Die Partienummer bestimmt sie, und beide Spieler sehen sie schon jetzt."
  },
  "en": {
   "pool.abort": "Claim refund (opponent stalled)",
@@ -677,7 +680,7 @@
   "pool.rulesHead": "House rules",
   "pool.safe1": "The contract is a pure <b>escrow + shot log</b> — the rules run in your browser, and every shot lands on-chain in order.",
   "pool.safe2": "<b>The physics has no floats in it.</b> Positions, speeds, angles and square roots are exact integers, so two browsers replaying the same log always agree ball for ball — there is no rounding for either side to exploit.",
-  "pool.safe3": "<b>The rack is drawn by the chain.</b> Joining pins a block height that hasn't been collected yet, and its hash shuffles the triangle — neither player nor the node can fish for a break.",
+  "pool.safe3": "<b>The rack is known from the start.</b> The frame number alone sets the triangle, and the page shows it before anyone stakes. From there only your shots decide.",
   "pool.safe4": "<b>Stall or dispute:</b> after the shot clock either player claims a <b>refund</b>. Concede / agree / refund are the only outcomes — <b>no one can ever be robbed</b>. The contract is upgradable.",
   "pool.safeHead": "How the frame is safe & fair",
   "pool.scoreboardHead": "🏆 Staked-frame scoreboard",
@@ -697,7 +700,7 @@
   "pool.stakePh": "stake (NADO)",
   "pool.statusLabel": "Status",
   "pool.stripes": "stripes",
-  "pool.sub": "Real <b>8-ball, one against one</b> on the NADO execution layer — <b>with or without a stake</b>. Aim, pick your power and your English, and the balls run a <b>fixed-point integer simulation</b> that every browser computes to the same unit: no floats, no server, nothing to trust. The rack is dealt by a <b>future block hash</b> so nobody can grind a favourable break, and every shot is one line in an on-chain log, so the whole frame is replayable by anyone. Winner takes the pot — or nothing at all, if that is how you want to play. Post-quantum wallet, no install.",
+  "pool.sub": "Real <b>8-ball, one against one</b> on the NADO execution layer — <b>with or without a stake</b>. Aim, pick your power and your English, and the balls run a <b>fixed-point integer simulation</b> that every browser computes to the same unit: no floats, no server, nothing to trust. The rack is <b>set by the frame number</b> and shown before anyone stakes, and every shot is one line in an on-chain log, so the whole frame is replayable by anyone. Winner takes the pot — or nothing at all, if that is how you want to play. Post-quantum wallet, no install.",
   "pool.tagFinished": " · finished ✓",
   "pool.tagLive": " · live",
   "pool.tagWaiting": " · waiting for opponent",
@@ -729,7 +732,8 @@
   "pool.yourGames": "Your frames",
   "pool.yourMove": "▶ YOUR MOVE",
   "pool.yourShot": "YOUR SHOT",
-  "pool.yourShotWait": "YOUR SHOT — syncing…"
+  "pool.yourShotWait": "YOUR SHOT — syncing…",
+  "pool.rackOpen": "🎱 This is the rack you will play. The frame number sets it, and both players see it now."
  },
  "es": {
   "pool.abort": "Reclamar reembolso (el rival no juega)",
@@ -860,7 +864,7 @@
   "pool.rulesHead": "Reglas de la casa",
   "pool.safe1": "El contrato es un simple <b>depósito + registro de tacadas</b>: las reglas corren en tu navegador y cada tacada queda en cadena, en orden.",
   "pool.safe2": "<b>La física no tiene coma flotante.</b> Posiciones, velocidades, ángulos y raíces son enteros exactos, así que dos navegadores que reproducen el mismo registro coinciden bola por bola: no hay redondeo que nadie pueda aprovechar.",
-  "pool.safe3": "<b>El triángulo lo sortea la cadena.</b> Al unirte se fija una altura de bloque aún no minada, y su hash baraja las bolas: ni los jugadores ni el nodo pueden buscarse una rotura.",
+  "pool.safe3": "<b>El triángulo se conoce desde el principio.</b> Solo el número de la partida lo determina, y la página lo muestra antes de que nadie apueste. A partir de ahí deciden únicamente vuestras tacadas.",
   "pool.safe4": "<b>Bloqueo o disputa:</b> pasado el reloj, cualquiera de los dos reclama el <b>reembolso</b>. Rendirse / acordar / reembolsar son los únicos finales: <b>nadie puede ser robado</b>. El contrato es actualizable.",
   "pool.safeHead": "Por qué la partida es segura y justa",
   "pool.scoreboardHead": "🏆 Marcador de partidas con apuesta",
@@ -880,7 +884,7 @@
   "pool.stakePh": "apuesta (NADO)",
   "pool.statusLabel": "Estado",
   "pool.stripes": "rayadas",
-  "pool.sub": "Bola 8 de verdad, <b>uno contra uno</b>, sobre la capa de ejecución de NADO — <b>con apuesta o sin ella</b>. Apunta, elige potencia y efecto, y las bolas corren una <b>simulación entera en coma fija</b> que todos los navegadores calculan hasta la misma unidad: sin decimales, sin servidor, sin nada en lo que confiar. El triángulo lo reparte el <b>hash de un bloque futuro</b>, así que nadie puede buscarse una rotura favorable, y cada tacada es una línea en la cadena: la partida entera es reproducible por cualquiera. El ganador se lleva el bote — o nada en absoluto, si así prefieres jugar. Monedero poscuántico, sin instalar nada.",
+  "pool.sub": "Bola 8 de verdad, <b>uno contra uno</b>, sobre la capa de ejecución de NADO — <b>con apuesta o sin ella</b>. Apunta, elige potencia y efecto, y las bolas corren una <b>simulación entera en coma fija</b> que todos los navegadores calculan hasta la misma unidad: sin decimales, sin servidor, sin nada en lo que confiar. El triángulo lo <b>fija el número de la partida</b> y se ve antes de que nadie apueste, y cada tacada es una línea en la cadena: la partida entera es reproducible por cualquiera. El ganador se lleva el bote — o nada en absoluto, si así prefieres jugar. Monedero poscuántico, sin instalar nada.",
   "pool.tagFinished": " · terminada ✓",
   "pool.tagLive": " · en vivo",
   "pool.tagWaiting": " · esperando rival",
@@ -912,7 +916,8 @@
   "pool.yourGames": "Tus partidas",
   "pool.yourMove": "▶ TU JUGADA",
   "pool.yourShot": "TU TACADA",
-  "pool.yourShotWait": "TU TACADA — sincronizando…"
+  "pool.yourShotWait": "TU TACADA — sincronizando…",
+  "pool.rackOpen": "🎱 Este es el triángulo con el que se jugará. Lo fija el número de la partida y ambos jugadores lo ven ya."
  },
  "fr": {
   "pool.abort": "Réclamer le remboursement (adversaire inactif)",
@@ -1043,7 +1048,7 @@
   "pool.rulesHead": "Règles de la maison",
   "pool.safe1": "Le contrat n'est qu'un <b>séquestre + journal des coups</b> : les règles tournent dans votre navigateur et chaque coup est écrit dans la chaîne, dans l'ordre.",
   "pool.safe2": "<b>La physique ne contient aucun flottant.</b> Positions, vitesses, angles et racines carrées sont des entiers exacts : deux navigateurs qui rejouent le même journal s'accordent bille par bille, sans arrondi exploitable.",
-  "pool.safe3": "<b>Le triangle est tiré par la chaîne.</b> Rejoindre fige une hauteur de bloc pas encore minée, et son hash mélange les billes : ni les joueurs ni le nœud ne peuvent se fabriquer une casse.",
+  "pool.safe3": "<b>Le triangle est connu dès le départ.</b> Seul le numéro de la partie le détermine, et la page l'affiche avant toute mise. Ensuite, seuls vos coups décident.",
   "pool.safe4": "<b>Blocage ou litige :</b> passé le chrono, l'un ou l'autre réclame le <b>remboursement</b>. Abandon / accord / remboursement sont les seules issues — <b>personne ne peut être volé</b>. Le contrat est évolutif.",
   "pool.safeHead": "Pourquoi la manche est sûre et équitable",
   "pool.scoreboardHead": "🏆 Classement des manches misées",
@@ -1063,7 +1068,7 @@
   "pool.stakePh": "mise (NADO)",
   "pool.statusLabel": "Statut",
   "pool.stripes": "rayées",
-  "pool.sub": "Du vrai <b>8 américain, un contre un</b>, sur la couche d'exécution NADO — <b>avec ou sans mise</b>. Visez, choisissez la puissance et l'effet, et les billes déroulent une <b>simulation entière en virgule fixe</b> que tous les navigateurs calculent à l'unité près : pas de flottants, pas de serveur, rien à croire sur parole. Le triangle est tiré par le <b>hash d'un bloc futur</b>, impossible donc de se fabriquer une casse favorable, et chaque coup est une ligne dans la chaîne — la manche entière est rejouable par n'importe qui. Le gagnant rafle le pot — ou rien du tout, si c'est ainsi que vous voulez jouer. Portefeuille post-quantique, sans installation.",
+  "pool.sub": "Du vrai <b>8 américain, un contre un</b>, sur la couche d'exécution NADO — <b>avec ou sans mise</b>. Visez, choisissez la puissance et l'effet, et les billes déroulent une <b>simulation entière en virgule fixe</b> que tous les navigateurs calculent à l'unité près : pas de flottants, pas de serveur, rien à croire sur parole. Le triangle est <b>fixé par le numéro de la partie</b> et visible avant toute mise, et chaque coup est une ligne dans la chaîne — la manche entière est rejouable par n'importe qui. Le gagnant rafle le pot — ou rien du tout, si c'est ainsi que vous voulez jouer. Portefeuille post-quantique, sans installation.",
   "pool.tagFinished": " · terminée ✓",
   "pool.tagLive": " · en direct",
   "pool.tagWaiting": " · en attente d'un adversaire",
@@ -1095,7 +1100,8 @@
   "pool.yourGames": "Vos manches",
   "pool.yourMove": "▶ À VOUS DE JOUER",
   "pool.yourShot": "À VOUS DE JOUER",
-  "pool.yourShotWait": "À VOUS — synchronisation…"
+  "pool.yourShotWait": "À VOUS — synchronisation…",
+  "pool.rackOpen": "🎱 Voici le triangle de cette partie. Son numéro le détermine, et les deux joueurs le voient dès maintenant."
  },
  "hi": {
   "pool.abort": "रिफ़ंड का दावा करें (प्रतिद्वंद्वी रुका हुआ है)",
@@ -1226,7 +1232,7 @@
   "pool.rulesHead": "हाउस रूल्स",
   "pool.safe1": "कॉन्ट्रैक्ट सिर्फ़ <b>एस्क्रो + शॉट लॉग</b> है — नियम आपके ब्राउज़र में चलते हैं और हर शॉट क्रम से चेन पर दर्ज होता है।",
   "pool.safe2": "<b>इस भौतिकी में कोई फ़्लोटिंग पॉइंट नहीं है।</b> स्थिति, गति, कोण और वर्गमूल सब सटीक पूर्णांक हैं, इसलिए एक ही लॉग चलाने वाले दो ब्राउज़र गेंद-दर-गेंद सहमत रहते हैं — किसी के लिए भुनाने लायक राउंडिंग है ही नहीं।",
-  "pool.safe3": "<b>रैक चेन तय करती है।</b> जुड़ते ही एक ऐसा ब्लॉक हाइट पिन हो जाता है जो अभी माइन नहीं हुआ, और उसका हैश त्रिकोण को फेंटता है — न खिलाड़ी, न नोड मनचाहा ब्रेक चुन सकता है।",
+  "pool.safe3": "<b>रैक शुरू से पता होता है।</b> त्रिकोण सिर्फ़ गेम नंबर से तय होता है, और पेज उसे किसी के दांव लगाने से पहले दिखाता है। उसके बाद सिर्फ़ आपके शॉट फ़ैसला करते हैं।",
   "pool.safe4": "<b>अटकाव या विवाद:</b> शॉट क्लॉक बीतने पर कोई भी खिलाड़ी <b>रिफ़ंड</b> मांग सकता है। हार मानना / सहमत होना / रिफ़ंड — यही तीन अंत हैं, <b>किसी को लूटा नहीं जा सकता</b>। कॉन्ट्रैक्ट अपग्रेड करने योग्य है।",
   "pool.safeHead": "यह फ़्रेम सुरक्षित और निष्पक्ष क्यों है",
   "pool.scoreboardHead": "🏆 दांव वाले फ़्रेम का स्कोरबोर्ड",
@@ -1246,7 +1252,7 @@
   "pool.stakePh": "दांव (NADO)",
   "pool.statusLabel": "स्थिति",
   "pool.stripes": "स्ट्राइप",
-  "pool.sub": "असली <b>एट-बॉल, एक बनाम एक</b> — NADO एग्ज़ीक्यूशन लेयर पर, <b>दांव के साथ या बिना</b>। निशाना लगाइए, पावर और स्पिन चुनिए, और गेंदें एक <b>फ़िक्स्ड-पॉइंट पूर्णांक सिमुलेशन</b> पर चलती हैं जिसे हर ब्राउज़र एक ही इकाई तक बराबर गिनता है: कोई फ़्लोटिंग पॉइंट नहीं, कोई सर्वर नहीं, भरोसा करने को कुछ नहीं। रैक को <b>आने वाले ब्लॉक का हैश</b> बांटता है, इसलिए कोई मनचाहा ब्रेक नहीं चुन सकता, और हर शॉट चेन पर लॉग की एक पंक्ति है — पूरा फ़्रेम कोई भी दोबारा चला सकता है। जीतने वाला पूरा पॉट ले जाता है — या कुछ भी नहीं, अगर आप ऐसे ही खेलना चाहें। पोस्ट-क्वांटम वॉलेट, कोई इंस्टॉल नहीं।",
+  "pool.sub": "असली <b>एट-बॉल, एक बनाम एक</b> — NADO एग्ज़ीक्यूशन लेयर पर, <b>दांव के साथ या बिना</b>। निशाना लगाइए, पावर और स्पिन चुनिए, और गेंदें एक <b>फ़िक्स्ड-पॉइंट पूर्णांक सिमुलेशन</b> पर चलती हैं जिसे हर ब्राउज़र एक ही इकाई तक बराबर गिनता है: कोई फ़्लोटिंग पॉइंट नहीं, कोई सर्वर नहीं, भरोसा करने को कुछ नहीं। रैक <b>गेम नंबर से तय होता है</b> और किसी के दांव लगाने से पहले दिखता है, और हर शॉट चेन पर लॉग की एक पंक्ति है — पूरा फ़्रेम कोई भी दोबारा चला सकता है। जीतने वाला पूरा पॉट ले जाता है — या कुछ भी नहीं, अगर आप ऐसे ही खेलना चाहें। पोस्ट-क्वांटम वॉलेट, कोई इंस्टॉल नहीं।",
   "pool.tagFinished": " · समाप्त ✓",
   "pool.tagLive": " · लाइव",
   "pool.tagWaiting": " · प्रतिद्वंद्वी का इंतज़ार",
@@ -1278,7 +1284,8 @@
   "pool.yourGames": "आपके फ़्रेम",
   "pool.yourMove": "▶ आपकी चाल",
   "pool.yourShot": "आपका शॉट",
-  "pool.yourShotWait": "आपका शॉट — सिंक हो रहा है…"
+  "pool.yourShotWait": "आपका शॉट — सिंक हो रहा है…",
+  "pool.rackOpen": "🎱 यही रैक इस गेम में खेला जाएगा। इसे गेम नंबर तय करता है और दोनों खिलाड़ी इसे अभी देख सकते हैं।"
  },
  "id": {
   "pool.abort": "Klaim refund (lawan menunda)",
@@ -1409,7 +1416,7 @@
   "pool.rulesHead": "Aturan main",
   "pool.safe1": "Kontraknya murni <b>escrow + catatan pukulan</b> — aturannya berjalan di peramban Anda, dan setiap pukulan tercatat di rantai secara berurutan.",
   "pool.safe2": "<b>Fisikanya tanpa bilangan pecahan sama sekali.</b> Posisi, kecepatan, sudut dan akar kuadrat semuanya bilangan bulat persis, jadi dua peramban yang memutar ulang catatan yang sama selalu sepakat bola per bola — tak ada pembulatan yang bisa dimanfaatkan siapa pun.",
-  "pool.safe3": "<b>Susunan bola diundi oleh rantai.</b> Bergabung mengunci tinggi blok yang belum ditambang, dan hash-nya mengocok segitiga — baik pemain maupun node tak bisa mengincar break tertentu.",
+  "pool.safe3": "<b>Susunan bola diketahui sejak awal.</b> Hanya nomor permainan yang menentukannya, dan halaman ini menampilkannya sebelum siapa pun bertaruh. Setelah itu hanya pukulan kalian yang menentukan.",
   "pool.safe4": "<b>Menggantung atau sengketa:</b> setelah jam pukulan habis, siapa pun bisa menuntut <b>pengembalian dana</b>. Menyerah / sepakat / refund adalah satu-satunya akhir — <b>tak ada yang bisa dirampok</b>. Kontraknya bisa ditingkatkan.",
   "pool.safeHead": "Kenapa babak ini aman & adil",
   "pool.scoreboardHead": "🏆 Papan skor babak bertaruhan",
@@ -1429,7 +1436,7 @@
   "pool.stakePh": "taruhan (NADO)",
   "pool.statusLabel": "Status",
   "pool.stripes": "bola garis",
-  "pool.sub": "Bola 8 sungguhan, <b>satu lawan satu</b>, di lapisan eksekusi NADO — <b>dengan atau tanpa taruhan</b>. Bidik, pilih tenaga dan efeknya, lalu bola menjalani <b>simulasi bilangan bulat titik-tetap</b> yang dihitung setiap peramban sampai satuan yang sama: tanpa bilangan pecahan, tanpa server, tanpa apa pun yang harus dipercaya. Susunan bola dikocok oleh <b>hash blok masa depan</b>, jadi tak seorang pun bisa mengincar break yang menguntungkan, dan setiap pukulan adalah satu baris di rantai — seluruh babak bisa diputar ulang siapa saja. Pemenang mengambil pot — atau tidak ada taruhan sama sekali, terserah Anda. Dompet pasca-kuantum, tanpa instalasi.",
+  "pool.sub": "Bola 8 sungguhan, <b>satu lawan satu</b>, di lapisan eksekusi NADO — <b>dengan atau tanpa taruhan</b>. Bidik, pilih tenaga dan efeknya, lalu bola menjalani <b>simulasi bilangan bulat titik-tetap</b> yang dihitung setiap peramban sampai satuan yang sama: tanpa bilangan pecahan, tanpa server, tanpa apa pun yang harus dipercaya. Susunan bola <b>ditentukan oleh nomor permainan</b> dan terlihat sebelum siapa pun bertaruh, dan setiap pukulan adalah satu baris di rantai — seluruh babak bisa diputar ulang siapa saja. Pemenang mengambil pot — atau tidak ada taruhan sama sekali, terserah Anda. Dompet pasca-kuantum, tanpa instalasi.",
   "pool.tagFinished": " · selesai ✓",
   "pool.tagLive": " · berlangsung",
   "pool.tagWaiting": " · menunggu lawan",
@@ -1461,7 +1468,8 @@
   "pool.yourGames": "Babak Anda",
   "pool.yourMove": "▶ GILIRANMU",
   "pool.yourShot": "GILIRAN ANDA",
-  "pool.yourShotWait": "GILIRAN ANDA — menyinkronkan…"
+  "pool.yourShotWait": "GILIRAN ANDA — menyinkronkan…",
+  "pool.rackOpen": "🎱 Inilah susunan bola yang akan dimainkan. Nomor permainan menentukannya, dan kedua pemain sudah melihatnya sekarang."
  },
  "it": {
   "pool.abort": "Richiedi il rimborso (avversario fermo)",
@@ -1592,7 +1600,7 @@
   "pool.rulesHead": "Regole della casa",
   "pool.safe1": "Il contratto è puro <b>deposito + registro dei tiri</b>: le regole girano nel tuo browser e ogni tiro finisce sulla catena, in ordine.",
   "pool.safe2": "<b>Nella fisica non c'è alcun numero in virgola mobile.</b> Posizioni, velocità, angoli e radici quadrate sono interi esatti, quindi due browser che rigiocano lo stesso registro concordano bilia per bilia: non c'è arrotondamento da sfruttare.",
-  "pool.safe3": "<b>Il triangolo lo estrae la catena.</b> Unirsi fissa un'altezza di blocco non ancora minata, e il suo hash mescola le bilie: né i giocatori né il nodo possono cercarsi uno spacco.",
+  "pool.safe3": "<b>Il triangolo è noto fin dall'inizio.</b> Lo stabilisce solo il numero della partita, e la pagina lo mostra prima che qualcuno punti. Da lì in poi decidono solo i vostri tiri.",
   "pool.safe4": "<b>Stallo o disputa:</b> scaduto l'orologio, ciascun giocatore chiede il <b>rimborso</b>. Ritirarsi / accordarsi / rimborsare sono gli unici esiti: <b>nessuno può essere derubato</b>. Il contratto è aggiornabile.",
   "pool.safeHead": "Perché la partita è sicura ed equa",
   "pool.scoreboardHead": "🏆 Classifica delle partite con posta",
@@ -1612,7 +1620,7 @@
   "pool.stakePh": "puntata (NADO)",
   "pool.statusLabel": "Stato",
   "pool.stripes": "spezzati",
-  "pool.sub": "Vera <b>palla 8, uno contro uno</b>, sul livello di esecuzione NADO — <b>con o senza posta</b>. Mira, scegli potenza ed effetto, e le bilie girano una <b>simulazione intera in virgola fissa</b> che ogni browser calcola alla stessa unità: niente decimali, niente server, niente da dover credere. Il triangolo lo distribuisce l'<b>hash di un blocco futuro</b>, quindi nessuno può cercarsi uno spacco favorevole, e ogni tiro è una riga sulla catena — l'intera partita è rigiocabile da chiunque. Chi vince prende il piatto — o niente del tutto, se preferisci giocare così. Portafoglio post-quantistico, nessuna installazione.",
+  "pool.sub": "Vera <b>palla 8, uno contro uno</b>, sul livello di esecuzione NADO — <b>con o senza posta</b>. Mira, scegli potenza ed effetto, e le bilie girano una <b>simulazione intera in virgola fissa</b> che ogni browser calcola alla stessa unità: niente decimali, niente server, niente da dover credere. Il triangolo è <b>stabilito dal numero della partita</b> e si vede prima che qualcuno punti, e ogni tiro è una riga sulla catena — l'intera partita è rigiocabile da chiunque. Chi vince prende il piatto — o niente del tutto, se preferisci giocare così. Portafoglio post-quantistico, nessuna installazione.",
   "pool.tagFinished": " · conclusa ✓",
   "pool.tagLive": " · in corso",
   "pool.tagWaiting": " · in attesa dell'avversario",
@@ -1644,7 +1652,8 @@
   "pool.yourGames": "Le tue partite",
   "pool.yourMove": "▶ TOCCA A TE",
   "pool.yourShot": "TOCCA A TE",
-  "pool.yourShotWait": "TOCCA A TE — sincronizzo…"
+  "pool.yourShotWait": "TOCCA A TE — sincronizzo…",
+  "pool.rackOpen": "🎱 Questo è il triangolo con cui si gioca. Lo stabilisce il numero della partita ed entrambi i giocatori lo vedono già ora."
  },
  "ja": {
   "pool.abort": "返金を請求（相手が停滞）",
@@ -1775,7 +1784,7 @@
   "pool.rulesHead": "ハウスルール",
   "pool.safe1": "コントラクトは純粋な<b>エスクローとショットログ</b>です。ルールはブラウザで動き、一打ごとに順番どおりチェーンへ記録されます。",
   "pool.safe2": "<b>物理演算に浮動小数点は一切ありません。</b>位置も速度も角度も平方根もすべて厳密な整数なので、同じログを再生した2つのブラウザは球ごとに一致します。悪用できる丸め誤差は存在しません。",
-  "pool.safe3": "<b>ラックはチェーンが引きます。</b>参加時にまだ採掘されていないブロック高を固定し、そのハッシュが三角形をシャッフルします。プレイヤーもノードも有利なブレイクを探れません。",
+  "pool.safe3": "<b>ラックは最初から分かっています。</b>三角形の並びはゲーム番号だけで決まり、誰かが賭ける前にページに表示されます。その先を決めるのは二人のショットだけです。",
   "pool.safe4": "<b>遅延や紛争：</b>ショットクロックを過ぎれば、どちらの側でも<b>返金</b>を請求できます。投了・合意・返金しか結末はなく、<b>誰も奪われません</b>。コントラクトはアップグレード可能です。",
   "pool.safeHead": "この一局が安全で公正な理由",
   "pool.scoreboardHead": "🏆 賭けゲームのランキング",
@@ -1795,7 +1804,7 @@
   "pool.stakePh": "賭け金（NADO）",
   "pool.statusLabel": "状態",
   "pool.stripes": "ストライプ",
-  "pool.sub": "本物の<b>エイトボール、一対一</b>を NADO 実行レイヤーで——<b>賭けても賭けなくても</b>。狙いを定め、力加減とひねりを決めれば、球は<b>固定小数点の整数シミュレーション</b>を走ります。どのブラウザでも同じ単位まで一致し、浮動小数点もサーバーも、信用しなければならないものもありません。ラックは<b>未来のブロックハッシュ</b>が並べるので有利なブレイクを探ることはできず、一打ごとがチェーン上のログ一行なので、誰でも一局まるごと再生できます。勝者がポットを総取り——あるいは何も賭けない、それもあなた次第。耐量子ウォレット、インストール不要。",
+  "pool.sub": "本物の<b>エイトボール、一対一</b>を NADO 実行レイヤーで——<b>賭けても賭けなくても</b>。狙いを定め、力加減とひねりを決めれば、球は<b>固定小数点の整数シミュレーション</b>を走ります。どのブラウザでも同じ単位まで一致し、浮動小数点もサーバーも、信用しなければならないものもありません。ラックは<b>ゲーム番号で決まり</b>、誰かが賭ける前に表示されます。一打ごとがチェーン上のログ一行なので、誰でも一局まるごと再生できます。勝者がポットを総取り——あるいは何も賭けない、それもあなた次第。耐量子ウォレット、インストール不要。",
   "pool.tagFinished": " · 終了 ✓",
   "pool.tagLive": " · 進行中",
   "pool.tagWaiting": " · 相手を待機中",
@@ -1827,7 +1836,8 @@
   "pool.yourGames": "あなたのゲーム",
   "pool.yourMove": "▶ あなたの番",
   "pool.yourShot": "あなたの番",
-  "pool.yourShotWait": "あなたの番 — 同期中…"
+  "pool.yourShotWait": "あなたの番 — 同期中…",
+  "pool.rackOpen": "🎱 このゲームで使うラックです。ゲーム番号で決まり、両プレイヤーが今すぐ確認できます。"
  },
  "ko": {
   "pool.abort": "환불 청구 (상대가 지연 중)",
@@ -1958,7 +1968,7 @@
   "pool.rulesHead": "하우스 룰",
   "pool.safe1": "컨트랙트는 순수한 <b>에스크로 + 샷 로그</b>입니다 — 규칙은 브라우저에서 돌고, 모든 샷은 순서대로 체인에 남습니다.",
   "pool.safe2": "<b>물리 계산에 부동소수점은 하나도 없습니다.</b> 위치·속도·각도·제곱근이 모두 정확한 정수라, 같은 로그를 재생한 두 브라우저는 공 하나까지 일치합니다 — 악용할 반올림 오차가 없습니다.",
-  "pool.safe3": "<b>랙은 체인이 뽑습니다.</b> 참가하면 아직 채굴되지 않은 블록 높이가 고정되고, 그 해시가 삼각형을 섞습니다 — 플레이어도 노드도 브레이크를 골라낼 수 없습니다.",
+  "pool.safe3": "<b>랙은 처음부터 공개됩니다.</b> 삼각형 배열은 게임 번호만으로 정해지고, 누구든 내기를 걸기 전에 페이지에 표시됩니다. 그다음은 두 사람의 샷만이 결정합니다.",
   "pool.safe4": "<b>지연이나 분쟁:</b> 샷 클록이 지나면 어느 쪽이든 <b>환불</b>을 청구할 수 있습니다. 기권 / 합의 / 환불이 유일한 결말이며 <b>누구도 돈을 빼앗길 수 없습니다</b>. 컨트랙트는 업그레이드 가능합니다.",
   "pool.safeHead": "이 게임이 안전하고 공정한 이유",
   "pool.scoreboardHead": "🏆 내기 게임 순위표",
@@ -1978,7 +1988,7 @@
   "pool.stakePh": "판돈 (NADO)",
   "pool.statusLabel": "상태",
   "pool.stripes": "스트라이프",
-  "pool.sub": "진짜 <b>에이트볼 1대1</b>을 NADO 실행 레이어에서 — <b>내기를 걸어도, 안 걸어도</b>. 조준하고 세기와 잉글리시를 고르면 공은 <b>고정소수점 정수 시뮬레이션</b>을 따라 굴러갑니다. 모든 브라우저가 같은 단위까지 똑같이 계산하며, 부동소수점도 서버도, 믿어야 할 것도 없습니다. 랙은 <b>아직 채굴되지 않은 블록의 해시</b>가 섞으므로 유리한 브레이크를 골라낼 수 없고, 한 샷이 체인 로그 한 줄이라 누구나 한 게임을 통째로 재생할 수 있습니다. 이긴 쪽이 판돈을 가져갑니다 — 혹은 아무것도 걸지 않거나, 그건 당신 선택입니다. 양자내성 지갑, 설치 불필요.",
+  "pool.sub": "진짜 <b>에이트볼 1대1</b>을 NADO 실행 레이어에서 — <b>내기를 걸어도, 안 걸어도</b>. 조준하고 세기와 잉글리시를 고르면 공은 <b>고정소수점 정수 시뮬레이션</b>을 따라 굴러갑니다. 모든 브라우저가 같은 단위까지 똑같이 계산하며, 부동소수점도 서버도, 믿어야 할 것도 없습니다. 랙은 <b>게임 번호로 정해지고</b> 누구든 내기를 걸기 전에 공개되며, 한 샷이 체인 로그 한 줄이라 누구나 한 게임을 통째로 재생할 수 있습니다. 이긴 쪽이 판돈을 가져갑니다 — 혹은 아무것도 걸지 않거나, 그건 당신 선택입니다. 양자내성 지갑, 설치 불필요.",
   "pool.tagFinished": " · 종료 ✓",
   "pool.tagLive": " · 진행 중",
   "pool.tagWaiting": " · 상대 대기 중",
@@ -2010,7 +2020,8 @@
   "pool.yourGames": "내 게임",
   "pool.yourMove": "▶ 내 차례",
   "pool.yourShot": "당신 차례",
-  "pool.yourShotWait": "당신 차례 — 동기화 중…"
+  "pool.yourShotWait": "당신 차례 — 동기화 중…",
+  "pool.rackOpen": "🎱 이 게임에서 칠 랙입니다. 게임 번호로 정해지며 두 플레이어 모두 지금 볼 수 있습니다."
  },
  "pl": {
   "pool.abort": "Odbierz zwrot (przeciwnik zwleka)",
@@ -2141,7 +2152,7 @@
   "pool.rulesHead": "Zasady stołu",
   "pool.safe1": "Kontrakt to czysty <b>depozyt + log uderzeń</b> — zasady działają w twojej przeglądarce, a każde uderzenie trafia do łańcucha po kolei.",
   "pool.safe2": "<b>W fizyce nie ma liczb zmiennoprzecinkowych.</b> Pozycje, prędkości, kąty i pierwiastki to dokładne liczby całkowite, więc dwie przeglądarki odtwarzające ten sam log zawsze zgadzają się co do każdej bili — nie ma zaokrągleń, które ktoś mógłby wykorzystać.",
-  "pool.safe3": "<b>Ustawienie bil losuje łańcuch.</b> Dołączenie wskazuje wysokość bloku, który jeszcze nie powstał, a jego hash tasuje trójkąt — ani gracz, ani węzeł nie może wyłowić korzystnego rozbicia.",
+  "pool.safe3": "<b>Ustawienie bil jest znane od początku.</b> Wyznacza je tylko numer partii, a strona pokazuje je, zanim ktokolwiek postawi stawkę. Dalej decydują już tylko wasze uderzenia.",
   "pool.safe4": "<b>Zwłoka lub spór:</b> po upływie zegara każdy z graczy może odebrać <b>zwrot</b>. Poddanie / zgoda / zwrot to jedyne wyniki — <b>nikt nigdy nie zostanie okradziony</b>. Kontrakt można aktualizować.",
   "pool.safeHead": "Dlaczego partia jest bezpieczna i uczciwa",
   "pool.scoreboardHead": "🏆 Ranking partii o stawkę",
@@ -2161,7 +2172,7 @@
   "pool.stakePh": "stawka (NADO)",
   "pool.statusLabel": "Status",
   "pool.stripes": "połówki",
-  "pool.sub": "Prawdziwa <b>ósemka, jeden na jeden</b> w warstwie wykonawczej NADO — <b>o stawkę lub bez</b>. Celuj, wybierz siłę i rotację, a bile toczą się w <b>symulacji stałoprzecinkowej na liczbach całkowitych</b>, którą każda przeglądarka liczy identycznie: bez liczb zmiennoprzecinkowych, bez serwera, bez zaufania. Bile ustawia <b>hash przyszłego bloku</b>, więc nikt nie wyłowi korzystnego rozbicia, a każde uderzenie to jedna linia w logu w łańcuchu, więc całą partię może odtworzyć każdy. Zwycięzca bierze pulę — albo nic, jeśli tak wolisz grać. Portfel postkwantowy, bez instalacji.",
+  "pool.sub": "Prawdziwa <b>ósemka, jeden na jeden</b> w warstwie wykonawczej NADO — <b>o stawkę lub bez</b>. Celuj, wybierz siłę i rotację, a bile toczą się w <b>symulacji stałoprzecinkowej na liczbach całkowitych</b>, którą każda przeglądarka liczy identycznie: bez liczb zmiennoprzecinkowych, bez serwera, bez zaufania. Ustawienie bil <b>wynika z numeru partii</b> i widać je, zanim ktokolwiek postawi stawkę, a każde uderzenie to jedna linia w logu w łańcuchu, więc całą partię może odtworzyć każdy. Zwycięzca bierze pulę — albo nic, jeśli tak wolisz grać. Portfel postkwantowy, bez instalacji.",
   "pool.tagFinished": " · zakończona ✓",
   "pool.tagLive": " · trwa",
   "pool.tagWaiting": " · czeka na przeciwnika",
@@ -2193,7 +2204,8 @@
   "pool.yourGames": "Twoje partie",
   "pool.yourMove": "▶ TWÓJ RUCH",
   "pool.yourShot": "TWOJE UDERZENIE",
-  "pool.yourShotWait": "TWOJE UDERZENIE — synchronizacja…"
+  "pool.yourShotWait": "TWOJE UDERZENIE — synchronizacja…",
+  "pool.rackOpen": "🎱 Tym ustawieniem bil rozegracie partię. Wyznacza je numer partii i obaj gracze widzą je już teraz."
  },
  "pt": {
   "pool.abort": "Reivindicar reembolso (oponente parou de jogar)",
@@ -2324,7 +2336,7 @@
   "pool.rulesHead": "Regras da casa",
   "pool.safe1": "O contrato é apenas <b>garantia + registo de tacadas</b> — as regras correm no teu navegador e cada tacada fica na cadeia, por ordem.",
   "pool.safe2": "<b>A física não usa vírgula flutuante.</b> Posições, velocidades, ângulos e raízes são inteiros exatos, por isso dois navegadores que reproduzem o mesmo registo concordam bola a bola — não há arredondamento para ninguém explorar.",
-  "pool.safe3": "<b>O triângulo é sorteado pela cadeia.</b> Ao entrares fixa-se uma altura de bloco ainda não minada, e o seu hash baralha as bolas — nem jogador nem nó conseguem garimpar uma quebra.",
+  "pool.safe3": "<b>O triângulo é conhecido desde o início.</b> Só o número da partida o define, e a página mostra-o antes de alguém apostar. A partir daí, só as tacadas decidem.",
   "pool.safe4": "<b>Impasse ou disputa:</b> passado o relógio, qualquer jogador reclama o <b>reembolso</b>. Desistir / acordar / reembolsar são os únicos desfechos — <b>ninguém pode ser roubado</b>. O contrato é atualizável.",
   "pool.safeHead": "Porque a partida é segura e justa",
   "pool.scoreboardHead": "🏆 Placar das partidas apostadas",
@@ -2344,7 +2356,7 @@
   "pool.stakePh": "aposta (NADO)",
   "pool.statusLabel": "Status",
   "pool.stripes": "listradas",
-  "pool.sub": "Bola 8 a sério, <b>um contra um</b>, na camada de execução da NADO — <b>com ou sem aposta</b>. Mira, escolhe a força e o efeito, e as bolas correm uma <b>simulação inteira em vírgula fixa</b> que todos os navegadores calculam até à mesma unidade: sem decimais, sem servidor, nada em que confiar. O triângulo é sorteado pelo <b>hash de um bloco futuro</b>, por isso ninguém consegue garimpar uma quebra favorável, e cada tacada é uma linha na cadeia — a partida inteira é reproduzível por qualquer pessoa. Quem ganha leva o bolo — ou nada, se preferires jogar assim. Carteira pós-quântica, sem instalação.",
+  "pool.sub": "Bola 8 a sério, <b>um contra um</b>, na camada de execução da NADO — <b>com ou sem aposta</b>. Mira, escolhe a força e o efeito, e as bolas correm uma <b>simulação inteira em vírgula fixa</b> que todos os navegadores calculam até à mesma unidade: sem decimais, sem servidor, nada em que confiar. O triângulo é <b>definido pelo número da partida</b> e fica à vista antes de alguém apostar, e cada tacada é uma linha na cadeia — a partida inteira é reproduzível por qualquer pessoa. Quem ganha leva o bolo — ou nada, se preferires jogar assim. Carteira pós-quântica, sem instalação.",
   "pool.tagFinished": " · terminado ✓",
   "pool.tagLive": " · ao vivo",
   "pool.tagWaiting": " · aguardando oponente",
@@ -2376,7 +2388,8 @@
   "pool.yourGames": "As tuas partidas",
   "pool.yourMove": "▶ SUA VEZ",
   "pool.yourShot": "A TUA TACADA",
-  "pool.yourShotWait": "A TUA TACADA — a sincronizar…"
+  "pool.yourShotWait": "A TUA TACADA — a sincronizar…",
+  "pool.rackOpen": "🎱 Este é o triângulo desta partida. O número da partida define-o e os dois jogadores já o veem."
  },
  "ru": {
   "pool.abort": "Забрать возврат (соперник тянет время)",
@@ -2507,7 +2520,7 @@
   "pool.rulesHead": "Правила заведения",
   "pool.safe1": "Контракт — это чистое <b>эскроу плюс журнал ударов</b>: правила работают в браузере, а каждый удар по порядку ложится в цепочку.",
   "pool.safe2": "<b>В физике нет ни одного числа с плавающей точкой.</b> Координаты, скорости, углы и корни — точные целые, поэтому два браузера, переигрывая один журнал, сходятся шар в шар: округления, которым можно было бы воспользоваться, попросту нет.",
-  "pool.safe3": "<b>Пирамиду тянет сама цепочка.</b> Присоединение фиксирует ещё не добытую высоту блока, и её хеш перемешивает шары — ни игрок, ни узел не могут подобрать себе разбой.",
+  "pool.safe3": "<b>Пирамида известна с самого начала.</b> Её задаёт только номер партии, и страница показывает её до того, как кто-либо сделает ставку. Дальше всё решают только ваши удары.",
   "pool.safe4": "<b>Затягивание или спор:</b> по истечении часов любой игрок требует <b>возврат</b>. Сдаться / согласиться / вернуть — других исходов нет, <b>обокрасть никого нельзя</b>. Контракт обновляемый.",
   "pool.safeHead": "Почему партия честна и безопасна",
   "pool.scoreboardHead": "🏆 Таблица партий со ставками",
@@ -2527,7 +2540,7 @@
   "pool.stakePh": "ставка (NADO)",
   "pool.statusLabel": "Статус",
   "pool.stripes": "полосатые",
-  "pool.sub": "Настоящий <b>пул-8, один на один</b>, на слое исполнения NADO — <b>со ставкой или без</b>. Прицельтесь, выберите силу и винт, и шары прокатятся через <b>целочисленную симуляцию с фиксированной точкой</b>, которую каждый браузер считает до той же единицы: никаких плавающих чисел, никакого сервера, ничего, чему надо верить. Пирамиду раздаёт <b>хеш будущего блока</b>, так что подобрать себе удобный разбой невозможно, а каждый удар — одна строка в цепочке, и всю партию может переиграть кто угодно. Победитель забирает банк — или вообще ничего, если вам так больше нравится. Постквантовый кошелёк, без установки.",
+  "pool.sub": "Настоящий <b>пул-8, один на один</b>, на слое исполнения NADO — <b>со ставкой или без</b>. Прицельтесь, выберите силу и винт, и шары прокатятся через <b>целочисленную симуляцию с фиксированной точкой</b>, которую каждый браузер считает до той же единицы: никаких плавающих чисел, никакого сервера, ничего, чему надо верить. Пирамиду <b>задаёт номер партии</b>, и её видно до того, как кто-либо сделает ставку, а каждый удар — одна строка в цепочке, и всю партию может переиграть кто угодно. Победитель забирает банк — или вообще ничего, если вам так больше нравится. Постквантовый кошелёк, без установки.",
   "pool.tagFinished": " · завершена ✓",
   "pool.tagLive": " · идёт",
   "pool.tagWaiting": " · ждёт соперника",
@@ -2559,7 +2572,8 @@
   "pool.yourGames": "Ваши партии",
   "pool.yourMove": "▶ ВАШ ХОД",
   "pool.yourShot": "ВАШ УДАР",
-  "pool.yourShotWait": "ВАШ УДАР — синхронизация…"
+  "pool.yourShotWait": "ВАШ УДАР — синхронизация…",
+  "pool.rackOpen": "🎱 Этой пирамидой и будет сыграна партия. Её задаёт номер партии, и оба игрока видят её уже сейчас."
  },
  "tr": {
   "pool.abort": "İade talep et (rakip oyalanıyor)",
@@ -2690,7 +2704,7 @@
   "pool.rulesHead": "Salon kuralları",
   "pool.safe1": "Sözleşme salt <b>emanet + vuruş kaydı</b>: kurallar tarayıcında çalışır, her vuruş sırayla zincire yazılır.",
   "pool.safe2": "<b>Fizikte hiç kayan nokta yok.</b> Konumlar, hızlar, açılar ve karekökler tam sayı, dolayısıyla aynı kaydı oynatan iki tarayıcı top top aynı sonuca varır — kimsenin sömürebileceği bir yuvarlama yok.",
-  "pool.safe3": "<b>Üçgeni zincir çeker.</b> Katılmak henüz kazılmamış bir blok yüksekliğini sabitler, onun hash'i topları karar — ne oyuncu ne düğüm kendine açılış ayarlayabilir.",
+  "pool.safe3": "<b>Diziliş baştan bellidir.</b> Üçgeni yalnızca oyun numarası belirler ve sayfa, kimse bahis koymadan önce onu gösterir. Sonrasını yalnızca vuruşlarınız belirler.",
   "pool.safe4": "<b>Oyalama ya da anlaşmazlık:</b> vuruş süresi dolduğunda iki oyuncudan biri <b>iadeyi</b> talep eder. Teslim olmak / anlaşmak / iade — başka son yok, <b>kimse soyulamaz</b>. Sözleşme yükseltilebilir.",
   "pool.safeHead": "Parti neden güvenli ve adil",
   "pool.scoreboardHead": "🏆 Bahisli parti sıralaması",
@@ -2710,7 +2724,7 @@
   "pool.stakePh": "bahis (NADO)",
   "pool.statusLabel": "Durum",
   "pool.stripes": "çizgili toplar",
-  "pool.sub": "Gerçek <b>8 numara, teke tek</b> — NADO yürütme katmanında, <b>bahisli ya da bahissiz</b>. Nişan al, gücünü ve efeni seç; toplar <b>sabit noktalı tam sayı simülasyonunda</b> yuvarlanır: her tarayıcı aynı birime kadar aynı sonucu hesaplar, kayan nokta yok, sunucu yok, güvenmen gereken hiçbir şey yok. Üçgeni <b>henüz kazılmamış bir bloğun hash'i</b> karar, yani kimse kendine uygun bir açılış ayarlayamaz; her vuruş zincirdeki bir satır, yani partiyi baştan sona herkes yeniden oynatabilir. Kazanan potu alır — ya da hiç bahis olmaz, nasıl istersen. Post-kuantum cüzdan, kurulum yok.",
+  "pool.sub": "Gerçek <b>8 numara, teke tek</b> — NADO yürütme katmanında, <b>bahisli ya da bahissiz</b>. Nişan al, gücünü ve efeni seç; toplar <b>sabit noktalı tam sayı simülasyonunda</b> yuvarlanır: her tarayıcı aynı birime kadar aynı sonucu hesaplar, kayan nokta yok, sunucu yok, güvenmen gereken hiçbir şey yok. Üçgeni <b>oyun numarası belirler</b> ve kimse bahis koymadan önce görünür; her vuruş zincirdeki bir satır, yani partiyi baştan sona herkes yeniden oynatabilir. Kazanan potu alır — ya da hiç bahis olmaz, nasıl istersen. Post-kuantum cüzdan, kurulum yok.",
   "pool.tagFinished": " · bitti ✓",
   "pool.tagLive": " · canlı",
   "pool.tagWaiting": " · rakip bekleniyor",
@@ -2742,7 +2756,8 @@
   "pool.yourGames": "Partilerin",
   "pool.yourMove": "▶ SIRA SENDE",
   "pool.yourShot": "SIRA SENDE",
-  "pool.yourShotWait": "SIRA SENDE — eşitleniyor…"
+  "pool.yourShotWait": "SIRA SENDE — eşitleniyor…",
+  "pool.rackOpen": "🎱 Bu oyunda bu diziliş kullanılacak. Onu oyun numarası belirler ve iki oyuncu da şimdiden görür."
  },
  "vi": {
   "pool.abort": "Đòi hoàn tiền (đối thủ trì hoãn)",
@@ -2873,7 +2888,7 @@
   "pool.rulesHead": "Luật nhà",
   "pool.safe1": "Hợp đồng chỉ là <b>ký quỹ + nhật ký cú đánh</b> — luật chạy trong trình duyệt của bạn, và mỗi cú đánh được ghi lên chuỗi theo thứ tự.",
   "pool.safe2": "<b>Phần vật lý không dùng số thực.</b> Vị trí, tốc độ, góc và căn bậc hai đều là số nguyên chính xác, nên hai trình duyệt phát lại cùng một nhật ký luôn khớp nhau từng viên bi — không có sai số làm tròn nào để lợi dụng.",
-  "pool.safe3": "<b>Thế bi do chuỗi bốc.</b> Khi tham gia, một chiều cao khối chưa được đào sẽ bị ghim, và hash của nó xáo tam giác — cả người chơi lẫn node đều không săn được cú phá.",
+  "pool.safe3": "<b>Thế bi được biết ngay từ đầu.</b> Chỉ số hiệu ván quyết định tam giác, và trang hiển thị nó trước khi ai đặt cược. Từ đó chỉ còn các cú đánh của hai bạn quyết định.",
   "pool.safe4": "<b>Câu giờ hoặc tranh chấp:</b> hết đồng hồ, bên nào cũng có thể đòi <b>hoàn tiền</b>. Chịu thua / đồng thuận / hoàn tiền là ba kết cục duy nhất — <b>không ai có thể bị cướp</b>. Hợp đồng có thể nâng cấp.",
   "pool.safeHead": "Vì sao ván đấu an toàn và công bằng",
   "pool.scoreboardHead": "🏆 Bảng xếp hạng ván có cược",
@@ -2893,7 +2908,7 @@
   "pool.stakePh": "tiền cược (NADO)",
   "pool.statusLabel": "Trạng thái",
   "pool.stripes": "bi sọc",
-  "pool.sub": "Bi-a 8 bóng thật sự, <b>một chọi một</b>, trên lớp thực thi NADO — <b>có cược hoặc không</b>. Ngắm, chọn lực và độ xoáy, rồi bi lăn theo một <b>mô phỏng số nguyên dấu phẩy tĩnh</b> mà mọi trình duyệt đều tính ra cùng một đơn vị: không số thực, không máy chủ, không có gì phải tin. Thế bi đầu ván do <b>hash của một khối chưa đào</b> xáo, nên không ai săn được cú phá thuận lợi, và mỗi cú đánh là một dòng nhật ký trên chuỗi — ai cũng phát lại được cả ván. Người thắng ôm trọn tiền cược — hoặc chẳng cược gì cả, tuỳ bạn. Ví hậu lượng tử, không cần cài đặt.",
+  "pool.sub": "Bi-a 8 bóng thật sự, <b>một chọi một</b>, trên lớp thực thi NADO — <b>có cược hoặc không</b>. Ngắm, chọn lực và độ xoáy, rồi bi lăn theo một <b>mô phỏng số nguyên dấu phẩy tĩnh</b> mà mọi trình duyệt đều tính ra cùng một đơn vị: không số thực, không máy chủ, không có gì phải tin. Thế bi đầu ván <b>do số hiệu ván định sẵn</b> và hiện ra trước khi ai đặt cược, và mỗi cú đánh là một dòng nhật ký trên chuỗi — ai cũng phát lại được cả ván. Người thắng ôm trọn tiền cược — hoặc chẳng cược gì cả, tuỳ bạn. Ví hậu lượng tử, không cần cài đặt.",
   "pool.tagFinished": " · đã kết thúc ✓",
   "pool.tagLive": " · đang diễn ra",
   "pool.tagWaiting": " · đang chờ đối thủ",
@@ -2925,7 +2940,8 @@
   "pool.yourGames": "Ván của bạn",
   "pool.yourMove": "▶ ĐẾN LƯỢT BẠN",
   "pool.yourShot": "LƯỢT CỦA BẠN",
-  "pool.yourShotWait": "LƯỢT CỦA BẠN — đang đồng bộ…"
+  "pool.yourShotWait": "LƯỢT CỦA BẠN — đang đồng bộ…",
+  "pool.rackOpen": "🎱 Đây là thế bi của ván này. Số hiệu ván định sẵn nó và cả hai người chơi đều thấy ngay bây giờ."
  },
  "zh": {
   "pool.abort": "领取退款（对手拖延不动）",
@@ -3056,7 +3072,7 @@
   "pool.rulesHead": "本店规则",
   "pool.safe1": "合约只是<b>托管加出杆日志</b>——规则跑在你的浏览器里，每一杆按顺序上链。",
   "pool.safe2": "<b>这套物理里没有浮点数。</b>位置、速度、角度和开方全是精确整数，所以两个浏览器重放同一份日志，结果会逐球一致——没有任何可供利用的舍入误差。",
-  "pool.safe3": "<b>球堆由链来抽签。</b>加入时会锁定一个尚未挖出的区块高度，用它的哈希洗球——玩家和节点都无法刷出想要的开球。",
+  "pool.safe3": "<b>球堆从一开始就是公开的。</b>三角球堆只由对局编号决定，页面会在任何人下注之前显示它。之后只由你们的击球决定胜负。",
   "pool.safe4": "<b>拖延或争议：</b>出杆计时结束后，任一方都可以申请<b>退款</b>。认输 / 达成一致 / 退款是仅有的三种结局——<b>谁都不可能被抢走钱</b>。合约可升级。",
   "pool.safeHead": "这局为什么安全又公平",
   "pool.scoreboardHead": "🏆 有赌注对局排行榜",
@@ -3076,7 +3092,7 @@
   "pool.stakePh": "押注（NADO）",
   "pool.statusLabel": "状态",
   "pool.stripes": "花色球",
-  "pool.sub": "真正的<b>八球单挑</b>，跑在 NADO 执行层上——<b>可以赌，也可以不赌</b>。瞄准、选力度、加杆法，球会走一套<b>定点整数模拟</b>：每个浏览器都算到同一个单位，没有浮点数，没有服务器，没有需要信任的东西。开球前的球堆由<b>未来区块的哈希</b>洗出，谁也刷不到有利的开球；每一杆都是链上日志里的一行，整局任何人都能重放。赢家通吃底池——或者什么都不押，随你。后量子钱包，免安装。",
+  "pool.sub": "真正的<b>八球单挑</b>，跑在 NADO 执行层上——<b>可以赌，也可以不赌</b>。瞄准、选力度、加杆法，球会走一套<b>定点整数模拟</b>：每个浏览器都算到同一个单位，没有浮点数，没有服务器，没有需要信任的东西。开球前的球堆<b>由对局编号决定</b>，在任何人下注之前就能看到；每一杆都是链上日志里的一行，整局任何人都能重放。赢家通吃底池——或者什么都不押，随你。后量子钱包，免安装。",
   "pool.tagFinished": " · 已结束 ✓",
   "pool.tagLive": " · 进行中",
   "pool.tagWaiting": " · 等待对手",
@@ -3108,6 +3124,7 @@
   "pool.yourGames": "你的对局",
   "pool.yourMove": "▶ 轮到你行动",
   "pool.yourShot": "轮到你出杆",
-  "pool.yourShotWait": "轮到你 —— 同步中…"
+  "pool.yourShotWait": "轮到你 —— 同步中…",
+  "pool.rackOpen": "🎱 这就是本局要打的球堆。它由对局编号决定，双方现在就能看到。"
  }
 }

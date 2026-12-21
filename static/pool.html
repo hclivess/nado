@@ -13,14 +13,14 @@
 
   gtag('config', 'G-CVV3P9KZFC');
 </script>
-<meta name="description" content="NADO Pool — real 8-ball, one against one, on the NADO blockchain. Deterministic integer physics both browsers compute identically, a block-seeded rack, every shot logged on-chain. Play for stakes or for nothing.">
+<meta name="description" content="NADO Pool — real 8-ball, one against one, on the NADO blockchain. Deterministic integer physics both browsers compute identically, a rack set by the frame number, every shot logged on-chain. Play for stakes or for nothing.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://pool.nadochain.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NADO">
 <meta property="og:url" content="https://pool.nadochain.com/">
 <meta property="og:title" content="NADO Pool — 8-ball duels, with or without stakes, post-quantum">
-<meta property="og:description" content="NADO Pool — real 8-ball, one against one, on the NADO blockchain. Deterministic integer physics both browsers compute identically, a block-seeded rack, every shot logged on-chain. Play for stakes or for nothing.">
+<meta property="og:description" content="NADO Pool — real 8-ball, one against one, on the NADO blockchain. Deterministic integer physics both browsers compute identically, a rack set by the frame number, every shot logged on-chain. Play for stakes or for nothing.">
 <meta property="og:image" content="https://nadochain.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -28,7 +28,7 @@
 <meta name="twitter:site" content="@nadochain">
 <meta name="twitter:title" content="NADO Pool — 8-ball duels, with or without stakes, post-quantum">
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Pool", "url": "https://pool.nadochain.com/", "description": "Real 8-ball, one against one, on the NADO blockchain: deterministic integer physics, a block-seeded rack and every shot logged on-chain. Play for stakes or for free.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Pool", "url": "https://pool.nadochain.com/", "description": "Real 8-ball, one against one, on the NADO blockchain: deterministic integer physics, a rack set by the frame number and every shot logged on-chain. Play for stakes or for free.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%2220%22%20fill%3D%22%2314181d%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23f6f8fa%22/%3E%3Ctext%20x%3D%2224%22%20y%3D%2230%22%20font-size%3D%2214%22%20font-family%3D%22system-ui%22%20font-weight%3D%22700%22%20text-anchor%3D%22middle%22%20fill%3D%22%2314181d%22%3E8%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b0f14">
 <script src="/static/i18n.js"></script>
@@ -98,7 +98,7 @@
     <circle cx="24" cy="24" r="20" fill="#14181d"/><circle cx="24" cy="24" r="9" fill="#f6f8fa"/>
     <text x="24" y="30" font-size="14" font-family="system-ui" font-weight="700" text-anchor="middle" fill="#14181d">8</text></svg></span>
     <h1>NADO <span class="a">Pool</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="pool.allApps">🎮 All apps</a></header>
-  <p class="sub" data-i18n-html="pool.sub">Real <b>8-ball, one against one</b> on the NADO execution layer — <b>with or without a stake</b>. Aim, pick your power and your English, and the balls run a <b>fixed-point integer simulation</b> that every browser computes to the same unit: no floats, no server, nothing to trust. The rack is dealt by a <b>future block hash</b> so nobody can grind a favourable break, and every shot is one line in an on-chain log, so the whole frame is replayable by anyone. Winner takes the pot — or nothing at all, if that is how you want to play. Post-quantum wallet, no install.</p>
+  <p class="sub" data-i18n-html="pool.sub">Real <b>8-ball, one against one</b> on the NADO execution layer — <b>with or without a stake</b>. Aim, pick your power and your English, and the balls run a <b>fixed-point integer simulation</b> that every browser computes to the same unit: no floats, no server, nothing to trust. The rack is <b>set by the frame number</b> and shown before anyone stakes, and every shot is one line in an on-chain log, so the whole frame is replayable by anyone. Winner takes the pot — or nothing at all, if that is how you want to play. Post-quantum wallet, no install.</p>
 
   <div id="status"></div>
 
@@ -162,6 +162,7 @@
     <div id="hud" class="hud"></div>
 
     <div class="zone hidden" id="tableZone">
+      <p class="small hidden" id="rackLine" data-i18n="pool.rackOpen">🎱 This is the rack you will play. The frame number sets it, and both players see it now.</p>
       <canvas id="table" width="1400" height="740"></canvas>
 
       <div id="shotBar" class="hidden">
@@ -241,7 +242,7 @@
     <p class="small dim" style="line-height:1.6">
       <span data-i18n-html="pool.safe1">The contract is a pure <b>escrow + shot log</b> — the rules run in your browser, and every shot lands on-chain in order.</span>
       <br>• <span data-i18n-html="pool.safe2"><b>The physics has no floats in it.</b> Positions, speeds, angles and square roots are exact integers, so two browsers replaying the same log always agree ball for ball — there is no rounding for either side to exploit.</span>
-      <br>• <span data-i18n-html="pool.safe3"><b>The rack is drawn by the chain.</b> Joining pins a block height that hasn't been mined yet, and its hash shuffles the triangle — neither player nor the node can fish for a break.</span>
+      <br>• <span data-i18n-html="pool.safe3"><b>The rack is known from the start.</b> The frame number alone sets the triangle, and the page shows it before anyone stakes. From there only your shots decide.</span>
       <br>• <span data-i18n-html="pool.safe4"><b>Stall or dispute:</b> after the shot clock either player claims a <b>refund</b>. Concede / agree / refund are the only outcomes — <b>no one can ever be robbed</b>. The contract is upgradable.</span>
     </p>
   </div>

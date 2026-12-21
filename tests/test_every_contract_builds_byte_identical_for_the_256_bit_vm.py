@@ -82,7 +82,9 @@ PINS = {
     # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
     "pets": "1fc89ea5c2939cbffae0637846ca6d5b",
-    "pool": "457ab138b08da1c5f69971a95c1077bb", "reserve": "eab74c5320347bc2e5134e90eac510f3",
+    # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
+    # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
+    "pool": "122d51e2337d4e765cd9fb61e9e3eda5", "reserve": "eab74c5320347bc2e5134e90eac510f3",
     "reversi": "f86ea8ef99e05828c62fcb28bbd4b473", "roulette": "7d8f3a48c07d9638c838753d27f0101d",
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).

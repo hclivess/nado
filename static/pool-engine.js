@@ -20,9 +20,9 @@
 //                            when the shooter has ball in hand — otherwise ignored]
 //   payload < 2^48, so enc < 2^52 and the value survives JSON's 2^53 integer range intact.
 //
-// The RACK is seeded by the join-time future block height kh (stormhold's scheme): blake2bInt(bh(kh)+
-// bh(kh+1) + salt + i), computed only by browsers, drives a Fisher-Yates shuffle, so neither player can
-// grind a favourable break.
+// The RACK (#249): a frame opened under the OPEN rules (contract field rv = 2) is racked from its table id (openSeed), so
+// the page shows it before anyone stakes and no block decides anything. A frame opened before that (rv 0) keeps the rack
+// of its join-time block kh: blake2bInt(bh(kh)+bh(kh+1) + salt + i) driving the same Fisher-Yates shuffle.
 import { blake2bHash } from "./nadotx.js";
 
 // blake2bInt: blake2b of the canonicalized value, as a BigInt. This is NOT the zkVM's HASH (that is the VM's BLAKE2s word
@@ -191,8 +191,12 @@ export const groupOf = (i) => (isSolid(i) ? SOLIDS : isStripe(i) ? STRIPES : -1)
 
 function corrupt(st, why) { st.corrupt = true; st.corruptWhy = why; return st; }
 
+// openSeed(openId): the rack seed of an open frame (#249). INVARIANT: the table id is its only input; adding a height, a
+// hash or a clock here would re-rack every open frame in progress and bring chance back.
+export const openSeed = (openId) => blake2bInt("pool/rack/" + openId);
+
 // rack(q): the 15-ball triangle. The 8 is fixed at the centre of the third row and the two back corners
-// must be one solid and one stripe; everything else is shuffled from the join-time block hash.
+// must be one solid and one stripe; everything else is shuffled from q (openSeed, or the join block of an rv 0 frame).
 function rackOrder(q) {
   const rest = [];
   for (let i = 1; i <= 15; i++) if (i !== 8) rest.push(i);
@@ -576,9 +580,11 @@ export function applyMove(st, sideNum, enc, wantFrames) {
   return st;
 }
 
-// replay(g, khQ, recs): rebuild the table from the on-chain log. khQ is the rack seed (null until the
-// join block's hashes exist — the caller shows "racking…" until then).
-export function replay(g, khQ, recs, wantFramesForLast) {
+// replay(g, khQ, recs, frames, openId): rebuild the table from the on-chain log. With an openId the rack is the table's
+// own and khQ is ignored; without one khQ is the rack seed (null until the join block's hashes exist — the caller shows
+// "racking…" until then).
+export function replay(g, khQ, recs, wantFramesForLast, openId) {
+  if (openId != null) khQ = openSeed(openId);
   if (khQ == null) return { blocked: true, blockedAt: -1, setup: true, mi: 0, b: [], log: [] };
   const st = init(g, khQ);
   for (let i = 0; i < recs.length; i++) {

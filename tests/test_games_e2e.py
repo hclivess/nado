@@ -399,6 +399,7 @@ def t_pool():
     G = 5150
     st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [G, 0]}, A, "o")   # NO value
     assert rd(pl.NN, G) == 1 and rd(pl.ST, G) == 0 and rd(pl.PT, G) == 0
+    assert st.decode_view(st.contracts[cid])["rv"][str(G)] == pl.RULES_OPEN == 2   # #249: the page and the oracle read this
     assert st.bridge.get(cid, 0) == 0 and st.bridge[A] == 1_000_000
     st.cursor = 300
     st.apply_blob({"op": "call", "contract": cid, "method": "join", "args": [G]}, B, "j")

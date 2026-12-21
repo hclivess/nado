@@ -7,8 +7,8 @@ and the ball-in-hand placement), so both browsers re-run the identical simulatio
 inputs and land on the identical table. No floats ever cross the wire — the log is integers only.
 
 WHY IT NEEDS NO ON-CHAIN RULES: pool has no hidden information and no randomness after the rack. The rack
-itself is seeded by `kh` (the join-time future block height, exactly as stormhold seeds its kingdom), so
-neither player can pre-grind a favourable break. From there the game is a pure function of the move log,
+follows from the table id (#249, rv = 2: known when the frame opens, shown to the joiner before they stake); a frame
+opened before that reads rv 0 and keeps the rack of its join-time block `kh`. From there the game is a pure function of the move log,
 which is what makes the chess trust model sound here: an illegal or misattributed move marks the game
 corrupt in every honest client, play stops and the move-clock refund settles it.
 
@@ -17,7 +17,7 @@ method is unchanged; a 0-value pot simply pays 0 to the winner, so the whole esc
 byte-identical between staked and unstaked games. This is the ONLY difference from the stormhold escrow,
 and it is deliberate: the stake is an option on the game, not a precondition for it.
 
-Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh 14 cfg.
+Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh 14 cfg 36 rv.
 Move log: mv[mc] = enc at field MV_BASE+mc · seed/actor: mh[mc] = (cursor+GAP)*4+side at MH_BASE+mc,
 both keyed by gameId (frontend reads mv[g*10000+i] / mh[g*10000+i], view stride 10000).
 Methods: open(g,cfg)[stake] · join(g)[stake] · move(g,enc,ply) · agree(g,result) · resign(g) · abort(g) ·
@@ -31,6 +31,7 @@ from execnode.games import stormhold as _s
 
 NN, ST, PT, P1, P2, SD, WR, MC, DL, LIST, A1, A2, KH = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 CFG = 14               # creator's game-configuration word — reserved (0 = standard 8-ball)
+RV, RULES_OPEN = _s.RV, _s.RULES_OPEN   # #249: open() marks the frame rv = 2 — its rack is the table id's, never a block's
 MV_BASE, MH_BASE = _s.MV_BASE, _s.MH_BASE
 MAXMOVES = 256         # a full rack is ~30 shots; 256 leaves room for the longest safety battle
 GAP = _s.GAP           # seed height = cursor + GAP (a future block at signing time)
@@ -56,9 +57,12 @@ assert "lt r2 r0" in _OPEN_FREE, "the gameId > 0 guard must survive the splice"
 OPEN = f"""
         slot r4 {CFG} r0
         sstore r4 r1
+        slot r4 {RV} r0
+        movi r5 {RULES_OPEN}
+        sstore r4 r5
 """ + _OPEN_FREE
 
-# join = tictactoe's join (stake match, seat, pot, nn=2) + pin the RACK seed height kh = cursor + GAP
+# join = tictactoe's join (stake match, seat, pot, nn=2) + pin kh = cursor + GAP (the rack seed of an rv 0 frame only)
 # and give the breaker a full move clock for the first shot. Identical to stormhold's splice, minus the
 # hidden-hands commit (pool has no hidden information).
 JOIN = _t.SRC["join"].replace(
@@ -99,7 +103,7 @@ ABI = {
     "cancel": {"args": ["gameId"]},
     "_view": {
         "maps": {"nn": NN, "st": ST, "pt": PT, "p1": P1, "p2": P2, "sd": SD, "wr": WR, "mc": MC, "dl": DL,
-                 "a1": A1, "a2": A2, "kh": KH, "cfg": CFG},
+                 "a1": A1, "a2": A2, "kh": KH, "rv": RV, "cfg": CFG},
         "index": {"cnt": 0, "list": LIST},
         "board": {"name": "mv", "base": MV_BASE, "cells": MAXMOVES, "stride": 10000},
         "board2": {"name": "mh", "base": MH_BASE, "cells": MAXMOVES, "stride": 10000},
@@ -111,7 +115,7 @@ ABI = {
 # ---- the carry (tools/carry.py, doc/stwo/g5-carry.md) ------------------------------------------------------------
 def carry_in_flight(storage):
     """Why this contract cannot cross the reroll yet ([] = it can): an open game (_lib.pvp_games_in_flight) — its move
-    clock `dl` and rack seed `kh` are OLD-CHAIN heights (the rack is BHASH(kh)). Finish it (agree), resign, abort it
+    clock `dl` and (rv 0) rack seed `kh` are OLD-CHAIN heights. Finish it (agree), resign, abort it
     past the clock, or cancel an unjoined lobby on the old chain. A settled game is history: every method refuses it."""
     return [f"game {g} is open" for g in _lib.pvp_games_in_flight(storage, NN, SD, LIST)]
 

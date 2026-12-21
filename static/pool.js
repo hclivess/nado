@@ -5,8 +5,8 @@
 // practice-vs-computer mode and the concede/agree/refund settle, and pool-engine.js for the rules.
 //
 // A shot is ONE log entry, so a whole frame of pool is ~30 transactions and both browsers re-derive the
-// identical table from them: the physics is integer-exact (see pool-engine.js) and the rack is seeded by
-// the join block, so there is nothing for either side to disagree about.
+// identical table from them: the physics is integer-exact (see pool-engine.js) and the rack follows from
+// the table id (#249, rv = 2; an earlier frame keeps its join block's rack), so there is nothing to disagree about.
 import { NadoDapp, $, notify, disp, installModes, lsLoad, lsSave } from "./nadodapp.js";
 import { DuelGame } from "./duelgame.js";
 import * as E from "./pool-engine.js";
@@ -53,7 +53,8 @@ let queuedUpTo = -1;                               // highest shot index whose f
 const memo = { key: "", encs: [], sides: [], st: null };
 function rebuildEngine(gm) {
   if (!gm.kh) return null;
-  const q = this.qOf(gm.kh);
+  // INVARIANT (#249): an open frame is racked from its id alone; no block hash may reach the engine for it.
+  const oid = this.openId(gm), q = oid != null ? E.openSeed(oid) : this.qOf(gm.kh);
   if (q == null) return E.replay(gm.id, null, []);
   const recs = gm.recs || [];
   const key = gm.id + ":" + gm.kh + ":" + q.toString();
@@ -84,6 +85,7 @@ function rebuildEngine(gm) {
 
 const duel = new DuelGame(dapp, {
   prefix: "pool", icon: "🎱", marks: ["🎱", "🔴"], freeOk: true, prize: true,
+  appendMaps: ["rv"],
   rebuild: rebuildEngine,
   // pool alternates, but a potter keeps shooting — the engine owns whose turn it is
   turnOf: (eng) => (eng && !eng.over ? eng.turn : null),
@@ -361,8 +363,20 @@ function potOptions(eng, me) {
 }
 
 // ---- the game's own render ------------------------------------------------------------------------------
+let previewEng = null;      // the rack drawn before the join (open rules); the walk test compares it with the engine's
 function renderGame(gm, eng) {
   const zone = $("tableZone");
+  // open rules (#249): the rack is known from the moment the frame opens — show it before anyone else stakes
+  const preview = gm && gm.exists && gm.nn === 1 && !gm.settled && gm.rv === 2;
+  $("rackLine").classList.toggle("hidden", !preview);
+  if (preview) {
+    zone.classList.remove("hidden");
+    $("shotBar").classList.add("hidden");
+    $("hud").innerHTML = ""; $("shotLog").innerHTML = "";
+    previewEng = E.init(gm.id, E.openSeed(gm.id));
+    drawTable(previewEng, gm);
+    return;
+  }
   if (!eng || eng.setup || gm.nn !== 2) {
     zone.classList.add("hidden");
     $("shotBar").classList.add("hidden");
@@ -625,7 +639,7 @@ modes.apply();
 // test hook: the UI E2E harness drives the real DOM against crafted engine states
 if (typeof window !== "undefined") {
   window.__duel = duel;
-  window.__pool = { aim, E, playLog, busy: () => !!(anim || animQ.length), queued: () => animQ.length,
+  window.__pool = { aim, E, playLog, preview: () => previewEng && previewEng.b.map((b) => [b.x, b.y]), busy: () => !!(anim || animQ.length), queued: () => animQ.length,
                     assist: () => assist, setAssist, side: () => (anim ? anim.side : null),
                     at: () => (anim ? [anim.i, anim.frames.length, anim.dur] : null),
                     shown: () => (duel.eng ? shownBalls(duel.eng) : null) };
