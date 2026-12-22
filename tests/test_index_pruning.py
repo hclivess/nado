@@ -21,7 +21,7 @@ WHAT THESE CHECKS PIN
     on snapshot_hash and the failure looks like a mysterious quorum stall, not like a pruning bug.
   * THE WINDOW IS ENFORCED ON IMPORT, not just export. The import side re-derives it from the manifest's
     own snapshot_height, so a donor shipping out-of-window index rows has them dropped instead of trusted.
-    A forged block_by_num row IS a forged epoch-beacon/PoSW anchor, which is why the payload is re-filtered
+    A forged block_by_num row IS a forged epoch-beacon or registration anchor, which is why the payload is re-filtered
     rather than taken on faith.
   * ROWS ABOVE C ARE REJECTED. They cannot exist in an honest snapshot of C, and admitting one is exactly
     how a donor would smuggle a future anchor past the filter.

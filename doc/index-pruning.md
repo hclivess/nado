@@ -78,7 +78,7 @@ split produced by a disk-space setting. Retention here must be a **protocol rule
 A Merkle root lets you *verify* data that somebody else still holds. It does not let you *answer* a lookup
 whose data you deleted. Committing the index to a root and discarding rows converts
 `get_block_hash_by_number` from a local LMDB read into a network fetch plus proof verification — on the
-beacon path, the PoSW-anchor path, the FFG path and the `BHASH` path. That puts a liveness dependency on
+beacon path, the registration-anchor path, the FFG path and the `BHASH` path. That puts a liveness dependency on
 peers inside block validation, which is a strictly worse failure mode than 7 GiB of disk.
 
 Merkle commitment is right when the data is large, cold, and rarely read. This data is small, hot, and
@@ -130,7 +130,7 @@ Three properties make it a standard rather than a setting:
    the standard" and "prunes as much as it likes" are different things, and only the first interoperates.
 3. **It is enforced on IMPORT, not just export.** `_payload_triples` re-derives the window from the
    manifest's own `snapshot_height`, so a donor shipping out-of-window rows has them dropped rather than
-   trusted. A forged `block_by_num` row IS a forged epoch-beacon / PoSW anchor; the filter that stops it
+   trusted. A forged `block_by_num` row IS a forged epoch-beacon / registration anchor; the filter that stops it
    must not depend on the donor's good behaviour. Rows *above* C are refused for the same reason — they
    cannot exist in an honest snapshot of C.
 

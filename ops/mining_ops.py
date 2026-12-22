@@ -111,15 +111,14 @@ def beacon_commitment(reveal_secret: str) -> str:
 def verify_reveal(commitment: str, reveal_secret: str) -> bool:
     """Reveal-phase check: the secret hashes back to the commitment published in the commit
     phase. Because the commitment was fixed BEFORE the epoch beacon existed, a revealer's only
-    remaining freedom is to withhold (one bit, penalised) — it cannot substitute a new secret."""
+    remaining freedom is to withhold (one bit) — it cannot substitute a new secret."""
     return beacon_commitment(reveal_secret) == commitment
 
 
 def compute_beacon(prev_beacon: str, revealed_secrets: list) -> str:
     """Combine the revealed secrets for an epoch into the next beacon, CHAINED with the previous
     beacon so a single party cannot dictate the outcome. Secrets are sorted for determinism;
-    withheld (committed-but-not-revealed) secrets are simply absent here and are penalised at the
-    integration layer. With zero reveals the beacon still advances deterministically off
+    withheld (committed-but-not-revealed) secrets are simply absent here. With zero reveals the beacon still advances deterministically off
     prev_beacon (liveness), at the cost of that one epoch being lower-entropy."""
     return blake2b_hash([DOMAIN_RANDAO_BEACON, prev_beacon, sorted(revealed_secrets)])
 

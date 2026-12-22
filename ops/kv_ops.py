@@ -1,7 +1,7 @@
 """
-Schemaless key-value index for NADO (LMDB / MDBX data model), replacing the SQLite index.
+Schemaless key-value index for NADO (LMDB).
 
-Per doc/storage-kv-migration.md: ONE memory-mapped, ACID, single-writer LMDB env with named
+doc/storage.md: ONE memory-mapped, ACID, single-writer LMDB env with named
 sub-DBs. Account/state records are *schemaless codec documents* (ops/codec.py JSON — no columns, no
 DDL) so adding a field needs no migration. This module encapsulates ALL key-encoding (8-byte
 big-endian ints) and value (de)serialization (the codec) so call-sites never touch raw bytes.
@@ -35,25 +35,11 @@ from .data_ops import get_home
 
 # --- env / schema configuration ------------------------------------------------------------------
 
-# 16 GiB virtual address reservation (spec). LMDB has a fixed map_size (its only wart); set it large
-# and bump if a MDB_MAP_FULL ever surfaces. With writemap=False a full map raises lmdb.MapFullError
-# on put/commit (the write txn aborts cleanly) — it surfaces as an error and NEVER corrupts.
+# The address space reserved at the start; _grow_map doubles it when it fills. With writemap=False a full map aborts the write
+# txn cleanly (lmdb.MapFullError) and never corrupts.
 MAP_SIZE = 16 * 1024 * 1024 * 1024
 
-# named sub-DBs and their flags, EXACTLY per the spec table.
-#   accounts          address(utf8)            -> msgpack({balance,produced,bonded,registered,fidelity,...})
-#   totals            b"totals"                -> msgpack({produced,fees})
-#   block_by_num      block_number(8B BE)      -> block_hash(utf8)
-#   block_by_hash     block_hash(utf8)         -> block_number(8B BE)
-#   tx                txid(utf8)               -> msgpack({block_number,sender,recipient})
-#   tx_by_sender      sender(utf8)             -> block_number(8B BE)||txid(utf8)   [DUPSORT]
-#   tx_by_recipient   recipient(utf8)          -> block_number(8B BE)||txid(utf8)   [DUPSORT]
-#   heartbeats        epoch(8B BE)             -> address(utf8)                     [DUPSORT]
-#   meta              key(utf8)                -> msgpack(int)   (e.g. finalized_height)
-#   attestations      target_epoch(8B BE)      -> "validator|target_hash"            [DUPSORT]  (FFG #6)
-#   commits           "sender|target_epoch"    -> commitment                                   (RANDAO #7)
-#   reveals           target_epoch(8B BE)      -> secret                            [DUPSORT]  (RANDAO #7)
-#   unbonds           address                  -> msgpack({amount, release_block})         (unbond delay)
+# The named sub-DBs; doc/storage.md says what each one maps, and tests/test_the_docs_are_indexed_… holds it to this list.
 _PLAIN_DBS = ("devbind", "devbind_revert", "accounts", "totals", "block_by_num", "block_by_hash", "tx", "meta", "commits", "unbonds", "hb_revert", "aliases", "htlcs", "bond_since", "bond_since_revert", "treasury_proposals", "msgkey_revert", "pubkey_revert", "block_loc", "gc_revert", "execsum_revert", "attest_memo", "auth_revert", "undo", "alias_listings", "alias_list_revert")
 _DUP_DBS = ("tx_by_sender", "tx_by_recipient", "attestations", "reveals", "settlements", "recerts", "recert_by_epoch", "treasury_votes", "auth_history")
 

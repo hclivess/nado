@@ -1,52 +1,49 @@
 # Storage, crash-safety, and the "stuck node" fixes
 
-## Current design: a schemaless LMDB key-value index
+## A schemaless LMDB key-value index
 
-Derived state lives in a **single schemaless, memory-mapped, ACID key-value store (LMDB)** —
-`ops/kv_ops.py` — which **replaced** the prior SQLite index (`index.db` / the old
-`ops/sqlite_ops.py` connection pool, both removed). Account/state records are **schemaless
-msgpack documents with no columns**, so adding a field — as the relaunch did with
-`registered` / `fidelity` / `public_key` — needs **no DDL and no migration**. The engine choice,
-the full sub-DB schema, and the migration rationale live in
-**[storage-kv-migration.md](storage-kv-migration.md)**; this document is the short current-state
-summary plus the crash-safety properties that carried over.
+Derived state lives in one memory-mapped, ACID key-value store (LMDB), opened by `ops/kv_ops.py` at `index/state/`.
+Records are documents with no columns, packed by `ops/codec.py` (JSON, because a 256-bit integer has to round-trip), so
+a new account field needs no migration. The index is derived: the block bodies are the source.
 
-One LMDB environment (`index/state/`) holds these named sub-DBs:
+**Why LMDB.** It is embedded, ACID and needs no server, so a node runs on small hardware. MDBX, its fork, grows its map
+by itself, but its Python binding corrupted memory on a plain close (`MDBX_EBADSIGN`), which rules it out under a ledger.
+LMDB's fixed map starts at 16 GiB of address space and `kv_ops` doubles it when it fills; a full map aborts the write
+cleanly and corrupts nothing.
 
-| sub-DB | key | value | flags | replaces (old SQLite) |
-|--------|-----|-------|-------|------------------------|
-| `accounts` | `address` (utf8) | `msgpack({balance, produced, bonded, registered, fidelity, …})` | — | `acc_index` |
-| `totals` | `b"totals"` | `msgpack({produced, fees})` | — | `totals_index` |
-| `block_by_num` | `block_number` (8B BE) | `block_hash` | — | `block_index` (n→h) |
-| `block_by_hash` | `block_hash` | `block_number` (8B BE) | — | `block_index` (h→n) |
-| `tx` | `txid` | `msgpack({block_number, sender, recipient})` | — | `tx_index` |
-| `tx_by_sender` | `sender` | `block_number(8B BE)‖txid` | `DUPSORT` | sender history |
-| `tx_by_recipient` | `recipient` | `block_number(8B BE)‖txid` | `DUPSORT` | recipient history |
-| `recerts` | `address` (utf8) | `epoch` (8B BE) | `DUPSORT` | (new — presence lease) |
-| `recert_by_epoch` | `epoch` (8B BE) | `address` (utf8) | `DUPSORT` | (new — present-set scan) |
-| `meta` | `key` (utf8) | `msgpack(int)` (e.g. `finalized_height`) | — | (new) |
+The named sub-DBs (`_PLAIN_DBS` and `_DUP_DBS`; *dup* = several sorted, de-duplicated values per key):
 
-**Presence is a recert lease, not a heartbeat.** The old `heartbeats` sub-DB
-(`epoch → address`, DUPSORT) and the per-epoch heartbeat tx are **gone** (superseded). Presence is
-now a renewable lease: a `register` tx carrying a fresh device attestation (sequential PoSW until gen 25) grants OPEN-lane eligibility
-for `POSW_LEASE_EPOCHS` (360 epochs, ~36 h), recorded in **two** DUPSORT stores — `recerts` (`address → epoch`,
-for `recert_latest`) and `recert_by_epoch` (`epoch → address`, so `get_open_registry` range-scans the
-currently-leased set). To stay present a node renews (another attested recert) each period, else it lapses
-out of the open registry. Continuity fidelity is measured over consecutive recerts (see
-`doc/presence-dividend.md`).
+| sub-DB | what it maps |
+|--------|--------------|
+| `accounts` | address → `{balance, produced, bonded, registered, fidelity, …}` |
+| `totals` | one row: `{produced, fees}` |
+| `meta` | replay guards, the finalized height, counters |
+| `block_by_num`, `block_by_hash` | height → block hash, and back |
+| `tx` | txid → `{block_number, sender, recipient}` |
+| `tx_by_sender`, `tx_by_recipient` (dup) | address → height ‖ txid, the account history |
+| `recerts`, `recert_by_epoch` (dup) | address → epoch, and epoch → address: the presence lease from both sides |
+| `devbind` | device key → the address and epoch it is bound to; also referral, eviction and lease rows |
+| `bond_since` | when a stake was bonded, for the producer ramp ([takeover-resistance.md](takeover-resistance.md)) |
+| `unbonds` | address → the amount being unbonded and the block that releases it |
+| `attestations` (dup) | target epoch → validator and checkpoint hash: the finality votes |
+| `commits`, `reveals` (dup) | the RANDAO beacon's commitments and secrets |
+| `settlements` (dup) | execution-layer settlement claims |
+| `treasury_proposals`, `treasury_votes` (dup) | treasury spending |
+| `aliases`, `alias_listings` | names and their owners, and the names for sale |
+| `htlcs` | hash-time-locked swaps ([htlc.md](htlc.md)) and funded invites |
+| `auth_history` (dup) | past signing policies of an account ([key-rotation.md](key-rotation.md)) |
+| `block_loc` | node-local: where each block body is stored |
+| `attest_memo` | node-local: remembered attestation verdicts |
+| `undo`, `gc_revert`, `hb_revert`, `bond_since_revert`, `devbind_revert`, `msgkey_revert`, `pubkey_revert`, `auth_revert`, `alias_list_revert`, `execsum_revert` | node-local: what a block overwrote, so a rollback restores it exactly |
 
-**Other sub-DBs added since the initial cut-over** (same atomicity guarantee — every one is written
-inside the single per-block `write_txn`): `attestations` + `commits` + `reveals` (FFG / RANDAO),
-`settlements` (execution-layer settle), `aliases` (human-readable names), `unbonds` (bond-unlock
-delay), `hb_revert` (fidelity revert records), `htlcs` (cross-chain HTLC swaps —
-`doc/htlc.md`), and `bond_since` + `bond_since_revert` (the bonded-producer ramp —
-`doc/takeover-resistance.md`).
+Node-local tables never enter a snapshot or the state root: two nodes at one tip hold different ones.
 
-8-byte big-endian integer keys preserve numeric order under LMDB's bytewise key sort, so range
-scans (`block_by_num` iteration, the `recert_by_epoch` present-set window, `tx_by_*` ordered-by-block
-history) are deterministic and identical across nodes — required because `get_open_registry` and
-tx history feed consensus selection. `DUPSORT` gives auto-deduped multi-value keys, so one
-recert per `(address, epoch)` is enforced for free.
+Integer keys are 8-byte big-endian, so LMDB's byte order is numeric order and a range scan returns the same rows in the
+same order on every node. Producer selection reads those scans, so it has to.
+
+**Presence is a lease.** A `register` transaction with a fresh device attestation makes an identity eligible in the open
+lane for its class's lease (`LEASE_EPOCHS_BY_CLASS` in [protocol-constants.md](protocol-constants.md)); without a renewal
+it drops out of `get_open_registry`. Fidelity counts consecutive renewals ([presence-dividend.md](presence-dividend.md)).
 
 (Block **bodies** live in append-only **segment files** — `blocks/seg-<n>.dat`, ~64 MB each,
 `zstd(codec)` records addressed by a `hash -> (segment, offset, len)` locator in the node-LOCAL
@@ -98,10 +95,8 @@ independent of the index engine and still apply):
 
 `ops/snapshot_ops.py` lets a joining node download verified account state at a checkpoint and
 replay only the short tail. Import is an atomic wholesale replace inside one LMDB write
-transaction (`snapshot_ops.import_snapshot` replaces every `kv_ops.SNAPSHOT_DBS` sub-DB), replacing the
-old SQLite row-replace. The verified `state_root` (a blake2b Merkle root over the rows) includes
-the `bonded` column, so a snapshot commits mining stake too. (The old `reindex_fast.py`
-full-rebuild tool has been removed.)
+transaction (`snapshot_ops.import_snapshot` replaces every `kv_ops.SNAPSHOT_DBS` sub-DB). The verified `state_root` (a blake2b Merkle root over the rows) includes
+the `bonded` field, so a snapshot commits mining stake too.
 
 The state root is `snapshot_ops.l1_state_root()` — a Merkle root over the **consensus subset** of
 `SNAPSHOT_DBS` only (`SNAPSHOT_DBS − ROOT_EXCLUDED_DBS`). Block storage (`block_by_num`,
@@ -120,5 +115,4 @@ mean different `snapshot_hash` values. Bounding it deterministically in the chec
 
 The `reindex_fast.rebuild_from_blocks` full rebuild is gone. What remains is the resumable
 tx-history reindex (`HistoryDuties._start_tx_reindex` in `loops/history_duties.py`, marker
-`index/tx_reindex.json`), which rebuilds only the `tx*` history rows from the canonical bodies. The SQLite→LMDB cut-over itself is documented in
-[storage-kv-migration.md](storage-kv-migration.md).
+`index/tx_reindex.json`), which rebuilds only the `tx*` history rows from the canonical bodies.

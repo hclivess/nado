@@ -796,10 +796,10 @@ attached (doc/cli.md). *(implemented)*
 
 The schemaless **LMDB** replacement for the SQLite index — so adding account fields
 needs no DDL/migration while keeping one atomic write transaction per block — is
-**implemented and live** in `ops/kv_ops.py` (6.2); the migration rationale and the
-full sub-DB schema are in `doc/storage-kv-migration.md`. It is built on `py-lmdb`
+**implemented and live** in `ops/kv_ops.py` (6.2); the engine choice and
+every sub-DB are in `doc/storage.md`. It is built on `py-lmdb`
 (the same data model as MDBX, with a safe binding); `map_size` is provisioned large
-(16 GiB) and a full map surfaces as a clean error, never corruption. Block bodies and
+(16 GiB, doubled when it fills) and a full map surfaces as a clean error, never corruption. Block bodies and
 canonical hashing were explicitly **out of scope** for the migration and are
 unchanged. *(implemented)*
 

@@ -1,5 +1,5 @@
 """
-S2b atomicity + KV-migration unit checks (LMDB index, doc/storage-kv-migration.md).
+S2b atomicity + KV-migration unit checks (LMDB index, doc/storage.md).
 
 Covers: one env with all named sub-DBs; write_txn() commits-all / rolls-back-all (the single atomic
 incorporate/rollback window); account doc round-trip + EXACT revert symmetry; DUPSORT heartbeat

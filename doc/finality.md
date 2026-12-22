@@ -5,8 +5,7 @@
 identical roots during the rollout).
 
 This document is the authoritative description of how NADO finalizes blocks and how a node recovers from
-being on the wrong side of a fork. It replaces the older single-floor description scattered across
-[consensus-hardening-plan.md](consensus-hardening-plan.md) (#17) and code comments.
+being on the wrong side of a fork.
 
 ---
 

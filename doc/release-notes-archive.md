@@ -934,7 +934,7 @@ is now **wired and unit-tested**, with two honest caveats and one outstanding ha
 - **FFG is additive, not a rollback bound.** It is an observable, stake-attested finality *signal*
   (`/status.ffg_finalized`) layered on top of the time-based finality floor — it does **not** replace it.
   There is also **no explicit RANDAO withholder penalty** yet.
-- **Broader eclipse hardening is still planned/post-launch** (see `doc/consensus-hardening-plan.md`):
+- **Broader eclipse hardening is still planned/post-launch**:
   **ASN-level** (vs the live per-/16) peer-diversity caps, **pinned multi-seed bootstrap**, and
   **snapshot-bootstrap binding to a finalized signed checkpoint**.
 

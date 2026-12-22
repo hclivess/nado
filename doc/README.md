@@ -23,8 +23,6 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [memoization.md](memoization.md) | Every cache in the node, exec layer, STARK/native crates and browser — what it memoizes, its key, eviction rule, consensus relevance, and the incidents behind the rules |
 | [progressive-levy.md](progressive-levy.md) | Can the protocol tax large stakers for the open lane? Per-identity progressivity is void (free keys — the bond cap's flaw); the enforceable lever is `BONDED_DIVIDEND_BPS`, sized and gated |
 | [key-rotation.md](key-rotation.md) | **Design proposal (Roadmap Track H)** — account authentication as state: authenticators + `signing`/`reconfig` policies (`ID`/`THRESHOLD`, hard-capped), recovery = policy, proof of possession, `config_version`, 1-day pending + cancel/freeze |
-| [storage-kv-migration.md](storage-kv-migration.md) | The SQLite → LMDB migration: engine decision (`py-lmdb`), the full sub-DB schema, atomicity, and the cut-over steps |
-| [consensus-hardening-plan.md](consensus-hardening-plan.md) | The locked, ordered design for the consensus-security milestones (#15–#18); the first wave is implemented, the rest is planned |
 | [finality.md](finality.md) | **Finality & fork recovery (two-floor model, BUILT)** — `hard_finality` (FFG quorum + wide backstop) is the un-crossable floor, depth is crossable cadence; measured-evidence fork recovery, canonical-chain-preserving re-anchor, the exec layer's revert/rewind interplay |
 | [determinism-and-chain-id.md](determinism-and-chain-id.md) | Canonical hashing (audit M14), chain-id binding (M3), txid/signature scheme, address derivation, browser reproducibility |
 | [protocol-constants.md](protocol-constants.md) | Reference table of every constant in `protocol.py` (values, meaning, which are provisional) |
@@ -144,7 +142,6 @@ The Goldilocks prover before it was deleted at generation 29, and its documents 
 | [security-review-2026-09-27.md](security-review-2026-09-27.md) | Closing the 2026-09-24/25 audits: each finding checked against the deployed code, 2026-09-27 |
 | [regdiff-v3-postmortem.md](regdiff-v3-postmortem.md) | Postmortem: the registration-difficulty v3 visibility fork, 2026-07-18 |
 | [tpm-attestation-architecture-review.md](tpm-attestation-architecture-review.md) | Postmortem: what a day of real TPM hardware taught us, 2026-09-11 |
-| [release-betanet-14.md](release-betanet-14.md) | Release notes, betanet-14 |
 | [release-notes-archive.md](release-notes-archive.md) | Release notes, 2026-06-30 to 2026-08-15 |
 | [reimburse.md](reimburse.md) | NADO 2022 reimbursement claims |
 | [previous-network-snapshot.md](previous-network-snapshot.md) | The previous NADO network's final account snapshot |

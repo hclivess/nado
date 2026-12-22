@@ -63,7 +63,7 @@ length* of 21 bytes, not a slice of a longer digest) — a hash of the *whole* k
 the checksum; the keyless reserved recipients `bond`/`unbond` are also accepted. The treasury
 is the keyless reserved account `treasury`, not a keyed address (see [treasury.md](treasury.md)).
 
-## State-root determinism — what the root may commit (CHAIN_GENERATION 7)
+## State-root determinism — what the root may commit
 
 Every block hash commits an L1 `state_root` (see [l2-settlement.md](l2-settlement.md) for the parallel
 L2 `exec_root`): `construct_block` computes it, `block_content_hash`/`save_block` hash it, and

@@ -8,9 +8,9 @@ can import it without a cycle.
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
-| `CHAIN_ID` | `"betanet-9"` | Bound into every signed tx + block body (anti cross-chain replay, M3); changes at every reroll |
+| `CHAIN_ID` | the running network's name; read it from any node's `/status` | Bound into every signed tx + block body (anti cross-chain replay, M3); changes at every reroll |
 | `DENOMINATION` | `10_000_000_000` | 1 NADO in raw units (`to_readable_amount` divides by this) |
-| `GENESIS_TIMESTAMP` | `1790668583` | Genesis block timestamp (betanet-9, gen 28) |
+| `GENESIS_TIMESTAMP` | set at each reroll | Genesis block timestamp of the running network |
 
 ## Treasury & reserved addresses
 
@@ -31,33 +31,31 @@ can import it without a cycle.
 | `MIN_TX_FEE` | `1000` raw | Deterministic consensus minimum fee (anti-spam) |
 | `split_open_block_reward(R)` / `split_bonded_block_reward(R)` | fn | `(producer, dividend, treasury)` summing to exactly `R`: 20/70/10 and 50/40/10 |
 
-## Mining (PROVISIONAL — simulate before locking)
-
-These gate the S4 bonded-mining mechanism (live on betanet-9).
+## Mining
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
-| `B_MIN` | `100_000_000_000` (10 NADO) | Capital per selection share / minimum bond to be eligible |
-| ~~`BOND_CAP`~~ / ~~`MAX_SHARES`~~ | removed 2026-08-25 | Weight is linear in stake (`bonded // B_MIN`); the per-key cap never bound a whale with two keys |
-| `BONDED_DIVIDEND_BPS` | `4000` | Bonded block's dividend cut (40 %; 20 % before betanet-5); producer 50 %, treasury 10 %. Levied on the block, not the key |
+| `B_MIN` | `100_000_000_000` (10 NADO) | Capital per selection share / minimum bond to be eligible. Weight is linear in stake (`bonded // B_MIN`), with no cap: a per-key cap never bound a whale with two keys |
+| `BONDED_DIVIDEND_BPS` | `4000` | Bonded block's dividend cut (40 %); producer 50 %, treasury 10 %. Levied on the block, not the key |
 | `DIVIDEND_WEIGHT_CAP_V2` | `15` | Top of the linear dividend weight: `dividend_weight(f) = min(f, 15)` |
 | `BOND_UNLOCK_DELAY` | `14400` blocks (~1 day at 6 s) | Lock/cooldown after an unbond (anti-grind) |
 | `EPOCH_LENGTH` | `60` slots | Blocks per RANDAO beacon epoch |
 | `POSW_LEASE_EPOCHS` | `360` (36 h) | OPEN-lane presence lease — an identity renews (re-attests its device) within this window to stay eligible; the name predates the retirement of PoSW at gen 25 |
+| `LEASE_EPOCHS_BY_CLASS` | 360 epochs (36 h) for `android-key`, 1680 (7 days) for every other class | The lease each device class is granted |
 | `FIDELITY_CAP` | `30` | Fidelity score ceiling; weight ramps to full at this value |
 | `FIDELITY_GAIN` | `1` | Fidelity gained per continuous recert (a lapse HALVES the streak, never below 1; there is no `FIDELITY_DECAY` constant) |
 
 ## Block header fields (set in `construct_block`)
 
-Beyond the legacy fields, every block now carries:
+Among its fields, every block carries:
 - `cumulative_fees` — running total of all fees up to and including this block (kept in the
   header; the reward itself is bond-elastic and has no fee term).
 - `chain_id` — the chain identifier (M3).
 
 ## Account state (the `accounts` KV doc)
 
-State is a schemaless **LMDB** key-value store (`ops/kv_ops.py`), not SQLite. The `accounts`
+State is a schemaless **LMDB** key-value store (`ops/kv_ops.py`). The `accounts`
 sub-DB maps `address` → a **schemaless msgpack document** `{balance, produced, bonded, registered,
 fidelity, …}` (no columns / no DDL — adding a field needs no migration). Totals live in the
-`totals` sub-DB as `{produced, fees}`. (No `burned` — removed.) See
-[storage-kv-migration.md](storage-kv-migration.md) for the full sub-DB schema.
+`totals` sub-DB as `{produced, fees}`. See
+[storage.md](storage.md) for every sub-DB.

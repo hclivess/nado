@@ -52,10 +52,9 @@ dividend  = R − treasury − tip                (the rest, 70% — goes to the
 - **`dividend`** is credited on L1 to a single reserved recipient — the **dividend pool** (add `"dividend"` to
   `RESERVED_RECIPIENTS`). One account, so still `O(1)` on L1. The pool simply accrues the redistributed emission.
 
-Bonded-lane blocks ALSO contribute a `BONDED_DIVIDEND_BPS` slice to the same pool — 40% since the betanet-5 (gen 23) reroll, 20% before — the
-passive-capital lane sharing with the active, capital-free open miners (producer keeps 50%, treasury 10%).
-It is kept small so staking stays clearly the more profitable use of capital (the security budget is
-preserved). So the dividend pool is fed by BOTH lanes; it is still redistributed to the OPEN-lane present set.
+Bonded-lane blocks ALSO contribute a `BONDED_DIVIDEND_BPS` slice (40%) to the same pool — the passive-capital lane sharing
+with the active, capital-free open miners (producer keeps 50%, treasury 10%). So the dividend pool is fed by BOTH lanes;
+it is still redistributed to the OPEN-lane present set.
 
 ### 4.2 Accrue the dividend off-L1 (execution layer)
 The execution node already tails L1 blocks and keeps cheap KV state off-L1 (Phase 1) and settles a state root to

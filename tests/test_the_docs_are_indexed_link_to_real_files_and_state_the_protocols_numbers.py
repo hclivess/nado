@@ -84,4 +84,37 @@ bound = (f"E_A = {o[0] * P.OPEN_BPS / R / P.BPS_DENOM:.2f}·w + {b[0] * (P.BPS_D
          f" + {share(1):.2f}·d")
 T.check("the reward-capture bound is the one the two splits give", bound in doc("reward-capture-theorem.md"), bound)
 
+# THE CONSTANTS PAGE, ROW BY ROW (2026-12-22): it named the previous network and its genesis time two months after the reroll.
+# A value it quotes is the constant's; what a reroll changes (the network's name, its genesis time) it does not quote at all.
+stale, quoted = [], 0
+for line in doc("protocol-constants.md").splitlines():
+    cells = [c.strip() for c in line.strip("| ").split("|")]
+    if not line.startswith("| `") or len(cells) < 3:
+        continue
+    values = re.findall(r"`([^`]+)`", cells[1])
+    for i, name in enumerate(re.findall(r"`([A-Z][A-Z0-9_]+)`", cells[0])):
+        if not hasattr(P, name):
+            stale.append(f"{name} is gone")
+        elif i < len(values) and re.fullmatch(r"[\d_]+", values[i]):
+            quoted += 1
+            if int(values[i]) != getattr(P, name):
+                stale.append(f"{name}: the page says {values[i]}, the protocol {getattr(P, name)}")
+T.check("every number on the constants page is the protocol's", stale == [] and quoted >= 10, f"{quoted} quoted; {stale}")
+T.check("the constants page names no network", re.findall(r"(?:alpha|beta)net-\d+", doc("protocol-constants.md")) == [])
+T.check("the constants page counts the reserved names as they are", f"{len(P.RESERVED_RECIPIENTS)} names" in doc("protocol-constants.md"))
+T.check("the constants page gives each class its lease",
+        f"{P.LEASE_EPOCHS_BY_CLASS['android-key']} epochs ({hours(P.LEASE_EPOCHS_BY_CLASS['android-key'])} h) for `android-key`, "
+        f"{P.LEASE_EPOCHS_BY_CLASS['tpm']} ({hours(P.LEASE_EPOCHS_BY_CLASS['tpm']) // 24} days)" in doc("protocol-constants.md"))
+
+# STORAGE.MD NAMES EVERY TABLE THE STORE OPENS (2026-12-22): its list stopped at the SQLite cut-over and still said msgpack.
+from ops import kv_ops
+rows = re.findall(r"^\| (`[^|]+) \|", doc("storage.md"), re.M)
+named = {n for row in rows for n in re.findall(r"`(\w+)`", row)}
+opened = set(kv_ops._PLAIN_DBS + kv_ops._DUP_DBS)
+T.check(f"storage.md names the {len(opened)} tables the store opens and no other", named == opened, str(named ^ opened))
+T.check("storage.md marks each multi-value table",
+        {n for row in rows if "(dup)" in row for n in re.findall(r"`(\w+)`", row)} >= kv_ops.DUP_DBS)
+local = {n for line in doc("storage.md").splitlines() if "node-local:" in line for n in re.findall(r"`(\w+)`", line.split(" | ")[0])}
+T.check("storage.md marks exactly the node-local tables", local == set(kv_ops._LOCAL_DBS), str(local ^ set(kv_ops._LOCAL_DBS)))
+
 T.done()
