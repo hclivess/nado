@@ -6,8 +6,8 @@ section 5). A verifier that holds NO exec state checks that a span of L1 blocks 
     chain input from protocol.EXEC_CARRY_ROOT_HEIGHT: it is a record of the pre root (exec_root_b2.CARRY_COUNTER), opened
     like any other (below the gate only the exec node's own bookkeeping knows it, and L1 refuses such spans);
   * a WITNESS from the prover: every exec-state entry the span read or wrote (an OPENING: its value, or absent), each
-    authenticated by a compressed-tree proof against the pre root's half; the code of every contract it ran; the
-    preimage of any sibling a delete must look inside (csmt_partial);
+    authenticated by the pre root's half cut down to those entries (csmt_partial: one tree per half, with any sibling a
+    delete must look inside revealed); the code of every contract it ran;
   * one Stwo proof (native/stwo_settle, vm_air.rs) that every contract call ran on zkvm2 and produced exactly its io log
     in its step count.
 
@@ -21,7 +21,7 @@ exec node, and only these:
      every io entry the VM reads against the state (SLOAD values, ABAL values, chain reads, asset overspends), applies
      its writes, and adds the call to the VM statement the Stwo proof must verify — with code, args and context the
      REPLAY computed, never the prover's.
-The post root is the pre root with the replay's net leaf changes applied to a partial tree (csmt_partial).
+The post root is the pre root with the replay's net leaf changes applied to that cut tree.
 
 THE PROVER is the same replay: it runs the real transition on a copy of the full state first (recording each VM run),
 then replays on a WitnessState whose source is the real pre-state, which records exactly the openings the verifier will
@@ -35,10 +35,10 @@ four kinds the circuit cannot (Oracle._walk).
 WHAT A SPAN CANNOT CARRY YET (Unprovable; the span settles by the quorum, as every span does today): below
 protocol.EXEC_ADDR_ROOT_HEIGHT, a payee or asset recipient registered before the span (the digest registry is committed
 only from that gate), and any span crossing it; any span crossing protocol.EXEC_CARRY_ROOT_HEIGHT (the carry's first
-root inserts a record no witness opens); creating an asset (absence of an asset id is not provable: its leaf key
-includes the metadata digest); the shielded pools, private calls and cross-namespace deliveries into this namespace
+root inserts a record no witness opens); below protocol.EXEC_ASSET_ID_ROOT_HEIGHT, creating an asset (its leaf key
+includes the metadata digest, so absence names no leaf), and any span crossing it; the shielded pools, private calls and cross-namespace deliveries into this namespace
 (their state is committed as digests, not per entry); non-integer contract storage (KVX records). Each is named in the
-Unprovable message.
+Unprovable message. doc/l2-settlement.md 3b lists, rule by rule, who checks what.
 
 L1 imports this on ONE consensus path, behind protocol.STWO_SETTLE_HEIGHT (G8, dormant on generation 29): a settle
 carrying `stwo` (ops/transaction_ops._stwo_settle_check) is verified by verify_span on L1's own blocks and on the Chain
@@ -47,6 +47,7 @@ L1 derives from its state (ops/settle_chain.py). Everything here is therefore co
 import copy
 import json
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -54,7 +55,8 @@ from collections.abc import MutableMapping
 
 from execnode import block_apply, csmt, runtimes, zkvm2
 from execnode import exec_root_b2 as B2
-from execnode.csmt_partial import Missing, PartialTree, opener_for
+from execnode import csmt_partial
+from execnode.csmt_partial import Missing
 from execnode.exec_root_b2 import (T_ASSET_ALLOW, T_ASSET_BAL, T_ASSET_META, T_BRIDGE_BAL, T_BRIDGE_WD, T_DIGEST,
                                 T_DIV_BAL, T_DIV_WD, T_UNSHIELD_WD, asset_meta_digest, leaf_digest, msg_outbox_leaf)
 from execnode.state import ExecState
@@ -820,44 +822,69 @@ def _dec(v):
     return ABSENT if v is None else v
 
 
-def _proof_json(p):
-    sibs, term = p
-    t = ["empty"] if term[0] == "empty" else ["leaf", term[1].hex(), term[2].hex()]
-    return {"s": [s.hex() for s in sibs], "t": t}
+# ---- THE WIRE FORM ---------------------------------------------------------------------------------------------------------
+BUNDLE_VERSION = 2              # 2 (#247, 2026-12-22): one cut tree per half (csmt_partial), and pack()'s raw byte sections
+MAX_NESTING = 64                # brackets inside brackets in the JSON part; honest bundles use fewer than ten
 
 
-def _proof_from_json(j):
-    sibs = [bytes.fromhex(s) for s in j["s"]]
-    t = j["t"]
-    term = ("empty",) if t == ["empty"] else ("leaf", bytes.fromhex(t[1]), bytes.fromhex(t[2]))
-    return sibs, term
+# INVARIANT: one pass, linear in the text. A string left open must match to the end of the text: when it did not match, the
+# search began again at each escaped quote inside it, and a megabyte of them held the verifier for hours.
+_BRACKET_OR_STRING = re.compile(r'"(?:[^"\\]|\\.)*(?:"|\\?\Z)|[\[\]{}]', re.S)
 
 
-def _open_json(pre):
-    return {"leaf": lambda p: ["leaf", p[1].hex(), p[2].hex()], "node": lambda p: ["node", p[1].hex(), p[2].hex()]}[pre[0]](pre)
+def _nesting(text):
+    """how deep `text`'s JSON brackets nest (strings skipped)"""
+    depth = deepest = 0
+    for c in _BRACKET_OR_STRING.findall(text):
+        if c in "[{":
+            depth += 1
+            deepest = max(deepest, depth)
+        elif c in "]}":
+            depth -= 1
+    return deepest
 
 
-def _open_from_json(j):
-    return (j[0], bytes.fromhex(j[1]), bytes.fromhex(j[2]))
+def _header_checked(text):
+    # INVARIANT: refused by a fixed number, never by Python's recursion limit: that depends on the interpreter version and on
+    # how deep the caller already is, so two nodes could give one bundle two verdicts.
+    if _nesting(text) > MAX_NESTING:
+        raise ValueError("the bundle nests too deep")
+    return text
+
+
+def pack(bundle) -> bytes:
+    """The bundle as DA carries it: four sections, each behind its 4-byte big-endian length: the JSON part, the two cut
+    trees, and the VM proof (empty without one). In memory those three are hex, which made every blob twice its size."""
+    b = dict(bundle)
+    tree, fold = b.pop("tree"), b.get("vm_fold")
+    vm = b.pop("vm_proof", None)
+    if fold is not None:
+        vm, b["vm_fold"] = fold["bundle"], {k: v for k, v in fold.items() if k != "bundle"}
+    text = _header_checked(json.dumps(b, separators=(",", ":"), sort_keys=True))
+    parts = [text.encode()] + [bytes.fromhex(x or "") for x in (tree["kv"], tree["rec"], vm)]
+    return b"".join(len(p).to_bytes(4, "big") + p for p in parts)
+
+
+def unpack(blob: bytes):
+    """pack()'s inverse. Raises on anything that is not exactly four sections (the caller's verdict: not a bundle)."""
+    parts, pos = [], 0
+    for _ in range(4):
+        n = int.from_bytes(blob[pos:pos + 4], "big")
+        if len(blob) < pos + 4 + n:
+            raise ValueError("the bundle ends early")
+        parts.append(blob[pos + 4:pos + 4 + n])
+        pos += 4 + n
+    if pos != len(blob):
+        raise ValueError("bytes after the bundle")
+    b = json.loads(_header_checked(parts[0].decode()))
+    vm = parts[3].hex() or None
+    b["tree"], b["vm_proof"] = {"kv": parts[1].hex(), "rec": parts[2].hex()}, None if b.get("vm_fold") is not None else vm
+    if b.get("vm_fold") is not None:
+        b["vm_fold"]["bundle"] = vm
+    return b
 
 
 # ---- PROVE ---------------------------------------------------------------------------------------------------------------
-def span_post_root(pre_root: bytes, changes, proof_value, opens=None, on_open=None):
-    """(post root, the openings used) of one tree half after `changes` ({key: value or None}), from the pre root and the
-    changed keys' proofs: `proof_value(key) -> (value at the pre root, proof)`. THE ONE construction prove_span and
-    verify_span share: the prover passes `on_open` (it holds the full tree) and records what it opened, the verifier
-    passes those `opens`. Built from the CHANGED keys only — the verifier merges no other proof — so every subtree a delete
-    collapses into is one the prover had to open, and recorded. Two hand-kept copies of this loop once disagreed (the
-    prover also merged read-only keys' proofs; shadow span 8160 -> 8220, 2026-10-27, "a delete needs a sibling opened").
-    May raise Missing (an opening the witness lacks) or ValueError (a bad proof or opening)."""
-    pt = PartialTree(pre_root, opens=opens, on_open=on_open)
-    for k in sorted(set(changes)):
-        v, proof = proof_value(k)
-        pt.add_proof(k, v, proof)
-    pt.apply(changes)
-    return pt.root(), pt.opens
-
-
 def _replay_mismatch(pre_state, real, changes):
     """-> where the witness replay's leaf changes differ from the transition's, per half (diagnosis only: called once a
     replay root already disagreed, so the full projections it rebuilds cost nothing on any path that succeeds)"""
@@ -907,15 +934,10 @@ def prove_span(pre_state, blocks, chain, binary, fold=False):
     _replay(store, blocks, pre_state.cursor, chain, trace)
     changes, need = _changes(store)
     trees = {"kv": kv_tree, "rec": rec_tree}
-    roots, proofs, opens = {}, {}, {}
-    for half in ("kv", "rec"):
-        t = trees[half]
-        keys = sorted(need[half] | set(changes[half]))
-        proofs[half] = {k.hex(): _proof_json(t.prove(k)) for k in keys}
-        # INVARIANT: the same span_post_root verify_span calls (see its docstring for why it must be one function)
-        roots[half], used = span_post_root(t.root(), changes[half], lambda k, t=t: (t.get(k), t.prove(k)),
-                                           on_open=opener_for(t))
-        opens[half] = {h.hex(): _open_json(p) for h, p in used.items()}
+    roots, cut = {}, {}
+    for half, t in trees.items():
+        data, roots[half] = csmt_partial.witness(t, need[half], changes[half])
+        cut[half] = data.hex()
     if B2.full_root(roots["kv"], roots["rec"]).hex() != post_root:
         # SAY WHICH LEAVES (#247, 2026-12-18): this fired on 3 of 12,142 live shadow spans (191460, 216480, 735960) with no
         # more than this sentence, and each span's stash had rotated out before anyone looked, so none could be replayed.
@@ -923,11 +945,11 @@ def prove_span(pre_state, blocks, chain, binary, fold=False):
         raise RuntimeError("the witness replay's root is not the transition's (a bug in settle_b2, not the span): "
                            + _replay_mismatch(pre_state, real, changes))
     bundle = {
-        "v": 1, "cursor": int(pre_state.cursor), "post_cursor": int(blocks[-1]["block_number"]) if blocks else int(pre_state.cursor),
+        "v": BUNDLE_VERSION, "cursor": int(pre_state.cursor), "post_cursor": int(blocks[-1]["block_number"]) if blocks else int(pre_state.cursor),
         "kv_pre": kv_tree.root().hex(), "rec_pre": rec_tree.root().hex(), "post_root": post_root,
         "openings": [[f, list(p), _enc(_jsonable(store.pre[(f, p)]))] for (f, p) in sorted(store.pre, key=_okey)
                      if (f, p) not in store.blind],
-        "proofs": proofs, "opens": opens,
+        "tree": cut,
         "runs": [{"ok": r["ok"], "io": [list(e) for e in r["io"]], "n_steps": r["n_steps"], "revert": r.get("revert")}
                  for r in trace],
     }
@@ -1042,18 +1064,17 @@ def _canonical_opening(fam, path, v):
 
 
 def _verifier_store(bundle):
-    """the Store over the bundle's openings, each checked against the pre halves' proofs; Refused on any mismatch"""
-    truth = {"kv": {}, "rec": {}}
+    """the Store over the bundle's openings, each checked against the pre halves' cut trees; Refused on any mismatch"""
     fams = families_at(int(bundle["cursor"]))          # verify_span checked the bundle's cursor is the span's
-    roots = {"kv": bytes.fromhex(bundle["kv_pre"]), "rec": bytes.fromhex(bundle["rec_pre"])}
-    for half in ("kv", "rec"):
-        for khex, pj in bundle["proofs"][half].items():
-            k = bytes.fromhex(khex)
-            sibs, term = _proof_from_json(pj)
-            val = term[2] if (term[0] == "leaf" and term[1] == k) else None
-            if not csmt.verify(roots[half], k, val, (sibs, term)):
-                raise Refused(f"a {half} proof does not verify against the pre root")
-            truth[half][k] = val
+    trees = {half: csmt_partial.decode(bytes.fromhex(bundle["tree"][half]), bytes.fromhex(bundle[half + "_pre"]))
+             for half in ("kv", "rec")}
+
+    def leaf(half, k):
+        """the pre tree's bytes at a leaf key, None if absent, b"?" (no leaf's bytes) if the witness does not show it"""
+        try:
+            return trees[half].get(k)
+        except Missing:
+            return b"?"
     opened = {}
     for fam, path, v in bundle["openings"]:
         if fam not in fams:
@@ -1061,12 +1082,11 @@ def _verifier_store(bundle):
         half, leaves, abs_key = fams[fam]
         path = tuple(str(x) for x in path)
         v = _dec(v)
-        t = truth[half]
         if v is ABSENT:
             if abs_key is None:
                 raise Refused(f"an opening claims a {fam} entry absent, which no leaf can show")
-            if t.get(abs_key(path), b"?") is not None:
-                raise Refused(f"an opening claims {fam} {path} absent; the tree disagrees or has no proof")
+            if leaf(half, abs_key(path)) is not None:
+                raise Refused(f"an opening claims {fam} {path} absent; the tree disagrees or does not show it")
         else:
             if fam in ("bridge", "dividend", "abal", "allow", "counter") and (isinstance(v, bool) or not isinstance(v, int) or v <= 0):
                 raise Refused(f"a {fam} opening is not a positive integer (zero is absent)")
@@ -1081,7 +1101,7 @@ def _verifier_store(bundle):
             if why:
                 raise Refused(why)
             lv = leaves(path, v)
-            if not lv or any(t.get(lk, b"?") != lb for lk, lb in lv):
+            if not lv or any(leaf(half, lk) != lb for lk, lb in lv):
                 raise Refused(f"an opening of {fam} {path} does not match the tree")
         if (fam, path) in opened:
             raise Refused(f"{fam} {path} opened twice")
@@ -1092,7 +1112,7 @@ def _verifier_store(bundle):
             raise Unprovable(f"the span touches {fam} {path}, which the witness does not open")
         return copy.deepcopy(opened[(fam, path)])
     store = Store(source, fams)
-    store.truth = truth
+    store.trees = trees
     return store
 
 
@@ -1104,24 +1124,16 @@ def verify_span(cursor, pre_root, blocks, chain, bundle, binary=None, fold=False
     `fold` is whether the L1 block judging the bundle is at or above protocol.STWO_FOLD_HEIGHT: only then may the VM runs
     be proven by a FOLDED proof (`vm_fold`, #247); below it a `vm_fold` key is refused, so every pre-gate verdict stands."""
     try:
-        if not isinstance(bundle, dict) or bundle.get("v") != 1 or int(bundle.get("cursor", -2)) != int(cursor):
+        if not isinstance(bundle, dict) or bundle.get("v") != BUNDLE_VERSION or int(bundle.get("cursor", -2)) != int(cursor):
             return False, "malformed bundle or wrong cursor", None
         if B2.full_root(bytes.fromhex(bundle["kv_pre"]), bytes.fromhex(bundle["rec_pre"])).hex() != pre_root:
             return False, "the pre halves do not compose to the pre root", None
         store = _verifier_store(bundle)
         _st, oracle = _replay(store, blocks, int(cursor), chain, bundle["runs"])
-        changes, need = _changes(store)
-        roots = {}
-        for half in ("kv", "rec"):
-            pre = bytes.fromhex(bundle["kv_pre" if half == "kv" else "rec_pre"])
-            opens = {bytes.fromhex(h): _open_from_json(p) for h, p in bundle["opens"][half].items()}
-            missing = [k for k in changes[half] if k.hex() not in bundle["proofs"][half]]
-            if missing:
-                return False, f"no {half} proof for a changed leaf", None
-            # INVARIANT: the same span_post_root prove_span calls
-            roots[half], _ = span_post_root(pre, changes[half], lambda k, half=half: (
-                store.truth[half][k], _proof_from_json(bundle["proofs"][half][k.hex()])), opens=opens)
-        post = B2.full_root(roots["kv"], roots["rec"]).hex()
+        changes, _need = _changes(store)
+        for half, t in store.trees.items():
+            t.apply(changes[half])                        # Missing if the witness does not show a changed key
+        post = B2.full_root(store.trees["kv"].root(), store.trees["rec"].root()).hex()
         # INVARIANT (#247): a folded proof is accepted only when the CALLER says the fold gate is open for the block it
         # judges (ops/transaction_ops._stwo_settle_check); the key is refused below it, and never alongside `vm_proof`.
         fb = bundle.get("vm_fold")
@@ -1155,7 +1167,7 @@ def verify_span(cursor, pre_root, blocks, chain, bundle, binary=None, fold=False
         return False, f"refused: {e}", None
     except Missing as e:
         return False, f"the witness does not reveal enough of the tree: {e}", None
-    except (ValueError, KeyError, TypeError, IndexError) as e:
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError) as e:
         return False, f"malformed bundle: {type(e).__name__}: {e}", None
 
 
@@ -1261,8 +1273,8 @@ def shadow_span(pre_state, blocks, want_root, accrual, binary, l1_inputs=None, f
         rec["prove_s"] = round(time.time() - t, 2)
         runs = bundle["runs"]
         rec.update(calls=len(runs), reverts=sum(1 for r in runs if not r["ok"]), steps=sum(r["n_steps"] for r in runs),
-                   witness_bytes=len(json.dumps({k: v for k, v in bundle.items() if k != "vm_proof"})),
-                   vm_proof_bytes=len(bundle["vm_proof"]) // 2 if bundle.get("vm_proof") else 0)
+                   vm_proof_bytes=len(bundle["vm_proof"] or "") // 2)
+        rec["witness_bytes"] = len(pack(bundle)) - rec["vm_proof_bytes"]
         t = time.time()
         ok, why, post = verify_span(int(pre_state.cursor), pre_state.state_root(), blocks, chain, bundle, binary)
         rec["verify_s"] = round(time.time() - t, 3)

@@ -55,7 +55,7 @@ import sys
 import time
 
 from execnode import block_apply, csmt, settle_b2 as S, zkvm2
-from execnode.csmt_partial import PartialTree, opener_for
+from execnode.csmt_partial import decode, encode, witness
 from execnode.games import coinflip, roulette, tictactoe
 from execnode.state import ExecState, asset_id
 from protocol import EPOCH_LENGTH
@@ -195,37 +195,29 @@ for trial in range(400):
     full = csmt.Tree(items)
     for k, v in writes.items():
         full.delete(k) if v is None else full.set(k, v)
-    p = PartialTree(t.root(), on_open=opener_for(t))
-    for k in writes:
-        p.add_proof(k, items.get(k), t.prove(k))
-    p.apply(writes)
-    q = PartialTree(t.root(), opens=p.opens)              # the verifier: only the recorded openings
-    for k in writes:
-        q.add_proof(k, items.get(k), t.prove(k))
+    data, prover_root = witness(t, (), writes)
+    q = decode(data, t.root())                            # the verifier: only what the witness shows
     q.apply(dict(reversed(list(writes.items()))))
-    bad += not (p.root() == q.root() == full.root())
+    bad += not (prover_root == q.root() == full.root())
 T.check("4a. the partial tree lands on csmt.Tree's root for 400 random write batches, prover and verifier alike", bad == 0, bad)
 items = {bytes([i]) * 32: b"v%d" % i for i in range(1, 4)}
 t = csmt.Tree(items)
 k = bytes([1]) * 32
-p = PartialTree(t.root(), on_open=opener_for(t))
-p.add_proof(k, items[k], t.prove(k))
-p.apply({k: None})
-forged_opens = {h: ("leaf", bytes([9]) * 32, b"x") for h in p.opens}
-q = PartialTree(t.root(), opens=forged_opens)
-q.add_proof(k, items[k], t.prove(k))
-try:
-    q.apply({k: None})
-    refused = False
-except ValueError:
-    refused = True
-T.check("4b. a sibling opening that does not hash to its node is refused", bool(p.opens) and refused, p.opens)
-try:
-    PartialTree(t.root()).add_proof(k, b"other", t.prove(k))
-    refused = False
-except ValueError:
-    refused = True
-T.check("4c. a proof for a value the tree does not hold is refused", refused)
+data, _root = witness(t, (), {k: None})
+
+
+def cut_refused(d, root=t.root()):
+    try:
+        decode(d, root)
+        return False
+    except ValueError:
+        return True
+
+
+T.check("4b. the honest cut decodes; the same cut with any one byte changed, a byte missing or a byte added is refused",
+        not cut_refused(data) and all(cut_refused(data[:i] + bytes([data[i] ^ 1]) + data[i + 1:]) for i in range(len(data)))
+        and cut_refused(data[:-1]) and cut_refused(data + b"\0") and cut_refused(b""))
+T.check("4c. a cut of another tree is refused: a value the tree does not hold", cut_refused(encode(csmt.Tree({**items, k: b"other"}), [k])))
 
 # ---- the Stwo part --------------------------------------------------------------------------------------------------------
 BIN, log = build(_REAL_HOME, "vm_settle")
@@ -290,8 +282,8 @@ def code_edit(b):
 
 
 refused("the contract's code", edit(code_edit), want="does not match the tree")
-refused("a tree proof (a sibling flipped)", edit(lambda b: (lambda pj: pj["s"].__setitem__(0, "%064x" % (int(pj["s"][0], 16) ^ 1)))(
-    next(v for v in b["proofs"]["rec"].values() if v["s"]))), want="does not verify")
+refused("the witness tree (its last hash flipped)", edit(lambda b: b["tree"].update(
+    rec=b["tree"]["rec"][:-1] + "%x" % (int(b["tree"]["rec"][-1], 16) ^ 1))), want="does not hash to the pre root")
 refused("the pre halves swapped", edit(lambda b: b.update(kv_pre=b["rec_pre"], rec_pre=b["kv_pre"])), want="pre halves")
 
 
@@ -766,8 +758,8 @@ resb = [json.loads(line) for line in open(outb)] if os.path.exists(outb) else []
 T.check("6d. the job's form (--build, a fresh results directory) builds its own prover and proves the span",
         any(x.get("result") == "proven" for x in resb), (resb, r3.stderr[-1500:]))
 
-size = len(json.dumps({k: v for k, v in bundle.items() if k != "vm_proof"}))
+size = len(S.pack({**bundle, "vm_proof": None}))
 print(f"TIME blocks={len(span)} runs={len(bundle['runs'])} steps={sum(r['n_steps'] for r in bundle['runs'])} "
       f"openings={len(bundle['openings'])} prove_s={prove_s:.1f} verify_s={verify_s:.2f} "
-      f"witness_json_bytes={size} vm_proof_bytes={len(bundle['vm_proof']) // 2}")
+      f"witness_bytes={size} vm_proof_bytes={len(bundle['vm_proof']) // 2}")
 T.done()

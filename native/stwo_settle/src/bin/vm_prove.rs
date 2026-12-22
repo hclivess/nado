@@ -153,7 +153,11 @@ fn main() {
                         };
                         let low = vm_air::vm_inner_shape(&st, 3, cfg).is_err();
                         let high = vm_air::vm_inner_shape(&st, vm_air::MAX_BLAKE_LOG + 1, cfg).is_err();
-                        println!("SHAPE from_statement_equals_proof={same} blake_log={} out_of_range_refused={}", proof.blake_log, low && high);
+                        // the largest size in range would look one XOR table up more than p times; the next smaller does not
+                        let over = vm_air::vm_inner_shape(&st, vm_air::MAX_BLAKE_LOG, cfg).is_err()
+                            && vm_air::vm_inner_shape(&st, vm_air::MAX_BLAKE_LOG - 1, cfg).is_ok();
+                        println!("SHAPE from_statement_equals_proof={same} blake_log={} out_of_range_refused={} uses_past_the_field_refused={}",
+                                 proof.blake_log, low && high, over);
                     }
                     // #247: fold THIS proof end to end (vm_air::fold_vm): its whole verifier transcript, its DEEP quotients,
                     // its Merkle openings and its FRI folding proven as ONE shared stark, then verified the way L1 will:

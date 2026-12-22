@@ -19,6 +19,7 @@ os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from execnode import settle_b2 as S, csmt
+from execnode.csmt_partial import encode
 from execnode import exec_root_b2 as B2
 
 fails = []
@@ -45,7 +46,7 @@ kv = csmt.Tree({})
 def bundle(openings):
     # cursor 0: below protocol.EXEC_ASSET_ID_ROOT_HEIGHT, the S.FAMILIES table the leaves above were built with
     return {"cursor": 0, "kv_pre": kv.root().hex(), "rec_pre": rec.root().hex(),
-            "proofs": {"kv": {}, "rec": {k.hex(): S._proof_json(rec.prove(k)) for k in leaves}},
+            "tree": {"kv": encode(kv, ()).hex(), "rec": encode(rec, leaves).hex()},
             "openings": [[f, list(p), v] for f, p, v in openings]}
 
 

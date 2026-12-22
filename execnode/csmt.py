@@ -88,6 +88,13 @@ class Tree:
     def __len__(self):
         return len(self._kv)
 
+    def keys_between(self, lo: int, hi: int):
+        """the keys k with lo <= k < hi, sorted (keys read as 256-bit integers): the ones under one node's prefix"""
+        import bisect
+        a = bisect.bisect_left(self._sorted, lo.to_bytes(KEY_BYTES, "big"))
+        b = bisect.bisect_left(self._sorted, hi.to_bytes(KEY_BYTES, "big")) if hi < 1 << 256 else len(self._sorted)
+        return self._sorted[a:b]
+
     def root(self) -> bytes:
         return self._node(0, 0, self._sorted)
 

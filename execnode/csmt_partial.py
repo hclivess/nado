@@ -1,27 +1,35 @@
-"""A PARTIAL compressed tree: the part of an execnode/csmt.py tree that a set of membership/absence proofs reveals, updated
-in place to the root the full tree would have after the same writes (G4, the gen-29 settlement verifier; execnode/settle_b2.py).
+"""A PARTIAL compressed tree: an execnode/csmt.py tree with every subtree nobody needs cut down to its hash, and updated in
+place to the root the full tree would have after the same writes (G4, the settlement verifier; execnode/settle_b2.py).
 
-Why it exists. The settlement verifier never holds the exec state. It holds the pre root, a proof for every key the span
+Why it exists. The settlement verifier never holds the exec state. It holds the pre root, the part of the tree the span
 read or wrote, and the writes it derived itself by replaying the span. A stateless client computes the post root from
-exactly that: every key's path is known from its proof, and every other subtree is an opaque hash that no write touches.
+exactly that: every other subtree is an opaque hash that no write touches.
+
+ONE TREE, NOT ONE PROOF PER KEY (#247, 2026-12-22). The witness is the cut tree itself, in preorder (encode): a leaf the
+span needs in full, a node on the way to one, and 32 bytes for everything else. Until then it was one csmt.Tree.prove per
+key plus a list of opened siblings. Neighbouring paths share their upper siblings, so the live spans sent about 1,160
+hashes of which 510 were distinct, and left out nothing that another path already showed.
 
 THE ONE AMBIGUITY. csmt is canonical: a leaf sits at the shortest prefix it alone owns, so deleting a key can collapse its
-sibling upward, but only when that sibling is a LEAF. A sibling hash does not say whether it is a leaf or an internal
-node, so the prover supplies its preimage (`opens`: hash -> ("leaf", k, v) or ("node", l, r)), checked here by hashing.
-An EMPTY subtree needs no opening: it is 32 zero bytes, and no leaf or node hash is.
+sibling upward, but only when that sibling is a LEAF. An opaque hash does not say whether it is a leaf or an internal
+node, so the witness must reveal such a sibling one level deep. The prover finds out which by applying the changes to the
+tree it is about to send (witness): the verifier's walk is the same walk over the same tree in the same order.
 
-Soundness. Every proof is checked by csmt.verify against the ONE pre root before it is merged, and merging checks that
-proofs agree wherever their paths overlap, so the partial tree is the true tree with some subtrees left opaque. Writes
-then follow csmt's canonical shape rules; a write that needs an opaque subtree's contents raises Missing (the verifier
-reports the span as not provable from this witness, never guesses). The result is order-independent because the
-canonical tree is a function of the key set (csmt.py's module docstring), and the test fuzzes it against csmt.Tree.
+Soundness. decode() hashes the whole cut tree once and refuses it unless it is the pre root, so every leaf, every absence
+and every opaque hash in it is the true tree's. It also refuses each shape csmt never produces: such a shape cannot reach a
+true root, and the check keeps the rule independent of that argument. Writes then follow csmt's canonical shape rules; a
+read or a write that needs an opaque subtree's contents raises Missing (the verifier reports the span as not provable from
+this witness, never guesses). The tests fuzz it against csmt.Tree.
 """
 from execnode import csmt
 from execnode.csmt import EMPTY, bit, leaf_hash, node_hash
 
+# the preorder encoding, one tag byte per node: EMPTY | OPAQUE hash(32) | LEAF key(32) len(4, big-endian) value | NODE left right
+_T_EMPTY, _T_OPAQUE, _T_LEAF, _T_NODE = 0, 1, 2, 3
+
 
 class Missing(Exception):
-    """The witness does not reveal enough of the tree for this write."""
+    """The witness does not reveal enough of the tree for this read or write."""
 
 
 class _Opaque:
@@ -64,63 +72,106 @@ def _opaque(h, depth, prefix):
     return _EMPTY if h == EMPTY else _Opaque(h, depth, prefix)
 
 
-class PartialTree:
-    """Build with the pre root, add proofs (csmt.Tree.prove's format), then set/delete and read root()."""
+def _opened(full, depth, prefix):
+    """the subtree of the FULL tree at a position, revealed one level deep (the prover's side of a delete)"""
+    lo = prefix << (256 - depth)
+    keys = full.keys_between(lo, lo + (1 << (256 - depth)))
+    if len(keys) == 1:
+        return _Leaf(keys[0], full.get(keys[0]))
+    split = csmt._first_with_bit(keys, depth)
+    return _Node(_opaque(full._node(depth + 1, prefix << 1, keys[:split]), depth + 1, prefix << 1),
+                 _opaque(full._node(depth + 1, (prefix << 1) | 1, keys[split:]), depth + 1, (prefix << 1) | 1))
 
-    def __init__(self, root: bytes, opens=None, on_open=None):
-        self._root0 = bytes(root)
-        self.root_node = _opaque(self._root0, 0, 0)
-        self.opens = dict(opens or {})          # hash -> ("leaf", k, v) | ("node", l, r): the prover's openings
-        self.on_open = on_open                  # prover side: called with an _Opaque it needs opened, returns the preimage
 
-    # ---- building from proofs
-    def add_proof(self, key: bytes, value, proof):
-        """Merge one proof (verified here against the pre root). `value` is the claimed value (None = absent)."""
-        if not csmt.verify(self._root0, key, value, proof):
-            raise ValueError("a proof does not verify against the pre root")
-        sibs, term = proof
-        sibs = [bytes(s) for s in sibs]
-        d = len(sibs)
-        if term[0] == "leaf":
-            bottom = _Leaf(bytes(term[1]), bytes(term[2]))
+def encode(tree: "csmt.Tree", keys, opened=()) -> bytes:
+    """`tree` cut down to what `keys` need: each key's walk down to where it ends (its leaf, another key's leaf, or EMPTY)
+    and the positions `opened` ({(depth, prefix)}) one level deep; every other subtree is its hash."""
+    out = []
+
+    def walk(depth, prefix, held, want):
+        if not held:
+            out.append(bytes([_T_EMPTY]))
+        elif not want and (depth, prefix) not in opened:
+            out.append(bytes([_T_OPAQUE]) + tree._node(depth, prefix, held))
+        elif len(held) == 1:
+            v = tree.get(held[0])
+            out.append(bytes([_T_LEAF]) + held[0] + len(v).to_bytes(4, "big") + v)
         else:
-            bottom = _EMPTY
-        # the path's hashes bottom-up: hs[i] = the node at depth i on key's path
-        hs = [None] * (d + 1)
-        hs[d] = _hash(bottom)
-        for i in range(d - 1, -1, -1):
-            hs[i] = node_hash(sibs[i], hs[i + 1]) if bit(key, i) else node_hash(hs[i + 1], sibs[i])
-        self.root_node = self._merge(self.root_node, key, 0, 0, sibs, bottom, hs)
+            out.append(bytes([_T_NODE]))
+            h, w = csmt._first_with_bit(held, depth), csmt._first_with_bit(want, depth)
+            walk(depth + 1, prefix << 1, held[:h], want[:w])
+            walk(depth + 1, (prefix << 1) | 1, held[h:], want[w:])
+    walk(0, 0, tree._sorted, sorted(set(keys)))
+    return b"".join(out)
 
-    def _merge(self, n, key, i, prefix, sibs, bottom, hs):
-        d = len(sibs)
-        if i == d:
-            if isinstance(n, _Opaque):
-                if n.h != hs[d]:
-                    raise ValueError("proofs disagree")
-                return bottom
-            if _hash(n) != hs[d]:
-                raise ValueError("proofs disagree")
-            return n
-        b = bit(key, i)
-        if isinstance(n, _Opaque):
-            if n.h != hs[i]:
-                raise ValueError("proofs disagree")
-            sib = _opaque(sibs[i], i + 1, (prefix << 1) | (1 - b))
-            on = _Opaque(hs[i + 1], i + 1, (prefix << 1) | b) if hs[i + 1] != EMPTY else _EMPTY
-            n = _Node(on, sib) if b == 0 else _Node(sib, on)
-        elif not isinstance(n, _Node):
-            raise ValueError("proofs disagree")          # a leaf or EMPTY above where another proof still descends
-        if _hash(n.r if b == 0 else n.l) != sibs[i]:
-            raise ValueError("proofs disagree")
-        child = n.l if b == 0 else n.r
-        child = self._merge(child, key, i + 1, (prefix << 1) | b, sibs, bottom, hs)
-        if b == 0:
-            n.l = child
-        else:
-            n.r = child
-        n._h = None
+
+def decode(data: bytes, root: bytes, full=None) -> "PartialTree":
+    """The PartialTree `data` encodes; ValueError unless it is a canonical cut of the tree whose root is `root`."""
+    pos = 0
+
+    def take(n):
+        nonlocal pos
+        if pos + n > len(data):
+            raise ValueError("the witness tree ends early")
+        pos += n
+        return data[pos - n:pos]
+
+    def read(depth, prefix):
+        tag = take(1)[0]
+        if tag == _T_EMPTY:
+            return _EMPTY
+        if tag == _T_OPAQUE:
+            h = take(32)
+            if h == EMPTY:
+                raise ValueError("an empty subtree written as a hash")
+            return _Opaque(h, depth, prefix)
+        if tag == _T_LEAF:
+            k = take(32)
+            if int.from_bytes(k, "big") >> (256 - depth) != prefix:
+                raise ValueError("a leaf is not under its position")
+            return _Leaf(k, take(int.from_bytes(take(4), "big")))
+        if tag != _T_NODE or depth >= csmt.MAX_DEPTH:
+            raise ValueError("not a tree node")
+        n = _Node(read(depth + 1, prefix << 1), read(depth + 1, (prefix << 1) | 1))
+        if (n.l is _EMPTY and (n.r is _EMPTY or isinstance(n.r, _Leaf))) or (n.r is _EMPTY and isinstance(n.l, _Leaf)):
+            raise ValueError("a node csmt would have collapsed")
         return n
+    node = read(0, 0)
+    if pos != len(data):
+        raise ValueError("bytes after the witness tree")
+    if _hash(node) != bytes(root):
+        raise ValueError("the witness tree does not hash to the pre root")
+    return PartialTree(node, full)
+
+
+def witness(tree: "csmt.Tree", keys, changes):
+    """(encoding, post root): the cut of `tree` from which a verifier can read every key in `keys` and apply `changes`
+    ({key: value or None}), and the root it then lands on.
+    INVARIANT: the changes are applied to the same cut the verifier decodes, not to a tree that knows more. The prover once
+    merged proofs the verifier did not (shadow span 8160 -> 8220, 2026-10-27), so it never noticed an opening was owed."""
+    keys = set(keys) | set(changes)
+    pt = decode(encode(tree, keys), tree.root(), full=tree)
+    pt.apply(changes)
+    return encode(tree, keys, pt.opened), pt.root()
+
+
+class PartialTree:
+    """What decode() returns: get, set/delete through apply, and root()."""
+
+    def __init__(self, node, full=None):
+        self.root_node = node
+        self.full = full                        # prover side only: the whole tree, to open what a delete needs
+        self.opened = set()                     # ...and the positions it opened
+
+    # ---- reads
+    def get(self, key: bytes):
+        """the key's value, None if the tree shows it absent; Missing if its walk ends in an opaque subtree"""
+        n, i = self.root_node, 0
+        while isinstance(n, _Node):
+            n, i = (n.r if bit(key, i) else n.l), i + 1
+        if isinstance(n, _Opaque):
+            raise Missing(f"the walk to a read key ends in an unrevealed subtree at depth {i}")
+        return n.v if n is not _EMPTY and n.k == key else None
 
     # ---- writes
     def apply(self, changes):
@@ -200,39 +251,10 @@ class PartialTree:
         return n
 
     def _open(self, o):
-        pre = self.opens.get(o.h)
-        if pre is None and self.on_open is not None:
-            pre = self.on_open(o)
-            self.opens[o.h] = pre
-        if pre is None:
+        if self.full is None:
             raise Missing("a delete needs a sibling opened (leaf or node) that the witness does not open")
-        if pre[0] == "leaf" and len(pre) == 3 and leaf_hash(bytes(pre[1]), bytes(pre[2])) == o.h:
-            k = bytes(pre[1])
-            # the leaf must sit on the prefix it is found under, or the opening names some other subtree's leaf
-            if any(bit(k, j) != ((o.prefix >> (o.depth - 1 - j)) & 1) for j in range(o.depth)):
-                raise ValueError("an opened leaf is not under its position")
-            return _Leaf(k, bytes(pre[2]))
-        if pre[0] == "node" and len(pre) == 3 and node_hash(bytes(pre[1]), bytes(pre[2])) == o.h:
-            return _Node(_opaque(bytes(pre[1]), o.depth + 1, o.prefix << 1),
-                         _opaque(bytes(pre[2]), o.depth + 1, (o.prefix << 1) | 1))
-        raise ValueError("an opening does not hash to its node")
+        self.opened.add((o.depth, o.prefix))
+        return _opened(self.full, o.depth, o.prefix)
 
     def root(self) -> bytes:
         return _hash(self.root_node)
-
-
-def opener_for(tree: "csmt.Tree"):
-    """The prover's on_open: the preimage of the subtree at an _Opaque's position in the FULL tree."""
-    def on_open(o):
-        import bisect
-        lo = o.prefix << (256 - o.depth) if o.depth else 0
-        hi = lo + (1 << (256 - o.depth))
-        a = bisect.bisect_left(tree._sorted, lo.to_bytes(32, "big"))
-        b = bisect.bisect_left(tree._sorted, hi.to_bytes(32, "big")) if hi < (1 << 256) else len(tree._sorted)
-        keys = tree._sorted[a:b]
-        if len(keys) == 1:
-            return ("leaf", keys[0], tree.get(keys[0]))
-        split = [k for k in keys if not bit(k, o.depth)]
-        rest = [k for k in keys if bit(k, o.depth)]
-        return ("node", tree._node(o.depth + 1, o.prefix << 1, split), tree._node(o.depth + 1, (o.prefix << 1) | 1, rest))
-    return on_open

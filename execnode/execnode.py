@@ -1295,7 +1295,7 @@ async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN,
         return None
     globals()["_settle_publishing"] = time.time()         # hold the tip across publish AND submit (cleared after submit)
     try:
-        blob = await asyncio.to_thread(lambda: json.dumps(bundle, separators=(",", ":"), sort_keys=True).encode())
+        blob = await asyncio.to_thread(_S2.pack, bundle)
         meta = await asyncio.to_thread(DA.put, blob, DA_K, DA_N)
         c = meta["commitment"]
         try:

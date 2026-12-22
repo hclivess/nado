@@ -122,3 +122,35 @@ its composition trace would need 12178 columns against a `MAX_COLUMNS` of 8192.
 
 That is a separate project with its own budget, and it should begin with a measurement of what a block
 actually spends its time and bytes on — not with an assumption about it.
+
+### Which hash calls a circuit has to contain (#93)
+
+EIP-8052 splits Falcon verification into a hash-free core and a hash-to-point that can be swapped for a cheaper one.
+The same question for ML-DSA has two answers, and the second is the useful one.
+
+**Can a hash be swapped? No.** Every hash in FIPS 204 verification is fixed by the standard, and the signer ran the same
+ones, so a signature made today verifies under SHAKE or not at all. A circuit-friendly hash makes a **different signature
+scheme**: a new `alg` id, a new address commitment ([signature-schemes.md](signature-schemes.md)), every wallet signing
+differently, and no standard, test vectors or outside review behind it. NADO does not plan one.
+
+**Does the circuit need them all? No, only one.** What a verifier can compute from public data stays outside, as the
+message digest already does in [signature-proofs.md](signature-proofs.md). Keccak-f permutations per verification:
+
+| Hash call (FIPS 204, Algorithm 8) | Input | 44 | 65 | 87 | Where it goes |
+|---|---|---|---|---|---|
+| `ExpandA(rho)`, the matrix | public key | 80 | 150 | 280 | outside, once per key |
+| `tr = H(pk)` | public key | 10 | 15 | 20 | outside, once per key |
+| `mu = H(tr, message)` | public key, message | by length | by length | by length | outside: the verifier holds the message |
+| `SampleInBall(c~)` | the challenge | 1 | 1 | 1 | outside, when the record carries `c~` (32, 48 or 64 bytes) |
+| `c~ = H(mu, w1)` | **the recomputed commitment** | **7** | **7** | **9** | **inside**: `w1` comes from the witness `z`, `h` |
+
+So the layout is a hash-free lattice core (the norm bound on `z`, the hint count, and `w1` from `A z - c t1 2^d` and `h`)
+plus one named hash component: a SHAKE256 of `mu` and `w1`. The statement is `(public key, mu, c~)`, and the matrix enters
+as public values the verifier expands itself. That cuts the hashing by more than ten times for ML-DSA-44 while keeping the
+standard's signatures. It leaves the Keccak-f circuit as the gating piece, seven to nine permutations per signature.
+
+SLH-DSA has no such core, being hashes all the way down; its SHA-256 circuit is measured in signature-proofs.md. A
+Falcon-type scheme hashes only the nonce and the message, both public, so nothing of its hashing would be inside.
+
+Permutation counts: the sponge arithmetic (rate 136 for SHAKE256, 168 for SHAKE128); the two rejection samplers were also
+run on random seeds, where an `ExpandA` entry took 5 blocks each time and `SampleInBall` 1.

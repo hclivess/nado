@@ -128,6 +128,7 @@ The Goldilocks prover before it was deleted at generation 29, and its documents 
 | [stwo/g3-vm-word.md](stwo/g3-vm-word.md) | G3: the contract VM's word after Goldilocks |
 | [stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) | G4: the generation-29 settlement statement and its Stwo prototype |
 | [stwo/g5-carry.md](stwo/g5-carry.md) | G5: the carry that loses nothing (`tools/carry.py`) |
+| [stwo/upstream-review.md](stwo/upstream-review.md) | What changed in Stwo upstream since our pin, change by change, and when the pin may move |
 | [stwo/phase0-results.md](stwo/phase0-results.md) | **Record** — phase 0: our join-split prover against a Stwo prototype |
 | [stwo/zk-argument.md](stwo/zk-argument.md) | **Record** — the zero-knowledge argument for the `stwo_zk` join-split prover |
 

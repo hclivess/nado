@@ -1103,6 +1103,32 @@ struct Components {
 const N_SUMS: usize = 1 + ROUND_LOG_SPLIT.len() + 5 + 2;
 
 impl Components {
+    /// How many times these components can use each lookup relation, at most: (name, entries per row x rows), summed.
+    fn relation_uses(&self) -> std::collections::BTreeMap<String, u64> {
+        fn add<'a>(uses: &mut std::collections::BTreeMap<String, u64>, counts: impl Iterator<Item = (&'a String, &'a usize)>) {
+            counts.for_each(|(name, n)| *uses.entry(name.clone()).or_insert(0) += *n as u64);
+        }
+        let mut uses = std::collections::BTreeMap::new();
+        add(&mut uses, self.scheduler.logup_counts().iter());
+        self.rounds.iter().for_each(|r| add(&mut uses, r.logup_counts().iter()));
+        add(&mut uses, self.xor12.logup_counts().iter());
+        add(&mut uses, self.xor9.logup_counts().iter());
+        add(&mut uses, self.xor8.logup_counts().iter());
+        add(&mut uses, self.xor7.logup_counts().iter());
+        add(&mut uses, self.xor4.logup_counts().iter());
+        add(&mut uses, self.cpu.logup_counts().iter());
+        add(&mut uses, self.range.logup_counts().iter());
+        uses
+    }
+
+    /// INVARIANT: every relation is used fewer than p = 2^31 - 1 times. LogUp counts in the field, so a count is only a
+    /// count below p. The sizes are the statement's and the prover's blake_log, so BOTH verifiers ask this of the
+    /// components they built (verify_vm_with, and vm_inner_shape for the fold), whatever MAX_BLAKE_LOG says: a new lookup
+    /// column or a larger size moves the bound without anyone editing a constant.
+    fn uses_fit(&self) -> bool {
+        self.relation_uses().values().all(|&n| n < stwo::core::fields::m31::P as u64)
+    }
+
     fn new(logs: (u32, u32, u32), el: &Elements, sums: &[SecureField]) -> Self {
         let (clog, _, blog) = logs;
         let alloc = &mut TraceLocationAllocator::new_with_preprocessed_columns(&preprocessed_ids());
@@ -1641,6 +1667,9 @@ fn verify_vm_with<MC: stwo::core::channel::MerkleChannel<H = Blake2sMerkleHasher
     let channel = &mut ch;
     let (mut cs, el, lg) = vm_head::<MC>(st, &proof, config, channel)?;
     let comps = Components::new(lg, &el, &proof.sums);
+    if !comps.uses_fit() {
+        return Err(VmVerifyError::Shape);
+    }
     grind::verify_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail).map_err(VmVerifyError::Stark)
 }
 
@@ -1827,6 +1856,9 @@ pub fn vm_inner_shape(st: &VmStatement, blog: u32, config: PcsConfig) -> Result<
     }
     // the elements and sums are drawn values that do not move a size or a mask; any will do
     let comps = Components::new(lg, &Elements::draw(ch), &[SecureField::zero(); N_SUMS]);
+    if !comps.uses_fit() {
+        return Err(VmVerifyError::Shape);
+    }
     let n_pre = cs.trees[0].column_log_sizes.len();
     let all = StwoComponents { components: comps.components(), n_preprocessed_columns: n_pre };
     let mld = all.composition_log_degree_bound() - COMPOSITION_LOG_SPLIT;

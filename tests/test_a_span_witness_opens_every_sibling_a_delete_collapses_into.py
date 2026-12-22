@@ -1,29 +1,29 @@
-"""A settlement witness opens every subtree a delete collapses into, so the verifier lands on the tree's true post root
-(execnode/settle_b2.span_post_root, the one construction prove_span and verify_span share).
+"""A settlement witness shows the verifier every subtree it needs and each hash once (execnode/csmt_partial.witness, the
+one construction both sides of a settlement proof use).
 
-WHY (2026-10-28). The G8 shadow run refused its own proof of span 8160 -> 8220: "a delete needs a sibling opened (leaf or
-node) that the witness does not open". The prover built its partial tree from the proofs of EVERY key the span touched,
-the verifier only from the CHANGED keys'. A read-only key's proof revealed a subtree, a delete collapsed into it with no
-opening needed on the prover's side, so none was recorded; the verifier, which never merges that proof, met the same
-subtree opaque and refused. Both now call span_post_root, built from the changed keys only.
-Pins, on random csmt trees (sparse keys, deep shared prefixes) and random batches of deletes, updates and inserts:
-  1. the prover's span_post_root equals csmt's own post root, and the verifier's span_post_root, given only the changed
-     keys' proofs and the prover's openings, lands on the same root — on every batch;
-  2. the OLD construction (the prover also merging read-only keys' proofs) leaves the verifier short of an opening on
-     some batch: this file reproduces the bug it guards;
-  3. both prove_span and verify_span reach their tree halves through span_post_root, and nothing else in settle_b2
-     builds a PartialTree.
+WHY. (1) 2026-10-28: the G8 shadow run refused its own proof of span 8160 -> 8220: "a delete needs a sibling opened (leaf
+or node) that the witness does not open". The prover built its partial tree from the proofs of EVERY key the span touched,
+the verifier only from the CHANGED keys', so the prover did not notice an opening was owed. Prover and verifier now walk
+the same cut tree. (2) 2026-12-22 (#247): the witness was one Merkle proof per key; the live spans sent about 1,160 hashes
+of which 510 were distinct, and every byte travelled as two hex characters.
+Pins, on random csmt trees (sparse keys, deep shared prefixes) and random batches of reads, deletes, updates and inserts:
+  1. from the witness alone the verifier reads every key's true value and lands on csmt's own post root, on every batch;
+  2. a cut without the opened siblings leaves some batch short, and the verifier says Missing rather than guess;
+  3. no 32-byte hash is in a witness twice, and it is smaller than the per-key proofs' distinct hashes plus their leaves;
+  4. every shape csmt never produces is refused, and so is a leaf outside its position, even when the root is made to match;
+  5. pack/unpack is exact, refuses what is not exactly one bundle, and bounds the JSON's nesting by a fixed number, in one pass over the text;
+  6. nothing in settle_b2 builds a tree another way.
 
 Run: python3 tests/test_a_span_witness_opens_every_sibling_a_delete_collapses_into.py
 """
 import _harness
 HOME = _harness.isolate("nado-test-span-witness-opens-")
+import json
 import os
 import random
-import re
+import time
 
-from execnode import csmt, settle_b2 as S
-from execnode.csmt_partial import Missing, PartialTree, opener_for
+from execnode import csmt, csmt_partial as C, settle_b2 as S
 
 T = _harness.Report()
 rnd = random.Random(20261028)
@@ -43,53 +43,127 @@ def random_tree():
     return items
 
 
-def verifier_root(pre_root, tree, changes, opens):
-    return S.span_post_root(pre_root, changes, lambda k: (tree.get(k), tree.prove(k)), opens=opens)[0]
+def refused(data, root):
+    try:
+        C.decode(data, root)
+        return False
+    except ValueError:
+        return True
 
 
-ok_all, batches, old_fails = True, 0, 0
-for _ in range(600):
+right, short, repeats, larger, batches = 0, 0, 0, 0, 600
+for _ in range(batches):
     items = random_tree()
     t = csmt.Tree(items)
     keys = sorted(items)
-    dels = rnd.sample(keys, rnd.randint(1, max(1, len(keys) // 3)))
-    changes = {k: None for k in dels}
+    changes = {k: None for k in rnd.sample(keys, rnd.randint(1, max(1, len(keys) // 3)))}
     for k in rnd.sample(keys, min(len(keys), rnd.randint(0, 3))):
-        if k not in changes:
-            changes[k] = b"upd" + rnd.getrandbits(32).to_bytes(4, "big")
+        changes.setdefault(k, b"upd" + rnd.getrandbits(32).to_bytes(4, "big"))
     for _ in range(rnd.randint(0, 3)):
         changes[key("", rnd.getrandbits(256))] = b"new"
-    reads = [k for k in keys if k not in changes]
-    want = dict(items)
-    for k, v in changes.items():
-        if v is None:
-            want.pop(k, None)
-        else:
-            want[k] = v
-    truth = csmt.root_of(want)
-    root, opens = S.span_post_root(t.root(), changes, lambda k: (t.get(k), t.prove(k)), on_open=opener_for(t))
-    try:
-        vroot = verifier_root(t.root(), t, changes, opens)
-    except (Missing, ValueError) as e:
-        vroot = f"refused: {e}"
-    ok_all &= root == truth and vroot == truth
-    batches += 1
-    # the old prover: read-only keys' proofs merged too, openings recorded only for what it still had to open
-    pt = PartialTree(t.root(), on_open=opener_for(t))
-    for k in sorted(set(reads) | set(changes)):
-        pt.add_proof(k, t.get(k), t.prove(k))
+    reads = rnd.sample(keys, rnd.randint(0, 3)) + [key("", rnd.getrandbits(256))]
+    want = {k: v for k, v in {**items, **changes}.items() if v is not None}
+    data, post = C.witness(t, reads, changes)
+    pt = C.decode(data, t.root())
+    values = all(pt.get(k) == items.get(k) for k in [*reads, *changes])
     pt.apply(changes)
-    try:
-        verifier_root(t.root(), t, changes, pt.opens)
-    except Missing:
-        old_fails += 1
+    right += values and pt.root() == post == csmt.root_of(want)
+    try:                                                  # the cut without the siblings the deletes look inside
+        pt = C.decode(C.encode(t, [*reads, *changes]), t.root())
+        pt.apply(changes)
+    except C.Missing:
+        short += 1
+    proofs = [t.prove(k) for k in {*reads, *changes}]
+    sibs = {s for p in proofs for s in p[0]} - {csmt.EMPTY}
+    leaves = {p[1] for p in proofs if p[1][0] == "leaf"}
+    hashes = []
 
-T.check(f"1. on {batches} random batches the witness lands on csmt's post root, prover and verifier alike", ok_all)
-T.check(f"2. the old construction leaves the verifier short of an opening ({old_fails} of {batches} batches)",
-        old_fails > 0, old_fails)
+    def collect(n):
+        if isinstance(n, C._Opaque):
+            hashes.append(n.h)
+        elif isinstance(n, C._Node):
+            collect(n.l)
+            collect(n.r)
+    collect(C.decode(data, t.root()).root_node)
+    repeats += len(set(hashes)) != len(hashes)
+    larger += len(C.encode(t, [*reads, *changes])) > 34 * len(sibs) + sum(38 + len(v) for _, _, v in leaves) + 2
+T.check(f"1. on {batches} random batches the verifier reads the true values and lands on csmt's post root",
+        right == batches, right)
+T.check(f"2. without the opened siblings the verifier says Missing ({short} of {batches} batches)", short > 0, short)
+T.check("3. no hash is sent twice, and the cut is never larger than the per-key proofs' distinct parts",
+        not repeats and not larger, (repeats, larger))
+
+# ---- 4: shapes csmt never produces, each under the root it hashes to, so only the shape rule can refuse it
+E, O, L, N = (bytes([i]) for i in range(4))
+k0, k1 = bytes(32), bytes([0x80]) + bytes(31)
+leaf = lambda k, v=b"x": L + k + len(v).to_bytes(4, "big") + v  # noqa: E731
+h0, h1 = csmt.leaf_hash(k0, b"x"), csmt.leaf_hash(k1, b"x")
+T.check("4a. the control: two leaves in their places decode", not refused(N + leaf(k0) + leaf(k1), csmt.node_hash(h0, h1)))
+for name, data, root in (
+        ("two empty children", N + E + E, csmt.node_hash(csmt.EMPTY, csmt.EMPTY)),
+        ("a leaf beside an empty child", N + leaf(k0) + E, csmt.node_hash(h0, csmt.EMPTY)),
+        ("an empty subtree written as a hash", O + csmt.EMPTY, csmt.EMPTY),
+        ("leaves in each other's places", N + leaf(k1) + leaf(k0), csmt.node_hash(h1, h0)),
+        ("an unknown tag", b"\x04", csmt.EMPTY),
+        ("a chain deeper than a key has bits", N * 5000, csmt.EMPTY)):
+    T.check(f"4b. refused: {name}", refused(data, root))
+
+# ---- 5: the wire form
+b = {"v": S.BUNDLE_VERSION, "openings": [["bridge", ["a[[["], 1]], "tree": {"kv": "00", "rec": "01" + "ab" * 32}, "vm_proof": None}
+plain, fold = {**b, "vm_proof": "c0de"}, {**b, "vm_fold": {"blake_log": 7, "bundle": "f01d"}}
+T.check("5a. pack then unpack gives the same bundle: no VM proof, a plain one, a folded one",
+        all(S.unpack(S.pack(x)) == x for x in (b, plain, fold)))
+T.check("5b. raw bytes travel as bytes: 1,000 proof bytes cost 1,000",
+        len(S.pack({**b, "vm_proof": "ab" * 1000})) - len(S.pack(b)) == 1000)
+
+
+def not_a_bundle(raw):
+    try:
+        S.unpack(raw)
+        return False
+    except Exception:
+        return True
+
+
+raw = S.pack(plain)
+T.check("5c. a cut, extended or old-format blob is not a bundle",
+        not_a_bundle(raw[:-1]) and not_a_bundle(raw + b"\0") and not_a_bundle(b"") and not_a_bundle(b'{"v":1}'))
+
+
+def nested(n):
+    text = b"[" * n + b"]" * n
+    text = b'{"x":' + text + b"}"
+    return len(text).to_bytes(4, "big") + text + bytes(12)
+
+
+T.check("5d. nesting is refused past a fixed number, far below where an interpreter's own limit would decide",
+        not not_a_bundle(nested(S.MAX_NESTING - 1)) and not_a_bundle(nested(S.MAX_NESTING)) and S.MAX_NESTING <= 100)
+
 src = open(os.path.join(_harness.ROOT, "execnode", "settle_b2.py")).read()
-body = lambda name: src[src.index(f"def {name}("):src.index("\ndef ", src.index(f"def {name}(") + 5)]  # noqa: E731
-T.check("3. prove_span and verify_span both build their halves through span_post_root, and nothing else builds a tree",
-        "span_post_root(" in body("prove_span") and "span_post_root(" in body("verify_span")
-        and len(re.findall(r"PartialTree\(", src)) == 1 and "PartialTree(" in body("span_post_root"))
+# The text of a header is the prover's: reading it costs one pass, whatever it holds (a string left open once cost n^2).
+for name, text in (("a string left open over escaped quotes", '"' + '\\"' * 300_000),
+                   ("the same, ending in a backslash", '"' + '\\"' * 300_000 + "\\")):
+    t = time.process_time()
+    deep = S._nesting(text)
+    spent = time.process_time() - t
+    T.check(f"5e. {name}: read in one pass", deep == 0 and spent < 5, f"{spent:.1f} s")
+T.check("5f. brackets inside strings do not count, escaped quotes included", S._nesting('{"[[[\\"[[":["]"]}') == 2)
+for cursor in ("Infinity", "-Infinity", "NaN", "null", "[]"):
+    bad = dict(b, cursor=json.loads(cursor))
+    ok, why, _root = S.verify_span(7, "00" * 32, [], None, S.unpack(S.pack(bad)))
+    T.check(f"5g. a cursor of {cursor} is a refusal, not a crash", ok is False and "malformed" in why, why)
+halves = {"kv": csmt.EMPTY, "rec": bytes.fromhex("ab" * 32)}
+root = S.B2.full_root(halves["kv"], halves["rec"]).hex()
+whole = dict(b, cursor=7, kv_pre=halves["kv"].hex(), rec_pre=halves["rec"].hex(), openings=[], runs=[], post_root=root)
+chain = S.Chain(None, 0, None)
+good = S.verify_span(7, root, [], chain, whole)
+T.check("5h. the control: this bundle is judged to the end", good == (True, "ok", root), good)
+for field, value in (("kv_pre", 5), ("rec_pre", None), ("tree", 5), ("tree", {"kv": 5, "rec": "00"}), ("openings", 5),
+                     ("openings", [5]), ("openings", [[[], [], 1]]), ("vm_proof", 5), ("vm_fold", 5), ("post_root", 5)):
+    ok, why, _root = S.verify_span(7, root, [], chain, dict(whole, **{field: value}))
+    T.check(f"5i. {field} = {value!r} is a refusal, not a crash", ok is False, why)
+
+T.check("6. settle_b2 reaches the cut tree through witness() once and decode() once, and builds none itself",
+        src.count("csmt_partial.witness(") == 1 and src.count("csmt_partial.decode(") == 1 and "PartialTree(" not in src
+        and ".prove(" not in src.replace("prove_span(", ""))
 T.done()

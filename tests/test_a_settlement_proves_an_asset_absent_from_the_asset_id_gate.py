@@ -23,7 +23,8 @@ os.environ["NADO_EXEC_STATE"] = os.path.join(HOME, "exec_state")
 os.environ["NADO_EXEC_DA"] = os.path.join(HOME, "exec_da")
 import copy
 
-from execnode import block_apply, exec_root_b2 as B2, settle_b2 as S
+from execnode import block_apply, csmt, exec_root_b2 as B2, settle_b2 as S
+from execnode.csmt_partial import encode
 from execnode.state import ExecState, asset_id
 from protocol import EPOCH_LENGTH
 
@@ -141,8 +142,8 @@ with _harness.pinned(EXEC_ASSET_ID_ROOT_HEIGHT=G):
             not r[0] and "tree disagrees" in r[1], r[1])
     r = edit(lambda b: b.__setitem__("post_root", B2.state_root_hex(pre.contracts, pre)))
     T.check("3c. refused: a post root that leaves the new asset out", not r[0] and "post root" in r[1], r[1])
-    r = edit(lambda b: b["proofs"]["rec"].pop(k_new.hex()))
-    T.check("3d. refused: the id leaf's absence proof dropped", not r[0], r[1])
+    r = edit(lambda b: b["tree"].update(rec=encode(csmt.Tree(B2.records_projection(pre)), ()).hex()))
+    T.check("3d. refused: a tree that is all one hash, so the id leaf's absence is not shown", not r[0], r[1])
 with _harness.pinned(EXEC_ASSET_ID_ROOT_HEIGHT=OFF):
     w3o = world()                                        # the same skip, proven under the old rules
     pre3o, blocks3o, _r, bundle3o, pre_root3o, (ok3o, why3o, _p) = prove_and_verify(w3o, lambda w: create(w, seed=1))
@@ -172,7 +173,7 @@ with _harness.pinned(EXEC_ASSET_ID_ROOT_HEIGHT=pre5.cursor + 2):         # the g
     except S.Unprovable as e:
         T.check("5a. a span that crosses the asset id gate is unprovable", "EXEC_ASSET_ID_ROOT_HEIGHT" in str(e), str(e))
     r = S.verify_span(pre5.cursor, B2.state_root_hex(pre5.contracts, pre5), blocks5, w5.chain(),
-                      {"v": 1, "cursor": pre5.cursor, "kv_pre": "00" * 32, "rec_pre": "00" * 32, "proofs": {}, "opens": {},
+                      {"v": S.BUNDLE_VERSION, "cursor": pre5.cursor, "kv_pre": "00" * 32, "rec_pre": "00" * 32, "tree": {"kv": "00", "rec": "00"},
                        "openings": [], "runs": [], "post_root": ""}, None)
     T.check("5b. ...and the verifier refuses a bundle for it", not r[0], r[1])
 

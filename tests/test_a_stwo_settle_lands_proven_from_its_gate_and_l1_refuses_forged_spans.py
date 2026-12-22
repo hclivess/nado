@@ -35,7 +35,6 @@ import _harness
 HOME = _harness.isolate("nado-test-stwo-settle-l1-")
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(os.path.join(HOME, "nado", d), exist_ok=True)
-import json
 import logging
 
 from genesis import create_indexers
@@ -148,7 +147,7 @@ DA, FETCHES = {}, []
 
 
 def put(bundle):
-    raw = json.dumps(bundle, separators=(",", ":"), sort_keys=True).encode()
+    raw = S2.pack(bundle)
     c = blake2b_hash(raw.hex())[:64]
     DA[c] = raw
     return c
@@ -253,7 +252,7 @@ if CALLS:
         r2 = reason(lambda: validate_transaction(tx, logger, 313))
         T.check("D3. a pooled settle is verified ONCE: the second validation fetches nothing", r2 == "" and len(FETCHES) == n1,
                 (r2, n1, len(FETCHES)))
-        corrupt = json.loads(DA[c1])
+        corrupt = S2.unpack(DA[c1])
         corrupt["post_root"] = root_at[300]
         corrupt["runs"][0]["n_steps"] += 1
         c_bad = put(corrupt)
@@ -307,14 +306,14 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=100):
     r = reason(lambda: validate_transaction(settle(V2, 300 + SETTLE_PROOF_MAX_SPAN + 1, "%064x" % 9, c2), logger,
                                             300 + SETTLE_PROOF_MAX_SPAN + 50))
     T.check("F8. refused: a span longer than SETTLE_PROOF_MAX_SPAN", "SETTLE_PROOF_MAX_SPAN" in r, r)
-    forged = json.loads(DA[c2])
+    forged = S2.unpack(DA[c2])
     forged["openings"][_ci[0]][2] += 1                                  # a carry the pre root does not hold
     c_f = put(forged)
     TXO._STWO_VERIFY_MEMO.clear()
     r = reason(lambda: validate_transaction(settle(V2, 360, root_at[360], c_f), logger, 370))
     T.check("F5. refused: a forged carry opening (it does not match the pre root's record)",
             "does not match the tree" in r, r)
-    dropped = json.loads(DA[c2])
+    dropped = S2.unpack(DA[c2])
     del dropped["openings"][_ci[0]]                                     # the carry left out: nothing to accrue from
     c_d = put(dropped)
     r = reason(lambda: validate_transaction(settle(V2, 360, root_at[360], c_d), logger, 370))

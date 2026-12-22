@@ -72,7 +72,7 @@ each is a strictly stronger security claim behind the same predicate.
 |---|---|---|---|
 | **2a — bonded quorum** | 2/3 of bonded stake attested `(ns, cursor, root)` | a validator committee is honest | **BUILT** |
 | **2b — validity proof** | one succinct **STARK** proves `apply(blobs[prev..new]) : prev_root → new_root` verifies | cryptographic soundness only | on-chain settle-with-proof **BUILT** (`doc/stwo-migration.md`, `kv_ops.settlement_proven` marker), and the marker **is honoured** by `settlement_justified` (`SETTLE_PROOF_TRUSTLESS = True`); in practice the bonded quorum settles until the Stwo settlement prover (`doc/stwo-migration.md`) |
-| **2c — recursive aggregation** | one STARK proves **many** rollups' batches at once (proof-of-proofs) | cryptographic; **O(1) L1 cost for the whole ecosystem** | **BUILT + tested**; the full W=106 exec-AIR bundle now COMPLETES + VERIFIES with the native prover (`test_settlement_o1.py NADO_HEAVY=1`) |
+| **2c — recursive aggregation** | one STARK proves **many** rollups' batches at once (proof-of-proofs) | cryptographic; **O(1) L1 cost for the whole ecosystem** | **in progress**: one Stwo settle proof folds into a smaller one (`STWO_FOLD_HEIGHT`, dormant); many statements in one proof come next |
 
 **2b — single validity proof (the trust flip).** The exec layer periodically posts `new_root` + a STARK that
 re-executing the ordered blobs from `prev_root` yields `new_root`. L1 verifies the proof; it never re-executes
@@ -90,47 +90,85 @@ cost is **constant regardless of how many rollups exist or how many transactions
 verification cost is decoupled from aggregate throughput entirely. This is the mechanism by which "ordering +
 DA + one proof" scales without bound on the execution side.
 
-**Status (2026-07; superseded).** The Goldilocks recursion below was deleted in G9 with the rest of
-that stack; settlement proofs are now Stwo's (`execnode/settle_b2.py`, dormant behind `STWO_SETTLE_HEIGHT`). As written
-then: the recursion MECHANISM was **built and tested off the L1 path**: a
-verifier-authoritative in-circuit STARK verifier over the wide-sponge **alghash2**; T-independent ("succinct")
-verification; a **K→1** collapse (one bundle re-verifies K chained segment proofs from their public parts); an
-in-circuit Fiat-Shamir transcript; and **fold-of-folds depth** whose root **verifies in ~0.2 s regardless of
-tree depth** — the O(1)-verify goal, demonstrated. The asymmetry is the whole point and matches the cost table
-above: **heavy to PROVE (specialized exec/settlement nodes with tens of GB — never a phone), trivial to
-VERIFY (~0.1–0.2 s, low memory — a phone could).** The two open items are engineering, not soundness: the
-**native Rust prover** for throughput (the pure-Python reference hits a memory/time wall at execution-AIR scale;
-the native NTT already cut recursion-prover memory ~4.5×) and **wiring the proof verifier as the authoritative
-settlement rule** (the on-chain `settlement_proven` marker path exists and `settlement_justified` honours it, but no
-Goldilocks settle proof lands today — the bonded quorum governs until the Stwo settlement prover,
-`doc/stwo-migration.md`).
+**Status (2026-12-22).** Settlement proofs are Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`). A shadow job proves
+and verifies the live chain's settled spans off-chain; consensus reads no such proof until the operator sets
+`STWO_SETTLE_HEIGHT`. One statement folds into a smaller proof behind `STWO_FOLD_HEIGHT`, dormant too. Folding a single
+statement does not pay by itself, and few spans carry a call, so the cheaper gain was the witness: one cut tree instead of
+a proof per key took a call-free span from 109 KB to 26 KB (#247). The first
+recursion, over the Goldilocks field, was deleted in G9: [`release-notes-archive.md`](release-notes-archive.md).
 
 ---
 
-## 3a. Cost: the exec-node quorum vs. a zkVM — real numbers
+## 3a. Cost: the bonded quorum and the settlement proof, measured
 
-Why NADO settles with a bonded quorum and may keep it **permanently**, treating the zkVM as an optional
-upgrade it is deliberately *not* obligated to take. The weight difference is enormous, and the zkVM buys
-exactly one thing: removing the honest-majority assumption.
+NADO settles with a bonded quorum and may keep it. A proof buys one thing: the settled root no longer rests on two thirds
+of the bonded stake being honest. That is the assumption every NADO balance already rests on, so a proof matters for
+rollups worth more than the stake behind them, or run by people who hold none.
 
-| | **Exec-node quorum (2a — shipped, possibly permanent)** | **zkVM validity proof (2b — optional)** |
+| | **Bonded quorum (2a, live)** | **Settlement proof (2b, shadow)** |
 |---|---|---|
-| To settle a batch | bonded nodes **run the zkVM** (`execnode/zkvm2.py`) and attest the root (2/3 bonded-stake quorum, live) | a prover generates a **STARK over every executed instruction** (built off-path; not yet the live rule) |
-| Compute to settle | ~**native execution** (µs–ms per call) | **~10³–10⁶× native** (modern GPU zkVMs ~10³–10⁴×); seconds–minutes per batch |
-| Prover hardware | commodity — the VM runs on a phone | tens of GB RAM, typically a GPU / proving cluster |
-| L1 verification | **8 lines — one integer compare** (`settlement_justified`) | verify a STARK — a large consensus-critical verifier |
-| Proof on L1 | none (just stake attestations) | ~tens of KB – a few MB (FRI) |
-| New code / audit surface | a **142-line** VM + a **97-line** settlement predicate | a general RISC-V zkVM: **~50k–100k+ lines** + arithmetization — for scale, NADO's *single-circuit* FRI prover for the shielded pool is already **2,446 lines** |
-| Trust | **2/3 honest bonded stake — identical to NADO finality** | cryptographic soundness only (no honest majority) |
-| What it buys | a rollup **as secure as L1, today, for ~free** | trustlessness vs. a *colluding* validator supermajority; permissionless (non-bonded) rollups; TVL beyond staked value |
+| Work to settle a 60-block span | run its calls once, as every exec node does anyway, and attest the root | prove the calls: median 15 s, 95 % under 25 s, worst 95 s; about 1 s when the span has no call |
+| Hardware | any node | a server's CPU (12 cores here), no GPU |
+| L1 check | add up the attesting stake and compare (`settlement_justified`) | verify the proof: median 43 ms, worst 0.83 s; about 10 ms without a call |
+| Bytes | the attestations | about 1.2 MB of proof when the span has calls, plus a witness (26 KB without a call; a call adds its log) |
+| Code a reviewer must read | the VM and the quorum predicate | the same, plus `native/stwo_settle`, `execnode/settle_b2.py` and the Stwo library |
+| Trust | two thirds of bonded stake | cryptography only |
 
-**Read:** the exec-node model settles at *native cost* with an *8-line* L1 check and a *142-line* VM, at exactly
-NADO's own security. A zkVM pays **3–6 orders of magnitude** more compute, needs proving hardware, and adds a
-large consensus-critical verifier — all to remove one assumption (that 2/3 of bonded stake is honest — the
-*same* assumption already securing every NADO balance). That is a real upgrade for very-high-value or
-permissionless rollups, and a poor trade for everything else. **If stronger trust is ever wanted without a
-zkVM, a fraud proof** (one honest watcher instead of 2/3) is the far lighter path — so the `settlement_justified`
-seam is kept as cheap optionality, not a commitment to build a zkVM.
+Measured by the shadow job (`tools/settle_b2_shadow.py`) on the live chain, December 2026: the last 400 spans that
+contained contract calls (median 3 calls, 65 VM steps; worst 86,000 steps).
+
+A fraud proof, which needs one honest watcher instead of two thirds, would be the lighter path to stronger trust if the
+proof were ever dropped. The `settlement_justified` predicate admits any of the three.
+
+---
+
+## 3b. Who checks each execution rule
+
+A settle can become the settled root in two ways, and they check different things.
+
+- **The bonded quorum** (what settles today): each bonded exec node applies every block with the full rules and attests the
+  root. L1 checks only the stake behind the root, so under this path every rule below rests on two thirds of the
+  attesting bonded stake.
+- **A settlement proof** (dormant until `STWO_SETTLE_HEIGHT`): L1 needs no attester's word. It replays the span of its own
+  blocks over a witness, and one Stwo proof covers the contract calls. The table says which of the two checks each rule.
+
+"Replayed" means L1 runs the exec node's own transition code (`execnode/block_apply.py`) on the entries the witness opens.
+
+| rule | proven in the settlement proof | checked by L1 outside the proof | enforced in | pinned by |
+|---|---|---|---|---|
+| Every VM step of a contract call follows its opcode | yes, the VM circuit | | `execnode/settle_b2.py::_vm_verify` | `test_a_stwo_proof_of_contract_execution_proves_its_io_log_and_refuses_forgeries.py` |
+| A call ran the code, method, arguments, caller, value, height and time the chain gave it | yes, they are the proof's public statement | the replay computes the statement; the prover's copy is never used | `execnode/settle_b2.py::vm_statement_text` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| A call that reverts moves nothing, and reverts for a real reason | yes, the revert and its step | replayed for the four reasons the circuit cannot judge: PAY, ABURN, BHASH, BEACON | `execnode/settle_b2.py::_walk` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| A call stays inside the step limit | yes, the step count | replayed (1 to `GAS_LIMIT`) | `execnode/settle_b2.py::run` | `test_a_stwo_proof_of_contract_execution_proves_its_io_log_and_refuses_forgeries.py` |
+| Storage reads return the state's values, writes land in it | that the call made exactly these reads and writes | replayed against the opened entries | `execnode/settle_b2.py::_walk` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| Payouts, asset transfers, mints and burns balance | that the call asked for exactly these | replayed by the exec node's own ledger code | `execnode/state.py::apply_blob` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| Block hashes and beacons a call reads are the chain's | that the call read this value | read from L1's own state | `ops/settle_chain.py::chain_for_span` | `test_l1_derives_the_settlement_chain_inputs_the_exec_node_reads.py` |
+| Every blob, deposit and call in the span is applied, in order, once | | replayed from L1's own blocks, with no gap allowed | `execnode/settle_b2.py::_replay` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| Dividends accrue each epoch from the right inflow and weights, with the carry | | inflow and weights from L1's state, the carry from the pre root | `ops/settle_chain.py::l1_chain` | `test_l1_derives_the_settlement_chain_inputs_the_exec_node_reads.py` |
+| Each opened entry is the pre root's exact record | | tree proofs and one canonical spelling | `execnode/settle_b2.py::_verifier_store` | `test_a_settlement_opening_must_be_the_exact_state_record.py` |
+| An asset id claimed unused is unused | | absence proof in the tree | `execnode/settle_b2.py::_verifier_store` | `test_a_settlement_proves_an_asset_absent_from_the_asset_id_gate.py` |
+| An entry the prover leaves out cannot pass as a skipped transaction | | the replay stops the whole span | `execnode/settle_b2.py::Unprovable` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| The post root is the pre root plus exactly the span's changes | | recomputed on the pre root's cut tree | `execnode/csmt_partial.py::PartialTree` | `test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py` |
+| The span starts at the settled tip and ends below the judging block | | read from L1's state | `ops/transaction_ops.py::_stwo_settle_check` | `test_a_stwo_settle_lands_proven_from_its_gate_and_l1_refuses_forged_spans.py` |
+| The proof's bytes are available | | a missing bundle defers the block and is never read as a refusal | `ops/transaction_ops.py::_stwo_settle_check` | `test_a_stwo_settle_lands_proven_from_its_gate_and_l1_refuses_forged_spans.py` |
+| A root with no proof carries two thirds of the attesting stake | | counted from the bond registry | `ops/settlement_ops.py::settlement_justified` | `test_settlement.py` |
+| One small bond is never the whole quorum | | the stake floor and the activity anchor | `ops/settlement_ops.py::active_settler_shares` | `test_lone_settler_cannot_settle.py` |
+
+### Gaps
+
+What a settlement proof does not cover. A span that contains one of the first three is refused as unprovable and settles by
+the quorum, as every span does today; none of them lets an unchecked root through.
+
+| gap | what stands in for it | what closes it |
+|---|---|---|
+| Shielded pools and private calls: the root commits their state as digests, so a witness cannot open single entries | the quorum | per-entry records for the pool in the exec root (a gated change, no height set) |
+| Deliveries from another namespace, and every namespace but the default one | the quorum of that namespace | a proof per namespace (phase 2 in section 8) |
+| Contract storage that is not an integer slot (KVX records) | the quorum | none planned: contracts on zkvm2 write integer slots only |
+| A proof in a block buried deeper than `FINALITY_DEPTH` is not verified again (`SETTLE_PROOF_DEPTH_GATED`) | the nodes that judged the block at the tip; its structure is still checked | proofs cheap enough to re-verify through a full sync (folding, `STWO_FOLD_HEIGHT`) |
+| The first settlement of a namespace has no settled tip to extend | the quorum | by design |
+
+`tests/test_every_settlement_rule_names_the_code_that_enforces_it_and_its_test.py` fails when a row names code or a test that
+does not exist, or no test at all.
 
 ---
 
@@ -209,10 +247,10 @@ the proof system and DA commitments are **PQ-sound hash-based**; the bridge hono
 1. **2a — bonded-quorum settlement + Merkle bridge. DONE.** Single namespace, committee trust.
 2. **Namespaces.** `settle` already carries `ns` with a per-`ns` settled pointer; what remains is per-`ns`
    blobs and bridge escrow. Pure extension, no new consensus surface.
-3. **2b — single STARK validity proof.** Replace the `settlement_justified` body with FRI-proof verification;
-   flip bridge trust from committee to cryptography. Keep 2a as a fallback/liveness backstop during rollout.
+3. **2b — single STARK validity proof. BUILT, in shadow.** Every settled span is proven and verified off-chain
+   (section 3a); `STWO_SETTLE_HEIGHT` turns it on. 2a stays as the fallback, so a missing proof delays nothing.
 4. **DA hardening.** Reed–Solomon + hash-based DAS + challenge window (unlocks higher `MAX_BLOB_BYTES`).
-5. **2c — recursive aggregation + prover market.** One proof settles the whole ecosystem per epoch → constant
+5. **2c — recursive aggregation + prover market. STARTED** (one statement folds, #247). One proof settles the whole ecosystem per epoch → constant
    L1 cost. Open, incentivized proving.
 6. **Escape hatch + cross-rollup messaging.** Censorship resistance and composability.
 

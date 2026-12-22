@@ -142,7 +142,7 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=1):
                 out is not None and out[1:] == (3 * L, roots[3 * L]), out)
         if out:
             raw = EN.DA.get(out[0])
-            bundle = json.loads(raw)
+            bundle = S2.unpack(raw)
             pre = ExecState.snapshot_view(json.loads(payloads[L])["state"])
             span = BLOCKS[L + 1:3 * L + 1]
             ok, why, post = S2.verify_span(L, roots[L], span, S2.reference_chain(pre, span, accrual), bundle)
@@ -155,7 +155,7 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=1):
         # it folds exactly when (tip + 1) is at or above the gate, and the bundle it publishes is what L1 verifies there
         with _harness.pinned(STWO_FOLD_HEIGHT=3 * L + 6):
             out = run()                                      # latest 3L+5: the settle lands at 3L+6, the gate
-            fb = json.loads(EN.DA.get(out[0])) if out else {}
+            fb = S2.unpack(EN.DA.get(out[0])) if out else {}
             ok, why, post = S2.verify_span(L, roots[L], span, S2.reference_chain(pre, span, accrual), fb, fold=True) \
                 if out else (False, "no bundle", None)
             T.check("2e. from the fold gate the settler publishes a FOLDED proof (vm_fold, no vm_proof) that L1 verifies "
@@ -166,8 +166,8 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=1):
         with _harness.pinned(STWO_FOLD_HEIGHT=3 * L + 7):
             out = run()                                      # the settle could land at 3L+6, below the gate: plain
             T.check("2e. one block before the fold gate the settler proves PLAIN (a fold could land below the gate)",
-                    out is not None and json.loads(EN.DA.get(out[0])).get("vm_fold") is None
-                    and json.loads(EN.DA.get(out[0]))["vm_proof"], out)
+                    out is not None and S2.unpack(EN.DA.get(out[0])).get("vm_fold") is None
+                    and S2.unpack(EN.DA.get(out[0]))["vm_proof"], out)
 
     # ---- 3. no prover on this node
     EN.STWO_VM_SETTLE = os.path.join(HOME, "no-such-vm_settle")
@@ -176,7 +176,7 @@ with _harness.pinned(STWO_SETTLE_HEIGHT=1):
     L1["settled"] = (2 * L, roots[2 * L])
     out = run()
     T.check("3c. without the prover, a span with NO contract call still proves (no VM proof is needed)",
-            out is not None and out[1:] == (3 * L, roots[3 * L]) and json.loads(EN.DA.get(out[0]))["vm_proof"] is None, out)
+            out is not None and out[1:] == (3 * L, roots[3 * L]) and S2.unpack(EN.DA.get(out[0]))["vm_proof"] is None, out)
 
     # ---- 4. when it cannot prove honestly, it settles bare
     st.attested[3 * L] = roots[3 * L]

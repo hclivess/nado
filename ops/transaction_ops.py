@@ -3096,7 +3096,7 @@ def _validate_settle(transaction, block_height, deep):
 # accrual inputs and the boundary carry all come from blocks at or below the cursor), and the rules. Node-local outcomes
 # (DA not here yet, a block body or hash not held, the native verifier missing, out of memory) are NEVER memoised: they
 # say nothing about the proof.
-_STWO_RULES = ("stwo-settle", 1)
+_STWO_RULES = ("stwo-settle", 2)
 _STWO_VERIFY_MEMO = {}
 _STWO_VERIFY_MEMO_MAX = 64
 _STWO_VERIFY_LOCKS = {}
@@ -3137,7 +3137,7 @@ def _stwo_verdict(commitment, sc, sroot, cursor, root, fold=False):
         raise ProofUnavailable(f"settle Stwo bundle {str(commitment)[:16]}… for cursor {cursor} is not available via DA "
                                f"yet — deferring this block rather than judging it")
     try:
-        bundle = json.loads(blob.decode())
+        bundle = settle_b2.unpack(blob)
     except Exception as e:
         # the commitment binds these bytes: they are the prover's, so failing to parse them IS a verdict
         return False, f"the DA blob is not a settlement bundle ({type(e).__name__})"

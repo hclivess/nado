@@ -342,7 +342,7 @@ where storage, records and the calls fold would each be bound inside the circuit
 - **Everything else is replayed by the verifier, through the exec node's own code.** The block dispatch moved out of
   `execnode/execnode.py` into `execnode/block_apply.py` unchanged, and the exec node and the verifier both call it. The
   verifier runs it on a `WitnessState`: an `ExecState` whose maps hold only the entries the span touched (the
-  OPENINGS), each authenticated by a compressed-tree proof against a half of the pre root. A second implementation of
+  OPENINGS), each authenticated by the cut tree of its half of the pre root (below). A second implementation of
   the transition is how a prover and a chain come to disagree (CLAUDE.md: re-deriving is a second implementation, with
   its own bugs), so there is none.
 - **A contract call does not run the VM in the replay.** The oracle takes the call's io log and step count from the
@@ -351,9 +351,14 @@ where storage, records and the calls fold would each be bound inside the circuit
   SSTOREs, and adds the call to the VM statement. The code, args and context in that statement are the replay's own
   (the code from the authenticated code leaf, the args from the block), never the prover's. The statement is then
   checked against the one Stwo proof.
-- **The post root** is the pre root with the replay's net leaf changes applied to a partial tree (`csmt_partial`): the
-  paths the proofs reveal, every other subtree an opaque hash. A delete that collapses a sibling leaf needs that
-  sibling's preimage, which the prover supplies and the verifier hashes.
+- **The post root** is the pre root with the replay's net leaf changes applied to the pre state's cut tree
+  (`csmt_partial`), one per half: the leaves the span needs in full, the nodes on the way to them, and 32 bytes for every
+  other subtree. The verifier hashes it once and refuses it unless it is the pre root. A delete that collapses a sibling
+  leaf needs that sibling revealed, so the prover applies the changes to the same cut tree to find out which.
+- **The wire form** (`settle_b2.pack` / `unpack`, version 2): four length-prefixed sections, a JSON header, the two cut
+  trees and the VM proof, the last three as raw bytes. Version 1 sent one Merkle proof per key and wrote all bytes as
+  hex. On live 60-block spans without a call the bundle went from 109 KB to 26 KB (#247), and a VM proof takes its own
+  size on the wire instead of twice that.
 - **Missing a witness entry is never a skip.** Reading an entry that is not opened raises `Unprovable`, a BaseException,
   so no `except Exception` in the transition can turn "the witness lacks a key" into "the transaction was skipped", which
   would settle a root the chain never had. The absent marker raises the same way if it ever reaches the transition as a
@@ -365,7 +370,7 @@ where storage, records and the calls fold would each be bound inside the circuit
   verifier would refuse is found unprovable before anything is submitted.
 
 The cost of the split is that the verifier does work linear in the span (the replay) and the witness travels with the
-proof. Both are small next to the VM proof: on the span below the witness is 57 KB of JSON and the replay takes ~0.1 s.
+proof. Both are small next to the VM proof: on the span below the witness is 29 KB and the replay takes ~0.1 s.
 The tree circuit of step 2 is not used here. It is the way to a constant-size settlement when that matters, and nothing
 in this format stops a later version from proving the tree updates instead of replaying them.
 
@@ -375,7 +380,7 @@ in this format stops a later version from proving the tree updates instead of re
   RANDAO reveals, six asset ops on an asset created before the span, an emit, a bridge withdrawal, the L1 claim that
   garbage-collects an older one, a deploy, transfer_contract and lock, the dividend accrual across an epoch boundary and
   a collect_dividend;
-- 9 VM runs, 1,251 steps, 39 openings. Prove 6.8 s, verify 0.11 s, VM proof 1.18 MB, witness 57 KB;
+- 10 VM runs, 1,551 steps, 57 openings. Prove 6.8 s on a quiet machine (14.5 s on a busy one), verify 0.04 s, VM proof 1.18 MB, witness 29 KB;
 - the verifier lands on exactly the exec node's post root;
 - refused, each for its own reason: an opening's value; an opening claimed absent; an opening dropped; a slot; the
   contract code; a tree proof; the pre halves swapped; an SLOAD value; an SSTORE value (the Stwo proof); a step count
@@ -492,8 +497,8 @@ Verify is faster without the recomputed commitment (79 real calls: 124 to 53 ms;
 **G8's L1 side, built DORMANT (2026-10-28).** `protocol.STWO_SETTLE_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1`.
 Below it nothing the live chain does changes (both replays of blocks 0..10533 IDENTICAL); from it:
 
-- **The settle field.** A `settle` may carry `stwo`: the DA commitment of the bundle (witness ~50 KB plus, when the span
-  has calls, a ~1.2 MB VM proof, ~2.3 MiB as JSON — far over the 64 KiB transaction cap, so it always rides DA, k-of-n,
+- **The settle field.** A `settle` may carry `stwo`: the DA commitment of the bundle (witness ~26 KB plus, when the span
+  has calls, a ~1.2 MB VM proof — far over the 64 KiB transaction cap, so it always rides DA, k-of-n,
   like the deleted Goldilocks `proof_da`). `proof` / `proof_da` stay refused at every height. Below the gate `stwo` is
   IGNORED, not refused: a settle's `data` keys were never constrained, so a settle carrying `stwo` validated before G8
   existed, and refusing it on shipping would tighten validation at no agreed height (an updated node refusing what an

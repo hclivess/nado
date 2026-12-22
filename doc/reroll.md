@@ -9,6 +9,16 @@ they are empty) and open HTLC locks (refunded to their funders). Contracts, the 
 open invites carry ("What crosses a reroll" below); the permanent carry is `doc/stwo-migration.md` §6. The Stwo
 shielded pool carries (§5.1 "The carry").
 
+## What names a chain's rules
+
+Two values name the rules in force at any height, and both are published by every node:
+
+- **the genesis block** (`genesis_hash`): a generation starts from a carried genesis, which has no parent and is subject
+  to no parent rule. A proof of the chain's history, if one is ever built, starts from this block as its named genesis;
+- **the gate table** (`/status` `gates.digest`, `ops/ruleset.py`): every `*_HEIGHT` set for this generation, sorted and
+  hashed. A rule changes only at a gate, so two nodes with one genesis and one digest judge every block alike.
+  `tests/test_gate_reroll_transfer.py` pins each live gate's value.
+
 ## The gate rule
 
 **Every consensus gate is written `<live height> if CHAIN_GENERATION == <gen> else <x>`.** Never a bare height.

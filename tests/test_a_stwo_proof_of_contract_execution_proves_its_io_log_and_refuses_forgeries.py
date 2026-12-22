@@ -357,6 +357,8 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
     T.check(f"2f. {name}: the inner shape L1 computes from the statement equals the honest proof's, and an "
             "out-of-range blake_log is refused", len(sh) == 1 and "from_statement_equals_proof=true" in sh[0]
             and "out_of_range_refused=true" in sh[0], sh)
+    T.check(f"2f. {name}: a size at which a lookup relation could be used p times or more is refused",
+            len(sh) == 1 and "uses_past_the_field_refused=true" in sh[0], sh)
     muts =[l for l in out.splitlines() if l.startswith("MUTATE ")]
     T.check(f"2b. {name}: the proof's table multiplicities are bound: each of {len(muts)} mutations of the honest proof is "
             "refused (one more, one fewer, moved to another row, an extra row)",
