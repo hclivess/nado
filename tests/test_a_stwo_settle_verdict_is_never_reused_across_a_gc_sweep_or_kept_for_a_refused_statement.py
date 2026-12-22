@@ -24,7 +24,6 @@ import _harness
 HOME = _harness.isolate("nado-test-stwo-verdict-key-")
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(os.path.join(HOME, "nado", d), exist_ok=True)
-import json
 import protocol
 
 from genesis import create_indexers
@@ -84,7 +83,7 @@ T.check("2. and is reused again while the watermarks hold", len(calls) == 3, len
 # ---- 3: a refused statement, through the real _stwo_verdict -------------------------------------------------------------
 TXO._stwo_verdict = _real_verdict
 TXO._STWO_VERIFY_MEMO.clear()
-TXO._fetch_da_proof = lambda c: json.dumps({"v": 1}).encode()
+TXO._fetch_da_proof = lambda c: settle_b2.pack({"v": settle_b2.BUNDLE_VERSION, "tree": {"kv": "", "rec": ""}, "vm_proof": None})
 settle_chain.l1_chain = lambda sc: None
 settle_chain.l1_span_blocks = lambda sc, cursor: []
 answer = {"raise": True}
