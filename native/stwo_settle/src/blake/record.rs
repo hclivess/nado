@@ -316,68 +316,43 @@ pub fn shifts(inp: &super::deep_ref::DeepInputs) -> Option<Shifts> {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum DeepLinkError {
-    /// the proven sampled values are not one value per shift
+pub enum DeepError {
+    /// the proven sampled values are not one canonical value per shift
     Values,
-    /// the carried DEEP statement's coefficient, queries, batches or term order are not the ones the tail determines
-    RandomCoeff,
-    Queries,
-    Batches,
+    /// the shape's samples have no DEEP order
     Terms,
 }
 
 /// The DEEP statement the proven tail DETERMINES: samples = (tail.oods + shift, the tail's sampled value) in stwo's
-/// flatten_cols order, r = the tail's DEEP coefficient, queries = the tail's. A carried DeepStatement is accepted only
-/// if it equals this one field for field; its rows and answers are bound elsewhere (stage 4 Merkle leaves, the DEEP AIR).
-/// INVARIANT: nothing in the batches is taken from the carried statement; a prover who picks z, cz, A or B picks the
-/// quotient, which is the whole soundness of DEEP.
-pub fn deep_link(ds: &super::fold::DeepStatement, tail: &Tail, sh: &Shifts, column_log_sizes: &stwo::core::pcs::TreeVec<Vec<u32>>) -> Result<(), DeepLinkError> {
+/// flatten_cols order, r = the tail's DEEP coefficient, queries = the tail's. Its rows are zeros of the shape's width:
+/// the opened cells are the trace's (Statements), and only their number is public.
+/// INVARIANT: nothing in the batches comes from a bundle; a prover who picks z, cz, A or B picks the quotient, which is
+/// the whole soundness of DEEP.
+fn tail_deep(tail: &Tail, inner: &InnerShape, answers: Vec<SecureField>) -> Result<super::fold::DeepStatement, DeepError> {
     use stwo::core::pcs::TreeVec;
     use stwo::core::pcs::quotients::PointSample;
-    let n: usize = sh.iter().flatten().map(|c| c.len()).sum();
-    if tail.sampled.len() != 4 * n {
-        return Err(DeepLinkError::Values);
+    let n: usize = inner.shifts.iter().flatten().map(|c| c.len()).sum();
+    if tail.sampled.len() != 4 * n || tail.sampled.iter().any(|&w| w >= P) {
+        return Err(DeepError::Values);
     }
     let mut vals = tail.sampled.chunks(4).map(|w| {
         SecureField::from_m31_array(std::array::from_fn(|k| BaseField::from_u32_unchecked(w[k])))
     });
-    if tail.sampled.iter().any(|&w| w >= P) {
-        return Err(DeepLinkError::Values);
-    }
-    let samples = TreeVec::new(sh.iter().map(|t| t.iter().map(|c| c.iter().map(|s| PointSample {
+    let samples = TreeVec::new(inner.shifts.iter().map(|t| t.iter().map(|c| c.iter().map(|s| PointSample {
         point: tail.oods + *s,
         value: vals.next().unwrap(),
     }).collect()).collect()).collect());
-    let inp = super::deep_ref::DeepInputs {
-        lifting_log: ds.lifting_log,
+    let n_cols = inner.column_log_sizes.iter().map(|t| t.len()).sum();
+    super::fold::deep_statement(&super::deep_ref::DeepInputs {
+        lifting_log: inner.lifting_log,
         positions: tail.fri.queries.clone(),
-        rows: ds.rows.clone(),
-        column_log_sizes: column_log_sizes.clone(),
+        rows: vec![vec![BaseField::from_u32_unchecked(0); n_cols]; tail.fri.queries.len()],
+        column_log_sizes: inner.column_log_sizes.clone(),
         samples,
         random_coeff: tail.random_coeff,
-        stwo: ds.answers.clone(),
+        stwo: answers,
         trees: vec![],
-    };
-    let want = super::fold::deep_statement(&inp).ok_or(DeepLinkError::Terms)?;
-    if ds.random_coeff != want.random_coeff {
-        return Err(DeepLinkError::RandomCoeff);
-    }
-    if ds.queries != want.queries {
-        return Err(DeepLinkError::Queries);
-    }
-    // INVARIANT (7c): only (z, c_z) of a batch is an input of the DEEP proof; A_z, B_z are computed in its LINE rows
-    // from `values`, so a statement is linked by its values and line order, never by the A, B it carries.
-    if ds.batches.len() != want.batches.len() || ds.batches.iter().zip(&want.batches).any(|(a, b)| a.0 != b.0 || a.1 != b.1) {
-        return Err(DeepLinkError::Batches);
-    }
-    if ds.terms != want.terms || ds.lterms != want.lterms {
-        return Err(DeepLinkError::Terms);
-    }
-    // the values are the proven transcript's sampled-values mix (tail.sampled, transcript op 34), word for word
-    if ds.values != want.values {
-        return Err(DeepLinkError::Values);
-    }
-    Ok(())
+    }).ok_or(DeepError::Terms)
 }
 
 /// Blake2sMerkleChannel over the recording channel: the same roots, mixed as 8 words.
@@ -403,14 +378,15 @@ pub fn entry_link(outer_ops: &[TOp], entry: &[TOp]) -> Result<(), super::fold::L
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// STAGE 7e (#247): ONE entry point for the folded verification. The three parts of the one stark and the links between them:
-//   chain (B proves A's verifier transcript + A's Merkle paths, roots linked)  --entry_link-->  A's statement entry
-//   chain --verifier_tail--> the constants  --deep_link--> DEEP statement  --answers_link--> fold statement
-//   chain's opened leaves (their public positions and words) = the DEEP statement's rows, column for column
-//   fold statement --check_link--> the tail's alphas, queries and last constant
-//   fold statement --fri_opens--> the FRI layer trees the chain climbs, roots linked at the tail's layer mixes
-// Everything not a proof is a pure function of the statements and of the INNER SHAPE (the inner AIR's tree heights,
-// column sizes, sample shifts and where its commitments are mixed), which does not depend on the inner proof.
+// STAGE 7e (#247): ONE entry point for the folded verification. The one stark has three parts, and the verifier builds
+// every public statement they are checked against (statements):
+//   the transcript's ops and draws, starting with A's statement entry (entry_link)  --verifier_tail_with--> the constants
+//   chain: the transcript, the roles its draws have, and A's Merkle paths at the tail's queries, roots linked
+//   DEEP: the tail's point, sampled values, coefficient and queries; its answers are the fold's first-layer values
+//   fold: the tail's alphas, queries and last constant, over the bundle's opened values; its layer trees are climbed too
+// The opened leaves are in none of them: they are the trace's, tied to the DEEP cells by the leaf bridge.
+// Everything not a proof is a pure function of the transcript, the opened FRI values and the INNER SHAPE (the inner
+// AIR's tree heights, column sizes, sample shifts and where its commitments are mixed), which no inner proof moves.
 
 /// The inner proof's shape: fixed by the inner AIR and config, the same for every inner proof of it.
 #[derive(Clone, Debug)]
@@ -423,7 +399,7 @@ pub struct InnerShape {
     pub root_ops: Vec<usize>,
     /// (composition, OODS) proof-of-work bits when the inner proof grinds before those draws (a VM settle proof:
     /// grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS), None when it does not. L1's OWN input like every field here.
-    // INVARIANT: the verifier reads the tail the SHAPE names (verifier_tail_with in folded_links), never whichever parse
+    // INVARIANT: the verifier reads the tail the SHAPE names (verifier_tail_with in statements), never whichever parse
     // succeeds: a fold that could pick the grind-free reading would verify a VM proof with its grinds dropped.
     pub grinds: Option<(u32, u32)>,
 }
@@ -433,50 +409,17 @@ pub enum FoldedError {
     Chain(String),
     Entry(super::fold::LinkError),
     Tail(super::fold::LinkError),
-    Roles,
     Pow,
     /// the roots are not linked at the shape's commitment mixes
     Roots,
-    Deep(DeepLinkError),
-    /// a tree's opened position or leaf word is not what the DEEP rows read (tree, query)
-    Leaves(usize, usize),
-    Answers(super::fold::LinkError),
+    Deep(DeepError),
     Fri(super::fold::LinkError),
     /// the bundle proves a statement whose digest is not the one L1 asked about
     Digest,
 }
 
-/// The DEEP statement's rows, per query: every tree's opened leaf at that query, columns back in stwo's order (the
-/// inverse of merkle_ref::leaf_slot). Tree 0 (preprocessed) is opened at stwo's preprocessed positions, the others
-/// at the queries; a position, height or leaf length that differs is refused, so the rows are the committed ones.
-pub fn deep_rows(st: &super::chain::Statement, queries: &[usize], inner: &InnerShape) -> Result<Vec<Vec<BaseField>>, FoldedError> {
-    if st.opens.len() != inner.heights.len() {
-        return Err(FoldedError::Roots);
-    }
-    let mut rows = vec![vec![]; queries.len()];
-    for (t, o) in st.opens.iter().enumerate() {
-        let logs = &inner.column_log_sizes[t];
-        let pos: Vec<usize> = if t == 0 {
-            stwo::core::pcs::utils::prepare_preprocessed_query_positions(queries, inner.lifting_log, inner.heights[0])
-        } else {
-            queries.to_vec()
-        };
-        if o.height != inner.heights[t] || o.queries.len() != pos.len() || pos.len() != rows.len() {
-            return Err(FoldedError::Leaves(t, usize::MAX));
-        }
-        let slot = super::merkle_ref::leaf_slot(logs);
-        for (i, ((p, leaf), &want)) in o.queries.iter().zip(&pos).enumerate() {
-            if *p as usize != want || leaf.len() != logs.len() {
-                return Err(FoldedError::Leaves(t, i));
-            }
-            rows[i].extend(slot.iter().map(|&s| BaseField::from(leaf[s])));
-        }
-    }
-    Ok(rows)
-}
-
 /// #247 stage 8b, the private leaf bridge's wiring: one entry per opened leaf word, (chain row, message word 0..16,
-/// DEEP query, DEEP column). It is deep_rows read the other way: DEEP column off_t + j of query i is tree t's leaf word
+/// DEEP query, DEEP column). DEEP column off_t + j of query i is tree t's leaf word
 /// slot[j] at query i. Depends on the shapes only, so it becomes preprocessed columns. INVARIANT: every DEEP cell has
 /// exactly one source word and every leaf word exactly one DEEP cell (bridge_check measures it), so neither side can
 /// carry a value the other does not read.
@@ -500,19 +443,21 @@ pub fn bridge_map(st: &super::chain::Statement, inner: &InnerShape) -> Option<Ve
 }
 
 /// #247 stage 11: the bundle with the chain proof, the DEEP proof, the leaf bridge AND the FRI fold as ONE stark
-/// (chain::prove_shared). Stage 8c shipped the fold as a second proof beside the merged one.
+/// (chain::prove_shared). It carries the transcript's ops and draws, the FRI layers' opened values and the stark; the
+/// three statements are built from those by the verifier (statements).
 pub struct MergedFolded {
     pub entry: Vec<TOp>,
-    pub chain: super::chain::Statement,
-    pub deep: super::fold::DeepStatement,
+    pub ops: Vec<TOp>,
+    pub draws: Vec<[u32; 8]>,
+    pub fin: [u32; 8],
+    /// per query, per FRI layer, the opened subset (fold::FoldStatement::opened)
+    pub opened: Vec<Vec<Vec<SecureField>>>,
     pub merged_proof: super::chain::MergedProof,
-    pub fold: super::fold::FoldStatement,
 }
 
-/// The chain statement the shared stark proves: the bundle's, with the FRI layer trees' openings after the PCS trees'
-/// (fold::fri_opens), each linked to the op that mixed its layer's root.
-// INVARIANT: the verifier appends these itself and a bundle carries the PCS trees only (folded_links refuses any other
-// count), so no bundle can leave a layer's tree out or open it at another leaf.
+/// A chain statement with the FRI layer trees' openings after the PCS trees' (fold::fri_opens), each linked to the op
+/// that mixed its layer's root.
+// INVARIANT: the verifier appends these itself, so no bundle can leave a layer's tree out or open it at another leaf.
 pub fn with_fri_opens(
     mut st: super::chain::Statement, fold: &super::fold::FoldStatement, fri_roots: &[usize], config: stwo::core::pcs::PcsConfig,
 ) -> Option<super::chain::Statement> {
@@ -527,33 +472,24 @@ pub fn with_fri_opens(
 #[allow(clippy::too_many_arguments)]
 pub fn prove_folded(
     entry: Vec<TOp>, ops: &[TOp], roles: &[Role], trees: &[super::chain::PathTree], fri_trees: &[super::chain::PathTree], fri_roots: &[usize],
-    deep: super::fold::DeepStatement, fold: super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig,
+    deep: &super::fold::DeepStatement, fold: super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig,
     tamper: super::fold::Tamper,
 ) -> Result<MergedFolded, String> {
     let all = [trees, fri_trees].concat();
     let roots = [&inner.root_ops[..], fri_roots].concat();
-    let (mut chain, merged_proof) = super::chain::prove_shared(ops, roles, &all, &roots, &deep, &fold, inner, config, tamper)?;
-    chain.opens.truncate(trees.len());
-    chain.root_ops.truncate(trees.len());
-    Ok(MergedFolded { entry, chain, deep, merged_proof, fold })
+    let (st, merged_proof) = super::chain::prove_shared(ops, roles, &all, &roots, deep, &fold, inner, config, tamper)?;
+    Ok(MergedFolded { entry, ops: st.ops, draws: st.draws, fin: st.fin, opened: fold.opened, merged_proof })
 }
 
-/// Verify the merged bundle. #247 draw-rejection: the merged stark proves each Felt draw accepted and each
-/// Retry draw rejected only for the roles the STATEMENT names, so the roles must be the ones the verifier derives from
-/// the transcript's shape (verifier_tail, inside folded_links).
-// INVARIANT: every link between the statements runs first (folded_links); a verifier that skipped
-// the roles check would let a prover label an accepted alpha draw Retry and take a later one, grinding the fold.
+/// Verify the merged bundle: build the statements from its transcript (statements), then check the one stark.
 // #247 statement digest: `expected` is L1's, computed from the settlement it was asked to accept, never the bundle's.
 // INVARIANT: the check runs BEFORE any proof; a bundle that verifies perfectly for another statement is still refused.
 pub fn verify_folded_merged(b: MergedFolded, inner: &InnerShape, expected: &[u8; 32], config: stwo::core::pcs::PcsConfig) -> Result<(), FoldedError> {
     if statement_digest(&entry_digest(&b.entry), inner) != *expected {
         return Err(FoldedError::Digest);
     }
-    let (deep, fri_roots) = folded_links(&b.entry, &b.chain, b.deep, &b.fold, inner, config)?;
-    let chain = with_fri_opens(b.chain, &b.fold, &fri_roots, config).ok_or(FoldedError::Fri(super::fold::LinkError::Queries))?;
-    // INVARIANT (stage 11): the fold verified is b.fold, the SAME statement folded_links just tied to the transcript's
-    // alphas and queries and to the DEEP answers; proving one fold and linking another is the substitution to refuse.
-    super::chain::verify_shared(&chain, &deep, &b.fold, inner, b.merged_proof, config).map_err(|e| FoldedError::Chain(format!("{e:?}")))
+    let s = statements(b.ops, b.draws, b.fin, b.opened, &b.entry, inner, config)?;
+    super::chain::verify_shared(&s.chain, &s.deep, &s.fold, inner, b.merged_proof, config).map_err(|e| FoldedError::Chain(format!("{e:?}")))
 }
 
 /// #247 the statement digest: the 32 bytes L1 compares against the settlement it is asked to accept. It binds the
@@ -642,41 +578,64 @@ pub fn prefix_roles(ops: &[TOp], draws: &[[u32; 8]], upto: usize) -> Result<Vec<
     Ok(roles)
 }
 
-/// Every link between the three statements, before any proof is checked; answers the DEEP statement with its rows
-/// rebuilt from the chain's opened leaves, and the ops that mixed the FRI layer roots.
-fn folded_links(entry: &[TOp], st: &super::chain::Statement, deep: super::fold::DeepStatement, fold: &super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig) -> Result<(super::fold::DeepStatement, Vec<usize>), FoldedError> {
-    use super::fold::{answers_link, check_link, fri_layers};
-    entry_link(&st.ops, entry).map_err(FoldedError::Entry)?;
+/// #247: what the statements of a folded verification are built from. Every public part of the three is a function of
+/// the transcript (its ops and draws), the shape, and the FRI layers' opened values.
+// INVARIANT: nothing else is the prover's to say. A role, a root, a query, a batch, an answer or an opened leaf that a
+// bundle could carry is one the verifier would have to compare, and the comparison is what gets forgotten.
+struct Statements {
+    chain: super::chain::Statement,
+    deep: super::fold::DeepStatement,
+    fold: super::fold::FoldStatement,
+}
+
+/// Build the three statements the shared stark proves. The openings carry the tail's positions and ZERO leaves of the
+/// shape's widths: a leaf's words are the trace's alone (the bridge ties the word Blake hashes to the cell DEEP reads),
+/// and neither the transcript of the shared stark nor its public sum reads them (chain::merged_channel, public_sum_with).
+fn statements(
+    ops: Vec<TOp>, draws: Vec<[u32; 8]>, fin: [u32; 8], opened: Vec<Vec<Vec<SecureField>>>, entry: &[TOp], inner: &InnerShape,
+    config: stwo::core::pcs::PcsConfig,
+) -> Result<Statements, FoldedError> {
+    use super::fold::{FoldStatement, LinkError, fri_layers};
+    entry_link(&ops, entry).map_err(FoldedError::Entry)?;
     let n_layers = fri_layers(&config.fri_config, inner.lifting_log);
     // #247: the tail the shape names (InnerShape::grinds), the VM proof's grinds included.
-    let tail = verifier_tail_with(&st.ops, &st.draws, inner.lifting_log, n_layers, config.fri_config.n_queries, inner.grinds)
+    let tail = verifier_tail_with(&ops, &draws, inner.lifting_log, n_layers, config.fri_config.n_queries, inner.grinds)
         .map_err(FoldedError::Tail)?;
-    // #247 draw-rejection: EVERY draw's role is the verifier's, derived from the public draws, never the statement's.
-    // INVARIANT: the prefix too; checking only the tail let a prover label an accepted interaction-element draw Retry
-    // and take a later one as the LogUp challenge.
-    if st.roles.get(tail.first_draw..) != Some(&tail.roles[..])
-        || st.roles.get(..tail.first_draw) != Some(&prefix_roles(&st.ops, &st.draws, tail.first_draw).map_err(FoldedError::Tail)?[..])
-    {
-        return Err(FoldedError::Roles);
-    }
     if tail.fri.pow_bits != Some(config.pow_bits) {
         return Err(FoldedError::Pow);
     }
-    // INVARIANT: the roots are PRIVATE and linked exactly at the shape's commitment mixes; a statement linking a path
-    // root to some other 8-word mix would leave the real commitment unbound to the opened leaves
-    if st.root_ops != inner.root_ops || st.opens.len() != inner.heights.len() {
+    // #247 draw-rejection: EVERY draw's role is the verifier's, derived from the public draws.
+    // INVARIANT: the prefix too; deriving only the tail's would leave an accepted interaction-element draw open to being
+    // proven as a Retry, and a later one taken as the LogUp challenge.
+    let mut roles = prefix_roles(&ops, &draws, tail.first_draw).map_err(FoldedError::Tail)?;
+    roles.extend(&tail.roles);
+    // INVARIANT: the roots are PRIVATE and linked exactly at the shape's commitment mixes, the layers' at the tail's; a
+    // path root linked to some other 8-word mix would leave the real commitment unbound to the opened leaves
+    if inner.root_ops.len() != inner.heights.len() || inner.column_log_sizes.len() != inner.heights.len() || inner.heights.is_empty() {
         return Err(FoldedError::Roots);
     }
-    // PRIVATIZATION step 1: the DEEP rows are NOT shipped. They are the chain statement's opened leaves, read back in
-    // stwo's column order, so each opened value is public once. INVARIANT: whatever rows the bundle carries are
-    // overwritten here; a verifier that trusted shipped rows would need the Leaves equality check back.
-    let mut deep = deep;
-    deep.rows = deep_rows(st, &tail.fri.queries, inner)?;
-    deep_link(&deep, &tail, &inner.shifts, &inner.column_log_sizes).map_err(FoldedError::Deep)?;
-    if fold.column_log != inner.lifting_log {
-        return Err(FoldedError::Fri(super::fold::LinkError::Queries));
-    }
-    check_link(fold, &tail.fri).map_err(FoldedError::Fri)?;
-    answers_link(fold, &deep, config.fri_config).map_err(FoldedError::Answers)?;
-    Ok((deep, tail.fri.root_ops))
+    let queries = &tail.fri.queries;
+    let fold = FoldStatement { column_log: inner.lifting_log, alphas: tail.fri.alphas.clone(), queries: queries.clone(), opened, last: tail.fri.last };
+    // The DEEP answers ARE the fold's first-layer values: per query, the opened layer-0 value at the query's slot in its
+    // subset (q mod 2^step0).
+    // INVARIANT: the same query order on both sides (stwo's), and the slot taken from the query's low bits exactly as
+    // the DEEP W rows key their TV entry (query, layer 0, level 0, q mod 2^(NJ+1)).
+    let step0 = fold.shape(config.fri_config).ok_or(FoldedError::Fri(LinkError::Queries))?.steps[0];
+    let answers = queries.iter().zip(&fold.opened)
+        .map(|(&q, layers)| layers.first().and_then(|l| l.get(q & ((1 << step0) - 1))).copied())
+        .collect::<Option<Vec<_>>>().filter(|a| a.len() == queries.len()).ok_or(FoldedError::Fri(LinkError::Queries))?;
+    let deep = tail_deep(&tail, inner, answers).map_err(FoldedError::Deep)?;
+    let opens = inner.heights.iter().zip(inner.column_log_sizes.iter()).enumerate().map(|(t, (&height, logs))| {
+        // tree 0 (preprocessed) is opened at stwo's preprocessed positions, the others at the queries
+        let pos = if t == 0 {
+            stwo::core::pcs::utils::prepare_preprocessed_query_positions(queries, inner.lifting_log, height)
+        } else {
+            queries.clone()
+        };
+        let queries = pos.into_iter().map(|p| (p as u32, vec![0; logs.len()])).collect();
+        super::chain::Opening { root: [0; 8], height, queries }
+    }).collect();
+    let chain = super::chain::Statement { ops, draws, roles, fin, opens, root_ops: inner.root_ops.clone() };
+    let chain = with_fri_opens(chain, &fold, &tail.fri.root_ops, config).ok_or(FoldedError::Fri(LinkError::Queries))?;
+    Ok(Statements { chain, deep, fold })
 }

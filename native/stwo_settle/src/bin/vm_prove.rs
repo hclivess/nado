@@ -327,21 +327,25 @@ fn forged_bundles(bytes: &[u8], l1: impl Fn(&[u8]) -> (i32, String)) -> (usize, 
         ("another composition nonce", Box::new(|p, _| p.tail.composition ^= 1)),
         ("another OODS nonce", Box::new(|p, _| p.tail.oods ^= 1)),
         ("another query nonce", Box::new(|p, _| p.proof_of_work ^= 1)),
-        ("a sampled value changed", Box::new(move |_, b| b.deep.values[0] += one)),
-        ("a sampled value of the composition changed", Box::new(move |_, b| *b.deep.values.last_mut().unwrap() += one)),
-        ("a sampled value missing", Box::new(|_, b| { b.deep.values.pop(); })),
-        ("no sampled values", Box::new(|_, b| b.deep.values.clear())),
-        ("the last FRI constant changed", Box::new(move |_, b| b.fold.last += one)),
-        ("a draw changed", Box::new(|_, b| b.chain.draws[0][0] ^= 1)),
-        ("the last draw changed", Box::new(|_, b| b.chain.draws.last_mut().unwrap()[0] ^= 1)),
-        ("a draw turned into a rejected one", Box::new(|_, b| b.chain.draws[0][0] = u32::MAX)),
-        ("a draw missing", Box::new(|_, b| { b.chain.draws.pop(); })),
-        ("a draw too many", Box::new(|_, b| b.chain.draws.push([0; 8]))),
-        ("no draws", Box::new(|_, b| b.chain.draws.clear())),
-        ("another final digest", Box::new(|_, b| b.chain.fin[0] ^= 1)),
-        ("an opening missing", Box::new(|_, b| { b.chain.opens.pop(); })),
-        ("an opened position changed", Box::new(|_, b| b.chain.opens[0].queries[0].0 ^= 1)),
-        ("an opened leaf word changed", Box::new(|_, b| b.chain.opens[1].queries[0].1[0] ^= 1)),
+        ("a sampled value changed", Box::new(move |p, _| p.sampled[0] += one)),
+        ("a sampled value of the composition changed", Box::new(move |p, _| *p.sampled.last_mut().unwrap() += one)),
+        ("a sampled value missing", Box::new(|p, _| { p.sampled.pop(); })),
+        ("no sampled values", Box::new(|p, _| p.sampled.clear())),
+        ("the last FRI constant changed", Box::new(move |p, _| p.last += one)),
+        ("a draw changed", Box::new(|_, b| b.draws[0][0] ^= 1)),
+        ("the last draw changed", Box::new(|_, b| b.draws.last_mut().unwrap()[0] ^= 1)),
+        ("a draw turned into a rejected one", Box::new(|_, b| b.draws[0][0] = u32::MAX)),
+        ("a draw missing", Box::new(|_, b| { b.draws.pop(); })),
+        ("a draw too many", Box::new(|_, b| b.draws.push([0; 8]))),
+        ("no draws", Box::new(|_, b| b.draws.clear())),
+        ("another final digest", Box::new(|_, b| b.fin[0] ^= 1)),
+        ("a FRI layer's opened value changed", Box::new(move |_, b| b.opened[0][0][0] += one)),
+        ("a FRI layer's opened value missing", Box::new(|_, b| { b.opened[0][0].pop(); })),
+        ("a FRI layer missing", Box::new(|_, b| { b.opened[0].pop(); })),
+        ("a query's opened values missing", Box::new(|_, b| { b.opened.pop(); })),
+        ("two queries' opened values swapped", Box::new(|_, b| b.opened.swap(0, 1))),
+        ("no opened values", Box::new(|_, b| b.opened.clear())),
+        ("a claimed sum of the shared stark moved", Box::new(move |_, b| b.merged_proof.bridge_sum += one)),
     ];
     let mut encodings = vec![
         ("a trailing byte", [bytes, &[0]].concat()),
@@ -349,11 +353,13 @@ fn forged_bundles(bytes: &[u8], l1: impl Fn(&[u8]) -> (i32, String)) -> (usize, 
         ("an empty bundle", vec![]),
         ("over the size cap", vec![0; MAX_BYTES + 1]),
     ];
-    // the last field is the fold's last-layer constant: P is a second encoding of 0
+    // P is a second encoding of 0 in M31
     let mut b = bytes.to_vec();
-    let n = b.len();
-    b[n - 4..].copy_from_slice(&((1u32 << 31) - 1).to_le_bytes());
-    encodings.push(("a non-canonical M31 in the fold's constant", b));
+    let (p, _) = decode(bytes).expect("the honest bundle decodes");
+    let raw = p.last.to_m31_array().iter().flat_map(|m| m.0.to_le_bytes()).collect::<Vec<u8>>();
+    let at = b.windows(raw.len()).position(|w| w == raw).expect("the last constant is in the bytes");
+    b[at..at + 4].copy_from_slice(&((1u32 << 31) - 1).to_le_bytes());
+    encodings.push(("a non-canonical M31 in the last FRI constant", b));
     let (mut refused, mut tried) = (0, 0);
     for (name, change) in cases {
         let (mut p, mut b) = decode(bytes).expect("the honest bundle decodes");

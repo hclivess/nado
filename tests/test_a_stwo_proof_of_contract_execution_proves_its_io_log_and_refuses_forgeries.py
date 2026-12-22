@@ -377,6 +377,9 @@ fl = [l for l in out.splitlines() if l.startswith("FOLDED")]
 fk = dict(x.split("=", 1) for x in fl[0].split()[1:]) if len(fl) == 1 and not fl[0].startswith("FOLDED err") else {}
 T.check("2e. a real VM settle proof folds into one shared stark that L1 verifies from the statement alone",
         fk.get("verify_rc") == "0", (fl, err[-600:]))
+# The inner proof's opened leaves stay private to the shared trace: sent along, they alone were 1 MB (as large as the stark).
+T.check("2e'. the folded bundle is its stark and little else: the inner proof's opened leaves are not in it",
+        int(fk.get("wire", 0)) and int(fk["wire"]) < 1.3 * int(fk["shared_stark"]), fl)
 folded_forged = [l for l in out.splitlines() if l.startswith("FORGED ") and ": rc " in l]
 T.check(f"2f. every folded bundle that says something else is a refusal, never accepted ({len(folded_forged)} cases: the "
         "public part, the sampled values, the draws, the openings, the encoding)",

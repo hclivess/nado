@@ -9,11 +9,11 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
      out as padding, duplicated, renumbered or spliced, constants not the shape's) is refused by the prover or the
      verifier;
   3. every moved sum (between the fold's two sums, from the fold to the bridge, the fold's sums dropped) and every
-     substituted statement (the fold's last layer changed after proving, a merged proof with no fold in it) is refused,
+     substituted statement (an opened FRI value changed after proving, a merged proof with no fold in it) is refused,
      and so are opened values a FRI layer's commitment does not hold, one case per layer, and another root for the
      preprocessed tree;
-  4. every draw relabelled Bits (the AIR leaves a Bits draw free, so only the verifier's derived roles refuse it) is
-     refused with Roles, and a prefix group ending in a rejected draw is not one stwo's verifier makes;
+  4. every draw proven as Bits (the AIR leaves a Bits draw free) is refused by the stark, because the verifier writes the
+     roles itself and checks the proof against those, and a prefix group ending in a rejected draw is not one stwo's verifier makes;
   5. an honest bundle asked about another statement, a bundle whose entry names another statement, and L1's shape
      differing are all refused with Digest, before any proof is checked;
   6. the preprocessed root the verifier checks, computed on stable Rust by blake/pre_root.rs (no prover backend), equals
@@ -57,16 +57,21 @@ else:
                                                      "a padding row spliced"))]
     T.check(f"2. every dishonest fold is refused ({len(fold_lines)} cases)",
             len(fold_lines) == 11 and all("prover refuses" in l or ": Err(" in l for l in fold_lines), "\n".join(fold_lines))
-    moved = [l for l in lines if l.startswith(("one unit moved", "the fold's sums dropped", "the fold statement's last",
+    moved = [l for l in lines if l.startswith(("one unit moved", "the fold's sums dropped", "an opened FRI value changed",
                                                "stage 8c's merged proof alone"))]
     T.check(f"3. every moved sum and substituted statement is refused ({len(moved)} cases)",
             len(moved) == 5 and all(": Err(" in l for l in moved), "\n".join(moved))
     layers = [l for l in lines if l.startswith("FRI layer ")]
     T.check(f"3b. opened values a FRI layer's commitment does not hold are refused ({len(layers)} layers)",
             len(layers) >= 2 and all("(the fold alone: Ok(()))" in l and ": Err(Chain(" in l for l in layers), "\n".join(layers))
+    # The bundle carries no opened leaves, so only a prover could open one the commitment does not hold. The moved row
+    # keeps the DEEP answer (DEEP alone says Ok), which leaves the leaf's Merkle path as the one check that refuses it.
+    leaf = [l for l in lines if l.startswith("an opened trace leaf its commitment does not hold (DEEP alone: Ok(()))")]
+    T.check("3d. an opened trace leaf its commitment does not hold is refused, though DEEP alone accepts it",
+            len(leaf) == 1 and ": Err(Chain(" in leaf[0], "\n".join(leaf))
     roles = [l for l in lines if "relabelled Bits" in l]
-    T.check(f"4. every relabelled draw is refused with Roles ({len(roles)} cases)",
-            len(roles) == 4 and all(l.endswith("Err(Roles)") for l in roles), "\n".join(roles))
+    T.check(f"4. every relabelled draw is refused by the stark ({len(roles)} cases)",
+            len(roles) == 4 and all(": Err(Chain(" in l for l in roles), "\n".join(roles))
     T.check("4. a prefix group ending in a rejected draw is refused",
             any(l.startswith("a prefix group ending in a rejected draw: Err(") for l in lines))
     digest = [l for l in lines if l.startswith(("an honest bundle, but L1 asked", "a bundle whose entry names",

@@ -435,8 +435,8 @@ pub enum BridgeTamper {
 fn channel(st: &Statement, ds: &DeepStatement, config: PcsConfig) -> Blake2sChannel {
     let mut ch = Blake2sChannel::default();
     config.mix_into(&mut ch);
-    st.mix_into(&mut ch);
-    ds.mix_into(&mut ch);
+    st.mix_into(&mut ch, 0);
+    ds.mix_into(&mut ch, true);
     ch
 }
 

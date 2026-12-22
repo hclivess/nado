@@ -1027,14 +1027,8 @@ pub enum LinkError {
     Ops(usize),
     /// a Draw after the accepted one: the segment tried to skip an alpha stwo would have taken
     Skipped(usize),
-    /// the chain statement's draw roles are not the segment's
-    Roles,
-    /// the statement's alphas, queries or last constant are not the drawn ones
-    Alphas,
+    /// the opened values do not have the shape's queries
     Queries,
-    Last,
-    /// a query's first-layer value is not the DEEP proof's answer for it (answers_link)
-    Answers,
 }
 
 const P2: u32 = 2 * ((1u32 << 31) - 1);
@@ -1130,49 +1124,6 @@ fn fri_segment(ops: &[super::chain::TOp], draws: &[[u32; 8]], at: usize, column_
     Ok(out)
 }
 
-/// The chain statement labels the segment's draws as stwo uses them (stage 5): what makes its AIR's rejection
-/// constraints apply to exactly the alpha draws.
-pub fn check_roles(chain_roles: &[super::chain::Role], d: &FriDraws) -> Result<(), LinkError> {
-    if chain_roles.get(d.first_draw..d.first_draw + d.roles.len()) != Some(&d.roles[..]) {
-        return Err(LinkError::Roles);
-    }
-    Ok(())
-}
-
-/// The fold statement is the one the transcript drew: its alphas, its queries and its last constant.
-pub fn check_link(st: &FoldStatement, d: &FriDraws) -> Result<(), LinkError> {
-    if st.alphas != d.alphas {
-        return Err(LinkError::Alphas);
-    }
-    if st.queries != d.queries {
-        return Err(LinkError::Queries);
-    }
-    if st.last != d.last {
-        return Err(LinkError::Last);
-    }
-    Ok(())
-}
-
-/// The DEEP proof's answers ARE the fold's first-layer values: per query, the answer equals the opened layer-0 value
-/// at the query's slot in its subset (q mod 2^step0). While the two are separate proofs this is what joins them; a
-/// DEEP proof of honest answers next to a fold of other first-layer values would otherwise both verify.
-// INVARIANT: the same query order on both sides (stwo's), and the slot taken from the query's low bits exactly as the
-// DEEP W rows key their TV entry (query, layer 0, level 0, q mod 2^(NJ+1)).
-pub fn answers_link(fst: &FoldStatement, ds: &DeepStatement, config: FriConfig) -> Result<(), LinkError> {
-    let shape = fst.shape(config).ok_or(LinkError::Queries)?;
-    if fst.queries != ds.queries || ds.answers.len() != fst.queries.len() {
-        return Err(LinkError::Queries);
-    }
-    let step0 = shape.steps[0];
-    for (qi, &q) in fst.queries.iter().enumerate() {
-        let layer0 = &fst.opened[qi][0];
-        if layer0.len() != 1 << step0 || layer0[q & ((1 << step0) - 1)] != ds.answers[qi] {
-            return Err(LinkError::Answers);
-        }
-    }
-    Ok(())
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // STAGE 3 (#247): the DEEP quotient. The first FRI layer's value at each query is stwo's fri_answers over the opened
 // row, and deep_ref.rs holds the form below to stwo's own output (equal on all 54 queries of a real proof):
@@ -1266,7 +1217,7 @@ pub struct DeepStatement {
     pub rows: Vec<Vec<BaseField>>,
     pub random_coeff: SecureField,
     /// per sample batch: the point z, cz, A_z, B_z (deep_ref::Batch). Stage 7c: A_z and B_z are NOT read by the
-    /// proof (the LINE rows compute them from `values`); they stay for deep_link's comparison with stwo.
+    /// proof (the LINE rows compute them from `values`); they stay for the comparison with stwo.
     pub batches: Vec<(CirclePoint<SecureField>, SecureField, SecureField, SecureField)>,
     /// the terms in random-power order: (flattened column, batch)
     pub terms: Vec<(usize, usize)>,
@@ -1322,7 +1273,8 @@ impl DeepStatement {
             lterms: self.lterms.clone(),
         })
     }
-    pub(super) fn mix_into(&self, ch: &mut impl Channel) {
+    /// `cells`: the opened values are the statement's (false when the leaf bridge brings them: only their number is).
+    pub(super) fn mix_into(&self, ch: &mut impl Channel, cells: bool) {
         ch.mix_u32s(&[self.lifting_log, self.queries.len() as u32, self.rows[0].len() as u32, self.batches.len() as u32]);
         ch.mix_u32s(&self.queries.iter().map(|&q| q as u32).collect_vec());
         ch.mix_u32s(&self.terms.iter().flat_map(|&(c, z)| [c as u32, z as u32]).collect_vec());
@@ -1334,7 +1286,7 @@ impl DeepStatement {
         ch.mix_u32s(&[self.values.len() as u32]);
         ch.mix_u32s(&self.lterms.iter().flat_map(|&(v, z)| [v as u32, z as u32]).collect_vec());
         ch.mix_felts(&self.values);
-        for r in &self.rows {
+        for r in self.rows.iter().filter(|_| cells) {
             ch.mix_u32s(&r.iter().map(|v| v.0).collect_vec());
         }
         ch.mix_felts(&self.answers);
@@ -2152,7 +2104,7 @@ pub fn prove_deep(st: &DeepStatement, config: PcsConfig, tamper: DeepTamper) -> 
     let tw = deep_twiddles(ls, config);
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
-    st.mix_into(channel);
+    st.mix_into(channel, true);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     cs.set_store_polynomials_coefficients();
     let mut tb = cs.tree_builder();
@@ -2229,7 +2181,7 @@ pub fn verify_deep(st: &DeepStatement, proof: FoldProof, config: PcsConfig) -> R
     }
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
-    st.mix_into(channel);
+    st.mix_into(channel, true);
     let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
     let sizes = deep_log_sizes(ls);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);

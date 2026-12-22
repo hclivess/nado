@@ -323,7 +323,10 @@ impl Statement {
     fn private_root(&self, i: usize) -> bool {
         self.root_ops.iter().position(|&r| r == i).is_some_and(|t| !public_root(t))
     }
-    pub(super) fn mix_into(&self, ch: &mut impl Channel) {
+    /// The first `bridged` trees' leaf words stay out: only their number and position are the statement's.
+    // INVARIANT: the same trees public_sum_with leaves out. Their words are committed in the base trace before any
+    // element is drawn, so the challenges depend on them already; a verifier that mixed them would have to be sent them.
+    pub(super) fn mix_into(&self, ch: &mut impl Channel, bridged: usize) {
         ch.mix_u64(self.ops.len() as u64);
         ch.mix_u64(self.root_ops.len() as u64);
         ch.mix_u32s(&self.root_ops.iter().map(|&i| i as u32).collect_vec());
@@ -351,7 +354,7 @@ impl Statement {
         ch.mix_u32s(&self.roles.iter().map(|r| *r as u32).collect_vec());
         ch.mix_u32s(&self.fin);
         ch.mix_u64(self.opens.len() as u64);
-        for t in &self.opens {
+        for (ti, t) in self.opens.iter().enumerate() {
             if !linked {
                 ch.mix_u32s(&t.root);
             }
@@ -360,7 +363,9 @@ impl Statement {
             for (p, vals) in &t.queries {
                 ch.mix_u64(*p as u64);
                 ch.mix_u64(vals.len() as u64);
-                ch.mix_u32s(vals);
+                if ti >= bridged {
+                    ch.mix_u32s(vals);
+                }
             }
         }
     }
@@ -1305,7 +1310,7 @@ pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_
     let tw = twiddles_for(log, &p.rl, config);
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
-    p.st.mix_into(channel);
+    p.st.mix_into(channel, 0);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     cs.set_store_polynomials_coefficients();
     let mut tb = cs.tree_builder();
@@ -1426,11 +1431,14 @@ fn merged_allocator() -> TraceLocationAllocator {
 
 // INVARIANT (stage 11): the fold statement is mixed BEFORE any commitment, like the chain's and the DEEP one's, so the
 // fold's elements and the composition/FRI draws depend on the alphas, queries and opened values the fold proves.
-fn merged_channel(st: &Statement, ds: &super::fold::DeepStatement, fold: Option<&super::fold::FoldStatement>, config: PcsConfig) -> Blake2sChannel {
+// The opened leaves and the DEEP cells they become are the trace's (public_sum_with, deep_public_sum_with(cells: false)).
+fn merged_channel(
+    st: &Statement, ds: &super::fold::DeepStatement, fold: Option<&super::fold::FoldStatement>, inner: &super::record::InnerShape, config: PcsConfig,
+) -> Blake2sChannel {
     let mut ch = Blake2sChannel::default();
     config.mix_into(&mut ch);
-    st.mix_into(&mut ch);
-    ds.mix_into(&mut ch);
+    st.mix_into(&mut ch, inner.column_log_sizes.len());
+    ds.mix_into(&mut ch, false);
     if let Some(f) = fold {
         f.mix_into(&mut ch);
     }
@@ -1473,7 +1481,7 @@ fn prove_merged_in(
     let lf = f.as_ref().map_or(0, |f| f.ls.0.max(f.ls.1));
     let log = p.log;
     let tw = merged_twiddles(log, &p.rl, d.ls, b.log, lf, config);
-    let channel = &mut merged_channel(&p.st, ds, fold.map(|x| x.0), config);
+    let channel = &mut merged_channel(&p.st, ds, fold.map(|x| x.0), inner, config);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     cs.set_store_polynomials_coefficients();
     let mut tb = cs.tree_builder();
@@ -1558,8 +1566,8 @@ pub fn verify_merged(st: &Statement, ds: &super::fold::DeepStatement, inner: &su
     verify_merged_in(st, ds, None, inner, proof, config)
 }
 
-/// #247 stage 11: verify the one stark prove_shared made. The fold statement is the one record::folded_links linked to
-/// the transcript's FRI draws and to the DEEP answers.
+/// #247 stage 11: verify the one stark prove_shared made. The statements are the ones record::statements
+/// builds from the transcript.
 pub fn verify_shared(
     st: &Statement, ds: &super::fold::DeepStatement, fold: &super::fold::FoldStatement, inner: &super::record::InnerShape, proof: MergedProof,
     config: PcsConfig,
@@ -1597,7 +1605,7 @@ fn verify_merged_in(
     let (lb, _, bsizes) = super::bridge::bridge_verify_parts(&bshape);
     let fv = fshape.as_ref().map(super::fold::fold_verify_parts);
     let csizes = log_sizes(log, &rl);
-    let channel = &mut merged_channel(st, ds, fold, config);
+    let channel = &mut merged_channel(st, ds, fold, inner, config);
     let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
     let all = |i: usize| {
         let fs = fv.as_ref().map(|(_, _, s)| s[i].clone()).unwrap_or_default();
@@ -1795,7 +1803,7 @@ fn verify_chain_with<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement,
     }
     let channel = &mut ch;
     config.mix_into(channel);
-    st.mix_into(channel);
+    st.mix_into(channel, 0);
     let mut cs = CommitmentSchemeVerifier::<MC>::new(config);
     let sizes = log_sizes(log, &rl);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);
@@ -1820,7 +1828,7 @@ pub fn capture_deep(st: &Statement, proof: ChainProof, config: PcsConfig) -> Res
     let (log, rl) = (log_for(&lens), round_logs(n_rows(&lens)));
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
-    st.mix_into(channel);
+    st.mix_into(channel, 0);
     let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
     let sizes = log_sizes(log, &rl);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);
@@ -1845,7 +1853,7 @@ fn _uses() -> SecureField {
 pub fn entry_ops(st: &Statement, config: PcsConfig) -> (Vec<TOp>, [u32; 8]) {
     let mut ch = super::record::RecChannel::default();
     config.mix_into(&mut ch);
-    st.mix_into(&mut ch);
+    st.mix_into(&mut ch, 0);
     let d = ch.digest();
     let ops = ch.rec.borrow().ops.clone();
     (ops, d)

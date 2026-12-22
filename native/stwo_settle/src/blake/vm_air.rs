@@ -1664,6 +1664,10 @@ pub struct VmPublic {
     pub interaction_nonce: u64,
     pub tail: TailNonces,
     pub proof_of_work: u64,
+    /// every sampled value, in the transcript's order (deep_ref::flat_values)
+    pub sampled: Vec<SecureField>,
+    /// the FRI last layer's constant
+    pub last: SecureField,
 }
 
 /// #247: L1 runs verify_vm on a folded proof up to its query positions, on the draws the bundle names instead of on
@@ -1674,16 +1678,16 @@ pub struct VmPublic {
 // a check a folded proof skips. The private commitments are zeros here: nothing may read them (chain::public_root names
 // the one that is public).
 fn replay_vm(
-    st: &VmStatement, blog: u32, public: &VmPublic, sampled: &[SecureField], last: SecureField, draws: Vec<[u32; 8]>,
+    st: &VmStatement, blog: u32, public: &VmPublic, draws: Vec<[u32; 8]>,
     inner: &super::record::InnerShape, config: PcsConfig,
 ) -> Result<super::record::Recording, VmVerifyError> {
     use stwo::core::fri::{FriLayerProof, FriProof};
     use stwo::core::pcs::quotients::CommitmentSchemeProof;
     use stwo::core::poly::line::LinePoly;
-    if sampled.len() != inner.shifts.iter().flatten().map(Vec::len).sum::<usize>() {
+    if public.sampled.len() != inner.shifts.iter().flatten().map(Vec::len).sum::<usize>() {
         return Err(VmVerifyError::Shape);
     }
-    let mut values = sampled.iter().copied();
+    let mut values = public.sampled.iter().copied();
     let layer = || FriLayerProof { fri_witness: vec![], decommitment: Default::default(), commitment: Default::default() };
     let n_layers = super::fold::fri_layers(&config.fri_config, inner.lifting_log);
     let stark = StarkProof(CommitmentSchemeProof {
@@ -1698,7 +1702,7 @@ fn replay_vm(
         fri_proof: FriProof {
             first_layer: layer(),
             inner_layers: (1..n_layers).map(|_| layer()).collect(),
-            last_layer_poly: LinePoly::new(vec![last]),
+            last_layer_poly: LinePoly::new(vec![public.last]),
         },
     });
     let proof = VmProof {
@@ -1727,10 +1731,10 @@ pub fn verify_folded_vm(st: &VmStatement, blog: u32, bytes: &[u8], config: PcsCo
     use super::record::{statement_digest, verify_folded_merged};
     let inner = vm_inner_shape(st, blog, config).map_err(|e| format!("shape {e:?}"))?;
     let (public, mut b) = super::folded_wire::decode(bytes).map_err(|e| format!("decode {e:?}"))?;
-    let rec = replay_vm(st, blog, &public, &b.deep.values, b.fold.last, b.chain.draws.clone(), &inner, config)
+    let rec = replay_vm(st, blog, &public, b.draws.clone(), &inner, config)
         .map_err(|e| format!("replay {e:?}"))?;
     let (entry, entry_d) = vm_entry_ops(st, config);
-    (b.entry, b.chain.ops, b.chain.roles, b.chain.root_ops) = (entry, rec.ops, rec.roles, inner.root_ops.clone());
+    (b.entry, b.ops) = (entry, rec.ops);
     verify_folded_merged(b, &inner, &statement_digest(&entry_d, &inner), config).map_err(|e| format!("{e:?}"))
 }
 
@@ -1778,9 +1782,11 @@ pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u
         interaction_nonce: proof.interaction_nonce,
         tail: proof.tail,
         proof_of_work: proof.stark.0.proof_of_work,
+        sampled: ds.values.clone(),
+        last,
     };
     let fri = super::fri_ref::fri_trees(&fst, config.fri_config, &proof.stark.0.fri_proof)?;
-    let bundle = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, ds, fst, &inner, config, FoldTamper::None)?;
+    let bundle = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, &ds, fst, &inner, config, FoldTamper::None)?;
     let bytes = super::folded_wire::encode(&public, &bundle);
     verify_folded_vm(st, blog, &bytes, config).map_err(|e| format!("the fold does not verify: {e}"))?;
     Ok((blog, bytes))

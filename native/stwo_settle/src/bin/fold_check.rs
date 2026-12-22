@@ -13,9 +13,37 @@ use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, 
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use nado_stwo_settle::blake::fold::{DeepTamper, FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, fri_opens, prove_deep, prove_fold, verify_deep, verify_fold};
+use nado_stwo_settle::blake::deep_ref::{answer, batches};
 use nado_stwo_settle::blake::fri_ref::{fold_subset, fri_trees, opened_from_proof};
 use nado_stwo_settle::blake::record::{FoldedError, MergedFolded, InnerShape, entry_digest, prefix_roles, prove_folded, shifts, statement_digest, verifier_tail, verify_folded_merged, with_fri_opens};
 use nado_stwo_settle::blake::settle::node_config;
+
+/// A non-zero vector d with sum_j d_j * w[j] = 0 (five vectors in four dimensions always have one).
+fn kernel(w: &[[BaseField; 4]]) -> Vec<BaseField> {
+    let (zero, one) = (BaseField::from(0), BaseField::from(1));
+    let mut m: Vec<Vec<BaseField>> = (0..4).map(|r| w.iter().map(|c| c[r]).collect()).collect();
+    let mut pivots: Vec<usize> = vec![];
+    for col in 0..w.len() {
+        let row = pivots.len();
+        let Some(p) = (row..m.len()).find(|&r| m[r][col] != zero) else {
+            // the free column: its own coefficient is one, each pivot's cancels it
+            let mut d = vec![zero; w.len()];
+            d[col] = one;
+            pivots.iter().enumerate().for_each(|(r, &c)| d[c] = -m[r][col]);
+            return d;
+        };
+        m.swap(row, p);
+        let inv = m[row][col].inverse();
+        m[row].iter_mut().for_each(|x| *x *= inv);
+        let pivot = m[row].clone();
+        for (_, line) in m.iter_mut().enumerate().filter(|(r, _)| *r != row) {
+            let f = line[col];
+            line.iter_mut().zip(&pivot).for_each(|(x, y)| *x -= f * *y);
+        }
+        pivots.push(col);
+    }
+    unreachable!("more vectors than dimensions")
+}
 
 fn main() {
     let cfg = node_config();
@@ -77,21 +105,21 @@ fn main() {
     assert!(entry_digest(&entry) == entry_d);
     let fri = fri_trees(&fst, cfg.fri_config, &apf.stark.0.fri_proof).expect("stwo accepts A's FRI openings");
     let bundle_t = |roles: &[Role], ft: FoldTamper| -> Result<MergedFolded, String> {
-        prove_folded(entry.clone(), &rec.ops, roles, &pts, &fri, &tail.fri.root_ops, ds.clone(), fst.clone(), &inner, cfg, ft)
+        prove_folded(entry.clone(), &rec.ops, roles, &pts, &fri, &tail.fri.root_ops, &ds, fst.clone(), &inner, cfg, ft)
     };
     let bundle = |roles: &[Role]| bundle_t(roles, FoldTamper::None);
 
     let t0 = std::time::Instant::now();
     let honest = bundle(&rec.roles).expect("the shared trace proves");
     let t_p = t0.elapsed();
-    let sep_merged = prove_merged(&rec.ops, &rec.roles, &pts, &roots, &ds, &inner, cfg, BridgeTamper::None).expect("merged proves").1.stark.size_estimate();
+    let (pcs_chain, sep_merged) = prove_merged(&rec.ops, &rec.roles, &pts, &roots, &ds, &inner, cfg, BridgeTamper::None).expect("merged proves");
+    let sep_merged = sep_merged.stark.size_estimate();
     println!("one shared stark: {} bytes; stage 8c's merged + fold proofs: {} + {} = {} bytes",
         honest.merged_proof.stark.size_estimate(), sep_merged, sep_fold, sep_merged + sep_fold);
     // #247 step 2: the verifier's stable preprocessed root (blake::pre_root) equals the prover backend's, bit for bit
     {
         use nado_stwo_settle::blake::chain::{merged_preprocessed_root, merged_preprocessed_root_prover};
-        // the bundle carries the PCS trees; the statement proven has the FRI layer trees after them
-        let proven = with_fri_opens(honest.chain.clone(), &fst, &tail.fri.root_ops, cfg).expect("the fold statement has a shape");
+        let proven = with_fri_opens(pcs_chain, &fst, &tail.fri.root_ops, cfg).expect("the fold has a shape");
         let lens = proven.shape().expect("chain shape");
         let dshape = ds.shape().expect("deep shape");
         let bshape = nado_stwo_settle::blake::bridge::bridge_shape(&proven, &inner, &ds).expect("bridge shape");
@@ -145,17 +173,16 @@ fn main() {
     b.merged_proof.fold_sums.clear();
     refuse("the fold's sums dropped (a proof without the fold)", verify_folded_merged(b, &inner, &want, cfg));
     let mut b = bundle(&rec.roles).unwrap();
-    b.fold.last += one;
-    refuse("the fold statement's last layer changed after proving", verify_folded_merged(b, &inner, &want, cfg));
+    b.opened[0][0][0] += one;
+    refuse("an opened FRI value changed after proving", verify_folded_merged(b, &inner, &want, cfg));
     // the preprocessed tree's root is the verifier's own constant (chain::public_root): its words are public terms
     let mut b = bundle(&rec.roles).unwrap();
-    let at = b.chain.root_ops[0];
-    let TOp::Mix(w) = &mut b.chain.ops[at] else { panic!("a root is mixed") };
+    let TOp::Mix(w) = &mut b.ops[roots[0]] else { panic!("a root is mixed") };
     w[0] ^= 1;
     refuse("another root for the preprocessed tree", verify_folded_merged(b, &inner, &want, cfg));
     let (chain, merged_proof) = prove_merged(&rec.ops, &rec.roles, &pts, &roots, &ds, &inner, cfg, BridgeTamper::None).unwrap();
     refuse("stage 8c's merged proof alone (no fold in it)",
-        verify_folded_merged(MergedFolded { entry: entry.clone(), chain, deep: ds.clone(), merged_proof, fold: fst.clone() }, &inner, &want, cfg));
+        verify_folded_merged(MergedFolded { entry: entry.clone(), ops: chain.ops, draws: chain.draws, fin: chain.fin, opened: fst.opened.clone(), merged_proof }, &inner, &want, cfg));
     // #247: a FRI layer's opened values, tied to the layer's commitment. Two values of one subset, neither the query's
     // own, move so that the subset still folds to the same value: every link the fold makes still holds, so the fold
     // alone accepts the statement (shown first), and only the layer's Merkle path can refuse it. The prover climbs the
@@ -189,7 +216,36 @@ fn main() {
         }
         let name = format!("FRI layer {layer}: opened values its commitment does not hold (the fold alone: {alone:?})");
         assert!(alone.is_ok(), "the fold alone accepts the moved values, or this case shows nothing");
-        match prove_folded(entry.clone(), &rec.ops, &rec.roles, &pts, &trees, &tail.fri.root_ops, ds.clone(), moved, &inner, cfg, FoldTamper::None) {
+        match prove_folded(entry.clone(), &rec.ops, &rec.roles, &pts, &trees, &tail.fri.root_ops, &ds, moved, &inner, cfg, FoldTamper::None) {
+            Err(e) => panic!("{name}: the prover refused ({e}), so the case is not shown"),
+            Ok(b) => refuse(&name, verify_folded_merged(b, &inner, &want, cfg)),
+        }
+    }
+    // #247: the opened PCS leaves are private to the shared trace, so no bundle can show a changed one: only a prover can
+    // open a leaf the commitment does not hold. Five cells of query 0's trace leaf move along the kernel of their DEEP
+    // weights: the answer is unchanged, DEEP alone accepts the moved row (shown first), the bridge carries the same
+    // moved words to both sides, and only the leaf's Merkle path can refuse it.
+    {
+        let bs = batches(&inp);
+        let (q, off, zero) = (ds.queries[0], inner.column_log_sizes[0].len(), BaseField::from(0));
+        let at = |row: &[BaseField]| answer(&bs, column_log, q, row);
+        let base = at(&vec![zero; ds.rows[0].len()]);
+        let weights: Vec<[BaseField; 4]> = (0..5).map(|j| {
+            let mut unit = vec![zero; ds.rows[0].len()];
+            unit[off + j] = BaseField::from(1);
+            (at(&unit) - base).to_m31_array()
+        }).collect();
+        let delta = kernel(&weights);
+        let (mut moved, mut trees) = (ds.clone(), pts.clone());
+        for (j, d) in delta.iter().enumerate() {
+            moved.rows[0][off + j] += *d;
+            trees[1].queries[0].leaf[j] = moved.rows[0][off + j].0;
+        }
+        assert!(moved.rows[0] != ds.rows[0], "the row moved");
+        let alone = verify_deep(&moved, prove_deep(&moved, cfg, DeepTamper::None).expect("the moved row proves"), cfg);
+        let name = format!("an opened trace leaf its commitment does not hold (DEEP alone: {alone:?})");
+        assert!(alone.is_ok(), "DEEP alone accepts the moved row, or this case shows nothing");
+        match prove_folded(entry.clone(), &rec.ops, &rec.roles, &trees, &fri, &tail.fri.root_ops, &moved, fst.clone(), &inner, cfg, FoldTamper::None) {
             Err(e) => panic!("{name}: the prover refused ({e}), so the case is not shown"),
             Ok(b) => refuse(&name, verify_folded_merged(b, &inner, &want, cfg)),
         }
@@ -206,7 +262,8 @@ fn main() {
             Ok(b) => verify_folded_merged(b, &inner, &want, cfg),
         };
         println!("{name}: {r:?}");
-        refused_all &= r == Err(FoldedError::Roles);
+        // the verifier writes the roles itself, so what was proven under others is a proof of another statement
+        refused_all &= matches!(r, Err(FoldedError::Chain(_)));
     };
     let first_felt = pre.iter().position(|r| *r == Role::Felt).expect("a prefix felt draw");
     relabel("an interaction-element draw (prefix) relabelled Bits", first_felt);
