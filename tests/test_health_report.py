@@ -231,7 +231,33 @@ def t_code_is_stale_agrees_with_the_hashes():
         self_update.running_head, self_update.repo_head = orig_run, orig_repo
 
 
+def t_an_unchanged_report_is_not_repeated_and_a_change_shows_at_once():
+    """Ten WARNING lines every 10 s for one short peer list hid every warning that said something (2026-12-22)."""
+    from loops.message_loop import REPORT_EVERY_S
+    c = _fresh()
+    short = {"Peers": ("warn", "8 linked"), "Blocks": ("ok", "#1"), "Sync": ("ok", "produce")}
+    first = c.report_lines(short, 0.0)
+    assert [lv for lv, _ in first] == ["warning", "warning", "info", "info"], first     # header, then each at its own
+    assert "NODE DEGRADED" in first[0][1], first
+    assert c.report_lines(dict(short, Blocks=("ok", "#2")), 10.0) == [], "an unchanged report is silent"
+    fault = c.report_lines(dict(short, Sync=("down", "stuck")), 20.0)
+    assert [lv for lv, _ in fault] == ["error"] and "stuck" in fault[0][1], fault
+    assert c.report_lines(dict(short, Sync=("down", "stuck")), 30.0) == []
+    back = c.report_lines(short, 40.0)
+    assert [lv for lv, _ in back] == ["info"] and "Sync" in back[0][1], back
+    assert len(c.report_lines(short, REPORT_EVERY_S + 1.0)) == 4, "the whole report still comes round"
+    assert "NODE HEALTHY" in MessageClient.report_lines(_fresh(), {"Blocks": ("ok", "#3")}, 0.0)[0][1]
+
+
+def _fresh():
+    c = MessageClient.__new__(MessageClient)
+    c._reported_at, c._reported_levels = None, {}
+    return c
+
+
 if __name__ == "__main__":
+    check("an unchanged report is silent, a change shows at once",
+          t_an_unchanged_report_is_not_repeated_and_a_change_shows_at_once)
     check("healthy finality is ok", t_healthy_finality_is_ok)
     check("finality lag escalates", t_finality_lag_escalates)
     check("a frozen floor is caught early", t_a_frozen_floor_is_caught_early)

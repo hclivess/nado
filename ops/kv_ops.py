@@ -1353,6 +1353,27 @@ def settlement_cursors(ns: str):
     return _read(_do)
 
 
+def settlement_cursor_below(ns: str, below: int = None) -> int:
+    """The highest attested exec cursor in `ns` strictly below `below` (None = the highest of all), or -1.
+    One key seek. INVARIANT: the settled-tip walks step DOWN with this and stop at the root they need — never list
+    settlement_cursors() on the block path, it reads every cursor ever attested."""
+    if below is None:
+        return settlement_max_cursor(ns)
+    if below <= 0:
+        return -1
+    prefix = ns.encode() + b"\x00"
+    def _do(txn):
+        with txn.cursor(db=_dbs()["settlements"]) as cur:
+            # the first key at or after `below`, then one key back; past the last key of the DB, its last key
+            if not (cur.prev_nodup() if cur.set_range(prefix + be8(int(below))) else cur.last()):
+                return -1
+            k = cur.key()
+            if not k.startswith(prefix) or len(k) != len(prefix) + 8:
+                return -1
+            return int.from_bytes(k[len(prefix):], "big")
+    return _read(_do)
+
+
 # --- Registration PoSW recerts (renewable presence lease): DUPSORT address -> epoch, revert-safe like
 # heartbeats (insert on apply, delete on rollback). Eligibility = a recert within POSW_LEASE_EPOCHS. ---
 

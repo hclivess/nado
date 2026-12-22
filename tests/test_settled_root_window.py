@@ -47,6 +47,11 @@ def _patched(monkey):
     return SO, saved
 
 
+def _below(cursors):
+    """kv_ops.settlement_cursor_below over a plain list: the highest cursor strictly below `below`, or -1."""
+    return lambda ns, below=None: max((c for c in cursors if below is None or c < below), default=-1)
+
+
 def _restore(SO, saved):
     for name, fn in saved.items():
         if name.startswith("kv:"):
@@ -59,8 +64,8 @@ def t_window_returns_last_k_justified_descending():
     monkey = {
         "get_bonded_registry": lambda: {"v": {"bonded": 10}},
         "total_bonded_shares": lambda reg: 10,
-        "settlement_justified": lambda ns, c, r, reg: True,
-        "kv:settlement_cursors": lambda ns: [10, 20, 30, 40, 50],
+        "settlement_justified": lambda ns, c, r, reg, electorate=None: True,
+        "kv:settlement_cursor_below": _below([10, 20, 30, 40, 50]),
         "kv:settlements_for_cursor": lambda ns, c: [("v", f"root{c}")],
         "kv:in_write_txn": lambda: True,     # force the uncached path
     }
@@ -77,8 +82,8 @@ def t_unjustified_cursors_are_skipped_not_counted():
     monkey = {
         "get_bonded_registry": lambda: {"v": {"bonded": 10}},
         "total_bonded_shares": lambda reg: 10,
-        "settlement_justified": lambda ns, c, r, reg: c != 40,     # cursor 40 never justified
-        "kv:settlement_cursors": lambda ns: [10, 20, 30, 40, 50],
+        "settlement_justified": lambda ns, c, r, reg, electorate=None: c != 40,     # cursor 40 never justified
+        "kv:settlement_cursor_below": _below([10, 20, 30, 40, 50]),
         "kv:settlements_for_cursor": lambda ns, c: [("v", f"root{c}")],
         "kv:in_write_txn": lambda: True,
     }
@@ -96,8 +101,8 @@ def t_window_head_equals_latest_settled():
     monkey = {
         "get_bonded_registry": lambda: {"v": {"bonded": 10}},
         "total_bonded_shares": lambda reg: 10,
-        "settlement_justified": lambda ns, c, r, reg: True,
-        "kv:settlement_cursors": lambda ns: [7, 8, 9],
+        "settlement_justified": lambda ns, c, r, reg, electorate=None: True,
+        "kv:settlement_cursor_below": _below([7, 8, 9]),
         "kv:settlements_for_cursor": lambda ns, c: [("v", f"r{c}")],
         "kv:in_write_txn": lambda: True,
     }

@@ -59,7 +59,28 @@ def active_settler_shares(ns: str, bonded_registry: dict) -> int:
     return sum(sh for v, sh in shares.items() if last[v] >= anchor - SETTLE_ACTIVITY_CURSORS)
 
 
-def settlement_justified(ns: str, cursor: int, state_root: str, bonded_registry: dict) -> bool:
+class _Electorate:
+    """The two stake totals every (cursor, root) of one namespace is judged against: the active settlers' shares and
+    all bonded shares. Neither depends on the cursor or the root, so ONE walk computes them ONCE, and only if a root
+    without a proof marker is met. INVARIANT: never keep an instance beyond the walk that made it — both totals change
+    with the next attestation or bond."""
+    __slots__ = ("_ns", "_reg", "_active", "_bonded")
+
+    def __init__(self, ns: str, bonded_registry: dict):
+        self._ns, self._reg, self._active, self._bonded = ns, bonded_registry, None, None
+
+    def active(self) -> int:
+        if self._active is None:
+            self._active = active_settler_shares(self._ns, self._reg)
+        return self._active
+
+    def bonded(self) -> int:
+        if self._bonded is None:
+            self._bonded = total_bonded_shares(self._reg)
+        return self._bonded
+
+
+def settlement_justified(ns: str, cursor: int, state_root: str, bonded_registry: dict, electorate=None) -> bool:
     """True when (ns, cursor, state_root) is justified: an ON-CHAIN validity-proof marker is set for it
     (a settle-with-proof verified deterministically at block-validation) OR the bonded shares attesting it
     STRICTLY EXCEED SETTLE_NUM/SETTLE_DEN of the ACTIVE settler shares (the inactivity leak above — the
@@ -85,7 +106,8 @@ def settlement_justified(ns: str, cursor: int, state_root: str, bonded_registry:
     from protocol import SETTLE_PROOF_TRUSTLESS
     if SETTLE_PROOF_TRUSTLESS and kv_ops.settlement_proven(ns, cursor, state_root):
         return True   # the proof was verified deterministically at block-validation; no quorum needed
-    total = active_settler_shares(ns, bonded_registry)
+    electorate = electorate or _Electorate(ns, bonded_registry)
+    total = electorate.active()
     if total == 0:
         return False
     attesting = 0
@@ -102,7 +124,7 @@ def settlement_justified(ns: str, cursor: int, state_root: str, bonded_registry:
     # floor exists precisely because `total` can be made as small as the attacker. Unconditional, cursor 0 included:
     # gen 27's SETTLE_STAKE_FLOOR_HEIGHT (1 from gen 28, deleted) was judged at max(cursor, 1), which every cursor meets.
     from protocol import SETTLE_FLOOR_NUM, SETTLE_FLOOR_DEN
-    return attesting * SETTLE_FLOOR_DEN > total_bonded_shares(bonded_registry) * SETTLE_FLOOR_NUM
+    return attesting * SETTLE_FLOOR_DEN > electorate.bonded() * SETTLE_FLOOR_NUM
 
 
 # latest_settled cache: one ((env_path, write_generation, ns), result) tuple, same single-reference,
@@ -148,21 +170,34 @@ def latest_settled(ns: str = DEFAULT_NS):
         return result
 
 
-def _latest_settled_uncached(ns: str = DEFAULT_NS):
+def _justified_descending(ns: str, k: int) -> list:
+    """The `k` highest justified (cursor, root) pairs of `ns`, highest first, one root per cursor. The one walk behind
+    latest_settled and recent_settled_roots. It runs inside every block's write transaction (where the caches below are
+    bypassed), so it steps down one cursor at a time and shares one _Electorate: on 2026-12-22 the walk took a third of
+    the relay's core thread, listing every cursor in history and recounting the electorate for each root it met."""
     reg = get_bonded_registry()
     if total_bonded_shares(reg) == 0:
-        return (-1, None)
-    # walk DESCENDING and return the first justified (cursor, root) — the old ascending full scan
-    # re-evaluated every cursor ever attested (O(history) per call, on the claim-validation path).
-    for cursor in reversed(kv_ops.settlement_cursors(ns)):
+        return []
+    out, electorate = [], _Electorate(ns, reg)
+    cursor = kv_ops.settlement_cursor_below(ns)
+    while cursor >= 0:
         seen = set()
         for _v, root in kv_ops.settlements_for_cursor(ns, cursor):
             if root in seen:
                 continue
             seen.add(root)
-            if settlement_justified(ns, cursor, root, reg):
-                return (cursor, root)
-    return (-1, None)
+            if settlement_justified(ns, cursor, root, reg, electorate):
+                out.append((cursor, root))
+                break                                   # one justified root per cursor
+        if len(out) >= max(1, int(k)):
+            break
+        cursor = kv_ops.settlement_cursor_below(ns, cursor)
+    return out
+
+
+def _latest_settled_uncached(ns: str = DEFAULT_NS):
+    found = _justified_descending(ns, 1)
+    return found[0] if found else (-1, None)
 
 
 # recent_settled_roots cache: same single-reference generation-keyed pattern as latest_settled — AND the
@@ -203,22 +238,7 @@ def recent_settled_roots(ns: str = DEFAULT_NS, k: int = 3):
 
 
 def _recent_settled_uncached(ns: str, k: int):
-    reg = get_bonded_registry()
-    if total_bonded_shares(reg) == 0:
-        return []
-    out = []
-    for cursor in reversed(kv_ops.settlement_cursors(ns)):
-        seen = set()
-        for _v, root in kv_ops.settlements_for_cursor(ns, cursor):
-            if root in seen:
-                continue
-            seen.add(root)
-            if settlement_justified(ns, cursor, root, reg):
-                out.append((cursor, root))
-                break                                   # one justified root per cursor
-        if len(out) >= max(1, int(k)):
-            break
-    return out
+    return _justified_descending(ns, k)
 
 
 def settled_header_commitment(ns: str = DEFAULT_NS):

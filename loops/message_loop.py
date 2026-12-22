@@ -94,6 +94,9 @@ def own_addresses(configured_ip=None):
     return _own_addresses_cache["v"] | ({str(configured_ip)} if configured_ip else set())
 
 
+REPORT_EVERY_S = 300          # the whole health report; between two of them only what changed is logged
+
+
 class MessageClient(threading.Thread):
     """thread which displays output messages and logs them"""
 
@@ -110,6 +113,8 @@ class MessageClient(threading.Thread):
         # Consecutive health ticks on which each endpoint has looked like it equivocates. A SINGLE
         # observation is not evidence: see _EQUIV_MIN_TICKS.
         self._equiv_streak = {}
+        self._reported_at = None          # monotonic time of the last whole health report (report_lines)
+        self._reported_levels = {}        # component -> level at the last tick
 
     # Per-component health. Each check returns (level, detail):
     #   "ok"   — healthy
@@ -459,35 +464,39 @@ class MessageClient(threading.Thread):
 
         return components
 
+    def report_lines(self, report, now):
+        """[(logger method, line)] for one health tick: the whole report, one line per component, on the first tick and
+        every REPORT_EVERY_S; between those only the components whose LEVEL changed since the tick before, so a fault and
+        its recovery each show at once. Every line is logged at its OWN component's level.
+        INVARIANT: never repeat an unchanged report every tick, and never lift a healthy line to the worst component's
+        level. A node with 8 peers of a target of 10 logged ten WARNING lines every 10 s for months (2026-12-22): a
+        warning that is always there is one nobody reads, and it buried the ones that said something."""
+        method = {"ok": "info", "warn": "warning", "down": "error"}
+        glyph = {"ok": "[  OK  ]", "warn": "[ WARN ]", "down": "[ DOWN ]"}
+        header = {"ok": "NODE HEALTHY", "warn": "NODE DEGRADED", "down": "NODE UNHEALTHY"}
+        levels = {name: level for name, (level, _detail) in report.items()}
+        full = self._reported_at is None or now - self._reported_at >= REPORT_EVERY_S
+        lines = []
+        if full:
+            self._reported_at = now
+            worst = max(levels.values(), key=["ok", "warn", "down"].index, default="ok")
+            lines.append((method[worst], f"===== {header[worst]} ====="))
+        lines += [(method[level], f"  {glyph[level]} {name:<10} {detail}") for name, (level, detail) in report.items()
+                  if full or self._reported_levels.get(name) != level]
+        self._reported_levels = levels
+        return lines
+
     def run(self) -> None:
-        """Every 10s: emit the per-component health report, logging the WHOLE block at the severity
-        of the worst component (so one degraded subsystem escalates the summary to warning/error),
+        """Every 10s: judge every component and log what report_lines says is worth a line,
         plus debug-level supporting detail and loop-duration/resource stats. Also backstop-persists
         the off-chain message pool each pass, so a hard crash that skips the SIGTERM save loses at
         most one interval of undelivered DMs. Observability only — never touches consensus state."""
         while not self.memserver.terminate:
             try:
-                # --- Health report: one line per subsystem + rolled-up verdict ---
+                # --- Health report: a line when a subsystem changes, the whole of it every REPORT_EVERY_S ---
                 report = self.health_report()
-                worst = "ok"
-                for level, _ in report.values():
-                    if level == "down":
-                        worst = "down"
-                        break
-                    if level == "warn" and worst == "ok":
-                        worst = "warn"
-
-                glyph = {"ok": "[  OK  ]", "warn": "[ WARN ]", "down": "[ DOWN ]"}
-                header = {"ok": "NODE HEALTHY",
-                          "warn": "NODE DEGRADED",
-                          "down": "NODE UNHEALTHY"}[worst]
-                log_at = {"ok": self.logger.info,
-                          "warn": self.logger.warning,
-                          "down": self.logger.error}[worst]
-
-                log_at(f"===== {header} =====")
-                for name, (level, detail) in report.items():
-                    log_at(f"  {glyph[level]} {name:<10} {detail}")
+                for level, line in self.report_lines(report, time.monotonic()):
+                    getattr(self.logger, level)(line)
 
                 # Supporting detail (kept at debug — the report above is the summary)
                 self.logger.debug(
