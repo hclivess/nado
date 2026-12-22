@@ -96,12 +96,12 @@ def block(n):
 
 
 def reset_caches():
-    T._tpm_presence_cache[0] = None
-    T._tpm_proven_cache[0] = None
+    T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
     T._tpm_producer_cache[0] = None
 
 
 T.get_block_number = block
+B.get_block_hash_by_number = lambda n: "%064x" % n if block(n) else None      # an answer is kept only under a real hash
 B.epoch_beacon = lambda e: "%064x" % ((e * 2654435761 + 7) % (1 << 256))
 kv_ops.init_env()
 for i, a in enumerate(VALS):

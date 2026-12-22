@@ -52,7 +52,7 @@ T.get_block_number = block
 B.get_block_hash_by_number = lambda n: "%064x" % (n * 7 + (0 if CHAIN["fork"] == "a" else 10 ** 9))
 
 for name, fn in (("_recent_producers", T._recent_producers), ("_duty_presence", T._duty_presence)):
-    T._tpm_producer_cache[0] = None; T._tpm_presence_cache[0] = None; T._tpm_proven_cache[0] = None
+    T._tpm_producer_cache[0] = None; T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
     CHAIN["fork"] = "a"
     H = 400 * L + 5
     first = fn(H)

@@ -589,8 +589,18 @@ def _recent_producers(block_height: int) -> dict:
     return weights
 
 
-_tpm_proven_cache = [None]              # [{(lo, hi, hash of block hi-1): {address: weight}}], or [None] when cleared
-_TPM_PROVEN_CACHE_WINDOWS = 8          # a delayed draw reads a window at most ~5 epochs behind the tip's
+_epoch_acts_cache = [{}]        # {window key of one epoch: (duties, acted, ready)}, see _epoch_acts
+_EPOCH_ACTS_KEPT = 256          # a proven window is 100 epochs; a delayed draw reads one a few epochs behind the tip's
+_tpm_window_cache = [{}]        # {window key: (proven, presence)}, see _challenger_window
+_TPM_WINDOWS_KEPT = 8
+
+
+def _keep_newest(cache: list, key: tuple, value, limit: int):
+    """Add an answer to a window cache and drop the lowest windows over `limit`. The dict is replaced, never changed in
+    place, so a reader on another thread always sees a whole one. A key without a block hash is not kept: it does not
+    say which blocks it was read from."""
+    if key[2]:
+        cache[0] = dict(sorted({**cache[0], key: value}.items())[-limit:])
 
 
 def proven_window(block_height: int) -> tuple:
@@ -604,74 +614,89 @@ def proven_window(block_height: int) -> tuple:
     return max(1, hi - _W), hi
 
 
-def _proven_challengers(block_height: int) -> dict:
-    """{address: duty transactions landed} restricted to addresses that have ACTED as a challenger.
+def _epoch_acts(lo: int, hi: int, window: tuple, rule: str) -> tuple:
+    """(duties {address: duty txs}, acted: addresses that answered as a challenger, ready {address: height of its last
+    tpm_ready}) of the blocks [lo, hi), which lie in one epoch.
 
-    A tpm_challenge, tpm_commit or tpm_reveal on chain is the only thing that distinguishes a node
-    running the challenger loop from a WALLET that mines. A mining wallet bonds, registers, attests with
-    its own TPM and lands the same FFG duties — on chain it is indistinguishable from a node — but it
-    runs no daemon, so drawing it wastes a slot that can never be filled. Measured on this chain: the
-    owner's own mining wallet drawn for a stranger's enrolment, one of three slots dead on arrival.
+    ONE READER for every rule about who was active (the proven challengers, the presence count, the reveal-miss rule).
+    A finished epoch never changes except by a reorg, which changes its last block's hash and so its key: a proven
+    window that moved on by one epoch reads 60 blocks, not all 6000 again. INVARIANT: keep this per epoch. The core
+    thread runs it right before it builds the block that opens an epoch, and the full scan made that block ~2 s late.
 
-    QUANTISED TO THE EPOCH so the scan is cached rather than repeated per block: the window ends at the
-    start of `block_height`'s epoch, which every node computes identically from committed blocks, and a
-    node replaying this in a year derives the same set."""
-    from protocol import DEVICE_ATTEST_EK_READY_WINDOW as _R
-    lo, hi = proven_window(block_height)
-    # SEVERAL WINDOWS AT ONCE (COMMIT, THEN DRAW, ops/tpm_enrol): a delayed enrolment is drawn
-    # from the pool as of its ENROL block, read up to a few epochs after the tip's own window moved on, so a single
-    # slot would thrash — two pending enrolments from different epochs meant two 6000-block rescans per block in the
-    # challenger loop alone. INVARIANT: keep more than one window cached; `[0] = None` still clears it (tests do).
-    wkey = _window_key(lo, hi)
-    entry = _tpm_proven_cache[0] or {}
-    if wkey in entry:
-        return dict(entry[wkey])
-    acted, duties = set(), {}
-    # ONLY A CHALLENGER'S OWN ACTS (TPM_POOL_CHALLENGER_ACTS_HEIGHT, gen 28's gate, 1 from gen 29, inlined in G9):
-    # tpm_commit is the ENROLLEE's message, so counting it let anyone buy a free seat by opening an enrolment and
-    # committing garbage. The gate was keyed on `hi`, and a window with hi = 0 scans no block, so the rule is
-    # unconditional. INVARIANT: never count an enrollee's tx here.
+    A BLOCK WE CANNOT READ IS NOT AN EMPTY BLOCK (2026-09-13). Skipping it made the answer depend on which blocks
+    happened to be on THIS node's disk, and the answer picks the challengers, which enter the state root: two nodes with
+    gaps drew different challengers and forked away from nine nodes with complete history. Nor is it a rejection: on
+    OWN assembly the caller DROPS a rejected transaction and keeps building, so a gap-ridden node would omit the
+    enrolment and diverge a second way. It DEFERS (WindowUnavailable names `window`, the whole range `rule` needs), the
+    node fills the gap, and a gap costs liveness on that node and never safety on the chain."""
+    key = _window_key(lo, hi)
+    held = _epoch_acts_cache[0].get(key)
+    if held is not None:
+        return held
+    duties, acted, ready = {}, set(), {}
     for h in range(lo, hi):
         block = get_block_number(h)
         if not block:
-            # A BLOCK WE CANNOT READ IS NOT AN EMPTY BLOCK (2026-09-13). This skipped it and carried on,
-            # so the answer depended on which blocks happened to be on THIS node's disk — and the answer
-            # picks the challengers, which enter the state root. Two nodes with gaps in this window
-            # computed a smaller pool, drew different challengers, wrote a different state root, and
-            # forked the chain away from nine nodes with complete history; the gap-ridden pair then raced
-            # ahead unopposed while the correct majority sat frozen.
-            #
-            # THE THIRD OUTCOME, not a rejection. ProofUnavailable is this exact category and says so in
-            # its own docstring: "rejecting it would fork the fleet along the axis of who happened to have
-            # the data." A plain error would be worse than the bug — on OWN assembly the caller DROPS the
-            # offending transaction and keeps building, so a gap-ridden node would quietly omit the
-            # enrolment and diverge a second way. Deferring makes the node stall and backfill, which every
-            # node applies identically, so a gap costs liveness on that node and never safety on the chain.
             raise WindowUnavailable(
-                f"challenger draw needs block {h} of the window [{lo},{hi}) and this node does not have "
-                f"it — cannot evaluate the enrolment rule without it (sync the gap, do not guess)", lo, hi)
+                f"{rule} needs block {h} of the window [{window[0]},{window[1]}) and this node does not have it "
+                f"— cannot evaluate the enrolment rule without it (sync the gap, do not guess)", *window)
         for t in (block.get("block_transactions") or []):
             r, who = t.get("recipient"), t.get("sender")
             if not who:
                 continue
             if r in ("tpm_challenge", "tpm_reveal"):
-                # ACTED. Having answered a challenge proves the loop was running, and it counts for the
-                # full window because a challenger only acts when it is drawn — a node willing for hours
-                # may simply not have been picked.
+                # ONLY A CHALLENGER'S OWN ACTS. tpm_commit is the ENROLLEE's message: counting it let anyone buy a free
+                # seat by opening an enrolment and committing garbage. INVARIANT: never count an enrollee's tx here.
                 acted.add(who)
-            elif r == "tpm_ready" and h >= hi - _R:
-                # SAID IT WILL. An announcement is a claim about RIGHT NOW, so it expires faster than
-                # evidence of having acted: a node that stopped running must drop out of the pool
-                # without anyone having to notice. Without it, a node that has never been drawn could
-                # never become eligible at all.
-                acted.add(who)
+            elif r == "tpm_ready":
+                ready[who] = h
             elif r in _DUTY_RECIPIENTS:
                 duties[who] = duties.get(who, 0) + 1
-    out = {a: max(1, duties.get(a, 0)) for a in acted}
-    kept = dict(_tpm_proven_cache[0] or {})
-    kept[wkey] = dict(out)
-    _tpm_proven_cache[0] = dict(sorted(kept.items())[-_TPM_PROVEN_CACHE_WINDOWS:])   # the newest windows
+    out = (duties, frozenset(acted), ready)
+    _keep_newest(_epoch_acts_cache, key, out, _EPOCH_ACTS_KEPT)
     return out
+
+
+def _challenger_window(block_height: int) -> tuple:
+    """(proven, presence) over proven_window(block_height): see _proven_challengers and _duty_presence.
+
+    QUANTISED TO THE EPOCH: the window ends at the start of `block_height`'s epoch, which every node computes identically
+    from committed blocks, and a node replaying this in a year derives the same two sets.
+
+    SEVERAL WINDOWS AT ONCE (COMMIT, THEN DRAW, ops/tpm_enrol): a delayed enrolment is drawn from the pool as of its
+    ENROL block, read up to a few epochs after the tip's own window moved on. INVARIANT: keep more than one."""
+    from protocol import DEVICE_ATTEST_EK_READY_WINDOW as _R, EPOCH_LENGTH
+    lo, hi = window = proven_window(block_height)
+    key = _window_key(lo, hi)
+    held = _tpm_window_cache[0].get(key)
+    if held is not None:
+        return held
+    acted, duties, presence = set(), {}, {}
+    for e in range(lo // EPOCH_LENGTH, hi // EPOCH_LENGTH):
+        d, a, ready = _epoch_acts(max(lo, e * EPOCH_LENGTH), (e + 1) * EPOCH_LENGTH, window, "challenger draw")
+        # ACTED counts for the full window: a challenger only acts when it is drawn, so a node willing for hours may
+        # simply not have been picked. An ANNOUNCEMENT is a claim about right now and expires faster, so a node that
+        # stopped running drops out without anyone noticing; without it a node never drawn could never become eligible.
+        acted |= a
+        acted.update(who for who, h in ready.items() if h >= hi - _R)
+        for who, n in d.items():
+            duties[who] = duties.get(who, 0) + n
+            presence[who] = presence.get(who, 0) + 1
+    out = ({who: max(1, duties.get(who, 0)) for who in sorted(acted)}, presence)
+    _keep_newest(_tpm_window_cache, key, out, _TPM_WINDOWS_KEPT)
+    return out
+
+
+def _proven_challengers(block_height: int) -> dict:
+    """{address: duty transactions landed} restricted to addresses that have ACTED as a challenger, or announced within
+    DEVICE_ATTEST_EK_READY_WINDOW that they will.
+
+    A tpm_challenge or tpm_reveal on chain is the only thing that distinguishes a node running the challenger loop from
+    a WALLET that mines. A mining wallet bonds, registers, attests with its own TPM and lands the same FFG duties — on
+    chain it is indistinguishable from a node — but it runs no daemon, so drawing it wastes a slot that can never be
+    filled. Measured on this chain: the owner's own mining wallet drawn for a stranger's enrolment, one of three slots
+    dead on arrival. A block of the window this node does not hold defers (_epoch_acts)."""
+    return dict(_challenger_window(block_height)[0])
 
 
 def _tpm_pool(block_height: int) -> dict:
@@ -694,9 +719,6 @@ def _tpm_pool(block_height: int) -> dict:
     return weights
 
 
-_tpm_presence_cache = [None]           # [{(lo, hi, hash of block hi-1): {address: distinct epochs}}], or [None] when cleared
-
-
 def _duty_presence(block_height: int) -> dict:
     """{address: DISTINCT EPOCHS with a landed FFG duty tx} over proven_window(block_height) — the presence half of
     the v2 challenger pool (protocol.py "TPM CHALLENGER POOL v2").
@@ -705,35 +727,9 @@ def _duty_presence(block_height: int) -> dict:
     the only question the pool needs — was this validator's loop running, epoch after epoch — and a burst cannot buy
     what steady presence earns. The epoch of a duty is the epoch of the block it landed in.
 
-    THE SAME WINDOW AS _proven_challengers (proven_window: quantised to the epoch, ending at the start of the enrol
-    block's epoch), so the production gate that fills that window (history_duties._rules_evaluable_at_tip) covers this
-    scan too. A block of the window this node does not hold DEFERS (WindowUnavailable), never guesses: the pool
-    enters the record, so a guess is a state-root split (the 2026-09-13 lesson). Cached per window, several at once,
-    for the reason _proven_challengers gives."""
-    from protocol import EPOCH_LENGTH
-    lo, hi = proven_window(block_height)
-    wkey = _window_key(lo, hi)
-    entry = _tpm_presence_cache[0] or {}
-    if wkey in entry:
-        return dict(entry[wkey])
-    seen = {}
-    for h in range(lo, hi):
-        block = get_block_number(h)
-        if not block:
-            # INVARIANT: a block we cannot read is not an empty block — see _proven_challengers
-            raise WindowUnavailable(
-                f"challenger pool needs block {h} of the window [{lo},{hi}) and this node does not have "
-                f"it — cannot evaluate the enrolment rule without it (sync the gap, do not guess)", lo, hi)
-        for t in (block.get("block_transactions") or []):
-            if t.get("recipient") in _DUTY_RECIPIENTS:
-                who = t.get("sender")
-                if who:
-                    seen.setdefault(who, set()).add(h // EPOCH_LENGTH)
-    out = {a: len(e) for a, e in seen.items()}
-    kept = dict(_tpm_presence_cache[0] or {})
-    kept[wkey] = dict(out)
-    _tpm_presence_cache[0] = dict(sorted(kept.items())[-_TPM_PROVEN_CACHE_WINDOWS:])
-    return out
+    THE SAME WINDOW AS _proven_challengers, so the production gate that fills that window
+    (history_duties._rules_evaluable_at_tip) covers this answer too."""
+    return dict(_challenger_window(block_height)[1])
 
 
 def tpm_record_faults(rec: dict) -> list:
@@ -815,30 +811,10 @@ def tpm_carry_misses(prev, block_height: int) -> list:
     return [[e, a] for e, a in sorted(out)]
 
 
-_epoch_duty_cache = [None]              # [(window key, frozenset of duty senders)]
-
-
 def _duty_senders_in_epoch(e: int) -> frozenset:
-    """Addresses that landed any FFG duty tx in a block of epoch `e`. A block of the epoch this node does not hold DEFERS
-    (WindowUnavailable), never guesses — the answer reaches the state root through the pool. Cached on _window_key."""
-    lo, hi = int(e) * EPOCH_LENGTH, (int(e) + 1) * EPOCH_LENGTH
-    wkey = _window_key(lo, hi)
-    entry = _epoch_duty_cache[0]
-    if entry is not None and entry[0] == wkey:
-        return entry[1]
-    who = set()
-    for h in range(lo, hi):
-        block = get_block_number(h)
-        if not block:
-            raise WindowUnavailable(
-                f"the reveal-miss rule needs block {h} of epoch {e} [{lo},{hi}) and this node does not have it "
-                f"— cannot evaluate the challenger pool without it (sync the gap, do not guess)", lo, hi)
-        for t in (block.get("block_transactions") or []):
-            if t.get("recipient") in _DUTY_RECIPIENTS and t.get("sender"):
-                who.add(t["sender"])
-    out = frozenset(who)
-    _epoch_duty_cache[0] = (wkey, out)
-    return out
+    """Addresses that landed any FFG duty tx in a block of epoch `e`; a block this node does not hold defers (_epoch_acts)."""
+    lo, hi = max(1, int(e) * EPOCH_LENGTH), (int(e) + 1) * EPOCH_LENGTH
+    return frozenset(_epoch_acts(lo, hi, (lo, hi), "the reveal-miss rule")[0])
 
 
 def _randao_unrevealed(block_height: int, candidates) -> set:

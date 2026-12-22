@@ -44,18 +44,18 @@ def chain(top):
                    {"recipient": "tpm_commit", "sender": SQUAT}]
         blocks[h] = {"block_transactions": txs}
     T.get_block_number = lambda n: blocks.get(int(n))
-    T._tpm_proven_cache[0] = None
+    T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
 
 
 # The pre-gate half (a commit sender DID earn a seat below 92000) is retired in G9: generation 28's rules.
 chain(40 * L)
 for top in (2 * L, 10 * L, 40 * L):
-    T._tpm_proven_cache[0] = None
+    T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
     pool = T._proven_challengers(top)
     check(f"an enrollee's commit buys no seat (window drawn at {top})", SQUAT not in pool, pool)
     check(f"...while a challenge, a reveal and a recent tpm_ready still earn one (window drawn at {top})",
           {NODE, CHAL, REV} <= set(pool), pool)
-T._tpm_proven_cache[0] = None
+T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
 check("a window ending at block 0 scans nothing (the inlined gate never had a block to judge there)",
       T._proven_challengers(0) == {}, T._proven_challengers(0))
 check("the gate is deleted (gen 29: the rule holds from block 1)", not hasattr(P, "TPM_POOL_CHALLENGER_ACTS_HEIGHT"))

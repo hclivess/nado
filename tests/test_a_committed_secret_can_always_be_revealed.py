@@ -125,7 +125,7 @@ check("a validator PRESENT in the reveal epoch whose reveal still missed stays (
 check("the exclusion is per epoch: the next epoch without a commitment counts again",
       a_miss in T.tpm_pool_v2((GATE // L + 4) * L + 5))
 _held = T.get_block_number
-T._epoch_duty_cache[0] = None
+T._epoch_acts_cache[0] = {}
 T.get_block_number = lambda n: None
 try:
     T.tpm_pool_v2((GATE // L + 3) * L + 5); _deferred = False

@@ -99,9 +99,9 @@ def build(until, members, late=()):
                 txs += [{"recipient": "tpm_ready", "sender": a}] + [{"recipient": "duty", "sender": a}] * 50
         BLOCKS[h] = {"block_transactions": txs}
     T.get_block_number = lambda n: BLOCKS.get(int(n))
-    T._tpm_proven_cache[0] = None
+    B.get_block_hash_by_number = lambda n: "%064x" % n if int(n) in BLOCKS else None      # an answer is kept only under a real hash
+    T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
     T._tpm_producer_cache[0] = None
-    T._tpm_presence_cache[0] = None
 
 
 def aik_pub_area(policy: bytes = b""):

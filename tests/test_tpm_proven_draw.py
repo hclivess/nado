@@ -56,7 +56,7 @@ def build_chain(proven, duty_only, height):
 
 def install(blocks):
     T.get_block_number = lambda n: blocks.get(int(n))
-    T._tpm_proven_cache[0] = None
+    T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
     T._tpm_producer_cache[0] = None
 
 
@@ -100,7 +100,7 @@ install(build_chain(NODES, WALLETS, HEIGHT))
 
 # DETERMINISM: the same inputs must give the same set, or nodes disagree about block validity.
 a = draw("cd" * 32)
-T._tpm_proven_cache[0] = None
+T._tpm_window_cache[0] = {}; T._epoch_acts_cache[0] = {}
 b = draw("cd" * 32)
 check("the draw is deterministic", a == b, f"{a} != {b}")
 

@@ -39,9 +39,8 @@ stands in the file beside it, and each module-level cache of the node has a row.
 | `_recent_settled_cache` | `ops/settlement_ops.py` | the last k justified roots a dividend claim may use | write generation; `_recent_settled_lock` |
 | `_agreed_time_cache` | `ops/transaction_ops.py` | the committee's median clock over a window | window and its last block's hash |
 | `_tpm_producer_cache` | `ops/transaction_ops.py` | who produced in the challenger window | window and its last block's hash |
-| `_tpm_proven_cache` | `ops/transaction_ops.py` | the proven challengers and their weights | window and its last block's hash |
-| `_tpm_presence_cache` | `ops/transaction_ops.py` | the epochs each address was present | window and its last block's hash |
-| `_epoch_duty_cache` | `ops/transaction_ops.py` | who sent a duty in an epoch | window and its last block's hash |
+| `_epoch_acts_cache` | `ops/transaction_ops.py` | per epoch: who sent duties, answered as a challenger, announced ready | epoch and its last block's hash |
+| `_tpm_window_cache` | `ops/transaction_ops.py` | the proven challengers and the epochs each address was present | window and its last block's hash |
 | `_STWO_VERIFY_MEMO` | `ops/transaction_ops.py` | the verdict on a settlement proof | keyed on the proof's bytes, the span and the rules; 64 entries |
 | `_ENC_MATRIX_CACHE` | `ops/da.py` | the Reed-Solomon generator matrix | pure |
 | `_GENESIS_HASH_CACHE` | `ops/block_ops.py` | block 0's hash | never: a reroll restarts the process |

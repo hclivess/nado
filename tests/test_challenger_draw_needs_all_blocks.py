@@ -72,7 +72,7 @@ def world(missing=()):
 
 
 def run(missing=()):
-    TO._tpm_proven_cache[0] = None           # the cache is keyed on (lo, hi); clear it between worlds
+    TO._tpm_window_cache[0] = {}; TO._epoch_acts_cache[0] = {}           # the cache is keyed on (lo, hi); clear it between worlds
     original = TO.get_block_number
     TO.get_block_number = world(missing)
     try:
