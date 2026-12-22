@@ -216,7 +216,7 @@ block, the winner may be offline, no signature is required, no party is special.
 | **Equivocation** | A winner who signs two different blocks at one height produces an equivocation proof (`verify_equivocation_proof`, slashing). Unsigned blocks carry no authorship claim to equivocate on. |
 | **Pool poisoning** (feed one node a tx nobody else has) | The tx is valid (or it is refused at admission), it is gossiped onward (§3.1), and a block that includes it is a superset — the network adopts it. The attacker paid a fee to have their tx included. |
 | **Flooding the reconcile** | `/next_block_txids` and `/transactions_by_id` are rate-limited per IP (peers exempt), id lists are bounded (≤ 200 fetched per peer per pass, ≤ 1000 per request), bodies are size-capped, budgets are 1.5 s + 3 s per slot. |
-| **Sybil in the open lane** | Bounded structurally by `OPEN_BPS` (30 % of slots regardless of identity count) and priced by the sequential PoSW lease (`doc/ip-spoofing-and-sybil.md`). Unrelated to assembly. |
+| **Sybil in the open lane** | Bounded structurally by `OPEN_BPS` (30 % of slots regardless of identity count) and priced by one device per identity (`doc/ip-spoofing-and-sybil.md`). Unrelated to assembly. |
 
 ---
 

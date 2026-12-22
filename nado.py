@@ -1212,7 +1212,7 @@ def _enrich_account(addr, data):
 
 async def account(request):
     """GET /get_account?address=&readable=&compress=: the account record (balance/produced/bonded, plus
-    schemaless fields) enriched with reg_epoch, the latest PoSW recert epoch (presence lease). No
+    schemaless fields) enriched with reg_epoch, the latest recert epoch (presence lease). No
     create-on-read; 404 when the account doesn't exist. ?readable=true formats the amounts."""
     def _work():
         """Blocking account + recert lookup (worker thread)."""
@@ -2987,14 +2987,7 @@ async def get_treasury_status(request):
     return _resp(await asyncio.to_thread(_work))
 
 
-async def get_posw_difficulty(request):
-    """RETIRED at gen 25: registration no longer carries a sequential-work proof. Answers required_t 0 so an
-    old client learns there is nothing to compute; new wallets never call it."""
-    return _resp({"required_t": 0, "retired": True, "reason": "device attestation replaced PoSW at gen 25"})
-
-
-# per-height memo of the top-100 scan below. (Lost once while the PoSW endpoint above was stubbed for gen 25 —
-# tests/test_no_undefined_names.py caught it; that check runs on the FINAL tree before every push.)
+# per-height memo of the top-100 scan below
 _rich_list_cache = {"height": -1, "list": None}
 
 
@@ -3065,7 +3058,7 @@ async def get_open_weights(request):
             if _committed is not None:
                 return {"epoch": e, "weights": _committed, "committed": True}
             # WEIGHT SAFETY (idle-GC, ops/gc_ops.py): weights_at_epoch(E) replays recert rows down
-            # to E - SATURATION_LOOKBACK_EPOCHS; rows below the gc_rows_below watermark are GONE.
+            # to E - saturation_lookback_at(E); rows below the gc_rows_below watermark are GONE.
             # Refuse (410-style error) rather than serve a silently-truncated reconstruction — a
             # cold exec node must bootstrap from a SETTLED checkpoint instead of ancient replay.
             from protocol import saturation_lookback_at
@@ -3571,7 +3564,7 @@ async def robots_txt(request):
 #     sender with a valid ML-DSA signature. It never decrypts, and none of this touches consensus. --------
 def _msg_is_registered(address):
     """True when `address` is a registered on-chain account — the message pool's spam-admission gate
-    (only identities that paid registration PoSW may post). Never raises."""
+    (only identities that proved a device may post). Never raises."""
     try:
         acc = get_account(address, create_on_error=False)
         return bool(acc) and acc.get("registered", 0) == 1
@@ -4220,7 +4213,6 @@ async def make_app(port):
         web.get("/refused_ek", refused_ek),
         web.get("/ek_h1_seen", ek_h1_seen),
         web.get("/treasury_status", get_treasury_status),
-        web.get("/posw_difficulty", get_posw_difficulty),
         web.get("/get_rich_list", get_rich_list),
         web.get("/get_open_weights", get_open_weights),
         web.get("/duty_committee", duty_committee),

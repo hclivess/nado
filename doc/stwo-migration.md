@@ -803,9 +803,8 @@ Line counts are `wc -l` of tracked files at 11e751ed.
   shield branches, `ops/proof_child.py`, `execnode/execnode.py` endpoints, `execnode/state.py` pool wiring,
   `runtimes.py`, `protocol.py` (proof-rule constants, `EXEC_GENESIS_ROOT`), `scripts/build_native_all.sh`,
   `scripts/install.sh`, `.github/workflows/ci.yml`, `scripts/run_tests.sh`, the two comments in `native/mldsa44`,
-  and the docs that describe the retired stack (`zk-recursion`, `zk-execution-proofs`, `zk-components`, `fri-parameters`,
-  `wasm-prover`, `privacy`, `zk-glossary`, `settle-proof-transport`, `rust-only-proving`, `shielded-contracts`), each
-  marked historical or rewritten.
+  and the docs that describe the retired stack: rewritten (`privacy`, `zk-glossary`, `settle-proof-transport`,
+  `rust-only-proving`, `shielded-contracts`) or deleted.
 
 **Tests (186 files, 30,261 lines touch the field):**
 - **Retire, 83 files / 9,862 lines** — their subject is deleted: the STARK/FRI/recursion/fold/AIR tests (`test_stark*`,

@@ -256,7 +256,7 @@ def t_wallet_wiring():
     check("wallet: Ledger / Trezor / this-device buttons under Start", 'id="btnHwLedger"' in html and 'id="btnHwTrezor"' in html and 'id="btnHwNone"' in html)
     check("wallet: attest from ANOTHER device — the receiving wallet polls the relay's drop store for its own address and registers with the statement",
           'id="btnHwRemote"' in html and 'attestVia === "remote"' in ui and '"/node_attest_pickup?sender=" + encodeURIComponent(state.wallet.address)' in ui
-          and "buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device)" in ui)
+          and "buildRegisterTx(state.wallet, Number(fresh.max_block), nowSeconds(), fresh.device)" in ui)
     check("wallet: the card attests ANY address (wallet or node)", 'data-i18n="node.title">Attest another wallet or node' in html)
     # COUNT THE LANGUAGES, NOT THE OCCURRENCES (2026-09-10). This used to be `i18n.count('"hw.ledger"') == 16`, which
     # says "the literal appears 16 times" — not "16 languages define it". i18n.js is LAYERED: a later table overrides an

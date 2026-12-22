@@ -298,7 +298,7 @@ validation the node records the `kv_ops.settlement_proven` marker, and `settleme
 proven **or** quorum-attested (`SETTLE_PROOF_TRUSTLESS = True`, `ops/settlement_ops.py`). Since generation 29 the
 proof is Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`), accepted from `STWO_SETTLE_HEIGHT`, which is still
 dormant; until then every epoch settles by the quorum. The Goldilocks prover before it (`execnode/stark/vm_circuit.py`,
-`execnode/settlement_proofs.py`, `execnode/stark/settlement_sparse.py`, folded K→1 under `SETTLE_PROOF_RECURSIVE`)
+`execnode/settlement_proofs.py`, `execnode/stark/settlement_sparse.py`)
 was deleted in G9; under it a proof-carrying settle first landed at block 43153 (2026-08-06,
 [settle-proof-transport.md](settle-proof-transport.md)); spans that move withdrawals, unshields or xmsgs cannot be
 proven yet ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) §1), so routine settlement still
@@ -399,7 +399,7 @@ routed through i18n.
 | Phase-2b settle-with-proof (on-chain `settlement_proven` marker) | **built, live — proof OR quorum** |
 | Phase-2b **validity proof** (zkVM over arbitrary exec) | **built** (`vm_circuit.py`; first landed at block 43153) |
 | **DA erasure-coding + hash-based sampling** (`ops/da.py`: RS k-of-n + Merkle commit + sample verify) | **built** (primitive + the `proof_da` blob integration, §3a) |
-| Recursive proof aggregation | K→1 fold of one span's segments **built** (`SETTLE_PROOF_RECURSIVE`); one proof across rollups designed |
+| Recursive proof aggregation | fold of one span's parts **built**, dormant (`STWO_FOLD_HEIGHT`); one proof across rollups designed |
 | **Cross-domain outbox** (`emit` op, committed messages, `/exec/outbox_proof`) | **built (this work)** |
 | **Cross-rollup delivery** (`xmsg`: L1 verifies message vs sender's settled root → receiver inbox) | **built (this work)** |
 | Forced-exit escape hatch; multi-message atomicity | designed |

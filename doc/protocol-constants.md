@@ -40,7 +40,7 @@ These gate the S4 bonded-mining mechanism (live on betanet-9).
 | `B_MIN` | `100_000_000_000` (10 NADO) | Capital per selection share / minimum bond to be eligible |
 | ~~`BOND_CAP`~~ / ~~`MAX_SHARES`~~ | removed 2026-08-25 | Weight is linear in stake (`bonded // B_MIN`); the per-key cap never bound a whale with two keys |
 | `BONDED_DIVIDEND_BPS` | `4000` | Bonded block's dividend cut (40 %; 20 % before betanet-5); producer 50 %, treasury 10 %. Levied on the block, not the key |
-| `DIVIDEND_WEIGHT_MAX` | `FIDELITY_CAP` (30) | Nominal top of the linear dividend weight; the live weight is `dividend_weight(f) = min(f, DIVIDEND_WEIGHT_CAP_V2)` with `DIVIDEND_WEIGHT_CAP_V2 = 15` (the convex `1..25` curve is gone) |
+| `DIVIDEND_WEIGHT_CAP_V2` | `15` | Top of the linear dividend weight: `dividend_weight(f) = min(f, 15)` |
 | `BOND_UNLOCK_DELAY` | `14400` blocks (~1 day at 6 s) | Lock/cooldown after an unbond (anti-grind) |
 | `EPOCH_LENGTH` | `60` slots | Blocks per RANDAO beacon epoch |
 | `POSW_LEASE_EPOCHS` | `360` (36 h) | OPEN-lane presence lease — an identity renews (re-attests its device) within this window to stay eligible; the name predates the retirement of PoSW at gen 25 |

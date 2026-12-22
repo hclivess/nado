@@ -1,5 +1,5 @@
 """
-Roulette — zkVM port (doc/zk-execution-proofs.md). A banked wheel: a banker opens a table with a bankroll,
+Roulette — zkVM port (doc/exec-instructions.md). A banked wheel: a banker opens a table with a bankroll,
 players bet a stake covering a set of the 37 numbers (0..36), and each bet settles from the epoch BEACON its
 seat was bound to at bet time (bets placed before that rule keep the L1 BLOCKHASH rule), paying 36/coverage on a
 hit (single number = 36×). The spin is salted with the SEAT (game) id. A bet not settled within 18,000 blocks of

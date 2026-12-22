@@ -1,7 +1,7 @@
 """
-Registration PoSW presence LEASE (renewable): a register/recert grants OPEN-lane eligibility for
+Registration presence LEASE (renewable): a register/recert grants OPEN-lane eligibility for
 POSW_LEASE_EPOCHS; it expires unless renewed; renewal restores it; revert is symmetric (removing the last
-recert clears `registered`). The PoSW itself is covered by tests/test_posw.py.
+recert clears `registered`).
 
 Run: python3 tests/test_lease.py
 """

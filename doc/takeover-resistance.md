@@ -50,8 +50,8 @@ This is the direct Nyzo fix: **flooding the cheap path with cheap nodes buys a b
 network.** Sybil a *million* identities and you still top out at 30% of blocks. Coins are a separate question: the
 [presence dividend](presence-dividend.md) pays 49% of emission to the attested devices present, so a farm's coin share
 is its share of the present devices, and device attestation is what bounds it. On top of the cap, each open
-identity carries a renewable **Proof of Sequential Work** lease ([ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md)) —
-non-parallelizable time to create *and to keep alive* — which throttles mass identity creation, but the cap
+identity is bound to one real device by a renewable lease ([ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md)),
+which throttles mass identity creation, but the cap
 is the real bound: even free identities cannot cross 30%.
 
 ## 4. The rest costs farm-neutral capital
@@ -63,8 +63,8 @@ Three things make this the opposite of Nyzo:
 1. **Farm-neutral.** A coin costs a coin to bond whether you are a bot or a person. There is no Sybil
    discount — running more nodes does not make stake cheaper. This is the one anchor with no friction
    asymmetry.
-2. **No per-address cap, split-neutral — capital only, no PoSW.** Bonded eligibility is purely `bonded >=
-   B_MIN` (10 NADO/share); the bonded lane requires **no registration or PoSW** — that is the OPEN lane's
+2. **No per-address cap, split-neutral — capital only.** Bonded eligibility is purely `bonded >=
+   B_MIN` (10 NADO/share); the bonded lane requires **no registration** — that is the OPEN lane's
    cost. There is no per-address weight cap (removed 2026-08-25 — it was per key and never bound a whale with two keys), so a single identity
    can hold any stake, and **spreading it across addresses changes nothing**. That
    is **split-neutral**: every share costs the same `B_MIN` of real, farm-neutral coins whether concentrated

@@ -66,7 +66,7 @@ _DUP_DBS = ("tx_by_sender", "tx_by_recipient", "attestations", "reveals", "settl
 #
 # block_by_num / block_by_hash (the number<->hash INDEX, not the block bodies) ARE carried: a snapshot-synced
 # node must resolve get_block_hash_by_number for beacon anchors ((epoch-1)*EPOCH_LENGTH), FFG epoch
-# boundaries and PoSW anchors that sit BEFORE the snapshot height — which the C+1..tip tail replay never
+# boundaries and register anchors that sit BEFORE the snapshot height — which the C+1..tip tail replay never
 # rebuilds. Without them epoch_beacon raises "finalized anchor #N missing" and the node can't produce/verify.
 # This mirrors rolling mode (which likewise ALWAYS keeps num<->hash and drops only bodies). The heavy tx
 # history + block BODIES stay out; the recent bodies a node still needs (the rollback window +
@@ -1366,11 +1366,11 @@ def settlement_cursor_below(ns: str, below: int = None) -> int:
     return _read(_do)
 
 
-# --- Registration PoSW recerts (renewable presence lease): DUPSORT address -> epoch, revert-safe like
+# --- Registration recerts (renewable presence lease): DUPSORT address -> epoch, revert-safe like
 # heartbeats (insert on apply, delete on rollback). Eligibility = a recert within POSW_LEASE_EPOCHS. ---
 
 def recert_put(address: str, epoch: int):
-    """Record a PoSW recert of `address` at `epoch` in BOTH indexes (apply-side, inside the block txn).
+    """Record a recert of `address` at `epoch` in BOTH indexes (apply-side, inside the block txn).
     DUPSORT treats an exact-dup put as a no-op, so replaying the same block is idempotent."""
     # Two revert-safe indexes: recerts (address -> epoch) for recert_latest, and recert_by_epoch
     # (epoch -> address) so get_open_registry can range-scan the currently-leased set (like heartbeats did).
@@ -1391,7 +1391,7 @@ def recert_del(address: str, epoch: int):
 def recert_addresses_after(floor_epoch: int):
     """Set of addresses with a recert in some epoch > floor_epoch — i.e. the OPEN-lane present set (a valid
     lease). Range-scan the epoch index from floor_epoch+1. This replaces heartbeat_addresses_after: presence
-    IS a fresh PoSW recert, so there's no separate heartbeat mechanism (doc/presence-dividend.md §2.4)."""
+    IS a fresh recert, so there's no separate heartbeat mechanism (doc/presence-dividend.md §2.4)."""
     start = max(0, floor_epoch + 1)
     def _do(txn):
         addrs = set()
@@ -1400,40 +1400,6 @@ def recert_addresses_after(floor_epoch: int):
                 for _, v in cur.iternext(keys=True, values=True):
                     addrs.add(v.decode())
         return addrs
-    return _read(_do)
-
-
-def recert_addresses_in_epoch(epoch: int) -> list:
-    """Addresses with a recert recorded in exactly `epoch` (the DUPSORT values under that key), ascending."""
-    def _do(txn):
-        out = []
-        with txn.cursor(db=_dbs()["recert_by_epoch"]) as cur:
-            if cur.set_key(be8(int(epoch))):
-                for v in cur.iternext_dup(keys=False, values=True):
-                    out.append(bytes(v).decode())
-        return out
-    return _read(_do)
-
-
-def recert_count_in_window(lo_epoch: int, hi_epoch: int) -> int:
-    """Number of recerts/registrations recorded in epochs [lo_epoch, hi_epoch] inclusive, from the
-    recert_by_epoch index. CONSENSUS-BOUND since reg-difficulty v3 (protocol 4): the index is snapshot-
-    carried + state_root-validated at import, apply_register maintains it revert-symmetrically, and the
-    one-register-per-(sender,epoch) validation guard makes the DUPSORT pair-collapse unreachable — so the
-    count is a pure function of the applied chain, independent of local BODY retention (the property the
-    v2 block-scan lacked: it silently counted 0 for pruned epochs and forked snapshot-booted nodes)."""
-    if hi_epoch < lo_epoch:
-        return 0
-    lo = max(0, lo_epoch)
-    def _do(txn):
-        n = 0
-        with txn.cursor(db=_dbs()["recert_by_epoch"]) as cur:
-            if cur.set_range(be8(lo)):
-                for k, _v in cur.iternext(keys=True, values=True):
-                    if un_be8(k) > hi_epoch:
-                        break
-                    n += 1
-        return n
     return _read(_do)
 
 
@@ -1469,7 +1435,7 @@ def recert_latest(address: str) -> int:
 
 
 def recert_epochs(address: str, upto_epoch: int = None) -> list:
-    """ALL recert epochs for `address`, ascending (optionally only those <= upto_epoch). The full PoSW-lease
+    """ALL recert epochs for `address`, ascending (optionally only those <= upto_epoch). The full lease
     history — used to reconstruct fidelity AS OF a past epoch (dividend fraud-proof, doc/dividend-fraud-proof.md):
     fidelity is a deterministic function of this immutable, revert-safe recert sequence, so any node can replay
     the exact ramp the live apply_register applied. Values sort ascending under DUPSORT."""

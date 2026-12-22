@@ -71,7 +71,7 @@ each is a strictly stronger security claim behind the same predicate.
 | Regime | `settlement_justified` body | Trust | Status |
 |---|---|---|---|
 | **2a — bonded quorum** | 2/3 of bonded stake attested `(ns, cursor, root)` | a validator committee is honest | **BUILT** |
-| **2b — validity proof** | one succinct **STARK** proves `apply(blobs[prev..new]) : prev_root → new_root` verifies | cryptographic soundness only | recursion + on-chain settle-with-proof **BUILT** (`doc/zk-recursion.md`, `kv_ops.settlement_proven` marker), and the marker **is honoured** by `settlement_justified` (`SETTLE_PROOF_TRUSTLESS = True`); in practice the bonded quorum settles until the Stwo settlement prover (`doc/stwo-migration.md`) |
+| **2b — validity proof** | one succinct **STARK** proves `apply(blobs[prev..new]) : prev_root → new_root` verifies | cryptographic soundness only | on-chain settle-with-proof **BUILT** (`doc/stwo-migration.md`, `kv_ops.settlement_proven` marker), and the marker **is honoured** by `settlement_justified` (`SETTLE_PROOF_TRUSTLESS = True`); in practice the bonded quorum settles until the Stwo settlement prover (`doc/stwo-migration.md`) |
 | **2c — recursive aggregation** | one STARK proves **many** rollups' batches at once (proof-of-proofs) | cryptographic; **O(1) L1 cost for the whole ecosystem** | **BUILT + tested**; the full W=106 exec-AIR bundle now COMPLETES + VERIFIES with the native prover (`test_settlement_o1.py NADO_HEAVY=1`) |
 
 **2b — single validity proof (the trust flip).** The exec layer periodically posts `new_root` + a STARK that
@@ -90,7 +90,7 @@ cost is **constant regardless of how many rollups exist or how many transactions
 verification cost is decoupled from aggregate throughput entirely. This is the mechanism by which "ordering +
 DA + one proof" scales without bound on the execution side.
 
-**Status (2026-07, `doc/zk-recursion.md`; superseded).** The Goldilocks recursion below was deleted in G9 with the rest of
+**Status (2026-07; superseded).** The Goldilocks recursion below was deleted in G9 with the rest of
 that stack; settlement proofs are now Stwo's (`execnode/settle_b2.py`, dormant behind `STWO_SETTLE_HEIGHT`). As written
 then: the recursion MECHANISM was **built and tested off the L1 path**: a
 verifier-authoritative in-circuit STARK verifier over the wide-sponge **alghash2**; T-independent ("succinct")

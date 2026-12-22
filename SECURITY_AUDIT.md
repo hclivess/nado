@@ -92,7 +92,7 @@ load-bearing for signature soundness and worth closing regardless.
 | Domain | Key surface | Status |
 |---|---|---|
 | Crypto / signatures / auth | signatures.py, ops/address_ops, ops/multisig_ops, validate_origin | ✅ done |
-| Consensus / block validation | ops/block_ops, ops/fork_resolution, ops/mining_ops, ops/reg_difficulty, ops/posw | ✅ done |
+| Consensus / block validation | ops/block_ops, ops/fork_resolution, ops/mining_ops | ✅ done |
 | zkVM / STARK proof soundness | execnode/stark/* (verify paths), vm_circuit, settlement_proofs | ✅ done |
 | Settlement / state-root determinism | ops/settlement_ops, snapshot_ops, rollback.py, records_bind, exec_state_bind | ✅ done |
 | Transaction / spending / economic | ops/transaction_ops, ops/account_ops, ops/reward_ops, ops/dividend_ops | ✅ done |

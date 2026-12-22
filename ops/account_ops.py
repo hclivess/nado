@@ -901,7 +901,7 @@ _open_reg_cache = [None]            # [(key, registry)] or [None] — single GIL
 
 def get_open_registry(current_epoch: int):
     """OPEN-lane producer registry (S4 two-lane): {address: {"fidelity": int}} for every account with a
-    VALID LEASE — a PoSW recert within the last POSW_LEASE_EPOCHS. Presence IS the lease: there is no
+    VALID LEASE — a recert within the last POSW_LEASE_EPOCHS. Presence IS the lease: there is no
     separate heartbeat mechanism (doc/presence-dividend.md §2.4) — the recert is the single presence +
     anti-Sybil signal. Membership is DERIVED from the revert-safe recert_by_epoch index (incorporate
     inserts, rollback deletes), so a lapsed identity drops out automatically. Deterministic, and read
@@ -990,7 +990,7 @@ def _evict_voids(evicted: str, epoch: int, height) -> int:
 
 def apply_register(address: str, epoch: int, logger, revert=False, device_key=None, permanent=False, cred_pub=None,
                    legacy_key=None, height=None, cert_key=None):
-    """Renewable presence LEASE + continuity FIDELITY. A valid register/recert (its PoSW checked in tx
+    """Renewable presence LEASE + continuity FIDELITY. A valid register/recert (its attestation checked in tx
     validation) records a recert at `epoch`, marks the address registered, and updates fidelity: +GAIN if
     this recert is CONTINUOUS with the previous one (gap <= POSW_LEASE_EPOCHS), else it RESETS to GAIN (a
     lapse loses the streak). fidelity ramps over ~FIDELITY_CAP recerts (≈ days). Revert-symmetric: the

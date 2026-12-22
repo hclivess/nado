@@ -1,6 +1,6 @@
 from .data_ops import get_byte_size
 
-# Fee-EXEMPT reserved txs. Each is gated so it cannot be spammed — register (sequential PoSW + per-IP cap),
+# Fee-EXEMPT reserved txs. Each is gated so it cannot be spammed — register (a device attestation),
 # heartbeat (must be registered), unbond/withdraw (the sender's OWN stake), commit/reveal/attest/settle
 # (a bonded validator's once-per-epoch duty), bridge_withdraw/dividend_withdraw (Merkle-proof-gated). So they
 # are SAFE to protect from a byte-pressure cull; dropping them for a fee-bearing flood would be a DoS AND would

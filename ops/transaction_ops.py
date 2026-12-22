@@ -1249,19 +1249,16 @@ def verify_register_device(transaction: dict, anchor_hash: str) -> dict:
     return verdict
 
 
-def construct_register_tx(keydict, max_block, posw_proof=None, device=None):
-    """Build a SIGNED open-lane registration/renewal tx. FEE-EXEMPT + zero-amount; carries the sequential
-    PoSW proof (ops.posw.prove of posw.challenge_bytes(sender, anchor-block-hash)) that gates open-lane entry.
-    posw rides in the signed body (create_txid commits it — only public_key is excluded), exactly like the
-    browser's buildRegisterTx, so the node validates a CLI/agent registration identically to a wallet one."""
+def construct_register_tx(keydict, max_block, device=None):
+    """Build a SIGNED open-lane registration/renewal tx. FEE-EXEMPT + zero-amount; `device` is the attestation
+    statement over the anchor-bound challenge ({"att", "cdj", "rp"}), committed by the txid. The browser's buildRegisterTx
+    makes the same body, so a node's registration validates exactly like a wallet's."""
     tx = {"sender": keydict["address"], "recipient": "register", "amount": 0,
           "timestamp": get_timestamp_seconds(), "data": "",
           "nonce": create_nonce(), "public_key": keydict["public_key"],
           "max_block": int(max_block), "chain_id": CHAIN_ID, "fee": 0}
-    if posw_proof is not None:
-        tx["posw"] = posw_proof          # retired at gen 25: ignored by validation, kept for old callers
     if device is not None:
-        tx["device"] = device            # {"att", "cdj", "rp"} — committed by the txid like posw
+        tx["device"] = device            # {"att", "cdj", "rp"}
     _seal(tx, keydict)
     return tx
 
@@ -1270,7 +1267,7 @@ def construct_msgkey_tx(keydict, kem_pub, max_block, fee=0):
     """Build a SIGNED on-chain messaging-key tx. FEE-EXEMPT + zero-amount identity tx (recipient 'msgkey')
     that BINDS the sender's ML-KEM-768 encryption pubkey (`kem_pub`, 2368 hex chars) to their on-chain
     account, so anyone can DM them by address/alias with no off-chain prekey publish. kem_pub rides top-level
-    in the SIGNED body (create_txid commits it — only public_key is excluded), exactly like register's `posw`,
+    in the SIGNED body (create_txid commits it — only public_key is excluded), exactly like register's `device`,
     so the browser's buildMsgkeyTx and the node agree byte-for-byte. Key rotation is allowed (a later msgkey
     overwrites; apply_msgkey is revert-symmetric)."""
     tx = {"sender": keydict["address"], "recipient": "msgkey", "amount": 0,
@@ -1421,7 +1418,7 @@ def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_
     exec node. `ns` names the rollup namespace; the default namespace is omitted from `data` so default-layer
     settle txs stay byte-identical to the pre-namespace format.
 
-    `proof` (optional) is the succinct SPARSE settlement proof (doc/zk-recursion.md §5c):
+    `proof` (optional) is the succinct SPARSE settlement proof:
     {cursor, kv_pre, kv_post, rec, segments} — segments chain bound epochs over the KV half of the settled
     root (execnode/exec_root.py); `rec` is the (unchanged) records half. When present, EVERY node verifies it
     deterministically at block-validation and, on success, the root is settled TRUSTLESSLY (no bonded quorum
@@ -2187,7 +2184,7 @@ def validate_transaction(transaction, logger, block_height, deep=False):
     sender is a real KEYED address (a keyless reserved name can never originate a tx), recipient is a
     checksum-valid address / reserved protocol recipient / registered alias, amount+fee are real
     non-negative ints (a float or bool would corrupt the integer ledger), then the per-reserved-
-    recipient rules (slash proof, attest/commit/reveal duties, unbond maturity, PoSW register, Merkle
+    recipient rules (slash proof, attest/commit/reveal duties, unbond maturity, the register attestation, Merkle
     +nullifier exits, treasury quorum, HTLC windows, fee floors, ...), and finally validate_txid so
     the signature binds the FULL body. Runs in both the mempool and block verification and reads only
     committed state, so it MUST be deterministic — nodes that disagree here fork on block validity.
@@ -3682,7 +3679,7 @@ def sort_transaction_pool(transactions: list, key="txid") -> list:
     the txid excludes (signature, public_key): those are pinned to one spelling by excluded_witness_check, and
     even then a signer's re-signature or a stripped already-published key is a second valid body for one txid (audit
     2026-09-25; tests/test_excluded_hex_fields_are_canonical.py "KNOWN OPEN") — first-seen wins here; the old
-    sort_list_dict deep-froze the full posw payloads (~36 KiB/tx) on a per-second consensus path, which
+    sort_list_dict deep-froze every full payload on a per-second consensus path, which
     starved the event loop at mempool scale. Output is identical for validated inputs."""
     seen = set()
     unique = []

@@ -78,7 +78,7 @@ def main():
     root = tempfile.mkdtemp()
     try:
         C = 60_000
-        from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, POSW_DIFF_TRAIL, EPOCH_LENGTH
+        from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, BODY_RETENTION_FLOOR_EPOCHS, EPOCH_LENGTH
 
         # ---- 1. two nodes, same checkpoint, very different history ---------------------------------
         arch = build_home(root, "archive", 0, C, C)                       # genesis -> C
@@ -153,7 +153,7 @@ def main():
                   not kv_ops.block_hash_indexed(bh(C - INDEX_RETENTION_HASH - 1)))
 
             # ---- 4. the deepest lookback consensus performs still resolves --------------------------
-            deepest = POSW_DIFF_TRAIL * EPOCH_LENGTH
+            deepest = BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH
             check(f"the deepest consensus lookback ({deepest} back) resolves on the joiner",
                   kv_ops.hash_by_number(C - deepest) == bh(C - deepest))
 

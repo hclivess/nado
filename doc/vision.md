@@ -1,7 +1,7 @@
 # NADO proof-system vision — the four goals
 
 These are the goals the zk/settlement work strives toward. Every design decision in the proof stack
-(doc/zk-recursion.md, doc/zk-execution-proofs.md, doc/settlement-layer.md) should be justifiable against
+(doc/stwo-migration.md, doc/settlement-layer.md) should be justifiable against
 them; anything that moves away from one of them needs an explicit, written reason.
 
 > **G9 (2026-10-28):** the goals stand; the implementation this doc names — `alghash2`, `air_ir`, `vm_circuit`, the
@@ -88,7 +88,7 @@ consensus problem, exactly as under PoW; zk removes "did this execute correctly?
 but not "which of these correct histories is canonical?".
 
 The direction we are heading is to bind those two answers tightly and cheaply. The on-chain settle-with-proof
-path (`ops/transaction_ops.py`, `doc/zk-recursion.md` §5 step 8) already requires every proof to EXTEND the one
+path (`ops/transaction_ops.py`) already requires every proof to EXTEND the one
 committed settled tip — a settlement's `pre_root` must equal the namespace's current settled root (or
 `EXEC_GENESIS_ROOT` for the first) — so among all the valid proofs a proposer could produce, only the one
 continuing the canonical settled history is accepted; the rest are valid but off-tip. Layered with the
@@ -183,7 +183,7 @@ of the next change is a person or an agent.
 
 ---
 
-**Non-negotiables while pursuing these** (from hard lessons, see the audit history in doc/zk-recursion.md):
+**Non-negotiables while pursuing these** (from hard lessons):
 never ship a partial verifier as complete on the money path; every fold/recursion verifier must be
 verifier-authoritative and adversarially re-audited; soundness first, throughput second — a fast unsound
 prover is worthless.

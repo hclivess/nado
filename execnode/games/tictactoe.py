@@ -1,5 +1,5 @@
 """
-Tic-Tac-Toe — zkVM port (doc/zk-execution-proofs.md). A PvP staked board game: two players stake, take
+Tic-Tac-Toe — zkVM port (doc/exec-instructions.md). A PvP staked board game: two players stake, take
 turns on-chain, the contract detects three-in-a-row and pays the pot instantly, and a full board refunds
 both. Ported from the deleted stackvm contract. This is the PvP-board EXEMPLAR: connect4/reversi reuse the
 same open/join/resign/abort/cancel skeleton + board scheme, differing only in board size + win detection.

@@ -126,27 +126,6 @@ OWED:
   **Left 2026-09-30:** whether any fleet node still runs a root install cannot be measured from here (fleet operators
   give us no root); the branch stays until someone confirms it.
 
-## 2026-09-24 — the K->1 fold stays REFUSED: SETTLE_PROOF_RECURSIVE is already True, so lifting the refusal is live
-
-**Corrected 2026-09-24.** This entry used to say `SETTLE_PROOF_RECURSIVE` is False and activation needs a reroll. It is
-**True** (protocol.py, set at alphanet-14), and L1 honours a `recursive` bundle in a settle proof: `verify_settlement_
-sparse` skips the per-segment exec proof and calls `recursive_verify.verify`. The ONLY thing keeping the fold out of
-consensus is `_refuse_trace_ldt` (every block >= 1 — its gates PROOF_TRACE_LDT_HEIGHT and PROOF_QUERY_FULL_HEIGHT were
-inlined at the betanet-8 cleanup, 9c6bf717).
-Deleting it deploys a rule relaxation with no gate, on the next /update wave.
-
-Owed before the refusal may go, IN THIS ORDER:
-1. the fold must implement every live proof rule: draw beta in `_fs` and add the SHIFTED batch of the opened row
-   (`stark.trace_batch_shift`) to the comp AIRs' expected layer-0 value; open at `stark.query_pos` and compare with
-   `stark.fri_claim` (the full-domain rule) — the comp AIRs and the arena's fold kernels all assume the lower half;
-2. the two fold forgeries of review 2026-09-24 stay closed (both fixed 2026-09-24: inner geometry pinned via
-   `max_degree`, transition-bundle boundaries rebuilt from public data) — keep their tests green;
-3. a height gate `<adoption height> if CHAIN_GENERATION == <the LIVE generation> else 1` for the relaxation (at the
-   fleet's adoption block), registered in the GATE LEDGER. Key it on the generation that is live WHEN IT SHIPS (28 as of
-   2026-10-10): a gate keyed on an older generation evaluates to its `else` branch — 1 — and ships the relaxation
-   ungated from block 1.
-Pinned by tests/test_proof_trace_ldt.py (`fold refuses under the rule`) and tests/test_fold_hardening.py.
-
 ## Account authentication — activation expression (nothing to delete)
 
 `protocol.AUTH_ACTIVE = CHAIN_GENERATION >= 24 or NADO_AUTH_FORCE`. It is an expression, not a gate: on gen 23 the

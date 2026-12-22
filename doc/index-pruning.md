@@ -42,7 +42,7 @@ So "you get nothing from `get_block_hash_by_number` alone" is false for this hal
 answer every one of those call sites wants. That is precisely why `prune_block_bodies` keeps the index
 while discarding the bodies.
 
-**How deep does it have to reach?** The deepest consensus lookback is `POSW_DIFF_TRAIL = 400` epochs =
+**How deep does it have to reach?** The deepest consensus lookback is `BODY_RETENTION_FLOOR_EPOCHS = 400` epochs =
 **24 000 blocks**; the exec layer's `_BLOCKHASH_RING` is 20 000. Everything else is far shallower
 (`FINALITY_DEPTH` 45, `POSW_ANCHOR_OFFSET` 150, epoch boundaries 60). **N ≈ 50 000 blocks (~3.5 days)** is
 2× the deepest real consumer.
@@ -151,7 +151,7 @@ separately.
 * **It does change `snapshot_hash`.** Nodes on the old rule and the new rule disagree on the digest of the
   same checkpoint, so this is a coordinated fleet cut-over — the same shape as any other flag day here.
 * **Measured on a 60 000-block chain** (`tests/test_index_pruning_e2e.py`): windowing dropped 50% of the
-  transferred payload, and the joiner still resolved the deepest consensus lookback (`POSW_DIFF_TRAIL x
+  transferred payload, and the joiner still resolved the deepest consensus lookback (`BODY_RETENTION_FLOOR_EPOCHS x
   EPOCH_LENGTH` = 24 000 blocks) after import.
 
 ### Tests

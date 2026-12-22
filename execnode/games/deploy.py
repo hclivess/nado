@@ -1,5 +1,5 @@
 """
-Deploy the ported zkVM game contracts to a live NADO node (doc/zk-execution-proofs.md). Builds each game's
+Deploy the ported zkVM game contracts to a live NADO node (doc/exec-instructions.md). Builds each game's
 {code, abi(+_view)} from execnode/games/<name>.py, submits a signed `deploy` blob (runtime=zkvm) to L1, and
 prints the deterministic contract id the exec node will assign — which goes into the game's static/<name>.js
 `const CID`. Idempotent per (deployer,code,nonce): re-running with the same nonce is a no-op once mined.

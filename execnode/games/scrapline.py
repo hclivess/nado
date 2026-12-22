@@ -1,5 +1,5 @@
 """
-Scrapline — zkVM port (doc/zk-execution-proofs.md). A 2-player staked AUTO-BATTLER with inventory
+Scrapline — zkVM port (doc/exec-instructions.md). A 2-player staked AUTO-BATTLER with inventory
 management, an ORIGINAL game in the roguelike auto-battler genre (inspired by LokiStriker's "From Rust To
 Ash", which is all-rights-reserved and sold commercially — so NOTHING was ported: every item, name, number
 and line of code here is original; game mechanics themselves are not copyrightable). The FULL rules engine

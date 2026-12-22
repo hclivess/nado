@@ -43,8 +43,8 @@ def t_dividend_curve():
     assert P.dividend_weight(30, 0) == P.dividend_weight(30, 10 ** 6) == P.DIVIDEND_WEIGHT_CAP_V2 == 15, "one cap at every epoch"
     assert all(P.dividend_weight(f, 0) <= P.dividend_weight(f + 1, 0) for f in range(0, 35)), "monotonic"
     assert P.dividend_weight(1, 0) == P.dividend_weight(1, 999_999) == 1, "no epoch ever gates the first lease"
-    assert P.on_probation(1, 0) is False and P.on_probation(0, 5) is False, "probation retired: the name always answers False"
-    assert P.DIVIDEND_WEIGHT_MAX == P.FIDELITY_CAP == 30, "the ramp itself still saturates at 30 (fidelity)"
+    assert not hasattr(P, "on_probation"), "probation retired"
+    assert P.FIDELITY_CAP == 30, "the ramp itself still saturates at 30 (fidelity)"
     from ops.mining_ops import open_shares
     assert open_shares(0) == 2 and open_shares(30) == 10, "selection weight keeps its liveness floor"
 

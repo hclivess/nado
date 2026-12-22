@@ -380,7 +380,7 @@ class TpmDuties:
 
         WITHOUT THIS LOOP THE WHOLE PATH IS DEAD. The consensus rule accepts a completed enrolment, but an
         enrolment only completes if the drawn challengers answer it; an unanswered one sits until
-        DEVICE_ATTEST_EK_ENROL_BLOCKS passes and expires. Every bonded node runs this, which is what makes
+        DEVICE_ATTEST_EK_ENROL_SHORT passes and expires. Every bonded node runs this, which is what makes
         the challenger set something the network supplies rather than a service someone operates.
 
         ORDERING IS ENFORCED BY CONSENSUS, NOT BY US: apply_challenge/apply_reveal refuse anything that does

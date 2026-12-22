@@ -141,7 +141,7 @@ const open = (extra = {}) => ({ sender: REF, amount: 50_000_000_000, expiry: 500
 // ---- 1. the register names the referrer only with a confirmed pending invite, and never this wallet ---------------
 {
   const h = harness();
-  const reg = () => h.buildRegisterTx(h.env.state.wallet, 1008, null, 1, null);
+  const reg = () => h.buildRegisterTx(h.env.state.wallet, 1008, 1, null);
   check("no pending invite: register data is \"\"", reg().data === "");
   h.pendingInviteSave({ seed: SEED, at: 1 });
   check("a pending invite the chain has not confirmed yet (no sender) names nobody", reg().data === "");

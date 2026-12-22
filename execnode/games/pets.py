@@ -1,5 +1,5 @@
 """
-Pets — zkVM port (doc/zk-execution-proofs.md). Tamagotchi NFTs on the execution layer: every pet is a
+Pets — zkVM port (doc/exec-instructions.md). Tamagotchi NFTs on the execution layer: every pet is a
 non-fungible on-chain asset whose ANIMAL, RARITY TIER and 10 BASE STATS are decided by chain randomness the
 moment it hatches; it eats real NADO to stay alive, trains with an ever-diminishing success chance, trades
 on a built-in marketplace (list/buy + escrowed offers), and fights consent-based turn-battles where the

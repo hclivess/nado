@@ -487,16 +487,15 @@ def prune_block_bodies(finalized_height: int, retention: int, logger) -> int:
     are already gone, so each call scans only the new delta; per-call work is capped so enabling this on
     a long chain never stalls the loop (the rest prunes on later ticks). Monotonic — finalized_height
     only rises and pruned heights are far below any rollback window, so bodies are never wrongly removed."""
-    from protocol import (FINALITY_DEPTH, HISTORY_RETENTION_BLOCKS, POSW_ANCHOR_OFFSET, POSW_DIFF_TRAIL)
+    from protocol import (FINALITY_DEPTH, HISTORY_RETENTION_BLOCKS, POSW_ANCHOR_OFFSET,
+                          BODY_RETENTION_FLOOR_EPOCHS)
     retention = int(retention) if retention and int(retention) > 0 else HISTORY_RETENTION_BLOCKS
-    # The v2 registration-difficulty read (ops/reg_difficulty) COUNTS registers in block BODIES over the
-    # POSW_DIFF_TRAIL epochs before a register's anchor (max_block - POSW_ANCHOR_OFFSET). If a rolling node
-    # prunes a body inside that window it UNDER-counts and derives a lower difficulty than archive nodes, so a
-    # register carrying the lower-difficulty proof is valid on the rolling node yet rejected elsewhere -> the
-    # node forks/wedges on any register-bearing block. Never prune within the whole read window (a hard
-    # consensus floor, independent of the config'd retention).
-    reg_diff_floor = POSW_ANCHOR_OFFSET + POSW_DIFF_TRAIL * EPOCH_LENGTH + FINALITY_DEPTH
-    floor = max(REWARD_WINDOW + FINALITY_DEPTH + 1, reg_diff_floor)   # hard safety floor, independent of config
+    # HARD FLOOR, independent of the configured retention: every body a rollback, a reward window or a register's
+    # anchor can still reach, plus BODY_RETENTION_FLOOR_EPOCHS so a peer that was away for two days can replay from any
+    # node. INVARIANT: a consensus read of block BODIES must stay inside this floor — a node that pruned one would
+    # answer differently from an archive node and fork.
+    floor = max(REWARD_WINDOW + FINALITY_DEPTH + 1,
+                POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH + FINALITY_DEPTH)
     eff_retention = max(retention, floor)
     prune_below = int(finalized_height) - eff_retention
     if prune_below <= 0:
@@ -1305,7 +1304,7 @@ def verify_auth_proof(circuit_id, proof, statement):
     #
     # The state proof is the right shape and already exists: settlement_proofs proves a whole epoch as ONE
     # zkVM trace and L1 verifies it in ~0.3 s INDEPENDENT of the call count, replacing re-execution, which
-    # genuinely is expensive. See SETTLE_PROOF_RECURSIVE.
+    # genuinely is expensive.
     return False
 
 

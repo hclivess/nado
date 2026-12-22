@@ -16,7 +16,7 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [leaderless-assembly.md](leaderless-assembly.md) | **Leaderless block assembly** — why every node builds every block (no proposer to censor or wait for), the one weakness (same-height splits from pool skew), and the touch-ups: pre-assembly tx-set reconcile, most-complete-pool tie-break, no sender-wide purge |
 | [relays.md](relays.md) | **Relays** — how the web wallet fails over between nodes (the relay pool: `/relays` discovery, chain + height checks, drift back home), why an HTTPS wallet can only use TLS relays, and how an operator publishes one (`public_relay_url`) |
 | [mining.md](mining.md) | How a block's winner is chosen: the open and bonded lanes, weights, leases and fidelity, the beacon, the frozen registry and the draw |
-| [ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md) | **Fair distribution** of the open lane: why IP is out of consensus and spoofable, how Sybil skews (but can't enlarge) the free lane, and ranked ideas to tie one share to one real participant — incl. bonded-node sponsorship and the hash-based Proof of Sequential Work (Appendix A) |
+| [ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md) | **Fair distribution** of the open lane: the lane cap, one identity per device, the lease; why an IP is never a consensus input; what was tried and retired |
 | [reward-capture-theorem.md](reward-capture-theorem.md) | **Theorem** — the "one miner takes all the rewards" worst case: capture ≤ `30% + 70%·s`, so a free/Sybil attacker is capped at 30% and total monopoly requires owning ~all the stake. Proof, corollaries, and the five assumptions that hold it |
 | [presence-dividend.md](presence-dividend.md) | **Design proposal** — smooth the open lane from a per-block jackpot into a fidelity-weighted *presence dividend*: split the open block reward into a small producer tip + a redistributed pool, accrued off-L1 on the execution layer and withdrawn in aggregate. `O(1)` on L1, Sybil-bounded by fidelity and the open lane's share, no dust bloat |
 | [storage.md](storage.md) | The current schemaless **LMDB** key-value index (`ops/kv_ops.py`), atomic `incorporate_block`/rollback, snapshot sync, and the "stuck node" fixes |
@@ -61,7 +61,6 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [consensus-aggregation.md](consensus-aggregation.md) | Consensus-load aggregation (native ML-DSA verify backend and the rest of the scaling envelope; implemented) |
 | [scaling-open-lane.md](scaling-open-lane.md) | Scaling the open lane to millions of devices (phases 1a/1b live) |
 | [takeover-resistance.md](takeover-resistance.md) | Why NADO cannot be Sybil-captured the way Nyzo was (architecture rationale) |
-| [registration-difficulty.md](registration-difficulty.md) | Registration PoSW difficulty — **retired at gen 25**, kept as rationale |
 | [node-service-reward.md](node-service-reward.md) | **Design proposal, not built** — paying public-IP infrastructure without a farmable loop |
 | [runtime-upgrades.md](runtime-upgrades.md) | **Design draft for mainnet** — decentralized, atomic runtime upgrades |
 | [exec-instructions.md](exec-instructions.md) | Exec-layer blob instructions — developer reference for the zkVM |
@@ -90,27 +89,30 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 
 ## Zero-knowledge / proof-system documents
 
-**Start with [zk-components.md](zk-components.md)** — the complete map of every ZK component in the tree,
-with a live-vs-capability-vs-research status for each and the measured numbers behind them.
+**Start with [stwo-migration.md](stwo-migration.md)**: every proof in the tree is Stwo (Circle STARK over M31, BLAKE2s).
+What is live, and where:
+
+| Piece | Where | Status |
+|---|---|---|
+| Contract VM: 256-bit word, BLAKE2s `hash` | `execnode/zkvm2.py` ([stwo/g3-vm-word.md](stwo/g3-vm-word.md)) | live, the only runtime |
+| Exec root: BLAKE2s over a compressed sparse Merkle tree | `execnode/exec_root_b2.py`, `execnode/csmt.py` | live |
+| Shielded pool: join-split proven on the owner's device | `execnode/shielded_stwo.py`, `native/stwo_js`, `static/stark/stwo_js.js` ([privacy.md](privacy.md)) | live |
+| Settlement of a span by one proof | `execnode/settle_b2.py`, `native/stwo_settle` ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md)) | built; dormant behind `STWO_SETTLE_HEIGHT`, the bonded quorum settles |
+| Block authorization | `ops/mldsa_block_auth.py` | live |
+
+The Goldilocks prover before it was deleted at generation 29, and its documents with it; git history keeps both.
 
 | Doc | Contents |
 |-----|----------|
-| [zk-components.md](zk-components.md) | **Historical (G9):** the Goldilocks-era map, with what is live today in its header — arithmetic core, hashes, STARK proving, the execution zkVM, the shielded pool, state-root binding, recursion, the Rust crates, DA transport, consensus constants; what is load-bearing today and exactly where trustless settlement still stops |
 | [zk-glossary.md](zk-glossary.md) | Plain-language definitions of every term used across the `zk-*` and `stwo/` docs — **read this first if the vocabulary is new** |
-| [zk-execution-proofs.md](zk-execution-proofs.md) | **Historical (G9).** Proving contract execution on the Goldilocks stack: the zkVM AIR that shows "running this public program on this input yields this output" |
-| [zk-recursion.md](zk-recursion.md) | **Historical (G9).** STARK recursion — verifying a proof inside a proof for **O(1) settlement verification**: alghash2, the in-circuit FRI/STARK verifier, in-circuit Fiat-Shamir, the K→1 fold and fold-of-folds |
-| [fri-parameters.md](fri-parameters.md) | **Historical (G9).** Whether a higher FRI blowup could shrink the Goldilocks proofs: rejected, with the size measurements |
-| [zk-settlement-completion.md](zk-settlement-completion.md) | Trustless STARK settlement — the completion checklist and what each load-bearing piece still needs |
 | [zk-signature-aggregation.md](zk-signature-aggregation.md) | **Post-mortem** — signature aggregation was built, measured, and removed. Kept deliberately: the idea is attractive and the measurements say no |
 | [privacy.md](privacy.md) | The post-quantum zk-STARK **shielded pool** — join-split circuits, membership AIR, and the one place the full proof→DA→commitment→verify loop already works in production |
 | [rust-only-proving.md](rust-only-proving.md) | **Binding policy** — why a hybrid prover is not a prover: Rust-only, no fallback, fail-stop rather than silent degradation |
 | [settle-proof-transport.md](settle-proof-transport.md) | Getting a settle-with-proof onto the chain — measured payload sizes, why the proof can never ride inside a block, and the DA architecture that follows |
 | [rolling-mode-and-da.md](rolling-mode-and-da.md) | Rolling mode (history pruning, idle-GC) and the DA store — **built**; DA sampling is design |
-| [wasm-prover.md](wasm-prover.md) | On-device STARK proving in the browser (`static/stark/*.js`) |
 | [quantum-resistance-and-vms.md](quantum-resistance-and-vms.md) | Why quantum resistance lives in the **proof system**, not the VM — a category confusion worth clearing up |
 | [provable-practice.md](provable-practice.md) | Provable practice runs — leaderboards nobody can forge |
 | [vision.md](vision.md) | The four goals the proof-system work is judged against |
-| [state-merge.md](state-merge.md) | How two state-transition proofs compose (sequential and parallel merge) |
 | [shielded-contracts.md](shielded-contracts.md) | Private application state — built, **paused** on the live chain since the 2026-09-24 review |
 | [dividend-fraud-proof.md](dividend-fraud-proof.md) | The presence-dividend fraud proof: part A built, parts B/C (receipts, challenge) not |
 | [execution-layer-vm-research.md](execution-layer-vm-research.md) | **Research note (2026-06-30)** — the VM / proving-system frontier survey; nothing built from it directly |
@@ -142,7 +144,6 @@ with a live-vs-capability-vs-research status for each and the measured numbers b
 | [security-review-2026-09-27.md](security-review-2026-09-27.md) | Closing the 2026-09-24/25 audits: each finding checked against the deployed code, 2026-09-27 |
 | [regdiff-v3-postmortem.md](regdiff-v3-postmortem.md) | Postmortem: the registration-difficulty v3 visibility fork, 2026-07-18 |
 | [tpm-attestation-architecture-review.md](tpm-attestation-architecture-review.md) | Postmortem: what a day of real TPM hardware taught us, 2026-09-11 |
-| [deployment-betanet5.md](deployment-betanet5.md) | Deployment runbook for the betanet-5 cutover, 2026-07-14 (superseded by reroll.md) |
 | [release-betanet-14.md](release-betanet-14.md) | Release notes, betanet-14 |
 | [release-notes-archive.md](release-notes-archive.md) | Release notes, 2026-06-30 to 2026-08-15 |
 | [reimburse.md](reimburse.md) | NADO 2022 reimbursement claims |

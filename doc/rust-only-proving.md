@@ -180,6 +180,5 @@ path of every proof the chain makes.
 ## Related
 
 - `execnode/native_guard.py` — the policy, and the reasoning, in code.
-- `doc/zk-recursion.md` — the fold this was blocking.
 - `native/starkprove/src/lib.rs` — `sp_tr_*`, `sp_fri_prove`, `sp_permute_snapshots`, `sp_blocks_for`,
   `sp_fill_path`, `sp_fill_carries`, `sp_lde_trace_flat`.

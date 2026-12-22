@@ -1,5 +1,5 @@
 """
-zkasm — the NADO zkVM assembly language + assembler (doc/zk-execution-proofs.md). "zkasm" is the human-
+zkasm — the NADO zkVM assembly language + assembler (doc/exec-instructions.md). "zkasm" is the human-
 writable text form every on-chain contract is authored in; this module assembles it (labels, comments, and
 the safety/convenience macros below) into the canonical [[op, d, s, imm], ...] instruction lists zkvm2.py
 runs and the execution AIR proves. Text form:
@@ -81,7 +81,7 @@ def assemble(text):
                 out.append(["HABS", 0, _reg(stok), 0])           # one HABS is the whole BLAKE2s compression
             out.append(["HOUT", d, 0, 0])
         elif op == "SLOT":                                     # slot rd <field> rk  ->  rd = field*2^32 + rk
-            # Composite integer storage addressing (doc/zk-execution-proofs.md game model): a game's map
+            # Composite integer storage addressing (doc/exec-instructions.md): a game's map
             # entry lives at slot = field_id * 2^32 + key. field_id*2^32 is a COMPILE-TIME constant (one MOVI)
             # so a slot address costs just MOVI+ADD, and the frontend computes the identical slot from
             # (field, key) with no hashing. Keys (game/table/seat ids) are frontend ints < 2^32 -> enumerable.

@@ -162,10 +162,6 @@ Nothing here weakens the two-lane security model — it only changes how the ope
 paid out: from a per-block jackpot to a fidelity-weighted, off-L1, withdraw-when-worthwhile stream.
 
 
-> **Probation (2026-09-01, gen-23-keyed at epoch 1440):** an identity earns no dividend until its first timely
-> renewal — it is *absent* from the epoch's weight set rather than weighted 0, because the accrual floors listed
-> weights to 1. See doc/ip-spoofing-and-sybil.md §"Probation and the burst-proof baseline".
-
 > **Linear since betanet-6 (2026-09-01):** `dividend_weight = min(fidelity, 30)`, 0 while on probation — since then
 > capped at 15 (`DIVIDEND_WEIGHT_CAP_V2`) and with probation retired at gen 25, so today it is `min(fidelity, 15)`. The convex
 > curve back-loaded the pool onto month-long streaks and made one lapse cost 72 % of weight; both shapes are linear

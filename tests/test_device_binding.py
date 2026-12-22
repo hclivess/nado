@@ -304,7 +304,7 @@ def t_binding_modes():
           "gen-29 binding)", '_dbk({"att": att, "cdj": cdj}, _p.DEVICE_BIND_MAX_CERT_SECS, strict=True, canonical=True,' in look
           and "canonical=False" not in look)
     js = open(os.path.join(ROOT, "static", "interface.js")).read()
-    check("wallet: a live-permanent identity renews with no statement and no prompt", "if (await bindIsPermanent())" in js and "buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), null)" in js)
+    check("wallet: a live-permanent identity renews with no statement and no prompt", "if (await bindIsPermanent())" in js and "buildRegisterTx(state.wallet, targetBlock, nowSeconds(), null)" in js)
     check("wallet: the Register gate is skipped for a live-permanent identity", "!state.pendingRegisterTx && !permLive" in js)
     check("wallet: the rebind confirmation asks the relay before the tap is spent", '"/devbind_lookup"' in js and 'i18("bind.rebindAsk"' in js and 'i18("bind.rebindWait"' in js)
     check("wallet: the binding mode is visible on the lease panel", 'i18("bind.perm"' in js and 'i18("bind.lease"' in js and 'id="bindModeLine"' in open(os.path.join(ROOT, "static", "interface.html")).read())

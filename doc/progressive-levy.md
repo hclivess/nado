@@ -103,8 +103,7 @@ Shipped. Briefly gated on gen 22 (generation-keyed, block 72,000), then made unc
 (gen 23) reroll the same day: `BONDED_DIVIDEND_BPS = 4000`, the dividend's own convex 1..25 weight curve
 (`protocol.dividend_weight`), and a softened lapse (`protocol.fidelity_step`: halve, not reset). 1:25 rather
 than the 1:100 first floated: the Sybil math is the same either way (a patient farm's masks ramp too), the
-honest cost of a lapse is not. The remaining lever against a *patient* farm is the recurring per-identity
-recert cost (`POSW_T`), untouched.
+honest cost of a lapse is not. The remaining cost to a *patient* farm is one real device per identity.
 
 ## 6. Bottom line
 

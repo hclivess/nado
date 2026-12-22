@@ -20,7 +20,7 @@ logger = logging.getLogger("prune"); logger.addHandler(logging.NullHandler())
 from genesis import create_indexers
 create_indexers()
 
-from protocol import (REWARD_WINDOW, FINALITY_DEPTH, POSW_ANCHOR_OFFSET, POSW_DIFF_TRAIL, EPOCH_LENGTH)
+from protocol import (REWARD_WINDOW, FINALITY_DEPTH, POSW_ANCHOR_OFFSET, BODY_RETENTION_FLOOR_EPOCHS, EPOCH_LENGTH)
 from ops import kv_ops, segment_store
 from ops.block_ops import prune_block_bodies
 from ops.data_ops import get_home
@@ -33,7 +33,7 @@ HOME = get_home()
 # floor is now ~24k blocks, so every scenario below was silently computing prune_below <= 0 and asserting
 # against a prune that never happened — five checks red, all of them measuring nothing.
 FLOOR = max(REWARD_WINDOW + FINALITY_DEPTH + 1,
-            POSW_ANCHOR_OFFSET + POSW_DIFF_TRAIL * EPOCH_LENGTH + FINALITY_DEPTH)
+            POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH + FINALITY_DEPTH)
 RET = FLOOR + 150            # a configured retention comfortably ABOVE the floor, so the floor is not what
                              # binds in t1-t3 (t4 is the one that deliberately tests the floor binding)
 

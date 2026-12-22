@@ -328,7 +328,7 @@ class MemServer:
     def _pool_txid_set(self):
         """set of pooled txids at the current pool_gen — rebuilt only after a mutation, so the
         per-second re-gossip storm (peers re-serve their whole pool) dedups in O(1) per tx instead
-        of an O(pool) deep-compare over the full posw payloads."""
+        of an O(pool) deep-compare over the full payloads."""
         c = self._txid_set_cache
         if c is None or c[0] != self.pool_gen:
             c = (self.pool_gen, {t.get("txid") for t in self._transaction_pool})
@@ -833,7 +833,7 @@ class MemServer:
         # RE-GOSSIP FAST PATH: peers re-serve their whole pool every second, so the overwhelmingly
         # common case is a tx we already hold. O(1) txid-set check BEFORE any validation or DB read —
         # the old path deep-compared against the full 25 MiB pool (line: `transaction in pool`) and
-        # re-hashed the 36 KiB posw body per duplicate, which alone saturated the GIL at fleet scale.
+        # re-hashed the whole body per duplicate, which alone saturated the GIL at fleet scale.
         # Success, not error: it IS present (same contract as the late "Already present" branch).
         _txid = transaction.get("txid")
         if isinstance(_txid, str) and _txid in self._pool_txid_set():

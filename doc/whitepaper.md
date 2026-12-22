@@ -1149,10 +1149,8 @@ Additional hardening and feature items, all currently **planned/partial**:
 - **Snapshot-bootstrap hardening** items (allocation bound, quorum floor /
   state-root binding).
 - **Programmability via a separate execution layer** (Phase 1 sovereign + Phase 2a
-  settlement **built**; validity-proof Phase 2b **built as capability** — provable zkVM + the
-  recursion that verifies an epoch in O(1) are implemented and tested off the L1 path, with a
-  native Rust prover for throughput and the settlement-verifier wiring as the remaining steps;
-  see [zk-recursion.md](zk-recursion.md)) — RISC-V smart contracts are
+  settlement **built**; validity-proof Phase 2b **built, dormant** — one Stwo proof settles a span of calls
+  from `STWO_SETTLE_HEIGHT`; see [stwo-migration.md](stwo-migration.md)) — RISC-V smart contracts are
   explicitly kept *off* L1; the shape is a sovereign DA+ordering layer that touches
   consensus, at most, through one bounded proof verifier, so
   phone-mining/finality/simplicity are preserved. The contract engine is **pluggable**
@@ -1167,7 +1165,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   hidden information uses commit-reveal. The live wallet exposes contracts at a **Rollup tab**
   (browse / deploy / call, per namespace); each game additionally serves from its own
   subdomain via the wallet's background signer (no per-move wallet round-trip). See
-  [execution-layer.md](execution-layer.md), [zk-execution-proofs.md](zk-execution-proofs.md),
+  [execution-layer.md](execution-layer.md), [stwo-migration.md](stwo-migration.md),
   [rollups-and-settlement.md](rollups-and-settlement.md), and the VM/proving-frontier survey in
   [execution-layer-vm-research.md](execution-layer-vm-research.md) (the PQ-soundness ↔
   cheap-verifier tension; Circle-STARK/Stwo + lookup VM as the forward bet).
@@ -1216,7 +1214,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   layer: 15 example contracts — Flipside, Wheelwright, Reelwork, tic-tac-toe, Connect
   Four, reversi, chess, Sixfold, Minelayer, Twentyfold, Crossweave, Eightbox, Trailpaws, match picks for points, battleship and tamagotchi-NFT pets
   — run live as provable zkVM contracts. See
-  [zk-execution-proofs.md](zk-execution-proofs.md) / [l2-settlement.md](l2-settlement.md) /
+  [stwo-migration.md](stwo-migration.md) / [l2-settlement.md](l2-settlement.md) /
   [rollups-and-settlement.md](rollups-and-settlement.md).
 - **Scaling** ([scaling-analysis.md](scaling-analysis.md)) — pluggable native-ML-DSA backend
   (shipped) + mempool O(N²) fix (shipped); the real structural fix is **aggregating the O(N)
@@ -1289,7 +1287,6 @@ All values from `protocol.py` (and noted modules) at this revision. **Provisiona
 | ~~`BOND_CAP`~~ / ~~`MAX_SHARES`~~ | removed 2026-08-25 | Weight is linear in stake; the per-key cap never bound a whale with two keys. |
 | `BOND_UNLOCK_DELAY` | `14400` blocks (one day) | Unbond timelock — **enforced**: `unbond` is a release request (stake stays bonded + slashable); fee-exempt `withdraw` claims it at/after `release_block = current + 14400`. |
 | `BOND_RAMP_EPOCHS` | `30` | Bonded **producer-selection** weight ramps 0→full over this many epochs by stake-weighted bond age (`bond_since`) — anti-sudden-whale; **producer draw only**, never fork-choice/FFG/settlement weight (Section 4.5, doc/takeover-resistance.md). |
-| `POSW_T` / `POSW_S` / `POSW_K` | `1_000_000` / `2_000` / `20` | **Retired at gen 25** (registration is a device attestation; `posw` is ignored by validation). Was the sequential registration Proof-of-Work: chain length / checkpoint segment / Fiat-Shamir spot-checks (~1 s in-browser; verify `O(k·S)`). Post-quantum, consensus-verified; prices identity creation in non-parallelizable time. |
 | `POSW_ANCHOR_OFFSET` | `150` | The registration (device-attestation) challenge anchors to `block[max_block − 150]` (≥ finality depth → stable, node-derived). |
 | `POSW_LEASE_EPOCHS` | `360` (36 h) | Historical/default presence lease; the live grant is per device class (`LEASE_EPOCHS_BY_CLASS`: android-key 360, tpm/ledger/trezor/ek 1680 ≈ 7 days). A registration/recert keeps an identity open-lane-eligible this long; renew to persist (continuous per-identity upkeep). **Presence IS the lease — there is no heartbeat.** |
 | `OPEN_BASE_FLOOR` | `2` | Min open-lane weight for any present identity (never 0). |

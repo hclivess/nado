@@ -6,7 +6,7 @@
 > and contracts live at `execnode/games/*.py`, not `execnode/contracts/*.json`. The **blob envelope,
 > submission, and read paths in this doc are still exactly current**; only the VALUE-opcode sections below
 > (the `stackvm` primitives) and the `execnode/contracts/*.json` example cids are legacy. For authoring a
-> live contract, read a shipped game (e.g. `execnode/games/_sealed.py`) and `zk-execution-proofs.md`.
+> live contract, read a shipped game (e.g. `execnode/games/_sealed.py`).
 
 Every instruction the NADO execution layer understands, how to submit it, and how to read the result.
 

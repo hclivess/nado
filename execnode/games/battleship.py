@@ -1,5 +1,5 @@
 """
-Battleship — zkVM port (doc/zk-execution-proofs.md). Trustless hidden-board naval combat: your fleet NEVER
+Battleship — zkVM port (doc/exec-instructions.md). Trustless hidden-board naval combat: your fleet NEVER
 leaves your browser. You commit a MERKLE-SUM root over your 128-cell board (10x10 grid = cells 0..99, cells
 100..127 always water so the tree is a full 2^7); every shot is answered by revealing just that ONE cell +
 its 7-node path, which the contract checks against your root — so nobody can lie about a hit/miss and

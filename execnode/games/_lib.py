@@ -1,5 +1,5 @@
 """
-Shared banked-table primitives for the zkVM game contracts (doc/zk-execution-proofs.md game model).
+Shared banked-table primitives for the zkVM game contracts (doc/exec-instructions.md).
 
 Every banked game (roulette, slots) runs the SAME table lifecycle: a banker
 `open`s a table with a bankroll, `fund`s it, and `close`s it to withdraw the pot; players commit an

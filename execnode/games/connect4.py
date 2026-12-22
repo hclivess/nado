@@ -1,5 +1,5 @@
 """
-Connect Four — zkVM port (doc/zk-execution-proofs.md). PvP staked board game on a 7-wide × 6-tall grid:
+Connect Four — zkVM port (doc/exec-instructions.md). PvP staked board game on a 7-wide × 6-tall grid:
 players drop into a column, the piece falls to the lowest empty row, and the contract detects any four in a
 row (horizontal / vertical / both diagonals) and pays the pot; a full board refunds both. Same PvP skeleton
 + per-cell board fields as tictactoe (execnode/games/tictactoe.py); only the move (column-drop + 4-in-a-row)

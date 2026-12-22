@@ -308,7 +308,7 @@ class BlockPipeline:
                 # the OOM node lacking a summary its peers hold -> it rejects a proof they accept -> fork. So
                 # ONLY that case, and ONLY under the flag, is FAIL-STOP: re-raise, abort the block, and let
                 # the node re-sync (getting the summary on replay) instead of silently diverging. See
-                # settlement_justified's docstring + doc/zk-settlement-completion.md.
+                # settlement_justified's docstring.
                 from protocol import SETTLE_PROOF_TRUSTLESS
                 self.logger.error(f"exec summary for block {block.get('block_number')} failed: {e}")
                 if SETTLE_PROOF_TRUSTLESS and isinstance(e, MemoryError):

@@ -1,5 +1,5 @@
 """
-Stormhold — zkVM port (doc/zk-execution-proofs.md). A 2-player staked DECK-BUILDER in the classic
+Stormhold — zkVM port (doc/exec-instructions.md). A 2-player staked DECK-BUILDER in the classic
 Dominion-style genre (mechanics only — every name, card title and rules text is original; game mechanics
 are not copyrightable, names/text/art are, so none were copied). The FULL rules engine (26 kingdom cards +
 base cards, pending-decision stack, attacks/reactions) lives in the browser (static/stormhold-engine.js); the CONTRACT is an escrow + ordered move recorder + a

@@ -328,44 +328,20 @@ def valid_namespace(ns) -> bool:
     """True for a well-formed settlement namespace id (or None ⇒ caller substitutes DEFAULT_NS)."""
     return isinstance(ns, str) and 1 <= len(ns) <= NS_MAX_LEN and all(c in _NS_CHARS for c in ns)
 
-# --- Registration Proof of Sequential Work (doc/ip-spoofing-and-sybil.md, Appendix A) ---
-# The one-time cost to register an OPEN-lane identity is a hash-based PoSW (ops/posw.py): a length-POSW_T
-# sequential blake2b chain (NON-parallelizable, so a GPU can't mint identities in bulk the way it can with
-# the old hashcash), verified cheaply via POSW_K Fiat-Shamir spot-checks over POSW_S-step segments. Post-
-# quantum (only assumes blake2b). The challenge binds address‖anchor where anchor = hash of block
-# (max_block − POSW_ANCHOR_OFFSET) — a FINALIZED, stable block, so the proof is un-precomputable far in
-# advance and non-reusable across identities. Tuned so an honest phone spends ~1 s once.
-POSW_T = 1_000_000           # total sequential hash steps (~1 s on a phone; single-core spam < ~1M/day)
-POSW_S = 2_000               # steps per checkpoint segment -> C = T // S = 500 segments
-POSW_K = 20                  # Fiat-Shamir spot-checks (soundness); verify ~ (K+1)·S hashes
-POSW_ANCHOR_OFFSET = 150     # anchor block = max_block − this (>= FINALITY_DEPTH: finalized & stable)
-# HOW LONG A PROVER ACTUALLY HAS. A `register` lands at EXACTLY max_block, and its anchor
-# (max_block − POSW_ANCHOR_OFFSET) must already exist when proving STARTS — so a client targeting
-# tip+M can only choose M <= POSW_ANCHOR_OFFSET, and M blocks is its entire proving budget.
-#
-# With the offset at 30 the budget was 30 blocks (180 s) and the anchor was the TIP itself (depth 0 at
-# prove time — below FINALITY_DEPTH, contrary to the note above). That budget is not a function of the
-# WORK the difficulty demands, and the two had drifted badly apart: an entry registration owes
-# POSW_ENTRY_MULT × the rate multiplier = up to 512 × POSW_T = 512M sequential hashes. Measured with the
-# hasher the browser miner actually ships (WASM blake2b, ~3.2M h/s on a desktop, ~4-10x slower on a
-# phone), a mid-range phone needed ~121 s of a 180 s window at 96x and simply could not finish at all
-# above that. It produced a VALID proof for a block the chain had already passed, and the submit came
-# back as a flat rejection — reported by users as "the relay rejected the registration".
-#
-# Widening the offset fixes the binding constraint without touching the anti-Sybil COST by one hash.
-# At offset 150 a client targets tip+90: the anchor is tip−60, which is 60 blocks deep at prove time
-# (past FINALITY_DEPTH=45, so the note above becomes true) and 150 deep at landing. Budget: 90 blocks
-# = 540 s, enough for the worst case on a slow phone.
-#
-# CONSENSUS. validate_transaction re-derives the anchor from max_block, so a node on a different offset
-# computes a different challenge and rejects every honest registration. Flag day, no compat path.
-POSW_TARGET_MARGIN = 90      # blocks a client may target ahead of the tip = its proving budget (540 s)
+# --- Registration anchor (doc/device-attestation.md) ---
+# A `register` proves a real device: its attestation challenge binds address‖anchor, where anchor = hash of block
+# (max_block − POSW_ANCHOR_OFFSET), a FINALIZED, stable block, so a statement cannot be prepared long in advance or
+# reused for another identity. The register lands at EXACTLY max_block and the anchor must exist when the statement is
+# made, so a client targets at most POSW_TARGET_MARGIN blocks ahead (<= the offset, and tip+margin−offset is then deeper
+# than FINALITY_DEPTH). CONSENSUS: validation re-derives the anchor from max_block; a node on another offset refuses
+# every honest registration. The POSW_ prefix is historical (the sequential-work proof retired at gen 25 and is gone);
+# the names are exported to clients (CLIENT_EXPORTS, /status), so they stay.
+POSW_ANCHOR_OFFSET = 150     # anchor block = max_block − this
+POSW_TARGET_MARGIN = 90      # blocks a client may target ahead of the tip
 
-# PERIODIC PRESENCE: registration is a renewable LEASE. A `register` (with a fresh PoSW) grants OPEN-lane
-# eligibility for POSW_LEASE_EPOCHS; to stay present you renew (another PoSW) each period, else you lapse
-# out of the open registry. This turns "pay once, farm forever" into "pay continuously to keep each
-# identity alive" — a Sybil farm's cost scales with size × time. At ~8 min/epoch, ~180 epochs ≈ 1 day, so
-# an honest phone spends ~1 s of PoSW per day; a renewal is due once the lease is RENEW_FRACTION spent.
+# PERIODIC PRESENCE: registration is a renewable LEASE. A `register` grants OPEN-lane eligibility for the lease its
+# device class earns (LEASE_EPOCHS_BY_CLASS; POSW_LEASE_EPOCHS is the default); renew before it runs out or lapse from
+# the open registry, so keeping an identity alive costs a present device, not a one-time payment.
 POSW_LEASE_EPOCHS = 360      # a registration/recert keeps you eligible this many epochs (36 h: 360×60×6s). Was 240
                              # (24 h) until 2026-09-01: with FIDELITY_MIN_GAP_EPOCHS = 192 the window in which a
                              # renewal both counts (+1) and lands before expiry was only 19.2-24 h — 4.8 h wide —
@@ -374,41 +350,6 @@ POSW_LEASE_EPOCHS = 360      # a registration/recert keeps you eligible this man
                              # day, any time of day. A lapsed/disposable identity stays present 12 h longer, on
                              # probation (weight 1, no dividend) — negligible. Changed while the chain was <19 h
                              # old, so no committed epoch differs; protocol handshake 10 -> 11 sheds stragglers.
-
-# --- Registration-rate PoSW difficulty (doc/ip-spoofing-and-sybil.md): the required PoSW work SCALES with
-# recent registration volume, so a sudden identity FLOOD gets progressively more expensive. CONSENSUS-BOUND —
-# validate_transaction recomputes the requirement (v2: counted from the CHAIN's blocks over complete epochs
-# strictly before the finalized PoSW anchor, so every node at any time computes the identical value) and
-# REJECTS an under-worked registration; a modified node that "removes the difficulty code" simply produces
-# proofs that HONEST nodes reject. Self-scaling vs a trailing-average baseline (with a floor), so a
-# normal-sized network is never penalized — only abnormal bursts are. ---
-POSW_DIFF_WINDOW = 20        # recent-registration window (epochs) whose rate sets the difficulty
-POSW_DIFF_TRAIL = 400        # longer trailing window defining the "normal" rate baseline (~2 days)
-POSW_DIFF_FLOOR = 20         # min baseline registrations/window (prevents tiny-network over-sensitivity + div-by-0)
-POSW_DIFF_MAX_MULT = 16      # cap: never require more than 16x the base PoSW (bounds honest-user cost)
-
-# ENTRY COST — the consensus-enforceable half of "one device may not onboard thousands of identities".
-#
-# The 64-per-IP cap (ops.ratelimit.allow_registration) is called from ONE place: nado.py's HTTP submission
-# handler. It is admission policy on one door, not a rule of the chain — a registration submitted to a
-# different node, from a different IP, or gossiped straight to peers is fully valid and every node accepts
-# it. IT CANNOT BE MADE CONSENSUS: a transaction carries no IP (sender/pubkey/posw/signature only), and
-# transactions arrive by GOSSIP, so the address a node observes is the RELAYING PEER, not the originator.
-# Different nodes would compute different answers for the same block — the exact non-determinism class that
-# has wedged this chain before. A self-declared IP field would be forgeable and free to vary.
-#
-# What IS consensus-checkable is the sender's OWN recert history. So the cost is moved to identity
-# CREATION: a register from an address with no valid lease as of the anchor epoch (a new identity, or one
-# that let its lease lapse) pays POSW_ENTRY_MULT x the base sequential work; an established identity
-# RENEWING pays the base. That is the right shape for anti-Sybil — creation dear, presence cheap — and it
-# leaves the open lane capital-free, which is the point of the lane.
-#
-# Sizing: at the measured honest weight (266 across 117 miners), 133 identities take half the open lane and
-# half the presence dividend. At 32x that is ~71 core-minutes of one-time work instead of ~2, and it
-# COMPOSES with the rate multiplier (up to 16x), so a burst pays up to 512x base each.
-# It depends only on the sender's own history, which only the sender can extend and only once per epoch,
-# so prover and validator cannot disagree between prove-time and land-time.
-POSW_ENTRY_MULT = 32
 
 # UNCONDITIONAL — this ships WITH a genesis reroll, so there are no pre-rule proofs to keep valid and no
 # historical blocks to re-validate. It was briefly height-gated (epoch 862) while the plan was to activate
@@ -496,7 +437,7 @@ POSW_ENTRY_MULT = 32
 #   fresh-bootstrap require a quorum with seed anchoring; strike attribution no longer benches honest
 #   peers. Exec state semantics change (TIME), so exec state is rebuilt from the new genesis too.
 # 12 (2026-07-27): RECURSIVE-FOLD reroll — activated the K->1 settlement fold. Since RE-GATED
-#   (SETTLE_PROOF_RECURSIVE=False): the recursion path is still base-field (~47 bits) while the main path
+#   and deleted with the Goldilocks prover (G9): the recursion path was still base-field (~47 bits) while the main path
 #   reached 112, so accepting folds would have made the fold the weakest link in consensus.
 # 13 (2026-07-28): AUX-EXT reroll — the aux (LogUp) Fiat-Shamir challenges beta/gamma move from the BASE
 #   field to GF(p^2), taking that term from ~44 bits to 109. It was the LAST base-field draw and therefore
@@ -854,11 +795,11 @@ HISTORY_RETENTION_BLOCKS = 100_800
 # THE TWO WINDOWS ARE DELIBERATELY DIFFERENT, and that asymmetry is where most of the saving comes from:
 #
 #   block_by_num  — ~20 consumers, and every one of them wants the HASH ITSELF, not a body: the epoch
-#     beacon anchor, FFG epoch-boundary targets, the recert target_hash check, the PoSW anchor at
+#     beacon anchor, FFG epoch-boundary targets, the recert target_hash check, the register anchor at
 #     max_block-POSW_ANCHOR_OFFSET, checkpoint hashes, fork-resolution's height->hash binary search, the
 #     peer hash-at-height service, snapshot manifest verification, and the exec layer's BHASH opcode.
-#     Deepest real consumer: POSW_DIFF_TRAIL (400) * EPOCH_LENGTH = 24 000 blocks, and exec's blockhash
-#     ring is 20 000. 50 000 is ~2x the deepest, with the margin on the side that breaks loudly.
+#     Deepest real consumer: exec's blockhash ring, 20 000 (bodies are kept for BODY_RETENTION_FLOOR_EPOCHS =
+#     400 epochs, 24 000 blocks). 50 000 is ~2x the deepest, with the margin on the side that breaks loudly.
 #
 #   block_by_hash — exactly ONE non-test reader in the tree: block_already_indexed(), the idempotence
 #     guard on incorporate_block ("did we already apply this exact block?"). That question is only ever
@@ -869,6 +810,7 @@ HISTORY_RETENTION_BLOCKS = 100_800
 #
 # Changing either value changes snapshot_hash, so it is a coordinated cut-over across the fleet (no reroll:
 # both stores are ROOT_EXCLUDED, so the state root and every balance are untouched).
+BODY_RETENTION_FLOOR_EPOCHS = 400  # block BODIES no config can prune (~2 days): what a peer that was away replays
 INDEX_RETENTION_NUM = 50_000       # heights of height->hash carried/kept (~3.5 days at 6 s)
 INDEX_RETENTION_HASH = 10_000      # heights of hash->height carried/kept (~17 h, ~200x FINALITY_DEPTH)
 
@@ -892,7 +834,7 @@ EPOCH_LENGTH = 60                  # slots per epoch (also the beacon/RANDAO epo
 # generous headroom for a lagging settler; a genuinely larger gap rides the bonded quorum instead.
 SETTLE_PROOF_MAX_SPAN = 4 * EPOCH_LENGTH
 
-# TRUSTLESS SETTLEMENT MASTER SWITCH (doc/zk-settlement-completion.md). When True, a settle-with-proof whose
+# TRUSTLESS SETTLEMENT MASTER SWITCH. When True, a settle-with-proof whose
 # STARK proof verified at block-validation JUSTIFIES the exec root with NO bonded-quorum attestation
 # (settlement_ops.settlement_justified), and the exec-summary derivation becomes FAIL-STOP instead of
 # fail-swallow (core_loop) so a non-deterministic summary failure can never leave one node accepting a proof
@@ -904,58 +846,6 @@ SETTLE_PROOF_MAX_SPAN = 4 * EPOCH_LENGTH
 # node opts in, no proof is posted and settlement continues via the bonded quorum exactly as before — so the
 # reroll turns the capability ON without forcing the (heavy) proving on anyone.
 SETTLE_PROOF_TRUSTLESS = True
-
-# RECURSIVE (K→1) settle-with-proof acceptance. When ON, verify_settlement_sparse verifies ONE recursion bundle
-# (recursive_verify) in place of the K per-segment exec stark.verify calls when a proof carries a `recursive`
-# field. This is a CONSENSUS RULE and MUST ride a CHAIN_GENERATION reroll, NOT a hot toggle: a node honouring
-# `recursive` SKIPS the classic per-segment exec check, so if it were live while unupgraded peers still ignore
-# the field, an attacker could staple a bogus `recursive` blob onto an otherwise-valid settle tx and split the
-# fleet (a new node REJECTS it via recursive_verify, an old node ACCEPTS it via the K-path — deep-audit finding
-# 2026-07-27). FALSE ⇒ the `recursive` field is IGNORED and every node verifies segments the classic K-way, so
-# a folded proof is accepted identically by folded- and unfolded-code nodes (no version-skew fork). Flip to True
-# only at a reroll, once the whole fleet runs the recursion-aware verifier from genesis.
-SETTLE_PROOF_RECURSIVE = True    # ENABLED at the alphanet-14 reroll: the in-circuit recursion AIRs
-                                 # (fri_verify, comp_verify, rowcomp_verify) now carry GF(p^3)
-                                 # arithmetic, so a folded proof no longer carries the old ~47-bit
-                                 # commit bound while the rest of the system claims far more. This is
-                                 # a CONSENSUS RULE and rides the reroll rather than a hot toggle: a
-                                 # node honouring `recursive` skips the classic per-segment check, so
-                                 # flipping it while unupgraded peers ignore the field would let an
-                                 # attacker staple a bogus blob onto a valid settle tx and split the
-                                 # fleet.
-
-# ---- SETTLEMENT FOLD FAN-IN (execnode/stark/recursive_verify_hetero.prove_hetero) -------------------
-# How many inner FRI proofs ONE recursion node may fold. 0/None = the old single bundle: one prove_fold
-# over ALL of them.
-#
-# WHY THIS EXISTS. The single bundle's PROVER trace is LINEAR IN K. Measured 2026-08-05 on the settlement
-# aggregation path (depth 4, 4 inner queries): the recursion AIR spends ~65,536 rows per folded proof —
-# 96 segments x 1088 rows at K=2 — because it re-hashes every Merkle path of every FRI query of every
-# inner proof in-circuit:
-#     K=2 -> T=131,072    K=4 -> T=262,144    K=8 -> T=524,288    (only 20.3% of that is 2^n padding)
-# The "O(1) settlement crypto" in doc/zk-recursion.md is the VERIFIER's cost — one bundle instead of K
-# proofs. The PROVER's trace was never O(1), and in production that is fatal: once the game contracts were
-# deployed, 48 exec calls put K in the dozens and T in the millions, and the settle prove blew
-# SETTLE_PROVE_TIMEOUT=1200s at 2.8 GB RSS and still climbing, so NO proof was produced at all.
-#
-# Folding through recursion_depth.fold_tree bounds each node's trace by the FAN-IN instead of by K, keeps
-# memory bounded, and leaves the nodes within a level independent. The root is still ONE proof, so the
-# verifier's cost is unchanged.
-#
-# CONSENSUS RULE: it changes the SHAPE of the bundle (a "tree" instead of a "fold"), so a node that folds
-# as a tree while its peers expect a single fold produces a settle those peers cannot verify. The whole
-# fleet must therefore carry this before it is used.
-#
-# BUT IT DOES NOT NEED A REROLL, unlike SETTLE_PROOF_RECURSIVE. That one rode a reroll because settle
-# proofs are re-verified on block APPLY (ops/transaction_ops.verify_settlement_sparse), so a chain already
-# CONTAINING proofs judged under the old rule would fail to resync under the new one. Here there is no such
-# history: when this was written no settle proof had ever landed, so nothing on chain needed re-verifying
-# under the new shape and a coordinated /update wave was sufficient.
-# *** THAT ARGUMENT HAS NOW EXPIRED — IT SAID SO ITSELF, AND THE CONDITION IT NAMED HAS HAPPENED. ***
-# alphanet-15 went on to carry proof-carrying settles (blocks 43153, 46766, 47078), so the chain DOES hold
-# bundles of a given shape. From here, changing the fold/proof shape REQUIRES a reroll like any other
-# apply-time verification rule. alphanet-16 starts clean, so the same clock restarts at its genesis.
-SETTLE_FOLD_FAN_IN = 2
 
 # ---- INLINE PROOF CEILING ---------------------------------------------------------------------------
 # The largest transaction the network will accept, and therefore the largest settle proof that can ride
@@ -981,9 +871,8 @@ SETTLE_FOLD_FAN_IN = 2
 # consensus constrains transaction size; block_ops has no size rule at all.
 #
 # COST, stated plainly: blocks carrying a proof get large, so sync and gossip move real bytes. That is a
-# deliberate alphanet trade — a proof that lands beats a smaller one that cannot. The fold (see
-# SETTLE_FOLD_FAN_IN) is what brings the size back down; this ceiling is what stops size from being the
-# thing that blocks settlement in the meantime.
+# deliberate alphanet trade — a proof that lands beats a smaller one that cannot. A Stwo proof is a few MB; this
+# ceiling only stops size from being the thing that blocks settlement.
 MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB — comfortably over the ~120 MiB an UNFOLDED proof measures
 
 # ---- RECORDS-BOUND SETTLEMENT (execnode/records_effects.py) --------------------------------------
@@ -998,7 +887,7 @@ MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB — comfortably over the ~120
 # and (b) the settle branch accepts a proof whose records half MOVED, provided it carries a records
 # transition proving exactly those committed effects (records_bind.bind_and_verify_records).
 #
-# THIS RIDES A REROLL, and unlike SETTLE_PROOF_RECURSIVE it is not merely a rule change — it changes what
+# THIS RIDES A REROLL, and it is not merely a rule change — it changes what
 # is WRITTEN. exec summaries live in the `meta` sub-DB, which FEEDS THE L1 STATE ROOT, so an upgraded node
 # with the flag on computes a different root than an unupgraded peer applying the identical block. Flipping
 # it on a live chain does not risk a fork, it GUARANTEES one. Every node must start from a fresh genesis
@@ -1118,7 +1007,7 @@ SETTLE_PROOF_DEPTH_GATED = True
 #
 # The right shape was already built: settlement_proofs proves an entire epoch as ONE zkVM trace and L1
 # verifies it in ~0.3 s INDEPENDENT of the call count, replacing RE-EXECUTION -- which is genuinely
-# expensive. That is SETTLE_PROOF_RECURSIVE, enabled at the alphanet-14 reroll.
+# expensive.
 
 
 # How many recent heights keep an exec summary (kv_ops.exec_summary_*). These live in the `meta` sub-DB,
@@ -1359,7 +1248,7 @@ GC_IDLE_EPOCHS = 1000                    # lease lapsed this long (~4 days) -> e
 RECERT_HISTORY_EPOCHS = 15_000           # recert rows retained (~9 weeks at 6 min/epoch) — > SATURATION_LOOKBACK_EPOCHS (31 × 360 = 11 160 since the 36 h lease)
 GC_MAX_PER_EPOCH = 2000                  # per-boundary work bound (rows+accounts touched)
 
-# Continuity FIDELITY — now driven by the PoSW RECERT (the single presence signal; there is no separate
+# Continuity FIDELITY — now driven by the RECERT (the single presence signal; there is no separate
 # heartbeat). Each continuous recert (gap <= POSW_LEASE_EPOCHS) adds FIDELITY_GAIN; a lapse RESETS the streak.
 # So fidelity measures CONSECUTIVE recerts (≈ days of continuous presence). A churned/rotated Sybil cannot keep
 # a ramp it stopped paying for. It is only a ~5x open-weight booster, NOT the Sybil bound (the 30% lane cap is).
@@ -1516,7 +1405,6 @@ AUTH_HISTORY_KEEP = 8              # configs kept per address for evidence-at-he
 # fidelity >= 2, and no identity can reach 2 before FIDELITY_MIN_GAP_EPOCHS after its first lease, so every epochw
 # row committed until then is identical under both; the protocol handshake bump (9 -> 10) sheds a node that has
 # not updated by the time the first fidelity-2 row is committed.
-DIVIDEND_WEIGHT_MAX = FIDELITY_CAP   # a FIDELITY_CAP-day streak's dividend weight (== 30); probation is 0
 
 
 def fidelity_step(cur_fid: int, continuous: bool, gap: int, epoch=None) -> int:
@@ -1546,18 +1434,8 @@ def fidelity_step(cur_fid: int, continuous: bool, gap: int, epoch=None) -> int:
 # gen 25 every register tx carries a hardware attestation (DEVICE_ATTEST_HEIGHT), so an identity costs a genuine
 # device and a human tap, and the two crutches are RETIRED: the dividend curve is one clean line over EVERY
 # fidelity level (dividend_weight below — fidelity 1 pays 1 from the first lease, there is no skipped level and no
-# separate "absent" state), and open_shares is the plain floor+bonus curve. `on_probation` survives only as a
-# name that always answers False, so the live paths and the fraud-proof replay cannot drift apart if a caller
-# still asks. Do NOT reintroduce a per-identity delay here: it is linear in identity count and never separated
+# separate "absent" state), and open_shares is the plain floor+bonus curve. Do NOT reintroduce a per-identity delay here: it is linear in identity count and never separated
 # a farm from honest newcomers (memory: per-identity rules are linear).
-POSW_DIFF_TRAIL_LONG = 3360          # 14 days of epochs — kept for the statistics window of ops/reg_difficulty
-
-
-def on_probation(fidelity, epoch: int) -> bool:
-    """RETIRED at gen 25 (the real-device reroll): probation existed against mint-and-discard identities, which
-    now each cost an attested device and a human tap. Every attested identity earns from its first lease. Kept
-    as a name so the live paths and the dividend replay stay in lockstep; always False."""
-    return False
 
 
 def dividend_weight(fidelity, epoch: int) -> int:
@@ -2105,10 +1983,9 @@ DEVICE_ATTEST_EK_PRODUCER_WINDOW = 240
 # challenger that never reveals, leaves a row that would otherwise sit in consensus state for the life of the
 # chain. Past this many blocks from its publication an incomplete enrolment is dead and its row is collected;
 # a PROVEN one is not on this clock (what it proved does not decay — the register lease does).
-DEVICE_ATTEST_EK_ENROL_BLOCKS = 720
-
-# A STALLED ENROLMENT SHOULD RETRY SOON, NOT IN AN HOUR AND A HALF. The window above is how long an
-# incomplete enrolment stays alive, and it is also how long a prover waits before it may try again with a
+#
+# A STALLED ENROLMENT SHOULD RETRY SOON, NOT IN AN HOUR AND A HALF. The window is how long an incomplete
+# enrolment stays alive, and it is also how long a prover waits before it may try again with a
 # FRESH DRAW — which is the only thing that rescues an enrolment whose drawn challengers cannot answer.
 #
 # Measured on the live chain: of 12 eligible duty senders, 7 were reachable and running current code, so
@@ -3038,8 +2915,7 @@ TPM_RETRY_COOLDOWN_MAX_EXP = 8           # cap: 300 * 2^8 blocks (~4.5 days at 6
 # trace for low degree with the composition (the classic ALI shape, for which the soundness theorem holds), and
 # the verifier adds the same term at every query point. A format change on both sides, so it rides stark.rules_at
 # like the earlier proof gates; the wallet reads it from /status (`proof_rules.trace_ldt`). The K->1 recursion
-# fold does NOT carry the term yet and refuses under it. SETTLE_PROOF_RECURSIVE is TRUE (this said "off" until
-# 2026-09-24), so that refusal is live consensus — SCHEDULED_CLEANUPS.md lists what must precede lifting it.
+# fold never carried the term and refused under it; it went with the Goldilocks prover (G9).
 # Block 1 at the next reroll.
 # PROOF_TRACE_LDT_HEIGHT: gen 25 gate at 216000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
@@ -3438,7 +3314,7 @@ CLIENT_EXPORTS = (
     "CHAIN_ID", "DENOMINATION", "BLOCK_TIME", "EPOCH_LENGTH", "FINALITY_DEPTH",
     "ADDRESS_PREFIX", "ADDRESS_BODY", "ADDRESS_CHECKSUM", "MSIG_PREFIX",
     "DOMAIN_ADDRESS_V2", "DOMAIN_MSIG", "DOMAIN_REGISTER", "DOMAIN_RANDAO_COMMIT",
-    "POSW_T", "POSW_S", "POSW_K", "POSW_ANCHOR_OFFSET", "POSW_TARGET_MARGIN", "POSW_LEASE_EPOCHS",
+    "POSW_ANCHOR_OFFSET", "POSW_TARGET_MARGIN", "POSW_LEASE_EPOCHS",
     "MIN_TX_FEE", "TX_INCLUSION_DELAY", "TX_TARGET_MARGIN",
     "BOND_UNLOCK_DELAY", "B_MIN", "FIDELITY_CAP", "FIDELITY_MIN_GAP_EPOCHS",
     "TREASURY_BPS", "OPEN_TIP_BPS", "BONDED_DIVIDEND_BPS",

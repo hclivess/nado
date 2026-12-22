@@ -62,10 +62,19 @@ def _device_summary(device) -> dict:
     }
 
 
+def is_entry_registration(sender: str, anchor_epoch: int) -> bool:
+    """True if `sender` held no presence lease at `anchor_epoch`: a new identity, or one whose lease had lapsed."""
+    from ops import kv_ops
+    from protocol import POSW_LEASE_EPOCHS
+    if anchor_epoch < 0:
+        return True
+    recerts = kv_ops.recert_epochs(sender, upto_epoch=anchor_epoch)
+    return not recerts or (anchor_epoch - recerts[-1]) > POSW_LEASE_EPOCHS
+
+
 def registration_kind(sender: str, max_block) -> str:
-    """entry (no valid lease at the tx's anchor epoch) or renewal — the consensus entry derivation, read-only."""
+    """entry (no valid lease at the tx's anchor epoch) or renewal, for the log only."""
     try:
-        from ops.reg_difficulty import is_entry_registration
         from ops.mining_ops import epoch_of
         from protocol import POSW_ANCHOR_OFFSET
         anchor = epoch_of(max(0, int(max_block or 0) - POSW_ANCHOR_OFFSET))

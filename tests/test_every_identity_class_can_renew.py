@@ -387,7 +387,6 @@ const env = {
     return { response: { authenticatorData: fromB64(a.ad), clientDataJSON: fromB64(a.cdj), signature: fromB64(a.sig) } };
   } } },
   getLatestBlock: async () => ({ block_number: cur.tip }),
-  registrationDifficulty: async () => ({ reqT: 0 }),
   submitTransaction: async (tx) => {                              // the relay: the verdict the REAL node gave this shape
     const k = kindOf(tx);
     cur.submitted.push(k);
@@ -404,7 +403,7 @@ const REG_TARGET_MARGIN = Number(src.match(/const REG_TARGET_MARGIN = (\d+);/)[1
 const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_CLASS, blake2b, bytesToHex, log, i18, " +
   "nowSeconds, randNonce, registerData, finalizeTransaction, localStorage, btoa, atob, RelayUnreachable, readDeviceStatus, " +
   "deviceHint, relayBase, homeRelay, getAccount, fetchWithTimeout, rpcJSON, fetch, attestDevice, window, location, navigator, getLatestBlock, " +
-  "registrationDifficulty, submitTransaction} = env;\n let POSW_LEASE_EPOCHS = env.POSW_LEASE_EPOCHS;\n" +
+  "submitTransaction} = env;\n let POSW_LEASE_EPOCHS = env.POSW_LEASE_EPOCHS;\n" +
   "const REG_TARGET_MARGIN = " + REG_TARGET_MARGIN + ";\nconst RENEW_RETRY_MS = 5 * 60 * 1000;\nconst P = env.P || {};\n" +
   "let _pendingCred = null, _renewingLease = false, _renewSubmitted = null, _renewFailedAt = 0;\nconst HOME_DROPS = new WeakSet();\n" +
   "const _enc = new TextEncoder();\n";
@@ -426,7 +425,7 @@ for (const op of input.ops) {
   const out = { op: op.op };
   try {
     if (op.op === "compute") {
-      const tx = await W.computeRegisterTx(op.target, null, 0);
+      const tx = await W.computeRegisterTx(op.target);
       Object.assign(out, { kind: kindOf(tx), tx, prompt: cur.prompt, get: cur.get, asked: cur.asked });
     } else if (op.op === "remember") {
       W.rememberCredentialId(input.sender, fromB64(op.rawId), op.att);

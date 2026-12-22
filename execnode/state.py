@@ -403,7 +403,7 @@ class ExecState:
         # to state_root. The BLOCKHASH opcode reads it so a game can pin its result to a FUTURE height whose hash
         # nobody can predict at bet time. Bounded ring (recent heights only).
         self.block_hashes = {}     # height(int) -> block hash(int)
-        # zkVM ADDRESS REGISTRY (doc/zk-execution-proofs.md): field digest -> L1 address, accumulated from
+        # zkVM ADDRESS REGISTRY (doc/exec-instructions.md): field digest -> L1 address, accumulated from
         # every zkvm call boundary (sender + string args). PAY(digest) resolves through it back to a real
         # bridge address. Derivable from the ordered blob stream (deterministic on every node) — persisted
         # for restart, NOT committed to state_root (like beacons/block_hashes; payouts already reflect in
@@ -1864,7 +1864,7 @@ class ExecState:
 
     def decode_view(self, c):
         """Present a zkVM contract's flat slot storage as the NAMED MAPS its frontend expects, using the
-        optional view schema in its abi["_view"] (doc/zk-execution-proofs.md game model). This is the ONE
+        optional view schema in its abi["_view"] (doc/exec-instructions.md). This is the ONE
         place the slot model is translated back, so ported game frontends change only their cid.
 
         Simple schema (single key set, e.g. coinflip):

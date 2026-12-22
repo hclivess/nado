@@ -168,10 +168,6 @@ def c_collect(kd, node, a):
 def c_register(kd, node, a):
     """Open-lane mining registration — RETIRED at gen 25: an open-lane identity is a hardware-attested device
     now, and a node earns in the bonded lane."""
-    # REFUSE FIRST. This command used to fetch the anchor, ask the node for its required T and run the full
-    # sequential PoSW proof (minutes of CPU) — and only THEN raise "retired", so the user waited out a proof
-    # that nothing would ever submit (found by pyflakes as an unused `proof`, 2026-09-30). Nothing may run
-    # before this raise; tests/test_posw_prove_window.py pins that the CLI computes no proof.
     raise SystemExit("register: retired at gen 25 — open-lane registration needs a hardware-attested device; use the wallet on a phone, a TPM PC or a security key. Nodes earn in the bonded lane.")
 
 

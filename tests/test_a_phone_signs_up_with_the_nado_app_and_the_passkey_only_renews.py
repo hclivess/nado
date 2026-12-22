@@ -119,7 +119,7 @@ reg = ui[ui.index("function computeRegisterTx("):]
 reg = reg[:reg.index("\nfunction ")]
 check("Start on such a phone CHECKS it first (the relay grades the passkey statement) and never submits that statement",
       "androidAppSignup()" in reg and reg.index("await attestDevice(") < reg.index("if (!device)") < reg.index("androidAppSignup()")
-      < reg.index("return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), device)"))
+      < reg.index("return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), device)"))
 q = ui[ui.index("function phoneQualifies()"):]
 q = q[:q.index("\n}\n")]
 check("a phone qualifies by the pre-flight's verdict on its own statement; a cancelled prompt is no verdict",

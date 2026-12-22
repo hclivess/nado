@@ -1,5 +1,5 @@
 """
-Lend — zkVM port (doc/zk-execution-proofs.md). PEER-TO-PEER COLLATERALISED FIXED-TERM LOANS, no oracle.
+Lend — zkVM port (doc/exec-instructions.md). PEER-TO-PEER COLLATERALISED FIXED-TERM LOANS, no oracle.
 
 WHAT IT IS, plainly: a lender posts an offer — "I will lend 100, I want 20 interest, you must post 150
 collateral, you have 7 days". A borrower who likes those terms posts the 150 and walks away with the 100.

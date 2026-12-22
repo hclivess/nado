@@ -84,6 +84,6 @@ bound to a Ledger or Trezor renews its lease statement-free from then on. There 
 ## What is *not* here (yet)
 
 Shielded-pool operations (shield / unshield / shielded transfer) run through the **execution node** and its
-in-browser/on-device zk-STARK prover, not L1 `/submit_transaction` — see [privacy.md](privacy.md) and
-[wasm-prover.md](wasm-prover.md). HTLC atomic swaps are likewise a distinct flow. These can be scripted the same
+in-browser/on-device zk-STARK prover, not L1 `/submit_transaction` — see [privacy.md](privacy.md).
+HTLC atomic swaps are likewise a distinct flow. These can be scripted the same
 way (build the op, submit) but are not yet folded into `nado_cli.py`.

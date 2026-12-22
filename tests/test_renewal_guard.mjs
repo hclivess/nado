@@ -21,24 +21,10 @@ check('...cleared when the chain\'s recert epoch moves past the broadcast epoch'
   /regEpoch > _renewSubmitted\.atEpoch/.test(js));
 check('...and set only on an ACCEPTED submit',
   /result\)\s*\{[\s\S]{0,200}_renewSubmitted = \{ targetBlock: tb, atEpoch: regEpoch \}/.test(js));
-// GEN 25 retired the PoSW proof, so the per-proof margin sizer (poswTargetMarginFor) no longer sizes anything: a
-// registration's only wait is the device prompt, and 864522d5 set a fixed REG_TARGET_MARGIN. What must hold is that
-// both register paths build at tip + that margin, and that it stays inside what the nodes accept (POSW_TARGET_MARGIN).
+// A registration's only wait is the device prompt, so the margin is fixed (REG_TARGET_MARGIN). What must hold: both register paths build at tip + that margin, and that it stays inside what the nodes accept (POSW_TARGET_MARGIN).
 const _m = js.match(/const REG_TARGET_MARGIN = (\d+);/);   // POSW_TARGET_MARGIN: the relay's /protocol.js (tests/protocol_hook.mjs)
 check('the register target margin is fixed and inside the protocol ceiling',
   !!_m && Number(_m[1]) >= 12 && Number(_m[1]) <= P.POSW_TARGET_MARGIN);
 check('both register paths build at tip + REG_TARGET_MARGIN', (js.match(/\+ REG_TARGET_MARGIN;/g) || []).length >= 2);
-
-// the sizer's actual numbers
-const m = js.match(/function poswTargetMarginFor\(requiredT\) \{[\s\S]*?\n\}/)[0];
-const fn = new Function('POSW_T', 'POSW_TARGET_MARGIN', 'poswRate',
-  m.replace('function poswTargetMarginFor(requiredT)', 'return function(requiredT)'));
-const sized = fn(1e6, 90, () => 3.2e6);
-check(`a base renewal is far cheaper than the worst case (${sized(1e6)} blocks vs 90)`, sized(1e6) < 30);
-check('...but never below a propagation floor', sized(1) >= 12);
-const slow = fn(1e6, 90, () => 3e5);
-check(`an expensive entry on a slow device still gets the full window (${slow(512e6)})`, slow(512e6) === 90);
-check('the sizer never exceeds the protocol ceiling (the anchor must already exist)',
-  [1e6, 96e6, 512e6, 1e12].every(t => slow(t) <= 90 && sized(t) <= 90));
 console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'ALL RENEWAL-GUARD CHECKS PASSED'));
 process.exit(fails ? 1 : 0);

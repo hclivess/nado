@@ -44,7 +44,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         os.environ["HOME"] = d
         os.makedirs(os.path.join(d, "nado"), exist_ok=True)
-        from protocol import (HISTORY_RETENTION_BLOCKS, POSW_ANCHOR_OFFSET, POSW_DIFF_TRAIL,
+        from protocol import (HISTORY_RETENTION_BLOCKS, POSW_ANCHOR_OFFSET, BODY_RETENTION_FLOOR_EPOCHS,
                               EPOCH_LENGTH, FINALITY_DEPTH, REWARD_WINDOW, BLOCK_TIME)
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -70,7 +70,7 @@ def main():
         # ---- the hard floor cannot be lowered by config ------------------------------------------------
         # Mirrors prune_block_bodies exactly; the point is that `retention` never wins against it.
         floor = max(REWARD_WINDOW + FINALITY_DEPTH + 1,
-                    POSW_ANCHOR_OFFSET + POSW_DIFF_TRAIL * EPOCH_LENGTH + FINALITY_DEPTH)
+                    POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH + FINALITY_DEPTH)
 
         def effective(retention):
             r = int(retention) if retention and int(retention) > 0 else HISTORY_RETENTION_BLOCKS
@@ -86,7 +86,7 @@ def main():
         # the floor must cover the whole registration-difficulty read window, which POSW_ANCHOR_OFFSET
         # feeds — it moved 30 -> 150 on 2026-08-13 and this is what keeps that honest
         check("the floor covers the reg-difficulty read window",
-              floor >= POSW_ANCHOR_OFFSET + POSW_DIFF_TRAIL * EPOCH_LENGTH)
+              floor >= POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH)
         check("...and the rollback/reward window", floor >= REWARD_WINDOW + FINALITY_DEPTH)
 
         # ---- and the default retention is actually a sane disk budget ----------------------------------

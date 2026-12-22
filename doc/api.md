@@ -65,7 +65,6 @@ Signing is over `create_txid(body)` (blake2b of the canonical body minus `public
 | GET | `/mining_history` | `?address=&days=` | what the address earned per UTC day, split by source (`open`, `bonded`, `dividend`, `total`) |
 | GET | `/duty_committee` | `[?epoch=&address=]` | the epoch's duty committee `{epoch, seats}`; with `?address=` also `in_committee`, `seats_of` |
 | GET | `/get_unbond` | `?address=` | a pending unbond `{amount, release_block}` (or null), `matured`, `blocks_left` |
-| GET | `/posw_difficulty` | — | RETIRED at gen 25: always `{required_t: 0, retired: true}` |
 | GET | `/mining_status` fields (2026-09-08) | `?address=` | `bonded_producing`, `my_bonded_raw`, `my_bonded_effective` (= stake), `bond_attest_required` (always False: savings need no device), `bond_plain` (always True), `open_excluded_bonded` (always False), `bonded_producer_cut` (raw), `expected_seconds_between_wins`. The gen-25 cap / knee / pool fields (`bond_cap_active`, `bond_knee`, `bond_device_cap`, `pools_retired`, the delegation view) and `/pools` were removed after the betanet-8 reroll |
 | GET | `/treasury_status` | — | treasury + governance |
 | GET | `/get_dividend_inflow` | `?epoch=` (required) | `{epoch, inflow}`: the presence-dividend pool inflow credited during that epoch |

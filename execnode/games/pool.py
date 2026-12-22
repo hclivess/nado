@@ -1,5 +1,5 @@
 """
-Pool (8-ball) — zkVM port (doc/zk-execution-proofs.md). A 1v1 game of 8-ball, WITH OR WITHOUT A STAKE.
+Pool (8-ball) — zkVM port (doc/exec-instructions.md). A 1v1 game of 8-ball, WITH OR WITHOUT A STAKE.
 The full rules engine — a deterministic FIXED-POINT INTEGER physics simulation plus the 8-ball ruleset —
 lives in the browser (static/pool-engine.js); the CONTRACT is the stormhold/chess escrow: an ordered move
 log + a mutual-agreement settle. Every shot is one log entry (aim angle, power, English, called pocket,

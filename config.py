@@ -37,7 +37,7 @@ def get_protocol():
     per-IP budgets / probation retired; pre-reroll nodes are shed at handshake. — peers whose /status reports a LOWER protocol than ours are
     rejected at handshake, so bump this on breaking wire/consensus changes to shed old nodes.
     3 (2026-07-18): the bit-width-audit + reg-difficulty-v2 consensus changes, strict.
-    4 (2026-07-18): reg-difficulty v3 — state-index counts (see reg_difficulty.py).
+    4 (2026-07-18): reg-difficulty v3 — state-index counts (retired at gen 25).
     5 (2026-07-18): the DEBRAND CUTOVER — betanet-7 genesis reroll: mldsa44/msig address
     prefixes, every domain-separation tag renamed brand-free (doc/debrand.md). STRICT.
     6 (2026-07-24): SNAPSHOT-ROOT DETERMINISM — the h76000 seed-split fix. Rollback now reverts a

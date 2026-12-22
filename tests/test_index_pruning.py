@@ -27,7 +27,7 @@ WHAT THESE CHECKS PIN
     how a donor would smuggle a future anchor past the filter.
   * THE TWO DEPTHS STAY SEPARATE. Most of the saving comes from block_by_hash keeping 200x less than
     block_by_num; collapsing them to one number silently doubles the permanent index.
-  * THE PRUNE LEAVES EVERY REAL CONSUMER RESOLVABLE — the deepest is POSW_DIFF_TRAIL epochs of
+  * THE PRUNE LEAVES EVERY REAL CONSUMER RESOLVABLE — the deepest is BODY_RETENTION_FLOOR_EPOCHS epochs of
     registration-difficulty lookback.
   * TWO WATERMARKS. Heights between lo_num and lo_hash lose their hash row while the num row must stay; a
     shared watermark advances past them and their num row is never collected once the deeper window catches
@@ -57,7 +57,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         os.environ["HOME"] = d
         os.makedirs(os.path.join(d, "nado"), exist_ok=True)
-        from protocol import (INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, POSW_DIFF_TRAIL,
+        from protocol import (INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, BODY_RETENTION_FLOOR_EPOCHS,
                               EPOCH_LENGTH, FINALITY_DEPTH)
         from ops import snapshot_ops as S
 
@@ -107,7 +107,7 @@ def main():
               len(S._payload_triples(fat, None)) > len(p_fat))
 
         # ---- every real consumer still resolves ------------------------------------------------------
-        deepest = POSW_DIFF_TRAIL * EPOCH_LENGTH
+        deepest = BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH
         check(f"the deepest consensus lookback ({deepest} blocks) is inside the num window",
               INDEX_RETENTION_NUM > deepest)
         check("the dedupe guard's horizon (FINALITY_DEPTH) is far inside the hash window",

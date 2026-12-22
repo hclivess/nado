@@ -69,28 +69,17 @@ than finality:
   record, not the 1440-block-old bond body — `BOND_UNLOCK_DELAY = 1440` does **not** force body
   retention).
 
-**A SECOND floor was added later and it dominates: the registration-difficulty read.** v2
-registration difficulty is chain-derived — it COUNTS `register` txs in block **BODIES** over the
-`POSW_DIFF_TRAIL` epochs preceding a register's anchor (`max_block − POSW_ANCHOR_OFFSET`). A
-rolling node that has pruned a body inside that window **under-counts**, derives a *lower*
-difficulty than archive nodes, and then accepts a register carrying the lower-difficulty proof
-that every archive node rejects — it forks on any register-bearing block. So the read window is a
-hard consensus floor, independent of the configured retention:
+**A second floor dominates: `BODY_RETENTION_FLOOR_EPOCHS` = 400.** It was set while registration difficulty was counted
+from block bodies. That read is retired; the value is kept, so every node still serves the same recent history to a peer
+that is catching up:
 
 ```
-reg_diff_floor = POSW_ANCHOR_OFFSET + POSW_DIFF_TRAIL · EPOCH_LENGTH + FINALITY_DEPTH
-               = 30 + 400·60 + 45  =  24 075 blocks  ≈ 40 h at 6 s
+floor = POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS · EPOCH_LENGTH + FINALITY_DEPTH
+      = 30 + 400·60 + 45  =  24 075 blocks
+body floor = max(retention, REWARD_WINDOW + FINALITY_DEPTH + 1, floor)  =  max(retention, 146, 24 075)
 ```
 
-So the real **body** floor is
-
-```
-max(retention, REWARD_WINDOW + FINALITY_DEPTH + 1, reg_diff_floor)
-  = max(retention, 146, 24 075)
-```
-
-`block_ops.prune_block_bodies` enforces it internally, so no misconfigured `retention` can
-corrupt the reward calc, a legal rollback, or the difficulty derivation.
+`block_ops.prune_block_bodies` enforces it, so no configured `retention` can corrupt a legal rollback.
 
 **What this does and does not cost.** At the DEFAULT retention (100 800 ≈ 1 week) the new floor
 never binds — a default rolling node was already keeping four times as much. What changed is the
@@ -99,12 +88,9 @@ below 24 075 is silently raised to it**. An operator who sets 1 000 expecting ~1
 gets ~40 hours of them and no warning. That is the trap worth knowing about; it is not a
 regression in the default configuration.
 
-**Lowering it is a consensus change, deliberately not made here.** The floor exists only because
-the difficulty read walks bodies. Maintaining the per-epoch register count as *committed state*,
-updated at block-apply time, would make the read O(1) and collapse the floor back to 146 — but
-that changes how a consensus value is derived, which is exactly the class of change that produced
-the #2944 split this floor was introduced to fix. It belongs to whoever owns registration
-difficulty, with its own migration story, not to a pruning cleanup.
+**Lowering it is a choice about serving peers, not about validity.** No consensus rule reads a body that old any more
+(the reward and the difficulty reads are gone), so a smaller floor cannot fork a node. It would shorten the recent
+history a rolling node can hand to one that is behind.
 
 Pruning **keeps the index** (beacon/FFG still resolve) and is incremental via a `pruned_below`
 meta watermark.

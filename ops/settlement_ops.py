@@ -90,19 +90,10 @@ def settlement_justified(ns: str, cursor: int, state_root: str, bonded_registry:
     The attesting shares must ALSO exceed SETTLE_FLOOR_NUM/SETTLE_FLOOR_DEN of total_bonded_shares, at every
     cursor — see the comment at the check.
 
-    TRUSTLESS PROOF: gated on protocol.SETTLE_PROOF_TRUSTLESS (FALSE on betanet-10 -> quorum-only, so this
-    is byte-identical to the pre-flag behaviour; a proof still verifies and records its marker but the marker
-    is not honoured). The VALIDATION side (ops/transaction_ops settle branch) is complete and hardened: it
-    binds the proof to the committed per-block EXEC SUMMARIES (pruning-immune, not block bodies), requires the
-    first settlement in a namespace to be by quorum (so a span is always recent + summary-obtainable, never
-    "from block 0"), rejects epoch-boundary spans (presence-dividend accrual is a RECORDS write) and any
-    in-proof PAY (bridge payouts are RECORDS), and cross-checks every BHASH/BEACON read against the finalized
-    chain. The remaining pieces before the flag can flip are (a) a live prover that EMITS conforming proofs
-    (none runs today, which is why nothing regresses), and (b) the exec-summary CARRIED-set consistency
-    guarantee, which the flag ITSELF now provides: with SETTLE_PROOF_TRUSTLESS on, a summary-derivation
-    failure is FAIL-STOP in core_loop (aborts the block) rather than fail-swallow, so a non-deterministic
-    (OOM) failure can never leave one node honouring a proof its peers reject. See
-    doc/zk-settlement-completion.md."""
+    TRUSTLESS PROOF: with protocol.SETTLE_PROOF_TRUSTLESS on (it is) the marker alone justifies the root. The settle
+    branch in ops/transaction_ops binds the proof to the committed per-block EXEC SUMMARIES (pruning-immune, not block
+    bodies) and requires a namespace's first settlement to be by quorum. A summary-derivation failure is FAIL-STOP in
+    the block pipeline, so one node's out-of-memory can never leave it refusing a proof its peers accept."""
     from protocol import SETTLE_PROOF_TRUSTLESS
     if SETTLE_PROOF_TRUSTLESS and kv_ops.settlement_proven(ns, cursor, state_root):
         return True   # the proof was verified deterministically at block-validation; no quorum needed

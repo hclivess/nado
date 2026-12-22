@@ -1,5 +1,5 @@
 """
-Hamster Racing — zkVM game (doc/zk-execution-proofs.md). A provably-fair, PARIMUTUEL race between six
+Hamster Racing — zkVM game (doc/exec-instructions.md). A provably-fair, PARIMUTUEL race between six
 hamsters whose speed genes AND whole run are decided by future L1 block hashes — no house, no bookmaker,
 no oracle. (Inspired by the old "hamster racing" bets on crypto Twitter, but here the hamsters are on-chain.)
 

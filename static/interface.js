@@ -4,7 +4,7 @@
  * addresses, txids and ML-DSA-44 (post-quantum) signatures without holding the chain or heavy crypto:
  *   - canonical_bytes  == json.dumps(data, sort_keys=True, separators=(",",":"), ensure_ascii=True)
  *   - blake2b_hash(d,n) == blake2b(canonical_bytes(d), digest_size=n).hexdigest()
- *   - make_address / registration PoW / tx bodies match ops/*.py
+ *   - make_address / tx bodies match ops/*.py
  * The canonical/crypto functions below are byte-verified against vectors generated from the live
  * repo (see the in-page Self-test). Do NOT change them without re-running the vectors.
  */
@@ -19,11 +19,10 @@
  * ADOPTED from /status by refreshNetIdentity(); the import is their starting value.
  * -------------------------------------------------------------------------------------------- */
 import * as P from "/protocol.js";
-import { EPOCH_LENGTH, POSW_T, POSW_S, POSW_K, POSW_ANCHOR_OFFSET, POSW_TARGET_MARGIN, MSIG_PREFIX, DOMAIN_ADDRESS_V2,
+import { EPOCH_LENGTH, POSW_ANCHOR_OFFSET, POSW_TARGET_MARGIN, MSIG_PREFIX, DOMAIN_ADDRESS_V2,
          DOMAIN_MSIG, DOMAIN_REGISTER, DOMAIN_RANDAO_COMMIT, MIN_TX_FEE, TX_INCLUSION_DELAY, TX_TARGET_MARGIN,
          BOND_UNLOCK_DELAY, ALIAS_REGISTRATION_FEE, FIDELITY_CAP, TREASURY_BPS, OPEN_TIP_BPS, BONDED_DIVIDEND_BPS,
          INVITE_MIN_TIMELOCK, INVITE_MAX_TIMELOCK } from "/protocol.js";
-import { poswProveAsync, challengeBytes } from "./posw.js";
 import { share as sdkShare, autoEnhanceSelects } from "./nadodapp.js";   // THE one share implementation (SDK) + the shared select picker
 import { flagSvg, ccBadge } from "./flags.js";
 import * as ADT from "./airdrop-tree.js";
@@ -32,7 +31,6 @@ import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NA
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
 // empty. The Stwo prover (stark/stwo_js.js) is imported on demand. tests/test_the_wallet_builds_only_stwo_notes.mjs.
-import { initBlake2bWasm } from "./vendor/blake2b-wasm.js";
 import { seedToMnemonic, mnemonicToSeed, looksLikeMnemonic } from "./bip39.js";
 import { makeCredential as tpmMakeCredential, credentialBlob as tpmCredentialBlob, hexToBytes as tpmHex, bytesToHex as tpmToHex } from "./tpmcred.js";   // TPM challenger duty (maybeTpmChallenge); the server versions it by content (ops/static_versions.py)
 /* The chain this wallet signs for. ADOPTED DYNAMICALLY from the relay's /status at boot (initNetTag) so the
@@ -59,8 +57,7 @@ let staleChain = "";                             // the chain the current relay 
 let CHAIN_ID = PAGE_CHAIN;                       // confirmed by refreshNetIdentity() at boot AND before every automated (auto-bond / epoch-duty) signing
 let netAdopted = false;                          // true once a relay's /status has confirmed CHAIN_ID THIS session
 let FINALITY_DEPTH = P.FINALITY_DEPTH;     // protocol.FINALITY_DEPTH (adopted from /status): reveal window for epoch E ends at E*EPOCH_LENGTH - FINALITY_DEPTH - 1 (block_ops.py:534)
-// Registration Proof of Sequential Work (POSW_T/S/K/ANCHOR_OFFSET imported above). Non-parallelizable ~1 s chain; the
-// registration is a renewable presence LEASE renewed once per its class's grant (36 h for a phone, 7 days otherwise).
+// A registration is a renewable presence LEASE, renewed once per its class's grant (36 h for a phone, 7 days otherwise).
 let POSW_LEASE_EPOCHS = P.POSW_LEASE_EPOCHS;   // the historical / default grant (protocol.POSW_LEASE_EPOCHS); refreshNetIdentity() adopts the relay's value
 // PER-CLASS LEASES (protocol.LEASE_V2_EPOCH, 2026-09-14): a phone keeps 36 h, a Windows PC, Ledger, Trezor or enrolled
 // chip is present for 7 days per renewal. The relay tells the wallet the lease THIS identity's latest recert granted
@@ -74,29 +71,11 @@ function leaseEpochsOf(acc) {
   return POSW_LEASE_EPOCHS;
 }
 function leaseText(acc, epochSecs) { return humanizeSeconds(leaseEpochsOf(acc) * (epochSecs || EPOCH_LENGTH * (state.blockTime || 8))); }
-// Headroom (in blocks) between the current tip and the register/recert max_block, so the tx still lands
-// BEFORE its target while the sequential PoW is computing. It is capped by POSW_ANCHOR_OFFSET: the anchor is
-// block (target − POSW_ANCHOR_OFFSET), which the client must be able to FETCH now, so target ≤ tip + offset.
-// This used to be pinned AT the offset (30 blocks, 180 s), which also made the anchor the live tip. Both
-// were wrong: the budget has to cover the WORK the difficulty demands, and an entry registration owes up
-// to 512 x POSW_T sequential hashes — unfinishable on a phone inside 180 s, which surfaced only as a
-// rejected tx. protocol.py now separates the two: offset 150, target 90, so the anchor is tip-60 (deeper
-// than FINALITY_DEPTH at prove time) and the budget is 90 blocks = 540 s. POSW_TARGET_MARGIN is imported above.
-// The margin a PARTICULAR proof needs, rather than the worst case. `register` lands EXACTLY at max_block,
-// so every block of margin is latency the user waits through — and the ceiling (90 = 9 min) is budgeted
-// for the most expensive ENTRY proof at a flood multiplier, which a renewal never pays. Derived from the
-// work actually owed and this device's MEASURED hash rate, with 3x headroom for a slow/throttled tab, a
-// floor of 12 blocks so propagation always has time, and the protocol ceiling on top.
-// MUST NOT exceed POSW_TARGET_MARGIN: the anchor is max_block-POSW_ANCHOR_OFFSET and has to already exist.
-// gen 25: a registration's only wait is the device prompt (a Windows Hello PIN dialog can take a minute, a relay may
-// be mid-restart), so the target sits a fixed 30 blocks (~3.5 min) ahead — well inside POSW_TARGET_MARGIN (90), which
-// is what the nodes accept. The old 12-block minimum was a PoSW proving budget and tripped "tip passed the target".
+// Blocks between the tip and a register's max_block. The tx lands EXACTLY there, so every block is waiting the user sees;
+// the only work before it is the device prompt (a Windows Hello PIN dialog can take a minute, a relay may be mid-restart),
+// so 30 blocks (~3.5 min) is enough. INVARIANT: stays inside POSW_TARGET_MARGIN (90), what the nodes accept — the anchor
+// is block max_block − POSW_ANCHOR_OFFSET and has to exist already.
 const REG_TARGET_MARGIN = 30;
-function poswTargetMarginFor(requiredT) {
-  const secs = (Number(requiredT) || POSW_T) / Math.max(1, poswRate());
-  const blocks = Math.ceil((secs * 3) / 6) + 12;          // 3x headroom + propagation floor
-  return Math.max(12, Math.min(POSW_TARGET_MARGIN, blocks));
-}
 const DENOMINATION = BigInt(P.DENOMINATION); // 1 NADO in raw units (1e10)
 // ADDRESS FORMAT — protocol.py ADDRESS_PREFIX/BODY/CHECKSUM (the one-constant rebrand point), served by the relay.
 const ADDR_PREFIX = P.ADDRESS_PREFIX;    // "" since betanet-14; MSIG_PREFIX (imported) is the policy-account discriminator
@@ -274,7 +253,7 @@ function blake2bHash(data, size = 32) {
 function blake2bHashLink(a, b, size = 32) { return blake2bHash([a, b], size); }
 
 /* ----------------------------------------------------------------------------------------------
- * Addresses, keys, registration PoW
+ * Addresses, keys, registration
  * -------------------------------------------------------------------------------------------- */
 // `alg`: the key's signature scheme (absent / "mldsa44" = the address exactly as before). Any other scheme's address
 // commits to it — ops/address_ops.address_body_v2, byte for byte: [domain, alg, key] instead of [domain, key].
@@ -891,7 +870,7 @@ async function finalizeTransaction(draft, key, fee) {
 // REGISTER is by definition an address's FIRST on-chain tx, so it MUST carry public_key — this is
 // what establishes the sender's pubkey on-chain (the node stores it on first use) and lets every
 // later tx omit it. Always include it here.
-function buildRegisterTx(wallet, targetBlock, posw, timestamp, device) {
+function buildRegisterTx(wallet, targetBlock, timestamp, device) {
   const draft = {
     sender: wallet.address,
     recipient: "register",
@@ -906,8 +885,7 @@ function buildRegisterTx(wallet, targetBlock, posw, timestamp, device) {
     max_block: targetBlock,
     chain_id: CHAIN_ID,
   };
-  if (posw) draft.posw = posw;         // retired at gen 25 (ignored by validation); never sent by this wallet
-  if (device) draft.device = device;   // the registration proof: hardware attestation over the anchor-bound challenge   // {att, cdj, rp}: hardware attestation over the anchor-bound challenge (doc/device-attestation.md)
+  if (device) draft.device = device;   // the registration proof: hardware attestation over the anchor-bound challenge, {att, cdj, rp} (doc/device-attestation.md)
   return finalizeTransaction(draft, wallet, 0);
 }
 
@@ -931,27 +909,6 @@ function buildMsgkeyTx(wallet, kemPubHex, targetBlock, timestamp, fee = 0) {
   return finalizeTransaction(draft, wallet, fee);
 }
 
-// The sequential proof hashes POSW_T (1,000,000) times in a chain. Route that through the WASM blake2b —
-// byte-identical to the JS/Python blake2b (verified against the node's hash), so the proof still verifies —
-// which is far faster than pure JS. Cached; falls back to the JS blake2b if WASM is unavailable.
-let _wasmB2b;   // undefined = not yet tried; function = ready; null = unavailable
-async function miningHashDeps() {
-  if (_wasmB2b === undefined) {
-    try { _wasmB2b = await initBlake2bWasm(); } catch (e) { _wasmB2b = null; }
-    // Losing WASM is not a mild slowdown — measured, it is ~3.2M hashes/s vs ~0.07M, and the registration
-    // proof has a fixed-length window to land in. On the JS path a registration simply cannot finish in
-    // time, and the only symptom used to be a rejected tx. Name the cause once, up front.
-    if (_wasmB2b === null) {
-      log("err", i18("log.noWasm", "WebAssembly is unavailable in this browser — the proof-of-work falls " +
-        "back to a ~45× slower path and registration will very likely time out. Try a browser with WASM " +
-        "enabled (or disable any script blocker on this page)."));
-    }
-  }
-  return { blake2b: _wasmB2b ? (b) => _wasmB2b(b) : blake2b, bytesToHex, hexToBytes };
-}
-
-// Fetch the PoSW anchor (hash of block max_block − POSW_ANCHOR_OFFSET — a finalized, stable block that
-// the node derives identically), compute the non-parallelizable sequential proof, and build the register tx.
 // The identity's binding mode from the relay's /get_account (`devbind: {mode, cls, live, epoch}`): "perm" + live means a
 // hardware wallet vouches for it for life and renewals need no statement. Cached per poll (state.devbind) so the
 // Register gate and the lease panel agree with the tx builder; a relay without the field reads as leased.
@@ -1116,9 +1073,9 @@ function pickDrop(live, handle, mayAsk, ask) {
 function askOwner(q) { try { return window.confirm(q); } catch (e) { return false; } }
 class RenewNeedsTap extends Error { constructor(m) { super(m); this.name = "RenewNeedsTap"; } }
 
-async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   // opts: { noPrompt } (the renewal timer)
-  // gen 25: the registration proof IS the device attestation (doc/device-attestation.md). The sequential-work
-  // proof was retired at the betanet-7 reroll; `requiredT` and `onProgress` stay in the signature for callers.
+async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (the renewal timer)
+  // The registration proof IS the device attestation (doc/device-attestation.md), over the anchor: the hash of block
+  // max_block − POSW_ANCHOR_OFFSET, a finalized block the node derives identically.
   const anchorNum = Math.max(0, targetBlock - POSW_ANCHOR_OFFSET);
   // A slow link (Cloudflare adds 1-4 s, a mobile carrier more) must not cost the user a device tap: the anchor read
   // gets rpcJSON's retry and a 25 s budget instead of a bare fetch (a Nigerian Android user got "relay unavailable"
@@ -1127,14 +1084,13 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
   try { b = (await rpcJSON("/get_block?number=" + anchorNum, { timeout: 25000 })).data; } catch (e) { b = null; }
   const anchorHash = b && b.block_hash;
   if (!anchorHash) throw new RelayUnreachable("registration anchor block unavailable");
-  if (onProgress) { try { onProgress(1, 1); } catch (e) {} }
   // BOUND FOR LIFE (doc/device-attestation.md §"Binding modes"): an identity whose devbind row is a live permanent binding
   // (Ledger / Trezor) renews its presence lease with a register tx that carries NO statement — the account key signs, no
   // cable, no prompt. The chain refuses it the moment the device is rebound elsewhere, and the next pass falls back to
   // the normal Register gate (a fresh statement is then the only way).
   if (await bindIsPermanent()) {
     log("ok", i18("bind.renewNoTap", "Renewed without a prompt — this identity is bound for life to its hardware wallet."));
-    return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), null);
+    return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), null);
   }
   // SIGNATURE RENEWAL (protocol.LEASE_ASSERT_CLASSES — a Windows Hello identity): the credential the statement bound signs
   // this block's challenge (navigator.credentials.get), ~200 bytes and no attestation prompt. The relay says whether the
@@ -1146,7 +1102,7 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
       const a = await assertCredential(state.wallet.address, anchorHash, targetBlock, credId);
       if (a) {
         log("ok", i18("bind.renewSig", "Renewed with a Windows Hello confirmation — no attestation needed."));
-        return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), a);
+        return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), a);
       }
     }
   }
@@ -1162,7 +1118,7 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
     state.pendingDrops = drops.filter((b) => b !== fresh);
     log("ok", i18("bind.renewFromHelper",
         "Renewing with the proof from the enrolment helper — no prompt needed."));
-    return buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
+    return buildRegisterTx(state.wallet, Number(fresh.max_block), nowSeconds(), fresh.device);
   }
   if (opts && opts.noPrompt && !state.tapArmed) throw new RenewNeedsTap("a device prompt needs a tap");
   // WINDOWS HELLO IS RETIRED (protocol.py TPM_HELLO_SIGNUP_CLOSED_HEIGHT): the chain no longer lets a Hello statement make a
@@ -1186,7 +1142,7 @@ async function computeRegisterTx(targetBlock, onProgress, requiredT, opts) {   /
     renderMineFix({ ok: false });
     throw new Error(i18("device.appSignup", "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself."));
   }
-  return buildRegisterTx(state.wallet, targetBlock, null, nowSeconds(), device);
+  return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), device);
 }
 
 // THE CREDENTIAL ID, kept beside the wallet so a later renewal can ask THAT credential to sign (allowCredentials).
@@ -1914,45 +1870,6 @@ async function attestDevice(sender, anchorHash, maxBlock) {
   }
 }
 
-// Current registration difficulty from the relay: {reqT, mult, recent, entryMult}. Falls back to base.
-//
-// THE ADDRESS MATTERS. required_t now folds in the ENTRY multiplier — a first registration (or one after
-// the lease lapsed) must prove POSW_ENTRY_MULT× more sequential work than a renewal. That is a function of
-// THIS address's recert history, so the relay cannot answer it without being told who is asking; called
-// bare it reports the rate multiplier only, and a new miner proving at that would under-work its very
-// first proof and be rejected by every node. Renewals get entry_multiplier 1 and are unchanged.
-// `maxBlock` matters for the same reason `address` does: the rate multiplier is read at the anchor epoch
-// (maxBlock - POSW_ANCHOR_OFFSET). An answer computed for a DIFFERENT landing block is only accidentally
-// the one validation will apply, and posw.verify is EXACT-T — so on any height where the two straddle an
-// epoch boundary the wallet would prove the wrong T and every node would reject an honest registration.
-async function registrationDifficulty(address, maxBlock) {
-  try {
-    const p = new URLSearchParams();
-    if (address) p.set("address", address);
-    if (maxBlock) p.set("max_block", String(maxBlock));
-    const q = p.toString() ? "?" + p.toString() : "";
-    const r = await fetch(relayBase() + "/posw_difficulty" + q, { cache: "no-store" });
-    const d = await r.json();
-    const t = Number(d.required_t);
-    if (t >= POSW_T && t % POSW_S === 0) return { reqT: t, mult: Number(d.multiplier) || 1,
-                                                  entryMult: Number(d.entry_multiplier) || 1,
-                                                  recent: Number(d.recent_registrations) || 0 };
-  } catch (e) { /* older node / offline → base difficulty */ }
-  return { reqT: POSW_T, mult: 1, entryMult: 1, recent: 0 };
-}
-// Rolling estimate of this device's sequential-hash rate (hashes/sec), so the wait ETA is device-calibrated.
-// The FALLBACK matters: the flat 700,000 guess was wrong in both directions and by a lot — measured here,
-// the WASM blake2b runs ~3.2M/s while the pure-JS fallback manages ~0.07M/s, a 45× cliff. Guessing 700k
-// told a WASM user a 30s proof would take 137s, and a JS-fallback user that a 23-minute proof would take
-// 137s. Seed from the backend that is actually going to run, then let the measured rate take over.
-function poswRate() {
-  const r = parseFloat(localStorage.getItem("nado_posw_rate") || "");
-  if (r > 0 && isFinite(r)) return r;
-  return _wasmB2b ? 2_000_000 : 100_000;
-}
-function savePoswRate(hashes, ms) { if (hashes > 0 && ms > 200) { try { localStorage.setItem("nado_posw_rate", String(Math.round(hashes / (ms / 1000)))); } catch (e) {} } }
-
-
 // TRANSFER / bond / unbond. include public_key ONLY when the sender's pubkey isn't yet established
 // on-chain (i.e. this could be the address's first tx). Callers pass includePubkey=false once
 // /get_account shows the pubkey is established (registered, or a stored public_key) — omitting the
@@ -1994,8 +1911,7 @@ const state = {
   relay: null,
   mining: false,
   starting: false,     // a start/auto-registration is in flight; button is disabled (idempotency guard)
-  powJob: null,
-  registering: false,  // a PoW+submit is currently in flight (re-entrancy guard)
+  registering: false,  // a prompt+submit is currently in flight (re-entrancy guard)
   regSubmitted: null,  // { targetBlock, txid } of the registration we last broadcast, or null
   heartbeating: false,   // a heartbeat submit is in flight (re-entrancy guard for overlapping polls)
   latest: null,        // latest block number
@@ -3086,7 +3002,7 @@ function log(kind, msg) {
     try { $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
   }
 }
-const START_ERR_MS = 180000;                            // a registration's PoW + submit fit inside three minutes
+const START_ERR_MS = 180000;                            // a registration's prompt + submit fit inside three minutes
 function startPressed() { state.pressAt = Date.now(); }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -3555,7 +3471,7 @@ function showUnlock() {
   if ($("unlockErr")) $("unlockErr").textContent = "";
   show("booting", false);
   show("unlockCard", true);
-  // A locked wallet is still MINING on-chain until its PoSW lease lapses — show how much presence is left
+  // A locked wallet is still MINING on-chain until its lease lapses — show how much presence is left
   // (we know the address even while locked). Refresh it periodically so the countdown stays live.
   show("unlockLease", false);
   refreshUnlockLease();
@@ -3586,19 +3502,18 @@ async function refreshUnlockLease() {
 }
 function lockWallet() {
   if (!walletIsEncrypted() || state.locked) return;     // only an encrypted wallet can lock
-  // PAUSE the auto-renew loop (we can't sign PoSW recerts while locked) but KEEP the intent flag, so
-  // unlock resumes it. Your PoSW lease stays valid on-chain meanwhile, so you keep earning until it lapses.
+  // PAUSE the auto-renew loop (we can't sign renewals while locked) but KEEP the intent flag, so
+  // unlock resumes it. Your lease stays valid on-chain meanwhile, so you keep earning until it lapses.
   try { if (state.mining) pauseMining(); } catch (e) {}
   state.wallet = null; state.locked = true;
   clearTimeout(_autolockTimer);
   showUnlock();
 }
 // Stop the local auto-renew loop WITHOUT clearing the persisted intent (unlike stopMining()). The identity
-// stays present on-chain (the PoSW lease), and unlock/refresh auto-resumes renewal from the intent flag.
+// stays present on-chain (the lease), and unlock/refresh auto-resumes renewal from the intent flag.
 function pauseMining() {
   state.mining = false; state.starting = false;
   renderMiningIndicator();
-  if (state.powJob) state.powJob.cancelled = true;
   state.registering = false;
   stopPollLoop();
   releaseWakeLock();
@@ -4066,7 +3981,7 @@ async function renewersSet(addKey, addPop, step) {
 async function renewPhoneBind(ph) {
   const latest = await getLatestBlock(); if (!latest) return false;
   if (Number(latest.block_number) >= ph.mb - 1) { log("err", i18("renew.phoneExpired", "This link from the app has expired — open it again from the NADO app.")); return false; }
-  const tx = await buildRegisterTx(state.wallet, ph.mb, null, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
+  const tx = await buildRegisterTx(state.wallet, ph.mb, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
   const res = await submitTransaction(tx);
   const m = res.data && (res.data.message || "");
   if (!(res.data && res.data.result)) { log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
@@ -4414,7 +4329,7 @@ function renderSecurity() {
  * The Start/Mine button has three visual states so a first-time user gets clear feedback that the
  * multi-second one-time auto-registration is underway (and can't be re-clicked into duplicate work):
  *   busy    — DISABLED, spinner + a progress label ("Starting…", "Registering…"). Used the whole time
- *             between the click and mining actually becoming active (PoW → submit → on-chain wait).
+ *             between the click and mining actually becoming active (prompt → submit → on-chain wait).
  *   mining  — ENABLED, ALIVE: "Collecting — your NADO is growing", animated, with a quiet "tap to pause" (clicking pauses;
  *             it never re-triggers registration). POSITIVE FRAMING (operator 2026-12-09: "users arent really into
  *             negativity, you should follow NLP in all design"; the only feedback had been a red "Stop collecting"): the
@@ -4762,7 +4677,6 @@ function failStart(reason) {
   renderMiningIndicator();
   state.starting = false;
   state.registering = false;
-  if (state.powJob) state.powJob.cancelled = true;
   stopPollLoop();
   clearRegProgress();
   setStartBtnIdle();
@@ -4844,23 +4758,14 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
   if (_renewingLease) return false;
   _renewingLease = true;
   try {
-    // NO SEQUENTIAL PROOF SINCE GEN 25. /posw_difficulty answers {"required_t": 0, "retired": true,
-    // "reason": "device attestation replaced PoSW at gen 25"} — the renewal signs a `register` and does
-    // no work at all. The message described retired machinery to the user, in sixteen languages.
     log("info", i18("log.leaseRenewing", "Presence lease expiring — renewing…"));
-    // Up to 2 attempts: if the chain outran max_block while the (pure-JS) PoW was computing, recompute
-    // against a fresh tip. Each attempt targets tip + POSW_TARGET_MARGIN (max headroom for the proof).
+    // Up to 2 attempts: if the chain outran max_block while the prompt was open, rebuild against a fresh tip.
     let lastMsg = "", healed = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       const latest = await getLatestBlock();
       if (!latest || typeof latest.block_number !== "number") return false;
-      // SIZE THE MARGIN TO THE ACTUAL WORK, not to the worst case. POSW_TARGET_MARGIN (90 blocks, 9 min)
-      // is budgeted for the most expensive ENTRY proof; a renewal is base difficulty — ~0.3 s of WASM
-      // hashing — and paying a 9-minute landing window for it is pure latency, made worse by `register`
-      // landing EXACTLY at max_block, so the whole margin is time the tx sits in the mempool.
-      const _d = await registrationDifficulty(state.wallet.address);
       const tb = latest.block_number + REG_TARGET_MARGIN;
-      const tx = await computeRegisterTx(tb, null, _d.reqT, opts);   // quiet: no UI takeover; still prove at the required difficulty
+      const tx = await computeRegisterTx(tb, opts);   // quiet: no UI takeover
       const res = await submitTransaction(tx);
       if (res.data && res.data.result) {
         acceptedRegisterTx(tx);
@@ -5177,7 +5082,7 @@ async function renewLeaseManually() {
 }
 
 async function maybeRegister() {
-  if (state.registering) return;                 // a PoW/submit is already in flight
+  if (state.registering) return;                 // a prompt/submit is already in flight
   // If we already broadcast a registration that can still land, just keep waiting for it.
   if (state.regSubmitted) {
     if (state.latest != null && state.latest > state.regSubmitted.targetBlock) {
@@ -5246,7 +5151,7 @@ async function maybeRegister() {
         // place the two are known together. The handle is the same value consensus binds on
         // (ops/device_attest.device_binding_key): "ek:" + the endorsement identity for a chip enrolment.
         writeDeviceStatus({ ...(readDeviceStatus() || {}), ok: true, reason: "ok" });
-        const tx = await buildRegisterTx(state.wallet, Number(fresh.max_block), null, nowSeconds(), fresh.device);
+        const tx = await buildRegisterTx(state.wallet, Number(fresh.max_block), nowSeconds(), fresh.device);
         state.pendingRegisterTx = { tx, targetBlock: Number(fresh.max_block) };
         log("ok", i18("remote.got", "A statement from another device arrived — submitting the registration."));
       } else if (state.attestVia === "remote") {
@@ -5325,9 +5230,9 @@ async function maybeRegister() {
 }
 
 // Keep a prominent "registration in progress" indicator on screen (the powWrap widget with its
-// indeterminate bar) for the WHOLE pending period — PoW, submit, and the wait for on-chain inclusion —
+// indeterminate bar) for the WHOLE pending period — prompt, submit, and the wait for on-chain inclusion —
 // so the user always sees that something is happening, not just a tiny "Registering…" stat. The Cancel
-// button only aborts the PoW, so hide it once PoW is done (the user stops the wait via "Stop mining").
+// button only aborts the prompt, so hide it once that is answered (the user stops the wait via "Stop mining").
 // THE PROGRESS WIDGET IS ONE PIECE OF STATE, RENDERED ONCE — not a visibility flag toggled from nine
 // places. It was shown by three call sites and hidden by six, each re-evaluated on a ~1 s poll, with its
 // label and stats written separately from the show/hide. Any disagreement between those decisions is
@@ -5360,7 +5265,7 @@ function renderRegProgress() {
 // renderRegProgress now, so they cannot be set while the widget itself is hidden.
 function showRegProgress(label, stats) { setRegProgress(label, stats); }
 
-// Solve the one-time registration PoW and broadcast the register tx. Records state.regSubmitted on
+// Solve the device prompt and broadcast the register tx. Records state.regSubmitted on
 // acceptance. Does NOT wait for on-chain confirmation (the poll loop owns that). Returns true if the
 // tx was accepted into the mempool, false if the relay rejected it.
 async function submitRegistration() {
@@ -5374,9 +5279,6 @@ async function submitRegistration() {
   }
   if (!latest || typeof latest.block_number !== "number") throw new RelayUnreachable("relay /get_latest_block unavailable");
   state.latest = latest.block_number; state.latestAt = Date.now();
-  // gen 25: the registration proof is the device attestation (one tap) — no sequential work, no difficulty
-  // lookup. `register` lands EXACTLY at max_block, so the margin is just propagation headroom.
-  const diff = { reqT: 0, mult: 1, entryMult: 1, recent: 0 };
   // A SIGNED, ATTESTED REGISTRATION IS KEPT UNTIL IT LANDS OR EXPIRES. If the relay dropped the submission (a
   // restart, a body cap, a proxy hiccup), the tx built around the tap is resubmitted on the next pass — the user
   // is never asked for a second tap for the same lease (2026-09-07: a TPM user got "reconnecting…" then "needs a
@@ -5395,41 +5297,30 @@ async function submitRegistration() {
   }
   state.pendingRegisterTx = null;
   const targetBlock = latest.block_number + REG_TARGET_MARGIN;
-  const etaSec = 5;
   setStartBtnBusy(i18("mine.registering", "Registering…"));
-  const busyNote = "";
-  const entryNote = "";
   const permNow = !!(state.devbind && state.devbind.mode === "perm" && state.devbind.live);
   const attestingMsg = permNow ? i18("bind.renewing", "Renewing — bound for life to a {d}, no prompt needed.", { d: bindDeviceName(state.devbind.cls) })
                                : i18("reg.attesting", "Proving this is a real device — confirm the prompt on your device.");
-  setRegBanner(attestingMsg + busyNote + entryNote + REASSURE);
-  // gen 25: no proof is computed, so no "about N seconds" estimate — the only wait is the device prompt.
+  setRegBanner(attestingMsg + REASSURE);
   showRegProgress(attestingMsg, "");
   let tx;
   const t0 = Date.now();
   try {
-    // gen 25: nothing is computed, so no "{done}/{total} · ~Ns left" — the only wait is the device prompt.
-    tx = await computeRegisterTx(targetBlock, null, diff.reqT);
+    tx = await computeRegisterTx(targetBlock);
   } finally {
     clearRegProgress();
   }
-  const proveMs = Date.now() - t0;                    // gen 25: the "proof" is the tap; attestDevice() already logged it
-  // DID THE PROOF OUTLIVE ITS OWN WINDOW? `register` is EXACT-LANDING at max_block, and max_block is
-  // pinned to tip+POSW_TARGET_MARGIN at the START of proving — the anchor (max_block-POSW_ANCHOR_OFFSET)
-  // has to already exist, so the budget is hard-capped at POSW_TARGET_MARGIN blocks no matter how much
-  // work the difficulty demands. A device slower than that finishes a perfectly VALID proof for a block
-  // the chain has already passed, and the submit comes back as a flat rejection — which is what users
-  // reported as "the relay rejected the registration", with nothing on screen connecting it to speed.
-  // Say it plainly instead, with the device's measured rate, and let the retry aim at a fresh tip.
+  const promptMs = Date.now() - t0;
+  // DID THE PROMPT OUTLIVE THE WINDOW? `register` lands EXACTLY at max_block, so a statement finished after the chain
+  // passed it comes back as a flat rejection. Say it plainly and let the retry aim at a fresh tip.
   try {
     const now = await getLatestBlock();
     if (now && typeof now.block_number === "number") {
       state.latest = now.block_number; state.latestAt = Date.now();
       if (now.block_number >= targetBlock) {
-        // gen 25: no hashing, no rate — the tap simply took longer than the window (or the relay's tip jumped).
         log("warn", i18("log.regWindowPassed",
           "The device prompt took {s}s and the chain passed the target block — retrying with a fresh one.",
-          { s: (proveMs / 1000).toFixed(0) }));
+          { s: (promptMs / 1000).toFixed(0) }));
         return false;
       }
     }
@@ -5556,14 +5447,14 @@ async function pollOnce() {
     if (state.regProgress && !state.registering && !state.regSubmitted && !state.pendingRegisterTx) {
       clearRegProgress();
     }
-    // Presence IS the PoSW lease — there is no separate heartbeat. Registration/renewal is fully AUTOMATIC
+    // Presence IS the lease — there is no separate heartbeat. Registration/renewal is fully AUTOMATIC
     // + self-healing: if we're not eligible (no recert, or the lease has lapsed), (re)register in the
-    // background and wait. One ~1 s PoSW = a full lease of eligibility, locked phone or not. One click.
+    // background and wait. One attestation = a full lease of eligibility, locked phone or not. One click.
     let acc = null;
     try { acc = await getAccount(state.wallet.address); } catch (e) { /* relay hiccup */ }
     const epochNow = state.latest != null ? Math.floor((state.latest + 8) / EPOCH_LENGTH) : null;
     const regEpoch = (acc && typeof acc.reg_epoch === "number") ? acc.reg_epoch : -1;
-    // OPEN-lane eligibility = a PoSW recert within POSW_LEASE_EPOCHS (the recert is the single presence signal).
+    // OPEN-lane eligibility = a recert within the lease (the recert is the single presence signal).
     const leaseValid = epochNow != null && regEpoch >= 0 && (epochNow - regEpoch) < leaseEpochsOf(acc);
     // AUTHORITATIVE presence: the node's open-registry membership (mining_status.registered_present) is ground
     // truth. If the node says we're NOT present — even when the local reg_epoch heuristic thinks the lease is
@@ -5583,7 +5474,7 @@ async function pollOnce() {
       await maybeRegister();          // first registration, an expired lease, OR a node-vs-local presence mismatch
       return;                         // wait for the recert to land
     }
-    // eligible: quietly renew the lease (a fresh ~1 s PoSW) once ~80% spent, so the identity never lapses.
+    // eligible: quietly renew the lease once ~80% spent, so the identity never lapses.
     maybeRenewLease(acc).catch(() => {});
     const wasStarting = state.starting || $("btnMine").disabled; // were we still in the setup phase?
     // NOTHING IS IN PROGRESS ONCE WE ARE PRESENT. The progress widget was hidden only when
@@ -5749,7 +5640,6 @@ function stopMining() {
   try { localStorage.removeItem(LS_MINING); } catch (e) {}   // explicit stop -> don't auto-resume on refresh
   clearTimeout(_failRecheckTimer);                           // an explicit stop must not self-heal back to mining
   state.starting = false;
-  if (state.powJob) state.powJob.cancelled = true;   // abort an in-progress registration PoW
   state.registering = false;
   state.autoBondBaseline = null; state.autoBondPending = null;   // re-arm auto-bond baseline for the next start
   stopPollLoop();
@@ -6463,7 +6353,7 @@ async function refreshDashboard() {
     $("mineEta").textContent = humanizeSeconds(ms.expected_seconds_between_wins);
     refreshCollectPerDay(ms).catch(() => {});
 
-    // How long a LOCKED phone keeps mining before you must reopen the app: the PoSW lease itself (one
+    // How long a LOCKED phone keeps mining before you must reopen the app: the lease itself (one
     // recert = a full lease of eligibility, no relay/heartbeats). Reopen before this and it auto-renews.
     const regEpoch = (acc && typeof acc.reg_epoch === "number") ? acc.reg_epoch : -1;
     if (regEpoch >= 0) {
@@ -7325,13 +7215,13 @@ async function runSelfTest() {   // async: its sign round-trips go through the s
   const w = keypairFromPriv(VEC.fixed_priv);
   const roundTrip = (label, tx) =>
     add(label, String(ml_dsa44.verify(hexToBytes(w.publicKey), hexToBytes(tx.txid), hexToBytes(tx.signature))), "true");
-  roundTrip("register sign→verify round-trip", await buildRegisterTx(w, 12345, 2108331, 1700000000));
+  roundTrip("register sign→verify round-trip", await buildRegisterTx(w, 12345, 1700000000));
   roundTrip("transfer sign→verify round-trip", await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "hello world", 1700000000));
 
   // PUBKEY-ONCE leanness: register (first tx) carries public_key; heartbeat omits it; transfer
   // carries it only when the sender's pubkey isn't established yet (includePubkey flag).
   const hasPub = (tx) => "public_key" in tx;
-  add("register tx carries public_key (establishes it on-chain)", String(hasPub(await buildRegisterTx(w, 12345, 2108331, 1700000000))), "true");
+  add("register tx carries public_key (establishes it on-chain)", String(hasPub(await buildRegisterTx(w, 12345, 1700000000))), "true");
   add("transfer OMITS public_key when sender established", String(hasPub(await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, false))), "false");
   add("transfer CARRIES public_key when not established", String(hasPub(await buildTransferTx(w, VEC.transfer_tx.recipient, 123456n, 1000, 12345, "", 1700000000, true))), "true");
   // registered=1 WITHOUT a stored pubkey is NOT established (genesis-seeded identities carry
@@ -12889,7 +12779,7 @@ async function rollupLoadExamples() {
 // rollup call history and the pending-call set kept showing entries from a chain that no longer exists —
 // calls against contracts whose cids are gone, and "confirming…" pendings that can never confirm because
 // the block they targeted was never on THIS chain. Both are stamped with the live CHAIN_ID (which
-// refreshNetIdentity adopts from the relay) and dropped when it changes. Settings (autosign, PoSW rate)
+// refreshNetIdentity adopts from the relay) and dropped when it changes. Settings (autosign)
 // are deliberately NOT scoped — a preference is not chain state.
 function lsChainGet(key, fallback) {
   try {

@@ -40,7 +40,6 @@ release.
 | `static/vendor/nado-crypto.js` | bundle of `@noble/hashes` 1.4.0 and `@noble/post-quantum` 0.2.0, © Paul Miller | MIT |
 | `static/vendor/qrcode.js` | `qrcode-generator`, © Kazuhiko Arase | MIT |
 | `static/vendor/bip39_wordlist.js` | BIP-39 English wordlist (bitcoin/bips) | BSD-2-Clause |
-| `static/vendor/blake2b-wasm.js` | first-party (`wasm/`) | AGPL-3.0 |
 
 Full licence texts for the MIT-licensed components:
 

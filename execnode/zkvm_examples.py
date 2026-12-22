@@ -1,5 +1,5 @@
 """
-Starter zkVM contract library (doc/zk-execution-proofs.md) — the zkVM-native replacement for the deleted
+Starter zkVM contract library (doc/exec-instructions.md) — the zkVM-native replacement for the deleted
 stackvm contract_lib. Each entry is {code, abi}; the wallet's Rollup tab offers them as one-click deploys and
 the game ports compose from the same patterns. Assembled from execnode/zkvmasm.py.
 

@@ -1,5 +1,5 @@
 """
-Reversi (Othello) — zkVM port (doc/zk-execution-proofs.md). Staked 8×8 PvP where the CONTRACT is the referee:
+Reversi (Othello) — zkVM port (doc/exec-instructions.md). Staked 8×8 PvP where the CONTRACT is the referee:
 move() walks all 8 directions on-chain, requires ≥1 flip (the legality rule), flips every bracketed run, and
 a consecutive double-pass ends the game and pays the disc majority (a draw refunds both). Ported from the
 deleted stackvm contract with identical rules.

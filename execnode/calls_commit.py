@@ -1,5 +1,5 @@
 """
-THE EXEC SUMMARY'S CALL LEAVES (settle-with-proof binding, doc/zk-recursion.md 5b; kv_ops.exec_summary_put).
+THE EXEC SUMMARY'S CALL LEAVES (settle-with-proof binding; kv_ops.exec_summary_put).
 
 incorporate_block derives, from every block body, the ORDERED execution entries its `blob` txs carry (block_calls: the
 calls, and from EXEC_ROOT_V2_HEIGHT the code events), one 256-bit leaf per entry (call_leaf / event_leaf), and the

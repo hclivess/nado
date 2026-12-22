@@ -1,5 +1,5 @@
 """
-Slots — zkVM port (doc/zk-execution-proofs.md). Player-owned 3-reel slot machines: a banker opens a machine
+Slots — zkVM port (doc/exec-instructions.md). Player-owned 3-reel slot machines: a banker opens a machine
 with a bankroll, a player spins a stake, and once its epoch beacon is final the reels stop from that randomness and
 pay per a fixed paytable (up to 150×, RTP 95.796%). Ported from the deleted stackvm contract with the SAME
 paytable, so `tests/test_slots.py`'s full enumeration matches.

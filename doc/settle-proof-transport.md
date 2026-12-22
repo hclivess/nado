@@ -138,7 +138,7 @@ It timed the **Python** prover, which no node runs and which the Rust-only guard
 failure. Re-measured on the native arena, the prove-cost picture is not merely smaller, it is different in
 kind (blowup 8 is roughly free on prove time). Those numbers are deleted rather than corrected in place,
 because a stale figure with a plausible story attached is what produced two rounds of wrong conclusions
-here. See [fri-parameters.md](fri-parameters.md) §4 for the native measurements.
+here.
 
 **The rejection stands anyway, on the argument that never depended on prove time.** At protocol strength
 the lever turns ~97 MiB into ~32 MiB. 32 MiB is still ~128× a block, so **DA is required either way** —
@@ -147,12 +147,12 @@ smaller proof that still cannot go in a block does not change the architecture, 
 a consensus change regardless of what it costs the prover. **Dropped.**
 
 **This has now been proposed twice**, and both times the argument leaned on prove-cost numbers that turned
-out to be Python artifacts. [fri-parameters.md](fri-parameters.md) was written on 2026-08-12 without
+out to be Python artifacts. A note of 2026-08-12 was written without
 citing this section and recommended blowup 8 on the strength of a benchmark over a single-column toy
 trace — which sizes the FRI term in isolation and cannot say what share of a settle prove it is. If it
 comes up a third time: the size argument is the only one that matters, and it has already been answered.
 
-**The busy-span measurement now exists** ([fri-parameters.md](fri-parameters.md) §4a, 30 blocks / 248 real
+**The busy-span measurement now exists** (30 blocks / 248 real
 exec calls, native, process-isolated, measured both cold and warm). In production (warm) blowup 8 costs
 **2.57× prove** and **~2× prover memory** for **0.47× size** and **0.55× verify**. So the prove-cost
 objection was mis-measured but not baseless — it is a real cost, just 2.57× rather than the 7.0× claimed.
@@ -235,7 +235,7 @@ folded proof (96 segments × 1088 rows at K=2 — queries × FRI layers × two p
 sponge blocks). Measured: K=2 → T=131,072, K=4 → 262,144, K=8 → 524,288, and only 20.3% of that is
 power-of-two padding, so there was nothing to trim.
 
-The "O(1) settlement crypto" in `doc/zk-recursion.md` is the **verifier's** cost — one bundle instead of K
+The "O(1) settlement crypto" of the recursion was the **verifier's** cost — one bundle instead of K
 proofs. The **prover's** trace was never O(1). Folding through `recursion_depth.fold_tree` (`f583027d`)
 bounds each node by the fan-in instead of by K: T=131,072 at every K.
 

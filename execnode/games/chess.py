@@ -1,5 +1,5 @@
 """
-Chess — zkVM port (doc/zk-execution-proofs.md). Correspondence-style staked chess: the board + full legality
+Chess — zkVM port (doc/exec-instructions.md). Correspondence-style staked chess: the board + full legality
 live in the browser (a perft-verified engine); the CONTRACT is an escrow + move recorder + a mutual-agreement
 settle. Two players stake equally; each move records its encoding on-chain (from + to*64 + promo*4096) so the
 whole game is auditable; the result settles when BOTH players `agree` on it (1 white, 2 black, 3 draw). A

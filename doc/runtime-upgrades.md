@@ -6,7 +6,7 @@
 > a coordinated-fork scramble, and without silent divergence** — and how that reconciles with NADO's
 > no-admin, provable-execution thesis. It builds on the bonded-stake quorum already defined in
 > [treasury.md](treasury.md) / [governance.md](governance.md), and on the exec-layer upgrade primitives in
-> [assets.md](assets.md) / [zk-execution-proofs.md](zk-execution-proofs.md).
+> [assets.md](assets.md).
 
 ## 0. The problem, stated honestly
 

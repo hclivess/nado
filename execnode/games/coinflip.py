@@ -1,5 +1,5 @@
 """
-Coin Flip — zkVM port (doc/zk-execution-proofs.md). A fair 2-player flip, now decided by COMMIT-REVEAL:
+Coin Flip — zkVM port (doc/exec-instructions.md). A fair 2-player flip, now decided by COMMIT-REVEAL:
 each player commits C = HASH(secret) with their stake (open / join), both reveal, and the coin is
 
     winner = HASH(s1 + s2 + gameId) LO32 % 2        (0 -> p1 / heads, 1 -> p2 / tails)

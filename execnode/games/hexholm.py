@@ -1,5 +1,5 @@
 """
-Hexholm — zkVM port (doc/zk-execution-proofs.md). A 2-4 player STAKED island-settlement duel in the
+Hexholm — zkVM port (doc/exec-instructions.md). A 2-4 player STAKED island-settlement duel in the
 classic hex-resource genre (mechanics only — every name, card title, rules text and artwork is original;
 game mechanics are not copyrightable, names/text/art are, so none were copied). The FULL rules engine
 (board production, the Marauder, trading, scrolls, badges) lives in the browser

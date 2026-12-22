@@ -54,15 +54,14 @@ At a config whose conjectured security matches ours (log_blowup 2, 160 queries, 
 - The node **does not** prove join-splits: `execnode/stark/joinsplit3.prove_transfer` refuses on a node
   (`NativeMissing: ... proving in Python is not permitted on a node (RUST-ONLY POLICY)`); it is reachable only with
   `NADO_ALLOW_PYTHON_KERNELS=1` for tests. Not timed (a Python-kernel timing describes no prover anyone runs; the repo
-  withdrew such numbers before, doc/fri-parameters.md section 4).
+  withdrew such numbers before).
 - The node **verifies** in Python (`execnode/shielded.verify_transfer` -> `joinsplit3.verify_transfer`): timed above on
   the very proof the JS prover produced, with every rule on. It returned `ok`.
 
 Parameters read from the code (not lowered): `static/stark/fri.js` NUM_QUERIES = 320, GRIND_BITS = 18,
 EXT_CHALLENGES = true; `stark.js` LDE blowup = blowupOf(7) = 16, FRI degree bound 8T so FRI rate 1/2;
 `joinsplit3.js` ZK_RANDOMIZERS = 8; depth 48 (`A2.treeDepth`, the live wide pool from ZK_HARDEN_HEIGHT).
-`execnode/stark/fri.py` NUM_QUERIES = 320, FRI_BLOWUP = 2, GRIND_BITS = 18, `extf.DEGREE` = 3 (GF(p^3); the doc's
-fri-parameters.md still says GF(p^2), the code is GF(p^3)).
+`execnode/stark/fri.py` NUM_QUERIES = 320, FRI_BLOWUP = 2, GRIND_BITS = 18, `extf.DEGREE` = 3 (GF(p^3)).
 
 ## Statement proved by the Stwo prototype, and the gaps
 

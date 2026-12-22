@@ -7,7 +7,7 @@ import zstandard
 # Belt-and-suspenders bound for decoding an UNTRUSTED /submit_transaction body. The aiohttp app already caps
 # the raw body (client_max_size, 1 MiB default); this second explicit cap bounds the JSON-codec (ops/codec.py)
 # object blow-up — each tiny element becomes a ~50-byte Python object — and can't be hit by any legit tx: a
-# blob payload is <= BLOB_MAX_BYTES (16 KiB) and the largest single field (ML-DSA pubkey/sig hex, PoSW proof)
+# blob payload is <= BLOB_MAX_BYTES (16 KiB) and the largest single field (ML-DSA pubkey/sig hex)
 # is a few KB.
 # RAISED for INLINE SETTLE PROOFS. This was 1 MiB, which is what actually rejected a proof-carrying settle
 # — not the 8 MiB aiohttp cap, and not SETTLE_INLINE_MAX (7 MiB), which was already unreachable through
