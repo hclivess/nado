@@ -969,7 +969,7 @@ def check_and_update(trigger: str) -> dict:
         out = {"status": "updated", "from": local[:12], "to": remote[:12], "trigger": trigger,
                "restarting": restarting, "note": note}
         if native:
-            out["native"] = native                      # per-crate build outcome; "purged-stale" ⇒ fell back to pure-Python
+            out["native"] = native                      # per-crate build outcome; "…-purged" = that library is gone and the node needs a rebuild
         if moved_aside:
             out["moved_aside"] = moved_aside            # untracked files renamed to <path>.local-<ts> so the ff could land
         return out
@@ -1251,8 +1251,8 @@ def _remove_retired_build_dirs():
 
 
 def _purge_shared_libs(crate_path):
-    """Delete a crate's compiled shared libs so its loader sees an ABSENT (not STALE) artifact and takes the
-    pure-Python path. Returns True if anything was removed."""
+    """Delete a crate's compiled shared libs so its loader reports an ABSENT artifact and never trusts a STALE
+    one (native_guard.require refuses to start either way; there is no Python fallback). Returns True if anything was removed."""
     removed = False
     for p in _shared_libs(crate_path):
         try:
@@ -1383,21 +1383,14 @@ def _rebuild_native_if_changed(old, new):
     crate whose source changed but that we CANNOT rebuild (no cargo, or the build fails) has its stale .so
     DELETED — purging is still the right call, because a wrong answer is worse than no answer.
 
-    WHAT PURGING NO LONGER BUYS YOU, and this paragraph is the correction: it used to force "the pure-Python
-    fallback (slower, but bit-identical and consensus-safe)". Since BETANET-14 there is no Python fallback.
-    execnode/native_guard.require() raises NativeMissing for an ABSENT library exactly as loudly as for
-    a stale one ("There is no Python fallback: since betanet-14 the Rust kernel is the only production
-    implementation"), unless NADO_ALLOW_ABSENT_NATIVE is set. So on a box without cargo, a crate whose sources
-    changed ends with a purged .so and an exec node that REFUSES TO START — not a slow one.
+    PURGING STOPS THE NODE, IT DOES NOT SLOW IT DOWN. There is no Python fallback: native_guard.require() raises
+    NativeMissing for an ABSENT library exactly as loudly as for a stale one. On a box without cargo, a crate whose
+    sources changed ends with a purged .so and an exec node that REFUSES TO START, and that is silent from outside: L1
+    keeps producing blocks and /status stays 200 while nado-exec restart-loops, the only symptom being the wallet's "exec
+    node unreachable" (it cost this fleet two days once). Treat "no-cargo-stale-purged" as an outage: that box needs cargo
+    and a rebuild.
 
-    That failure is silent from the outside: L1 keeps producing blocks and /status stays 200 while
-    nado-exec restart-loops, and the only user-visible symptom is the wallet reporting "exec node
-    unreachable". It cost this fleet two days once already. An update wave that reports
-    "no-cargo-stale-purged" for any crate means that box needs cargo and a rebuild before its exec layer
-    comes back; treat it as an outage, not a degradation.
-
-    A crate with no prior .so and no cargo is reported "pure-python" for historical reasons — that name is
-    now only accurate for crates nothing mandatory loads.
+    A crate with no prior .so and no cargo is reported "pure-python", a historical name for "never built here".
     (mldsa44 additionally self-guards via a startup interop self-test, and every STARK loader now runs the same
     known-answer self-test at load, so a stale binary is rejected even outside this path — belt and suspenders.)
 

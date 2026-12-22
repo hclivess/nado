@@ -808,7 +808,7 @@ class BlockPipeline:
 
             # AUDIT FIX: reject a block containing duplicate reserved txs (in-block uniqueness) —
             # closes the K-withdraw bond drain / slash-escape / chain-halt, duplicate-slash over-burn,
-            # and heartbeat/reveal DUPSORT desync forks.
+            # and reveal DUPSORT desync forks.
             assert_unique_reserved(block["block_transactions"])
 
             # AUTHORIZATION COMMITMENT (signature aggregation). Recompute (auth_root, auth_count) from the

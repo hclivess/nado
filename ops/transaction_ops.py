@@ -1539,7 +1539,7 @@ def reserved_uniqueness_key(tx):
     assembly (drop duplicates) and verify_block (reject duplicates), keeping them consistent. Without
     it, duplicate reserved txs in one block all validate against parent state and all apply, enabling:
     K `withdraw`s draining one unbond (slash-escape / chain-halt), duplicate `slash` over-burn/halt,
-    and heartbeat/reveal DUPSORT desync forks. Returns a hashable tuple."""
+    and reveal DUPSORT desync forks. Returns a hashable tuple."""
     r = tx.get("recipient")
     try:
         if r in ("withdraw", "unbond", "register", "msgkey", "auth", "pool", "delegate", "undelegate"):
@@ -2240,7 +2240,7 @@ def validate_transaction(transaction, logger, block_height, deep=False):
     # SENDER must be a real keyed address — never a reserved protocol pseudo-recipient.
     assert validate_address(transaction["sender"], allow_reserved=False), f"Invalid sender {transaction['sender']}"
     # RECIPIENT (the target) must be a checksum-valid address OR a reserved protocol recipient
-    # (bond/unbond/register/heartbeat/alias/…) OR a REGISTERED ALIAS name (send-to-alias). A malformed/
+    # (bond/unbond/register/alias/…) OR a REGISTERED ALIAS name (send-to-alias). A malformed/
     # typo target with a bad checksum, or an unregistered alias, is rejected.
     _recip = transaction["recipient"]
     if not validate_address(_recip):
@@ -4087,7 +4087,7 @@ def index_transactions(block, sorted_transactions, logger):
                             sender=transaction["sender"],
                             recipient=_recip)
         # PUBKEY-ONCE (#19): record the sender's pubkey on its FIRST indexed tx (the one carrying it),
-        # so later txs from this sender (e.g. every-epoch heartbeats) may omit the 1312-byte key.
+        # so later txs from this sender (e.g. every-epoch duties) may omit the 1312-byte key.
         # Idempotent (skip if already stored); revert is handled symmetrically in unindex_transactions.
         # STORED VERBATIM, SO ITS SPELLING IS CONSENSUS: key_bound later compares this string exactly, and
         # without excluded_witness_check (all of betanet-8) a relayer could re-case a first tx's key (same txid, still valid) and lock the owner's

@@ -19,7 +19,7 @@ objective finality, deliberate simplicity) intact.
 ### 1.1 The problem programmability would solve
 
 NADO already extends itself by hand. Every protocol action — `bond`, `unbond`,
-`withdraw`, `register`, `heartbeat`, `slash`, `attest`, `commit`, `reveal` — is a
+`withdraw`, `register`, `slash`, `attest`, `commit`, `reveal` — is a
 **reserved keyless recipient** (`RESERVED_RECIPIENTS` in `protocol.py`) with a hardcoded
 arm in `ops/account_ops.py:reflect_transaction` and a matching validation arm in
 `ops/transaction_ops.py`. That list only grows, and **each addition is a

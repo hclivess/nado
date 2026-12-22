@@ -1,4 +1,4 @@
-# Storage, crash-safety, and the "stuck node" fixes
+# Storage, crash safety and the state root
 
 ## A schemaless LMDB key-value index
 
@@ -72,19 +72,13 @@ drive a field below zero (returns `False`, leaves the doc unchanged) — so a ba
 fails **closed** instead of going negative. Because doc encoding is canonicalized (deterministic
 field order), every revert returns a document **byte-identical** to its pre-apply state.
 
-## "Stuck node" fixes (S2a)
+## No disk operation may hang the core thread
 
-Every unbounded/blocking disk operation that could wedge the core thread was fixed (these are
-independent of the index engine and still apply):
-
-- `set_latest_block_info` / `set_earliest_block_info` → atomic `_update_block_ends`
-  (temp file + fsync + `os.replace`). The old write-then-**read-back-and-compare**
-  `while not old_hash == new_hash` loop could spin forever; it is gone.
-- `save_block` → segment append + fsync BEFORE the locator commits, bounded retries, then
-  **raise** (the old `while True` spun forever on a full disk). The parent-rewrite
-  `update_child_in_latest_block` is gone entirely — `child_hash` is derived from the
-  number→hash index at read time (append-only storage forbids in-place rewrites, and the
-  derived pointer is more reorg-correct anyway).
+- `set_latest_block_info` / `set_earliest_block_info` write through one atomic `_update_block_ends`
+  (temp file + fsync + `os.replace`).
+- `save_block` appends to the segment and fsyncs BEFORE the locator commits, with bounded retries, then
+  **raises**. Storage is append-only: `child_hash` is derived from the number→hash index at read time,
+  which also keeps it correct across a reorg.
 - `rollback_one_block` → raises `MissingParentError` when the parent block is missing (e.g. a
   snapshot-bootstrapped node rolling back past its checkpoint), and `FinalityViolation` when the
   reorg would cross the enforced finality floor; `core_loop` catches both and resyncs forward.
@@ -105,14 +99,27 @@ contents depend on a node's height/retention/reorg history, not on the block seq
 made catching-up nodes diverge (the betanet-8 fresh-sync wedge — see
 [determinism-and-chain-id.md](determinism-and-chain-id.md)). Blocks stay secured by their own hash chain.
 
-Being carried-but-unrooted also means the number↔hash index is the one store that grows forever in every
-mode (144 B/block, ~7 GiB at ten years) and that no node may prune on its own — different retention would
-mean different `snapshot_hash` values. Bounding it deterministically in the checkpoint height, and why
-`block_by_hash` can use a far shallower window than `block_by_num`, is worked out in
-[index-pruning.md](index-pruning.md).
+The number↔hash index is bounded by a rule on the checkpoint height C, never by a node's own policy: a
+snapshot carries `block_by_num` for the last `INDEX_RETENTION_NUM` heights and `block_by_hash` for the last
+`INDEX_RETENTION_HASH`, so every node builds the same `snapshot_hash` and may prune below the window. Why the
+second window can be far shallower is in [index-pruning.md](index-pruning.md).
 
-## Migration
+## Computing the state root on every block
 
-The `reindex_fast.rebuild_from_blocks` full rebuild is gone. What remains is the resumable
-tx-history reindex (`HistoryDuties._start_tx_reindex` in `loops/history_duties.py`, marker
+The root is in every block hash, so it is computed for every block, and walking the whole state each time grew
+with the chain. `snapshot_ops` keeps the sorted keys and leaf digests of the last root, re-reads only the rows
+the last commits touched, and folds the same leaves in the same order. The result is the walk's root, bit for
+bit, and it is checked:
+
+- every `ROOT_CHECK_EVERY_S` a thread beside the block path walks a snapshot of the same state. A difference
+  marks the root suspect, and the next root is walked inline, which decides, logs and rebuilds;
+- a block is never refused over its root until `confirm_l1_state_root` has walked the state in full.
+
+`NADO_ROOT_INC` picks the mode per node: `trust` (the default, as above), `verify` (walk every block and use the
+walk) or `off` (walk only). **Nothing that grows with the state may run once per block, or on every Nth block, on
+the core thread.**
+
+## Rebuilding the transaction history
+
+The one rebuild from block bodies is the resumable tx-history reindex (`HistoryDuties._start_tx_reindex` in `loops/history_duties.py`, marker
 `index/tx_reindex.json`), which rebuilds only the `tx*` history rows from the canonical bodies.

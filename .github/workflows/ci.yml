@@ -91,8 +91,10 @@ jobs:
         run: |
           mkdir -p ~/.nado-android && cd ~/.nado-android
           m=https://repo1.maven.org/maven2
-          curl -sSfL -o json.jar $m/org/json/json/20231013/json-20231013.jar
-          curl -sSfL -o bcprov-jdk18on-1.80.jar $m/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+          # Maven answers 429 to a busy runner address (run 51089560498 failed on it): wait and ask again
+          fetch() { curl -sSfL --retry 8 --retry-delay 15 --retry-all-errors -o "$@"; }
+          fetch json.jar $m/org/json/json/20231013/json-20231013.jar
+          fetch bcprov-jdk18on-1.80.jar $m/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
           echo "0f18192df289114e17aa1a0d0a7f8372cc9f5c7e4f7e39adcf8906fe714fa7d3  json.jar
           e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249  bcprov-jdk18on-1.80.jar" | sha256sum -c -
       - name: test suite (tests/ci_exclude.txt moved to the native job)

@@ -1359,7 +1359,8 @@ def recert_put(address: str, epoch: int):
     """Record a recert of `address` at `epoch` in BOTH indexes (apply-side, inside the block txn).
     DUPSORT treats an exact-dup put as a no-op, so replaying the same block is idempotent."""
     # Two revert-safe indexes: recerts (address -> epoch) for recert_latest, and recert_by_epoch
-    # (epoch -> address) so get_open_registry can range-scan the currently-leased set (like heartbeats did).
+    # (epoch -> address) so get_open_registry can range-scan the currently-leased set. INVARIANT: every write or delete touches
+    # BOTH (here, recert_del, recert_bucket_del); nothing re-mirrors one from the other at boot any more.
     def _do(txn):
         txn.put(address.encode(), be8(int(epoch)), db=_dbs()["recerts"], dupdata=True)
         txn.put(be8(int(epoch)), address.encode(), db=_dbs()["recert_by_epoch"], dupdata=True)
@@ -1376,8 +1377,7 @@ def recert_del(address: str, epoch: int):
 
 def recert_addresses_after(floor_epoch: int):
     """Set of addresses with a recert in some epoch > floor_epoch — i.e. the OPEN-lane present set (a valid
-    lease). Range-scan the epoch index from floor_epoch+1. This replaces heartbeat_addresses_after: presence
-    IS a fresh recert, so there's no separate heartbeat mechanism (doc/presence-dividend.md §2.4)."""
+    lease). Range-scan the epoch index from floor_epoch+1: presence IS a fresh recert (doc/presence-dividend.md §2.4)."""
     start = max(0, floor_epoch + 1)
     def _do(txn):
         addrs = set()
@@ -1387,24 +1387,6 @@ def recert_addresses_after(floor_epoch: int):
                     addrs.add(v.decode())
         return addrs
     return _read(_do)
-
-
-def backfill_recert_by_epoch() -> int:
-    """One-time, IDEMPOTENT migration. The recert_by_epoch (epoch->address) index was introduced AFTER the
-    recerts (address->epoch) index already held rows, so on an existing chain it starts EMPTY — and
-    get_open_registry reads recert_by_epoch, so any miner whose recert predates the index shows up as
-    ABSENT even though its lease is valid (a permanent stuck-'absent'). Copy every (address, epoch) from
-    recerts into recert_by_epoch; DUPSORT dedups exact pairs, so re-running is a no-op. Returns rows copied."""
-    def _do(txn):
-        rows = []
-        with txn.cursor(db=_dbs()["recerts"]) as cur:          # key=address, value=be8(epoch)
-            for k, v in cur:
-                rows.append((bytes(v), bytes(k)))              # recert_by_epoch: key=be8(epoch), value=address
-        rbe = _dbs()["recert_by_epoch"]
-        for ekey, addr in rows:
-            txn.put(ekey, addr, db=rbe, dupdata=True)          # exact-dup put is a silent no-op under DUPSORT
-        return len(rows)
-    return _write(_do)
 
 
 def recert_latest(address: str) -> int:

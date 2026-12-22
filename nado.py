@@ -4411,18 +4411,6 @@ try:
 except Exception as _e:
     logger.error(f"checkpoint sweep failed (non-fatal): {_e}")
 
-# Self-heal the recert_by_epoch presence index on EVERY boot (idempotent). get_open_registry reads this
-# epoch-keyed index; on a node upgraded across the heartbeat->lease refactor it starts empty, so any miner
-# whose recert predates the index would be reported ABSENT despite a valid lease. Mirroring the existing
-# recerts once fixes them without a re-registration. No-op once the index is populated (DUPSORT dedups).
-try:
-    from ops import kv_ops as _kv
-    _bf = _kv.backfill_recert_by_epoch()
-    if _bf:
-        logger.warning(f"recert_by_epoch backfill: mirrored {_bf} recert row(s) into the presence index")
-except Exception as _e:
-    logger.error(f"recert_by_epoch backfill failed (non-fatal): {_e}")
-
 if not keyfile_found():
     save_keys(generate_keys())
     # NOTE: we intentionally do NOT save our own IP as a peer here. Doing so put self into the

@@ -21,8 +21,8 @@ UNCARRIED_SHIELD_ESCROW = 1_123_000
 
 
 def create_indexers():
-    """Open the single LMDB env with all named sub-DBs and seed/heal derived state (totals seed,
-    recert_by_epoch backfill). Idempotent — runs on every boot, fresh or existing data dir."""
+    """Open the single LMDB env with all named sub-DBs and seed the totals row.
+    Idempotent — runs on every boot, fresh or existing data dir."""
     # ONE LMDB env with named sub-DBs so the whole incorporate_block mutation (account docs, tx
     # index, block index, totals, recerts) commits in a SINGLE write transaction -> crash-atomic
     # (audit LO-1/CO-4). The schema is schemaless msgpack documents (no DDL): see ops/kv_ops.py for
@@ -35,11 +35,6 @@ def create_indexers():
     # PoW; fidelity = continuity over recerts, clamped to FIDELITY_CAP on read by open_shares).
     kv_ops.init_env()      # opens the env + creates every sub-DB (replaces CREATE TABLE DDL)
     kv_ops.totals_seed()   # seed totals to {0,0} once (idempotent re-run)
-    # IDEMPOTENT self-heal: mirror any pre-existing recerts into the (later-added) recert_by_epoch index,
-    # so an upgraded node never reports a validly-leased miner as ABSENT. No-op once the index is populated.
-    n = kv_ops.backfill_recert_by_epoch()
-    if n:
-        print(f"[startup] recert_by_epoch backfill: {n} recert row(s) mirrored", flush=True)
 
 
 def make_folders():
