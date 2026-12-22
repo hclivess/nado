@@ -238,6 +238,19 @@ def check_target_match(transaction_list, block_number, logger):
         return False
 
 
+def builds_into(transaction, block_number) -> bool:
+    """May WE BUILD this tx into block_number, judged by its landing window alone? The one landing rule of the assembler:
+    the set we advertise (match_transactions_target), the set we build and the set we spend time validating
+    (BlockPipeline._candidate_pool) all ask it. INVARIANT: reads the signed tx and the height only (lands_in_slot)."""
+    if _lands_flexibly(transaction, block_number):
+        # INCLUSION DELAY: a flexibly-landing tx becomes eligible only from its sender-set min_block (default 0). Set to
+        # submit_tip + a couple blocks by wallets, this guarantees the tx has gossiped to EVERY producer before any of
+        # them may include it. min_block is in the signed txid, so every node agrees on the eligibility window; absent
+        # -> 0 keeps historical blocks valid. A tx that missed min_block waits for its next slot: builder policy only.
+        return lands_in_slot(transaction, block_number)
+    return transaction["max_block"] == block_number      # timing-critical: exact landing
+
+
 def match_transactions_target(transaction_list, block_number, logger):
     """Producer-side pool filter — the assembly mirror of check_target_match: keep only txs targeting
     this block number, drop duplicate reserved txs and cap blobs to the per-block byte budget, i.e.
@@ -254,7 +267,6 @@ def match_transactions_target(transaction_list, block_number, logger):
             # single poison mempool tx would otherwise halt production on every node that holds it.
             # (validate_transaction now rejects malformed min_block at admission; this is the belt.)
             try:
-                tb = transaction["max_block"]
                 txid = transaction.get("txid")
                 # AT-MOST-ONCE (2026-07): never re-select a txid already mined (in the on-chain tx-index) or
                 # already picked for THIS candidate. A flexibly-landing tx is otherwise eligible for every
@@ -262,18 +274,7 @@ def match_transactions_target(transaction_list, block_number, logger):
                 # the bridge-deposit double-credit. verify_block enforces the same rule for remote blocks.
                 if txid in seen or kv_ops.tx_get(txid) is not None:
                     continue
-                if _lands_flexibly(transaction, block_number):
-                    # INCLUSION DELAY: a flexibly-landing tx becomes eligible only from its sender-set
-                    # min_block (default 0). Set to submit_tip + a couple blocks by wallets, this guarantees
-                    # the tx has gossiped to EVERY producer before any of them may include it — so all nodes
-                    # hold the identical mature tx set at each height and build byte-identical blocks (the
-                    # deterministic fast-forward then always hits). min_block is in the signed txid, so every
-                    # node agrees on the eligibility window; absent -> 0 keeps historical blocks valid.
-                    # A tx that missed min_block waits for its next slot (lands_in_slot): builder policy only.
-                    if lands_in_slot(transaction, block_number):
-                        matched_txs.append(transaction)
-                        seen.add(txid)
-                elif tb == block_number:             # timing-critical: exact landing
+                if builds_into(transaction, block_number):
                     matched_txs.append(transaction)
                     seen.add(txid)
             except Exception as e:

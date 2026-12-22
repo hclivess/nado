@@ -13,7 +13,7 @@ from ops.account_ops import (
 from ops.block_ops import (
     save_block, set_latest_block_info, construct_block, check_target_match,
     valid_block_timestamp, block_already_indexed, block_content_hash, index_block_number,
-    sign_block, verify_block_signature, get_block_hash_by_number)
+    sign_block, verify_block_signature, get_block_hash_by_number, builds_into)
 from ops.data_ops import sort_list_dict, get_byte_size
 from ops.reward_ops import credit_block_reward, apply_treasury_burn
 from ops.transaction_ops import (
@@ -119,7 +119,13 @@ class BlockPipeline:
         candidates). Excluded txs stay in the pool: one that turns valid later still gets its chance,
         the rest age out via remove_outdated_transactions. The incremental validate_all_spending pass
         keeps the aggregate per-account spend of the SELECTED set within balance, so verify_block's
-        whole-block spending check cannot abort our own candidate either."""
+        whole-block spending check cannot abort our own candidate either.
+
+        ONLY WHAT CAN LAND AT next_height IS VALIDATED (2026-12-22, builds_into). The pass used to validate the whole pool,
+        signatures included, on every assembly: a bond waiting ten blocks for its height was verified ten times for
+        nothing, and a tx that could not land still used up its sender's balance in the ledger, pushing out one that could.
+        INVARIANT: walk in txid order, never pool order. The pool is in arrival order, so when a sender's txs together
+        overspend, two nodes holding the same txs kept different ones and built different blocks."""
         next_height = self.memserver.latest_block["block_number"] + 1
         pool = self.memserver.transaction_pool.copy()
         selected = []
@@ -128,8 +134,10 @@ class BlockPipeline:
         # P=800, once a second, on this thread. ledger.add() only commits a tx that passes, so a
         # rejected one leaves the running totals exactly as re-deriving from `selected` did.
         ledger = SpendingLedger()
-        for tx in pool:
+        for tx in sorted(pool, key=lambda t: str(t.get("txid"))):
             try:
+                if not builds_into(tx, next_height):
+                    continue
                 # AT-MOST-ONCE (halt fix 2026-07-11): an ALREADY-MINED txid must never enter our own
                 # candidate. verify_block would drop it — but only AFTER construct_block hashed the set,
                 # mutating the block post-hash so save_block refuses it and we wedge on this height

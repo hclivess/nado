@@ -8,8 +8,8 @@ or <--home>/nado):
   index/   — the LMDB key-value state (accounts, producer sets, finality, indices)
   logs/    — node logs
 
-Your keys (private/) and known peers (peers/) are KEPT. On the next start the node rebuilds
-genesis — which re-seeds the public bootstrap peer (38.242.201.206) — and resyncs the chain
+Your keys (private/) and known peers (peers.dat) are KEPT. On the next start the node rebuilds
+genesis, dials its known peers and the bootstrap seeds, and resyncs the chain
 from the network. Use this when a node is stuck (e.g. can't find peers, wrong/forked chain).
 
 Stop the node FIRST (systemctl stop nado, or CTRL+C / http://127.0.0.1:9173/terminate).
@@ -22,13 +22,13 @@ import sys
 
 from ops.data_ops import get_home
 
-# Chain state only. private/ (keys) and peers/ (known peers) are deliberately NOT wiped.
+# Chain state only. private/ (keys) and peers.dat (known peers) are deliberately NOT wiped.
 TO_WIPEOUT = ["blocks", "index", "logs"]
 
 
 def purge(assume_yes=False):
     """Delete the chain-state dirs (blocks/, index/, logs/) under the data home after confirmation
-    (skipped with assume_yes), keeping private/ and peers/ so the node resyncs from the network
+    (skipped with assume_yes), keeping private/ and peers.dat so the node resyncs from the network
     under the same identity. No-op if the state is already clean. Node must be stopped first."""
     home = get_home()
     present = [d for d in TO_WIPEOUT if os.path.exists(f"{home}/{d}")]
@@ -41,7 +41,7 @@ def purge(assume_yes=False):
     print("This will DELETE (node will resync from genesis):")
     for d in present:
         print(f"  - {home}/{d}")
-    print(f"Kept: {home}/private (keys), {home}/peers (peers).")
+    print(f"Kept: {home}/private (keys), {home}/peers.dat (peers).")
 
     if not assume_yes:
         if input("Proceed? [y/N] ").strip().lower() not in ("y", "yes"):
