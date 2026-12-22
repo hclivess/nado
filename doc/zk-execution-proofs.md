@@ -39,7 +39,7 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
   only its `cid`); `chainResultAlg`/`algHashn` give a client-side preview that byte-matches the contract's
   in-VM alghash. Deploy with `python -m execnode.games.deploy <name>`.
 - **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, dice, roulette, slots, mines, blackjack (banked/beacon);
-  tictactoe, connect4, reversi, chess (PvP board); farkle (multi-seat dice); **bet** (parimutuel — string
+  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel); **bet** (parimutuel — string
   metadata stored as digests, per-user positions via read-only view methods); **battleship** (alghash
   merkle-sum board, per-shot proofs on the `ARG` bus); **pets** (tamagotchi NFTs — gene/stat/train +
   12-turn battle, differentially verified); **holdem** (multiplayer table stakes, layered side pots, an
@@ -64,7 +64,7 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
     ARG row emits its `(owning call, index, loaded value)` tuple onto the bus, and the multiset must balance —
     a tampered, truncated, reordered, or cross-call-swapped argument makes the proof unverifiable
     (`tests/test_zkvm_args.py` proves each of those negatives). The earlier arg-packing ports
-    (roulette's 37-bit mask, farkle's keep-packing) still work — packing is simply no longer *required*.
+    (roulette's 37-bit mask, sixfold's packed runs) still work — packing is simply no longer *required*.
   - **Gas/trace ceiling raised to the true AIR capacity:** `GAS_LIMIT = 131070`, `MAX_T = 2^17 = 131072`
     (`stark.MAX_TRACE_ROWS`). Traces pad to the next power of two of their *actual* length, so small calls
     prove exactly as fast as before; only the ceiling moved.

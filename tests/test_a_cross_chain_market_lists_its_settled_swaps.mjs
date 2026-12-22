@@ -24,7 +24,7 @@ const box = { innerHTML: "" };
 const env = {
   otcOrders: () => orders, mktKeyOf: (od) => od.key, OTC_ASK: 1, OTC_INTRA: 3, $: () => box, dapp: { cursor: 400 },
   esc: (x) => String(x), LT: (k, en) => en, fmtAgo: (t) => Math.round((Date.now() - t) / 1000) + "s ago",
-  fmtPrice: (x) => x.toFixed(2), otcPrice: (od) => Number(od.namtRaw / 10n ** 10n) / Number(od.wamt),
+  fmtPrice: (x) => x.toFixed(5), xpx: (npc) => (npc > 0 ? 1 / npc : 0), otcPrice: (od) => Number(od.namtRaw / 10n ** 10n) / Number(od.wamt),
   rawToNado: (r) => String(BigInt(r) / 10n ** 10n), shortAddr: (x) => x || "—",
 };
 const lib = new Function(...Object.keys(env), SRC.slice(a, b) + "; return { xTrades, renderXTrades };")(...Object.values(env));
@@ -33,8 +33,8 @@ ok(t.map((x) => x.o).join() === "2,1", `only this market's settled swaps, newest
 lib.renderXTrades("mktTrades", "eth", "ETH");
 const rows = box.innerHTML.split("<tr>").slice(2);
 ok(rows.length === 2 && /class="dn">Sell/.test(rows[0]) && /class="up">Buy/.test(rows[1]), "the taker of a bid sold NADO, of an ask bought it");
-ok(/<td>1250\.00<\/td><td>5<\/td><td>0\.004<\/td>/.test(rows[0]) && /<td>1492\.54<\/td><td>10<\/td><td>0\.0067<\/td>/.test(rows[1]),
-  "each row: the price in NADO per coin as the book shows it (10 NADO for 0.0067 ETH = 1,492.54), then both amounts");
+ok(/<td>0\.00080<\/td><td>5<\/td><td>0\.004<\/td>/.test(rows[0]) && /<td>0\.00067<\/td><td>10<\/td><td>0\.0067<\/td>/.test(rows[1]),
+  "each row: the price in coin per NADO as the book shows it (0.0067 ETH for 10 NADO = 0.00067), then both amounts");
 ok(/600s ago/.test(rows[0]) && /1800s ago/.test(rows[1]) && /t2/.test(rows[0]), "…when it filled (its fill height at ~6 s a block) and its taker");
 box.innerHTML = ""; orders.length = 0; lib.renderXTrades("mktTrades", "eth", "ETH");
 ok(/No swap has settled in this market yet\./.test(box.innerHTML), "a market with none says so");

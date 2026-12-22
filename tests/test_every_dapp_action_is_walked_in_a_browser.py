@@ -33,6 +33,10 @@ IMPORT_RE = re.compile(r'(?:from\s+|import\s*\(\s*)["\'](?:\./|/static/)([A-Za-z
 # the SDK's own generic helpers are not a page's actions (nadodapp.js "bet" is the banked-game helper each page reaches
 # through its own module, which is counted there)
 NOT_A_PAGE_ACTION = {"nadodapp.js"}
+# A sealed duel (static/sealedduel.js) extends the move-log duel of duelgame.js for its lobby, tables and rematch. It has
+# no moves and replaces wire() and renderActive(), so the parent's in-game actions have no control on its pages and no
+# method in its contracts (checked below against the page's contract source, so this cannot hide a real action).
+INHERITED_WITHOUT_A_CONTROL = {"sealedduel.js": {"abort", "agree", "move", "resign"}}
 
 
 def page_actions():
@@ -47,7 +51,7 @@ def page_actions():
         src = open(path, encoding="utf-8").read()
         out = set(CALL_RE.findall(src))
         for dep in IMPORT_RE.findall(src):
-            out |= methods_of(dep, seen)
+            out |= methods_of(dep, seen) - INHERITED_WITHOUT_A_CONTROL.get(js, set())
         return out
     pages = {}
     for html in sorted(glob.glob(os.path.join(STATIC, "*.html"))):
@@ -100,10 +104,6 @@ GAPS = {
     # reclaim voids only a game opened by the pre-commit-reveal code (open now refuses a zero commitment): no game
     # that reclaim accepts can be created any more, so no click can reach it.
     "coinflip": {"reclaim"},
-    # fund / close: farkle.js imports bankedgame.js as a READER only; the farkle contract has neither method.
-    # settle needs a seat banked to the 4000 target through honest holds — many turns the walk does not play out.
-    # (hold is walked since grn, the seat's roll count the dice are seeded with, entered farkle's _view, 2026-12-20.)
-    "farkle": {"close", "fund", "settle"},
     # agree/reveal: the page offers Settle (agree) and the reveal only once its engine has a 10-point winner —
     # a whole game of hexholm, which the table walk does not play out.
     "hexholm": {"agree", "reveal"},
@@ -115,7 +115,7 @@ GAPS = {
     # reveal: sent only by a hidden-deck game whose engine reached "over" — a full deck-building game.
     "stormhold": {"reveal"},
 }
-MAX_GAPS = 10
+MAX_GAPS = 7
 
 fails = 0
 
@@ -127,6 +127,11 @@ def check(name, ok, detail=""):
         fails += 1
 
 
+sealed_src = open(os.path.join(ROOT, "execnode", "games", "_sealed.py"), encoding="utf-8").read()
+sealed_js = open(os.path.join(STATIC, "sealedduel.js"), encoding="utf-8").read()
+check("an inherited action left out of a sealed duel is in neither its contract nor its own page script",
+      '"timeout"' in sealed_src and all(f'"{m}"' not in sealed_src and f".{m}(" not in sealed_js
+                                        for m in INHERITED_WITHOUT_A_CONTROL["sealedduel.js"]))
 pages = page_actions()
 walked, walk_files = walked_actions()
 total = sum(len(v) for v in pages.values())

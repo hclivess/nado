@@ -755,7 +755,7 @@ export function renderWallet(dapp) {
   const signedIn = !!dapp.me;
   const wc = $("walletcard"); if (wc) wc.classList.toggle("signed", signedIn);   // balances and bank controls show only once they mean something
   if ($("btnSignIn")) $("btnSignIn").classList.toggle("hidden", signedIn);
-  if ($("who")) $("who").textContent = signedIn ? disp(dapp.me) : "not signed in";
+  if ($("who")) $("who").textContent = signedIn ? disp(dapp.me) : _t("notSignedIn", "not signed in");   // every game page shows this: English-only here is English in 17 languages
   const hw = document.getElementById("hdrWallet");
   if (hw) {
     hw.classList.toggle("in", signedIn);
@@ -1070,7 +1070,7 @@ export const confirmingLabel = (verb) => (verb ? verb + " — " : "") + _t("conf
 // ---- the shared auto-rolling table schema (roulette / dice / video-table games) -------------------
 // NOTE: the banked-table reader lives in ONE place — BankedGame (static/bankedgame.js): `bg.read(sto, t)` and
 // `bg.ids(sto)`. Every house game (dice, roulette, blackjack, mines, slots, …) uses it; there is no second
-// table reader here. (Round/phase games farkle + holdem keep a t0-based reader that BUILDS ON bg.read.)
+// table reader here. (Round/phase games such as holdem keep a t0-based reader that BUILDS ON bg.read.)
 
 // ---- sticky inputs: what the player typed survives the wallet round-trip and the next turn --------
 // stickyInputs(dapp, ids): per-game localStorage memory for bet/stake/amount fields — a 0.001-NADO bet
@@ -1484,7 +1484,7 @@ export class NadoDapp {
   // so a beacon game can compute the same result the contract will. bh(h) reads the cache (hex|null|undefined).
   // DEFAULT = FINALIZED hashes (immutable) — required for HIDDEN info (Hold'em hole cards): a pre-finality
   // hash that reorged would silently show a different hand at showdown. fast:true opts into the PROVISIONAL
-  // (pre-finality) tail — only for PUBLIC, on-chain-VALIDATED randomness (Farkle dice): a reorg there just
+  // (pre-finality) tail — only for PUBLIC, on-chain-VALIDATED randomness (wheel spins): a reorg there just
   // reverts the settling tx (a visible retry), never silent unfairness. fast cuts the reveal wait from
   // ~FINALITY_DEPTH (~90s) to ~one block (~6-18s). A fast (unfinal) hash is cached but re-checked (it can
   // still change), so we never freeze a provisional value.

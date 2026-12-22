@@ -7,8 +7,8 @@ rank) be paid at most once, so re-running is safe; the payout is auditable (anyo
 board and check the same addresses were paid).
 
 Leaderboard = WINS (a uniform, on-chain-settled metric across both game shapes):
-  · duel games (scrapline, stormhold): a settled game's winner (wr = 1→p1, 2→p2)
-  · banked games (dice, farkle, blackjack): a settled seat that WON (gw truthy), credited to its player (ga)
+  · duel games (scrapline, stormhold, sixfold): a settled game's winner (wr = 1→p1, 2→p2)
+  · banked games (dice, blackjack): a settled seat that WON (gw truthy), credited to its player (ga)
 
 Payout: a per-game daily budget split by rank (Webgame's Odměny taper). Run daily (cron / a NADO routine).
 """
@@ -30,7 +30,7 @@ GAMES = [
     (0, "28da34f204923d91f6486edfa4504427", "banked"),   # dice
     (1, "d624fe09b631773a607ddfaecb9e5191", "duel"),      # scrapline
     (2, "9fcfa11f570cb3b2d720e3db71c602d8", "duel"),      # stormhold
-    (3, "92d2e33c094528aa4cf13fd531e1bba8", "banked"),    # farkle
+    (3, "92d2e33c094528aa4cf13fd531e1bba8", "duel"),      # sixfold (farkle until 2026-12-22, same contract id)
     (4, "7d3d1f539b9dc228c359a52efc460c49", "banked"),    # blackjack
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)
     (6, "13b82a08e3278cc56f50c14b092804d4", "banked"),     # slots

@@ -156,11 +156,11 @@ try {
   const a0 = await evl(`({ n: document.querySelectorAll("#appAdStage .ad.on").length, c: document.getElementById("appAdCount").textContent,
     href: document.querySelector("#appAdStage .ad.on").getAttribute("href"), tgt: document.querySelector("#appAdStage .ad.on").target, rel: document.querySelector("#appAdStage .ad.on").rel,
     shown: !document.getElementById("appAdCard").classList.contains("hidden") })`);
-  check("on by default: one ad at a time, a link to its app in a new tab, counted (1 / 26)",
-    a0.shown && a0.n === 1 && a0.c === "1 / " + ads.APP_ADS.length && /^https:\/\/[a-z0-9]+\.nadochain\.com$/.test(a0.href) && a0.tgt === "_blank" && a0.rel === "noopener", JSON.stringify(a0));
+  check("on by default: one ad at a time, a link to its app in a new tab, counted (k / all; at 400 ms an ad a busy machine may read the second)",
+    a0.shown && a0.n === 1 && new RegExp("^[0-9]+ / " + ads.APP_ADS.length + "$").test(a0.c) && /^https:\/\/[a-z0-9]+\.nadochain\.com$/.test(a0.href) && a0.tgt === "_blank" && a0.rel === "noopener", JSON.stringify(a0));
   await sleep(1000);
   const a1 = await evl(`document.getElementById("appAdCount").textContent`);
-  check("it moves on by itself while in view", a1 !== "1 / " + ads.APP_ADS.length, a1);
+  check("it moves on by itself while in view", a1 !== a0.c, a0.c + " -> " + a1);
   await evl(`document.getElementById("below").scrollIntoView()`); await sleep(300);
   const p0 = await evl(`document.getElementById("appAdCount").textContent`); await sleep(1300);
   const p1 = await evl(`[document.getElementById("appAdCount").textContent, document.getElementById("appAdCard").classList.contains("paused")]`);

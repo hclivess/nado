@@ -407,7 +407,6 @@ function doRender() {
   const wc = $("walletcard"); if (wc) wc.classList.toggle("signed", !!dapp.me);
   renderWallet(dapp);                                 // who you are + both balances; without this a
                                                       // completed sign-in never showed up on the page
-  if (!dapp.me) { const w = $("who"); if (w) w.textContent = LT("notSignedIn", "not signed in"); }   // the SDK writes it in English
   fillAssetPicker($("newAsset"), { withNado: false });
   fillAssetPicker($("limGiveAsset"));
   fillTokenPicker();

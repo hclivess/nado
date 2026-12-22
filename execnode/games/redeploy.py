@@ -57,7 +57,7 @@ NO_FRONTEND = {"reserve", "faucet", "airdrop"}          # airdrop: the wallet's 
 # scripts/operator/_faucet_rewards.py carries its own CID table, keyed by a stable row index. Resolving the game from the
 # row's `kind` works for every "<game>-daily" row; the banked/duel rows need this map. Fail loudly rather
 # than guess: a wrong row here pays a board's rewards out of the wrong contract.
-FAUCET_ROW_GAME = {0: "dice", 1: "scrapline", 2: "stormhold", 3: "farkle", 4: "blackjack",
+FAUCET_ROW_GAME = {0: "dice", 1: "scrapline", 2: "stormhold", 3: "sixfold", 4: "blackjack",
                    6: "slots", 7: "mines"}
 
 BATCH = 5                 # deploys per wave — comfortably inside the ~20-block expiry at ~1 tx/block

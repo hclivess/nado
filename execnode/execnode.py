@@ -4049,7 +4049,7 @@ async def h_blockhash(request):
     DEFAULT is the FINALIZED state — a hash there can never reorg. This MUST be used for HIDDEN information
     (Hold'em hole cards): a provisional hash that reorged would silently show a player a different hand at
     showdown than they played. ?provisional=1 opts INTO the fast pre-finality tail — only safe for PUBLIC,
-    on-chain-VALIDATED randomness (Farkle dice, wheel spins): if such a hash reorgs, the settling tx simply
+    on-chain-VALIDATED randomness (wheel spins): if such a hash reorgs, the settling tx simply
     reverts and the player re-acts — a visible retry, never silent unfairness. It cuts the reveal wait from
     ~FINALITY_DEPTH blocks (~90s) to ~one block (~6-18s)."""
     ns = request.query.get("ns", "default")

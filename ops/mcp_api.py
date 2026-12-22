@@ -343,7 +343,7 @@ APPS = [
     ("Blackjack", "https://blackjack.nadochain.com", "blackjack", "blackjack with an algorithmic dealer"),
     ("Mines", "https://mines.nadochain.com", "mines", "reveal safe tiles, cash out before a mine"),
     ("Texas Hold'em", "https://poker.nadochain.com", "poker", "multiplayer poker with no house"),
-    ("Farkle", "https://farkle.nadochain.com", "farkle", "push-your-luck dice"),
+    ("Sixfold", "https://sixfold.nadochain.com", "sixfold", "a dice-planning duel: the same twelve throws for both"),
     ("Chess", "https://chess.nadochain.com", "chess", "chess for stakes"),
     ("Pool", "https://pool.nadochain.com", "pool", "8-ball, one against one"),
     ("Battleship", "https://battleship.nadochain.com", "battleship", "hidden fleets, provable hits"),

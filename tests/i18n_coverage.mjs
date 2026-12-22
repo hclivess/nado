@@ -105,6 +105,15 @@ for (const f of STATIC_FILES) {
   if (!prefixes.size) { fails++; console.error("FAIL: found no DuelGame prefix — this guard's parser is stale"); }
   for (const p of prefixes) collectWrapped(dg, "this.T", p + ".");
 }
+// SEALED DUELS: sealedduel.js is the shared base of every sealed-run duel (Sixfold, …) and has ONE prefix, "sealed.",
+// for all of them. It calls through a local `T = this.T`, and labels its action buttons by element id.
+{
+  const sd = fs.readFileSync("static/sealedduel.js", "utf8"), n0 = refs.size;
+  collectWrapped(sd, "this.T", "sealed.");
+  collectWrapped(sd, "T", "sealed.");
+  for (const b of ["btnReveal", "btnTimeout", "btnCancel"]) refs.add("sealed." + b);
+  if (refs.size === n0) { fails++; console.error("FAIL: found no strings in static/sealedduel.js — this guard's parser is stale"); }
+}
 // THE LOBBY TOO (website/apps.html, served at nadochain.com/apps with THIS i18n.js). It lives outside static/, so
 // this guard never read it, and 61 of its keys — nav, hero, footer, the DEX/Lend/Pool/Sovereign/Scrapline/Hexholm/
 // Stormhold entries — rendered English in every language until 2026-09-29. Its game keys are built at runtime
@@ -130,7 +139,7 @@ const undef_ =[...refs].filter((k) => !en.has(k) && !k.endsWith(".") && !k.endsW
 if (undef_.length) { fails++; console.error(`FAIL: ${undef_.length} referenced key(s) in NO table (English-only fallbacks): ${undef_.slice(0, process.env.ALL ? 999 : 10).join(", ")}`); }
 
 // PLACEHOLDERS: the code's English default and every table must name the SAME {placeholders}, because the code
-// only supplies the ones its default uses. farkle.callReclaim passed {g} to a table reading "#{t}", hamster.stRun
+// only supplies the ones its default uses. farkle.callReclaim (page since retired) passed {g} to a table reading "#{t}", hamster.stRun
 // passed {k,n,t} to "{b}", and shield.badCode was one key for two messages, one with {m} and one without — each
 // rendered a literal "{t}" / "{b}" / "{m}" to the user in every language (fixed 2026-10-10).
 {

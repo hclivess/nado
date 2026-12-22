@@ -24,7 +24,7 @@ from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY
 from execnode.state import ExecState
 
 GAMES = ["coinflip", "dice", "roulette", "mines", "slots", "reversi", "connect4", "tictactoe",
-         "farkle", "chess", "blackjack", "bet", "battleship", "pets", "holdem", "stormhold", "scrapline",
+         "sixfold", "chess", "blackjack", "bet", "battleship", "pets", "holdem", "stormhold", "scrapline",
          "pool", "lend", "dex", "otc",
          "faucet", "sovereign", "hexholm", "hamster", "autogame", "reserve", "nft", "land", "airdrop"]
 

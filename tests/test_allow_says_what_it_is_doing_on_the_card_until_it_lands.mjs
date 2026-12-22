@@ -37,7 +37,7 @@ for (const id of ["renewOfferProgress", "renewOfferStep", "renewOfferBtns", "ren
   check(`the card has #${id}`, HTML.includes(`id="${id}"`));
 check("the progress line is announced to screen readers", /id="renewOfferProgress"[^>]*aria-live="polite"/.test(HTML));
 
-const fns = ["schemeLive", "schemeKeysLive", "renewKeyLive", "renewOfferValid", "renewOfferLive", "renewKeyIn",
+const fns = ["schemeLive", "schemeKeysLive", "renewPairCode", "renewKeyLive", "renewOfferValid", "renewOfferLive", "renewKeyIn",
              "renderRenewOffer", "renewOfferBusy", "renewOfferIdle", "renewOfferClose"].map((n) => fnSrc(n))
   .concat([fnSrc("renewOfferAllow", true)]);
 

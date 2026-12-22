@@ -44,7 +44,7 @@ T.get_account = lambda a, create_on_error=False: world["accts"].get(a)
 T.validate_register_referrer = lambda tx, h: None
 T.verify_register_device = lambda tx, anchor: {"ok": True}
 block_ops.get_block_hash_by_number = lambda n: "00" * 32
-DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False: world["key"]
+DA.device_binding_key = lambda dev, maxs, strict=False, canonical=False, **_kw: world["key"]
 
 
 def register(height, key, rows=None, accts=None, sender=ME):

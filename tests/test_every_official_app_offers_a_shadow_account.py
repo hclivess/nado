@@ -58,6 +58,12 @@ for f in sorted(os.listdir(STATIC)):
     if c and c.group(1) != "https://get.nadochain.com" and loads_sdk(p):
         apps.add(c.group(1))
 
+# The airdrop claim page wears the shared look but never asks a NADO wallet to sign (the other chain's wallet does, and the
+# NADO address comes in the link), so there is no account to offer. The day it opens the NADO signer, it must be listed.
+air = "".join(open(os.path.join(STATIC, f), encoding="utf-8").read() for f in ("airdrop.html", "airdrop-chrome.js"))
+if not re.search(r"exec_sign|new Dapp|\.connect\(\{|dapp\.(call|login|connect)", air):
+    apps.discard("https://airdrop.nadochain.com")
+
 check("0. the list and the official app pages were found", len(allow) >= 17 and len(apps) >= 17, (len(allow), len(apps)))
 check("1. every official app that signs through the wallet offers a private account", apps <= allow, sorted(apps - allow))
 check("1. the DEX and lending are among them",

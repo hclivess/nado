@@ -111,7 +111,7 @@ roots** (`prove_settlement`/`verify_settlement`), so proof coverage is unbounded
 **recursion** — folding the per-segment proofs into one O(1)-verify proof (needs an in-VM STARK verifier over
 a wide-sponge alghash), the DA availability/pruning window, and full-state (non-zkVM op families)
 settlement. **Games: all 15 ported + live on betanet-5** (coinflip/dice/roulette/slots/mines/blackjack +
-tictactoe/connect4/reversi/chess + farkle + bet + battleship + pets + holdem, in `execnode/games/`, all
+tictactoe/connect4/reversi/chess + sixfold + bet + battleship + pets + holdem, in `execnode/games/`, all
 E2E-tested in `tests/test_games_e2e.py`). See `doc/zk-execution-proofs.md`.
 
 **Contract upgradability (mainnet trust model).** Contracts are mutable by their owner by default and

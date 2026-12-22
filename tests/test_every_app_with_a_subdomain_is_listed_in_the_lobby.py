@@ -15,9 +15,17 @@ lobby = open(os.path.join(WEB, "apps.html"), encoding="utf8").read()
 listed = set(re.findall(r'url:"https://([a-z0-9-]+)\.nadochain\.com"', lobby))
 hosted = {m.group(1) for f in os.listdir(WEB)
           for m in [re.fullmatch(r"nginx-([a-z0-9-]+)\.nadochain\.com\.conf", f)] if m}
+# A renamed app's old address stays as a vhost that only redirects (farkle -> sixfold, #249): it is no app of its own, but
+# where it leads must be listed.
+moved = {}
+for h in hosted:
+    conf = open(os.path.join(WEB, f"nginx-{h}.nadochain.com.conf"), encoding="utf8").read()
+    to = set(re.findall(r"return 301 https://([a-z0-9-]+)\.nadochain\.com", conf)) - {h}
+    if len(to) == 1 and "proxy_pass" not in conf and not re.search(r"^\s*root\s", conf, re.M):
+        moved[h] = to.pop()
 fails = 0
 for host in sorted(hosted):
-    ok = host in listed
+    ok = moved.get(host, host) in listed
     print(("  PASS  " if ok else "  FAIL  ") + f"{host}.nadochain.com is listed in website/apps.html")
     fails += not ok
 ok = "nft" in hosted and "nft" in listed

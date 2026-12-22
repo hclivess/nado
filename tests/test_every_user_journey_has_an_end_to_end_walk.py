@@ -91,8 +91,8 @@ JOURNEYS = {
 # Journeys with no walk that PLAYS them (the page loads — the policy walk above — but nobody plays a round). The reason
 # says what a walk needs. MAX_GAPS only goes down.
 GAPS = {
-    "play a round of each table game (battleship, bet, blackjack, chess, coinflip, connect4, dice, farkle, hamster, "
-    "hexholm, mines, pets, poker, reversi, roulette, scrapline, slots, sovereign, tictactoe)":
+    "play a round of each table game (battleship, bet, blackjack, chess, coinflip, connect4, dice, hamster, "
+    "hexholm, mines, pets, poker, reversi, roulette, scrapline, sixfold, slots, sovereign, tictactoe)":
         "a testnet with an exec node and the games deployed (test_shield_wallet.py launches the exec node; "
         "tests/test_games_e2e.py plays every game's CONTRACT without the page)",
     "lend: borrow against collateral and repay in the page":
@@ -107,8 +107,8 @@ GAPS = {
 }
 MAX_GAPS = 5
 
-GAME_PAGES = ["battleship", "bet", "blackjack", "chess", "coinflip", "connect4", "dice", "farkle", "hamster", "hexholm", "lend",
-              "mines", "pets", "poker", "reversi", "roulette", "scrapline", "slots", "sovereign", "tictactoe"]
+GAME_PAGES = ["battleship", "bet", "blackjack", "chess", "coinflip", "connect4", "dice", "hamster", "hexholm", "lend",
+              "mines", "pets", "poker", "reversi", "roulette", "scrapline", "sixfold", "slots", "sovereign", "tictactoe"]
 
 fails = []
 

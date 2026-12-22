@@ -513,7 +513,7 @@ export class DuelGame {
     const replayInvite = (id) => { this.active = parseInt(id, 10); const j = $("joinId"); if (j) j.value = String(this.active); this.joinGame(); };
     dapp.doneLabels({ open: T("doneOpen", "✓ Game is on-chain — share the invite below."), join: T("doneJoin", "✓ You're in — the duel is live."),
       move: T("doneMove", "✓ Move landed."), resign: T("doneResign", "✓ Resigned — result recorded."), agree: T("doneAgree", "✓ Recorded."),
-      abort: T("doneAbort", "✓ Refunded."), cancel: T("doneCancel", "✓ Cancelled — stake refunded.") });
+      abort: T("doneAbort", "✓ Refunded."), cancel: T("doneCancel", "✓ Cancelled — stake refunded."), ...this.cfg.done });   // cfg.done / cfg.sent: phases a subclass adds (sealedduel.js)
     dapp.onReturn((pend, ok, err) => {
       this.nudgeJoin = !!(ok && pend && pend.phase === "connect");
       if (pend && pend.game != null) this.active = pend.game;
@@ -522,7 +522,7 @@ export class DuelGame {
       dapp.showReturn(pend, ok, err, { connect: T("cfConnect", "Signed in."), deposit: T("cfDeposit", "Deposit submitted — confirming…"),
         open: T("cfOpen", "Game opening — confirming…"), join: T("cfJoin", "Joining — confirming…"), move: T("cfMove", "Move submitted — confirming…"),
         resign: T("cfResign", "Resigning — confirming…"), agree: T("cfAgree", "Submitting…"), abort: T("cfAbort", "Claiming refund…"),
-        cancel: T("cfCancel", "Cancelling…"), withdraw: T("cfWithdraw", "Withdrawal submitted.") });
+        cancel: T("cfCancel", "Cancelling…"), withdraw: T("cfWithdraw", "Withdrawal submitted."), ...this.cfg.sent });
     });
     try { await dapp.init(); } catch (e) { alertBar(T("cryptoFail", "Crypto bundle failed to load — reload.")); return; }
     this.wire(); orderCards(orderIds || ["activeGame", "lobby", "play", "walletcard", "bankroll"]);

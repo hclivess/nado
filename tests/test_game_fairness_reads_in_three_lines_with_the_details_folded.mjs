@@ -18,7 +18,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PAGES = { slots: 3, pets: 3, dice: 3, roulette: 3, blackjack: 3, mines: 3, poker: 3, farkle: 3, bet: 3, battleship: 3,
+const PAGES = { slots: 3, pets: 3, dice: 3, roulette: 3, blackjack: 3, mines: 3, poker: 3, bet: 3, battleship: 3,
                 connect4: 3, reversi: 3, tictactoe: 3, coinflip: 3 };
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
 if (!BROWSER) { console.log("SKIP  no Chromium on this host"); process.exit(0); }

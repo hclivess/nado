@@ -1050,7 +1050,7 @@ function challenge(theirPid) {
   const all = lsLoad(LS_B); all[bid] = { side: "a", ts: Date.now(), pa: String(myPid), pb: String(theirPid) }; lsSave(LS_B, all);
   dapp.call("challenge", [bid, myPid, Number(theirPid), 0], stake > 0n ? stake : null,
     "challenge " + PETS[theirPid].label + " with " + PETS[myPid].label + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""),
-    { bid, phase: "challenge" });   // no forced confirm — the WALLET decides (like chess/farkle joins): default wallets still get the visible confirm via needui→redirect, auto-sign-all plays uninterrupted
+    { bid, phase: "challenge" });   // no forced confirm — the WALLET decides (like chess joins): default wallets still get the visible confirm via needui→redirect, auto-sign-all plays uninterrupted
 }
 function acceptBattle(bid) {
   const b = BATTLES[bid]; if (!b) return;

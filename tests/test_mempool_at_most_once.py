@@ -51,6 +51,7 @@ ms = object.__new__(MemServer)
 ms.pool_gen = 0                      # the transaction_pool property setter bumps this (perf-fix cache signal)
 ms._txid_set_cache = None            # (pool_gen, {txid}) cache the perf fix keys on pool_gen
 ms.transaction_pool = []
+ms.arrived = {}                      # when each txid reached our pool (memserver.__init__ makes it)
 ms.mempool_lock = threading.RLock()
 ms.transaction_pool_max_txs = 1000
 ms.latest_block = {"block_number": 5}

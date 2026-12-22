@@ -45,7 +45,7 @@ the entire RNG stream before acting. Whether that breaks the board depends on th
 | game class | seed-known ⇒ | board verdict |
 |---|---|---|
 | pure luck (dice, slots, roulette, coinflip) | outcome list known ⇒ bet only winners | **never** board these |
-| luck + trivial policy (blackjack, mines, farkle, battleship-vs-seed) | perfect play computable in ms | **never** |
+| luck + trivial policy (blackjack, mines, battleship-vs-seed) | perfect play computable in ms | **never** |
 | search-hard (scrapline drafting, stormhold-vs-bot, chess/reversi-vs-bot) | "solving" ≈ playing; optimum out of practical reach | boards are sound — they measure search skill, human or scripted |
 
 Note the honest framing of the last row: a deterministic seeded run is a **puzzle**, and a provable

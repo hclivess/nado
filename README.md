@@ -1114,7 +1114,7 @@ address is the 50-char format-2 hash of the public key derived from it, under it
   weeks of shadow proofs verify. The Goldilocks validity proofs that settled from betanet-14 were retired at the
   generation-29 reroll and deleted in G9.
   **15 games ship as live zkVM contracts** — coin flip, dice, roulette,
-  slots, mines, blackjack, tic-tac-toe, Connect Four, reversi, chess, farkle, parimutuel sports betting,
+  slots, mines, blackjack, tic-tac-toe, Connect Four, reversi, chess, Sixfold, parimutuel sports betting,
   battleship, tamagotchi-NFT pets, and multiplayer Texas hold'em with an on-chain 7-card hand evaluator —
   each an ordinary upgradable contract (opt-in immutability via `lock`) with no game-specific API.
 - **STARK recursion — succinct, K→1, O(1) verify (retired)** — [`doc/zk-recursion.md`](doc/zk-recursion.md): the

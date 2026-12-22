@@ -146,7 +146,7 @@ def t3_herd_locks():
     bypass ahead of the lock (the latest_settled pattern)."""
     src = open(os.path.join(ROOT, "ops", "account_ops.py")).read()
     for fn, lock in (("def get_open_registry", "_open_reg_lock"), ("def get_bonded_registry", "_bonded_reg_lock")):
-        seg = src[src.index(fn):src.index(fn) + 3000]
+        seg = src[src.index(fn):src.index(fn) + 6000]
         check(f"{fn}: in_write_txn bypass before the lock", seg.index("in_write_txn()") < seg.index(lock))
         check(f"{fn}: double-checked", seg.count("entry[0] != key") >= 2)
     ssrc = open(os.path.join(ROOT, "ops", "snapshot_ops.py")).read()

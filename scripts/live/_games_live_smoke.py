@@ -62,7 +62,7 @@ CALLS = {
     "chess":      lambda i: ("open", [i], S),
     "scrapline":  lambda i: ("open", [i], S),
     "pool":       lambda i: ("open", [i, 0], S),
-    "farkle":     lambda i: ("open", [i, i + 1], S),
+    "sixfold":    lambda i: ("open", [i, 12345678], S),
     "battleship": lambda i: ("open", [i, 12345678], S),
     "holdem":     lambda i: ("open", [i, i + 1, 12345678, S], S),
     "stormhold":  lambda i: ("open", [i, 0, 12345678], S),

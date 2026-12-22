@@ -1,4 +1,4 @@
-"""Coinflip, hold'em, farkle and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
+"""Coinflip, hold'em, sixfold and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
 the carry — naming the game and the action that resolves it — while a round is open (tools/carry.py,
 tools/alphanet6_carryforward.exec_genesis, doc/stwo/g5-carry.md 2c). Operator rule 2026-10-20: everything is carried,
 losslessly; a contract that cannot be carried refuses, it is never reset.
@@ -13,9 +13,7 @@ loader. (Replaces the gen-28 -> gen-29 test G9 slice 3a retired with the field V
      carried contract plays a fresh commit-reveal round while the finished game's record reads as before;
   2. hold'em: an undealt table and a dealt one block; a table voided by reclaim carries, its commitments, ante, street
      price and contributions (raw NADO, >= 2^32) kept verbatim;
-  3. farkle: a table holding antes blocks; once every seat is reclaimed (tp == 0) it carries, and a free roll pending
-     at a cancelled table is re-pinned onto the new chain (never blocking, never an old-chain height) and resolves
-     from the new chain's own block hashes;
+  3. sixfold (the sealed duels): a duel awaiting a rival or a reveal blocks; settled or cancelled, it carries;
   4. stormhold: a game in play blocks; a SETTLED hidden-hands game carries even with its secrets unrevealed (a
      post-settle reveal moves no value, and blocking on it would let anyone hold the reroll forever), its move words,
      cfg and commitments kept verbatim.
@@ -37,7 +35,7 @@ import time
 
 import protocol as PR
 from execnode.state import ExecState
-from execnode.games import coinflip as CF, holdem as HD, farkle as FK, stormhold as SH, _lib
+from execnode.games import coinflip as CF, holdem as HD, sixfold as SX, stormhold as SH, _lib
 from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
@@ -165,44 +163,22 @@ T.check("hold'em: at rest the contract carries, every slot unchanged; commitment
         and hs.get(str((HD.GC << 32) + G2)) == vh(222) and hs.get(str((HD.TS << 32) + TB_)) == BIG
         and hs.get(str(((HD.MS_BASE + 1) << 32) + TB_)) == BIG and hs.get(str(((HD.CS_BASE + 1) << 32) + G1)) == BIG, msg)
 
-# ---- 3. farkle --------------------------------------------------------------------------------------------------------
-st = st_fk = fresh("fk.json")
-fk = deploy(st, FK)
-T1, S1, S2, T2, S3 = 5, 60, 61, 6, 70
-call(st, fk, A, "open", [T1, S1], BIG)
-call(st, fk, B, "join", [T1, S2], BIG)
-call(st, fk, A, "roll", [S1])
-grh = rd(st, fk, FK.GRH, S1)
-st.cursor = grh + 2
-dice = FK.roll_dice(st.block_hashes[grh], st.block_hashes[grh + 1], S1, rd(st, fk, FK.GRN, S1), 6)
-keep = {f: sum(1 for d in dice if d == f) if f in (1, 5) else 0 for f in range(1, 7)}
-r = call(st, fk, A, "hold", [S1, sum(keep[f] << (3 * (f - 1)) for f in range(1, 7)), 0])
-why = FK.carry_in_flight(st.contracts[fk]["storage"])
-_r, msg = try_carry(st, fk)
-T.check("farkle: a table holding antes blocks, naming settle / reclaim, and the carry refuses",
-        why and "table 5" in why[0] and "reclaim" in why[0] and msg is not None and "in flight" in msg, (why, msg, r))
-st.cursor += 18_001
-call(st, fk, CC, "reclaim", [S1])
-call(st, fk, CC, "reclaim", [S2])
-call(st, fk, A, "open", [T2, S3], BIG)
-call(st, fk, A, "cancel", [T2])
-r = call(st, fk, A, "roll", [S3])                     # roll() never checks the table: a free roll at a cancelled table
-pin = rd(st, fk, FK.GRH, S3)
-T.check("farkle: every seat reclaimed (tp == 0) and the solo table cancelled, nothing is in flight — a free roll pending "
-        "at the cancelled table does not block", rd(st, fk, FK.TP, T1) == 0 and pin > TIP0
-        and FK.carry_in_flight(st.contracts[fk]["storage"]) == [], (r, FK.carry_in_flight(st.contracts[fk]["storage"])))
-fk_rec, msg = try_carry(st, fk)
-fs = (fk_rec or {}).get("storage", {}).get("slots", {})
-newpin = fs.get(str((FK.GRH << 32) + S3))
-T.check("farkle: at rest the contract carries, every other slot unchanged; the pending roll is re-pinned to an INT "
-        "new-chain block", msg is None and unchanged_but(st, fk, fk_rec, moved=[(FK.GRH, S3)]) and type(newpin) is int
-        and _lib.CARRY_PIN_FLOOR <= newpin <= pin - st.cursor + _lib.CARRY_PIN_FLOOR, (msg, newpin))
-try:
-    FK.carry_rebase({"slots": {"0": 1, str((FK.TLIST << 32)): T1, str((FK.TA << 32) + T1): 1,
-                               str((FK.TP << 32) + T1): 5}}, 10)
-    T.check("farkle: carry_rebase refuses a table in flight (a direct caller cannot re-roll it)", False)
-except ValueError as e:
-    T.check("farkle: carry_rebase refuses a table in flight (a direct caller cannot re-roll it)", "table 5" in str(e))
+# ---- 3. sixfold: every sealed duel (execnode/games/_sealed.py) carries by the same rule -------------------------------
+st = st_sx = fresh("sx.json")
+sx = deploy(st, SX)
+SEAL = lambda g, run, salt: SX._sealed.commit(SX.TAG, g, run + (salt << SX.RUN_BITS))
+call(st, sx, A, "open", [5, SEAL(5, 0, 9)], BIG)
+call(st, sx, B, "join", [5, 0], BIG)
+call(st, sx, A, "open", [6, SEAL(6, 0, 9)], BIG)
+why = SX.carry_in_flight(st.contracts[sx]["storage"])
+_r, msg = try_carry(st, sx)
+T.check("sixfold: a duel awaiting its reveal and one awaiting a rival both block, and the carry refuses",
+        len(why) == 2 and msg is not None and "in flight" in msg, (why, msg))
+call(st, sx, A, "cancel", [6])
+r = call(st, sx, A, "reveal", [5, 9 << SX.RUN_BITS])
+sx_rec, msg = try_carry(st, sx)
+T.check("sixfold: revealed and cancelled, nothing is in flight; the contract carries with every slot unchanged",
+        SX.carry_in_flight(st.contracts[sx]["storage"]) == [] and msg is None and unchanged_but(st, sx, sx_rec), (msg, r))
 
 # ---- 4. stormhold -----------------------------------------------------------------------------------------------------
 st = fresh("sh.json")
@@ -228,11 +204,11 @@ T.check("stormhold: at rest the contract carries; the cfg word, move words and c
         msg is None and unchanged_but(st, shc, sh_rec) and ss.get(str((SH.CFG << 32) + G)) == CFGW
         and ss.get(str((SH.MV_BASE << 32) + G)) == ENC and ss.get(str((SH.C1 << 32) + G)) == vh(x1), msg)
 
-# ---- the new chain: the carried coinflip and farkle play on, through the real genesis loader --------------------------
-reg_all = {**st_cf.zk_addrs, **st_fk.zk_addrs}           # one registry over every caller both carried contracts saw
+# ---- the new chain: the carried coinflip and sixfold play on, through the real genesis loader --------------------------
+reg_all = {**st_cf.zk_addrs, **st_sx.zk_addrs}           # one registry over every caller both carried contracts saw
 _dmap, reg = carry.digest_map(reg_all)
-recs = {cf: cf_rec, fk: fk_rec}
-pots = {c: int(s.bridge.get(c, 0)) for c, s in ((cf, st_cf), (fk, st_fk)) if int(s.bridge.get(c, 0))}
+recs = {cf: cf_rec, sx: sx_rec}
+pots = {c: int(s.bridge.get(c, 0)) for c, s in ((cf, st_cf), (sx, st_sx)) if int(s.bridge.get(c, 0))}
 json.dump({"generation": PR.CHAIN_GENERATION, "contracts": recs, "bridge": {c: str(v) for c, v in pots.items()},
            "zk_addrs": reg}, open(os.environ["NADO_EXEC_GENESIS"], "w"))
 EG._CACHE.clear()
@@ -257,12 +233,10 @@ expect = (vh(t1 + t2 + 21) & 0xFFFFFFFF) % 2 + 1
 paid = (new.bridge.get(A, 0) - pa, new.bridge.get(B, 0) - pb)
 T.check("new chain: the carried coinflip plays a fresh commit-reveal round and pays the winner the pot",
         w == expect and paid == ((2 * BIG, 0) if w == 1 else (0, 2 * BIG)), (r, w, expect, paid))
-newpin = rd(new, fk, FK.GRH, S3)
-new.cursor = newpin + 2
-d2 = FK.roll_dice(new.block_hashes[newpin], new.block_hashes[newpin + 1], S3, rd(new, fk, FK.GRN, S3), 6)
-cnt = {f: d2.count(f) for f in range(1, 7)}
-k2 = {f: cnt[f] if (f in (1, 5) or cnt[f] >= 3) else 0 for f in range(1, 7)}
-r = call(new, fk, A, "hold", [S3, sum(k2[f] << (3 * (f - 1)) for f in range(1, 7)), 0])
-T.check("new chain: the re-pinned farkle roll resolves from the new chain's own block hashes",
-        r.endswith("-> ok") and rd(new, fk, FK.GRH, S3) == 0, r)
+a0 = new.bridge.get(A, 0) + new.bridge.get(B, 0)
+call(new, sx, A, "open", [7, SEAL(7, 0, 4)], BIG)
+call(new, sx, B, "join", [7, 0], BIG)
+r = call(new, sx, A, "reveal", [7, 4 << SX.RUN_BITS])
+T.check("new chain: the carried sixfold plays a fresh sealed duel and every stake is paid back out",
+        rd(new, sx, SX._sealed.SD, 7) == 1 and new.bridge.get(A, 0) + new.bridge.get(B, 0) == a0, r)
 T.done("ALL PASS — commit-reveal tables cross a reroll only at rest")

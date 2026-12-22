@@ -40,7 +40,11 @@ T.check("no rule is shared by two branches", len(set(rules)) == len(rules), rule
 T.check("every rule the chain calls is defined in transaction_ops", all(r in defs for r in rules),
         [r for r in rules if r not in defs])
 # _validate_<x>_fields are the shared field checks the duty rules call (attest/commit/reveal), not branch rules
-stray = sorted(n for n in defs if n.startswith("_validate_") and not n.endswith("_fields") and n not in rules)
+# A rule may hand one of its forms to its own helper (unbond's {op: cancel} -> _validate_unbond_cancel): that helper is
+# reached when a rule ON the chain calls it by name.
+called = {c.func.id for r in rules if r in defs for c in ast.walk(defs[r])
+          if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+stray = sorted(n for n in defs if n.startswith("_validate_") and not n.endswith("_fields") and n not in rules and n not in called)
 T.check("every _validate_<kind> rule is reached from the chain (none orphaned)", not stray, stray)
 T.check("the chain names only reserved recipients", set(seen) <= set(RESERVED_RECIPIENTS), sorted(set(seen) - set(RESERVED_RECIPIENTS)))
 T.check("the reserved recipients without a branch are exactly the four known value sinks",

@@ -50,7 +50,10 @@ PINS = {
     # moved the pin, so this test was red for four days (#189). MEASURED before re-pinning, not assumed: the code the
     # exec node holds for 08b256c6278ef1f6... (/exec/contract) hashes to this value.
     "dex": "9169e5f83b91006c5ff3b2e74b2b5ba3",
-    "dice": "cdcda66bf748e5f2b73164b115407526", "farkle": "4562a23cf9e87e02a60c454082717f76",
+    "dice": "cdcda66bf748e5f2b73164b115407526",
+    # sixfold, 2026-12-22 (#249): replaced farkle IN PLACE on farkle's cid (farkle's storage was empty; its last pin was
+    # 4562a23cf9e87e02a60c454082717f76). Rules: tests/test_a_sealed_duel_scores_both_runs_by_the_rules_and_pays_every_ending.py.
+    "sixfold": "2e7233c4614cba395d7298b244df26f5",
     # faucet, re-pinned DELIBERATELY on 2026-12-07 (old pin a7727680bfb43efbb27029d72519b9da — MEASURED first: the code the
     # exec node held for cid "faucet" hashed to it): pay-per-post pays from the faucet (#218, operator "replace it with
     # faucet, one point of management", "upgrade contract in place") — post_reward / post_paid added, fund / reward /
