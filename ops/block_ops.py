@@ -6,6 +6,7 @@ from ops import codec
 from .account_ops import get_bonded_registry, get_open_registry, fetch_totals, get_account
 from config import get_timestamp_seconds, get_config
 from .data_ops import average, get_home, is_hex_hash
+from .files import write_json
 from hashing import blake2b_hash_link, blake2b_hash
 from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex, verify_with_key as _verify_with_key
 from .address_ops import make_address
@@ -961,7 +962,6 @@ def _update_block_ends(updates: dict, logger):
     by the core thread (genesis/snapshot/incorporate/rollback), so an atomic replace is safe
     and needs no readback. Bounded retries, then raise rather than hang."""
     path = f"{get_home()}/index/block_ends.dat"
-    tmp = f"{path}.tmp"
     last_error = None
     for _ in range(30):
         try:
@@ -970,11 +970,7 @@ def _update_block_ends(updates: dict, logger):
                 with open(path, "r") as infile:
                     current = json.load(infile)
             current.update(updates)
-            with open(tmp, "w") as outfile:
-                json.dump(current, outfile)
-                outfile.flush()
-                os.fsync(outfile.fileno())
-            os.replace(tmp, path)
+            write_json(path, current, durable=True)
             return current
         except Exception as e:
             last_error = e

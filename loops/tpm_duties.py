@@ -3,13 +3,13 @@
 A mixin of loops.core_loop.CoreClient, called once per new block by normal_mode, always on the core thread. Nothing here
 decides whether a block is valid; the rules are ops/tpm_enrol.py and ops/transaction_ops.py. doc/device-attestation.md."""
 import json
-import os
 import secrets as _secrets
 import time
 
 from ops import kv_ops
 from ops.block_ops import get_block_hash_by_number
 from ops.data_ops import get_home
+from ops.files import write_json
 from ops.tpm_enrol import enrol_window as _te_window
 from ops.transaction_ops import construct_register_tx
 from protocol import TX_INCLUSION_DELAY, RESERVED_TX_MARGIN, EPOCH_LENGTH, TX_LANDING_WINDOW
@@ -54,10 +54,7 @@ class TpmDuties:
         drawn for is dead until it expires — the prover's chip did nothing wrong and has to start over with
         a new attestation key. Update waves restart the whole fleet routinely, so this is the ordinary case
         rather than a crash-only one (see memserver.randao_secrets for the same lesson)."""
-        path = self._tpm_secrets_path()
-        with open(path + ".tmp", "w") as f:
-            json.dump(store, f)
-        os.replace(path + ".tmp", path)
+        write_json(self._tpm_secrets_path(), store)
 
     # Cached chip identity: (ek_identity, ek_chain, aik_pub). Deriving an RSA-2048 primary takes SECONDS
     # on a real firmware TPM, and the self-enrolment check runs once per block — recomputing it every time

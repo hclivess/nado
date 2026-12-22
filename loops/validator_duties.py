@@ -3,8 +3,6 @@ conservation check.
 
 A mixin of loops.core_loop.CoreClient, called once per new block by normal_mode, always on the core thread. Every
 transaction built here enters by the ordinary mempool door, like anybody else's."""
-import json
-import os
 import secrets as _secrets
 
 from ops import kv_ops
@@ -12,6 +10,7 @@ from ops.account_ops import get_bonded_registry, get_account
 from ops.attestation_ops import ffg_finalized_checkpoint
 from ops.block_ops import get_block_hash_by_number
 from ops.data_ops import get_home
+from ops.files import write_json
 from ops.mining_ops import epoch_of, beacon_commitment
 from ops.transaction_ops import (
     construct_duty_tx, construct_bond_tx, construct_blob_tx, construct_dividend_withdraw_tx,
@@ -168,10 +167,8 @@ class ValidatorDuties:
                 try:
                     self.memserver.randao_secrets = {e: s for e, s in self.memserver.randao_secrets.items()
                                                      if e >= X + 1}
-                    _rs_path = f"{get_home()}/private/randao_secrets.json"
-                    with open(_rs_path + ".tmp", "w") as _rs:
-                        json.dump({str(k): v for k, v in self.memserver.randao_secrets.items()}, _rs)
-                    os.replace(_rs_path + ".tmp", _rs_path)
+                    write_json(f"{get_home()}/private/randao_secrets.json",
+                               {str(k): v for k, v in self.memserver.randao_secrets.items()})
                 except Exception as _e:
                     self.logger.warning(f"could not persist RANDAO secrets: {_e}")
             e_reveal = X + 1

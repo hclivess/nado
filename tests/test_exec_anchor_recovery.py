@@ -51,7 +51,7 @@ def t2_pin_guards():
         "one adoption per freeze episode"
     assert "_anchor_self()" in _FN and "return" in _FN.split("_anchor_self()")[1][:40], \
         "the anchor node itself must never adopt"
-    assert "&cursor={want}" in _FN, "fetch must be by observed anchored cursor"
+    assert "cursor=want" in _FN, "fetch must be by observed anchored cursor"
     assert "SETTLE_ANCHOR in senders" in _FN, "verification binds to the anchor's on-chain attestation"
     assert "(snap_cur, root) not in anchored" in _FN, "payload root must match the attested pair"
     assert "DIV_ACCRUAL_CANONICAL_FROM" not in _FN, \
@@ -59,9 +59,8 @@ def t2_pin_guards():
 
 
 def t3_pin_adoption_effects():
-    assert "st.bootstrapped = True" in _FN and "st.replay_gap = False" in _FN \
-           and "st.anchor_adopted_at = st.cursor" in _FN and "st.attested = {}" in _FN
-    assert "prov_states = None" in _FN and "_prov_key = None" in _FN, "derived caches must reset"
+    # what adopting does is driven in tests/test_a_donors_state_is_adopted_only_when_l1_attests_its_root.py
+    assert "_adopt_snapshot(ns, st, snap, root, by_anchor=True)" in _FN and "st._restore(" not in _FN
     assert "ANCHOR ADOPTION" in _FN, "adoption must be loud"
     tl = _SRC[_SRC.index("async def tail_loop"):]
     assert "_anchor_adopt(session, finalized)" in tl and "ANCHOR_ADOPT_EVERY" in tl, \

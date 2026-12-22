@@ -26,6 +26,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -251,10 +252,7 @@ def _ckpt_maybe_persist(prev_cursor, cursor):
         try:
             payload = json.dumps({"ns": ns, "cursor": st.cursor, "state_root": st.state_root(),
                                   "state": st._snapshot()}, sort_keys=True)
-            p = _ckpt_path(ns, st.cursor)
-            with open(p + ".tmp", "w") as f:
-                f.write(payload)
-            os.replace(p + ".tmp", p)
+            replace_file(_ckpt_path(ns, st.cursor), payload)
         except Exception as e:
             print(f"[execnode] rewind checkpoint ns={ns} cursor={st.cursor} not written: {e}", flush=True)
     try:
@@ -339,11 +337,20 @@ def _rewind_sources():
     return out
 
 
+def _forget_derived():
+    """Drop everything computed from the finalized states, after those states were replaced (rewind, reset, adoption)."""
+    global _last_settled_cursor, prov_states, _prov_key, _prov_last, _prov_since_full
+    _last_settled_cursor = -1
+    prov_states = None
+    _prov_key = None
+    _prov_last = None
+    _prov_since_full = 0
+
+
 def _rewind_to(cursor):
     """Restore every namespace from its rewind source at `cursor` and reset the derived globals, exactly
     as _reset_states_to_genesis does minus the wipe. Stash entries ABOVE the cursor are from the abandoned
     chain and are dropped; the DA store is untouched (content-addressed). Returns True on success."""
-    global _last_settled_cursor, prov_states, _prov_key, _prov_last, _prov_since_full
     sources = _rewind_sources()
     restored = {}
     for ns, st in states.items():
@@ -371,11 +378,7 @@ def _rewind_to(cursor):
     # ASSET HISTORY: the blocks above `cursor` are the abandoned branch's — drop their rows, so the canonical replay
     # writes onto empty slots. INVARIANT: every rewind trims here.
     _asset_history_trim()
-    _last_settled_cursor = -1
-    prov_states = None
-    _prov_key = None
-    _prov_last = None
-    _prov_since_full = 0
+    _forget_derived()
     # stash entries above the rewind point describe the dead chain
     for ns, hist in list(_settled_history.items()):
         for c in [c for c in hist if c > cursor]:
@@ -440,6 +443,7 @@ async def _recover_from_revert(session, status, reason):
 # so only the transfer STATEMENT + the proof's `commitment` ride on-chain). This node keeps a local DaStore;
 # NADO_DA_URL is a peer DA node to fetch a proof from by commitment when we don't hold it locally.
 from ops.da_store import DaStore, reconstruct_from
+from ops.files import replace_file
 DA_DIR = os.environ.get("NADO_EXEC_DA", "exec_da")
 DA_N_MAX = 64          # bound attacker-supplied meta.n so a lied manifest can't drive an unbounded fetch loop
 DA_URL = os.environ.get("NADO_DA_URL", "").rstrip("/")
@@ -861,11 +865,7 @@ def _stash_persist(ns, cursor, payload):
     exactly what turned exec_da into 41 GB — see the DA rolling window. Best-effort throughout: losing a
     stash costs one settle's worth of proving, never correctness."""
     try:
-        p = _stash_path(ns, cursor)
-        tmp = p + ".tmp"
-        with open(tmp, "w") as f:
-            f.write(payload)
-        os.replace(tmp, p)
+        replace_file(_stash_path(ns, cursor), payload)
     except OSError as e:
         print(f"[execnode] settle stash: could not persist ns={ns} cursor={cursor} ({e}) — "
               f"the in-memory stash still works, it just will not survive a restart", flush=True)
@@ -1120,7 +1120,7 @@ def _reset_states_to_genesis(reason="", keep_da=False):
     Both leave exec running on OLD-chain state whose cursor OUTRUNS the fresh L1 chain. Stale exec and fresh L1
     share no overlapping heights, so there's nothing to hash-compare — the tail loop detects the height inversion
     (cursor > finalized, impossible on a consistent chain) and calls this to self-heal."""
-    global states, state, DA, _last_settled_cursor, prov_states, _prov_key, _prov_last, _prov_since_full, _asset_history
+    global states, state, DA, _asset_history
     import glob as _g
     import shutil as _s
     print(f"[execnode] RESET to genesis{(' — ' + reason) if reason else ''}: wiping exec state"
@@ -1153,11 +1153,7 @@ def _reset_states_to_genesis(reason="", keep_da=False):
     if state.cursor == -1 and state.state_root() != _GENESIS_ROOT_WANT:
         raise SystemExit(f"[execnode] FATAL after reset: genesis root {state.state_root()[:16]} != "
                          f"expected {_GENESIS_ROOT_WANT[:16]} — scheme drift; refusing to run")
-    _last_settled_cursor = -1
-    prov_states = None
-    _prov_key = None
-    _prov_last = None
-    _prov_since_full = 0
+    _forget_derived()
     try:
         with open(_EXEC_GEN_MARK, "w") as _f:      # re-stamp so a subsequent reroll is still detected once
             _f.write(str(_CHAIN_GENERATION))
@@ -2413,6 +2409,69 @@ async def _refresh_provisional(session, finalized, tip, tip_hash=None):
     _prov_key = key if h > tip else None
 
 
+async def _snapshot_donors(session):
+    """The exec nodes a state may be fetched from: NADO_EXEC_BOOTSTRAP when set, then every L1 peer's exec port."""
+    donors = [BOOTSTRAP] if BOOTSTRAP else []
+    try:
+        pr = await _get_json(session, "/peers")
+        for ip in (pr.get("peers") or []) if isinstance(pr, dict) else []:
+            host = f"[{ip}]" if (":" in ip and not ip.startswith("[")) else ip
+            donors.append(f"http://{host}:{PORT}")
+    except Exception:
+        pass
+    return donors
+
+
+async def _fetch_snapshot(session, donor, ns, cursor=None, timeout=30):
+    """A donor's settled checkpoint of `ns` (its latest, or the one at `cursor`), or None when it holds none. The answer
+    is a CLAIM: the caller compares _snapshot_root with what L1 attests before _adopt_snapshot."""
+    at = "" if cursor is None else f"&cursor={cursor}"
+    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
+    async with session.get(f"{donor}/exec/state_snapshot?ns={ns}{at}",
+                           timeout=aiohttp.ClientTimeout(total=timeout), allow_redirects=False) as r:
+        snap = await r.json(content_type=None)
+    return snap if isinstance(snap, dict) and "state" in snap else None
+
+
+def _snapshot_root(st, snap):
+    """The state root a fetched snapshot really has, computed on a scratch instance — never on the live `st`. Raises when
+    the payload contradicts its own cursor: the root does not cover the cursor or the dividend watermark, and both decide
+    which blocks and epochs we apply next. Both follow from the attested cursor (accrual runs up to the epoch before the
+    block's own, before the block applies). INVARIANT: a field outside the root that can be derived is checked here."""
+    cand = ExecState.__new__(ExecState)
+    cand.path = st.path + "#verify"
+    cand._mutate_lock = threading.RLock()
+    cand._restore(snap["state"])
+    cursor = int(snap.get("cursor", -1))
+    if cand.cursor != cursor or cand.last_div_epoch != max(cursor // _EPOCH_LENGTH - 1, -1):
+        raise ValueError(f"snapshot at {cursor} carries cursor {cand.cursor}, dividend epoch {cand.last_div_epoch}")
+    return cand.state_root()
+
+
+def _adopt_snapshot(ns, st, snap, root, by_anchor=False):
+    """Replace `st` with a fetched snapshot whose `root` the caller has already matched against L1. The one way a
+    donor's state becomes ours: the boot fetch, the repair and the anchor recovery all end here."""
+    st._restore(snap["state"])                     # carries cursor, last_div_epoch and the pools
+    _asset_history_reset(ns)                       # INVARIANT: a replaced state restarts its asset history
+    # The donor serialized a LIVE state, so its block-hash ring can carry entries above the payload's own cursor.
+    # INVARIANT: drop them, as _rewind_to does — they once put a node in a 5-second rewind loop.
+    for h in [h for h in st.block_hashes if h > int(st.cursor)]:
+        st.block_hashes.pop(h, None)
+    # PROVENANCE: L1 attests this exact (cursor, root), which supersedes whatever gaps or flags the donor carried.
+    st.bootstrapped = True
+    st.replay_gap = False
+    st.attested = {}
+    if by_anchor:
+        st.anchor_adopted_at = st.cursor
+    st.save()
+    # The adopted payload IS a settled checkpoint: seed the stash with it and drop the lineage it replaces.
+    _settled_snapshots[ns] = json.dumps({"ns": ns, "cursor": st.cursor, "state_root": root,
+                                         "state": st._snapshot()}, sort_keys=True)
+    _settled_history[ns] = {st.cursor: _settled_snapshots[ns]}
+    _stash_persist(ns, st.cursor, _settled_snapshots[ns])
+    _forget_derived()
+
+
 async def _maybe_bootstrap(session):
     """SETTLED-CHECKPOINT BOOTSTRAP (joiner side): a FRESH namespace state (cursor -1) with
     NADO_EXEC_BOOTSTRAP set adopts the donor's last-settled snapshot INSTEAD of replaying from
@@ -2424,34 +2483,19 @@ async def _maybe_bootstrap(session):
     plain replay (fine on a young/unpruned chain, loudly wrong later via the accrual guard)."""
     if not BOOTSTRAP:
         return
-    import threading as _threading
     for ns, st in states.items():
         if st.cursor >= 0:
             continue                                   # existing state — never overwrite
         for attempt in range(12):
             try:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(f"{BOOTSTRAP}/exec/state_snapshot?ns={ns}",
-                                       timeout=aiohttp.ClientTimeout(total=30), allow_redirects=False) as r:
-                    snap = await r.json(content_type=None)
-                if not isinstance(snap, dict) or "state" not in snap:
-                    raise ValueError(f"donor has no snapshot: {snap}")
+                snap = await _fetch_snapshot(session, BOOTSTRAP, ns)
+                if snap is None:
+                    raise ValueError("donor has no snapshot")
                 settled = await _get_json(session, f"/get_settled?ns={ns}")
-                cand = ExecState.__new__(ExecState)    # verify on a scratch instance, never on `st`
-                cand.path = st.path + "#bootstrap-verify"
-                cand._mutate_lock = _threading.RLock()
-                cand._restore(snap["state"])
-                root = cand.state_root()
+                root = _snapshot_root(st, snap)
                 if (settled.get("state_root") == root
                         and int(settled.get("exec_cursor", -2)) == int(snap.get("cursor", -3))):
-                    st._restore(snap["state"])         # payload carries cursor/last_div_epoch/pools
-                    _asset_history_reset(ns)           # INVARIANT: a replaced state restarts its asset history
-                    # PROVENANCE: this state is now quorum-verified — whatever gaps or flags the DONOR's
-                    # payload carried are superseded by the L1 attestation of this exact (cursor, root).
-                    st.bootstrapped = True
-                    st.replay_gap = False
-                    st.attested = {}
-                    st.save()
+                    _adopt_snapshot(ns, st, snap, root)
                     print(f"[execnode] BOOTSTRAPPED ns={ns} from settled checkpoint cursor {st.cursor} "
                           f"root {root[:16]}… (verified against L1 quorum)", flush=True)
                     break
@@ -2485,19 +2529,10 @@ async def _repair_bootstrap(session):
     settle-activity window (SETTLE_ACTIVITY_CURSORS), the remaining complete node(s) justify a FRESH
     cursor, and THAT checkpoint is servable. Called inline from the tail (single-task, so it can
     never race _apply_block), throttled to every _REPAIR_EVERY seconds."""
-    global _last_settled_cursor, prov_states, _prov_key, _prov_last, _prov_since_full
-    import threading as _threading
     need = [ns for ns, st in states.items() if st.cursor >= 0 and not st.state_complete()]
     if not need:
         return
-    donors = ([BOOTSTRAP] if BOOTSTRAP else [])
-    try:
-        pr = await _get_json(session, "/peers")
-        for ip in (pr.get("peers") or []) if isinstance(pr, dict) else []:
-            host = f"[{ip}]" if (":" in ip and not ip.startswith("[")) else ip
-            donors.append(f"http://{host}:{PORT}")
-    except Exception:
-        pass
+    donors = await _snapshot_donors(session)
     for ns in need:
         st = states[ns]
         settled = await _get_json(session, f"/get_settled?ns={ns}")
@@ -2505,41 +2540,14 @@ async def _repair_bootstrap(session):
             continue                       # nothing justified for this ns — nothing to verify against
         for donor in donors:
             try:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(f"{donor}/exec/state_snapshot?ns={ns}",
-                                       timeout=aiohttp.ClientTimeout(total=20), allow_redirects=False) as r:
-                    snap = await r.json(content_type=None)
-                if not isinstance(snap, dict) or "state" not in snap:
+                snap = await _fetch_snapshot(session, donor, ns, timeout=20)
+                if snap is None:
                     continue
-                cand = ExecState.__new__(ExecState)    # verify on a scratch instance, never on `st`
-                cand.path = st.path + "#repair-verify"
-                cand._mutate_lock = _threading.RLock()
-                cand._restore(snap["state"])
-                root = cand.state_root()
+                root = _snapshot_root(st, snap)
                 if not (settled.get("state_root") == root
                         and int(settled.get("exec_cursor", -2)) == int(snap.get("cursor", -3))):
                     continue                           # stale or divergent donor — try the next one
-                st._restore(snap["state"])
-                _asset_history_reset(ns)               # INVARIANT: a replaced state restarts its asset history
-                # same hygiene as _rewind_to: the donor serialized this from a LIVE state, so the
-                # block-hash ring can carry entries above the payload's own cursor — drop them.
-                for h in [h for h in st.block_hashes if h > int(st.cursor)]:
-                    st.block_hashes.pop(h, None)
-                st.bootstrapped = True
-                st.replay_gap = False
-                st.attested = {}
-                st.save()
-                # the adopted payload IS this ns's settled checkpoint — seed the stash with it, and
-                # drop everything derived from the abandoned lineage.
-                _settled_snapshots[ns] = json.dumps({"ns": ns, "cursor": st.cursor, "state_root": root,
-                                                     "state": st._snapshot()}, sort_keys=True)
-                _settled_history[ns] = {st.cursor: _settled_snapshots[ns]}
-                _stash_persist(ns, st.cursor, _settled_snapshots[ns])
-                _last_settled_cursor = -1
-                prov_states = None
-                _prov_key = None
-                _prov_last = None
-                _prov_since_full = 0
+                _adopt_snapshot(ns, st, snap, root)
                 print(f"[execnode] REPAIR-BOOTSTRAPPED ns={ns} from {donor} at settled cursor "
                       f"{st.cursor} root {root[:16]}… (verified against L1 quorum) — provenance "
                       f"restored, settle attestations re-enabled", flush=True)
@@ -2656,8 +2664,6 @@ async def _anchor_adopt(session, finalized):
         detector and reset the state to genesis — measured code path, not a hypothetical)
       * one adoption per freeze episode (anchor_adopted_at rate-limit)
       * the anchor node itself never adopts."""
-    global _last_settled_cursor, prov_states, _prov_key, _prov_last, _prov_since_full
-    import threading as _threading
     if _anchor_self():
         return
     for ns, st in states.items():
@@ -2676,14 +2682,7 @@ async def _anchor_adopt(session, finalized):
                     for r, senders in roots.items() if SETTLE_ANCHOR in senders}
         if not anchored:
             continue                                   # no anchor attestation replayed yet — wait
-        donors = ([BOOTSTRAP] if BOOTSTRAP else [])
-        try:
-            pr = await _get_json(session, "/peers")
-            for ip in (pr.get("peers") or []) if isinstance(pr, dict) else []:
-                host = f"[{ip}]" if (":" in ip and not ip.startswith("[")) else ip
-                donors.append(f"http://{host}:{PORT}")
-        except Exception:
-            pass
+        donors = await _snapshot_donors(session)
         # ask donors for the exact cursors we saw the anchor attest (newest first) — the donor's LATEST
         # stash is typically one settle ahead of what we've finalized/observed (settle cadence ≈ finality
         # lag), so fetching by cursor is what makes the on-chain evidence and the payload line up.
@@ -2694,40 +2693,16 @@ async def _anchor_adopt(session, finalized):
         adopted = False
         for donor, want in ((d, c) for c in wanted for d in donors):
             try:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(f"{donor}/exec/state_snapshot?ns={ns}&cursor={want}",
-                                       timeout=aiohttp.ClientTimeout(total=30), allow_redirects=False) as r:
-                    snap = await r.json(content_type=None)
-                if not isinstance(snap, dict) or "state" not in snap:
+                snap = await _fetch_snapshot(session, donor, ns, cursor=want)
+                if snap is None:
                     continue
                 snap_cur = int(snap.get("cursor", -1))
                 if snap_cur > finalized:
                     continue                           # stranded-detector guard: never outrun our finality
-                cand = ExecState.__new__(ExecState)    # verify on a scratch instance, never on `st`
-                cand.path = st.path + "#anchor-verify"
-                cand._mutate_lock = _threading.RLock()
-                cand._restore(snap["state"])
-                root = cand.state_root()
+                root = _snapshot_root(st, snap)
                 if (snap_cur, root) not in anchored:
                     continue                           # not the anchor lineage (or unattested) — next donor
-                st._restore(snap["state"])
-                _asset_history_reset(ns)               # INVARIANT: a replaced state restarts its asset history
-                for h in [h for h in st.block_hashes if h > int(st.cursor)]:
-                    st.block_hashes.pop(h, None)       # same live-serialization hygiene as _rewind_to
-                st.bootstrapped = True
-                st.replay_gap = False
-                st.attested = {}
-                st.anchor_adopted_at = st.cursor
-                st.save()
-                _settled_snapshots[ns] = json.dumps({"ns": ns, "cursor": st.cursor, "state_root": root,
-                                                     "state": st._snapshot()}, sort_keys=True)
-                _settled_history[ns] = {st.cursor: _settled_snapshots[ns]}
-                _stash_persist(ns, st.cursor, _settled_snapshots[ns])
-                _last_settled_cursor = -1
-                prov_states = None
-                _prov_key = None
-                _prov_last = None
-                _prov_since_full = 0
+                _adopt_snapshot(ns, st, snap, root, by_anchor=True)
                 print(f"[execnode] ANCHOR ADOPTION ns={ns}: quorum frozen at {settled_cur} for "
                       f"{st.cursor - settled_cur}+ cursors — adopted the anchor lineage from {donor} at "
                       f"cursor {snap_cur} root {root[:16]}… (verified against the anchor's signed settle "

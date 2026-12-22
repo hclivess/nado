@@ -32,6 +32,7 @@ import threading
 import time
 
 from ops.block_ops import epoch_beacon, get_block_number
+from ops.files import write_json
 from ops.mining_ops import epoch_of, lane_of
 from ops.kv_ops import hash_by_number
 from protocol import split_bonded_block_reward, split_open_block_reward
@@ -60,14 +61,9 @@ def _path():
 def _save():
     """persist under the lock's caller; atomic replace so a crash can't leave a torn file"""
     try:
-        path = _path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump({"upto": _IDX["upto"], "anchor": _IDX["anchor"], "start": _IDX["start"],
-                       "gaps": _IDX["gaps"], "tip": _IDX["tip"],
-                       "days": {a: {str(d): v for d, v in b.items()} for a, b in _IDX["days"].items()}}, f)
-        os.replace(tmp, path)
+        write_json(_path(), {"upto": _IDX["upto"], "anchor": _IDX["anchor"], "start": _IDX["start"],
+                             "gaps": _IDX["gaps"], "tip": _IDX["tip"],
+                             "days": {a: {str(d): v for d, v in b.items()} for a, b in _IDX["days"].items()}})
     except Exception:
         pass          # a display cache must never break the node over a disk problem
 

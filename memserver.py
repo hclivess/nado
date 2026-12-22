@@ -11,6 +11,7 @@ from ops.block_ops import get_block_ends_info
 from ops.data_ops import get_home
 from ops.key_ops import load_keys
 from ops.message_pool import MessagePool
+from ops.files import write_json
 from ops.transaction_ops import (
     validate_single_spending,
     validate_transaction,
@@ -623,7 +624,6 @@ class MemServer:
         if not force and now - getattr(self, "_pool_saved_at", 0) < 5:
             return 0
         self._pool_saved_at = now
-        import json as _json
         import threading as _th
         try:
             txs = self.live_pool()                 # never persist a tx that can no longer land
@@ -643,10 +643,7 @@ class MemServer:
 
             def _write(txs=txs, sig=sig):
                 try:
-                    tmp = self.pool_path + ".tmp"
-                    with open(tmp, "w") as f:
-                        _json.dump(txs, f)
-                    os.replace(tmp, self.pool_path)
+                    write_json(self.pool_path, txs)
                 except Exception as e:
                     self._pool_sig = None          # retry next tick
                     self.logger.error(f"mempool persist failed: {e}")

@@ -3341,22 +3341,15 @@ def _validate_dividend_withdraw(transaction, block_height):
     assert pool and pool.get("balance", 0) >= amount, "dividend pool underfunded"
 
 
-def _validate_treasury_vote(transaction):
-    # TREASURY GOVERNANCE (doc/treasury.md §3.3): a BONDED validator votes to APPROVE a treasury_spend
-    # proposal. Fee-exempt duty (like `settle`); one vote per (validator, pid). ELIGIBILITY = real bonded
-    # stake (bonded >= B_MIN) — the open, capital-free lane never votes on money (that would reopen the
-    # Sybil faucet). The vote carries the full spend so its id is verifiable + displayable; the id binds
-    # the approval to EXACTLY that payout, so a passing vote can never be redirected.
+def _treasury_spend(data):
+    """The payout a treasury_vote or treasury_execute names, checked in full: (pid, amount, expiry). INVARIANT: both
+    transactions read it here, so what was voted for and what is paid out obey one rule."""
     from hashing import treasury_proposal_id
-    from protocol import TREASURY_PROPOSAL_MAX_TTL
-    assert transaction["amount"] == 0, "treasury_vote must have zero amount"
-    assert transaction["fee"] >= MIN_TX_FEE, f"treasury_vote fee below minimum {MIN_TX_FEE}"   # not free -> no spam faucet
-    data = transaction.get("data") or {}
+    from protocol import FAUCET_ESCROW
     spend, pid = data.get("spend") or {}, data.get("pid")
     sr, sa, memo, snonce, sexpiry = spend.get("recipient"), spend.get("amount"), spend.get("memo", ""), spend.get("nonce"), spend.get("expiry")
     # recipient: a normal address — or the reserved FAUCET escrow, the one treasury->reserved payout that
     # makes sense (governance tops up the prize bank; the exec layer mirrors it like a donation).
-    from protocol import FAUCET_ESCROW
     assert isinstance(sr, str) and (sr == FAUCET_ESCROW or (is_address(sr)
         and sr not in RESERVED_RECIPIENTS)), "treasury spend recipient must be a normal address or 'faucet'"
     assert isinstance(sa, int) and not isinstance(sa, bool) and sa > 0, "treasury spend amount must be a positive int"
@@ -3364,6 +3357,20 @@ def _validate_treasury_vote(transaction):
     assert isinstance(memo, str) and len(memo) <= 256, "treasury spend memo must be a string (<= 256 chars)"
     assert isinstance(sexpiry, int) and not isinstance(sexpiry, bool) and sexpiry > 0, "treasury spend needs a positive int expiry block"
     assert pid == treasury_proposal_id(sr, sa, memo, snonce, sexpiry), "pid does not match the spend content"
+    return pid, sa, sexpiry
+
+
+def _validate_treasury_vote(transaction):
+    # TREASURY GOVERNANCE (doc/treasury.md §3.3): a BONDED validator votes to APPROVE a treasury_spend
+    # proposal. Fee-exempt duty (like `settle`); one vote per (validator, pid). ELIGIBILITY = real bonded
+    # stake (bonded >= B_MIN) — the open, capital-free lane never votes on money (that would reopen the
+    # Sybil faucet). The vote carries the full spend so its id is verifiable + displayable; the id binds
+    # the approval to EXACTLY that payout, so a passing vote can never be redirected.
+    from protocol import TREASURY_PROPOSAL_MAX_TTL
+    assert transaction["amount"] == 0, "treasury_vote must have zero amount"
+    assert transaction["fee"] >= MIN_TX_FEE, f"treasury_vote fee below minimum {MIN_TX_FEE}"   # not free -> no spam faucet
+    data = transaction.get("data") or {}
+    pid, _, sexpiry = _treasury_spend(data)
     acc = get_account(transaction["sender"], create_on_error=False)
     assert acc and acc.get("bonded", 0) >= B_MIN, "treasury_vote sender is not a bonded validator"
     assert acc.get("balance", 0) >= transaction["fee"], "treasury_vote sender cannot afford the fee"
@@ -3383,24 +3390,13 @@ def _validate_treasury_execute(transaction):
     # trigger it. Carries a FEE (so an execute-flood — each forces an O(accounts) registry scan — isn't free).
     # Gated on: the 2/3 bonded quorum, a per-proposal cap vs the CURRENT treasury balance, funding, and a
     # one-shot nullifier. CHEAP checks run FIRST; the registry-scanning quorum check runs LAST.
-    from hashing import treasury_proposal_id
     from ops.settlement_ops import treasury_justified
     from ops.account_ops import get_bonded_registry
     from ops.mining_ops import epoch_of
     from protocol import TREASURY_ADDRESS, TREASURY_MAX_SPEND_BPS, BPS_DENOM
     assert transaction["amount"] == 0, "treasury_execute carries no L1 amount (amount is in data)"
     assert transaction["fee"] >= MIN_TX_FEE, f"treasury_execute fee below minimum {MIN_TX_FEE}"
-    data = transaction.get("data") or {}
-    spend, pid = data.get("spend") or {}, data.get("pid")
-    sr, sa, memo, snonce, sexpiry = spend.get("recipient"), spend.get("amount"), spend.get("memo", ""), spend.get("nonce"), spend.get("expiry")
-    # same recipient rule as treasury_vote: normal address, or the FAUCET escrow (prize-bank top-up).
-    from protocol import FAUCET_ESCROW
-    assert isinstance(sr, str) and (sr == FAUCET_ESCROW or (is_address(sr)
-        and sr not in RESERVED_RECIPIENTS)), "treasury spend recipient must be a normal address or 'faucet'"
-    assert isinstance(sa, int) and not isinstance(sa, bool) and sa > 0, "bad treasury spend amount"
-    assert isinstance(snonce, str) and 0 < len(snonce) <= 64 and isinstance(memo, str) and len(memo) <= 256, "bad treasury spend nonce/memo"
-    assert isinstance(sexpiry, int) and not isinstance(sexpiry, bool) and sexpiry > 0, "treasury spend needs a positive int expiry block"
-    assert pid == treasury_proposal_id(sr, sa, memo, snonce, sexpiry), "pid does not match the spend content"
+    pid, sa, sexpiry = _treasury_spend(transaction.get("data") or {})
     assert not kv_ops.treasury_executed_exists(pid), "this proposal was already executed"
     assert transaction["max_block"] <= sexpiry, "this proposal has expired (past its bound expiry block)"
     sender_acc = get_account(transaction["sender"], create_on_error=False)

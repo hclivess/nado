@@ -135,10 +135,11 @@ def t7_pin_bootstrap_paths_stamp_provenance():
     for fn in ("_maybe_bootstrap", "_repair_bootstrap"):
         i = _SRC.index(f"async def {fn}")
         seg = _SRC[i:_SRC.index("\nasync def ", i + 10)]
-        assert "st.bootstrapped = True" in seg and "st.replay_gap = False" in seg \
-               and "st.attested = {}" in seg, f"{fn} must stamp provenance on adopt"
-        assert "cand.state_root()" in seg and "get_settled" in seg, \
-            f"{fn} must verify the recomputed root against the L1-settled checkpoint"
+        # what adopting does, and that an unattested root never gets there, is driven in
+        # tests/test_a_donors_state_is_adopted_only_when_l1_attests_its_root.py
+        assert seg.index("get_settled") < seg.index("_adopt_snapshot(ns, st, snap, root)") \
+               and "_snapshot_root(st, snap)" in seg, f"{fn} must compare the recomputed root before it adopts"
+        assert "st._restore(" not in seg, f"{fn} must replace a state only through _adopt_snapshot"
     # the tail loop must actually run the repair probe, throttled
     tl = _SRC[_SRC.index("async def tail_loop"):]
     assert "_repair_bootstrap(session)" in tl and "_REPAIR_EVERY" in tl, \

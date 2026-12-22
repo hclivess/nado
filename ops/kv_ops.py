@@ -32,6 +32,7 @@ import lmdb
 from ops import codec
 
 from .data_ops import get_home
+from .files import write_json
 
 # --- env / schema configuration ------------------------------------------------------------------
 
@@ -1092,13 +1093,7 @@ def _attest_memo_store(memos):
     from protocol import CHAIN_ID
     path = _attest_memo_path()
     d = os.path.dirname(path)
-    os.makedirs(d, exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"chain_id": CHAIN_ID, "memos": dict(sorted(memos.items(), key=lambda kv: int(kv[0])))}, f)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    write_json(path, {"chain_id": CHAIN_ID, "memos": dict(sorted(memos.items(), key=lambda kv: int(kv[0])))}, durable=True)
     fd = os.open(d, os.O_RDONLY)
     try:
         os.fsync(fd)

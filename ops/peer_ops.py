@@ -11,21 +11,11 @@ from compounder import compound_get_list_of, compound_announce_self
 from compounder import compound_get_status_pool
 from config import get_port, get_config, get_timestamp_seconds, update_config, test_self_port
 from .data_ops import set_and_sort, get_home
+from .files import write_json
 from . import peer_http
 from .net_ops import unpack_zstd_peer, MAX_PEER_BODY, MAX_CONTROL_BODY
 
 import aiohttp
-
-def _atomic_write_json(path, obj):
-    """write JSON via temp file + fsync + os.replace so a crash mid-write can never leave a
-    half-written (corrupt) file that a reader would then silently fail to parse."""
-    tmp = f"{path}.tmp"
-    with open(tmp, "w") as outfile:
-        json.dump(obj, outfile)
-        outfile.flush()
-        os.fsync(outfile.fileno())
-    os.replace(tmp, path)
-
 
 # --------------------------------------------------------------------------------------------------
 # SINGLE peer store. Peers live in ONE file (peers.dat) as {ip: {peer_address, peer_port, last_seen}},
@@ -61,7 +51,7 @@ def _load_peers() -> dict:
 def _save_peers(table: dict):
     """persist the whole peer table in one atomic write (tmp+fsync+os.replace) — a crash mid-save can
     never leave a torn peers.dat that _load_peers would then silently read as empty"""
-    _atomic_write_json(_peers_path(), table)
+    write_json(_peers_path(), table, durable=True)
 
 
 def _migrate_legacy_peers():

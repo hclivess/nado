@@ -29,11 +29,11 @@ Days the sampler never saw are served as null, NOT zero — the chart must show 
 (no bar) rather than lie that the network was empty before this feature shipped.
 """
 import json
-import os
 import threading
 import time
 
 from ops.data_ops import get_home
+from ops.files import write_json
 
 _RETENTION_DAYS = 400
 SAMPLE_INTERVAL = 60                  # s between sample() calls (nado.py's thread) — a minute keeps the
@@ -190,12 +190,7 @@ def sample(tip_height, load_block, gauges: dict, floors: dict = None) -> dict:
         for k in sorted(days)[:-_RETENTION_DAYS]:
             del days[k]
         data["chain"] = _chain_stamp()      # stamp so the next reroll drops this lineage's history
-        path = _stats_path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = f"{path}.tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        write_json(_stats_path(), data)
         return {"walked": walked, "tip": tip_height}
 
 
@@ -211,12 +206,7 @@ def record_levels(levels: dict) -> None:
                 continue
             today[k] = str(int(v)) if k == "supply" else int(v)
         data["chain"] = _chain_stamp()
-        path = _stats_path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = f"{path}.tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        write_json(_stats_path(), data)
 
 
 def daily_counts(days: int = 30) -> list:

@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+from ops.files import write_json
+
 
 _HOME_MEMO = None   # (HOME env value, resolved path): Path.home() is 10 us and sat under EVERY KV read
 
@@ -79,12 +81,7 @@ def record_purge(now: int):
     """Append one purge to the node-local log (best effort, atomic rename)."""
     try:
         hist = purge_history() + [int(now)]
-        hist = hist[-64:]
-        os.makedirs(os.path.dirname(_purge_log_path()), exist_ok=True)
-        tmp = _purge_log_path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(hist, f)
-        os.replace(tmp, _purge_log_path())
+        write_json(_purge_log_path(), hist[-64:])
     except Exception:
         pass
 

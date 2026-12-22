@@ -113,6 +113,7 @@ def serialize(output, name=None, compress=None):
 # --------------------------------------------------------------------------------------------------
 from ops import peer_http
 from ops.net_ops import client_ip_from, unpack_tx, MAX_CONTROL_BODY
+from ops.files import write_json
 from ops.outbound_guard import install_redirect_guard
 # NO urlopen IN THIS PROCESS FOLLOWS A REDIRECT TO A NON-PUBLIC ADDRESS (bandit B310 triage, 2026-09-30): a peer
 # answering 302 -> http://127.0.0.1:9173/terminate made the node GET its own loopback-authorized endpoint. Installed
@@ -2818,7 +2819,6 @@ def _geo_compute():
 
     def work():
         try:
-            import json as _json
             import time as _time
             ips = list(_geo_peer_status().keys())
             peer_ips = list(ips)
@@ -2835,10 +2835,7 @@ def _geo_compute():
             cache = {"ts": int(_time.time()), "geo": geo, "peer_ips": peer_ips}
             _geo_state["cache"] = cache
             try:
-                tmp = _geo_cache_path() + ".tmp"
-                with open(tmp, "w") as f:
-                    _json.dump(cache, f)
-                os.replace(tmp, _geo_cache_path())
+                write_json(_geo_cache_path(), cache)
             except Exception:
                 pass            # persistence is best-effort; the in-memory cache still serves
         except Exception as e:

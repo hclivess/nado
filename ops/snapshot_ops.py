@@ -311,6 +311,27 @@ _EPOCH_PREFIXED_DBS = frozenset(("reveals", "attestations", "recert_by_epoch"))
 _plain_leaf_cache = {}
 
 
+def _root_floor(txn, dbs):
+    """The epoch below which windowed rows leave the root, or None while the chain is younger than the window. The
+    reference is the highest committed epochw:<E> row. INVARIANT: the full walk and the incremental root both take the
+    floor from here, so they cannot disagree on which rows count."""
+    # keys only (the values are the big ones); the epoch is DECIMAL, so key order is not numeric order: scan the range
+    ref = None
+    with txn.cursor(db=dbs["meta"]) as cur:
+        if cur.set_range(_EPOCHW_PREFIX):
+            for k in cur.iternext(keys=True, values=False):
+                k = bytes(k)
+                if not k.startswith(_EPOCHW_PREFIX):
+                    break
+                try:
+                    e = int(k[len(_EPOCHW_PREFIX):])
+                except ValueError:
+                    continue
+                if ref is None or e > ref:
+                    ref = e
+    return None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
+
+
 def _walk_root_rows(home=None, snapshot=None):
     """Yield the consensus-root rows as (db, key_bytes, value_buffer) in CANONICAL order, materialising
     only what survives the filter. Byte-for-byte the row set of _root_triples(read_state(home)) — the
@@ -332,22 +353,7 @@ def _walk_root_rows(home=None, snapshot=None):
     dbs = kv_ops.db_handles(home)
     names = [n for n in kv_ops.SNAPSHOT_DBS if n not in ROOT_EXCLUDED_DBS]
     with (contextlib.nullcontext(snapshot) if snapshot is not None else env.begin(write=False, buffers=True)) as txn:
-        # Reference epoch first: the max committed epochw:<E> row (keys only — the values are the big ones).
-        # `epochw:` keys are DECIMAL, so lexicographic order is not numeric order: scan the prefix range.
-        ref = None
-        with txn.cursor(db=dbs["meta"]) as cur:
-            if cur.set_range(_EPOCHW_PREFIX):
-                for k in cur.iternext(keys=True, values=False):
-                    k = bytes(k)
-                    if not k.startswith(_EPOCHW_PREFIX):
-                        break
-                    try:
-                        e = int(k[len(_EPOCHW_PREFIX):])
-                    except ValueError:
-                        continue
-                    if ref is None or e > ref:
-                        ref = e
-        floor = None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
+        floor = _root_floor(txn, dbs)
         for name in names:
             windowed_db = floor is not None and name in ROOT_WINDOWED_DBS
             windowed_meta = floor is not None and name == "meta"
@@ -467,24 +473,6 @@ def _on_commit_touched(touched, dropped, gen):
 kv_ops.register_root_listener(_on_commit_touched)
 
 
-def _inc_floor(txn, dbs):
-    """(reference epoch, retention floor) exactly as _walk_root_rows derives them."""
-    ref = None
-    with txn.cursor(db=dbs["meta"]) as cur:
-        if cur.set_range(_EPOCHW_PREFIX):
-            for k in cur.iternext(keys=True, values=False):
-                k = bytes(k)
-                if not k.startswith(_EPOCHW_PREFIX):
-                    break
-                try:
-                    e = int(k[len(_EPOCHW_PREFIX):])
-                except ValueError:
-                    continue
-                if ref is None or e > ref:
-                    ref = e
-    return None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
-
-
 def _inc_digest(name, k, v):
     """leaf digest through the SAME caches _root_from_walk uses (v: bytes)."""
     if name in kv_ops.DUP_DBS:
@@ -551,7 +539,7 @@ def _inc_rebuild(home):
     env = kv_ops.get_env(home)
     dbs = kv_ops.db_handles(home)
     with env.begin(write=False, buffers=True) as txn:
-        floor = _inc_floor(txn, dbs)
+        floor = _root_floor(txn, dbs)
     for name, k, v in _walk_root_rows(home):
         d = _inc_digest(name, k, bytes(v))
         kl = keys[name]

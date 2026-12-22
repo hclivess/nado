@@ -71,16 +71,16 @@ def _children(der, start, end):
         o = ve
 
 
-def _issuer(der):
-    """The issuer Name as "CN=...,O=...", read by a DER walk of the certificate's own bytes. A self-contained reader on
-    purpose: the node's venv carries no x509 library, and Nuvoton's certificates carry an RDN order strict parsers
-    refuse — a name nobody can read is None, never a guess."""
-    _, cs, ce = _tlv(der, 0)                             # Certificate
+def _name(der, field):
+    """One Name of a certificate as "CN=...,O=...": `field` counts the tbsCertificate fields after the version (issuer 2,
+    subject 4). Read by a DER walk of the certificate's own bytes. A self-contained reader on purpose: the node's venv
+    carries no x509 library, and Nuvoton's certificates carry an RDN order strict parsers refuse."""
+    _, cs, _ = _tlv(der, 0)                              # Certificate
     _, ts, te = _tlv(der, cs)                            # tbsCertificate
     kids = list(_children(der, ts, te))
     if kids and kids[0][0] == 0xA0:                      # [0] version
         kids = kids[1:]
-    _, ns, ne = kids[2][:3]                              # serial, signature alg, ISSUER
+    _, ns, ne = kids[field][:3]
     parts = []
     for _, ss, se in _children(der, ns, ne):             # SET
         for _, as_, ae in _children(der, ss, se):        # SEQUENCE { OID, value }
@@ -88,7 +88,12 @@ def _issuer(der):
             key = _ATTR.get(bytes(der[os_:oe]))
             if key:
                 parts.append(f"{key}={bytes(der[vs:ve]).decode('utf-8', 'replace').strip()}")
-    return ",".join(parts) or None
+    return ",".join(parts)
+
+
+def _issuer(der):
+    """The issuer Name; a name nobody can read is None, never a guess."""
+    return _name(der, 2) or None
 
 
 def _urls(der):
@@ -140,21 +145,8 @@ def _is_vendor_ca(der):
 
 
 def _subject(der):
-    """The subject Name, read like _issuer (the field two after the issuer: validity, then subject)."""
-    _, cs, ce = _tlv(der, 0)
-    _, ts, te = _tlv(der, cs)
-    kids = list(_children(der, ts, te))
-    if kids and kids[0][0] == 0xA0:
-        kids = kids[1:]
-    _, ns, ne = kids[4][:3]
-    parts = []
-    for _, ss, se in _children(der, ns, ne):
-        for _, as_, ae in _children(der, ss, se):
-            (_, os_, oe), (_, vs, ve) = list(_children(der, as_, ae))[:2]
-            key = _ATTR.get(bytes(der[os_:oe]))
-            if key:
-                parts.append(f"{key}={bytes(der[vs:ve]).decode('utf-8', 'replace').strip()}")
-    return ",".join(parts)
+    """The subject Name ("" when it carries none of the attributes shown)."""
+    return _name(der, 4)
 
 
 def _on_die(der):

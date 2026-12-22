@@ -21,6 +21,7 @@ raised "dictionary changed size during iteration", failing the save exactly when
 import threading
 
 from ops import codec
+from ops.files import replace_file
 
 from hashing import blake2b_hash
 
@@ -258,17 +259,12 @@ class MessagePool:
         Skips (returns False) when nothing changed since the last save — the pool was previously
         re-packed + fsynced every interval even when idle. The pack runs on a snapshot taken under
         the lock, so a concurrent add can no longer raise mid-pack (see module docstring)."""
-        import os
         with self._lock:
             if not self._dirty:
                 return False
             snapshot = {"seq": self._seq, "messages": dict(self.messages), "prekeys": dict(self.prekeys)}
             self._dirty = False
-        blob = codec.pack(snapshot)
-        tmp = f"{path}.tmp"
-        with open(tmp, "wb") as f:
-            f.write(blob); f.flush(); os.fsync(f.fileno())
-        os.replace(tmp, path)
+        replace_file(path, codec.pack(snapshot), durable=True)
         return True
 
     def load(self, path, now) -> int:
