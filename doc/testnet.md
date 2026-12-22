@@ -47,7 +47,14 @@ scenario nobody listed.
   (the backstop external-corroboration clamp).
 - **halves** — a common chain splits into two voting groups that both build on past four epochs and then meet again:
   neither side may have finalized past the split, and the lighter side rejoins by ordinary rollback, with no purge
-  (#95). Long: about 500 blocks.
+  (#95). The nodes hold nearly all the stake and both sides must be seen voting, otherwise nothing is tested. With
+  `INACTIVITY_WINDOW = 3` it must fail (measured: both sides finalized 480 after a split at 250). Long: about 500 blocks.
+- **upgrade** — a voting fleet on the previous release (`NADO_TESTNET_OLD`, default `origin/main`) takes this tree one node
+  after another, as an update wave does, and a consensus gate then fires while one node is still on the old code (#96). The
+  mixed fleet must agree and finalize two more epochs, the updated nodes must finalize past the gate, and the late node must
+  rejoin by ordinary rollback once it updates. The gate is written into the scenario's own copy of the code: one unit more
+  reward per block, which is in the block hash. Long: about 500 blocks. **Run it before a release that touches consensus,
+  sync or the wire**, with uncommitted changes in place: it copies the working tree, not the last commit.
 - **swarm** — N fully-meshed nodes (default 50) from one genesis must converge and keep producing.
   Run it explicitly; it is not part of the default set.
 - **clean** — kill every stray testnet node from any prior run (matched by `HOME` under

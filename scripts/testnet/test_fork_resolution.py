@@ -19,6 +19,11 @@ Scenarios (each on a fresh throwaway net; see run_testnet.py for the base mechan
   halves     A common, voting chain splits into two groups that both build on past four epochs and then
              meet again: neither may have finalized past the split, and no node may purge (#95).
 
+  upgrade    A voting fleet on the previous release takes this one node by node, as an update wave does, and a
+             consensus gate then fires while one node is still on the old code (#96). The fleet must keep
+             building and finalizing throughout, and the late node must rejoin by rollback once it updates.
+             NADO_TESTNET_OLD names the old commit (default origin/main).
+
 Usage:  python scripts/testnet/test_fork_resolution.py [scenario ...]
         (no args = all scenarios; exit 0 only if every scenario converges)
 
@@ -27,12 +32,14 @@ NADO_TESTNET only; never touches real node data.
 import glob
 import json
 import os
+import re
 import secrets
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -81,16 +88,25 @@ def seed(home, i, all_keys, bond_manifest, peer_indices, cfg_extra=None):
 _LIVE_PROCS = []
 
 
-def launch(n, meshes, stagger=False, cfg_extra_by_node=None):
+def start(home, tree=REPO):
+    """One node on `home`, running the code in `tree`; its output is appended to the home's node.log."""
+    with open(os.path.join(home, "node.log"), "a") as log:
+        return subprocess.Popen([sys.executable, os.path.join(tree, "nado.py")], cwd=tree,
+                                env=dict(os.environ, HOME=home, NADO_TESTNET="1"), stdout=log, stderr=subprocess.STDOUT)
+
+
+def launch(n, meshes, stagger=False, cfg_extra_by_node=None, shares=1, tree=REPO):
     """Start n nodes; node i's initial peer mesh is meshes[i] (list of node indices, incl. itself).
     With stagger=True, node 0 boots alone and the rest start only after it has produced a few blocks —
     fresh fully-meshed nodes otherwise RACE at genesis (deterministic production + divergent mempools =
     same-height forks; observed 2026-08-23: 4 fresh nodes -> 3 branches + one parked, no convergence in
     3 min). Real nodes join an established chain, so scenarios about anything OTHER than genesis racing
-    should stagger. Returns (procs, homes, keys, tmp)."""
+    should stagger. `shares` is each node's bond in units of B_MIN: the genesis also carries the live chain's bonded
+    accounts, so with one share a node holds a duty seat about one epoch in twenty and hardly anybody votes.
+    Returns (procs, homes, keys, tmp)."""
     tmp = tempfile.mkdtemp(prefix="nado-forknet-")
     keys = [generate_keydict() for _ in range(n)]
-    bond_manifest = sorted(({"address": kd["address"], "bonded": B_MIN} for kd in keys),
+    bond_manifest = sorted(({"address": kd["address"], "bonded": shares * B_MIN} for kd in keys),
                            key=lambda e: e["address"])
     procs, homes = [], []
     for i in range(n):
@@ -100,10 +116,7 @@ def launch(n, meshes, stagger=False, cfg_extra_by_node=None):
         # in silence, and the others raced it from genesis: the race the stagger exists to avoid (2026-12-22).
         alone = {"min_peers": 0} if stagger and i == 0 else {}
         seed(home, i, keys, bond_manifest, meshes[i], {**alone, **(cfg_extra_by_node or {}).get(i, {})})
-        env = dict(os.environ, HOME=home, NADO_TESTNET="1")
-        log = open(os.path.join(home, "node.log"), "w")
-        procs.append(subprocess.Popen([sys.executable, os.path.join(REPO, "nado.py")],
-                                      cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT))
+        procs.append(start(home, tree))
         homes.append(home)
         if stagger and i == 0:
             t0 = time.time()
@@ -350,10 +363,7 @@ def partition(procs, homes, keys, groups):
             cfg["min_peers"] = 0 if len(group) == 1 else 1
             with open(cfgp, "w") as f:
                 json.dump(cfg, f)
-            log = open(os.path.join(homes[i], "node.log"), "a")
-            procs[i] = subprocess.Popen([sys.executable, os.path.join(REPO, "nado.py")], cwd=REPO,
-                                        env=dict(os.environ, HOME=homes[i], NADO_TESTNET="1"),
-                                        stdout=log, stderr=subprocess.STDOUT)
+            procs[i] = start(homes[i])
     _LIVE_PROCS.extend(procs)
     assert wait_all_up(len(procs)), "nodes failed to reboot into the partition"
     time.sleep(10 * BLOCK_TIME)                    # long enough for a leaked address to be dialled
@@ -373,13 +383,21 @@ def assert_no_purge(homes, nodes):
             assert marker not in log, f"node {i} took the DESTRUCTIVE purge path ({marker!r})"
 
 
+def epochs_voted(home, after):
+    """The epochs past `after` in which this node sent a finality vote, read from its own log."""
+    with open(os.path.join(home, "node.log"), errors="replace") as f:
+        return sorted({int(e) for e in re.findall(r"Epoch duty (\d+): attest=True", f.read()) if int(e) > after})
+
+
 def scenario_halves():
     """#95: two halves of a network split do not finalize against each other. A common chain with votes on it splits
     into two groups; both build on for more than four epochs (when the 3-epoch vote window had finalized both sides);
     then they meet again. Neither side may have moved its un-crossable floor past the split, and the lighter side
-    must rejoin by ordinary rollback. The common part must reach epoch 4 first, or no votes exist to wait for."""
+    must rejoin by ordinary rollback. The common part must reach epoch 4 first, or no votes exist to wait for.
+    The nodes hold nearly all the stake, and both sides must be seen voting: with one share each nobody voted after the
+    split, and the scenario passed under the 3-epoch window too (2026-12-22). With INACTIVITY_WINDOW = 3 it must fail."""
     n, groups = 5, [[0, 1], [2, 3, 4]]
-    procs, homes, keys, _tmp = launch(n, [list(range(n))] * n, stagger=True)
+    procs, homes, keys, _tmp = launch(n, [list(range(n))] * n, stagger=True, shares=100_000)
     try:
         assert wait_all_up(n), "nodes failed to boot"
         assert wait_height(list(range(n)), 4 * EPOCH + 10, 4 * EPOCH * BLOCK_TIME * 6 + 300), f"no common chain: {heights(n)}"
@@ -396,6 +414,8 @@ def scenario_halves():
         floors = {i: st[i]["hard_finality"] for i in range(n)}
         print(f"[halves] before healing: heights {heights(n)}, floors {floors}")
         assert st[0]["latest_block_hash"] != st[2]["latest_block_hash"], "the split did not hold"
+        votes = {i: epochs_voted(homes[i], after=base // EPOCH) for i in range(n)}
+        assert all(any(len(votes[i]) >= 3 for i in side) for side in groups), f"a side did not vote, so nothing is tested: {votes}"
         assert max(floors.values()) <= base, f"a side finalized past the split at {base}: {floors}"
         for i in groups[0]:
             for j in groups[1]:
@@ -408,6 +428,125 @@ def scenario_halves():
         return True
     finally:
         teardown(procs)
+
+
+def _git(*args):
+    return subprocess.run(["git", "-c", "safe.directory=*", "-C", REPO, *args], check=True, capture_output=True, text=True).stdout
+
+
+def code_tree(dest, ref=None):
+    """A throwaway copy of the code: commit `ref`, or this working tree as it stands. The kernels are this tree's built
+    ones, linked in; the copied Rust sources are dated before them, or the node would call them stale and rebuild."""
+    os.makedirs(dest)
+    if ref:
+        archive = subprocess.Popen(["git", "-c", "safe.directory=*", "-C", REPO, "archive", ref], stdout=subprocess.PIPE)
+        subprocess.run(["tar", "-x", "-C", dest], stdin=archive.stdout, check=True)
+        assert archive.wait() == 0, f"no such commit: {ref}"
+    else:
+        # -co: a file not yet added to git is part of the tree too; without it a new module was missing on every updated
+        # node and all of them died at import (2026-12-23)
+        names = [n for n in _git("ls-files", "-z", "-co", "--exclude-standard").split("\0")
+                 if n and os.path.isfile(os.path.join(REPO, n))]
+        subprocess.run(["cp", "-P", "--parents", "--", *names, dest], cwd=REPO, check=True)
+    for root, _dirs, files in os.walk(os.path.join(dest, "native")):
+        for f in files:
+            os.utime(os.path.join(root, f), (0, 0), follow_symlinks=False)
+    for so in glob.glob(os.path.join(REPO, "native", "*", "*.so")) + glob.glob(os.path.join(REPO, "native", "*", "target", "release", "*.so")):
+        link = os.path.join(dest, os.path.relpath(so, REPO))
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        if not os.path.lexists(link):
+            os.symlink(os.path.realpath(so), link)
+    return dest
+
+
+def add_gate(tree, height):
+    """A consensus rule that starts at `height`: every block's reward is one unit higher. It is in the block hash, so old
+    and new code part at exactly that block, with no transaction needed to show it."""
+    path = os.path.join(tree, "ops", "block_ops.py")
+    with open(path) as f:
+        src = f.read()
+    old = '"reward": get_block_reward(),'
+    assert src.count(old) == 1, "derive_header changed: point add_gate at the header's reward again"
+    with open(path, "w") as f:
+        f.write(src.replace(old, f'"reward": get_block_reward() + (1 if block_number >= {height} else 0),'))
+
+
+def block_hash(i, number):
+    """Node i's block at that height, or None when it has none."""
+    try:
+        with urllib.request.urlopen(f"http://{node_ip(i)}:{PORT}/get_block?number={number}&hash_only=1", timeout=8) as r:  # nosec B310 # own loopback nodes
+            return json.loads(r.read().decode()).get("block_hash")
+    except urllib.error.HTTPError:
+        return None
+
+
+def finalized(nodes):
+    return min(status(i).get("ffg_finalized", 0) for i in nodes)
+
+
+def wait_finalized(nodes, height, deadline_s):
+    t0 = time.time()
+    while time.time() - t0 < deadline_s:
+        if finalized(nodes) >= height:
+            return True
+        time.sleep(3)
+    return False
+
+
+def scenario_upgrade():
+    """#96: an update wave is a mixed fleet for minutes, and a gate can fire while a node is still on the old code. Five
+    voting nodes start on the old release; four take this one, one by one; two epochs of finality must follow while the
+    fleet is mixed. At the gate the late node must part from the fleet (or the gate tested nothing), the four must go on
+    building and finalizing, and the late node, once updated, must rejoin by ordinary rollback."""
+    n, late, epoch_s = 5, 4, EPOCH * BLOCK_TIME * 6
+    ref = os.environ.get("NADO_TESTNET_OLD", "origin/main")
+    code = tempfile.mkdtemp(prefix="nado-forknet-code-")
+    procs, fleet = [], [i for i in range(n) if i != late]
+    try:
+        old, new = code_tree(os.path.join(code, "old"), ref), code_tree(os.path.join(code, "new"))
+        print(f"[upgrade] from {ref} ({_git('rev-parse', '--short', ref).strip()}) to this tree", flush=True)
+        procs, homes, _keys, _tmp = launch(n, [list(range(n))] * n, stagger=True, shares=100_000, tree=old)
+        assert wait_all_up(n), "nodes failed to boot"
+        assert wait_finalized(range(n), EPOCH, 5 * epoch_s), f"the old release alone does not finalize: {heights(n)}"
+        ok, snap = wait_converged(n, 60 * BLOCK_TIME)
+        assert ok, f"no common chain before the wave: {snap}"
+        before, base = finalized(range(n)), max(h for h, _ in snap.values())
+        gate = base + 5 * EPOCH
+        add_gate(new, gate)
+        print(f"[upgrade] common chain at {base}, final {before}; the wave starts, the gate is {gate}", flush=True)
+        for i in fleet:
+            teardown([procs[i]])
+            procs[i] = start(homes[i], new)
+            _LIVE_PROCS.append(procs[i])
+            time.sleep(5 + secrets.randbelow(20))         # nodes update apart from each other, and some overlap in restarting
+        assert wait_all_up(n), "a node did not come back on the new code"
+        ok, snap = wait_converged(n, 60 * BLOCK_TIME)
+        assert ok, f"the mixed fleet does not agree: {snap}"
+        assert wait_finalized(range(n), before + 2 * EPOCH, 4 * epoch_s), f"the mixed fleet stopped finalizing at {finalized(range(n))}"
+        at = max(h for h, _ in heights(n).values())
+        assert at < gate, f"the gate fired at {gate} before the mixed fleet was judged (now {at})"
+        print(f"[upgrade] mixed fleet at {at}, final {finalized(range(n))}", flush=True)
+
+        assert wait_height(fleet, gate + 10, (gate + 10 - at) * BLOCK_TIME * 6 + 300), f"the fleet stopped at the gate: {heights(n)}"
+        ref_hash = block_hash(fleet[0], gate)
+        assert ref_hash and all(block_hash(i, gate) == ref_hash for i in fleet), "the updated nodes disagree on the gate's block"
+        assert block_hash(late, gate) != ref_hash, "the late node accepted the gate's block, so nothing is tested"
+        assert wait_finalized(fleet, gate, 5 * epoch_s), f"finality did not pass the gate: {finalized(fleet)}"
+        print(f"[upgrade] past the gate: heights {heights(n)}, final {finalized(fleet)}; the late node updates", flush=True)
+
+        teardown([procs[late]])
+        procs[late] = start(homes[late], new)
+        _LIVE_PROCS.append(procs[late])
+        assert wait_all_up(n), "the late node did not come back"
+        ok, snap = wait_converged(n, 900)
+        assert ok, f"the late node did not rejoin: {snap}"
+        assert block_hash(late, gate) == ref_hash, "the late node kept its own block at the gate"
+        assert_no_purge(homes, range(n))
+        print(f"[upgrade] PASS — one chain at {snap[late][0]}, no purge", flush=True)
+        return True
+    finally:
+        teardown(procs)
+        subprocess.run(["rm", "-rf", code], check=False)
 
 
 def scenario_wedge():
@@ -464,7 +603,7 @@ def scenario_wedge():
 
 
 SCENARIOS = {"behind": scenario_behind, "split": scenario_split, "halves": scenario_halves, "swarm": scenario_swarm,
-             "wedge": scenario_wedge, "clean": clean}
+             "wedge": scenario_wedge, "upgrade": scenario_upgrade, "clean": clean}
 
 
 import atexit
