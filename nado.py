@@ -4665,7 +4665,7 @@ def _node_jobs_loop():
         except Exception as e:
             logger.info(f"exec supervisor pass failed: {e}")
         try:
-            jobs.refresh(get_config())
+            jobs.refresh(get_config(), tip=int((memserver.latest_block or {}).get("block_number", 0)), hard=_ghf())
         except Exception as e:
             logger.info(f"job report refresh failed: {e}")
         time.sleep(dex_prices.EVERY)

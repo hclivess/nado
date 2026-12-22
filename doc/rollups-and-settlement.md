@@ -123,7 +123,7 @@ orchestration. It also draws the Phase-2b line exactly — a validity proof woul
 The exec node applies **only depth-finalized** L1 blocks, so L1's ordinary reorgs (above the depth floor)
 never touch anything it applied. What *can* reach it is a revert that crosses the depth floor — legal under
 the two-floor model ([finality.md](finality.md)), but bounded: the hard floor caps every legal revert at
-`FINALITY_HARD_BACKSTOP` (600 blocks), and in practice at the FFG lag (~1–2 epochs). The exec side is built
+`FINALITY_HARD_BACKSTOP` (2400 blocks), and in practice at the FFG lag (~2 epochs, up to ~7). The exec side is built
 so that even those cannot open a gap:
 
 - **Detection at one-poll latency, two independent ways.** Every block is checked for **parent linkage**

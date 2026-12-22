@@ -10,8 +10,8 @@ child checkpoint are both justified (two-consecutive).
 SAFETY NOTE: this is an ADDITIONAL, observable, *accountable* finality signal. It does NOT replace the
 time-based finality floor (#17 step 1), which is usually deeper and guarantees liveness (finalized_height
 keeps advancing even if attestations stall). So FFG can never stall the chain — it only records the
-stronger, stake-attested finality point that is FOLDED INTO the enforced floor (block_pipeline.incorporate_block:
-# finalized_height = max(depth floor, ffg_finalized)) so it is objectively un-reorgable, plus exposed in /status.
+stronger, stake-attested finality point that becomes the un-crossable floor (block_pipeline.incorporate_block:
+hard_finality = max(previous, ffg_finalized, backstop)), plus exposed in /status. Its one reader is that node-local floor.
 
 Pure, deterministic, integer-only over committed state.
 """
@@ -35,7 +35,8 @@ def checkpoint_justified(epoch: int, checkpoint_hash: str, bonded_registry: dict
     members dark for the whole window leak out (their bond stays — this leaks the finality VOTE, not
     the stake) and a live attesting supermajority always finalizes rather than being blocked forever
     by bonded-but-absent stake. Members active recently but idle THIS epoch still count (they dilute),
-    keeping the bar a real 2/3 of participating stake. Deterministic (committee + on-chain
+    keeping the bar a real 2/3 of participating stake. In a network split the same window is how long each half
+    WAITS before it may finalize without the other (protocol.INACTIVITY_WINDOW). Deterministic (committee + on-chain
     attestations from committed state); integer comparison, no floats."""
     from ops.block_ops import duty_committee_for_epoch
     try:
@@ -44,6 +45,10 @@ def checkpoint_justified(epoch: int, checkpoint_hash: str, bonded_registry: dict
         return False                        # beacon anchor unavailable -> cannot justify (fail closed)
     if not committee:
         return False
+    # cheapest question first: with no vote for this hash the window below (30 epoch reads) cannot change the answer
+    attested = {v for v, h in kv_ops.attestations_for_epoch(epoch) if h == checkpoint_hash and v in committee}
+    if not attested:
+        return False
     # RECENTLY-ACTIVE set: committee members with any attestation in the last INACTIVITY_WINDOW epochs.
     active = set()
     for e in range(max(0, epoch - INACTIVITY_WINDOW + 1), epoch + 1):
@@ -51,8 +56,6 @@ def checkpoint_justified(epoch: int, checkpoint_hash: str, bonded_registry: dict
             if v in committee:
                 active.add(v)
     total = sum(seats for v, seats in committee.items() if v in active)   # leaked denominator
-    if total == 0:
-        return False
     # THE EPOCH'S OWN REGISTRY, not the live one: from epoch 2 the committee is drawn from the registry
     # frozen at the epoch's anchor, and filtering by the LIVE registry let a later unbond retroactively un-justify an old
     # checkpoint — two nodes refreshing at different moments derived different finality floors.
@@ -63,9 +66,7 @@ def checkpoint_justified(epoch: int, checkpoint_hash: str, bonded_registry: dict
         reg_e = bonded_registry_for_epoch(epoch)
     except Exception:
         return False                        # the epoch's frozen registry is not held here -> cannot justify (fail closed)
-    attested = {v for v, h in kv_ops.attestations_for_epoch(epoch)
-                if h == checkpoint_hash and v in reg_e and v in committee}
-    attesting = sum(committee[v] for v in attested)
+    attesting = sum(committee[v] for v in attested if v in reg_e)
     return attesting * FFG_DEN > total * FFG_NUM
 
 

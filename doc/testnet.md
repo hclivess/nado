@@ -45,6 +45,9 @@ scenario nobody listed.
 - **wedge** — a lone node producing alone past the backstop, then losing to a strictly heavier majority
   after the partition heals: it must rejoin by an ordinary deep reorg, with no dead-fork purge in its log
   (the backstop external-corroboration clamp).
+- **halves** — a common chain splits into two voting groups that both build on past four epochs and then meet again:
+  neither side may have finalized past the split, and the lighter side rejoins by ordinary rollback, with no purge
+  (#95). Long: about 500 blocks.
 - **swarm** — N fully-meshed nodes (default 50) from one genesis must converge and keep producing.
   Run it explicitly; it is not part of the default set.
 - **clean** — kill every stray testnet node from any prior run (matched by `HOME` under

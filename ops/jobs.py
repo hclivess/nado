@@ -11,6 +11,8 @@ import os
 import subprocess
 import time
 
+from protocol import EPOCH_LENGTH
+
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(_HERE, "deploy", "units", "manifest.json")
 RECONCILE_RESULT = "/run/nado-jobs-reconcile.json"   # outside nado.service's RuntimeDirectory, wiped on its restart
@@ -21,6 +23,7 @@ inner = {}
 supervisor = None          # the exec supervisor's last decision (ops/exec_supervisor.py), set by nado.py's job loop
 RECONCILER = "/usr/local/sbin/nado-reconcile-units"   # install.sh's root-owned copy; absent on machines installed before it
 STALE_S = 300
+FINALITY_WAIT_ALARM = 10 * EPOCH_LENGTH
 _cache = {"at": 0.0, "value": None}
 
 
@@ -49,7 +52,17 @@ def _show(unit):
             "last": int(last.lstrip("@")) if last.startswith("@") and last.lstrip("@").isdigit() else None}
 
 
-def refresh(config):
+def finality_waiting(tip, hard):
+    """The alarm for finality that has stopped advancing (#95), or None. The un-crossable floor normally trails the
+    tip by 2-3 epochs and, with real votes, by up to ~7. Past FINALITY_WAIT_ALARM too few of the recent voters are
+    being seen: a network split, or many voters off at once. Blocks go on; what waits is only the final floor."""
+    if tip and hard and tip - hard > FINALITY_WAIT_ALARM:
+        return (f"finality has waited {tip - hard} blocks: under two thirds of the recent voters are seen here "
+                f"(a network split, or many voters offline)")
+    return None
+
+
+def refresh(config, tip=0, hard=0):
     """Recompute the report (blocking: call from a worker thread). Cheap: a handful of `systemctl show`."""
     try:
         with open(MANIFEST) as f:
@@ -58,7 +71,8 @@ def refresh(config):
         _cache.update(at=time.time(), value={"error": f"manifest unreadable: {e}"})
         return
     mine = roles(config)
-    units, problems, unreadable = {}, [], []
+    units, unreadable = {}, []
+    problems = [p for p in (finality_waiting(tip, hard),) if p]
     for job in jobs:
         if job.get("role") not in mine:
             continue

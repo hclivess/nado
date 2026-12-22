@@ -276,7 +276,7 @@ with `B_MIN = 10 NADO` per share and no per-identity cap. Two consequences:
 > `max(prev, tip − FINALITY_DEPTH)` (**~45 blocks**, #17); FFG is **epoch-granular** (`EPOCH_LENGTH = 60`)
 > objective/long-range finality layered *on top of* the fast subjective floor, never a speedup, and it can
 > never stall the chain — its quorum denominator is the **active** bonded set (an **inactivity leak**:
-> validators dark for `INACTIVITY_WINDOW = 3` epochs lose their finality *vote*, not their bond), so a live
+> validators dark for `INACTIVITY_WINDOW = 30` epochs lose their finality *vote*, not their bond), so a live
 > attesting majority always finalizes (Sections 7.2–7.3). *(implemented)*
 
 ### 2.6 Empty-lane policy (one-directional, fail-closed)
@@ -959,11 +959,11 @@ safety core sound. The fixes are reflected throughout this section.
   (attestation index + meta marker) prevents on-chain double-voting (cross-fork double-votes
   are slashable, #15). It is exposed at **`/status.ffg_finalized`**. The finalized checkpoint
   is now **folded into the enforced rollback floor**
-  (`finalized_height = max(prev, tip − FINALITY_DEPTH, ffg_finalized)` in
+  (`hard_finality = max(prev, ffg_finalized, tip − FINALITY_HARD_BACKSTOP)` in
   `incorporate_block`), so a >2/3-attested checkpoint is **objectively un-reorgable** —
   `rollback_one_block` refuses to cross it, and remote sync cannot adopt a conflicting
   heavier chain. **Inactivity leak:** the quorum DENOMINATOR is `active_shares` — bonded
-  validators that attested *some* checkpoint within the last `INACTIVITY_WINDOW = 3` epochs,
+  validators that attested *some* checkpoint within the last `INACTIVITY_WINDOW = 30` epochs,
   **not** all bonded stake. A dark validator is leaked from the finality quorum (its **vote**
   lapses, **bond untouched**), so a live attesting majority always finalizes rather than being
   wedged by bonded-but-absent stake — this is what let `ffg_finalized` advance past 0 despite
@@ -1320,7 +1320,7 @@ All values from `protocol.py` (and noted modules) at this revision. **Provisiona
 | `HTLC_MIN_TIMELOCK` / `HTLC_MAX_TIMELOCK` | `10` / `1_000_000` blocks | Bounds on an HTLC lock's absolute block-height expiry (SHA-256 hashlock). |
 | `SLASH_BOND_PENALTY` | `B_MIN` (one share, 10 NADO) | Bonded stake burned per proven equivocation — block-authorship (#15) **or** FFG-attestation double-vote (#6); revert-symmetric, one-per-(offender, height), attestation slashes namespaced above real block heights. |
 | `FFG_NUM` / `FFG_DEN` | `2` / `3` | FFG justify threshold: a checkpoint justifies at *strictly* >2/3 of the **active** bonded shares (#6). Enforced in the rollback floor; exposed at `/status.ffg_finalized`. |
-| `INACTIVITY_WINDOW` | `3` epochs | FFG inactivity leak: the justify-quorum denominator counts only bonded validators that attested *some* checkpoint within this many epochs, so a dark validator's finality **vote** lapses (its **bond** is untouched) and a live attesting majority can always finalize (#6). |
+| `INACTIVITY_WINDOW` | `30` epochs | How long two halves of a network split wait before finalizing without each other, and the FFG inactivity leak: the justify-quorum denominator counts only bonded validators that attested *some* checkpoint within this many epochs, so a dark validator's finality **vote** lapses (its **bond** is untouched) and a live attesting majority can always finalize (#6). |
 | Rate limit | `30 req / 60s` per IP | On `/submit_transaction` (GET+POST); HTTP 429 over the limit. |
 | `transaction_pool_limit` | `150000` | Hard mempool cap (anti-OOM). |
 | `FINALITY_DEPTH` | `12` | Enforced finality floor: rollback refuses to revert below `tip − 12` (`FinalityViolation`). |

@@ -16,11 +16,15 @@ Scenarios (each on a fresh throwaway net; see run_testnet.py for the base mechan
              chain. Convergence is the pass signal; a node parked mid-branch is the failure this
              suite exists to catch.
 
+  halves     A common, voting chain splits into two groups that both build on past four epochs and then
+             meet again: neither may have finalized past the split, and no node may purge (#95).
+
 Usage:  python scripts/testnet/test_fork_resolution.py [scenario ...]
         (no args = all scenarios; exit 0 only if every scenario converges)
 
 NADO_TESTNET only; never touches real node data.
 """
+import glob
 import json
 import os
 import secrets
@@ -39,6 +43,7 @@ from scripts.testnet.run_testnet import node_ip  # noqa: E402
 
 # own port: the production node on this box holds 0.0.0.0:9173, which blocks every 127.0.0.x:9173 bind
 PORT = int(os.environ.get("NADO_TESTNET_PORT", "19173"))
+EPOCH = 60                                         # protocol.EPOCH_LENGTH; a node import here would open a database
 
 
 def status(i, timeout=4):
@@ -323,6 +328,88 @@ def scenario_split(minority=2, majority=3, grow_past=None):
         teardown(procs)
 
 
+def partition(procs, homes, keys, groups):
+    """Split a running net into `groups` by restarting every node with only its own group as peers (the chain data
+    persists in the homes). A group of one runs solo."""
+    teardown(procs)
+    _LIVE_PROCS.clear()
+    for group in groups:
+        for i in group:
+            peers = os.path.join(homes[i], "nado", "peers")
+            # peers.dat too: it remembers every address ever seen, and with it left behind the groups found each other
+            # again within seconds and kept building ONE chain (2026-12-22)
+            for f in glob.glob(os.path.join(peers, "*.dat")) + glob.glob(os.path.join(homes[i], "nado", "peers.dat")):
+                os.remove(f)
+            for j in group:
+                peer = {"peer_address": keys[j]["address"], "peer_ip": node_ip(j), "peer_port": PORT}
+                with open(os.path.join(peers, f"{base64encode(node_ip(j))}.dat"), "w") as f:
+                    json.dump(peer, f)
+            cfgp = os.path.join(homes[i], "nado", "private", "config.json")
+            with open(cfgp) as f:
+                cfg = json.load(f)
+            cfg["min_peers"] = 0 if len(group) == 1 else 1
+            with open(cfgp, "w") as f:
+                json.dump(cfg, f)
+            log = open(os.path.join(homes[i], "node.log"), "a")
+            procs[i] = subprocess.Popen([sys.executable, os.path.join(REPO, "nado.py")], cwd=REPO,
+                                        env=dict(os.environ, HOME=homes[i], NADO_TESTNET="1"),
+                                        stdout=log, stderr=subprocess.STDOUT)
+    _LIVE_PROCS.extend(procs)
+    assert wait_all_up(len(procs)), "nodes failed to reboot into the partition"
+    time.sleep(10 * BLOCK_TIME)                    # long enough for a leaked address to be dialled
+    for group in groups:
+        for i in group:
+            with urllib.request.urlopen(f"http://{node_ip(i)}:{PORT}/status_pool", timeout=8) as r:  # nosec B310 # own loopback nodes
+                seen = set(json.loads(r.read().decode()))
+            strangers = seen - {node_ip(j) for j in group}
+            assert not strangers, f"the partition leaks: node {i} still talks to {sorted(strangers)}"
+
+
+def assert_no_purge(homes, nodes):
+    for i in nodes:
+        with open(os.path.join(homes[i], "node.log")) as f:
+            log = f.read()
+        for marker in ("DEAD FORK (", "Purge complete"):
+            assert marker not in log, f"node {i} took the DESTRUCTIVE purge path ({marker!r})"
+
+
+def scenario_halves():
+    """#95: two halves of a network split do not finalize against each other. A common chain with votes on it splits
+    into two groups; both build on for more than four epochs (when the 3-epoch vote window had finalized both sides);
+    then they meet again. Neither side may have moved its un-crossable floor past the split, and the lighter side
+    must rejoin by ordinary rollback. The common part must reach epoch 4 first, or no votes exist to wait for."""
+    n, groups = 5, [[0, 1], [2, 3, 4]]
+    procs, homes, keys, _tmp = launch(n, [list(range(n))] * n, stagger=True)
+    try:
+        assert wait_all_up(n), "nodes failed to boot"
+        assert wait_height(list(range(n)), 4 * EPOCH + 10, 4 * EPOCH * BLOCK_TIME * 6 + 300), f"no common chain: {heights(n)}"
+        ok, snap = wait_converged(n, 60 * BLOCK_TIME)
+        assert ok, f"shared-prefix convergence failed: {snap}"
+        base = min(h for h, _ in snap.values())
+        final = {i: status(i)["ffg_finalized"] for i in range(n)}
+        assert min(final.values()) > 0, f"the common chain has no final checkpoint, so nothing is tested: {final}"
+        print(f"[halves] common chain to {base}, final checkpoints {final}; splitting {groups}")
+        partition(procs, homes, keys, groups)
+        target = base + 5 * EPOCH
+        assert wait_height(list(range(n)), target, 5 * EPOCH * BLOCK_TIME * 6 + 300), f"split sides stopped: {heights(n)}"
+        st = [status(i) for i in range(n)]
+        floors = {i: st[i]["hard_finality"] for i in range(n)}
+        print(f"[halves] before healing: heights {heights(n)}, floors {floors}")
+        assert st[0]["latest_block_hash"] != st[2]["latest_block_hash"], "the split did not hold"
+        assert max(floors.values()) <= base, f"a side finalized past the split at {base}: {floors}"
+        for i in groups[0]:
+            for j in groups[1]:
+                announce(i, node_ip(j))
+                announce(j, node_ip(i))
+        ok, snap = wait_converged(n, 1200)
+        assert ok, f"the sides did not rejoin: {snap}"
+        assert_no_purge(homes, range(n))
+        print(f"[halves] PASS — rejoined by ordinary rollback at {snap[0]}")
+        return True
+    finally:
+        teardown(procs)
+
+
 def scenario_wedge():
     """L1-1 (backstop external-corroboration clamp). The wedge: a node producing ALONE past the backstop
     hard-locks its own branch — tip-minus-backstop crosses the (recent) fork ancestor — and when its
@@ -349,28 +436,7 @@ def scenario_wedge():
         assert ok, f"shared-prefix convergence failed: {snap}"
         fork_base = min(h for h, _ in snap.values())
         print(f"[wedge] shared prefix to {fork_base}; partitioning by restart (backstop {backstop})")
-        # ---- partition: restart everyone with rewritten meshes (chain data persists in the homes) ----
-        teardown(procs)
-        _LIVE_PROCS.clear()
-        import glob as _glob
-        for i in range(n):
-            pd = os.path.join(homes[i], "nado", "peers")
-            for f in _glob.glob(os.path.join(pd, "*.dat")):
-                os.remove(f)
-            mesh = [0] if i == 0 else [1, 2, 3, 4]
-            for j in mesh:
-                peer = {"peer_address": keys[j]["address"], "peer_ip": node_ip(j), "peer_port": PORT}
-                json.dump(peer, open(os.path.join(pd, f"{base64encode(node_ip(j))}.dat"), "w"))
-            cfgp = os.path.join(homes[i], "nado", "private", "config.json")
-            cfg = json.load(open(cfgp))
-            cfg["min_peers"] = 0 if i == 0 else 1
-            json.dump(cfg, open(cfgp, "w"))
-            env = dict(os.environ, HOME=homes[i], NADO_TESTNET="1")
-            log = open(os.path.join(homes[i], "node.log"), "a")
-            procs[i] = subprocess.Popen([sys.executable, os.path.join(REPO, "nado.py")],
-                                        cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT)
-        _LIVE_PROCS.extend(procs)
-        assert wait_all_up(n), "nodes failed to reboot into the partition"
+        partition(procs, homes, keys, [[0], [1, 2, 3, 4]])
         # ---- lone side outruns the backstop past the shared prefix ----
         lone_target = fork_base + backstop + 12
         assert wait_height([0], lone_target, (backstop + 40) * BLOCK_TIME * 6 + 300), \
@@ -390,16 +456,14 @@ def scenario_wedge():
         print(f"[wedge] partition healed ({healed} announcements)")
         ok, snap = wait_converged(n, 600)
         assert ok, f"lone node failed to converge after heal: {snap}"
-        log = open(os.path.join(homes[0], "node.log")).read()
-        for marker in ("DEAD FORK (", "Purge complete"):
-            assert marker not in log, f"lone node took the DESTRUCTIVE purge path ({marker!r}) — the clamp failed"
+        assert_no_purge(homes, [0])                # a purge here means the backstop clamp failed
         print(f"[wedge] PASS — lone node rejoined by ordinary reorg at {snap[0]}")
         return True
     finally:
         teardown(procs)
 
 
-SCENARIOS = {"behind": scenario_behind, "split": scenario_split, "swarm": scenario_swarm,
+SCENARIOS = {"behind": scenario_behind, "split": scenario_split, "halves": scenario_halves, "swarm": scenario_swarm,
              "wedge": scenario_wedge, "clean": clean}
 
 

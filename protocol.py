@@ -312,7 +312,16 @@ DUTY_COMMITTEE_SEATS = 128
 # liveness guarantee FFG had before the committee, now seat-quantized. Members active recently but
 # idle THIS epoch still count in the denominator (they correctly dilute), so the threshold stays a
 # real 2/3-of-participating-stake bar, not "one seat justifies."
-INACTIVITY_WINDOW = 3
+#
+# THE WINDOW IS HOW LONG FINALITY WAITS IN A NETWORK SPLIT (#95). Two halves that cannot see each other look, from
+# inside, exactly like "the others went away": when the window lapses each half finalizes its own branch, and the
+# lighter one can no longer roll back to rejoin. With 3 epochs that took ~4 (27 min). Replaying 61 live epochs of
+# votes through random splits (2026-12-22): 3 -> ~4 epochs, 10 -> ~11, 30 -> 30 at the least (~3.4 h). The full 128
+# seats cannot be the bar: only 31-55 % of them vote. A longer window costs ordinary finality: 30 still justified 56
+# of the 61 epochs (longest wait 5), 60 did 48, 120 did 27.
+# NODE-LOCAL: read only for hard_finality, which is outside the state root, so changing it needs no gate.
+# INVARIANT: FINALITY_HARD_BACKSTOP stays longer than this window, or the backstop locks a split the window holds.
+INACTIVITY_WINDOW = 30
 
 # SETTLEMENT NAMESPACES (multi-rollup): a `settle`/`bridge_withdraw` tx may name a rollup namespace (`ns`)
 # so many execution layers settle to L1 INDEPENDENTLY under the same bonded quorum — L1 keeps one settled
@@ -1133,14 +1142,15 @@ FINALITY_DEPTH = 45
 # quorum attested it and its child, so reverting it requires slashable equivocation, not just a heavier
 # chain — with this depth as a wide LIVENESS BACKSTOP: if attestations stall, hard finality still
 # advances at tip - FINALITY_HARD_BACKSTOP, so long-range/51% reorg exposure stays bounded (the #17
-# guarantee) without the 45-block hair trigger. Ten epochs: a fork must sustain a full HOUR of divergence
-# before floors lock, vs 4.5 minutes — and the corroboration gate must ALSO have failed the whole time.
+# guarantee) without the 45-block hair trigger. It waits ten epochs LONGER than the inactivity window: the peers of
+# our own half of a split vouch for our tip, so a shorter backstop would lock the split while the vote window still
+# holds it (#95; it was ten epochs flat, ~70 min, until 2026-12-22).
 #
 # FINALITY_DEPTH itself keeps every other role (exec follow depth, pruning, status, duty windows):
 # `finalized_height` still advances at tip - FINALITY_DEPTH, it is just no longer what rollback refuses
 # to cross — rollback.py refuses at the hard floor and legally lowers the depth floor when a deep reorg
 # crosses it (the exec layer absorbs that with its rewind checkpoints).
-FINALITY_HARD_BACKSTOP = 10 * EPOCH_LENGTH
+FINALITY_HARD_BACKSTOP = (INACTIVITY_WINDOW + 10) * EPOCH_LENGTH
 # TESTNET-ONLY override: the loopback fork-resolution suite must exercise "the backstop crossed the fork
 # ancestor" (scenario `wedge`, scripts/testnet/test_fork_resolution.py) without producing 600 blocks per
 # branch. Guarded on NADO_TESTNET so mainnet stays the literal above; every testnet child sets the same
@@ -1208,10 +1218,9 @@ SLASH_BOND_PENALTY = B_MIN
 # FFG-LITE OBJECTIVE FINALITY (#6): bonded validators ATTEST the first block of each epoch (the
 # "checkpoint"). A checkpoint JUSTIFIES when the attesting bonded shares exceed FFG_NUM/FFG_DEN of the
 # total bonded shares; it FINALIZES (with slashable stake backing) once it AND its child checkpoint are
-# both justified (two-consecutive). This is ADDITIVE + OBSERVABLE: it records the stake-attested
-# finalized checkpoint as /status.ffg_finalized but does NOT move the rollback-bounding finalized_height
-# (that stays the deeper time-based floor, #17, which guarantees liveness) — so FFG can never stall the
-# chain. On-chain UNIQUE(validator, target_epoch) — enforced by the attestation index — prevents on-chain
+# both justified (two-consecutive). The finalized checkpoint is /status.ffg_finalized and becomes
+# hard_finality, the floor no rollback crosses; blocks and the depth floor (finalized_height) advance without
+# it, so FFG can never stall the chain. On-chain UNIQUE(validator, target_epoch) — enforced by the attestation index — prevents on-chain
 # double-voting, so only one attestation per validator per epoch ever counts. finalized_height stays
 # monotonic (max of the time-based floor and the FFG height), so the advance needs no rollback logic.
 FFG_NUM = 2

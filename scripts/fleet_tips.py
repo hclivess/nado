@@ -163,6 +163,8 @@ def main():
             "state": classify_node(prev, h) if args.watch else (OK if tip - h < 3 else BEHIND),
             "commit": str(s.get("running_commit"))[:12],
             "hard_finality": s.get("hard_finality"),
+            # blocks above the un-crossable floor: ~120-180 is ordinary, and it grows while finality waits (#95)
+            "unfinal": h - s["hard_finality"] if isinstance(s.get("hard_finality"), int) else None,
             "recovery": s.get("recovery"),
         }
         # The discriminating measurement, and the expensive one: only for nodes that are actually stuck.
@@ -198,13 +200,14 @@ def main():
     else:
         print(f"tip {tip}   canonical {canonical}   {len(report['nodes'])} nodes"
               + (f"   watched {args.watch}s" if args.watch else ""))
-        print(f"{'node':42s} {'height':>8} {'behind':>7} {'moved':>6}  {'state':<9} {'commit':<13} note")
+        print(f"{'node':42s} {'height':>8} {'behind':>7} {'moved':>6} {'unfinal':>7}  {'state':<9} {'commit':<13} note")
         for r in report["nodes"]:
             note = r.get("verdict") or ""
             if r.get("fork_after") is not None:
                 note = f"agrees to {r['fork_after']}, differs after — {note}"
             print(f"{r['ip']:42s} {r['height']:>8} {r['behind']:>7} "
-                  f"{'' if r['moved'] is None else r['moved']:>6}  {r['state']:<9} {r['commit']:<13} {note}")
+                  f"{'' if r['moved'] is None else r['moved']:>6} "
+                  f"{r['unfinal'] if r['unfinal'] is not None else '':>7}  {r['state']:<9} {r['commit']:<13} {note}")
         bad = [r for r in report["nodes"] if r["state"] in (FROZEN, RECEDING)]
         if bad:
             print(f"\n{len(bad)} node(s) not advancing: " + ", ".join(r["ip"] for r in bad))

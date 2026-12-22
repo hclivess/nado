@@ -384,7 +384,7 @@ class BlockPipeline:
         # is no longer what rollback refuses to cross. The UN-CROSSABLE floor is hard_finality: the
         # FFG-finalized checkpoint (>2/3 bonded seats attested it AND its child — reverting it means
         # slashable equivocation) folded with the wide liveness backstop (tip - FINALITY_HARD_BACKSTOP), so
-        # a stalled committee bounds reorg exposure at an hour instead of unbinding it entirely. The old
+        # a stalled committee bounds reorg exposure at the backstop instead of unbinding it entirely. The old
         # formula folded ffg into finalized_height where, as its own comment measured, it could NEVER win
         # the max() — quorum finality was observational. Now it is the thing rollback enforces.
         depth_final = block["block_number"] - self.memserver.finality_depth
@@ -395,8 +395,8 @@ class BlockPipeline:
         # ~90 blocks during the fleet freeze). Left unchecked, tip - FINALITY_HARD_BACKSTOP eventually
         # crosses the fork ancestor and hard-locks the fork: un-crossable by definition, and the only
         # exit from there is the DESTRUCTIVE dead-fork purge (an archive node loses history). The FFG
-        # term needs no clamp — a lone branch can never hold a 2/3-seat quorum — but the backstop is a
-        # pure local clock, so it must not outrun the last height any OTHER node verifiably vouched for
+        # term waits by itself — a lone branch lacks 2/3 of the seats that voted in the last
+        # INACTIVITY_WINDOW epochs — but the backstop is a pure local clock, so it must not outrun the last height any OTHER node verifiably vouched for
         # on our chain: a peer advertising a tip that IS a block of ours (their height <= ours and our
         # index holds their hash) corroborates our prefix up to that height, checked against the LOCAL
         # index — free, no probes. Sybil-soft in the safe direction: false corroboration merely restores
@@ -423,8 +423,8 @@ class BlockPipeline:
         backstop_final = min(block["block_number"] - FINALITY_HARD_BACKSTOP, _ext)
         if not self._depth_floor_corroborated():
             # UNCORROBORATED TIP (minority side of a partition, or solo on a fork): NO floor may advance.
-            # FFG's justification denominator applies an INACTIVITY LEAK (INACTIVITY_WINDOW = 3 epochs), so
-            # on the minority side of a partition lasting >3 epochs the absent majority validators leak OUT
+            # FFG's justification denominator applies an INACTIVITY LEAK (INACTIVITY_WINDOW), so
+            # on the minority side of a partition that outlasts the window the absent majority validators leak OUT
             # of the denominator, the minority's own committee becomes >2/3 of the "active" stake, and it
             # FFG-finalizes its OWN fork. hard_finality is the enforced, un-crossable floor, so on heal that
             # node could never roll back to rejoin the canonical chain — a self-inflicted permanent wedge.

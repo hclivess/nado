@@ -260,7 +260,8 @@ address before you sign ([doc/relays.md](doc/relays.md)).
   into the block hash. A crowd of peers without stake adds nothing.
 - **Two finality floors** ([doc/finality.md](doc/finality.md)). A block 45 deep is final in ordinary operation. A checkpoint
   attested by more than two thirds of active bonded stake can never be rolled back. A validator that goes dark leaves the
-  quorum after 3 epochs, so finality keeps moving.
+  quorum after 30 epochs (about 3.4 hours), so finality keeps moving, yet the two halves of a shorter network split
+  do not finalize against each other.
 - **Slashing.** Anyone can submit a proof of double signing, for blocks or finality votes.
 - **State in every block hash.** Each block commits to the state root, so two nodes that agree on a block agree on every
   balance.

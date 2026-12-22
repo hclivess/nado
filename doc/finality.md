@@ -36,24 +36,34 @@ Quorum finality was observational; observation was law.
 | `hard_finality` (meta, **root-excluded**) | `max(prev, ffg_checkpoint, tip − FINALITY_HARD_BACKSTOP)` | What rollback refuses (`FinalityViolation`), what classifies a fork DEAD vs recoverable, the re-anchor candidate floor | **Never.** Reverting it means >⅓ of bonded seats equivocated — slashing's problem, not rollback's |
 | `finalized_height` (depth, meta, root-excluded) | `max(prev, tip − FINALITY_DEPTH)` | Feeds the exec layer, pruning, snapshots, `/status` — the *latency-sensitive* consumers | **Yes**, above the hard floor: rollback lowers it as it crosses; incorporate re-derives it on the new branch (reading the **persisted** value, never the memserver mirror — a stale mirror would resurrect the old branch's floor one block later) |
 
-- `FINALITY_HARD_BACKSTOP = 10 × EPOCH_LENGTH = 600` blocks (~1 h). The backstop is the liveness bound the
-  old depth floor provided, minus the hair trigger: a stalled committee bounds long-range/51 % exposure at
-  an hour instead of unbinding it, and an honest fork must persist a full hour — with the corroboration
-  gate *also* failed throughout — before floors lock.
+- `FINALITY_HARD_BACKSTOP = (INACTIVITY_WINDOW + 10) × EPOCH_LENGTH = 2400` blocks (~4.5 h). The backstop is the
+  liveness bound the old depth floor provided, minus the hair trigger: a stalled committee bounds long-range/51 %
+  exposure instead of unbinding it. It is always longer than the vote window below, because in a split the peers of
+  our own half vouch for our tip: a shorter backstop (it was 600 blocks until 2026-12-22) locks both halves while the
+  vote window is still holding finality back.
+- **How long finality waits in a network split (#95).** Inside a split each half sees only its own votes, which looks
+  exactly like "the others went away". `INACTIVITY_WINDOW = 30` epochs (~3.4 h) is how long a voter keeps counting
+  after its last vote, so it is how long the lighter half stays able to roll back and rejoin. It was 3 epochs, which
+  let each half finalize its own branch in ~27 min. Measured over 61 live epochs (2026-12-22): only 31–55 % of the
+  128 seats vote, so a quorum of *all* seats would stop finality; with a 30-epoch window 56 of the 61 epochs justify
+  and the longest wait is 5. Replayed random splits first finalize after ~4 epochs at a window of 3, ~11 at 10, and
+  30 or more at 30. **The limit:** a split that outlasts the window can still finalize both halves, and then only a
+  resync rejoins them. While finality waits, blocks go on as usual, and after 10 epochs without a new final
+  checkpoint `/status` → `jobs.problems` says so.
 - **The backstop term is clamped to external corroboration** (2026-08-23). `_depth_floor_corroborated`
   passes when the heaviest advertised tip is *our own* — always true for the node on the strictly-heaviest
   branch, including a lone forker producing alone. Left unchecked, `tip − 600` eventually crosses the fork
   ancestor and hard-locks the fork, whose only exit is the destructive dead-fork purge (an archive node
   loses history). The backstop may therefore never advance past the last height some **other** node
   verifiably vouched for on our chain (a peer-advertised tip whose hash our index holds at that height —
-  a local check, no probes). The FFG term needs no clamp: a lone branch can never hold a ⅔-seat quorum.
+  a local check, no probes). The FFG term waits by itself: a lone branch lacks ⅔ of the recently voting seats.
   There is deliberately NO solo exemption: an empty peer pool means nobody vouches, so an isolated
   node's backstop stays frozen (it re-arms on the first external vouch) — a network-isolated producer
   hard-locking its own branch is the archive-truncation class this exists to end. Tested:
   `scenario_wedge` in `scripts/testnet/test_fork_resolution.py`.
 - **Both floors advance only through `_depth_floor_corroborated`**. This matters *more* with FFG
   load-bearing: the justification denominator leaks inactive seats out after `INACTIVITY_WINDOW` epochs, so
-  the minority side of a >3-epoch partition would otherwise become >⅔ of its own "active" stake and
+  the minority side of a partition that outlasts the window would otherwise become >⅔ of its own "active" stake and
   FFG-finalize its own fork — a self-inflicted permanent wedge.
 - `hard_finality` is in `ROOT_EXCLUDED_META_KEYS` **from its first deploy**. It is derived through the
   node-local corroboration gate, so two honest nodes at the same tip can hold different values; letting it
@@ -225,7 +235,7 @@ Stated so a reader trusts the right amount — over-trust is a worse failure tha
 
 | Piece | Code | Tests |
 |---|---|---|
-| Floors | `protocol.py` (`FINALITY_HARD_BACKSTOP`), `ops/account_ops.py` (`get/set_hard_finality`), `loops/core_loop.py` (two-floor advance), `rollback.py` (hard-floor refusal + depth lowering), `ops/snapshot_ops.py` (root exclusion) | `tests/test_two_floor_finality.py` |
+| Floors | `protocol.py` (`FINALITY_HARD_BACKSTOP`), `ops/account_ops.py` (`get/set_hard_finality`), `loops/core_loop.py` (two-floor advance), `rollback.py` (hard-floor refusal + depth lowering), `ops/snapshot_ops.py` (root exclusion) | `tests/test_two_floor_finality.py`, `tests/test_two_halves_of_a_split_do_not_finalize_against_each_other.py`, `scenario_halves` in `scripts/testnet/test_fork_resolution.py` |
 | Classification | `ops/fork_resolution.py`, `core_loop._fork_state/_fork_verdict` | `tests/test_fork_resolution*.py`, `tests/test_dead_fork_*.py` |
 | Emergency gating | `ops/block_ops.knows_block` (tri-state), `core_loop.emergency_mode` / `_rollback_one_for_reorg` | `tests/test_emergency_rollback_gating.py` |
 | Canonical restore | `ops/canonical_restore.py`, `history_duties._restore_canonical_chain/_start_deep_fill/_maybe_refill_archive`, `ops/snapshot_ops.adopt_new_identity`, `ops/kv_ops.wipe_non_carried_dbs` | `tests/test_reanchor_archive_backfill.py`, `tests/test_canonical_restore_executor.py` |

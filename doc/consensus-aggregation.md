@@ -94,7 +94,8 @@ mirroring `_weighted_draw`). So:
   members dark for the whole window leak from the denominator, so a live attesting supermajority always
   finalizes instead of being frozen by bonded-but-absent stake (the same liveness guarantee FFG had before
   the committee, seat-quantized; members active-but-idle this epoch still dilute, keeping the bar a real 2/3
-  of participating stake). FFG also stays additive — the time/depth finality floor advances regardless
+  of participating stake). The window is 30 epochs because it is also how long two halves of a network split wait
+  before finalizing without each other ([finality.md](finality.md) §2). FFG also stays additive — the time/depth finality floor advances regardless
   (`incorporate_block`), so liveness never hinges on any single committee.
 
 ### 3c. Backward compatibility — none at runtime, full for history
