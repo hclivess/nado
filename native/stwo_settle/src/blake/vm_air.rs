@@ -1560,6 +1560,8 @@ pub enum VmVerifyError {
     Shape,
     Sum,
     Stark(VerificationError),
+    /// a folded proof names more or fewer draws than the verifier takes
+    Draws,
 }
 
 /// The public LogUp terms: each call's initial state (+1, produced by the verifier), its END (-1, consumed), every io
@@ -1616,7 +1618,7 @@ pub fn verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<
 /// verify_vm itself, not a second copy of it: INVARIANT: every check verify_vm makes lives in verify_vm_with.
 pub fn record_verify_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<super::record::Recording, VmVerifyError> {
     let rec = std::rc::Rc::new(std::cell::RefCell::new(super::record::Recording::default()));
-    let ch = super::record::RecChannel { ch: Blake2sChannel::default(), rec: rec.clone() };
+    let ch = super::record::RecChannel { rec: rec.clone(), ..Default::default() };
     verify_vm_with::<super::record::RecMerkleChannel>(st, proof, config, ch)?;
     let out = rec.borrow().clone();
     Ok(out)
@@ -1653,10 +1655,89 @@ pub fn capture_deep_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> R
     super::deep_ref::capture_grinding(&comps.components(), channel, &mut cs, proof.stark, proof.tail)
 }
 
+/// #247: what a folded settle proof says in the clear beside its shared stark: the parts of the VmProof that verify_vm's
+/// arithmetic reads. The sampled values and the last FRI constant are the DEEP and fold statements' own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VmPublic {
+    pub tab_mult: Vec<u32>,
+    pub sums: Vec<SecureField>,
+    pub interaction_nonce: u64,
+    pub tail: TailNonces,
+    pub proof_of_work: u64,
+}
+
+/// #247: L1 runs verify_vm on a folded proof up to its query positions, on the draws the bundle names instead of on
+/// Blake2s (record::replay). Every check verify_vm makes outside the hashing is made HERE by the same functions: the
+/// static bounds and the sizes, the pinned preprocessed root, the zero LogUp sum, the composition's value at the OODS
+/// point, the last layer's degree. The Recording it answers is the ONLY transcript L1 lets the shared stark prove.
+// INVARIANT: vm_head, grinding_head and deep_ref::queries are verify_vm's own; a check added to verify_vm outside them is
+// a check a folded proof skips. The private commitments are zeros here: nothing may read them (chain::public_root names
+// the one that is public).
+fn replay_vm(
+    st: &VmStatement, blog: u32, public: &VmPublic, sampled: &[SecureField], last: SecureField, draws: Vec<[u32; 8]>,
+    inner: &super::record::InnerShape, config: PcsConfig,
+) -> Result<super::record::Recording, VmVerifyError> {
+    use stwo::core::fri::{FriLayerProof, FriProof};
+    use stwo::core::pcs::quotients::CommitmentSchemeProof;
+    use stwo::core::poly::line::LinePoly;
+    if sampled.len() != inner.shifts.iter().flatten().map(Vec::len).sum::<usize>() {
+        return Err(VmVerifyError::Shape);
+    }
+    let mut values = sampled.iter().copied();
+    let layer = || FriLayerProof { fri_witness: vec![], decommitment: Default::default(), commitment: Default::default() };
+    let n_layers = super::fold::fri_layers(&config.fri_config, inner.lifting_log);
+    let stark = StarkProof(CommitmentSchemeProof {
+        config,
+        commitments: TreeVec::new(vec![PREPROCESSED_ROOT, Default::default(), Default::default(), Default::default()]),
+        sampled_values: TreeVec::new(
+            inner.shifts.iter().map(|t| t.iter().map(|c| values.by_ref().take(c.len()).collect()).collect()).collect(),
+        ),
+        decommitments: TreeVec::new(vec![]),
+        queried_values: TreeVec::new(vec![]),
+        proof_of_work: public.proof_of_work,
+        fri_proof: FriProof {
+            first_layer: layer(),
+            inner_layers: (1..n_layers).map(|_| layer()).collect(),
+            last_layer_poly: LinePoly::new(vec![last]),
+        },
+    });
+    let proof = VmProof {
+        blake_log: blog,
+        tab_mult: public.tab_mult.clone(),
+        sums: public.sums.clone(),
+        interaction_nonce: public.interaction_nonce,
+        tail: public.tail,
+        stark,
+    };
+    super::record::replay(draws, |mut ch| {
+        let channel = &mut ch;
+        let (mut cs, el, lg) = vm_head::<super::record::RecMerkleChannel>(st, &proof, config, channel)?;
+        let comps = Components::new(lg, &el, &proof.sums);
+        let at = grind::grinding_head(&comps.components(), channel, &mut cs, &proof.stark, proof.tail).map_err(VmVerifyError::Stark)?;
+        super::deep_ref::queries(channel, &cs, &proof.stark, at.mld + config.fri_config.log_blowup_factor)
+            .map(|_| ())
+            .map_err(VmVerifyError::Stark)
+    })?
+    .ok_or(VmVerifyError::Draws)
+}
+
+/// #247: L1's whole folded verdict on `bytes` (folded_wire), from the statement it holds and the one size the prover
+/// chooses. The transcript is replay_vm's, the shape vm_inner_shape's; the bundle brings values and the shared stark.
+pub fn verify_folded_vm(st: &VmStatement, blog: u32, bytes: &[u8], config: PcsConfig) -> Result<(), String> {
+    use super::record::{statement_digest, verify_folded_merged};
+    let inner = vm_inner_shape(st, blog, config).map_err(|e| format!("shape {e:?}"))?;
+    let (public, mut b) = super::folded_wire::decode(bytes).map_err(|e| format!("decode {e:?}"))?;
+    let rec = replay_vm(st, blog, &public, &b.deep.values, b.fold.last, b.chain.draws.clone(), &inner, config)
+        .map_err(|e| format!("replay {e:?}"))?;
+    let (entry, entry_d) = vm_entry_ops(st, config);
+    (b.entry, b.chain.ops, b.chain.roles, b.chain.root_ops) = (entry, rec.ops, rec.roles, inner.root_ops.clone());
+    verify_folded_merged(b, &inner, &statement_digest(&entry_d, &inner), config).map_err(|e| format!("{e:?}"))
+}
+
 /// #247: FOLD a VM settle proof. Its whole verifier transcript (grinds included), its DEEP quotients, its Merkle
 /// openings and its FRI folding are proven as ONE shared stark (chain::prove_shared), against the shape L1 itself
 /// computes from the statement and `proof.blake_log` (vm_inner_shape). Returns (blake_log, folded_wire bytes): what
-/// a folded settle bundle carries, and exactly what ffi::verify_folded_statement_bytes takes beside the statement.
+/// a folded settle bundle carries, and exactly what verify_folded_vm takes beside the statement.
 /// The prover verifies its own bundle the way L1 will before returning it, so a fold L1 would refuse never leaves here.
 // INVARIANT: the shape is vm_inner_shape's, never one read off the proof (a prover-side shape could drift from L1's and
 // every honest fold would be refused); the roots this proof mixed must sit exactly where that shape says.
@@ -1664,7 +1745,7 @@ pub fn capture_deep_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> R
 pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u32, Vec<u8>), String> {
     use super::chain::{PathTree, TOp};
     use super::fold::{FoldStatement, Tamper as FoldTamper, deep_statement, fri_layers};
-    use super::record::{entry_digest, prove_folded, statement_digest, verifier_tail_grinding, verify_folded_merged};
+    use super::record::{entry_digest, prove_folded, verifier_tail_grinding};
     let blog = proof.blake_log;
     let inner = vm_inner_shape(st, blog, config).map_err(|e| format!("shape {e:?}"))?;
     let r = record_verify_vm(st, proof.clone(), config).map_err(|e| format!("record {e:?}"))?;
@@ -1691,19 +1772,24 @@ pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u
     if entry_digest(&entry) != entry_d {
         return Err("entry replay differs".into());
     }
-    let want = statement_digest(&entry_d, &inner);
+    let public = VmPublic {
+        tab_mult: proof.tab_mult.clone(),
+        sums: proof.sums.clone(),
+        interaction_nonce: proof.interaction_nonce,
+        tail: proof.tail,
+        proof_of_work: proof.stark.0.proof_of_work,
+    };
     let fri = super::fri_ref::fri_trees(&fst, config.fri_config, &proof.stark.0.fri_proof)?;
     let bundle = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, ds, fst, &inner, config, FoldTamper::None)?;
-    let bytes = super::folded_wire::encode(&bundle);
-    let again = super::folded_wire::decode(&bytes).map_err(|e| format!("decode {e:?}"))?;
-    verify_folded_merged(again, &inner, &want, config).map_err(|e| format!("the fold does not verify: {e:?}"))?;
+    let bytes = super::folded_wire::encode(&public, &bundle);
+    verify_folded_vm(st, blog, &bytes, config).map_err(|e| format!("the fold does not verify: {e}"))?;
     Ok((blog, bytes))
 }
 
 /// Where vm_head's transcript mixes each tree's root, counted from the end of the statement's entry: root 0 right
 /// after the entry, the sizes word, root 1, then tab_mult, the interaction grind and the LogUp draws before root 2,
 /// then the composition grind and draw before root 3.
-// INVARIANT: these follow vm_head's and deep_ref::capture_grinding's order op for op. Reordering either changes
+// INVARIANT: these follow vm_head's and grind::grinding_head's order op for op. Reordering either changes
 // where the roots sit, and vm_inner_shape then names a shape no honest fold has (pinned against the proof's own
 // shape by check 2f of tests/test_a_stwo_proof_of_contract_execution_proves_its_io_log_and_refuses_forgeries.py).
 const VM_ROOT_OFFSETS: [usize; 4] = [0, 2, 18, 22];

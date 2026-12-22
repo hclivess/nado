@@ -13,7 +13,6 @@ use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, 
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use nado_stwo_settle::blake::fold::{DeepTamper, FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, fri_opens, prove_deep, prove_fold, verify_deep, verify_fold};
-use nado_stwo_settle::blake::folded_wire;
 use nado_stwo_settle::blake::fri_ref::{fold_subset, fri_trees, opened_from_proof};
 use nado_stwo_settle::blake::record::{FoldedError, MergedFolded, InnerShape, entry_digest, prefix_roles, prove_folded, shifts, statement_digest, verifier_tail, verify_folded_merged, with_fri_opens};
 use nado_stwo_settle::blake::settle::node_config;
@@ -106,72 +105,10 @@ fn main() {
         assert!(stable == reference, "pre_root equals the prover's preprocessed root");
         assert!(stable == honest.merged_proof.stark.commitments[0], "and the root the prover committed");
     }
-    // #247 step 3: the bundle L1 receives is BYTES (blake::folded_wire). The honest bundle verifies after a round trip,
-    // and every second or broken encoding is refused by the decode, before any proof is checked.
-    let bytes = folded_wire::encode(&honest);
-    drop(honest);
-    let honest = folded_wire::decode(&bytes).expect("the honest encoding decodes");
-    println!("the folded bundle on the wire: {} bytes; it re-encodes to the same bytes: {}", bytes.len(), folded_wire::encode(&honest) == bytes);
-    let mut wire_ok = true;
-    {
-        let mut forged = |name: &str, b: Vec<u8>| {
-            let r = folded_wire::decode(&b).map(|_| ());
-            println!("wire: {name}: {r:?}");
-            wire_ok &= r.is_err();
-        };
-        forged("a trailing byte", [&bytes[..], &[0]].concat());
-        forged("one byte short", bytes[..bytes.len() - 1].to_vec());
-        forged("over the size cap", vec![0; folded_wire::MAX_BYTES + 1]);
-        // the first entry op is the config's Mix: its tag is the byte after the list length
-        let mut b = bytes.clone(); b[8] = 3; forged("an op tag out of range", b);
-        let mut b = bytes.clone(); b[8] = 1; forged("a Draw carrying the Mix's words", b);
-        // the last field is the fold's last-layer constant: P is a second encoding of 0
-        let mut b = bytes.clone(); let n = b.len(); b[n - 4..].copy_from_slice(&((1u32 << 31) - 1).to_le_bytes());
-        forged("a non-canonical M31 in the fold's constant", b);
-    }
-    println!("every forged encoding is refused: {wire_ok}");
-    assert!(wire_ok, "every forged encoding is refused");
     let t0 = std::time::Instant::now();
     let r = verify_folded_merged(honest, &inner, &want, cfg);
     println!("verify_folded_merged, honest: {r:?} (shared prove {t_p:?}, verify {:?})", t0.elapsed());
     assert!(r.is_ok(), "the honest shared bundle verifies");
-
-    // #247 step 4: the node's entry point, ffi::verify_folded_bytes, on bytes only: L1's shape and digest, the bundle
-    {
-        use nado_stwo_settle::ffi::{RC_BAD_ARGS, RC_OK, RC_REFUSED, verify_folded_bytes};
-        let shape = folded_wire::encode_shape(&inner);
-        let back = folded_wire::decode_shape(&shape).map(|s| folded_wire::encode_shape(&s) == shape);
-        println!("ffi: the inner shape on the wire: {} bytes; it re-encodes to the same bytes: {back:?}", shape.len());
-        assert!(matches!(back, Ok(true)));
-        let (rc, why) = verify_folded_bytes(&shape, &want, &bytes);
-        println!("ffi: honest: rc {rc} {why}");
-        let mut ffi_ok = rc == RC_OK;
-        let mut case = |name: &str, want_rc: i32, (rc, why): (i32, String)| {
-            println!("ffi: {name}: rc {rc} {why}");
-            ffi_ok &= rc == want_rc;
-        };
-        let mut other = want; other[0] ^= 1;
-        case("another statement digest", RC_REFUSED, verify_folded_bytes(&shape, &other, &bytes));
-        case("a bundle one byte short", RC_REFUSED, verify_folded_bytes(&shape, &want, &bytes[..bytes.len() - 1]));
-        case("an empty bundle", RC_REFUSED, verify_folded_bytes(&shape, &want, &[]));
-        case("a digest of 31 bytes", RC_BAD_ARGS, verify_folded_bytes(&shape, &want[..31], &bytes));
-        case("a shape with a trailing byte", RC_BAD_ARGS, verify_folded_bytes(&[&shape[..], &[0]].concat(), &want, &bytes));
-        let mut s2 = shape.clone(); s2[0] ^= 1;
-        case("another inner shape (lifting log)", RC_REFUSED, verify_folded_bytes(&s2, &want, &bytes));
-        let mut i4 = inner.clone();
-        i4.grinds = Some((16, 24));
-        case("another inner shape (grinds named)", RC_REFUSED, verify_folded_bytes(&folded_wire::encode_shape(&i4), &want, &bytes));
-        println!("ffi: the entry point verifies the honest bundle and refuses every other case: {ffi_ok}");
-        assert!(ffi_ok, "the FFI entry point's verdicts");
-        // #247 step 5: the honest bytes for the Python binding's check (execnode/stwo_settle_native.verify_folded), run
-        // against the node's STABLE build of the library — the prover only runs here, under nightly
-        if let Ok(dir) = std::env::var("NADO_FOLD_DUMP") {
-            for (name, b) in [("shape.bin", &shape[..]), ("digest.bin", &want[..]), ("bundle.bin", &bytes[..])] {
-                std::fs::write(std::path::Path::new(&dir).join(name), b).expect("write the honest bytes");
-            }
-            println!("ffi: the honest shape, digest and bundle were written to NADO_FOLD_DUMP");
-        }
-    }
 
     // stage 11: the fold now lives in the shared trace; every dishonest fold, and every way of moving its sums or
     // swapping its statement, must be refused by the ONE verifier
@@ -210,6 +147,12 @@ fn main() {
     let mut b = bundle(&rec.roles).unwrap();
     b.fold.last += one;
     refuse("the fold statement's last layer changed after proving", verify_folded_merged(b, &inner, &want, cfg));
+    // the preprocessed tree's root is the verifier's own constant (chain::public_root): its words are public terms
+    let mut b = bundle(&rec.roles).unwrap();
+    let at = b.chain.root_ops[0];
+    let TOp::Mix(w) = &mut b.chain.ops[at] else { panic!("a root is mixed") };
+    w[0] ^= 1;
+    refuse("another root for the preprocessed tree", verify_folded_merged(b, &inner, &want, cfg));
     let (chain, merged_proof) = prove_merged(&rec.ops, &rec.roles, &pts, &roots, &ds, &inner, cfg, BridgeTamper::None).unwrap();
     refuse("stage 8c's merged proof alone (no fold in it)",
         verify_folded_merged(MergedFolded { entry: entry.clone(), chain, deep: ds.clone(), merged_proof, fold: fst.clone() }, &inner, &want, cfg));

@@ -132,7 +132,7 @@ fn main() {
                     // equals the shape read off THIS proof, field for field, and a blake_log outside the verifier's
                     // range names no shape at all.
                     {
-                        use nado_stwo_settle::blake::{chain::TOp, folded_wire::encode_shape, grind, record::{InnerShape, shifts}};
+                        use nado_stwo_settle::blake::{chain::TOp, grind, record::{InnerShape, shifts}};
                         let from_proof = (|| -> Option<InnerShape> {
                             Some(InnerShape {
                                 lifting_log: cl,
@@ -147,68 +147,42 @@ fn main() {
                         })();
                         let from_statement = vm_air::vm_inner_shape(&st, proof.blake_log, cfg);
                         let same = match (&from_proof, &from_statement) {
-                            (Some(a), Ok(b)) => encode_shape(a) == encode_shape(b),
+                            (Some(a), Ok(b)) => (a.lifting_log, &a.heights, &a.column_log_sizes.0, &a.shifts, &a.root_ops, a.grinds)
+                                == (b.lifting_log, &b.heights, &b.column_log_sizes.0, &b.shifts, &b.root_ops, b.grinds),
                             _ => false,
                         };
                         let low = vm_air::vm_inner_shape(&st, 3, cfg).is_err();
                         let high = vm_air::vm_inner_shape(&st, vm_air::MAX_BLAKE_LOG + 1, cfg).is_err();
                         println!("SHAPE from_statement_equals_proof={same} blake_log={} out_of_range_refused={}", proof.blake_log, low && high);
                     }
-                    // #247: fold THIS proof end to end: its whole verifier transcript (grinds included), its DEEP
-                    // quotients, its Merkle openings and its FRI folding proven as ONE shared stark, then verified the
-                    // way L1 will: from the statement digest it computes itself (the VM statement's entry + the shape).
+                    // #247: fold THIS proof end to end (vm_air::fold_vm): its whole verifier transcript, its DEEP quotients,
+                    // its Merkle openings and its FRI folding proven as ONE shared stark, then verified the way L1 will:
+                    // from the statement TEXT and the prover's blake_log alone (ffi::verify_folded_statement_bytes).
                     // Opt-in (VM_FOLD=1): the shared prove is minutes, and check 2d must stay cheap.
                     if std::env::var("VM_FOLD").is_ok() {
-                        use nado_stwo_settle::blake::{chain::PathTree, fold::{FoldStatement, Tamper as FoldTamper, deep_statement},
-                            fri_ref::{fri_trees, opened_from_proof}, grind, record::{InnerShape, entry_digest, prove_folded, shifts, statement_digest, verify_folded_merged}};
                         let fold = || -> Result<String, String> {
-                            let pts: Vec<PathTree> = inp.trees.iter().map(|t| PathTree::from_open(t).ok_or("stwo refuses an opening")).collect::<Result<_, _>>()?;
-                            let roots: Vec<usize> = inp.trees.iter()
-                                .map(|t| r.ops.iter().position(|o| matches!(o, TOp::Mix(w) if w[..] == t.root[..])).ok_or("a root never mixed"))
-                                .collect::<Result<_, _>>()?;
-                            let ds = deep_statement(&inp).ok_or("no deep statement")?;
-                            let (opened, last) = opened_from_proof(cfg.fri_config, cl, &tail.fri.alphas, &tail.fri.queries, &inp.stwo, &proof.stark.0.fri_proof)?;
-                            let fst = FoldStatement { column_log: cl, alphas: tail.fri.alphas.clone(), queries: tail.fri.queries.clone(), opened, last };
-                            let inner = InnerShape {
-                                lifting_log: cl,
-                                heights: inp.trees.iter().map(|t| t.height).collect(),
-                                column_log_sizes: inp.column_log_sizes.clone(),
-                                shifts: shifts(&inp).ok_or("no shifts")?,
-                                root_ops: roots.clone(),
-                                grinds: Some((grind::COMPOSITION_POW_BITS, grind::OODS_POW_BITS)),
-                            };
-                            let (entry, entry_d) = vm_air::vm_entry_ops(&st, cfg);
-                            if entry_digest(&entry) != entry_d { return Err("entry replay differs".into()); }
-                            let want = statement_digest(&entry_d, &inner);
                             let t0 = Instant::now();
-                            let fri = fri_trees(&fst, cfg.fri_config, &proof.stark.0.fri_proof)?;
-                            let b = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, ds, fst, &inner, cfg, FoldTamper::None)?;
-                            let t_p = t0.elapsed();
-                            let bytes = nado_stwo_settle::blake::folded_wire::encode(&b);
-                            let size = b.merged_proof.stark.size_estimate();
-                            let t0 = Instant::now();
-                            let ok = verify_folded_merged(b, &inner, &want, cfg);
-                            let t_v = t0.elapsed();
-                            // the same bundle against a shape that drops the grinds: L1 must refuse (record.rs INVARIANT)
-                            let mut plain = inner.clone(); plain.grinds = None;
-                            let again = nado_stwo_settle::blake::folded_wire::decode(&bytes).map_err(|e| format!("{e:?}"))?;
-                            let no_grind = verify_folded_merged(again, &plain, &statement_digest(&entry_d, &plain), cfg).is_err();
-                            // #247 step 3: L1's path, from the statement TEXT and the prover's blake_log alone (the shape and
-                            // the digest computed inside, ffi::verify_folded_statement_bytes). Another in-range blake_log names
-                            // another shape, and the same bundle must be refused under it; so must an out-of-range one.
+                            let (blog, bytes) = vm_air::fold_vm(&st, proof.clone(), cfg)?;
+                            let prove_ms = t0.elapsed().as_millis();
                             use nado_stwo_settle::ffi::{RC_OK, verify_folded_statement_bytes};
-                            let l1 = verify_folded_statement_bytes(st_text.as_bytes(), proof.blake_log, &bytes);
-                            let other = verify_folded_statement_bytes(st_text.as_bytes(), proof.blake_log + 1, &bytes).0 != RC_OK;
-                            let oor = verify_folded_statement_bytes(st_text.as_bytes(), vm_air::MAX_BLAKE_LOG + 1, &bytes).0 != RC_OK;
+                            let l1 = |blog: u32, b: &[u8]| verify_folded_statement_bytes(st_text.as_bytes(), blog, b);
+                            let t0 = Instant::now();
+                            let ok = l1(blog, &bytes);
+                            let verify_ms = t0.elapsed().as_millis();
+                            // another in-range blake_log names another shape, and the bundle must be refused under it
+                            let other = l1(blog + 1, &bytes).0 != RC_OK;
+                            let oor = l1(vm_air::MAX_BLAKE_LOG + 1, &bytes).0 != RC_OK;
+                            let (refused, tried) = forged_bundles(&bytes, |b| l1(blog, b));
                             // VM_FOLD_DUMP=<dir>: the bundle and its blake_log, for the node's Python binding over the
                             // node's own (stable, prover-free) build of the library
                             if let Ok(d) = std::env::var("VM_FOLD_DUMP") {
                                 std::fs::write(format!("{d}/bundle.bin"), &bytes).map_err(|e| e.to_string())?;
-                                std::fs::write(format!("{d}/blake_log.txt"), proof.blake_log.to_string()).map_err(|e| e.to_string())?;
+                                std::fs::write(format!("{d}/blake_log.txt"), blog.to_string()).map_err(|e| e.to_string())?;
                             }
-                            Ok(format!("verify={ok:?} shared_stark={size} wire={} prove_ms={} verify_ms={} grind_free_shape_refused={no_grind} \
-                                        l1_statement_verify={} other_blake_log_refused={other} out_of_range_blake_log_refused={oor}",
-                                       bytes.len(), t_p.as_millis(), t_v.as_millis(), l1.0 == RC_OK))
+                            let (_, b) = nado_stwo_settle::blake::folded_wire::decode(&bytes).map_err(|e| format!("{e:?}"))?;
+                            Ok(format!("verify_rc={} shared_stark={} wire={} prove_ms={prove_ms} verify_ms={verify_ms} \
+                                        other_blake_log_refused={other} out_of_range_blake_log_refused={oor} forged_refused={refused}/{tried}",
+                                       ok.0, b.merged_proof.stark.size_estimate(), bytes.len()))
                         };
                         match fold() { Ok(s) => println!("FOLDED {s}"), Err(e) => println!("FOLDED err {e}") }
                     }
@@ -332,4 +306,66 @@ fn main() {
 
 fn short(s: &str) -> String {
     s.chars().take(60).collect()
+}
+
+/// #247: every bundle that says something else than the honest one, handed to L1's verdict `l1`. (refused, tried), one
+/// FORGED line each: a changed public part must fail the REPLAY (the verifier's own arithmetic), a changed trace part the
+/// shared stark, a changed encoding the decode.
+fn forged_bundles(bytes: &[u8], l1: impl Fn(&[u8]) -> (i32, String)) -> (usize, usize) {
+    use nado_stwo_settle::blake::{folded_wire::{MAX_BYTES, decode, encode}, record::MergedFolded, vm_air::VmPublic};
+    use stwo::core::fields::m31::BaseField;
+    use stwo::core::fields::qm31::SecureField;
+    let one = SecureField::from(BaseField::from(1));
+    type Forge = Box<dyn Fn(&mut VmPublic, &mut MergedFolded)>;
+    let cases: Vec<(&str, Forge)> = vec![
+        ("a claimed sum moved", Box::new(move |p, _| p.sums[0] += one)),
+        ("two claimed sums moved, their total kept", Box::new(move |p, _| { p.sums[0] += one; p.sums[1] -= one })),
+        ("a claimed sum missing", Box::new(|p, _| { p.sums.pop(); })),
+        ("a table multiplicity changed", Box::new(|p, _| p.tab_mult[0] = p.tab_mult[0].wrapping_add(1))),
+        ("a table multiplicity missing", Box::new(|p, _| { p.tab_mult.pop(); })),
+        ("another interaction nonce", Box::new(|p, _| p.interaction_nonce ^= 1)),
+        ("another composition nonce", Box::new(|p, _| p.tail.composition ^= 1)),
+        ("another OODS nonce", Box::new(|p, _| p.tail.oods ^= 1)),
+        ("another query nonce", Box::new(|p, _| p.proof_of_work ^= 1)),
+        ("a sampled value changed", Box::new(move |_, b| b.deep.values[0] += one)),
+        ("a sampled value of the composition changed", Box::new(move |_, b| *b.deep.values.last_mut().unwrap() += one)),
+        ("a sampled value missing", Box::new(|_, b| { b.deep.values.pop(); })),
+        ("no sampled values", Box::new(|_, b| b.deep.values.clear())),
+        ("the last FRI constant changed", Box::new(move |_, b| b.fold.last += one)),
+        ("a draw changed", Box::new(|_, b| b.chain.draws[0][0] ^= 1)),
+        ("the last draw changed", Box::new(|_, b| b.chain.draws.last_mut().unwrap()[0] ^= 1)),
+        ("a draw turned into a rejected one", Box::new(|_, b| b.chain.draws[0][0] = u32::MAX)),
+        ("a draw missing", Box::new(|_, b| { b.chain.draws.pop(); })),
+        ("a draw too many", Box::new(|_, b| b.chain.draws.push([0; 8]))),
+        ("no draws", Box::new(|_, b| b.chain.draws.clear())),
+        ("another final digest", Box::new(|_, b| b.chain.fin[0] ^= 1)),
+        ("an opening missing", Box::new(|_, b| { b.chain.opens.pop(); })),
+        ("an opened position changed", Box::new(|_, b| b.chain.opens[0].queries[0].0 ^= 1)),
+        ("an opened leaf word changed", Box::new(|_, b| b.chain.opens[1].queries[0].1[0] ^= 1)),
+    ];
+    let mut encodings = vec![
+        ("a trailing byte", [bytes, &[0]].concat()),
+        ("one byte short", bytes[..bytes.len() - 1].to_vec()),
+        ("an empty bundle", vec![]),
+        ("over the size cap", vec![0; MAX_BYTES + 1]),
+    ];
+    // the last field is the fold's last-layer constant: P is a second encoding of 0
+    let mut b = bytes.to_vec();
+    let n = b.len();
+    b[n - 4..].copy_from_slice(&((1u32 << 31) - 1).to_le_bytes());
+    encodings.push(("a non-canonical M31 in the fold's constant", b));
+    let (mut refused, mut tried) = (0, 0);
+    for (name, change) in cases {
+        let (mut p, mut b) = decode(bytes).expect("the honest bundle decodes");
+        change(&mut p, &mut b);
+        encodings.push((name, encode(&p, &b)));
+    }
+    for (name, b) in encodings {
+        let (rc, why) = l1(&b);
+        println!("FORGED {name}: rc {rc} {}", why.chars().take(90).collect::<String>());
+        tried += 1;
+        // INVARIANT: a refusal, never a caller error (rc 2): the statement is the honest one
+        refused += (rc == nado_stwo_settle::ffi::RC_REFUSED) as usize;
+    }
+    (refused, tried)
 }

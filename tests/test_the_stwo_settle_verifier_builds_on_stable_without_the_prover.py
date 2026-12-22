@@ -55,7 +55,7 @@ T.check("1b. no package in the node's build has Stwo's `prover` feature on", tre
 # (tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py).
 rlib = os.path.join(os.path.dirname(so), "libnado_stwo_settle.rlib")
 nm = subprocess.run(["nm", "--defined-only", rlib], capture_output=True, text=True, timeout=300)
-want = ["verify_folded_merged", "verify_shared", "merged_preprocessed_root", "verify_fold", "verify_deep"]
+want = ["verify_folded_vm", "verify_folded_merged", "verify_shared", "merged_preprocessed_root", "verify_fold", "verify_deep"]
 # legacy mangling: <len><name>17h<hash>, so verify_fold is not matched by verify_folded_merged
 # EITHER MANGLING: legacy (`<len><name>17h<hash>`) or v0 (`<len><name>` ending the path), which stable 1.100 emits
 # (measured 2026-12-18: the check read "missing" for every symbol the day the toolchain moved, with all of them there).
@@ -66,8 +66,8 @@ T.check("1c. the folded settlement's verifier (record::verify_folded_merged and 
 # settle one, and the settle ABI it reports is unchanged (the entry is additive)
 dyn = subprocess.run(["nm", "-D", "--defined-only", so], capture_output=True, text=True, timeout=120)
 exported = set(re.findall(r"\bT (nado_stwo_settle_\w+)$", dyn.stdout, re.M))
-T.check("1d. the node's library exports nado_stwo_settle_verify_folded beside nado_stwo_settle_verify and _abi",
-        {"nado_stwo_settle_verify_folded", "nado_stwo_settle_verify", "nado_stwo_settle_abi"} <= exported,
+T.check("1d. the node's library exports nado_stwo_settle_verify_folded_statement beside nado_stwo_settle_verify and _abi",
+        {"nado_stwo_settle_verify_folded_statement", "nado_stwo_settle_verify", "nado_stwo_settle_abi"} <= exported,
         (sorted(exported), dyn.stderr[-300:]))
 
 PROVE, plog = build(_REAL_HOME, "vm_prove")

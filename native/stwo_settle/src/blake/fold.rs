@@ -10,9 +10,11 @@
 //!     x for a line fold, y for the circle fold), t = 1/z by z*t = 1, d = (f0 - f1)*t, g = f0 + f1 + a*d (QM31).
 //!     Inputs and output are LogUp links keyed (query, layer, level, index); the last level emits the layer's result as
 //!     a CARRY keyed (query, next layer).
-//! PROTOTYPE: the opened values, the alphas, the query bits and the last-layer constant are public terms, and the carry
-//! is checked against the public opened value at the query's index in the next layer (the last constant after the last
-//! layer). In the recursion these become links to the Merkle leaves (chain.rs) and the channel's draws.
+//! Public terms of a fold proven ALONE (verify_fold): the opened values, the alphas, the query bits and the last-layer
+//! constant; the carry is checked against the public opened value at the query's index in the next layer (the last
+//! constant after the last layer). In the merged proof the opened values are ALSO what the chain's path trees open under
+//! each layer's commitment (record::verify_folded_merged appends those openings; root_ops, fri_opens below), and the
+//! alphas and queries are the transcript's own draws.
 use itertools::{Itertools, chain};
 use num_traits::{One, Zero};
 use stwo::core::air::Component;

@@ -366,24 +366,24 @@ for name, recs in (("real", real), ("synthetic", syn[:3])):
     print("     " + " ".join(l for l in out.splitlines() if l.startswith("TIME")))
 
 # #247: a REAL VM settle proof folds end to end: its whole verifier transcript (the composition and OODS grinds included),
-# DEEP quotients, Merkle openings and FRI folding proven as ONE shared stark, verified from the statement digest L1
-# computes itself (the VM statement's entry ops + the inner shape naming the grinds). The same bundle against a shape
-# without the grinds is refused (record.rs INVARIANT: the verifier reads the tail the SHAPE names). Once, on the
-# synthetic calls: measured 2026-12-18 at 51 s prove, 0.43 s verify, 6.7 GB peak.
+# DEEP quotients, Merkle openings and FRI folding proven as ONE shared stark, verified through L1's own entry point
+# (ffi::verify_folded_statement_bytes) from the statement TEXT and the prover's blake_log alone: L1 replays the proof's
+# verifier on the bundle's public values, so the shape, the digest and the transcript's ops are its own. Once, on the
+# synthetic calls: measured 2026-12-22 at 0.56 s verify on a loaded machine.
 import tempfile
 DUMP = tempfile.mkdtemp(prefix="nado-vm-fold-")
 out, err = drive(binp, syn[:3], VM_FOLD="1", VM_FOLD_DUMP=DUMP)
 fl = [l for l in out.splitlines() if l.startswith("FOLDED")]
 fk = dict(x.split("=", 1) for x in fl[0].split()[1:]) if len(fl) == 1 and not fl[0].startswith("FOLDED err") else {}
-T.check("2e. a real VM settle proof folds into one shared stark that verifies from L1's own statement digest, and a "
-        "shape that drops its grinds is refused", fk.get("verify") == "Ok(())" and fk.get("grind_free_shape_refused") == "true",
-        (fl, err[-600:]))
-# #247 step 3: L1's own entry point (ffi::verify_folded_statement_bytes) verifies the same bundle from the statement TEXT
-# and the prover's blake_log alone, with the shape and the digest computed inside; the same bundle under another in-range
-# blake_log, or an out-of-range one, is refused.
-T.check("2g. L1 verifies the folded bundle from the statement alone, and refuses it under any other blake_log",
-        all(fk.get(k) == "true" for k in ("l1_statement_verify", "other_blake_log_refused", "out_of_range_blake_log_refused")),
-        (fl, err[-600:]))
+T.check("2e. a real VM settle proof folds into one shared stark that L1 verifies from the statement alone",
+        fk.get("verify_rc") == "0", (fl, err[-600:]))
+folded_forged = [l for l in out.splitlines() if l.startswith("FORGED ") and ": rc " in l]
+T.check(f"2f. every folded bundle that says something else is a refusal, never accepted ({len(folded_forged)} cases: the "
+        "public part, the sampled values, the draws, the openings, the encoding)",
+        len(folded_forged) >= 29 and all(": rc 1 " in l for l in folded_forged)
+        and fk.get("forged_refused") == f"{len(folded_forged)}/{len(folded_forged)}", [l for l in folded_forged if ": rc 1 " not in l] or fl)
+T.check("2g. the honest bundle is refused under any other blake_log",
+        all(fk.get(k) == "true" for k in ("other_blake_log_refused", "out_of_range_blake_log_refused")), (fl, err[-600:]))
 # ...and so does the NODE: its Python binding (execnode/stwo_settle_native.verify_folded_statement) over the node's own
 # stable, prover-free build of the library, with the statement text this test built and the bundle the prover dumped.
 so, vlog = build_verifier(_REAL_HOME)

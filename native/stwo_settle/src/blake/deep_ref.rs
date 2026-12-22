@@ -13,7 +13,7 @@
 use itertools::Itertools;
 use num_traits::Zero;
 use stwo::core::air::{Component, Components};
-use stwo::core::channel::{Blake2sChannel, Channel};
+use stwo::core::channel::{Blake2sChannel, Channel, MerkleChannel};
 use stwo::core::circle::{CirclePoint, Coset};
 use stwo::core::fields::cm31::CM31;
 use stwo::core::fields::m31::BaseField;
@@ -27,7 +27,7 @@ use stwo::core::pcs::{CommitmentSchemeVerifier, TreeVec};
 use stwo::core::poly::circle::CanonicCoset;
 use stwo::core::proof::StarkProof;
 use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
-use stwo::core::verifier::COMPOSITION_LOG_SPLIT;
+use stwo::core::verifier::{COMPOSITION_LOG_SPLIT, VerificationError};
 use stwo::core::fields::qm31::SECURE_EXTENSION_DEGREE;
 
 /// What the DEEP step reads: the statement constants and, per query, the opened row (every column of every tree,
@@ -61,14 +61,13 @@ pub fn capture(
     let _composition_coeff = channel.draw_secure_felt();
     cs.commit(*proof.commitments.last().ok_or("no commitments")?, &[mld; 2 * SECURE_EXTENSION_DEGREE], channel);
     let oods_point = CirclePoint::<SecureField>::get_random_point(channel);
-    capture_from_oods(&comps, channel, cs, proof, oods_point, mld, lifting_log)
+    let mut sp = comps.mask_points(oods_point, mld, false);
+    sp.push(vec![vec![oods_point]; 2 * SECURE_EXTENSION_DEGREE]);
+    capture_sampled(channel, cs, proof, sp, lifting_log)
 }
 
-/// #247 the VM settle proof's capture: grind::verify_grinding's order (composition grind, then the OODS grind, each
-/// checked and mixed before its draw) up to the OODS point, then the SAME tail as `capture`. The caller has committed
-/// every tree but the composition's, exactly as before verify_grinding; the proof must already have been verified.
-// INVARIANT: this head is verify_grinding's, line for line. A capture that drew the OODS point without the grind's mixes
-// describes a transcript the verifier never ran, so the fold would prove answers for points no proof was checked at.
+/// #247 the VM settle proof's capture: grind::verify_grinding's own head (grind::grinding_head), then the SAME tail as
+/// `capture`. The caller has committed every tree but the composition's, exactly as before verify_grinding.
 pub fn capture_grinding(
     components: &[&dyn Component],
     channel: &mut Blake2sChannel,
@@ -76,50 +75,45 @@ pub fn capture_grinding(
     proof: StarkProof<Blake2sMerkleHasher>,
     nonces: super::grind::TailNonces,
 ) -> Result<DeepInputs, String> {
-    if cs.config.min_lifting_log_size != 0 {
-        return Err("min_lifting_log_size must be 0".into());
-    }
-    let n_pre = cs.trees[0].column_log_sizes.len();
-    let comps = Components { components: components.to_vec(), n_preprocessed_columns: n_pre };
-    let mld = comps.composition_log_degree_bound() - COMPOSITION_LOG_SPLIT;
-    let lifting_log = mld + cs.config.fri_config.log_blowup_factor;
-    if !channel.verify_pow_nonce(super::grind::COMPOSITION_POW_BITS, nonces.composition) {
-        return Err("composition grind".into());
-    }
-    channel.mix_u64(nonces.composition);
-    let _composition_coeff = channel.draw_secure_felt();
-    cs.commit(*proof.commitments.last().ok_or("no commitments")?, &[mld; 2 * SECURE_EXTENSION_DEGREE], channel);
-    if !channel.verify_pow_nonce(super::grind::OODS_POW_BITS, nonces.oods) {
-        return Err("oods grind".into());
-    }
-    channel.mix_u64(nonces.oods);
-    let oods_point = CirclePoint::<SecureField>::get_random_point(channel);
-    capture_from_oods(&comps, channel, cs, proof, oods_point, mld, lifting_log)
+    let at = super::grind::grinding_head(components, channel, cs, &proof, nonces).map_err(|e| format!("{e:?}"))?;
+    let lifting_log = at.mld + cs.config.fri_config.log_blowup_factor;
+    capture_sampled(channel, cs, proof, at.points, lifting_log)
 }
 
-/// Everything after the OODS point, shared by both captures: the sampled values, FRI, the queries and the answers.
-fn capture_from_oods(
-    comps: &Components,
+/// stwo's CommitmentSchemeVerifier::verify_values up to the query positions: the sampled values mixed, the DEEP
+/// coefficient, the FRI commitments and folds, the query grind. Answers (the coefficient, the positions).
+// INVARIANT: ONE copy, for the fold's capture and for L1's replay of a folded proof (vm_air::replay_vm); what it leaves
+// out of verify_values (the openings, the DEEP answers, the folds) is what the shared stark proves.
+pub fn queries<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
+    channel: &mut MC::C,
+    cs: &CommitmentSchemeVerifier<MC>,
+    proof: &StarkProof<Blake2sMerkleHasher>,
+    lifting_log: u32,
+) -> Result<(SecureField, Vec<usize>), VerificationError> {
+    channel.mix_felts(&proof.sampled_values.clone().flatten_cols());
+    let random_coeff = channel.draw_secure_felt();
+    if cs.trees.last().map(|t| t.height) != Some(lifting_log) {
+        return Err(VerificationError::InvalidStructure("the composition is not committed at the lifting size".into()));
+    }
+    let bound = CirclePolyDegreeBound::new(lifting_log - cs.config.fri_config.log_blowup_factor);
+    let mut fv = FriVerifier::<MC>::commit(channel, cs.config.fri_config, proof.fri_proof.clone(), bound)?;
+    if !channel.verify_pow_nonce(cs.config.pow_bits, proof.proof_of_work) {
+        return Err(VerificationError::ProofOfWork);
+    }
+    channel.mix_u64(proof.proof_of_work);
+    Ok((random_coeff, fv.sample_query_positions(channel)))
+}
+
+/// Everything after the OODS point, shared by both captures: FRI, the queries, the openings and stwo's own answers.
+fn capture_sampled(
     channel: &mut Blake2sChannel,
     cs: &mut CommitmentSchemeVerifier<Blake2sMerkleChannel>,
     proof: StarkProof<Blake2sMerkleHasher>,
-    oods_point: CirclePoint<SecureField>,
-    mld: u32,
+    sp: TreeVec<Vec<Vec<CirclePoint<SecureField>>>>,
     lifting_log: u32,
 ) -> Result<DeepInputs, String> {
-    let mut sp = comps.mask_points(oods_point, mld, false);
-    sp.push(vec![vec![oods_point]; 2 * SECURE_EXTENSION_DEGREE]);
+    let (random_coeff, positions) = queries(channel, cs, &proof, lifting_log).map_err(|e| format!("{e:?}"))?;
     let p = proof.0;
-    channel.mix_felts(&p.sampled_values.clone().flatten_cols());
-    let random_coeff = channel.draw_secure_felt();
-    let tree_lift = cs.trees.last().unwrap().height;
-    if tree_lift != lifting_log {
-        return Err(format!("lifting {lifting_log} vs tree height {tree_lift}"));
-    }
-    let bound = CirclePolyDegreeBound::new(lifting_log - cs.config.fri_config.log_blowup_factor);
-    let mut fv = FriVerifier::<Blake2sMerkleChannel>::commit(channel, cs.config.fri_config, p.fri_proof, bound).map_err(|e| format!("{e:?}"))?;
-    channel.mix_u64(p.proof_of_work);
-    let positions = fv.sample_query_positions(channel);
     let samples = sp.zip_cols(p.sampled_values).map_cols(|(pts, vals)| pts.into_iter().zip(vals).map(|(point, value)| PointSample { point, value }).collect_vec());
     let column_log_sizes = TreeVec::new(cs.trees.iter().map(|t| t.column_log_sizes.clone()).collect());
     let pre_pos = stwo::core::pcs::utils::prepare_preprocessed_query_positions(&positions, lifting_log, cs.trees[0].height);

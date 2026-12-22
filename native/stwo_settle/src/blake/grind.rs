@@ -26,7 +26,7 @@ use stwo::core::channel::Blake2sChannel;
 use stwo::core::channel::{Channel, MerkleChannel};
 use stwo::core::circle::CirclePoint;
 use stwo::core::fields::qm31::{SECURE_EXTENSION_DEGREE, SecureField};
-use stwo::core::pcs::CommitmentSchemeVerifier;
+use stwo::core::pcs::{CommitmentSchemeVerifier, TreeVec};
 use stwo::core::proof::StarkProof;
 #[cfg(feature = "prover")]
 use stwo::core::vcs_lifted::blake2_merkle::Blake2sMerkleChannel;
@@ -110,17 +110,23 @@ pub fn prove_grinding(
     Ok((proof, TailNonces { composition, oods }))
 }
 
-/// upstream verify_ex (include_all_preprocessed_columns = false), with the composition and OODS grinds. The caller has
-/// committed every tree but the composition's (the last commitment); `commitments.len()` is the caller's to check.
-/// Generic over the Merkle channel only so #247 can replay it on record::RecMerkleChannel (the same Blake2s transcript,
-/// recorded): verify_vm runs it on Blake2sMerkleChannel, and a recording that differed would fold another verifier.
-pub fn verify_grinding<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
+/// Where the proof says it was sampled: per tree, column and sample, the point; and the split composition's log degree.
+pub struct SampledAt {
+    pub points: TreeVec<Vec<Vec<CirclePoint<SecureField>>>>,
+    pub mld: u32,
+}
+
+/// Everything between the trace commitments and the PCS: the composition grind and coefficient, the composition's
+/// commitment, the OODS grind and point, and the composition's value there against the constraints' own.
+// INVARIANT: ONE head for the verifier (verify_grinding), the fold's capture (deep_ref::capture_grinding) and L1's
+// replay of a folded proof (vm_air::replay_vm). A second copy is a transcript the verifier may not have run.
+pub fn grinding_head<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
     components: &[&dyn Component],
     channel: &mut MC::C,
     cs: &mut CommitmentSchemeVerifier<MC>,
-    proof: StarkProof<Blake2sMerkleHasher>,
+    proof: &StarkProof<Blake2sMerkleHasher>,
     nonces: TailNonces,
-) -> Result<(), VerificationError> {
+) -> Result<SampledAt, VerificationError> {
     if cs.config.min_lifting_log_size != 0 {
         return Err(VerificationError::InvalidStructure("min_lifting_log_size must be 0".into()));
     }
@@ -139,12 +145,27 @@ pub fn verify_grinding<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
     }
     channel.mix_u64(nonces.oods);
     let oods_point = CirclePoint::<SecureField>::get_random_point(channel);
-    let mut sp = comps.mask_points(oods_point, mld, false);
-    sp.push(vec![vec![oods_point]; 2 * SECURE_EXTENSION_DEGREE]);
-    let got = composition_oods_eval(&proof, oods_point, mld)
+    let mut points = comps.mask_points(oods_point, mld, false);
+    points.push(vec![vec![oods_point]; 2 * SECURE_EXTENSION_DEGREE]);
+    let got = composition_oods_eval(proof, oods_point, mld)
         .ok_or(VerificationError::InvalidStructure("Unexpected sampled_values structure".into()))?;
     if got != comps.eval_composition_polynomial_at_point(oods_point, &proof.sampled_values, random_coeff, mld) {
         return Err(VerificationError::OodsNotMatching);
     }
-    cs.verify_values(sp, proof.0, channel)
+    Ok(SampledAt { points, mld })
+}
+
+/// upstream verify_ex (include_all_preprocessed_columns = false), with the composition and OODS grinds. The caller has
+/// committed every tree but the composition's (the last commitment); `commitments.len()` is the caller's to check.
+/// Generic over the Merkle channel only so #247 can replay it on record::RecMerkleChannel (the same Blake2s transcript,
+/// recorded): verify_vm runs it on Blake2sMerkleChannel, and a recording that differed would fold another verifier.
+pub fn verify_grinding<MC: MerkleChannel<H = Blake2sMerkleHasher>>(
+    components: &[&dyn Component],
+    channel: &mut MC::C,
+    cs: &mut CommitmentSchemeVerifier<MC>,
+    proof: StarkProof<Blake2sMerkleHasher>,
+    nonces: TailNonces,
+) -> Result<(), VerificationError> {
+    let at = grinding_head(components, channel, cs, &proof, nonces)?;
+    cs.verify_values(at.points, proof.0, channel)
 }

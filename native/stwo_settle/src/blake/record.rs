@@ -41,14 +41,39 @@ pub struct Recording {
     pub pow: Vec<([u32; 8], u32, u64)>,
 }
 
+/// A transcript whose hashing somebody else proves: the draws come from this list, in order, instead of from Blake2s.
+/// The chain part of the folded proof shows the list IS what the recorded ops hash to.
+#[derive(Debug, Default)]
+pub struct Playback {
+    draws: Vec<[u32; 8]>,
+    next: usize,
+    /// a draw past the end of the list was asked for (answered with zeros, so the caller's loops end)
+    short: bool,
+}
+
+/// Blake2s with every op recorded; with `play`, the same recording without the hashing (record::replay).
 #[derive(Clone, Debug, Default)]
 pub struct RecChannel {
     pub ch: Blake2sChannel,
     pub rec: std::rc::Rc<std::cell::RefCell<Recording>>,
+    pub play: Option<std::rc::Rc<std::cell::RefCell<Playback>>>,
 }
 
 fn words(h: &Blake2sHash) -> [u32; 8] {
     std::array::from_fn(|i| u32::from_le_bytes(h.0[4 * i..4 * i + 4].try_into().unwrap()))
+}
+
+/// Run a verifier on `draws` instead of on Blake2s and return what it mixed, drew and ground, in order.
+/// None: the verifier did not take exactly these draws.
+// INVARIANT: this proves nothing by itself. Its Recording is a CLAIM until the chain proof (chain::verify_shared) shows
+// that these ops hash to these draws and that every recorded grind holds; no caller may accept on a replay alone.
+pub fn replay<E>(draws: Vec<[u32; 8]>, run: impl FnOnce(RecChannel) -> Result<(), E>) -> Result<Option<Recording>, E> {
+    let play = std::rc::Rc::new(std::cell::RefCell::new(Playback { draws, next: 0, short: false }));
+    let ch = RecChannel { play: Some(play.clone()), ..Default::default() };
+    let rec = ch.rec.clone();
+    run(ch)?;
+    let p = play.borrow();
+    Ok((!p.short && p.next == p.draws.len()).then(|| rec.take()))
 }
 
 impl RecChannel {
@@ -56,24 +81,34 @@ impl RecChannel {
         words(&self.ch.digest())
     }
     fn mix(&mut self, w: Vec<u32>) {
-        self.ch.mix_u32s(&w);
+        if self.play.is_none() {
+            self.ch.mix_u32s(&w);
+        }
         self.rec.borrow_mut().ops.push(TOp::Mix(w));
     }
-    fn draw(&mut self, role: Role) -> [u32; 8] {
-        let d: [u32; 8] = self.ch.draw_u32s().try_into().unwrap();
+    /// The next draw's words, recorded under the role `role` gives them.
+    fn draw(&mut self, role: impl Fn(&[u32; 8]) -> Role) -> [u32; 8] {
+        let d: [u32; 8] = match &self.play {
+            None => self.ch.draw_u32s().try_into().unwrap(),
+            Some(p) => {
+                let mut p = p.borrow_mut();
+                let d = p.draws.get(p.next).copied();
+                p.next += 1;
+                p.short |= d.is_none();
+                d.unwrap_or_default()
+            }
+        };
         let mut r = self.rec.borrow_mut();
         r.ops.push(TOp::Draw);
-        r.roles.push(role);
+        r.roles.push(role(&d));
         r.draws.push(d);
         d
     }
     /// stwo's draw_base_felts, with each attempt's role recorded
     fn base_felts(&mut self) -> [BaseField; 8] {
         loop {
-            let d: [u32; 8] = self.ch.clone().draw_u32s().try_into().unwrap();
-            let ok = d.iter().all(|&x| x < 2 * P);
-            let d = self.draw(if ok { Role::Felt } else { Role::Retry });
-            if ok {
+            let d = self.draw(|d| if super::chain::accepted(d) { Role::Felt } else { Role::Retry });
+            if super::chain::accepted(&d) {
                 let mut r = self.rec.borrow_mut();
                 let at_draw = r.draws.len() - 1;
                 r.felts.push(FeltDraw { at_draw, words: d });
@@ -90,7 +125,8 @@ impl Channel for RecChannel {
         let mut r = self.rec.borrow_mut();
         r.pow.push((self.digest(), n_bits, nonce));
         r.ops.push(TOp::Pow(n_bits, nonce));
-        self.ch.verify_pow_nonce(n_bits, nonce)
+        // under playback the digest is not known here: the chain AIR's PoW rows are the check
+        self.play.is_some() || self.ch.verify_pow_nonce(n_bits, nonce)
     }
     fn mix_u32s(&mut self, data: &[u32]) {
         self.mix(data.to_vec());
@@ -118,7 +154,7 @@ impl Channel for RecChannel {
         out
     }
     fn draw_u32s(&mut self) -> Vec<u32> {
-        self.draw(Role::Bits).to_vec()
+        self.draw(|_| Role::Bits).to_vec()
     }
 }
 

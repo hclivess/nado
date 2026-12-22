@@ -297,7 +297,15 @@ pub struct Statement {
     /// #247 stage 7b: per tree, the op that mixes its root (empty: the roots are public, the old statement). A linked
     /// root is PRIVATE: that op's words and the opening's root are not inputs (mix_into skips them, public_sum has no
     /// term for them); the trace links the mix row's root to every path's top row instead.
+    /// Tree 0 is the exception (public_root): its root is linked AND a public input.
     pub root_ops: Vec<usize>,
+}
+
+/// Whether tree `t`'s linked root is a public input as well: tree 0 is the inner proof's PREPROCESSED commitment, a constant
+/// of the inner AIR that L1 knows, so the statement names it.
+// INVARIANT: a private tree-0 root would let a prover commit preprocessed columns of its own (another XOR table).
+pub fn public_root(t: usize) -> bool {
+    t == 0
 }
 
 /// What fixes the rows and the preprocessed columns: the op lengths, the draws' roles, and per tree (height, columns,
@@ -311,6 +319,10 @@ pub struct Shape {
 }
 
 impl Statement {
+    /// Op `i` mixes a linked root the statement does not name.
+    fn private_root(&self, i: usize) -> bool {
+        self.root_ops.iter().position(|&r| r == i).is_some_and(|t| !public_root(t))
+    }
     pub(super) fn mix_into(&self, ch: &mut impl Channel) {
         ch.mix_u64(self.ops.len() as u64);
         ch.mix_u64(self.root_ops.len() as u64);
@@ -319,7 +331,7 @@ impl Statement {
         for (i, o) in self.ops.iter().enumerate() {
             match o {
                 // a linked root: its length only (the words are the trace's, never the statement's)
-                TOp::Mix(w) if self.root_ops.contains(&i) => ch.mix_u64(w.len() as u64),
+                TOp::Mix(w) if self.private_root(i) => ch.mix_u64(w.len() as u64),
                 TOp::Mix(w) => {
                     ch.mix_u64(w.len() as u64);
                     ch.mix_u32s(w);
@@ -468,10 +480,11 @@ fn pre_logical(shape: &Shape, log: u32) -> Vec<Vec<u32>> {
                 row[C_EPOUT] = (ep + 1) as u32;
                 row[C_SRCN] = cons[ep + 1];
             }
-            // INVARIANT (stage 7b): a linked root's row has NO public term for m[8..16]; it yields the root to the
-            // paths of its tree instead, once per query (each path's top row consumes one)
+            // INVARIANT (stage 7b): a private root's row has NO public term for m[8..16] (public_root); every linked
+            // root's row, tree 0's public one too, yields the root to the paths of its tree, once per query (each
+            // path's top row consumes one)
             if let Some(t) = shape.root_ops.iter().position(|&i| i == oi) {
-                row[C_PUBB] = 0;
+                row[C_PUBB] = public_root(t) as u32;
                 row[C_RYLD] = shape.trees[t].2 as u32;
                 row[C_QKEY] = t as u32;
             }
@@ -1665,8 +1678,8 @@ fn public_sum_with(st: &Statement, pubs: &ChainPubElements, bridged: usize) -> S
             cons0 += 1;
         }
         match o {
-            // stage 7b: a linked root is one row and no public term (pre_logical's C_RYLD row)
-            TOp::Mix(_) if st.root_ops.contains(&oi) => {
+            // stage 7b: a private root is one row and no public term (pre_logical's C_RYLD row)
+            TOp::Mix(_) if st.private_root(oi) => {
                 r += 1;
                 seen_mix = true;
             }
@@ -1756,7 +1769,7 @@ pub fn verify_chain(st: &Statement, proof: ChainProof, config: PcsConfig) -> Res
 /// iff the proof verifies; the transcript is what a chain proof of THIS verification has to prove.
 pub fn record_verify(st: &Statement, proof: ChainProof, config: PcsConfig) -> Result<super::record::Recording, VerifyError> {
     let rec = std::rc::Rc::new(std::cell::RefCell::new(super::record::Recording::default()));
-    let ch = super::record::RecChannel { ch: Blake2sChannel::default(), rec: rec.clone() };
+    let ch = super::record::RecChannel { rec: rec.clone(), ..Default::default() };
     verify_chain_with::<super::record::RecMerkleChannel>(st, proof, config, ch)?;
     Ok(rec.borrow().clone())
 }
