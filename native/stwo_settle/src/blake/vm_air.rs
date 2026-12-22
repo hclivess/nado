@@ -1662,9 +1662,9 @@ pub fn capture_deep_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> R
 // every honest fold would be refused); the roots this proof mixed must sit exactly where that shape says.
 #[cfg(feature = "prover")]
 pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u32, Vec<u8>), String> {
-    use super::chain::{PathTree, TOp, prove_shared};
+    use super::chain::{PathTree, TOp};
     use super::fold::{FoldStatement, Tamper as FoldTamper, deep_statement, fri_layers};
-    use super::record::{MergedFolded, entry_digest, statement_digest, verifier_tail_grinding, verify_folded_merged};
+    use super::record::{entry_digest, prove_folded, statement_digest, verifier_tail_grinding, verify_folded_merged};
     let blog = proof.blake_log;
     let inner = vm_inner_shape(st, blog, config).map_err(|e| format!("shape {e:?}"))?;
     let r = record_verify_vm(st, proof.clone(), config).map_err(|e| format!("record {e:?}"))?;
@@ -1692,8 +1692,9 @@ pub fn fold_vm(st: &VmStatement, proof: VmProof, config: PcsConfig) -> Result<(u
         return Err("entry replay differs".into());
     }
     let want = statement_digest(&entry_d, &inner);
-    let (chain, merged_proof) = prove_shared(&r.ops, &r.roles, &pts, &roots, &ds, &fst, &inner, config, FoldTamper::None)?;
-    let bytes = super::folded_wire::encode(&MergedFolded { entry, chain, deep: ds, merged_proof, fold: fst });
+    let fri = super::fri_ref::fri_trees(&fst, config.fri_config, &proof.stark.0.fri_proof)?;
+    let bundle = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, ds, fst, &inner, config, FoldTamper::None)?;
+    let bytes = super::folded_wire::encode(&bundle);
     let again = super::folded_wire::decode(&bytes).map_err(|e| format!("decode {e:?}"))?;
     verify_folded_merged(again, &inner, &want, config).map_err(|e| format!("the fold does not verify: {e:?}"))?;
     Ok((blog, bytes))

@@ -367,11 +367,12 @@ pub fn entry_link(outer_ops: &[TOp], entry: &[TOp]) -> Result<(), super::fold::L
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// STAGE 7e (#247): ONE entry point for the folded verification. Three proofs and the links between their statements:
+// STAGE 7e (#247): ONE entry point for the folded verification. The three parts of the one stark and the links between them:
 //   chain (B proves A's verifier transcript + A's Merkle paths, roots linked)  --entry_link-->  A's statement entry
 //   chain --verifier_tail--> the constants  --deep_link--> DEEP statement  --answers_link--> fold statement
 //   chain's opened leaves (their public positions and words) = the DEEP statement's rows, column for column
 //   fold statement --check_link--> the tail's alphas, queries and last constant
+//   fold statement --fri_opens--> the FRI layer trees the chain climbs, roots linked at the tail's layer mixes
 // Everything not a proof is a pure function of the statements and of the INNER SHAPE (the inner AIR's tree heights,
 // column sizes, sample shifts and where its commitments are mixed), which does not depend on the inner proof.
 
@@ -391,17 +392,6 @@ pub struct InnerShape {
     pub grinds: Option<(u32, u32)>,
 }
 
-pub struct Folded {
-    /// the inner statement's entry (chain::entry_ops): WHICH statement the outer proof verified
-    pub entry: Vec<TOp>,
-    pub chain: super::chain::Statement,
-    pub chain_proof: super::chain::ChainProof,
-    pub deep: super::fold::DeepStatement,
-    pub deep_proof: super::fold::FoldProof,
-    pub fold: super::fold::FoldStatement,
-    pub fold_proof: super::fold::FoldProof,
-}
-
 #[derive(Debug, PartialEq, Eq)]
 pub enum FoldedError {
     Chain(String),
@@ -416,8 +406,6 @@ pub enum FoldedError {
     Leaves(usize, usize),
     Answers(super::fold::LinkError),
     Fri(super::fold::LinkError),
-    DeepProof(String),
-    FoldProof(String),
     /// the bundle proves a statement whose digest is not the one L1 asked about
     Digest,
 }
@@ -460,8 +448,11 @@ pub fn bridge_map(st: &super::chain::Statement, inner: &InnerShape) -> Option<Ve
     let first = super::chain::leaf_rows(st)?;
     let mut out = vec![];
     let mut off = 0usize;
-    for (t, o) in st.opens.iter().enumerate() {
-        let slot = super::merkle_ref::leaf_slot(inner.column_log_sizes.get(t)?);
+    if st.opens.len() < inner.column_log_sizes.len() {
+        return None;
+    }
+    for (t, (o, logs)) in st.opens.iter().zip(inner.column_log_sizes.iter()).enumerate() {
+        let slot = super::merkle_ref::leaf_slot(logs);
         for (i, _) in o.queries.iter().enumerate() {
             for (j, &s) in slot.iter().enumerate() {
                 out.push((first[t][i] + s / 16, s % 16, i, off + j));
@@ -470,16 +461,6 @@ pub fn bridge_map(st: &super::chain::Statement, inner: &InnerShape) -> Option<Ve
         off += slot.len();
     }
     Some(out)
-}
-
-/// Ok iff every proof verifies and every statement is the one the others determine. The cheap links run first, so a
-/// mismatched bundle is refused before any proof is checked.
-pub fn verify_folded(b: Folded, inner: &InnerShape, config: stwo::core::pcs::PcsConfig) -> Result<(), FoldedError> {
-    use super::fold::{verify_deep, verify_fold};
-    let deep = folded_links(&b.entry, &b.chain, b.deep, &b.fold, inner, config)?;
-    super::chain::verify_chain(&b.chain, b.chain_proof, config).map_err(|e| FoldedError::Chain(format!("{e:?}")))?;
-    verify_deep(&deep, b.deep_proof, config).map_err(|e| FoldedError::DeepProof(format!("{e:?}")))?;
-    verify_fold(&b.fold, config.fri_config, b.fold_proof, config).map_err(|e| FoldedError::FoldProof(format!("{e:?}")))
 }
 
 /// #247 stage 11: the bundle with the chain proof, the DEEP proof, the leaf bridge AND the FRI fold as ONE stark
@@ -492,10 +473,39 @@ pub struct MergedFolded {
     pub fold: super::fold::FoldStatement,
 }
 
-/// As verify_folded, for the merged bundle. #247 draw-rejection: the merged stark proves each Felt draw accepted and each
+/// The chain statement the shared stark proves: the bundle's, with the FRI layer trees' openings after the PCS trees'
+/// (fold::fri_opens), each linked to the op that mixed its layer's root.
+// INVARIANT: the verifier appends these itself and a bundle carries the PCS trees only (folded_links refuses any other
+// count), so no bundle can leave a layer's tree out or open it at another leaf.
+pub fn with_fri_opens(
+    mut st: super::chain::Statement, fold: &super::fold::FoldStatement, fri_roots: &[usize], config: stwo::core::pcs::PcsConfig,
+) -> Option<super::chain::Statement> {
+    st.opens.extend(super::fold::fri_opens(fold, config.fri_config)?);
+    st.root_ops.extend(fri_roots);
+    Some(st)
+}
+
+/// Prove one inner verification as a bundle: `trees` are the inner proof's PCS trees (rooted at inner.root_ops) and
+/// `fri_trees` its FRI layer trees (fri_ref::fri_trees), rooted at `fri_roots` (the tail's FriDraws::root_ops).
+#[cfg(feature = "prover")]
+#[allow(clippy::too_many_arguments)]
+pub fn prove_folded(
+    entry: Vec<TOp>, ops: &[TOp], roles: &[Role], trees: &[super::chain::PathTree], fri_trees: &[super::chain::PathTree], fri_roots: &[usize],
+    deep: super::fold::DeepStatement, fold: super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig,
+    tamper: super::fold::Tamper,
+) -> Result<MergedFolded, String> {
+    let all = [trees, fri_trees].concat();
+    let roots = [&inner.root_ops[..], fri_roots].concat();
+    let (mut chain, merged_proof) = super::chain::prove_shared(ops, roles, &all, &roots, &deep, &fold, inner, config, tamper)?;
+    chain.opens.truncate(trees.len());
+    chain.root_ops.truncate(trees.len());
+    Ok(MergedFolded { entry, chain, deep, merged_proof, fold })
+}
+
+/// Verify the merged bundle. #247 draw-rejection: the merged stark proves each Felt draw accepted and each
 /// Retry draw rejected only for the roles the STATEMENT names, so the roles must be the ones the verifier derives from
 /// the transcript's shape (verifier_tail, inside folded_links).
-// INVARIANT: every link verify_folded makes runs here too, through the SAME folded_links; a merged verifier that skipped
+// INVARIANT: every link between the statements runs first (folded_links); a verifier that skipped
 // the roles check would let a prover label an accepted alpha draw Retry and take a later one, grinding the fold.
 // #247 statement digest: `expected` is L1's, computed from the settlement it was asked to accept, never the bundle's.
 // INVARIANT: the check runs BEFORE any proof; a bundle that verifies perfectly for another statement is still refused.
@@ -503,10 +513,11 @@ pub fn verify_folded_merged(b: MergedFolded, inner: &InnerShape, expected: &[u8;
     if statement_digest(&entry_digest(&b.entry), inner) != *expected {
         return Err(FoldedError::Digest);
     }
-    let deep = folded_links(&b.entry, &b.chain, b.deep, &b.fold, inner, config)?;
+    let (deep, fri_roots) = folded_links(&b.entry, &b.chain, b.deep, &b.fold, inner, config)?;
+    let chain = with_fri_opens(b.chain, &b.fold, &fri_roots, config).ok_or(FoldedError::Fri(super::fold::LinkError::Queries))?;
     // INVARIANT (stage 11): the fold verified is b.fold, the SAME statement folded_links just tied to the transcript's
     // alphas and queries and to the DEEP answers; proving one fold and linking another is the substitution to refuse.
-    super::chain::verify_shared(&b.chain, &deep, &b.fold, inner, b.merged_proof, config).map_err(|e| FoldedError::Chain(format!("{e:?}")))
+    super::chain::verify_shared(&chain, &deep, &b.fold, inner, b.merged_proof, config).map_err(|e| FoldedError::Chain(format!("{e:?}")))
 }
 
 /// #247 the statement digest: the 32 bytes L1 compares against the settlement it is asked to accept. It binds the
@@ -596,8 +607,8 @@ pub fn prefix_roles(ops: &[TOp], draws: &[[u32; 8]], upto: usize) -> Result<Vec<
 }
 
 /// Every link between the three statements, before any proof is checked; answers the DEEP statement with its rows
-/// rebuilt from the chain's opened leaves.
-fn folded_links(entry: &[TOp], st: &super::chain::Statement, deep: super::fold::DeepStatement, fold: &super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig) -> Result<super::fold::DeepStatement, FoldedError> {
+/// rebuilt from the chain's opened leaves, and the ops that mixed the FRI layer roots.
+fn folded_links(entry: &[TOp], st: &super::chain::Statement, deep: super::fold::DeepStatement, fold: &super::fold::FoldStatement, inner: &InnerShape, config: stwo::core::pcs::PcsConfig) -> Result<(super::fold::DeepStatement, Vec<usize>), FoldedError> {
     use super::fold::{answers_link, check_link, fri_layers};
     entry_link(&st.ops, entry).map_err(FoldedError::Entry)?;
     let n_layers = fri_layers(&config.fri_config, inner.lifting_log);
@@ -631,5 +642,5 @@ fn folded_links(entry: &[TOp], st: &super::chain::Statement, deep: super::fold::
     }
     check_link(fold, &tail.fri).map_err(FoldedError::Fri)?;
     answers_link(fold, &deep, config.fri_config).map_err(FoldedError::Answers)?;
-    Ok(deep)
+    Ok((deep, tail.fri.root_ops))
 }

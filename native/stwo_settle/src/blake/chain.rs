@@ -1621,7 +1621,7 @@ fn verify_merged_in(
     // the LogUp constraint of the component whose claimed sum moved.
     // stage 12: plus the bridge's and the DEEP point rows' shape tuples, which their rows consume (a third relation,
     // drawn apart like the others; each family under its own tag)
-    let publics = public_sum_with(st, &el.pubs, false) + super::fold::deep_public_sum_with(ds, &dshape, &fel, false)
+    let publics = public_sum_with(st, &el.pubs, inner.column_log_sizes.len()) + super::fold::deep_public_sum_with(ds, &dshape, &fel, false)
         + super::bridge::bridge_shape_sum(&bshape, &sel) + super::fold::deep_shape_sum(&dshape, &sel)
         // stage 12: and the chain's own rows, on the chain's elements (CHAIN_FAM)
         + chain_shape_sum(&lens, &el.shape);
@@ -1642,12 +1642,13 @@ fn verify_merged_in(
 }
 
 fn public_sum(st: &Statement, pubs: &ChainPubElements) -> SecureField {
-    public_sum_with(st, pubs, true)
+    public_sum_with(st, pubs, 0)
 }
 
-/// INVARIANT (8c): `leaves == false` leaves out exactly the leaf MSGA / MSGB tuples bridge::BridgeEval yields, and
-/// nothing else; the merged verifier reads no opened leaf word.
-fn public_sum_with(st: &Statement, pubs: &ChainPubElements, leaves: bool) -> SecureField {
+/// INVARIANT (8c): the first `bridged` trees leave out exactly the leaf MSGA / MSGB tuples bridge::BridgeEval yields, and
+/// nothing else. The merged verifier passes the inner proof's PCS trees; the FRI layer trees after them (fold::fri_opens)
+/// keep public leaves, the fold statement's own opened values.
+fn public_sum_with(st: &Statement, pubs: &ChainPubElements, bridged: usize) -> SecureField {
     let term = |t: Vec<u32>| <ChainPubElements as Relation<BaseField, SecureField>>::combine(pubs, &t.into_iter().map(f).collect_vec()).inverse();
     let tup = |tag: u32, key: usize, vals: Vec<u32>| {
         let mut t = vec![tag, key as u32];
@@ -1708,7 +1709,7 @@ fn public_sum_with(st: &Statement, pubs: &ChainPubElements, leaves: bool) -> Sec
     for (ti, t) in st.opens.iter().enumerate() {
         for (p, vals) in &t.queries {
             for blk in blocks(vals) {
-                if leaves {
+                if ti >= bridged {
                     s += term(tup(TAG_MSGA, r, limbs(&blk[..8])));
                     s += term(tup(TAG_MSGB, r, limbs(&blk[8..])));
                 }

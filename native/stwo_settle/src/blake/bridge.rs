@@ -114,7 +114,9 @@ pub fn bridge_shape(st: &Statement, inner: &InnerShape, ds: &DeepStatement) -> O
     let first = leaf_rows(st)?;
     let mut out = vec![];
     let mut used = 0usize;
-    for (t, o) in st.opens.iter().enumerate() {
+    // INVARIANT: the inner proof's PCS trees only, like bridge_map, bridge_words and chain::public_sum_with's `bridged`:
+    // the FRI layer trees after them (fold::fri_opens) have public leaves and no DEEP cell
+    for (t, o) in st.opens.iter().enumerate().take(inner.column_log_sizes.len()) {
         for (i, (_, vals)) in o.queries.iter().enumerate() {
             for b in 0..blocks(vals).len() {
                 let row = first[t][i] + b;
@@ -137,9 +139,10 @@ pub fn bridge_shape(st: &Statement, inner: &InnerShape, ds: &DeepStatement) -> O
 }
 
 /// The words of each row, in bridge_shape's order (a padded word is 0).
-fn bridge_words(st: &Statement) -> Vec<[u32; NW]> {
+fn bridge_words(st: &Statement, inner: &InnerShape) -> Vec<[u32; NW]> {
     st.opens
         .iter()
+        .take(inner.column_log_sizes.len())
         .flat_map(|o| o.queries.iter())
         .flat_map(|(_, vals)| blocks(vals))
         .flat_map(|blk| [blk[..NW].try_into().unwrap(), blk[NW..].try_into().unwrap()])
@@ -448,7 +451,7 @@ pub(super) struct BridgeParts {
 #[cfg(feature = "prover")]
 pub(super) fn bridge_parts(st: &Statement, inner: &InnerShape, ds: &DeepStatement, tamper: BridgeTamper) -> Result<BridgeParts, String> {
     let mut shape = bridge_shape(st, inner, ds).ok_or("the map is not a bijection")?;
-    let mut words = bridge_words(st);
+    let mut words = bridge_words(st, inner);
     match tamper {
         BridgeTamper::Value(r, j) => words[r][j] = words[r][j].wrapping_add(1),
         BridgeTamper::Swap(r) => shape[r].cells.swap(0, 1),

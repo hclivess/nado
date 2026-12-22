@@ -9,7 +9,8 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
      out as padding, duplicated, renumbered or spliced, constants not the shape's) is refused by the prover or the
      verifier;
   3. every moved sum (between the fold's two sums, from the fold to the bridge, the fold's sums dropped) and every
-     substituted statement (the fold's last layer changed after proving, a merged proof with no fold in it) is refused;
+     substituted statement (the fold's last layer changed after proving, a merged proof with no fold in it) is refused,
+     and so are opened values a FRI layer's commitment does not hold, one case per layer;
   4. every draw relabelled Bits (the AIR leaves a Bits draw free, so only the verifier's derived roles refuse it) is
      refused with Roles, and a prefix group ending in a rejected draw is not one stwo's verifier makes;
   5. an honest bundle asked about another statement, a bundle whose entry names another statement, and L1's shape
@@ -69,6 +70,9 @@ else:
                                                "stage 8c's merged proof alone"))]
     T.check(f"3. every moved sum and substituted statement is refused ({len(moved)} cases)",
             len(moved) == 5 and all(": Err(" in l for l in moved), "\n".join(moved))
+    layers = [l for l in lines if l.startswith("FRI layer ")]
+    T.check(f"3b. opened values a FRI layer's commitment does not hold are refused ({len(layers)} layers)",
+            len(layers) >= 2 and all("(the fold alone: Ok(()))" in l and ": Err(Chain(" in l for l in layers), "\n".join(layers))
     roles = [l for l in lines if "relabelled Bits" in l]
     T.check(f"4. every relabelled draw is refused with Roles ({len(roles)} cases)",
             len(roles) == 4 and all(l.endswith("Err(Roles)") for l in roles), "\n".join(roles))

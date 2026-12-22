@@ -159,8 +159,8 @@ fn main() {
                     // way L1 will: from the statement digest it computes itself (the VM statement's entry + the shape).
                     // Opt-in (VM_FOLD=1): the shared prove is minutes, and check 2d must stay cheap.
                     if std::env::var("VM_FOLD").is_ok() {
-                        use nado_stwo_settle::blake::{chain::{PathTree, prove_shared}, fold::{FoldStatement, Tamper as FoldTamper, deep_statement},
-                            fri_ref::opened_from_proof, grind, record::{InnerShape, MergedFolded, entry_digest, shifts, statement_digest, verify_folded_merged}};
+                        use nado_stwo_settle::blake::{chain::PathTree, fold::{FoldStatement, Tamper as FoldTamper, deep_statement},
+                            fri_ref::{fri_trees, opened_from_proof}, grind, record::{InnerShape, entry_digest, prove_folded, shifts, statement_digest, verify_folded_merged}};
                         let fold = || -> Result<String, String> {
                             let pts: Vec<PathTree> = inp.trees.iter().map(|t| PathTree::from_open(t).ok_or("stwo refuses an opening")).collect::<Result<_, _>>()?;
                             let roots: Vec<usize> = inp.trees.iter()
@@ -181,9 +181,9 @@ fn main() {
                             if entry_digest(&entry) != entry_d { return Err("entry replay differs".into()); }
                             let want = statement_digest(&entry_d, &inner);
                             let t0 = Instant::now();
-                            let (chain, merged_proof) = prove_shared(&r.ops, &r.roles, &pts, &roots, &ds, &fst, &inner, cfg, FoldTamper::None)?;
+                            let fri = fri_trees(&fst, cfg.fri_config, &proof.stark.0.fri_proof)?;
+                            let b = prove_folded(entry, &r.ops, &r.roles, &pts, &fri, &tail.fri.root_ops, ds, fst, &inner, cfg, FoldTamper::None)?;
                             let t_p = t0.elapsed();
-                            let b = MergedFolded { entry, chain, deep: ds, merged_proof, fold: fst };
                             let bytes = nado_stwo_settle::blake::folded_wire::encode(&b);
                             let size = b.merged_proof.stark.size_estimate();
                             let t0 = Instant::now();

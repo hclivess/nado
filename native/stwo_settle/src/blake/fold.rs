@@ -26,6 +26,7 @@ use stwo::core::pcs::{CommitmentSchemeVerifier, PcsConfig, TreeVec};
 use stwo::core::poly::circle::CanonicCoset;
 use stwo::core::proof::StarkProof;
 use stwo::core::utils::bit_reverse_index;
+use stwo::core::vcs_lifted::verifier::LOG_PACKED_LEAF_SIZE;
 use stwo::core::vcs_lifted::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
 use stwo::core::verifier::{VerificationError, verify};
 // #247 step 2b: as chain.rs, the verifier half builds on stable and only trace and proof builders are gated.
@@ -33,8 +34,6 @@ use stwo::core::verifier::{VerificationError, verify};
 use stwo::prover::backend::simd::SimdBackend;
 #[cfg(feature = "prover")]
 use stwo::prover::backend::simd::column::BaseColumn;
-#[cfg(feature = "prover")]
-use stwo::prover::backend::simd::m31::PackedBaseField;
 #[cfg(feature = "prover")]
 use stwo::prover::backend::simd::qm31::PackedSecureField;
 #[cfg(feature = "prover")]
@@ -118,9 +117,6 @@ pub(super) const DEEP_L_FAM: u32 = 7;
 fn f(x: u32) -> BaseField {
     BaseField::from_u32_unchecked(x)
 }
-fn pid(n: &str) -> PreProcessedColumnId {
-    PreProcessedColumnId { id: format!("fold_{n}") }
-}
 fn qm(v: SecureField) -> [BaseField; 4] {
     v.to_m31_array()
 }
@@ -187,6 +183,33 @@ impl FoldStatement {
         }
         ch.mix_felts(&[self.last]);
     }
+}
+
+/// The opened leaves of every FRI layer's Merkle tree, written from the fold statement alone: layer k's tree holds the
+/// layer's values, four to a leaf when stwo packs them (a domain of at least four values and a step above one), and
+/// each query opens the leaves of its whole subset. The roots are zero: the caller links them to the transcript's
+/// layer mixes (FriDraws::root_ops). None when the statement has no shape.
+// INVARIANT: the VERIFIER writes these openings from the values the fold folds; it never reads them from a bundle. They
+// are what ties each folded value to the layer commitment its alpha was drawn after: without them a prover folds any
+// values it likes, because the fold by itself only relates one layer to the next.
+pub fn fri_opens(st: &FoldStatement, config: FriConfig) -> Option<Vec<super::chain::Opening>> {
+    let shape = st.shape(config)?;
+    let (mut log, mut below) = (st.column_log, 0u32);
+    let mut out = vec![];
+    for (k, &step) in shape.steps.iter().enumerate() {
+        let leaf_log = if log >= LOG_PACKED_LEAF_SIZE && step > 1 { LOG_PACKED_LEAF_SIZE } else { 0 };
+        let mut queries = vec![];
+        for (q, opened) in st.queries.iter().zip(&st.opened) {
+            let first = ((q >> below) >> step) << (step - leaf_log);
+            for (j, leaf) in opened[k].chunks(1 << leaf_log).enumerate() {
+                queries.push(((first + j) as u32, leaf.iter().flat_map(|v| v.to_m31_array()).map(|m| m.0).collect()));
+            }
+        }
+        out.push(super::chain::Opening { root: [0; 8], height: log - leaf_log, queries });
+        log -= step;
+        below += step;
+    }
+    Some(out)
 }
 
 /// TEST ONLY: a dishonest witness.
@@ -757,34 +780,6 @@ impl FrameworkEval for BflyEval {
     }
 }
 
-#[cfg(feature = "prover")]
-fn interaction(entries: &[Vec<(BaseField, [BaseField; FW])>], log: u32, el: &FoldElements) -> (Evals, SecureField) {
-    let mut lg = LogupTraceGenerator::new(log);
-    let n_ent = entries[0].len();
-    let packed = |vr: usize, j: usize| -> (PackedSecureField, PackedSecureField) {
-        let at = |l: usize| &entries[(vr << LOG_N_LANES) + l][j];
-        let num = PackedSecureField::from(PackedBaseField::from_array(std::array::from_fn(|l| at(l).0)));
-        let vals: Vec<PackedBaseField> = (0..FW).map(|k| PackedBaseField::from_array(std::array::from_fn(|l| at(l).1[k]))).collect();
-        (num, el.combine(&vals))
-    };
-    let mut j = 0;
-    while j < n_ent {
-        let mut col = lg.new_col();
-        for vr in 0..(1usize << (log - LOG_N_LANES)) {
-            let (n0, d0) = packed(vr, j);
-            if j + 1 < n_ent {
-                let (n1, d1) = packed(vr, j + 1);
-                col.write_frac(vr, n0 * d1 + n1 * d0, d0 * d1);
-            } else {
-                col.write_frac(vr, n0, d0);
-            }
-        }
-        col.finalize_col();
-        j += 2;
-    }
-    lg.finalize_last()
-}
-
 // stage 12: the point rows' and the butterflies' shapes are both in the base trace (pt_rows, bf_rows), so the fold
 // has no preprocessed column left; the tree stays (empty) so the proof keeps stwo's tree layout.
 #[cfg(feature = "prover")]
@@ -1006,7 +1001,8 @@ pub fn verify_fold(st: &FoldStatement, fri: FriConfig, proof: FoldProof, config:
 /// the chain rows (stage 5) and the segment is linked by LogUp, not parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FriDraws {
-    pub roots: Vec<[u32; 8]>,
+    /// the op that mixes each layer's root: where record::verify_folded_merged links the layer's tree (fri_opens)
+    pub root_ops: Vec<usize>,
     pub alphas: Vec<SecureField>,
     pub queries: Vec<usize>,
     pub last: SecureField,
@@ -1065,10 +1061,10 @@ fn fri_segment(ops: &[super::chain::TOp], draws: &[[u32; 8]], at: usize, column_
     // the draw index of op i: the Draws before it
     let mut di = ops[..at.min(ops.len())].iter().filter(|o| **o == TOp::Draw).count();
     let mut i = at;
-    let mut out = FriDraws { roots: vec![], alphas: vec![], queries: vec![], last: SecureField::zero(), end: 0, first_draw: di, roles: vec![], nonce: None, pow_bits: None };
+    let mut out = FriDraws { root_ops: vec![], alphas: vec![], queries: vec![], last: SecureField::zero(), end: 0, first_draw: di, roles: vec![], nonce: None, pow_bits: None };
     for _ in 0..n_layers {
         match ops.get(i) {
-            Some(TOp::Mix(w)) if w.len() == 8 => out.roots.push(w[..].try_into().unwrap()),
+            Some(TOp::Mix(w)) if w.len() == 8 => out.root_ops.push(i),
             _ => return Err(LinkError::Ops(i)),
         }
         i += 1;
@@ -2075,9 +2071,8 @@ pub(super) struct DeepParts {
     pub(super) ls: DeepLogs,
     pub(super) pre: Evals,
     pub(super) base: Evals,
-    w: DeepWalk,
     pt: Vec<[BaseField; NPF]>,
-    w_: Vec<[BaseField; NWF]>,
+    w: Vec<[BaseField; NWF]>,
     h: Vec<[BaseField; NHF]>,
     l: Vec<[BaseField; NLF]>,
     nq: u32,
@@ -2095,14 +2090,14 @@ pub(super) fn deep_parts(st: &DeepStatement, tamper: DeepTamper) -> Result<DeepP
     let l = l_rows(&w, ll, if let DeepTamper::L(t) = tamper { Some(t) } else { None })?;
     let base = chain![cols(&pt, pad_ptf(), lp), cols(&wr, pad_wf(), lw), cols(&h, pad_hf(), lh), cols(&l, pad_lf(), ll)]
         .collect_vec();
-    Ok(DeepParts { ls, pre, base, w, pt, w_: wr, h, l, nq: st.queries.len() as u32 })
+    Ok(DeepParts { ls, pre, base, pt, w: wr, h, l, nq: st.queries.len() as u32 })
 }
 #[cfg(feature = "prover")]
 impl DeepParts {
     pub(super) fn inter(&self, el: &FoldElements, sel: &ShapeElements) -> (Evals, Vec<SecureField>) {
         let (lp, lw, lh, ll) = self.ls;
         let (ip, sp) = pt_interaction(&self.pt, lp, el, sel, DEEP_PT_FAM);
-        let (iw, sw) = w_interaction(&self.w_, lw, el, sel);
+        let (iw, sw) = w_interaction(&self.w, lw, el, sel);
         let (ih, sh) = h_interaction(&self.h, lh, el, sel);
         let (il, sl) = l_interaction(&self.l, ll, self.nq, el, sel);
         (chain![ip, iw, ih, il].collect_vec(), vec![sp, sw, sh, sl])

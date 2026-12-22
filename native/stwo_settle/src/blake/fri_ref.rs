@@ -90,11 +90,7 @@ pub fn check(
     let mut qs: Vec<usize> = queries.to_vec();
     let mut carried: Vec<Option<SecureField>> = vec![None; qs.len()];
     for (k, subsets) in layers.iter().enumerate() {
-        let circle = k == 0;
-        // the layer's domain: the first is the canonic circle domain (its half coset, since every subset start has
-        // its low bits clear), the inner ones stwo's line domains, half_odds of the layer size
-        let coset = if circle { CanonicCoset::new(log).half_coset() } else { Coset::half_odds(log) };
-        let step = if circle || k + 1 < layers.len() { fs } else { log - config.log_last_layer_degree_bound - config.log_blowup_factor };
+        let step = if k == 0 || k + 1 < layers.len() { fs } else { log - config.log_last_layer_degree_bound - config.log_blowup_factor };
         let mut next = vec![];
         for (qi, &q) in qs.iter().enumerate() {
             let s = (q >> step) << step;
@@ -104,8 +100,7 @@ pub fn check(
                     return Err(k);
                 }
             }
-            let p = subset_point(&coset, log, s);
-            let folded = if circle { fold_circle_from(p, step, vals, alphas[k]) } else { fold_line_from(p, step, vals.clone(), alphas[k]) };
+            let folded = fold_subset(k, log, step, s, &vals, alphas[k]);
             next.push((q >> step, folded));
         }
         qs = next.iter().map(|x| x.0).collect();
@@ -113,6 +108,18 @@ pub fn check(
         log -= step;
     }
     Ok(qs.into_iter().zip(carried.into_iter().map(|c| c.unwrap())).collect())
+}
+
+/// One fold of layer `layer` (a domain of 2^log values, the circle fold for the first): the subset of 2^step values
+/// starting at position `start`, folded to the one value the next layer holds.
+// the layer's domain: the first is the canonic circle domain (its half coset, since every subset start has its low bits
+// clear), the inner ones stwo's line domains, half_odds of the layer size
+pub fn fold_subset(layer: usize, log: u32, step: u32, start: usize, values: &[SecureField], alpha: SecureField) -> SecureField {
+    if layer == 0 {
+        fold_circle_from(subset_point(&CanonicCoset::new(log).half_coset(), log, start), step, values, alpha)
+    } else {
+        fold_line_from(subset_point(&Coset::half_odds(log), log, start), step, values.to_vec(), alpha)
+    }
 }
 
 /// #247 stage 6d: the fold statement of a REAL inner proof's FRI, rebuilt the way stwo's FriVerifier consumes it
@@ -143,9 +150,7 @@ pub fn opened_from_proof<H: stwo::core::vcs_lifted::merkle_hasher::MerkleHasherL
     let mut at: Vec<usize> = queries.to_vec();
     let mut opened = vec![vec![]; queries.len()];
     for k in 0..n_layers {
-        let circle = k == 0;
-        let coset = if circle { CanonicCoset::new(log).half_coset() } else { Coset::half_odds(log) };
-        let step = if circle || k + 1 < n_layers { fs } else { log - config.log_last_layer_degree_bound - config.log_blowup_factor };
+        let step = if k == 0 || k + 1 < n_layers { fs } else { log - config.log_last_layer_degree_bound - config.log_blowup_factor };
         let mut wit = witnesses[k].iter().copied();
         let mut subsets: Vec<(usize, Vec<SecureField>)> = vec![];
         let (mut nq, mut nv) = (vec![], vec![]);
@@ -161,8 +166,7 @@ pub fn opened_from_proof<H: stwo::core::vcs_lifted::merkle_hasher::MerkleHasherL
                     vals.push(wit.next().ok_or(format!("layer {k}: witness too short"))?);
                 }
             }
-            let p = subset_point(&coset, log, s);
-            let folded = if circle { fold_circle_from(p, step, &vals, alphas[k]) } else { fold_line_from(p, step, vals.clone(), alphas[k]) };
+            let folded = fold_subset(k, log, step, s, &vals, alphas[k]);
             nq.push(s >> step);
             nv.push(folded);
             subsets.push((s, vals));
@@ -181,4 +185,36 @@ pub fn opened_from_proof<H: stwo::core::vcs_lifted::merkle_hasher::MerkleHasherL
     }
     let last = proof.last_layer_poly.eval_at_point(SecureField::from(BaseField::from(7)));
     Ok((opened, last))
+}
+
+/// The FRI layer trees of a real inner proof, as the openings the chain climbs: the leaves are fold::fri_opens' (what
+/// the verifier will write), the roots and sibling hashes the proof's. The trees follow the layers, first layer first.
+#[cfg(feature = "prover")]
+pub fn fri_trees(
+    st: &super::fold::FoldStatement,
+    config: FriConfig,
+    proof: &stwo::core::fri::FriProof<stwo::core::vcs_lifted::blake2_merkle::Blake2sMerkleHasher>,
+) -> Result<Vec<super::chain::PathTree>, String> {
+    use crate::csmt_ref::words;
+    let layers: Vec<_> = std::iter::once(&proof.first_layer).chain(&proof.inner_layers).collect();
+    let opens = super::fold::fri_opens(st, config).ok_or("the fold statement has no shape")?;
+    if opens.len() != layers.len() {
+        return Err(format!("{} FRI layers, the config folds {}", layers.len(), opens.len()));
+    }
+    opens
+        .into_iter()
+        .zip(layers)
+        .map(|(o, l)| {
+            let (positions, values): (Vec<usize>, Vec<Vec<u32>>) = o.queries.into_iter().map(|(p, v)| (p as usize, v)).unzip();
+            let open = super::merkle_ref::TreeOpen {
+                root: words(&l.commitment.0),
+                height: o.height,
+                log_sizes: vec![o.height; values[0].len()],
+                values,
+                positions,
+                witness: l.decommitment.hash_witness.iter().map(|h| words(&h.0)).collect(),
+            };
+            super::chain::PathTree::from_open(&open).ok_or_else(|| "stwo refuses a FRI layer opening".to_string())
+        })
+        .collect()
 }
