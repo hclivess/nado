@@ -377,7 +377,7 @@ SRC = {
     "settle": SETTLE,
     # reap(g): a hand nobody resolved within its window. Gated on GE (slot 20, re-stamped by deal/hit/stand — the
     # last time the hand actually moved) + 18000 < cursor. Permissionless + randomness-free, mirroring
-    # mines.reap / dice.reclaim. It releases the bank's cover (stake*3/2, the natural-payout reservation) and marks
+    # dice.reclaim. It releases the bank's cover (stake*3/2, the natural-payout reservation) and marks
     # the hand settled (gd=1, gw stays 0 = timed out).
     #
     # THE TIMEOUT RESOLVES TO THE BANK IN EVERY PHASE — the stake stays in the pot (deal already credited tp), tk

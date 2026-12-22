@@ -23,7 +23,7 @@ from ops.key_ops import load_keys
 from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY
 from execnode.state import ExecState
 
-GAMES = ["coinflip", "dice", "roulette", "mines", "slots", "reversi", "connect4", "tictactoe",
+GAMES = ["coinflip", "dice", "roulette", "minelayer", "slots", "reversi", "connect4", "tictactoe",
          "sixfold", "chess", "blackjack", "bet", "battleship", "pets", "holdem", "stormhold", "scrapline",
          "pool", "lend", "dex", "otc",
          "faucet", "sovereign", "hexholm", "hamster", "autogame", "reserve", "nft", "land", "airdrop"]

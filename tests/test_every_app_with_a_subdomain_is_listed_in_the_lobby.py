@@ -15,7 +15,7 @@ lobby = open(os.path.join(WEB, "apps.html"), encoding="utf8").read()
 listed = set(re.findall(r'url:"https://([a-z0-9-]+)\.nadochain\.com"', lobby))
 hosted = {m.group(1) for f in os.listdir(WEB)
           for m in [re.fullmatch(r"nginx-([a-z0-9-]+)\.nadochain\.com\.conf", f)] if m}
-# A renamed app's old address stays as a vhost that only redirects (farkle -> sixfold, #249): it is no app of its own, but
+# A renamed app's old address stays as a vhost that only redirects (farkle -> sixfold, mines -> minelayer, #249): it is no app of its own, but
 # where it leads must be listed.
 moved = {}
 for h in hosted:

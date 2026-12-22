@@ -30,7 +30,7 @@
   "ads.pets": "Hatch an egg — a poodle, a parrot or a dragon?",
   "ads.slots": "Spin for up to 150× — or own the machine.",
   "ads.blackjack": "Blackjack with no dealer to trust.",
-  "ads.mines": "Reveal the safe tiles. Cash out before the boom.",
+  "ads.minelayer": "Lay the mines. Read the numbers. Take the pot.",
   "ads.connect4": "Four in a row — a free daily board, or play for stakes.",
   "ads.reversi": "Flip the board your way — free daily, or for stakes.",
   "ads.ttt": "Three in a row — a free daily board, or play for stakes."
@@ -66,7 +66,7 @@
   "ads.pets": "Vylíhněte vejce — pudl, papoušek, nebo drak?",
   "ads.slots": "Točte až o 150× — nebo automat vlastněte.",
   "ads.blackjack": "Blackjack bez krupiéra, kterému musíte věřit.",
-  "ads.mines": "Odkrývejte bezpečná pole. Vyberte dřív, než to bouchne.",
+  "ads.minelayer": "Polož miny. Přečti čísla. Vezmi bank.",
   "ads.connect4": "Čtyři v řadě — denní hra zdarma, nebo o sázky.",
   "ads.reversi": "Otočte desku ve svůj prospěch — denně zdarma, nebo o sázky.",
   "ads.ttt": "Tři v řadě — denní hra zdarma, nebo o sázky."
@@ -102,7 +102,7 @@
   "ads.pets": "Incuba un huevo: ¿un caniche, un loro o un dragón?",
   "ads.slots": "Gira por hasta 150× o sé dueño de la máquina.",
   "ads.blackjack": "Blackjack sin crupier en quien confiar.",
-  "ads.mines": "Destapa las casillas seguras. Cobra antes de la explosión.",
+  "ads.minelayer": "Coloca las minas. Lee los números. Llévate el bote.",
   "ads.connect4": "Cuatro en raya: tablero diario gratis o con apuestas.",
   "ads.reversi": "Voltea el tablero a tu favor: gratis cada día o con apuestas.",
   "ads.ttt": "Tres en raya: tablero diario gratis o con apuestas."
@@ -138,7 +138,7 @@
   "ads.pets": "Choque um ovo — um poodle, um papagaio ou um dragão?",
   "ads.slots": "Gire por até 150× — ou seja dono da máquina.",
   "ads.blackjack": "Blackjack sem dealer em quem confiar.",
-  "ads.mines": "Revele as casas seguras. Saque antes da explosão.",
+  "ads.minelayer": "Ponha as minas. Leia os números. Leve o pote.",
   "ads.connect4": "Quatro em linha — tabuleiro diário grátis ou valendo aposta.",
   "ads.reversi": "Vire o tabuleiro a seu favor — grátis todo dia ou valendo aposta.",
   "ads.ttt": "Jogo da velha — tabuleiro diário grátis ou valendo aposta."
@@ -174,7 +174,7 @@
   "ads.pets": "Faites éclore un œuf — caniche, perroquet ou dragon ?",
   "ads.slots": "Tentez jusqu’à 150× — ou possédez la machine.",
   "ads.blackjack": "Le blackjack sans croupier à qui se fier.",
-  "ads.mines": "Révélez les cases sûres. Encaissez avant le boum.",
+  "ads.minelayer": "Posez les mines. Lisez les chiffres. Prenez le pot.",
   "ads.connect4": "Quatre alignés — partie quotidienne gratuite, ou avec mise.",
   "ads.reversi": "Retournez le plateau à votre avantage — gratuit chaque jour, ou avec mise.",
   "ads.ttt": "Morpion — partie quotidienne gratuite, ou avec mise."
@@ -210,7 +210,7 @@
   "ads.pets": "Brüte ein Ei aus — Pudel, Papagei oder Drache?",
   "ads.slots": "Dreh für bis zu 150× — oder besitze den Automaten.",
   "ads.blackjack": "Blackjack ohne Dealer, dem du vertrauen musst.",
-  "ads.mines": "Deck die sicheren Felder auf. Kassier, bevor es knallt.",
+  "ads.minelayer": "Leg die Minen. Lies die Zahlen. Hol den Pot.",
   "ads.connect4": "Vier gewinnt — täglich ein Gratis-Brett oder um Einsätze.",
   "ads.reversi": "Dreh das Brett zu deinen Gunsten — täglich gratis oder um Einsätze.",
   "ads.ttt": "Drei in einer Reihe — täglich gratis oder um Einsätze."
@@ -246,7 +246,7 @@
   "ads.pets": "Schiudi un uovo: un barboncino, un pappagallo o un drago?",
   "ads.slots": "Gira per vincere fino a 150× o possiedi la slot.",
   "ads.blackjack": "Blackjack senza croupier di cui fidarsi.",
-  "ads.mines": "Scopri le caselle sicure. Incassa prima del botto.",
+  "ads.minelayer": "Metti le mine. Leggi i numeri. Prendi il piatto.",
   "ads.connect4": "Forza quattro: tavola quotidiana gratis o con posta in gioco.",
   "ads.reversi": "Ribalta la tavola a tuo favore: gratis ogni giorno o con posta in gioco.",
   "ads.ttt": "Tris: tavola quotidiana gratis o con posta in gioco."
@@ -282,7 +282,7 @@
   "ads.pets": "Высидите яйцо — пудель, попугай или дракон?",
   "ads.slots": "Крутите до 150× — или владейте автоматом.",
   "ads.blackjack": "Блэкджек без дилера, которому нужно доверять.",
-  "ads.mines": "Открывайте безопасные клетки. Заберите выигрыш до взрыва.",
+  "ads.minelayer": "Расставь мины. Прочти числа. Забери банк.",
   "ads.connect4": "Четыре в ряд — бесплатная доска дня или игра на ставку.",
   "ads.reversi": "Переверните доску в свою пользу — бесплатно каждый день или на ставку.",
   "ads.ttt": "Три в ряд — бесплатная доска дня или игра на ставку."
@@ -318,7 +318,7 @@
   "ads.pets": "孵一颗蛋——贵宾犬、鹦鹉还是龙？",
   "ads.slots": "最高赢 150 倍——或者自己当机主。",
   "ads.blackjack": "无需信任荷官的二十一点。",
-  "ads.mines": "翻开安全格子，在爆炸前收手。",
+  "ads.minelayer": "布好地雷，读懂数字，赢下彩池。",
   "ads.connect4": "四子连珠——每日免费棋盘，或下注对战。",
   "ads.reversi": "把棋盘翻成你的颜色——每日免费，或下注对战。",
   "ads.ttt": "井字棋——每日免费棋盘，或下注对战。"
@@ -354,7 +354,7 @@
   "ads.pets": "卵をかえそう — プードル？インコ？それともドラゴン？",
   "ads.slots": "最大150倍を狙え — それともマシンのオーナーに。",
   "ads.blackjack": "信用すべきディーラーのいないブラックジャック。",
-  "ads.mines": "安全なマスをめくって、爆発の前に換金しよう。",
+  "ads.minelayer": "地雷を置き、数字を読み、ポットを取ろう。",
   "ads.connect4": "四目並べ — 毎日の無料盤、または賭けて勝負。",
   "ads.reversi": "盤面を自分の色に — 毎日無料、または賭けて勝負。",
   "ads.ttt": "三目並べ — 毎日の無料盤、または賭けて勝負。"
@@ -390,7 +390,7 @@
   "ads.pets": "알을 부화시켜요 — 푸들, 앵무새, 아니면 드래곤?",
   "ads.slots": "최대 150배를 노리거나, 기계의 주인이 되세요.",
   "ads.blackjack": "믿어야 할 딜러가 없는 블랙잭.",
-  "ads.mines": "안전한 칸을 여세요. 터지기 전에 현금화하세요.",
+  "ads.minelayer": "지뢰를 깔고, 숫자를 읽고, 판돈을 가져가세요.",
   "ads.connect4": "사목 — 매일 무료 판, 또는 판돈을 걸고.",
   "ads.reversi": "판을 내 색으로 뒤집으세요 — 매일 무료, 또는 판돈을 걸고.",
   "ads.ttt": "틱택토 — 매일 무료 판, 또는 판돈을 걸고."
@@ -426,7 +426,7 @@
   "ads.pets": "افقس بيضة — كلب بودل أم ببغاء أم تنين؟",
   "ads.slots": "العب لتربح حتى 150× — أو امتلك الآلة.",
   "ads.blackjack": "بلاك جاك بلا موزّع عليك أن تثق به.",
-  "ads.mines": "اكشف المربعات الآمنة واسحب أرباحك قبل الانفجار.",
+  "ads.minelayer": "ازرع الألغام. اقرأ الأرقام. خذ الجائزة.",
   "ads.connect4": "أربعة في صف — لوحة يومية مجانية أو العب على رهان.",
   "ads.reversi": "اقلب اللوحة لصالحك — مجانًا كل يوم أو على رهان.",
   "ads.ttt": "ثلاثة في صف — لوحة يومية مجانية أو العب على رهان."
@@ -462,7 +462,7 @@
   "ads.pets": "अंडा सेएँ — पूडल, तोता या ड्रैगन?",
   "ads.slots": "150× तक जीतें — या मशीन के मालिक बनें।",
   "ads.blackjack": "ऐसा ब्लैकजैक जिसमें किसी डीलर पर भरोसा नहीं करना।",
-  "ads.mines": "सुरक्षित खाने खोलें। धमाके से पहले कैश आउट करें।",
+  "ads.minelayer": "माइन बिछाएँ। अंक पढ़ें। पॉट ले जाएँ।",
   "ads.connect4": "चार एक कतार में — रोज़ का मुफ़्त बोर्ड, या दाँव पर खेलें।",
   "ads.reversi": "बोर्ड को अपने रंग में पलटें — रोज़ मुफ़्त, या दाँव पर।",
   "ads.ttt": "तीन एक कतार में — रोज़ का मुफ़्त बोर्ड, या दाँव पर खेलें।"
@@ -498,7 +498,7 @@
   "ads.pets": "Bir yumurta çatlat — kaniş mi, papağan mı, ejderha mı?",
   "ads.slots": "150 kata kadar çevir — ya da makinenin sahibi ol.",
   "ads.blackjack": "Güvenmen gereken krupiyesi olmayan blackjack.",
-  "ads.mines": "Güvenli kareleri aç. Patlamadan önce kazancını al.",
+  "ads.minelayer": "Mayınları döşe. Sayıları oku. Potu al.",
   "ads.connect4": "Dört sıra — günlük ücretsiz tahta ya da bahisle oyna.",
   "ads.reversi": "Tahtayı kendi rengine çevir — her gün ücretsiz ya da bahisle.",
   "ads.ttt": "Üç sıra — günlük ücretsiz tahta ya da bahisle oyna."
@@ -534,7 +534,7 @@
   "ads.pets": "Tetaskan telur — pudel, beo, atau naga?",
   "ads.slots": "Putar hingga 150× — atau jadi pemilik mesinnya.",
   "ads.blackjack": "Blackjack tanpa dealer yang harus dipercaya.",
-  "ads.mines": "Buka petak yang aman. Ambil hasil sebelum meledak.",
+  "ads.minelayer": "Pasang ranjau. Baca angka. Ambil pot.",
   "ads.connect4": "Empat berjajar — papan harian gratis, atau main bertaruh.",
   "ads.reversi": "Balik papan jadi warnamu — gratis tiap hari, atau bertaruh.",
   "ads.ttt": "Tiga berjajar — papan harian gratis, atau main bertaruh."
@@ -570,7 +570,7 @@
   "ads.pets": "Ấp một quả trứng — chó poodle, vẹt hay rồng?",
   "ads.slots": "Quay để thắng tới 150× — hoặc làm chủ máy.",
   "ads.blackjack": "Blackjack không cần tin người chia bài.",
-  "ads.mines": "Lật các ô an toàn. Rút tiền trước khi nổ.",
+  "ads.minelayer": "Đặt mìn. Đọc số. Lấy pot.",
   "ads.connect4": "Bốn quân liền — bàn chơi miễn phí mỗi ngày, hoặc đặt cược.",
   "ads.reversi": "Lật bàn cờ theo ý bạn — miễn phí mỗi ngày, hoặc đặt cược.",
   "ads.ttt": "Ba quân liền — bàn miễn phí mỗi ngày, hoặc đặt cược."
@@ -606,7 +606,7 @@
   "ads.pets": "Wykluj jajo — pudel, papuga czy smok?",
   "ads.slots": "Kręć o nawet 150× — albo miej własny automat.",
   "ads.blackjack": "Blackjack bez krupiera, któremu trzeba ufać.",
-  "ads.mines": "Odkrywaj bezpieczne pola. Wypłać przed wybuchem.",
+  "ads.minelayer": "Rozłóż miny. Odczytaj liczby. Zgarnij pulę.",
   "ads.connect4": "Cztery w rzędzie — darmowa plansza dnia albo gra o stawkę.",
   "ads.reversi": "Odwróć planszę na swoją stronę — za darmo codziennie albo o stawkę.",
   "ads.ttt": "Kółko i krzyżyk — darmowa plansza dnia albo gra o stawkę."

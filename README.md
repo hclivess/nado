@@ -61,7 +61,7 @@ them: no puzzles to keep solving, no efficient rig to keep running, and no requi
 - **A real execution layer, already live.** Beyond payments, NADO runs a **provable zkVM** whose
   state is settled to L1 by a bonded quorum today and by Stwo **STARK proofs** once that rule is switched on
   (objective, stake-backed finality — L1 verifies a Merkle proof against the settled root, not a re-execution). On it today: **~20 provably-fair
-  on-chain games** (dice, roulette, poker/hold'em, blackjack, mines, an original settlers-genre strategy
+  on-chain games** (dice, roulette, poker/hold'em, blackjack, an original settlers-genre strategy
   game, an auto-battler, a deck-builder, tamagotchi-style NFT pets, and more — each with its own
   subdomain), **shielded transfers** (a private payments pool), and **end-to-end-encrypted on-chain
   messaging** (ML-KEM-768) — so you can DM any address with no off-chain server. Randomness for games is
@@ -1114,7 +1114,7 @@ address is the 50-char format-2 hash of the public key derived from it, under it
   weeks of shadow proofs verify. The Goldilocks validity proofs that settled from betanet-14 were retired at the
   generation-29 reroll and deleted in G9.
   **15 games ship as live zkVM contracts** — coin flip, dice, roulette,
-  slots, mines, blackjack, tic-tac-toe, Connect Four, reversi, chess, Sixfold, parimutuel sports betting,
+  slots, blackjack, tic-tac-toe, Connect Four, reversi, chess, Sixfold, Minelayer, parimutuel sports betting,
   battleship, tamagotchi-NFT pets, and multiplayer Texas hold'em with an on-chain 7-card hand evaluator —
   each an ordinary upgradable contract (opt-in immutability via `lock`) with no game-specific API.
 - **STARK recursion — succinct, K→1, O(1) verify (retired)** — [`doc/zk-recursion.md`](doc/zk-recursion.md): the

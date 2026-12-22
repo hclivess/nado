@@ -53,7 +53,7 @@ CALLS = {
     "coinflip":   lambda i: ("open", [i, 12345678], S),   # (gameId, commitment): a zero commitment reverts
     "dice":       lambda i: ("open", [i], S * 20),
     "roulette":   lambda i: ("open", [i], S * 20),
-    "mines":      lambda i: ("open", [i], S * 20),
+    "minelayer":  lambda i: ("open", [i, 12345678], S),
     "slots":      lambda i: ("open", [i], S * 20),
     "blackjack":  lambda i: ("open", [i], S * 20),
     "reversi":    lambda i: ("open", [i], S),

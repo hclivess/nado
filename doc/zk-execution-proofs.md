@@ -38,8 +38,8 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
   `ExecState.decode_view` presents the flat slots as the old named maps (a ported game's frontend changes
   only its `cid`); `chainResultAlg`/`algHashn` give a client-side preview that byte-matches the contract's
   in-VM alghash. Deploy with `python -m execnode.games.deploy <name>`.
-- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, dice, roulette, slots, mines, blackjack (banked/beacon);
-  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel); **bet** (parimutuel — string
+- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, dice, roulette, slots, blackjack (banked/beacon);
+  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel); **bet** (parimutuel — string
   metadata stored as digests, per-user positions via read-only view methods); **battleship** (alghash
   merkle-sum board, per-shot proofs on the `ARG` bus); **pets** (tamagotchi NFTs — gene/stat/train +
   12-turn battle, differentially verified); **holdem** (multiplayer table stakes, layered side pots, an
@@ -259,7 +259,7 @@ already-working AIR stack. Required changes:
   calls per epoch — a good problem to have, solvable then (or via the lattice-hedge track in
   `execution-layer-vm-research.md` §4).
 - **Migration cost is real:** every deployed game contract (roulette, dice, coinflip,
-  blackjack, mines, pets, bet, …) uses strings and BLAKE2b `HASH`. Per the no-legacy rule,
+  blackjack, pets, bet, …) uses strings and BLAKE2b `HASH`. Per the no-legacy rule,
   v2 would replace, not coexist — contracts recompile to field-native semantics.
 
 Prover economics stay honest: someone still executes — the prover — and pays ~10⁴–10⁶× the

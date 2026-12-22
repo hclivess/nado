@@ -165,7 +165,7 @@ SRC = {
     # reclaim(g): TIMEOUT -> BANK. A bet nobody settled within its window resolves in favour of the bank: the
     # stake stays in the pot (tp, credited at bet time), the at-risk reservation stake*99//target is released from
     # tc, the bet is marked settled with no win (gw stays 0) and nobody is paid. Permissionless and randomness-free,
-    # mirroring blackjack.reap / mines.reap, so tc can never be pinned >0 forever (which would block close_table).
+    # mirroring blackjack.reap, so tc can never be pinned >0 forever (which would block close_table).
     # INVARIANT: a winning bet is never timed out to the bank while it can still settle, because reclaim requires
     # gh + 18000 < cursor and settle (permissionless) is open from gh + 1 for the whole 18,000-block window.
     # INVARIANT: the table balances after a reclaim, because bet added stake to tp and stake*99//target to tc, and

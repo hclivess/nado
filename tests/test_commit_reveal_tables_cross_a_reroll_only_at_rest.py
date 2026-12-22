@@ -180,6 +180,23 @@ sx_rec, msg = try_carry(st, sx)
 T.check("sixfold: revealed and cancelled, nothing is in flight; the contract carries with every slot unchanged",
         SX.carry_in_flight(st.contracts[sx]["storage"]) == [] and msg is None and unchanged_but(st, sx, sx_rec), (msg, r))
 
+# ---- 3b. minelayer: a duel asks for a move, not only a reveal; it too crosses only when finished -------------------------
+from execnode.games import minelayer as ML
+st = fresh("ml.json")
+ml = deploy(st, ML)
+call(st, ml, A, "open", [5, SX._sealed.commit(ML.TAG, 5, 12345)], BIG)
+call(st, ml, B, "join", [5, SX._sealed.commit(ML.TAG, 5, 54321), 1], BIG)
+call(st, ml, A, "open", [6, SX._sealed.commit(ML.TAG, 6, 777)], BIG)
+why = ML.carry_in_flight(st.contracts[ml]["storage"])
+_r, msg = try_carry(st, ml)
+T.check("minelayer: a duel in play and one awaiting a rival both block, and the carry refuses",
+        len(why) == 2 and msg is not None and "in flight" in msg, (why, msg))
+call(st, ml, A, "cancel", [6])
+r = call(st, ml, B, "resign", [5])
+ml_rec, msg = try_carry(st, ml)
+T.check("minelayer: resigned and cancelled, nothing is in flight; the contract carries with every slot unchanged",
+        ML.carry_in_flight(st.contracts[ml]["storage"]) == [] and msg is None and unchanged_but(st, ml, ml_rec), (msg, r))
+
 # ---- 4. stormhold -----------------------------------------------------------------------------------------------------
 st = fresh("sh.json")
 shc = deploy(st, SH)

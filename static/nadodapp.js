@@ -1069,7 +1069,7 @@ export const confirmingLabel = (verb) => (verb ? verb + " — " : "") + _t("conf
 
 // ---- the shared auto-rolling table schema (roulette / dice / video-table games) -------------------
 // NOTE: the banked-table reader lives in ONE place — BankedGame (static/bankedgame.js): `bg.read(sto, t)` and
-// `bg.ids(sto)`. Every house game (dice, roulette, blackjack, mines, slots, …) uses it; there is no second
+// `bg.ids(sto)`. Every house game (dice, roulette, blackjack, slots, …) uses it; there is no second
 // table reader here. (Round/phase games such as holdem keep a t0-based reader that BUILDS ON bg.read.)
 
 // ---- sticky inputs: what the player typed survives the wallet round-trip and the next turn --------

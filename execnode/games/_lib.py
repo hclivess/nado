@@ -1,7 +1,7 @@
 """
 Shared banked-table primitives for the zkVM game contracts (doc/zk-execution-proofs.md game model).
 
-Every banked game (dice, roulette, slots, mines, blackjack, …) runs the SAME table lifecycle: a banker
+Every banked game (dice, roulette, slots, blackjack, …) runs the SAME table lifecycle: a banker
 `open`s a table with a bankroll, `fund`s it, and `close`s it to withdraw the pot; players commit an
 at-risk "cover" against the bankroll and settle from L1 BLOCKHASH randomness. Before this module each game
 re-emitted that skeleton in raw asm — five near-identical copies that drifted and had to be re-audited one by
@@ -152,7 +152,7 @@ def pvp_games_in_flight(storage: dict, nn: int = 1, sd: int = 6, lst: int = 10) 
 
 
 def banked_tables_in_flight(storage: dict, tlist: int) -> list:
-    """Table ids of a banked game (slots, dice, roulette, mines, blackjack) that still carry OPEN BETS — a non-zero
+    """Table ids of a banked game (slots, dice, roulette, blackjack) that still carry OPEN BETS — a non-zero
     committed liability `tc`, the same test close_table() uses to refuse. Read through the game's own table index
     (slot 0 = count, field `tlist` = ids; open_table caps an id below 2^32, so field*2^32 + id is exact).
     The reroll carry keeps a banked game's storage only when this is empty (tools/alphanet6_carryforward.carry_policy):

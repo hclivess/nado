@@ -7,7 +7,7 @@ rank) be paid at most once, so re-running is safe; the payout is auditable (anyo
 board and check the same addresses were paid).
 
 Leaderboard = WINS (a uniform, on-chain-settled metric across both game shapes):
-  · duel games (scrapline, stormhold, sixfold): a settled game's winner (wr = 1→p1, 2→p2)
+  · duel games (scrapline, stormhold, sixfold, minelayer): a settled game's winner (wr = 1→p1, 2→p2)
   · banked games (dice, blackjack): a settled seat that WON (gw truthy), credited to its player (ga)
 
 Payout: a per-game daily budget split by rank (Webgame's Odměny taper). Run daily (cron / a NADO routine).
@@ -34,7 +34,7 @@ GAMES = [
     (4, "7d3d1f539b9dc228c359a52efc460c49", "banked"),    # blackjack
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)
     (6, "13b82a08e3278cc56f50c14b092804d4", "banked"),     # slots
-    (7, "31691dd8ff6ed950aab4440278d38351", "banked"),     # mines
+    (7, "31691dd8ff6ed950aab4440278d38351", "duel"),      # minelayer (mines until 2026-12-22, same contract id)
     (8, "00cc28b5073fe6f26ced661dc5347c6e", "hexholm-daily"),  # hexholm daily island (free airdrop play, replay-verified)
     (9, "3d9b9eeb0c7116f1461bc2b6cadcfe7a", "hamster-daily"),  # hamster Daily Derby (free handicapping, replay-verified)
     (10, "bd455ca1756f1fdfb37675b3abb0e6c5", "connect4-daily"),   # connect four Daily Drop (free solo-vs-bot, replay-verified)

@@ -341,7 +341,7 @@ APPS = [
     ("Roulette", "https://roulette.nadochain.com", "roulette", "European roulette that spins itself"),
     ("Slots", "https://slots.nadochain.com", "slots", "player-owned slot machines"),
     ("Blackjack", "https://blackjack.nadochain.com", "blackjack", "blackjack with an algorithmic dealer"),
-    ("Mines", "https://mines.nadochain.com", "mines", "reveal safe tiles, cash out before a mine"),
+    ("Minelayer", "https://minelayer.nadochain.com", "minelayer", "a minefield duel: each player lays the field the other clears"),
     ("Texas Hold'em", "https://poker.nadochain.com", "poker", "multiplayer poker with no house"),
     ("Sixfold", "https://sixfold.nadochain.com", "sixfold", "a dice-planning duel: the same twelve throws for both"),
     ("Chess", "https://chess.nadochain.com", "chess", "chess for stakes"),

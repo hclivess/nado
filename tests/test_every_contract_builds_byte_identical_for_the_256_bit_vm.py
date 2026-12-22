@@ -71,7 +71,10 @@ PINS = {
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
     "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
-    "lend": "56b3dab69e443c9e75e8a74c78842ed1", "mines": "9ba713d172c824f5ca12c71137131261",
+    "lend": "56b3dab69e443c9e75e8a74c78842ed1", 
+    # minelayer, 2026-12-22 (#249): replaced mines IN PLACE on its cid (mines' storage was empty; its last pin was
+    # 9ba713d172c824f5ca12c71137131261). Rules: tests/test_a_minelayer_field_is_answered_truly_or_loses_the_pot.py.
+    "minelayer": "50de7c237500710e036d3af91a7ada4f",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
     # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,

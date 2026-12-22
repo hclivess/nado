@@ -47,7 +47,7 @@ def test_served_assets_restart():
     # and a stale wallet bundle is exactly the class of bug that wasted a session before (?v= stamping).
     assert not _only_inert(["static/interface.js"])
     assert not _only_inert(["static/nadodapp.js"])
-    assert not _only_inert(["static/mines.html"])
+    assert not _only_inert(["static/minelayer.html"])
     assert not _only_inert(["website/index.html"])
 
 

@@ -5,7 +5,7 @@
 // {n|one:..|few:..|many:..|other:..} or {word@n|...}, and t() picks the form with Intl.PluralRules. This runs the
 // GENERATED static/i18n.js (the file every page loads) in a sandbox with a Polish browser and pins:
 //   - the plural token picks one / few / many / other by the number, including 12-14 (many) and 22-24 (few);
-//   - {word@n|...} declines the code-passed English word away, and {n} still renders;
+//   - {word@n|...} declines the English word away, and {n} still renders;
 //   - the same keys in English are unchanged (the token exists only in the Polish table);
 //   - a token whose count is missing from the call is left as written (never a crash, never a wrong form).
 // Run: node tests/test_a_counted_word_takes_its_polish_form_for_every_number.mjs
@@ -39,15 +39,15 @@ const pl = load(["pl-PL", "pl"]);
 const en = load(["en-US", "en"]);
 check("a Polish browser gets the Polish table", pl("tab.wallet", "Wallet") !== "Wallet", pl("tab.wallet", "Wallet"));
 
-const reveal = (t, n) => t("mines.revealN", "Reveal {n} {tiles}", { n, tiles: n === 1 ? "tile" : "tiles" });
+const ask = (t, n) => t("minelayer.btnAsk", "Ask for {n} {n|one:cell|other:cells}", { n });
 const want = { 1: "1 pole", 2: "2 pola", 4: "4 pola", 5: "5 pól", 12: "12 pól", 14: "14 pól", 21: "21 pól", 22: "22 pola", 25: "25 pól", 1.5: "1.5 pola" };
 for (const [n, w] of Object.entries(want)) {
-  const got = reveal(pl, Number(n));
-  check(`mines: ${n} → "${w}"`, got.endsWith(w), got);
+  const got = ask(pl, Number(n));
+  check(`minelayer: ${n} → "${w}"`, got.endsWith(w), got);
 }
-check("the code-passed English word never reaches the Polish string", !/tiles?\b/.test(reveal(pl, 5)), reveal(pl, 5));
-check("English is unchanged: Reveal 5 tiles / Reveal 1 tile", reveal(en, 5) === "Reveal 5 tiles" && reveal(en, 1) === "Reveal 1 tile",
-      reveal(en, 5) + " | " + reveal(en, 1));
+check("the English word never reaches the Polish string", !/cells?\b/.test(ask(pl, 5)), ask(pl, 5));
+check("English takes its two forms: Ask for 5 cells / Ask for 1 cell", ask(en, 5) === "Ask for 5 cells" && ask(en, 1) === "Ask for 1 cell",
+      ask(en, 5) + " | " + ask(en, 1));
 
 const players = (t, n) => t("poker.playersN", "{n} players", { n });
 check("players: 2 gracze, 5 graczy, 22 gracze, 0 graczy",

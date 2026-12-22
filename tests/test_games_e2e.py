@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState
 from execnode import runtimes
 from execnode.games import (coinflip, dice, roulette, tictactoe as ttt, connect4 as c4,
-                            slots, mines, reversi as rv, chess, blackjack as bj, bet as bt,
+                            slots, reversi as rv, chess, blackjack as bj, bet as bt,
                             battleship as bs, pets as ptz, holdem as hd, stormhold as sh, scrapline as sc,
                             pool as pl)
 from execnode.games import _lib as games_lib
@@ -154,7 +154,7 @@ def t_tictactoe_wrongturn_reverts():
 # tictactoe_prove retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
 
 
-# ---- slots / mines (banked reveal) -------------------------------------------------------------
+# ---- slots (banked reveal) -------------------------------------------------------------
 def t_slots():
     st, code, cid, rd = _fresh(slots, deployer=A)
     st.credit_deposit(A, 10_000_000_000); st.credit_deposit(B, 10_000_000)
@@ -172,21 +172,6 @@ def t_slots():
     assert stops == slots.stops_of(slots.seed_of(gb, gh, beacon=st.beacons[gb]), g), "reels must match reference"
     assert gw == slots.m2_of(stops), "paytable must match reference"
     assert st.bridge.get(B, 0) - pbefore == 10_000 * gw // 2 and rd(slots.GD, g) == 1
-
-def t_mines():
-    st, code, cid, rd = _fresh(mines, deployer=A)
-    st.credit_deposit(A, 100_000_000_000); st.credit_deposit(B, 10_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [5], "value": 50_000_000_000}, A, "1")
-    g = 88
-    st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [g, 5, 3], "value": 100_000}, B, "2")
-    st.apply_blob({"op": "call", "contract": cid, "method": "pick", "args": [g, 2]}, B, "3")
-    assert rd(mines.GQ, g) == mines.multiplier(100_000, 0, 3, 2)
-    # a pick binds the round to its beacon epoch gb (gh = gb*60 - 1); resolve draws from BEACON(gb) + g
-    gh, gb = rd(mines.GH, g), rd(mines.GB, g); assert gb and gh == gb * games_lib.EPOCH_LENGTH - 1
-    st.beacons[gb] = 0xBEEFCAFE; st.cursor = gh + 2
-    q = mines.round_seed(g, beacon=0xBEEFCAFE)
-    st.apply_blob({"op": "call", "contract": cid, "method": "resolve", "args": [g]}, B, "4")
-    assert rd(mines.GX, g) == mines.resolve_hit(q, 0, 3, 2)
 
 # ---- reversi (PvP flip) + chess (record/agree) -------------------------------------------------
 def t_reversi():
@@ -962,7 +947,7 @@ def t_holdem_full():
 # ---- horizon reclaim: a bet/hand/game whose block-hash height ages past ~20000 can never settle (bhash
 # reverts), so each game gets a bhash-free refund gated on pinned_height + 18000 < cursor. Without it the
 # stake is locked forever and tc>0 pins the table open (the "mists" fund-lock class, mirroring slots.claim /
-# mines.reap). Each test: stake, prove reclaim reverts inside the window, age past the horizon, reclaim,
+# blackjack.reap). Each test: stake, prove reclaim reverts inside the window, age past the horizon, reclaim,
 # assert the outcome + accounting cleared + close unblocked. dice/roulette (Release B): the timed-out stake goes
 # to the BANK (stays in tp), the player is paid nothing. -------------------------------------------------------
 def _banked_reclaim(mod, betargs, reserve, refund_field="reclaim"):
@@ -1087,7 +1072,6 @@ if __name__ == "__main__":
     check("connect4: vertical win, pot paid + view", t_connect4)
     check("tictactoe: wrong turn / wrong ply revert", t_tictactoe_wrongturn_reverts)
     check("slots: spin/settle paytable matches reference", t_slots)
-    check("mines: bet/pick/resolve multiplier + mine-hit vs reference", t_mines)
     check("reversi: flip board matches reference", t_reversi)
     check("chess: move record + agree settlement", t_chess)
     check("stormhold: free-actor move log + seed heights + agree/resign", t_stormhold)

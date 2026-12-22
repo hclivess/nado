@@ -1,4 +1,4 @@
-"""A banked game (slots, dice, roulette, mines, blackjack) crosses a reroll with its tables and bankroll once no bet is in
+"""A banked game (slots, dice, roulette, blackjack) crosses a reroll with its tables and bankroll once no bet is in
 flight (_lib.banked_tables_in_flight, tools/alphanet6_carryforward.carry_policy).
 
 A seat in flight refers to the OLD chain — its beacon epoch and heights — and can never settle on the new one, so a
@@ -27,7 +27,7 @@ os.environ["NADO_EXEC_GENESIS"] = os.path.join(H, "exec_genesis.json")
 import protocol as P
 from execnode.state import ExecState
 from execnode import exec_genesis as EG
-from execnode.games import slots, dice, roulette, mines, blackjack
+from execnode.games import slots, dice, roulette, blackjack
 import tools.alphanet6_carryforward as C
 
 import _harness
@@ -95,6 +95,6 @@ r1, r2 = call(new, cid, PLAYER, "settle", [G]), call(new, cid, PLAYER, "claim", 
 check("...and the settled spin can neither settle nor claim again", rd(new, cid, slots.GD, G) == 1
       and int(new.bridge.get(cid, 0)) == 0, (r1, r2))
 
-check("4. every banked game declares the in-flight check", all(hasattr(m, "carry_in_flight") for m in (slots, dice, roulette, mines, blackjack)))
+check("4. every banked game declares the in-flight check", all(hasattr(m, "carry_in_flight") for m in (slots, dice, roulette, blackjack)))
 print("ALL PASS — a banked game carries once no bet is in flight" if not _report.fails else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)

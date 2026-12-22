@@ -329,7 +329,7 @@ export class DuelGame {
     el.innerHTML = shown.length ? shown.map((g) => {
       const verb = g.nn < 2 ? T("joinSuffix", " · join") : T("watchSuffix", " · watch");
       return '<button class="chip ' + (g.nn < 2 ? "open" : "live") + '" data-g="' + g.id + '">' + (g.nn < 2 ? this.cfg.icon : "▶") + " #" + g.id + " · " + this.amt(g.stake) + verb + "</button>";
-    }).join(" ") : '<span class="dim">' + T("noGamesLobby", "No games yet — open one above.") + "</span>";
+    }).join(" ") : '<span class="dim">' + (this.dapp.me ? T("noGamesLobby", "No games yet — open one above.") : T("noGames", "No games yet.")) + "</span>";
     el.querySelectorAll(".chip").forEach((b) => b.onclick = () => { this.active = parseInt(b.dataset.g, 10); this.resetLocal(); $("joinId").value = b.dataset.g;
       notify(T("gameSelected", "Game #{id} selected.", { id: this.active })); this.refreshActive(); try { $("activeGame").scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} });
   }
