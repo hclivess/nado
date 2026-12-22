@@ -1216,7 +1216,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   wallet with Stwo compiled to WebAssembly. The
   bonded quorum remains available for rollups whose value doesn't yet warrant a proof. On the zkVM as the game
   layer: 15 example contracts — coin flip, roulette, slots, tic-tac-toe, Connect
-  Four, reversi, chess, Sixfold, Minelayer, Twentyfold, Crossweave, Eightbox, parimutuel sports betting, battleship and tamagotchi-NFT pets
+  Four, reversi, chess, Sixfold, Minelayer, Twentyfold, Crossweave, Eightbox, Trailpaws, match picks for points, battleship and tamagotchi-NFT pets
   — run live as provable zkVM contracts. See
   [zk-execution-proofs.md](zk-execution-proofs.md) / [l2-settlement.md](l2-settlement.md) /
   [rollups-and-settlement.md](rollups-and-settlement.md).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NADO Bet — pooled and fixed-odds betting on any event, never against the house</title>
+<title>NADO Bet — call the result of real matches for points, free to play</title>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-CVV3P9KZFC"></script>
 <script>
@@ -13,22 +13,22 @@
 
   gtag('config', 'G-CVV3P9KZFC');
 </script>
-<meta name="description" content="Bet on any event on the NADO blockchain — split a shared pool, or take fixed odds from another player who put up the bankroll. Never against the house. Oracle-resolved outcomes, instant on-chain payouts, post-quantum secure, plays in your browser.">
+<meta name="description" content="Pick the winner of real football matches, earn 10 points for every right call and climb a public ranking. Free to play: no stakes, no prizes. Picks and results are recorded on the NADO blockchain. Plays in your browser.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://bet.nadochain.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NADO">
 <meta property="og:url" content="https://bet.nadochain.com/">
-<meta property="og:title" content="NADO Bet — pooled and fixed-odds betting on any event, never against the house">
-<meta property="og:description" content="Bet on any event on the NADO blockchain — split a shared pool, or take fixed odds from another player who put up the bankroll. Never against the house. Oracle-resolved outcomes, instant on-chain payouts, post-quantum secure, plays in your browser.">
+<meta property="og:title" content="NADO Bet — call the result of real matches for points, free to play">
+<meta property="og:description" content="Pick the winner of real football matches, earn 10 points for every right call and climb a public ranking. Free to play: no stakes, no prizes. Picks and results are recorded on the NADO blockchain. Plays in your browser.">
 <meta property="og:image" content="https://nadochain.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@nadochain">
-<meta name="twitter:title" content="NADO Bet — pooled and fixed-odds betting on any event, never against the house">
+<meta name="twitter:title" content="NADO Bet — call the result of real matches for points, free to play">
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Bet", "url": "https://bet.nadochain.com/", "description": "Bet on any event on the NADO blockchain — split a shared pool, or take fixed odds from another player who put up the bankroll. Never against the house. Oracle-resolved outcomes, instant on-chain payouts, post-quantum secure, plays in your browser.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Bet", "url": "https://bet.nadochain.com/", "description": "Pick the winner of real football matches, earn 10 points for every right call and climb a public ranking. Free to play: no stakes, no prizes. Picks and results are recorded on the NADO blockchain. Plays in your browser.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%2218%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M24%2010%20l4%208%20-4%206%20-4%20-6%20z%20M14%2020%20l8%202%202%206%20-6%204%20-6%20-6%20z%20M34%2020%20l-8%202%20-2%206%206%204%206%20-6%20z%22%20fill%3D%22%2300ad93%22/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b0f14">
 <script src="/static/i18n.js"></script>
@@ -101,6 +101,7 @@
   .pos{font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px}
   header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
   header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
+  .pos.me{color:var(--accent2)}
   .oracle{border-color:var(--gold)}
   .oracle h2{color:var(--gold)}
   .divlabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin:14px 0 6px;font-weight:700}
@@ -114,7 +115,7 @@
     <circle cx="24" cy="24" r="18" fill="#e6edf3" stroke="#243140" stroke-width="2"/>
     <path d="M24 10 l4 8 -4 6 -4 -6 z M14 20 l8 2 2 6 -6 4 -6 -6 z M34 20 l-8 2 -2 6 6 4 6 -6 z" fill="#00ad93"/></svg></span>
     <h1>NADO <span class="a">Bet</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="bet.allApps">🎮 All apps</a></header>
-  <p class="sub" data-i18n-html="bet.sub">Provably-fair parimutuel betting on the NADO execution layer — bet on any event, no house, no bookmaker. Everyone's stake goes into one pool; when the event resolves the winning side splits the whole pool pro-rata (a racetrack tote). The real-world result is posted on-chain by a configurable oracle reading free public sources; if an event is postponed or never resolved, every stake is refunded. Post-quantum wallet, no install.</p>
+  <p class="sub" data-i18n-html="bet.sub">Call the result of real matches. Every right pick earns 10 points, and the ranking counts them all. Free to play: points only, no NADO.</p>
 
   <div id="status"></div>
 
@@ -122,26 +123,13 @@
     <h2 data-i18n="bet.wallet">Wallet</h2>
     <p class="small dim" data-i18n-html="bet.walletNote">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a> — confirm each move there, then bounce back; your key never touches this site.</p>
     <div class="kv mt"><span class="k" data-i18n="bet.playingAs">Playing as</span><span class="mono" id="who">not signed in</span></div>
-    <div class="kv"><span class="k" data-i18n="bet.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="bet.tokensPlayable">🪙 Tokens (playable)</span><span class="mono" id="bal">—</span></div>
     <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="bet.signIn">Sign in with NADO wallet</button></div>
-  </div>
-
-  <!-- TOKENS -->
-  <div class="card hidden" id="bankroll">
-    <h2 data-i18n="bet.tokensHead">🪙 Tokens — buy in / cash out</h2>
-    <div class="row">
-      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="bet.amountPh" inputmode="decimal" autocomplete="off">
-      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="bet.deposit">Deposit</button>
-      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="bet.withdraw">Withdraw</button>
-    </div>
-    <div class="small dim mt" data-i18n="bet.tokensNote">Deposit buys tokens with NADO (1 : 1); Withdraw cashes them back out to the wallet.</div>
   </div>
 
   <!-- MATCHES -->
   <div class="card" id="matches">
-    <h2 data-i18n="bet.matchesHead">🎯 Events — open for bets</h2>
-    <p class="small dim" data-i18n-html="bet.matchesNote">Tap a match to bet. Odds are <b>live</b> and set by the crowd: each outcome pays <span class="mono">total pool ÷ that outcome's pool</span> if it wins. <span style="opacity:.75">🟢 open · 🔒 locked · ✅ resolved · ↩ void</span></p>
+    <h2 data-i18n="bet.matchesHead">🎯 Matches — open for picks</h2>
+    <p class="small dim" data-i18n-html="bet.matchesNote">Tap a match and choose the outcome you expect. The bars show what other players picked.</p>
     <div class="mt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input id="mktSearch" placeholder="🔎 Search team or league…" data-i18n-ph="bet.searchPh" autocomplete="off" style="flex:1;min-width:160px">
       <select id="mktFilter" style="flex:0 0 auto;width:auto">
@@ -159,7 +147,7 @@
     <h2 data-i18n="bet.match">Match <span id="mId" class="mono"></span></h2>
     <div id="mTitle" style="font-size:16px;font-weight:800;margin-bottom:4px"></div>
     <div class="kv"><span class="k" data-i18n="bet.status">Status</span><span class="mono" id="mStatus">…</span></div>
-    <div class="kv"><span class="k" data-i18n="bet.totalPool">Total pool</span><span class="mono" id="mPool">—</span></div>
+    <div class="kv"><span class="k" data-i18n="bet.picksMade">Picks made</span><span class="mono" id="mPool">—</span></div>
     <div class="kv"><span class="k" data-i18n="bet.resolvedBy">Resolved by</span><span class="mono" id="mSource">—</span></div>
     <div id="mDetails" class="small dim" style="margin:6px 0 2px"></div>
 
@@ -167,58 +155,45 @@
     <div class="outs" id="mOutcomes"></div>
 
     <div id="betBuilder" class="mt hidden">
-      <label data-i18n="bet.yourStake">Your stake</label>
-      <input id="stakeAmt" value="1" placeholder="stake (NADO)" data-i18n-ph="bet.stakePh" inputmode="decimal" autocomplete="off">
-      <div id="stakeSliderWrap" class="hidden">
-        <input type="range" id="stakeSlider" min="0" max="100" value="0" step="1" class="mt">
-        <div class="small dim" style="display:flex;justify-content:space-between;gap:8px">
-          <span id="stakeSliderVal"></span>
-          <b class="under" id="btnMaxBet" style="cursor:pointer" data-i18n="bet.max">Max: <span id="maxBetVal"></span></b>
-        </div>
-      </div>
-      <div id="payoutPreview" class="small dim mt"></div>
-      <button class="primary mt" id="btnBet" style="width:100%" data-i18n="bet.placeBet">Place bet</button>
-      <div class="small warn mt hidden" id="betHint"></div>
+      <button class="primary" id="btnBet" style="width:100%" data-i18n="bet.pickOutcome">Pick an outcome</button>
+      <div class="small dim mt" id="betHint"></div>
     </div>
 
     <div id="myPositions"></div>
-    <div class="row mt" id="claimRow"></div>
-
-    <!-- THE BOOK: fixed odds beside the tote. Anyone can be the bank; anyone can bet against it. -->
-    <div id="bookPanel" class="hidden">
-      <div class="divlabel" data-i18n="bet.bookHead">🏦 The bank — fixed odds</div>
-      <div id="bookBody"></div>
-    </div>
-    <label class="small dim mt" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="switch" id="autoCollect"> <span style="flex:1" data-i18n="bet.autoCollect">Auto-collect my winnings — claims a settled market for me the moment it resolves in my favour</span></label>
-
-    <!-- ORACLE controls (only for an oracle key) -->
+    <!-- result controls: only for a player this match names as its resolver -->
     <div id="oracleControls" class="hidden">
-      <div class="divlabel" data-i18n="bet.oracleHead">🔮 Oracle — post the result</div>
-      <p class="small dim" data-i18n-html="bet.oracleNote">Only an authorized oracle key sees this. Post the real outcome after the match ends, or void a postponed match (everyone refunded).</p>
+      <div class="divlabel" data-i18n="bet.oracleHead">Post the result</div>
+      <p class="small dim" data-i18n-html="bet.oracleNote">You are named to post this result. Post it after the match ends, or call the match off if it was postponed (it then scores for nobody).</p>
       <div class="outs" id="resolveOutcomes"></div>
-      <div class="row mt"><button class="ghost" id="btnVoid" style="flex:0 0 auto" data-i18n="bet.voidRefund">↩ Void &amp; refund</button></div>
+      <div class="row mt"><button class="ghost" id="btnVoid" style="flex:0 0 auto" data-i18n="bet.callOff">Call the match off</button></div>
     </div>
 
-    <label class="mt" data-i18n="bet.inviteBettors">Invite bettors</label>
+    <label class="mt" data-i18n="bet.inviteFriends">Invite friends</label>
     <input id="shareLink" class="mono" readonly onclick="this.select()">
     <div class="row mt" style="align-items:center;gap:8px">
       <button class="primary" id="btnShare" style="flex:0 0 auto" data-i18n="bet.share">Share</button>
-      <span class="dim small" data-i18n="bet.orScan">or scan the code to bet on this match</span>
+      <span class="dim small" data-i18n="bet.orScan">or scan the code to open this match</span>
     </div>
     <canvas id="shareQR" class="hidden" style="margin:12px auto 0;display:block;border-radius:8px;background:#fff;padding:8px"></canvas>
     <div id="shareQRNote" class="hidden dim small mt" data-i18n="bet.qrUnavail">QR generator unavailable — copy the link above.</div>
   </div>
 
-  <!-- MY BETS -->
+  <!-- RANKING -->
+  <div class="card" id="ranking">
+    <h2 data-i18n="bet.rankHead">🏆 Ranking</h2>
+    <div id="rankList" class="small"><span class="dim">—</span></div>
+  </div>
+
+  <!-- MY PICKS -->
   <div class="card hidden" id="mybets">
-    <h2 data-i18n="bet.myBetsHead">🎟️ My bets</h2>
-    <div id="myBetsList"><span class="dim" data-i18n="bet.noBetYet">You haven't placed a bet yet.</span></div>
+    <h2 data-i18n="bet.myBetsHead">🎟️ My picks</h2>
+    <div id="myBetsList"></div>
   </div>
 
   <!-- CREATE A MARKET (permissionless) -->
   <div class="card oracle hidden" id="oraclePanel">
-    <h2 data-i18n="bet.createHead">➕ Create a market</h2>
-    <p class="small dim" data-i18n-html="bet.createNote">Anyone can list a market — a match, a fight, any yes/no question. <b>You choose who resolves it:</b> leave the resolver blank to settle it yourself, or name a set of addresses and require M-of-N agreement. Bettors are always protected by the deadline → refund.</p>
+    <h2 data-i18n="bet.createHead">➕ List a match</h2>
+    <p class="small dim" data-i18n-html="bet.createNote">Anyone can list a match or any other event with a clear result. <b>You choose who posts the result:</b> leave the field blank to do it yourself, or name up to three addresses and how many must agree.</p>
     <label class="mt" data-i18n="bet.titleLabel">Title</label>
     <input id="cmTitle" placeholder="e.g. Arsenal vs Chelsea" data-i18n-ph="bet.titlePh" autocomplete="off">
     <label class="mt" data-i18n="bet.outcomesLabel">Outcomes (comma- or line-separated)</label>
@@ -238,34 +213,20 @@
       <div class="small dim mt" data-i18n="bet.fixNote">Tap a fixture and the title, outcomes, event id and closing time fill themselves in — the named source then resolves it automatically.</div>
     </div>
     <div class="row mt">
-      <div><label data-i18n="bet.closesLabel">Betting closes in (minutes)</label><input id="cmCloseMin" value="60" inputmode="numeric" autocomplete="off"></div>
-      <div><label data-i18n="bet.voidAfterLabel">Auto-void after (hours)</label><input id="cmVoidHrs" value="24" inputmode="numeric" autocomplete="off"></div>
+      <div><label data-i18n="bet.closesLabel">Picks close in (minutes)</label><input id="cmCloseMin" value="60" inputmode="numeric" autocomplete="off"></div>
+      <div><label data-i18n="bet.voidAfterLabel">Anyone may call it off after (hours)</label><input id="cmVoidHrs" value="24" inputmode="numeric" autocomplete="off"></div>
     </div>
     <label class="mt" data-i18n="bet.resolversLabel">Resolver address(es) — blank = you resolve it (up to 3, comma-separated)</label>
     <input id="cmResolvers" class="mono" placeholder="NADO address , NADO address , NADO address" data-i18n-ph="bet.resolversPh" autocomplete="off">
     <label class="mt" data-i18n="bet.thresholdLabel">Threshold (M-of-N — how many resolvers must agree)</label>
     <input id="cmThreshold" placeholder="1" inputmode="numeric" autocomplete="off" style="max-width:160px">
-    <label class="mt" data-i18n="bet.bankrollLabel">Bank it yourself (optional) — bankroll in NADO</label>
-    <input id="cmBankroll" placeholder="0 = parimutuel only" data-i18n-ph="bet.bankrollCreatePh" inputmode="decimal" autocomplete="off">
-    <div class="small dim" data-i18n="bet.bankrollNote">Leave at 0 for a pure pool market. Put up a bankroll and you also become its bank: you publish a price per outcome, keep every losing stake, and the contract refuses any bet it could not pay you out of. You can set prices right after it's listed.</div>
-    <button class="primary mt" id="btnCreate" style="width:100%" data-i18n="bet.createBtn">Create market</button>
-
-    <div id="adminCfg" class="hidden">
-      <div class="divlabel" data-i18n="bet.adminHead">Admin — public source registry</div>
-      <div class="row mt">
-        <input id="srcName" placeholder="add source (e.g. thesportsdb)" data-i18n-ph="bet.addSourcePh" autocomplete="off">
-        <button class="ghost" id="btnAddSource" style="flex:0 0 auto" data-i18n="bet.addSource">Add source</button>
-      </div>
-    </div>
+    <button class="primary mt" id="btnCreate" style="width:100%" data-i18n="bet.createBtn">List this match</button>
   </div>
 
   <!-- HOW IT WORKS -->
-  <div class="card" data-fair="pool,noHouse,cover">
-    <h2 data-i18n="bet.howHead">No house · provably settled</h2>
-    <p class="small dim" style="line-height:1.6" data-i18n-html="bet.howBody">
-      <b>Parimutuel:</b> every bet on a match goes into one escrow pool held by the contract. When the result is posted, the <b>winning outcome's backers split the entire pool</b> in proportion to their stake — your payout is <span class="mono">your stake × total pool ÷ winning pool</span>. There's no bookmaker taking the other side and no fixed odds: the odds you see are just the live pool ratios, and they move as people bet. The contract can never pay out more than it holds.<br><br>
-      <b>The result</b> is the one thing a blockchain can't see, so an authorized <b>oracle</b> posts it on-chain, reading a <b>free public source</b> (shown on each match). The oracle set is configurable and can require <b>M-of-N</b> agreement. <b>You're protected:</b> the oracle can void a postponed/cancelled match, and if no result is posted by the match's deadline <b>anyone</b> can void it — either way every stake is refunded 1:1. If the winning outcome had no backers, the match auto-voids.
-    </p>
+  <div class="card" data-fair="free,onePick,recompute">
+    <h2 data-i18n="bet.howHead">How it works</h2>
+    <p class="small dim" style="line-height:1.6" data-i18n-html="bet.howBody"><b>One pick per match.</b> Choose an outcome before the match starts; the pick is final and public. A right pick earns <b>10 points</b>. The ranking adds up every posted result, and with equal points the player who needed fewer picks stands higher. Points have no money value.<br><br><b>The result</b> is posted on-chain by the addresses the match names, read from the free public source shown on it. A postponed match can be called off, and once its deadline passes anyone can do that. A match called off scores for nobody.</p>
     <div class="divlabel" data-i18n="bet.configuredSources">Configured sources</div>
     <div class="small" id="sourcesList"><span class="dim">—</span></div>
   </div>

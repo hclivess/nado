@@ -26,7 +26,7 @@ from execnode.state import ExecState
 GAMES = ["coinflip", "eightbox", "roulette", "minelayer", "slots", "reversi", "connect4", "tictactoe",
          "sixfold", "chess", "twentyfold", "bet", "battleship", "pets", "crossweave", "stormhold", "scrapline",
          "pool", "lend", "dex", "otc",
-         "faucet", "sovereign", "hexholm", "hamster", "autogame", "reserve", "nft", "land", "airdrop"]
+         "faucet", "sovereign", "hexholm", "trailpaws", "autogame", "reserve", "nft", "land", "airdrop"]
 
 
 def _codez(code):

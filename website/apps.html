@@ -17,8 +17,8 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="NADO" />
 <meta property="og:url" content="https://nadochain.com/apps" />
-<meta property="og:title" content="NADO Apps — on-chain games, betting, trading and lending" />
-<meta property="og:description" content="Provably-fair games settled by future block hashes, parimutuel betting, a DEX and peer-to-peer lending — ordinary on-chain contracts on NADO's execution layer. Post-quantum wallet, no install." />
+<meta property="og:title" content="NADO Apps — on-chain games, trading and lending" />
+<meta property="og:description" content="Provably-fair games, free match picks for points, a DEX and peer-to-peer lending — ordinary on-chain contracts on NADO's execution layer. Post-quantum wallet, no install." />
 <meta property="og:image" content="https://nadochain.com/og-image.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -139,14 +139,7 @@ const SVG = {
     <rect x="12.5" y="21" width="5" height="8" rx="1" fill="#b08d4a" stroke="#2b3440" stroke-width="1.5"/>
     <path d="M20 31l-2 7M27 31l2 7" stroke="#2b3440" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
-  hamster:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
-    <ellipse cx="22" cy="30" rx="15" ry="11" fill="#e8b06b" stroke="#8a5a2a" stroke-width="1.8"/>
-    <circle cx="35" cy="24" r="8" fill="#e8b06b" stroke="#8a5a2a" stroke-width="1.8"/>
-    <circle cx="34" cy="16.5" r="3.2" fill="#c98a3e" stroke="#8a5a2a" stroke-width="1.3"/>
-    <circle cx="38" cy="23" r="1.7" fill="#20242a"/>
-    <circle cx="42" cy="26" r="1.6" fill="#00ad93"/>
-    <path d="M8 34 q-5 2 -6 6" stroke="#c98a3e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M40 27 q3 1 5 -.5 M40 24 q3 -1 5 -3" stroke="#8a5a2a" stroke-width=".8" fill="none"/></svg>`,
+  trailpaws:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M4 41 q10 -7 19 -2 t21 -4" stroke="#00c9a7" stroke-width="2.6" stroke-dasharray="1 5" stroke-linecap="round" fill="none"/><circle cx="14" cy="13" r="5" fill="#c98a3e" stroke="#7a4d20" stroke-width="1.5"/><circle cx="34" cy="13" r="5" fill="#c98a3e" stroke="#7a4d20" stroke-width="1.5"/><ellipse cx="24" cy="22" rx="14" ry="12" fill="#e8b06b" stroke="#7a4d20" stroke-width="1.6"/><ellipse cx="24" cy="27" rx="7.5" ry="5.5" fill="#fff3e0"/><circle cx="18.5" cy="20" r="1.9" fill="#20242a"/><circle cx="29.5" cy="20" r="1.9" fill="#20242a"/><path d="M22.6 24.6 h2.8 l-1.4 1.7 z" fill="#d8737f"/></svg>`,
   battleship:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <path d="M5 27 H40 L46 24 L41 35 H10 Z" fill="#00ad93"/>
     <rect x="17" y="20" width="13" height="7" rx="1" fill="#20272f" stroke="#00c9a7" stroke-width="1.4"/>
@@ -293,9 +286,9 @@ const SVG = {
 };
 // The game directory — add a new game by appending one object here (the page renders it automatically).
 const GAMES = [
-  { svg:SVG.bet, name:"Bet", tag:"Live", live:true, slug:"bet", url:"https://bet.nadochain.com",
-    blurb:"Bet on any event, two ways. Pool your stake with everyone else and the winning side splits the whole pot pro-rata (a racetrack tote), so the odds are set by the crowd and there is no bookmaker at all — or take a fixed price from a peer bank: any player can put up a bankroll, publish a price per outcome, and keep every losing stake. Results are posted on-chain by a configurable oracle reading free public feeds you can browse yourself; a postponed or unresolved event refunds every stake 1:1.",
-    meta:["Pool or fixed odds","Bank it yourself","Oracle-resolved","Postponed → refund"] },
+  { svg:SVG.bet, name:"Bet", tag:"Live", live:true, slug:"bet", url:"https://bet.nadochain.com", free:true,
+    blurb:"Call the result of real matches. Choose one outcome before the start, and every right pick earns 10 points on a public ranking. Free to play: no NADO goes in and none comes out. Anyone can list a match, and results are posted on-chain by the resolver each match names, reading free public feeds you can browse yourself.",
+    meta:["Free to play","10 points per right pick","Public ranking","Anyone can list a match"] },
   { svg:SVG.dex, name:"DEX", tag:"Live", live:true, slug:"dex", url:"https://dex.nadochain.com",
     kind:"finance", kindLabel:"not a game — a real exchange",
     blurb:"Swap NADO against any token on the execution layer, or put up liquidity and earn the fee. Pools are constant-product market makers that quote their own price, so a swap never waits for a counterparty. Beside them run limit orders, a cross-chain order book that trades NADO against real BTC, ETH or SOL by atomic swap with no custodian, and a launchpad for new tokens. Every swap pays 30 bps that stays in the pool, which is how liquidity providers get paid — the contract takes nothing, mints nothing, and no address can freeze a pool or seize what is in it. Anyone can open a pool, free; the first provider sets the opening price. Your minimum received is enforced on-chain, so a price that moves against you reverts the swap instead of filling it badly.",
@@ -320,9 +313,9 @@ const GAMES = [
     kind:"finance", kindLabel:"not a game — real credit",
     blurb:"Lend to a stranger and get paid for it, or borrow without selling what you hold. A lender posts terms — how much, what interest, what collateral, how long — and the money is escrowed the moment they post, so a borrower is never taking an IOU. Post the collateral and the principal is yours; repay before the deadline and the collateral comes back. There is no price oracle and no variable rate: interest is a fixed amount agreed up front and the only trigger is a deadline the chain can see by itself, so there is no feed to manipulate and no liquidation bot to outrun. Collateral must exceed the principal, which is what makes repaying the cheaper option.",
     meta:["Fixed terms, fixed interest","No oracle, no liquidations","Collateral > principal","Anyone can close an overdue loan"] },
-  { svg:SVG.hamster, name:"Hamster Racing", tag:"Live", live:true, slug:"hamster", faucet:true, url:"https://hamster.nadochain.com",
-    blurb:"Bet on six hamsters, two ways. Each race pins its speed genes to a future block hash and shows them — that's the form you handicap — then the next few block hashes run the race. Pool with the other punters and the winner's backers split the whole pot, or take a fixed price from a peer bank so you never wait for a crowd; any player can be that bank. Or play the free Daily Derby: a fresh eight-race slate unique to your wallet, pick the winners, and the faucet pays the top scorers every day — every score replay-verified on-chain.",
-    meta:["Pool or fixed odds","Bank it yourself","Free daily + faucet prizes","Provably fair"] },
+  { svg:SVG.trailpaws, name:"Trailpaws", tag:"Live", live:true, slug:"trailpaws", faucet:true, url:"https://trailpaws.nadochain.com",
+    blurb:"Six hamsters and a trail of twelve legs, all shown before you start, the same for both players. Train the team and choose who runs which leg. The better relay takes the pot.",
+    meta:["6 hamsters","12 legs","Same team for both","Winner takes the pot"] },
   { svg:SVG.coin, name:"Coin Flip", tag:"Live", live:true, slug:"coinflip", url:"https://coinflip.nadochain.com",
     blurb:"A fair 2-player coin flip for stakes. Both stake into a pot; the winner is decided by a future L1 block hash nobody can predict — no secrets, nothing to reveal, you sign once. Winner takes the pot.",
     meta:["2 players","Winner takes the pot","Beacon-decided","0% house edge"] },

@@ -50,7 +50,7 @@ REAL_TESTS = [
     "tests/test_contracts_run_on_the_256_bit_vm_from_the_exec_gate.py",
     # the bet market, the dex and the reserve vaults on zkvm2: they were recorded from the gen-28 -> gen-29 carry tests,
     # retired in G9 with BLAKE_EXEC_HEIGHT (no gen-28 exec state can be staged any more)
-    "tests/test_bet_book_beside_the_tote.py",
+    "tests/test_bet_picks_score_points_and_take_no_nado.py",
     "tests/test_dex.py",
     # the DEX launchpad (2026-11-07): every path — prelaunch, launch, buy, sell, both clearing branches (net buy, net
     # sell), graduation with its burn, claims — must PROVE: an out-of-budget DIVMODW is an unprovable trace, not a revert

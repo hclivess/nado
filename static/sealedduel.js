@@ -58,7 +58,10 @@ export class SealedDuel extends DuelGame {
   // ---- reads -----------------------------------------------------------------------------------------
   gameHead(sto, g) {
     const h = super.gameHead(sto, g);
-    if (!h.exists) return h;
+    // INVARIANT (#249): a sealed table always carries rv (open writes 2). A record without it was left by the game this
+    // contract replaced in place (a banker or a race start read as the player count): no table, or old numbers become
+    // phantom tables in the lobby.
+    if (!h.exists || !h.rv) return { exists: false, id: h.id };
     // runs and seals are 256-bit words: strings in the view, never through Number
     return Object.assign(h, { c1: BIG(_m(sto, "c1")[g]), x1: BIG(_m(sto, "x1")[g]), x2: BIG(_m(sto, "x2")[g]),
       s1: Number(_m(sto, "s1")[g] || 0), s2: Number(_m(sto, "s2")[g] || 0) });

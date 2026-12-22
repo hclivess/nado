@@ -42,7 +42,9 @@ PINS = {
     # game contracts in tests/test_nado_sent_to_a_game_method_that_takes_none_comes_back.py, each upgraded in place on
     # its cid. Payable methods are byte-identical; the old pins are in git history (4ea4f960).
     "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "0a7a160cec08433a663e27b3e7e4a2b0",
-    "bet": "2550a8265890d7c39477b2e5e85e29ff",
+    # bet re-pinned DELIBERATELY on 2026-12-22 (#249): free picks for points instead of a stake pool and a fixed-odds
+    # book; the old pin was 2550a8265890d7c39477b2e5e85e29ff
+    "bet": "f1384c009193e5c553c519ecd7ea8bfd",
     "chess": "77d33dd7dc4fedf8c67623f4dfa099d9", "coinflip": "6a7b9a6ee4a5dda164d1bf7b17a3fea5",
     "connect4": "6299d8b0aa3b8b57c9af337ce09d9552",
     # dex, re-pinned DELIBERATELY on 2026-11-11 (old pin 4c0d493a50642aec6df80b08185c17ba): the launchpad (9c8ebea8) and
@@ -59,7 +61,7 @@ PINS = {
     # defund byte-identical. Behaviour: tests/test_the_faucet_pays_a_post_once_to_its_judge_within_its_cap.py.
     # AND AGAIN the same day (old pin 871cf7745d9ae703b38caefa7013826c — the settled code on chain, measured): post_reward
     # made operator-only, the separate judge address removed (operator: "judge doesnt have to be a separate contract address").
-    "faucet": "9314560bd6f58cedbe8958ace8e551b3", "hamster": "e45d4f0af73898daa68605778a3d790a",
+    "faucet": "9314560bd6f58cedbe8958ace8e551b3",
     # hexholm re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrade): open() writes rv = 2, the open rules
     # (island, rolls and scrolls from the table id). Old pin 73c3c007... is in git history (d1bbbfc0).
     "hexholm": "abe5ea8f12c4fdf4797e1b5633dfe4f9",
@@ -76,11 +78,15 @@ PINS = {
     "minelayer": "50de7c237500710e036d3af91a7ada4f",
     # twentyfold, crossweave, eightbox, 2026-12-22 (#249): replaced blackjack, holdem and dice IN PLACE on their cids; the
     # last pins were 32d05d1dfbd681480245e3200aaebc39, 7ffea58e17b6f151e13db6220441ea2d, cdcda66bf748e5f2b73164b115407526.
-    # Rules: tests/test_twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.py. eightbox also
+    # Rules: tests/test_the_sealed_duel_pages_and_contracts_score_every_run_alike.py. eightbox also
     # returns the one bank dice still held (_lib.return_bank).
     "twentyfold": "9ea9b66fd8934bfc926672a4ffafb360",
     "crossweave": "d2a869579bdd7e759dbcd9e2d504de99",
     "eightbox": "d3326fda2c8b76ca69c9a604f527de75",
+    # trailpaws, 2026-12-22 (#249): replaced hamster IN PLACE on its cid (nothing was owed there); hamster's last pin was
+    # e45d4f0af73898daa68605778a3d790a. Rules: the same sealed-duel test.
+    "hamster": "e45d4f0af73898daa68605778a3d790a",   # retired, its source is still in the tree
+    "trailpaws": "75501a7fc7a990f47c035bbb3cddbd03",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
     # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,

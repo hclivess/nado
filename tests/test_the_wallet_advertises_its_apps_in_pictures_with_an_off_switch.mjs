@@ -46,8 +46,8 @@ const noLine = ads.APP_ADS.flatMap((a) => L.filter((l) => !tables[l]["ads." + a.
 const noName = ads.APP_ADS.filter((a) => a.nameKey).flatMap((a) => L.filter((l) => !tables[l][a.nameKey]).map((l) => a.slug + "/" + l));
 check("every ad has its line in all 17 languages, and a translated name where the lobby translates it", L.length === 17 && !noLine.length && !noName.length, noLine.concat(noName).join(" "));
 check("every ad has its lobby icon, its own colours and a pattern", ads.APP_ADS.every((a) => /^<svg[^>]*viewBox="0 0 48 48"/.test(ads.adIcon(a)) && a.pal.length === 3 && a.motif));
-const free = (s) => new RegExp('slug:"' + s + '"[^}]*faucet:true').test(lobby);
-check("\"Free to play\" exactly where the lobby says the faucet pays the stake", ads.APP_ADS.every((a) => a.free === free(a.slug)), ads.APP_ADS.filter((a) => a.free !== free(a.slug)).map((a) => a.slug).join(" "));
+const free = (s) => new RegExp('slug:"' + s + '"[^}]*(?:faucet|free):true').test(lobby);
+check("\"Free to play\" exactly where the lobby says the faucet pays the stake or the app takes none (Bet, #249)", ads.APP_ADS.every((a) => a.free === free(a.slug)), ads.APP_ADS.filter((a) => a.free !== free(a.slug)).map((a) => a.slug).join(" "));
 check("nothing in an ad is fetched from outside (no URL in the art)", ads.APP_ADS.every((a) => !/https?:|href=|xlink/.test(ads.adScene(a, 1) + ads.adIcon(a))));
 
 const BROWSER = ["chromium-browser", "chromium", "google-chrome"].find((b) => existsSync("/usr/bin/" + b) || existsSync("/snap/bin/" + b));
@@ -137,7 +137,7 @@ try {
           }
           return { slug: T.APP_ADS[k].slug, out, clipped, tag: a.querySelector(".ad-tag").textContent, href: a.getAttribute("href"), tgt: a.target, rel: a.rel }; })()`);
         if (r.out.length || r.clipped || !r.tag) bad.push(`${width}/${lang}/${r.slug}: ${r.out.join(",")}${r.clipped ? " name clipped" : ""}${r.tag ? "" : " no line"}`);
-        if (process.env.SHOTS && (process.env.SHOT_SLUGS || "crossweave,land,dex,hamster").split(",").includes(r.slug) && (process.env.SHOT_LANGS || "en,de,ar").split(",").includes(lang)) {
+        if (process.env.SHOTS && (process.env.SHOT_SLUGS || "crossweave,land,dex,trailpaws").split(",").includes(r.slug) && (process.env.SHOT_LANGS || "en,de,ar").split(",").includes(lang)) {
           await sleep(700);
           const b = await evl(`(() => { const r = document.getElementById("appAdCard").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
           const s = await send("Page.captureScreenshot", { format: "png", clip: { x: b.x, y: b.y, width: b.w, height: b.h, scale: 1 } });

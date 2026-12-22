@@ -1,4 +1,4 @@
-// Driven by test_twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.py: vectors from the contracts' references on stdin.
+// Driven by test_the_sealed_duel_pages_and_contracts_score_every_run_alike.py: vectors from the contracts' references on stdin.
 import "./protocol_hook.mjs";
 import { readFileSync } from "node:fs";
 const store = new Map();
@@ -26,4 +26,9 @@ for (const n of Object.keys(V)) {
   ck(n + ": no random run beats the computer's", v.runs.every(([g, r, s]) => s === null || !best.has(g) || s <= best.get(g).score));
   for (const [g, b] of best) bests.push([n, g, String(b.run), b.score]);
 }
+// A contract replaced in place keeps the old game's storage: a banker or a race start sits where the player count is now.
+const { SealedDuel } = await import(new URL("../static/sealedduel.js", import.meta.url).href);
+const head = (sto) => SealedDuel.prototype.gameHead.call(Object.create(SealedDuel.prototype), sto, 706884657);
+ck("a record the replaced game left is no table", head({ nn: { 706884657: 1 }, pt: { 706884657: 5 } }).exists === false);
+ck("a table this contract opened is one", head({ nn: { 706884657: 1 }, rv: { 706884657: 2 }, pt: { 706884657: 5 } }).exists === true);
 process.stdout.write(JSON.stringify({ out, bests }), () => process.exit(0));   // nadodapp.js keeps timers alive: leave explicitly

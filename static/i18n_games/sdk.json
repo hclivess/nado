@@ -178,7 +178,9 @@
 "sdk.bankCancelled": "أُلغي في المحفظة — لم يُرسل شيء.",
 "sdk.bankSlow": "لم يصل بعد مرور 5 دقائق. تُظهر قائمة نشاط محفظتك ما إذا أُرسل؛ إن لم يكن هناك، فحاول مجددًا.",
 "sdk.more": "المزيد",
-"sdk.notSignedIn": "لم يتم تسجيل الدخول"
+"sdk.notSignedIn": "لم يتم تسجيل الدخول",
+"sdk.fairFree": "لعب مجاني من أجل النقاط",
+"sdk.fairOnePick": "توقع نهائي واحد لكل لاعب قبل البداية"
 },
 "cs": {
 "sdk.apiHdr": "API · MCP",
@@ -359,7 +361,9 @@
 "sdk.bankCancelled": "Zrušeno v peněžence — nic nebylo odesláno.",
 "sdk.bankSlow": "Po 5 minutách ještě nedorazilo. V aktivitě peněženky uvidíte, zda bylo odesláno; pokud tam není, zkuste to znovu.",
 "sdk.more": "Více",
-"sdk.notSignedIn": "nepřihlášeno"
+"sdk.notSignedIn": "nepřihlášeno",
+"sdk.fairFree": "Hraje se zdarma, o body",
+"sdk.fairOnePick": "Každý má jeden konečný tip před začátkem"
 },
 "de": {
 "sdk.apiHdr": "API · MCP",
@@ -540,7 +544,9 @@
 "sdk.bankCancelled": "In der Wallet abgebrochen — nichts wurde gesendet.",
 "sdk.bankSlow": "Nach 5 Minuten noch nicht da. Die Aktivitätsliste deiner Wallet zeigt, ob es gesendet wurde; falls nicht, versuche es erneut.",
 "sdk.more": "Mehr",
-"sdk.notSignedIn": "nicht angemeldet"
+"sdk.notSignedIn": "nicht angemeldet",
+"sdk.fairFree": "Kostenlos, gespielt wird um Punkte",
+"sdk.fairOnePick": "Je ein endgültiger Tipp vor Beginn"
 },
 "en": {
 "sdk.apiHdr": "API · MCP",
@@ -721,7 +727,9 @@
 "sdk.bankCancelled": "Cancelled in the wallet — nothing was sent.",
 "sdk.bankSlow": "Not here yet after 5 minutes. Your wallet's activity list shows whether it was sent; if it is not there, try again.",
 "sdk.more": "More",
-"sdk.notSignedIn": "not signed in"
+"sdk.notSignedIn": "not signed in",
+"sdk.fairFree": "Free to play, for points",
+"sdk.fairOnePick": "One final pick each, before the start"
 },
 "es": {
 "sdk.apiHdr": "API · MCP",
@@ -902,7 +910,9 @@
 "sdk.bankCancelled": "Cancelado en la billetera — no se envió nada.",
 "sdk.bankSlow": "Aún no ha llegado tras 5 minutos. La actividad de tu billetera muestra si se envió; si no aparece, inténtalo de nuevo.",
 "sdk.more": "Más",
-"sdk.notSignedIn": "sin sesión iniciada"
+"sdk.notSignedIn": "sin sesión iniciada",
+"sdk.fairFree": "Gratis, se juega por puntos",
+"sdk.fairOnePick": "Un pronóstico definitivo cada uno, antes del inicio"
 },
 "fr": {
 "sdk.apiHdr": "API · MCP",
@@ -1083,7 +1093,9 @@
 "sdk.bankCancelled": "Annulé dans le portefeuille — rien n'a été envoyé.",
 "sdk.bankSlow": "Pas encore arrivé après 5 minutes. L'activité de votre portefeuille indique s'il a été envoyé ; sinon, réessayez.",
 "sdk.more": "Plus",
-"sdk.notSignedIn": "non connecté"
+"sdk.notSignedIn": "non connecté",
+"sdk.fairFree": "Gratuit, on joue pour des points",
+"sdk.fairOnePick": "Un pronostic définitif chacun, avant le début"
 },
 "hi": {
 "sdk.apiHdr": "API · MCP",
@@ -1264,7 +1276,9 @@
 "sdk.bankCancelled": "वॉलेट में रद्द किया गया — कुछ नहीं भेजा गया।",
 "sdk.bankSlow": "5 मिनट बाद भी नहीं पहुँचा। आपके वॉलेट की गतिविधि सूची दिखाती है कि यह भेजा गया या नहीं; अगर वहाँ नहीं है, तो फिर से कोशिश करें।",
 "sdk.more": "और",
-"sdk.notSignedIn": "साइन इन नहीं"
+"sdk.notSignedIn": "साइन इन नहीं",
+"sdk.fairFree": "मुफ़्त खेल, अंकों के लिए",
+"sdk.fairOnePick": "शुरू से पहले हर किसी का एक अंतिम अनुमान"
 },
 "id": {
 "sdk.apiHdr": "API · MCP",
@@ -1445,7 +1459,9 @@
 "sdk.bankCancelled": "Dibatalkan di dompet — tidak ada yang dikirim.",
 "sdk.bankSlow": "Belum masuk setelah 5 menit. Daftar aktivitas dompetmu menunjukkan apakah sudah terkirim; jika tidak ada, coba lagi.",
 "sdk.more": "Lainnya",
-"sdk.notSignedIn": "belum masuk"
+"sdk.notSignedIn": "belum masuk",
+"sdk.fairFree": "Gratis, bermain untuk poin",
+"sdk.fairOnePick": "Satu tebakan final per orang, sebelum mulai"
 },
 "it": {
 "sdk.apiHdr": "API · MCP",
@@ -1626,7 +1642,9 @@
 "sdk.bankCancelled": "Annullato nel wallet — non è stato inviato nulla.",
 "sdk.bankSlow": "Non ancora arrivato dopo 5 minuti. L'attività del wallet mostra se è stato inviato; se non c'è, riprova.",
 "sdk.more": "Altro",
-"sdk.notSignedIn": "non connesso"
+"sdk.notSignedIn": "non connesso",
+"sdk.fairFree": "Gratis, si gioca per i punti",
+"sdk.fairOnePick": "Un pronostico definitivo a testa, prima dell’inizio"
 },
 "ja": {
 "sdk.apiHdr": "API · MCP",
@@ -1807,7 +1825,9 @@
 "sdk.bankCancelled": "ウォレットでキャンセルされました — 何も送信されていません。",
 "sdk.bankSlow": "5 分経ってもまだ届いていません。ウォレットのアクティビティで送信されたか確認できます。なければもう一度お試しください。",
 "sdk.more": "詳しく",
-"sdk.notSignedIn": "未サインイン"
+"sdk.notSignedIn": "未サインイン",
+"sdk.fairFree": "無料、ポイントで競う",
+"sdk.fairOnePick": "予想は1人1回、開始前に確定"
 },
 "ko": {
 "sdk.apiHdr": "API · MCP",
@@ -1988,7 +2008,9 @@
 "sdk.bankCancelled": "지갑에서 취소됨 — 아무것도 전송되지 않았습니다.",
 "sdk.bankSlow": "5분이 지났지만 아직 도착하지 않았습니다. 지갑의 활동 목록에서 전송 여부를 확인하고, 없으면 다시 시도하세요.",
 "sdk.more": "더 보기",
-"sdk.notSignedIn": "로그인하지 않음"
+"sdk.notSignedIn": "로그인하지 않음",
+"sdk.fairFree": "무료, 점수로 겨루기",
+"sdk.fairOnePick": "시작 전에 한 번, 바꿀 수 없음"
 },
 "pl": {
 "sdk.apiHdr": "API · MCP",
@@ -2169,7 +2191,9 @@
 "sdk.bankCancelled": "Anulowano w portfelu — nic nie zostało wysłane.",
 "sdk.bankSlow": "Po 5 minutach jeszcze nie dotarło. Lista aktywności portfela pokazuje, czy zostało wysłane; jeśli go tam nie ma, spróbuj ponownie.",
 "sdk.more": "Więcej",
-"sdk.notSignedIn": "niezalogowany"
+"sdk.notSignedIn": "niezalogowany",
+"sdk.fairFree": "Gra darmowa, na punkty",
+"sdk.fairOnePick": "Jeden ostateczny typ na osobę, przed rozpoczęciem"
 },
 "pt": {
 "sdk.apiHdr": "API · MCP",
@@ -2350,7 +2374,9 @@
 "sdk.bankCancelled": "Cancelado na carteira — nada foi enviado.",
 "sdk.bankSlow": "Ainda não chegou após 5 minutos. A atividade da sua carteira mostra se foi enviado; se não estiver lá, tente de novo.",
 "sdk.more": "Mais",
-"sdk.notSignedIn": "não conectado"
+"sdk.notSignedIn": "não conectado",
+"sdk.fairFree": "Grátis, joga-se por pontos",
+"sdk.fairOnePick": "Um palpite definitivo cada um, antes do início"
 },
 "ru": {
 "sdk.apiHdr": "API · MCP",
@@ -2531,7 +2557,9 @@
 "sdk.bankCancelled": "Отменено в кошельке — ничего не отправлено.",
 "sdk.bankSlow": "Через 5 минут ещё не пришло. В истории кошелька видно, было ли отправлено; если нет — попробуйте снова.",
 "sdk.more": "Ещё",
-"sdk.notSignedIn": "вход не выполнен"
+"sdk.notSignedIn": "вход не выполнен",
+"sdk.fairFree": "Бесплатно, игра на очки",
+"sdk.fairOnePick": "По одному окончательному прогнозу до начала"
 },
 "tr": {
 "sdk.apiHdr": "API · MCP",
@@ -2712,7 +2740,9 @@
 "sdk.bankCancelled": "Cüzdanda iptal edildi — hiçbir şey gönderilmedi.",
 "sdk.bankSlow": "5 dakika sonra hâlâ gelmedi. Cüzdanının etkinlik listesi gönderilip gönderilmediğini gösterir; orada yoksa tekrar dene.",
 "sdk.more": "Daha fazla",
-"sdk.notSignedIn": "giriş yapılmadı"
+"sdk.notSignedIn": "giriş yapılmadı",
+"sdk.fairFree": "Ücretsiz, puan için oynanır",
+"sdk.fairOnePick": "Başlamadan önce kişi başı tek kesin tahmin"
 },
 "vi": {
 "sdk.apiHdr": "API · MCP",
@@ -2893,7 +2923,9 @@
 "sdk.bankCancelled": "Đã hủy trong ví — không có gì được gửi.",
 "sdk.bankSlow": "Sau 5 phút vẫn chưa đến. Danh sách hoạt động của ví cho biết đã gửi chưa; nếu không có ở đó, hãy thử lại.",
 "sdk.more": "Thêm",
-"sdk.notSignedIn": "chưa đăng nhập"
+"sdk.notSignedIn": "chưa đăng nhập",
+"sdk.fairFree": "Miễn phí, chơi lấy điểm",
+"sdk.fairOnePick": "Mỗi người một dự đoán cuối cùng trước giờ bắt đầu"
 },
 "zh": {
 "sdk.apiHdr": "API · MCP",
@@ -3074,6 +3106,8 @@
 "sdk.bankCancelled": "已在钱包中取消 — 未发送任何内容。",
 "sdk.bankSlow": "5 分钟后仍未到账。钱包的活动列表会显示是否已发送；如果没有，请重试。",
 "sdk.more": "更多",
-"sdk.notSignedIn": "未登录"
+"sdk.notSignedIn": "未登录",
+"sdk.fairFree": "免费游玩，只计积分",
+"sdk.fairOnePick": "每人一次，开赛前确定"
 }
 }

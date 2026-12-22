@@ -5,8 +5,8 @@
   * tictactoe (the PvP skeleton connect4/reversi/chess share): an open game races an old-chain deadline — it blocks
     the carry; a cancelled one is history;
   * the shared daily board: an unresolved day anchor re-pins to a new-chain block and resolves there;
-  * bet: markets are TIME-based (wall-clock lock and deadline), so they carry as is — a bettor bets again on the new
-    chain, the resolver resolves, and the winner claims the whole pot.
+  * bet: markets are TIME-based (wall-clock lock and deadline), so they carry as is — another player picks on the
+    new chain and the resolver resolves.
 
 Run: python3 tests/test_races_boards_and_markets_cross_a_reroll_at_rest.py
 """
@@ -119,16 +119,14 @@ st = old_chain()
 bc = deploy(st, BT)
 lock = NOW + 3600
 call(st, bc, A, "create_market", [3, 2, lock, lock + 7200, 1, 1, 1, 1, R1, 0, 0])
-call(st, bc, A, "bet", [3, 1], 5 * BT.UNIT)
+call(st, bc, A, "pick", [3, 1])
 check("bet: carry-safe by declaration", C.carry_policy(bc, st.contracts[bc]) == "keep")
 new = onto_new_chain(st, bc, st.cursor)
-r1 = call(new, bc, B, "bet", [3, 0], 3 * BT.UNIT)
+r1 = call(new, bc, B, "pick", [3, 0])
 new.block_ts = lock + 1
 r2 = call(new, bc, R1, "resolve", [3, 1])
-a0 = int(new.bridge.get(A, 0))
-r3 = call(new, bc, A, "claim", [3])
-check("bet: on the new chain a market takes bets, resolves and pays the winner the whole pot",
-      int(new.bridge.get(A, 0)) - a0 == 8 * BT.UNIT, (r1, r2, r3, int(new.bridge.get(A, 0)) - a0))
+check("bet: on the new chain a market keeps its picks, takes one more and resolves",
+      (rd(new, bc, BT.TOT, 3), rd(new, bc, BT.RS, 3)) == (2, 2) and new.view(bc, "pick_of", [3, A]) == 2, (r1, r2))
 
 print("ALL PASS — races, boards and markets cross a reroll at rest" if not _report.fails else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)

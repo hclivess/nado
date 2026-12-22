@@ -208,7 +208,7 @@ def _mat(self, m):
             m.alloc.give(rb)
         return la, True
     if k == "muldiv":
-        # a·b//c in ONE divmodw, the pro-rata shape (`bet.py`, `hamster.py` both hand-rolled it in raw asm).
+        # a·b//c in ONE divmodw, the pro-rata shape (games once hand-rolled it in raw asm).
         # Not expressible as `a * b // c`: `//` is DIVMOD, whose divisor must be < 2^15 — a share count or a
         # pool size is data-sized, not a small constant. DIVMODW is the op for that, and it carries its own
         # budget: 1 <= c < 2^31 and the quotient < 2^32 (the field VM's windows; zkvm2 divides the whole word, so these

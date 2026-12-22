@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""bet_oracle.py — the resolver bot for the NADO Bet (parimutuel sports) zkVM contract.
+"""bet_oracle.py — the resolver bot for the NADO Bet (match picks for points) zkVM contract.
 
-Parimutuel = all stakes on a match pool together and the winners split the whole pot pro-rata — no house,
-no bookmaker (see execnode/games/bet.py for the full plain-language explainer). A blockchain can't see the
-real world, so each market names RESOLVER keys at creation. This script IS the official resolver's helper:
-it reads the free public source named on each market (TheSportsDB by default), works out the winning
-outcome, and submits resolve()/void() blob txs signed by its key. Markets it fills name this key as their
-sole resolver (1-of-1); user-created markets name their own resolver sets — this tool just posts one key's
-vote, so run one copy per key for an M-of-N panel.
+Players pick the outcome of a match for free and score 10 points when they are right; no NADO moves (see
+execnode/games/bet.py). A blockchain can't see the real world, so each market names RESOLVER keys at creation. This
+script IS the official resolver's helper: it reads the free public source named on each market (TheSportsDB by
+default), works out the winning outcome, and submits resolve()/void() blob txs signed by its key. Markets it fills name
+this key as their sole resolver (1-of-1); user-created markets name their own resolver sets — this tool just posts one
+key's vote, so run one copy per key for an M-of-N panel.
 
-SAFETY (this moves money): resolution is DRY-RUN by default — it prints what it WOULD post and submits
-nothing. Add --submit to actually vote. Only markets whose betting has CLOSED (past lock) and that are
-still unresolved are considered, and only when the source reports the match FINISHED with a clear
-scoreline; anything ambiguous is skipped, never guessed.
+SAFETY (a posted result is final and decides the ranking): resolution is DRY-RUN by default — it prints what it WOULD
+post and submits nothing. Add --submit to actually vote. Only markets whose picks have CLOSED (past lock) and that are
+still unresolved are considered, and only when the source reports the match FINISHED with a clear scoreline; anything
+ambiguous is skipped, never guessed.
 
 Market convention the bot understands (set this way when you list the match):
     source == "thesportsdb", ev == the event's TheSportsDB id, and outcomes ordered
@@ -42,7 +41,8 @@ from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY, CHAIN_CLOCK_CADENCE_DS
 # is guaranteed to be current because it is what players load), then a shape match against the exec node's
 # own contract list. Every candidate is verified to exist and expose the bet methods before it is used.
 BET_CID = None
-BET_METHODS = {"create_market", "bet", "resolve", "void", "claim"}   # the signature of a bet contract
+# the signature of a bet contract: the methods it had both before and after the 2026-12-22 change to free picks (#249)
+BET_METHODS = {"create_market", "resolve", "void"}
 CLIENT_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "bet.js")
 VOID_GRACE_SEC = 300   # wiggle room past the deadline before auto-voiding (the chain clock is only ~tens-of-seconds precise)
 # Soccer competitions to seed 1X2 (home/draw/away) markets from (TheSportsDB league ids). Override with
@@ -228,9 +228,9 @@ def chain_time(l1):
 # pure function of height, and it runs as fast as blocks do: 6.16 s blocks against the 6.5 s cadence put it ~73 h AHEAD
 # of real time 53 days after the reroll. Writing a real kickoff into lk therefore made every fixture look already
 # started (lead < 30 min) and the board stayed empty. A real instant is mapped into TIME from the clock's MEASURED rate,
-# and shortened by CLOCK_MARGIN so betting closes a little BEFORE kickoff — closing late lets someone bet on a match
+# and shortened by CLOCK_MARGIN so picks close a little BEFORE kickoff — closing late lets someone pick on a match
 # whose first minutes they have seen. If blocks slow after a market is listed, TIME can still reach lk after kickoff;
-# the resolve run's backstop (kicked_off_while_open) voids such a market, which refunds every stake.
+# the resolve run's backstop (kicked_off_while_open) calls such a market off, and it scores for nobody.
 # INVARIANT: never write a feed timestamp into lk/dl directly; every one goes through to_chain_time().
 CLOCK_MARGIN = 0.98
 CLOCK_RATE_SPAN = 1000      # blocks (~1.7 h) to measure the TIME rate over
@@ -287,7 +287,7 @@ def kicked_off_while_open(m, me, wall_now, kickoff):
 def espn_result(ev):
     """ESPN's public summary for one event -> (status, home_score, away_score). Free, keyless and
     CORS-open, which is why the website can browse the same feed the resolver reads: a market listed from
-    the fixture picker can be checked by the bettor against the exact source that will settle it."""
+    the fixture picker can be checked by the player against the exact source that will settle it."""
     try:
         d = _get(ESPN_API + "/all/summary?event="
                  + urllib.parse.quote(str(ev)))
@@ -308,8 +308,8 @@ def espn_result(ev):
 
 def source_result(source, ev, sportsdb_key):
     """Ask the market's OWN named source for the result. A market names its source at creation and the
-    resolver must honour that — reading a different feed than the one advertised to bettors would settle
-    a bet on evidence they were never shown."""
+    resolver must honour that — reading a different feed than the one advertised to players would settle
+    a pick on evidence they were never shown."""
     if source == "thesportsdb":
         return thesportsdb_result(ev, sportsdb_key)
     if source == "espn":
@@ -320,7 +320,7 @@ def source_result(source, ev, sportsdb_key):
 # a source is auto-resolvable when this bot knows how to read it AND the market names an event on it
 RESOLVABLE = ("thesportsdb", "espn")
 # ESPN reports finished games as "Final"/"FT"; TheSportsDB as "Match Finished". Both must be recognised or
-# the bot silently lets a settled match run to its deadline and void — refunding a decided bet.
+# the bot silently lets a settled match run to its deadline and void — taking the points of a decided match away.
 def _is_final(st):
     return isinstance(st, str) and ("finished" in st.lower() or st.strip().upper() in ("FT", "FINAL"))
 
@@ -494,7 +494,7 @@ def main():
         existing_mk = set(sto.get("mk", {}))
         leagues = [x.strip() for x in (args.leagues.split(",") if args.leagues else DEFAULT_LEAGUES) if x.strip()]
         # (source, league) pairs. Both feeds are free, keyless and CORS-open — the same two the website's
-        # fixture picker browses, so a market the bot lists can be checked by a bettor against the exact
+        # fixture picker browses, so a market the bot lists can be checked by a player against the exact
         # source that will settle it. ESPN goes first because its date-window query returns whole
         # fixture lists rather than the free tier's single next event.
         feeds = ([("espn", lg) for lg in ESPN_LEAGUES] if args.sources in ("all", "espn") else []) \
@@ -568,7 +568,7 @@ def main():
         keys = load_keys()
         mid = args.rest[0]
         if not args.submit:
-            print(f"[dry-run] would void market #{mid} (refund everyone). Add --submit to post.")
+            print(f"[dry-run] would void market #{mid} (nobody scores). Add --submit to post.")
             return
         txid, msg = submit(args.l1, "void", [int(mid)], keys, args.fee)
         print(f"void #{mid}: tx {txid} -> {msg}")
@@ -593,7 +593,7 @@ def main():
                 print(f"#{m['id']} {m['title']}: no automatic source (resolve by hand)")
         return
 
-    # BACKSTOP (see CLOCK_MARGIN): a market of ours still open after its real kickoff is voided, refunding everyone.
+    # BACKSTOP (see CLOCK_MARGIN): a market of ours still open after its real kickoff is called off, scoring for nobody.
     if args.action == "resolve":
         wall_now = int(time.time())
         for m in markets:

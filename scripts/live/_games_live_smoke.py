@@ -15,7 +15,7 @@
 #   * CALL VALUE COMES FROM THE EXEC-LAYER BRIDGE, NOT YOUR L1 BALANCE. state.py escrows `value` out of
 #     bridge[sender]; with no deposit it returns "skip: insufficient bridge balance" and the call is a
 #     silent no-op. On a freshly rerolled chain NOBODY has bridged in, so every value-carrying game appears
-#     broken while the zero-value ones (autogame, hamster) appear fine. That is a funding problem, not a
+#     broken while the zero-value ones (autogame) appear fine. That is a funding problem, not a
 #     game problem — so this script checks the bridge first and refuses to report failures without it.
 #   * The exec node's per-contract endpoint is slow and intermittently returns empty under load. A single
 #     fetch treated as truth marks live games dead, so every read is retried before believing a negative.
@@ -67,10 +67,10 @@ CALLS = {
     "crossweave": lambda i: ("open", [i, 12345678], S),
     "stormhold":  lambda i: ("open", [i, 0, 12345678], S),
     "hexholm":    lambda i: ("open", [i, 4, 12345678], S),
-    "hamster":    lambda i: ("open", [i], 0),        # opening a race is free; the value rides on the bets
+    "trailpaws":  lambda i: ("open", [i, 12345678], S),
     "pets":       lambda i: ("mint", [i], MINT_FEE),
     "autogame":   lambda i: ("begin", [i], 0),
-    # bet needs a resolver panel + deadlines, reserve an asset/notice schedule, sovereign an encoded action:
+    # bet takes no stake and needs a market with a deadline, reserve an asset/notice schedule, sovereign an encoded action:
     # multi-arg policy calls rather than a one-line open. Reported as SKIP rather than faked.
 }
 SKIP = ("bet", "reserve", "sovereign", "faucet")

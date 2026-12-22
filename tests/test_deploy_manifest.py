@@ -19,7 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 GAMES_DIR = os.path.join(ROOT, "execnode", "games")
-NOT_A_GAME = {"deploy", "redeploy"}   # tooling that lives alongside the contracts, not deployable itself
+NOT_A_GAME = {"deploy", "redeploy",   # tooling that lives alongside the contracts, not deployable itself
+              "hamster"}              # retired 2026-12-22: trailpaws replaced it in place on its cid (#249); never redeploy it
 
 
 def modules_on_disk():

@@ -199,7 +199,7 @@ prevents a duplicate fee-bearing transaction.
 | `LS_CLICK` pending registry | `nadodapp.js:1192` | every game's click-time pending tx | `PEND_TTL_MS`, or tip-age when `nv` opted in | early release double-posts a score |
 | `_settleBlocked` phase scope | `nadodapp.js:1346` | a second settle of the same phase | per call | too-broad scope starved settles 5 min |
 | `_anchDrive` | `provable.js:36` | daily anchor submit | 30 s + `busy("anchor")` | "re-submits the anchor every retry window forever, each burning a fee" |
-| `nado_bet_pending_mktid`, `nado_bet_pending_bank` | `bet.js:337-362` | second market for one fixture / double bankroll | 15 min TTL; bank record removed **before** the post | "a record kept across the next 4 s tick would bank the market twice" |
+| `nado_bet_pending_mktid` | `bet.js` | second market for one fixture | 15 min TTL | a retry reuses the id, so one fixture is listed once |
 
 ### 4.2 Randomness and verdict caches
 
@@ -282,7 +282,7 @@ prevents a duplicate fee-bearing transaction.
 | `LS_CLICK` pending registry | `nadodapp.js:1192` | every game's click-time pending tx | `PEND_TTL_MS`, or tip-age when `nv` opted in | early release double-posts a score |
 | `_settleBlocked` phase scope | `nadodapp.js:1346` | a second settle of the same phase | per call | too-broad scope starved settles 5 min |
 | `_anchDrive` | `provable.js:36` | daily anchor submit | 30 s + `busy("anchor")` | "re-submits the anchor every retry window forever, each burning a fee" |
-| `nado_bet_pending_mktid`, `nado_bet_pending_bank` | `bet.js:337-362` | second market for one fixture / double bankroll | 15 min TTL; bank record removed **before** the post | "a record kept across the next 4 s tick would bank the market twice" |
+| `nado_bet_pending_mktid` | `bet.js` | second market for one fixture | 15 min TTL | a retry reuses the id, so one fixture is listed once |
 
 ### 4.2 Randomness and verdict caches
 

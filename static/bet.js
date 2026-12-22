@@ -1,29 +1,21 @@
-// bet.js — NADO Bet: PARIMUTUEL sports betting on the execution layer (zkVM contract, execnode/games/bet.py),
-// built on the shared game SDK (nadodapp.js).
+// bet.js — NADO Bet: call the result of real events for points, on the execution layer (zkVM contract,
+// execnode/games/bet.py), built on the shared game SDK (nadodapp.js).
 //
-// "Parimutuel" in plain language: all money bet on a match goes into ONE shared pot — nobody offers you
-// odds and nobody takes the other side; you bet against the other bettors. When the result is posted, the
-// winners split the whole pot in proportion to their stakes:
-//     payout = your_stake * total_pot / winning_side's_pool
-// The "odds" shown are just the live pot ratio and move as people bet — a racetrack tote board (pari
-// mutuel = "mutual bet"). The contract only escrows and redistributes: no house, no minting, no profit.
+// FREE PLAY (#249): a pick takes no NADO and wins no NADO. Each player gets one final pick per match, before it locks;
+// a right pick is worth 10 points, and the page counts the points and the ranking from the contract's own public pick
+// list and posted results, so anyone can recount them.
+// INVARIANT: no call on this page carries value — staking on an outcome nobody controls is betting in most countries.
 //
 // The real-world result is the one thing the chain can't derive, so each market names its own RESOLVER set
-// at creation (up to 3 addresses, M-of-N threshold; naming nobody makes the creator the resolver). Bettors
-// are protected: a resolver can void() a postponed match and, past a per-market deadline, ANYONE can void
-// -> every stake refunds 1:1; an unbacked winner auto-voids. Payouts are pull-based (each bettor calls
-// claim). Outcomes are integers 0..nout-1 everywhere. Per-user positions are read through the contract's
-// /exec/view methods (claimable_of etc.) — see the myCache notes below.
-import { Book } from "./bookgame.js";
-import { NadoDapp, rawToNado, nadoToRaw, randId, _m, $, base, gate, canPay, wireWallet, stickyInputs, renderWallet, resolveAliases, disp, alertBar, notify, confirmingLabel, loadQR, share, shareInvite, esc } from "./nadodapp.js";
+// at creation (up to 3 addresses, M-of-N threshold; naming nobody makes the creator the resolver). A resolver can
+// void() a postponed match and, past a per-market deadline, ANYONE can: a called-off match scores for nobody.
+// Outcomes are integers 0..nout-1 everywhere.
+import { NadoDapp, randId, _m, $, base, gate, wireWallet, stickyInputs, renderWallet, resolveAliases, disp, alertBar, notify, confirmingLabel, loadQR, share, shareInvite, esc } from "./nadodapp.js";
 
 const CID = "dc4849b08430c6c9c27061f02d2bef71";   // execnode/games/bet.py (zkVM), deployed by the node key (nonce "a5")
 const dapp = new NadoDapp({ cid: CID, app: "Bet" });
-// the fixed-odds BOOK (bank vs punters) — model, solvency maths, actions and settle predicates all
-// live in the shared scaffold, so this game and hamster cannot drift on the part that moves money
-const book = new Book(dapp, { idKey: "market", stride: 8, unit: 10000n });
 // Markets close/void by WALL-CLOCK time (the contract's TIME opcode = L1 block timestamp), never block height —
-// block rate drifts, so a height deadline fires at an unpredictable real moment (that bug voided live matches a
+// block rate drifts, so a height deadline fires at an unpredictable real moment (that bug called off live matches a
 // day early). lk/dl are epoch seconds. VOID_GRACE_SEC is UI wiggle room: the chain clock is only precise to tens
 // of seconds (±30s producer drift + ~1 block of staleness), so we only hint "past deadline — anyone can void"
 // once we're comfortably past it, never right on the boundary.
@@ -45,42 +37,46 @@ function visibleMarkets(mkts) {
   });
 }
 // optimistic-status labels (SDK owns the lifecycle via showReturn/settleInflight/doneLabels)
-const CONFIRMING = { bet: window.t("bet.cfBet", "Bet placed — confirming on-chain…"), claim: window.t("bet.cfClaim", "Collecting your winnings — confirming…"),
-  create: window.t("bet.cfCreate", "Listing your market — confirming…"), resolve: window.t("bet.cfResolve", "Posting the result — confirming…"),
-  void: window.t("bet.cfVoid", "Voiding — refunding bettors…"), src: window.t("bet.cfSrc", "Adding source — confirming…"),
-  book: window.t("bet.cfBook", "Posting your bankroll — confirming…"), quote: window.t("bet.cfQuote", "Publishing your price — confirming…"),
-  back: window.t("bet.cfBack", "Bet taken by the bank — confirming…"), bclaim: window.t("bet.cfBclaim", "Collecting from the bank — confirming…"),
-  bsweep: window.t("bet.cfBsweep", "Sweeping the book — confirming…") };
-const DONE = { bet: window.t("bet.dnBet", "✓ Bet confirmed"), claim: window.t("bet.dnClaim", "✓ Winnings collected"), create: window.t("bet.dnCreate", "✓ Market listed"),
-  resolve: window.t("bet.dnResolve", "✓ Result posted"), void: window.t("bet.dnVoid", "✓ Market voided"), src: window.t("bet.dnSrc", "✓ Source added"),
-  book: window.t("bet.dnBook", "✓ You are the bank"), quote: window.t("bet.dnQuote", "✓ Price published"), back: window.t("bet.dnBack", "✓ Bet matched by the bank"),
-  bclaim: window.t("bet.dnBclaim", "✓ Collected from the bank"), bsweep: window.t("bet.dnBsweep", "✓ Book swept") };
+const CONFIRMING = { pick: window.t("bet.btnConfirming", "Pick sent — confirming…"),
+  create: window.t("bet.cfCreate", "Listing your match — confirming…"), resolve: window.t("bet.cfResolve", "Posting the result — confirming…"),
+  void: window.t("bet.cfVoid", "Calling the match off — confirming…") };
+const DONE = { pick: window.t("bet.dnPick", "✓ Pick recorded"), create: window.t("bet.dnCreate", "✓ Match listed"),
+  resolve: window.t("bet.dnResolve", "✓ Result posted"), void: window.t("bet.dnVoid", "✓ Match called off") };
 // game-specific "did the in-flight action land on-chain?" check for dapp.settleInflight
 function actionLanded(f) {
-  const sto = lastSto, me = dapp.me, m = f.market, my = myCache[m] || {};
+  const sto = lastSto, me = dapp.me, m = f.market;
   if (!sto || !me) return false;
-  if (f.phase === "bet") return Number(my.total || 0) > (f.prevUs || 0);
-  if (f.phase === "claim") return !!my.claimed;
+  if (f.phase === "pick") return myPicks(sto).has(Number(m));
   if (f.phase === "create") return !!_m(sto, "mk")[m];
-  if (f.phase === "resolve") return !!_m(sto, "dn")[m] || !!_m(sto, "vd")[m] || Number(my.vote || 0) > 0;
+  if (f.phase === "resolve") return !!_m(sto, "dn")[m] || !!_m(sto, "vd")[m] || Number((myCache[m] || {}).vote || 0) > 0;
   if (f.phase === "void") return !!_m(sto, "vd")[m];
-  // BOOK phases — the scaffold owns these, so hamster and bet retire them identically
-  const mk = parseMarket(sto, m);
-  if (mk) return book.settled(f, mk.book, my.book);
   return false;
 }
 
-// ---- reads (bet-specific storage schema — zkVM port) -----------------------------------------------
-// Pools/totals live on-chain in UNITs of 10^4 raw NADO (the contract's DIVMODW-sound money model); the
-// pl board is keyed m*8+i. Metadata (ds/so/ev) are stored as field digests that decode_view resolves back
-// to the original strings, so mk.title/labels read exactly as before. PER-USER positions (stake/claimable/
-// claimed/vote/resolver) live in hash-keyed slots the storage view can't enumerate — we read them via
-// the contract's read-only views (dapp.view → GET /exec/view) into `myCache`, refreshed for the selected
-// market every poll plus a slow round-robin sweep over the rest (so auto-collect finds old wins from any
-// device without hammering the node).
-const UNIT = 10000;
-const myCache = {};   // id -> {total, claimable, claimed, stakes:[...], resolver, vote} — RAW amounts
-let sweepIdx = 0;
+// ---- reads (bet-specific storage schema) ----------------------------------------------------------
+// pl[m*8+i] = picks per outcome, tot[m] = picks on the match. The pick list is pm/pp/po keyed 0..n-1: match, player,
+// outcome+1. Titles, labels, source and event id (ds/so/ev) arrive as the original strings. Whether I may resolve a
+// match lives in a hash-keyed slot, so it is read through a view (myCache), for the selected match only.
+const POINTS = 10;    // one right pick
+const myCache = {};   // id -> {resolver, vote}
+function* allPicks(sto) {
+  const pm = _m(sto, "pm"), pp = _m(sto, "pp"), po = _m(sto, "po");
+  for (const n of Object.keys(pm)) if (po[n]) yield { m: Number(pm[n]), who: String(pp[n] || ""), out: Number(po[n]) - 1 };
+}
+const myPicks = (sto) => new Map(dapp.me ? [...allPicks(sto)].filter((p) => p.who === dapp.me).map((p) => [p.m, p.out]) : []);
+// The ranking: POINTS for each right pick on a match with a posted result; a called-off match counts for nobody.
+// Equal points rank the player who needed fewer picks first, then by address, so every browser shows one order.
+function ranking(sto) {
+  const dn = _m(sto, "dn"), vd = _m(sto, "vd"), rs = _m(sto, "rs"), by = new Map();
+  for (const p of allPicks(sto)) {
+    if (!dn[p.m] || vd[p.m]) continue;
+    const r = by.get(p.who) || { who: p.who, right: 0, played: 0 };
+    r.played++; if (Number(rs[p.m]) - 1 === p.out) r.right++;
+    by.set(p.who, r);
+  }
+  return [...by.values()].map((r) => ({ ...r, points: r.right * POINTS }))
+    .sort((a, b) => b.points - a.points || a.played - b.played || (a.who < b.who ? -1 : 1));
+}
 // ---- the public sources a market can name -------------------------------------------------------
 // A market's `source` is the free public feed its resolver reads. Naming one used to mean typing a source
 // name and a numeric event id you had no way to find — so in practice nobody could list a real fixture, and
@@ -162,32 +158,20 @@ function _tsOf(s) {
   return isNaN(t) ? 0 : Math.floor(t / 1000);
 }
 const canResolveMkt = (_sto, m) => !!((myCache[m] || {}).resolver);
+// Who posts the result of a match with no named source: its creator, but only when the contract says the creator is a
+// resolver (a creator may name other people instead). Asked once per match.
+const creatorPosts = {};
+async function refreshPoster(mk) {
+  if (!mk || mk.source || !mk.creator || creatorPosts[mk.id] !== undefined) return;
+  const r = await dapp.view("resolver_of", [mk.id, mk.creator]);
+  if (r != null) creatorPosts[mk.id] = !!Number(r);
+}
 async function refreshMy(mk) {
   if (!dapp.me || !mk) return;
-  const id = mk.id, c = myCache[id] || (myCache[id] = { stakes: [] });
-  const [total, claimable, claimed, resolver, vote] = await Promise.all([
-    dapp.view("total_of", [id, dapp.me]), dapp.view("claimable_of", [id, dapp.me]),
-    dapp.view("claimed_of", [id, dapp.me]), dapp.view("resolver_of", [id, dapp.me]),
-    dapp.view("vote_of", [id, dapp.me])]);
-  if (total != null) c.total = total;
-  if (claimable != null) c.claimable = claimable;
-  if (claimed != null) c.claimed = claimed;
+  const c = myCache[mk.id] || (myCache[mk.id] = {});
+  const [resolver, vote] = await Promise.all([dapp.view("resolver_of", [mk.id, dapp.me]), dapp.view("vote_of", [mk.id, dapp.me])]);
   if (resolver != null) c.resolver = resolver;
   if (vote != null) c.vote = vote;
-  if (c.total > 0) {
-    const st = await Promise.all(mk.labels.map((_l, i) => dapp.view("stake_of", [id, i, dapp.me])));
-    c.stakes = st.map((v) => Number(v || 0));
-  }
-  // book position: only worth a view call once this market HAS a bank (bs > 0 means stakes were taken).
-  // Read per outcome, because a punter may have backed more than one at different prices.
-  if (mk.book.taken > 0n) {
-    const [bst, bpy, bcl] = await Promise.all([
-      Promise.all(mk.labels.map((_l, i) => dapp.view("bstake_of", [id, i, dapp.me]))),
-      Promise.all(mk.labels.map((_l, i) => dapp.view("bpay_of", [id, i, dapp.me]))),
-      dapp.view("bclaimed_of", [id, dapp.me])]);
-    const stakes = bst.map((v) => Number(v || 0)), pays = bpy.map((v) => Number(v || 0));
-    c.book = { stakes, pays, claimed: !!Number(bcl || 0), total: stakes.reduce((a, b) => a + b, 0) };
-  }
 }
 
 function parseMarket(sto, id) {
@@ -197,68 +181,41 @@ function parseMarket(sto, id) {
   const lines = String(G("ds") || "").split("\n");
   const title = lines[0] || ("Match #" + id);
   const labels = []; for (let i = 0; i < nout; i++) labels.push(lines[i + 1] || ("Outcome " + i));
-  const total = Number(_m(sto, "tot")[id] || 0) * UNIT;
-  const pools = []; for (let i = 0; i < nout; i++) pools.push(Number(_m(sto, "pl")[id * 8 + i] || 0) * UNIT);
+  const total = Number(_m(sto, "tot")[id] || 0);
+  const picks = []; for (let i = 0; i < nout; i++) picks.push(Number(_m(sto, "pl")[id * 8 + i] || 0));
   const resolved = !!G("dn"), voided = !!G("vd");
   const winner = resolved ? Number(G("rs")) - 1 : null;
   // lk/dl are epoch seconds; cur is the chain's wall-clock now (the same TIME the contract gates on).
   const lock = Number(G("lk") || 0), deadline = Number(G("dl") || 0), cur = dapp.chainNow();
   const locked = cur != null && cur >= lock;
   const status = voided ? "void" : resolved ? "resolved" : locked ? "locked" : "open";
-  const my = myCache[id] || {};
-  const myStakes = []; for (let i = 0; i < nout; i++) myStakes.push(Number((my.stakes || [])[i] || 0));
-  const myTotal = Number(my.total || 0);
-  const claimed = !!my.claimed;
-  // THE BOOK (a bank beside the tote) — read through the shared scaffold, which also owns the solvency
-  // ceiling and the five actions. Two games publish prices this way; only one copy of that maths exists.
-  return { id: Number(id), nout, title, labels, total, pools, resolved, voided, winner, lock, deadline, cur,
-           locked, status, myStakes, myTotal, claimed, claimableAmt: Number(my.claimable || 0),
-           source: String(G("so") || ""), ev: String(G("ev") || ""),
-           book: book.read(sto, id, nout), myBook: my.book || null };
+  return { id: Number(id), nout, title, labels, total, picks, resolved, voided, winner, lock, deadline, cur, locked, status,
+           source: String(G("so") || ""), ev: String(G("ev") || ""), creator: String(G("mcr") || "") };
 }
 const allMarkets = (sto) => Object.keys(_m(sto, "mk")).map((id) => parseMarket(sto, id)).filter(Boolean);
-// live decimal odds for outcome i: whole pool ÷ that outcome's pool (what a winning unit returns)
-const oddsOf = (mk, i) => mk.pools[i] > 0 && mk.total > 0 ? mk.total / mk.pools[i] : null;
-const fmtOdds = (o) => o == null ? "—" : o.toFixed(2) + "×";
-// claimable amount for the signed-in bettor — the CONTRACT computes it (claimable_of view), so the UI can
-// never disagree with what claim() will actually pay
-const claimable = (mk) => (mk && mk.claimableAmt) || 0;
 const statusTag = (s) => ({ open: '<span class="b ok">' + window.t("bet.tagOpen", "🟢 open") + '</span>', locked: '<span class="b pend">' + window.t("bet.tagLocked", "🔒 locked") + '</span>',
-  resolved: '<span class="b ok">' + window.t("bet.tagResolved", "✅ resolved") + '</span>', void: '<span class="b void">' + window.t("bet.tagVoid", "↩ void") + '</span>' }[s]);
+  resolved: '<span class="b ok">' + window.t("bet.tagResolved", "✅ resolved") + '</span>', void: '<span class="b void">' + window.t("bet.calledOff", "called off") + '</span>' }[s]);
 function statusText(mk) {
-  if (mk.voided) return window.t("bet.stVoided", "voided — every stake refunded 1:1");
+  if (mk.voided) return window.t("bet.stVoided", "called off — scores for nobody");
   if (mk.resolved) return window.t("bet.stResolved", "resolved — {label} won", { label: mk.labels[mk.winner] });
-  if (mk.locked) return window.t("bet.stLocked", "locked — awaiting the result") + (mk.cur >= mk.deadline + VOID_GRACE_SEC ? window.t("bet.stPastDeadline", " (past deadline — anyone can void)") : "");
+  if (mk.locked) return window.t("bet.stLocked", "locked — awaiting the result") + (mk.cur >= mk.deadline + VOID_GRACE_SEC ? window.t("bet.stPastDeadline", " (past the deadline — anyone can call it off)") : "");
   const left = mk.cur != null ? fmtLeft(mk.lock - mk.cur) : "…";
-  return window.t("bet.stOpen", "open — betting closes in {left}", { left });
+  return window.t("bet.stOpen", "open — picks close in {left}", { left });
 }
 
 // ---- actions -------------------------------------------------------------------------------------
-async function placeBet() {
+async function placePick() {
   if (activeMarket == null || selOutcome == null) return alertBar(window.t("bet.pickFirst", "Pick a match and an outcome first."));
-  if (dapp.busy("bet", "market", activeMarket)) return notify(confirmingLabel());
+  if (dapp.busy("pick", "market", activeMarket)) return notify(confirmingLabel());
   const mk = lastSto && parseMarket(lastSto, activeMarket);
-  if (!mk || mk.status !== "open") { alertBar(window.t("bet.notOpen", "This match isn't open for bets.")); render(); return; }
-  // stakes must be UNIT multiples (the contract's pool-unit money model) — round down silently
-  const stake = Math.floor(Number(nadoToRaw($("stakeAmt").value)) / UNIT) * UNIT;
-  if (!stake) return alertBar(window.t("bet.enterStake", "Enter a stake (NADO)."));
-  await dapp.refresh();
-  if (!canPay(dapp, stake, window.t("bet.thisBet", "This bet"))) { render(); return; }
-  const lab = mk.labels[selOutcome];
-  // prevUs lets refreshAll detect when THIS bet lands on-chain (my stake in the market grows) and clear
-  // the optimistic "confirming…" line — otherwise it sticks forever.
-  dapp.call("bet", [activeMarket, selOutcome], stake, window.t("bet.callBet", "bet {amt} on {lab} · match #{id}", { amt: rawToNado(stake), lab, id: activeMarket }),
-            { market: activeMarket, phase: "bet", prevUs: mk.myTotal });
+  if (!mk || mk.status !== "open") { alertBar(window.t("bet.notOpen", "Picks for this match are closed.")); render(); return; }
+  if (myPicks(lastSto).has(mk.id)) return;      // one final pick each: the contract refuses a second
+  dapp.call("pick", [mk.id, selOutcome], null, window.t("bet.callPick", "pick {lab} · match #{id}", { lab: mk.labels[selOutcome], id: mk.id }),
+            { market: mk.id, phase: "pick" });
 }
-const claimMarket = (m) => { if (dapp.busy("claim", "market", m)) return; dapp.call("claim", [m], null, window.t("bet.callClaim", "collect from match #{id}", { id: m }), { market: m, phase: "claim" }); };
-const voidMarket  = (m) => { if (dapp.busy("void", "market", m)) return notify(confirmingLabel()); dapp.call("void", [m], null, window.t("bet.callVoid", "void match #{id} (refund everyone)", { id: m }), { market: m, phase: "void" }); };
+const voidMarket  = (m) => { if (dapp.busy("void", "market", m)) return notify(confirmingLabel()); dapp.call("void", [m], null, window.t("bet.callVoid", "call off match #{id}", { id: m }), { market: m, phase: "void" }); };
 const resolveMarket = (m, out, lab) => { if (dapp.busy("resolve", "market", m)) return notify(confirmingLabel()); dapp.call("resolve", [m, out], null, window.t("bet.callResolve", "post result: {lab} won · match #{id}", { lab, id: m }), { market: m, phase: "resolve" }); };
 
-// ---- the BOOK: a bank beside the tote ------------------------------------------------------------
-// Why both exist: the tote is fair but blind — you never know your price until betting closes, and with a
-// thin board your "odds" are whatever two other people happened to do. A bank posts a PRICE you can see
-// and take immediately. It is the same escrow contract: the bank's money is locked up front and the
-// contract refuses any bet it could not pay, so "the bank" is a role anyone can take, not a house.
 // ---- fixture picker: list a real match without knowing any ids -----------------------------------
 let _fixtures = [], _fixBusy = false;
 async function loadFixtures() {
@@ -288,11 +245,11 @@ async function loadFixtures() {
   box.querySelectorAll(".fix").forEach((el) => el.onclick = () => useFixture(_fixtures[Number(el.dataset.f)]));
 }
 // Fill the create form from a fixture: 1X2 outcomes in the order the resolver bot expects (HOME/DRAW/AWAY),
-// betting closing at kickoff, and the source+event id wired so the market resolves itself.
+// picks closing at kickoff, and the source+event id wired so the market resolves itself.
 // THE CONTRACT'S CLOCK IS NOT THE WALL CLOCK (2026-12-19): TIME = chain_clock(height) runs as fast as blocks land, and
 // was ~73 h ahead of real time when every fixture vanished from this picker for being "already past". "Closes in N
 // minutes" is counted on TIME (createMarket: chainNow() + N*60), and TIME has run FASTER than real time, so N = the real
-// lead shortened by 2 % closes betting a little before kickoff, never after. INVARIANT: never compare a feed
+// lead shortened by 2 % closes picks a little before kickoff, never after. INVARIANT: never compare a feed
 // timestamp with chainNow(); the oracle maps the same way (scripts/bet_oracle.py to_chain_time).
 function toLockMinutes(kickoff) {
   return Math.max(1, Math.floor((kickoff - Date.now() / 1000) * 0.98 / 60));
@@ -305,7 +262,7 @@ function useFixture(f) {
   const mins = toLockMinutes(f.kickoff);
   $("cmCloseMin").value = String(mins);
   $("fixList").querySelectorAll(".fix").forEach((el) => el.classList.toggle("sel", _fixtures[Number(el.dataset.f)] === f));
-  notify(window.t("bet.fixturePicked", "“{t}” loaded — betting closes at kickoff. Choose parimutuel or bank it below.", { t: $("cmTitle").value }));
+  notify(window.t("bet.fixturePicked", "“{t}” loaded — picks close at kickoff. List it below.", { t: $("cmTitle").value }));
 }
 function fillLeagues() {
   const src = $("cmSource").value, sel = $("cmLeague");
@@ -326,32 +283,23 @@ function createMarket() {
   // resolver set: up to 3 addresses (comma/space/line separated); blank -> you resolve it yourself
   const resolvers = ($("cmResolvers").value || "").split(/[\n,\s]+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
   const thr = parseInt($("cmThreshold").value, 10) || 0;
-  if (!title) return alertBar(window.t("bet.needTitle", "Give the market a title."));
+  if (!title) return alertBar(window.t("bet.needTitle", "Give the match a title."));
   if (labels.length < 2) return alertBar(window.t("bet.needOutcomes", "List at least two outcomes (comma- or line-separated)."));
-  if (closeMin <= 0) return alertBar(window.t("bet.needClose", "Betting must close in a positive number of minutes."));
+  if (closeMin <= 0) return alertBar(window.t("bet.needClose", "Picks must close in a positive number of minutes."));
   if (thr && resolvers.length && thr > resolvers.length) return alertBar(window.t("bet.thrTooHigh", "Threshold can't exceed the number of resolvers."));
   const now = dapp.chainNow();
-  const lock = Math.round(now + closeMin * 60);               // betting closes closeMin minutes from now (epoch secs)
-  const deadline = Math.round(lock + Math.max(voidHrs, 0.5) * 3600);   // anyone may void this long after close
+  const lock = Math.round(now + closeMin * 60);               // picks close closeMin minutes from now (epoch secs)
+  const deadline = Math.round(lock + Math.max(voidHrs, 0.5) * 3600);   // anyone may call it off this long after close
   const id = marketIdFor([title, labels.join("\n"), source, ev, closeMin, voidHrs, resolvers.join(","), thr].join("|"));
   const desc = [title].concat(labels).join("\n");
   const r = resolvers.concat([0, 0, 0]);                    // 0 = empty resolver slot (zkVM: ints, not "")
-  // "Open a banked match" is one form, but two txs: the contract can only take a bankroll for a market that
-  // already exists. Rather than make the user come back and find their own match, we remember the bankroll
-  // (in localStorage, so a wallet redirect survives it) and post it the moment the market lands on-chain.
-  const bankRaw = Math.floor(Number(nadoToRaw($("cmBankroll").value || 0)) / UNIT) * UNIT;
-  if (bankRaw > 0) {
-    if (!canPay(dapp, bankRaw, window.t("bet.thisBankroll", "This bankroll"))) return;
-    try { localStorage.setItem(LS_BANK, JSON.stringify({ m: id, raw: bankRaw, ts: Date.now() })); } catch (e) {}
-  }
   dapp.call("create_market", [id, labels.length, lock, deadline, desc, source, ev, thr, r[0], r[1], r[2]], null,
             window.t("bet.callCreate", "list “{title}”", { title }), { market: id, phase: "create" });
 }
-const LS_BANK = "nado_bet_pending_bank";
 const LS_MKID = "nado_bet_pending_mktid";
 // A market id is minted here, not by the chain, so a re-click while the first create is still in the pool
-// must reuse it: a fresh randId() lists a SECOND market for a fixture that exists once (split liquidity, and
-// only the newer id is the one LS_BANK will bank), whereas the same id simply reverts as a duplicate. Keyed
+// must reuse it: a fresh randId() lists a SECOND market for a fixture that exists once (the
+// picks split between the two), whereas the same id simply reverts as a duplicate. Keyed
 // by the form itself so a genuinely different listing still gets its own id, and dropped after 15 minutes —
 // far longer than a transaction stays unresolved, short enough to never surprise a later listing.
 function marketIdFor(sig) {
@@ -362,54 +310,22 @@ function marketIdFor(sig) {
   try { localStorage.setItem(LS_MKID, JSON.stringify({ sig, id, ts: Date.now() })); } catch (e) {}
   return id;
 }
-// post the queued bankroll once its market is visible on-chain (see createMarket)
-function followUpBank(mkts) {
-  let p = null;
-  try { p = JSON.parse(localStorage.getItem(LS_BANK) || "null"); } catch (e) {}
-  if (!p || !p.m) return;
-  if (Date.now() - (p.ts || 0) > 900000) { try { localStorage.removeItem(LS_BANK); } catch (e) {} return; }
-  const mk = mkts.find((x) => x.id === Number(p.m));
-  if (!mk) return;                                   // market not on-chain yet — wait for the next tick
-  try { localStorage.removeItem(LS_BANK); } catch (e) {}
-  // dropped BEFORE the post, never after: the roll only becomes visible once the tx lands, so a record kept
-  // across the next 4s tick would bank the market twice.
-  if (!mk.book.bank) book.post(mk.id, BigInt(p.raw), window.t("bet.callBook", "put up {amt} NADO as the bank · match #{id}",
-    { amt: rawToNado(p.raw), id: mk.id }), mk.book);
-}
-
 // ---- refresh + render ----------------------------------------------------------------------------
 async function refreshAll() {
   await dapp.refresh();
   const sto = await dapp.storage();
   if (sto) lastSto = sto;
-  if (lastSto) await resolveAliases([dapp.me].filter(Boolean));
-  // per-user positions (view calls): always the selected market, plus a slow round-robin sweep over the
-  // rest — a few per tick, so old wins surface for auto-collect from ANY device without hammering the node
-  if (lastSto && dapp.me) {
-    const mkts = allMarkets(lastSto);
-    const act = mkts.find((m) => m.id === activeMarket);
-    if (act) await refreshMy(act);
-    for (let k = 0; k < 3 && mkts.length; k++) {
-      const mk = mkts[sweepIdx++ % mkts.length];
-      if (mk.id !== activeMarket) await refreshMy(mk);
-    }
+  if (lastSto) {
+    await resolveAliases([dapp.me, ...ranking(lastSto).slice(0, TOP).map((r) => r.who)].filter(Boolean));
+    if (activeMarket != null) await refreshPoster(parseMarket(lastSto, activeMarket));
+    if (dapp.me && activeMarket != null) await refreshMy(parseMarket(lastSto, activeMarket));
   }
-  if (lastSto) followUpBank(allMarkets(lastSto));   // "open a banked match": post the queued bankroll once the market exists
   render();
   dapp.settleInflight(actionLanded);   // SDK retires the optimistic "confirming…" line once the action lands
-  // AUTO-COLLECT (shared SDK tick, opt-out): claim any settled market that owes me, one per refresh
-  if (lastSto) {
-    const owed = allMarkets(lastSto).filter((m) => claimable(m) > 0);
-    // phase-scoped: a claim's input is fixed on-chain (the market is already resolved or void), so only
-    // another claim can collide with it. Without this an unrelated bet — a VALUE pend, held for the full
-    // wall-clock TTL when its tx is dropped — starves auto-collect for two minutes at a time, and a bettor
-    // who keeps betting never opens the window at all.
-    dapp.autoCollect(owed, (m) => claimMarket(m.id), { phase: "claim", key: (x) => x.id });
-  }
 }
 function selectMarket(id) {
   activeMarket = Number(id); selOutcome = null;
-  notify(window.t("bet.selectPrompt", "Match #{id} — pick an outcome and place your bet.", { id }));
+  notify(window.t("bet.pickOutcome", "Pick an outcome"));
   render();
   try { $("activeMarket").scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
 }
@@ -417,7 +333,7 @@ function selectMarket(id) {
 function marketCard(mk) {
   const oddsRow = mk.outsHTML;
   const meta = [];
-  if (mk.myTotal > 0) meta.push('<span class="b ok" style="margin-left:0">' + window.t("bet.yourBet", "your bet {amt}", { amt: rawToNado(mk.myTotal) }) + "</span>");
+  if (mk.myPick != null) meta.push('<span class="b ok" style="margin-left:0">' + window.t("bet.yourPick", "your pick: {lab}", { lab: esc(mk.labels[mk.myPick]) }) + "</span>");
   // statusText is PLAIN text carrying a market's outcome label, which its creator chose (audit 2026-09-25: a label of
   // <img onerror=…> ran script on a page that shares its origin with a plaintext wallet key). Escape at every HTML sink.
   meta.push(esc(statusText(mk)));
@@ -428,14 +344,14 @@ function marketCard(mk) {
 function outcomesHTML(mk, opts) {
   opts = opts || {};
   return '<div class="outs">' + mk.labels.map((lab, i) => {
-    const o = oddsOf(mk, i), pct = mk.total > 0 ? Math.round(mk.pools[i] * 100 / mk.total) : 0;
+    const n = mk.picks[i], pct = mk.total > 0 ? Math.round(n * 100 / mk.total) : 0;
     const cls = ["out"];
-    if (opts.select && i === selOutcome) cls.push("sel");
+    if (i === mk.myPick || (opts.select && i === selOutcome)) cls.push("sel");
     if (mk.resolved && i === mk.winner) cls.push("win");
     return '<div class="' + cls.join(" ") + '" data-o="' + i + '"' + (opts.click ? ' data-click="1"' : "") + '>' +
       '<div class="lab">' + esc(lab) + "</div>" +
-      '<div class="odds">' + fmtOdds(o) + "</div>" +
-      '<div class="pool">' + rawToNado(mk.pools[i]) + " · " + pct + "%</div>" +
+      '<div class="odds">' + pct + "%</div>" +
+      '<div class="pool">' + window.t("bet.picksN", "{n} {n|one:pick|other:picks}", { n }) + "</div>" +
       '<div class="oddsbar"><i style="width:' + pct + '%"></i></div></div>';
   }).join("") + "</div>";
 }
@@ -474,7 +390,6 @@ async function loadEventDetails(mk) {
 function render() {
   const sto = lastSto;
   const signedIn = renderWallet(dapp);
-  gate({ bankroll: signedIn });
   if (!sto) { $("marketsList").innerHTML = '<span class="dim">' + window.t("bet.connecting", "Connecting to the chain…") + '</span>'; return; }
   dapp.reflectUrl("market", activeMarket);
 
@@ -485,7 +400,9 @@ function render() {
   mkts.sort((a, b) => (rank[a.status] - rank[b.status]) || (a.lock - b.lock) || (b.id - a.id));
   const visible = visibleMarkets(mkts);
   const slice = visible.slice(0, shownN);
-  for (const mk of slice) mk.outsHTML = outcomesHTML(mk);   // odds HTML only for the cards we actually render
+  const mineOf = myPicks(sto);
+  for (const mk of mkts) if (mineOf.has(mk.id)) mk.myPick = mineOf.get(mk.id);
+  for (const mk of slice) mk.outsHTML = outcomesHTML(mk);   // only for the cards we actually render
   const ml = $("marketsList");
   if (!visible.length) {
     ml.innerHTML = '<span class="dim">' + (mkts.length
@@ -503,18 +420,21 @@ function render() {
       + (visible.length !== mkts.length ? window.t("bet.countFiltered", " (filtered from {all})", { all: mkts.length }) : "")
     : "";
 
-  // my bets
-  const mine = mkts.filter((m) => m.myTotal > 0);
+  // my picks: right, wrong, called off, or still waiting (then the match's own status)
+  const mine = mkts.filter((m) => m.myPick != null);
   gate({ mybets: signedIn && mine.length > 0 });
   if (mine.length) $("myBetsList").innerHTML = mine.map((mk) => {
-    const c = claimable(mk);
     let tag = esc(statusText(mk));            // plain text into innerHTML: escaped (see marketCard)
-    if (c > 0) tag = '<span class="b ok">' + window.t("bet.toCollect", "💰 {amt} to collect", { amt: rawToNado(c) }) + "</span>";
-    else if (mk.claimed) tag = '<span class="b dimb">' + window.t("bet.collectedTag", "collected ✓") + "</span>";
+    if (mk.voided) tag = '<span class="b dimb">' + window.t("bet.calledOff", "called off") + "</span>";
+    else if (mk.resolved) tag = mk.winner === mk.myPick
+      ? '<span class="b ok">' + window.t("bet.right", "✓ right · +{n}", { n: POINTS }) + "</span>"
+      : '<span class="b dimb">' + window.t("bet.outcomeWon", "{lab} won", { lab: esc(mk.labels[mk.winner]) }) + "</span>";
     return '<div class="pos" data-m="' + mk.id + '" style="cursor:pointer"><span>' + esc(mk.title) +
-      ' <span class="dim">· ' + rawToNado(mk.myTotal) + " staked</span></span><span>" + tag + "</span></div>";
+      ' <span class="dim">· ' + esc(mk.labels[mk.myPick]) + "</span></span><span>" + tag + "</span></div>";
   }).join("");
   $("myBetsList").querySelectorAll(".pos").forEach((el) => el.onclick = () => selectMarket(el.dataset.m));
+
+  renderRanking(sto);
 
   // sources panel — the well-known free public feeds a resolver bot can read (no on-chain registry in the
   // zkVM port: each market simply names its source as free text, resolved back from its digest)
@@ -528,77 +448,56 @@ function render() {
     const want = '<option value="">' + esc(window.t("bet.sourceNone", "— none / I'll resolve it —")) + '</option>'
       + KNOWN_SOURCES.map((k) => '<option value="' + esc(k) + '">' + esc(SOURCES[k].label) + " · " + esc(SOURCES[k].site) + "</option>").join("");
     if ($("cmSource").innerHTML !== want) { $("cmSource").innerHTML = want; $("cmSource").value = cur; fillLeagues(); }
-    gate({ adminCfg: false });   // no admin/protocol config in the permissionless zkVM port
   }
   renderActive(sto);
+}
+
+// the ranking: the first TOP players, plus my own row when I stand below them
+const TOP = 10;
+function renderRanking(sto) {
+  const all = ranking(sto), at = all.findIndex((r) => r.who === dapp.me);
+  const rows = all.slice(0, TOP).map((r, i) => [r, i]);
+  if (at >= TOP) rows.push([all[at], at]);
+  $("rankList").innerHTML = !rows.length
+    ? '<span class="dim">' + window.t("bet.rankEmpty", "The first posted result with a right pick opens the ranking.") + "</span>"
+    : rows.map(([r, i]) => '<div class="pos' + (i === at ? " me" : "") + '"><span><b>' + (i + 1) + ".</b> " + esc(disp(r.who))
+        + ' <span class="dim">· ' + window.t("bet.rightOf", "{right} of {played} right", { right: r.right, played: r.played }) + "</span></span><b>"
+        + window.t("bet.pointsN", "{n} {n|one:point|other:points}", { n: r.points }) + "</b></div>").join("");
 }
 
 function renderActive(sto) {
   const shown = activeMarket != null && parseMarket(sto, activeMarket);
   gate({ activeMarket: !!shown });
   if (!shown) return;
-  const mk = shown;
+  const mk = shown, mine = myPicks(sto).get(mk.id);
+  if (mine != null) mk.myPick = mine;
   $("mId").textContent = "#" + mk.id;
   $("mTitle").textContent = mk.title;
   $("mStatus").textContent = statusText(mk);
-  $("mPool").textContent = rawToNado(mk.total) + " NADO";
-  $("mSource").textContent = mk.source ? (mk.source + (mk.ev ? window.t("bet.eventTag", " · event {ev}", { ev: mk.ev }) : "")) : "—";
+  $("mPool").textContent = String(mk.total);
+  $("mSource").textContent = mk.source ? (mk.source + (mk.ev ? window.t("bet.eventTag", " · event {ev}", { ev: mk.ev }) : "")) : creatorPosts[mk.id] ? disp(mk.creator) : "—";
   loadEventDetails(mk);   // pull kickoff / league / status / score from the source (best-effort)
-  shareInvite("market", mk.id, window.t("bet.shareMatch", "Bet on {title} on NADO:", { title: mk.title }), 180);
+  shareInvite("market", mk.id, window.t("bet.shareMatch", "Pick the result of {title} on NADO:", { title: mk.title }), 180);
 
-  // outcome picker (only clickable while open)
-  $("mOutcomes").outerHTML = outcomesHTML(mk, { select: mk.status === "open", click: mk.status === "open" }).replace('class="outs"', 'class="outs" id="mOutcomes"');
+  // outcome picker (clickable while open, until my one pick is made)
+  const canPick = mk.status === "open" && mine == null;
+  $("mOutcomes").outerHTML = outcomesHTML(mk, { select: canPick, click: canPick }).replace('class="outs"', 'class="outs" id="mOutcomes"');
   $("mOutcomes").querySelectorAll(".out[data-click]").forEach((el) => el.onclick = () => { selOutcome = Number(el.dataset.o); render(); });
-
-  // bet builder
-  const canBet = mk.status === "open";
-  gate({ betBuilder: canBet });
-  if (canBet) {
-    dapp.syncStakeSlider(dapp.exec);   // keep the % slider in step with your live playable balance
-    const stake = nadoToRaw($("stakeAmt").value);
-    let prev = "";
-    if (selOutcome != null && stake) {
-      const np = mk.pools[selOutcome] + Number(stake), nt = mk.total + Number(stake);
-      const win = Math.floor(Number(stake) * nt / np);
-      prev = window.t("bet.payoutPreview", "If {lab} wins and no one else bets, ≈ {win} NADO ({x}×). Live odds move as others bet.", { lab: esc(mk.labels[selOutcome]), win: rawToNado(win), x: (win / Number(stake)).toFixed(2) });
-    } else if (selOutcome == null) prev = window.t("bet.pickAbove", "Pick an outcome above.");
-    $("payoutPreview").innerHTML = prev;
-    const confirming = dapp.busy("bet", "market", mk.id);
-    const ok = selOutcome != null && stake && dapp.me && dapp.exec >= stake && !confirming;
+  gate({ betBuilder: canPick });
+  if (canPick) {
+    const confirming = dapp.busy("pick", "market", mk.id), ok = selOutcome != null && dapp.me && !confirming;
     $("btnBet").disabled = !ok;
     $("btnBet").classList.toggle("pulse", !!ok);
-    $("btnBet").textContent = confirming ? window.t("bet.btnConfirming", "⏳ Bet placed — confirming…")
-      : (selOutcome != null ? window.t("bet.btnBetOn", "Place bet on {lab}", { lab: mk.labels[selOutcome] }) : window.t("bet.btnBet", "Place bet"));
-    const hint = $("betHint");
-    let h = "";
-    if (!dapp.me) h = window.t("bet.signInToBet", "Sign in to bet.");
-    else if (selOutcome != null && stake && dapp.exec < stake) h = window.t("bet.notEnough", "Not enough playable NADO — deposit at least {amt} more above.", { amt: rawToNado(stake - dapp.exec) });
-    hint.textContent = h; hint.classList.toggle("hidden", !h);
+    $("btnBet").textContent = confirming ? window.t("bet.btnConfirming", "Pick sent — confirming…")
+      : selOutcome != null ? window.t("bet.btnPickOn", "Pick {lab}", { lab: mk.labels[selOutcome] }) : window.t("bet.pickOutcome", "Pick an outcome");
+    $("betHint").textContent = !dapp.me ? window.t("bet.signInToPick", "Sign in to pick.")
+      : window.t("bet.pickRule", "One pick per match, and it is final. A right pick earns {n} points.", { n: POINTS });
   }
-
-  // my positions in this match
-  const posEl = $("myPositions");
-  const held = mk.myStakes.map((s, i) => ({ s, i })).filter((x) => x.s > 0);
-  if (held.length) {
-    posEl.innerHTML = '<div class="divlabel">' + window.t("bet.yourBetsHere", "Your bets on this match") + '</div>' + held.map((x) => {
-      let tail = "";
-      if (mk.resolved) tail = x.i === mk.winner ? '<span class="b ok">' + window.t("bet.won", "won") + '</span>' : '<span class="b dimb">' + window.t("bet.lost", "lost") + '</span>';
-      else if (mk.voided) tail = '<span class="b void">' + window.t("bet.refund", "refund") + '</span>';
-      return '<div class="pos"><span>' + esc(mk.labels[x.i]) + " · " + rawToNado(x.s) + " NADO</span><span>" + tail + "</span></div>";
-    }).join("");
-  } else posEl.innerHTML = "";
-
-  // claim
-  const c = claimable(mk), cr = $("claimRow"); cr.innerHTML = "";
-  if (c > 0) {
-    const b = document.createElement("button"); b.className = "primary pulse"; b.style.width = "100%";
-    b.textContent = mk.voided ? window.t("bet.reclaim", "↩ Reclaim {amt} NADO", { amt: rawToNado(c) }) : window.t("bet.collect", "💰 Collect {amt} NADO", { amt: rawToNado(c) });
-    b.onclick = () => claimMarket(mk.id); cr.appendChild(b);
-  } else if (mk.claimed && mk.myTotal > 0) {
-    cr.innerHTML = '<div class="small dim">' + window.t("bet.alreadyCollected", "You already collected from this match.") + '</div>';
-  }
-
-  renderBook(mk);
+  $("myPositions").innerHTML = mine == null ? ""
+    : '<div class="pos"><span>' + window.t("bet.yourPick", "your pick: {lab}", { lab: esc(mk.labels[mine]) }) + "</span><span>"
+      + (mk.voided ? '<span class="b dimb">' + window.t("bet.calledOff", "called off") + "</span>"
+        : !mk.resolved ? "" : mine === mk.winner ? '<span class="b ok">' + window.t("bet.right", "✓ right · +{n}", { n: POINTS }) + "</span>"
+        : '<span class="b dimb">' + window.t("bet.outcomeWon", "{lab} won", { lab: esc(mk.labels[mk.winner]) }) + "</span>") + "</span></div>";
 
   // resolve/void controls — shown to anyone who may resolve THIS market (its named resolvers, or the
   // admin for a legacy market)
@@ -613,54 +512,17 @@ function renderActive(sto) {
   }
 }
 
-// ---- the bank panel ------------------------------------------------------------------------------
-// One call into the shared scaffold, which renders the four honest states of a book (nobody banks this
-// yet · you are the bank · someone else banks it · settled) and wires its own buttons. The only thing
-// this game supplies is what those states MEAN here: whether the market is still open, who won, and the
-// labels for the money lines.
-function renderBook(mk) {
-  const el = $("bookBody");
-  if (!el) return;
-  gate({ bookPanel: true });
-  book.panel(el, mk.book, {
-    labels: mk.labels,
-    open: mk.status === "open",
-    settled: mk.resolved || mk.voided,
-    voided: mk.voided,
-    winner: mk.winner,
-    myBook: mk.myBook,
-    onPost: (v) => {
-      const raw = BigInt(Math.floor(Number(nadoToRaw(v)) / UNIT) * UNIT);
-      if (!raw) return alertBar(window.t("bet.enterBankroll", "Enter a bankroll (NADO)."));
-      book.post(mk.id, raw, window.t("bet.callBook", "put up {amt} NADO as the bank · match #{id}",
-        { amt: rawToNado(raw), id: mk.id }), mk.book);
-    },
-    onBack: (i, v) => {
-      const raw = BigInt(Math.floor(Number(nadoToRaw(v)) / UNIT) * UNIT);
-      book.back(mk.book, i, raw, window.t("bet.callBack", "back {lab} at {p} for {amt} · match #{id}",
-        { lab: mk.labels[i], p: (mk.book.odds[i] / 100).toFixed(2) + "×", amt: rawToNado(raw), id: mk.id }), mk.myBook);
-    },
-    quoteLabel: (i, pct) => window.t("bet.callQuote", "price {lab} at {p} · match #{id}",
-      { lab: mk.labels[i], p: (pct / 100).toFixed(2) + "×", id: mk.id }),
-    claimLabel: window.t("bet.callBclaim", "collect from the bank · match #{id}", { id: mk.id }),
-    sweepLabel: window.t("bet.callBsweep", "sweep the book · match #{id}", { id: mk.id }),
-  });
-}
-
 // ---- boot ----------------------------------------------------------------------------------------
 function wireUI() {
   wireWallet(dapp);
-  dapp.wireAutoCollect();   // shared "Auto-collect my winnings" opt-out toggle (#autoCollect)
-  stickyInputs(dapp, ["stakeAmt", "bankAmt", "cmTitle", "cmLabels", "cmEvent", "cmCloseMin", "cmVoidHrs", "cmBankroll"]);
+  stickyInputs(dapp, ["cmTitle", "cmLabels", "cmEvent", "cmCloseMin", "cmVoidHrs"]);
   // the fixture browser: source picks the competition list, Browse pulls what's actually coming up
   $("cmSource").onchange = () => { fillLeagues(); $("fixList").innerHTML = ""; };
   $("btnBrowse").onclick = () => loadFixtures().catch(() => {});
   $("cmLeague").onchange = () => loadFixtures().catch(() => {});
-  $("btnBet").onclick = placeBet;
-  // shared SDK stake slider: the stake input + a 0–100% slider + Max, bound to your playable balance
-  dapp.wireStakeSlider(() => dapp.exec, () => { if (lastSto) renderActive(lastSto); });
+  $("btnBet").onclick = placePick;
   $("btnCreate").onclick = createMarket;
-  $("btnShare").onclick = () => share(base() + "/?market=" + activeMarket, window.t("bet.shareThis", "Bet on this match on NADO:"), $("btnShare"));
+  $("btnShare").onclick = () => share(base() + "/?market=" + activeMarket, window.t("bet.shareMatch", "Pick the result of {title} on NADO:", { title: (lastSto && parseMarket(lastSto, activeMarket) || {}).title || "#" + activeMarket }), $("btnShare"));
   // ONE delegated handler for the whole (capped) list — a card click selects, "Show more" grows the slice.
   // Delegation means we don't (re)bind a listener per card, so cost stays flat as the board grows.
   $("marketsList").addEventListener("click", (e) => {

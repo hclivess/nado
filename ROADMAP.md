@@ -47,7 +47,7 @@ of it is still open.
 
 **What we have that they don't** (and should not throw away):
 27 provable contracts (games and finance) on a permissionless zkVM (`execnode/games/`, 788 KB — banked games with a
-real 1% edge, two parimutuel markets, a full NFT with marketplace and escrowed bids in `pets.py`), a
+real 1% edge, free match picks for points, a full NFT with marketplace and escrowed bids in `pets.py`), a
 shielded pool, post-quantum signatures throughout, HTLC without a custodian, a working forum, and a
 faucet. That is a *product* layer with no *market* layer under it.
 
@@ -60,7 +60,7 @@ Solana's machine is **rake**. Every dollar in §0 is somebody's cut of somebody 
 NADO's design is the opposite on purpose:
 - **Protocol fees are destroyed**, credited to no one (`ops/account_ops.py:41-42`); block reward is
   flat and bond-elastic, explicitly *not* fee-weighted.
-- **Apps are rake-free by convention** — `bet.py` "never mints, never profits"; the duels have no house and no
+- **Apps are rake-free by convention** — `bet.py` takes and pays no NADO at all; the duels have no house and no
   dealer; pets' mint/train/build fees are **burned**, not captured; banked games' edge accrues to
   whichever *user* opened the table, not to us.
 - **No authority** — no address can freeze, censor, or seize.

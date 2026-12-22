@@ -8,9 +8,9 @@ builder's exec_genesis at the old chain's tip (its exec cursor — what build() 
 loaded by the real genesis loader. The same calls are played on both, the new chain `h` blocks past its block 0 standing
 for the old chain `h` blocks past its tip (heights do not advance while the chain is down). (Replaces the gen-28 ->
 gen-29 test G9 slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10-27.)
-  1. bet — tote stakes and book positions (hash keys over owner digests), a resolver row (a hash key over a STRING
-     argument's digest): on the new chain the views report the same stakes, the carried resolver resolves, and each
-     claim pays EXACTLY what the same claim pays on the old chain;
+  1. bet — picks (hash keys over player digests), a resolver row (a hash key over a STRING argument's digest): on the
+     new chain the views report the same picks, a player who picked still cannot pick again, and the carried resolver
+     resolves (free picks since #249; the stakes this section used to compare are gone with the old rules);
   2. pets — a farm staffed by a pet BEFORE the tip, so production has accrued and is not yet banked when the carry is
      built: the carry banks it to the owner (pets._bank_at_tip, the contract's own _accrue at the tip), so the owner
      holds EXACTLY what the old chain gives them had anyone made the permissionless collect() at the tip — not one
@@ -46,7 +46,7 @@ import tools.alphanet6_carryforward as C
 import _harness
 T = _harness.Report()
 BANK, A, CC, R1, OWN = "ndoBANK", "ndoAAA", "ndoCCC", "ndoRES1", "ndoPETS"
-UNIT, M, TIP = B.UNIT, 77, 5000
+M, TIP = 77, 5000
 ELAPSED = 900                                         # blocks past the tip at which both chains collect
 
 
@@ -65,7 +65,7 @@ def call(st, cid, who, method, args, value=None, tag=""):
     return st.apply_blob(p, who, f"{method}{tag}{who}{args}{st.cursor}")
 
 
-# ---- the old chain: a market with tote and book positions, and two working farms ------------------------------------
+# ---- the old chain: a market with two picks, and two working farms ------------------------------------
 old = fresh("old.json")
 for w in (BANK, A, CC, OWN):
     old.credit_deposit(w, 10**13)
@@ -75,11 +75,8 @@ bc = old.contract_id(BANK, bcode, "b")
 lock = old.block_ts + 3600
 r = call(old, bc, BANK, "create_market", [M, 3, lock, lock + 7200, "Final?\nHome\nAway\nDraw", "src", "ev", 1, R1, 0, 0])
 T.check("setup: a market is created", r.endswith("-> ok"), r)
-call(old, bc, A, "bet", [M, 0], 30 * UNIT)
-call(old, bc, CC, "bet", [M, 1], 10 * UNIT)
-call(old, bc, BANK, "book", [M], 500 * UNIT)
-call(old, bc, BANK, "quote", [M, 2, 250])
-call(old, bc, CC, "back", [M, 2], 40 * UNIT)
+call(old, bc, A, "pick", [M, 0])
+call(old, bc, CC, "pick", [M, 2])
 
 pcode = P.build()
 old.apply_blob({"op": "deploy", "runtime": "zkvm", "code": pcode, "abi": P.ABI, "nonce": "p"}, OWN, "dp")
@@ -105,8 +102,7 @@ call(old, pc, OWN, "build", [2, 0, farmers[1]], P.BUILD_FEE)
 call(old, pc, OWN, "staff", [2, farmers[1]])
 T.check("setup: farm 2 is built and staffed at the tip", prd(old, P.BP, 2) == farmers[1] and prd(old, P.BSI, 2) == TIP)
 snapshot = copy.deepcopy({"contracts": old.contracts, "zk_addrs": old.zk_addrs, "bridge": old.bridge})
-VIEWS = (("stake_of", [M, 0, A]), ("stake_of", [M, 1, CC]), ("total_of", [M, CC]), ("bstake_of", [M, 2, CC]),
-         ("bpay_of", [M, 2, CC]), ("claimed_of", [M, A]))
+VIEWS = (("pick_of", [M, A]), ("pick_of", [M, CC]), ("pick_of", [M, BANK]), ("resolver_of", [M, R1]))
 views_old = {(m, str(a)): old.view(bc, m, a) for m, a in VIEWS}
 old.save()
 cp = os.path.join(HOME, "exec_state.copy.json")
@@ -127,26 +123,28 @@ T.check("tools/carry.py carries the saved state at its tip: both contracts", p.r
 
 
 def play(st, at):
-    """collect both farms and settle the market `at` blocks past the tip; (harvests, payouts)"""
+    """collect both farms and settle the market `at` blocks past the tip; (harvests, what the market did)"""
     st.cursor = at
     call(st, pc, OWN, "collect", [1])
     h1 = st.view(pc, "res_of", [OWN, 0])
     call(st, pc, OWN, "collect", [2])
     h2 = st.view(pc, "res_of", [OWN, 0]) - h1
+    st.block_ts = lock - 1
+    pay = {"a second pick": call(st, bc, CC, "pick", [M, 1]).endswith("-> ok"),
+           "a first pick": call(st, bc, BANK, "pick", [M, 1]).endswith("-> ok")}
     st.block_ts = lock + 1
-    rr = call(st, bc, R1, "resolve", [M, 2])
-    pay = {"resolve": rr.endswith("-> ok")}
-    for w, meth in ((A, "claim"), (CC, "claim"), (CC, "bclaim")):
-        b4 = st.bridge.get(w, 0)
-        call(st, bc, w, meth, [M])
-        pay[(w, meth)] = st.bridge.get(w, 0) - b4
+    pay["resolve"] = call(st, bc, R1, "resolve", [M, 2]).endswith("-> ok")
+    v = st.decode_view(st.contracts[bc])
+    pay["picks"] = [(v["pp"][k], v["po"][k]) for k in sorted(v["pp"], key=int)]
+    pay["winner"] = v["rs"][str(M)]
     return {"farm 1 (staffed before the tip)": h1, "farm 2 (staffed at the tip)": h2}, pay
 
 
 harv_old, pay_old = play(old, TIP + ELAPSED)
 harv_alt, _ = play(alt, TIP + ELAPSED)
-T.check("setup: on the old chain both farms produce and the winner's book position pays",
-        all(harv_old.values()) and pay_old[(CC, "bclaim")] == 100 * UNIT, (harv_old, pay_old))
+T.check("setup: on the old chain both farms produce, one more pick lands, a repeated one does not, the result does",
+        all(harv_old.values()) and pay_old["a first pick"] and not pay_old["a second pick"] and pay_old["resolve"]
+        and len(pay_old["picks"]) == 3 and int(pay_old["winner"]) == 3, (harv_old, pay_old))
 
 # ---- the carry (the reroll builder's path, at the old chain's tip) --------------------------------------------------
 pots = {cid: int(snapshot["bridge"].get(cid, 0)) for cid in snapshot["contracts"]}
@@ -175,11 +173,11 @@ T.check("4. ...its root is genesis_root(), and the pots are the old chain's",
         new.state_root() == EG.genesis_root() and {c: int(new.bridge.get(c, 0)) for c in recs} == pots)
 new.cursor, new.block_ts = 10, old.block_ts
 views_new = {(m, str(a)): new.view(bc, m, a) for m, a in VIEWS}
-T.check("1. the carried views report exactly the old chain's positions", views_new == views_old
-        and views_old[("stake_of", str([M, 0, A]))] == 30 * UNIT and views_old[("bpay_of", str([M, 2, CC]))] == 100 * UNIT,
+T.check("1. the carried views report exactly the old chain's picks", views_new == views_old
+        and list(views_old.values()) == [1, 3, 0, 1],
         (views_new, views_old))
 harv_new, pay_new = play(new, ELAPSED)
-T.check("1. the carried resolver resolves, and every claim pays exactly what it pays on the old chain",
+T.check("1. the carried market plays on exactly as on the old chain: picks, refusals, result",
         pay_new == pay_old, (pay_new, pay_old))
 T.check("2. a farm staffed AT the tip produces exactly the old chain's harvest the same blocks later",
         harv_new["farm 2 (staffed at the tip)"] == harv_old["farm 2 (staffed at the tip)"], (harv_new, harv_old))

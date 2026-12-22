@@ -1,7 +1,7 @@
 // crossweaverules.js — the rules of Crossweave, the page's copy of execnode/games/crossweave.py (tile, line_points, score).
 // INVARIANT: this file, the Python reference and the contract's SCORE fragment give the same score or the same refusal
 // for every run. An opener who seals a run the contract refuses can never open it and loses the pot.
-// tests/test_twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.py
+// tests/test_the_sealed_duel_pages_and_contracts_score_every_run_alike.py
 import { algHashn } from "./nadodapp.js";
 import { emptySlots, packSlots, unpackSlots, seeded } from "./planpieces.js";
 

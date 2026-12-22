@@ -1,4 +1,4 @@
-"""#249: Twentyfold, Crossweave and Eightbox (the successors of blackjack, hold'em and dice). An opener who seals a run
+"""#249: Twentyfold, Crossweave, Eightbox and Trailpaws (the successors of blackjack, hold'em, dice and the hamster races). An opener who seals a run
 the contract refuses can never open it and loses the pot, so three things score every run alike: the Python reference,
 the contract (joined through its own `join`, leaving no scratch behind) and the page's rules (the .mjs leg)."""
 import json
@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from execnode import zkvm2                                                       # noqa: E402
-from execnode.games import _sealed as S, twentyfold, crossweave, eightbox  # noqa: E402
+from execnode.games import _sealed as S, twentyfold, crossweave, eightbox, trailpaws  # noqa: E402
 
 rng = random.Random(249)
 A, B, C = 0xA11CE << 80, 0xB0B << 90, 0xCAFE << 70
@@ -34,6 +34,10 @@ def a_run(n, X):
     elif n == "crossweave":
         p = rng.sample(range(1, 21), 16)
         r = sum((c if rng.random() < .95 else 0) << (5 * i) for i, c in enumerate(p))
+    elif n == "trailpaws":
+        # few runners, so that a leg is often kept and a hamster often tired below 0
+        who = rng.sample(range(1, 7), rng.randrange(1, 7)) + [0] * (rng.random() < .3)
+        r = sum(rng.randrange(5) << (3 * h) for h in range(6)) + sum(rng.choice(who) << (3 * i) for i in range(6, 18))
     else:
         p = list(range(1, 11))
         if rng.random() < .6:
@@ -52,7 +56,7 @@ def run(code, st, who, method, *args, value=0, cursor=100, meter=None):
 
 
 vec = {}
-for n, X in (("twentyfold", twentyfold), ("crossweave", crossweave), ("eightbox", eightbox)):
+for n, X in (("twentyfold", twentyfold), ("crossweave", crossweave), ("eightbox", eightbox), ("trailpaws", trailpaws)):
     code = X.build()
     games = [1, 2, 77, 2 ** 31 - 1] + [rng.randrange(1, 2 ** 31) for _ in range(12)]
     runs = [[g, str(r), X.score(g, r)] for g in games for r in [a_run(n, X) for _ in range(40)] + [0]]
@@ -92,14 +96,14 @@ ck("a duel's pot cannot be taken that way, whoever asks", not any(run(new, duel,
 ck("an old table's number cannot be opened as a duel", not run(new, st, B, "open", T, 7)[0])
 ck("NADO sent to returnBank comes back", not run(new, st, C, "returnBank", T, value=1)[0])
 
-p = subprocess.run(["node", os.path.join(ROOT, "tests", "twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.mjs")],
+p = subprocess.run(["node", os.path.join(ROOT, "tests", "the_sealed_duel_pages_and_contracts_score_every_run_alike.mjs")],
                    input=json.dumps(vec), capture_output=True, text=True, cwd=ROOT)
 if p.returncode or not p.stdout.strip():
     print("FAIL the pages' rules did not run:", p.stderr[-800:])
     sys.exit(1)
 res = json.loads(p.stdout.strip().splitlines()[-1])
 checks += res["out"]
-GAMES = {"twentyfold": twentyfold, "crossweave": crossweave, "eightbox": eightbox}
+GAMES = {"twentyfold": twentyfold, "crossweave": crossweave, "eightbox": eightbox, "trailpaws": trailpaws}
 ck("the reference gives the computer's runs the page's score", all(GAMES[n].score(g, int(r)) == s for n, g, r, s in res["bests"]), len(res["bests"]))
 for name, ok, detail in checks:
     print(("ok   " if ok else "FAIL ") + name + (f" ({detail})" if detail else ""))

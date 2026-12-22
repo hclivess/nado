@@ -53,7 +53,7 @@ DECLARED = {
     "beacon_client_cache.mjs": ("library", "the JS leg of test_exec_beacon_reaches_the_game_client"),
     "minelayer_page_and_contract_answer_every_field_alike.mjs": ("library", "the JS leg of test_minelayer_page_and_contract_answer_every_field_alike"),
     "sixfold_page_and_contract_score_every_run_alike.mjs": ("library", "the JS leg of test_sixfold_page_and_contract_score_every_run_alike"),
-    "twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.mjs": ("library", "the JS leg of test_twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike"),
+    "the_sealed_duel_pages_and_contracts_score_every_run_alike.mjs": ("library", "the JS leg of test_the_sealed_duel_pages_and_contracts_score_every_run_alike"),
     "_sealed_walk.mjs": ("library", "the shared journey of every sealed duel's page walk"),
     "protocol_hook.mjs": ("library", "Node resolve hook mapping /protocol.js to the rendered module for the .mjs tests"),
     "mutation_check.py": ("library", "the mutation harness test_tests_can_fail drives"),

@@ -7,7 +7,7 @@ rank) be paid at most once, so re-running is safe; the payout is auditable (anyo
 board and check the same addresses were paid).
 
 Leaderboard = WINS (a uniform, on-chain-settled metric across both game shapes):
-  · duel games (scrapline, stormhold, sixfold, minelayer, eightbox, twentyfold): a settled game's winner (wr = 1→p1, 2→p2)
+  · duel games (scrapline, stormhold, sixfold, minelayer, eightbox, twentyfold, trailpaws): a settled game's winner (wr = 1→p1, 2→p2)
   · banked games (slots): a settled seat that WON (gw truthy), credited to its player (ga)
 
 Payout: a per-game daily budget split by rank (Webgame's Odměny taper). Run daily (cron / a NADO routine).
@@ -36,7 +36,7 @@ GAMES = [
     (6, "13b82a08e3278cc56f50c14b092804d4", "banked"),     # slots
     (7, "31691dd8ff6ed950aab4440278d38351", "duel"),      # minelayer (mines until 2026-12-22, same contract id)
     (8, "00cc28b5073fe6f26ced661dc5347c6e", "hexholm-daily"),  # hexholm daily island (free airdrop play, replay-verified)
-    (9, "3d9b9eeb0c7116f1461bc2b6cadcfe7a", "hamster-daily"),  # hamster Daily Derby (free handicapping, replay-verified)
+    (9, "3d9b9eeb0c7116f1461bc2b6cadcfe7a", "duel"),      # trailpaws (hamster until 2026-12-22, same contract id)
     (10, "bd455ca1756f1fdfb37675b3abb0e6c5", "connect4-daily"),   # connect four Daily Drop (free solo-vs-bot, replay-verified)
     (11, "c3e4ec9b40aa6784fcfeac6aa26eb75f", "reversi-daily"),    # reversi Daily Flip (free solo-vs-bot, replay-verified)
     (12, "532ca2459a8685d614e9a2af5754bb7f", "tictactoe-daily"),  # tic-tac-toe Daily Three (free solo-vs-bot, replay-verified)
@@ -46,7 +46,6 @@ GAMES = [
 # The value is an ARGV PREFIX (cid + day are appended), so one oracle can serve several games — the three
 # board games share a harness and differ only by their pure rule set, so they share an oracle too.
 DAILY_VERIFY = {"hexholm-daily": ["tests/hexholm_daily_verify.mjs"],
-                "hamster-daily": ["tests/hamster_daily_verify.mjs"],
                 "battleship-daily": ["tests/battleship_daily_verify.mjs"],
                 "tictactoe-daily": ["tests/board_daily_verify.mjs", "tictactoe"],
                 "connect4-daily": ["tests/board_daily_verify.mjs", "connect4"],

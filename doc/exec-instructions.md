@@ -355,56 +355,37 @@ dedicated read API. The live contract is `execnode/games/roulette.py`.
 {"op":"call","contract":"186ebadb975794e2ed7eeb1c7b5115a5","method":"settle","args":[7]}
 ```
 
-## 5c. Sports Bet (example contract — parimutuel + per-market resolvers)
+## 5c. Bet (example contract — match picks for points + per-market resolvers)
 
-Sports Bet (`execnode/games/bet.py`, runtime `zkvm`) is the first example contract whose outcome is **not**
-derivable from chain randomness — it settles on a **real-world result**.
+Bet (`execnode/games/bet.py`, runtime `zkvm`) is the first example contract whose outcome is **not** derivable from the
+chain — it settles on a **real-world result**. It is free to play: no method takes NADO and none pays any. Before
+2026-12-22 it ran a stake pool and a fixed-odds book; issue #249 replaced both.
 
-**What "parimutuel" means (plain language).** All money bet on a match goes into **one shared pot**. Nobody
-offers you odds and nobody takes the other side of your bet — **you bet against the other bettors**. When
-the result is posted, everyone who picked the winning outcome splits the whole pot in proportion to what
-they put in:
+**Picks and points.** Until a market's lock time anyone may pick one outcome, once per market; the pick is final. When
+the result is posted every right pick is worth 10 points. The contract holds no score: the ranking is counted by readers
+from the public pick records (`pm` market, `pp` player, `po` outcome+1, numbered `0..tot-1`).
 
-```
-your payout = your_stake × total_pot ÷ winning_side's_pool
-```
+**Per-market resolvers.** A blockchain can't see a football score, so each market names its own **resolver set at
+creation** — up to 3 addresses with an **M-of-N threshold** (each resolver votes once; the first outcome to reach the
+threshold finalizes). Naming nobody makes the creator the sole resolver. Markets are **permissionless** — anyone can
+list one. A resolver can `void(m)` a postponed match, and once the market's **deadline** passes *anyone* may; a match
+called off scores for nobody.
 
-Example: 800 NADO is bet on Arsenal, 700 on Chelsea (pot 1500). Arsenal wins → each Arsenal backer gets
-their stake × 1500/800 ≈ **1.87×**; Chelsea backers get nothing. The "odds" shown in the UI are just the
-live pot ratio and move as people bet — exactly like a racetrack tote board (that's where the word comes
-from: *pari mutuel*, French for "mutual bet", invented for horse racing in 1867). Because the pot only
-redistributes, the contract **never mints, never profits, and can never owe more than it holds**; payouts
-are pull-based (each bettor `claim`s their own share), so a market scales to any number of bettors.
+**zkVM data model.** Market metadata (title + outcome labels, source name, event id) are **string args** — digested at
+the call boundary, stored as digests, resolved back to the original text by `decode_view` ("hash on-chain, text in the
+transaction"). Views through `GET /exec/view`: `pick_of(m, addr)` (outcome+1, 0 = no pick), `vote_of(m, addr)`,
+`resolver_of(m, addr)`.
 
-**Per-market resolvers.** A blockchain can't see a football score, so each market names its own **resolver
-set at creation** — up to 3 addresses with an **M-of-N threshold** (each resolver votes once; the first
-outcome to reach the threshold finalizes). Naming nobody makes the creator the sole resolver. Markets are
-**permissionless** — anyone can list one. Bettor protections: a resolver can `void(m)` a postponed match
-(every stake refunds 1:1); once the market's **deadline** passes *anyone* may void it (a vanished resolver
-can't strand the pot); and a posted winner with **zero backers auto-voids** instead of resolving to an
-unpayable pool.
-
-**zkVM data model.** Market metadata (title + outcome labels, source name, event id) are **string args** —
-digested at the call boundary, stored as digests, resolved back to the original text by `decode_view`
-("hash on-chain, text in the transaction"). Money is tracked in UNITs of 10^4 raw (stakes must be UNIT
-multiples) so `stake×pot` stays inside the `DIVMODW` soundness window; a market's pot caps at 2^31 UNITs.
-Per-user positions live in hash-keyed slots (the VM's BLAKE2s `hash`) — the frontend reads them through the read-only **views**
-`claimable_of(m, addr)` / `stake_of(m, i, addr)` / `total_of(m, addr)` / `claimed_of(m, addr)` /
-`vote_of(m, addr)` via `GET /exec/view`.
-
-Methods: `create_market(m, nout, lock, deadline, desc, source, ev, thr, r1, r2, r3)` (11 args — they ride
-the `ARG` indexed-args bus; `desc` is a `\n`-joined blob — title then one label per outcome; `lock`/
-`deadline` are **wall-clock epoch seconds**, never block heights; pass `0` for empty resolver slots),
-`bet(m, outcome)` (+`value`), `resolve(m, outcome)`, `void(m)`, `claim(m)`. Outcomes are integers
-`0..nout-1` everywhere. The pro-rata `claim` division is a single `DIVMODW` (wide-divisor divmod). The full
-scenario suite (pro-rata math, resolver gating, void/deadline refunds, auto-void, 2-of-3 panels, split
-votes, double-claim guards, proofs of `create_market` and `claim`) is in `tests/test_games_e2e.py`.
+Methods: `create_market(m, nout, lock, deadline, desc, source, ev, thr, r1, r2, r3)` (11 args — they ride the `ARG`
+indexed-args bus; `desc` is a `\n`-joined blob — title then one label per outcome; `lock`/`deadline` are epoch seconds on
+the chain's clock, never block heights; pass `0` for empty resolver slots), `pick(m, outcome)`, `resolve(m, outcome)`,
+`void(m)`. Outcomes are integers `0..nout-1` everywhere. The scenario suites are `tests/test_games_e2e.py` and
+`tests/test_bet_picks_score_points_and_take_no_nado.py`.
 
 ```json
 {"op":"call","contract":"<bet cid>","method":"create_market","args":[770077,3,<lockEpoch>,<deadlineEpoch>,"Arsenal vs Chelsea\nArsenal\nDraw\nChelsea","thesportsdb","2052744",0,0,0,0]}
-{"op":"call","contract":"<bet cid>","method":"bet","args":[770077,0],"value":100000000000}
+{"op":"call","contract":"<bet cid>","method":"pick","args":[770077,0]}
 {"op":"call","contract":"<bet cid>","method":"resolve","args":[770077,0]}
-{"op":"call","contract":"<bet cid>","method":"claim","args":[770077]}
 ```
 
 ---

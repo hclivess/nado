@@ -39,7 +39,7 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
   only its `cid`); `chainResultAlg`/`algHashn` give a client-side preview that byte-matches the contract's
   in-VM alghash. Deploy with `python -m execnode.games.deploy <name>`.
 - **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, roulette, slots (banked/beacon);
-  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel), twentyfold / crossweave / eightbox (sealed tile and dice planning duels); **bet** (parimutuel — string
+  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel), twentyfold / crossweave / eightbox / trailpaws (sealed tile, dice and relay planning duels); **bet** (parimutuel — string
   metadata stored as digests, per-user positions via read-only view methods); **battleship** (alghash
   merkle-sum board, per-shot proofs on the `ARG` bus); **pets** (tamagotchi NFTs — gene/stat/train +
   12-turn battle, differentially verified); **pool** (8-ball
@@ -74,7 +74,7 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
     (pro-rata pool splits: `payout = stake·pot ÷ pool`, price ratios) in ONE op instead of an unrolled
     long-division loop. It reuses the exact same 13-byte/4-sevenbit witness limbs (zero new columns) and the
     remainder lands in r7 like DIVMOD (`remw` is the safe remainder-to-dest macro). The parimutuel bet
-    contract's claim is its first consumer.
+    contract's claim (retired 2026-12-22) was its first consumer.
   - **Deliberately NOT changed:** true bitwise AND/OR/XOR (a full 64-bit decomposition costs ~64 new limb
     columns per row — bit tricks on small masks via ADD/MUL stay the idiom) and the 8-register file (ARG +
     scratch slots relieve the pressure; doubling the register one-hots would widen every row for little
