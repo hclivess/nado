@@ -27,10 +27,9 @@ from ops.data_ops import get_home
 
 HOME = get_home()
 # The hard safety floor inside prune_block_bodies, DERIVED exactly as the code derives it. This used to
-# read `REWARD_WINDOW + FINALITY_DEPTH + 1` (146) and stopped describing the code the moment the v2
-# registration-difficulty read window was added as a second floor: a rolling node that prunes a body inside
-# that window under-counts registers, derives a lower difficulty than archive nodes, and wedges. The real
-# floor is now ~24k blocks, so every scenario below was silently computing prune_below <= 0 and asserting
+# read `REWARD_WINDOW + FINALITY_DEPTH + 1` (146) and stopped describing the code the moment
+# a second, much deeper floor was added (ops/block_ops.prune_block_bodies: the registration anchor plus
+# BODY_RETENTION_FLOOR_EPOCHS of bodies), so every scenario below was silently computing prune_below <= 0 and asserting
 # against a prune that never happened — five checks red, all of them measuring nothing.
 FLOOR = max(REWARD_WINDOW + FINALITY_DEPTH + 1,
             POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH + FINALITY_DEPTH)

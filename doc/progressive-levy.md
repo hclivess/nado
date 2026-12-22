@@ -73,11 +73,9 @@ rational), and leaves the lane's yield far above anything that threatens the sec
 50 % starts to make "why bond at all" a fair question for a small validator, whose bonded-block income is
 already lottery-shaped.
 
-Second-order effect worth wanting: the dividend is fidelity-weighted (2..10), so as the chain ages the
-levy increasingly rewards *continuous presence* over headcount — the Sybil-costly metric §3 of
-presence-dividend.md requires. With weights at 2–3 today the pool is nearly flat per identity, so the
-PoSW entry cost (×32) is doing most of the anti-Sybil work right now; that improves by itself over the
-next month.
+Second-order effect worth wanting: the dividend is weighted by fidelity, up to 15, so as identities age the
+levy increasingly rewards *continuous presence* over headcount, the Sybil-costly metric §3 of
+presence-dividend.md requires. The cost of entry is a genuine device behind each identity.
 
 ## 4. What changing A requires — and why it cannot be ungated
 

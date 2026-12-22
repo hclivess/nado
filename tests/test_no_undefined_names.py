@@ -6,12 +6,10 @@ one is a NameError that fires only when that branch is reached:
 
   * nado.py:792          — every incoming-transfer alias lookup in account_mempool
   * forum/server.py:59   — address normalisation
-  * execnode/settlement_proofs.py:392,399 — `_bk` in verify_settlement_o1, the O(1) FOLDED settlement
-                           verifier, i.e. THE code path SETTLE_PROOF_RECURSIVE switches on for this release
+  * the folded settlement verifier of that time (since deleted), in the branch the release switched on
 
-The third is the one that makes this file necessary. tests/test_settlement_o1.py already exists and covers
-that function, but its full-recursion branch is opt-in behind NADO_HEAVY=1 (~15 GB, minutes), so a normal
-suite run executes the fast segment path and never reaches the NameError. No amount of ordinary testing was
+The third is the one that makes this file necessary. That function had a test, but the branch needed 15 GB and
+minutes to run, so it was opt-in and a normal suite run never reached the NameError. No amount of ordinary testing was
 going to find it: the defect lives specifically in the code that is too expensive to run by default.
 
 A static check has no such blind spot. It costs about a second and reads every branch whether or not anything

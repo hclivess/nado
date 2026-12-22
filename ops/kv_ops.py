@@ -1819,7 +1819,7 @@ def bond_since_del(address: str):
 
 def bond_since_revert_put(txid: str, prev):
     """Store the bond_since value that existed BEFORE a bond tx (prev=None => was unset), keyed by txid, so a
-    rollback restores it exactly. prev is packed with msgpack so None survives round-trip."""
+    rollback restores it exactly. prev is packed with JSON so None survives round-trip."""
     def _do(txn):
         txn.put(txid.encode(), _pack(prev), db=_dbs()["bond_since_revert"])
     _write(_do)
@@ -1882,7 +1882,7 @@ def htlc_all():
     return _read(_do)
 
 
-# --- INVITES (protocol.py "FUNDED INVITE LINKS"; doc/referrals.md): "invite:<id>" in the htlcs DB -> msgpack LIST
+# --- INVITES (protocol.py "FUNDED INVITE LINKS"; doc/referrals.md): "invite:<id>" in the htlcs DB -> JSON LIST
 # [sender, amount, expiry, status, claimant]. A list, never a dict: two nodes building the record in a different key
 # order would commit two byte strings for one state. Mutated in place by claim/refund (status "open" -> "claimed" /
 # "refunded", claimant "" -> address) and restored exactly on revert, like an HTLC doc. Same DB as the HTLCs so no new
@@ -2485,7 +2485,7 @@ def hb_revert_pop(epoch: int, address: str):
 
 
 # --- LEASE GRANTS (gen 25's LEASE_V2_EPOCH) --------------------------------------------------------------------
-# "lease:<address>:<epoch>" -> msgpack([lease_epochs]) in the devbind sub-DB — the same trick the eviction and
+# "lease:<address>:<epoch>" -> JSON([lease_epochs]) in the devbind sub-DB — the same trick the eviction and
 # enrolment rows use: consensus state, in the root, snapshot-carried, NO new sub-DB (a pre-gate root is untouched and a
 # node syncing across the gate needs no schema change). A recert's grant is what presence at any epoch is measured
 # against; a recert with no row (written before the gate) reads as POSW_LEASE_EPOCHS, the rule it was made under.
@@ -2525,10 +2525,10 @@ def lease_of(address: str, recert_epoch: int) -> int:
 
 
 # --- ONE DEVICE, ONE IDENTITY (gen 25's DEVICE_BIND_HEIGHT; ops/device_attest.device_binding_key) ---------------
-# devbind: <device key str> -> msgpack([address, epoch]) (leased) or msgpack([address, epoch, "perm"]) (permanent, from
+# devbind: <device key str> -> JSON([address, epoch]) (leased) or JSON([address, epoch, "perm"]) (permanent, from
 # DEVICE_BIND_PERMANENT_HEIGHT) — which identity a device certificate vouches for and the epoch of the LAST STATEMENT that
 # bound it (a leased binding is live for POSW_LEASE_EPOCHS from that epoch; a permanent one for life, movable after it).
-# Consensus state. devbind_revert: epoch|address -> msgpack([key, prev_address|None, prev_epoch[, prev_mode, prev_devkey]])
+# Consensus state. devbind_revert: epoch|address -> JSON([key, prev_address|None, prev_epoch[, prev_mode, prev_devkey]])
 # — the EXACT inverse for rollback.
 
 def devbind_get(key: str):
@@ -2594,7 +2594,7 @@ def devbind_del(key: str):
     _write(_do)
 
 
-# --- REFERRAL LINKS (protocol.py "REFERRALS"): "referral:<newcomer>" in the devbind DB -> msgpack [referrer, height].
+# --- REFERRAL LINKS (protocol.py "REFERRALS"): "referral:<newcomer>" in the devbind DB -> JSON [referrer, height].
 # Written once, by the newcomer's FIRST attested registration (account_ops), never changed; deleted only by the
 # rollback of that same block (the stored height names it). Consensus state like every devbind row. devbind_rows skips
 # the prefix — a two-field record would otherwise read as a device binding of the referrer.
@@ -2671,7 +2671,7 @@ def referral_children() -> dict:
     return _read(_do)
 
 
-# EVICTION ROWS (DEVICE_REBIND_INSTANT_HEIGHT) live in the devbind DB under "evict:<address>" — a msgpack list of
+# EVICTION ROWS (DEVICE_REBIND_INSTANT_HEIGHT) live in the devbind DB under "evict:<address>" — a JSON list of
 # [evict_epoch, voided_recert_epoch] pairs, ascending. Consensus state (in the root, snapshot-carried) like every other
 # devbind row; no new DB, so the root of every pre-gate state is untouched. present(addr, E) requires a recert NEWER
 # than max(voided_recert_epoch over evictions with evict_epoch <= E): the identity a device left is out of the open
@@ -2751,7 +2751,7 @@ def devbind_revert_pop(epoch: int, address: str):
 # every state written before the gate fires is untouched, and a node that syncs across the gate needs no
 # schema migration.
 #
-# THE RECORD IS PACKED POSITIONALLY, NEVER AS A DICT. msgpack preserves insertion order, so two nodes that
+# THE RECORD IS PACKED POSITIONALLY, NEVER AS A DICT. JSON preserves insertion order, so two nodes that
 # happen to build the same record with their keys in a different order write different bytes for identical
 # state — a root split that would only surface once a real enrolment landed. The field order below IS the
 # wire format: append to it, never reorder it.
@@ -3352,7 +3352,7 @@ def auth_history(address: str) -> list:
 
 
 # --- HELD TRANSFERS (protocol.py "DELAYED, CANCELLABLE TRANSFERS"): "hold:<release, 12 digits>:<txid>" in the htlcs DB ->
-# msgpack LIST [sender, recipient, amount], the recipient already alias-resolved at landing. Same DB as the HTLCs and invites,
+# JSON LIST [sender, recipient, amount], the recipient already alias-resolved at landing. Same DB as the HTLCs and invites,
 # so no new sub-DB enters the state root and the snapshot carries it; htlc_all skips the prefix. The zero-padded height makes
 # one block's releases one contiguous range (hold_due) and the whole table sort by release.
 _HOLD_PREFIX = b"hold:"
@@ -3437,7 +3437,7 @@ def auth_revert_pop(txid: str):
     return _write(_do)
 
 
-# --- TPM RETRY COUNT (ops/tpm_enrol retry spacing): "tpmretry:<ek identity>" in the devbind DB -> msgpack [n], the
+# --- TPM RETRY COUNT (ops/tpm_enrol retry spacing): "tpmretry:<ek identity>" in the devbind DB -> JSON [n], the
 # chip's client-failed enrolments, counted. Consensus state; devbind_rows skips the prefix.
 def tpm_retry_get(ek_identity: str) -> int:
     def _do(txn):

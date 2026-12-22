@@ -3,12 +3,12 @@ Stormhold — zkVM port (doc/exec-instructions.md). A 2-player staked DECK-BUILD
 Dominion-style genre (mechanics only — every name, card title and rules text is original; game mechanics
 are not copyrightable, names/text/art are, so none were copied). The FULL rules engine (26 kingdom cards +
 base cards, pending-decision stack, attacks/reactions) lives in the browser (static/stormhold-engine.js); the CONTRACT is an escrow + ordered move recorder + a
-mutual-agreement settle — the chess model. What chess does NOT have is randomness: Dominion shuffles. Every
-recorded move therefore pins a seed height rh = cursor + GAP (a FUTURE block nobody can predict when the
-move is signed); any shuffle the engine performs while replaying move k draws Fisher-Yates randomness from
-HASH(bh(rh_k) + bh(rh_k+1) + salt + i) — the shared cards.js chain-draw convention. `join` pins one more
-height kh for the kingdom selection + both starting-deck shuffles. So the whole game — kingdom, every
-shuffle, every draw — re-derives deterministically from the on-chain log + L1 block hashes, in any browser.
+mutual-agreement settle — the chess model.
+
+No chance decides a game: the kingdom and every shuffle follow from the table id, the same for both players and
+known before anyone stakes (rv = 2, see RV below). So any browser re-derives the whole game from the on-chain log.
+A table opened before rv existed replays under the rules it was opened with: each move pins rh = cursor + GAP, join
+pins kh, and the shuffles draw from HASH(bh(rh_k) + bh(rh_k+1) + salt + i), the shared cards.js convention.
 
 Unlike the strictly-alternating chess `move`, Stormhold turns are many moves long and attacks interpose the
 OPPONENT's decisions (Militia discards, Moat reveals) mid-turn — so the contract records WHO moved instead
@@ -17,7 +17,7 @@ move by the wrong actor (or any illegal move) marks the game corrupt in every ho
 and the move-clock refund path settles it — exactly chess's illegal-move trust model. The wager settles by
 resignation / mutual `agree` on the result (1=p1, 2=p2, 3=draw: chess's agree, verbatim) / refund-timeout.
 
-Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh.
+Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh 36 rv.
 Move log: mv[mc] = enc at field MV_BASE+mc · seed/actor: mh[mc] = (cursor+GAP)*4+side at field MH_BASE+mc,
 both keyed by gameId (frontend reads mv[g*10000+i] / mh[g*10000+i], view stride 10000). Scratch field 30.
 Methods: open(g)[stake] · join(g)[stake] · move(g,enc,ply) · agree(g,result) · resign(g) · abort(g) · cancel(g).

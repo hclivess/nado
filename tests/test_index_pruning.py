@@ -28,7 +28,7 @@ WHAT THESE CHECKS PIN
   * THE TWO DEPTHS STAY SEPARATE. Most of the saving comes from block_by_hash keeping 200x less than
     block_by_num; collapsing them to one number silently doubles the permanent index.
   * THE PRUNE LEAVES EVERY REAL CONSUMER RESOLVABLE — the deepest is BODY_RETENTION_FLOOR_EPOCHS epochs of
-    registration-difficulty lookback.
+    bodies behind the oldest registration anchor.
   * TWO WATERMARKS. Heights between lo_num and lo_hash lose their hash row while the num row must stay; a
     shared watermark advances past them and their num row is never collected once the deeper window catches
     up. That leak is invisible except as an index that stops shrinking.

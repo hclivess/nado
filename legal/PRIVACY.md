@@ -31,7 +31,7 @@ hide the fact that a shielded transaction occurred, or the fee.
 
 When you run a node it:
 
-- stores the **IP addresses and ports of peers** (`peers.dat`, `peers/`) and exchanges
+- stores the **IP addresses and ports of peers** (`peers.dat`) and exchanges
   them with other peers (peer discovery). Your own public IP is visible to every peer you
   connect to;
 - writes **logs** (`logs/`) that may contain peer IPs, request paths and errors;

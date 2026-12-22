@@ -83,9 +83,9 @@ def main():
         check("a LARGER retention is honoured (an operator may always keep more)",
               effective(HISTORY_RETENTION_BLOCKS * 4) == HISTORY_RETENTION_BLOCKS * 4)
 
-        # the floor must cover the whole registration-difficulty read window, which POSW_ANCHOR_OFFSET
-        # feeds — it moved 30 -> 150 on 2026-08-13 and this is what keeps that honest
-        check("the floor covers the reg-difficulty read window",
+        # the floor must cover the oldest anchor a registration can name (POSW_ANCHOR_OFFSET) and two days of bodies
+        # behind it, so a peer that was away can still replay from any rolling node
+        check("the floor covers the registration anchor and the replay window",
               floor >= POSW_ANCHOR_OFFSET + BODY_RETENTION_FLOOR_EPOCHS * EPOCH_LENGTH)
         check("...and the rollback/reward window", floor >= REWARD_WINDOW + FINALITY_DEPTH)
 

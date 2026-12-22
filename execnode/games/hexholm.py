@@ -6,12 +6,11 @@ game mechanics are not copyrightable, names/text/art are, so none were copied). 
 (static/hexholm-engine.js); the CONTRACT is an escrow + N-SEAT lobby + ordered move recorder + an
 all-alive-agree settle — the stormhold/chess model widened from 2 seats to 4.
 
-Randomness: every recorded move pins a seed height rh = cursor + GAP (a FUTURE block nobody can predict
-when the move signs); the engine derives dice, steals and scroll draws from HASH(bh(rh)+bh(rh+1)+…).
-`join` by the LAST seat pins one more height KH for the whole board layout. HIDDEN scrolls use the
-battleship commit-reveal model: every seat commits H(secret) at open/join, a seat's draws are
-salted with its secret (the multi-deck rule), and reveal(x) at game end lets every client verify every
-claim — a false claim marks the game corrupt in honest clients and the settle paths take over.
+No chance decides a game: the board, the rolls, the steals and the scrolls follow from the table id and are known
+before anyone stakes (rv = 2, see RV below). A table opened before rv existed replays under the rules it was opened
+with: each move pins rh = cursor + GAP, the last join pins KH for the board, the engine draws from
+HASH(bh(rh)+bh(rh+1)+…), and hidden scrolls are salted with each seat's committed secret, which reveal(x) opens at the
+end so every client verifies every claim.
 
 The engine is the referee (free-actor log): the contract records WHO moved — mh[mc] = (cursor+GAP)*8 +
 side (1..4) — and any illegal move marks the game corrupt client-side; the wager settles by resignation

@@ -9,12 +9,12 @@ mutual-agreement settle. See execnode/games/stormhold.py for the full design not
 its method sources verbatim (they are game-agnostic).
 
 Why it fits: drafting is CONCURRENT (both players pick from their own seeded offer streams in any order —
-the free-actor move log), each pick's offer derives from the seed height pinned by the player's PREVIOUS
-move (kh for round 1), and once both finish drafting the combat resolves as a pure deterministic function
+the free-actor move log), the offers follow from the table id and are the same for both (rv = 2, the rule
+Stormhold's open() writes; an older table's offers follow from the heights its moves pinned), and once both finish drafting the combat resolves as a pure deterministic function
 of the two builds — no more moves, both browsers compute the same winner, and the wager settles by
 concede / mutual agree / refund-timeout.
 
-Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh.
+Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 list 11 a1 12 a2 13 kh 36 rv.
 Move log: mv[mc] at MV_BASE+mc · mh[mc]=(cursor+GAP)*4+side at MH_BASE+mc (stride 10000).
 
 SOLO DAILY HIGHSCORES (`post`): the free solo gauntlet runs entirely client-side, but its DAILY runs are
