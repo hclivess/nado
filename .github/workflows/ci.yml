@@ -85,6 +85,8 @@ jobs:
             (cd "$d" && cargo build --release)
           done
           cp native/mldsa44/target/release/libnado_mldsa44.so native/mldsa44/
+      - name: what the Linux tray app compiles against (its own tests build it)
+        run: sudo apt-get update -q && sudo apt-get install -yq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
       - name: the two jars the Android app is compiled against (the ones apps/nado-android/build.sh fetches)
         run: |
           mkdir -p ~/.nado-android && cd ~/.nado-android
