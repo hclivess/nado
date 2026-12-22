@@ -2,6 +2,7 @@
 interface addresses) and check_ip rejects each; (2) while fast-forwarding, the depth-floor corroboration
 verdict is reused for SYNC_CORROB_TTL_S instead of being re-probed per applied block; other modes probe
 every call. Source pins for the peer-loop merges."""
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -52,7 +53,7 @@ def main():
     assert "s not in mine and s not in ms.peers" in src, "seed re-dial must use the own-ip SET (this box IS a seed)"
     psrc = open(os.path.join(root, "ops", "peer_ops.py")).read()
     assert "ip == my_ip or ip in own_ips()" in psrc and "p not in own_ips() and check_ip(p)" in psrc
-    csrc = open(os.path.join(root, "loops", "core_loop.py")).read()
+    csrc = _harness.core_source()
     # EVERY self-set the core loop builds is the own-ip SET (a dual-stack host that is also a seed). An exact count of
     # one spelling broke when more probe sites adopted the guard (4 -> 7, two via getattr); the property is that none
     # is built any other way and the known sites are all still there.

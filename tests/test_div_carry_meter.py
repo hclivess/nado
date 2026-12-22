@@ -66,7 +66,7 @@ check("state.accrue_dividend_epoch == records_effects rule (map + carry)",
 src = open(os.path.join(ROOT, "execnode", "state.py")).read()
 check("the live accrual has no arithmetic of its own", "pot * max(1, int(w)) // total_w" not in src and "_RE.dividend_accrual_effects(inflow, weights, self.div_carry, epoch)" in src)
 for f, needle in (("execnode/execnode.py", "accrue_dividend_epoch(inflow, weights, epoch=E)"),
-                  ("loops/core_loop.py", "carry_in, int(epoch))")):    # (execnode's `carry, _E)` site was the
+                  ("loops/block_pipeline.py", "carry_in, int(epoch))")):    # (execnode's `carry, _E)` site was the
                                                                          # records-half prover, deleted in G9)
     check(f"{f} passes the epoch", needle in open(os.path.join(ROOT, f)).read())
 

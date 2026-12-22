@@ -38,6 +38,32 @@ def isolate(prefix="nado-test-", exec_state=True):
     return home
 
 
+# Every file whose code runs as part of loops.core_loop.CoreClient (the class and its mixins).
+CORE_FILES = ("core_loop.py", "block_pipeline.py", "chain_recovery.py", "history_duties.py", "tpm_duties.py",
+              "validator_duties.py")
+
+
+class _Source(str):
+    """Source text whose slices must run forwards: src[src.index("def a"):src.index("def b")] is EMPTY when b stands before
+    a, and every "x not in" check on it passes. Moving a method would do that silently, so it raises."""
+
+    def __getitem__(self, key):
+        if isinstance(key, slice) and None not in (key.start, key.stop) and 0 <= key.stop <= key.start:
+            raise AssertionError("empty source slice: its end marker stands before its start marker")
+        return super().__getitem__(key)
+
+
+def core_source():
+    """The source of the whole core thread as one string. A test that pins a line of the core reads THIS, never one file:
+    a check for text that must be absent passes vacuously the day the code moves to another file
+    (tests/test_the_core_thread_is_one_class_in_named_parts.py keeps CORE_FILES complete)."""
+    out = []
+    for name in CORE_FILES:
+        with open(os.path.join(ROOT, "loops", name), encoding="utf8") as f:
+            out.append(f.read())
+    return _Source("\n".join(out))
+
+
 class Report:
     """PASS/FAIL lines and the exit code. `fails` counts failed checks."""
 

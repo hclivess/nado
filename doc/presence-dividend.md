@@ -38,13 +38,12 @@ Any redistribution design MUST respect both, or it is dead on arrival:
 ## 4. Design (variant b)
 
 ### 4.1 Split the open-lane block reward
-Today an open-lane block reward `R` is split producer/treasury via `protocol.split_block_reward` (90/10).
-Change the **open-lane** split (bonded-lane blocks are unchanged) to three ways:
+An open-lane block reward `R` is split three ways (`protocol.split_open_block_reward`):
 
 ```
-treasury  = R · TREASURY_BPS/10000            (unchanged, 10%)
-tip       = R · OPEN_TIP_BPS/10000            (small — the producer's cut for actually building the block)
-dividend  = R − treasury − tip                (the rest — goes to the presence-dividend pool)
+treasury  = R · TREASURY_BPS/10000            (10%)
+tip       = R · OPEN_TIP_BPS/10000            (20% — the producer's cut for actually building the block)
+dividend  = R − treasury − tip                (the rest, 70% — goes to the presence-dividend pool)
 ```
 
 - **`tip`** is credited to the selected open producer **on L1** (`O(1)`, exactly like today's producer credit) —
@@ -105,12 +104,11 @@ withdrawal + a nullifier so each accrual epoch is claimed once). So:
   (`w=1`) and only ramps with real elapsed epochs of presence, each of which costs a **device lease renewal** to
   sustain (see [ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md)). So a flood of new masks splits a floor-weighted
   sliver, not an equal cut.
-- The dividend is drawn **only from the open lane's `OPEN_BPS` (30%)** emission. The [reward-capture theorem](reward-capture-theorem.md)
-  still holds: a free/Sybil actor cannot pull more than the open lane's ~30% of emission, redistributed or not. Redistribution
-  changes *who inside the 30% gets paid and how smoothly* — it does **not** enlarge the 30%.
-- Net: the dividend inherits the exact Sybil bound the architecture already proves. It is **not** "outside" the
-  security architecture — it is deliberately *coupled* to it (fidelity + the 30% cap), which is the only way a
-  per-capita payout can be safe.
+- The dividend is fed by **both** lanes (70 % of an open block, 40 % of a bonded one), 49 % of emission in all, so its size
+  is not bounded by the open lane's 30 %. The [reward-capture theorem](reward-capture-theorem.md) bounds the *blocks* an
+  actor with no stake can produce; its share of the dividend equals its share of the present dividend weight.
+- What makes a per-capita payout safe is therefore the entry rule: one genuine attested device, one identity
+  ([device-attestation.md](device-attestation.md)). A larger share takes more devices.
 
 ## 6. The one incentive to tune: the producer tip
 

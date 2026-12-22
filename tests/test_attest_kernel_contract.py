@@ -54,7 +54,7 @@ def main():
 
     # THE CHECK THAT WOULD HAVE CAUGHT IT: every literal key a caller reads off a verify_ek verdict.
     readers = {}
-    for rel in ("nado.py", "ops/transaction_ops.py", "ops/account_ops.py", "loops/core_loop.py"):
+    for rel in ("nado.py", "ops/transaction_ops.py", "ops/account_ops.py", "loops/tpm_duties.py"):
         src = open(os.path.join(ROOT, rel)).read()
         for var in ("ek", "verdict"):
             for key in re.findall(rf'\b{var}\["([a-z_0-9]+)"\]', src):

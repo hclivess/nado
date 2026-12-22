@@ -9,6 +9,7 @@ emergency-loop failure paths (lying peer / fetch error / invalid block) all reje
 tip, and that the loop re-evaluates being-behind each pass — source-level, so a refactor that
 silently drops one of the rejections fails here.
 """
+import _harness
 import os, sys, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_sybil_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
@@ -83,10 +84,7 @@ def t_emergency_paths_reject():
     The failure paths live in emergency_mode PLUS its extracted legs (_fast_forward_from:
     served-nothing / invalid-block / fetch-error; _rollback_one_for_reorg: budget-exhausted /
     missing-parent / finality-refused), so the rejection count is taken across all three."""
-    src_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "loops", "core_loop.py")
-    with open(src_path) as f:
-        src = f.read()
+    src = _harness.core_source()
     def method_body(name):
         assert f"def {name}(" in src, f"{name} missing from core_loop"
         return src.split(f"def {name}(", 1)[1].split("\n    def ", 1)[0]

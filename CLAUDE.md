@@ -254,7 +254,7 @@ election", it is always "who saw which transaction".
 | `memserver.get_upcoming_block_hash()` | `memserver.py` | The determinism signal: `blake2b(parent, next_height, mature tx subset)`. Two nodes match here **iff** they will build the same next block. Never None — an empty block still hashes, so "no eligible txs" is a comparable answer rather than a null. |
 | `ConsensusClient` | `loops/consensus_loop.py` | Fork choice across peers, by cumulative weight. Benches tips that cannot be fetched (12 s doubling to 600 s) and peers that repeatedly fail (to 2 h) — that bench is also how a node can go blind to a real chain. |
 | `fork_resolution.resolve()` | `ops/fork_resolution.py` | The verdict: `BEHIND` / `SYNCED` / `REORG` / `DEAD_FORK` / `UNKNOWN`, from a binary-searched common ancestor over direct peer probes. |
-| `_maybe_escape_dead_fork()` | `loops/core_loop.py` | Last resort: purge chain data and resync. Destructive, so it is gated on unanimity and weight and probes at the HARD floor only. |
+| `_maybe_escape_dead_fork()` | `loops/chain_recovery.py` | Last resort: purge chain data and resync. Destructive, so it is gated on unanimity and weight and probes at the HARD floor only. |
 
 ### Two floors, and only one of them is crossable
 
@@ -348,7 +348,10 @@ passive voice costs them the time it takes to re-derive it.
 |---|---|
 | `protocol.py` | consensus constants and the **GATE LEDGER**. Changing a value here changes consensus. |
 | `ops/` | consensus operations: transactions, accounts, blocks, KV, attestation |
-| `loops/core_loop.py` | the node's per-block work: production, sync, duties |
+| `loops/core_loop.py` | the core thread: the mode loop, sync, fork choice. `CoreClient` is assembled from the parts below |
+| `loops/block_pipeline.py` | assembling, validating, applying and producing a block |
+| `loops/chain_recovery.py` | snapshot bootstrap, re-anchor, state heal, dead-fork escape |
+| `loops/{validator,tpm,history}_duties.py` | the node's own duties; TPM enrolment and challenges; pruning, reindex, archive refill |
 | `nado.py` | the HTTP surface |
 | `native/` | Rust kernels (attestation, proving). A `.rs` commit **fail-stops** `nado-exec` until `cargo build --release` runs. |
 | `execnode/` | execution layer (contracts, DA, settlement) |

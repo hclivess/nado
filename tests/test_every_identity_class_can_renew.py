@@ -897,7 +897,7 @@ def t_ek_and_node():
                   {k: r.get(k) for k in ("kind", "prompt", "asked", "error")})
             v = admit_and_land(sealed(kd, r["tx"])) if r.get("tx") else r.get("error")
             check("...and the node accepts the helper's certify as a renewal", v is None, v)
-            # the self-enrolled node renews with a fresh certify of its own (core_loop.maybe_tpm_self_enrol)
+            # the self-enrolled node renews with a fresh certify of its own (tpm_duties.maybe_tpm_self_enrol)
             e = e + 1
             v = admit_and_land(sealed(kd, e * L + WALLET_MARGIN, certify(e * L + WALLET_MARGIN)))
             check("node self-enrolment: a fresh certify renews the chip's identity", v is None, v)

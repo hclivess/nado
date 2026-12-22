@@ -530,7 +530,7 @@ def test_execsum_window_survives_rollback():
                     if k.decode().startswith("execsum:"))
         return (hs[0], hs[-1], len(hs)) if hs else (0, 0, 0)
 
-    def incorporate(h):                      # mirrors loops/core_loop.incorporate_block
+    def incorporate(h):                      # mirrors loops/block_pipeline.incorporate_block
         kv_ops.exec_summary_put(h, True, {})
         if h > RET:
             oh = h - RET

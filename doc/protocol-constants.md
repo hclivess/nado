@@ -29,7 +29,7 @@ can import it without a cycle.
 | `REWARD_WINDOW` | `100` | Rollback/prune safety window (the reward is bond-elastic, NOT fee-averaged) |
 | `BASE_SUBSIDY` | `1_000_000_000` (0.1 NADO) | Flat base subsidy; `reward = BASE_SUBSIDY·m(r)`, so this is the **max**/block (no `REWARD_CAP` — removed). See bond-elastic-emission.md |
 | `MIN_TX_FEE` | `1000` raw | Deterministic consensus minimum fee (anti-spam) |
-| `split_block_reward(R)` | fn | Returns `(producer_cut, treasury_cut)` summing to exactly `R` (90/10) |
+| `split_open_block_reward(R)` / `split_bonded_block_reward(R)` | fn | `(producer, dividend, treasury)` summing to exactly `R`: 20/70/10 and 50/40/10 |
 
 ## Mining (PROVISIONAL — simulate before locking)
 

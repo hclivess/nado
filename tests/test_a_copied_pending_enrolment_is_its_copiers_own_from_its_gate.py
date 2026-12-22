@@ -18,6 +18,7 @@ Real validate_transaction and the real apply path over a throwaway state DB; the
 as in test_a_bonded_enrolment_opens_beside_a_copied_one_and_its_bond_returns.
 Run: python3 tests/test_a_copied_pending_enrolment_is_its_copiers_own_from_its_gate.py
 """
+import _harness
 import logging
 import os
 import struct
@@ -159,7 +160,7 @@ else:
 
 # --- every caller derives an OPENING id through enrol_id_for -----------------------------------------------------------
 src = lambda p: open(os.path.join(ROOT, p)).read()
-tx_src, ac_src, core, relay = (src("ops/transaction_ops.py"), src("ops/account_ops.py"), src("loops/core_loop.py"),
+tx_src, ac_src, core, relay = (src("ops/transaction_ops.py"), src("ops/account_ops.py"), _harness.core_source(),
                                src("nado.py"))
 check("validation derives the id with the sender as opener",
       '_te.enrol_id_for(CHAIN_ID, str(ek["identity"]), _te.aik_name_hex(pub), sender, block_height)' in tx_src

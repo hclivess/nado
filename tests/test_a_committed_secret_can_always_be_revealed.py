@@ -12,6 +12,7 @@ gen 29, inlined in G9).
 Real validate_transaction on signed duty txs over a throwaway state DB.
 Run: python3 tests/test_a_committed_secret_can_always_be_revealed.py
 """
+import _harness
 import logging
 import os
 import sys
@@ -93,8 +94,8 @@ v = verdict(unseated, X2, "s-none")
 check("a seatless reveal with no commitment is refused", "No matching commit" in v, v)
 
 # the node's duty loop
-src = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
-seg = src[src.index("def maybe_epoch_duty"):src.index("def _restore_canonical_chain")]
+src = _harness.core_source()
+seg = src[src.index("def maybe_epoch_duty"):src.index("def maybe_auto_bond")]
 check("the duty loop keeps going without a seat",
       "seated = me in duty_committee_for_epoch(X)\n            if self._reserved_tx_pending(" in seg)
 check("the unseated duty carries no attest and no commit",

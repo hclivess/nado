@@ -1,3 +1,4 @@
+import _harness
 import os, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-fresh-snapshot-")
 """A fresh rolling snapshot joiner fetches its rollback window, never a fictitious fork back to genesis.
@@ -26,7 +27,7 @@ for directory in ("index", "blocks", "logs", "peers", "snapshots"):
 
 from ops import kv_ops, snapshot_ops
 from ops.block_ops import get_block_number, save_block
-import loops.core_loop as core
+import loops.history_duties as core
 
 
 class Log:
@@ -79,7 +80,7 @@ class Node:
 
 
 for method in ("_restore_canonical_chain", "_start_tx_reindex"):
-    setattr(Node, method, getattr(core.CoreClient, method))
+    setattr(Node, method, getattr(core.HistoryDuties, method))
 node = Node()
 
 fetched = []
@@ -109,8 +110,8 @@ assert get_block_number(rollback_floor) and get_block_number(299), "fetched roll
 
 # Pin the caller distinction: only a fresh bootstrap may skip. The established reanchor executor test calls
 # the default False path and proves its deep history walk remains intact.
-source = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf-8").read()
-bootstrap = source[source.index("def snapshot_bootstrap"):source.index("def _mesh_height_median")]
+source = _harness.core_source()
+bootstrap = source[source.index("def snapshot_bootstrap"):source.index("def _maybe_escape_dead_fork")]
 assert "fresh_bootstrap=not force_reanchor" in bootstrap
 
 thread = getattr(node, "_tx_reindex_thread", None)

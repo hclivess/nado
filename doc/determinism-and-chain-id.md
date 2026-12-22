@@ -61,7 +61,7 @@ replayed here.
 length* of 21 bytes, not a slice of a longer digest) — a hash of the *whole* key, no prefix — and `make_checksum = blake2b_hash(body, size=4)` (canonical), 50 chars in all
 (`ops/address_ops.py`; multisig addresses keep their `msig` prefix). `validate_address` recomputes
 the checksum; the keyless reserved recipients `bond`/`unbond` are also accepted. The treasury
-is the keyless reserved account `treasury`, not a keyed address (see [economics.md](economics.md)).
+is the keyless reserved account `treasury`, not a keyed address (see [treasury.md](treasury.md)).
 
 ## State-root determinism — what the root may commit (CHAIN_GENERATION 7)
 

@@ -2,6 +2,7 @@
 that only existed to make identities expensive without one are gone — sequential work (PoSW) and its difficulty
 machinery, the per-IP entry budget and identity cap, probation, the node's open-lane auto-register, the gen-24
 gate constants. This pins that none of them survives (doc/device-attestation.md, "What the reroll retires")."""
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -29,9 +30,8 @@ def main():
     reg = tx[tx.index('def _validate_register('):tx.index('def _validate_msgkey(')]
     assert "posw.verify" not in reg and "required_posw_t" not in reg, "PoSW must not be validated"
     assert "verify_register_device(transaction, anchor)" in reg and "DEVICE_ATTEST_HEIGHT" not in reg, "attestation unconditional"
-    cl = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
-    body = cl[cl.index("def maybe_auto_register(self):"):cl.index("\n    def ", cl.index("def maybe_auto_register(self):") + 10)]
-    assert "construct_register_tx" not in body, "nodes do not self-register in the open lane"
+    cl = _harness.core_source()
+    assert "maybe_auto_register" not in cl, "nodes do not self-register in the open lane; a chip-proven node does (maybe_tpm_ready)"
     nd = open(os.path.join(ROOT, "nado.py")).read()
     assert "allow_identity(" not in nd and "allow_registration(" not in nd
     assert "_ip_registration_rejection" not in nd, "the always-None per-IP register hook is gone, not stubbed"

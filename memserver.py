@@ -171,10 +171,10 @@ class MemServer:
         assert self.max_rollbacks < self.finality_depth < EPOCH_LENGTH, (
             f"need max_rollbacks ({self.max_rollbacks}) < finality_depth ({self.finality_depth}) "
             f"< EPOCH_LENGTH ({EPOCH_LENGTH}) for enforced-finality safety")
-        # in-memory mirror of the persisted floor (advanced by core_loop.incorporate_block)
+        # in-memory mirror of the persisted floor (advanced by block_pipeline.incorporate_block)
         self.finalized_height = get_finalized_height()
         # FFG (#6): the stake-attested finalized checkpoint height (observability; <= finalized_height,
-        # which is the deeper time-based floor that bounds rollback). Updated by core_loop.maybe_attest.
+        # which is the deeper time-based floor that bounds rollback). Updated by validator_duties.maybe_epoch_duty.
         self.ffg_finalized = 0
         # RANDAO (#7): this validator's locally-held secrets {target_epoch: secret}, committed in E-2
         # and revealed in E-1. PERSISTED to private/randao_secrets.json (node-local, gitignored, beside
@@ -182,7 +182,7 @@ class MemServer:
         # auto-updater made restarts ROUTINE — an update wave landing between a commit (E-2) and its
         # reveal (E-1) wasted the commit every time; on 2026-07-20 an evening of deploys produced four
         # straight epochs of reveal=False from this node. Saved on every new commit + pruned to live
-        # epochs in core_loop.maybe_epoch_duty.
+        # epochs in validator_duties.maybe_epoch_duty.
         self.randao_secrets = {}
         try:
             import json as _json, os as _os
@@ -199,7 +199,7 @@ class MemServer:
         # Fast bootstrap is snapshot sync (ops/snapshot_ops.py) — quorum/checkpoint-gated, never a
         # validation-skipping bypass. Do NOT add one (it enables forged-tx injection).
         # AUTO-BOND (non-consensus): route this % of newly-mined spendable earnings straight into
-        # bonded stake, unattended (core_loop.maybe_auto_bond). Defaults to AUTO_BOND_DEFAULT_PERCENT
+        # bonded stake, unattended (validator_duties.maybe_auto_bond). Defaults to AUTO_BOND_DEFAULT_PERCENT
         # (80) when unset — a fresh node joins the bonded lane hands-free; 0 = off. Source order:
         # NADO_AUTO_BOND_PERCENT env (handy for headless/systemd) overrides config["auto_bond_percent"].
         import os as _os
@@ -212,7 +212,7 @@ class MemServer:
         except (TypeError, ValueError):
             self.auto_bond_percent = _AB_DEFAULT
 
-        # AUTO-COLLECT the presence dividend, unattended (core_loop.maybe_auto_collect) — DEFAULT ON. Only an
+        # AUTO-COLLECT the presence dividend, unattended (validator_duties.maybe_auto_collect) — DEFAULT ON. Only an
         # OPEN-lane member accrues one, so a bonded-only node is a no-op. NADO_AUTO_COLLECT env overrides config.
         def _flag(env, cfg, default):
             """Boolean knob resolved env var > config[cfg] > default; '0'/'false'/'no'/'off'

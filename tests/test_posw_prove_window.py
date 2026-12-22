@@ -23,6 +23,7 @@ target past the anchor's existence, the anchor is settled when it is used, and t
 worst-case work on a slow device — plus the fact that every prover in the tree (node, CLI, wallet) aims
 at the same budget. Get the first one wrong and NOBODY can register: the anchor block does not exist yet.
 """
+import _harness
 import os
 import re
 import sys
@@ -91,7 +92,7 @@ def main():
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         # gen 25: the node's open-lane auto-register is retired (an identity is an attested device; nodes earn in the
         # bonded lane), so core_loop no longer computes a PoSW target at all — pin that it stays out.
-        core = open(os.path.join(root, "loops", "core_loop.py")).read()
+        core = _harness.core_source()
         check("the node no longer auto-registers with a PoSW target", "+ POSW_TARGET_MARGIN" not in core)
         # The CLI's `register` is retired too (gen 25). It used to compute the whole sequential proof and only
         # then raise "retired" — minutes of CPU for a proof nothing submits (2026-09-30). Pin that it refuses

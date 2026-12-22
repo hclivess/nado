@@ -4,6 +4,7 @@ bound; lease_state's "wants" logic on a scratch chain DB; register_from_drop bui
 gossips on accept (fake memserver); poll_peers finds a drop on a peer (local HTTP server); the wiring by source
 (routes, peer-loop tick, wallet card). Run: python3 tests/test_node_attest.py
 """
+import _harness
 import json
 import os
 import sys
@@ -221,7 +222,7 @@ def t_wiring():
           '"hop": 1' in nado and 'if not body.get("hop")' in nado)
     pl = open(os.path.join(ROOT, "loops", "peer_loop.py")).read()
     check("the peer loop ticks the poller (never the core loop)", "NodeAttestPoller" in pl and "_node_attest.tick()" in pl
-          and "NodeAttestPoller" not in open(os.path.join(ROOT, "loops", "core_loop.py")).read())
+          and "NodeAttestPoller" not in _harness.core_source())
     html = open(os.path.join(ROOT, "static", "interface.html")).read()
     js = open(os.path.join(ROOT, "static", "interface.js")).read()
     check("wallet: the card lives on the Mining page with address input + button",

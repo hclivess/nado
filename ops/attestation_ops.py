@@ -10,7 +10,7 @@ child checkpoint are both justified (two-consecutive).
 SAFETY NOTE: this is an ADDITIONAL, observable, *accountable* finality signal. It does NOT replace the
 time-based finality floor (#17 step 1), which is usually deeper and guarantees liveness (finalized_height
 keeps advancing even if attestations stall). So FFG can never stall the chain — it only records the
-stronger, stake-attested finality point that is FOLDED INTO the enforced floor (core_loop.incorporate_block:
+stronger, stake-attested finality point that is FOLDED INTO the enforced floor (block_pipeline.incorporate_block:
 # finalized_height = max(depth floor, ffg_finalized)) so it is objectively un-reorgable, plus exposed in /status.
 
 Pure, deterministic, integer-only over committed state.

@@ -174,16 +174,6 @@ async def get_remote_status(target_peer, logger) -> [dict, bool]:
         return False
 
 
-def delete_peer(ip, logger):
-    """drop one peer from the table (lock-serialized; persisted atomically). No-op if absent, so callers
-    can evict unconditionally."""
-    with _PEERS_LOCK:
-        table = _load_peers()
-        if table.pop(ip, None) is not None:
-            _save_peers(table)
-            logger.warning(f"Deleted peer {ip}")
-
-
 def known_peer_ips() -> list:
     """Every IP in the persistent peer table (peers.dat) — a read-only snapshot for the stats geomap."""
     with _PEERS_LOCK:
@@ -212,7 +202,7 @@ def save_peer(ip, port, address, overwrite=False):
 # Seed status also carries privileges beyond bootstrap: exempt from the unreachable cooldown (retried
 # immediately — matters now that update waves restart the fleet routinely, or the anchors drop each other
 # for 5 min on every deploy), exempt from fork-choice peer benches (consensus_loop.reject_tip), and
-# eligible as the lone-donor weak-subjectivity anchor (core_loop.snapshot_bootstrap). TWO seeds so the
+# eligible as the lone-donor weak-subjectivity anchor (chain_recovery.snapshot_bootstrap). TWO seeds so the
 # anchors cover each other: with only one, the other operator box was just a peer and got benched/cooled
 # like any stranger during its own update restarts.
 DEFAULT_SEED_PEERS = [
@@ -231,7 +221,7 @@ DEFAULT_SEED_PEERS = [
 def seed_peers():
     """Operator seed set: baked-in DEFAULT_SEED_PEERS + any NADO_SEED_PEERS the operator configured
     (comma-separated). Used to seed a fresh node AND as the weak-subjectivity anchor for accepting a
-    snapshot from a LONE donor (loops/core_loop.snapshot_bootstrap) — membership in this operator-defined
+    snapshot from a LONE donor (loops/chain_recovery.snapshot_bootstrap) — membership in this operator-defined
     set is the anchor; there is no peer-reputation score."""
     extra = [x.strip() for x in (os.environ.get("NADO_SEED_PEERS") or "").split(",") if x.strip()]
     if os.environ.get("NADO_TESTNET"):
@@ -501,11 +491,6 @@ def seed_default_peers(logger, my_ip=None):
             logger.info(f"Failed to seed bootstrap peer {ip}: {e}")
 
 
-def ip_stored(ip) -> bool:
-    """whether ip is already present in the peer table"""
-    return ip in _load_peers()
-
-
 async def load_ips(logger, port, fail_storage, unreachable, minimum=3, top_50=True) -> list:
     """load peers from drive, most-recently-seen first, test in batches asynchronously,
     return when limit is reached"""
@@ -572,14 +557,6 @@ async def load_ips(logger, port, fail_storage, unreachable, minimum=3, top_50=Tr
     logger.info(f"Loaded {len(status_pool)} reachable peers from drive, {len(fail_storage)} failed")
 
     return status_pool
-
-
-def load_peer(logger, ip, key=None) -> [str, dict]:
-    """one peer's record from the table (or a single field of it via `key`); None if unknown"""
-    peer = _load_peers().get(ip)
-    if peer is None:
-        return None
-    return peer if key is None else peer.get(key)
 
 
 CHECK_SAVE_PEERS_MAX = 50      # new candidate addresses dialled per peer-loop pass (one semaphore batch)

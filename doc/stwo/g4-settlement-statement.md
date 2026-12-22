@@ -501,7 +501,7 @@ Below it nothing the live chain does changes (both replays of blocks 0..10533 ID
   rule changes only at STWO_SETTLE_HEIGHT, which the operator sets at the fleet's adoption block.
 - **PREREQUISITE before setting the gate — the dividend carry, now committed in the exec root (2026-10-28).** As first
   built, L1 read the span start's carry from the `dc` of the last epoch-boundary exec summary, which
-  `loops/core_loop._accrual_effects` writes only when that boundary block's records are derivable, reading the previous
+  `loops/block_pipeline._accrual_effects` writes only when that boundary block's records are derivable, reading the previous
   boundary's `dc` as its carry-in. That chain BROKE on the live chain: see "The dividend carry in the exec root" below.
   The carry is now a record of the exec root from `protocol.EXEC_CARRY_ROOT_HEIGHT`, which must be at or below
   STWO_SETTLE_HEIGHT.

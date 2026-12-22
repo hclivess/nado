@@ -23,6 +23,7 @@ WHAT THESE CHECKS PIN:
     reads. POSW_ANCHOR_OFFSET feeds that floor and moved 30 -> 150 the same day, which is exactly the kind
     of change that silently invalidates a retention assumption.
 """
+import _harness
 import os
 import re
 import sys
@@ -58,7 +59,7 @@ def main():
         check("...and nothing there still defaults to True",
               'self.config.get("archive", True)' not in mem)
 
-        core = open(os.path.join(root, "loops", "core_loop.py")).read()
+        core = _harness.core_source()
         check("the prune guard defaults to rolling (so the prune actually RUNS)",
               'getattr(self.memserver, "archive", False)' in core)
 

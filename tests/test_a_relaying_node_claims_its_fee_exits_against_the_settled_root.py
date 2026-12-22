@@ -11,6 +11,7 @@ Pins, with the exec node's answers and the settled root stubbed (no chain, no li
 
 Run: python3 tests/test_a_relaying_node_claims_its_fee_exits_against_the_settled_root.py
 """
+import _harness
 import os, sys, tempfile, shutil
 _T = tempfile.mkdtemp(prefix="nado-test-relay-claim-")
 os.environ["HOME"] = _T
@@ -101,7 +102,7 @@ n4 = _Node(many, {str(i): {"addr": me, "amount": 7, "nonce": str(i), "proof": {"
 check("...and at most _RELAY_CLAIMS_PER_PASS claims go out per pass",
       n4._claim_relay_unshields() == CoreClient._RELAY_CLAIMS_PER_PASS == len(n4.memserver.merged))
 
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "loops", "core_loop.py")).read()
+src = _harness.core_source()
 ac = src[src.index("    def maybe_auto_collect(self):"):src.index("    _RELAY_CLAIMS_PER_PASS")]
 check("the claim runs inside maybe_auto_collect, after its emergency-mode guard",
       ac.index("emergency_mode") < ac.index("self._claim_relay_unshields()"))

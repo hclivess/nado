@@ -84,12 +84,12 @@ There is no `functools.lru_cache` anywhere in the node; every cache is hand-roll
 | ~~`_js_epoch_cache`~~ — gone from `nado.py` (2026-10-26 check) | `nado.py:1590` | newest `static/*.js` mtime | TTL 2 s | ran on every request before |
 | ~~`_static_body_cache`~~ — gone from `nado.py` with `_static_cache_lock` (2026-10-26 check) | `nado.py:1591` | stamped static body + ETag | `(mtime_ns, size, js_epoch)`; `clear()` > 48 MiB | `_static_cache_lock` on write; a cold i18n.js was 220 ms on the event loop |
 | `genesis_hash_cached()` | `ops/block_ops.py` | block-0 hash (one memo; `/status` and the peer loop both call it) | never (a reroll restarts the process) | — |
-| `_sync_donor` | `loops/core_loop.py:344` | last selected sync donor | dropped on gate/tip failure | re-verified with one `knows_block` dial |
-| `_genesis_id_cache` | `loops/core_loop.py:1355` | peer → same-genesis verdict | TTL 600 s; expired peers reaped on insert | — |
-| `_probe_memo` | `loops/core_loop.py:1489` | `(peer, height)` → signed hash probe | whole memo dropped after 90 s; **failures popped explicitly** | unmemoized: 65 s/pass, the 2026-08-18 fleet freeze |
-| `_fork_state_cache` | `loops/core_loop.py:1413` | fork verdict | TTL `FORK_STATE_TTL_S`=60; nulled on tip/identity change | — |
-| `_tie_theirs_cache` | `loops/core_loop.py:1592` | tie-break hash per ancestor | TTL 60 s | — |
-| `_excluded_logged` | `loops/core_loop.py:353` | log-once guard | **never cleared** | small unbounded growth |
+| `_sync_donor` | `loops/core_loop.py` | last selected sync donor | dropped on gate/tip failure | re-verified with one `knows_block` dial |
+| `_genesis_id_cache` | `loops/core_loop.py` | peer → same-genesis verdict | TTL 600 s; expired peers reaped on insert | — |
+| `_probe_memo` | `loops/core_loop.py` | `(peer, height)` → signed hash probe | whole memo dropped after 90 s; **failures popped explicitly** | unmemoized: 65 s/pass, the 2026-08-18 fleet freeze |
+| `_fork_state_cache` | `loops/core_loop.py` | fork verdict | TTL `FORK_STATE_TTL_S`=60; nulled on tip/identity change | — |
+| `_tie_theirs_cache` | `loops/core_loop.py` | tie-break hash per ancestor | TTL 60 s | — |
+| `_excluded_logged` | `loops/block_pipeline.py` | log-once guard | trimmed to the txids still in the pool on every pass | — |
 | `_snap_advert_cache` | `loops/consensus_loop.py:289` | checkpoint manifest hash | new checkpoint | — |
 | `_IDX`, `_BEACONS` | `ops/mining_history.py:92-93` | reward attribution index (on disk) | `_reset()` on anchor-hash mismatch (reorg); `KEEP_DAYS` | "a display cache, never consensus state"; `_LOCK` |
 | `_stores`, `read_files` | `ops/segment_store.py:51/86` | per-home store, per-segment fd | never / `reset()` | fd count unbounded |
@@ -325,7 +325,7 @@ caches on deploy.
   coset's LDE silently.
 - Rust arena ids carry no generation; a generation counter would turn aliasing into `-1`.
 - `native/alghash2` `static mut` constants have no `HASH_READY`-style init check.
-- Unbounded key growth: `core_loop._genesis_id_cache`, `_excluded_logged`, `self_update._hints`,
+- Unbounded key growth: `core_loop._genesis_id_cache`, `self_update._hints`,
   `segment_store.read_files` fd count.
 - `memserver.py:324` comment describes the old list-object key; the code keys on `pool_gen`.
 - ~~`_GENESIS_HASH_CACHE` and `_OUR_GENESIS_CACHE` memoize the same value in two modules.~~ `_OUR_GENESIS_CACHE` is gone; only `ops/block_ops._GENESIS_HASH_CACHE` remains.

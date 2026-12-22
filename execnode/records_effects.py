@@ -103,7 +103,7 @@ def dividend_accrual_effects(inflow, weights, div_carry, epoch=None):
     identity out (epoch 194 of betanet-6 paid 113 NADO to one address). The gate that kept the old unmetered rule
     (gen 24's DIV_CARRY_METER_EPOCH, 0 from gen 25) and its `epoch is None` branch were deleted after the betanet-8
     reroll (SCHEDULED_CLEANUPS.md): every production caller passes the accrued epoch, an int >= 0
-    (state.accrue_dividend_epoch from the exec tail, core_loop._accrual_effects, execnode's records derivation), for
+    (state.accrue_dividend_epoch from the exec tail, block_pipeline._accrual_effects, execnode's records derivation), for
     which the meter already applied. `epoch` stays in the signature so every caller reads the same.
     """
     from protocol import DIV_CARRY_RELEASE_FLOOR

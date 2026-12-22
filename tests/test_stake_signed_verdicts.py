@@ -9,6 +9,7 @@ from the prober's tip) is counted as unsigned rather than restating a dead view 
 
 Run: python3 tests/test_stake_signed_verdicts.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -82,7 +83,7 @@ def t_the_attest_message_binds_chain_and_freshness():
 
 
 def t_the_verdict_actually_uses_the_signed_probe():
-    s = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf8").read()
+    s = _harness.core_source()
     fs = s[s.index("def _fork_state"):]
     fs = fs[:fs.index("def _fork_verdict")]
     assert "self._memo_probe(peer, h, tip)" in fs, "the verdict probes are headcount-only again"

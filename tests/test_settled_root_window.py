@@ -8,6 +8,7 @@ claim; the per-claim NULLIFIER keeps payout at-most-once.
 
 Run: python3 tests/test_settled_root_window.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -150,7 +151,7 @@ def t_zero_cooldown_matcher_still_matches_the_new_messages():
 
 
 def t_expired_txs_evict_every_pass_not_only_after_own_production():
-    s = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf8").read()
+    s = _harness.core_source()
     seg = s[s.index("def normal_mode"):]
     seg = seg[:seg.index("_peer_ahead = peer_claims_heavier_tip")]
     assert 'max_block", 0) > _tip_now' in seg, \
@@ -158,7 +159,7 @@ def t_expired_txs_evict_every_pass_not_only_after_own_production():
 
 
 def t_production_waits_for_pool_warm_up():
-    s = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf8").read()
+    s = _harness.core_source()
     seg = s[s.index("POOL WARM-UP GATE"):][:2000]
     assert "self.memserver.pool_warmed" in seg and "get_uptime() > 60" in seg, \
         "the warm-up gate lost its timeout fallback — a mute mesh would stall production forever"

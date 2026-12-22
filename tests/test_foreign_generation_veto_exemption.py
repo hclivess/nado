@@ -2,10 +2,10 @@
 not share OUR block 0 must carry NO veto over the depth-finality floor — fork choice can never
 adopt blocks that cannot link to our genesis. Three un-purged reroll stragglers advertising the
 old chain's ~9M weight froze betanet-4's floor at 0 from block 1."""
+import _harness
 import os
 
-_SRC = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                         "loops", "core_loop.py")).read()
+_SRC = _harness.core_source()
 
 
 def t1_veto_loop_filters_foreign_genesis():

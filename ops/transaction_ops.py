@@ -596,7 +596,7 @@ _TPM_PROVEN_CACHE_WINDOWS = 8          # a delayed draw reads a window at most ~
 def proven_window(block_height: int) -> tuple:
     """[lo, hi) of blocks the challenger draw for `block_height` reads — quantised to the epoch.
 
-    ONE DEFINITION. The production gate (core_loop._rules_evaluable_at_tip) has to name the same window
+    ONE DEFINITION. The production gate (history_duties._rules_evaluable_at_tip) has to name the same window
     the draw scans, so it can fill exactly the blocks the draw will need; two hand-mirrored copies of this
     arithmetic would be a fork waiting for someone to edit one of them."""
     from protocol import DEVICE_ATTEST_EK_PROVEN_WINDOW as _W, EPOCH_LENGTH
@@ -706,7 +706,7 @@ def _duty_presence(block_height: int) -> dict:
     what steady presence earns. The epoch of a duty is the epoch of the block it landed in.
 
     THE SAME WINDOW AS _proven_challengers (proven_window: quantised to the epoch, ending at the start of the enrol
-    block's epoch), so the production gate that fills that window (core_loop._rules_evaluable_at_tip) covers this
+    block's epoch), so the production gate that fills that window (history_duties._rules_evaluable_at_tip) covers this
     scan too. A block of the window this node does not hold DEFERS (WindowUnavailable), never guesses: the pool
     enters the record, so a guess is a state-root split (the 2026-09-13 lesson). Cached per window, several at once,
     for the reason _proven_challengers gives."""
@@ -980,7 +980,7 @@ def tpm_materialise_draw(rec: dict, block_height: int) -> dict:
 
 def tpm_duty_bounds(rec: dict, tip: int) -> tuple:
     """(min_block, max_block) for a challenger's next message on `rec` sent at `tip` — ONE DEFINITION for the node's
-    own challenger loop (core_loop.maybe_tpm_challenge) and the wallets' /tpm_duty, so a wallet is told exactly the
+    own challenger loop (tpm_duties.maybe_tpm_challenge) and the wallets' /tpm_duty, so a wallet is told exactly the
     window a node would use. THE DEADLINE IS THE ENROLMENT'S, THE WINDOW IS THE MEMPOOL'S: the last block the record
     accepts a message (expiry - 1), clamped to what the mempool admits with a margin to wait for inclusion. When
     min_block > max_block nothing sent now could land: the caller skips the duty."""
@@ -1934,7 +1934,7 @@ class ProofUnavailable(Exception):
     The stall is BOUNDED by the depth gate: once the block ages past FINALITY_DEPTH below the known tip,
     deep=True and the proof is no longer required, so a permanently unavailable proof degrades to the
     accumulated-weight path instead of halting the node forever. That bound is for CATCH-UP only: a block at a height
-    this node already held (a reorg) is never relaxed (loops/core_loop.settle_proof_relaxed), so a fork whose proof is
+    this node already held (a reorg) is never relaxed (loops/block_pipeline.settle_proof_relaxed), so a fork whose proof is
     withheld stays deferred and the node keeps its own chain.
     """
 

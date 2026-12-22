@@ -56,7 +56,7 @@ finally:
     so._root_from_walk = real
 T.check("3. confirm is memoised per write generation (no walk on a repeat)", walks[0] == 0, walks[0])
 
-src = open(os.path.join(_harness.ROOT, "loops", "core_loop.py")).read()
+src = _harness.core_source()
 i_conf = src.find("our_state_root = confirm_l1_state_root()")
 i_rej = src.find("refusing to extend (would fork state while agreeing on the block body)")
 T.check("4. verify_block confirms by the walk before its state-root refusal",

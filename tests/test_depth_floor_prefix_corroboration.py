@@ -27,8 +27,7 @@ import _harness
 _report = _harness.Report()
 check = _report.run
 
-_SRC = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                         "loops", "core_loop.py")).read()
+_SRC = _harness.core_source()
 
 
 def t1_pins():

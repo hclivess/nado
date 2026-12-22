@@ -35,7 +35,7 @@ native verifier's business, and a proof's public statement takes the pubkey the 
 the prover chose.
 
 WIRED (betanet-14): ops/block_ops.construct_block commits (auth_root, auth_count) inside the hash preimage
-and core_loop.verify_block independently recomputes both from the block's own transactions and rejects on
+and block_pipeline.verify_block independently recomputes both from the block's own transactions and rejects on
 mismatch. Evidence itself is DETACHED (see evidence_ok): raw signatures are what every block ships today, and
 a stark envelope is accepted wherever a prover can supply one — same block hash either way.
 """
@@ -216,11 +216,3 @@ def evidence_ok(evidence, block, resolve_pubkey=None, verify_sig=None, verify_pr
                  "witnesses": [txs[e["index"]].get("signature") for e in entries]}
     ok = verify_proof(evidence.get("circuit_id"), evidence.get("proof"), statement)
     return (True, f"stark evidence ok ({count} authorizations)") if ok else (False, "validity proof rejected")
-
-
-def byte_saving(count, proof_bytes):
-    """The size trade the rollout thresholds are set from: an ML-DSA-44 signature is 2420 B, so proof evidence
-    pays off once 2420*K exceeds the proof. Returns (saved_bytes, crossover_K)."""
-    saved = 2420 * int(count) - int(proof_bytes)
-    crossover = -(-int(proof_bytes) // 2420)
-    return saved, crossover

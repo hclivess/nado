@@ -1,7 +1,7 @@
 """
 Auto-bond compounds MINED coins. Not received ones, and above all not withdrawn ones.
 
-THE BUG. core_loop.maybe_auto_bond (and its mirror, the wallet's autoBond) measured "newly-mined
+THE BUG. validator_duties.maybe_auto_bond (and its mirror, the wallet's autoBond) measured "newly-mined
 earnings" as the rise in the account's spendable BALANCE since a baseline. Balance rises for reasons that
 have nothing to do with mining, and every one of them was swept into a 24h-timelocked bond at the
 operator's configured percentage — 99% by default on a node:
@@ -26,6 +26,7 @@ mine, receive, withdraw. What they pin is that only the mining step is ever bond
 moves forward only over mined coins, and that a clamped bond leaves its remainder claimable rather than
 writing it off.
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -48,7 +49,7 @@ def main():
         from protocol import MIN_TX_FEE, AUTO_BOND_MIN_RAW, AUTO_COLLECT_MIN_RAW
 
         class Node:
-            """The auto-bond decision path from core_loop.maybe_auto_bond, in isolation."""
+            """The auto-bond decision path from validator_duties.maybe_auto_bond, in isolation."""
 
             def __init__(self, pct):
                 self.pct, self.baseline = pct, None
@@ -116,7 +117,7 @@ def main():
 
         # ---- the shipped sources really are baselined on `produced` -------------------------------------
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        core = open(os.path.join(root, "loops", "core_loop.py")).read()
+        core = _harness.core_source()
         seg = core[core.index("def maybe_auto_bond"):core.index("def maybe_auto_bond") + 4000]
         check("core_loop baselines on produced", 'mined = int(acc.get("produced", 0))' in seg)
         check("core_loop never baselines on balance again",

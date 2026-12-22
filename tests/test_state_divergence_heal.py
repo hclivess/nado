@@ -91,7 +91,7 @@ class _QuietLogger:
 
 def run_with_rollback(core, impl):
     """Patch rollback_one_block for the duration of one heal call."""
-    import loops.core_loop as CL
+    import loops.chain_recovery as CL
     original = CL.rollback_one_block
     CL.rollback_one_block = impl
     try:
@@ -133,7 +133,7 @@ check(ms.merged == [{"txid": "t1"}],
       f"revert symmetry: the reverted block's txs are re-mined, never dropped (got {ms.merged})")
 
 # ---------------------------------------------------------------- it is bounded, and escalates
-from loops.core_loop import STATE_HEAL_MAX_DEPTH  # noqa: E402
+from loops.chain_recovery import STATE_HEAL_MAX_DEPTH  # noqa: E402
 
 ms = FakeMemserver(69284, STATE_ERR)
 core = FakeCore(ms, None)

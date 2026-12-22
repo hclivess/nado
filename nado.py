@@ -99,7 +99,7 @@ def serialize(output, name=None, compress=None):
     return output
 
 
-# Bulk snapshot sync: checkpoints are captured to disk at incorporation (loops/core_loop.maybe_checkpoint_state)
+# Bulk snapshot sync: checkpoints are captured to disk at incorporation (loops/block_pipeline.maybe_checkpoint_state)
 # and advertised/served from there (ops/snapshot_ops persist/load helpers) — no lazy on-request build.
 
 
@@ -2313,7 +2313,7 @@ async def tpm_duty(request):
 
     WHY A WALLET NEEDS THIS. The v2 challenger pool is online stake (protocol.py "TPM CHALLENGER POOL v2"), and a wallet that
     bonds and lands its duties holds that stake — so a wallet can be drawn, and a drawn party that does not answer is
-    excluded from the pool for a day. A node finds its duties in its own loop (core_loop.maybe_tpm_challenge); a wallet
+    excluded from the pool for a day. A node finds its duties in its own loop (tpm_duties.maybe_tpm_challenge); a wallet
     asks here. min_block / max_block are the node loop's own (transaction_ops.tpm_duty_bounds) and a duty whose window
     cannot fit is omitted. The wallet keeps its own secret and seed; nothing here is a secret.
 

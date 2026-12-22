@@ -33,7 +33,7 @@ exec node applies block 0 from cursor -1, so its rings start there):
   THE CARRY at the span's start cursor sc is NOT an L1 input. From protocol.EXEC_CARRY_ROOT_HEIGHT the exec root commits
     ExecState.div_carry (exec_root_b2.CARRY_COUNTER), so settle_b2 opens it against the span's pre root; Chain.div_carry
     is None. A span starting below the gate is REFUSED (l1_chain: SpanRefused), a pure function of sc. Until 2026-10-28
-    L1 read it from the `dc` of the boundary block's exec summary, which loops/core_loop._accrual_effects chains from the
+    L1 read it from the `dc` of the boundary block's exec summary, which loops/block_pipeline._accrual_effects chains from the
     previous boundary's `dc` and writes only when the boundary block's records are derivable. MEASURED on betanet-10:
     boundary 10860 carried a collect_dividend, wrote no `dc`, and every later boundary found no carry-in (silently: that
     early return logs nothing), so from 10860 on no span could have been verified — and the summaries below the

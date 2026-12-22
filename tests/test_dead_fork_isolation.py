@@ -27,7 +27,7 @@ import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from loops.core_loop import isolation_holds, isolation_since
+from loops.chain_recovery import isolation_holds, isolation_since
 from protocol import DEAD_FORK_QUORUM, DEAD_FORK_ALONE_S, DEAD_FORK_COOLDOWN_S
 
 fails = 0

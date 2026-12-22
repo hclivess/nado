@@ -4,8 +4,7 @@ A single-page reference for NADO's monetary policy. Every number here is a live 
 constant — see `protocol.py` (and the linked deep-dives) for the authoritative source. This
 document is descriptive; the code is canonical.
 
-Related deep-dives: [economics.md](economics.md) (emission + supply accounting),
-[treasury.md](treasury.md) (governance), [presence-dividend.md](presence-dividend.md)
+Related deep-dives: [treasury.md](treasury.md) (governance), [presence-dividend.md](presence-dividend.md)
 (open-lane redistribution), [mining.md](mining.md) (the two lanes), [governance.md](governance.md).
 
 ---
@@ -79,19 +78,20 @@ at the floor, ~240 NADO/day. (Block cadence is a network parameter, so treat the
 illustrative — emission is defined **per block**, not per day.)
 
 Fees themselves are **destroyed**, not paid to the producer, and emission does not depend on them —
-usage shrinks supply rather than enriching one miner. See [economics.md](economics.md).
+usage shrinks supply rather than enriching one miner.
 
-## 4. The 90 / 10 split
+## 4. The split by lane
 
-Every block reward `R` is split producer / treasury, with the treasury taking the exact
-remainder so the two credits always sum to `R`:
+Every block reward `R` is split three ways, by the lane of its slot (`reward_ops.credit_block_reward`):
 
-```
-producer_cut = R × (BPS_DENOM − TREASURY_BPS) // BPS_DENOM   # 90 %
-treasury_cut = R − producer_cut                              # 10 %
-```
+| lane | block producer | presence dividend | treasury | function |
+|---|---|---|---|---|
+| open | 20 % (`OPEN_TIP_BPS = 2000`) | 70 % (the remainder) | 10 % (`TREASURY_BPS = 1000`) | `split_open_block_reward` |
+| bonded | 50 % (the remainder) | 40 % (`BONDED_DIVIDEND_BPS = 4000`) | 10 % (`TREASURY_BPS = 1000`) | `split_bonded_block_reward` |
 
-`TREASURY_BPS = 1000` (10.00 %), `BPS_DENOM = 10000`.
+`BPS_DENOM = 10000`. Two parts are floors and the third is the remainder, so the credits always sum to `R` exactly, and a
+rollback subtracts the identical integers. A producer's `produced` counter holds its own part; `totals.produced` holds all
+of `R`.
 
 ## 5. Two lanes and the presence dividend
 
@@ -101,14 +101,6 @@ Each epoch's `EPOCH_LENGTH = 60` slots are split by a beacon-keyed permutation i
   zero capital, one renewable device-attested registration (a *presence lease*). This is the Sybil-bounded
   fair-mining lane.
 - a **BONDED lane** — the remaining **70 %**: selection weight proportional to locked stake.
-
-The 90/10 producer/treasury split still holds on the **total** reward, but the producer's 90 %
-is redistributed differently per lane to reward *presence* over *capital*:
-
-| Lane | Producer | Treasury | Dividend pool |
-|---|---|---|---|
-| **Open** block | `OPEN_TIP_BPS = 20 %` | 10 % | **70 %** (the rest) |
-| **Bonded** block | 50 % | 10 % | `BONDED_DIVIDEND_BPS = 40 %` (20 % before betanet-5) |
 
 The **DIVIDEND_POOL** (`"dividend"`, a keyless L1 account) accrues the redistributed share.
 It is paid out off-L1 by the execution node to the **currently-present open miners**, weighted

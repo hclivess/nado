@@ -1,4 +1,4 @@
-"""A NODE ATTESTS ITSELF (loops/core_loop.maybe_tpm_self_enrol), driven through a real TPM 2.0.
+"""A NODE ATTESTS ITSELF (loops/tpm_duties.maybe_tpm_self_enrol), driven through a real TPM 2.0.
 
 This is the path that makes a headless Linux machine able to mine at all. It has never existed: there is
 no Windows Hello on a server and no attestation service to ask, and the WebAuthn ceremony the other
@@ -42,7 +42,7 @@ create_indexers()
 import protocol as P                                                     # noqa: E402
 from ops import kv_ops, tpm_aik, tpm_enrol as E, transaction_ops as T    # noqa: E402
 from ops.key_ops import generate_keys                                    # noqa: E402
-import loops.core_loop as core_loop                                      # noqa: E402
+import loops.tpm_duties as tpm_duties                                    # noqa: E402
 from loops.core_loop import CoreClient as Core                           # noqa: E402
 
 _fails = []
@@ -147,7 +147,7 @@ def main():
         from ops import attest_native as _an
         _an.verify_ek = lambda chain, now: {
             "ok": True, "identity": ek_id, "manufacturer": "TEST", "root_sha256": pinned}
-        core_loop.get_block_hash_by_number = lambda n: ANCHOR
+        tpm_duties.get_block_hash_by_number = lambda n: ANCHOR
 
         kd = generate_keys()
         me = kd["address"]

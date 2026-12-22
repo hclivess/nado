@@ -1,10 +1,10 @@
 """
-Lane-aware block-reward crediting — the SINGLE source used by the apply (core_loop.incorporate_block),
+Lane-aware block-reward crediting — the SINGLE source used by the apply (block_pipeline.incorporate_block),
 rollback (rollback.py) and reindex paths, so they can never drift by a unit or a lane.
 
-BONDED-lane block: producer gets the 90% cut, treasury 10% (unchanged, winner-take-all).
-OPEN-lane block:   producer gets a small tip (OPEN_TIP_BPS), treasury 10%, and the REST accrues to the
-                   DIVIDEND_POOL account for fidelity-weighted redistribution off-L1 (doc/presence-dividend.md).
+BONDED-lane block: producer 50 %, DIVIDEND_POOL 40 % (BONDED_DIVIDEND_BPS), treasury 10 %.
+OPEN-lane block:   producer 20 % (OPEN_TIP_BPS), treasury 10 %, DIVIDEND_POOL the rest (70 %).
+The pool is redistributed off-L1 by presence (doc/presence-dividend.md).
 
 The lane is a property of the SLOT, decided by lane_of(slot, epoch_beacon(...)). The beacon chains off the
 first block of the PRIOR epoch — deeply finalized and never reorged out from under its epoch — so block_lane()

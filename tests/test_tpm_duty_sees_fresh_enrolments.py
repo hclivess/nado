@@ -14,6 +14,7 @@ drops an expired enrolment's secret while keeping a live one's.
 
 Run: python3 tests/test_tpm_duty_sees_fresh_enrolments.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -74,7 +75,7 @@ def main():
           and set(many) <= set(unbounded), len(unbounded))
     import inspect
     from loops import core_loop as _cl
-    src_loop = inspect.getsource(_cl.CoreClient)
+    src_loop = _harness.core_source()
     check("the challenger loop reads the list unbounded", "tpm_enrols_live(limit=None, tip=tip)" in src_loop)
     nado_src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "nado.py")).read()
     check("/tpm_duty reads the list unbounded", "tpm_enrols_live(limit=None, tip=tip)" in nado_src

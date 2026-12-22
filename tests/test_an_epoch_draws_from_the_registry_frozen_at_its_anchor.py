@@ -13,6 +13,7 @@ inlined in G9).
 
 Run: python3 tests/test_an_epoch_draws_from_the_registry_frozen_at_its_anchor.py
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -99,7 +100,7 @@ check("the root window reads the row's epoch from its key",
       snapshot_ops._row_epoch("meta", b"regsnap:1234") == 1234 and b"regsnap:" in snapshot_ops.ROOT_WINDOWED_META_PREFIXES)
 
 # incorporate / rollback wiring
-cl = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+cl = _harness.core_source()
 rb = open(os.path.join(ROOT, "rollback.py")).read()
 check("incorporate_block writes regsnap:(h // L + 1) at an epoch's first block but genesis",
       "if _bn >= 1:\n                    _reg = get_bonded_registry()" in cl

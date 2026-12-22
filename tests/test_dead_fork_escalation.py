@@ -33,6 +33,7 @@ every imported tail block is re-verified.
 
 Run: python3 tests/test_dead_fork_escalation.py
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -122,8 +123,7 @@ _, streak = run([D, D, "SYNCED"], heavier_peer_exists=False)
 check("a healthy verdict clears the streak", streak == 0)
 
 # ---- the shipped code must actually be wired ---------------------------------------------------------
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "loops", "core_loop.py")).read()
+src = _harness.core_source()
 check("core_loop defines the escalation threshold", "DEAD_FORK_ESCALATE_AFTER = 3" in src)
 check("the DEAD_FORK branch attempts a floor-crossing re-anchor",
       "snapshot_bootstrap(force_reanchor=True, allow_below_floor=True)" in src)

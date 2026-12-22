@@ -1,4 +1,4 @@
-"""THE CHALLENGER DUTY (loops/core_loop.maybe_tpm_challenge) — the loop without which the whole
+"""THE CHALLENGER DUTY (loops/tpm_duties.maybe_tpm_challenge) — the loop without which the whole
 vendor-endorsed path is dead.
 
 Consensus accepts a COMPLETED enrolment, but an enrolment only completes if the drawn challengers answer
@@ -23,6 +23,8 @@ import sys
 import tempfile
 import types
 
+import _harness
+
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_tpmchal_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -36,7 +38,6 @@ create_indexers()
 import protocol as P                                                  # noqa: E402
 from ops import kv_ops, tpm_aik, tpm_enrol as E                       # noqa: E402
 from ops.key_ops import generate_keys                                 # noqa: E402
-import loops.core_loop as core_loop                                   # noqa: E402
 from loops.core_loop import CoreClient as Core                        # noqa: E402
 
 _fails = []
@@ -89,10 +90,6 @@ def main():
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core, m, getattr(Core, m).__get__(core))
 
-    # every bonded identity is drawable; this node is bonded and the other two challengers are not us
-    core_loop.get_bonded_registry = lambda: {me: {"bonded": 10 ** 12},
-                                             "other1": {"bonded": 10 ** 12},
-                                             "other2": {"bonded": 10 ** 12}}
 
     ek_spki, decrypt, aik_pub = software_chip()
     ek_id = hashlib.sha256(ek_spki).hexdigest()
@@ -177,14 +174,14 @@ def main():
     for m in ("maybe_tpm_challenge", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core3, m, getattr(Core, m).__get__(core3))
-    core_loop.get_bonded_registry = lambda: {kd2["address"]: {"bonded": 10 ** 12}}
     core3.maybe_tpm_challenge()
     check("a node that was not drawn sends nothing", mem3.submitted == [])
 
     # AN UNBONDED NODE THAT WAS DRAWN MUST STILL ANSWER. The draw moved to recent block producers, and a
     # producer need not be bonded; a leftover bonded-registry gate here meant the first real enrolment on
     # the chain sat with zero challenges for 107 blocks while three drawn producers ignored it.
-    core_loop.get_bonded_registry = lambda: {}
+    with open(os.path.join(_harness.ROOT, "loops", "tpm_duties.py")) as f:
+        check("the challenger duty never asks who is bonded", "get_bonded_registry" not in f.read())
     mem.submitted.clear()
     mem.transaction_pool.clear()
     # ISOLATE IT: the loop sends ONE message per pass over all live enrolments, so an earlier record
@@ -202,7 +199,6 @@ def main():
     mem.transaction_pool.clear()
 
     # --- proven enrolments stop costing anything, and their secrets are forgotten --------------------
-    core_loop.get_bonded_registry = lambda: {me: {"bonded": 10 ** 12}}
     rec2 = dict(rec); rec2["state"] = "proven"
     kv_ops.tpm_enrol_set(eid, rec2)
     core.maybe_tpm_challenge()

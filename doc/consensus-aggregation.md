@@ -68,7 +68,7 @@ blocks, so one landing block satisfies all of them. Each section is validated by
 rules as its historical single-duty form (shared `_validate_{attest,commit,reveal}_fields` helpers), and
 applied/reverted through the identical KV mutations — so the merge changes packaging, never semantics.
 
-`construct_duty_tx(keydict, max_block, attest=…, commit=…, reveal=…)` builds it; `core_loop.maybe_epoch_duty`
+`construct_duty_tx(keydict, max_block, attest=…, commit=…, reveal=…)` builds it; `validator_duties.maybe_epoch_duty`
 emits whichever sections are still due, once per epoch.
 
 ### 3b. A beacon-sampled committee posts them (N → O(seats))

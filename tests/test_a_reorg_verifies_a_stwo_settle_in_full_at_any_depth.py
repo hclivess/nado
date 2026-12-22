@@ -1,4 +1,4 @@
-"""A REORG VERIFIES A STWO SETTLE IN FULL AT ANY DEPTH (loops/core_loop.settle_proof_relaxed; zk audit 2026-11-02).
+"""A REORG VERIFIES A STWO SETTLE IN FULL AT ANY DEPTH (loops/block_pipeline.settle_proof_relaxed; zk audit 2026-11-02).
 
 The settle-proof depth gate (protocol.SETTLE_PROOF_DEPTH_GATED) lets a node skip verifying a Stwo settle buried more than
 FINALITY_DEPTH below the chain it knows exists, so catching up never replays every historic span. Apply marks the root
@@ -15,6 +15,7 @@ a heavier fork — or the peers of a node they eclipse — could therefore bury 
 
 Run: python3 tests/test_a_reorg_verifies_a_stwo_settle_in_full_at_any_depth.py
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -27,7 +28,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from protocol import FINALITY_DEPTH                                          # noqa: E402
-from loops.core_loop import CoreClient, settle_proof_relaxed as relaxed      # noqa: E402
+from loops.block_pipeline import settle_proof_relaxed as relaxed          # noqa: E402
+from loops.core_loop import CoreClient                                    # noqa: E402
 
 FAILED = []
 
@@ -63,7 +65,7 @@ check("so the fork's blocks over the rolled-back range are verified in full",
 check("and the first block past the old tip is new territory again", relaxed(9002 + 10 * FINALITY_DEPTH, 9002,
                                                                            c._held_high_water()))
 
-src = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+src = _harness.core_source()
 inc = src[src.index("    def incorporate_block("):]
 inc = inc[:inc.index("\n    def ", 10)]
 check("incorporate_block raises the high-water mark after it advances the tip",

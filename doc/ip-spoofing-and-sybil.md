@@ -411,5 +411,5 @@ epoch boundary a few hours after the update wave; the gate self-disarms at gen 2
 adopted: global entry caps (punish organic onboarding), device identifiers (unreadable in a browser, spoofable),
 bonded vouching (a UX redesign — later).
 
-**Linear dividend weight (2026-09-01, betanet-6):** after probation the weight is simply `min(fidelity, 30)` — days
+**Linear dividend weight (2026-09-01, betanet-6):** the weight is simply `min(fidelity, 15)` (capped at 30 until gen 25) — days
 present. See doc/presence-dividend.md.

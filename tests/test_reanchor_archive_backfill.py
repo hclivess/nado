@@ -13,6 +13,7 @@ mutation-checked against it (see the commit).
 
 Run: python3 tests/test_reanchor_archive_backfill.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -170,8 +171,7 @@ def t_identity_change_no_longer_wipes_bodies():
 
 
 def t_core_loop_captures_the_old_index_before_import_and_restores_after():
-    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "loops", "core_loop.py"), encoding="utf8").read()
+    src = _harness.core_source()
     cap = src.index("_old_index = dict(kv_ops.block_by_num_items())")
     imp = src.index("snapshot_ops.import_snapshot(manifest, chunks")
     assert cap < imp, "the old index must be captured BEFORE import_snapshot replaces it"

@@ -7,6 +7,7 @@ within `slack` blocks of the highest tip any peer advertises. Production is not 
 
 Run: python3 tests/test_behind_network.py
 """
+import _harness
 import os, sys, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_behind_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
@@ -34,10 +35,10 @@ check(not behind_network({**liar, "c": {"latest_block_height": 1000}, "d": {"lat
 check(behind_network({"a": {"latest_block_height": 1010}, "b": {"latest_block_height": 1011}, "x": {"latest_block_height": 990}}, 1000),
       "but when most peers really are ahead, we are behind")
 
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "loops", "core_loop.py")).read()
+src = _harness.core_source()
 i = src.index("if behind_network(self.consensus.status_pool.copy(), _tip_h):")
 block = src[i:src.index("self.maybe_prune_history()", i)]      # the gated slot, up to the first ungated call
-for name in ("maybe_epoch_duty", "maybe_auto_bond", "maybe_auto_collect", "maybe_tpm_ready", "maybe_auto_register"):
+for name in ("maybe_epoch_duty", "maybe_auto_bond", "maybe_auto_collect", "maybe_tpm_ready"):
     check(f"self.{name}()" in block, f"core_loop: {name} sits behind the catching-up gate")
 check("self.maybe_prune_history()" not in block.split("self.maybe_tpm_ready()")[0], "core_loop: housekeeping is not gated")
 

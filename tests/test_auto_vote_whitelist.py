@@ -1,5 +1,5 @@
 """
-Node-side auto-vote on WHITELISTED treasury proposals (core_loop.maybe_auto_vote).
+Node-side auto-vote on WHITELISTED treasury proposals (validator_duties.maybe_auto_vote).
 
 THE GAP THIS CLOSES. Treasury quorum is counted in BONDED SHARES. The browser wallet has auto-voted since
 the feature shipped — but measured on betanet-2, 108 of 117 open miners hold ZERO shares, so their votes
@@ -22,6 +22,7 @@ an auto-voter that drifted past it would be a governance capture bug, not a conv
     so a deliberate `no` is never flipped to yes by automation);
   * an EMPTY allow-list means approve-nothing here, never approve-everything.
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -108,11 +109,9 @@ def main():
               'self.config.get("auto_vote_allow", CONFIG_DEFAULTS["auto_vote_allow"])' in msrc)
 
     # ---- and the loop must actually consult the allow-list --------------------------------------------
-    import inspect
-    from loops import core_loop
-    src = inspect.getsource(core_loop)
+    src = _harness.core_source()
     i = src.index("def maybe_auto_vote")
-    body = src[i:src.index("def maybe_auto_register", i)]
+    body = src[i:]                                    # the last method of the last part
     code = "\n".join(l.split("#", 1)[0] for l in body.splitlines())
     check("the loop checks the recipient against the allow-list", "not in allow" in code)
     check("the loop skips when it has already voted", "treasury_voters" in code)

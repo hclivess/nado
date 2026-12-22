@@ -76,7 +76,7 @@ code before that point would carry both NFTs.
 ## 2026-10-28 — the dividend carry is committed in the exec root from EXEC_CARRY_ROOT_HEIGHT; owed: the dead `dc`, and the touch for EXEC_ADDR_ROOT_HEIGHT
 
 WHAT HAPPENED. L1's Stwo settle verifier read a span's starting dividend carry from the `dc` of the boundary block's exec
-summary, which loops/core_loop._accrual_effects chains from the previous boundary's `dc` and writes only when the
+summary, which loops/block_pipeline._accrual_effects chains from the previous boundary's `dc` and writes only when the
 boundary block's records are derivable. MEASURED (2026-10-28, a snapshot of the relay at 12000 plus a from-genesis replay
 of the live blocks): boundary 10860 carried a `collect_dividend` (not derivable), so it wrote no `dc`, and every later
 boundary silently took the "no chain to continue" return. That return does not log, which is why nothing in the node logs
@@ -90,7 +90,7 @@ section 5. The gate must fire, with every exec node updated, BEFORE STWO_SETTLE_
 tests/test_gate_reroll_transfer.py).
 
 OWED:
-1. At the next reroll (gen 30), delete the `dc` field from exec summaries: core_loop._accrual_effects' carry chain,
+1. At the next reroll (gen 30), delete the `dc` field from exec summaries: block_pipeline._accrual_effects' carry chain,
    exec_summary_put's `div_carry`, and tests/test_dividend_derivation.py's source pins. Nothing reads `dc` now. It cannot
    go earlier because `execsum:` rows are part of the snapshot state_digest (ops/snapshot_ops), so an updated node writing
    different summaries splits snapshot identity with a not-yet-updated one. The derived records (`rec`, `rd`) are

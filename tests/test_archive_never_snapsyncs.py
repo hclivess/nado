@@ -28,6 +28,7 @@ WHY REFUSING (1) IS SAFE AND REFUSING (2) IS NOT: (1) has alternatives that prod
 A ROLLING node is untouched by all of this — it takes the snapshot path exactly as before, which is the
 entire reason the path exists.
 """
+import _harness
 import os
 import re
 import sys
@@ -114,8 +115,7 @@ def main():
         # below the fork point are common to both chains and stay; what is canonical and absent is fetched
         # from the donor — ALL of it on an archive node. The shout is gone because there is nothing left
         # to shout about; a re-anchor that can still truncate would be a regression, not a logging change.
-        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                "loops", "core_loop.py")).read()
+        src = _harness.core_source()
         restore_call = "_old_index, anchor, source, fresh_bootstrap=not force_reanchor)"
         check("a re-anchor RESTORES the canonical chain instead of truncating it", restore_call in src)
         check("...after the identity change, so retained bodies are vouched for by the new identity",

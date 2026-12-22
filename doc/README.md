@@ -1,12 +1,9 @@
 # NADO relaunch documentation
 
-This `doc/` set describes the NADO **relaunch** — a coordinated set of consensus, economic,
-storage and determinism changes implemented directly as the new genesis behaviour (that
-relaunch is now the live network — CHAIN_GENERATION 28, betanet-9 — and consensus changes since ride
-generation-keyed gates: the GATE LEDGER in `protocol.py`, [reroll.md](reroll.md)).
-
-It also records the multi-agent **security review** that motivated much of this work and the
-**storage migration** from the old SQLite index to a schemaless **LMDB** key-value store.
+Every document in this directory, with what it covers. Start with [whitepaper.md](whitepaper.md) for the mechanism,
+[become-a-validator.md](become-a-validator.md) to mine, or [api.md](api.md) to build. `protocol.py` and `ops/` are the
+source of truth; a consensus change since genesis rides a height gate, listed in the GATE LEDGER in `protocol.py`
+([reroll.md](reroll.md)).
 
 > Units: **1 NADO = 10,000,000,000 raw** (`DENOMINATION = 1e10`). All on-chain amounts are
 > integers in raw units. `to_readable_amount` divides by `1e10`.
@@ -18,11 +15,10 @@ It also records the multi-agent **security review** that motivated much of this 
 | [whitepaper.md](whitepaper.md) | **Authoritative overview** — two-lane mining, economics, PQ crypto, LMDB storage, the security model with an explicit implemented-vs-planned split, and the full constants table |
 | [leaderless-assembly.md](leaderless-assembly.md) | **Leaderless block assembly** — why every node builds every block (no proposer to censor or wait for), the one weakness (same-height splits from pool skew), and the touch-ups: pre-assembly tx-set reconcile, most-complete-pool tie-break, no sender-wide purge |
 | [relays.md](relays.md) | **Relays** — how the web wallet fails over between nodes (the relay pool: `/relays` discovery, chain + height checks, drift back home), why an HTTPS wallet can only use TLS relays, and how an operator publishes one (`public_relay_url`) |
-| [economics.md](economics.md) | **Superseded** (its own header says so) by [tokenomics.md](tokenomics.md), [treasury.md](treasury.md) and [bond-elastic-emission.md](bond-elastic-emission.md): no premine, the keyless treasury, flat bond-elastic reward, fees, supply accounting |
-| [mining.md](mining.md) | Bonded-registry mining (the open/mobile/botnet-safe redesign): bond/unbond, split-neutral selection, RANDAO beacon, fidelity, the browser miner — and exactly what is implemented vs. pending |
+| [mining.md](mining.md) | How a block's winner is chosen: the open and bonded lanes, weights, leases and fidelity, the beacon, the frozen registry and the draw |
 | [ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md) | **Fair distribution** of the open lane: why IP is out of consensus and spoofable, how Sybil skews (but can't enlarge) the free lane, and ranked ideas to tie one share to one real participant — incl. bonded-node sponsorship and the hash-based Proof of Sequential Work (Appendix A) |
-| [reward-capture-theorem.md](reward-capture-theorem.md) | **Theorem** — the "one miner takes all the rewards" worst case: capture ≤ `20% + 80%·s`, so a free/Sybil attacker is capped at 20% and total monopoly requires owning ~all the stake. Proof, corollaries, and the five assumptions that hold it |
-| [presence-dividend.md](presence-dividend.md) | **Design proposal** — smooth the open lane from a per-block jackpot into a fidelity-weighted *presence dividend*: split the open block reward into a small producer tip + a redistributed pool, accrued off-L1 on the execution layer and withdrawn in aggregate. `O(1)` on L1, Sybil-bounded by fidelity + the 20% cap, no dust bloat |
+| [reward-capture-theorem.md](reward-capture-theorem.md) | **Theorem** — the "one miner takes all the rewards" worst case: capture ≤ `30% + 70%·s`, so a free/Sybil attacker is capped at 30% and total monopoly requires owning ~all the stake. Proof, corollaries, and the five assumptions that hold it |
+| [presence-dividend.md](presence-dividend.md) | **Design proposal** — smooth the open lane from a per-block jackpot into a fidelity-weighted *presence dividend*: split the open block reward into a small producer tip + a redistributed pool, accrued off-L1 on the execution layer and withdrawn in aggregate. `O(1)` on L1, Sybil-bounded by fidelity and the open lane's share, no dust bloat |
 | [storage.md](storage.md) | The current schemaless **LMDB** key-value index (`ops/kv_ops.py`), atomic `incorporate_block`/rollback, snapshot sync, and the "stuck node" fixes |
 | [memoization.md](memoization.md) | Every cache in the node, exec layer, STARK/native crates and browser — what it memoizes, its key, eviction rule, consensus relevance, and the incidents behind the rules |
 | [progressive-levy.md](progressive-levy.md) | Can the protocol tax large stakers for the open lane? Per-identity progressivity is void (free keys — the bond cap's flaw); the enforceable lever is `BONDED_DIVIDEND_BPS`, sized and gated |
@@ -31,7 +27,6 @@ It also records the multi-agent **security review** that motivated much of this 
 | [consensus-hardening-plan.md](consensus-hardening-plan.md) | The locked, ordered design for the consensus-security milestones (#15–#18); the first wave is implemented, the rest is planned |
 | [finality.md](finality.md) | **Finality & fork recovery (two-floor model, BUILT)** — `hard_finality` (FFG quorum + wide backstop) is the un-crossable floor, depth is crossable cadence; measured-evidence fork recovery, canonical-chain-preserving re-anchor, the exec layer's revert/rewind interplay |
 | [determinism-and-chain-id.md](determinism-and-chain-id.md) | Canonical hashing (audit M14), chain-id binding (M3), txid/signature scheme, address derivation, browser reproducibility |
-| [security-review.md](security-review.md) | The reviewed findings, what this relaunch fixes, and what remains open (historical audit snapshot) |
 | [protocol-constants.md](protocol-constants.md) | Reference table of every constant in `protocol.py` (values, meaning, which are provisional) |
 | [execution-layer.md](execution-layer.md) | The separate **RISC-V execution layer** — sovereign (Phase 1) → settled (Phase 2), opaque `blob`s, one bounded proof verifier, PQ-sound proving; what touches L1 vs. never does |
 | [l2-settlement.md](l2-settlement.md) | **Settlement layer / ultimate scaling** — NADO as a shared ordering + DA + settlement layer for L2 rollups; bonded-quorum settlement (built) → one STARK validity proof → recursive aggregation, where **L1 cost is O(1) per batch regardless of L2 throughput** |
@@ -46,7 +41,7 @@ It also records the multi-agent **security review** that motivated much of this 
 | [address-format.md](address-format.md) | How an address is derived (format 2: a hash of the whole key plus a checksum) |
 | [aliases.md](aliases.md) | On-chain aliases: send to a name instead of an address |
 | [referrals.md](referrals.md) | Referrals and funded invite links (live from block 1) |
-| [signature-schemes.md](signature-schemes.md) | User-selectable post-quantum signature schemes — built, dormant on generation 28, live from block 1 on generation 29 |
+| [signature-schemes.md](signature-schemes.md) | User-selectable post-quantum signature schemes — live: ML-DSA-44/65/87 and SLH-DSA-128s/128f, for every transaction type |
 | [htlc.md](htlc.md) | HTLC transactions (`htlc_lock` / `htlc_claim` / `htlc_refund`) for cross-chain atomic swaps |
 | [tpm-attestation-without-a-ca.md](tpm-attestation-without-a-ca.md) | CA-free TPM enrolment: commit-reveal challengers instead of a certificate authority (live) |
 | [windows-tpm-attester.md](windows-tpm-attester.md) | `nado-tpm-attest`, the helper that makes a TPM usable when Windows Hello will not attest |
@@ -79,6 +74,18 @@ It also records the multi-agent **security review** that motivated much of this 
 | [sovereign.md](sovereign.md) | Sovereign — a persistent nation-war game (live) |
 | [age-of-gore.md](age-of-gore.md) | **Design, nothing built** — the Age of Gore recommendation |
 | [debrand.md](debrand.md) | **Record** — the brand-string inventory; the rename it planned has been executed |
+| [renewal.md](renewal.md) | How an identity stays present: which device renews how, and the renew-only key |
+| [apps.md](apps.md) | The NADO apps: the desktop tray, its headless mode and the Android app |
+| [airdrops.md](airdrops.md) | Airdrops: how one is funded and claimed |
+| [launchpad.md](launchpad.md) | Launchpad: a fair launch with an instant market |
+| [dex-api.md](dex-api.md) | The DEX API, its SDK and MCP servers |
+| [mcp.md](mcp.md) | One MCP server for the whole of NADO |
+| [actors.md](actors.md) | NADO actors: the manifest and the standard |
+| [fast-finality.md](fast-finality.md) | **Design, not adopted** — what fast finality would take, compared with Alpenglow |
+| [signature-proofs.md](signature-proofs.md) | A STARK that SLH-DSA signatures verify (**shadow**) |
+| [land.md](land.md) | Land: one permanent planet built on titled plots |
+| [land-planet.md](land-planet.md) · [land-core.md](land-core.md) · [land-navigation.md](land-navigation.md) | Land: the planet as a body, digging to its core, finding the way |
+| [land-civilisation.md](land-civilisation.md) · [land-tech-to-flight.md](land-tech-to-flight.md) | Land: the civilisation ladder, from stone tools to flight |
 | [units.md](units.md) | The named sub-unit ladder (`dag`…`eli`) — a display convention over the raw-integer ledger, honoring the people behind NADO |
 
 ## Zero-knowledge / proof-system documents
@@ -92,6 +99,7 @@ with a live-vs-capability-vs-research status for each and the measured numbers b
 | [zk-glossary.md](zk-glossary.md) | Plain-language definitions of every term used across the `zk-*` and `stwo/` docs — **read this first if the vocabulary is new** |
 | [zk-execution-proofs.md](zk-execution-proofs.md) | **Historical (G9).** Proving contract execution on the Goldilocks stack: the zkVM AIR that shows "running this public program on this input yields this output" |
 | [zk-recursion.md](zk-recursion.md) | **Historical (G9).** STARK recursion — verifying a proof inside a proof for **O(1) settlement verification**: alghash2, the in-circuit FRI/STARK verifier, in-circuit Fiat-Shamir, the K→1 fold and fold-of-folds |
+| [fri-parameters.md](fri-parameters.md) | **Historical (G9).** Whether a higher FRI blowup could shrink the Goldilocks proofs: rejected, with the size measurements |
 | [zk-settlement-completion.md](zk-settlement-completion.md) | Trustless STARK settlement — the completion checklist and what each load-bearing piece still needs |
 | [zk-signature-aggregation.md](zk-signature-aggregation.md) | **Post-mortem** — signature aggregation was built, measured, and removed. Kept deliberately: the idea is attractive and the measurements say no |
 | [privacy.md](privacy.md) | The post-quantum zk-STARK **shielded pool** — join-split circuits, membership AIR, and the one place the full proof→DA→commitment→verify loop already works in production |
@@ -136,89 +144,30 @@ with a live-vs-capability-vs-research status for each and the measured numbers b
 | [tpm-attestation-architecture-review.md](tpm-attestation-architecture-review.md) | Postmortem: what a day of real TPM hardware taught us, 2026-09-11 |
 | [deployment-betanet5.md](deployment-betanet5.md) | Deployment runbook for the betanet-5 cutover, 2026-07-14 (superseded by reroll.md) |
 | [release-betanet-14.md](release-betanet-14.md) | Release notes, betanet-14 |
+| [release-notes-archive.md](release-notes-archive.md) | Release notes, 2026-06-30 to 2026-08-15 |
+| [reimburse.md](reimburse.md) | NADO 2022 reimbursement claims |
 | [previous-network-snapshot.md](previous-network-snapshot.md) | The previous NADO network's final account snapshot |
 | [influencer-outreach.md](influencer-outreach.md) | Outreach: influencer list |
 | [outreach-dms-tier0.md](outreach-dms-tier0.md) | Outreach: tier-0 DM drafts |
 
-## Settlement model — a bonded quorum today, a validity proof by design
+## Settlement: a bonded quorum today, a validity proof in shadow
 
-NADO settles its execution layer with a **bonded-stake quorum**, and that is what actually carries
-settlement in production today. Alongside it, the consensus rule for **trustless settlement** — settling
-the root on a STARK validity proof with *no* quorum — is implemented and switched on unconditionally
-(`SETTLE_PROOF_TRUSTLESS`, no feature flags; they were deleted in `74957663`).
-
-> **Since generation 29 (2026-10-28):** the Goldilocks proof described in this section is deleted (G9). L1 accepts a
-> Stwo settle proof (`execnode/settle_b2.py`, `native/stwo_settle`) only from `STWO_SETTLE_HEIGHT`, which is dormant,
-> so every epoch settles by the quorum today. The measurements below are the Goldilocks prover's.
->
-> **Honest status (Goldilocks era): one proof-carrying settle has landed** — block 43153 (2026-08-06) settled on a STARK proof a
-> peer verified ([settle-proof-transport.md](settle-proof-transport.md)). Routine settlement still rides the
-> quorum, because spans that move withdrawals, unshields or xmsgs cannot be proven yet
-> ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) §1). Before that landing, measured over 33 064 journal lines (2026-08-01 → 08-06): **89 proofs
-> built and submitted, 0 accepted, 85 refused** with `HTTP 413, Maximum request body size 8388608
-> exceeded` at 97.30–97.45 MiB. [zk-components.md](zk-components.md) §0 has the counts and §14 the five
-> fixes that got it that far.
-
-The weight difference is the reason the quorum remains the working path:
-
-| | Exec-node quorum (carries settlement today) | Validity proof (Goldilocks figures; landed once, deleted in G9) |
-|---|---|---|
-| Settle a batch | run the zkVM (`execnode/zkvm2.py`), attest the root | prove the epoch's state transition (STARK) |
-| Compute | ~native (µs–ms) | **10.2 s warm / 58.9 s cold** — re-measured 2026-08-13 |
-| L1 verify | **one integer compare** | one proof, ~0.3 s, independent of call count |
-| Payload | a few hundred bytes | **97–118 MiB** — ~380× a full block, so it must go via DA |
-| Trust | 2/3 honest bonded stake — **= NADO finality** | cryptographic soundness only |
-
-The compute row is the one people get wrong: `storage_tree._FOLD_CACHE` makes a running prover's settle
-cost O(slots the span changed), so a steady-state prove is **10.2 s**, while a fresh process (a restart,
-or any verify outside a long-lived prover) pays a ~50 s singleton-fold rebuild on top. Older documents
-quote ~250 s; that is the cold number from before the cache, and quoting it as the steady-state cost has
-inverted a conclusion more than once — see [fri-parameters.md](fri-parameters.md) §4a.
-
-A rollup is **as secure as L1 for ~free** under the quorum; the validity proof removes one assumption
-(that 2/3 of bonded stake is honest — the same assumption already securing every balance) at a real cost
-in proving time and transport. Full analysis + the lighter fraud-proof middle option:
-[l2-settlement.md](l2-settlement.md) §3a.
-
-## Implementation status (at a glance)
-
-| Stage | Scope | Status |
-|------|-------|--------|
-| **S1** | Canonical hashing (M14), chain-id (M3), `protocol.py`, min-fee | ✅ implemented & unit-tested |
-| **S2a** | "Stuck node" disk-I/O fixes (per-thread conn, atomic writes, no spin loops) | ✅ implemented & unit-tested |
-| **S2b** | Consolidate to one index DB; crash-atomic `incorporate_block`/rollback | ✅ implemented & unit-tested (the index store was later migrated SQLite → LMDB, see #21) |
-| **S3** | No premine → treasury; fee-weighted elastic reward (since replaced by flat bond-elastic emission); 90/10 split (since 50/40/10 bonded, 20/70/10 open); remove compat gates | ✅ implemented & unit-tested |
-| **(burn)** | Remove burn mechanics entirely | ✅ implemented & unit-tested |
-| **S4.1** | Bond/unbond transactions + `bonded` stake state | ✅ implemented & unit-tested |
-| **S4.2** | Split-neutral selection math + commit-reveal RANDAO beacon (`ops/mining_ops.py`) | ✅ implemented & unit-tested |
-| **S4.3 v1** | Bonded `select_producer` + epoch beacon wired into live production/verification; fail-closed authorship; testnet bonding | ✅ **implemented & testnet-validated** (3 nodes produce + converge via bonded mining) |
-| **S4b** | Browser light-miner reference client | ✅ implemented (`static/interface.*`; the PySide6 desktop wallet was retired 2026-09-08) |
-| **#21** | Schemaless **LMDB** key-value index replaces the SQLite `index.db` (`ops/kv_ops.py`; `ops/sqlite_ops.py` deleted) | ✅ implemented & testnet-validated (see [storage-kv-migration.md](storage-kv-migration.md)) |
-| **#16/#17** | Objective stake-weighted heaviest-chain fork-choice + grind-proof `cumulative_weight` header + enforced finality floor (`FINALITY_DEPTH`, now 45, `FinalityViolation`; the un-crossable floor is now `hard_finality`, [finality.md](finality.md)) | ✅ implemented & testnet-validated |
-| **#18 (partial)** | Fail-loud epoch beacon (silent `GENESIS_BEACON` fallback removed); `/announce_peer` rate-limit | ✅ implemented |
-| **#15/#19 (partial)** | Detached **optional** winner block signature (off the hash/validity path); pubkey-once (`public_key` excluded from txid) | ✅ implemented |
-| **Consensus hardening** | IMPLEMENTED: equivocation + attestation slashing (fee-exempt `slash` tx, bond burn), enforced FFG >2/3-bonded finality with the inactivity leak, on-chain commit-reveal RANDAO, `/announce_peer` rate-limit + per-/16 subnet diversity. Remaining (post-launch ops): ASN-level peer diversity, pinned anchor slots + multi-seed bootstrap, checkpoint-bound snapshot bootstrap | ✅ live (tail ⏳, see [consensus-hardening-plan.md](consensus-hardening-plan.md)) |
-
-"Unit-tested" = verified by the stage suites `tests/test_s1_foundations.py` … `tests/test_s4_3_selection_integration.py`
-under a temporary `$HOME`. S4.3 and the browser client have since been built and validated on a multi-node
-testnet (rows above).
+Each epoch's execution root is settled on L1 by more than two thirds of bonded stake, the same assumption that secures
+finality. Every attesting node runs the epoch itself and signs the root; L1 compares it. A Stwo proof of the same
+transition (`execnode/settle_b2.py`, `native/stwo_settle`) is built and checked off-chain every 30 minutes, and L1 accepts
+one from `STWO_SETTLE_HEIGHT`, which is not set yet. [stwo-migration.md](stwo-migration.md) and
+[stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) are current; [l2-settlement.md](l2-settlement.md)
+compares the two models. The documents marked G9 describe the earlier proof system, which was deleted.
 
 ## Running the tests
 
-System `pip` is PEP-668 locked, so use a venv with the **minimal** deps (the full
-`requirements.txt` includes heavy build-only packages — `pandas`, `nuitka`,
-`customtkinter` — that are not needed and may fail to build):
-
 ```bash
-python3 -m venv venv
-./venv/bin/pip install cryptography tornado aiohttp msgpack requests coloredlogs ordered-set zstandard psutil pympler lmdb
-for t in tests/test_s[0-9]*.py; do ./venv/bin/python "$t"; done   # the stage suites above
-scripts/run_tests.sh             # the whole suite, each test in its own HOME (--fast / --slow)
+python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
+PY=./venv/bin/python scripts/run_tests.sh --fast    # tests under a minute; no flag runs everything
 ```
 
-Each test file creates its own throwaway `$HOME` and `index/` so it never touches a real node.
-`nado.py` is the **server entrypoint** and is intentionally **not import-safe** — don't import
-it in unit tests.
+Each test runs in its own `$HOME`. Never import `nado.py` or `ops/` against a live node's home: opening the database takes
+a write transaction.
 
 ## Key source files
 
@@ -226,9 +175,12 @@ it in unit tests.
 - `hashing.py` — `canonical_bytes` + the blake2b hash helpers.
 - `ops/account_ops.py` — accounts, balances, bonded stake, totals.
 - `ops/block_ops.py` — block construction, the flat bond-elastic reward, indexing, penalty.
-- `ops/mining_ops.py` — bonded selection + RANDAO beacon (S4.2).
+- `ops/mining_ops.py` — the weighted draw and the randomness beacon.
 - `ops/transaction_ops.py` — tx validation, signing, spending checks.
-- `ops/kv_ops.py` — the schemaless **LMDB** key-value index: env + named sub-DBs, key/value encoding, and the atomic `write_txn()` context (replaced the deleted `ops/sqlite_ops.py`).
-- `loops/core_loop.py` — the node state machine; `incorporate_block`/`verify_block`.
+- `ops/kv_ops.py` — the schemaless **LMDB** key-value index: env + named sub-DBs, key/value encoding, and the atomic `write_txn()` context.
+- `loops/core_loop.py` — the core thread: mode loop, sync, fork choice; `CoreClient` is assembled from the next five files.
+- `loops/block_pipeline.py` — `rebuild_block`/`verify_block`/`incorporate_block`/`produce_block`.
+- `loops/chain_recovery.py` — snapshot bootstrap, re-anchor, state heal, dead-fork escape.
+- `loops/validator_duties.py`, `loops/tpm_duties.py`, `loops/history_duties.py` — the node's own duties, TPM enrolment, pruning and reindex.
 - `rollback.py`, `genesis.py`, `ops/snapshot_ops.py`.
 

@@ -13,13 +13,15 @@
 
 Run: python3 tests/test_reorg_drivers.py
 """
+import _harness
 import os, sys, tempfile, json, io
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_rd_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import loops.core_loop as CL                  # noqa: E402
+import loops.chain_recovery as CL             # noqa: E402
+import loops.history_duties as HD             # noqa: E402
 from loops.core_loop import CoreClient        # noqa: E402
 import ops.peer_ops as PO                     # noqa: E402
 import ops.block_ops as BO                    # noqa: E402
@@ -118,9 +120,9 @@ import ops.kv_ops as KV
 from ops import account_ops as AO
 fake_chain = {h: {"block_transactions": [{"txid": f"t{h}_{i}", "sender": "s", "recipient": "r"} for i in range(5)]}
               for h in range(0, 1000)}
-saved_gbn2, saved_fin = BO.get_block_number, CL.get_finalized_height
+saved_gbn2, saved_fin = BO.get_block_number, HD.get_finalized_height
 BO.get_block_number = lambda n: fake_chain.get(n, False)
-CL.get_finalized_height = lambda: 999
+HD.get_finalized_height = lambda: 999
 try:
     s = Stub(tip=999)
     s._start_tx_reindex = CoreClient._start_tx_reindex.__get__(s)
@@ -129,11 +131,11 @@ try:
     s._start_tx_reindex(); s._tx_reindex_thread.join(60)
     commits = KV.write_generation() - g0
     check(not s._tx_reindex_thread.is_alive(), "a 1,000-block walk (5,000 rows) finishes")
-    check(commits <= 6, f"...in at most ceil(1000/{CL.TX_REINDEX_BATCH}) write txns, not one per row ({commits} commits)")
+    check(commits <= 6, f"...in at most ceil(1000/{HD.TX_REINDEX_BATCH}) write txns, not one per row ({commits} commits)")
     check((KV.tx_get("t999_4") or {}).get("block_number") == 999, "...and the last row is readable")
     check(not os.path.exists(mfile), "...and the marker is gone")
 finally:
-    BO.get_block_number, CL.get_finalized_height = saved_gbn2, saved_fin
+    BO.get_block_number, HD.get_finalized_height = saved_gbn2, saved_fin
 
 # ---------------------------------------------------------------- 5. at-most-once is strict at every height
 # Gen 25 tolerated the replays its fleet had applied below TX_AT_MOST_ONCE_STRICT_HEIGHT (69056, 78078). From gen 26 that
@@ -142,7 +144,7 @@ finally:
 import protocol as _P
 check(not hasattr(CoreClient, "_replay_tolerated") and not hasattr(_P, "TX_AT_MOST_ONCE_STRICT_HEIGHT"),
       "no replay tolerance and no strict-height gate are left")
-_src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "loops", "core_loop.py")).read()
+_src = _harness.core_source()
 check('if already_mined:\n            if remote:' in _src, "an already-mined tx in a remote block is refused, at any height")
 
 print(("\nFAILED: " + "; ".join(fails)) if fails else "\nall checks passed")

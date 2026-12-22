@@ -67,7 +67,7 @@ TX.construct_register_tx = lambda keydict, mb, device=None: {"recipient": "regis
 mem = Mem()
 
 check("5. a chip statement's handle is the endorsement identity, as consensus binds it",
-      NA.drop_binding_key(chip(OWN), 1000) == "ek:" + OWN, NA.drop_binding_key(chip(OWN), 1000))
+      NA.drop_binding_keys(chip(OWN), 1000)[0] == "ek:" + OWN, NA.drop_binding_keys(chip(OWN), 1000))
 
 r = NA.register_from_drop(mem, {"device": chip(OWN), "max_block": 1100})
 check("1. the node's own bound device renews it unasked", r.get("result") is True and len(merged) == 1, r)

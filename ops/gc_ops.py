@@ -1,7 +1,7 @@
 """
 Idle-account GC — deterministic, IN-BLOCK state pruning (the protocol.py GC note is the spec).
 
-Runs inside the FIRST block of each epoch's write txn (core_loop.incorporate_block calls apply;
+Runs inside the FIRST block of each epoch's write txn (block_pipeline.incorporate_block calls apply;
 rollback.rollback_one_block calls revert), so every node mutates state at the same height with the
 same inputs and snapshot state roots stay identical — a node-local sweep would fork them.
 

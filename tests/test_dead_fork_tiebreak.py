@@ -18,7 +18,7 @@ import sys, os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from loops.core_loop import lighter_than_disagreeing
+from loops.chain_recovery import lighter_than_disagreeing
 
 fails = []
 

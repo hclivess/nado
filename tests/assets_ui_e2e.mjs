@@ -207,7 +207,7 @@ try {
 
   await scenario("the tab is fully translated (no English left in a non-English locale)", async () => {
     // i18n falls back to the element's existing English text when a key is missing, so an untranslated
-    // string is INVISIBLE unless something asserts on it. Czech stands in for all 15 (tools/check_i18n.py
+    // string is INVISIBLE unless something asserts on it. Czech stands in for all 15 (tests/i18n_coverage.mjs
     // proves the tables are key-complete; this proves they actually reach the DOM).
     await evl(`(() => { const s = document.getElementById("langSelect"); s.value = "cs";
                         s.dispatchEvent(new Event("change")); })()`);

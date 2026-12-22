@@ -9,6 +9,7 @@ it without a leader; this file pins them:
      the core thread reconciles against peers ONCE per tip right before building;
   3. an aggregate-spend refusal no longer purges the sender's other pooled txs (that purge was itself a
      pool-divergence source)."""
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -98,7 +99,7 @@ def t2_next_block_set_matches_upcoming_hash():
 
 
 def t3_wiring_by_source():
-    core = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+    core = _harness.core_source()
     ms = open(os.path.join(ROOT, "memserver.py")).read()
     nado = open(os.path.join(ROOT, "nado.py")).read()
     i_rec = core.index("self._reconcile_before_build(peers)")

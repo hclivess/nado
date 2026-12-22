@@ -19,7 +19,8 @@ _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from loops.core_loop import majority_on_our_canonical, reanchor_candidates
+from loops.chain_recovery import reanchor_candidates
+from loops.core_loop import majority_on_our_canonical
 
 import _harness
 _report = _harness.Report()

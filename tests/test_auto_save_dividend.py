@@ -1,5 +1,5 @@
 """AUTO-SAVE SWEEPS WHAT YOU EARN, WHICH INCLUDES THE PRESENCE DIVIDEND
-(core_loop.maybe_auto_bond; mirrored by static/interface.js maybeAutoBond).
+(validator_duties.maybe_auto_bond; mirrored by static/interface.js maybeAutoBond).
 
 2026-09-19, reported: "I have auto savings set to 100% yet my spendable balance keeps increasing."
 The gain was measured purely as a rise in `produced`, the chain's MINED counter. That keeps transfers,
@@ -20,7 +20,7 @@ os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_autosave_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import loops.core_loop as CL
+import loops.validator_duties as CL
 from loops.core_loop import CoreClient
 from protocol import AUTO_BOND_MIN_RAW, MIN_TX_FEE, AUTO_COLLECT_MIN_RAW, EPOCH_LENGTH
 

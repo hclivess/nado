@@ -25,10 +25,8 @@
 > (ASN-level peer diversity, pinned multi-seed bootstrap, snapshot-bootstrap binding
 > to a finalized signed checkpoint) is **still genuinely planned/post-launch**.
 > Do not deploy this software to secure value of consequence yet. There is **no
-> hardfork concern** — mainnet is not live. Where the older design docs
-> (`doc/economics.md`, `doc/security-review.md`, `doc/mining.md`,
-> `doc/determinism-and-chain-id.md`) disagree with this paper, the **code** is
-> authoritative and those docs are known to be stale.
+> hardfork concern** — mainnet is not live. Where a design doc
+> or this paper disagrees with the **code**, the code is authoritative.
 
 ---
 
@@ -51,7 +49,7 @@ rather than per-identity weight, the zero-capital lane is a fixed fraction of
 blocks (currently 30%) regardless of how many identities register, giving a
 *population-independent* structural Sybil ceiling. Coins enter circulation only
 through block rewards (a flat base subsidy plus a capped, fee-weighted elastic
-term). A bonded block is winner-take-all (90/10 producer/treasury); an open block
+term). A bonded block pays its producer 50 %, the presence dividend 40 % and the treasury 10 %; an open block
 pays a small producer tip and redistributes most of its reward as a **presence
 dividend** — a steady, fidelity-weighted stream to *everyone mining the open lane*,
 accrued off-L1 and collected on demand — so participation, not a rare jackpot, is
@@ -427,10 +425,10 @@ The block reward is a **flat base subsidy scaled by a bond-elastic multiplier** 
 
 ### 4.3 Treasury tax + the lane-aware split
 
-A **BONDED**-lane block is split **90% producer / 10% treasury** (`TREASURY_BPS =
-1000`), winner-take-all. An **OPEN**-lane block is split **three ways**: a small
+A **BONDED**-lane block is split **50% producer / 40% presence dividend
+(`BONDED_DIVIDEND_BPS = 4000`) / 10% treasury (`TREASURY_BPS = 1000`)**. An **OPEN**-lane block is split **three ways**: a small
 producer **tip** (`OPEN_TIP_BPS = 2000`, 20%), the treasury's 10%, and the rest
-(~70%) into the **presence-dividend pool** (§4.4). `split_block_reward` /
+(~70%) into the **presence-dividend pool** (§4.4). `split_bonded_block_reward` /
 `split_open_block_reward` floor the fixed cuts and give the remainder to the last
 recipient, so incorporate and rollback subtract identical integers and never
 desync (single source: `ops.reward_ops.credit_block_reward`, lane =
@@ -821,8 +819,8 @@ safety core sound. The fixes are reflected throughout this section.
 
 - **Sybil (zero-capital identity flooding).** Bounded *structurally* by the lane
   cap: the open lane is exactly `K_OPEN` slots/epoch regardless of identity count,
-  so a free botnet can never exceed `OPEN_BPS` (30%) of blocks. The reward-capture
-  bound (`≤ ~30%` of emission for any free/Sybil actor) is proven in
+  so a free botnet can never exceed `OPEN_BPS` (30%) of blocks. That
+  bound is proven in
   [`doc/reward-capture-theorem.md`](reward-capture-theorem.md), **machine-checked** by
   `tests/test_open_cap_adversarial.py`, and the full anti-Nyzo takeover argument (the
   cheap lane hard-capped at ~30%, the ~70% bonded lane farm-neutral capital — a coin
@@ -1264,11 +1262,8 @@ Additional hardening and feature items, all currently **planned/partial**:
 - **All mining/economic parameters are PROVISIONAL** and flagged
   *simulate-before-lock-in* in code; exact ratios (e.g. `K_OPEN = 18`) hold only
   at default `EPOCH_LENGTH` / `OPEN_BPS`, several of which are config-overridable.
-- **Stale companion docs.** `doc/economics.md`, `doc/security-review.md`,
-  `doc/mining.md`, and `doc/determinism-and-chain-id.md` lag the code on headline
-  facts (e.g. premine amount, treasury address, fail-open authorship,
-  Ed25519-vs-ML-DSA naming, in-block ordering). **The code in `protocol.py` and
-  the `ops/` modules is authoritative.**
+- **Precedence.** The code in `protocol.py` and the `ops/` modules is authoritative over this paper and every
+  design doc.
 
 This is a provisional draft for technically literate evaluation, not an offer,
 investment solicitation, or security guarantee. The software is testnet-grade and
@@ -1307,7 +1302,7 @@ All values from `protocol.py` (and noted modules) at this revision. **Provisiona
 | `DUTY_COMMITTEE_SEATS` | `128` | Beacon-sampled, stake-weighted seats that may post the merged `duty` tx each epoch — bounds per-epoch consensus load to O(seats), constant in validator count; FFG justification counts seats (consensus-aggregation.md). |
 | `AUTO_BOND_DEFAULT_PERCENT` | `99` | Default share of new rewards auto-bonded when unset (client/operator; overridable). |
 | `TREASURY_GENESIS` | `0` | **No premine** — treasury starts empty. |
-| `TREASURY_BPS` | `1000` (10.00%) | Treasury share of each reward; bonded producer gets the other 90%. |
+| `TREASURY_BPS` | `1000` (10.00%) | Treasury share of each reward; a bonded producer gets 50 %, an open one 20 %, the presence dividend the rest. |
 | `OPEN_TIP_BPS` | `2000` (20.00%) | OPEN-lane producer's tip; treasury keeps 10%; the rest (~70%) accrues to the **presence-dividend pool** (Section 4.4). |
 | `DIVIDEND_POOL` | `"dividend"` | Reserved L1 account the open-lane dividend accrues to (`O(1)` on L1; redistributed off-L1, fidelity-weighted). |
 | `BASE_SUBSIDY` | `1e9` (0.1 NADO) | Flat per-block emission floor (~1,440 NADO/day at 6s blocks). |

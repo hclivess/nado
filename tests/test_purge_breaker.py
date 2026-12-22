@@ -7,6 +7,7 @@ too. Pinned here: purge_storm() refuses a third purge in 24 h from a log that su
 and a dead-fork purge keeps the peer table and the DA store while still dropping the chain.
 Run: python3 tests/test_purge_breaker.py
 """
+import _harness
 import json
 import os
 import sys
@@ -55,7 +56,7 @@ D.purge_chain_data()
 check("the reroll purge still wipes everything", not any(os.path.exists(f"{home}/{p}") for p in ("peers", "exec_da", "peers.dat")))
 check("private/ survives both", os.path.isfile(f"{home}/private/{D.PURGE_LOG}"))
 
-src = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+src = _harness.core_source()
 i = src.index("purge_chain_data(logger=self.logger, dead_fork=True)")
 seg = src[src.rindex("def _maybe_escape_dead_fork", 0, i):i]
 check("the escape consults the breaker BEFORE purging and records the purge", "if purge_storm(_now_p):" in seg and "record_purge(_now_p)" in seg)

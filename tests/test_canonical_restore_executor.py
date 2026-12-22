@@ -1,7 +1,7 @@
 """END-TO-END dry run of the re-anchor canonical restore against a REAL (throwaway) LMDB + segment store.
 
 The planner (ops/canonical_restore) is pure and tested exhaustively; this exercises the EXECUTOR
-(loops/core_loop._restore_canonical_chain) — the part that touches kv_ops, save_block and the donor — because
+(loops/history_duties._restore_canonical_chain) — the part that touches kv_ops, save_block and the donor — because
 that path is only ever otherwise run during a live wedge recovery, on a node that is already in trouble.
 A crash there wedges the recovery; a wrong step there loses history. So it runs here first.
 

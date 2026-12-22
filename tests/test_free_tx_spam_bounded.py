@@ -291,7 +291,7 @@ check("paid txs are never limited", all(p.offer(ftx("S", 5000 + i, fee=P.MIN_TX_
 check("another sender is unaffected", p.offer(ftx("R", 3)))
 
 # 9. the clients ------------------------------------------------------------------------------------------------------
-core = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+core = _harness.core_source()
 ann = core[core.index("def maybe_tpm_ready"):core.index("def maybe_tpm_challenge")]
 check("the node's announcer stays quiet while its account is not bonded", "B_MIN" in ann and "_my_acct" in ann)
 mem = open(os.path.join(ROOT, "memserver.py")).read()

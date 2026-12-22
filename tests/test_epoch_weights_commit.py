@@ -32,7 +32,7 @@ _report = _harness.Report()
 check = _report.run
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_CORE = open(os.path.join(_ROOT, "loops", "core_loop.py")).read()
+_CORE = _harness.core_source()
 _RB = open(os.path.join(_ROOT, "rollback.py")).read()
 _API = open(os.path.join(_ROOT, "nado.py")).read()
 

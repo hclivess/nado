@@ -2,7 +2,7 @@
 GENESIS-SYNC INVARIANT (regression guard for the "fresh node can't sync from genesis" wedge).
 
 A fresh node re-derives every historical block through construct_block / block_content_hash and demands the
-result reproduce the stored block_hash (loops.core_loop.produce_block, "hash mismatch ... would fork us").
+result reproduce the stored block_hash (loops.block_pipeline.produce_block, "hash mismatch ... would fork us").
 So ANY consensus-identity field that a re-derivation reads from a *live constant* — rather than from the
 block itself or a height-gated schedule — silently breaks sync-from-genesis the moment that constant changes.
 This exact bug shipped: renaming the CHAIN_ID constant (nado-relaunch-3 -> alphanet-1) made every re-derived

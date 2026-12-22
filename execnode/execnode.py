@@ -1179,31 +1179,6 @@ def _state_for(request):
     return states.get(ns)
 
 
-def state_owes_accrual(st, cur, epoch_length):
-    """The epoch this state still owes, or None when it is settle-consistent.
-
-    The exec accrual loop advances the cursor FIRST and applies the dividend AFTER, with two HTTP awaits in
-    between (/get_dividend_inflow, /get_open_weights). So `state.cursor` can already sit on a boundary while
-    that epoch has not landed, and a records root read in that window is true for NO block.
-
-    Measured exactly on span (4064, 4080] by the records DIFF diagnostic: 25 keys disagreed — the present
-    miner count — with the SAME key set and the derived side uniformly higher by one epoch's share. The
-    prover was right about WHICH epoch (both epoch_accrual_due(4080) and the loop's
-    `while last_div_epoch < cursor//L - 1` name epoch 67); the state simply had not applied it yet.
-
-    `last_div_epoch` is the deterministic watermark of the highest epoch already accrued, so this is exact
-    rather than a heuristic: once the cursor has fully passed epoch E, E must be accrued before anything may
-    settle against this state.
-    """
-    try:
-        owed = (int(cur) // int(epoch_length)) - 1
-    except Exception:
-        return None                     # cannot tell -> do not invent a reason to refuse
-    if owed < 0:
-        return None
-    return owed if int(getattr(st, "last_div_epoch", -1)) < owed else None
-
-
 # G8: THE STWO SETTLEMENT PROVER (doc/stwo/g4-settlement-statement.md section 5). native/stwo_settle's vm_settle binary
 # (nightly + the `prover` feature), where tests/_stwo_settle_build.py and the shadow run's --build put it, or
 # $NADO_STWO_VM_SETTLE. NOT built here: a node without it still proves a span with no contract call (no VM proof needed)
@@ -2904,7 +2879,7 @@ async def tail_loop():
                 # THE HOLE THIS CLOSES. The stale-exec guard below only runs inside `cursor > finalized`,
                 # and it compares at min(max_applied, finalized). Both facts fail on a sub-finality rewind:
                 #
-                #   * L1 CAN rewind below its finality floor. core_loop.reanchor_candidates passes floor=0
+                #   * L1 CAN rewind below its finality floor. chain_recovery.reanchor_candidates passes floor=0
                 #     for ESCALATED recovery ("a floor that keeps pinning us to a lighter chain is itself
                 #     the fault"), so reverted-finalized blocks are a real code path, not a theoretical one.
                 #   * If the re-anchor lands BELOW the fork point, the guard's comparison height sits below

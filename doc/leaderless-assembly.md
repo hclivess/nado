@@ -35,7 +35,7 @@ while everyone waits, and of a signature every block depends on. NADO solves the
 
 ## 2. The block function
 
-`ops/block_ops.construct_block` / `get_block_candidate`; verification in `loops/core_loop.verify_block`
+`ops/block_ops.construct_block` / `get_block_candidate`; verification in `loops/block_pipeline.verify_block`
 and `rebuild_block`.
 
 | field | source | in the hash preimage? |

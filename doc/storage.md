@@ -59,7 +59,7 @@ JSON, never the stored bytes, so none of this touches consensus.)
 
 ## Crash-atomic block application (audit LO-1 / CO-4)
 
-`incorporate_block` (`loops/core_loop.py`) wraps **all** of a block's mutations — the tx index,
+`incorporate_block` (`loops/block_pipeline.py`) wraps **all** of a block's mutations — the tx index,
 balance / treasury / produced / totals mutations, the presence recert record (and any of the other
 sub-DB writes above), and the `block_by_*`
 "applied" marker — in **one** `env.begin(write=True)` transaction (`kv_ops.write_txn()`,
@@ -119,6 +119,6 @@ mean different `snapshot_hash` values. Bounding it deterministically in the chec
 ## Migration
 
 The `reindex_fast.rebuild_from_blocks` full rebuild is gone. What remains is the resumable
-tx-history reindex (`CoreClient._start_tx_reindex` in `loops/core_loop.py`, marker
+tx-history reindex (`HistoryDuties._start_tx_reindex` in `loops/history_duties.py`, marker
 `index/tx_reindex.json`), which rebuilds only the `tx*` history rows from the canonical bodies. The SQLite→LMDB cut-over itself is documented in
 [storage-kv-migration.md](storage-kv-migration.md).

@@ -10,6 +10,7 @@ arithmetic. Three findings, each pinned here:
      every second, with the sender never banned.
 Run: python3 tests/test_status_admission_hardening.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -39,7 +40,7 @@ check("a bool height is refused at admission",
 check("an int height is admitted", status_fields_well_typed({"protocol": 11, "latest_block_height": 1234}))
 check("an absent height is admitted (a mid-restart peer omits fields)", status_fields_well_typed({"protocol": 11}))
 
-core = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+core = _harness.core_source()
 helper = core[core.index("def _mesh_height_median(self)"):core.index("def _depth_floor_corroborated(self)")]
 check("the depth gate takes the upper median of the pool's heights, not the max",
       "_best_peer = self._mesh_height_median()" in core

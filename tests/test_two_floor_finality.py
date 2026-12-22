@@ -19,6 +19,7 @@ the fleet exactly like the h10047 index-watermark row did.
 
 Run: python3 tests/test_two_floor_finality.py
 """
+import _harness
 import os
 import subprocess
 import sys
@@ -114,7 +115,7 @@ def t_rollback_refuses_at_the_hard_floor_and_lowers_the_depth_floor():
 
 
 def t_incorporate_reads_the_persisted_depth_floor_not_the_mirror():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     assert "prev_depth = get_finalized_height()" in s, \
         "advancing from the memserver mirror re-raises a floor a rollback just legally lowered"
     assert "new_hard = max(prev_hard, ffg_final, backstop_final)" in s, "the hard floor no longer advances"
@@ -125,14 +126,14 @@ def t_incorporate_reads_the_persisted_depth_floor_not_the_mirror():
 
 
 def t_reanchor_floor_is_the_hard_floor_and_zero_is_gone():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     assert "floor = get_hard_finality()" in s, "the re-anchor floor is no longer the hard floor"
     assert "floor = 0 if allow_below_floor" not in s, \
         "the floor=0 escalated re-anchor is back — the mechanism that truncated the archive twice"
 
 
 def t_dead_fork_machinery_probes_the_hard_floor():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     fs = s[s.index("def _fork_state"):]
     fs = fs[:fs.index("def _maybe_escape_dead_fork")]
     assert "finalized=_ghf()" in fs, "fork classification uses the crossable depth floor again"

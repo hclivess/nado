@@ -122,14 +122,6 @@ def t_signature_verification_is_wired():
     check(f"an invalid signature fails the block ({why2})", not ok2)
 
 
-def t_size_trade():
-    saved, crossover = BA.byte_saving(128, 200 * 1024)
-    check(f"128 sigs vs a 200 KiB proof saves {saved} bytes", saved > 0)
-    check(f"crossover at K={crossover} signatures", crossover == 85)
-    saved2, _ = BA.byte_saving(10, 200 * 1024)
-    check("10 signatures does NOT pay for a 200 KiB proof", saved2 < 0)
-
-
 if __name__ == "__main__":
     try:
         t_core_is_signature_free()
@@ -137,7 +129,6 @@ if __name__ == "__main__":
         t_commitments_are_recomputed()
         t_evidence_checked_against_recomputed_statement()
         t_signature_verification_is_wired()
-        t_size_trade()
     except Exception as e:
         fails += 1; print(f"FAIL  exception: {e}"); traceback.print_exc()
     print("\nALL PASS — detached evidence keeps the block hash stable and commitments are recomputed"

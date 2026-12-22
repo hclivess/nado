@@ -229,7 +229,7 @@ Stated so a reader trusts the right amount — over-trust is a worse failure tha
 | Floors | `protocol.py` (`FINALITY_HARD_BACKSTOP`), `ops/account_ops.py` (`get/set_hard_finality`), `loops/core_loop.py` (two-floor advance), `rollback.py` (hard-floor refusal + depth lowering), `ops/snapshot_ops.py` (root exclusion) | `tests/test_two_floor_finality.py` |
 | Classification | `ops/fork_resolution.py`, `core_loop._fork_state/_fork_verdict` | `tests/test_fork_resolution*.py`, `tests/test_dead_fork_*.py` |
 | Emergency gating | `ops/block_ops.knows_block` (tri-state), `core_loop.emergency_mode` / `_rollback_one_for_reorg` | `tests/test_emergency_rollback_gating.py` |
-| Canonical restore | `ops/canonical_restore.py`, `core_loop._restore_canonical_chain/_start_deep_fill/_maybe_refill_archive`, `ops/snapshot_ops.adopt_new_identity`, `ops/kv_ops.wipe_non_carried_dbs` | `tests/test_reanchor_archive_backfill.py`, `tests/test_canonical_restore_executor.py` |
+| Canonical restore | `ops/canonical_restore.py`, `history_duties._restore_canonical_chain/_start_deep_fill/_maybe_refill_archive`, `ops/snapshot_ops.adopt_new_identity`, `ops/kv_ops.wipe_non_carried_dbs` | `tests/test_reanchor_archive_backfill.py`, `tests/test_canonical_restore_executor.py` |
 | Exec revert/rewind | `execnode/execnode.py` (probe, linkage, checkpoints, ladder) | `tests/test_exec_finality_revert_probe.py`, `tests/test_exec_rewind_e2e.py` |
 | Landing margins / fork seeds | `ops/block_ops._lands_flexibly` + `check_target_match` (window vs exact), `ops/transaction_ops.construct_dividend_withdraw_tx` (`min_block`), the duty window (`construct_duty_tx` `min_block`; `DUTY_TX_MARGIN` was deleted with its gate), settle targets in `execnode/execnode.py` | `tests/test_fork_seed_landing_margins.py` |
 

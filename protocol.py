@@ -807,7 +807,7 @@ UPDATE_WAVE_JITTER_S = 180
 # field many times over at ANY setting; what the dial controls is how quickly everyone ELSE compounds
 # toward their proportional share instead of leaving mined coins idle. So the setting that least
 # disadvantages a small miner is the highest one that still leaves a node able to pay its fees — hence
-# 99, with the liquidity reserve in core_loop.maybe_auto_bond holding back what a node needs to keep
+# 99, with the liquidity reserve in validator_duties.maybe_auto_bond holding back what a node needs to keep
 # transacting. (The old rationale cited a 1,000 NADO cap as "the equaliser"; that cap was per key and
 # bound only honest single-key miners — see the note above B_MIN.)
 #
@@ -1092,7 +1092,7 @@ SETTLE_PROOF_RECORDS_VALUE_CALLS = True    # ENABLED at the alphanet-16 reroll �
 # because the nodes that saw it at the tip were strict and rejected it there.
 #
 # NEW TERRITORY ONLY (zk audit 2026-11-02): the relaxation never applies at a height the node already held
-# (loops/core_loop.settle_proof_relaxed), so a REORG is always verified in full. Without that, a heavier fork could bury
+# (loops/block_pipeline.settle_proof_relaxed), so a REORG is always verified in full. Without that, a heavier fork could bury
 # an unverifiable Stwo settle FINALITY_DEPTH deep and have its root marked proven on every node that reorged onto it.
 #
 # Setting this False restores unconditional verification (correct, and unusable at 97 MiB/settle).
@@ -1139,7 +1139,7 @@ EXEC_SUMMARY_RETENTION = 4 * SETTLE_PROOF_MAX_SPAN
 # disagreeing on it cannot fork (nothing reads the result but the operator and /invariants).
 INVARIANT_CHECK_BLOCKS = EPOCH_LENGTH
 
-# DEAD-FORK ESCAPE (loops/core_loop._maybe_escape_dead_fork). A node whose FINALIZED prefix is on a
+# DEAD-FORK ESCAPE (loops/chain_recovery._maybe_escape_dead_fork). A node whose FINALIZED prefix is on a
 # minority fork cannot heal by any local route — finality refuses the rollback and re-anchor needs a
 # snapshot above a floor that is itself wrong. The escape is purge+resync, which destroys chain-derived
 # data, so the trigger is deliberately slow and needs corroboration: the tip must have been frozen this
@@ -1299,7 +1299,7 @@ B_MIN = 100_000_000_000            # 10 NADO: capital per bonded selection share
 # chain weight or the FFG/settlement quorum (those keep the ramp-free total_bonded_shares), so finality is
 # never made tenure-dependent. A sudden whale therefore cannot control the very next epoch; it must accrue
 # weight over ~BOND_RAMP_EPOCHS, buying the network reaction time. It only DELAYS a patient whale — the hard
-# bound stays real capital cost + the per-address cap + slashing/finality (doc/takeover-resistance.md).
+# bound stays real capital cost + slashing/finality (doc/takeover-resistance.md).
 BOND_RAMP_EPOCHS = 30              # epochs for a fresh bond's selection weight to ramp 0 -> full (~= FIDELITY_CAP)
 BOND_UNLOCK_DELAY = 14400          # blocks a bond stays locked after an unbond request = ONE DAY at the
                                    # 6s target. It was 1440, which reads like "a day" only if you assume
@@ -1498,7 +1498,7 @@ AUTH_HISTORY_KEEP = 8              # configs kept per address for evidence-at-he
 # history identically — moot, and it is deleted rather than left as a dead branch.
 #
 #   1. dividend_weight — the presence dividend's per-miner weight has its OWN curve (convex 1..25 on gen 23;
-#      LINEAR 0..30 since gen 24 — see DIVIDEND_WEIGHT_MAX below) instead of
+#      LINEAR since gen 24, capped at DIVIDEND_WEIGHT_CAP_V2 = 15 since gen 25) instead of
 #      reusing the producer-selection weight open_shares (2..10). Selection keeps its liveness floor (a
 #      newcomer must be WINNABLE); the dividend has no liveness role, so its floor is purely economic. The
 #      floor/max ratio is the only knob that turns a per-HEADCOUNT payout into a per-PRESENCE one: at 1:5 a
@@ -1561,9 +1561,9 @@ def on_probation(fidelity, epoch: int) -> bool:
 
 
 def dividend_weight(fidelity, epoch: int) -> int:
-    """Per-miner presence-dividend weight AT `epoch`: ONE clean line over every fidelity level — min(f, FIDELITY_CAP),
-    i.e. days of continuous presence up to DIVIDEND_WEIGHT_MAX (30). Fidelity 1 (the first lease) pays 1, fidelity 2
-    pays 2, ... 30 pays 30 and stays there; None/negative/0 = 0 = OMITTED from the epoch's weight set
+    """Per-miner presence-dividend weight AT `epoch`: ONE clean line over every fidelity level,
+    min(f, DIVIDEND_WEIGHT_CAP_V2): days of continuous presence up to 15. Fidelity 1 (the first lease) pays 1, fidelity 2
+    pays 2, ... 15 pays 15 and stays there; None/negative/0 = 0 = OMITTED from the epoch's weight set
     (dividend_ops.weights_at_epoch, nado.get_open_weights — the exec accrual floors listed weights to 1, so presence
     in the set is the grant). Gen 24 skipped fidelity 1 (probation) because identities were free to farm; gen 25
     identities are attested devices, so the line is unbroken. `epoch` is kept in the signature so the live path and
@@ -2387,7 +2387,7 @@ EXEC_ADDR_ROOT_HEIGHT = 8500 if CHAIN_GENERATION == 29 else 1   # exec cursor; L
 # presence-dividend accrual of every epoch distributes inflow plus a metered release of the carried remainder
 # (records_effects.dividend_accrual_effects), so a span that crosses an epoch boundary cannot be replayed without the
 # carry at its start. Until now no root committed it: L1 read it from the `dc` of the boundary block's exec summary,
-# which loops/core_loop._accrual_effects chains boundary to boundary and writes only when the boundary block's records
+# which loops/block_pipeline._accrual_effects chains boundary to boundary and writes only when the boundary block's records
 # are derivable. MEASURED 2026-10-28: block 10860 carried a collect_dividend (not derivable), so it has no `dc`, every
 # later boundary silently found no carry-in, and no Stwo settle could ever land again (a chain kept in per-block summaries
 # that one ordinary transaction ends for good). From this exec cursor the exec state's div_carry is a record

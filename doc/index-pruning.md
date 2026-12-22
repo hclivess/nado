@@ -32,7 +32,7 @@ Roughly twenty call sites read it, and every one of them consumes the **hash its
 | `ops/attestation_ops` | FFG epoch-boundary targets `h_e`, `h_child` |
 | `ops/transaction_ops` | asserts a recert's `target_hash` against the epoch boundary |
 | `ops/transaction_ops` | the anchor block at `max_block − POSW_ANCHOR_OFFSET` (the certificate clock) |
-| `loops/core_loop` | checkpoint hash at `X·EPOCH_LENGTH` |
+| `loops/validator_duties` | checkpoint hash at `X·EPOCH_LENGTH` |
 | `ops/fork_resolution` (via `our_hash_at`) | binary-searches heights for the common ancestor |
 | `ops/peer_ops` | serves hash-at-height to peers |
 | `ops/snapshot_ops` | verifies a snapshot manifest against local history |
@@ -52,7 +52,7 @@ while discarding the bodies.
 The reverse index has **exactly one** non-test reader in the repository:
 
     ops/block_ops.block_already_indexed(block_hash)   ->  kv_ops.block_hash_indexed
-      called from loops/core_loop.py (incorporate path) — the idempotence guard on incorporate_block
+      called from loops/block_pipeline.py (incorporate path) — the idempotence guard on incorporate_block
 
 That guard answers one question: *"did we already apply this exact block?"*, about a block arriving **now**
 from gossip or a re-fetch. Its useful depth is the reorg horizon — `FINALITY_DEPTH = 45`. A block offered

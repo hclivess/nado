@@ -70,7 +70,7 @@ _DUP_DBS = ("tx_by_sender", "tx_by_recipient", "attestations", "reveals", "settl
 # rebuilds. Without them epoch_beacon raises "finalized anchor #N missing" and the node can't produce/verify.
 # This mirrors rolling mode (which likewise ALWAYS keeps num<->hash and drops only bodies). The heavy tx
 # history + block BODIES stay out; the recent bodies a node still needs (the rollback window +
-# serving peers; REWARD_WINDOW kept as margin) are backfilled in loops/core_loop.snapshot_bootstrap.
+# serving peers; REWARD_WINDOW kept as margin) are backfilled in loops/chain_recovery.snapshot_bootstrap.
 _HISTORY_DBS = frozenset(("tx", "tx_by_sender", "tx_by_recipient"))
 # NODE-LOCAL sub-DBs — NEVER snapshot-carried (leaking them would fork the canonical state root):
 #   block_loc — segment-store locators + per-segment live counters (another node's segments differ)
@@ -780,14 +780,6 @@ def totals_add(produced: int, fees: int):
         t = _unpack(raw) if raw is not None else {"produced": 0, "fees": 0}
         t = {"produced": t.get("produced", 0) + produced, "fees": t.get("fees", 0) + fees}
         txn.put(_TOTALS_KEY, _pack(t), db=_dbs()["totals"])
-    _write(_do)
-
-
-def totals_set(produced: int, fees: int):
-    """Overwrite totals with absolute values (snapshot import / reindex). Block apply/rollback must use
-    the delta form totals_add to stay revert-symmetric."""
-    def _do(txn):
-        txn.put(_TOTALS_KEY, _pack({"produced": int(produced), "fees": int(fees)}), db=_dbs()["totals"])
     _write(_do)
 
 
@@ -2393,7 +2385,7 @@ def tx_index_put_many(rows):
     called tx_index_put per row, i.e. one durable (sync=True) commit per transaction, tens of thousands
     back to back with no gap. LMDB has a single writer lock and it is not fair; the core loop needs it
     every pass and waited behind the walk for 15+ minutes — reported_uptime frozen at 6 s, every block
-    deferred. A background rebuild commits in batches and YIELDS between them (core_loop._start_tx_reindex)."""
+    deferred. A background rebuild commits in batches and YIELDS between them (history_duties._start_tx_reindex)."""
     def _do(txn):
         dbs = _dbs()
         tdb, sdb, rdb = dbs["tx"], dbs["tx_by_sender"], dbs["tx_by_recipient"]

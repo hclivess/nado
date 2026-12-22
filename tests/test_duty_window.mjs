@@ -78,7 +78,7 @@ check('the exact-landing cliff (latest + 5) is gone', !/Math\.min\(latest \+ 5,/
 check('the builder writes min_block into the signed draft when given', /if \(minBlock\) draft\.min_block = minBlock;/.test(js));
 
 // ---- THE COUPLING: the node still computes the same window ---------------------------------------
-const py = readFileSync(join(ROOT, 'loops', 'core_loop.py'), 'utf8');
+const py = readFileSync(join(ROOT, 'loops', 'validator_duties.py'), 'utf8');
 check('node: min_block = latest + TX_INCLUSION_DELAY', py.includes('min_block = latest["block_number"] + TX_INCLUSION_DELAY'));
 check('node: epoch_hi = (X + 1) * EPOCH_LENGTH - 1', py.includes('epoch_hi = (X + 1) * EPOCH_LENGTH - 1'));
 check('node: reveal_hi = (X + 1) * EPOCH_LENGTH - FINALITY_DEPTH - 1', py.includes('reveal_hi = (X + 1) * EPOCH_LENGTH - FINALITY_DEPTH - 1'));

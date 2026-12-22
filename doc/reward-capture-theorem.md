@@ -1,17 +1,17 @@
-> **Note (2026-08-25):** the per-identity `BOND_CAP` / `MAX_SHARES` cap referenced below was removed — bonded weight is linear in stake (`bonded // B_MIN`). References to the cap are historical.
-
 # Theorem — the worst case: one miner trying to take every reward
 
-This note states, as a theorem with proof, the maximum share of block rewards a **single adversary** can
-capture in NADO — the "one miner grabs everything" worst case. The short version: **a zero-cost attacker
-is capped at the open lane (30%), and every point above that must be *bought* with a proportional amount of
-locked, at-risk stake — so total capture is possible only by owning essentially all the stake, at which
-point there is no one else left to take from.** Monopoly has no cheap path.
+This note bounds what a **single adversary** can capture in NADO, separately for **blocks** and for **coins**. Blocks:
+an attacker with no stake is capped at the open lane (30 %), and every point above that must be *bought* with a
+proportional amount of locked, at-risk stake. Coins: the presence dividend pays out 49 % of emission to the attested
+devices that are present, so the coin share of an attacker with no stake is set by **how many of the present devices are
+its own**, up to 55 % if it owned every one. The lane split bounds the first; device attestation is what bounds the
+second (`doc/ip-spoofing-and-sybil.md`, `doc/device-attestation.md`).
 
 Constants referenced (`protocol.py`): `OPEN_BPS = 3000` bps = **30%** of slots are the OPEN lane
 (`K_OPEN = 18` of `EPOCH_LENGTH = 60`), the rest (**70%**) are the BONDED lane; `TREASURY_BPS = 1000` =
-**10%** of every block reward goes to the treasury, **90%** to the producer; `B_MIN` = 10 NADO per bonded
-selection share; `MAX_SHARES = 100` (per-identity bonded variance cap); `SLASH_BOND_PENALTY = B_MIN`.
+**10%** of every block reward goes to the treasury; the producer keeps **20%** of an open block (`OPEN_TIP_BPS`) and
+**50%** of a bonded one; the rest, **70%** and **40%** (`BONDED_DIVIDEND_BPS`), goes to the presence dividend; `B_MIN` =
+10 NADO per bonded selection share; `SLASH_BOND_PENALTY = B_MIN`.
 
 ---
 
@@ -23,8 +23,9 @@ Fix a long horizon of `N` slots. A single adversary **A** may:
   Sybil friction — the per-IP cap, the registration PoW/PoSW — for free), giving A an open-lane
   selection-weight fraction `w = W_A / W_total ∈ [0,1)` that can be driven arbitrarily close to `1`;
 - own a fraction `s = Σ_A shares / Σ_total shares ∈ [0,1]` of the **total bonded selection shares**
-  (i.e. of all staked capital), spread over as many bonded identities as needed to bypass the
-  per-identity `MAX_SHARES` cap;
+  (i.e. of all staked capital), in one identity or many: the weight is linear, so it makes no difference;
+- hold a fraction `d ∈ [0,1]` of the epoch's total **dividend weight** (`min(fidelity, 15)` summed over the attested
+  identities present);
 - follow the protocol otherwise (it cannot forge ML-DSA signatures, grind the commit-reveal beacon,
   equivocate without being slashed, or reorg past finality — see *Assumptions*).
 
@@ -39,13 +40,11 @@ emission**.
 >
 > and A's share of reward **emission** is
 >
-> &nbsp;&nbsp;&nbsp;&nbsp;**`E_A = (1 − TREASURY_BPS) · ρ_A ≤ 0.9 · ( OPEN_BPS + (1 − OPEN_BPS) · s )`**,
+> &nbsp;&nbsp;&nbsp;&nbsp;**`E_A = 0.06·w + 0.35·s + 0.49·d`**,
 >
-> the remaining `TREASURY_BPS = 10%` of every reward accruing to the treasury regardless of who produces
-> the block (so it is uncapturable by mining unless A *is* the treasury key holder). With the defaults
-> `OPEN_BPS = 0.30`, `TREASURY_BPS = 0.10`:
->
-> &nbsp;&nbsp;&nbsp;&nbsp;**`ρ_A ≤ 0.30 + 0.70·s`  and  `E_A ≤ 0.27 + 0.63·s`.**
+> the remaining 10 % of every reward accruing to the keyless treasury. With no stake at all (`s = 0`) that is at most
+> **55 %** of emission, reached only by an A that owns every open-lane identity present; with every stake and every
+> identity it is 90 %.
 
 ## Proof
 
@@ -65,30 +64,26 @@ independent Sybil ceiling (whitepaper §2.2).
 
 **3. Bonded lane — proportional to stake.** Each bonded slot's producer is a deterministic draw over the
 bonded registry weighted by `selection_shares ∝ bonded stake`. A's expected wins among bonded slots equals
-its stake fraction `s`, so A takes `s · N·(1−OPEN_BPS)` bonded slots. The per-identity `MAX_SHARES` cap
-only bounds *one identity's* weight (an anti-whale variance limit); A can still reach any `s` by splitting
-stake across identities, but it cannot reach a bonded share **exceeding** `s` — that would require owning
-more than `s` of the shares, a contradiction.
+its stake fraction `s`, so A takes `s · N·(1−OPEN_BPS)` bonded slots. Splitting or merging
+the stake changes nothing, and a bonded share **exceeding** `s` would require owning more than `s` of the shares.
 
 **4. Sum.** Adding the two lanes and dividing by `N`:
 `ρ_A = OPEN_BPS·w + (1−OPEN_BPS)·s`. By the strong law of large numbers the realized share concentrates on
-this expectation as `N → ∞` (variance `→ 0`; the `MAX_SHARES` cap further tightens the bonded-lane
-variance). Taking `w → 1` gives the stated bound.
+this expectation as `N → ∞` (variance `→ 0`). Taking `w → 1` gives the stated bound.
 
-**5. Emission.** `split_block_reward` pays the producer `(BPS_DENOM − TREASURY_BPS)/BPS_DENOM = 90%` of
-each block reward and the treasury `10%`, for *every* block regardless of producer. Since total emission
-per block is fixed by the schedule (base subsidy + capped elastic term) and does **not** depend on who
-produces, A's emission share is exactly `(1 − TREASURY_BPS) · ρ_A`, and the treasury's `10%` is never part
-of any producer's cut. ∎
+**5. Emission.** Reward per block does not depend on who produces it. Open producers keep 20 % of 30 % of it
+(`0.06`), bonded producers 50 % of 70 % (`0.35`), and the dividend pool receives 70 % of 30 % plus 40 % of 70 %
+(`0.21 + 0.28 = 0.49`), paid out in proportion to dividend weight. A's shares of the three are `w`, `s` and `d`. The
+treasury's 10 % is never part of any of them. ∎
 
 ## Corollaries
 
-1. **A free botnet can never exceed 30% of blocks (27% of emission).** Set `s = 0`: `ρ_A ≤ OPEN_BPS =
-   30%` for *any* number of Sybil identities and *any* amount of IP spoofing. This is the entire ceiling
-   on zero-capital capture — the concern of `doc/ip-spoofing-and-sybil.md` — and it holds even if every IP
-   and Sybil-friction control is bypassed.
+1. **An attacker with no stake never exceeds 30 % of blocks**, for *any* number of identities: that is structural and
+   holds even if every other control fails. **Its coin share has no such structural cap**: `0.06·w + 0.49·d`. Farmed
+   identities took about 40 % of all emission before registration required a genuine device, one identity per device.
+   One attested device among `D` equally present ones earns `0.55 / D`.
 
-2. **Every point above 30% costs proportional locked stake.** To reach a block share `ρ`, A must hold
+2. **Every block share above 30% costs proportional locked stake.** To reach a block share `ρ`, A must hold
    `s ≥ (ρ − OPEN_BPS)/(1 − OPEN_BPS)` of *all* bonded capital:
 
    | target block share `ρ` | stake `s` A must own |
@@ -99,9 +94,9 @@ of any producer's cut. ∎
    | 90% | 85.7% |
    | ~100% | ~100% |
 
-3. **Total monopoly ⇔ owning ~all the stake.** `ρ_A → 1` forces `s → 1`: A can take *every* reward only by
+3. **A monopoly on blocks ⇔ owning ~all the stake.** `ρ_A → 1` forces `s → 1`: A can produce *every* block only by
    being *the entire staking set*. That is not an attack on a distribution — it *is* the distribution;
-   there is nobody else to take rewards from. There is no mechanism by which A monopolizes production while
+   there is nobody else staking. There is no mechanism by which A monopolizes production while
    others still hold meaningful stake or open-lane presence.
 
 4. **The treasury 10% is unreachable by mining.** Even a 100%-block adversary captures at most 90% of
@@ -133,13 +128,11 @@ identity count — is the thing to fix.
 
 ## Interpretation
 
-"One miner takes all the rewards" is, in NADO, equivalent to "one miner owns all the stake." Short of that,
-the worst a maximally-resourced, fully-Sybil, IP-spoofing, zero-cost attacker can do is **capture up to the
-30% open lane** — a *fair-distribution* degradation (documented, and priced by the sequential-work
-registration proof), never a monopoly and never a safety break. Every reward beyond the free 30% is
-gated by real, proportional, slashable capital. There is no cheap path from "one miner" to "all the
-rewards."
+Blocks and coins have different guards. **Blocks** (and with them safety) are guarded by the lane split and by stake: an
+attacker with no stake produces at most 30 % of them, however many identities it holds. **Coins** paid through the
+presence dividend are guarded by device attestation: they go to genuine devices in proportion to how steadily they are
+present, so a larger share takes more physical devices. Neither guard replaces the other.
 
 See also: `doc/ip-spoofing-and-sybil.md` (the free-lane / Sybil ceiling and how to price it),
 whitepaper §2.2 (structural Sybil bound), `doc/mining.md` (two-lane selection, beacon, fidelity),
-`doc/economics.md` (reward schedule, 90/10 split, treasury).
+`doc/tokenomics.md` (reward schedule, the split by lane, treasury).

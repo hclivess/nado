@@ -89,14 +89,14 @@ def t_carry_is_stored_in_the_summary_not_a_new_meta_row():
     kv = open(os.path.join(ROOT, "ops", "kv_ops.py")).read()
     assert 'doc["dc"] = int(div_carry)' in kv, "the carry must be written into the exec summary doc"
     assert "div_carry=None" in kv, "exec_summary_put must accept the carry"
-    core = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+    core = _harness.core_source()
     assert "div_carry=_dcarry" in core, "incorporate_block must pass the carry through"
 
 
 def t_fails_closed_on_every_missing_input():
     """A missing previous summary, a refused weights_at_epoch, or any error must mark the block
     NON-derivable so it rides the bonded quorum — never emit partial effects."""
-    core = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+    core = _harness.core_source()
     i = core.index("def _accrual_effects")
     body = core[i:i + 2000]
     assert "return None, False, None" in body, "every failure path must return non-derivable"

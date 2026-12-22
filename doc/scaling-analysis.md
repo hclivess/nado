@@ -81,7 +81,7 @@ NADO correctly chose PQ. There is no drop-in fix; the escape is §B — and it i
 full PQ-signed pure-consensus txs/epoch, each pure-Python-verified, competing with user payments —
 `O(N) messages × non-aggregatable PQ sig × pure-Python verify`, the scaling envelope (30k+ overhead
 txs/epoch at 10k validators).
-**Now** (`loops/core_loop.py maybe_epoch_duty`, [consensus-aggregation.md](consensus-aggregation.md)):
+**Now** (`loops/validator_duties.py maybe_epoch_duty`, [consensus-aggregation.md](consensus-aggregation.md)):
 the three duties merge into ONE fee-exempt `duty` tx (3N → N), and only a beacon-sampled,
 stake-weighted **duty committee** of `DUTY_COMMITTEE_SEATS` (128) posts them (N → O(seats), constant
 in N). FFG justification counts committee seats, so the seat supermajority IS a stake supermajority.
@@ -169,4 +169,4 @@ Now bounded by the deterministic in-block idle-account GC (`ops/gc_ops.py`, §4 
 
 > Cross-references: `doc/execution-layer.md`, `doc/execution-layer-vm-research.md`,
 > `doc/rolling-mode-and-da.md`, `doc/quantum-resistance-and-vms.md`, `signatures.py`
-> (PQ backend seam), `loops/core_loop.py` (per-epoch consensus txs).
+> (PQ backend seam), `loops/validator_duties.py` (per-epoch consensus txs).

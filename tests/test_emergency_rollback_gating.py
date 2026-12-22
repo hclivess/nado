@@ -21,6 +21,7 @@ ABSENCE OF INFORMATION IS NEVER EVIDENCE OF DIVERGENCE.
 
 Run: python3 tests/test_emergency_rollback_gating.py
 """
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -129,7 +130,7 @@ def t_an_unreachable_peer_is_no_evidence():
 
 # ---- the emergency loop is gated on the measured verdict ----------------------------------------------
 def t_no_rollback_without_a_reorg_verdict():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):]
     loop = loop[:loop.index("def _fast_forward_from")]
     assert "elif known_block is None:" in loop, "the couldn't-answer case is no longer separated"
@@ -140,7 +141,7 @@ def t_no_rollback_without_a_reorg_verdict():
     reorg_at = loop.index("if (vstate == fork_resolution.REORG and _anc is not None")
     adopt_at = loop.index("self._adopt_branch(_anc)")
     assert reorg_at < adopt_at, "adoption is not inside the REORG branch"
-    src_all = src("loops/core_loop.py")
+    src_all = _harness.core_source()
     ab = src_all[src_all.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
     assert "_rollback_one_for_reorg(ancestor=anc, budget=_budget)" in ab, \
@@ -155,7 +156,7 @@ def t_verdict_is_checked_before_any_donor_is_consulted():
     and fast-forward re-inflates the fork just rolled back, while each pass burns a 5 s knows_block
     round-trip (~1 rollback/minute on a 12-block fork). Under a measured REORG the rollback must run
     before, and without, any donor interaction."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     verdict_at = loop.index("verdict = self._fork_verdict()")
     donor_at = loop.index("peer = self.get_peer_to_sync_from(")
@@ -168,11 +169,11 @@ def t_verdict_is_checked_before_any_donor_is_consulted():
 def t_stale_verdicts_cannot_revert_freshly_adopted_blocks():
     """After landing on the ancestor, and after ANY fast-forward, the cached REORG verdict describes a tip
     that no longer exists — it must be dropped before it can drive another rollback."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     assert loop.count("self._fork_state_cache = None") >= 1, \
         "the emergency loop no longer invalidates the verdict after a fast-forward"
-    src_all = src("loops/core_loop.py")
+    src_all = _harness.core_source()
     ab = src_all[src_all.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
     assert "self._fork_state_cache = None" in ab, \
@@ -185,14 +186,14 @@ def t_stale_verdicts_cannot_revert_freshly_adopted_blocks():
 
 def t_none_answers_do_not_strike_immediately_but_do_eventually():
     """One blip must not reject a possibly-fine tip; a permanently mute donor pool must not pin us."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     assert "self._donor_unanswered" in loop, "consecutive non-answers are not counted"
     assert "if self._donor_unanswered >= 3:" in loop, "a mute donor pool would pin the node forever"
 
 
 def t_the_reorg_leg_stops_at_the_measured_ancestor():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     leg = s[s.index("def _rollback_one_for_reorg"):]
     leg = leg[:leg.index("\n    def ")]
     assert "ancestor=None" in leg.splitlines()[0], "the leg no longer accepts the ancestor bound"
@@ -206,7 +207,7 @@ def t_production_is_suppressed_on_a_measured_minority_fork():
     """Deterministic production means BOTH sides of a mempool split advance every slot at near-equal
     weight — the heavier-tip gate never fires and both extend their forks for hours (splits at 62655 and
     62895). Production must consult the measured verdict; positive REORG/DEAD_FORK suppresses the slot."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     nm = s[s.index("def normal_mode"):s.index("def emergency_mode")]
     assert "MINORITY-FORK PRODUCTION GATE" in nm, "the production gate is gone"
     assert "_vs in (fork_resolution.REORG, fork_resolution.DEAD_FORK)" in nm, \
@@ -220,7 +221,7 @@ def t_production_is_suppressed_on_a_measured_minority_fork():
 def t_the_production_gate_is_cheap_on_the_healthy_path():
     """The verdict walk is ~40 hash probes; it must fire only on a PERSISTED majority-hash mismatch —
     every block boundary mismatches for the propagation second, and probing there would stall minting."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     nm = s[s.index("def normal_mode"):s.index("def emergency_mode")]
     assert "_maj_hash != self.memserver.latest_block[\"block_hash\"]" in nm, \
         "the cheap gossip trigger is gone — the probe would run unconditionally"
@@ -261,7 +262,7 @@ def t_tie_winner_no_evidence_never_switches():
 
 
 def t_minority_consensus_resolves_ties_at_the_divergence_point():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     mc = s[s.index("def minority_block_consensus"):]
     mc = mc[:mc.index("def snapshot_bootstrap")]
     assert "_tb = self._tie_break_ours(hh)" in mc, "the tie case no longer consults the stable tie-break"
@@ -275,7 +276,7 @@ def t_minority_consensus_resolves_ties_at_the_divergence_point():
 def t_the_production_gate_respects_a_won_tie():
     """The winning side of a split must keep producing — that is what starves the minority branch and
     makes the majority strictly heavier, repairing the weight signal itself."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     nm = s[s.index("def normal_mode"):s.index("def emergency_mode")]
     assert "and not _tie_ours" in nm, "a won tie no longer exempts production from suppression"
     assert "self._tie_break_ours(" in nm
@@ -283,7 +284,7 @@ def t_the_production_gate_respects_a_won_tie():
 
 # ---- POSSESSION BEFORE ROLLBACK: disruption must cost the attacker a real branch ----------------------
 def t_no_rollback_before_the_branch_is_held_and_checked():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     ab = s[s.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
     fetch_at = ab.index("snapshot_ops.fetch_block(")
@@ -302,7 +303,7 @@ def t_no_rollback_before_the_branch_is_held_and_checked():
 
 
 def t_the_emergency_reorg_leg_goes_through_adoption():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     assert "adopted = self._adopt_branch(_anc)" in loop, "the REORG leg no longer requires possession"
     assert "if adopted is None:" in loop, "the budget/floor escalation path is gone"
@@ -314,7 +315,7 @@ def t_deep_catch_up_falls_back_to_forward_sync_not_failure():
     """A majority branch longer than the staging cap is a long absence, not an illegal reorg (.141: a
     30-block fork against a ~700-block majority branch). Adoption must roll to the measured ancestor and
     hand over to the donor fast-forward — bailing out left the node stuck striking tips forever."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     ab = s[s.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
     assert "longer than the staging cap" in ab, "the deep catch-up fallback is gone"
@@ -345,7 +346,7 @@ def t_pairwise_ancestor_treats_non_answers_as_disagreement_never_agreement():
 
 
 def t_unknown_verdicts_take_the_pairwise_weight_escape():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     assert "if vstate == fork_resolution.UNKNOWN:" in loop, "the no-majority escape is gone"
     assert "self._adopt_heaviest_pairwise()" in loop
@@ -358,14 +359,14 @@ def t_unknown_verdicts_take_the_pairwise_weight_escape():
 
 
 def t_no_donor_plus_unknown_does_not_bench_honest_tips():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     assert "elif vstate == fork_resolution.UNKNOWN:" in loop, \
         "the no-donor branch benches the heaviest tip on zero evidence again"
 
 
 def t_verdict_probes_are_memoized():
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     assert "self._memo_probe(peer, h, tip)" in s, "the verdict probe is unmemoized — 140s core loops"
     m = s[s.index("def _memo_probe"):]
     m = m[:m.index("\n    def ")]
@@ -377,7 +378,7 @@ def t_adoption_survives_the_stale_hash_race():
     """heaviest_block_hash goes stale within one 6 s block; an exact-hash src lookup missing must fall
     back to the strictly-heaviest advertiser and walk from ITS tip — .26/.28 sat ONE block off the
     majority chain for 15+ minutes failing the exact lookup every pass (2026-08-18)."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     ab = s[s.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
     assert "THE STALE-HASH RACE" in ab, "the src fallback is gone from _adopt_branch"
@@ -394,7 +395,7 @@ def t_behind_mismatches_never_bench_the_heavier_tips():
     the peer-ahead production gate, the node won the next slot, re-mined a one-block fork from its
     divergent mempool, and looped forever. BEHIND rotates donors or adopts from the ancestor — it never
     strikes, and self-mined blocks above a stale verdict's ancestor go through possession-adoption."""
-    s = src("loops/core_loop.py")
+    s = _harness.core_source()
     loop = s[s.index("def emergency_mode"):s.index("def _fast_forward_from")]
     blk = loop[loop.index("POSITIVE mismatch on one donor's word, with a non-REORG verdict"):]
     assert "vstate == fork_resolution.BEHIND and _anc2 is not None" in blk, \
@@ -409,7 +410,7 @@ def t_behind_contradicted_by_distinct_donors_escapes_pairwise():
     """A stake-weighted majority at our own tip can be won by our own partisans in a same-height split
     (4v5 h67961): BEHIND + ancestor==tip + every heavy donor positively refusing our tip = livelock.
     Three DISTINCT refusals must trigger the pairwise escape; one donor must only rotate."""
-    src = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf8").read()
+    src = _harness.core_source()
     b = src[src.index("elif vstate == fork_resolution.BEHIND:"):]
     b = b[:b.index("leaving the heavier tips unbenched")]
     assert "_behind_refusals" in b and ".add(peer)" in b, "refusals are not tracked per-donor"

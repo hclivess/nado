@@ -6,7 +6,6 @@
 # Usage (run from anywhere; the script locates the repo it lives in):
 #
 #   scripts/install.sh                 # create venv + install node deps (no GUI/wallet packages)
-#   scripts/install.sh --wallet        # also install the desktop-wallet deps (PySide6) for this machine
 #   sudo scripts/install.sh --service  # + install & enable a systemd service (unattended, boots on start)
 #
 # NO CHECKOUT YET? The script bootstraps itself: run it standalone (piped from curl works) and it
@@ -135,7 +134,6 @@ VENV_DIR="$REPO_DIR/nado_venv"
 SERVICE_USER="${SUDO_USER:-$(id -un)}"
 
 # ---- parse args ----------------------------------------------------------------------------------
-WITH_WALLET=0
 WITH_SERVICE=0
 # ON BY DEFAULT. The exec node is what holds the shielded pool, executes contracts, and — the reason this
 # default changed — runs the node's DA store. Data availability is how a settle publishes a proof too large
@@ -162,7 +160,8 @@ SERVICE_ACCOUNT=""   # --user: dedicated non-root system account that owns and r
 OPEN_FIREWALL=1      # --no-firewall: skip opening 9173/9273 in an ACTIVE host firewall
 while [ $# -gt 0 ]; do
   case "$1" in
-    --wallet)      WITH_WALLET=1 ;;
+    # LEGACY: the PySide6 desktop wallet is retired; accepted and ignored so old provisioning scripts keep working.
+    --wallet)      echo "note: the desktop wallet is retired (the node serves the wallet at /) — --wallet ignored" ;;
     --service)     WITH_SERVICE=1 ;;
     # LEGACY (auto-update moved into the node itself — ops/self_update.py, config "auto_update"): accepted,
     # ignored, so old provisioning scripts keep working.
@@ -312,7 +311,6 @@ fi
 echo "==> NADO install"
 echo "    repo:        $REPO_DIR"
 echo "    venv:        $VENV_DIR"
-echo "    wallet deps: $([ $WITH_WALLET -eq 1 ] && echo yes || echo no)"
 echo "    service:     $([ $WITH_SERVICE -eq 1 ] && echo yes || echo no)"
 echo "    exec node:   $([ $WITH_EXEC -eq 1 ] && echo "yes (shielded pool :9273$([ $EXEC_SETTLE -eq 1 ] && echo ", settles to L1"))" || echo no)"
 echo "    data home:   $([ -n "$DATA_HOME" ] && echo "$DATA_HOME (chain data in $DATA_HOME/nado)" || echo "(user home — chain data in ~/nado)")"
@@ -375,19 +373,8 @@ VENV_PY="$VENV_DIR/bin/python"
 "$VENV_PY" -m pip install --upgrade pip >/dev/null
 
 # ---- install dependencies ------------------------------------------------------------------------
-# The node does NOT need the desktop-wallet packages (PySide6 etc.). For a headless node we strip the
-# wallet-only line from requirements so a server install stays lean; --wallet keeps everything.
-REQ="$REPO_DIR/requirements.txt"
-if [ $WITH_WALLET -eq 1 ]; then
-  echo "==> installing all dependencies (incl. desktop wallet)"
-  "$VENV_PY" -m pip install -r "$REQ"
-else
-  echo "==> installing node dependencies (excluding wallet-only PySide6)"
-  TMP_REQ="$(mktemp)"
-  grep -viE '^[[:space:]]*PySide6' "$REQ" > "$TMP_REQ"
-  "$VENV_PY" -m pip install -r "$TMP_REQ"
-  rm -f "$TMP_REQ"
-fi
+echo "==> installing dependencies"
+"$VENV_PY" -m pip install -r "$REPO_DIR/requirements.txt"
 
 echo "==> dependencies installed."
 

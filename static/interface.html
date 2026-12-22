@@ -1032,7 +1032,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <button id="btnBond" class="accent mt" style="width:100%" data-i18n="btn.bond">Bond stake</button>
 
     <!-- AUTO-BOND: compound a % of mining rewards straight into bonded stake, hands-free. Mirrors the
-         node's unattended auto-bond (core_loop.maybe_auto_bond): once per epoch, dust-floored, stops at
+         node's unattended auto-bond (validator_duties.maybe_auto_bond): once per epoch, dust-floored, stops at
          (no cap: bonded weight is linear in stake). Applies in THIS browser while the tab is mining. -->
     <div class="hint-banner mt" style="display:block">
       <label style="margin:0" data-i18n="stake.autobond">Auto-bond collecting rewards

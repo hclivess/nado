@@ -35,7 +35,7 @@ def main():
     with kv_ops.write_txn():
         kv_ops.put_account("shield", {"balance": 1000})
         kv_ops.put_account("ndoalice", {"balance": 50})
-        kv_ops.totals_set(0, 0)
+        kv_ops.totals_add(0, 0)
     kv_ops.shield_nullifier_put("ndoalice", "7")
     kv_ops.bridge_nullifier_put("default", "ndobob", "3")
     kv_ops.dividend_nullifier_put("ndocarol", "9")

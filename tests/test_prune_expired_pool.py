@@ -3,6 +3,7 @@
 # 2026-09-04: a relay stuck in emergency sync held a 10 MiB settle tx 1,500 blocks past its max_block because
 # eviction ran only on the produce path; a first fix hooked the core-loop pass, which never ends while behind
 # (emergency_mode loops internally). Pruning belongs to the pool owner, driven by a thread that always ticks.
+import _harness
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
 _os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
@@ -57,5 +58,5 @@ ck("/transactions_by_id serves live_pool", 'memserver.live_pool() if t.get("txid
 ck("/transaction_ids lists live_pool", 't.get("txid") for t in memserver.live_pool()' in api)
 ck("/transaction_pool dumps live_pool", 'lambda: memserver.live_pool()' in api)
 ck("save_pool persists live_pool", "txs = self.live_pool()" in open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))), "memserver.py")).read())
-ck("core loop no longer carries its own prune", "prune_expired_pool" not in open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))), "loops/core_loop.py")).read())
+ck("core loop no longer carries its own prune", "prune_expired_pool" not in _harness.core_source())
 print("FAILED:", F) if F else print("ALL OK"); sys.exit(1 if F else 0)

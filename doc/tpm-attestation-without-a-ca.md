@@ -295,7 +295,7 @@ So the EK path is only as strong as the rules that wrote the record — which is
 is load-bearing in a way it is not for the phone path.
 
 Advisory call sites verify chains and grant nothing: the enrolment pre-flight in `nado.py` (two
-`attest_native.verify_ek` calls) and the challenger loop in `loops/core_loop.py`. They stamp `now` from the local
+`attest_native.verify_ek` calls) and the challenger loop in `loops/tpm_duties.py`. They stamp `now` from the local
 tip's `block_timestamp` (falling back to `time.time()`), where consensus uses agreed time at the anchor height
 (`transaction_ops`'s certificate clock) — deliberate for a pre-flight check, but it means an advisory verdict can disagree with consensus
 near a certificate's expiry, which reads to a user as "the wallet said yes and the chain said no".

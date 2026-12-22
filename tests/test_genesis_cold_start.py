@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import protocol as P
 from loops.core_loop import CoreClient
-import loops.core_loop as _CL
+import loops.chain_recovery as _CL
 
 # DETERMINISM, whatever the harness environment: the gate reads seed_peers() and get_config()["ip"].
 #  * under NADO_TESTNET seed_peers() returns only NADO_SEED_PEERS (a loopback testnet never dials the mainnet

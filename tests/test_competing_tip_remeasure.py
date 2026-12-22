@@ -7,6 +7,7 @@ next one. Pins: a peer advertising a heavier tip whose hash at OUR height differ
 probed twice for one tip; our own ip is never the peer asked.
 Run: python3 tests/test_competing_tip_remeasure.py
 """
+import _harness
 import os, sys, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_ctr_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
@@ -59,7 +60,7 @@ nopeer = Stub("a" * 64, theirs="b" * 64); nopeer.consensus.status_pool = {}
 nopeer._fork_state_cache = (0, {"state": FR.SYNCED})
 check(not nopeer._remeasure_on_competing_tip() and nopeer._fork_state_cache is not None, "no peer advertising the heaviest tip -> nothing changes")
 
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "loops", "core_loop.py")).read()
+src = _harness.core_source()
 cm = src[src.index("def check_mode"):]
 check(-1 < cm.find("self._extend_our_tip()") < cm.find("self._remeasure_on_competing_tip()") < cm.find("self._inline_tip_swap()"),
       "wired in check_mode: after plain forward sync, before the one-block swap reads the verdict")

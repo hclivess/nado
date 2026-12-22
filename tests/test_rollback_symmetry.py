@@ -4,7 +4,7 @@ ROLLBACK MUST BE THE EXACT INVERSE OF APPLY — asserted against the REAL functi
 WHY THIS FILE EXISTS. A round-trip check already lived in test_s2b_atomic.py (t9, "atomic incorporate ->
 rollback returns env BYTE-IDENTICAL") and it has passed continuously while production wedged on this exact
 class of bug at least three times (h4260 meta corruption, the betanet-8 meta wedge, and the 2026-08-14
-stall at h10047). The reason is in its own comments: it "mirrors loops/core_loop.incorporate_block's atomic
+stall at h10047). The reason is in its own comments: it "mirrors loops/block_pipeline.incorporate_block's atomic
 window" and "mirrors rollback.rollback_one_block's atomic window" — it HAND-COPIES both sequences instead
 of calling them.
 

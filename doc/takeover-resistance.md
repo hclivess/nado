@@ -44,19 +44,19 @@ attacker *can* do is (a) flood the open lane, or (b) buy bonded stake. Both are 
 Anyone can mine the OPEN lane with zero coins. But the open lane is allocated a fixed slice of each epoch's
 slots: `K_OPEN / EPOCH_LENGTH = 18 / 60 = 30%`. **No matter how many identities exist**, the open lane wins
 at most 30% of blocks. The [reward-capture theorem](reward-capture-theorem.md) proves a free / Sybil actor
-cannot exceed ~30% of total emission through it.
+cannot exceed 30% of blocks through it.
 
 This is the direct Nyzo fix: **flooding the cheap path with cheap nodes buys a bounded 30% slice, not the
-network.** Sybil a *million* identities and you still top out at 30% — and the
-[presence dividend](presence-dividend.md) then spreads that 30% across everyone present (fidelity-weighted, a
-fresh Sybil at floor weight), so a farm doesn't even get all of the 30%. On top of the cap, each open
+network.** Sybil a *million* identities and you still top out at 30% of blocks. Coins are a separate question: the
+[presence dividend](presence-dividend.md) pays 49% of emission to the attested devices present, so a farm's coin share
+is its share of the present devices, and device attestation is what bounds it. On top of the cap, each open
 identity carries a renewable **Proof of Sequential Work** lease ([ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md)) —
 non-parallelizable time to create *and to keep alive* — which throttles mass identity creation, but the cap
 is the real bound: even free identities cannot cross 30%.
 
 ## 4. The rest costs farm-neutral capital
 
-The other ~70% of emission runs through the BONDED lane, won by **staked coins**. To take it over you must
+The other ~70% of blocks run through the BONDED lane, won by **staked coins**. To take it over you must
 acquire a **majority of the bonded stake** — i.e. buy or earn a large fraction of the actual coin supply.
 Three things make this the opposite of Nyzo:
 
@@ -94,7 +94,7 @@ Put the two together and the Nyzo outcome — "one actor takes the whole reward-
 
 | attacker resource | what it buys | ceiling |
 |---|---|---|
-| unlimited cheap identities / IPs / nodes | open-lane wins | **≤ ~30% of emission (proven), spread by the dividend** |
+| unlimited cheap identities / IPs / nodes | open-lane wins | **≤ 30% of blocks (proven)**; the dividend needs one genuine device per identity |
 | unlimited cheap identities *without* stake | bonded-lane wins | **0** — bonded weight requires bonded coins |
 | majority of the coin supply, bonded | bonded-lane control | expensive (∝ network value), finality+slashing-bounded |
 

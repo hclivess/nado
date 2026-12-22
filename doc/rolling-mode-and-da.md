@@ -1,7 +1,7 @@
 # Rolling mode & data availability — design note
 
 **Status: rolling mode, idle-GC and the DA store are BUILT** (this note predates them — treat the
-design sections as rationale; `config.py` "archive", `loops/core_loop.maybe_prune_history`, `ops/da_store`).
+design sections as rationale; `config.py` "archive", `loops/history_duties.maybe_prune_history`, `ops/da_store`).
 The finality figures below are stale: `FINALITY_DEPTH` is 45 and the un-crossable floor is now
 `hard_finality` — see [finality.md](finality.md), which also covers how a re-anchor now PRESERVES the
 canonical chain on an archive node (canonical restore + background self-repair) instead of truncating it.

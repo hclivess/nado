@@ -3,7 +3,7 @@
 WHY THIS FILE EXISTS. The exec node applies ONLY finalized blocks, so its stale-exec guard assumed
 `cursor > finalized` was the only way its state could belong to a dead chain. Two things break that:
 
-  * L1 CAN rewind below its own finality floor — core_loop.reanchor_candidates passes floor=0 for
+  * L1 CAN rewind below its own finality floor — chain_recovery.reanchor_candidates passes floor=0 for
     ESCALATED wedge recovery, by design.
   * The guard compares at min(max_applied, finalized). If the re-anchor lands BELOW the fork point that
     comparison sits below it too, the hashes agree, and it declares the state healthy while every block

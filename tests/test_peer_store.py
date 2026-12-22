@@ -40,25 +40,23 @@ _report = _harness.Report()
 check = _report.run
 
 
-def t1_save_load_delete():
-    """Prove a peer round-trips through the single peers.dat (no peer_trust) and deletes cleanly."""
+def t1_save_load():
+    """Prove a peer round-trips through the single peers.dat (no peer_trust)."""
     peer_ops.save_peer(ip="5.6.7.8", port=9173, address="ndoAAA")
-    assert peer_ops.ip_stored("5.6.7.8")
-    rec = peer_ops.load_peer(logger, "5.6.7.8")
+    assert peer_ops.known_peer_ips() == ["5.6.7.8"]
+    rec = peer_ops._load_peers()["5.6.7.8"]
     assert rec["peer_address"] == "ndoAAA"
     assert "peer_trust" not in rec, "peer_trust is retired and must not be stored"
     # it lives in ONE file
     assert os.path.isfile(f"{get_home()}/peers.dat")
     assert set(json.load(open(f"{get_home()}/peers.dat")).keys()) == {"5.6.7.8"}
-    peer_ops.delete_peer("5.6.7.8", logger)
-    assert not peer_ops.ip_stored("5.6.7.8")
-check("save -> load -> delete via the single peers.dat", t1_save_load_delete)
+check("save -> load via the single peers.dat", t1_save_load)
 
 
 def t2_never_stores_own_ip():
     """Prove save_peer refuses our own configured IP (the ghost self-peer / self-dial bug)."""
     peer_ops.save_peer(ip="1.2.3.4", port=9173, address="me")          # our own configured IP
-    assert not peer_ops.ip_stored("1.2.3.4"), "own IP must NEVER be stored (ghost self-peer / self-dial)"
+    assert "1.2.3.4" not in peer_ops.known_peer_ips(), "own IP must NEVER be stored (ghost self-peer / self-dial)"
     # and even if it somehow got in, check_save_peers/load_ips exclude it — covered by save_peer's guard here
 check("own IP is never stored as a peer", t2_never_stores_own_ip)
 

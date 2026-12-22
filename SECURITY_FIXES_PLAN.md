@@ -32,7 +32,7 @@ unchanged** — a call still runs the old, unguarded code until each contract is
 
 **Hazard (do NOT use `redeploy.py`):** `redeploy.py::target_cids()` computes `cid = H(deployer,
 build(), "a5")` from the *current* (now-fixed) `build()`, so it would fresh-deploy at NEW addresses and
-orphan every existing game's escrow/pot. Preserving user funds requires `deploy_game.py --upgrade
+orphan every existing game's escrow/pot. Preserving user funds requires `execnode.games.deploy <name> --upgrade
 <existing_cid>`, which keeps the cid and swaps only code+abi (deployer-only op). Deployer key confirmed on
 this box: `ebd27698…`.
 
@@ -42,7 +42,7 @@ this box: `ebd27698…`.
    it appears in the live `/exec/contracts` set (port 9273). Affected: the 7 banked games that route
    creation through `_lib.open_table` — **coinflip, dice, roulette, slots, mines, blackjack, farkle** —
    plus **reserve**. (`mines` also carries the reap-horizon change.)
-2. Canary: `HOME=/root python scripts/deploy_game.py reserve --upgrade <reserve_cid>` first (lowest
+2. Canary: `HOME=/root python3 -m execnode.games.deploy reserve --upgrade <reserve_cid>` first (lowest
    traffic), wait for it to land (`/exec/contracts` shows the new code hash), smoke-test an `open` with an
    `id >= 2^32` → must now revert.
 3. Roll the remaining 7 one at a time, verifying each lands before the next (per the existing

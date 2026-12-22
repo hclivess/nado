@@ -1,6 +1,6 @@
 """
 No unattended path may commit more than HALF the spendable balance in one action
-(core_loop.auto_spend_allowed / AUTO_SPEND_MAX_FRACTION).
+(validator_duties.auto_spend_allowed / AUTO_SPEND_MAX_FRACTION).
 
 WHY A HARD CEILING AND NOT A HEURISTIC. The automated paths compute their amounts from EARNINGS —
 auto-bond takes a percentage of newly mined coins, auto-collect and auto-vote pay a flat fee. Every one of
@@ -19,6 +19,7 @@ fails CLOSED on degenerate inputs rather than dividing by zero or waving through
 and that each path consults the rule that actually applies to it — a ceiling nothing calls is decoration,
 and a ceiling on the wrong path is worse than none.
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -38,7 +39,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         os.environ["HOME"] = d
         os.makedirs(os.path.join(d, "nado"), exist_ok=True)
-        from loops.core_loop import auto_spend_allowed, AUTO_SPEND_MAX_FRACTION
+        from loops.validator_duties import auto_spend_allowed, AUTO_SPEND_MAX_FRACTION
 
         check("the ceiling is one half", AUTO_SPEND_MAX_FRACTION == 2)
 
@@ -61,13 +62,11 @@ def main():
         check("a 1-raw balance cannot pay 1 raw (half of 1 is 0)", not auto_spend_allowed(1, 1))
 
         # ---- both spending paths must actually consult it --------------------------------------------
-        import inspect
-        from loops import core_loop
-        src = inspect.getsource(core_loop)
+        src = _harness.core_source()
 
         def body(name, end):
             i = src.index("def " + name)
-            b = src[i:src.index("def " + end, i)]
+            b = src[i:src.index("def " + end, i) if end else len(src)]
             return "\n".join(l.split("#", 1)[0] for l in b.splitlines())
 
         # AUTO-BOND IS DELIBERATELY EXEMPT FROM THE CEILING. It is not an outflow — coins move between the
@@ -80,13 +79,8 @@ def main():
         check("auto-bond keeps a liquidity reserve", "AUTO_COLLECT_MIN_RAW" in bond)
         check("auto-bond still guarantees it can pay its own fee", "MIN_TX_FEE" in bond)
 
-        vote = body("maybe_auto_vote", "maybe_auto_register")
+        vote = body("maybe_auto_vote", None)          # the last method of the last part
         check("auto-vote consults the ceiling", "auto_spend_allowed" in vote)
-
-        # auto-register must remain fee-exempt: it is the one unattended path that costs nothing to send,
-        # and it is now ON BY DEFAULT on every node, so a fee creeping in here would bill the whole fleet.
-        reg = body("maybe_auto_register", "validate_transactions_in_block")
-        check("auto-register still sends no fee", "fee=" not in reg and "MIN_TX_FEE" not in reg)
 
     print()
     print("ALL AUTO-SPEND CEILING CHECKS PASSED" if not _fails else f"{len(_fails)} FAILURE(S): {_fails}")

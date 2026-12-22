@@ -13,7 +13,7 @@ running the SHIPPED modules under node with the vendored bundle:
      seed alone is the account (before: a bare seed read as ML-DSA-44 — another address); a bare seed stays ML-DSA-44;
   5. nadotx.js's fee units and MIN_TX_FEE equal protocol.py's (they are pinned copies: the SDK runs with no relay);
   6. the node's load_keys gives a keyfile of every scheme its own address, and no operator script (scripts/) re-derives
-     a signer's address as ML-DSA-44 over it (scripts/deploy_game.py did, until 2026-12-14).
+     a signer's address as ML-DSA-44 over it (the game deployer did, until 2026-12-14).
 Run: python3 tests/test_every_sdk_signer_speaks_every_scheme.py
 """
 import os, sys, tempfile

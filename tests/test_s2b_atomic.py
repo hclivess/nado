@@ -190,7 +190,7 @@ def t9():
     """Prove a full incorporate (core_loop sequence) followed by rollback (rollback_one_block sequence) leaves the WHOLE env byte-identical."""
     # Pre-create every account a block touches with a nonzero baseline so the revert returns each
     # doc to its exact prior bytes (no fresh zero-row artifacts). Then run the SAME sequence
-    # core_loop.incorporate_block runs, inside one write_txn, and the SAME sequence
+    # block_pipeline.incorporate_block runs, inside one write_txn, and the SAME sequence
     # rollback_one_block runs, inside another — and assert the env is byte-identical to before.
     create_account("snd", balance=100000)
     create_account("rcv", balance=500)
@@ -211,7 +211,7 @@ def t9():
 
     before = dump_env()
 
-    # ---- incorporate (mirrors loops/core_loop.incorporate_block's atomic window) ----
+    # ---- incorporate (mirrors loops/block_pipeline.incorporate_block's atomic window) ----
     with kv_ops.write_txn():
         index_transactions(block=block, sorted_transactions=txs, logger=logger)
         producer_cut, treasury_cut = split_block_reward(block["block_reward"])

@@ -1,13 +1,10 @@
 """
-mining_ops.py — bonded-registry producer selection + the commit-reveal RANDAO beacon (S4).
+mining_ops.py — producer selection for both lanes + the commit-reveal RANDAO beacon.
 
-These are the consensus-critical CORE of the open/mobile mining redesign, written as pure,
-deterministic, integer-only functions so they are trivially reproducible (including by a
-browser light-miner) and unit-testable without any networking. The on-chain plumbing that
-feeds them (recording bonds, commits and reveals in blocks; penalising withholders; wiring
-select_producer into block production/verification) is the S4.3 integration layer.
+Pure, deterministic, integer-only functions, so a browser can reproduce them. The callers that feed
+them from chain state are block_ops (registries, beacon, header) and transaction_ops (duty txs).
 
-Design (from the red-teamed "Option A" hybrid):
+Design:
   - Sybil cost = locked refundable BOND, not a public IP. Selection weight is SPLIT-NEUTRAL:
     shares = bonded // B_MIN, linear in stake — sharding capital across many addresses gives
     exactly zero advantage and merging it gives none either (no per-identity cap since 2026-08-25:
@@ -15,10 +12,10 @@ Design (from the red-teamed "Option A" hybrid):
   - Randomness = a commit-reveal RANDAO beacon contributed by always-on bonded participants and
     CHAINED with the previous beacon, so it cannot be ground by the previous producer (the
     grindable parent_block_hash seed — audit M6 — is abandoned) and a single withholder gets at
-    most one bit of influence (and is penalised at the integration layer). Entry (bond) must be
+    most one bit of influence. Entry (bond) must be
     committed BEFORE the epoch beacon is revealed, which also kills just-in-time bond grinding.
-  - An Ed25519 signature is NEVER used as the randomness (signatures.verify accepts non-unique
-    (R,S) and would be grindable); signing stays only for authenticating heartbeats/reveals.
+  - A signature is NEVER used as the randomness: a signer can produce many valid ones for the same
+    message and would grind them. Signing only authenticates the reveal.
 """
 from hashing import blake2b_hash
 from protocol import DOMAIN_RANDAO_COMMIT, DOMAIN_RANDAO_BEACON
@@ -146,7 +143,7 @@ def open_shares(fidelity, epoch=None) -> int:
     """OPEN-lane selection weight for a registered, present identity: a flat floor every newcomer
     gets (so a zero-coin miner is ALWAYS winnable, never scaled to 0) plus a diligence bonus that
     ramps to full over FIDELITY_CAP epochs of continuous presence. Range OPEN_BASE_FLOOR ..
-    OPEN_BASE_FLOOR+OPEN_FID_BONUS (1..10). NOT money-weighted — this lane is capital-FREE, so no
+    OPEN_BASE_FLOOR+OPEN_FID_BONUS (2..10). NOT money-weighted — this lane is capital-FREE, so no
     whale can buy advantage in it. `epoch` is accepted (and ignored) so every caller keeps one signature:
     gen 24 used it for probation (weight 1 until the first renewal), retired at gen 25 — an identity is an
     attested device now, so the curve is the same clean line at every fidelity level from the first lease."""

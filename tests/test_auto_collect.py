@@ -1,5 +1,5 @@
 """
-Auto-collect economics (loops/core_loop.maybe_auto_collect): the unattended presence-dividend sweep must
+Auto-collect economics (loops/validator_duties.maybe_auto_collect): the unattended presence-dividend sweep must
 be PROFITABLE — it reads the node's exact accrued balance from the local exec node and only burns the
 `collect_dividend` fee once accrued >= AUTO_COLLECT_MIN_RAW (= AUTO_MIN_FEE_MULTIPLE x the fee it pays),
 never blind. It also auto-CLAIMS collected withdrawals (fee-exempt dividend_withdraw) once their proof

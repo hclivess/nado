@@ -8938,7 +8938,7 @@ async function doBond(kind) {
 // 2026-09-08). Inputs the user edits keep rawToNado's exact value.
 function nadoShort(raw) { const t = rawToNado(BigInt(raw || 0)); const i = t.indexOf("."); return i < 0 ? t : t.slice(0, i + 3).replace(/\.?0+$/, ""); }
 /* AUTO-BOND: compound a configured % of newly-mined spendable earnings straight into bonded stake.
- * Mirrors the node's core_loop.maybe_auto_bond EXACTLY: throttled to one bond per epoch, accrues
+ * Mirrors the node's validator_duties.maybe_auto_bond EXACTLY: throttled to one bond per epoch, accrues
  * below the AUTO_BOND_MIN_RAW dust floor instead of emitting fee-dominated dust txs. No upper stop:
  * bonded weight is linear in stake. `acc` is the just-fetched /get_account.
  * Called from the mining poll loop while mining + registered. Best-effort; never throws to the loop. */
@@ -8996,7 +8996,7 @@ async function maybeAutoBond(acc, ms) {
   // from a friend, a faucet payout, a bridge deposit, and — worst — a matured `withdraw`, which put the
   // coins the user had just deliberately taken OUT of savings straight back in. `produced` is the chain's
   // counter of what this address actually MINED, so it moves only on a won slot. Same fix as the node's
-  // core_loop.maybe_auto_bond, which this mirrors.
+  // validator_duties.maybe_auto_bond, which this mirrors.
   const mined = BigInt(acc.produced ?? 0);
   if (state.autoBondBaseline == null) { state.autoBondBaseline = mined; return; }    // only future mining
   let minedGain = mined - state.autoBondBaseline;

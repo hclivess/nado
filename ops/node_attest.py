@@ -464,12 +464,6 @@ def drop_binding_keys(device, max_block) -> tuple:
         return ()
 
 
-def drop_binding_key(device, max_block):
-    """The first of drop_binding_keys (the key the register would bind on), or None."""
-    ks = drop_binding_keys(device, max_block)
-    return ks[0] if ks else None
-
-
 def _bound_elsewhere(own: str, address: str) -> bool:
     """True only when the chain's binding row for the account's device names ANOTHER address: that device has moved
     away and no longer vouches for this one, so the node is back where a node with no device starts.

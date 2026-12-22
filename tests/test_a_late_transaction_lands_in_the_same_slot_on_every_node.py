@@ -7,6 +7,7 @@ peers) read what each node had SEEN, which differs per node. block_ops.lands_in_
 
 Run: python3 tests/test_a_late_transaction_lands_in_the_same_slot_on_every_node.py
 """
+import _harness
 import atexit, inspect, logging, os, random, shutil, sys, tempfile
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-late-slot-")
 atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
@@ -79,7 +80,7 @@ check(every > 0.08 and slotted < every / 5, f"late arrivals split {every:.1%} of
 # ---- nothing local may decide it again
 src = inspect.getsource(lands_in_slot).split('"""')[2]
 check(not any(w in src for w in ("time", "peer", "arriv", "self")), "the rule reads the tx and the height only")
-ms = open(os.path.join(ROOT, "memserver.py")).read() + open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+ms = open(os.path.join(ROOT, "memserver.py")).read() + _harness.core_source()
 check(not any(w in ms for w in ("def held_back", "def deferred", "self.arrived", "_listed")),
       "the arrival record and the peer vote are gone, not kept beside it")
 

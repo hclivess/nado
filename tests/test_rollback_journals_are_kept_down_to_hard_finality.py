@@ -11,6 +11,7 @@ idle-GC revert record that was already gone, restored nothing, and left a differ
 
 Run: python3 tests/test_rollback_journals_are_kept_down_to_hard_finality.py
 """
+import _harness
 import os
 import re
 import sys
@@ -38,7 +39,7 @@ def check(name, cond, detail=""):
 
 
 # --- the prune site --------------------------------------------------------------------------------------------
-src = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+src = _harness.core_source()
 for call in ("prune_local_revert_records", "kv_ops.execsum_revert_prune", "kv_ops.undo_prune"):
     args = re.findall(re.escape(call) + r"\(([^)]*)\)", src)
     check(f"{call} is called with the hard floor", args and all(a.strip() == "new_hard" for a in args), args)

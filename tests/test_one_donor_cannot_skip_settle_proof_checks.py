@@ -1,4 +1,4 @@
-"""One sync donor cannot switch off settle-proof verification (loops/core_loop.settle_depth_reference).
+"""One sync donor cannot switch off settle-proof verification (loops/block_pipeline.settle_depth_reference).
 
 The depth gate (protocol.SETTLE_PROOF_DEPTH_GATED) skips the STARK check for blocks more than FINALITY_DEPTH below the
 reference height. The reference used to be max(fetched-batch height, mesh median): the batch height is one donor's claim,
@@ -13,6 +13,7 @@ recorded before any of its blocks is verified, so a donor advertising tall block
 
 Run: python3 tests/test_one_donor_cannot_skip_settle_proof_checks.py
 """
+import _harness
 import os
 import sys
 import tempfile
@@ -25,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from protocol import FINALITY_DEPTH                                    # noqa: E402
-from loops.core_loop import settle_depth_reference as ref              # noqa: E402
+from loops.block_pipeline import settle_depth_reference as ref              # noqa: E402
 
 FAILED = []
 
@@ -50,7 +51,7 @@ check("a stale batch height below the block does not drag a far mesh tip under i
       deep(H - 2000, H + 500, H))
 check("a stale batch height is no batch height: a near mesh tip still decides", not deep(H - 2000, H + 10, H))
 
-src = open(os.path.join(ROOT, "loops", "core_loop.py")).read()
+src = _harness.core_source()
 check("the remote-block depth decision uses settle_depth_reference, not max()",
       "settle_depth_reference(getattr(self, \"_known_tip_height\", 0), _best_peer," in src
       and "max(int(getattr(self, \"_known_tip_height\", 0)), _best_peer)" not in src)

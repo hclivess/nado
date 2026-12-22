@@ -334,7 +334,7 @@ records every epoch with no transaction at all.
 ran the VM at incorporate time, so just commit the verdict alongside the call leaves". It does not work,
 and the reason is structural:
 
-* `block_summary` / `block_records_effects` are called from `loops/core_loop.incorporate_block` — the **L1**
+* `block_summary` / `block_records_effects` are called from `loops/block_pipeline.incorporate_block` — the **L1**
   path — and what they return "feeds the L1 state root", so it must be a deterministic function of
   committed data that every node computes identically.
 * **The L1 never executes contracts.** The exec layer is a separate process that tails L1. At incorporate

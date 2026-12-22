@@ -104,9 +104,12 @@ def t5_weight_sites_use_full_registry():
     """source-level: block_fork_weight call sites must NOT be fed the filtered registry —
     withholding must never move fork-choice weight"""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for path in ("ops/block_ops.py", "loops/core_loop.py"):
-        with open(os.path.join(root, path)) as f:
-            src = f.read()
+    for path in ("ops/block_ops.py", "loops"):
+        if path == "loops":
+            src = _harness.core_source()
+        else:
+            with open(os.path.join(root, path)) as f:
+                src = f.read()
         for line in src.splitlines():
             if "block_fork_weight(" in line and "def block_fork_weight" not in line:
                 assert "eligible" not in line, f"{path}: fork weight fed a filtered registry: {line.strip()}"
@@ -116,8 +119,7 @@ def t5_weight_sites_use_full_registry():
         bo = f.read()
     dh = bo[bo.index("def derive_header("):bo.index("def get_block_candidate(")]
     assert "randao_eligible_bonded(" in dh, "derive_header lost the RANDAO filter"
-    with open(os.path.join(root, "loops/core_loop.py")) as f:
-        core = f.read()
+    core = _harness.core_source()
     assert core.count("derive_header(") >= 3 and "derive_header(latest_block" in bo, "a selection site bypasses derive_header"
 check("fork weight stays on the FULL registry; selection sites keep the filter", t5_weight_sites_use_full_registry)
 

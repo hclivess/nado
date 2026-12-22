@@ -64,7 +64,7 @@ Notes: `unbond` and `withdraw` are **fee-exempt** (a fully-bonded wallet can alw
 
 ## Headless auto-behavior (the node itself)
 
-A running node auto-compounds and maintains itself unattended via `loops/core_loop.py` (all best-effort — a
+A running node auto-compounds and maintains itself unattended via `loops/validator_duties.py` (all best-effort — a
 failure never disrupts consensus). Each runs at most **once per epoch**:
 
 | Behavior | Default | Config key | Env override | Notes |
