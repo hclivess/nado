@@ -913,7 +913,7 @@ class MemServer:
         """(admit?, tx to evict) under protocol.FREE_POOL_PER_SENDER — MEMPOOL POLICY, not consensus (audit 2026-09-27).
         Consensus bounds how many fee-exempt txs of a sender LAND (per-block uniqueness keys, nullifiers), but nothing
         bounded how many sat in the pool: one account could pool thousands of distinct-nonce copies (only one lands per
-        block, the rest wait out their landing window), and the byte cull never evicts several free kinds, so the flood
+        block, the rest wait out their landing window), and the byte cull never evicts a free one, so the flood
         pushed paid transactions out instead. A sender now holds at most FREE_POOL_PER_SENDER fee-exempt txs (an honest
         node pools a handful: its duties, a settle, an announcement). Over the cap the LOWEST txids win — the new tx
         replaces the sender's highest if it sorts below it — so every node converges on the same subset whatever order

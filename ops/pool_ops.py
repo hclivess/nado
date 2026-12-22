@@ -1,30 +1,5 @@
 from .data_ops import get_byte_size
 
-# Fee-EXEMPT reserved txs. Each is gated so it cannot be spammed — register (a device attestation),
-# heartbeat (must be registered), unbond/withdraw (the sender's OWN stake), commit/reveal/attest/settle
-# (a bonded validator's once-per-epoch duty), bridge_withdraw/dividend_withdraw (Merkle-proof-gated). So they
-# are SAFE to protect from a byte-pressure cull; dropping them for a fee-bearing flood would be a DoS AND would
-# strand consensus duties + fair-launch onboarding.
-FEE_EXEMPT_RECIPIENTS = frozenset({
-    "register", "heartbeat", "unbond", "withdraw", "commit", "reveal", "attest",
-    "settle", "bridge_withdraw", "dividend_withdraw",
-    # msgkey (bind ML-KEM messaging pubkey to the account) is zero-value. The empty-account check was once named as its
-    # anti-spam bound; it is not one (mempool policy only, and accounts were free to create). The bounds are consensus
-    # — only the FIRST bind is free, a rotation pays MIN_TX_FEE (protocol.py "NO FREE REPEATABLE TRANSACTIONS") — plus the per-sender cap
-    # on pooled fee-exempt txs (memserver._free_pool_admit), which is what keeps protecting it from the cull safe.
-    "msgkey",
-    # The four enrolment messages (doc/tpm-attestation-without-a-ca.md) are fee-exempt and zero-value — except a
-    # tpm_enrol carrying exactly TPM_ENROL_BOND (protocol.py "A COPIED CERTIFICATE BLOCKS NOBODY WHO BONDS"), which
-    # locks capital and is checked against the sender's balance like any spend.
-    # Each is bounded: tpm_enrol needs a vendor-signed endorsement chain and only one FREE one may be open per
-    # chip, tpm_challenge/tpm_reveal are accepted only from the challengers consensus DREW for that
-    # enrolment, and tpm_commit only from the identity that opened it. Culling them for a fee-bearing
-    # flood would strand an enrolment mid-exchange, and an enrolment that loses one message has to start
-    # over with a new attestation key.
-    "tpm_enrol", "tpm_challenge", "tpm_commit", "tpm_reveal",
-})
-
-
 _SIZE_CACHE = {}          # txid -> get_byte_size(tx). SOUND because txid commits the tx content, so a
 _SIZE_CACHE_MAX = 20000   # given txid always has the same size; a different body is a different txid.
 
@@ -51,20 +26,18 @@ def _tx_size(tx):
 
 
 def cull_buffer(buffer, limit) -> list:
-    """Keep a buffer under `limit` bytes (LOCAL anti-DoS policy, non-consensus). Evict only ORDINARY,
-    fee-bearing txs — lowest fee first — and NEVER a fee-exempt reserved tx (see FEE_EXEMPT_RECIPIENTS): those
-    are already un-spammable, so dropping them would let a min-fee flood evict registrations / consensus duties.
-    (Previously it removed the global lowest-fee tx, i.e. the fee-0 reserved txs FIRST — a DoS.)
-    PERF: per-tx sizes are computed ONCE and a running total decremented per drop — the old loop re-repr'd
-    the ENTIRE remaining buffer once per dropped tx (O(drops × n × bytes)), so the flood that pushes the
-    buffer over the limit was exactly the input that stalled the 1s core pass for minutes."""
+    """Keep the pool under `limit` bytes (LOCAL anti-DoS policy, not consensus): the lowest fees go first, ties by txid so
+    nodes with one pool keep one pool, and a fee-exempt transaction never goes.
+    INVARIANT: "fee-exempt" is fee == 0, the test memserver._free_pool_admit bounds per sender. validate_transaction lets
+    only the exempt kinds through with a zero fee, so no list of them is needed: the list that stood here never learned of
+    `duty`, `unshield` or the swap and invite exits, and a full pool dropped the validators' votes before any paid spam.
+    Sizes are computed once and a running total is kept; measuring the rest again after each drop took minutes in a flood."""
     sizes = {id(tx): _tx_size(tx) for tx in buffer}
     total = sum(sizes.values())
     if total <= limit:
         return buffer
     drop = set()
-    for tx in sorted((t for t in buffer if t.get("recipient") not in FEE_EXEMPT_RECIPIENTS),
-                     key=lambda t: t.get("fee", 0)):            # cheapest ordinary txs first
+    for tx in sorted((t for t in buffer if t.get("fee") != 0), key=lambda t: (t.get("fee") or 0, str(t.get("txid")))):
         if total <= limit:
             break
         drop.add(id(tx))

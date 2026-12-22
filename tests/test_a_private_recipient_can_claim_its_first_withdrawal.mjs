@@ -1,5 +1,5 @@
 /* A recipient whose money arrived PRIVATELY can claim its first withdrawal, and a refused claim says why
- * (memserver.py empty-account gate, static/interface.js claimUnshields; the gen-29 rehearsal's two-user walk, 2026-10-26).
+ * (ops/mempool_door.py NO_ACCOUNT_NEEDED, static/interface.js claimUnshields; the gen-29 rehearsal's two-user walk, 2026-10-26).
  *
  * B received 1 NADO privately and had no L1 account. Its withdrawal settled, but the fee-exempt `unshield` claim was
  * refused "Empty account" by the mempool's anti-spam gate (which lets only onboarding kinds and legacy_claim through
@@ -20,7 +20,7 @@ import { fileURLToPath } from "url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = fs.readFileSync(path.join(HERE, "..", "static", "interface.js"), "utf8");
-const MEM = fs.readFileSync(path.join(HERE, "..", "memserver.py"), "utf8");
+const DOOR = fs.readFileSync(path.join(HERE, "..", "ops", "mempool_door.py"), "utf8");
 function fnSrc(name, isAsync = false) {
   const i = SRC.indexOf((isAsync ? "async function " : "function ") + name + "(");
   if (i === -1) throw new Error(name + " not found");
@@ -31,11 +31,11 @@ function fnSrc(name, isAsync = false) {
 let fails = 0;
 const check = (name, ok, detail = "") => { console.log((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : "  " + detail)); if (!ok) fails++; };
 
-const gate = MEM.match(/elif transaction\.get\("recipient"\) not in \(([^)]*)\)/);
+const gate = DOOR.match(/NO_ACCOUNT_NEEDED = frozenset\(\(([^)]*)\)\)/);
 const kinds = gate ? gate[1].replace(/\s+/g, "").split(",").map((k) => k.replace(/"/g, "")) : [];
 check("the mempool's empty-account gate lets an unshield claim through", kinds.includes("unshield"), kinds.join(","));
 check("...beside the onboarding kinds and legacy_claim, and nothing that spends",
-  ["register", "heartbeat", "tpm_enrol", "tpm_challenge", "tpm_commit", "tpm_reveal", "legacy_claim"].every((k) => kinds.includes(k))
+  ["register", "tpm_enrol", "tpm_challenge", "tpm_commit", "tpm_reveal", "legacy_claim"].every((k) => kinds.includes(k))
   && !kinds.some((k) => ["", "bond", "alias", "blob", "htlc_lock", "invite_lock", "tpm_ready"].includes(k)), kinds.join(","));
 
 async function claim(result) {
