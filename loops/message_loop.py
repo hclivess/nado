@@ -343,7 +343,7 @@ class MessageClient(threading.Thread):
         # 2026-08-21: the tip sat at 13206 for 73 minutes while peers advertised 13208. Finality above
         # screamed FROZEN the whole time — but it says WHAT stopped, not WHY, and nothing acted. The
         # "why" was in two places nobody reads: a per-iteration ERROR from native_guard (a STALE .so),
-        # and the sync loop's treadmill guard handing off to a fast-forward that could not rebuild the
+        # and the sync loop's exit handing off to a fast-forward that could not rebuild the
         # block. This line measures the tip itself against what the mesh advertises, and the one below
         # names a stale crate as its own component AND repairs it when it safely can.
         try:

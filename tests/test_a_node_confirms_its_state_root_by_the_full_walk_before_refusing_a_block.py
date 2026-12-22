@@ -1,7 +1,7 @@
 """A node confirms its state root by the full walk before refusing a block over it.
 
 Operator decision 2026-10-19: every node trusts the incremental L1 state root by default (NADO_ROOT_INC=trust, a full
-walk cross-check every ROOT_INC_VERIFY_EVERY roots) instead of walking the whole database every block. What makes that
+walk cross-check in the background) instead of walking the whole database every block. What makes that
 safe is that a wrong incremental root can never make a node REFUSE a valid block: verify_block re-derives the root by
 the walk (snapshot_ops.confirm_l1_state_root) before it rejects. This pins:
   1. trust is the default when NADO_ROOT_INC is unset (rule 9: default in the CODE);
@@ -35,6 +35,7 @@ so._root_from_inc()                                       # bring the structure 
 st = so._inc
 k0 = st["keys"]["accounts"][0]
 st["leaves"]["accounts"][k0] = [b"\x00" * 32]
+st["flat"]["accounts"] = None                             # the flat list is derived from the leaves
 kv_ops.put_account("b1", {"balance": 5})                  # new generation: l1_state_root recomputes from the structure
 before = dict(so._inc_stats)
 wrong = so.l1_state_root()

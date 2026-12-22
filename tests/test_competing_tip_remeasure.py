@@ -60,7 +60,8 @@ nopeer._fork_state_cache = (0, {"state": FR.SYNCED})
 check(not nopeer._remeasure_on_competing_tip() and nopeer._fork_state_cache is not None, "no peer advertising the heaviest tip -> nothing changes")
 
 src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "loops", "core_loop.py")).read()
-check("self._remeasure_on_competing_tip()" in src.split("def emergency_mode")[1].split("while self.memserver.emergency_mode")[0],
-      "wired at the emergency entry, before the throttled log and the loop")
+cm = src[src.index("def check_mode"):]
+check(-1 < cm.find("self._extend_our_tip()") < cm.find("self._remeasure_on_competing_tip()") < cm.find("self._inline_tip_swap()"),
+      "wired in check_mode: after plain forward sync, before the one-block swap reads the verdict")
 print(("\nFAILED: " + "; ".join(fails)) if fails else "\nall checks passed")
 sys.exit(1 if fails else 0)

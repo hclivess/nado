@@ -145,6 +145,13 @@ def chain_clock(block_number: int) -> int:
 # a split recurs at a wider margin.
 TX_INCLUSION_DELAY = 8
 
+# LATE-TX SLOT (2026-12-22, block_ops.lands_in_slot). A flexible tx is built at min_block, and one that missed it (it
+# reached the fleet after its window opened) only every LATE_TX_SLOT blocks after that, counted from its own min_block.
+# Builder policy, never validity: check_target_match still accepts any height in [min_block, max_block].
+# 10 blocks is ~68 s at most, ~34 s on average, paid by late txs only: 838 of 848 flexible txs in 2,500 live blocks
+# landed exactly at min_block.
+LATE_TX_SLOT = 10
+
 # TX LANDING (max_block is an EXPIRY DEADLINE, not a target). A flexibly-landing tx (value transfer, blob,
 # bridge in/out, dividend_withdraw — see block_ops._lands_flexibly) may be mined in ANY block in
 # [min_block, max_block]; only timing-critical txs (epoch-bounded RANDAO/attest, release-timed bond/unbond,

@@ -89,10 +89,13 @@ required momentarily holding the *exact* heaviest advertised tip. Each pass cost
 fetch + verify, so against a chain producing every ~6-11s the check re-fails by 1-2 blocks
 forever: 7h20m continuously in emergency, applying at chain speed the whole time — while casting
 no FFG duty votes and starving the same process's API event loop (which froze the exec tail
-behind it: one stuck loop, two layers down). Fix (`0a7b251a`): a clean-prefix BEHIND verdict
-within `EMERGENCY_EXIT_LAG` blocks of the advertised tip is *propagation, not a fork* — leave,
-restart the grace window. Fork evidence never takes the exit. **Rule:** any loop whose exit
-condition compares against live, advancing state needs an explicit "close enough" band, or it
+behind it: one stuck loop, two layers down). First fix (`0a7b251a`): leave
+when within two blocks of the advertised tip. Since 2026-12-22 the loop leaves after any pass that
+moved our tip, and a node that is merely behind never enters it: `check_mode` first asks one peer on
+the better tip for the blocks after ours (`_extend_our_tip`), and only a peer that cannot extend our
+tip starts the split machinery (measured the day before: 1,390 emergency episodes, 15 real splits).
+**Rule:** any loop whose exit
+condition compares against live, advancing state must leave on progress, not on equality, or it
 never exits.
 
 ---

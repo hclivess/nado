@@ -24,10 +24,15 @@ def _our_genesis():
 # node (solo/bootstrap, or one that can't yet reach the network) doesn't flood the log every second.
 PEERLESS_RELOAD_INTERVAL = 15
 
-# How long (seconds) an ordinary unreachable peer is benched before it is retried. Operator seeds are
-# exempt (retried every cycle). Was 3600 — a single blip exiled a peer for an hour, which on a small mesh
+# How long (seconds) an ordinary unreachable peer is benched before it is retried. Operator seeds have
+# their own short back-off (SEED_REDIAL_MAX_S). Was 3600 — a single blip exiled a peer for an hour, which on a small mesh
 # could strand a node with no dialable peers; 5 min still throttles a genuinely dead peer cheaply.
 UNREACHABLE_COOLDOWN = 300
+# An operator seed is retried at once, then after 2, 4, 8, 16 s and from there every SEED_REDIAL_MAX_S; one status answer
+# starts it over. Until 2026-12-22 it was every pass with no back-off: ONE dead seed cost the relay 42,800 failed dials
+# and 128,000 log lines a day, and every pass waited for its connect. INVARIANT: keep the cap at tens of seconds, a seed
+# is the anchor (a restarting one once stayed out of our pools for 351 s).
+SEED_REDIAL_MAX_S = 30
 BOOT_GRACE_S = 180         # for this long after start a failed dial is retried after BOOT_COOLDOWN, not the full bench
 BOOT_COOLDOWN = 15
 
@@ -45,6 +50,7 @@ class PeerClient(threading.Thread):
         self.consensus = consensus
         self.duration = 0
         self.heavy_refresh_timer = 0
+        self._seed_misses = {}           # operator seed -> dials since it last answered (_restore_benched_peers)
         self._last_peerless_reload = 0   # backoff timer for the "no peers, reload from drive" retry (anti-spam)
 
     def _refresh_own_ip(self):
@@ -175,11 +181,44 @@ class PeerClient(threading.Thread):
             while entry in self.memserver.purge_peers_list:
                 self.memserver.purge_peers_list.remove(entry)
 
+    def _restore_benched_peers(self):
+        """Clear the bench of every unreachable peer whose cooldown is over, and put operator seeds back in the dial set."""
+        ms, now = self.memserver, get_timestamp_seconds()
+        seeds = set(seed_peers())
+        for ip in [ip for ip in self._seed_misses if ip in self.consensus.status_pool]:
+            self._seed_misses.pop(ip, None)            # it answered: the next failure is retried at once again
+        # BOOT GRACE: a fleet that (re)starts together dials peers that are not up yet; benching them for the full
+        # cooldown left a node with ZERO peers for 5 minutes while its peers linked each other (loopback testnet,
+        # 2026-09-02: two of four nodes never left genesis).
+        ordinary = UNREACHABLE_COOLDOWN if ms.get_uptime() >= BOOT_GRACE_S else BOOT_COOLDOWN
+        for peer, benched_at in ms.unreachable.copy().items():
+            misses = self._seed_misses.get(peer, 0)
+            if peer in seeds:
+                if misses and now - benched_at < min(SEED_REDIAL_MAX_S, 2 ** min(misses, 10)):
+                    continue
+                self._seed_misses[peer] = misses + 1
+            elif now - benched_at <= ordinary:
+                continue
+            ms.unreachable.pop(peer, None)
+            if misses == 0:                            # one line per outage, not one per dial
+                self.logger.info(f"Restored {peer} to the dial set")
+        # SEEDS ARE ALWAYS DIALED: clearing the bench is not enough, purge_peers also REMOVED the peer from the dial set
+        # and nothing else re-adds it until the peer itself announces (~its 5-min heavy refresh). Measured live: a seed
+        # restarting for an update wave stayed out of our pools for 351 s.
+        # own_ips(), never a single ip: this box IS one of the seeds, and comparing the seed list against memserver.ip
+        # alone re-added our v4 every pass right after its eviction.
+        mine = own_ips() | {getattr(ms, "ip", None)}
+        for s in seeds:
+            if s not in mine and s not in ms.peers and s not in ms.unreachable:
+                ms.peers.append(s)
+                if self._seed_misses.get(s, 0) <= 1:
+                    self.logger.info(f"Re-dialing operator seed {s}")
+
     def run(self) -> None:
         """Thread entry, ~1/s: grow the dial set from gossip (subnet-diversity capped against
         eclipse), merge peers' gossiped txs into the mempool EVERY pass (continuous, mirroring the
         local drain in core_loop.normal_mode), un-bench cooled-down unreachable peers (operator
-        seeds immediately — they are the anchor), run the periodic heavy refresh (announce, peer
+        seeds within seconds — they are the anchor), run the periodic heavy refresh (announce, peer
         health, public-IP + self-port probe -> can_mine), and pull every peer's status into
         consensus.status_pool. Status admission is fail-closed on protocol AND chain_id: a foreign
         chain's tip weight in the pools would flip the caught-up gate and minority_block_consensus,
@@ -216,31 +255,7 @@ class PeerClient(threading.Thread):
                 # (Was `if 0 or 1 in periods`, itself a bug parsing to `if 1 in periods`.)
                 # PREFILTER (audit): a peer advertising the SAME transaction_pool_hash as ours has
                 # nothing new in its pool — skip that full-pool download (buffers still fetched).
-                _seeds = set(seed_peers())
-                for peer, ban_time in self.memserver.unreachable.copy().items():
-                    # operator seeds are the anchor: never keep them benched — retry immediately. Ordinary
-                    # peers cool down for UNREACHABLE_COOLDOWN (was 3600s: a single blip benched a peer for a
-                    # WHOLE HOUR, brutal on a small mesh; 5 min still throttles a truly dead peer cheaply).
-                    # BOOT GRACE: a fleet that (re)starts together dials peers that are not up yet; benching
-                    # them for the full cooldown left a node with ZERO peers for 5 minutes while its peers
-                    # linked each other (loopback testnet, 2026-09-02: two of four nodes never left genesis).
-                    _cool = UNREACHABLE_COOLDOWN if self.memserver.get_uptime() >= BOOT_GRACE_S else BOOT_COOLDOWN
-                    if peer in _seeds or (get_timestamp_seconds() - ban_time) > _cool:
-                        self.memserver.unreachable.pop(peer)
-                        self.logger.info(f"Restored {peer} to the dial set")
-                # SEEDS ARE ALWAYS DIALED: "restored" above only clears the bench — purge_peers had also
-                # REMOVED the peer from the dial set, and nothing re-added it until the peer itself
-                # announced (~its 5-min heavy-refresh). Measured live: a seed restarting for an update
-                # wave stayed out of our pools for 351s despite the cooldown exemption. Re-adding here
-                # closes the loop: the next status pass re-links the anchor within seconds of its boot.
-                # own_ips(), never a single ip: this box IS one of the seeds, and comparing the seed list
-                # against memserver.ip alone re-added our v4 every pass right after the eviction above
-                _mine_seed = own_ips() | {getattr(self.memserver, "ip", None)}
-                for _s in _seeds:
-                    if (_s not in _mine_seed and _s not in self.memserver.peers
-                            and _s not in self.memserver.unreachable):
-                        self.memserver.peers.append(_s)
-                        self.logger.info(f"Re-dialing operator seed {_s}")
+                self._restore_benched_peers()
 
                 # SELF-ANNOUNCE, once per linked peer: linking was one-directional — we learn peers by dialling
                 # and by their /peers gossip, but a peer that never dials US never learns we exist (nothing in

@@ -134,7 +134,7 @@ def t_one_block_splits_resolve_inline_without_emergency():
     s = open(os.path.join(ROOT, "loops", "core_loop.py"), encoding="utf8").read()
     cm = s[s.index("def check_mode"):]
     cm = cm[:cm.index("def run")]
-    assert "_inline_tip_swap" in cm and cm.index("_inline_tip_swap") < cm.index("emergency_mode = True"), \
+    assert "_inline_tip_swap" in cm and "emergency_mode = not self._inline_tip_swap()" in cm, \
         "check_mode no longer tries the inline swap before emergency"
     sw = s[s.index("def _inline_tip_swap"):]
     sw = sw[:sw.index("\n    def ")]

@@ -111,18 +111,6 @@ class MemServer:
         self.reported_uptime = self.get_uptime()
 
         self.emergency_mode = False
-        # ARRIVED HERE, AT WHICH TIP. txid -> the tip height when a transaction entered OUR pool, by ANY route:
-        # our own duties and tpm_ready, a wallet's submit, gossip, a reconcile fetch. Read by held_back: a tx is
-        # not eligible for the next block in the slot it arrived in. Until 2026-12-17 only txs born THROUGH US
-        # were recorded, and that left two split drivers (measured over 7 days of fork_diffs: 113 of the ~130
-        # differing txs in 119 splits were one outside validator's duty and tpm_ready, each arriving AFTER its
-        # window had opened, so whichever node heard it first put it straight into its block). Pruned with the
-        # pool. Local, never consensus.
-        self.arrived = {}
-        # (tip hash, {txid: same-tip peers listing it}, same-tip peers that answered): what our same-tip peers said
-        # they would put in the next block, from the last pre-build reconcile. Read by deferred(): a tx enters the
-        # block we BUILD only when most of that view lists it (see deferred for why not the union).
-        self._listed = (None, {}, 0)
         self.pool_warmed = False     # production gate: True after the first completed pool reconcile
                                      # with a peer (or solo/timeout fallback) — see core_loop.normal_mode
 
@@ -319,7 +307,6 @@ class MemServer:
     # turns the old O(pool)·sort + canonical-serialize EVERY SECOND into O(1) between pool changes —
     # the whole-mempool rehash was the classic hot-loop serialization cost at mempool scale.
     _pool_hash_cache = None            # (pool_gen, hash)
-    _listed = (None, {}, 0)            # class default (deferred); reconcile_next_block_set replaces it per tip
     _upcoming_hash_cache = None        # (pool_gen, parent_hash, kv_write_gen, hash, txids)
 
     # The pool is a property so EVERY reassignment (merge append path, purges, the core loop's
@@ -385,14 +372,9 @@ class MemServer:
         if cached is not None and cached[0:3] == key:
             return cached[3]
         next_height = parent["block_number"] + 1
-        # WE ADVERTISE OUR OWN AGE-BASED CANDIDATES, NEVER WHAT PEERS TOLD US (2026-12-19). Held txs are left out here
-        # (2026-12-17: a tx born through us was advertised in the slot we held it, peers fetched it from our own
-        # /next_block_txids, built it in, and split from us). And the peer view (_listed) must NOT feed this set:
-        # deferred() counts how many peers list a tx, so a set that echoed peers would count one node's early
-        # listing again at every node that heard of it, which is exactly the union this replaced.
-        # INVARIANT: what we build (core_loop._candidate_pool via deferred) is a subset of what we advertise here
-        # plus what most same-tip peers advertise; nothing only a minority lists goes in early.
-        pool = [tx for tx in pool if not self.held_back(tx, next_height)] if pool else pool
+        # THE SET WE ADVERTISE IS THE SET WE BUILD: both come from match_transactions_target, whose slot rule
+        # (block_ops.lands_in_slot) reads the tx and the height only. INVARIANT: never filter this set by when a tx
+        # arrived or by what peers list; that is a different answer per node, i.e. a split.
         matched = match_transactions_target(transaction_list=pool.copy(),
                                             block_number=next_height, logger=self.logger) if pool else []
         if matched is False:                              # a match error -> treat as empty
@@ -400,63 +382,6 @@ class MemServer:
         upcoming = blake2b_hash([parent["block_hash"], next_height, sort_transaction_pool(matched)])
         self._upcoming_hash_cache = (*key, upcoming, [t.get("txid") for t in matched])
         return upcoming
-
-    def _can_wait(self, tx, next_height: int) -> bool:
-        """True when `tx` still has a later slot after next_height, so leaving it out of this block delays it rather
-        than killing it. An exact-landing tx (register, settle, governance, legacy duty) or a window tx at its last
-        block has NO next slot. INVARIANT: the hold and the deferral may only ever cost a tx a block, never its life,
-        so both ask this first."""
-        try:
-            from ops.block_ops import _lands_flexibly
-            return bool(_lands_flexibly(tx, next_height)) and int(tx.get("max_block", 0)) > int(next_height)
-        except Exception:
-            return False
-
-    def held_back(self, tx, next_height: int) -> bool:
-        """True when `tx` arrived in our pool in the current slot: it is not in the next-block set we ADVERTISE
-        (get_upcoming_block_hash, /next_block_txids), and on its own it does not enter the block we build either
-        (deferred admits it only when most same-tip peers list it).
-
-        THE REORG DRIVER, MEASURED TWICE. 2026-09-13: 115 of 141 splits were a `tpm_ready` we held and the peer did
-        not, our own announcement put into our block in the slot it was made, before gossip could carry it; the fix
-        then held only txs born THROUGH US. 2026-12-17: 113 of the ~130 differing txs in 7 days of splits were one
-        outside validator's duty and tpm_ready, arriving by gossip after their window had opened, eligible the
-        instant they landed, so the first node to hear one built it in and the rest did not.
-
-        One slot of patience for EVERY arrival (~7 s, several 1 s gossip passes) puts every node that heard it in
-        the same slot at the same eligible height. Local pacing, never consensus: it decides what we include, not
-        what is valid. Depends on our own arrival record only — never on what peers said (see
-        get_upcoming_block_hash for why the advertised set must not echo peers)."""
-        born = self.arrived.get(tx.get("txid"))
-        if born is None or int(born) < int(next_height) - 1:
-            return False
-        return self._can_wait(tx, next_height)
-
-    def deferred(self, tx, next_height: int) -> bool:
-        """True when `tx` stays out of the block WE BUILD at next_height. Read by core_loop._candidate_pool.
-
-        MOST OF THE SAME-TIP VIEW, NOT ANY ONE PEER (2026-12-19). Until now a tx any single same-tip peer listed was
-        built at once (the union). Measured over the two days after the one-slot hold shipped (894b2c23): about 11
-        of 15 relay rollbacks were still ONE flexible duty tx straddling two adjacent heights, mostly from outside
-        validators whose duties reach the fleet 15-25 blocks into their window. The node that heard it a slot
-        earlier listed it; whoever's reconcile saw that one listing built it, whoever's reconcile missed it (peer
-        not yet on the tip, the 1.5 s budget, a failed body fetch) did not, and the mesh split on one tx. Under
-        the union a single early listing decides the block, so every way a reconcile can be partial splits.
-
-        Now a tx that can wait (_can_wait) goes in only when strictly more than half of the voters list it, the
-        voters being us (counted when the tx is in our own advertised set) plus every same-tip peer that answered.
-        A tx at the edge of propagation therefore waits one more slot at EVERY node instead of landing at some —
-        and the next slot it is old everywhere, every node advertises it, and it lands together.
-        With no same-tip view (no answers, or a reconcile for another tip) this is exactly our own advertised set.
-        INVARIANT: a tie or a minority defers, never includes: deferring costs one block, including early costs a
-        fork. INVARIANT: never applied to a tx that cannot wait — the deferral may cost a block, never a life."""
-        if not self._can_wait(tx, next_height):
-            return False
-        mine = not self.held_back(tx, next_height)
-        tip, counts, same = self._listed
-        if tip != self.latest_block.get("block_hash") or not same:
-            return not mine
-        return 2 * (int(mine) + int(counts.get(tx.get("txid"), 0))) <= 1 + int(same)
 
     def get_next_block_txids(self):
         """(tip_hash, next_height, [txid, ...]) — the exact tx set get_upcoming_block_hash hashes, served
@@ -502,15 +427,9 @@ class MemServer:
             answers.update(again)
             same.update({p: d for p, d in again.items() if d.get("tip") == tip})
             retried = True
-        # HOW MANY same-tip peers list each tx (deferred): the majority view, not the union
-        counts = {}
-        for d in same.values():
-            for i in {i for i in d.get("txids", []) if isinstance(i, str)}:
-                counts[i] = counts.get(i, 0) + 1
-        self._listed = (tip, counts, len(same))
         local = self._pool_txid_set()
         # EVERY LISTING PEER IS A SOURCE (2026-12-19): one claiming peer per missing tx left "missing 1, received 0"
-        # whenever that one peer was slow, and the tx a majority would build was absent here. Ask up to 3 peers
+        # whenever that one peer was slow, and the tx everyone else builds was absent here. Ask up to 3 peers
         # that list it; admission dedupes the copies.
         want_by_peer, sources = {}, {}
         for p, d in same.items():
@@ -553,12 +472,6 @@ class MemServer:
                "missing": len(sources), "fetched": fetched}
         if retried:
             out["retried"] = True
-        # what the majority rule keeps out of our block this slot (deferred), named so the log shows it working
-        nh = self.latest_block["block_number"] + 1
-        waits = sorted(str(t.get("txid"))[:8] for t in self.transaction_pool
-                       if (t.get("txid") in ours or t.get("txid") in counts) and self.deferred(t, nh))
-        if waits:
-            out["deferred"] = waits[:4]
         # NAME THE DIFFERENCE, NOT ONLY ITS COUNT (2026-12-17): every logged reconcile said "agreed = same_tip - 1" while
         # outside probes saw agreement, and a count cannot say which tx or which peer. Up to 3 disagreeing peers, each
         # with the txids only it lists and only we list (8 chars, at most 4 each), so the log can name the cause.
@@ -935,14 +848,6 @@ class MemServer:
                     return {"message": "Already being validated", "result": True}
                 self._inflight_txids.add(_txid)
         try:
-            # Remember the slot this tx ARRIVED in on this node, by any route (held_back). The first arrival counts:
-            # a re-offer of a tx already here changes nothing. A refused merge leaves a harmless entry that the
-            # candidate pass prunes along with everything not in the pool.
-            if isinstance(_txid, str) and _txid not in self.arrived:
-                try:
-                    self.arrived[_txid] = int(self.latest_block["block_number"])
-                except Exception:
-                    pass
             return self._merge_transaction_validated(transaction, user_origin, _txid)
         finally:
             if isinstance(_txid, str):

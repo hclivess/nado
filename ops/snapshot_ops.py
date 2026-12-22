@@ -19,8 +19,11 @@ The block + tx HISTORY indexes are intentionally NOT part of the snapshot — th
 explorer/history only and are rebuilt by replaying the tail. Snapshots verify against the
 chain by anchoring to the block hash at C and replaying the tail through normal validation.
 """
+import bisect
+import contextlib
 import hashlib
 import threading
+import time
 import os
 import shutil
 
@@ -308,7 +311,7 @@ _EPOCH_PREFIXED_DBS = frozenset(("reveals", "attestations", "recert_by_epoch"))
 _plain_leaf_cache = {}
 
 
-def _walk_root_rows(home=None):
+def _walk_root_rows(home=None, snapshot=None):
     """Yield the consensus-root rows as (db, key_bytes, value_buffer) in CANONICAL order, materialising
     only what survives the filter. Byte-for-byte the row set of _root_triples(read_state(home)) — the
     exclusions and the retention window are applied to KEYS before a value is ever copied — but the
@@ -322,12 +325,13 @@ def _walk_root_rows(home=None):
 
     The whole walk is ONE read txn (a single MVCC snapshot, the same tearing argument as all_db_pairs).
     Values are yielded as LMDB buffers valid only until the cursor advances — the consumer must copy
-    (bytes(v)) anything it keeps beyond the current row."""
+    (bytes(v)) anything it keeps beyond the current row. `snapshot`: walk this open buffers=True read txn instead of
+    the current state (the background cross-check); the caller ends it."""
     kv_ops.init_env(home)
     env = kv_ops.get_env(home)
     dbs = kv_ops.db_handles(home)
     names = [n for n in kv_ops.SNAPSHOT_DBS if n not in ROOT_EXCLUDED_DBS]
-    with env.begin(write=False, buffers=True) as txn:
+    with (contextlib.nullcontext(snapshot) if snapshot is not None else env.begin(write=False, buffers=True)) as txn:
         # Reference epoch first: the max committed epochw:<E> row (keys only — the values are the big ones).
         # `epochw:` keys are DECIMAL, so lexicographic order is not numeric order: scan the prefix range.
         ref = None
@@ -378,7 +382,7 @@ def read_root_state(home=None):
     return [(n, k, bytes(v)) for n, k, v in _walk_root_rows(home)]
 
 
-def _root_from_walk(home=None):
+def _root_from_walk(home=None, snapshot=None):
     """merkle_root over the root walk, with the plain-DB (db, key) → (value, digest) cache so an unchanged
     row costs one memcmp. DUPSORT rows (small values) go through the triple-keyed _leaf_cache as before.
     Same tree, same leaves, same root as merkle_root(read_root_state(home))."""
@@ -388,7 +392,7 @@ def _root_from_walk(home=None):
         _leaf_cache.clear()
     plain, dup, dup_dbs = _plain_leaf_cache, _leaf_cache, kv_ops.DUP_DBS
     leaves = []
-    for name, k, v in _walk_root_rows(home):
+    for name, k, v in _walk_root_rows(home, snapshot):
         if name in dup_dbs:
             t = (name, k, bytes(v))
             d = dup.get(t)
@@ -417,12 +421,10 @@ def _root_from_walk(home=None):
 #   NADO_ROOT_INC=verify            incremental AND walk every block; the walk's root is the one used; any
 #                                    mismatch is logged and rebuilds the structure. Costs slightly MORE than
 #                                    the walk alone — this mode existed to prove equivalence on live data first.
-#   NADO_ROOT_INC=trust (default)   incremental only, a full walk cross-check every ROOT_INC_VERIFY_EVERY
-#                                    roots (NADO_ROOT_INC_VERIFY_EVERY, default 25; mismatch: log, rebuild,
-#                                    use the walk). PER-NODE: the mode is an env var, so a node that trusts a
-#                                    wrong incremental root diverges alone and resyncs — the fleet default
-#                                    stays verify. Measured on the relay 2026-09-06 (verify mode, 200/200
-#                                    matches): inc 143-165 ms vs walk 1075-1307 ms per block.
+#   NADO_ROOT_INC=trust (default)   incremental only. A full walk of the same snapshot checks it in the BACKGROUND
+#                                    every ROOT_CHECK_EVERY_S seconds; a difference makes the next root walk inline,
+#                                    which decides (log, rebuild, use the walk). PER-NODE: a node that trusts a wrong
+#                                    incremental root diverges alone and resyncs.
 #   NADO_ROOT_INC=off               the walk, as before.
 #
 # TRUST IS THE DEFAULT (operator decision 2026-10-19). The relay ran trust from 2026-09-06 with ZERO mismatches (760
@@ -434,12 +436,19 @@ def _root_from_walk(home=None):
 # that refuses or purges because the root differs must confirm it first.
 # Rebuilt from a full walk whenever: nothing is cached yet, a txn dropped a sub-DB, a commit landed without
 # publishing (write generation moved more than the listener saw), the env object changed, or the retention
-# floor moved (once per epoch boundary — the window edge drops rows nobody touched).
-ROOT_INC_VERIFY_EVERY = int(os.environ.get("NADO_ROOT_INC_VERIFY_EVERY") or 25)   # trust mode: walk cross-check cadence
+# floor moved BACK (a rollback over an epoch edge: rows nobody touched re-enter the window).
+#
+# NO WALK ON THE BLOCK PATH (2026-12-22). The check used to run inline every N roots and the structure was rebuilt at
+# every epoch edge, so one block in five (one in 25 on other nodes) waited for a walk that had grown to 1.5-3.8 s with
+# the state: 63 % of the relay's core thread by profile, while every logged check since 2026-09-06 matched. Now the
+# check runs beside the block path, and an advancing floor just drops the rows it passes. INVARIANT: nothing that
+# grows with the state may run once per block, or on every Nth block, on the core thread.
+ROOT_CHECK_EVERY_S = float(os.environ.get("NADO_ROOT_CHECK_EVERY_S") or 600)
+_check = {"last": None, "running": False, "suspect": False}
 _inc_lock = threading.Lock()
 _inc_dirty = set()
 _inc_flags = {"dropped": False, "gen": None}
-_inc = None            # {"env": id, "gen", "floor", "keys": {name: [key,...] sorted}, "leaves": {name: {key: [digest,...]}}}
+_inc = None            # {"env": id, "gen", "floor", "keys": {name: [key,...] sorted}, "leaves": {name: {key: [digest,...]}}, "flat": {name: [digest,...] | None}}
 _inc_stats = {"inc": 0, "walk": 0, "mismatch": 0, "inc_ms": 0.0, "walk_ms": 0.0, "rebuilds": 0, "trusted": 0}
 
 
@@ -552,14 +561,67 @@ def _inc_rebuild(home):
         else:
             leaves[name][k].append(d)         # further DUPSORT values of the same key
     _inc_stats["rebuilds"] += 1
-    return {"env": id(env), "gen": gen_before, "floor": floor, "keys": keys, "leaves": leaves, "names": names}
+    return {"env": id(env), "gen": gen_before, "floor": floor, "keys": keys, "leaves": leaves,
+            "flat": dict.fromkeys(names), "names": names}
+
+
+def _floor_of(st):
+    """The retention floor from the structure's own epochw rows: the newest one is always inside the window, so this
+    needs no scan of the table (13,000 rows at height 790,000, one more every epoch)."""
+    kl, ref = st["keys"]["meta"], None
+    for i in range(bisect.bisect_left(kl, _EPOCHW_PREFIX), len(kl)):
+        if not kl[i].startswith(_EPOCHW_PREFIX):
+            break
+        try:
+            e = int(kl[i][len(_EPOCHW_PREFIX):])
+        except ValueError:
+            continue
+        ref = e if ref is None or e > ref else ref
+    return None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
+
+
+def _set_leaves(st, name, k, ds):
+    """Put key k's leaf digests (none = the row is gone) in the structure. In a plain sub-DB every key is one leaf, so
+    its position in the key list IS its position in the flat list and that list is patched, not rebuilt."""
+    kl, lv, flat = st["keys"][name], st["leaves"][name], st["flat"][name]
+    present = k in lv
+    if not ds and not present:
+        return
+    if name in kv_ops.DUP_DBS:
+        flat = st["flat"][name] = None
+    i = bisect.bisect_left(kl, k)
+    if ds:
+        lv[k] = ds
+        if present:
+            if flat is not None:
+                flat[i] = ds[0]
+        else:
+            kl.insert(i, k)
+            if flat is not None:
+                flat.insert(i, ds[0])
+    else:
+        del lv[k], kl[i]
+        if flat is not None:
+            del flat[i]
+
+
+def _drop_below_floor(st, floor):
+    """The window's edge moved forward: the rows it passed leave the commitment though no write touched them."""
+    for name in st["names"]:
+        if name != "meta" and name not in ROOT_WINDOWED_DBS:
+            continue
+        kl, lv = st["keys"][name], st["leaves"][name]
+        keep = [k for k in kl if _inc_row_kept(name, k, floor)]
+        if len(keep) != len(kl):
+            for k in set(kl).difference(keep):
+                del lv[k]
+            st["keys"][name], st["flat"][name] = keep, None
 
 
 def _root_from_inc(home=None):
     """merkle root from the incremental structure (caller holds _root_lock). Rebuilds when it cannot
     prove the structure current — see the mode note above."""
     global _inc
-    import bisect
     with _inc_lock:
         dirty = set(_inc_dirty)
         _inc_dirty.clear()
@@ -569,43 +631,36 @@ def _root_from_inc(home=None):
     env = kv_ops.get_env(home)
     dbs = kv_ops.db_handles(home)
     cur_gen = kv_ops.write_generation()
-    st = _inc
+    # INVARIANT: the touched keys were taken above, so an exception anywhere below must leave NO structure behind; a
+    # half-updated one would serve a stale root for ever after.
+    st, _inc = _inc, None
     rebuild = (st is None or dropped or st["env"] != id(env)
                or (seen_gen is not None and seen_gen != cur_gen))
     if not rebuild:
         with env.begin(write=False, buffers=True) as txn:
-            floor = _inc_floor(txn, dbs)
-            if floor != st["floor"]:
-                rebuild = True
-            else:
-                root_names = set(st["names"])
-                for name, k in dirty:
-                    if name not in root_names:
-                        continue
-                    ds = _inc_leaves_for(txn, dbs, name, k, floor)
-                    kl, lv = st["keys"][name], st["leaves"][name]
-                    present = k in lv
-                    if ds:
-                        if not present:
-                            bisect.insort(kl, k)
-                        lv[k] = ds
-                    elif present:
-                        del lv[k]
-                        i = bisect.bisect_left(kl, k)
-                        if i < len(kl) and kl[i] == k:
-                            del kl[i]
+            for name, k in dirty:
+                if name in st["leaves"]:
+                    _set_leaves(st, name, k, _inc_leaves_for(txn, dbs, name, k, st["floor"]))
+        floor = _floor_of(st)
+        if floor != st["floor"]:
+            rebuild = floor is None or (st["floor"] is not None and floor < st["floor"])
+            if not rebuild:
+                _drop_below_floor(st, floor)
+                st["floor"] = floor
     if rebuild:
         with _inc_lock:
             _inc_dirty.clear()
-        st = _inc = _inc_rebuild(home)
+        st = _inc_rebuild(home)
     st["gen"] = cur_gen
     flat = []
-    ext = flat.extend
     for name in st["names"]:
-        lv = st["leaves"][name]
-        for k in st["keys"][name]:
-            ext(lv[k])
+        part = st["flat"][name]
+        if part is None:
+            lv = st["leaves"][name]
+            part = st["flat"][name] = [d for k in st["keys"][name] for d in lv[k]]
+        flat.extend(part)
     root, st["levels"] = _fold_levels(st.get("levels"), flat)
+    _inc = st
     return root
 
 
@@ -669,26 +724,31 @@ def _fold_levels(levels, flat):
 
 def _root_current(home=None):
     """the root for l1_state_root's cache miss, by NADO_ROOT_INC mode (caller holds _root_lock)"""
-    import time as _t
     mode = _root_inc_mode()
     if mode == "off" or (home is not None and home != get_home()):
         return _root_from_walk(home)
-    t0 = _t.perf_counter()
+    t0 = time.perf_counter()
     try:
         inc_root = _root_from_inc(home)
     except Exception as e:                       # never let the fast path take the node down
         _inc_stats["mismatch"] += 1
         _log_inc("error", f"state root incremental path raised {e!r} — using the walk")
         return _root_from_walk(home)
-    t1 = _t.perf_counter()
+    t1 = time.perf_counter()
     _inc_stats["inc"] += 1
     _inc_stats["inc_ms"] += (t1 - t0) * 1000
-    verify = mode != "trust" or (_inc_stats["inc"] % ROOT_INC_VERIFY_EVERY == 0)
-    if not verify:
+    if _inc_stats["inc"] % 100 == 0:
+        n, w = _inc_stats["inc"], max(1, _inc_stats["walk"])
+        _log_inc("info", f"state root incremental: {n} roots, {_inc_stats['walk']} walk cross-checks, "
+                         f"{_inc_stats['mismatch']} mismatches, {_inc_stats['rebuilds']} rebuilds; inc "
+                         f"{_inc_stats['inc_ms']/n:.0f} ms vs walk {_inc_stats['walk_ms']/w:.0f} ms per root (mode {mode})")
+    if mode == "trust" and not _check["suspect"]:
         _inc_stats["trusted"] += 1
+        _check_in_background(home, inc_root)
         return inc_root
+    _check["suspect"] = False
     walk_root = _root_from_walk(home)
-    t2 = _t.perf_counter()
+    t2 = time.perf_counter()
     _inc_stats["walk"] += 1
     _inc_stats["walk_ms"] += (t2 - t1) * 1000
     if walk_root != inc_root:
@@ -698,13 +758,39 @@ def _root_current(home=None):
         _log_inc("error", f"STATE ROOT INCREMENTAL MISMATCH: inc={inc_root[:16]} walk={walk_root[:16]} "
                           f"(mismatch #{_inc_stats['mismatch']}, gen {kv_ops.write_generation()}) — "
                           f"structure dropped, walk root used")
-    if _inc_stats["inc"] % 100 == 0:
-        n, w = max(1, _inc_stats["inc"]), max(1, _inc_stats["walk"])
-        _log_inc("warning", f"state root incremental: {_inc_stats['inc']} roots, {_inc_stats['walk']} walk "
-                            f"cross-checks, {_inc_stats['mismatch']} mismatches, {_inc_stats['rebuilds']} "
-                            f"rebuilds; inc {_inc_stats['inc_ms']/n:.0f} ms vs walk {_inc_stats['walk_ms']/w:.0f} ms "
-                            f"per root (mode {mode})")
     return walk_root
+
+
+def _check_in_background(home, inc_root):
+    """Every ROOT_CHECK_EVERY_S, walk the state inc_root describes on a thread of its own and compare.
+
+    The snapshot is opened HERE, so later blocks do not move it. INVARIANT: a difference only marks the root SUSPECT:
+    a commit from another thread can land between the root and the snapshot, so the verdict belongs to the next inline
+    walk (_root_current), which also logs it and drops the structure."""
+    now = time.monotonic()
+    if _check["last"] is None:
+        _check["last"] = now                 # the structure was just built BY a walk
+    if _check["running"] or now - _check["last"] < ROOT_CHECK_EVERY_S:
+        return
+    _check["last"], _check["running"] = now, True
+    txn = kv_ops.get_env(home).begin(write=False, buffers=True)
+
+    def run():
+        t0 = time.perf_counter()
+        try:
+            _check["suspect"] = _root_from_walk(home, snapshot=txn) != inc_root
+            _inc_stats["walk"] += 1
+            _inc_stats["walk_ms"] += (time.perf_counter() - t0) * 1000
+        except Exception as e:
+            _log_inc("warning", f"state root background check did not finish: {e!r}")
+        finally:
+            _check["running"] = False
+            try:
+                txn.abort()
+            except Exception:
+                pass                         # the environment was closed under us: the txn is gone already
+
+    threading.Thread(target=run, name="root-check", daemon=True).start()
 
 
 def _log_inc(level, msg):

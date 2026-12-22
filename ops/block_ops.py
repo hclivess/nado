@@ -14,7 +14,7 @@ from . import kv_ops
 from . import segment_store
 from .mining_ops import (select_producer_two_lane, lane_of, epoch_of, compute_beacon,
                          total_bonded_shares, block_fork_weight, beacon_commitment)
-from protocol import (CHAIN_ID, REWARD_WINDOW, BASE_SUBSIDY, GENESIS_BEACON, EPOCH_LENGTH,
+from protocol import (CHAIN_ID, LATE_TX_SLOT, REWARD_WINDOW, BASE_SUBSIDY, GENESIS_BEACON, EPOCH_LENGTH,
 
                       B_MIN, TREASURY_GENESIS, BOND_ELASTIC_MULT_BPS, BLOCK_TIMESTAMP_DRIFT)
 from protocol import CHAIN_GENERATION, GENESIS_TIMESTAMP, DOMAIN_BLOCKSIG
@@ -198,6 +198,26 @@ def _lands_flexibly(transaction, block_number=None):
             and bool(MSIG_PREFIX) and r.startswith(MSIG_PREFIX) and validate_address(r, allow_reserved=False))
 
 
+def lands_in_slot(transaction, block_number) -> bool:
+    """May WE BUILD this flexibly-landing tx into block_number? At its min_block, then every LATE_TX_SLOT blocks after
+    it; at any height once no further slot is left before max_block (waiting may cost a tx blocks, never its life).
+
+    WHY SLOTS (measured 2026-12-22 on the relay's fork_diffs, 128 split seeds in 9 days): 97 differed by exactly ONE tx,
+    nearly always a duty that reached the fleet after its window had opened. Such a tx was eligible at every height, so
+    every slot boundary it arrived on was a coin toss between two blocks. Three rules tried to settle that from what a
+    node had SEEN: a one-slot arrival hold (09-13, 12-17) only moved the boundary by a slot, and a majority of same-tip
+    peers (12-19) gave each node a different answer because each counts a different set of peers; it even split on-time
+    txs the whole fleet held (785303, 788425).
+    INVARIANT: this reads the signed tx and the height, NOTHING ELSE: no arrival time, no peer answers, no clock. Two
+    nodes holding the same tx then always agree, and a late tx can only split the fleet when it arrives in the one slot
+    in LATE_TX_SLOT where it lands. Counted from the tx's own min_block, so late txs do not pile into one block."""
+    lo, hi, h = int(transaction.get("min_block", 0)), int(transaction["max_block"]), int(block_number)
+    if not lo <= h <= hi:
+        return False
+    past = (h - lo) % LATE_TX_SLOT
+    return past == 0 or h - past + LATE_TX_SLOT > hi
+
+
 def check_target_match(transaction_list, block_number, logger):
     """Verification-side gate: EVERY transaction in the block must target exactly this block number
     (max_block binds a tx to one height, so it cannot be replayed into a different block).
@@ -249,7 +269,8 @@ def match_transactions_target(transaction_list, block_number, logger):
                     # hold the identical mature tx set at each height and build byte-identical blocks (the
                     # deterministic fast-forward then always hits). min_block is in the signed txid, so every
                     # node agrees on the eligibility window; absent -> 0 keeps historical blocks valid.
-                    if transaction.get("min_block", 0) <= block_number <= tb:   # [min_block, max_block]
+                    # A tx that missed min_block waits for its next slot (lands_in_slot): builder policy only.
+                    if lands_in_slot(transaction, block_number):
                         matched_txs.append(transaction)
                         seen.add(txid)
                 elif tb == block_number:             # timing-critical: exact landing

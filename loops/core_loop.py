@@ -96,12 +96,6 @@ NO_SYNCABLE_LOG_INTERVAL = 30
 # Seconds a strictly-better-but-unheld tip must PERSIST before we call it a fork and enter emergency
 # mode. Below this it is ordinary propagation lag (see minority_block_consensus). ~half a block.
 MINORITY_GRACE_S = 5
-# TREADMILL GUARD (emergency exit hysteresis): a clean-prefix BEHIND verdict within this many blocks
-# of the heaviest ADVERTISED tip exits the emergency loop instead of racing gossip forever — that
-# residue is propagation lag, and the loop's own pass overhead (knows_block RTT + fetch + verify)
-# regenerates it every pass. See the exit in emergency_mode(). Advertised tips among healthy peers
-# straggle by 1-2 blocks; 2 keeps genuine multi-block deficits inside the loop.
-EMERGENCY_EXIT_LAG = 2
 
 # How often (seconds) to log + telemetry-count an emergency-mode entry. emergency_mode() is re-entered
 # ~1/s while behind; without this throttle "Entering/Looping emergency mode" spammed the journal and a
@@ -812,9 +806,8 @@ class CoreClient(threading.Thread):
                         and not self._tx_index_incomplete()        # blind to at-most-once -> build nothing
                         and not getattr(self.memserver, "purge_breaker", False)):
                     # PRE-ASSEMBLY TX-SET RECONCILE (leaderless assembly touch-up, doc/leaderless-assembly.md):
-                    # before building, learn what our same-tip peers would build and fetch what we lack; we then build
-                    # only what most of them list (memserver.deferred, 2026-12-19) — see
-                    # memserver.reconcile_next_block_set. Once per tip, bounded, best-effort.
+                    # before building, learn what our same-tip peers would build and fetch what we lack
+                    # (memserver.reconcile_next_block_set). Once per tip, bounded, best-effort.
                     self._reconcile_before_build(peers)
                     block_candidate = get_block_candidate(logger=self.logger,
                                                           transaction_pool=self._candidate_pool(),
@@ -1817,7 +1810,7 @@ class CoreClient(threading.Thread):
         try:
             t0 = time.monotonic()
             r = self.memserver.reconcile_next_block_set(peers)
-            if r.get("fetched") or r.get("deferred") or (r.get("same_tip") and r.get("agreed", 0) < r.get("same_tip", 0)):
+            if r.get("fetched") or (r.get("same_tip") and r.get("agreed", 0) < r.get("same_tip", 0)):
                 self.logger.info(f"Pre-build reconcile: {r} in {time.monotonic() - t0:.2f}s")
         except Exception as e:
             self.logger.info(f"Pre-build reconcile skipped: {e}")
@@ -2525,9 +2518,6 @@ class CoreClient(threading.Thread):
         must not re-enter us indefinitely). Rollback depth is rate-limited per burst (max_rollbacks)
         and hard-capped by the finality floor (FinalityViolation -> refuse, resync forward only).
         A still-at-genesis node that no donor can full-serve retries snapshot bootstrap from here."""
-        # A SPLIT IS AN EVENT, NOT A SCHEDULE: before anything else, ask whether the advertised tip competes with
-        # our own block rather than extending it, and if so refresh the verdict now instead of at the next TTL.
-        self._remeasure_on_competing_tip()
         # THROTTLE the entry/loop logs + the telemetry: emergency_mode() is RE-ENTERED every ~1s while
         # behind, so logging "Entering/Looping emergency mode" per entry spammed the journal once/second
         # and made a genuine event impossible to spot. Emit (and count) at most once per _EMERGENCY_LOG_EVERY
@@ -2578,45 +2568,6 @@ class CoreClient(threading.Thread):
                 vstate = verdict.get("state")
                 _anc = verdict.get("ancestor")
                 self._rec("verdict", state=str(vstate), ancestor=_anc)
-                # TREADMILL EXIT (2026-08-20). The break above requires momentarily holding the exact
-                # heaviest ADVERTISED tip — but a serial donor-pull pass costs a knows_block round-trip
-                # + fetch + verify, so on a chain producing every ~6-11s the check re-fails by 1-2 blocks
-                # every pass, forever: measured 7h20m continuously in emergency (03:20->10:43) with the
-                # node applying at chain speed the whole time. While trapped here the core thread never
-                # runs normal_mode (NO FFG duty votes from our committee seats, no production, and the
-                # busy loop starves this process's API event loop — the exec tail behind it froze 168
-                # cursors on local timeouts). A clean-prefix BEHIND within a couple of blocks of the
-                # advertised tip IS propagation, not a fork: leave, restart the grace window, and let
-                # normal cadence (gossip fast-forward / the next grace-gated entry) close the tail.
-                # Safety unchanged: fork evidence (REORG/DEAD_FORK/self-mined-above-ancestor) never
-                # takes this exit, and the caught-up production gate still refuses to MINT while behind.
-                if vstate == fork_resolution.BEHIND and not self.memserver.force_sync_ip:
-                    _ours_n = int(self.memserver.latest_block["block_number"])
-                    if _anc is not None and int(_anc) >= _ours_n:      # our tip is ON the majority chain
-                        _hh = self.consensus.heaviest_block_hash
-                        _hn = None
-                        for _st in self.consensus.status_pool.copy().values():
-                            if isinstance(_st, dict) and _st.get("latest_block_hash") == _hh:
-                                _hn = _st.get("latest_block_height")
-                                break
-                        # PROGRESS CONDITION (2026-08-21). The exit assumes normal cadence can close the
-                        # tail — true only when deterministic fast-forward can REBUILD the missing block
-                        # from our mempool. When it cannot (the producer path logs "un-reconstructable
-                        # tip; deferring to sync"), the two guards defer to each other forever: measured
-                        # 73 min frozen at 13206 with the tip advertised at 13208. So take the exit only
-                        # once per height: if we are still where we were the last time we took it, the
-                        # tail did not close by itself — fall through to the donor fetch below.
-                        if (_hn is not None and int(_hn) - _ours_n <= EMERGENCY_EXIT_LAG
-                                and getattr(self, "_treadmill_exit_height", None) != _ours_n):
-                            self._treadmill_exit_height = _ours_n
-                            self._minority_since = get_timestamp_seconds()
-                            self.logger.info(
-                                f"Clean prefix within {int(_hn) - _ours_n} block(s) of the advertised "
-                                f"tip — leaving emergency to normal cadence (treadmill guard)")
-                            break
-                        if _hn is not None and int(_hn) - _ours_n <= EMERGENCY_EXIT_LAG:
-                            self.logger.info(f"Treadmill guard already taken at {_ours_n} without progress "
-                                             f"— fetching the tail from a donor instead")
                 if (vstate == fork_resolution.REORG and _anc is not None
                         and int(self.memserver.latest_block["block_number"]) > int(_anc)):
                     # POSSESSION BEFORE ROLLBACK: fetch + pre-verify the competing branch, and only then
@@ -2702,10 +2653,15 @@ class CoreClient(threading.Thread):
                         self._donor_unanswered = 0
                         self.logger.info(f"{peer} knows block {block_hash}")
                         ended = self._fast_forward_from(peer=peer, from_hash=block_hash)
+                        ended = ended or self.memserver.latest_block["block_hash"] != block_hash
                         # blocks may have been adopted either way — the cached verdict describes a tip
                         # that no longer exists; a stale REORG must never drive a rollback of the chain
                         # we just fetched.
                         self._fork_state_cache = None
+                        # INVARIANT: a pass that moved our tip LEAVES this loop. Staying until we hold the exact
+                        # heaviest advertised tip never ends on a chain that keeps producing: 7 h 20 m measured
+                        # (2026-08-20), applying blocks the whole time with no duty votes and no production.
+                        # check_mode takes the rest of the tail (_extend_our_tip) and normal_mode runs in between.
                         if ended:
                             break
                     elif known_block is None:
@@ -2806,7 +2762,43 @@ class CoreClient(threading.Thread):
             self._rec("emergency_exception", error=str(e)[:160])
             raise
 
-    def _fast_forward_from(self, peer, from_hash) -> bool:
+    def _extend_our_tip(self) -> bool:
+        """PLAIN FORWARD SYNC, tried before anything treats a better tip as a fork. True when our tip advanced.
+
+        Being a block behind is not a fork, and it needs no verdict: a peer on the better tip either serves blocks
+        whose first parent IS our tip, or it does not. Only the second case is worth probing. Until 2026-12-22 every
+        missed block went through emergency mode instead: 1,390 episodes in one day on the relay against 15 real
+        splits, each waiting out the grace window twice and probing for a common ancestor before fetching one block.
+
+        Costs one request per (our tip, their tip) pair. A donor that serves nothing is NOT struck here: "it does not
+        extend our tip" is what a split looks like from this side, and the split legs that run next need that tip."""
+        ours = self.memserver.latest_block
+        want = self.consensus.heaviest_block_hash
+        key = (ours["block_hash"], want)
+        # genesis belongs to emergency_mode (snapshot bootstrap first); a forced donor is the operator's choice
+        if (not want or self.memserver.force_sync_ip or int(ours["block_number"]) == 0
+                or getattr(self, "_extend_tried", None) == key
+                or int(self.consensus.heaviest_block_weight or 0) <= int(ours.get("cumulative_weight", 0))):
+            return False
+        self._extend_tried = key
+        pool = self.consensus.block_hash_pool.copy()
+        pool.pop(self.memserver.ip, None)
+        donor = next((ip for ip in shuffle_dict(pool) if self._donor_gate_passes(ip, want, pool)), None)
+        if donor is None:
+            return False
+        blocks = self._fetch_sync_batch(peer=donor, from_hash=ours["block_hash"])
+        if not blocks or blocks[0].get("parent_hash") != ours["block_hash"]:
+            return False
+        self._last_sync_donor_ip = donor               # a block that fails to verify is attributed to THIS peer
+        self._fast_forward_from(peer=donor, from_hash=ours["block_hash"], first_batch=blocks)
+        if self.memserver.latest_block["block_hash"] == ours["block_hash"]:
+            return False
+        self._fork_state_cache = None                  # it described a tip that is no longer ours
+        self._minority_since = None
+        self._rec("extended", h=int(self.memserver.latest_block["block_number"]))
+        return True
+
+    def _fast_forward_from(self, peer, from_hash, first_batch=None) -> bool:
         """FAST-FORWARD leg of emergency sync: the donor knows our tip, so pull the gap from it in
         pipelined batches — the NEXT batch (keyed off the current batch's tail hash) downloads in a
         background thread while the CPU verifies the current one. Sync is verify-bound, so the
@@ -2815,7 +2807,7 @@ class CoreClient(threading.Thread):
         False when this donor's chain was consumed cleanly — the outer loop then re-evaluates
         being-behind and re-picks a donor."""
         try:
-            new_blocks = self._fetch_sync_batch(peer=peer, from_hash=from_hash)
+            new_blocks = first_batch or self._fetch_sync_batch(peer=peer, from_hash=from_hash)
             if not new_blocks:
                 # peer advertised heavier + claims to know our tip, then serves NOTHING —
                 # a lying/broken peer. Reject the tip or we loop on it forever. If a strictly-heavier
@@ -2969,13 +2961,6 @@ class CoreClient(threading.Thread):
             # not merely reported: _start_tx_reindex is idempotent and picks up at the marker's "next".
             self._start_tx_reindex()
         return pending
-
-    def _held_back(self, tx, next_height: int) -> bool:
-        """True when `tx` stays out of the block we build now: it arrived this slot and most of our same-tip view
-        does not list it, or a minority lists it (memserver.deferred — the majority rule and its incidents).
-        INVARIANT: never a second copy of the rule here; memserver owns both the advertised set (held_back) and the
-        build filter (deferred), so the two cannot drift apart."""
-        return self.memserver.deferred(tx, next_height)
 
     def _purge_index_residue(self, txids) -> list:
         """Drop tx-index rows that name a block which is NOT on our chain; return the txids dropped.
@@ -3273,10 +3258,6 @@ class CoreClient(threading.Thread):
                 # correct from the start. Same tx-index oracle verify_block/the pool-cull already use.
                 if kv_ops.tx_get(tx.get("txid")) is not None:
                     continue
-                # ARRIVED THIS SLOT, OR ONLY A MINORITY OF SAME-TIP PEERS LISTS IT -> NOT IN OUR BLOCK YET (2026-09-13,
-                # widened 2026-12-17, majority 2026-12-19). See _held_back / memserver.deferred.
-                if self._held_back(tx, next_height):
-                    continue
                 validate_transaction(transaction=tx, logger=self.logger, block_height=next_height)
                 ledger.add(tx)
             except Exception as e:
@@ -3293,10 +3274,6 @@ class CoreClient(threading.Thread):
         # keep the log-once set bounded and self-healing: drop ids no longer in the pool (mined or aged
         # out) so a genuinely fresh occurrence of the same id logs again.
         self._excluded_logged &= {tx.get("txid") for tx in pool}
-        # the arrival map follows the pool the same way: an id that is mined or aged out leaves it
-        _in_pool = {tx.get("txid") for tx in pool}
-        for _k in [k for k in self.memserver.arrived if k not in _in_pool]:
-            self.memserver.arrived.pop(_k, None)
         return selected
 
     def _tpm_tx_pending(self, recipient, enrol_id=None):
@@ -3634,9 +3611,8 @@ class CoreClient(threading.Thread):
             # whoever had it built it in, whoever had not built without, and every node assembles every block.
             # 63 of the relay's 86 split differences in one day were exactly this. min_block is in the signed
             # body, so every node holds the announcement out until the same height (TX_INCLUSION_DELAY, the
-            # duty's own delay: ~55 s of gossip for a message nobody is waiting for). The one-slot _held_back
-            # was never enough — it delays only the originator, and a peer that received it by gossip built
-            # it in the very next slot.
+            # duty's own delay: ~55 s of gossip for a message nobody is waiting for). One that is late anyway waits
+            # for its next slot at every node (block_ops.lands_in_slot).
             from protocol import TX_INCLUSION_DELAY
             tx = construct_tpm_tx(self.memserver.keydict, "tpm_ready", "",
                                   tip + TX_LANDING_WINDOW - RESERVED_TX_MARGIN,
@@ -3883,8 +3859,6 @@ class CoreClient(threading.Thread):
         if block_already_indexed(block["block_hash"]):
             self.logger.warning(f"Block {block['block_hash']} already incorporated; skipping (idempotent)")
             return
-
-        self.logger.warning("Producing block")
 
         # Body write FIRST (idempotent, safe to redo on replay): the fsynced segment record +
         # locator must exist before block_index references it. The parent's child pointer is no
@@ -5387,7 +5361,6 @@ class CoreClient(threading.Thread):
         """this function has critical checks and must raise a failure/halt if there is one"""
         # todo move exceptions lower (as in rollback) and avoid rising here directly
         try:
-            self.logger.warning("Preparing block")
 
             if not valid_block_timestamp(new_block=block):
                 raise ValueError(f"Invalid block timestamp {block['block_timestamp']}")
@@ -5592,19 +5565,12 @@ class CoreClient(threading.Thread):
             if self.memserver.address == block['block_creator'] and block['block_reward'] > 0:
                 self.logger.warning("$$$ Congratulations! You won! $$$")
 
-            self.logger.warning(f"Block hash: {block['block_hash']}")
-            self.logger.warning(f"Block number: {block['block_number']}")
-            self.logger.warning(f"Winner: {block['block_creator']}")
-            self.logger.warning(
-                f"Block reward: {to_readable_amount(block['block_reward'])}"
-            )
-            self.logger.warning(
-                f"Transactions in block: {len(block['block_transactions'])}"
-            )
-            self.logger.warning(f"Remote block: {remote} ({remote_peer})")
-            self.logger.warning(f"Block size: {get_byte_size(block)} bytes")
-            self.logger.warning(f"Production time: {gen_elapsed}")
-            self.logger.warning(f"Old block: {is_old}")
+            # ONE line per block, at INFO: eight WARNING lines each (128,000 a day) buried the warnings that matter
+            self.logger.info(
+                f"Block {block['block_number']} {block['block_hash'][:16]} · {'from ' + str(remote_peer) if remote else 'built here'}"
+                f" · {len(block['block_transactions'])} tx · {get_byte_size(block)} bytes"
+                f" · winner {block['block_creator'][:16]} · reward {to_readable_amount(block['block_reward'])}"
+                f" · {gen_elapsed}s{' · old' if is_old else ''}")
             return True
 
         except Exception as e:
@@ -5646,14 +5612,18 @@ class CoreClient(threading.Thread):
         otherwise. Also releases force_sync_ip once we agree with >80% of peers on a fresh tip —
         the forced donor has served its purpose and normal fork-choice takes back over."""
         if self.minority_block_consensus():
-            # ONE-BLOCK FAST PATH first: a same-height split with a common parent is a paper cut —
-            # swap the single block inline (see _inline_tip_swap) instead of dragging the node
-            # through emergency recovery and freezing finality. Deeper divergence falls through.
-            if self._inline_tip_swap():
+            # CHEAPEST EXPLANATION FIRST, and the order is the point:
+            #   1. we are behind        -> fetch what extends our tip (_extend_our_tip), one request
+            #   2. a one-block split    -> swap that block inline (_inline_tip_swap); the competing-tip check first,
+            #      because a split is an event, not a schedule, and the cached verdict may predate it
+            #   3. anything deeper      -> emergency mode, which stops production and duties while it runs
+            if self._extend_our_tip():
                 self.memserver.emergency_mode = False
             else:
-                self.memserver.emergency_mode = True
-                self.logger.warning("We are out of consensus")
+                self._remeasure_on_competing_tip()
+                self.memserver.emergency_mode = not self._inline_tip_swap()
+                if self.memserver.emergency_mode:
+                    self.logger.warning("We are out of consensus")
         elif self.memserver.force_sync_ip:
             self.memserver.emergency_mode = True
             self.logger.warning("Forced sync switched to emergency mode")

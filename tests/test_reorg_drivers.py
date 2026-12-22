@@ -2,10 +2,8 @@
 
 2026-09-13, from /root/nado/fork_diffs.jsonl (356 splits in three days) and the two stragglers:
 
-  * 115 of 141 different-tx-set splits were a `tpm_ready` WE held and the peer did not — our own
-    announcement, born in the same pass that built the block. A transaction that entered the pool through
-    this node waits one slot before it is eligible for this node's own block (_held_back), whatever route it came by,
-    and from 2026-12-19 a tx enters our block only when most of the same-tip view lists it (memserver.deferred).
+  * 115 of 141 different-tx-set splits were a `tpm_ready` WE held and the peer did not. A late tx now has fixed
+    slots (block_ops.lands_in_slot, tests/test_a_late_transaction_lands_in_the_same_slot_on_every_node.py).
   * 185.238.249.208 carried ITSELF in its peer list with no config ip, answered its own fork question,
     and sat BEHIND on an orphaned branch. A signed probe answer from our own key is not an answer
     (probe_block_hash_signed self_address).
@@ -45,55 +43,9 @@ class Stub:
         from memserver import MemServer
         self.memserver = MemServer.__new__(MemServer)
         self.memserver.latest_block = {"block_number": tip, "block_hash": "t%d" % tip}
-        self.memserver.arrived = {}
         self.logger = _Quiet()
-        self._held_back = CoreClient._held_back.__get__(self)
         self._purge_index_residue = CoreClient._purge_index_residue.__get__(self)
 
-
-# ---------------------------------------------------------------- 1. arrived here, this slot -> wait
-# 2026-12-17: EVERY arrival waits its slot, not only a tx born through us: 113 of ~130 differing txs in a week of splits
-# were one outside validator's duty/tpm_ready reaching the mesh by gossip after their window had opened
-s = Stub(tip=100)
-from ops.address_ops import make_address
-_R = make_address("00" * 32)
-def tx(i, max_block=200): return {"txid": i, "recipient": _R, "min_block": 1, "max_block": max_block}
-
-s.memserver.arrived = {"fresh": 100, "old": 98, "gossip": 100}
-check(s._held_back(tx("fresh"), 101), "a tx that arrived at the current tip is held out of our block for this slot")
-check(not s._held_back(tx("old"), 101), "one that arrived two tips ago is eligible")
-check(s._held_back(tx("gossip"), 101), "a tx that arrived by gossip this slot waits too — the first node to hear it must not build it alone")
-check(not s._held_back(tx("unknown"), 101), "a tx with no arrival record (restored pool) is not held")
-# 2026-12-19: MOST OF THE SAME-TIP VIEW DECIDES, NOT ANY ONE PEER. ~11 of 15 relay rollbacks after the one-slot hold were
-# one flexible duty tx straddling two heights: whichever reconcile saw ONE early listing built it (the union).
-# _listed = (tip, {txid: same-tip peers listing it}, same-tip peers that answered); voters = us + those peers.
-s.memserver._listed = ("t100", {"gossip": 4}, 5)
-check(not s._held_back(tx("gossip"), 101), "a tx most same-tip peers list is built now, even if it reached us this slot")
-s.memserver._listed = ("t100", {"gossip": 1}, 5)
-check(s._held_back(tx("gossip"), 101), "a fresh tx ONE same-tip peer lists waits: one early listing no longer decides the block")
-s.memserver._listed = ("t100", {"old": 1}, 5)
-check(s._held_back(tx("old"), 101), "a tx WE list but most same-tip peers do not waits a slot too: the straddle is cut on both sides")
-s.memserver._listed = ("t100", {"old": 2}, 5)
-check(s._held_back(tx("old"), 101), "a tie defers (3 of 6 voters): deferring costs a block, including early costs a fork")
-s.memserver._listed = ("t100", {"old": 3}, 5)
-check(not s._held_back(tx("old"), 101), "a strict majority (4 of 6 voters) builds it")
-s.memserver._listed = ("t100", {}, 0)
-check(not s._held_back(tx("old"), 101) and s._held_back(tx("fresh"), 101),
-      "with no same-tip answer we build exactly our own advertised set")
-s.memserver._listed = ("t99", {"fresh": 5}, 5)
-check(not s._held_back(tx("fresh", max_block=101), 101), "a tx at its last block is never held — the hold costs a block, never a life")
-check(not s._held_back({"txid": "fresh", "recipient": "register", "max_block": 101}, 101), "nor an exact-landing tx: its one slot is the next block")
-check(s._held_back(tx("fresh"), 101), "listings from peers on another tip count for nothing")
-s.memserver._listed = ("t100", {}, 5)
-check(not s._held_back({"txid": "old", "recipient": "register", "max_block": 101}, 101),
-      "an exact-landing tx is built even when no peer lists it — the majority rule never kills a tx")
-s.memserver.latest_block = {"block_number": 101, "block_hash": "t101"}
-check(not s._held_back(tx("fresh"), 102), "...and the fresh one is eligible from the very next tip")
-# the advertised set never echoes peers: a peer's listing must not make US advertise a tx, or the majority count
-# would count one node's early listing again at every node that heard of it (the union by another road)
-s.memserver.latest_block = {"block_number": 100, "block_hash": "t100"}
-s.memserver._listed = ("t100", {"gossip": 5}, 5)
-check(s.memserver.held_back(tx("gossip"), 101), "what we ADVERTISE depends on our own arrival record only, never on peers")
 
 # ---------------------------------------------------------------- 2. our own signed answer is not an answer
 class _Resp(io.BytesIO):

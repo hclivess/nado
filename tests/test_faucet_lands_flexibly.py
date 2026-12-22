@@ -45,6 +45,7 @@ def main():
         os.environ["HOME"] = d
         os.makedirs(os.path.join(d, "nado"), exist_ok=True)
         from ops.block_ops import _lands_flexibly, match_transactions_target
+        from protocol import LATE_TX_SLOT
 
         def tx(recipient, **kw):
             t = {"recipient": recipient, "txid": "f" * 64, "max_block": 100, "amount": 1, "fee": 1000}
@@ -86,7 +87,7 @@ def main():
                 pass
 
         pool = [tx("faucet", txid="a" * 64, max_block=100, min_block=10)]
-        mid = match_transactions_target(transaction_list=list(pool), block_number=55, logger=L())
+        mid = match_transactions_target(transaction_list=list(pool), block_number=10 + 4 * LATE_TX_SLOT, logger=L())
         check("faucet is selected MID-window (the actual bug)", bool(mid) and len(mid) == 1)
         at_max = match_transactions_target(transaction_list=list(pool), block_number=100, logger=L())
         check("...and still at max_block", bool(at_max) and len(at_max) == 1)

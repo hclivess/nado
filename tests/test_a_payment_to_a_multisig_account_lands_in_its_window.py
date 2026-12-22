@@ -56,21 +56,22 @@ def accepted(t, h):
 MSIG = multisig_address(2, sorted([generate_keydict()["address"], generate_keydict()["address"]]))
 PLAIN = generate_keydict()["address"]
 
-post = tx(MSIG, POST - 5, POST + 50, 1)
+# min_block sits on the height asked for: a late tx is BUILT only at its slots (block_ops.lands_in_slot)
+post = tx(MSIG, POST + 10 - P.LATE_TX_SLOT, POST + 50, 1)
 check("POST: a payment to a multisig is selected inside its window", selected(post, POST + 10))
 check("POST: ...and the verifier accepts it there", accepted(post, POST + 10))
-check("POST: it is still refused before its min_block", not selected(post, POST - 6) and not accepted(post, POST - 6))
+check("POST: it is still refused before its min_block", not selected(post, POST + 9 - P.LATE_TX_SLOT) and not accepted(post, POST + 9 - P.LATE_TX_SLOT))
 check("POST: and after its max_block", not selected(post, POST + 51) and not accepted(post, POST + 51))
 
-pre = tx(MSIG, PRE - 20, PRE + 30, 2)
+pre = tx(MSIG, PRE - 5, PRE + 30, 2)
 check("PRE: below the gate it is NOT selected inside its window (exact landing, as before)", not selected(pre, PRE - 5))
 check("PRE: ...and the verifier refuses it there", not accepted(pre, PRE - 5))
 exact = tx(MSIG, 0, PRE, 3)
 check("PRE: only the exact max_block block takes it, as history did", selected(exact, PRE) and accepted(exact, PRE))
 
-plain = tx(PLAIN, PRE - 20, POST + 30, 4)
+plain = tx(PLAIN, PRE - 5, POST + 30, 4)
 check("a plain-address transfer lands flexibly below the gate", selected(plain, PRE - 5) and accepted(plain, PRE - 5))
-check("...and above it", selected(plain, POST + 5) and accepted(plain, POST + 5))
+check("...and above it", selected(plain, PRE - 5 + 2 * P.LATE_TX_SLOT) and accepted(plain, POST + 5))
 check("a reserved recipient that lands exactly is unchanged (bond)",
       not selected(tx("bond", 0, POST + 30, 5), POST + 5) and selected(tx("bond", 0, POST + 5, 6), POST + 5))
 

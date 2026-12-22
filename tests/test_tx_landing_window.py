@@ -14,7 +14,7 @@ _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from protocol import TX_TARGET_MARGIN, TX_LANDING_WINDOW
+from protocol import TX_TARGET_MARGIN, TX_LANDING_WINDOW, LATE_TX_SLOT
 from signatures import generate_keydict
 from ops.block_ops import _lands_flexibly, check_target_match, match_transactions_target
 import logging
@@ -59,16 +59,16 @@ def t_dividend_withdraw_now_flexible():
 
 
 def t_flex_lands_anywhere_in_window():
-    """A flexibly-landing tx targeting tip + TX_TARGET_MARGIN is includable at every height in its window,
-    NOT only at max_block — the whole point of a generous deadline."""
+    """A flexibly-landing tx is built at min_block and then every LATE_TX_SLOT blocks (block_ops.lands_in_slot), never
+    only at max_block; the verifier accepts it at EVERY height in the window."""
     tip = 1000
     mx = tip + TX_TARGET_MARGIN
     tx = _tx(PAYEE, mx, min_block=tip + 2)
     included = [n for n in range(tip, mx + 3)
                 if match_transactions_target([tx], n, _LOG) == [tx]]
-    # eligible exactly across [min_block, max_block]
     assert included[0] == tip + 2 and included[-1] == mx, included
-    assert len(included) == mx - (tip + 2) + 1, "must be includable at EVERY height in the window"
+    assert included[:4] == [tip + 2 + i * LATE_TX_SLOT for i in range(4)], included[:4]
+    assert all(check_target_match([tx], n, _LOG) for n in range(tip + 2, mx + 1)), "valid at every height in the window"
     # verifier agrees at an interior height (not just the deadline)
     assert check_target_match([tx], tip + 50, _LOG)
     assert not check_target_match([tx], mx + 1, _LOG), "past the deadline is invalid"
@@ -97,7 +97,7 @@ def t_window_is_generous():
 if __name__ == "__main__":
     check("flexibly-landing vs exact-landing classification", t_classification)
     check("dividend_withdraw is now flexibly-landing", t_dividend_withdraw_now_flexible)
-    check("flexibly-landing tx includable at EVERY height in [min,max]", t_flex_lands_anywhere_in_window)
+    check("flexibly-landing tx built at min_block and each later slot, valid in [min,max]", t_flex_lands_anywhere_in_window)
     check("timing-critical tx lands only at exactly max_block", t_exact_lands_only_at_max_block)
     check("margin is generous and fits under the landing window", t_window_is_generous)
     print("ALL PASS" if _report.fails == 0 else f"{_report.fails} FAILURES")

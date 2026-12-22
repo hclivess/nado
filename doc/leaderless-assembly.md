@@ -113,17 +113,17 @@ the same tip** it takes the txids it lacks (never one already mined), fetches th
 nothing is trusted — and only then evaluates `B`. A peer that does not answer in time simply sits the pass out;
 nothing can hold production beyond the budget.
 
-**Majority, not union (2026-12-19, `memserver.deferred`).** Until then a tx any one same-tip peer listed was built at
-once. Two days after the one-slot arrival hold (2026-12-17) about 11 of 15 relay rollbacks were still one flexible duty
-tx straddling two adjacent heights: the node that heard it a slot earlier listed it, and every node whose reconcile saw
-that one listing built it while every node whose reconcile missed it (peer not yet on the tip, the budget, a failed body
-fetch) did not. Now a tx that can still wait (flexible, not at its last block) enters our block only when strictly more
-than half of the voters list it — us, counted when it is in our own advertised set, plus every same-tip peer that
-answered. A tie or a minority defers, so a tx at the edge of propagation waits one more slot at every node and lands
-together the next. Exact-landing txs and txs at their last block are never deferred (the rule may cost a block, never a
-tx's life). With no same-tip answer a node builds exactly its own advertised set.
-- The advertised set (`/next_block_txids`, `upcoming_block_hash`) depends on our own arrival record only and never echoes
-  peers: a set that echoed peers would count one node's early listing again at every node that heard of it.
+**Slots, not votes (2026-12-22, `block_ops.lands_in_slot`).** A transaction that is late for its own `min_block` used to
+be eligible at every height, so whichever slot boundary it arrived on split the fleet: 97 of 128 recorded split seeds in
+9 days differed by exactly one transaction, nearly always a duty from a node with a slow link. Two rules tried to settle
+that from what each node had seen: a one-slot arrival hold (2026-09-13, widened 12-17) moved the boundary by a slot, and
+a majority of same-tip peers (12-19) gave every node its own answer, because each counts a different set of peers; it
+also held back transactions the whole fleet had (785303, 788425). Both are deleted. A flexible transaction is now built
+at `min_block`, and after that only every `LATE_TX_SLOT` blocks counted from its own `min_block`; when no slot is left
+before `max_block` it may land at any height. The rule reads the signed transaction and the height, nothing local, so
+two nodes that hold the same transaction always agree, and a late one can split the fleet only if it arrives in the one
+slot in ten where it lands. It is builder policy: a block that carries the transaction at any height in its window stays
+valid. **Never bring back a rule that depends on arrival time or on what peers list.**
 - When fewer than half the peers answered on our tip, the rest are asked once more after 0.5 s (the first node onto a tip
   asks while its peers are still applying it). A missing body is asked of up to three peers that list it.
 
@@ -247,6 +247,7 @@ block, the winner may be offline, no signature is required, no party is special.
 | `TX_INCLUSION_DELAY` | 8 blocks | user txs' `min_block` = tip + 8 |
 | `FLEX_TX_MIN_MARGIN` | 30 blocks | per-epoch system txs |
 | `RESERVED_TX_MARGIN` | 30 blocks | exact-landing txs |
+| `LATE_TX_SLOT` | 10 blocks | how often a flexible tx that missed `min_block` may be built (`block_ops.lands_in_slot`) |
 | `TX_LANDING_WINDOW` | 360 blocks | admission cap on `max_block` |
 | pull reconcile cadence | ~1 s | `loops/peer_loop.py` |
 | pre-assembly probe / fetch budgets | 1.5 s / 3 s | `memserver.reconcile_next_block_set` |
