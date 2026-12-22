@@ -134,7 +134,7 @@ def t_one_block_splits_resolve_inline_without_emergency():
     machinery)."""
     s = _harness.core_source()
     cm = s[s.index("def check_mode"):]
-    cm = cm[:cm.index("def run")]
+    cm = cm[:cm.index("\n    def ")]
     assert "_inline_tip_swap" in cm and "emergency_mode = not self._inline_tip_swap()" in cm, \
         "check_mode no longer tries the inline swap before emergency"
     sw = s[s.index("def _inline_tip_swap"):]

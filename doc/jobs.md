@@ -42,8 +42,30 @@ daemon, an outside binary). The root copy changes only when install.sh is re-run
 
 `/status` → `jobs`: this machine's roles, each declared unit's systemd state and last run, the in-node samplers' last
 success, the last reconcile result, and `problems` — every job that is not installed, not active, whose last run
-failed, or (in-node) has not succeeded for 5 minutes. Peers pass `/status` around, so a dead job on any node shows
+failed, or (in-node) has not succeeded within its own limit (5 minutes unless it says otherwise). Peers pass `/status` around, so a dead job on any node shows
 up in every other node's `status_pool`.
+
+### The node's own loops
+
+A thread that hangs or dies looks healthy until what it produces goes stale, so each one is an in-node job too (#98). `jobs.inner` in
+`/status` gives each one's last finished pass (`last_ok`, unix time), and `problems` names it after its limit:
+
+| name | a success is | limit |
+|---|---|---|
+| `core loop` | a finished pass, or one round of a catch-up | 10 min |
+| `consensus loop`, `peer loop`, `message loop` | a finished pass | 5 min |
+| `update check` | a finished check of `origin/main` (every 15 min) | 60 min |
+| `exec tail` | the exec node stands at L1's finalized block, or has moved since the last look | 10 min |
+
+A pass that raises is logged and does not count. Measured on the relay over three days (16,087 samples, 2026-12-22), the longest
+passes were 190 s for the core loop, 17 s for the peer loop and 1 s for the consensus loop. `loops/pass_loop.py` is the one run loop the
+four threads share. Test: `tests/test_a_node_loop_that_stops_finishing_passes_is_named.py`.
+
+### Consensus rules
+
+`problems` also names a gate that fires within 600 blocks while some peers run other rules, and this node's own rules once they are
+out of date (it then stops producing until it updates). `ops/ruleset.py`; test:
+`tests/test_a_node_whose_rules_are_out_of_date_stops_producing_and_a_split_gate_is_announced.py`.
 
 `unreadable` lists units whose state this node could not read at all: `systemctl show` returning no properties from
 the node's own process. Measured on two fleet nodes, 2026-09-27. Unknown is not a fault, so these are never

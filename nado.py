@@ -52,6 +52,8 @@ from ops.peer_ops import save_peer, get_remote_status, check_ip, me_to, known_pe
 from ops.transaction_ops import get_transaction, get_transactions_of_account, to_readable_amount
 from ops import snapshot_ops
 from ops import mining_history
+from ops import jobs
+from ops import ruleset
 import protocol as _proto
 from protocol import (GENESIS_ADDRESS, TREASURY_ADDRESS, TREASURY_GENESIS, GENESIS_TIMESTAMP, CHAIN_ID,
                       FINALITY_DEPTH, EPOCH_LENGTH)
@@ -453,7 +455,6 @@ def _undo_shadow_status() -> dict:
 def _jobs_report():
     """The cached job report (ops/jobs.py) — refreshed by _node_jobs_loop, never computed in the handler."""
     try:
-        from ops import jobs
         return jobs.report()
     except Exception:
         return None
@@ -554,6 +555,8 @@ async def status(request):
             # after a .rs commit was otherwise unverifiable without a shell on the box.
             "native": self_update.native_report(),
             "latest_main": self_update.latest_known(),
+            # THE CONSENSUS GATES THIS CODE KNOWS (#97, ops/ruleset.py): peers compare them before one fires.
+            "gates": ruleset.advertise(),
             # JOBS (2026-09-26, ops/jobs.py): every job this machine should run (deploy/units/manifest.json) with its
             # systemd state, the in-node samplers' last success, and `problems` — so a job that stops is seen from
             # /status and from every peer's status_pool instead of failing silently for days.
@@ -4531,6 +4534,7 @@ def _periodic_update_loop():
     # network panel cannot judge who is current — and after an update WAVE every node restarts at once,
     # blanking the whole version column for 10 minutes. One fetch 60s after boot is negligible and puts
     # real verdicts back on the panel almost immediately.
+    jobs.watch("update check", stale_s=3600)
     time.sleep(60)
     while True:
         try:
@@ -4544,6 +4548,7 @@ def _periodic_update_loop():
             logger.info(f"Periodic update check: {res.get('status')}"
                         + (f" ({res.get('reason')})" if res.get("reason") else "")
                         + (f" {res.get('from')} -> {res.get('to')}" if res.get("status") == "updated" else ""))
+            jobs.succeeded("update check", status=res.get("status"))
         except Exception as e:
             logger.info(f"Periodic update check failed: {e}")
         time.sleep(900)
@@ -4646,16 +4651,21 @@ def _node_jobs_loop():
     reboot and the shared chart froze for two days unseen. Runs on every node; only a node with an exec node has
     prices to read (the others fail the read quietly and write nothing). JOB REPORT: every declared unit's systemd
     state, refreshed each pass for /status `jobs`. Pull-only and failure-isolated; nothing here touches consensus."""
-    from ops import dex_prices, jobs
-    jobs.inner["dex_prices"] = {"role": "exec", "since": time.time(), "last_ok": None}
+    from ops import dex_prices
+    jobs.watch("dex_prices", role="exec")
+    jobs.watch("exec tail", role="exec", stale_s=600)
     time.sleep(20)
     while True:
         try:
             n = dex_prices.sample_once(_proto.CHAIN_ID)
             if n is not None:
-                jobs.inner["dex_prices"].update(last_ok=int(time.time()), series=n)
+                jobs.succeeded("dex_prices", series=n)
         except Exception as e:
             logger.info(f"dex price sample failed (retrying next pass): {e}")
+        try:
+            jobs.exec_tail_seen(dex_prices.exec_cursor(), memserver.finalized_height)
+        except Exception as e:
+            logger.debug(f"exec node not read (retrying next pass): {e}")
         try:
             # EXEC SUPERVISOR (ops/exec_supervisor.py, 2026-09-27): an update restart can leave nado-exec stopped on a
             # machine whose root side cannot bring it back (185.100.232.5, 185.238.249.208); the node runs it itself
@@ -4665,7 +4675,12 @@ def _node_jobs_loop():
         except Exception as e:
             logger.info(f"exec supervisor pass failed: {e}")
         try:
-            jobs.refresh(get_config(), tip=int((memserver.latest_block or {}).get("block_number", 0)), hard=_ghf())
+            ruleset.refresh()
+        except Exception as e:
+            logger.info(f"the next update's gates are unread (retrying next pass): {e}")
+        try:
+            tip = int((memserver.latest_block or {}).get("block_number", 0))
+            jobs.refresh(get_config(), tip=tip, hard=_ghf(), more=ruleset.problems(tip, consensus.status_pool.copy()))
         except Exception as e:
             logger.info(f"job report refresh failed: {e}")
         time.sleep(dex_prices.EVERY)

@@ -7,18 +7,17 @@ escape), loops/tpm_duties.py (chip enrolments), loops/history_duties.py (what hi
 loops/validator_duties.py (the epoch duty, auto-bond, auto-collect, auto-vote). A part never imports this file back.
 doc/leaderless-assembly.md, doc/finality.md."""
 import asyncio
-import sys
 import threading
 import time
-import traceback
 
 from config import get_timestamp_seconds, get_config
 from loops.block_pipeline import BlockPipeline
 from loops.chain_recovery import ChainRecovery, _same_network
 from loops.history_duties import HistoryDuties
+from loops.pass_loop import PassLoop
 from loops.tpm_duties import TpmDuties
 from loops.validator_duties import ValidatorDuties
-from ops import fork_resolution, kv_ops, snapshot_ops
+from ops import fork_resolution, kv_ops, ruleset, snapshot_ops
 from ops.block_ops import (
     knows_block, get_blocks_after, SYNC_BATCH_MAX, get_block_candidate, save_block, get_block, sign_block,
     get_block_hash_by_number)
@@ -142,20 +141,21 @@ def peer_claims_heavier_tip(statuses, our_weight, have_peers, rejected_tips, min
 FORCE_SYNC_MAX_S = 900   # a pinned sync donor is a RECOVERY tool, never a permanent mode
 
 
-class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, ValidatorDuties, threading.Thread):
+class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, ValidatorDuties, PassLoop):
     """thread which takes control of basic mode switching, block creation and transaction pools operations"""
+    loop_name = "core loop"
+    _stale_rules_logged = float("-inf")
+    stale_s = 600                   # an honest pass took up to 190 s in three days on the relay (2026-12-22)
 
     def __init__(self, memserver, consensus, logger):
         """Wire the loop to the shared memserver/consensus state and zero the per-node guards and
         throttles the inline comments document (last-signed height, auto-* per-epoch baselines,
         log backoffs, reconcile timer)."""
-        threading.Thread.__init__(self)
-        self.duration = 0
+        super().__init__()
         self.logger = logger
         self.logger.info("Starting Core")
         self.memserver = memserver
         self.consensus = consensus
-        self.run_interval = 1
         # AUDIT FIX (honest-signer guard): the highest block height we've attached our detached winner
         # signature to. We only ever sign a STRICTLY-higher height, so after a reorg + re-produce we
         # never sign a second, different block at a height we already signed (which a connected
@@ -359,6 +359,14 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                 except Exception as _e:
                     # the self-check must never cost the production pass (tests/test_productive_fork_escape)
                     self.logger.warning(f"dead-fork self-check skipped: {_e}")
+                # A GATE THIS CODE DOES NOT KNOW HAS FIRED (#97, ops/ruleset.py): the blocks it would build belong to a
+                # branch of its own. Keep syncing and recovering; the update brings production back.
+                _stale = ruleset.stale(self.memserver.latest_block["block_number"])
+                if _stale:
+                    if time.monotonic() - self._stale_rules_logged >= _EMERGENCY_LOG_EVERY:
+                        self._stale_rules_logged = time.monotonic()
+                        self.logger.warning(_stale)
+                    return
                 _our_w = self.memserver.latest_block.get("cumulative_weight", 0)
                 # .copy(): the peer loop admits/pops status_pool entries concurrently — iterating the
                 # live dict raises "dictionary changed size during iteration" and costs the whole
@@ -1617,6 +1625,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             self.logger.warning("State bootstrapped from snapshot; continuing with tail sync")
         try:
             while self.memserver.emergency_mode and not self.memserver.terminate:
+                self.progress()          # one emergency pass is a whole catch-up; each round is the step that must not hang
                 # RE-EVALUATE being-behind every pass (the consensus thread refreshes tips concurrently;
                 # check_mode only runs BETWEEN emergency entries). Without this, a heavier-advertised tip
                 # that vanishes or gets rejected mid-loop (Sybil disconnects, tip excluded) left the node
@@ -2174,33 +2183,19 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                     self.memserver.force_sync_ip = None
                     self._force_sync_since = None
 
-    def run(self) -> None:
-        """Thread entry: once per run_interval, re-evaluate our consensus position (check_mode) and
+    def one_pass(self) -> None:
+        """Once per run_interval, re-evaluate our consensus position (check_mode) and
         dispatch to normal_mode (caught up: drain mempool + maybe mint) or emergency_mode (behind:
         sync/reorg). Exceptions are contained per pass — the core loop must outlive any single
         failure until terminate is set."""
+        self.check_mode()
+
+        if not self.memserver.emergency_mode:
+            self.normal_mode()
+        else:
+            self.emergency_mode()
+
+        self.consensus.refresh_hashes()
+
+    def prepare(self) -> None:
         self.init_hashes()
-
-        while not self.memserver.terminate:
-            try:
-                start = get_timestamp_seconds()
-                self.check_mode()
-
-                if not self.memserver.emergency_mode:
-                    self.normal_mode()
-                else:
-                    self.emergency_mode()
-
-                self.consensus.refresh_hashes()
-                self.duration = get_timestamp_seconds() - start
-
-                # if self.memserver.since_last_block < self.memserver.block_time or self.memserver.force_sync_ip:
-                time.sleep(self.run_interval)
-
-            except Exception as e:
-                self.logger.error(f"Error in core loop: {e} {traceback.format_exc()}")
-                time.sleep(1)
-                # raise #test
-
-        self.logger.info("Termination code reached, bye")
-        sys.exit(0)

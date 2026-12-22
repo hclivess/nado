@@ -1,6 +1,4 @@
-import threading
 import time
-import traceback
 
 from config import get_timestamp_seconds
 from ops.peer_ops import (
@@ -8,6 +6,7 @@ from ops.peer_ops import (
     percentage,
     seed_peers,
 )
+from loops.pass_loop import PassLoop
 from ops.pool_ops import get_from_pool
 
 # A tip we FAIL to obtain is benched, doubling each failure up to TIP_BENCH_MAX_S. The first bench is short
@@ -53,16 +52,16 @@ def get_pool_percentage(pool, majority_pool_hash):
         return 100
 
 
-class ConsensusClient(threading.Thread):
+class ConsensusClient(PassLoop):
     """thread to control peer pools, consensus and refreshing of values"""
+    loop_name = "consensus loop"
 
     def __init__(self, memserver, logger):
         """Set up the peer-keyed pools (status / block-hash / tx-hash), the plurality outputs, and
         the objective weight-based fork-choice state (tip_weights, heaviest_block_hash, and the
         bounded rejected_tips exclusion) documented inline. Other threads read these fields
         directly, so everything observable is initialized before the thread starts."""
-        threading.Thread.__init__(self)
-        self.duration = 0
+        super().__init__()
         self.logger = logger
 
         self.logger.info("Starting Consensus Manager")
@@ -366,23 +365,13 @@ class ConsensusClient(threading.Thread):
             while len(self._heavy_holders) > 64:
                 self._heavy_holders.pop(next(iter(self._heavy_holders)))
 
-    def run(self) -> None:
-        """Thread entry: once per second, re-hash our own tx pool and re-derive the whole consensus
-        view (pool majorities + heaviest tip) via refresh_hashes. Exceptions are contained per pass
+    def one_pass(self) -> None:
+        """Once per second: re-hash our own tx pool and re-derive the whole consensus
+        view (pool majorities + heaviest tip) via refresh_hashes. PassLoop contains a pass that raises
         — the fork-choice inputs must keep refreshing for the life of the process, since the core
         loop's caught-up gate and emergency exit both read them concurrently."""
-        while not self.memserver.terminate:
-            try:
-                start = get_timestamp_seconds()
 
-                self.memserver.transaction_pool_hash = self.memserver.get_transaction_pool_hash()
-                self.memserver.upcoming_block_hash = self.memserver.get_upcoming_block_hash()
+        self.memserver.transaction_pool_hash = self.memserver.get_transaction_pool_hash()
+        self.memserver.upcoming_block_hash = self.memserver.get_upcoming_block_hash()
 
-                self.refresh_hashes()
-
-                self.duration = get_timestamp_seconds() - start
-                time.sleep(1)
-            except Exception as e:
-                self.logger.error(f"Error in consensus loop: {e} {traceback.format_exc()}")
-                time.sleep(1)
-                # raise  # test
+        self.refresh_hashes()

@@ -42,8 +42,9 @@ T.check("no part imports the core back", not back, back)
 import inspect                                                  # noqa: E402
 import threading                                                # noqa: E402
 from loops.core_loop import CoreClient                          # noqa: E402
+from loops.pass_loop import PassLoop                            # noqa: E402
 files = {os.path.basename(inspect.getsourcefile(c)) for c in CoreClient.__mro__
-         if c not in (object, threading.Thread)}
+         if c not in (object, threading.Thread, PassLoop)}
 T.check("_harness.CORE_FILES names every file CoreClient is made of", files == set(_harness.CORE_FILES), files)
 
 src = _harness.core_source()

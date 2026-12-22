@@ -54,9 +54,18 @@ def contract_ids():
     return (amm.group(1) if amm else None), (otc.group(1) if otc else None)
 
 
+def _exec(path):
+    with urllib.request.urlopen(f"{EX}/exec/{path}", timeout=10) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
+        return json.loads(r.read().decode())
+
+
 def _sto(cid):
-    with urllib.request.urlopen(f"{EX}/exec/contract?ns=default&cid={cid}&provisional=1", timeout=10) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-        return json.loads(r.read().decode()).get("storage") or {}
+    return _exec(f"contract?ns=default&cid={cid}&provisional=1").get("storage") or {}
+
+
+def exec_cursor():
+    """The last L1 block this machine's exec node has applied."""
+    return int(_exec("root")["cursor"])
 
 
 def sample(amm, otc):

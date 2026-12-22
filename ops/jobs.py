@@ -19,12 +19,32 @@ RECONCILE_RESULT = "/run/nado-jobs-reconcile.json"   # outside nado.service's Ru
 
 # In-node jobs report here: {name: {"role": which machines should run it, "since": loop start, "last_ok": unix of the
 # last success, ...}} — set by the loops in nado.py. A job past STALE_S without a success is listed under `problems`.
+# `stale_s` is that limit for jobs whose honest pace is slower.
 inner = {}
 supervisor = None          # the exec supervisor's last decision (ops/exec_supervisor.py), set by nado.py's job loop
 RECONCILER = "/usr/local/sbin/nado-reconcile-units"   # install.sh's root-owned copy; absent on machines installed before it
 STALE_S = 300
 FINALITY_WAIT_ALARM = 10 * EPOCH_LENGTH
 _cache = {"at": 0.0, "value": None}
+
+
+def watch(name, role="node", stale_s=STALE_S):
+    """Start judging the in-node job `name` on machines of `role`: `problems` names it after stale_s without a success."""
+    inner[name] = {"role": role, "since": time.time(), "last_ok": None, "stale_s": stale_s}
+
+
+def succeeded(name, **info):
+    """The job did its work just now. `info` is shown beside it in /status. A name nobody watches (a loop's method
+    called outside its thread) is ignored."""
+    if name in inner:
+        inner[name].update(last_ok=int(time.time()), **info)
+
+
+def exec_tail_seen(cursor, finalized):
+    """The exec node was read at `cursor`. Following is a success: at L1's finalized block, or further than last time.
+    A tail that hangs keeps answering with the same cursor, so an answer alone proves nothing."""
+    if cursor >= finalized or cursor != inner["exec tail"].get("cursor"):
+        succeeded("exec tail", cursor=cursor)
 
 
 def roles(config):
@@ -62,8 +82,9 @@ def finality_waiting(tip, hard):
     return None
 
 
-def refresh(config, tip=0, hard=0):
-    """Recompute the report (blocking: call from a worker thread). Cheap: a handful of `systemctl show`."""
+def refresh(config, tip=0, hard=0, more=()):
+    """Recompute the report (blocking: call from a worker thread). Cheap: a handful of `systemctl show`.
+    `more`: problems found by others (ops/ruleset.py)."""
     try:
         with open(MANIFEST) as f:
             jobs = json.load(f)["jobs"]
@@ -72,7 +93,7 @@ def refresh(config, tip=0, hard=0):
         return
     mine = roles(config)
     units, unreadable = {}, []
-    problems = [p for p in (finality_waiting(tip, hard),) if p]
+    problems = [p for p in (finality_waiting(tip, hard),) if p] + list(more)
     for job in jobs:
         if job.get("role") not in mine:
             continue
@@ -104,10 +125,10 @@ def refresh(config, tip=0, hard=0):
         if runs and runs.get("result"):
             units[job["unit"]]["last_result"] = runs["result"]
     # in-node jobs: one that should succeed here and has not for STALE_S is as dead as a failed unit
-    for name, v in inner.items():
-        if v.get("role") in mine and time.time() - float(v.get("since", time.time())) > STALE_S \
-                and time.time() - float(v.get("last_ok") or 0) > STALE_S:
-            problems.append(f"{name} has not succeeded for {int(time.time() - float(v.get('last_ok') or v['since']))} s")
+    for name, v in list(inner.items()):                    # a list: a thread that starts now adds itself meanwhile
+        waited = time.time() - float(v.get("last_ok") or v["since"])
+        if v["role"] in mine and waited > v.get("stale_s", STALE_S):
+            problems.append(f"{name} has not succeeded for {int(waited)} s")
     try:
         with open(RECONCILE_RESULT) as f:
             rec = json.load(f)

@@ -352,7 +352,7 @@ Related: [.NET SDK](https://github.com/blocksentinel/nado-dotnet-sdk) ·
 |---|---|
 | `protocol.py` | consensus constants, the rule heights and their ledger |
 | `nado.py`, `memserver.py` | the HTTP surface, and the state its loops share |
-| `loops/` | the threads: `core_loop.py` (mode, sync, fork choice) with `block_pipeline.py`, `chain_recovery.py` and the `*_duties.py` files; consensus, peer and message loops |
+| `loops/` | the threads: `core_loop.py` (mode, sync, fork choice) with `block_pipeline.py`, `chain_recovery.py` and the `*_duties.py` files; consensus, peer and message loops; `pass_loop.py`, the run loop all four share |
 | `ops/` | consensus operations: transactions, accounts, blocks, storage, attestation |
 | `execnode/` | the execution layer: VM, contracts, games, settlement |
 | `native/` | Rust: signature and attestation verifiers, provers |

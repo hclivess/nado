@@ -52,6 +52,11 @@ curl -s localhost:9173/status_pool | python3 -c "import json,sys; [print(ip, v['
 
 Gating late costs nothing. Gating early costs a fork.
 
+Two things in the node back this up (`ops/ruleset.py`, #97). `/status` → `gates` is a digest of the gates a node's code knows, and
+`jobs.problems` names the peers with other rules once a gate is within 600 blocks. A node whose fetched update knows a gate that has
+fired and that its own code does not stops producing, says so in `jobs.problems`, and keeps syncing until it updates. The stop reads
+only origin's `protocol.py`, so no peer can trigger it, and a node that cannot reach origin is not stopped: still check the fleet.
+
 ### 4. Never import node modules against the live database
 
 `import nado` — and anything that reaches `kv_ops` — opens a **write** transaction against production

@@ -1,11 +1,10 @@
 import gc
 
 import psutil
-import threading
 import time
-import traceback
 
 from config import get_timestamp_seconds
+from loops.pass_loop import PassLoop
 from ops import self_update
 
 
@@ -97,13 +96,15 @@ def own_addresses(configured_ip=None):
 REPORT_EVERY_S = 300          # the whole health report; between two of them only what changed is logged
 
 
-class MessageClient(threading.Thread):
+class MessageClient(PassLoop):
     """thread which displays output messages and logs them"""
+    loop_name = "message loop"
+    run_interval = 10
 
     def __init__(self, memserver, consensus, core, peers, logger):
         """Hold read-only references to the other loop threads purely for reporting — their
         .duration fields and pools feed the periodic health/status lines; nothing is mutated."""
-        threading.Thread.__init__(self)
+        super().__init__()
         self.logger = logger
         self.logger.info("Starting Message Client")
         self.memserver = memserver
@@ -486,58 +487,51 @@ class MessageClient(threading.Thread):
         self._reported_levels = levels
         return lines
 
-    def run(self) -> None:
+    def one_pass(self) -> None:
         """Every 10s: judge every component and log what report_lines says is worth a line,
         plus debug-level supporting detail and loop-duration/resource stats. Also backstop-persists
         the off-chain message pool each pass, so a hard crash that skips the SIGTERM save loses at
         most one interval of undelivered DMs. Observability only — never touches consensus state."""
-        while not self.memserver.terminate:
-            try:
-                # --- Health report: a line when a subsystem changes, the whole of it every REPORT_EVERY_S ---
-                report = self.health_report()
-                for level, line in self.report_lines(report, time.monotonic()):
-                    getattr(self.logger, level)(line)
+        # --- Health report: a line when a subsystem changes, the whole of it every REPORT_EVERY_S ---
+        report = self.health_report()
+        for level, line in self.report_lines(report, time.monotonic()):
+            getattr(self.logger, level)(line)
 
-                # Supporting detail (kept at debug — the report above is the summary)
-                self.logger.debug(
-                    f"Mempool: {len(self.memserver.transaction_pool)} tx")
-                self.logger.debug(
-                    f"Tx volatility index: {int(100 - self.consensus.transaction_hash_pool_percentage)}%")
-                self.logger.debug(
-                    f"Upcoming-block agreement: {int(self.consensus.upcoming_block_hash_pool_percentage)}% "
-                    f"(next-block tx set — what the fast-forward depends on)")
-                self.logger.debug(
-                    f"Latest hash: {self.memserver.latest_block['block_hash']}")
-                self.logger.debug(
-                    f"Purge queue: {len(self.memserver.purge_peers_list)} · "
-                    f"Forced sync: {self.memserver.force_sync_ip}")
+        # Supporting detail (kept at debug — the report above is the summary)
+        self.logger.debug(
+            f"Mempool: {len(self.memserver.transaction_pool)} tx")
+        self.logger.debug(
+            f"Tx volatility index: {int(100 - self.consensus.transaction_hash_pool_percentage)}%")
+        self.logger.debug(
+            f"Upcoming-block agreement: {int(self.consensus.upcoming_block_hash_pool_percentage)}% "
+            f"(next-block tx set — what the fast-forward depends on)")
+        self.logger.debug(
+            f"Latest hash: {self.memserver.latest_block['block_hash']}")
+        self.logger.debug(
+            f"Purge queue: {len(self.memserver.purge_peers_list)} · "
+            f"Forced sync: {self.memserver.force_sync_ip}")
 
-                self.logger.info(f"Loop durations: Core: {self.core.duration}; "
-                                 f"Consensus: {self.consensus.duration}; "
-                                 f"Peers: {self.peers.duration}")
+        self.logger.info(f"Loop durations: Core: {self.core.duration}; "
+                         f"Consensus: {self.consensus.duration}; "
+                         f"Peers: {self.peers.duration}")
 
-                self.logger.info(f"Open files: {len(psutil.Process().open_files())}")
-                # NOTE: removed the periodic `muppy.get_objects()` heap walk — it is a
-                # stop-the-world GIL-bound full-heap traversal that (a) starves the Tornado
-                # /status handler and (b) fatally trips CPython's GC ("PyObject_GC_Track:
-                # object already tracked", _asyncio.FutureIter) under live asyncio load,
-                # crashing the node. gc counts below are cheap and safe.
-                gc_counts = gc.get_count()
-                self.logger.info(f"GC counts: {gc_counts}")
+        self.logger.info(f"Open files: {len(psutil.Process().open_files())}")
+        # NOTE: removed the periodic `muppy.get_objects()` heap walk — it is a
+        # stop-the-world GIL-bound full-heap traversal that (a) starves the Tornado
+        # /status handler and (b) fatally trips CPython's GC ("PyObject_GC_Track:
+        # object already tracked", _asyncio.FutureIter) under live asyncio load,
+        # crashing the node. gc counts below are cheap and safe.
+        gc_counts = gc.get_count()
+        self.logger.info(f"GC counts: {gc_counts}")
 
-                # Backstop-persist the off-chain message pool (~every 10s) so even a hard crash that skips
-                # the SIGTERM save loses at most one interval of undelivered DMs. gc() first: TTL reaping
-                # previously had NO caller, so expired envelopes lived (and were re-persisted) until a
-                # restart. save() itself now skips when the pool hasn't changed since the last write.
-                try:
-                    mp = self.memserver.message_pool
-                    mp.gc(get_timestamp_seconds())
-                    if mp.messages or mp.prekeys:
-                        mp.save(self.memserver.message_pool_path)
-                except Exception as e:
-                    self.logger.error(f"Message pool save failed: {e}")
-
-                time.sleep(10)
-            except Exception as e:
-                self.logger.error(f"Error in message loop: {e} {traceback.format_exc()}")
-                time.sleep(1)
+        # Backstop-persist the off-chain message pool (~every 10s) so even a hard crash that skips
+        # the SIGTERM save loses at most one interval of undelivered DMs. gc() first: TTL reaping
+        # previously had NO caller, so expired envelopes lived (and were re-persisted) until a
+        # restart. save() itself now skips when the pool hasn't changed since the last write.
+        try:
+            mp = self.memserver.message_pool
+            mp.gc(get_timestamp_seconds())
+            if mp.messages or mp.prekeys:
+                mp.save(self.memserver.message_pool_path)
+        except Exception as e:
+            self.logger.error(f"Message pool save failed: {e}")
