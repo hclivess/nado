@@ -91,7 +91,10 @@ def launch(n, meshes, stagger=False, cfg_extra_by_node=None):
     for i in range(n):
         home = os.path.join(tmp, f"n{i}")
         os.makedirs(home, exist_ok=True)
-        seed(home, i, keys, bond_manifest, meshes[i], (cfg_extra_by_node or {}).get(i))
+        # The node that boots alone must be allowed to mint alone. With min_peers 1 it never produced, the wait below ran out
+        # in silence, and the others raced it from genesis: the race the stagger exists to avoid (2026-12-22).
+        alone = {"min_peers": 0} if stagger and i == 0 else {}
+        seed(home, i, keys, bond_manifest, meshes[i], {**alone, **(cfg_extra_by_node or {}).get(i, {})})
         env = dict(os.environ, HOME=home, NADO_TESTNET="1")
         log = open(os.path.join(home, "node.log"), "w")
         procs.append(subprocess.Popen([sys.executable, os.path.join(REPO, "nado.py")],
@@ -104,6 +107,9 @@ def launch(n, meshes, stagger=False, cfg_extra_by_node=None):
                 if st.get("latest_block_height", 0) >= 4:
                     break
                 time.sleep(2)
+            else:
+                teardown(procs)
+                raise AssertionError(f"the first node did not produce alone: {status(0)}")
     _LIVE_PROCS.extend(procs)
     return procs, homes, keys, tmp
 
