@@ -1,4 +1,4 @@
-"""The mempool judges a TPM enrolment message at the first height it can land (memserver.merge_transaction).
+"""The mempool judges a TPM enrolment message at the first height it can land (ops/mempool_door.landing_height).
 
 WHY (2026-10-06, the wallet-challenger walk on a loopback testnet). tpm_challenge / tpm_commit / tpm_reveal each must
 land in a LATER block than the message it answers (ops/tpm_enrol). Admission judged them at the tip, so a commit sent
@@ -41,12 +41,15 @@ except AssertionError as e:
     nxt = str(e)
 check("...and accepted one block later, the earliest it can land", nxt == "accepted", nxt)
 
-src = open(os.path.join(ROOT, "memserver.py")).read()
-seg = src[src.index("_vh = self.latest_block[\"block_number\"]"):]
-seg = seg[:seg.index("except Exception as e:")]
+from ops.mempool_door import landing_height
+at = lambda kind, m=0: landing_height({"recipient": kind, "min_block": m}, H)
 check("admission judges the three enrolment messages at max(tip + 1, min_block)",
-      'if transaction.get("recipient") in ("tpm_challenge", "tpm_commit", "tpm_reveal"):' in seg
-      and '_vh = max(int(_vh) + 1, int(transaction.get("min_block") or 0))' in seg and "block_height=_vh" in seg)
-check("...and nothing else (every other recipient is judged at the tip)", seg.count("recipient") == 1)
+      all((at(k), at(k, H + 8)) == (H + 1, H + 8) for k in ("tpm_challenge", "tpm_commit", "tpm_reveal")))
+check("...and nothing else (every other recipient is judged at the tip)",
+      all(at(k, H + 8) == H for k in ("tpm_enrol", "tpm_ready", "register", "blob", "unshield", "alice")))
+import inspect
+from memserver import MemServer
+check("...and admission validates at that height",
+      "block_height=mempool_door.landing_height(transaction, tip)" in inspect.getsource(MemServer._merge_transaction_validated))
 print("ALL PASS — enrolment messages are judged where they can land" if not _report.fails else f"{_report.fails} FAILURES")
 sys.exit(1 if _report.fails else 0)

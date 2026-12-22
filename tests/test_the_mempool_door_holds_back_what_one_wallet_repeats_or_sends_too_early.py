@@ -12,7 +12,7 @@ from unittest import mock
 
 import memserver as MSM
 from memserver import MemServer
-from ops import block_ops as BO, kv_ops
+from ops import block_ops as BO, kv_ops, mempool_door as DOOR
 
 T = _harness.Report()
 TIP = 1000
@@ -60,6 +60,23 @@ T.check("gossip passes every one of these rules, so pools cannot differ by them"
 T.check("a transaction for the tip is too late, for the next block it is not",
         says({"recipient": "x", "max_block": TIP}, False) == "Target block too low"
         and says({"recipient": "x", "max_block": TIP + 1}, False) == PAST)
+reg = {"recipient": "register"}
+T.check("a second registration from one sender waits for the first",
+        "already pending" in says(reg, True, [{**reg, "sender": "alice", "txid": "old"}]))
+T.check("the single duty forms are refused from everyone, since every validator sends the merged one",
+        all("Superseded" in says({"recipient": k}, u) for k in ("attest", "commit", "reveal") for u in (True, False)))
+T.check("a claim whose min_block is not a number is refused, not raised",
+        "min_block" in says(claim(1, min_block="soon"), True) and "min_block" in says(claim(1, min_block=None), True))
+# The enrolment answers are judged where they can first land. A peer's malformed one raised here until 2026-12-22, outside
+# every try, and the rest of that peer's batch was lost with it.
+T.check("an enrolment answer is judged at the next block or its own first block, anything else at the tip",
+        [DOOR.landing_height({"recipient": r, "min_block": m}, TIP) for r, m in
+         (("tpm_commit", 0), ("tpm_reveal", TIP + 9), ("tpm_enrol", TIP + 9), ("alice", TIP + 9))] == [TIP + 1, TIP + 9, TIP, TIP])
+with mock.patch.object(MSM, "validate_txid", lambda *a, **k: True):
+    T.check("a peer's enrolment answer with a malformed min_block is refused, not raised",
+            says({"recipient": "tpm_commit", "min_block": "x"}, False).startswith("Could not merge"))
+    T.check("no kind that consensus leaves unbounded skips the account check",
+            all(says({"recipient": k}, False) == PAST for k in ("tpm_ready", "blob", "heartbeat", "alias")))
 
 # ---- the pool hash --------------------------------------------------------------------------------------------------
 a, b = ({"txid": t, "sender": "s", "recipient": "r", "amount": 1, "fee": 1} for t in ("aa", "bb"))

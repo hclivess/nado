@@ -294,9 +294,8 @@ check("another sender is unaffected", p.offer(ftx("R", 3)))
 core = _harness.core_source()
 ann = core[core.index("def maybe_tpm_ready"):core.index("def maybe_tpm_challenge")]
 check("the node's announcer stays quiet while its account is not bonded", "B_MIN" in ann and "_my_acct" in ann)
-mem = open(os.path.join(ROOT, "memserver.py")).read()
-byp = mem[mem.index('elif transaction.get("recipient") not in ("register", "heartbeat", "tpm_enrol"'):][:200]
-check("tpm_ready is no longer in the empty-account bypass", "tpm_ready" not in byp, byp)
+from ops import mempool_door
+check("tpm_ready is no longer in the empty-account bypass", "tpm_ready" not in mempool_door.NO_ACCOUNT_NEEDED)
 js = open(os.path.join(ROOT, "static", "interface.js")).read()
 # (the one exemption since issue #219: upgrading the bound ML-KEM key to its own hybrid form, free once per account —
 # ops/transaction_ops._validate_msgkey bounds it; tests/test_every_offered_scheme_signs_for_every_surface.py J)

@@ -85,25 +85,17 @@ def t_duplicate_unbond_withdraw_is_refused_at_the_door():
     it landed — ~20 identical claims pooled at once, shown to the user as +200 NADO phantom pending.
     The door gate refuses a USER-ORIGIN withdraw while the sender already has one pooled; gossip stays
     exempt so admitted duplicates keep relaying identically (pool-divergence safety)."""
-    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "memserver.py"), encoding="utf8").read()
-    gate = src[src.index("DUPLICATE unbond-withdraw"):]
-    gate = gate[:gate.index("SUPERSEDED")]
-    assert 'user_origin and transaction.get("recipient") == "withdraw"' in gate, \
-        "the withdraw dedupe gate is gone or no longer user-origin-only"
-    assert "already pending" in gate, "the refusal message changed shape"
-    div = src[src.index("DUPLICATE dividend claim"):]
-    div = div[:div.index("SUPERSEDED")]
-    assert 'user_origin and transaction.get("recipient") == "dividend_withdraw"' in div \
-        and '.get("nonce")' in div, "the dividend-claim dedupe gate (per sender+exec-nonce) is gone"
-    cb = src[src.index("COLLECT-BLOB PROPAGATION GUARD"):]
-    cb = cb[:cb.index("DUPLICATE registration")]
-    assert '"op") == "collect_dividend"' in cb and "min_block" in cb, \
-        "the collect-blob min_block gate is gone (h79050/h80403 seed class)"
-    rg = src[src.index("DUPLICATE registration"):]
-    rg = rg[:rg.index("SUPERSEDED")]
-    assert 'transaction.get("recipient") == "register"' in rg and "user_origin" in rg, \
-        "the register dedupe gate is gone"
+    from ops.mempool_door import refusal
+    TIP = 1000
+    tx = lambda kind, **k: {"recipient": kind, "sender": "alice", "max_block": TIP + 20, "min_block": TIP + 4, **k}
+    for kind, data in (("withdraw", {}), ("dividend_withdraw", {"nonce": 7}), ("register", {})):
+        pool = [tx(kind, data=data)]
+        assert "already pending" in (refusal(tx(kind, data=data), TIP, pool, True) or ""), f"a second {kind} is pooled"
+        assert refusal(tx(kind, data=data), TIP, pool, False) is None, f"gossip of a second {kind} is refused: pools differ"
+    assert refusal(tx("dividend_withdraw", data={"nonce": 8}), TIP, [tx("dividend_withdraw", data={"nonce": 7})], True) is None
+    collect = tx("blob", data={"op": "collect_dividend"}, min_block=0)
+    assert "min_block" in (refusal(collect, TIP, [], True) or ""), "the collect-blob gate is gone (h79050/h80403 seed class)"
+    assert refusal(collect, TIP, [], False) is None
     js = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                            "static", "interface.js"), encoding="utf8").read()
     assert "_unbondClaimTarget" in js and js.index("_unbondClaimTarget") < js.index("buildWithdrawUnbondTx(state.wallet"), \

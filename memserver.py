@@ -18,6 +18,7 @@ from ops.transaction_ops import (
     validate_txid
 
 )
+from ops import mempool_door
 from ops import kv_ops   # tx-index oracle: an already-mined txid can never re-enter the mempool
 from versioner import read_version
 
@@ -855,244 +856,58 @@ class MemServer:
                     self._inflight_txids.discard(_txid)
 
     def _merge_transaction_validated(self, transaction, user_origin, _txid):
-        """The validating half of merge_transaction (runs once per txid at a time — see the in-flight set)."""
-        from protocol import TX_LANDING_WINDOW
+        """The validating half of merge_transaction (runs once per txid at a time — see the in-flight set). Cheapest
+        refusal first: length, the door's integer compares, one indexed read, one account read, then the signature."""
+        refuse = lambda message: {"result": False, "message": message}
 
-        # Anti-DoS: hard-cap the mempool so a flood (incl. fee-exempt register/heartbeat spam) cannot
-        # grow it unbounded and OOM the node. Pairs with the per-IP HTTP rate limiter. The lane cap
-        # already stops spam from buying extra block share; this stops it taking the node down.
-        # PERF: O(1) length check on the single pool — a flood already at the cap is rejected in O(1).
+        # The hard cap: a flood (fee-exempt kinds included) cannot grow the pool without bound and take the node down.
         if len(self.transaction_pool) >= self.transaction_pool_max_txs:
-            return {"result": False, "message": "Mempool full"}
-
-        # CHEAP BOUNDS FIRST (audit): the two integer max_block compares run before the LMDB
-        # get_account read — a stale re-gossiped tx (the most common reject under load, since peers
-        # re-serve their whole pool every second) must not cost a DB hit to reject.
-        # `<=` (was `<`): block selection takes only max_block STRICTLY greater than the tip
-        # (remove_outdated_transactions keeps only `tip < max_block`), so a tx targeting the current
-        # tip was acknowledged "Success", could never be mined, and silently aged out — reject it up
-        # front instead.
-        if transaction["max_block"] <= self.latest_block["block_number"]:
-            msg = {"result": False,
-                   "message": "Target block too low"}
-            return msg
-
-        elif transaction["max_block"] > self.latest_block["block_number"] + TX_LANDING_WINDOW:
-            msg = {"result": False,
-                   "message": "Target block too high"}
-            return msg
-
-        # USER-ORIGIN PROPAGATION GUARD (door-level, so it can never diverge pools: a tx refused at its
-        # OWN entry door never exists anywhere). Browser wallets running a stale cached interface.js
-        # still build dividend claims with no min_block — one seeded the h67961 4v5 split, another
-        # forked h68851 AFTER the JS fix shipped (the fix cannot reach a client that has not refreshed).
-        # Gossip-origin txs are exempt: an already-admitted legacy tx must keep relaying identically on
-        # every node.
-        elif (user_origin and transaction.get("recipient") == "dividend_withdraw"
-                and int(transaction.get("min_block", 0) or 0)
-                        < self.latest_block["block_number"] + 4):
-            msg = {"result": False,
-                   "message": "min_block missing or too near: refresh your wallet — claims must give "
-                              "the network time to propagate before they can be mined"}
-            return msg
-
-        # DUPLICATE unbond-withdraw (door-level, user-origin only — same divergence-safety argument as
-        # the dividend gate above). The wallet poll re-entered its auto-claim every tick for the whole
-        # submit->landing gap and each tick built a fresh withdraw (new nonce -> new txid), so ~20
-        # identical claims piled into the pool at once; every copy after the winner died "no pending
-        # unbond to withdraw" and the wallet displayed the pile as phantom incoming credit (+200 shown
-        # for a 10-coin unbond, 2026-08-19). An account has ONE pending-unbond slot, so one in-flight
-        # claim per sender is complete — a second copy can never release more coins. Gossip is exempt:
-        # already-admitted duplicates must keep relaying identically on every node.
-        elif (user_origin and transaction.get("recipient") == "withdraw"
-                and any(t.get("recipient") == "withdraw"
-                        and t.get("sender") == transaction.get("sender")
-                        for t in self.transaction_pool)):
-            msg = {"result": False,
-                   "message": "unbond withdrawal already pending — the earlier claim is still waiting "
-                              "to land"}
-            return msg
-
-        # DUPLICATE dividend claim (same class, observed live 2026-08-19 13:26: 19 copies of one
-        # exec-nonce from a single wallet pooled at once — the exec node lists a dividend as unclaimed
-        # until the claim LANDS, so wallets re-built it every poll tick). The exec nonce identifies the
-        # claim; a second copy for the same (sender, nonce) can never pay out. User-origin only, gossip
-        # exempt — identical divergence-safety argument as the two gates above.
-        elif (user_origin and transaction.get("recipient") == "dividend_withdraw"
-                and any(t.get("recipient") == "dividend_withdraw"
-                        and t.get("sender") == transaction.get("sender")
-                        and (t.get("data") or {}).get("nonce") == (transaction.get("data") or {}).get("nonce")
-                        for t in self.transaction_pool)):
-            msg = {"result": False,
-                   "message": "dividend claim already pending — the earlier claim is still waiting "
-                              "to land"}
-            return msg
-
-        # COLLECT-BLOB PROPAGATION GUARD (user-origin only): the exact rule the dividend_withdraw gate
-        # enforces, for the collect blob that REQUESTS the dividend. Stale cached wallets still build it
-        # with no min_block, and it seeded the ONLY two organic forks after the duty class was closed
-        # (h79050 #32, h80403 #36 — both "only_ours: blob/collect_dividend"). The match is deliberately
-        # narrow — only op == "collect_dividend", which nothing but the wallet's collect path builds —
-        # so game/SDK blobs are untouched. Gossip exempt, as always: door refusals cannot diverge pools.
-        elif (user_origin and transaction.get("recipient") == "blob"
-                and isinstance(transaction.get("data"), dict)
-                and transaction["data"].get("op") == "collect_dividend"
-                and int(transaction.get("min_block", 0) or 0)
-                        < self.latest_block["block_number"] + 4):
-            msg = {"result": False,
-                   "message": "min_block missing or too near: refresh your wallet — claims must give "
-                              "the network time to propagate before they can be mined"}
-            return msg
-
-        # DUPLICATE registration (user-origin only): register is EXACT-landing, so under head churn a
-        # wallet's registration misses its block and the wallet re-mints — 50 registrations sat pooled
-        # at 16:35 (several senders holding 2-3 copies) while exactly one landed in 40 blocks. A second
-        # copy from the same sender while one is still in flight can never register anything extra;
-        # refuse it at the door (gossip exempt) so the pool carries one attempt per wallet.
-        elif (user_origin and transaction.get("recipient") == "register"
-                and any(t.get("recipient") == "register"
-                        and t.get("sender") == transaction.get("sender")
-                        for t in self.transaction_pool)):
-            msg = {"result": False,
-                   "message": "registration already pending — the earlier attempt is still waiting "
-                              "to land"}
-            return msg
-
-        # SUPERSEDED single-duty forms (doc/consensus-aggregation.md): attest/commit/reveal stay
-        # consensus-valid FOREVER (historical blocks carry them; genesis sync replays them), but NEW
-        # ones are refused at the mempool door — every honest validator emits the merged `duty` tx,
-        # which is what bounds the per-epoch consensus load to the committee. LOCAL policy, not a
-        # validity rule, so replay of old blocks is untouched.
-        elif transaction.get("recipient") in ("attest", "commit", "reveal"):
-            return {"result": False, "message": "Superseded by the merged `duty` tx"}
-
-        # AT-MOST-ONCE (2026-07): a txid ALREADY MINED (recorded in the on-chain tx-index by an ancestor
-        # block) can never re-enter the mempool. A txid hashes the tx content, so an IDENTICAL transaction
-        # has an identical txid — reintroducing/replaying the same transaction is impossible at the entry
-        # point. Checked EARLY (one indexed read, before the account read + txid recompute): a re-gossiped
-        # already-mined tx is the exact flood the old bug produced. A genuine re-send is a NEW tx (fresh
-        # nonce -> fresh txid) the wallet builds on the user's action; it is not blocked here.
-        elif isinstance(transaction.get("txid"), str) and kv_ops.tx_get(transaction["txid"]) is not None:
-            return {"result": False, "message": "Already mined"}
-
-        # OPEN-lane onboarding: register/heartbeat are fee-exempt ENTRY txs — a brand-new zero-coin
-        # address has no on-chain account YET (registration is what creates it), so they must bypass
-        # the empty-account anti-spam gate. (register is PoW-gated and heartbeat requires registered=1
-        # in validate_transaction, so this opens no spam hole.) Spending txs still need a funded account.
-        # tpm_enrol joins the onboarding bypass for the same reason register did: a machine attesting its
-        # chip for the first time has no on-chain account yet, and requiring one would mean an identity
-        # must be funded before it can prove it owns hardware — which inverts the point of a lane that
-        # exists so a participant with no capital can take part. It opens no spam hole: validation
-        # refuses any enrolment whose endorsement chain does not verify to a pinned silicon-vendor root,
-        # and allows only ONE open enrolment per chip at a time (ops/transaction_ops), so the ceiling is
-        # the number of genuine vendor-signed certificates an attacker holds, once per expiry window.
-        # ALL FOUR ENROLMENT MESSAGES ARE HERE, and the three that were missing cost a completed proof.
-        # An earlier version listed only tpm_enrol, reasoning that tpm_challenge and tpm_reveal come from
-        # drawn challengers who are established producers, and that tpm_commit "comes from the account
-        # that opened the enrolment, which by then exists". That last clause is simply false: opening an
-        # enrolment writes no account, and the opener is a throwaway identity by design — the helper
-        # signs with a key it generates beside itself precisely so nobody pastes a wallet key. So the
-        # first chip to ever open its credentials on real silicon got "Empty account" at the COMMIT, one
-        # recipient further along than the bug this bypass was added to fix.
-        #
-        # Bypassing costs nothing in spam terms because the account check is the WEAKEST gate any of
-        # these messages pass. validate_transaction refuses a challenge or reveal whose sender is not a
-        # drawn challenger for a live record, refuses a commit that is not the state transition the
-        # record is waiting for, and refuses an enrolment whose endorsement chain does not verify to a
-        # pinned silicon-vendor root. An attacker with no account gains the right to have those rules
-        # reject it. Requiring capital before a participant may finish proving it owns hardware inverts
-        # the point of a lane that exists for participants who have none.
-        #
-        # legacy_claim JOINED IT (gen 28): the claimant's format-2 address holds nothing until the claim lands, and the
-        # claim is bounded by consensus — one per old address, only an unkeyed old address with a balance, consumed.
-        # unshield JOINED IT (gen-29 rehearsal, 2026-10-26): a recipient whose money arrived PRIVATELY has no L1 account until
-        # its first withdrawal lands, so its fee-exempt claim was refused "Empty account" and the wallet said "still
-        # settling" for ever. The claim is bounded by consensus like legacy_claim: a valid exit proof against the
-        # SETTLED root, its (addr, nonce) nullifier burned, the claimant the exit's own address — once per exit.
-        # tpm_ready LEFT THIS LIST (audit 2026-09-27): an announcement from a never-funded address was the one free,
-        # unbounded, account-creating message on the chain (protocol.py "NO FREE REPEATABLE TRANSACTIONS"). Its honest
-        # sender is a node that already holds an account, and a bonded one. NOTE: this check is mempool policy only —
-        # consensus never runs it — so it is never the bound that makes a kind safe; validate_transaction is.
-        elif transaction.get("recipient") not in ("register", "heartbeat", "tpm_enrol",
-                                                  "tpm_challenge", "tpm_commit", "tpm_reveal", "legacy_claim", "unshield") \
-                and not get_account(transaction["sender"], create_on_error=False):
-            msg = {"result": False,
-                   "message": "Empty account"}
-            return msg
-
-        elif not validate_txid(transaction, logger=self.logger):  # always enforced (compat gate gone)
-            msg = {"result": False,
-                   "message": "Invalid txid"}
-            return msg
-        # NOTE: the old byte-size validate_base_fee gate is removed: get_byte_size is
-        # sys.getsizeof(repr(...)) and is non-deterministic, so it is unsafe as a fee rule.
-        # The deterministic MIN_TX_FEE floor is enforced in validate_transaction below.
-
-        else:
-            # Re-check by TXID, not by deep dict comparison. validate_txid above guarantees
-            # txid == hash(content), so identical content means an identical txid — the O(1) set check
-            # is exactly as strong as the old `transaction in self.transaction_pool`, which walked the
-            # whole pool doing full-dict __eq__ on every genuinely NEW tx (the one case the fast path
-            # at the top of this method cannot short-circuit). Kept rather than deleted because another
-            # thread can have added this txid since that fast path ran.
-            # NOT THE CONVERSE: one txid is not one body — the signature/public_key are outside the txid, so a second
-            # spelling of a pooled tx lands here as "Already present" and the first-seen copy stays, on each node its
-            # own (audit 2026-09-25; excluded_witness_check pins the hex spelling, the "KNOWN OPEN" variants remain).
-            if transaction.get("txid") in self._pool_txid_set():
-                # Idempotent: already pooled (e.g. a re-gossiped heartbeat) — a benign success, not an
-                # error (matches the "already present" handling clients now expect).
-                return {"message": "Already present", "result": True}
-            # THE ENROLMENT MESSAGES ARE JUDGED WHERE THEY CAN FIRST LAND (2026-10-06, found by the wallet-challenger walk).
-            # tpm_challenge / tpm_commit / tpm_reveal each "must land in a later block" than the message they answer, and
-            # none can land before tip + 1 (nor before its own min_block). Judged at the tip, a commit sent while the last
-            # challenge was still the tip was REFUSED — the shipped TPM helper exits on that refusal — although it could
-            # only ever land after it. Judging at the earliest landing height admits exactly what the block will accept;
-            # every block still re-validates each tx at its real height, so this is mempool policy, not consensus.
-            # INVARIANT: only these three — never widen it to a recipient whose rules read "the current state at tip".
-            _vh = self.latest_block["block_number"]
-            if transaction.get("recipient") in ("tpm_challenge", "tpm_commit", "tpm_reveal"):
-                _vh = max(int(_vh) + 1, int(transaction.get("min_block") or 0))
-            try:
-                validate_transaction(transaction=transaction,
-                                     logger=self.logger,
-                                     block_height=_vh)
-            except Exception as e:
-                msg = {"result": False,
-                       "message": f"Could not merge remote transaction: {e}"}
-                return msg
-            else:
-                try:
-                    validate_single_spending(transaction_pool=self.transaction_pool, transaction=transaction)
-
-                    # mutation tail under the mempool lock: the membership re-check and the append+sort
-                    # must be atomic vs the core loop's drain/production swaps and vs sibling
-                    # merge_transaction calls on other threads (double-accept / lost-append races).
-                    with self.mempool_lock:
-                        if _txid not in self._pool_txid_set():
-                            ok, victim = self._free_pool_admit(transaction)
-                            if not ok:
-                                return {"result": False,
-                                        "message": "Too many pending fee-exempt transactions from this sender"}
-                            if victim is not None:
-                                self._transaction_pool.remove(victim)
-                            self._transaction_pool.append(transaction)
-                            self.pool_gen += 1   # in-place append — bump the content signal by hand
-
-                except Exception as e:
-                    msg = f"Remote transaction failed to validate: {e}"
-                    self.logger.info(msg)
-                    # NO sender-wide purge (2026-09-01). This used to drop EVERY pooled tx of the sender on
-                    # an aggregate-spend refusal — but an "Overspending balance" here is routinely
-                    # branch/timing skew (a dividend credit or funding that one node has applied and
-                    # another has not yet), not a double-spend attempt; purging made THIS node's pool
-                    # diverge from every peer that kept the sender's other txs, and deterministic
-                    # production turned that into the 08-31 splits. Double-spends cannot land anyway:
-                    # verify_block enforces whole-block spending, and _candidate_pool keeps our own
-                    # candidate within balance. Refuse just this tx; it cools briefly and is re-tried.
-                    return {"message": msg,
-                            "result": False}
-
-            return {"message": "Success", "result": True}
+            return refuse("Mempool full")
+        tip = self.latest_block["block_number"]
+        why = mempool_door.refusal(transaction, tip, self.transaction_pool, user_origin)
+        if why:
+            return refuse(why)
+        # AT MOST ONCE: a txid hashes the content, so a mined txid is the same transaction again. A genuine re-send carries a
+        # fresh nonce and so a fresh txid.
+        if isinstance(transaction.get("txid"), str) and kv_ops.tx_get(transaction["txid"]) is not None:
+            return refuse("Already mined")
+        if (transaction.get("recipient") not in mempool_door.NO_ACCOUNT_NEEDED
+                and not get_account(transaction["sender"], create_on_error=False)):
+            return refuse("Empty account")
+        if not validate_txid(transaction, logger=self.logger):
+            return refuse("Invalid txid")
+        # Again by txid, since another thread may have pooled it after merge_transaction's first look. One txid is not one
+        # BODY: the signature is outside it, so a second spelling lands here and the first-seen copy stays, on each node its
+        # own (audit 2026-09-25; excluded_witness_check pins the hex spelling, the "KNOWN OPEN" variants remain).
+        if transaction.get("txid") in self._pool_txid_set():
+            return {"message": "Already present", "result": True}
+        try:
+            validate_transaction(transaction=transaction, logger=self.logger,
+                                 block_height=mempool_door.landing_height(transaction, tip))
+        except Exception as e:
+            return refuse(f"Could not merge remote transaction: {e}")
+        try:
+            validate_single_spending(transaction_pool=self.transaction_pool, transaction=transaction)
+            # The membership re-check and the append are one step against the core loop's pool swaps and against sibling
+            # merges on other threads (double accept, lost append).
+            with self.mempool_lock:
+                if _txid not in self._pool_txid_set():
+                    ok, victim = self._free_pool_admit(transaction)
+                    if not ok:
+                        return refuse("Too many pending fee-exempt transactions from this sender")
+                    if victim is not None:
+                        self._transaction_pool.remove(victim)
+                    self._transaction_pool.append(transaction)
+                    self.pool_gen += 1   # in-place append — bump the content signal by hand
+        except Exception as e:
+            # ONLY THIS TX (2026-09-01): dropping every pooled tx of the sender made this node's pool differ from its peers'
+            # over what is routinely timing skew (a credit one node has applied and another has not), and that seeded the
+            # 08-31 splits. A double spend cannot land anyway: verify_block enforces whole-block spending and
+            # _candidate_pool keeps our own candidate within balance.
+            msg = f"Remote transaction failed to validate: {e}"
+            self.logger.info(msg)
+            return refuse(msg)
+        return {"message": "Success", "result": True}
 
     def _free_pool_admit(self, transaction):
         """(admit?, tx to evict) under protocol.FREE_POOL_PER_SENDER — MEMPOOL POLICY, not consensus (audit 2026-09-27).
