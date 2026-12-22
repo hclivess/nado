@@ -78,7 +78,7 @@ impl BlakeStatement0 {
         sizes.push(blake_scheduler_info().mask_offsets.as_cols_ref().map_cols(|_| self.log_size));
         for l in ROUND_LOG_SPLIT {
             sizes.push(
-                blake_round_info().mask_offsets.as_cols_ref().map_cols(|_| self.log_size + l),
+                blake_round_info(false).mask_offsets.as_cols_ref().map_cols(|_| self.log_size + l),
             );
         }
         sizes.push(xor_table::xor12::trace_sizes::<12, 4>());
@@ -168,6 +168,7 @@ impl BlakeComponents {
                     log_size: stmt0.log_size,
                     blake_lookup_elements: all_elements.blake_elements.clone(),
                     round_lookup_elements: all_elements.round_elements.clone(),
+                    selective: false,
                     claimed_sum: stmt1.scheduler_claimed_sum,
                 },
                 stmt1.scheduler_claimed_sum,
@@ -182,6 +183,7 @@ impl BlakeComponents {
                             log_size: stmt0.log_size + l,
                             xor_lookup_elements: all_elements.xor_elements.clone(),
                             round_lookup_elements: all_elements.round_elements.clone(),
+                            selective: false,
                             claimed_sum,
                         },
                         claimed_sum,
@@ -314,7 +316,7 @@ where
 
     // Scheduler.
     let (scheduler_trace, scheduler_lookup_data, round_inputs) =
-        scheduler::gen_trace(log_size, &blake_inputs);
+        scheduler::gen_trace(log_size, &blake_inputs, false);
 
     // Rounds.
     let mut xor_accums = XorAccums::default();
@@ -324,7 +326,7 @@ where
         multiunzip(ROUND_LOG_SPLIT.map(|l| {
             let (cur_inputs, r) = rest.split_at(1 << (log_size - LOG_N_LANES + l));
             rest = r;
-            round::generate_trace(log_size + l, cur_inputs, &mut xor_accums)
+            round::generate_trace(log_size + l, cur_inputs, &mut xor_accums, false)
         }));
 
     // Xor tables.
@@ -365,6 +367,7 @@ where
         scheduler_lookup_data,
         &all_elements.round_elements,
         &all_elements.blake_elements,
+        false,
     );
 
     let (round_traces, round_claimed_sums): (Vec<_>, Vec<_>) =

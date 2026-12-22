@@ -28,6 +28,8 @@ pub struct BlakeRoundLookupData {
     xor_lookups: Vec<(u32, [BaseColumn; 3])>,
     /// A column of round lookup values (v_in, v_out, m).
     round_lookup: [BaseColumn; N_ROUND_INPUT_FELTS],
+    /// #247: how many times each row yields its round, None in the plain layout (once)
+    mult: Option<BaseColumn>,
 }
 
 pub struct TraceGenerator {
@@ -37,9 +39,9 @@ pub struct TraceGenerator {
     round_lookup: [BaseColumn; N_ROUND_INPUT_FELTS],
 }
 impl TraceGenerator {
-    fn new(log_size: u32) -> Self {
+    fn new(log_size: u32, selective: bool) -> Self {
         assert!(log_size >= LOG_N_LANES);
-        let trace = (0..blake_round_info().mask_offsets[ORIGINAL_TRACE_IDX].len())
+        let trace = (0..blake_round_info(selective).mask_offsets[ORIGINAL_TRACE_IDX].len())
             .map(|_| unsafe { Col::<SimdBackend, BaseField>::uninitialized(1 << log_size) })
             .collect_vec();
         Self {
@@ -199,32 +201,41 @@ impl TraceGeneratorRow<'_> {
 pub struct BlakeRoundInput {
     pub v: [u32x16; STATE_SIZE],
     pub m: [u32x16; STATE_SIZE],
+    /// #247: how many times a selective scheduler uses this round (0 = padding); the plain layout ignores it
+    pub mult: u32x16,
 }
 
 pub fn generate_trace(
     log_size: u32,
     inputs: &[BlakeRoundInput],
     xor_accum: &mut XorAccums,
+    selective: bool,
 ) -> (ColumnVec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>, BlakeRoundLookupData) {
     let _span = span!(Level::INFO, "Round Generation").entered();
-    let mut generator = TraceGenerator::new(log_size);
+    let mut generator = TraceGenerator::new(log_size, selective);
 
     for vec_row in 0..(1 << (log_size - LOG_N_LANES)) {
         let mut row_gen = generator.gen_row(vec_row);
-        let BlakeRoundInput { v, m } = inputs.get(vec_row).copied().unwrap_or_default();
+        let BlakeRoundInput { v, m, mult } = inputs.get(vec_row).copied().unwrap_or_default();
         row_gen.generate(v, m);
+        if selective {
+            // the last column (constraints.rs reads it after the round)
+            row_gen.append_felt(mult);
+        }
         for (w, [a, b, _c]) in &generator.xor_lookups {
             let a = a.data[vec_row].into_simd();
             let b = b.data[vec_row].into_simd();
             xor_accum.add_input(*w, a, b);
         }
     }
+    let mult = selective.then(|| generator.trace.last().expect("the multiplicity column").clone());
     let domain = CanonicCoset::new(log_size).circle_domain();
     (
         generator.trace.into_iter().map(|eval| CircleEvaluation::new(domain, eval)).collect(),
         BlakeRoundLookupData {
             xor_lookups: generator.xor_lookups,
             round_lookup: generator.round_lookup,
+            mult,
         },
     )
 }
@@ -256,7 +267,8 @@ pub fn generate_interaction_trace(
     for vec_row in 0..(1 << (log_size - LOG_N_LANES)) {
         let p = round_lookup_elements
             .combine(&lookup_data.round_lookup.each_ref().map(|l| l.data[vec_row]));
-        col_gen.write_frac(vec_row, -PackedSecureField::one(), p);
+        let yields = lookup_data.mult.as_ref().map_or(PackedSecureField::one(), |c| PackedSecureField::from(c.data[vec_row]));
+        col_gen.write_frac(vec_row, -yields, p);
     }
     col_gen.finalize_col();
 

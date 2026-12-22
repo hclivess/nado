@@ -49,6 +49,7 @@ impl BlakeSchedulerLookupData {
 pub fn gen_trace(
     log_size: u32,
     inputs: &[BlakeInput],
+    selective: bool,
 ) -> (
     ColumnVec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>,
     BlakeSchedulerLookupData,
@@ -85,7 +86,10 @@ pub fn gen_trace(
             write_u32_array(v, &mut col_index);
 
             let round_m = blake2s::SIGMA[r].map(|i| m[i as usize]);
-            round_inputs.push(BlakeRoundInput { v: prev_v, m: round_m });
+            // #247: a selective scheduler's padding rows use no round, so none is made for them
+            if !selective || vec_row < inputs.len() {
+                round_inputs.push(BlakeRoundInput { v: prev_v, m: round_m, mult });
+            }
 
             chain![
                 prev_v.iter().flat_map(to_felts),
@@ -121,6 +125,7 @@ pub fn gen_interaction_trace(
     lookup_data: BlakeSchedulerLookupData,
     round_lookup_elements: &RoundElements,
     blake_lookup_elements: &BlakeElements,
+    selective: bool,
 ) -> (ColumnVec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>, SecureField) {
     let _span = span!(Level::INFO, "Generate scheduler interaction trace").entered();
 
@@ -135,7 +140,9 @@ pub fn gen_interaction_trace(
                 round_lookup_elements.combine(&l0.each_ref().map(|l| l.data[vec_row]));
             let p1: PackedSecureField =
                 round_lookup_elements.combine(&l1.each_ref().map(|l| l.data[vec_row]));
-            col_gen.write_frac(vec_row, p0 + p1, p0 * p1);
+            // INVARIANT (#247): the numerator constraints.rs gives a pair, `uses * (p0 + p1)`
+            let sum = if selective { (p0 + p1) * lookup_data.mult.data[vec_row] } else { p0 + p1 };
+            col_gen.write_frac(vec_row, sum, p0 * p1);
         }
 
         col_gen.finalize_col();

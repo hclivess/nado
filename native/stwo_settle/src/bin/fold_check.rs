@@ -9,7 +9,7 @@
 //! element draw Bits is PROVABLE; only the verifier's derivation of the roles refuses it. Measures the honest verify,
 //! then proves and refuses each relabelling, in the prefix and in the tail.
 use nado_stwo_settle::blake::bridge::BridgeTamper;
-use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, entry_ops, prove_chain, prove_merged, prove_shared, record_verify};
+use nado_stwo_settle::blake::chain::{PathTree, Role, TOp, Tamper, capture_deep, entry_ops, prove_chain, verify_chain, prove_merged, prove_shared, record_verify};
 use stwo::core::fields::m31::BaseField;
 use stwo::core::fields::qm31::SecureField;
 use nado_stwo_settle::blake::fold::{DeepTamper, FoldStatement, RowTamper, Tamper as FoldTamper, deep_statement, fri_layers, prove_deep, prove_fold, verify_deep, verify_fold};
@@ -22,6 +22,22 @@ fn main() {
     let cfg = node_config();
     let ops = vec![TOp::Mix(vec![1, 2, 3]), TOp::Draw, TOp::Mix(vec![7; 8]), TOp::Draw, TOp::Draw];
     let (ast, apf) = prove_chain(&ops, &[], cfg, Tamper::None).expect("A proves");
+    // #247 selective rounds: a chain row that publishes a compression whose rounds nobody yields, beside the chain's own
+    // shape forgeries. An honest proof verifying (record_verify below) is the control.
+    let mut chain_ok = true;
+    for (name, t) in [("a compression published without its rounds", Tamper::UnprovenRounds), ("a real chain row laid out as padding", Tamper::RealAsPad),
+        ("a padding chain row marked real", Tamper::PadAsReal), ("a mix that starts from an older digest", Tamper::StaleDigest)] {
+        match prove_chain(&ops, &[], cfg, t) {
+            Err(e) => println!("{name}: the prover refuses ({})", &e[..e.len().min(60)]),
+            Ok((st, pf)) => {
+                let r = verify_chain(&st, pf, cfg);
+                println!("{name}: {r:?}");
+                chain_ok &= r.is_err();
+            }
+        }
+    }
+    println!("every forged chain is refused: {chain_ok}");
+    assert!(chain_ok);
     let rec = record_verify(&ast, apf.clone(), cfg).expect("A verifies on the recording channel");
     let inp = capture_deep(&ast, apf.clone(), cfg).expect("capture");
     let pts: Vec<PathTree> = inp.trees.iter().map(|t| PathTree::from_open(t).expect("stwo accepts A's openings")).collect();

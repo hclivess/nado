@@ -13,6 +13,7 @@ pub fn eval_blake_scheduler_constraints<E: EvalAtRow>(
     eval: &mut E,
     blake_lookup_elements: &BlakeElements,
     round_lookup_elements: &RoundElements,
+    selective: bool,
 ) {
     let messages: [Fu32<E::F>; STATE_SIZE] = std::array::from_fn(|_| eval_next_u32(eval));
     let states: [[Fu32<E::F>; STATE_SIZE]; N_ROUNDS + 1] =
@@ -20,6 +21,13 @@ pub fn eval_blake_scheduler_constraints<E: EvalAtRow>(
     // NADO (stwo_settle): how many times a consumer (the settlement path component) uses this row's compression. A
     // free multiplicity on a table row is sound — the row IS a proven compression — and lets padding rows publish 0.
     let mult = eval.next_trace_mask();
+    // NADO (#247): a selective scheduler consumes its ten rounds `mult` times, so a padding row (mult 0) needs no round
+    // rows at all.
+    // INVARIANT: the rounds and the published compression carry the SAME multiplicity. A row with mult 0 holds free
+    // witness and publishes nothing; any other multiplicity needs that many yields of each of its rounds, and only a
+    // proven round row yields one (round/constraints.rs). Two separate multiplicities here would let a row publish a
+    // compression nobody proved: fold_check's UnprovenRounds is that prover.
+    let uses = if selective { E::EF::from(mult.clone()) } else { E::EF::one() };
 
     // Schedule.
     // pairs (0, 1), (2, 3), ...: array_chunks is nightly-only and this evaluator builds on stable (N_ROUNDS is even)
@@ -36,8 +44,8 @@ pub fn eval_blake_scheduler_constraints<E: EvalAtRow>(
             ]
             .collect_vec()
         });
-        eval.add_to_relation(RelationEntry::new(round_lookup_elements, E::EF::one(), &elems_i));
-        eval.add_to_relation(RelationEntry::new(round_lookup_elements, E::EF::one(), &elems_j));
+        eval.add_to_relation(RelationEntry::new(round_lookup_elements, uses.clone(), &elems_i));
+        eval.add_to_relation(RelationEntry::new(round_lookup_elements, uses.clone(), &elems_j));
     }
 
     let input_state = &states[0];

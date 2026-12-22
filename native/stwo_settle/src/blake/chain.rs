@@ -72,7 +72,7 @@ use super::scheduler::{BlakeElements, BlakeSchedulerComponent, BlakeSchedulerEva
 #[cfg(feature = "prover")]
 use super::scheduler::{self, BlakeInput};
 use super::xor_table::{xor4, xor7, xor8, xor9, xor12};
-use super::{BlakeXorElements, Fu32, ROUND_LOG_SPLIT};
+use super::{BlakeXorElements, Fu32, N_ROUNDS};
 #[cfg(feature = "prover")]
 use super::{XorAccums, round};
 use crate::csmt_ref::{IV, rounds};
@@ -540,6 +540,31 @@ fn log_for(shape: &Shape) -> u32 {
     (n_rows(shape).next_power_of_two().trailing_zeros()).max(LOG_N_LANES)
 }
 
+/// #247: log sizes of the round tables: just enough rows for the ten rounds of every REAL compression (padding rows of the
+/// scheduler use none), as at most three power-of-two tables. The scheduler hands its rounds over a SIMD row at a time,
+/// so the count is in packed rows. The rounds are ~87 % of the chain's cells, so this is what sets the fold's time and
+/// memory: with one round table set per padded row, 19,958 compressions paid for 32,768.
+// INVARIANT: a function of the statement's shape alone (n_rows). The verifier derives the same sizes from the statement it
+// holds, and never reads them from the proof.
+fn round_logs(rows: usize) -> Vec<u32> {
+    const MAX_TABLES: usize = 3;
+    let need = (rows.div_ceil(1 << LOG_N_LANES) * N_ROUNDS).max(1);
+    let (mut rest, mut logs) = (need, vec![]);
+    while rest > 0 {
+        let up = rest.next_power_of_two();
+        // another table costs its own ~640 opened columns: take it only when rounding up would waste over 1/16
+        let l = if logs.len() + 1 == MAX_TABLES || (up - rest) * 16 <= need { up.ilog2() } else { rest.ilog2() };
+        logs.push(l + LOG_N_LANES);
+        rest = rest.saturating_sub(1 << l);
+    }
+    logs
+}
+/// The largest table of the chain's component set, the 2^16-row xor tables included.
+#[cfg(feature = "prover")]
+fn log_top(log: u32, rounds: &[u32]) -> u32 {
+    rounds.iter().copied().fold(log.max(16), u32::max)
+}
+
 #[cfg(feature = "prover")]
 type Evals = Vec<CircleEvaluation<SimdBackend, BaseField, BitReversedOrder>>;
 #[cfg(feature = "prover")]
@@ -804,6 +829,8 @@ pub enum Tamper {
     RealAsPad,
     /// stage 12: the first padding row marked real (its shape all zero, its compression honest)
     PadAsReal,
+    /// selective rounds: the first row publishes its compression while its ten rounds are yielded zero times
+    UnprovenRounds,
 }
 
 struct RowW {
@@ -1125,28 +1152,28 @@ struct Components {
     chain: ChainComponent,
 }
 impl Components {
-    fn new(log: u32, el: &Elements, s: &[SecureField]) -> Self {
-        Self::new_in(&mut TraceLocationAllocator::new_with_preprocessed_columns(&pre_ids()), log, el, s)
+    fn new(log: u32, rl: &[u32], el: &Elements, s: &[SecureField]) -> Self {
+        Self::new_in(&mut TraceLocationAllocator::new_with_preprocessed_columns(&pre_ids()), log, rl, el, s)
     }
     /// #247 stage 8a: placed by an allocator shared with the DEEP components (prove_merged).
-    fn new_in(alloc: &mut TraceLocationAllocator, log: u32, el: &Elements, s: &[SecureField]) -> Self {
+    fn new_in(alloc: &mut TraceLocationAllocator, log: u32, rl: &[u32], el: &Elements, s: &[SecureField]) -> Self {
         let scheduler = BlakeSchedulerComponent::new(
             alloc,
-            BlakeSchedulerEval { log_size: log, blake_lookup_elements: el.blake.clone(), round_lookup_elements: el.round.clone(), claimed_sum: s[0] },
+            BlakeSchedulerEval { log_size: log, blake_lookup_elements: el.blake.clone(), round_lookup_elements: el.round.clone(), selective: true, claimed_sum: s[0] },
             s[0],
         );
-        let rounds = ROUND_LOG_SPLIT
+        let rounds = rl
             .iter()
             .enumerate()
-            .map(|(i, l)| {
+            .map(|(i, &l)| {
                 BlakeRoundComponent::new(
                     alloc,
-                    BlakeRoundEval { log_size: log + l, xor_lookup_elements: el.xor.clone(), round_lookup_elements: el.round.clone(), claimed_sum: s[1 + i] },
+                    BlakeRoundEval { log_size: l, xor_lookup_elements: el.xor.clone(), round_lookup_elements: el.round.clone(), selective: true, claimed_sum: s[1 + i] },
                     s[1 + i],
                 )
             })
             .collect();
-        let k = 1 + ROUND_LOG_SPLIT.len();
+        let k = 1 + rl.len();
         Self {
             scheduler,
             rounds,
@@ -1176,11 +1203,11 @@ impl Components {
     }
 }
 
-fn log_sizes(log: u32) -> TreeVec<Vec<u32>> {
+fn log_sizes(log: u32, rl: &[u32]) -> TreeVec<Vec<u32>> {
     let mut sizes = vec![];
     sizes.push(blake_scheduler_info().mask_offsets.as_cols_ref().map_cols(|_| log));
-    for l in ROUND_LOG_SPLIT {
-        sizes.push(blake_round_info().mask_offsets.as_cols_ref().map_cols(|_| log + l));
+    for &l in rl {
+        sizes.push(blake_round_info(true).mask_offsets.as_cols_ref().map_cols(|_| l));
     }
     sizes.push(xor12::trace_sizes::<12, 4>());
     sizes.push(xor9::trace_sizes::<9, 2>());
@@ -1223,8 +1250,8 @@ pub struct ChainProof {
 }
 
 #[cfg(feature = "prover")]
-fn twiddles_for(log: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
-    let log_max = (log + *ROUND_LOG_SPLIT.iter().max().unwrap()).max(16);
+fn twiddles_for(log: u32, rl: &[u32], config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
+    let log_max = log_top(log, rl);
     SimdBackend::precompute_twiddles(CanonicCoset::new(log_max + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
 
@@ -1262,7 +1289,7 @@ pub fn prove_chain_roles(ops: &[TOp], roles: &[Role], trees: &[PathTree], config
 pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usize], config: PcsConfig, tamper: Tamper) -> Result<(Statement, ChainProof), String> {
     let p = chain_parts(ops, roles, trees, root_ops, tamper)?;
     let log = p.log;
-    let tw = twiddles_for(log, config);
+    let tw = twiddles_for(log, &p.rl, config);
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
     p.st.mix_into(channel);
@@ -1281,7 +1308,7 @@ pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_
     tb.extend_evals(inter);
     channel.mix_felts(&sums);
     tb.commit(channel);
-    let comps = Components::new(log, &el, &sums);
+    let comps = Components::new(log, &p.rl, &el, &sums);
     let stark = prove::<SimdBackend, Blake2sMerkleChannel>(&comps.provers(), channel, cs).map_err(|e| format!("{e:?}"))?;
     Ok((p.st, ChainProof { log_size: log, sums, stark }))
 }
@@ -1292,6 +1319,8 @@ pub fn prove_chain_linked(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_
 struct ChainParts {
     st: Statement,
     log: u32,
+    /// the round tables' log sizes (round_logs)
+    rl: Vec<u32>,
     pre: Evals,
     base: Evals,
     inter: Box<dyn FnOnce(&Elements) -> (Evals, Vec<SecureField>)>,
@@ -1306,7 +1335,7 @@ fn chain_parts(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usiz
     let (_, draws, fin, _) = witness(ops, &honest, Tamper::None);
     let st = Statement { ops: ops.to_vec(), draws, roles: roles.to_vec(), fin, opens, root_ops: root_ops.to_vec() };
     let lens = st.shape().ok_or("the openings are not one rectangular shape per tree")?;
-    let log = log_for(&lens);
+    let (log, rl) = (log_for(&lens), round_logs(n_rows(&lens)));
     let pre = pre_tree(log);
 
     let mut inputs = vec![];
@@ -1318,14 +1347,19 @@ fn chain_parts(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usiz
             mult: u32x16::from_array(std::array::from_fn(|l| (l < ch.len()) as u32)),
         });
     }
-    let (sched_trace, sched_lookup, round_inputs) = scheduler::gen_trace(log, &inputs);
+    let (sched_trace, sched_lookup, mut round_inputs) = scheduler::gen_trace(log, &inputs, true);
+    if tamper == Tamper::UnprovenRounds {
+        round_inputs[..N_ROUNDS].iter_mut().for_each(|r| r.mult.as_mut_array()[0] = 0);
+    }
     let mut xa = XorAccums::default();
     let mut rest = &round_inputs[..];
-    let (round_traces, round_lookup): (Vec<_>, Vec<_>) = multiunzip(ROUND_LOG_SPLIT.map(|l| {
-        let (cur, r) = rest.split_at(1 << (log - LOG_N_LANES + l));
+    let (round_traces, round_lookup): (Vec<_>, Vec<_>) = multiunzip(rl.iter().map(|&l| {
+        // the last table may be longer than what is left: generate_trace fills it with rounds of multiplicity 0
+        let (cur, r) = rest.split_at(rest.len().min(1 << (l - LOG_N_LANES)));
         rest = r;
-        round::generate_trace(log + l, cur, &mut xa)
+        round::generate_trace(l, cur, &mut xa, true)
     }));
+    debug_assert!(rest.is_empty(), "round_logs covers every real round");
     let pt = chain_trace(&rows, &lens, log, &mut xa, tamper);
     let (x12, xl12) = xor12::generate_trace(xa.xor12);
     let (x9, xl9) = xor9::generate_trace(xa.xor9);
@@ -1333,10 +1367,11 @@ fn chain_parts(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usiz
     let (x7, xl7) = xor7::generate_trace(xa.xor7);
     let (x4, xl4) = xor4::generate_trace(xa.xor4);
     let base = chain![sched_trace, round_traces.into_iter().flatten(), x12, x9, x8, x7, x4, pt.trace.clone()].collect_vec();
+    let logs = rl.clone();
     let inter = Box::new(move |el: &Elements| {
-        let (s_tr, s_sum) = scheduler::gen_interaction_trace(log, sched_lookup, &el.round, &el.blake);
+        let (s_tr, s_sum) = scheduler::gen_interaction_trace(log, sched_lookup, &el.round, &el.blake, true);
         let (r_tr, r_sums): (Vec<_>, Vec<_>) =
-            multiunzip(ROUND_LOG_SPLIT.iter().zip(round_lookup).map(|(l, ld)| round::generate_interaction_trace(log + l, ld, &el.xor, &el.round)));
+            multiunzip(logs.iter().zip(round_lookup).map(|(&l, ld)| round::generate_interaction_trace(l, ld, &el.xor, &el.round)));
         let (i12, s12) = xor12::generate_interaction_trace(xl12, &el.xor.xor12);
         let (i9, s9) = xor9::generate_interaction_trace(xl9, &el.xor.xor9);
         let (i8, s8) = xor8::generate_interaction_trace(xl8, &el.xor.xor8);
@@ -1346,7 +1381,7 @@ fn chain_parts(ops: &[TOp], roles: &[Role], trees: &[PathTree], root_ops: &[usiz
         let sums: Vec<SecureField> = chain![[s_sum], r_sums, [s12, s9, s8, s7, s4, c_sum]].collect();
         (chain![s_tr, r_tr.into_iter().flatten(), i12, i9, i8, i7, i4, c_tr].collect_vec(), sums)
     });
-    Ok(ChainParts { st, log, pre, base, inter })
+    Ok(ChainParts { st, log, rl, pre, base, inter })
 }
 
 /// #247 stage 8a/8c: the linked chain proof, the DEEP proof and the private leaf bridge as ONE stark — one commitment
@@ -1364,8 +1399,8 @@ pub struct MergedProof {
 }
 
 #[cfg(feature = "prover")]
-fn merged_twiddles(log: u32, (lp, lw, lh, ll): super::fold::DeepLogs, lb: u32, lf: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
-    let log_max = (log + *ROUND_LOG_SPLIT.iter().max().unwrap()).max(16).max(lp).max(lw).max(lh).max(ll).max(lb).max(lf);
+fn merged_twiddles(log: u32, rl: &[u32], (lp, lw, lh, ll): super::fold::DeepLogs, lb: u32, lf: u32, config: PcsConfig) -> stwo::prover::poly::twiddles::TwiddleTree<SimdBackend> {
+    let log_max = log_top(log, rl).max(lp).max(lw).max(lh).max(ll).max(lb).max(lf);
     SimdBackend::precompute_twiddles(CanonicCoset::new(log_max + 1 + config.fri_config.log_blowup_factor).circle_domain().half_coset)
 }
 
@@ -1424,7 +1459,7 @@ fn prove_merged_in(
     let f = fold.map(|(fs, t)| super::fold::fold_parts(fs, config.fri_config, t)).transpose()?;
     let lf = f.as_ref().map_or(0, |f| f.ls.0.max(f.ls.1));
     let log = p.log;
-    let tw = merged_twiddles(log, d.ls, b.log, lf, config);
+    let tw = merged_twiddles(log, &p.rl, d.ls, b.log, lf, config);
     let channel = &mut merged_channel(&p.st, ds, fold.map(|x| x.0), config);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     cs.set_store_polynomials_coefficients();
@@ -1453,7 +1488,7 @@ fn prove_merged_in(
     channel.mix_felts(&chain![chain_sums.iter().copied(), deep_sums.iter().copied(), [bridge_sum], fold_sums.iter().copied()].collect_vec());
     tb.commit(channel);
     let alloc = &mut merged_allocator();
-    let cc = Components::new_in(alloc, log, &el, &chain_sums);
+    let cc = Components::new_in(alloc, log, &p.rl, &el, &chain_sums);
     let dc = super::fold::DeepComponents::new_in(alloc, d.ls, &fel, &sel, &deep_sums, Some(ds));
     let bc = super::bridge::bridge_component(alloc, b.log, &el.pubs, &fel, &sel, bridge_sum);
     let fc = match (&f, &ffel) {
@@ -1494,7 +1529,7 @@ pub fn merged_preprocessed_root_prover(
     let (lb, bpre, _) = super::bridge::bridge_verify_parts(bshape);
     let fv = fshape.map(super::fold::fold_verify_parts);
     let lf = fv.as_ref().map_or(0, |(l, _, _)| l.0.max(l.1));
-    let tw = merged_twiddles(log, ls, lb, lf, config);
+    let tw = merged_twiddles(log, &round_logs(n_rows(lens)), ls, lb, lf, config);
     let mut cs = CommitmentSchemeProver::<SimdBackend, Blake2sMerkleChannel>::new(config, &tw);
     let mut tb = cs.tree_builder();
     // the DEEP, bridge and fold trees are empty since stage 12; only the chain's columns have a second builder to check
@@ -1530,13 +1565,13 @@ fn verify_merged_in(
         Some(f) => Some(f.shape(config.fri_config).ok_or(VerifyError::Shape)?),
         None => None,
     };
-    let log = log_for(&lens);
+    let (log, rl) = (log_for(&lens), round_logs(n_rows(&lens)));
     // the same statement checks verify_chain_with makes (a position past its tree, draws the ops do not imply)
     let in_range = st.opens.iter().all(|t| t.queries.iter().all(|(p, _)| (*p as u64) < (1u64 << t.height)));
     if proof.stark.config != config || st.ops.is_empty() || !in_range
         || st.draws.len() != lens.ops.iter().filter(|o| **o == OpS::Draw).count()
         || proof.log_size != log
-        || proof.chain_sums.len() != 1 + ROUND_LOG_SPLIT.len() + 6 || proof.deep_sums.len() != 4
+        || proof.chain_sums.len() != 1 + rl.len() + 6 || proof.deep_sums.len() != 4
         || proof.fold_sums.len() != if fold.is_some() { 2 } else { 0 }
         || proof.stark.commitments.len() != 4
     {
@@ -1548,7 +1583,7 @@ fn verify_merged_in(
     let (ls, _, dsizes) = super::fold::deep_verify_parts(&dshape);
     let (lb, _, bsizes) = super::bridge::bridge_verify_parts(&bshape);
     let fv = fshape.as_ref().map(super::fold::fold_verify_parts);
-    let csizes = log_sizes(log);
+    let csizes = log_sizes(log, &rl);
     let channel = &mut merged_channel(st, ds, fold, config);
     let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
     let all = |i: usize| {
@@ -1595,7 +1630,7 @@ fn verify_merged_in(
         return Err(VerifyError::Sum);
     }
     let alloc = &mut merged_allocator();
-    let cc = Components::new_in(alloc, log, &el, &proof.chain_sums);
+    let cc = Components::new_in(alloc, log, &rl, &el, &proof.chain_sums);
     let dc = super::fold::DeepComponents::new_in(alloc, ls, &fel, &sel, &proof.deep_sums, Some(ds));
     let bc = super::bridge::bridge_component(alloc, lb, &el.pubs, &fel, &sel, proof.bridge_sum);
     let fc = match (&fv, &ffel) {
@@ -1731,13 +1766,13 @@ fn verify_chain_in<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement, p
 
 fn verify_chain_with<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement, proof: ChainProof, config: PcsConfig, mut ch: MC::C) -> Result<(), VerifyError> {
     let lens = st.shape().ok_or(VerifyError::Shape)?;
-    let log = log_for(&lens);
+    let (log, rl) = (log_for(&lens), round_logs(n_rows(&lens)));
     // a position the path cannot reach (>= 2^height) has no honest proof; refuse it before the sum
     let in_range = st.opens.iter().all(|t| t.queries.iter().all(|(p, _)| (*p as u64) < (1u64 << t.height)));
     if proof.stark.config != config || st.ops.is_empty() || !in_range
         || st.draws.len() != lens.ops.iter().filter(|o| **o == OpS::Draw).count()
         || proof.log_size != log
-        || proof.sums.len() != 1 + ROUND_LOG_SPLIT.len() + 6 || proof.stark.commitments.len() != 4
+        || proof.sums.len() != 1 + rl.len() + 6 || proof.stark.commitments.len() != 4
     {
         return Err(VerifyError::Shape);
     }
@@ -1748,7 +1783,7 @@ fn verify_chain_with<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement,
     config.mix_into(channel);
     st.mix_into(channel);
     let mut cs = CommitmentSchemeVerifier::<MC>::new(config);
-    let sizes = log_sizes(log);
+    let sizes = log_sizes(log, &rl);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);
     channel.mix_u64(log as u64);
     cs.commit(proof.stark.commitments[1], &sizes[1], channel);
@@ -1759,7 +1794,7 @@ fn verify_chain_with<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement,
     if proof.sums.iter().copied().sum::<SecureField>() + public_sum(st, &el.pubs) + chain_shape_sum(&lens, &el.shape) != SecureField::zero() {
         return Err(VerifyError::Sum);
     }
-    let comps = Components::new(log, &el, &proof.sums);
+    let comps = Components::new(log, &rl, &el, &proof.sums);
     verify::<MC>(&comps.components(), channel, &mut cs, proof.stark).map_err(VerifyError::Stark)
 }
 
@@ -1768,19 +1803,19 @@ fn verify_chain_with<MC: MerkleChannel<H = Blake2sMerkleHasher>>(st: &Statement,
 pub fn capture_deep(st: &Statement, proof: ChainProof, config: PcsConfig) -> Result<super::deep_ref::DeepInputs, String> {
     verify_chain(st, proof.clone(), config).map_err(|e| format!("{e:?}"))?;
     let lens = st.shape().ok_or("shape")?;
-    let log = log_for(&lens);
+    let (log, rl) = (log_for(&lens), round_logs(n_rows(&lens)));
     let channel = &mut Blake2sChannel::default();
     config.mix_into(channel);
     st.mix_into(channel);
     let mut cs = CommitmentSchemeVerifier::<Blake2sMerkleChannel>::new(config);
-    let sizes = log_sizes(log);
+    let sizes = log_sizes(log, &rl);
     cs.commit(proof.stark.commitments[0], &sizes[0], channel);
     channel.mix_u64(log as u64);
     cs.commit(proof.stark.commitments[1], &sizes[1], channel);
     let el = Elements::draw(channel);
     channel.mix_felts(&proof.sums);
     cs.commit(proof.stark.commitments[2], &sizes[2], channel);
-    let comps = Components::new(log, &el, &proof.sums);
+    let comps = Components::new(log, &rl, &el, &proof.sums);
     super::deep_ref::capture(&comps.components(), channel, &mut cs, proof.stark)
 }
 

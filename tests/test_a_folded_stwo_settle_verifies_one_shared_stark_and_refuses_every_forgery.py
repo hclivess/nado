@@ -29,6 +29,8 @@ statement digest L1 computes itself. The fold_check binary (src/bin/fold_check.r
      library (stable Rust, no prover — tests/_stwo_settle_build.build_verifier) verifies the honest bytes the prover
      wrote, refuses another digest and a short bundle as verdicts (False, why), and raises NativeStatementRefused —
      never a verdict — for a 31-byte digest.
+ 10. the chain proves the rounds of its real compressions only (its padding rows use none), and a chain row that publishes
+     a compression whose rounds nobody proved is refused, as are its shape forgeries.
 The binary asserts each of these and prints "ALL REFUSED, HONEST VERIFIES" only when all hold.
 
 Dormant in consensus (protocol.STWO_FOLD_HEIGHT); this pins the folding stark before L1 calls it.
@@ -95,6 +97,11 @@ else:
     T.check("8. the FFI entry point verifies the honest bundle from bytes and answers every other case with its rc",
             rc == want_rc and any(l.startswith("ffi: the inner shape on the wire:") and l.endswith("Ok(true)") for l in ffi),
             "\n".join(ffi))
+    chains = [l for l in lines if l.startswith(("a compression published without its rounds", "a real chain row laid out",
+                                                "a padding chain row marked", "a mix that starts from an older"))]
+    T.check(f"10. a compression without its rounds and every other forged chain is refused ({len(chains)} cases)",
+            len(chains) == 4 and all("prover refuses" in l or ": Err(" in l for l in chains)
+            and "every forged chain is refused: true" in lines, "\n".join(chains))
     T.check("the binary's own verdict", "ALL REFUSED, HONEST VERIFIES" in out, tail)
     so, vlog = build_verifier(_REAL_HOME)
     if so is None and not vlog:

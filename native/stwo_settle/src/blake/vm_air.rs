@@ -1113,6 +1113,7 @@ impl Components {
                 log_size: blog,
                 blake_lookup_elements: el.blake.clone(),
                 round_lookup_elements: el.round.clone(),
+                selective: false,
                 claimed_sum: s(0),
             },
             s(0),
@@ -1127,6 +1128,7 @@ impl Components {
                         log_size: blog + l,
                         xor_lookup_elements: el.xor.clone(),
                         round_lookup_elements: el.round.clone(),
+                        selective: false,
                         claimed_sum: s(1 + i),
                     },
                     s(1 + i),
@@ -1191,7 +1193,7 @@ fn log_sizes(logs: (u32, u32, u32)) -> TreeVec<Vec<u32>> {
     let mut sizes = vec![];
     sizes.push(blake_scheduler_info().mask_offsets.as_cols_ref().map_cols(|_| blog));
     for l in ROUND_LOG_SPLIT {
-        sizes.push(blake_round_info().mask_offsets.as_cols_ref().map_cols(|_| blog + l));
+        sizes.push(blake_round_info(false).mask_offsets.as_cols_ref().map_cols(|_| blog + l));
     }
     sizes.push(xor12::trace_sizes::<12, 4>());
     sizes.push(xor9::trace_sizes::<9, 2>());
@@ -1394,12 +1396,12 @@ pub fn prove_vm(st: &VmStatement, config: PcsConfig, tamper: Tamper) -> Result<V
             mult: u32x16::from_array(std::array::from_fn(|l| (l < chunk.len()) as u32)),
         });
     }
-    let (sched_trace, sched_lookup, round_inputs) = scheduler::gen_trace(blog, &inputs);
+    let (sched_trace, sched_lookup, round_inputs) = scheduler::gen_trace(blog, &inputs, false);
     let mut rest = &round_inputs[..];
     let (round_traces, round_lookup): (Vec<_>, Vec<_>) = multiunzip(ROUND_LOG_SPLIT.map(|l| {
         let (cur, r) = rest.split_at(1 << (blog - LOG_N_LANES + l));
         rest = r;
-        round::generate_trace(blog + l, cur, &mut xor)
+        round::generate_trace(blog + l, cur, &mut xor, false)
     }));
     let (x12, xl12) = xor12::generate_trace(xor.xor12);
     let (x9, xl9) = xor9::generate_trace(xor.xor9);
@@ -1424,7 +1426,7 @@ pub fn prove_vm(st: &VmStatement, config: PcsConfig, tamper: Tamper) -> Result<V
     let interaction_nonce = SimdBackend::grind(channel, grind::INTERACTION_POW_BITS);
     channel.mix_u64(interaction_nonce);
     let el = Elements::draw(channel);
-    let (s_tr, s_sum) = scheduler::gen_interaction_trace(blog, sched_lookup, &el.round, &el.blake);
+    let (s_tr, s_sum) = scheduler::gen_interaction_trace(blog, sched_lookup, &el.round, &el.blake, false);
     let (r_tr, r_sums): (Vec<_>, Vec<_>) = multiunzip(
         ROUND_LOG_SPLIT.iter().zip(round_lookup).map(|(l, ld)| round::generate_interaction_trace(blog + l, ld, &el.xor, &el.round)),
     );

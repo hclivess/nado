@@ -23,6 +23,9 @@ pub struct BlakeSchedulerEval {
     pub log_size: u32,
     pub blake_lookup_elements: BlakeElements,
     pub round_lookup_elements: RoundElements,
+    /// #247: a row consumes its rounds `mult` times instead of once (constraints.rs), so padding needs no round rows. The
+    /// chain sets it; the VM proof and the settlement paths keep the plain layout, whose columns the fold pays to hash.
+    pub selective: bool,
     // TODO(first): validate logup.
     pub claimed_sum: SecureField,
 }
@@ -38,6 +41,7 @@ impl FrameworkEval for BlakeSchedulerEval {
             &mut eval,
             &self.blake_lookup_elements,
             &self.round_lookup_elements,
+            self.selective,
         );
         eval
     }
@@ -48,6 +52,8 @@ pub fn blake_scheduler_info() -> InfoEvaluator {
         log_size: 1,
         blake_lookup_elements: BlakeElements::dummy(),
         round_lookup_elements: RoundElements::dummy(),
+        // the layout is the same either way: only a multiplicity differs
+        selective: false,
         claimed_sum: SecureField::zero(),
     };
     component.evaluate(InfoEvaluator::empty())
@@ -77,8 +83,10 @@ mod tests {
                 .map(|_| BlakeInput {
                     v: std::array::from_fn(|i| Simd::splat(i as u32)),
                     m: std::array::from_fn(|i| Simd::splat((i + 1) as u32)),
+                    mult: Simd::splat(1),
                 })
                 .collect_vec(),
+            false,
         );
 
         let round_lookup_elements = RoundElements::dummy();
@@ -88,6 +96,7 @@ mod tests {
             lookup_data,
             &round_lookup_elements,
             &blake_lookup_elements,
+            false,
         );
 
         let trace = TreeVec::new(vec![
@@ -102,6 +111,7 @@ mod tests {
             log_size: LOG_SIZE,
             blake_lookup_elements,
             round_lookup_elements,
+            selective: false,
             claimed_sum,
         };
         stwo_constraint_framework::assert_constraints_on_trace(

@@ -455,6 +455,7 @@ impl Components {
                 log_size: log,
                 blake_lookup_elements: el.blake.clone(),
                 round_lookup_elements: el.round.clone(),
+                selective: false,
                 claimed_sum: s(0),
             },
             s(0),
@@ -469,6 +470,7 @@ impl Components {
                         log_size: log + l,
                         xor_lookup_elements: el.xor.clone(),
                         round_lookup_elements: el.round.clone(),
+                        selective: false,
                         claimed_sum: s(1 + i),
                     },
                     s(1 + i),
@@ -520,7 +522,7 @@ fn log_sizes(log: u32) -> TreeVec<Vec<u32>> {
     let mut sizes = vec![];
     sizes.push(blake_scheduler_info().mask_offsets.as_cols_ref().map_cols(|_| log));
     for l in ROUND_LOG_SPLIT {
-        sizes.push(blake_round_info().mask_offsets.as_cols_ref().map_cols(|_| log + l));
+        sizes.push(blake_round_info(false).mask_offsets.as_cols_ref().map_cols(|_| log + l));
     }
     sizes.push(xor12::trace_sizes::<12, 4>());
     sizes.push(xor9::trace_sizes::<9, 2>());
@@ -603,13 +605,13 @@ pub fn prove_tampered(us: &[Update], config: PcsConfig, tamper: Tamper) -> Resul
             mult: u32x16::from_array(std::array::from_fn(|l| if l < chunk.len() { 1 } else { 0 })),
         });
     }
-    let (sched_trace, sched_lookup, round_inputs) = scheduler::gen_trace(log, &inputs);
+    let (sched_trace, sched_lookup, round_inputs) = scheduler::gen_trace(log, &inputs, false);
     let mut xor_acc = XorAccums::default();
     let mut rest = &round_inputs[..];
     let (round_traces, round_lookup): (Vec<_>, Vec<_>) = multiunzip(ROUND_LOG_SPLIT.map(|l| {
         let (cur, r) = rest.split_at(1 << (log - LOG_N_LANES + l));
         rest = r;
-        round::generate_trace(log + l, cur, &mut xor_acc)
+        round::generate_trace(log + l, cur, &mut xor_acc, false)
     }));
     let pt = path_trace(&rows, &shapes, log, &mut xor_acc);
     let (x12, xl12) = xor12::generate_trace(xor_acc.xor12);
@@ -628,7 +630,7 @@ pub fn prove_tampered(us: &[Update], config: PcsConfig, tamper: Tamper) -> Resul
         xor: BlakeXorElements::draw(channel),
         pubs: PubElements::draw(channel),
     };
-    let (s_tr, s_sum) = scheduler::gen_interaction_trace(log, sched_lookup, &el.round, &el.blake);
+    let (s_tr, s_sum) = scheduler::gen_interaction_trace(log, sched_lookup, &el.round, &el.blake, false);
     let (r_tr, r_sums): (Vec<_>, Vec<_>) = multiunzip(
         ROUND_LOG_SPLIT
             .iter()

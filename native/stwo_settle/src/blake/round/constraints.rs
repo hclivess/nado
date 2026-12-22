@@ -17,6 +17,7 @@ pub struct BlakeRoundEval<'a, E: EvalAtRow> {
     // TODO(first): validate logup.
     pub _claimed_sum: SecureField,
     pub _log_size: u32,
+    pub selective: bool,
 }
 impl<E: EvalAtRow> BlakeRoundEval<'_, E> {
     pub fn eval(mut self) -> E {
@@ -33,10 +34,12 @@ impl<E: EvalAtRow> BlakeRoundEval<'_, E> {
         self.g(v.get_disjoint_mut([2, 7, 8, 13]).unwrap(), m[12].clone(), m[13].clone());
         self.g(v.get_disjoint_mut([3, 4, 9, 14]).unwrap(), m[14].clone(), m[15].clone());
 
-        // Yield `Round(input_v, output_v, message)`.
+        // Yield `Round(input_v, output_v, message)`. Selective (#247): `mult` times. A free multiplicity is sound, the
+        // row IS a proven round whatever it is, and the claimed sums balance only when mult is the number of uses.
+        let yields = if self.selective { E::EF::from(self.eval.next_trace_mask()) } else { E::EF::one() };
         self.eval.add_to_relation(RelationEntry::new(
             self.round_lookup_elements,
-            -E::EF::one(),
+            -yields,
             &chain![
                 input_v.iter().cloned().flat_map(Fu32::into_felts),
                 v.iter().cloned().flat_map(Fu32::into_felts),

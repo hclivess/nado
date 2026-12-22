@@ -20,6 +20,8 @@ pub struct BlakeRoundEval {
     pub log_size: u32,
     pub xor_lookup_elements: BlakeXorElements,
     pub round_lookup_elements: RoundElements,
+    /// #247: each row yields its round `mult` times (a column) instead of once, so a padding row yields nothing
+    pub selective: bool,
     pub claimed_sum: SecureField,
 }
 
@@ -37,16 +39,18 @@ impl FrameworkEval for BlakeRoundEval {
             round_lookup_elements: &self.round_lookup_elements,
             _claimed_sum: self.claimed_sum,
             _log_size: self.log_size,
+            selective: self.selective,
         };
         blake_eval.eval()
     }
 }
 
-pub fn blake_round_info() -> InfoEvaluator {
+pub fn blake_round_info(selective: bool) -> InfoEvaluator {
     let component = BlakeRoundEval {
         log_size: 1,
         xor_lookup_elements: BlakeXorElements::dummy(),
         round_lookup_elements: RoundElements::dummy(),
+        selective,
         claimed_sum: SecureField::zero(),
     };
     component.evaluate(InfoEvaluator::empty())
@@ -79,9 +83,11 @@ mod tests {
                 .map(|_| BlakeRoundInput {
                     v: std::array::from_fn(|i| Simd::splat(i as u32)),
                     m: std::array::from_fn(|i| Simd::splat((i + 1) as u32)),
+                    mult: Simd::splat(1),
                 })
                 .collect_vec(),
             &mut xor_accum,
+            false,
         );
 
         let xor_lookup_elements = BlakeXorElements::dummy();
@@ -100,6 +106,7 @@ mod tests {
             log_size: LOG_SIZE,
             xor_lookup_elements,
             round_lookup_elements,
+            selective: false,
             claimed_sum,
         };
         stwo_constraint_framework::assert_constraints_on_polys(
