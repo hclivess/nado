@@ -4,11 +4,11 @@ import _harness
 HOME = _harness.isolate("nado-test-peerlist-")
 import logging
 import os
-import urllib.request
 from types import SimpleNamespace
 
 os.environ.pop("NADO_TESTNET", None)          # the suite runner sets it, and a loopback testnet waives the subnet cap
 import loops.peer_loop as PL
+from ops import peer_http
 from ops.peer_ops import MAX_PEERS_PER_SUBNET
 
 t = _harness.Report()
@@ -65,12 +65,12 @@ t.check("a dropped peer leaves the dial set and keeps the time it was first drop
 asked = []
 
 
-def opened(url, timeout=None):
-    asked.append(url)
+def opened(peer, port, path, **k):
+    asked.append(f"//{peer}:{port}{path}")
     raise OSError("down")
 
 
-real, urllib.request.urlopen = urllib.request.urlopen, opened
+real, peer_http.ask = peer_http.ask, opened
 try:
     c = client([f"{n}.1.1.1" for n in range(11, 41)] + [ME])
     c.memserver.peers.insert(0, ME)
@@ -80,7 +80,7 @@ try:
     c.memserver.peers.insert(0, "99.1.1.1")
     c._announce_self_to_new_peers()
 finally:
-    urllib.request.urlopen = real
+    peer_http.ask = real
 t.check("we announce ourselves to linked peers, never to ourselves, at most 20 a pass",
         0 < len(first) <= 20 and all(f"announce_peer?ip={ME}" in u for u in first) and not any(f"//{ME}:" in u for u in first), len(first))
 t.check("each peer hears it once, even one that did not answer; a new peer hears it next pass",

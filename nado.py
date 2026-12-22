@@ -111,7 +111,8 @@ def serialize(output, name=None, compress=None):
 # last Tornado dependency. "No intensive operations or locks from the API"; blocking DB/file work is
 # pushed to a worker thread via asyncio.to_thread so the event loop stays responsive.
 # --------------------------------------------------------------------------------------------------
-from ops.net_ops import client_ip_from, unpack_tx
+from ops import peer_http
+from ops.net_ops import client_ip_from, unpack_tx, MAX_CONTROL_BODY
 from ops.outbound_guard import install_redirect_guard
 # NO urlopen IN THIS PROCESS FOLLOWS A REDIRECT TO A NON-PUBLIC ADDRESS (bandit B310 triage, 2026-09-30): a peer
 # answering 302 -> http://127.0.0.1:9173/terminate made the node GET its own loopback-authorized endpoint. Installed
@@ -2372,17 +2373,13 @@ async def node_attest_drop(request):
 async def _forward_drop(fwd: dict):
     """Best-effort one-hop fan-out of a node attestation drop to every linked peer (aiohttp, 4 s each)."""
     try:
-        import aiohttp
-        from config import hostport
         body = json.dumps(fwd)
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as s:
-            for peer in list(memserver.peers)[:32]:
-                try:
-                    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                    await s.post(f"http://{hostport(peer, memserver.port)}/node_attest_drop", data=body,
-                                 headers={"Content-Type": "application/json"}, allow_redirects=False)
-                except Exception:
-                    continue
+        for peer in list(memserver.peers)[:32]:
+            try:
+                await peer_http.fetch(peer, memserver.port, "/node_attest_drop", cap=MAX_CONTROL_BODY, timeout=4, data=body,
+                                      headers={"Content-Type": "application/json"})
+            except Exception:
+                continue
     except Exception as e:
         logger.debug(f"node attest forward: {e}")
 
@@ -3943,19 +3940,8 @@ async def update_node(request):
         peer_list = list(memserver.peers)
 
         async def _fan_out():
-            try:
-                import aiohttp
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as s:
-                    async def _one(p):
-                        try:
-                            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                            async with s.get(f"http://{hostport(p, get_config()['port'])}/update?wave=1", allow_redirects=False):
-                                pass
-                        except Exception:
-                            pass
-                    await asyncio.gather(*(_one(p) for p in peer_list))
-            except Exception:
-                pass
+            await asyncio.gather(*(peer_http.fetch(p, get_config()["port"], "/update?wave=1", cap=MAX_CONTROL_BODY, timeout=3)
+                                   for p in peer_list), return_exceptions=True)
         asyncio.create_task(_fan_out())
     return _resp(result)
 
@@ -3973,11 +3959,8 @@ async def update_peer(request):
     if target not in set(memserver.peers):
         return _resp({"status": "unknown_peer"}, status=400)
     try:
-        import aiohttp
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with s.get(f"http://{hostport(target, get_config()['port'])}/update?wave=0", allow_redirects=False) as r:
-                return _resp(await r.json())
+        _, body = await peer_http.fetch(target, get_config()["port"], "/update?wave=0", cap=MAX_CONTROL_BODY, timeout=10)
+        return _resp(json.loads(body))
     except Exception as e:
         return _resp({"status": "unreachable", "error": str(e)[:120]}, status=502)
 
@@ -4734,15 +4717,9 @@ def _message_gossip_worker():
     polling another. Best-effort, off the request path; the receiving relay re-validates everything."""
     from ops import codec
     from ops.message_gossip import push
-    import aiohttp
-    from config import hostport
 
     async def _post(peer, env):
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized request here
-            async with session.post(f"http://{hostport(peer, memserver.port)}/message", data=codec.pack(env),
-                                    allow_redirects=False) as r:
-                await r.read()
+        await peer_http.fetch(peer, memserver.port, "/message", cap=MAX_CONTROL_BODY, timeout=10, data=codec.pack(env))
 
     q = memserver.message_gossip_queue
     while not memserver.terminate:

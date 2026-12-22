@@ -5,43 +5,60 @@
 pass buffer that much per request. Pins: MAX_CONTROL_BODY is small and below MAX_PEER_BODY; each control reader in
 compounder.py and peer_ops' status fetch caps BOTH the read and the decompression at it; and the readers that carry
 real payloads (tx bodies, blocks, snapshots) keep MAX_PEER_BODY, so nothing honest is clipped.
-Source is read, not imported (these modules sit next to node state).
+Each reader is run against a stand-in for the peer client that records the limit it asked for.
 
 Run: python3 tests/test_control_reads_capped.py
 """
-import ast, os, re, sys
+import asyncio
+import inspect
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import _harness
-_report = _harness.Report()
-check = _report.check
+HOME = _harness.isolate("nado-test-caps-")
+T = _harness.Report()
+
+import compounder
+from ops import net_ops, peer_http, peer_ops
+
+T.check("MAX_CONTROL_BODY is a small fixed size", 0 < net_ops.MAX_CONTROL_BODY <= 16 << 20 < net_ops.MAX_PEER_BODY)
+
+READ, UNPACKED = [], []
 
 
-def funcs(path):
-    src = open(os.path.join(ROOT, path)).read()
-    return src, {n.name: ast.get_source_segment(src, n) for n in ast.walk(ast.parse(src))
-                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+async def recording_fetch(peer, port, path, *, cap, **kw):
+    READ.append(cap)
+    return 200, b"x"
 
 
-net = open(os.path.join(ROOT, "ops", "net_ops.py")).read()
-m = re.search(r"^MAX_CONTROL_BODY = (\d+) << (\d+)", net, re.M)
-check("MAX_CONTROL_BODY is defined as a small fixed size", bool(m) and (int(m.group(1)) << int(m.group(2))) <= 16 << 20)
+def recording_unpack(body, cap=net_ops.MAX_PEER_BODY):
+    UNPACKED.append(cap)
+    return []
 
-_, comp = funcs("compounder.py")
-for fn in ("get_list_of", "get_tx_ids_of", "get_next_block_txids_of", "get_status"):
-    body = comp.get(fn, "")
-    reads = re.findall(r"read_capped\(response, (\w+)\)", body)
-    unpacks = re.findall(r"unpack_zstd_peer\(body(?:, cap=(\w+))?\)", body)
-    check(f"{fn}: every read is capped at MAX_CONTROL_BODY", reads and all(r == "MAX_CONTROL_BODY" for r in reads), reads)
-    check(f"{fn}: every decompression is capped at MAX_CONTROL_BODY", all(u == "MAX_CONTROL_BODY" for u in unpacks), unpacks)
-check("post_txs_by_id (transaction BODIES) keeps MAX_PEER_BODY",
-      "read_capped(response, MAX_PEER_BODY)" in comp.get("post_txs_by_id", ""))
 
-psrc, _ = funcs(os.path.join("ops", "peer_ops.py"))
-check("peer_ops' status fetch caps read and decompression at MAX_CONTROL_BODY",
-      "unpack_zstd_peer(await read_capped(response, MAX_CONTROL_BODY), cap=MAX_CONTROL_BODY)" in psrc)
-check("peer_ops' block fetch keeps MAX_PEER_BODY (a block may carry an inline proof)",
-      "r.read(MAX_PEER_BODY)" in psrc)
+class Log:
+    def error(self, *a): pass
+    info = warning = debug = error
 
-print("ALL PASS — control messages are read under a control-sized cap" if not _report.fails else f"{_report.fails} FAILURES")
-sys.exit(1 if _report.fails else 0)
+
+def limits(coro):
+    READ.clear(), UNPACKED.clear()
+    asyncio.run(coro)
+    return READ + UNPACKED
+
+
+peer_http.fetch = recording_fetch
+compounder.unpack_zstd_peer = peer_ops.unpack_zstd_peer = recording_unpack
+sem, a = asyncio.Semaphore(5), ("203.0.113.1", 9173)
+CONTROL = net_ops.MAX_CONTROL_BODY
+for name, coro, n in (
+        ("the peer list", compounder.get_list_of("peers", *a, [], Log(), sem, "zstd"), 2),
+        ("the tx-id list", compounder.get_tx_ids_of(*a, Log(), [], sem), 2),
+        ("the next block's tx ids", compounder.get_next_block_txids_of(*a, Log(), sem), 1),
+        ("the status of the pool", compounder.get_status(*a, Log(), [], sem, "zstd"), 2),
+        ("one peer's status", peer_ops.get_remote_status(a[0], Log()), 2)):
+    got = limits(coro)
+    T.check(f"{name}: read and decompressed under the control limit", got == [CONTROL] * n, got)
+got = limits(compounder.post_txs_by_id(*a, ["00"], Log(), [], sem))
+T.check("transaction bodies keep the body limit", got == [net_ops.MAX_PEER_BODY] * 2, got)
+T.check("peer_ops' block fetch keeps the body limit (a block may carry an inline proof)",
+        "r.read(MAX_PEER_BODY)" in inspect.getsource(peer_ops))
+T.done("ALL PASS — control messages are read under a control-sized cap")

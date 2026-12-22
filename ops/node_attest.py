@@ -413,16 +413,15 @@ def _own_register_pending(memserver) -> bool:
 
 def poll_peers(address: str, peers, port: int, timeout: float = 4.0, limit: int = 8, skip=None):
     """Ask up to `limit` peers for drops addressed to `address`; the first peer holding one the node has not already
-    refused (`skip`: set of "max_block:sha256(att)") wins. Plain urllib — call it from a helper thread, never from
+    refused (`skip`: set of "max_block:sha256(att)") wins. Blocking — call it from a helper thread, never from
     the peer loop itself (a blocking probe there starved block sync on 2026-09-07)."""
     import json
-    import urllib.request as _rq
-    from config import hostport
+    from ops import peer_http
+    from ops.net_ops import MAX_CONTROL_BODY
     skip = skip or set()
     for peer in list(peers)[:limit]:
         try:
-            with _rq.urlopen(f"http://{hostport(peer, port)}/node_attest_pickup?sender={address}", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-                d = json.loads(r.read().decode())
+            d = json.loads(peer_http.ask(peer, port, f"/node_attest_pickup?sender={address}", cap=MAX_CONTROL_BODY, timeout=timeout))
             cands = d.get("drops") if isinstance(d, dict) and isinstance(d.get("drops"), list) else ([d.get("drop")] if isinstance(d, dict) else [])
             for b in reversed(cands):
                 if not (isinstance(b, dict) and _valid_device(b.get("device")) and b.get("max_block")):

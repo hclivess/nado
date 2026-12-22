@@ -14,7 +14,7 @@
 Run: python3 tests/test_reorg_drivers.py
 """
 import _harness
-import os, sys, tempfile, json, io
+import os, sys, tempfile, json
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_rd_")
 import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
@@ -50,14 +50,10 @@ class Stub:
 
 
 # ---------------------------------------------------------------- 2. our own signed answer is not an answer
-class _Resp(io.BytesIO):
-    def __enter__(self): return self
-    def __exit__(self, *a): return False
-import urllib.request as _ur
-saved_open = _ur.urlopen
-def fake_open(url, timeout=0):
-    return _Resp(json.dumps({"block_hash": "a" * 64, "address": "ME", "public_key": "pk", "signature": "sig", "as_of": 500}).encode())
-_ur.urlopen = fake_open          # the probe's local alias resolves urlopen through this module at call time
+saved_ask = PO.peer_http.ask
+def fake_ask(*a, **k):
+    return (json.dumps({"block_hash": "a" * 64, "address": "ME", "public_key": "pk", "signature": "sig", "as_of": 500}).encode())
+PO.peer_http.ask = fake_ask
 try:
     r_self = PO.probe_block_hash_signed("1.2.3.4", 500, tip_hint=500, self_address="ME")
     check(r_self is None, "a claim signed by OUR OWN address is discarded, whatever IP served it")
@@ -66,7 +62,7 @@ try:
     r_none = PO.probe_block_hash_signed("1.2.3.4", 500, tip_hint=500)
     check(isinstance(r_none, tuple), "with no self_address the probe behaves exactly as before")
 finally:
-    _ur.urlopen = saved_open
+    PO.peer_http.ask = saved_ask
 
 # ---------------------------------------------------------------- 3. orphaned index rows are residue
 rows = {

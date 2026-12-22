@@ -87,6 +87,6 @@ post_message = src[src.index("async def post_message"):src.index("async def get_
 check("POST /message enqueues an envelope for gossip only when newly_admitted",
       "if newly_admitted(ok, why):" in post_message and "memserver.enqueue_message_gossip(env, exclude_ip=ip)" in post_message)
 check("a worker drains the message gossip queue into peers' /message",
-      'target=_message_gossip_worker' in src and '/message", data=codec.pack(env)' in src)
+      'target=_message_gossip_worker' in src and '"/message", cap=' in src)
 print("ALL PASS" if not FAILS else f"{len(FAILS)} FAILURES")
 raise SystemExit(1 if FAILS else 0)

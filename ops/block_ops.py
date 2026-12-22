@@ -3,9 +3,8 @@ import os
 import time
 
 from ops import codec
-import aiohttp
 from .account_ops import get_bonded_registry, get_open_registry, fetch_totals, get_account
-from config import get_timestamp_seconds, get_config, hostport
+from config import get_timestamp_seconds, get_config
 from .data_ops import average, get_home, is_hex_hash
 from hashing import blake2b_hash_link, blake2b_hash
 from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex, verify_with_key as _verify_with_key
@@ -1345,18 +1344,15 @@ async def knows_block(target_peer, port, hash, number, logger):
     healthy). Absence of information is never evidence of divergence — the same rule the exec layer's
     finality-revert probe enforces, for the same reason (2026-08-03). Truthiness-only callers are
     unaffected (None is falsy, the conservative read for donor qualification)."""
+    from ops import peer_http   # local import: keep net_ops off block_ops' import-time graph
     try:
-        url_construct = f"http://{hostport(target_peer, port)}/get_block?number={int(number)}"
-
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url_construct, allow_redirects=False) as response:
-                if response.status != 200:
-                    return None
-                data = await response.json(content_type=None)
-                if not isinstance(data, dict) or not data.get("block_hash"):
-                    return None
-                return True if data.get("block_hash") == hash else False
+        code, body = await peer_http.fetch(target_peer, port, f"/get_block?number={int(number)}", cap=_SYNC_WIRE_CAP)
+        if code != 200:
+            return None
+        data = json.loads(body)
+        if not isinstance(data, dict) or not data.get("block_hash"):
+            return None
+        return data.get("block_hash") == hash
 
     except Exception as e:
         logger.error(f"Failed to check block {hash} (height {number}) from {target_peer}: {e}")
@@ -1369,21 +1365,14 @@ async def get_blocks_after(target_peer, from_hash, logger, count=50, compress="z
     frame into gigabytes. Falsy on any failure (non-200, timeout, bad payload) — the caller moves
     on to another peer. connect stays tight (a dead peer fails in 5s) while total allows a full
     SYNC_BATCH_MAX batch to transfer on a slow link."""
-    from ops.net_ops import read_capped   # local import: keep net_ops off block_ops' import-time graph
+    from ops import peer_http   # local import: keep net_ops off block_ops' import-time graph
     try:
-        url_construct = f"http://{hostport(target_peer, get_config()['port'])}/get_blocks_after?hash={from_hash}&count={count}&compress={compress}"
-
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60, connect=5)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url_construct, allow_redirects=False) as response:
-                code = response.status
-
-                if code == 200 and compress == "zstd":
-                    return _unpack_wire(await read_capped(response, _SYNC_WIRE_CAP))
-                elif code == 200:
-                    return json.loads((await read_capped(response, _SYNC_WIRE_CAP)).decode())["blocks_after"]
-                else:
-                    return False
+        code, body = await peer_http.fetch(
+            target_peer, get_config()["port"], f"/get_blocks_after?hash={from_hash}&count={count}&compress={compress}",
+            cap=_SYNC_WIRE_CAP, timeout=60, connect=5)
+        if code != 200:
+            return False
+        return _unpack_wire(body) if compress == "zstd" else json.loads(body.decode())["blocks_after"]
 
     except Exception as e:
         logger.error(f"Failed to get blocks after {from_hash} from {target_peer}: {e}")

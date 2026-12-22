@@ -7,7 +7,7 @@ from config import test_self_port
 from ops.peer_ops import announce_me, get_list_of_peers, load_ips, check_save_peers, pool_warm_ready
 from ops.peer_ops import get_public_ips, pick_reachable_ip, update_local_ip, check_ip, subnet_diversity_ok, own_ips
 from ops.peer_ops import seed_default_peers, seed_peers, status_fields_well_typed
-from ops import self_update
+from ops import peer_http, self_update
 from protocol import CHAIN_ID, GENESIS_TIMESTAMP, BLOCK_TIME
 
 
@@ -80,14 +80,12 @@ class PeerClient(PassLoop):
         done = getattr(self, "_announced_to", None)
         if done is None:
             done = self._announced_to = set()
-        import urllib.request as _rq
         for peer in list(self.memserver.peers)[:20]:
             if peer in done or peer == me:
                 continue
             done.add(peer)
             try:
-                with _rq.urlopen(f"http://{peer}:{self.memserver.port}/announce_peer?ip={me}", timeout=3) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-                    r.read(4096)
+                peer_http.ask(peer, self.memserver.port, f"/announce_peer?ip={me}", cap=4096, timeout=3)
             except Exception:
                 pass                                   # best effort; the next dial or gossip round retries
 
