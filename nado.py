@@ -48,7 +48,7 @@ from ops.block_ops import get_block, recommended_fee, get_block_number, get_bloc
 from ops.data_ops import get_home, allow_async, get_byte_size
 from ops.key_ops import keyfile_found, generate_keys, save_keys
 from ops.log_ops import get_logger
-from ops.peer_ops import save_peer, get_remote_status, check_ip, me_to, known_peer_ips
+from ops.peer_ops import save_peer, get_remote_status, check_ip, me_to, known_peer_ips, status_fields_well_typed
 from ops.transaction_ops import get_transaction, get_transactions_of_account, to_readable_amount
 from ops import snapshot_ops
 from ops import mining_history
@@ -2496,15 +2496,20 @@ async def announce_peer(request):
         peer_ip = _q(request, "ip")
         if not check_ip(peer_ip):
             return _resp("Invalid IP address")
-        if peer_ip not in memserver.peers and peer_ip not in memserver.unreachable.keys():
+        # A BENCHED peer that announces itself is back: the probe below proves it and lifts the bench. Refusing it as
+        # "known" kept a restarted peer out for the whole cooldown (2026-12-23).
+        if peer_ip not in memserver.peers:
             status_data = await get_remote_status(peer_ip, logger=logger)
             assert status_data, f"{peer_ip} unreachable"
+            assert status_fields_well_typed(status_data), f"Status of {peer_ip} is malformed"
+            assert status_data.get("chain_id") == CHAIN_ID, f"{peer_ip} is on another chain"
             address = status_data["address"]
             protocol = status_data["protocol"]
             assert address, "No address detected"
             assert protocol >= get_protocol(), f"Protocol of {peer_ip} is too low"
             await asyncio.to_thread(functools.partial(
                 save_peer, ip=peer_ip, address=address, port=get_config()["port"], overwrite=True))
+            memserver.unreachable.pop(peer_ip, None)
             if peer_ip not in memserver.peer_buffer:
                 memserver.peer_buffer.append(peer_ip)
                 message = f"Peer {peer_ip} added to peer buffer"

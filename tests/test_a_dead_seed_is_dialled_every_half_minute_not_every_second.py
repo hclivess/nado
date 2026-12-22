@@ -34,6 +34,7 @@ class Log:
 
 class Mem:
     ip = ME
+    peer_limit = 24
     def __init__(self): self.peers, self.unreachable = [SEED, PLAIN], {}
     def get_uptime(self): return 10_000
 
@@ -44,6 +45,7 @@ class Cons:
 
 c = pl.PeerClient.__new__(pl.PeerClient)
 c.memserver, c.consensus, c.logger, c._seed_misses = Mem(), Cons(), Log(), {}
+c._answered_before = set()
 
 
 def run(seconds, dead):
