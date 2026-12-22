@@ -49,12 +49,9 @@ check("the English word never reaches the Polish string", !/cells?\b/.test(ask(p
 check("English takes its two forms: Ask for 5 cells / Ask for 1 cell", ask(en, 5) === "Ask for 5 cells" && ask(en, 1) === "Ask for 1 cell",
       ask(en, 5) + " | " + ask(en, 1));
 
-const players = (t, n) => t("poker.playersN", "{n} players", { n });
-check("players: 2 gracze, 5 graczy, 22 gracze, 0 graczy",
-      players(pl, 2) === "2 gracze" && players(pl, 5) === "5 graczy" && players(pl, 22) === "22 gracze" && players(pl, 0) === "0 graczy",
-      [2, 5, 22, 0].map((n) => players(pl, n)).join(" | "));
-check("a token whose count the call does not pass is left as written", pl("poker.playersN", "{n} players", {}).includes("{n|"),
-      pl("poker.playersN", "{n} players", {}));
+const bare = pl("minelayer.btnAsk", "Ask for {n} {n|one:cell|other:cells}", {});
+check("a token whose count the call does not pass is left as written", bare.includes("{n|"),
+      bare);
 
 if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
 console.log("ALL PASS — a counted word takes its Polish form for every number");

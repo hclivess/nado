@@ -1,20 +1,18 @@
-"""Coinflip, hold'em, sixfold and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
+"""Coinflip, sixfold and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
 the carry — naming the game and the action that resolves it — while a round is open (tools/carry.py,
 tools/alphanet6_carryforward.exec_genesis, doc/stwo/g5-carry.md 2c). Operator rule 2026-10-20: everything is carried,
 losslessly; a contract that cannot be carried refuses, it is never reset.
 
-Why an open round must refuse even when both chains run the same VM (generation 29 on): these games' deadlines, deal
-pins and dice pins are OLD-CHAIN heights and block hashes, so a carried open round would resolve against the new
+Why an open round must refuse even when both chains run the same VM (generation 29 on): these games' deadlines and
+pins are OLD-CHAIN heights and block hashes, so a carried open round would resolve against the new
 chain's blocks — a party could lose to the move, or an outcome be re-rolled. This is the v2 -> v2 carry: live-shaped
 exec states (zkvm2, the BLAKE2s exec root), tools/carry.py on a saved copy, the builder's exec_genesis, the real genesis
 loader. (Replaces the gen-28 -> gen-29 test G9 slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10-27.)
   1. coinflip: a joined, unrevealed game and a lobby game block (naming settle / cancel), and tools/carry.py refuses
      the saved state; settled and cancelled, the contract carries with every slot unchanged — and on the new chain the
      carried contract plays a fresh commit-reveal round while the finished game's record reads as before;
-  2. hold'em: an undealt table and a dealt one block; a table voided by reclaim carries, its commitments, ante, street
-     price and contributions (raw NADO, >= 2^32) kept verbatim;
-  3. sixfold (the sealed duels): a duel awaiting a rival or a reveal blocks; settled or cancelled, it carries;
-  4. stormhold: a game in play blocks; a SETTLED hidden-hands game carries even with its secrets unrevealed (a
+  2. sixfold (the sealed duels): a duel awaiting a rival or a reveal blocks; settled or cancelled, it carries;
+  3. stormhold: a game in play blocks; a SETTLED hidden-hands game carries even with its secrets unrevealed (a
      post-settle reveal moves no value, and blocking on it would let anyone hold the reroll forever), its move words,
      cfg and commitments kept verbatim.
 
@@ -35,7 +33,7 @@ import time
 
 import protocol as PR
 from execnode.state import ExecState
-from execnode.games import coinflip as CF, holdem as HD, sixfold as SX, stormhold as SH, _lib
+from execnode.games import coinflip as CF, sixfold as SX, stormhold as SH, _lib
 from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
@@ -133,37 +131,7 @@ T.check("coinflip: at rest the contract carries, every slot unchanged (stakes, c
 code, out = carry_cli(st)
 T.check("coinflip: ...and tools/carry.py carries the saved state", code == 0 and "contracts carried: 1" in out, out[-600:])
 
-# ---- 2. hold'em -------------------------------------------------------------------------------------------------------
-st = fresh("hd.json")
-hd = deploy(st, HD)
-TB_, G1, G2 = 500, 501, 502
-call(st, hd, A, "open", [TB_, G1, vh(111), BIG], 3 * BIG)
-call(st, hd, B, "join", [TB_, G2, vh(222)], 3 * BIG)
-why = HD.carry_in_flight(st.contracts[hd]["storage"])
-T.check("hold'em: an undealt table blocks, naming start / leave + cancel", why and "start(500)" in why[0], why)
-call(st, hd, A, "start", [TB_])
-tg = rd(st, hd, HD.TG, TB_)
-st.cursor = tg * HD.EPOCH_LENGTH + 1
-call(st, hd, A, "bet", [G1, BIG])
-r = call(st, hd, B, "bet", [G2, BIG])
-why = HD.carry_in_flight(st.contracts[hd]["storage"])
-_r, msg = try_carry(st, hd)
-T.check("hold'em: a dealt table blocks, naming settle / reclaim, and the carry refuses",
-        why and "settle(500)" in why[0] and "reclaim(500)" in why[0] and msg is not None and "table 500" in msg, (why, msg, r))
-_b0, cs, _o, _p = HD.timeline_ref(rd(st, hd, HD.TD, TB_), tg)
-st.cursor = cs[3] + HD.R + 1
-r = call(st, hd, CC, "reclaim", [TB_])
-T.check("hold'em: voided by reclaim (nobody revealed), the table is closed and at rest",
-        rd(st, hd, HD.TZ, TB_) == 1 and HD.carry_in_flight(st.contracts[hd]["storage"]) == [], r)
-hd_rec, msg = try_carry(st, hd)
-hs = (hd_rec or {}).get("storage", {}).get("slots", {})
-T.check("hold'em: at rest the contract carries, every slot unchanged; commitments, ante, street price and "
-        "contributions kept verbatim",
-        msg is None and unchanged_but(st, hd, hd_rec)
-        and hs.get(str((HD.GC << 32) + G2)) == vh(222) and hs.get(str((HD.TS << 32) + TB_)) == BIG
-        and hs.get(str(((HD.MS_BASE + 1) << 32) + TB_)) == BIG and hs.get(str(((HD.CS_BASE + 1) << 32) + G1)) == BIG, msg)
-
-# ---- 3. sixfold: every sealed duel (execnode/games/_sealed.py) carries by the same rule -------------------------------
+# ---- 2. sixfold: every sealed duel (execnode/games/_sealed.py) carries by the same rule -------------------------------
 st = st_sx = fresh("sx.json")
 sx = deploy(st, SX)
 SEAL = lambda g, run, salt: SX._sealed.commit(SX.TAG, g, run + (salt << SX.RUN_BITS))
@@ -180,7 +148,7 @@ sx_rec, msg = try_carry(st, sx)
 T.check("sixfold: revealed and cancelled, nothing is in flight; the contract carries with every slot unchanged",
         SX.carry_in_flight(st.contracts[sx]["storage"]) == [] and msg is None and unchanged_but(st, sx, sx_rec), (msg, r))
 
-# ---- 3b. minelayer: a duel asks for a move, not only a reveal; it too crosses only when finished -------------------------
+# ---- 2b. minelayer: a duel asks for a move, not only a reveal; it too crosses only when finished -------------------------
 from execnode.games import minelayer as ML
 st = fresh("ml.json")
 ml = deploy(st, ML)
@@ -197,7 +165,7 @@ ml_rec, msg = try_carry(st, ml)
 T.check("minelayer: resigned and cancelled, nothing is in flight; the contract carries with every slot unchanged",
         ML.carry_in_flight(st.contracts[ml]["storage"]) == [] and msg is None and unchanged_but(st, ml, ml_rec), (msg, r))
 
-# ---- 4. stormhold -----------------------------------------------------------------------------------------------------
+# ---- 3. stormhold -----------------------------------------------------------------------------------------------------
 st = fresh("sh.json")
 shc = deploy(st, SH)
 G, x1, x2 = 77, 0x1234567890ABC, 0xCBA0987654321

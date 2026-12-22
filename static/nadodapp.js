@@ -2,11 +2,11 @@
 // game (or another dev) writes ONLY its own contract-storage readers, UI, and actions. Covers: the delegated
 // wallet session (exec_sign redirect signing — the key never touches the game origin), sign-in, deposit,
 // withdraw, generic contract `call`s with VALUE escrow, contract-storage reads, exec + L1 balances, the L1
-// cursor, amounts, commit-reveal secrets, QR, alias resolution, and Share. See dice.js / roulette.js.
+// cursor, amounts, commit-reveal secrets, QR, alias resolution, and Share. See roulette.js.
 //
 // Usage:
 //   import { NadoDapp, rawToNado, nadoToRaw, randId, randSecret, algHashn, _m, $ } from "./nadodapp.js";
-//   const dapp = new NadoDapp({ cid: "…", app: "Dice" });
+//   const dapp = new NadoDapp({ cid: "…", app: "Roulette" });
 //   dapp.onReturn((pend, ok, err) => { /* update your #status, mark local pending state */ });
 //   await dapp.init();                       // loads crypto + processes any wallet return
 //   dapp.signIn(); dapp.deposit(raw); dapp.withdraw(raw);
@@ -1067,10 +1067,10 @@ export function statusLabel(pend, ok, err, extra) {
 // btn.textContent = confirmingLabel() (optionally confirmingLabel(origLabel) to keep the verb visible).
 export const confirmingLabel = (verb) => (verb ? verb + " — " : "") + _t("confirmingBtn", "confirming on-chain…");
 
-// ---- the shared auto-rolling table schema (roulette / dice / video-table games) -------------------
+// ---- the shared auto-rolling table schema (roulette / video-table games) -------------------
 // NOTE: the banked-table reader lives in ONE place — BankedGame (static/bankedgame.js): `bg.read(sto, t)` and
-// `bg.ids(sto)`. Every house game (dice, roulette, blackjack, slots, …) uses it; there is no second
-// table reader here. (Round/phase games such as holdem keep a t0-based reader that BUILDS ON bg.read.)
+// `bg.ids(sto)`. Every house game (roulette, slots) uses it; there is no second
+// table reader here.
 
 // ---- sticky inputs: what the player typed survives the wallet round-trip and the next turn --------
 // stickyInputs(dapp, ids): per-game localStorage memory for bet/stake/amount fields — a 0.001-NADO bet
@@ -1482,7 +1482,7 @@ export class NadoDapp {
   }
   // blockHashes(heights, {fast}): fetch + CACHE L1 block hashes for these heights (from /exec/blockhash),
   // so a beacon game can compute the same result the contract will. bh(h) reads the cache (hex|null|undefined).
-  // DEFAULT = FINALIZED hashes (immutable) — required for HIDDEN info (Hold'em hole cards): a pre-finality
+  // DEFAULT = FINALIZED hashes (immutable) — required for HIDDEN info (a hand only its player may see): a pre-finality
   // hash that reorged would silently show a different hand at showdown. fast:true opts into the PROVISIONAL
   // (pre-finality) tail — only for PUBLIC, on-chain-VALIDATED randomness (wheel spins): a reorg there just
   // reverts the settling tx (a visible retry), never silent unfairness. fast cuts the reveal wait from
@@ -1756,7 +1756,7 @@ export class NadoDapp {
              !!(opts && opts.bg), !!(opts && opts.isValue));
   }
   // generic contract call; valueRaw (raw NADO) is ESCROWED from the caller's bridge balance into the contract.
-  // opts.confirm forces the wallet's manual confirm (e.g. a poker bet that moves chips you already escrowed) —
+  // opts.confirm forces the wallet's manual confirm (e.g. a move with chips you already escrowed) —
   // autosign must never place a bet for you. EVERY non-confirm call is BACKGROUND-able: it's attempted in a
   // hidden iframe, and the WALLET decides whether it can sign silently (value-free auto-sign, or a bet within
   // the cap / auto-sign-all for a staked call like a slot Spin) or must open for a confirm (→ needui → redirect).
@@ -2105,7 +2105,7 @@ export class NadoDapp {
       inp.value = rawToNado(pct >= 100 ? maxRaw : (BigInt(Math.round(pct * 100)) * maxRaw) / 10000n);   // % of the LIVE max; 100% = exact max
     } else if (document.activeElement !== sl) {
       let a = parseFloat(inp.value) || 0;
-      // HARD CAP: the typed amount can never exceed the LIVE max (e.g. raising dice leverage shrinks the
+      // HARD CAP: the typed amount can never exceed the LIVE max (e.g. raising the leverage shrinks the
       // coverable stake). Clamp the value itself — not just the slider — so a stale over-amount can't be
       // submitted. Not while the user is actively typing in the field (activeElement === inp), so keystrokes
       // aren't yanked mid-entry; the button's own cover-gate handles that transient, and this snaps it on the

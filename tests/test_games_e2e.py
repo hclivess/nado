@@ -21,18 +21,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # file runs on generation 29's exec layer like the chain does.
 from execnode.state import ExecState
 from execnode import runtimes
-from execnode.games import (coinflip, dice, roulette, tictactoe as ttt, connect4 as c4,
-                            slots, reversi as rv, chess, blackjack as bj, bet as bt,
-                            battleship as bs, pets as ptz, holdem as hd, stormhold as sh, scrapline as sc,
+from execnode.games import (coinflip, roulette, tictactoe as ttt, connect4 as c4,
+                            slots, reversi as rv, chess, bet as bt,
+                            battleship as bs, pets as ptz, stormhold as sh, scrapline as sc,
                             pool as pl)
 from execnode.games import _lib as games_lib
 
-
-def _tf(mod):
-    """The module holding a banked game's table-field constants (TP, TC). dice keeps none of its own: its table
-    layout IS execnode.games._lib's (it used to re-import TA/TK/TP/TC/TZ from there unused, and this test read them
-    THROUGH dice — removed as unused imports, 2026-09-30). roulette declares its own."""
-    return games_lib if mod is dice else mod
 
 import _harness
 _report = _harness.Report()
@@ -77,46 +71,41 @@ def t_coinflip():
 # coinflip_prove retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
 
 
-# ---- dice / roulette (banked) ------------------------------------------------------------------
+# ---- roulette (banked) ------------------------------------------------------------------
 def _banked(mod, betargs, winnable):
     st, code, cid, rd = _fresh(mod, deployer=A)
     st.credit_deposit(A, 100_000_000); st.credit_deposit(B, 2_000_000)
     st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [3], "value": 50_000_000}, A, "1")
     st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": betargs, "value": 100_000}, B, "2")
-    assert rd(_tf(mod).TC, 3) == winnable and rd(_tf(mod).TP, 3) == 50_100_000
+    assert rd(mod.TC, 3) == winnable and rd(mod.TP, 3) == 50_100_000
     # Release B: the bet at cursor 100 binds beacon epoch 100//60 + 2 = 3 (gh = 3*60 - 1 = 179); settle reads BEACON(3)
     assert rd(mod.GB, 88) == 3 and rd(mod.GH, 88) == 179
     st.beacons[3] = 0x1234; st.cursor = 180
     st.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [88]}, B, "3")
-    assert rd(mod.GD, 88) == 1 and rd(_tf(mod).TC, 3) == 0
-    assert st.bridge.get(cid, 0) == rd(_tf(mod).TP, 3)                      # escrow == withdrawable
+    assert rd(mod.GD, 88) == 1 and rd(mod.TC, 3) == 0
+    assert st.bridge.get(cid, 0) == rd(mod.TP, 3)                      # escrow == withdrawable
     b0 = st.bridge.get(A, 0)
     st.apply_blob({"op": "call", "contract": cid, "method": "close", "args": [3]}, A, "4")
-    assert st.bridge.get(A, 0) - b0 == rd(_tf(mod).TP, 3) or st.bridge.get(cid, 0) == 0
+    assert st.bridge.get(A, 0) - b0 == rd(mod.TP, 3) or st.bridge.get(cid, 0) == 0
     v = st.decode_view(st.contracts[cid])
     assert v["ta"]["3"] == A and set(v["gg"]) == {"88"}
 
-def t_dice():
-    # tc reserves the FULL payout (solvency fix): pot must cover every open bet's max win, not just the net.
-    _banked(dice, [88, 3, 50], 100_000 * 99 // 50)
 def t_roulette():
     _banked(roulette, [88, 3, (1 << 7) | (1 << 17)], 100_000 * 36 // 2)
 
-def t_dice_overbet_reverts():
+def t_roulette_overbet_reverts():
     # After a bet reserves its full payout, a second bet whose payout would push tc past the pot MUST revert
     # (the "bet above balance" the contract now rejects). And close with an open bet (tc>0) must revert.
-    st, code, cid, rd = _fresh(dice, deployer=A)
+    st, code, cid, rd = _fresh(roulette, deployer=A)
     st.credit_deposit(A, 100_000_000)
     st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [3], "value": 70}, A, "1")
-    r = st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [88, 3, 25], "value": 20}, A, "2")
-    assert "revert" not in r and rd(games_lib.TP, 3) == 90 and rd(games_lib.TC, 3) == 20 * 99 // 25   # full payout 79 reserved
-    r2 = st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [89, 3, 25], "value": 20}, A, "3")
-    assert "revert" in r2, "over-bet past the pot must revert"                 # tc 158 > tp 110
-    assert rd(games_lib.TP, 3) == 90 and rd(games_lib.TC, 3) == 79                        # state unchanged by the reverted bet
+    r = st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [88, 3, 0b111111111], "value": 20}, A, "2")
+    assert "revert" not in r and rd(games_lib.TP, 3) == 90 and rd(games_lib.TC, 3) == 20 * 36 // 9   # 9 numbers pay 4x: 80 reserved
+    r2 = st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [89, 3, 0b111111111], "value": 20}, A, "3")
+    assert "revert" in r2, "over-bet past the pot must revert"                 # tc 160 > tp 110
+    assert rd(games_lib.TP, 3) == 90 and rd(games_lib.TC, 3) == 80                        # state unchanged by the reverted bet
     rc = st.apply_blob({"op": "call", "contract": cid, "method": "close", "args": [3]}, A, "4")
     assert "revert" in rc, "close with an open bet (tc>0) must revert"
-
-# dice_prove retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
 
 
 # ---- tictactoe / connect4 (PvP board) ----------------------------------------------------------
@@ -414,78 +403,6 @@ def t_pool():
 
 
 # stormhold_move_proves retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
-
-
-# ---- blackjack (banked, dealer S17, ace-soft) --------------------------------------------------
-def _bj_land(st, rd, g, rnd):
-    """Publish the randomness of hand g's pending step and move the cursor to where it resolves. Returns the
-    (bh0, bh1) pair the reference functions take: (BEACON(gb), 0) for a beacon step, (bh(gh), bh(gh+1)) for a
-    step bound before the beacon rule (gb == 0)."""
-    gb, gh = rd(bj.GB, g), rd(bj.GH, g)
-    if gb:
-        b = rnd(); st.beacons[gb] = b; st.cursor = max(st.cursor, gh + 1)
-        return b, 0
-    h0, h1 = rnd(), rnd(); st.block_hashes[gh] = h0; st.block_hashes[gh + 1] = h1; st.cursor = gh + 2
-    return h0, h1
-
-def t_blackjack():
-    import random as _r
-    st, code, cid, rd = _fresh(bj, deployer=A)
-    st.credit_deposit(A, 10_000_000_000); st.credit_deposit(B, 10_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [5], "value": 5_000_000_000}, A, "o")
-    _r.seed(5); stake = 100_000; wins = pushes = losses = nats = 0
-    for trial in range(30):
-        g = 100 + trial; st.cursor = 200 + trial * 60
-        st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [g, 5], "value": stake}, B, "d")
-        h0, h1 = _bj_land(st, rd, g, lambda: _r.randint(1, 2**60))
-        up = bj.card_at(h0, h1, g * 64, 16)
-        c0 = bj.card_at(h0, h1, g * 64, 0); c1 = bj.card_at(h0, h1, g * 64, 1)
-        ptot, _, _, natural = bj.hand_total([c0, c1])
-        pb = st.bridge.get(B, 0)
-        st.apply_blob({"op": "call", "contract": cid, "method": "reveal", "args": [g]}, B, "r")
-        assert rd(bj.DU, g) - 1 == up, "dealer up card must match reference"
-        if natural:
-            nats += 1
-            assert rd(bj.GD, g) == 1 and st.bridge.get(B, 0) - pb == stake * 5 // 2, "natural pays 5:2"
-            continue
-        st.apply_blob({"op": "call", "contract": cid, "method": "stand", "args": [g]}, B, "s")
-        h2, h3 = _bj_land(st, rd, g, lambda: _r.randint(1, 2**60))
-        pb = st.bridge.get(B, 0)
-        st.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [g]}, B, "e")
-        dtot = bj.dealer_play(h2, h3, g, up)
-        exp = stake * 2 if (dtot > 21 or ptot > dtot) else (stake if ptot == dtot else 0)
-        assert rd(bj.GR, g) == dtot, f"dealer total {rd(bj.GR,g)} != ref {dtot}"
-        assert st.bridge.get(B, 0) - pb == exp, f"payout {st.bridge.get(B,0)-pb} != {exp}"
-        wins += exp == stake * 2 and ptot != dtot; pushes += ptot == dtot; losses += exp == 0
-    assert wins and losses and nats, f"want a mix (w={wins} p={pushes} l={losses} n={nats})"
-    v = st.decode_view(st.contracts[cid])
-    assert "pc" in v and "gr" in v and v["ta"]["5"] == A
-
-def t_blackjack_hit_bust():
-    import random as _r
-    st, code, cid, rd = _fresh(bj, deployer=A)
-    st.credit_deposit(A, 10_000_000_000); st.credit_deposit(B, 10_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [5], "value": 5_000_000_000}, A, "o")
-    _r.seed(7); busted = 0
-    for g in range(900, 990):
-        st.cursor = (g + 1) * 100
-        st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [g, 5], "value": 100_000}, B, "d")
-        _bj_land(st, rd, g, lambda: _r.randint(1, 2**60))
-        st.apply_blob({"op": "call", "contract": cid, "method": "reveal", "args": [g]}, B, "r")
-        if rd(bj.GD, g):
-            continue
-        pb = st.bridge.get(B, 0)
-        st.apply_blob({"op": "call", "contract": cid, "method": "hit", "args": [g]}, B, "h")
-        _bj_land(st, rd, g, lambda: _r.randint(1, 2**60))
-        st.apply_blob({"op": "call", "contract": cid, "method": "draw", "args": [g]}, B, "w")
-        if rd(bj.GD, g) == 1 and rd(bj.GW, g) == 2:
-            busted += 1
-            assert st.bridge.get(B, 0) == pb, "a bust pays nothing"
-        if busted >= 2:
-            break
-    assert busted >= 2, "expected some hit-then-bust hands"
-
-# blackjack_prove retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
 
 
 # ---- bet (parimutuel — the whole pot splits pro-rata among the winning outcome's backers) --------
@@ -802,190 +719,30 @@ def t_pets():
 # pets_hatch_proves retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
 
 
-# ---- hold'em (multiplayer table stakes, side pots, on-chain 7-card showdown) ----------------------
-def t_holdem_eval():
-    import random as _r
-    code = hd.build()
-    _r.seed(42)
-    for _ in range(300):
-        cards = [_r.randrange(52) for _ in range(7)]           # multi-deck: duplicates legal
-        cf, fa = runtimes.zkvm_statement("fuzz", cards, {})
-        ok, ret, _s, _io = __import__("execnode.zkvm2", fromlist=["run"]).run(code, "rank_of", cf, fa, {})
-        assert ok and ret == hd.eval7_ref(cards), f"eval7 differential {cards}: {ret} vs {hd.eval7_ref(cards)}"
-    for cards in ([0, 13, 26, 39, 1, 2, 3], [8, 9, 10, 11, 12, 20, 33], [0, 2, 4, 6, 8, 10, 12],
-                  [12, 0, 1, 2, 3, 30, 40], [0, 0, 13, 13, 26, 26, 39], [5, 5, 5, 5, 18, 31, 44]):
-        cf, fa = runtimes.zkvm_statement("fuzz", cards, {})
-        ok, ret, _s, _io = __import__("execnode.zkvm2", fromlist=["run"]).run(code, "rank_of", cf, fa, {})
-        assert ok and ret == hd.eval7_ref(cards), f"shape {cards}"
-
-def _holdem_settle(seats, ante):
-    """Drive settle on a hand-built showdown table; returns {who: net}."""
-    st = ExecState(os.path.join(tempfile.mkdtemp(), "s.json")); st.cursor = 100
-    code = hd.build()
-    st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": hd.ABI, "nonce": "n"}, A, "d")
-    cid = st.contract_id(A, code, "n")
-    dg = {s["who"]: runtimes.zkvm_addr_digest(s["who"]) for s in seats}
-    for w, d in dg.items():
-        st.zk_addrs[str(d)] = w
-    sl = st.contracts[cid]["storage"]["slots"] = {}
-    put = lambda f, k, v: sl.__setitem__(str(f * (1 << 32) + k), v)
-    T = 1
-    put(hd.TA, T, dg[seats[0]["who"]]); put(hd.TD, T, 50); put(hd.TS, T, ante); put(hd.TN, T, len(seats))
-    put(hd.TX, T, sum(1 for s in seats if s["gd"])); sl[str(0)] = 1
-    for k in range(1, 5):
-        put(hd.SCL_BASE + k, T, 40 + k)
-    best_g, best_v, pot = 0, 0, 0
-    for i, s in enumerate(seats):
-        g = 11 + i
-        put(hd.TI_BASE + i, T, g)
-        put(hd.GG, g, T); put(hd.GD, g, s["gd"]); put(hd.GK, g, s["gk"]); put(hd.GA, g, dg[s["who"]])
-        put(hd.CS_BASE + 1, g, s["cs"]); put(hd.GSC, g, s["gsc"])
-        pot += ante + s["cs"]
-        if s["gsc"] * s["gd"] > best_v:
-            best_v, best_g = s["gsc"] * s["gd"], g
-    put(hd.TB, T, best_g); put(hd.TW, T, best_v); put(hd.TP, T, pot)
-    st.bridge[cid] = pot + sum(s["gk"] for s in seats)
-    st.cursor = 200
-    before = {s["who"]: st.bridge.get(s["who"], 0) for s in seats}
-    assert "ok" in st.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [T]}, A, "se")
-    assert not [k for k in sl if 800 <= (int(k) >> 32) < 1000], "settle scratch leaked"
-    return {s["who"]: st.bridge.get(s["who"], 0) - before[s["who"]] for s in seats}, pot
-
-def t_holdem_sidepots():
-    H, X, Y = "ndoHH" + "H" * 43, "ndoXX" + "X" * 43, "ndoYY" + "Y" * 43
-    got, pot = _holdem_settle([{"who": H, "gd": 1, "gk": 0, "cs": 100, "gsc": 900},
-                               {"who": X, "gd": 1, "gk": 0, "cs": 400, "gsc": 700},
-                               {"who": Y, "gd": 1, "gk": 0, "cs": 400, "gsc": 700}], 100)
-    assert got[H] == 600 and got[X] == 300 and got[Y] == 300 and sum(got.values()) == pot, "layer+tie"
-    got, _ = _holdem_settle([{"who": H, "gd": 1, "gk": 0, "cs": 500, "gsc": 900},
-                             {"who": X, "gd": 0, "gk": 0, "cs": 100, "gsc": 0}], 100)
-    assert got[H] == 800 and got[X] == 0, "uncalled overbet returns"
-    got, _ = _holdem_settle([{"who": H, "gd": 1, "gk": 0, "cs": 300, "gsc": 900},
-                             {"who": X, "gd": 0, "gk": 1500, "cs": 300, "gsc": 0}], 100)
-    assert got[H] == 800 and got[X] == 1500, "folded seat's stack is still refunded"
-
-def t_holdem_full():
-    import random as _r
-    st = ExecState(os.path.join(tempfile.mkdtemp(), "s.json")); st.cursor = 100
-    code = hd.build()
-    H, X, Y = "ndoHH" + "H" * 43, "ndoXX" + "X" * 43, "ndoYY" + "Y" * 43
-    for a in (H, X, Y):
-        st.credit_deposit(a, 10**12)
-    st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": hd.ABI, "nonce": "n"}, H, "d")
-    cid = st.contract_id(H, code, "n")
-    rd = lambda f, k: int((st.contracts[cid]["storage"].get("slots") or {}).get(str(f * (1 << 32) + k), 0))
-    call = lambda m, args, val, who: st.apply_blob(
-        {"op": "call", "contract": cid, "method": m, "args": args, "value": val or 0}, who,
-        m + str(args)[:40] + who + str(st.cursor))
-    _r.seed(9)
-    T, G1, G2, G3 = 500, 501, 502, 503
-    xh, xa, xb = _r.randint(1, 2**60), _r.randint(1, 2**60), _r.randint(1, 2**60)
-    assert "ok" in call("open", [T, G1, games_lib.vm_hash([xh]), 1000], 10000, H)
-    assert "ok" in call("join", [T, G2, games_lib.vm_hash([xa])], 5000, X)
-    assert "ok" in call("join", [T, G3, games_lib.vm_hash([xb])], 3000, Y)
-    assert "revert" in call("join", [T, 999, games_lib.vm_hash([1])], 3000, Y), "one seat per address"
-    assert "ok" in call("start", [T], None, H)
-    d0, tg = rd(hd.TD, T), rd(hd.TG, T)
-    assert tg == 100 // 60 + 2, "the deal pins the beacon epoch two ahead"
-    hbc = _r.randint(1, 2**60)
-    st.beacons[tg] = hbc                                     # hole cards draw from BEACON(tg)
-    assert "revert" in call("bet", [G1, 100], None, H), "no betting before the shuffle"
-    st.cursor = tg * 60 + 1
-    assert "ok" in call("bet", [G1, 500], None, H)
-    assert "ok" in call("bet", [G2, 500], None, X)
-    assert "ok" in call("bet", [G3, 2000], None, Y)          # all-in raise
-    assert rd(hd.GK, G3) == 0
-    assert "ok" in call("bet", [G1, 1500], None, H)
-    assert "ok" in call("bet", [G2, 1500], None, X)
-    assert "ok" in call("close_street", [T], None, H)
-    sc = [rd(hd.SCL_BASE + k, T) for k in range(1, 5)]
-    for k in range(1, 4):
-        _b0, cs, opens, pins = hd.timeline_ref(d0, tg, sc)
-        st.beacons[pins[k - 1]] = _r.randint(1, 2**60)       # street k+1's cards: BEACON(p_k)
-        st.cursor = opens[k - 1] + 1
-        if k == 3:
-            assert "ok" in call("bet", [G1, 1000], None, H)
-            assert "revert" in call("close_street", [T], None, H), "a pending call blocks the close"
-            assert "ok" in call("bet", [G2, 1000], None, X)
-        assert "ok" in call("close_street", [T], None, H)
-        sc = [rd(hd.SCL_BASE + kk, T) for kk in range(1, 5)]
-    _b0, cs, opens, pins = hd.timeline_ref(d0, tg, sc)
-    st.cursor = cs[3] + 1
-    board = hd.board_ref_beacon(st.beacons, pins[0], pins[1], pins[2], T)
-    vals = {}
-    for g, (who, x) in ((G1, (H, xh)), (G2, (X, xa)), (G3, (Y, xb))):
-        ref = hd.eval7_ref(hd.hole_ref_beacon(hbc, x) + board)
-        assert "ok" in call("reveal", [g, x], None, who)
-        assert rd(hd.GSC, g) == ref, "showdown hand value differential"
-        vals[g] = ref
-    assert "revert" in call("reveal", [G1, xh], None, H), "no double reveal"
-    C = {G1: 1000 + 3000, G2: 1000 + 3000, G3: 1000 + 2000}
-    pays = {g: 0 for g in (G1, G2, G3)}
-    prev = 0
-    for L in sorted(set(C.values())):
-        cov = [g for g in (G1, G2, G3) if C[g] >= L]
-        amt = (L - prev) * len(cov)
-        best = max(vals[g] for g in cov)
-        win = [g for g in cov if vals[g] == best]
-        share, rem = divmod(amt, len(win))
-        for i, g in enumerate(win):
-            pays[g] += share + (rem if i == 0 else 0)
-        prev = L
-    stacks = {g: rd(hd.GK, g) for g in (G1, G2, G3)}
-    before = {w: st.bridge.get(w, 0) for w in (H, X, Y)}
-    assert "ok" in call("settle", [T], None, H)
-    who = {G1: H, G2: X, G3: Y}
-    for g in (G1, G2, G3):
-        assert st.bridge.get(who[g], 0) - before[who[g]] == pays[g] + stacks[g], "settle differential"
-    assert rd(hd.TZ, T) == 1
-    v = st.decode_view(st.contracts[cid])
-    assert v["ta"][str(T)] == H and "cs" in v
-
-# holdem_open_proves retired in G9: the exec AIR (execnode/stark/vm_circuit.py) that proved a call was deleted
-
-
 # ---- horizon reclaim: a bet/hand/game whose block-hash height ages past ~20000 can never settle (bhash
 # reverts), so each game gets a bhash-free refund gated on pinned_height + 18000 < cursor. Without it the
-# stake is locked forever and tc>0 pins the table open (the "mists" fund-lock class, mirroring slots.claim /
-# blackjack.reap). Each test: stake, prove reclaim reverts inside the window, age past the horizon, reclaim,
-# assert the outcome + accounting cleared + close unblocked. dice/roulette (Release B): the timed-out stake goes
+# stake is locked forever and tc>0 pins the table open (the "mists" fund-lock class, mirroring slots.claim). Each test: stake, prove reclaim reverts inside the window, age past the horizon, reclaim,
+# assert the outcome + accounting cleared + close unblocked. roulette (Release B): the timed-out stake goes
 # to the BANK (stays in tp), the player is paid nothing. -------------------------------------------------------
 def _banked_reclaim(mod, betargs, reserve, refund_field="reclaim"):
     st, code, cid, rd = _fresh(mod, deployer=A)
     st.credit_deposit(A, 100_000_000); st.credit_deposit(B, 2_000_000)
     st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [3], "value": 50_000_000}, A, "1")
     st.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": betargs, "value": 100_000}, B, "2")
-    assert rd(_tf(mod).TC, 3) == reserve
+    assert rd(mod.TC, 3) == reserve
     b0 = st.bridge.get(B, 0)
     r = st.apply_blob({"op": "call", "contract": cid, "method": refund_field, "args": [betargs[0]]}, B, "e")
     assert "revert" in str(r).lower(), "reclaim inside the settle window must revert"
     st.cursor = rd(mod.GH, betargs[0]) + 18001                       # age gh (the beacon-bound 179) past the window
     st.apply_blob({"op": "call", "contract": cid, "method": refund_field, "args": [betargs[0]]}, B, "r")
     # Release B timeout -> bank: the stake stays in the pot, the reservation is released, the player gets nothing
-    assert rd(mod.GD, betargs[0]) == 1 and rd(_tf(mod).TC, 3) == 0 and rd(_tf(mod).TP, 3) == 50_100_000
+    assert rd(mod.GD, betargs[0]) == 1 and rd(mod.TC, 3) == 0 and rd(mod.TP, 3) == 50_100_000
     assert rd(mod.GW, betargs[0]) == 0 and st.bridge.get(B, 0) == b0, "a timed-out bet pays the player nothing"
     st.apply_blob({"op": "call", "contract": cid, "method": "close", "args": [3]}, A, "c")   # tc==0 now unblocks
 
-def t_dice_reclaim():
-    _banked_reclaim(dice, [88, 3, 50], 100_000 * 99 // 50)
 def t_roulette_reclaim():
     _banked_reclaim(roulette, [88, 3, (1 << 7) | (1 << 17)], 100_000 * 36 // 2)
 
-def t_blackjack_reap():
-    st, code, cid, rd = _fresh(bj, deployer=A)
-    st.credit_deposit(A, 100_000_000); st.credit_deposit(B, 2_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [3], "value": 50_000_000}, A, "1")
-    st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [88, 3], "value": 100_000}, B, "2")
-    assert rd(bj.TC, 3) == 100_000 * 3 // 2 and rd(bj.GE, 88) == 100      # ge = deal cursor (stable anchor)
-    b0 = st.bridge.get(B, 0)
-    r = st.apply_blob({"op": "call", "contract": cid, "method": "reap", "args": [88]}, B, "e")
-    assert "revert" in str(r).lower(), "reap inside the window must revert"
-    st.cursor = 100 + 18001                                          # age ge past the horizon
-    st.apply_blob({"op": "call", "contract": cid, "method": "reap", "args": [88]}, B, "r")
-    # the timeout resolves to the bank: the stake stays in the pot (tp) and joins the bankroll (tk)
-    assert rd(bj.GD, 88) == 1 and rd(bj.TC, 3) == 0 and rd(bj.TP, 3) == 50_000_000 + 100_000
-    assert rd(bj.TK, 3) == 50_000_000 + 100_000 and st.bridge.get(B, 0) == b0, "a timed-out hand pays the player nothing"
-    st.apply_blob({"op": "call", "contract": cid, "method": "close", "args": [3]}, A, "c")
 
 def t_coinflip_reclaim():
     st, code, cid, rd = _fresh(coinflip)
@@ -1006,68 +763,11 @@ def t_coinflip_reclaim():
     assert st.bridge.get(A, 0) == a0 + 500 and st.bridge.get(B, 0) == b0 + 500, "both stakes must refund"
     assert "revert" in str(st.apply_blob({"op": "call", "contract": cid, "method": "reclaim", "args": [G]}, A, "d")).lower()
 
-def t_blackjack_pot_tracks_escrow():
-    """tp is what close() pays out, and escrow is per-CONTRACT — so tp must never exceed it.
-
-    deal credits tp += stake, but settle/draw/reveal each credited the stake AGAIN, inflating tp by one stake
-    per resolved hand. That both bricked close() on any table that had resolved a hand and let a banker
-    withdraw a co-resident banker's escrow (1M in, 14.2M out, victim 12M short).
-    """
-    st, code, cid, rd = _fresh(bj, deployer=A)
-    st.credit_deposit(A, 500_000_000); st.credit_deposit(B, 50_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [5], "value": 100_000_000}, A, "o")
-    for g in range(700, 730):
-        st.cursor += 3
-        r = st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [g, 5], "value": 200_000}, B, f"d{g}")
-        if "revert" in str(r).lower(): continue
-        gb = rd(bj.GB, g); st.beacons[gb] = 0xABCD * (g + 1) + gb; st.cursor = gb * 60
-        st.apply_blob({"op": "call", "contract": cid, "method": "reveal", "args": [g]}, B, f"rv{g}")
-        if rd(bj.GF, g) == 2:
-            st.apply_blob({"op": "call", "contract": cid, "method": "stand", "args": [g]}, B, f"sd{g}")
-            gb = rd(bj.GB, g); st.beacons[gb] = 0x1111 * (g + 2) + gb; st.cursor = gb * 60
-            st.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [g]}, B, f"st{g}")
-    assert rd(bj.TP, 5) == st.bridge.get(cid, 0), \
-        f"pot {rd(bj.TP, 5)} drifted from escrow {st.bridge.get(cid, 0)}"
-    r = st.apply_blob({"op": "call", "contract": cid, "method": "close", "args": [5]}, A, "c")
-    assert "revert" not in str(r).lower(), "close must not be bricked by resolved hands"
-    assert st.bridge.get(cid, 0) == 0, "closing the only table must drain the escrow exactly"
-
-def t_blackjack_reap_forfeits_a_player_stall():
-    """The timeout resolves to the bank in EVERY phase.
-
-    At gf==2 the hand waits on the PLAYER and the bank has no resolution path at all, so a refund would be a free
-    option: deal, reveal, see both your cards and the up-card, then abandon every bad hand and reap the stake back.
-    A hand still awaiting its reveal resolves the same way — reveal is permissionless and its beacon outlives the
-    window, so the player had 18000 blocks to land it. (tests/test_blackjack_settles_from_the_beacon_and_times_out_
-    to_the_bank.py covers phases 1-4.)
-    """
-    st, code, cid, rd = _fresh(bj, deployer=A)
-    st.credit_deposit(A, 500_000_000); st.credit_deposit(B, 50_000_000)
-    st.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [5], "value": 100_000_000}, A, "o")
-    st.cursor += 3
-    st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [900, 5], "value": 1_000_000}, B, "d")
-    gb = rd(bj.GB, 900); st.beacons[gb] = 0x777 * gb; st.cursor = gb * 60
-    st.apply_blob({"op": "call", "contract": cid, "method": "reveal", "args": [900]}, B, "rv")
-    assert rd(bj.GF, 900) == 2, "expected the hand to be waiting on the player"
-    b0 = st.bridge.get(B, 0)
-    st.cursor = rd(bj.GE, 900) + 18001
-    st.apply_blob({"op": "call", "contract": cid, "method": "reap", "args": [900]}, B, "rp")
-    assert st.bridge.get(B, 0) == b0, "a player who abandoned their own turn must forfeit, not be refunded"
-    assert rd(bj.TC, 5) == 0 and rd(bj.GD, 900) == 1, "the cover must still be released and the hand closed"
-    # a hand nobody revealed resolves to the bank too
-    st.cursor += 3
-    st.apply_blob({"op": "call", "contract": cid, "method": "deal", "args": [901, 5], "value": 1_000_000}, B, "d2")
-    b1 = st.bridge.get(B, 0)
-    st.cursor = rd(bj.GE, 901) + 18001
-    st.apply_blob({"op": "call", "contract": cid, "method": "reap", "args": [901]}, B, "rp2")
-    assert st.bridge.get(B, 0) == b1 and rd(bj.GD, 901) == 1, "an unrevealed hand times out to the bank"
-    assert rd(bj.TP, 5) == st.bridge.get(cid, 0), "the pot still equals the escrow"
 
 if __name__ == "__main__":
     check("coinflip: open/join/settle/cancel + escrow + view", t_coinflip)
-    check("dice: open/bet/settle/close banker accounting + view", t_dice)
     check("roulette: masked bet/settle/close + view", t_roulette)
-    check("dice: over-max bet + unsafe close revert (solvency)", t_dice_overbet_reverts)
+    check("roulette: over-max bet + unsafe close revert (solvency)", t_roulette_overbet_reverts)
     check("tictactoe: full game, p1 wins, pot paid + view", t_tictactoe)
     check("connect4: vertical win, pot paid + view", t_connect4)
     check("tictactoe: wrong turn / wrong ply revert", t_tictactoe_wrongturn_reverts)
@@ -1079,20 +779,11 @@ if __name__ == "__main__":
     check("pool: stake-optional open + free-frame settle", t_pool)
     check("sovereign: persistent nation world — global log, ply binding, address resolution", t_sovereign)
     check("faucet: fixed-name deploy, PoW claims, budgets, pause, solvency", t_faucet)
-    check("blackjack: deal/reveal/stand/settle vs dealer S17 + payouts + view", t_blackjack)
-    check("blackjack: hit-then-bust loses immediately", t_blackjack_hit_bust)
     check("bet: parimutuel markets, resolver panels, voids, pro-rata claims", t_bet)
     check("battleship: full hidden-board game, lie/overlap rejected, pot paid", t_battleship)
     check("battleship: timeout + forfeit stall paths", t_battleship_stall_paths)
     check("pets: gene/tier/stat/feed/train/battle differentials + marketplace", t_pets)
-    check("holdem: 7-card evaluator differential (300 hands + shapes)", t_holdem_eval)
-    check("holdem: layered side pots, ties, uncalled bets, fold refunds", t_holdem_sidepots)
-    check("holdem: full table-stakes hand, showdown differential, settle", t_holdem_full)
-    check("dice: a bet unsettled past its window goes to the bank and unblocks close", t_dice_reclaim)
     check("roulette: a bet unsettled past its window goes to the bank and unblocks close", t_roulette_reclaim)
-    check("blackjack: horizon reap closes a stale hand for the bank, releases cover", t_blackjack_reap)
     check("coinflip: horizon reclaim refunds both stakes on a stranded flip", t_coinflip_reclaim)
-    check("blackjack: the pot never drifts above escrow (close stays solvent)", t_blackjack_pot_tracks_escrow)
-    check("blackjack: reap resolves to the bank in every phase", t_blackjack_reap_forfeits_a_player_stall)
     print("ALL PASS" if _report.fails == 0 else f"{_report.fails} FAILURES")
     sys.exit(1 if _report.fails else 0)

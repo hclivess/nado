@@ -45,7 +45,7 @@ const refs = new Set();
 const collect = (txt, prefix) => {
   // window.t(…) is how every game client calls it: the lookbehind alone refused "window.t(", so no game JS key was ever
   // checked until the ternary case below exposed it
-  // a literal followed by + is a key PREFIX ("poker.rank" + cat + "name"), not a key: (?!\s*\+) leaves it out
+  // a literal followed by + is a key PREFIX ("game.rank" + cat + "name"), not a key: (?!\s*\+) leaves it out
   for (const m of txt.matchAll(/(?<![\w.])(?:window\.)?(?:t|i18)\(\s*["']([a-zA-Z0-9_.\-]+)["'](?!\s*\+)/g)) {
     const k = m[1];
     refs.add(prefix && !k.includes(".") ? prefix + k : k);

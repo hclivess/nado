@@ -1,14 +1,10 @@
 """
-Fund-lock regression test — the two permanent-lock scenarios found in the game contracts, driven on a
+Fund-lock regression test — a permanent-lock scenario found in the game contracts, driven on a
 fresh ExecState through the same apply_blob path the live exec node runs.
 
-Both are "the one address allowed to unlock this walked away" bugs:
+It is a "the one address allowed to unlock this walked away" bug:
 
-  F1  holdem.reclaim(t) was gated on `caller == host`. reclaim is the ONLY exit when the showdown window
-      lapses with nobody revealed (settle requires tb != 0, reclaim requires tb == 0 — disjoint). Host
-      goes dark => every seat's stack AND the pot are unrecoverable forever.
-
-  F2  hexholm.cancel(g) is gated on `caller == creator`, and it is the only exit from a lobby that never
+  hexholm.cancel(g) is gated on `caller == creator`, and it is the only exit from a lobby that never
       fills: leave(g) pops the LAST joiner only, abort(g) is _FULL-gated. Creator + last joiner both go
       dark => the middle seats' stakes are unrecoverable forever.
 
@@ -24,7 +20,6 @@ import os, sys, tempfile, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from execnode.state import ExecState
-from execnode.games import holdem as hd
 from execnode.games import hexholm as hx
 
 import _harness
@@ -32,7 +27,7 @@ _report = _harness.Report()
 check = _report.run
 
 
-A = "ndoAAAA" + "A" * 41          # host / creator — walks away in both scenarios
+A = "ndoAAAA" + "A" * 41          # host / creator — walks away
 B = "ndoBBBB" + "B" * 41          # the victim: seated, funded, no way out
 C = "ndoCCCC" + "C" * 41
 D = "ndoDDDD" + "D" * 41
@@ -58,111 +53,7 @@ def _deploy(mod, cursor):
 
 
 # ---------------------------------------------------------------------------------------------------
-# F1 — hold'em: the showdown window lapses with nobody revealed and the host is gone.
-# ---------------------------------------------------------------------------------------------------
-def t_holdem_reclaim_without_host():
-    st, cid, rd, call = _deploy(hd, 100)
-    T, GA_, GB_ = 1, 11, 12
-    ANTE, BUYIN = 100, 1000
-    call(A, "open", [T, GA_, 0xAAAA, ANTE], BUYIN)
-    call(B, "join", [T, GB_, 0xBBBB], BUYIN)
-    assert rd(hd.TN, T) == 2, "two seats"
-    assert rd(hd.TP, T) == 2 * ANTE, f"pot = both antes, got {rd(hd.TP, T)}"
-    call(A, "start", [T])
-    td = rd(hd.TD, T)
-    assert td == 102, f"td = cursor+2, got {td}"
-
-    escrowed = st.bridge[cid]
-    assert escrowed == 2 * BUYIN, f"contract holds both buy-ins, got {escrowed}"
-
-    # timeline: four unforced streets on the beacon schedule (hd.timeline_ref mirrors the contract's _closes)
-    c4 = hd.timeline_ref(td, rd(hd.TG, T))[1][3]
-    st.cursor = c4 + hd.R + 1                      # showdown window fully lapsed
-    assert rd(hd.TB, T) == 0, "nobody revealed"
-
-    # settle cannot help: it requires tb != 0.
-    call(B, "settle", [T])
-    assert rd(hd.TZ, T) == 0 and st.bridge[cid] == escrowed, "settle must be a no-op with tb == 0"
-
-    # THE LOCK: the host is gone; a seated player must still be able to unwind the table.
-    call(B, "reclaim", [T])
-    assert rd(hd.TZ, T) == 1, "non-host reclaim must settle the table (F1)"
-    assert st.bridge.get(cid, 0) == 0, f"contract must be drained, {st.bridge.get(cid, 0)} left (F1)"
-
-    # the hand was never shown, so every seat is made whole — nobody wins, nobody loses.
-    assert st.bridge[A] == START_BAL, f"A got {st.bridge[A]}"
-    assert st.bridge[B] == START_BAL, f"B got {st.bridge[B]}"
-
-
-def t_holdem_reclaim_refunds_unequal_bets():
-    """The void-hand refund must follow CONTRIBUTION, not seat count — a big bettor gets their bets back."""
-    st, cid, rd, call = _deploy(hd, 100)
-    T, GA_, GB_, GC_ = 1, 11, 12, 13
-    ANTE, BUYIN = 100, 1000
-    call(A, "open", [T, GA_, 0xAAAA, ANTE], BUYIN)
-    call(B, "join", [T, GB_, 0xBBBB], BUYIN)
-    call(C, "join", [T, GC_, 0xCCCC], BUYIN)
-    call(A, "start", [T])
-    td = rd(hd.TD, T)
-    b0, cs_, _a, _p = hd.timeline_ref(td, rd(hd.TG, T))
-    st.cursor = b0                                 # first betting street is open
-    call(A, "bet", [GA_, 300])
-    call(B, "bet", [GB_, 300])
-    call(C, "bet", [GC_, 50])                      # C is short and never covers
-    pot = rd(hd.TP, T)
-    assert pot == 3 * ANTE + 650, f"pot tracks every contribution, got {pot}"
-    assert st.bridge[cid] == 3 * BUYIN, "escrow is still the three buy-ins"
-
-    st.cursor = cs_[3] + hd.R + 1
-    assert rd(hd.TB, T) == 0, "nobody revealed"
-    call(C, "reclaim", [T])
-    assert rd(hd.TZ, T) == 1 and rd(hd.TP, T) == 0
-    assert st.bridge.get(cid, 0) == 0, f"pot drains exactly, {st.bridge.get(cid, 0)} left"
-    for who in (A, B, C):
-        assert st.bridge[who] == START_BAL, f"{who[:7]} made whole, got {st.bridge[who]}"
-
-
-def t_holdem_reclaim_gates_still_hold():
-    """Opening reclaim to everyone must not open it EARLY, twice, or when someone revealed."""
-    st, cid, rd, call = _deploy(hd, 100)
-    T, GA_, GB_ = 1, 11, 12
-    call(A, "open", [T, GA_, 0xAAAA, 100], 1000)
-    call(B, "join", [T, GB_, 0xBBBB], 1000)
-    call(A, "start", [T])
-    td = rd(hd.TD, T)
-    c4 = hd.timeline_ref(td, rd(hd.TG, T))[1][3]
-
-    st.cursor = c4 + hd.R - 1                      # window not yet closed (opens AT c4+R, as settle does)
-    call(C, "reclaim", [T])
-    assert rd(hd.TZ, T) == 0, "reclaim before the window must revert"
-    assert st.bridge[cid] == 2000, "escrow untouched"
-
-    st.cursor = c4 + hd.R
-    call(C, "reclaim", [T])                        # a non-seat may unwind an abandoned table
-    assert rd(hd.TZ, T) == 1, "reclaim after the window succeeds"
-    assert st.bridge.get(cid, 0) == 0
-    assert st.bridge[C] == START_BAL, "the caller gets nothing for calling"
-
-    before = dict(st.bridge)
-    call(B, "reclaim", [T])                        # double reclaim
-    assert st.bridge == before, "second reclaim must be a no-op (tz already 1)"
-
-
-def t_holdem_reclaim_blocked_when_revealed():
-    st, cid, rd, call = _deploy(hd, 100)
-    T, GA_, GB_ = 1, 11, 12
-    call(A, "open", [T, GA_, 0xAAAA, 100], 1000)
-    call(B, "join", [T, GB_, 0xBBBB], 1000)
-    call(A, "start", [T])
-    st.contracts[cid]["storage"]["slots"][str(hd.TB * (1 << 32) + T)] = 1   # someone showed
-    td = rd(hd.TD, T)
-    st.cursor = hd.timeline_ref(td, rd(hd.TG, T))[1][3] + hd.R + 1
-    call(B, "reclaim", [T])
-    assert rd(hd.TZ, T) == 0, "reclaim must stay closed once a hand is revealed — settle owns that path"
-
-
-# ---------------------------------------------------------------------------------------------------
-# F2 — hexholm: a lobby that never fills, creator and last joiner both gone.
+# hexholm: a lobby that never fills, creator and last joiner both gone.
 # ---------------------------------------------------------------------------------------------------
 def t_hexholm_stuck_lobby():
     st, cid, rd, call = _deploy(hx, 100)
@@ -240,11 +131,7 @@ def t_hexholm_move_clock_unaffected():
 
 
 if __name__ == "__main__":
-    check("holdem: reclaim works without the host (F1)", t_holdem_reclaim_without_host)
-    check("holdem: void-hand refund follows contribution", t_holdem_reclaim_refunds_unequal_bets)
-    check("holdem: reclaim gates still hold", t_holdem_reclaim_gates_still_hold)
-    check("holdem: reclaim blocked once revealed", t_holdem_reclaim_blocked_when_revealed)
-    check("hexholm: stuck lobby is escapable (F2)", t_hexholm_stuck_lobby)
+    check("hexholm: stuck lobby is escapable", t_hexholm_stuck_lobby)
     check("hexholm: creator cancel still immediate", t_hexholm_creator_cancel_still_immediate)
     check("hexholm: cancel still blocked on a full table", t_hexholm_cancel_still_blocked_on_full_table)
     check("hexholm: move clock unaffected", t_hexholm_move_clock_unaffected)

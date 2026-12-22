@@ -1,16 +1,16 @@
-"""The roulette and dice pages preview the result the contract will PAY — for beacon seats and legacy seats alike.
+"""The roulette page previews the result the contract will PAY — for beacon seats and legacy seats alike.
 
-Places real bets on dice and roulette on an isolated ExecState (several seats, a beacon epoch each, plus legacy
+Places real bets on roulette on an isolated ExecState (several seats, a beacon epoch each, plus legacy
 seats written back to gb == 0 the way the pre-upgrade code left them), settles every one, reads the paid result (gr-1)
-back out of storage, and hands those vectors to tests/roulette_and_dice_previews_equal_the_paid_result.mjs, which
-evaluates the pages' own preview functions (static/roulette.js spinOf, static/dice.js rollOf) with the real
+back out of storage, and hands those vectors to tests/roulette_previews_equal_the_paid_result.mjs, which
+evaluates the page's own preview function (static/roulette.js spinOf) with the real
 chainResultAlg and requires an exact match. This is what caught roulette.js salting its preview with the TABLE id
 while the contract salts with the SEAT id.
 
-Run: python3 tests/test_roulette_and_dice_previews_equal_the_paid_result.py
+Run: python3 tests/test_roulette_previews_equal_the_paid_result.py
 """
 import os, tempfile, shutil, atexit
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-roul-dice-preview-")         # assign, never setdefault
+os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-roul-preview-")         # assign, never setdefault
 os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
 os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
 atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
@@ -19,7 +19,7 @@ import sys, json, random, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from execnode.state import ExecState
-from execnode.games import dice, roulette
+from execnode.games import roulette
 
 A, B = "ndoBANK" + "A" * 41, "ndoPLAY" + "B" * 41
 TABLE = 3
@@ -69,12 +69,12 @@ def vectors(mod, bet_arg, n_beacon=6, n_legacy=4):
             "hashes": {str(h): format(v, "x") for h, v in hashes.items()}}
 
 
-V = {"roulette": vectors(roulette, (1 << 7) | (1 << 17)), "dice": vectors(dice, 50)}
-p = subprocess.run(["node", os.path.join(ROOT, "tests", "roulette_and_dice_previews_equal_the_paid_result.mjs")],
+V = {"roulette": vectors(roulette, (1 << 7) | (1 << 17))}
+p = subprocess.run(["node", os.path.join(ROOT, "tests", "roulette_previews_equal_the_paid_result.mjs")],
                    input=json.dumps(V), capture_output=True, text=True, cwd=ROOT, timeout=120)
 print(p.stdout.rstrip())
 if p.returncode:
     print(p.stderr.rstrip())
-    print("FAIL  the page previews do not equal the paid results")
+    print("FAIL  the page preview does not equal the paid results")
     sys.exit(1)
-print("PASS  roulette and dice previews equal the paid result for beacon and legacy seats")
+print("PASS  roulette previews equal the paid result for beacon and legacy seats")

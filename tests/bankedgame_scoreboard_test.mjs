@@ -1,7 +1,7 @@
 /*
  * BankedGame.scoreboard — the profit board every peer-banked game shows.
  *
- * Dice, roulette and blackjack each carried a byte-identical copy of this walk and differed in one
+ * Three games each carried a byte-identical copy of this walk and differed in one
  * line: how their payout rule turns a stake into a net. The walk now lives in bankedgame.js with the rule
  * as an argument, so these checks pin the part that was duplicated — especially the self-play rule, which
  * is the subtle one: a table's bank is credited the mirror of every player's net EXCEPT when the player IS

@@ -41,7 +41,7 @@ const env = {
   localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
   blake2bHash: (parts, n) => crypto.createHash("blake2b512").update(JSON.stringify(parts)).digest("hex").slice(0, 2 * (n || 32)),
   keypairFromPriv: (priv) => ({ privateKey: priv, publicKey: "pk" + priv.slice(0, 6), address: "a" + priv.slice(0, 20) }),
-  EXEC_SIGN_ALLOW: ["https://chess.nadochain.com", "https://dice.nadochain.com"],
+  EXEC_SIGN_ALLOW: ["https://chess.nadochain.com", "https://eightbox.nadochain.com"],
 };
 const body = [constSrc("DOMAIN_HD_SHADOW"), constSrc("LS_SHADOW"), constSrc("DOMAIN_HD_ACCOUNT"), fnSrc("masterSeedOf"),
   // accountKeypair reads each derived account's signature scheme (doc/signature-schemes.md)
@@ -52,10 +52,10 @@ const body = [constSrc("DOMAIN_HD_SHADOW"), constSrc("LS_SHADOW"), constSrc("DOM
   fnSrc("shadowKeypair"), fnSrc("signerFor"), fnSrc("shadowCandidateOrigins"),
   "return { shadowKeypair, signerFor, setShadowOn, shadowOn, accountKeypair, shadowCandidateOrigins };"].join("\n");
 const W = new Function(...Object.keys(env), body)(...Object.values(env));
-const CHESS = "https://chess.nadochain.com", DICE = "https://dice.nadochain.com";
+const CHESS = "https://chess.nadochain.com", EIGHTBOX = "https://eightbox.nadochain.com";
 
 // 1.
-const c1 = W.shadowKeypair(CHESS), c2 = W.shadowKeypair(CHESS), d1 = W.shadowKeypair(DICE);
+const c1 = W.shadowKeypair(CHESS), c2 = W.shadowKeypair(CHESS), d1 = W.shadowKeypair(EIGHTBOX);
 check("1. a game's shadow account is stable", c1.address === c2.address);
 check("...different per game", c1.address !== d1.address);
 check("...never the master or an HD account", ![0, 1, 2, 3].some((i) => W.accountKeypair(MASTER, i).address === c1.address));
@@ -65,10 +65,10 @@ check("...and unchanged when another account is active (it comes from the master
 check("2. a game not in private mode is signed for by the active account", W.signerFor(CHESS) === env.state.wallet);
 W.setShadowOn(CHESS, true);
 check("...in private mode, by its shadow account", W.signerFor(CHESS).address === c1.address && W.shadowOn(CHESS));
-check("...and only that game", W.signerFor(DICE) === env.state.wallet);
+check("...and only that game", W.signerFor(EIGHTBOX) === env.state.wallet);
 W.setShadowOn(CHESS, false);
 check("...until private mode is turned off", W.signerFor(CHESS) === env.state.wallet);
-check("a restore checks every official game's shadow account", W.shadowCandidateOrigins().includes(DICE));
+check("a restore checks every official game's shadow account", W.shadowCandidateOrigins().includes(EIGHTBOX));
 // 3.
 const exec = fnSrc("resumePendingExecSign", true), cut = exec.indexOf("const signer = signerFor(retUrl.origin);");
 check("3. resumePendingExecSign chooses the signer from the asking site", cut > 0);

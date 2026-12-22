@@ -1,9 +1,9 @@
-"""Dice and roulette (Release B, rule consistency): a bet settles from the epoch BEACON it was bound to at bet time,
+"""Roulette (Release B, rule consistency): a bet settles from the epoch BEACON it was bound to at bet time,
 a seat placed before that rule (gb == 0) still settles from BHASH(gh) + BHASH(gh+1), and a bet nobody settles within
 its 18,000-block window resolves IN FAVOUR OF THE BANK — while a winning bet stays settleable (permissionlessly) for
 the whole window.
 
-Pinned, for each of execnode/games/dice.py and execnode/games/roulette.py, against the real contract on an isolated
+Pinned, for execnode/games/roulette.py, against the real contract on an isolated
 ExecState through the normal apply_blob path:
   * bet binds gb = cursor // 60 + 2 and gh = gb * 60 - 1 (exposed in _view as "gb"/"gh");
   * settle before gh + 1 reverts; settle with the beacon missing reverts (no silent fallback to block hashes);
@@ -15,10 +15,10 @@ ExecState through the normal apply_blob path:
   * a WINNING bet settled by a stranger at gh + 18000 (last block of the window) still pays the player;
   * a settled seat can no longer be reclaimed, and a reclaimed seat can no longer be settled.
 
-Run: python3 tests/test_dice_and_roulette_settle_from_the_beacon_and_time_out_to_the_bank.py
+Run: python3 tests/test_roulette_settles_from_the_beacon_and_times_out_to_the_bank.py
 """
 import os, tempfile, shutil, atexit
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-dice-roul-beacon-")          # assign, never setdefault
+os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-roul-beacon-")          # assign, never setdefault
 os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
 os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
 atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
@@ -26,7 +26,7 @@ atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 import sys, json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState
-from execnode.games import dice, roulette, _lib
+from execnode.games import roulette, _lib
 
 A = "ndoBANK" + "A" * 41          # banker / deployer
 B = "ndoPLAY" + "B" * 41          # player
@@ -189,7 +189,6 @@ def run(G):
 
 
 MASK = (1 << 7) | (1 << 17)
-run(Game(dice, "dice", 50, 100, lambda r: r < 50, 100_000 * 99 // 50))
 run(Game(roulette, "roulette", MASK, 37, lambda r: bool((MASK >> r) & 1), 100_000 * 36 // 2))
 
 print(f"\n{passed} passed, {failed} failed")

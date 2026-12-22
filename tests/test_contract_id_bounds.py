@@ -33,8 +33,8 @@ _report = _harness.Report()
 check = _report.run
 
 
-MODULES = ("dice roulette slots minelayer blackjack tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
-           "holdem coinflip lend bet hamster pets").split()
+MODULES = ("roulette slots minelayer eightbox twentyfold crossweave sixfold tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
+           "coinflip lend bet hamster pets").split()
 CALLER = 12345                       # a field-form caller digest; any non-zero value
 ALIAS_LOW = (9 << 32) + 88           # a high half: addresses field+9's slot 88
 ALIAS_HUGE = (1 << 62) + 5           # refused by RANGE, not by the compare
@@ -55,6 +55,8 @@ def _plan(mod):
     """The ID_GUARDS plan a module's build() applies, recovered from its source (kept beside the code)."""
     import inspect, re
     src = inspect.getsource(mod.build)
+    if "_sealed.build(" in src:                      # a sealed duel: the shared base holds the plan for all of them
+        src = inspect.getsource(mod._sealed.build)
     m = re.search(r"ID_GUARDS = (.+)", src)
     return eval(m.group(1))          # noqa: S307 — our own literal
 
@@ -112,8 +114,8 @@ def t_every_guarded_method_refuses_an_aliased_id():
 
 
 def t_banked_fund_and_close_refuse_too():
-    """fund/close come from _lib (shared by exactly the four banked games): the guard is inline there."""
-    for name in ("dice", "roulette", "slots", "blackjack"):
+    """fund/close come from _lib (shared by exactly the two banked games): the guard is inline there."""
+    for name in ("roulette", "slots"):
         code = importlib.import_module(f"execnode.games.{name}").build()
         for method in ("fund", "close"):
             for bad in (ALIAS_LOW, ALIAS_HUGE):

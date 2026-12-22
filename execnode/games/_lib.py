@@ -1,7 +1,7 @@
 """
 Shared banked-table primitives for the zkVM game contracts (doc/zk-execution-proofs.md game model).
 
-Every banked game (dice, roulette, slots, blackjack, …) runs the SAME table lifecycle: a banker
+Every banked game (roulette, slots) runs the SAME table lifecycle: a banker
 `open`s a table with a bankroll, `fund`s it, and `close`s it to withdraw the pot; players commit an
 at-risk "cover" against the bankroll and settle from L1 BLOCKHASH randomness. Before this module each game
 re-emitted that skeleton in raw asm — five near-identical copies that drifted and had to be re-audited one by
@@ -152,7 +152,7 @@ def pvp_games_in_flight(storage: dict, nn: int = 1, sd: int = 6, lst: int = 10) 
 
 
 def banked_tables_in_flight(storage: dict, tlist: int) -> list:
-    """Table ids of a banked game (slots, dice, roulette, blackjack) that still carry OPEN BETS — a non-zero
+    """Table ids of a banked game (slots, roulette) that still carry OPEN BETS — a non-zero
     committed liability `tc`, the same test close_table() uses to refuse. Read through the game's own table index
     (slot 0 = count, field `tlist` = ids; open_table caps an id below 2^32, so field*2^32 + id is exact).
     The reroll carry keeps a banked game's storage only when this is empty (tools/alphanet6_carryforward.carry_policy):
@@ -233,6 +233,39 @@ def fund_table():
         sstore r4 r6
         ret r0
     """
+
+
+def return_bank():
+    """returnBank(tableId): a banked game replaced in place (#249) leaves its old tables behind in storage, and `close`
+    goes with the old code. ANYONE may call this; the bank's whole withdrawable pot goes to the banker on record, once.
+    INVARIANT: every replacement of a contract that ever banked tables carries this method, or the bankers' coins stay in
+    it for good. Field 1 is the banker of an old table and the player count (0..2) of a duel, so a duel number is refused:
+    an address is at least 2^32. Open bets (tc) refuse it too: settle them BEFORE the upgrade."""
+    return id_guard("r0") + """
+        slot r4 1 r0
+        sload r1 r4
+        movi r5 4294967296
+        mov r6 r1
+        lt r6 r5
+        notb r6
+        require r6
+        slot r4 4 r0
+        sload r5 r4
+        nez r5
+        notb r5
+        require r5
+        slot r4 3 r0
+        sload r6 r4
+        mov r5 r6
+        nez r5
+        require r5
+        movi r5 0
+        sstore r4 r5
+        pay r1 r6
+        slot r4 6 r0
+        movi r5 1
+        sstore r4 r5
+        ret r0"""
 
 
 def close_table():

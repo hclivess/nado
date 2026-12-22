@@ -8,8 +8,7 @@ settled inside its window resolves to the bank (execnode/games/slots.py, Release
   * claim (timeout) pays NOBODY: the stake stays in the pot, the 149x cover is released, the bankroll keeps the
     stake, the spin is marked settled with no win; it is refused inside the window;
   * a winning spin settles (pays) anywhere inside the window, including its last block, by anyone.
-  * the page gives the BANK (only) a button that sends claim for a spin past the window, like dice/roulette/
-    blackjack, and never auto-fires it.
+  * the page gives the BANK (only) a button that sends claim for a spin past the window, like roulette, and never auto-fires it.
 
 Run: python3 tests/test_slots_settle_from_the_beacon_and_time_out_to_the_bank.py
 """

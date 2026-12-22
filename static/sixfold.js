@@ -3,14 +3,11 @@
 // sixfoldrules.js, the table and the seal in sealedduel.js, the contract in execnode/games/sixfold.py.
 import { NadoDapp } from "./nadodapp.js";
 import { SealedDuel } from "./sealedduel.js";
+import { dieFace } from "./planpieces.js";
 import { TAG, RUN_BITS, THROWS, emptyPlan, evaluate, planOf, score, best } from "./sixfoldrules.js";
 
 const CID = "92d2e33c094528aa4cf13fd531e1bba8";
 const T = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("sixfold." + k, d, v) : d;
-const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
-  5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] };
-const face = (f) => '<svg class="dieface" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="20"/>'
-  + PIPS[f].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="9"/>').join("") + "</svg>";
 
 // the sheet: one row a throw. onEdit null = a finished run to look at.
 function drawPlan(el, g, plan, onEdit) {
@@ -20,7 +17,7 @@ function drawPlan(el, g, plan, onEdit) {
     const dice = r.dice.map((f, j) => {
       const inHand = j < r.n, kept = !!(r.mask >> j & 1);
       return '<button type="button" class="die' + (kept ? " kept" : "") + (inHand ? "" : " out") + '" data-i="' + i + '" data-j="' + j + '" aria-pressed="' + kept
-        + '" aria-label="' + f + '"' + (onEdit && inHand ? "" : " disabled") + ">" + face(f) + "</button>";
+        + '" aria-label="' + f + '"' + (onEdit && inHand ? "" : " disabled") + ">" + dieFace(f) + "</button>";
     }).join("");
     const note = !r.valid ? '<span class="bad">' + T("noScore", "These dice score nothing together") + "</span>"
       : !r.mask ? (r.dropped ? '<span class="dim">' + T("dropped", "Set given up") + "</span>" : "")

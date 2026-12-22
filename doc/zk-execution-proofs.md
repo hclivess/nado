@@ -38,12 +38,11 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
   `ExecState.decode_view` presents the flat slots as the old named maps (a ported game's frontend changes
   only its `cid`); `chainResultAlg`/`algHashn` give a client-side preview that byte-matches the contract's
   in-VM alghash. Deploy with `python -m execnode.games.deploy <name>`.
-- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, dice, roulette, slots, blackjack (banked/beacon);
-  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel); **bet** (parimutuel — string
+- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, roulette, slots (banked/beacon);
+  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel), twentyfold / crossweave / eightbox (sealed tile and dice planning duels); **bet** (parimutuel — string
   metadata stored as digests, per-user positions via read-only view methods); **battleship** (alghash
   merkle-sum board, per-shot proofs on the `ARG` bus); **pets** (tamagotchi NFTs — gene/stat/train +
-  12-turn battle, differentially verified); **holdem** (multiplayer table stakes, layered side pots, an
-  on-chain 7-card hand evaluator differentially verified EXACT on 1500+ random hands); **pool** (8-ball
+  12-turn battle, differentially verified); **pool** (8-ball
   — the duel escrow with the `value > 0` require dropped from `open`, so a frame can be played for NO
   stake at all; the rules are a fixed-point INTEGER physics simulation in the browser, no floating point
   anywhere, so two clients replaying the shot log agree ball for ball). Each is verified
@@ -258,8 +257,8 @@ already-working AIR stack. Required changes:
   single 2^17 batch covers *days* of traffic. Recursion only becomes relevant at ~thousands of
   calls per epoch — a good problem to have, solvable then (or via the lattice-hedge track in
   `execution-layer-vm-research.md` §4).
-- **Migration cost is real:** every deployed game contract (roulette, dice, coinflip,
-  blackjack, pets, bet, …) uses strings and BLAKE2b `HASH`. Per the no-legacy rule,
+- **Migration cost is real:** every deployed game contract (roulette, coinflip,
+  pets, bet, …) uses strings and BLAKE2b `HASH`. Per the no-legacy rule,
   v2 would replace, not coexist — contracts recompile to field-native semantics.
 
 Prover economics stay honest: someone still executes — the prover — and pays ~10⁴–10⁶× the

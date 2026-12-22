@@ -1,15 +1,15 @@
 /*
- * The roulette and dice pages PREVIEW a seat's result before anyone settles it (the wheel, "won — collect", the
+ * The roulette page PREVIEWS a seat's result before anyone settles it (the wheel, "won — collect", the
  * auto-collect that fires on a previewed win). That preview must be the number the contract will PAY on, for a
  * beacon seat (gb != 0: HASH(BEACON(gb) + seat id)) and for a legacy seat (gb == 0: HASH(BHASH(gh) + BHASH(gh+1) +
  * seat id)). roulette.js once salted its preview with the TABLE id while the contract salts with the SEAT id, so
  * the page showed one number and the chain paid another.
  *
- * This drives the REAL code: it evaluates the `spinOf` / `rollOf` definitions taken verbatim from
- * static/roulette.js and static/dice.js, with the real chainResultAlg from static/nadodapp.js, against results the
+ * This drives the REAL code: it evaluates the `spinOf` definition taken verbatim from
+ * static/roulette.js, with the real chainResultAlg from static/nadodapp.js, against results the
  * Python driver read back out of the contract after settle ran on an ExecState.
  *
- * Run (via the driver):  python3 tests/test_roulette_and_dice_previews_equal_the_paid_result.py
+ * Run (via the driver):  python3 tests/test_roulette_previews_equal_the_paid_result.py
  */
 // static/ modules import the relay's /protocol.js (protocol.CLIENT_EXPORTS); tests/protocol_hook.mjs serves it
 // rendered from protocol.py, and the static/ modules are loaded AFTER it (dynamic import) so they resolve through it.
@@ -44,7 +44,7 @@ const V = JSON.parse(body);
 let fails = 0, n = 0;
 const eq = (name, got, want) => { n++; const good = String(got) === String(want); if (!good) fails++; console.log(`${good ? "PASS" : "FAIL"}  ${name}${good ? "" : `: got ${got} want ${want}`}`); };
 
-for (const [game, file, name, PN] of [["roulette", "roulette.js", "spinOf", 37], ["dice", "dice.js", "rollOf", 100]]) {
+for (const [game, file, name, PN] of [["roulette", "roulette.js", "spinOf", 37]]) {
   const vs = V[game];
   const dapp = { bc: (e) => vs.beacons[String(e)], bh: (h) => vs.hashes[String(h)] };
   const preview = pageFn(file, name)(dapp, PN);

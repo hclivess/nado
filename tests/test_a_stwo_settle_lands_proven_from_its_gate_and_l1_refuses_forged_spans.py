@@ -1,7 +1,7 @@
 """A STWO SETTLE LANDS PROVEN FROM ITS GATE, AND L1 REFUSES FORGED SPANS (G8; protocol.STWO_SETTLE_HEIGHT,
 ops/transaction_ops._stwo_settle_check, ops/account_ops' settle branch, ops/settle_chain.py).
 
-An L1 database and a from-genesis exec node are built from the same blocks: a dice table opened, then a span (60, 300] in
+An L1 database and a from-genesis exec node are built from the same blocks: a roulette table opened, then a span (60, 300] in
 which a bet binds an epoch beacon and a later settle reads it (a BEACON chain read, one Stwo VM proof), RANDAO reveals,
 dividend accrual across four epoch boundaries with a non-zero carry, which the replay reads from the pre root's committed
 record (protocol.EXEC_CARRY_ROOT_HEIGHT pinned to its reroll value 1) — L1 holds NO exec summary at all; then a span (300, 360] with no contract call. The
@@ -42,7 +42,7 @@ from genesis import create_indexers
 create_indexers()
 
 from execnode import block_apply, settle_b2 as S2, zkvm2
-from execnode.games import dice
+from execnode.games import roulette
 from execnode.state import ExecState
 from hashing import blake2b_hash
 from ops import kv_ops, settle_chain as SC, transaction_ops as TXO
@@ -66,13 +66,13 @@ create_account(V1["address"], balance=B_MIN, bonded=4 * B_MIN)       # 4 of 5 sh
 create_account(V2["address"], balance=B_MIN, bonded=1 * B_MIN)       # 1 of 5: never a quorum alone
 
 # ---- the chain ------------------------------------------------------------------------------------------------------
-# the registry committed from block 1 (EXEC_ADDR_ROOT_HEIGHT's reroll value; 8500 on the live chain), so the dice payout to
+# the registry committed from block 1 (EXEC_ADDR_ROOT_HEIGHT's reroll value; 8500 on the live chain), so the roulette payout to
 # a player registered before the span is provable — the span test pins it the same way
 _harness.pinned(EXEC_ADDR_ROOT_HEIGHT=1).__enter__()
 # the dividend carry committed from block 1 (EXEC_CARRY_ROOT_HEIGHT's reroll value; 30000 on the live chain): every span's
 # starting carry is the pre root's record, so L1 needs no exec summary (none is written below)
 _harness.pinned(EXEC_CARRY_ROOT_HEIGHT=1).__enter__()
-DC = dice.build()
+DC = roulette.build()
 st0 = ExecState(os.path.join(HOME, "probe.json"))
 D_CID = st0.contract_id(A, DC, "d")
 _n = [0]
@@ -95,7 +95,7 @@ def txs_at(h):
     if h == 2:
         out.append(call(A, "open", [1], 10**6))
     if h == 61:
-        out.append(call(B, "bet", [3, 1, 50], 100))
+        out.append(call(B, "bet", [3, 1, (1 << 18) - 1], 100))
     if h == 300:
         out.append(call(C, "settle", [3]))
     if h >= 1 and h % L == 1:

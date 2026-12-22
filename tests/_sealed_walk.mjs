@@ -38,9 +38,9 @@ export async function sealedWalk(o) {
     })()`));
     await w.shot(o.page + "-plan");
     await w.click("btnSend");
-    await w.until("the best run", `(document.querySelector("#runBest .runhead b") || {}).textContent > ""`, 20000);
+    await w.until("the computer's run", `(document.querySelector("#runBest .runhead b") || {}).textContent > ""`, 20000);
     const best = Number(await w.evl(`document.querySelector("#runBest .runhead b").textContent`));
-    w.check("practice ends with my run beside the best one, which no run beats", best >= mine, best + " vs " + mine);
+    w.check("practice ends with my run beside the computer's, which a simple plan does not beat", best >= mine, best + " vs " + mine);
     await w.shot(o.page + "-practice");
 
     // ---- game 1 ----
@@ -76,7 +76,7 @@ export async function sealedWalk(o) {
     const rv = await w.signed("reveal");
     w.check("opening my run is accepted by the contract", rv.ok, rv.result);
     await w.until("the finished table", `/won/i.test(document.getElementById("gStatus").textContent)`, 60000);
-    w.check("the finished table shows both runs and the best one", await w.evl(
+    w.check("the finished table shows both runs and the computer's", await w.evl(
       `["runOne", "runTwo", "runBest"].every((id) => !document.getElementById(id).classList.contains("hidden"))`));
     w.check("the contract scored my run exactly as the page did before I staked", Number(await w.evl(`document.querySelector("#runOne .runhead b").textContent`)) === g1Total);
     await w.shot(o.page + "-finished");

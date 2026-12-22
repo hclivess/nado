@@ -1869,7 +1869,7 @@ class ExecState:
 
         Simple schema (single key set, e.g. coinflip):
             {"maps": {"<name>": <field_id>, ...}, "index": {"cnt": <slot>, "list": <field_id>}, "addr": [...]}
-        Rich schema (several key sets, e.g. dice tables + games):
+        Rich schema (several key sets, e.g. roulette tables + bets):
             {"maps": {"<name>": {"field": <id>, "index": "<idxname>"}, ...},
              "indexes": {"<idxname>": {"cnt": <slot>, "list": <field_id>}, ...}, "addr": [...]}
         Returns {name: {str(key): value}} — byte-compatible with the old stackvm storage. Missing schema (or a
@@ -1917,7 +1917,7 @@ class ExecState:
             if m:
                 out[name] = m
         # board maps: per-cell fields (base+cell keyed by game) presented as bd[game*stride + cell].
-        # Any number of them: "board" (one) plus "board2", "board3", … (e.g. blackjack's pc + dk).
+        # Any number of them: "board" (one) plus "board2", "board3", … (a game with two boards).
         for bkey in ("board", "board2", "board3", "board4"):
             bd = view.get(bkey)
             if not bd:

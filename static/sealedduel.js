@@ -180,7 +180,7 @@ export class SealedDuel extends DuelGame {
 
     // one line that says where the table stands and what comes next
     const won = done && ((gm.wr === 1 && me === 0) || (gm.wr === 2 && me === 1));
-    $("gStatus").textContent = this.solo ? (this.solo.done ? T("soloDone", "Done — compare your run with the best one below.") : T("stPlan", "Plan your run. Everything you will get is on the table already."))
+    $("gStatus").textContent = this.solo ? (this.solo.done ? T("soloDone", "Done — compare your run with the computer's below.") : T("stPlan", "Plan your run. Everything you will get is on the table already."))
       : this.draft ? T("stPlan", "Plan your run. Everything you will get is on the table already.")
       : !gm ? dapp.whereIs(T("gameWord", "game"), g, local.ts)
       : done ? (gm.wr === 3 ? T("stTie", "A tie — both stakes went back.") : won ? T("stWon", "You won the pot!") : me != null && gm.wr ? T("stLost", "The other run was better this time.") : gm.wr ? T("stEnded", "Finished — the pot is paid.") : T("stCancelled", "Cancelled — the stake went back."))
@@ -199,14 +199,14 @@ export class SealedDuel extends DuelGame {
       $("planTotal").textContent = String(e.total);
       const b = $("btnSend"), busy = this.draft ? dapp.busy("open") : onchain && dapp.busy("join", "game", g);
       b.disabled = !ok || !!busy;
-      b.textContent = busy ? confirmingLabel() : this.solo ? T("btnScore", "Compare with the best run")
+      b.textContent = busy ? confirmingLabel() : this.solo ? T("btnScore", "Compare with the computer's run")
         : !dapp.me ? T("btnSignFirst", "Sign in to play")
         : this.draft ? T("btnSeal", "Seal my run and open the game") : T("btnJoinRun", "Take the seat with this run — {amt}", { amt: this.amt(gm.stake) });
       show("btnOther", !!this.draft || !!this.solo);
     }
     show("stakeNote", !!this.draft);
 
-    // finished runs, side by side; the best possible one only when nothing is left to play for
+    // finished runs, side by side; the computer's run only when nothing is left to play for
     const soloRun = this.solo && this.solo.done ? this.readyRun(g) : null;
     const r1 = gm && gm.settled && gm.x1 ? this.runOfSeal(gm.x1) : null, r2 = gm && gm.nn === 2 ? gm.x2 : null;
     const ownRun = soloRun != null ? soloRun : r1 == null && x ? this.runOfSeal(x) : null;
@@ -215,7 +215,7 @@ export class SealedDuel extends DuelGame {
     this.showRun("runTwo", gm && gm.p2 ? disp(gm.p2) : "", g, r2, gm ? gm.s2 : 0);
     const over = soloRun != null || (done && gm.nn === 2);
     if (over && (!this._best || this._best.g !== g)) this._best = Object.assign({ g }, this.cfg.rules.best(g));
-    this.showRun("runBest", T("bestRun", "The best run this deal allows"), g, over ? this._best.run : null, over ? this._best.score : 0);
+    this.showRun("runBest", T("bestRun", "The computer's run"), g, over ? this._best.run : null, over ? this._best.score : 0);
 
     // the seal: a copy to keep, or the way back in when this browser does not hold it
     show("sealKeep", !!x && !done);

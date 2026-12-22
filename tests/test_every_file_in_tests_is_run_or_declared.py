@@ -53,6 +53,7 @@ DECLARED = {
     "beacon_client_cache.mjs": ("library", "the JS leg of test_exec_beacon_reaches_the_game_client"),
     "minelayer_page_and_contract_answer_every_field_alike.mjs": ("library", "the JS leg of test_minelayer_page_and_contract_answer_every_field_alike"),
     "sixfold_page_and_contract_score_every_run_alike.mjs": ("library", "the JS leg of test_sixfold_page_and_contract_score_every_run_alike"),
+    "twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike.mjs": ("library", "the JS leg of test_twentyfold_crossweave_eightbox_pages_and_contracts_score_every_run_alike"),
     "_sealed_walk.mjs": ("library", "the shared journey of every sealed duel's page walk"),
     "protocol_hook.mjs": ("library", "Node resolve hook mapping /protocol.js to the rendered module for the .mjs tests"),
     "mutation_check.py": ("library", "the mutation harness test_tests_can_fail drives"),
@@ -60,7 +61,7 @@ DECLARED = {
     "pets_js_crosscheck_gen.py": ("library", "vector generator for test_game_clients_compute_what_the_contracts_pay"),
     "pets_ref.py": ("library", "the pets reference model pets_js_crosscheck_gen.py builds vectors from"),
     "posw_xlang.mjs": ("library", "the browser leg of test_posw_js_and_python_agree"),
-    "roulette_and_dice_previews_equal_the_paid_result.mjs": ("library", "the JS leg of test_roulette_and_dice_previews_equal_the_paid_result"),
+    "roulette_previews_equal_the_paid_result.mjs": ("library", "the JS leg of test_roulette_previews_equal_the_paid_result"),
     "scrapline_sim_lab.mjs": ("library", "the combat sim test_scrapline_engine_referee imports"),
     "stormhold_bot.mjs": ("library", "the move generator the stormhold engine tests play with"),
     # ---- suite: run by scripts/run_tests.sh by name

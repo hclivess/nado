@@ -2,7 +2,7 @@
 doc/stwo/g4-settlement-statement.md section 5; execnode/settle_b2.py).
 
 A real exec state plays a 239-block span through execnode/block_apply.py (the code the exec node runs): a tictactoe game
-to a win and its payout, a dice bet bound to an epoch beacon and settled from it (a BEACON chain read), RANDAO reveals,
+to a win and its payout, a roulette bet bound to an epoch beacon and settled from it (a BEACON chain read), RANDAO reveals,
 six asset ops on an asset created before the span, an emit, a bridge withdrawal, the L1 claim that garbage-collects an
 older one, a deploy, transfer_contract and lock, the dividend accrual across an epoch boundary and a collect_dividend.
 Then:
@@ -56,7 +56,7 @@ import time
 
 from execnode import block_apply, csmt, settle_b2 as S, zkvm2
 from execnode.csmt_partial import PartialTree, opener_for
-from execnode.games import coinflip, dice, tictactoe
+from execnode.games import coinflip, roulette, tictactoe
 from execnode.state import ExecState, asset_id
 from protocol import EPOCH_LENGTH
 from tests._stwo_settle_build import NIGHTLY, build, build_verifier
@@ -129,7 +129,7 @@ class World:
 
 def scenario():
     w = World(6000)
-    ttt, dc = tictactoe.build(), dice.build()
+    ttt, dc = tictactoe.build(), roulette.build()
     w.apply([w.block([w.blob(A, {"op": "deploy", "runtime": "zkvm", "code": ttt, "nonce": "t"}),
                       w.blob(A, {"op": "deploy", "runtime": "zkvm", "code": dc, "nonce": "d"}),
                       *[{"recipient": "bridge", "sender": x, "amount": 10**7} for x in (A, B, C)]])], w.st)
@@ -144,7 +144,7 @@ def scenario():
     e0 = pre.cursor // EPOCH_LENGTH
     w.weights, w.inflow = {e0: {A: 3, B: 1}}, {e0: 4000}
     span = [w.block([w.call(t_cid, A, "open", [7], 500), w.call(t_cid, B, "join", [7], 500),
-                     w.call(d_cid, B, "bet", [3, 1, 50], 100)]),
+                     w.call(d_cid, B, "bet", [3, 1, (1 << 18) - 1], 100)]),
             w.block([w.call(t_cid, B, "move", [7, 5, 0]),            # out of turn: REQUIRE reverts (proven, section 3)
                      w.call(t_cid, A, "move", [7, 0, 0]), w.call(t_cid, B, "move", [7, 3, 1]),
                      w.call(t_cid, A, "move", [7, 1, 2])]),
@@ -252,7 +252,7 @@ ok, why, post = S.verify_span(cur, pre_root, span, chain, bundle, BIN)
 verify_s = time.time() - t0
 T.check("1a. the honest span verifies", ok, why)
 T.check("1b. ...and lands on exactly the exec node's post root", post == real.state_root(), (post, real.state_root()))
-T.check("1c. the span did what it says: the tictactoe winner was paid, the dice bet settled, the dividend was collected,"
+T.check("1c. the span did what it says: the tictactoe winner was paid, the roulette bet settled, the dividend was collected,"
         " the old withdrawal was collected and the new one recorded",
         real.bridge.get(A) == 10**7 - 10**6 - 500 + 1000 and real.contracts[d_cid]["storage"]["slots"]
         and "1" in real.dividend_withdrawals and "1" not in real.withdrawals and "2" in real.withdrawals,

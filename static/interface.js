@@ -6679,7 +6679,7 @@ async function resumePendingForumLogin() {
 // restore scan reads it, so an app left off it has no private account: the DEX and lending (and five games) were
 // missing until tests/test_every_official_app_offers_a_shadow_account.py pinned it to every static page that loads
 // nadodapp.js.
-const EXEC_SIGN_ALLOW = ["https://coinflip.nadochain.com", "https://roulette.nadochain.com", "https://dice.nadochain.com", "https://chess.nadochain.com", "https://poker.nadochain.com", "https://sixfold.nadochain.com", "https://pets.nadochain.com", "https://slots.nadochain.com", "https://tictactoe.nadochain.com", "https://bet.nadochain.com", "https://battleship.nadochain.com", "https://minelayer.nadochain.com", "https://blackjack.nadochain.com", "https://connect4.nadochain.com", "https://reversi.nadochain.com", "https://scrapline.nadochain.com", "https://stormhold.nadochain.com", "https://autogame.nadochain.com", "https://hamster.nadochain.com", "https://hexholm.nadochain.com", "https://pool.nadochain.com", "https://sovereign.nadochain.com", "https://dex.nadochain.com", "https://lend.nadochain.com", "https://nft.nadochain.com", "https://land.nadochain.com"];
+const EXEC_SIGN_ALLOW = ["https://coinflip.nadochain.com", "https://roulette.nadochain.com", "https://eightbox.nadochain.com", "https://chess.nadochain.com", "https://crossweave.nadochain.com", "https://sixfold.nadochain.com", "https://pets.nadochain.com", "https://slots.nadochain.com", "https://tictactoe.nadochain.com", "https://bet.nadochain.com", "https://battleship.nadochain.com", "https://minelayer.nadochain.com", "https://twentyfold.nadochain.com", "https://connect4.nadochain.com", "https://reversi.nadochain.com", "https://scrapline.nadochain.com", "https://stormhold.nadochain.com", "https://autogame.nadochain.com", "https://hamster.nadochain.com", "https://hexholm.nadochain.com", "https://pool.nadochain.com", "https://sovereign.nadochain.com", "https://dex.nadochain.com", "https://lend.nadochain.com", "https://nft.nadochain.com", "https://land.nadochain.com"];
 // USER-CONFIGURABLE allowlist (Settings → "Allowed dApp sites"): extra origins the user trusts to request
 // signatures, on TOP of the built-in official games above. Stored as a JSON array of "https://host" origins.
 const ALLOW_LS = "nado_allowed_origins";
@@ -8259,7 +8259,7 @@ const GUIDE_TOUR = [
 const GUIDE_APPS = [
   ["pick", "gd.aCollect", "Collect NADO", "gd.aCollectD", "with this device, here in the wallet", "#tour"],
   ["swap", "gd.aDex", "Exchange", "gd.aDexD", "swap NADO, Bitcoin, Ethereum, Solana and tokens", "https://dex.nadochain.com/"],
-  ["star", "gd.aGames", "Games", "gd.aGamesD", "chess, poker, dice, pets and more — provably fair", "https://nadochain.com/apps"],
+  ["star", "gd.aGames", "Games", "gd.aGamesD", "chess, battleship, pool, pets and more — provably fair", "https://nadochain.com/apps"],
   ["box", "gd.aNft", "NFTs", "gd.aNftD", "mint, collect and trade art", "https://nft.nadochain.com/"],
   ["spark", "gd.aLand", "Land", "gd.aLandD", "a shared planet: own plots, gather, build", "https://land.nadochain.com/"],
   ["coin", "gd.aLend", "Lend", "gd.aLendD", "lend for interest or borrow against collateral", "https://lend.nadochain.com/"],

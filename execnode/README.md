@@ -35,7 +35,7 @@ chain. Phones mine L1 and never run any of this. See `doc/execution-layer.md` fo
 | `state.py` | contract store; applies blob `deploy`/`call` payloads; canonical `state_root`; `decode_view` |
 | `execnode.py` | tails an L1 node, extracts `blob` txs from **finalized** blocks, applies them, serves queries |
 | `submit_blob.py` | CLI to build + submit a `blob` (deploy/call) to L1 |
-| `games/` | the ported on-chain games (coinflip, dice, roulette, tictactoe, …) + `deploy.py` |
+| `games/` | the ported on-chain games (coinflip, roulette, sixfold, tictactoe, …) + `deploy.py` |
 
 ## Contract model
 
@@ -66,7 +66,7 @@ NADO_L1_URL=http://127.0.0.1:9173 NADO_EXEC_STATE=./exec_state.json python execn
 
 # 2) deploy a ported game (HOME points at your wallet's data dir with keys.dat); prints its cid
 HOME=/root/nado python -m execnode.games.deploy coinflip
-HOME=/root/nado python -m execnode.games.deploy dice --upgrade <cid>     # replace a contract's code in place
+HOME=/root/nado python -m execnode.games.deploy sixfold --upgrade <cid>     # replace a contract's code in place
 
 # 3) call a method (stake escrowed as VALUE)
 HOME=/root/nado python execnode/submit_blob.py call <cid> open '[12345]'
@@ -110,8 +110,8 @@ full deposit→withdraw→settle→release round-trip), `tests/test_zkvm_args.py
 roots** (`prove_settlement`/`verify_settlement`), so proof coverage is unbounded-epoch-safe. **Still open:**
 **recursion** — folding the per-segment proofs into one O(1)-verify proof (needs an in-VM STARK verifier over
 a wide-sponge alghash), the DA availability/pruning window, and full-state (non-zkVM op families)
-settlement. **Games: all 15 ported + live on betanet-5** (coinflip/dice/roulette/slots/blackjack +
-tictactoe/connect4/reversi/chess + sixfold + minelayer + bet + battleship + pets + holdem, in `execnode/games/`, all
+settlement. **Games: all 15 ported + live on betanet-5** (coinflip/roulette/slots +
+tictactoe/connect4/reversi/chess + sixfold + minelayer + twentyfold + crossweave + eightbox + bet + battleship + pets, in `execnode/games/`, all
 E2E-tested in `tests/test_games_e2e.py`). See `doc/zk-execution-proofs.md`.
 
 **Contract upgradability (mainnet trust model).** Contracts are mutable by their owner by default and

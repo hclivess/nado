@@ -110,12 +110,10 @@ GAPS = {
     # land anchor: needs the world server's socket (net.online) and its /land/api/plot salt + commitment matching
     # Wd.plotCommitment — the walk harness serves no world server (tests/_land_live_fixture.py does, without a contract)
     "land": {"anchor"},
-    # fund / close: poker.js imports bankedgame.js as a READER only; the holdem contract has neither method.
-    "poker": {"close", "fund"},
     # reveal: sent only by a hidden-deck game whose engine reached "over" — a full deck-building game.
     "stormhold": {"reveal"},
 }
-MAX_GAPS = 7
+MAX_GAPS = 5
 
 fails = 0
 

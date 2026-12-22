@@ -222,10 +222,12 @@ ABI = {
 }
 
 
-def build(tag, run_bits, score):
+def build(tag, run_bits, score, more=None, abi=None):
+    """`more` {method: asm} + `abi`: what one game adds to the shared five (eightbox's returnBank)."""
     from execnode import zkvmasm
-    guards = {m: ["r0"] for m in ("open", "join", "reveal", "timeout", "cancel")}   # _lib.id_guard: ids stay under 2^32
-    return zkvmasm.assemble_contract(_lib.value_free(_lib.guard_ids(src(tag, run_bits, score), guards), ABI))
+    ID_GUARDS = {m: ["r0"] for m in ("open", "join", "reveal", "timeout", "cancel")}   # _lib.id_guard: ids stay under 2^32
+    code = _lib.guard_ids(src(tag, run_bits, score), ID_GUARDS)
+    return zkvmasm.assemble_contract(_lib.value_free({**code, **(more or {})}, abi or ABI))
 
 
 def carry_in_flight(storage):

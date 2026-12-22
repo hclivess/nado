@@ -51,13 +51,13 @@ FAUCET_REWARDS = os.path.join(ROOT, "scripts", "operator", "_faucet_rewards.py")
 
 # game -> the frontend that drives it. Everything else is static/<game>.js; these are the exceptions, and
 # the ones with no frontend at all (system contracts reached only from python or another contract).
-FRONTEND = {"holdem": "poker.js"}
+FRONTEND = {}
 NO_FRONTEND = {"reserve", "faucet", "airdrop"}          # airdrop: the wallet's AIRDROP_CID, wired below
 
 # scripts/operator/_faucet_rewards.py carries its own CID table, keyed by a stable row index. Resolving the game from the
 # row's `kind` works for every "<game>-daily" row; the banked/duel rows need this map. Fail loudly rather
 # than guess: a wrong row here pays a board's rewards out of the wrong contract.
-FAUCET_ROW_GAME = {0: "dice", 1: "scrapline", 2: "stormhold", 3: "sixfold", 4: "blackjack",
+FAUCET_ROW_GAME = {0: "eightbox", 1: "scrapline", 2: "stormhold", 3: "sixfold", 4: "twentyfold",
                    6: "slots", 7: "minelayer"}
 
 BATCH = 5                 # deploys per wave — comfortably inside the ~20-block expiry at ~1 tx/block

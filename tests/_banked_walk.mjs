@@ -1,5 +1,5 @@
 /* The bank half of every peer-banked table (static/bankedgame.js: open / fund / close), walked the same way on each
- * banked page, plus the seat lifecycle the dice-shaped games share (place, settle once the beacon is out, release a seat
+ * banked page, plus the seat lifecycle roulette and slots share (place, settle once the beacon is out, release a seat
  * that timed out). Not a test itself: each page's test_<page>_walk_*.mjs calls these with its own bet step, so a page
  * whose bank buttons break fails its own walk. See tests/_dapp_walk.mjs.
  */
@@ -41,7 +41,7 @@ export async function closeTable(w) {
 }
 
 // place(): clicks whatever seats a bet on this page and returns the method it signs. Settle and release are the seat
-// buttons in #myActions, as dice / roulette / slots render them.
+// buttons in #myActions, as roulette / slots render them.
 // slots lists its spins in #mySpins and its release buttons in #releaseRow, and names the time-out op "claim".
 export async function settleAndRelease(w, place, { settleMethod = "settle", settleRe = /seat #/, releaseRe = /Release/,
   settleIn = "#myActions", releaseIn = "#myActions", releaseMethod = "reclaim" } = {}) {

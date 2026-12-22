@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="eightbox.title">Eightbox — the same ten throws for both, the better sheet wins</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CVV3P9KZFC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-CVV3P9KZFC');
+</script>
+<meta name="description" content="A dice puzzle duel on the NADO blockchain: both players see the same ten throws before anyone stakes, and the better filled sheet takes the pot. Play in your browser, no install.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://eightbox.nadochain.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NADO">
+<meta property="og:url" content="https://eightbox.nadochain.com/">
+<meta property="og:title" content="Eightbox — the same ten throws for both, the better sheet wins">
+<meta property="og:description" content="A dice puzzle duel on the NADO blockchain: both players see the same ten throws before anyone stakes, and the better filled sheet takes the pot. Play in your browser, no install.">
+<meta property="og:image" content="https://nadochain.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@nadochain">
+<meta name="twitter:title" content="Eightbox — the same ten throws for both, the better sheet wins">
+<meta name="twitter:image" content="https://nadochain.com/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Eightbox", "url": "https://eightbox.nadochain.com/", "description": "A dice puzzle duel on the NADO blockchain: both players see the same ten throws before anyone stakes, and the better filled sheet takes the pot. Play in your browser, no install.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Crect%20x%3D%224.0%22%20y%3D%2212%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2214.5%22%20y%3D%2212%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%2300c9a7%22%20stroke%3D%22%2300705f%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2225.0%22%20y%3D%2212%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2235.5%22%20y%3D%2212%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%224.0%22%20y%3D%2225%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2214.5%22%20y%3D%2225%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e3b341%22%20stroke%3D%22%238a6209%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2225.0%22%20y%3D%2225%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2235.5%22%20y%3D%2225%22%20width%3D%228.5%22%20height%3D%228.5%22%20rx%3D%223%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0f14">
+<script src="/static/i18n.js"></script>
+<style>
+  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
+    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--win:#2fbf71;--lose:#f85149;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
+    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  header .logo{font-size:26px}
+  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
+  header h1 .a{color:var(--accent2)}
+  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
+  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
+  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
+  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+  input:focus{outline:none;border-color:var(--accent2)}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:10px;padding:0;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
+  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
+  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
+  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
+  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
+  .warn{color:var(--danger);font-weight:600;line-height:1.45}
+  .chip{display:inline-block;padding:5px 10px;font-size:12px;border-radius:999px;margin:2px 3px 0 0;border:1px solid var(--border);background:var(--elev2);cursor:pointer}
+  .chip.betting{border-color:var(--accent2);color:var(--accent2)}.chip.resolving{border-color:#e3b341;color:#e3b341}
+  .chip.done{opacity:.55}.chip.pending{opacity:.6;border-style:dashed}
+  table.score{width:100%;border-collapse:collapse;font-size:13px}
+  table.score th,table.score td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--border)}
+  table.score th{color:var(--dim);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+  table.score td.pos{color:var(--accent2);font-weight:600}table.score td.neg{color:var(--danger)}
+  table.score tr.me td{background:rgba(0,201,167,.08)}
+  .b{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
+  .b.ok{background:rgba(0,173,147,.16);color:var(--accent2)}
+  .b.pend{background:rgba(210,153,34,.16);color:#e3b341}
+  .b.dimb{background:rgba(147,161,176,.12);color:var(--dim)}
+  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
+  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
+  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
+  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
+  a{color:var(--accent2)}
+  .freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
+  .tileface,.dieface{width:100%;height:auto;display:block}
+  .hint{font-size:12.5px;color:var(--dim);margin:10px 0;line-height:1.45}
+  .dieface rect{fill:#f4f6f8;stroke:#c3ccd6;stroke-width:2}
+  .dieface circle{fill:#1b2129}
+  .five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;flex:1 1 0;min-width:0}
+  .no{flex:0 0 18px;font:700 11px var(--mono);color:#8fb9a8;text-align:center}
+  .throws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+  .throw{display:flex;align-items:center;gap:4px;padding:6px 7px 6px 3px;min-width:0}
+  .throw.hand{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}.throw.used{opacity:.28}
+  .boxes{display:grid;gap:6px;margin:8px 0}
+  .box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px) 58px;align-items:center;gap:8px;width:100%;padding:8px 10px;text-align:start;background:radial-gradient(120% 90% at 50% 30%,#12503c,#0e3b2e);border-color:#0a2c22}
+  .box:disabled{opacity:1;cursor:default}
+  .box .name{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}.box .name small{display:block;font-weight:400;font-size:11px;color:#a9cdbf}
+  .box .put{display:flex;align-items:center;gap:3px;min-width:0}
+  .box .pts{font:700 14px var(--mono);text-align:end;color:#8fb9a8;white-space:nowrap}.box .pts b{color:#fff;font-size:17px}.box .pts small{color:#e3b341}
+  .box .would{color:#a9b6c2;font-weight:500}
+  /* a phone gives the name its own row: beside the dice it broke in the middle of a word */
+  @media (max-width:560px){.box{grid-template-columns:minmax(0,1fr) 62px;gap:6px 8px}.box .name{grid-column:1;grid-row:1}.box .put{grid-column:1;grid-row:2;max-width:210px}.box .put:empty{display:none}.box .pts{grid-column:2;grid-row:1/span 2}}
+  .total{display:flex;justify-content:space-between;align-items:baseline;position:sticky;top:0;z-index:2;background:var(--elev);padding:8px 0;font-size:13px;color:var(--dim)}
+  .total b{font:800 26px var(--mono);color:var(--txt)}
+  .runhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}.runhead b{font:800 20px var(--mono);color:var(--accent2)}
+  .sealbox{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
+  .rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="4.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="12" width="8.5" height="8.5" rx="3" fill="#00c9a7" stroke="#00705f" stroke-width="1.6"/><rect x="25.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="4.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="25" width="8.5" height="8.5" rx="3" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="25.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/></svg></span>
+    <h1>NADO <span class="a">Eightbox</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="sealed.allApps">All apps</a></header>
+  <p class="sub" data-i18n="eightbox.sub">Ten throws of five dice, all on the table before you start, the same for both players. Choose which throw goes into which of eight boxes. The better run takes the pot.</p>
+
+  <div id="status"></div>
+
+  <div class="card" id="walletcard">
+    <h2 data-i18n="sealed.wallet">Wallet</h2>
+    <p class="small dim" data-i18n-html="sealed.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a>. Your key never touches this site.</p>
+    <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
+    <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="sealed.signIn">Sign in with NADO wallet</button></div>
+  </div>
+
+  <div class="card hidden" id="play">
+    <h2 data-i18n="sealed.playHead">Start a duel</h2>
+    <p class="small dim" data-i18n="sealed.playHelp">You plan your run first, then seal it and open the game. Nobody can read it until a challenger has played.</p>
+    <div class="row"><button class="primary" id="btnNew" data-i18n="sealed.btnNew">Plan a run for a new game</button></div>
+    <label class="mt" data-i18n="sealed.joinByIdLabel">Join a game by its number</label>
+    <div class="row">
+      <input id="joinId" placeholder="game number" data-i18n-ph="sealed.gameIdPh" inputmode="numeric" autocomplete="off">
+      <button class="ghost" id="btnJoin" style="flex:0 0 auto" data-i18n="sealed.look">Look at it</button>
+    </div>
+    <div class="small dim mt" data-i18n="sealed.yourGames">Your games</div>
+    <div class="small dim" id="recent"></div>
+  </div>
+
+  <div class="card hidden" id="bankroll">
+    <h2 data-i18n="sealed.bankHead">Tokens — buy in / cash out</h2>
+    <div class="row">
+      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="sealed.amountPh" inputmode="decimal" autocomplete="off">
+      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="sealed.deposit">Deposit</button>
+      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="sealed.withdraw">Withdraw</button>
+    </div>
+  </div>
+
+  <div class="card" id="lobby">
+    <h2 data-i18n="sealed.lobbyHead">Open games</h2>
+    <p class="small dim" data-i18n="sealed.lobbyHelp">Pick a game to see its deal. You stake only when you take the seat.</p>
+    <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
+  </div>
+
+  <div class="card" id="practice">
+    <h2 data-i18n="sealed.soloHead">Practice</h2>
+    <p class="small dim" data-i18n="sealed.soloHelp">Play a random deal on your own and compare your run with the computer's. No wallet, no stake.</p>
+    <div class="row"><button class="primary" id="btnSolo" data-i18n="sealed.btnSolo">Practice now</button></div>
+  </div>
+
+  <div class="card hidden" id="activeGame">
+    <h2><span data-i18n="sealed.gameLabel">Game</span> <span id="gameId" class="mono"></span></h2>
+    <div id="players"></div>
+    <div class="kv"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
+    <p id="gStatus" class="mt" style="margin-bottom:0"></p>
+
+    <div id="planBox" class="hidden">
+      <div class="total"><span data-i18n="sealed.yourScore">Your score</span><b id="planTotal">0</b></div>
+      <div id="planView"></div>
+      <div id="stakeNote" class="hidden">
+        <label class="mt" data-i18n="sealed.stakeLabel">Your stake (NADO). The challenger puts in the same.</label>
+        <input id="stakeAmt" value="1" inputmode="decimal" autocomplete="off">
+        <div class="freeline" data-i18n="sealed.freeLine">Set it to 0 for a friendly game.</div>
+      </div>
+      <div class="row mt">
+        <button class="primary" id="btnSend" style="flex:1 1 auto"></button>
+        <button class="ghost" id="btnOther" style="flex:0 0 auto" data-i18n="sealed.btnOther">Another deal</button>
+      </div>
+    </div>
+
+    <div class="row mt">
+      <button class="primary hidden pulse" id="btnReveal" data-i18n="sealed.btnReveal">Open my run</button>
+      <button class="primary hidden pulse" id="btnTimeout" data-i18n="sealed.btnTimeout">Claim the pot</button>
+      <button class="primary hidden" id="btnRematch" data-i18n="sealed.btnRematch">Rematch</button>
+      <button class="primary hidden" id="btnSoloNew" data-i18n="sealed.btnSoloNew">New deal</button>
+      <button class="ghost hidden" id="btnCancel" data-i18n="sealed.btnCancel">Cancel — stake back</button>
+      <button class="ghost" id="btnClose" data-i18n="sealed.btnClose">Close</button>
+    </div>
+
+    <div id="sealKeep" class="sealbox hidden">
+      <p class="small dim" style="margin:0 0 8px" data-i18n="sealed.keepHelp">Your sealed run is kept in this browser. To open it from another device, keep its code. Show it to nobody before your challenger has played.</p>
+      <button class="ghost" id="btnCopySeal" data-i18n="sealed.btnCopySeal">Copy my code</button>
+      <input id="sealOut" class="mono hidden mt" readonly>
+    </div>
+    <div id="sealLost" class="sealbox hidden">
+      <p class="small dim" style="margin:0 0 8px" data-i18n="sealed.lostHelp">You sealed this run in another browser. Open the page there, or paste the code you kept.</p>
+      <div class="row"><input id="sealIn" class="mono" autocomplete="off" spellcheck="false"><button class="ghost" id="btnUseCode" style="flex:0 0 auto" data-i18n="sealed.btnUseCode">Use the code</button></div>
+    </div>
+
+    <div id="inviteBox" class="hidden">
+      <label class="mt" data-i18n="sealed.inviteLabel">Invite your opponent</label>
+      <div class="row"><input id="shareLink" class="mono" readonly onclick="this.select()"><button class="primary" id="btnShare" style="flex:0 0 auto" data-i18n="sealed.share">Share</button></div>
+    </div>
+
+    <div id="runMine" class="hidden"></div>
+    <div id="runOne" class="hidden"></div>
+    <div id="runTwo" class="hidden"></div>
+    <div id="runBest" class="hidden"></div>
+  </div>
+
+  <div class="card" id="scoreboard">
+    <h2 data-i18n="sealed.scoreboardHead">Scoreboard</h2>
+    <div id="scoreList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="sealed.rulesHead">Rules</h2>
+    <ul class="rules">
+      <li data-i18n="eightbox.rule1">Put each throw into one box at most. Every box scores the dice in its own way, and two throws stay over.</li>
+      <li data-i18n="eightbox.rule2">A box scores double when its throw comes right after the throw in the box above it, such as throw 5 under throw 4.</li>
+      <li data-i18n="eightbox.rule3">You can move the throws around until you seal your run. All eight boxes together are your score.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="sealed.safeHead">Why it is fair</h2>
+    <ul class="rules">
+      <li data-i18n="sealed.safe1">The game's number sets the whole deal. Both players see all of it before they stake, and nothing is drawn afterwards.</li>
+      <li data-i18n="sealed.safe2">The opener's run is sealed on the chain when the game opens, so neither player can react to the other.</li>
+      <li data-i18n="sealed.safe3">The contract scores both runs itself and pays the better one. Equal scores return both stakes.</li>
+      <li data-i18n="sealed.safe4">The opener has about a day to open the seal. After that the challenger takes the pot. Before anyone joins, the opener can cancel and gets the stake back.</li>
+      <li data-i18n="sealed.safe5">The whole deal is known, so a computer can search it too. Play for stakes with people you want to play with.</li>
+    </ul>
+  </div>
+
+  <footer data-i18n-html="sealed.footer">Runs on <a href="https://get.nadochain.com/">NADO</a> · <a href="https://nadochain.com/apps">more apps</a></footer>
+  <footer style="margin-top:8px"><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>
+</div>
+<script type="module" src="/static/eightbox.js"></script>
+</body>
+</html>

@@ -7,8 +7,8 @@ rank) be paid at most once, so re-running is safe; the payout is auditable (anyo
 board and check the same addresses were paid).
 
 Leaderboard = WINS (a uniform, on-chain-settled metric across both game shapes):
-  · duel games (scrapline, stormhold, sixfold, minelayer): a settled game's winner (wr = 1→p1, 2→p2)
-  · banked games (dice, blackjack): a settled seat that WON (gw truthy), credited to its player (ga)
+  · duel games (scrapline, stormhold, sixfold, minelayer, eightbox, twentyfold): a settled game's winner (wr = 1→p1, 2→p2)
+  · banked games (slots): a settled seat that WON (gw truthy), credited to its player (ga)
 
 Payout: a per-game daily budget split by rank (Webgame's Odměny taper). Run daily (cron / a NADO routine).
 """
@@ -27,11 +27,11 @@ BUDGET = 1_000_000_000                          # 0.1 NADO per game per day (tun
 
 # idx → (cid, kind); mirrors faucet.js FAUCET_GAMES + the live game cids
 GAMES = [
-    (0, "28da34f204923d91f6486edfa4504427", "banked"),   # dice
+    (0, "28da34f204923d91f6486edfa4504427", "duel"),      # eightbox (dice until 2026-12-22, same contract id)
     (1, "d624fe09b631773a607ddfaecb9e5191", "duel"),      # scrapline
     (2, "9fcfa11f570cb3b2d720e3db71c602d8", "duel"),      # stormhold
     (3, "92d2e33c094528aa4cf13fd531e1bba8", "duel"),      # sixfold (farkle until 2026-12-22, same contract id)
-    (4, "7d3d1f539b9dc228c359a52efc460c49", "banked"),    # blackjack
+    (4, "7d3d1f539b9dc228c359a52efc460c49", "duel"),      # twentyfold (blackjack until 2026-12-22, same contract id)
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)
     (6, "13b82a08e3278cc56f50c14b092804d4", "banked"),     # slots
     (7, "31691dd8ff6ed950aab4440278d38351", "duel"),      # minelayer (mines until 2026-12-22, same contract id)

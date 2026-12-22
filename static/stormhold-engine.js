@@ -116,7 +116,7 @@ const SKIP = 4095;   // "may" sentinel for index-pick frames (Echo / Refinery)
 
 // ---- HIDDEN HANDS (commit-reveal privacy) ---------------------------------------------------------------
 // A hidden game derives each player's shuffle stream from a SECRET only their browser knows (committed as
-// HASH(secret) on-chain at open/join, revealed at game end — the poker model). The engine then runs in one of
+// HASH(secret) on-chain at open/join, revealed at game end). The engine then runs in one of
 // three modes, sharing this one code path:
 //   open  (st.hidden falsy)          — classic public game, exactly as before
 //   pov   (st.hidden, st.pov = 0|1)  — MY zones exact (my secret mixed into my q stream); the opponent's

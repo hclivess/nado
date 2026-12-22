@@ -27,7 +27,7 @@ import json
 
 import execnode.execnode as EN
 from execnode import block_apply, settle_b2 as S2
-from execnode.games import dice
+from execnode.games import roulette
 from execnode.state import ExecState
 from protocol import EPOCH_LENGTH as L
 from tests._stwo_settle_build import NIGHTLY, build, build_verifier
@@ -37,7 +37,7 @@ _harness.pinned(EXEC_ADDR_ROOT_HEIGHT=1).__enter__()       # the registry commit
 _harness.pinned(EXEC_CARRY_ROOT_HEIGHT=1).__enter__()      # ...and the dividend carry (its reroll value; 30000 live)
 A = "ndo" + "A" * 45
 B = "ndo" + "B" * 45
-DC = dice.build()
+DC = roulette.build()
 D_CID = ExecState(os.path.join(HOME, "probe.json")).contract_id(A, DC, "d")
 _n = [0]
 
@@ -55,7 +55,7 @@ def txs_at(h):
     if h == 2:
         out.append(blob(A, {"op": "call", "contract": D_CID, "method": "open", "args": [1], "value": 10**6}))
     if h == 70:
-        out.append(blob(B, {"op": "call", "contract": D_CID, "method": "bet", "args": [3, 1, 50], "value": 100}))
+        out.append(blob(B, {"op": "call", "contract": D_CID, "method": "bet", "args": [3, 1, (1 << 18) - 1], "value": 100}))
     if h >= 1 and h % L == 1:
         out.append({"recipient": "duty", "sender": A, "data": {"reveal": {"target_epoch": h // L + 1, "secret": "s%d" % h}}})
     return out

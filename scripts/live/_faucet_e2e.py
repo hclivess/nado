@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# _faucet_e2e.py — LIVE faucet flow: a fresh (broke) key grinds the claim PoW, claims dice free play
+# _faucet_e2e.py — LIVE faucet flow: a fresh (broke) key grinds the claim PoW, claims eightbox free play
 # from the faucet contract, and the grant lands as spendable exec balance. (The donation + enrollment
 # already happened; this is the player half of doc/faucet.md.)
 import sys, json, time, urllib.request
@@ -46,10 +46,10 @@ post(create_transaction(draft, OP["private_key"], MIN_TX_FEE))
 wait(lambda: int(j(L1 + f"/get_account?address={A2}").get("balance", 0)) > 0, "fee dust arrived")
 
 sto = j(EX + "/exec/contract?ns=default&cid=faucet&provisional=1").get("storage", {})
-IDX = 0                                    # dice
+IDX = 0                                    # eightbox
 grant = int((sto.get("ggrant") or {}).get(str(IDX), 0))
 powt = int((sto.get("gpow") or {}).get(str(IDX), 0))
-ck("dice enrolled with a grant", grant > 0 and powt > 0)
+ck("eightbox enrolled with a grant", grant > 0 and powt > 0)
 d = runtimes.zkvm_addr_digest(A2)
 nonce, t0 = 0, time.time()
 while _lib.vm_hash([d, IDX, nonce]) >= powt: nonce += 1
@@ -61,7 +61,7 @@ ok = wait(lambda: exbal(A2) == b0 + grant, "grant landed as exec balance")
 ck("player credited exactly the grant", ok)
 ck("faucet debited exactly the grant", exbal("faucet") == f0 - grant)
 # the money is REAL play money: stake it — deposit path not needed (it's already exec-side); prove
-# usability by a value call: open a tiny scrapline duel with it (same escrow machinery as dice bets)
+# usability by a value call: open a tiny scrapline duel with it (the escrow every duel uses)
 r = post(construct_blob_tx(P2, {"op": "call", "contract": target_cids()["scrapline"], "method": "open",
                                 "args": [990000001], "value": grant // 2}, tip() + 25, MIN_TX_FEE))
 ck("stake tx accepted", bool(r.get("result")))

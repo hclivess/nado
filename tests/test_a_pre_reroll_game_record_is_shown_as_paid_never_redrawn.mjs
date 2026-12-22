@@ -4,7 +4,7 @@
  * Several pages RECOMPUTE a finished game's face, race, board or fight from stored seeds or block heights through the
  * VM hash. A record carried to gen 29 was played under gen 28's hash on the OLD chain's blocks: its heights name other
  * blocks here (or none yet), so a recompute draws something else — a coin face beside the other slot's payout, a race
- * whose leader is not the hamster paid, a poker board that does not make the hands scored, a fight the loser wins.
+ * whose leader is not the hamster paid, a fight the loser wins.
  * No record says which generation made it, so every page follows ONE rule: a recompute is shown only when it reaches
  * the stored result exactly; otherwise the stored result stands alone. A record made on THIS chain always recomputes
  * to its own result, so nothing changes for it.
@@ -60,27 +60,6 @@ const _m = (sto, name) => (sto && sto[name]) || {};
     carried && carried.map((r) => r.dist).join() === "9,4,7", carried);
   check("hamster: a redraw still loading waits (null), an unsettled race is untouched",
     settledRows(race, null) === null && settledRows({ ...race, sd: false }, rows([1, 2, 3]))[2].dist === 3);
-}
-
-// ---- holdem: a closed hand's board is shown only when it scores the stored hands -----------------------------------
-{
-  const block = between(read("poker.js"), "  const drawn = tb.exists", "  const board = preReroll ? [] : drawn;");
-  const run = ({ closed, drawn, seats, score, td = 1 }) => new Function("tb", "dapp", "boardCards", "activeTable", "lastSeats", "holeCards", "holeBase", "eval7",
-    block + "\nreturn { board, preReroll };")(
-    { exists: true, td, closed }, { cursor: 10 }, () => drawn, 1, seats,
-    (a, b, s) => [Number(s), Number(s) + 1], () => [null, null], (cards) => ({ v: score(cards) }));
-  const sum = (cards) => cards.reduce((a, c) => a + c, 0);
-  const seats = [{ revealed: true, secret: "1", value: sum([1, 2, 10, 11, 12, 13, 14]) }, { revealed: false }];
-  let r = run({ closed: true, drawn: [10, 11, 12, 13, 14], seats, score: sum });
-  check("holdem: a closed hand whose board scores every shown hand is redrawn", !r.preReroll && r.board.length === 5, r);
-  r = run({ closed: true, drawn: [20, 11, 12, 13, 14], seats, score: sum });
-  check("holdem: a closed hand whose board does not score them shows no board", r.preReroll && r.board.length === 0, r);
-  r = run({ closed: true, drawn: [], seats, score: sum });
-  check("holdem: a closed hand with no board here (carried above this chain's cursor) shows none", r.preReroll && r.board.length === 0, r);
-  r = run({ closed: true, drawn: [], seats: [], score: sum, td: 0 });
-  check("holdem: a table cancelled before the deal is not called a pre-reroll hand", !r.preReroll, r);
-  r = run({ closed: false, drawn: [20, 11, 12], seats, score: sum });
-  check("holdem: a live hand deals as before", !r.preReroll && r.board.length === 3, r);
 }
 
 // ---- pets: a settled battle is replayed only when the replay's winner is the stored one ----------------------------

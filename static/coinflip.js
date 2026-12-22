@@ -157,7 +157,7 @@ const settle = () => { if (dapp.busy("settle", "gameId", active)) return; dapp.c
 // read and BOTH stakes are locked forever. reclaim voids the game and refunds them. WHEN that is the right
 // action is dapp.horizonVerdict()'s call, not this file's: the contract's 18000-block gate opens ~2000
 // blocks before the hash prunes, and reclaiming inside that overlap makes the WINNER hand the loser a
-// free refund. See dice.js. Manual only — never auto-fired, because a settle pays someone and a refund
+// free refund. Manual only — never auto-fired, because a settle pays someone and a refund
 // pays no one.
 const HORIZON = 18000;                   // must match the gate in execnode/games/coinflip.py
 const reclaimGame = () => { if (dapp.busy("settle", "gameId", active)) return; dapp.call("reclaim", [active], null, window.t("coinflip.reclaimDesc", "void stuck game #{id} — refund both stakes", { id: active }), { gameId: active, phase: "settle" }); };
@@ -192,7 +192,7 @@ function maybeAutoSettle() {
   const mine = (lg.players || {})[dapp.me];
   // only auto-collect MY winnings — or, past the deadline with no reveal at all, my refunded stake
   if (!mine || (lg.winner_slot !== mine.slot && !lg.refunded)) return;
-  // phase-scoped — see dice.js: only another settle may hold this one.
+  // phase-scoped: a settle's input is already fixed on-chain, so only another settle may hold this one.
   dapp.autoCollect([{ g: active }], () => settle(), { phase: "settle" });
 }
 const cancelGame = () => { if (dapp.busy("cancel", "gameId", active)) return; dapp.call("cancel", [active], null, window.t("coinflip.cancelDesc", "cancel game #{id}", { id: active }), { gameId: active, phase: "cancel" }); };
@@ -226,7 +226,7 @@ async function refreshActive() {
       const legacy = !_m(sto, "md")[String(active)];
       // FAST (provisional) hashes: the flip is PUBLIC randomness the settle re-validates on-chain, so a
       // reorg can only revert the settling tx visibly — never flip a coin silently. Result shows in one
-      // block (~6-18s) instead of waiting ~90s for finality (same rule Farkle's dice use).
+      // block (~6-18s) instead of waiting ~90s for finality.
       if (legacy && nn === 2 && !_m(sto, "sd")[String(active)] && cur != null && cur >= sh + 1) await dapp.blockHashes([sh, sh + 1], { fast: true });
       lastGame = gameFrom(sto, active);
       // Only ask about a flip that is BOTH unresolvable here and past the contract's gate — the SDK makes

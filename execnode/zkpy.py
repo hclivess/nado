@@ -1,8 +1,8 @@
 """
 zkpy — a small Python DSL that compiles to zkasm (execnode/zkvmasm.py). You build an expression tree with
 ordinary Python operators and the compiler does the REGISTER ALLOCATION for you, so the hand-written-asm bug
-class this session kept hitting — a helper silently clobbering a register a caller still needed (blackjack's
-r5, pets' att/dfn stat-select, holdem's _fd/_load/_eval7) — is structurally impossible: every temporary gets
+class this session kept hitting — a helper silently clobbering a register a caller still needed (pets'
+att/dfn stat-select) — is structurally impossible: every temporary gets
 a fresh register from a free-list and is released the moment it's consumed.
 
     from execnode.zkpy import Contract

@@ -1,5 +1,5 @@
-// bankedgame.js — the shared PEER-BANKED TABLE client scaffold (extracted from the dice/slots pair for
-// blackjack and every future house game). One player "banks" a table (open/fund/close, maps
+// bankedgame.js — the shared PEER-BANKED TABLE client scaffold (for
+// roulette and slots). One player "banks" a table (open/fund/close, maps
 // ta/tk/tp/tc/tn/tx/tz — the same schema every banked contract uses via tests/vmasm.bank_table_methods);
 // everyone else takes seats against its bankroll. This module owns the NON-game-specific client half:
 // the table reader, open/fund/close actions with localStorage tracking, the public lobby, the
@@ -26,10 +26,10 @@ export class BankedGame {
     this.knownTables = new Set(); this.knownSeats = new Set();
   }
 
-  // ---- the ONE shared banked-table reader (every banked game uses this — dice/roulette included) ----
+  // ---- the ONE shared banked-table reader (every banked game uses this — roulette included) ----
   // A table EXISTS iff it has a banker (ta). tk=bankroll tp=pot tc=committed tz=closed. Seat counts come from
-  // the contract's tn/tx counters WHEN it keeps them; contracts that omit them (blackjack, dice,
-  // roulette) get tn/tx DERIVED from the seat maps (gg=table, gd=settled) in one pass — which also yields the
+  // the contract's tn/tx counters WHEN it keeps them; contracts that omit them
+  // (roulette) get tn/tx DERIVED from the seat maps (gg=table, gd=settled) in one pass — which also yields the
   // soonest next settle (min gh+1 over unsettled seats) for a "next roll in …" hint. The object carries both the
   // raw slot names (tk/tp/tc/tn/tx) and friendly aliases (bankroll/pool/committed/seatCount/settledCount) so a
   // single reader serves every game's render without per-game duplication.
@@ -81,7 +81,7 @@ export class BankedGame {
     return t;
   }
   // amt rides along as a STRING (a BigInt in a pend would throw in the registry's JSON.stringify): tk is a
-  // shared counter — blackjack/slots credit a punter's lost stake straight into it — so "tk moved" is
+  // shared counter — slots credits a punter's lost stake straight into it — so "tk moved" is
   // any hand settling, not this top-up. Only tk0+amt is proof the fund itself landed.
   fund(raw, label) { if (this.dapp.busy("fund", "table", this.active)) return notify(confirmingLabel()); const tk0 = this._sto ? (_m(this._sto, "tk")[String(this.active)] || 0) : null; this.dapp.call("fund", [this.active], raw, label, { table: this.active, phase: "fund", tk0, amt: String(raw) }); }
   close(label, opts) { if (this.dapp.busy("close", "table", this.active)) return notify(confirmingLabel()); this.dapp.call("close", [this.active], null, label, { table: this.active, phase: "close" }, opts); }
@@ -188,8 +188,8 @@ export class BankedGame {
     if (need.length) await this.dapp.beacons(need.slice(0, 30));
   }
   /**
-   * The per-player profit scoreboard every banked game shows. All of them (dice, roulette,
-   * blackjack) walked the settled-games map with byte-identical code and differed in exactly ONE line:
+   * The per-player profit scoreboard every banked game shows. All of them (roulette,
+   * slots) walked the settled-games map with byte-identical code and differed in exactly ONE line:
    * how that game's payout rule turns a stake into a net. So the walk lives here and the rule is the
    * argument.
    *

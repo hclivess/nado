@@ -3,7 +3,7 @@
 // nadodapp.js + the move-log duel scaffold (duelgame.js) SUBCLASSED from 2 seats to a 2-4 seat TABLE —
 // the contract is the stormhold/chess model widened (escrow + N-seat lobby + free-actor move log + seed
 // heights + unanimous-alive agree settle), the referee is the deterministic engine (hexholm-engine.js),
-// and hidden scrolls use the battleship/hold'em commit-reveal model (the secret never leaves this
+// and hidden scrolls use the battleship commit-reveal model (the secret never leaves this
 // browser until the game is decided).
 import { NadoDapp, rawToNado, nadoToRaw, randId, _m, $, base, canPay, alertBar, notify, confirmingLabel, disp, share,
          renderWallet, renderScore, renderTopScores, scoreBump, scoreSort, resolveAliases, blocksToTime,

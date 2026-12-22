@@ -39,7 +39,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == "/protocol.js":
             return self._send(PROTO, "text/javascript")
         if p in ("/__inject.html", "/__inject_nocsp.html"):   # a page with an injected inline script NOT in its policy
-            raw = open(os.path.join(STATIC, "dice.html"), "rb").read()
+            raw = open(os.path.join(STATIC, "eightbox.html"), "rb").read()
             assert b"</body>" in raw
             return self._send(raw.replace(b"</body>", EVIL + b"</body>"), "text/html",
                               csp=page_csp(raw) if p == "/__inject.html" else None)

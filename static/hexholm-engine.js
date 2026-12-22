@@ -23,7 +23,7 @@
 //   • SCROLLS (dev deck, 25: 14 Warden · 5 Charter · 2 Pathwright · 2 Bounty · 2 Levy). HIDDEN via the
 //     commit-reveal model: each seat commits HASH(secret) (the VM's BLAKE2s word hash) before the game; a buy's card = a draw from the
 //     buyer's OWN private stream (seeded by the buy move's block hash + their secret) without replacement
-//     from the full 25 composition — hold'em's MULTI-DECK RULE, the only sound dealer-less hidden-card
+//     from the full 25 composition — the MULTI-DECK RULE, the only sound dealer-less hidden-card
 //     scheme. Total buys are capped at 25 table-wide (public counter keeps the scarcity). Playing a scroll
 //     publicly CLAIMS its type; at reveal every client re-derives the stream and a false claim = corrupt.
 //   • Badges: LONG ROAD (2 VP, first 5+ continuous, passes only to a strict leader, shelved on ties) and
@@ -58,7 +58,7 @@ export const unpack3 = (p) => RES.map((_, r) => Math.floor(p / 8 ** r) % 8);
 export const pack5 = (c) => c.reduce((s, n, r) => s + Math.min(31, n) * 32 ** r, 0);
 export const unpack5 = (p) => RES.map((_, r) => Math.floor(p / 32 ** r) % 32);
 
-// ---- deterministic randomness (the cards.js chain-draw convention) ---------------------------------
+// ---- deterministic randomness (the chain-draw convention) ---------------------------------
 // blake2bInt: blake2b of the canonicalized value, as a BigInt. This is NOT the zkVM's HASH (that is the VM's BLAKE2s word
 // hash — nadodapp.js chainResultAlg / algHashn) and nothing here has to match a contract: the contract is an escrow + move log and this
 // engine is the referee every browser runs, so the players only need to agree with EACH OTHER. It was

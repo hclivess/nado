@@ -9,7 +9,7 @@ all-alive-agree settle — the stormhold/chess model widened from 2 seats to 4.
 Randomness: every recorded move pins a seed height rh = cursor + GAP (a FUTURE block nobody can predict
 when the move signs); the engine derives dice, steals and scroll draws from HASH(bh(rh)+bh(rh+1)+…).
 `join` by the LAST seat pins one more height KH for the whole board layout. HIDDEN scrolls use the
-battleship/hold'em commit-reveal model: every seat commits H(secret) at open/join, a seat's draws are
+battleship commit-reveal model: every seat commits H(secret) at open/join, a seat's draws are
 salted with its secret (the multi-deck rule), and reveal(x) at game end lets every client verify every
 claim — a false claim marks the game corrupt in honest clients and the settle paths take over.
 

@@ -30,8 +30,8 @@ from execnode import zkvm2, runtimes                                    # noqa: 
 from execnode.state import ExecState                                    # noqa: E402
 from execnode.games import _lib                                         # noqa: E402
 
-GAMES = ["battleship", "bet", "blackjack", "chess", "coinflip", "connect4", "dice", "hamster", "hexholm",
-         "holdem", "lend", "minelayer", "pets", "pool", "reversi", "roulette", "scrapline", "sixfold", "slots", "stormhold",
+GAMES = ["battleship", "bet", "chess", "coinflip", "connect4", "crossweave", "eightbox", "hamster", "hexholm",
+         "lend", "minelayer", "pets", "pool", "reversi", "roulette", "scrapline", "sixfold", "slots", "stormhold", "twentyfold",
          "tictactoe"]
 
 FAILED = []

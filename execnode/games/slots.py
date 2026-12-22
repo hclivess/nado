@@ -159,7 +159,7 @@ def _settle():
 
 SRC = {
     "open": _lib.open_table(TLIST),
-    # spin(g, t)[stake]: reserve a 150x cover (tc += stake*149), like dice bet without a target
+    # spin(g, t)[stake]: reserve a 150x cover (tc += stake*149)
     # B2: the seat binds to the epoch beacon (gb, gh = gb*60 - 1) instead of cursor + 2 — every "settle at gh + 1"
     # gate and the HORIZON window keep their meaning. beacon_bind clobbers r4-r7; r0 (g), r1 (t) and r3 (stake)
     # survive it, and everything after reloads what it uses.
@@ -228,7 +228,7 @@ SRC = {
     # and nobody is paid. The method keeps its name so existing clients and the ABI stay valid.
     # INVARIANT: a timeout never pays the player because settle is permissionless and allowed for the whole
     # window — a winning spin is always collectable before claim opens; refunding instead gave every spinner a
-    # free option to sit on a losing spin and take the stake back (game fairness, matches blackjack.reap).
+    # free option to sit on a losing spin and take the stake back (game fairness).
     "claim": """
         slot r4 7 r0
         sload r1 r4

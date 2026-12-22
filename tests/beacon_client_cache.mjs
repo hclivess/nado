@@ -28,6 +28,6 @@ await BankedGame.prototype.prefetchBeacons.call(bg, sto);
 
 console.log(JSON.stringify({
   urls: firstUrls, afterCache: urls.length, bc5, bc6: fake._bc[6] ?? null, bc7: fake._bc[7] ?? null,
-  roll: chainResultAlg(bc5, "0", 10, 100), asked: asked.sort((a, b) => a - b),
+  roll: chainResultAlg(bc5, "0", 10, 37), asked: asked.sort((a, b) => a - b),
 }));
 process.exit(0);                                                 // the SDK's own timers would keep node alive

@@ -5,7 +5,7 @@
   * the shipped client (NadoDapp.beacons / bc) requests exactly the epochs it lacks, caches what came back and
     never re-requests a cached epoch; bc() of a missing epoch stays undefined;
   * BankedGame.prefetchBeacons asks only for live seats of the active table whose beacon epoch has begun;
-  * chainResultAlg(bc(gb), "0", seat, 100) equals a dice seat bound to that epoch settled in the contract.
+  * chainResultAlg(bc(gb), "0", seat, 37) equals a roulette seat bound to that epoch settled in the contract.
 
 Run: python3 tests/test_exec_beacon_reaches_the_game_client.py
 """
@@ -27,7 +27,7 @@ sys.path.insert(0, ROOT)
 from aiohttp.test_utils import make_mocked_request                     # noqa: E402
 from execnode import execnode as EN                                    # noqa: E402
 from execnode.state import ExecState                                   # noqa: E402
-from execnode.games import dice                                        # noqa: E402
+from execnode.games import roulette                                    # noqa: E402
 
 FAILED = []
 
@@ -72,22 +72,22 @@ else:
               js["bc5"] == format(B5, "x") and js["bc6"] == format(B6, "x") and js["bc7"] is None, js)
         check("prefetchBeacons asks only for live, begun seats of the active table", js["asked"] == [5, 6], js["asked"])
 
-        # the contract: a dice seat (id 10) bound to epoch 5 settles to the client's roll
+        # the contract: a roulette seat (id 10) bound to epoch 5 settles to the client's roll
         st2 = ExecState(os.path.join(os.environ["HOME"], "s2.json"))
         st2.cursor = 3 * 60 + 7                     # epoch 3 -> gb = 5
         for a in ("ndoBANK", "ndoPLAYER"):
             st2.credit_deposit(a, 10 ** 13)
-        code = dice.build()
-        st2.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": dice.ABI, "nonce": "n"}, "ndoBANK", "d")
+        code = roulette.build()
+        st2.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": roulette.ABI, "nonce": "n"}, "ndoBANK", "d")
         cid = st2.contract_id("ndoBANK", code, "n")
         st2.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [1], "value": 10 ** 12}, "ndoBANK", "o")
-        st2.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [10, 1, 50], "value": 10 ** 9},
+        st2.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [10, 1, (1 << 18) - 1], "value": 10 ** 9},
                        "ndoPLAYER", "b")
         st2.beacons[5] = B5
         st2.cursor = 5 * 60
         st2.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [10]}, "ndoBANK", "s")
         slots = st2.contracts[cid]["storage"].get("slots") or {}
-        gr = int(slots.get(str(dice.GR * (1 << 32) + 10), 0))
+        gr = int(slots.get(str(roulette.GR * (1 << 32) + 10), 0))
         check("the seat bound to epoch 5 settled", gr > 0, gr)
         check("the client's roll from bc(5) equals the contract's", gr - 1 == js["roll"], (gr - 1, js["roll"]))
 

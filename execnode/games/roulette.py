@@ -33,7 +33,7 @@ GB = 18
 
 SRC = {
     "open": _lib.open_table(TLIST),
-    # bet(g, t, mask)[stake]: mask is a 37-bit coverage set. popcount -> gc, then the dice-style bankroll check.
+    # bet(g, t, mask)[stake]: mask is a 37-bit coverage set. popcount -> gc, then the bankroll check.
     "bet": """
         ctx r3 value
         movi r4 0
@@ -195,8 +195,8 @@ SRC = {
     """,
     # reclaim(g): TIMEOUT -> BANK. A bet nobody settled within its window resolves in favour of the bank: the
     # stake stays in the pot (tp), the at-risk reservation stake*36//gc is released from tc, the bet is marked
-    # settled with no win and nobody is paid. Permissionless + randomness-free. Mirror of dice.reclaim; the
-    # reservation divisor is gc (slot 15), not target.
+    # settled with no win and nobody is paid. Permissionless + randomness-free. The
+    # reservation divisor is gc (slot 15).
     # INVARIANT: a winning bet is never timed out to the bank while it can still settle, because reclaim requires
     # gh + 18000 < cursor and settle (permissionless) is open from gh + 1 for the whole 18,000-block window.
     # INVARIANT: the table balances after a reclaim, because bet added stake to tp and stake*36//gc to tc, and

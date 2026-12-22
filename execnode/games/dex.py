@@ -14,7 +14,7 @@ so a half-finished deposit is never stranded (the escape-hatch fund-lock class, 
 
 POSITIONS ARE SLOT-KEYED, NOT HASH-KEYED. Per-(pool, provider) state via m.at(hash(...)) is correct but
 costs several registers per access, and a named temp is pinned for the whole method — together they
-exhaust the ~7-register file. A position id (the seat pattern farkle/holdem use) keys with plain
+exhaust the ~7-register file. A position id (the seat pattern the pool table uses) keys with plain
 slot(field, id) arithmetic instead, and binds an owner, which is also what makes `exit` authenticated.
 
 ARITHMETIC — the part that decides whether the trace is provable at all. Reserves are held in UNITs:

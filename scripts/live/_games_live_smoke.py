@@ -51,11 +51,11 @@ K = load_keys(); K["address"] = make_address(K["public_key"])
 # deployed ABI is itself a finding: it means the frontend is calling something the contract does not have.
 CALLS = {
     "coinflip":   lambda i: ("open", [i, 12345678], S),   # (gameId, commitment): a zero commitment reverts
-    "dice":       lambda i: ("open", [i], S * 20),
+    "eightbox":   lambda i: ("open", [i, 12345678], S),
     "roulette":   lambda i: ("open", [i], S * 20),
     "minelayer":  lambda i: ("open", [i, 12345678], S),
     "slots":      lambda i: ("open", [i], S * 20),
-    "blackjack":  lambda i: ("open", [i], S * 20),
+    "twentyfold": lambda i: ("open", [i, 12345678], S),
     "reversi":    lambda i: ("open", [i], S),
     "connect4":   lambda i: ("open", [i], S),
     "tictactoe":  lambda i: ("open", [i], S),
@@ -64,7 +64,7 @@ CALLS = {
     "pool":       lambda i: ("open", [i, 0], S),
     "sixfold":    lambda i: ("open", [i, 12345678], S),
     "battleship": lambda i: ("open", [i, 12345678], S),
-    "holdem":     lambda i: ("open", [i, i + 1, 12345678, S], S),
+    "crossweave": lambda i: ("open", [i, 12345678], S),
     "stormhold":  lambda i: ("open", [i, 0, 12345678], S),
     "hexholm":    lambda i: ("open", [i, 4, 12345678], S),
     "hamster":    lambda i: ("open", [i], 0),        # opening a race is free; the value rides on the bets

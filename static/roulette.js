@@ -105,7 +105,7 @@ function fundTable() {
   bg.fund(raw, "top up table #" + bg.active + " bankroll · " + rawToNado(raw) + " NADO");
 }
 const settleSeat = (g) => { if (dapp.busy("settle", "seat", g)) return; dapp.call("settle", [g], null, "collect seat #" + g, { table: bg.active, seat: g, phase: "settle" }); };
-// TIMEOUT -> BANK — see dice.js. reclaim keeps the stake in the pot, releases the bank's at-risk reservation and
+// TIMEOUT -> BANK. reclaim keeps the stake in the pot, releases the bank's at-risk reservation and
 // pays nobody, so this client never fires it for the player's own seat; only the BANK is offered the manual
 // release for seats past the window (a win is auto-collected inside it).
 const HORIZON = 18000;                   // must match the gate in execnode/games/roulette.py (gh + 18000 < cursor)
@@ -114,7 +114,8 @@ const reclaimSeat = (g) => { if (dapp.busy("settle", "seat", g)) return; dapp.ca
 // AUTO-COLLECT a resolved WINNING seat (shared SDK tick — opt-out slider, one-per-refresh, autoTried dedup)
 function maybeAutoSettle() {
   if (!lastTable || !lastTable.exists) return;
-  // phase-scoped — see dice.js: an unrelated pending action must not starve a payout whose input is final.
+  // phase-scoped: a settle's input is already fixed on-chain, so the ONLY thing that may hold it is another
+  // settle. Without this an unrelated pending action (a bet, a close) starves the payout for the pend's full TTL.
   dapp.autoCollect(lastSeats.filter((s) => s.addr === dapp.me && !s.settled && s.ready && s.win),
     (s) => settleSeat(s.g), { phase: "settle" });
 }

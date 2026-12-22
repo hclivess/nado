@@ -4044,10 +4044,10 @@ _VIEW_BUSY = [0]
 async def h_blockhash(request):
     """One or more L1 block hashes for the BLOCKHASH randomness (?height=H  or  ?heights=H1,H2,…). Returns
     {height: hex|null} — null if the height is in the future or older than the node retains. Lets a game UI
-    derive the same result the contract will (e.g. show the dice/wheel before anyone settles).
+    derive the same result the contract will (e.g. show the wheel before anyone settles).
 
     DEFAULT is the FINALIZED state — a hash there can never reorg. This MUST be used for HIDDEN information
-    (Hold'em hole cards): a provisional hash that reorged would silently show a player a different hand at
+    (a hand only its player may see): a provisional hash that reorged would silently show a player a different hand at
     showdown than they played. ?provisional=1 opts INTO the fast pre-finality tail — only safe for PUBLIC,
     on-chain-VALIDATED randomness (wheel spins): if such a hash reorgs, the settling tx simply
     reverts and the player re-acts — a visible retry, never silent unfairness. It cuts the reveal wait from

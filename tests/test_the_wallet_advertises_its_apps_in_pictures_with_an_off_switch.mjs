@@ -137,7 +137,7 @@ try {
           }
           return { slug: T.APP_ADS[k].slug, out, clipped, tag: a.querySelector(".ad-tag").textContent, href: a.getAttribute("href"), tgt: a.target, rel: a.rel }; })()`);
         if (r.out.length || r.clipped || !r.tag) bad.push(`${width}/${lang}/${r.slug}: ${r.out.join(",")}${r.clipped ? " name clipped" : ""}${r.tag ? "" : " no line"}`);
-        if (process.env.SHOTS && (process.env.SHOT_SLUGS || "poker,land,dex,hamster").split(",").includes(r.slug) && (process.env.SHOT_LANGS || "en,de,ar").split(",").includes(lang)) {
+        if (process.env.SHOTS && (process.env.SHOT_SLUGS || "crossweave,land,dex,hamster").split(",").includes(r.slug) && (process.env.SHOT_LANGS || "en,de,ar").split(",").includes(lang)) {
           await sleep(700);
           const b = await evl(`(() => { const r = document.getElementById("appAdCard").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
           const s = await send("Page.captureScreenshot", { format: "png", clip: { x: b.x, y: b.y, width: b.w, height: b.h, scale: 1 } });
