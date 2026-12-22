@@ -871,6 +871,28 @@
   #walletcard .kv{font-size:13px;padding:3px 0}#walletcard .kv .k{color:var(--dim)}
   #walletcard input[type=range]{accent-color:var(--accent2)}
   #walletcard .needsig .small{font-size:12px}
+  /* ONE LEFT EDGE (2026-12-22): the bar, the cards and what is in them line up; nothing sticks out or sits deeper */
+  header{margin-inline:0!important}
+  #marketsCard{max-width:none}
+  #marketsCard>*{margin-inline:0!important}
+  .traderow{margin-bottom:12px}
+  .trend[hidden],.ex-h[hidden]{display:none!important}
+  /* the card's own padding is the inset: a second margin on its children set every row 16px deeper than the title */
+  :is(#marketCard,#otcPostCard,#otcBookCard,#otcMyCard,#poolsCard,#liqCard,#openCard,#lpFeedCard,#lpCreateCard)>*{margin-inline:0!important}
+  #marketCard>.rangebtns{margin-inline:auto 0!important}      /* at the chart's right edge, over its price scale */
+  .tok svg{width:100%;height:100%;display:block}
+  .tok:has(svg){background:none;border:0}
+  .mkt .chg:empty,#mktHead .chg:empty{display:none}
+  #mktHead.nomarket :is(.price,.mkt-usd,.chg,.mkt-figs){display:none}
+  #marketCard.nomarket #mktTradesWrap{display:none}
+  .none-go{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .none-go button{flex:0 0 auto;width:auto}
+  /* the size bar is a hint behind the numbers, not a block of colour in front of them */
+  #otcBook .bk-row>summary::before{opacity:.08}
+  .lp-sort button{white-space:nowrap}
+  #xReq details>summary{cursor:pointer}
+  @media (min-width:1000px){ #marketCard #mktStats{grid-template-columns:repeat(4,minmax(0,1fr))} #mktHead .mkt-figs{flex-wrap:nowrap} }
+  @media (max-width:620px){ .lwc-leg .ohl{display:none} }
 </style>
 </head>
 <body>
@@ -1055,8 +1077,8 @@
     <!-- what the other chain's side needs, said where the order is made (#234): inside the chart card it put a seven-line
          paragraph between a phone's chart and its order form -->
     <div class="small mt hidden" id="xReq" aria-live="polite" style="margin:12px 16px 0"></div>
-    <div class="small dim" id="otcKindHint"></div>
     <details class="more otc-adv"><summary data-i18n="dex.otcAdvanced">Advanced</summary>
+      <div class="small dim" id="otcKindHint"></div>
       <div class="row mt">
         <label class="small dim" for="otcExpiry"><span data-i18n="dex.otcExpiryLbl">NADO-side expiry, in blocks</span> <span class="mono" id="otcExpiryHuman"></span></label>
         <input id="otcExpiry" value="9000" inputmode="numeric" style="max-width:110px" autocomplete="off">
@@ -1140,7 +1162,7 @@
       <button class="primary" id="btnJoin" data-i18n="dex.lqJoin">3 · Confirm liquidity</button>
       <button class="ghost" id="btnRefund" style="flex:0 0 auto" data-i18n="dex.lqRefund">Take deposits back</button>
     </div>
-    <div class="row mt">
+    <div class="row mt" id="exitRow">
       <input id="exitSh" aria-label="Pool shares to withdraw" placeholder="pool shares to withdraw" data-i18n-ph="dex.lqExitPh" inputmode="numeric" autocomplete="off">
       <button class="ghost" id="btnExit" style="flex:0 0 auto" data-i18n="dex.lqExit">Withdraw liquidity</button>
     </div>
