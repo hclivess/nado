@@ -1216,10 +1216,10 @@ Additional hardening and feature items, all currently **planned/partial**:
   — run live as provable zkVM contracts. See
   [stwo-migration.md](stwo-migration.md) / [l2-settlement.md](l2-settlement.md) /
   [rollups-and-settlement.md](rollups-and-settlement.md).
-- **Scaling** ([scaling-analysis.md](scaling-analysis.md)) — pluggable native-ML-DSA backend
+- **Scaling** ([scaling-analysis.md](scaling-analysis.md)) — native ML-DSA on every node
   (shipped) + mempool O(N²) fix (shipped); the real structural fix is **aggregating the O(N)
   per-epoch consensus messages** (presence-root → PQ proof-of-threshold), since
-  non-aggregatable PQ signatures × O(N) messages × pure-Python verify is the binding wall.
+  non-aggregatable PQ signatures × O(N) messages is the binding wall.
 - **Rolling mode & data availability** ([rolling-mode-and-da.md](rolling-mode-and-da.md)) —
   keep state + a window of epochs, prune older history (phone-mineable under adoption).
   **Phase 1 (opt-in body pruning + whole-segment reclamation, archive default) is

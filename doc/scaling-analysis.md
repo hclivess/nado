@@ -11,31 +11,22 @@ are optimizations; structural ones need design changes.
 
 For what NADO is today — fair-launch, phone-mineable, low-TPS, modest validator set — it
 holds up. As a design meant for high throughput **or a large validator set** in its
-current configuration, **no** — and the binding constraint is the product of three things:
-**non-aggregatable PQ signatures × O(N) per-epoch on-chain consensus messages × pure-Python
-crypto.**
+current configuration, **no** — and the binding constraint is the product of two things:
+**non-aggregatable PQ signatures × O(N) per-epoch on-chain consensus messages.** (A third factor, signatures
+verified in Python, is gone: see 1 below.)
 
 ---
 
 ## Implementation bottlenecks (fixable without design change)
 
-### 1. Pure-Python ML-DSA — the single biggest throughput cost — ✅ seam + NATIVE BACKEND SHIPPED
-`signatures.py` ran ML-DSA-44 via `dilithium-py` (pure Python); signature *verification*
-dominates block validation. Native ML-DSA is a 10–100× win — but a blind swap would (a)
-break the deliberate "runs on anything / a phone / a 386" pure-Python design goal, and (b)
-hit an **interop trap**: the chain (node + browser `@noble/post-quantum`) signs with ML-DSA
-**internal** (no context wrapping), while standard native APIs (e.g. liboqs/`oqs`) wrap a
-domain-separation context — producing signatures that **won't cross-verify**.
-
-**Shipped:** a **pluggable backend** in `signatures.py`. Default = pure-Python (unchanged,
-so phones keep working and the suite stays green). An operator can set
-`NADO_PQ_NATIVE_MODULE=<module>` to a native ML-DSA exposing the FIPS-204 *internal*
-primitives; it is adopted **only if it passes a startup interop self-test** (cross-verify
-against pure-Python both directions), else it falls back loudly. This buys the speed where a
-native lib is available **without** sacrificing the pure-Python default or risking a
-consensus split. The production path (a native lib exposing *internal* functions, or a
-coordinated node+browser migration to external+fixed-ctx ML-DSA) is documented in the
-module header.
+### 1. Signatures verified in Python — ✅ FIXED (native Rust on every node)
+Signature *verification* dominates block validation, and `signatures.py` ran it in `dilithium-py`. Every node now
+runs the Rust crate `native/mldsa44`: ~0.28 ms a verify against ~15.6 ms. One trap had to be avoided: the chain
+(node and browser `@noble/post-quantum`) signs with ML-DSA **internal** mode, no context wrapping, while standard
+native APIs (e.g. liboqs/`oqs`) wrap a domain-separation context and produce signatures that **won't cross-verify**.
+So the library is adopted only after a startup self-test against the reference, in both directions, forgeries
+included. A node without a library that passes **refuses to start**; the Python reference runs only in builds and
+conformance tests (`NADO_ALLOW_PYTHON_KERNELS`). `NADO_PQ_NATIVE_MODULE` names another module to put to that test.
 
 ### 2. O(N²) mempool merge — ✅ FIXED
 `memserver.merge_transaction` built `transaction_pool.copy() + tx_buffer.copy() +

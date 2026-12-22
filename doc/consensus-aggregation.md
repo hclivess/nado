@@ -24,8 +24,7 @@ signatures**, and verify each one fast."
 ## 2. Native ML-DSA verify backend (the constant factor) — `native/mldsa44`, `nado_pq_native.py`
 
 Signature **verification dominates block validation** — it is the chain's single biggest CPU cost. The
-pure-Python `dilithium-py` backend is correct and dependency-free (it keeps "runs on a phone / a 386" true and
-cross-validates with the browser light-miner), but slow. So verification is now pluggable:
+Rust backend is the only one a node runs; `dilithium-py` remains as the reference it is checked against:
 
 | backend | verify | sign+keygen | when |
 |---|---|---|---|
@@ -40,9 +39,9 @@ pattern as the other native crates (`native/stwo_js` via `execnode/stwo_js_nativ
 
 **Consensus safety is unconditional.** `signatures.py` adopts a native backend ONLY after a startup **interop
 self-test**: it cross-verifies the candidate against the pure-Python signer in *both* directions and checks
-that seeded keygen is byte-identical (addresses derive from the public key). Any mismatch, import error, or
-missing library → it logs loudly and stays pure-Python. So a wrong, stale, or absent build can never split
-consensus — it simply doesn't accelerate. The signature *bytes* need not match across backends (ML-DSA is
+that seeded keygen is byte-identical (addresses derive from the public key). On any mismatch, import error or
+missing library **the node refuses to start** and names the reason and the build script
+(`signatures._fallback`). So a wrong, stale or absent build can never split consensus, and never runs slowly unnoticed. The signature *bytes* need not match across backends (ML-DSA is
 hedged/randomized); consensus only ever checks `verify()==True`.
 
 **Enable it:** `scripts/install.sh` asks interactively (or `--pq-native`), offers to install Rust via rustup,

@@ -14,7 +14,7 @@ when adding a dependency (`CONTRIBUTING.md`).
 
 | Package | Licence | Use |
 |---|---|---|
-| `dilithium-py` | MIT | ML-DSA-44 (FIPS 204) pure-Python reference / fallback |
+| `dilithium-py` | MIT | ML-DSA-44 (FIPS 204) pure-Python reference (builds and conformance tests) |
 | `coloredlogs` | MIT | log formatting |
 | `requests` | Apache-2.0 | HTTP client |
 | `zstandard` (python-zstandard, bundles zstd) | BSD-3-Clause (zstd: BSD-3-Clause / GPL-2.0) | compression |

@@ -208,10 +208,8 @@ def _fallback(reason):
 
 def _select_backend():
     """Pick the signing backend at import time. If NADO_PQ_NATIVE_MODULE names an importable module that PASSES
-    the interop self-test, use it (the reputable, production RustCrypto ml-dsa crate). Otherwise fall back
-    loudly to pure-Python — or HARD-FAIL when NADO_PQ_REQUIRE_NATIVE demands production crypto (see _fallback).
-    A bare NADO_PQ_NATIVE_MODULE also defaults to `nado_pq_native` so an installed node uses native without the
-    operator having to name it."""
+    the interop self-test, use it (the reputable, production RustCrypto ml-dsa crate). Otherwise the node refuses to
+    start (see _fallback). Unset, it is `nado_pq_native`, so an installed node needs no setting."""
     mod_name = os.environ.get("NADO_PQ_NATIVE_MODULE", "").strip() or "nado_pq_native"
     try:
         candidate = _NativeBackend(importlib.import_module(mod_name))
