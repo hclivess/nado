@@ -60,7 +60,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      # the whole history: tests compare today's rules with an old commit's (`git show <commit>:…`), a shallow clone has none
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
@@ -68,7 +70,30 @@ jobs:
       # cryptography is a TEST ORACLE only (the TPM tests check the node's own parser against it); the node never
       # imports it (requirements.txt), so it is installed here and not there
       - run: pip install -r requirements.txt cryptography
-      - name: test suite (Python kernels; tests/ci_exclude.txt moved to the native job)
+      # The kernels every node has. Without them each test that signs with SLH-DSA or reads a device statement failed here
+      # and passed on a node: the suite was red on every push for weeks and hid what a push really broke (2026-12-22).
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/mldsa44
+            native/attest
+            native/pqsig
+      - name: build the Rust kernels where the node loads them
+        run: |
+          for d in native/mldsa44 native/attest native/pqsig; do
+            (cd "$d" && cargo build --release)
+          done
+          cp native/mldsa44/target/release/libnado_mldsa44.so native/mldsa44/
+      - name: the two jars the Android app is compiled against (the ones apps/nado-android/build.sh fetches)
+        run: |
+          mkdir -p ~/.nado-android && cd ~/.nado-android
+          m=https://repo1.maven.org/maven2
+          curl -sSfL -o json.jar $m/org/json/json/20231013/json-20231013.jar
+          curl -sSfL -o bcprov-jdk18on-1.80.jar $m/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+          echo "0f18192df289114e17aa1a0d0a7f8372cc9f5c7e4f7e39adcf8906fe714fa7d3  json.jar
+          e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249  bcprov-jdk18on-1.80.jar" | sha256sum -c -
+      - name: test suite (tests/ci_exclude.txt moved to the native job)
         run: |
           set -o pipefail
           NADO_TEST_EXCLUDE=tests/ci_exclude.txt PY=python NADO_TEST_JOBS=4 NADO_TEST_TIMEOUT=600 \
@@ -85,7 +110,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
+      # the whole history: tests compare today's rules with an old commit's (`git show <commit>:…`), a shallow clone has none
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4

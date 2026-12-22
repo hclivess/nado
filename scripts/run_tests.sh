@@ -103,7 +103,10 @@ run_one() {
   # under its own home instead of /tmp, so one rm of $OUT below is the whole cleanup. 8,000 unprefixed
   # tmpXXXXXXXX directories were found in /tmp that day, almost all from these tests.
   s0=$(date +%s)
-  env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
+  # The Rust toolchain lives in the REAL home, which a test no longer sees: name it, or cargo looks for it in the
+  # throwaway HOME (or in /root, which a CI runner may not read) and eight crate tests fail for that alone (2026-12-22).
+  rust=""; [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ] && rust="RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup} CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}"
+  env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 $rust $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
   rc=$?; secs=$(( $(date +%s) - s0 ))
   fails=$(grep -c '^FAIL' "$OUT/$n.log"); skips=$(grep -c '^SKIP' "$OUT/$n.log")
   st=OK; [ "$rc" = 124 ] && st=TIMEOUT; { [ "$rc" != 0 ] || [ "$fails" != 0 ]; } && [ "$st" = OK ] && st=FAIL
