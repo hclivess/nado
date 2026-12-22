@@ -5,7 +5,7 @@ NADO runs **two HTTP services**:
 | Service | Default port | Public (live) | Purpose |
 |---|---|---|---|
 | **L1 node** ("relay") | `9173` | `https://get.nadochain.com` (`/…`) | Consensus chain: transactions, blocks, accounts, mempool, mining, messaging. |
-| **Execution node** | `9273` | `https://get.nadochain.com/exec/…`, `/da/…` | Rollup/execution layer: contracts, bridge, shielded pools, dividends, coin-flip, data-availability. |
+| **Execution node** | `9273` | `https://get.nadochain.com/exec/…`, `/da/…` | Rollup/execution layer: contracts, bridge, shielded pools, dividends, games, data-availability. |
 
 Both speak JSON over HTTP. All state-changing actions go through **one** endpoint — `POST /submit_transaction` on the L1 node — as a signed transaction; the execution layer only ever *reads* the ordered L1 stream, so exec-layer actions are L1 transactions too (a `blob` tx, or a recipient-typed tx). The exec node's endpoints are all **reads** except the DA `POST`s (`/da/publish`, `/da/accept`, `/da/announce`) and `POST /exec/verify_call` (checks a proven call without executing it). There is no delegated prover: it took a spending key over HTTP and was removed (security review 2026-09-23, Z7); the wallet proves on the device.
 
@@ -188,7 +188,7 @@ Send a `blob` tx (`recipient:"blob"`, `amount:0`, `data:<payload>`) via `POST /s
 | `collect_dividend` | — | Burn accrued dividend → provable L1 claim. |
 | `field_transfer` | bundle | Private transfer inside the Stwo shielded pool. (`shielded_transfer`, the deleted legacy pool's op, is skipped at every height.) |
 
-There is **no coinflip-specific op** — the Coin Flip dApp is a contract driven entirely through `call`/`view`/`upgrade` (see §5).
+There is **no game-specific op** — the Flipside dApp is a contract driven entirely through `call`/`view`/`upgrade` (see §5).
 
 Contract call args and 256-bit commit/secret integers ride as **bare JSON integers** (`nadotx.canonicalize` emits BigInt as digits, matching the node), so they survive signing byte-for-byte.
 
@@ -229,25 +229,30 @@ complete — duplicates can never pay out and only pile up as phantom pending cr
 
 ---
 
-## 5. Coin Flip dApp flow (`coinflip.nadochain.com`)
+## 5. Flipside dApp flow (`flipside.nadochain.com`)
 
-A fair, **staked** 2-player game that is an ordinary on-chain **contract** — not a native module. It lives at
-the zkVM game `execnode/games/coinflip.py` (runtime `zkvm`; redeployed each reroll — the live cid is at coinflip.nadochain.com)
-(node-owned, so upgradable via the `upgrade` op), and is driven entirely through the generic `call` op with
-`value` escrow. It is the reference example of the VM's `VALUE`/`PAY` escrow primitive. Every call is signed by
-your NADO wallet (delegated via the `exec_sign` redirect — the key never touches the dApp):
+A **staked** two-player duel that is an ordinary on-chain **contract**, not a native module: the zkVM game
+`execnode/games/flipside.py` on the shared `execnode/games/_sealed.py` (the live cid is `const CID` in
+`static/flipside.js`), driven entirely through the generic `call` op with `value` escrow. The whole deal follows from the
+game's number, so both players see it before they stake, and nothing is drawn afterwards. Wheelwright, Reelwork, Sixfold,
+Twentyfold, Crossweave, Eightbox and Trailpaws have the same flow. Every call is signed by your NADO wallet (delegated via
+the `exec_sign` redirect; the key never touches the dApp):
 
 1. **Fund** — bridge NADO into the exec layer (recipient `bridge` deposit) → your `bridge` balance.
-2. **Open / join** — `call open {game, commit=HASH(secret)}` with `value=stake` opens a game; a second player `call join {game, commit}` with a matching `value=stake`. Each `value` escrows the stake into the contract as the pot.
-3. **Reveal** — `call reveal {game, secret}` (256-bit CSPRNG secret; the commit is public, so low entropy would be brute-forceable).
-4. **Settle** — once both revealed, `call settle {game}` `PAY`s the whole pot to the winner (`result = HASH(s₁+s₂+gameId) LO32 % 2` → slot 1 or 2).
-5. **Or forfeit** — the reveal window is `REVEAL_WINDOW` = 600 blocks from the join (`dl`). After it closes, `call settle {game}` pays the WHOLE pot to a lone revealer; if nobody revealed, each player gets their own stake back. The opener can `cancel` a game nobody joined and take the stake back. A sore loser can only stall, never steal.
+2. **Open** — play the deal, then `call open {gameId, commit}` with `value=stake`. `commit = H(TAG, gameId, x)` with
+   `x = run + salt · 2^RUN_BITS`: it seals your run without showing it.
+3. **Join** — a challenger plays the same deal and sends `call join {gameId, run}` with a matching `value=stake`. The
+   contract scores the run on the spot.
+4. **Reveal** — the opener sends `call reveal {gameId, x}`. The contract checks the seal, scores the run and pays the pot to
+   the better score in the same call; equal scores return both stakes.
+5. **Or time out** — `REVEAL_CLOCK` = 14400 blocks after the join, `call timeout {gameId}` pays the challenger. Before
+   anyone joins, the opener can `cancel` and gets the stake back.
 6. **Cash out** — `bridge_withdraw {amount}` → claim on L1 with `/exec/withdrawal_proof` (the wallet does this automatically from `/exec/withdrawals` once the record is settled; a game page asks the wallet's background signer with `{bridge_claim: {nonce}}`).
 
-There is **no coinflip read API**: the dApp derives game / lobby / scoreboard from the contract's storage maps
-via the generic `GET /exec/contract?cid=<coinflip-cid>` (storage maps: `st` stake, `pt` pot,
-`sd` settled, `nn` state, `dl` reveal deadline, `p1`/`p2` addresses, `c1`/`c2` commits, `s1`/`s2` secrets,
-`v1`/`v2` revealed flags, `ws` winner slot, `md` commit-reveal mode, `sh` legacy settle height).
+There is **no game-specific read API**: the dApp derives game / lobby / scoreboard from the contract's storage maps
+via the generic `GET /exec/contract?cid=<cid>` (storage maps: `nn` state, `st` stake, `pt` pot, `p1`/`p2` addresses,
+`sd` settled, `wr` result (1 opener, 2 challenger, 3 tie), `dl` reveal deadline, `c1` the seal, `s1`/`s2` scores,
+`x1`/`x2` the runs once known).
 
 ## 6. Signing from a dApp (`exec_sign`) — who may be signed for silently
 

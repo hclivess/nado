@@ -197,7 +197,7 @@ export class SealedDuel extends DuelGame {
     // the plan being made
     show("planBox", planning);
     if (planning) {
-      const plan = this.plan(g), e = this.cfg.evaluate(g, plan), ok = e.total > 0 && this.readyRun(g) != null;   // an untouched sheet is not a run anyone means to stake on
+      const plan = this.plan(g), e = this.cfg.evaluate(g, plan), ok = !!e.run && e.total > 0 && this.readyRun(g) != null;   // an untouched sheet is not a run anyone means to stake on (Flipside's board scores before the first turn)
       this.paint("planView", g + JSON.stringify(plan), (el) => this.cfg.drawPlan(el, g, plan, (p) => { this.keepPlan(g, p); this.render(); }));
       $("planTotal").textContent = String(e.total);
       const b = $("btnSend"), busy = this.draft ? dapp.busy("open") : onchain && dapp.busy("join", "game", g);

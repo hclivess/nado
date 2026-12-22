@@ -225,7 +225,7 @@ with `execnode/zkvmasm.py` and served by `/exec/examples` as `{name: {code, abi}
 This library `COIN_FLIP` is a fair-**result** oracle demo, not an escrow. (The VM has since gained a
 `VALUE`/`PAY` escrow primitive and `MSTORE` now stores addresses as string values, so a contract *can* hold and
 move real bridged NADO — the **live, staked** Coin Flip dApp is exactly that: a deployed contract
-the zkVM game `execnode/games/coinflip.py` (redeployed each reroll — see the live cid at coinflip.nadochain.com); see
+the zkVM game `execnode/games/flipside.py` (redeployed each reroll — see the live cid at flipside.nadochain.com); see
 [exec-instructions.md](exec-instructions.md) §3/§5.) The library example is served to the wallet's Rollup tab
 via `/exec/examples` for one-click deploy.
 

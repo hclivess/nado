@@ -50,11 +50,11 @@ K = load_keys(); K["address"] = make_address(K["public_key"])
 # game -> (method, args, value), from each contract's shipped ABI. A drift between this table and the
 # deployed ABI is itself a finding: it means the frontend is calling something the contract does not have.
 CALLS = {
-    "coinflip":   lambda i: ("open", [i, 12345678], S),   # (gameId, commitment): a zero commitment reverts
+    "flipside":   lambda i: ("open", [i, 12345678], S),   # (gameId, commitment): a zero commitment reverts
     "eightbox":   lambda i: ("open", [i, 12345678], S),
-    "roulette":   lambda i: ("open", [i], S * 20),
+    "wheelwright": lambda i: ("open", [i, 12345678], S),
     "minelayer":  lambda i: ("open", [i, 12345678], S),
-    "slots":      lambda i: ("open", [i], S * 20),
+    "reelwork":   lambda i: ("open", [i, 12345678], S),
     "twentyfold": lambda i: ("open", [i, 12345678], S),
     "reversi":    lambda i: ("open", [i], S),
     "connect4":   lambda i: ("open", [i], S),

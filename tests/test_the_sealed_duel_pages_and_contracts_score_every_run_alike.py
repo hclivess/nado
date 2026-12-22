@@ -1,4 +1,4 @@
-"""#249: Twentyfold, Crossweave, Eightbox and Trailpaws (the successors of blackjack, hold'em, dice and the hamster races). An opener who seals a run
+"""#249: every sealed duel (the successors of blackjack, hold'em, dice, the hamster races, coinflip, roulette and slots). An opener who seals a run
 the contract refuses can never open it and loses the pot, so three things score every run alike: the Python reference,
 the contract (joined through its own `join`, leaving no scratch behind) and the page's rules (the .mjs leg)."""
 import json
@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from execnode import zkvm2                                                       # noqa: E402
-from execnode.games import _sealed as S, twentyfold, crossweave, eightbox, trailpaws  # noqa: E402
+from execnode.games import _sealed as S, twentyfold, crossweave, eightbox, trailpaws, flipside, wheelwright, reelwork  # noqa: E402
 
 rng = random.Random(249)
 A, B, C = 0xA11CE << 80, 0xB0B << 90, 0xCAFE << 70
@@ -38,6 +38,12 @@ def a_run(n, X):
         # few runners, so that a leg is often kept and a hamster often tired below 0
         who = rng.sample(range(1, 7), rng.randrange(1, 7)) + [0] * (rng.random() < .3)
         r = sum(rng.randrange(5) << (3 * h) for h in range(6)) + sum(rng.choice(who) << (3 * i) for i in range(6, 18))
+    elif n == "flipside":
+        r = sum((c if rng.random() < .9 else 0) << (5 * i) for i, c in enumerate(rng.sample(range(1, 26), 8)))
+    elif n == "wheelwright":
+        r = sum((2 * j + rng.randrange(2) + 1 if rng.random() < .95 else 0) << (5 * i) for i, j in enumerate(rng.sample(range(12), 12)))
+    elif n == "reelwork":
+        r = sum(rng.randrange(6) << (3 * i) for i in range(10))
     else:
         p = list(range(1, 11))
         if rng.random() < .6:
@@ -56,7 +62,8 @@ def run(code, st, who, method, *args, value=0, cursor=100, meter=None):
 
 
 vec = {}
-for n, X in (("twentyfold", twentyfold), ("crossweave", crossweave), ("eightbox", eightbox), ("trailpaws", trailpaws)):
+for n, X in (("twentyfold", twentyfold), ("crossweave", crossweave), ("eightbox", eightbox), ("trailpaws", trailpaws),
+             ("flipside", flipside), ("wheelwright", wheelwright), ("reelwork", reelwork)):
     code = X.build()
     games = [1, 2, 77, 2 ** 31 - 1] + [rng.randrange(1, 2 ** 31) for _ in range(12)]
     runs = [[g, str(r), X.score(g, r)] for g in games for r in [a_run(n, X) for _ in range(40)] + [0]]
@@ -83,18 +90,20 @@ for n, X in (("twentyfold", twentyfold), ("crossweave", crossweave), ("eightbox"
         ck(f"{n}: the pot goes to the better run ({who})", lo < hi and o1 and o2 and o3 and paid == pay, paid)
     vec[n] = {"tag": str(X.TAG), "bits": X.RUN_BITS, "runs": runs, "seals": [[g, str(r), str(S.commit(X.TAG, g, int(r)))] for g, r, _ in runs[:20]]}
 
-# ---- the coins the dice tables left in the contract Eightbox replaces ----
-new, T = eightbox.build(), 587750730                        # the live table's number; fields 1 banker, 2 bankroll, 3 pot
-st = {(1 << 32) + T: A, (2 << 32) + T: 1500, (3 << 32) + T: 1500}
-ok, st2, paid = run(new, st, C, "returnBank", T)
-ck("after the upgrade anyone can send an old dice table's pot home, all of it, to its banker", ok and paid == {A: 1500}, paid)
-ck("... once", not run(new, st2, C, "returnBank", T)[0])
-ck("... and a table with an open bet is refused", not run(new, {**st, (4 << 32) + T: 1}, C, "returnBank", T)[0])
-_, duel, _ = run(new, st, A, "open", 99, 7, value=100)
-_, duel, _ = run(new, duel, B, "join", 99, 0, value=100)
-ck("a duel's pot cannot be taken that way, whoever asks", not any(run(new, duel, who, "returnBank", 99)[0] for who in (A, B, C)))
-ck("an old table's number cannot be opened as a duel", not run(new, st, B, "open", T, 7)[0])
-ck("NADO sent to returnBank comes back", not run(new, st, C, "returnBank", T, value=1)[0])
+# ---- the coins banked tables left in the contracts these duels replace; fields 1 banker, 2 bankroll, 3 pot ----
+T = 587750730                                               # a live dice table's number
+for n, X in (("eightbox", eightbox), ("wheelwright", wheelwright), ("reelwork", reelwork)):
+  new = X.build()
+  st = {(1 << 32) + T: A, (2 << 32) + T: 1500, (3 << 32) + T: 1500}
+  ok, st2, paid = run(new, st, C, "returnBank", T)
+  ck(f"{n}: after the upgrade anyone can send an old table's pot home, all of it, to its banker", ok and paid == {A: 1500}, paid)
+  ck(f"{n}: ... once", not run(new, st2, C, "returnBank", T)[0])
+  ck(f"{n}: ... and a table with an open bet is refused", not run(new, {**st, (4 << 32) + T: 1}, C, "returnBank", T)[0])
+  _, duel, _ = run(new, st, A, "open", 99, 7, value=100)
+  _, duel, _ = run(new, duel, B, "join", 99, 0, value=100)
+  ck(f"{n}: a duel's pot cannot be taken that way, whoever asks", not any(run(new, duel, who, "returnBank", 99)[0] for who in (A, B, C)))
+  ck(f"{n}: an old table's number cannot be opened as a duel", not run(new, st, B, "open", T, 7)[0])
+  ck(f"{n}: NADO sent to returnBank comes back", not run(new, st, C, "returnBank", T, value=1)[0])
 
 p = subprocess.run(["node", os.path.join(ROOT, "tests", "the_sealed_duel_pages_and_contracts_score_every_run_alike.mjs")],
                    input=json.dumps(vec), capture_output=True, text=True, cwd=ROOT)
@@ -103,7 +112,8 @@ if p.returncode or not p.stdout.strip():
     sys.exit(1)
 res = json.loads(p.stdout.strip().splitlines()[-1])
 checks += res["out"]
-GAMES = {"twentyfold": twentyfold, "crossweave": crossweave, "eightbox": eightbox, "trailpaws": trailpaws}
+GAMES = {"twentyfold": twentyfold, "crossweave": crossweave, "eightbox": eightbox, "trailpaws": trailpaws, "flipside": flipside, "wheelwright": wheelwright,
+         "reelwork": reelwork}
 ck("the reference gives the computer's runs the page's score", all(GAMES[n].score(g, int(r)) == s for n, g, r, s in res["bests"]), len(res["bests"]))
 for name, ok, detail in checks:
     print(("ok   " if ok else "FAIL ") + name + (f" ({detail})" if detail else ""))

@@ -107,6 +107,11 @@ PINS = {
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).
     "scrapline": "f9e293eed2fd1df0bb3daf180f6d3913", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    # flipside, wheelwright, reelwork, 2026-12-22 (#249): replaced coinflip, roulette and slots IN PLACE on their cids,
+    # each once no game was in flight there. The three old sources are retired and still in the tree, so their pins stay.
+    # Rules: the same sealed-duel test.
+    "flipside": "312ecb010dde665aa03319fd8135ba25", "wheelwright": "85e9e015f52013a9b8c50919edfd8102",
+    "reelwork": "5b2e1026bca0eded7c44bffc72b7b4fd",
     "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "3eebd57c8404ada39405e147ba199045",
     "tictactoe": "0fbe9e40de2dcf02d242879525e55a54",
 }

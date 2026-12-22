@@ -5,7 +5,7 @@ prints the deterministic contract id the exec node will assign — which goes in
 `const CID`. Idempotent per (deployer,code,nonce): re-running with the same nonce is a no-op once mined.
 
 Usage (HOME points at the wallet dir with keys.dat):
-  HOME=/root python3 -m execnode.games.deploy coinflip [roulette sixfold ...]   [--l1 URL] [--nonce N]
+  HOME=/root python3 -m execnode.games.deploy flipside [wheelwright sixfold ...]   [--l1 URL] [--nonce N]
   HOME=/root python3 -m execnode.games.deploy --all
 """
 import argparse
@@ -23,7 +23,7 @@ from ops.key_ops import load_keys
 from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY
 from execnode.state import ExecState
 
-GAMES = ["coinflip", "eightbox", "roulette", "minelayer", "slots", "reversi", "connect4", "tictactoe",
+GAMES = ["flipside", "eightbox", "wheelwright", "minelayer", "reelwork", "reversi", "connect4", "tictactoe",
          "sixfold", "chess", "twentyfold", "bet", "battleship", "pets", "crossweave", "stormhold", "scrapline",
          "pool", "lend", "dex", "otc",
          "faucet", "sovereign", "hexholm", "trailpaws", "autogame", "reserve", "nft", "land", "airdrop"]

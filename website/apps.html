@@ -110,14 +110,14 @@
 
   <section class="hero">
     <h1>NADO <span class="g" data-i18n="apps.title">Apps</span></h1>
-    <p class="lead" data-i18n="apps.lead">Everything running on the NADO execution layer. Sign in with your post-quantum wallet and use any of it directly — no install, no operator account, no house account belonging to us. Most of these are provably-fair games settled by future block hashes; others, like Lend, are plain financial contracts with no chance involved at all. The games and the financial apps are ordinary on-chain contracts you can read; Land, Invite & earn and the 2022 claims work differently, and each page says how.</p>
+    <p class="lead" data-i18n="apps.lead">Everything running on the NADO execution layer. Sign in with your post-quantum wallet and use any of it directly — no install, no operator account, no house account belonging to us. In most of the games you see the whole position before you stake, and the better play wins; other apps, like Lend, are plain financial contracts. The games and the financial apps are ordinary on-chain contracts you can read; Land, Invite & earn and the 2022 claims work differently, and each page says how.</p>
   </section>
 
   <div class="grid" id="games"></div>
 
   <div class="fair">
     <h2 data-i18n="apps.fairH">Provably fair — by construction</h2>
-    <span data-i18n-html="apps.fairBody">The games, the DEX, Lend and the NFT market are ordinary <b>on-chain contracts</b> on NADO's execution layer — no special server, and no house account belonging to us. <b>Where an app is a game</b>, its outcomes come from <b>future L1 block hashes</b> that don't exist yet while betting is open, so no player, no host and no block producer can know or steer a result (Hold'em adds commit-reveal so your hole cards stay yours alone); where a game has a bank, it is funded by a player who chose to take that side, and you can be that player. <b>Where an app is not a game</b> — Lend, for instance — there is no randomness at all: the terms are fixed when the contract is signed and the only thing the chain decides is whether a deadline has passed. Either way, funds are escrowed and settled by the contract itself, nothing is minted or lost, and your key never leaves your <a href="https://get.nadochain.com/">NADO wallet</a>; each app only bounces you there to sign. Three entries work differently, and each says how on its own page: Land runs on a world server, Invite & earn is paid from the faucet, and the 2022 claims are paid by the treasury after a vote. <a href="https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md">See how the contracts work →</a></span>
+    <span data-i18n-html="apps.fairBody">Every game is an ordinary <b>on-chain contract</b> on NADO's execution layer, with no special server and no house account. <b>In the duels everyone at the table sees the same deal</b> before staking, or plays on an open board, so the better play takes the pot. Where players plan in secret, the plan is sealed on the chain first and checked by the contract afterwards. Stakes are held and paid out by the contract itself, and nothing is minted or lost. Your key never leaves your <a href="https://get.nadochain.com/">NADO wallet</a>; each app only sends you there to sign. In the other apps, such as Lend and the DEX, the terms are fixed when you sign. Three entries work differently, and each says how on its own page: Land runs on a world server, Invite & earn is paid from the faucet, and the 2022 claims are paid by the treasury after a vote. <a href="https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md">See how the contracts work →</a></span>
   </div>
 
   <footer>
@@ -148,25 +148,8 @@ const SVG = {
     <rect x="36.5" y="24.1" width="6.5" height="1.8" rx="0.9" fill="#0b3d36"/>
     <circle cx="14" cy="30.5" r="1.3" fill="#0b0f14"/><circle cx="20" cy="30.5" r="1.3" fill="#0b0f14"/><circle cx="26" cy="30.5" r="1.3" fill="#0b0f14"/>
     <path d="M4 40 q6 -3 12 0 t12 0 t12 0" stroke="#12384a" stroke-width="2" fill="none"/></svg>`,
-  coin:`<svg viewBox="0 0 48 48" width="46" height="46" fill="none" aria-hidden="true">
-    <ellipse cx="18" cy="27" rx="10.5" ry="12.5" fill="#c8901a" stroke="#8a6209" stroke-width="1.6"/>
-    <circle cx="28" cy="24" r="13" fill="#e3b341" stroke="#b5810f" stroke-width="2.4"/>
-    <circle cx="28" cy="24" r="8.6" stroke="#a9760a" stroke-width="1.3" fill="none"/>
-    <text x="28" y="29" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5606" font-family="system-ui">N</text></svg>`,
-  roulette:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
-    <circle cx="24" cy="24" r="16" fill="#0b0f14" stroke="#b5810f" stroke-width="2"/>
-    <g stroke="#0b0f14" stroke-width=".6">
-      <path d="M24 24 L24 8 A16 16 0 0 1 35.3 12.7 Z" fill="#d0362b"/>
-      <path d="M24 24 L35.3 12.7 A16 16 0 0 1 40 24 Z" fill="#20272f"/>
-      <path d="M24 24 L40 24 A16 16 0 0 1 35.3 35.3 Z" fill="#1f8f4e"/>
-      <path d="M24 24 L35.3 35.3 A16 16 0 0 1 24 40 Z" fill="#d0362b"/>
-      <path d="M24 24 L24 40 A16 16 0 0 1 12.7 35.3 Z" fill="#20272f"/>
-      <path d="M24 24 L12.7 35.3 A16 16 0 0 1 8 24 Z" fill="#d0362b"/>
-      <path d="M24 24 L8 24 A16 16 0 0 1 12.7 12.7 Z" fill="#20272f"/>
-      <path d="M24 24 L12.7 12.7 A16 16 0 0 1 24 8 Z" fill="#20272f"/></g>
-    <circle cx="24" cy="24" r="6" fill="#e3b341" stroke="#b5810f" stroke-width="1.4"/>
-    <circle cx="24" cy="24" r="2.2" fill="#0b0f14"/>
-    <circle cx="24" cy="10.5" r="2" fill="#fff"/></svg>`,
+  flipside:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><circle cx="18" cy="24" r="13" fill="#2f6fa8" stroke="#173a5a" stroke-width="2"/><circle cx="30" cy="24" r="13" fill="#e3b341" stroke="#8a6209" stroke-width="2"/><path d="M24 24h11m-4-4 4 4-4 4" fill="none" stroke="#4a3405" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  wheelwright:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#c9a26a" stroke-width="5"/><g stroke="#c9a26a" stroke-width="2.6"><path d="M24 24 24 7"/><path d="M24 24 38.7 15.5"/><path d="M24 24 38.7 32.5"/><path d="M24 24 24 41"/><path d="M24 24 9.3 32.5"/><path d="M24 24 9.3 15.5"/></g><circle cx="24" cy="24" r="5.5" fill="#00c9a7" stroke="#00705f" stroke-width="1.6"/><circle cx="24" cy="6" r="4" fill="#fff" stroke="#243140" stroke-width="1.5"/></svg>`,
   eightbox:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect x="4.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="12" width="8.5" height="8.5" rx="3" fill="#00c9a7" stroke="#00705f" stroke-width="1.6"/><rect x="25.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="4.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="25" width="8.5" height="8.5" rx="3" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="25.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/></svg>`,
   chess:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <rect x="22.4" y="6" width="3.2" height="8" rx="1" fill="#00c9a7"/>
@@ -207,14 +190,7 @@ const SVG = {
     <path d="M18 18 l4 4 -3 4 4 4" stroke="#8a6f42" stroke-width="1.6" fill="none"/>
     <circle cx="30" cy="30" r="2.6" fill="#d9c49a"/><circle cx="27" cy="14" r="1.8" fill="#d9c49a"/><circle cx="17" cy="32" r="1.9" fill="#d9c49a"/>
     <path d="M31 15 q6 -6 10 -2 q-3 5 -8 5" fill="#12a184" stroke="#075a4c" stroke-width="1.4"/></svg>`,
-  slots:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
-    <rect x="6" y="10" width="36" height="28" rx="6" fill="#e6edf3" stroke="#243140" stroke-width="2"/>
-    <rect x="11" y="16" width="8" height="16" rx="2" fill="#fff" stroke="#243140" stroke-width="1.2"/>
-    <rect x="20" y="16" width="8" height="16" rx="2" fill="#fff" stroke="#243140" stroke-width="1.2"/>
-    <rect x="29" y="16" width="8" height="16" rx="2" fill="#fff" stroke="#243140" stroke-width="1.2"/>
-    <circle cx="15" cy="24" r="2.6" fill="#d0362b"/><circle cx="24" cy="24" r="2.6" fill="#e3b341"/>
-    <text x="33" y="28" text-anchor="middle" font-size="10" font-weight="900" fill="#00ad93" font-family="system-ui">7</text>
-    <rect x="42" y="14" width="3" height="10" rx="1.5" fill="#93a1b0"/><circle cx="43.5" cy="12.5" r="3" fill="#d0362b"/></svg>`,
+  reelwork:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect x="5" y="7" width="11" height="34" rx="4" fill="#f3ead8" stroke="#5b4a33" stroke-width="1.8"/><rect x="18.5" y="7" width="11" height="34" rx="4" fill="#f3ead8" stroke="#5b4a33" stroke-width="1.8"/><rect x="32" y="7" width="11" height="34" rx="4" fill="#f3ead8" stroke="#5b4a33" stroke-width="1.8"/><rect x="3" y="18" width="42" height="12" rx="3" fill="none" stroke="#00c9a7" stroke-width="2.6"/><circle cx="10.5" cy="24" r="3" fill="#e08a2e"/><circle cx="24" cy="24" r="3" fill="#e08a2e"/><circle cx="37.5" cy="24" r="3" fill="#e08a2e"/><circle cx="10.5" cy="13" r="2" fill="#3f9b57"/><circle cx="24" cy="35" r="2" fill="#3b86c8"/><circle cx="37.5" cy="13" r="2" fill="#7a62c9"/></svg>`,
   ttt:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <path d="M18 8v32M30 8v32M8 18h32M8 30h32" stroke="#e6edf3" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M10.5 10.5l5 5m0-5l-5 5M33 33l5 5m0-5l-5 5" stroke="#00c9a7" stroke-width="2.6" stroke-linecap="round"/>
@@ -316,15 +292,15 @@ const GAMES = [
   { svg:SVG.trailpaws, name:"Trailpaws", tag:"Live", live:true, slug:"trailpaws", faucet:true, url:"https://trailpaws.nadochain.com",
     blurb:"Six hamsters and a trail of twelve legs, all shown before you start, the same for both players. Train the team and choose who runs which leg. The better relay takes the pot.",
     meta:["6 hamsters","12 legs","Same team for both","Winner takes the pot"] },
-  { svg:SVG.coin, name:"Coin Flip", tag:"Live", live:true, slug:"coinflip", url:"https://coinflip.nadochain.com",
-    blurb:"A fair 2-player coin flip for stakes. Both stake into a pot; the winner is decided by a future L1 block hash nobody can predict — no secrets, nothing to reveal, you sign once. Winner takes the pot.",
-    meta:["2 players","Winner takes the pot","Beacon-decided","0% house edge"] },
+  { svg:SVG.flipside, name:"Flipside", tag:"Live", live:true, slug:"flipside", url:"https://flipside.nadochain.com",
+    blurb:"25 two-sided discs, all on the table before you start, the same for both players. Turn up to eight of them to bring the gold sides together. The better run takes the pot.",
+    meta:["25 discs","8 turns","Same board for both","Winner takes the pot"] },
   { svg:SVG.autogame, name:"Autogame", tag:"Live", live:true, slug:"autogame", faucet:true, url:"https://autogame.nadochain.com",
     blurb:"A warrior march paced by the chain itself: one step per block, until the chapter ends. The sixteen tiles ahead of you are already committed by a mined block hash — the dice that resolve them come from a block sixteen later that does not exist yet. Queue reactions against terrain you can see, then live with the roll. Walk away and your stance and standing orders keep marching without you. Or run the free Daily Gauntlet: a 124-step march unique to your wallet each day, replay-verified, with the faucet paying the top scores automatically.",
     meta:["One step per block","Plays while you sleep","Free daily + faucet prizes","Descended from Bismuth"] },
-  { svg:SVG.roulette, name:"Roulette", tag:"Live", live:true, slug:"roulette", url:"https://roulette.nadochain.com",
-    blurb:"Peer-banked multiplayer European roulette that spins itself every ~2 minutes from a future block hash — no house spin, no secrets. A win pays the true 36 ÷ numbers-covered, the exact 2.70% single-zero edge.",
-    meta:["Bank or bet","Self-spinning","Multiplayer","2.70% edge"] },
+  { svg:SVG.wheelwright, name:"Wheelwright", tag:"Live", live:true, slug:"wheelwright", url:"https://wheelwright.nadochain.com",
+    blurb:"24 numbered pockets and twelve steps, all in view before you start, the same for both players. Choose the order and the direction. The better route takes the pot.",
+    meta:["24 pockets","12 steps","Same wheel for both","Winner takes the pot"] },
   { svg:SVG.eightbox, name:"Eightbox", tag:"Live", live:true, slug:"eightbox", faucet:true, url:"https://eightbox.nadochain.com",
     blurb:"Ten throws of five dice, all on the table before you start, the same for both players. Choose which throw goes into which of eight boxes. The better run takes the pot.",
     meta:["10 throws","8 boxes","Same dice for both","Winner takes the pot"] },
@@ -358,9 +334,9 @@ const GAMES = [
   { svg:SVG.pets, name:"NADO Pets", tag:"Live", live:true, slug:"pets", url:"https://pets.nadochain.com",
     blurb:"On-chain tamagotchi NFTs. Every egg already holds a known animal — Poodle, African Grey Parrot or a legendary Dragon — so you see it, with its 10 stats, before you buy. Feed them or they die, train them step by step, battle other pets for stakes with the result shown before anyone stakes, and trade them on the marketplace. Every species is also born to a TRADE: raise a building of that trade, staff it with a matching pet, and it works while you're away — farmed fodder feeds your barn for free, and working pets dig up gear (previewed before you collect) that makes them measurably stronger in the arena.",
     meta:["True NFTs","Feed or they die","Work, build & gear","Marketplace"] },
-  { svg:SVG.slots, name:"Slots", tag:"Live", live:true, slug:"slots", faucet:true, url:"https://slots.nadochain.com",
-    blurb:"Classic 3-reel slots where players own the machines. Open one, bank it, and earn the published 4.2% edge — or spin someone else's for up to 150× on triple sevens. Every spin is decided by two future block hashes; the exact 95.80% RTP is proven by full enumeration and enforced on-chain.",
-    meta:["Own the machine","150× jackpot","RTP 95.80% exact","Results in seconds"] },
+  { svg:SVG.reelwork, name:"Reelwork", tag:"Live", live:true, slug:"reelwork", faucet:true, url:"https://reelwork.nadochain.com",
+    blurb:"Five reels with every picture in view before you start, the same for both players. You have ten pulls to line the pictures up. The better run takes the pot.",
+    meta:["5 reels","10 pulls","Same reels for both","Winner takes the pot"] },
   { svg:SVG.twentyfold, name:"Twentyfold", tag:"Live", live:true, slug:"twentyfold", faucet:true, url:"https://twentyfold.nadochain.com",
     blurb:"Twenty numbered tiles, all on the table before you start, the same for both players. Build five stacks that come close to twenty, and match the marks on the way. The better run takes the pot.",
     meta:["20 tiles","5 stacks","Same tiles for both","Winner takes the pot"] },

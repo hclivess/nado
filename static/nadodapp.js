@@ -2,11 +2,11 @@
 // game (or another dev) writes ONLY its own contract-storage readers, UI, and actions. Covers: the delegated
 // wallet session (exec_sign redirect signing — the key never touches the game origin), sign-in, deposit,
 // withdraw, generic contract `call`s with VALUE escrow, contract-storage reads, exec + L1 balances, the L1
-// cursor, amounts, commit-reveal secrets, QR, alias resolution, and Share. See roulette.js.
+// cursor, amounts, commit-reveal secrets, QR, alias resolution, and Share. See sealedduel.js.
 //
 // Usage:
 //   import { NadoDapp, rawToNado, nadoToRaw, randId, randSecret, algHashn, _m, $ } from "./nadodapp.js";
-//   const dapp = new NadoDapp({ cid: "…", app: "Roulette" });
+//   const dapp = new NadoDapp({ cid: "…", app: "Flipside" });
 //   dapp.onReturn((pend, ok, err) => { /* update your #status, mark local pending state */ });
 //   await dapp.init();                       // loads crypto + processes any wallet return
 //   dapp.signIn(); dapp.deposit(raw); dapp.withdraw(raw);
@@ -1797,7 +1797,7 @@ export class NadoDapp {
     if (!ok && err) { try { alertBar(_t("rejected", "Rejected") + ": " + err + (/chain id/i.test(err) ? _t("rejectedChainId", " — hard-refresh this page and your wallet to update to the current network.") : "")); } catch (e) {} }
     if (!ok && pend) this._pendSettle(pend);   // rejected → release the click-guard immediately (no TTL lockout)
     // remember a just-submitted action so games can show "confirming…" and NEVER re-offer the button the
-    // user already clicked (e.g. coinflip "Join this game" reappearing before the join confirms on-chain).
+    // user already clicked (e.g. "Join this game" reappearing before the join confirms on-chain).
     if (ok && pend && pend.phase && !["connect", "deposit", "withdraw", "bridge_claim"].includes(pend.phase)) {
       this.inflight = Object.assign({ ts: Date.now(), cur0: this.cursor }, pend);   // cur0: tip at submit (settleInflight fallback)
     }

@@ -58,7 +58,7 @@ NO_FRONTEND = {"reserve", "faucet", "airdrop"}          # airdrop: the wallet's 
 # row's `kind` works for every "<game>-daily" row; the banked/duel rows need this map. Fail loudly rather
 # than guess: a wrong row here pays a board's rewards out of the wrong contract.
 FAUCET_ROW_GAME = {0: "eightbox", 1: "scrapline", 2: "stormhold", 3: "sixfold", 4: "twentyfold",
-                   6: "slots", 7: "minelayer", 9: "trailpaws"}
+                   6: "reelwork", 7: "minelayer", 9: "trailpaws"}
 
 BATCH = 5                 # deploys per wave — comfortably inside the ~20-block expiry at ~1 tx/block
 LAND_TIMEOUT = 300        # seconds to wait for one wave before treating the stragglers as expired

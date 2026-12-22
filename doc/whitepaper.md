@@ -1162,7 +1162,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   call/view dispatches back to it, so the VM is swappable without touching consensus. The
   live runtime is a **zkVM** (`execnode/zkvm2.py`: a 256-bit wrapping word and a BLAKE2s hash)
   whose every execution is **STARK-provable** (Stwo), and it already carries a real ecosystem rather than toy examples:
-  **~20 provably-fair on-chain games** (dice- and tile-planning duels, roulette, an
+  **~20 provably-fair on-chain games** (dice- and tile-planning duels, an
   original settlers-genre strategy game, an auto-battler, a deck-builder, tamagotchi-style NFT
   pets, and more), a **shielded (private) transfer pool**, and **end-to-end-encrypted on-chain
   messaging** (ML-KEM-768). Game randomness is pinned to future block hashes (unriggable) and
@@ -1215,7 +1215,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   a sequential hash, no STARKs). The one proof a phone does make is its own shielded spend, built in the
   wallet with Stwo compiled to WebAssembly. The
   bonded quorum remains available for rollups whose value doesn't yet warrant a proof. On the zkVM as the game
-  layer: 15 example contracts — coin flip, roulette, slots, tic-tac-toe, Connect
+  layer: 15 example contracts — Flipside, Wheelwright, Reelwork, tic-tac-toe, Connect
   Four, reversi, chess, Sixfold, Minelayer, Twentyfold, Crossweave, Eightbox, Trailpaws, match picks for points, battleship and tamagotchi-NFT pets
   — run live as provable zkVM contracts. See
   [zk-execution-proofs.md](zk-execution-proofs.md) / [l2-settlement.md](l2-settlement.md) /

@@ -35,7 +35,7 @@ chain. Phones mine L1 and never run any of this. See `doc/execution-layer.md` fo
 | `state.py` | contract store; applies blob `deploy`/`call` payloads; canonical `state_root`; `decode_view` |
 | `execnode.py` | tails an L1 node, extracts `blob` txs from **finalized** blocks, applies them, serves queries |
 | `submit_blob.py` | CLI to build + submit a `blob` (deploy/call) to L1 |
-| `games/` | the ported on-chain games (coinflip, roulette, sixfold, tictactoe, …) + `deploy.py` |
+| `games/` | the ported on-chain games (flipside, wheelwright, sixfold, tictactoe, …) + `deploy.py` |
 
 ## Contract model
 
@@ -65,7 +65,7 @@ A blob payload is JSON:
 NADO_L1_URL=http://127.0.0.1:9173 NADO_EXEC_STATE=./exec_state.json python execnode/execnode.py
 
 # 2) deploy a ported game (HOME points at your wallet's data dir with keys.dat); prints its cid
-HOME=/root/nado python -m execnode.games.deploy coinflip
+HOME=/root/nado python -m execnode.games.deploy flipside
 HOME=/root/nado python -m execnode.games.deploy sixfold --upgrade <cid>     # replace a contract's code in place
 
 # 3) call a method (stake escrowed as VALUE)

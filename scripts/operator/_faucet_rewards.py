@@ -6,9 +6,8 @@ balance via faucet.reward(idx, day, rank, addr, amount). Idempotent — the cont
 rank) be paid at most once, so re-running is safe; the payout is auditable (anyone can recompute the same
 board and check the same addresses were paid).
 
-Leaderboard = WINS (a uniform, on-chain-settled metric across both game shapes):
-  · duel games (scrapline, stormhold, sixfold, minelayer, eightbox, twentyfold, trailpaws): a settled game's winner (wr = 1→p1, 2→p2)
-  · banked games (slots): a settled seat that WON (gw truthy), credited to its player (ga)
+Leaderboard = WINS (a uniform, on-chain-settled metric on every enrolled game):
+  · duel games (scrapline, stormhold, sixfold, minelayer, eightbox, twentyfold, trailpaws, reelwork): a settled game's winner (wr = 1→p1, 2→p2)
 
 Payout: a per-game daily budget split by rank (Webgame's Odměny taper). Run daily (cron / a NADO routine).
 """
@@ -33,7 +32,7 @@ GAMES = [
     (3, "92d2e33c094528aa4cf13fd531e1bba8", "duel"),      # sixfold (farkle until 2026-12-22, same contract id)
     (4, "7d3d1f539b9dc228c359a52efc460c49", "duel"),      # twentyfold (blackjack until 2026-12-22, same contract id)
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)
-    (6, "13b82a08e3278cc56f50c14b092804d4", "banked"),     # slots
+    (6, "13b82a08e3278cc56f50c14b092804d4", "duel"),      # reelwork (slots until 2026-12-22, same contract id)
     (7, "31691dd8ff6ed950aab4440278d38351", "duel"),      # minelayer (mines until 2026-12-22, same contract id)
     (8, "00cc28b5073fe6f26ced661dc5347c6e", "hexholm-daily"),  # hexholm daily island (free airdrop play, replay-verified)
     (9, "3d9b9eeb0c7116f1461bc2b6cadcfe7a", "duel"),      # trailpaws (hamster until 2026-12-22, same contract id)
@@ -114,10 +113,7 @@ def leaderboard(cid, kind):
             if shots < SHIPS: continue
             if winner not in best or shots < best[winner]: best[winner] = shots
         return sorted(best.items(), key=lambda kv: kv[1]), None   # [(addr, shots)] ascending — fewest shots ranks first
-    else:  # banked: a won, settled seat
-        gd, gw, ga = sto.get("gd", {}), sto.get("gw", {}), sto.get("ga", {})
-        for s in gd:
-            if gd.get(s) and gw.get(s) and ga.get(s): score[ga[s]] = score.get(ga[s], 0) + 1
+    else: raise ValueError(f"unknown board kind {kind!r}")   # never rank a contract by another game's fields
     return sorted(score.items(), key=lambda kv: -kv[1]), None   # [(addr, wins)] descending; no day override
 
 def main():

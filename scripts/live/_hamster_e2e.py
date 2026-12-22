@@ -13,6 +13,8 @@ from ops.transaction_ops import construct_blob_tx
 from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY
 
 L1 = "http://127.0.0.1:9173"; EX = "http://127.0.0.1:9273"
+# INVARIANT (#249): this contract was upgraded in place to Trailpaws; the old methods this script calls are gone from it.
+if "hamster" not in target_cids(): raise SystemExit("hamster is retired: its contract is Trailpaws now (tests/test_trailpaws_walk_*.mjs)")
 CID = target_cids()["hamster"]   # derived, never pasted: a pasted cid dies at every reroll (13 of these scripts pointed at dead contracts after betanet-8)
 def j(u): return json.load(urllib.request.urlopen(u, timeout=10))  # nosec B310 # operator CLI: the operator's own node URL (literal http:// default or their flag), never peer input
 def post(tx):

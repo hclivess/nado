@@ -27,6 +27,8 @@ def ref_spin(bh, sh, g):
     return stops, syms, m2_of(*syms)
 
 L1 = "http://127.0.0.1:9173"; EX = "http://127.0.0.1:9273"
+# INVARIANT (#249): this contract was upgraded in place to Reelwork; the old methods this script calls are gone from it.
+if "slots" not in target_cids(): raise SystemExit("slots is retired: its contract is Reelwork now (tests/test_reelwork_walk_*.mjs)")
 CID = target_cids()["slots"]   # derived, never pasted: a pasted cid dies at every reroll (13 of these scripts pointed at dead contracts after betanet-8)
 NADO = 10**10
 ok_all = True

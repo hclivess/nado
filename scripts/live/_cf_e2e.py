@@ -36,6 +36,8 @@ VM_MOD = _lib.vm_mod()
 
 L1 = "http://127.0.0.1:9173"
 EX = "http://127.0.0.1:9273"
+# INVARIANT (#249): this contract was upgraded in place to Flipside; the old methods this script calls are gone from it.
+if "coinflip" not in target_cids(): raise SystemExit("coinflip is retired: its contract is Flipside now (tests/test_flipside_walk_*.mjs)")
 CID = target_cids()["coinflip"]   # derived, never pasted: a pasted cid dies at every reroll (13 of these scripts pointed at dead contracts after betanet-8)
 NADO = 10 ** 10
 STAKE = NADO // 100                            # 0.01 NADO a side; this is a smoke test, not a wager

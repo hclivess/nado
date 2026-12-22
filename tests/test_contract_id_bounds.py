@@ -33,7 +33,7 @@ _report = _harness.Report()
 check = _report.run
 
 
-MODULES = ("roulette slots minelayer eightbox twentyfold crossweave sixfold tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
+MODULES = ("roulette slots wheelwright reelwork flipside minelayer eightbox twentyfold crossweave sixfold tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
            "coinflip lend bet trailpaws pets").split()
 CALLER = 12345                       # a field-form caller digest; any non-zero value
 ALIAS_LOW = (9 << 32) + 88           # a high half: addresses field+9's slot 88

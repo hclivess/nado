@@ -38,8 +38,7 @@ refunded to players, supply conserved exactly). Games return only as zkVM ports 
   `ExecState.decode_view` presents the flat slots as the old named maps (a ported game's frontend changes
   only its `cid`); `chainResultAlg`/`algHashn` give a client-side preview that byte-matches the contract's
   in-VM alghash. Deploy with `python -m execnode.games.deploy <name>`.
-- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** coinflip, roulette, slots (banked/beacon);
-  tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel), twentyfold / crossweave / eightbox / trailpaws (sealed tile, dice and relay planning duels); **bet** (parimutuel — string
+- **Live (the roster has since grown to ~20+ — hexholm, stormhold, scrapline, sovereign, and more):** tictactoe, connect4, reversi, chess (PvP board); sixfold (sealed dice-planning duel), minelayer (sealed minefield duel), twentyfold / crossweave / eightbox / trailpaws / flipside / wheelwright / reelwork (sealed planning duels over one open deal); **bet** (parimutuel — string
   metadata stored as digests, per-user positions via read-only view methods); **battleship** (alghash
   merkle-sum board, per-shot proofs on the `ARG` bus); **pets** (tamagotchi NFTs — gene/stat/train +
   12-turn battle, differentially verified); **pool** (8-ball
