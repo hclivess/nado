@@ -773,7 +773,7 @@ def _check_in_background(home, inc_root):
     if _check["running"] or now - _check["last"] < ROOT_CHECK_EVERY_S:
         return
     _check["last"], _check["running"] = now, True
-    txn = kv_ops.get_env(home).begin(write=False, buffers=True)
+    txn = None
 
     def run():
         t0 = time.perf_counter()
@@ -784,13 +784,23 @@ def _check_in_background(home, inc_root):
         except Exception as e:
             _log_inc("warning", f"state root background check did not finish: {e!r}")
         finally:
-            _check["running"] = False
-            try:
-                txn.abort()
-            except Exception:
-                pass                         # the environment was closed under us: the txn is gone already
+            end()
 
-    threading.Thread(target=run, name="root-check", daemon=True).start()
+    def end():
+        _check["running"] = False
+        try:
+            if txn is not None:
+                txn.abort()
+        except Exception:
+            pass                             # the environment was closed under us: the txn is gone already
+
+    # INVARIANT: this check never fails the block it rides on. No reader slot or no thread to be had = try next period.
+    try:
+        txn = kv_ops.get_env(home).begin(write=False, buffers=True)
+        threading.Thread(target=run, name="root-check", daemon=True).start()
+    except Exception as e:
+        _log_inc("warning", f"state root background check did not start: {e!r}")
+        end()
 
 
 def _log_inc(level, msg):

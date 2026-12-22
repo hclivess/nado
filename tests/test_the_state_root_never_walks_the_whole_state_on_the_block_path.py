@@ -101,6 +101,59 @@ check("the mismatch is counted once", so._inc_stats["mismatch"] == before + 1, s
 kv_ops.put_account("a5", {"balance": 81})
 check("and the rebuilt structure is right again", so.l1_state_root() == truth() and not so._check["suspect"])
 
+# ---- a check that cannot start costs the block nothing, and is tried again
+real_thread, real_env = threading.Thread, kv_ops.get_env
+
+
+class NoThread:
+    def __init__(self, *a, **kw):
+        pass
+
+    def start(self):
+        raise RuntimeError("can't start new thread")
+
+
+class NoReader:
+    """The environment with every reader slot taken, for the check only (the root's own reads come first)."""
+    def begin(self, *a, **kw):
+        raise RuntimeError("MDB_READERS_FULL")
+
+
+def no_thread():
+    threading.Thread = NoThread
+
+
+def no_reader():
+    real_check = so._check_in_background
+
+    def check_without_reader(home, root):
+        kv_ops.get_env = lambda *a, **kw: NoReader()
+        try:
+            real_check(home, root)
+        finally:
+            kv_ops.get_env, so._check_in_background = real_env, real_check
+    so._check_in_background = check_without_reader
+
+
+for n, (what, block) in enumerate((("thread", no_thread), ("reader slot", no_reader))):
+    so._check["last"] = time.monotonic() - so.ROOT_CHECK_EVERY_S - 1
+    kv_ops.put_account("a1", {"balance": 90 + n})
+    block()
+    try:
+        got = so.l1_state_root()
+    except Exception as e:
+        got = repr(e)
+    finally:
+        threading.Thread = real_thread
+    check(f"no {what} for the check: the root is still answered", got == truth(), got)
+    check(f"no {what} for the check: the next one may run", so._check["running"] is False)
+walks.clear()
+so._check["last"] = time.monotonic() - so.ROOT_CHECK_EVERY_S - 1
+kv_ops.put_account("a1", {"balance": 95})
+so.l1_state_root()
+settle()
+check("and it does", walks == ["root-check"], walks)
+
 # ---- an error half way through an update never leaves a stale structure behind
 real_leaves = so._inc_leaves_for
 so._inc_leaves_for = lambda *a: 1 / 0
