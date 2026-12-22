@@ -1043,9 +1043,9 @@ def manifest_hash(manifest) -> str:
     `-dirty`) were producing DIFFERENT snapshot_hashes, which split agree_snapshot's vote so a fresh node
     could never reach a bootstrap quorum despite the snapshots being equal. The payload fields (state_root +
     chunk sha256s) already pin the bytes exactly; `protocol` STAYS as the real compatibility gate (snapshots
-    from different protocol eras are genuinely incompatible). Regenerate on-disk manifests after changing this
-    (their stored snapshot_hash must match the new formula) — no chain purge / CHAIN_GENERATION bump: the L1
-    state root is untouched, this is snapshot-TRANSFER identity only.
+    from different protocol eras are genuinely incompatible). A change here needs no gate and no CHAIN_GENERATION
+    bump (the L1 state root is untouched; this is snapshot-TRANSFER identity only), but the checkpoints already on
+    disk are refused until the next CHECKPOINT_INTERVAL rebuilds them.
 
     `chunk_count` and `chunks` (the per-chunk sha256 list) are ALSO excluded, for the same reason: chunking
     is a TRANSPORT detail keyed by `CHUNK_ROWS` (an `os.environ` value, NADO_SNAPSHOT_CHUNK_ROWS), so two
@@ -1455,51 +1455,6 @@ def load_checkpoint_manifest(height, home=None):
         return None
     with open(p, "rb") as f:
         return codec.unpack(f.read())
-
-
-def migrate_checkpoint_hashes(logger=None, home=None):
-    """One-time, idempotent boot migration: rewrite each on-disk checkpoint manifest whose stored
-    `snapshot_hash` no longer equals manifest_hash() under the CURRENT formula (e.g. after `version` was
-    dropped from the hashed identity). CHEAP — the payload + chunks are unchanged, only the stored hash
-    field is corrected — so a node that just updated to a new manifest_hash keeps SERVING its existing
-    checkpoints (and reaching agree_snapshot quorum with peers) instead of having them rejected by the
-    self-hash gate (import_snapshot / snapshot_manifest) until the next CHECKPOINT_INTERVAL rebuild. Never
-    fatal: a bad manifest is skipped; a stale checkpoint costs a donor slot, never a block."""
-    fixed = dropped = 0
-    try:
-        heights = list_checkpoint_heights(home)
-    except Exception:
-        return 0
-    for h in heights:
-        try:
-            m = load_checkpoint_manifest(h, home)
-            if not isinstance(m, dict):
-                continue
-            # FORMAT CHECK FIRST. A pre-canonical manifest can still be SELF-CONSISTENT (its stored hash
-            # matches manifest_hash, which does not cover the payload format), so checking the hash first
-            # and `continue`-ing would leave it in place forever — observed live: a peer kept advertising a
-            # pre-canonical checkpoint after the upgrade, which is exactly the identity no other node
-            # reproduces. Drop on format, THEN consider re-stamping.
-            if not m.get("state_digest") or m.get("payload") != "canonical-v1":
-                shutil.rmtree(_ckpt_path(h, home), ignore_errors=True)
-                dropped += 1
-                continue
-            correct = manifest_hash(m)          # reads only the core keys — independent of m's stored hash/version
-            if m.get("snapshot_hash") == correct:
-                continue
-            m["snapshot_hash"] = correct
-            path = f"{_ckpt_path(h, home)}/manifest.json"
-            tmp = path + ".tmp"
-            with open(tmp, "wb") as f:
-                f.write(codec.pack(m))
-            os.replace(tmp, path)               # atomic: a partial rewrite never becomes visible
-            fixed += 1
-        except Exception:
-            continue
-    if (fixed or dropped) and logger:
-        logger.warning(f"Checkpoint manifest migration: {fixed} re-stamped to the current snapshot-identity "
-                       f"formula, {dropped} dropped (predate the payload digest; will rebuild)")
-    return fixed
 
 
 def load_checkpoint_chunk(height, cid, home=None):

@@ -4497,12 +4497,6 @@ try:
 except Exception as e:
     logger.error(f"Snapshot reconciliation at startup failed (non-fatal): {e}")
 
-# MANIFEST-HASH MIGRATION: if the snapshot-identity formula changed (e.g. `version` dropped from
-# manifest_hash), correct the stored snapshot_hash of any existing checkpoint IN PLACE so this node keeps
-# serving them and agrees with updated peers, instead of rejecting its own checkpoints until the next
-# rebuild. Idempotent + cheap (no chunk rebuild). Checkpoints predating the payload digest are dropped
-# rather than blessed. Its OWN try: a failure above must not silently skip it (that is exactly the boot
-# where checkpoint state is already suspect).
 # Establish WHEN this node started observing, so a day with no telemetry record can be told apart from a
 # day the node did not exist (see ops/rollback_stats.daily_counts). A perfectly clean node never writes a
 # record, so without this stamp its zero-days would be indistinguishable from never having run.
@@ -4511,11 +4505,6 @@ try:
     rollback_stats_mod.note_observing()
 except Exception as e:
     logger.error(f"Recording the telemetry observation marker failed (non-fatal): {e}")
-
-try:
-    snapshot_ops.migrate_checkpoint_hashes(logger)
-except Exception as e:
-    logger.error(f"Checkpoint manifest migration at startup failed (non-fatal): {e}")
 
 # S4.3: surface the bonded producer registry loudly at startup. total_shares == 0 means NO eligible
 # producer (every bond < B_MIN, or none seeded) -> fail-closed selection silently produces no blocks.

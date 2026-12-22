@@ -165,51 +165,32 @@ class BlockPipeline:
         return selected
 
     def rebuild_block(self, block):
-        """Deterministically reconstruct a block from OUR local tip + the incoming block's tx set and
-        its OWN committed timestamp: winner, reward, cumulative fees and fork weight are all
-        RE-DERIVED from parent state, so only a block matching the canonical reconstruction can be
-        incorporated — a peer cannot misattribute the producer, inflate the reward, or forge weight
-        (produce_block then enforces rebuilt hash == claimed hash). Also reused for our OWN candidate
-        after verification drops an invalid tx. NEVER stamp wall-clock time here — see the inline
-        timestamp note: doing so forked every catching-up node onto a private chain."""
-        # Reconstruct the block deterministically from the LOCAL tip + the block's tx set: the winner
-        # (block_creator) and reward/cumulative_fees are RECOMPUTED from local parent state, so a
-        # peer cannot misattribute the producer or inject an inflated reward — only a block matching
-        # the canonical reconstruction is incorporated. (Producer-signature AUTHENTICATION is
-        # deferred to the coordinated security milestone: winner-only signing both fights the
-        # peer-majority fork-choice AND would break 'win while asleep', so it needs stake-weighted
-        # fork-choice + finality + an offline-win/relay-delegation decision. See #15/#16/#17.)
+        """The block OUR tip gives for this block's transaction set: the winner, reward, cumulative fees and fork weight
+        are derived again from the parent, so a peer cannot misattribute the producer, inflate the reward or forge the
+        weight (produce_block then requires rebuilt hash == claimed hash). Also run on our OWN candidate after
+        verification dropped a transaction.
+
+        KEPT FROM THE BLOCK ITSELF, never derived here:
+        - its timestamp. INVARIANT: never the wall clock. A block is rebuilt long after it was made; a fresh stamp once
+          forked every node that was catching up onto a private chain ("Rollback refused (finality)").
+        - its chain_id label (informational, outside the hash).
+        - state_root, exec_root and exec_cursor, the producer's claims. verify_block compares them with OUR state; doing it
+          here would report a state divergence as a forged block."""
+        from ops.block_ops import derive_header
         parent = self.memserver.latest_block
         block_number = parent["block_number"] + 1
-        from ops.block_ops import derive_header
         hdr = derive_header(parent, block_number)   # the ONE derivation production and verification share
-        winner = hdr["creator"]
         return construct_block(
-            # CRITICAL: use the INCOMING block's OWN timestamp, NOT our wall-clock. rebuild_block
-            # deterministically reconstructs a REMOTE block to re-derive the winner/reward/weight (anti-forgery),
-            # but the timestamp is the producer's committed field and is validated separately
-            # (valid_block_timestamp, must be <= now). Stamping wall-clock here made the rebuilt hash diverge
-            # from the canonical block for any HISTORICAL block (rebuilt long after it was minted), so a
-            # catching-up node forked into a parallel chain and wedged ("out of consensus" / "Rollback refused
-            # (finality)"). Using the block's own timestamp makes the rebuild byte-identical -> hashes agree.
             block_timestamp=block["block_timestamp"],
             block_number=block_number,
             parent_hash=parent["block_hash"],
-            creator=winner,
+            creator=hdr["creator"],
             transaction_pool=block["block_transactions"],
             block_reward=hdr["reward"],
             parent_cumulative_fees=parent.get("cumulative_fees", 0),
             parent_cumulative_weight=parent.get("cumulative_weight", 0),
             block_weight=hdr["block_weight"],
-            # preserve the REMOTE block's own chain_id label (informational, not hashed) so the rebuilt
-            # block stays byte-identical to what the peer sent; the hash is chain_id-invariant either way.
             chain_id=block.get("chain_id", CHAIN_ID),
-            # PASS THE COMMITTED STATE + EXEC ROOTS THROUGH (do NOT recompute them here). The deterministic
-            # rebuild re-derives winner/reward/weight to catch forgery, but state_root / exec_root /
-            # exec_cursor are the producer's committed claims and must survive the rebuild UNCHANGED so an
-            # honest block's reconstructed hash still equals its claimed hash. Whether those claims match OUR
-            # state is a SEPARATE question, enforced explicitly in verify_block — conflating it with the hash
-            # check would mislabel a state divergence as a "forged/corrupt block".
             state_root=block.get("state_root"),
             exec_root=block.get("exec_root"),
             exec_cursor=block.get("exec_cursor"))
