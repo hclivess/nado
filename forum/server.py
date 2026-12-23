@@ -865,7 +865,8 @@ def _asset_path(name):
 
 async def shared_look(request):
     """GET /static/<one of SHARED_LOOK>: the node's own copy of the file."""
-    return web.FileResponse(_asset_path(request.path.rsplit("/", 1)[1]))
+    name = request.path.rsplit("/", 1)[1]
+    return web.FileResponse(_asset_path(name), headers={"Content-Type": "font/woff2"} if name.endswith(".woff2") else None)
 
 def _stamped_index():
     """index.html with each /static asset stamped by its CONTENT (?v=<blake2b>). Cloudflare keeps /static for 4 hours,
