@@ -29,8 +29,9 @@ ok(flagSvg("") === "" && flagSvg("N1") === "" && flagSvg("NLD") === "", "anythin
 const font = join(root, "static", "flags.woff2");
 ok(existsSync(font) && readFileSync(font).subarray(0, 4).toString() === "wOF2", "the flag font is served from static/ as a woff2 (no outside host)");
 ok(/CC BY 4\.0/.test(readFileSync(join(root, "static", "flags.LICENSE.md"), "utf8")), "...with the Twemoji art's CC BY 4.0 attribution beside it");
-const css = appended.map((n) => n.textContent).join("");
-ok(appended.length === 1 && /unicode-range:U\+1F1E6-1F1FF}/.test(css) && /flags\.woff2/.test(css),
+// declared in the one sheet every page wears (static/theme.css), so flags.js adds none of its own
+const faces = readFileSync(join(root, "static", "theme.css"), "utf8").match(/@font-face\s*\{[^}]*flags\.woff2[^}]*\}/g) || [];
+ok(appended.length === 0 && faces.length === 1 && /unicode-range:\s*U\+1F1E6-1F1FF;?\s*\}/.test(faces[0]),
   "the font is declared once, for the regional indicators only — it draws no other character on the page");
 
 const [si, sk, ru] = ["SI", "SK", "RU"].map(flagSvg);

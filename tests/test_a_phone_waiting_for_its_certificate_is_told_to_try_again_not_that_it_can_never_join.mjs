@@ -84,5 +84,11 @@ check("17 languages", langs.length === 17, langs.length);
 const bad = langs.filter((l) => { const s = T[l]["device.hint.refill"] || ""; return !s.includes("Googl") || !s.includes("Android") || s === T[l]["device.hint.batch"]; });
 check("every language says Android fetches a new certificate from Google", !bad.length, bad);
 
+// both renewals (the page's own and the button) leave the refill to the one line attestDevice() wrote
+const page = readFileSync(join(ROOT, "static", "interface.js"), "utf8").split("\n");
+const lines = page.flatMap((l, i) => l.includes('i18("log.leaseError"') ? [i] : []);
+check("neither renewal calls the wait an error after saying it once",
+  lines.length === 2 && lines.every((i) => page.slice(i - 3, i + 1).join("\n").includes('"PhoneRefilling"')), lines);
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

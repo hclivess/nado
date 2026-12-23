@@ -815,6 +815,8 @@ main h3, .mt > .label:first-child { font-size: 15px; font-weight: 700; color: va
 .mt > .label:first-child { margin-bottom: 6px; }
 main h3 { margin: 14px 0 6px; }
 /* a button in a card's title corner is drawn as a button, not as a button inside a tag */
+/* a pill whose one badge is hidden is nothing at all, not an empty outline (the wallet card before its first status) */
+.card h2 .pill:has(> .badge.hidden:only-child) { display: none; }
 .card h2 .pill:has(button) { padding: 0; border: 0; background: none; }
 .card h2 .pill:has(button) button { font-family: var(--sans); font-variation-settings: normal; }
 .card h2 + * { clear: both; }

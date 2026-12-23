@@ -5110,8 +5110,9 @@ async function renewLeaseManually() {
     // stays live — a deliberate press is never rate-limited.
     _renewFailedAt = (await broadcastLeaseRenewal(regEpoch)) ? 0 : Date.now();
     refreshDashboard().catch(() => {});
-  } catch (e) { log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message })); }
-  finally { refreshDashboard().catch(() => {}); }
+  } catch (e) {   // PhoneRefilling: attestDevice() has already said "wait and try again" — never a second line calling it an error
+    if (!e || e.name !== "PhoneRefilling") log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message }));
+  } finally { refreshDashboard().catch(() => {}); }
 }
 
 async function maybeRegister() {
