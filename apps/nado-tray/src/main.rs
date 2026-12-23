@@ -103,7 +103,7 @@ fn tray_icon(auto: bool) -> Icon {
         for p in px.chunks_mut(4) {
             if p[3] == 0 { continue; }
             let eye = p[1] < 0x60;                                   // the eyes stay dark
-            if !eye { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; }
+            if !eye { p[..3].copy_from_slice(&DROP_QUIET); }
         }
     }
     Icon::from_rgba(px, 32, 32).expect("icon")
@@ -731,12 +731,12 @@ mod tests {
     }
     #[test]
     fn the_icon_is_teal_only_while_it_renews_by_itself() {
-        let teal = |i: &[u8]| i[0] == 0x00 && i[1] == 0xc9 && i[2] == 0xa7;
+        let teal = |i: &[u8]| i[..3] == DROP_TEAL;
         let a = drop_rgba(32);
         let centre = ((22 * 32 + 16) * 4) as usize;                   // below the eyes, inside the drop
         assert!(teal(&a[centre..centre + 3]));
         let mut g = drop_rgba(32);
-        for p in g.chunks_mut(4) { if p[3] != 0 && p[1] >= 0x60 { p[0] = 0x8a; p[1] = 0x96; p[2] = 0xa3; } }
+        for p in g.chunks_mut(4) { if p[3] != 0 && p[1] >= 0x60 { p[..3].copy_from_slice(&DROP_QUIET); } }
         assert!(!teal(&g[centre..centre + 3]));
     }
     #[test]

@@ -28,7 +28,7 @@ import os
 import shutil
 
 from ops import codec
-from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, EPOCHW_ROOT_WINDOWED
+from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, EPOCHW_ROOT_WINDOWED, regsnap_floor
 
 from ops.data_ops import get_home
 from ops import kv_ops
@@ -198,9 +198,10 @@ ROOT_EXCLUDED_META_PREFIXES = (b"execsum:", b"tvprevE:", b"tvprevW:")
 #       attestations, the att:/divnull:/settle: replay guards, settlement attestations, recert_by_epoch),
 #       and l1_state_root walks + merkleizes ALL of them on EVERY block: measured 31% of process CPU at
 #       ~100k rows on betanet-3 (O(chain²) total work; the leaf cache bought 9x but not a bound).
-#       The root now commits only the LAST ROOT_RETENTION_EPOCHS epochs of those families. Nothing is
-#       DELETED — readers keep full history on disk (deleting would need a revert journal, the exact
-#       rollback-asymmetry class that corrupted roots at h4260) — rows merely leave the commitment.
+#       The root now commits only the LAST ROOT_RETENTION_EPOCHS epochs of those families. Leaving the
+#       commitment DELETES nothing — readers keep full history on disk (deleting inside the reorg horizon would
+#       need a revert journal, the exact rollback-asymmetry class that corrupted roots at h4260). The one family
+#       that is deleted later is regsnap:, 400 finalized epochs back (kv_ops.prune_regsnap, #259).
 #       The reference epoch is derived from the triples THEMSELVES (the max committed `epochw:<E>` row,
 #       written unconditionally at every epoch boundary), so the filter is a pure function of committed
 #       state: identical on every node, and rollback-symmetric for free (reverting a boundary block
@@ -965,9 +966,18 @@ def _index_row_in_window(name, key, value, checkpoint_height):
     return lo <= height <= checkpoint_height
 
 
+def _regsnap_in_window(name, key, checkpoint_height):
+    """Does a snapshot of `checkpoint_height` carry this row, as far as the registry snapshots go? Rows older than
+    protocol.regsnap_floor leave the payload on both sides, which is what lets every node delete them (#259)."""
+    if checkpoint_height is None or name != "meta" or not key.startswith(b"regsnap:"):
+        return True
+    epoch = _row_epoch(name, key)
+    return epoch is None or epoch >= regsnap_floor(checkpoint_height)
+
+
 def _payload_triples(triples, checkpoint_height=None):
     """The canonical TRANSFER payload: read_state() minus the rows two honest nodes can legitimately differ
-    on, and minus number<->hash index rows outside the retention window for `checkpoint_height`.
+    on, and minus number<->hash index rows and registry snapshots outside their windows for `checkpoint_height`.
     Order-preserving. Everything dropped here is already outside the state root, so state_root is
     unchanged whether it is computed over the full list or this one.
 
@@ -980,7 +990,8 @@ def _payload_triples(triples, checkpoint_height=None):
             and not (t[0] == "meta"
                      and (t[1] in SNAPSHOT_PAYLOAD_EXCLUDED_META_KEYS
                           or t[1].startswith(SNAPSHOT_PAYLOAD_EXCLUDED_META_PREFIXES)))
-            and _index_row_in_window(t[0], t[1], t[2], checkpoint_height)]
+            and _index_row_in_window(t[0], t[1], t[2], checkpoint_height)
+            and _regsnap_in_window(t[0], t[1], checkpoint_height)]
 
 
 def state_digest(triples, checkpoint_height=None):

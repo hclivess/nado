@@ -3004,7 +3004,7 @@ async def h_da_announce(request):
     and does the fetch in the BACKGROUND, so the caller never waits on our bandwidth.
 
     A peer that first hears of a commitment from the settle naming it has to fetch the object inside that transaction's
-    validation (ops/transaction_ops._fetch_da_proof, 8 s), and with one holder it was refused everywhere. Announced at
+    validation (ops/da_fetch.fetch, 8 s), and with one holder it was refused everywhere. Announced at
     publication, the object is in the local store before the transaction arrives.
 
     NOT A TRUST PATH: only a commitment string is learned. da_fetch checks every shard against it, as an on-demand fetch
@@ -3051,7 +3051,7 @@ async def h_da_get(request):
     # resolve a DA-carried settle. That is why proof-carrying settlement could not work across a fleet: the
     # publisher held every shard and nobody else could obtain one, so every other validator deferred.
     #
-    # da_fetch is the function this endpoint's own docstring in _fetch_da_proof already claimed it used —
+    # da_fetch is the function this endpoint's own docstring in ops/da_fetch.fetch already claimed it used —
     # "local store first, else collect k(+1) VERIFIED shards from ACROSS the peer network and reconstruct
     # trustlessly", caching the result so this node can then re-serve it. It was written and never wired
     # in here. Local hits still short-circuit inside da_fetch, so the publisher's own path is unchanged and

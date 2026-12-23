@@ -1,0 +1,65 @@
+/* The table every planning game is played on (#260): the board first and as wide as the phone, the score with the computer's
+   to chase, stars, and how a run ends. One sheet for all of them; what a single game's pieces look like stays in its page. */
+:root { --felt: radial-gradient(130% 90% at 50% 0%, #17453a, #0c2a24 62%, #081d19); --rim: #b08a3e; }
+#activeGame { margin: 6px 0 18px; }
+.tabhead { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.tabhead h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0; }
+#gameId { color: var(--txt-dim); font-weight: 500; font-size: 14px; margin-inline-start: 6px; }
+#btnSound { width: 40px; height: 40px; min-width: 0; padding: 0; display: grid; place-items: center; flex: none; }
+#btnSound svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+#btnSound.off { opacity: .55; } #btnSound.off .w { display: none; }
+
+/* score, and how far along the computer's it is */
+.hud { display: flex; align-items: center; gap: 18px; margin: 0 0 10px; }
+.pts { position: relative; flex: none; min-width: 74px; }
+.pts b { display: block; font: 700 38px/1 var(--mono); color: var(--gold); font-variant-numeric: tabular-nums; }
+.pts span { font-size: 11.5px; color: var(--txt-dim); }
+.gain { position: absolute; inset-inline-start: 100%; top: 2px; font: 700 18px/1 var(--mono); font-style: normal; color: var(--accent-2); pointer-events: none; }
+#goal { flex: 1; min-width: 0; padding-top: 14px; }
+.meter { position: relative; height: 8px; border-radius: 5px; background: var(--bg-elev2); box-shadow: inset 0 0 0 1px var(--border); }
+.meter > i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .45s cubic-bezier(.2,.8,.3,1); }
+#goalStars i { position: absolute; top: 50%; width: 24px; height: 24px; margin: -13px -12px 0; }
+#goalNote { display: block; margin-top: 9px; font-size: 12px; color: var(--txt-dim); }
+.st { display: block; width: 100%; height: 100%; fill: var(--bg-elev2); stroke: var(--txt-faint); stroke-width: 1.4; stroke-linejoin: round; }
+.st.on { fill: var(--gold); stroke: #7a5a12; animation: star .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes star { from { transform: scale(.2) rotate(-50deg); } }
+
+/* the table itself */
+.board { position: relative; margin: 0 auto; padding: 12px; max-width: 560px; border-radius: 14px; background: var(--felt); border: 1px solid color-mix(in srgb, var(--rim) 55%, transparent); box-shadow: inset 0 0 0 4px rgba(0,0,0,.28), inset 0 0 0 5px color-mix(in srgb, var(--rim) 28%, transparent), 0 8px 24px rgba(0,0,0,.35); color: #eaf3ec; }
+.board button, .hand button { min-width: 0; min-height: 0; margin: 0; font: inherit; color: inherit; text-transform: none; letter-spacing: 0; }
+.board button:disabled { opacity: 1; cursor: default; }
+.board button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#planView > .hint { margin: 0 0 10px; min-height: 2.6em; }
+.runs { display: contents; }
+#runMine .board, #runOne .board, #runTwo .board, #runBest .board { max-width: 400px; }
+.tally { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: 8px auto 0; max-width: 560px; font-size: 13px; color: var(--txt-dim); }
+.tally .mono { color: var(--txt); }
+/* a glazed tile (Twentyfold, Crossweave) */
+.tile, .board button.tile { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 16%; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 72%, #000)); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -3px 0 rgba(0,0,0,.22), 0 3px 6px rgba(0,0,0,.4); color: #fff; font: 700 clamp(18px, 6vw, 32px)/1 var(--mono); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.tile svg { position: absolute; right: 9%; bottom: 9%; width: 27%; fill: rgba(255,255,255,.92); }
+/* the pieces still to come */
+.queue { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 12px; min-height: 64px; }
+.queue > * { flex: none; width: 30px; } .queue > .tile { font-size: 15px; } .queue > .now { width: 62px; margin-inline-end: 8px; } .queue > .tile.now { font-size: 30px; }
+
+/* how it went */
+#finBox { position: relative; margin: 14px 0 0; padding: 18px 16px 16px; text-align: center; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border)); border-radius: 14px; background: var(--bg-elev); animation: rise .35s ease-out both; overflow: hidden; }
+#finBox.hidden { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+#finStars { display: flex; justify-content: center; gap: 8px; min-height: 46px; } #finStars .st { width: 44px; height: 44px; }
+#finStars .st:nth-child(2) { animation-delay: .16s; } #finStars .st:nth-child(3) { animation-delay: .32s; }
+#finBox h3 { margin: 8px 0 2px; font-size: 19px; } #finLine { margin: 0 0 12px; color: var(--txt-dim); }
+#finBox .row { flex-wrap: wrap; margin-top: 8px; } #finBox .row > button { flex: 1 1 130px; }
+.coin { position: absolute; top: 40px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--gold) 60%, #8f6a14); pointer-events: none; }
+
+/* tables for a stake, and the words around them */
+table.score tr.me td { color: var(--accent-2); }
+.freeline { font-size: 12.5px; color: var(--txt-dim); margin-top: 6px; }
+.runhead { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 8px; font-weight: 600; } .runhead b { font: 700 20px/1 var(--mono); color: var(--gold); }
+.sealbox { margin-top: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.rules { margin: 6px 0; padding-inline-start: 20px; color: var(--txt-dim); font-size: 14px; line-height: 1.55; } .rules li { margin: 5px 0; }
+#howTo { margin-top: 12px; } #howTo p { margin: 6px 0; color: var(--txt-dim); font-size: 14px; }
+@media (min-width: 700px) { .hud { max-width: 560px; margin-inline: auto; } #planView > .hint, .tabhead, #finBox { max-width: 560px; margin-inline: auto; } #planView > .hint { text-align: center; min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .st.on, #finBox { animation: none; } .meter > i { transition: none; } }
+/* dice (Eightbox, Sixfold) */
+.dieface { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.dieface rect { fill: #fbf6e9; stroke: #cdbf9a; stroke-width: 4; } .dieface circle { fill: #20180f; }

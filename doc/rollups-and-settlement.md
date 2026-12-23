@@ -54,7 +54,7 @@ state is*; L1 is the authority on *what order the inputs came in and which root 
   deleted in G9.)
 - **Prove.** Proofs are **Stwo** (a Circle STARK over M31). The shielded pool's spends are proved in the browser
   (`native/stwo_js`, `execnode/shielded_stwo.py`); a Phase-2b **settlement** proof of a span is
-  `execnode/settle_b2.py` + `native/stwo_settle`, dormant behind `STWO_SETTLE_HEIGHT` (§6). The Goldilocks
+  `execnode/settle_b2.py` + `native/stwo_settle`, live from `STWO_SETTLE_HEIGHT` (§6). The Goldilocks
   FRI/STARK prover that did both before (`execnode/stark/`) was deleted in G9.
 - **Bootstrap.** A COLD exec node with `NADO_EXEC_BOOTSTRAP=<donor exec url>` adopts the donor's
   last-settled snapshot (`GET /exec/state_snapshot?ns=`) instead of replaying from genesis — accepted
@@ -293,11 +293,11 @@ Contracts run in the RISC-V-class VM off L1 (`execution-layer.md` §5); contract
 **Finality coupling:** exec nodes consume only finalized blocks and settled roots sit below `FINALITY_DEPTH`
 (45), so a settled root is never reorged — settlement inherits L1 finality for free.
 
-**Phase-2b (built; the Stwo form dormant).** A `settle` may carry a STARK validity proof. When it verifies at block
+**Phase-2b (live from `STWO_SETTLE_HEIGHT`).** A `settle` may carry a STARK validity proof. When it verifies at block
 validation the node records the `kv_ops.settlement_proven` marker, and `settlement_justified` accepts a root that is
 proven **or** quorum-attested (`SETTLE_PROOF_TRUSTLESS = True`, `ops/settlement_ops.py`). Since generation 29 the
-proof is Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`), accepted from `STWO_SETTLE_HEIGHT`, which is still
-dormant; until then every epoch settles by the quorum. The Goldilocks prover before it (`execnode/stark/vm_circuit.py`,
+proof is Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`), accepted from `STWO_SETTLE_HEIGHT`; a
+span that comes without one settles by the quorum. The Goldilocks prover before it (`execnode/stark/vm_circuit.py`,
 `execnode/settlement_proofs.py`, `execnode/stark/settlement_sparse.py`)
 was deleted in G9; under it a proof-carrying settle first landed at block 43153 (2026-08-06,
 [settle-proof-transport.md](settle-proof-transport.md)). The Stwo statement covers the whole transition, withdrawals and

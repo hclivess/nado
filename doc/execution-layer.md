@@ -1,6 +1,6 @@
 # NADO execution layer — design note (programmable contracts without burdening L1)
 
-**Status: BUILT — Phase 1 + Phase 2a are LIVE** (the zkVM runtime — `execnode/zkvm2.py`, a 256-bit word and BLAKE2s since generation 29 — settles to L1 under a bonded-stake quorum; Phase 2b validity-proof settlement, now Stwo's, is built and dormant behind `STWO_SETTLE_HEIGHT`). This note records the
+**Status: BUILT — Phase 1 + Phase 2a are LIVE** (the zkVM runtime — `execnode/zkvm2.py`, a 256-bit word and BLAKE2s since generation 29 — settles to L1 under a bonded-stake quorum; Phase 2b validity-proof settlement, now Stwo's, is live from `STWO_SETTLE_HEIGHT`). This note records the
 architecture *before* mainnet locks the L1 assumptions, so that adding programmability
 later is a clean extension rather than a retrofit. The L1 described in `protocol.py` and
 `ops/` is authoritative; this document is forward-looking.

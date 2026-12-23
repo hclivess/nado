@@ -111,11 +111,12 @@ js = open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read()
 i = js.index("const device = await attestDevice(state.wallet.address, anchorHash, targetBlock);")
 pre = js[i - 700:i]
 check("the wallet sends a Windows PC to the NADO app before any Windows Hello prompt once the chain refuses it",
-      "helloClosed()" in pre and "renderMineFix" in pre and '"device.helloClosed"' in pre)
+      "const appSys = pcJoinsWithApp();" in pre and "throw new NeedsApp(appSys)" in pre
+      and 'if (sys === "windows") return helloClosed() ? sys : "";' in js)
 check("helloClosed reads both gates and lets an existing Windows Hello identity renew",
       all(x in js for x in ("P.TPM_HELLO_SIGNUP_CLOSED_HEIGHT", "P.TPM_HELLO_RETIRED_HEIGHT", 'state.devbind.cls === "tpm"')))
 L = json.load(open(os.path.join(ROOT, "static", "i18n", "device.json"), encoding="utf-8"))
-check("the message is in all 17 languages", len(L) == 17 and all(L[l].get("device.helloClosed") for l in L),
-      [l for l in L if not L[l].get("device.helloClosed")])
-check("...and every one names the NADO app", all("NADO" in L[l]["device.helloClosed"] for l in L))
+KEYS = ("device.appStarted", "device.appNext", "device.appLinux", "device.appAgain")
+check("the next step is said in all 17 languages", len(L) == 17 and all(L[l].get(k) for l in L for k in KEYS))
+check("...and every one names the NADO app", all("NADO" in L[l]["device.appNext"] for l in L))
 _report.done()

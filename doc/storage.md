@@ -102,7 +102,8 @@ made catching-up nodes diverge (the betanet-8 fresh-sync wedge — see
 The number↔hash index is bounded by a rule on the checkpoint height C, never by a node's own policy: a
 snapshot carries `block_by_num` for the last `INDEX_RETENTION_NUM` heights and `block_by_hash` for the last
 `INDEX_RETENTION_HASH`, so every node builds the same `snapshot_hash` and may prune below the window. Why the
-second window can be far shallower is in [index-pruning.md](index-pruning.md).
+second window can be far shallower is in [index-pruning.md](index-pruning.md). The per-epoch registry snapshots
+(`meta regsnap:`) follow the same kind of rule: the last `REGSNAP_RETENTION_EPOCHS` epochs, from `SNAPSHOT_REGSNAP_WINDOW_HEIGHT`.
 
 ## Computing the state root on every block
 

@@ -17,33 +17,35 @@ const ICON = ['<path d="M3 20h18M6 20c0-5-1-8-3-10m5 10c0-7 1-10 3-13m1 13c0-6 1
 const ground = (k) => '<svg class="ground g' + k + '" viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + "</svg>";
 const GROUND = () => [T("g0", "Run"), T("g1", "Climb"), T("g2", "Dig"), T("g3", "Swim")];
 
-// the team, then the trail. onEdit null = a finished run to look at.
+// the trail as a map, the team at its foot: pick a hamster and send it to its legs. onEdit null = a finished run to look at.
 function drawPlan(el, g, plan, onEdit) {
   const { legs } = deal(g), { skill, ran, rows } = evaluate(g, plan), names = GROUND(), hand = onEdit ? Math.max(0, plan.sel) : -1, off = onEdit ? "" : " disabled";
   const set = (i, x) => { const v = plan.v.slice(); v[i] = v[i] === x ? 0 : x; return v; };       // the same tap again takes it back
-  el.className = "table" + (onEdit ? "" : " done");
-  el.innerHTML = '<div class="legend">' + names.map((n, k) => "<span>" + ground(k) + n + "</span>").join("") + "</div>"
-    + '<div class="team">' + skill.map((s, h) => '<div class="pet' + (h === hand ? " hand" : "") + '"><button type="button" class="who" data-h="' + h + '" aria-pressed="' + (h === hand) + '"' + off + ">" + face(h)
-      + "<span>" + NAMES[h] + '<small>' + (ran[h] ? T("tired", "legs: {n} · −{m}", { n: ran[h], m: ran[h] * TIRED }) : T("fresh", "rested")) + "</small></span></button>"
-      + '<div class="skills">' + s.map((x, k) => { const on = plan.v[h] === k + 1; return '<button type="button" class="skill' + (on ? " on" : "") + '" data-h="' + h + '" data-k="' + (k + 1) + '" aria-pressed="' + on + '" aria-label="' + NAMES[h] + ", " + names[k] + ": " + x + '"' + off + ">" + ground(k) + "<b>" + x + "</b></button>"; }).join("") + "</div></div>").join("") + "</div>"
-    + (onEdit ? '<p class="hint">' + T("hint", "Tap a skill to train it by 3, one for each hamster. Then pick a hamster and tap the legs it runs. The grey number is what that leg would bring.") + "</p>" : "")
-    + '<div class="trail">' + legs.map(([k, len], i) => {
+  const mine = hand >= 0 ? skill[hand] : null;
+  el.innerHTML = (onEdit ? '<p class="hint">' + T("hint", "Pick a hamster and tap the legs it runs: the number is what the leg would bring. Tap one of its skills to train it by 3.") + "</p>" : "")
+    + '<div class="board"><div class="trail"><svg class="road" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50H350V150H50V250H350"/><path class="dash" d="M50 50H350V150H50V250H350"/></svg>'
+    + legs.map(([k, len], i) => {
       const who = plan.v[TEAM + i], w = who ? rows[i].points : onEdit ? evaluate(g, { v: set(TEAM + i, hand + 1) }).rows[i].points : 0;
-      return '<button type="button" class="leg g' + k + (who ? " taken" : "") + '" data-i="' + i + '"' + off + ' aria-label="' + (i + 1) + ": " + names[k] + " ×" + len + (who ? ", " + NAMES[who - 1] : "") + '"><span class="no">' + (i + 1) + "</span>"
-        + '<span class="what">' + ground(k) + "×" + len + "</span>" + (who ? face(who - 1) : '<span class="face"></span>')
-        + '<span class="pts">' + (who ? "<b>" + w + "</b>" : '<span class="would">' + w + "</span>") + (rows[i].kept ? "<small>+5</small>" : "") + "</span></button>";
-    }).join("") + "</div>";
+      const row = Math.floor(i / 4), col = row === 1 ? 3 - i % 4 : i % 4;                          // the middle row runs back: a path, not a list
+      return '<button type="button" class="leg g' + k + (who ? " taken" : "") + '" style="grid-area:' + (row + 1) + "/" + (col + 1) + '" data-i="' + i + '" data-f="l' + i + '"' + off + ' aria-label="' + (i + 1) + ": " + names[k] + " ×" + len + (who ? ", " + NAMES[who - 1] : "") + '"><span class="spot">' + ground(k)
+        + (who ? '<span class="runner" data-k="r' + i + "-" + who + '" data-in="0,70">' + face(who - 1) + "</span>" : "") + '<span class="len">×' + len + "</span></span>"
+        + '<span class="got' + (who ? "" : " would") + '">' + (who ? "" : "+") + w + (rows[i].kept ? "<small>↻</small>" : "") + "</span></button>";
+    }).join("") + "</div>"
+    + '<div class="team">' + skill.map((s, h) => '<button type="button" class="who' + (h === hand ? " hand" : "") + '" data-h="' + h + '" data-f="h' + h + '" aria-pressed="' + (h === hand) + '"' + off + ">" + face(h) + "<span>" + NAMES[h] + '</span><span class="four">'
+      + s.map((x, k) => '<i class="g' + k + (plan.v[h] === k + 1 ? " on" : "") + '">' + x + "</i>").join("") + "</span></button>").join("") + "</div>"
+    + (mine ? '<div class="skills">' + mine.map((x, k) => { const on = plan.v[hand] === k + 1; return '<button type="button" class="skill g' + k + (on ? " on" : "") + '" data-k2="' + (k + 1) + '" data-f="k' + k + '" aria-pressed="' + on + '" aria-label="' + NAMES[hand] + ", " + names[k] + ": " + x + '">' + ground(k) + "<b>" + x + "</b><span>" + names[k] + "</span></button>"; }).join("") + "</div>"
+      + '<p class="state">' + NAMES[hand] + " · " + (ran[hand] ? T("tired", "legs: {n} · −{m}", { n: ran[hand], m: ran[hand] * TIRED }) : T("fresh", "rested")) + "</p>" : "") + "</div>";
   if (!onEdit) return;
   el.querySelectorAll(".who").forEach((b) => { b.onclick = () => onEdit({ v: plan.v.slice(), sel: +b.dataset.h }); });
-  el.querySelectorAll(".skill").forEach((b) => { b.onclick = () => onEdit({ v: set(+b.dataset.h, +b.dataset.k), sel: hand }); });
+  el.querySelectorAll(".skill").forEach((b) => { b.onclick = () => onEdit({ v: set(hand, +b.dataset.k2), sel: hand }); });
   el.querySelectorAll(".leg").forEach((b) => { b.onclick = () => onEdit({ v: set(TEAM + +b.dataset.i, hand + 1), sel: hand }); });
 }
 
 const dapp = new NadoDapp({ cid: CID, app: "Trailpaws" });
 const duel = new SealedDuel(dapp, {
-  icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
+  game: "trailpaws", icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
   inviteTitle: T("inviteTitle", "You're invited to a Trailpaws relay"),
   inviteBody: (gm) => T("inviteBody", "The same six hamsters and the same trail for both of you. The better relay takes the pot. Stake: {amt}.", { amt: duel.amt(gm.stake) }),
   shareText: () => T("shareText", "Same six hamsters, same trail for both of us. Can you run a better relay than mine? Trailpaws on NADO:"),
 });
-duel.boot(["activeGame", "lobby", "play", "practice", "walletcard", "bankroll"]);
+duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll"]);

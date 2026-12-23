@@ -41,7 +41,7 @@ const dapp = rd("static/nadodapp.js"), prac = rd("static/practice.js"), bank = r
 ok(/import \{ icon \} from "\.\/icons\.js"/.test(dapp) && (dapp.match(/icon\("trophy", 1[45]\)/g) || []).length === 3,
   "the prize cell, the prize note and the post button draw the trophy");
 ok(/\(x\.icon \? x\.icon \+ " " : ""\) \+ "#" \+ x\.id/.test(dapp), "a chip with no icon is just #id, never a stand-in emoji");
-ok(/svg\.ic\{display:inline-block;vertical-align:-\.18em/.test(dapp), "a drawn icon sits on the line of text it is in");
+ok(/^svg\.ic \{ display: inline-block; vertical-align: -\.18em/m.test(rd("static/theme.css")), "a drawn icon sits on the line of text it is in");
 ok(/icon\("coin", 14\) \+ " " \+ this\.chips\(\)/.test(prac), "the practice bar's chip count shows the drawn coin");
 ok(/bankIcon = ICON_BANK/.test(bank) && /const ICON_BANK = drawIcon\("coin", 14\)/.test(bank), "a bank's chip defaults to the drawn coin");
 

@@ -21,6 +21,8 @@ with open(os.path.join(_harness.ROOT, "protocol.py"), encoding="utf8") as f:
     SRC = f.read()
 GEN = protocol.CHAIN_GENERATION
 
+T.check("a height written with a separator is read like any other",
+        ruleset.parse(f"CHAIN_GENERATION = {GEN}\nNEW_HEIGHT = 809_400 if CHAIN_GENERATION == {GEN} else 1\n") == {"NEW_HEIGHT": 809400})
 T.check("the source gives exactly the module's gates", ruleset.parse(SRC) == ruleset.OURS,
         set(ruleset.parse(SRC).items()) ^ set(ruleset.OURS.items()))
 T.check("a dormant gate is not advertised", all(1 < h < 1 << 62 for h in ruleset.OURS.values()))

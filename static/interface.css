@@ -1,119 +1,48 @@
-/* NADO browser light-miner — mobile-first dark theme */
-:root {
-  --bg: #0b0f14;
-  --bg-elev: #131a23;
-  --bg-elev2: #1a232e;
-  --border: #243140;
-  --txt: #e6edf3;
-  --txt-dim: #93a1b0;
-  --txt-faint: #5d6b7a;
-  --accent: #00ad93;          /* NADO brand teal (matches the logo + nadochain.com) */
-  --accent-2: #00c9a7;        /* lighter teal for gradients/hover */
-  /* --accent-rgb repeats --accent in bare channels: rgba() cannot take a hex custom property, and the
-     page wash / button shadow / pill fills all need alpha over the accent. These were hardcoded to the
-     teal, so a theme recoloured the buttons and left the page glow teal. See the THEMES block below. */
-  --accent-rgb: 0, 173, 147;
-  --bonded: #d29922;
-  --open: #3fb950;
-  --danger: #f85149;
-  --warn: #d29922;
-  --radius: 14px;
-  --shadow: 0 6px 24px rgba(0,0,0,.35);
-  /* one shared type system across the interface + the nadochain.com site */
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; }
-body {
-  background: radial-gradient(1100px 560px at 50% -12%, rgba(var(--accent-rgb),.10), var(--bg) 62%);
-  background-attachment: fixed;
-  color: var(--txt);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-  padding: 0 0 64px;
-  min-height: 100vh;
-}
-
-.wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
-
-header.app {
-  position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 7px 14px;
-  background: rgba(11,15,20,.82);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-}
+/* The wallet's own parts. The palette, themes, type, cards, buttons, fields, tabs, toasts and dialogs are the shared
+ * look every NADO page wears: static/theme.css, loaded before this file. Add here only what no other page has. */
 #langSelect { max-width: 130px; margin-top: 4px; }
+/* the app header: the shared one, on one tight row that stays in sight; the engraved band is its lower edge */
+header.app {
+  position: sticky; top: 0; z-index: 20; flex-wrap: wrap; margin: 0; padding: 8px 14px 17px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+}
+header.app::after { bottom: 3px; }
+header.app h1 { font-size: 16px; }
 header.app .logo {
   width: 26px; height: 26px;
   display: block; flex: none;
   /* the real NADO torus mark (static/logo.svg) — transparent bg, its own band colors + black stroke */
 }
-header.app h1 { font-size: 14px; margin: 0; font-weight: 700; letter-spacing: .2px; }
 header.app .sub { font-size: 11px; color: var(--txt-dim); margin-top: 1px; }
 header.app .conn { margin-left: auto; text-align: right; font-size: 11px; color: var(--txt-dim); }
 /* network tag: which chain this wallet build talks to (client CHAIN_ID, red on relay mismatch) */
-.net-tag { display: inline-block; padding: 0 7px; margin-right: 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 10px; line-height: 15px; letter-spacing: .3px; vertical-align: middle; color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.net-tag { display: inline-block; padding: 0 7px; margin-right: 8px; border: 1px solid var(--border); border-radius: var(--radius-s); font-size: 10px; line-height: 15px; letter-spacing: .3px; vertical-align: middle; color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .net-tag.mismatch { color: var(--danger); border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--txt-faint); margin-right: 5px; vertical-align: middle; }
-.dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dot.ok { background: var(--accent); box-shadow: none; }
 .dot.bad { background: var(--danger); }
 .dot.warn { background: var(--warn); }
 /* stat-value status tints (e.g. the exec "Delay behind L1" chip: green at the finality window, amber if it grows) */
 .value.ok { color: var(--accent); }
 .value.warn { color: var(--warn); }
-
-.card {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  margin: 14px 0;
-  box-shadow: var(--shadow);
-}
-.card h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--txt-dim); font-weight: 700; }
-.card h2 .pill { float: right; text-transform: none; letter-spacing: 0; }
-
-.row { display: flex; gap: 10px; flex-wrap: wrap; }
-.row > * { flex: 1 1 0; min-width: 0; }
-.grow { flex: 1 1 auto; }
-
-button, .btn {
-  font-family: inherit; font-size: 15px; font-weight: 600;
-  border: 1px solid var(--border); border-radius: 11px;
-  background: var(--bg-elev2); color: var(--txt);
-  padding: 12px 16px; cursor: pointer;
-  transition: transform .05s ease, background .15s ease, border-color .15s;
-}
-button:active { transform: translateY(1px); }
-button:disabled { opacity: .5; cursor: not-allowed; }
 /* brand-teal CTAs (match nadochain.com): dark text on a teal gradient, subtle lift on hover */
 /* `.btn` exists so a LINK can be a button, but the primary style was scoped to `button.primary`, so any
    link marked primary rendered as a plain grey control — which is what happened to the one action on the
    mining card that a stuck owner needs. */
-button.primary, button.accent, a.btn.primary, a.btn.accent { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: var(--bg); font-weight: 800; box-shadow: 0 6px 20px rgba(var(--accent-rgb),.30); }
-button.primary:hover:not(:disabled), button.accent:hover:not(:disabled),
-a.btn.primary:hover, a.btn.accent:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(var(--accent-rgb),.42); }
-button.ghost { background: transparent; }
 button.ghost:hover:not(:disabled) { border-color: var(--accent); }
-button.danger { color: var(--danger); border-color: #4a2326; background: #1c1416; }
-button.big { width: 100%; padding: 18px; font-size: 18px; font-weight: 800; border-radius: 14px; letter-spacing: .3px; }
+button.big { width: 100%; padding: 18px; font-size: 18px; font-weight: 800; border-radius: var(--radius); letter-spacing: .3px; }
 /* COLLECTING — the live state, framed by what it gives (operator 2026-12-09: "the only feedback is 'stop collecting', there
    should be an animated button saying collection in progress, something nice", "users arent really into negativity, you
    should follow NLP in all design"). The brand mark breathes inside two ripples, the theme's own gradient flows and a soft
    shine passes; "tap to pause" is the quiet second line. Pausing elsewhere (.quiet) is neutral, never red. */
 button.quiet { background: transparent; color: var(--txt-dim); border-color: var(--border); font-weight: 650; box-shadow: none; }
 button.quiet:hover:not(:disabled) { color: var(--txt); border-color: var(--txt-faint); }
-button.big.quiet { padding: 12px; font-size: 16px; font-weight: 700; }   /* a step aside, not the headline */
+button.big.quiet { padding: 12px; font-size: 16px; font-weight: 700; }
+/* a step aside, not the headline */
 /* THE BUTTON IS A VESSEL AND THE LEASE IS ITS FLUID (operator 2026-12-09): the canvas (fluidDraw) fills it to the share of
    the lease still ahead, with waves; the empty part above is the accent darkened, so white text reads at every level. */
 button.big.collecting { display: flex; align-items: center; gap: 14px; text-align: left; justify-content: flex-start;
-  padding: 12px 18px; background-color: color-mix(in srgb, var(--accent) 28%, #0d1117); color: #fff; touch-action: pan-y; }
+  padding: 12px 18px; background-color: color-mix(in srgb, var(--accent) 28%, var(--bg)); color: #fff; touch-action: pan-y; }
 /* ONE BUTTON, ONE SIZE (operator 2026-12-09: "between pause and start collecting there should be a clean transition, and the
    button should be one size... smooth maybe an animation too"). Start, Starting…, Collecting and Pause share one box: the
    height of the collecting state with its lease line, so nothing below jumps when the state changes. The start gradient is
@@ -121,13 +50,14 @@ button.big.collecting { display: flex; align-items: center; gap: 14px; text-alig
    transition under it, and btnMorph() lets the new label rise in. Entering Collecting the fluid starts full — the same
    picture as the gradient it replaces — and settles to the lease's level. */
 #btnMine { position: relative; overflow: hidden; isolation: isolate; min-height: 88px; display: flex; align-items: center;
-  justify-content: center; gap: 14px; background-image: none; background-color: color-mix(in srgb, var(--accent) 28%, #0d1117);
+  justify-content: center; gap: 14px; background-image: none; background-color: color-mix(in srgb, var(--accent) 28%, var(--bg));
   transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .45s ease, transform .2s; }
 #btnMine::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)); transition: opacity .45s ease; }
+  background: var(--accent); transition: opacity .45s ease; }
 #btnMine.primary:not(.collecting)::before { opacity: 1; }
 #btnMine.quiet { background-color: transparent; padding: 12px 18px; font-size: 18px; }
-#btnMine.morph > :not(.col-fluid) { animation: btnIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }   /* backwards: no transform is left on the mark */
+#btnMine.morph > :not(.col-fluid) { animation: btnIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+/* backwards: no transform is left on the mark */
 #btnMine .btn-lbl { display: inline-flex; align-items: center; gap: 10px; }
 @keyframes btnIn { from { opacity: 0; transform: translateY(8px); } }
 .col-fluid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; will-change: transform; }
@@ -149,7 +79,8 @@ button.big.collecting .col-text { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .col-lease { margin-top: 3px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .col-lease:empty { display: none; }
 .col-sub { margin-top: 3px; font-size: 12.5px; font-weight: 650; opacity: .82; overflow-wrap: anywhere; }
-.col-hint::before { content: " · "; }        /* one line wide; on a phone the hint takes its own line, with no dangling dot */
+.col-hint::before { content: " · "; }
+/* one line wide; on a phone the hint takes its own line, with no dangling dot */
 @media (max-width: 480px) { .col-hint { display: block; opacity: .85; } .col-hint::before { content: none; }
   button.big.collecting { padding: 9px 16px; } .col-sub, .col-lease { margin-top: 2px; line-height: 1.12; } }
 .col-dots { display: inline-flex; gap: 3px; margin-left: 4px; }
@@ -165,15 +96,12 @@ button.big.collecting .col-text { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
   #btnMine, #btnMine::before { transition: none; }
   .col-ring.r2 { display: none; }
 }
-
-label { display: block; font-size: 12px; color: var(--txt-dim); margin: 0 0 5px; }
 input, textarea, select {
   width: 100%; font-family: var(--mono); font-size: 13px;
   background: var(--bg); color: var(--txt);
-  border: 1px solid var(--border); border-radius: 10px;
+  border: 1px solid var(--border); border-radius: var(--radius);
   padding: 11px 12px;
 }
-textarea { resize: vertical; min-height: 64px; }
 /* Native <select> ignores the background above on most platforms — the closed control and its dropdown
  * render in the OS default (white) unless appearance is reset. Reset it, draw our own chevron, and paint
  * the option list dark. option/optgroup colours are honoured by Chromium+Firefox on Windows/Linux; macOS
@@ -188,88 +116,68 @@ select {
 }
 select option, select optgroup { background: var(--bg-elev); color: var(--txt); }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-2); }
-
-.mono { font-family: var(--mono); }
-.small { font-size: 12px; }
-.dim { color: var(--txt-dim); }
 .faint { color: var(--txt-faint); }
 .center { text-align: center; }
-.mt { margin-top: 12px; }
 .mb { margin-bottom: 12px; }
-.hidden { display: none !important; }
 .break { word-break: break-all; }
-
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; justify-content: normal; padding: 0; }
 .kv .k { color: var(--txt-dim); font-size: 12px; }
 .kv .v { font-family: var(--mono); font-size: 13px; text-align: right; word-break: break-all; }
-
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.stat { background: var(--bg-elev2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-.stat .label { font-size: 11px; color: var(--txt-dim); text-transform: uppercase; letter-spacing: .06em; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.stat { background: var(--bg-elev2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.stat .label { font-size: 11px; color: var(--txt-dim); }
 .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
 .stat .value.sm { font-size: 15px; }
 .stat[title] { cursor: help; }
 /* the help badge is DRAWN, not a glyph: ⓘ (U+24D8) is missing from many system fonts and renders as a box */
-.hint { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 4px; vertical-align: 1px;
+.hint { display: inline-grid; place-items: center; width: 13px; height: 13px; margin: 0 0 0 4px; vertical-align: 1px;
   border: 1px solid var(--txt-faint); border-radius: 50%; color: var(--txt-faint); font-size: 0; cursor: help; }
 .hint::before { content: "i"; font: 700 9px/1 var(--sans); }
 .stat[title]:hover { border-color: var(--accent-2); }
-
-.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-s); border: 1px solid var(--border); }
 .badge.ok { background: rgba(63,185,80,.14); color: var(--accent); border-color: rgba(63,185,80,.4); }
 .badge.no { background: rgba(248,81,73,.12); color: var(--danger); border-color: rgba(248,81,73,.4); }
 .badge.idle { background: rgba(147,161,176,.1); color: var(--txt-dim); }
-
-.addr-box { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.addr-box { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
 .addr-box .a { font-family: var(--mono); font-size: 12.5px; word-break: break-all; flex: 1; }
-#newMnemonic { word-break: normal; overflow-wrap: anywhere; }   /* words, not hex: never split "connect" into "connec t" */
+/* words, not hex: never split "connect" into "connec t" */
 .copy { font-size: 12px; padding: 6px 10px; flex: 0 0 auto; }
 /* an invite row's actions (Copy link, Print card, Refill, Withdraw): one size, spaced, wrapping on a phone — side by side in
    two styles and touching, they read as one run-on "Copy linkPrint card" (the operator, 2026-11-30) */
 .inv-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; flex: 0 1 auto; }
-
-.warnbox { background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.4); color: #f0d488; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
-.warnbox.danger { background: rgba(248,81,73,.1); border-color: rgba(248,81,73,.4); color: #ffb4ae; }
-
+.warnbox { background: color-mix(in srgb, var(--gold) 9%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); color: var(--gold); border-radius: var(--radius); padding: 10px 12px; font-size: 12.5px; }
+.warnbox.danger { background: rgba(248,81,73,.1); border-color: rgba(248,81,73,.4); color: color-mix(in srgb, var(--danger) 60%, var(--txt)); }
 /* progress */
 .progress { height: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-.progress > span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .2s; }
+.progress > span { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
 .progress.indet > span { width: 35%; animation: indet 1.1s ease-in-out infinite; }
 @keyframes indet { 0%{margin-left:-35%} 100%{margin-left:100%} }
-
 /* lane split visual */
 .lanes { margin-top: 6px; }
-.lanebar { display: flex; height: 30px; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); }
-.lanebar .open { background: linear-gradient(180deg,#3fb95040,#3fb95015); border-right: 1px solid var(--border); display: grid; place-items: center; color: var(--open); font-size: 11px; font-weight: 700; }
-.lanebar .bonded { background: linear-gradient(180deg,#d2992240,#d2992215); display: grid; place-items: center; color: var(--bonded); font-size: 11px; font-weight: 700; }
+.lanebar { display: flex; height: 30px; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--border); }
+.lanebar .open { background: #3fb95026; border-right: 1px solid var(--border); display: grid; place-items: center; color: var(--open); font-size: 11px; font-weight: 700; }
+.lanebar .bonded { background: #d2992226; display: grid; place-items: center; color: var(--bonded); font-size: 11px; font-weight: 700; }
 .lane-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 11.5px; color: var(--txt-dim); }
 .lane-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
 .lane-legend i.open { background: var(--open); }
 .lane-legend i.bonded { background: var(--bonded); }
 .myshare { margin-top: 10px; font-size: 12px; color: var(--txt-dim); }
-
 /* log */
-#log { font-family: var(--sans); font-size: 12.5px; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-#log .line { padding: 3px 0; border-bottom: 1px dashed #1c2630; white-space: pre-wrap; word-break: break-word; }
+#log { font-family: var(--sans); font-size: 12.5px; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+#log .line { padding: 3px 0; border-bottom: 1px dashed var(--border); white-space: pre-wrap; word-break: break-word; }
 #log .line:last-child { border-bottom: none; }
 #log .t { color: var(--txt-faint); font-family: var(--mono); font-size: 11.5px; }
 #log .ok { color: var(--accent); }
 #log .err { color: var(--danger); }
 #log .info { color: var(--accent-2); }
-#log .win { color: #f0d488; font-weight: 700; }
-
+#log .win { color: var(--gold); font-weight: 700; }
 /* self-test */
-#selftest .case { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-family: var(--mono); padding: 3px 0; border-bottom: 1px dashed #1c2630; }
+#selftest .case { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-family: var(--mono); padding: 3px 0; border-bottom: 1px dashed var(--border); }
 #selftest .case .name { color: var(--txt-dim); }
 #selftest .case .res.pass { color: var(--accent); }
 #selftest .case .res.fail { color: var(--danger); }
 .summary-line { font-weight: 700; margin: 8px 0; }
-
-footer { text-align: center; color: var(--txt-faint); font-size: 11px; padding: 24px 0 0; }
-a { color: var(--accent-2); }
-
 /* ---- full-wallet additions ---- */
-
 /* tab bar */
 .tabbar {
   display: flex; gap: 2px; flex-wrap: wrap;   /* wrap so every tab is reachable without horizontal scroll (touchless) */
@@ -281,19 +189,18 @@ a { color: var(--accent-2); }
 .tabbar::-webkit-scrollbar { display: none; }
 .tabbar .tab {
   flex: 0 0 auto; font-size: 13px; font-weight: 700;
-  padding: 8px 10px; border-radius: 10px;
+  padding: 8px 10px; border-radius: var(--radius);
   background: transparent; border: 1px solid transparent; color: var(--txt-dim);
 }
 .tabbar .tab.active { background: var(--bg-elev2); border-color: var(--border); color: var(--txt); }
 /* a plain link in the tab bar (Web) must look exactly like the sibling tab buttons, not like body text */
 .tabbar a.tab { text-decoration: none; color: var(--txt-dim); line-height: normal; }
 .tabbar a.tab:hover { color: var(--txt); background: var(--bg-elev2); }
-
 /* grouped tab dropdowns — collapse many tabs into a few labelled menus (hover on desktop, tap/focus on mobile) */
 .tabgroup { position: relative; }
 .tabgroup-btn {
   flex: 0 0 auto; font-size: 13px; font-weight: 700; cursor: pointer;
-  padding: 8px 10px; border-radius: 10px;
+  padding: 8px 10px; border-radius: var(--radius);
   background: transparent; border: 1px solid transparent; color: var(--txt-dim);
 }
 .tabgroup-btn::after { content: "▾"; margin-left: 5px; opacity: .55; font-size: 10px; }
@@ -302,7 +209,7 @@ a { color: var(--accent-2); }
 .tabmenu {
   display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 30;
   flex-direction: column; gap: 4px; min-width: 168px; padding: 6px;
-  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 /* invisible hover bridge over the button→menu gap: crossing it must not break :hover and snap the menu shut */
 .tabmenu::before { content: ""; position: absolute; top: -6px; left: 0; right: 0; height: 6px; }
@@ -312,16 +219,14 @@ a { color: var(--accent-2); }
 .tabgroup.closing .tabmenu { display: none !important; }
 .tabmenu .tab { width: 100%; text-align: left; }
 .tabmenu .tab:hover { background: var(--bg-elev2); color: var(--txt); }
-
 /* receive QR */
 .qr-wrap { display: grid; place-items: center; padding: 10px 0 4px; }
-.qr { background: #fff; border-radius: 10px; padding: 10px; max-width: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
-
+.qr { background: #fff; border-radius: var(--radius); padding: 10px; max-width: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 /* transaction history */
 .hist { display: flex; flex-direction: column; gap: 8px; max-height: 440px; overflow-y: auto; }
 .hist .empty { color: var(--txt-faint); font-size: 12px; text-align: center; padding: 14px; }
-.hist .htx { display: flex; align-items: center; gap: 10px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: help; }
-.hist .htx .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; flex: 0 0 auto; background: var(--bg); border: 1px solid var(--border); }
+.hist .htx { display: flex; align-items: center; gap: 10px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; cursor: help; }
+.hist .htx .ic { width: 30px; height: 30px; border-radius: var(--radius-s); display: grid; place-items: center; font-size: 14px; flex: 0 0 auto; background: var(--bg); border: 1px solid var(--border); }
 .hist .htx .mid { flex: 1 1 auto; min-width: 0; }
 .hist .htx .tp { font-size: 13px; font-weight: 700; text-transform: capitalize; }
 .hist .htx .cp { font-family: var(--mono); font-size: 11px; color: var(--txt-dim); word-break: break-all; }
@@ -330,17 +235,16 @@ a { color: var(--accent-2); }
 .hist .htx .amt.pos { color: var(--accent); }
 .hist .htx .amt.neg { color: var(--danger); }
 .hist .htx .amt.zero { color: var(--txt-dim); }
-
 /* inline form-result messages */
 .msg-ok { color: var(--accent); }
 .msg-err { color: var(--danger); }
-.ex-row.mine { font-weight: 600; }   /* your own row on the pay-per-post leaderboard */
-
+.ex-row.mine { font-weight: 600; }
+/* your own row on the pay-per-post leaderboard */
 /* payment-request banner (reuses the .hint ⓘ convention) on the Send tab */
 .hint-banner {
   display: flex; align-items: center; gap: 8px;
   background: rgba(var(--accent-rgb),.08); border: 1px solid rgba(var(--accent-rgb),.28);
-  color: var(--txt-dim); border-radius: 12px; padding: 13px 15px;
+  color: var(--txt-dim); border-radius: var(--radius); padding: 13px 15px;
   font-size: 12.5px; line-height: 1.5; margin: 14px 0;
 }
 /* block-layout banners (the APY estimate + auto-bond controls) space their rows evenly */
@@ -354,9 +258,8 @@ a { color: var(--accent-2); }
    ("I / already / have a / wallet" at 412 px). Block flow keeps it one paragraph. */
 #autoWalletNote { display: block; }
 /* staged status banner state variants (registration confirmed / failed) */
-.hint-banner.ok { background: rgba(63,185,80,.10); border-color: rgba(63,185,80,.4); color: #8be39a; }
-.hint-banner.warn { background: rgba(248,81,73,.10); border-color: rgba(248,81,73,.4); color: #ffb4ae; }
-
+.hint-banner.ok { background: rgba(63,185,80,.10); border-color: rgba(63,185,80,.4); color: color-mix(in srgb, var(--win) 65%, var(--txt)); }
+.hint-banner.warn { background: rgba(248,81,73,.10); border-color: rgba(248,81,73,.4); color: color-mix(in srgb, var(--danger) 60%, var(--txt)); }
 /* inline button spinner — shown on the Start/Mine button while one-time registration is underway */
 .spin {
   display: inline-block; width: 14px; height: 14px; flex: 0 0 auto;   /* never squashed into an ellipse by a flex row's text */
@@ -367,28 +270,25 @@ a { color: var(--accent-2); }
   animation: spin .7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-
 /* non-blocking toast */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
   max-width: 90%; z-index: 50;
   background: var(--bg-elev2); border: 1px solid var(--border); color: var(--txt);
-  border-radius: 12px; padding: 12px 16px; font-size: 13px; box-shadow: var(--shadow);
+  border-radius: var(--radius); padding: 12px 16px; font-size: 13px; box-shadow: var(--shadow);
 }
-.toast.err { border-color: rgba(248,81,73,.5); color: #ffb4ae; }
+.toast.err { border-color: rgba(248,81,73,.5); color: color-mix(in srgb, var(--danger) 60%, var(--txt)); }
 .toast.ok { border-color: rgba(63,185,80,.4); color: var(--accent); }
-.toast.info { border-color: rgba(47,129,247,.4); color: #9fc6ff; }
-
+.toast.info { border-color: var(--accent-2); color: var(--txt); }
 /* Address book (Send tab): saved contacts with labels + resolved @aliases */
 .ab-head { font-weight:600; margin:8px 0 4px; opacity:.85; }
-.ab-row { display:flex; align-items:baseline; gap:8px; padding:5px 0; border-bottom:1px solid var(--line,#1c2530); }
+.ab-row { display:flex; align-items:baseline; gap:8px; padding:5px 0; border-bottom:1px solid var(--line,var(--border)); }
 .ab-row:last-child { border-bottom:none; }
 .ab-name { font-weight:600; cursor:pointer; }
 .ab-sub { font-size:11px; }
 .ab-acts { margin-left:auto; white-space:nowrap; }
 .ab-acts a { cursor:pointer; margin-left:10px; opacity:.6; text-decoration:none; }
 .ab-acts a:hover { opacity:1; }
-
 /* Custom dialogs (replace native confirm/alert/prompt) — styled + translatable */
 .modal-backdrop { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
   padding:20px; background:rgba(3,6,10,.66); backdrop-filter:blur(3px); animation:modalFade .14s ease; }
@@ -411,7 +311,6 @@ a { color: var(--accent-2); }
 .modal-actions button { flex:1; }
 @keyframes modalFade { from{opacity:0} to{opacity:1} }
 @keyframes modalPop { from{opacity:0; transform:translateY(10px) scale(.97)} to{opacity:1; transform:none} }
-
 /* Messages tab (doc/messaging.md) — two panes: the organised list (direct messages and rooms) left, the open conversation
    right; each scrolls. On a phone ONE pane at a time: the list, or the conversation with a back arrow (.is-open). */
 .msg-layout { display: flex; gap: 10px; height: 66vh; min-height: 360px; }
@@ -432,7 +331,7 @@ a.ad-hint { text-decoration: none; }
 #adList { width: 100%; font-family: var(--mono, monospace); font-size: 12.5px; }
 /* BUY / SELL NADO under the balance (#232): Buy in the wallet's own colour, Sell outlined — no solid red/green blocks */
 .bs-wal { display: flex; gap: 8px; }
-.bs-btn { flex: 1 1 0; display: block; text-align: center; padding: 10px 8px; border-radius: 10px; font-weight: 700; color: #fff; text-decoration: none; }
+.bs-btn { flex: 1 1 0; display: block; text-align: center; padding: 10px 8px; border-radius: var(--radius); font-weight: 700; color: #fff; text-decoration: none; }
 .bs-btn.buy { background: var(--accent); color: var(--bg); }
 .bs-btn.buy:hover { filter: brightness(1.08); }
 .bs-btn.sell { background: transparent; color: var(--txt); border: 1px solid var(--border); }
@@ -445,16 +344,16 @@ a.ad-hint { text-decoration: none; }
 #msgSearch { width: 100%; }
 .msg-filters { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .msg-filters::-webkit-scrollbar { display: none; }
-.msg-filters button { flex: none; min-height: 0; padding: 4px 11px; border-radius: 999px; font-size: 12px; background: transparent;
+.msg-filters button { flex: none; min-height: 0; padding: 4px 11px; border-radius: var(--radius-s); font-size: 12px; background: transparent;
   border: 1px solid var(--border); color: var(--txt-dim); }
 .msg-filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
 .msg-main { flex: 1; display: flex; flex-direction: column; min-width: 0;
-  border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: var(--bg); }
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; background: var(--bg); }
 .msgconv-list { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-right: 2px; }
-.msg-sec { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--txt-faint); padding: 8px 4px 2px; }
+.msg-sec { font-size: 10.5px; font-weight: 700; color: var(--txt-faint); padding: 8px 4px 2px; }
 .msg-empty-list { padding: 10px 4px; }
 .msgconv { display: flex; align-items: center; gap: 10px; text-align: start; width: 100%; min-height: 0;
-  background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 7px 8px; cursor: pointer; color: var(--txt); font: inherit; }
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius); padding: 7px 8px; cursor: pointer; color: var(--txt); font: inherit; }
 .msgconv:hover { background: var(--bg-elev); }
 .msgconv.msgconv-active { background: rgba(var(--accent-rgb),.10); border-color: rgba(var(--accent-rgb),.35); }
 .msgconv-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -469,7 +368,7 @@ a.ad-hint { text-decoration: none; }
 /* an avatar: the initial of a name, a # for a public room, a lock for a private one, on a hue from its id */
 .msg-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-weight: 800; font-size: 15px; color: #fff; background: hsl(var(--h, 200) 45% 42%); }
-.msg-av.room-public, .msg-av.room-private { border-radius: 11px; }
+.msg-av.room-public, .msg-av.room-private { border-radius: var(--radius); }
 .msg-av.room-private { font-size: 14px; }
 .msg-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
 .msg-head-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -478,24 +377,25 @@ a.ad-hint { text-decoration: none; }
 .msg-menu-wrap { position: relative; }
 .msg-more { font-size: 16px; line-height: 1; padding: 4px 10px; }
 .msg-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 6; min-width: 180px; display: flex; flex-direction: column; padding: 6px;
-  border-radius: 12px; background: var(--bg-elev2); border: 1px solid var(--border); box-shadow: var(--shadow); }
-.msg-menu button { justify-content: flex-start; text-align: start; border: 0; background: transparent; padding: 8px 10px; font-size: 13px; border-radius: 8px; }
+  border-radius: var(--radius); background: var(--bg-elev2); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.msg-menu button { justify-content: flex-start; text-align: start; border: 0; background: transparent; padding: 8px 10px; font-size: 13px; border-radius: var(--radius-s); }
 .msg-menu button:hover { background: rgba(var(--accent-rgb),.12); }
 #msgSendBtn { flex: none; padding: 0 22px; }
 .msg-head-acts button { min-height: 0; padding: 4px 9px; font-size: 12px; }
 .msg-head-acts .danger-text { color: var(--danger); }
 .msg-back { display: none; min-height: 0; padding: 2px 10px; font-size: 22px; line-height: 1; border: 0; background: transparent; color: var(--txt); }
-[dir="rtl"] .msg-back { transform: scaleX(-1); }      /* "back" points the way the page reads */
+[dir="rtl"] .msg-back { transform: scaleX(-1); }
+/* "back" points the way the page reads */
 .msg-newto { display: flex; align-items: center; gap: 8px; padding: 2px 2px 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
 .msg-newto input { flex: 1; }
-.msg-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-bottom: 6px; border-radius: 10px;
+.msg-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-bottom: 6px; border-radius: var(--radius);
   background: rgba(var(--accent-rgb),.08); border: 1px solid rgba(var(--accent-rgb),.3); }
 .msg-invite p { flex: 1 1 100%; margin: 0; }
 .msgthread { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding: 4px; }
-.msg-day { align-self: center; margin: 8px 0 4px; padding: 2px 10px; border-radius: 999px; font-size: 11px; color: var(--txt-dim); background: var(--bg-elev); }
+.msg-day { align-self: center; margin: 8px 0 4px; padding: 2px 10px; border-radius: var(--radius-s); font-size: 11px; color: var(--txt-dim); background: var(--bg-elev); }
 .msg-sys { align-self: center; font-size: 11.5px; color: var(--txt-faint); margin: 2px 0; text-align: center; }
 .msg-compose { margin-top: 8px; }
-.msgbubble { max-width: 84%; padding: 7px 11px; border-radius: 12px; }
+.msgbubble { max-width: 84%; padding: 7px 11px; border-radius: var(--radius); }
 .msgbubble.in { align-self: flex-start; background: var(--bg-elev); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
 .msgbubble.out { align-self: flex-end; background: var(--accent); color: var(--bg); border-bottom-right-radius: 4px; }
 .msgbubble .msgwho { font-size: 12px; font-weight: 700; color: hsl(var(--h, 200) 70% 66%); margin-bottom: 1px; }
@@ -507,12 +407,12 @@ a.ad-hint { text-decoration: none; }
 .msg-panel { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px;
   background: rgba(0,0,0,.55); }
 .msg-panel-in { width: min(460px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px;
-  border-radius: 14px; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  border-radius: var(--radius); background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow); }
 .msg-panel-in h3 { margin: 0 0 4px; }
 .msg-panel-in textarea { resize: vertical; }
 .msg-panel-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .room-kinds { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
-.room-kind { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.room-kind { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
 .room-kind:has(input:checked) { border-color: var(--accent); background: rgba(var(--accent-rgb),.08); }
 .room-kind span { display: flex; flex-direction: column; gap: 1px; }
 .room-kind input { margin-top: 3px; }
@@ -529,109 +429,53 @@ a.ad-hint { text-decoration: none; }
   .msg-layout:not(.is-open) .msg-main { display: none; }
   .msg-back { display: inline-block; }
 }
-
 /* unread badge on the Messages tab button */
 .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
-  padding: 0 4px; margin-left: 5px; border-radius: 8px; background: var(--danger); color: #fff;
+  padding: 0 4px; margin-left: 5px; border-radius: var(--radius-s); background: var(--danger); color: #fff;
   font-size: 10px; font-weight: 800; line-height: 1; vertical-align: middle; }
-
-/* rollup / contracts tab */
-.rollup-item { padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 4px; cursor: pointer; }
-.rollup-item:hover { border-color: var(--accent); }
-.rollup-item.rollup-pending { border-style: dashed; opacity: .72; }
-.rollup-mbtn { padding: 5px 10px; font-size: 13px; }
+/* CONTRACTS tab (#257): a list of rows that open one contract, its methods folded, each a small form */
+.cb-list { display: flex; flex-direction: column; gap: 6px; }
+button.cb-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 9px 12px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--txt); font-weight: 400; }
+button.cb-row:hover { border-color: var(--accent); }
+.cb-row.pending { border-style: dashed; }
+.cb-ic { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-s); }
+.cb-ic svg { width: 100%; height: 100%; display: block; }
+.cb-ic.plain { border: 1px solid var(--border); color: var(--txt-faint); }
+.cb-ic.plain svg { width: 20px; height: 20px; }
+.cb-words { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.cb-words h3 { margin: 0; }
+.cb-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.cb-head .cb-ic { flex-basis: 48px; width: 48px; height: 48px; }
+.cb-head .cb-words { flex-basis: 150px; }
+.cb-back { padding: 6px 12px; font-size: 13px; }
+.cb-facts .v .copy { padding: 2px 8px; }
+details.disc.cb-m { border-bottom: 1px solid var(--border); }
+details.disc.cb-m > summary { color: var(--txt); font-size: 14px; gap: 8px; }
+.cb-mname { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cb-form { padding: 0 0 14px; }
+.cb-form button[type=submit] { margin-top: 12px; }
+.cb-form .cb-me { margin-top: 6px; padding: 5px 10px; font-size: 12.5px; }
+.cb-out { margin-top: 8px; overflow-wrap: anywhere; }
+.cb-out:empty { display: none; }
+.cb-out.err { color: var(--danger); }
+.cb-out.ok { color: var(--accent); }
+.cb-out.cb-answer { font-family: var(--mono); font-size: 14px; }
+.cb-entry { padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+.cb-entry .kv { margin-top: 4px; }
 .rollup-hist { padding: 5px 0; border-bottom: 1px solid var(--border); word-break: break-word; }
 .rollup-hist:last-child { border-bottom: 0; }
-#rollupArgs .rollup-arg { margin-top: 2px; }
-
-
-/* >>> SHARED-COMPONENTS — copied VERBATIM into static/theme.css by tools/gen_theme_tokens.py.
- * Everything between the sentinels must depend on nothing but the palette variables, because it is
- * served to the ten game pages, which carry their own inline <style> and load no other stylesheet.
- * Edit it HERE and regenerate; theme.css is not hand-editable. --------------------------------------
- *
- * ONE TOGGLE, EVERYWHERE. There used to be two, and neither worked properly:
- *
- * 1. `.switch` was a class with NO rules behind it — the Settings/Quorum/Assets toggles and every game
- *    page's toggles were plain NATIVE checkboxes. On a dark card an unchecked native box paints as a
- *    white square, and accent-color cannot help because it only tints the CHECKED fill. A box is also
- *    the wrong affordance: each of these is an on/off preference, not a form field.
- * 2. `.tgl` was a hand-built pill that DID look right, but it cost three elements of markup, lived in
- *    interface.css where no game page could see it, and sat directly below the white native boxes in
- *    the same Settings panel — which is precisely what made them read as broken.
- *
- * `.switch` is now that same pill drawn on the input itself with appearance:none: identical geometry,
- * zero extra markup, and `.tgl` is deleted rather than kept in parallel. Because it is in this shared
- * region it reaches the wallet and all ten game pages from one definition, so an SDK toggle can no
- * longer stay OS-green while the wallet themes.
- *
- * The reset below is load-bearing: the generic `input, textarea, select` rule (correct for text fields)
- * sets width:100%, padding, a border and a background, which stretched every box into a full-width
- * padded block long before theming existed. Undo those four before styling anything, or the sizing
- * here fights inherited padding. Boxes that are NOT .switch keep accent-color, and color-scheme:dark
- * paints their unchecked state dark instead of white — every palette is dark. */
-/* The page glow. The wallet already derived it from the accent; all 24 game pages hardcoded the brand
- * teal into their own body rule, so a themed page still sat in a teal halo. Restating it here from
- * --accent-rgb gives both surfaces one definition — this sheet loads after their inline style, so the
- * literal loses. Identical to the wallet's own rule, and `background` is a shorthand, so the
- * attachment has to be restated with it or a themed page would scroll its glow. */
-html, body {
-  background: radial-gradient(1100px 560px at 50% -12%, rgba(var(--accent-rgb),.10), var(--bg) 62%);
-  background-attachment: fixed;
-}
-
-input[type="checkbox"], input[type="radio"] {
-  width: auto; padding: 0; border: 0; background: none; border-radius: 0;   /* undo the text-field rule */
-  accent-color: var(--accent);
-  color-scheme: dark;                   /* unchecked native box paints dark, not white */
-  cursor: pointer; flex: 0 0 auto;
-}
-input[type="range"], progress { accent-color: var(--accent); }
-input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
-  outline: 2px solid var(--accent-2); outline-offset: 2px;
-}
-
-input[type="checkbox"].switch {
-  -webkit-appearance: none; appearance: none;
-  position: relative; width: 44px; height: 25px; margin: 0; border-radius: 999px;
-  background: var(--bg-elev2); border: 1px solid var(--border);
-  transition: background .18s, border-color .18s;
-}
-input[type="checkbox"].switch::after {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 50%;
-  background: var(--txt); box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .18s, background .18s;
-}
-input[type="checkbox"].switch:checked {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent;
-}
-input[type="checkbox"].switch:checked::after { transform: translateX(19px); background: var(--bg); }
-input[type="checkbox"].switch:disabled { opacity: .5; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) {
-  input[type="checkbox"].switch, input[type="checkbox"].switch::after { transition: none; }
-}
-/* <<< SHARED-COMPONENTS */
-
-/* the save-and-continue button PULSES once it's armed (ack toggled on) — the eye goes straight to it */
-.pulse-ready:not(:disabled) { animation: pulseready 1.3s ease-in-out infinite; }
-@keyframes pulseready {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,201,167,.45); }
-  50% { transform: scale(1.035); box-shadow: 0 0 0 8px rgba(0,201,167,0); }
-}
-@media (prefers-reduced-motion: reduce) { .pulse-ready:not(:disabled) { animation: none; } }
-
 /* PENDING / CONFIRMING chips (wallet card + send panel): amber = "in flight, not spendable yet".
    Gentle pulse so a mid-flight send/buy-in reads as ALIVE, not stuck; static under reduced-motion. */
-.pend { margin-top: 6px; font-size: 12px; font-weight: 600; font-family: var(--mono); color: #f0d488;
-  background: rgba(210,153,34,.12); border: 1px solid rgba(210,153,34,.45); border-radius: 10px;
+.pend { margin-top: 6px; font-size: 12px; font-weight: 600; font-family: var(--mono); color: var(--gold);
+  background: rgba(210,153,34,.12); border: 1px solid rgba(210,153,34,.45); border-radius: var(--radius);
   padding: 4px 9px; display: inline-block; max-width: 100%; box-sizing: border-box; text-align: left;
   overflow-wrap: anywhere; line-height: 1.45; cursor: help; animation: pendpulse 2.4s ease-in-out infinite; }
 .pend.hidden { display: none; }
-.pendnote { margin-top: 10px; font-size: 12.5px; color: #f0d488; background: rgba(210,153,34,.08);
-  border: 1px solid rgba(210,153,34,.35); border-radius: 10px; padding: 8px 12px; }
+.pendnote { margin-top: 10px; font-size: 12.5px; color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent);
+  border: 1px solid rgba(210,153,34,.35); border-radius: var(--radius); padding: 8px 12px; }
 .pendnote.hidden { display: none; }
 @keyframes pendpulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .pend { animation: none; } }
-
 /* ---- MINING REWARDS chart (wallet landing, directly under the menu) -------------------------------
    A week of mined rewards as a stacked column per UTC day, split by the two lanes and coloured with the
    SAME --open / --bonded tokens the rest of the interface uses for them, so the lanes read identically
@@ -639,7 +483,7 @@ input[type="checkbox"].switch:disabled { opacity: .5; cursor: not-allowed; }
 .mine-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: -2px 0 10px; }
 .mine-total { font-family: var(--mono); font-size: 26px; font-weight: 700; letter-spacing: -.5px;
   line-height: 1.1; color: var(--txt); }
-.mine-total small { font-size: 12px; font-weight: 600; color: var(--txt-faint); letter-spacing: .06em; }
+.mine-total small { font-size: 12px; font-weight: 600; color: var(--txt-faint); }
 .mine-legend { margin-left: auto; display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--txt-dim); }
 .mine-legend .lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mine-legend b { font-family: var(--mono); color: var(--txt); font-weight: 600; }
@@ -661,73 +505,9 @@ input[type="checkbox"].switch:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .save-chart .bar.grow { animation: none; } }
 .mine-chart .empty { fill: var(--txt-faint); font-size: 12px; font-family: var(--sans); }
 .mine-note { margin-top: 8px; font-size: 11.5px; color: var(--txt-faint); }
-.mine-note.warn { color: #f0d488; }
+.mine-note.warn { color: var(--gold); }
 /* the share-of-network figure next to each stream's total — a quiet companion to the number, not a rival */
 .mine-legend .mshare { color: var(--txt-faint); font-weight: 600; font-size: 10.5px; }
-
-/* ---------------------------------------------------------------------------------------------------
- * THEMES. Each is three variables — the accent, its lighter partner for gradients, and the same accent
- * in bare RGB channels for the alpha washes. Everything else (surfaces, text, borders) is deliberately
- * shared: recolouring only the accent keeps every contrast ratio the base theme was built with, so a
- * theme cannot quietly make text unreadable. `teal` is the default and needs no block.
- *
- * The pairs run light -> dark within one hue so the 135deg button gradient reads as depth rather than as
- * two different colours, and each is picked to stay legible against the dark #0b0f14 ground.
- * ------------------------------------------------------------------------------------------------ */
-/* ---------------------------------------------------------------------------------------------------
- * THEMES. A theme replaces the WHOLE palette — page ground, card surfaces, borders, the three text
- * weights and the accent pair — so the interface is recoloured rather than just its buttons. Everything
- * downstream already reads these variables (101 uses across the stylesheet), so no rule needs touching.
- *
- * CONTRAST IS MEASURED, NOT EYEBALLED. Tinting surfaces toward a hue is exactly how a theme quietly
- * makes text unreadable, so every palette here was checked with the WCAG relative-luminance formula and
- * tests/test_themes.mjs recomputes it on every run. The bar is the base theme's own behaviour: body text
- * >= 4.5:1 on both the page and a card, dim text >= 4.5:1, faint text >= 3:1, accent >= 3:1. Measured
- * results run 14.6-16.8:1 for body text and 4.5-7.6:1 for the accent — all above WCAG AA.
- *
- * --accent-rgb repeats the accent in bare channels because rgba() cannot take a hex custom property; the
- * page wash, button shadow and pill fills need alpha over it. The test asserts it is arithmetically the
- * same colour as --accent, since a mismatch is invisible in review and obvious on screen.
- *
- * `teal` is the default and deliberately has no block — the :root values stay authoritative, so a stale
- * or tampered stored theme leaves a fully-styled page rather than a half-applied one.
- * ------------------------------------------------------------------------------------------------ */
-html[data-theme="aqua"] {
-  --bg: #06120f; --bg-elev: #0d1f1b; --bg-elev2: #132a25; --border: #1e4239;
-  --txt: #e2f7f2; --txt-dim: #8fc3b9; --txt-faint: #5d8880;
-  --accent: #40e0d0; --accent-2: #7ceee3; --accent-rgb: 64, 224, 208;
-}
-html[data-theme="violet"] {
-  --bg: #0d0a16; --bg-elev: #171327; --bg-elev2: #1f1a33; --border: #312a4d;
-  --txt: #ece9f6; --txt-dim: #a49bc4; --txt-faint: #6b6390;
-  --accent: #7c5cff; --accent-2: #a78bfa; --accent-rgb: 124, 92, 255;
-}
-html[data-theme="ocean"] {
-  --bg: #080f18; --bg-elev: #101c2b; --bg-elev2: #172538; --border: #243a55;
-  --txt: #e4eefb; --txt-dim: #95aecd; --txt-faint: #5f7796;
-  --accent: #2f81f7; --accent-2: #58a6ff; --accent-rgb: 47, 129, 247;
-}
-html[data-theme="ember"] {
-  --bg: #150d08; --bg-elev: #231810; --bg-elev2: #2e2016; --border: #472f1e;
-  --txt: #f7ebe2; --txt-dim: #c5a68f; --txt-faint: #8d715c;
-  --accent: #f0883e; --accent-2: #ffab70; --accent-rgb: 240, 136, 62;
-}
-html[data-theme="rose"] {
-  --bg: #150a11; --bg-elev: #24141d; --bg-elev2: #301a27; --border: #4b2b3d;
-  --txt: #f8e9f1; --txt-dim: #c99cb4; --txt-faint: #8f6a7e;
-  --accent: #db61a2; --accent-2: #f778ba; --accent-rgb: 219, 97, 162;
-}
-html[data-theme="forest"] {
-  --bg: #08120b; --bg-elev: #0f2015; --bg-elev2: #152b1d; --border: #22432e;
-  --txt: #e6f4e9; --txt-dim: #98bda4; --txt-faint: #638071;
-  --accent: #3fb950; --accent-2: #56d364; --accent-rgb: 63, 185, 80;
-}
-html[data-theme="gold"] {
-  --bg: #121006; --bg-elev: #201c0e; --bg-elev2: #2b2513; --border: #443a1c;
-  --txt: #f6f0dd; --txt-dim: #c3b384; --txt-faint: #8b7d55;
-  --accent: #d29922; --accent-2: #e3b341; --accent-rgb: 210, 153, 34;
-}
-
 /* The theme picker: one swatch per theme, each showing its own gradient so the choice is the preview. */
 .themegrid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .themedot {
@@ -737,79 +517,12 @@ html[data-theme="gold"] {
 .themedot:hover { transform: translateY(-2px); }
 .themedot[aria-pressed="true"] { border-color: var(--txt); transform: translateY(-2px); }
 .themedot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-
-/* ---------------------------------------------------------------------------------------------------
- * LOGO RAMP. The mark is five shades of one hue — a depth ramp, not five colours — so it re-hues cleanly
- * per theme: each ramp keeps the artwork's original LIGHTNESS curve and only rotates the hue, with the
- * lightest step being exactly that theme's --accent. Recomputing the curve rather than picking five new
- * colours by hand is what keeps the facets reading as the same solid under every theme.
- *
- * logo.svg keeps the brand teal as each var's fallback, so the favicon and any <img src="logo.svg"> —
- * neither of which can see page CSS — still render the original mark. Only the INLINED copy in the header
- * follows the theme. -------------------------------------------------------------------------------- */
-:root {
-  --logo-1: #00443a; --logo-2: #006c5c; --logo-3: #00836f; --logo-4: #009982; --logo-5: #00ad93;
-}
-html[data-theme="aqua"] {
-  --logo-1: #106159; --logo-2: #199b8e; --logo-3: #1ebcac; --logo-4: #24dbc9; --logo-5: #40e0d0;
-}
-html[data-theme="violet"] {
-  --logo-1: #1b0088; --logo-2: #2b00d9; --logo-3: #3808ff; --logo-4: #5c34ff; --logo-5: #7c5cff;
-}
-html[data-theme="ocean"] {
-  --logo-1: #04306f; --logo-2: #074cb1; --logo-3: #085dd6; --logo-4: #0e6df6; --logo-5: #2f81f7;
-}
-html[data-theme="ember"] {
-  --logo-1: #6e3309; --logo-2: #af510e; --logo-3: #d46210; --logo-4: #ed741e; --logo-5: #f0883e;
-}
-html[data-theme="rose"] {
-  --logo-1: #651741; --logo-2: #a12567; --logo-3: #c32c7d; --logo-4: #d44390; --logo-5: #db61a2;
-}
-html[data-theme="forest"] {
-  --logo-1: #19491f; --logo-2: #277332; --logo-3: #308c3d; --logo-4: #38a447; --logo-5: #3fb950;
-}
-html[data-theme="gold"] {
-  --logo-1: #533c0d; --logo-2: #836015; --logo-3: #9f741a; --logo-4: #ba871e; --logo-5: #d29922;
-}
-
-/* HAZARD PALETTES — the signage/rave combos: a near-black ground with one fluorescent accent.
- * The look depends on the accent screaming, so the surfaces stay almost neutral; the risk is that a
- * saturated fluorescent on black reads as vibrating rather than legible, which is why these were
- * measured like every other theme (toxic 14.8:1, hazard 15.8:1, alarm 5.3:1 accent-on-ground). */
-html[data-theme="toxic"] {
-  --bg: #060806; --bg-elev: #101410; --bg-elev2: #171d16; --border: #2a3a26;
-  --txt: #eaf7e6; --txt-dim: #a6c69c; --txt-faint: #6f8a67;
-  --accent: #39ff14; --accent-2: #7cff5a; --accent-rgb: 57, 255, 20;
-}
-html[data-theme="toxic"] {
-  --logo-1: #116c00; --logo-2: #1bac00; --logo-3: #21d000; --logo-4: #26f300; --logo-5: #39ff14;
-}
-html[data-theme="hazard"] {
-  --bg: #0a0800; --bg-elev: #151200; --bg-elev2: #1e1a04; --border: #3d3512;
-  --txt: #faf6e2; --txt-dim: #cbbf86; --txt-faint: #8d8352;
-  --accent: #ffe600; --accent-2: #fff45c; --accent-rgb: 255, 230, 0;
-}
-html[data-theme="hazard"] {
-  --logo-1: #645a00; --logo-2: #9f9000; --logo-3: #c1ae00; --logo-4: #e2cc00; --logo-5: #ffe600;
-}
-html[data-theme="alarm"] {
-  --bg: #0a0303; --bg-elev: #180909; --bg-elev2: #210d0d; --border: #421a1a;
-  --txt: #fdeaea; --txt-dim: #d09a9a; --txt-faint: #946a6a;
-  --accent: #ff1f1f; --accent-2: #ff6161; --accent-rgb: 255, 31, 31;
-}
-html[data-theme="alarm"] {
-  --logo-1: #700000; --logo-2: #b30000; --logo-3: #d90000; --logo-4: #fd0000; --logo-5: #ff1f1f;
-}
-
 /* settings: one card, clearly sectioned — a reader finds "Network" or "Backup" by scanning, not by reading */
-.settings-sect { margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--txt-faint); }
-
+.settings-sect { margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--txt-faint); }
 /* hardware-wallet + Register buttons (Mining page): wrap to full-width rows on a phone instead of squeezing three labels */
 #hwRow > button { flex: 1 1 160px; padding: 8px 12px; white-space: normal; }
 #regTapRow > button { flex: 1 1 100%; }
 @media (max-width: 480px) { #hwRow > button { flex-basis: 100%; } }
-
 /* ---- 2026-09-08 compact attestation UX (progressive disclosure, one primary action, captioned option list) ---- */
 details.disc > summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--txt-dim); padding: 8px 0;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; user-select: none; }
@@ -819,7 +532,7 @@ details.disc[open] > summary::after { transform: rotate(90deg); }
 details.disc > summary:hover { color: var(--txt); }
 .optlist { display: flex; flex-direction: column; gap: 6px; }
 .opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; width: 100%;
-  padding: 10px 12px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: 10px; }
+  padding: 10px 12px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: var(--radius); }
 button.opt:hover:not(:disabled) { border-color: var(--accent); }
 .opt b { font-size: 14px; font-weight: 600; }
 .opt small { font-size: 12px; color: var(--txt-dim); font-weight: 400; line-height: 1.35; }
@@ -851,10 +564,9 @@ button.opt:hover:not(:disabled) { border-color: var(--accent); }
 .dl-sum { margin-top: 6px; }
 .lease-notes { margin-top: 6px; text-align: left; display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
 #mining:has(#btnMine.collecting) #leaseLeftRow { display: none; }
-#mineDevice { padding: 8px 12px; border-radius: 10px; background: var(--bg-elev2); border: 1px solid var(--border); }
+#mineDevice { padding: 8px 12px; border-radius: var(--radius); background: var(--bg-elev2); border: 1px solid var(--border); }
 #mineDevice.ok { border-color: rgba(var(--accent-rgb), .45); }
 #mineDevice.warn { border-color: rgba(210, 153, 34, .5); }
-
 /* MINING IS A CONTINUOUS THING, SO SAY SO CONTINUOUSLY. The status cartouche read "Mining" as flat text
    while a banner elsewhere announced the same fact and then had to be retracted — two places telling one
    story. The pulse belongs on the state itself: it is true for as long as mining is true, needs no timer
@@ -873,11 +585,9 @@ button.opt:hover:not(:disabled) { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   #mineState.mining-now::before { animation: none; }
 }
-
 /* THE WAY BACK TO THE PROJECT (2026-09-13): a small link under the title, on every screen. */
 header.app .site-link { display:block; margin-top:2px; text-decoration:none; }
 header.app .site-link:hover { text-decoration:underline; }
-
 /* FUNDED INVITES (interface.js "FUNDED INVITE LINKS"): the banner's one button wraps under its sentence on a phone,
    and a list row keeps its action button at its natural width beside the text. */
 #inviteBanner { flex-wrap: wrap; }
@@ -885,8 +595,8 @@ header.app .site-link:hover { text-decoration:underline; }
 #inviteBanner > button { flex: 0 0 auto; }
 #inviteList .ex-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 #inviteList .ex-row > div:last-child { flex: 0 1 auto; text-align: right; }
-#inviteList .inv-who { flex: 0 0 auto; white-space: nowrap; }   /* an address never breaks mid-word; its status wraps instead */
-
+#inviteList .inv-who { flex: 0 0 auto; white-space: nowrap; }
+/* an address never breaks mid-word; its status wraps instead */
 /* INVITE & EARN (doc/referrals.md): the two-sided reward up front, one-tap share, progress, milestones, the board. Every
    colour comes from the theme's variables, so each theme (and light mode) recolours it. */
 .ie-hero { display: flex; align-items: stretch; gap: 10px; margin: 4px 0 10px; }
@@ -920,7 +630,7 @@ header.app .site-link:hover { text-decoration:underline; }
 .ie-hero .ie-plus { width: 26px; height: 26px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; font-size: 18px;
   color: #10302f; background: linear-gradient(180deg, #fff3c4, #e9c46a); }
 @media (prefers-reduced-motion: reduce) { .ie-voucher::after { animation: none; display: none; } }
-.ie-half { flex: 1; text-align: center; padding: 14px 8px; border-radius: 12px;
+.ie-half { flex: 1; text-align: center; padding: 14px 8px; border-radius: var(--radius);
   background: linear-gradient(160deg, rgba(var(--accent-rgb),.22), rgba(var(--accent-rgb),.06)); border: 1px solid rgba(var(--accent-rgb),.35); }
 .ie-amt { font-size: 30px; font-weight: 800; font-family: var(--mono); color: var(--accent-2); line-height: 1.1; }
 .ie-amt::after { content: " NADO"; font-size: 12px; font-weight: 600; color: var(--txt-dim); }
@@ -934,9 +644,9 @@ header.app .site-link:hover { text-decoration:underline; }
 .ie-chips button { flex: 1 1 auto; min-width: 84px; padding: 8px 10px; font-size: 13px; }
 .ie-progress-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 6px; }
 .ie-bar { height: 10px; border-radius: 6px; background: var(--bg-elev2); border: 1px solid var(--border); overflow: hidden; }
-.ie-fill { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .6s ease; }
+.ie-fill { height: 100%; width: 0; border-radius: 6px; background: var(--accent); transition: width .6s ease; }
 .ie-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.ie-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px;
+.ie-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-s); font-size: 12px;
   border: 1px solid var(--border); background: var(--bg-elev2); color: var(--txt-faint); }
 .ie-badge .ic { font-size: 15px; filter: grayscale(1); opacity: .5; }
 .ie-badge.got { color: var(--txt); border-color: rgba(var(--accent-rgb),.6); background: rgba(var(--accent-rgb),.12); }
@@ -951,13 +661,12 @@ header.app .site-link:hover { text-decoration:underline; }
 /* overall beside the week: a quiet line under a tile's weekly number, and the board's This week / All time switch */
 .ie-stats .sub { font-size: 11px; color: var(--txt-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ie-stats .sub:empty { display: none; }
-.ie-span { display: inline-flex; margin: 8px 0 4px; padding: 3px; gap: 2px; border-radius: 999px; background: var(--bg-elev2); border: 1px solid var(--border); }
-.ie-span button { border: 0; border-radius: 999px; padding: 5px 14px; font-size: 12px; min-height: 0; background: transparent; color: var(--txt-dim); transition: background .2s, color .2s; }
+.ie-span { display: inline-flex; margin: 8px 0 4px; padding: 3px; gap: 2px; border-radius: var(--radius-s); background: var(--bg-elev2); border: 1px solid var(--border); }
+.ie-span button { border: 0; border-radius: var(--radius-s); padding: 5px 14px; font-size: 12px; min-height: 0; background: transparent; color: var(--txt-dim); transition: background .2s, color .2s; }
 .ie-span button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
 .ie-medal { display: inline-block; width: 26px; text-align: center; font-weight: 700; }
 .ie-proof { text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ie-fill { transition: none; } }
-
 /* THE COIN PILE IS ALIVE (operator 2026-12-09: "those diamonds and coins etc need to look better and have animations to
    them"): it drops in piece by piece when it changes and glints flare over it. PERFORMANCE ("performance of those
    animations is not amazing", measured: a full diamond pile ran at 19 fps under a 4x CPU throttle): nothing animates
@@ -976,10 +685,8 @@ header.app .site-link:hover { text-decoration:underline; }
   #coinPile .pc { animation: none; }
   .pglint { animation: none; opacity: 0; }
 }
-
 /* ---- SCREENSHOT REVIEW (operator 2026-12-09: "i agree with all of these, fix them") ---- */
 /* the next step, in the accent — never a red failure on a wallet that simply has not started */
-.badge { font-family: var(--sans); }
 .badge.go { background: rgba(var(--accent-rgb),.14); color: var(--accent); border-color: rgba(var(--accent-rgb),.45); }
 /* phrases that must not break in the middle ("0 NADO free", "99 %", a link in a sentence) */
 .nw { white-space: nowrap; }
@@ -988,7 +695,7 @@ header.app .site-link:hover { text-decoration:underline; }
 #autoBondPctMine { width: 72px; flex: 0 0 72px; }
 /* the collecting tiles: a flex row, so an odd tile out stretches across instead of sitting alone */
 .stat-grid.tiles { display: flex; flex-wrap: wrap; }
-.stat-grid.tiles > .stat { flex: 1 1 140px; }
+.stat-grid.tiles > .stat { flex: 1 1 128px; }
 .stat-grid.tiles > .stat[hidden] { display: none; }
 /* a long address or link shows short; tap for all of it */
 .addr-short .addr-txt[role="button"] { cursor: pointer; border-bottom: 1px dotted rgba(var(--accent-rgb),.5); }
@@ -1000,9 +707,10 @@ header.app .site-link:hover { text-decoration:underline; }
    too wide for a phone - the end of reddit is outside and requires scrolling" — a sideways-scrolling row hid the last
    network), the sticker big with its buttons beneath, a compact leaderboard, and the next badge ringed by how close it is */
 .ie-chips { flex-wrap: wrap; gap: 4px; }
-.ie-chips button { flex: 1 1 auto; min-width: 0; border-radius: 999px; padding: 7px 3px; font-size: 12px; }
+.ie-chips button { flex: 1 1 auto; min-width: 0; border-radius: var(--radius-s); padding: 7px 3px; font-size: 12px; }
 .ie-sticker { flex-direction: column; align-items: stretch; }
-.ie-sticker img { width: 100%; max-width: 250px; align-self: center; cursor: zoom-in; }   /* tap for full size */
+.ie-sticker img { width: 100%; max-width: 250px; align-self: center; cursor: zoom-in; }
+/* tap for full size */
 .ie-sticker-actions { flex-direction: row; }
 .ie-sticker-actions button { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 13px; }
 .ie-board .ex-row { padding: 7px 12px; min-height: 0; }
@@ -1010,11 +718,11 @@ header.app .site-link:hover { text-decoration:underline; }
 .ie-badge.next .ic { filter: none; opacity: 1; border-radius: 50%; padding: 2px;
   background: radial-gradient(closest-side, var(--bg-elev) 72%, transparent 74%), conic-gradient(var(--accent) var(--p, 0%), rgba(255,255,255,.12) 0); }
 .fullview { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.82); cursor: zoom-out; }
-.fullview img { max-width: 100%; max-height: 100%; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.fullview img { max-width: 100%; max-height: 100%; border-radius: var(--radius); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
 /* headings: the cards you act in lead (Collecting, Invite & earn); the rest stay quiet */
-#mining > h2, #inviteCard > h2 { font-size: 17px; color: var(--txt); letter-spacing: .06em; }
+#mining > h2, #inviteCard > h2 { font-size: 17px; color: var(--txt); }
 #mining > h2::before, #inviteCard > h2::before { content: ""; display: inline-block; width: 4px; height: .9em; margin-right: 8px;
-  vertical-align: -1px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+  vertical-align: -1px; border-radius: 2px; background: var(--accent); }
 /* ON A PHONE THE TAB BAR IS AT THE BOTTOM, ONE ROW: Wallet, Savings, Rollups, Explore, More (eight items wrapped to two
    rows at the top). Its menus open upward; the last one is anchored to the right edge. */
 .phone-only { display: none; }
@@ -1036,7 +744,6 @@ header.app .site-link:hover { text-decoration:underline; }
   .tabbar.guide-spot { position: fixed; }   /* the spotlight's position:relative would drop the bar into the page */
   body:has(.tabbar:not(.hidden)) .guide { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
-
 /* ---- APP ADS (static/app-ads.js; interface.js renderAppAds) ------------------------------------------------------------
  * One picture ad at a time, full-bleed at the top of its card. PERFORMANCE (the 2026-12-09 rules): the scene is a still
  * SVG; the icon's float and the crossfade are transform/opacity on HTML, and both stop while the card is off screen. */
@@ -1072,17 +779,14 @@ header.app .site-link:hover { text-decoration:underline; }
 .ad-hide { min-height: 0; padding: 4px 8px; border: 0; background: transparent; color: var(--txt-faint); font-size: 12px; }
 .ad-hide:hover { color: var(--txt-dim); }
 @media (max-width: 420px) { .ad-tag { font-size: 12px; } .ad-copy { left: 14px; } }
-
 /* DRAWN ICONS (#233, static/icons.js): inline SVG in the text's own colour, sitting on the text line — the emoji they
    replace were sized by font-size; these by their own box */
-svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
 .hist .htx .ic { color: var(--txt-dim); }
 .ie-badge .ic svg { display: block; }
 .ie-badge.got .ic { color: var(--accent); }
 .ie-medal svg.medal { vertical-align: -4px; }
 .msgconv-ico svg { vertical-align: -2px; color: var(--txt-dim); }
 .ab-head svg.ic, .node-upd svg.ic { vertical-align: -2px; }
-
 /* THE GUIDE (#230): a drawn character in the corner, a speech bubble, a soft spotlight on what a tour step names */
 .guide { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
 .guide > * { pointer-events: auto; }
@@ -1090,7 +794,7 @@ svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
 .guide-btn:hover { border-color: var(--accent); }
 @keyframes guide-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .guide-btn { animation: none; } }
-.guide-bubble { position: relative; width: min(340px, calc(100vw - 32px)); background: var(--bg-elev); border: 1px solid var(--accent); border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+.guide-bubble { position: relative; width: min(340px, calc(100vw - 32px)); background: var(--bg-elev); border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
 .guide-bubble::after { content: ""; position: absolute; inset-inline-end: 22px; bottom: -8px; width: 14px; height: 14px; background: var(--bg-elev); border-inline-end: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
 .guide-t { font-weight: 800; font-size: 15.5px; padding-inline-end: 22px; }
 .guide-b { color: var(--txt-dim); font-size: 13.5px; margin-top: 6px; line-height: 1.5; }
@@ -1100,12 +804,13 @@ svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
 .guide-acts .grow { flex: 1 1 auto; }
 .guide-step { color: var(--txt-dim); font-size: 12px; align-self: center; margin-inline-end: auto; }
 .guide-apps { display: grid; gap: 6px; margin-top: 10px; max-height: 46vh; overflow-y: auto; }
-.guide-apps a { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--txt); padding: 7px 8px; border-radius: 10px; }
+.guide-apps a { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--txt); padding: 7px 8px; border-radius: var(--radius); }
 .guide-apps a:hover { background: var(--bg-elev2); }
-.guide-apps .gi { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-.guide-apps b { display: block; font-size: 13.5px; } .guide-apps small { display: block; color: var(--txt-dim); font-size: 12px; }
+.guide-apps .gi { flex: none; width: 30px; height: 30px; border-radius: var(--radius-s); display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.guide-apps b { display: block; font-size: 13.5px; }
+.guide-apps small { display: block; color: var(--txt-dim); font-size: 12px; }
 .guide-chat { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; margin-top: 8px; }
-.guide-chat .gq { justify-self: end; max-width: 85%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--txt); padding: 7px 10px; border-radius: 12px; overflow-wrap: anywhere; }
+.guide-chat .gq { justify-self: end; max-width: 85%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--txt); padding: 7px 10px; border-radius: var(--radius); overflow-wrap: anywhere; }
 .guide-chat .ga { color: var(--txt); overflow-wrap: anywhere; }
 .guide-chat .ga a { color: var(--accent); }
 .guide-chat .gd-wait { color: var(--txt-dim); animation: gd-pulse 1.4s ease-in-out infinite; }
@@ -1117,4 +822,38 @@ svg.ic { display: inline-block; vertical-align: -3px; flex: none; }
 .gd-form input { flex: 1 1 auto; min-width: 0; }
 .gd-form button { min-height: 0; padding: 8px 12px; }
 .gd-note { display: block; margin-top: 6px; font-size: 11.5px; color: var(--txt-dim); }
-.guide-spot { position: relative; z-index: 850; box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px rgba(0,0,0,.45) !important; border-radius: 12px; transition: box-shadow .25s; }
+.guide-spot { position: relative; z-index: 850; box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px rgba(0,0,0,.45) !important; border-radius: var(--radius); transition: box-shadow .25s; }
+
+/* SECTION TITLES inside a tab: an h3 and a lone label above its block (Shield, Stats) are the same kind of title. */
+main h3, .mt > .label:first-child { font-size: 15px; font-weight: 700; color: var(--txt); font-variation-settings: var(--flare); }
+.mt > .label:first-child { margin-bottom: 6px; }
+main h3 { margin: 14px 0 6px; }
+/* a button in a card's title corner is drawn as a button, not as a button inside a tag */
+/* a pill whose one badge is hidden is nothing at all, not an empty outline (the wallet card before its first status) */
+.card h2 .pill:has(> .badge.hidden:only-child) { display: none; }
+.card h2 .pill:has(button) { padding: 0; border: 0; background: none; }
+.card h2 .pill:has(button) button { font-family: var(--sans); font-variation-settings: normal; }
+.card h2 + * { clear: both; }
+
+/* Explore: the folded-in block explorer */
+.ex-kv { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: baseline; }
+.ex-kv .k { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.ex-kv .v { font-family: var(--mono); word-break: break-all; }
+.ex-rows { display: flex; flex-direction: column; gap: 10px; }
+.ex-row, .ex-stat { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius); }
+.ex-row:hover, .ex-row.mine { border-color: var(--accent); }
+.ex-row.mine { background: rgba(var(--accent-rgb), .08); }
+.youmark { color: var(--accent-2); font-weight: 600; }
+a.ex-link, a.prop-link { color: var(--accent-2); cursor: pointer; text-decoration: none; }
+a.ex-link { word-break: break-all; }
+a.ex-link:hover, a.prop-link:hover { text-decoration: underline; }
+.prop-hl { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ex-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 640px) { .ex-grid2 { grid-template-columns: 1fr; } }
+.ex-stat { margin: 8px 0; }
+.ex-stat .k { color: var(--dim); }
+.ex-stat .n { font-family: var(--mono); text-align: right; }
+#exSearch { display: flex; gap: 8px; }
+#exSearch input { flex: 1; }
+.stat .value { overflow-wrap: anywhere; }

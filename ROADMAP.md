@@ -414,10 +414,9 @@ One proof system: Stwo (Circle STARK over M31, BLAKE2s), post-quantum, no truste
 ([`doc/rust-only-proving.md`](doc/rust-only-proving.md)). The status table is in [`doc/README.md`](doc/README.md); the plan
 and its phases are [`doc/stwo-migration.md`](doc/stwo-migration.md).
 
-- **Live:** the contract VM and its BLAKE2s exec root, the shielded pool proven on the owner's device.
-- **Built, dormant:** settling a span on one proof (`STWO_SETTLE_HEIGHT`) and folding its parts into one
-  (`STWO_FOLD_HEIGHT`). A shadow job proves and verifies the live chain's own spans; the operator sets the heights. Until
-  then the bonded quorum settles.
+- **Live:** the contract VM and its BLAKE2s exec root, the shielded pool proven on the owner's device, and settling a
+  span on one proof (from `STWO_SETTLE_HEIGHT`; the bonded quorum still settles any span that comes without one).
+- **Built, dormant:** folding a proof's parts into one (`STWO_FOLD_HEIGHT`), which does not pay for a single span.
 - **Open:** folding several spans into one proof; a proof-sized settle on phones is not a goal.
 - **Removed after measurement:** signature aggregation
   ([`doc/zk-signature-aggregation.md`](doc/zk-signature-aggregation.md)), shielded contracts

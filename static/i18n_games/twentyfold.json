@@ -1,7 +1,7 @@
 {
  "ar": {
-  "twentyfold.hint": "اضغط على كومة لتضع عليها القطعة المؤطرة، أو اتركها جانبًا.",
-  "twentyfold.hintDone": "وُزّعت كل القطع. اضغط على أي قطعة لتغيير رأيك.",
+  "twentyfold.hint": "اضغط على كومة لتضع عليها القطعة الكبيرة. املأ الكومة حتى 20 تمامًا لتنال المكافأة.",
+  "twentyfold.hintDone": "وُزّعت كل القطع. اضغط على قطعة لاستعادتها.",
   "twentyfold.inviteBody": "عشرون قطعة، نفسها لكليكما. الأكوام الأفضل تأخذ الجائزة. الرهان: {amt}.",
   "twentyfold.inviteTitle": "أنت مدعو إلى نزال Twentyfold",
   "twentyfold.rule1": "خذ القطع العشرين بترتيبها. كل واحدة توضع على إحدى الأكوام الخمس، أو تتركها جانبًا.",
@@ -14,8 +14,8 @@
   "twentyfold.title": "Twentyfold — القطع العشرون نفسها للاثنين، والأكوام الأفضل تفوز"
  },
  "cs": {
-  "twentyfold.hint": "Klepnutím na sloupec na něj položíte orámovaný kámen, nebo ho vynechte.",
-  "twentyfold.hintDone": "Všechny kameny jsou rozdělené. Klepnutím na kámen můžete volbu změnit.",
+  "twentyfold.hint": "Klepnutím na sloupec na něj položíte velký kámen. Za sloupec s přesně 20 je bonus.",
+  "twentyfold.hintDone": "Všechny kameny jsou rozdané. Klepnutím vezmete kámen zpět.",
   "twentyfold.inviteBody": "Dvacet kamenů, stejné pro oba. Lepší sloupce berou bank. Vklad: {amt}.",
   "twentyfold.inviteTitle": "Pozvánka na souboj Twentyfold",
   "twentyfold.rule1": "Berte dvacet kamenů v jejich pořadí. Každý položíte na jeden z pěti sloupců, nebo ho vynecháte.",
@@ -28,8 +28,8 @@
   "twentyfold.title": "Twentyfold — stejných dvacet kamenů pro oba, vyhrávají lepší sloupce"
  },
  "de": {
-  "twentyfold.hint": "Tippe auf einen Stapel, um den umrahmten Stein daraufzulegen, oder lass ihn weg.",
-  "twentyfold.hintDone": "Alle Steine sind verteilt. Tippe auf einen Stein, um dich umzuentscheiden.",
+  "twentyfold.hint": "Tippe auf einen Stapel, um den großen Stein daraufzulegen. Für genau 20 gibt es den Bonus.",
+  "twentyfold.hintDone": "Alle Steine sind verteilt. Tippe auf einen Stein, um ihn zurückzunehmen.",
   "twentyfold.inviteBody": "Zwanzig Steine, für euch beide dieselben. Die besseren Stapel bekommen den Pot. Einsatz: {amt}.",
   "twentyfold.inviteTitle": "Einladung zum Twentyfold-Duell",
   "twentyfold.rule1": "Nimm die zwanzig Steine der Reihe nach. Jeder kommt auf einen von fünf Stapeln, oder du lässt ihn weg.",
@@ -42,8 +42,8 @@
   "twentyfold.title": "Twentyfold — dieselben zwanzig Steine für beide, die besseren Stapel gewinnen"
  },
  "en": {
-  "twentyfold.hint": "Tap a stack to put the framed tile on it, or leave it out.",
-  "twentyfold.hintDone": "All tiles are dealt with. Tap any tile to change your mind.",
+  "twentyfold.hint": "Tap a stack to put the large tile on it. Fill a stack to exactly 20 for the bonus.",
+  "twentyfold.hintDone": "Every tile is dealt with. Tap a tile to take it back.",
   "twentyfold.inviteBody": "Twenty tiles, the same for both of you. The better stacks take the pot. Stake: {amt}.",
   "twentyfold.inviteTitle": "You're invited to a Twentyfold duel",
   "twentyfold.rule1": "Take the twenty tiles in their order. Each one goes onto one of five stacks, or you leave it out.",
@@ -56,8 +56,8 @@
   "twentyfold.title": "Twentyfold — the same twenty tiles for both, the better stacks win"
  },
  "es": {
-  "twentyfold.hint": "Toca una pila para poner en ella la ficha enmarcada, o déjala fuera.",
-  "twentyfold.hintDone": "Todas las fichas están repartidas. Toca cualquiera para cambiar de idea.",
+  "twentyfold.hint": "Toca una pila para poner en ella la ficha grande. Llénala hasta 20 exactos para el premio.",
+  "twentyfold.hintDone": "Todas las fichas están colocadas. Toca una para recuperarla.",
   "twentyfold.inviteBody": "Veinte fichas, las mismas para los dos. Las mejores pilas se llevan el bote. Apuesta: {amt}.",
   "twentyfold.inviteTitle": "Te invitan a un duelo de Twentyfold",
   "twentyfold.rule1": "Toma las veinte fichas en su orden. Cada una va a una de las cinco pilas, o la dejas fuera.",
@@ -70,8 +70,8 @@
   "twentyfold.title": "Twentyfold — las mismas veinte fichas para ambos, ganan las mejores pilas"
  },
  "fr": {
-  "twentyfold.hint": "Touchez une pile pour y poser la tuile encadrée, ou laissez-la de côté.",
-  "twentyfold.hintDone": "Toutes les tuiles sont réparties. Touchez-en une pour changer d'avis.",
+  "twentyfold.hint": "Touchez une pile pour y poser la grande tuile. Remplissez-la à 20 exactement pour le bonus.",
+  "twentyfold.hintDone": "Toutes les tuiles sont placées. Touchez-en une pour la reprendre.",
   "twentyfold.inviteBody": "Vingt tuiles, les mêmes pour vous deux. Les meilleures piles remportent le pot. Mise : {amt}.",
   "twentyfold.inviteTitle": "Vous êtes invité à un duel Twentyfold",
   "twentyfold.rule1": "Prenez les vingt tuiles dans leur ordre. Chacune va sur l'une des cinq piles, ou reste de côté.",
@@ -84,8 +84,8 @@
   "twentyfold.title": "Twentyfold — les mêmes vingt tuiles pour les deux, les meilleures piles gagnent"
  },
  "hi": {
-  "twentyfold.hint": "घेरे वाली टाइल रखने के लिए किसी ढेर पर टैप करें, या उसे छोड़ दें।",
-  "twentyfold.hintDone": "सभी टाइलें लग गईं। बदलने के लिए किसी भी टाइल पर टैप करें।",
+  "twentyfold.hint": "बड़ी टाइल रखने के लिए किसी ढेर पर टैप करें। बोनस के लिए ढेर को ठीक 20 तक भरें।",
+  "twentyfold.hintDone": "सभी टाइलें रख दी गई हैं। किसी टाइल को वापस लेने के लिए उस पर टैप करें।",
   "twentyfold.inviteBody": "बीस टाइलें, आप दोनों के लिए एक जैसी। बेहतर ढेर पॉट ले जाते हैं। दांव: {amt}।",
   "twentyfold.inviteTitle": "आपको Twentyfold मुकाबले का न्योता है",
   "twentyfold.rule1": "बीसों टाइलें क्रम से लें। हर टाइल पाँच में से किसी एक ढेर पर जाती है, या आप उसे छोड़ देते हैं।",
@@ -98,8 +98,8 @@
   "twentyfold.title": "Twentyfold — दोनों के लिए वही बीस टाइलें, बेहतर ढेर जीतते हैं"
  },
  "id": {
-  "twentyfold.hint": "Ketuk tumpukan untuk menaruh ubin berbingkai, atau sisihkan ubin itu.",
-  "twentyfold.hintDone": "Semua ubin sudah ditentukan. Ketuk ubin mana pun untuk mengubahnya.",
+  "twentyfold.hint": "Ketuk tumpukan untuk menaruh ubin besar. Isi tumpukan tepat 20 untuk bonus.",
+  "twentyfold.hintDone": "Semua ubin sudah ditempatkan. Ketuk ubin untuk mengambilnya kembali.",
   "twentyfold.inviteBody": "Dua puluh ubin, sama untuk kalian berdua. Tumpukan terbaik mengambil pot. Taruhan: {amt}.",
   "twentyfold.inviteTitle": "Kamu diundang ke duel Twentyfold",
   "twentyfold.rule1": "Ambil dua puluh ubin sesuai urutannya. Tiap ubin ditaruh di salah satu dari lima tumpukan, atau kamu sisihkan.",
@@ -112,8 +112,8 @@
   "twentyfold.title": "Twentyfold — dua puluh ubin yang sama untuk keduanya, tumpukan terbaik menang"
  },
  "it": {
-  "twentyfold.hint": "Tocca una pila per metterci la tessera incorniciata, oppure lasciala fuori.",
-  "twentyfold.hintDone": "Tutte le tessere sono assegnate. Tocca una tessera per cambiare idea.",
+  "twentyfold.hint": "Tocca una pila per metterci la tessera grande. Riempila a 20 esatti per il bonus.",
+  "twentyfold.hintDone": "Tutte le tessere sono sistemate. Tocca una tessera per riprenderla.",
   "twentyfold.inviteBody": "Venti tessere, le stesse per entrambi. Le pile migliori prendono il piatto. Puntata: {amt}.",
   "twentyfold.inviteTitle": "Sei invitato a un duello di Twentyfold",
   "twentyfold.rule1": "Prendi le venti tessere nel loro ordine. Ognuna va su una delle cinque pile, oppure la lasci fuori.",
@@ -126,8 +126,8 @@
   "twentyfold.title": "Twentyfold — le stesse venti tessere per entrambi, vincono le pile migliori"
  },
  "ja": {
-  "twentyfold.hint": "山をタップすると、枠の付いたタイルを置けます。使わないこともできます。",
-  "twentyfold.hintDone": "すべてのタイルを決めました。タイルをタップすると変更できます。",
+  "twentyfold.hint": "山をタップすると、大きいタイルを置けます。ちょうど20にするとボーナスです。",
+  "twentyfold.hintDone": "すべてのタイルを使いました。タイルをタップすると戻せます。",
   "twentyfold.inviteBody": "20枚のタイル、二人とも同じです。うまく積んだ方がポットを獲得します。賭け金：{amt}。",
   "twentyfold.inviteTitle": "Twentyfold の対決に招待されました",
   "twentyfold.rule1": "20枚のタイルを順番に使います。それぞれ5つの山のどれかに置くか、使わずに残します。",
@@ -140,8 +140,8 @@
   "twentyfold.title": "Twentyfold — 二人とも同じ20枚のタイル、うまく積んだ方の勝ち"
  },
  "ko": {
-  "twentyfold.hint": "더미를 눌러 테두리 표시된 타일을 올리거나, 빼 두세요.",
-  "twentyfold.hintDone": "모든 타일을 정했습니다. 타일을 누르면 바꿀 수 있습니다.",
+  "twentyfold.hint": "더미를 눌러 큰 타일을 올리세요. 정확히 20을 채우면 보너스를 받습니다.",
+  "twentyfold.hintDone": "모든 타일을 놓았습니다. 타일을 누르면 되돌립니다.",
   "twentyfold.inviteBody": "타일 20개, 두 사람 모두 같습니다. 더 잘 쌓은 쪽이 팟을 가져갑니다. 판돈: {amt}.",
   "twentyfold.inviteTitle": "Twentyfold 대결에 초대받았습니다",
   "twentyfold.rule1": "타일 20개를 순서대로 놓습니다. 하나씩 다섯 더미 중 한 곳에 올리거나 빼 둡니다.",
@@ -154,8 +154,8 @@
   "twentyfold.title": "Twentyfold — 두 사람 모두 같은 타일 20개, 더 잘 쌓은 쪽이 승리"
  },
  "pl": {
-  "twentyfold.hint": "Dotknij stosu, aby położyć na nim płytkę w ramce, albo ją odłóż.",
-  "twentyfold.hintDone": "Wszystkie płytki są rozdzielone. Dotknij dowolnej, aby zmienić zdanie.",
+  "twentyfold.hint": "Dotknij stosu, aby położyć na nim dużą płytkę. Za stos równy 20 jest premia.",
+  "twentyfold.hintDone": "Wszystkie płytki rozłożone. Dotknij płytki, aby ją cofnąć.",
   "twentyfold.inviteBody": "Dwadzieścia płytek, takich samych dla was obojga. Lepsze stosy biorą pulę. Stawka: {amt}.",
   "twentyfold.inviteTitle": "Zaproszenie na pojedynek Twentyfold",
   "twentyfold.rule1": "Bierz dwadzieścia płytek po kolei. Każda trafia na jeden z pięciu stosów albo zostaje odłożona.",
@@ -168,8 +168,8 @@
   "twentyfold.title": "Twentyfold — te same dwadzieścia płytek dla obu, wygrywają lepsze stosy"
  },
  "pt": {
-  "twentyfold.hint": "Toque numa pilha para colocar nela a peça destacada, ou deixe-a de fora.",
-  "twentyfold.hintDone": "Todas as peças foram distribuídas. Toque em qualquer uma para mudar de ideia.",
+  "twentyfold.hint": "Toque numa pilha para colocar nela a peça grande. Encha a pilha até 20 exatos para o bônus.",
+  "twentyfold.hintDone": "Todas as peças foram colocadas. Toque numa peça para pegá-la de volta.",
   "twentyfold.inviteBody": "Vinte peças, as mesmas para vocês dois. As melhores pilhas levam o pote. Aposta: {amt}.",
   "twentyfold.inviteTitle": "Você foi convidado para um duelo de Twentyfold",
   "twentyfold.rule1": "Pegue as vinte peças na ordem. Cada uma vai para uma das cinco pilhas, ou fica de fora.",
@@ -182,8 +182,8 @@
   "twentyfold.title": "Twentyfold — as mesmas vinte peças para os dois, vencem as melhores pilhas"
  },
  "ru": {
-  "twentyfold.hint": "Нажмите на стопку, чтобы положить на неё плитку в рамке, или пропустите плитку.",
-  "twentyfold.hintDone": "Все плитки распределены. Нажмите на любую, чтобы передумать.",
+  "twentyfold.hint": "Нажмите на стопку, чтобы положить на неё большую плитку. За стопку ровно в 20 даётся бонус.",
+  "twentyfold.hintDone": "Все плитки разложены. Нажмите на плитку, чтобы забрать её.",
   "twentyfold.inviteBody": "Двадцать плиток, одни и те же для вас обоих. Лучшие стопки забирают банк. Ставка: {amt}.",
   "twentyfold.inviteTitle": "Вас приглашают на дуэль Twentyfold",
   "twentyfold.rule1": "Берите двадцать плиток по порядку. Каждая ложится на одну из пяти стопок или остаётся в стороне.",
@@ -196,8 +196,8 @@
   "twentyfold.title": "Twentyfold — одни и те же двадцать плиток для обоих, побеждают лучшие стопки"
  },
  "tr": {
-  "twentyfold.hint": "Çerçeveli taşı koymak için bir istife dokun ya da onu dışarıda bırak.",
-  "twentyfold.hintDone": "Tüm taşlar yerleşti. Fikrini değiştirmek için bir taşa dokun.",
+  "twentyfold.hint": "Büyük taşı koymak için bir istife dokun. Bonus için istifi tam 20 yap.",
+  "twentyfold.hintDone": "Tüm taşlar yerleşti. Geri almak için bir taşa dokun.",
   "twentyfold.inviteBody": "Yirmi taş, ikiniz için de aynı. İyi istifler potu alır. Bahis: {amt}.",
   "twentyfold.inviteTitle": "Bir Twentyfold düellosuna davetlisin",
   "twentyfold.rule1": "Yirmi taşı sırasıyla al. Her biri beş istiften birine gider ya da dışarıda kalır.",
@@ -210,8 +210,8 @@
   "twentyfold.title": "Twentyfold — ikisi için de aynı yirmi taş, iyi istifler kazanır"
  },
  "vi": {
-  "twentyfold.hint": "Chạm vào một chồng để đặt ô có khung lên đó, hoặc bỏ ô đó ra.",
-  "twentyfold.hintDone": "Mọi ô đã được xếp. Chạm vào ô bất kỳ để đổi ý.",
+  "twentyfold.hint": "Chạm vào một chồng để đặt ô lớn lên đó. Xếp chồng đúng 20 để nhận thưởng.",
+  "twentyfold.hintDone": "Mọi ô đã được xếp. Chạm vào một ô để lấy lại.",
   "twentyfold.inviteBody": "Hai mươi ô, giống nhau cho cả hai bạn. Các chồng tốt hơn lấy trọn hũ. Cược: {amt}.",
   "twentyfold.inviteTitle": "Bạn được mời vào trận Twentyfold",
   "twentyfold.rule1": "Lấy hai mươi ô theo thứ tự. Mỗi ô đặt lên một trong năm chồng, hoặc bạn bỏ ra.",
@@ -224,8 +224,8 @@
   "twentyfold.title": "Twentyfold — hai mươi ô như nhau cho cả hai, chồng tốt hơn sẽ thắng"
  },
  "zh": {
-  "twentyfold.hint": "点一摞，把带框的牌块放上去，或者不用它。",
-  "twentyfold.hintDone": "所有牌块都已处理。点任意一张即可更改。",
+  "twentyfold.hint": "点一摞，把大牌块放上去。正好凑满 20 有奖励。",
+  "twentyfold.hintDone": "所有牌块都已用完。点一个牌块可收回。",
   "twentyfold.inviteBody": "二十张牌块，你们俩完全相同。堆得更好者赢得奖池。押注：{amt}。",
   "twentyfold.inviteTitle": "邀请你参加 Twentyfold 对决",
   "twentyfold.rule1": "按顺序处理二十张牌块。每张放到五摞之一上，或者不用。",

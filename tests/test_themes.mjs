@@ -1,4 +1,4 @@
-/* Wallet THEMES (static/interface.css + interface.js + i18n.js).
+/* THEMES (static/theme.css for every page; the picker is in interface.js, the first-paint apply in i18n.js).
  *
  * A theme replaces the WHOLE palette — page ground, card surfaces, borders, the three text weights and
  * the accent pair. Tinting surfaces toward a hue is precisely how a theme quietly makes text unreadable,
@@ -17,7 +17,8 @@ import { dirname, join } from 'node:path';
 // checked the deployed file instead of the one under review, and three tests went stale unnoticed (2026-09-27).
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const R = join(ROOT, 'static') + '/';
-const css = readFileSync(R + 'interface.css', 'utf8');
+const css = readFileSync(R + 'theme.css', 'utf8');              // the one sheet every page wears
+const walletCss = readFileSync(R + 'interface.css', 'utf8');    // the wallet's own parts on top of it
 const js  = readFileSync(R + 'interface.js', 'utf8');
 const i18 = readFileSync(R + 'i18n.js', 'utf8');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -68,7 +69,7 @@ for (const id of new Set(cssIds)) {
 }
 
 check('no accent colour is left hardcoded (a theme must reach the glow and shadows too)',
-  !/rgba\(\s*0\s*,\s*173\s*,\s*147/.test(css));
+  !/rgba\(\s*0\s*,\s*173\s*,\s*147/.test(css + walletCss));
 check('the alpha washes go through --accent-rgb', (css.match(/rgba\(var\(--accent-rgb\)/g) || []).length >= 4);
 
 check('the theme is applied before first paint, from a NON-module script',
@@ -89,7 +90,7 @@ check('the picker is keyboard-reachable and states which is active',
 // A theme that stops at the wallet is the bug this file grew out of: game pages load no shared stylesheet
 // and the SDK hardcoded its own palette, so the wallet themed and every game stayed brand teal.
 const sdk = readFileSync(R + 'nadodapp.js', 'utf8');
-const tok = readFileSync(R + 'theme.css', 'utf8');
+const tok = css;
 const svg = readFileSync(R + 'logo.svg', 'utf8');
 const html = readFileSync(R + 'interface.html', 'utf8');
 
@@ -137,7 +138,7 @@ check('...applied to checkboxes generally, so a new control is themed by default
 // only in interface.css; `.switch` was an unstyled class that fell through to a NATIVE checkbox — a white
 // square on a dark card, sitting right below the .tgl pill in the same panel. `.switch` is now that pill
 // drawn on the input itself, and .tgl is deleted rather than kept in parallel.
-const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');   // prose still explains .tgl; only RULES matter
+const rules = (css + walletCss).replace(/\/\*[\s\S]*?\*\//g, '');   // prose still explains .tgl; only RULES matter
 check('.tgl is gone — a single toggle implementation remains',
   !/\.tgl\b/.test(rules) && !/tgl-track/.test(read('static/interface.html') + read('static/interface.js')));
 check('.switch is drawn, not left to the browser',
@@ -145,7 +146,7 @@ check('.switch is drawn, not left to the browser',
 check('...with a knob that moves on :checked', /\.switch:checked::after[^}]*translateX/.test(css));
 check('an unchecked NATIVE box paints dark, not white', /color-scheme:\s*dark/.test(css));
 check('text ON the accent follows the theme ground, not a teal-era constant',
-  !/color:\s*#04110a/.test(css));
+  !/color:\s*#04110a/.test(css + walletCss));
 
 // A button label is --bg on --accent; on a light accent (toxic, hazard, aqua) a fixed near-black was
 // wrong, and a theme whose ground is close to its accent would render an unreadable button.
@@ -159,27 +160,14 @@ for (const [sel, id] of [[':root', 'teal'], ...[...new Set(cssIds)].map((i) => [
     ratio(bg, acc) >= 4.5);
 }
 
-// ---- UNIVERSALITY: the theme has to reach the game pages, not just the wallet ------------------------
-// Game pages carry their own inline <style> and load no shared stylesheet — theme.css is injected by the
-// SDK. So anything they need must be IN theme.css: the tokens, the component rules, and the legacy var
-// names (--elev/--dim/--accent2) those 24 pages were written against and still hardcode as brand teal.
-const theme = read('static/theme.css');
-check('theme.css carries the shared component region, not just tokens',
-  /SHARED-COMPONENTS/.test(theme) && /\.switch/.test(theme));
-check('the toggle is defined ONCE — theme.css copies interface.css verbatim',
-  (css.match(/>>> SHARED-COMPONENTS([\s\S]*?)<<< SHARED-COMPONENTS/) || [])[1] ===
-  (theme.match(/>>> SHARED-COMPONENTS([\s\S]*?)<<< SHARED-COMPONENTS/) || [])[1]);
+// ---- UNIVERSALITY: one sheet, so the wallet cannot hold a second copy of anything the pages share --------------
+check('the wallet sheet defines no palette of its own', !/--(bg|txt|accent|border)\s*:/.test(walletCss) && !/data-theme/.test(walletCss));
 for (const a of ['--elev', '--elev2', '--dim', '--faint', '--accent2']) {
-  check(`theme.css overrides the legacy name ${a} the game pages use`,
-    new RegExp(a.replace('-', '\\-') + ':\\s*var\\(').test(theme));
+  check(`theme.css still answers to ${a}, the short name game pages use`,
+    new RegExp(a + ':\\s*var\\(').test(css));
 }
-check('the page glow derives from the accent (all 24 game pages hardcoded teal)',
-  /radial-gradient\([^)]*rgba\(var\(--accent-rgb\)/.test(theme));
-// every palette must supply the aliases, or a theme would half-apply on a game page
-for (const id of [...new Set(cssIds)]) {
-  const blk = (theme.match(new RegExp(`html\\[data-theme="${id}"\\]\\s*\\{([^}]*)\\}`)) || [])[1] || '';
-  check(`${id}: exports both vocabularies`, /--accent2:/.test(blk) && /--accent-2:/.test(blk));
-}
+check('the line-work behind a page is drawn in the theme colour, not a fixed one',
+  /body::before\s*\{[^}]*rosette\.svg[^}]*\}/.test(css) && /body::before\s*\{[^}]*var\(--/.test(css));
 
 console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'ALL THEME CHECKS PASSED'));
 process.exit(fails ? 1 : 0);

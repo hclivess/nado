@@ -3,8 +3,8 @@
  *
  * Run: node tests/test_the_header_wallet_button_follows_a_language_change.mjs
  *
- * static/nadodapp.js draws the button itself ("Connect wallet" until sign-in), so i18n's rewrite of the tagged
- * nodes never reached it: switched Arabic → English → Czech, Land's header still read "ربط المحفظة" beside a
+ * static/nadodapp.js draws the button itself ("Sign in" until sign-in), so i18n's rewrite of the tagged
+ * nodes never reached it: switched Arabic → English → Czech, Land's header still read "تسجيل الدخول" beside a
  * Czech page until a reload. This drives the REAL wireWallet with a stubbed DOM, fires "nado-lang" the way
  * static/i18n.js does, and reads the button back.
  */
@@ -30,9 +30,9 @@ globalThis.window = globalThis;
 globalThis.addEventListener = bus.addEventListener.bind(bus);
 globalThis.dispatchEvent = bus.dispatchEvent.bind(bus);
 globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
-const WORDS = { ar: "ربط المحفظة", en: "Connect wallet", cs: "Připojit peněženku" };
+const WORDS = { ar: "تسجيل الدخول", en: "Sign in", cs: "Přihlásit se" };
 let LANG = "ar";
-globalThis.t = (k, d) => (k === "sdk.connectWallet" ? WORDS[LANG] : d);
+globalThis.t = (k, d) => (k === "sdk.signIn" ? WORDS[LANG] : d);
 
 await import("./protocol_hook.mjs");
 const { wireWallet, renderWallet } = await import(new URL("../static/nadodapp.js", import.meta.url).href);

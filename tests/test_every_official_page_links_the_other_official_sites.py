@@ -12,7 +12,7 @@ website's own header (website/*.html) names the same sites. Pinned here:
   2. every static page that loads i18n.js shows the strip with every site, marks the page it is on, and
      translates it (Polish);
   3. the strip never sits under a fixed or sticky element of the page (Land's full-screen header opts out
-     with <meta name="nado-sitebar" content="off">, and so does website/apps.html, whose header is the nav);
+     with <meta name="nado-sitebar" content="off">);
   4. an iframe never gets a second strip.
 """
 import glob, http.server, re, shutil, sys, threading, time
@@ -29,11 +29,11 @@ SITES = ["nadochain.com", "get.nadochain.com", "dex.nadochain.com", "airdrop.nad
 rt = open(os.path.join(ROOT, "static/i18n/runtime.js.tmpl")).read()
 T.check("1. the runtime strip names every official site",
         all(("https://" + s) in rt for s in SITES), [s for s in SITES if ("https://" + s) not in rt])
-for f in ["index", "apps", "emission", "production"]:
-    s = open(os.path.join(ROOT, f"website/{f}.html")).read()
+for f in ["website/index", "website/apps", "website/emission", "website/production", "forum/static/index"]:
+    s = open(os.path.join(ROOT, f"{f}.html")).read()
     nav = s[s.index("<nav"):s.index("</nav>")]
-    T.check(f"1. website/{f}.html's header links the DEX and the airdrop",
-            "https://dex.nadochain.com/" in nav and "https://airdrop.nadochain.com/" in nav)
+    T.check(f"1. {f}.html opens with the same strip, naming every site", all(("https://" + x) in nav for x in SITES),
+            [x for x in SITES if ("https://" + x) not in nav])
 idx = open(os.path.join(ROOT, "website/index.html")).read()
 T.check("1. the website's own dictionary translates the two new header links in every language",
         idx.count('"nav.dex":') == idx.count('"nav.apps":') and idx.count('"nav.airdrop":') == idx.count('"nav.apps":')

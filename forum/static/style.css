@@ -1,94 +1,59 @@
-/* Unified with the NADO miner (static/interface.css): same teal-green palette, elevation, and header. */
-:root{
-  --bg:#0b0f14; --bg-elev:#131a23; --bg-elev2:#1a232e; --border:#243140;
-  --txt:#e6edf3; --txt-dim:#93a1b0; --txt-faint:#5d6b7a;
-  --accent:#00ad93; --accent-2:#00c9a7; --danger:#f85149;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 var(--sans)}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+/* The forum's own parts: boards, threads, posts, profiles. Palette, type, header, cards, buttons and fields are the shared
+ * look every NADO page wears (/static/theme.css, loaded before this file). Add here only what no other page has. */
+:root { --page: 860px; }
+header { flex-wrap: wrap; }
+.who { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; color: var(--dim); font-size: 13px; }
+.btn.sm { padding: 6px 11px; font-size: 13px; }
 
-/* header — mirrors the miner's header.app: sticky, translucent + blur, logo + wordmark */
-.fhead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:7px 14px;background:rgba(11,15,20,.82);backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
-.fhead .logo{width:26px;height:26px;flex:none;display:block}
-.brand{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
-.brand-title{font-weight:800;font-size:14px;letter-spacing:.2px;color:var(--txt)}
-.brand-title .accent2{color:var(--accent-2);font-weight:700}
-.brand-sub{font-size:11px;color:var(--txt-dim);font-weight:600;margin-top:1px}
-.who{margin-left:auto;font-size:13px;color:var(--txt-dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.ffoot{max-width:820px;margin:0 auto;padding:18px 16px;color:var(--txt-faint);font-size:12px;text-align:center}
+/* New thread / Reply: title, body, controls */
+.card > input, .card > textarea { display: block; width: 100%; margin: 0 0 10px; }
+.card > .err { margin-top: 8px; }
+.card > .err:empty { display: none; }
+textarea { min-height: 110px; resize: vertical; }
+.row { align-items: center; }
+.row > * { flex: 0 1 auto; }
+.row > .grow, .row > select { flex: 1 1 0; width: auto; }
 
-.btn{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04110a;border:1px solid transparent;
-  border-radius:11px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:14px;
-  box-shadow:0 6px 20px rgba(0,173,147,.30);transition:transform .05s ease, box-shadow .15s}
-.btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,173,147,.42)}
-.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--border);font-weight:600;box-shadow:none}
-.btn.ghost:hover{border-color:var(--accent);transform:none;box-shadow:none}
-.btn.sm{padding:5px 10px;font-size:13px}
+.board-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.board-row h3 { margin: 0 0 2px; font-size: 18px; }
+.board-row p { margin: 0; color: var(--dim); font-size: 13.5px; }
+.count { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.thread-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.thread-row:last-child { border-bottom: 0; }
+.thread-row a { font-weight: 650; }
+.meta, .faint, .locked, .crumb { color: var(--faint); }
+.meta { font-size: 12.5px; }
+.crumb { font-size: 13px; margin-bottom: 8px; }
+main h1 { font-size: 27px; line-height: 1.2; margin: 6px 0 14px; overflow-wrap: anywhere; }
+main h2 { font-size: 19px; }
+.pill { margin-inline-start: 6px; }
+.pill.mod, .pill.reward { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.pill.del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.pill.reward, .pill.bal, .balnum, .addr { font-family: var(--mono); }
 
-.card{background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:12px 0}
-/* consistent spacing inside compose cards (New thread / Reply): title, body, controls */
-.card > h2{margin:0 0 10px}
-.card > input, .card > textarea{display:block;width:100%;margin:0 0 10px}
-.card > .err:empty{display:none}
-.card > .err{margin-top:8px}
-.board-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.board-row h3{margin:0 0 2px;font-size:16px}
-.board-row p{margin:0;color:var(--txt-dim);font-size:13px}
-.count{color:var(--txt-faint);font-size:13px;white-space:nowrap}
-.thread-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
-.thread-row:last-child{border-bottom:0}
-.thread-row a{font-weight:600}
-.meta{color:var(--txt-faint);font-size:12px}
-.pill{display:inline-block;background:rgba(0,173,147,.10);color:var(--accent-2);border:1px solid rgba(0,173,147,.35);
-  border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px}
-.pill.mod{background:rgba(210,153,34,.12);color:#d29922;border-color:rgba(210,153,34,.4)}
-.pill.pid{background:rgba(0,201,167,.10);color:var(--accent-2);border-color:rgba(0,201,167,.4)}
-.pill.reward{background:rgba(210,153,34,.10);color:#d29922;border-color:rgba(210,153,34,.4);font-family:var(--mono)}
-.post{border:1px solid var(--border);border-radius:11px;background:var(--bg-elev2);padding:12px 14px;margin:10px 0}
-.post .phead{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--txt-dim);margin-bottom:6px}
-.post .body{white-space:pre-wrap;word-break:break-word}
+.post { border: 1px solid var(--border); border-radius: var(--radius); background: var(--elev); padding: 14px 16px; margin: 10px 0; }
+.post.deleted { opacity: .55; border-style: dashed; }
+.post .phead { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12.5px; color: var(--dim); margin-bottom: 8px; }
 /* a draft brought by a link reads as it will once posted (app.js draftFor) */
-.draft .body{white-space:pre-wrap;word-break:break-word}
-.post .body code{font-family:var(--mono);background:#0a1017;border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:13px}
-.addr{font-family:var(--mono);color:var(--accent-2)}
-input,textarea,select{width:100%;background:var(--bg-elev2);color:var(--txt);border:1px solid var(--border);
-  border-radius:11px;padding:9px 10px;font:inherit}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
-textarea{min-height:96px;resize:vertical}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.crumb{color:var(--txt-faint);font-size:13px;margin-bottom:6px}
-h1{font-size:22px;margin:6px 0 12px}
-h2{font-size:18px;margin:14px 0 6px}
-.loading,.empty{color:var(--txt-faint);text-align:center;padding:30px}
-.note{color:var(--txt-dim);font-size:13px}
-.err{color:var(--danger);font-size:13px}
-.locked{color:var(--txt-faint);font-style:italic}
-.tally{margin-top:8px;color:var(--accent-2);font-size:13px}
+.post .body, .draft .body { white-space: pre-wrap; word-break: break-word; max-width: 72ch; }
+.post .body code { font-family: var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+.loading, .empty { color: var(--dim); text-align: center; padding: 30px; }
+.note { color: var(--dim); font-size: 13.5px; }
+.err { color: var(--danger); font-size: 13.5px; }
+.locked { font-style: italic; }
+.tally { margin-top: 8px; color: var(--accent-2); font-size: 13.5px; }
 
-/* profiles & aliases */
-a.ulink{color:var(--accent-2);font-weight:600}
-a.ulink:hover{text-decoration:underline}
-.pill.bal{background:rgba(0,201,167,.10);color:var(--accent-2);border-color:rgba(0,201,167,.4);font-family:var(--mono)}
-.profile .prow{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--border);align-items:baseline}
-.profile .prow:last-of-type{border-bottom:0}
-.plabel{flex:0 0 130px;color:var(--txt-dim);font-size:13px}
-.addr.full{word-break:break-all;font-size:13px}
-.balnum{font-family:var(--mono);color:var(--accent-2);font-weight:700}
-.faint{color:var(--txt-faint)}
-.mt{margin-top:10px}
-.row select{width:auto;flex:1}
-a.btn{display:inline-block;text-decoration:none}
-a.btn:hover{text-decoration:none}
+.addr, a.ulink, .balnum { color: var(--accent-2); }
+a.ulink { font-weight: 600; }
+.addr.full { word-break: break-all; font-size: 13px; }
+.balnum { font-weight: 700; }
+.profile .prow { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+.profile .prow:last-of-type { border-bottom: 0; }
+.plabel { flex: 0 0 130px; color: var(--dim); font-size: 13px; }
 
-/* moderation UI */
-.pill.del{background:rgba(248,81,73,.10);color:var(--danger);border-color:rgba(248,81,73,.4)}
-.modbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.pmod{display:inline-flex;gap:6px;margin-left:auto}
-.post.deleted{opacity:.55;border-style:dashed}
+.modbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.pmod { display: inline-flex; gap: 6px; margin-inline-start: auto; }
+
+@media (max-width: 560px) { .who { flex: 1 1 100%; justify-content: flex-start; order: 5; } .plabel { flex-basis: 96px; } }
+.board-row h3 a, .thread-row a, a.ulink { text-decoration: none; }
+.board-row h3 a:hover, .thread-row a:hover, a.ulink:hover { text-decoration: underline; }

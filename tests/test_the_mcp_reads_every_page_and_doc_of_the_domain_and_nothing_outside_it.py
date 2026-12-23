@@ -41,7 +41,7 @@ check("a doc carries its file on GitHub", url["doc/renewal"] == "https://github.
 
 # 3
 w = data("nado_read", {"page": "app/interface"})
-check("the wallet reads as words, without its scripts or styles", "NADO Wallet" in w["title"] and "Get started" in w["text"]
+check("the wallet reads as words, without its scripts or styles", "NADO Wallet" in w["title"] and "Your wallet is encrypted on this device" in w["text"]
       and "function" not in w["text"] and "{display" not in w["text"], w["text"][:200])
 check("a page is also read by its url", data("nado_read", {"page": "https://land.nadochain.com/"})["id"] == "app/land")
 big = max((p for p in data("nado_pages", {"kind": "doc"})["pages"]), key=lambda p: p["chars"])

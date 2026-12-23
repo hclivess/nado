@@ -30,8 +30,15 @@ const ID_MAX = 4294967296;            // 2^32 — ids are slot keys (see the con
 const LS_POS = "nado_dex_pos";
 function posFor(poolId) {                            // your LP slot for this pool — created once, invisibly
   let m = {}; try { m = JSON.parse(localStorage.getItem(LS_POS) || "{}"); } catch (e) {}
-  if (!m[poolId]) { m[poolId] = randId(); try { localStorage.setItem(LS_POS, JSON.stringify(m)); } catch (e) {} }
-  return m[poolId];
+  // a slot belongs to the first wallet that deposits into it (dex.py fundn). A second wallet in the same browser was handed
+  // the first one's slot and the contract refused its every deposit; it gets its own (posTaken, 2026-12-23)
+  const own = poolId + ":" + dapp.me, k = m[own] ? own : poolId;
+  if (!m[k]) { m[k] = randId(); try { localStorage.setItem(LS_POS, JSON.stringify(m)); } catch (e) {} }
+  return m[k];
+}
+function posTaken(poolId) {                          // that slot is another wallet's: this wallet gets one of its own
+  let m = {}; try { m = JSON.parse(localStorage.getItem(LS_POS) || "{}"); } catch (e) {}
+  m[poolId + ":" + dapp.me] = randId(); try { localStorage.setItem(LS_POS, JSON.stringify(m)); } catch (e) {}
 }
 const toUnits = (nado) => { try { return BigInt(nadoToRaw(nado)) / UNIT; } catch (e) { return 0n; } };
 const fromUnits = (u) => rawToNado((BigInt(u) * UNIT).toString());
@@ -71,7 +78,7 @@ async function refreshAssets() {
     ]);
     const map = {};
     for (const a of (reg.assets || [])) map[akey(a.id)] = { sym: a.sym, name: a.name, dec: Number(a.dec) || 0,
-      id: String(a.id), bal: null, supply: String(a.supply || "0"), holders: Number(a.holders) || 0 };
+      id: String(a.id), bal: null, supply: String(a.supply || "0"), mint: !!a.mintable, holders: Number(a.holders) || 0 };
     for (const a of ((mine && mine.assets) || []))
       if (map[akey(a.id)]) map[akey(a.id)].bal = a.balance != null ? String(a.balance) : null;
     if (Object.keys(map).length || !Object.keys(assetReg).length) assetReg = map;
@@ -146,14 +153,111 @@ function renderPools() {
   });
 }
 
-function renderLiq() {
-  const el = $("liqPos");
-  if (!el || !sel || !lastSto) return;
-  const p = poolOf(lastSto, sel), sym = tokSym(p.asset);
-  { const x = $("exitRow"); if (x) x.classList.toggle("hidden", !(p.sup > 0n)); }   // nothing to withdraw from an empty pool
-  const t = $("addT"); if (t) t.placeholder = LT("lqSymPh", "{s} amount", { s: sym });
-  el.innerHTML = LT("lqPos", "You are adding to the {s} / NADO pool. Position id {id} — it lives in this browser; note it down if you clear site data (your wallet key plus this id recovers the position).",
-    { s: esc(sym), id: `<span class="mono">${esc(String(posFor(p.id)))}</span>` });
+// ---- SUPPLYING LIQUIDITY (#258): one form, one button. A transaction carries one currency, so supplying takes a NADO deposit,
+// a token deposit and a join; the page used to show those as three numbered buttons to press in the right order, never said
+// which had landed, and let a deposit be sent twice. Now the button is always the NEXT step, and what has landed is read from
+// the contract (/exec/amm/position), so a reload or another tab continues where the chain is. Pinned by
+// tests/test_supplying_liquidity_is_one_button_that_follows_the_chain.py.
+const LQ_MIN = 1000n;                                 // dex.py MIN_SEED: what each side of an empty pool needs
+// The next step for these amounts. pos = what the chain holds for you: pn/pt deposited and not yet in the pool, sh your shares.
+// In a pool with a price the token side is what join() asks for that NADO (the same floors as the contract), whatever was
+// typed; in an empty one both sides are the person's own, and set the price.
+function lqPlan(p, pos, wantN, wantT) {
+  const n = wantN > pos.pn ? wantN : pos.pn, live = p.rn > 0n && p.sup > 0n;
+  const sh = live ? n * p.sup / p.rn : n;
+  const t = live ? sh * p.rt / p.sup : wantT > pos.pt ? wantT : pos.pt;
+  const out = { n, t, sh, units: 0n };
+  if (n <= 0n || (!live && t <= 0n)) return { ...out, step: "" };
+  if (live ? t <= 0n : n < LQ_MIN || t < LQ_MIN) return { ...out, step: "small" };
+  if (n > pos.pn) return { ...out, step: "n", units: n - pos.pn };
+  if (t > pos.pt) return { ...out, step: "t", units: t - pos.pt };
+  return { ...out, step: "join" };
+}
+let lqPos = null, lqBusy = false, lqPct = 100;
+const LQ_WAIT = "nado_dex_lqwait", LQ_WAIT_MS = 180000;    // a sent step is waited for this long, then offered again
+const vmDigest = (addr) => bytesWord(blake2s(new TextEncoder().encode(JSON.stringify(["zkvmaddr", String(addr)])), LP_PERSON));
+async function readLq(pid) {
+  if (!dapp.me) { lqPos = { pid, id: 0, pn: 0n, pt: 0n, sh: 0n }; return; }
+  const id = posFor(pid);
+  try {
+    const r = await fetch(base() + "/exec/amm/position?ns=" + dapp.ns + "&provisional=1&id=" + id, { cache: "no-store" }), j = await r.json();
+    // only the node's own "no such position" means nothing is there; any other failed read keeps the last reading
+    if (!j.position && !(r.status === 404 && j.error === "no such position")) return;
+    const v = j.position || {}, own = BigInt(v.owner_digest || 0), pn = BigInt(v.pending_nado_units || 0), pt = BigInt(v.pending_coin_units || 0), sh = BigInt(v.shares || 0);
+    if (own !== 0n && own !== BigInt(vmDigest(dapp.me))) return posTaken(pid);
+    lqPos = { pid, id, pn, pt, sh };
+    const w = lpRead(LQ_WAIT, null);
+    if (w && w.id === id && (w.was !== [pn, pt, sh].join() || Date.now() - w.at > LQ_WAIT_MS)) {
+      lpWrite(LQ_WAIT, null);
+      if (w.step === "join" && sh > BigInt(w.was.split(",")[2])) lqType("", "");     // it is in the pool: the form is empty again
+    }
+  } catch (e) {}
+}
+const lqMine = () => (lqPos && String(lqPos.pid) === String(sel) && (!dapp.me || lqPos.id === posFor(sel)) ? lqPos : null);
+const lqSent = (pos, step) => lpWrite(LQ_WAIT, { id: pos.id, step, was: [pos.pn, pos.pt, pos.sh].join(), at: Date.now() });
+let lqTyping = false;                                  // stickyInputs listens for "input", and so does lqPair: not for our own
+function lqType(n, t) {                                // write both boxes, and let stickyInputs remember them
+  lqTyping = true;
+  try { for (const [id, v] of [["addN", n], ["addT", t]]) { const e = $(id); if (e) { e.value = v; e.dispatchEvent(new Event("input")); } } }
+  finally { lqTyping = false; }
+}
+// in a pool with a price, either amount gives the other
+function lqPair(from) {
+  if (lqTyping || !sel || !lastSto) return;
+  const p = poolOf(lastSto, sel);
+  if (p.rn > 0n && p.sup > 0n) {
+    const raw = ($(from).value || "").trim();
+    if (!raw) lqType("", "");
+    else if (from === "addN") { const u = toUnits(raw), t = u * p.sup / p.rn * p.rt / p.sup; lqType($("addN").value, t > 0n ? tokFromUnits(t, p.asset) : ""); }
+    else { const u = tokToUnits(raw, p.asset), n = (u * p.rn + p.rt - 1n) / p.rt; lqType(n > 0n && u > 0n ? fromUnits(n) : "", $("addT").value); }
+  }
+  paintLiq();
+}
+async function renderLiq() {
+  if (!$("btnLq") || curMode !== "pool" || !sel || !lastSto) return;
+  paintLiq();
+  if (lqBusy) return;
+  lqBusy = true;
+  try { await readLq(sel); } finally { lqBusy = false; }
+  paintLiq();
+}
+const lqNow = () => {
+  const p = poolOf(lastSto, sel), pos = lqMine();
+  return { p, pos, sym: tokSym(p.asset), plan: pos && lqPlan(p, pos, toUnits(($("addN").value || "").trim()), tokToUnits($("addT").value, p.asset)) };
+};
+function paintLiq() {
+  const btn = $("btnLq"); if (!btn || !sel || !lastSto) return;
+  const { p, pos, sym, plan } = lqNow(), live = p.rn > 0n && p.sup > 0n, tok = (u) => tokFromUnits(u, p.asset);
+  const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+  const show = (id, on) => $(id).classList.toggle("hidden", !on);
+  set("lqSym", sym); $("lqPosId").innerHTML = LT("lqPosId", "Your position in this pool has the number {id}. It is kept in this browser; with your wallet key, that number finds the position again.", { id: `<span class="mono">${esc(String(posFor(p.id)))}</span>` });
+  const bn = execUnits(), bt = tokenUnits(p.asset);
+  set("lqBalN", bn == null ? "" : LT("swBal", "Balance {v}", { v: fromUnits(bn) })); set("lqBalT", bt == null ? "" : LT("swBal", "Balance {v}", { v: tok(bt) }));
+  // the price these amounts go in at
+  const px = live ? nadoPerTok(p) : plan && plan.n > 0n && plan.t > 0n ? nadoPerTok({ ...p, rn: plan.n, rt: plan.t }) : 0;
+  set("lqPx", !px ? "" : live ? LT("lqPriceAt", "Pool price: 1 {s} = {p} NADO", { s: sym, p: fmtPrice(px) }).replace("= <", "<") : LT("lqPriceSet", "You set the opening price: 1 {s} = {p} NADO", { s: sym, p: fmtPrice(px) }).replace("= <", "<"));
+  const w = lpRead(LQ_WAIT, null), wait = !!(w && pos && w.id === pos.id), typed = (id) => Number($(id).value) > 0;
+  // amounts typed and too small to count (the contract counts in whole units) get the minimum named, not "enter an amount"
+  const k = !plan ? "" : plan.step || (typed("addN") && (live || typed("addT")) ? "small" : "");
+  const no = plan && dapp.me && (k === "n" ? bn != null && plan.units > bn : k === "t" ? bt != null && plan.units > bt : false);
+  const label = !pos ? LT("lqReading", "Reading your position…") : wait ? LT("lqWait", "Confirming on the chain…")
+    : k === "" ? LT("otcEnterAmt", "Enter an amount")
+    : k === "small" ? LT("lqSmall", "Start with at least {a} NADO and {b} {s}", { a: fromUnits(live ? p.rn / (p.rt < p.rn ? p.rt : p.rn) + 1n : LQ_MIN), b: tok(live ? 1n : LQ_MIN), s: sym })
+    : no ? LT("lqShort", "Not enough {s}", { s: k === "n" ? "NADO" : sym })
+    : k === "n" ? LT("lqDep", "Deposit {a} {s}", { a: fromUnits(plan.units), s: "NADO" })
+    : k === "t" ? LT("lqDep", "Deposit {a} {s}", { a: tok(plan.units), s: sym }) : LT("lqAdd", "Add liquidity");
+  if (!btn.dataset.busy) { set("btnLq", label); btn.disabled = !pos || wait || !k || k === "small" || no; }
+  const at = { n: 1, t: 2, join: 3 }[k];
+  set("lqStep", at && !wait ? LT("lqStepOf", "Step {n} of 3. Each step is one approval, and deposits stay yours until the last.", { n: at }) : "");
+  // what is deposited and not in the pool yet, and what is in it
+  const held = !!pos && (pos.pn > 0n || pos.pt > 0n);
+  show("lqHeld", held); show("exitRow", !!pos && pos.sh > 0n && p.sup > 0n);
+  if (held) set("lqHeldV", LT("lqHeldV", "Deposited, not in the pool yet: {a} NADO + {b} {s}", { a: fromUnits(pos.pn), b: tok(pos.pt), s: sym }));
+  if (pos && pos.sh > 0n && p.sup > 0n) {
+    const pc = Number(pos.sh * 10000n / p.sup) / 100;
+    set("lqMineV", LT("lqMineV", "{a} NADO + {b} {s}, {p}% of the pool", { a: fromUnits(p.rn * pos.sh / p.sup), b: tok(p.rt * pos.sh / p.sup), s: sym, p: pc < 0.01 ? "<0.01" : pc }));
+    document.querySelectorAll("#lqPcts button").forEach((b) => { const on = Number(b.dataset.p) === lqPct; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  }
 }
 // BUY / SELL (operator 2026-12-13: "there are no buy/sell buttons anywhere and that's very unfamiliar to users").
 // A pool market is TOKEN / NADO, so Buy = pay NADO for the token (n2t) and Sell = the token for NADO (t2n) — the side
@@ -171,7 +275,7 @@ function paintSwapSide(dir, sym) {
   if (btn && !btn.disabled) btn.textContent = dir === "n2t" ? LT("bsBuyS", "Buy {s}", { s: sym }) : LT("bsSellS", "Sell {s}", { s: sym });
 }
 // a token's mark: NADO's own, or a disc in a colour fixed by the symbol with its initials — drawn, never an emoji (#232)
-const nadoMarkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0f2a26"/><path d="M7 16.5V7.5l10 9V7.5" fill="none" stroke="#00c9a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const nadoMarkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0f2a26"/><path d="M7 16.5V7.5l10 9V7.5" fill="none" stroke="#35d6b4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tokMark(sym) {
   sym = String(sym || "?").toUpperCase();
   if (sym === "NADO") return nadoMarkSvg;
@@ -216,7 +320,7 @@ function setOtcSide(kind) {
 // with a FRESH secret, so revealing one part's secret opens no other part and not the order. Each taken order or part is
 // its own swap, one at a time; when nothing at the price can be taken, the best order is named with what is left of it.
 function otcMatch() {
-  const buy = (($("otcKind") || {}).value) === "2", px = otcNum("otcPx"), want = otcNum("otcNado");
+  const buy = (($("otcKind") || {}).value) === "2", px = otcPxNado(), want = otcNum("otcNado");
   if (!(want > 0) || !(px > 0)) return { take: [], n: 0, f: 0, best: null };
   // buying NADO takes asks that give at least px NADO per coin; selling takes bids that ask at most px
   const side = otcOrders().filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0
@@ -279,7 +383,11 @@ function otcBtn() {
     : buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
   if (!pb.title) pb.disabled = !(amt && (m.take.length || otcAddrOk));    // a market-level block (title set) wins
 }
-// ---- the order's price: NADO per 1 coin, opened at the market; either amount fills the other at it ----
+// ---- the order's price, opened at the market; either amount fills the other at it ----
+// INVARIANT (#258): the field reads as every other price on the page does, "1 NADO = 0.0006476 ETH". It asked for NADO per
+// coin (1544.07) beside a chart, a book and a header in coin per NADO, so a price read off the chart could not be typed in.
+// The book itself is held in NADO per coin (otcPrice), so the turn happens here and in otcPxMarket, nowhere else.
+const otcPxNado = () => { const v = otcNum("otcPx"); return v > 0 ? 1 / v : 0; };
 const otcNum = (id) => Number(((($(id) || {}).value) || "").trim().replace(/[\s']/g, "").replace(",", "."));
 const otcFmt = (v, dp) => { if (!(v > 0) || !isFinite(v)) return "";
   const s = v >= 1 ? v.toFixed(Math.min(dp, 6)) : v.toFixed(Math.min(dp, Math.max(2, 5 - Math.floor(Math.log10(v)))));
@@ -299,7 +407,7 @@ const fitAmt = (el) => { if (!el) return; el.style.fontSize = "";
   const tw = _fitCtx.measureText(el.value).width;
   if (tw > w) el.style.fontSize = Math.max(16, Math.floor(base * w / tw)) + "px"; };
 function otcPxSync(from) {
-  const px = otcNum("otcPx"), n = $("otcNado"), c = $("otcFAmt");
+  const px = otcPxNado(), n = $("otcNado"), c = $("otcFAmt");
   if (px > 0 && n && c) {
     if (from === "coin") n.value = otcFmt(otcNum("otcFAmt") * px, 10);
     else c.value = otcFmt(otcNum("otcNado") / px, 18);
@@ -310,8 +418,10 @@ function otcPxSync(from) {
 }
 function otcPxMarket(force) {
   const el = $("otcPx"), m = otcMarketPx(); if (!el) return;
-  const sig = (x) => otcFmt(x, Math.max(0, 6 - Math.floor(Math.log10(x)) - 1));   // ~6 significant digits: 1492.54, 0.0067
-  if (force || (!el.dataset.touched && m > 0)) { el.value = sig(m); if (force) delete el.dataset.touched; otcPxSync("nado"); }
+  // a price belongs to the market it was typed on: carried over, an ETH price stood as the BTC one (#258)
+  if (el.dataset.mk !== xsel) { el.dataset.mk = xsel; delete el.dataset.touched; el.value = ""; }
+  const sig = (x) => otcFmt(x, Math.max(0, 6 - Math.floor(Math.log10(x)) - 1));   // ~6 significant digits: 0.000647607
+  if (m > 0 && (force || !el.dataset.touched)) { el.value = sig(1 / m); if (force) delete el.dataset.touched; otcPxSync("nado"); }
 }
 // the market header's Buy / Sell: this market's trade form, on that side, in view and ready to type
 function tradeSide(buy) {
@@ -389,12 +499,15 @@ function renderSwap() {
   setTxt("getBal", getBalU === null ? "" : LT("swBal", "Balance {v}", { v: (dir === "n2t" ? tokFromUnits(getBalU, p.asset) : fromUnits(getBalU)) + " " + getSym }));
 }
 
-function fillAssetPicker(el, { withNado = true, keepValue = true, search = "" } = {}) {
+// A pool opens only when each side holds dex.py MIN_SEED units, so a token whose whole supply is less than that can
+// never fill one. "Open a pool" offers the ones that can: 114 of its 115 choices were single Land plots and artworks.
+const canPool = (a) => a.mint || BigInt(a.supply || 0) >= LQ_MIN * UNIT;
+function fillAssetPicker(el, { withNado = true, keepValue = true, search = "", only = null } = {}) {
   if (!el) return;
   const prev = keepValue ? el.value : "";
   const q = String(search || "").trim().toLowerCase();
-  const toks = Object.values(assetReg).filter((a) => !q
-    || (a.sym || "").toLowerCase().includes(q) || (a.name || "").toLowerCase().includes(q) || String(a.id).includes(q));
+  const toks = Object.values(assetReg).filter((a) => (!only || only(a)) && (!q
+    || (a.sym || "").toLowerCase().includes(q) || (a.name || "").toLowerCase().includes(q) || String(a.id).includes(q)));
   toks.sort((a, b) => (b.bal ? 1 : 0) - (a.bal ? 1 : 0) || String(a.sym).localeCompare(String(b.sym)));
   const opts = (withNado && (!q || "nado".includes(q)) ? [`<option value="0">NADO</option>`] : [])
     .concat(toks.map((a) => `<option value="${a.id}">${esc(a.sym)} — ${esc(a.name || a.sym)}${a.bal ? " ·" : ""}</option>`));
@@ -408,7 +521,8 @@ function doRender() {
   const wc = $("walletcard"); if (wc) wc.classList.toggle("signed", !!dapp.me);
   renderWallet(dapp);                                 // who you are + both balances; without this a
                                                       // completed sign-in never showed up on the page
-  fillAssetPicker($("newAsset"), { withNado: false });
+  fillAssetPicker($("newAsset"), { withNado: false, only: canPool });
+  $("btnOpen").disabled = !$("newAsset").value;
   fillAssetPicker($("limGiveAsset"));
   fillTokenPicker();
   fillAssetPicker($("limWantAsset"));
@@ -436,37 +550,29 @@ function openPool() {
   dapp.call("open", [pid, aidB], null, LT("opCall", "Opening the {s} / NADO pool…", { s: tokSym(asset) }), { poolId: pid });
 }
 
-function fundNative() {
-  if (!sel) return alertBar(LT("selPool", "Select a pool first."));
-  const p = poolOf(lastSto, sel);
-  const pos = posFor(p.id);
-  const u = toUnits(($("addN").value || "").trim());
-  if (u <= 0n) return alertBar(LT("lqNeedN", "Enter a NADO amount (at least 0.01)."));
-  dapp.call("fundn", [pos, p.id, Number(u)], u * UNIT, LT("lqCallN", "Staging NADO…"), { posId: pos });
-}
-
-function fundToken() {
-  if (!sel) return alertBar(LT("selPool", "Select a pool first."));
-  const p = poolOf(lastSto, sel);
-  const pos = posFor(p.id);
-  const u = tokToUnits($("addT").value, p.asset);
-  if (u <= 0n) return alertBar(LT("lqNeedT", "Enter a {s} amount (at least {m} {s} — the pool counts in that step).", { s: tokSym(p.asset), m: tokFromUnits(1n, p.asset) }));
+async function lqGo() {                                 // the form's one button: whatever step is next
+  if (!sel || !lastSto) return alertBar(LT("selPool", "Select a pool first."));
+  const { p, pos, sym, plan } = lqNow();
+  if (!pos || !["n", "t", "join"].includes(plan.step)) return;
+  const id = posFor(p.id), meta = { posId: id, poolId: p.id };
+  if (plan.n >= 1n << 31n || plan.t >= 1n << 31n) return alertBar(LT("swCap", "Trades are capped at {n} NADO-units per swap — split it into smaller swaps.", { n: fromUnits((1n << 31n) - 1n) }));
+  if (plan.step === "n") dapp.call("fundn", [id, p.id, Number(plan.units)], plan.units * UNIT, LT("lqCallN", "Staging NADO…"), meta);
   // opts.asset makes this an ASSET-denominated call (value = amount, asset = which token).
-  dapp.call("fundt", [pos, p.id, Number(u)], u * UNIT, LT("lqCallT", "Depositing token…"),
-            { posId: pos }, { asset: p.asset });
+  else if (plan.step === "t") dapp.call("fundt", [id, p.id, Number(plan.units)], plan.units * UNIT, LT("lqCallT", "Depositing token…"), meta, { asset: p.asset });
+  else if (!await joinPool(p, sym, id, meta)) return;
+  if (dapp.me) lqSent(pos, plan.step);                 // from here until the chain shows it, the button says so and sends nothing twice
 }
 
-async function joinPool() {
-  if (!sel) return alertBar(LT("selPool", "Select a pool first."));
-  const p = poolOf(lastSto, sel), sym = tokSym(p.asset);
+async function joinPool(p, sym, id, meta) {
   const live = p.sup > 0n && p.rn > 0n;
   // value-free calls sign without a wallet dialog, so the page itself states what this does before it goes
   if (!await uiConfirm({ title: LT("lqAdd", "Add liquidity"),
     body: live ? LT("lqAddLive", "Both deposits go into the {s} / NADO pool at its current price and become pool shares. Anything that does not fit the ratio stays deposited and refundable.", { s: sym })
                : LT("lqAddFirst", "You are the first to supply {s} / NADO, so your two deposits SET its opening price. Check both amounts — a wrong ratio is free money for the first trader.", { s: sym }),
     rows: live ? [{ k: LT("lqPoolPrice", "Pool price"), v: `1 NADO = ${fmtPrice(midPrice(p))} ${sym}` }] : [],
-    confirmText: LT("lqAdd", "Add liquidity") })) return;
-  dapp.call("join", [posFor(p.id), p.id], null, LT("lqCallJoin", "Adding your liquidity…"), { posId: posFor(p.id) });
+    confirmText: LT("lqAdd", "Add liquidity") })) return false;
+  dapp.call("join", [id, p.id], null, LT("lqCallJoin", "Adding your liquidity…"), meta);
+  return true;
 }
 
 function refundPos() {
@@ -477,10 +583,9 @@ function refundPos() {
 
 async function exitPos() {
   if (!sel) return alertBar(LT("selPool", "Select a pool first."));
-  const p = poolOf(lastSto, sel), sym = tokSym(p.asset);
-  const sh = Number(($("exitSh").value || "").trim());
-  if (!(Number.isInteger(sh) && sh > 0)) return alertBar(LT("lqNeedSh", "Enter how many pool shares to withdraw (a whole number — the pool has {n} in total).", { n: p.sup }));
-  if (BigInt(sh) > p.sup) return alertBar(LT("lqTooManySh", "The whole pool has only {n} {n|one:share|other:shares}.", { n: p.sup }));
+  const p = poolOf(lastSto, sel), sym = tokSym(p.asset), pos = lqMine();
+  if (!pos || pos.sh <= 0n) return;
+  const all = pos.sh * BigInt(lqPct) / 100n, sh = Number(all > 0n ? all : 1n);
   const outN = p.sup > 0n ? p.rn * BigInt(sh) / p.sup : 0n, outT = p.sup > 0n ? p.rt * BigInt(sh) / p.sup : 0n;
   if (!await uiConfirm({ title: LT("lqExitTitle", "Withdraw liquidity"),
     body: LT("lqExitBody", "Your shares are burned and both sides come back to your wallet. If you own fewer shares than this, the withdrawal is refused and nothing moves."),
@@ -1157,8 +1262,15 @@ async function otcRefresh() {
     else if (r && r.error) otcState = "missing";       // the contract id this page carries is not on this chain
   } catch (e) { if (otcState !== "ok") otcState = "down"; /* keep the last good view */ }
 }
+// ONE LIST PER READ of the contract: a redraw asks for it a dozen times and more (the book, the trades, every price in
+// USD), and each ask rebuilt every order ever placed. Same storage object, same list; callers filter, never write to it.
+let _ordFor = null, _ordList = [];
 function otcOrders() {
   if (!otcSto) return [];
+  if (_ordFor !== otcSto) { _ordList = otcOrdersOf(otcSto); _ordFor = otcSto; }
+  return _ordList.slice();
+}
+function otcOrdersOf(otcSto) {
   const g = (m, o) => (_m(otcSto, m) || {})[o];
   return Object.keys(_m(otcSto, "mk") || {}).map((o) => ({
     o: Number(o), kind: Number(g("kind", o) || 0), maker: String(g("maker", o) || ""),
@@ -1657,21 +1769,22 @@ function renderXMarket() {
   } else { chgEl.textContent = blk ? LT("xSoon", "coming soon") : b.bb && b.ba ? "" : b.bids.length || b.asks.length ? LT("xOneSide", "one side quoted") : LT("xNoOrders", "no open orders"); chgEl.className = "chg flat"; }
   chgEl.title = blk;
   const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel && dapp.me && (x.maker === dapp.me || x.taker === dapp.me)).length;
-  setFigs([[LT("st24Vol", "24h volume"), usdOrNado(vol24(XKEY(xsel)))], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : "—"],
-           [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]]);
+  // a figure with nothing behind it is left out, not drawn as a dash (#258): a quiet market showed four of them
+  setFigs([[LT("st24Vol", "24h volume"), vol24(XKEY(xsel)) > 0 ? usdOrNado(vol24(XKEY(xsel))) : ""], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : ""],
+           [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]].filter((r) => r[1]));
   // THE STATS ADD TO THE HEADER, NEVER REPEAT IT (#234): 24h volume, spread and open orders are the header's figures (setFigs)
   $("mktStats").innerHTML = [
-    [LT("stBestBid", "Best bid"), b.ba ? fmtPrice(xpx(b.ba)) : "—"],   // most coin offered for 1 NADO
-    [LT("stBestAsk", "Best ask"), b.bb ? fmtPrice(xpx(b.bb)) : "—"],   // the cheapest NADO on offer
-    [LT("st24Hi", "24h high"), moved ? fmtShort(st24.hi) : "—"],
-    [LT("st24Lo", "24h low"), moved ? fmtShort(st24.lo) : "—"],
-    [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)))],
+    [LT("stBestBid", "Best bid"), b.ba ? fmtPrice(xpx(b.ba)) : ""],   // most coin offered for 1 NADO
+    [LT("stBestAsk", "Best ask"), b.bb ? fmtPrice(xpx(b.bb)) : ""],   // the cheapest NADO on offer
+    [LT("st24Hi", "24h high"), moved ? fmtShort(st24.hi) : ""],
+    [LT("st24Lo", "24h low"), moved ? fmtShort(st24.lo) : ""],
+    [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)) || "")],
     // READ AS NADO / coin (d6e28d51 flipped the prices but not these): an order SELLING NADO (book.bids, OTC_ASK) is a
     // sell order on this market, one buying NADO (book.asks) a buy order — the same sides the depth view draws (xb)
     [LT("stBuyOrders", "Buy orders"), String(b.asks.length)],
     [LT("stSellOrders", "Sell orders"), String(b.bids.length)],
-    [LT("yourOrders", "Your orders"), String(mine)],
-  ].map(([l, v]) => `<div class="stat"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
+    [LT("yourOrders", "Your orders"), String(mine || "")],
+  ].filter((r) => r[1]).map(([l, v]) => `<div class="stat"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
   noMarket(false);   // a cross-chain market always has a book to show
   const cap = $("depthCap"); if (cap) cap.textContent = LT("depthBook", "Live order book — how much is offered at each price:");
   // …and how far back the record goes: a range button that reaches behind it draws what there is, and says so here
@@ -1709,9 +1822,10 @@ function renderXMarket() {
 // its fill (fill height, ~6 s a block back from the cursor, as the trades table dates it): its price, its NADO as volume,
 // a buy when the taker bought NADO (an ask taken). Only inside the drawn range — a trade older than the first point would
 // stretch a 1H chart back to the day of the swap. INVARIANT: a trade's price goes through xpx like every other point.
-function xFills(mkt, data) {
-  if (!data.length || !dapp.cursor) return data;
-  const from = data[0][0], now = Date.now();
+// `all` = every swap ever settled here: what a market draws when its own samples never moved (renderChart).
+function xFills(mkt, data, all = false) {
+  if ((!data.length && !all) || !dapp.cursor) return data;
+  const from = all ? 0 : data[0][0], now = Date.now();
   const pts = otcOrders().filter((od) => od.st === 3 && od.fillh && mktKeyOf(od) === mkt && od.kind !== OTC_INTRA && otcPrice(od) > 0)
     .map((od) => [now - Math.max(0, dapp.cursor - od.fillh) * 6000, xpx(otcPrice(od)), Number(od.namtRaw) / 1e10, od.kind === OTC_ASK])
     .filter((p) => p[0] >= from && p[0] <= now);
@@ -1897,11 +2011,28 @@ const autoRecently = (k, ms) => (Date.now() - (autoLog()[k] || 0)) < ms;
 // NADO lock bound probes as nado "none", and "anything but open" once read that as done — a BID maker's page would
 // have published s at the fill, before the taker locked anything (walk of 2026-12-15; no live order was hit).
 const secretPublic = (S) => !!S && (S.nado === "claimed" || S.foreign === "claimed");
+/** Is there anything to ask the two chains about this swap now? Only a swap that is running has locks (st 2 filled, 3 settled);
+ *  a posted, cancelled or refunded order has none, and a finished one says nothing new. */
+function swapDue(od) {
+  if (od.st !== 2 && od.st !== 3) return false;
+  const S = SWAP[od.o];
+  return !S || (!S.busy && Date.now() - S.at > 8000 && !(od.st === 3 && swapPlan(od, S).done));
+}
+const swapSays = (S) => S ? [S.nado, S.foreign, S.foreignHtml || "", !!S.secret].join("|") : "";
+let _swapDraw = null;
+/** Ask, and redraw ONCE for however many answers arrive together, and only when one of them changed. Every order of the
+ *  viewer, closed ones too, was asked again after 8 s and redrew the whole page on each answer: a wallet with 201 orders
+ *  spent longer redrawing than those 8 s, so the page never stopped and the tab froze (2026-12-23). */
+async function swapRefresh(od) {
+  const was = swapSays(SWAP[od.o]);
+  if (swapSays(await probeSwap(od)) === was || _swapDraw) return;
+  _swapDraw = setTimeout(() => { _swapDraw = null; render(); }, 250);
+}
 async function probeSwap(od) {
   const cur = SWAP[od.o];
-  if (cur && Date.now() - cur.at < 8000) return cur;
+  if (cur && (Date.now() - cur.at < 8000 || (cur.busy && Date.now() - cur.at < 60000))) return cur;
   const st = { nado: "none", foreign: "none", secret: null, at: Date.now(), busy: true };
-  SWAP[od.o] = Object.assign({}, cur || {}, st);
+  SWAP[od.o] = Object.assign({}, st, cur || {}, { at: st.at, busy: true });   // the last answer stands while the next is on its way, never "none"
   try {
     if (od.hid) { const h = await nadoHtlc(od); st.nado = h ? h.status : "none"; st.nadoDoc = h; }
     st.secret = await otcKnownSecret(od);
@@ -2144,7 +2275,7 @@ function otcRow(od, mine) {
   let main = "", more = "";
   if (mine && party && od.kind !== OTC_INTRA) {
     const S = SWAP[od.o] || { nado: "none", foreign: "none", secret: null };
-    if (!SWAP[od.o] || Date.now() - SWAP[od.o].at > 8000) probeSwap(od).then(() => render());
+    if (swapDue(od)) swapRefresh(od);
     const plan = swapPlan(od, S);
     const primary = plan.done ? `<span class="pill">${esc(plan.done)}</span>`
       : plan.act ? `<button class="primary" data-otc="${plan.act}" data-o="${od.o}">${esc(plan.label)}${plan.auto ? " (" + esc(LT("automatic", "automatic")) + ")" : ""}</button>`
@@ -2174,11 +2305,12 @@ function otcBookRow(od, maxN = 0) {
   const me = dapp.me, sells = od.kind === OTC_ASK, left = otcLeft(od), px = otcPrice(od);
   const sz = maxN > 0 ? Math.max(1, Math.round(Number(otcRem(od)) / 1e10 / maxN * 100)) : 0;   // this row's NADO, % of the book's largest
   const nado = rawToNado(otcRem(od).toString());                     // #236: what is left to take
+  const fAll = otcPartF(od, otcRem(od));                             // shown to four figures so the column lines up; exact on hover and in the row
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
   return `<details class="bk-row ${sells ? "bk-s" : "bk-b"}"><summary style="--sz:${sz}%"><span class="bk-px ${sells ? "dn" : "up"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
-    + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
+    + `<span>${esc(nado)}</span><span title="${esc(fAll)}">${esc(fmtPrice(Number(fAll)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
 function otcBookHtml(open) {
@@ -2193,7 +2325,7 @@ function otcBookHtml(open) {
   // where you buy NADO and red where you sell it, and each side's title says how much NADO it holds in all. The depth
   // curve stays hidden (#marketCard .depthwrap, "this looks very stupid"): the sizes live in the rows a person reads.
   const nOf = (od) => Number(otcRem(od)) / 1e10, maxN = Math.max(0, ...open.map(nOf));
-  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(fmtShort(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
+  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(otcNice(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
   // COLOURED AND NAMED BY THE ORDER, NOT BY THE VISITOR (operator 2026-12-21: "why did you make the sell wall on dex
   // green?"): an order selling NADO is a sell order, red, as on every exchange; the rows were green because they were
   // labelled "Buy NADO", what a visitor does to them. Keep the price colour, the size bar and the title on the same side.
@@ -2258,17 +2390,12 @@ async function verifyPastedToken() {
   } catch (e) { showTokenInfo(String((e && e.message) || e).slice(0, 120), true); }
 }
 
-// The segmented switch carries the short label; the sentence explaining it lives underneath and follows
-// the choice, instead of being crammed into a button.
+// the coin the form's price is in, named from the network and token picked
 function kindHint() {
-  const el = $("otcKindHint"), k = (($("otcKind") || {}).value) || "1";
   const netK = ($("otcNet") || {}).value, tp = $("otcTokenPick");
   const tokSel = tp && tp.value && tp.value !== "?" ? (tokensFor(netK)[tp.value] || {}).sym || LT("theToken", "the token") : "";
   const coin = tokSel || (NETS[netK] || {}).coin || LT("theCoin", "the coin");
   const pc = $("otcPxCoin"); if (pc) pc.textContent = coin;
-  if (el) el.textContent = k === "1"
-    ? LT("kindAsk", "You give NADO and receive {c}. You generate the swap secret, so you finish the swap.", { c: coin })
-    : LT("kindBid", "You give {c} and receive NADO. You generate the swap secret; your {c} lock must outlast the taker's NADO lock.", { c: coin });
 }
 
 async function otcPost() {
@@ -3285,6 +3412,9 @@ function renderChart(key) {
   if (data.length < 2 || isFlat(data)) { const all = priceHistory(key, Infinity).concat(priceSeriesAll(key)).filter((d) => d[1] > 0)
     .sort((a, b) => a[0] - b[0]); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
   if (String(key).startsWith("x:")) data = xFills(String(key).slice(2), data.map(([t, v]) => [t, xpx(v)]));   // NADO / coin, rising with NADO (xpx)
+  // A MARKET WHOSE BOOK STOOD STILL DRAWS ITS SWAPS (#258): "One price point so far" stood over a table of four settled trades
+  if (String(key).startsWith("x:") && (data.length < 2 || isFlat(data))) {
+    const all = xFills(String(key).slice(2), data, true); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
   // the buttons say what is drawn: a fallback to the whole record lights ALL, not the 1H that had nothing in it
   for (const b of document.querySelectorAll("#mktRanges button")) { const on = whole ? b.getAttribute("data-range") === "0" : Number(b.getAttribute("data-range")) === mktRange; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very
@@ -3387,9 +3517,11 @@ function wireUI() {
   stickyInputs(dapp, ["addN", "addT", "slip", "otcNado", "otcFAmt", "otcExpiry", "limGiveAsset", "limGiveAmt", "limWantAsset", "limWantAmt", "limExpiry"]);
   $("btnOpen").onclick = (e) => runAction(e.currentTarget, openPool);
   $("lpCreate").onclick = (e) => runAction(e.currentTarget, lpCreate);
-  $("btnFundN").onclick = (e) => runAction(e.currentTarget, fundNative);
-  $("btnFundT").onclick = (e) => runAction(e.currentTarget, fundToken);
-  $("btnJoin").onclick = (e) => runAction(e.currentTarget, joinPool);
+  $("btnLq").onclick = (e) => runAction(e.currentTarget, lqGo).then(paintLiq);
+  for (const id of ["addN", "addT"]) $(id).addEventListener("input", () => lqPair(id));
+  $("lqBalN").onclick = () => { const b = execUnits(); if (b > 0n) { $("addN").value = fromUnits(b); lqPair("addN"); } };
+  $("lqBalT").onclick = () => { const p = poolOf(lastSto, sel), b = tokenUnits(p.asset); if (b > 0n) { $("addT").value = tokFromUnits(b, p.asset); lqPair("addT"); } };
+  document.querySelectorAll("#lqPcts button").forEach((b) => { b.onclick = () => { lqPct = Number(b.dataset.p); paintLiq(); }; });
   $("btnRefund").onclick = (e) => runAction(e.currentTarget, refundPos);
   $("btnExit").onclick = (e) => runAction(e.currentTarget, exitPos);
   $("btnSwap").onclick = (e) => runAction(e.currentTarget, doSwap);
@@ -3487,7 +3619,7 @@ function wireUI() {
   // itself as you type, so no separate button repeats the job.
   const kindSel = $("otcKind");
   if (kindSel) kindSel.onchange = kindHint;
-  setOtcSide((kindSel || {}).value || "1");
+  setOtcSide((kindSel || {}).value || "2");
   const tp = $("otcTokenPick"), ti = $("otcToken");
   if (tp) tp.onchange = () => {
     const other = tp.value === "?";
@@ -3519,6 +3651,7 @@ function wireUI() {
 
 dapp.onReturn((pend, ok, err) => {
   if (pend && pend.poolId != null) sel = String(pend.poolId);
+  if (pend && !ok && pend.posId != null) lpWrite(LQ_WAIT, null);     // a declined step is offered again at once
   dapp.showReturn(pend, ok, err, {
     open: LT("rtOpen", "Pool opened — confirming…"),
     fundn: LT("rtFundN", "NADO deposited — confirming…"),

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shared look: each value is static/theme.css's default palette. Change it there and here together;
+     tests/test_the_phone_app_wears_the_shared_look.py compares them. -->
+<resources>
+  <color name="bg">#07100e</color>
+  <color name="panel">#0d1916</color>
+  <color name="raised">#15251f</color>
+  <color name="line">#28403a</color>
+  <color name="txt">#edf3ee</color>
+  <color name="dim">#9bafa6</color>
+  <color name="faint">#6b8077</color>
+  <color name="accent">#00ad93</color>
+</resources>

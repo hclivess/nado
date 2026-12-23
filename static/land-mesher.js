@@ -952,7 +952,7 @@ if (typeof self !== "undefined" && typeof window === "undefined" && typeof self.
       return self.postMessage(Object.assign({ id: m.id }, res), farBuffers(res));
     }
     if (m.forest) {                                         // a tile of the forest beyond the chunks (#183, land-forest.js)
-      try { res = forestTile(m.face, m.tu, m.tv); } catch (err) { res = { n: 0, error: String(err && err.message || err) }; }
+      try { res = forestTile(m.face, m.tu, m.tv, m.bill); } catch (err) { res = { n: 0, error: String(err && err.message || err) }; }
       return self.postMessage(Object.assign({ id: m.id }, res), res.n ? [res.pos, res.off, res.nor, res.uv, res.root, res.col, res.idx].map((a) => a.buffer) : []);
     }
     try { res = meshChunk(m.face, m.cu, m.cv, m.ch, m.edits && m.edits.length ? new Map(m.edits) : null, m.boxes, m.lod, typeof m.grass === "number" ? m.grass : m.grass !== false); }

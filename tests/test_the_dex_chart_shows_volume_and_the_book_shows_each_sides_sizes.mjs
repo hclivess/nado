@@ -40,6 +40,8 @@ const tr = pts.filter((p) => p[2] > 0);
 ok(tr.length === 2 && tr.map((p) => p[2]).sort((a, b) => a - b).join() === "10,50", `the two settled ETH swaps in range become volume points (got ${JSON.stringify(tr)})`);
 ok(tr.every((p) => p[1] === 0.0001), "a trade's price is read NADO / coin (xpx), like every other point");
 ok(tr.find((p) => p[2] === 50)[3] === true && tr.find((p) => p[2] === 10)[3] === false, "a taken ask is a buy of NADO, a taken bid a sell");
+ok(XF("eth", [], true).length === 3 && XF("eth", []).length === 0 && /xFills\(String\(key\)\.slice\(2\), data, true\)/.test(js),
+  "a book that never moved draws every swap settled in it, not an empty chart above its own trades (#258)");
 ok(pts.every((p, i) => !i || pts[i - 1][0] <= p[0]), "the series stays in time order");
 ok(/data = xFills\(String\(key\)\.slice\(2\), data\.map/.test(js), "renderChart folds the swaps into every cross-chain chart");
 ok(/rows\.some\(\(c\) => c\[5\] > 0\)/.test(js) && /LT\("cVol"/.test(js), "the chart draws volume bars and the legend names the volume when a candle has any");
@@ -47,7 +49,7 @@ ok(/rows\.some\(\(c\) => c\[5\] > 0\)/.test(js) && /LT\("cVol"/.test(js), "the c
 // 3. the order book: each row a bar as wide as its NADO against the book's largest, coloured by side, and each side's
 // total in its title (the depth curve stays hidden by design: "#marketCard .depthwrap ... display:none")
 const OB = new Function("dapp", "OTC_ASK", "otcLeft", "otcPrice", "rawToNado", "otcRem", "esc", "LT", "fmtPrice", "xpx", "otcPartF",
-  "blocksToTime", "otcRow", "coinOf", "fmtShort",
+  "blocksToTime", "otcRow", "coinOf", "otcNice",
   cut("function otcBookRow(", "\n}\n") + "\n}\n" + cut("function otcBookHtml(", "\n}\n") + "\n}\nreturn otcBookHtml;")(
   { me: "me" }, 1, () => 100, (od) => od.px, (r) => String(Number(r) / 1e10), (od) => od.rem, (x) => String(x),
   (_k, d, v) => d.replace("{c}", (v || {}).c || ""), (v) => String(v), (n) => 1 / n, () => "x", () => "1h", () => "", () => "ETH",

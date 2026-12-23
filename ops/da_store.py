@@ -187,7 +187,7 @@ class DaStore:
         # 118 s for a /da/get of a blob this very process had encoded moments earlier.
         #
         # That is not merely wasteful, it BLOCKED SETTLEMENT: validate_transaction resolves a DA-carried
-        # proof with an 8 s budget (_fetch_da_proof), so the publisher timed out fetching its OWN proof and
+        # proof with an 8 s budget (ops/da_fetch.fetch), so the publisher timed out fetching its OWN proof and
         # the settle was deferred as "not available via DA yet" — observed live 2026-08-04 at cursor 21214.
         #
         # Sound because the path is keyed by the commitment: _dir(m["commitment"]) is derived from the very

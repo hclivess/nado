@@ -33,6 +33,9 @@ ok(/const moved = !!st24 && !!b\.mid && trades24\(XKEY\(xsel\)\) > 0;\s+if \(mov
 ok(/moved \? fmtShort\(st24\.hi\)/.test(xm) && /moved \? fmtShort\(st24\.lo\)/.test(xm), "...and so do the 24 h high and low");
 ok(/h24: st && b\.mid && trades24\(XKEY\(m\.key\)\) \? st\.pct : null/.test(js), "...and the board's change column");
 
+ok(!/"—"/.test(cut("  setFigs([[LT(\"st24Vol\", \"24h volume\"), vol24", "noMarket(false)")) && (xm.match(/\.filter\(\(r\) => r\[1\]\)/g) || []).length === 2,
+  "a cross-chain figure with nothing behind it is left out, never a dash (#258)");
+
 // 3. Trending is what traded
 const el = { hidden: false, innerHTML: "", querySelectorAll: () => [], previousElementSibling: { hidden: false, classList: { contains: () => true } } };
 const trending = new Function("$", "esc", "rowMark", "sparkSvg", "spark24", "mtGo", cut("function renderTrending(", "function mtGo(") + "return renderTrending;")(

@@ -147,7 +147,7 @@ check("the Java test pins it (build.sh runs it)", "a never-registered address's 
 tables = json.loads(src("apps/nado-tray/i18n.json"))
 for k in ("joinPhone", "joinLine", "pausedAllowB", "noAttestJoin"):
     check(f"the app's {k} is in all 17 languages", len(tables) == 17 and all(tables[l].get(k) for l in tables))
-for p, keys in (("static/i18n/device.json", ("device.appSignup", "device.appSignupLine", "device.appCheckLine")),
+for p, keys in (("static/i18n/device.json", ("device.appSignupLine", "device.appCheckLine")),
                 ("static/i18n/misc.json", ("fix.androidH", "fix.androidP", "fix.android", "fix.androidCopy", "fix.androidCheckH", "fix.androidCheckP")),
                 ("static/i18n/renew.json", ("renew.joinTitle", "renew.joinBody", "renew.joinedTitle", "renew.joinedBody",
                                             "renew.phoneJoined", "renew.renewedTitle", "renew.renewedBody"))):

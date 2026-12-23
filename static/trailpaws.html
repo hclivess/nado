@@ -30,161 +30,83 @@
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Trailpaws", "url": "https://trailpaws.nadochain.com/", "description": "A relay puzzle duel on the NADO blockchain: both players get the same six hamsters and the same trail before anyone stakes, and the better relay takes the pot. Play in your browser, no install.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Cg%20fill%3D%22%23e8a552%22%20stroke%3D%22%2310161d%22%20stroke-width%3D%221.5%22%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2212%22%20r%3D%227%22/%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2212%22%20r%3D%227%22/%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2227%22%20rx%3D%2220%22%20ry%3D%2217%22/%3E%3C/g%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2234%22%20rx%3D%2213%22%20ry%3D%229%22%20fill%3D%22%23fbe6c6%22/%3E%3Cg%20fill%3D%22%2310161d%22%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2224%22%20r%3D%222.8%22/%3E%3Ccircle%20cx%3D%2232.5%22%20cy%3D%2224%22%20r%3D%222.8%22/%3E%3C/g%3E%3Cpath%20d%3D%22M22%2029.5h4l-2%202.4z%22%20fill%3D%22%23d9706c%22/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/table.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--win:#2fbf71;--lose:#f85149;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
-    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
-  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  header .logo{font-size:26px}
-  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
-  header h1 .a{color:var(--accent2)}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
-  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
-  input:focus{outline:none;border-color:var(--accent2)}
-  input[type=range]{-webkit-appearance:none;appearance:none;height:10px;padding:0;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
-  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
-  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
-  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
-  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
-  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
-  .warn{color:var(--danger);font-weight:600;line-height:1.45}
-  .chip{display:inline-block;padding:5px 10px;font-size:12px;border-radius:999px;margin:2px 3px 0 0;border:1px solid var(--border);background:var(--elev2);cursor:pointer}
-  .chip.betting{border-color:var(--accent2);color:var(--accent2)}.chip.resolving{border-color:#e3b341;color:#e3b341}
-  .chip.done{opacity:.55}.chip.pending{opacity:.6;border-style:dashed}
-  table.score{width:100%;border-collapse:collapse;font-size:13px}
-  table.score th,table.score td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--border)}
-  table.score th{color:var(--dim);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
-  table.score td.pos{color:var(--accent2);font-weight:600}table.score td.neg{color:var(--danger)}
-  table.score tr.me td{background:rgba(0,201,167,.08)}
-  .b{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
-  .b.ok{background:rgba(0,173,147,.16);color:var(--accent2)}
-  .b.pend{background:rgba(210,153,34,.16);color:#e3b341}
-  .b.dimb{background:rgba(147,161,176,.12);color:var(--dim)}
-  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
-  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
-  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
-  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
-  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
-  a{color:var(--accent2)}
-  .freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
-  .tileface,.dieface{width:100%;height:auto;display:block}
-  .hint{font-size:12.5px;color:var(--dim);margin:10px 0;line-height:1.45}
-  .ground{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .g0{color:#8fd07a}.g1{color:#e6b066}.g2{color:#d59a74}.g3{color:#6db8ee}
-  .face{width:30px;height:30px;flex:0 0 30px;display:block}
-  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--dim);margin:8px 0}.legend span{display:inline-flex;align-items:center;gap:5px}
-  .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .pet{border:1px solid var(--border);border-radius:12px;background:var(--elev2);padding:6px;min-width:0}
-  .pet.hand{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
-  .who{display:flex;align-items:center;gap:8px;width:100%;padding:4px;background:none;border:0;text-align:start;font-size:14px;line-height:1.2;min-width:0}
-  .who span{min-width:0;overflow-wrap:anywhere}.who small{display:block;font-weight:400;font-size:11px;color:var(--dim)}
-  .skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
-  .skill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;min-width:0;background:var(--elev);border-color:transparent}
-  .skill b{font:700 14px var(--mono);color:var(--txt)}
-  .skill.on{border-color:#e3b341;background:rgba(227,179,65,.16)}.skill.on b{color:#e3b341}
-  .trail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
-  .leg{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;padding:8px 9px;min-width:0;background:linear-gradient(180deg,#17212b,#121a23);border-color:var(--border);border-bottom:3px solid currentColor}
-  .leg .no{font:700 11px var(--mono);color:var(--faint);text-align:start}
-  .leg .what{display:flex;align-items:center;gap:3px;font:700 13px var(--mono)}
-  .leg .pts{font:700 14px var(--mono);text-align:end;white-space:nowrap}.leg .pts b{color:#fff;font-size:17px}.leg .pts small{display:block;font-size:10.5px;color:#e3b341}
-  .leg .would{color:#a9b6c2;font-weight:500}
-  .who:disabled,.skill:disabled,.leg:disabled{opacity:1;cursor:default}
-  @media (max-width:560px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}.trail{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .total{display:flex;justify-content:space-between;align-items:baseline;position:sticky;top:0;z-index:2;background:var(--elev);padding:8px 0;font-size:13px;color:var(--dim)}
-  .total b{font:800 26px var(--mono);color:var(--txt)}
-  .runhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}.runhead b{font:800 20px var(--mono);color:var(--accent2)}
-  .sealbox{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
-  .rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
+.board{background:radial-gradient(120% 90% at 30% 0,#6f9a4e,#4b7a3c 45%,#2f5a35)}
+.ground{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.g0{--g:#7fb84a}
+.g1{--g:#c98d3f}
+.g2{--g:#a4633a}
+.g3{--g:#3f92d2}
+.trail{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,96px);direction:ltr}
+.road{position:absolute;inset:-6px 0 6px;width:100%;height:100%}
+.road path{fill:none;stroke:#d9bd85;stroke-width:22;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+.road .dash{stroke:#a98650;stroke-width:3;stroke-dasharray:2 12;opacity:1}
+.board .leg{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;padding:0;border:0;background:none}
+.spot{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--g) 70%,#fff),var(--g) 60%,color-mix(in srgb,var(--g) 70%,#000));box-shadow:0 0 0 3px #f6ead0,0 5px 9px rgba(0,0,0,.4);color:#fff;transition:transform .15s}
+.leg:hover:not(:disabled) .spot{transform:translateY(-2px)}
+.spot>.ground{width:30px;height:30px}
+.len{position:absolute;right:-9px;top:-5px;padding:1px 6px;border-radius:10px;background:#20180f;color:#fff;font:800 12.5px var(--mono)}
+.runner{position:absolute;inset:-7px 2px 5px}
+.face{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.got{min-width:36px;padding:1px 7px;border-radius:10px;background:#f0c14b;color:#2c1c02;font:800 14px var(--mono);text-align:center;z-index:1}
+.got.would{background:rgba(20,32,16,.72);color:#f4ead2}
+.got small{font-size:12px;margin-inline-start:2px}
+.team{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:10px;direction:ltr}
+.board .who{display:grid;justify-items:center;gap:2px;padding:5px 2px;border:0;border-radius:10px;background:rgba(14,26,14,.5);color:#fff;font-size:11.5px;font-weight:650}
+.who .face{width:36px;height:36px}
+.board .who.hand{background:#f6ead0;color:#20180f;box-shadow:0 0 0 2px #fff}
+.four{display:grid;grid-template-columns:repeat(2,20px);gap:2px}
+.four i{border-radius:4px;background:var(--g);color:#fff;font:800 11.5px/16px var(--mono);font-style:normal;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.four i.on{box-shadow:0 0 0 1.5px #f0c14b}
+.skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.board .skill{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 6px;padding:7px 2px;border:0;border-radius:10px;background:linear-gradient(color-mix(in srgb,var(--g) 85%,#fff),color-mix(in srgb,var(--g) 85%,#000));color:#fff;font-size:12px}
+.skill b{font:800 20px var(--mono)}
+.skill span{grid-column:1/-1}
+.board .skill.on{box-shadow:0 0 0 3px #f0c14b}
+.state{margin:8px 0 0;text-align:center;font-size:13px;color:#f4ead2}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><g fill="#e8a552" stroke="#10161d" stroke-width="1.5"><circle cx="11" cy="12" r="7"/><circle cx="37" cy="12" r="7"/><ellipse cx="24" cy="27" rx="20" ry="17"/></g><ellipse cx="24" cy="34" rx="13" ry="9" fill="#fbe6c6"/><g fill="#10161d"><circle cx="15.5" cy="24" r="2.8"/><circle cx="32.5" cy="24" r="2.8"/></g><path d="M22 29.5h4l-2 2.4z" fill="#d9706c"/></svg></span>
     <h1>NADO <span class="a">Trailpaws</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="sealed.allApps">All apps</a></header>
-  <p class="sub" data-i18n="trailpaws.sub">Six hamsters and a trail of twelve legs, all shown before you start, the same for both players. Train the team and choose who runs which leg. The better relay takes the pot.</p>
-
   <div id="status"></div>
 
-  <div class="card" id="walletcard">
-    <h2 data-i18n="sealed.wallet">Wallet</h2>
-    <p class="small dim" data-i18n-html="sealed.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a>. Your key never touches this site.</p>
-    <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
-    <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
-    <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="sealed.signIn">Sign in with NADO wallet</button></div>
-  </div>
-
-  <div class="card hidden" id="play">
-    <h2 data-i18n="sealed.playHead">Start a duel</h2>
-    <p class="small dim" data-i18n="sealed.playHelp">You plan your run first, then seal it and open the game. Nobody can read it until a challenger has played.</p>
-    <div class="row"><button class="primary" id="btnNew" data-i18n="sealed.btnNew">Plan a run for a new game</button></div>
-    <label class="mt" data-i18n="sealed.joinByIdLabel">Join a game by its number</label>
-    <div class="row">
-      <input id="joinId" placeholder="game number" data-i18n-ph="sealed.gameIdPh" inputmode="numeric" autocomplete="off">
-      <button class="ghost" id="btnJoin" style="flex:0 0 auto" data-i18n="sealed.look">Look at it</button>
-    </div>
-    <div class="small dim mt" data-i18n="sealed.yourGames">Your games</div>
-    <div class="small dim" id="recent"></div>
-  </div>
-
-  <div class="card hidden" id="bankroll">
-    <h2 data-i18n="sealed.bankHead">Tokens — buy in / cash out</h2>
-    <div class="row">
-      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="sealed.amountPh" inputmode="decimal" autocomplete="off">
-      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="sealed.deposit">Deposit</button>
-      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="sealed.withdraw">Withdraw</button>
-    </div>
-  </div>
-
-  <div class="card" id="lobby">
-    <h2 data-i18n="sealed.lobbyHead">Open games</h2>
-    <p class="small dim" data-i18n="sealed.lobbyHelp">Pick a game to see its deal. You stake only when you take the seat.</p>
-    <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
-  </div>
-
-  <div class="card" id="practice">
-    <h2 data-i18n="sealed.soloHead">Practice</h2>
-    <p class="small dim" data-i18n="sealed.soloHelp">Play a random deal on your own and compare your run with the computer's. No wallet, no stake.</p>
-    <div class="row"><button class="primary" id="btnSolo" data-i18n="sealed.btnSolo">Practice now</button></div>
-  </div>
-
-  <div class="card hidden" id="activeGame">
-    <h2><span data-i18n="sealed.gameLabel">Game</span> <span id="gameId" class="mono"></span></h2>
+  <div class="hidden" id="activeGame">
+    <div class="tabhead"><h2><span id="gTitle"></span> <span id="gameId"></span></h2><span class="chip hidden" id="gStreak"></span><button class="ghost" id="btnSound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button></div>
     <div id="players"></div>
-    <div class="kv"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
-    <p id="gStatus" class="mt" style="margin-bottom:0"></p>
+    <div class="kv" id="potRow"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
+    <p id="gStatus"></p>
 
     <div id="planBox" class="hidden">
-      <div class="total"><span data-i18n="sealed.yourScore">Your score</span><b id="planTotal">0</b></div>
+      <div class="hud"><div class="pts"><b id="planTotal">0</b><span data-i18n="sealed.yourScore">Your score</span></div>
+        <div id="goal"><div class="meter"><i id="goalFill"></i><span id="goalStars"></span></div><span id="goalNote"></span></div></div>
       <div id="planView"></div>
       <div id="stakeNote" class="hidden">
         <label class="mt" data-i18n="sealed.stakeLabel">Your stake (NADO). The challenger puts in the same.</label>
         <input id="stakeAmt" value="1" inputmode="decimal" autocomplete="off">
         <div class="freeline" data-i18n="sealed.freeLine">Set it to 0 for a friendly game.</div>
       </div>
-      <div class="row mt">
+      <div class="row mt" id="sendRow">
         <button class="primary" id="btnSend" style="flex:1 1 auto"></button>
-        <button class="ghost" id="btnOther" style="flex:0 0 auto" data-i18n="sealed.btnOther">Another deal</button>
+        <button class="ghost" id="btnOther" style="flex:0 0 auto" data-i18n="sealed.btnOther">Another board</button>
+      </div>
+      <div id="finBox" class="hidden" aria-live="polite">
+        <div id="finStars"></div><h3 id="finHead"></h3><p id="finLine" class="mono"></p>
+        <div class="row"><button class="primary" id="btnSoloNew" data-i18n="sealed.btnSoloNew">New board</button><button class="ghost" id="btnImprove" data-i18n="sealed.btnImprove">Improve it</button><button class="ghost" id="btnShareRun" data-i18n="sealed.share">Share</button></div>
+        <div class="row"><button class="ghost" id="btnShowBest" data-i18n="sealed.btnShowBest">Show the computer's run</button><button class="ghost" id="btnChallenge" data-i18n="sealed.btnChallenge">Challenge someone with this run</button></div>
       </div>
     </div>
 
-    <div class="row mt">
+    <div class="row mt" id="tableRow">
       <button class="primary hidden pulse" id="btnReveal" data-i18n="sealed.btnReveal">Open my run</button>
       <button class="primary hidden pulse" id="btnTimeout" data-i18n="sealed.btnTimeout">Claim the pot</button>
       <button class="primary hidden" id="btnRematch" data-i18n="sealed.btnRematch">Rematch</button>
-      <button class="primary hidden" id="btnSoloNew" data-i18n="sealed.btnSoloNew">New deal</button>
       <button class="ghost hidden" id="btnCancel" data-i18n="sealed.btnCancel">Cancel — stake back</button>
       <button class="ghost" id="btnClose" data-i18n="sealed.btnClose">Close</button>
     </div>
@@ -208,25 +130,60 @@
     <div id="runOne" class="hidden"></div>
     <div id="runTwo" class="hidden"></div>
     <div id="runBest" class="hidden"></div>
+
+    <details class="more" id="howTo"><summary data-i18n="sealed.howTo">How to play</summary>
+      <p data-i18n="trailpaws.sub">Six hamsters and a trail of twelve legs, all shown before you start, the same for both players. Train the team and choose who runs which leg. The better relay takes the pot.</p>
+      <ul class="rules">
+      <li data-i18n="trailpaws.rule1">Train one skill for each hamster: it goes up by 3.</li>
+      <li data-i18n="trailpaws.rule2">A leg brings the runner's skill for that ground, times the length of the leg.</li>
+      <li data-i18n="trailpaws.rule3">Every leg a hamster runs makes it more tired: its later legs count 2 less each time.</li>
+      <li data-i18n="trailpaws.rule4">When the same hamster runs two legs in a row, the second one gets 5 more, because nobody has to hand over.</li>
+    </ul>
+    </details>
   </div>
+
+  <div class="card" id="walletcard">
+    <h2 data-i18n="sealed.wallet">Wallet</h2>
+    <p class="small dim" data-i18n-html="sealed.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a>. Your key never touches this site.</p>
+    <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
+  </div>
+
+  <div class="card hidden" id="play">
+    <label data-i18n="sealed.joinByIdLabel">Join a game by its number</label>
+    <div class="row">
+      <input id="joinId" placeholder="game number" data-i18n-ph="sealed.gameIdPh" inputmode="numeric" autocomplete="off">
+      <button class="ghost" id="btnJoin" style="flex:0 0 auto" data-i18n="sealed.look">Look at it</button>
+    </div>
+    <div class="small dim mt" data-i18n="sealed.yourGames">Your games</div>
+    <div class="small dim" id="recent"></div>
+  </div>
+
+  <div class="card hidden" id="bankroll">
+    <h2 data-i18n="sealed.bankHead">Tokens — buy in / cash out</h2>
+    <div class="row">
+      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="sealed.amountPh" inputmode="decimal" autocomplete="off">
+      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="sealed.deposit">Deposit</button>
+      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="sealed.withdraw">Withdraw</button>
+    </div>
+  </div>
+
+  <div class="card" id="lobby">
+    <h2 data-i18n="sealed.playHead">Start a duel</h2>
+    <p class="small dim" data-i18n="sealed.playHelp">You plan your run first, then seal it and open the game. Nobody can read it until a challenger has played.</p>
+    <div class="row"><button class="ghost" id="btnNew" data-i18n="sealed.btnNew">Plan a run for a new game</button></div>
+    <div class="small dim mt" data-i18n="sealed.lobbyHead">Open games</div>
+    <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
+  </div>
+
 
   <div class="card" id="scoreboard">
     <h2 data-i18n="sealed.scoreboardHead">Scoreboard</h2>
     <div id="scoreList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
   </div>
 
-  <div class="card">
-    <h2 data-i18n="sealed.rulesHead">Rules</h2>
-    <ul class="rules">
-      <li data-i18n="trailpaws.rule1">Train one skill for each hamster: it goes up by 3.</li>
-      <li data-i18n="trailpaws.rule2">A leg brings the runner's skill for that ground, times the length of the leg.</li>
-      <li data-i18n="trailpaws.rule3">Every leg a hamster runs makes it more tired: its later legs count 2 less each time.</li>
-      <li data-i18n="trailpaws.rule4">When the same hamster runs two legs in a row, the second one gets 5 more, because nobody has to hand over.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h2 data-i18n="sealed.safeHead">Why it is fair</h2>
+  <details class="more"><summary data-i18n="sealed.safeHead">Why it is fair</summary>
     <ul class="rules">
       <li data-i18n="sealed.safe1">The game's number sets the whole deal. Both players see all of it before they stake, and nothing is drawn afterwards.</li>
       <li data-i18n="sealed.safe2">The opener's run is sealed on the chain when the game opens, so neither player can react to the other.</li>
@@ -234,7 +191,7 @@
       <li data-i18n="sealed.safe4">The opener has about a day to open the seal. After that the challenger takes the pot. Before anyone joins, the opener can cancel and gets the stake back.</li>
       <li data-i18n="sealed.safe5">The whole deal is known, so a computer can search it too. Play for stakes with people you want to play with.</li>
     </ul>
-  </div>
+  </details>
 
   <footer data-i18n-html="sealed.footer">Runs on <a href="https://get.nadochain.com/">NADO</a> · <a href="https://nadochain.com/apps">more apps</a></footer>
   <footer style="margin-top:8px"><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>

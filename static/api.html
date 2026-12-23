@@ -6,51 +6,34 @@
 <title>NADO API & MCP</title>
 <meta name="description" content="Read the whole of NADO from a program or an AI agent — the chain, accounts, games, NFTs, lending, the DEX — and propose improvements. Free, no sign-up, no API key.">
 <link rel="canonical" href="https://get.nadochain.com/static/api.html">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
 <!-- ONE PAGE FOR THE WHOLE ECOSYSTEM (#229, operator: "make sure that the api/mcp is documented everywhere just like in the
      dex app"). Every app links here from its header (nadodapp.js polishPage, an anchor per app); the DEX keeps its own
      trading page (dex-api.html) and is linked from here. The tool list and the app list are READ from the live MCP
      (tools/list, nado_apps), so this page cannot drift from what the server answers. -->
+<link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 40px}
-  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  header h1{font-size:22px;margin:0;flex:1 1 auto}
-  header h1 .a{color:var(--accent2)}
-  a{color:var(--accent2)}
-  .hub{font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--dim)}
-  .hub:hover{border-color:var(--accent);color:var(--txt)}
-  .lead{color:var(--dim);font-size:16px;margin:10px 0 18px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0;scroll-margin-top:12px}
-  h2{font-size:17px;margin:0 0 8px}
-  p{margin:6px 0}
-  .dim{color:var(--dim)}
-  .pill{display:inline-block;font-size:12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;padding:2px 9px;margin:0 6px 6px 0}
-  pre{background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;
+:root{ --page:860px }
+p{margin:6px 0}
+pre{background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius-s);padding:10px 12px;overflow-x:auto;
     font:12.5px/1.5 var(--mono);color:var(--txt);margin:8px 0}
-  code{font-family:var(--mono);font-size:12.5px;background:var(--elev2);border-radius:4px;padding:1px 5px}
-  pre code{background:none;padding:0}
-  .copy{display:block;margin:0 0 6px auto;font-size:12px;background:none;border:1px solid var(--border);color:var(--dim);border-radius:6px;padding:2px 8px;cursor:pointer}
-  .copy:hover{color:var(--txt);border-color:var(--accent)}
-  [dir=rtl] .copy{margin:0 auto 6px 0}
-  .btn{display:inline-block;background:var(--accent);color:#04110e;font-weight:700;text-decoration:none;border-radius:9px;padding:9px 14px;margin:6px 8px 0 0}
-  .btn.ghost{background:none;color:var(--accent2);border:1px solid var(--accent)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
-  .app{background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;scroll-margin-top:12px;min-width:0}
-  .app.hl{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(0,201,167,.25)}
-  .app b{display:block}
-  .app .w{color:var(--dim);font-size:13px}
-  .app code{font-size:11px;word-break:break-all;display:inline-block;margin-top:4px}
-  .tools{display:grid;gap:6px;margin-top:8px}
-  .tool{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px;font-size:13px;border-top:1px solid var(--border);padding-top:6px}
-  .tool code{background:none;padding:0;color:var(--accent2);word-break:break-all}
-  .tool span{color:var(--dim)}
-  @media (max-width:560px){.tool{grid-template-columns:minmax(0,1fr)}}
-  footer{color:var(--faint);font-size:12px;text-align:center;margin-top:22px}
+pre code{background:none;padding:0}
+.copy{display:block;margin:0 0 6px auto;font-size:12px;background:none;border:1px solid var(--border);color:var(--dim);border-radius:6px;padding:2px 8px;cursor:pointer}
+.copy:hover{color:var(--txt);border-color:var(--accent)}
+[dir=rtl] .copy{margin:0 auto 6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
+.app{background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;scroll-margin-top:12px;min-width:0}
+.app.hl{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.25)}
+.app b{display:block}
+.app .w{color:var(--dim);font-size:13px}
+.app code{font-size:11px;word-break:break-all;display:inline-block;margin-top:4px}
+.tools{display:grid;gap:6px;margin-top:8px}
+.tool{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px;font-size:13px;border-top:1px solid var(--border);padding-top:6px}
+.tool code{background:none;padding:0;color:var(--accent2);word-break:break-all}
+.tool span{color:var(--dim)}
+@media (max-width:560px){.tool{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>

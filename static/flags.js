@@ -6,16 +6,7 @@
 // every country is its emoji in "Twemoji Country Flags" (static/flags.woff2, 78 KB, CC BY 4.0 — static/flags.LICENSE.md),
 // whose unicode-range is the regional indicators only, so it touches no other character on the page and every system
 // (Windows included) draws all 249 flags the same way.
-const FONT = "NADO Flags";
-let _faced = false;
-function face() {
-  if (_faced || typeof document === "undefined") return;
-  _faced = true;
-  const st = document.createElement("style");
-  st.textContent = `@font-face{font-family:"${FONT}";src:url("${new URL("./flags.woff2", import.meta.url).href}") format("woff2");`
-    + `font-display:swap;unicode-range:U+1F1E6-1F1FF}`;
-  document.head.appendChild(st);
-}
+const FONT = "NADO Flags";   // the @font-face is in static/theme.css, which every page links
 
 /** flagEmoji(cc) -> the two regional indicators for a 2-letter country code, or "" when it is not one */
 export function flagEmoji(cc) {
@@ -30,7 +21,6 @@ export function flagEmoji(cc) {
 export function flagSvg(cc) {
   const e = flagEmoji(cc);
   if (!e) return "";
-  face();
   return `<span class="cc-flag" aria-hidden="true" style="font-family:'${FONT}','Apple Color Emoji','Segoe UI Emoji',`
     + `'Noto Color Emoji',sans-serif;font-size:1.1em;line-height:1;vertical-align:-1px">${e}</span>`;
 }

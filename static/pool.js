@@ -265,7 +265,7 @@ function drawTable(eng, gm) {
     g.closePath();
     g.fillStyle = "#05070a"; g.fill();
     g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = Math.max(1, 1.6 * sc); g.stroke();
-    if (aim.call === i) { g.strokeStyle = "#00c9a7"; g.lineWidth = Math.max(2, 3 * sc); g.stroke(); }
+    if (aim.call === i) { g.strokeStyle = "#35d6b4"; g.lineWidth = Math.max(2, 3 * sc); g.stroke(); }
   });
   if (!eng || eng.setup) return;
 
@@ -300,7 +300,7 @@ function drawTable(eng, gm) {
   // ball in hand: a dashed halo on the cue ball so the "you can move me" affordance is visible
   if (live && eng.inHand && balls[0].on) {
     g.save();
-    g.setLineDash([5 * sc, 4 * sc]); g.strokeStyle = "#00c9a7"; g.lineWidth = Math.max(2, 2 * sc);
+    g.setLineDash([5 * sc, 4 * sc]); g.strokeStyle = "#35d6b4"; g.lineWidth = Math.max(2, 2 * sc);
     g.beginPath(); g.arc(tx(balls[0].x), ty(balls[0].y), E.R * sc * 1.7, 0, Math.PI * 2); g.stroke();
     g.restore();
   }
@@ -422,7 +422,7 @@ function renderGame(gm, eng) {
     + '<span class="stat">' + T("youAre", "You're on") + " <b>" + (eng.open ? grpName(-1) : grpName(myGroup)) + "</b></span>"
     + '<span class="stat">' + T("ballsLeft", "Left") + " <b>" + (eng.open ? 15 - eng.log.reduce((n, r) => n + r.pots.filter((p) => p.ball !== 0).length, 0)
         : E.remaining(eng, myGroup) || T("theEight", "the 8")) + "</b></span>"
-    + (eng.inHand && eng.turn === me && !busy ? '<span class="stat" style="border-color:#00c9a7;color:#00c9a7">' + T("ballInHand", "BALL IN HAND — drag the cue ball") + "</span>" : "");
+    + (eng.inHand && eng.turn === me && !busy ? '<span class="stat" style="border-color:#35d6b4;color:#35d6b4">' + T("ballInHand", "BALL IN HAND — drag the cue ball") + "</span>" : "");
 
   // the shot log
   const rows = eng.log.slice(-6).map((r, i) => {

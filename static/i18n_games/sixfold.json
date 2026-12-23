@@ -12,7 +12,9 @@
   "sixfold.rule4": "إن تخطيت رمية ضاعت المجموعة غير المحفوظة. الرمية الثانية عشرة تُحفظ تلقائيًا.",
   "sixfold.shareText": "الرميات الاثنتا عشرة نفسها لكلينا. هل تجد خطة أفضل من خطتي؟ Sixfold على NADO:",
   "sixfold.sub": "اثنتا عشرة رمية بستة نردات، كلها على الطاولة قبل أن تبدأ ومتطابقة للاعبين. اختر النردات التي تسجل نقاطًا، ونمِّ مجموعة، واحفظها في اللحظة المناسبة. الخطة الأفضل تأخذ الجائزة.",
-  "sixfold.title": "Sixfold — الرميات الاثنتا عشرة نفسها للاثنين، والخطة الأفضل تفوز"
+  "sixfold.title": "Sixfold — الرميات الاثنتا عشرة نفسها للاثنين، والخطة الأفضل تفوز",
+  "sixfold.hint": "ضع جانبًا النرد الذي يسجل، ثم انتقل إلى الرمية التالية أو احفظ المجموعة. كلما طالت المجموعة زاد مضاعفها.",
+  "sixfold.next": "الرمية التالية"
  },
  "cs": {
   "sixfold.bank": "Uložit",
@@ -27,7 +29,9 @@
   "sixfold.rule4": "Když hod vynecháte, neuložená sada propadne. Dvanáctý hod se uloží sám.",
   "sixfold.shareText": "Stejných dvanáct hodů pro nás oba. Najdete lepší sérii než já? Sixfold na NADO:",
   "sixfold.sub": "Dvanáct hodů šesti kostkami, všechny na stole ještě před začátkem a pro oba hráče stejné. Vybírejte bodující kostky, nechte sadu růst a ve správnou chvíli ji uložte. Lepší série bere bank.",
-  "sixfold.title": "Sixfold — stejných dvanáct hodů pro oba, vyhrává lepší série"
+  "sixfold.title": "Sixfold — stejných dvanáct hodů pro oba, vyhrává lepší série",
+  "sixfold.hint": "Odložte kostky, které bodují, a pokračujte dalším hodem, nebo sérii uložte. Čím delší série, tím víc se násobí.",
+  "sixfold.next": "Další hod"
  },
  "de": {
   "sixfold.bank": "Sichern",
@@ -42,7 +46,9 @@
   "sixfold.rule4": "Lässt du einen Wurf aus, verfällt der ungesicherte Satz. Der zwölfte Wurf sichert sich von selbst.",
   "sixfold.shareText": "Dieselben zwölf Würfe für uns beide. Findest du einen besseren Lauf als ich? Sixfold auf NADO:",
   "sixfold.sub": "Zwölf Würfe mit sechs Würfeln, alle schon vor dem Start auf dem Tisch und für beide gleich. Wähle die Würfel, die punkten, lass einen Satz wachsen und sichere ihn im richtigen Moment. Der bessere Lauf nimmt den Pot.",
-  "sixfold.title": "Sixfold — dieselben zwölf Würfe für beide, der bessere Lauf gewinnt"
+  "sixfold.title": "Sixfold — dieselben zwölf Würfe für beide, der bessere Lauf gewinnt",
+  "sixfold.hint": "Lege die Würfel beiseite, die punkten, und geh zum nächsten Wurf oder sichere die Serie. Je länger eine Serie läuft, desto mehr vervielfacht sie.",
+  "sixfold.next": "Nächster Wurf"
  },
  "en": {
   "sixfold.bank": "Bank",
@@ -57,7 +63,9 @@
   "sixfold.rule4": "Pass a throw and the set you have not banked is given up. The twelfth throw banks by itself.",
   "sixfold.shareText": "Same twelve throws for both of us. Can you find a better run than mine? Sixfold on NADO:",
   "sixfold.sub": "Twelve throws of six dice, all on the table before you start, the same for both players. Pick the dice that score, grow a set, bank it at the right moment. The better run takes the pot.",
-  "sixfold.title": "Sixfold — the same twelve throws for both, the better run wins"
+  "sixfold.title": "Sixfold — the same twelve throws for both, the better run wins",
+  "sixfold.hint": "Set aside the dice that score, then go on to the next throw or bank the set. The longer a set runs, the more it multiplies.",
+  "sixfold.next": "Next throw"
  },
  "es": {
   "sixfold.bank": "Guardar",
@@ -72,7 +80,9 @@
   "sixfold.rule4": "Si pasas un tiro, pierdes la serie que no hayas guardado. El duodécimo tiro se guarda solo.",
   "sixfold.shareText": "Los mismos doce tiros para los dos. ¿Encuentras una jugada mejor que la mía? Sixfold en NADO:",
   "sixfold.sub": "Doce tiros de seis dados, todos sobre la mesa antes de empezar e iguales para ambos jugadores. Elige los dados que puntúan, haz crecer una serie y guárdala en el momento justo. La mejor jugada se lleva el bote.",
-  "sixfold.title": "Sixfold — los mismos doce tiros para ambos, gana la mejor jugada"
+  "sixfold.title": "Sixfold — los mismos doce tiros para ambos, gana la mejor jugada",
+  "sixfold.hint": "Aparta los dados que puntúan y pasa a la siguiente tirada o guarda la serie. Cuanto más larga, más multiplica.",
+  "sixfold.next": "Siguiente tirada"
  },
  "fr": {
   "sixfold.bank": "Encaisser",
@@ -87,7 +97,9 @@
   "sixfold.rule4": "Si vous passez un lancer, la série non encaissée est perdue. Le douzième lancer s'encaisse tout seul.",
   "sixfold.shareText": "Les mêmes douze lancers pour nous deux. Trouverez-vous un meilleur parcours que le mien ? Sixfold sur NADO :",
   "sixfold.sub": "Douze lancers de six dés, tous sur la table avant de commencer et identiques pour les deux joueurs. Choisissez les dés qui marquent, faites grandir une série, encaissez-la au bon moment. Le meilleur parcours prend le pot.",
-  "sixfold.title": "Sixfold — les mêmes douze lancers pour les deux, le meilleur parcours gagne"
+  "sixfold.title": "Sixfold — les mêmes douze lancers pour les deux, le meilleur parcours gagne",
+  "sixfold.hint": "Mettez de côté les dés qui marquent, puis passez au lancer suivant ou encaissez la série. Plus elle est longue, plus elle multiplie.",
+  "sixfold.next": "Lancer suivant"
  },
  "hi": {
   "sixfold.bank": "जमा करें",
@@ -102,7 +114,9 @@
   "sixfold.rule4": "फेंक छोड़ने पर जमा न किया गया सेट चला जाता है। बारहवीं फेंक अपने आप जमा होती है।",
   "sixfold.shareText": "हम दोनों के लिए वही बारह फेंक। क्या आप मुझसे बेहतर योजना खोज सकते हैं? NADO पर Sixfold:",
   "sixfold.sub": "छह पासों की बारह फेंक, सब शुरू होने से पहले मेज़ पर और दोनों खिलाड़ियों के लिए एक जैसी। अंक देने वाले पासे चुनें, सेट बढ़ाएँ और सही समय पर उसे जमा करें। बेहतर योजना पॉट जीतती है।",
-  "sixfold.title": "Sixfold — दोनों के लिए वही बारह फेंक, बेहतर योजना जीतती है"
+  "sixfold.title": "Sixfold — दोनों के लिए वही बारह फेंक, बेहतर योजना जीतती है",
+  "sixfold.hint": "अंक देने वाले पासे अलग रखें, फिर अगली फेंक पर जाएँ या सिलसिला जमा करें। सिलसिला जितना लंबा, गुणा उतना बड़ा।",
+  "sixfold.next": "अगली फेंक"
  },
  "id": {
   "sixfold.bank": "Simpan",
@@ -117,7 +131,9 @@
   "sixfold.rule4": "Lewati satu lemparan dan set yang belum disimpan hangus. Lemparan kedua belas tersimpan sendiri.",
   "sixfold.shareText": "Dua belas lemparan sama untuk kita berdua. Bisakah kamu menemukan rencana yang lebih baik dariku? Sixfold di NADO:",
   "sixfold.sub": "Dua belas lemparan enam dadu, semuanya di meja sebelum mulai dan sama untuk kedua pemain. Pilih dadu yang bernilai, besarkan satu set, simpan di saat yang tepat. Rencana yang lebih baik mengambil pot.",
-  "sixfold.title": "Sixfold — dua belas lemparan sama untuk keduanya, rencana lebih baik menang"
+  "sixfold.title": "Sixfold — dua belas lemparan sama untuk keduanya, rencana lebih baik menang",
+  "sixfold.hint": "Sisihkan dadu yang bernilai, lalu lanjut ke lemparan berikutnya atau simpan rangkaiannya. Makin panjang rangkaian, makin besar pengalinya.",
+  "sixfold.next": "Lemparan berikutnya"
  },
  "it": {
   "sixfold.bank": "Incassa",
@@ -132,7 +148,9 @@
   "sixfold.rule4": "Se salti un lancio, la serie non incassata va persa. Il dodicesimo lancio si incassa da solo.",
   "sixfold.shareText": "Gli stessi dodici lanci per tutti e due. Trovi una giocata migliore della mia? Sixfold su NADO:",
   "sixfold.sub": "Dodici lanci di sei dadi, tutti sul tavolo prima di iniziare e uguali per entrambi i giocatori. Scegli i dadi che segnano punti, fai crescere una serie e incassala al momento giusto. La giocata migliore prende il piatto.",
-  "sixfold.title": "Sixfold — gli stessi dodici lanci per entrambi, vince la giocata migliore"
+  "sixfold.title": "Sixfold — gli stessi dodici lanci per entrambi, vince la giocata migliore",
+  "sixfold.hint": "Metti da parte i dadi che fanno punti, poi passa al prossimo lancio o incassa la serie. Più la serie è lunga, più moltiplica.",
+  "sixfold.next": "Prossimo lancio"
  },
  "ja": {
   "sixfold.bank": "確定",
@@ -147,7 +165,9 @@
   "sixfold.rule4": "投を見送ると、確定していないセットは失われます。十二投目は自動で確定します。",
   "sixfold.shareText": "二人とも同じ十二投。私より良いプランを見つけられますか？ NADO の Sixfold：",
   "sixfold.sub": "六つのサイコロを十二投。始める前にすべてテーブルに出ていて、二人とも同じです。得点になる目を選び、セットを育て、ここぞという時に確定しましょう。良いプランがポットを獲得します。",
-  "sixfold.title": "Sixfold — 二人とも同じ十二投、良いプランが勝つ"
+  "sixfold.title": "Sixfold — 二人とも同じ十二投、良いプランが勝つ",
+  "sixfold.hint": "得点になるサイコロを取り分けて、次の一投に進むか、セットを確定します。セットが長いほど倍率が上がります。",
+  "sixfold.next": "次の一投"
  },
  "ko": {
   "sixfold.bank": "확정",
@@ -162,7 +182,9 @@
   "sixfold.rule4": "한 번을 넘기면 확정하지 않은 세트는 사라집니다. 열두 번째는 자동으로 확정됩니다.",
   "sixfold.shareText": "우리 둘 다 같은 열두 번. 제 것보다 나은 플랜을 찾을 수 있나요? NADO의 Sixfold:",
   "sixfold.sub": "주사위 여섯 개를 열두 번, 시작 전에 모두 테이블에 공개되며 두 플레이어에게 똑같습니다. 점수가 되는 주사위를 고르고, 세트를 키우고, 알맞은 때에 확정하세요. 더 나은 플랜이 판돈을 가져갑니다.",
-  "sixfold.title": "Sixfold — 둘 다 같은 열두 번, 더 나은 플랜이 승리"
+  "sixfold.title": "Sixfold — 둘 다 같은 열두 번, 더 나은 플랜이 승리",
+  "sixfold.hint": "점수가 되는 주사위를 따로 두고, 다음 던지기로 가거나 세트를 확정하세요. 세트가 길수록 배수가 커집니다.",
+  "sixfold.next": "다음 던지기"
  },
  "pl": {
   "sixfold.bank": "Zapisz",
@@ -177,7 +199,9 @@
   "sixfold.rule4": "Gdy opuścisz rzut, niezapisany zestaw przepada. Dwunasty rzut zapisuje się sam.",
   "sixfold.shareText": "Te same dwanaście rzutów dla nas obojga. Znajdziesz lepszą serię niż moja? Sixfold na NADO:",
   "sixfold.sub": "Dwanaście rzutów sześcioma kośćmi, wszystkie na stole przed startem i takie same dla obu graczy. Wybieraj punktujące kości, powiększaj zestaw i zapisz go w odpowiedniej chwili. Lepsza seria bierze pulę.",
-  "sixfold.title": "Sixfold — te same dwanaście rzutów dla obu, wygrywa lepsza seria"
+  "sixfold.title": "Sixfold — te same dwanaście rzutów dla obu, wygrywa lepsza seria",
+  "sixfold.hint": "Odłóż kości, które punktują, i przejdź do następnego rzutu albo zapisz serię. Im dłuższa seria, tym większy mnożnik.",
+  "sixfold.next": "Następny rzut"
  },
  "pt": {
   "sixfold.bank": "Guardar",
@@ -192,7 +216,9 @@
   "sixfold.rule4": "Se passar um lance, a série não guardada se perde. O décimo segundo lance se guarda sozinho.",
   "sixfold.shareText": "Os mesmos doze lances para nós dois. Você encontra uma jogada melhor que a minha? Sixfold na NADO:",
   "sixfold.sub": "Doze lances de seis dados, todos na mesa antes de começar e iguais para os dois jogadores. Escolha os dados que pontuam, faça a série crescer e guarde-a na hora certa. A melhor jogada leva o pote.",
-  "sixfold.title": "Sixfold — os mesmos doze lances para ambos, vence a melhor jogada"
+  "sixfold.title": "Sixfold — os mesmos doze lances para ambos, vence a melhor jogada",
+  "sixfold.hint": "Separe os dados que pontuam e siga para o próximo lance ou guarde a série. Quanto mais longa a série, mais ela multiplica.",
+  "sixfold.next": "Próximo lance"
  },
  "ru": {
   "sixfold.bank": "Сохранить",
@@ -207,7 +233,9 @@
   "sixfold.rule4": "Пропустите бросок — и несохранённый набор сгорит. Двенадцатый бросок сохраняется сам.",
   "sixfold.shareText": "Одни и те же двенадцать бросков для нас обоих. Найдёте серию лучше моей? Sixfold на NADO:",
   "sixfold.sub": "Двенадцать бросков шести костей, все на столе ещё до начала и одинаковы для обоих игроков. Выбирайте кости, которые дают очки, растите набор и сохраняйте его в нужный момент. Лучшая серия забирает банк.",
-  "sixfold.title": "Sixfold — одни и те же двенадцать бросков для обоих, побеждает лучшая серия"
+  "sixfold.title": "Sixfold — одни и те же двенадцать бросков для обоих, побеждает лучшая серия",
+  "sixfold.hint": "Отложите кости, которые дают очки, и переходите к следующему броску или сохраните серию. Чем длиннее серия, тем больше множитель.",
+  "sixfold.next": "Следующий бросок"
  },
  "tr": {
   "sixfold.bank": "Kaydet",
@@ -222,7 +250,9 @@
   "sixfold.rule4": "Bir atışı geçersen kaydetmediğin grup yanar. On ikinci atış kendiliğinden kaydedilir.",
   "sixfold.shareText": "İkimize de aynı on iki atış. Benimkinden iyi bir seri bulabilir misin? NADO'da Sixfold:",
   "sixfold.sub": "Altı zarla on iki atış; hepsi başlamadan önce masada ve iki oyuncu için aynı. Puan getiren zarları seç, grubu büyüt, doğru anda kaydet. İyi seri potu alır.",
-  "sixfold.title": "Sixfold — ikinize de aynı on iki atış, iyi seri kazanır"
+  "sixfold.title": "Sixfold — ikinize de aynı on iki atış, iyi seri kazanır",
+  "sixfold.hint": "Puan getiren zarları ayır, sonra bir sonraki atışa geç ya da seriyi kaydet. Seri uzadıkça çarpanı büyür.",
+  "sixfold.next": "Sonraki atış"
  },
  "vi": {
   "sixfold.bank": "Chốt",
@@ -237,7 +267,9 @@
   "sixfold.rule4": "Bỏ qua một lượt thì bộ chưa chốt sẽ mất. Lượt thứ mười hai tự chốt.",
   "sixfold.shareText": "Cùng mười hai lượt gieo cho cả hai chúng ta. Bạn có tìm được phương án tốt hơn tôi không? Sixfold trên NADO:",
   "sixfold.sub": "Mười hai lượt gieo sáu xúc xắc, tất cả nằm trên bàn trước khi bắt đầu và giống nhau cho cả hai người. Chọn những viên ghi điểm, nuôi lớn một bộ, chốt đúng lúc. Phương án tốt hơn nhận pot.",
-  "sixfold.title": "Sixfold — cùng mười hai lượt gieo cho cả hai, phương án tốt hơn thắng"
+  "sixfold.title": "Sixfold — cùng mười hai lượt gieo cho cả hai, phương án tốt hơn thắng",
+  "sixfold.hint": "Để riêng những xúc xắc ghi điểm, rồi sang lượt gieo tiếp theo hoặc chốt chuỗi. Chuỗi càng dài, hệ số nhân càng lớn.",
+  "sixfold.next": "Lượt gieo tiếp theo"
  },
  "zh": {
   "sixfold.bank": "存下",
@@ -252,6 +284,8 @@
   "sixfold.rule4": "跳过一掷，未存下的一组就作废。第十二掷会自动存下。",
   "sixfold.shareText": "我们俩面对同样的十二掷。你能找到比我更好的方案吗？NADO 上的 Sixfold：",
   "sixfold.sub": "六颗骰子，十二次投掷，开始前全部摆在桌上，双方完全相同。挑出得分的骰子，让一组不断累积，在合适的时机存下。更好的方案赢得彩池。",
-  "sixfold.title": "Sixfold — 双方同样的十二掷，更好的方案获胜"
+  "sixfold.title": "Sixfold — 双方同样的十二掷，更好的方案获胜",
+  "sixfold.hint": "把得分的骰子放到一边，然后继续下一掷，或存下这一组。一组越长，倍数越高。",
+  "sixfold.next": "下一掷"
  }
 }

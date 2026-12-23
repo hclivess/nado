@@ -28,7 +28,7 @@ REROLL = {
     "EXEC_ADDR_ROOT_HEIGHT": 1,                # gen 29: the zkvm digest registry is committed in the exec root (G4)
     "EXEC_CARRY_ROOT_HEIGHT": 1,               # gen 29: the dividend carry is committed in the exec root (G8 prerequisite)
     "EXEC_ASSET_ID_ROOT_HEIGHT": 1,            # gen 29 (115000): every asset's id is committed in the exec root (G8 prerequisite)
-    "STWO_SETTLE_HEIGHT": 1,                   # gen 29 DORMANT (1 << 62): a settle carries a Stwo proof of its span (G8)
+    "STWO_SETTLE_HEIGHT": 1,                   # gen 29 (809400): a settle carries a Stwo proof of its span (G8)
     "STWO_FOLD_HEIGHT": 1,                     # gen 29 DORMANT (1 << 62): a settle's Stwo proof may be folded (#247)
     "SETTLE_FIELDS_HEIGHT": 1,                 # gen 29 (86400): a settle's retired proof fields are refused by key
     "STWO_JS_GRIND_HEIGHT": 1,                 # gen 29 DORMANT (1 << 62): a Stwo spend grinds before LogUp and composition
@@ -62,6 +62,7 @@ REROLL = {
     "TPM_ENROL_OPENER_HEIGHT": 1,              # gen 29 (751800): an enrolment's id binds its opener
     "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
+    "SNAPSHOT_REGSNAP_WINDOW_HEIGHT": 1,       # gen 29 (809000): a snapshot carries 400 epochs of registry snapshots
     "UNBOND_STOPS_EARNING_HEIGHT": 1,          # gen 29 (777000): a pending unbond earns nothing and can be cancelled
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)

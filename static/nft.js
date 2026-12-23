@@ -614,7 +614,7 @@ function render() {
   gate({ navMe: !!dapp.me });
   if (!sto) { $("view").innerHTML = `<div class="dim">${T("loading", "Loading…")}</div>`; return; }
   const [route, arg] = decodeURIComponent((location.hash || "#explore").slice(1)).split("/");
-  for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.dataset.r === route);
+  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.r === route);
   // the Create forms re-render only when what they show changes: your collections, your profile, who is signed in
   const key = location.hash + (route === "create"
     ? "|" + dapp.me + "|" + myCollections().join(",") + "|" + JSON.stringify(profileOf(dapp.me)) : "");

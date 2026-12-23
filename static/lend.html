@@ -19,66 +19,34 @@
 <meta name="twitter:site" content="@nadochain">
 <meta name="twitter:title" content="NADO Lend — peer-to-peer collateralised loans, no oracle">
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Cpath%20d%3D%22M24%206%2042%2016H6z%22%20fill%3D%22%2300c9a7%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%2221.75%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%2233.5%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%226%22%20y%3D%2236%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%2300ad93%22/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Cpath%20d%3D%22M24%206%2042%2016H6z%22%20fill%3D%22%2335d6b4%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%2221.75%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%2233.5%22%20y%3D%2218%22%20width%3D%224.5%22%20height%3D%2216%22%20fill%3D%22%23e6edf3%22/%3E%3Crect%20x%3D%226%22%20y%3D%2236%22%20width%3D%2236%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%2300ad93%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
-    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
-  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  header .logo{font-size:26px}
-  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
-  header h1 .a{color:var(--accent2)}
-  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
-  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
-  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
-  input:focus{outline:none;border-color:var(--accent2)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;padding:0;border:0;margin:10px 0 4px;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
-  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
-  .slabel{display:flex;justify-content:space-between;gap:8px}
-  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
-  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
-  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
-  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
-  .warn{color:var(--danger);font-weight:600;line-height:1.45}
-  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
-  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
-  a{color:var(--accent2)}
-  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
-  /* loan rows — distinct from .row (the input flex container) so a loan never inherits equal-width columns */
-  .loan{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border)}
-  .loan:last-child{border-bottom:0}
-  .loanmain{flex:1 1 auto;min-width:0}
-  .loantop{font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .loanterms{font-family:var(--mono);font-size:12.5px;margin-top:3px}
-  .loanwho{font-size:11.5px;margin-top:2px;word-break:break-all}
-  .loanacts{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
-  .loanacts button{padding:8px 12px;font-size:12.5px;white-space:nowrap}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--elev2);color:var(--dim)}
-  .pill.warn{border-color:var(--warn);color:var(--warn);background:rgba(227,179,65,.12)}
+.slabel{display:flex;justify-content:space-between;gap:8px}
+/* loan rows — distinct from .row (the input flex container) so a loan never inherits equal-width columns */
+.loan{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border)}
+.loan:last-child{border-bottom:0}
+.loanmain{flex:1 1 auto;min-width:0}
+.loantop{font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.loanterms{font-family:var(--mono);font-size:12.5px;margin-top:3px}
+.loanwho{font-size:11.5px;margin-top:2px;word-break:break-all}
+.loanacts{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.loanacts button{padding:8px 12px;font-size:12.5px;white-space:nowrap}
+.pill.warn{border-color:var(--warn);color:var(--warn);background:rgba(227,179,65,.12)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
-      <path d="M24 6 42 16H6z" fill="#00c9a7"/>
+      <path d="M24 6 42 16H6z" fill="currentColor"/>
       <rect x="10" y="18" width="4.5" height="16" fill="#e6edf3"/>
       <rect x="21.75" y="18" width="4.5" height="16" fill="#e6edf3"/>
       <rect x="33.5" y="18" width="4.5" height="16" fill="#e6edf3"/>
-      <rect x="6" y="36" width="36" height="5" rx="2" fill="#00ad93"/></svg></span>
+      <rect x="6" y="36" width="36" height="5" rx="2" fill="currentColor"/></svg></span>
     <h1>NADO <span class="a" data-i18n="lend.brand">Lend</span></h1>
     <a class="hub" href="https://nadochain.com/apps" data-i18n="lend.allApps">🎮 All apps</a>
   </header>
@@ -93,7 +61,6 @@
     <div class="kv mt"><span class="k" data-i18n="lend.actingAs">Acting as</span><span class="mono" id="who">not signed in</span></div>
     <div class="kv"><span class="k" data-i18n="lend.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
     <div class="kv"><span class="k" data-i18n="lend.usable">🏦 Usable balance</span><span class="mono" id="bal">—</span></div>
-    <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="lend.signIn">Sign in with NADO wallet</button></div>
     <div class="row mt">
       <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="lend.amountPh" inputmode="decimal" autocomplete="off">
       <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="lend.deposit">Deposit</button>

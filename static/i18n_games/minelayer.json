@@ -31,7 +31,6 @@
   "minelayer.safe4": "يحسب العقد النقاط بنفسه ويدفع لصاحب النتيجة الأفضل. عند التعادل يعود الرهانان.",
   "minelayer.safe5": "لكل خطوة نحو يوم واحد؛ ومن يغيب يتخلى عن الجائزة. قبل انضمام أحد يستطيع من فتح اللعبة إلغاءها واسترداد رهانه.",
   "minelayer.shareText": "زرعت لك حقل ألغام. ازرع لي واحدًا ولنرَ من يطهّر أكثر. Minelayer على NADO:",
-  "minelayer.soloHelp": "طهّر وحدك حقلًا عشوائيًا في أربعة أدوار. بلا محفظة وبلا رهان.",
   "minelayer.stClaim": "غاب اللاعب الآخر. الجائزة لك، اطلبها.",
   "minelayer.stJoin": "ضع ألغامك السبعة، ثم اختر أولى الخلايا التي تريدها من حقل من فتح اللعبة.",
   "minelayer.stLate": "انقضى اليوم: تذهب الجائزة للاعب الآخر عندما يطلبها. حتى ذلك الحين يمكنك متابعة اللعب.",
@@ -49,7 +48,10 @@
   "minelayer.theirField": "حقل الخصم",
   "minelayer.theirScore": "نقاط الخصم",
   "minelayer.title": "Minelayer — ازرع حقل ألغام وطهّر حقل خصمك",
-  "minelayer.yourField": "حقلك"
+  "minelayer.yourField": "حقلك",
+  "minelayer.fin0": "بداية جيدة. كل رقم يدلّك أين تسأل بعده.",
+  "minelayer.fin1": "نجمة واحدة. يد ثابتة.",
+  "minelayer.fin2": "نجمتان. قرأت الأرقام جيدًا."
  },
  "cs": {
   "minelayer.btnAsk": "Zeptat se na {n} {n|one:políčko|few:políčka|many:políčka|other:políček}",
@@ -83,7 +85,6 @@
   "minelayer.safe4": "Body počítá sám kontrakt a vyplatí lepší skóre. Při shodě se obě sázky vrátí.",
   "minelayer.safe5": "Každý krok má zhruba den; kdo se neozve, přichází o bank. Dokud se nikdo nepřipojí, může zakladatel hru zrušit a dostane sázku zpět.",
   "minelayer.shareText": "Čeká na tebe moje minové pole. Polož jedno i mně a uvidíme, kdo vyčistí víc. Minelayer na NADO:",
-  "minelayer.soloHelp": "Vyčisti sám náhodné pole ve čtyřech tazích. Bez peněženky, bez sázky.",
   "minelayer.stClaim": "Druhý hráč se neozval. Bank je tvůj, vyzvedni si ho.",
   "minelayer.stJoin": "Polož svých 7 min a pak vyber první políčka, která chceš ze zakladatelova pole.",
   "minelayer.stLate": "Den uplynul: bank získá druhý hráč, jakmile si o něj řekne. Do té doby můžeš hrát dál.",
@@ -101,7 +102,10 @@
   "minelayer.theirField": "Soupeřovo pole",
   "minelayer.theirScore": "Skóre soupeře",
   "minelayer.title": "Minelayer — polož minové pole a vyčisti soupeřovo",
-  "minelayer.yourField": "Tvé pole"
+  "minelayer.yourField": "Tvé pole",
+  "minelayer.fin0": "Dobrý začátek. Každé číslo napoví, kam se ptát dál.",
+  "minelayer.fin1": "Jedna hvězda. Pevná ruka.",
+  "minelayer.fin2": "Dvě hvězdy. Čísla čtete dobře."
  },
  "de": {
   "minelayer.btnAsk": "{n} {n|one:Feld|other:Felder} abfragen",
@@ -135,7 +139,6 @@
   "minelayer.safe4": "Der Vertrag zählt die Punkte selbst und zahlt die bessere Punktzahl aus. Bei Gleichstand gehen beide Einsätze zurück.",
   "minelayer.safe5": "Jeder Schritt hat etwa einen Tag; wer wegbleibt, gibt den Pot ab. Solange niemand beigetreten ist, kann der Eröffner abbrechen und bekommt den Einsatz zurück.",
   "minelayer.shareText": "Ich habe ein Minenfeld für dich gelegt. Leg eins für mich, und wir sehen, wer mehr räumt. Minelayer auf NADO:",
-  "minelayer.soloHelp": "Räum allein ein zufälliges Minenfeld in vier Zügen. Ohne Wallet, ohne Einsatz.",
   "minelayer.stClaim": "Der andere ist weggeblieben. Der Pot gehört dir, hol ihn ab.",
   "minelayer.stJoin": "Leg deine eigenen 7 Minen und wähle dann die ersten Felder, die du vom Eröffner sehen willst.",
   "minelayer.stLate": "Der Tag ist um: Der Pot geht an den anderen, sobald er ihn abholt. Bis dahin kannst du noch weiterspielen.",
@@ -153,7 +156,10 @@
   "minelayer.theirField": "Gegnerisches Minenfeld",
   "minelayer.theirScore": "Punkte des Gegners",
   "minelayer.title": "Minelayer — leg ein Minenfeld, räum das deines Gegners",
-  "minelayer.yourField": "Dein Minenfeld"
+  "minelayer.yourField": "Dein Minenfeld",
+  "minelayer.fin0": "Ein Anfang. Jede Zahl verrät dir, wo du als Nächstes fragst.",
+  "minelayer.fin1": "Ein Stern. Eine ruhige Hand.",
+  "minelayer.fin2": "Zwei Sterne. Du liest die Zahlen gut."
  },
  "en": {
   "minelayer.btnAsk": "Ask for {n} {n|one:cell|other:cells}",
@@ -187,7 +193,6 @@
   "minelayer.safe4": "The contract counts the points itself and pays the better score. Equal scores return both stakes.",
   "minelayer.safe5": "Each step has about a day; whoever stays away gives up the pot. Before anyone joins, the opener can cancel and gets the stake back.",
   "minelayer.shareText": "I laid a minefield for you. Lay one for me and see who clears more. Minelayer on NADO:",
-  "minelayer.soloHelp": "Clear a random field on your own in four turns. No wallet, no stake.",
   "minelayer.stClaim": "The other player stayed away. The pot is yours to claim.",
   "minelayer.stJoin": "Place your own 7 mines, then pick the first cells you want from the opener's field.",
   "minelayer.stLate": "The day is over: the pot goes to the other player once claimed. Until then you can still play on.",
@@ -205,7 +210,10 @@
   "minelayer.theirField": "Their field",
   "minelayer.theirScore": "Their score",
   "minelayer.title": "Minelayer — lay a minefield, clear your opponent's",
-  "minelayer.yourField": "Your field"
+  "minelayer.yourField": "Your field",
+  "minelayer.fin0": "A start. Every number tells you where to ask next.",
+  "minelayer.fin1": "One star. A steady hand.",
+  "minelayer.fin2": "Two stars. You read the numbers well."
  },
  "es": {
   "minelayer.btnAsk": "Pedir {n} {n|one:casilla|other:casillas}",
@@ -239,7 +247,6 @@
   "minelayer.safe4": "El propio contrato cuenta los puntos y paga la mejor puntuación. Si empatan, vuelven las dos apuestas.",
   "minelayer.safe5": "Cada paso tiene cerca de un día; quien no aparece cede el bote. Antes de que alguien se una, quien abrió puede cancelar y recupera su apuesta.",
   "minelayer.shareText": "Te he preparado un campo de minas. Prepárame uno y veamos quién despeja más. Minelayer en NADO:",
-  "minelayer.soloHelp": "Despeja por tu cuenta un campo al azar en cuatro turnos. Sin billetera y sin apuesta.",
   "minelayer.stClaim": "El otro jugador no apareció. El bote es tuyo, reclámalo.",
   "minelayer.stJoin": "Coloca tus 7 minas y elige las primeras casillas que quieres del campo de quien abrió.",
   "minelayer.stLate": "El día ha pasado: el bote será del otro jugador cuando lo reclame. Hasta entonces puedes seguir jugando.",
@@ -257,7 +264,10 @@
   "minelayer.theirField": "Campo rival",
   "minelayer.theirScore": "Puntos del rival",
   "minelayer.title": "Minelayer — coloca un campo de minas y despeja el de tu rival",
-  "minelayer.yourField": "Tu campo"
+  "minelayer.yourField": "Tu campo",
+  "minelayer.fin0": "Un comienzo. Cada número te dice dónde preguntar después.",
+  "minelayer.fin1": "Una estrella. Buen pulso.",
+  "minelayer.fin2": "Dos estrellas. Lees bien los números."
  },
  "fr": {
   "minelayer.btnAsk": "Demander {n} {n|one:case|other:cases}",
@@ -291,7 +301,6 @@
   "minelayer.safe4": "Le contrat compte lui-même les points et paie le meilleur score. En cas d'égalité, les deux mises sont rendues.",
   "minelayer.safe5": "Chaque étape dure environ un jour ; qui ne revient pas cède le pot. Tant que personne n'a rejoint, l'ouvreur peut annuler et récupère sa mise.",
   "minelayer.shareText": "J'ai posé un champ de mines pour vous. Posez-en un pour moi et voyons qui démine le mieux. Minelayer sur NADO :",
-  "minelayer.soloHelp": "Déminez seul un champ au hasard en quatre tours. Sans portefeuille, sans mise.",
   "minelayer.stClaim": "L'autre joueur n'est pas revenu. Le pot est à vous, réclamez-le.",
   "minelayer.stJoin": "Posez vos 7 mines, puis choisissez les premières cases voulues dans le champ de l'ouvreur.",
   "minelayer.stLate": "Le jour est passé : le pot ira à l'autre joueur dès qu'il le réclame. D'ici là, vous pouvez encore jouer.",
@@ -309,7 +318,10 @@
   "minelayer.theirField": "Champ adverse",
   "minelayer.theirScore": "Score adverse",
   "minelayer.title": "Minelayer — posez un champ de mines, déminez celui d'en face",
-  "minelayer.yourField": "Votre champ"
+  "minelayer.yourField": "Votre champ",
+  "minelayer.fin0": "Un début. Chaque nombre vous dit où demander ensuite.",
+  "minelayer.fin1": "Une étoile. La main sûre.",
+  "minelayer.fin2": "Deux étoiles. Vous lisez bien les nombres."
  },
  "hi": {
   "minelayer.btnAsk": "{n} {n|one:खाना|other:खाने} पूछें",
@@ -343,7 +355,6 @@
   "minelayer.safe4": "कॉन्ट्रैक्ट खुद अंक गिनता है और बेहतर स्कोर को भुगतान करता है। बराबरी पर दोनों दाँव लौट जाते हैं।",
   "minelayer.safe5": "हर कदम के लिए लगभग एक दिन है; जो नहीं आता वह पॉट छोड़ देता है। किसी के जुड़ने से पहले खोलने वाला रद्द करके दाँव वापस ले सकता है।",
   "minelayer.shareText": "मैंने आपके लिए बारूदी मैदान बिछाया है। मेरे लिए भी एक बिछाएँ और देखें कौन ज़्यादा साफ़ करता है। NADO पर Minelayer:",
-  "minelayer.soloHelp": "चार बारी में अकेले एक बेतरतीब मैदान साफ़ करें। न वॉलेट, न दाँव।",
   "minelayer.stClaim": "दूसरा खिलाड़ी नहीं आया। पॉट आपका है, ले लें।",
   "minelayer.stJoin": "अपनी 7 माइन रखें, फिर खोलने वाले के मैदान से पहले खाने चुनें।",
   "minelayer.stLate": "दिन पूरा हो गया: दावा करते ही पॉट दूसरे खिलाड़ी का होगा। तब तक आप खेल सकते हैं।",
@@ -361,7 +372,10 @@
   "minelayer.theirField": "सामने वाले का मैदान",
   "minelayer.theirScore": "सामने वाले का स्कोर",
   "minelayer.title": "Minelayer — बारूदी मैदान बिछाएँ, सामने वाले का साफ़ करें",
-  "minelayer.yourField": "आपका मैदान"
+  "minelayer.yourField": "आपका मैदान",
+  "minelayer.fin0": "शुरुआत हो गई। हर संख्या बताती है कि आगे कहाँ पूछना है।",
+  "minelayer.fin1": "एक सितारा। सधा हुआ हाथ।",
+  "minelayer.fin2": "दो सितारे। आप संख्याएँ अच्छी तरह पढ़ते हैं।"
  },
  "id": {
   "minelayer.btnAsk": "Tanyakan {n} petak",
@@ -395,7 +409,6 @@
   "minelayer.safe4": "Kontrak menghitung sendiri poinnya dan membayar skor terbaik. Skor sama mengembalikan kedua taruhan.",
   "minelayer.safe5": "Tiap langkah punya waktu sekitar satu hari; yang tidak datang menyerahkan pot. Sebelum ada yang bergabung, pembuka bisa membatalkan dan taruhannya kembali.",
   "minelayer.shareText": "Aku memasang ladang ranjau untukmu. Pasang satu untukku dan lihat siapa yang membersihkan lebih banyak. Minelayer di NADO:",
-  "minelayer.soloHelp": "Bersihkan sendiri ladang acak dalam empat giliran. Tanpa dompet, tanpa taruhan.",
   "minelayer.stClaim": "Pemain lain tidak datang. Pot milikmu, silakan klaim.",
   "minelayer.stJoin": "Pasang 7 ranjaumu sendiri, lalu pilih petak pertama yang kamu mau dari ladang pembuka.",
   "minelayer.stLate": "Harinya sudah lewat: pot jadi milik pemain lain begitu diklaim. Sampai saat itu kamu masih bisa bermain.",
@@ -413,7 +426,10 @@
   "minelayer.theirField": "Ladang lawan",
   "minelayer.theirScore": "Skor lawan",
   "minelayer.title": "Minelayer — pasang ladang ranjau, bersihkan milik lawan",
-  "minelayer.yourField": "Ladangmu"
+  "minelayer.yourField": "Ladangmu",
+  "minelayer.fin0": "Awal yang baik. Setiap angka memberi tahu ke mana bertanya berikutnya.",
+  "minelayer.fin1": "Satu bintang. Tangan yang mantap.",
+  "minelayer.fin2": "Dua bintang. Anda membaca angka dengan baik."
  },
  "it": {
   "minelayer.btnAsk": "Chiedi {n} {n|one:casella|other:caselle}",
@@ -447,7 +463,6 @@
   "minelayer.safe4": "Il contratto conta da sé i punti e paga il punteggio migliore. In caso di parità tornano entrambe le puntate.",
   "minelayer.safe5": "Ogni passo ha circa un giorno; chi non si presenta cede il piatto. Finché nessuno entra, chi ha aperto può annullare e riavere la puntata.",
   "minelayer.shareText": "Ho preparato un campo minato per te. Preparane uno per me e vediamo chi ripulisce di più. Minelayer su NADO:",
-  "minelayer.soloHelp": "Ripulisci da solo un campo casuale in quattro turni. Senza portafoglio, senza puntata.",
   "minelayer.stClaim": "L'altro giocatore non si è presentato. Il piatto è tuo, riscuotilo.",
   "minelayer.stJoin": "Metti le tue 7 mine, poi scegli le prime caselle che vuoi dal campo di chi ha aperto.",
   "minelayer.stLate": "Il giorno è passato: il piatto va all'altro giocatore appena lo riscuote. Fino ad allora puoi ancora giocare.",
@@ -465,7 +480,10 @@
   "minelayer.theirField": "Campo avversario",
   "minelayer.theirScore": "Punti avversari",
   "minelayer.title": "Minelayer — prepara un campo minato e ripulisci quello avversario",
-  "minelayer.yourField": "Il tuo campo"
+  "minelayer.yourField": "Il tuo campo",
+  "minelayer.fin0": "Un inizio. Ogni numero ti dice dove chiedere dopo.",
+  "minelayer.fin1": "Una stella. Mano ferma.",
+  "minelayer.fin2": "Due stelle. Leggi bene i numeri."
  },
  "ja": {
   "minelayer.btnAsk": "{n}マスを尋ねる",
@@ -499,7 +517,6 @@
   "minelayer.safe4": "得点はコントラクトが数え、高い方に支払います。同点なら両方の賭け金が戻ります。",
   "minelayer.safe5": "各手番はおよそ1日です。来なかった方がポットを譲ります。誰かが参加する前なら、開いた人は取り消して賭け金を取り戻せます。",
   "minelayer.shareText": "あなたのために地雷原を敷きました。私にも敷いて、どちらが多く片づけるか勝負しましょう。NADOのMinelayer：",
-  "minelayer.soloHelp": "ランダムな地雷原を一人で4ターン片づけます。ウォレットも賭け金も不要です。",
   "minelayer.stClaim": "相手は来ませんでした。ポットはあなたのものです。請求してください。",
   "minelayer.stJoin": "自分の地雷を7個置き、開いた人の盤から最初に尋ねるマスを選んでください。",
   "minelayer.stLate": "1日が過ぎました：相手が請求するとポットは相手のものです。それまでは続けられます。",
@@ -517,7 +534,10 @@
   "minelayer.theirField": "相手の盤",
   "minelayer.theirScore": "相手の得点",
   "minelayer.title": "Minelayer — 地雷原を敷いて、相手の地雷原を片づけよう",
-  "minelayer.yourField": "あなたの盤"
+  "minelayer.yourField": "あなたの盤",
+  "minelayer.fin0": "いい出だしです。数字が次に調べる場所を教えてくれます。",
+  "minelayer.fin1": "星1つ。落ち着いた手つきです。",
+  "minelayer.fin2": "星2つ。数字をよく読めています。"
  },
  "ko": {
   "minelayer.btnAsk": "{n}칸 묻기",
@@ -551,7 +571,6 @@
   "minelayer.safe4": "점수는 컨트랙트가 직접 세고 높은 쪽에 지급합니다. 동점이면 두 판돈이 모두 돌아갑니다.",
   "minelayer.safe5": "각 단계에는 약 하루가 있으며, 오지 않는 쪽이 판돈을 내줍니다. 아무도 참가하기 전이면 연 사람이 취소하고 돈을 돌려받을 수 있습니다.",
   "minelayer.shareText": "당신을 위해 지뢰밭을 깔았습니다. 나에게도 하나 깔고 누가 더 많이 치우는지 겨뤄 봐요. NADO의 Minelayer:",
-  "minelayer.soloHelp": "무작위 지뢰밭을 혼자 네 턴 안에 치워 보세요. 지갑도 판돈도 필요 없습니다.",
   "minelayer.stClaim": "상대가 오지 않았습니다. 판돈은 당신 것이니 청구하세요.",
   "minelayer.stJoin": "자신의 지뢰 7개를 놓고, 연 사람의 지뢰밭에서 처음 물을 칸을 고르세요.",
   "minelayer.stLate": "하루가 지났습니다: 상대가 청구하면 판돈은 상대 것입니다. 그때까지는 계속할 수 있습니다.",
@@ -569,7 +588,10 @@
   "minelayer.theirField": "상대 지뢰밭",
   "minelayer.theirScore": "상대 점수",
   "minelayer.title": "Minelayer — 지뢰밭을 깔고 상대의 지뢰밭을 치우세요",
-  "minelayer.yourField": "내 지뢰밭"
+  "minelayer.yourField": "내 지뢰밭",
+  "minelayer.fin0": "좋은 시작입니다. 숫자마다 다음에 물어볼 곳을 알려 줍니다.",
+  "minelayer.fin1": "별 1개. 침착한 솜씨입니다.",
+  "minelayer.fin2": "별 2개. 숫자를 잘 읽으셨습니다."
  },
  "pl": {
   "minelayer.btnAsk": "Zapytaj o {n} {n|one:pole|few:pola|many:pól|other:pola}",
@@ -603,7 +625,6 @@
   "minelayer.safe4": "Kontrakt sam liczy punkty i wypłaca lepszy wynik. Przy remisie obie stawki wracają.",
   "minelayer.safe5": "Każdy krok ma około doby; kto się nie zjawi, oddaje pulę. Dopóki nikt nie dołączył, otwierający może anulować grę i odzyskać stawkę.",
   "minelayer.shareText": "Czeka na ciebie moje pole minowe. Rozłóż jedno dla mnie i zobaczmy, kto oczyści więcej. Minelayer na NADO:",
-  "minelayer.soloHelp": "Oczyść samodzielnie losową planszę w czterech turach. Bez portfela i bez stawki.",
   "minelayer.stClaim": "Drugi gracz się nie zjawił. Pula jest twoja, odbierz ją.",
   "minelayer.stJoin": "Połóż swoje 7 min, a potem wybierz pierwsze pola na planszy otwierającego.",
   "minelayer.stLate": "Doba minęła: pula przejdzie do drugiego gracza, gdy ją odbierze. Do tego czasu możesz grać dalej.",
@@ -621,7 +642,10 @@
   "minelayer.theirField": "Plansza rywala",
   "minelayer.theirScore": "Wynik rywala",
   "minelayer.title": "Minelayer — rozłóż pole minowe i oczyść pole rywala",
-  "minelayer.yourField": "Twoja plansza"
+  "minelayer.yourField": "Twoja plansza",
+  "minelayer.fin0": "Dobry początek. Każda liczba podpowiada, gdzie pytać dalej.",
+  "minelayer.fin1": "Jedna gwiazdka. Pewna ręka.",
+  "minelayer.fin2": "Dwie gwiazdki. Dobrze czytasz liczby."
  },
  "pt": {
   "minelayer.btnAsk": "Pedir {n} {n|one:casa|other:casas}",
@@ -655,7 +679,6 @@
   "minelayer.safe4": "O próprio contrato conta os pontos e paga a melhor pontuação. Em caso de empate, as duas apostas voltam.",
   "minelayer.safe5": "Cada passo tem cerca de um dia; quem não aparece entrega o pote. Antes de alguém entrar, quem abriu pode cancelar e recebe a aposta de volta.",
   "minelayer.shareText": "Montei um campo minado para você. Monte um para mim e vamos ver quem limpa mais. Minelayer na NADO:",
-  "minelayer.soloHelp": "Limpe sozinho um campo aleatório em quatro turnos. Sem carteira, sem aposta.",
   "minelayer.stClaim": "O outro jogador não apareceu. O pote é seu, pode reivindicar.",
   "minelayer.stJoin": "Coloque suas 7 minas e escolha as primeiras casas que quer do campo de quem abriu.",
   "minelayer.stLate": "O dia acabou: o pote vai para o outro jogador quando ele o reivindicar. Até lá você ainda pode jogar.",
@@ -673,7 +696,10 @@
   "minelayer.theirField": "Campo do adversário",
   "minelayer.theirScore": "Pontos do adversário",
   "minelayer.title": "Minelayer — monte um campo minado e limpe o do adversário",
-  "minelayer.yourField": "Seu campo"
+  "minelayer.yourField": "Seu campo",
+  "minelayer.fin0": "Um começo. Cada número mostra onde perguntar em seguida.",
+  "minelayer.fin1": "Uma estrela. Mão firme.",
+  "minelayer.fin2": "Duas estrelas. Você lê bem os números."
  },
  "ru": {
   "minelayer.btnAsk": "Запросить {n} {n|one:клетку|few:клетки|many:клеток|other:клетки}",
@@ -707,7 +733,6 @@
   "minelayer.safe4": "Контракт сам считает очки и платит за лучший счёт. При равенстве возвращаются обе ставки.",
   "minelayer.safe5": "На каждый шаг есть около суток; кто не пришёл, уступает банк. Пока никто не присоединился, создатель может отменить игру и вернуть ставку.",
   "minelayer.shareText": "Моё минное поле ждёт тебя. Разложи поле для меня, и посмотрим, кто разминирует больше. Minelayer на NADO:",
-  "minelayer.soloHelp": "Разминируй случайное поле за четыре хода. Без кошелька и без ставки.",
   "minelayer.stClaim": "Другой игрок не пришёл. Банк твой, забирай.",
   "minelayer.stJoin": "Поставь свои 7 мин, затем выбери первые клетки на поле создателя.",
   "minelayer.stLate": "Сутки прошли: банк достанется другому игроку, как только он его заберёт. До этого ты ещё можешь ходить.",
@@ -725,7 +750,10 @@
   "minelayer.theirField": "Поле соперника",
   "minelayer.theirScore": "Счёт соперника",
   "minelayer.title": "Minelayer — разложи минное поле и разминируй чужое",
-  "minelayer.yourField": "Твоё поле"
+  "minelayer.yourField": "Твоё поле",
+  "minelayer.fin0": "Начало есть. Каждое число подсказывает, где спросить дальше.",
+  "minelayer.fin1": "Одна звезда. Твёрдая рука.",
+  "minelayer.fin2": "Две звезды. Вы хорошо читаете числа."
  },
  "tr": {
   "minelayer.btnAsk": "{n} kare sor",
@@ -759,7 +787,6 @@
   "minelayer.safe4": "Puanları sözleşme kendisi sayar ve yüksek puana öder. Eşitlikte iki bahis de geri döner.",
   "minelayer.safe5": "Her adım için yaklaşık bir gün vardır; gelmeyen potu bırakır. Kimse katılmadan önce açan oyuncu iptal edip bahsini geri alabilir.",
   "minelayer.shareText": "Senin için bir mayın tarlası kurdum. Sen de bana kur, bakalım kim daha çok temizleyecek. NADO'da Minelayer:",
-  "minelayer.soloHelp": "Rastgele bir tarlayı tek başına dört turda temizle. Cüzdan yok, bahis yok.",
   "minelayer.stClaim": "Diğer oyuncu gelmedi. Pot senin, alabilirsin.",
   "minelayer.stJoin": "Kendi 7 mayınını yerleştir, sonra açan oyuncunun tarlasından istediğin ilk kareleri seç.",
   "minelayer.stLate": "Gün doldu: diğer oyuncu istediğinde pot onun olur. O zamana kadar oynamaya devam edebilirsin.",
@@ -777,7 +804,10 @@
   "minelayer.theirField": "Rakibin tarlası",
   "minelayer.theirScore": "Rakibin puanı",
   "minelayer.title": "Minelayer — mayın tarlası kur, rakibininkini temizle",
-  "minelayer.yourField": "Senin tarlan"
+  "minelayer.yourField": "Senin tarlan",
+  "minelayer.fin0": "İyi bir başlangıç. Her sayı bir sonraki soruyu nereye soracağını söyler.",
+  "minelayer.fin1": "Bir yıldız. Sağlam bir el.",
+  "minelayer.fin2": "İki yıldız. Sayıları iyi okuyorsun."
  },
  "vi": {
   "minelayer.btnAsk": "Hỏi {n} ô",
@@ -811,7 +841,6 @@
   "minelayer.safe4": "Hợp đồng tự tính điểm và trả cho điểm cao hơn. Bằng điểm thì cả hai khoản cược được hoàn lại.",
   "minelayer.safe5": "Mỗi bước có khoảng một ngày; ai vắng mặt thì mất pot. Trước khi có người vào, người mở ván có thể hủy và nhận lại tiền cược.",
   "minelayer.shareText": "Tôi đã đặt một bãi mìn cho bạn. Hãy đặt một bãi cho tôi và xem ai gỡ được nhiều hơn. Minelayer trên NADO:",
-  "minelayer.soloHelp": "Tự gỡ một bãi mìn ngẫu nhiên trong bốn lượt. Không cần ví, không đặt cược.",
   "minelayer.stClaim": "Người kia vắng mặt. Pot là của bạn, hãy nhận.",
   "minelayer.stJoin": "Đặt 7 quả mìn của bạn, rồi chọn những ô đầu tiên bạn muốn hỏi ở bãi của người mở ván.",
   "minelayer.stLate": "Đã hết một ngày: pot thuộc về người kia khi họ nhận. Từ giờ đến lúc đó bạn vẫn chơi tiếp được.",
@@ -829,7 +858,10 @@
   "minelayer.theirField": "Bãi của đối thủ",
   "minelayer.theirScore": "Điểm đối thủ",
   "minelayer.title": "Minelayer — đặt bãi mìn, gỡ bãi mìn của đối thủ",
-  "minelayer.yourField": "Bãi của bạn"
+  "minelayer.yourField": "Bãi của bạn",
+  "minelayer.fin0": "Một khởi đầu tốt. Mỗi con số cho bạn biết nên hỏi ô nào tiếp theo.",
+  "minelayer.fin1": "Một sao. Rất vững tay.",
+  "minelayer.fin2": "Hai sao. Bạn đọc các con số rất tốt."
  },
  "zh": {
   "minelayer.btnAsk": "询问 {n} 个格子",
@@ -863,7 +895,6 @@
   "minelayer.safe4": "合约自行计分，并付给得分高者。平分则退回双方赌注。",
   "minelayer.safe5": "每一步大约有一天时间；不来的一方放弃彩池。有人加入之前，开局者可以取消并取回赌注。",
   "minelayer.shareText": "我给你布了一片雷区。你也给我布一片，看谁扫得更多。NADO 上的 Minelayer：",
-  "minelayer.soloHelp": "独自在四个回合内扫一片随机雷区。无需钱包，无需下注。",
   "minelayer.stClaim": "对方没有来。彩池归你，请领取。",
   "minelayer.stJoin": "先放好你自己的 7 颗雷，再从开局者的雷区选出第一批要问的格子。",
   "minelayer.stLate": "一天已过：对方领取后彩池归对方。在那之前你仍可继续。",
@@ -881,6 +912,9 @@
   "minelayer.theirField": "对方雷区",
   "minelayer.theirScore": "对方得分",
   "minelayer.title": "Minelayer — 布下雷区，扫清对手的雷区",
-  "minelayer.yourField": "你的雷区"
+  "minelayer.yourField": "你的雷区",
+  "minelayer.fin0": "开了个好头。每个数字都会告诉你下一步该问哪里。",
+  "minelayer.fin1": "一颗星。手很稳。",
+  "minelayer.fin2": "两颗星。你很会读数字。"
  }
 }

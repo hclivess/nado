@@ -35,7 +35,7 @@ function run(ua, verdict, devbind) {
   const ctx = {
     navigator: { userAgent: ua },
     localStorage: { getItem: (k) => store[k] ?? null },
-    deviceStatusKey: () => "k",
+    deviceStatusKey: () => "k", _deviceVerdict: null,
     P: { ANDROID_APP_SIGNUP_HEIGHT: 720000 },
     state: { latest: 740000, devbind: devbind || null, hwDevice: null },
   };

@@ -98,7 +98,15 @@ def t_our_own_exec_node_is_still_tried_directly():
     assert src.index('127.0.0.1') < src.index("for p in (peers"), "local source must be tried FIRST"
 
 
-for nm, fn in [("the route is registered on L1", t_the_route_is_registered_on_l1),
+def t_what_this_node_fetched_itself_is_served_first():
+    """A node with no exec node judged the settle in the block it hands on: it can show the proof too (ops/da_fetch.py)."""
+    src = _proxy_src()
+    assert "da_fetch.held(what" in src, "the proxy must answer from what this node fetched"
+    assert src.index("not in _DA_PROXY_PATHS") < src.index("da_fetch.held(") < src.index("127.0.0.1:{_EXEC_PORT}")
+
+
+for nm, fn in [("what this node fetched itself is served first", t_what_this_node_fetched_itself_is_served_first),
+               ("the route is registered on L1", t_the_route_is_registered_on_l1),
                ("target host is hardcoded loopback", t_the_target_host_is_hardcoded_loopback),
                ("path comes from an allowlist", t_the_path_comes_from_an_allowlist),
                ("it streams rather than buffering", t_it_streams_rather_than_buffering),

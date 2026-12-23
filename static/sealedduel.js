@@ -8,15 +8,22 @@
 //     drawPlan(el, g, plan, onEdit|null),        // onEdit null = read only
 //     shareText(gm) }).boot([...])
 //
+// THE PAGE OPENS ON A BOARD (#260). Everyone gets the same one each day (its number is the date), with the computer's score
+// to chase, stars on the way there and a streak for coming back; it needs no wallet and nothing of it reaches the chain.
+// Tables for a stake sit under it. How the pieces move and sound is playtable.js.
+//
 // THE SEAL IS THE STAKE. {run, salt} exists only in this browser until the reveal, and an opener who cannot reveal loses
 // the pot at the timeout. So: it is stored BEFORE the open is signed, in its own store that no cleanup touches; the page
 // offers it as a code to keep, and takes that code back on another device. INVARIANT: a run is sealed or sent only after
 // rules.score() — the contract's own rules — accepted it, and only for the table number it was planned on.
 import { DuelGame } from "./duelgame.js";
+import { flip, sfx, buzz, countTo, soundOn, setSound, STAR_AT, starsFor, starSvg, coins } from "./playtable.js";
 import { rawToNado, nadoToRaw, randId, rematchId, algHashn, _m, $, base, canPay, alertBar, notify, confirmingLabel, disp,
          share, wireWallet, stickyInputs, blocksToTime } from "./nadodapp.js";
 
 const BIG = (v) => { try { return BigInt(v || 0); } catch { return 0n; } };
+const dayNo = (t = Date.now()) => Number(new Date(t).toISOString().slice(0, 10).replace(/-/g, ""));       // 20261223: the UTC day, so it changes everywhere at once
+const dayOf = (n) => { const s = String(n); return new Date(s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6) + "T12:00:00Z"); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export class SealedDuel extends DuelGame {
@@ -31,7 +38,9 @@ export class SealedDuel extends DuelGame {
     this.cfg.done = { reveal: T("doneReveal", "Your run is open — the pot is paid."), timeout: T("doneTimeout", "The pot is yours.") };
     this.cfg.sent = { reveal: T("cfReveal", "Opening your run — confirming…"), timeout: T("cfTimeout", "Claiming the pot — confirming…") };
     this.draft = null;                                  // table number planned for a NEW table (nothing on chain yet)
-    this.solo = null;                                   // {g, done} — practice on a random deal, nothing on chain
+    this.solo = null;                                   // {g, day, done, shown} — a board of one's own, nothing on chain
+    this.LS_DAYS = this.LS_G + "_days";                 // day number -> {s: best score, b: the computer's, seen}
+    this.bests = new Map();                             // table number -> {score, run} | null while it is worked out
   }
   _ls(k) { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } }
   _put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
@@ -55,6 +64,31 @@ export class SealedDuel extends DuelGame {
     return e.run != null && this.cfg.rules.score(g, e.run) === e.total ? e.run : null;
   }
 
+  // ---- the day's board and the computer's run ----------------------------------------------------------
+  days() { return this._ls(this.LS_DAYS); }
+  // INVARIANT: a day's result is closed once the computer's run was shown, or anyone could copy it into their streak
+  keepDay(g, score, best, seen) {
+    const d = this.days(), was = d[g] || { s: 0 };
+    d[g] = { s: was.seen ? was.s : Math.max(was.s, score), b: best || was.b, seen: was.seen || !!seen };
+    const o = {}; for (const k of Object.keys(d).sort().slice(-60)) o[k] = d[k];
+    this._put(this.LS_DAYS, o);
+  }
+  streak() { const d = this.days(); let n = 0, t = Date.now(); if (!d[dayNo(t)]) t -= 864e5; while (d[dayNo(t)]) { n++; t -= 864e5; } return n; }
+  // the computer's run, or null while it is being worked out (the page redraws when it arrives)
+  bestOf(g) {
+    if (this.bests.has(g)) return this.bests.get(g);
+    this.bests.set(g, null);
+    const got = (b) => { this.bests.set(g, b); this.render(); };
+    const here = () => setTimeout(() => got(this.cfg.rules.best(g)), 60);
+    try {
+      if (!this.worker) this.worker = new Worker("/static/sealed-best.js", { type: "module" });
+      this.worker.addEventListener("message", (e) => { if (e.data.g === g && !this.bests.get(g)) e.data.error ? here() : got(e.data); });
+      this.worker.addEventListener("error", () => { if (!this.bests.get(g)) here(); }, { once: true });
+      this.worker.postMessage({ game: this.cfg.game, g });
+    } catch { here(); }
+    return null;
+  }
+
   // ---- reads -----------------------------------------------------------------------------------------
   gameHead(sto, g) {
     const h = super.gameHead(sto, g);
@@ -74,7 +108,11 @@ export class SealedDuel extends DuelGame {
   resetLocal() { super.resetLocal(); this.solo = null; this.draft = null; }
   show() { this.render(); try { $("activeGame").scrollIntoView({ behavior: "smooth", block: "start" }); } catch {} }
   newGame() { this.leave(); this.active = null; this.last = null; this.setDraft(randId()); this.show(); }
-  startSolo() { this.leave(); this.active = null; this.last = null; this.solo = { g: randId(), done: false }; this.show(); }
+  // without a number: today's board
+  startSolo(g, quiet) { const day = g == null; this.leave(); this.active = null; this.last = null; this.solo = { g: day ? dayNo() : g, day, done: false }; if (quiet) this.render(); else this.show(); }
+  finish() { this.solo.done = true; this.solo.fresh = true; this.render(); try { $("finBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch {} }
+  // the same board and the same run, for a stake: the run is already on it
+  challenge() { const g = this.solo.g; this.leave(); this.setDraft(g); this.show(); }
   // an invite, the join box and a lobby chip all lead to the table; the seat is taken by the button under the plan
   async joinGame() {
     const g = parseInt($("joinId").value, 10);
@@ -82,7 +120,7 @@ export class SealedDuel extends DuelGame {
     this.leave(); this.active = g; this.last = null; this.dapp.clearInvite();
     await this.refreshActive(); this.show();
   }
-  send() { if (this.solo) { this.solo.done = true; return this.render(); } return this.draft ? this.openTable() : this.takeSeat(); }
+  send() { if (this.solo) return this.finish(); return this.draft ? this.openTable() : this.takeSeat(); }
   openTable() {
     const T = this.T, dapp = this.dapp, g = this.draft;
     if (!dapp.me) return dapp.signIn();
@@ -152,7 +190,12 @@ export class SealedDuel extends DuelGame {
 
   // ---- the table card --------------------------------------------------------------------------------
   // el is redrawn only when what it shows changed, so the 3 s poll never takes a die from under a finger
-  paint(id, key, draw) { const el = $(id); if (el.dataset.key === key) return; el.dataset.key = key; el.innerHTML = ""; draw(el); }
+  // and what changed moves there (playtable.js flip); another table's pieces are dealt anew
+  paint(id, key, draw, deal) {
+    const el = $(id); if (el.dataset.key === key) return false;
+    if (deal !== undefined && el.dataset.deal !== String(deal)) { el.dataset.deal = String(deal); el.innerHTML = ""; }
+    el.dataset.key = key; flip(el, () => draw(el)); return true;
+  }
   showRun(id, label, g, run, score) {
     const el = $(id); el.classList.toggle("hidden", run == null);
     if (run == null) { el.dataset.key = ""; return; }
@@ -163,6 +206,7 @@ export class SealedDuel extends DuelGame {
     });
   }
   renderActive() {
+    if (this.active != null) this.solo = null;           // INVARIANT: a table that was opened (a link, a return from the wallet) puts the board of one's own away
     const dapp = this.dapp, T = this.T, gm = this.last && this.last.exists && this.last.id === this.active ? this.last : null;
     const g = this.solo ? this.solo.g : this.draft || this.active;
     $("activeGame").classList.toggle("hidden", g == null);
@@ -170,21 +214,23 @@ export class SealedDuel extends DuelGame {
     const me = gm ? this.myIdx(gm) : null, local = this.lsLoad()[g] || {}, onchain = !this.solo && !this.draft;
     const open = !!gm && gm.nn === 1 && !gm.settled, live = !!gm && gm.nn === 2 && !gm.settled, done = !!gm && gm.settled;
     const late = live && dapp.cursor != null && dapp.cursor > gm.dl;
-    const planning = (this.solo && !this.solo.done) || !!this.draft || (open && me !== 0 && !dapp.busy("join", "game", g));
+    const solo = this.solo, planning = !!solo || !!this.draft || (open && me !== 0 && !dapp.busy("join", "game", g));
     const mine = gm && me === 0 ? this.mySeal(gm) : null, x = mine || (onchain && !gm ? this.seal(g) : null);
     const show = (id, on) => $(id).classList.toggle("hidden", !on);
     const score = (r) => this.cfg.rules.score(g, r);
 
-    $("gameId").textContent = "#" + g;
-    $("gPot").textContent = this.solo ? T("solo", "Practice — nothing on chain")
-      : this.draft ? T("yourStake", "your stake decides") : gm ? this.amt(done ? BIG(gm.stake) * 2n : BIG(gm.pot)) : local.stake ? this.amt(BIG(local.stake) * 2n) : "—";
+    $("gTitle").textContent = !solo ? T("gameLabel", "Game") : solo.day ? T("daily", "Today's board") : T("board", "Board");
+    $("gameId").textContent = solo && solo.day ? dayOf(g).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "long", timeZone: "UTC" }) : "#" + g;
+    const run = solo ? this.streak() : 0;
+    $("gStreak").textContent = run > 1 ? T("streak", "{n} {n|one:day|other:days} in a row", { n: run }) : ""; show("gStreak", run > 1);
+    show("potRow", !solo); show("gStatus", !solo);
+    $("gPot").textContent = this.draft ? T("yourStake", "your stake decides") : gm ? this.amt(done ? BIG(gm.stake) * 2n : BIG(gm.pot)) : local.stake ? this.amt(BIG(local.stake) * 2n) : "—";
     const who = (a) => a ? esc(disp(a)) + (a === dapp.me ? T("youSuffix", " (you)") : "") : T("waitingDots", "waiting…");
     $("players").innerHTML = gm ? '<span class="chip">' + who(gm.p1) + '</span> <span class="chip">' + who(gm.p2) + "</span>" : "";
 
     // one line that says where the table stands and what comes next
     const won = done && ((gm.wr === 1 && me === 0) || (gm.wr === 2 && me === 1));
-    $("gStatus").textContent = this.solo ? (this.solo.done ? T("soloDone", "Done — compare your run with the computer's below.") : T("stPlan", "Plan your run. Everything you will get is on the table already."))
-      : this.draft ? T("stPlan", "Plan your run. Everything you will get is on the table already.")
+    $("gStatus").textContent = this.draft ? T("stPlan", "Plan your run. Everything you will get is on the table already.")
       : !gm ? dapp.whereIs(T("gameWord", "game"), g, local.ts)
       : done ? (gm.wr === 3 ? T("stTie", "A tie — both stakes went back.") : won ? T("stWon", "You won the pot!") : me != null && gm.wr ? T("stLost", "The other run was better this time.") : gm.wr ? T("stEnded", "Finished — the pot is paid.") : T("stCancelled", "Cancelled — the stake went back."))
       : open ? (me === 0 ? T("stOpenMine", "Your run is sealed. Invite someone to beat it.") : T("stJoin", "Same deal, your turn: plan a better run and take the seat."))
@@ -194,31 +240,40 @@ export class SealedDuel extends DuelGame {
                          : T("stWait", "Your run stands. The opener has {t} to open theirs; after that the pot is yours.", { t: blocksToTime(Math.max(0, gm.dl - (dapp.cursor || 0))) }))
       : T("stWatch", "Waiting for the opener's run.");
 
-    // the plan being made
+    // the board being played. A finished board of one's own stays where it is, and holds still
     show("planBox", planning);
     if (planning) {
       const plan = this.plan(g), e = this.cfg.evaluate(g, plan), ok = !!e.run && e.total > 0 && this.readyRun(g) != null;   // an untouched sheet is not a run anyone means to stake on (Flipside's board scores before the first turn)
-      this.paint("planView", g + JSON.stringify(plan), (el) => this.cfg.drawPlan(el, g, plan, (p) => { this.keepPlan(g, p); this.render(); }));
-      $("planTotal").textContent = String(e.total);
+      const still = !!solo && solo.done, dealt = $("planView").dataset.deal === String(g), was = Number($("planTotal").dataset.n || 0);
+      const drawn = this.paint("planView", g + ":" + still + JSON.stringify(plan), (el) => this.cfg.drawPlan(el, g, plan, still ? null : (p) => { this.keepPlan(g, p); this.render(); }), g);
+      countTo($("planTotal"), e.total, !dealt);
+      if (drawn && dealt && !still) { buzz(); e.total > was ? sfx("score", Math.min(10, Math.floor((e.total - was) / 4))) : sfx("place"); }
+      const best = solo ? this.bestOf(g) : null, stars = best ? starsFor(e.total, best.score) : 0;
+      show("goal", !!solo);
+      if (solo) {
+        $("goalNote").textContent = best ? T("goal", "Computer: {n}", { n: best.score }) : T("goalWait", "The computer is playing this board too…");
+        $("goalFill").style.width = best ? Math.min(100, Math.round((e.total / best.score) * 100)) + "%" : "0%";
+        const key = best ? "s" + stars : "wait", box = $("goalStars");
+        if (box.dataset.key !== key) { box.innerHTML = STAR_AT.map((at, i) => '<i style="inset-inline-start:' + at * 100 + '%">' + starSvg(i < stars) + "</i>").join(""); if (dealt && box.dataset.key !== "wait" && stars > Number((box.dataset.key || "s0").slice(1))) sfx("star", stars - 1); box.dataset.key = key; }
+      }
       const b = $("btnSend"), busy = this.draft ? dapp.busy("open") : onchain && dapp.busy("join", "game", g);
       b.disabled = !ok || !!busy;
-      b.textContent = busy ? confirmingLabel() : this.solo ? T("btnScore", "Compare with the computer's run")
+      b.textContent = busy ? confirmingLabel() : solo ? T("btnFinish", "Finish")
         : !dapp.me ? T("btnSignFirst", "Sign in to play")
         : this.draft ? T("btnSeal", "Seal my run and open the game") : T("btnJoinRun", "Take the seat with this run — {amt}", { amt: this.amt(gm.stake) });
-      show("btnOther", !!this.draft || !!this.solo);
+      show("sendRow", !still); show("btnOther", !!this.draft || !!solo);
+      this.drawFinish(solo, g, e.total, best, stars);
     }
     show("stakeNote", !!this.draft);
 
     // finished runs, side by side; the computer's run only when nothing is left to play for
-    const soloRun = this.solo && this.solo.done ? this.readyRun(g) : null;
     const r1 = gm && gm.settled && gm.x1 ? this.runOfSeal(gm.x1) : null, r2 = gm && gm.nn === 2 ? gm.x2 : null;
-    const ownRun = soloRun != null ? soloRun : r1 == null && x ? this.runOfSeal(x) : null;
+    const ownRun = r1 == null && x ? this.runOfSeal(x) : null;
     this.showRun("runMine", T("yourRun", "Your run"), g, ownRun, ownRun == null ? 0 : score(ownRun));
     this.showRun("runOne", gm && gm.p1 ? disp(gm.p1) : "", g, r1, gm ? gm.s1 : 0);
     this.showRun("runTwo", gm && gm.p2 ? disp(gm.p2) : "", g, r2, gm ? gm.s2 : 0);
-    const over = soloRun != null || (done && gm.nn === 2);
-    if (over && (!this._best || this._best.g !== g)) this._best = Object.assign({ g }, this.cfg.rules.best(g));
-    this.showRun("runBest", T("bestRun", "The computer's run"), g, over ? this._best.run : null, over ? this._best.score : 0);
+    const over = solo ? solo.done && solo.shown : done && gm.nn === 2, cpu = over ? this.bestOf(g) : null;
+    this.showRun("runBest", T("bestRun", "The computer's run"), g, cpu ? cpu.run : null, cpu ? cpu.score : 0);
 
     // the seal: a copy to keep, or the way back in when this browser does not hold it
     show("sealKeep", !!x && !done);
@@ -226,7 +281,7 @@ export class SealedDuel extends DuelGame {
 
     show("btnReveal", live && me === 0 && !!mine); show("btnTimeout", late && me != null);
     show("btnCancel", open && me === 0); show("btnRematch", done && me != null && gm.nn === 2);
-    show("btnSoloNew", !!this.solo && this.solo.done); show("btnClose", true);
+    show("btnClose", !solo); show("tableRow", !solo);
     for (const [id, ph] of [["btnReveal", "reveal"], ["btnTimeout", "timeout"], ["btnCancel", "cancel"]]) {
       const b = $(id), busy = !!dapp.busy(ph, "game", g);
       if (!b.dataset.lbl0) b.dataset.lbl0 = b.textContent;
@@ -235,22 +290,66 @@ export class SealedDuel extends DuelGame {
     show("inviteBox", onchain && (open || !gm));
     $("shareLink").value = base() + "/?game=" + g;
   }
+  // how it went, in stars, and what to do with it next
+  drawFinish(solo, g, score, best, stars) {
+    const T = this.T, on = !!solo && solo.done, show = (id, v) => $(id).classList.toggle("hidden", !v);
+    show("finBox", on);
+    if (!on) return;
+    if (solo.day) this.keepDay(g, score, best && best.score, solo.shown);
+    $("finHead").textContent = !best ? T("goalWait", "The computer is playing this board too…")
+      : score > best.score ? T("finBeat", "You beat the computer!") : score === best.score ? T("finTop", "Level with the computer!")
+      : [T("fin0", "A start. There is a lot more on this board."), T("fin1", "One star. Look at it once more."), T("fin2", "Two stars. Very close to the top."), T("fin3", "Three stars. Beautiful run!")][stars];
+    $("finLine").textContent = best ? T("finLine", "You {n} · Computer {m}", { n: score, m: best.score }) : "";
+    if (best && $("finStars").dataset.key !== g + ":" + stars + score) {
+      $("finStars").dataset.key = g + ":" + stars + score; $("finStars").innerHTML = STAR_AT.map((_, i) => starSvg(i < stars)).join("");
+      if (solo.fresh) { sfx("finish"); if (stars === 3) coins($("finBox")); }
+      solo.fresh = false;
+    }
+    show("btnChallenge", !solo.day && !solo.shown); show("btnShowBest", !!best && !solo.shown);
+    const more = !solo.shown && stars < 3;                // the button in front is the next good thing to do: a better run, then a new board
+    $("btnImprove").classList.toggle("primary", more); $("btnSoloNew").classList.toggle("primary", !more); $("btnSoloNew").classList.toggle("ghost", more); $("btnImprove").classList.toggle("ghost", !more);
+  }
+  shareBoard() {
+    const { g, day } = this.solo, score = this.cfg.evaluate(g, this.plan(g)).total, b = this.bestOf(g), n = b ? starsFor(score, b.score) : 0;
+    const v = { game: this.dapp.app, stars: "★".repeat(n) + "☆".repeat(3 - n), n: score, m: b ? b.score : "…" };
+    share(base() + (day ? "/" : "/?board=" + g), day ? this.T("shareDay", "{game}, today's board: {stars} {n} points, the computer {m}. How far do you get?", v)
+      : this.T("shareBoard", "{game}: {stars} {n} points, the computer {m}. The same board for you:", v), $("btnShareRun"));
+  }
 
   // ---- boot ------------------------------------------------------------------------------------------
+  // the board is on the page before the chain answers: a day's board needs nothing from it
+  async boot(ids) { this.openFirst(); this.wireBoard(); this.render(); return super.boot(ids); }
+  // ?game= a table, ?board= a shared board, a table being prepared, or today's board
+  openFirst() {
+    const q = new URLSearchParams(location.search), b = Number(q.get("board")), d = Number(this._ls(this.LS_PLAN).draft || 0);
+    if (q.get("game")) return;
+    if (Number.isInteger(b) && b > 0 && b <= 1e9) this.startSolo(b === dayNo() ? undefined : b, true);
+    else if (d) this.draft = d; else this.startSolo(undefined, true);
+  }
+  wireBoard() {
+    const on = (id, fn) => { $(id).onclick = fn; };
+    on("btnSend", () => this.send()); on("btnSoloNew", () => this.startSolo(randId()));
+    on("btnImprove", () => { this.solo.done = false; this.render(); }); on("btnShareRun", () => this.shareBoard()); on("btnChallenge", () => this.challenge());
+    on("btnShowBest", () => { this.solo.shown = true; this.render(); });
+    on("btnOther", () => { if (this.solo) this.startSolo(randId()); else { this.setDraft(randId()); this.render(); } });
+    this.wireSound();
+  }
+  wireSound() {
+    const b = $("btnSound"), T = this.T;
+    const face = () => { b.setAttribute("aria-pressed", String(soundOn())); b.title = T("sound", "Sound"); b.setAttribute("aria-label", b.title); b.classList.toggle("off", !soundOn()); };
+    b.onclick = () => { setSound(!soundOn()); face(); sfx("place"); }; face();
+  }
   wire() {
     const dapp = this.dapp, on = (id, fn) => { $(id).onclick = fn; };
     wireWallet(dapp);
     dapp.wirePctSlider("stake", { slider: "stakeSlider", input: "stakeAmt" }, () => dapp.exec, () => this.render());
     stickyInputs(dapp, ["stakeAmt", "bankAmt"]);
-    on("btnNew", () => this.newGame()); on("btnJoin", () => this.joinGame()); on("btnSolo", () => this.startSolo());
-    on("btnSend", () => this.send()); on("btnReveal", () => this.reveal()); on("btnTimeout", () => this.timeout());
-    on("btnCancel", () => this.cancel()); on("btnRematch", () => this.rematch()); on("btnSoloNew", () => this.startSolo());
-    on("btnOther", () => { if (this.solo) this.startSolo(); else { this.setDraft(randId()); this.render(); } });
-    on("btnClose", () => { this.leave(); this.active = null; this.last = null; this.render(); });
+    on("btnNew", () => this.newGame()); on("btnJoin", () => this.joinGame()); 
+    on("btnReveal", () => this.reveal()); on("btnTimeout", () => this.timeout());
+    on("btnCancel", () => this.cancel()); on("btnRematch", () => this.rematch());
+    on("btnClose", () => this.startSolo());
     on("btnUseCode", () => this.useCode());
     on("btnCopySeal", () => { const x = this.seal(this.active); if (x) this.copyCode(x.toString(16)); });
     on("btnShare", () => share(base() + "/?game=" + this.active, this.cfg.shareText(this.last, this.active), $("btnShare")));
-    const d = Number(this._ls(this.LS_PLAN).draft || 0);
-    if (d && this.active == null && !new URLSearchParams(location.search).get("game")) this.draft = d;
   }
 }

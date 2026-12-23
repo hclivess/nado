@@ -14,7 +14,7 @@ const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++
 const rules = [...css.matchAll(/\.ie-chips(?: button)?[^{]*\{[^}]*\}/g)].map((m) => m[0]);
 ok(rules.length > 0 && !rules.some((r) => /nowrap|overflow-x|mask/.test(r)), "no chip rule scrolls sideways or fades the last network out");
 ok(/\.ie-chips \{ flex-wrap: wrap; gap: 4px; \}/.test(css), "the share chips wrap onto the screen");
-ok(/\.ie-chips button \{ flex: 1 1 auto; min-width: 0; border-radius: 999px; padding: 7px 3px; font-size: 12px; \}/.test(css),
+ok(/\.ie-chips button \{ flex: 1 1 auto; min-width: 0; border-radius: var\(--radius-s\); padding: 7px 3px; font-size: 12px; \}/.test(css),
   "chips compact enough for five in a 390-px row");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

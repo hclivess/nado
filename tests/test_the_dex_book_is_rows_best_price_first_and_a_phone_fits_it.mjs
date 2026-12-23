@@ -23,7 +23,7 @@ const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); if (i < 0
 // 1. the book's rows, run on the page's own functions
 const OTC_ASK = 1, OTC_BID = 2;
 const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, namtRaw: BigInt(nado) * 10000000000n, wamt: String(wamt), maker, taken: 0n });
-const env = { dapp: { me: null }, OTC_ASK, fmtShort: (v) => String(v), otcRem: (od) => od.namtRaw - od.taken, otcPartF: (od, n) => (n === od.namtRaw ? od.wamt : "part"), LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
+const env = { dapp: { me: null }, OTC_ASK, otcNice: (v) => String(v), otcRem: (od) => od.namtRaw - od.taken, otcPartF: (od, n) => (n === od.namtRaw ? od.wamt : "part"), LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
   rawToNado: (r) => String(Number(r) / 1e10), fmtPrice: (v) => v.toPrecision(6), xpx: (v) => (v > 0 ? 1 / v : 0), coinOf: () => "ETH", otcRow: (od) => `<div class="loan">#${od.o} prose</div>`,
   otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; } };
 const F = new Function(...Object.keys(env), cut("function otcBookRow(", "function renderOtc(") + "return { otcBookHtml };")(...Object.values(env));
@@ -64,8 +64,11 @@ ok(/\.bs-head\{background:var\(--bg\)!important;border-top:1px solid var\(--bord
 // 3. a light top bar, and stats that add to the header rather than repeat it (#234)
 const menu = html.slice(html.indexOf('<div class="hd-menu">'), html.indexOf("</details>", html.indexOf('<div class="hd-menu">')));
 ok(/id="langMount"/.test(menu), "the language picker is a setting in the ··· menu, not a box in the top bar");
-ok(/@media \(max-width:520px\)\{ \.hd-menu\{inset-inline-end:auto;inset-inline-start:0\} \}/.test(html), "a phone's ··· menu opens rightward, onto the screen");
-ok(/@media \(max-width:520px\)\{ header #hdrWallet\{margin-left:auto!important\} \}/.test(html), "a phone's Connect sits at the right edge of the row");
+// The title takes the free space (theme.css), so ··· and Connect end the row; the menu hangs from its own right edge, and
+// ··· is 266 px in on a 390 px phone (measured 2026-12-23: menu 69-259, Connect 266-378).
+const theme = readFileSync(join(root, "static", "theme.css"), "utf8");
+ok(/^header h1 \{[^}]*margin-inline-end:\s*auto/m.test(theme) && !/#hdrWallet\s*\{[^}]*margin/.test(html), "a phone's Connect sits at the right edge of the row");
+ok(/\.hd-menu\{position:absolute;inset-inline-end:0;[^}]*min-width:190px/.test(html) && /\.hd-more\{order:4\}/.test(html), "a phone's ··· menu opens over the title, onto the screen");
 const figsOf = (fn) => { const b = js.slice(js.indexOf(fn)); const f = b.slice(b.indexOf("setFigs(["), b.indexOf('$("mktStats").innerHTML')); const st = b.slice(b.indexOf('$("mktStats").innerHTML'), b.indexOf('.join("")', b.indexOf('$("mktStats").innerHTML')));
   const keys = (t) => [...t.matchAll(/LT\("(\w+)"|\["(FDV)"/g)].map((m) => m[1] || m[2]); return { figs: keys(f), stats: keys(st) }; };
 for (const [name, fn] of [["cross-chain", "const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel"], ["pool", "const tvlNado = live"]]) {

@@ -197,12 +197,11 @@ check("the link the wallet shares is the claim page's own host, with no /static/
       and man["url"] == "https://" + host and f'href="{link}"' in page)
 # operator 2026-12-14: "why do the buttons there look different and the style from elsewhere" — the page was a
 # hand-rolled stylesheet. It now carries the dApp chrome every other app has (lend., dex.): the shared kit, the All-apps
-# pill, the wallet in the Connect-wallet slot, lend's card titles and gradient primary button.
-lend = open(os.path.join(ROOT, "static", "lend.html"), encoding="utf-8").read()
-same_rule = lambda sel: (re.search(re.escape(sel) + r"\{[^}]*\}", page) or [None])[0] == (re.search(re.escape(sel) + r"\{[^}]*\}", lend) or [0])[0]
-check("the claim page wears the shared dApp look: the kit, the All-apps pill, the wallet in the header, lend's cards and buttons",
+# pill, the wallet in the Connect-wallet slot, the cards and buttons of static/theme.css.
+own_rule = lambda sel: re.search(r"^\s*" + re.escape(sel) + r"\s*\{", page, re.M)   # a shared part restyled in the page
+check("the claim page wears the shared dApp look: the kit, the All-apps pill, the wallet in the header, the shared cards and buttons",
       'src="/static/airdrop-chrome.js"' in page and "polishPage();" in open(os.path.join(ROOT, "static", "airdrop-chrome.js")).read() and 'class="hub" href="https://nadochain.com/apps"' in page
       and 'class="hdrw" href="https://get.nadochain.com/"' in page.split("</header>")[0]
-      and all(same_rule(r) for r in (".card h2", ".card", "button.primary")))
+      and 'href="/static/theme.css"' in page and not any(own_rule(r) for r in (".card h2", ".card", "button.primary")))
 print("ALL PASS" if not _r.fails else f"{_r.fails} FAILURES")
 raise SystemExit(1 if _r.fails else 0)

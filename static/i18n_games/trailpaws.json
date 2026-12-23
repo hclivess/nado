@@ -12,7 +12,7 @@
   "trailpaws.rule2": "تمنح المرحلة مهارة العدّاء في تلك الأرض مضروبة في طول المرحلة.",
   "trailpaws.rule3": "كل مرحلة يقطعها الهامستر تتعبه: تُحسب مهارته في المراحل التالية أقل بمقدار 2 كل مرة.",
   "trailpaws.rule4": "إذا قطع الهامستر نفسه مرحلتين متتاليتين تنال الثانية 5 إضافية، لأنه لا يوجد تسليم.",
-  "trailpaws.hint": "المس مهارة لترفعها بمقدار 3، واحدة لكل هامستر. ثم اختر هامسترًا والمس المراحل التي يقطعها. الرقم الرمادي هو ما ستمنحه المرحلة.",
+  "trailpaws.hint": "اختر هامسترًا والمس المراحل التي يقطعها: الرقم هو ما ستمنحه المرحلة. المس إحدى مهاراته لترفعها بمقدار 3.",
   "trailpaws.inviteTitle": "أنت مدعو إلى تتابع Trailpaws",
   "trailpaws.inviteBody": "الهامسترات الستة نفسها والدرب نفسه لكليكما. التتابع الأفضل يأخذ الجائزة. الرهان: {amt}.",
   "trailpaws.shareText": "الهامسترات الستة نفسها والدرب نفسه لكلينا. هل تنجز تتابعًا أفضل من تتابعي؟ Trailpaws على NADO:"
@@ -30,7 +30,7 @@
   "trailpaws.rule2": "Úsek vynese dovednost běžce pro daný terén krát délku úseku.",
   "trailpaws.rule3": "Každý úsek křečka unaví: na jeho dalších úsecích se dovednost pokaždé počítá o 2 nižší.",
   "trailpaws.rule4": "Když tentýž křeček běží dva úseky za sebou, druhý dostane o 5 víc, protože nikdo nepředává štafetu.",
-  "trailpaws.hint": "Klepnutím na dovednost ji vytrénujete o 3, u každého křečka jednu. Pak vyberte křečka a klepněte na úseky, které poběží. Šedé číslo ukazuje, kolik by úsek vynesl.",
+  "trailpaws.hint": "Vyberte křečka a klepněte na úseky, které poběží: číslo ukazuje, kolik by úsek vynesl. Klepnutím na dovednost ji vytrénujete o 3.",
   "trailpaws.inviteTitle": "Jste zváni na štafetu Trailpaws",
   "trailpaws.inviteBody": "Stejných šest křečků a stejná trasa pro oba. Lepší štafeta bere bank. Vklad: {amt}.",
   "trailpaws.shareText": "Stejných šest křečků, stejná trasa pro nás oba. Zaběhnete lepší štafetu než já? Trailpaws na NADO:"
@@ -48,7 +48,7 @@
   "trailpaws.rule2": "Eine Etappe bringt die Fähigkeit des Läufers auf diesem Gelände mal die Länge der Etappe.",
   "trailpaws.rule3": "Jede Etappe macht den Hamster müder: Danach zählt seine Fähigkeit jedes Mal 2 weniger.",
   "trailpaws.rule4": "Läuft derselbe Hamster zwei Etappen hintereinander, bringt die zweite 5 mehr, weil niemand übergeben muss.",
-  "trailpaws.hint": "Tippe auf eine Fähigkeit, um sie um 3 zu trainieren, eine je Hamster. Wähle dann einen Hamster und tippe auf seine Etappen. Die graue Zahl zeigt, was die Etappe brächte.",
+  "trailpaws.hint": "Wähle einen Hamster und tippe auf seine Etappen: Die Zahl zeigt, was die Etappe brächte. Tippe auf eine seiner Fähigkeiten, um sie um 3 zu trainieren.",
   "trailpaws.inviteTitle": "Du bist zu einer Trailpaws-Staffel eingeladen",
   "trailpaws.inviteBody": "Dieselben sechs Hamster und derselbe Weg für euch beide. Die bessere Staffel bekommt den Pot. Einsatz: {amt}.",
   "trailpaws.shareText": "Dieselben sechs Hamster, derselbe Weg für uns beide. Schaffst du eine bessere Staffel als ich? Trailpaws auf NADO:"
@@ -66,7 +66,7 @@
   "trailpaws.rule2": "A leg brings the runner's skill for that ground, times the length of the leg.",
   "trailpaws.rule3": "Every leg a hamster runs makes it more tired: its later legs count 2 less each time.",
   "trailpaws.rule4": "When the same hamster runs two legs in a row, the second one gets 5 more, because nobody has to hand over.",
-  "trailpaws.hint": "Tap a skill to train it by 3, one for each hamster. Then pick a hamster and tap the legs it runs. The grey number is what that leg would bring.",
+  "trailpaws.hint": "Pick a hamster and tap the legs it runs: the number is what the leg would bring. Tap one of its skills to train it by 3.",
   "trailpaws.inviteTitle": "You're invited to a Trailpaws relay",
   "trailpaws.inviteBody": "The same six hamsters and the same trail for both of you. The better relay takes the pot. Stake: {amt}.",
   "trailpaws.shareText": "Same six hamsters, same trail for both of us. Can you run a better relay than mine? Trailpaws on NADO:"
@@ -84,7 +84,7 @@
   "trailpaws.rule2": "Un tramo da la habilidad del corredor para ese terreno, multiplicada por la longitud del tramo.",
   "trailpaws.rule3": "Cada tramo cansa al hámster: en los siguientes, su habilidad cuenta 2 menos cada vez.",
   "trailpaws.rule4": "Si el mismo hámster corre dos tramos seguidos, el segundo suma 5 más, porque no hay que pasar el testigo.",
-  "trailpaws.hint": "Toca una habilidad para entrenarla en 3, una por hámster. Luego elige un hámster y toca los tramos que corre. El número gris es lo que daría ese tramo.",
+  "trailpaws.hint": "Elige un hámster y toca los tramos que corre: el número es lo que daría el tramo. Toca una de sus habilidades para entrenarla en 3.",
   "trailpaws.inviteTitle": "Te invitan a un relevo de Trailpaws",
   "trailpaws.inviteBody": "Los mismos seis hámsteres y el mismo sendero para los dos. El mejor relevo se lleva el bote. Apuesta: {amt}.",
   "trailpaws.shareText": "Los mismos seis hámsteres y el mismo sendero para los dos. ¿Haces un relevo mejor que el mío? Trailpaws en NADO:"
@@ -102,7 +102,7 @@
   "trailpaws.rule2": "Une étape rapporte la compétence du coureur sur ce terrain, multipliée par la longueur de l'étape.",
   "trailpaws.rule3": "Chaque étape fatigue le hamster : aux suivantes, sa compétence compte 2 de moins à chaque fois.",
   "trailpaws.rule4": "Quand le même hamster court deux étapes de suite, la seconde rapporte 5 de plus, car il n'y a pas de passage de relais.",
-  "trailpaws.hint": "Touchez une compétence pour l'augmenter de 3, une par hamster. Choisissez ensuite un hamster et touchez les étapes qu'il court. Le nombre gris est ce que l'étape rapporterait.",
+  "trailpaws.hint": "Choisissez un hamster et touchez les étapes qu'il court : le nombre est ce que l'étape rapporterait. Touchez une de ses compétences pour l'augmenter de 3.",
   "trailpaws.inviteTitle": "Vous êtes invité à un relais Trailpaws",
   "trailpaws.inviteBody": "Les mêmes six hamsters et le même sentier pour vous deux. Le meilleur relais remporte le pot. Mise : {amt}.",
   "trailpaws.shareText": "Les mêmes six hamsters, le même sentier pour nous deux. Saurez-vous faire un meilleur relais que le mien ? Trailpaws sur NADO :"
@@ -120,7 +120,7 @@
   "trailpaws.rule2": "एक चरण उस ज़मीन के लिए धावक का कौशल गुणा चरण की लंबाई देता है।",
   "trailpaws.rule3": "हर चरण हैम्स्टर को थकाता है: उसके अगले चरणों में कौशल हर बार 2 कम गिना जाता है।",
   "trailpaws.rule4": "जब एक ही हैम्स्टर लगातार दो चरण दौड़ता है, तो दूसरे को 5 अधिक मिलते हैं, क्योंकि बैटन सौंपना नहीं पड़ता।",
-  "trailpaws.hint": "किसी कौशल को 3 बढ़ाने के लिए टैप करें, हर हैम्स्टर का एक। फिर एक हैम्स्टर चुनें और उसके चरणों पर टैप करें। धूसर संख्या बताती है कि वह चरण कितना देगा।",
+  "trailpaws.hint": "एक हैम्स्टर चुनें और उसके चरणों पर टैप करें: संख्या बताती है कि चरण कितना देगा। उसके किसी कौशल को 3 बढ़ाने के लिए उस पर टैप करें।",
   "trailpaws.inviteTitle": "आपको Trailpaws रिले का निमंत्रण है",
   "trailpaws.inviteBody": "आप दोनों के लिए वही छह हैम्स्टर और वही रास्ता। बेहतर रिले पॉट ले जाती है। दांव: {amt}।",
   "trailpaws.shareText": "हम दोनों के लिए वही छह हैम्स्टर, वही रास्ता। क्या आप मुझसे बेहतर रिले दौड़ा सकते हैं? NADO पर Trailpaws:"
@@ -138,7 +138,7 @@
   "trailpaws.rule2": "Satu etape memberi keahlian pelari di medan itu dikali panjang etape.",
   "trailpaws.rule3": "Setiap etape membuat hamster lebih lelah: di etape berikutnya keahliannya dihitung 2 lebih rendah setiap kali.",
   "trailpaws.rule4": "Jika hamster yang sama berlari dua etape berturut-turut, etape kedua mendapat tambahan 5 karena tidak ada serah terima.",
-  "trailpaws.hint": "Ketuk satu keahlian untuk menaikkannya 3, satu per hamster. Lalu pilih hamster dan ketuk etape yang ia lari. Angka abu-abu adalah nilai yang akan didapat dari etape itu.",
+  "trailpaws.hint": "Pilih hamster dan ketuk etape yang ia lari: angkanya adalah nilai etape itu. Ketuk salah satu keahliannya untuk menaikkannya 3.",
   "trailpaws.inviteTitle": "Kamu diundang ke estafet Trailpaws",
   "trailpaws.inviteBody": "Enam hamster yang sama dan jalur yang sama untuk kalian berdua. Estafet yang lebih baik mengambil pot. Taruhan: {amt}.",
   "trailpaws.shareText": "Enam hamster yang sama, jalur yang sama untuk kita berdua. Bisakah kamu membuat estafet yang lebih baik dariku? Trailpaws di NADO:"
@@ -156,7 +156,7 @@
   "trailpaws.rule2": "Una tappa vale l'abilità del corridore su quel terreno, moltiplicata per la lunghezza della tappa.",
   "trailpaws.rule3": "Ogni tappa stanca il criceto: nelle successive la sua abilità vale ogni volta 2 in meno.",
   "trailpaws.rule4": "Se lo stesso criceto corre due tappe di fila, la seconda vale 5 in più, perché non c'è cambio.",
-  "trailpaws.hint": "Tocca un'abilità per allenarla di 3, una per criceto. Poi scegli un criceto e tocca le tappe che corre. Il numero grigio è quanto varrebbe la tappa.",
+  "trailpaws.hint": "Scegli un criceto e tocca le tappe che corre: il numero è quanto varrebbe la tappa. Tocca una sua abilità per allenarla di 3.",
   "trailpaws.inviteTitle": "Sei invitato a una staffetta Trailpaws",
   "trailpaws.inviteBody": "Gli stessi sei criceti e lo stesso sentiero per entrambi. La staffetta migliore prende il piatto. Puntata: {amt}.",
   "trailpaws.shareText": "Gli stessi sei criceti, lo stesso sentiero per tutti e due. Sai fare una staffetta migliore della mia? Trailpaws su NADO:"
@@ -174,7 +174,7 @@
   "trailpaws.rule2": "区間の得点は、その地形に対する走者の能力×区間の長さです。",
   "trailpaws.rule3": "1区間走るたびに疲れ、その後の区間では能力が2ずつ低く数えられます。",
   "trailpaws.rule4": "同じハムスターが2区間続けて走ると、受け渡しがないので2つ目の区間に5点加わります。",
-  "trailpaws.hint": "能力をタップすると3上がります（1匹につき1つ）。次にハムスターを選び、走る区間をタップします。灰色の数字はその区間で得られる点です。",
+  "trailpaws.hint": "ハムスターを選び、走る区間をタップします。数字はその区間で得られる点です。能力をタップすると3上がります。",
   "trailpaws.inviteTitle": "Trailpaws のリレーに招待されました",
   "trailpaws.inviteBody": "二人とも同じ6匹のハムスターと同じコースです。より良いリレーがポットを獲得します。賭け金：{amt}。",
   "trailpaws.shareText": "二人とも同じ6匹のハムスター、同じコース。私より良いリレーができますか？ NADO の Trailpaws："
@@ -192,7 +192,7 @@
   "trailpaws.rule2": "구간 점수는 그 지형에 대한 주자의 능력 × 구간 길이입니다.",
   "trailpaws.rule3": "한 구간을 달릴 때마다 지쳐서 다음 구간부터 능력이 2씩 낮게 계산됩니다.",
   "trailpaws.rule4": "같은 햄스터가 두 구간을 연달아 달리면 교대가 없어 두 번째 구간에 5점이 더해집니다.",
-  "trailpaws.hint": "능력을 누르면 3 오릅니다. 햄스터마다 하나씩입니다. 그다음 햄스터를 고르고 달릴 구간을 누르세요. 회색 숫자는 그 구간에서 얻을 점수입니다.",
+  "trailpaws.hint": "햄스터를 고르고 달릴 구간을 누르세요. 숫자는 그 구간에서 얻을 점수입니다. 능력을 누르면 3 오릅니다.",
   "trailpaws.inviteTitle": "Trailpaws 릴레이에 초대되었습니다",
   "trailpaws.inviteBody": "두 사람 모두 같은 햄스터 여섯 마리와 같은 길입니다. 더 나은 릴레이가 팟을 가져갑니다. 판돈: {amt}.",
   "trailpaws.shareText": "우리 둘 다 같은 햄스터 여섯 마리, 같은 길. 저보다 나은 릴레이를 할 수 있나요? NADO의 Trailpaws:"
@@ -210,7 +210,7 @@
   "trailpaws.rule2": "Odcinek daje umiejętność biegacza w danym terenie razy długość odcinka.",
   "trailpaws.rule3": "Każdy odcinek męczy chomika: na następnych jego umiejętność liczy się za każdym razem o 2 mniej.",
   "trailpaws.rule4": "Gdy ten sam chomik biegnie dwa odcinki z rzędu, drugi daje 5 więcej, bo nikt nie przekazuje pałeczki.",
-  "trailpaws.hint": "Dotknij umiejętności, aby podnieść ją o 3, po jednej u każdego chomika. Potem wybierz chomika i dotknij odcinków, które pobiegnie. Szara liczba pokazuje, ile dałby odcinek.",
+  "trailpaws.hint": "Wybierz chomika i dotknij odcinków, które pobiegnie: liczba pokazuje, ile dałby odcinek. Dotknij jednej z jego umiejętności, aby podnieść ją o 3.",
   "trailpaws.inviteTitle": "Zaproszenie na sztafetę Trailpaws",
   "trailpaws.inviteBody": "Tych samych sześć chomików i ten sam szlak dla was obojga. Lepsza sztafeta bierze pulę. Stawka: {amt}.",
   "trailpaws.shareText": "Tych samych sześć chomików, ten sam szlak dla nas obojga. Ułożysz lepszą sztafetę niż moja? Trailpaws na NADO:"
@@ -228,7 +228,7 @@
   "trailpaws.rule2": "Um trecho rende a habilidade do corredor naquele terreno, vezes o comprimento do trecho.",
   "trailpaws.rule3": "Cada trecho cansa o hamster: nos seguintes, a habilidade dele conta 2 a menos a cada vez.",
   "trailpaws.rule4": "Quando o mesmo hamster corre dois trechos seguidos, o segundo ganha mais 5, porque ninguém precisa passar o bastão.",
-  "trailpaws.hint": "Toque em uma habilidade para treiná-la em 3, uma por hamster. Depois escolha um hamster e toque nos trechos que ele corre. O número cinza é o que o trecho renderia.",
+  "trailpaws.hint": "Escolha um hamster e toque nos trechos que ele corre: o número é o que o trecho renderia. Toque em uma das habilidades dele para treiná-la em 3.",
   "trailpaws.inviteTitle": "Você foi convidado para um revezamento Trailpaws",
   "trailpaws.inviteBody": "Os mesmos seis hamsters e a mesma trilha para os dois. O melhor revezamento leva o pote. Aposta: {amt}.",
   "trailpaws.shareText": "Os mesmos seis hamsters e a mesma trilha para nós dois. Você faz um revezamento melhor que o meu? Trailpaws na NADO:"
@@ -246,7 +246,7 @@
   "trailpaws.rule2": "Этап приносит навык бегуна для этой местности, умноженный на длину этапа.",
   "trailpaws.rule3": "Каждый этап утомляет хомяка: на следующих его навык каждый раз считается на 2 меньше.",
   "trailpaws.rule4": "Если один хомяк бежит два этапа подряд, второй приносит на 5 больше: передавать эстафету не нужно.",
-  "trailpaws.hint": "Нажмите на навык, чтобы поднять его на 3, один у каждого хомяка. Затем выберите хомяка и нажмите на его этапы. Серое число показывает, сколько принёс бы этап.",
+  "trailpaws.hint": "Выберите хомяка и нажмите на этапы, которые он пробежит: число показывает, сколько принёс бы этап. Нажмите на его навык, чтобы поднять его на 3.",
   "trailpaws.inviteTitle": "Вас приглашают на эстафету Trailpaws",
   "trailpaws.inviteBody": "Одни и те же шесть хомяков и одна и та же тропа для вас обоих. Лучшая эстафета забирает банк. Ставка: {amt}.",
   "trailpaws.shareText": "Одни и те же шесть хомяков, одна и та же тропа для нас обоих. Соберёте эстафету лучше моей? Trailpaws на NADO:"
@@ -264,7 +264,7 @@
   "trailpaws.rule2": "Bir etap, koşanın o zemindeki yeteneği çarpı etabın uzunluğu kadar puan getirir.",
   "trailpaws.rule3": "Koştuğu her etap hamsterı yorar: sonraki etaplarında yeteneği her seferinde 2 eksik sayılır.",
   "trailpaws.rule4": "Aynı hamster art arda iki etap koşarsa ikincisi 5 fazla getirir, çünkü bayrak değişimi olmaz.",
-  "trailpaws.hint": "Bir yeteneği 3 artırmak için dokun, her hamsterda bir tane. Sonra bir hamster seç ve koşacağı etaplara dokun. Gri sayı, o etabın getireceği puandır.",
+  "trailpaws.hint": "Bir hamster seç ve koşacağı etaplara dokun: sayı, etabın getireceği puandır. Bir yeteneğini 3 artırmak için ona dokun.",
   "trailpaws.inviteTitle": "Bir Trailpaws bayrak yarışına davetlisin",
   "trailpaws.inviteBody": "İkiniz için de aynı altı hamster ve aynı parkur. Daha iyi bayrak yarışı potu alır. Bahis: {amt}.",
   "trailpaws.shareText": "İkimiz için de aynı altı hamster, aynı parkur. Benimkinden iyi bir bayrak yarışı kurabilir misin? NADO'da Trailpaws:"
@@ -282,7 +282,7 @@
   "trailpaws.rule2": "Một chặng cho điểm bằng kỹ năng của người chạy trên địa hình đó nhân với độ dài chặng.",
   "trailpaws.rule3": "Mỗi chặng đã chạy làm chú chuột mệt hơn: ở các chặng sau, kỹ năng bị tính giảm 2 mỗi lần.",
   "trailpaws.rule4": "Khi cùng một chú chuột chạy hai chặng liền nhau, chặng thứ hai được thêm 5 vì không phải trao gậy.",
-  "trailpaws.hint": "Chạm vào một kỹ năng để tăng 3, mỗi chú chuột một kỹ năng. Rồi chọn một chú chuột và chạm vào các chặng nó chạy. Số màu xám là điểm chặng đó sẽ mang lại.",
+  "trailpaws.hint": "Chọn một chú chuột và chạm vào các chặng nó chạy: con số là điểm chặng đó sẽ mang lại. Chạm vào một kỹ năng của nó để tăng 3.",
   "trailpaws.inviteTitle": "Bạn được mời vào một lượt tiếp sức Trailpaws",
   "trailpaws.inviteBody": "Cùng sáu chú chuột hamster và cùng đường chạy cho cả hai. Lượt tiếp sức hay hơn lấy trọn hũ. Tiền cược: {amt}.",
   "trailpaws.shareText": "Cùng sáu chú chuột hamster, cùng đường chạy cho cả hai chúng ta. Bạn chạy tiếp sức hay hơn tôi chứ? Trailpaws trên NADO:"
@@ -300,7 +300,7 @@
   "trailpaws.rule2": "每段得分为跑者在该地形的技能乘以该段长度。",
   "trailpaws.rule3": "仓鼠每跑一段就更累：之后每段技能依次少算 2。",
   "trailpaws.rule4": "同一只仓鼠连跑两段时，第二段多得 5 分，因为无需交接。",
-  "trailpaws.hint": "点按一项技能即可加 3，每只仓鼠一项。然后选一只仓鼠，点按它要跑的赛段。灰色数字是该段可得的分数。",
+  "trailpaws.hint": "选一只仓鼠，点它要跑的赛段：数字是该段可得的分数。点它的一项技能即可加 3。",
   "trailpaws.inviteTitle": "你受邀参加 Trailpaws 接力",
   "trailpaws.inviteBody": "你们俩拥有同样的六只仓鼠和同一条小径。更好的接力赢得奖池。押注：{amt}。",
   "trailpaws.shareText": "我们俩有同样的六只仓鼠、同一条小径。你能跑出比我更好的接力吗？NADO 上的 Trailpaws："

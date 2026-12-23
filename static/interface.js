@@ -28,6 +28,7 @@ import { flagSvg, ccBadge } from "./flags.js";
 import * as ADT from "./airdrop-tree.js";
 import { icon, medal as medalIcon, osLogo } from "./icons.js";   // the wallet's drawn icons — never emoji (#233)   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
 import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
+import { APP_CONTRACTS, SERVICE_CONTRACTS, FIELD_KEYS, isAddressField, methodsOf, fieldValue, plainJson, entriesOf, words } from "./contract-book.js";   // what a contract is, for the Contracts tab
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
 // empty. The Stwo prover (stark/stwo_js.js) is imported on demand. tests/test_the_wallet_builds_only_stwo_notes.mjs.
@@ -935,6 +936,19 @@ function helloClosed() {
   if (Number.isFinite(r) && state.latest >= r) return true;
   return !(state.devbind && state.devbind.cls === "tpm");
 }
+// A SYSTEM THAT JOINS THROUGH THE APP IS TAKEN STRAIGHT TO ITS DOWNLOAD (operator 2026-12-23: a Windows PC's Start collecting
+// answered "Registration error: ... Download it below", and below was the page's footer). Joining through the app is the
+// normal way in, never a failure: this names the system whose download Start collecting begins (goToApp), or "" when the
+// page itself can register it. A hardware wallet and an identity bound for life need no app. INVARIANT: decided BEFORE any
+// device prompt, and never thrown as a plain Error — see NeedsApp. The phone is asked separately (it is checked first).
+function pcJoinsWithApp() {
+  if (state.hwDevice && (state.attestVia === "ledger" || state.attestVia === "trezor")) return "";
+  const sys = trayPlatform();
+  if (sys === "windows") return helloClosed() ? sys : "";
+  if (sys !== "linux") return "";
+  const db = state.devbindFor === (state.wallet && state.wallet.address) ? state.devbind : null;
+  return db && db.mode === "perm" && db.live ? "" : sys;      // no browser on Linux has a chip to attest with
+}
 // A PHONE SIGNS UP WITH THE NADO APP (protocol.py ANDROID_APP_SIGNUP_HEIGHT): from the height the passkey service only renews
 // the key an identity already holds, so an Android wallet with no phone binding is sent to the app — the download is the
 // first thing it sees (operator 2026-12-17: "you MUST make the app download more visible") — instead of a prompt the chain
@@ -1072,6 +1086,8 @@ function pickDrop(live, handle, mayAsk, ask) {
 }
 function askOwner(q) { try { return window.confirm(q); } catch (e) { return false; } }
 class RenewNeedsTap extends Error { constructor(m) { super(m); this.name = "RenewNeedsTap"; } }
+// The next step is the NADO app's download for `sys`: whoever catches it calls goToApp(), and nobody logs or reports it.
+class NeedsApp extends Error { constructor(sys) { super("joins through the NADO app"); this.name = "NeedsApp"; this.sys = sys; } }
 
 async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (the renewal timer)
   // The registration proof IS the device attestation (doc/device-attestation.md), over the anchor: the hash of block
@@ -1123,10 +1139,8 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
   if (opts && opts.noPrompt && !state.tapArmed) throw new RenewNeedsTap("a device prompt needs a tap");
   // WINDOWS HELLO IS RETIRED (protocol.py TPM_HELLO_SIGNUP_CLOSED_HEIGHT): the chain no longer lets a Hello statement make a
   // new identity, so a Windows PC that is not already one is sent to the NADO app instead of a prompt the chain refuses
-  if (/Windows/i.test(navigator.userAgent || "") && helloClosed()) {
-    renderMineFix({ ok: false });
-    throw new Error(i18("device.helloClosed", "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below."));
-  }
+  const appSys = pcJoinsWithApp();
+  if (appSys) throw new NeedsApp(appSys);
   const device = await attestDevice(state.wallet.address, anchorHash, targetBlock);
   if (!device) {
     // SAY THE REAL REASON. attestDevice() has just stored the verdict (fmt none under Windows Hello VBS, no chain,
@@ -1134,14 +1148,12 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
     // Windows PC with a TPM" on a Windows PC (2026-09-07). The banner gets the specific hint whenever one exists.
     let st = null; try { st = readDeviceStatus(); } catch (e) {}
     const hint = (st && !st.ok) ? deviceHint(st) : "";
+    if (st && st.reason === "refill") { const e = new Error(hint); e.name = "PhoneRefilling"; throw e; }
     throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
   }
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the statement above only CHECKED this phone (phoneQualifies) —
   // the chain refuses a passkey sign-up from the gate, so it is never submitted; the phone passed, and the app is offered
-  if (androidAppSignup()) {
-    renderMineFix({ ok: false });
-    throw new Error(i18("device.appSignup", "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself."));
-  }
+  if (androidAppSignup()) throw new NeedsApp("android");
   return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), device);
 }
 
@@ -1163,6 +1175,7 @@ function rememberCredentialId(address, rawId, att) {
   _pendingCred = { address, id: btoa(String.fromCharCode(...new Uint8Array(rawId))), att };
 }
 function acceptedRegisterTx(tx) {
+  reportSignup("accepted", "");          // only sent when an earlier attempt was reported as failed
   if (!_pendingCred || !tx || !tx.device || tx.device.att !== _pendingCred.att || tx.sender !== _pendingCred.address) return;
   try { localStorage.setItem("nado_cred_" + _pendingCred.address, _pendingCred.id); } catch (e) {}
   _pendingCred = null;
@@ -1388,6 +1401,29 @@ function deviceGuide(st) {
 // HINTS: what to do next, from the verdict. AAGUIDs are the FIDO metadata's: Windows Hello 08987058…, "VBS" 9ddd1817…,
 // "software" 6028b017…; fmt "none" is a passkey without hardware attestation. The AAGUID names the Hello FLAVOUR only —
 // it does NOT say where the key lives (a 9ddd1817 PC produced valid TPM statements), so `fmt` is checked first below.
+/// The attestation version an android-key statement's secure hardware reports (KeyDescription.attestationVersion, the
+/// INTEGER right after the extension's OID in the credential certificate), 0 when unreadable.
+///
+/// A FACTORY CERTIFICATE IS NOT ALWAYS THE PHONE'S LAST WORD (2026-12-23, a player's phone that is refused "only
+/// sometimes"). A phone whose keys Google provisions remotely answers with its factory certificate while it holds no
+/// provisioned one. Measured on the relay's 2,917 phone probes: the same phones went from the factory certificate to an
+/// accepted one 0.3 to 23 minutes later. Every accepted statement reports version 100 (KeyMint) or higher; of 224 below
+/// 100 (Keymaster) none was ever accepted. INVARIANT: only below 100 may the wallet say the refusal is permanent.
+function androidKeyVersion(att) {
+  const b = new Uint8Array(att), oid = [6, 10, 43, 6, 1, 4, 1, 214, 121, 2, 1, 17];
+  for (let i = 0; i + oid.length < b.length; i++) {
+    if (!oid.every((x, k) => b[i + k] === x)) continue;
+    let p = i + oid.length;
+    if (b[p] === 1) p += 3;                                            // the optional "critical" BOOLEAN
+    for (const tag of [4, 48]) {                                       // OCTET STRING, then the KeyDescription SEQUENCE
+      if (b[p] !== tag) return 0;
+      p += 2 + (b[p + 1] > 128 ? b[p + 1] - 128 : 0);
+    }
+    if (b[p] !== 2 || !(b[p + 1] >= 1 && b[p + 1] <= 4) || p + 2 + b[p + 1] > b.length) return 0;
+    return b.slice(p + 2, p + 2 + b[p + 1]).reduce((n, x) => n * 256 + x, 0);
+  }
+  return 0;
+}
 function deviceHint(st) {
   const ag = String((st && st.aaguid) || "").replace(/-/g, "").toLowerCase();
   const fmt = st && st.fmt;
@@ -1421,6 +1457,7 @@ function deviceHint(st) {
   if (ag.startsWith("6028b017")) return i18("device.hint.winSoftware", "Windows Hello is running as a software key here. Set the PIN up with a TPM 2.0 available (tpm.msc), or use a Ledger, a Trezor, or Attest from another device.");
   if (st && st.reason === "expired") return i18("device.hint.expired", "This phone's attestation certificate has expired. On a phone that shipped with Android 13+ and has Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.");
   if (st && st.reason === "unlocked") return i18("device.hint.unlocked", "This phone's bootloader is unlocked or it runs a modified system, so its chip cannot vouch for it. Locking the bootloader again with the phone's original system makes it eligible (this resets the phone — back it up first). Or use a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
+  if (st && st.reason === "refill") return i18("device.hint.refill", "This phone answered with its factory certificate this time, while its personal one is being renewed. Android fetches a new one from Google by itself: keep the phone online and try again in a few minutes. If this message is still here tomorrow, use Attest from another device.");
   if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android phone that shipped with 13+ (Google Play services), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. An update does not change this: the certificate is written into the phone at the factory.");
   if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unsupported") {
@@ -1485,10 +1522,15 @@ function readDeviceStatus() {
   // swallowed it, and the stored verdict has been unreadable since 2026-09-12 — so the device line fell back to
   // "not verified yet" and deviceHint()/deviceGuide() lost the reason a statement was refused, which is the one
   // thing that tells a Windows owner WHY Hello will not attest.
-  try { return JSON.parse(localStorage.getItem(deviceStatusKey()) || "null"); }
-  catch (e) { return null; }          // absent or unreadable storage is "unknown", never an error path
+  // The copy in memory answers when storage kept nothing (private mode, quota): without it the banner fell back to
+  // "This device could not attest itself" right under the line that had just given the real reason (2026-12-23).
+  const kept = _deviceVerdict && _deviceVerdict.key === deviceStatusKey() ? _deviceVerdict.st : null;
+  try { return JSON.parse(localStorage.getItem(deviceStatusKey()) || "null") || kept; }
+  catch (e) { return kept; }          // absent or unreadable storage is "unknown", never an error path
 }
+let _deviceVerdict = null;
 function writeDeviceStatus(st) {
+  _deviceVerdict = { key: deviceStatusKey(), st: { ...st, at: Date.now() } };
   try { localStorage.setItem(deviceStatusKey(), JSON.stringify({ ...st, at: Date.now() })); }
   catch (e) { /* private mode / quota: the chain is still the authority, so this is not fatal */ }
 }
@@ -1497,8 +1539,58 @@ function deviceStatusKey() {
   const a = state.wallet && state.wallet.address;
   return a ? LS_DEVICE_STATUS_BASE + ":" + a : LS_DEVICE_STATUS_BASE;
 }
+// A FAILED SIGN-UP OR RENEWAL REPORTS ITSELF (operator 2026-12-23: "we need to send data on its own, no manual
+// intervention"): the address, the step, the reason and the device model go to the node that serves this wallet
+// (ops/signup_reports.py), and the next success goes too, so "it happens sometimes" is answered from the record. Never a
+// key, never a statement. A report that cannot be sent waits in storage and goes with the next one or the next start.
+// INVARIANT: every path that tells the user "refused / rejected / expired" calls this
+// (tests/test_the_wallet_reports_a_failed_sign_up_by_itself.py), and it never throws or delays the caller.
+const LS_REPORTS = "nado_signup_reports", LS_REPORTS_OFF = "nado_signup_reports_off";
+let _reportLast = "", _reportSending = false;
+// the content stamp the node put on the URL of this very script: names the exact wallet file that failed
+const walletBuild = () => { const e = document.querySelector('script[src*="/interface.js"]'); return e ? new URL(e.src).searchParams.get("v") || "" : ""; };
+function reportSignup(stage, reason, seen) {
+  try {
+    if (localStorage.getItem(LS_REPORTS_OFF) === "1" || !(state.wallet && state.wallet.address)) return;
+    const address = state.wallet.address, failedKey = LS_REPORTS + ":failed:" + address;
+    if (stage === "accepted") { if (!localStorage.getItem(failedKey)) return; localStorage.removeItem(failedKey); _reportLast = ""; }
+    else {
+      const same = [address, stage, reason, Math.floor(Date.now() / 60000)].join("|");   // one line a minute for a repeat
+      if (same === _reportLast) return;
+      _reportLast = same; localStorage.setItem(failedKey, "1");
+    }
+    const s = seen || {};
+    const q = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+    q.push({ address, stage, reason: String(reason || "").slice(0, 400), fmt: s.fmt, aaguid: s.aaguid, keyver: s.keyver, sample: s.sample, wallet: walletBuild(), at: Date.now() });
+    localStorage.setItem(LS_REPORTS, JSON.stringify(q.slice(-20)));
+    flushSignupReports();
+  } catch (e) { /* no storage: the screen has already told the user */ }
+}
+async function flushSignupReports() {
+  if (_reportSending) return;
+  _reportSending = true;
+  try {
+    let hi = {};
+    try { hi = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]); } catch (e) { /* Firefox, Safari: the browser line names it */ }
+    const base = /^http/.test(location.protocol) ? location.origin : relayBase();
+    for (;;) {
+      if (localStorage.getItem(LS_REPORTS_OFF) === "1") { localStorage.removeItem(LS_REPORTS); return; }
+      const q = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+      if (!q.length) return;
+      const r = await fetch(base + "/signup_report", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...q[0], ago: Math.round((Date.now() - q[0].at) / 1000), model: hi.model, os: hi.platform ? hi.platform + " " + (hi.platformVersion || "") : undefined, browser: navigator.userAgent }) });
+      if (!r.ok && r.status !== 400) return;            // busy or an older node: it keeps waiting
+      const now = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+      localStorage.setItem(LS_REPORTS, JSON.stringify(now.filter((x) => x.at !== q[0].at || x.stage !== q[0].stage)));
+    }
+  } catch (e) { /* offline: the queue stays for the next start */ }
+  finally { _reportSending = false; }
+}
+window.addEventListener("online", flushSignupReports);      // what could not be sent goes by itself
+setTimeout(flushSignupReports, 5000);
 function setDeviceStatus(st) {
   try { writeDeviceStatus(st); } catch (e) {}
+  if (st && !st.ok) reportSignup("device", st.reason, st);
   renderDeviceStatus();
 }
 function renderDeviceStatus() {
@@ -1832,8 +1924,9 @@ async function attestDevice(sender, anchorHash, maxBlock) {
       const s = pj && pj.summary;
       if (s) {
         const ad = s.auth_data || {};
+        const keyver = s.fmt === "android-key" ? androidKeyVersion(cred.response.attestationObject) : undefined;
         const bindable = s.fmt === "android-key" || s.fmt === "tpm" || s.fmt === "trezor" || s.fmt === "ledger";
-        const st = { ok: false, fmt: s.fmt || "none", aaguid: ad.aaguid, format_accepted: s.format_accepted, root_pinned: s.root_pinned, x5c: s.x5c_count || (s.fmt === "ledger" ? 1 : 0) };
+        const st = { ok: false, fmt: s.fmt || "none", aaguid: ad.aaguid, format_accepted: s.format_accepted, root_pinned: s.root_pinned, x5c: s.x5c_count || (s.fmt === "ledger" ? 1 : 0), keyver, sample: pj.sample };
         seen = { fmt: st.fmt, aaguid: st.aaguid, x5c: st.x5c };
         // NO ROOT JUDGEMENT HERE. The probe only parses; a TPM chain ends at an intermediate (the pinned Microsoft
         // root is never inside x5c), so "last cert pinned?" is false for EVERY valid Windows statement — this
@@ -1846,14 +1939,15 @@ async function attestDevice(sender, anchorHash, maxBlock) {
           // a factory-batch keybox); valid > 90 days -> a batch certificate shared by many units, refused as unbindable
           const nb = Number(s.x5c_validity[1][0] || 0), na = Number(s.x5c_validity[1][1] || 0), nowS = Date.now() / 1000;
           if (na < nowS) st.reason = "expired";
-          else if (na - nb > 90 * 86400) st.reason = "batch";
+          else if (na - nb > 90 * 86400) st.reason = keyver >= 100 ? "refill" : "batch";
         }
         // the chip's own boot report: every node refuses an unlocked phone from ANDROID_KEY_ORIGIN_HEIGHT, so say why
         // here, with the one thing that changes it, instead of submitting a refused statement
         if (!st.reason && s.fmt === "android-key" && s.android_origin && !(s.android_origin.locked && s.android_origin.boot === 0)) st.reason = "unlocked";
         if (st.reason) {
           setDeviceStatus(st);
-          log("err", i18("device.refused", "This device cannot register ({f}): ", { f: st.fmt }) + deviceHint(st));
+          if (st.reason === "refill") log("info", deviceHint(st));   // a wait, not a refusal of this phone
+          else log("err", i18("device.refused", "This device cannot register ({f}): ", { f: st.fmt }) + deviceHint(st));
           return null;
         }
       }
@@ -3266,7 +3360,7 @@ const LS_THEME = "nado_theme";              // persisted accent theme id ("" / "
  * them — "ocean" means nothing until you see it, and the label would need translating in 16 languages to
  * say less than the circle does. */
 const THEMES = [
-  { id: "teal",   a: "#00ad93", b: "#00c9a7", bg: "#0b0f14" },   // the default — no data-theme attribute
+  { id: "teal",   a: "#00ad93", b: "#35d6b4", bg: "#0b0f14" },   // the default — no data-theme attribute
   { id: "aqua",   a: "#40e0d0", b: "#7ceee3", bg: "#06120f" },
   { id: "toxic",   a: "#39ff14", b: "#7cff5a", bg: "#060806" },
   { id: "hazard",  a: "#ffe600", b: "#fff45c", bg: "#0a0800" },
@@ -3463,7 +3557,6 @@ let _unlockLeaseTimer = null;
 function showUnlock() {
   show("tabbar", false);
   document.querySelectorAll("[data-tab]").forEach((el) => show(el.id, false));
-  show("onboard", false); show("savePrompt", false);
   const w = loadWallet();
   if ($("unlockAddr")) $("unlockAddr").textContent = (w && w.address) || "";
   if ($("unlockRelayUrl")) { $("unlockRelayUrl").value = state.relay || ""; $("unlockRelayUrl").placeholder = location.origin; }
@@ -3984,7 +4077,7 @@ async function renewPhoneBind(ph) {
   const tx = await buildRegisterTx(state.wallet, ph.mb, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
   const res = await submitTransaction(tx);
   const m = res.data && (res.data.message || "");
-  if (!(res.data && res.data.result)) { log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
+  if (!(res.data && res.data.result)) { reportSignup("submit", m); log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
   log("ok", state.renewOffer && state.renewOffer.fresh
     ? i18("renew.phoneJoined", "Your identity joins with this phone's secure key at block {b}.", { b: ph.mb.toLocaleString() })
     : i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
@@ -4782,6 +4875,7 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       if (!healed && healSignatureRenewal(tx, lastMsg)) { healed = true; attempt--; continue; }
       if (!/too low/i.test(lastMsg)) break;   // a different rejection won't be fixed by retrying
     }
+    reportSignup("renew", lastMsg);
     log("err", i18("log.leaseRejected", "Lease renewal rejected: {m}", { m: lastMsg }));
   } catch (e) {
     if (e && e.name === "RenewNeedsTap") {
@@ -4789,7 +4883,16 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       log("info", state.attestVia === "remote"
         ? i18("lease.remoteRenew", "Renewal earns now: on the other device open Collecting → \"Attest another wallet or node\" (it lists this address) and press Attest again. Nothing to press here.")
         : i18("lease.tapToRenew", "Your presence lease needs renewing: press Renew and confirm the device prompt."));
+    } else if (e && e.name === "NeedsApp") {
+      // the app renews this one: its download begins, and the log says the next step. Never goToApp() here: this identity may
+      // be collecting right now, and that would turn its button into "waiting".
+      startAppDownload(e.sys);
+      if (e.sys === "android") renderMineFix({ ok: false });
+      else log("info", i18("device.appStarted", "Your download has started.") + " " + i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."));
+    } else if (e && e.name === "PhoneRefilling") {
+      // attestDevice() has just said it: wait and try again. Not an error, and not a second copy of the same line.
     } else {
+      reportSignup("renew", e.message);
       log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message }));
     }
   }
@@ -5013,6 +5116,45 @@ document.addEventListener("click", (e) => {
   const box = $("trayApps"); if (box) trayAgain(box);    // downloaded: the offer shrinks to one line, never vanishes
   renderAppUnder();
 });
+// START COLLECTING -> THE DOWNLOAD FOR THIS SYSTEM. The link is a real a[data-tray] in the page, so the click handler above
+// copies the address and remembers the download exactly as a tap on a badge does.
+function startAppDownload(sys) {
+  const app = TRAY_APPS.find(([k]) => k === sys);
+  if (!app) return;
+  const a = document.createElement("a");
+  a.href = appHref(app[2]); a.setAttribute("data-tray", sys); a.rel = "noopener"; a.hidden = true;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function appDownloaded() { try { return !!state.wallet && localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) { return false; } }
+// What comes next, said once under the button. A computer's page keeps polling (the caller leaves the loop running): the
+// app leaves its proof on the relay and maybeRegister collects it, so the owner has nothing to press here.
+function showAppNext(sys, started) {
+  state.appWait = true;
+  clearRegProgress();
+  setStartBtnWaitingReg();
+  if ($("mineState")) $("mineState").textContent = i18("mine.waitingApp", "Waiting for the NADO app");
+  if (_regBannerTag !== "app") {                   // drawn once: a redraw every poll would take the link from under the cursor
+    const app = TRAY_APPS.find(([k]) => k === sys);
+    setRegBanner('<b>' + escapeHtml(i18("fix.androidH", "Join with the NADO app")) + '</b><br>'
+      + (started ? escapeHtml(i18("device.appStarted", "Your download has started.")) + " " : "")
+      + escapeHtml(i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."))
+      + (sys === "linux" ? " " + escapeHtml(i18("device.appLinux", "On Linux, allow the file to run first (Properties → Permissions, or chmod +x).")) : "")
+      + ' <a href="' + appHref(app[2]) + '" data-tray="' + sys + '" rel="noopener">' + escapeHtml(i18("device.appAgain", "Download again")) + '</a>', null, "app");
+  }
+  show("mineFix", false);
+  renderAppUnder();                                // its badges step aside for this one
+}
+function goToApp(sys) {
+  state.tapArmed = false;
+  state.pressAt = 0;                               // nothing failed: the Activity log stays where it is
+  startAppDownload(sys);
+  if (sys === "android") {                         // the phone's own card has the three steps and its badge; Join is pressed in the app
+    if (state.mining) { haltForRegister(); setStartBtnIdle(); setRegBanner(""); }
+    renderMineFix({ ok: false });
+  } else if (state.mining) showAppNext(sys, true);
+  const el = $(sys === "android" ? "mineFix" : "regBanner");
+  if (el && !el.classList.contains("hidden")) { try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+}
 function trayPlatform() {
   const ua = navigator.userAgent || "";
   return onAndroidPhone() ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
@@ -5052,7 +5194,7 @@ function renderAppUnder() {
   const u = $("appUnder"), w = $("leaseWrap"), t = $("trayApps");
   if (!u) return;
   const trayShows = !!(w && !w.classList.contains("hidden") && t && !t.hidden && t.querySelector("a[data-tray]"));
-  u.classList.toggle("hidden", trayShows);
+  u.classList.toggle("hidden", trayShows || (!!state.appWait && _regBannerTag === "app"));
 }
 try { renderSettingsApp(); } catch (e) {}
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
@@ -5077,8 +5219,9 @@ async function renewLeaseManually() {
     // stays live — a deliberate press is never rate-limited.
     _renewFailedAt = (await broadcastLeaseRenewal(regEpoch)) ? 0 : Date.now();
     refreshDashboard().catch(() => {});
-  } catch (e) { log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message })); }
-  finally { refreshDashboard().catch(() => {}); }
+  } catch (e) {   // PhoneRefilling: attestDevice() has already said "wait and try again" — never a second line calling it an error
+    if (!e || e.name !== "PhoneRefilling") { reportSignup("renew", e && e.message); log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message })); }
+  } finally { refreshDashboard().catch(() => {}); }
 }
 
 async function maybeRegister() {
@@ -5086,6 +5229,7 @@ async function maybeRegister() {
   // If we already broadcast a registration that can still land, just keep waiting for it.
   if (state.regSubmitted) {
     if (state.latest != null && state.latest > state.regSubmitted.targetBlock) {
+      reportSignup("expired", "registration not included before its block");
       log("err", i18("log.regExpired", "Registration tx expired before inclusion — re-registering automatically."));
       state.regSubmitted = null;                 // fall through and broadcast a fresh one
     } else {
@@ -5180,6 +5324,13 @@ async function maybeRegister() {
     } catch (e) { /* relay blip: next tick */ }
   }
   const permLive = await bindIsPermanent();            // bound for life: no prompt exists to arm, renew straight away
+  // JOINS THROUGH THE APP: the press starts this system's download; the polls after it (and a page opened again after the
+  // download) wait here for the app's proof, which the pickup above collects
+  const appSys = state.pendingRegisterTx || permLive ? "" : pcJoinsWithApp();
+  if (appSys && (state.tapArmed || state.appWait || appDownloaded())) {
+    if (state.tapArmed) goToApp(appSys); else showAppNext(appSys, false);
+    return;
+  }
   if (!state.tapArmed && !state.pendingRegisterTx && !permLive) {   // a kept (already attested) tx needs no new tap
     setRegBanner((state.lastMs && state.lastMs.bonded_producing)
       ? i18("reg.tapNeededSavings", "Your savings are collecting already. To add the free lane and the dividend, register a real device: press Start collecting and confirm the prompt.")
@@ -5204,6 +5355,7 @@ async function maybeRegister() {
       setRegBanner(i18("reg.reconnecting", "Relay momentarily unreachable — reconnecting…"), "warn", "unreachable");
       return;
     }
+    if (e && e.name === "NeedsApp") { if (state.mining) goToApp(e.sys); return; }   // the next step, never an error line
     if (e.message !== "cancelled") { log("err", i18("reg.error", "Registration error: {e}", { e: e.message })); failed = e.message; }
   } finally {
     state.registering = false;
@@ -5372,6 +5524,7 @@ async function submitRegisterTx(tx, targetBlock) {
       return true;
     }
     // surface the relay's exact reason (e.g. "Empty account") so the user isn't blind.
+    reportSignup("submit", m);
     log("err", i18("log.regRejected", "Register rejected by relay: {m}", {m}));
     healSignatureRenewal(tx, m);            // the next attempt then attests with a full statement
     // THE DEVICE LINE MUST NOT KEEP SAYING "attested ✓" AFTER THE CHAIN REFUSED THE STATEMENT (2026-09-10). attestDevice()
@@ -5635,7 +5788,7 @@ async function startMining() {
 function stopMining() {
   state.mining = false;
   renderMiningIndicator();
-  state.tapArmed = false;
+  state.tapArmed = false; state.appWait = false;
  
   try { localStorage.removeItem(LS_MINING); } catch (e) {}   // explicit stop -> don't auto-resume on refresh
   clearTimeout(_failRecheckTimer);                           // an explicit stop must not self-heal back to mining
@@ -5648,6 +5801,7 @@ function stopMining() {
   // "Registered ✓ — mining now" must not outlive the mining. It persists while true, so stopping is one
   // of the things that makes it untrue.
   clearRegBanner("confirmed");
+  clearRegBanner("app"); renderAppUnder();             // the badges come back under the button
   show("regBanner", false);
   setStartBtnIdle();
   $("mineState").textContent = i18("mine.idle", "Idle");
@@ -6456,7 +6610,6 @@ function setConn(ok, tip) {
 /* ----------------------------------------------------------------------------------------------
  * Onboarding / wallet UI
  * -------------------------------------------------------------------------------------------- */
-let pendingWallet = null;
 
 // ---- LAND LOGIN: land.nadochain.com bounces the player here to sign its one-time challenge, the forum SSO's pattern
 // (resumePendingForumLogin below): shown before signing, signed by the ACTIVE account in ITS OWN scheme (the world server
@@ -6995,6 +7148,11 @@ function wireAutosignToggle() {
     aoBtn.onclick = add;
     aoIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
   }
+  const sr = $("signupReports");         // on by default; off also drops what was waiting (flushSignupReports)
+  if (sr) {
+    sr.checked = localStorage.getItem(LS_REPORTS_OFF) !== "1";
+    sr.onchange = () => { try { localStorage.setItem(LS_REPORTS_OFF, sr.checked ? "0" : "1"); } catch (e) {} flushSignupReports(); };
+  }
   const aa = $("autosignAll");
   if (aa) {
     aa.checked = localStorage.getItem("nado_autosign_all") === "1";
@@ -7015,7 +7173,7 @@ function signSplash(app) {
     d.id = "signSplash";
     d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(700px 400px at 50% 40%,rgba(0,173,147,.14),#0b0f14 70%);color:#e6edf3;font:600 15px system-ui";
     // the app name is the dApp's own text: it goes in as TEXT, never as markup
-    d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#00c9a7;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
+    d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#35d6b4;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
       + '<div class="ss-a">' + icon("pen", 15) + ' <span></span></div><div class="ss-b" style="font-size:12px;color:#93a1b0;text-align:center;padding:0 18px"></div>'
       + '<style>@keyframes ssspin{to{transform:rotate(360deg)}}</style>';
     d.querySelector(".ss-a span").textContent = i18("dapp.splashSigning", "Signing for {app}…", { app: String(app || "NADO").slice(0, 40) });
@@ -7060,8 +7218,6 @@ function showWalletUI() {
   try { nodeAttestInit(); } catch (e) {}              // mining page: "Attest a node you run" (ops/node_attest)
   show("booting", false);
   wireAutosignToggle();
-  show("onboard", false);
-  show("savePrompt", false);
   show("unlockCard", false);
   show("tabbar", true);
   renderAutoWalletNote();
@@ -7100,34 +7256,33 @@ function showWalletUI() {
   resumePendingExecSign();   // if a dApp (e.g. coinflip) bounced us here to sign a contract call, prompt + sign
 }
 
-function adoptWallet(w, { needsSavePrompt }) {
-  if (needsSavePrompt) {
-    pendingWallet = w;
-    $("newPriv").textContent = w.privateKey;
-    $("newMnemonic").textContent = "…";
-    seedToMnemonic(hexToBytes(w.privateKey))
-      .then((m) => { $("newMnemonic").textContent = m; })
-      .catch(() => { $("newMnemonic").textContent = i18("save.mnemonicErr", "(recovery phrase unavailable)"); });
-    $("newAddr").textContent = w.address;
-    $("ackSave").checked = false;
-    $("btnConfirmSave").disabled = true;
-    // fresh save screen -> restart the onboarding pulse chain at the Download button
-    $("btnDlKeySave").classList.add("pulse-ready");
-    $("ackSave").classList.remove("pulse-ready");
-    show("onboard", false);
-    show("savePrompt", true);
-  } else {
-    state.wallet = w;
-    persistWallet(w);
-    // AN IMPORTED WALLET IS NOT AN AUTO-CREATED ONE: the "created for you on this device" backup hint must go
-    try { localStorage.removeItem(LS_AUTO_WALLET); } catch (e) {}
-    showWalletUI();
-    walletAdopted();
-    log("info", i18("log.walletLoaded", "Wallet loaded: {a}", {a: w.address}));
-    refreshDashboard().catch(() => {});
-  }
+// An imported wallet takes the place of the one on this device.
+function adoptWallet(w) {
+  state.wallet = w; state.locked = false;           // a restore from the lock screen ends the lock
+  persistWallet(w);
+  // AN IMPORTED WALLET IS NOT AN AUTO-CREATED ONE: the "created for you on this device" backup hint must go
+  try { localStorage.removeItem(LS_AUTO_WALLET); } catch (e) {}
+  showWalletUI();
+  walletAdopted();
+  log("info", i18("log.walletLoaded", "Wallet loaded: {a}", {a: w.address}));
+  refreshDashboard().catch(() => {});
 }
-// AFTER A WALLET IS ADOPTED IN-PAGE (restore from Settings, or the save screen's Continue). Forget stops mining and with
+// NO KEY CEREMONY, EVER (operator 2026-09-13, and again 2026-12-23): a wallet is made in the background and the person
+// lands on it; the phrase and key file wait behind "Show backup" until THEY choose to save them. The old Generate →
+// save → acknowledge → Continue screen survived behind Forget wallet for three months after a first visit had stopped
+// showing it. Every path that needs a new wallet calls this; do not add a screen between it and the wallet.
+function createWalletInBackground() {
+  const fresh = newKeypair(mainDefaultAlg());
+  state.masterSeed = null;                          // the HD layer re-anchors to the new wallet (hdSync)
+  state.wallet = fresh;
+  persistWallet(fresh);
+  // a NEW wallet has not been backed up, whatever was done for the one before it
+  try { localStorage.setItem(LS_AUTO_WALLET, "1"); localStorage.removeItem(LS_BACKUP_DONE); } catch (e) {}
+  showWalletUI();
+  log("info", i18("log.walletAuto", "A new wallet was created for you on this device: {a}", { a: fresh.address }));
+  refreshDashboard().catch(() => {});
+}
+// AFTER A WALLET IS ADOPTED IN-PAGE (restore from Settings or the lock screen, or the fresh one after Forget). Forget stops mining and with
 // it the poll loop, and nothing restarted it: a restored wallet's dashboard froze — measured 2026-09-28 in the gen-28
 // legacy-claim walk, "0 NADO" for 5 minutes after its claimed coins had landed, until a page reload — and the person was
 // left on the Settings tab they imported from. Show them their wallet, live.
@@ -7281,11 +7436,8 @@ function renderSelfTest(cases) {
  * to look up synchronously. If derivation ever fails the file is still written with the seed — a backup
  * missing the phrase beats no backup at all — and the note says so rather than pretending it is complete. */
 async function downloadKeyFile() {
-  // Fall back to pendingWallet: on the "⚠ Save your private key" screen the freshly-generated key is
-  // held in pendingWallet and is NOT yet state.wallet (that happens only on "Continue → store"). Without
-  // this, a brand-new user who clicks Download on that very screen got a confusing "No wallet loaded."
   // HD SAFETY: export the MASTER key (recovers every derived account), not the active child.
-  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf(), mainAlg() || (pendingWallet && pendingWallet.alg)) : null) || state.wallet || pendingWallet;
+  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf(), mainAlg()) : null) || state.wallet;
   if (!w) { uiAlert(i18("wallet.needFirst", "Create or import a wallet first — then you can download its key file.")); return; }
   // Derive the 24-word phrase from the SAME master seed the file exports, so the two can never disagree.
   let mnemonic = null;
@@ -7331,7 +7483,7 @@ async function importEncryptedBlob(blob) {
     if (!(await clearToReplaceWith(w))) return;
     localStorage.setItem(LS_WALLET, JSON.stringify(blob));   // keep it encrypted at rest here too
     state.wallet = w; state.locked = false;
-    show("importBox", false); show("onboard", false); show("unlockCard", false);
+    show("importBox", false); show("unlockCard", false);
     showWalletUI(); armAutolock();
     log("info", i18("log.keyImported", "Imported key from file."));
     refreshDashboard().catch(() => {});
@@ -7440,9 +7592,10 @@ async function clearToReplaceWith(next) {
 }
 // Open the import fields WITHOUT forgetting the current wallet: the one #importBox (paste + key file) moves into
 // Settings, so btnImport / importKeyFile and their encrypted-file handling stay a single code path.
-function openImportExisting() {
-  showTab("settings");
-  const box = $("importBox"), mount = $("importMountSettings");
+// On the lock screen (a forgotten password) the same fields open there, under the button that asked for them.
+function openImportExisting(mountId = "importMountSettings") {
+  if (mountId === "importMountSettings") showTab("settings");
+  const box = $("importBox"), mount = $(mountId);
   if (box && mount && box.parentNode !== mount) mount.appendChild(box);
   show("importBox", true);
   // AFTER the tab switch has painted (showTab resets the scroll): scrolling in the same tick left the person at the
@@ -7480,7 +7633,7 @@ function importKeyFile(file) {
         if (obj && Number.isInteger(obj.hd_accounts) && obj.hd_accounts > hdCount()) localStorage.setItem(LS_HD_COUNT, String(obj.hd_accounts));
         if (obj && obj.hd_algs && typeof obj.hd_algs === "object")
           for (const [i, a] of Object.entries(obj.hd_algs)) if (/^[1-9][0-9]*$/.test(i) && SIG_NAMES[a]) setHdAlg(Number(i), a);
-        adoptWallet(kp, { needsSavePrompt: false });
+        adoptWallet(kp);
         show("importBox", false);
         log("info", i18("log.keyImported", "Imported key from file."));
       } catch (e) {
@@ -12723,44 +12876,51 @@ function showTab(name) {
 }
 
 /* ----------------------------------------------------------------------------------------------
- * ROLLUP tab — browse / deploy / call execution-layer contracts. Deploys & calls ride L1 as ordered
- * `blob` txs (apply at finality); reads are live from the exec node. Contract runtimes are pluggable.
+ * CONTRACTS tab (#257): find a contract by name, read what it is and holds, use it through labelled fields. Deploys and
+ * calls ride L1 as ordered `blob` txs (apply at finality); reads are live from the exec node. What a contract IS (the app
+ * behind an id, which actions only read, which take money) comes from static/contract-book.js; this is the page.
  * -------------------------------------------------------------------------------------------- */
+const CB_PAGE = 40, CB_ENTRIES = 12;
 let _rollupExamples = null, _rollupWired = false, _rollupContracts = {}, _rollupActive = "", _rollupLoadedAbi = {}, _rollupLoadedCode = "";
+let _cbWhose = "all", _cbShown = CB_PAGE, _cbListed = "", _cbDown = false;
 function rollupNs() { const v = ($("rollupNs").value || "").trim(); return v || "default"; }
+const _cbMe = () => state.wallet && state.wallet.address;
 
 async function renderRollup() {
   rollupWire();
-  await rollupLoadExamples();
-  await rollupRefresh();
+  cbShow(_rollupActive);
   rollupRenderHistory();
+  await Promise.all([rollupLoadExamples(), rollupRefresh(), cbLoadAll("")]);
 }
 
 function rollupWire() {
   if (_rollupWired) return;
   _rollupWired = true;
-  $("rollupRefresh").onclick = () => rollupRefresh();
   $("rollupLoadExample").onclick = () => {
     const k = $("rollupExample").value, ex = k && _rollupExamples && _rollupExamples[k];
     if (ex) { $("rollupCode").value = JSON.stringify(ex.code, null, 1); _rollupLoadedAbi = ex.abi || {}; _rollupLoadedCode = $("rollupCode").value; }
   };
-  $("rollupDeploy").onclick = () => rollupDeploy();
-  $("rollupCall").onclick = () => rollupCall();
-  $("rollupView").onclick = () => rollupView();
-  $("rollupCallMethodSel").onchange = () => rollupRenderArgs(_rollupActive, $("rollupCallMethodSel").value);
-  $("rollupMine").onchange = () => { if ($("rollupMine").value) rollupSelectContract($("rollupMine").value, "mine"); };
-  // "All contracts" is a search-as-you-type datalist — SCALES to any number of contracts: each keystroke
-  // queries the node by cid PREFIX (bounded to 50 rows), and picking a full cid selects it.
-  let _rst;
-  $("rollupAllSearch").oninput = () => {
-    const v = $("rollupAllSearch").value.trim();
-    if (_rollupContracts[v]) { rollupSelectContract(v, "all"); return; }   // a full cid chosen from the list
-    clearTimeout(_rst); _rst = setTimeout(() => rollupSearchAll(v), 250);
+  $("rollupDeploy").onclick = (e) => cbBusy(e.currentTarget, rollupDeploy);
+  // another namespace is another set of contracts: nothing listed for the old one may stay on the page
+  $("rollupNs").onchange = () => { _rollupContracts = {}; _cbListed = ""; cbShow(""); rollupRenderHistory(); rollupRefresh(); cbLoadAll(""); };
+  for (const b of $("cbWhose").querySelectorAll("button")) b.onclick = () => {
+    _cbWhose = b.dataset.whose; _cbShown = CB_PAGE;
+    for (const x of $("cbWhose").querySelectorAll("button")) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }
+    cbRenderList();
+  };
+  // Names are matched on the page; an id the page has not listed yet is asked from the node by prefix (at most 50 rows),
+  // so the search reaches any number of contracts.
+  let t;
+  $("cbFind").oninput = () => {
+    _cbShown = CB_PAGE; cbRenderList(); clearTimeout(t);
+    const q = $("cbFind").value.trim();
+    if (/^[0-9a-f]{3,64}$/i.test(q)) t = setTimeout(() => cbLoadAll(q.toLowerCase()), 250);
   };
   if (!window._rollupTimer) window._rollupTimer = setInterval(() => {
-    if (state.activeTab === "rollup" && state.wallet) rollupRefresh();   // pending deploys land without a manual refresh
+    if (state.activeTab === "rollup" && state.wallet) { rollupRefresh(); if (_cbDown) cbLoadAll(""); }   // pending deploys land without a manual refresh
   }, 15000);
 }
+async function cbBusy(btn, fn) { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
 
 async function rollupLoadExamples() {
   if (_rollupExamples) return;
@@ -12771,7 +12931,7 @@ async function rollupLoadExamples() {
     for (const name of Object.keys(_rollupExamples)) {
       const o = document.createElement("option"); o.value = name; o.textContent = name; sel.appendChild(o);
     }
-  } catch (e) { _rollupExamples = {}; }
+  } catch (e) { _rollupExamples = null; }   // tried again on the next visit
 }
 
 // pending deploys tracked locally (per ns) so the pickers show them BEFORE they land at finality
@@ -12799,141 +12959,259 @@ function rollupAddPending(ns, cid, methods, abi) {
   const p = rollupPendLoad(); (p[ns] = p[ns] || {})[cid] = { methods, abi: abi || {}, ts: Date.now() }; rollupPendSave(p);
 }
 
-// refresh MY contracts (deployer-filtered + bounded) + local pending; the "all" picker is search-driven so it
-// never bulk-loads. _rollupContracts ACCUMULATES (mine + whatever you've searched/selected) for method lookup.
+function _cbKeep(c) {
+  const old = _rollupContracts[c.cid] || {};
+  _rollupContracts[c.cid] = { cid: c.cid, methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {},
+    upgradable: !!c.upgradable, code: old.code, storage: old.storage };
+}
+// MY contracts (asked by publisher) + the deploys still on their way; the rest comes from cbLoadAll / the search.
 async function rollupRefresh() {
-  const ns = rollupNs(), me = state.wallet && state.wallet.address;
+  const ns = rollupNs(), me = _cbMe();
   let cs = [];
   if (me) {
     try { cs = ((await (await fetch(execBase() + "/exec/contracts?ns=" + encodeURIComponent(ns)
       + "&deployer=" + encodeURIComponent(me) + "&limit=200", { cache: "no-store" })).json()).contracts) || []; }
     catch (e) { /* exec node unreachable -> still show local pending */ }
   }
-  cs.forEach((c) => { _rollupContracts[c.cid] = { methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {} }; });
+  if (ns !== rollupNs()) return;
+  cs.forEach(_cbKeep);
   const onchain = new Set(cs.map((c) => c.cid));
   const pend = rollupPendLoad(), pendNs = pend[ns] || {};
   let changed = false;
   for (const cid of Object.keys(pendNs)) {
-    if (onchain.has(cid)) { delete pendNs[cid]; changed = true; }         // landed on-chain -> drop the pending copy
-    else _rollupContracts[cid] = { methods: pendNs[cid].methods || [], deployer: me, pending: true, abi: pendNs[cid].abi || {} };
+    if (onchain.has(cid)) {                                               // landed on-chain -> drop the pending copy
+      delete pendNs[cid]; changed = true;
+      if (_rollupActive === cid) cbShow(cid);
+    } else _rollupContracts[cid] = { cid, methods: pendNs[cid].methods || [], deployer: me, pending: true, abi: pendNs[cid].abi || {} };
   }
   if (changed) { pend[ns] = pendNs; rollupPendSave(pend); }
-  rollupFillMine();
+  cbRenderList();
 }
-
-function _rollupOpt(cid, info) {
-  const o = document.createElement("option"); o.value = cid;
-  o.textContent = cid.slice(0, 12) + "… · " + (info.methods.join(", ") || "—") + (info.pending ? "  (" + i18("rollup.pendingTag", "pending") + ")" : "");
-  return o;
-}
-
-function rollupFillMine() {
-  const me = state.wallet && state.wallet.address;
-  const sel = $("rollupMine"), ph = sel.firstElementChild;                // keep the "— select —" placeholder
-  sel.innerHTML = ""; sel.appendChild(ph);
-  for (const cid of Object.keys(_rollupContracts)) {
-    if (_rollupContracts[cid].deployer !== me) continue;
-    sel.appendChild(_rollupOpt(cid, _rollupContracts[cid]));
-  }
-  sel.value = [...sel.options].some((o) => o.value === _rollupActive) ? _rollupActive : "";
-}
-
-// search ALL contracts by cid prefix (bounded to 50) -> the datalist; caches results for method lookup
-async function rollupSearchAll(q) {
-  const dl = $("rollupAllList"); if (!dl) return;
+async function cbLoadAll(prefix) {
+  const ns = rollupNs();
   try {
-    const u = execBase() + "/exec/contracts?ns=" + encodeURIComponent(rollupNs())
-      + (q ? "&prefix=" + encodeURIComponent(q) : "") + "&limit=50";
-    const cs = ((await (await fetch(u, { cache: "no-store" })).json()).contracts) || [];
-    dl.innerHTML = "";
-    for (const c of cs) {
-      _rollupContracts[c.cid] = { methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {} };
-      const o = document.createElement("option"); o.value = c.cid;
-      o.label = c.cid.slice(0, 12) + "… · " + (c.methods || []).join(", ");
-      dl.appendChild(o);
-    }
-  } catch (e) { /* exec node unreachable */ }
+    const r = await fetch(execBase() + "/exec/contracts?ns=" + encodeURIComponent(ns)
+      + (prefix ? "&prefix=" + encodeURIComponent(prefix) + "&limit=50" : "&limit=200"), { cache: "no-store" });
+    const cs = r.ok ? (await r.json()).contracts || [] : null;
+    if (ns !== rollupNs()) return;
+    _cbDown = !cs;
+    (cs || []).forEach(_cbKeep);
+  } catch (e) { _cbDown = true; }
+  _cbListed = ns;
+  cbRenderList();
 }
 
-function rollupSelectContract(cid, from) {
-  _rollupActive = cid;
-  if (from === "mine") $("rollupAllSearch").value = "";                   // one picker active at a time
-  else { $("rollupMine").value = ""; $("rollupAllSearch").value = cid; }
-  rollupLoadMethods(cid);
-  rollupShowDetail(cid);
+// what the page calls a contract: {name, line, ad} — an app's own name and line, a service's, or its short id
+const SVG_CONTRACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>';
+function cbFace(cid) {
+  const slug = rollupNs() === "default" ? APP_CONTRACTS[cid] : null, ad = slug && APP_ADS.find((a) => a.slug === slug);
+  if (ad) return { name: _adName(ad), line: i18("ads." + slug, ""), ad };
+  const svc = rollupNs() === "default" ? SERVICE_CONTRACTS[cid] : null;
+  if (svc) return { ours: true, name: i18("rollup." + svc, svc), line: i18("rollup." + svc + "Line", "") };
+  const n = ((_rollupContracts[cid] || {}).methods || []).filter((m) => m !== "_view").length;
+  return { name: shortMid(cid, 8, 4), line: i18("rollup.nActions", "{n} {n|one:action|other:actions}", { n }), id: true };
 }
+function _cbIcon(f) {
+  const s = document.createElement("span"); s.className = "cb-ic" + (f.ad ? "" : " plain"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = f.ad ? adIcon(f.ad) : SVG_CONTRACT;                       // our own art, no outside content
+  return s;
+}
+function _cbEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-function rollupLoadMethods(cid) {
-  const sel = $("rollupCallMethodSel");
-  sel.innerHTML = "";
-  const ph = document.createElement("option"); ph.value = ""; ph.textContent = i18("rollup.selectMethod", "— method —"); sel.appendChild(ph);
-  for (const m of ((_rollupContracts[cid] || {}).methods || [])) {
-    const o = document.createElement("option"); o.value = m; o.textContent = m; sel.appendChild(o);
+function cbRenderList() {
+  const box = $("cbList"), me = _cbMe(), q = $("cbFind").value.trim().toLowerCase();
+  const rank = (c) => c.pending ? 0 : c.f.ad ? 1 : c.f.ours ? 2 : 3;
+  const mine = Object.values(_rollupContracts).filter((c) => _cbWhose !== "mine" || (me && c.deployer === me));
+  const rows = mine.map((c) => Object.assign({}, c, { f: cbFace(c.cid) }))
+    .filter((c) => !q || c.cid.startsWith(q) || c.f.name.toLowerCase().includes(q) || c.f.line.toLowerCase().includes(q))
+    .sort((a, b) => rank(a) - rank(b) || a.f.name.localeCompare(b.f.name));
+  box.textContent = "";
+  if (!rows.length) {
+    box.append(_cbEl("div", "faint small", _cbDown ? i18("rollup.execDown", "Execution node unreachable.")
+      : _cbListed !== rollupNs() ? i18("rollup.loading", "Loading…")
+      : q ? i18("rollup.noMatch", "Nothing matches “{q}”.", { q: $("cbFind").value.trim() })
+      : _cbWhose === "mine" ? i18("rollup.noneMine", "Contracts you publish appear here.")
+      : i18("rollup.none", "No contracts in this namespace yet.")));
+    return;
   }
-  rollupRenderArgs(cid, "");   // reset arg inputs + doc for the new contract
+  for (const c of rows.slice(0, _cbShown)) {
+    const b = _cbEl("button", "cb-row" + (c.pending ? " pending" : "")); b.type = "button";
+    const w = _cbEl("span", "cb-words"); w.append(_cbEl("b", c.f.id ? "mono" : "", c.f.name), _cbEl("span", "faint small", c.f.line));
+    b.append(_cbIcon(c.f), w);
+    if (c.pending) b.append(_cbEl("span", "badge idle", i18("rollup.pendingTag", "pending")));
+    b.onclick = () => cbShow(c.cid);
+    box.append(b);
+  }
+  if (rows.length > _cbShown) {
+    const m = _cbEl("button", "ghost", i18("rollup.more", "Show more")); m.type = "button";
+    m.onclick = () => { _cbShown += CB_PAGE; cbRenderList(); };
+    box.append(m);
+  }
 }
 
-// render labelled arg inputs + the method's doc from the contract ABI; if the method has no ABI, fall back
-// to a raw JSON args field so any contract is still callable.
-function rollupRenderArgs(cid, method) {
-  const doc = $("rollupMethodDoc"), box = $("rollupArgs"), jsonf = $("rollupCallArgs");
-  doc.textContent = ""; box.innerHTML = "";
-  const info = _rollupContracts[cid] || {};
-  const abi = (info.abi || {})[method];
-  let argNames = null;
-  if (method && abi) {                                  // ABI -> named, documented arg fields
-    if (abi.doc) doc.textContent = abi.doc;
-    argNames = abi.args || [];
-  } else if (method && info.code && info.code[method]) { // no ABI -> infer arg COUNT from the bytecode's ARG(i)
-    let maxi = -1;
-    for (const ins of info.code[method]) if (ins[0] === "ARG" && typeof ins[1] === "number") maxi = Math.max(maxi, ins[1]);
-    argNames = Array.from({ length: maxi + 1 }, (_, i) => "arg" + i);
-  }
-  if (argNames) {
-    jsonf.classList.add("hidden");
-    argNames.forEach((name, i) => {
-      const wrap = document.createElement("div"); wrap.className = "mt";
-      const lab = document.createElement("label"); lab.textContent = name; wrap.appendChild(lab);
-      const inp = document.createElement("input"); inp.className = "rollup-arg"; inp.dataset.i = i; inp.placeholder = name;
-      wrap.appendChild(inp); box.appendChild(wrap);
+// open one contract ("" = back to the list)
+function cbShow(cid) {
+  _rollupActive = cid || "";
+  $("cbHome").classList.toggle("hidden", !!cid); $("cbOne").classList.toggle("hidden", !cid);
+  if (cid) cbRenderOne(cid);
+}
+async function cbRenderOne(cid) {
+  const box = $("cbOne"), info = _rollupContracts[cid] || { cid, methods: [], abi: {} }, f = cbFace(cid);
+  box.textContent = "";
+  const back = _cbEl("button", "ghost cb-back", "‹ " + i18("rollup.back", "All contracts")); back.type = "button"; back.onclick = () => cbShow("");
+  const head = _cbEl("div", "cb-head"), w = _cbEl("div", "cb-words");
+  w.append(_cbEl("h3", f.id ? "mono" : "", f.name), _cbEl("div", "faint small", f.line)); head.append(_cbIcon(f), w);
+  if (f.ad) { const a = _cbEl("a", "btn", i18("rollup.openApp", "Open the app")); a.href = f.ad.url; a.target = "_blank"; a.rel = "noopener"; head.append(a); }
+  const facts = _cbEl("div", "kv cb-facts mt"), fact = (k, v) => { facts.append(_cbEl("div", "k", k)); const d = _cbEl("div", "v"); d.append(v); facts.append(d); return d; };
+  const id = _cbEl("button", "copy ghost mono", shortMid(cid, 10, 6)); id.type = "button"; id.title = cid;
+  id.setAttribute("aria-label", i18("rollup.copyId", "Copy ID") + " " + cid);
+  id.onclick = async () => { if (await copyToClipboard(cid)) toast(i18("rollup.copied", "ID copied"), "info", 2500); };
+  fact(i18("rollup.id", "ID"), id);
+  if (info.deployer) fact(i18("rollup.by", "Published by"), info.deployer === _cbMe() ? i18("rollup.you", "you") : shortMid(info.deployer, 10, 6)).title = info.deployer;
+  const holds = fact(i18("rollup.holds", "Holds"), "…");
+  if (!info.pending) fact(i18("rollup.code", "Its code"), info.upgradable ? i18("rollup.canChange", "its publisher can update it") : i18("rollup.fixed", "fixed for good"));
+  const body = _cbEl("div");
+  box.append(back, head, facts, body);
+  if (info.pending) { holds.textContent = "0 NADO"; body.append(_cbEl("div", "faint small mt", i18("rollup.pendingDetail", "On its way. It is ready to use in a few minutes."))); return; }
+  body.append(_cbEl("div", "faint small mt", i18("rollup.loading", "Loading…")));
+  const ns = encodeURIComponent(rollupNs());
+  const [bank, c] = await Promise.all([
+    fetch(execBase() + "/exec/bridge?ns=" + ns, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+    fetch(execBase() + "/exec/contract?ns=" + ns + "&cid=" + encodeURIComponent(cid), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)]);
+  if (_rollupActive !== cid || !body.isConnected) return;                 // another contract was opened meanwhile
+  holds.textContent = bank ? rawToNado(bnum((bank.balances || {})[cid] || 0)) + " NADO" : "—";
+  body.textContent = "";
+  if (!c) { body.append(_cbEl("div", "faint small mt", i18("rollup.execDown", "Execution node unreachable."))); if (!info.methods.length) return; }
+  else { info.code = c.code; info.storage = c.storage || {}; }
+  const ms = methodsOf(info.methods, info.abi, info.code);
+  const acts = ms.filter((m) => !m.reads), looks = ms.filter((m) => m.reads);
+  if (looks.length) { body.append(_cbEl("h3", "mt", i18("rollup.look", "Look something up"))); looks.forEach((m) => body.append(_cbMethod(cid, f, m))); }
+  if (acts.length) { body.append(_cbEl("h3", "mt", i18("rollup.act", "What you can do"))); acts.forEach((m) => body.append(_cbMethod(cid, f, m))); }
+  if (c) body.append(_cbStored(info.storage));
+}
+
+// One method: its name, what it does with money, and (opened) its fields and its one button.
+function _cbMethod(cid, f, m) {
+  const d = _cbEl("details", "disc cb-m"), s = _cbEl("summary"), nm = _cbEl("span", "cb-mname", words(m.name));
+  s.append(nm);
+  if (m.takes) s.append(_cbEl("span", "badge go", i18("rollup.takes", "you pay in")));
+  if (m.pays) s.append(_cbEl("span", "badge idle", i18("rollup.pays", "pays out")));
+  d.append(s);
+  d.addEventListener("toggle", () => {
+    if (!d.open || d.dataset.built) return;
+    d.dataset.built = "1";
+    const form = _cbEl("form", "cb-form"); form.noValidate = true;
+    if (m.doc) form.append(_cbEl("div", "faint small", m.doc));
+    const uid = "cb_" + m.name;
+    const field = (id, label, el) => { const l = _cbEl("label", "", label); l.htmlFor = id; el.id = id; el.autocomplete = "off"; el.spellcheck = false; form.append(l, el); return el; };
+    const inputs = (m.args || []).map((a, i) => {
+      const k = FIELD_KEYS[a], g = /^field(\d+)$/.exec(a);
+      const el = field(uid + "_" + i, k ? i18("rollup.f." + k, words(a)) : g ? i18("rollup.f.nth", "Value {n}", { n: g[1] }) : words(a), _cbEl("input"));
+      if (isAddressField(a) && _cbMe()) {
+        const me = _cbEl("button", "ghost cb-me", i18("rollup.useMine", "Use my address")); me.type = "button"; me.onclick = () => { el.value = _cbMe(); };
+        form.append(me);
+      }
+      return el;
     });
-    if (!argNames.length) box.innerHTML = '<span class="faint small">' + escapeHtml(i18("rollup.noArgs", "no arguments")) + '</span>';
-  } else if (method) {
-    jsonf.classList.remove("hidden");   // code not loaded yet -> raw JSON fallback (re-renders once detail arrives)
-  } else {
-    jsonf.classList.add("hidden");
-  }
+    const raw = m.args ? null : field(uid + "_json", i18("rollup.rawArgs", "Values as a JSON list"), _cbEl("input", "mono"));
+    let pay = null;
+    if (m.takes) { pay = field(uid + "_pay", i18("rollup.payIn", "NADO to pay in"), _cbEl("input")); pay.inputMode = "decimal"; pay.placeholder = "0"; }
+    const go = _cbEl("button", m.reads ? "" : "primary", m.reads ? i18("rollup.read", "Look up") : i18("rollup.send", "Send")); go.type = "submit";
+    const out = _cbEl("div", "cb-out small"); out.setAttribute("role", "status");
+    form.append(go, out);
+    form.onsubmit = (e) => { e.preventDefault(); cbBusy(go, () => cbRun(cid, f, m, inputs, raw, pay, out)); };
+    d.append(form);
+  });
+  return d;
 }
 
-async function rollupShowDetail(cid) {
-  const d = $("rollupDetail"), info = _rollupContracts[cid] || { methods: [], pending: false };
-  const head = '<div class="label">' + i18("rollup.contractId", "Contract") + '</div><div class="addr small break">' + escapeHtml(cid) + '</div>'
-    + '<div class="label mt">' + i18("rollup.methods", "Methods") + '</div><div class="mono small">' + escapeHtml(info.methods.join(", ") || "—") + '</div>';
-  if (info.pending) { d.innerHTML = head + '<div class="faint small mt">' + escapeHtml(i18("rollup.pendingDetail", "Pending — appears once applied at finality (a few minutes).")) + '</div>'; return; }
-  d.innerHTML = head + '<div class="faint small mt">' + escapeHtml(i18("rollup.loading", "Loading…")) + '</div>';
+async function cbRun(cid, f, m, inputs, raw, pay, out) {
+  const say = (t, cls) => { out.textContent = t; out.className = "cb-out small" + (cls ? " " + cls : ""); };
+  say("");
+  let args;
+  if (raw) {
+    try { args = JSON.parse(raw.value.trim() || "[]"); if (!Array.isArray(args)) throw 0; }
+    catch (e) { say(i18("rollup.badArgs", "Args must be a JSON array."), "err"); return; }
+  } else {
+    args = inputs.map((el) => fieldValue(el.value));
+    const miss = args.indexOf(null);
+    if (miss >= 0) { say(i18("rollup.fillAll", "Fill in every field first."), "err"); inputs[miss].focus(); return; }
+  }
+  if (m.reads) return cbRead(cid, m, args, say);
+  let value = 0n;
+  if (pay && pay.value.trim()) {
+    try { value = nadoToRaw(pay.value.trim()); } catch (e) { say(e.message, "err"); pay.focus(); return; }
+    // the amount leaves the PLAYABLE balance; a call it cannot cover would be sent, cost its fee and do nothing
+    const b = await fetch(execBase() + "/exec/bridge?provisional=1", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (!b) { say(i18("rollup.execDown", "Execution node unreachable."), "err"); return; }
+    const have = bnum((b.balances || {})[_cbMe()] || 0);
+    if (value > have) { say(i18("rollup.needPlay", "You have {a} NADO playable. Move more in first.", { a: rawToNado(have) }), "err"); return; }
+  }
+  const latest = await getLatestBlock();
+  if (!latest) { say(i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
+  const fee = await currentFeeRaw(), ns = rollupNs();
+  const rows = [{ k: i18("rollup.contractId", "Contract"), v: f.name }]
+    .concat(inputs.map((el, i) => ({ k: el.previousElementSibling.textContent, v: String(args[i]) })));
+  if (raw && args.length) rows.push({ k: raw.previousElementSibling.textContent, v: plainJson(args) });
+  if (value > 0n) rows.push({ k: i18("rollup.youPay", "You pay in"), v: rawToNado(value) + " NADO" });
+  rows.push({ k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" });
+  if (!await uiConfirm({ title: words(m.name), rows, confirmText: i18("rollup.send", "Send") })) { say(i18("msg.cancelled", "Cancelled.")); return; }
+  const payload = { op: "call", contract: cid, method: m.name, args };
+  if (value > 0n) payload.value = value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
+  if (ns !== "default") payload.ns = ns;
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
+    guardFrom(latest.block_number));   // propagation delay (anti-reorg)
+  const res = await submitTransaction(tx);
+  const ok = !!(res.data && res.data.result);
+  const status = ok ? i18("rollup.histSent", "sent") : i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
+  say(ok ? i18("rollup.callSent", "Sent. It takes effect in a few minutes.") : status, ok ? "ok" : "err");
+  // STAMP THE BLOCK, not just the clock. A contract call is ordered by BLOCK, and a wall-clock time is
+  // the one thing that cannot be compared against chain state later; `blk` is the tip this call was
+  // submitted against, so the entry can be lined up with the explorer and with when it actually applied.
+  rollupHistLog(ns, { cid, method: m.name, args: args.map((a) => typeof a === "bigint" ? String(a) : a), ok, status,
+                      paid: value > 0n ? String(value) : undefined, ts: Date.now(), blk: latest.block_number });
+}
+
+async function cbRead(cid, m, args, say) {
+  say(i18("rollup.loading", "Loading…"));
+  const ns = rollupNs();
   try {
-    const r = await fetch(execBase() + "/exec/contract?ns=" + encodeURIComponent(rollupNs()) + "&cid=" + encodeURIComponent(cid), { cache: "no-store" });
-    const c = r.ok ? await r.json() : {};
-    if (c.code) { info.code = c.code; if ($("rollupCallMethodSel").value) rollupRenderArgs(cid, $("rollupCallMethodSel").value); }  // now that we have the bytecode, infer arg fields
-    d.innerHTML = head + '<div class="label mt">' + i18("rollup.storage", "Storage") + '</div><pre class="mono small">' + escapeHtml(JSON.stringify(c.storage || {}, null, 1)) + '</pre>';
-  } catch (e) { d.innerHTML = head; }
+    const res = await fetch(execBase() + "/exec/view?ns=" + encodeURIComponent(ns) + "&cid=" + encodeURIComponent(cid)
+      + "&method=" + encodeURIComponent(m.name) + "&args=" + encodeURIComponent(plainJson(args)), { cache: "no-store" });
+    // a busy exec node answers 429 (execnode.h_view slots full): say so, never show it as a null result
+    if (!res.ok) { say(i18("err.relayHttp", "The relay is unreachable right now (HTTP {s}). Please try again in a moment.", { s: String(res.status) }), "err"); return; }
+    const j = await res.json();
+    say(j.result == null ? i18("rollup.noAnswer", "No answer for these values.") : i18("rollup.result", "Answer: ") + j.result, j.result == null ? "" : "cb-answer");
+  } catch (e) { say(i18("rollup.execDown", "Execution node unreachable."), "err"); }
 }
 
-function _rollupParams() {
-  const msg = $("rollupCallMsg"); msg.textContent = "";
-  if (!_rollupActive) { msg.textContent = i18("rollup.needContract", "Select a contract first."); return null; }
-  const method = ($("rollupCallMethodSel").value || "").trim();
-  if (!method) { msg.textContent = i18("rollup.needMethod", "Select a method."); return null; }
-  let args = [];
-  const inputs = [...$("rollupArgs").querySelectorAll(".rollup-arg")].sort((a, b) => a.dataset.i - b.dataset.i);
-  if (inputs.length) {
-    // a number typed -> a number; anything else stays a string (matches the VM's int/str values)
-    args = inputs.map((el) => { const raw = el.value.trim(); if (raw === "") return ""; try { const v = JSON.parse(raw); return (typeof v === "number" || typeof v === "string") ? v : raw; } catch { return raw; } });
-  } else {
-    const raw = ($("rollupCallArgs").value || "").trim();
-    if (raw) { try { args = JSON.parse(raw); if (!Array.isArray(args)) throw 0; } catch (e) { msg.textContent = i18("rollup.badArgs", "Args must be a JSON array."); return null; } }
-  }
-  return { cid: _rollupActive, method, args };
+// What the contract keeps: one entry per number, found by typing the number or an address; the raw data under it.
+function _cbStored(storage) {
+  const d = _cbEl("details", "disc mt"), all = entriesOf(storage);
+  d.append(_cbEl("summary", "", i18("rollup.keeps", "What it has stored")));
+  d.addEventListener("toggle", () => {
+    if (!d.open || d.dataset.built) return;
+    d.dataset.built = "1";
+    if (!all.length) { d.append(_cbEl("div", "faint small", i18("rollup.keepsNone", "Nothing stored yet."))); return; }
+    const find = _cbEl("input"); find.type = "search"; find.placeholder = i18("rollup.findEntry", "Find a number or an address"); find.setAttribute("aria-label", find.placeholder);
+    const list = _cbEl("div", "cb-list mt"); let shown = CB_ENTRIES;
+    const val = (v) => v === _cbMe() ? i18("rollup.you", "you") : typeof v === "string" ? v : JSON.stringify(v);
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      const hit = all.filter((e) => !q || String(e.id || "").toLowerCase().startsWith(q) || e.fields.some(([, v]) => typeof v === "string" && v.toLowerCase().startsWith(q)));
+      list.textContent = "";
+      if (!hit.length) list.append(_cbEl("div", "faint small", i18("rollup.noMatch", "Nothing matches “{q}”.", { q: find.value.trim() })));
+      for (const e of hit.slice(0, shown)) {
+        const it = _cbEl("div", "cb-entry"); if (e.id !== null) it.append(_cbEl("b", "mono", "#" + e.id));
+        const kv = _cbEl("div", "kv"); for (const [k, v] of e.fields) kv.append(_cbEl("div", "k mono", k), _cbEl("div", "v", val(v)));
+        it.append(kv); list.append(it);
+      }
+      if (hit.length > shown) { const m = _cbEl("button", "ghost", i18("rollup.more", "Show more")); m.type = "button"; m.onclick = () => { shown += CB_ENTRIES * 2; draw(); }; list.append(m); }
+    };
+    find.oninput = () => { shown = CB_ENTRIES; draw(); };
+    d.append(find, list); draw();
+  });
+  return d;
 }
 
 async function rollupDeploy() {
@@ -12958,46 +13236,10 @@ async function rollupDeploy() {
     msg.innerHTML = i18("rollup.deployedAs", "Deployed as") + ' <span class="addr">' + escapeHtml(cid)
       + '</span> — ' + escapeHtml(i18("rollup.afterFinality", "live after finality (a few minutes)."));
     await rollupRefresh();
-    rollupSelectContract(cid, "mine");                                    // auto-select it, ready to call
+    cbShow(cid);                                                          // open it: it says it is on its way
   } else {
     msg.textContent = i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
   }
-}
-
-async function rollupCall() {
-  const p = _rollupParams(); if (!p) return;
-  const latest = await getLatestBlock();
-  if (!latest) { $("rollupCallMsg").textContent = i18("rollup.relayDown", "Relay unavailable."); return; }
-  const payload = { op: "call", contract: p.cid, method: p.method, args: p.args };
-  const ns = rollupNs(); if (ns !== "default") payload.ns = ns;
-  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
-    guardFrom(latest.block_number));   // propagation delay (anti-reorg)
-  const res = await submitTransaction(tx);
-  const ok = !!(res.data && res.data.result);
-  const status = ok ? i18("rollup.histSent", "sent (applies at finality)") : i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
-  $("rollupCallMsg").textContent = ok ? i18("rollup.callSent", "Call submitted — state updates after finality.") : status;
-  // STAMP THE BLOCK, not just the clock. A contract call is ordered by BLOCK, and a wall-clock time is
-  // the one thing that cannot be compared against chain state later; `blk` is the tip this call was
-  // submitted against, so the entry can be lined up with the explorer and with when it actually applied.
-  rollupHistLog(ns, { cid: p.cid, method: p.method, args: p.args, ok, status,
-                      ts: Date.now(), blk: latest.block_number });
-}
-
-async function rollupView() {
-  const p = _rollupParams(); if (!p) return;
-  const out = $("rollupViewResult"); out.textContent = i18("rollup.loading", "Loading…");
-  const ns = rollupNs();
-  try {
-    const u = execBase() + "/exec/view?ns=" + encodeURIComponent(ns) + "&cid=" + encodeURIComponent(p.cid)
-      + "&method=" + encodeURIComponent(p.method) + "&args=" + encodeURIComponent(JSON.stringify(p.args));
-    const res = await fetch(u, { cache: "no-store" });
-    // a busy exec node answers 429 (execnode.h_view slots full): say so, never show it as a null result
-    if (res.status === 429) { out.textContent = i18("err.relayHttp", "The relay is unreachable right now (HTTP {s}). Please try again in a moment.", { s: "429" }); return; }
-    const j = await res.json();
-    out.textContent = i18("rollup.result", "Result: ") + JSON.stringify(j.result);
-    rollupHistLog(ns, { cid: p.cid, method: p.method, args: p.args, ok: true,
-                        status: "→ " + JSON.stringify(j.result), ts: Date.now(), blk: state.latest });
-  } catch (e) { out.textContent = i18("rollup.execDown", "Execution node unreachable."); }
 }
 
 // per-namespace local call history (last 30) shown in the tab — immediate feedback for what you called
@@ -13021,8 +13263,9 @@ function rollupRenderHistory() {
                              + `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}` : "";
     return when + (e.blk != null ? "  ·  #" + e.blk : "");
   };
-  el.innerHTML = arr.map((e) => '<div class="rollup-hist"><span class="mono">' + escapeHtml((e.cid || "").slice(0, 10)) + '….' + escapeHtml(e.method)
-    + '(' + escapeHtml(JSON.stringify(e.args)) + ')</span> <span class="' + (e.ok ? "faint" : "err") + '">' + escapeHtml(e.status) + '</span> '
+  el.innerHTML = arr.map((e) => '<div class="rollup-hist"><b>' + escapeHtml(cbFace(e.cid || "").name) + '</b> · ' + escapeHtml(words(e.method))
+    + (e.args && e.args.length ? ' <span class="mono">(' + escapeHtml(e.args.join(", ")) + ')</span>' : "")
+    + (e.paid ? ' · ' + escapeHtml(rawToNado(bnum(e.paid))) + ' NADO' : "") + '<br><span class="' + (e.ok ? "faint" : "err") + '">' + escapeHtml(e.status) + '</span> '
     + '<span class="faint mono">' + escapeHtml(stamp(e)) + '</span></div>').join("");
 }
 
@@ -15777,32 +16020,10 @@ async function claimUnshields(silent, kp) {
   } catch (e) { log("err", i18("shield.err", "Shielded-pool error: {m}", { m: e.message })); }
 }
 
-/* Pre-wallet view: no tabs, ONE decision. Settings (relay URL etc.) stay behind an "Advanced" disclosure
- * on the onboarding card — a first-time visitor should not meet dApp trust switches before they have a key. */
-function enterOnboarding() {
-  show("booting", false);
-  show("tabbar", false);
-  document.querySelectorAll("[data-tab]").forEach((el) => show(el.id, false));
-  show("settingsCard", false);
-  show("logCard", false);
-  show("savePrompt", false);
-  // The import fields may have been moved into Settings by openImportExisting(); onboarding's Import key needs them back.
-  { const box = $("importBox"), ob = $("onboard"); if (box && ob && box.parentNode !== ob) ob.appendChild(box); }
-  show("onboard", true);
-  const adv = $("onboardAdvanced");
-  if (adv && !adv.dataset.wired) { adv.dataset.wired = "1"; adv.onclick = (e) => { e.preventDefault();
-    const on = $("settingsCard").classList.contains("hidden"); show("settingsCard", on); adv.textContent = (on ? "Hide advanced settings" : "Advanced settings") + " ›"; }; }
-}
-
 /* ----------------------------------------------------------------------------------------------
  * Wire up the UI
  * -------------------------------------------------------------------------------------------- */
 function wireEvents() {
-  $("btnGenerate").onclick = () => {
-    try { adoptWallet(newKeypair(mainDefaultAlg()), { needsSavePrompt: true }); }
-    catch (e) { log("err", "Key generation failed: " + e.message); }
-  };
-  $("btnShowImport").onclick = () => show("importBox", !$("importBox").classList.contains("hidden") ? false : true);
   $("btnImport").onclick = async () => {
     try {
       const raw = $("importKey").value.trim();
@@ -15810,35 +16031,15 @@ function wireEvents() {
       const priv = looksLikeMnemonic(raw) ? _hex(await mnemonicToSeed(raw)) : raw;
       const kp = await mainKeypairForSeed(priv);        // the phrase names no scheme: the chain does
       if (!(await clearToReplaceWith(kp))) return;      // REPLACE GUARD — never overwrite a wallet without its backup
-      adoptWallet(kp, { needsSavePrompt: false });
+      adoptWallet(kp);
       $("importKey").value = "";                        // the pasted secret must not linger in a Settings field
       show("importBox", false);
     } catch (e) { uiAlert(i18("import.pasteFailed", "Import failed:") + " " + e.message); }
   };
   if ($("btnImportExisting")) $("btnImportExisting").onclick = () => openImportExisting();
-  // ONBOARDING PULSE HANDOFF: the save screen guides the eye through its steps — the Download button
-  // pulses first (static pulse-ready class in the HTML); downloading hands the pulse to the ack toggle;
-  // acking hands it to Continue (whose own pulse-ready arms via :not(:disabled) the moment it enables).
-  $("ackSave").onchange = (e) => {
-    $("btnConfirmSave").disabled = !e.target.checked;
-    $("ackSave").classList.toggle("pulse-ready",
-      !e.target.checked && !$("btnDlKeySave").classList.contains("pulse-ready"));
-  };
-  $("btnConfirmSave").onclick = () => {
-    state.wallet = pendingWallet; pendingWallet = null;
-    persistWallet(state.wallet);
-    showWalletUI();
-    walletAdopted();
-    log("info", i18("log.walletCreated", "New wallet created & stored: {a}", {a: state.wallet.address}));
-    refreshDashboard().catch(() => {});
-    // SETUP STEP: prove the device right away (one tap), so the mining page can say what this phone is
-    // before the first registration instead of failing it later.
-    setTimeout(() => { if (window.verifyDevicePreview) window.verifyDevicePreview().catch(() => {}); }, 600);
-  };
-
   // DEVICE ATTESTATION preview (doc/device-attestation.md): ask the platform authenticator for a
-  // hardware-attested credential over a fresh challenge and let the relay parse it. Runs from Settings, from
-  // the wallet-setup step, and its result is shown on the mining page (renderDeviceStatus).
+  // hardware-attested credential over a fresh challenge and let the relay parse it. Runs from Settings,
+  // and its result is shown on the mining page (renderDeviceStatus).
   const _devBtn = $("btnDeviceVerify");
   window.verifyDevicePreview = async () => {
     const st = $("deviceStatus");
@@ -15971,12 +16172,6 @@ function wireEvents() {
 
   // --- full-wallet wiring ---
   $("btnDlKey").onclick = () => { markBackupSeen(); downloadKeyFile().catch(() => {}); };
-  $("btnDlKeySave").onclick = () => {
-    downloadKeyFile().catch(() => {});
-    // key saved -> hand the onboarding pulse from Download to the "I have saved it" toggle
-    $("btnDlKeySave").classList.remove("pulse-ready");
-    if (!$("ackSave").checked) $("ackSave").classList.add("pulse-ready");
-  };
   if ($("btnSwapLock")) $("btnSwapLock").onclick = () => swapLock();
   if ($("btnSwapClaim")) $("btnSwapClaim").onclick = () => swapClaim();
   if ($("btnShield")) $("btnShield").onclick = () => doShield();
@@ -16145,7 +16340,7 @@ function wireEvents() {
     try { await unlockRemovePassword(pw); log("ok", i18("sec.removed", "Password removed — key stored in plain text.")); }
     catch (e) { $("unlockErr").textContent = i18("unlock.wrong", "Wrong password — try again."); }
   });
-  _btn("btnUnlockRestore", () => { state.locked = false; show("unlockCard", false); enterOnboarding(); if ($("btnShowImport")) show("importBox", true); });
+  _btn("btnUnlockRestore", () => openImportExisting("importMountUnlock"));
 
   // reset the auto-lock countdown on any interaction
   ["click", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, bumpAutolock, { passive: true }));
@@ -16161,8 +16356,9 @@ function wireEvents() {
     localStorage.removeItem(LS_WALLET);
     state.wallet = null;
     state.activeTab = "wallet";
-    enterOnboarding();
     log("info", i18("log.walletForgotten", "Wallet forgotten."));
+    createWalletInBackground();                      // the same landing as a first visit, "I already have a wallet" included
+    walletAdopted();
   };
 
   document.querySelectorAll("[data-copy]").forEach((btn) => {
@@ -16250,15 +16446,7 @@ async function boot() {
     // away (Wallet -> Reveal / export), Import is still reachable from Settings and the lock screen, and
     // the key never leaves this browser — nothing about custody changed, only the order of the doors.
     // The hidden signer service creates nothing: an iframe must never mint an identity of its own.
-    const fresh = newKeypair(mainDefaultAlg());
-    state.wallet = fresh;
-    persistWallet(fresh);
-    try { localStorage.setItem(LS_AUTO_WALLET, "1"); } catch (e) {}
-    showWalletUI();
-    log("info", i18("log.walletAuto", "A new wallet was created for you on this device: {a}", { a: fresh.address }));
-    refreshDashboard().catch(() => {});
-  } else {
-    enterOnboarding();
+    createWalletInBackground();
   }
 
   // BACKGROUND-SIGN SERVICE: a game loaded this wallet in a hidden iframe as its persistent signer. Install the

@@ -47,7 +47,7 @@ check("the header search is one pill: no inner box, ring or native clear button"
   /\.wrap \.hd-search input,\.wrap \.hd-search input:focus\{border:0!important;background:none!important/.test(html) && /::-webkit-search-cancel-button/.test(html));
 check("the amount box says 0, as theirs, the token on its pill", /amtIn\.placeholder = "0"/.test(js));
 check("the rate is one quiet line under the panel", cut(html, '<div class="card hidden" id="swapCard">', "<!-- the cross-chain order form").includes('id="nadoPrice"'));
-check("the wallet card waits for Connect", /#walletcard:not\(\.signed\)\{display:none!important\}/.test(html));
+check("the wallet card waits for Connect", /#walletcard\{display:none!important\}/.test(html));   // and on every other page: test_there_is_one_place_to_sign_in.mjs
 check("the header search opens Explore filtered to it", /function wireHdSearch/.test(js) && /modesRef\.set\("markets"\)/.test(cut(js, "function wireHdSearch", "\n}\n")));
 
 const ex = cut(html, '<div class="card hidden" id="marketsCard">', "</table>");
@@ -60,21 +60,23 @@ check("...and 'All columns' brings back the Dexscreener board (operator 2026-11-
   keysOf(allSrc).join() === "idx,name,price,age,txns,vol,makers,m5,h1,h6,h24,liq,fdv,spark" && /id="mtAll"/.test(html) && /nado_dex_mtall/.test(js), keysOf(allSrc).join());
 check("every cell is keyed by its column, so either set reads right and the phone keys its list on it",
   /class="c-\$\{k\}/.test(js) && /:not\(\.c-name,\.c-price,\.c-h24\)\{display:none\}/.test(html));
-check("each row draws its last 24 h as a sparkline, rising or falling coloured", /function sparkSvg/.test(js) && /function spark24/.test(js) && /\.spark\.up\{color:var\(--accent2\)\}\.spark\.dn\{color:var\(--danger\)\}/.test(html));
+check("each row draws its last 24 h as a sparkline, rising or falling coloured", /function sparkSvg/.test(js) && /function spark24/.test(js) && /\.spark\.up\{color:var\(--accent2\)\}\s*\.spark\.dn\{color:var\(--danger\)\}/.test(html));
 check("money is in dollars when NADO has a dollar price", /const moneyCell = \(v\) => \(v > 0 \? `<td>\$\{esc\(usdOrNado\(v\)\)\}/.test(js) && /usdFmt\(r\.price \* u\)/.test(js));
 check("...and the phone's list keeps its 1D column over the old board's nth-child(n+4) rule, the dollar price alone",
   /:is\(th,td\)\.c-h24\{width:64px;display:table-cell!important\}/.test(html) && /td\.c-price \.small\{display:none\}/.test(html));
-check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html) && /\.card h2\{font:600 20px\/1\.3 var\(--sans\);text-transform:none/.test(html));
+const theme = readFileSync(join(ROOT, "static", "theme.css"), "utf8");
+check("type: proportional with tabular figures, sentence-case titles", /font-variant-numeric:tabular-nums/.test(html)
+  && /^\.card h2 \{/m.test(theme) && ![theme, html].some((t) => [...t.matchAll(/([^{}]*)\{([^{}]*)\}/g)].some(([, sel, body]) => /\bh[12]\b/.test(sel) && /text-transform:\s*uppercase/.test(body))));
 
 // THE FINISH (v5 — "nowhere near the sleekness of those two leading exchanges", "this takes so much fucking space")
-const walletSans = (readFileSync(join(ROOT, "static", "interface.css"), "utf8").match(/--sans:\s*([^;]+);/) || [])[1] || "";
-check("the wallet's own type (the operator: stay consistent with the wallet), at 400/500/600 — no separate web font",
-  walletSans.replace(/\s/g, "").length > 0 && html.replace(/\s/g, "").includes("--sans:" + walletSans.replace(/\s/g, ""))
-  && !/@font-face/.test(html) && /b,strong,h1,h2,h3,th,\.mname,\.np-main\{font-weight:600!important\}/.test(html), walletSans);
+const sans = (t) => (t.match(/--sans:\s*[^;]+;/g) || []).length, page = (n) => readFileSync(join(ROOT, "static", n), "utf8");
+check("the wallet's own type (the operator: stay consistent with the wallet) — both pages take it from theme.css, neither sets its own",
+  sans(theme) === 1 && !sans(html) && !sans(page("interface.css"))
+  && [html, page("interface.html")].every((t) => t.includes("theme.css") && !/@font-face/.test(t)));
 check("the wallet is a dropdown from its header button, never a card across the page",
   /#walletcard\{display:none!important\}/.test(html) && /body\.wallet-open #walletcard\.signed\{display:block!important;position:fixed/.test(html)
   && /function wireWalletDrop/.test(js) && /classList\.toggle\("wallet-open"\)/.test(js));
-check("the header chip names the account; its balance is in the dropdown", /header #hdrWallet\.in \.bal\{display:none!important\}/.test(html));
+check("the header chip names the account; its balance is in the dropdown", /header #hdrWallet\.in \.bal\{display:none\}/.test(html));
 check("typing an amount never brings the liquidity form into the trade view", /liqCard: curMode === "pool" && !!sel/.test(js));
 check("the slippage gear sits in the tab row, and the trade's details appear once there is an amount",
   /<div class="tp-mode"[^]*?id="slipChip"[^]*?<\/div>\s*<div class="tp-top">/.test(html) && /#swapCard:has\(#swapAmt:placeholder-shown\) \.sum\{display:none\}/.test(html));

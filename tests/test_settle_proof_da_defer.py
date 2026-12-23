@@ -120,9 +120,9 @@ check("ProofUnavailable is not an AssertionError (rejection) subclass",
 check("ProofUnavailable is an Exception", issubclass(ProofUnavailable, Exception))
 
 # ---- the fetch helper degrades to None (defer) rather than raising ----------------------------------
-from ops.transaction_ops import _fetch_da_proof  # noqa: E402
+from ops import da_fetch  # noqa: E402
 check("an unreachable DA endpoint yields None (-> defer), not an exception",
-      _fetch_da_proof("nonexistent" * 4, timeout=1) is None)
+      da_fetch.fetch("nonexistent" * 4, timeout=1) is None)
 
 print()
 print("ALL PASS — unavailable defers, resolved-and-bad rejects, and the depth gate bounds the wait"

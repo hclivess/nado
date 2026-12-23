@@ -4,7 +4,7 @@
   "settings.allowSitesSub": "Sites you trust to request signatures, on top of the official NADO games. Add a dApp's exact origin; anything that moves NADO still shows a confirm that names the site.",
   "settings.autosign": "Auto-sign no-cost actions — game moves, atomic-swap claims and settles",
   "settings.autosignAll": "Auto-sign all exec-layer game escrow",
-  "settings.autosignAllSub": "Fast casino play: EVERY call from a trusted NADO game signs with no tap — bets and spins included. These only ever escrow from your playable (exec/VM) balance, never your L1 wallet. Deposits and withdrawals still always confirm.",
+  "settings.autosignAllSub": "Fast play: EVERY call from a trusted NADO game signs with no tap — stakes and moves included. These only ever escrow from your playable (exec/VM) balance, never your L1 wallet. Deposits and withdrawals still always confirm.",
   "settings.autosignSub": "On by default: actions that cost nothing and cannot take anything from you sign without a tap — game moves, reveals, collects, and the two bookkeeping steps of an atomic swap: claiming NADO that is locked for you, and settling a finished swap. Bets, locks and anything that moves NADO always ask.",
   "settings.badSite": "Enter a valid https site, e.g. https://site.example",
   "settings.betCap": "…or only auto-sign bets up to (NADO)",
@@ -34,14 +34,16 @@
   "settings.appAds": "App ads",
   "settings.appAdsSub": "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent.",
   "settings.sectApp": "The NADO app",
-  "settings.appSub": "Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first."
+  "settings.appSub": "Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.",
+  "settings.reports": "Report sign-up problems automatically",
+  "settings.reportsSub": "When this device cannot join or renew, the wallet tells the site it came from: your address, the device model, the browser and the reason. Your keys always stay here."
  },
  "cs": {
   "settings.allowSites": "Povolené dApp weby",
   "settings.allowSitesSub": "Weby, kterým důvěřujete, že mohou žádat o podpisy, nad rámec oficiálních her NADO. Přidejte přesný původ dApp; cokoli, co přesouvá NADO, stále zobrazí potvrzení s názvem webu.",
   "settings.autosign": "Automaticky podepisovat bezplatné akce — tahy ve hrách, nároky a vypořádání atomických swapů",
   "settings.autosignAll": "Automaticky podepisovat veškerý herní escrow exec vrstvy",
-  "settings.autosignAllSub": "Rychlá kasino hra: KAŽDÉ volání z důvěryhodné hry NADO se podepíše bez ťuknutí — včetně sázek a spinů. Ty vždy ukládají do escrow pouze z vašeho hratelného zůstatku (exec/VM), nikdy z peněženky L1. Vklady a výběry se stále vždy potvrzují.",
+  "settings.autosignAllSub": "Rychlá hra: KAŽDÉ volání z důvěryhodné hry NADO se podepíše bez ťuknutí — včetně sázek a tahů. Ty vždy ukládají do escrow pouze z vašeho hratelného zůstatku (exec/VM), nikdy z peněženky L1. Vklady a výběry se stále vždy potvrzují.",
   "settings.autosignSub": "Ve výchozím stavu zapnuto: akce, které nic nestojí a nemohou vám nic vzít, se podepíší bez klepnutí — tahy ve hrách, odhalení, výběry a dva účetní kroky atomického swapu: nárokování NADO zamčeného pro vás a vypořádání dokončeného swapu. Sázky, zámky a cokoli, co přesouvá NADO, se vždy zeptají.",
   "settings.badSite": "Zadejte platný web https, např. https://site.example",
   "settings.betCap": "…nebo automaticky podepisovat jen sázky do (NADO)",
@@ -71,14 +73,16 @@
   "settings.appAds": "Reklamy aplikací",
   "settings.appAdsSub": "Obrázkové reklamy na vlastní aplikace a hry NADO na kartě {w}. Nic se nenačítá zvenčí a nic o vás se neodesílá.",
   "settings.sectApp": "Aplikace NADO",
-  "settings.appSub": "Ve Windows a Linuxu udržuje vaši identitu přítomnou sama a v Androidu vám připomene konec pronájmu — vlastním klíčem, nikdy vaším. Vaše zařízení je uvedeno první."
+  "settings.appSub": "Ve Windows a Linuxu udržuje vaši identitu přítomnou sama a v Androidu vám připomene konec pronájmu — vlastním klíčem, nikdy vaším. Vaše zařízení je uvedeno první.",
+  "settings.reports": "Automaticky hlásit problémy s registrací",
+  "settings.reportsSub": "Když se toto zařízení nemůže připojit nebo obnovit, peněženka to oznámí webu, ze kterého je otevřená: vaši adresu, model zařízení, prohlížeč a důvod. Vaše klíče vždy zůstávají zde."
  },
  "es": {
   "settings.allowSites": "Sitios dApp permitidos",
   "settings.allowSitesSub": "Sitios en los que confías para pedir firmas, además de los juegos oficiales de NADO. Añade el origen exacto de una dApp; cualquier cosa que mueva NADO seguirá mostrando una confirmación que nombra el sitio.",
   "settings.autosign": "Firmar automáticamente acciones sin coste — jugadas, reclamaciones y liquidaciones de swaps atómicos",
   "settings.autosignAll": "Firmar automáticamente toda retención de juegos de la capa de ejecución",
-  "settings.autosignAllSub": "Juego de casino rápido: CADA llamada de un juego NADO de confianza se firma sin tocar nada, incluidas apuestas y giros. Solo retienen de tu saldo jugable (exec/VM), nunca de tu monedero L1. Los depósitos y retiros siempre confirman.",
+  "settings.autosignAllSub": "Juego rápido: CADA llamada de un juego NADO de confianza se firma sin tocar nada, incluidas apuestas y jugadas. Solo retienen de tu saldo jugable (exec/VM), nunca de tu monedero L1. Los depósitos y retiros siempre confirman.",
   "settings.autosignSub": "Activado por defecto: las acciones que no cuestan nada y no pueden quitarte nada se firman sin tocar — jugadas, revelaciones, cobros y los dos pasos contables de un swap atómico: reclamar el NADO bloqueado para ti y liquidar un swap terminado. Las apuestas, los bloqueos y todo lo que mueva NADO siempre preguntan.",
   "settings.badSite": "Introduce un sitio https válido, p. ej. https://site.example",
   "settings.betCap": "…o firmar automáticamente solo apuestas de hasta (NADO)",
@@ -108,14 +112,16 @@
   "settings.appAds": "Anuncios de apps",
   "settings.appAdsSub": "Anuncios ilustrados de las apps y juegos de NADO en la pestaña {w}. No se carga nada de fuera ni se envía nada sobre ti.",
   "settings.sectApp": "La app NADO",
-  "settings.appSub": "Mantiene tu identidad presente por sí sola en Windows y Linux, y en Android te avisa antes de que termine el arriendo — con una clave propia, nunca la tuya. Tu dispositivo aparece primero."
+  "settings.appSub": "Mantiene tu identidad presente por sí sola en Windows y Linux, y en Android te avisa antes de que termine el arriendo — con una clave propia, nunca la tuya. Tu dispositivo aparece primero.",
+  "settings.reports": "Informar automáticamente de problemas de registro",
+  "settings.reportsSub": "Cuando este dispositivo no puede unirse o renovar, el monedero informa al sitio desde el que se abrió: tu dirección, el modelo del dispositivo, el navegador y el motivo. Tus claves siempre se quedan aquí."
  },
  "pt": {
   "settings.allowSites": "Sites dApp permitidos",
   "settings.allowSitesSub": "Sites em que confia para pedir assinaturas, além dos jogos oficiais da NADO. Adicione a origem exata de uma dApp; qualquer coisa que mova NADO continua a mostrar uma confirmação que nomeia o site.",
   "settings.autosign": "Assinar automaticamente ações sem custo — jogadas, resgates e liquidações de swaps atómicos",
   "settings.autosignAll": "Assinar automaticamente toda a retenção de jogos da camada de execução",
-  "settings.autosignAllSub": "Jogo de casino rápido: TODAS as chamadas de um jogo NADO de confiança são assinadas sem toque — apostas e rodadas incluídas. Estas só retêm do seu saldo jogável (exec/VM), nunca da sua carteira L1. Depósitos e levantamentos confirmam sempre.",
+  "settings.autosignAllSub": "Jogo rápido: TODAS as chamadas de um jogo NADO de confiança são assinadas sem toque — apostas e jogadas incluídas. Estas só retêm do seu saldo jogável (exec/VM), nunca da sua carteira L1. Depósitos e levantamentos confirmam sempre.",
   "settings.autosignSub": "Ligado por defeito: ações que não custam nada e não podem tirar-lhe nada são assinadas sem toque — jogadas, revelações, cobranças e os dois passos contabilísticos de um swap atómico: resgatar o NADO bloqueado para si e liquidar um swap concluído. Apostas, bloqueios e tudo o que mova NADO perguntam sempre.",
   "settings.badSite": "Introduza um site https válido, p. ex. https://site.example",
   "settings.betCap": "…ou assinar automaticamente apenas apostas até (NADO)",
@@ -145,14 +151,16 @@
   "settings.appAds": "Anúncios de apps",
   "settings.appAdsSub": "Anúncios ilustrados dos apps e jogos da NADO na aba {w}. Nada é carregado de fora e nada sobre você é enviado.",
   "settings.sectApp": "A app NADO",
-  "settings.appSub": "Mantém a sua identidade presente sozinha no Windows e no Linux, e no Android avisa-o antes de o aluguer terminar — com uma chave própria, nunca a sua. O seu dispositivo aparece primeiro."
+  "settings.appSub": "Mantém a sua identidade presente sozinha no Windows e no Linux, e no Android avisa-o antes de o aluguer terminar — com uma chave própria, nunca a sua. O seu dispositivo aparece primeiro.",
+  "settings.reports": "Comunicar automaticamente problemas de registo",
+  "settings.reportsSub": "Quando este dispositivo não consegue aderir ou renovar, a carteira informa o site de onde foi aberta: o seu endereço, o modelo do dispositivo, o navegador e o motivo. As suas chaves ficam sempre aqui."
  },
  "fr": {
   "settings.allowSites": "Sites dApp autorisés",
   "settings.allowSitesSub": "Sites auxquels vous faites confiance pour demander des signatures, en plus des jeux NADO officiels. Ajoutez l'origine exacte d'une dApp ; tout ce qui déplace des NADO affiche toujours une confirmation qui nomme le site.",
   "settings.autosign": "Signer automatiquement les actions sans coût — coups de jeu, réclamations et règlements de swaps atomiques",
   "settings.autosignAll": "Signer automatiquement tout séquestre de jeu de la couche exec",
-  "settings.autosignAllSub": "Jeu de casino rapide : CHAQUE appel d'un jeu NADO de confiance se signe sans toucher — paris et spins inclus. Ceux-ci ne mettent jamais en séquestre que depuis votre solde jouable (exec/VM), jamais votre portefeuille L1. Les dépôts et retraits demandent toujours confirmation.",
+  "settings.autosignAllSub": "Jeu rapide : CHAQUE appel d'un jeu NADO de confiance se signe sans toucher — mises et coups inclus. Ceux-ci ne mettent jamais en séquestre que depuis votre solde jouable (exec/VM), jamais votre portefeuille L1. Les dépôts et retraits demandent toujours confirmation.",
   "settings.autosignSub": "Activé par défaut : les actions qui ne coûtent rien et ne peuvent rien vous prendre sont signées sans appui — coups de jeu, révélations, encaissements et les deux étapes comptables d'un swap atomique : réclamer le NADO verrouillé pour vous et régler un swap terminé. Les mises, les verrous et tout ce qui déplace du NADO demandent toujours confirmation.",
   "settings.badSite": "Saisissez un site https valide, par ex. https://site.example",
   "settings.betCap": "…ou ne signer automatiquement que les paris jusqu'à (NADO)",
@@ -182,14 +190,16 @@
   "settings.appAds": "Annonces d’apps",
   "settings.appAdsSub": "Des annonces illustrées pour les apps et jeux de NADO dans l’onglet {w}. Rien n’est chargé de l’extérieur et rien sur vous n’est envoyé.",
   "settings.sectApp": "L'app NADO",
-  "settings.appSub": "Garde votre identité présente toute seule sous Windows et Linux, et vous prévient avant la fin du bail sous Android — avec sa propre clé, jamais la vôtre. Votre appareil est en premier."
+  "settings.appSub": "Garde votre identité présente toute seule sous Windows et Linux, et vous prévient avant la fin du bail sous Android — avec sa propre clé, jamais la vôtre. Votre appareil est en premier.",
+  "settings.reports": "Signaler automatiquement les problèmes d'inscription",
+  "settings.reportsSub": "Quand cet appareil ne peut pas rejoindre ou renouveler, le portefeuille informe le site d'où il est ouvert : votre adresse, le modèle de l'appareil, le navigateur et la raison. Vos clés restent toujours ici."
  },
  "de": {
   "settings.allowSites": "Erlaubte dApp-Seiten",
   "settings.allowSitesSub": "Seiten, denen Sie zutrauen, Signaturen anzufordern, zusätzlich zu den offiziellen NADO-Spielen. Fügen Sie den genauen Ursprung einer dApp hinzu; alles, was NADO bewegt, zeigt weiterhin eine Bestätigung mit dem Namen der Seite.",
   "settings.autosign": "Kostenlose Aktionen automatisch signieren — Spielzüge, Atomic-Swap-Ansprüche und -Abrechnungen",
   "settings.autosignAll": "Alle Spiel-Treuhandgeschäfte der Exec-Ebene automatisch signieren",
-  "settings.autosignAllSub": "Schnelles Casino-Spiel: JEDER Aufruf eines vertrauenswürdigen NADO-Spiels wird ohne Tippen signiert — einschließlich Wetten und Spins. Diese hinterlegen immer nur aus Ihrem spielbaren (Exec/VM-)Guthaben, nie aus Ihrer L1-Wallet. Ein- und Auszahlungen werden weiterhin immer bestätigt.",
+  "settings.autosignAllSub": "Schnelles Spiel: JEDER Aufruf eines vertrauenswürdigen NADO-Spiels wird ohne Tippen signiert — einschließlich Einsätzen und Zügen. Diese hinterlegen immer nur aus Ihrem spielbaren (Exec/VM-)Guthaben, nie aus Ihrer L1-Wallet. Ein- und Auszahlungen werden weiterhin immer bestätigt.",
   "settings.autosignSub": "Standardmäßig an: Aktionen, die nichts kosten und Ihnen nichts nehmen können, werden ohne Tippen signiert — Spielzüge, Aufdeckungen, Auszahlungen und die zwei Buchungsschritte eines Atomic Swaps: das für Sie gesperrte NADO beanspruchen und einen abgeschlossenen Swap abrechnen. Einsätze, Sperren und alles, was NADO bewegt, fragen immer nach.",
   "settings.badSite": "Geben Sie eine gültige https-Seite ein, z. B. https://site.example",
   "settings.betCap": "…oder nur Wetten bis zu automatisch signieren (NADO)",
@@ -219,14 +229,16 @@
   "settings.appAds": "App-Werbung",
   "settings.appAdsSub": "Bildanzeigen für NADOs eigene Apps und Spiele im Tab {w}. Nichts wird von außen geladen, nichts über dich gesendet.",
   "settings.sectApp": "Die NADO-App",
-  "settings.appSub": "Hält deine Identität unter Windows und Linux von selbst präsent und erinnert dich unter Android vor dem Ende der Laufzeit — mit einem eigenen Schlüssel, nie deinem. Dein Gerät steht zuerst."
+  "settings.appSub": "Hält deine Identität unter Windows und Linux von selbst präsent und erinnert dich unter Android vor dem Ende der Laufzeit — mit einem eigenen Schlüssel, nie deinem. Dein Gerät steht zuerst.",
+  "settings.reports": "Anmeldeprobleme automatisch melden",
+  "settings.reportsSub": "Wenn dieses Gerät nicht beitreten oder verlängern kann, meldet die Wallet der Website, von der sie geöffnet wurde: deine Adresse, das Gerätemodell, den Browser und den Grund. Deine Schlüssel bleiben immer hier."
  },
  "it": {
   "settings.allowSites": "Siti dApp consentiti",
   "settings.allowSitesSub": "Siti di cui ti fidi per richiedere firme, oltre ai giochi ufficiali NADO. Aggiungi l'origine esatta di una dApp; qualsiasi cosa che muova NADO mostra comunque una conferma che nomina il sito.",
   "settings.autosign": "Firma automatica delle azioni gratuite — mosse di gioco, riscatti e regolamenti degli swap atomici",
   "settings.autosignAll": "Firma automaticamente ogni vincolo dei giochi del livello di esecuzione",
-  "settings.autosignAllSub": "Gioco da casinò rapido: OGNI chiamata di un gioco NADO fidato viene firmata senza tocco — scommesse e giri inclusi. Queste vincolano solo dal tuo saldo giocabile (exec/VM), mai dal tuo wallet L1. Depositi e prelievi confermano sempre.",
+  "settings.autosignAllSub": "Gioco rapido: OGNI chiamata di un gioco NADO fidato viene firmata senza tocco — puntate e mosse incluse. Queste vincolano solo dal tuo saldo giocabile (exec/VM), mai dal tuo wallet L1. Depositi e prelievi confermano sempre.",
   "settings.autosignSub": "Attivo per impostazione predefinita: le azioni che non costano nulla e non possono toglierti nulla vengono firmate senza tocco — mosse di gioco, rivelazioni, incassi e i due passaggi contabili di uno swap atomico: riscattare il NADO bloccato per te e regolare uno swap concluso. Puntate, blocchi e tutto ciò che sposta NADO chiedono sempre conferma.",
   "settings.badSite": "Inserisci un sito https valido, ad es. https://site.example",
   "settings.betCap": "…oppure firma automaticamente solo le scommesse fino a (NADO)",
@@ -256,14 +268,16 @@
   "settings.appAds": "Annunci delle app",
   "settings.appAdsSub": "Annunci illustrati per le app e i giochi di NADO nella scheda {w}. Nulla viene caricato dall’esterno e nulla su di te viene inviato.",
   "settings.sectApp": "L'app NADO",
-  "settings.appSub": "Mantiene la tua identità presente da sola su Windows e Linux, e su Android ti avvisa prima che il lease scada — con una chiave sua, mai la tua. Il tuo dispositivo è il primo."
+  "settings.appSub": "Mantiene la tua identità presente da sola su Windows e Linux, e su Android ti avvisa prima che il lease scada — con una chiave sua, mai la tua. Il tuo dispositivo è il primo.",
+  "settings.reports": "Segnala automaticamente i problemi di registrazione",
+  "settings.reportsSub": "Quando questo dispositivo non riesce a unirsi o a rinnovare, il portafoglio informa il sito da cui è stato aperto: il tuo indirizzo, il modello del dispositivo, il browser e il motivo. Le tue chiavi restano sempre qui."
  },
  "ru": {
   "settings.allowSites": "Разрешённые сайты dApp",
   "settings.allowSitesSub": "Сайты, которым вы доверяете запрашивать подписи, помимо официальных игр NADO. Добавьте точный источник dApp; всё, что двигает NADO, всё равно покажет подтверждение с названием сайта.",
   "settings.autosign": "Автоподпись бесплатных действий — ходы в играх, получение и расчёт атомарных свопов",
   "settings.autosignAll": "Автоподпись всего эскроу игр exec-слоя",
-  "settings.autosignAllSub": "Быстрая игра в казино: КАЖДЫЙ вызов доверенной игры NADO подписывается без нажатия — включая ставки и вращения. Они всегда используют эскроу только с вашего игрового (exec/VM) баланса, никогда с кошелька L1. Депозиты и выводы всегда требуют подтверждения.",
+  "settings.autosignAllSub": "Быстрая игра: КАЖДЫЙ вызов доверенной игры NADO подписывается без нажатия — включая ставки и ходы. Они всегда используют эскроу только с вашего игрового (exec/VM) баланса, никогда с кошелька L1. Депозиты и выводы всегда требуют подтверждения.",
   "settings.autosignSub": "Включено по умолчанию: действия, которые ничего не стоят и ничего не могут у вас забрать, подписываются без нажатия — ходы, раскрытия, сборы и два учётных шага атомарного свопа: получение NADO, заблокированного для вас, и расчёт завершённого свопа. Ставки, блокировки и всё, что перемещает NADO, всегда спрашивают.",
   "settings.badSite": "Введите корректный https-сайт, например https://site.example",
   "settings.betCap": "…или автоподпись ставок только до (NADO)",
@@ -293,14 +307,16 @@
   "settings.appAds": "Реклама приложений",
   "settings.appAdsSub": "Рекламные картинки приложений и игр NADO на вкладке «{w}». Ничего не загружается извне, и ничего о вас не отправляется.",
   "settings.sectApp": "Приложение NADO",
-  "settings.appSub": "Сама поддерживает присутствие вашей личности в Windows и Linux, а в Android напоминает до окончания аренды — своим ключом, никогда не вашим. Ваше устройство — первым."
+  "settings.appSub": "Сама поддерживает присутствие вашей личности в Windows и Linux, а в Android напоминает до окончания аренды — своим ключом, никогда не вашим. Ваше устройство — первым.",
+  "settings.reports": "Автоматически сообщать о проблемах с регистрацией",
+  "settings.reportsSub": "Если это устройство не может присоединиться или продлить участие, кошелёк сообщает сайту, с которого он открыт: ваш адрес, модель устройства, браузер и причину. Ваши ключи всегда остаются здесь."
  },
  "zh": {
   "settings.allowSites": "允许的 dApp 站点",
   "settings.allowSitesSub": "除官方 NADO 游戏外，你信任其请求签名的站点。请添加 dApp 的确切来源；任何转移 NADO 的操作仍会弹出注明站点的确认提示。",
   "settings.autosign": "自动签署零成本操作——游戏走棋、原子交换的领取与结算",
   "settings.autosignAll": "自动签署所有执行层游戏托管",
-  "settings.autosignAllSub": "极速赌场体验：受信任 NADO 游戏的每次调用都无需点击即可签署，包括下注和转盘。这些操作只会从你的可玩（执行层/VM）余额托管，绝不动用 L1 钱包。存款和取款仍始终需要确认。",
+  "settings.autosignAllSub": "快速游戏：受信任 NADO 游戏的每次调用都无需点击即可签署，包括下注和走子。这些操作只会从你的可玩（执行层/VM）余额托管，绝不动用 L1 钱包。存款和取款仍始终需要确认。",
   "settings.autosignSub": "默认开启：不花费任何费用、也无法从您处取走任何东西的操作无需点击即可签署——游戏走棋、揭示、领取，以及原子交换的两个记账步骤：领取为您锁定的 NADO，结算已完成的交换。下注、锁定以及任何转移 NADO 的操作始终会询问。",
   "settings.badSite": "请输入有效的 https 站点，例如 https://site.example",
   "settings.betCap": "……或仅自动签署不超过此额度的下注（NADO）",
@@ -330,14 +346,16 @@
   "settings.appAds": "应用广告",
   "settings.appAdsSub": "在“{w}”页展示 NADO 自家应用和游戏的图片广告。不加载任何外部内容，也不发送任何关于你的信息。",
   "settings.sectApp": "NADO 应用",
-  "settings.appSub": "在 Windows 和 Linux 上自动保持你的身份在线，在 Android 上在租期结束前提醒你——用它自己的密钥，绝不用你的。你的设备排在最前。"
+  "settings.appSub": "在 Windows 和 Linux 上自动保持你的身份在线，在 Android 上在租期结束前提醒你——用它自己的密钥，绝不用你的。你的设备排在最前。",
+  "settings.reports": "自动报告注册问题",
+  "settings.reportsSub": "当此设备无法加入或续期时，钱包会告知打开它的网站：您的地址、设备型号、浏览器和原因。您的密钥始终留在本机。"
  },
  "ja": {
   "settings.allowSites": "許可された dApp サイト",
   "settings.allowSitesSub": "公式 NADO ゲームに加えて、署名リクエストを信頼するサイトです。dApp の正確なオリジンを追加してください。NADO を移動するものは、サイト名を明記した確認が引き続き表示されます。",
   "settings.autosign": "コスト不要の操作を自動署名 — ゲームの手、アトミックスワップの受け取りと決済",
   "settings.autosignAll": "すべての実行レイヤーゲームエスクローを自動署名",
-  "settings.autosignAllSub": "高速カジノプレイ：信頼済み NADO ゲームからのすべての呼び出しがタップなしで署名されます——ベットやスピンも含みます。これらはプレイ可能（実行レイヤー/VM）残高からのみエスクローし、L1 ウォレットは一切使用しません。入金と出金は引き続き常に確認します。",
+  "settings.autosignAllSub": "高速プレイ：信頼済み NADO ゲームからのすべての呼び出しがタップなしで署名されます——賭け金や手番の操作も含みます。これらはプレイ可能（実行レイヤー/VM）残高からのみエスクローし、L1 ウォレットは一切使用しません。入金と出金は引き続き常に確認します。",
   "settings.autosignSub": "既定でオン：費用がかからず、あなたから何も奪えない操作はタップなしで署名されます — ゲームの手、リビール、受け取り、そしてアトミックスワップの2つの記帳ステップ（あなた宛にロックされた NADO の受け取りと、完了したスワップの決済）。ベット、ロック、NADO を動かす操作は常に確認します。",
   "settings.badSite": "有効な https サイトを入力してください（例：https://site.example）",
   "settings.betCap": "……またはこの額までのベットのみ自動署名（NADO）",
@@ -367,14 +385,16 @@
   "settings.appAds": "アプリ広告",
   "settings.appAdsSub": "「{w}」タブに NADO 自身のアプリとゲームの画像広告を表示します。外部から何も読み込まず、あなたの情報も送信しません。",
   "settings.sectApp": "NADO アプリ",
-  "settings.appSub": "Windows と Linux ではアイデンティティを自動で維持し、Android ではリース終了前にお知らせします — 専用の鍵を使い、あなたの鍵は使いません。お使いの端末が先頭です。"
+  "settings.appSub": "Windows と Linux ではアイデンティティを自動で維持し、Android ではリース終了前にお知らせします — 専用の鍵を使い、あなたの鍵は使いません。お使いの端末が先頭です。",
+  "settings.reports": "登録の問題を自動で報告",
+  "settings.reportsSub": "この端末が参加または更新できないとき、ウォレットは開いた元のサイトに、あなたのアドレス、端末の機種、ブラウザー、理由を知らせます。鍵は常にこの端末に残ります。"
  },
  "ko": {
   "settings.allowSites": "허용된 dApp 사이트",
   "settings.allowSitesSub": "공식 NADO 게임 외에, 서명 요청을 신뢰하는 사이트입니다. dApp 의 정확한 출처를 추가하세요. NADO 를 이동하는 작업은 사이트 이름을 명시한 확인 창이 계속 표시됩니다.",
   "settings.autosign": "무료 작업 자동 서명 — 게임 수, 아토믹 스왑 청구 및 정산",
   "settings.autosignAll": "모든 실행 레이어 게임 에스크로 자동 서명",
-  "settings.autosignAllSub": "빠른 카지노 플레이：신뢰하는 NADO 게임의 모든 호출이 탭 없이 서명됩니다——베팅과 스핀 포함. 이는 오직 플레이 가능（실행 레이어/VM）잔액에서만 에스크로하며 L1 지갑은 절대 사용하지 않습니다. 입금과 출금은 여전히 항상 확인합니다.",
+  "settings.autosignAllSub": "빠른 플레이：신뢰하는 NADO 게임의 모든 호출이 탭 없이 서명됩니다——스테이크와 수 포함. 이는 오직 플레이 가능（실행 레이어/VM）잔액에서만 에스크로하며 L1 지갑은 절대 사용하지 않습니다. 입금과 출금은 여전히 항상 확인합니다.",
   "settings.autosignSub": "기본 켜짐: 비용이 들지 않고 당신에게서 아무것도 가져갈 수 없는 작업은 탭 없이 서명됩니다 — 게임 수, 공개, 수령, 그리고 아토믹 스왑의 두 가지 장부 단계(당신을 위해 잠긴 NADO 청구, 완료된 스왑 정산). 베팅, 잠금, NADO를 이동하는 모든 작업은 항상 확인을 요청합니다.",
   "settings.badSite": "유효한 https 사이트를 입력하세요, 예: https://site.example",
   "settings.betCap": "……또는 이 금액까지의 베팅만 자동 서명（NADO）",
@@ -404,14 +424,16 @@
   "settings.appAds": "앱 광고",
   "settings.appAdsSub": "{w} 탭에 NADO의 자체 앱과 게임 그림 광고를 보여 줍니다. 외부에서 아무것도 불러오지 않으며 사용자 정보도 보내지 않습니다.",
   "settings.sectApp": "NADO 앱",
-  "settings.appSub": "Windows와 Linux에서는 신원을 스스로 유지하고, Android에서는 임대가 끝나기 전에 알려 줍니다 — 자체 키로, 당신의 키는 절대 쓰지 않습니다. 사용 중인 기기가 맨 앞입니다."
+  "settings.appSub": "Windows와 Linux에서는 신원을 스스로 유지하고, Android에서는 임대가 끝나기 전에 알려 줍니다 — 자체 키로, 당신의 키는 절대 쓰지 않습니다. 사용 중인 기기가 맨 앞입니다.",
+  "settings.reports": "가입 문제 자동 보고",
+  "settings.reportsSub": "이 기기가 참여하거나 갱신하지 못하면 지갑이 자신을 연 사이트에 주소, 기기 모델, 브라우저, 이유를 알립니다. 키는 항상 이 기기에 남습니다."
  },
  "ar": {
   "settings.allowSites": "مواقع dApp المسموح بها",
   "settings.allowSitesSub": "المواقع التي تثق بها لطلب التوقيعات، إضافةً إلى ألعاب NADO الرسمية. أضِف المصدر الدقيق لأي dApp؛ وأي عملية تُحرّك NADO تُظهر مع ذلك تأكيدًا يذكر اسم الموقع.",
   "settings.autosign": "التوقيع التلقائي على الإجراءات المجانية — حركات الألعاب ومطالبات المبادلات الذرية وتسوياتها",
   "settings.autosignAll": "توقيع تلقائي لكل ضمان ألعاب طبقة exec",
-  "settings.autosignAllSub": "لعب سريع في الكازينو: كل استدعاء من لعبة NADO موثوقة يُوقَّع دون نقرة — بما في ذلك الرهانات واللفّات. هذه لا تضع في الضمان سوى من رصيدك القابل للعب (exec/VM)، وليس من محفظة L1 أبدًا. أما الإيداعات والسحوبات فتتطلب التأكيد دائمًا.",
+  "settings.autosignAllSub": "لعب سريع: كل استدعاء من لعبة NADO موثوقة يُوقَّع دون نقرة — بما في ذلك الرهانات والحركات. هذه لا تضع في الضمان سوى من رصيدك القابل للعب (exec/VM)، وليس من محفظة L1 أبدًا. أما الإيداعات والسحوبات فتتطلب التأكيد دائمًا.",
   "settings.autosignSub": "مفعّل افتراضيًا: الإجراءات التي لا تكلف شيئًا ولا يمكنها أخذ أي شيء منك تُوقَّع دون نقرة — حركات الألعاب والكشف والتحصيل وخطوتا المحاسبة في المبادلة الذرية: المطالبة بـ NADO المقفول لك وتسوية مبادلة مكتملة. الرهانات والأقفال وكل ما يحرّك NADO تطلب التأكيد دائمًا.",
   "settings.badSite": "أدخل موقع https صالحًا، مثل https://site.example",
   "settings.betCap": "…أو التوقيع التلقائي على الرهانات حتى (NADO) فقط",
@@ -441,14 +463,16 @@
   "settings.appAds": "إعلانات التطبيقات",
   "settings.appAdsSub": "إعلانات مصوّرة لتطبيقات NADO وألعابها في تبويب {w}. لا يُحمَّل شيء من الخارج ولا يُرسَل شيء عنك.",
   "settings.sectApp": "تطبيق NADO",
-  "settings.appSub": "يُبقي هويتك حاضرة تلقائيًا على Windows وLinux، ويذكّرك قبل انتهاء الإيجار على Android — بمفتاح خاص به، لا بمفتاحك أبدًا. جهازك مذكور أولًا."
+  "settings.appSub": "يُبقي هويتك حاضرة تلقائيًا على Windows وLinux، ويذكّرك قبل انتهاء الإيجار على Android — بمفتاح خاص به، لا بمفتاحك أبدًا. جهازك مذكور أولًا.",
+  "settings.reports": "الإبلاغ عن مشكلات التسجيل تلقائيًا",
+  "settings.reportsSub": "عندما يتعذر على هذا الجهاز الانضمام أو التجديد، تُبلغ المحفظة الموقع الذي فُتحت منه بعنوانك وطراز الجهاز والمتصفح والسبب. تبقى مفاتيحك هنا دائمًا."
  },
  "hi": {
   "settings.allowSites": "अनुमत dApp साइटें",
   "settings.allowSitesSub": "आधिकारिक NADO गेम्स के अलावा, वे साइटें जिन पर आप हस्ताक्षर माँगने का भरोसा करते हैं। किसी dApp का सटीक ऑरिजिन जोड़ें; NADO हिलाने वाली हर चीज़ फिर भी एक पुष्टि दिखाती है जो साइट का नाम बताती है।",
   "settings.autosign": "बिना लागत वाली क्रियाओं पर स्वतः हस्ताक्षर — गेम की चालें, एटॉमिक स्वैप के दावे और निपटान",
   "settings.autosignAll": "सभी exec-लेयर गेम एस्क्रो स्वतः-हस्ताक्षरित करें",
-  "settings.autosignAllSub": "तेज़ कैसीनो खेल: किसी भरोसेमंद NADO गेम से हर कॉल बिना टैप के हस्ताक्षरित होती है — दाँव और स्पिन सहित। ये केवल आपके खेलने-योग्य (exec/VM) बैलेंस से एस्क्रो करते हैं, कभी आपके L1 वॉलेट से नहीं। जमा और निकासी फिर भी हमेशा पुष्टि माँगते हैं।",
+  "settings.autosignAllSub": "तेज़ खेल: किसी भरोसेमंद NADO गेम से हर कॉल बिना टैप के हस्ताक्षरित होती है — दाँव और चालों सहित। ये केवल आपके खेलने-योग्य (exec/VM) बैलेंस से एस्क्रो करते हैं, कभी आपके L1 वॉलेट से नहीं। जमा और निकासी फिर भी हमेशा पुष्टि माँगते हैं।",
   "settings.autosignSub": "डिफ़ॉल्ट रूप से चालू: जिन क्रियाओं में कोई लागत नहीं और जो आपसे कुछ नहीं ले सकतीं, वे बिना टैप के हस्ताक्षरित होती हैं — गेम की चालें, रिवील, कलेक्ट, और एटॉमिक स्वैप के दो बहीखाता चरण: आपके लिए लॉक किया गया NADO क्लेम करना और पूरा हुआ स्वैप निपटाना। दांव, लॉक और NADO को हिलाने वाली हर चीज़ हमेशा पूछती है।",
   "settings.badSite": "एक मान्य https साइट दर्ज करें, जैसे https://site.example",
   "settings.betCap": "…या केवल इतने तक के दाँव स्वतः-हस्ताक्षरित करें (NADO)",
@@ -478,14 +502,16 @@
   "settings.appAds": "ऐप विज्ञापन",
   "settings.appAdsSub": "{w} टैब पर NADO के अपने ऐप और गेम के चित्र-विज्ञापन। बाहर से कुछ लोड नहीं होता और आपके बारे में कुछ नहीं भेजा जाता।",
   "settings.sectApp": "NADO ऐप",
-  "settings.appSub": "Windows और Linux पर आपकी पहचान को अपने आप उपस्थित रखता है, और Android पर लीज़ खत्म होने से पहले याद दिलाता है — अपनी कुंजी से, कभी आपकी नहीं। आपका डिवाइस सबसे पहले है।"
+  "settings.appSub": "Windows और Linux पर आपकी पहचान को अपने आप उपस्थित रखता है, और Android पर लीज़ खत्म होने से पहले याद दिलाता है — अपनी कुंजी से, कभी आपकी नहीं। आपका डिवाइस सबसे पहले है।",
+  "settings.reports": "पंजीकरण की समस्याएँ अपने आप बताएँ",
+  "settings.reportsSub": "जब यह डिवाइस जुड़ या नवीनीकृत नहीं हो पाता, तो वॉलेट उस साइट को बताता है जहाँ से वह खुला है: आपका पता, डिवाइस मॉडल, ब्राउज़र और कारण। आपकी कुंजियाँ हमेशा यहीं रहती हैं।"
  },
  "tr": {
   "settings.allowSites": "İzin verilen dApp siteleri",
   "settings.allowSitesSub": "Resmi NADO oyunlarına ek olarak imza istemesine güvendiğiniz siteler. Bir dApp'in tam kaynağını ekleyin; NADO hareket ettiren her şey yine siteyi belirten bir onay gösterir.",
   "settings.autosign": "Ücretsiz işlemleri otomatik imzala — oyun hamleleri, atomik takas talepleri ve kapanışları",
   "settings.autosignAll": "Tüm exec-katmanı oyun emanetini otomatik imzala",
-  "settings.autosignAllSub": "Hızlı casino oyunu: güvenilen bir NADO oyunundan gelen HER çağrı dokunmadan imzalanır — bahisler ve çevirmeler dahil. Bunlar yalnızca oynanabilir (exec/VM) bakiyenizden emanet alır, asla L1 cüzdanınızdan. Yatırma ve çekmeler her zaman onay ister.",
+  "settings.autosignAllSub": "Hızlı oyun: güvenilen bir NADO oyunundan gelen HER çağrı dokunmadan imzalanır — bahisler ve hamleler dahil. Bunlar yalnızca oynanabilir (exec/VM) bakiyenizden emanet alır, asla L1 cüzdanınızdan. Yatırma ve çekmeler her zaman onay ister.",
   "settings.autosignSub": "Varsayılan olarak açık: hiçbir şeye mal olmayan ve sizden hiçbir şey alamayan işlemler dokunmadan imzalanır — oyun hamleleri, açıklamalar, tahsilatlar ve atomik takasın iki defter adımı: sizin için kilitlenen NADO'yu talep etmek ve biten takası kapatmak. Bahisler, kilitler ve NADO taşıyan her şey her zaman sorar.",
   "settings.badSite": "Geçerli bir https sitesi girin, örn. https://site.example",
   "settings.betCap": "…veya yalnızca şu tutara kadar bahisleri otomatik imzala (NADO)",
@@ -515,14 +541,16 @@
   "settings.appAds": "Uygulama reklamları",
   "settings.appAdsSub": "{w} sekmesinde NADO'nun kendi uygulama ve oyunları için görsel reklamlar. Dışarıdan hiçbir şey yüklenmez, hakkınızda hiçbir şey gönderilmez.",
   "settings.sectApp": "NADO uygulaması",
-  "settings.appSub": "Windows ve Linux'ta kimliğini kendi başına etkin tutar, Android'de kiralama bitmeden hatırlatır — kendi anahtarıyla, asla seninkiyle değil. Cihazın ilk sırada."
+  "settings.appSub": "Windows ve Linux'ta kimliğini kendi başına etkin tutar, Android'de kiralama bitmeden hatırlatır — kendi anahtarıyla, asla seninkiyle değil. Cihazın ilk sırada.",
+  "settings.reports": "Kayıt sorunlarını otomatik bildir",
+  "settings.reportsSub": "Bu cihaz katılamadığında veya yenileyemediğinde cüzdan, açıldığı siteye adresinizi, cihaz modelini, tarayıcıyı ve nedeni bildirir. Anahtarlarınız her zaman burada kalır."
  },
  "id": {
   "settings.allowSites": "Situs dApp yang diizinkan",
   "settings.allowSitesSub": "Situs yang Anda percaya untuk meminta tanda tangan, selain game resmi NADO. Tambahkan origin persis sebuah dApp; apa pun yang memindahkan NADO tetap menampilkan konfirmasi yang menyebutkan situsnya.",
   "settings.autosign": "Tanda tangani otomatis tindakan tanpa biaya — langkah permainan, klaim dan penyelesaian atomic swap",
   "settings.autosignAll": "Tanda tangani otomatis semua escrow game exec-layer",
-  "settings.autosignAllSub": "Main kasino cepat: SETIAP panggilan dari game NADO tepercaya ditandatangani tanpa ketuk — termasuk taruhan dan putaran. Ini hanya meng-escrow dari saldo main (exec/VM) Anda, tidak pernah dompet L1. Setoran dan penarikan tetap selalu dikonfirmasi.",
+  "settings.autosignAllSub": "Main cepat: SETIAP panggilan dari game NADO tepercaya ditandatangani tanpa ketuk — termasuk taruhan dan langkah. Ini hanya meng-escrow dari saldo main (exec/VM) Anda, tidak pernah dompet L1. Setoran dan penarikan tetap selalu dikonfirmasi.",
   "settings.autosignSub": "Aktif secara default: tindakan yang tidak berbiaya dan tidak dapat mengambil apa pun dari Anda ditandatangani tanpa ketukan — langkah permainan, pengungkapan, penarikan, dan dua langkah pembukuan atomic swap: mengklaim NADO yang dikunci untuk Anda dan menyelesaikan swap yang tuntas. Taruhan, kunci, dan apa pun yang memindahkan NADO selalu meminta konfirmasi.",
   "settings.badSite": "Masukkan situs https yang valid, mis. https://site.example",
   "settings.betCap": "…atau tanda tangani otomatis taruhan hanya sampai (NADO)",
@@ -552,14 +580,16 @@
   "settings.appAds": "Iklan aplikasi",
   "settings.appAdsSub": "Iklan bergambar untuk aplikasi dan game NADO sendiri di tab {w}. Tidak ada yang dimuat dari luar dan tidak ada data tentang Anda yang dikirim.",
   "settings.sectApp": "Aplikasi NADO",
-  "settings.appSub": "Menjaga identitasmu tetap hadir dengan sendirinya di Windows dan Linux, dan mengingatkanmu sebelum sewa berakhir di Android — dengan kuncinya sendiri, bukan kuncimu. Perangkatmu tercantum pertama."
+  "settings.appSub": "Menjaga identitasmu tetap hadir dengan sendirinya di Windows dan Linux, dan mengingatkanmu sebelum sewa berakhir di Android — dengan kuncinya sendiri, bukan kuncimu. Perangkatmu tercantum pertama.",
+  "settings.reports": "Laporkan masalah pendaftaran secara otomatis",
+  "settings.reportsSub": "Saat perangkat ini tidak dapat bergabung atau memperpanjang, dompet memberi tahu situs tempatnya dibuka: alamat Anda, model perangkat, peramban, dan alasannya. Kunci Anda selalu tetap di sini."
  },
  "vi": {
   "settings.allowSites": "Các trang dApp được phép",
   "settings.allowSitesSub": "Các trang bạn tin tưởng cho phép yêu cầu chữ ký, bên cạnh các game NADO chính thức. Thêm đúng origin của dApp; bất kỳ thao tác nào chuyển NADO vẫn hiện xác nhận nêu tên trang.",
   "settings.autosign": "Tự ký các thao tác không tốn phí — nước đi trong game, nhận và tất toán hoán đổi nguyên tử",
   "settings.autosignAll": "Tự động ký mọi khoản ký quỹ game ở lớp exec",
-  "settings.autosignAllSub": "Chơi casino nhanh: MỌI lệnh gọi từ một game NADO tin cậy đều ký mà không cần chạm — bao gồm cả đặt cược và quay. Chúng chỉ ký quỹ từ số dư chơi được (exec/VM) của bạn, không bao giờ từ ví L1. Nạp và rút vẫn luôn cần xác nhận.",
+  "settings.autosignAllSub": "Chơi nhanh: MỌI lệnh gọi từ một game NADO tin cậy đều ký mà không cần chạm — bao gồm cả đặt cược và nước đi. Chúng chỉ ký quỹ từ số dư chơi được (exec/VM) của bạn, không bao giờ từ ví L1. Nạp và rút vẫn luôn cần xác nhận.",
   "settings.autosignSub": "Bật mặc định: các thao tác không tốn gì và không thể lấy gì của bạn được ký mà không cần chạm — nước đi, tiết lộ, nhận thưởng, và hai bước sổ sách của hoán đổi nguyên tử: nhận NADO đã khóa cho bạn và tất toán hoán đổi đã xong. Cược, khóa và mọi thứ chuyển NADO luôn hỏi lại.",
   "settings.badSite": "Nhập một trang https hợp lệ, ví dụ https://site.example",
   "settings.betCap": "…hoặc chỉ tự động ký các cược tối đa (NADO)",
@@ -589,14 +619,16 @@
   "settings.appAds": "Quảng cáo ứng dụng",
   "settings.appAdsSub": "Quảng cáo hình ảnh cho các ứng dụng và trò chơi của chính NADO trên thẻ {w}. Không tải gì từ bên ngoài và không gửi thông tin gì về bạn.",
   "settings.sectApp": "Ứng dụng NADO",
-  "settings.appSub": "Tự giữ danh tính của bạn hiện diện trên Windows và Linux, và nhắc bạn trước khi hợp đồng thuê hết hạn trên Android — bằng khóa riêng của nó, không bao giờ là khóa của bạn. Thiết bị của bạn được xếp đầu."
+  "settings.appSub": "Tự giữ danh tính của bạn hiện diện trên Windows và Linux, và nhắc bạn trước khi hợp đồng thuê hết hạn trên Android — bằng khóa riêng của nó, không bao giờ là khóa của bạn. Thiết bị của bạn được xếp đầu.",
+  "settings.reports": "Tự động báo sự cố đăng ký",
+  "settings.reportsSub": "Khi thiết bị này không thể tham gia hoặc gia hạn, ví báo cho trang web đã mở ví: địa chỉ của bạn, kiểu thiết bị, trình duyệt và lý do. Khóa của bạn luôn ở lại đây."
  },
  "pl": {
   "settings.allowSites": "Dozwolone strony dApp",
   "settings.allowSitesSub": "Strony, którym ufasz, że mogą prosić o podpisy, oprócz oficjalnych gier NADO. Dodaj dokładny origin dAppa; wszystko, co przenosi NADO, nadal wyświetli potwierdzenie z nazwą strony.",
   "settings.autosign": "Automatycznie podpisuj darmowe akcje — ruchy w grach, odbiory i rozliczenia wymian atomowych",
   "settings.autosignAll": "Automatycznie podpisuj wszystkie depozyty gier w warstwie exec",
-  "settings.autosignAllSub": "Szybka gra w kasynie: KAŻDE wywołanie zaufanej gry NADO podpisuje się bez dotknięcia — łącznie z zakładami i spinami. Depozyty pochodzą wyłącznie z salda do gry (exec/VM), nigdy z portfela L1. Wpłaty i wypłaty zawsze wymagają potwierdzenia.",
+  "settings.autosignAllSub": "Szybka gra: KAŻDE wywołanie zaufanej gry NADO podpisuje się bez dotknięcia — łącznie ze stawkami i ruchami. Depozyty pochodzą wyłącznie z salda do gry (exec/VM), nigdy z portfela L1. Wpłaty i wypłaty zawsze wymagają potwierdzenia.",
   "settings.autosignSub": "Domyślnie włączone: akcje, które nic nie kosztują i nie mogą ci niczego zabrać, podpisują się bez dotknięcia — ruchy w grach, ujawnienia, odbiory oraz dwa kroki księgowe wymiany atomowej: odbiór NADO zablokowanych dla ciebie i rozliczenie zakończonej wymiany. Zakłady, blokady i wszystko, co przenosi NADO, zawsze pytają.",
   "settings.badSite": "Wpisz prawidłową stronę https, np. https://site.example",
   "settings.betCap": "…albo automatycznie podpisuj tylko zakłady do (NADO)",
@@ -626,6 +658,8 @@
   "settings.appAds": "Reklamy aplikacji",
   "settings.appAdsSub": "Obrazkowe reklamy własnych aplikacji i gier NADO na karcie {w}. Nic nie jest pobierane z zewnątrz i nic o Tobie nie jest wysyłane.",
   "settings.sectApp": "Aplikacja NADO",
-  "settings.appSub": "Sama utrzymuje Twoją tożsamość obecną w Windows i Linuksie, a w Androidzie przypomina przed końcem dzierżawy — własnym kluczem, nigdy Twoim. Twoje urządzenie jest pierwsze."
+  "settings.appSub": "Sama utrzymuje Twoją tożsamość obecną w Windows i Linuksie, a w Androidzie przypomina przed końcem dzierżawy — własnym kluczem, nigdy Twoim. Twoje urządzenie jest pierwsze.",
+  "settings.reports": "Automatycznie zgłaszaj problemy z rejestracją",
+  "settings.reportsSub": "Gdy to urządzenie nie może dołączyć lub odnowić obecności, portfel przekazuje stronie, z której go otwarto: twój adres, model urządzenia, przeglądarkę i powód. Twoje klucze zawsze zostają tutaj."
  }
 }

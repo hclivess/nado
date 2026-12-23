@@ -47,5 +47,8 @@ check("...the coin's facts drawn, never ✓ / ⚠ characters; a mintable coin a 
   !/["'`]✓ |["'`]⚠ /.test(coin) && /lpFact\(true/.test(coin) && /lpFact\(false/.test(coin) && /lp-fact\$\{ok \? "" : " caution"\}/.test(js) && !/lp-fact\.warn/.test(html));
 check("coin marks are solid discs (no gradient ids, which collide when a symbol repeats on the page)",
   !/linearGradient id="tg/.test(js) && /fill="hsl\(\$\{h\},62%,46%\)"/.test(js));
+// 2026-12-23: in one column the sticky preview slid over the image and supply fields on every phone
+check("the coin preview follows the page only where it stands beside the form, never over it on a phone",
+  (html.match(/\.lp-prev\{position:sticky/g) || []).length === 1 && html.includes("@media (min-width:821px){.lp-prev{position:sticky"));
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

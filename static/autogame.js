@@ -943,7 +943,7 @@ function drawWorld() {
         ctx.globalAlpha = 1;
       } else {
         // fallback while the sprite for this tile does not exist yet — never leave the road blank
-        ctx.font = "22px system-ui"; ctx.textAlign = "center";
+        ctx.font = "22px Commissioner, system-ui"; ctx.textAlign = "center";
         ctx.globalAlpha = passed ? 0.3 : 1;
         ctx.fillText(TILE_ICON[t.tile], x, GY - 6);
         ctx.globalAlpha = 1; ctx.textAlign = "left";
@@ -2607,7 +2607,7 @@ async function boot() {
 
   // sound: a header toggle, and a one-time gesture hook so a player who had it ON last visit gets it back
   // the instant they touch the page (browsers block audio until a real gesture — we cannot start it sooner)
-  const paintSound = () => { const b = $("soundBtn"); if (b) b.textContent = audio.isOn() ? "🔊" : "🔇"; };
+  const paintSound = () => { const b = $("soundBtn"); if (b) { b.setAttribute("aria-pressed", audio.isOn()); b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" style="display:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>' + (audio.isOn() ? '<path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>') + "</svg>"; } };
   if ($("soundBtn")) $("soundBtn").onclick = () => { audio.toggle(); paintSound(); };
   paintSound();
   const firstGesture = () => {

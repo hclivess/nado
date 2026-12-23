@@ -28,6 +28,8 @@ GENESIS REROLLS are fully covered by one /update wave: a reroll commit bumps pro
 the post-update boot sees the bump, wipes all chain-derived data (never private/) and regenesis/resyncs
 (ops/data_ops.py purge-epoch machinery). No manual purge step on any operator's box.
 """
+import glob
+import json
 import os
 import re
 import shutil
@@ -1179,8 +1181,9 @@ def _build_crates(crates):
             except OSError:
                 pass
         try:
-            r = subprocess.run([cargo, "build", "--release"], cwd=path, timeout=600,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # the JSON messages name every file this build uses, fresh ones included: _trim_build_output keeps those
+            r = subprocess.run([cargo, "build", "--release", "--message-format=json"], cwd=path, timeout=600,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             report[crate] = "built" if r.returncode == 0 else "build-failed"
             # A REBUILD MUST NOT DIRTY THE TREE (2026-09-13). Only native/attest carries a Cargo.lock.pinned;
             # the other crates track Cargo.lock at the path cargo writes, and cargo may rewrite it (a newer
@@ -1208,9 +1211,55 @@ def _build_crates(crates):
                             os.utime(_lib, (_now, _now))
                     except OSError:
                         pass
+                _trim_build_output(path, r.stdout)
         except Exception:
             report[crate] = "build-failed"
     return report
+
+
+_DEP_FILE = re.compile(r"^(?:lib)?(?P<name>.+)-(?P<hash>[0-9a-f]{16})(?:\.|$)")
+
+
+def _trim_build_output(crate_path, messages):
+    """Delete the compiled dependencies earlier builds left under <crate>/target/release (deps/, or
+    build/<library>/<hash>/out/ in newer cargo, which strands the whole of deps/). Cargo never removes them: a
+    changed compiler or dependency set writes a second full copy beside the first (measured 2026-12-23 on the relay: up
+    to 12 copies of one library, 1.7 GB over five crates). `messages` is the output of THIS crate's successful `cargo
+    build --message-format=json`, which names every file the build uses, compiled now or reused.
+    INVARIANT: only files directly in those directories, only ones named <library>-<16 hex> whose hash the build did
+    not name, never the crate's own, and nothing at all when the messages name no dependency: the finished library stays
+    and the next build stays incremental. Never raises; returns the bytes freed."""
+    freed = 0
+    try:
+        release = os.path.join(crate_path, "target", "release")
+        used, own = set(), {os.path.basename(crate_path).replace("-", "_")}
+        for line in (messages or b"").splitlines():
+            try:
+                m = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(m, dict) or m.get("reason") != "compiler-artifact":
+                continue
+            if os.path.realpath(os.path.dirname(m.get("manifest_path") or "")) == os.path.realpath(crate_path):
+                own.add(str(m["target"]["name"]).replace("-", "_"))
+            for f in m.get("filenames") or ():
+                hit = _DEP_FILE.match(os.path.basename(f))
+                if hit:
+                    used.add(hit["hash"])
+        if not used or os.path.islink(os.path.join(crate_path, "target")):
+            return 0
+        for folder in [os.path.join(release, "deps"), *glob.glob(os.path.join(release, "build", "*", "*", "out"))]:
+            if os.path.islink(folder) or not os.path.isdir(folder):
+                continue
+            for f in list(os.scandir(folder)):
+                hit = _DEP_FILE.match(f.name)
+                if hit and hit["hash"] not in used and hit["name"] not in own and f.is_file(follow_symlinks=False):
+                    size = f.stat(follow_symlinks=False).st_size
+                    os.remove(f.path)
+                    freed += size
+    except Exception as e:
+        _log().warning(f"update: could not trim old build output in {crate_path}: {e}")
+    return freed
 
 
 def _has_shared_lib(crate_path):

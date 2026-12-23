@@ -8,8 +8,10 @@
 import { NadoDapp, nadoToRaw, randId, canPay, alertBar, notify, confirmingLabel, disp, share, wireWallet, stickyInputs, blocksToTime,
          base, _m, $ } from "./nadodapp.js";
 import { SealedDuel } from "./sealedduel.js";
+import { sfx, buzz, countTo, STAR_AT, starsFor, starSvg, coins } from "./playtable.js";
 import * as R from "./minelayerrules.js";
 
+const TOP = R.TURNS * R.MAX_PICKS;                       // the most a field can bring: every cell asked for is safe
 const CID = "31691dd8ff6ed950aab4440278d38351";
 const M = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("minelayer." + k, d, v) : d;
 const BIG = (v) => { try { return BigInt(v || 0); } catch { return 0n; } };
@@ -19,17 +21,19 @@ const rand = (n) => { const b = new Uint32Array(1), top = Math.floor(2 ** 32 / n
 const scatter = () => { const out = []; while (out.length < R.MINES) { const i = rand(R.CELLS); if (!out.includes(i)) out.push(i); } return out; };
 const toggle = (list, i, max) => list.includes(i) ? list.filter((x) => x !== i) : list.length < max ? list.concat(i) : list;
 
-const MINE_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#ffb38a" stroke-width="3" stroke-linecap="round"><path d="M20 4v6M20 30v6M4 20h6M30 20h6M8.7 8.7l4.2 4.2M27.1 27.1l4.2 4.2M31.3 8.7l-4.2 4.2M12.9 27.1l-4.2 4.2"/></g><circle cx="20" cy="20" r="10.5" fill="#d9603b"/><circle cx="16.5" cy="16.5" r="2.6" fill="#ffd9c4"/></svg>';
+const MINE_SVG = '<svg class="ship" viewBox="0 0 40 40" aria-hidden="true"><g stroke="#20262b" stroke-width="3.4" stroke-linecap="round"><path d="M20 3.5v7M20 29.5v7M3.5 20h7M29.5 20h7M8.3 8.3l5 5M26.7 26.7l5 5M31.7 8.3l-5 5M13.3 26.7l-5 5"/></g><circle cx="20" cy="20" r="11" fill="#343d44"/><path d="M9.6 23.5a11 11 0 0 0 20.800 0z" fill="#20262b"/><circle cx="16" cy="15.5" r="3" fill="#8b99a3"/><circle cx="20" cy="20" r="2.6" fill="#e2573a"/></svg>';
+const BUOY_SVG = '<svg class="ship" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="31" rx="13" ry="3.5" fill="#0b3850" opacity=".5"/><path d="M12 30l4.5-17h7L28 30z" fill="#f3efe4"/><path d="M14.6 20h10.800l1.400 5H13.3z" fill="#e2573a"/><circle cx="20" cy="9.5" r="4" fill="#f0c14b"/></svg>';
 
-// one field. cells[i] = {a: answer 0..10, mine, on: picked now, wait: asked and not answered}; tap(i) or null
+// one stretch of sea. cells[i] = {a: answer 0..10, mine, on: picked now, wait: asked and not answered}; tap(i) or null.
+// data-s turns a cell over when what it shows changes, so four answers read as four discoveries (static/playtable.js flip)
 function drawField(el, cells, tap) {
-  el.innerHTML = '<div class="sea">' + cells.map((c, i) => {
+  el.innerHTML = '<div class="board"><div class="sea">' + cells.map((c, i) => {
     const hit = c.a === R.MINE, safe = c.a && !hit;
     const cls = "sq" + (hit ? " hit" : safe ? " safe n" + (c.a - 1) : "") + (c.mine ? " mine" : "") + (c.on ? " on" : "") + (c.wait ? " wait" : "");
     const say = nameOf(i) + (c.mine || hit ? " ✹" : "") + (safe ? " " + (c.a - 1) : "");
-    return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + say + '" aria-pressed="' + !!(c.on || c.mine) + '"' + (tap && !c.a && !c.wait ? "" : " disabled") + ">"
-      + (c.mine || hit ? MINE_SVG : "") + (safe ? "<b>" + (c.a - 1) + "</b>" : "") + "</button>";
-  }).join("") + "</div>";
+    return '<button type="button" class="' + cls + '" data-i="' + i + '" data-k="c' + i + '" data-s="' + (hit ? "h" : safe ? "s" : c.mine ? "m" : "w") + '" aria-label="' + say + '" aria-pressed="' + !!(c.on || c.mine) + '"' + (tap && !c.a && !c.wait ? "" : " disabled") + ">"
+      + (c.mine || hit ? MINE_SVG : c.on || c.wait ? BUOY_SVG : "") + (safe ? "<b>" + (c.a - 1) + "</b>" : "") + "</button>";
+  }).join("") + "</div></div>";
   if (tap) el.querySelectorAll(".sq:not([disabled])").forEach((b) => { b.onclick = () => tap(+b.dataset.i); });
 }
 const field = (answers, layout, picked, waiting) => [...Array(R.CELLS).keys()].map((i) => ({
@@ -73,7 +77,17 @@ class Minelayer extends SealedDuel {
 
   // ---- actions ---------------------------------------------------------------------------------------
   resetLocal() { super.resetLocal(); this.picks = []; this.pickKey = ""; }
-  startSolo() { this.leave(); this.active = null; this.last = null; this.solo = { g: randId(), lay: R.layoutOf(scatter()), a: 0n, turn: 1 }; this.show(); }
+  // a field of one's own to clear is open as soon as the page is: no wallet, no wait for the chain
+  openFirst() {
+    const d = Number(this._ls(this.LS_PLAN).draft || 0);
+    if (new URLSearchParams(location.search).get("game")) return;
+    if (d) this.draft = d; else this.startSolo(true);
+  }
+  wireBoard() {
+    const on = (id, fn) => { $(id).onclick = fn; };
+    on("btnSend", () => this.send()); on("btnScatter", () => this.layAll()); on("btnSoloNew", () => this.startSolo()); this.wireSound();
+  }
+  startSolo(quiet) { this.leave(); this.active = null; this.last = null; this.solo = { g: randId(), lay: R.layoutOf(scatter()), a: 0n, turn: 1 }; if (quiet) this.render(); else this.show(); }
   send() {
     if (this.solo) return this.askSolo();
     if (this.draft) return this.openTable();
@@ -82,7 +96,10 @@ class Minelayer extends SealedDuel {
   askSolo() {
     const s = this.solo;
     if (!R.isPick(this.picks) || s.turn > R.TURNS) return;
-    s.a |= R.answersWord(s.lay, R.picksWord(this.picks)); s.turn++; this.picks = []; this.render();
+    const got = R.answersWord(s.lay, R.picksWord(this.picks)), hits = this.picks.filter((i) => R.nib(got, i) === R.MINE).length;
+    s.a |= got; s.turn++; this.picks = []; this.render();
+    buzz(); if (hits) sfx("undo"); else sfx("score", R.score(got));
+    if (s.turn > R.TURNS) { const n = starsFor(R.score(s.a), TOP); sfx("finish"); if (n === 3) coins($("finBox")); $("finBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   }
   openTable() {
     const T = this.T, dapp = this.dapp, g = this.draft, lay = this.plan(g).l;
@@ -149,6 +166,7 @@ class Minelayer extends SealedDuel {
     this.paint(id + "View", JSON.stringify(cells) + !!tap, (el) => drawField(el, cells, tap));
   }
   renderActive() {
+    if (this.active != null) this.solo = null;           // INVARIANT: a table that was opened puts the practice field away (sealedduel.js renderActive)
     const dapp = this.dapp, T = this.T, solo = this.solo;
     const gm = !solo && !this.draft && this.last && this.last.exists && this.last.id === this.active ? this.last : null;
     const g = solo ? solo.g : this.draft || this.active;
@@ -167,9 +185,20 @@ class Minelayer extends SealedDuel {
     const key = g + ":" + (gm ? gm.mc : 0); if (this.pickKey !== key) { this.pickKey = key; if (!solo) this.picks = []; }
     const plan = laying ? this.plan(g) : { l: [], p: [] }, picks = joining ? plan.p : this.picks;
 
-    $("gameId").textContent = "#" + g;
-    $("gPot").textContent = solo ? T("solo", "Practice — nothing on chain")
-      : this.draft ? T("yourStake", "your stake decides") : gm ? this.amt(done ? BIG(gm.stake) * BigInt(gm.nn) : BIG(gm.pot)) : local.stake ? this.amt(BIG(local.stake) * 2n) : "—";
+    $("gTitle").textContent = solo ? T("board", "Board") : T("gameLabel", "Game"); $("gameId").textContent = "#" + g;
+    show("potRow", !solo); show("hud", !!solo); show("finBox", !!solo && !asking); show("tableRow", !solo);
+    if (solo) {
+      const pts = R.score(solo.a), stars = starsFor(pts, TOP);
+      countTo($("soloPts"), pts, false); $("goalFill").style.width = Math.max(0, Math.round(pts / TOP * 100)) + "%";
+      const row = STAR_AT.map((at, i) => '<i style="inset-inline-start:' + at * 100 + '%">' + starSvg(i < stars) + "</i>").join("");
+      if ($("goalStars").dataset.key !== String(stars)) { $("goalStars").dataset.key = stars; $("goalStars").innerHTML = row; }
+      $("turns").innerHTML = Array.from({ length: R.TURNS }, (_, i) => '<i class="' + (i < solo.turn - 1 ? "gone" : i === solo.turn - 1 ? "now" : "") + '"></i>').join("");
+      if (!asking && $("finStars").dataset.key !== g + "") {
+        $("finStars").dataset.key = g; $("finStars").innerHTML = STAR_AT.map((_, i) => starSvg(i < stars)).join("");
+        $("finHead").textContent = [M("fin0", "A start. Every number tells you where to ask next."), M("fin1", "One star. A steady hand."), M("fin2", "Two stars. You read the numbers well."), T("fin3", "Three stars. Beautiful run!")][stars];
+      }
+    }
+    $("gPot").textContent = this.draft ? T("yourStake", "your stake decides") : gm ? this.amt(done ? BIG(gm.stake) * BigInt(gm.nn) : BIG(gm.pot)) : local.stake ? this.amt(BIG(local.stake) * 2n) : "—";
     const who = (a) => a ? esc(disp(a)) + (a === dapp.me ? T("youSuffix", " (you)") : "") : T("waitingDots", "waiting…");
     $("players").innerHTML = gm ? '<span class="chip' + (due === 0 ? " due" : "") + '">' + who(gm.p1) + '</span> <span class="chip' + (due === 1 ? " due" : "") + '">' + who(gm.p2) + "</span>" : "";
 
@@ -192,14 +221,14 @@ class Minelayer extends SealedDuel {
     const wait = (field) => live && due === field ? gm.q : 0n;      // whoever is due still owes the answers on their own field
     const openedBy = (s) => { const w = gm && (s ? gm.x2 : gm.x1); return w ? this.runOfSeal(w) : null; };
     const watcher = gm && me == null && gm.nn === 2;
-    if (solo) this.drawBox("foe", true, M("theField", "The field"), soloPts, field(solo.a, asking ? null : solo.lay, picks, 0n), asking ? (i) => this.pick(i) : null);
+    if (solo) this.drawBox("foe", true, M("theField", "The field"), null, field(solo.a, asking ? null : solo.lay, picks, 0n), asking ? (i) => this.pick(i) : null);
     else this.drawBox("foe", !!gm && (joining || gm.nn === 2), watcher ? M("fieldOf", "Field of {who}", { who: disp(gm.p2) }) : M("theirField", "Their field"), gm && gm.nn === 2 ? R.score(foeAns) : 0,
       field(joining ? 0n : foeAns, openedBy(joining ? 0 : 1 - seat), picks, wait(1 - seat)), asking && !sent ? (i) => this.pick(i) : null);
     const draftLay = R.layoutOf(plan.l);
     this.drawBox("own", laying || (!!gm && (gm.nn === 2 || !!lay)), watcher ? M("fieldOf", "Field of {who}", { who: disp(gm.p1) }) : M("yourField", "Your field"),
       gm && gm.nn === 2 ? R.score(mineAns) : null, field(laying ? 0n : mineAns, laying ? draftLay : lay != null ? lay : openedBy(seat), [], wait(seat)),
       laying && !sent ? (i) => this.layMine(i) : null);
-    $("foeLabel").textContent = watcher ? T("host", "the host") : T("yourScore", "Your score");
+    $("foeLabel").textContent = solo ? "" : watcher ? T("host", "the host") : T("yourScore", "Your score");
     $("ownLabel").textContent = laying ? M("placed", "{n} of 7 mines placed", { n: plan.l.length }) : gm && gm.nn === 2 ? (watcher ? T("challenger", "the challenger") : M("theirScore", "Their score")) : "";
     show("btnScatter", laying && !sent);
 
@@ -220,7 +249,7 @@ class Minelayer extends SealedDuel {
     show("sealLost", !!gm && me != null && !x && !done);
     show("btnReveal", myTurn && gm.mc >= R.LAST && !!x); show("btnTimeout", late && me != null && !myTurn);
     show("btnCancel", open && me === 0); show("btnResign", live && me != null); show("btnRematch", done && me != null && gm.nn === 2);
-    show("btnSoloNew", !!solo && !asking); show("btnClose", true);
+    show("btnClose", !solo);
     const label = (id, busy, text) => { const e = $(id); e.disabled = !!busy; e.textContent = busy ? confirmingLabel() : text; };
     label("btnReveal", sent, M("btnOpenField", "Open my field"));
     label("btnTimeout", dapp.busy("timeout", "game", g), T("btnTimeout", "Claim the pot"));
@@ -248,15 +277,13 @@ class Minelayer extends SealedDuel {
     const dapp = this.dapp, on = (id, fn) => { $(id).onclick = fn; };
     wireWallet(dapp);
     stickyInputs(dapp, ["stakeAmt", "bankAmt"]);
-    on("btnNew", () => this.newGame()); on("btnJoin", () => this.joinGame()); on("btnSolo", () => this.startSolo()); on("btnSoloNew", () => this.startSolo());
-    on("btnSend", () => this.send()); on("btnScatter", () => this.layAll()); on("btnReveal", () => this.reveal()); on("btnTimeout", () => this.timeout());
+    on("btnNew", () => this.newGame()); on("btnJoin", () => this.joinGame()); 
+    on("btnReveal", () => this.reveal()); on("btnTimeout", () => this.timeout());
     on("btnCancel", () => this.cancel()); on("btnRematch", () => this.rematch()); on("btnUseCode", () => this.useCode());
     on("btnResign", () => this.arm("resign", "", () => this.resign()));
-    on("btnClose", () => { this.leave(); this.active = null; this.last = null; this.render(); });
+    on("btnClose", () => this.startSolo());
     on("btnCopySeal", () => { const x = this.last && this.mySeal(this.last); if (x) this.copyCode(x.toString(16)); });
     on("btnShare", () => share(base() + "/?game=" + this.active, this.cfg.shareText(), $("btnShare")));
-    const d = Number(this._ls(this.LS_PLAN).draft || 0);
-    if (d && this.active == null && !new URLSearchParams(location.search).get("game")) this.draft = d;
   }
 }
 
@@ -267,4 +294,4 @@ const duel = new Minelayer(dapp, {
   inviteBody: (gm) => M("inviteBody", "Lay 7 mines for me and clear the 7 I laid for you. The better score takes the pot. Stake: {amt}.", { amt: duel.amt(gm.stake) }),
   shareText: () => M("shareText", "I laid a minefield for you. Lay one for me and see who clears more. Minelayer on NADO:"),
 });
-duel.boot(["activeGame", "lobby", "play", "practice", "walletcard", "bankroll"]);
+duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll"]);

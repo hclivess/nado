@@ -16,19 +16,32 @@
 <meta property="og:description" content="Discuss the phone-mineable post-quantum blockchain, propose treasury spends and vote. Sign in with your NADO wallet, no signup.">
 <meta property="og:image" content="https://nadochain.com/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07100e">
+<link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="fhead">
-  <img class="logo" src="/static/logo.svg" width="30" height="30" alt="NADO">
-  <div class="brand"><div class="brand-title">NADO <span class="accent2">forum</span></div><div class="brand-sub">community &amp; governance</div></div>
+<!-- the official sites, the strip every NADO page opens with (tests/test_every_official_page_links_the_other_official_sites.py) -->
+<nav id="nadoSiteBar" aria-label="NADO">
+  <a href="https://nadochain.com/" class="home">nadochain.com</a>
+  <a href="https://get.nadochain.com/">Wallet</a>
+  <a href="https://dex.nadochain.com/">DEX</a>
+  <a href="https://airdrop.nadochain.com/">Airdrop</a>
+  <a href="https://nadochain.com/apps">Apps</a>
+  <a href="https://forum.nadochain.com/" aria-current="page">Forum</a>
+</nav>
+<div class="wrap">
+<header>
+  <span class="logo"><img src="/static/logo.svg" alt=""></span>
+  <h1>NADO <span class="a">Forum</span></h1>
   <div id="who" class="who"></div>
 </header>
-<main id="app" class="wrap"><div class="loading">Loading…</div></main>
-<footer class="ffoot">
+<main id="app"><div class="loading">Loading…</div></main>
+<footer>
   Wallet-native · post-quantum · <a href="https://get.nadochain.com">get a wallet</a> ·
   <a href="https://nadochain.com">nadochain.com</a>
 </footer>
+</div>
 <script type="module" src="/static/app.js"></script>
 </body>
 </html>

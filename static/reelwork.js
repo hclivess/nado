@@ -18,15 +18,16 @@ function drawPlan(el, g, plan, onEdit) {
   const reels = deal(g), { at, pulls } = evaluate(g, plan), last = pulls[pulls.length - 1], names = NAME(), route = pulls.map((p) => p.reel + 1), left = PULLS - pulls.length;
   const set = (list) => onEdit({ v: [...list, ...Array(PULLS).fill(0)].slice(0, PULLS) });
   const lit = new Set((last ? last.lines : []).flatMap(([row, a, b]) => Array.from({ length: b - a + 1 }, (_, i) => row + "," + (a + i))));
-  el.className = "table" + (onEdit ? "" : " done");
+  // a picture keeps its key all the way down the reel, so a pull rolls it (playtable.js flip)
+  const strip = (r, i) => ((at[r] + i) % LENGTH + LENGTH) % LENGTH, roll = (r, i) => ' data-k="r' + r + "i" + strip(r, i) + '" data-in="0,-110"';
   el.innerHTML = (onEdit ? '<p class="hint">' + T("hint", "Pull a reel and it moves down by one picture. The number on the button is what that pull would bring now. The small pictures above come next, the lowest first.") + "</p>" : "")
-    + '<div class="reels">' + reels.map((reel, r) => {
+    + '<div class="board"><div class="reels">' + reels.map((reel, r) => {
       const up = at.slice(); up[r]++;
-      return '<div class="reel">' + '<div class="next">' + Array.from({ length: LENGTH - ROWS }, (_, i) => pic(reel[(at[r] + LENGTH - 1 - i) % LENGTH])).join("") + "</div>"
+      return '<div class="reel">' + '<div class="next">' + Array.from({ length: LENGTH - ROWS }, (_, i) => '<span' + roll(r, LENGTH - 1 - i) + ">" + pic(reel[strip(r, LENGTH - 1 - i)]) + "</span>").join("") + "</div>"
         + '<div class="window" role="img" aria-label="' + Array.from({ length: ROWS }, (_, i) => names[reel[(at[r] + ROWS - 1 - i) % LENGTH]]).join(", ") + '">'
-        + Array.from({ length: ROWS }, (_, i) => { const row = ROWS - 1 - i; return '<span class="cell' + (lit.has(row + "," + r) ? " lit" : "") + '">' + pic(reel[(at[r] + row) % LENGTH]) + "</span>"; }).join("") + "</div>"
+        + Array.from({ length: ROWS }, (_, i) => { const row = ROWS - 1 - i; return '<span class="cell' + (lit.has(row + "," + r) ? " lit" : "") + '"' + roll(r, row) + ">" + pic(reel[(at[r] + row) % LENGTH]) + "</span>"; }).join("") + "</div>"
         + (onEdit ? '<button type="button" class="pull" data-r="' + r + '"' + (left ? "" : " disabled") + ' aria-label="' + T("pullReel", "Pull reel {n}", { n: r + 1 }) + (left ? ": +" + pulled(reels, up, r).points : "") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13m-6-6 6 6 6-6"/></svg><b>' + (left ? "+" + pulled(reels, up, r).points : "·") + "</b></button>" : "") + "</div>";
-    }).join("") + "</div>"
+    }).join("") + "</div></div>"
     + '<div class="route"><span class="lbl">' + T("pulls", "Pulls: {n} of {m}", { n: pulls.length, m: PULLS }) + "</span>" + pulls.map((p, i) => '<button type="button" class="stop" data-i="' + i + '"' + (onEdit ? "" : " disabled") + ' aria-label="' + (i + 1) + ": " + T("reel", "reel {n}", { n: p.reel + 1 }) + ", +" + p.points + '">' + (p.reel + 1) + "<b>+" + p.points + "</b></button>").join("") + "</div>"
     + (onEdit && pulls.length ? '<p class="hint">' + T("undo", "Tap a pull to go back to how the reels stood before it.") + "</p>" : "");
   if (!onEdit) return;
@@ -36,9 +37,9 @@ function drawPlan(el, g, plan, onEdit) {
 
 const dapp = new NadoDapp({ cid: CID, app: "Reelwork" });
 const duel = new SealedDuel(dapp, {
-  icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
+  game: "reelwork", icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
   inviteTitle: T("inviteTitle", "You're invited to a Reelwork duel"),
   inviteBody: (gm) => T("inviteBody", "The same five reels and ten pulls for both of you. The better lines take the pot. Stake: {amt}.", { amt: duel.amt(gm.stake) }),
   shareText: () => T("shareText", "Same five reels, ten pulls each. Can you line up more than I did? Reelwork on NADO:"),
 });
-duel.boot(["activeGame", "lobby", "play", "practice", "walletcard", "bankroll"]);
+duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll"]);

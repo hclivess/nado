@@ -75,6 +75,7 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [apps.md](apps.md) | The NADO apps: the desktop tray, its headless mode and the Android app |
 | [airdrops.md](airdrops.md) | Airdrops: how one is funded and claimed |
 | [launchpad.md](launchpad.md) | Launchpad: a fair launch with an instant market |
+| [look.md](look.md) | The shared design every page and app wears: the sheet, its parts and its rules |
 | [dex-api.md](dex-api.md) | The DEX API, its SDK and MCP servers |
 | [mcp.md](mcp.md) | One MCP server for the whole of NADO |
 | [actors.md](actors.md) | NADO actors: the manifest and the standard |
@@ -95,7 +96,7 @@ What is live, and where:
 | Contract VM: 256-bit word, BLAKE2s `hash` | `execnode/zkvm2.py` ([stwo/g3-vm-word.md](stwo/g3-vm-word.md)) | live, the only runtime |
 | Exec root: BLAKE2s over a compressed sparse Merkle tree | `execnode/exec_root_b2.py`, `execnode/csmt.py` | live |
 | Shielded pool: join-split proven on the owner's device | `execnode/shielded_stwo.py`, `native/stwo_js`, `static/stark/stwo_js.js` ([privacy.md](privacy.md)) | live |
-| Settlement of a span by one proof | `execnode/settle_b2.py`, `native/stwo_settle` ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md)) | built; dormant behind `STWO_SETTLE_HEIGHT`, the bonded quorum settles |
+| Settlement of a span by one proof | `execnode/settle_b2.py`, `native/stwo_settle` ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md)) | live from `STWO_SETTLE_HEIGHT`; the bonded quorum settles a span that has no proof |
 | Block authorization | `ops/mldsa_block_auth.py` | live |
 
 The Goldilocks prover before it was deleted at generation 29, and its documents with it; git history keeps both.
@@ -154,7 +155,7 @@ The Goldilocks prover before it was deleted at generation 29, and its documents 
 Each epoch's execution root is settled on L1 by more than two thirds of bonded stake, the same assumption that secures
 finality. Every attesting node runs the epoch itself and signs the root; L1 compares it. A Stwo proof of the same
 transition (`execnode/settle_b2.py`, `native/stwo_settle`) is built and checked off-chain every 30 minutes, and L1 accepts
-one from `STWO_SETTLE_HEIGHT`, which is not set yet. [stwo-migration.md](stwo-migration.md) and
+one from `STWO_SETTLE_HEIGHT`. [stwo-migration.md](stwo-migration.md) and
 [stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) are current; [l2-settlement.md](l2-settlement.md)
 compares the two models. The documents marked G9 describe the earlier proof system, which was deleted.
 

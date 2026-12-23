@@ -1,19 +1,20 @@
 /*
- * test_the_graphics_governor_steps_down_when_slow_up_when_fast_and_takes_back_a_step_that_did_not_help.mjs — THE
+ * test_the_graphics_governor_steps_down_when_slow_and_a_step_down_stands.mjs — THE
  * GOVERNOR (#166: "an automatic governor while playing", operator 2026-11-10; static/land-gfx.js govStep), driven with
  * simulated frames — each preset given its own frame time, as a device would draw it:
  *   1. frames slow for 3 s move it one preset down — not sooner; frames on time move nothing;
  *   2. frames fast for 12 s move it one up — not sooner;
  *   3. a device slow at every preset, each step lighter helping, falls to Low and stays there;
- *   4. a step down that does not make frames faster is taken back, and no step down is tried again for a minute;
+ *   4. a step down stands (2026-12-23, #150 "fps very bad": it used to be taken back when frames stayed as slow, and players'
+ *      traces showed Ultra > High > Ultra ten seconds apart, again and again, every switch a stall of 0.3-0.95 s);
  *   5. a step up that comes out slow is taken back, and no step up is tried for two minutes (no hunting);
  *   6. a 1 fps device is governed too (a frame of a second is not a stall), a 6 s gap is ignored;
  *   7. the page walks this ladder only on a preset, on by default with an opt-out, and not in headless browsers;
- *   8. a futile step waits twice as long each time in a row (2026-11-24: a real player's trace held a High ↔ Medium step
- *      retried every minute for twenty, each one a stall of its own) — and still tries again, and a step that stands
- *      starts the count over.
+ *   8. a page that stutters is slow even when its median frame is not; on a 60 Hz screen, where no frame is ever "fast", a
+ *      device left on time five minutes climbs back, to the preset its player chose and no further; a preset picked by hand
+ *      is taken as the player's; and what was learned is kept for the next visit.
  *
- * Run: node tests/test_the_graphics_governor_steps_down_when_slow_up_when_fast_and_takes_back_a_step_that_did_not_help.mjs
+ * Run: node tests/test_the_graphics_governor_steps_down_when_slow_and_a_step_down_stands.mjs
  */
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,12 +62,11 @@ ok(r.end === "medium", "…and never up to High, which it cannot hold: " + JSON.
 r = play("ultra", (p) => ({ ultra: 120, high: 90, medium: 60, low: 40 }[p]), 60);
 ok(r.end === "low" && r.changes.map((c) => c.to).join() === "high,medium,low", "a device slow at every preset, each step lighter helping, falls step by step to Low: " + JSON.stringify(r.changes.map((c) => c.to)));
 
-// 4. a step down that did not help
+// 4. a step down stands, whether it helped or not
 r = play("high", () => 45, 50);
-ok(r.changes.length >= 2 && r.changes[0].to === "medium" && r.changes[1].to === "high", "a step down that left frames as slow is taken back: " + JSON.stringify(r.changes.slice(0, 2)));
-ok(r.changes.length === 2, "…and for the next minute no step down is tried again");
-r = play("high", () => 45, 90);
-ok(r.changes.length === 4, "…after it, one is tried once more: " + JSON.stringify(r.changes.map((c) => c.to)));
+ok(r.changes.map((c) => c.to).join() === "medium,low" && r.end === "low", "frames as slow at every preset: down to Low, no step taken back: " + JSON.stringify(r.changes));
+r = play("ultra", () => 45, 3 * 3600);
+ok(r.changes.length === 3 && r.end === "low", `…and in three hours not one return to a heavier preset (${r.changes.length} switches)`);
 
 // 5. a step up that came out slow
 const tight = { low: 12, medium: 14, high: 40, ultra: 60 };
@@ -81,22 +81,31 @@ ok(r.changes.some((c) => c.to === "low"), "a 1 fps device is governed too (a 1.2
 const g = G.governor(60);
 ok(G.govStep(g, 6000, 6000, 2) === 2 && g.ms.length === 0, "a 6 s gap (a pause, a tab coming back) is not counted");
 
-// 8. futile steps back off
+// 8. stutter, the way back on a 60 Hz screen, the player's own choice, and the next visit
 {
-  const tries = (r) => r.changes.filter((c) => c.to === "medium").map((c) => c.t);
-  r = play("high", () => 45, 600);
-  const d = tries(r);
-  ok(d.length >= 3 && d.length <= 5, `ten minutes slow for something else: ${d.length} tries down, not ten (at ${d.map((x) => Math.round(x / 1000))} s)`);
-  const waits = d.slice(1).map((x, i) => x - d[i]);
-  ok(waits.every((w, i) => i === 0 || w > waits[i - 1] * 1.7), `…each wait about twice the last: ${waits.map((w) => Math.round(w / 1000))} s`);
-  r = play("high", () => 45, 3 * 3600);
-  const late = tries(r), gaps = late.slice(1).map((x, i) => x - late[i]);
-  ok(Math.max(...gaps) <= (G.GOV.noDownS * 2 ** G.GOV.futileMax + 30) * 1000 && late.length >= 12,
-    `…up to ${G.GOV.noDownS * 2 ** G.GOV.futileMax / 60} min at most, and it keeps trying (${late.length} tries in three hours, longest wait ${Math.round(Math.max(...gaps) / 60000)} min)`);
-  const g2 = G.governor(60); g2.futileDown = 3;
-  let i = at("high"), t = 0;
-  while (t < 20000) { const dt = i === at("high") ? 45 : 16; t += dt; i = G.govStep(g2, dt, t, i); }
-  ok(L[i] === "medium" && g2.futileDown === 0, "a step down that helped starts the count over");
+  // one frame in eight takes 120 ms, the rest 16.7: the median is perfect, the picture is not
+  let n = 0;
+  r = play("high", (p) => (p === "high" && ++n % 8 === 0 ? 120 : 16.7), 60);
+  ok(r.changes.length === 1 && r.end === "medium", "8. a stuttering preset is stepped down from though its median frame is on time: " + JSON.stringify(r.changes));
+  n = 0;
+  r = play("high", () => (++n % 600 === 0 ? 300 : 16.7), 600);
+  ok(r.changes.length === 0, "…and one long frame every ten seconds is not a stutter");
+  // slow for the first 20 s only (the arrival), then a steady 60 Hz
+  r = play("high", (p, t) => (t < 20000 ? 45 : 16.7), 1200);
+  const back = r.changes.filter((c) => c.t > 20000);
+  ok(r.end === "high" && back.every((c) => at(c.to) > at(c.from)) && back[0].t >= 20000 + G.GOV.steadyS * 1000 - 1000, "…on a 60 Hz screen a device on time for five minutes climbs back: " + JSON.stringify(r.changes));
+  r = play("medium", () => 16.7, 3600);
+  ok(r.changes.length === 0, "…but never past the preset it was started on");
+  // the player picks High again after the governor left it
+  r = play("high", (p) => (p === "high" ? 45 : 16.7), 30);
+  ok(r.end === "medium" && r.g.upLeft[at("high")] === 1, "a preset left for being slow is remembered");
+  G.govStep(r.g, 16.7, r.t + 17, at("high"));
+  ok(!r.g.upLeft[at("high")] && r.g.home === at("high"), "…until the player picks it by hand: their choice clears it and becomes the one to climb back to");
+  // the next visit
+  const a = play("high", (p) => (p === "high" ? 45 : 14), 30), kept = JSON.parse(JSON.stringify(G.govKeep(a.g)));
+  const b = play("medium", (p) => (p === "high" ? 45 : 14), 100, 60, 0, G.governor(60, kept, 0));
+  ok(b.changes.length === 0 && b.g.home === at("high"), "what was learned is kept: the next visit does not try the slow preset again at once, and knows the player's choice");
+  ok(G.governor(60, { at: 99, home: "x" }, 0).home === null && G.governor(60, null).home === null, "…and a memory that is broken or absent is none");
 }
 
 // 9. THE REBUILD IS NOT THE VERDICT, AND A PRESET LEFT FOR BEING SLOW IS NOT CLIMBED BACK TO AT ONCE (2026-11-29, real traces on
@@ -125,6 +134,7 @@ const page = readFileSync(join(ROOT, "static", "land.js"), "utf8");
 ok(page.includes("const at = LADDER.indexOf(gfxPreset());\n  if (at < 0) { gov = null; return; }"), "the page governs only a preset (a player's Custom mix is left alone)");
 ok(/\bauto: 1[,} ]/.test(page.slice(page.indexOf("const SET_DEF ="), page.indexOf("const SET_DEF =") + 300)) && page.includes('sel("auto",'), "…on by default, with an opt-out in the panel");   // (SET_DEF gained keys after auto: the clouds, #183)
 ok(page.includes("!/HeadlessChrome/.test(navigator.userAgent) || new URLSearchParams(location.search).has(\"gov\")"), "…not in a headless browser unless asked (?gov)");
+ok(/governor\([^;]*localStorage\.getItem\(LS_GOV\)|LS_GOV/.test(page) && /localStorage\.setItem\(LS_GOV, JSON\.stringify\(govKeep\(gov\)\)\)/.test(page), "…keeps what it learned in this browser");
 ok(page.includes("govTick(now, gap);"), "…and decided in every frame, before it is drawn");
 
 console.log(fails ? `${fails} FAILED` : "ALL PASS");

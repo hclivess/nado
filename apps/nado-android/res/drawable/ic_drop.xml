@@ -2,6 +2,6 @@
 <!-- NADO's drop, as in the wallet's guide and the desktop tray -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
     android:viewportWidth="32" android:viewportHeight="32">
-  <path android:fillColor="#00C9A7" android:pathData="M16,2 C16,2 5.5,14 5.5,19.5 A10.5,10.5 0 0 0 26.5,19.5 C26.5,14 16,2 16,2 Z"/>
+  <path android:fillColor="#00AD93" android:pathData="M16,2 C16,2 5.5,14 5.5,19.5 A10.5,10.5 0 0 0 26.5,19.5 C26.5,14 16,2 16,2 Z"/>
   <path android:fillColor="#0B2A26" android:pathData="M12,18 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M20,18 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"/>
 </vector>

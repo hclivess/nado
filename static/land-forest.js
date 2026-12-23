@@ -28,6 +28,9 @@ export const SLOTS = [["broadleaf", 4], ["broadleaf", 5], ["birch", 6], ["birch"
 // wide 14.6 (2026-11-30, was 13): the oak spreads to REACH_SCALE 2.95 (land-species.js, an open-grown oak about as wide
 // as tall), 14.5 m across — the cell holds it whole, or every far broadleaf is cut to a column again
 export const ATLAS = { cols: 6, rows: 2, wide: 14.6, tall: 22, foot: 0.4 };   // (5.2 x 13 until the trees were drawn taller than their cells, #210)
+/** The far tiles' vertical card that turns to the eye (forestTile `bill`): how a crown's light normal leans, sideways and up
+ *  (at its foot, at its top) — the crossed cards' own numbers, read by the page's material too. */
+export const CROWN_LIGHT = { side: 0.75, foot: 0.35, top: 0.8 };
 export const slotOf = (kind, height) => SLOTS.findIndex((s) => s[0] === kind && s[1] === height);
 
 /** The mesher's place hash, in [0, 1): a tree's turn, size and phase are read from it (land-mesher placeTree), and the
@@ -69,37 +72,46 @@ export const mantleChance = (kind, col) => {
  *  { n trees, anchor (world metres), pos (each vertex's ROOT, from the anchor), off (the vertex from its root), nor,
  *  uv (the atlas), root (the root's chunk: cu, cv in `face`'s frame), col (the tree's own shade), idx } — eight vertices
  *  a tree, its four triangles indexed from both sides (the material draws front faces only and never flips a normal) —
- *  or { n: 0 } where none grows. */
-export function forestTile(face, tu, tv) {
+ *  or { n: 0 } where none grows.
+ *  FROM A DISTANCE ONE CARD IS A TREE (`bill`, 2026-12-23, #150 "fps very bad"): counted with the real mesher, the far trees were
+ *  1.78 of the 2.7 million triangles of a meadow on Medium — eight each, four of them facing away. A tile past the page's
+ *  billFrom is asked for in this form: one card of four vertices and two triangles, which the material turns to the eye about
+ *  the tree's own vertical. There `off` is (across, up, 0) in metres and `nor` the vertical at the root; everything else, the
+ *  mantle too, is as above. INVARIANT: same trees, same places, sizes and pictures in both forms — a tile changes form as the
+ *  player walks, and a tree must not jump when it does. */
+export function forestTile(face, tu, tv, bill = false) {
   const u0 = tu * TILE, v0 = tv * TILE, anchor = posOf(face, u0 + TILE / 2, v0 + TILE / 2, SEA);
   const roots = treeRoots(face, u0, v0, TILE).filter((r) => slotOf(r.tree.kind, r.tree.height) >= 0), n = roots.length;
   if (!n) return { n: 0 };
   const mant = roots.map((r) => hash3(r.wv + 41, r.wu + 7, r.face) < mantleChance(r.tree.kind, r.col)), nm = mant.filter(Boolean).length, q8 = n + nm;
-  const pos = new Float32Array(q8 * 24), off = new Float32Array(q8 * 24), nor = new Float32Array(q8 * 24), col = new Float32Array(q8 * 24);
-  const uv = new Float32Array(q8 * 16), root = new Float32Array(q8 * 16), idx = q8 * 8 > 65535 ? new Uint32Array(q8 * 24) : new Uint16Array(q8 * 24);
+  const planes = bill ? 1 : 2, nv = q8 * planes * 4, ni = q8 * (bill ? 6 : 24);
+  const pos = new Float32Array(nv * 3), off = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+  const uv = new Float32Array(nv * 2), root = new Float32Array(nv * 2), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const { cols, rows, wide, tall, foot } = ATLAS;
   // two crossed cards (8 vertices, both faces indexed) for card i: horizontal reach `half` along turn `a0`, from `lo` to `hi`
   // metres above the root, showing the slot's picture between rows v0 and v1 (fractions of the slot), lit as a crown
   const cards = (i, p, fr, a0, half, lo, hi, cx, cy, v0, v1, mir, shade, r) => {
-    for (let q = 0; q < 2; q++) {
+    for (let q = 0; q < planes; q++) {
       // card 0 lies along the model's own x (the picture was taken across it), card 1 square to it
       const a = a0 + q * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
       const ax = [fr.east[0] * ca + fr.north[0] * sa, fr.east[1] * ca + fr.north[1] * sa, fr.east[2] * ca + fr.north[2] * sa];
       for (let c = 0; c < 4; c++) {
-        const s = c & 1 ? 1 : -1, top = c >> 1, k = (i * 8 + q * 4 + c) * 3, k2 = (i * 8 + q * 4 + c) * 2;
+        const s = c & 1 ? 1 : -1, top = c >> 1, at = (i * planes + q) * 4 + c, k = at * 3, k2 = at * 2;
         const side = s * half, up = top ? hi : lo;
         for (let d = 0; d < 3; d++) {
           pos[k + d] = p[d] - anchor[d];
-          off[k + d] = ax[d] * side + fr.up[d] * up;
+          off[k + d] = bill ? [side, up, 0][d] : ax[d] * side + fr.up[d] * up;
           col[k + d] = shade;
         }
         // a crown takes the light as a round thing does: its sides face outward, its top the sky
-        const nx = ax[0] * s * 0.75 + fr.up[0] * (top ? 0.8 : 0.35), ny = ax[1] * s * 0.75 + fr.up[1] * (top ? 0.8 : 0.35), nz = ax[2] * s * 0.75 + fr.up[2] * (top ? 0.8 : 0.35), nl = Math.hypot(nx, ny, nz);
+        const L = CROWN_LIGHT, ns = bill ? 0 : s * L.side, nu = bill ? 1 : top ? L.top : L.foot;
+        const nx = ax[0] * ns + fr.up[0] * nu, ny = ax[1] * ns + fr.up[1] * nu, nz = ax[2] * ns + fr.up[2] * nu, nl = Math.hypot(nx, ny, nz);
         nor[k] = nx / nl; nor[k + 1] = ny / nl; nor[k + 2] = nz / nl;
         uv[k2] = (cx + (s * mir + 1) / 2) / cols; uv[k2 + 1] = (cy + (top ? v1 : v0)) / rows;
         root[k2] = Math.floor(r.u / CHUNK); root[k2 + 1] = Math.floor(r.v / CHUNK);
       }
-      const b = i * 8 + q * 4, o = (i * 2 + q) * 12;
+      const b = (i * planes + q) * 4, o = (i * planes + q) * (bill ? 6 : 12);
+      if (bill) { idx.set([b, b + 1, b + 3, b, b + 3, b + 2], o); continue; }   // (it always faces the eye: no back)
       idx.set([b, b + 1, b + 3, b, b + 3, b + 2, b, b + 3, b + 1, b, b + 2, b + 3], o);
     }
   };
@@ -120,7 +132,7 @@ export function forestTile(face, tu, tv) {
       cards(j++, p, fr, turn + Math.PI / 4, wide / 2 * sc * wid, -foot * sc, base * MANTLE.over * sc, cx, cy, v0, 1, -mir, shade * MANTLE.shade, r);
     }
   }
-  return { n, mantle: nm, anchor, pos, off, nor, uv, root, col, idx };
+  return { n, bill, mantle: nm, anchor, pos, off, nor, uv, root, col, idx };
 }
 
 // THE CANOPY BEYOND THE TREES (the Chlorophyll bar, operator 2026-11-21: a meadow under hills covered in forest to the

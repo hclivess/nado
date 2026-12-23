@@ -851,6 +851,29 @@ def regsnap_del(epoch: int):
     _write(lambda txn: txn.delete(f"regsnap:{int(epoch)}".encode(), db=_dbs()["meta"]))
 
 
+def prune_regsnap(floor_epoch: int, max_rows: int = 500):
+    """Delete the registry snapshots of epochs below `floor_epoch` (protocol.regsnap_floor of a FINALIZED height).
+    Returns how many went. Bounded per call. The keys are decimal text, so their order is not the epochs' order: every
+    key is looked at (about REGSNAP_RETENTION_EPOCHS of them once the backlog is gone), none is assumed past the end.
+    INVARIANT: only rows below the floor every snapshot payload applies too; they are outside the state root already."""
+    prefix = b"regsnap:"
+
+    def _do(txn):
+        meta, old = _dbs()["meta"], []
+        with txn.cursor(db=meta) as cur:
+            if cur.set_range(prefix):
+                for k in cur.iternext(keys=True, values=False):
+                    k = bytes(k)
+                    if not k.startswith(prefix) or len(old) >= max_rows:
+                        break
+                    if k[len(prefix):].isdigit() and int(k[len(prefix):]) < int(floor_epoch):
+                        old.append(k)
+        for k in old:
+            txn.delete(k, db=meta)
+        return len(old)
+    return _write(_do) if floor_epoch > 0 else 0
+
+
 def regsnap_get(epoch: int):
     """The frozen bonded registry for `epoch` as {address: info}, or None when no row is committed."""
     def _do(txn):

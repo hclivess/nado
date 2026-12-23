@@ -6,7 +6,7 @@
 <title>NADO Shared Block Production — no leader, no proposer, no waiting</title>
 <meta name="description" content="Every NADO node builds every block: no proposer, no leader, no waiting. Watch the next block as the network computes it, live." />
 <meta name="robots" content="index, follow" />
-<meta name="theme-color" content="#0b0f14" />
+<meta name="theme-color" content="#07100e" />
 <meta name="color-scheme" content="dark" />
 <link rel="canonical" href="https://nadochain.com/production" />
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -25,117 +25,75 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@nadochain" />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{
-    --bg:#0b0f14; --panel:#111823; --line:#1c2530; --txt:#e6edf3; --muted:#8b9bab; --faint:#5c6b7a;
-    --accent:#00ad93; --accent2:#00c9a7; --deep:#004438;
-    --pos:#3ad29f; --neg:#ff6b6b; --amber:#f5b74e;
-    --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
-  code{font-family:var(--mono);font-size:.92em;color:var(--accent2);background:#0b121b;padding:1px 5px;border-radius:5px}
-  a{color:var(--accent2);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-  .glow{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
-    radial-gradient(60% 50% at 50% -10%,rgba(0,173,147,.12),transparent 70%),
-    radial-gradient(40% 40% at 90% 10%,rgba(0,201,167,.07),transparent 70%)}
-  .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;will-change:transform;mix-blend-mode:screen;pointer-events:none}
-  .orb.a{width:46vw;height:46vw;max-width:620px;max-height:620px;top:-12%;left:-8%;background:radial-gradient(circle,rgba(0,173,147,.55),transparent 68%);animation:drift1 26s ease-in-out infinite}
-  .orb.b{width:40vw;height:40vw;max-width:540px;max-height:540px;top:8%;right:-10%;background:radial-gradient(circle,rgba(0,201,167,.42),transparent 68%);animation:drift2 32s ease-in-out infinite}
-  @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(6vw,7vh) scale(1.12)}66%{transform:translate(-4vw,3vh) scale(.94)}}
-  @keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-7vw,6vh) scale(1.16)}}
-  @media(prefers-reduced-motion:reduce){.orb{animation:none!important}}
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:16px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.5px;font-size:20px;color:var(--txt)}
-  .brand img{width:34px;height:34px}
-  .brand:hover{text-decoration:none}
-  nav a{color:var(--muted);margin-left:22px;font-size:15px;font-weight:600}
-  nav a:hover,nav a.here{color:var(--txt);text-decoration:none}
-  .hero{text-align:center;padding:40px 0 18px}
-  .hero h1{font-size:clamp(30px,5.4vw,52px);line-height:1.08;margin:0 0 14px;letter-spacing:-.5px}
-  .hero h1 .g{background:linear-gradient(120deg,var(--accent2),#7fe9d6);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p{color:var(--muted);max-width:760px;margin:0 auto;font-size:18px}
-  section{padding:44px 0;border-top:1px solid var(--line)}
-  h2{font-size:clamp(22px,3.4vw,30px);margin:0 0 6px}
-  h3{margin:0 0 8px;font-size:18px}
-  .sub{color:var(--muted);margin:0 0 26px;max-width:760px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
-  .card p{margin:0;color:var(--muted);font-size:15px}
-  .note{background:rgba(0,173,147,.06);border:1px solid rgba(0,173,147,.25);border-radius:14px;padding:16px 18px;color:var(--muted);font-size:14.5px}
-  .diagram{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-x:auto}
-  .diagram svg{width:100%;height:auto;display:block;min-width:640px}
-  .cap{color:var(--faint);font-size:13.5px;margin:10px 4px 0}
-  table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.4px}
-  tr:last-child td{border-bottom:0}
-  td.y{color:var(--pos)} td.n{color:var(--neg)} td.m{color:var(--amber)}
-  .tblwrap{overflow-x:auto}
-  /* simulation */
-  .sim{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-  .sim .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-  .btn{display:inline-block;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#00110e;font-weight:700;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;font-size:14px}
-  .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
-  .btn:disabled{opacity:.45;cursor:default}
-  .nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-  .node{background:#0b121b;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:150px;transition:border-color .3s,box-shadow .3s}
-  .node.ok{border-color:rgba(0,201,167,.6);box-shadow:0 0 0 1px rgba(0,201,167,.25) inset}
-  .node.bad{border-color:rgba(245,183,78,.7)}
-  .node h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
-  .chips{display:flex;flex-wrap:wrap;gap:5px;min-height:52px}
-  .chip{font:11px/1 var(--mono);background:#13202b;border:1px solid #223140;color:var(--txt);padding:4px 6px;border-radius:6px}
-  .chip.new{border-color:var(--amber);color:var(--amber)}
-  .hash{font:12px/1.3 var(--mono);color:var(--accent2);margin-top:10px;word-break:break-all}
-  .hash.bad{color:var(--amber)}
-  .status{margin-top:12px;color:var(--muted);font-size:14px;min-height:22px}
-  /* live */
-  .live{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-  .stat{background:#0b121b;border:1px solid var(--line);border-radius:12px;padding:14px}
-  .stat .k{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
-  .stat .v{font:600 22px/1.2 var(--mono);color:var(--txt);margin-top:4px;word-break:break-all}
-  .stat .v.small{font-size:13px;color:var(--accent2)}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:middle}
-  .dot.on{background:var(--pos);box-shadow:0 0 10px rgba(58,210,159,.7)}
-  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--faint);font-size:13.5px}
-  footer a{color:var(--muted)}
-  /* UNIVERSAL NAV (2026-09-13): the same links on every page; the wallet CTA is a small button. */
-  nav a.here{color:var(--txt)}
-  nav a.btn{color:#04110a;padding:7px 13px;font-size:14px;border-radius:10px}
-  nav a.btn:hover{color:#04110a}
-  /* PHONE NAV, SAME AS index/apps: at phone width the ten links wrap into a centred block under the brand instead of
+:root{ --page:1040px }
+:root{ --deep:#004438; --pos:#3ad29f; --neg:#ff6b6b; --amber:#f5b74e }
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.note{background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.25);border-radius:var(--radius);padding:16px 18px;color:var(--muted);font-size:14.5px}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;overflow-x:auto}
+.diagram svg{width:100%;height:auto;display:block;min-width:640px}
+.cap{color:var(--faint);font-size:13.5px;margin:10px 4px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px;}
+tr:last-child td{border-bottom:0}
+td.y{color:var(--pos)}
+td.n{color:var(--neg)}
+td.m{color:var(--amber)}
+.tblwrap{overflow-x:auto}
+/* simulation */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.sim .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.node{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px;min-height:150px;transition:border-color .3s,box-shadow .3s}
+.node.ok{border-color:rgba(var(--accent-rgb),.6);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25) inset}
+.node.bad{border-color:rgba(245,183,78,.7)}
+.node h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:5px;min-height:52px}
+.chip.new{border-color:var(--amber);color:var(--amber)}
+.hash{font:12px/1.3 var(--mono);color:var(--accent2);margin-top:10px;word-break:break-all}
+.hash.bad{color:var(--amber)}
+.status{margin-top:12px;color:var(--muted);font-size:14px;min-height:22px}
+/* live */
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stat .k{color:var(--muted);font-size:12.5px;}
+.stat .v{font:600 22px/1.2 var(--mono);color:var(--txt);margin-top:4px;word-break:break-all}
+.stat .v.small{font-size:13px;color:var(--accent2)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--pos);box-shadow:0 0 10px rgba(58,210,159,.7)}
+/* PHONE NAV, SAME AS index/apps: at phone width the ten links wrap into a centred block under the brand instead of
      a ragged left-aligned run with a 22px indent on every line (measured 2026-09-29 at 360/412). */
-  @media(max-width:560px){
-    header{justify-content:center;text-align:center}
-    nav{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}
-    nav a{margin-left:0}
-  }
 </style>
 </head>
-<body>
-<div class="glow"><span class="orb a"></span><span class="orb b"></span></div>
+<body class="site">
+<!-- the official sites, the same strip static/i18n.js draws on every app page; both lists are held equal by
+     tests/test_every_official_page_links_the_other_official_sites.py -->
+<nav id="nadoSiteBar" aria-label="NADO">
+  <a href="https://nadochain.com/" class="home" aria-current="page">nadochain.com</a>
+  <a href="https://get.nadochain.com/" data-i18n="nav.wallet">Wallet</a>
+  <a href="https://dex.nadochain.com/" data-i18n="nav.dex">DEX</a>
+  <a href="https://airdrop.nadochain.com/" data-i18n="nav.airdrop">Airdrop</a>
+  <a href="https://nadochain.com/apps" data-i18n="nav.apps">Apps</a>
+  <a href="https://forum.nadochain.com/" data-i18n="nav.forum">Forum</a>
+</nav>
 <div class="wrap">
 
   <header>
     <a class="brand" href="/"><img src="/logo.svg" alt="" /> NADO</a>
-    <nav>
+    <nav class="links">
       <a href="/#what" data-i18n="nav.what">What</a>
       <a href="/#features" data-i18n="nav.features">Features</a>
       <a href="/#build" data-i18n="nav.build">Build</a>
       <a class="here" href="/production" data-i18n="nav.production">Production</a>
       <a href="/emission" data-i18n="nav.emission">Emission</a>
-      <a href="/apps" data-i18n="nav.apps">Apps</a>
-      <a href="https://dex.nadochain.com/" data-i18n="nav.dex">DEX</a>
-      <a href="https://airdrop.nadochain.com/" data-i18n="nav.airdrop">Airdrop</a>
       <a href="/#treasury" data-i18n="nav.treasury">Treasury</a>
-      <a href="https://forum.nadochain.com" data-i18n="nav.forum">Forum</a>
       <a href="https://github.com/hclivess/nado">GitHub</a>
-      <a class="btn" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
     </nav>
+    <a class="btn primary" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
   </header>
 
   <div class="hero">
@@ -169,37 +127,37 @@
       <svg viewBox="0 0 960 330" xmlns="http://www.w3.org/2000/svg" role="img">
         <defs>
           <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" fill="#00c9a7"/>
+            <path d="M0,0 L10,5 L0,10 z" fill="#35d6b4"/>
           </marker>
         </defs>
         <!-- inputs -->
         <rect x="20" y="30" width="200" height="120" rx="14" fill="#0b121b" stroke="#1c2530"/>
-        <text x="120" y="56" text-anchor="middle" fill="#8b9bab" font-size="12" font-family="system-ui">INPUTS — identical on every node</text>
+        <text x="120" y="56" text-anchor="middle" fill="#8b9bab" font-size="12">INPUTS — identical on every node</text>
         <text x="40" y="84" fill="#e6edf3" font-size="13" font-family="ui-monospace,Menlo,monospace">parent block</text>
         <text x="40" y="106" fill="#e6edf3" font-size="13" font-family="ui-monospace,Menlo,monospace">epoch beacon (RANDAO)</text>
         <text x="40" y="128" fill="#e6edf3" font-size="13" font-family="ui-monospace,Menlo,monospace">mempool (mature txs)</text>
         <!-- function -->
         <rect x="300" y="20" width="360" height="140" rx="14" fill="#0e1a1c" stroke="#00ad93"/>
-        <text x="480" y="46" text-anchor="middle" fill="#00c9a7" font-size="12" font-family="system-ui" font-weight="700">THE BLOCK FUNCTION — the same code, everywhere</text>
+        <text x="480" y="46" text-anchor="middle" fill="#35d6b4" font-size="12" font-weight="700">THE BLOCK FUNCTION — the same code, everywhere</text>
         <text x="322" y="74" fill="#e6edf3" font-size="12.5" font-family="ui-monospace,Menlo,monospace">winner  = draw(beacon, height, registries)</text>
         <text x="322" y="96" fill="#e6edf3" font-size="12.5" font-family="ui-monospace,Menlo,monospace">txs     = mature(pool, height), sorted by txid</text>
         <text x="322" y="118" fill="#e6edf3" font-size="12.5" font-family="ui-monospace,Menlo,monospace">weight  = parent + bonded shares + 1</text>
         <text x="322" y="140" fill="#e6edf3" font-size="12.5" font-family="ui-monospace,Menlo,monospace">hash    = H(height, parent, winner, txs, …)</text>
-        <line x1="222" y1="90" x2="298" y2="90" stroke="#00c9a7" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="222" y1="90" x2="298" y2="90" stroke="#35d6b4" stroke-width="2" marker-end="url(#arr)"/>
         <!-- nodes -->
-        <g font-family="system-ui" font-size="12">
+        <g font-size="12">
           <rect x="740" y="20" width="200" height="40" rx="10" fill="#0b121b" stroke="#1c2530"/>
-          <text x="760" y="45" fill="#8b9bab">node A</text><text x="930" y="45" text-anchor="end" fill="#00c9a7" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
+          <text x="760" y="45" fill="#8b9bab">node A</text><text x="930" y="45" text-anchor="end" fill="#35d6b4" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
           <rect x="740" y="70" width="200" height="40" rx="10" fill="#0b121b" stroke="#1c2530"/>
-          <text x="760" y="95" fill="#8b9bab">node B (a phone)</text><text x="930" y="95" text-anchor="end" fill="#00c9a7" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
+          <text x="760" y="95" fill="#8b9bab">node B (a phone)</text><text x="930" y="95" text-anchor="end" fill="#35d6b4" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
           <rect x="740" y="120" width="200" height="40" rx="10" fill="#0b121b" stroke="#1c2530"/>
-          <text x="760" y="145" fill="#8b9bab">node C</text><text x="930" y="145" text-anchor="end" fill="#00c9a7" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
+          <text x="760" y="145" fill="#8b9bab">node C</text><text x="930" y="145" text-anchor="end" fill="#35d6b4" font-family="ui-monospace,Menlo,monospace">#83885 · 7f3a…c1</text>
         </g>
-        <line x1="662" y1="60" x2="738" y2="40" stroke="#00c9a7" stroke-width="2" marker-end="url(#arr)"/>
-        <line x1="662" y1="90" x2="738" y2="90" stroke="#00c9a7" stroke-width="2" marker-end="url(#arr)"/>
-        <line x1="662" y1="120" x2="738" y2="140" stroke="#00c9a7" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="662" y1="60" x2="738" y2="40" stroke="#35d6b4" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="662" y1="90" x2="738" y2="90" stroke="#35d6b4" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="662" y1="120" x2="738" y2="140" stroke="#35d6b4" stroke-width="2" marker-end="url(#arr)"/>
         <!-- caption row -->
-        <g font-family="system-ui" font-size="12.5" fill="#8b9bab">
+        <g font-size="12.5" fill="#8b9bab">
           <text x="20" y="200">No node sends a block to another. Each one <tspan fill="#e6edf3">computes</tspan> it, applies it, and moves on — the winner is credited by address,</text>
           <text x="20" y="220">so it can be asleep, and the block hash carries neither a timestamp nor a signature, so no local clock and no key can make it differ.</text>
           <text x="20" y="256" fill="#f5b74e">The one thing that can differ is the mempool.</text>

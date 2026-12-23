@@ -143,7 +143,7 @@ async def run():
                "the feedback offers a sign-in button, not just text")
 
             # sign-in must hand off to the wallet with a return address back here
-            await ev("document.getElementById('btnSignIn').click()")
+            await ev("document.getElementById('hdrWallet').click()")
             await asyncio.sleep(7)
             url = (await ev("location.href")) or ""
             ck("get.nadochain.com" in url, "Sign in hands off to the wallet", url[:70])

@@ -19,6 +19,7 @@
   "device.hint.androidNone": "جاءت بيانات الاعتماد هذه بلا توثيق عتادي. استخدم Chrome على هاتف غير معدَّل الجذر بمحمّل إقلاع مقفل، واختر الهاتف نفسه (لا مفتاح مرور متزامنًا) وأعد المحاولة.",
   "device.hint.unlocked": "محمّل الإقلاع في هذا الهاتف غير مقفل أو أنه يشغّل نظامًا معدّلًا، لذا لا تستطيع شريحته أن تضمنه. إعادة قفل محمّل الإقلاع مع النظام الأصلي للهاتف تجعله مؤهلًا (يعيد هذا ضبط الهاتف — انسخه احتياطيًا أولًا). أو استخدم حاسوب Windows أو Linux بـ TPM 2.0، أو Ledger أو Trezor — أو «التوثيق من جهاز آخر».",
   "device.hint.batch": "يحمل هذا الهاتف شهادة توثيق دفعة تتشاركها وحدات كثيرة (بلا توفير مفاتيح عن بُعد)، فلا تستطيع الشبكة ربطه بهوية واحدة. استخدم هاتف صدر مع Android 13+ مع خدمات Google Play، أو حاسوب Windows أو Linux بـ TPM 2.0، أو Ledger أو Trezor — أو «التوثيق من جهاز آخر». التحديث لا يغيّر ذلك: تُكتب الشهادة في الهاتف في المصنع.",
+  "device.hint.refill": "أجاب الهاتف هذه المرة بشهادة المصنع، ريثما تتجدد شهادته الخاصة. يجلب Android شهادة جديدة من Google تلقائيًا: أبقِ الهاتف متصلًا بالإنترنت وحاول مرة أخرى بعد بضع دقائق. إن بقيت هذه الرسالة غدًا فاستخدم «التوثيق من جهاز آخر».",
   "device.hint.cancelled": "أُلغيت المطالبة. أعد المحاولة وأكّد على الجهاز.",
   "device.hint.expired": "انتهت صلاحية شهادة توثيق هذا الهاتف. على هاتف صدر مع Android 13+ مع خدمات Google Play تتجدد تلقائيًا عند الاتصال بالإنترنت — أعد التشغيل وانتظر بضع دقائق ثم أعد المحاولة. لا يمكن ربط هاتف أقدم بشهادة مصنع: استخدم جهازًا آخر.",
   "device.hint.format": "صيغة التوثيق {f} غير مقبولة: استخدم هاتف Android (صدر مع 13+)، أو حاسوب Windows أو Linux بـ TPM 2.0، أو Ledger أو Trezor — أو التوثيق من جهاز آخر.",
@@ -56,10 +57,12 @@
   "device.unsupported": "لا يستطيع هذا المتصفح توثيق الجهاز (لا يوجد مصادق منصة WebAuthn).",
   "device.verify": "التحقق من هذا الجهاز",
   "device.weak": "التوثيق موجود لكنه لا ينتهي بجذر شركة مصنّعة مثبّت",
-  "device.helloClosed": "يسجّل هذا الحاسوب عبر تطبيق NADO: يُثبت شريحة الأمان في الحاسوب مرة واحدة مدى الحياة، ويُبقي هذه الهوية حاضرة تلقائيًا. نزّله من الأسفل.",
-  "device.appSignup": "يسجّل هذا الهاتف عبر تطبيق NADO: نزّله من الأسفل وافتحه واضغط انضمام — يعيدك إلى هنا للتأكيد، ثم يُبقي هذه الهوية حاضرة من تلقاء نفسه.",
   "device.appSignupLine": "ينضم هذا الهاتف عبر تطبيق NADO — ثلاث لمسات، في الأسفل.",
-  "device.appCheckLine": "اضغط ابدأ لفحص هذا الهاتف — إذا كان مؤهلًا، ينضم عبر تطبيق NADO."
+  "device.appCheckLine": "اضغط ابدأ لفحص هذا الهاتف — إذا كان مؤهلًا، ينضم عبر تطبيق NADO.",
+  "device.appStarted": "بدأ التنزيل.",
+  "device.appNext": "افتح الملف الذي نزّلته: يُثبت تطبيق NADO شريحة الأمان في هذا الحاسوب مرة واحدة مدى الحياة. أبقِ هذه الصفحة مفتوحة وستُكمل التسجيل عند وصول الإثبات.",
+  "device.appLinux": "على لينكس، اسمح أولًا بتشغيل الملف (الخصائص ← الأذونات، أو chmod +x).",
+  "device.appAgain": "التنزيل مرة أخرى"
  },
  "cs": {
   "device.attestSkipped": "Atestace zařízení není k dispozici: {e}",
@@ -81,6 +84,7 @@
   "device.hint.androidNone": "Tento údaj přišel bez hardwarové atestace. Použijte Chrome na nerootnutém telefonu se zamčeným bootloaderem, zvolte samotný telefon (ne synchronizovaný passkey) a zkuste to znovu.",
   "device.hint.unlocked": "Tento telefon má odemčený zavaděč nebo běží na upraveném systému, takže se za něj jeho čip nemůže zaručit. Opětovné zamčení zavaděče s původním systémem telefonu ho zpřístupní (telefon se tím resetuje — nejdřív si ho zálohujte). Nebo použijte Windows či Linux PC s TPM 2.0, Ledger nebo Trezor — nebo Ověřit z jiného zařízení.",
   "device.hint.batch": "Tento telefon nese dávkový atestační certifikát sdílený mnoha kusy (bez vzdáleného poskytování klíčů), síť ho tedy nemůže svázat s jednou identitou. Použijte telefon dodaný s Androidem 13+ a službami Google Play, Windows nebo Linux PC s TPM 2.0, Ledger nebo Trezor — nebo Ověřit z jiného zařízení. Aktualizace to nezmění: certifikát je do telefonu zapsán už ve výrobě.",
+  "device.hint.refill": "Telefon tentokrát odpověděl svým továrním certifikátem, protože se jeho osobní certifikát právě obnovuje. Android si nový stáhne od Googlu sám: nechte telefon online a zkuste to znovu za pár minut. Pokud tu tato zpráva bude i zítra, použijte Ověřit z jiného zařízení.",
   "device.hint.cancelled": "Výzva byla zrušena. Zkuste to znovu a potvrďte na zařízení.",
   "device.hint.expired": "Atestační certifikát tohoto telefonu vypršel. Na telefonu dodaném s Androidem 13+ se službami Google Play se obnoví sám, když je telefon online — restartujte, počkejte pár minut a zkuste to znovu. Starší telefon s továrním certifikátem svázat nelze: použijte jiné zařízení.",
   "device.hint.format": "Formát atestace {f} není přijímán: použijte telefon s Androidem (z výroby 13+), Windows nebo Linux PC s TPM 2.0, Ledger nebo Trezor — nebo Ověřit z jiného zařízení.",
@@ -118,10 +122,12 @@
   "device.unsupported": "Tento prohlížeč neumí atestovat zařízení (chybí platformní autentikátor WebAuthn).",
   "device.verify": "Ověřit toto zařízení",
   "device.weak": "Atestace existuje, ale nekončí u pevně daného kořene výrobce",
-  "device.helloClosed": "Tento počítač se registruje aplikací NADO: jednou a natrvalo prokáže bezpečnostní čip počítače a sama udržuje tuto identitu přítomnou. Stáhněte si ji níže.",
-  "device.appSignup": "Tento telefon se registruje aplikací NADO: stáhněte ji níže, otevřete ji a klepněte na Připojit — vrátí vás sem k potvrzení a pak udržuje tuto identitu přítomnou sama.",
   "device.appSignupLine": "Tento telefon se připojuje přes aplikaci NADO — tři klepnutí, níže.",
-  "device.appCheckLine": "Stiskněte Start a ověřte tento telefon — pokud vyhoví, připojí se přes aplikaci NADO."
+  "device.appCheckLine": "Stiskněte Start a ověřte tento telefon — pokud vyhoví, připojí se přes aplikaci NADO.",
+  "device.appStarted": "Stahování začalo.",
+  "device.appNext": "Otevřete stažený soubor: aplikace NADO jednou a natrvalo prokáže bezpečnostní čip tohoto počítače. Nechte tuto stránku otevřenou, registraci dokončí, jakmile důkaz dorazí.",
+  "device.appLinux": "Na Linuxu nejprve povolte spuštění souboru (Vlastnosti → Oprávnění, nebo chmod +x).",
+  "device.appAgain": "Stáhnout znovu"
  },
  "de": {
   "device.attestSkipped": "Geräteattestierung nicht verfügbar: {e}",
@@ -143,6 +149,7 @@
   "device.hint.androidNone": "Diese Anmeldeinformation kam ohne Hardware-Attestierung. Nutze Chrome auf einem nicht gerooteten Telefon mit gesperrtem Bootloader, wähle das Telefon selbst (keinen synchronisierten Passkey) und versuche es erneut.",
   "device.hint.unlocked": "Der Bootloader dieses Telefons ist entsperrt oder es läuft ein verändertes System, daher kann sein Chip nicht dafür bürgen. Den Bootloader mit dem Originalsystem des Telefons wieder zu sperren macht es zulässig (das setzt das Telefon zurück – vorher sichern). Oder nutze einen Windows- oder Linux-PC mit TPM 2.0, einen Ledger oder Trezor – oder Von einem anderen Gerät attestieren.",
   "device.hint.batch": "Dieses Telefon trägt ein Batch-Attestierungszertifikat, das viele Geräte teilen (kein Remote Key Provisioning); das Netz kann es daher nicht an eine Identität binden. Nutze ein Android-Telefon ab Werk 13+ mit Google-Play-Diensten, einen Windows- oder Linux-PC mit TPM 2.0, einen Ledger oder Trezor – oder Von einem anderen Gerät attestieren. Ein Update ändert daran nichts: Das Zertifikat wird im Werk in das Telefon geschrieben.",
+  "device.hint.refill": "Das Telefon hat diesmal mit seinem Werkszertifikat geantwortet, während sein persönliches erneuert wird. Android holt sich das neue selbst von Google: Lass das Telefon online und versuche es in ein paar Minuten erneut. Steht diese Meldung morgen noch hier, nutze „Von einem anderen Gerät attestieren“.",
   "device.hint.cancelled": "Die Abfrage wurde abgebrochen. Versuche es erneut und bestätige auf dem Gerät.",
   "device.hint.expired": "Das Attestierungszertifikat dieses Telefons ist abgelaufen. Auf einem Telefon ab Werk mit Android 13+ und Google-Play-Diensten erneuert es sich online von selbst – neu starten, ein paar Minuten warten, erneut versuchen. Ein älteres Telefon mit Werkszertifikat lässt sich nicht binden: nutze ein anderes Gerät.",
   "device.hint.format": "Attestierungsformat {f} wird nicht akzeptiert: nutze ein Android-Telefon (ab Werk 13+), einen Windows- oder Linux-PC mit TPM 2.0, einen Ledger oder Trezor – oder Von einem anderen Gerät attestieren.",
@@ -180,10 +187,12 @@
   "device.unsupported": "Dieser Browser kann kein Gerät attestieren (kein WebAuthn-Plattform-Authenticator).",
   "device.verify": "Dieses Gerät verifizieren",
   "device.weak": "Attestierung vorhanden, aber ohne verankerte Hersteller-Wurzel",
-  "device.helloClosed": "Dieser PC meldet sich mit der NADO-App an: Sie weist den Sicherheitschip des PCs einmal und dauerhaft nach und hält diese Identität selbstständig präsent. Unten herunterladen.",
-  "device.appSignup": "Dieses Telefon meldet sich mit der NADO-App an: Laden Sie sie unten herunter, öffnen Sie sie und tippen Sie auf Beitreten — sie bringt Sie zum Bestätigen hierher zurück und hält diese Identität danach von selbst präsent.",
   "device.appSignupLine": "Dieses Telefon tritt über die NADO-App bei — drei Tipps, unten.",
-  "device.appCheckLine": "Tippen Sie auf Start, um dieses Telefon zu prüfen — wenn es geeignet ist, tritt es über die NADO-App bei."
+  "device.appCheckLine": "Tippen Sie auf Start, um dieses Telefon zu prüfen — wenn es geeignet ist, tritt es über die NADO-App bei.",
+  "device.appStarted": "Der Download hat begonnen.",
+  "device.appNext": "Öffne die heruntergeladene Datei: Die NADO-App weist den Sicherheitschip dieses Computers einmal und dauerhaft nach. Lass diese Seite offen, sie schließt die Anmeldung ab, sobald der Nachweis eintrifft.",
+  "device.appLinux": "Unter Linux erlaube zuerst das Ausführen der Datei (Eigenschaften → Zugriffsrechte oder chmod +x).",
+  "device.appAgain": "Erneut herunterladen"
  },
  "en": {
   "device.attestSkipped": "Device attestation unavailable: {e}",
@@ -205,6 +214,7 @@
   "device.hint.androidNone": "This credential came without hardware attestation. Use Chrome on an unrooted phone with a locked bootloader, choose the phone itself (not a synced passkey), and retry.",
   "device.hint.unlocked": "This phone's bootloader is unlocked or it runs a modified system, so its chip cannot vouch for it. Locking the bootloader again with the phone's original system makes it eligible (this resets the phone — back it up first). Or use a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.",
   "device.hint.batch": "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android phone that shipped with 13+ (Google Play services), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. An update does not change this: the certificate is written into the phone at the factory.",
+  "device.hint.refill": "This phone answered with its factory certificate this time, while its personal one is being renewed. Android fetches a new one from Google by itself: keep the phone online and try again in a few minutes. If this message is still here tomorrow, use Attest from another device.",
   "device.hint.cancelled": "The prompt was cancelled. Retry and confirm on the device.",
   "device.hint.expired": "This phone's attestation certificate has expired. On a phone that shipped with Android 13+ and has Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.",
   "device.hint.format": "Attestation format {f} is not accepted: use an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.",
@@ -242,10 +252,12 @@
   "device.unsupported": "This browser cannot attest a device (no WebAuthn platform authenticator).",
   "device.verify": "Verify this device",
   "device.weak": "Attestation present but not a pinned vendor root",
-  "device.helloClosed": "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below.",
-  "device.appSignup": "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself.",
   "device.appSignupLine": "This phone joins through the NADO app — three taps, below.",
-  "device.appCheckLine": "Press Start to check this phone — if it qualifies, it joins through the NADO app."
+  "device.appCheckLine": "Press Start to check this phone — if it qualifies, it joins through the NADO app.",
+  "device.appStarted": "Your download has started.",
+  "device.appNext": "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives.",
+  "device.appLinux": "On Linux, allow the file to run first (Properties → Permissions, or chmod +x).",
+  "device.appAgain": "Download again"
  },
  "es": {
   "device.attestSkipped": "Atestación del dispositivo no disponible: {e}",
@@ -267,6 +279,7 @@
   "device.hint.androidNone": "Esta credencial llegó sin atestación de hardware. Usa Chrome en un teléfono sin root y con el bootloader bloqueado, elige el propio teléfono (no una passkey sincronizada) y reintenta.",
   "device.hint.unlocked": "El cargador de arranque de este teléfono está desbloqueado o ejecuta un sistema modificado, así que su chip no puede responder por él. Volver a bloquear el cargador de arranque con el sistema original del teléfono lo hace apto (esto restablece el teléfono: haz una copia de seguridad antes). O usa un PC con Windows o Linux con TPM 2.0, un Ledger o Trezor, o Atestar desde otro dispositivo.",
   "device.hint.batch": "Este teléfono lleva un certificado de atestación por lote compartido por muchas unidades (sin aprovisionamiento remoto de claves), así que la red no puede vincularlo a una identidad. Usa un teléfono que salió con Android 13+ y servicios de Google Play, un PC con Windows o Linux y TPM 2.0, un Ledger o Trezor, o Atestiguar desde otro dispositivo. Una actualización no lo cambia: el certificado se graba en el teléfono en fábrica.",
+  "device.hint.refill": "Esta vez el teléfono respondió con su certificado de fábrica, mientras se renueva el suyo personal. Android obtiene uno nuevo de Google por sí solo: mantén el teléfono conectado e inténtalo de nuevo en unos minutos. Si mañana sigue este mensaje, usa Atestiguar desde otro dispositivo.",
   "device.hint.cancelled": "Se canceló la solicitud. Reintenta y confirma en el dispositivo.",
   "device.hint.expired": "El certificado de atestación de este teléfono ha caducado. En un teléfono que salió con Android 13+ y servicios de Google Play se renueva solo al estar en línea: reinicia, espera unos minutos y reintenta. Un teléfono antiguo con certificado de fábrica no puede vincularse: usa otro dispositivo.",
   "device.hint.format": "El formato de atestación {f} no se acepta: usa un teléfono Android (lanzado con 13+), un PC con Windows o Linux y TPM 2.0, un Ledger o Trezor, o Atestiguar desde otro dispositivo.",
@@ -304,10 +317,12 @@
   "device.unsupported": "Este navegador no puede atestar un dispositivo (sin autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
   "device.weak": "Atestación presente pero sin raíz de fabricante fijada",
-  "device.helloClosed": "Este PC se registra con la app NADO: demuestra el chip de seguridad del PC una vez, de por vida, y mantiene esta identidad presente por sí sola. Descárgala abajo.",
-  "device.appSignup": "Este teléfono se registra con la app NADO: descárgala abajo, ábrela y toca Unirse — te trae de vuelta aquí para confirmar y luego mantiene esta identidad presente por sí sola.",
   "device.appSignupLine": "Este teléfono se une con la app NADO — tres toques, abajo.",
-  "device.appCheckLine": "Pulsa Iniciar para comprobar este teléfono — si cumple, se une con la app NADO."
+  "device.appCheckLine": "Pulsa Iniciar para comprobar este teléfono — si cumple, se une con la app NADO.",
+  "device.appStarted": "La descarga ha comenzado.",
+  "device.appNext": "Abre el archivo descargado: la app NADO demuestra el chip de seguridad de este ordenador una vez, de por vida. Deja esta página abierta y completará el registro cuando llegue la prueba.",
+  "device.appLinux": "En Linux, permite primero que el archivo se ejecute (Propiedades → Permisos, o chmod +x).",
+  "device.appAgain": "Descargar de nuevo"
  },
  "fr": {
   "device.attestSkipped": "Attestation de l'appareil indisponible : {e}",
@@ -329,6 +344,7 @@
   "device.hint.androidNone": "Cet identifiant est arrivé sans attestation matérielle. Utilisez Chrome sur un téléphone non rooté au bootloader verrouillé, choisissez le téléphone lui-même (pas une passkey synchronisée) et réessayez.",
   "device.hint.unlocked": "Le chargeur d'amorçage de ce téléphone est déverrouillé ou il exécute un système modifié : sa puce ne peut donc pas se porter garante de lui. Reverrouiller le chargeur d'amorçage avec le système d'origine du téléphone le rend éligible (cela réinitialise le téléphone — sauvegardez-le d'abord). Ou utilisez un PC Windows ou Linux avec TPM 2.0, un Ledger ou un Trezor — ou Attester depuis un autre appareil.",
   "device.hint.batch": "Ce téléphone porte un certificat d'attestation de lot partagé par de nombreuses unités (pas de provisionnement distant des clés) ; le réseau ne peut donc pas le lier à une identité. Utilisez un téléphone sorti avec Android 13+ et les services Google Play, un PC Windows ou Linux avec TPM 2.0, un Ledger ou un Trezor — ou Attester depuis un autre appareil. Une mise à jour n'y change rien : le certificat est inscrit dans le téléphone en usine.",
+  "device.hint.refill": "Cette fois, le téléphone a répondu avec son certificat d'usine, pendant que son certificat personnel se renouvelle. Android en récupère un nouveau auprès de Google tout seul : gardez le téléphone en ligne et réessayez dans quelques minutes. Si ce message est encore là demain, utilisez Attester depuis un autre appareil.",
   "device.hint.cancelled": "L'invite a été annulée. Réessayez et confirmez sur l'appareil.",
   "device.hint.expired": "Le certificat d'attestation de ce téléphone a expiré. Sur un téléphone sorti avec Android 13+ et les services Google Play, il se renouvelle seul en ligne : redémarrez, patientez quelques minutes et réessayez. Un téléphone plus ancien avec un certificat d'usine ne peut pas être lié : utilisez un autre appareil.",
   "device.hint.format": "Le format d'attestation {f} n'est pas accepté : utilisez un téléphone Android (sorti avec 13+), un PC Windows ou Linux avec TPM 2.0, un Ledger ou un Trezor — ou Attester depuis un autre appareil.",
@@ -366,10 +382,12 @@
   "device.unsupported": "Ce navigateur ne peut pas attester un appareil (pas d'authentificateur de plateforme WebAuthn).",
   "device.verify": "Vérifier cet appareil",
   "device.weak": "Attestation présente mais sans racine de fabricant figée",
-  "device.helloClosed": "Ce PC s'inscrit avec l'app NADO : elle prouve la puce de sécurité du PC une fois pour toutes et garde cette identité présente toute seule. Téléchargez-la ci-dessous.",
-  "device.appSignup": "Ce téléphone s'inscrit avec l'app NADO : téléchargez-la ci-dessous, ouvrez-la et touchez Rejoindre — elle vous ramène ici pour confirmer, puis garde cette identité présente toute seule.",
   "device.appSignupLine": "Ce téléphone rejoint via l'app NADO — trois touches, ci-dessous.",
-  "device.appCheckLine": "Touchez Démarrer pour vérifier ce téléphone — s'il est éligible, il rejoint avec l'app NADO."
+  "device.appCheckLine": "Touchez Démarrer pour vérifier ce téléphone — s'il est éligible, il rejoint avec l'app NADO.",
+  "device.appStarted": "Le téléchargement a commencé.",
+  "device.appNext": "Ouvrez le fichier téléchargé : l'app NADO prouve la puce de sécurité de cet ordinateur une fois pour toutes. Gardez cette page ouverte, elle termine l'inscription dès que la preuve arrive.",
+  "device.appLinux": "Sous Linux, autorisez d'abord l'exécution du fichier (Propriétés → Permissions, ou chmod +x).",
+  "device.appAgain": "Télécharger à nouveau"
  },
  "hi": {
   "device.attestSkipped": "डिवाइस प्रमाणन उपलब्ध नहीं: {e}",
@@ -391,6 +409,7 @@
   "device.hint.androidNone": "यह क्रेडेंशियल बिना हार्डवेयर प्रमाणन के आया। बिना-रूट, लॉक बूटलोडर वाले फ़ोन पर Chrome उपयोग करें, फ़ोन को ही चुनें (सिंक की गई पासकी नहीं) और पुनः प्रयास करें।",
   "device.hint.unlocked": "इस फ़ोन का बूटलोडर अनलॉक है या यह बदला हुआ सिस्टम चला रहा है, इसलिए इसकी चिप इसकी गारंटी नहीं दे सकती। फ़ोन के मूल सिस्टम के साथ बूटलोडर को फिर से लॉक करने पर यह योग्य हो जाता है (इससे फ़ोन रीसेट होता है — पहले बैकअप लें)। या TPM 2.0 वाला Windows या Linux PC, Ledger या Trezor इस्तेमाल करें — या दूसरे डिवाइस से सत्यापित करें।",
   "device.hint.batch": "इस फ़ोन में कई इकाइयों में साझा बैच अटेस्टेशन प्रमाणपत्र है (रिमोट की प्रोविज़निंग नहीं), इसलिए नेटवर्क इसे एक पहचान से बाँध नहीं सकता। Google Play सेवाओं वाला Android 13+ के साथ लॉन्च हुआ फ़ोन, TPM 2.0 वाला Windows या Linux PC, Ledger या Trezor इस्तेमाल करें — या दूसरे डिवाइस से प्रमाणित करें। अपडेट से यह नहीं बदलता: प्रमाणपत्र फ़ैक्टरी में ही फ़ोन में लिखा जाता है।",
+  "device.hint.refill": "इस बार फ़ोन ने अपने फ़ैक्टरी प्रमाणपत्र से जवाब दिया, क्योंकि उसका निजी प्रमाणपत्र नवीनीकृत हो रहा है। Android नया प्रमाणपत्र Google से अपने आप ले लेता है: फ़ोन को ऑनलाइन रखें और कुछ मिनट बाद फिर कोशिश करें। अगर यह संदेश कल भी दिखे, तो दूसरे डिवाइस से प्रमाणित करें।",
   "device.hint.cancelled": "संकेत रद्द कर दिया गया। पुनः प्रयास करें और डिवाइस पर पुष्टि करें।",
   "device.hint.expired": "इस फ़ोन का अटेस्टेशन प्रमाणपत्र समाप्त हो गया है। Google Play सेवाओं वाले, Android 13+ के साथ लॉन्च हुए फ़ोन पर यह ऑनलाइन होने पर अपने आप नया हो जाता है — रीबूट करें, कुछ मिनट रुकें और फिर कोशिश करें। फ़ैक्टरी प्रमाणपत्र वाला पुराना फ़ोन बाँधा नहीं जा सकता: दूसरा डिवाइस इस्तेमाल करें।",
   "device.hint.format": "अटेस्टेशन फ़ॉर्मैट {f} स्वीकार्य नहीं है: Android फ़ोन (13+ के साथ लॉन्च), TPM 2.0 वाला Windows या Linux PC, Ledger या Trezor इस्तेमाल करें — या दूसरे डिवाइस से प्रमाणित करें।",
@@ -428,10 +447,12 @@
   "device.unsupported": "यह ब्राउज़र डिवाइस को प्रमाणित नहीं कर सकता (कोई WebAuthn प्लेटफ़ॉर्म प्रमाणक नहीं)।",
   "device.verify": "इस डिवाइस को सत्यापित करें",
   "device.weak": "प्रमाणन मौजूद है पर निश्चित निर्माता रूट नहीं",
-  "device.helloClosed": "यह पीसी NADO ऐप से साइन अप करता है: यह पीसी की सुरक्षा चिप को एक बार, हमेशा के लिए सिद्ध करता है और इस पहचान को अपने आप उपस्थित रखता है। इसे नीचे से डाउनलोड करें।",
-  "device.appSignup": "यह फ़ोन NADO ऐप से जुड़ता है: इसे नीचे से डाउनलोड करें, खोलें और जुड़ें पर टैप करें — यह पुष्टि के लिए आपको यहाँ वापस लाता है, फिर इस पहचान को अपने आप उपस्थित रखता है।",
   "device.appSignupLine": "यह फ़ोन NADO ऐप से जुड़ता है — नीचे, बस तीन टैप।",
-  "device.appCheckLine": "इस फ़ोन की जाँच के लिए स्टार्ट दबाएँ — योग्य होने पर यह NADO ऐप से जुड़ता है।"
+  "device.appCheckLine": "इस फ़ोन की जाँच के लिए स्टार्ट दबाएँ — योग्य होने पर यह NADO ऐप से जुड़ता है।",
+  "device.appStarted": "आपका डाउनलोड शुरू हो गया है।",
+  "device.appNext": "डाउनलोड की गई फ़ाइल खोलें: NADO ऐप इस कंप्यूटर की सुरक्षा चिप को एक बार, हमेशा के लिए सिद्ध करता है। यह पेज खुला रखें, प्रमाण आते ही यह साइन अप पूरा कर देगा।",
+  "device.appLinux": "Linux पर पहले फ़ाइल को चलने की अनुमति दें (Properties → Permissions, या chmod +x)।",
+  "device.appAgain": "फिर से डाउनलोड करें"
  },
  "id": {
   "device.attestSkipped": "Atestasi perangkat tidak tersedia: {e}",
@@ -453,6 +474,7 @@
   "device.hint.androidNone": "Kredensial ini datang tanpa atestasi perangkat keras. Gunakan Chrome di ponsel tanpa root dengan bootloader terkunci, pilih ponselnya sendiri (bukan passkey tersinkron), lalu coba lagi.",
   "device.hint.unlocked": "Bootloader ponsel ini tidak terkunci atau ponsel menjalankan sistem yang dimodifikasi, jadi chip-nya tidak dapat menjaminnya. Mengunci kembali bootloader dengan sistem asli ponsel membuatnya memenuhi syarat (ini mereset ponsel — cadangkan dulu). Atau gunakan PC Windows atau Linux dengan TPM 2.0, Ledger atau Trezor — atau Atestasi dari perangkat lain.",
   "device.hint.batch": "Ponsel ini membawa sertifikat atestasi batch yang dipakai bersama banyak unit (tanpa penyediaan kunci jarak jauh), jadi jaringan tidak bisa mengikatnya ke satu identitas. Gunakan ponsel yang rilis dengan Android 13+ dan layanan Google Play, PC Windows atau Linux dengan TPM 2.0, Ledger atau Trezor — atau Atestasi dari perangkat lain. Pembaruan tidak mengubah ini: sertifikat ditulis ke ponsel di pabrik.",
+  "device.hint.refill": "Kali ini ponsel menjawab dengan sertifikat pabriknya, sementara sertifikat pribadinya diperbarui. Android mengambil yang baru dari Google secara otomatis: biarkan ponsel online dan coba lagi beberapa menit lagi. Jika besok pesan ini masih ada, gunakan Atestasi dari perangkat lain.",
   "device.hint.cancelled": "Permintaan dibatalkan. Coba lagi dan konfirmasi di perangkat.",
   "device.hint.expired": "Sertifikat atestasi ponsel ini sudah kedaluwarsa. Di ponsel yang rilis dengan Android 13+ dan layanan Google Play, sertifikat diperbarui sendiri saat online — mulai ulang, tunggu beberapa menit, lalu coba lagi. Ponsel lama dengan sertifikat pabrik tidak bisa diikat: gunakan perangkat lain.",
   "device.hint.format": "Format atestasi {f} tidak diterima: gunakan ponsel Android (rilis dengan 13+), PC Windows atau Linux dengan TPM 2.0, Ledger atau Trezor — atau Atestasi dari perangkat lain.",
@@ -490,10 +512,12 @@
   "device.unsupported": "Browser ini tidak dapat mengatestasi perangkat (tidak ada autentikator platform WebAuthn).",
   "device.verify": "Verifikasi perangkat ini",
   "device.weak": "Atestasi ada tetapi bukan akar pabrikan yang disematkan",
-  "device.helloClosed": "PC ini mendaftar dengan aplikasi NADO: aplikasi membuktikan chip keamanan PC sekali, seumur hidup, dan menjaga identitas ini tetap hadir dengan sendirinya. Unduh di bawah.",
-  "device.appSignup": "Ponsel ini mendaftar dengan aplikasi NADO: unduh di bawah, buka, lalu ketuk Gabung — aplikasi membawa Anda kembali ke sini untuk konfirmasi, lalu menjaga identitas ini tetap hadir dengan sendirinya.",
   "device.appSignupLine": "Ponsel ini bergabung lewat aplikasi NADO — tiga ketukan, di bawah.",
-  "device.appCheckLine": "Tekan Mulai untuk memeriksa ponsel ini — jika memenuhi syarat, ia bergabung lewat aplikasi NADO."
+  "device.appCheckLine": "Tekan Mulai untuk memeriksa ponsel ini — jika memenuhi syarat, ia bergabung lewat aplikasi NADO.",
+  "device.appStarted": "Unduhan sudah dimulai.",
+  "device.appNext": "Buka berkas yang diunduh: aplikasi NADO membuktikan chip keamanan komputer ini sekali, seumur hidup. Biarkan halaman ini terbuka dan pendaftaran selesai saat buktinya tiba.",
+  "device.appLinux": "Di Linux, izinkan dulu berkas dijalankan (Properti → Izin, atau chmod +x).",
+  "device.appAgain": "Unduh lagi"
  },
  "it": {
   "device.attestSkipped": "Attestazione del dispositivo non disponibile: {e}",
@@ -515,6 +539,7 @@
   "device.hint.androidNone": "Questa credenziale è arrivata senza attestazione hardware. Usa Chrome su un telefono non rootato con bootloader bloccato, scegli il telefono stesso (non una passkey sincronizzata) e riprova.",
   "device.hint.unlocked": "Il bootloader di questo telefono è sbloccato o esegue un sistema modificato, quindi il suo chip non può garantire per lui. Ribloccare il bootloader con il sistema originale del telefono lo rende idoneo (il telefono viene ripristinato: fai prima un backup). Oppure usa un PC Windows o Linux con TPM 2.0, un Ledger o un Trezor, o Attesta da un altro dispositivo.",
   "device.hint.batch": "Questo telefono porta un certificato di attestazione di lotto condiviso da molte unità (nessun provisioning remoto delle chiavi), quindi la rete non può legarlo a un'identità. Usa un telefono uscito con Android 13+ e i servizi Google Play, un PC Windows o Linux con TPM 2.0, un Ledger o Trezor — oppure Attesta da un altro dispositivo. Un aggiornamento non lo cambia: il certificato viene scritto nel telefono in fabbrica.",
+  "device.hint.refill": "Questa volta il telefono ha risposto con il certificato di fabbrica, mentre quello personale si rinnova. Android ne scarica uno nuovo da Google da solo: tieni il telefono online e riprova tra qualche minuto. Se domani questo messaggio è ancora qui, usa Attesta da un altro dispositivo.",
   "device.hint.cancelled": "La richiesta è stata annullata. Riprova e conferma sul dispositivo.",
   "device.hint.expired": "Il certificato di attestazione di questo telefono è scaduto. Su un telefono uscito con Android 13+ e i servizi Google Play si rinnova da solo quando è online: riavvia, attendi qualche minuto e riprova. Un telefono più vecchio con certificato di fabbrica non può essere legato: usa un altro dispositivo.",
   "device.hint.format": "Il formato di attestazione {f} non è accettato: usa un telefono Android (uscito con 13+), un PC Windows o Linux con TPM 2.0, un Ledger o Trezor — oppure Attesta da un altro dispositivo.",
@@ -552,10 +577,12 @@
   "device.unsupported": "Questo browser non può attestare un dispositivo (nessun autenticatore di piattaforma WebAuthn).",
   "device.verify": "Verifica questo dispositivo",
   "device.weak": "Attestazione presente ma senza radice del produttore fissata",
-  "device.helloClosed": "Questo PC si registra con l'app NADO: dimostra il chip di sicurezza del PC una volta, per sempre, e mantiene presente questa identità da sola. Scaricala qui sotto.",
-  "device.appSignup": "Questo telefono si iscrive con l'app NADO: scaricala qui sotto, aprila e tocca Unisciti — ti riporta qui per confermare, poi mantiene presente questa identità da sola.",
   "device.appSignupLine": "Questo telefono si unisce con l'app NADO — tre tocchi, qui sotto.",
-  "device.appCheckLine": "Premi Avvia per verificare questo telefono — se è idoneo, si unisce con l'app NADO."
+  "device.appCheckLine": "Premi Avvia per verificare questo telefono — se è idoneo, si unisce con l'app NADO.",
+  "device.appStarted": "Il download è iniziato.",
+  "device.appNext": "Apri il file scaricato: l'app NADO dimostra il chip di sicurezza di questo computer una volta, per sempre. Tieni aperta questa pagina: completa la registrazione quando arriva la prova.",
+  "device.appLinux": "Su Linux consenti prima l'esecuzione del file (Proprietà → Permessi, oppure chmod +x).",
+  "device.appAgain": "Scarica di nuovo"
  },
  "ja": {
   "device.attestSkipped": "端末の証明を利用できません：{e}",
@@ -577,6 +604,7 @@
   "device.hint.androidNone": "この資格情報にはハードウェア証明がありません。root化されておらずブートローダーがロックされたスマートフォンでChromeを使い、同期パスキーではなく端末そのものを選んで再試行してください。",
   "device.hint.unlocked": "このスマートフォンはブートローダーがアンロックされているか、改変されたシステムで動いているため、チップがこの端末を保証できません。端末の純正システムでブートローダーを再ロックすると対象になります（端末はリセットされます。先にバックアップしてください）。または TPM 2.0 搭載の Windows / Linux PC、Ledger または Trezor、あるいは「別のデバイスから認証」をご利用ください。",
   "device.hint.batch": "この端末は多数の端末で共有されるバッチ認証証明書を持っており（リモート鍵プロビジョニングなし）、ネットワークは 1 つの ID に紐付けられません。Google Play 開発者サービス入りの Android 13 以降で発売の端末、TPM 2.0 搭載の Windows または Linux PC、Ledger または Trezor を使うか、「別の端末から認証」してください。 アップデートでは変わりません。証明書は工場で端末に書き込まれています。",
+  "device.hint.refill": "今回、端末は工場出荷時の証明書で応答しました。端末専用の証明書を更新しているためです。新しい証明書は Android が Google から自動で取得します。オンラインのまま、数分後にもう一度お試しください。明日もこのメッセージが出る場合は「別の端末から認証」を使ってください。",
   "device.hint.cancelled": "プロンプトがキャンセルされました。再試行して端末で確認してください。",
   "device.hint.expired": "この端末の認証証明書は期限切れです。Google Play 開発者サービス入りの Android 13 以降で発売の端末ならオンライン時に自動更新されます。再起動して数分待ち、再試行してください。工場証明書の古い端末は紐付けできません。別の端末を使ってください。",
   "device.hint.format": "認証フォーマット {f} は受け付けられません。Android スマートフォン（13 以降で発売）、TPM 2.0 搭載の Windows または Linux PC、Ledger または Trezorを使ってください — または別の端末から認証。",
@@ -614,10 +642,12 @@
   "device.unsupported": "このブラウザーは端末を証明できません（WebAuthn プラットフォーム認証器がありません）。",
   "device.verify": "この端末を検証",
   "device.weak": "証明はありますが、固定されたメーカーのルートではありません",
-  "device.helloClosed": "このPCはNADOアプリで登録します。アプリがPCのセキュリティチップを一度だけ永続的に証明し、このIDを自動でオンラインに保ちます。下からダウンロードしてください。",
-  "device.appSignup": "このスマートフォンは NADO アプリで登録します。下からダウンロードして開き、「参加」をタップしてください。確認のためここに戻り、その後はこの ID の在席を自動で保ちます。",
   "device.appSignupLine": "このスマートフォンは NADO アプリで参加します — 下で 3 回タップするだけ。",
-  "device.appCheckLine": "「開始」を押してこのスマートフォンを確認 — 条件を満たせば NADO アプリで参加します。"
+  "device.appCheckLine": "「開始」を押してこのスマートフォンを確認 — 条件を満たせば NADO アプリで参加します。",
+  "device.appStarted": "ダウンロードを開始しました。",
+  "device.appNext": "ダウンロードしたファイルを開いてください。NADOアプリがこのパソコンのセキュリティチップを一度だけ永続的に証明します。このページを開いたままにすると、証明が届いた時点で登録が完了します。",
+  "device.appLinux": "Linuxでは、先にファイルの実行を許可してください（プロパティ → アクセス権、または chmod +x）。",
+  "device.appAgain": "もう一度ダウンロード"
  },
  "ko": {
   "device.attestSkipped": "기기 증명을 사용할 수 없습니다: {e}",
@@ -639,6 +669,7 @@
   "device.hint.androidNone": "이 자격 증명에는 하드웨어 증명이 없습니다. 루팅되지 않고 부트로더가 잠긴 휴대폰에서 Chrome을 사용하고, 동기화된 패스키가 아닌 휴대폰 자체를 선택한 뒤 재시도하세요.",
   "device.hint.unlocked": "이 휴대폰은 부트로더가 잠금 해제되어 있거나 수정된 시스템으로 실행되고 있어 칩이 이 기기를 보증할 수 없습니다. 휴대폰의 정품 시스템으로 부트로더를 다시 잠그면 사용할 수 있습니다(휴대폰이 초기화되니 먼저 백업하세요). 또는 TPM 2.0이 있는 Windows 또는 Linux PC, Ledger 또는 Trezor를 쓰거나 '다른 기기에서 인증'을 이용하세요.",
   "device.hint.batch": "이 휴대폰은 여러 기기가 공유하는 일괄 인증서를 가지고 있어(원격 키 프로비저닝 없음) 네트워크가 하나의 신원에 묶을 수 없습니다. Google Play 서비스가 있는 Android 13+로 출시된 휴대폰, TPM 2.0이 있는 Windows 또는 Linux PC, Ledger 또는 Trezor를 사용하거나 다른 기기로 인증하세요. 업데이트로는 바뀌지 않습니다. 인증서는 공장에서 휴대폰에 기록됩니다.",
+  "device.hint.refill": "이번에는 휴대폰이 공장 인증서로 응답했습니다. 휴대폰 고유의 인증서가 갱신되는 중이기 때문입니다. 새 인증서는 Android가 Google에서 자동으로 받아옵니다. 온라인 상태를 유지하고 몇 분 뒤 다시 시도하세요. 내일도 이 메시지가 보이면 다른 기기로 인증하세요.",
   "device.hint.cancelled": "프롬프트가 취소되었습니다. 재시도하고 기기에서 확인하세요.",
   "device.hint.expired": "이 휴대폰의 인증서가 만료되었습니다. Google Play 서비스가 있는 Android 13+로 출시된 휴대폰에서는 온라인일 때 자동으로 갱신됩니다 — 재부팅 후 몇 분 기다렸다가 다시 시도하세요. 공장 인증서를 가진 오래된 휴대폰은 묶을 수 없습니다. 다른 기기를 사용하세요.",
   "device.hint.format": "인증 형식 {f}은(는) 허용되지 않습니다. Android 휴대폰(13+ 출시), TPM 2.0이 있는 Windows 또는 Linux PC, Ledger 또는 Trezor을(를) 사용하세요 — 또는 다른 기기로 인증.",
@@ -676,10 +707,12 @@
   "device.unsupported": "이 브라우저는 기기를 증명할 수 없습니다(WebAuthn 플랫폼 인증기 없음).",
   "device.verify": "이 기기 검증",
   "device.weak": "증명은 있으나 고정된 제조사 루트가 아닙니다",
-  "device.helloClosed": "이 PC는 NADO 앱으로 가입합니다. 앱이 PC의 보안 칩을 한 번, 영구적으로 증명하고 이 신원을 스스로 유지합니다. 아래에서 다운로드하세요.",
-  "device.appSignup": "이 휴대폰은 NADO 앱으로 가입합니다. 아래에서 내려받아 열고 참여를 누르세요. 확인을 위해 이곳으로 돌아오며, 그 후에는 이 신원의 참여 상태를 스스로 유지합니다.",
   "device.appSignupLine": "이 휴대폰은 NADO 앱으로 참여합니다 — 아래에서 세 번 탭하세요.",
-  "device.appCheckLine": "시작을 눌러 이 휴대폰을 확인하세요 — 조건을 충족하면 NADO 앱으로 참여합니다."
+  "device.appCheckLine": "시작을 눌러 이 휴대폰을 확인하세요 — 조건을 충족하면 NADO 앱으로 참여합니다.",
+  "device.appStarted": "다운로드가 시작되었습니다.",
+  "device.appNext": "다운로드한 파일을 여세요. NADO 앱이 이 컴퓨터의 보안 칩을 한 번, 영구적으로 증명합니다. 이 페이지를 열어 두면 증명이 도착할 때 가입이 완료됩니다.",
+  "device.appLinux": "Linux에서는 먼저 파일 실행을 허용하세요(속성 → 권한 또는 chmod +x).",
+  "device.appAgain": "다시 다운로드"
  },
  "pl": {
   "device.attestSkipped": "Atestacja urządzenia niedostępna: {e}",
@@ -701,6 +734,7 @@
   "device.hint.androidNone": "To poświadczenie przyszło bez atestacji sprzętowej. Użyj Chrome na telefonie bez roota z zablokowanym bootloaderem, wybierz sam telefon (nie synchronizowany passkey) i spróbuj ponownie.",
   "device.hint.unlocked": "Bootloader tego telefonu jest odblokowany lub działa na nim zmodyfikowany system, więc jego układ nie może za niego poręczyć. Ponowne zablokowanie bootloadera z oryginalnym systemem telefonu sprawia, że się kwalifikuje (to resetuje telefon — najpierw zrób kopię zapasową). Albo użyj komputera z Windows lub Linuksem i TPM 2.0, Ledgera lub Trezora — albo Poświadcz z innego urządzenia.",
   "device.hint.batch": "Ten telefon ma certyfikat atestacji partii, wspólny dla wielu egzemplarzy (bez zdalnego udostępniania kluczy), więc sieć nie może powiązać go z jedną tożsamością. Użyj telefonu fabrycznie z Androidem 13+ i usługami Google Play, komputera z Windows lub Linux i TPM 2.0, Ledgera lub Trezora — albo „Atestuj z innego urządzenia”. Aktualizacja tego nie zmieni: certyfikat jest zapisywany w telefonie w fabryce.",
+  "device.hint.refill": "Tym razem telefon odpowiedział certyfikatem fabrycznym, bo jego własny certyfikat właśnie się odnawia. Android sam pobiera nowy od Google: zostaw telefon online i spróbuj ponownie za kilka minut. Jeśli jutro ten komunikat nadal tu będzie, użyj opcji „Atestuj z innego urządzenia”.",
   "device.hint.cancelled": "Monit został anulowany. Spróbuj ponownie i potwierdź na urządzeniu.",
   "device.hint.expired": "Certyfikat atestacji tego telefonu wygasł. Na telefonie fabrycznie z Androidem 13+ z usługami Google Play odnawia się sam, gdy telefon jest online — uruchom go ponownie, odczekaj kilka minut i spróbuj jeszcze raz. Starszego telefonu z certyfikatem fabrycznym nie można powiązać: użyj innego urządzenia.",
   "device.hint.format": "Format atestacji {f} nie jest akceptowany: użyj telefonu z Androidem (fabrycznie 13+), komputera z Windows lub Linux i TPM 2.0, Ledgera lub Trezora — albo „Atestuj z innego urządzenia”.",
@@ -738,10 +772,12 @@
   "device.unsupported": "Ta przeglądarka nie może zatestować urządzenia (brak platformowego authenticatora WebAuthn).",
   "device.verify": "Zweryfikuj to urządzenie",
   "device.weak": "Atestacja jest, ale nie od przypiętego certyfikatu głównego producenta",
-  "device.helloClosed": "Ten komputer rejestruje się aplikacją NADO: raz, na zawsze potwierdza układ zabezpieczeń komputera i sama utrzymuje tę tożsamość obecną. Pobierz ją poniżej.",
-  "device.appSignup": "Ten telefon dołącza przez aplikację NADO: pobierz ją poniżej, otwórz i stuknij Dołącz — wróci tu z Tobą po potwierdzenie, a potem sama utrzymuje tę tożsamość obecną.",
   "device.appSignupLine": "Ten telefon dołącza przez aplikację NADO — trzy stuknięcia, poniżej.",
-  "device.appCheckLine": "Naciśnij Start, aby sprawdzić ten telefon — jeśli się kwalifikuje, dołączy przez aplikację NADO."
+  "device.appCheckLine": "Naciśnij Start, aby sprawdzić ten telefon — jeśli się kwalifikuje, dołączy przez aplikację NADO.",
+  "device.appStarted": "Pobieranie się rozpoczęło.",
+  "device.appNext": "Otwórz pobrany plik: aplikacja NADO raz, na zawsze potwierdza układ zabezpieczeń tego komputera. Zostaw tę stronę otwartą, a dokończy rejestrację, gdy dotrze dowód.",
+  "device.appLinux": "W systemie Linux najpierw zezwól na uruchamianie pliku (Właściwości → Uprawnienia lub chmod +x).",
+  "device.appAgain": "Pobierz ponownie"
  },
  "pt": {
   "device.attestSkipped": "Atestação do dispositivo indisponível: {e}",
@@ -763,6 +799,7 @@
   "device.hint.androidNone": "Esta credencial veio sem atestação de hardware. Use o Chrome num telemóvel sem root e com bootloader bloqueado, escolha o próprio telemóvel (não uma passkey sincronizada) e tente de novo.",
   "device.hint.unlocked": "O bootloader deste telefone está desbloqueado ou ele executa um sistema modificado, por isso o seu chip não pode garantir por ele. Bloquear o bootloader novamente com o sistema original do telefone torna-o elegível (isto repõe o telefone — faça uma cópia de segurança antes). Ou use um PC Windows ou Linux com TPM 2.0, um Ledger ou Trezor — ou Atestar a partir de outro dispositivo.",
   "device.hint.batch": "Este telefone carrega um certificado de atestação em lote compartilhado por muitas unidades (sem provisionamento remoto de chaves), então a rede não pode vinculá-lo a uma identidade. Use um telefone lançado com Android 13+ e serviços do Google Play, um PC com Windows ou Linux e TPM 2.0, um Ledger ou Trezor — ou Atestar de outro dispositivo. Uma atualização não muda isso: o certificado é gravado no telefone na fábrica.",
+  "device.hint.refill": "Desta vez o telefone respondeu com o certificado de fábrica, enquanto o certificado pessoal é renovado. O Android busca um novo no Google sozinho: mantenha o telefone online e tente de novo em alguns minutos. Se esta mensagem continuar amanhã, use Atestar de outro dispositivo.",
   "device.hint.cancelled": "O pedido foi cancelado. Tente de novo e confirme no dispositivo.",
   "device.hint.expired": "O certificado de atestação deste telefone expirou. Num telefone lançado com Android 13+ e serviços do Google Play ele se renova sozinho quando online — reinicie, aguarde alguns minutos e tente de novo. Um telefone antigo com certificado de fábrica não pode ser vinculado: use outro dispositivo.",
   "device.hint.format": "O formato de atestação {f} não é aceito: use um telefone Android (lançado com 13+), um PC com Windows ou Linux e TPM 2.0, um Ledger ou Trezor — ou Atestar de outro dispositivo.",
@@ -800,10 +837,12 @@
   "device.unsupported": "Este navegador não consegue atestar um dispositivo (sem autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
   "device.weak": "Atestação presente mas sem raiz do fabricante fixada",
-  "device.helloClosed": "Este PC se registra com o app NADO: ele comprova o chip de segurança do PC uma vez, para sempre, e mantém esta identidade presente sozinho. Baixe-o abaixo.",
-  "device.appSignup": "Este telefone se registra com o app NADO: baixe-o abaixo, abra-o e toque em Entrar — ele traz você de volta aqui para confirmar e depois mantém esta identidade presente sozinho.",
   "device.appSignupLine": "Este telefone entra pelo app NADO — três toques, abaixo.",
-  "device.appCheckLine": "Toque em Iniciar para verificar este telefone — se ele se qualificar, entra pelo app NADO."
+  "device.appCheckLine": "Toque em Iniciar para verificar este telefone — se ele se qualificar, entra pelo app NADO.",
+  "device.appStarted": "O download começou.",
+  "device.appNext": "Abra o arquivo baixado: o app NADO comprova o chip de segurança deste computador uma vez, para sempre. Deixe esta página aberta e ela conclui o cadastro quando a prova chegar.",
+  "device.appLinux": "No Linux, permita primeiro a execução do arquivo (Propriedades → Permissões, ou chmod +x).",
+  "device.appAgain": "Baixar de novo"
  },
  "ru": {
   "device.attestSkipped": "Аттестация устройства недоступна: {e}",
@@ -825,6 +864,7 @@
   "device.hint.androidNone": "Эти учётные данные пришли без аппаратной аттестации. Используйте Chrome на телефоне без root с заблокированным загрузчиком, выберите сам телефон (не синхронизированный passkey) и повторите.",
   "device.hint.unlocked": "Загрузчик этого телефона разблокирован или на нём изменённая система, поэтому его чип не может за него поручиться. Повторная блокировка загрузчика с оригинальной системой телефона делает его пригодным (это сбросит телефон — сначала сделайте резервную копию). Или используйте ПК с Windows или Linux и TPM 2.0, Ledger или Trezor — или «Подтвердить с другого устройства».",
   "device.hint.batch": "Этот телефон несёт пакетный сертификат аттестации, общий для многих устройств (нет удалённого выпуска ключей), поэтому сеть не может привязать его к одной идентичности. Используйте телефон, вышедший с Android 13+, с сервисами Google Play, ПК с Windows или Linux и TPM 2.0, Ledger или Trezor — либо «Аттестовать с другого устройства». Обновление этого не изменит: сертификат записывается в телефон на заводе.",
+  "device.hint.refill": "В этот раз телефон ответил заводским сертификатом, пока обновляется его личный. Android сам получает новый у Google: оставьте телефон в сети и попробуйте снова через несколько минут. Если завтра сообщение останется, используйте «Аттестовать с другого устройства».",
   "device.hint.cancelled": "Запрос отменён. Повторите и подтвердите на устройстве.",
   "device.hint.expired": "Сертификат аттестации этого телефона истёк. На телефоне, вышедшем с Android 13+, с сервисами Google Play он обновляется сам при подключении к сети — перезагрузите, подождите несколько минут и повторите. Старый телефон с заводским сертификатом привязать нельзя: используйте другое устройство.",
   "device.hint.format": "Формат аттестации {f} не принимается: используйте телефон на Android (с завода 13+), ПК с Windows или Linux и TPM 2.0, Ledger или Trezor — или Аттестовать с другого устройства.",
@@ -862,10 +902,12 @@
   "device.unsupported": "Этот браузер не может аттестовать устройство (нет платформенного аутентификатора WebAuthn).",
   "device.verify": "Проверить это устройство",
   "device.weak": "Аттестация есть, но без закреплённого корня производителя",
-  "device.helloClosed": "Этот ПК регистрируется через приложение NADO: оно один раз и навсегда подтверждает чип безопасности ПК и само поддерживает присутствие этой личности. Скачайте его ниже.",
-  "device.appSignup": "Этот телефон регистрируется через приложение NADO: скачайте его ниже, откройте и нажмите «Присоединиться» — оно вернёт вас сюда для подтверждения, а затем само поддерживает присутствие этой личности.",
   "device.appSignupLine": "Этот телефон присоединяется через приложение NADO — три нажатия, ниже.",
-  "device.appCheckLine": "Нажмите «Старт», чтобы проверить этот телефон — если он подходит, он присоединится через приложение NADO."
+  "device.appCheckLine": "Нажмите «Старт», чтобы проверить этот телефон — если он подходит, он присоединится через приложение NADO.",
+  "device.appStarted": "Загрузка началась.",
+  "device.appNext": "Откройте скачанный файл: приложение NADO один раз и навсегда подтвердит чип безопасности этого компьютера. Оставьте эту страницу открытой — она завершит регистрацию, когда придёт подтверждение.",
+  "device.appLinux": "В Linux сначала разрешите запуск файла (Свойства → Права или chmod +x).",
+  "device.appAgain": "Скачать ещё раз"
  },
  "tr": {
   "device.attestSkipped": "Cihaz tasdiki kullanılamıyor: {e}",
@@ -887,6 +929,7 @@
   "device.hint.androidNone": "Bu kimlik bilgisi donanım tasdiki olmadan geldi. Root'suz, önyükleyicisi kilitli bir telefonda Chrome kullanın, telefonun kendisini seçin (eşitlenmiş geçiş anahtarını değil) ve tekrar deneyin.",
   "device.hint.unlocked": "Bu telefonun önyükleyicisinin kilidi açık ya da değiştirilmiş bir sistem çalıştırıyor, bu yüzden çipi ona kefil olamaz. Önyükleyiciyi telefonun orijinal sistemiyle yeniden kilitlemek onu uygun hale getirir (bu telefonu sıfırlar — önce yedekleyin). Ya da TPM 2.0'lı bir Windows veya Linux PC, bir Ledger veya Trezor kullanın — veya Başka bir cihazdan doğrulayın.",
   "device.hint.batch": "Bu telefon birçok cihazın paylaştığı toplu bir doğrulama sertifikası taşıyor (uzaktan anahtar sağlama yok); ağ onu tek bir kimliğe bağlayamaz. Google Play hizmetli bir Android 13+ ile çıkmış telefon, TPM 2.0'li bir Windows ya da Linux PC, bir Ledger ya da Trezor kullan — ya da Başka bir cihazdan doğrula. Güncelleme bunu değiştirmez: sertifika telefona fabrikada yazılır.",
+  "device.hint.refill": "Telefon bu kez fabrika sertifikasıyla yanıt verdi; kendi sertifikası şu anda yenileniyor. Android yenisini Google'dan kendisi alır: telefonu çevrimiçi tut ve birkaç dakika sonra yeniden dene. Bu mesaj yarın da görünürse Başka bir cihazdan doğrula seçeneğini kullan.",
   "device.hint.cancelled": "İstem iptal edildi. Tekrar deneyin ve cihazda onaylayın.",
   "device.hint.expired": "Bu telefonun doğrulama sertifikasının süresi dolmuş. Google Play hizmetleri olan Android 13+ ile çıkmış telefonda çevrimiçiyken kendiliğinden yenilenir — yeniden başlat, birkaç dakika bekle ve tekrar dene. Fabrika sertifikalı eski bir telefon bağlanamaz: başka bir cihaz kullan.",
   "device.hint.format": "{f} doğrulama biçimi kabul edilmiyor: bir Android telefon (13+ ile çıkmış), TPM 2.0'li bir Windows ya da Linux PC, bir Ledger ya da Trezor kullan — ya da Başka bir cihazdan doğrula.",
@@ -924,10 +967,12 @@
   "device.unsupported": "Bu tarayıcı bir cihazı tasdik edemiyor (WebAuthn platform doğrulayıcısı yok).",
   "device.verify": "Bu cihazı doğrula",
   "device.weak": "Tasdik var ama sabitlenmiş üretici kökü değil",
-  "device.helloClosed": "Bu bilgisayar NADO uygulamasıyla kaydolur: uygulama bilgisayarın güvenlik çipini bir kez, ömür boyu kanıtlar ve bu kimliği kendiliğinden etkin tutar. Aşağıdan indirin.",
-  "device.appSignup": "Bu telefon NADO uygulamasıyla kaydolur: aşağıdan indirin, açın ve Katıl'a dokunun — onaylamanız için sizi buraya geri getirir, ardından bu kimliği kendiliğinden etkin tutar.",
   "device.appSignupLine": "Bu telefon NADO uygulamasıyla katılır — aşağıda, üç dokunuş.",
-  "device.appCheckLine": "Bu telefonu kontrol etmek için Başlat'a basın — uygunsa NADO uygulamasıyla katılır."
+  "device.appCheckLine": "Bu telefonu kontrol etmek için Başlat'a basın — uygunsa NADO uygulamasıyla katılır.",
+  "device.appStarted": "İndirme başladı.",
+  "device.appNext": "İndirilen dosyayı açın: NADO uygulaması bu bilgisayarın güvenlik çipini bir kez, ömür boyu kanıtlar. Bu sayfayı açık tutun, kanıt geldiğinde kaydı tamamlar.",
+  "device.appLinux": "Linux'ta önce dosyanın çalışmasına izin verin (Özellikler → İzinler veya chmod +x).",
+  "device.appAgain": "Yeniden indir"
  },
  "vi": {
   "device.attestSkipped": "Không thể chứng thực thiết bị: {e}",
@@ -949,6 +994,7 @@
   "device.hint.androidNone": "Thông tin xác thực này không có chứng thực phần cứng. Dùng Chrome trên điện thoại chưa root với bootloader đã khóa, chọn chính điện thoại (không phải passkey đồng bộ) rồi thử lại.",
   "device.hint.unlocked": "Bootloader của điện thoại này đã mở khóa hoặc máy đang chạy hệ thống đã sửa đổi, nên chip của nó không thể bảo đảm cho nó. Khóa lại bootloader với hệ thống gốc của điện thoại sẽ giúp máy đủ điều kiện (việc này sẽ đặt lại điện thoại — hãy sao lưu trước). Hoặc dùng PC Windows hay Linux có TPM 2.0, Ledger hoặc Trezor — hoặc Xác thực từ thiết bị khác.",
   "device.hint.batch": "Điện thoại này mang chứng chỉ chứng thực theo lô dùng chung cho nhiều máy (không có cấp khóa từ xa), nên mạng không thể gắn nó với một danh tính. Hãy dùng điện thoại ra mắt với Android 13+ có dịch vụ Google Play, PC Windows hoặc Linux có TPM 2.0, Ledger hoặc Trezor — hoặc Chứng thực từ thiết bị khác. Cập nhật không thay đổi điều này: chứng chỉ được ghi vào điện thoại tại nhà máy.",
+  "device.hint.refill": "Lần này điện thoại trả lời bằng chứng chỉ xuất xưởng, trong khi chứng chỉ riêng của nó đang được gia hạn. Android tự lấy chứng chỉ mới từ Google: hãy giữ điện thoại trực tuyến và thử lại sau vài phút. Nếu ngày mai vẫn còn thông báo này, hãy dùng Chứng thực từ thiết bị khác.",
   "device.hint.cancelled": "Lời nhắc đã bị hủy. Thử lại và xác nhận trên thiết bị.",
   "device.hint.expired": "Chứng chỉ chứng thực của điện thoại này đã hết hạn. Trên điện thoại ra mắt với Android 13+ có dịch vụ Google Play, nó tự làm mới khi trực tuyến — khởi động lại, chờ vài phút rồi thử lại. Điện thoại cũ có chứng chỉ nhà máy không thể gắn kết: hãy dùng thiết bị khác.",
   "device.hint.format": "Định dạng chứng thực {f} không được chấp nhận: dùng điện thoại Android (ra mắt với 13+), PC Windows hoặc Linux có TPM 2.0, Ledger hoặc Trezor — hoặc Chứng thực từ thiết bị khác.",
@@ -986,10 +1032,12 @@
   "device.unsupported": "Trình duyệt này không thể chứng thực thiết bị (không có trình xác thực nền tảng WebAuthn).",
   "device.verify": "Xác minh thiết bị này",
   "device.weak": "Có chứng thực nhưng không phải gốc nhà sản xuất đã ghim",
-  "device.helloClosed": "Máy tính này đăng ký bằng ứng dụng NADO: ứng dụng chứng minh chip bảo mật của máy một lần, vĩnh viễn, và tự giữ danh tính này luôn hiện diện. Tải xuống bên dưới.",
-  "device.appSignup": "Điện thoại này đăng ký bằng ứng dụng NADO: tải xuống bên dưới, mở ra và chạm Tham gia — ứng dụng đưa bạn trở lại đây để xác nhận, rồi tự giữ danh tính này luôn hiện diện.",
   "device.appSignupLine": "Điện thoại này tham gia qua ứng dụng NADO — ba lần chạm, bên dưới.",
-  "device.appCheckLine": "Nhấn Bắt đầu để kiểm tra điện thoại này — nếu đủ điều kiện, nó tham gia qua ứng dụng NADO."
+  "device.appCheckLine": "Nhấn Bắt đầu để kiểm tra điện thoại này — nếu đủ điều kiện, nó tham gia qua ứng dụng NADO.",
+  "device.appStarted": "Đã bắt đầu tải xuống.",
+  "device.appNext": "Mở tệp vừa tải: ứng dụng NADO chứng minh chip bảo mật của máy tính này một lần, vĩnh viễn. Hãy để trang này mở, trang sẽ hoàn tất đăng ký khi bằng chứng đến.",
+  "device.appLinux": "Trên Linux, trước tiên hãy cho phép tệp chạy (Thuộc tính → Quyền, hoặc chmod +x).",
+  "device.appAgain": "Tải lại"
  },
  "zh": {
   "device.attestSkipped": "设备认证不可用：{e}",
@@ -1011,6 +1059,7 @@
   "device.hint.androidNone": "此凭据没有硬件认证。请在未 root、引导加载程序已锁定的手机上使用 Chrome，选择手机本身（而非同步的通行密钥）后重试。",
   "device.hint.unlocked": "此手机的引导加载程序已解锁或运行着修改过的系统，因此其芯片无法为它担保。用手机的原厂系统重新锁定引导加载程序即可符合条件（这会重置手机——请先备份）。或者使用带 TPM 2.0 的 Windows 或 Linux 电脑、Ledger 或 Trezor——或“从另一台设备认证”。",
   "device.hint.batch": "此手机携带的是多台设备共用的批量认证证书（没有远程密钥配置），网络无法将其绑定到单一身份。请使用带 Google Play 服务的 出厂搭载 Android 13+ 的手机、带 TPM 2.0 的 Windows 或 Linux PC、Ledger 或 Trezor——或使用“由另一台设备认证”。 系统更新无法改变这一点：证书在出厂时就已写入手机。",
+  "device.hint.refill": "这次手机用的是出厂证书，因为它的专属证书正在更新。Android 会自动从 Google 获取新证书：请保持手机联网，几分钟后再试。如果明天仍显示此消息，请使用“由另一台设备认证”。",
   "device.hint.cancelled": "提示已取消。请重试并在设备上确认。",
   "device.hint.expired": "此手机的认证证书已过期。出厂搭载 Android 13+ 且带 Google Play 服务的手机联网后会自动刷新——请重启、等待几分钟后重试。带出厂证书的旧手机无法绑定：请使用其他设备。",
   "device.hint.format": "不接受认证格式 {f}：请使用Android 手机（出厂即 13+）、带 TPM 2.0 的 Windows 或 Linux PC、Ledger 或 Trezor——或由另一台设备认证。",
@@ -1048,9 +1097,11 @@
   "device.unsupported": "此浏览器无法认证设备（没有 WebAuthn 平台认证器）。",
   "device.verify": "验证此设备",
   "device.weak": "存在认证，但根证书不是固定的厂商根",
-  "device.helloClosed": "这台电脑通过 NADO 应用注册：它一次性、永久地证明电脑的安全芯片，并自动保持此身份在线。请在下方下载。",
-  "device.appSignup": "这部手机通过 NADO 应用注册：在下方下载，打开后点按“加入”——它会带你回到这里确认，之后自动保持此身份在线。",
   "device.appSignupLine": "这部手机通过 NADO 应用加入——只需三步，见下方。",
-  "device.appCheckLine": "点按“开始”检查这部手机——如果符合条件，它将通过 NADO 应用加入。"
+  "device.appCheckLine": "点按“开始”检查这部手机——如果符合条件，它将通过 NADO 应用加入。",
+  "device.appStarted": "下载已开始。",
+  "device.appNext": "打开下载的文件：NADO 应用会一次性、永久地证明这台电脑的安全芯片。请保持此页面打开，证明送达后会自动完成注册。",
+  "device.appLinux": "在 Linux 上请先允许该文件运行（属性 → 权限，或 chmod +x）。",
+  "device.appAgain": "重新下载"
  }
 }

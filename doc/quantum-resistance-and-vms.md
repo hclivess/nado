@@ -72,9 +72,8 @@ NADO's stack must be PQ end-to-end, or it isn't PQ at all:
 - **The execution-layer proof system — chosen, and PQ-sound: Stwo.** A Circle STARK over the M31 field with
   BLAKE2s commitments: hash-based end to end, with **no pairing-SNARK wrapper**. It proves the live shielded pool
   (`native/stwo_js`), and the execution layer's state root is a BLAKE2s tree (`execnode/exec_root_b2.py`) built for it.
-  Stwo proofs of settlement spans (`execnode/settle_b2.py`) are built and checked off-chain against live spans; L1
-  verifies them from `STWO_SETTLE_HEIGHT`, which the operator sets once that shadow run is clean (until then a span
-  settles by the validator quorum). Details: [stwo-migration.md](stwo-migration.md).
+  Stwo proofs of settlement spans (`execnode/settle_b2.py`) were checked off-chain against live spans for eight weeks; L1
+  accepts them from `STWO_SETTLE_HEIGHT` (a span without a proof settles by the validator quorum). Details: [stwo-migration.md](stwo-migration.md).
 
 ### The central tension, and how it was resolved
 

@@ -56,10 +56,17 @@ _IMPORT_CTX = re.compile(rb'(?:\bfrom|\bimport)\s*\(?\s*$')
 JS_ASSET_RE = re.compile(rb'(["\'])(/static/[A-Za-z0-9_./-]+?\.(?:m?js|css|svg|png|jpe?g|webp|gif|ico|woff2?|wasm|bin))'
                          rb'(?:\?v=[A-Za-z0-9_.-]*)?(["\'])')
 
+# A stylesheet's own files: url("commissioner-latin.woff2"). INVARIANT: stamped like every other reference, for two
+# reasons (2026-12-23): unstamped, a font was asked for again every four hours; and a page's <link rel="preload"> for that
+# font IS stamped (it is an href), so an unstamped url() here names a second URL and the browser downloads the font twice.
+CSS_URL_RE = re.compile(rb'(url\(["\'])([A-Za-z0-9_./-]+?\.(?:woff2|svg|png|jpe?g|webp))(?:\?v=[A-Za-z0-9_.-]*)?(["\']\))')
+
 
 def scan_refs(raw, kind):
-    """[(start, end, head, spec, tail)] — every reference in an HTML page or JS module that gets a version."""
+    """[(start, end, head, spec, tail)] — every reference in an HTML page, stylesheet or JS module that gets a version."""
     out = []
+    if kind == "css":
+        return [(m.start(), m.end(), m.group(1), m.group(2), m.group(3)) for m in CSS_URL_RE.finditer(raw)]
     if kind == "html":
         if b'="/static/' in raw:
             for m in _HTML_FAST.finditer(raw):
@@ -157,6 +164,8 @@ class StaticVersions:
             kind = "html"
         elif full.endswith((".js", ".mjs")):
             kind = "js"
+        elif full.endswith(".css"):
+            kind = "css"
         else:
             n = _Node(key, "leaf", None, (), _h(raw))       # the bytes are not kept: FileResponse streams them
             self._nodes[full] = n
