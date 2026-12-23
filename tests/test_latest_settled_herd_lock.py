@@ -10,8 +10,6 @@ _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("NADO_HOME", "/tmp/nado-settle-lock-test-home")
-os.makedirs(os.environ["NADO_HOME"], exist_ok=True)
 from ops import settlement_ops as so
 
 

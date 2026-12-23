@@ -9,7 +9,6 @@ _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("NADO_HOME", "/tmp/nado-leafcache-test-home")   # never the live home
 from ops import snapshot_ops as so
 import hashlib
 

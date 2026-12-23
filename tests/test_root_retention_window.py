@@ -10,7 +10,6 @@ _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("NADO_HOME", "/tmp/nado-rootwindow-test-home")
 from ops import snapshot_ops as so
 from protocol import EPOCH_LENGTH, EPOCHW_ROOT_WINDOWED
 
