@@ -13,7 +13,7 @@
 // clicked). That last one is why a lender who loses their key cannot freeze a borrower's collateral.
 // Login + every signature is delegated to the NADO wallet; the key never touches this origin.
 import { NadoDapp, rawToNado, nadoToRaw, randId, _m, $, gate, canPay, notify, confirmingLabel,
-         wireWallet, financeLabels, renderWallet, stickyInputs, alertBar, loadQR, orderCards, installModes, playModes,
+         wireWallet, financeLabels, renderWallet, stickyInputs, alertBar, loadQR, orderCards,
          fmtWhen, uiConfirm, disp } from "./nadodapp.js";
 
 const CID = "f9959fa0a054b5972e9c35caf24d9e03";
@@ -287,8 +287,8 @@ async function boot() {
     return;
   }
   wireUI(); loadQR(); orderCards(["offerCard", "mineCard", "marketCard", "walletcard"]);
-  const modes = installModes(dapp, { modes: playModes({ icon: "🏦", play: ["marketCard", "mineCard", "offerCard"] }) });
-  render = modes.wrap(render);
+  // no mode switch here: lending has no practice game, so the games' "Play for stakes / Practice" pair opened an empty
+  // page and forced the offer form on visitors who are not signed in. render()'s own gate decides the cards.
   const q = new URLSearchParams(location.search).get("loan");
   if (q) active = parseInt(q, 10);
   refresh();
