@@ -10,7 +10,7 @@ guilloche line-work, and Commissioner as the typeface (SIL OFL, served by the no
 <link rel="stylesheet" href="/static/theme.css">   <!-- before your own <style> -->
 <body>
 <div class="wrap">
-  <header><span class="logo"><svg viewBox="0 0 48 48">…</svg></span><h1>NADO <span class="g">Yours</span></h1></header>
+  <header><span class="logo"><svg viewBox="0 0 48 48">…</svg></span><h1>NADO <span class="a">Yours</span></h1></header>
   <p class="sub">What the page does, in one line.</p>
   <div class="card"><h2>Title</h2> … <button class="accent">The one thing to do</button></div>
   <footer>…</footer>
