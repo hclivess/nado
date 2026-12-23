@@ -112,7 +112,7 @@ export const ART_CANDY = {
   marshmallowpuff: (c) => { const L = tint(c.body, .45), W = ink(c); return `
     ${floorShadow(60, 107, 34)}
     <g class="breathe">
-      ${tube("M44 98 V103 M76 98 V103", c.shade, c.line, 9)}
+      ${shape("M36 94 Q34 101 29 103 Q26 108 33 108 H50 Q55 106 53 96 Z M84 94 Q86 101 91 103 Q94 108 87 108 H70 Q65 106 67 96 Z", c.shade, c.line)}
       ${tube("M24 66 Q13 66 11 56 M96 66 Q107 66 109 56", c.body, c.line, 7)}
       ${shape("M22 34 Q21 20 60 19 Q99 20 98 34 Q94 44 95 62 Q95 78 99 88 Q98 101 60 102 Q22 101 21 88 Q25 78 25 62 Q26 44 22 34 Z", c.body, c.line, 2.6)}
       <path d="M24 90 Q26 99 60 99.6 Q94 99 96 90 Q92 80 92 70 Q90 88 60 90 Q30 88 28 72 Q28 82 24 90 Z" fill="${c.shade}" opacity=".5"/>
@@ -235,8 +235,8 @@ export const ART_CANDY = {
     ${floorShadow(64, 107, 44)}
     <g class="tail-wag">${shape("M96 84 Q110 84 114 94 Q104 97 94 92 Z", H, c.line, 2.2)}</g>
     <g class="breathe">
-      ${shape("M82 84 H100 V103 Q91 108 82 103 Z M48 86 H64 V103 Q56 108 48 103 Z", c.shade, c.line, 2.2)}
-      ${shape("M70 86 H87 V104 Q78 109 70 104 Z M36 84 H53 V104 Q44 109 36 104 Z", H, c.line, 2.4)}
+      ${shape("M76 84 H94 Q94 94 90 100 Q92 107 86 107.4 H72 Q68 103 74 100 Z M54 86 H70 Q68 96 64 100 Q65 107 60 107.4 H48 Q44 103 50 100 Z", c.shade, c.line, 2.2)}
+      ${shape("M84 82 Q104 80 106 90 Q106 97 101 101 Q103 108 97 108 H82 Q77 107 79 102 Q83 100 84 96 Z M34 84 H56 Q56 95 49 101 Q50 108 44 108 H28 Q23 107 25 102 Q32 98 34 84 Z", H, c.line, 2.4)}${ln("M30 107 v-3 M35 107 v-3 M40 107 v-3 M84 107 v-3 M89 107 v-3", c.line, 1.4)}${ln("M38 94 q4 2.6 8 0 M90 93 q4 2.6 8 0", c.shade, 1.8)}
       ${shape("M28 82 Q26 24 67 22 Q108 24 106 82 Z", c.body, c.line, 2.6)}
       ${["M37 50 Q41 40 49 34 L52 46 L50 52 L36 54 Z", "M56 31 Q62 28 72 28.6 L73 47 H57 Z", "M80 31 Q91 36 96 50 L94 53 L82 50 Z", "M34 60 L50 58 V74 H33 Z", "M57 57 H74 V74 H57 Z", "M81 57 L98 59 L101 74 H81 Z"].map((d) => shape(d, P, c.line, 1.5)).join("")}
       ${ln("M59 45 V33 M35 72 V62 M59 72 V59 M83 72 V59", H, 1.6, .7)}
@@ -327,11 +327,11 @@ export const ART_CANDY = {
     ${floorShadow(60, 107, 46)}
     <g class="tail-wag">${tube("M100 60 Q111 48 102 38 Q92 30 97 19", c.body, c.line, 7)}${ln("M104 53 l5 1 M104 43 l-5 3 M94 33 l5 -3 M94 24 l5 1", c.shade, 2.6)}</g>
     <g class="breathe">
-      ${tube("M86 82 L84 102 M34 82 L35 102", c.shade, c.line, 8)}
-      ${shape("M22 58 H46 Q58 90 78 66 Q86 54 98 56 Q110 60 108 78 L107 104 Q100 108 95 104 L93 84 Q86 84 82 82 Q62 104 44 86 L28 86 L27 104 Q20 108 15 104 L14 74 Q14 62 22 58 Z", c.body, c.line, 2.6)}
+      ${shape("M36 76 Q48 86 43 96 L44 101 Q51 102 50 108 H34 L33 96 Z M78 76 L78 101 Q75 104 76 108 H91 Q91 102 85 101 L88 78 Z", c.shade, c.line, 2.4)}
+      ${shape("M22 58 H46 Q58 90 78 64 Q86 53 98 55 Q110 60 109 76 Q104 86 106 94 L106 108 H90 Q87 102 96 101 L94 94 Q87 88 84 80 Q62 104 44 84 Q32 88 31 94 L31 101 Q37 102 36 108 H17 Q14 104 17 101 L15 84 Q10 64 22 58 Z", c.body, c.line, 2.6)}
       ${ln("M42 72 Q58 96 80 74 M46 68 Q58 88 78 70 Q86 62 95 62", H, 2.4, .9)}
       ${ln("M42 80 Q60 102 80 80", c.shade, 2.6, .8)}
-      ${ln("M103 66 q-5 1 -8 5 M105 74 q-4 1 -7 4", c.shade, 2.6)}
+      ${ln("M103 66 q-5 1 -8 5 M105 74 q-4 1 -7 4 M88 64 q-5 8 0 16", c.shade, 2.6)}${ln("M96 107 v-3 M92.6 107 v-3 M31 107 v-3 M27.4 107 v-3", c.line, 1.4)}
     </g>
     <g class="head-tilt">
       ${shape("M14 36 L12 11 L30 21 Z M58 36 L60 11 L42 21 Z", c.body, c.line, 2.5)}<path d="M18 29 L17 18 L25 23 Z M54 29 L55 18 L47 23 Z" fill="#f7a9b6"/>

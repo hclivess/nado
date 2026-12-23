@@ -41,16 +41,16 @@ const look = (c, x, y, r) => lum(c.body) < 0.36 ? iris(x, y, r) : ceye(x, y, r);
 export const ART_POLAR = {
   // ── Polar Bear — ambling in profile: long neck, small flat head, Roman nose, high rump, huge paws ──
   polarbear: (c) => { const pale = belly(c); return `
-    ${floorShadow(56, 107, 44)}
-    ${tail(fuse(c.line, c.body, [["M18 60 L12 64", 7]]))}
-    ${body(`${fuse(c.line, c.shade, [["M42 80 Q36 92 44 101", 13], ["M78 76 Q86 90 84 101", 13]])}
-      ${fuse(c.line, c.body, ["M14 74 C10 54 26 40 46 43 C58 44 66 44 74 38 L92 48 C90 60 92 74 82 84 C68 90 52 86 42 88 C26 94 16 88 14 74 Z", ["M27 82 Q20 92 25 100", 16], ["M72 74 Q68 88 68 100", 15.5]])}
-      ${shape("M44 86 Q58 78 62 84 Q54 89 44 86 Z", pale)}${ink("M40 58 Q50 74 38 90 M66 54 Q58 66 62 80", c.shade, 2.2)}
-      ${fuse(c.line, c.body, [["M24 102 H33", 9], ["M68 102 H77", 9]])}${ink("M31 102 v3.5 M35 102 v3 M75 102 v3.5 M79 102 v3", c.line, 1.5)}${ink("M46 104 h4 M87 104 h3", c.line, 1.6)}`)}
+    ${floorShadow(58, 107, 48)}
+    ${tail(fuse(c.line, c.body, [["M17 58 L11 63", 7]]))}
+    ${body(`${fuse(c.line, c.shade, ["M34 76 C44 84 50 88 51 96 C55 98 58 100 57 103.6 Q55 106 51 105.6 H40 C37 102 40 98 37 94 L28 84 Z", "M74 72 C88 76 99 84 100 94 C104 95 107 98 106 102 Q103 105.6 98 104.6 L90 103 C88 98 87 94 78 90 Z"])}
+      ${fuse(c.line, c.body, ["M12 70 C11 52 28 42 46 44 C58 45 66 44 74 36 L92 50 C91 60 91 70 88 77 C86 84 83 89 84 95 C88 97 92 98 92 102 Q91 107 86 107 H71 C66 106 66 100 68 96 C69 90 67 86 64 82 C56 85.6 48 86 42 84 C41 90 37 92 37 96 C41 98 45 99 45 103 Q44 107 39 107 H22 C17 106 17 100 19 96 C20 90 18 86 15 82 C12 78 12 74 12 70 Z"])}
+      ${shape("M43 83 C50 79 60 78 65 81 C58 84.6 50 85.4 43 83 Z", pale)}${ink("M38 56 C46 64 46 76 38 82 M67 54 C60 62 61 72 66 78 M24 54 Q31 49 39 49 M52 50 q4 2 8 1", c.shade, 2.3)}
+      ${ink("M20 88 l3 4 M26 86 l2 4 M74 90 l3 4 M80 87 l2 4", c.shade, 1.8)}${ink("M30 106 v-3.6 M35 106.4 v-3.6 M40 106 v-3 M78 106 v-3.6 M83 106.4 v-3.6 M88 106 v-3 M52 105 v-2.6 M101 104.4 v-2.6", INK, 1.9)}`)}
     ${head(`${oval(74, 21, 5, 5, c.body, c.line, 2.2)}
-      ${fuse(c.line, c.body, ["M64 44 C62 30 68 18 80 17 C90 16 94 22 98 27 C104 29 111 32 111 38 C111 45 104 46 98 46 C93 50 88 54 82 60 C74 60 66 54 64 44 Z"])}
+      ${fuse(c.line, c.body, ["M64 45 C62 30 68 18 80 17 C90 16 94 22 98 27 C104 29 111 32 111 38 C111 45 104 46 98 46 C93 50 90 53 86 58 L82 55 L79 61 L75 56 L70 58 C66 54 65 50 64 45 Z"])}
       ${oval(83, 19, 4.8, 5, c.body, c.line, 2.2)}${oval(83, 20, 2.2, 2.6, c.shade)}${shape("M97 31 Q109 32 109 38 Q108 44 98 44 Q92 38 97 31 Z", pale)}
-      ${shape("M105 31 Q113 31 111.5 36.5 Q108 38 105 35 Z", INK)}${ink("M108 39 Q104 43 97 41.5", INK, 1.7)}${look(c, 93, 29, 3.2)}${ink("M70 46 Q72 52 78 56", c.shade, 2)}`)}`; },
+      ${shape("M105 31 Q113 31 111.5 36.5 Q108 38 105 35 Z", INK)}${ink("M108 39 Q104 43 97 41.5", INK, 1.7)}${look(c, 93, 29, 3.4)}${ink("M88 24.6 Q92 22.4 96 25", c.line, 1.7)}${oval(88, 38, 3.2, 2.2, PINK)}${ink("M72 34 q1 4 4 6 M75 46 q3 3 7 3", c.shade, 2)}`)}`; },
 
   // ── Musk Ox — shaggy skirt to the ankles, shoulder hump, horn boss parted and hooked down then up ──
   muskox: (c) => { const dk = deepen(c.shade, 0.2); return `
@@ -91,19 +91,22 @@ export const ART_POLAR = {
       ${shape("M60 47 C53 47 50 52 51 57 C52 63 55 65 60 65 C65 65 68 63 69 57 C70 52 67 47 60 47 Z", pale)}${oval(60, 52, 5.5, 4, INK)}${oval(58, 50.7, 1.6, 1, "#7c7a80")}${ink("M60 56 V58.5 M55 58.5 Q57.5 61.5 60 58.5 Q62.5 61.5 65 58.5", INK, 1.5)}
       ${look(c, 51.5, 40, 3.8)}${look(c, 68.5, 40, 3.8)}`)}`; },
 
-  // ── Wolverine — low bruiser in profile: pale stripe sweeping flank to tail, dark mask, big claws ──
+  // ── Wolverine — low bruiser on the prowl in profile: pale stripe sweeping flank to tail, dark mask, big claws ──
   wolverine: (c) => { const dk = deepen(c.shade, 0.4), pale = tint(c.body, 0.6); return `
-    ${floorShadow(58, 107, 44)}
-    ${tail(`${fuse(c.line, c.body, ["M30 66 C18 66 8 56 9 42 L14 46 L15 36 L21 43 L26 36 L28 46 C32 54 36 58 40 62 Z"])}${ink("M16 50 Q20 58 28 61", pale, 3)}`)}
-    ${body(`${fuse(c.line, dk, [["M44 82 Q42 92 50 101", 11], ["M82 80 Q92 90 92 101", 11]])}
-      ${fuse(c.line, c.body, ["M20 76 C18 60 32 50 48 48 C60 46 76 46 86 54 C96 62 94 78 84 86 C72 92 58 86 46 90 C30 94 22 88 20 76 Z", ["M31 84 Q22 94 29 101", 13], ["M74 82 Q70 92 73 101", 13]])}
-      ${shape("M24 66 C36 54 54 58 74 68 L70 72 L73 78 L64 76 L61 82 L54 76 L48 81 L42 74 L34 77 L33 71 L26 73 Z", pale)}
-      ${fuse(c.line, dk, [["M29 102 H37", 7.5], ["M73 102 H81", 7.5]])}${ink("M35 104 l2 3 M39 104 l2.5 2.5 M42 102 l3 2 M79 104 l2 3 M83 104 l2.5 2.5 M86 102 l3 2 M52 103 l3 2.5 M95 103 l3 2.5", HORN, 2)}`)}
-    ${head(at(20, 11, `${both(`${oval(40, 25, 7, 7, c.body, c.line, 2.2)}${oval(40.5, 26, 3.5, 3.5, dk)}`)}
-      ${fuse(c.line, c.body, ["M60 16 C46 16 36 24 35 37 L29 43 L36 46 L34 53 L42 53 C46 62 52 66 60 66 C68 66 74 62 78 53 L86 53 L84 46 L91 43 L85 37 C84 24 74 16 60 16 Z"])}
-      ${shape("M60 24 C52 22 42 25 38 36 Q46 30 52 32 L60 38 L68 32 Q74 30 82 36 C78 25 68 22 60 24 Z", pale)}
-      ${shape("M60 38 L52 33 C44 31 41 38 45 45 C48 52 50 63 60 63 C70 63 72 52 75 45 C79 38 76 31 68 33 Z", dk)}
-      ${iris(51, 41, 3.8)}${iris(69, 41, 3.8)}${oval(60, 55, 8, 6, tint(dk, 0.2))}${shape("M54.5 48.5 Q60 46 65.5 48.5 Q64 54 60 54 Q56 54 54.5 48.5 Z", INK)}${ink("M54 57 Q60 61 66 57", WHT, 1.6)}`, 0.9))}`; },
+    ${floorShadow(58, 107, 48)}
+    ${tail(`${fuse(c.line, c.shade, ["M28 52 C16 50 8 58 9 70 L7 77 L12 79 L10 87 L16 87 L18 94 L23 87 L29 85 L30 70 Z"])}${ink("M24 58 Q15 62 15 73 M27 66 Q21 70 21 79", pale, 2.4)}`)}
+    ${body(`${fuse(c.line, dk, ["M36 78 C46 86 51 90 51 97 C55 98 58 100 57 103.6 Q55 106 51 105.6 H41 C38 102 40 98 37 94 L30 84 Z", "M72 76 C86 80 97 88 98 96 C102 97 105 100 104 103.6 Q101 106 97 105 H89 C86 100 86 96 77 92 Z"])}
+      ${fuse(c.line, c.body, ["M17 68 C18 50 36 40 54 41 C70 41 82 46 89 54 C95 64 92 76 87 82 C85 88 87 92 87 96 C91 97 95 99 94 103 Q92 107 87 107 H74 C69 106 70 100 71 96 C71 91 70 88 66 85 C58 88 50 88 44 86 C42 91 37 93 38 97 C42 98 46 100 45 103.6 Q43 107 38 107 H24 C19 106 20 100 22 96 C23 91 21 88 19 84 C16 79 16 74 17 68 Z"])}
+      ${shape("M86 90 Q87 93 87 96 C91 97 95 99 94 103 Q92 107 87 107 H74 C69 106 70 100 71 96 Q71 92 69 88.6 L73 92 L76 88.6 L80 92 L83 88.6 Z M41 90 Q37 93.4 38 97 C42 98 46 100 45 103.6 Q43 107 38 107 H24 C19 106 20 100 22 96 Q22.6 92 21 88 L26 92 L30 88.6 L34 92 L38 88.6 Z", dk)}${ink("M86 90 Q87 93 87 96 C91 97 95 99 94 103 Q92 107 87 107 H74 C69 106 70 100 71 96 Q71 92 69 88.6 M41 90 Q37 93.4 38 97 C42 98 46 100 45 103.6 Q43 107 38 107 H24 C19 106 20 100 22 96 Q22.6 92 21 88", c.line, 2.5)}
+      ${shape("M80 58 C66 50 44 50 30 60 C22 66 18 70 17 76 L24 74 L26 80 L32 73 L36 79 L42 71 L47 77 L53 69 L59 75 L65 67 L71 71 Z", pale)}${ink("M38 46 l6 -1 M50 44.6 l6 0 M62 46 l6 2 M74 76 q4 3 9 1 M27 84 q5 3 10 0", c.shade, 2.2)}
+      ${ink("M33 104 l2 3 M38 104 l3 2.4 M42 102.6 l3.4 1.6 M82 104 l2 3 M87 104 l3 2.4 M91 102.6 l3.4 1.6 M53 103 l3.4 2 M100 103 l3.4 2", HORN, 2.2)}`)}
+    ${head(`${oval(72, 27, 6.4, 6.4, c.shade, c.line, 2.2)}
+      ${fuse(c.line, c.body, ["M64 50 C62 34 71 23 85 23 C95 23 101 29 104 36 C110 38 114 43 113 48 C112 55 105 58 98 58 L95 65 L90 62 L87 70 L81 65 L76 70 L73 63 L66 63 L67 57 Z"])}
+      ${shape("M69 44 C70 32 80 26 91 28 C97 29 101 33 102 36 C94 34 88 36 84 41 C80 46 76 52 71 54 Z", pale)}
+      ${shape("M84 42 C89 35 98 35 103 38.4 C109 40 112 44 111 48 C109 54 102 56 95 55 C87 56 81 49 84 42 Z", dk)}
+      ${oval(84, 24, 6, 6.2, c.body, c.line, 2.2)}${oval(84.4, 25, 3, 3.4, dk)}
+      ${iris(94, 42, 3.8)}${ink("M88 38.6 L98 37", INK, 2)}${shape("M106 38.6 Q114 39 112.6 45 Q109 46.6 106 43.6 Z", INK)}${oval(108.6, 40.6, 1.3, .8, "#fff")}
+      ${ink("M111 49 Q105 53 98 50", WHT, 1.7)}${shape("M103 51 L104.6 55 L106.4 50.4 Z", "#fff")}`)}`; },
 
   // ── Ermine — bolt upright in winter dress, ribbon of a body, tail dipped in ink ─────────────────
   ermine: (c) => { const pale = belly(c); return `
@@ -141,16 +144,17 @@ export const ART_POLAR = {
       ${ink("M46.5 32.5 Q50 29.5 54 32.5 M73.5 32.5 Q70 29.5 66 32.5", c.shade, 2.4)}${both(ceye(50, 39, 3.9))}
       ${shape("M55 58 Q60 60 65 58 L64 65 Q60 70 56 65 Z", PINK, INK, 1.5)}${shape("M54 48 Q60 44.5 66 48 Q65 54 60 54 Q55 54 54 48 Z", INK)}${ink("M60 54 V57 M52 56 Q56 61 60 57 Q64 61 68 56", INK, 1.7)}`))}`; },
 
-  // ── Arctic Hare — stands on tiptoe like a sentry, long ears dipped in black, forepaws dangling ──
+  // ── Arctic Hare — in full bound over the snow: long hind feet pushing off, forepaws reaching, ears tipped in black ──
   arctichare: (c) => { const pale = belly(c); return `
-    ${floorShadow(60, 107, 28)}
-    ${tail(pom(84, 92, 7.5, WHT, c.line, 8, 2.2))}
-    ${body(`${fuse(c.line, c.body, ["M60 54 C48 56 44 66 42 78 C36 88 38 102 50 104 H72 C84 102 85 88 79 78 C77 66 72 56 60 54 Z"])}${shape("M60 58 C52 60 50 72 50 84 C50 96 54 100 60 100 C66 100 70 96 70 84 C70 72 68 60 60 58 Z", pale)}
-      ${ink("M42 92 Q50 84 53 99 M79 92 Q71 84 68 99", c.line, 1.8)}${both(fuse(c.line, c.body, [["M47 66 Q42 76 51 81", 6.5]]))}${fuse(c.line, c.body, [["M36 105 H52", 7], ["M68 105 H84", 7]])}`)}
-    ${head(`${shape("M50 34 C40 22 40 10 46 7.5 C54 9 58 20 57 32 Z", c.body, c.line, 2.3)}${shape("M42.5 18 C41 11 43 8 46 7.5 C50 8.5 53 13 54.5 18 Q48 15 42.5 18 Z", JET)}${shape("M51 30 C46 24 46 20 48 18.5 C52 21 54 26 54 30 Z", PINK)}
-      ${shape("M64 32 C62 18 68 9 75 8.5 C81 12 79 24 70 35 Z", c.body, c.line, 2.3)}${shape("M66.5 18 C69 12 72 9 75 8.5 C78.5 10.5 79 15 78.5 19 Q72 15 66.5 18 Z", JET)}${shape("M67 31 C67 25 69 21 73 19.5 C75 22 73 27 69.5 32 Z", PINK)}
-      ${fuse(c.line, c.body, ["M60 28 C48 28 42 36 42 45 C42 55 50 61 60 61 C70 61 78 55 78 45 C78 36 72 28 60 28 Z"])}${both(oval(55, 53, 6, 5, pale))}${look(c, 50.5, 43, 4.2)}${look(c, 69.5, 43, 4.2)}
-      ${shape("M56.5 48 Q60 46 63.5 48 L60 51.5 Z", "#c9737a")}${ink("M60 51.5 V54 M55.5 54.5 Q58 57 60 54 Q62 57 64.5 54.5", INK, 1.4)}${ink("M49 52 l-9 -1 M49 55 l-8 3 M71 52 l9 -1 M71 55 l8 3", c.line, 1.1)}`)}`; },
+    ${floorShadow(64, 108, 40)}
+    ${tail(pom(103, 55, 8, WHT, c.line, 8, 2.2))}
+    ${body(`${fuse(c.line, c.shade, ["M80 74 C88 84 88 90 84 95 L99 104 Q102 108 97 108 L88 107 C80 104 73 99 73 94 C75 89 72 86 68 82 Z", "M44 66 C38 74 28 76 23 82 L19 88 Q18 92 23 92 L31 89 C38 86 48 84 54 76 Z"])}
+      ${fuse(c.line, c.body, ["M38 42 C54 33 78 34 92 46 C103 55 104 68 97 76 C95 80 96 83 97 86 L111 97 Q114 102 108 102 L97 100 C88 97 84 92 84 87 C76 84 72 80 70 77 C62 81 54 80 48 77 C40 80 30 80 23 82 L14 86 Q8 87 8.6 82 C12 74 24 70 31 66 Z"])}
+      ${shape("M36 62 C44 74 58 78 69 76 C62 80.6 54 79.4 48 76 C42 74 38 68 36 62 Z", pale)}${ink("M77 57 C88 53 98 62 94 72 C90 80 80 80 75 74 M54 42 q5 -2 9 -1 M68 41 q5 0 9 3 M52 56 q4 3 8 2 M62 64 q4 2 7 0", c.shade, 2.2)}${ink("M12 84 l2.6 1 M103 97 l2 3 M107 98 l1.6 3 M94 104 l1.6 2.6", c.line, 1.5)}`)}
+    ${head(`${shape("M40 30 C44 18 56 9 68 9 C71 16 62 30 48 38 Z", c.shade, c.line, 2.3)}${shape("M56 13.6 C60 10.6 64 9 68 9 C69 13 67 18 63 23 Q61 16 56 13.6 Z", JET)}
+      ${fuse(c.line, c.body, ["M34 28 C24 27 15 34 13 44 C9 48 8 53 12 57 C18 62 30 64 38 60 C48 56 51 46 47 37 C44 31 39 28 34 28 Z"])}${shape("M13 47 C18 45 24 48 24 54 C24 58 22 60 19 60 C14 59 10 56 10.6 52 Z", pale)}
+      ${shape("M34 32 C30 20 32 11 40 7 C49 12 50 24 43 36 Z", c.body, c.line, 2.3)}${shape("M33 17 C34 12 36.6 9 40 7 C44 9 47 13 47.6 18 Q41 13.6 33 17 Z", JET)}${shape("M36.6 30 C35 23 36.6 18 40 17 C44 20 44 27 41 33 Z", PINK)}
+      ${look(c, 27, 43, 4.6)}${ink("M21 36.6 Q26 33.6 31 36", c.line, 1.7)}${shape("M9 47.6 Q13 45 15 48.4 Q13 52 10 51.6 Z", "#c9737a")}${ink("M12 52 Q14 56 19 55", INK, 1.5)}${oval(33, 52, 3.4, 2.5, PINK)}${ink("M21 53 L33 58 M22 50.6 L36 49.6", c.line, 1.1)}`)}`; },
 
   // ── Snowshoe Hare — crouched to spring, enormous furry hind feet first, brown-tipped ears laid back ──
   snowshoehare: (c) => { const pale = belly(c); return `
@@ -228,17 +232,17 @@ export const ART_POLAR = {
       ${both(ceye(48.5, 35, 4.2))}${both(oval(54, 47, 7, 5.5, WHT))}${shape("M54.5 41 Q60 38 65.5 41 Q64 46.5 60 46.5 Q56 46.5 54.5 41 Z", INK)}
       ${ink("M60 46.5 V49 M54 49.5 Q57 53 60 49 Q63 53 66 49.5", INK, 1.5)}${ink("M47 46 l-10 -1 M47 49 l-9 3 M73 46 l10 -1 M73 49 l9 3", c.line, 1.3)}`, 0.8))}`; },
 
-  // ── Ptarmigan — round snow grouse in feather boots, scarlet comb, white wing on a barred back ────
-  ptarmigan: (c) => { return `
-    ${floorShadow(58, 107, 32)}
-    ${tail(`${fuse(c.line, JET, ["M32 74 L10 76 L12 82 L9 87 L15 91 L16 96 L38 88 Z"])}${ink("M28 80 L16 82 M30 84 L20 89", GREY, 1.6)}`)}
-    ${body(`${fuse(c.line, WHT, ["M46 84 L42 98 L36 104 H54 L56 88 Z", "M66 84 L66 98 L62 104 H80 L76 86 Z"])}${ink("M42 104 v2.5 M47 104 v2.5 M68 104 v2.5 M73 104 v2.5", c.line, 1.6)}
-      ${fuse(c.line, c.body, ["M68 30 C62 44 50 48 38 58 C26 68 24 82 36 89 C52 98 78 96 88 82 C96 70 95 56 92 40 Z"])}${shape("M82 60 C90 66 88 80 78 87 C66 93 50 92 42 88 C60 88 76 80 82 60 Z", WHT)}
-      ${ink("M66 52 q4 3 8 1 M72 60 q4 3 8 1 M78 50 q4 3 8 1 M54 54 q3 2 6 1", c.shade, 2.2)}`)}
-    ${tail(`${fuse(c.line, WHT, ["M68 64 C54 56 36 64 27 82 L38 81 L36 87 L46 84 L46 89 C60 88 70 78 68 64 Z"])}${ink("M60 68 Q50 70 42 77 M61 75 Q54 79 50 82", GREY, 1.9)}`)}
-    ${head(`${fuse(c.line, c.body, ["M80 15 C68 15 61 24 62 35 C63 46 71 52 80 52 C91 52 98 44 98 34 C98 23 91 15 80 15 Z"])}
-      ${shape("M96 30 Q108 30 110 40 Q102 40 96 40 Z", JET, c.line, 1.8)}${ink("M97 35.5 Q103 35.5 109 39", GREY, 1.1)}${shape("M78 23 Q86 13 95 22 Q88 27 78 23 Z", REDB, deepen(REDB, 0.3), 1.5)}${look(c, 87, 32, 4.2)}
-      ${oval(79, 41, 4, 2.5, PINK)}${ink("M66 28 q3 2 5 0 M67 36 q3 2 5 0", c.shade, 2)}`)}`; },
+  // ── Ptarmigan — round snow grouse in feather boots: small head, scarlet comb, stub bill, barred breast, white wing and belly ──
+  ptarmigan: (c) => { const bar = (l, w = 5) => l.map(([x, y]) => `M${x} ${y} q${w / 2} 3.4 ${w} 0`).join(" "); return `
+    ${floorShadow(58, 107, 34)}
+    ${tail(`${fuse(c.line, JET, ["M34 62 L10 58 L12 65 L7 69 L12 74 L9 80 L16 82 L34 86 Z"])}${ink("M28 67 L16 65 M28 73 L16 73.6 M29 79 L18 78", GREY, 1.6)}`)}
+    ${body(`${fuse(c.line, WHT, ["M44 88 C45 96 40 99 36 102 Q34 107 40 107 H57 Q61 105 60 100 L64 88 Z", "M66 88 C67 96 64 99 61 102 Q59 107 65 107 H82 Q86 105 85 100 L86 84 Z"])}${ink("M42 107 v-3.4 M47 107 v-3.4 M52 107 v-3.4 M67 107 v-3.4 M72 107 v-3.4 M77 107 v-3.4 M50 96 l2 3 M74 96 l2 3", c.line, 1.6)}
+      ${fuse(c.line, c.body, ["M84 17 C73 15 65 23 65 33 C65 42 55 44 43 50 C28 57 20 68 23 80 C28 93 46 98 64 97 C84 96 98 82 98 64 C98 54 97 46 98 37 C99 26 94 18 84 17 Z"])}
+      ${shape("M97 66 C97 82 84 95.8 64 95.8 C48 96.4 34 92 27 84 C42 90 58 86 68 78 C78 80 90 76 97 66 Z", WHT)}
+      ${ink(bar([[72, 46], [80, 46], [88, 46], [68, 53], [76, 53], [84, 53], [91, 53], [74, 60], [82, 60], [90, 60], [80, 67], [88, 67], [54, 49], [46, 53], [38, 58]]), deepen(c.shade, .15), 2.2)}`)}
+    ${tail(`${fuse(c.line, WHT, ["M70 58 C56 50 36 57 22 77 L34 77 L31 83 L42 81 L42 87 C58 86 72 74 70 58 Z"])}${ink("M62 61 Q50 63 38 73 M64 67 Q54 71 46 78 M62 75 Q56 79 51 81", GREY, 2)}`)}
+    ${head(`${shape("M96 29 C103 28 108 33 107 39 Q102 37 96 38 Z", JET, c.line, 1.8)}${ink("M97.4 34 Q102 33.6 106 37", GREY, 1.1)}
+      ${shape("M79 23 C80 15 91 13 95 22 C90 20.6 85 21.4 79 23 Z", REDB, deepen(REDB, 0.3), 1.6)}${look(c, 87.4, 28.6, 4.4)}${oval(82, 37.4, 3.6, 2.4, PINK)}${ink("M71 26 q2.6 2 5 0 M69 33 q2.6 2 5 0 M76 20 q2 1.6 3.6 .4", c.shade, 2)}`)}`; },
 
   // ── Snowy Egret — S-bend neck, spray of plumes, black stilts in golden slippers ─────────────────
   snowyegret: (c) => { return `
@@ -263,13 +267,15 @@ export const ART_POLAR = {
     ${head(`${shape("M100 45 L113 54 Q106 58 98 56 Z", REDB, deepen(REDB, 0.4), 1.8)}${fuse(c.line, c.body, ["M86 35 C76 35 70 42 71 50 C72 59 79 64 87 63 C95 62 102 57 102 49 C102 41 95 35 86 35 Z"])}
       ${shape("M86 35 C76 35 69 42 70 52 Q80 53 88 50 L102 49 C102 41 95 35 86 35 Z", JET)}${shape("M70 52 Q80 53 88 50 L102 49 C102 57 95 62 87 63 C79 64 72 59 70 52 Z", pale)}${iris(92, 46, 3.5, "#a07a52")}${oval(88, 56, 3.5, 2.2, PINK)}${ink("M102 54 Q98 58 94 56", c.line, 1.4)}`)}`; },
 
-  // ── Snow Bunting — plump white songster on a snowy stone, black wing and back, stubby golden bill ──
+  // ── Snow Bunting — plump white songster on a snowy stone, coat-coloured cap, cheek and breast band, black in the wing, stubby golden bill ──
   snowbunting: (c) => { return `
     ${still(`${fuse("#566070", "#8794a5", ["M16 104 C16 92 28 88 42 89 H78 C94 88 104 94 104 104 Q100 108 90 108 H28 Q18 108 16 104 Z"], 2)}${shape("M18 98 C22 88 32 86 44 87 H78 C92 87 102 91 103 99 Q96 95 90 99 Q84 103 76 98 Q66 94 58 99 Q50 104 42 98 Q30 94 18 98 Z", WHT, GREY, 1.4)}`)}
-    ${tail(`${fuse(c.line, JET, ["M38 72 L12 82 L16 86 L13 91 L42 84 Z"])}${ink("M34 80 L20 86", WHT, 2.4)}`)}
-    ${still(`${ink("M52 82 V90 M52 90 l6 2 M52 90 l-5 2 M66 82 V90 M66 90 l6 2 M66 90 l-5 2", JET, 2.8)}`)}
-    ${body(`${fuse(c.line, WHT, ["M66 22 C56 36 42 46 34 60 C28 74 38 86 56 87 C78 88 94 76 94 58 C94 46 92 36 90 28 Z"])}${shape("M60 34 C50 42 38 52 34 62 C44 62 58 56 66 46 Z", c.shade)}${shape("M90 52 C92 66 82 80 66 83 C82 84 93 72 93 58 Z", c.body)}`)}
-    ${tail(`${fuse(c.line, c.body, ["M68 54 C54 48 40 56 26 78 L40 76 C56 76 70 70 68 54 Z"])}${shape("M52 72 C44 72 34 74 26 78 L34 66 Q44 66 52 72 Z", JET)}${ink("M62 58 Q52 58 43 64 M62 64 Q56 67 51 67", WHT, 2.4)}`)}
-    ${head(`${fuse(c.line, WHT, ["M78 14 C65 14 57 24 58 36 C59 48 68 54 78 54 C90 54 98 46 98 34 C98 22 90 14 78 14 Z"])}${shape("M78 14 C67 14 59 21 58 31 Q70 22 80 24 Q88 24 96 27 C93 19 87 14 78 14 Z", c.body)}
-      ${oval(74, 42, 7, 5, c.body)}${shape("M95 30 L109 37 Q104 42 94 42 Z", GOLD, "#9a6a12", 1.8)}${ink("M95 36.5 L105 37.5", "#9a6a12", 1.2)}${ceye(85, 34, 4.3)}`)}`; },
+    ${tail(`${fuse(c.line, JET, ["M36 66 L8 76 L15 80 L11 86 L40 82 Z"])}${ink("M32 73 L18 77.6 M34 78 L20 82", WHT, 2.2)}`)}
+    ${still(`${ink("M54 82 V90 M54 90 l7 2 M54 90 l-6 2 M70 82 V90 M70 90 l7 2 M70 90 l-6 2", JET, 3)}`)}
+    ${body(`${fuse(c.line, WHT, ["M78 11 C64 10 55 20 55 33 C55 43 42 47 34 58 C26 72 38 86 58 86 C82 86 98 73 98 54 C98 46 100 40 99 31 C98 19 90 12 78 11 Z"])}
+      ${shape("M78 12 C65 11 56 20 56 33 L56 37 C64 31 68 26 76 25 C84 24 92 25 98 28 C96 18 89 12 78 12 Z", c.body)}${shape("M56 36 C54 45 42 49 34 58 L32 64 C46 62 62 56 70 45 C64 45 59 42 56 36 Z", c.shade)}
+      ${shape("M97 47 C94 52 87 54 81 51 C82 58 88 62 97.6 60 Z", c.body)}${shape("M66 35 C70 31 77 33 77 38.6 C76 44 68 44 66 40 Z", c.body)}
+      ${ink("M66 19 l3 3 M74 16 l2 3.6 M83 17 l1.6 3 M61 26 l3 2 M47 55 l4 2 M55 51 l4 2", c.line, 1.6)}${ink("M76 68 q3 3 6 0 M84 66 q3 3 6 -1 M80 76 q3 2.4 6 -.6 M68 78 q3 2 6 0", GREY, 1.8)}`)}
+    ${tail(`${fuse(c.line, WHT, ["M70 55 C58 46 40 54 22 76 L34 75 L32 80 C52 82 74 72 70 55 Z"])}${shape("M50 64 C40 66 30 70 22 76 L34 75 L32 80 C42 81 52 78 59 73 Z", JET)}${ink("M50 70 L38 75 M53 74 L42 78", GREY, 1.4)}${ink("M64 57 Q54 56 46 60 M66 63 Q60 66 55 67", c.shade, 2.2)}`)}
+    ${head(`${shape("M97 25 Q105 27 110 34 Q104 39 96 39 Q98 32 97 25 Z", GOLD, "#9a6a12", 1.9)}${ink("M98 33.4 L107 34.2", "#9a6a12", 1.3)}${ceye(86, 32, 4.6)}${ink("M81 25.4 Q86 23 90 25.6", c.line, 1.6)}`)}`; },
 };

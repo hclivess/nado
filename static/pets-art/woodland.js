@@ -21,16 +21,23 @@ const twin = (inner) => inner + `<g transform="scale(-1 1)">${inner}</g>`;
 const peep = (c, x, y, r = 3.4) => (lum(c.body) < 0.36 ? `<ellipse cx="${x}" cy="${y}" rx="${r1(r + 1.3)}" ry="${r1(r * 1.15 + 1.3)}" fill="${tint(c.body, 0.75)}"/>` : "") + ceye(x, y, r);
 // a nose with a glint and the mouth under it
 const muzzle = (x, y, w = 4, m = 3.6) => `<path d="M${r1(x - w)} ${r1(y - w * 0.5)}Q${x} ${r1(y - w * 1.1)} ${r1(x + w)} ${r1(y - w * 0.5)}Q${r1(x + w * 0.7)} ${r1(y + w * 0.7)} ${x} ${r1(y + w * 0.8)}Q${r1(x - w * 0.7)} ${r1(y + w * 0.7)} ${r1(x - w)} ${r1(y - w * 0.5)}Z" fill="${INK}"/><ellipse cx="${r1(x - w * 0.3)}" cy="${r1(y - w * 0.4)}" rx="${r1(w * 0.3)}" ry="${r1(w * 0.18)}" fill="#fff" opacity=".6"/>` + (m ? line(`M${x} ${r1(y + w * 0.8)}v${r1(m * 0.5)}q${r1(-m * 0.3)} ${m} ${r1(-m * 1.5)} ${r1(m * 0.6)}M${x} ${r1(y + w * 0.8 + m * 0.5)}q${r1(m * 0.3)} ${m} ${r1(m * 1.5)} ${r1(m * 0.6)}`, INK, 1.5) : "");
-// a standing body seen from the side, chest at the left: back, rump, hocks, belly and the two near legs are one outline.
-// x0/x1 chest and rump, ys/yh shoulder and hip height, sag dips the back, yb/yt belly and flank, lw leg width, sock = [colour, top]
-const stand = (c, { x0, x1, ys, yh, sag = 3, yb, yt = yb - 3, fy = 108, lw = 9, sock, far = deepen(c.body, 0.22), gap = 12 }) => {
-  const w = x1 - x0, hk = r1(fy - (fy - yt) * 0.42), q = (...a) => a.map(r1).join(" ");
-  const fore = (x, t) => `M${q(x + lw + 4, t)}L${q(x + lw + 2, fy - 3)}Q${q(x + lw + 2, fy, x + lw - 1, fy)}H${r1(x - 1)}Q${q(x - 4, fy, x - 3, fy - 3)}Q${q(x - 1, fy - 6, x + 1, fy - 9)}L${q(x + 1, t)}`;
-  const hind = (x, t) => `M${q(x + 1, t)}L${q(x, fy - 3)}Q${q(x, fy, x - 3, fy)}H${r1(x - lw - 3)}Q${q(x - lw - 6, fy, x - lw - 5, fy - 3)}Q${q(x - lw - 2, fy - 6, x - lw - 1, fy - 9)}L${q(x - lw, t)}`;
-  const back = shape(c, fore(x0 + gap, yb - 8) + "Z", far) + shape(c, hind(x1 - gap - 2, yt - 8) + "Z", far);
-  const body = `M${q(x0 + 9, ys)}C${q(x0 + w * 0.35, ys + sag, x1 - w * 0.4, yh + sag, x1 - 10, yh)}C${q(x1, yh + 1, x1 + 4, yh + 13, x1 + 1, hk - 8)}Q${q(x1, hk - 3, x1 + 1, hk)}L${q(x1, fy - 3)}Q${q(x1, fy, x1 - 3, fy)}H${r1(x1 - lw - 3)}Q${q(x1 - lw - 6, fy, x1 - lw - 5, fy - 3)}Q${q(x1 - lw - 2, fy - 6, x1 - lw - 1, fy - 9)}L${q(x1 - lw, hk + 1)}Q${q(x1 - lw - 5, hk - 6, x1 - lw - 11, yt)}Q${q(x0 + w * 0.5, yb + 4, x0 + lw + 5, yb)}L${q(x0 + lw + 2, fy - 3)}Q${q(x0 + lw + 2, fy, x0 + lw - 1, fy)}H${r1(x0 - 1)}Q${q(x0 - 4, fy, x0 - 3, fy - 3)}Q${q(x0 - 1, fy - 6, x0 + 1, fy - 9)}L${q(x0 + 1, yb)}C${q(x0 - 6, yb - 10, x0 - 4, ys + 4, x0 + 9, ys)}Z`;
-  const socks = sock ? shape(c, fore(x0, sock[1]), sock[0]) + shape(c, hind(x1, Math.max(sock[1], hk + 1)), sock[0]) : "";
-  return back + shape(c, body) + paint(`M${q(x0 + lw + 6, yb - 1.2)}Q${q(x0 + w * 0.5, yb + 2.6, x1 - lw - 11, yt - 1.2)}Q${q(x0 + w * 0.55, yb - 7, x0 + lw + 6, yb - 1.2)}Z`, belly(c)) + socks; };
+// a standing body seen from the side, chest at the left: back, rump, hocks, belly and the two near legs are one outline,
+// with the shoulder and thigh drawn in; the far pair stands a step further under the body.
+// x0/x1 chest and rump, ys/yh shoulder and hip height, sag dips the back, yb/yt belly and flank, lw leg width,
+// sock = [colour, top], hoof = its colour (else paws with toes)
+const stand = (c, { x0, x1, ys, yh, sag = 3, yb, yt = yb - 3, fy = 108, lw = 9, sock, far = deepen(c.body, 0.22), gap = 12, hoof }) => {
+  const w = x1 - x0, hk = r1(fy - (fy - yt) * 0.46), q = (...a) => a.map(r1).join(" "), ft = lw * 0.42, hb = Math.min(2.4, (fy - yt) / 14 - 0.6);   // hb: how far the hock stands out, less on short legs
+  // ankle round to ankle: a paw reaching forward (left) of the shin, or a pastern that a hoof goes on
+  const foot = (a, b) => hoof ? `L${q(b - 1.2, fy - 9)}L${q(b + 0.6, fy)}H${r1(a - 2)}L${q(a, fy - 9)}` : `L${q(b + 0.4, fy - 4)}Q${q(b + 0.4, fy, b - 3, fy)}H${r1(a - ft)}Q${q(a - ft - 4, fy, a - ft - 2.8, fy - 4.4)}Q${q(a - ft, fy - 8, a, fy - 8.6)}`;
+  const nail = (a, b) => hoof ? shape(c, `M${q(a - 1, fy - 6)}L${q(b - 0.4, fy - 6)}L${q(b + 1, fy)}H${r1(a - 3.4)}Z`, hoof, 2) + line(`M${q(a + 0.6, fy - 1)}v-3`, tint(hoof, 0.35), 1.2) : line(`M${q(a - 1.4, fy - 1)}v-3M${q(a + ft - 0.4, fy - 1)}v-3`, c.line, 1.4);
+  const F = [x0 + 1.6, x0 + lw + 0.6], H = [x1 - lw + 1.6, x1 - 0.6], f = [x0 + gap + 3, x0 + gap + lw + 1], h = [x1 - gap - lw - 1.4, x1 - gap - 3.4];
+  const back = shape(c, `M${q(f[1] + 2, yb - 8)}C${q(f[1] + 2, yb + 6, f[1], fy - 18, f[1], fy - 8)}${foot(...f)}C${q(f[0], fy - 18, f[0] - 5, yb + 4, f[0] - 6, yb - 8)}Z`, far) + nail(...f)
+    + shape(c, `M${q(h[1] + 6, yt - 8)}C${q(h[1] + 4, hk - 6, h[1] + 1, hk - 4, h[1] + 0.4 + hb, hk)}L${q(h[1], fy - 8)}${foot(...h)}L${q(h[0] + 1.4, hk + 2)}C${q(h[0] - 2, hk - 6, h[0] - 4, yt, h[0] - 5, yt - 8)}Z`, far) + nail(...h);
+  const body = `M${q(x0 + 9, ys)}C${q(x0 + w * 0.35, ys + sag, x1 - w * 0.4, yh + sag, x1 - 10, yh)}C${q(x1 - 1, yh + 0.6, x1 + 5, yh + 10, x1 + 2, yt + 2)}C${q(x1, hk - 6, x1 - 0.6 - hb * 0.4, hk - 4, x1 - 0.4 + hb, hk)}L${q(H[1], fy - 8)}${foot(...H)}L${q(H[0] + 1.4, hk + 3)}C${q(H[0] - 2, hk - 5, H[0] - 8, yt + 6, x1 - lw - 12, yt)}Q${q(x0 + w * 0.5, yb + 4, x0 + lw + 6, yb)}C${q(x0 + lw + 4, yb + 9, F[1], fy - 18, F[1], fy - 8)}${foot(...F)}C${q(F[0] + 1, fy - 18, x0, yb + 8, x0 - 1, yb)}C${q(x0 - 7, yb - 10, x0 - 4, ys + 4, x0 + 9, ys)}Z`;
+  const sk = (a, b, t) => sock[2] ? shape(c, `M${q(a - 0.4, t)}L${q((a + b) / 2, t + 4, b + 0.6, t - 1)}L${q(b, fy - 8)}${foot(a, b)}Z`, sock[0], 2) : paint(`M${q(a + 1, t)}Q${q((a + b) / 2, t + 3, b - 0.6, t - 1)}L${q(b - 0.8, fy - 7)}H${r1(a + 1.2)}Z`, sock[0]);   // sock[2]: the paw too
+  const socks = sock ? sk(...F, sock[1]) + sk(H[0] + 1, H[1] + 1, Math.max(sock[1], hk + 5)) : "";
+  return back + shape(c, body) + paint(`M${q(x0 + lw + 7, yb - 1.2)}Q${q(x0 + w * 0.5, yb + 2.6, x1 - lw - 13, yt - 1.2)}Q${q(x0 + w * 0.55, yb - 7, x0 + lw + 7, yb - 1.2)}Z`, belly(c)) + socks + nail(...F) + nail(...H)
+    + line(`M${q(x0 + lw + 6, yb)}Q${q(x0 + lw + 10, yb - 9, x0 + lw + 4, yb - 16)}M${q(x1 - lw - 12, yt)}Q${q(x1 - lw - 14, yt - 11, x1 - lw - 4, yt - 16)}`, c.line, 1.8, 0.75); };
 // a body sitting upright, seen from the front, centred on x=0: shoulders into haunches, hind toes, two front legs with paws
 const sit = (c, { w = 14, h = 23, top = 46, fy = 108, lw = 7.5, bib = belly(c), paw = c.body }) => {
   const q = (...a) => a.map(r1), toe = (x) => `<ellipse cx="${r1(x)}" cy="${r1(fy - 4)}" rx="7" ry="4.4" fill="${paw}" stroke="${c.line}" stroke-width="2.2"/>`;
@@ -67,8 +74,8 @@ export const ART_WOODLAND = {
 
   // ── Black Bear — walks on all fours, rump higher than the shoulders, tan muzzle, small pale chest blaze
   blackbear: (c) => `
-    <g class="breathe">${shape(c, "M100 60q9 -1 8 6q-3 5 -10 2Z")}${stand(c, { x0: 32, x1: 102, ys: 50, yh: 46, sag: 0, yb: 86, yt: 84, lw: 15, gap: 17 }).replace(belly(c), c.shade)}
-      ${line("M30.6 105v2.4M35.6 105.4v2.2M40.6 105v2.4M83.6 105v2.4M88.6 105.4v2.2M93.6 105v2.4", PALE, 1.7)}${paint("M34 76Q42 86 50 75Q43 80 34 76Z", "#e8d2a8")}${line("M72 62Q82 70 78 84", c.shade, 3)}</g>
+    <g class="breathe">${shape(c, "M100 60q9 -1 8 6q-3 5 -10 2Z")}${stand(c, { x0: 32, x1: 102, ys: 50, yh: 46, sag: 0, yb: 86, yt: 84, lw: 15, gap: 17 }).replace(belly(c), tint(c.body, 0.14))}
+      ${line("M27.6 106v2.6M32.4 106.4v2.6M37.4 106.4v2.6M81.6 106v2.6M86.4 106.4v2.6M91.4 106.4v2.6", PALE, 2)}${paint("M34 76Q42 86 50 75Q43 80 34 76Z", "#e8d2a8")}</g>
     <g class="head-tilt">${at(38, 50, shape(c, sym(-19, [6, -19, 9, -18, 11, -17], [12, -28, 27, -27, 26, -14], [25, -10, 24, -8, 23, -6], [27, 4, 23, 13, 15, 18], [11, 24, 5, 25, 0, 25]))
       + twin(paint("M15 -15C15 -22 23 -21 22.4 -15C22 -12 20 -11 18.6 -10Z", c.shade)) + paint(sym(3, [8, 3, 12, 9, 12, 14], [12, 21, 6, 23.4, 0, 23.4]), "#dcb98a") + peep(c, -11, -2, 2.8) + peep(c, 11, -2, 2.8) + muzzle(0, 9.4, 5, 5))}</g>`,
 
@@ -93,12 +100,12 @@ export const ART_WOODLAND = {
       ${shape(c, "M22 46C25 39 30 33 36.6 30.4C35 22 37 14 45 10C50 16 49 24 47.4 29.4C58 30.4 63.6 36 64 44C65 55 55 61 44 60C34 60 22 56 20 51C19 49 20 47 22 46Z")}${line("M44 12L42 7M45 11L47 6", c.line, 2)}
       ${paint("M21.6 51C26 56 36 58.6 44 58.6C48 52 40 48 34 50C29 51 25 50 21.6 51Z", belly(c))}${peep(c, 41, 42, 4)}<ellipse cx="21.6" cy="47.6" rx="2.6" ry="2.2" fill="${INK}"/>${line("M24 53Q28 55 31 52.6", INK, 1.5)}</g>`,
 
-  // ── Chipmunk — on all fours in profile, cheeks stuffed; five dark stripes with pale bands run down the back and through the eye
+  // ── Chipmunk — hunched in profile over a nut, cheeks stuffed; five dark stripes with pale bands run down the back and through the eye
   chipmunk: (c) => `
-    <g class="tail-wag">${shape(c, "M86 88C98 88 104 76 101 60C98 46 88 40 90 26C100 26 112 40 113 60C114 82 106 100 88 100Z")}${line("M92 95C106 92 109 76 106 59C104 47 98 41 95 33", INK, 2.6, 0.9)}</g>
-    <g class="breathe">${shape(c, "M34 60C48 48 70 48 84 60C98 71 100 88 92 98C90 104 94 108 86 108H66C62 108 62 103 68 102C60 98 52 98 46 98L44 105Q43 108 38 108H31C27 108 28 104 33 103L32 88C26 80 26 68 34 60Z")}
-      ${paint("M34 78C38 90 50 95 66 96C58 99 50 97.4 45 96.6L43 105H34L34 90Q31 84 34 78Z", belly(c))}
-      ${line("M50 55C68 54 82 64 90 80", INK, 3)}${line("M48 62C64 60 76 68 85 84", PALE, 3.6)}${line("M47 69C60 67 70 74 78 86", INK, 3)}${line("M72 100C78 97 78 88 70 84", c.line, 2.2)}</g>
+    <g class="tail-wag">${shape(c, "M78 100C94 100 100 84 98 66C96 50 86 40 90 20C102 22 114 40 114 62C115 88 104 108 82 108Z")}${line("M86 103C102 100 107 82 106 63C105 48 98 40 96 29", INK, 2.6, 0.9)}${line("M100 34l5 4M104 48l6 2M105 62l7 -1M103 78l7 2M96 91l6 5", c.shade, 2)}</g>
+    <g class="breathe">${shape(c, "M50 56C70 56 88 70 91 90C92 102 86 108 76 108H44C34 108 33 102 41 101C46 100 49 100 51 97C40 92 34 82 35 68Z")}${paint("M37 70C36 82 42 91 52 95.6L58 90C50 84 48 76 49 68Z", belly(c))}
+      ${line("M58 58C73 62 84 73 88 89", INK, 3)}${line("M54 61C69 66 79 76 82 88", PALE, 3.6)}${line("M53 67C65 71 72 78 75 86", INK, 3)}${line("M56 99C54 86 66 80 76 86C82 92 82 100 78 106", c.line, 2.2)}${line("M41 107v-3M46 107v-3", c.line, 1.4)}
+      ${shape({ line: "#7a4a1e" }, "M22 78C22 72 34 71 36 78C36 86 32 90 29 92C25 90 22 85 22 78Z", "#c98b4a", 1.8)}${line("M27 77Q26 82 28 86", "#ecc48a", 1.8)}${shape(c, "M54 72C49 72 44 76 38 78C33 79 32 84 37 85C46 86 56 84 59 78")}${line("M36 81.6h3.4", c.line, 1.4)}</g>
     <g class="head-tilt">${shape(c, "M47 33C46 24 50 19 56 19C61 22 60 30 57 36")}
       ${shape(c, "M13 56C16 46 23 37 34 34C34 26 38 20 44 20C50 23 49 30 47 35C58 38 64 46 62 57C60 70 46 76 34 73C24 71 12 64 11 60Q11 57 13 56Z")}${paint("M39 32C38.4 27 41 23.4 44 23.4C46 26 45.4 30 44 33Z", c.shade)}
       ${paint("M13 61C20 56 26 58 32 58C42 57 50 58 55 62C50 72 40 73 34 71.6C26 70 16 65 13 61Z", belly(c))}${line("M17 52C24 46 30 42 36 41C46 40 54 44 60 50", INK, 2.6)}${line("M20 55C30 48 46 47 58 56", PALE, 7)}${line("M22 58C32 55 46 55 57 61", INK, 2.4)}
@@ -120,11 +127,10 @@ export const ART_WOODLAND = {
 
   // ── Badger — low and wide on short dark legs with digging claws; white face with two black stripes through the eyes
   badger: (c) => `
-    <g class="tail-wag">${shape(c, "M96 78C104 74 112 78 113 86C108 92 100 92 94 88Z", tint(c.body, 0.5))}</g>
-    <g class="breathe">${shape(c, "M52 88V104Q52 108 48 108H42Q39 106 42 104V88ZM86 88V104Q86 108 82 108H76Q73 106 76 104V88Z", deepen(INK, 0.1))}
-      ${shape(c, "M24 74C30 58 52 52 72 55C92 57 104 70 103 84C102 92 98 96 96 98V104Q96 108 92 108H82Q78 106 82 103L80 98C68 100 54 100 46 98V104Q46 108 42 108H30Q27 106 31 103L30 96C22 92 20 84 24 74Z")}
-      ${paint("M31 92C44 98 82 98 95 92L94.6 103Q94 106.6 91 106.6H83L81 97C68 99 54 98.6 45 97L44.6 104Q44 106.6 41 106.6H32Z", INK)}${line("M50 62Q74 58 94 74M46 70Q70 66 94 83M46 79Q66 75 84 86", c.shade, 2.4, 0.8)}
-      ${line("M31 107l-3 2.4M36 107.4l-1.6 3M41 107.4l-.6 3M83 107l-3 2.4M88 107.4l-1.6 3M93 107.4l-.6 3", "#efe6d2", 2)}</g>
+    <g class="tail-wag">${shape(c, "M94 72C102 66 112 70 114 80C112 88 102 88 94 84Z", tint(c.body, 0.5))}</g>
+    <g class="breathe">${stand(c, { x0: 34, x1: 99, ys: 54, yh: 56, sag: -5, yb: 93, yt: 90, lw: 12, gap: 14, sock: [INK, 93, 1], far: tint(INK, 0.1) }).replace(belly(c), INK)}
+      ${line("M62 57Q80 57 93 69M58 65Q78 65 95 79M58 74Q74 74 86 83M62 82Q72 82 80 87", tint(c.body, 0.35), 2.4)}${line("M68 61Q79 61 88 67M70 69.6Q80 70 89 77", c.shade, 2.2)}
+      ${line("M29 106.4l-2.4 3.4M34 107l-1.4 3.6M39.4 107l-.6 3.6M82 106.4l-2.4 3.4M87 107l-1.4 3.6M92.4 107l-.6 3.6", "#efe6d2", 2.2)}</g>
     <g class="head-tilt">${at(38, 62, shape(c, sym(-20, [5, -20, 10, -19, 13, -17], [15, -24, 24, -24, 25, -16], [25, -11, 24, -9, 22, -7], [26, 0, 22, 8, 15, 14], [11, 22, 6, 25, 0, 25]), PALE)
       + twin(paint("M14.4 -16C16 -21.6 22.6 -21 23.4 -16C23.4 -12 22 -9.6 20.6 -8Z", INK) + paint("M5 -18.8C9 -18.6 12 -17.4 14 -15.6C20 -8 19 2 14 8C10 13 8 16 6.6 18C6 6 3 -6 5 -18.8Z", INK) + `<ellipse cx="11" cy="-1" rx="4" ry="4.4" fill="${PALE}"/>`)
       + ceye(-11, -1, 2.9) + ceye(11, -1, 2.9) + muzzle(0, 15, 4.8, 3.2))}</g>`,
@@ -132,10 +138,9 @@ export const ART_WOODLAND = {
   // ── White-tailed Deer — slender and long-legged, tail flag raised white, main antler beams curving forward with upright tines
   deer: (c) => `
     <g class="tail-wag">${shape(c, "M92 60C90 52 96 44 104 46C108 54 104 62 96 66Z", PALE)}</g>
-    <g class="breathe">${stand(c, { x0: 44, x1: 96, ys: 62, yh: 58, yb: 80, yt: 76, lw: 6.4, gap: 10 })}
+    <g class="breathe">${stand(c, { x0: 44, x1: 96, ys: 62, yh: 58, yb: 80, yt: 76, lw: 6.4, gap: 10, hoof: "#2b2f37" })}
       ${shape(c, "M34 48C36 60 40 70 47 78C56 82 64 72 66 62C58 60 53 52 52 42Z")}${paint("M35.6 51C38 62 42 71 48 77C52 74 47 60 45 50Z", PALE)}<path d="M52 61Q59 61 66 62.6L58 72Z" fill="${c.body}"/>
-      ${`<circle cx="74" cy="65" r="1.9"/><circle cx="82" cy="64" r="1.9"/><circle cx="78" cy="71" r="1.9"/><circle cx="87" cy="70" r="1.9"/><circle cx="68" cy="71" r="1.9"/>`.replace(/^/, `<g fill="${belly(c)}">`)}</g>
-      ${paint("M43 102.6H51.6L52 107H41ZM86 102.6H95.4V107H84Z", INK)}</g>
+      ${`<circle cx="74" cy="65" r="1.9"/><circle cx="82" cy="64" r="1.9"/><circle cx="78" cy="71" r="1.9"/><circle cx="87" cy="70" r="1.9"/><circle cx="68" cy="71" r="1.9"/>`.replace(/^/, `<g fill="${belly(c)}">`)}</g></g>
     <g class="head-tilt">${at(40, 38, twin(line("M5 -12C10 -20 20 -20 19 -31M12 -19L10 -29M18.6 -23.6L25 -28", ANTLER_LINE, 5.6) + line("M5 -12C10 -20 20 -20 19 -31M12 -19L10 -29M18.6 -23.6L25 -28", ANTLER, 3)
       + shape(c, "M9 -8C14 -14 24 -15 29 -11C27 -3 18 0 10 -1Z") + paint("M13 -7C17 -10.6 22 -11.6 26 -9.8C23 -5 17 -3 13 -3.4Z", PALE))
       + shape(c, sym(-14, [7, -14, 12, -10, 12, -3], [12, 5, 8, 10, 8, 16], [8, 22, 4, 24, 0, 24])) + twin(paint("M4 -4C8 -8 12 -4 11 1C9 4 5 3 4 -4Z", PALE, 0.8)) + paint(sym(11, [4, 11, 7, 14, 7, 17], [7, 21, 3, 22.6, 0, 22.6]), PALE)
@@ -144,8 +149,8 @@ export const ART_WOODLAND = {
   // ── Moose — in profile: shoulder hump, long drooping nose, dewlap under the chin, broad palmate antlers, pale stilt legs
   moose: (c) => `
     <g class="tail-wag">${shape(c, "M104 58q7 3 4 11q-5 0 -7 -6Z")}</g>
-    <g class="breathe">${stand(c, { x0: 48, x1: 105, ys: 44, yh: 52, sag: 1, yb: 78, yt: 76, lw: 7.6, gap: 11, sock: [tint(c.body, 0.5), 88], far: deepen(c.body, 0.28) }).replace(belly(c), c.shade)}
-      ${paint("M60 47Q80 48 95 54Q99 58 100 64Q80 56 58 58Z", c.shade)}${paint("M46.4 102.6H57L57.6 107H45ZM94 102.6H104V107H92Z", INK)}</g>
+    <g class="breathe">${stand(c, { x0: 48, x1: 105, ys: 44, yh: 52, sag: 1, yb: 78, yt: 76, lw: 7.6, gap: 11, far: deepen(c.body, 0.28), hoof: "#2b2f37" }).replace(belly(c), c.shade)}
+      ${paint("M60 47Q80 48 95 54Q99 58 100 64Q80 56 58 58Z", c.shade)}</g>
     <g class="head-tilt">${line("M42 40C46 34 50 30 54 28", ANTLER_LINE, 7)}${shape({ line: ANTLER_LINE }, "M50 32C46 24 50 18 55 9L59 15L65 7L68 14L76 8L77 16L86 13L84 21L92 22C86 32 68 38 50 32Z", deepen(ANTLER, 0.18), 2.2)}
       ${shape(c, "M62 36C74 42 78 54 72 68C68 78 58 84 48 80C42 76 40 68 42 60Z")}${paint("M66 39C78 44 82 58 74 72L62 82L50 78L44 56Z", c.body)}
       ${shape(c, "M42 65C52 66 62 62 65 53C67 42 54 32 42 34C34 36 28 44 23 52C16 58 8 62 7 70C7 78 14 82 22 80C30 78 34 70 42 65Z")}
@@ -155,8 +160,8 @@ export const ART_WOODLAND = {
 
   // ── Elk — head high, shaggy dark neck mane, pale body and rump patch, tall backswept antlers with many tines
   elk: (c) => `
-    <g class="breathe">${stand(c, { x0: 42, x1: 102, ys: 60, yh: 58, yb: 84, yt: 80, lw: 7.4, gap: 11, sock: [c.shade, 90], far: deepen(c.shade, 0.15) })}
-      ${paint("M91 59.4C99 60 103.6 68 102 79C96 77 90 70 91 59.4Z", PALE)}${shape(c, "M97 60q6 2 5 9q-5 0 -6 -5Z", PALE, 2)}${paint("M40.6 103H51L51.6 107H39ZM91 103H101V107H89Z", INK)}</g>
+    <g class="breathe">${stand(c, { x0: 42, x1: 102, ys: 60, yh: 58, yb: 84, yt: 80, lw: 7.4, gap: 11, sock: [deepen(c.shade, 0.2), 92], far: deepen(c.shade, 0.15), hoof: "#2b2f37" })}
+      ${paint("M91 59.4C99 60 103.6 68 102 79C96 77 90 70 91 59.4Z", PALE)}${shape(c, "M97 60q6 2 5 9q-5 0 -6 -5Z", PALE, 2)}</g>
     <g class="head-tilt">${[["M46 33C44 25 36 22 33 10M36 20C32 20 27 17 25 13M40 25C35 26 30 25 27 23", ANTLER_LINE, 5.2], ["M46 33C44 25 36 22 33 10M36 20C32 20 27 17 25 13M40 25C35 26 30 25 27 23", deepen(ANTLER, 0.18), 2.7]].map(([d, k, w]) => line(d, k, w)).join("")}${[[ANTLER_LINE, 5.4], [ANTLER, 2.9]].map(([k, w]) => line("M46 33C49 26 60 28 72 23C78 20 82 16 83 11M53 28.6C54 23 52 17 49 13M62 26.6C64 21 63 15 60 10M72 23C74 19 74 15 72 10", k, w)).join("")}
       ${shape(c, "M50 40C60 48 68 58 67 66L62 69L62 77L56 76L53 85L48 79L42 82L41 74L36 72C38 62 38 56 34 52Z", c.shade)}${line("M50 52Q55 60 54 69M44 56Q47 64 46 72", deepen(c.shade, 0.3), 2)}
       ${shape(c, "M50 35C56 30 64 30 69 34C65 42 57 44 51 42Z")}${shape(c, "M14 53C18 46 28 34 40 31C50 30 56 38 53 46C50 53 42 54 34 56C28 59 20 63 15 62C10 61 10 57 14 53Z")}
@@ -165,7 +170,7 @@ export const ART_WOODLAND = {
   // ── Wild Boar — in profile, wedge-shaped head as big as the chest, bristling crest from brow to rump, curved tusks, tufted tail
   wildboar: (c) => `
     <g class="tail-wag">${line("M100 62Q110 62 109 74", c.line, 5)}${line("M100 62Q110 62 109 74", c.body, 2.2)}${paint("M106 72Q110 70 112 73L111 82L108 79L106 83Z", c.line)}</g>
-    <g class="breathe">${stand(c, { x0: 50, x1: 102, ys: 40, yh: 54, sag: 2, yb: 90, yt: 86, lw: 7.6, gap: 13, sock: [INK, 101] })}
+    <g class="breathe">${stand(c, { x0: 50, x1: 102, ys: 40, yh: 54, sag: 2, yb: 90, yt: 86, lw: 7.6, gap: 13, hoof: "#2b2f37" })}
       ${shape(c, "M36 44L38 32L44 38L48 26L54 34L60 24L65 34L72 28L76 38L83 34L86 43L93 41L95 52L100 54Q88 58 78 54Q60 46 38 50Z", c.shade)}${line("M80 72Q86 80 82 90M66 58l3 5M75 62l3 5M70 70l3 5M84 62l3 4", c.shade, 2.2)}</g>
     <g class="head-tilt">${shape(c, "M40 40C50 34 62 42 64 58C66 76 56 88 44 88C34 88 28 84 20 83L12 86Q7 82 8 75L12 70C22 66 28 52 40 40Z")}${paint("M42 86C34 86 28 82 21 81.4C30 78 40 78 48 72C58 70 60 78 54 83Q48 86.6 42 86Z", c.shade, 0.8)}
       ${shape(c, "M44 44C40 34 42 26 48 22C56 26 58 36 55 45Z")}${paint("M47 40C45 34 46 29 48.4 26.6C52 30 53 36 51.6 41Z", c.shade)}
@@ -184,20 +189,20 @@ export const ART_WOODLAND = {
       + twin(shape(c, "M0 7C6 3 17 5 17 13C16 20 5 20 0 15Z", belly(c), 1.8) + `<g fill="${c.shade}"><circle cx="8" cy="11" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="11" cy="14" r="1"/></g>`)
       + peep(c, -11, -3, 3.4) + peep(c, 11, -3, 3.4) + muzzle(0, 5, 5.4, 0))}</g>`,
 
-  // ── River Otter — long sleek body stretched on its belly, chin up, webbed paws, thick tapering tail, pale throat, whiskers
+  // ── River Otter — up on its hind feet to look round, forepaws on the chest, long sleek body, webbed feet, thick tapering tail, pale throat, whiskers
   otter: (c) => `
-    <g class="tail-wag">${shape(c, "M84 76C98 74 106 84 112 97Q113 101 108 100C98 98 90 101 82 102Z")}</g>
-    <g class="breathe">${shape(c, "M60 98C62 106 54 109 46 108Q41 108 44 104L48 94Z", deepen(c.body, 0.22))}${shape(c, "M20 58C24 78 32 92 46 100C60 105 80 106 92 102C104 96 102 80 90 74C76 68 66 74 56 64C52 58 52 50 52 44Z")}
-      ${paint("M23 62C26 78 34 90 47 98C58 102 72 103 82 102C66 98 52 90 45 78C41 72 40 66 39 60Z", belly(c))}${line("M76 82C86 80 92 88 86 97", c.line, 2.2)}
-      ${shape(c, "M88 98C92 104 86 109 74 108Q67 108 70 104Q76 102 78 97Z")}${shape(c, "M34 86C32 96 28 100 20 102Q14 105 19 108C30 110 42 106 46 94Q46 86 40 82Z")}${line("M23 104l-3 2.6M28 103.6l-2 3.6M77 104.6l-2 2.6", c.line, 1.4)}</g>
-    <g class="head-tilt">${at(36, 40, shape(c, sym(-20, [8, -20, 14, -18, 18, -13], [24, -15, 27, -9, 24, -4], [28, 4, 26, 14, 18, 18], [12, 22, 5, 23, 0, 23]))
+    <g class="tail-wag">${shape(c, "M64 86C80 84 98 88 113 104Q115 109 109 109C92 109 76 110 60 108Z")}${line("M74 95Q90 96 103 103", c.shade, 2.6)}</g>
+    <g class="breathe">${at(46, 0, shape(c, sym(44, [12, 44, 16, 52, 17, 62], [18, 72, 26, 80, 26, 94], [26, 104, 18, 107, 10, 107], [6, 108, 3, 107, 0, 107])) + paint(sym(50, [9, 52, 10, 64, 11, 74], [15, 82, 14, 102, 0, 104]), belly(c))
+      + twin(line("M20 82Q13 86 13 95", c.line, 2) + shape(c, "M5 102C10 96 22 97 27 103C29 108 24 110 15 110H8Q3 107 5 102Z", c.shade) + line("M13 109v-4M19 109v-4", c.line, 1.5)
+      + shape(c, "M15 56C22 62 22 76 12 81C6 83 2 80 4 76C10 74 12 70 12 65") + line("M5 80.6l1.4 -2.6M8.4 81.6l1 -3", c.line, 1.4)))}${line("M43 91q3 2.4 6 0M42 97q4 2.6 8 0", c.shade, 1.8)}</g>
+    <g class="head-tilt">${at(46, 30, shape(c, sym(-20, [8, -20, 14, -18, 18, -13], [24, -15, 27, -9, 24, -4], [28, 4, 26, 14, 18, 18], [12, 22, 5, 23, 0, 23]))
       + twin(paint("M19.6 -10.4C22.6 -11.4 24 -8.6 22 -6Z", c.shade) + paint("M0 5C8 2 17 4 22 11C19 17 12 20 0 21.4Z", belly(c))) + twin(line("M14 9Q22 7 29 7M14 12Q22 12.6 29 14.6", tint(c.line, 0.45), 1.2) + `<g fill="${c.shade}"><circle cx="8" cy="10" r=".9"/><circle cx="11" cy="12.6" r=".9"/></g>`)
       + peep(c, -11, -3, 3.4) + peep(c, 11, -3, 3.4) + muzzle(0, 5, 5.4, 4.4))}</g>`,
 
   // ── Skunk — small black walker under a huge plume tail; a white cap that forks into two back stripes, thin white blaze
   skunk: (c) => `
     <g class="tail-wag">${shape(c, "M84 88C72 78 70 62 76 48C70 40 72 26 82 18C90 8 104 12 104 22C114 28 112 42 108 50C114 62 110 78 100 90C94 96 88 94 84 88Z")}${paint("M86 86C78 74 78 62 84 50C78 42 80 30 88 22C94 16 100 20 98 27C106 32 104 42 100 50C106 62 102 76 94 87C91 90 88 90 86 86Z", PALE)}${line("M90 78C86 68 88 58 92 50C90 42 90 36 93 30", c.shade, 3)}</g>
-    <g class="breathe">${stand(c, { x0: 34, x1: 88, ys: 64, yh: 62, sag: -3, yb: 95, yt: 93, lw: 9, gap: 13 }).replace(belly(c), c.shade)}${paint("M44 64.6C58 58 76 58 84 64.6C88 68 89 74 88 80C80 70 60 66 46 74Z", PALE)}${line("M31 105.6v2M35.6 106v1.8M40 105.6v2M72 105.6v2M76.6 106v1.8M81 105.6v2", PALE, 1.4)}</g>
+    <g class="breathe">${stand(c, { x0: 34, x1: 88, ys: 64, yh: 62, sag: -3, yb: 95, yt: 93, lw: 9, gap: 13 }).replace(belly(c), tint(c.body, 0.14))}${paint("M44 64.6C58 58 76 58 84 64.6C88 68 89 74 88 80C80 70 60 66 46 74Z", PALE)}${line("M31 106.4v2M35.6 106.4v2M40 106.4v2M76 106.4v2M80.6 106.4v2M85 106.4v2", PALE, 1.6)}</g>
     <g class="head-tilt">${at(36, 58, shape(c, sym(-19, [6, -19, 10, -18, 13, -15], [16, -22, 25, -20, 24, -11], [23, -8, 22, -7, 21, -5], [25, 3, 22, 12, 13, 17], [9, 22, 4, 24, 0, 24]))
       + twin(paint("M16.4 -13.6C18 -17.6 22 -16.4 21.4 -11.6C21 -9.8 20.4 -9 19.4 -8.4Z", "#e79aa6")) + paint("M-9 -16.2C-4 -18 4 -18 9 -16.2C7 -10 2.6 -8 1.8 6H-1.8C-2.6 -8 -7 -10 -9 -16.2Z", PALE)
       + peep(c, -10, 0, 3.2) + peep(c, 10, 0, 3.2) + `<ellipse cx="0" cy="16" rx="7" ry="6" fill="${tint(c.body, 0.35)}"/>` + muzzle(0, 12.6, 4.2, 3.4))}</g>`,
@@ -242,10 +247,12 @@ export const ART_WOODLAND = {
   // ── Porcupine — blunt-nosed walker under a cape of long banded quills that sweep back from the brow and rise over the rump
   porcupine: (c) => {
     const quills = (n, a0, a1, rx, ry, l) => Array.from({ length: n }, (_, i) => { const k = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180, x = 62 + rx * Math.cos(k), y = 84 + ry * Math.sin(k), b = k * 0.72 + 0.1, L = l * (0.86 + 0.14 * (i % 2)); return [x, y, x + L * Math.cos(b), y + L * Math.sin(b)]; });
-    const draw = (q) => line(q.map(([x, y, X, Y]) => `M${r1(x)} ${r1(y)}L${r1(X)} ${r1(Y)}`).join(""), c.line, 4.6) + line(q.map(([x, y, X, Y]) => `M${r1(x)} ${r1(y)}L${r1(X)} ${r1(Y)}`).join(""), PALE, 2.3) + line(q.map(([x, y, X, Y]) => `M${r1(x)} ${r1(y)}L${r1(x + (X - x) * 0.62)} ${r1(y + (Y - y) * 0.62)}`).join(""), c.shade, 2.3);
+    const spike = ([x, y, X, Y], k0, k1, w) => { const L = Math.hypot(X - x, Y - y), u = (Y - y) / L * w, v = (x - X) / L * w, A = [x + (X - x) * k0, y + (Y - y) * k0], B = [x + (X - x) * k1, y + (Y - y) * k1], t = 1 - k0, e = Math.max(1 - k1, 0.02);
+      return `M${r1(A[0] + u * t)} ${r1(A[1] + v * t)}L${r1(B[0] + u * e)} ${r1(B[1] + v * e)}L${r1(B[0] - u * e)} ${r1(B[1] - v * e)}L${r1(A[0] - u * t)} ${r1(A[1] - v * t)}Z`; };
+    const draw = (q) => q.map((a) => shape(c, spike(a, 0, 1, 4), PALE, 1.8)).join("") + paint(q.map((a) => spike(a, 0.02, 0.45, 3.6)).join(""), c.shade) + paint(q.map((a) => spike(a, 0.66, 0.84, 3.4)).join(""), c.shade);
     return `
-    <g class="breathe">${draw(quills(17, -142, 6, 25, 32, 24))}${shape(c, "M34 90C30 68 44 50 66 50C88 50 100 70 98 92C98 96 94 99 92 100V105Q92 108 88 108H76Q72 106 76 103L76 100H52V105Q52 108 48 108H37Q33 106 37 103L38 99Z", c.shade)}${draw(quills(14, -140, 10, 22, 22, 22))}${draw(quills(9, -130, 24, 9, 11, 22))}
-      ${paint("M38 92Q62 100 92 94L90 99H40Z", c.body)}${line("M38 105.6v1.8M42 105.6v1.8M78 105.6v1.8M82 105.6v1.8", PALE, 1.5)}</g>
+    <g class="breathe">${draw(quills(17, -142, 6, 25, 32, 24))}${shape(c, "M34 90C30 68 44 50 66 50C88 50 100 70 98 92C98 96 94 99 92 100C92 104 93 108 88 108H74Q69 107 71 103.6Q74 101.6 77 101L76 98H53C52 101 54 108 48 108H34Q29 107 31 103.6Q34 101.6 37 101L37 97Z", c.shade)}${draw(quills(14, -140, 10, 22, 22, 22))}${draw(quills(9, -130, 24, 9, 11, 22))}
+      ${paint("M38 92Q62 100 92 94L90 99H40Z", c.body)}${line("M33.6 105.6l-1 2.6M38 106l-.6 2.6M42.4 106l-.4 2.6M73.6 105.6l-1 2.6M78 106l-.6 2.6M82.4 106l-.4 2.6", PALE, 1.8)}</g>
     <g class="head-tilt">${shape(c, "M44 54L38 44L36 54L29 47L30 57C20 62 12 70 9 78C6 86 10 92 18 93C32 97 46 95 51 84C55 74 52 60 44 54Z")}${paint("M10.4 80C14 76 22 78 25 84C26 89 24 92 21 92.6C12 92 8.6 87 10.4 80Z", belly(c))}
       ${shape(c, "M40 70C41 64 48 63 50 68C50 74 45 77 41 75Z", tint(c.body, 0.3), 2)}${peep(c, 27, 72, 3.7)}<ellipse cx="11" cy="80" rx="3.6" ry="3" fill="${INK}"/><circle cx="10" cy="79" r=".9" fill="#fff"/>${line("M15 87.6Q20 90 25 86.6", INK, 1.6)}</g>`; },
 };

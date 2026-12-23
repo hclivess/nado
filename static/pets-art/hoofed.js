@@ -49,21 +49,23 @@ export const ear = (c, x, y, len, deg, fat = 0.36, inner = tint(c.body, 0.55), f
 // lw = leg width · on = markings inside the outline (a function of the geometry) · sock = [colour, from y] · far = far-leg colour
 export function hoof(c, o = {}) {
   const g = { nx: 38, ny: 46, nw: 15, wx: 56, wy: 58, rx: 95, ry: 58, cx: 37, cy: 70, by: 82, sag: 3, bd: 3, fl: 46, hl: 88, lw: 7, fy: 107, foot: HOOF, w: 2.3, ...o };
-  const { nx, ny, nw, wx, wy, rx, ry, cx, cy, by, sag, bd, fl, hl, lw, fy } = g, h = lw / 2, hk = by + (fy - by) * 0.42, mid = (fl + hl) / 2;
+  const { nx, ny, nw, wx, wy, rx, ry, cx, cy, by, sag, bd, fl, hl, lw, fy } = g, h = lw / 2, hk = by + (fy - by) * 0.42, fk = by + (fy - by) * 0.45, mid = (fl + hl) / 2;
   const bx = (rx - wx) / 2, bk = (ry - wy) / 2 + sag, ul = Math.hypot(bx, bk), ux = bx / ul, uy = bk / ul;   // the back runs into the neck without a kink
-  const d = `M${pt(nx - nw / 2, ny)}C${pt(nx - nw / 2 + 1, ny + (cy - ny) * 0.5)} ${pt(cx, cy - 9)} ${pt(cx, cy)}Q${pt(cx, by)} ${pt(fl - h - 0.8, by + 3)}L${pt(fl - h, fy - 5)}L${pt(fl - h - 1.5, fy)}L${pt(fl + h, fy)}L${pt(fl + h - 0.4, fy - 5)}L${pt(fl + h + 1.2, by + 2)}`
-    + `C${pt(mid, by + bd + 1)} ${pt(hl - lw - 4, by - 7)} ${pt(hl - h - 0.5, hk - 1)}L${pt(hl - h + 0.4, hk + 2)}L${pt(hl - h, fy - 5)}L${pt(hl - h - 1.5, fy)}L${pt(hl + h, fy)}L${pt(hl + h + 0.2, fy - 5)}L${pt(hl + h + 2.8, hk)}Q${pt(hl + h + 1.8, by + 1)} ${pt(rx + 1.5, by - 8)}`
+  const d = `M${pt(nx - nw / 2, ny)}C${pt(nx - nw / 2 + 1, ny + (cy - ny) * 0.5)} ${pt(cx, cy - 9)} ${pt(cx, cy)}Q${pt(cx, by)} ${pt(fl - h - 1.6, by + 2)}L${pt(fl - h - 0.7, fk - 1)}Q${pt(fl - h - 0.9, fk + 2)} ${pt(fl - h + 0.7, fk + 4)}L${pt(fl - h + 0.5, fy - 7)}L${pt(fl - h - 0.4, fy - 4.6)}L${pt(fl - h - 1.5, fy)}L${pt(fl + h, fy)}L${pt(fl + h + 0.4, fy - 5)}L${pt(fl + h - 0.7, fy - 7.4)}L${pt(fl + h - 0.6, fk + 3)}L${pt(fl + h + 0.5, fk - 1)}L${pt(fl + h + 2, by + 2)}`
+    + `C${pt(mid, by + bd + 1)} ${pt(hl - lw - 4, by - 7)} ${pt(hl - h - 0.3, hk - 1)}L${pt(hl - h + 1, hk + 3)}L${pt(hl - h + 0.5, fy - 7)}L${pt(hl - h - 0.4, fy - 4.6)}L${pt(hl - h - 1.5, fy)}L${pt(hl + h, fy)}L${pt(hl + h + 0.5, fy - 5)}L${pt(hl + h - 0.5, fy - 7.4)}L${pt(hl + h + 0.4, hk + 5)}L${pt(hl + h + 3.4, hk - 0.6)}Q${pt(hl + h + 1.4, by + 1.5)} ${pt(rx + 1.5, by - 8)}`
     + `Q${pt(rx + 3, ry + 3)} ${pt(rx - 7, ry)}Q${pt((wx + rx) / 2, (wy + ry) / 2 + sag)} ${pt(wx, wy)}C${pt(wx - ux * 7, wy - uy * 7)} ${pt(nx + nw / 2 + 2, Math.min(ny + 9, wy - uy * 7 - 2))} ${pt(nx + nw / 2, ny)}Z`;
   const far = o.far || deepen(c.body, 0.2), a = fl + lw + 3, b = hl - lw - 4;
   const leg = (x, back) => back
-    ? `M${pt(x - h - 3, by - 4)}Q${pt(x - h - 2, by + 6)} ${pt(x - h + 1, hk + 1)}L${pt(x - h, fy - 6)}L${pt(x - h - 1.3, fy - 1.5)}L${pt(x + h - 0.3, fy - 1.5)}L${pt(x + h, fy - 6)}L${pt(x + h + 2.2, hk)}L${pt(x + h + 3, by - 4)}Z`
-    : `M${pt(x - h - 1, by - 4)}L${pt(x - h, fy - 6)}L${pt(x - h - 1.3, fy - 1.5)}L${pt(x + h - 0.3, fy - 1.5)}L${pt(x + h - 0.4, fy - 6)}L${pt(x + h + 1, by - 4)}Z`;
+    ? `M${pt(x - h - 3, by - 4)}Q${pt(x - h - 2, by + 6)} ${pt(x - h + 0.6, hk + 1)}L${pt(x - h + 0.6, fy - 7.6)}L${pt(x - h - 0.3, fy - 5.6)}L${pt(x - h - 1.3, fy - 1.5)}L${pt(x + h - 0.3, fy - 1.5)}L${pt(x + h, fy - 6)}L${pt(x + h - 0.4, hk + 5)}L${pt(x + h + 2.6, hk - 0.6)}L${pt(x + h + 3, by - 4)}Z`
+    : `M${pt(x - h - 1, by - 4)}L${pt(x - h - 0.5, fk - 1)}L${pt(x - h + 0.5, fk + 3)}L${pt(x - h + 0.4, fy - 8)}L${pt(x - h - 0.2, fy - 5.6)}L${pt(x - h - 1.3, fy - 1.5)}L${pt(x + h - 0.3, fy - 1.5)}L${pt(x + h - 0.7, fy - 8)}L${pt(x + h - 0.6, fk + 3)}L${pt(x + h + 1, by - 4)}Z`;
   const cap = (x, y0, y1, f, k = 0) => `<path d="M${pt(x - h - k, y0)}L${pt(x - h - (y1 > fy - 5 ? 1.2 : 0), y1)}L${pt(x + h, y1)}L${pt(x + h + k, y0)}Z" fill="${f}"/>`;
   const s = o.sock, legs2 = [fl, hl], legs1 = [a, b];
   Object.assign(g, { h, hk, mid, a, b });
   const under = o.under === null ? "" : fillp(`M${pt(cx + 2, by - 7)}Q${pt(fl, by + 1)} ${pt(fl + h, by + 1.5)}Q${pt(mid + 1, by + bd * 0.6)} ${pt(hl - lw - 4, by - 1.6)}Q${pt(mid, by - 7)} ${pt(cx + 2, by - 7)}Z`, o.under || belly(c));
+  // the limbs belong to the body: the fold of the elbow behind the shoulder, and the haunch over the hind leg
+  const deep = by - Math.max(wy, ry), limbs = line(`M${pt(fl + h + 2.4, by + 1)}Q${pt(fl + h + 7, by - deep * 0.22)} ${pt(fl + h + 4.6, by - deep * 0.46)}M${pt(hl - lw - 3.4, by - 1.5)}Q${pt(hl - lw - 6.6, by - deep * 0.42)} ${pt(hl - 2, by - deep * 0.62)}`, c.line, 1.8, 0.45);
   return `${legs1.map((x, i) => fillp(leg(x, i), far) + (s ? cap(x, s[1], fy - 1.5, deepen(s[0], 0.12)) : "") + cap(x, fy - 5.5, fy - 1.5, g.foot) + `<path d="${leg(x, i)}" fill="none" stroke="${c.line}" stroke-width="${n1(g.w - 0.3)}" stroke-linejoin="round"/>`).join("")}
-  <path d="${d}" fill="${c.body}"/>${under}${o.on ? o.on(g) : ""}${s ? legs2.map((x) => cap(x, s[1], fy, s[0], 0.3)).join("") : ""}${legs2.map((x) => cap(x, fy - 4.5, fy, g.foot)).join("")}
+  <path d="${d}" fill="${c.body}"/>${under}${o.on ? o.on(g) : ""}${s ? legs2.map((x) => cap(x, s[1], fy, s[0], 0.3)).join("") : ""}${legs2.map((x) => cap(x, fy - 4.5, fy, g.foot)).join("")}${limbs}
   <path d="${d}" fill="none" stroke="${c.line}" stroke-width="${g.w}" stroke-linejoin="round"/>`;
 }
 // a hanging tail with a tuft; its root tucks under the rump
@@ -78,14 +80,14 @@ export function face(c, x, y, o = {}) {
   const d = `M${pt(x - w * 0.62, y - top + 1)}Q${pt(x, y - top - 3)} ${pt(x + w * 0.62, y - top + 1)}Q${pt(x + w + 0.8, y - 5)} ${pt(x + w, y + 2)}C${pt(x + w - 1, y + 8)} ${pt(x + mw + 0.8, y + l * 0.5)} ${pt(x + mw, y + l * 0.76)}Q${pt(x + mw - 1, y + l)} ${pt(x, y + l)}Q${pt(x - mw + 1, y + l)} ${pt(x - mw, y + l * 0.76)}C${pt(x - mw - 0.8, y + l * 0.5)} ${pt(x - w + 1, y + 8)} ${pt(x - w, y + 2)}Q${pt(x - w - 0.8, y - 5)} ${pt(x - w * 0.62, y - top + 1)}Z`;
   const my = y + l * 0.6, ny = y + l * 0.7;
   return `<path d="${d}" fill="${c.body}"/>${on}${muzzle ? fillp(`M${pt(x - mw - 0.4, my + 1)}Q${pt(x, my - 6)} ${pt(x + mw + 0.4, my + 1)}Q${pt(x + mw, y + l - 0.5)} ${pt(x, y + l - 0.5)}Q${pt(x - mw, y + l - 0.5)} ${pt(x - mw - 0.4, my + 1)}Z`, muzzle) : ""}<path d="${d}" fill="none" stroke="${c.line}" stroke-width="2.3" stroke-linejoin="round"/>${over}
-  <path d="M${pt(x - 3.4, ny - 1.6)}Q${pt(x, ny - 3)} ${pt(x + 3.4, ny - 1.6)}Q${pt(x + 2.6, ny + 2.2)} ${pt(x, ny + 2.4)}Q${pt(x - 2.6, ny + 2.2)} ${pt(x - 3.4, ny - 1.6)}Z" fill="${nose}"/>${line(`M${pt(x - 3, ny + 3.6)}Q${pt(x - 1.4, ny + 5)} ${pt(x, ny + 3.2)}Q${pt(x + 1.4, ny + 5)} ${pt(x + 3, ny + 3.6)}`, INK, 1.3)}${look(c, n1(x - ex), y, r)}${look(c, n1(x + ex), y, r)}`;
+  <path d="M${pt(x - 3.4, ny - 1.6)}Q${pt(x, ny - 3)} ${pt(x + 3.4, ny - 1.6)}Q${pt(x + 2.6, ny + 2.2)} ${pt(x, ny + 2.4)}Q${pt(x - 2.6, ny + 2.2)} ${pt(x - 3.4, ny - 1.6)}Z" fill="${nose}"/>${line(`M${pt(x - 3, ny + 3.6)}Q${pt(x - 1.4, ny + 5)} ${pt(x, ny + 3.2)}Q${pt(x + 1.4, ny + 5)} ${pt(x + 3, ny + 3.6)}`, INK, 1.3)}${look(c, n1(x - ex), y, r)}${look(c, n1(x + ex), y, r)}${line(`M${pt(x - ex - r * 0.8, y - r * 1.15 - 1.6)}q${n1(r * 0.9)} -2.2 ${n1(r * 1.8)} -.6M${pt(x + ex + r * 0.8, y - r * 1.15 - 1.6)}q${n1(-r * 0.9)} -2.2 ${n1(-r * 1.8)} -.6`, c.line, 1.7, 0.75)}`;
 }
 // in profile, looking left: (x,y) is the eye. l = eye to nose, dp = depth of the muzzle, bulge = arch of the nose
 export function profile(c, x, y, o = {}) {
   const { l = 19, dp = 9, bulge = 0, drop = 6, r = 3.6, muzzle = belly(c), on = "", nose = INK, cheek = 13, back = 10, brow = 9 } = o, nx = x - l;
   const d = `M${pt(x + back, y - 4)}Q${pt(x + 3, y - brow - 3)} ${pt(x - 4, y - brow + 1)}Q${pt(x - l * 0.55, y - 3 - bulge)} ${pt(nx, y + drop - 1)}Q${pt(nx - 3.6, y + drop + 2)} ${pt(nx - 2, y + drop + dp * 0.6)}Q${pt(nx, y + drop + dp + 1)} ${pt(nx + 6, y + drop + dp)}Q${pt(x - 5, y + cheek + 1)} ${pt(x + 3, y + cheek)}Q${pt(x + back + 2, y + cheek - 4)} ${pt(x + back, y - 4)}Z`;
   return `<path d="${d}" fill="${c.body}"/>${on}${muzzle ? fillp(`M${pt(nx + 6, y + drop - 1)}Q${pt(nx + 9.5, y + drop + 6)} ${pt(nx + 6, y + drop + dp - 0.4)}Q${pt(nx, y + drop + dp + 0.6)} ${pt(nx - 1.8, y + drop + dp * 0.6)}Q${pt(nx - 3.2, y + drop + 2)} ${pt(nx + 0.4, y + drop - 0.6)}Z`, muzzle) : ""}<path d="${d}" fill="none" stroke="${c.line}" stroke-width="2.3" stroke-linejoin="round"/>
-  <ellipse cx="${n1(nx + 0.3)}" cy="${n1(y + drop + 2.6)}" rx="1.9" ry="1.5" fill="${nose}"/>${line(`M${pt(nx + 0.4, y + drop + dp * 0.66)}Q${pt(nx + 4, y + drop + dp * 0.8)} ${pt(nx + 7, y + drop + dp * 0.42)}`, INK, 1.4)}${look(c, x, y, r)}`;
+  <ellipse cx="${n1(nx + 0.3)}" cy="${n1(y + drop + 2.6)}" rx="1.9" ry="1.5" fill="${nose}"/>${line(`M${pt(nx + 0.4, y + drop + dp * 0.66)}Q${pt(nx + 4, y + drop + dp * 0.8)} ${pt(nx + 7, y + drop + dp * 0.42)}`, INK, 1.4)}${line(`M${pt(x + back - 2.5, y + 2)}Q${pt(x + back - 2, y + cheek - 5)} ${pt(x + 1, y + cheek - 3)}`, c.line, 1.6, 0.45)}${look(c, x, y, r)}${line(`M${pt(x - r - 0.8, y - r * 1.15 - 0.8)}Q${pt(x - 0.5, y - r * 1.15 - 4)} ${pt(x + r + 0.6, y - r * 1.15 - 1)}`, c.line, 1.8, 0.75)}`;
 }
 
 export const ART_HOOFED = {
@@ -106,7 +108,7 @@ export const ART_HOOFED = {
   // ── Yak — a curtain of long hair to the ankles, wide upswept horns, forelock, plume tail ─────────────
   yak: (c) => { const wool = c.body; return `
     <g class="tail-wag">${shape("M96 56Q112 56 111 76Q114 90 108 101Q105 96 103 100Q98 94 99 84Q100 70 93 64Z", c.shade, c.line)}${line("M104 72q3 10 1 20", c.line, 1.6, 0.6)}</g>
-    <g class="breathe">${[36, 47, 80, 91].map((x) => shape(`M${x - 4.5} 90L${x - 5} 108L${x + 5} 108L${x + 4.5} 90Z`, deepen(c.body, 0.14), c.line) + fillp(`M${x - 4} 103.5h8v3.6h-8Z`, HOOF)).join("")}
+    <g class="breathe">${[36, 47, 80, 91].map((x) => shape(`M${x - 6} 88Q${x - 3} 96 ${x - 3.8} 102L${x - 5.4} 108H${x + 5}L${x + 3.8} 102Q${x + 3.6} 96 ${x + 6} 88Z`, deepen(c.body, x > 40 && x < 85 ? 0.24 : 0.1), c.line) + fillp(`M${x - 3.4} 103.4h6.8l1 3.6h-8.8Z`, HOOF)).join("")}
       ${shape("M30 50Q38 34 54 37Q72 46 88 46Q101 48 102 64Q103 84 101 97L96 90L93 100L87 91L82 101L76 92L70 101L64 92L58 101L52 92L46 101L41 91L35 99L31 88Q25 70 30 50Z", wool, c.line, 2.4)}
       ${line("M94 66q1 9-1 18M82 68q1 10-1 20M70 70q1 9 0 18M58 70q1 9-1 18M49 78q0 6-1 11M88 54q4 4 5 7M66 52q6 3 12 3", c.shade, 2.2)}</g>
     <g class="head-tilt">
@@ -138,11 +140,12 @@ export const ART_HOOFED = {
       ${shape("M41 29L46 27L48 31L53 31L54 36L59 38L59 43L64 46L63 51L67 55Q58 57 52 50Q45 42 41 34Z", WHITE, c.line, 2)}${line("M46 32L58 48", c.line, 1.6, 0.6)}
       ${shape("M36 60L35.4 82L40 77L42 86L46 78L49 81Q51 68 48 60Z", BLACK, c.line, 1.8)}</g>
     <g class="head-tilt">
-      ${horn([[36, 34], [26, 36], [20, 28], [22, 15]], 6, 1.8, deepen(DARKH, 0.3), DARKL)}
+      ${horn([[37, 33], [27, 35], [19, 29], [18, 18], [22, 11]], 6, 1.6, deepen(DARKH, 0.3), DARKL)}
       ${ear(c, 45, 41, 13, 8, 0.34)}
       ${profile(c, 37, 47, { l: 17, dp: 11, drop: 10, bulge: 1, cheek: 15, back: 11, r: 3.8, muzzle: tint(c.body, 0.35) })}
-      ${horn([[44, 34], [36, 38], [28, 32], [29, 17]], 7.5, 2, DARKH, DARKL)}
-      ${shape("M27 45L20 42L21 46L14 46L17 50L12 53L18 55Q25 53 29 49Z", BLACK, c.line, 1.6)}
+      ${shape("M26 62Q27 70 32 76L34 70L37 75L39 68L42 71Q43 64 42 60Q34 64 26 62Z", BLACK, c.line, 1.6)}
+      ${shape("M31 43L27.5 37L26 41L21.5 38.5L21.5 43L16.5 42.5L18 47L14 49L18.5 52.5Q26 51 31 43Z", BLACK, c.line, 1.6)}
+      ${horn([[47, 32], [40, 37], [31, 35], [27, 25], [31, 13]], 8.5, 1.8, DARKH, DARKL, 3, 0.35)}
     </g>`),
 
   // ── Gazelle — Thomson's: fine legs, ringed horns, a bold black band along the flank, striped cheeks ────────
@@ -172,12 +175,12 @@ export const ART_HOOFED = {
   oryx: (c) => `
     ${tail(c, 98, 60, 24, BLACK)}
     <g class="breathe">${hoof(c, { nx: 42, ny: 46, nw: 15, wx: 59, wy: 59, rx: 98, ry: 58, cx: 36, cy: 72, by: 83, sag: 3, fl: 46, hl: 91, lw: 6.4,
-      on: () => fillp("M35 46L50 46Q52 56 60 60Q64 72 52 83L46 84Q38 80 37 71Q38 60 35 46Z", c.shade) + line("M54 78Q70 84 84 77", c.shade, 2.4) + fillp("M86 68Q94 72 93 84L86 86Q82 76 86 68Z", c.shade, 0.6) })}</g>
+      on: () => fillp("M35 46L50 46Q52 56 60 60Q64 72 52 83L46 84Q38 80 37 71Q38 60 35 46Z", c.shade) + line("M53 77Q68 84 86 76", c.shade, 3) })}</g>
     <g class="head-tilt">
       ${horn([[40, 30], [49, 16], [70, 9], [91, 16]], 5.4, 1.6, deepen(DARKH, 0.3), DARKL)}
       ${horn([[43, 32], [54, 19], [75, 15], [97, 26]], 6, 1.6, DARKH, DARKL, 9, 0.7)}
       ${ear(c, 45, 38, 15, 18, 0.3)}
-      ${profile(c, 35, 40, { l: 18, dp: 9, drop: 9, bulge: 0.5, cheek: 14, back: 11, muzzle: WHITE, on: fillp("M36 30Q30 29 27 34L20 45L25 47L31 38Z", c.shade) + line("M34 45L31 53", c.shade, 3.4) })}
+      ${profile(c, 35, 40, { l: 18, dp: 9, drop: 9, bulge: 0.5, cheek: 14, back: 11, muzzle: WHITE, on: fillp("M36 29Q30 28.6 27 34L19 46L25 47L31 37Z", c.shade) + fillp("M31 40L39 40Q38 48 30 55L25 55Q30 48 31 40Z", c.shade) })}
     </g>`,
 
   // ── Kudu — corkscrew horns, enormous round ears, thin white stripes, a fringe down the throat ─────────
@@ -226,8 +229,7 @@ export const ART_HOOFED = {
       ${pair(39, () => horn([[43.5, 36], [51, 29], [51, 20], [45.5, 14], [47, 8]], 8, 2.4, DARKH, DARKL))}
       ${line("M46.6 11.5L47 9.4M31.4 11.5L31 9.4", WHITE, 2.4)}
       ${ear(c, 48, 45, 18, -6, 0.42)}${ear(c, 30, 45, 18, 186, 0.42)}
-      ${face(c, 39, 49, { w: 11.6, l: 27, mw: 7, r: 3.7, ex: 7.6, muzzle: BLACK, nose: "#8d8178", on: line("M32.5 56.5L39 59L45.5 56.5", WHITE, 3), over: `<circle cx="31.8" cy="61.5" r="1.7" fill="${WHITE}"/><circle cx="46.2" cy="61.5" r="1.7" fill="${WHITE}"/>` })}
-      ${fillp("M36 74.4Q39 76 42 74.4L41.4 72.6H36.6Z", WHITE)}
+      ${face(c, 39, 49, { w: 11.6, l: 27, mw: 7, r: 3.7, ex: 7.6, muzzle: WHITE, nose: BLACK, on: fillp("M35 38Q39 36 43 38L45 66H33Z", c.shade) + line("M32.5 56L39 59L45.5 56", WHITE, 3), over: `<circle cx="31.8" cy="61.5" r="1.7" fill="${WHITE}"/><circle cx="46.2" cy="61.5" r="1.7" fill="${WHITE}"/>` })}
     </g>`),
 
   // ── Okapi — giraffe's cousin: long neck, knob horns, big ears, zebra-banded haunches and white stockings ───────
@@ -248,10 +250,10 @@ export const ART_HOOFED = {
       on: () => fillp("M88 57Q98 58 99 66L98 76Q93 80 91 75Q92 65 88 57Z", WHITE) + fillp("M39 78Q48 80 55 72Q70 76 84 74L80 79.5Q66 83 50 83Q41 84 39 78Z", WHITE) + fillp("M38 57Q43 59 51 57L53 61Q45 65 37.4 62ZM37.6 66Q44 69 53 65L54 69Q46 74 38 71Z", WHITE) })}</g>
     ${scut(c, 98, 61, 8, WHITE)}
     <g class="head-tilt">
-      ${shape("M35 33Q34 26 33 22L25 19Q29 16 34 17Q34 10 39 6.6Q44 7 46 11Q41 11 40 16L41 33Z", deepen(DARKH, 0.3), DARKL, 1.8)}
+      ${shape("M31 34Q30 27 30 23L23.5 20.5Q24 16.5 30.5 17.6Q31 11 36 8Q42 7.5 45 13.5Q39.5 12.5 38.5 18L38 34Z", deepen(DARKH, 0.3), DARKL, 1.8)}
       ${ear(c, 47, 37, 14, -14, 0.32)}
       ${profile(c, 37, 41, { l: 19, dp: 9, drop: 8, cheek: 14, back: 11, muzzle: WHITE, r: 3.9, on: fillp("M28 48Q36 47 46 47L44 53Q34 57 27 56Z", WHITE) + fillp("M37 30Q30 30 26 37L18 48L24 50L32 38Z", c.shade) })}
-      ${shape("M40 34Q40 28 39.5 24L31 20.5Q36 17 41 18.5Q42 10 48 7.5Q54.5 7.5 56.5 13Q50 12 48.5 18L47.5 35Z", DARKH, DARKL, 1.8)}
+      ${shape("M38.5 34.5Q37.6 27 38 22.5L30 19.5Q30.5 14.6 38.6 16.4Q39.6 9.6 45.4 6.8Q53 6 56 14Q49.4 12.4 48 18.5Q47.6 27 47.4 35Z", DARKH, DARKL, 1.8)}${line("M42.4 31Q41.6 20 45.6 12M45 32Q44.6 26 45 21", DARKL, 1.3, 0.7)}
       ${line("M42 47L40 52", BLACK, 3.4)}
     </g>`,
 

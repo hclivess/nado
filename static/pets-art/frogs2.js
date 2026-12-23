@@ -169,20 +169,20 @@ export const ART_FROGS2 = {
     ${fe(76.6, 36, 3.4, GOLD)}${fe(88.6, 36, 3.4, GOLD)}${ln("M77 45 Q82.6 49 88 45", ink(c), 1.6)}`; },
 
   // ── Surinam Toad — seen from above as it floats: flat square body, triangular head, star-tipped fingers, eggs sunk in the back
-  surinamtoad: (c) => { const star = (x, y) => [[-7, -2], [-4, -7], [3, -7]].map(([a, b]) => { const u = x + a, v = y + b; return ln(`M${x} ${y} L${u} ${v} M${u} ${v} l-2.6 -1 M${u} ${v} l-.4 -2.8 M${u} ${v} l2.2 -1.8`, c.line, 2.6); }).join("");
-    const arm = star(20, 42) + tube("M38 54 Q24 54 20 42", c.shade, c.line, 7);
-    const leg = shape("M36 88 Q12 78 13 94 L7 104 L14 103.6 L16 111 L22 105.6 L29 110 Q32 100 42 98 Z", c.shade, c.line, 2.4) + ln("M17 95 L14 103.6 M20 96 L22 105.6", c.line, 1.6, .6); return `
+  surinamtoad: (c) => { const D = c.shade, star = (x, y) => [[-9, -1], [-6, -8], [1, -9.6], [7, -6]].map(([a, b]) => `M${x} ${y} l${a} ${b} m0 0 l${f1(a * .3 - b * .16)} ${f1(b * .3 + a * .16)} m${f1(-a * .3 + b * .16)} ${f1(-b * .3 - a * .16)} l${f1(a * .3 + b * .16)} ${f1(b * .3 - a * .16)}`).join("");
+    const arm = tube("M40 56 Q26 60 18 46", D, c.line, 7) + ln(star(18, 45), c.line, 4.6) + ln(star(18, 45), D, 1.8);
+    const leg = shape("M40 82 Q20 70 10 80 Q8 88 15 93 L6 99 L12 102 L9 110 L18 107.6 L22 113 L28 106 L35 108 Q33 100 28 97 Q38 100 46 96 Z", D, c.line, 2.4) + ln("M17 94 L12 102 M20 96 L18 107.6 M24 97 L28 106 M16 84 Q26 84 36 91", c.line, 1.6, .55); return `
     <g class="tail-wag">${leg}</g><g class="tail-wag">${mirror(leg)}</g>${arm}${mirror(arm)}
     <g class="breathe">
-      ${shape("M46 42 Q30 46 26 62 Q24 86 36 98 Q48 107 60 107 Q72 107 84 98 Q96 86 94 62 Q90 46 74 42 Z", c.body, c.line, 2.6)}
-      <path d="M36 62 Q34 84 42 94 Q52 101 60 101 Q68 101 78 94 Q86 84 84 62 Q60 50 36 62 Z" fill="${c.shade}" opacity=".6"/>
-      ${[[46, 66], [60, 64], [74, 66], [41, 78], [53, 78], [67, 78], [79, 78], [47, 90], [60, 92], [73, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${tint(c.body, .55)}" stroke="${c.line}" stroke-width="1.6"/>${dot(x - .4, y - .2, 1.5, INK)}`).join("")}
+      ${shape("M38 48 Q24 56 23 74 Q23 94 38 103 Q48 108 60 108 Q72 108 82 103 Q97 94 97 74 Q96 56 82 48 Z", c.body, c.line, 2.6)}
+      <path d="M36 64 Q30 80 38 94 Q48 102 60 102 Q72 102 82 94 Q90 80 84 64 Q60 54 36 64 Z" fill="${D}" opacity=".6"/>
+      ${[[45, 67], [60, 65], [75, 67], [38, 79], [52.6, 78], [67.4, 78], [82, 79], [45, 91], [60, 91], [75, 91]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.4" fill="${tint(c.body, .55)}" stroke="${c.line}" stroke-width="1.6"/>${dot(x - 1.8, y, 1.1, INK)}${dot(x + 1.8, y, 1.1, INK)}`).join("")}
     </g>
     <g class="head-tilt">
-      ${shape("M60 9 Q66 10 72 20 Q82 30 90 44 Q76 54 60 54 Q44 54 30 44 Q38 30 48 20 Q54 10 60 9 Z", c.body, c.line, 2.6)}
-      ${ln("M29 44 l-5 3 M33 47 l-3 5 M91 44 l5 3 M87 47 l3 5", c.line, 2.4)}
-      ${fe(49, 28, 5, GOLD)}${fe(71, 28, 5, GOLD)}${dot(57, 15, 1.1, c.line)}${dot(63, 15, 1.1, c.line)}
-      ${ln("M42 40 Q60 50 78 40", ink(c), 2.4)}${cheeks(41, 79, 36, 2.8)}
+      ${shape("M60 7 Q65 7 68 12 Q74 26 93 42 L97 48 L90 48 L90 54 L84 51 Q74 58 60 58 Q46 58 36 51 L30 54 L30 48 L23 48 L27 42 Q46 26 52 12 Q55 7 60 7 Z", c.body, c.line, 2.6)}
+      ${dots([[60, 24, 2.4, 3], [40, 45, 2, 1.8], [80, 45, 2, 1.8]], D, .8)}
+      ${fe(49, 32, 5.8, GOLD)}${fe(71, 32, 5.8, GOLD)}${dot(57, 12.6, 1.2, c.line)}${dot(63, 12.6, 1.2, c.line)}
+      ${ln("M40 45 Q60 55 80 45", ink(c), 2.4)}${cheeks(38, 82, 40, 2.8)}
     </g>`; },
 
   // ── Cane Toad — sitting tall and warty: bony brows, a big poison gland bulging behind each eye, pale speckled belly
@@ -373,21 +373,23 @@ export const ART_FROGS2 = {
     </g>`; },
 
   // ── Clown Tree Frog — lounging with its chin on its hands: big cream harlequin patches with dark rims, red toes
-  clowntreefrog: (c) => { const patch = (d) => `<path d="${d}" fill="${CREAM}" stroke="${deepen(c.line, .15)}" stroke-width="1.8" stroke-linejoin="round"/>`;
-    const leg = limb("M36 74 Q8 58 12 82 Q14 94 24 98", [24, 98], [[11, 100], [15, 106], [27, 106]], c.body, c.line, 9, 3, "#f0604d"); return `
-    ${floorShadow(60, 107, 44)}
+  clowntreefrog: (c) => { const patch = (d) => `<path d="${d}" fill="${CREAM}" stroke="${deepen(c.line, .15)}" stroke-width="1.8" stroke-linejoin="round"/>`, R = "#f0604d", D = deepen(c.shade, .12);
+    const leg = shape("M42 72 Q20 58 11 76 Q8 92 22 99 Q38 101 46 94 Z", c.body, c.line, 2.5) + patch("M16 76 Q24 70 29 77 Q28 87 19 88 Q13 84 16 76 Z") + ln("M20 94 Q28 96 40 91", c.line, 1.8, .6) + limb("M22 98 L24 101", [23, 101], [[11.6, 99], [13, 105.6], [23, 106.6]], c.body, c.line, 5, 2.8, R);
+    const arm = limb("M41 66 Q30 80 41 96", [41, 96], [[32, 102], [40, 105.6], [49, 103]], c.body, c.line, 7, 2.9, R); return `
+    ${twig("M9 107 Q36 110 60 107 T111 107", 5)}
     <g class="tail-wag">${leg}</g><g class="tail-wag">${mirror(leg)}</g>
     <g class="breathe">
-      ${shape("M60 26 Q94 28 99 62 Q101 92 88 104 H32 Q19 92 21 62 Q26 28 60 26 Z", c.body, c.line, 2.6)}
-      ${patch("M23 78 Q34 74 36 84 Q35 96 26 95 Z")}${patch("M97 78 Q86 74 84 84 Q85 96 94 95 Z")}
+      ${shape("M38 52 Q30 80 44 98 Q60 104 76 98 Q90 80 82 52 Z", c.body, c.line, 2.5)}
+      <path d="M46 62 Q40 84 51 97 Q60 100 69 97 Q80 84 74 62 Z" fill="${belly(c)}"/>${ln("M52 88 Q60 92 68 88", D, 1.8, .5)}
     </g>
-    <g transform="translate(0 -20)"><g class="head-tilt">
-      ${union(P("M22 72 Q26 48 60 47 Q94 48 98 72 Q95 97 60 98 Q25 97 22 72 Z") + E(39, 49, 12.4) + E(81, 49, 12.4), c.body, c.line, 2.6)}
-      ${patch("M53 50 Q60 46 67 50 Q70 57 64 60 Q60 70 56 60 Q50 57 53 50 Z")}${patch("M25 66 Q32 63 35 70 Q34 78 26 79 Z")}${patch("M95 66 Q88 63 85 70 Q86 78 94 79 Z")}
-      ${fe(39, 49, 9.2, "#f0a35e")}${fe(81, 49, 9.2, "#f0a35e")}
-      ${nostrils(60, 74, c.line)}${ln("M40 80 Q60 92 80 80", ink(c), 2.4)}
-    </g></g>
-    ${limb("M27 101 Q28 88 36 80", [37, 79], [[36, 70], [44, 71.6], [49, 77]], c.body, c.line, 8, 3, "#f0604d")}${limb("M93 101 Q92 88 84 80", [83, 79], [[84, 70], [76, 71.6], [71, 77]], c.body, c.line, 8, 3, "#f0604d")}`; },
+    ${arm}${mirror(arm)}
+    <g class="head-tilt">
+      ${union(P("M17 48 Q22 23 60 21 Q98 23 103 48 Q98 72 60 73 Q22 72 17 48 Z") + E(37, 25, 14) + E(83, 25, 14), c.body, c.line, 2.6)}
+      <path d="M22 54 Q38 66 60 66 Q82 66 98 54 Q92 70 60 70.6 Q28 70 22 54 Z" fill="${belly(c)}"/>
+      ${patch("M51 25 Q60 20 69 25 Q73 33 65 37 Q60 48 55 37 Q47 33 51 25 Z")}${patch("M20 42 Q28 38 32 45 Q31 54 22 55 Q18 49 20 42 Z")}${patch("M100 42 Q92 38 88 45 Q89 54 98 55 Q102 49 100 42 Z")}
+      ${fe(37, 25, 10.4, "#f0a35e")}${fe(83, 25, 10.4, "#f0a35e")}
+      ${nostrils(60, 51, c.line)}${ln("M34 54 Q60 69 86 54", ink(c), 2.4)}
+    </g>`; },
 
   // ── Marsh Frog — calling from a lily pad: a grey bubble blown out at each cheek, pale stripe down the middle, dark spots
   marshfrog: (c) => { const D = deepen(c.shade, .25), S = tint(c.body, .6), G = "#79a05a", GL = "#3f5a30";

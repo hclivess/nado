@@ -111,16 +111,15 @@ export const ART_FRESHWATERFISH = {
       ${orb(91, 54, 4.6, "#ffe08a", c.line)}`)}`)}`; },
 
   // Walleye — big moonlit eye like frosted glass, two separate back fins (the first spiny), toothy grin, white tail tip
-  walleye: (c) => { const D = c.line; return `
-    ${fit(0.99, 0.7, 0, `
-    ${wag(fin(c, "M26 57 C19 48 13 42 6 37 C10 47 12 53 12 60 C12 68 10 76 6 85 C14 80 20 74 27 65 Z", "M22 57 L11 46 M22 64 L11 76") + P("M13 74 L6 85 C12 82 16 78 20 74 Z", "#fff", c.line, 1.7))}
-    ${fin(c, "M56 47 L56 27 L62 31 L65 22 L70 29 L75 24 L78 31 L84 32 L86 46 Z", "M62 43 l0 -9 M70 42 l0 -10 M78 42 l0 -8")}${fin(c, "M34 53 C33 42 36 34 44 31 C49 35 52 40 53 47 Z", "M40 49 l1 -9 M46 47 l0 -9")}
-    ${fin(c, "M38 71 C37 80 40 86 47 88 L53 75 Z", "M44 75 l2 7")}${fin(c, "M62 77 C61 86 64 91 71 93 L75 78 Z", "M67 80 l2 7")}
-    ${swim(`${body(c, "22 61", "C36 51 54 44 74 44 C90 44 102 50 112 58", "111 65", "C102 74 88 79 70 79 C50 78 34 71 22 61", "C46 70 78 74 111 65",
-      `${P("M36 52 L44 49 L43 60 L38 60 Z M52 47 L61 45 L59 60 L53 60 Z M69 44 L78 44 L75 60 L70 60 Z", D, "", 0).replace("/>", ' opacity=".6"/>')}${dots([[34, 62, 1.1], [48, 57, 1.1], [48, 65, 1.1], [64, 55, 1.1], [65, 66, 1.1], [57, 68, 1.1], [77, 66, 1.1]], D)}`)}
-      ${P("M112 58 L92 65 C98 70 106 69 111 65 Z", INK, c.line, 1.7)}${P("M108 59.6 l-1 3.8 l-2.4 -2.8 Z M101 62 l-1 3 l-2 -2 Z M107 66.8 l-1 -3 l-2 3.2 Z", TOOTH)}
-      ${P("M80 68 C73 65 66 68 63 75 C70 79 77 77 82 73 Z", c.shade, c.line, 1.9)}${L("M83 49 C78 57 79 67 84 74", c.line, 1.7, .7)}
-      <g class="blink"><circle cx="93" cy="53" r="7" fill="#d9f3f0" stroke="${c.line}" stroke-width="1.6"/><circle cx="94" cy="53" r="4.9" fill="#7fb9b8"/><circle cx="94.4" cy="53" r="2.9" fill="${INK}"/><circle cx="91.6" cy="50.6" r="1.7" fill="#fff"/></g>`)}`)}`; },
+  walleye: (c) => { const D = deepen(c.shade, .3); return `
+    ${wag(fin(c, "M27 56 C20 46 13 38 5 33 C10 44 12 52 13 60 C12 69 10 79 6 90 C15 84 22 76 28 66 Z", "M23 56 L11 42 M22 61 L15 61 M23 65 L16 74") + P("M12.6 72 C11.4 78 9 84 6 90 C12 86 17 81 21 75 Z", "#fff", c.line, 1.8))}
+    ${fin(c, "M52 53 L50 34 L56 36 L58 26 L64 31 L68 22 L73 30 L79 25 L82 35 L87 36 L88 49 Z", "M57 47 L54 38 M65 46 L62 33 M73 45 L71 32 M81 45 L79 34")}${P("M52 50 L51 43 L58 46 L58 50 Z", INK)}${fin(c, "M31 54 C29 44 31 35 38 30 C45 34 49 40 50 48 Z", "M36 50 L36 37 M42 48 L41 36")}
+    ${fin(c, "M36 72 C35 82 38 90 45 94 C50 90 53 84 54 77 Z", "M41 77 l2 11 M47 78 l0 9")}${fin(c, "M62 80 C61 90 65 97 72 99 C76 94 78 87 78 80 Z", "M67 84 l3 10 M73 84 l0 8")}
+    ${swim(`${body(c, "22 60", "C35 51 54 45 74 44.6 C91 44 103 49 113 59", "109 71", "C98 78 84 81 68 80 C47 79 33 71 22 60", "C42 73 78 77.6 109 71",
+      `<g opacity=".55">${P("M34 54.6 L43 50.8 L42 62 L37 65 Z M50 48.4 L60 46 L57 62 L51 66 Z M67 45 L78 45 L74 60 L67 63 Z", D)}</g>${L("M38 62 q3 2.6 6 0 M48 70 q3 2.6 6 0 M56 66 q3 2.6 6 0 M62 72 q3 2.6 6 0 M44 53 q3 2.6 6 0 M60 54 q3 2.6 6 0", c.line, 1.5, .55)}`)}
+      ${P("M113 59 C106 64 98 66 91 65 C95 71 102 74 109 71 C112 70 113 68 111 66 Z", "#7a2732", c.line, 2.1)}${P("M110.6 61 l-.6 5 l-3 -3.4 Z M103.6 64 l-1 3.8 l-2.4 -3 Z M108.6 71 l-1.6 -4 l-2 4.4 Z M101 71.6 l-.8 -3.4 l-2.2 2.4 Z", TOOTH)}
+      ${P("M81 70 C73 65 64 68 59 77 C67 83 77 81 84 76 Z", c.shade, c.line, 2)}${L("M77 71 L66 76 M78 74 L70 78", c.line, 1.2, .5)}${L("M83 45 C77 54 78 67 86 77", c.line, 1.8, .75)}
+      <g class="blink"><circle cx="95" cy="53.6" r="7.6" fill="#e6f8f4" stroke="${c.line}" stroke-width="1.6"/><circle cx="95.6" cy="53.6" r="5.5" fill="#7fc4c0"/><circle cx="96" cy="53.6" r="3.4" fill="${INK}"/><circle cx="93.4" cy="50.8" r="2" fill="#fff"/></g>${L("M88 46.4 Q95 42.6 102 47", c.line, 2)}`)}`; },
 
   // Bluegill — dinner-plate panfish: tiny mouth, black ear flap, glowing orange breast, faint bars, joined back fin
   bluegill: (c) => { const O = "#f39a3d"; return `
@@ -234,16 +233,16 @@ export const ART_FRESHWATERFISH = {
       ${orb(94, 52, 5.4, O, c.line)}`)}`)}`; },
 
   // Bichir — ancient snake-bodied fish with a saw of little separate flag fins, tube nostrils and paddle arms, in an S-swim
-  bichir: (c) => { const D = deepen(c.shade, .35); return `
-    ${fit(0.96, 0, 0, `
-    ${wag(fin(c, "M26 40 C16 32 7 34 5 44 C5 56 13 63 26 58 Z", "M23 45 L10 41 M22 49 L8 49 M23 54 L11 57"))}
-    ${swim(`${[[29, 42, 14], [37, 44, 26], [45, 49, 32], [53, 54, 26], [61, 57, 14], [69, 57, 0], [77, 54, -10]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${P("M-3 3 L-4 -13 C1 -13 5 -9 6 -4 L4 4 Z", c.shade, c.line, 1.8)}</g>`).join("")}
-      ${P("M34 58 C32 66 36 72 42 74 L48 64 Z", c.shade, c.line, 1.9)}
-      ${body(c, "16 49", "C28 37 42 42 52 51 C62 59 72 57 82 50 C92 44 106 48 112 58", "112 63", "C108 74 96 80 82 81 C64 82 52 76 44 68 C34 60 26 56 16 49", "C40 58 54 74 74 73 C92 72 104 70 112 63",
-      `${P("M31 43 L35 44 L31 52 L28 50 Z M42 47 L47 50 L42 60 L37 56 Z M55 55 L61 57 L58 70 L52 66 Z M69 57 L75 55 L74 69 L68 70 Z", D, "", 0).replace("/>", ' opacity=".7"/>')}`)}
-      ${P("M78 70 C72 72 70 78 72 82 C64 88 62 96 68 102 C78 102 86 94 86 84 C88 78 86 72 78 70 Z", c.shade, c.line, 2)}${P("M78 70 C73 72 71 78 73 83 C78 86 83 84 86 80 C87 75 84 71 78 70 Z", c.body, c.line, 1.9)}
-      ${L("M86 52 C82 58 82 64 84 68", c.line, 1.7, .7)}${L("M110 55 q4 -2 4 -6", c.line, 2.6)}
-      ${L("M112 62 C106 68 98 68 93 65", c.line, 2.2)}${orb(99, 56, 4.2, "#fff", c.line)}`)}`)}`; },
+  bichir: (c) => { const D = deepen(c.shade, .35), sail = (x, y, a, k = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${P("M-4 4 L-5 -13 Q3 -13 6 -5 L6 4 Z", c.shade, c.line, 1.9)}${L("M-1.6 1 L-1.6 -9", c.line, 1.2, .5)}</g>`; return `<g transform="translate(2.2 2) scale(.975)">
+    ${wag(fin(c, "M20 45 C24 34 20 20 10 15 C3 22 3 38 10 50 Z", "M15 43 L11 24 M12 44 L7 32 M17 41 L17 27"))}
+    ${swim(`${[[24, 57, 48, .8], [32, 62, 24, .92], [41, 63, 4, 1], [50, 60, -12, 1.05], [59, 55.6, -18, 1.05], [68, 51, -18, 1], [77, 47.6, -12, .9]].map((a) => sail(...a)).join("")}
+      ${P("M32 78 C28 85 30 92 37 95 C43 92 47 87 47 81 Z", c.shade, c.line, 2)}${L("M36 82 l1 8 M41 83 l-1 6", c.line, 1.2, .5)}
+      ${P("M96 72 C100 78 100 82 104 86 C110 90 112 96 109 101 C102 101 95 96 93 88 Z", c.shade, c.line, 2)}
+      ${body(c, "9 41", "C13 34 20 36 22 44 C25 56 36 62 48 58 C62 53 74 43 90 42 C102 42 111 48 113 57", "112 63", "C108 72 98 76 86 76 C72 77 62 84 48 85 C28 86 12 66 9 41", "C20 70 34 78 50 75 C66 72 80 68 112 63",
+      `<g opacity=".7">${P("M12 46 L21 42 L23 48 L14 55 Z M20 64 L28 55 L33 58.6 L27 72 Z M39 60 L46 59 L48 73 L41 75 Z M54 56 L61 53 L65 69 L58 72 Z M70 49 L77 46 L80 62 L74 66 Z", D)}</g>${L("M34 69 q3 2.6 6 0 M50 66 q3 2.6 6 0 M66 58 q3 2.6 6 0 M26 58 q2 2.6 5 1", c.line, 1.4, .5)}`)}
+      ${P("M78 68 C73 70 71 75 73 80 C68 85 66 93 70 101 C80 101 87 95 88 86 C91 80 88 71 82 68 Z", c.shade, c.line, 2.1)}${L("M76 86 L73 96 M80 87 L79 97 M84 86 L84 93", c.line, 1.2, .55)}${P("M79 67 C73 69 71 76 74 82 C79 85 85 84 88 79 C89 73 86 67 79 67 Z", c.body, c.line, 2)}
+      ${L("M88 46 C83 52 83 61 87 67", c.line, 1.8, .7)}${L("M108 50 q5 -1 6 -6", c.line, 4)}${L("M108 50 q5 -1 5.6 -5", c.body, 1.4)}
+      ${L("M112 62 C106 67 99 67 94 63", c.line, 2.3)}${orb(99, 53, 5, "#ffe08a", c.line)}${L("M94 47.4 Q99 44.6 104 47.6", c.line, 1.8)}`)}</g>`; },
 
   // Paddlefish — a long flat oar for a nose, small eye at its root, basket mouth hanging wide open beneath, shark tail
   paddlefish: (c) => `

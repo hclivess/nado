@@ -29,13 +29,13 @@ const fur = (cx, cy, rx, ry, n, k) => { const at = (i, m) => { const a = (i / n)
 
 export const ART_DOGBREEDS = {
   // Labrador — solid and plain-coated, standing square, thick straight otter tail, broad head, short drop ears, open grin (t1)
-  labrador: (c) => { const W = tint(c.body, 0.45); return floorShadow(60, 108, 42) +
-    tail(p("M36 60 Q20 60 8 50 Q5 54 9 59 Q18 72 36 74Z", c.body, c.line) + l("M13 58 Q22 67 32 69", c.shade, 2)) +
-    p("M46 82 L44 104 Q44 108 48 108 H56 L58 84Z M70 82 V104 Q70 108 74 108 H80 V82Z", c.shade, c.line) +
-    body(p("M27 68 Q28 57 46 57 L88 54 Q100 62 98 80 L97 104 Q97 108 93 108 H83 Q80 108 80 104 L79 90 Q64 95 49 89 Q45 95 45 104 Q45 108 41 108 H31 Q28 108 28 104 L30 90 Q25 80 27 68Z", c.body, c.line) +
-      f("M79 88.6 Q64 93.4 50 87.6 Q62 85 70 85 Q74 72 84 64 Q97 66 96.6 80 Q92 88 79 88.6Z", W, 0.8) + l("M50 89 Q38 84 39 70", c.shade, 2.4) + toes(c, 89, 103) + toes(c, 36, 103)) +
-    head(80, 42, p("M0 -22 Q18 -23 20 -6 Q22 6 15 13 Q9 22 0 22 Q-9 22 -15 13 Q-22 6 -20 -6 Q-18 -23 0 -22Z", c.body, c.line) + f("M0 0 Q14 0 14 10 Q9 20.6 0 20.6 Q-9 20.6 -14 10 Q-14 0 0 0Z", W) +
-      both(p("M-12 -20 Q-25 -22 -28 -9 Q-29 4 -23 6 Q-17 3 -16 -8 Q-15 -14 -12 -20Z", c.shade, c.line)) + p("M-7 11 Q0 13 7 11 Q6 21 0 21 Q-6 21 -7 11Z", MOUTH, INK, 1.4) + f("M-4 17 Q0 14 4 17 Q3 20.4 0 20.4 Q-3 20.4 -4 17Z", TONGUE) + f("M-8 9.6 Q-4 14.4 0 11 Q4 14.4 8 9.6 L5 5 H-5Z", W) + l("M0 6 V10.6 M-8.6 9.4 Q-4 14.4 0 10.8 Q4 14.4 8.6 9.4", INK, 1.6) + two(c, 9, -5, 3.3) + nose(0, 4, 5)); },
+  labrador: (c) => { const W = tint(c.body, 0.45); return floorShadow(60, 108, 44) +
+    tail(p("M28 60 Q12 56 6 36 Q10 31 15 36 Q22 48 38 54Z", c.body, c.line) + l("M12 42 Q18 53 28 57", c.shade, 2)) +
+    p("M42 80 Q48 90 46 95 L48 104 Q48 108 52 108 H62 Q66 104 59 101 L57 94 L60 80Z M80 80 L89 94 L90 104 Q90 108 94 108 H104 Q107 104 101 101 L98 78Z", c.shade, c.line) +
+    body(p("M62 50 Q46 54 34 54 Q21 55 18 67 Q16 77 21 84 Q22 90 18 95 L20 104 Q20 108 24 108 H37 Q41 104 34 101 L33 96 Q42 92 48 84 Q58 90 69 88 L70 104 Q70 108 74 108 H87 Q91 104 84 101 L86 88 Q99 78 97 60 L92 50Z", c.body, c.line) +
+      f("M69 86.6 Q58 88.6 49 82.6 Q60 82 66 76 Q74 64 95 62 Q96 78 84.6 86.6 L83 100 H71.4Z", W, 0.75) + l("M48 84 Q52 72 40 64 M69 87 Q64 78 68 68", c.shade, 2.4) + toes(c, 80, 103) + toes(c, 30, 103)) +
+    head(80, 39, p("M0 -22 Q18 -23 20 -6 Q22 6 15 13 Q9 22 0 22 Q-9 22 -15 13 Q-22 6 -20 -6 Q-18 -23 0 -22Z", c.body, c.line) + f("M0 0 Q14 0 14 10 Q9 20.6 0 20.6 Q-9 20.6 -14 10 Q-14 0 0 0Z", W) +
+      both(p("M-12 -20 Q-25 -22 -28 -9 Q-29 4 -23 6 Q-17 3 -16 -8 Q-15 -14 -12 -20Z", c.shade, c.line)) + l("M-12 -12 Q-9 -14.6 -6 -12.6 M12 -12 Q9 -14.6 6 -12.6", c.shade, 2) + p("M-7 11 Q0 13 7 11 Q6 21 0 21 Q-6 21 -7 11Z", MOUTH, INK, 1.4) + p("M-4 15 Q0 13 4 15 L4.4 23 Q3 27 0 27 Q-3 27 -4.4 23Z", TONGUE, INK, 1.2) + f("M-8 9.6 Q-4 14.4 0 11 Q4 14.4 8 9.6 L5 5 H-5Z", W) + l("M0 6 V10.6 M-8.6 9.4 Q-4 14.4 0 10.8 Q4 14.4 8.6 9.4 M0 17 V23", INK, 1.5) + two(c, 9, -4, 3.9) + nose(0, 4, 5)); },
 
   // Husky — sitting square on, dark cap coming to a point over a white face, pricked ears, ice-blue eyes, brush curled round (t2)
   husky: (c) => { const W = tint(c.body, 0.88), D = c.body; return floorShadow(60, 108, 40) +
@@ -79,12 +79,15 @@ export const ART_DOGBREEDS = {
       f("M0 -4 Q8 -7 15 -4 Q22 6 17 17 Q10 24 0 24 Q-10 24 -17 17 Q-22 6 -15 -4 Q-8 -7 0 -4Z", D) + l("M-9 -16 Q0 -22 9 -16 M-7 -11 Q0 -16 7 -11 M0 -23 V-18", c.shade, 2.2) + `<circle cx="-15" cy="-3" r="7" fill="${tint(c.body, 0.75)}"/><circle cx="15" cy="-3" r="7" fill="${tint(c.body, 0.75)}"/>` + eyes(-15, 15, -3, 5.6) +
       nose(0, 5, 4.8) + l("M0 8.6 V12 M-11 12.6 Q-5 16 0 12 Q5 16 11 12.6", tint(D, 0.5), 1.7) + f("M-4 13.4 Q0 12.4 4 13.4 Q4 20 0 20 Q-4 20 -4 13.4Z", TONGUE)); },
 
-  // Boxer — athletic profile, short square upturned muzzle with dark mask, folded ears, deep chest, white bib and socks (t2)
-  boxer: (c) => { const W = tint(c.body, 0.85), D = deepen(c.shade, 0.5); return floorShadow(60, 108, 42) +
-    tail(p("M36 60 Q26 58 24 51 Q27 47 31 49 Q35 53 42 56Z", c.body, c.line)) + p("M48 76 L55 90 L54 108 H64 L62 88 L60 76Z M72 78 V108 H82 V78Z", c.shade, c.line) +
-    body(p("M72 34 Q73 17 87 17 Q95 18 97 26 L107 26 Q112 29 110 35 Q113 42 108 46 Q100 50 94 47 Q90 50 91 57 Q96 68 91 80 L90 102 Q96 103 96 108 H80 L78 85 Q64 86 53 76 Q46 82 42 90 L43 103 Q48 104 48 108 H32 L31 90 Q32 84 28 78 Q22 68 28 57 Q42 52 58 54 Q70 50 72 34Z", c.body, c.line) +
-      f("M88 50 Q86 55 89.8 58 Q94.4 68 90 79 Q80 82 77 70 Q78 56 88 50Z M80.8 96 H89 L88.8 103 Q94 104 94.6 107 H81Z M32.8 98 H41.4 L42 104 Q46 105 46.6 107 H33.2Z", W) + f("M97 27.4 L106.6 27.4 Q110.4 30 108.8 35 Q111.4 41 107.4 44.8 Q100 48.4 94 45.8 Q90 38 97 27.4Z", D) + l("M54 76 Q44 74 42 64 M70 56 Q66 64 70 74", c.shade, 2.2)) +
-    l("M108 36 Q104 41 98 39.6 M98 39.6 Q99 43 103 43.6", tint(D, 0.5), 1.5) + f("M104 25.4 Q112 25 111 30.6 Q106 31.4 104 25.4Z", INK) + p("M76 21 Q66 25 68 38 Q75 41 80 33 Q84 26 82 20Z", c.shade, c.line, 2.2) + one(c, 90, 28, 3.2) + l("M87 22.4 Q90 20.6 93 22.4", c.shade, 1.8); },
+  // Boxer — up on his toes and boxing: one white glove raised, deep chest, tucked waist, square black muzzle with an underjaw, folded ears, wrinkled brow (t2)
+  boxer: (c) => { const W = tint(c.body, 0.85), D = deepen(c.shade, 0.6); return floorShadow(56, 108, 42) +
+    tail(p("M26 58 Q18 52 17 43 Q21 39 25 42 Q27 49 36 54Z", c.body, c.line)) +
+    p("M42 78 Q47 88 45 95 L48 104 Q48 108 52 108 H62 Q65 104 58 101 L56 94 Q60 86 60 76Z", c.shade, c.line) +
+    p("M76 64 Q88 74 96 72 Q95 62 92 57 Q94 48 103 49 Q113 52 112 61 Q111 68 107 71 Q106 86 92 88 Q82 88 74 80Z", c.shade, c.line) + p("M91 58 Q89 47 101 47 Q113 48 113 59 Q113 67 105 69 Q96 69 91 58Z", W, c.line) + l("M101 50 Q104 54 103 59 M107 51 Q110 55 109 60", c.line, 1.6) +
+    body(p("M56 46 Q42 50 31 50 Q20 52 17 63 Q15 74 21 82 Q22 88 17 94 L20 104 Q20 108 24 108 H37 Q40 104 33 101 L32 95 Q42 88 46 76 Q54 86 64 88 L65 104 Q65 108 69 108 H82 Q85 104 79 101 L80 86 Q92 76 90 60 Q88 52 84 46Z", c.body, c.line) +
+      f("M74 58 Q88 60 88.8 64 Q89 76 79 84.6 Q70 80 69 70 Q70 62 74 58Z M65.4 95 H78.6 L78 101.6 Q83 104 82 106.8 H69 Q66.4 106.8 66.2 104Z M18.8 97 L31.6 96 L32 101.6 Q38 104 37 106.8 H24 Q21.4 106.8 21 104Z", W) + l("M46 76 Q48 64 38 59 M64 87 Q60 76 64 66 M52 78 Q50 70 53 64", c.shade, 2.2) + toes(c, 75, 103) + toes(c, 30, 103)) +
+    head(70, 36, p("M0 -25 Q16 -26 20 -14 Q24 -2 20 8 Q18 24 0 25 Q-18 24 -20 8 Q-24 -2 -20 -14 Q-16 -26 0 -25Z", c.body, c.line) + both(p("M-9 -23 Q-24 -30 -31 -19 Q-32 -6 -25 0 Q-19 -4 -18 -13 Q-15 -19 -9 -23Z", c.shade, c.line)) +
+      f("M-3 -23.6 H3 Q4 -8 2 -2 H-2 Q-4 -8 -3 -23.6Z", W) + l("M-7 -13 Q-11 -16 -14 -12 M7 -13 Q11 -16 14 -12", c.shade, 2) + p("M-13 13 Q0 11 13 13 Q12 24 0 24 Q-12 24 -13 13Z", W, INK, 1.6) + f("M0 -2 Q8 -4 14 2 Q19 9 15 16 Q8 20 0 13 Q-8 20 -15 16 Q-19 9 -14 2 Q-8 -4 0 -2Z", D) + l("M0 6 V13 M-14.4 16 Q-7 20 0 13 Q7 20 14.4 16", tint(D, 0.5), 1.5) + two(c, 10.5, -6, 3.9) + nose(0, 2, 5.6)); },
 
   // Rottweiler — massive sitter: broad dark front, tan points on brows, cheeks, chest and legs, small triangular ears (t2)
   rottweiler: (c) => { const D = c.shade, T = tint(c.body, 0.62), L = deepen(c.line, 0.2); return floorShadow(60, 108, 44) +
@@ -93,26 +96,30 @@ export const ART_DOGBREEDS = {
     head(60, 38, p("M0 -25 Q25 -26 28 -6 Q30 8 20 15 Q13 26 0 26 Q-13 26 -20 15 Q-30 8 -28 -6 Q-25 -26 0 -25Z", D, L) + both(p("M-14 -23 Q-30 -29 -36 -15 Q-37 -3 -30 0 Q-24 -8 -14 -23Z", D, L) + f("M-23 0 Q-15 4 -13 8 L-16 15 Q-24 11 -26 4Z M-15 -13.4 Q-10 -17 -7 -12.4 Q-10 -9.6 -15 -13.4Z", T)) +
       f("M0 0 Q14 -1 16 11 Q12 24.6 0 24.6 Q-12 24.6 -16 11 Q-14 -1 0 0Z", T) + f("M-8 0 Q0 -5 8 0 Q4 7 0 8 Q-4 7 -8 0Z", D) + p("M-5 14 Q0 25 5 14Z", TONGUE, INK, 1.3) + nose(0, 4, 5.4) + lips(8, 9) + two(c, 11, -5, 3.7)); },
 
-  // Doberman — sleek and upright, sitting in profile: tall pointed ears, long wedge muzzle, arched neck, tan muzzle, chest and feet (t2)
-  doberman: (c) => { const T = tint(c.body, 0.58), D = deepen(c.shade, 0.1); return floorShadow(62, 108, 38) +
-    tail(p("M36 100 Q24 100 18 92 Q20 87 26 89 Q34 92 42 92Z", c.body, c.line)) + p("M72 30 L78 7 Q84 14 84 28Z", c.shade, c.line) + p("M66 84 L68 108 H82 V84Z", c.shade, c.line) +
-    body(p("M64 36 L65 8 Q73 13 77 24 Q86 24 91 31 L108 36 Q112 39 109 43 Q99 48 87 46 Q83 50 84 57 Q92 68 87 82 L87 101 Q94 102 94 108 H78 L75 86 Q72 98 65 102 Q71 103 71 108 H36 Q26 104 30 90 Q36 70 52 58 Q63 50 64 36Z", c.body, c.line) +
-      f("M91 32.4 L107.6 37.2 Q110.4 39.6 108.4 42 Q99 46.4 88 44.8 Q86 40 91 32.4Z M83 60 Q88.6 66 88 75 Q80 76 78 68Z M78.6 96 H86 L86 102 Q92 103 92.6 107 H79Z M58 103 Q69 103 69.6 107 H52Z", T) + f("M67 32 L66.6 13 Q71 17 74 25Z", TONGUE, 0.75) + l("M64 102 Q46 104 44 92 Q46 78 58 78", D, 2.4)) +
-    l("M107.6 41.4 Q100 42.6 95 40", INK, 1.5) + f("M104.6 34 Q112 35.6 110.6 40 Q106 39.4 104.6 34Z", INK) + one(c, 83, 32, 3) + f("M83 26.4 Q86.4 25.4 88 28 Q85 28.6 83 26.4Z", T); },
+  // Doberman — sleek and upright, sitting square on: long neck, narrow wedge head, tall pointed ears, tan brows, muzzle, chest triangles and feet (t2)
+  doberman: (c) => { const T = tint(c.body, 0.62), D = deepen(c.shade, 0.15); return floorShadow(60, 108, 38) +
+    tail(p("M80 98 Q96 100 103 88 Q108 88 108 93 Q104 107 82 107Z", c.body, c.line)) +
+    body(p("M47 42 Q47 54 40 62 Q33 70 35 84 Q24 92 26 103 Q27 108 34 108 H86 Q93 108 94 103 Q96 92 85 84 Q87 70 80 62 Q73 54 73 42Z", c.body, c.line) + f("M36 84 Q27 92 28 102 Q29 106.8 34 106.8 H45 Q46 94 36 84Z M84 84 Q93 92 92 102 Q91 106.8 86 106.8 H75 Q74 94 84 84Z", c.shade) +
+      f("M58 66 Q48 60 43 68 Q46 77 57 77Z M62 66 Q72 60 77 68 Q74 77 63 77Z", T) + l("M46 80 Q49 92 46.6 104 M74 80 Q71 92 73.4 104 M60 86 V106 M44 48 Q46 56 44 60 M76 48 Q74 56 76 60", c.line, 2) + l("M36 85 Q44 90 46 99 M84 85 Q76 90 74 99", D, 2.2) +
+      p("M45 108 Q43 98 52.5 97 Q61 98 60 108Z M75 108 Q77 98 67.5 97 Q59 98 60 108Z", T, c.line, 2.2) + toes(c, 52.6, 103.6) + toes(c, 67.4, 103.6)) +
+    head(60, 34, both(p("M-15 -8 Q-21 -20 -14 -29 Q-5 -22 -3 -14Z", c.body, c.line) + f("M-13.4 -11 Q-16.6 -19 -13 -24.6 Q-7 -19 -6 -14Z", TONGUE, 0.75)) + p("M0 -17 Q14 -18 16.6 -5 Q17 3 12 8 Q12 20 6 25 Q0 28 -6 25 Q-12 20 -12 8 Q-17 3 -16.6 -5 Q-14 -18 0 -17Z", c.body, c.line) +
+      f("M-15.4 0 Q-9 4 -5 5 L0 8 L5 5 Q9 4 15.4 0 Q15 4 11 7.6 Q11 19 5.6 24 Q0 26.6 -5.6 24 Q-11 19 -11 7.6 Q-15 4 -15.4 0Z", T) + f("M-10.6 -9.4 Q-7 -13 -4 -8.6 Q-7 -7.4 -10.6 -9.4Z M10.6 -9.4 Q7 -13 4 -8.6 Q7 -7.4 10.6 -9.4Z", T) + f("M-3.4 -4 Q0 -6 3.4 -4 L5 11 H-5Z", D, 0.7) + two(c, 8.4, -2.4, 3.7) + nose(0, 13, 4.8) + lips(19, 6)); },
 
-  // Greyhound — long and fine in profile: arched loin, very deep chest, tucked waist, thin legs, folded ear, whip tail (t2)
-  greyhound: (c) => { const W = tint(c.body, 0.6); return floorShadow(60, 108, 44) +
-    tail(tube("M30 64 Q16 72 14 88 Q13 97 20 98", c.body, c.line, 3)) + p("M42 70 Q52 80 56 88 L54 108 H62 L61 87 Q56 76 54 68Z M70 74 L68 108 H76 L80 74Z", c.shade, c.line) +
-    body(p("M78 40 Q78 24 90 23 Q96 24 99 29 L112 34 Q115 37 111 40 Q103 43 95 42 Q90 44 90 51 Q95 62 90 74 L88 102 Q94 103 94 108 H81 L80 82 Q68 90 58 76 Q50 68 45 71 Q42 80 36 88 L39 103 Q44 104 44 108 H31 L28 90 Q30 80 25 74 Q18 62 28 54 Q44 46 62 54 Q76 54 78 40Z", c.body, c.line) +
-      f("M79.4 80.4 Q68 87.6 59 75.4 Q68 78 76 72 Q86 64 86 50 L89 46 Q88 52 89 54 Q93.4 63 88.8 74 L87 98 H82Z", W) + l("M34 53 Q31 59 34 65 M42 50.6 Q39 57 42 63 M50 51 Q47 57 50 62 M58 54 Q56 60 58 65 M45 71 Q38 72 34 80", c.shade, 2.4)) +
-    f("M99 30 L111 34.8 Q112.6 37 110 38.8 Q102 41.4 95 40.6 Q95 34 99 30Z", W) + l("M110 38.4 Q104 39 100 37", INK, 1.4) + f("M108.6 32.4 Q114.8 33.6 113.4 37 Q109.6 36.8 108.6 32.4Z", INK) + p("M86 26 Q76 21 69 26 Q71 33 79 35 Q86 34 86 26Z", c.shade, c.line, 2.2) + one(c, 93, 31, 2.9); },
+  // Greyhound — flat out at the gallop: all four feet off the ground, arched loin, very deep chest, tucked waist, long neck and needle muzzle, whip tail (t2)
+  greyhound: (c) => { const W = tint(c.body, 0.6), D = deepen(c.shade, 0.15); return floorShadow(60, 109, 42) +
+    tail(tube("M22 56 Q12 52 9 40 Q9 33 14 31", c.body, c.line, 3)) +
+    p("M36 60 Q34 74 26 80 L17 92 Q12 98 17 101 L24 98 L32 88 Q44 80 50 68Z M80 66 Q86 80 84 90 L77 101 Q76 107 82 107 L88 104 L93 92 Q95 78 92 64Z", D, c.line) +
+    body(p("M80 40 Q68 44 56 44 Q36 42 25 54 Q18 62 16 70 Q14 77 9 83 L6 92 Q4 99 10 99 L17 96 Q18 87 26 82 Q42 76 48 66 Q56 80 70 82 Q79 82 85 74 Q91 79 95 86 L107 91 Q114 91 113 85 L104 80 Q101 68 95 60 Q92 54 94 46 L108 42 Q115 39 113 35 L101 28 Q97 19 88 20 Q80 23 80 40Z", c.body, c.line) +
+      f("M49.6 65 Q58 78.4 70 80.6 Q79 80.6 85 72 Q91 62 91.6 46 L106 41.6 Q100 42 94 40 Q88 40 87 50 Q80 68 49.6 65Z", W) + l("M48 66 Q48 56 38 53 M84 73 Q78 66 80 56 M60 58 Q57 64 61 70 M66 57 Q63 64 67 72 M72 56 Q69 64 73 72", c.shade, 2)) +
+    f("M107 31.6 Q115 34 113.4 38 Q108.6 38 107 31.6Z", INK) + l("M111 39.4 Q104 41 99 38", INK, 1.4) + p("M88 22 Q78 14 69 18 Q70 26 79 30 Q87 31 88 22Z", c.shade, c.line, 2.2) + one(c, 95, 29, 3.3) + l("M91 23.6 Q94.6 22 98 24.6", c.shade, 1.8) +
+    l("M22 107 H34 M52 104 H60", c.shade, 2, 0.6); },
 
   // Shiba Inu — compact standing fox of a dog: thick tail curled over the back, cream cheeks, brows and legs, small ears, grin (t2)
-  shibainu: (c) => { const W = tint(c.body, 0.84); return floorShadow(60, 108, 40) +
-    tail(p("M30 74 Q14 66 15 50 Q18 35 33 36 Q47 39 45 52 Q42 62 33 58 Q28 54 32 50 Q29 48 27 54 Q28 62 40 66Z", c.body, c.line) + f("M21 45 Q28 38 36 40.6 Q31 45 25 46 Q20 50 20 56 Q17 51 21 45Z", W)) +
-    p("M48 84 V108 H58 V84Z M70 84 V108 H79 V84Z", tint(c.shade, 0.35), c.line) +
-    body(p("M28 72 Q30 60 46 60 L86 56 Q98 64 96 80 L95 104 Q95 108 91 108 H82 L79 92 Q64 97 50 92 L45 98 L45 104 Q45 108 41 108 H31 L31 92 Q26 84 28 72Z", c.body, c.line) + f("M78 90.6 Q64 95.4 51 90.6 Q64 86 72 84 Q74 68 82 62 Q95 66 94.8 80 L93.8 104 Q93 106.8 91 106.8 H83Z M32.2 98 H43.8 V104 Q43.4 106.8 41 106.8 H32.2Z", W) + l("M50 92 Q40 88 42 76", c.shade, 2.2) + toes(c, 88, 103) + toes(c, 37, 103)) +
-    head(78, 42, both(p("M-21 -8 Q-24 -25 -20 -29 Q-11 -27 -4 -17Z", c.body, c.line) + f("M-18 -13 Q-19.4 -21 -18 -24 Q-12 -22 -9 -18Z", W)) + p("M0 -20 Q18 -20 21 -6 Q29 4 25 12 Q17 21 0 22 Q-17 21 -25 12 Q-29 4 -21 -6 Q-18 -20 0 -20Z", c.body, c.line) +
+  shibainu: (c) => { const W = tint(c.body, 0.84); return floorShadow(60, 108, 42) +
+    tail(p("M30 68 Q12 62 12 44 Q14 28 30 28 Q46 30 45 44 Q42 55 32 52 Q26 48 30 43 Q26 42 25 48 Q27 56 40 60Z", c.body, c.line) + f("M18 38 Q24 30 34 32 Q30 37 23 39 Q17 44 17 51 Q13.6 45 18 38Z", W)) +
+    p("M42 84 Q47 92 45 96 L47 104 Q47 108 51 108 H60 Q63 104 57 101 L56 95 L60 84Z M80 84 L88 95 V104 Q88 108 92 108 H101 Q104 104 98 101 L97 82Z", tint(c.shade, 0.35), c.line) +
+    body(p("M62 56 Q46 59 35 58 Q22 60 20 71 Q18 80 23 86 Q24 91 20 96 L22 104 Q22 108 26 108 H37 Q41 104 34 101 L34 97 Q43 94 48 87 Q58 92 69 90 L70 104 Q70 108 74 108 H86 Q90 104 83 101 L85 90 Q98 80 96 62 L92 54Z", c.body, c.line) + f("M68.6 88.6 Q58 90.6 49.4 85.6 Q58 85 66 79 Q68 68 78 62 L94.8 64 Q96 79 83.6 89 L82 101.6 Q87.6 104 86 106.8 H74 Q71.6 106.8 71.2 104Z M21.6 98 L33 97.6 L33 101.6 Q38.6 104 37 106.8 H26 Q23.4 106.8 23.2 104Z", W) + l("M48 87 Q51 76 41 69", c.shade, 2.2) + toes(c, 79, 103) + toes(c, 30, 103)) +
+    head(78, 40, both(p("M-21 -8 Q-24 -25 -20 -29 Q-11 -27 -4 -17Z", c.body, c.line) + f("M-18 -13 Q-19.4 -21 -18 -24 Q-12 -22 -9 -18Z", W)) + p("M0 -20 Q18 -20 21 -6 Q29 4 25 12 Q17 21 0 22 Q-17 21 -25 12 Q-29 4 -21 -6 Q-18 -20 0 -20Z", c.body, c.line) +
       f("M0 2 Q5 0 8 4 Q18 2 25.4 5 Q26 10 23 12 Q15 20 0 20.8 Q-15 20 -23 12 Q-26 10 -25.4 5 Q-18 2 -8 4 Q-5 0 0 2Z M-12 -11 Q-8 -14 -6 -10.6 Q-9 -8.6 -12 -11Z M12 -11 Q8 -14 6 -10.6 Q9 -8.6 12 -11Z", W) + two(c, 10.6, -3, 3.2) + nose(0, 6, 4) + l("M0 8 V11 M-9 9.6 Q-5 15 0 11 Q5 15 9 9.6", INK, 1.7)); },
 
   // Border Collie — down in a play bow: rump and feathered tail up, elbows on the grass, white blaze, ruff and paws, one ear tipped (t2)
@@ -123,12 +130,14 @@ export const ART_DOGBREEDS = {
     head(84, 58, p("M-20 -8 Q-27 -20 -23 -29 L-9 -24 L-6 -17Z", D, c.line) + p("M-23 -29 Q-15 -32 -8 -25 Q-14 -15 -25 -13 Q-29 -21 -23 -29Z", c.shade, c.line, 2.2) + p("M19 -10 Q26 -22 22 -35 Q12 -30 6 -17Z", D, c.line) + f("M17.6 -15 Q21 -23 20 -29 Q14 -25 11 -18Z", TONGUE, 0.6) +
       p("M0 -20 Q18 -20 21 -5 Q22 6 13 13 Q8 23 0 23 Q-8 23 -13 13 Q-22 6 -21 -5 Q-18 -20 0 -20Z", D, c.line) + f("M-3 -18.8 Q0 -19 3 -18.8 Q3 -6 7 1 Q14 7 11 14 Q7 21.6 0 21.6 Q-7 21.6 -11 14 Q-14 7 -7 1 Q-3 -6 -3 -18.8Z", W) + p("M-4 14 Q0 25 4 14Z", TONGUE, INK, 1.3) + two(c, 10.6, -3, 3.5) + nose(0, 6, 4.6) + lips(9, 7)); },
 
-  // Great Dane — the giant: very long legs, high neck, long square muzzle, torn harlequin patches, hanging ear and tail (t2)
+  // Great Dane — the tallest one: long straight forelegs, deep chest, tucked waist, noble square muzzle with hanging flews, harlequin patches (t2)
   greatdane: (c) => { const D = deepen(c.shade, 0.45), W = tint(c.body, 0.45); return floorShadow(60, 108, 42) +
-    tail(tube("M30 54 Q18 60 17 76 Q16 86 11 92", c.body, c.line, 4)) + p("M46 70 L56 86 L55 108 H64 L62 84 L60 68Z M72 70 V108 H81 V70Z", c.shade, c.line) +
-    body(p("M72 32 Q72 12 86 11 Q94 12 97 20 L108 21 Q113 24 112 30 Q113 37 106 39 Q98 41 91 39 Q88 43 89 50 Q94 60 90 72 L89 102 Q95 103 95 108 H80 L78 77 Q63 80 52 70 Q45 76 42 84 L43 102 Q48 103 48 108 H33 L31 85 Q32 78 28 72 Q22 62 28 50 Q42 45 58 47 Q71 45 72 32Z", c.body, c.line) +
-      f("M77 75.6 Q63 78.6 53 69.6 Q66 70 74 64 Q84 58 86 44 L89.6 41 Q86.6 44 87.8 51 Q92.6 60 88.8 71 Q87 84 80.4 86Z", W, 0.8) + f("M35 48.6 Q46 46 52 47.8 Q54 56 48 57 Q46 63 40 60 Q32 58 35 48.6Z M62 48 Q70 46.6 72.6 40 Q80 46 74 53 Q66 58 62 48Z M26.6 66 Q32 64 36 70 Q36 77 31 77 Q26 72 26.6 66Z M56 64 Q61 61 64 65 Q61 70 57 69Z M34 90 Q39 88 41 92 L41.6 98 Q36 98 34 90Z", D)) +
-    f("M97 21.4 L107.6 22.4 Q111.6 25 110.6 30 Q111.4 36 105.6 37.6 Q99 39.4 93 38 Q90 30 97 21.4Z", W) + l("M110 31 Q105 34 99 32", INK, 1.6) + f("M105.6 20 Q113.4 21 112 26.6 Q107 26.6 105.6 20Z", INK) + p("M77 14 Q66 16 66 32 Q69 41 75 39 Q82 30 83 18Z", D, c.line, 2.2) + one(c, 90, 22, 3); },
+    tail(tube("M26 54 Q16 60 14.6 74 Q14 84 9 88", c.body, c.line, 4)) +
+    p("M42 70 Q49 80 48 88 L46 93 L50 103 Q50 108 54 108 H63 Q66 104 59 101 L57 92 L60 72Z M82 68 L90 86 V104 Q90 108 94 108 H103 Q106 104 99 101 V66Z", c.shade, c.line) +
+    body(p("M68 38 Q66 48 56 49 Q42 47 32 50 Q21 53 19 63 Q18 73 24 80 Q26 87 20 93 L23 104 Q23 108 27 108 H39 Q42 104 35 101 L34 93 Q44 85 49 72 Q58 80 70 80 L72 104 Q72 108 76 108 H88 Q91 104 85 101 L86 80 Q99 66 94 48 Q92 42 95 38 Q106 41 111 36 Q113 32 111 24 Q111 19 105 18 L97 17 Q93 7 82 8 Q69 10 68 38Z", c.body, c.line) +
+      f("M69.6 78.4 Q58 78.4 50 70 Q64 71 72 62 Q80 54 86 40 L93 40 Q91 44 93 50 Q96.6 65 85 78 Q78 74 69.6 78.4Z", W, 0.8) +
+      f("M37 51 Q50 47 53 53 Q52 60 45 58 Q37 60 37 51Z M22 60 Q30 58 32 66 Q28 74 23.6 70 Q20.6 65 22 60Z M56 62 Q64 59 64 66 Q60 71 55 68Z M73 88 Q78 86 80 92 Q78 98 73.4 96Z M29 84 Q35 80 38 85 Q34 91 29 90Z M71 44 Q78 42 77 50 Q74 56 68 53 Q65 49 71 44Z", D) + l("M49 72 Q51 62 43 60 M70 80 Q66 72 70 63", c.shade, 2.2) + toes(c, 82, 103) + toes(c, 33, 103)) +
+    f("M97 18.6 L105 19.4 Q109.6 20 109.6 25 Q111 31 109.6 34.6 Q105 39 95 36.6 Q91 28 97 18.6Z", W) + l("M110 30 Q104 32 99 30 Q99 34 102 35.6", INK, 1.5) + f("M103 17.4 Q112 17.6 111 23.4 Q105 24 103 17.4Z", INK) + p("M81 11 Q69 8 65 19 Q64 31 70 37 Q79 35 82 24 Q84 15 81 11Z", D, c.line, 2.2) + one(c, 90, 19, 3.6) + l("M86.6 13 Q90 11.4 93.4 14", D, 1.9); },
 
   // Pomeranian — a round puff with a fox's face in the middle: tiny ears in the ruff, plume laid over the back, toothpick feet (t1)
   pomeranian: (c) => { const W = tint(c.body, 0.62); return floorShadow(60, 108, 34) +

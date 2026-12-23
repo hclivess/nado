@@ -201,9 +201,10 @@ export const ART_PLANTS = {
     ${floorShadow(60, 108, 34)}
     <g class="tail-wag">${leaf(88, 68, 107, 56, c.shade, c.line, 2.2)}${leaf(88, 68, 108, 70, B, c.line, 1.8, .3)}</g>
     <g class="breathe">
-      ${shape("M50 82 L51 104 H58 L60 84 Z M77 80 L83 91 L80 104 H87 L91 90 L88 74 Z", c.shade, c.line, 2.2)}
-      ${shape("M36 52 Q32 70 37 84 L38 106 H46 L49 87 Q60 92 70 87 L73 106 H81 L82 88 Q96 78 92 66 Q88 56 72 58 Q62 60 57 50 Z", c.body, c.line, 2.6)}
-      ${shape("M38 102 H46 V107 H38 Z M73.4 102 H81 V107 H73.4 Z", H, c.line, 1.8)}
+      ${shape("M50 80 C53 90 54 95 53.6 101 H59.4 C60 94 62 90 64 82 Z M80 74 C88 82 91 87 89 93 L91 101 L96.4 100 C96 91 97 82 92 72 Z", c.shade, c.line, 2.2)}
+      ${shape("M53 100 H60 L61 106 H52.4 Z M90.4 100.4 L96.6 99.6 L99 106 H90.6 Z", H, c.line, 1.8)}
+      ${shape("M36 52 C31 66 33 78 37 85 C40 91 40 96 40 102 H47 C47 95 49 91 52 86 C58 89 64 89 69 86 C73 89 75 92 73.6 96 L75 102 L82 101.4 C81 95 86 90 89 83 C95 76 95 67 90 61 C84 55 72 57 65 58 Q59 56 57 50 Z", c.body, c.line, 2.6)}
+      ${shape("M39.6 101 H47.4 L49 107 H38.4 Z M74.6 101.4 L82.2 100.8 L85 107 H74.6 Z", H, c.line, 1.8)}${ln("M70 84 C66 76 68 68 75 64", c.shade, 2)}
       <path d="M39 58 Q36 72 41 82 Q48 84 50 76 Q52 64 50 58 Z" fill="${B}"/>
       ${[[64, 65], [72, 63], [80, 65], [68, 72], [77, 72], [86, 71], [62, 77], [83, 79]].map(([x, y]) => dot(x, y, 1.9, B)).join("")}
     </g>
@@ -292,14 +293,15 @@ export const ART_PLANTS = {
   // ── Bloom Bird — plump songbird in profile, a flower on its crown, a fan of petals for a tail and a petal wing
   bloombird: (c) => { const B = belly(c), P = tint(c.body, .4); return `
     ${floorShadow(56, 108, 24)}
-    <g class="tail-wag">${[-52, -30, 14, -8].map((a) => petal(74, 78, a, 0, 38, 10, a % 4 ? c.shade : P, c.line, 2.2)).join("")}</g>
+    <g class="tail-wag">${[-52, -30, 14, -8].map((a) => petal(72, 80, a, 0, 41, 9, a % 4 ? c.shade : P, c.line, 2.2)).join("")}</g>
     <g class="breathe">
-      ${ln("M50 94 V106 M50 106 l-6 1.5 M50 106 l5 1.5 M64 94 V106 M64 106 l-6 1.5 M64 106 l5 1.5", BEAK, 2.8)}
+      ${ln("M48 94 L47 105 M39 107 L47 104.6 L54 107 M65 94 L66 105 M58 107 L66 104.6 L73 107", c.line, 5.6)}${ln("M48 94 L47 105 M39 107 L47 104.6 L54 107 M65 94 L66 105 M58 107 L66 104.6 L73 107", BEAK, 2.8)}
       ${shape("M23 52 Q22 26 46 25 Q66 26 70 46 Q74 58 88 66 Q90 90 66 98 Q40 102 28 82 Q20 68 23 52 Z", c.body, c.line, 2.6)}
       <path d="M25 62 Q34 58 42 66 Q50 80 62 97 Q42 99 30 82 Q25 73 25 62 Z" fill="${B}"/>
-      ${shape("M48 66 Q64 56 86 74 Q84 80 78 80 Q80 85 72 86 Q70 91 62 88 Q48 82 48 66 Z", c.shade, c.line, 2.2)}
-      ${ln("M56 70 Q66 70 76 78 M56 76 Q62 80 70 84", c.line, 1.3, .5)}
-      ${shape("M26 49 L9 55 L26 61 Q31 55 26 49 Z", BEAK, c.line, 2)}${ln("M11 55 H25", c.line, 1.2, .7)}
+      ${ln("M31 71 q3 3 6 0 M35 79 q3 3 6 0 M43 87 q3 3 6 0 M44 78 q3 3 5 0 M52 93 q3 2 5 0", c.shade, 1.9)}${ln("M31 34 q3 -4 7 -5 M64 40 q1 4 3 7", tint(c.body, .55), 2.4)}
+      ${leaf(52, 66, 90, 88, c.shade, c.line, 2.2, .24)}${leaf(50, 65, 92, 78, P, c.line, 2.2, .24)}${leaf(49, 64, 86, 67, c.shade, c.line, 2.2, .26)}
+      ${[205, 160, 115, 70, 25].map((a) => petal(48, 66, a, 0, 12, 5, B, c.line, 1.7)).join("")}${dot(48, 66, 3.6, "#f6cf52")}
+      ${shape("M26 54 L14 58 Q20 64 28 61 Z", deepen(BEAK, .25), c.line, 1.9)}${shape("M27 46 Q15 48 9 56 Q19 58 28 57 Q31 51 27 46 Z", BEAK, c.line, 2)}${ln("M22 51.6 l2 -.4", c.line, 1.6)}${ln("M35 40 Q40 36.6 45 39", c.line, 2)}
       ${lum(c.body) < .36 ? `<ellipse cx="41" cy="48" rx="7" ry="7.6" fill="#eef1f4"/>` : ""}${ceye(41, 48, 5)}${dot(36, 60, 3.4, ROSE, .5)}
     </g>
     <g class="head-tilt">
@@ -323,16 +325,17 @@ export const ART_PLANTS = {
   ivywisp: (c) => { const W = ink(c), G = deepen(c.shade, .25);
     const ivy = (x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${f1(s)})">${shape("M0 0 Q-5 1 -9 -1 Q-8 -5 -11 -8 Q-6 -8 -5 -11 Q-3 -15 0 -19 Q3 -15 5 -11 Q6 -8 11 -8 Q8 -5 9 -1 Q5 1 0 0 Z", G, c.line, 1.8)}${ln("M0 -1 V-14 M0 -2 L-7 -6 M0 -2 L7 -6", tint(c.shade, .45), 1)}</g>`; return `
     ${floorShadow(60, 109, 18)}
-    <g class="breathe">
-      ${shape("M62 104 Q48 104 42 96 Q36 100 28 96 Q32 86 30 70 Q26 34 52 26 Q62 22 60 12 Q78 16 78 28 Q92 40 90 68 Q88 84 95 94 Q86 98 79 93 Q75 104 62 104 Z", c.body, c.line, 2.6)}
-      <path d="M36 72 Q36 86 34 93 Q40 92 43 89 Q48 98 60 99 Q50 92 46 82 Q38 78 36 72 Z M66 17 Q74 20 74 29 Q68 32 60 30 Q67 25 66 17 Z" fill="${tint(c.body, .5)}" opacity=".8"/>
-      ${look(c, 49, 71, 50, 5.4)}${cheeks(42, 78, 59, 3.2)}${laugh(60, 57, 4.4)}
-    </g>
     <g class="tail-wag">
-      ${ln("M30 68 Q46 82 62 77 Q80 70 91 76", c.line, 3)}
-      ${ivy(38, 74, .9, 195)}${ivy(56, 78, 1, 175)}${ivy(74, 74, .9, 190)}${ivy(89, 75, .75, 165)}
+      ${ln("M36 66 C24 70 17 64 19 53 M84 66 C96 70 103 64 101 53", c.line, 6)}${ln("M36 66 C24 70 17 64 19 53 M84 66 C96 70 103 64 101 53", tint(c.shade, .2), 2.8)}
+      ${ivy(19, 56, 1, -16)}${ivy(101, 56, 1, 16)}${ivy(26, 67, .6, 200)}${ivy(94, 67, .6, 160)}
     </g>
-    <g class="head-tilt">${ivy(43, 32, .9, -40)}</g>`; },
+    <g class="breathe">
+      ${shape("M56 7 C60 17 50 22 42 31 C30 44 27 62 35 76 C41 87 54 87 57 95 C59 101 52 105 43 104 C58 112 78 108 83 95 C85 88 85 84 88 77 C96 60 92 43 80 31 C72 24 73 12 56 7 Z", c.body, c.line, 2.6)}
+      <path d="M40 74 C46 82 60 82 64 92 C66 100 60 105 54 106 C68 108 78 103 80 94 C82 87 82 83 84 77 C70 86 52 84 40 74 Z M60 11 C70 16 68 26 74 31 C66 32 58 30 56 25 C61 21 62 16 60 11 Z" fill="${tint(c.body, .5)}" opacity=".8"/>
+      ${look(c, 49, 71, 53, 5.6)}${cheeks(41, 79, 62, 3.4)}${laugh(60, 60, 4.6)}
+    </g>
+    <g class="head-tilt">${ln("M38 36 Q60 46 83 36", c.line, 3)}${ivy(42, 39, .8, -28)}${ivy(60, 43, 1, 0)}${ivy(78, 39, .8, 28)}</g>
+    ${ln("M36 78 Q60 92 87 78", c.line, 3)}${ivy(45, 81, .8, 190)}${ivy(61, 83, .9, 180)}${ivy(77, 81, .8, 170)}`; },
 
   // ── Root Golem — gnarled stump with a ringed top, brows of bark, arms and legs of twisting roots, one fresh sprout
   rootgolem: (c) => { const D = c.shade, R = tint(c.body, .55), W = ink(c);

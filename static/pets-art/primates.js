@@ -36,6 +36,20 @@ const branch = (y, x0 = 12, x1 = 108) => still(fuse("#5a4330", "#8f6e4c", [[`M${
 const trunk = (x, y0 = 13, y1 = 107) => still(fuse("#5a4330", "#8f6e4c", [[`M${x} ${y0} Q${x - 3} 60 ${x} ${y1}`, 9]], 2) + ink(`M${x - 2} ${y0 + 10} v16 M${x + 1} ${y1 - 34} v18`, "#b08d66", 1.4));
 // an enormous night eye: coloured iris in a dark rim, big pupil, two catchlights
 const goggle = (x, y, r, col, line) => `<g class="blink"><circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${line}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${(r * 0.55).toFixed(1)}" fill="${INK}"/><circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.24).toFixed(1)}" fill="#fff"/><circle cx="${(x + r * 0.28).toFixed(1)}" cy="${(y + r * 0.32).toFixed(1)}" r="${(r * 0.1).toFixed(1)}" fill="#fff"/></g>`;
+// limb: a tapering limb, neck, tail or trunk along a centre line of [x, y, half-width] points: thick at the root, which stays
+// open so it grows out of the body, and round at the tip
+const limb = (pts) => { const f = (v) => +v.toFixed(1), n = pts.length;
+  const side = (s) => pts.map(([x, y, w], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [x - s * w * dy / l, y + s * w * dx / l]; });
+  const run = (q) => q.slice(1).map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[i], d = q[Math.min(n - 1, i + 2)];
+    return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join("");
+  const A = side(1), B = side(-1).reverse(), r = pts[n - 1][2];
+  return `M${f(A[0][0])} ${f(A[0][1])}${run(A)}A${r} ${r} 0 0 0 ${f(B[0][0])} ${f(B[0][1])}${run(B)}`; };
+// a walking monkey's foot or hand facing right, its sole on y, with the toes marked
+const foot = (x, y, f, l, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shape("M-5.5 -6C-8.5 -3 -7.5 0 -4 0H8C12.5 0 12 -5 7 -5.5C3 -7.5 -2 -8 -5.5 -6Z", f, l, 2)}${ink("M4.5 -.4V-2.6M7.8 -.4V-2.4", tint(f, 0.4), 1.2)}</g>`;
+// fit: the whole drawing, scaled about the ground and moved, so long tails and reaching limbs stay in the frame
+const fit = (s, k, dx, dy = 0) => `<g transform="translate(${60 - 60 * k + dx} ${110 - 110 * k + dy}) scale(${k})">${s}</g>`;
+// end of the limb kit
 
 export const ART_PRIMATES = {
   // ── Orangutan — broad cheek flanges, beard, very long shaggy arms with the knuckles on the ground ──
@@ -65,19 +79,19 @@ export const ART_PRIMATES = {
       ${iris(54, 38, 3.5)}${iris(66, 38, 3.5)}${nostrils(43, "#8c7f80", 1.6)}${ink("M55 47 Q60 50.5 65 47", "#cbbfc0", 1.5)}`))}`; },
 
   // ── Baboon — walks on all fours: long dog muzzle in profile, shoulder mane, tail with the sharp kink ──
-  baboon: (c) => { const skin = deepen(c.shade, 0.3), pale = tint(c.body, 0.4); return `
-    ${floorShadow(58, 107, 40)}
-    ${tail(fuse(c.line, c.body, [["M30 62 Q20 40 11 50 Q8 62 12 80", 5], ["M12 78 L13 84", 7]]))}
-    ${body(`${fuse(c.line, c.shade, [["M38 78 Q34 90 38 104", 8.5], ["M76 74 Q80 90 77 104", 8.5]])}
-      ${fuse(c.line, c.body, ["M22 70 C22 58 34 54 48 54 C58 46 76 40 86 48 C94 58 92 78 82 86 C70 88 60 80 46 82 C30 86 22 82 22 70 Z", ["M30 74 Q22 90 28 104", 10.5], ["M68 74 Q68 90 66 104", 10.5]])}
-      ${ink("M38 62 Q46 74 36 84 M60 56 Q56 68 60 80 M66 52 Q62 66 66 78 M74 56 Q72 70 74 80", c.shade, 2)}
-      ${oval(25, 63, 5, 6, "#d98a86", c.line, 1.6)}
-      ${oval(31, 106, 8, 4, skin, c.line)}${oval(69, 106, 8, 4, skin, c.line)}${oval(41, 105, 6.5, 3.5, skin, c.line, 1.6)}${oval(80, 105, 6.5, 3.5, skin, c.line, 1.6)}`)}
-    ${head(`${fuse(c.line, c.body, ["M66 22 C78 12 92 18 94 30 L96 48 C94 58 84 62 76 60 L70 66 L68 58 L60 62 L61 53 L54 53 L58 45 L52 41 L58 36 L55 29 L62 29 Z"])}
+  baboon: (c) => { const skin = deepen(c.shade, 0.3), pale = tint(c.body, 0.4); return fit(`
+    ${floorShadow(58, 108, 42)}
+    ${tail(fuse(c.line, c.body, [limb([[26, 64, 4], [18, 50, 3.6], [11, 46, 3.4], [8, 58, 3], [9, 76, 2.6]]), "M5.5 74L5 86L9 83L13 87L12.5 74Z"], 2.2))}
+    ${body(`${fuse(c.line, c.shade, [limb([[42, 72, 9], [49, 85, 5.5], [42, 95, 4], [45, 104, 3.8]]), limb([[78, 62, 9], [85, 80, 5.5], [82, 94, 4.2], [85, 104, 4]])])}${foot(46, 109, skin, c.line, 0.9)}${foot(86, 109, skin, c.line, 0.9)}
+      ${fuse(c.line, c.body, ["M20 72C18 60 28 54 42 53C52 52 58 42 70 38C84 36 92 46 91 58C89 72 80 79 68 78C56 76 44 80 34 83C24 84 21 80 20 72Z", limb([[31, 70, 11], [39, 84, 7], [28, 95, 4.6], [31, 104, 4.4]]), limb([[72, 60, 12], [72, 80, 6.6], [67, 94, 5], [70, 104, 4.6]])])}
+      ${shape("M44 78C54 72 62 76 66 77C56 76 48 78 44 80Z", pale)}${ink("M38 60Q45 70 42 80M31 78Q36 86 32 92M62 58Q59 70 64 82M82 62Q80 72 78 78", c.line, 1.7)}
+      ${ink("M52 56l-3 7M46 58l-3 6M54 66l-2 6M70 46l-3 8M78 48l-1 9M70 86l-2 5", c.shade, 2)}
+      ${shape("M20 60C16 63 16 72 21 75C26 76 29 70 28 64C27 60 23 58 20 60Z", "#d98a86", c.line, 1.8)}${foot(31, 109, skin, c.line)}${foot(70, 109, skin, c.line)}`)}
+    ${head(`${fuse(c.line, c.body, ["M66 22 C78 12 92 18 94 30 L96 48 C94 58 84 62 78 62 L72 72 L69 63 L60 68 L60 58 L51 58 L56 49 L48 44 L56 38 L52 30 L61 30 Z"])}
       ${shape("M80 26 C88 22 93 26 95 32 L108 41 C114 44 114 53 107 54 C98 56 88 55 82 49 C76 42 76 32 80 26 Z", skin, c.line, 2)}
       ${shape("M83 45 C92 48 102 49 110 47 C112 53 108 54 105 54 C96 56 86 54 83 45 Z", pale)}
-      ${oval(109, 43.5, 2.4, 2, INK)}${ink("M87 48 Q96 52 107 50", INK, 1.6)}${ink("M82 29 Q87 26 92 30", c.line, 2.6)}${iris(87, 33.5, 3.4)}
-      ${oval(70, 38, 4.5, 5.5, skin, c.line, 1.8)}${ink("M62 34 l5 1 M60 46 l7 -1 M70 53 l4 -4", c.shade, 1.8)}`)}`; },
+      ${oval(109, 43.5, 2.4, 2, INK)}${ink("M87 48 Q96 52 107 50", INK, 1.6)}${ink("M92 41 Q98 41 103 45", tint(skin, 0.3), 1.6)}${ink("M82 29 Q87 26 92 30", c.line, 2.6)}${iris(87, 33.5, 3.4)}
+      ${oval(70, 38, 4.5, 5.5, skin, c.line, 1.8)}${ink("M62 34 l5 1 M59 46 l8 -1 M66 56 l5 -5 M76 57 l1 -5 M70 24 l4 5 M79 20 l2 4", c.shade, 1.8)}`)}`, 0.97, 2); },
 
   // ── Mandrill — the painted face: scarlet nose stripe, ribbed blue cheeks, golden beard, swept crest ──
   mandrill: (c) => { const pale = tint(c.body, 0.6); return `
@@ -109,18 +123,18 @@ export const ART_PRIMATES = {
       ${ceye(51.5, 36.5, 3.7)}${ceye(68.5, 36.5, 3.7)}${nostrils(45)}${ink("M54 50 Q60 55 66 50", INK, 1.6)}`)}`; },
 
   // ── Ring-Tailed Lemur — struts with the ringed tail held high, white face with dark eye patches ──
-  ringtailedlemur: (c) => { const pale = belly(c), t = "M28 70 C8 62 10 40 22 34 C36 27 34 14 22 13"; return `
-    ${floorShadow(60, 107, 36)}
-    ${tail(`${fuse(c.line, WHT, [[t, 11]])}<path d="${t}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="6.5 6.5"/>${oval(21.5, 13, 5.5, 5.5, INK)}`)}
-    ${body(`${fuse(c.line, c.shade, [["M42 80 Q36 90 42 104", 7], ["M82 74 Q86 90 82 104", 7]])}
-      ${fuse(c.line, c.body, ["M24 72 C24 58 40 56 54 58 C64 58 72 48 82 50 C92 54 92 74 84 80 C70 86 56 82 44 84 C30 88 24 82 24 72 Z", ["M34 76 Q24 90 34 104", 8.5], ["M74 74 Q74 90 73 104", 8]])}
-      ${shape("M44 83 Q58 77 72 81 Q58 87 44 83 Z", pale)}${ink("M42 66 Q50 78 40 86", c.line, 1.6)}
-      ${oval(37, 106, 7, 3.5, INK, c.line)}${oval(45, 105, 5.5, 3, INK, c.line, 1.6)}${oval(76, 106, 7, 3.5, INK, c.line)}${oval(85, 105, 5.5, 3, INK, c.line, 1.6)}`)}
+  ringtailedlemur: (c) => { const pale = belly(c), t = "M26 66 C6 60 8 40 20 34 C34 27 32 15 20 13"; return fit(`
+    ${floorShadow(60, 108, 38)}
+    ${tail(`${fuse(c.line, WHT, [[t, 11]])}<path d="${t}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="6.5 6.5"/>${oval(19.5, 13, 5.5, 5.5, INK)}`)}
+    ${body(`${fuse(c.line, c.shade, [limb([[44, 74, 9], [54, 86, 5.5], [44, 95, 3.7], [47, 104, 3.5]]), limb([[78, 70, 7.5], [87, 84, 4.5], [86, 95, 3.7], [90, 104, 3.5]])])}${foot(48, 109, INK, c.line, 0.85)}${foot(91, 109, INK, c.line, 0.85)}
+      ${fuse(c.line, c.body, ["M20 70C18 57 30 51 44 54C56 57 66 48 78 48C90 50 92 66 84 75C74 82 60 76 48 79C38 82 24 84 20 70Z", limb([[33, 69, 12], [45, 84, 7], [31, 95, 4.2], [34, 104, 4]]), limb([[74, 66, 10], [75, 83, 5.3], [71, 95, 4.2], [74, 104, 3.9]])])}
+      ${shape("M50 78Q60 71 72 76Q62 80 50 78Z", pale)}${shape("M82 58C90 62 88 72 80 77C78 70 78 62 82 58Z", pale)}${ink("M42 62Q52 74 45 84M33 82Q39 88 34 93M66 64Q63 74 68 82", c.line, 1.7)}
+      ${ink("M34 60l-3 6M50 60l-3 5M58 60l-2 5M28 68l-2 5", c.shade, 1.9)}${foot(34, 109, INK, c.line, 0.95)}${foot(74, 109, INK, c.line, 0.95)}`)}
     ${head(at(20, 0, `${both(`${shape("M46 26 Q38 12 34 12 Q32 26 40 36 Z", WHT, c.line, 2.2)}${shape("M43 27 Q38 19 36.5 18 Q36.5 26 41 32 Z", ROSY)}`)}
-      ${fuse(c.line, WHT, ["M60 18 C48 17 39 25 39 37 C39 47 48 51 53 58 Q60 65 67 58 C72 51 81 47 81 37 C81 25 72 17 60 18 Z"])}
+      ${fuse(c.line, WHT, ["M60 18 C48 17 39 25 39 37 L36 43 L42 46 C46 51 50 54 53 58 Q60 65 67 58 C70 54 74 51 78 46 L84 43 L81 37 C81 25 72 17 60 18 Z"])}
       ${shape("M60 18 C50 17 43 22 41 28 Q52 25 60 33 Q68 25 79 28 C77 22 70 17 60 18 Z", c.shade)}
       ${both(shape("M44 38 Q44 30 51 30 Q57 32 56 40 Q53 46 48 45 Q44 43 44 38 Z", INK))}${iris(50.5, 37.5, 3.8, AMBER)}${iris(69.5, 37.5, 3.8, AMBER)}
-      ${shape("M55 53 Q60 49 65 53 Q63 58 60 58 Q57 58 55 53 Z", INK)}${ink("M60 58 Q59 61 56 60 M60 58 Q61 61 64 60", INK, 1.3)}`))}`; },
+      ${shape("M55 53 Q60 49 65 53 Q63 58 60 58 Q57 58 55 53 Z", INK)}${ink("M60 58 Q59 61 56 60 M60 58 Q61 61 64 60", INK, 1.3)}`))}`, 1, 4); },
 
   // ── Tarsier — goggle eyes wider than its brain, bat-thin ears, long padded fingers round a trunk ──
   tarsier: (c) => { const pale = belly(c); return `
@@ -150,19 +164,21 @@ export const ART_PRIMATES = {
       ${ceye(51.5, 38, 4)}${ceye(68.5, 38, 4)}${shape("M56.5 44 Q60 42 63.5 44 L60 48 Z", INK)}${ink("M54 50 Q60 54.5 66 50", INK, 1.5)}`))}`; },
 
   // ── Capuchin — the clever one: dark monk's cap, creamy face and shoulders, a nut in its hands ──
-  capuchin: (c) => { const cream = tint(c.body, 0.7), cap = deepen(c.shade, 0.5); return `
-    ${floorShadow(58, 107, 31)}
-    ${tail(fuse(c.line, c.body, [["M80 98 Q108 98 104 70 Q101 54 90 60 Q84 66 91 71", 7.5]]))}
-    ${body(`${fuse(c.line, c.body, ["M58 52 C42 54 34 70 34 86 C34 102 44 107 58 107 C74 107 84 102 84 86 C84 70 74 52 58 52 Z"])}
-      ${shape("M42 62 C46 54 52 52 60 52 C68 52 74 56 77 62 Q70 72 60 78 Q50 72 42 62 Z", cream)}
-      ${ink("M36 92 Q46 84 52 98 M82 92 Q74 84 68 98", c.line, 1.8)}${oval(45, 105, 9.5, 4.5, cap, c.line)}${oval(75, 105, 9.5, 4.5, cap, c.line)}
-      ${oval(60, 85, 9, 8, "#9a6b3f", "#5a3a1e")}${ink("M56 81 Q60 79 64 81", "#cfa06c", 1.6)}
-      ${both(`${fuse(c.line, c.body, [["M42 66 Q34 82 49 87", 9]])}${oval(51, 87, 5, 4, cap, c.line, 1.6)}`)}`)}
-    ${head(`${both(oval(39, 40, 5.5, 6.5, cream, c.line))}
-      ${fuse(c.line, cream, ["M60 13 C46 13 38 24 38 38 C38 52 48 60 60 60 C72 60 82 52 82 38 C82 24 74 13 60 13 Z"])}
-      ${shape("M60 13 C46 13 38 23 38 35 Q44 32 48 25 Q54 24 60 33 Q66 24 72 25 Q76 32 82 35 C82 23 74 13 60 13 Z", cap)}
-      ${ceye(51.5, 39.5, 3.9)}${ceye(68.5, 39.5, 3.9)}${ink("M47 33 Q51 31 55 33.5 M73 33 Q69 31 65 33.5", c.line, 1.5)}
-      ${nostrils(46.5)}${ink("M53 51 Q60 57 67 51", INK, 1.7)}`)}`; },
+  capuchin: (c) => { const cream = tint(c.body, 0.72), cap = deepen(c.shade, 0.5), skin = "#e3b096"; return `
+    ${floorShadow(56, 108, 36)}
+    ${tail(fuse(c.line, c.shade, [limb([[76, 98, 7], [96, 98, 7], [106, 82, 6.5], [101, 64, 6], [89, 65, 5], [92, 75, 3.5]])]))}
+    ${body(`${fuse(c.line, c.body, ["M58 50C42 52 33 66 32 82C31 98 40 107 58 107C76 107 86 98 85 82C84 66 74 52 58 50Z", limb([[40, 84, 10], [24, 90, 8.5], [28, 101, 6]]), limb([[78, 84, 10], [94, 90, 8.5], [90, 101, 6]])])}
+      ${shape("M36 66C40 54 50 50 60 50C70 50 78 54 81 66L75 66L73 75L67 71L59 83L51 71L45 75L43 66Z", cream)}
+      ${ink("M30 84Q42 82 46 97M88 84Q76 82 72 97M52 98l3 4M66 98l-3 4", c.line, 1.8)}${foot(27, 109, cap, c.line, 1.1)}${mirror(foot(28, 109, cap, c.line, 1.1))}
+      ${shape("M50 80C50 72 68 72 68 80C69 90 63 95 59 95C55 95 49 90 50 80Z", "#9a6b3f", "#5a3a1e")}${shape("M48 79C49 70 69 70 70 79Q59 83 48 79Z", "#7a5230", "#5a3a1e", 1.6)}${ink("M59 71V68", "#5a3a1e", 2.2)}
+      ${fuse(c.line, c.body, [limb([[40, 64, 8], [33, 78, 6], [46, 88, 4.2]]), limb([[78, 64, 8], [85, 78, 6], [72, 88, 4.2]])])}${shape("M35 63C37 58 42 55 46 57L45 68L40 67L37 71Z", cream)}${shape("M83 63C81 58 76 55 72 57L73 68L78 67L81 71Z", cream)}
+      ${shape("M43 84C48 81 54 84 54 88C54 92 47 94 43 91Z", cap, c.line, 1.7)}${shape("M75 84C70 81 64 84 64 88C64 92 71 94 75 91Z", cap, c.line, 1.7)}`)}
+    ${head(at(-1, 0, `${both(`${oval(37, 40, 5.5, 7, skin, c.line)}${ink("M35 37Q39 40 36 44", deepen(skin, 0.25), 1.4)}`)}
+      ${fuse(c.line, cream, ["M60 11C45 11 36 22 37 36L33 42L39 45L37 52L44 53C48 59 54 61 60 61C66 61 72 59 76 53L83 52L81 45L87 42L83 36C84 22 75 11 60 11Z"])}
+      ${shape("M60 9L64 12L70 11L74 16C81 20 84 27 83 35Q77 33 73 26Q66 23 60 31Q54 23 47 26Q43 33 37 35C36 27 39 20 46 16L50 11L56 12Z", cap)}${ink("M52 16Q50 19 50 22M60 15V22M68 16Q70 19 70 22", tint(cap, 0.25), 1.6)}
+      ${shape("M60 34C54 28 45 31 45 39C45 45 49 47 50 51C52 57 56 58 60 58C64 58 68 57 70 51C71 47 75 45 75 39C75 31 66 28 60 34Z", skin)}${oval(60, 50.5, 9, 6.5, tint(skin, 0.4))}
+      ${iris(52, 39, 4.3, "#b5702c")}${iris(68, 39, 4.3, "#b5702c")}${ink("M46.5 33.5Q51 31 56 34M73.5 33.500Q69 31 64 34", cap, 1.9)}
+      ${ink("M58.5 43Q57 46 57.5 47M61.5 43Q63 46 62.5 47", deepen(skin, 0.25), 1.3)}${nostrils(48, INK, 2.2)}${ink("M53.5 52.500Q60 57.5 66.5 52.5", INK, 1.7)}`))}`; },
 
   // ── Howler Monkey — head back and mouth wide in the dawn roar, big bearded throat ──────────────
   howlermonkey: (c) => { const skin = "#4a3b3a"; return `
@@ -222,17 +238,18 @@ export const ART_PRIMATES = {
       ${goggle(47, 41, 8, AMBER, INK)}${goggle(73, 41, 8, AMBER, INK)}${shape("M56.5 49 Q60 47 63.5 49 L60 53 Z", INK)}${ink("M55.5 55 Q60 58 64.5 55", INK, 1.4)}`))}`; },
 
   // ── Galago — caught in mid-leap: spring-loaded hind legs trailing, hands out, brush tail streaming ──
-  galago: (c) => { const pale = belly(c); return `
-    ${floorShadow(58, 109, 22)}
-    ${tail(fuse(c.line, c.shade, [["M40 74 Q24 66 22 46", 6], ["M22 48 Q18 34 24 20", 12]]))}
-    ${body(`${fuse(c.line, c.body, [["M46 78 Q58 96 36 90 Q24 88 14 98", 6.5]])}
-      ${fuse(c.line, c.body, ["M36 78 C34 64 52 48 70 50 C82 52 84 66 74 74 C62 84 40 92 36 78 Z", ["M46 80 Q66 92 48 98 Q38 100 28 107", 7], ["M76 62 Q94 62 104 50", 6], ["M72 68 Q88 78 102 74", 6]])}
-      ${shape("M50 80 C60 80 74 72 78 60 Q82 74 68 78 Q58 84 50 80 Z", pale)}${ink("M42 68 Q56 66 58 82", c.line, 1.7)}
-      ${ink("M104 50 l6 -5 M104 50 l7 0 M102 74 l7 -3 M102 74 l7 2 M27 107 l-7 -1 M27 107 l-5 3 M14 98 l-6 0 M14 98 l-4 4", c.line, 3)}`)}
-    ${head(at(12, -2, `${both(`${shape("M44 32 C38 12 22 10 22 26 C22 40 34 46 44 44 Z", c.body, c.line, 2.4)}${shape("M41 32 C36 19 27 18 27 27 C28 36 35 41 41 40 Z", ROSY)}${ink("M29 25 L36 31 M29 31 L36 36", deepen(ROSY, 0.2), 1.3)}`)}
-      ${fuse(c.line, c.body, ["M60 18 C47 18 39 28 39 40 C39 50 48 56 54 60 Q60 64 66 60 C72 56 81 50 81 40 C81 28 73 18 60 18 Z"])}
-      ${shape("M60 24 Q63 38 67 48 Q68 58 60 60 Q52 58 53 48 Q57 38 60 24 Z", pale)}
-      ${goggle(49.5, 39, 8.5, AMBER, c.line)}${goggle(70.5, 39, 8.5, AMBER, c.line)}${shape("M56.5 50 Q60 48 63.5 50 L60 54 Z", INK)}${ink("M56 56 Q60 58.5 64 56", INK, 1.3)}`, 0.9))}`; },
+  galago: (c) => { const pale = belly(c), pad = "#d99a90";
+    const toes = (x, y, a, s = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${ink("M0 0L7.5 -5M0 0L9.5 0M0 0L7 5M0 1L1 7", c.line, 4.6)}${ink("M0 0L7.5 -5M0 0L9.5 0M0 0L7 5M0 1L1 7", c.body, 2)}<g fill="${pad}"><circle cx="7.8" cy="-5.2" r="1.9"/><circle cx="10" cy="0" r="1.9"/><circle cx="7.4" cy="5.3" r="1.9"/><circle cx="1" cy="7.3" r="1.7"/></g></g>`; return fit(`
+    ${floorShadow(56, 111, 20)}
+    ${tail(`${fuse(c.line, c.shade, [limb([[36, 78, 3.5], [22, 74, 4], [12, 60, 6], [11, 42, 8], [20, 26, 8.5], [31, 16, 5]])])}${ink("M7 58l5 -4M7 46l6 -3M9 34l6 0M17 22l5 4M17 62l1 -6M18 48l1 -6M23 36l3 -5", c.line, 1.5)}`)}
+    ${body(`${toes(103, 74, 20, 0.85)}${toes(20, 92, 178, 0.85)}${fuse(c.line, c.shade, [limb([[72, 60, 7], [88, 68, 4], [102, 74, 2.8]]), limb([[42, 76, 9], [56, 84, 6], [40, 88, 3.8], [21, 92, 3]])])}
+      ${toes(104, 51, -12)}${toes(14, 105, 160)}
+      ${fuse(c.line, c.body, [limb([[78, 50, 12], [64, 60, 14], [48, 72, 14.5], [38, 80, 8]]), limb([[44, 74, 13], [64, 90, 8], [44, 98, 4.8], [15, 105, 3.2]]), limb([[70, 58, 8], [88, 60, 4.6], [103, 51, 3]])])}
+      ${shape("M82 60C76 72 66 78 60 79C62 72 68 66 70 60Z", pale)}${ink("M42 66Q60 66 62 80Q62 88 54 90M52 60l-4 5M60 54l-4 5M36 72l-3 3M50 82l-5 0M54 74l-5 -2", c.line, 1.6)}`)}
+    ${head(at(18, 1, `${both(`${shape("M46 34 C36 24 26 6 21 11 C14 20 22 42 43 46 Z", c.body, c.line, 2.4)}${shape("M42 35 C34 27 27 15 24 17 C20 24 28 37 40 41 Z", ROSY)}${ink("M27 22L36 30M25 28L35 34M28 34L36 38", deepen(ROSY, 0.2), 1.3)}`)}
+      ${fuse(c.line, c.body, ["M60 17C54 14 50 18 47 19C41 24 38 31 38 40C38 49 47 55 54 60Q60 64 66 60C73 55 82 49 82 40C82 31 79 24 73 19C70 18 66 14 60 17Z"])}
+      ${shape("M60 22 Q62.5 36 67 48 Q68 59 60 60 Q52 59 53 48 Q57.5 36 60 22 Z", pale)}${shape("M40 38Q42 27 52 28Q44 32 42 44ZM80 38Q78 27 68 28Q76 32 78 44Z", c.shade)}
+      ${goggle(49.5, 39.5, 9, AMBER, c.line)}${goggle(70.5, 39.5, 9, AMBER, c.line)}${shape("M56.5 50.5 Q60 48.5 63.5 50.5 L60 54.5 Z", INK)}${ink("M60 54.500V56M55.5 56 Q60 59.5 64.5 56M48 52l-5 1M72 52l5 1", INK, 1.3)}`, 0.88))}`, 0.92, 3); },
 
   // ── Gelada — bleeding-heart chest between the folds of a great silky cape, deep-set pale eyelids ──
   gelada: (c) => { const skin = DARK; return `
@@ -262,17 +279,18 @@ export const ART_PRIMATES = {
       ${iris(53.5, 36, 3.7)}${iris(66.5, 36, 3.7)}${nostrils(43, "#a09296", 1.7)}${ink("M54.5 47.5 Q60 51.5 65.5 47.5", "#d8cbcd", 1.5)}`))}`; },
 
   // ── Langur — slim temple monkey on all fours, black face in a pale halo, tail arched over its back ──
-  langur: (c) => { const pale = tint(c.body, 0.7); return `
-    ${floorShadow(58, 107, 36)}${mirror(`
-    ${tail(fuse(c.line, c.body, [["M30 66 Q8 56 14 32 Q22 10 44 20 Q52 26 48 34", 5.5]]))}
-    ${body(`${fuse(c.line, c.shade, [["M42 74 Q36 90 42 104", 6.5], ["M80 70 Q84 88 81 104", 6.5]])}
-      ${fuse(c.line, c.body, ["M26 70 C26 57 38 54 54 57 C66 59 72 48 82 50 C92 54 92 72 83 78 C70 82 58 77 46 79 C32 84 26 80 26 70 Z", ["M34 74 Q22 90 32 104", 8], ["M76 72 Q74 90 72 104", 7.5]])}
-      ${shape("M48 78 Q60 72 74 78 Q60 82 48 78 Z", pale)}${ink("M42 64 Q50 74 41 82", c.line, 1.7)}
-      ${oval(35, 106, 7.5, 3.5, DARK, c.line)}${oval(45, 105, 6, 3, DARK, c.line, 1.6)}${oval(75, 106, 7.5, 3.5, DARK, c.line)}${oval(84, 105, 6, 3, DARK, c.line, 1.6)}`)}
-    ${head(at(22, 0, `${both(oval(42, 36, 5, 6, DARK, c.line))}
-      ${fuse(c.line, pale, ["M60 13 L65 17 L72 15 L74 21 L81 23 L80 30 L84 36 L79 41 L80 49 L73 50 L69 57 L60 55 L51 57 L47 50 L40 49 L41 41 L36 36 L40 30 L39 23 L46 21 L48 15 L55 17 Z"])}
-      ${shape("M60 27 C52 23 45 28 46 36 C47 46 52 53 60 53 C68 53 73 46 74 36 C75 28 68 23 60 27 Z", DARK)}${ink("M48 25 l3 3 M54 21 l2 4 M66 21 l-2 4 M72 25 l-3 3", c.shade, 1.8)}
-      ${iris(53.5, 36, 3.6)}${iris(66.5, 36, 3.6)}${nostrils(43, "#a09296", 1.7)}${ink("M54.5 47 Q60 51 65.5 47", "#d8cbcd", 1.5)}`))}`)}`; },
+  langur: (c) => { const pale = tint(c.body, 0.7); return fit(`
+    ${floorShadow(60, 108, 40)}
+    ${tail(fuse(c.line, c.body, [limb([[24, 62, 4.5], [10, 50, 4], [10, 28, 3.7], [26, 14, 3.5], [44, 18, 3.7], [50, 30, 4.5]])]))}
+    ${body(`${fuse(c.line, c.shade, [limb([[42, 68, 9], [54, 82, 5], [44, 93, 3.5], [47, 104, 3.3]]), limb([[78, 66, 7.5], [90, 80, 4.3], [94, 93, 3.5], [99, 103, 3.2]])])}${foot(48, 109, DARK, c.line, 0.85)}${foot(100, 109, DARK, c.line, 0.85)}
+      ${fuse(c.line, c.body, ["M18 66C16 52 28 48 42 52C54 56 64 48 76 46C90 46 93 62 84 71C74 77 60 70 48 73C38 77 22 80 18 66Z", limb([[31, 65, 12], [44, 81, 6.5], [29, 93, 3.9], [32, 104, 3.7]]), limb([[74, 62, 10], [77, 80, 5], [71, 94, 3.9], [74, 104, 3.6]])])}
+      ${shape("M50 72Q62 65 74 71Q62 74 50 72Z", pale)}${shape("M84 54C91 58 90 67 82 72C80 66 81 58 84 54Z", pale)}${ink("M40 58Q51 70 44 81M32 79Q38 85 32 91M66 60Q64 71 70 80", c.line, 1.7)}
+      ${ink("M32 56l-3 6M50 58l-3 5M58 57l-2 5M26 64l-2 5", c.shade, 1.9)}${foot(33, 109, DARK, c.line, 0.95)}${foot(75, 109, DARK, c.line, 0.95)}`)}
+    ${head(at(23, 0, `${both(oval(42, 36, 5, 6, DARK, c.line))}
+      ${fuse(c.line, pale, ["M60 9 L65 14 L72 12 L74 19 L81 21 L80 29 L84 36 L79 41 L80 49 L73 50 L69 57 L64 56 L60 62 L56 56 L51 57 L47 50 L40 49 L41 41 L36 36 L40 29 L39 21 L46 19 L48 12 L55 14 Z"])}
+      ${shape("M46 21Q53 13 60 17Q67 13 74 21Q67 20 60 26Q53 20 46 21Z", c.body)}
+      ${shape("M60 27 C52 23 45 28 46 36 C47 46 52 53 60 53 C68 53 73 46 74 36 C75 28 68 23 60 27 Z", DARK)}${ink("M48 24 l2 4 M54 20 l2 4 M66 20 l-2 4 M72 24 l-2 4", c.shade, 1.8)}
+      ${iris(53.5, 36, 3.8)}${iris(66.5, 36, 3.8)}${oval(60, 46, 7, 5, tint(DARK, 0.18))}${nostrils(43.5, "#0f0c0f", 1.7)}${ink("M55 47.5 Q60 51 65 47.5", "#d8cbcd", 1.5)}`))}`, 1, 4); },
 
   // ── Bonobo — slim ape waving hello: hair parted down the middle, dark face, pink lips ───────────
   bonobo: (c) => { const skin = DARK, pale = "#5c4d52"; return `

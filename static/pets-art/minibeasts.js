@@ -97,19 +97,19 @@ export const ART_MINIBEASTS = {
 
   // Weevil — side view: a round dimpled body and a small head drawn out into a long bent snout with elbowed feelers halfway down
   weevil: (c) => `
-    ${tube("M34 88 L28 98 L32 108", c.shade, c.line, 3.6)}${tube("M54 90 L58 100 L54 108", c.shade, c.line, 3.6)}${tube("M72 84 L84 94 L86 106", c.shade, c.line, 3.6)}
+    ${tube("M30 88 L24 98 L30 108", c.shade, c.line, 3.6)}${tube("M48 90 L52 100 L48 108", c.shade, c.line, 3.6)}${tube("M66 86 L77 96 L78 108", c.shade, c.line, 3.6)}
     <g class="breathe">
-      ${P("M10 78 C8 46 30 26 54 30 C70 33 78 48 78 66 C78 84 66 94 44 94 C24 95 11 92 10 78 Z", c.body, c.line, 2.6)}
-      ${L("M12 80 Q40 88 74 78", c.shade, 2.2)}${L("M20 48 Q38 36 58 44 M15 62 Q38 50 66 58 M14 72 Q40 64 72 70", c.shade, 2, 0.8)}
-      ${[[30, 40], [44, 38], [26, 53], [42, 49], [57, 51], [26, 65], [44, 61], [60, 64]].map(([x, y]) => O(x, y, 1.6, 1.6, c.shade)).join("")}${L("M26 38 Q36 31 47 32", "#fff", 2.6, 0.6)}
-      ${P("M62 86 C56 70 60 46 70 40 C84 40 90 54 88 74 C84 86 72 92 62 86 Z", c.shade, c.line, 2.5)}
+      ${P("M8 78 C6 46 26 27 48 30 C64 33 73 48 73 66 C73 84 62 94 41 94 C22 95 9 92 8 78 Z", c.body, c.line, 2.6)}
+      ${F("M10 80 Q38 90 71 77 Q66 93 41 93 C22 94 11 91 10 80 Z", c.shade, 0.7)}${L("M18 48 Q36 36 54 44 M13 62 Q36 50 62 58 M12 74 Q38 64 68 70", c.shade, 2, 0.8)}
+      ${[[28, 40], [42, 38], [24, 53], [40, 49], [54, 51], [24, 66], [42, 61], [57, 64]].map(([x, y]) => O(x, y, 1.7, 1.7, c.shade)).join("")}${L("M22 40 Q32 32 44 33", "#fff", 2.6, 0.6)}
+      ${P("M56 86 C50 70 54 46 65 41 C80 42 86 56 84 74 C80 86 67 92 56 86 Z", c.shade, c.line, 2.5)}${[[64, 53], [63, 64], [66, 76], [73, 80]].map(([x, y]) => O(x, y, 1.6, 1.6, c.line, 0.5)).join("")}
     </g>
-    ${tube("M30 92 L20 100 L24 110", c.body, c.line, 4)}${tube("M50 93 L46 102 L40 110", c.body, c.line, 4)}${tube("M74 86 L78 98 L74 110", c.body, c.line, 4)}
+    ${tube("M26 92 L16 100 L20 110", c.body, c.line, 4)}${tube("M44 93 L41 102 L35 110", c.body, c.line, 4)}${tube("M66 88 L70 99 L65 110", c.body, c.line, 4)}
     <g class="head-tilt">
-      ${tube("M96 56 Q111 66 109 94", c.body, c.line, 4)}
-      ${L("M109 74 L113 52 L107 38", wire(c), 2.6)}<circle cx="107" cy="35" r="3.2" fill="${c.shade}" stroke="${wire(c)}" stroke-width="1.6"/>
-      <circle cx="86" cy="50" r="17" fill="${c.body}" stroke="${c.line}" stroke-width="2.5"/>
-      ${look(81, 47, 5.8, 0.8)}${look(96, 47, 5.4, 0.8)}${blush(76, 99, 56, 2.6)}${grin(88, 56.5, 3.6, 4)}
+      ${L("M99 76 L88 86 L93 98", wire(c), 2.4)}${O(93.6, 99.6, 3, 3.6, wire(c))}
+      ${P("M69 58 C67 42 76 33 87 34 C98 35 105 43 107 54 C110 66 112 80 111 96 C111 100 104 100 104 96 C103 84 100 75 95 70 C87 76 71 72 69 58 Z", c.body, c.line, 2.5)}
+      ${L("M104 60 C106 70 107 80 107.4 90", tint(c.body, 0.5), 2)}${L("M104 72 L114 62 L108 48", wire(c), 2.4)}${O(107.4, 45.6, 3, 3.6, wire(c))}
+      ${look(80, 52, 5.8, 0.8)}${look(95, 52, 5.6, 0.8)}${L("M75 43 q4 -3 8 -1 M92 42 q4 -1.6 7 1", c.line, 1.7)}${blush(75, 98.6, 61, 2.4)}${grin(87, 62, 3.6, 4)}
     </g>`,
 
   // Cicada — from above: blunt wide head with an eye at each corner, broad patterned shoulders, long clear veined wings folded like a roof
@@ -215,26 +215,27 @@ export const ART_MINIBEASTS = {
     </g>`; },
 
   // Dung Beetle — hard at work: walking on its front legs with its back up, rolling a ball of earth twice its size with the hind legs
-  dungbeetle: (c) => { const B = "#a5713f";
+  dungbeetle: (c) => { const B = "#a5713f", E = "#4f3115";
     return `
+    ${O(60, 110, 50, 3.4, INK, 0.3)}
     <g class="breathe">
-      <circle cx="38" cy="71" r="31" fill="${B}" stroke="#4f3115" stroke-width="2.6"/>
-      ${F("M9 80 Q22 98 42 96 Q62 92 68 74 Q70 98 40 101 Q14 100 9 80 Z", "#7d5128")}
-      ${L("M20 56 q5 -4 9 -2 M34 50 q6 1 8 5 M16 70 q5 3 9 0 M34 68 q6 -4 10 0 M26 84 q5 2 9 -1 M46 82 q5 1 8 -3 M52 60 q4 2 5 6", "#5d3a18", 2.2)}
+      <circle cx="38" cy="78" r="30" fill="${B}" stroke="${E}" stroke-width="2.6"/>
+      ${F("M9.4 82 Q24 100 44 97 Q60 93 67 78 Q67 106 38 107 Q12 106 9.4 82 Z", "#7d5128")}
+      ${L("M18 66 q5 -4 9 -2 M30 57 q6 -1 9 3 M16 80 q5 3 9 0 M32 74 q6 -4 10 0 M26 91 q5 2 9 -1 M44 88 q5 1 8 -3 M51 68 q4 2 5 6", "#5d3a18", 2.2)}
     </g>
-    ${tube("M70 48 L56 40 L48 46", c.shade, c.line, 3.8)}${tube("M76 74 L68 90 L74 108", c.shade, c.line, 3.8)}${tube("M96 84 L104 96 L110 104", c.shade, c.line, 3.8)}
+    ${tube("M72 48 L58 36 L45 47", c.shade, c.line, 3.6)}${tube("M82 72 L73 86 L77 107", c.shade, c.line, 3.6)}${tube("M98 80 L111 90 L108 106", c.shade, c.line, 3.6)}
     <g class="breathe">
-      ${P("M62 48 C58 28 72 12 88 18 C104 26 110 44 106 62 L78 74 C68 68 64 60 62 48 Z", c.body, c.line, 2.6)}
-      ${L("M72 30 Q74 50 88 68 M82 22 Q88 42 98 63", c.shade, 2.2)}${L("M80 23 Q92 26 98 40", "#fff", 2.8, 0.45)}
-      ${P("M74 74 C74 62 98 52 108 58 C114 66 112 78 104 84 C92 90 78 86 74 74 Z", c.shade, c.line, 2.5)}
+      ${P("M66 58 C56 40 62 18 78 13 C94 10 109 26 111 50 L104 72 L80 76 C74 72 69 65 66 58 Z", c.body, c.line, 2.6)}
+      ${L("M88 13 Q98 34 95 62", c.line, 2)}${L("M70 27 Q74 46 84 62 M79 18 Q86 36 88 58 M100 26 Q105 40 104 56", c.shade, 2.2)}${L("M70 40 Q67 29 75 21", "#fff", 2.8, 0.5)}
+      ${P("M72 72 C71 60 82 53 94 53 C106 53 114 60 112 72 C110 82 102 85 92 85 C81 85 73 81 72 72 Z", c.shade, c.line, 2.5)}
     </g>
-    ${tube("M72 62 L56 60 L50 70", c.body, c.line, 4)}${tube("M80 84 L82 98 L76 110", c.body, c.line, 4)}
+    ${tube("M69 58 L54 52 L46 62", c.body, c.line, 4)}${tube("M76 78 L68 92 L70 109", c.body, c.line, 4)}
     <g class="head-tilt">
-      ${P("M82 92 C80 100 84 104 88 101 C90 106 95 106 97 103 C99 106 104 106 106 101 C110 104 113 100 111 92 Z", c.shade, c.line, 2.2)}
-      ${P("M80 86 C79 75 88 70 97 71 C108 71 113 78 112 87 C111 96 104 99 96 99 C88 99 81 95 80 86 Z", c.body, c.line, 2.4)}
-      ${look(90, 84, 5)}${look(103, 84, 5)}${blush(86, 107, 91, 2.2)}${grin(97, 91.5, 3.4, 3.4)}
+      ${P("M75 92 C74 101 78 105 82 103 C83 108 88 109 91 106 C94 109 99 108 100 104 C105 106 110 101 109 92 Z", c.shade, c.line, 2.2)}
+      ${P("M73 85 C73 75 82 70 92 70 C103 70 111 76 111 86 C111 95 102 99 92 99 C82 99 73 95 73 85 Z", c.body, c.line, 2.4)}
+      ${look(85, 83, 5.4, 0.6)}${look(100, 83, 5.4, 0.6)}${blush(79, 106, 90, 2.3)}${grin(92.6, 91, 3.8, 3.8)}
     </g>
-    ${tube("M78 82 L66 96 L62 110", c.body, c.line, 4)}`; },
+    ${tube("M99 98 L103 104 L99 110", c.body, c.line, 4)}`; },
 
   // Leaf Insect — a living leaf from above: broad veined leaf body with nibbled edges and a stem-like tip, leafy flaps on all six legs
   leafinsect: (c) => { const V = tint(c.body, 0.42), G = wire(c);
@@ -289,33 +290,37 @@ export const ART_MINIBEASTS = {
   aphid: (c) => { const T = tint(c.body, 0.5);
     return `
     ${L("M11 109 Q60 100 107 107", "#3f7a2c", 9)}${L("M11 109 Q60 100 107 107", "#7dbb4c", 5)}${P("M92 105 C94 94 104 88 113 90 C112 100 104 106 92 105 Z", "#7dbb4c", "#3f7a2c", 2)}
-    ${tube("M44 86 L36 94 L38 102", c.shade, c.line, 3.2)}${tube("M62 88 L66 96 L64 102", c.shade, c.line, 3.2)}${tube("M80 84 L90 92 L90 101", c.shade, c.line, 3.2)}
-    ${tube("M26 52 L16 32", c.shade, c.line, 5)}${tube("M38 42 L32 22", c.shade, c.line, 5)}${P("M16 74 L6.5 80 L18 84 Z", c.shade, c.line, 2.2)}
+    ${tube("M40 86 L31 94 L34 102", c.shade, c.line, 3.2)}${tube("M58 88 L64 95 L62 102", c.shade, c.line, 3.2)}${tube("M76 82 L86 92 L85 101", c.shade, c.line, 3.2)}
+    ${tube("M24 50 L14 32", c.shade, c.line, 5)}${tube("M37 40 L31 21", c.shade, c.line, 5)}${P("M14 74 L5.8 80 L16 85 Z", c.shade, c.line, 2.2)}
     <g class="breathe">
-      ${P("M13 72 C12 46 32 32 56 32 C82 32 104 44 105 64 C106 82 90 92 62 93 C32 94 14 90 13 72 Z", c.body, c.line, 2.6)}
-      ${F("M17 78 Q50 92 100 76 Q90 90 62 90.5 Q28 92 17 78 Z", c.shade, 0.8)}${L("M30 46 Q26 60 30 74 M44 38 Q39 54 43 72", c.shade, 2, 0.7)}${O(50, 42, 12, 4, T)}
+      ${P("M11 72 C9 46 27 31 48 32 C68 33 84 45 88 62 C88 80 78 91 54 92.5 C28 94 12 90 11 72 Z", c.body, c.line, 2.6)}
+      ${F("M14 78 Q44 91 82 78 Q75 90 54 91 C32 92 18 89 14 78 Z", c.shade, 0.8)}${L("M26 46 Q21 60 26 77 M40 38 Q34 56 40 82 M55 37 Q50 56 56 82", c.shade, 2, 0.7)}${O(47, 42, 10, 3.6, T)}
     </g>
-    ${tube("M36 90 L26 98 L28 105", c.body, c.line, 3.6)}${tube("M54 92 L52 99 L50 105", c.body, c.line, 3.6)}${tube("M74 90 L80 98 L78 105", c.body, c.line, 3.6)}
+    ${tube("M32 90 L22 98 L24 105", c.body, c.line, 3.6)}${tube("M50 92 L48 99 L46 105", c.body, c.line, 3.6)}${tube("M68 89 L75 97 L73 105", c.body, c.line, 3.6)}
     <g class="head-tilt">
-      ${L("M76 38 C72 24 62 16 48 12 M92 42 C96 28 104 20 113 20", wire(c), 2.6)}
-      ${look(76, 58, 7, 0.8)}${look(96, 58, 6.6, 0.8)}${blush(68, 101, 69, 3.4)}${grin(87, 68, 4.6, 5)}
+      ${L("M80 42 C76 27 64 17 47 13 M96 41 C98 28 104 20 113 18", wire(c), 2.6)}
+      ${tube("M92 80 L94 95", c.shade, c.line, 2.6)}
+      ${P("M67 62 C66 47 76 39 89 39 C103 39 112 48 112 62 C111 76 102 83 89 83 C76 83 68 75 67 62 Z", c.body, c.line, 2.6)}${L("M76 47 Q82 43 89 43", T, 2.6)}
+      ${look(81, 60, 6.6, 0.8)}${look(100, 60, 6.4, 0.8)}${blush(74, 107, 70, 2.8)}${grin(91, 70, 4.4, 4.8)}
     </g>`; },
 
   // Springtail — mid-hop: a soft ringed body with four-jointed feelers, six short legs and the forked spring kicked out from under the tail
-  springtail: (c) => { const T = tint(c.body, 0.5);
+  springtail: (c) => { const T = tint(c.body, 0.5), W = wire(c);
     return `
-    <g class="tail-wag">${tube("M40 82 L30 90 Q18 92 9 86", c.shade, c.line, 4)}${tube("M42 82 L32 93 Q24 104 12 105", c.body, c.line, 4)}</g>
-    ${tube("M58 82 Q64 92 60 100", c.shade, c.line, 3.4)}${tube("M70 80 Q78 88 76 97", c.shade, c.line, 3.4)}${tube("M82 74 Q92 80 92 89", c.shade, c.line, 3.4)}
+    <ellipse cx="62" cy="111" rx="34" ry="3.4" fill="${INK}" opacity=".3"/>
+    <g class="tail-wag">${tube("M36 77 L25 87 L8 89", c.shade, c.line, 3.4)}${tube("M39 79 L30 91 L14 101", c.body, c.line, 4)}</g>
+    ${tube("M54 74 L63 82 L58 92", c.shade, c.line, 3.2)}${tube("M66 70 L76 78 L73 88", c.shade, c.line, 3.2)}${tube("M77 65 L89 72 L88 82", c.shade, c.line, 3.2)}
     <g class="breathe">
-      ${P("M10 62 C10 44 24 34 42 34 C60 32 74 36 82 44 L84 74 C70 86 48 88 32 84 C18 80 10 74 10 62 Z", c.body, c.line, 2.6)}
-      ${F("M14 70 Q44 86 82 70 L82 75 Q66 86 44 85 Q22 82 14 70 Z", T, 0.85)}
-      ${L("M26 40 Q20 58 27 80 M41 35 Q34 58 42 84 M56 35 Q51 58 57 85", c.shade, 2.2)}${L("M18 38 l-4 -5 M33 32 l-2 -6 M48 31 l0 -6 M9 54 l-3 -2", wire(c), 2)}
+      ${P("M12 63 C6 58 8 50 16 49 C24 38 42 31 60 32 C72 33 82 38 86 46 L82 70 C72 78 56 84 42 83 C28 82 18 74 12 63 Z", c.body, c.line, 2.6)}
+      ${F("M14 63 Q34 78 58 74 Q74 71 83 63 L82 70 C72 78 56 83 42 82 C28 81 19 73 14 63 Z", T, 0.85)}
+      ${L("M21 46 Q15 56 21 71 M33 38 Q26 56 34 80 M47 33.5 Q41 54 49 82 M61 33 Q56 52 64 78", c.shade, 2.4)}${L("M27 47 Q30 44 33 43 M39 41 Q43 38.5 47 38", "#ffffff", 2.6, 0.5)}
+      ${L("M16 48 l-5 -6 M27 40 l-3 -7 M40 34.6 l-2 -7 M54 32 l0 -7 M66 33 l3 -6 M9 56 l-4 1", W, 1.8)}
     </g>
-    ${tube("M52 84 Q56 95 50 104", c.body, c.line, 3.6)}${tube("M64 84 Q71 94 67 104", c.body, c.line, 3.6)}${tube("M76 80 Q85 88 84 99", c.body, c.line, 3.6)}
+    ${tube("M47 80 L57 90 L49 102", c.body, c.line, 3.8)}${tube("M60 77 L71 87 L65 99", c.body, c.line, 3.8)}${tube("M72 72 L84 81 L80 93", c.body, c.line, 3.8)}
     <g class="head-tilt">
-      ${tube("M84 36 L82 22 L88 12", T, c.line, 3)}${tube("M98 38 L104 26 L111 20", T, c.line, 3)}
-      ${P("M66 56 C65 41 76 33 89 33 C103 33 112 43 111 57 C110 71 100 78 88 78 C75 78 67 69 66 56 Z", c.body, c.line, 2.6)}
-      ${look(81, 53, 6, 0.8)}${look(98, 53, 6, 0.8)}${blush(74, 105, 63)}${grin(90, 63, 4.6, 5)}
+      ${tube("M85 34 L80 21 L86 9", c.body, c.line, 3.2)}${tube("M99 35 L102 21 L111 13", c.body, c.line, 3.2)}${O(80, 21, 2.6, 2.6, T)}${O(102, 21, 2.6, 2.6, T)}
+      ${P("M70 52 C69 38 79 31 91 31 C104 31 113 40 112 53 C111 66 102 73 91 73 C79 73 71 65 70 52 Z", c.body, c.line, 2.6)}
+      ${look(84, 50, 6, 0.8)}${look(101, 50, 5.8, 0.8)}${L("M79 41 q4 -3 8 -1 M98 40 q4 -2 7 1", c.line, 1.7)}${blush(77.5, 107, 60)}${grin(93, 60, 4.6, 5)}
     </g>`; },
 
   // Pill Bug — a little armadillo of overlapping plates (seven on the body, small ones at the tail), a row of short legs, jointed feelers

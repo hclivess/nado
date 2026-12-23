@@ -50,32 +50,30 @@ export const ART_PARROTS2 = {
     ${shp("M104 86 C98 78 96 68 100 62 C103 66 104 62 106 60 C108 63 110 66 112 63 C114 72 111 80 106 86 Z", "#f07fa6", "#8c2f52", 2)}${mark("M102 70 L104 80 M108 69 L107 79", "#ffd3e2", 1.6)}`,
 
   // Sun Conure — a little sunrise: both wings flung up, flame-orange face and belly, white eye-rings, black bill
-  sunconure: (c) => { const w = shp("M48 54 C38 46 30 32 11 20 C8 34 12 44 17 50 L12 54 C18 62 24 66 30 68 L28 73 C36 77 44 76 50 72 Z", c.body, c.line) +
-    flat("M11 20 C8 34 12 44 17 50 L12 54 C18 62 24 66 30 68 L28 73 C34 76 38 76 42 75 C38 62 28 44 11 20 Z", deepen(c.shade, 0.3)) + mark("M17 50 L27 56 M30 68 L36 70", c.line, 1.6) + mark("M22 34 C32 44 40 54 47 60", "#f7b53f", 3); return `
-    ${floorShadow(60, 110, 20)}
-    <g class="tail-wag">${shp("M52 80 L52 107 L60 111 L68 107 L68 80 Z", c.shade, c.line)}${mark("M60 90 V108", c.line, 1.6, .6)}</g>
-    ${shp("M18 88 C44 92 78 92 102 86 L103 92 C78 99 44 99 18 94 Z", WOOD, WOODL, 2.2)}
-    ${w}${mirror(w)}
+  sunconure: (c) => { const wing = "M68 58 C64 40 50 20 24 8 C20 16 20 24 23 31 L15 31 C16 40 21 47 28 51 L22 54 C29 64 42 72 57 73 C66 71 70 65 68 58 Z"; return `
+    ${floorShadow(64, 110, 26)}
+    <g class="tail-wag">${shp("M44 66 L8 92 L16 95 L15 101 L25 101 L56 86 Z", c.shade, c.line)}${mark("M46 76 L22 94 M40 73 L18 90", c.line, 1.6, .6)}</g>
+    ${shp("M26 93 C52 97 82 96 111 87 L112 94 C84 104 52 104 26 100 Z", WOOD, WOODL, 2.2)}
     <g class="breathe">
-      ${skin("M60 14 C46 13 38 22 39 34 C39 42 43 46 43 54 C41 72 46 88 60 91 C74 88 79 72 77 54 C77 46 81 42 81 34 C82 22 74 13 60 14 Z", c.body,
-        flat("M42 48 C50 56 70 56 78 48 C80 70 74 88 60 91 C46 88 40 70 42 48 Z", "#ffd75a") + flat("M48 64 C54 60 66 60 72 64 C73 78 68 88 60 90 C52 88 47 78 48 64 Z", ORG) + flat("M39 30 C46 26 52 30 60 30 C68 30 74 26 81 30 C82 42 74 50 60 50 C46 50 38 42 39 30 Z", ORG) + mark("M54 18 l-1 4 M60 17 v4 M66 18 l1 4", ORG, 2.2), c.line)}
-      ${ring(49, 33, 6.4)}${ring(71, 33, 6.4)}${billF(60, 35, 0.95, DARK, "#2b3038")}
+      ${skin("M87 15 C74 13 65 21 64 33 C63 43 51 48 43 57 C33 70 40 87 57 91 C75 94 90 83 95 68 C98 59 99 52 102 44 C107 30 100 17 87 15 Z", c.body,
+        flat("M66 42 C76 50 90 52 100 48 C98 58 96 66 92 74 C84 88 70 93 57 91 C72 80 74 58 66 42 Z", "#ffd75a") + flat("M88 62 C84 78 74 88 60 91 C75 94 88 86 94 71 Z", ORG) + flat("M76 32 C82 22 94 22 103 28 C104 36 102 42 100 48 C88 52 74 46 76 32 Z", ORG) + mark("M72 22 l4 3 M79 18 l3 4 M69 30 l4 1", ORG, 2.2) + mark("M78 62 q3 3 6 0 M74 70 q3 3 6 0 M83 70 q3 3 6 0 M71 78 q3 3 6 0 M79 78 q3 3 6 0", "#e0902a", 1.8), c.line)}
+      ${ring(89, 33, 6)}${bill(101, 28, 0.75, DARK, "#2b3038")}
     </g>
-    ${grip([52, 68], 90, c.line)}`; },
+    <g class="tail-wag">${skin(wing, c.body, flat("M24 8 C20 16 20 24 23 31 L15 31 C16 40 21 47 28 51 L22 54 C28 62 36 68 46 71 C48 52 40 28 24 8 Z", deepen(c.shade, .3)) + mark("M30 14 C46 26 58 40 64 56", "#f7b53f", 3.4) + mark("M23 31 L38 42 M28 51 L44 57 M42 66 L52 65", c.line, 1.7), c.line)}</g>
+    ${grip([62, 76], 94, c.line)}`; },
 
   // Green-cheeked Conure — small and slim, ducking down along the branch: ash cap, scalloped collar, maroon arrow tail
   greencheekedconure: (c) => `
     ${floorShadow(60, 110, 24)}
     <g class="tail-wag">${shp("M34 54 L6 32 L8 42 L15 50 L20 58 L38 70 Z", "#a03a48", c.line)}${mark("M14 40 L34 58", c.line, 1.6, .6)}</g>
-    ${shp("M12 92 C40 96 78 94 110 84 L111 91 C80 103 40 104 12 99 Z", WOOD, WOODL, 2.2)}${shp("M22 92 C18 84 10 82 6 84 C8 92 14 96 22 94 Z", LEAF, LEAFL, 2)}
-    ${mark("M48 82 L46 93 M64 82 L66 93", c.line, 6)}${mark("M48 82 L46 93 M64 82 L66 93", LEG, 3.4)}
+    <g transform="translate(0 -8)">${shp("M12 92 C40 96 78 94 110 84 L111 91 C80 103 40 104 12 99 Z", WOOD, WOODL, 2.2)}${shp("M22 92 C18 84 10 82 6 84 C8 92 14 96 22 94 Z", LEAF, LEAFL, 2)}</g>
     <g class="breathe">
       ${skin("M82 36 C70 34 62 40 60 48 C48 46 34 50 28 58 C26 72 38 84 54 86 C70 88 84 82 92 72 C102 68 106 58 102 48 C98 40 91 37 82 36 Z", c.body,
         flat("M62 60 C60 72 56 80 50 86 C66 89 82 84 92 72 C80 74 70 70 62 60 Z", belly(c)) + mark("M66 66 q3 4 7 2 M74 70 q4 3 7 0 M62 74 q4 4 7 1 M70 77 q4 3 7 0 M79 76 q3 2 5 0", c.shade, 2) + flat("M82 36 C70 34 62 40 60 48 C70 52 82 50 103 50 C99 40 91 37 82 36 Z", "#7d7f8b"), c.line)}
       ${shp("M56 50 C42 46 30 52 14 56 C24 72 42 80 58 76 C66 68 66 54 56 50 Z", c.shade, c.line)}${mark("M24 60 C34 70 46 74 56 71", "#4f74c9", 4)}${mark("M36 58 Q48 62 60 58", c.line, 1.6, .6)}
       ${flat("M78 56 C82 53 90 54 93 60 C91 67 82 69 78 63 Z", "#6aa64e")}${ring(88, 50, 5.4)}${bill(101, 50, 0.7, "#6d5a55", "#4a3d3b")}
     </g>
-    ${grip([46, 66], 94, c.line)}`,
+    ${grip([48, 65], 88, c.line)}`,
 
   // Amazon Parrot — stout, cracking a nut held up in one foot: yellow crown, red wing flash, short square tail
   amazonparrot: (c) => `
@@ -131,29 +129,30 @@ export const ART_PARROTS2 = {
     </g>`,
 
   // Rosella — seen from behind, glancing back: scalloped mantle, clean white cheek, blue wing edges, long stepped tail
-  rosella: (c) => `
-    ${floorShadow(56, 111, 18)}
-    ${shp("M14 77 C40 83 80 83 106 76 L107 83 C80 91 40 91 14 84 Z", WOOD, WOODL, 2.2)}
+  rosella: (c) => mirror(`
+    ${floorShadow(54, 111, 24)}
+    <g class="tail-wag">${shp("M36 72 L10 107 L19 106 L21 112 L29 106 L56 88 Z", c.shade, c.line)}${mark("M42 82 L20 107 M36 80 L16 104", "#7fa6f5", 2.2)}</g>
+    ${shp("M24 91 C50 94 82 94 109 86 L110 93 C84 102 50 102 24 98 Z", WOOD, WOODL, 2.2)}
     <g class="breathe">
-      ${skin("M66 10 C52 9 44 18 44 30 C44 38 36 42 32 52 C28 66 36 80 54 86 C74 82 84 68 82 54 C80 44 82 40 84 34 C88 20 80 11 66 10 Z", c.body,
-        flat("M44 34 C52 42 70 46 82 42 C80 48 83 54 82 60 C80 72 70 82 54 86 C36 80 28 66 32 52 C36 42 44 42 44 34 Z", tint(c.body, 0.45)) + mark("M46 45 q4 6 9 1 q4 6 9 1 q4 6 9 0 M42 54 q4 6 9 1 q4 6 9 1 q4 6 9 1 q3 4 7 0 M47 63 q4 6 9 1 q4 6 9 1 q4 5 8 0 M50 72 q4 5 8 1 q4 5 8 0", deepen(c.shade, 0.4), 3.2), c.line)}
-      ${shp("M34 46 C22 58 24 78 44 96 C48 84 46 66 40 54 Z", c.shade, c.line)}${mark("M29 62 C29 72 34 82 41 89", "#5f8df0", 3.6)}${shp("M82 48 C92 60 88 80 66 96 C62 84 66 66 74 56 Z", c.shade, c.line)}${mark("M85 62 C84 72 78 82 69 89", "#5f8df0", 3.6)}
-      <g class="head-tilt">${flat("M62 36 C64 30 76 28 84 32 C82 42 74 46 67 44 C63 42 61 39 62 36 Z", WHT)}${mark("M62 37 C63 42 68 45 74 44", "#5f8df0", 2.4)}${ceye(73, 24, 4.4)}${bill(83, 20, 0.8, BONE, "#8d8272")}</g>
+      ${skin("M72 10 C58 9 49 18 50 30 C50 40 41 46 35 55 C27 68 32 84 47 90 C63 95 79 86 85 72 C89 62 87 52 89 42 C94 26 86 11 72 10 Z", c.body,
+        flat("M50 36 C60 48 78 50 89 42 C87 54 88 62 85 72 C79 86 63 95 47 90 C66 82 66 56 50 36 Z", tint(c.body, 0.5)) + mark("M66 56 q4 4 8 0 q4 3 8 0 M69 65 q4 4 8 0 q3 2 6 0 M66 74 q4 4 8 0 q3 2 6 0 M60 83 q4 3 8 0 q3 2 5 -1", c.shade, 2.2), c.line)}
+      <g class="head-tilt">${flat("M66 35 C66 27 78 27 87 33 C86 43 77 47 70 43 C67 41 66 38 66 35 Z", WHT)}${mark("M66 37 C67 43 73 46 80 45", "#5f8df0", 2.6)}${mark("M58 21 l3 3 M65 16 l2 4 M56 30 l4 1", c.shade, 2)}${ceye(76, 24, 4.6)}${bill(86, 20, 0.85, BONE, "#8d8272")}</g>
+      ${skin("M50 48 C36 50 26 66 22 90 C40 90 58 80 64 66 C64 54 58 47 50 48 Z", c.shade, mark("M40 57 q4 5 8 0 q4 5 8 0 M34 66 q4 5 8 0 q4 5 8 0 q4 4 8 0 M31 75 q4 5 8 0 q4 5 8 0", deepen(c.shade, 0.45), 3.4) + mark("M27 88 C40 86 54 78 61 66", "#5f8df0", 4), c.line, 2.4)}
     </g>
-    <g class="tail-wag">${shp("M46 80 L44 98 L49 98 L50 107 L55 111 L61 107 L62 98 L67 98 L64 80 Z", c.shade, c.line)}${mark("M55 88 V106 M49 86 V97 M61 86 V97", "#7fa6f5", 2.2)}</g>`,
+    ${grip([58, 73], 92, c.line)}`),
 
   // Caique — the bouncer: mid-hop with wings out, black cap, apricot cheeks, snow-white belly, fluffy trousers
-  caique: (c) => { const w = shp("M40 52 C28 46 18 44 8 47 C9 54 13 58 17 60 L14 64 C19 69 25 71 29 71 L29 76 C36 78 42 76 46 70 Z", c.body, c.line) + flat("M8 47 C9 54 13 58 17 60 L14 64 C19 69 25 71 29 71 L29 76 C33 77 36 76.6 38 76 C32 62 22 52 8 47 Z", c.shade) + mark("M17 60 L25 62 M29 71 L34 69", c.line, 1.6); return `
-    ${floorShadow(60, 111, 18)}
-    <g class="tail-wag">${shp("M52 84 L50 99 Q60 104 70 99 L68 84 Z", c.shade, c.line)}</g>
-    ${w}${mirror(w)}
+  caique: (c) => `
+    ${floorShadow(60, 111, 26)}
+    <g class="tail-wag">${shp("M36 74 L14 92 L20 95 L20 101 L30 100 L50 88 Z", c.shade, c.line)}${mark("M40 82 L24 96", c.line, 1.6, .6)}</g>
+    ${mark("M52 90 L46 102 M46 102 l-7 3 M46 102 l7 4 M74 88 L82 99 M82 99 l8 -1 M82 99 l5 6", c.line, 6.4)}${mark("M52 90 L46 102 M46 102 l-7 3 M46 102 l7 4 M74 88 L82 99 M82 99 l8 -1 M82 99 l5 6", LEG, 3.4)}
     <g class="breathe">
-      ${skin("M60 11 C44 10 35 21 36 35 C36 44 38 48 38 56 C36 76 44 91 60 92 C76 91 84 76 82 56 C82 48 84 44 84 35 C85 21 76 10 60 11 Z", c.body,
-        flat("M39 50 C46 56 74 56 81 50 C86 74 76 91 60 92 C44 91 34 74 39 50 Z", WHT) + flat("M36 33 C44 38 52 36 60 36 C68 36 76 38 84 33 C86 46 78 54 60 54 C42 54 34 46 36 33 Z", "#f7b055") + flat("M60 11 C44 10 35 21 36 35 C44 38 50 31 60 31 C70 31 76 38 84 35 C85 21 76 10 60 11 Z", "#2c2a2e") + mark("M54 64 q2 3 4 0 M63 66 q2 3 4 0 M56 74 q2 3 4 0", "#d8cfc0", 1.8), c.line)}
-      ${ring(48, 34, 5.8)}${ring(72, 34, 5.8)}${billF(60, 37, 0.95, "#5a5450", "#3b3734")}
-      ${shp("M42 78 C36 84 38 92 45 95 C52 95 57 90 56 82 Z", c.body, c.line, 2.2)}${shp("M78 78 C84 84 82 92 75 95 C68 95 63 90 64 82 Z", c.body, c.line, 2.2)}
+      ${skin("M74 9 C60 8 51 17 51 29 C51 39 42 44 36 53 C28 67 34 85 50 91 C67 96 83 87 88 72 C92 61 89 52 91 41 C96 25 88 10 74 9 Z", c.body,
+        flat("M56 44 C66 52 80 52 90 46 C90 56 91 64 88 72 C83 87 67 96 50 91 C62 80 64 60 56 44 Z", WHT) + flat("M51 29 C60 34 80 30 92 34 C92 40 90 44 90 48 C78 54 62 52 50 40 Z", "#f7b055") + flat("M74 9 C60 8 51 17 51 31 C60 37 68 31 76 32 C84 33 90 34 93 34 C94 20 86 10 74 9 Z", "#2c2a2e") + mark("M60 18 C63 14 68 13 72 13", "#6a6670", 2.6) + mark("M72 62 q3 3 6 0 M80 68 q3 3 5 0 M73 72 q3 3 6 0", "#d8cfc0", 1.9), c.line)}
+      ${shp("M44 80 C46 72 58 72 62 80 C64 88 58 95 51 96 C45 94 42 88 44 80 Z M68 78 C74 73 83 75 84 82 C84 89 78 93 73 92 C68 89 66 83 68 78 Z", c.body, c.line, 2.2)}
+      ${ring(79, 31, 5.8)}${bill(90, 26, 0.8, "#5a5450", "#3b3734")}
     </g>
-    ${mark("M45 95 L42 101 M42 101 l-6 2 M42 101 l4 4 M42 101 l-2 5 M75 95 L78 101 M78 101 l6 2 M78 101 l-4 4 M78 101 l2 5", c.line, 5.8)}${mark("M45 95 L42 101 M42 101 l-6 2 M42 101 l4 4 M42 101 l-2 5 M75 95 L78 101 M78 101 l6 2 M78 101 l-4 4 M78 101 l2 5", LEG, 3)}`; },
+    <g class="tail-wag">${skin("M58 54 C54 42 40 30 14 28 C13 36 16 42 20 46 L13 49 C17 57 24 61 31 63 L28 68 C36 73 48 72 55 67 C60 63 60 58 58 54 Z", c.body, flat("M14 28 C13 36 16 42 20 46 L13 49 C17 57 24 61 31 63 L28 68 C33 71 38 72 43 71 C44 54 34 38 14 28 Z", c.shade) + mark("M20 46 L34 51 M31 63 L42 61", c.line, 1.7), c.line, 2.4)}</g>`,
 
   // Quaker Parrot — the nest builder: grey face and scaled grey bib, a twig in its bill, standing in a half-built nest
   quakerparrot: (c) => { const w = shp("M39 48 C28 56 26 76 38 92 C45 84 48 68 46 56 Z", c.shade, c.line) + mark("M32 70 C33 78 36 84 39 87", "#4f74c9", 3); return `
@@ -213,15 +212,15 @@ export const ART_PARROTS2 = {
   kaka: (c) => `
     ${floorShadow(70, 111, 26)}
     ${shp("M78 7 L76 40 L79 74 L74 111 L106 111 L101 74 L104 40 L100 7 Z", WOOD, WOODL, 2.4)}${mark("M84 14 L83 38 M94 22 L95 52 M86 60 L87 84 M95 74 L97 98 M82 94 L81 106", WOODL, 1.8, .6)}
-    <g class="tail-wag">${shp("M34 82 L38 106 L46 109 L55 107 L56 84 Z", c.shade, c.line)}${mark("M44 90 L46 106", c.line, 1.6, .6)}</g>
-    <g class="breathe">
+    <g class="tail-wag"><g transform="translate(9 0)">${shp("M34 82 L38 106 L46 109 L55 107 L56 84 Z", c.shade, c.line)}${mark("M44 90 L46 106", c.line, 1.6, .6)}</g></g>
+    <g class="breathe"><g transform="translate(9 0)">
       ${skin("M50 11 C36 11 28 20 29 32 C30 42 22 50 21 62 C20 78 30 92 46 93 C62 92 70 80 70 66 C70 56 66 50 67 42 C74 30 66 12 50 11 Z", c.body,
         flat("M68 52 C68 58 70 60 70 68 C70 80 62 92 48 93 C58 82 60 66 56 50 Z", "#b83a3a") + mark("M60 62 q3 3 7 0 M61 71 q3 3 7 0 M58 80 q3 3 6 0", "#7c1f24", 2) + flat("M50 11 C36 11 28 20 29 31 C38 30 48 26 60 14 C57 12 54 11 50 11 Z", tint(c.body, 0.72)) + mark("M36 20 l3 5 M43 16 l3 5 M50 14 l2 4 M31 27 l4 3", c.shade, 2), c.line)}
       ${mark("M30 44 C38 52 54 54 66 47", "#e06a3a", 4.4)}${mark("M36 43 l-2 6 M44 46 l-1 6 M52 47 l0 6 M60 46 l1 5", c.line, 1.6, .7)}
       ${shp("M32 54 C18 62 14 82 24 102 C38 96 50 82 50 68 C48 56 42 50 32 54 Z", c.shade, c.line)}${mark("M24 72 q5 4 10 0 q5 4 9 -1 M22 82 q5 4 10 0 q4 3 8 -1 M24 92 q4 3 9 -1", c.line, 1.8, .7)}
       ${ceye(55, 27, 4.4)}${bill(66, 23, 0.9, "#7e8791", "#555d67")}
-    </g>
-    ${mark("M66 60 L82 56 M80 56 l8 -3 M80 56 l8 3 M62 84 L82 86 M80 86 l8 -3 M80 86 l8 3", c.line, 6)}${mark("M66 60 L82 56 M80 56 l8 -3 M80 56 l8 3 M62 84 L82 86 M80 86 l8 -3 M80 86 l8 3", LEG, 3.4)}`,
+    </g></g>
+    ${shp("M66 55 C72 52 80 55 82 60 C82 66 74 70 67 68 Z M60 79 C67 76 76 80 78 85 C76 91 68 94 61 91 Z", c.body, c.line, 2.2)}${mark("M79 60 q5 -5 10 -4 M80 61 q6 0 10 2 M79 63 q4 5 9 6 M74 84 q6 -6 13 -5 M75 86 q6 0 12 2 M74 88 q4 5 10 6", c.line, 5.6)}${mark("M79 60 q5 -5 10 -4 M80 61 q6 0 10 2 M79 63 q4 5 9 6 M74 84 q6 -6 13 -5 M75 86 q6 0 12 2 M74 88 q4 5 10 6", LEG, 3)}`,
 
   // Alexandrine — the big ringneck, looking left: heavy scarlet bill, maroon shoulder, broad black chin band, long blue-tipped tail
   alexandrine: (c) => `
@@ -238,18 +237,17 @@ export const ART_PARROTS2 = {
     ${grip([44, 60], 91, c.line)}`,
 
   // Meyer's Parrot — small and dusky, fluffed up on one leg: yellow forehead bar, yellow wing bend, turquoise belly
-  meyersparrot: (c) => { const w = shp("M34 54 C22 62 20 80 30 94 C40 88 46 74 45 62 Z", c.shade, c.line) + flat("M34 54 C28 58 25 63 24 69 C31 71 39 68 44 61 Z", YEL) + mark("M28 80 q6 3 11 -1", c.line, 1.7, .6); return `
-    ${floorShadow(60, 110, 24)}
-    <g class="tail-wag">${shp("M52 86 L51 105 Q60 109 69 105 L68 86 Z", c.shade, c.line)}</g>
-    ${shp("M12 92 C40 88 80 98 109 94 L109 101 C80 106 42 96 12 100 Z", WOOD, WOODL, 2.2)}
+  meyersparrot: (c) => mirror(`
+    ${floorShadow(60, 110, 26)}
+    <g class="tail-wag">${shp("M34 76 L19 102 L27 102 L30 107 L39 103 L54 88 Z", c.shade, c.line)}${mark("M41 84 L30 103", c.line, 1.6, .6)}</g>
+    ${shp("M10 90 C38 95 80 95 110 86 L110 93 C82 103 38 102 10 97 Z", WOOD, WOODL, 2.2)}
     <g class="breathe">
-      ${skin("M60 21 C44 20 34 30 35 43 C35 50 31 54 30 62 C28 82 40 96 60 96 C80 96 92 82 90 62 C89 54 85 50 85 43 C86 30 76 20 60 21 Z", c.body,
-        flat("M60 21 C44 20 34 30 35 43 C35 50 31 54 30 62 C40 70 80 70 90 62 C89 54 85 50 85 43 C86 30 76 20 60 21 Z", c.shade) + flat("M40 66 C52 72 68 72 80 66 C84 84 74 95 60 95 C46 95 36 84 40 66 Z", "#4fc4b4") + mark("M50 76 q4 4 8 0 M62 76 q4 4 8 0 M56 85 q4 4 8 0", "#2c8f84", 2), c.line)}
-      ${w}${mirror(w)}
-      ${flat("M43 27 C52 20 68 20 77 27 C74 33 67 32 60 32 C53 32 46 33 43 27 Z", YEL)}
-      <g class="blink"><circle cx="48" cy="42" r="6" fill="#ff9a3c" stroke="${INK}" stroke-width="1.4"/><circle cx="48" cy="42" r="3.8" fill="${INK}"/><circle cx="46.6" cy="40.4" r="1.5" fill="#fff"/><circle cx="72" cy="42" r="6" fill="#ff9a3c" stroke="${INK}" stroke-width="1.4"/><circle cx="72" cy="42" r="3.8" fill="${INK}"/><circle cx="70.6" cy="40.4" r="1.5" fill="#fff"/></g>${billF(60, 43, 0.9, DARK, "#2b3038")}
+      ${skin("M70 14 C56 13 47 22 47 34 C47 42 39 47 34 56 C27 69 33 85 48 90 C66 95 83 87 88 72 C92 62 88 53 90 44 C95 29 85 15 70 14 Z", c.body,
+        flat("M70 60 C78 63 85 62 90 58 C91 64 90 68 88 72 C83 87 66 95 48 90 C60 84 68 74 70 60 Z", "#4fc4b4") + mark("M74 70 q3 3 6 0 M81 74 q2 2 5 0 M68 78 q3 3 6 0 M76 81 q3 2 5 0 M61 85 q3 3 6 0", "#2c8f84", 2) + mark("M72 47 q3 3 6 0 M80 49 q3 3 6 0 M74 55 q3 3 6 0 M54 33 q2 3 5 2 M57 41 q2 3 5 2", c.shade, 2) + flat("M56 20 C62 12 80 12 87 22 C80 27 74 24 68 25 C62 26 58 25 56 20 Z", YEL), c.line)}
+      ${ring(76, 33, 6, "#ff9a3c")}${bill(88, 29, 0.85, DARK, "#2b3038")}
+      ${skin("M50 48 C36 51 27 68 25 91 C43 90 60 80 65 66 C66 54 59 46 50 48 Z", c.shade, flat("M50 48 C42 50 37 56 33 63 C42 66 58 64 65 62 C65 53 58 46 50 48 Z", YEL) + mark("M36 73 q5 4 10 0 q4 3 8 -1 M32 82 q5 4 10 0", c.line, 1.8, .6), c.line, 2.4)}
     </g>
-    ${shp("M62 88 C62 82 74 82 74 89 C74 94 63 94 62 88 Z", LEG, c.line, 2)}${mark("M66 87 v4 M70 87 v4", c.line, 1.5)}${grip([52], 95, c.line)}`; },
+    ${grip([58, 74], 92, c.line)}`),
 
   // Pionus — solid and square-tailed, in profile: scaly frosted head, bare white eye-ring, two-tone bill, scarlet vent
   pionus: (c) => `
@@ -279,15 +277,15 @@ export const ART_PARROTS2 = {
     ${grip([48, 62], 89, c.line)}`,
 
   // Senegal Parrot — front and stern: smoky hood, staring yellow eyes, a coloured V-neck over an amber waistcoat
-  senegalparrot: (c) => { const w = shp("M39 50 C27 58 24 80 36 97 C45 89 49 72 47 58 Z", c.shade, c.line) + mark("M31 74 q6 3 12 -1 M32 84 q5 3 10 -1", c.line, 1.7, .6); return `
-    ${floorShadow(60, 109, 26)}
-    <g class="tail-wag">${shp("M50 86 L48 104 Q60 109 72 104 L70 86 Z", c.shade, c.line)}</g>
-    ${stand([52, 68], 92, 107, c.line, "#8b8289")}
+  senegalparrot: (c) => { const f = "M48 88 L44 98 M44 98 L36 105 M44 98 L48 106 M70 88 L72 98 M72 98 L65 106 M72 98 L81 105"; return `
+    ${floorShadow(58, 109, 30)}
+    <g class="tail-wag">${shp("M32 70 L8 82 L14 87 L12 93 L22 94 L44 88 Z", c.shade, c.line)}${mark("M38 78 L18 88", c.line, 1.6, .6)}</g>
+    ${mark(f, c.line, 6.4)}${mark(f, "#8b8289", 3.5)}
     <g class="breathe">
-      ${skin("M60 12 C44 11 36 21 37 34 C37 44 38 48 38 56 C35 78 43 96 60 97 C77 96 85 78 82 56 C82 48 83 44 83 34 C84 21 76 11 60 12 Z", ORG,
-        flat("M38 50 L82 50 C83 54 83 58 83 62 L60 88 L37 62 C37 58 37 54 38 50 Z", c.body) + mark("M50 60 q3 4 7 1 M64 60 q3 4 7 1 M57 69 q3 4 7 1", c.shade, 2) + mark("M52 88 q2 3 4 0 M64 89 q2 3 4 0", "#b9601a", 1.8) + flat("M60 12 C44 11 36 21 37 34 C37 42 38 46 38 52 C48 59 72 59 82 52 C82 46 83 42 83 34 C84 21 76 11 60 12 Z", "#6b6f78") + mark("M46 22 C49 18 54 16 58 16", "#9298a2", 3), c.line)}
-      ${w}${mirror(w)}
-      <g class="blink"><circle cx="49" cy="33" r="6.4" fill="#ffe04a" stroke="${INK}" stroke-width="1.4"/><circle cx="49" cy="33" r="3.4" fill="${INK}"/><circle cx="47.8" cy="31.4" r="1.5" fill="#fff"/><circle cx="71" cy="33" r="6.4" fill="#ffe04a" stroke="${INK}" stroke-width="1.4"/><circle cx="71" cy="33" r="3.4" fill="${INK}"/><circle cx="69.8" cy="31.4" r="1.5" fill="#fff"/></g>${mark("M43 25 Q48 22.6 53 24.6 M77 25 Q72 22.6 67 24.6", "#4a4d55", 2)}${billF(60, 34, 0.95, "#3d424b", "#2b3038")}
+      ${skin("M84 15 C70 13 60 22 60 35 C59 44 46 47 37 56 C27 67 30 83 44 90 C62 97 82 89 90 73 C94 64 95 56 99 47 C105 32 98 17 84 15 Z", c.body,
+        flat("M94 58 C92 70 88 78 81 84 C70 94 56 94 44 90 C60 88 68 80 73 68 L79 79 Z", ORG) + mark("M62 86 q3 3 6 0 M70 81 q3 3 5 0 M84 75 q2 2 4 0", "#b9601a", 1.9) + mark("M70 56 q3 3 6 0 M79 58 q3 3 6 0 M74 65 q3 3 6 0", c.shade, 2) + flat("M84 15 C70 13 60 22 60 37 C68 50 88 54 98 48 C106 32 98 17 84 15 Z", "#6b6f78") + mark("M68 26 C71 21 76 19 81 19", "#9298a2", 3), c.line)}
+      ${ring(86, 34, 6.2, "#ffe04a")}${mark("M80 26 Q86 23 92 27", "#3f424a", 2)}${bill(98, 30, 0.85, "#3d424b", "#2b3038")}
+      ${skin("M56 48 C42 48 26 60 14 80 C32 88 54 84 64 70 C68 58 64 48 56 48 Z", c.shade, mark("M42 60 q5 4 9 0 q4 3 8 0 M34 69 q5 4 10 0 q4 3 8 0 M28 78 q5 4 10 0", c.line, 1.8, .6), c.line, 2.4)}
     </g>`; },
 
   // Budgerigar Flock — three chatty budgies shoulder to shoulder on one branch, each a different tint of the coat

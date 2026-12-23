@@ -52,15 +52,16 @@ export const ART_MARINEMAMMALS = {
       ${F("M54 14 C57 24 63 24 66 14Z", c.shade, 0.6)}${look(c, 49, 35, 4.8)}${look(c, 71, 35, 4.8)}${muzzle(c, 60, 47, 9, tint(c.body, 0.75))}${L("M50 51 L38 49 M50 54 L39 57 M70 51 L82 49 M70 54 L81 57", c.line, 1.2)}</g>`; },
 
   // Manatee — rolling blimp of a body, round paddle tail, square whiskered muzzle, small eye, nailed flipper
-  manatee: (c) => { return `
-    <g class="tail-wag">${P("M38 52 C28 38 9 42 7 60 C6 78 22 88 38 76Z", c.shade, c.line)}${L("M14 56 L28 60 M14 66 L28 66 M18 76 L30 71", c.line, 1.4, 0.5)}</g>
+  manatee: (c) => `
+    <g class="tail-wag">${P("M40 58 C32 38 12 34 7 50 C3 66 14 84 38 80Z", c.shade, c.line)}${L("M14 50 L29 61 M12 62 L28 66 M18 74 L30 71", c.line, 1.4, 0.5)}</g>
+    ${P("M88 80 C94 88 96 96 92 104 C84 102 78 94 77 84Z", deepen(c.shade, 0.15), c.line)}
     <g class="breathe">
-      ${swimmer(c, "31 56", "C40 38 60 29 78 33 C88 35 94 40 98 47 C107 47 113 54 113 64", "113 64", "C114 75 106 81 97 79 C88 91 72 97 57 95 C43 93 33 84 29 72", "C46 84 74 88 97 77 C104 76 110 72 113 64",
-        L("M46 46 q5 4 4 10 M58 40 q6 4 6 11 M42 60 q4 3 3 8", c.shade, 2))}
-      ${F("M99 48 C107 47 113 54 113 64 C114 75 106 81 97 79 C92 72 92 56 99 48Z", tint(c.body, 0.35))}${L("M98 47 C107 47 113 54 113 64 C114 75 106 81 97 79", c.line, 2.4)}${L("M98 47 C94 51 93 57 93 61 M93 72 C94 75 95 77 97 79", c.line, 2)}
-      ${P("M74 78 C76 91 70 103 58 108 C52 100 54 86 61 74Z", c.shade, c.line)}${L("M57 104 l1 -4 M61 104 l0 -4 M65 101 l-1 -4", tint(c.body, 0.6), 2)}
+      ${swimmer(c, "31 60", "C38 40 58 29 78 32 C92 34 101 42 106 52", "106 52", "C114 58 116 72 110 79 C105 84 97 83 93 79 C84 93 64 100 48 95 C37 91 30 84 27 77", "C44 90 72 90 90 74 C98 72 104 62 106 52",
+        L("M46 45 q6 4 5 11 M59 38 q7 5 6 13 M41 62 q5 4 3 10 M84 72 q-7 4 -14 3", c.shade, 2.2) + L("M55 35 Q66 31 77 33", tint(c.body, 0.5), 2.6))}
+      ${P("M70 80 C73 92 68 104 56 109 C48 104 48 90 55 77Z", c.shade, c.line)}${L("M53 104 l1 -4 M57.5 105 l0 -4 M62 102 l-1 -4", tint(c.body, 0.6), 2)}
     </g>
-    <g class="head-tilt">${look(c, 84, 53, 3.4)}${L("M105 54 l3 2", INK, 2.4)}${dots([[99, 60, 1.1], [104, 62, 1.1], [100, 66, 1.1], [106, 67, 1.1], [102, 71, 1.1]], INK)}${L("M110 72 Q102 77 95 72", c.line, 1.8)}</g>`; },
+    <g class="head-tilt">${P("M106 52 C114 58 116 72 110 79 C105 84 96 83 92 77 C90 72 91 67 95 65 C95 58 100 51 106 52Z", tint(c.body, 0.4), c.line, 2.2)}
+      ${look(c, 86, 54, 4)}${L("M80 46 q5 -4 10 -1", c.line, 1.9)}${F("M103 55 q3 -1 4 2 q-3 2 -4 -2Z M108.6 57 q3 0 3 3 q-3 0 -3 -3Z", INK)}${dots([[100, 65, 1.1], [105, 66, 1.1], [110, 67, 1.1], [102, 70, 1.1], [107, 71, 1.1]], INK)}${L("M94 74 Q102 80 111 75", c.line, 2)}<ellipse cx="87" cy="66" rx="3.6" ry="2.2" fill="#ff8f8f" opacity=".45"/></g>`,
 
   // Dugong — grazing head-down: notched whale-like flukes, smooth back, wide flat snout turned to the sea floor
   dugong: (c) => `
@@ -75,14 +76,14 @@ export const ART_MARINEMAMMALS = {
 
   // Harbor Porpoise — small and chubby, swimming upward: blunt beakless face, low triangular dorsal, dark back
   harborporpoise: (c) => `
-    ${P("M44 46 C42 38 38 32 31 28 C43 25 56 28 65 36Z", c.shade, c.line)}
-    <g class="tail-wag">${P("M24 84 C15 81 9 85 7 94 C14 94 20 96 24 101 C28 108 35 111 43 109 C42 100 39 94 33 90Z", c.shade, c.line)}</g>
+    ${P("M42 50 C43 42 42 36 38 30 C46 29 54 32 61 37Z", c.shade, c.line)}
+    <g class="tail-wag">${P("M22 86 C18 82 12 80 6 82 C6 92 12 99 20 101 C23 109 31 113 42 111 C42 104 39 98 34 93Z", c.shade, c.line)}${L("M21 99 L26 92", c.line, 1.3, 0.5)}</g>
     <g class="breathe">
       ${swimmer(c, "22 88", "C26 62 46 36 72 27 C92 20 110 30 112 46", "112 46", "C113 62 100 76 82 82 C64 88 46 87 34 95", "C48 76 66 62 84 58 C96 58 106 54 112 46",
         F("M22 88 C26 62 46 36 72 27 C92 20 110 30 112 44 C100 42 90 44 80 48 C56 56 38 72 22 88Z", c.shade, 0.75) + L("M97 57 C90 62 84 65 78 68", c.shade, 2.2), "#fff")}
       ${P("M80 66 C82 79 76 90 65 95 C60 86 62 75 68 66Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">${look(c, 94, 41, 4)}${L("M111 52 Q104 58 96 55", c.line, 2)}</g>`,
+    <g class="head-tilt">${look(c, 94, 41, 4.4)}${L("M112 51 Q105 58 95 54", c.line, 2.2)}${L("M88 34 q5 -4 10 -1", c.line, 1.8, 0.7)}<ellipse cx="93" cy="52" rx="3.4" ry="2" fill="#ff8f8f" opacity=".4"/></g>`,
 
   // Pilot Whale — ball-shaped forehead over a short smile, wide hooked dorsal set far forward, sickle flippers
   pilotwhale: (c) => `
@@ -123,22 +124,23 @@ export const ART_MARINEMAMMALS = {
     ${L("M74 34 C72 24 64 17 56 18 M74 34 C77 24 84 16 92 16", "#bfe0f2", 3.4)}
     ${fluke(c, 21, 46, 31, 44, 0.75)}
     <g class="breathe">
-      ${swimmer(c, "31 44", "C36 54 46 44 58 37 C76 28 98 32 108 47 C112 53 113 59 112 64", "112 64", "C110 84 90 95 66 95 C38 95 22 74 21 46", "C32 76 54 86 74 84 C90 84 104 78 112 64")}
-      ${P("M112 58 C104 46 90 48 85 62 C82 70 78 74 73 76 C80 88 104 88 111 70Z", tint(c.body, 0.28), c.line, 2.2)}
-      ${P("M70 80 C72 92 64 103 50 106 C42 98 44 84 54 76Z", c.shade, c.line)}
+      ${swimmer(c, "31 44", "C36 54 46 44 58 37 C76 28 98 32 108 47 C112 53 113 59 112 64", "112 64", "C110 84 90 95 66 95 C38 95 22 74 21 46", "C32 76 54 86 74 84 C90 84 104 78 112 64",
+        F("M112 62 C106 47 92 45 87 55 C83 64 82 72 73 76 C74 84 77 90 80 94 C98 90 111 80 112 62Z", tint(c.body, 0.3)) + L("M104 64 q-1 8 -6 13 M96 62 q-1 9 -6 15 M89 66 q-1 6 -4 10", c.shade, 1.6, 0.7) + F("M46 50 C54 42 66 37 78 37 C66 41 56 46 50 54Z", "#fff", 0.22))}
+      ${L("M112 62 C106 47 92 45 87 55 C83 64 82 72 72 76", c.line, 2.4)}
+      ${P("M68 80 C70 92 62 103 48 106 C40 98 42 84 52 76Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">${cal(103, 41, 6, 3.6, 42)}${cal(91, 35, 5, 3, 14)}${cal(80, 53, 4, 2.4, -20)}${cal(105, 72, 4, 3, -40)}${look(c, 72, 65, 3.6)}</g>`; },
+    <g class="head-tilt">${cal(104, 41.5, 6, 3.6, 44)}${cal(92, 34.6, 5, 3, 16)}${cal(79, 47, 4.4, 2.4, -20)}${cal(107, 78, 3.4, 2.4, -50)}${look(c, 73, 62, 4)}${L("M67 55 q6 -3 11 0", c.line, 1.8)}</g>`; },
 
   // Minke Whale — slim and level: sharp pointed head, hooked dorsal, white band across the flipper, pleated throat
   minkewhale: (c) => `
-    ${fluke(c, 29, 74, 30, 66, 0.95)}
-    ${P("M46 52 C46 42 42 36 34 32 C46 31 58 37 64 47Z", c.shade, c.line)}
+    ${fluke(c, 20, 52, 28, 48, 0.72)}
+    ${P("M56 54 C57 46 55 40 49 34 C60 35 68 41 73 49Z", c.shade, c.line)}
     <g class="breathe">
-      ${swimmer(c, "30 66", "C44 50 64 42 82 45 C95 47 105 53 112 60", "112 60", "C108 73 94 83 74 85 C56 87 42 83 29 74", "C48 78 62 72 76 68 C90 66 102 65 112 60",
-        L("M106 69 C92 73 80 75 68 81 M98 76 C90 78 82 80 76 84 M109 65 C94 68 78 70 62 77", c.shade, 1.6, 0.8) + F("M64 50 C58 56 56 62 58 68 C64 66 68 60 72 50Z", tint(c.body, 0.4), 0.8))}
-      ${P("M78 72 C76 86 64 97 48 99 C48 88 54 78 64 70Z", c.shade, c.line)}${F("M57.5 77 C64 81 70 85 72.8 86.5 C75 83 76 80 77 76.5 C71 74 67 72 64.5 70.8 C61.5 73 59.5 74.8 57.5 77Z", "#fff")}
+      ${swimmer(c, "28 48", "C34 60 46 56 58 51 C78 43 98 50 114 66", "114 66", "C106 82 86 92 64 91 C40 90 22 76 20 52", "C32 76 50 82 66 79 C82 72 98 69 114 66",
+        L("M106 74 C94 76 84 78 74 85 M99 81 C90 82 84 84 79 88 M109 70 C94 71 80 74 66 82", c.shade, 1.7, 0.8) + F("M62 54 C55 60 53 66 55 72 C62 70 68 63 72 54Z", tint(c.body, 0.45), 0.8) + F("M74 50 C88 47 100 53 109 62 C96 56 86 54 74 50Z", "#fff", 0.25))}
+      ${P("M78 77 C76 91 64 102 47 105 C47 93 53 83 64 74Z", c.shade, c.line)}${F("M56 81.5 C62 85 68 89.5 72.4 91.4 C75 87.6 76.4 84 76.8 81 C71 79 67 76.8 64 75.4 C61 77.4 58.4 79.4 56 81.5Z", "#fff")}
     </g>
-    <g class="head-tilt">${look(c, 93, 58, 3.4)}${L("M111 61 C105 65 98 67 90 65", c.line, 1.9)}</g>`,
+    <g class="head-tilt">${look(c, 90, 62, 3.8)}${L("M113 67 C105 71 97 73 88 71", c.line, 2)}${L("M84 55.4 q5 -3 10 0", c.line, 1.7)}</g>`,
 
   // Bowhead Whale — enormous head with a peaked crown, steeply bowed mouth, white chin with a string of dark spots
   bowheadwhale: (c) => `
@@ -156,14 +158,14 @@ export const ART_MARINEMAMMALS = {
   // Vaquita — the smallest porpoise: dark rings round the eyes, dark smiling lips, tall dorsal fin
   vaquita: (c) => { const dark = deepen(c.line, 0.35); return `
     ${fluke(c, 24, 57, 33, 54, 0.78)}
-    ${P("M50 44 C52 32 48 20 40 12 C56 14 70 26 75 40Z", c.shade, c.line)}
+    ${P("M54 44 C55 36 53 30 48 24 C59 25 69 31 76 41Z", c.shade, c.line)}
     <g class="breathe">
       ${swimmer(c, "33 54", "C40 53 48 44 60 40 C80 33 105 39 111 57", "111 57", "C114 72 104 87 80 91 C54 95 32 80 24 57", "C36 76 54 80 72 78 C88 78 104 74 111 57",
         F("M24 57 L33 54 C40 53 48 44 60 40 C76 34 94 37 104 46 C84 44 56 52 24 57Z", c.shade, 0.55))}
       ${P("M76 78 C78 91 70 102 56 105 C50 96 52 84 60 75Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt"><ellipse cx="91" cy="57" rx="9" ry="9.5" fill="${dark}"/>${ceye(91, 57, 4.4)}<ellipse cx="91" cy="57" rx="5.6" ry="6.2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".75"/>
-      ${L("M111 65 Q104 74 95 71", dark, 3.6)}</g>`; },
+    <g class="head-tilt"><ellipse cx="90" cy="56" rx="8.4" ry="8.8" fill="${dark}"/><ellipse cx="90" cy="56" rx="5.6" ry="6.2" fill="#fff"/>${ceye(90, 56, 4.6)}
+      ${L("M111.6 62 C108 70 101 72.6 95 69.4", dark, 3.2)}${L("M88 78 C80 82 70 84 60 82", c.shade, 1.8, 0.6)}</g>`; },
 
   // Leopard Seal — long and sinuous in mid-hunt: huge reptile-like head, wide gape with pointed teeth, spotted throat
   leopardseal: (c) => `
@@ -173,7 +175,7 @@ export const ART_MARINEMAMMALS = {
         dots([[52, 62, 2.6, 2], [60, 48, 2.6, 2], [64, 60, 2.2, 1.7], [46, 76, 2.6, 2], [58, 74, 2.2, 1.7], [70, 38, 2.4, 1.8], [36, 86, 2.2, 1.7], [50, 88, 2.2, 1.7], [80, 32, 2, 1.5], [72, 50, 2, 1.5]], c.shade) + dots([[78, 72, 2], [84, 62, 2], [72, 82, 2], [62, 92, 2], [92, 58, 1.8]], c.shade))}
       ${P("M76 68 C82 82 80 96 70 107 C60 100 58 86 62 72Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">${P("M113 46 C104 49 92 49 83 45 C86 54 94 58 101 57 C104 55 104 52 104 49Z", INK, c.line, 1.8)}${teeth(88, 47.5, 110, 47, 5, 4, c.line)}
+    <g class="head-tilt">${P("M113 45 C104 49 92 49 82 44 C84 56 92 62 106 58Z", "#7c2b38", c.line, 1.8)}${F("M92 57 C96 52 103 52 106 56 C102 60 96 60 92 57Z", "#ef8a8f")}${P("M82 45 C86 54 96 59 108 55 C113 55 113 62 107 64 C96 67 84 64 79 55", tint(c.body, 0.62), c.line, 2.2)}${dots([[90, 60, 1.5, 1.2], [97, 62, 1.5, 1.2]], c.shade)}${teeth(88, 47.5, 111, 46.4, 5, 5, c.line)}${teeth(94, 57.4, 107, 56, 3, -3.6, c.line)}
       ${look(c, 90, 35, 4)}${F("M108.5 31.5 C112 33.5 114.4 37 114.8 40.5 C111 40.5 108 36.5 108.5 31.5Z", INK)}${dots([[103, 41, 0.9], [100, 43, 0.9], [106, 43, 0.9]], INK)}</g>`,
 
   // Elephant Seal — a bull rearing up: drooping trunk of a nose over the mouth, creased neck, mountain of a body
@@ -185,15 +187,15 @@ export const ART_MARINEMAMMALS = {
     <g class="head-tilt">${L("M96 27 q8 4 11 11 M92 33 q8 3 12 11 M90 40 q6 2 10 8", c.shade, 2.2)}${L("M97 58 q3 2 6 0", INK, 2.2)}${P("M92 50 C88 48 83 48 79 51 C80 56 84 58 87 56Z", INK, c.line, 1.6)}
       ${look(c, 76, 31, 4)}${L("M69 24 q6 -4 12 0", c.line, 2)}</g>`; },
 
-  // Weddell Seal — lolling on its side and waving a flipper: long tubby body, small head, cat-like smile, soft blotches
+  // Weddell Seal — lolling on the ice, a flipper folded over its side: long tubby body, small head, cat-like smile, soft blotches
   weddellseal: (c) => `
     <g class="tail-wag">${P("M27 74 C17 60 8 60 6 68 C10 72 12 76 12 79 C8 83 7 89 10 96 C19 98 27 92 30 85Z", c.shade, c.line)}</g>
-    <g class="tail-wag">${P("M54 54 C46 44 46 30 54 18 C64 24 72 36 72 52Z", c.shade, c.line)}${L("M55 25 L58 34", c.line, 1.4, 0.6)}</g>
     <g class="breathe">
       ${swimmer(c, "22 74", "C34 52 54 43 72 47 C80 49 84 44 88 40 C98 31 114 40 113 55", "113 55", "C113 67 105 73 97 74 C90 92 68 100 46 98 C34 97 26 92 21 86", "C40 94 66 90 82 78 C92 70 104 68 113 55",
         dots([[40, 64, 4.6, 3.2], [54, 56, 4.4, 3], [60, 68, 4, 2.8], [34, 76, 3.4, 2.4], [48, 77, 4.2, 2.8], [71, 58, 3.6, 2.6], [76, 69, 3, 2.2], [62, 79, 3, 2.2]], c.shade), tint(c.body, 0.8))}
-      ${P("M72 76 C80 82 82 94 76 106 C64 104 57 94 59 81Z", c.shade, c.line)}
+      ${L("M84 70 q-6 5 -13 5 M27 80 q6 5 14 6", c.shade, 2.2)}
     </g>
+    <g class="tail-wag">${P("M62 74 C52 74 42 66 40 54 C50 50 64 56 74 66 C76 74 70 78 62 74Z", c.shade, c.line)}${L("M47 58 l5 4 M46 63 l5 3", c.line, 1.4, 0.6)}</g>
     <g class="head-tilt">${look(c, 91, 51, 4)}${look(c, 106, 51, 4)}${F("M95 55.5 C96 53 102 53 103 55.5 C102 58.5 96 58.5 95 55.5Z", INK)}${L("M99 57.5 Q97 65 89.5 61 M99 57.5 Q101 65 107.5 61", INK, 1.7)}${L("M90 57.5 L82 56 M90 60 L83 63", c.line, 1.1)}</g>`,
 
   // Ribbon Seal — gliding upward, wrapped in wide ribbons: one round the neck, one round the hips, a loop at the flipper

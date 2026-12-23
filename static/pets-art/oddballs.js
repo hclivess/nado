@@ -51,12 +51,14 @@ export const ART_ODDBALLS = {
     const sp = (x, y) => { const a = Math.atan2(y - 74, x - 62) + .42, q = (l, t) => `${f1(x + l * Math.cos(a) - t * Math.sin(a))} ${f1(y + l * Math.sin(a) + t * Math.cos(a))}`; return `M${q(-9, -4.4)} L${q(7.6, 0)} L${q(-9, 4.4)} Z`; };
     return `
     ${floorShadow(62, 107, 44)}
-    ${claws([[80, 101], [86, 101], [92, 101]], 3, 4)}${claws([[38, 101], [44, 101], [50, 101]], -4, 4)}
+    ${shape("M56 86 C58 94 56 97 55 101 Q55 105 60 105 H67 Q71 103 70 98 L72 88 Z M70 88 L73 99 Q74 105 79 105 H84 L88 88 Z", c.shade, c.line, 2.3)}
     <g class="breathe">
-      ${shape("M36 78 Q34 44 66 34 Q100 36 102 78 Q102 92 94 102 H78 L74 95 H58 L54 102 H38 Q34 92 36 78 Z", c.shade, c.line, 2.6)}
+      ${shape("M34 78 Q34 44 66 34 Q102 36 105 76 Q106 90 97 94 Q68 101 42 94 Q34 90 34 78 Z", c.shade, c.line, 2.6)}
       ${rows.map((r) => `<path d="${r.map(([x, y]) => sp(x, y)).join(" ")}" fill="${CREAM}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`).join("")}
-      <path d="M38 88 Q60 96 100 88 Q100 96 93.4 100.6 H79 L75 93.6 H57 L53 100.6 H39 Q37 94 38 88 Z" fill="${c.body}"/>
+      ${shape("M37 86 Q44 90 51 87 Q58 93 66 89 Q74 93 81 88 Q93 91 104 81 Q104 91 97 94 Q68 101 42 94 Q37 91 37 86 Z", c.body, c.line, 2)}
     </g>
+    ${shape("M40 85 C40 93 35 96 34 101 Q34 106 40 106 H52 Q57 104 56 99 C57 94 60 91 60 86 Q50 79 40 85 Z M82 84 C82 92 81 96 81 101 Q82 106 87 106 H98 Q103 104 102 99 C102 93 105 89 104 82 Q92 76 82 84 Z", c.body, c.line, 2.4)}${ln("M53 88 q-1 5 -4 7 M98 86 q0 5 -3 8", c.shade, 2)}
+    ${claws([[37.6, 103], [43, 104], [48.6, 103.4]], -4, 2.6, 2.4)}${claws([[88, 103.4], [93.4, 104], [99, 103]], 4, 2.6, 2.4)}
     <g class="head-tilt">
       ${ln("M10 86 Q7 91 9 96", ROSE, 2.6)}
       ${shape("M9 87 Q6 84 9 81 Q22 74 28 66 Q36 54 50 58 Q62 66 58 80 Q52 92 38 91 Q26 88 11 88 Z", c.body, c.line, 2.5)}
@@ -90,13 +92,13 @@ export const ART_ODDBALLS = {
   // ── Wombat — a furry boulder on four short legs: broad flat head, big bare nose, small round ears, a tuft of grass to chew
   wombat: (c) => `
     ${floorShadow(62, 107, 47)}
-    ${shape("M44 86 h15 v18 q-7 4 -15 0 Z M80 86 h14 v18 q-7 4 -14 0 Z", c.shade, c.line, 2.4)}
+    ${shape("M56 82 C59 92 57 96 56 100 Q56 105.6 62 105.6 H70 Q74 104 73 98 L75 84 Z M76 84 L79 98 Q78 105.6 84 105.6 H90 L94 84 Z", c.shade, c.line, 2.4)}
     <g class="breathe">
-      ${shape("M22 56 Q32 30 66 30 Q112 30 112 72 Q112 90 107 103 Q99 108 91 103 L89 92 Q70 98 50 92 L49 103 Q39 108 31 103 L27 84 Z", c.body, c.line, 2.6)}
-      <path d="M52 90 Q72 94 90 86 Q88 92 88 91 Q70 96.6 51 91 Z" fill="${belly(c)}"/>
-      ${ln("M82 38 Q100 44 104 60 M94 74 q5 4 6 10 M80 52 q6 2 9 7", c.shade, 3)}
+      ${shape("M28 56 C40 34 66 27 88 33 C109 39 115 58 112 76 C111 84 107 88 107 94 C108 98 111 99 110 103 Q109 107 104 107 H92 Q88 105 90 101 C93 96 90 92 86 87 C76 93 62 93 52 90 C54 95 51 98 51 102 Q50 107 45 107 H33 Q29 105 31 101 C34 95 30 88 28 82 C24 72 24 64 28 56 Z", c.body, c.line, 2.6)}
+      <path d="M54 88.6 Q68 82 84 86.6 Q70 92.6 54 88.6 Z" fill="${belly(c)}"/>
+      ${ln("M105 62 C108 74 100 84 90 80 M82 40 q6 1 10 5 M80 50 q6 1 9 5 M98 48 q4 3 5 7 M84 62 q5 1 7 4", c.shade, 2.8)}
     </g>
-    ${claws([[34, 103], [40, 104], [46, 103]], -1, 2, 2)}${claws([[94, 103], [100, 104], [105, 103]], -1, 2, 2)}
+    ${claws([[36, 104], [41.6, 104.8], [47, 104]], -1.8, 2, 2.4)}${claws([[94, 104], [99.6, 104.8], [105, 104]], -1.8, 2, 2.4)}
     <g class="head-tilt">
       ${union(P("M42 28 Q66 28 72 48 Q80 66 70 76 Q60 86 42 86 Q24 86 14 76 Q5 66 12 48 Q18 28 42 28 Z") + E(18, 31, 9, 9.6) + E(66, 31, 9, 9.6), c.body, c.line, 2.6)}
       ${oval(18, 31, 4.6, 5.2, PINK)}${oval(66, 31, 4.6, 5.2, PINK)}
@@ -108,15 +110,17 @@ export const ART_ODDBALLS = {
     </g>`,
 
   // ── Tasmanian Devil — four square paws and a shout: gaping toothy jaw, glowing red ears, white bar across the chest
-  tasmaniandevil: (c) => { const ear = shape("M34 38 Q14 34 16 14 Q34 10 46 26 Z", c.body, c.line, 2.5) + `<path d="M34 32 Q22 28 21 18 Q32 17 40 26 Z" fill="#e8606a"/>`; return `
+  tasmaniandevil: (c) => { const ear = oval(33, 25, 11.4, 12, c.body, c.line, 2.6) + oval(33.6, 26, 6.6, 7.4, "#e8606a"); return `
     ${floorShadow(60, 107, 44)}
-    <g class="tail-wag">${shape("M86 78 Q96 66 108 62 Q113 66 108 76 Q100 90 88 92 Z", c.body, c.line, 2.5)}</g>
+    <g class="tail-wag">${shape("M92 52 C100 48 104 40 112 36 C117 42 114 56 106 64 C102 70 96 72 92 70 Z", c.shade, c.line, 2.5)}</g>
+    ${shape("M54 80 C58 90 64 92 63 98 Q62 105.6 68 105.6 H76 Q79 103 78 98 L80 84 Z", c.shade, c.line, 2.4)}
     <g class="breathe">
-      ${shape("M34 56 Q22 74 24 102 Q32 108 42 103 L46 95 H74 L78 103 Q88 108 96 102 Q98 74 86 56 Z", c.body, c.line, 2.6)}
-      <path d="M31 84 Q46 93 60 90 Q74 93 89 84 L90 91 Q74 101 60 97 Q46 101 30 91 Z" fill="#fff"/>
-      ${claws([[28, 103], [33, 104.6], [38, 103]], -.6, 2.4, 2)}${claws([[82, 103], [87, 104.6], [92, 103]], .6, 2.4, 2)}
+      ${shape("M28 60 C42 44 72 38 90 46 C106 53 109 70 105 80 C102 86 99 88 100 94 C101 98 105 99 105 103 Q104 107 99 107 H88 Q84 105 86 101 C89 96 86 91 82 87 C74 92 64 93 55 90 C56 95 54 98 54 102 Q53 107 48 107 H36 Q32 105 34 101 C37 95 33 89 30 82 C26 74 25 66 28 60 Z", c.body, c.line, 2.6)}
+      <path d="M31 82 Q46 92 62 80 Q70 74 74 62 L81 64 Q79 78 68 86 Q50 97 35 90 Z M101 57 Q107 66 105 76 Q98 72 96 63 Z" fill="#fff"/>
+      ${ln("M99 80 C96 87 90 88 85 85 M84 50 q4 1 7 4 M85 60 q4 1 6 4", c.shade, 2.6)}
+      ${claws([[38, 104], [43.4, 104.8], [48.6, 104]], -1.6, 2.2, 2.3)}${claws([[90, 104], [95, 104.8], [100, 104]], -1.6, 2.2, 2.3)}
     </g>
-    <g class="head-tilt">
+    <g class="head-tilt"><g transform="translate(-10 -4) scale(.94)">
       ${ear}${mirror(ear)}
       ${shape("M60 22 Q88 20 93 46 Q96 62 88 76 Q76 90 60 90 Q44 90 32 76 Q24 62 27 46 Q32 20 60 22 Z", c.body, c.line, 2.6)}
       ${shape("M36 57 Q48 60 60 56 Q72 60 84 57 Q88 84 60 85 Q32 84 36 57 Z", "#8f2f3f", c.line, 2)}
@@ -126,7 +130,7 @@ export const ART_ODDBALLS = {
       ${nose(60, 47, 6, 4)}${ln("M60 51 V56", INK, 1.8)}
       ${look(c, 42, 78, 40, 4.6)}${ln("M34 30 L47 34 M86 30 L73 34", ink(c), 2.6)}
       ${ln("M38 52 L24 50 M38 55 L25 57 M82 52 L96 50 M82 55 L95 57", ink(c), 1.3, .6)}
-    </g>`; },
+    </g></g>`; },
 
   // ── Quokka — the happiest animal: round as a loaf, tiny ears, cheeks pushed up by its smile, a leaf held in both paws
   quokka: (c) => { const L = belly(c); return `
@@ -177,13 +181,14 @@ export const ART_ODDBALLS = {
   numbat: (c) => { const L = belly(c), D = deepen(c.shade, .4); return `
     ${floorShadow(58, 107, 42)}
     <g class="tail-wag">${shape("M88 84 Q86 72 90 62 Q84 56 89 49 Q84 41 91 35 Q88 25 97 21 Q101 12 108 9 Q109 17 113 24 Q112 31 114 38 Q110 45 112 53 Q107 60 108 68 Q104 84 94 90 Z", c.body, c.line, 2.4)}${ln("M96 80 Q102 62 101 44 M103 36 L105 22 M97 56 l-3 -6 M106 54 l1 -7 M97 38 l1 -7", tint(c.body, .4), 2.2, .7)}</g>
-    ${shape("M46 84 L42 103 Q37 104 36 107 H50 L58 88 Z M74 84 L82 103 Q76 104 76 107 H91 L90 86 Z", c.shade, c.line, 2.3)}
+    ${shape("M48 76 C50 86 46 92 41 97 Q36 104 42 106 H50 Q54 104 53 100 C57 95 62 90 64 82 Z M74 78 C70 86 66 90 68 96 L66 101 Q64 106 69 106 H77 Q81 104 80 99 C84 94 88 90 90 82 Z", c.shade, c.line, 2.3)}
     <g class="breathe">
-      ${shape("M36 46 Q54 40 74 46 Q98 54 98 76 Q97 86 100 102 Q100 107 94 107 H85 Q84 103 88 102 L82 90 Q68 96 58 90 L62 102 Q63 107 57 107 H47 Q47 103 51 102 L44 84 Q34 70 36 46 Z", c.body, c.line, 2.5)}
-      <path d="M38 62 Q46 88 60 88 Q72 91 82 86 Q68 78 52 78 Q44 74 38 62 Z" fill="${L}"/>
+      ${shape("M36 46 C50 40 66 41 78 46 C94 52 101 64 98 77 C97 84 92 88 93 94 C94 98 99 99 99 103 Q98 107 93 107 H84 Q81 105 83 101 C86 96 83 91 79 86 C71 90 63 90 57 87 C57 93 54 97 54 102 Q53 107 48 107 H39 Q36 105 38 101 C41 95 40 88 37 80 C32 68 33 56 36 46 Z", c.body, c.line, 2.5)}
+      <path d="M37 62 Q42 80 57 85.6 Q68 89 77 85 Q66 78 52 77 Q42 74 37 62 Z" fill="${L}"/>
       <path d="M62 45 Q92 48 96 72 Q95 82 88 82 Q70 74 62 45 Z" fill="${D}"/>
       ${ln("M66 48 Q68 62 74 70 M74 50 Q75 64 81 75 M82 54 Q83 68 88 78 M90 61 Q90 70 93 76", "#fff", 3.2)}
     </g>
+    ${claws([[41, 104.6], [45.6, 105.2], [50, 104.6]], -1.8, 1.8, 1.9)}${claws([[86, 104.6], [90.6, 105.2], [95, 104.6]], -1.8, 1.8, 1.9)}
     <g class="head-tilt">
       ${ln("M10 57 Q6 64 11 72", ROSE, 2.6)}
       ${shape("M46 32 Q44 14 53 12 Q61 18 58 34 Z", c.body, c.line, 2.3)}<path d="M50 29 Q49 19 53 16.6 Q57 21 55 31 Z" fill="${PINK}"/>
@@ -238,43 +243,45 @@ export const ART_ODDBALLS = {
       ${ln("M94 62 L88 60 M98 64 L95 58", c.line, 1.2, .6)}
     </g>`; },
 
-  // ── Aardvark — earth pig: high arched back, donkey ears, long snout ending in a round pink disc, thick tapering tail
+  // ── Aardvark — earth pig: high arched back, haunches and digging claws, donkey ears, long snout ending in a round pink disc, thick tapering tail
   aardvark: (c) => { const L = belly(c), ear = (d, e) => shape(d, c.body, c.line, 2.4) + `<path d="${e}" fill="${PINK}"/>`; return `
-    ${floorShadow(62, 107, 46)}
-    <g class="tail-wag">${shape("M92 56 Q110 66 113 100 Q110 104 106 100 Q100 86 88 80 Z", c.shade, c.line, 2.5)}</g>
-    ${shape("M54 82 L52 101 Q50 106 58 106 H66 L68 86 Z M80 82 L78 101 Q76 106 84 106 H90 L92 84 Z", c.shade, c.line, 2.4)}
+    ${floorShadow(62, 107, 48)}
+    <g class="tail-wag">${shape("M84 42 C102 46 112 68 114 103 Q110 107 106 102 C102 90 96 84 86 80 Z", c.shade, c.line, 2.5)}${ln("M100 66 Q106 78 108 92", c.line, 1.7, .4)}</g>
+    ${shape("M46 74 C42 84 32 88 29 97 Q26 104 32 105.6 H40 Q45 104 43 99 C47 94 56 90 60 82 Z M80 78 C74 86 68 89 70 96 L65 100 Q63 105 69 105.6 H78 Q82 104 81 99 C85 94 92 90 94 82 Z", c.shade, c.line, 2.4)}
+    ${claws([[31, 103.6], [35, 104.2]], -2, 1.6, 2)}${claws([[68, 103.8], [72, 104.2]], -2, 1.6, 2)}
     <g class="breathe">
-      ${shape("M36 58 Q48 30 76 34 Q104 40 105 74 Q104 90 106 101 Q105 106 98 106 H89 Q86 104 88 100 L84 88 Q70 94 58 87 L56 101 Q55 106 48 106 H39 Q37 104 39 100 L38 78 Z", c.body, c.line, 2.6)}
-      <path d="M46 82 Q62 91 86 84 Q84 88 83 86.6 Q70 91.6 57 85.4 Z" fill="${L}"/>
-      ${ln("M68 42 Q86 44 94 58 M88 70 Q94 76 93 86", c.shade, 3)}
+      ${shape("M36 54 C46 36 68 28 86 38 C99 45 105 58 103 71 C102 80 95 83 95 89 C95 94 99 97 99 102 Q98 106.4 92 106.4 H82 Q78 104 81 99.6 C85 94 82 88 77 83 C70 86.6 63 86.6 57 84 C58 91 54 95 53.6 101.4 Q53 106.4 47 106.4 H39 Q35.4 104 38 99.6 C41 92 37 85 35 77 C32 68 32 61 36 54 Z", c.body, c.line, 2.6)}
+      <path d="M44 80 C54 88 68 87 78 82 C68 80 56 80 44 80 Z" fill="${L}"/>
+      ${ln("M97 60 C98 70 92 77 84 78 C78 76 76 68 80 62 M62 37 Q72 35 81 40", c.shade, 2.8)}${ln("M58 62 l4 3 M66 56 l4 3 M64 70 l4 3 M72 47 l4 2 M88 50 l4 3 M88 68 l3 3", c.shade, 2)}
     </g>
-    ${claws([[40, 104], [45, 104.6], [50, 104]], -1.4, 2, 2.2)}${claws([[90, 104], [95, 104.6], [100, 104]], -1.4, 2, 2.2)}
+    ${claws([[40, 104], [44.6, 104.6], [49, 104]], -2, 2, 2.4)}${claws([[83, 104], [88, 104.6], [93, 104]], -2, 2, 2.4)}
     <g class="head-tilt">
-      ${ear("M46 44 Q46 18 58 10 Q66 24 58 48 Z", "M50 40 Q50 24 57 16.6 Q61 27 55 42 Z")}
+      ${ear("M46 44 Q46 18 58 9 Q67 24 58 48 Z", "M50 40 Q50 24 57 16 Q61.6 27 55 42 Z")}
       ${shape("M12 66 Q24 58 30 48 Q38 38 50 40 Q62 46 60 62 Q56 74 42 77 Q28 80 14 82 Z", c.body, c.line, 2.5)}
       <path d="M15 77 Q34 74 58 62 Q54 72 42 74.8 Q28 77.6 16 79.6 Z" fill="${L}"/>
-      ${ear("M34 46 Q24 20 33 8.6 Q46 20 47 43 Z", "M37.6 42 Q30 24 33.8 15 Q41.6 25 42.6 41 Z")}
+      ${ear("M34 46 Q24 20 33 7.6 Q46 20 47 43 Z", "M37.6 42 Q30 24 33.8 14 Q41.6 25 42.6 41 Z")}
       ${shape("M12 64 Q18 65 18 74 Q18 83 13 83.6 Q7 82 7 74 Q7 65 12 64 Z", PINK, PINKL, 2.2)}${oval(11.6, 70.6, 1.5, 2, PINKL)}${oval(11.6, 77.6, 1.5, 2, PINKL)}
-      ${see(c, 40, 56, 4.6)}${ln("M24 73 Q31 76 37 70", ink(c), 2)}${dot(48, 65, 3, ROSE, .5)}
+      ${ln("M21 63 q3 1 4 4 M25.6 59.4 q3 1 4 4", c.shade, 1.9)}${see(c, 40, 56, 4.8)}${ln("M34 49 Q39 46 45 48.6", c.line, 1.9)}${ln("M24 73 Q31 76 37 70", ink(c), 2)}${dot(48, 65, 3, ROSE, .5)}
     </g>`; },
 
-  // ── Anteater — giant anteater: tube of a head reaching down, tongue out for an ant, black shoulder wedge edged white, flag of a tail
+  // ── Anteater — giant anteater: tube of a head reaching down, tongue out for an ant, black shoulder wedge edged white, a haystack of a tail
   anteater: (c) => { const L = belly(c); return `
-    ${floorShadow(62, 107, 46)}
-    <g class="tail-wag">${shape("M80 44 Q106 28 113 56 Q115 78 110 102 L104 95 L101 105 L96 96 L91 103 L90 92 L84 95 Q90 74 80 62 Z", c.shade, c.line, 2.5)}${ln("M92 48 Q104 52 104 82 M88 56 Q98 64 96 86", c.line, 2.2, .5)}</g>
-    ${shape("M56 78 L58 102 Q56 106 64 106 H70 L70 80 Z M76 78 L78 102 Q77 106 84 106 H88 L88 78 Z", c.shade, c.line, 2.3)}
+    ${floorShadow(62, 107, 48)}
+    <g class="tail-wag">${shape("M78 42 C90 28 110 34 113 56 C115 72 114 88 111 101 L106 95 L103 105 L98 96 L94 104 L91 95 L85 98 C88 84 88 70 78 60 Z", c.shade, c.line, 2.5)}${ln("M90 42 Q104 48 106 82 M88 48 Q100 58 101 88 M100 40 Q108 48 109 66", c.line, 2, .45)}</g>
+    ${shape("M54 74 C58 84 64 88 63 96 L59 101 Q58 106 64 106 H71 Q75 104 74 99 C75 92 74 84 72 76 Z M72 74 C68 84 64 88 66 95 L84 90 L88 78 Z", c.shade, c.line, 2.3)}
     <g class="breathe">
-      ${shape("M40 44 Q50 28 70 34 Q92 40 94 62 L95 101 Q95 106 89 106 H81 L78 82 Q68 86 58 82 L55 101 Q54 106 48 106 H40 L41 74 Q36 60 40 44 Z", c.body, c.line, 2.6)}
-      <path d="M41 72 L40.4 104 H48 Q53 104 53 101 L57 78 Z" fill="${L}"/><path d="M40.8 88 L55 88 L54 96 L40.6 96 Z" fill="${DARK}"/>
-      ${shape("M40 54 Q50 54 60 48 Q72 42 84 42 Q74 52 66 62 Q56 76 43 76 Q38 64 40 54 Z", DARK, "#fff", 2.4)}
+      ${shape("M38 48 C48 32 66 30 80 37 C93 43 98 56 96 67 C95 76 90 80 91 87 C92 93 96 96 96 101 Q95 106.4 89 106.4 H79 Q75 104 78 99.6 C81 93 78 86 73 80 C67 83 61 83 56 80.6 C57 88 55 94 54.4 101 Q54 106.4 48 106.4 H40 Q36 104 38 99.6 C41 92 38 83 36.6 75 C33 65 34 55 38 48 Z", c.body, c.line, 2.6)}
+      <path d="M38.4 77 C40 86 42 92 39.6 100 Q38 104 41 105 H48 Q52.6 105 53 101 C53.6 94 55.6 88 54.8 79 Z" fill="${L}"/><path d="M41 88 L55 87.4 L54 95.4 L40.8 96.6 Z" fill="${DARK}"/>
+      ${shape("M38 53 Q50 54 60 47.6 Q72 41 86 41 Q75 51 66.6 61 Q56 75 40 77 Q35 64 38 53 Z", DARK, "#fff", 2.4)}
+      ${ln("M91 62 C90 71 84 75 78 74 M52 38 l5 4 M61 34.6 l5 4 M71 35 l5 3 M80 52 l5 3 M74 60 l5 3 M70 70 l4 3", c.shade, 2.4)}
     </g>
-    ${claws([[42, 104], [47, 104.6]], -3, 1.6, 2.2)}${claws([[83, 104], [88, 104.6]], -2, 1.8, 2.2)}
+    ${claws([[41, 103.6], [46, 104.4]], 3.4, 2, 2.6)}${claws([[80, 104], [85, 104.6], [90, 104]], -2, 1.8, 2.2)}
     <g class="head-tilt">
       ${ln("M10 82 Q7 92 16 96 Q22 98 24 101", ROSE, 2.4)}${dot(24, 102.6, 2.4, "#d2603a")}${dot(27.8, 103, 2, "#d2603a")}
       ${shape("M8 78 Q14 64 24 50 Q30 34 44 28 Q58 26 60 40 Q60 54 48 60 Q36 64 28 72 Q20 80 13 84 Q7 84 8 78 Z", c.body, c.line, 2.5)}
       <path d="M12.6 81.6 Q22 72 34 61 Q46 56 57.4 46 Q56 54 47 58 Q34 62 26.6 70 Q18 79 12.6 81.6 Z" fill="${L}"/>
-      ${union(E(50, 26, 6, 7), c.body, c.line, 2.2)}${oval(50, 26.6, 2.8, 3.8, PINK)}
-      ${see(c, 41, 43, 4.4)}${dot(48, 51, 2.8, ROSE, .5)}${dot(12, 77, 1.5, INK)}${ln("M17 77 Q23 74 26 68", INK, 1.6)}
+      ${union(E(51, 26, 6.4, 7.4), c.body, c.line, 2.2)}${oval(51, 26.6, 3, 4, PINK)}
+      ${see(c, 41, 43, 4.6)}${ln("M34 37.4 Q38 34 44 35.6 M20 62 q3 0 4 3 M24 56 q3 0 4 3", c.line, 1.8, .8)}${dot(48, 51, 2.8, ROSE, .5)}${dot(12, 77, 1.5, INK)}${ln("M17 77 Q23 74 26 68", ink(c), 1.6)}
     </g>`; },
 
   // ── Pangolin — strolls on its hind legs with its hands folded, plated from brow to tail tip in overlapping horn scales
@@ -300,42 +307,44 @@ export const ART_ODDBALLS = {
     </g>`; },
 
   // ── Armadillo — walking armour: shoulder and hip shields joined by nine hinge bands, ringed tail, tall ears, narrow face
-  armadillo: (c) => { const L = belly(c), ear = shape("M34 40 Q22 28 26 12 Q38 14 44 34 Z", PINK, c.line, 2.3); return `
-    ${floorShadow(62, 107, 46)}
-    <g class="tail-wag">${shape("M94 74 Q112 80 113 104 Q104 100 90 90 Z", c.shade, c.line, 2.4)}${ln("M103 78 L96 88 M108 85 L101 93 M111 93 L106 98", c.line, 1.7, .7)}</g>
-    ${shape("M44 86 h13 v17 q-7 4 -14 0 Z M78 86 h13 v17 q-7 4 -14 0 Z", tint(c.body, .4), c.line, 2.3)}
-    ${shape("M54 86 h13 v18 q-7 4 -14 0 Z M88 84 h13 l1 20 q-7 4 -14 0 Z", L, c.line, 2.3)}
-    <path d="M36 84 H102 Q98 95 70 95 Q42 95 36 84 Z" fill="${L}" stroke="${c.line}" stroke-width="2.3"/>
-    ${claws([[56, 104], [60, 105], [64, 104]], -1.6, 2, 2)}${claws([[91, 104], [95, 105], [99, 104]], -1.6, 2, 2)}
+  armadillo: (c) => { const L = belly(c), ear = shape("M34 40 Q22 28 26 12 Q38 14 44 34 Z", PINK, c.line, 2.3), sc = (l) => ln(l.map(([x, y]) => `M${x - 3} ${y} q3 4 6 0`).join(" "), c.line, 1.7, .55); return `
+    ${floorShadow(62, 107, 48)}
+    <g class="tail-wag">${shape("M96 70 C110 76 115 90 114 105 Q104 101 90 90 Z", c.shade, c.line, 2.4)}${ln("M106 76 L97 87 M110.6 84 L102 94 M113 93 L107 99", c.line, 1.7, .7)}</g>
+    ${shape("M40 80 C40 90 34 93 31 98 Q30 103.6 36 104 H45 Q50 102 50 96 L56 86 Z M70 84 C72 92 68 95 66 99 Q65 104 71 104.4 H80 Q85 102 85 96 L90 86 Z", c.shade, c.line, 2.3)}
+    <path d="M36 82 H104 Q98 95 70 95 Q42 95 36 82 Z" fill="${L}" stroke="${c.line}" stroke-width="2.3"/>
+    ${shape("M50 84 C53 92 49 96 46 100 Q45 106 51 106 H62 Q67 104 66 98 C66 93 70 90 72 84 Z M82 82 C88 90 84 95 82 100 Q81 106 87 106 H98 Q103 104 102 98 C101 92 106 88 107 80 Z", tint(c.body, .35), c.line, 2.3)}
+    ${claws([[48, 104], [53, 105], [58, 104.6]], -2.4, 2, 2.2)}${claws([[84, 104], [89, 105], [94, 104.6]], -2.4, 2, 2.2)}
     <g class="breathe">
-      ${shape("M32 80 Q28 32 68 30 Q110 32 109 82 Q108 89 100 88 Q70 92 40 88 Q33 88 32 80 Z", c.body, c.line, 2.7)}
-      <path d="M54 32.6 Q68 28 82 32.6 Q90 58 86 88 Q70 90 53 88.6 Q48 58 54 32.6 Z" fill="${c.shade}"/>
-      ${ln("M54 33 Q48 60 53 88 M61 31 Q56 60 60 89 M68 30.6 Q65 60 67 89.6 M75 31 Q74 60 73.6 89.4 M82 33 Q88 60 86 88", c.line, 2)}
-      ${ln("M94 46 l4 3 M100 58 l3 4 M94 60 l4 3 M100 72 l3 4 M93 74 l4 3 M42 46 l3 3 M37 60 l3 3 M44 62 l3 3", c.line, 2, .6)}
+      ${shape("M32 80 Q28 32 68 28 Q110 30 109 80 Q109 89 100 88 Q70 92 40 88 Q33 88 32 80 Z", c.body, c.line, 2.7)}
+      <path d="M52 32 Q68 26 84 31.6 Q92 58 87 88 Q70 90 51 88.6 Q46 58 52 32 Z" fill="${c.shade}"/>
+      ${ln("M52 32 Q46 60 51 88 M58 30 Q53 60 57.4 89 M64.6 29 Q60 60 63.6 89.4 M71 28.6 Q68 60 69.6 89.4 M77.4 29.6 Q78 60 75.6 89.4 M84 31.6 Q91 60 87 88 M81 31 Q86 60 81.6 89", c.line, 1.9)}
+      ${sc([[93, 44], [100, 51], [94, 55], [102, 62], [96, 66], [103, 74], [95, 78], [44, 44], [39, 80], [46, 76]])}${ln("M40 85.6 Q70 89 102 85.4", tint(c.body, .5), 1.6, .8)}
     </g>
     <g class="head-tilt">
       <g transform="translate(17 2)">${ear}</g>${ear}<path d="M35 34 Q28 26 29 17 Q35 21 39 32 Z" fill="${PINKL}" opacity=".5"/>
       ${shape("M8 75 Q18 62 24 50 Q34 34 50 38 Q62 48 58 64 Q50 78 32 79 Q20 80 10 80 Q6 78 8 75 Z", L, c.line, 2.5)}
-      ${shape("M19 57 Q24 50 26 46 Q36 34 50 38 Q61 47 59 60 Q46 46 19 57 Z", c.body, c.line, 2.2)}${ln("M34 40 l3 7 M44 37 l2 9", c.line, 1.7, .6)}
+      ${shape("M19 57 Q24 50 26 46 Q36 34 50 38 Q61 47 59 60 Q46 46 19 57 Z", c.body, c.line, 2.2)}${ln("M34 40 l3 7 M44 37 l2 9 M27 47 l2 5", c.line, 1.7, .6)}
       ${ceye(38, 60, 4.8)}${oval(9.6, 76.4, 3, 2.6, INK)}${ln("M20 74 Q28 78 35 71", INK, 2)}${dot(47, 68, 3, ROSE, .5)}
     </g>`; },
 
-  // ── Tapir — Malayan: dark ends with a pale blanket thrown over the middle, drooping trunk, white-rimmed ears, stout legs
-  tapir: (c) => { const W = tint(c.body, .82), D = deepen(c.shade, .15); return `
-    ${floorShadow(62, 107, 47)}
-    <g class="tail-wag">${tube("M104 58 Q111 62 109 70", D, c.line, 3.6)}</g>
-    ${shape("M56 82 V102 Q55 106 62 106 H70 V84 Z M80 82 V102 Q79 106 86 106 H92 V84 Z", D, c.line, 2.4)}
+  // ── Tapir — Malayan: dark ends with a pale blanket thrown over the middle, drooping trunk, white-rimmed ears, stout three-toed legs
+  tapir: (c) => { const W = tint(c.body, .84), D = deepen(c.shade, .15), B = "M36 50 C44 35 66 29 84 34 C101 38 110 51 109 65 C108 75 102 79 102 86 C102 92 106 96 106 101 Q105 106.4 99 106.4 H88 Q84 104 87 99.6 C91 93 88 87 83 82.6 C76 87.6 66 88 58 84.6 C59 92 55 95 54.6 101 Q54 106.4 48 106.4 H38 Q34 104 37 99.6 C40 92 37 85 35 77 C32 67 32 58 36 50 Z"; return `
+    ${floorShadow(60, 107, 49)}
+    <g class="tail-wag">${tube("M106 54 Q113 58 111 67", D, c.line, 3.6)}</g>
+    ${shape("M46 74 C42 84 31 88 28 96 Q23 104 30 106 H40 Q45 104 43 99 C47 94 56 90 60 82 Z M82 76 C76 84 70 88 72 95 L67 100 Q65 106 71 106 H81 Q85 104 84 99 C88 94 94 90 96 82 Z", D, c.line, 2.4)}
     <g class="breathe">
-      ${shape("M34 48 Q50 30 78 34 Q108 38 109 70 L108 101 Q108 106 101 106 H92 L89 88 Q74 95 59 89 L56 101 Q56 106 49 106 H40 L39 80 Q32 64 34 48 Z", c.body, c.line, 2.6)}
-      <path d="M62 34 Q70 32.4 78 35.4 Q100 38 106 56 Q100 70 94 87 Q76 94.6 61 88 Q54 62 62 34 Z" fill="${W}"/>
-      ${ln("M62 34 Q54 62 61 88 M106 56 Q100 70 94 87", c.line, 1.8, .5)}
+      <path d="${B}" fill="${c.body}"/>
+      <path d="M58 33 C68 30 76 31 84 34 C98 37 107 46 109 58 C98 62 92 71 90 84 L83 82.6 C76 87.6 66 88 58 84.6 C51 68 50 48 58 33 Z" fill="${W}"/>
+      ${ln("M58 33 C50 48 51 68 58 84.6 M109 58 C98 62 92 71 90 84", c.line, 1.8, .45)}${ln("M66 40 Q76 37 85 41 M64 78 Q71 81 78 78", c.shade, 2, .5)}${ln("M103 66 Q98 72 97 80 M42 80 Q45 84 45 90", D, 2.6)}
+      ${shape(B, "none", c.line, 2.6)}
     </g>
-    ${ln("M44 105 v-3 M49 105 v-3 M97 105 v-3 M102 105 v-3", CREAM, 2.4)}
+    ${ln("M31 104.6 v-3 M36 104.8 v-3 M71 104.8 v-3 M76 105 v-3", CREAM, 2.4, .8)}${ln("M41 105 v-3.4 M46 105 v-3.4 M51 104.4 v-3 M90 105 v-3.4 M95.6 105 v-3.4 M101 104.4 v-3", CREAM, 2.8)}
     <g class="head-tilt">
-      ${oval(54, 24, 8, 8.6, D, c.line, 2.3)}
-      ${shape("M36 25 Q56 20 64 38 Q68 56 54 67 Q42 75 28 74 Q21 74 21 69 Q18 78 12 77 Q6 74 8 66 Q12 54 21 43 Q27 30 36 25 Z", c.body, c.line, 2.6)}
+      ${oval(55, 25, 8, 8.6, D, c.line, 2.3)}${ln("M49.4 20 Q51.6 17.6 55 17.4 Q60 17.8 61.8 22", "#fff", 2.2)}
+      ${shape("M36 25 Q56 20 64 38 Q68 56 54 67 Q42 75 28 74 Q22 74 21 70 Q19 81 12 80 Q6 77 8 66 Q12 54 21 43 Q27 30 36 25 Z", c.body, c.line, 2.6)}
       ${oval(38, 24, 8.4, 9, c.body, c.line, 2.3)}${ln("M31.6 22 Q33 16.6 38 16.4 Q43 16.6 44.6 22", "#fff", 2.6)}${oval(38, 26, 3.8, 4.4, PINK)}
-      ${see(c, 39, 45, 4.8)}${oval(11.6, 70, 1.6, 2, INK)}${ln("M21 68 Q32 69 41 61", ink(c), 2.2)}${dot(52, 54, 3.2, ROSE, .5)}
+      ${ln("M11 63 Q16 62 20 65 M13 57.6 Q18 57 22 60 M17 52 Q21 51.6 25 54.6", c.shade, 2.2)}
+      ${see(c, 39, 45, 5)}${ln("M32 38.4 Q38 34.6 45 37.6", c.line, 2)}${oval(11.4, 73, 1.6, 2, INK)}${ln("M21 69 Q32 70 41 62", ink(c), 2.2)}${dot(52, 54, 3.2, ROSE, .5)}
     </g>`; },
 
   // ── Hyrax — sunning on a warm rock: stubby loaf of fur, blunt smiling face, two little tusks and rubbery toes
@@ -397,27 +406,26 @@ export const ART_ODDBALLS = {
       ${cheeks(37, 83, 43, 3.6)}
     </g>`; },
 
-  // ── Naked Mole Rat — a wrinkled little sausage: long digging teeth in front of closed lips, pin eyes, no ears, a few whiskers
-  nakedmolerat: (c) => { const L = belly(c); return `
-    ${floorShadow(62, 107, 46)}
-    <g class="tail-wag">${tube("M98 84 Q112 84 110 68", c.body, c.line, 4.4)}</g>
-    ${shape("M48 88 L44 102 Q40 107 50 107 H57 L60 90 Z M88 86 L92 102 Q88 107 97 107 H103 L101 84 Z", c.shade, c.line, 2.3)}
+  // ── Naked Mole Rat — a wrinkled bare sausage on short legs: digging teeth in front of closed lips, a pin eye, no ears, a few whiskers
+  nakedmolerat: (c) => { const L = belly(c), B = "M12 58 C13 41 28 32 44 35 C64 31 90 36 102 53 C112 68 109 87 97 93 C78 99 56 98 40 92 C20 91 11 75 12 58 Z";
+    const foot = (x, y, f) => shape(`M${x} ${y} C${x + 1} ${y + 8} ${x - 5} ${y + 10} ${x - 8} ${y + 13} Q${x - 10} ${y + 18} ${x - 4} ${y + 18} H${x + 9} Q${x + 14} ${y + 16} ${x + 13} ${y + 10} L${x + 17} ${y - 2} Z`, f, c.line, 2.3) + ln(`M${x - 5} ${y + 15} v3 M${x - 1} ${y + 15} v3 M${x + 3} ${y + 15} v3`, c.line, 1.5, .75); return `
+    ${floorShadow(60, 107, 48)}
+    <g class="tail-wag">${tube("M100 84 Q115 86 111 68", c.body, c.line, 4)}</g>
+    ${foot(32, 85, c.shade)}${foot(74, 86, c.shade)}
     <g class="breathe">
-      ${shape("M34 42 Q62 34 86 46 Q106 58 104 82 Q102 98 82 99 Q58 102 42 94 Q28 80 34 42 Z", c.body, c.line, 2.6)}
-      <path d="M44 88 Q66 98 98 86 Q94 96.4 82 96.8 Q58 99 46 93 Z" fill="${L}"/>
-      ${ln("M72 43 Q80 52 78 64 M82 47 Q90 56 88 70 M91 54 Q98 64 95 76 M70 58 Q74 66 71 74 M78 78 q6 2 10 -2", c.shade, 2.8)}
+      <path d="${B}" fill="${c.body}"/>
+      <path d="M22 78 C42 88 80 90 107 76 C105 86 101 91 97 93 C78 99 56 98 40 92 C31 91 25 86 22 78 Z" fill="${L}" opacity=".85"/>
+      ${ln("M52 35 Q61 46 57 60 M59 34 Q69 48 64 66 M58 74 Q55 80 57 86 M74 35 Q80 42 79 50 M83 38 Q93 50 88 66 M92 43 Q101 54 97 70 M75 60 Q78 70 73 78 M82 78 q5 4 11 1 M70 86 q6 3 12 1", c.shade, 2.5)}${ln("M30 38 Q36 42 44 40 M27 43.6 Q34 47.4 42 45", c.shade, 2)}
+      ${shape(B, "none", c.line, 2.6)}
     </g>
-    ${shape("M36 84 L32 100 Q26 102 27 106 Q36 108.4 44 106 L50 88 Z M72 88 L74 101 Q68 102 69 106 Q78 108.4 86 106 L86 86 Z", c.body, c.line, 2.4)}${ln("M31 104 v3 M36 104.4 v3 M73 104 v3 M78 104.4 v3", c.line, 1.5, .7)}
+    ${foot(50, 88, c.body)}${foot(88, 86, c.body)}
     <g class="head-tilt">
-      ${shape("M42 13 Q66 13 72 36 Q78 58 64 70 Q54 77 42 77 Q30 77 20 70 Q6 58 12 36 Q18 13 42 13 Z", c.body, c.line, 2.6)}
-      ${ln("M28 22 Q42 15.6 56 22 M31 28 Q42 23 53 28 M17 58 Q21 64 19 68 M67 58 Q63 64 65 68 M22 57 Q25 63 24 69 M62 57 Q59 63 60 69", c.shade, 2.6)}
-      ${oval(16, 42, 2.4, 4, c.shade)}${oval(68, 42, 2.4, 4, c.shade)}
-      <path d="M42 45 Q56 45 59 55 Q57 66 42 66 Q27 66 25 55 Q28 45 42 45 Z" fill="${L}"/>
-      ${look(c, 26, 58, 39, 3.4)}
-      ${shape("M34 47.6 Q42 43 50 47.6 Q51 54 42 55 Q33 54 34 47.6 Z", PINK, PINKL, 1.9)}${dot(39.4, 50.4, 1.3, PINKL)}${dot(44.6, 50.4, 1.3, PINKL)}
-      ${ln("M29 60 Q36 64 42 60 Q48 64 55 60", INK, 2)}
-      ${shape("M34.6 61.6 H41.4 V76 Q38 78 35.6 75 Z M42.6 61.6 H49.4 L48.4 75 Q46 78 42.6 76 Z", "#fff8e2", "#8a7a55", 1.7)}
-      ${ln("M25 54 L10 50 M25 57 L11 59 M59 54 L74 50 M59 57 L73 59", ink(c), 1.2, .6)}${cheeks(20, 64, 50, 3)}
+      <path d="M14 56 C22 50 36 54 39 64 C40 76 30 82 22 78 C15 72 12 64 14 56 Z" fill="${L}"/>
+      ${shape("M16 72 L25.6 73.6 L23 90 Q17 91.6 15.6 87 Z M27 73.8 L35 73 L33 87.6 Q29 91.6 25 89 Z", "#fff8e2", "#8a7a55", 1.8)}
+      ${ln("M16 71 Q21 76 26 72 Q32 77 39 70", INK, 2.2)}
+      ${shape("M13 58 Q20 52 28 56.6 Q30 64 21 66 Q13 65 13 58 Z", PINK, PINKL, 2)}${dot(18, 60.4, 1.5, PINKL)}${dot(23.6, 60.8, 1.5, PINKL)}
+      ${see(c, 37, 52, 3.4)}${ln("M32 47.4 Q36 44.8 41 46.6 M43 55 q1.6 2 .6 4.6", c.line, 1.7)}${oval(50, 53, 2.2, 3.6, c.shade, c.line, 1.2)}${dot(44, 66, 3.6, ROSE, .55)}
+      ${ln("M33 65 L46 61 M33 68 L47 70 M14 66 L7 63 M14 69 L6 71", ink(c), 1.2, .6)}
     </g>`; },
 
   // ── Solenodon — shaggy night digger: a long bendy snout sniffing upwards, scruffy ruff, long claws and a scaly rat tail

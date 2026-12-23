@@ -193,54 +193,51 @@ export const ART_REPTILES = {
     </g>`, "translate(2.6 -0.6) scale(0.96)");
   },
 
-  // ── Crocodile — long and low: slim V snout with interlocking teeth outside the lip, rows of back scutes, saw-edged tail
+  // ── Crocodile — low and long on splayed legs, narrow snout gaping on a row of teeth, saw-edged tail swept up behind
   crocodile: (c) => {
-    const P = [[9, 72, 1.4], [10.5, 84, 4], [20, 90, 7], [36, 84, 11], [52, 80, 13.5], [66, 79, 12], [76, 76, 10]], S = spine(P);
-    const [tail, trunk] = rope(c, P, { cuts: [2.6], under: [.4, 1, belly(c)] });
-    const foot = (x, y, f) => toes(x, y, [25, 0, -20], 5, f, c.line, 2.4);
-    const teeth = (n, x0, dx, y0, dy, h) => Array.from({ length: n }, (_, i) => `M${f1(x0 + i * dx)} ${f1(y0 + i * dy)}l1.7 ${h}l1.7 ${-h}Z`).join("");
+    const P = [[14, 30, 1.2], [7, 44, 3.2], [8, 62, 5], [18, 77, 7.4], [34, 82, 10.4], [50, 81, 12.4], [64, 78, 12], [76, 74, 10.4]], S = spine(P);
+    const [tail, trunk] = rope(c, P, { cuts: [3.4], under: [.36, 1, belly(c)] });
+    const foot = (x, y, f) => toes(x, y, [25, 0, -20], 6, f, c.line, 2.6);
+    const teeth = (n, x0, dx, y0, dy, h) => `<path d="${Array.from({ length: n }, (_, i) => `M${f1(x0 + i * dx)} ${f1(y0 + i * dy)}l1.8 ${h}l1.8 ${-h}Z`).join("")}" fill="${TOOTH}" stroke="${c.line}" stroke-width=".9"/>`;
     return pet(`
-    ${floorShadow(58, 106, 48)}
+    ${floorShadow(56, 107, 46)}
     <g class="breathe">
-      ${foot(52, 102, c.shade)}${limb(c, [[48, 88, 6], [56, 95, 4.4], [51, 102, 3.4]], c.shade)}${foot(82, 101, c.shade)}${limb(c, [[72, 84, 5], [83, 92, 4], [81, 101, 3]], c.shade)}
-      <g class="tail-wag">${crest(S, .7, 2.5, 6, (t) => 6 + 2 * t, -1, c.shade, c.line, 2, 2.6)}${tail}</g>
-      ${crest(S, 2.7, 5.6, 8, () => 5.5, -1, c.shade, c.line, 1, 3)}
+      ${foot(20, 102, c.shade)}${limb(c, [[32, 84, 7], [23, 92, 5], [19, 102, 3.8]], c.shade)}${foot(82, 101, c.shade)}${limb(c, [[70, 82, 6], [82, 90, 4.6], [81, 101, 3.6]], c.shade)}
+      <g class="tail-wag">${crest(S, .5, 3.3, 8, (t) => 4 + 2 * t, -1, c.shade, c.line, 2, 3)}${tail}</g>
+      ${crest(S, 3.5, 6.4, 9, () => 5.4, -1, c.shade, c.line, 1, 3)}
       ${trunk}
-      ${pen("M34 80h.1M42 77h.1M50 76h.1M58 75h.1M66 74h.1M38 87h.1M47 84h.1M56 83h.1", c.shade, 4.6)}
-      ${foot(37, 105, c.body)}${limb(c, [[40, 86, 8], [30, 95, 5], [36, 105, 3.6]])}${foot(71, 105, c.body)}${limb(c, [[66, 86, 6], [61, 96, 4.4], [70, 105, 3.4]])}
+      ${pen("M33 77h.1M41 75h.1M49 74h.1M57 72h.1M36 84h.1M45 82h.1M54 81h.1M62 79h.1", c.shade, 4.6)}
+      ${foot(35, 105, c.body)}${limb(c, [[42, 86, 9], [31, 95, 6], [34, 105, 4]])}${foot(68, 105, c.body)}${limb(c, [[64, 84, 7.6], [58, 95, 5], [67, 105, 3.8]])}
       <g class="head-tilt">
-        ${skin("M74 82Q86 90 112 84Q113 80 108 78L80 76Z", tint(c.body, .5), c.line)}
-        <path d="${teeth(5, 86, 5, 81.5, .2, -5)}" fill="${TOOTH}" stroke="${c.line}" stroke-width=".9"/>
-        ${skin("M72 86Q68 72 73 66Q74 58 81 57Q88 57 90 65Q99 71 107 70Q114 70 113 76Q112 80 104 79Q92 80 82 78Q79 82 80 86", c.body, c.line)}
-        <path d="${teeth(6, 84, 4.8, 78.6, 0, 5)}" fill="${TOOTH}" stroke="${c.line}" stroke-width=".9"/>
-        <path d="M106 70.5q3 -2.4 5.4 .6" fill="none" stroke="${c.line}" stroke-width="2"/>
-        ${pen("M92 71h.1M98 73.6h.1M77 74h.1", c.shade, 3.4)}
-        ${reye(81, 64, 4.2, GOLD, .34)}
+        ${skin("M68 84Q76 93 92 91Q106 90 113 84Q115 80 110 79Q98 81 82 74Z", tint(c.body, .5), c.line)}
+        ${skin("M80 74Q96 82 109 80L106 70L84 66Z", "#a8434b", "none", 0)}
+        ${teeth(6, 87, 4.2, 80.2, .1, -5)}
+        ${skin("M68 84Q63 68 69 61Q69 52 77 51Q85 51 87 58Q97 59 105 54Q113 51 115 57Q116 63 109 65Q98 71 86 70Q79 72 78 77", c.body, c.line)}
+        ${teeth(6, 86, 4.3, 70, -.9, 5.4)}
+        ${pen("M107 56.6q2.4 -2 4.6 .2", c.line, 2)}${pen("M91 63h.1M98 62h.1M73 71h.1M71 77h.1M79 65h.1", c.shade, 3.4)}
+        ${reye(77, 58.4, 4.8, GOLD, .34)}${pen("M71.4 54.4Q77 50.6 83 54.6", c.line, 2.6)}
       </g>
-    </g>`, "translate(3.2 2.2) scale(0.95)");
+    </g>`, "translate(6.4 2.4) scale(.93)");
   },
 
-  // ── Alligator — lying on its belly, seen from the front: broad round U snout, wide closed smile with only the upper teeth showing
+  // ── Alligator — seen from above on the move: broad round snout edged with teeth, eyes on bumps, rows of scutes, tail in an S
   alligator: (c) => {
-    const leg = `${toes(25, 103, [165, 130, 95], 5, c.body, c.line, 3)}${limb(c, [[36, 84, 9], [22, 90, 6.4], [25, 102, 4.6]])}`;
-    const [tail] = rope(c, [[108, 48, 1.4], [110, 60, 3.6], [103, 71, 6.5], [90, 76, 10], [76, 78, 13]], { marks: each([1, 1.8, 2.6], band(.14, c.shade)) });
+    const P = [[93, 9, 1.3], [105, 21, 3.4], [107, 38, 6], [96, 53, 9], [80, 62, 13], [63, 69, 15], [48, 79, 12]], S = spine(P), dk = deepen(c.shade, .15);
+    const rows = [-.55, 0, .55].flatMap((o) => each([2.9, 3.35, 3.8, 4.25, 4.7, 5.15, 5.6], spot(o, 2.9, 2.2, c.shade, ` stroke="${dk}" stroke-width="1.2"`)));
+    const leg = (pts, a, near) => toes(...pts[2].slice(0, 2), [a - 40, a - 13, a + 13, a + 40], 6.4, near, c.line, 2.4) + limb(c, pts, near);
     return pet(`
-    ${floorShadow(60, 107, 46)}
     <g class="breathe">
-      <g class="tail-wag">${tail}</g>
-      ${leg}${mirror(leg)}
-      ${[[36, 57, -42], [44, 50, -24], [54.5, 47, -8], [65.5, 47, 8], [76, 50, 24], [84, 57, 42]].map(([x, y, a]) => put(x, y, a, skin("M-4.6 3L0 -8L4.6 3Z", c.shade, c.line, 2))).join("")}
-      ${skin("M30 92Q24 62 42 52Q60 44 78 52Q96 62 90 92Q60 106 30 92Z", c.body, c.line)}
-      ${pen("M50 56h.1M60 54h.1M70 56h.1M36 66h.1M84 66h.1", c.shade, 5)}
-      <g class="head-tilt">
-        ${skin("M34 90Q30 100 44 104Q60 109 76 104Q90 100 86 90Z", tint(c.body, .55), c.line)}
-        ${skin("M38 70Q38 59 47 58Q54 59 56 65H64Q66 59 73 58Q82 59 82 70Q86 78 90 86Q91 97 78 98Q60 102 42 98Q29 97 30 86Q34 78 38 70Z", c.body, c.line)}
-        <path d="M36 97l3 5.4l3.6 -4.4M45 98.6l3 5.6l4 -4.8M55 99.8l3 5.4l4 -5.4M65 99.6l3.6 5l3.4 -5.8M75 98.4l3.6 4.4l3 -5.4" fill="${TOOTH}" stroke="${c.line}" stroke-width="1.2"/>
-        ${pen("M52 84q2 -3 5 -1.4M68 84q-2 -3 -5 -1.4", c.line, 2.4)}
-        ${pen("M46 78h.1M74 78h.1M54 74h.1M66 74h.1M40 88h.1M80 88h.1", c.shade, 3.6)}
-        ${reye(47, 66, 5, GOLD, .36)}${reye(73, 66, 5, GOLD, .36)}
-      </g>
-    </g>`, "translate(-4.3 -4.3)");
+      ${leg([[60, 62, 7], [46, 50, 5.4], [33, 55, 4]], 175, c.body)}${leg([[68, 78, 7], [82, 90, 5.4], [74, 104, 4]], 110, c.body)}${leg([[84, 52, 7], [72, 37, 5.2], [59, 37, 3.8]], 190, c.body)}${leg([[92, 60, 7], [108, 70, 5.2], [106, 84, 3.8]], 100, c.body)}
+      ${rope(c, P, { marks: [...rows, ...each([.8, 1.2, 1.6, 2, 2.4], band(.07, dk, 1, .5))] })[0]}
+      ${crest(S, .5, 2.7, 8, () => 3.6, -1, c.shade, c.line, 1, 2.2)}
+      <g class="head-tilt">${put(47, 78, 138, `
+        <path d="M10 -13l2 -5.4l3 4.4M18 -11.6l2.4 -5.2l2.8 4.6M26 -11.6l3 -4.6l2 5M10 13l2 5.4l3 -4.4M18 11.6l2.4 5.2l2.8 -4.6M26 11.6l3 4.6l2 -5" fill="${TOOTH}" stroke="${c.line}" stroke-width="1.3"/>
+        ${skin("M-9 -11Q-2 -17 7 -14Q18 -12 28 -13Q41 -12 41 0Q41 12 28 13Q18 12 7 14Q-2 17 -9 11", c.body, c.line)}
+        ${pen("M12 -5L26 -6M12 5L26 6M19 0H27M-5 -5h.1M-5 5h.1", c.shade, 2.8)}
+        <circle cx="6" cy="-9.4" r="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/><circle cx="6" cy="9.4" r="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
+        <ellipse cx="35.4" cy="-4" rx="2" ry="1.5" fill="${c.line}"/><ellipse cx="35.4" cy="4" rx="2" ry="1.5" fill="${c.line}"/>`)}
+        ${reye(49.4, 89.4, 5, GOLD, .36)}${reye(36.8, 75.4, 5, GOLD, .36)}</g>
+    </g>`, "translate(-1.8 0)");
   },
 
   // ── Tortoise — high domed shell of ringed scutes on four elephant legs, long wrinkled neck, kind old face with a beak
@@ -442,27 +439,28 @@ export const ART_REPTILES = {
     </g>`, "translate(3.8 3.7) scale(0.95)");
   },
 
-  // ── Eastern Newt — a small slender eft mid-stride, tail carried high, black-ringed red spots along the side, big soft eye
+  // ── Newt — red-spotted: soft low body on short legs, two rows of black-ringed red spots, freckled belly, tail fin raised
   newt: (c) => {
-    const P = [[14, 26, 1.4], [16, 42, 3.4], [20, 58, 4.8], [31, 70, 6], [47, 73, 8.6], [64, 68, 9.4], [79, 60, 8.4], [88, 52, 7.6]];
-    const red = [1.4, 2.3, 3.1, 3.8, 4.5, 5.2, 5.9, 6.6].map((u) => [u, spot(-.25, u < 3 ? 1.8 : 2.4, u < 3 ? 1.8 : 2.4, "#ef4a3c", ` stroke="${deepen(c.line, .35)}" stroke-width="2"`)]);
-    const foot = (x, y, f) => toes(x, y, [55, 20, -12, -44], 5.4, f, c.line, 1.8);
+    const P = [[20, 24, 1.4], [10, 38, 4.4], [9, 56, 6.6], [18, 73, 7.4], [34, 82, 9.6], [52, 83, 12.4], [69, 77, 12], [82, 66, 10.6]];
+    const red = [1, 1.8, 2.5, 3.2, 3.8, 4.4, 5, 5.6, 6.2].map((u) => [u, spot(-.25, u < 3 ? 2 : 2.8, u < 3 ? 2 : 2.8, "#ef4a3c", ` stroke="${deepen(c.line, .35)}" stroke-width="2"`)]);
+    const foot = (x, y, f) => toes(x, y, [55, 20, -12, -44], 6, f, c.line, 2);
+    const [tail, trunk] = rope(c, P, { cuts: [3.5], under: [.4, 1, belly(c)], marks: red });
     return pet(`
-    ${floorShadow(58, 106, 38)}
+    ${floorShadow(56, 108, 42)}
     <g class="breathe">
-      ${foot(30, 97, c.shade)}${limb(c, [[44, 78, 5], [30, 86, 3.6], [29, 96, 2.6]], c.shade)}${foot(101, 88, c.shade)}${limb(c, [[80, 66, 4.6], [92, 76, 3.6], [100, 87, 2.6]], c.shade)}
-      <g class="tail-wag">${rope(c, P, { cuts: [3.2], under: [.4, 1, belly(c)], marks: red })[0]}</g>
-      ${rope(c, P, { cuts: [3.2], under: [.4, 1, belly(c)], marks: red })[1]}
-      ${pen("M47 78h.1M54 78h.1M62 75h.1M70 71h.1M51 81h.1M59 79h.1", c.line, 1.8, .7)}
-      ${foot(56, 104, c.body)}${limb(c, [[46, 77, 6], [54, 88, 4], [55, 103, 2.8]])}${foot(72, 104, c.body)}${limb(c, [[74, 68, 5.6], [66, 84, 3.8], [71, 103, 2.8]])}
+      ${foot(22, 102, c.shade)}${limb(c, [[36, 86, 6], [25, 92, 4.4], [21, 101, 3.2]], c.shade)}${foot(91, 101, c.shade)}${limb(c, [[74, 80, 6], [88, 88, 4.4], [90, 100, 3.2]], c.shade)}
+      <g class="tail-wag">${tail}</g>
+      ${trunk}
+      ${pen("M46 91h.1M54 91h.1M62 88h.1M70 84h.1M50 87.6h.1M59 85h.1M67 80h.1", c.line, 2, .7)}
+      ${foot(42, 105, c.body)}${limb(c, [[44, 85, 7.4], [36, 95, 5], [41, 104, 3.4]])}${foot(75, 105, c.body)}${limb(c, [[70, 81, 7.2], [66, 94, 5], [74, 104, 3.4]])}
       <g class="head-tilt">
-        ${skin("M82 46Q84 34 95 31Q106 30 112 39Q114 46 107 49Q97 55 92 59", c.body, c.line)}
-        <path d="M91 57Q98 52 107 48Q111 46 111.6 42Q102 48 92 46Z" fill="${belly(c)}"/>
-        ${pen("M112 41.6Q102 48.4 93 44.6", c.line, 1.9)}<circle cx="108.6" cy="37" r="1" fill="${c.line}"/>
-        ${pen("M88 44h.1M86 49h.1", c.shade, 2.6)}
-        ${reye(97, 38, 4.8, GOLD, .62)}
+        ${skin("M72 60C72 44 82 34 95 33C107 33 115 41 114 50C113 59 104 63 97 68C91 73 88 76 84 79", c.body, c.line)}
+        <path d="M85 76C90 72 98 66 105 61Q112 57 113 51C104 60 92 58 82 57C85 62 86 68 85 76Z" fill="${belly(c)}"/>
+        ${pen("M113 50.6C104 60 94 59 86 54.6", c.line, 2)}<circle cx="109" cy="43.6" r="1.1" fill="${c.line}"/>
+        ${pen("M78 52h.1M81 46h.1M77 59h.1", "#ef4a3c", 3.4)}
+        ${reye(94, 45, 6, GOLD, .62)}${pen("M88 38.6Q94 35.4 100 39", c.line, 2)}<ellipse cx="88" cy="57.4" rx="3.6" ry="2.2" fill="#e8837e" opacity=".5"/>
       </g>
-    </g>`, "translate(-2.4 -1.8)");
+    </g>`, "translate(5.2 2.4) scale(.94)");
   },
 
   // ── Axolotl — floating, wide smiling head toward us, three feathery gills on each side, long finned tail sweeping behind

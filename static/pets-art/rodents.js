@@ -28,14 +28,15 @@ const whiskL = (c, x, y, l = 11) => line(`M${x} ${y}L${x - l} ${y - 3}M${x} ${y 
 const teeth = (x, y, w = 3.4, h = 6, col = "#fffdf4") => `<path d="M${r1(x - w)} ${y}H${r1(x + w)}V${r1(y + h - 1.5)}Q${r1(x + w / 2)} ${r1(y + h + 0.6)} ${x} ${r1(y + h - 1)}Q${r1(x - w / 2)} ${r1(y + h + 0.6)} ${r1(x - w)} ${r1(y + h - 1.5)}ZM${x} ${y}V${r1(y + h - 1)}" fill="${col}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>`;
 
 export const ART_RODENTS = {
-  // ── Ferret — long arched back on four short legs, dark legs and tail, pale face with a bandit mask across the eyes
-  ferret: (c) => `
-    <g class="tail-wag">${tube("M90 82C100 84 108 78 109 64", c.shade, c.line, 9)}</g>
-    <g class="breathe">${shape(c, "M50 86L50 104Q50 108 46 108H38Q35 105 40 102L42 86ZM82 86L82 104Q82 108 78 108H70Q67 105 72 102L74 86Z", deepen(c.shade, 0.3))}
-      ${shape(c, "M22 58C34 60 40 50 54 44C76 36 98 50 98 72C99 84 95 92 94 96L95 104Q95 108 91 108H82Q79 105 84 102L82 92C80 86 74 82 66 82C54 82 46 88 40 90L40 104Q40 108 36 108H27Q24 105 29 102L28 88C20 80 18 66 22 58Z")}
-      ${paint("M29.6 92H38.8V104Q38.8 106.8 36 106.8H28Q26.6 105 30.2 102.6ZM83.4 92L93 92.6L93.8 104Q93.8 106.8 91 106.8H83Q81.6 105 85.2 102.6Z", deepen(c.shade, 0.3))}${line("M60 49Q78 46 88 58", c.shade, 3)}${line("M78 66C86 68 90 78 84 88", c.line, 2)}${paint("M24 68C32 78 40 84 46 85C40 89 34 91 29.4 88C23 82 22 74 24 68Z", belly(c))}</g>
-    <g class="head-tilt">${at(36, 42, shape(c, sym(-18, [6, -18, 11, -17, 15, -13], [17, -20, 27, -17, 25, -8], [24, -5, 23, -4, 21, -3], [24, 5, 18, 12, 12, 16], [8, 21, 4, 22, 0, 22]), belly(c)) + twin(paint("M18 -12C20 -15 24 -13 23 -8.6C22 -6.6 21 -6 20 -5.8Z", c.shade)) + paint(sym(-16.8, [6, -16.8, 10, -16, 14, -12], [9, -9, 4, -9, 0, -9]), c.body)
-      + twin(paint("M0 -3C6 -9 16 -9 20.6 -2C20 5 14 8 9 5C5 3 3 5 0 5Z", deepen(c.line, 0.45)) + `<ellipse cx="10" cy="-1" rx="4.6" ry="4.9" fill="${PALE}"/>`) + ceye(-10, -1, 3.3) + ceye(10, -1, 3.3) + whisk(c, 9, 12, 14) + `<g transform="translate(0 10)"><path d="M-3.6 -1.6Q0 -3.4 3.6 -1.6Q3 3 0 3.6Q-3 3 -3.6 -1.6Z" fill="${PINK_LINE}"/></g>` + line("M0 13.6Q-1 17 -5 15.6M0 13.6Q1 17 5 15.6", INK, 1.5))}</g>`,
+  // ── Ferret — mid war-dance: back humped high, dark legs and tail, pale face with a bandit mask across the eyes
+  ferret: (c) => { const D = deepen(c.shade, 0.3), F = deepen(D, 0.25); return `
+    <g class="tail-wag">${shape(c, "M92 74C102 70 106 58 107 44Q108 36 112 40C116 54 114 80 99 90Z", D)}${line("M110 50Q109 66 100 78", tint(D, 0.25), 1.8)}</g>
+    <g class="breathe">${shape(c, "M54 86L55 99L52 104Q51 108 55 108H64Q66 105 65 100L68 88ZM80 86L79 99L76 104Q75 108 79 108H88Q90 105 89 100L92 88Z", F)}
+      ${shape(c, "M24 72C24 58 34 52 46 54C56 56 60 42 76 42C94 42 105 56 104 74C104 82 102 88 101 93L101 103Q102 108 98 108H87Q84 105 87 101L88 94C78 90 66 92 54 94L53 103Q54 108 50 108H39Q36 105 39 101L40 95C29 92 24 84 24 72Z")}
+      ${paint("M41 92Q47 96 52.6 94L51.8 103Q52 106.8 49 106.8H40Q38 105 40.2 101ZM89 90Q95 94 99.8 91L99.8 103Q100.4 106.8 97 106.8H88Q86.4 105 88.4 101Z", D)}${paint("M52 90C64 84 78 86 88 91C78 89 66 90.6 54 92.8Z", belly(c))}
+      ${line("M62 53Q68 47 76 47M82 48Q92 51 97 60M66 61l5-3M77 56l6 1M88 63l4 4", c.shade, 2.4)}${line("M84 70C92 70 97 78 94 87", c.line, 2)}${line("M43 105v2M47 105v2M91 105v2M95 105v2", tint(D, 0.4), 1.4)}</g>
+    <g class="head-tilt">${at(34, 60, shape(c, sym(-20, [6, -20, 12, -19, 16, -15], [19, -23, 30, -19, 27, -8], [26, -5, 25, -4, 23, -3], [27, 6, 20, 13, 13, 18], [9, 23, 4, 24, 0, 24]), belly(c)) + twin(paint("M19 -13C21 -17 26 -14 25 -9C24 -6.6 23 -6 22 -5.8Z", PINK)) + paint(sym(-18.8, [6, -18.8, 11, -18, 15, -13], [10, -9, 4, -8, 0, -6]), c.body)
+      + twin(paint("M0 -3C6 -10 18 -10 23 -2C22 6 15 9 10 6C6 3 3 5 0 5Z", deepen(c.line, 0.45)) + `<ellipse cx="11" cy="-1" rx="5.4" ry="5.8" fill="${PALE}"/>`) + ceye(-11, -1, 4) + ceye(11, -1, 4) + whisk(c, 9, 13, 14) + paint("M-4 8.4Q0 6.4 4 8.4Q3.4 13 0 13.8Q-3.4 13 -4 8.4Z", PINK_LINE) + line("M0 13.8Q-1 18 -5.6 16.4M0 13.8Q1 18 5.6 16.4", INK, 1.5))}</g>`; },
 
   // ── Weasel — standing tall and thread-thin to look around, brown above with a clean pale front, short plain tail
   weasel: (c) => `
@@ -45,23 +46,26 @@ export const ART_RODENTS = {
     <g class="head-tilt">${at(56, 28, shape(c, sym(-18, [7, -18, 11, -16, 14, -12], [18, -17, 24, -13, 22, -6], [21, -3, 20, -2, 19, -1], [20, 6, 14, 10, 10, 15], [7, 20, 3, 21, 0, 21])) + twin(paint("M16.6 -10.6C19 -12.6 21.6 -10.6 20.6 -7C20 -5.4 19 -4.8 18 -4.6Z", PINK)) + paint(sym(9, [6, 8, 12, 6, 16.6, 5], [15, 9, 11, 11, 9, 14.4], [6, 19, 3, 19.6, 0, 19.6]), belly(c))
       + peep(c, -8.6, -2, 3.3) + peep(c, 8.6, -2, 3.3) + whisk(c, 8, 9, 14) + muzzle(0, 8, 3.6, 3.4))}</g>`,
 
-  // ── Stoat — bounding at full stretch: humped back, forepaws reaching, white underside and the black-tipped tail that marks it
+  // ── Stoat — caught mid-step with its head up: long thin body, white bib and belly, the black-tipped tail that marks it
   stoat: (c) => `
-    <g class="tail-wag">${tube("M88 58C98 52 100 40 95 26", c.body, c.line, 7.4)}${shape(c, "M93 38C89 30 90 20 98 11C105 19 107 31 102.4 39Q97 42 93 38Z", INK, 2)}</g>
-    <g class="breathe">${shape(c, "M74 74C80 84 78 92 70 98Q64 100 66 104Q74 107 84 98C90 90 90 80 86 72Z", c.shade)}${shape(c, "M36 74C32 82 26 86 16 88Q11 91 15 95Q28 96 42 84Z", c.shade)}
-      ${shape(c, "M34 48C44 52 50 42 62 38C78 33 96 44 97 62C98 76 100 86 106 94Q110 99 105 103Q98 104 94 98C88 90 84 84 78 80C68 74 58 78 50 84C42 92 36 98 26 102Q18 104 18 99C18 95 26 92 30 86C24 78 26 60 34 48Z")}
-      ${paint("M31 64C34 74 44 76 54 73C64 70 74 72 82 80C74 74.6 62 74 50 82C42 90 34 97 25.4 100.6Q20 101.6 19.6 99C22 95 28 93 32 86C28 80 28 70 31 64Z", belly(c))}${line("M80 58C90 62 93 70 90 80", c.line, 2.1)}</g>
-    <g class="head-tilt">${shape(c, "M39 34C38 26 46 21 51 25C56 30 53 37 48 40")}${shape(c, "M10 53C16 46 22 36 34 34C46 32 54 40 53 51C52 62 42 67 32 66C24 66 16 64 11 60Q7 57 10 53Z")}${paint("M43 33C43 29 47 26.6 49.6 28.6C51 31 49.6 35 47 36.6Z", PINK)}
-      ${paint("M11 58C18 57 24 56 30 57.6C36 60 42 58 48 57C46 62.6 40 65 32 64.8C24 64.6 16 62.6 11 58Z", belly(c))}${whiskL(c, 21, 56, 12)}${peep(c, 31, 48, 3.8)}<ellipse cx="11" cy="54.6" rx="2.9" ry="2.4" fill="${INK}"/>${line("M13.6 59Q18 61 22 59", INK, 1.5)}</g>`,
+    <g class="tail-wag">${tube("M94 76C108 76 110 60 104 44", c.body, c.line, 7)}${shape(c, "M100 47C95 36 98 22 106 12C113 22 115 36 109 46Q104 50 100 47Z", INK, 2)}${line("M104 40Q103 30 106 22", "#5b626d", 1.6)}</g>
+    <g class="breathe">${shape(c, "M49 78C46 88 40 92 33 95L25 97Q21 101 26 103H35C46 101 56 94 60 82ZM80 84C82 90 84 94 82 99L76 102Q73 107 78 108H88Q92 107 92 102C94 94 92 88 88 82Z", c.shade)}
+      ${shape(c, "M22 44C22 58 28 66 31 76C34 84 38 90 38 99L33 103Q31 108 36 108H47Q51 107 50 101L51 88C58 84 66 85 72 89C78 93 84 92 90 98L95 103Q94 108 99 108H106Q111 107 109 102C104 96 100 92 100 86C104 72 98 58 82 57C70 56 62 62 54 58C48 55 50 48 50 38Z")}
+      ${paint("M24.4 50C30 52 36 52 38 58C41 68 46 78 52 82C60 80 68 82 74 87C66 84.6 58 84.4 50 87.4C46 92 42 92 39.6 92C38 82 33 76 31 70C27 62 24 58 24.4 50Z", PALE)}${line("M84 70C94 72 98 80 94 90", c.line, 2.1)}${line("M66 65l6-1M78 63l6 .6M72 72l5-.6M60 68l5 0", c.shade, 2)}${line("M37 105v2M41 105v2M100 105v2M104 105v2", c.line, 1.4)}</g>
+    <g class="head-tilt">${shape(c, "M46 20C44 10 54 6 58 12C61 18 57 26 51 28")}${paint("M49.4 19C48.6 13 53.6 11 55.6 14.4C56.6 18 54.6 22 52 23.4Z", PINK)}${shape(c, "M10 34C16 27 22 18 34 16C48 14 57 24 55 35C53 47 42 51 30 50C22 49 15 46 11 42Q7 38 10 34Z")}
+      ${shape(c, "M38 18C36 9 45 5 50 10C53 16 50 23 45 26")}${paint("M41 17.6C40.6 12 45 10 47.4 13C48.4 17 46.6 20 44 21.6Z", PINK)}${paint("M10.6 39.4C18 38 26 38 32 40C40 42 46 43 50 44.6C44 49.6 37 49.4 30 48.8C22 48 15 45 10.6 39.4Z", PALE)}
+      ${whiskL(c, 22, 38, 12)}${peep(c, 32, 30, 4.4)}${line("M27.6 23.4Q32 21 36.6 23", c.line, 2)}<ellipse cx="11.4" cy="35.6" rx="3.3" ry="2.7" fill="${INK}"/><circle cx="10.6" cy="34.8" r=".8" fill="#fff"/>${line("M12.6 40Q18 43.6 25 41", INK, 1.6)}</g>`,
 
-  // ── Chinchilla — a dense fluffy ball with big thin rounded ears, long whiskers, tiny hands and a brushy curled tail
+  // ── Chinchilla — a dense ball of fluff in side view: huge thin ears, long whiskers, tiny hands at its mouth, a brush of a tail curled up
   chinchilla: (c) => `
-    <g class="tail-wag">${shape(c, "M80 98C88 98 92 90 88 82L84 78L91 76L90 69L97 71L100 64L104 70L111 69L109 77L114 82L109 87L111 95L104 97L101 104L94 103L88 109L78 107Z", c.shade)}</g>
-    <g class="breathe">${at(54, 0, shape(c, sym(50, [18, 50, 28, 58, 31, 66], [32, 68, 34, 69, 36, 69], [35, 72, 35, 74, 36, 77], [37, 79, 38, 80, 39, 81], [37, 84, 36, 86, 36, 89], [36, 91, 36, 92, 37, 94], [33, 95, 32, 97, 30, 101], [22, 108, 12, 108, 0, 108])) + paint(sym(66, [12, 66, 21, 76, 21, 88], [21, 100, 10, 105, 0, 105]), belly(c))
-      + twin(shape(c, "M8 103C12 99 24 99 26 104C26 109 12 109 7 108Q5 106 8 103Z", PINK, 2) + shape(c, "M20 68C20 76 14 82 7 82C3 81 4 77 7 76C10 75 11 72 11 69")))}</g>
-    <g class="head-tilt">${at(54, 46, twin(shape(c, "M10 -14C7 -28 17 -37 29 -35C42 -33 46 -19 38 -9C32 -2 24 -1 18 -4Z") + paint("M15 -13C13 -24 20 -31 29 -30C38 -28 40 -19 34 -12C29 -7 24 -6 19 -8Z", tint(PINK, 0.15)) + line("M21 -12L28 -21M25 -9L34 -16", PINK_LINE, 1.3, 0.5))
-      + shape(c, sym(-20, [9, -20, 18, -15, 21, -7], [23, -4, 26, -2, 28, 0], [26, 2, 26, 4, 27, 7], [24, 8, 23, 10, 22, 13], [16, 21, 8, 22, 0, 22])) + paint(sym(4, [8, 4, 15, 8, 15, 12], [13, 18, 6, 20, 0, 20]), belly(c)) + whisk(c, 11, 8, 20) + line("M13 14Q24 18 30 24M-13 14Q-24 18 -30 24", tint(c.line, 0.4), 1.1)
-      + peep(c, -11.6, -2, 4.8) + peep(c, 11.6, -2, 4.8) + `<path d="M-3.6 6Q0 4 3.6 6Q2.6 10 0 10.4Q-2.6 10 -3.6 6Z" fill="${PINK_LINE}"/>` + line("M0 10.4v2.2Q-1.4 15.6 -5 14M0 12.6Q1.4 15.6 5 14", INK, 1.5))}</g>`,
+    <g class="tail-wag">${shape(c, "M86 98C98 94 96 78 91 66C87 52 90 38 101 34C104 31 108 34 107 37C112 38 113 43 111 46C115 50 115 55 112 58C115 63 114 69 111 71C113 77 111 83 107 84C107 91 103 96 99 96C97 102 93 105 88 104Z", c.shade)}${line("M101 42Q96 54 101 66M106 52Q103 62 105 74M100 74Q102 82 98 90", tint(c.shade, 0.35), 2)}</g>
+    <g class="breathe">${shape(c, "M34 52C48 36 74 36 88 52L94 55L92 60C99 70 101 82 98 92L100 97L94 98C90 106 82 108 72 108H42C30 106 22 96 23 84L19 82L23 76C22 66 26 58 34 52Z")}
+      ${paint("M24.6 78C30 86 36 88 44 88C50 96 56 104 66 106.6H42C31 105 24 96 24.6 78Z", belly(c))}${line("M92 104C97 88 84 76 72 82C62 88 62 98 67 104", c.line, 2.2)}${line("M66 50q4-3 7-1M78 54q4-1 6 2M70 62q4-3 7-1M83 66q4-1 6 2M62 72q4-2 6 0", c.shade, 2.4)}
+      ${shape({ line: PINK_LINE }, "M58 106C62 100 80 100 83 104C83 109 78 110 60 109.6Q56 109 58 106Z", PINK, 1.8)}</g>
+    <g class="head-tilt">${shape(c, "M54 32C48 18 56 8 67 10C79 13 80 30 68 38Z", c.shade)}${shape(c, "M12 58C13 48 22 35 38 32C54 30 67 40 67 55C67 72 54 82 40 81C32 82 25 80 21 74C14 72 9 66 12 58Z")}${paint("M13 62C20 58 30 60 34 66C38 74 34 80 30 79.4C26 79 23 77 21.6 73C16 71 12 67 13 62Z", belly(c))}
+      ${shape(c, "M37 39C22 30 22 10 38 6.6C56 4 64 22 55 38Q46 44 37 39Z")}${paint("M40 35C29 27 30 14 40 11.6C52 11 57 24 51 34.6Q46 38 40 35Z", tint(PINK, 0.1))}${line("M45 34Q43 24 41 17M48 33Q49 25 47 18", PINK_LINE, 1.2, 0.5)}
+      ${line("M24 66Q14 68 6 76M25 68Q17 74 12 84M26 69Q22 78 22 88M23 63Q13 61 6 62", tint(c.line, 0.4), 1.1)}${peep(c, 33, 54, 5.4)}${line("M27.6 45.6Q32 42.6 37 44.4", c.line, 2)}${paint("M9.6 58.6Q13 55 16.4 57.4Q16 62 12.4 63Q9 62 9.6 58.6Z", PINK_LINE)}${line("M12.6 63Q13.4 68 20 67.6", INK, 1.6)}<ellipse cx="40" cy="66" rx="4.6" ry="3" fill="${PINK}" opacity=".6"/></g>
+    <g class="breathe">${shape(c, "M46 82C44 90 36 92 28 88C24 86 25 81 29 81C34 82 37 80 38 77")}${line("M27.6 83.6l-3-1M28.4 86.8l-3 1", PINK_LINE, 1.8)}</g>`,
 
   // ── Capybara — barrel body on short legs with no tail, deep blunt square muzzle, tiny ears set far back, sleepy eye
   capybara: (c) => `
@@ -138,14 +142,17 @@ export const ART_RODENTS = {
       ${line("M8 74C18 72 24 69 34 66", "#2c5c2a", 5)}${line("M8 74C18 72 24 69 34 66", "#7fc566", 2.6)}${shape({ line: "#2c5c2a" }, "M12 73C6 66 7 56 13 49C19 56 20 65 16 72Z", "#7fc566", 1.7)}</g>
     ${paint("M9 88C24 81 36 93 52 87C68 81 80 93 94 87C102 84 108 85 111 88C110 101 97 109.6 60 109.6C25 109.6 10 102 9 88Z", "#4fb0da")}${line("M24 98q8 -3 15 0M54 100q9 -3 17 0M84 97q7 -3 13 0M40 105q7 -2 13 0", "#bfe6f5", 2)}`,
 
-  // ── Pika — an egg of fur with round pale-rimmed ears and no tail, carrying a bouquet of alpine flowers crosswise in its mouth
+  // ── Pika — a tailless loaf with round pale-rimmed ears, hurrying home over the rocks with a mouthful of flowers for its hay pile
   pika: (c) => `
-    ${shape({ line: "#4b5058" }, "M10 112C12 100 26 96 42 97L82 95C98 95 110 102 111 112Z", "#848b95")}${line("M24 106L36 103M80 102L92 105", "#666d77", 2.2)}
-    <g class="breathe">${at(60, 0, shape(c, sym(40, [26, 40, 38, 60, 38, 80], [38, 96, 22, 102, 0, 102])) + paint(sym(66, [14, 66, 22, 78, 22, 88], [20, 97, 10, 99, 0, 99]), belly(c)) + twin(shape(c, "M8 97C13 91 25 92 26 98C25 104 13 104 7 102Q5 99 8 97Z") + line("M13 98v3M17.6 98v3.4", c.line, 1.3) + line("M32 68Q36 76 35 86M28 64l2 4", c.shade, 2.4)))}</g>
-    <g class="head-tilt">${at(60, 44, twin(`<ellipse cx="22" cy="-19" rx="11.6" ry="12" fill="${tint(c.body, 0.5)}" stroke="${c.line}" stroke-width="2.4"/><ellipse cx="21.6" cy="-18" rx="7.6" ry="8" fill="${c.shade}"/>`) + shape(c, sym(-24, [16, -24, 30, -13, 30, 2], [30, 17, 17, 24, 0, 24])) + paint(sym(4, [9, 4, 14, 8, 14, 13], [13, 20, 6, 22, 0, 22]), belly(c)) + whisk(c, 10, 9, 21)
-      + line("M-26 21C-14 14 12 14 28 18M-24 15C-12 15 10 17 26 24", "#4f9a48", 2.8) + twin(paint("M14 16C18 10 23 9 26 10C25 14 20 17 14 17Z", "#6cbf5c"))
-      + [[-28, 20, "#f7d44c"], [-26, 12, "#c58be0"], [30, 17, "#c58be0"], [27, 25, "#f7d44c"]].map(([x, y, k]) => `<g fill="${k}">${[0, 1, 2, 3, 4].map((i) => `<circle cx="${r1(x + 3.6 * Math.sin(i * 1.257))}" cy="${r1(y - 3.6 * Math.cos(i * 1.257))}" r="2.6"/>`).join("")}</g><circle cx="${x}" cy="${y}" r="2" fill="#fff6d6"/>`).join("")
-      + peep(c, -13, -2, 4.2) + peep(c, 13, -2, 4.2) + muzzle(0, 9, 4.4, 3.4))}</g>`,
+    ${shape({ line: "#4b5058" }, "M6 113C8 102 20 97 36 99L60 95L90 97C106 97 113 104 114 113Z", "#848b95")}${line("M30 106L42 103M84 103L96 106M58 108L68 106", "#666d77", 2.2)}
+    <g class="breathe">${shape(c, "M86 82C92 88 92 94 88 97L94 99Q97 103 92 104H78Z", c.shade)}${shape(c, "M36 44C52 26 86 28 100 50C112 70 110 92 96 99C88 103 60 102 44 100C32 94 28 60 36 44Z")}
+      ${paint("M40 82C50 92 74 96 100 93C94 100 84 101 70 100.6C58 101 48 100 44 98.6C41 94 40 88 40 82Z", belly(c))}${line("M62 40q5-2 9 0M78 44q5 0 8 3M66 52q5-2 9 0M84 58q5 0 7 4M70 64q4-2 8 0M94 72q4 2 4 6", c.shade, 2.6)}${line("M100 90C100 74 84 68 74 78C69 85 70 92 74 97", c.line, 2.2)}
+      ${shape(c, "M70 96C76 91 92 92 94 97C94 103 80 103 69 102Q66 99 70 96Z")}${shape(c, "M44 82C46 90 44 96 38 97Q32 99 35 103H48C56 102 58 92 58 84")}${line("M39 100v2.4M43 100v2.4M74 99.6v2M78 99.6v2", c.line, 1.4)}</g>
+    <g class="head-tilt">${[[60, 25, 11], [42, 27, 13]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${tint(c.body, 0.55)}" stroke="${c.line}" stroke-width="2.4"/><circle cx="${x - 0.6}" cy="${y + 1.4}" r="${r1(r * 0.66)}" fill="${c.shade}"/>`).join("")}
+      ${shape(c, "M16 58C18 46 28 35 42 34C58 34 69 44 69 60C69 76 58 86 42 86C28 86 18 80 15 70Q13 63 16 58Z")}${paint("M16 66C22 62 32 64 36 70C40 78 38 84 32 83.6C24 82 17 76 16 66Z", belly(c))}
+      ${line("M34 72C26 74 18 76 9 73M32 74C24 80 18 84 10 85", "#4f9a48", 2.6)}${paint("M24 74C18 66 12 64 7 65C8 71 14 75 24 74ZM24 79C22 87 17 91 12 92C12 86 16 80 24 79Z", "#6cbf5c")}
+      ${[[10, 74, "#f7d44c"], [12, 85, "#c58be0"], [19, 65, "#f49ab0"]].map(([x, y, k]) => `<g fill="${k}">${[0, 1, 2, 3, 4].map((i) => `<circle cx="${r1(x + 3.4 * Math.sin(i * 1.257))}" cy="${r1(y - 3.4 * Math.cos(i * 1.257))}" r="2.5"/>`).join("")}</g><circle cx="${x}" cy="${y}" r="1.9" fill="#fff6d6"/>`).join("")}
+      ${line("M33 68Q42 70 50 78M35 65Q45 64 54 68", tint(c.line, 0.4), 1.1)}${peep(c, 37, 54, 4.8)}${line("M31.6 46.4Q36 43.4 41 45", c.line, 2)}<ellipse cx="17" cy="59" rx="3.4" ry="2.8" fill="${INK}"/><circle cx="16" cy="58" r=".9" fill="#fff"/>${line("M20 65Q28 70 35 68", INK, 1.7)}<ellipse cx="46" cy="66" rx="4.4" ry="2.8" fill="${PINK}" opacity=".6"/></g>`,
 
   // ── Degu — crouched in profile with its hands up: big thin bare ears, pale eye ring, orange teeth and a long tail with a black brush
   degu: (c) => `
@@ -156,14 +163,15 @@ export const ART_RODENTS = {
       ${shape(c, "M36 45C28 34 32 21 43 20C55 20 60 33 53 45Q45 51 36 45Z")}${paint("M39.6 42C34 34 37 25 43.4 25C51 26 54 34 49.6 42Q45 45.4 39.6 42Z", "#c9a5a0")}
       ${paint("M13.6 67C20 63 30 66 38 66C46 66 50 70 46 74C38 79 18 78 13.6 67Z", belly(c))}<ellipse cx="33" cy="55" rx="6.8" ry="6.6" fill="${tint(c.body, 0.55)}"/>${teeth(17.4, 69.4, 2.4, 4.8, "#f0a23c")}${whiskL(c, 22, 62, 12)}${ceye(33, 55, 4.2)}<ellipse cx="13.4" cy="60.4" rx="3.2" ry="2.7" fill="${INK}"/>${line("M14 65Q17 70 25 68.6", INK, 1.5)}</g>`,
 
-  // ── Vole — a plump little loaf in profile: blunt round face, ears almost lost in the fur, stubby legs, short tail, a grass stem to chew
+  // ── Vole — a round blunt-faced ball with ears almost lost in its fur, a stub of a tail, nibbling a grass stem in the grass
   vole: (c) => `
-    <g class="tail-wag">${tube("M94 92C102 92 108 88 110 80", c.shade, c.line, 4.6)}</g>
-    <g class="breathe">${shape(c, "M22 64C30 44 56 36 76 42C98 48 108 74 100 92C96 101 88 104 76 104H40C24 102 14 88 22 64Z")}${paint("M20 80C26 88 40 90 52 90C70 92 86 94 97 92C92 100 86 102.6 76 102.6H40C28 101 20 92 20 80Z", belly(c))}
-      ${line("M94 98C98 84 84 74 73 82C67 88 68 96 73 101", c.line, 2.2)}${line("M62 50l5 2M74 50l5 3M66 60l5 2M80 60l5 3M58 68l5 2M90 66l3 4", tint(c.body, 0.3), 2.1)}${shape({ line: PINK_LINE }, "M70 101C76 98 88 98 90 102C89 107 74 107 68 106Q66 104 70 101Z", PINK, 1.8)}</g>
-    <g class="head-tilt">${shape(c, "M50 38C50 29 60 28 62 35C63 40 59 44 55 45")}${shape(c, "M14 62C16 46 30 34 44 36C58 38 64 50 62 62C60 76 48 83 36 82C22 82 13 74 14 62Z")}${shape(c, "M46 45C44 35 55 32 58 40C59 47 52 51 47 49")}${paint("M49 45C48.6 39.6 54 38 55.4 42.4C55 46 51.6 47.4 49 45Z", PINK)}
-      ${paint("M15.4 66C20 64 28 66 36 68C44 70 48 76 42 79C32 82.6 18 78 15.4 66Z", belly(c))}${whiskL(c, 24, 63, 12)}${peep(c, 35, 54, 4)}<ellipse cx="15.6" cy="61" rx="3" ry="2.6" fill="${PINK_LINE}"/>${line("M17 66.6Q21 71 28 69", INK, 1.6)}</g>
-    <g class="breathe">${line("M33 98C32 88 28 78 22 69", "#2c5c2a", 4.8)}${line("M33 98C32 88 28 78 22 69", "#7fc566", 2.4)}${shape(c, "M46 84C46 94 40 97 34 95C30 93 32 89 36 89")}${shape({ line: PINK_LINE }, "M37 88C32 86 27 88 28 91C30 94 36 94 39 92Z", PINK, 1.7)}</g>`,
+    ${line("M13 108Q12 84 20 62M22 108Q22 92 14 78M104 108Q106 86 98 66M97 108Q98 94 107 80", "#3f7a3a", 5)}${line("M13 108Q12 84 20 62M22 108Q22 92 14 78M104 108Q106 86 98 66M97 108Q98 94 107 80", "#6cae5c", 2.4)}
+    <g class="tail-wag">${tube("M86 101C96 104 103 100 105 92", PINK, PINK_LINE, 4)}</g>
+    <g class="breathe">${at(58, 0, shape(c, sym(24, [24, 24, 40, 42, 40, 68], [41, 78, 44, 100, 28, 107], [18, 109, 8, 109, 0, 109])) + paint(sym(68, [16, 68, 28, 78, 27, 92], [26, 103, 14, 107, 0, 107]), belly(c)) + twin(line("M36 74q-4 5-3 11M39 84q-4 5-3 10", c.shade, 2.4) + shape({ line: PINK_LINE }, "M7 106C10 100 26 99 28 104C28 110 14 111 8 110Q5 109 7 106Z", PINK, 1.8)))}</g>
+    <g class="head-tilt">${at(58, 48, twin(shape(c, "M18 -22C20 -32 34 -32 35 -21C35 -15 31 -11 27 -10") + paint("M22 -21C24 -27 31 -26 31 -20C31 -17 29 -15 27 -14Z", PINK) + line("M17 -20l3 -5M22 -17l5 -3", c.line, 2)) + paint(sym(3, [12, 3, 24, 8, 24, 17], [22, 27, 10, 29, 0, 29]), belly(c)) + line("M-5 -23L-3 -28L0 -24L4 -28L5 -23M-6 -15q2 -3 5 -1M4 -15q2 -3 5 -1M-2 -9q2 -2 4 0", c.shade, 2.2)
+      + twin(line("M8 -9.6Q13 -13 18 -10", c.line, 2.2) + `<ellipse cx="24" cy="11" rx="4.6" ry="3" fill="${PINK}" opacity=".6"/>`) + peep(c, -14, 0, 5) + peep(c, 14, 0, 5) + whisk(c, 13, 13, 18) + paint("M-5 7Q0 4 5 7Q4 12.6 0 13.4Q-4 12.6 -5 7Z", PINK_LINE) + line("M0 13.4v2.6Q-2 20 -7 18M0 16Q2 20 7 18", INK, 1.6))}</g>
+    <g class="breathe">${line("M36 60Q48 74 62 76Q76 78 88 74", "#2c5c2a", 5)}${line("M36 60Q48 74 62 76Q76 78 88 74", "#8fcf72", 2.6)}${[[34, 57, 50], [38, 60, 20], [33, 62, 80]].map(([x, y, a]) => `<ellipse rx="4.4" ry="2.2" transform="translate(${x} ${y}) rotate(${a})" fill="#d9c069" stroke="#8a7430" stroke-width="1.2"/>`).join("")}
+      ${shape(c, "M22 74C22 84 32 88 42 82C48 78 46 72 41 73")}${shape(c, "M94 74C94 84 84 88 74 84C68 80 70 74 75 74")}${line("M42 73l3-2M45 76l3.4-.8M44.6 79l3.4.6M74 74l-3-1.6M71 77l-3.4-.4M72 80.4l-3.4.8", PINK_LINE, 2)}</g>`,
 
   // ── Shrew — tiny velvet body behind a very long whiskery snout that bends upward, pin eyes, a beetle in its sights
   shrew: (c) => `
@@ -184,21 +192,22 @@ export const ART_RODENTS = {
     <g class="head-tilt">${at(60, 36, twin(shape(c, "M12 -12C11 -24 22 -31 30 -25C34 -17 28 -8 20 -4Z") + paint("M16 -12C16 -20 23 -25.4 27.4 -21.6C29 -16 25 -10 20 -8Z", PINK)) + shape(c, sym(-19, [12, -19, 22, -11, 23, 0], [23, 10, 12, 17, 0, 19])) + paint("M0 -18C4 -14 3.6 -4 0 4C-3.6 -4 -4 -14 0 -18Z", INK) + twin(line("M20 -8Q16 -13 9 -11", INK, 2.4)) + twin(paint("M0 8C5 5 14 6 20.6 5C17 12 9 16.6 0 17.2Z", belly(c)))
       + whisk(c, 8, 9, 18) + peep(c, -11.6, 0, 5.6) + peep(c, 11.6, 0, 5.6) + `<path d="M-3 7Q0 5.4 3 7Q2.4 10.4 0 10.8Q-2.4 10.4 -3 7Z" fill="${PINK_LINE}"/>` + line("M0 10.8Q-1.2 14.4 -4 13.4M0 10.8Q1.2 14.4 4 13.4", INK, 1.4))}</g>`,
 
-  // ── Flying Squirrel — banking down in side view, all four paws spread, white underside, flat feather tail streaming behind
-  flyingsquirrel: (c) => `
-    <g class="tail-wag">${shape(c, "M76 48C82 34 92 22 106 10Q113 9 113 17C112 34 102 50 86 60Z", c.shade)}${line("M83 50C89 38 97 27 107 16M92 45l1 -9M98 39l6 -4M95 33l-3 -6M101 27l-2 -5", tint(c.shade, 0.35), 1.7)}</g>
-    <g class="breathe">${shape(c, "M34 48C28 40 20 34 14 24C36 26 66 24 90 30C88 42 88 52 84 60Z", c.shade)}${shape(c, "M36 78C34 90 32 98 28 107C52 104 76 98 102 92C96 80 92 68 86 56Z", c.shade)}${paint("M41 80C40 90 38 96 35 102C54 99 74 94 95 89C90 80 87 72 82 62Z", belly(c))}
-      ${line("M46 82Q48 91 46 99M60 78Q64 88 63 96M74 72Q80 82 81 91", c.shade, 1.6)}${shape(c, "M30 52C44 38 74 38 88 48C94 56 88 66 76 72C62 80 44 86 34 78Z")}${paint("M36 78C44 74 62 72 86 58C84 66 76 70 70 74C58 80 44 84 36 78Z", PALE)}
-      ${["M14 25l-6 -1M14 25l-4 -5M14 25l1 -6", "M90 31l5 -3M90 31l6 2M90 31l2 -6", "M28 106l-6 -1M28 106l-4 4M28 106l2 5", "M101 92l6 -2M101 92l6 4M101 92l1 6"].map((d) => line(d, PINK_LINE, 4.4) + line(d, PINK, 2)).join("")}</g>
-    <g class="head-tilt">${shape(c, "M40 40C40 30 50 27 55 33C57 40 52 46 47 48")}${paint("M43.6 40C44 34 49.6 32.6 51.8 35.8C52.6 40 49.6 43.6 46.6 44.6Z", PINK)}${shape(c, "M8 66C11 56 20 45 34 43C48 42 57 52 56 64C54 77 42 83 30 81C20 80 11 76 8 71Q7 68 8 66Z")}
-      ${paint("M10 71C16 67 24 70 32 70C40 71 46 74 42 78.4C34 82 16 79 10 71Z", PALE)}${whiskL(c, 21, 66, 11)}<ellipse cx="33" cy="58" rx="8" ry="8.4" fill="${tint(c.body, 0.55)}"/>${ceye(32, 58, 6)}<ellipse cx="9.6" cy="67.6" rx="2.9" ry="2.5" fill="${PINK_LINE}"/>${line("M12 72Q17 75.6 23 73", INK, 1.5)}</g>`,
+  // ── Flying Squirrel — gliding, seen from above: a square sail of skin from wrist to ankle, huge night eyes, a flat feather of a tail
+  flyingsquirrel: (c) => { return `<g transform="translate(59 62) rotate(16) scale(.78) translate(-60 -71)">
+    <g class="tail-wag">${shape(c, "M55 86C42 92 38 106 40 120C41 130 48 136 60 139C72 136 79 130 80 120C82 106 78 92 65 86Z", c.shade)}${line("M60 92V132M60 104L49 98M60 104L71 98M60 115L47 108M60 115L73 108M60 126L49 119M60 126L71 119", tint(c.shade, 0.35), 2.2)}</g>
+    <g class="breathe">${shape(c, "M46 24C34 28 22 27 12 20Q7 18 6 24C12 44 12 70 6 92Q6 99 12 98C24 92 36 92 48 96H72C84 92 96 92 108 98Q114 99 114 92C108 70 108 44 114 24Q113 18 108 20C98 27 86 28 74 24Z", c.shade)}${paint("M12 27C18 46 18 70 12 91C22 86 32 86 41 88C34 70 34 50 42 30C32 33 22 33 12 27ZM108 27C102 46 102 70 108 91C98 86 88 86 79 88C86 70 86 50 78 30C88 33 98 33 108 27Z", tint(c.body, 0.45))}
+      ${line("M30 42Q26 58 29 76M90 42Q94 58 91 76M37 42Q33 58 36 78M83 42Q87 58 84 78", c.shade, 1.8)}${[[10, 22, -120], [110, 22, -60], [10, 96, 120], [110, 96, 60]].map(([x, y, a]) => { const d = [-46, 0, 46].map((k) => `M${x} ${y}l${r1(5.4 * Math.cos((a + k) / 57.3))} ${r1(5.4 * Math.sin((a + k) / 57.3))}`).join(""); return line(d, PINK_LINE, 4.4) + line(d, PINK, 2.2); }).join("")}
+      ${at(60, 0, shape(c, sym(28, [14, 28, 21, 48, 20, 68], [20, 82, 12, 94, 0, 95])) + paint(sym(46, [5, 50, 6, 70, 0, 90]), c.shade) + line("M-12 56l2 5M12 56l-2 5M-13 70l2 5M13 70l-2 5", c.shade, 2.2))}</g>
+    <g class="head-tilt">${at(60, 24, twin(shape(c, "M9 -13C11 -23 22 -26 25 -17C26 -10 22 -5 17 -3Z") + paint("M13 -13C14 -19 20 -21 22 -16C22.6 -12 20 -9 17 -7Z", PINK)) + shape(c, sym(-17, [13, -17, 25, -9, 25, 3], [25, 14, 13, 20, 0, 20])) + paint(sym(5, [6, 5, 13, 8, 13, 13], [11, 17.6, 5, 18.6, 0, 18.6]), PALE)
+      + twin(`<circle cx="12.6" cy="1" r="8.2" fill="${tint(c.body, 0.55)}"/>`) + ceye(-12.4, 1, 6.2) + ceye(12.4, 1, 6.2) + whisk(c, 8, 11, 15) + paint("M-3 7Q0 5.4 3 7Q2.4 10.4 0 11Q-2.4 10.4 -3 7Z", PINK_LINE) + line("M0 11Q-1 14.6 -4.6 13.4M0 11Q1 14.6 4.6 13.4", INK, 1.5))}</g></g>`; },
 
-  // ── Red Panda — strolling with its thick ringed tail held out; white-rimmed ears, white brows and cheeks, tear marks, black legs and belly
-  redpanda: (c) => `
-    <g class="tail-wag">${shape(c, "M84 86C92 80 88 64 88 50C87 34 94 24 102 24C112 26 114 40 113 54C112 76 106 96 90 100Z")}${line("M91 40Q101 36 111 41M89.6 53Q101 49 112 54M90.4 66Q101 62 111 67M91 78Q100 75 108 81", tint(c.body, 0.6), 4.6)}${paint("M93.6 33C95 27 99 25.4 102 25.4C106 26 109 30 110 34Q102 31 93.6 33Z", deepen(c.shade, 0.35))}</g>
-    <g class="breathe">${shape(c, "M50 88V104Q50 108 46 108H36Q33 105 38 102V88ZM82 88V104Q82 108 78 108H68Q65 105 70 102V88Z", "#15181d")}${shape(c, "M26 72C32 60 52 58 70 60C90 62 98 74 96 90L97 104Q97 108 93 108H82Q79 105 84 102L82 95C70 98 54 98 43 95L42 104Q42 108 38 108H27Q24 105 29 102L28 92C22 86 22 78 26 72Z")}
-      ${paint("M29 86C44 92 80 92 95 86L95.8 104Q95.8 106.8 93 106.8H83Q81.6 105 85.2 102.6L83 93.6C70 97 54 96.6 42 93.6L40.8 104Q40.8 106.8 38 106.8H28Q26.6 105 30.2 102.6Z", INK)}</g>
-    <g class="head-tilt">${at(42, 48, twin(shape(c, "M10 -17C13 -30 24 -36 33 -34C37 -26 34 -14 26 -8Z", PALE) + paint("M16 -17C18 -25 25 -30 30 -29.6C32 -23 29 -15 24.6 -11.6Z", c.shade)) + shape(c, sym(-21, [10, -21, 20, -17, 25, -9], [30, 0, 33, 7, 34, 11], [27, 14, 20, 19, 13, 21], [7, 24, 4, 24, 0, 24]))
-      + twin(paint("M7 -8C10 -14 18 -14 20 -8C16 -9 11 -8 7 -8Z", PALE) + paint("M17 6C20 0 25 2 31.6 9.8C25 13 21 17 16 19C14 14 15 9 17 6Z", PALE) + line("M12 6Q14 13 12 19", c.shade, 4)) + paint(sym(2, [7, 2, 10, 8, 10, 14], [9, 20, 5, 22.6, 0, 22.6]), PALE)
-      + peep(c, -12, -1, 4) + peep(c, 12, -1, 4) + muzzle(0, 8.6, 5, 4.4))}</g>`,
+  // ── Red Panda — reared up on its hind legs with both arms lifted: white-patched face with tear stripes, black belly and limbs, a thick ringed tail
+  redpanda: (c) => { const K = "#23262d"; return `<g transform="translate(2.6 4.4) scale(.95)">
+    <g class="tail-wag">${shape(c, "M72 96C88 100 92 88 90 72C88 56 92 42 102 41C113 42 115 56 114 72C112 94 100 109 78 107Z")}${line("M90.6 58Q102 53 114 59M90.6 73Q102 69 113 76M88 87Q98 86 107 93M80 98Q87 100 91 105", tint(c.body, 0.62), 4.6)}${paint("M94 49C96 44 99 42.6 102 42.4C107 43 110 46 111.6 51Q103 47 94 49Z", deepen(c.shade, 0.35))}</g>
+    <g class="breathe">${at(52, 0, shape(c, sym(50, [18, 50, 27, 68, 28, 86], [28, 100, 16, 105, 0, 105])) + paint(sym(58, [14, 58, 20, 74, 20, 88], [20, 99, 10, 103, 0, 103]), K)
+      + twin(shape(c, "M5 100C5 94 10 88 18 88C27 88 31 96 30 104C29 110 8 110 5 108Z", K) + line("M12 106v2.4M18 106v2.4M24 105.6v2.4", tint(K, 0.45), 1.4)))}</g>
+    <g class="tail-wag">${at(52, 0, twin(shape(c, "M18 62C26 68 30 66 33 58C33 50 40 47 43 52C47 60 42 74 32 79C24 82 17 78 15 72Z", K) + `<ellipse cx="38.4" cy="55.6" rx="3" ry="3.6" fill="${tint(K, 0.45)}"/>`))}</g>
+    <g class="head-tilt">${at(52, 36, twin(shape(c, "M10 -18C12 -29 23 -34 32 -32C36 -23 33 -11 25 -5Z", PALE) + paint("M16 -17C18 -24 24 -28 29 -27C31 -20 28 -12 24 -8.6Z", deepen(c.shade, 0.2))) + shape(c, sym(-20, [11, -20, 21, -16, 26, -8], [30, -2, 33, 5, 37, 9], [34, 13, 30, 13, 28, 14], [25, 20, 14, 26, 0, 26]))
+      + twin(paint("M6 -7C9 -14 18 -14 21 -8C16 -10 11 -9 6 -7Z", PALE) + paint("M17 6C20 0 26 2 34 9C29 11 25 16 18 21C14 16 15 10 17 6Z", PALE) + line("M13 7Q15 15 12 22", deepen(c.shade, 0.2), 4)) + paint(sym(2, [7, 2, 11, 8, 11, 15], [10, 22, 5, 24.4, 0, 24.4]), PALE)
+      + peep(c, -12, -1, 4.5) + peep(c, 12, -1, 4.5) + muzzle(0, 9, 5, 4.6))}</g></g>`; },
 };
