@@ -144,7 +144,7 @@ save_times() {
     && mv "$TIMES.tmp.$$" "$TIMES"
 }
 # the homes of tests an interrupt cut short go too; the logs stay
-trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*; for d in "$SNAP_TMP"/snap.*/"${OUT#/}"; do [ -d "$d" ] && rm -rf "$d"; done' EXIT
+trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*; for d in "$SNAP_TMP"/snap.*/"${OUT#/}"; do [ -d "$d" ] && rm -rf "$d"; done; rmdir "$OUT" 2>/dev/null' EXIT   # (rmdir: a run that logged nothing keeps no directory; one with logs keeps them)
 trap 'exit 130' INT TERM
 
 # THE PLAN: "<estimate> <timeout> <tier> <source> <path>" per test, longest first

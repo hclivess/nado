@@ -86,6 +86,11 @@ with open(os.path.join(tree, "tests", "test_fails_not.py"), "w") as f:
 r = subprocess.run(["bash", "scripts/run_tests.sh"], cwd=tree, capture_output=True, text=True,
                    env=dict(os.environ, PY=sys.executable, NADO_TEST_JOBS="2", NADO_SNAP_TMP=SNAP, NADO_TEST_TIMES=os.path.join(HOME, "times.tsv")))
 m = re.search(r"logs in (/tmp/nado-tests\.\w+)", r.stdout)
+# a pattern that matches no test left an empty /tmp/nado-tests.XXXXXX on every try (2026-12-23)
+before = set(glob.glob("/tmp/nado-tests.*"))
+none = subprocess.run(["bash", "scripts/run_tests.sh", "tests/test_no_such_test_*.py"], cwd=tree, capture_output=True, text=True)
+T.check("a run that matches no test says so and leaves no directory", none.returncode == 2 and "no test matches" in none.stderr
+        and not [d for d in set(glob.glob("/tmp/nado-tests.*")) - before if not os.listdir(d)], none.stderr[-200:])
 T.check("the runner reports the failing test", r.returncode == 1 and bool(m), r.stdout[-400:] + r.stderr[-400:])
 if m:
     T.check("a failing test's home is gone, its log is kept",
