@@ -47,7 +47,7 @@ check("the header search is one pill: no inner box, ring or native clear button"
   /\.wrap \.hd-search input,\.wrap \.hd-search input:focus\{border:0!important;background:none!important/.test(html) && /::-webkit-search-cancel-button/.test(html));
 check("the amount box says 0, as theirs, the token on its pill", /amtIn\.placeholder = "0"/.test(js));
 check("the rate is one quiet line under the panel", cut(html, '<div class="card hidden" id="swapCard">', "<!-- the cross-chain order form").includes('id="nadoPrice"'));
-check("the wallet card waits for Connect", /#walletcard:not\(\.signed\)\{display:none!important\}/.test(html));
+check("the wallet card waits for Connect", /#walletcard\{display:none!important\}/.test(html));   // and on every other page: test_there_is_one_place_to_sign_in.mjs
 check("the header search opens Explore filtered to it", /function wireHdSearch/.test(js) && /modesRef\.set\("markets"\)/.test(cut(js, "function wireHdSearch", "\n}\n")));
 
 const ex = cut(html, '<div class="card hidden" id="marketsCard">', "</table>");

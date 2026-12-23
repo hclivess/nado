@@ -117,7 +117,9 @@ html[data-theme="alarm"] {
 html { color-scheme: dark; }
 html, body { margin: 0; }
 html { background: var(--bg); }
-body { color: var(--txt); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; position: relative; }
+/* clip: the engraved band runs edge to edge (header::after), and a page never scrolls sideways for it. Not `hidden`: that
+ * would make body the scroller and unstick every sticky header */
+body { overflow-x: clip; color: var(--txt); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; position: relative; }
 /* the rosette of a banknote, once, behind the top of the page */
 body::before {
   content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: min(760px, 100%); pointer-events: none;
@@ -153,6 +155,19 @@ header::after, .band {
   font: 600 13px/1.2 var(--sans); position: relative; z-index: 50;
 }
 #nadoSiteBar::-webkit-scrollbar { display: none; }
+/* A strip that scrolls says so: the side with more behind it fades out. No fade where everything fits (a strip that cannot
+ * scroll has no scroll timeline) and none in a browser without scroll timelines. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes strip-ends { 0% { --fade-l: 0px; --fade-r: 44px; } 8%, 92% { --fade-l: 44px; --fade-r: 44px; } 100% { --fade-l: 44px; --fade-r: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+  #nadoSiteBar, #dexNav, .mkt-figs, .msg-filters {
+    animation: strip-ends linear both; animation-timeline: scroll(self inline);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  }
+  :is(#nadoSiteBar, #dexNav, .mkt-figs, .msg-filters):dir(rtl) { animation-direction: reverse; }
+}
 #nadoSiteBar a { color: var(--dim); text-decoration: none; padding: 6px 10px; border-radius: 7px; flex: none; }
 #nadoSiteBar a.home, #nadoSiteBar a:hover { color: var(--txt); }
 #nadoSiteBar a:hover { background: var(--elev2); }
@@ -161,7 +176,9 @@ header::after, .band {
 
 /* ---- header: mark, title | links, language, wallet. One order on every page, whatever order the parts arrive in ---- */
 header { position: relative; display: flex; align-items: center; gap: 8px; padding-bottom: 18px; margin-bottom: 16px; }
-header::after { position: absolute; left: 0; right: 0; bottom: 0; }
+/* INVARIANT: the band reaches both screen edges on every page, whatever column its header sits in. Ending it at the
+ * column left a gap on each side of a phone screen (the operator, 2026-12-23) */
+header::after { position: absolute; left: calc(50% - 50vw); width: 100vw; bottom: 0; }
 header .logo { width: 34px; height: 34px; flex: none; display: block; line-height: 0; color: var(--accent-2); }
 header .logo svg, header .logo img { width: 100%; height: 100%; display: block; }
 header h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; margin-inline-end: auto; }
@@ -353,8 +370,8 @@ button.nado-fx { animation: nadoClickFx .45s ease-out; }
   font-size: 24px; font-weight: 700; font-variation-settings: var(--flare); letter-spacing: -.01em;
 }
 .site .brand img { width: 36px; height: 36px; }
-.site header .links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.site header .links::-webkit-scrollbar { display: none; }
+/* INVARIANT: every section link is in sight. A row that scrolls sideways hid Treasury and GitHub on a phone */
+.site header .links { display: flex; flex-wrap: wrap; gap: 2px; }
 .site header .links a {
   color: var(--dim); text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 10px; white-space: nowrap;
   border-radius: var(--radius-s);
@@ -379,9 +396,10 @@ button.nado-fx { animation: nadoClickFx .45s ease-out; }
 .site section { padding: 46px 0; border-top: 1px solid var(--border); }
 .site h2 { font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -.015em; }
 .site .card h2, .site .card h3 { font-size: 19px; margin: 0 0 8px; font-variation-settings: var(--flare); }
+@media (max-width: 480px) { .site header .brand { font-size: 21px; gap: 8px; } .site header .btn { padding: 8px 10px; font-size: 13px; line-height: 1.15; max-width: 150px; white-space: normal; text-align: center; } }   /* mark, globe and button share one row in every language */
 @media (max-width: 1060px) {
   .site header { flex-wrap: wrap; row-gap: 10px; }
-  .site header .links { order: 9; flex: 1 1 100%; margin-inline: -8px; }
+  .site header .links { order: 9; flex: 1 1 100%; justify-content: center; gap: 0 4px; margin-inline: -8px; }
 }
 @media (max-width: 560px) { .site .cta .btn { flex: 1 1 100%; } }
 .site :is(.game, .stat, .tile, .step, .diagram, .devcheck, .note) {
