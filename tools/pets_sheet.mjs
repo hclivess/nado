@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { inflateSync } from "node:zlib";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const load = async (p) => import(pathToFileURL(join(ROOT, "static", p)).href);
-const G = await load("pets-genes.js"), { HAND_ART } = await load("pets-art-hand.js");
+const G = await load("pets-genes.js"), { HAND_ART } = await load("pets-art-hand.js"), { litAlone } = await load("pets-light.js");
 const slugOf = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "");
 // drawing key -> the animal that wears it: its own slug, else its archetype's key (pets.js drawOf: "Pekin Duck" wears `duck`)
 const animals = new Map(G.ANIMALS.map((a) => [HAND_ART[slugOf(a.n)] ? slugOf(a.n) : a.a, a]));
@@ -26,7 +26,7 @@ const cell = (inner, x, y, s) => `<svg x="${x}" y="${y}" width="${s}" height="${
 const text = (t, x, y, s = 15) => `<text x="${x}" y="${y}" font-size="${s}" fill="#cfd8e3" text-anchor="middle" font-family="sans-serif">${t}</text>`;
 const png = (svg, file) => { const f = file + ".svg"; writeFileSync(f, svg);
   try { execFileSync("rsvg-convert", ["-o", file, f]); } finally { rmSync(f, { force: true }); } };
-const draw = (slug, coat) => HAND_ART[slug](coat);
+const draw = (slug, coat) => litAlone(HAND_ART[slug], coat);   // lit as the page shows it
 
 // painted pixels outside the frame: render the drawing on a wider canvas and read the alpha of the margin
 function overflow(slug, a) {

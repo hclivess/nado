@@ -73,6 +73,22 @@ ok(!bad.unanimated.length, `every moving part has an animation in pets.html${few
 ok(!bad.jumps.length, `no moving part has a transform of its own${few(bad.jumps)}`);
 ok(!same.length, `no two drawings are identical${few(same)}`);
 
+// the light (pets-light.js): one for all, and no coat may disappear into the page
+const { lit, litAlone, seenOnDark } = await load("pets-light.js");
+const L = (h) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255)) / 2550; };
+const bg = L((page.match(/--elev:(#[0-9a-f]{6})/i) || [])[1] || "#131a23");
+const coats = Object.values(G.PALS).flat(), dim = coats.filter((c) => Math.max(L(seenOnDark(c).line), L(c.body)) - bg < .1).map((c) => c.name);
+ok(!dim.length, `every coat has a body or an outline that stands out from the page (${coats.length})${few(dim)}`);
+ok(coats.every((c) => { const s = seenOnDark(c); return s.body === c.body && s.shade === c.shade && s.name === c.name; }), "the outline is all that changes: a coat keeps its name and colours");
+const flat = [], loose = [];
+for (const a of G.ANIMALS) { const k = keyOf(a), { inner, colours } = lit(HAND_ART[k], G.PALS[a.pal][0]), alone = litAlone(HAND_ART[k], G.PALS[a.pal][0]);
+  if (!colours.size) flat.push(k);
+  const used = new Set([...inner.matchAll(/url\(#lit([0-9a-f]{6})\)/g)].map((m) => "#" + m[1]));
+  if (used.size !== colours.size || [...used].some((c) => !colours.has(c) || !alone.includes(`id="lit${c.slice(1)}"`))) loose.push(k); }
+ok(!flat.length, `every drawing stands in the light${few(flat)}`);
+ok(!loose.length, `every gradient a drawing uses is defined${few(loose)}`);
+ok(!/drawOf\([^()]*(\([^()]*\))?[^()]*\)\((?!seenOnDark)/.test(js), "pets.js hands no coat to a drawing past the light");
+
 if (spawnSync("rsvg-convert", ["--version"]).status !== 0) console.log("skip the frame check: rsvg-convert is not installed");
 else {
   const out = mkdtempSync(join(tmpdir(), "nado-test-pets-"));

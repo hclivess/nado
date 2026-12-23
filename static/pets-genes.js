@@ -27,7 +27,7 @@ export const EXHAUST     = 3600;              // post-battle rest: both fighters
 // investment can overcome a rarity gap. MUST mirror tests/pets_ref.py (TIER_CUM/BASE/COUNT + bonus).
 export const TIER_CUM   = [78000, 95000, 98900, 99750, 99960];   // cumulative tier thresholds (mod 100000)
 export const TIER_BASE  = { 1: 1, 2: 205, 3: 571, 4: 840, 5: 965, 6: 1002 };  // first si of each tier's band
-export const TIER_COUNT = { 1: 204, 2: 366, 3: 269, 4: 125, 5: 37, 6: 7 };        // animals per tier (sum 1007)
+export const TIER_COUNT = { 1: 204, 2: 366, 3: 269, 4: 125, 5: 37, 6: 7 };        // animals per tier (sum 1008)
 export const TIERS = {
   1: { rarity: "Common",    pct: 78,   color: "#e3b341" },
   2: { rarity: "Rare",      pct: 17,   color: "#c86bfa" },
