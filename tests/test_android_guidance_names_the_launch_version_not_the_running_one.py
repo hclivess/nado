@@ -36,7 +36,7 @@ dev, misc = json.loads(src("static/i18n/device.json")), json.loads(src("static/i
 ok(set(dev) == LANGS and set(misc) == LANGS, "both tables carry all 17 languages")
 for lang in sorted(LANGS):
     rows = {k: v for k, v in dev[lang].items() if k.startswith("device.")}
-    rows.update({k: misc[lang][k] for k in ("hw.cap.none", "save.deviceNote") if k in misc[lang]})
+    rows.update({k: misc[lang][k] for k in ("hw.cap.none",) if k in misc[lang]})
     bad = [k for k, v in rows.items() if OLD.search(v)]
     ok(not bad, f"{lang}: no device string names Android 12 as the threshold {bad or ''}")
     ok("13" in dev[lang].get("device.hint.batch", ""), f"{lang}: the batch hint names 13")

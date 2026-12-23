@@ -3556,7 +3556,6 @@ let _unlockLeaseTimer = null;
 function showUnlock() {
   show("tabbar", false);
   document.querySelectorAll("[data-tab]").forEach((el) => show(el.id, false));
-  show("onboard", false); show("savePrompt", false);
   const w = loadWallet();
   if ($("unlockAddr")) $("unlockAddr").textContent = (w && w.address) || "";
   if ($("unlockRelayUrl")) { $("unlockRelayUrl").value = state.relay || ""; $("unlockRelayUrl").placeholder = location.origin; }
@@ -6610,7 +6609,6 @@ function setConn(ok, tip) {
 /* ----------------------------------------------------------------------------------------------
  * Onboarding / wallet UI
  * -------------------------------------------------------------------------------------------- */
-let pendingWallet = null;
 
 // ---- LAND LOGIN: land.nadochain.com bounces the player here to sign its one-time challenge, the forum SSO's pattern
 // (resumePendingForumLogin below): shown before signing, signed by the ACTIVE account in ITS OWN scheme (the world server
@@ -7219,8 +7217,6 @@ function showWalletUI() {
   try { nodeAttestInit(); } catch (e) {}              // mining page: "Attest a node you run" (ops/node_attest)
   show("booting", false);
   wireAutosignToggle();
-  show("onboard", false);
-  show("savePrompt", false);
   show("unlockCard", false);
   show("tabbar", true);
   renderAutoWalletNote();
@@ -7259,34 +7255,33 @@ function showWalletUI() {
   resumePendingExecSign();   // if a dApp (e.g. coinflip) bounced us here to sign a contract call, prompt + sign
 }
 
-function adoptWallet(w, { needsSavePrompt }) {
-  if (needsSavePrompt) {
-    pendingWallet = w;
-    $("newPriv").textContent = w.privateKey;
-    $("newMnemonic").textContent = "…";
-    seedToMnemonic(hexToBytes(w.privateKey))
-      .then((m) => { $("newMnemonic").textContent = m; })
-      .catch(() => { $("newMnemonic").textContent = i18("save.mnemonicErr", "(recovery phrase unavailable)"); });
-    $("newAddr").textContent = w.address;
-    $("ackSave").checked = false;
-    $("btnConfirmSave").disabled = true;
-    // fresh save screen -> restart the onboarding pulse chain at the Download button
-    $("btnDlKeySave").classList.add("pulse-ready");
-    $("ackSave").classList.remove("pulse-ready");
-    show("onboard", false);
-    show("savePrompt", true);
-  } else {
-    state.wallet = w;
-    persistWallet(w);
-    // AN IMPORTED WALLET IS NOT AN AUTO-CREATED ONE: the "created for you on this device" backup hint must go
-    try { localStorage.removeItem(LS_AUTO_WALLET); } catch (e) {}
-    showWalletUI();
-    walletAdopted();
-    log("info", i18("log.walletLoaded", "Wallet loaded: {a}", {a: w.address}));
-    refreshDashboard().catch(() => {});
-  }
+// An imported wallet takes the place of the one on this device.
+function adoptWallet(w) {
+  state.wallet = w; state.locked = false;           // a restore from the lock screen ends the lock
+  persistWallet(w);
+  // AN IMPORTED WALLET IS NOT AN AUTO-CREATED ONE: the "created for you on this device" backup hint must go
+  try { localStorage.removeItem(LS_AUTO_WALLET); } catch (e) {}
+  showWalletUI();
+  walletAdopted();
+  log("info", i18("log.walletLoaded", "Wallet loaded: {a}", {a: w.address}));
+  refreshDashboard().catch(() => {});
 }
-// AFTER A WALLET IS ADOPTED IN-PAGE (restore from Settings, or the save screen's Continue). Forget stops mining and with
+// NO KEY CEREMONY, EVER (operator 2026-09-13, and again 2026-12-23): a wallet is made in the background and the person
+// lands on it; the phrase and key file wait behind "Show backup" until THEY choose to save them. The old Generate →
+// save → acknowledge → Continue screen survived behind Forget wallet for three months after a first visit had stopped
+// showing it. Every path that needs a new wallet calls this; do not add a screen between it and the wallet.
+function createWalletInBackground() {
+  const fresh = newKeypair(mainDefaultAlg());
+  state.masterSeed = null;                          // the HD layer re-anchors to the new wallet (hdSync)
+  state.wallet = fresh;
+  persistWallet(fresh);
+  // a NEW wallet has not been backed up, whatever was done for the one before it
+  try { localStorage.setItem(LS_AUTO_WALLET, "1"); localStorage.removeItem(LS_BACKUP_DONE); } catch (e) {}
+  showWalletUI();
+  log("info", i18("log.walletAuto", "A new wallet was created for you on this device: {a}", { a: fresh.address }));
+  refreshDashboard().catch(() => {});
+}
+// AFTER A WALLET IS ADOPTED IN-PAGE (restore from Settings or the lock screen, or the fresh one after Forget). Forget stops mining and with
 // it the poll loop, and nothing restarted it: a restored wallet's dashboard froze — measured 2026-09-28 in the gen-28
 // legacy-claim walk, "0 NADO" for 5 minutes after its claimed coins had landed, until a page reload — and the person was
 // left on the Settings tab they imported from. Show them their wallet, live.
@@ -7440,11 +7435,8 @@ function renderSelfTest(cases) {
  * to look up synchronously. If derivation ever fails the file is still written with the seed — a backup
  * missing the phrase beats no backup at all — and the note says so rather than pretending it is complete. */
 async function downloadKeyFile() {
-  // Fall back to pendingWallet: on the "⚠ Save your private key" screen the freshly-generated key is
-  // held in pendingWallet and is NOT yet state.wallet (that happens only on "Continue → store"). Without
-  // this, a brand-new user who clicks Download on that very screen got a confusing "No wallet loaded."
   // HD SAFETY: export the MASTER key (recovers every derived account), not the active child.
-  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf(), mainAlg() || (pendingWallet && pendingWallet.alg)) : null) || state.wallet || pendingWallet;
+  const w = (masterSeedOf() ? keypairFromPriv(masterSeedOf(), mainAlg()) : null) || state.wallet;
   if (!w) { uiAlert(i18("wallet.needFirst", "Create or import a wallet first — then you can download its key file.")); return; }
   // Derive the 24-word phrase from the SAME master seed the file exports, so the two can never disagree.
   let mnemonic = null;
@@ -7490,7 +7482,7 @@ async function importEncryptedBlob(blob) {
     if (!(await clearToReplaceWith(w))) return;
     localStorage.setItem(LS_WALLET, JSON.stringify(blob));   // keep it encrypted at rest here too
     state.wallet = w; state.locked = false;
-    show("importBox", false); show("onboard", false); show("unlockCard", false);
+    show("importBox", false); show("unlockCard", false);
     showWalletUI(); armAutolock();
     log("info", i18("log.keyImported", "Imported key from file."));
     refreshDashboard().catch(() => {});
@@ -7599,9 +7591,10 @@ async function clearToReplaceWith(next) {
 }
 // Open the import fields WITHOUT forgetting the current wallet: the one #importBox (paste + key file) moves into
 // Settings, so btnImport / importKeyFile and their encrypted-file handling stay a single code path.
-function openImportExisting() {
-  showTab("settings");
-  const box = $("importBox"), mount = $("importMountSettings");
+// On the lock screen (a forgotten password) the same fields open there, under the button that asked for them.
+function openImportExisting(mountId = "importMountSettings") {
+  if (mountId === "importMountSettings") showTab("settings");
+  const box = $("importBox"), mount = $(mountId);
   if (box && mount && box.parentNode !== mount) mount.appendChild(box);
   show("importBox", true);
   // AFTER the tab switch has painted (showTab resets the scroll): scrolling in the same tick left the person at the
@@ -7639,7 +7632,7 @@ function importKeyFile(file) {
         if (obj && Number.isInteger(obj.hd_accounts) && obj.hd_accounts > hdCount()) localStorage.setItem(LS_HD_COUNT, String(obj.hd_accounts));
         if (obj && obj.hd_algs && typeof obj.hd_algs === "object")
           for (const [i, a] of Object.entries(obj.hd_algs)) if (/^[1-9][0-9]*$/.test(i) && SIG_NAMES[a]) setHdAlg(Number(i), a);
-        adoptWallet(kp, { needsSavePrompt: false });
+        adoptWallet(kp);
         show("importBox", false);
         log("info", i18("log.keyImported", "Imported key from file."));
       } catch (e) {
@@ -15936,32 +15929,10 @@ async function claimUnshields(silent, kp) {
   } catch (e) { log("err", i18("shield.err", "Shielded-pool error: {m}", { m: e.message })); }
 }
 
-/* Pre-wallet view: no tabs, ONE decision. Settings (relay URL etc.) stay behind an "Advanced" disclosure
- * on the onboarding card — a first-time visitor should not meet dApp trust switches before they have a key. */
-function enterOnboarding() {
-  show("booting", false);
-  show("tabbar", false);
-  document.querySelectorAll("[data-tab]").forEach((el) => show(el.id, false));
-  show("settingsCard", false);
-  show("logCard", false);
-  show("savePrompt", false);
-  // The import fields may have been moved into Settings by openImportExisting(); onboarding's Import key needs them back.
-  { const box = $("importBox"), ob = $("onboard"); if (box && ob && box.parentNode !== ob) ob.appendChild(box); }
-  show("onboard", true);
-  const adv = $("onboardAdvanced");
-  if (adv && !adv.dataset.wired) { adv.dataset.wired = "1"; adv.onclick = (e) => { e.preventDefault();
-    const on = $("settingsCard").classList.contains("hidden"); show("settingsCard", on); adv.textContent = (on ? "Hide advanced settings" : "Advanced settings") + " ›"; }; }
-}
-
 /* ----------------------------------------------------------------------------------------------
  * Wire up the UI
  * -------------------------------------------------------------------------------------------- */
 function wireEvents() {
-  $("btnGenerate").onclick = () => {
-    try { adoptWallet(newKeypair(mainDefaultAlg()), { needsSavePrompt: true }); }
-    catch (e) { log("err", "Key generation failed: " + e.message); }
-  };
-  $("btnShowImport").onclick = () => show("importBox", !$("importBox").classList.contains("hidden") ? false : true);
   $("btnImport").onclick = async () => {
     try {
       const raw = $("importKey").value.trim();
@@ -15969,35 +15940,15 @@ function wireEvents() {
       const priv = looksLikeMnemonic(raw) ? _hex(await mnemonicToSeed(raw)) : raw;
       const kp = await mainKeypairForSeed(priv);        // the phrase names no scheme: the chain does
       if (!(await clearToReplaceWith(kp))) return;      // REPLACE GUARD — never overwrite a wallet without its backup
-      adoptWallet(kp, { needsSavePrompt: false });
+      adoptWallet(kp);
       $("importKey").value = "";                        // the pasted secret must not linger in a Settings field
       show("importBox", false);
     } catch (e) { uiAlert(i18("import.pasteFailed", "Import failed:") + " " + e.message); }
   };
   if ($("btnImportExisting")) $("btnImportExisting").onclick = () => openImportExisting();
-  // ONBOARDING PULSE HANDOFF: the save screen guides the eye through its steps — the Download button
-  // pulses first (static pulse-ready class in the HTML); downloading hands the pulse to the ack toggle;
-  // acking hands it to Continue (whose own pulse-ready arms via :not(:disabled) the moment it enables).
-  $("ackSave").onchange = (e) => {
-    $("btnConfirmSave").disabled = !e.target.checked;
-    $("ackSave").classList.toggle("pulse-ready",
-      !e.target.checked && !$("btnDlKeySave").classList.contains("pulse-ready"));
-  };
-  $("btnConfirmSave").onclick = () => {
-    state.wallet = pendingWallet; pendingWallet = null;
-    persistWallet(state.wallet);
-    showWalletUI();
-    walletAdopted();
-    log("info", i18("log.walletCreated", "New wallet created & stored: {a}", {a: state.wallet.address}));
-    refreshDashboard().catch(() => {});
-    // SETUP STEP: prove the device right away (one tap), so the mining page can say what this phone is
-    // before the first registration instead of failing it later.
-    setTimeout(() => { if (window.verifyDevicePreview) window.verifyDevicePreview().catch(() => {}); }, 600);
-  };
-
   // DEVICE ATTESTATION preview (doc/device-attestation.md): ask the platform authenticator for a
-  // hardware-attested credential over a fresh challenge and let the relay parse it. Runs from Settings, from
-  // the wallet-setup step, and its result is shown on the mining page (renderDeviceStatus).
+  // hardware-attested credential over a fresh challenge and let the relay parse it. Runs from Settings,
+  // and its result is shown on the mining page (renderDeviceStatus).
   const _devBtn = $("btnDeviceVerify");
   window.verifyDevicePreview = async () => {
     const st = $("deviceStatus");
@@ -16130,12 +16081,6 @@ function wireEvents() {
 
   // --- full-wallet wiring ---
   $("btnDlKey").onclick = () => { markBackupSeen(); downloadKeyFile().catch(() => {}); };
-  $("btnDlKeySave").onclick = () => {
-    downloadKeyFile().catch(() => {});
-    // key saved -> hand the onboarding pulse from Download to the "I have saved it" toggle
-    $("btnDlKeySave").classList.remove("pulse-ready");
-    if (!$("ackSave").checked) $("ackSave").classList.add("pulse-ready");
-  };
   if ($("btnSwapLock")) $("btnSwapLock").onclick = () => swapLock();
   if ($("btnSwapClaim")) $("btnSwapClaim").onclick = () => swapClaim();
   if ($("btnShield")) $("btnShield").onclick = () => doShield();
@@ -16305,7 +16250,7 @@ function wireEvents() {
     try { await unlockRemovePassword(pw); log("ok", i18("sec.removed", "Password removed — key stored in plain text.")); }
     catch (e) { $("unlockErr").textContent = i18("unlock.wrong", "Wrong password — try again."); }
   });
-  _btn("btnUnlockRestore", () => { state.locked = false; show("unlockCard", false); enterOnboarding(); if ($("btnShowImport")) show("importBox", true); });
+  _btn("btnUnlockRestore", () => openImportExisting("importMountUnlock"));
 
   // reset the auto-lock countdown on any interaction
   ["click", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, bumpAutolock, { passive: true }));
@@ -16321,8 +16266,9 @@ function wireEvents() {
     localStorage.removeItem(LS_WALLET);
     state.wallet = null;
     state.activeTab = "wallet";
-    enterOnboarding();
     log("info", i18("log.walletForgotten", "Wallet forgotten."));
+    createWalletInBackground();                      // the same landing as a first visit, "I already have a wallet" included
+    walletAdopted();
   };
 
   document.querySelectorAll("[data-copy]").forEach((btn) => {
@@ -16410,15 +16356,7 @@ async function boot() {
     // away (Wallet -> Reveal / export), Import is still reachable from Settings and the lock screen, and
     // the key never leaves this browser — nothing about custody changed, only the order of the doors.
     // The hidden signer service creates nothing: an iframe must never mint an identity of its own.
-    const fresh = newKeypair(mainDefaultAlg());
-    state.wallet = fresh;
-    persistWallet(fresh);
-    try { localStorage.setItem(LS_AUTO_WALLET, "1"); } catch (e) {}
-    showWalletUI();
-    log("info", i18("log.walletAuto", "A new wallet was created for you on this device: {a}", { a: fresh.address }));
-    refreshDashboard().catch(() => {});
-  } else {
-    enterOnboarding();
+    createWalletInBackground();
   }
 
   // BACKGROUND-SIGN SERVICE: a game loaded this wallet in a hidden iframe as its persistent signer. Install the

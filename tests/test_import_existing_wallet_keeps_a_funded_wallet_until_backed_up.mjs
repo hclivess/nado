@@ -45,8 +45,8 @@ function world({ accounts = {}, relayThrows = false, htmlError = false, dialog =
   const els = {};
   const el = (id) => (els[id] = els[id] || { id, value: '', hidden: true, parentNode: null, textContent: '', classList: { add() {}, remove() {}, contains: () => false },
     appendChild(c) { c.parentNode = this; }, scrollIntoView() {}, focus() {} });
-  el('importBox').parentNode = el('onboard');
-  el('importMountSettings');
+  el('importBox').parentNode = el('importMountSettings');
+  el('importMountSettings'); el('importMountUnlock');
   el('importKey').value = importValue;
   const env = {
     state: { wallet: null, masterSeed: null },
@@ -108,7 +108,8 @@ const count = (calls, kind) => calls.filter((c) => c[0] === kind).length;
     && w.calls.some((c) => c[0] === 'showTab' && c[1] === 'settings'));
   check('opening import forgets nothing — the current wallet stays stored and active',
     w.ls.get('nado_wallet') === JSON.stringify(w.cur) && w.env.state.wallet === w.cur && count(w.calls, 'stopMining') === 0);
-  check('onboarding takes the import fields back if they were moved', /box\.parentNode !== ob\) ob\.appendChild\(box\)/.test(lift('enterOnboarding')));
+  w.api.openImportExisting('importMountUnlock');
+  check('the lock screen opens the same fields under its own button', !w.els.importBox.hidden && w.els.importBox.parentNode === w.els.importMountUnlock);
 }
 
 // ---- 2. a funded wallet is not replaced without the backup step -------------------------------------------------
@@ -168,7 +169,7 @@ const count = (calls, kind) => calls.filter((c) => c[0] === kind).length;
   r = await w.api.clearToReplaceWith({ address: 'addr(AUTO,0)', privateKey: 'AUTO' });
   check('re-importing the wallet already here is not a replacement (no dialog)', r === true && count(w.calls, 'confirm') === 0);
   w = world({}); w.env.state.wallet = null;
-  check('with no wallet loaded (onboarding / after Forget) import is unguarded as before', (await w.api.clearToReplaceWith(next)) === true);
+  check('with no wallet loaded (the lock screen) import is unguarded as before', (await w.api.clearToReplaceWith(next)) === true);
 }
 
 // ---- 4. the imported key becomes the active wallet (the real btnImport handler) --------------------------------
