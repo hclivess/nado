@@ -38,11 +38,16 @@ const PAGE = `${code}
 const measure = stickerMeasure();
 const CARDS = ${JSON.stringify(cards)};
 window.RESULT = [];
+// THE INK, not the line box: a line box is as tall as the machine's own font makes it (Noto Sans: 4 px of empty box under
+// NADO reached the tagline), and only drawn letters can be over each other
+const pen = document.createElement("canvas").getContext("2d");
+const ink = (t) => { const c = getComputedStyle(t), y = +t.getAttribute("y"); pen.font = c.fontWeight + " " + c.fontSize + " " + c.fontFamily;
+  const m = pen.measureText(t.textContent); return { y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent }; };
 for (const { L, o } of CARDS) for (const d of STICKER_DESIGNS) {
   const box = document.createElement("div"); box.innerHTML = inviteStickerSvg(Object.assign({}, o, { design: d.id, measure }));
   document.body.appendChild(box);
   const svg = box.querySelector("svg"), W = svg.viewBox.baseVal.width;
-  const texts = [...svg.querySelectorAll("text")].filter((t) => !t.querySelector("textPath")).map((t) => { const b = t.getBBox(); return { s: t.textContent, x0: b.x, x1: b.x + b.width, y0: b.y, y1: b.y + b.height }; });
+  const texts = [...svg.querySelectorAll("text")].filter((t) => !t.querySelector("textPath")).map((t) => { const b = t.getBBox(), i = ink(t); return { s: t.textContent, x0: b.x, x1: b.x + b.width, y0: i.y0, y1: i.y1 }; });
   const out = texts.filter((t) => t.x0 < 14 || t.x1 > W - 14).map((t) => t.s + " [" + Math.round(t.x0) + ".." + Math.round(t.x1) + "]");
   const over = [];
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
