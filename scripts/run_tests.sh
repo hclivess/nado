@@ -86,6 +86,15 @@ test_zkvm_runtime 65
 # LIVE tests talk to the node this checkout runs (tests/test_tests_are_isolated.py keeps this list and the tree in
 # step): test_otc_swap_e2e POSTS real transactions with the operator's keys. Never batched — run one by hand, knowingly.
 LIVE="test_otc_swap_e2e test_nft_market_live_e2e test_otc_market_maker_live_e2e"
+# A test cut off by its timeout never reaches its cleanup, and the browser it started in a group of its own ran on: one such
+# drew a Land page at 100 % CPU for 84 minutes (2026-12-23). Whatever still carries the test's home is ended with it.
+# $1 is a test's home: matched as the WHOLE of HOME, or as a path below it, never as a prefix (home-test_a is also the start
+# of home-test_a_b, which may still be running). An interrupted run passes each of its homes in turn.
+end_left() {
+  local p; for p in $({ grep -lszxF -- "HOME=$1" /proc/[0-9]*/environ; grep -lsaF -- "$1/" /proc/[0-9]*/cmdline; } | cut -d/ -f3 | sort -u); do
+    kill -9 "$p" 2>/dev/null; done; return 0
+}
+export -f end_left
 run_one() {
   t=$1; tmo=$2; n=$(basename "$t"); n=${n%.py}; n=${n%.mjs}; n=${n%.js}; h="$OUT/home-$n"
   case " $LIVE " in *" $n "*) printf "%-8s rc=%-3s fails=%-2s skips=%-2s %s\n" "LIVE" "-" "-" "-" "$n (skipped: talks to the live node)"; return;; esac
@@ -109,6 +118,7 @@ run_one() {
   env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 $rust $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
   rc=$?; secs=$(( $(date +%s) - s0 ))
   # HERE, not at the end of a green run: one failing test used to keep all ~950 homes, up to 6.3 GB a run (2026-12-23)
+  end_left "$h"
   rm -rf "${h:?}"
   fails=$(grep -c '^FAIL' "$OUT/$n.log"); skips=$(grep -c '^SKIP' "$OUT/$n.log")
   st=OK; [ "$rc" = 124 ] && st=TIMEOUT; { [ "$rc" != 0 ] || [ "$fails" != 0 ]; } && [ "$st" = OK ] && st=FAIL
@@ -128,7 +138,7 @@ save_times() {
     && mv "$TIMES.tmp.$$" "$TIMES"
 }
 # the homes of tests an interrupt cut short go too; the logs stay
-trap 'save_times; rm -rf "${OUT:?}"/home-*' EXIT
+trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*' EXIT
 trap 'exit 130' INT TERM
 
 # THE PLAN: "<estimate> <timeout> <tier> <source> <path>" per test, longest first

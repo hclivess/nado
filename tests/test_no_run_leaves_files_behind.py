@@ -74,14 +74,21 @@ os.makedirs(os.path.join(tree, "tests"))
 os.makedirs(os.path.join(tree, "scripts"))
 shutil.copy(os.path.join(_harness.ROOT, "scripts", "run_tests.sh"), os.path.join(tree, "scripts"))
 with open(os.path.join(tree, "tests", "test_fails.py"), "w") as f:
-    f.write("import os\nopen(os.environ['HOME'] + '/big', 'w').close()\nprint('FAIL  on purpose')\nraise SystemExit(1)\n")
+    f.write("import os, subprocess\nopen(os.environ['HOME'] + '/big', 'w').close()\n"
+            "p = subprocess.Popen(['sleep', '600'], start_new_session=True)\nprint('LEFT', p.pid)\nprint('FAIL  on purpose')\nraise SystemExit(1)\n")
+# test_fails_not's home begins with test_fails's: it is still running when test_fails ends, and must finish
+with open(os.path.join(tree, "tests", "test_fails_not.py"), "w") as f:
+    f.write("import time\ntime.sleep(8)\nprint('PASS  finished')\n")
 r = subprocess.run(["bash", "scripts/run_tests.sh"], cwd=tree, capture_output=True, text=True,
-                   env=dict(os.environ, PY=sys.executable, NADO_TEST_TIMES=os.path.join(HOME, "times.tsv")))
+                   env=dict(os.environ, PY=sys.executable, NADO_TEST_JOBS="2", NADO_TEST_TIMES=os.path.join(HOME, "times.tsv")))
 m = re.search(r"logs in (/tmp/nado-tests\.\w+)", r.stdout)
 T.check("the runner reports the failing test", r.returncode == 1 and bool(m), r.stdout[-400:] + r.stderr[-400:])
 if m:
     T.check("a failing test's home is gone, its log is kept",
             glob.glob(m[1] + "/home-*") == [] and os.path.exists(m[1] + "/test_fails.log"), os.listdir(m[1]))
+    T.check("a test running beside it, with a longer name, is not touched", re.search(r"^OK .*test_fails_not ", r.stdout, re.M), r.stdout[-400:])
+    left = re.search(r"LEFT (\d+)", open(m[1] + "/test_fails.log").read())[1]
+    T.check("what a test left running, in a session of its own, is ended with it", not os.path.exists(f"/proc/{left}"), left)
     shutil.rmtree(m[1])
 
 bad = []

@@ -91,6 +91,7 @@ export async function startWalk({ page, game, name = "", autosign = true, width 
   const w = { ADDR, ORIGIN, CID: first.cid, CIDS: first.cids || {}, fails: 0, pageErrors: [], signs: [], declared: new Set(), autosign, walletAnswer: null, decline: false, hold: false };
   const send = (m, p, s = sid) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method: m, params: p, sessionId: s })); });
   const cleanup = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch {} try { node.kill("SIGKILL"); } catch {} rmSync(PROFILE, { recursive: true, force: true }); };
+  for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => { cleanup(); process.exit(1); });   // (cut off by a timeout: the browser goes too)
 
   w.check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  [" + String(d).slice(0, 600) + "]")); if (!ok) w.fails++; return !!ok; };
   w.evl = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value; };
