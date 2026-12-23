@@ -1468,10 +1468,10 @@ async function bakeForest() {
   // (1.5, was 2.6: the far card is lit AGAIN in the scene — the picture is close to the leaves' own colour, not a sunlit
   // photograph of them; at 2.6 the far forest read pale lime, measured 64, 96, 61 against the reference's 44, 56, 30)
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8c8c84, 1.5));
-  // bark in its texture's own mean colour (measured, linear: bark_col 0.126 0.104 0.063, birch_col 0.056 0.037 0.025) —
+  // bark in its texture's own mean colour (measured, linear: bark_col 0.126 0.104 0.063, birch_col 0.340 0.318 0.278) —
   // the scans load after this runs, and a far trunk is a few pixels wide
   const flat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-  flat.colorNode = TSL.mix(TSL.vec3(0.126, 0.104, 0.063), TSL.vec3(0.056, 0.037, 0.025), TSL.attribute("tile", "float")).mul(TSL.attribute("color", "vec3"));
+  flat.colorNode = TSL.mix(TSL.vec3(0.126, 0.104, 0.063), TSL.vec3(0.340, 0.318, 0.278), TSL.attribute("tile", "float")).mul(TSL.attribute("color", "vec3"));
   const made = [];
   Forest.SLOTS.forEach(([kind, height], i) => {
     const m = treeModel(kind, height, 7919 + height * 131 + kind.length, 2);      // the mesher's far model, variant 0 (placeTree)

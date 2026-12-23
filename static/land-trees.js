@@ -53,7 +53,10 @@ function tube(b, pts, rad, sides, sway, tile, tint) {
       const nrm = add(mul(a, ca), mul(c, sa));
       const p = add(pts[i], mul(nrm, rad[i]));
       b.pos.push(p[0], p[1], p[2]); b.nor.push(nrm[0], nrm[1], nrm[2]);
-      b.uv.push((s / sides) * Math.max(1, Math.round(rad[i] * 8)) * 0.5, len / 1.6);   // bark at about its true scale
+      // bark at about its true scale. A birch's own (tile 1, 2026-12-23): two pictures round the stem and one every 0.8 m, so
+      // its slits are a hand long and its patches meet at the seam — at the oak's half picture a slit ran half round the trunk
+      if (tile === 1) b.uv.push((s / sides) * 2, len / 0.8);
+      else b.uv.push((s / sides) * Math.max(1, Math.round(rad[i] * 8)) * 0.5, len / 1.6);
       b.tile.push(tile); b.col.push(tint[0], tint[1], tint[2]);
       b.wind.push(sway(i), 0, 0, 0);
       b.n++;

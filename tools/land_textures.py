@@ -24,7 +24,7 @@ MATERIALS = {
     "sand": ("coast_sand_01", 1024), "snow": ("snow_02", 1024), "gravel": ("gravel", 1024),
     "planks": ("brown_planks_07", 512), "darkwood": ("dark_wooden_planks", 512), "brick": ("red_brick", 512),
     "plaster": ("painted_plaster_wall", 512), "tiles": ("clay_roof_tiles", 512), "cobble": ("cobblestone_01", 512),
-    "stonebrick": ("castle_brick_07", 512), "bark": ("bark_brown_02", 512), "birch": ("bark_willow", 512),
+    "stonebrick": ("castle_brick_07", 512), "bark": ("bark_brown_02", 512),
     # a wood's floor (2026-11-25, operator: trees "2002 garbage" — under the canopy the ground was the meadow's grass tinted
     # green, a flat olive): leaf litter, twigs and moss, at the ground's 1024 px
     "forest": ("forest_floor", 1024),
@@ -60,6 +60,7 @@ def main():
     open(os.path.join(OUT, "SOURCE.txt"), "w").write("\n".join(lines) + "\n")
     print(f"{len(outs)} files, {sum(os.path.getsize(os.path.join(OUT, f)) for _, f in outs) / 1e6:.1f} MB")
     phone()
+    print("now run tools/land_birch.py: the birches' bark is made there, and its pins were just dropped from SOURCE.txt")
 
 
 def phone_files():
