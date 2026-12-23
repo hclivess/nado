@@ -38,6 +38,12 @@ ok(/leaves: 1, sound: 1[,}]/.test(page) && /leaves: \[0, 1\] \}/.test(page) && /
 // zero — 14 % of the meadow photo's leaves near-black, 1.3 % with it (the references: 0.4-1 %)
 const sc = Number((/const LEAF_SCATTER = ([\d.]+);/.exec(page) || [])[1]);
 ok(sc > 0.03 && sc < T, `a leaf in its crown's shadow gets the crown's scattered sun (${sc}), less than one lit through (${T})`);
+// a broadleaf's card seen edge-on is a sliver of squashed leaves (2026-12-23): it fades out by its own plane, conifer sprays never
+const eo = (/const EDGE_ON = \[([\d.]+), ([\d.]+)\];/.exec(page) || []).slice(1).map(Number);
+ok(eo[0] > 0 && eo[0] < eo[1] && eo[1] <= 0.5, `a leaf card fades out between ${eo[1]} and ${eo[0]} of facing the eye, whole when turned 30 degrees or more`);
+ok(/const plane = TSL\.cross\(TSL\.dFdx\(TSL\.positionView\), TSL\.dFdy\(TSL\.positionView\)\)\.normalize\(\);/.test(leaves)
+   && /spray = TSL\.step\(0\.5, uv\.y\);/.test(leaves) && /leaves\.opacityNode = s\.a\.mul\(TSL\.max\(spray, TSL\.smoothstep\(EDGE_ON\[0\], EDGE_ON\[1\], facing\)\)\);/.test(leaves),
+   "…measured on the card's own plane, a conifer's sprays left whole");
 ok(/leafSun\.scatter\.value = 0;\s*renderer\.setRenderTarget\(rt\); renderer\.render\(sc, cam\); renderer\.setRenderTarget\(null\);\s*leafSun\.scatter\.value = LEAF_SCATTER;/.test(page), "…and the far trees' picture is taken without it: it is lit again in the scene");
 ok(/matGrass\.emissiveNode = shadeByClouds\(card\.rgb\.mul\(TSL\.instanceColor\)\.mul\(leafSun\.rgb\)\.mul\(leafSun\.scatter\)\);/.test(page), "a blade of grass in shade gets the scattered sun as a leaf does, under the clouds' shadow");
 ok(/bark\.emissiveNode = shadeByClouds\(wood\.mul\(leafSun\.rgb\)\.mul\(leafSun\.scatter\)\);/.test(page), "…and so does a trunk: the bark on its shaded side is seen");

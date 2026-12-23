@@ -5262,6 +5262,7 @@ function waterMaterial() {
 // (LEAF_LIT 1.8, later that day: the near oak p90 106 (shot 105), p50 51 (66), red/green 0.80; and the far wood, baked through
 // this material, (50, 64, 28) — p50 45 against the shot's 44, red/green 0.79 against 0.79; still more saturated, 0.71/0.58)
 const LEAF_CUT = 0.42;                                     // a leaf card's alpha cut, held at every mip level
+const EDGE_ON = [0.12, 0.35];                                // a leaf card this edge-on to the eye (the sine of the angle) is gone / is whole
 const LEAF_LIT = 1.8, LEAF_WARM = [3.8, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
@@ -5294,7 +5295,14 @@ function treeMaterials() {
   // crownShade), 0.50 and a light spread 57 -> 65 (the shot's 81), no top washed out. The far cards are baked through this
   // material: matForest divides LEAF_WARM back out, so the far woods keep the colour they were measured to.
   leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));
-  leaves.opacityNode = s.a;
+  // A CARD SEEN EDGE-ON IS NOT DRAWN (2026-12-23, the meadow photo: a bush's and a crown's cards turned side-on to the eye
+  // showed their leaves squashed to slivers, long streaks among the round leaves): a broadleaf's card fades out as it turns
+  // edge-on, gone under about 13 degrees; the cards crossing it carry the crown. By the card's OWN plane (from the screen's
+  // derivatives): its shading normal is bent outward and says nothing of how it is turned. NOT a conifer's sprays (the
+  // atlas's lower row): they lie along bare branches, and hiding them leaves poles. Its shadow keeps the whole card.
+  const plane = TSL.cross(TSL.dFdx(TSL.positionView), TSL.dFdy(TSL.positionView)).normalize();
+  const facing = TSL.abs(plane.dot(TSL.positionView.normalize())), spray = TSL.step(0.5, uv.y);
+  leaves.opacityNode = s.a.mul(TSL.max(spray, TSL.smoothstep(EDGE_ON[0], EDGE_ON[1], facing)));
   leaves.maskShadowNode = s.a.greaterThan(LEAF_CUT);         // the shadow of the leaves, not of their cards (see matForest)
   // lit through (LEAF_THROUGH): the sun's light through the card, DIFFUSELY — a leaf scatters what it lets through, so a
   // leaf lit on its far side glows on the side the viewer sees from any angle: the sun's strike on the side away from the
