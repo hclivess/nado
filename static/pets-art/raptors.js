@@ -27,22 +27,42 @@ const beak = (x, y, s = 1, bill = HORN, cere = YEL) => { const p = (a, b) => `${
   return shp(`M${p(-4.6, 0)} Q${p(0, -4)} ${p(4.6, 0)} Q${p(4.4, 6)} ${p(0, 12)} Q${p(-4.4, 6)} ${p(-4.6, 0)} Z`, bill, INK, 1.6) + flat(`M${p(-3.8, 0.2)} Q${p(0, -3)} ${p(3.8, 0.2)} Q${p(3.6, 3)} ${p(0, 3.4)} Q${p(-3.6, 3)} ${p(-3.8, 0.2)} Z`, cere); };
 // legs with three gripping toes, from y0 down to the ground at y; k = toe spread
 const feet = (xs, y0, y, line, w = 3.4, col = YEL, k = 6) => { const d = xs.map((x) => `M${x} ${y0} V${y - 3} M${x - k} ${y} L${x} ${y - 4} L${x + k} ${y} M${x} ${y - 4} V${y + 1}`).join(" "); return mark(d, line, +(w + 2.8).toFixed(1)) + mark(d, col, w); };
+// limb: a tapering limb, neck, tail or trunk along a centre line of [x, y, half-width] points: thick at the root, which stays
+// open so it grows out of the body, and round at the tip
+const limb = (pts) => { const f = (v) => +v.toFixed(1), n = pts.length;
+  const side = (s) => pts.map(([x, y, w], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [x - s * w * dy / l, y + s * w * dx / l]; });
+  const run = (q) => q.slice(1).map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[i], d = q[Math.min(n - 1, i + 2)];
+    return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join("");
+  const A = side(1), B = side(-1).reverse(), r = pts[n - 1][2];
+  return `M${f(A[0][0])} ${f(A[0][1])}${run(A)}A${r} ${r} 0 0 0 ${f(B[0][0])} ${f(B[0][1])}${run(B)}`; };
+// quill: one flight feather from its root (x0 y0) to its tip (x1 y1), w = half its width; fan() lays a row of them
+const quill = (x0, y0, x1, y1, w) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, X = -dy / l * w, Y = dx / l * w;
+  const p = (t, s) => `${(x0 + dx * t + X * s).toFixed(1)} ${(y0 + dy * t + Y * s).toFixed(1)}`;
+  return `M${p(0, .7)}C${p(.3, 1)} ${p(.6, 1.1)} ${p(.84, .9)}Q${p(.97, .7)} ${p(1, 0)}Q${p(.97, -.7)} ${p(.84, -.9)}C${p(.6, -1.1)} ${p(.3, -1)} ${p(0, -.7)}Z`; };
+const fan = (rows, fill, line, w = 2) => rows.map((r) => shp(quill(...r), fill, line, w)).join("");
+// a foot that stands on y: scaly shank, three toes and dark claws; f = 1 faces right, 0 is seen from the front
+const talon = (x, y, line, col = YEL, s = 1, f = 1) => { const a = f ? "M0 -13V-4M0 -4Q6 -6 10 -1M0 -4Q3 -4 4 0M0 -4Q-4 -5 -7 -1" : "M0 -13V-4M0 -4Q-5 -6 -8 -1M0 -4V0M0 -4Q5 -6 8 -1";
+  const n = f ? "M10 -1.500q2.5 .5 2.5 2.500M4 0q2 .2 2 1.700M-7 -1.500q-2 .5 -2 2.3" : "M-8 -1.500q-2 .5 -2 2.500M0 0v1.700M8 -1.500q2 .5 2 2.5";
+  return `<g transform="translate(${x} ${y}) scale(${s})">${mark(n, INK, 2.2)}${mark(a, line, 6.8)}${mark(a, col, 3.9)}${mark("M-1.5 -10h3M-1.5 -7h3", line, 1, .5)}</g>`; };
+// end of the limb kit
 
 export const ART_RAPTORS = {
   // Osprey — profile, shaggy white head with a dark mask running down the neck, white front, a fish in its talons
-  osprey: (c) => `
-    ${floorShadow(58, 109, 28)}
-    <g class="tail-wag">${shp("M44 82 L26 105 L39 107 L56 90 Z", c.shade, c.line)}${mark("M36 97 L45 101", tint(c.body, 0.6), 2)}</g>
+  osprey: (c) => { const D = deepen(c.shade, 0.3); return `
+    ${floorShadow(60, 111, 30)}
+    <g class="tail-wag">${fan([[46, 78, 25, 104, 4.5], [50, 82, 33, 107, 4.5]], c.shade, c.line)}</g>
+    ${shp("M36 104L25 96L26 104L24 111Z", "#9fb4c4", INK, 1.8)}${shp("M33 105C42 94 80 92 97 104C82 116 44 115 33 105Z", "#b9cbd8", INK, 1.9)}${flat("M39 107C52 113 78 113 93 105C78 108 52 109 39 107Z", "#eef4f8")}${shp("M56 97L64 91L72 96Z", "#9fb4c4", INK, 1.5)}<circle cx="88" cy="102.5" r="1.9" fill="${INK}"/>${mark("M81 98Q78 103 81 108", INK, 1.4)}
     <g class="breathe">
-      ${skin("M72 11 C62 10 55 15 52 22 L45 21 L49 27 L43 30 L50 34 C48 42 41 48 37 58 C32 71 35 84 42 92 C52 97 64 94 72 86 C82 76 85 66 83 55 C82 47 85 43 87 36 C90 23 84 12 72 11 Z", WHT,
-        flat("M50 34 C48 42 41 48 37 58 C32 71 35 84 42 92 C50 88 56 78 57 66 C58 54 55 48 59 40 C62 34 70 32 86 32 L87 26 C74 24 60 25 50 34 Z", c.body) +
-        mark("M66 52 l1 4 M73 51 l0 4 M79 53 l-1 4 M70 59 l0 4 M76 60 l-1 3", c.shade, 2.2), c.line)}
-      ${shp("M46 47 C37 56 33 70 35 84 L27 101 C40 97 54 88 60 74 C64 62 58 50 46 47 Z", c.body, c.line)}
-      ${mark("M42 68 Q50 72 59 68 M38 79 Q46 83 54 79 M35 90 Q40 92 46 90", c.shade, 2)}
-      ${reye(74, 28, 4.8)}${hook(86, 32, 0.95, INK, "#8fa0b3")}
-    </g>
-    ${shp("M36 105 L28 98 L29 111 Z", "#9fb4c4", INK, 1.8)}${shp("M34 105 C42 95 74 93 88 104 C76 113 44 113 34 105 Z", "#b9cbd8", INK, 1.8)}${flat("M38 106 C50 112 74 112 86 105 C74 108 50 108 38 106 Z", "#eef4f8")}<circle cx="80" cy="102.5" r="1.8" fill="${INK}"/>${mark("M73 98 Q70 103 73 107", INK, 1.3)}
-    ${feet([55, 66], 90, 101, c.line, 3.4, "#d9dfe6", 5)}`,
+      ${talon(74, 99, c.line, "#d9dfe6", 0.95)}${shp(limb([[72, 78, 8], [73, 86, 6], [74, 90, 4]]), WHT, c.line, 2.2)}
+      ${skin("M72 9C62 8 55 13 52 20L43 18L47 25L40 28L49 33C48 42 41 47 37 57C32 70 35 83 43 90C53 95 66 92 74 84C84 74 87 64 84 53C82 45 85 41 87 34C90 21 84 10 72 9Z", WHT,
+        flat("M49 33C48 42 41 47 37 57C32 70 35 83 43 90C52 86 57 76 58 64C59 53 56 47 60 39C63 33 71 31 87 31L88 24C74 22 60 23 49 33Z", c.body) +
+        mark("M66 50l1 4M73 49l0 4M80 51l-1 4M70 57l0 4M77 58l-1 3M64 63l1 3M72 65l0 3", c.shade, 2.2), c.line)}
+      ${fan([[50, 76, 40, 100, 4.2], [45, 74, 32, 101, 4.3], [40, 70, 25, 98, 4.5]], D, c.line, 1.8)}
+      ${shp("M46 45C36 54 31 68 33 83C40 90 52 86 59 73C64 61 58 49 46 45Z", c.body, c.line)}${mark("M41 60q4 5 8 0q4 5 8 0M36 70q4 5 8 0q4 5 9 0M36 79q4 4 7 0q4 4 8 0", c.shade, 2)}
+      ${reye(74, 26, 5)}${mark("M67 19.500L80 21", c.line, 2.2)}${hook(86, 30, 0.95, INK, "#8fa0b3")}
+      ${shp(limb([[59, 77, 9.5], [60, 86, 7], [60, 91, 4.3]]), WHT, c.line, 2.2)}${talon(60, 100, c.line, "#d9dfe6")}
+    </g>`; },
 
   // Kestrel — the hoverer: wings held high, tail fanned with one dark band, moustache stripe, spotted back
   kestrel: (c) => `
@@ -60,19 +80,19 @@ export const ART_RAPTORS = {
     </g>
     ${mark("M66 84 L70 92 M58 86 L61 94", c.line, 6)}${mark("M66 84 L70 92 M58 86 L61 94", YEL, 3.4)}${mark("M70 92 l5 0 M70 92 l2 4 M61 94 l5 0 M61 94 l1 4", YEL, 2.4)}`,
 
-  // Harrier — quartering low toward you: wings in a shallow V, owl-like ruffed face, long banded tail
-  harrier: (c) => { const w = shp("M54 50 C44 38 28 26 7 20 L10 28 L6 33 L13 38 L10 45 L19 48 L18 56 L29 57 C36 64 46 70 54 70 Z", c.body, c.line) +
-    flat("M7 20 L10 28 L6 33 L13 38 L10 45 L19 48 L18 56 L25 56 C24 44 18 30 7 20 Z", deepen(c.shade, 0.4)) + mark("M29 56 C36 62 46 67 54 68 M30 48 C38 54 46 58 53 60", c.shade, 2.2); return `
-    ${floorShadow(60, 110, 20)}
-    <g class="tail-wag">${shp("M53 74 L47 104 Q60 110 73 104 L67 74 Z", tint(c.body, 0.3), c.line)}${mark("M51 88 Q60 92 69 88 M49.5 95 Q60 99 70.5 95 M48.5 102 Q60 106 71.5 102", deepen(c.shade, 0.2), 2.6)}</g>
+  // Harrier — quartering low toward you: fingered wings in a shallow V, owl-like ruffed face, long banded tail
+  harrier: (c) => { const D = deepen(c.shade, 0.35), w = fan([[50, 56, 47, 75, 5], [45, 54, 38, 74, 5], [39, 51, 29, 70, 5], [34, 48, 20, 65, 4.8]], c.shade, c.line) + fan([[30, 45, 12, 57, 4.5], [27, 43, 7, 46, 4.3], [25, 41, 6, 34, 4.2], [25, 39, 7, 22, 4], [27, 37, 13, 11, 4]], D, c.line) +
+    shp("M56 47C45 44 36 35 25 29C18 30 17 39 22 45C32 53 43 61 55 66Z", c.body, c.line) + mark("M27 38q4 5 7 3M35 44q4 6 8 3M44 50q3 6 7 4", c.shade, 2); return `
+    ${floorShadow(60, 111, 20)}
+    <g class="tail-wag">${fan([[54, 76, 44, 104, 4.5], [66, 76, 76, 104, 4.5], [57, 76, 53, 108, 4.5], [63, 76, 67, 108, 4.5], [60, 76, 60, 110, 4.5]], tint(c.body, 0.3), c.line)}${mark("M47 91Q60 97 73 91M46 99Q60 105 74 99", D, 2.6)}</g>
     ${w}${mirror(w)}
     <g class="breathe">
-      ${skin("M60 40 C48 40 44 52 46 64 C48 76 53 83 60 83 C67 83 72 76 74 64 C76 52 72 40 60 40 Z", belly(c), mark("M54 62 v5 M60 64 v6 M66 62 v5 M56 72 v4 M64 72 v4", c.shade, 2), c.line)}
-      <g class="head-tilt">${shp("M60 22 C47 22 41 32 43 43 C45 53 52 58 60 58 C68 58 75 53 77 43 C79 32 73 22 60 22 Z", c.body, c.line, 2.6)}
-      ${flat("M60 30 C55 25 46 30 46 40 C46 50 53 55 60 55 C67 55 74 50 74 40 C74 30 65 25 60 30 Z", belly(c))}${mark("M47 34 Q44 45 54 53 M73 34 Q76 45 66 53", c.shade, 2)}
-      ${reye(53, 40, 4.4)}${reye(67, 40, 4.4)}${mark("M47 35.5 L57 37.5 M73 35.5 L63 37.5", c.line, 2.2)}${beak(60, 44, 0.75)}</g>
-    </g>
-    ${feet([54, 66], 82, 92, c.line, 2.8, YEL, 4)}`; },
+      ${skin("M60 40C48 40 43 52 45 64C47 77 53 85 60 85C67 85 73 77 75 64C77 52 72 40 60 40Z", belly(c), mark("M53 63v5M60 65v6M67 63v5M56 74v4M64 74v4", c.shade, 2.2), c.line)}
+      ${[shp(limb([[53, 74, 6], [51, 82, 4.5], [51, 86, 3.2]]), belly(c), c.line, 2)].map((l) => l + mirror(l)).join("")}${talon(51, 96, c.line, YEL, 0.8, 0)}${talon(69, 96, c.line, YEL, 0.8, 0)}
+      <g class="head-tilt">${shp("M60 19C46 19 39 30 41 42C43 53 51 59 60 59C69 59 77 53 79 42C81 30 74 19 60 19Z", c.body, c.line, 2.6)}
+      ${shp("M60 29C54 23 44 28 44 39C44 50 52 56 60 56C68 56 76 50 76 39C76 28 66 23 60 29Z", belly(c), c.shade, 1.8)}${mark("M55 21l1 4M65 21l-1 4M49 23l2 3M71 23l-2 3", c.shade, 1.9)}
+      ${reye(52, 39.5, 5)}${reye(68, 39.5, 5)}${mark("M45 33.5L57 37M75 33.5L63 37", c.line, 2.4)}${beak(60, 44, 0.8)}</g>
+    </g>`; },
 
   // Buzzard — broad and barrel-chested on a fence post: rounded head, streaked bib over a pale U band
   buzzard: (c) => { const w = shp("M41 43 C29 50 25 68 32 94 C40 88 46 74 48 56 Z", c.shade, c.line) + mark("M31 66 Q38 70 45 66 M32 78 Q37 81 42 77", c.line, 1.6, .6); return `
@@ -89,51 +109,54 @@ export const ART_RAPTORS = {
     </g>
     ${feet([52, 68], 88, 95, c.line, 3.6)}`; },
 
-  // Vulture — hunched griffon: bald bent neck rising from a downy ruff, huge folded wing, heavy pale bill
-  vulture: (c) => { const SK = "#e8bfa6"; return `
-    ${floorShadow(56, 109, 32)}
-    <g class="tail-wag">${shp("M34 78 L20 104 L34 108 L48 90 Z", c.shade, c.line)}</g>
+  // Vulture — hunched on the ground in a drooping cloak of feathers: bald pink neck, white ruff, long hooked bill
+  vulture: (c) => { const SK = "#e8bfa6", D = deepen(c.shade, 0.3); return `
+    ${floorShadow(56, 110, 34)}
+    <g class="tail-wag">${fan([[40, 82, 26, 107, 4.5], [46, 84, 35, 109, 4.5]], c.shade, c.line)}</g>
     <g class="breathe">
-      ${skin("M58 38 C42 34 28 42 24 58 C20 76 28 92 44 97 C60 100 74 92 78 78 C82 64 78 44 58 38 Z", c.body, flat("M66 52 C78 58 80 74 74 84 C66 94 54 97 46 95 C60 86 66 70 66 52 Z", tint(c.body, 0.35)) + mark("M66 70 l2 6 M71 66 l1 6 M64 82 l2 5", c.shade, 1.8), c.line)}
-      ${shp("M46 42 C32 42 22 56 22 72 C22 86 20 94 16 101 C34 102 54 92 60 76 C64 62 58 46 46 42 Z", c.body, c.line)}
-      ${flat("M24 78 C24 90 20 97 17 100 C34 101 52 92 59 77 C46 84 34 84 24 78 Z", deepen(c.shade, 0.35))}${mark("M30 56 Q42 62 56 58 M27 66 Q40 73 57 68", c.shade, 2)}
+      ${shp(limb([[66, 80, 9], [70, 90, 6.5], [70, 97, 4]]), c.shade, c.line)}${talon(70, 109, c.line, "#a9b0ba")}
+      ${skin("M58 36C42 32 28 40 24 56C20 74 28 90 44 95C60 98 74 90 79 76C83 62 78 42 58 36Z", c.body, flat("M66 50C79 56 81 72 75 82C67 92 54 95 46 93C60 84 66 68 66 50Z", tint(c.body, 0.35)) + mark("M67 66l2 6M72 62l1 6M66 78l2 5M73 74l1 4", c.shade, 1.9), c.line)}
+      ${shp(limb([[53, 82, 10], [54, 92, 7], [52, 98, 4.2]]), tint(c.body, 0.18), c.line)}${mark("M50 88l1 4M56 87l0 4", c.shade, 1.8)}${talon(52, 110, c.line, "#a9b0ba", 1.050)}
+      ${fan([[48, 74, 38, 99, 4.7], [42, 73, 30, 102, 4.8], [36, 71, 21, 102, 4.9], [31, 68, 12, 99, 4.8]], D, c.line)}
+      ${shp("M47 40C32 38 21 53 20 72C20 80 24 84 28 80C31 86 36 86 39 80C43 85 48 83 50 78C54 79 59 76 60 71C64 58 60 44 47 40Z", c.body, c.line)}${mark("M31 54q4 5 9 1q5 4 10 0M27 65q4 6 9 1q5 5 10 0q4 3 8 0", c.shade, 2.1)}
       <g class="head-tilt">
-        ${shp("M58 52 C56 36 60 22 72 17 C82 13 92 17 94 26 C95 33 90 38 83 37 C76 37 74 42 75 52 Z", SK, INK, 2.4)}${mark("M62 38 q6 2 11 0 M61 44 q6 2 12 0 M67 24 q3 2 3 5", "#b9846a", 1.5)}
-        ${flat("M66 19 q8 -6 18 -4 q-8 0 -18 4 Z", WHT)}${reye(82, 25, 4, ORG)}${mark("M77 20.5 L87 21.5", INK, 1.8)}${hook(92, 28, 1.05, "#cdbb93", "#7d8794")}
+        ${shp("M57 52C54 36 58 20 71 14C82 10 93 14 95 24C96 32 91 37 83 36C76 36 74 42 76 52Z", SK, INK, 2.4)}${mark("M61 36q6 2 11 0M60 42q6 2 13 0M66 23q3 2 3 5", "#b9846a", 1.5)}
+        ${flat("M65 17q8 -6 19 -4q-9 0 -19 4Z", WHT)}${reye(82, 23, 4.5, ORG)}${mark("M75.5 17.500L88 19.5", INK, 2.2)}${hook(93, 26, 1.1, "#cdbb93", "#7d8794")}${mark("M83 33Q88 34 92 32", "#8a5a45", 1.5)}
       </g>
-      ${shp("M52 46 C48 50 50 55 54 55 C54 60 60 62 64 59 C67 63 74 62 75 58 C80 59 84 54 81 50 C83 45 78 42 74 44 C71 40 65 41 63 44 C58 41 53 42 52 46 Z", WHT, c.line, 2.2)}
-    </g>
-    ${feet([52, 66], 95, 107, c.line, 3.8, "#a9b0ba")}`; },
+      ${shp("M50 46 C46 50 48 56 53 56 C53 62 60 64 64 60 C67 65 75 64 77 59 C82 60 86 54 83 50 C85 45 79 41 75 43 C71 39 64 40 62 44 C57 40 51 41 50 46 Z", WHT, c.line, 2.2)}${mark("M58 52q3 3 5 0M69 52q3 3 5 0", "#cfc8bd", 1.5)}
+    </g>`; },
 
   // Condor — sunning with vast fingered wings spread, white collar and wing panels, comb on a bald head
-  condor: (c) => { const w = shp("M52 46 C42 34 28 24 10 20 L13 28 L7 30 L12 37 L6 42 L12 47 L7 54 L14 57 L11 65 L19 66 L19 74 L28 72 C36 82 46 86 54 84 Z", c.body, c.line) +
-    flat("M24 40 C34 44 44 50 52 56 L52 72 C44 72 34 68 27 60 Z", WHT) + mark("M32 47 L34 66 M41 52 L42 70", c.shade, 1.6) + mark("M19 28 L13 28 M20 36 L12 37 M21 46 L12 47 M22 55 L14 57 M26 63 L19 66", c.line, 1.6, .6); return `
-    ${floorShadow(60, 109, 26)}
-    <g class="tail-wag">${shp("M50 82 L43 103 L51 107 L60 104 L69 107 L77 103 L70 82 Z", c.shade, c.line)}${mark("M55 92 L52 105 M65 92 L68 105", c.line, 1.5, .6)}</g>
+  condor: (c) => { const D = deepen(c.shade, 0.25), w = fan([[48, 58, 46, 88, 5.4], [42, 56, 35, 86, 5.5], [36, 53, 24, 80, 5.4]], WHT, c.line) + fan([[31, 49, 14, 72, 4.8], [27, 46, 8, 60, 4.8], [24, 42, 6, 47, 4.7], [23, 39, 6, 34, 4.6], [23, 36, 8, 21, 4.5], [25, 34, 15, 10, 4.3]], D, c.line) +
+    shp("M55 44C44 40 34 32 24 28C17 30 16 40 21 46C31 56 42 63 55 67Z", c.body, c.line) + mark("M25 38q4 5 8 3M33 45q4 6 9 3M43 51q3 6 8 4", c.shade, 2.1); return `
+    ${floorShadow(60, 111, 26)}
+    <g class="tail-wag">${fan([[54, 82, 44, 105, 4.8], [66, 82, 76, 105, 4.8], [60, 82, 60, 108, 5.5]], c.shade, c.line)}</g>
     ${w}${mirror(w)}
     <g class="breathe">
-      ${skin("M60 40 C48 40 41 52 42 68 C43 86 50 97 60 97 C70 97 77 86 78 68 C79 52 72 40 60 40 Z", c.body, flat("M60 58 C52 60 50 72 52 82 C54 92 57 95 60 95 C63 95 66 92 68 82 C70 72 68 60 60 58 Z", c.shade) + mark("M56 68 q4 3 8 0 M55 77 q5 3 10 0 M56 86 q4 3 8 0", c.line, 1.6, .6), c.line)}
+      ${skin("M60 40C48 40 41 52 42 68C43 84 50 95 60 95C70 95 77 84 78 68C79 52 72 40 60 40Z", c.body, mark("M54 66q3 4 6 0q3 4 6 0M51 74q4 4 9 0q5 4 9 0M55 82q3 3 5 0q3 3 5 0", c.shade, 2.2), c.line)}
+      ${[shp(limb([[51, 80, 9], [50, 90, 7], [50, 97, 4.2]]), c.body, c.line) + mark("M47 86l0 4M53 87l0 4", c.shade, 1.9)].map((l) => l + mirror(l)).join("")}${talon(50, 109, c.line, "#a9b0ba", 1, 0)}${talon(70, 109, c.line, "#a9b0ba", 1, 0)}
       <g class="head-tilt">
-        ${shp("M54 50 C50 40 48 28 52 21 C56 14 66 14 71 19 C76 25 74 32 69 35 C66 39 66 44 67 50 Z", "#d98f7a", INK, 2.4)}${shp("M54 18 C54 9 66 7 74 13 C73 18 68 20 62 19 Z", "#a9574c", INK, 1.8)}${mark("M55 34 q4 3 8 2 M54 41 q5 2 10 0", "#a9574c", 1.5)}
-        ${reye(64, 26, 3.8, ORG)}${hook(73, 28, 0.95, "#efe2c4", "#8a6a5e")}
+        ${shp("M53 50C49 40 47 27 51 20C56 13 67 13 72 18C77 24 75 32 70 35C67 39 67 44 68 50Z", "#d98f7a", INK, 2.4)}${shp("M53 17C53 7 66 5 75 11C74 17 68 19 62 18Z", "#a9574c", INK, 1.8)}${mark("M55 34q4 3 8 2M54 41q5 2 11 0", "#a9574c", 1.5)}
+        ${reye(64, 25.5, 4.3, ORG)}${mark("M58 20.500L70 22", INK, 2)}${hook(74, 27, 1, "#efe2c4", "#8a6a5e")}
       </g>
-      ${shp("M44 48 C40 52 43 58 48 57 C49 62 56 63 59 59 C62 63 70 63 72 58 C77 59 80 53 76 49 C78 44 72 41 68 44 C64 40 57 40 54 44 C49 41 43 43 44 48 Z", WHT, c.line, 2.2)}
-    </g>
-    ${feet([53, 67], 95, 106, c.line, 3.6, "#a9b0ba")}`; },
+      ${shp("M43 48 C39 52 42 58 47 57 C48 63 55 64 59 60 C62 64 71 64 73 58 C78 59 81 53 77 49 C79 44 73 40 69 43 C65 39 57 39 54 43 C49 40 42 43 43 48 Z", WHT, c.line, 2.2)}${mark("M50 52q3 3 5 0M61 54q3 3 5 0", "#cfc8bd", 1.5)}
+    </g>`; },
 
   // Caracara — a hawk that walks: black crested cap, bare red face, heavy blue-grey bill, barred neck, long yellow legs
-  caracara: (c) => `
-    ${floorShadow(56, 109, 26)}
-    <g class="tail-wag">${shp("M36 66 L10 84 L16 94 L42 84 Z", tint(c.body, 0.45), c.line)}${flat("M12 85 L20 79 L26 90 L16 93 Z", deepen(c.shade, 0.45))}${mark("M27 77 L31 87", c.shade, 1.8)}</g>
-    ${feet([50, 62], 80, 108, c.line, 4, YEL, 7)}
+  caracara: (c) => { const D = deepen(c.shade, 0.35); return `
+    ${floorShadow(58, 110, 28)}
+    <g class="tail-wag">${fan([[40, 72, 9, 80, 5], [42, 76, 13, 91, 5]], tint(c.body, 0.55), c.line)}${mark("M27 73l3 7M20 75l3 7M30 80l3 6M22 84l3 6", D, 2.6)}</g>
     <g class="breathe">
-      ${skin("M72 16 C62 16 57 24 57 34 C56 44 46 48 38 56 C30 65 30 78 40 85 C52 92 68 88 76 78 C84 68 83 56 82 46 C82 40 86 36 86 29 C86 21 80 16 72 16 Z", c.body,
-        flat("M57 34 C57 44 52 48 48 52 C58 60 72 62 82 56 C82 46 82 42 86 34 Z", tint(c.body, 0.7)) + mark("M58 49 q8 6 22 4 M54 55 q10 7 26 5", c.shade, 1.8), c.line)}
-      ${shp("M46 52 C36 58 30 68 28 82 C42 86 60 82 66 70 C68 60 58 52 46 52 Z", c.shade, c.line)}${mark("M38 66 Q50 70 62 64 M33 75 Q44 79 56 74", c.line, 1.6, .5)}
-      ${flat("M72 24 L88 25 L87 38 C80 40 74 36 72 30 Z", RED)}
-      ${shp("M86 24 C78 12 64 10 54 17 L44 17 L50 22 L45 27 C56 29 68 26 86 24 Z", deepen(c.shade, 0.6), c.line, 2.2)}
-      ${reye(76, 28, 4, ORG)}${hook(87, 30, 1.2, "#a9bccd", RED)}
-    </g>`,
+      ${shp(limb([[66, 74, 9], [74, 84, 6], [73, 94, 3.3]]), D, c.line)}${talon(74, 109, c.line, YEL, 1.050)}
+      ${skin("M72 14C62 14 57 22 57 32C56 42 46 46 38 54C30 63 30 76 40 83C52 90 70 86 78 76C86 66 84 54 83 44C83 38 87 34 87 27C87 19 80 14 72 14Z", c.body,
+        flat("M57 32C57 42 52 46 48 50C58 58 72 60 84 54C83 44 83 40 87 32Z", tint(c.body, 0.7)) + mark("M57 45q8 6 25 4M54 52q10 7 29 5M66 64q8 2 15 0M66 71q6 2 12 0", c.shade, 1.9), c.line)}
+      ${shp(limb([[52, 74, 11], [58, 86, 7], [53, 95, 3.5]]), D, c.line)}${mark("M50 82l2 4M57 82l1 4", c.line, 1.7)}${talon(53, 110, c.line, YEL, 1.150)}
+      ${fan([[46, 68, 24, 86, 4.3], [43, 65, 17, 80, 4.3]], D, c.line)}
+      ${shp("M50 48C39 52 31 62 28 75C32 81 38 80 42 77C48 80 60 77 66 67C69 57 61 48 50 48Z", c.body, c.line)}${mark("M41 60q4 5 9 1q5 4 10 0M36 69q4 5 8 1q5 4 11 -1", c.shade, 2.1)}
+      ${flat("M72 22L89 23L88 37C80 39 74 35 72 28Z", RED)}
+      ${shp("M87 22C79 9 64 7 53 14L42 12L48 19L41 23L50 26C62 28 72 25 87 22Z", D, c.line, 2.2)}
+      ${reye(76, 27, 4.6, ORG)}${mark("M69 21.500L83 23", INK, 2)}${hook(88, 29, 1.2, "#a9bccd", RED)}
+    </g>`; },
 
   // Goshawk — upright, fierce, full of muscle: broad white eyebrow, red eye, finely barred front, long banded tail
   goshawk: (c) => `
@@ -191,18 +214,18 @@ export const ART_RAPTORS = {
     </g>
     ${feet([51, 68], 94, 107, c.line, 4.4, "#f4b22f", 7)}`,
 
-  // Red Kite — soaring overhead: long crooked wings with pale windows, deeply forked tail, streaked pale head
-  redkite: (c) => { const w = shp("M54 46 C46 34 36 26 26 30 C18 34 12 46 7 62 L14 60 L14 68 L21 64 L23 72 L30 64 C38 62 46 66 54 70 Z", c.body, c.line) +
-    flat("M7 62 L14 60 L14 68 L21 64 L23 72 L27 67 C24 60 22 54 20 48 C14 50 10 56 7 62 Z", deepen(c.shade, 0.5)) + flat("M20 47 C26 48 32 54 34 62 L27 66 C24 60 22 54 20 47 Z", WHT) + mark("M32 40 C40 42 48 50 54 56", c.shade, 2.4); return `
-    ${floorShadow(60, 111, 14)}
-    <g class="tail-wag">${shp("M54 72 L38 107 C47 104 56 98 60 90 C64 98 73 104 82 107 L66 72 Z", tint(c.body, 0.18), c.line)}${mark("M55 84 L46 99 M65 84 L74 99", c.shade, 1.8)}</g>
+  // Red Kite — steering overhead on crooked wings: pale streaked head, white wing windows, deeply forked tail
+  redkite: (c) => { const D = deepen(c.shade, 0.45), w = fan([[49, 52, 44, 76, 5], [44, 50, 35, 77, 5], [38, 47, 26, 77, 5]], c.shade, c.line) + fan([[33, 43, 16, 73, 4.7], [30, 40, 9, 63, 4.6], [27, 37, 6, 51, 4.4], [26, 34, 7, 38, 4.2]], D, c.line) +
+    fan([[33, 43, 23, 61, 4], [30, 40, 18, 53, 4], [28, 37, 16, 44, 3.7]], WHT, c.line, 1.2) + shp("M56 38C47 35 40 24 30 20C20 20 16 29 20 36C31 41 42 53 55 61Z", c.body, c.line) + mark("M25 30q4 5 9 2M34 36q3 6 8 3M42 44q3 6 9 4", c.shade, 2.1); return `
+    ${floorShadow(60, 112, 16)}
+    <g class="tail-wag">${fan([[60, 74, 60, 92, 5], [57, 74, 50, 98, 4.8], [63, 74, 70, 98, 4.8], [55, 72, 39, 107, 4.8], [65, 72, 81, 107, 4.8]], tint(c.body, 0.2), c.line)}${mark("M50 87l5 2M46 95l5 2M70 87l-5 2M74 95l-5 2", c.shade, 2)}</g>
     ${w}${mirror(w)}
     <g class="breathe">
-      ${skin("M60 34 C50 36 47 48 49 60 C51 74 55 82 60 82 C65 82 69 74 71 60 C73 48 70 36 60 34 Z", c.body, mark("M55 54 l0 5 M61 52 l0 5 M66 55 l0 5 M58 64 l0 5 M64 65 l0 5", c.line, 1.8, .7), c.line)}
-      <g class="head-tilt">${shp("M50 40 C47 31 47 20 54 14 C62 9 72 13 74 21 C75 28 71 32 70 38 L66 44 L62 40 L58 45 L54 40 Z", "#e6e0d8", c.line, 2.4)}${mark("M54 24 l-1 5 M58 30 l-1 6 M64 32 l0 4", "#9b948c", 1.6)}
-      ${reye(65, 21, 4, YEL)}${mark("M59 16.5 L70 17.5", c.line, 2)}${hook(73, 23, 0.8, HORN, YEL)}</g>
-    </g>
-    ${mark("M56 80 l-1 5 M64 80 l1 5", YEL, 3)}`; },
+      ${skin("M60 34C49 36 45 48 47 60C49 74 54 83 60 83C66 83 71 74 73 60C75 48 71 36 60 34Z", c.body, mark("M54 52l0 5M60 50l0 5M66 53l0 5M57 62l0 5M63 63l0 5M60 73l0 4", c.line, 1.9, .7), c.line)}
+      ${[shp(limb([[54, 74, 5.5], [53, 81, 4], [53, 84, 3]]), c.shade, c.line, 2)].map((l) => l + mirror(l)).join("")}${talon(53, 93, c.line, YEL, 0.7, 0)}${talon(67, 93, c.line, YEL, 0.7, 0)}
+      <g class="head-tilt">${shp("M49 42C45 31 45 18 53 12C62 6 74 10 76 19C77 27 73 32 72 38L67 46L62 41L58 47L54 41Z", "#e6e0d8", c.line, 2.4)}${mark("M53 22l-1 5M57 30l-1 6M64 33l0 5M58 14l-2 3M52 34l1 3", "#9b948c", 1.7)}
+      ${reye(65, 20.5, 4.7, YEL)}${mark("M58 14.500L72 16.5", c.line, 2.3)}${hook(75, 22, 0.9, HORN, YEL)}</g>
+    </g>`; },
 
   // Secretary Bird — a hawk on stilts: quill crest fanned behind the head, orange face, black breeches, two long tail plumes
   secretarybird: (c) => `

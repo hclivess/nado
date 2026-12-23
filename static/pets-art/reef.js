@@ -26,6 +26,17 @@ const wag = (s) => `<g class="tail-wag">${s}</g>`;
 const swim = (s) => `<g class="breathe">${s}</g>`;
 // the same drawing a little smaller, to keep long snouts and tails inside the frame: scale, then shift
 const fit = (k, dx, dy, s) => `<g transform="translate(${n1(60 - 60 * k + dx)} ${n1(60 - 60 * k + dy)}) scale(${k})">${s}</g>`;
+// limb: a tapering limb, neck, tail or trunk along a centre line of [x, y, half-width] points: thick at the root, which stays
+// open so it grows out of the body, and round at the tip
+const limb = (pts) => { const f = (v) => +v.toFixed(1), n = pts.length;
+  const side = (s) => pts.map(([x, y, w], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [x - s * w * dy / l, y + s * w * dx / l]; });
+  const run = (q) => q.slice(1).map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[i], d = q[Math.min(n - 1, i + 2)];
+    return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join("");
+  const A = side(1), B = side(-1).reverse(), r = pts[n - 1][2];
+  return `M${f(A[0][0])} ${f(A[0][1])}${run(A)}A${r} ${r} 0 0 0 ${f(B[0][0])} ${f(B[0][1])}${run(B)}`; };
+// end of the limb kit
+
 export const ART_REEF = {
   // Manta Ray — faces the viewer in mid-glide: vast wings with upswept tips, two curled head-fins beside the wide mouth
   mantaray: (c) => { const wing = `M60 37 C76 36 88 34 98 25 C103 20 107 17 112 18 C113 34 107 48 94 57 C86 63 80 67 74 73 L60 78 Z`; return `
@@ -79,41 +90,41 @@ export const ART_REEF = {
       ${dots([[64, 46, 2.4], [70, 52, 1.8], [64, 34, 1.8]], D, .75)}${L("M106 32 q4 -2 5 -5", c.line, 2)}
       ${orb(84, 28, 4.6, "#fff", c.line)}`)}`)}`; },
 
-  // Barracuda — long silver spear: two small dorsals far apart, back bars, jutting lower jaw full of fangs
+  // Barracuda — a long silver spear slanting up on the hunt: two small fins set far apart, jutting jaw of fangs
   barracuda: (c) => `
-    ${fit(0.99, 0.7, 0, `
-    ${wag(fin(c, "M25 60 C18 52 12 44 6 38 C20 40 28 48 33 56 L33 64 C28 72 20 80 6 83 C12 76 18 68 25 60 Z"))}
-    ${fin(c, "M48 50 C49 42 52 37 58 35 L62 50 Z", "M53 48 l3 -9")}${fin(c, "M34 53 C34 45 37 40 43 38 L47 51 Z", "M39 50 l2 -8")}
-    ${fin(c, "M34 66 C34 74 37 79 43 81 L48 69 Z")}${fin(c, "M58 70 C58 77 61 82 67 83 L69 70 Z")}
-    ${swim(`${body(c, "24 60", "C38 50 56 46 74 47 C90 48 102 52 109 57", "109 57", "L88 62 L112 63 C104 71 88 74 70 73 C52 72 36 67 24 60", "C44 64 66 66 84 64 L112 63",
-      `${L("M36 53 l5 7 M45 50 l5 8 M54 48 l5 8 M63 47 l5 8 M72 47 l4 7", c.shade, 2.6)}${dots([[46, 65, 1.6], [58, 67, 1.6], [34, 62, 1.3]], c.line, .7)}`)}
-      ${P("M109 57 L88 62 L112 63 Z", INK)}
-      ${P("M106 57.6 l-1.2 4.2 l-2.2 -3.3 Z M99 59 l-1 3.4 l-2 -2.6 Z M109 63.2 l-1 -4 l-2.4 3.8 Z M102.5 63 l-1.2 -3.4 l-2 3.2 Z", TOOTH)}
-      ${P("M72 60 C66 62 62 66 60 70 C67 70 72 67 75 63 Z", c.shade, c.line, 1.6)}${L("M80 52 q-4 7 0 15", c.line, 1.6, .7)}
-      ${orb(88, 55, 4.6, "#fff", c.line)}`)}`)}`,
+    <g transform="translate(14.9 2.1) scale(0.82) translate(1.5 2) rotate(-27 60 60) scale(.99)">
+    ${wag(fin(c, "M10 60C3 50 -3 42 -5 30C8 34 17 45 21 54L21 66C17 75 8 86 -5 91C-3 79 3 70 10 60Z", "M13 55L2 40M13 65L2 81"))}
+    ${fin(c, "M59 48C59 37 63 30 71 26C73 34 75 42 78 48Z", "M64 46l4 -14M70 46l2 -12")}${fin(c, "M28 53C27 43 30 36 38 32C40 40 43 46 47 50Z", "M33 49l3 -11M39 49l1 -9")}
+    ${fin(c, "M27 67C26 77 29 84 37 88C39 80 42 74 46 70Z", "M32 71l3 10M38 72l1 9")}${fin(c, "M62 73C61 82 65 88 72 91C74 84 75 79 77 74Z", "M66 77l4 8")}
+    ${swim(`${body(c, "11 60", "C28 51 48 46 70 46C86 46 96 48 104 52L121 57", "121 57", "L95 63L124 65C115 74 98 77 76 76C50 76 28 69 11 60", "C40 68 66 69 95 63L124 65",
+      `${L("M30 54l5 7M39 51l5 9M48 49l5 10M57 48l5 11M66 47l5 11M75 47l4 9", c.shade, 3)}${dots([[40, 67, 1.7], [54, 70, 1.9], [27, 64, 1.4], [67, 70, 1.6]], c.line, .7)}`)}
+      ${P("M121 57L95 63L124 65Z", INK, c.line, 1.5)}
+      ${P("M118 58l-1 6l-3 -5ZM111 60l-1 4.500l-2.5 -3.500ZM105 61.500l-1 3l-2 -2ZM121 64.500l-2 -6l-2.5 6ZM114 64.300l-1.5 -4.500l-2.5 4.300Z", TOOTH)}
+      ${P("M77 61C70 62 64 67 61 73C70 74 77 70 81 65Z", c.shade, c.line, 1.8)}${L("M84 51q-5 9 0 20M88 53q-4 7 0 15", c.line, 1.6, .7)}
+      ${orb(97, 55, 5.4, SUN, c.line)}${L("M91 49.500L103 51.5", c.line, 2.3)}`)}</g>`,
 
-  // Swordfish — flat ivory sword as long as a third of the fish, huge eye, one tall sickle dorsal, crescent tail
+  // Swordfish — flat sword as long as its deep shoulders, tall sickle fin, crescent tail, one big blue eye
   swordfish: (c) => `
-    ${fit(1, -1.7, 0, `
-    ${wag(fin(c, "M22 63 C15 52 11 42 10 30 C20 37 27 48 31 58 L31 68 C28 78 21 88 11 96 C12 84 15 74 22 63 Z"))}
-    ${fin(c, "M48 48 C47 32 42 22 34 14 C50 16 62 30 67 48 Z", "M55 44 C53 33 49 26 44 20")}${fin(c, "M31 71 C30 79 27 84 22 88 C32 88 39 83 41 74 Z")}
-    ${swim(`${body(c, "21 63", "C32 50 46 44 58 45 C68 46 74 51 78 56 L79 60", "78 65", "C72 75 62 80 50 78 C38 76 28 70 21 63", "C40 68 58 66 78 61")}
-      ${P("M75 55.5 C88 58 102 60.6 114.5 62 C102 63.6 88 64 77 63.5 Z", IVORY, c.line, 2)}${L("M80 59.8 L106 61.8", c.line, 1, .5)}
-      ${L("M79 66 Q72 69 67 67", c.line, 1.8)}
-      ${P("M54 65 C53 74 48 82 40 87 C39 78 41 69 47 63 Z", c.shade, c.line, 2)}${L("M57 53 q-5 8 0 17", c.line, 1.6, .7)}
-      ${orb(68, 57, 6, "#fff", c.line)}`)}`)}`,
+    <g transform="translate(11.0 -2.1) scale(0.89) translate(-1 5) rotate(-16 60 60) scale(.98)">
+    ${wag(fin(c, "M13 61C5 48 1 34 4 20C13 32 19 45 24 55L24 67C19 78 12 90 2 101C0 87 5 74 13 61Z", "M13 54L7 34M13 69L6 88"))}
+    ${fin(c, "M44 48C44 32 38 19 28 10C46 13 59 27 68 46Z", "M52 44C51 32 46 23 39 17M59 43C56 34 53 28 48 22")}${fin(c, "M28 53C27 47 24 43 21 41C28 41 33 45 36 50Z")}${fin(c, "M34 73C33 83 29 90 23 96C35 95 44 87 48 77Z", "M39 77Q37 86 32 91")}
+    ${swim(`${P("M74 53C90 55 106 58 122 60C107 63 91 66 76 65Z", IVORY, c.line, 2.2)}${L("M82 59.500L112 60.3", c.line, 1.2, .5)}
+      ${body(c, "12 61", "C26 49 44 42 60 43C71 44 78 49 84 56", "84 64", "C78 75 65 81 50 79C35 77 22 70 12 61", "C36 68 58 68 84 61",
+        L("M30 55Q46 48 62 50", tint(c.body, .4), 2.6, .7))}
+      ${P("M57 66C57 78 51 89 40 97C39 85 42 73 49 64Z", c.shade, c.line, 2)}${L("M52 71Q49 82 44 89", c.line, 1.2, .5)}${L("M62 51q-6 10 0 21M66.5 54q-4 8 0 15", c.line, 1.6, .7)}
+      ${L("M84 65Q78 70 71 67", c.line, 2)}${orb(74, 57, 6, "#a9d8f2", c.line)}${L("M67 50L80 51.5", c.line, 2.1)}`)}</g>`,
 
-  // Marlin — leaps: round spear, crest that starts tall and slopes down the whole back, pale stripes, thread-like belly fins
-  marlin: (c) => { const W = tint(c.body, .62); return `<g transform="translate(9.8 6) rotate(-20 60 60) scale(.9)">
-    ${wag(fin(c, "M20 66 C12 56 7 46 4 36 C16 41 25 52 30 62 L30 70 C26 80 18 90 8 96 C10 86 13 76 20 66 Z"))}
-    ${fin(c, "M32 60 C44 52 54 46 60 26 C68 30 74 40 78 52 Z", "M66 50 C67 42 66 36 64 31 M58 52 C60 46 61 42 61 38 M50 54 C53 50 55 47 56 45")}
-    ${fin(c, "M36 76 C34 84 29 89 24 92 C34 93 42 87 46 78 Z")}${L("M66 76 C62 86 56 92 48 96", c.line, 2.4)}
-    ${swim(`${body(c, "19 66", "C36 55 54 48 70 49 C80 50 88 54 94 60", "94 65", "C84 76 68 82 52 80 C38 78 28 72 19 66", "C42 70 68 72 94 63",
-      L("M36 60 q-2 6 0 12 M45 56 q-2 8 0 15 M54 53 q-2 9 0 18 M63 51 q-2 10 0 20", W, 2.4))}
-      ${P("M90 57 C100 59 108 61 116 62 C108 64 100 65 91 65 Z", IVORY, c.line, 1.9)}
-      ${L("M93 67 Q88 70 82 69", c.line, 1.8)}
-      ${P("M68 70 C66 78 58 86 48 88 C50 80 56 72 62 68 Z", c.shade, c.line, 1.9)}${L("M73 56 q-4 8 0 16", c.line, 1.6, .7)}
-      ${orb(82, 59, 4.6, "#fff", c.line)}`)}</g>`; },
+  // Marlin — leaping steeply upward: high crested back fin, neon bars, round spear of a bill
+  marlin: (c) => { const W = tint(c.body, .62); return `
+    <g transform="translate(16.4 -5.6) scale(0.89) translate(-.5 0) rotate(-38 60 60) scale(.98)">
+    ${wag(fin(c, "M8 62C0 50 -4 38 -2 24C9 35 15 47 19 56L19 68C14 80 6 92 -6 100C-6 86 0 74 8 62Z", "M8 55L2 38M7 70L-1 87"))}
+    ${fin(c, "M22 55C34 50 46 44 53 36C58 30 61 22 62 14C74 20 82 34 84 49Z", "M72 45C72 36 70 28 67 22M64 45C65 39 64 33 63 28M56 47C57 43 57 40 57 37M48 49L49 43M40 52L41 47", c.shade)}
+    ${fin(c, "M28 71C27 80 23 87 17 91C28 91 36 84 40 75Z", "M32 75Q30 82 26 86")}${L("M70 77C68 88 63 95 55 100", c.line, 4.6)}${L("M70 77C68 88 63 95 55 100", c.shade, 1.9)}
+    ${swim(`${P("M88 54C102 57 114 60 126 62C114 65 102 67 90 66Z", IVORY, c.line, 2.1)}
+      ${body(c, "8 62", "C24 53 46 45 68 45C82 45 92 50 98 57", "98 64", "C90 76 74 82 56 79C36 77 20 70 8 62", "C36 69 66 70 98 61",
+        L("M30 57q-2 5 1 10M40 53q-3 7 0 15M50 50q-3 9 0 19M60 48q-3 10 0 21", W, 2.8))}
+      ${P("M73 66C73 78 66 88 54 94C54 83 58 73 65 65Z", c.shade, c.line, 2)}${L("M68 71Q65 81 59 87", c.line, 1.2, .5)}${L("M76 51q-5 10 0 21", c.line, 1.7, .7)}
+      ${L("M98 65Q92 70 85 68", c.line, 2)}${orb(87, 57, 5.2, "#fff", c.line)}${L("M80.5 50.500L92 52.5", c.line, 2.1)}`)}</g>`; },
 
   // Tuna — packed barrel body, thin crescent tail, golden sickle fins and a row of golden finlets down to the tail
   tuna: (c) => { const fl = (s) => [[31, 7], [37, 11], [43, 14.5]].map(([x, h]) => P(`M${x - 2} ${n1(60 - s * (h - 2))} l-4 ${-s * 7} l9 ${s * 3} Z`, SUN, c.line, 1.4)).join(""); return `
@@ -240,18 +251,16 @@ export const ART_REEF = {
       ${lobe(82, 72, 25, .8)}
       ${L("M84 44 C79 52 78 60 80 68", c.line, 2, .75)}${L("M110 64 Q102 71 92 69", c.line, 2.1)}${orb(94, 54, 5.4, "#dff3a8", c.line)}`)}`)}`; },
 
-  // Electric Eel — thick S-curved body with one long rippling belly fin, blunt broad head, sparks around it
-  electriceel: (c) => { const S = "M17 40 C26 28 40 30 46 46 C51 64 60 78 75 72 C84 68 84 58 92 54";
+  // Electric Eel — thick tapering S-bend with one long ribbon fin below, broad flat head, orange throat, sparks
+  electriceel: (c) => { const S = [[9, 60, .6], [13, 42, 6], [27, 30, 8.5], [41, 40, 10.5], [46, 62, 11.5], [55, 82, 12.5], [73, 86, 13], [82, 68, 13], [88, 51, 14.5], [101, 46, 12]];
     const bolt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${P("M4 -12 L-6 2 L-1 2 L-4 12 L7 -3 L1 -3 Z", SUN, "#a8741a", 1.6)}</g>`; return `
-    ${wag(bolt(68, 34, 1.1) + bolt(30, 74) + bolt(98, 90, .9))}
-    ${swim(`${P("M14 48 C22 42 30 42 35 53 C38 74 50 100 78 94 C94 90 98 78 100 68 L78 62 C62 70 54 56 46 40 Z", c.shade, c.line, 2.2)}
-      ${L("M43 68 l-3 2 M48 78 l-4 4 M55 85 l-3 5 M64 88 l-1 5 M73 87 l1 5 M82 82 l4 5 M89 76 l5 3", c.line, 1.3, .5)}
-      ${L(S, c.line, 21)}${L(S, c.body, 16.2)}${L("M17 35 C28 24 44 27 51 44 C54 60 62 71 73 66", tint(c.body, .4), 2.4, .8)}
-      ${P("M78 58 C80 44 94 38 105 44 C113 50 114 62 107 70 C98 78 86 76 80 72 C74 68 76 62 78 58 Z", c.body, c.line, 2.5)}
-      ${P("M110 61 C104 66 94 66 87 63 C85 70 90 73 97 73 C104 72 109 67 110 61 Z", "#f0a35c")}
-      ${P("M78 58 C80 44 94 38 105 44 C113 50 114 62 107 70 C98 78 86 76 80 72", "none", c.line, 2.5)}
-      ${L("M112 58 C105 65 95 66 88 62", c.line, 2)}${dots([[88, 47, 1], [84, 54, 1], [92, 44, 1]], c.line)}
-      ${orb(100, 52, 4.8, "#fff", c.line)}`)}`; },
+    ${wag(bolt(64, 28, 1.25) + bolt(21, 82, 1.1) + bolt(106, 88, 1.05))}
+    ${swim(`${P(limb([[12, 56, .5], [23, 40, 7], [33, 45, 9], [38, 65, 10.5], [49, 91, 12], [77, 95, 13], [91, 76, 11], [94, 64, 6]]), c.shade, c.line, 2.2)}
+      ${L("M29 62l-3 1M31 73l-4 2M36 84l-4 3M44 94l-3 4M55 101l-1 4M67 103l1 4M79 102l3 4M90 94l4 3M96 84l5 1", c.line, 1.4, .55)}
+      ${P(limb(S), c.body, c.line, 2.5)}${L("M15 41C22 28 35 28 43 40M50 58C53 71 60 80 71 79C76 76 77 66 80 56", tint(c.body, .45), 2.6, .85)}
+      ${P("M112 49C104 55 95 57 86 55C88 63 94 63 99 60.500C107 59 112 55 112 49Z", "#f0a35c")}${L("M112.5 48.500C104 55 95 57 86 55", c.line, 2.1)}
+      ${dots([[92, 39, 1.2], [86, 44, 1.2], [83, 50, 1.2], [96, 36.5, 1.1], [39, 50, 1.5], [44, 74, 1.7], [66, 90, 1.7], [78, 82, 1.5], [28, 35, 1.3]], c.line, .7)}<circle cx="110" cy="43.5" r="1.2" fill="${c.line}"/>
+      ${orb(101, 43.5, 4.9, "#fff", c.line)}${L("M95 37L106 37.5", c.line, 2)}`)}`; },
 
   // Piranha — deep stubby body, blunt bulldog face, jutting lower jaw with a saw of triangle teeth, flushed belly
   piranha: (c) => { const R = "#f26b3a"; return `

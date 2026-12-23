@@ -114,16 +114,13 @@ export const ART_HOOFED2 = {
 
   // ── Chital — resting in the grass: rows of white spots, three-tined lyre antlers, white throat ───────────
   chital: (c) => `
-    <g class="tail-wag">${shape("M98 70Q109 69 111 79Q112 87 107 90Q101 86 99 78Z", c.body, c.line, 2)}${line("M105 77q3 3 2.4 9", WHITE, 2)}</g>
-    <g class="breathe">${shape("M32 52C32 66 26 74 27 87Q28 98 42 99L96 101Q108 98 106 83Q103 66 86 64Q70 63 59 65C52 63 50 57 50 50Z", c.body, c.line, 2.3)}
-      ${fillp("M33 58Q40 64 49 58L48 66Q38 72 31 68Z", WHITE)}${fillp("M29 88Q50 98 72 92L70 99L42 98Q30 96 29 88Z", belly(c))}
-      ${spots([[60, 70], [68, 68], [77, 68], [86, 69], [56, 77], [64, 76], [72, 75], [94, 74], [60, 84], [68, 83], [101, 82]], 1.9)}
-      ${shape("M99 100L70 99Q64 100 65 104Q66 107 72 106.4L100 106.4Q107 104 105 95", c.body, c.line, 2.2)}${line("M73 98Q69 80 84 77Q95 76 100 84", c.line, 2)}${spots([[82, 84], [90, 84], [79, 91], [88, 92], [96, 90]], 1.8)}
-      ${shape("M34 93Q46 88 54 95L61 100Q63 106 56 106.4L38 106.4Q28 105 30 97Z", c.body, c.line, 2.2)}${fillp("M56 100.4L61 101Q62 105 57 105.4ZM66 101h5v4.6h-4Z", "#4a4038")}</g>
+    ${scut(c, 96, 60, 17)}
+    <g class="breathe">${hoof(c, { nx: 42, ny: 51, nw: 13, wx: 58, wy: 61, rx: 97, ry: 58, cx: 37, cy: 75, by: 83, sag: 3, bd: 0, fl: 47, hl: 90, lw: 5.6, under: WHITE,
+      on: () => fillp("M36 55Q42 60 49 55Q48 64 44 70Q39 70 37 66Z", WHITE) + line("M59 63Q76 68 92 61", c.shade, 2.6, 0.8) + spots([[57, 69], [65, 71], [73, 71.5], [81, 70], [89, 67], [53, 75], [61, 77], [69, 78], [77, 77], [85, 75], [93, 73], [90, 81]], 1.8) })}</g>
     <g class="head-tilt">
       ${antler("M36 40Q24 30 28 18Q30 11 35 8M27 24Q22 20 20 12M31 34Q25 34 21 29")}${antler("M45 40Q57 30 53 18Q51 11 46 8M54 24Q59 20 61 12M50 34Q56 34 60 29")}
       ${ear(c, 49, 47, 17, -4, 0.36)}${ear(c, 32, 47, 17, 184, 0.36)}
-      ${face(c, 40.5, 51, { w: 11.2, l: 25, mw: 5.8, r: 3.9, ex: 7.2, muzzle: WHITE, on: fillp("M37 40Q40.5 38 44 40L42.4 53H38.6Z", c.shade) })}
+      ${face(c, 40.5, 51, { w: 11.2, l: 25, mw: 5.8, r: 3.9, ex: 7.2, muzzle: WHITE, on: fillp("M37 40Q40.5 38 44 40L42.4 62H38.6Z", c.shade) })}
     </g>`,
 
   // ── Sambar — a big dark stag in profile: coarse mane, heavy forked antlers, bushy tail, head held high ────────

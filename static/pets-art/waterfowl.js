@@ -141,33 +141,32 @@ export const ART_WATERFOWL = {
     </g>${ripples(58, 95, 48)}`,
 
   // Coot — round and sooty, striding ashore on huge lobed feet: chalk-white bill and forehead shield, red eye
-  coot: (c) => `
-    ${floorShadow(58, 109, 32)}
-    <g class="tail-wag">${shp("M30 56 L11 52 L18 70 L34 78 Z", c.shade, c.line)}</g>
-    ${limb("M46 82 L40 102 M66 82 L72 100", "#b9c98a", c.line, 4)}
-    ${shp("M40 99 C46 99 48 103 53 102 C59 102 62 107 58 109 C52 111 48 108 42 109 C36 111 27 112 25 108 C26 103 34 104 40 99 Z M72 97 C78 97 81 102 86 100 C92 100 95 105 91 107 C85 109 80 106 75 108 C68 110 62 109 62 105 C63 101 68 102 72 97 Z", "#b9c98a", c.line, 2.2)}
+  coot: (c) => { const LG = "#b9c98a", foot = (x) => shp(`M${x} 96 C${x + 4} 96 ${x + 5} 100 ${x + 9} 99 C${x + 13} 98 ${x + 15} 102 ${x + 19} 101 C${x + 24} 101 ${x + 26} 105 ${x + 22} 107 C${x + 16} 109 ${x + 12} 106 ${x + 7} 108 C${x + 2} 110 ${x - 1} 106 ${x - 6} 108 C${x - 12} 109 ${x - 13} 104 ${x - 9} 102 C${x - 5} 101 ${x - 4} 98 ${x} 96 Z`, LG, "#5f6d3a", 2.2) + mark(`M${x + 1} 102 L${x + 18} 104 M${x} 103 L${x - 7} 105`, "#5f6d3a", 1.4); return `
+    ${floorShadow(58, 109, 34)}
+    <g class="tail-wag">${shp("M28 54 L8 45 L12 54 L10 62 L32 74 Z", c.shade, c.line)}${flat("M12 60 L30 70 L32 74 L10 62 Z", WHT)}</g>
+    ${limb("M46 84 L42 98 M68 84 L72 98", LG, "#5f6d3a", 4)}${foot(38)}${foot(72)}
     <g class="breathe">
-      ${skin("M72 20 C62 21 57 28 58 37 C58 43 50 44 40 47 C26 52 18 62 22 74 C28 88 46 93 62 91 C80 89 92 78 91 62 C90 54 88 50 89 42 C92 30 85 19 72 20 Z", c.body,
-        flat("M72 20 C62 21 57 28 58 37 C58 41 56 43 53 44 C62 54 80 56 91 58 C90 52 88 50 89 42 C92 30 85 19 72 20 Z", deepen(c.shade, 0.35)) + flat("M30 82 C46 88 70 86 89 72 C84 86 72 91 58 91 C46 91 36 88 30 82 Z", tint(c.body, 0.3)), c.line)}
-      ${shp("M54 54 C38 52 26 60 22 72 C34 80 54 82 64 72 C66 62 62 55 54 54 Z", c.shade, c.line, 2.2)}${mark("M32 68 Q44 74 58 68", c.line, 1.6, .6)}
-      ${shp("M82 17 C87 18 90 23 90 28 L107 38 C104 42 94 42 87 40 C83 33 81 24 82 17 Z", WHT, INK, 2)}${mark("M89 35 L103 38.4", "#b9b1a4", 1.5)}${beye(78, 30, 4.6, "#f0483c")}
-    </g>`,
+      ${skin("M76 12 C64 12 57 20 58 31 C58 39 50 41 40 44 C26 48 18 58 21 71 C26 86 44 92 62 90 C80 88 92 76 91 60 C90 53 90 48 92 41 C97 26 90 12 76 12 Z", c.body,
+        flat("M76 12 C64 12 57 20 58 31 C58 37 54 40 49 41.6 L55 47 L60 45 L64 52 L70 48 L75 55 L80 49 L85 54 L91 50 C91 46 91 44 92 41 C97 26 90 12 76 12 Z", deepen(c.shade, 0.4)) + flat("M27 80 C46 88 72 84 90 68 C86 82 76 89 62 90 C46 91 34 87 27 80 Z", tint(c.body, 0.3)), c.line)}
+      ${shp("M56 52 C40 48 25 55 18 66 L28 68 L30 75 L41 74 L46 80 C56 80 65 74 66 66 C67 58 63 53 56 52 Z", c.shade, c.line, 2.2)}${mark("M30 64 Q44 62 56 66 M40 72 Q50 72 58 70", c.line, 1.6, .7)}${mark("M74 62 q3 3 6 0 M70 72 q3 3 6 0 M80 71 q3 3 6 0", c.shade, 1.8)}
+      ${shp("M83 14.6 C88 12.6 92.6 17 94 23.4 C99 25 104 28 107 32 C103 35.4 97 36 91.6 34.6 C87 31 80 19 83 14.6 Z", WHT, INK, 2)}${mark("M92 29.8 Q100 30.4 105 33", "#a39a8c", 1.6)}${beye(76, 26, 5.2, "#f0483c")}${mark("M69 19.6 Q75 16.6 80 19", tint(c.shade, 0.25), 2)}
+    </g>`; },
 
   // ── FISH-EATERS WITH LONG NECKS ─────────────────────────────────────────────────────────
   // Cormorant — on its rock with ragged wings hung out to dry, hook-tipped bill in profile, yellow throat
-  cormorant: (c) => { const w = shp("M50 48 C40 38 26 34 12 36 L8 48 L9 62 L12 76 L18 71 L21 81 L27 74 L31 84 L36 76 L42 84 L50 76 Z", c.shade, c.line) + mark("M12 36 C26 38 40 46 50 56 M18 71 L18 50 M27 74 L28 54 M36 76 L38 60", c.line, 1.8, .7); return `
-    ${floorShadow(60, 109, 34)}
-    ${shp("M28 109 C28 98 42 94 54 95 C70 92 88 96 93 109 Q60 113 28 109 Z", "#8b8f96", "#4a4f57", 2.2)}
-    <g class="tail-wag">${shp("M52 84 L49 105 Q60 109 71 105 L68 84 Z", c.shade, c.line)}</g>
+  cormorant: (c) => { const w = shp("M50 50 C44 40 36 32 24 30 C17 29 11 32 7 37 C5 46 5 58 8 69 L15 65 L17 77 L24 71 L28 83 L34 75 L39 85 L44 76 L52 78 Z", c.shade, c.line) + flat("M50 50 C44 40 36 32 24 30 C17 29 11 32 7 37 C20 38 34 46 44 60 L52 64 Z", c.body) + mark("M7 37 C20 38 34 46 44 60 M15 65 C14 57 14 51 15 46 M24 71 C22 63 22 56 23 50 M34 74 C32 67 31 61 32 56", c.line, 1.8, .75); return `
+    ${floorShadow(60, 110, 34)}
+    ${shp("M24 110 C24 100 38 96 50 98 C66 94 92 98 97 110 Q60 114 24 110 Z", "#8b8f96", "#4a4f57", 2.2)}${mark("M36 104 q6 -2 11 0 M74 105 q6 -2 11 1", "#b4b8bf", 2)}
+    <g class="tail-wag">${shp("M51 84 L48 106 L55 104 L60 108 L65 104 L72 106 L69 84 Z", c.shade, c.line)}</g>
     ${w}${mirror(w)}
     <g class="breathe">
-      ${skin("M58 12 C50 14 48 22 51 30 C54 38 50 42 47 50 C42 66 46 86 60 95 C74 86 78 66 73 50 C70 42 66 38 67 32 C74 30 78 24 76 18 C73 11 65 10 58 12 Z", c.body,
-        flat("M58 54 C52 62 52 82 60 93 C68 82 68 62 62 54 Z", tint(c.body, 0.35)) + mark("M57 64 q3 3 6 0 M57 72 q3 3 6 0 M57 80 q3 3 6 0", c.shade, 1.8), c.line)}
-      ${flat("M66 32 C72 32 77 27 77 21 L68 20 C64 24 63 29 66 32 Z", YEL)}
-      ${shp("M75 15 L95 17 C101 18 102 23 99 28 C98 24 96 23 92 23 L75 25 Z", "#d9c79a", INK, 2)}${mark("M71 21 L91 21", INK, 1.4)}
-      <g class="blink"><circle cx="67" cy="17" r="4" fill="#3ec7a4" stroke="${INK}" stroke-width="1.2"/><circle cx="67" cy="17" r="2.1" fill="${INK}"/><circle cx="65.8" cy="15.7" r="1.1" fill="#fff"/></g>
-    </g>
-    ${shp("M52 90 L45 98 L58 98 Z M68 90 L62 98 L75 98 Z", HORN, INK, 2.2)}`; },
+      ${shp("M50 92 C46 95 43 98 41 102 L50 100 L56 102 L57 90 Z M70 92 C74 95 77 98 79 102 L70 100 L64 102 L63 90 Z", HORN, INK, 2.2)}
+      ${skin("M54 9 C46 11 42 19 46 27 C50 35 54 39 50 46 C43 55 40 70 46 83 C49 92 54 95 60 95 C66 95 71 92 74 83 C80 70 76 55 69 47 C64 40 68 36 72 31 C78 25 77 14 69 10 C64 7 59 7 54 9 Z", c.body,
+        flat("M59 47 C50 56 48 74 60 90 C72 74 70 56 59 47 Z", tint(c.body, 0.35)) + mark("M55 60 q2.5 3 5 0 t5 0 M54 69 q3 3 6 0 t6 0 M55 78 q2.5 3 5 0 t5 0", c.shade, 1.8), c.line)}
+      ${flat("M63 27 C66 33 71 32 75 28 L78 21 L70 18 C65 19 62 23 63 27 Z", YEL)}
+      ${shp("M74 15 C84 17 94 17 102 16 C109 16 110 23 106 29 C105 25 103 23 99 23 C92 25 84 26 75 25 Z", "#d9c79a", INK, 2)}${mark("M74 20.4 Q88 21.6 100 19.6", INK, 1.4)}
+      ${beye(65, 17.6, 5, "#3ec7a4")}${mark("M58 11.6 Q64 8.6 70 12", c.line, 2)}${mark("M47 13 l-5 -3 M45.6 18 l-6 -1", c.line, 2.2)}
+    </g>`; },
 
   // Anhinga — the snakebird: endless S-curved neck, needle bill, silver-plumed wing, long fanned tail under a branch
   anhinga: (c) => `
@@ -186,27 +185,28 @@ export const ART_WATERFOWL = {
   // Albatross — gliding over the swell on immensely long narrow wings: white head, smoky eye, big pink hooked bill
   albatross: (c) => `
     ${mark("M12 107 q9 -7 18 0 t18 0 t18 0 t18 0 t18 0", "#a8d8f0", 2.4)}${mark("M36 111 q8 -4 16 0 t16 0", "#a8d8f0", 1.8, .6)}
-    ${shp("M56 48 C62 34 72 20 97 8 C95 14 92 18 90 22 C82 32 78 44 74 54 Z", c.shade, c.line)}${mark("M68 40 C74 30 82 20 90 14", c.line, 1.6, .6)}
+    ${shp("M62 50 C62 36 68 24 80 16 C91 9 103 6 114 5 C109 12 102 17 95 21 C87 28 82 40 78 54 Z", c.shade, c.line)}${flat("M97 8.6 C103 7 107 6.4 111.4 6.2 C107 11.6 101 15.6 94.4 19.4 Z", deepen(c.shade, 0.35))}${mark("M71 42 C75 31 82 22 92 16", c.line, 1.6, .6)}
     <g class="tail-wag">${shp("M32 56 L9 58 L8 66 L14 72 L36 70 Z", c.shade, c.line)}</g>
     <g class="breathe">
       ${skin("M84 32 C75 32 70 37 66 43 C52 46 34 50 24 60 C34 74 54 78 70 72 C82 67 90 60 95 54 C100 49 100 42 97 37 C94 33 89 32 84 32 Z", WHT, flat("M66 43 C52 46 34 50 24 60 C30 64 44 64 56 62 C64 58 68 50 66 43 Z", c.body) + flat("M24 60 C34 74 54 78 70 72 C76 70 82 66 86 62 C70 70 46 70 24 60 Z", "#ddd6ca"), c.line)}
-      ${shp("M66 52 C48 52 32 62 20 78 C14 86 10 93 7 101 C24 95 42 86 56 76 C66 70 74 62 72 56 C71 53 69 52 66 52 Z", c.body, c.line)}${flat("M20 78 C14 86 10 93 7 101 C18 97 28 92 37 87 C32 83 26 80 20 78 Z", deepen(c.shade, 0.35))}${mark("M30 76 C42 70 54 64 66 58 M36 82 C46 77 54 72 60 68", c.shade, 2)}
+      ${shp("M72 50 C62 44 48 46 38 55 C26 66 14 82 5 101 C13 100 19 97 24 93 L26 96 C31 94 35 90 38 86 L41 88 C46 85 49 81 51 78 L55 79 C64 74 74 60 72 50 Z", c.body, c.line)}${flat("M16.4 83 C12 89 9 94 7 99.4 C13 98.4 18 96 23.4 91.2 L26.6 94 C30 92 33 89.4 35 86.6 C29 84 23 82.6 16.4 83 Z", deepen(c.shade, 0.35))}${mark("M24 93 C28 86 32 80 37 75 M38 86 C42 80 45 75 50 70 M51 78 C54 74 57 70 61 66", c.line, 1.6, .75)}${mark("M36 65 C44 56 54 52 63 54", tint(c.body, 0.35), 3)}
       ${shp("M97 38 C104 38 110 40 113 43 C116 47 114 52 111 54 C111 50 109 49 106 49 L96 49 Z", "#f0a8a0", INK, 2)}${mark("M98 44 H106 M100 38 L102 40.6", "#a2574f", 1.5)}
       ${flat("M79 40 C82 34 90 34 95 38 C92 41 84 43 79 40 Z", "#7c828b", .8)}${ceye(88, 41, 3.8)}
     </g>`,
 
   // Petrel — storm petrel pattering on the wave tops: tiny, dark, wings up, dangling legs, white rump, tube on the bill
-  petrel: (c) => `
-    ${mark("M12 104 q12 -9 24 0 t24 0 t24 0 t24 0", "#a8d8f0", 2.6)}${mark("M28 110 q9 -4 18 0 t18 0 t18 0", "#a8d8f0", 1.8, .6)}
-    ${limb("M56 78 L52 97 M68 76 L74 95", "#5b6270", c.line, 2.6)}${shp("M52 95 L45 101 H59 Z M74 93 L68 99 H82 Z", "#5b6270", INK, 2)}
-    ${shp("M64 52 C70 36 84 22 108 16 C104 34 94 52 78 62 Z", c.shade, c.line)}
-    <g class="tail-wag">${shp("M36 66 L12 74 L19 80 L16 88 L44 80 Z", c.shade, c.line)}</g>
+  petrel: (c) => { const dk = deepen(c.shade, 0.3); return `
+    ${mark("M10 105 q12 -9 25 0 t25 0 t25 0 t25 0", "#a8d8f0", 2.6)}${mark("M28 111 q9 -4 18 0 t18 0 t18 0", "#a8d8f0", 1.8, .6)}
+    ${shp("M66 52 C68 36 76 22 90 14 C98 10 105 9 113 10 C111 17 108 21 104 24 C104 30 100 35 95 37 C94 45 88 52 80 56 Z", c.shade, c.line)}${flat("M92 14.4 C99 11.4 105 10.4 111.4 11.2 C109 17 107 20 102.6 23.4 C102 29 99 33 94 35.6 Z", dk)}
+    ${limb("M56 82 L52 91 L56 100 M69 80 L68 90 L74 98", "#5b6270", INK, 2.4)}${shp("M56 97 L50 104 L57 103 L63 104 Z M74 95 L68 102 L75 101 L81 102 Z", "#5b6270", INK, 2)}
+    <g class="tail-wag">${shp("M36 66 L9 68 L15 76 L11 85 L44 82 Z", c.shade, c.line)}${mark("M17 72 L34 71 M18 80 L36 77", c.line, 1.5, .7)}</g>
     <g class="breathe">
-      ${skin("M80 40 C70 40 64 46 61 52 C48 54 36 62 30 70 C34 80 50 84 64 80 C78 76 86 70 90 63 C97 58 99 52 97 47 C94 42 88 40 80 40 Z", c.body,
-        flat("M50 55 C42 58 34 64 30 70 C32 76 38 80 46 81 C44 72 44 62 50 55 Z", WHT) + flat("M90 63 C84 72 70 80 56 81 C70 72 80 66 97 55 Z", tint(c.body, 0.4)), c.line)}
-      ${shp("M70 58 C62 44 44 24 12 12 C14 30 28 54 52 68 C62 72 72 68 70 58 Z", c.body, c.line)}${flat("M12 12 C14 30 28 54 48 66 C36 48 26 30 12 12 Z", deepen(c.shade, 0.25))}${mark("M34 32 C46 42 54 52 60 62", tint(c.body, 0.6), 3.6)}
-      ${shp("M95 46 C102 46 107 49 107 57 C104 54 100 54 94 55 Z", "#3b424c", INK, 1.8)}${mark("M97 47.4 L101.4 47.6", "#8d97a4", 2.6)}${flat("M78 47 C82 42 90 42 94 46 L93 52 C88 55 80 54 78 47 Z", tint(c.body, 0.6))}${ceye(86.5, 48.5, 4.2)}
-    </g>`,
+      ${skin("M85 40 C75 39 68 45 65 52 C50 54 36 60 28 71 C34 82 50 87 66 84 C81 81 91 74 95 65 C101 60 103 54 101 49 C98 42 92 40 85 40 Z", c.body,
+        flat("M48 57 C40 60 33 65 28 71 C32 78 38 82 45 84 C42 74 43 65 48 57 Z", WHT) + flat("M101 57 C98 61 96 63 95 65 C91 74 81 81 66 84 C60 85 54 85 50 84 C68 80 82 70 88 60 Z", tint(c.body, 0.35)), c.line)}
+      ${shp("M73 64 C70 45 58 28 43 19 C32 12 20 9 8 10 C11 17 15 22 19 25 C19 31 23 36 28 37 C28 43 33 48 38 49 C39 56 45 62 51 64 C58 73 74 75 73 64 Z", c.body, c.line)}
+      ${flat("M10 11.4 C21 11 31 14 40 19 L31 37.4 L28.6 35.6 C24 34.6 20.4 30 20.6 24.4 C16 20.6 12.6 16 10 11.4 Z", dk)}${mark("M41 29 C50 37 57 46 61 56", tint(c.body, 0.6), 4)}${mark("M28 37 C32 34 35 32 39 31 M38 49 C42 45 45 43 49 42 M51 63 C53 59 55 57 58 56", c.line, 1.6, .75)}
+      ${shp("M99 46 C107 46 113 50 113 59 C109 56 104 56 98 57 Z", "#3b424c", INK, 1.8)}${mark("M101 47.4 L106 47.8", "#8d97a4", 2.8)}${flat("M82 48 C85 42 94 42 98 47 L97 54 C92 57 84 55 82 48 Z", tint(c.body, 0.55))}${ceye(90, 50, 4.8)}
+    </g>`; },
 
   // Blue-footed Booby — mid-dance: one great bright-blue foot lifted high, streaked head, dagger bill, pointed tail cocked
   bluefootedbooby: (c) => `
@@ -222,17 +222,17 @@ export const ART_WATERFOWL = {
     </g>`,
 
   // Gannet — the plunge: a folded white dart straight at the water, golden head, blue-ringed eye, black wing-tips
-  gannet: (c) => `
-    ${pool(86, 107, 27)}${mark("M64 106 q4 -8 10 -4 M108 106 q-4 -8 -9 -4", "#a8d8f0", 2.6)}${mark("M66 95 v1 M108 94 v1 M60 99 v1", "#a8d8f0", 3)}
-    <g class="tail-wag">${shp("M34 34 L14 8 L26 14 L28 7 L46 28 Z", c.shade, c.line)}</g>
-    ${shp("M50 36 C54 24 64 14 82 7 C82 24 78 40 68 54 Z", c.shade, c.line)}${flat("M66 15 C70 12 76 9 82 7 C82 16 80 24 77 32 C74 26 70 20 66 15 Z", deepen(c.line, 0.4))}
+  gannet: (c) => { const B = "#262b33", half = shp("M50 60 C42 60 34 58 27 52 C17 43 11 28 9 10 C17 12 24 16 29 20 C34 20 39 23 42 27 C46 27 50 29 54 33 Z", c.body, c.line) + flat("M10.6 12 C17 13.6 23.6 17 28.6 21.4 L33 22 C30 30 27 38 25 48 C17 39 12.6 26 10.6 12 Z", B) + mark("M29 21 C27 30 26 38 27 47 M42 28 C38 36 36 44 36 53", c.line, 1.6, .7) + mark("M42 42 Q40 48 42 55", c.shade, 2.4); return `
+    ${pool(80, 109, 26)}${mark("M58 108 q3 -9 11 -6 M103 108 q-3 -9 -11 -6", "#a8d8f0", 2.6)}${mark("M62 95 v1 M108 95 v1 M56 101 v1", "#a8d8f0", 3)}
+    <g transform="translate(10 7.6) scale(.9) rotate(-17 60 60)">
+    <g class="tail-wag">${shp("M50 28 L49 12 L56 14 L60 5 L64 14 L71 12 L70 28 Z", c.shade, c.line)}</g>
+    ${half}${mirror(half)}
     <g class="breathe">
-      ${skin("M30 28 C42 26 58 34 68 48 C76 54 86 60 89 70 C90 78 88 84 84 87 C78 89 71 86 66 80 C60 78 54 74 48 66 C38 56 30 42 30 28 Z", tint(c.body, 0.62),
-        flat("M68 48 C76 54 86 60 89 70 C90 78 88 84 84 87 C78 89 71 86 66 80 C70 76 74 64 68 48 Z", "#f0c25c") + flat("M30 28 C30 42 38 56 48 66 C54 74 60 78 66 80 C56 66 44 46 30 28 Z", c.body, .6), c.line)}
-      ${shp("M58 50 C46 44 30 44 7 58 C16 72 34 76 50 70 C60 66 64 56 58 50 Z", c.body, c.line)}${flat("M7 58 C13 54 19 51 24 49 C22 56 24 64 30 73 C20 71 12 66 7 58 Z", deepen(c.line, 0.4))}${mark("M30 56 Q42 52 54 56 M34 65 Q44 64 53 61", c.shade, 2)}
-      ${shp("M88 74 C93 84 95 95 95 106 C88 100 81 94 77 87 Z", "#b9cad8", INK, 2)}${mark("M84 82 C88 90 91 97 93 102", INK, 1.4)}
-      ${mark("M88 77 Q82 80 78 87", INK, 2)}${beye(79, 72, 4.6, "#6cc4ee")}
-    </g>`,
+      ${skin("M60 20 C52 22 48 32 47 44 C46 54 46 60 45 70 C43 82 48 92 60 94 C72 92 77 82 75 70 C74 60 74 54 73 44 C72 32 68 22 60 20 Z", tint(c.body, 0.72),
+        flat("M44 64 Q60 54 76 64 C78 84 73 92 60 95 C47 92 42 84 44 64 Z", "#f0c25c") + mark("M54 34 q6 4 12 0 M52 43 q8 5 16 0 M52 52 q8 5 16 0", c.shade, 2, .8), c.line)}
+      ${shp("M52 84 C54 80 66 80 68 84 C67 95 64 106 60 113 C56 106 53 95 52 84 Z", "#b9cad8", INK, 2)}${mark("M60 85 V106 M51.6 82 L48.6 77 M68.4 82 L71.4 77", INK, 1.6)}
+      ${beye(52.4, 74, 4.8, "#6cc4ee")}${beye(67.6, 74, 4.8, "#6cc4ee")}${mark("M47 67.4 L55 69.6 M73 67.4 L65 69.6", "#a87a1c", 2)}
+    </g></g>`; },
 
   // Frigatebird — on its perch in full display: scarlet balloon throat, long hooked bill, wings like scythes, forked tail
   frigatebird: (c) => `
@@ -249,31 +249,33 @@ export const ART_WATERFOWL = {
     ${limb("M54 88 V95 M66 88 V95 M49 97 h11 M61 97 h11", "#d98a86", c.line, 3)}`,
 
   // Skua — the bully's long call: wings thrown up to flash white patches, chest out, hooked bill wide open
-  skua: (c) => `
-    ${floorShadow(58, 109, 30)}
-    ${shp("M60 50 C60 34 68 18 84 7 C92 20 92 40 82 56 Z", c.shade, c.line)}${flat("M71 21 C75 15 79 10 84 7 C88 14 90 21 90 28 Z", deepen(c.line, 0.25))}${flat("M70 22 L90 29 C90 34 89 38 88 41 L66 32 C67 28 68 25 70 22 Z", WHT)}
-    <g class="tail-wag">${shp("M34 72 L10 82 L16 92 L42 88 Z", c.shade, c.line)}</g>
-    ${limb("M48 86 V104 M64 86 V104", HORN, INK, 4)}${shp("M48 102 L40 109 H59 Z M64 102 L56 109 H76 Z", HORN, INK, 2.2)}
+  skua: (c) => { const dk = deepen(c.line, 0.25); return `
+    ${floorShadow(56, 109, 32)}
+    ${shp("M70 54 C70 38 62 20 48 7 C64 9 82 20 88 40 C88 50 80 58 70 54 Z", c.shade, c.line)}${flat("M51 9 C62 11 72 17 79 25 L69 30 C64 21 58 14 51 9 Z", dk)}
+    <g class="tail-wag">${shp("M32 74 L8 86 L13 91 L11 97 L42 94 Z", c.shade, c.line)}${mark("M14 90 L34 83", c.line, 1.6, .7)}</g>
+    ${limb("M52 90 L50 104 M68 88 L69 104", HORN, INK, 4)}${shp("M49 100 C47 104 44 106 41 109 H60 C58 106 54 104 52 100 Z M68 100 C66 104 64 106 61 109 H81 C78 106 74 104 71 100 Z", HORN, INK, 2.2)}
     <g class="breathe">
-      ${skin("M78 32 C68 32 63 38 60 46 C48 50 34 58 30 70 C30 84 44 93 60 92 C78 90 88 80 88 66 C89 58 95 54 96 46 C96 37 88 32 78 32 Z", c.body,
-        flat("M95 52 C92 56 89 60 88 66 C88 80 78 90 60 92 C50 92 42 90 37 86 C58 84 72 74 78 60 Z", tint(c.body, 0.35)) + mark("M66 50 l-2 5 M73 52 l-2 5 M58 56 l-2 5 M70 62 l-2 5 M80 56 l-2 5", c.shade, 2.2), c.line)}
-      ${shp("M60 58 C54 40 40 20 15 9 C10 28 18 52 36 68 C46 76 62 74 60 58 Z", c.body, c.line)}${flat("M15 9 C10 24 14 42 24 56 C28 44 28 26 24 14 Z", deepen(c.line, 0.25))}${shp("M28 17 C34 21 40 27 44 33 L27 50 C28 38 29 27 28 17 Z", WHT, WHT, 1)}${mark("M50 42 C54 50 56 56 55 64 M42 44 C46 52 48 58 48 66", c.shade, 2)}
-      ${shp("M94 40 C100 36 108 36 112 42 C113 45 112 48 110 49 C108 45 104 45 96 47 Z", "#4a525d", INK, 1.8)}${shp("M94 50 C100 51 105 54 107 59 C101 60 95 58 91 55 Z", "#4a525d", INK, 1.8)}${flat("M93 45 L103 46 L98 52 L92 51 Z", RED)}
-      ${ceye(84, 42, 4.2)}${mark("M77 36.4 L90 38", c.line, 2.2)}
-    </g>`,
+      ${skin("M88 24 C78 22 71 28 70 37 C69 47 58 53 46 60 C34 67 27 74 26 82 C32 92 46 97 60 95 C78 93 90 82 93 68 C95 60 99 54 100 45 C102 34 97 26 88 24 Z", c.body,
+        flat("M100 46 C98 54 95 60 93 68 C90 82 78 93 60 95 C48 96 38 93 31 88 C54 86 74 78 82 62 C86 54 93 50 100 46 Z", tint(c.body, 0.4)) + mark("M76 48 l-2 5 M83 49 l-2 5 M72 58 l-2 5 M79 60 l-2 5 M86 58 l-2 5 M74 70 l-3 4 M83 69 l-3 4 M66 80 l-4 3 M76 79 l-4 3", c.shade, 2.2), c.line)}
+      ${shp("M68 66 C66 48 56 32 40 23 C30 17 19 13 7 12 C9 19 13 24 17 27 C16 32 20 37 25 39 C24 45 29 50 34 51 C34 57 39 62 45 64 C52 74 68 76 68 66 Z", c.body, c.line)}
+      ${flat("M9 13.4 C18 14.4 27 17 34 21 C32 28 30 34 29.6 40 L25.6 38 C21 36 17.4 32 18.6 26.4 C14 23 11 18 9 13.4 Z", dk)}${flat("M34 21 C40 24 45 28 49 33 C43 39 40 45 39 51 L35.4 50 C31 49 25.6 45 26.6 39 L29.6 40 C30 34 32 28 34 21 Z", WHT)}${mark("M17 27 C23 25 27 24 32 24 M25 39 C31 35 36 32 42 30 M34 51 C39 46 45 42 52 39 M45 63 C48 57 53 53 60 50", c.line, 1.7, .75)}
+      ${shp("M97 31 C102 28 109 28.4 112.6 32 C114.6 35 114.4 39 112.6 42 C111 38.6 106 37.6 99 39 Z", "#4a525d", INK, 1.8)}${shp("M98 43.6 C103 43.6 107.6 46 109.6 49.6 C105 51 99 50.4 95 47.6 Z", "#4a525d", INK, 1.8)}${flat("M97 38.6 L107 38.6 L103 45 L96.4 45.6 Z", RED)}
+      <g>${ceye(87, 35, 4.6)}${mark("M80 28.4 L93 31", c.line, 2.4)}</g>
+    </g>`; },
 
   // Tern — sea swallow on the wing: black cap, blood-red dagger bill, knife-thin wings, long forked streamers
-  tern: (c) => `
-    ${floorShadow(60, 110, 16)}
-    <g class="tail-wag">${shp("M40 62 L7 60 L28 69 L9 88 L46 76 Z", tint(c.body, 0.45), c.line)}</g>
-    ${shp("M62 50 C62 34 70 20 92 8 C92 26 88 44 78 58 Z", c.shade, c.line)}
+  tern: (c) => { const dk = deepen(c.shade, 0.4); return `
+    ${floorShadow(62, 111, 16)}
+    <g class="tail-wag">${shp("M44 66 C32 68 18 70 5 76 C16 77 25 79 32 82 C25 88 18 95 13 104 C28 100 42 92 54 82 Z", tint(c.body, 0.45), c.line)}${mark("M32 82 L46 75", c.line, 1.6)}</g>
+    ${shp("M68 54 C68 38 76 25 89 16 C97 11 105 7 114 6 C109 16 104 23 98 28 C98 36 93 43 90 50 Z", c.shade, c.line)}${flat("M92 15.4 C99 11 105 8.6 111.6 7.6 C107 16 102 23 96.6 27 Z", dk)}
+    ${limb("M56 83 L49 88 M65 83 L60 89", RED, "#6d1d19", 2.4)}
     <g class="breathe">
-      ${skin("M84 42 C75 42 70 46 66 51 C54 52 42 58 34 68 C44 77 60 80 72 75 C84 71 91 66 94 60 C99 57 100 52 98 48 C95 43 90 42 84 42 Z", tint(c.body, 0.6),
-        flat("M68 49 C71 45 77 42 84 42 C90 42 95 43 98 48 L98 51 C90 48 82 50 74 54 Z", INK), c.line)}
-      ${shp("M74 58 C66 40 48 22 18 11 C20 30 34 54 54 68 C64 73 76 68 74 58 Z", c.body, c.line)}${flat("M18 11 C20 28 32 50 48 64 C40 46 30 26 18 11 Z", deepen(c.shade, 0.4))}${mark("M44 34 C54 43 62 52 66 60 M42 44 C50 52 56 58 58 64", c.shade, 2)}
-      ${shp("M97 47 L114 55 L95 57 Z", RED, "#6d1d19", 1.8)}${flat("M108 52 L114 55 L107 55.6 Z", INK)}<g class="blink"><circle cx="88" cy="50.6" r="4" fill="#fff"/><circle cx="88.4" cy="50.8" r="3" fill="${INK}"/><circle cx="87.4" cy="49.6" r="1.1" fill="#fff"/></g>
-    </g>
-    ${limb("M58 77 L52 82 M66 76 L61 82", RED, "#6d1d19", 2.2)}`,
+      ${skin("M86 45 C76 44 70 49 66 55 C54 57 44 62 36 70 C46 81 62 85 75 81 C87 77 95 71 98 64 C102 60 103 55 101 51 C98 47 92 45 86 45 Z", tint(c.body, 0.62),
+        flat("M36 70 C46 81 62 85 75 81 C84 78 91 74 95 69 C80 76 54 78 36 70 Z", c.shade, .55) + flat("M67 53 C71 47 78 44 86 45 C92 45 98 47 101 51 L101 53 C92 51 84 53 76 58 C72 58 69 56 67 53 Z", INK), c.line)}
+      ${shp("M77 66 C75 50 68 38 56 29 C42 19 26 11 6 7 C14 18 24 26 34 31 C34 37 39 42 44 43 C44 49 48 54 53 56 C54 62 58 67 62 69 C69 75 78 74 77 66 Z", c.body, c.line)}
+      ${flat("M9 8.8 C26 12.6 40 19 52 27.6 L42 40.6 C38 39 35 35.6 35.6 30.4 C25 25 16 18 9 8.8 Z", dk)}${mark("M34 31 C39 30 43 29 47 29 M44 43 C49 40 53 38.6 58 38 M53 56 C58 52 62 50 67 49", c.line, 1.6, .75)}${mark("M62 42 C67 48 70 54 71 61", tint(c.body, 0.5), 2.6)}
+      ${shp("M100 50 C106 52 111 56 115 61 C109 62 103 62 98 61 Z", RED, "#6d1d19", 1.8)}${flat("M109 56 L114 60.6 L107 61 Z", INK)}<g class="blink"><circle cx="90" cy="54.6" r="4.8" fill="#fff"/><circle cx="90.6" cy="54.8" r="3.7" fill="${INK}"/><circle cx="89.4" cy="53.2" r="1.3" fill="#fff"/></g>
+    </g>`; },
 
   // ── WADERS ──────────────────────────────────────────────────────────────────────────────
   // Avocet — wading on stilts: coloured head and neck over a white body, bold wing bars, fine up-swept bill

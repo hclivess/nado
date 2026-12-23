@@ -53,8 +53,10 @@ const sail = (k, t0, t1, m, s, h, fill, line) => { let d = "", rays = ""; const 
   for (let i = m; i >= 0; i--) d += `L${pt(t0 + (t1 - t0) * i / m, -2)}`; return P(d + "Z", fill, line, 2) + S(rays, line, 1.4, .7); };
 // splayed claws under a foot whose sole is at (x, y)
 const claws = (x, y, g = 4) => S(`M${n(x - g)} ${y}v2.5M${x} ${y}v3M${n(x + g)} ${y}v2.5`, IVORY, 2.2);
-// a leg: thigh, ankle and a flat paw, all one limb
-const leg = (x, y, bend, foot, fill, line, r = 7) => limb([[x, y, r], [x + bend, n((y + 104) / 2), r * .8], [foot, 99, r * .6]], fill, line) + P(`M${foot - 5} 97C${foot - 8} 100 ${foot - 7} 106 ${foot - 4} 106L${foot + 8} 106C${foot + 12} 105 ${foot + 9} 98 ${foot + 4} 97Z`, fill, line) + F(`M${foot - 4} 95h8v4h-8Z`, fill) + claws(foot + 3, 104);
+// a leg: a full thigh, a slim ankle and a broad paw with three clawed toes; open at the top, so it grows out of the trunk
+const leg = (x, y, bend, foot, fill, line, r = 7) => { const w = r * .62, my = (y + 97) / 2; const h = foot + r * .5;
+  return P(`M${n(x - r * 1.1)} ${n(y - r * .3)}C${n(x - r * 1.4)} ${n(my)} ${n(foot - w - 1 + bend * .3)} ${n(my + 3)} ${n(foot - w)} 96C${n(foot - w - 3)} 100 ${n(foot - w - 3)} 106.5 ${n(foot - w + 1)} 107L${n(h + 5)} 107C${n(h + 9)} 106 ${n(h + 7)} 99 ${n(foot + w + 1)} 96C${n(foot + w + bend * .3)} ${n(my + 4)} ${n(x + r * 1.5)} ${n(my)} ${n(x + r * 1.15)} ${n(y - r * .5)}C${n(x + r * .8)} ${n(y - r * 1.3)} ${n(x - r * .1)} ${n(y - r * 1.4)} ${n(x - r * .5)} ${n(y - r * 1.1)}`, fill, line)
+    + S(`M${n(h + .8)} 101V104M${n(h - 4)} 101V104`, line, 1.4) + S(`M${n(h + 4.2)} 105.6l2 2.2M${n(h - 1.4)} 105.8l1.2 2.2M${n(h - 6)} 105.8l1 2.2`, IVORY, 2.4); };
 // profile heads, facing right, origin at the middle of the skull
 const headRound = (c, iris, B) => P("M-3 7C5 13 14 12 25 6C28 9 24 14 15 16C6 18 -1 16 -5 10Z", c.shade, c.line, 2.2) + F("M10 9.5L12 13L14 9ZM18 8L20 11L22 7Z", "#fff")
   + P("M-13 5C-16 -8 -7 -16 4 -15C11 -14 13 -10 19 -10C27 -11 32 -6 31 0C31 5 26 7 20 7C14 7 11 9 8 12C1 17 -10 16 -13 5Z", c.body, c.line) + F("M-10 6C-6 13 2 14 8 9C2 10 -4 9 -7 3Z", B, .5)
@@ -68,6 +70,8 @@ const headOpen = (c, iris, B) => P("M-4 6C2 12 8 16 22 21C22 25 14 27 7 24C-1 21
 // a front-facing dragon face, about 36 wide, origin between the eyes
 const face = (c, iris, B) => P("M0 -17C11 -17 18 -10 18 -1C18 5 14 7 13 11C12 18 6 21 0 21C-6 21 -12 18 -13 11C-14 7 -18 5 -18 -1C-18 -10 -11 -17 0 -17Z", c.body, c.line) + F("M0 6C6 6 12 8 12 12C11 17 6 19.5 0 19.5C-6 19.5 -11 17 -12 12C-12 8 -6 6 0 6Z", B, .8)
   + orb(-8.5, -2, 4.8, iris, c.line, 1) + orb(8.5, -2, 4.8, iris, c.line, 1) + S("M-15 -7.5L-4 -5.5M15 -7.5L4 -5.5", c.line, 2.4) + S("M-3.5 9.5L-3 9.5M3.5 9.5L3 9.5", c.line, 2) + S("M-9 13Q0 17.5 9 13", c.line, 1.8) + F("M-6.5 14.3L-5 17.5L-3.5 15.2ZM6.5 14.3L5 17.5L3.5 15.2Z", "#fff");
+// a part and its mirror image about x = 0
+const both = (s) => s + at(0, 0, s, [-1, 1]);
 
 export const ART_DRAGONS = {
   // ── Fire Drake — wingless four-legged drake striding along, a crest of living flame down its back and tail, fire in its open jaws
@@ -187,12 +191,13 @@ export const ART_DRAGONS = {
       + P("M63 58L51 76L59 76L56 90L70 71L62 71L66 58Z", Y, YL, 2) + limb([[44, 64, 5.5], [33, 72, 4.5], [36, 84, 4]], c.body, L) + limb([[76, 64, 5.5], [87, 72, 4.5], [84, 84, 4]], c.body, L) + S("M33 86L31 90M36 88L36 92M40 86L41 90M80 86L79 90M84 88L84 92M87 86L89 90", IVORY, 2.4))
     + tilt([1, -1].map((s) => at(60, 32, P("M12 -12L20 -24L22 -18L32 -25L26 -11L21 -14L16 -6Z", Y, YL, 1.8) + P("M16 0L28 -4L25 3L30 8L18 10Z", c.shade, L, 1.8), [s, 1])).join("")
       + at(60, 34, P("M0 -19C12 -19 19 -11 19 -1C19 6 15 9 14 13C12 21 6 24 0 24C-6 24 -12 21 -14 13C-15 9 -19 6 -19 -1C-19 -11 -12 -19 0 -19Z", c.body, L) + P("M-10 11C-4 8 4 8 10 11C11 18 6 21.5 0 21.5C-6 21.5 -11 18 -10 11Z", "#7a1f2b", L, 1.8) + F("M-5 18.5C-3 15.5 3 15.5 5 18.5C3 21 -3 21 -5 18.5Z", "#ff7f8f") + F("M-8.5 10.2L-6.5 14.5L-4 9ZM8.5 10.2L6.5 14.5L4 9Z", "#fff") + S("M-3.5 5h.1M3.5 5h.1", L, 2.4) + orb(-8.5, -3, 5, Y, L, 1) + orb(8.5, -3, 5, Y, L, 1) + S("M-16 -10L-4 -6M16 -10L4 -6", L, 2.8))); },
-  // ── Void Wyrm — a ring of night sky swallowing its own tail around a black star, galaxies drifting under its skin
-  voidwyrm: (c) => { const L = c.line, K = deepen(c.body, .6), G = tint(c.body, .4), E = "#8ff3ff", q = [], k = q; for (let i = 0; i <= 15; i++) { const a = (-122 + i * 20) * Math.PI / 180; q.push([59 + 40 * Math.cos(a), 63 + 36 * Math.sin(a), 2 + Math.min(15 - i, 9)]); }
-    const star = (x, y, z) => at(x, y, F("M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1Z", "#fff"), z);
-    return `<circle cx="60" cy="62" r="22" fill="${G}" opacity=".3"/><circle cx="60" cy="62" r="15" fill="#0a0714" stroke="${G}" stroke-width="2.4"/>` + S("M41 68C46 78 74 76 80 60M78 55C73 46 48 48 41 62", E, 1.8, .8) + star(60, 62, 1)
-    + breathe(spikes(k, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], 1, [6, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5], G, G, 1) + P(strip(k), K, G, 2.6) + S(strip(k, -.5, -.5), G, 3, .4) + [[96, 47, .7], [99, 72, 1], [84, 93, .8], [62, 100, 1.1], [37, 92, .7], [24, 78, .9], [21, 58, .7]].map((a) => star(...a)).join("") + S("M91 56h.1M95 62h.1M93 84h.1M73 98h.1M50 97h.1M29 86h.1M19 68h.1M27 66h.1", E, 2.4))
-    + tilt(at(42, 34, P("M-5 -11C-10 -15 -14 -17 -15 -21C-8 -21 -2 -19 1 -13Z", G, L, 2) + P("M-11 1L-24 -3L-17 5L-23 12L-10 11Z", G, L, 1.8) + headRound({ body: deepen(c.body, .3), shade: K, line: G }, E, G), [-1, 1], -34)); },
+  // ── Void Wyrm — it leans out of a hole in space: a black well with a glowing rim, a thick starry neck arching out of it, a big face with a star on its brow
+  voidwyrm: (c) => { const L = c.line, B = tint(c.body, .55), G = tint(c.body, .7), V = "#0a0816", k = [[84, 84, 5], [97, 66, 9], [92, 42, 12], [70, 29, 13.5], [50, 40, 14], [44, 60, 14]];
+    const star = (x, y, r, col = "#fff") => F(`M${x} ${n(y - r)}Q${x} ${y} ${n(x + r)} ${y}Q${x} ${y} ${x} ${n(y + r)}Q${x} ${y} ${n(x - r)} ${y}Q${x} ${y} ${x} ${n(y - r)}Z`, col);
+    return P("M66 12C96 12 113 34 113 62C113 90 92 112 64 112C36 112 18 92 18 62C18 32 38 12 66 12Z", V, G, 3.4) + S("M100 42C108 62 102 90 78 99M30 90C44 106 62 108 76 104M34 34C26 44 24 56 26 66", c.body, 3, .8) + S("M92 90C84 98 74 98 68 94", G, 2, .7) + star(74, 60, 5) + star(98, 96, 4) + star(84, 72, 3) + star(28, 78, 3)
+    + breathe(spikes(k, [1, 1.6, 2.2, 2.8, 3.4], -1, [7, 9, 10, 10, 9], G, L, 2, 4.4) + limb(k, c.body, L) + F(strip(k, .25, .88), B, .8) + bars(k, [.7, 1.2, 1.7, 2.2, 2.7, 3.2], .25, .88, L, 1.4) + star(97, 52, 3.4) + star(84, 30, 4) + star(66, 24, 3.4))
+    + wag(limb([[66, 96, 3], [80, 104, 6], [98, 102, 5], [108, 88, 2]], c.body, L) + P("M106 92C102 84 104 76 112 72C115 80 114 88 110 93Z", G, L, 2) + star(86, 103, 3))
+    + tilt(at(43, 70, both(P("M8 -14C9 -25 15 -31 23 -32C22 -25 20 -17 16 -9Z", c.shade, L, 1.8) + S("M12.6 -21L17 -18M15 -26L19.4 -24", L, 1.2, .6) + P("M15 -5L24 -9L22.6 -2L26 3L21 5.6L21 12L12 9Z", c.shade, L, 1.8)) + face(c, "#b98cff", B), 1.4) + star(43, 54, 6.4, G) + star(43, 54, 3.4)); },
   // ── Sun Dragon — sits like a lion at noon: a mane of golden rays all around its face, a sun disc on its chest, flame-tuft tail
   sundragon: (c) => { const B = belly(c), L = c.line, SL = "#b26a08", ray = (R, r, w, f, o) => Array.from({ length: 12 }, (_, i) => { const a = (i * 30 + o) * Math.PI / 180, x = Math.cos(a), y = Math.sin(a); return P(`M${n(60 + r * x - y * w)} ${n(42 + r * y + x * w)}L${n(60 + R * x)} ${n(42 + R * y)}L${n(60 + r * x + y * w)} ${n(42 + r * y - x * w)}Z`, f, SL, 1.8); }).join("");
     return wag(limb([[80, 96, 7], [98, 100, 5], [106, 88, 3.5], [102, 78, 2]], c.body, L) + flame(102, 80, 1.2, 4))

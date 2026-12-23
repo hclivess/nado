@@ -95,29 +95,30 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Owl bot — round sentry-owl: twin goggle lenses, ear-tuft antennae, folded plate wings, talon clamps (float)
+  // ── Cyber Owl — a perched steel owl: brow plates swept into ear tufts, two great lens discs, plated wings, feather scales on the chest
   cyberowl: (c) => {
-    const B = belly(c);
+    const B = belly(c), D = deepen(c.shade, 0.25);
+    const wing = `${S("M33 50 C15 56 10 78 19 100 L25 95 L29 103 L34 95 L40 98 C46 82 44 62 33 50 Z", c.shade, c)}${L("M17 74 Q27 80 41 75 M18 87 Q28 92 41 87", c.line, 1.7)}${L("M24 62 Q31 64 37 62", GLOW, 2)}`;
+    const foot = S("M42 100 L36 108 Q35 112 40 110 L43 107 L45 112 Q48 114 50 111 L51 107 L55 110 Q59 111 57 107 L52 99 Z", "#e09a3a", c, 1.8);
     return `
-    ${floorShadow(60, 109, 22)}
-    <g class="tail-wag">
-      <path d="M34 62 Q24 48 30 40 Q40 44 44 58 Q40 74 33 82 Q28 72 34 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M86 62 Q96 48 90 40 Q80 44 76 58 Q80 74 87 82 Q92 72 86 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 109, 34)}
     <g class="breathe">
-      <path d="M60 30 Q86 32 86 62 Q86 92 60 96 Q34 92 34 62 Q34 32 60 30 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 60 Q76 62 74 82 Q68 92 60 92 Q52 92 46 82 Q44 62 60 60 Z" fill="${B}"/>
-      <path d="M50 78 h20 M52 84 h16" stroke="${c.line}" stroke-width="1" opacity=".4"/>
-      ${bolt(40, 50, c)}${bolt(80, 50, c)}
+      ${S("M48 94 L46 109 L53 106 L60 112 L67 106 L74 109 L72 94 Z", D, c, 2.2)}
+      ${foot}${mirror(foot)}
+      ${S("M60 38 C86 38 94 60 91 80 C88 96 76 103 60 103 C44 103 32 96 29 80 C26 60 34 38 60 38 Z", c.body, c)}
+      ${F("M60 58 C74 58 80 70 78 82 C76 94 68 99 60 99 C52 99 44 94 42 82 C40 70 46 58 60 58 Z", B)}
+      ${L("M45 80 L52.5 85 L60 80 L67.5 85 L75 80 M47 90 L53.5 94 L60 90 L66.5 94 L73 90", c.shade, 2.2)}${led(60, 72, GLOW, 3)}
     </g>
+    <g class="tail-wag">${wing}</g><g class="tail-wag">${mirror(wing)}</g>
     <g class="head-tilt">
-      ${antenna(46, 34, 40, 20)}${antenna(74, 34, 80, 20)}
-      <circle cx="49" cy="52" r="12" fill="${deepen(c.body, 0.1)}" stroke="${c.line}" stroke-width="2.6"/>
-      <circle cx="71" cy="52" r="12" fill="${deepen(c.body, 0.1)}" stroke="${c.line}" stroke-width="2.6"/>
-      ${reye(49, 52, 6.5)}${reye(71, 52, 6.5)}
-      <path d="M55 60 L60 70 L65 60 Z" fill="#f2a03b" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-    </g>
-    <path d="M50 96 l-3 8 m3 -8 l0 9 m0 -9 l3 8 M70 96 l-3 8 m3 -8 l0 9 m0 -9 l3 8" stroke="#f2a03b" stroke-width="2.2" stroke-linecap="round"/>`;
+      ${S("M60 18 C72 18 80 15 90 6 C93 18 96 30 93 42 C89 58 74 62 60 62 C46 62 31 58 27 42 C24 30 27 18 30 6 C40 15 48 18 60 18 Z", c.body, c)}
+      ${F("M50 20.4 Q60 22.4 70 20.4 L64 29 H56 Z", tint(c.body, 0.4))}
+      <circle cx="44" cy="40" r="14.4" fill="${D}" stroke="${c.line}" stroke-width="2.4"/><circle cx="76" cy="40" r="14.4" fill="${D}" stroke="${c.line}" stroke-width="2.4"/>
+      ${L([0, 45, 90, 135, 180, 225, 270, 315].map((a) => [44, 76].map((x) => { const u = Math.cos(a / 57.3), v = Math.sin(a / 57.3); return `M${(x + 11 * u).toFixed(1)} ${(40 + 11 * v).toFixed(1)}L${(x + 12.6 * u).toFixed(1)} ${(40 + 12.6 * v).toFixed(1)}`; }).join("")).join(""), tint(c.body, 0.4), 1.5)}
+      ${reyes(44, 76, 40, 8)}<circle cx="45" cy="41" r="3.6" fill="${INK}"/><circle cx="75" cy="41" r="3.6" fill="${INK}"/><circle cx="43.4" cy="39" r="1.4" fill="#fff"/><circle cx="73.4" cy="39" r="1.4" fill="#fff"/>
+      ${S("M29 10 L57 31 L54 35 L31 27 Z M91 10 L63 31 L66 35 L89 27 Z", c.shade, c, 2)}
+      ${S("M54 44 Q60 40 66 44 L60 57 Z", "#f2a03b", c, 1.8)}${L("M60 43 V51", "#a5641a", 1.2)}
+    </g>`;
   },
 
   // ── Drone Bee — side-on bee bot: banded round hull, big lens head, two rotors on masts, landing legs, stinger (float)
@@ -223,31 +224,32 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Servo Bot — cheerful boxy helper: trapezoid head + antenna, twin lenses, button chest, stub arms, rocker base
+  // ── Servo Bot — workshop helper on a rubber track: lampshade head with two lenses, gear shoulders, one gripper waving, one with a spanner
   servobot: (c) => {
-    const B = belly(c);
+    const B = belly(c), D = deepen(c.shade, 0.3);
+    const gear = (x, y) => `<circle cx="${x}" cy="${y}" r="9.4" fill="none" stroke="${c.line}" stroke-width="5" stroke-dasharray="4 3.38"/><circle cx="${x}" cy="${y}" r="8.4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3" fill="${tint(c.body, 0.4)}" stroke="${c.line}" stroke-width="1.4"/>`;
+    const claw = S("M-6 3 Q-12 -5 -7 -13 L-3 -10 Q-5 -5 0 -3 Q5 -5 3 -10 L7 -13 Q12 -5 6 3 Q0 7 -6 3 Z", c.shade, c, 2);
     return `
-    ${floorShadow(60, 109, 24)}
-    <g class="tail-wag">
-      ${tube("M40 76 Q28 78 26 88", c.body, c.line, 6)}
-      ${tube("M80 76 Q92 78 94 88", c.body, c.line, 6)}
-      <circle cx="26" cy="90" r="4.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <circle cx="94" cy="90" r="4.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-    </g>
+    ${floorShadow(60, 109, 38)}
     <g class="breathe">
-      <path d="M38 104 Q38 72 60 72 Q82 72 82 104 Q60 110 38 104 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <rect x="47" y="82" width="26" height="20" rx="6" fill="${B}"/>
-      ${led(53, 89, WARN, 2)}${led(67, 89, GLOW, 2)}
-      <path d="M53 97 h14" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-      ${bolt(43, 78, c)}${bolt(77, 78, c)}
+      ${S("M34 92 H86 Q96 92 96 101 Q96 110 86 110 H34 Q24 110 24 101 Q24 92 34 92 Z", "#3a4149", c)}
+      ${[35, 51.6, 68.4, 85].map((x) => `<circle cx="${x}" cy="101" r="5.4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/><circle cx="${x}" cy="101" r="1.6" fill="${c.line}"/>`).join("")}
+      ${S("M42 54 H78 Q86 74 88 90 Q60 97 32 90 Q34 74 42 54 Z", c.body, c)}
+      ${S("M46 64 H74 L77 83 Q60 87 43 83 Z", B, c, 1.6)}${led(52, 71, WARN, 2.4)}${led(60, 71, "#f4c64f", 2.4)}${led(68, 71, GLOW, 2.4)}${L("M50 79 H70", c.shade, 2.4)}
+      ${bolt(39, 86, c)}${bolt(81, 86, c)}
     </g>
+    <g class="tail-wag">${tube("M91 60 Q106 58 102 42", c.body, c.line, 6.4)}<g transform="translate(101 33) rotate(4)">${claw}</g></g>
+    <g class="tail-wag">${tube("M29 62 Q14 66 16 78", c.body, c.line, 6.4)}
+      <g transform="translate(17 85) rotate(3)">${S("M-2.4 -26 L-7 -30 Q-8 -38 -2 -40 L-2 -34 H2 L2 -40 Q8 -38 7 -30 L2.4 -26 V10 Q0 13 -2.4 10 Z", "#b9c4cf", c, 1.8)}${S("M-7 -5 Q0 -9 7 -5 L6 4 Q0 7 -6 4 Z", c.shade, c, 2)}${L("M-6 -0.6 H6", c.line, 1.4)}</g></g>
+    ${gear(35, 60)}${gear(85, 60)}
     <g class="head-tilt">
-      <rect x="52" y="60" width="16" height="18" rx="5" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${antenna(60, 40, 60, 22, GLOW)}
-      <path d="M44 62 L48 38 L72 38 L76 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <rect x="49" y="44" width="22" height="12" rx="6" fill="${deepen(c.body, 0.1)}" stroke="${c.line}" stroke-width="1.8"/>
-      ${reyes(55, 65, 50, 3.6)}
-      ${bolt(49, 60, c)}${bolt(71, 60, c)}
+      ${S("M52 46 H68 V57 H52 Z", D, c, 2)}${L("M53 51.4 H67", c.line, 1.4)}
+      ${antenna(60, 18, 60, 10, GLOW)}
+      ${S("M42 18 H78 Q82 18 83 22 L89 45 Q89 49 85 49 H35 Q31 49 31 45 L37 22 Q38 18 42 18 Z", c.body, c)}
+      ${F("M44 20.4 H66 L62 25 H42 Z", tint(c.body, 0.5))}
+      ${S("M42 27 H78 L81 40 Q60 43.4 39 40 Z", INK, c, 1.4)}
+      ${reyes(50, 70, 33.4, 4.8)}${L("M43 26 L54 24.4 M77 26 L66 24.4", c.line, 2.4)}
+      ${L("M54 44.6 Q60 47.6 66 44.6", INK, 1.7)}${bolt(37, 44.6, c)}${bolt(83, 44.6, c)}
     </g>`;
   },
 
@@ -333,29 +335,30 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Laser Hound — lean racing-hound bot in a full stretch: swept visor, long snout, deep chest, tucked waist, back-mounted emitter
+  // ── Laser Hound — a lean pointer frozen on the scent: one forepaw lifted, deep chest and tucked waist, visor for eyes, laser on its back
   laserhound: (c) => {
     const B = belly(c), D = deepen(c.shade, 0.35);
     return `
-    ${floorShadow(60, 107, 40)}
-    <g class="tail-wag">${tube("M24 56 C14 52 10 42 13 32", c.shade, c.line, 4.4)}${led(13.4, 29, WARN, 2.4)}</g>
+    ${floorShadow(58, 107, 42)}
+    <g class="tail-wag">${tube("M25 58 C14 54 8 42 11 27", c.shade, c.line, 4.4)}${led(11.2, 24, WARN, 2.6)}</g>
     <g class="breathe">
-      ${S("M34 66 L20 84 L14 98 L9 104 L17 106 L25 90 L42 76 Z M76 74 L88 86 L101 93 L107 99 L111 93 L104 86 L92 79 L86 68 Z", D, c, 2.2)}
-      ${S("M38 51 H56 L52 42 H42 Z", c.shade, c, 2)}
-      ${S("M34 32 H58 L64 37 L58 43 H34 Z", D, c, 2)}${`<circle cx="59" cy="37.3" r="2.8" fill="${WARN}"/>`}
-      ${S("M22 58 C26 49 38 48 50 49 C60 50 68 46 76 38 L92 48 C92 60 88 72 78 77 C68 80 60 72 50 70 L44 78 L34 94 L31 107 H22 L24 94 L28 80 C22 74 19 66 22 58 Z", c.body, c)}
-      ${S("M72 74 C78 72 86 70 88 62 L84 84 L77 96 L77 107 H67 L69 94 L74 82 Z", c.body, c)}
-      ${F("M86 60 C84 70 76 74 70 72 C62 68 56 66 50 65 C62 62 74 62 80 52 Z", B)}
-      <circle cx="33" cy="64" r="6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/><circle cx="33" cy="64" r="2" fill="${GLOW}"/>
-      ${L("M46 54 L52 60 M54 54 L60 60", c.line, 1.5, 0.6)}
+      ${S("M40 62 C52 62 56 70 52 78 L46 86 L46 98 L51 102 Q53 107 48 107 H39 Q37 103 39 98 L37 86 Z", D, c, 2.2)}
+      ${S("M80 60 L98 69 Q105 72 104 79 L100 92 Q100 97 95 97 Q90 97 91 92 L95 81 L78 77 Z", D, c, 2.2)}
+      <g transform="translate(39 41) rotate(-30)">${S("M-7 0 H7 L5 9 H-5 Z", c.shade, c, 2)}${S("M-15 -11 H8 L11 -8 H19 V-1 H11 L8 2 H-15 Q-18 -4 -15 -11 Z", D, c, 2.2)}${L("M-11 -4.6 H3", GLOW, 2)}${led(20, -4.5, WARN, 3)}</g>
+      ${S("M23 58 C27 47 42 47 52 49 C62 49 68 42 73 30 L93 40 C94 50 95 60 90 69 C84 80 70 79 61 72 C54 67 48 67 43 70 C38 80 29 78 24 73 C20 69 20 64 23 58 Z", c.body, c)}
+      ${F("M91.6 44 C93 54 93 62 88.6 68 C83 77 71 76.6 62 70.4 C74 70 86 62 85 40.6 Z", B)}
+      ${S("M25 56 C36 49 48 58 46 69 C45 77 39 80 33 87 L33 97 L38 102 Q40 107 35 107 H25 Q22 103 24.4 98 L23 88 Q22 83 25 79 C19 72 19 62 25 56 Z", c.body, c)}
+      ${S("M72 60 C80 55 88 60 87 70 L82 84 L82 97 L87 102 Q89 107 84 107 H74 Q71 103 73.4 98 L73 84 C69 76 68 66 72 60 Z", c.body, c)}
+      ${L("M53 54 Q51 60 53 65 M60 52 Q58 60 61 67", c.shade, 2.2)}${L("M24.6 88 L32 88 M74 85 H81", c.line, 1.6)}${L("M30 104 V106.4 M34 104 V106.4 M79 104 V106.4 M83 104 V106.4", c.line, 1.4)}
+      <circle cx="34" cy="66" r="5.8" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/><circle cx="34" cy="66" r="2.2" fill="${GLOW}"/><circle cx="78.6" cy="67" r="4.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
+      ${L("M71 38 L91.6 48", D, 5)}${led(82, 43.4, WARN, 2)}
     </g>
     <g class="head-tilt">
-      ${S("M76 28 L60 17 Q57 14 62 13 L84 17 Z", c.shade, c)}
-      ${S("M74 42 C70 28 78 18 90 19 C96 20 98 24 101 28 L113 34 Q115 39 110 41 L95 45 C92 51 80 52 74 42 Z", c.body, c)}
-      ${F("M112.5 36.5 Q112.6 39.4 109.6 39.8 L95 43.7 C90 48 83 47 79 43 C92 43 98 38 112.5 36.5 Z", B)}
-      ${S("M78 26 L97 25 L102 31 L80 33 Z", INK, c, 1.6)}${F("M81 27.6 L96 26.8 L99 30 L82 31.2 Z", GLOW)}
-      <circle cx="112" cy="35" r="2.6" fill="${INK}"/>
-      ${L("M98 40.5 L107 38", INK, 1.4)}
+      ${S("M74 40 C69 27 75 15 88 15 C95 15 98 19 101 23 L112 27 Q116 30 113.6 34 Q112 37 107 37.4 L96 40 C92 47 80 50 74 40 Z", c.body, c)}
+      ${F("M113.4 33 Q111.6 36 107 36.3 L95.4 39 C91 44.6 84 45 79.6 41 C92 40 98 33 113.4 33 Z", B)}
+      ${S("M85 18 C76 11 70 13 63 21 C61 30 66 36 72 37 C76 32 78 26 85 18 Z", c.shade, c, 2.2)}
+      ${S("M84 21 L99 20 L104 26.6 L86 29.4 Q82 25 84 21 Z", INK, c, 1.6)}<g class="blink">${F("M87 23 L98 22.2 L100.6 25.6 L87.6 27.4 Z", GLOW)}<circle cx="90" cy="24.4" r="1.2" fill="#fff"/></g>
+      <ellipse cx="112.4" cy="29" rx="2.9" ry="2.4" fill="${INK}"/>${L("M110 34 Q104 36 99 34", INK, 1.6)}
     </g>`;
   },
 
@@ -408,28 +411,17 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Pixel Sprite — voxel critter: stepped blocky body, pixel antenna, square lit eyes, pixel grin, drifting bits
+  // ── Pixel Sprite — a winged imp from an 8-bit screen, set square by square: its left half as a picture, mirrored
   pixelsprite: (c) => {
-    const B = belly(c);
-    const px = (x, y, col) => `<rect x="${x}" y="${y}" width="6" height="6" fill="${col}"/>`;
+    const half = ["...LL....", "...LTL...", "...LTBLLL", "..LLTTBBB", "..LTTBBBB", "..LTBBBBB", "..LBBBBBB", "..LBBBBBB", "L.LBOOBBB", "GLLSBBMBB", "GGGLSBBMM", "GWGGLLLLL", "LGWLBSPPP", ".LGLBSPPP", "..LLLSBPP", "....LBBSS", "....LSSLL", "....LLLL."];
+    const fill = { L: c.line, B: c.body, S: c.shade, T: tint(c.body, 0.45), P: belly(c), G: GLOW, W: "#ffffff", O: WARN, M: INK }, u = 5.8, d = {};
+    half.forEach((h, j) => { const r = h + [...h.slice(0, 8)].reverse().join("");
+      for (let i = 0; i < 17;) { let k = i; while (k < 17 && r[k] === r[i]) k++; if (r[i] !== ".") d[r[i]] = (d[r[i]] || "") + `M${(10.7 + i * u).toFixed(1)} ${(7.6 + j * u).toFixed(1)}h${((k - i) * u).toFixed(1)}v5.9h-${((k - i) * u).toFixed(1)}z`; i = k; } });
+    const sq = (x, y, w, h, f) => `<rect x="${(10.7 + x * u).toFixed(1)}" y="${(7.6 + y * u).toFixed(1)}" width="${(w * u).toFixed(1)}" height="${(h * u).toFixed(1)}" fill="${f}"/>`;
     return `
-    ${floorShadow(60, 109, 24)}
-    <g class="tail-wag">
-      ${px(20, 44, GLOW)}${px(96, 52, WARN)}${px(26, 92, GLOW)}${px(92, 90, GLOW)}
-    </g>
-    <g class="breathe">
-      <path d="M42 42 L48 42 L48 36 L54 36 L54 42 L66 42 L66 36 L72 36 L72 42 L84 42 L84 96 L36 96 L36 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <rect x="46" y="70" width="28" height="22" fill="${B}"/>
-      ${led(60, 81, GLOW, 3)}
-      <path d="M46 62 h28" stroke="${c.line}" stroke-width="1.1" opacity=".4"/>
-      ${bolt(42, 48, c)}${bolt(78, 48, c)}
-    </g>
-    <g class="head-tilt">
-      <rect x="49" y="50" width="9" height="9" fill="${GLOW}" stroke="${INK}" stroke-width="1.4"/>
-      <rect x="62" y="50" width="9" height="9" fill="${GLOW}" stroke="${INK}" stroke-width="1.4"/>
-      <rect x="51" y="52" width="3" height="3" fill="#fff"/><rect x="64" y="52" width="3" height="3" fill="#fff"/>
-      <path d="M50 62 h4 v4 h4 v-4 h4 v4 h4 v-4 h4" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="square"/>
-    </g>`;
+    <g class="breathe"><g shape-rendering="crispEdges">${Object.keys(d).map((k) => `<path d="${d[k]}" fill="${fill[k]}"/>`).join("")}</g>
+      <g class="blink"><g shape-rendering="crispEdges">${[4, 11].map((x) => sq(x, 5, 2, 3, INK) + sq(x, 5, 1, 1, "#ffffff") + sq(x + 1, 7, 1, 1, GLOW)).join("")}</g></g></g>
+    <g class="tail-wag"><g shape-rendering="crispEdges">${sq(0, 1, 1, 1, GLOW)}${sq(15.6, 3, 1, 1, WARN)}${sq(0.4, 15, 1, 1, WARN)}${sq(15, 16, 1, 1, GLOW)}</g></g>`;
   },
 
   // ── Gear Beetle — clockwork beetle from above: split wing cases open on turning cogs, pronotum plate, horned head, six jointed legs
@@ -456,27 +448,23 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Plasma Wisp — floating energy spirit: glowing flame hull, halo aura, inner core, wispy sparks, bright face
+  // ── Plasma Wisp — a living flame: three licking tongues, a white-hot heart, flame hands, and arcs jumping round it
   plasmawisp: (c) => {
     const B = belly(c);
     return `
-    ${floorShadow(60, 109, 18)}
-    <g class="tail-wag">
-      <circle cx="34" cy="46" r="3" fill="${GLOW}" opacity=".7"/>
-      <circle cx="88" cy="52" r="2.4" fill="${GLOW}" opacity=".7"/>
-      <circle cx="80" cy="34" r="2" fill="${WARN}" opacity=".7"/>
-      <circle cx="42" cy="30" r="2" fill="${GLOW}" opacity=".6"/>
-    </g>
+    <g class="tail-wag">${L("M12 50 L18 56 L13 61 L20 68 M108 48 L101 55 L107 60 L100 67", GLOW, 2.4)}<circle cx="34" cy="16" r="3" fill="${GLOW}"/><circle cx="90" cy="14" r="2.4" fill="${WARN}"/><circle cx="104" cy="32" r="2.6" fill="${GLOW}"/><circle cx="14" cy="36" r="2.2" fill="${WARN}"/></g>
     <g class="breathe">
-      <ellipse cx="60" cy="68" rx="34" ry="34" fill="${GLOW}" opacity=".1"/>
-      <path d="M60 26 Q74 44 78 62 Q82 84 60 100 Q38 84 42 62 Q46 44 60 26 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 46 Q70 58 70 72 Q70 86 60 92 Q50 86 50 72 Q50 58 60 46 Z" fill="${B}"/>
-      <path d="M60 54 Q66 62 66 72 Q66 82 60 86 Q54 82 54 72 Q54 62 60 54 Z" fill="${GLOW}" opacity=".5"/>
+      ${S("M59 113 C36 112 20 97 20 76 C20 62 29 54 25 35 C36 40 41 47 42 55 C50 44 56 30 48 8 C70 14 80 32 79 49 C85 45 88 38 86 27 C99 38 102 58 100 76 C98 98 82 113 59 113 Z", c.shade, c, 2.6)}
+      ${F("M59 109 C40 108 26 95 26 78 C26 68 32 60 31 48 C37 53 40 60 41 66 C52 54 60 40 57 20 C70 30 74 46 73 60 C81 57 88 50 91 42 C96 54 96 66 94 78 C91 97 78 109 59 109 Z", c.body)}
+      ${F("M59 107 C44 106 34 96 34 83 C34 76 37 71 38 66 C43 69 45 72 46 76 C55 66 62 54 62 42 C70 52 71 62 70 71 C76 70 81 66 84 61 C88 69 88 77 86 84 C83 98 74 107 59 107 Z", tint(c.body, 0.42))}
+      ${F("M59 105 C48 104 42 98 43 90 C44 84 52 84 59 74 C67 82 76 83 76 91 C76 99 69 105 59 105 Z", B)}
+      ${S("M23 84 C14 86 8 82 8 74 C14 77 18 74 20 70 C27 72 30 80 23 84 Z M97 84 C106 86 112 82 112 74 C106 77 102 74 100 70 C93 72 90 80 97 84 Z", c.body, c, 2.2)}
     </g>
     <g class="head-tilt">
-      ${reyes(53, 67, 66, 4)}
-      ${smile(60, 74, 3.6, INK)}
-      <circle cx="47" cy="70" r="2.6" fill="${WARN}" opacity=".3"/><circle cx="73" cy="70" r="2.6" fill="${WARN}" opacity=".3"/>
+      <g class="blink">${[46, 73].map((x) => `<ellipse cx="${x}" cy="80" rx="6" ry="7.6" fill="${INK}"/><ellipse cx="${x}" cy="84" rx="3.6" ry="2.6" fill="${GLOW}"/><circle cx="${x - 2}" cy="76.6" r="2.4" fill="#fff"/>`).join("")}</g>
+      ${L("M39 69.6 Q44 66.6 49 69 M70 69 Q75 66.6 80 69.6", c.line, 2.2)}
+      <path d="M53.6 90 Q59.5 92.4 65.4 90 Q64.6 98.6 59.5 98.6 Q54.4 98.6 53.6 90 Z" fill="${INK}"/><path d="M56 95.6 Q59.5 93.4 63 95.6 Q61.6 98 59.5 98 Q57.4 98 56 95.6 Z" fill="${WARN}"/>
+      <ellipse cx="37.4" cy="90" rx="4" ry="2.6" fill="${WARN}" opacity=".5"/><ellipse cx="81.6" cy="90" rx="4" ry="2.6" fill="${WARN}" opacity=".5"/>
     </g>`;
   },
 
@@ -529,28 +517,24 @@ export const ART_ROBOTS = {
     </g>`;
   },
 
-  // ── Quantum Slime — glitchy digital blob: wobbly hull with chromatic glitch-shift, floating data bits, lit face (float)
+  // ── Quantum Slime — a glossy dome of jelly with an electron's orbit round its crown
   quantumslime: (c) => {
-    const B = belly(c);
+    const B = belly(c), ring = (d) => `<g transform="translate(60 44) rotate(-10)">${L(d, c.line, 5)}${L(d, GLOW, 2.4)}</g>`;
     return `
-    ${floorShadow(60, 109, 28)}
-    <g class="tail-wag">
-      <rect x="24" y="48" width="6" height="6" fill="${GLOW}" opacity=".8"/>
-      <rect x="90" y="44" width="6" height="6" fill="${WARN}" opacity=".8"/>
-      <rect x="94" y="70" width="5" height="5" fill="${GLOW}" opacity=".7"/>
-      <rect x="22" y="74" width="5" height="5" fill="${GLOW}" opacity=".7"/>
-    </g>
+    ${floorShadow(60, 107, 48)}
+    ${ring("M-51 0 A51 11 0 0 1 51 0")}
     <g class="breathe">
-      <path d="M28 66 Q28 40 60 40 Q92 40 92 66 Q92 92 86 98 Q80 92 74 98 Q68 92 62 98 Q56 92 50 98 Q44 92 38 98 Q32 92 34 98 Q26 92 28 66 Z" fill="${GLOW}" opacity=".3" transform="translate(-3 0)"/>
-      <path d="M28 66 Q28 40 60 40 Q92 40 92 66 Q92 92 86 98 Q80 92 74 98 Q68 92 62 98 Q56 92 50 98 Q44 92 38 98 Q32 92 34 98 Q26 92 28 66 Z" fill="${WARN}" opacity=".3" transform="translate(3 0)"/>
-      <path d="M28 66 Q28 40 60 40 Q92 40 92 66 Q92 92 86 98 Q80 92 74 98 Q68 92 62 98 Q56 92 50 98 Q44 92 38 98 Q32 92 34 98 Q26 92 28 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 50 Q54 42 66 46 Q52 50 46 58 Z" fill="${HI}" opacity=".5"/>
-      <rect x="44" y="60" width="7" height="4" fill="${GLOW}" opacity=".5"/><rect x="70" y="78" width="6" height="4" fill="${WARN}" opacity=".5"/>
+      ${S("M56 18 Q63 9 70 17 Q74 23 71 28 C88 34 95 50 97 67 C99 80 112 82 112 96 Q112 108 99 108 Q92 108 88 104 Q82 109 74 108 H26 Q8 109 8 97 C8 84 21 82 23 67 C26 46 36 30 53 27 Q51 23 56 18 Z", c.body, c, 2.6)}
+      ${F("M22 78 C20 88 11 88 11 97 Q12 105 26 105.4 H74 Q82 106 88 100.6 Q93 105 99 105 Q109 104.6 109 96 C109 88 99 86 96 76 C92 92 78 97 60 97 C40 97 26 92 22 78 Z", c.shade)}
+      ${F("M33 58 C35 44 43 36 54 33 Q59 33 57 37 C48 40 42 48 40 58 Q36 64 33 58 Z", "#ffffff", 0.6)}<circle cx="38" cy="68" r="2.4" fill="#fff" opacity=".6"/>
+      ${F("M60 20 Q63 16 66 18.6 Q65 21 61.6 22.6 Z", "#ffffff", 0.6)}
+      <circle cx="76" cy="46" r="4.4" fill="${tint(c.body, 0.45)}"/><circle cx="82" cy="54" r="2.6" fill="${tint(c.body, 0.45)}"/><circle cx="29" cy="92" r="3.4" fill="${tint(c.body, 0.3)}"/><circle cx="88" cy="91" r="4" fill="${tint(c.body, 0.3)}"/>
     </g>
     <g class="head-tilt">
-      ${reyes(51, 69, 68, 4.2)}
-      <path d="M52 78 h4 v3 h5 v-3 h4 v3 h4" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="square"/>
-      <circle cx="44" cy="72" r="2.6" fill="${GLOW}" opacity=".4"/><circle cx="76" cy="72" r="2.6" fill="${GLOW}" opacity=".4"/>
-    </g>`;
+      <g class="blink">${[46, 74].map((x) => `<ellipse cx="${x}" cy="66" rx="6.6" ry="7.8" fill="${INK}"/><ellipse cx="${x}" cy="70" rx="4" ry="2.6" fill="${GLOW}"/><circle cx="${x - 2.2}" cy="62.6" r="2.5" fill="#fff"/>`).join("")}</g>
+      <path d="M52 78 Q60 81.4 68 78 Q67.4 89 60 89 Q52.6 89 52 78 Z" fill="${INK}"/><path d="M55.4 85 Q60 82 64.6 85 Q62.6 88 60 88 Q57.4 88 55.4 85 Z" fill="#ff8d93"/>
+      <ellipse cx="36.6" cy="77" rx="4.4" ry="2.8" fill="#ff8d93" opacity=".7"/><ellipse cx="83.4" cy="77" rx="4.4" ry="2.8" fill="#ff8d93" opacity=".7"/>
+    </g>
+    <g class="tail-wag">${ring("M-51 0 A51 11 0 0 0 51 0")}${led(98, 45, GLOW, 4)}${led(17, 44, WARN, 4)}</g>`;
   },
 };

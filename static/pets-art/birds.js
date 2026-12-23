@@ -49,15 +49,15 @@ export const ART_BIRDS = {
       ${E(c, 77, 28, 4.2)}${L("M68 21 C74 20 80 21 85 24", "#6b6459", 3)}</g>`; },
 
   // Hawk — soaring red-tail: broad fingered wings spread, banded belly, fanned rusty tail, small hooked bill
-  hawk: (c) => { const D = deepen(c.shade, 0.4), wing = `${S("M52 50 C44 36 32 30 20 29 L7 33 L13 38 L7 43 L14 47 L9 54 L17 56 L14 63 L23 63 C32 70 44 74 54 74 Z", c.body, c.line)}${F("M52 62 C40 62 28 58 18 57 L15 62 L23 62 C32 69 44 72 54 72 Z", belly(c))}${L("M46 46 C38 40 30 37 22 36 M48 55 C38 50 28 47 18 47 M28 56 l-2 6 M36 60 l-2 6 M44 62 l-1 7", D, 1.8, 0.8)}`; return `
-    <g class="tail-wag">${S("M50 80 L34 107 L44 111 L60 113 L76 111 L86 107 L70 80 Z", "#c4643c", c.line)}${L("M40 103 C52 108 68 108 80 103", D, 3)}${L("M54 86 L47 107 M60 88 V109 M66 86 L73 107", c.line, 1.4, 0.6)}</g>
+  hawk: (c) => { const D = deepen(c.shade, 0.4), U = belly(c), wing = `${S("M50 44 C44 30 34 18 24 14 C18 11 10 8 6 10 C7 15 11 19 14 20 C9 20 6 22 5 26 C8 30 12 31 15 31 C10 33 8 36 8 40 C12 43 16 42 19 41 C15 45 14 49 15 53 C19 54 23 52 25 50 C23 55 24 60 26 63 C30 62 33 60 34 57 C34 63 37 68 40 70 C46 70 52 66 56 62 Z", U, c.line)}${F("M50 44 C44 30 34 18 24 14.6 C20 20 22 30 29 37 C35 46 44 56 54 60 Z", c.body)}${L("M14 20 L24 24 M15 31 L25 31 M19 41 L28 38 M25 50 L32 45 M34 57 L39 52", c.line, 1.5)}${L("M10 13 l3 -2 M9 27 l2 -4 M12 40 l0 -5 M19 51 l-1 -5 M29 60 l-1 -5 M40 66 l-1 -5", D, 2)}${L("M30 24 q-1 5 3 7 M37 31 q-1 5 3 7 M43 41 q-1 5 4 6 M33 33 q0 5 4 7", D, 1.7, 0.7)}`; return `
+    <g class="tail-wag">${S("M50 80 L33 104 C37 109 42 110 45 109 C50 113 55 113 60 111.6 C65 113 70 113 75 109 C78 110 83 109 87 104 L70 80 Z", "#c4643c", c.line)}${L("M38 101 C52 107 68 107 82 101", D, 3)}${L("M54 86 L45 108 M60 88 V110 M66 86 L75 108", c.line, 1.4, 0.6)}</g>
     <g class="breathe">${wing}${mirror(wing)}
-      ${S("M50 82 L46 94 L54 90 Z M70 82 L74 94 L66 90 Z", GOLD, GOLDL, 1.8)}
-      ${B("M46 44 C40 60 44 84 60 94 C76 84 80 60 74 44 Z", belly(c), c.line, F("M46 42 C44 50 44 56 45 60 C54 54 66 54 75 60 C76 54 76 50 74 42 Z", c.body) + L("M49 70 l3 5 M56 68 l2 6 M63 68 l-1 6 M70 70 l-3 5 M53 79 l2 5 M65 79 l-2 5", D, 2.4))}</g>
+      ${B("M46 46 C40 60 44 80 60 92 C76 80 80 60 74 46 Z", U, c.line, F("M46 42 C44 50 44 56 45 62 C50 54 55 56 60 61 C65 56 70 54 75 62 C76 54 76 50 74 42 Z", c.body) + L("M50 68 l2.6 5 M56 67 l1.6 5.6 M64 67 l-1.6 5.6 M70 68 l-2.6 5 M55 77 l1.6 4.6 M65 77 l-1.6 4.6", D, 2.4))}
+      ${mirror(S("M45 74 C40 82 43 90 50 92 C56 90 58 82 56 76 Z", c.body, c.line, 2.2) + L("M47 81 l2 4 M52 80 l1 4", D, 1.8) + talon(50, 98))}${S("M45 74 C40 82 43 90 50 92 C56 90 58 82 56 76 Z", c.body, c.line, 2.2)}${L("M47 81 l2 4 M52 80 l1 4", D, 1.8)}${talon(50, 98)}</g>
     <g class="head-tilt">
-      ${B("M44 50 C40 34 42 14 60 13 C78 13 82 32 77 50", c.body, c.line, F("M54 13 C64 11 74 16 77 26 C70 22 60 20 50 22 Z", tint(c.body, 0.3)) )}
-      ${S("M74 23 C84 21 91 28 89 40 C86 37 82 36 78 37 C74 37 72 34 72 31 Z", HORN, c.line, 2)}${S("M72 24 C76 22 80 23 81 25 C80 29 76 32 72 32 Z", GOLD, GOLDL, 1.5)}
-      ${E(c, 64, 29, 4.2)}${L("M55 22 C61 21 66 22 71 25", D, 2.6)}</g>`; },
+      ${B("M43 52 C39 34 42 13 60 12 C78 12 82 32 77 52 L71 49 L66 56 L60 50 L54 56 L49 49 Z", c.body, c.line, F("M54 13 C64 11 74 16 77 26 C70 22 60 20 50 22 Z", tint(c.body, 0.3)) + L("M50 42 q3 3 6 0 M58 44 q3 3 6 0", D, 1.7, 0.7))}
+      ${S("M74 23 C84 21 91 28 89 41 C86 38 82 37 78 38 C74 38 72 35 72 32 Z", HORN, c.line, 2)}${S("M72 24 C76 22 80 23 81 25 C80 29 76 32 72 32 Z", GOLD, GOLDL, 1.5)}
+      ${E(c, 64, 30, 4.4)}${L("M54 22 C61 21 66 23 72 27", D, 3)}</g>`; },
 
   // Falcon — peregrine in profile, bolt upright: dark hood with the moustache mark, white cheek, barred chest, scythe wings
   falcon: (c) => { const D = deepen(c.shade, 0.5); return `
@@ -154,14 +154,14 @@ export const ART_BIRDS = {
       ${E(c, 38, 15.5, 3)}</g>`,
 
   // Peacock — head-on with the whole train raised: a wheel of eyed plumes behind a slender crowned bird
-  peacock: (c) => { const D = deepen(c.shade, 0.3), pl = [-94, 94, -70.5, 70.5, -47, 47, -23.5, 23.5, 0].map((a) => { const t = Math.round((50 + 19 * Math.cos(a * Math.PI / 180) ** 2) * 10) / 10, y = Math.round((78 - t) * 10) / 10;
-      return `<g transform="rotate(${a} 60 78)">${S(`M60 78 C53 60 49 ${y + 22} 50 ${y + 11} C51 ${y + 3} 56 ${y} 60 ${y} C64 ${y} 69 ${y + 3} 70 ${y + 11} C71 ${y + 22} 67 60 60 78 Z`, D, c.line, 1.8)}<ellipse cx="60" cy="${y + 12}" rx="6.6" ry="7.8" fill="${GOLD}"/><ellipse cx="60" cy="${y + 13}" rx="4.4" ry="5.2" fill="#2fa7a0"/><circle cx="60" cy="${y + 14}" r="2.6" fill="#26346e"/></g>`; }).join(""); return `
-    ${floorShadow(60, 109, 24)}<g class="tail-wag">${pl}</g>
-    ${foot(54, 96, 51, 107)}${foot(66, 96, 67, 107)}
-    <g class="breathe">${B("M52 42 C52 58 40 66 40 82 C40 96 50 102 60 102 C70 102 80 96 80 82 C80 66 68 58 68 42", c.body, c.line, F("M47 84 C50 94 70 94 73 84 C74 94 68 101 60 101 C52 101 46 94 47 84 Z", c.shade) + L("M54 66 q3 4 6 0 q3 4 6 0 M50 74 q3.5 4 7 0 q3.5 4 7 0 q3 4 6 0", c.shade, 2))}</g>
-    <g class="head-tilt">${L("M60 26 V11 M56 26 L50 13 M64 26 L70 13", c.line, 1.8)}${[[60, 10], [49.5, 12.5], [70.5, 12.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#2fa7a0" stroke="${c.line}" stroke-width="1.5"/>`).join("")}
-      ${B("M51 48 C50 42 47 40 47 33 C47 24 53 19 60 19 C67 19 73 24 73 33 C73 40 70 42 69 48", c.body, c.line, F("M48 30 C52 24 57 26 57 32 C57 38 50 39 48 36 Z M72 30 C68 24 63 26 63 32 C63 38 70 39 72 36 Z", WHT))}
-      ${ceye(53, 32, 3)}${ceye(67, 32, 3)}${S("M56.5 36 C58 34 62 34 63.5 36 L60 44 Z", BONE, "#6b5f4a", 1.6)}</g>`; },
+  peacock: (c) => { const D = deepen(c.shade, 0.3), plume = (a, t, k) => { const y = +(80 - t).toFixed(1), at = (v) => +(y + v * k).toFixed(1), w = 9.6 * k; return `<g transform="rotate(${a} 60 80)">${S(`M60 80 L${60 - w} ${at(14)} C${60 - w - 1} ${at(4)} ${60 - w / 2} ${y} 60 ${y} C${60 + w / 2} ${y} ${60 + w + 1} ${at(4)} ${60 + w} ${at(14)} Z`.replace(/\d+\.\d+/g, (n) => +(+n).toFixed(1)), k > 0.8 ? c.shade : D, c.line, 1.7)}${L(`M60 ${at(22)} V72`, c.line, 1.2, 0.5)}<ellipse cx="60" cy="${at(11.6)}" rx="${+(6.4 * k).toFixed(1)}" ry="${+(7.6 * k).toFixed(1)}" fill="${GOLD}"/><ellipse cx="60" cy="${at(12.6)}" rx="${+(4.4 * k).toFixed(1)}" ry="${+(5.2 * k).toFixed(1)}" fill="#2fa7a0"/><circle cx="60" cy="${at(13.6)}" r="${+(2.6 * k).toFixed(1)}" fill="#26346e"/></g>`; };
+    const row = (as, r, k) => as.map((a) => plume(a, r + (k > 0.8 ? 19 * Math.cos(a * Math.PI / 180) ** 2 : 8 * Math.cos(a * Math.PI / 180) ** 2), k)).join(""); return `
+    ${floorShadow(60, 109, 26)}<g class="tail-wag">${row([-100, 100, -80, 80, -60, 60, -40, 40, -20, 20, 0], 50, 1)}${row([-90, 90, -67, 67, -45, 45, -23, 23, 0], 34, 0.72)}</g>
+    ${foot(54, 98, 51, 107)}${foot(66, 98, 67, 107)}
+    <g class="breathe">${B("M54 38 C55 54 42 64 42 82 C42 96 51 103 60 103 C69 103 78 96 78 82 C78 64 65 54 66 38", c.body, c.line, F("M48 86 C51 95 69 95 72 86 C73 96 67 102 60 102 C53 102 47 96 48 86 Z", c.shade) + F("M57 40 C58 56 48 66 46 82 C50 72 58 62 59 40 Z", tint(c.body, 0.4)) + L("M56 58 q2 3 4 0 q2 3 4 0 M53 66 q3.5 4 7 0 q3.5 4 7 0 M50 75 q3.3 4 6.6 0 q3.3 4 6.6 0 q3.3 4 6.6 0 M53 84 q3.5 4 7 0 q3.5 4 7 0", c.shade, 1.9))}${L("M46 74 C41 82 42 91 47 97 M74 74 C79 82 78 91 73 97", D, 3)}</g>
+    <g class="head-tilt">${L("M60 24 V11 M57 24 L52 12.6 M63 24 L68 12.6 M55 26 L45.6 17 M65 26 L74.4 17", c.line, 1.6)}${[[60, 9.6], [51.4, 11.4], [68.6, 11.4], [44.6, 16.4], [75.4, 16.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#2fa7a0" stroke="${c.line}" stroke-width="1.4"/>`).join("")}
+      ${B("M52 46 C48 42 47.6 38 48 33 C48.6 25 54 21 60 21 C66 21 71.4 25 72 33 C72.4 38 72 42 68 46", c.body, c.line, F("M49 32 C52 26 58 28 57.6 33 C57 38 51 39 49 36 Z M71 32 C68 26 62 28 62.4 33 C63 38 69 39 71 36 Z", WHT))}
+      ${ceye(53.6, 33, 3)}${ceye(66.4, 33, 3)}${S("M56.8 36.4 C58 34.6 62 34.6 63.2 36.4 L60 44 Z", BONE, "#6b5f4a", 1.6)}</g>`; },
 
   // Swan — gliding with arched wings: deep S-neck, orange bill with the black knob, ripples on the water
   swan: (c) => `
@@ -191,13 +191,13 @@ export const ART_BIRDS = {
   // Ostrich — striding: a dome of loose plumes with white wing and tail tips, long bare neck, huge lashes, two-toed feet
   ostrich: (c) => `
     ${floorShadow(56, 107, 36)}
-    ${L("M50 74 L62 88 L58 104 M40 74 L28 88 L22 102", SKINL, 8.6)}${L("M50 74 L62 88 L58 104 M40 74 L28 88 L22 102", SKIN, 4.6)}${S("M54 102 L64 104 L70 108 L54 108 Z M18 100 L28 103 L33 107.5 L17 107 Z", SKIN, SKINL, 2)}
-    <g class="tail-wag">${S("M24 48 C14 42 6 48 8 56 C4 62 8 70 14 70 C18 76 28 74 32 68 Z", WHT, c.line)}${L("M14 56 C18 56 24 58 28 60 M16 66 C20 65 24 64 28 64", "#c9c2b4", 1.6)}</g>
-    <g class="breathe">${B("M22 56 C18 44 30 34 40 36 C46 28 60 30 64 36 C74 36 82 44 80 54 C84 64 78 74 70 76 C64 84 52 84 46 80 C36 84 26 78 26 70 C20 66 18 60 22 56 Z", c.body, c.line,
+    ${S("M54 70 L66 70 L68 84 L73 103 L80 105 L80 108 H66 L62 86 C58 80 54 78 54 70 Z", tint(SKINL, 0.25), SKINL, 2.2)}${S("M36 70 L54 70 C54 78 48 82 46 88 L49 102 L58 105 L58 108.4 H42 L39 88 C40 82 34 78 36 70 Z", SKIN, SKINL, 2.2)}${L("M40.6 87 q3 1.6 5 .6 M43 96 h3.4 M44 100 h3.6 M64 86 h4 M66.6 96 h3.6", SKINL, 1.5)}
+    <g class="tail-wag"><g transform="translate(5 14) scale(.86 .8)">${S("M24 48 C14 42 6 48 8 56 C4 62 8 70 14 70 C18 76 28 74 32 68 Z", WHT, c.line)}${L("M14 56 C18 56 24 58 28 60 M16 66 C20 65 24 64 28 64", "#c9c2b4", 1.6)}</g></g>
+    <g class="breathe"><g transform="translate(5 14) scale(.86 .8)">${B("M22 56 C18 44 30 34 40 36 C46 28 60 30 64 36 C74 36 82 44 80 54 C84 64 78 74 70 76 C64 84 52 84 46 80 C36 84 26 78 26 70 C20 66 18 60 22 56 Z", c.body, c.line,
       F("M24 68 C40 74 64 74 80 60 C82 68 76 75 70 76 C64 84 52 84 46 80 C36 84 26 78 24 68 Z", c.shade))}
-      ${S("M36 46 C48 40 64 46 66 56 C68 62 62 66 58 64 C56 70 48 72 44 67 C38 70 30 66 31 60 C26 56 30 48 36 46 Z", c.shade, c.line)}${F("M31 60 C30 66 38 70 44 67 C48 72 56 70 58 64 C50 66 40 65 31 60 Z", WHT)}${L("M38 52 C44 52 50 54 54 58", c.line, 1.5, 0.6)}</g>
+      ${S("M36 46 C48 40 64 46 66 56 C68 62 62 66 58 64 C56 70 48 72 44 67 C38 70 30 66 31 60 C26 56 30 48 36 46 Z", c.shade, c.line)}${F("M31 60 C30 66 38 70 44 67 C48 72 56 70 58 64 C50 66 40 65 31 60 Z", WHT)}${L("M38 52 C44 52 50 54 54 58", c.line, 1.5, 0.6)}</g></g>
     <g class="head-tilt">
-      ${L("M72 58 C88 54 78 34 84 22", SKINL, 13)}${L("M68 60 C88 54 78 34 84 22", SKIN, 8.4)}${S("M62 52 C68 46 78 46 86 50 C86 56 82 60 78 60 C74 66 64 64 62 58 Z", WHT, c.line, 2.2)}
+      ${L("M68 60 C88 58 74 38 83 22", SKINL, 12)}${L("M66 61 C88 58 74 38 83 22", SKIN, 7.6)}${L("M75 41 l5 -1 M76 34 l5 0 M77 49 l5 1", SKINL, 1.3, 0.6)}${S("M60 56 C63 50 72 50 82 53 L86 58 L81 60 L80 66 L74 64 L69 68 L65 64 C61 64 59 60 60 56 Z", WHT, c.line, 2.2)}
       ${S("M93 16 C102 15 109 18 112 22 C108 28 100 29 92 28 Z", BEAK, BEAKL, 2)}${L("M94 23 C100 24 106 23 111 22", BEAKL, 1.4)}
       ${L("M80 12 l-2 -3", c.line, 2)}${B("M76 32 C72 18 78 7 88 8 C97 9 100 17 98 25 C96 31 90 32 87 36", SKIN, SKINL, F("M75 24 C73 14 79 7 88 8 C92 8 95 10 97 13 C90 12 82 15 77 26 Z", c.body))}
       <circle cx="88" cy="18" r="5.6" fill="${WHT}"/>${ceye(88.5, 18, 4.2)}${L("M83 13 l-3 -2 M86 11 l-1 -3 M90 11 l1.5 -3", "#20242a", 1.8)}</g>`,

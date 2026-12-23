@@ -46,21 +46,23 @@ export const ART_ALIENS = {
     </g>`; },
 
   // ── Xenohound — six-legged tracking dog of another world: webbed crest, four eyes, finned tail, glowing flank spots ──
-  xenohound: (c) => { const B = belly(c); return `
-    ${floorShadow(56, 107, 46)}
-    <g class="tail-wag">${P("M30 62 C18 60 10 50 9 36 L17 41 L20 32 L26 42 C28 50 32 54 38 56 Z", c.shade, c.line)}${S("M17 41 L25 54 M21 38 L29 53", c.line, 1.4, .5)}</g>
-    ${P("M28 78 L24 94 L28 100 C24 101 23 105 24 107 H36 L38 80 Z M50 82 L48 100 C44 101 43 105 44 107 H56 L58 82 Z M68 80 L70 100 C66 101 65 105 66 107 H78 L78 78 Z", c.shade, c.line)}
+  xenohound: (c) => { const B = belly(c), K = deepen(c.shade, .3), all = (ds, f) => ds.map((d) => P(d, c.line, c.line, 4.8)).join("") + ds.map((d) => F(d, f)).join(""), far = (d) => P(d, K, c.line), claw = (x) => S(`M${x} 107 v-3 M${x + 4} 107 v-2.6`, c.line, 1.5); return `
+    ${floorShadow(58, 107, 46)}
+    <g class="tail-wag">${tube("M28 58 C14 56 10 44 14 32", c.shade, c.line, 5)}${P("M14 36 C6 32 5 20 10 12 C12 18 16 20 18 24 C22 20 27 20 30 16 C31 26 26 35 18 37 Z", K, c.line)}${D(12, 24, 1.8, GLOW)}${D(23, 27, 1.8, GLOW)}</g>
+    ${far("M42 66 C52 76 54 82 51 90 L56 101 C61 101 63 104 62 108 H50 L44 91 C44 84 40 80 36 74 Z")}${far("M66 72 L65 90 L62 102 C60 104 60 108 62 108 H74 C75 104 73 101 70 101 L74 88 L78 74 Z")}
     <g class="breathe">
-      ${P("M34 52 C44 48 60 52 72 48 L88 58 C90 70 86 78 82 84 L82 98 C87 99 88 103 87 107 H73 L70 88 C68 88 66 88 64 88 L64 98 C68 100 69 104 68 107 H54 L52 88 C49 87 47 86 45 85 L42 96 C46 98 47 103 46 107 H32 C31 100 32 94 30 88 C24 80 22 60 34 52 Z", c.body, c.line)}
-      ${F("M46 82 C54 88 68 88 78 82 C82 78 84 72 85 66 C76 76 60 80 46 82 Z", B)}
-      ${D(38, 62, 3, GLOW, c.line, 1.5)}${D(48, 60, 2.6, GLOW, c.line, 1.5)}${D(57, 61, 2.2, GLOW, c.line, 1.5)}
+      ${all(["M24 58 C26 46 40 48 52 50 C62 50 68 44 76 40 L94 54 C96 70 90 82 78 82 C64 82 58 70 48 72 C34 78 22 72 24 58 Z",
+        "M46 60 C48 74 42 80 34 86 L35 100 C41 100 44 103 43 108 H26 C24 105 25 101 26 99 L23 86 C26 80 22 70 24 58 Z", "M74 64 C75 76 79 82 79 90 L79 102 C78 105 79 108 81 108 H95 C97 104 94 100 88 100 L89 86 C92 78 95 72 94 60 Z"], c.body)}
+      ${F("M79 81 C66 80 60 72 53 70.6 C64 69 74 66 80 58 L92 58 C93 66 90 72 86 74 C80 72 79 76 79 81 Z", B)}
+      ${S("M43 57 C49 64 46 74 38 80 M56 56 q4 4 3 9 M63 55 q4 4 3 9", c.shade, 2.2)}${claw(35)}${claw(88)}
+      ${D(34, 57, 3, GLOW, c.line, 1.5)}${D(44, 55.4, 2.6, GLOW, c.line, 1.5)}${D(53, 56, 2.2, GLOW, c.line, 1.5)}${D(32, 66, 2, GLOW, c.line, 1.4)}
     </g>
     <g class="head-tilt">
-      ${P("M70 56 L56 52 L60 43 L50 36 L60 31 L56 18 L69 22 L74 9 L84 24 Z", c.shade, c.line)}${S("M62 46 L76 44 M60 33 L74 36 M66 24 L77 32", c.line, 1.5, .5)}
-      ${P("M66 46 C64 32 74 22 86 24 C94 26 97 33 99 38 C107 39 113 44 113 51 C113 60 105 64 95 64 C80 68 68 62 66 46 Z", c.body, c.line)}
-      ${F("M78 60 C88 62 102 60 111 54 C110 60 103 62.4 95 62.4 C88 64 82 63 78 60 Z", B)}
-      ${P("M106 41 C111 41 114 45 113 48.6 C109 50 105 46 106 41 Z", INK, c.line, 1.2)}${S("M111 52 C105 58 96 57 91 53", eyeInk(c), 2)}
-      ${look(c, 89, 40, 4.4)}${look(c, 77, 41, 3.4)}${D(82, 32, 2, GLOW, c.line, 1.3)}${D(90, 31, 1.8, GLOW, c.line, 1.3)}
+      ${P("M70 52 L55 47 L62 40 L49 33 L60 28 L52 14 L68 19 L71 7 L84 22 Z", c.shade, c.line)}${S("M62 45 L74 42 M59 32 L73 34 M62 21 L75 30", c.line, 1.5, .5)}
+      ${P("M66 46 C63 31 74 20 86 22 C94 24 97 31 99 37 C107 37 114 42 114 49 C114 59 106 63 96 63 C82 68 69 62 66 46 Z", c.body, c.line)}
+      ${F("M78 60 C88 62 103 58 112 51 C111 59 104 61.6 96 61.6 C89 64 82 63 78 60 Z", B)}
+      ${P("M106 39.6 C112 39.6 115 44 114 47.6 C109 49 105 45 106 39.6 Z", INK, c.line, 1.2)}${S("M112 51 C105 58 95 57 89 52", eyeInk(c), 2)}${F("M101 55.6 L103 60.4 L106 53.6 Z", "#fff")}
+      ${look(c, 89, 38, 4.6)}${look(c, 76.4, 39.4, 3.6)}${S("M84 30.6 L93 32 M73 33 L79 32", c.line, 2)}${D(80, 28, 1.9, GLOW, c.line, 1.3)}${D(71, 50, 1.8, GLOW, c.line, 1.3)}
     </g>`; },
 
   // ── Tentacle Beast — one great friendly eye on a round body, walking on curled suckered arms, two of them raised ──
@@ -106,20 +108,18 @@ export const ART_ALIENS = {
     </g>`; },
 
   // ── Crystal Alien — living mineral: a cluster of faceted crystals with a bright face, loose shards for hands ──
-  crystalalien: (c) => { const L = tint(c.body, .6), M = tint(c.body, .28); return `
-    ${floorShadow(60, 107, 45)}
-    <g class="tail-wag">${P("M44 104 L20 82 L16 58 L28 52 L40 66 L50 90 Z", c.shade, c.line)}${F("M18 60 L27 55 L30 80 L22 81 Z", M)}${S("M28 53 L32 82 L44 102", c.line, 1.4, .6)}</g>
-    <g class="tail-wag">${P("M76 104 L100 84 L106 64 L94 56 L82 68 L72 90 Z", c.shade, c.line)}${F("M94 58 L104 65 L99 82 L90 80 Z", M)}${S("M94 57 L89 82 L77 102", c.line, 1.4, .6)}</g>
+  crystalalien: (c) => { const L = tint(c.body, .6), M = tint(c.body, .25), K = deepen(c.shade, .18); return `
+    ${floorShadow(60, 107, 40)}
+    ${two(`${P("M46 58 L24 36 L24 20 L34 14 L50 30 Z", c.shade, c.line)}${F("M25.6 21 L33 16.4 L42 38 L38 45 L25.6 35 Z", M)}${S("M34 14 L43 40", c.line, 1.4, .6)}${P("M56 82 L40 84 L36 98 L28 108 H54 L58 98 Z", c.shade, c.line)}${F("M41.6 86 L49 85 L46 99 L41 106.6 H32 L37.6 99 Z", M)}`)}
+    <g class="tail-wag">${two(`${P("M42 56 L24 58 L18 68 L26 76 L42 72 Z", c.shade, c.line)}${F("M25 60 L40 58 L41 64 L21 68 Z", M)}${P("M18 66 L8 80 L10 94 L18 100 L26 90 L28 75 Z", c.body, c.line)}${F("M17.4 69 L9.8 80.6 L11.4 93 L17 88 Z", L)}${S("M18 67 L17 89 L18 99", c.line, 1.4, .6)}`)}</g>
     <g class="breathe">
-      ${P("M36 104 L30 44 L46 18 L60 7 L76 20 L90 46 L84 104 Z", c.body, c.line)}
-      ${F("M60 8.6 L47 19 L32 45 L46 46 L60 30 Z", L)}${F("M60 8.6 L75 21 L88.6 46 L74 46 L60 30 Z", M)}${F("M74 46 L88.6 46 L83 102.6 L70 102.6 Z", c.shade)}${F("M46 46 L32 45 L37.4 102.6 L50 102.6 Z", M)}
-      ${S("M60 8 V30 L46 46 L31 45 M60 30 L74 46 L89 46 M46 46 L50 103 M74 46 L70 103", c.line, 1.5, .55)}
-      ${F("M38 40 L46 25 L50 24 L42 40 Z", "#fff", .8)}
-      ${look(c, 50, 60, 5)}${look(c, 71, 60, 5)}${P("M54 70 H67 L64 77 H57 Z", MAW, c.line, 1.8)}${F("M56 71 H65 L64 73.4 H57 Z", "#fff")}
-      ${S("M52 90 L60 84 L68 90 M55 97 L60 93 L65 97", L, 2.4)}
+      ${P("M60 6 L82 28 L86 74 L72 92 H48 L34 74 L38 28 Z", c.body, c.line)}
+      ${F("M60 8 L39.4 28.6 L37 48 L48 40 Z", L)}${F("M60 8 L80.6 28.6 L83 48 L72 40 Z", c.shade)}${F("M37 48 L48 40 L46 76 L49 91 L35.4 73.6 Z", M)}${F("M83 48 L72 40 L74 76 L71 91 L84.6 73.6 Z", K)}${F("M60 8 L48 40 H72 Z", M)}${F("M46 76 H74 L71 90.8 H49 Z", c.shade)}
+      ${S("M60 8 L48 40 H72 L60 8 M48 40 L36.6 48.4 M72 40 L83.4 48.4 M48 40 L46 76 H74 L72 40 M46 76 L35 74 M46 76 L49 91 M74 76 L85 74 M74 76 L71 91", c.line, 1.5, .5)}
+      ${F("M42 30 L55 16 L49 32 L41 38 Z", "#fff", .75)}${F("M60 78.6 L65 83.4 L60 88.8 L55 83.4 Z", GLOW)}
+      ${look(c, 52.6, 54, 4.8)}${look(c, 67.4, 54, 4.8)}${S("M48 45.4 L56 47 M72 45.4 L64 47", c.line, 2)}${P("M54 64 H66 L63 71 H57 Z", MAW, c.line, 1.8)}${F("M56 65 H64 L63 67.4 H57 Z", "#fff")}
     </g>
-    ${P("M24 108 L30 94 L38 90 L44 108 Z M78 108 L84 92 L94 97 L98 108 Z M50 108 L56 98 L64 97 L70 108 Z", c.shade, c.line)}${F("M31 95 L37 92 L36 106 L29 106 Z M85 94 L92 98 L89 106 L83 106 Z M57 99.4 L62.6 98.6 L60 106 L54 106 Z", M)}
-    ${star(15, 38, 7)}${star(105, 38, 6)}`; },
+    ${star(12, 44, 6)}${star(108, 46, 5)}${star(92, 11, 4)}`; },
 
   // ── Floating Brain — pure mind adrift: two folded halves, calm face, a curling spinal tail and a spark of thought ──
   floatingbrain: (c) => { const B = belly(c); return `
@@ -136,7 +136,7 @@ export const ART_ALIENS = {
   // ── Eyestalk — squat bulb that sees round corners: three long stalks at different heights, wide smile, webbed feet ──
   eyestalk: (c) => { const B = belly(c); return `
     ${floorShadow(60, 107, 37)}
-    ${two(P("M54 94 C44 94 34 99 32 108 H40 L43 104 L46 108 H56 Z", c.shade, c.line))}
+    ${two(P("M44 88 C38 92 37 97 37 100 C28 100 25 104 27 108 H54 C57 104 56 96 56 92 Z", c.shade, c.line) + S("M33 107 v-3 M39.6 107 v-3", c.line, 1.6))}
     <g class="tail-wag">${tube("M44 66 C38 56 28 54 25 42", c.body, c.line, 7)}${D(24, 33, 13, c.body, c.line, 2.4)}${D(24, 33, 9.4, "#fff", c.line, 1.8)}${ceye(25.6, 34, 5)}</g>
     <g class="tail-wag">${tube("M76 66 C84 60 92 62 95 54", c.body, c.line, 7)}${D(97, 47, 12, c.body, c.line, 2.4)}${D(97, 47, 8.6, "#fff", c.line, 1.8)}${ceye(95.4, 48, 4.6)}</g>
     <g class="head-tilt">${tube("M60 66 C56 54 66 44 61 32", c.body, c.line, 8)}${S("M59 53 L63 54 M61 45 L65 46", c.shade, 2)}${D(62, 23, 15, c.body, c.line, 2.4)}${D(62, 23, 11, "#fff", c.line, 1.8)}${ceye(62, 24.4, 6)}</g>

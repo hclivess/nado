@@ -132,16 +132,16 @@ export const ART_SNAKES2 = {
     </g>`, "translate(-1.6 -3.9) scale(0.98)");
   },
 
-  // ── Milk Snake — strung in three round festoons, wide saddles with a dark and a pale ring on either side, small gentle head
+  // ── Milk Snake — one loose S, wide saddles with a dark and a pale ring on either side, pale collar, small gentle head
   milksnake: (c) => {
-    const P = [[8, 44, 1.6], [12, 62, 4.4], [22, 80, 6.6], [38, 80, 7.6], [42, 58, 8], [48, 38, 8], [64, 38, 8], [68, 58, 8], [74, 80, 8], [90, 82, 7.8], [96, 64, 7.4], [96, 50, 7]], D = "#2b2430", W = "#fff3df";
-    const tri = (S, u) => band(.3, D)(S, u) + band(.13, W)(S, u);
+    const P = [[8, 56, 1.6], [8, 74, 4], [18, 92, 7], [40, 98, 9], [62, 91, 9.8], [84, 96, 10], [103, 86, 10], [97, 68, 9.8], [72, 65, 9.6], [46, 64, 9.4], [36, 48, 9.2], [46, 34, 8.6]], D = "#2b2430", W = "#fff3df";
+    const tri = (S, u) => band(.29, D)(S, u) + band(.14, W)(S, u);
     return pet(`
-    ${floorShadow(60, 100, 44)}
+    ${floorShadow(60, 107, 46)}
     <g class="breathe">
-      ${rope(c, P, { marks: each([.6, 1.6, 2.6, 3.6, 4.6, 5.6, 6.6, 7.6, 8.6, 9.6, 10.5], tri) }).join("")}
-      <g class="head-tilt">${put(95, 48, -80, `${tongue(26, 0, 6, 0)}${skin("M-2 -7Q4 -11 13 -10Q24 -7 26 0Q24 7 13 10Q4 11 -2 7", c.body, c.line)}<path d="M2 -9.6Q6 0 2 9.6L8 10.4Q12 0 8 -10.4Z" fill="${W}" stroke="${D}" stroke-width="1.8"/>${pen("M22 -2h.1M22 2h.1", c.line, 1.8)}${reye(15.4, -6, 3.6, GOLD, .68)}${reye(15.4, 6, 3.6, GOLD, .68)}`)}</g>
-    </g>`, "translate(3.1 0)");
+      ${rope(c, P, { marks: each([.6, 1.5, 2.4, 3.3, 4.2, 5.1, 6, 6.9, 7.8, 8.7, 9.7, 10.6], tri) }).join("")}
+      ${head(c, 54, 30, -3, "round", { s: 1.42, nape: true, more: `<path d="M1.6 -10.6Q6.4 -1 2 7.8L7.4 8.6Q11.4 -1 7 -12.2Z" fill="${W}" stroke="${D}" stroke-width="1.7"/>` })}
+    </g>`, "translate(4.4 1) scale(.95)");
   },
 
   // ── Kingsnake — tied in a loose overhand loop, glossy with crisp pale chain rings, round head resting on the crossing
@@ -211,32 +211,32 @@ export const ART_SNAKES2 = {
 
   // ── Puff Adder — a barrel of a snake lying in a lazy S, blown up with a hiss, bold pale-edged chevrons all the way down
   puffadder: (c) => {
-    const P = [[110, 36, 1.8], [104, 24, 4.4], [84, 22, 8], [58, 26, 12], [32, 40, 15], [34, 64, 16.4], [60, 78, 16.4], [84, 82, 13], [94, 80, 10]];
-    const chev = (S, u) => { const p = (du, o) => xy(S.at(u + du).off(o * (u < 3 ? .8 : 1))), v = `M${p(-.22, -.78)}L${p(.2, 0)}L${p(-.22, .78)}`; return pen(v, belly(c), 7.4) + pen(v, c.shade, 4.4); };
+    const P = [[109, 60, 1.6], [108, 72, 4], [101, 85, 7.8], [82, 94, 12], [54, 96, 15], [26, 84, 15.4], [24, 60, 14.4], [44, 46, 12], [68, 44, 9.4]];
+    const chev = (S, u) => { const p = (du, o) => xy(S.at(u + du).off(o)), v = (a) => `M${p(a - .16, -.8)}L${p(a + .12, 0)}L${p(a - .16, .8)}`; return pen(v(-.13), belly(c), 3) + pen(v(0), c.shade, 5.4); };
     return pet(`
-    ${floorShadow(60, 106, 48)}
+    ${floorShadow(60, 108, 46)}
     <g class="breathe">
-      ${rope(c, P, { marks: each([2.2, 2.7, 3.2, 3.8, 4.4, 5, 5.6, 6.2, 6.8], chev) }).join("")}
-      ${face(c, 90, 82, "viper", { s: 1.22, more: `${pen("M-15 4L-9 -5M15 4L9 -5M-6 -10H6", belly(c), 2.6)}` })}
-    </g>`, "translate(-3.5 -3.5)");
+      ${rope(c, P, { marks: each([1.55, 2.2, 2.8, 3.4, 3.95, 4.5, 5.05, 5.6, 6.15, 6.7, 7.25], chev) }).join("")}
+      ${head(c, 70, 42, 4, "viper", { s: 1.36, more: `${pen("M3 -12.6Q6 -4 1 6", belly(c), 2.6)}${pen("M17 -.6L13 5.4", c.shade, 3.4)}` })}
+    </g>`, "translate(0 3) scale(.92)");
   },
 
   // ── Bush Viper — a dragon in miniature: every scale stands up as a leafy spike, stubby heart-shaped head, tail hooked round a branch
   bushviper: (c) => {
-    const P = [[46, 108, 1.6], [36, 104, 3], [32, 92, 4.6], [44, 80, 6.4], [66, 82, 8], [90, 76, 9], [90, 58, 9.4], [66, 52, 9.4], [38, 52, 9.2], [32, 36, 8.8], [48, 28, 8.4]], S = spine(P);
-    const spikes = (a, b, n) => crest(S, a, b, n, () => 5.4, -1, c.shade, c.line, 5, 3) + crest(S, a, b, n, () => 5.4, 1, c.shade, c.line, 5, 3);
-    const leaf = (u) => [-.45, .2].map((o, i) => { const q = S.at(u + i * .18), [x, y] = q.off(o); return `M${xy(q.off(o - .24))}L${xy([x - q.ux * 5, y - q.uy * 5])}L${xy(q.off(o + .24))}`; }).join("");
-    const R = rope(c, P, { cuts: [2.6, 6.4], marks: [3, 3.45, 3.9, 4.35, 4.8, 5.25, 5.7, 6.1, 6.6, 7.05, 7.5, 7.95, 8.4, 8.85, 9.3].map((u) => [u, () => pen(leaf(u), tint(c.body, .35), 1.7)]) });
+    const P = [[50, 111, 1.6], [38, 109, 3], [29, 98, 5], [42, 84, 7.4], [70, 84, 9], [94, 78, 9.8], [96, 60, 10], [74, 50, 9.6], [54, 44, 9]], S = spine(P);
+    const spikes = (a, b, n, o) => crest(S, a, b, n, () => 5, o, c.shade, c.line, 5, 3);
+    const leaf = (S, u) => { const q = S.at(u), l = (o) => { const [x, y] = q.off(o); return `M${xy(q.off(o - .26))}L${xy([x - q.ux * 5.4, y - q.uy * 5.4])}L${xy(q.off(o + .26))}`; }; return pen(l(-.42) + l(.42), tint(c.body, .4), 2); };
+    const R = rope(c, P, { cuts: [2.5], marks: each([2.9, 3.35, 3.8, 4.25, 4.7, 5.15, 5.6, 6.05, 6.5, 6.95], leaf) });
     return pet(`
     <g class="breathe">
       <g class="tail-wag">${R[0]}</g>
-      ${bough("M10 92Q56 84 110 94", 8)}
-      ${spikes(2.8, 6.2, 10)}${R[1]}${spikes(6.5, 9.6, 9)}${R[2]}
+      ${bough("M10 96Q56 88 110 98", 8)}
+      ${spikes(2.8, 7.2, 13, 1)}${spikes(2.8, 5, 6, -1)}${spikes(6.3, 7.2, 3, -1)}${R[1]}
       <g class="head-tilt">
-        ${put(62, 28, 0, `${Array.from({ length: 9 }, (_, i) => { const a = -200 + i * 27.5; return put(+(16 * Math.cos(a / 57.3)).toFixed(1), +(-2 + 13 * Math.sin(a / 57.3)).toFixed(1), Math.round(a + 90), skin("M-4 3L0 -7L4 3Z", c.shade, c.line, 1.8)); }).join("")}`)}
-        ${face(c, 62, 30, "viper", { s: 1.1, iris: "#9be05a", more: pen("M-5 -9l5 3l5 -3M-3 -4l3 2l3 -2", tint(c.body, .35), 1.7) }).replace('<g class="head-tilt">', "<g>")}
+        ${Array.from({ length: 9 }, (_, i) => { const a = -200 + i * 27.5; return put(+(46 + 22 * Math.cos(a / 57.3)).toFixed(1), +(34 + 16 * Math.sin(a / 57.3)).toFixed(1), Math.round(a + 90), skin("M-5 4L0 -8L5 4Z", c.shade, c.line, 2)); }).join("")}
+        ${face(c, 46, 36, "viper", { s: 1.42, iris: "#9be05a", more: pen("M-5 -9l5 3l5 -3", tint(c.body, .4), 1.7) }).replace('<g class="head-tilt">', "<g>")}
       </g>
-    </g>`, "translate(3.6 6.7) scale(0.94)");
+    </g>`);
   },
 
   // ── Eyelash Viper — small, bright and draped over a thin bough beside a leaf, fans of raised lash scales above each eye
@@ -265,14 +265,14 @@ export const ART_SNAKES2 = {
 
   // ── Egg-eating Snake — thin body with one whole egg going down as a great smooth bulge, tiny blunt head looking pleased, shell beside it
   eggeatingsnake: (c) => {
-    const P = [[104, 74, 1.2], [111, 86, 2.8], [102, 98, 4.4], [82, 103, 5.6], [56, 103, 6.2], [28, 100, 6.6], [14, 88, 6.8], [14, 70, 7], [25, 58, 7.2], [54, 55, 7.2], [80, 51, 7], [88, 36, 6.6], [77, 25, 6.2], [64, 25, 6]];
+    // the egg is a swelling of the skin itself, not a shape laid over it
+    const P = [[104, 74, 1.2], [111, 86, 2.8], [102, 98, 4.4], [82, 103, 5.6], [56, 103, 6.2], [28, 100, 6.6], [13, 88, 6.8], [12, 72, 7], [22, 60, 8], [37, 57, 13], [53, 56, 17.4], [69, 54, 13], [82, 47, 7.6], [86, 34, 6.8], [76, 25, 6.4], [62, 25, 6.2]];
     return pet(`
     ${floorShadow(60, 109, 46)}
     <g class="breathe">
-      <ellipse cx="53" cy="56" rx="23" ry="16.4" fill="${c.line}" stroke="${c.line}" stroke-width="5"/>
-      ${rope(c, P, { cuts: [6.6], under: [.5, 1, belly(c)], marks: each([1.4, 2.1, 2.8, 3.5, 4.2, 4.9, 5.6, 6.2, 6.8, 9, 9.7, 10.3], spot(-.35, 3.4, 2.4, c.shade)) }).join("")}
-      <ellipse cx="53" cy="56" rx="23" ry="16.4" fill="${c.body}"/><path d="M31 61Q53 57 75 58Q73 72 53 72.4Q36 72 31 61Z" fill="${belly(c)}"/>${pen("M38 53h.1M48 50.6h.1M58 50.4h.1M68 51.6h.1", c.shade, 4.6)}${pen("M44 45Q51 42.6 58 43", tint(c.body, .55), 3)}
-      ${head(c, 64, 25, 4, "round", { sx: -1, s: 1.08 })}
+      ${rope(c, P, { under: [.45, 1, belly(c)], marks: each([1.4, 2.1, 2.8, 3.5, 4.2, 4.9, 5.6, 6.3, 7, 7.7, 8.5, 9.2, 9.8, 10.4, 11, 11.7, 12.4, 13.2], spot(-.3, 3.2, 2.3, c.shade)) }).join("")}
+      ${pen("M42 47Q51 42.6 61 44.4", tint(c.body, .6), 3.4)}
+      ${head(c, 64, 25, 4, "round", { sx: -1, s: 1.2 })}
     </g>
     <path d="M78 90Q76 74 87 73L90 77L94 74L97 78Q100 84 98 91Q88 97 78 90Z" fill="#f6efdf" stroke="#a89a80" stroke-width="2"/>`, "translate(3.5 -0.4) scale(0.95)");
   },

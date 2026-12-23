@@ -133,18 +133,18 @@ export const ART_BUGS = {
 
   // Ant — walking right: big head with elbowed feelers, small thorax carrying all six legs, a bead waist, plump gaster
   ant: (c) => `
-    ${tube("M50 70 Q42 62 36 84 L28 104", c.shade, c.line, 3.4)}${tube("M58 72 Q58 84 62 104", c.shade, c.line, 3.4)}${tube("M64 68 Q78 72 82 86 L92 102", c.shade, c.line, 3.4)}
+    ${tube("M52 66 L38 76 L30 104 L24 105", c.shade, c.line, 3)}${tube("M58 68 L64 84 L60 104 L66 105", c.shade, c.line, 3)}${tube("M66 64 L82 74 L98 102 L104 103", c.shade, c.line, 3)}
     <g class="breathe">
-      <g transform="translate(29 58) rotate(12)">${P(egg(21, 17, 17), c.body, c.line)}${L("M-6 -14 Q-11 0 -6 14 M6 -14.5 Q1 0 6 14.5", c.shade, 2.2)}${O(-6, -9, 8, 2.6, "#fff", 0.3)}</g>
-      <circle cx="47" cy="65" r="4.6" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      ${P("M49 62 Q56 52 68 56 Q74 62 70 70 Q60 76 52 71 Z", c.body, c.line)}
+      <g transform="translate(29 50) rotate(14)">${P(egg(21, 17, 17.6), c.body, c.line)}${F("M-14 11 Q0 19 13 10 Q8 17 0 17 Q-8 17 -14 11 Z", c.shade)}${L("M-8 -14.6 Q-13 0 -8 14.6 M2 -16.4 Q-3 0 2 16.4 M10 -13 Q6 0 10 13", c.shade, 2.2)}${O(-5, -10, 9, 2.6, "#fff", 0.35)}</g>
+      ${P("M42 60 Q43 50 48 52 Q53 56 51 63 Q46 67 42 60 Z", c.shade, c.line, 2.2)}
+      ${P("M49 60 Q52 50 60 51 Q64 46 70 49 Q76 55 72 65 Q66 73 57 70 Q50 68 49 60 Z", c.body, c.line)}${L("M61 52 Q58 60 62 69", c.shade, 2.2)}
     </g>
-    ${tube("M55 71 Q42 74 44 90 L38 107", c.body, c.line, 3.8)}${tube("M61 73 Q66 86 58 107", c.body, c.line, 3.8)}${tube("M67 70 Q76 78 74 92 L80 107", c.body, c.line, 3.8)}
+    ${tube("M54 67 L36 80 L16 106 L10 107", c.body, c.line, 3.8)}${tube("M59 69 L50 86 L48 107 L54 108", c.body, c.line, 3.8)}${tube("M67 67 L78 84 L82 107 L88 108", c.body, c.line, 3.8)}
     <g class="head-tilt">
-      ${L("M80 30 L82 14 L94 10 M94 30 L100 17 L111 18", wire(c), 2.8)}
-      ${P("M102 58 Q110 60 107 66 Q101 68 97 62 Z", c.shade, c.line, 2)}
-      ${P("M66 46 C64 32 76 25 88 26 C102 27 110 37 108 49 C106 61 96 66 86 65 C75 64 67 57 66 46 Z", c.body, c.line, 2.5)}
-      ${O(78, 32, 7, 2.6, "#fff", 0.3)}${look(82, 45, 5.8, 0.8)}${look(98, 45, 5.8, 0.8)}${blush(76, 103, 54)}${grin(90, 54.5, 4, 4)}
+      ${L("M80 26 L80 11 L93 8 M94 26 L99 13 L111 16", wire(c), 2.8)}
+      ${P("M94 57 Q104 57 105 66 Q99 70 94 63 Z M84 58 Q80 66 87 70 Q92 68 91 61 Z", c.shade, c.line, 2)}
+      ${P("M65 43 C63 29 75 21 88 22 C103 23 112 33 111 46 C109 57 99 63 88 62 C76 61 67 55 65 43 Z", c.body, c.line, 2.5)}
+      ${O(77, 28.6, 7, 2.6, "#fff", 0.3)}${look(81, 42, 6, 0.8)}${look(98, 42, 6, 0.8)}${L("M75 33.6 l7 -2 M104 33.6 l-7 -2", c.line, 2)}${blush(74, 105, 51)}${grin(90, 52, 4.4, 4.6)}
     </g>`,
 
   // Scarab Beetle — from above: grooved gleaming wing cases, broad shoulder shield, shovel-toothed head, six spiny legs
@@ -237,14 +237,14 @@ export const ART_BUGS = {
   // Grasshopper — side view facing right: long upright face, folded wings past the tail, a mighty hind leg with its knee above the back
   grasshopper: (c) => `
     ${tube("M66 80 L72 94 L68 107", c.shade, c.line, 3.4)}${tube("M80 76 L92 88 L96 105", c.shade, c.line, 3.4)}
-    ${tube("M52 80 L20 48 L14 102 L8 104", c.shade, c.line, 3.6)}
+    ${tube("M22 45 L13 102 L20 104", c.shade, c.line, 3)}${P("M54 84 C42 78 24 62 18 48 C17 40 24 38 28 43 C38 54 54 64 62 74 Z", c.shade, c.line, 2.2)}
     <g class="breathe">
       ${P("M18 86 C34 74 58 56 84 52 L92 74 C78 86 48 92 20 92 Q15 90 18 86 Z", tint(c.body, 0.3), c.line, 2.4)}
       ${L("M36 80 q3 5 2 10 M48 74 q4 7 3 15 M60 69 q5 8 4 16", c.shade, 1.8)}
       ${P("M8 86 C26 64 54 46 82 46 C84 58 74 66 58 70 C40 76 22 84 10 90 Q6 90 8 86 Z", c.body, c.line, 2.4)}${L("M18 81 Q44 60 76 54 M34 76 Q54 65 72 61", c.shade, 1.8)}
       ${P("M70 44 Q86 38 96 44 L92 74 Q82 78 74 72 Q76 58 70 44 Z", c.shade, c.line, 2.4)}
     </g>
-    ${tube("M44 104 L62 105", c.body, c.line, 3.4)}${tube("M35 36 L45 103", c.body, c.line, 4)}
+    ${tube("M36 38 L29 104 L40 106", c.body, c.line, 3.8)}${L("M31 58 l-5 -2 M29.6 68 l-5 -2 M28.6 78 l-5 -2 M27.6 88 l-5 -2", wire(c), 2)}
     ${P("M62 84 C50 76 36 56 32 38 C32 30 40 30 43 36 C52 50 66 62 72 74 C74 84 68 88 62 84 Z", c.body, c.line, 2.4)}${L("M42 46 l5 -1 M46 54 l6 -2 M52 62 l6 -2 M58 70 l6 -2", c.shade, 2)}
     ${tube("M74 80 L82 94 L78 108", c.body, c.line, 3.6)}${tube("M86 76 L98 90 L92 107", c.body, c.line, 3.6)}
     <g class="head-tilt">
