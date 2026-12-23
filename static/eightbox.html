@@ -34,112 +34,76 @@
 <script src="/static/i18n.js"></script>
 <link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/table.css">
 <style>
-table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
-.freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
-.tileface,.dieface{width:100%;height:auto;display:block}
-.dieface rect{fill:#f4f6f8;stroke:#c3ccd6;stroke-width:2}
-.dieface circle{fill:#1b2129}
-.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;flex:1 1 0;min-width:0}
-.no{flex:0 0 18px;font:700 11px var(--mono);color:#8fb9a8;text-align:center}
-.throws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
-.throw{display:flex;align-items:center;gap:4px;padding:6px 7px 6px 3px;min-width:0}
-.throw.hand{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.no{display:inline-grid;place-items:center;flex:none;width:19px;height:19px;border-radius:50%;background:#f0c14b;color:#2c1c02;font:800 11px var(--mono)}
+.five{display:flex;gap:3px;flex:1 1 0;min-width:0}
+.five .dieface{flex:1 1 0;width:0;min-width:0}
+.big{display:flex;align-items:center;gap:12px;padding:2px 4px 12px;direction:ltr}
+.big .no{width:32px;height:32px;font-size:17px}
+.big .five{gap:9px;max-width:300px}
+.throws{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:10px;direction:ltr}
+.board .throw{display:grid;gap:4px;justify-items:center;padding:5px 5px 7px;border:0;border-radius:8px;background:rgba(0,0,0,.3)}
+.throw .five{gap:2px;width:100%}
+.throw .dieface{filter:none}
+.throw .no,.link .no{background:none;color:#f3d27a;box-shadow:inset 0 0 0 1px #b08a3e}
+.throw.now{box-shadow:inset 0 0 0 2px #f0c14b}
+.throw.now .no{background:#f0c14b;color:#2c1c02}
 .throw.used{opacity:.28}
-.boxes{display:grid;gap:6px;margin:8px 0}
-.box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px) 58px;align-items:center;gap:8px;width:100%;padding:8px 10px;text-align:start;background:radial-gradient(120% 90% at 50% 30%,#12503c,#0e3b2e);border-color:#0a2c22}
-.box:disabled{opacity:1;cursor:default}
-.box .name{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
-.box .name small{display:block;font-weight:400;font-size:11px;color:#a9cdbf}
-.box .put{display:flex;align-items:center;gap:3px;min-width:0}
-.box .pts{font:700 14px var(--mono);text-align:end;color:#8fb9a8;white-space:nowrap}
-.box .pts b{color:#fff;font-size:17px}
-.box .pts small{color:var(--gold)}
-.box .would{color:#a9b6c2;font-weight:500}
-/* a phone gives the name its own row: beside the dice it broke in the middle of a word */
-@media (max-width:560px){.box{grid-template-columns:minmax(0,1fr) 62px;gap:6px 8px}.box .name{grid-column:1;grid-row:1}.box .put{grid-column:1;grid-row:2;max-width:210px}.box .put:empty{display:none}.box .pts{grid-column:2;grid-row:1/span 2}}
-.total b{font:800 26px var(--mono);color:var(--txt)}
-.runhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}
-.runhead b{font:800 20px var(--mono);color:var(--accent2)}
-.sealbox{border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
-.rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
+.boxes{display:grid;gap:4px}
+.board .box{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:5px 10px;border:0;border-radius:8px;text-align:start;background:linear-gradient(#f7efdc,#e6d9ba);color:#2a2113}
+.box .name{flex:1 1 0;min-width:0;font-weight:750;font-size:14.5px;line-height:1.15}
+.box .name small{display:block;font-weight:450;font-size:11.5px;color:#6b5c3f}
+.box .put{display:flex;align-items:center;gap:5px;flex:0 0 118px;direction:ltr}
+.box .dieface{filter:none}
+.box .dieface rect{fill:#fff}
+.box .got{flex:0 0 52px;text-align:end;font:800 19px var(--mono)}
+.box .got small{font-size:12px;color:#a4620a;margin-inline-end:4px}
+.would{color:#a4620a}
+.would.dbl{padding:2px 6px;border-radius:6px;background:#f0c14b;color:#2c1c02}
+.link{flex:none;font:700 12px var(--mono);color:#8a6b2c}
+.link .no{color:#8a5a08}
+.box.filled{background:linear-gradient(#fffaf0,#f3e6c6)}
+.box.twice{box-shadow:0 0 0 2px #f0c14b;}
+.board .box:disabled:not(.filled){opacity:.75}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="4.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="12" width="8.5" height="8.5" rx="3" fill="currentColor" stroke="#00705f" stroke-width="1.6"/><rect x="25.0" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="12" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="4.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="14.5" y="25" width="8.5" height="8.5" rx="3" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="25.0" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="35.5" y="25" width="8.5" height="8.5" rx="3" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/></svg></span>
     <h1>NADO <span class="a">Eightbox</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="sealed.allApps">All apps</a></header>
-  <p class="sub" data-i18n="eightbox.sub">Ten throws of five dice, all on the table before you start, the same for both players. Choose which throw goes into which of eight boxes. The better run takes the pot.</p>
-
   <div id="status"></div>
 
-  <div class="card" id="walletcard">
-    <h2 data-i18n="sealed.wallet">Wallet</h2>
-    <p class="small dim" data-i18n-html="sealed.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a>. Your key never touches this site.</p>
-    <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
-    <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
-    <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
-  </div>
-
-  <div class="card hidden" id="play">
-    <h2 data-i18n="sealed.playHead">Start a duel</h2>
-    <p class="small dim" data-i18n="sealed.playHelp">You plan your run first, then seal it and open the game. Nobody can read it until a challenger has played.</p>
-    <div class="row"><button class="primary" id="btnNew" data-i18n="sealed.btnNew">Plan a run for a new game</button></div>
-    <label class="mt" data-i18n="sealed.joinByIdLabel">Join a game by its number</label>
-    <div class="row">
-      <input id="joinId" placeholder="game number" data-i18n-ph="sealed.gameIdPh" inputmode="numeric" autocomplete="off">
-      <button class="ghost" id="btnJoin" style="flex:0 0 auto" data-i18n="sealed.look">Look at it</button>
-    </div>
-    <div class="small dim mt" data-i18n="sealed.yourGames">Your games</div>
-    <div class="small dim" id="recent"></div>
-  </div>
-
-  <div class="card hidden" id="bankroll">
-    <h2 data-i18n="sealed.bankHead">Tokens — buy in / cash out</h2>
-    <div class="row">
-      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="sealed.amountPh" inputmode="decimal" autocomplete="off">
-      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="sealed.deposit">Deposit</button>
-      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="sealed.withdraw">Withdraw</button>
-    </div>
-  </div>
-
-  <div class="card" id="lobby">
-    <h2 data-i18n="sealed.lobbyHead">Open games</h2>
-    <p class="small dim" data-i18n="sealed.lobbyHelp">Pick a game to see its deal. You stake only when you take the seat.</p>
-    <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
-  </div>
-
-  <div class="card" id="practice">
-    <h2 data-i18n="sealed.soloHead">Practice</h2>
-    <p class="small dim" data-i18n="sealed.soloHelp">Play a random deal on your own and compare your run with the computer's. No wallet, no stake.</p>
-    <div class="row"><button class="primary" id="btnSolo" data-i18n="sealed.btnSolo">Practice now</button></div>
-  </div>
-
-  <div class="card hidden" id="activeGame">
-    <h2><span data-i18n="sealed.gameLabel">Game</span> <span id="gameId" class="mono"></span></h2>
+  <div class="hidden" id="activeGame">
+    <div class="tabhead"><h2><span id="gTitle"></span> <span id="gameId"></span></h2><span class="chip hidden" id="gStreak"></span><button class="ghost" id="btnSound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button></div>
     <div id="players"></div>
-    <div class="kv"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
-    <p id="gStatus" class="mt" style="margin-bottom:0"></p>
+    <div class="kv" id="potRow"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
+    <p id="gStatus"></p>
 
     <div id="planBox" class="hidden">
-      <div class="total"><span data-i18n="sealed.yourScore">Your score</span><b id="planTotal">0</b></div>
+      <div class="hud"><div class="pts"><b id="planTotal">0</b><span data-i18n="sealed.yourScore">Your score</span></div>
+        <div id="goal"><div class="meter"><i id="goalFill"></i><span id="goalStars"></span></div><span id="goalNote"></span></div></div>
       <div id="planView"></div>
       <div id="stakeNote" class="hidden">
         <label class="mt" data-i18n="sealed.stakeLabel">Your stake (NADO). The challenger puts in the same.</label>
         <input id="stakeAmt" value="1" inputmode="decimal" autocomplete="off">
         <div class="freeline" data-i18n="sealed.freeLine">Set it to 0 for a friendly game.</div>
       </div>
-      <div class="row mt">
+      <div class="row mt" id="sendRow">
         <button class="primary" id="btnSend" style="flex:1 1 auto"></button>
-        <button class="ghost" id="btnOther" style="flex:0 0 auto" data-i18n="sealed.btnOther">Another deal</button>
+        <button class="ghost" id="btnOther" style="flex:0 0 auto" data-i18n="sealed.btnOther">Another board</button>
+      </div>
+      <div id="finBox" class="hidden" aria-live="polite">
+        <div id="finStars"></div><h3 id="finHead"></h3><p id="finLine" class="mono"></p>
+        <div class="row"><button class="primary" id="btnSoloNew" data-i18n="sealed.btnSoloNew">New board</button><button class="ghost" id="btnImprove" data-i18n="sealed.btnImprove">Improve it</button><button class="ghost" id="btnShareRun" data-i18n="sealed.share">Share</button></div>
+        <div class="row"><button class="ghost" id="btnShowBest" data-i18n="sealed.btnShowBest">Show the computer's run</button><button class="ghost" id="btnChallenge" data-i18n="sealed.btnChallenge">Challenge someone with this run</button></div>
       </div>
     </div>
 
-    <div class="row mt">
+    <div class="row mt" id="tableRow">
       <button class="primary hidden pulse" id="btnReveal" data-i18n="sealed.btnReveal">Open my run</button>
       <button class="primary hidden pulse" id="btnTimeout" data-i18n="sealed.btnTimeout">Claim the pot</button>
       <button class="primary hidden" id="btnRematch" data-i18n="sealed.btnRematch">Rematch</button>
-      <button class="primary hidden" id="btnSoloNew" data-i18n="sealed.btnSoloNew">New deal</button>
       <button class="ghost hidden" id="btnCancel" data-i18n="sealed.btnCancel">Cancel — stake back</button>
       <button class="ghost" id="btnClose" data-i18n="sealed.btnClose">Close</button>
     </div>
@@ -163,24 +127,59 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
     <div id="runOne" class="hidden"></div>
     <div id="runTwo" class="hidden"></div>
     <div id="runBest" class="hidden"></div>
+
+    <details class="more" id="howTo"><summary data-i18n="sealed.howTo">How to play</summary>
+      <p data-i18n="eightbox.sub">Ten throws of five dice, all on the table before you start, the same for both players. Choose which throw goes into which of eight boxes. The better run takes the pot.</p>
+      <ul class="rules">
+      <li data-i18n="eightbox.rule1">Put each throw into one box at most. Every box scores the dice in its own way, and two throws stay over.</li>
+      <li data-i18n="eightbox.rule2">A box scores double when its throw comes right after the throw in the box above it, such as throw 5 under throw 4.</li>
+      <li data-i18n="eightbox.rule3">You can move the throws around until you seal your run. All eight boxes together are your score.</li>
+    </ul>
+    </details>
   </div>
+
+  <div class="card" id="walletcard">
+    <h2 data-i18n="sealed.wallet">Wallet</h2>
+    <p class="small dim" data-i18n-html="sealed.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a>. Your key never touches this site.</p>
+    <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
+    <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
+  </div>
+
+  <div class="card hidden" id="play">
+    <label data-i18n="sealed.joinByIdLabel">Join a game by its number</label>
+    <div class="row">
+      <input id="joinId" placeholder="game number" data-i18n-ph="sealed.gameIdPh" inputmode="numeric" autocomplete="off">
+      <button class="ghost" id="btnJoin" style="flex:0 0 auto" data-i18n="sealed.look">Look at it</button>
+    </div>
+    <div class="small dim mt" data-i18n="sealed.yourGames">Your games</div>
+    <div class="small dim" id="recent"></div>
+  </div>
+
+  <div class="card hidden" id="bankroll">
+    <h2 data-i18n="sealed.bankHead">Tokens — buy in / cash out</h2>
+    <div class="row">
+      <input id="bankAmt" value="10" placeholder="amount (NADO)" data-i18n-ph="sealed.amountPh" inputmode="decimal" autocomplete="off">
+      <button class="ghost" id="btnDeposit" style="flex:0 0 auto" data-i18n="sealed.deposit">Deposit</button>
+      <button class="ghost" id="btnWithdraw" style="flex:0 0 auto" data-i18n="sealed.withdraw">Withdraw</button>
+    </div>
+  </div>
+
+  <div class="card" id="lobby">
+    <h2 data-i18n="sealed.playHead">Start a duel</h2>
+    <p class="small dim" data-i18n="sealed.playHelp">You plan your run first, then seal it and open the game. Nobody can read it until a challenger has played.</p>
+    <div class="row"><button class="ghost" id="btnNew" data-i18n="sealed.btnNew">Plan a run for a new game</button></div>
+    <div class="small dim mt" data-i18n="sealed.lobbyHead">Open games</div>
+    <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
+  </div>
+
 
   <div class="card" id="scoreboard">
     <h2 data-i18n="sealed.scoreboardHead">Scoreboard</h2>
     <div id="scoreList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
   </div>
 
-  <div class="card">
-    <h2 data-i18n="sealed.rulesHead">Rules</h2>
-    <ul class="rules">
-      <li data-i18n="eightbox.rule1">Put each throw into one box at most. Every box scores the dice in its own way, and two throws stay over.</li>
-      <li data-i18n="eightbox.rule2">A box scores double when its throw comes right after the throw in the box above it, such as throw 5 under throw 4.</li>
-      <li data-i18n="eightbox.rule3">You can move the throws around until you seal your run. All eight boxes together are your score.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h2 data-i18n="sealed.safeHead">Why it is fair</h2>
+  <details class="more"><summary data-i18n="sealed.safeHead">Why it is fair</summary>
     <ul class="rules">
       <li data-i18n="sealed.safe1">The game's number sets the whole deal. Both players see all of it before they stake, and nothing is drawn afterwards.</li>
       <li data-i18n="sealed.safe2">The opener's run is sealed on the chain when the game opens, so neither player can react to the other.</li>
@@ -188,7 +187,7 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
       <li data-i18n="sealed.safe4">The opener has about a day to open the seal. After that the challenger takes the pot. Before anyone joins, the opener can cancel and gets the stake back.</li>
       <li data-i18n="sealed.safe5">The whole deal is known, so a computer can search it too. Play for stakes with people you want to play with.</li>
     </ul>
-  </div>
+  </details>
 
   <footer data-i18n-html="sealed.footer">Runs on <a href="https://get.nadochain.com/">NADO</a> · <a href="https://nadochain.com/apps">more apps</a></footer>
   <footer style="margin-top:8px"><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>

@@ -10,16 +10,19 @@ const T = (k, d, v) => (typeof window !== "undefined" && window.t) ? window.t("f
 const arrow = (a) => '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + a * 90 + 'deg)"><path d="M12 19V6m-6 6 6-6 6 6"/></svg>';
 const WAY = () => [T("up", "up"), T("right", "right"), T("down", "down"), T("left", "left")];
 
-// the board as it lies after the turns so far. onEdit null = a finished run to look at.
+// the board as it lies after the turns so far; gold discs that touch are joined, so a group is seen and not counted.
+// onEdit null = a finished run to look at.
+const cell = (i) => [i % 5, Math.floor(i / 5)];
 function drawPlan(el, g, plan, onEdit) {
   const { arrows } = deal(g), { gold, sizes } = evaluate(g, plan), way = WAY(), used = plan.v.filter((d) => d), full = used.length === TURNS;
-  el.className = "table" + (onEdit ? "" : " done");
+  const up = (i) => gold >> i & 1, join = (i, down) => { const [x, y] = cell(i); return '<i class="join' + (down ? " down" : "") + '" style="left:' + (x + (down ? .5 : 1)) * 20 + "%;top:" + (y + (down ? 1 : .5)) * 20 + '%"></i>'; };
   el.innerHTML = (onEdit ? '<p class="hint">' + T("hint", "Tap a disc to turn it over, together with every disc its arrow points at. Tap it again to take the turn back.") + "</p>" : "")
-    + '<div class="board">' + arrows.map((a, i) => {
-      const on = used.includes(i + 1), up = gold >> i & 1;
-      return '<button type="button" class="disc' + (up ? " gold" : "") + (on ? " turned" : "") + '" data-i="' + i + '" aria-pressed="' + on + '" aria-label="' + (Math.floor(i / 5) + 1) + "–" + (i % 5 + 1) + ": "
-        + (up ? T("gold", "gold") : T("blue", "blue")) + ", " + way[a] + '"' + (onEdit && (on || !full) ? "" : " disabled") + ">" + arrow(a) + "</button>";
-    }).join("") + "</div>"
+    + '<div class="board"><div class="discs">' + arrows.map((_, i) => (up(i) && i % 5 < 4 && up(i + 1) ? join(i) : "") + (up(i) && i < 20 && up(i + 5) ? join(i, true) : "")).join("")
+    + arrows.map((a, i) => {
+      const on = used.includes(i + 1);
+      return '<button type="button" class="disc' + (up(i) ? " gold" : "") + (on ? " turned" : "") + '" data-i="' + i + '" data-k="d' + i + '" data-s="' + (up(i) ? "g" : "b") + '" aria-pressed="' + on + '" aria-label="' + (Math.floor(i / 5) + 1) + "–" + (i % 5 + 1) + ": "
+        + (up(i) ? T("gold", "gold") : T("blue", "blue")) + ", " + way[a] + '"' + (onEdit && (on || !full) ? "" : " disabled") + ">" + arrow(a) + "</button>";
+    }).join("") + "</div></div>"
     + '<div class="tally"><span>' + T("turns", "Turns: {n} of {m}", { n: used.length, m: TURNS }) + '</span><span class="mono" dir="ltr">' + sizes.slice().sort((a, b) => b - a).map((n) => n + "×" + n).join(" + ") + "</span></div>";
   if (!onEdit) return;
   el.querySelectorAll(".disc").forEach((b) => {
@@ -32,9 +35,9 @@ function drawPlan(el, g, plan, onEdit) {
 
 const dapp = new NadoDapp({ cid: CID, app: "Flipside" });
 const duel = new SealedDuel(dapp, {
-  icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
+  game: "flipside", icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
   inviteTitle: T("inviteTitle", "You're invited to a Flipside duel"),
   inviteBody: (gm) => T("inviteBody", "The same 25 discs and eight turns for both of you. The bigger gold groups take the pot. Stake: {amt}.", { amt: duel.amt(gm.stake) }),
   shareText: () => T("shareText", "Same 25 discs, eight turns each. Can you bring more gold together than I did? Flipside on NADO:"),
 });
-duel.boot(["activeGame", "lobby", "play", "practice", "walletcard", "bankroll"]);
+duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll"]);

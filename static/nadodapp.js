@@ -610,7 +610,7 @@ export const disp = (addr) => !addr ? "—" : (_aliasCache[addr] ? "@" + _aliasC
 // wireWallet(dapp): the sign-in / deposit / withdraw buttons ("bankAmt" input) — identical in every game.
 const _L1_FEE_RESERVE = RAW / 1000n;
 const BANK_WATCH_MS = 5 * 60 * 1000;   // how long a buy-in / cash-out line waits for the balance before saying it has not arrived   // leave ~0.001 NADO of L1 for the deposit tx fee when buying in 100%
-// The header wallet button every exchange has, top-right: "Connect wallet" until you sign in, then your
+// The header wallet button every exchange has, top-right: "Sign in" until you sign in, then your
 // address and usable balance (a click goes to the wallet card). Mounted into the page's <header> by the
 // SDK so every dApp gets the same one; renderWallet keeps it current.
 function mountHeaderWallet(dapp) {
@@ -623,7 +623,7 @@ function mountHeaderWallet(dapp) {
   };
   hdr.appendChild(b);
   // i18n only rewrites the nodes it tagged, and this button is drawn here, so a language change left it in the
-  // language the page loaded in ("ربط المحفظة" beside a page switched to Czech, #202). Redraw it on every change.
+  // language the page loaded in ("تسجيل الدخول" beside a page switched to Czech, #202). Redraw it on every change.
   if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderWallet(dapp); } catch (e) {} });
 }
 export function wireWallet(dapp) {
@@ -707,7 +707,7 @@ export function renderWallet(dapp) {
   const hw = document.getElementById("hdrWallet");
   if (hw) {
     hw.classList.toggle("in", signedIn);
-    hw.innerHTML = signedIn ? `<span class="dot"></span>${esc(disp(dapp.me))}<span class="bal"> · ${esc(rawToNado(dapp.exec))} NADO</span>` : esc(_t("connectWallet", "Connect wallet"));
+    hw.innerHTML = signedIn ? `<span class="dot"></span>${esc(disp(dapp.me))}<span class="bal"> · ${esc(rawToNado(dapp.exec))} NADO</span>` : esc(_t("signIn", "Sign in"));
     hw.title = signedIn ? _t("hdrWalletIn", "Your wallet — click for balances, buy in and cash out") : _t("hdrWalletOut", "Sign in with your NADO wallet");
     hw.setAttribute("aria-label", hw.title);
   }

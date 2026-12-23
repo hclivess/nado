@@ -8,8 +8,9 @@ export const dieFace = (f) => '<svg class="dieface" viewBox="0 0 100 100" aria-h
 // four marks, told apart by shape as well as by colour
 const MARKS = [["#e5533d", '<circle cx="50" cy="75" r="13"/>'], ["#2f7fd6", '<path d="M50 60 66 88H34z"/>'],
   ["#1f9d63", '<rect x="38" y="63" width="24" height="24" rx="2"/>'], ["#9a5bd0", '<path d="M50 58 66 75 50 92 34 75z"/>']];
-export const tileFace = ([n, m]) => '<svg class="tileface" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="16" fill="#f4f6f8" stroke="' + MARKS[m][0]
-  + '" stroke-width="5"/><text x="50" y="51" text-anchor="middle" font-size="50" font-weight="800" font-family="system-ui,sans-serif" fill="#1b2129">' + n + '</text><g fill="' + MARKS[m][0] + '">' + MARKS[m][1] + "</g></svg>";
+// what a glazed tile (.tile in table.css) carries: its colour, its number and its mark
+export const tileColour = ([, m]) => "--c:" + MARKS[m][0];
+export const tileFace = ([n, m]) => "<b>" + n + '</b><svg viewBox="31 56 38 38" aria-hidden="true">' + MARKS[m][1] + "</svg>";
 
 // A plan of slots: v[slot] = piece + 1 (0 = empty), sel = the piece in hand (-1 = none).
 export const emptySlots = (slots) => ({ v: Array(slots).fill(0), sel: 0 });

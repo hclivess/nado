@@ -13,19 +13,21 @@ const BOX = () => [[T("box0", "Everything"), T("box0h", "the sum of the dice")],
   [T("box5", "Twins"), T("box5h", "10 for each pair of equal dice")], [T("box6", "Stairs"), T("box6h", "12 for each step of the longest run")], [T("box7", "Spread"), T("box7h", "8 for each different number")]];
 const dice = (t) => '<span class="five">' + t.map(dieFace).join("") + "</span>";
 
-// the ten throws, then the sheet of boxes. onEdit null = a finished run to look at.
+// the throw in hand with its five dice large, the other throws in their order, then the sheet. A box names the throw that
+// would double it. onEdit null = a finished run to look at.
 function drawPlan(el, g, plan, onEdit) {
   const d = deal(g), { boxes } = evaluate(g, plan), hand = onEdit ? inHand(plan, THROWS) : -1;
-  el.className = "table" + (onEdit ? "" : " done");
-  el.innerHTML = (onEdit ? '<div class="throws">' + d.map((t, i) => { const used = plan.v.includes(i + 1); return '<button type="button" class="throw' + (i === hand ? " hand" : "") + (used ? " used" : "") + '" data-t="' + i + '"' + (used ? " disabled" : "")
-      + ' aria-pressed="' + (i === hand) + '" aria-label="' + (i + 1) + ": " + t.join(" ") + '"><span class="no">' + (i + 1) + "</span>" + dice(t) + "</button>"; }).join("") + "</div>"
-      + '<p class="hint">' + T("hint", "Pick a throw, then tap a box. The grey number is what the picked throw would score there. Tap a filled box to empty it.") + "</p>" : "")
+  el.innerHTML = (onEdit ? '<p class="hint">' + T("hint", "Pick a throw, then tap a box. The gold numbers are what the throw brings there. The next throw in the next box counts double.") + "</p>" : "")
+    + '<div class="board">' + (onEdit ? (hand >= 0 ? '<div class="big"><span class="no">' + (hand + 1) + "</span>" + dice(d[hand]) + "</div>" : "")
+      + '<div class="throws">' + d.map((t, i) => { const used = plan.v.includes(i + 1); return '<button type="button" class="throw' + (i === hand ? " now" : "") + (used ? " used" : "") + '" data-t="' + i + '" data-f="t' + i + '"' + (used ? " disabled" : "")
+      + ' aria-pressed="' + (i === hand) + '" aria-label="' + (i + 1) + ": " + t.join(" ") + '"><span class="no">' + (i + 1) + "</span>" + dice(t) + "</button>"; }).join("") + "</div>" : "")
     + '<div class="boxes">' + BOX().map(([name, how], b) => {
-      const t = plan.v[b], would = !t && hand >= 0 ? boxPoints(b, d[hand]) * (b && plan.v[b - 1] && plan.v[b - 1] === hand ? 2 : 1) : null;
-      return '<button type="button" class="box' + (t ? " filled" : "") + '" data-b="' + b + '"' + (onEdit && (t || hand >= 0) ? "" : " disabled") + '><span class="name">' + name + "<small>" + how + "</small></span>"
-        + (t ? '<span class="put"><span class="no">' + t + "</span>" + dice(d[t - 1]) + "</span>" : '<span class="put"></span>')
-        + '<span class="pts">' + (t ? (boxes[b].twice ? "<small>×2</small> " : "") + "<b>" + boxes[b].points + "</b>" : would != null ? '<span class="would">' + would + "</span>" : "0") + "</span></button>";
-    }).join("") + "</div>";
+      const t = plan.v[b], before = b ? plan.v[b - 1] : 0, twice = t ? boxes[b].twice : before && before === hand, would = !t && hand >= 0 ? boxPoints(b, d[hand]) * (twice ? 2 : 1) : null;
+      const link = !t && before && before < THROWS && !plan.v.includes(before + 1) ? '<span class="link">×2 · <span class="no">' + (before + 1) + "</span></span>" : "";
+      return '<button type="button" class="box' + (t ? " filled" : "") + (t && twice ? " twice" : "") + '" data-b="' + b + '" data-f="b' + b + '"' + (onEdit && (t || hand >= 0) ? "" : " disabled") + '><span class="name">' + name + "<small>" + how + "</small></span>"
+        + (t ? '<span class="put" data-k="put' + t + '"><span class="no">' + t + "</span>" + dice(d[t - 1]) + "</span>" : link)
+        + '<span class="got">' + (t ? (twice ? "<small>×2</small>" : "") + "<b>" + boxes[b].points + "</b>" : would != null ? '<span class="would' + (twice ? " dbl" : "") + '">+' + would + "</span>" : "") + "</span></button>";
+    }).join("") + "</div></div>";
   if (!onEdit) return;
   el.querySelectorAll(".throw:not([disabled])").forEach((b) => { b.onclick = () => onEdit({ v: plan.v.slice(), sel: +b.dataset.t }); });
   el.querySelectorAll(".box:not([disabled])").forEach((b) => { b.onclick = () => onEdit(tapSlot(plan, +b.dataset.b, THROWS)); });
@@ -33,9 +35,9 @@ function drawPlan(el, g, plan, onEdit) {
 
 const dapp = new NadoDapp({ cid: CID, app: "Eightbox" });
 const duel = new SealedDuel(dapp, {
-  icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
+  game: "eightbox", icon: "", rules: { TAG, RUN_BITS, score, best }, emptyPlan, evaluate, planOf, drawPlan,
   inviteTitle: T("inviteTitle", "You're invited to an Eightbox duel"),
   inviteBody: (gm) => T("inviteBody", "Ten throws, the same dice for both of you. The better sheet takes the pot. Stake: {amt}.", { amt: duel.amt(gm.stake) }),
   shareText: () => T("shareText", "Same ten throws for both of us. Can you fill a better sheet than mine? Eightbox on NADO:"),
 });
-duel.boot(["activeGame", "lobby", "play", "practice", "walletcard", "bankroll"]);
+duel.boot(["activeGame", "lobby", "play", "walletcard", "bankroll"]);

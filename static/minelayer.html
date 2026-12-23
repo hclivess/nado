@@ -34,32 +34,33 @@
 <script src="/static/i18n.js"></script>
 <link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/table.css">
 <style>
-table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
-.freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
-#lobbyList .chip,#recent .chip{cursor:pointer}
+.board{background:radial-gradient(120% 100% at 50% 0,#2b86a8,#12567a 55%,#0c3c58)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(256px,1fr));gap:16px}
 .chip.due{border-color:var(--accent2);color:var(--accent2)}
-.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(256px,1fr));gap:16px;margin-top:14px}
-.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
-.bhead b{font:800 22px var(--mono);color:var(--accent2)}
-.bnote{font-size:12px;color:var(--dim);min-height:18px;display:flex;justify-content:space-between;gap:8px}
-.sea{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#10232b;border:1px solid #1f3e4a;border-radius:var(--radius);padding:7px;margin-top:4px;direction:ltr}
-.sq{aspect-ratio:1;padding:0;border:1px solid #2c5564;border-radius:var(--radius-s);background:linear-gradient(160deg,#1f414e,#18323c);display:flex;align-items:center;justify-content:center;min-width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.sq:disabled{opacity:1;cursor:default}
-.sq:hover:not(:disabled){border-color:var(--accent2)}
-.sq svg{width:74%;height:74%;display:block}
-.sq b{font:800 17px var(--mono)}
-.sq.on{border-color:var(--accent2);background:rgba(var(--accent-rgb),.3);box-shadow:0 0 0 1px var(--accent2)}
-.sq.wait{border:1px dashed var(--gold);background:rgba(227,179,65,.16)}
-.sq.safe{background:#0c1a20;border-color:#1b343e;box-shadow:none}
-.sq.hit{background:#4a1f17;border-color:#b0452b}
-.n0 b{color:#4d6975}
-.n1 b{color:#6cc7ff}
-.n2 b{color:#7fe0a0}
-.n3 b{color:#ffc861}
-.n4 b,.n5 b,.n6 b,.n7 b{color:#ff8f70}
-.sealbox{border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
-.rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;margin:0 auto;max-width:560px}
+.bhead b{font:800 22px var(--mono);color:var(--gold)}
+.bnote{font-size:12px;color:var(--dim);display:flex;justify-content:flex-end;margin:0 auto 6px;max-width:560px}
+#gStatus{min-height:2.6em;margin:0 0 10px;font-size:14px;color:var(--dim)}
+.sea{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;direction:ltr}
+.board .sq{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;border:0;border-radius:9px;background:radial-gradient(90% 60% at 30% 18%,rgba(255,255,255,.34),transparent 60%),repeating-radial-gradient(120% 60% at 50% 130%,#3fa6c6 0 5px,#3799ba 6px 11px);box-shadow:inset 0 -3px 0 rgba(4,34,52,.35),0 2px 4px rgba(4,26,40,.45);transition:transform .15s}
+.board .sq:hover:not(:disabled){transform:translateY(-2px)}
+.ship{width:84%;height:84%;display:block;filter:drop-shadow(0 2px 2px rgba(3,24,38,.45))}
+.sq.on{box-shadow:0 0 0 2.5px #f0c14b,0 3px 8px rgba(4,26,40,.6)!important}
+.sq.wait .ship{animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px) rotate(5deg)}}
+.board .sq.safe{background:#ecdfbd;box-shadow:inset 0 2px 5px rgba(120,86,30,.45)}
+.sq b{font:800 23px/1 var(--mono);color:#20567c}
+.sq.n0 b{color:#b9a679}
+.sq.n2 b{color:#2f7a3d}
+.sq.n3 b{color:#b25a12}
+.sq.n4 b,.sq.n5 b,.sq.n6 b,.sq.n7 b,.sq.n8 b{color:#b3261e}
+.board .sq.hit{background:radial-gradient(circle,#ffd98a,#ee7a35 55%,#a62f1c)}
+#turns{display:flex;gap:6px;margin-top:9px}
+#turns i{width:22px;height:6px;border-radius:3px;background:var(--elev2);box-shadow:inset 0 0 0 1px var(--border)}
+#turns .now{background:var(--gold)}
+#turns .gone{background:var(--accent)}
 </style>
 </head>
 <body>
@@ -70,7 +71,6 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
     <g stroke="#ffb38a" stroke-width="2" stroke-linecap="round"><path d="M32 25v3M32 36v3M25 32h3M36 32h3M27 27l2 2M35 35l2 2M37 27l-2 2M29 35l-2 2"/></g>
     <circle cx="32" cy="32" r="5" fill="#d9603b"/><path d="M14 12.5l3-1.5v9" fill="none" stroke="#7fe0c4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <h1>NADO <span class="a">Minelayer</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="sealed.allApps">All apps</a></header>
-  <p class="sub" data-i18n="minelayer.sub">You lay seven mines for your opponent, they lay seven for you. Ask for cells, read the numbers, avoid the mines. The better score takes the pot.</p>
 
   <div id="status"></div>
 
@@ -80,6 +80,74 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
     <div class="kv mt"><span class="k" data-i18n="sealed.playingAs">Playing as</span><span class="mono" id="who">—</span></div>
     <div class="kv"><span class="k" data-i18n="sealed.walletL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
     <div class="kv"><span class="k" data-i18n="sealed.tokensStakeable">Tokens (stakeable)</span><span class="mono" id="bal">—</span></div>
+  </div>
+
+  <div class="hidden" id="activeGame">
+    <div class="tabhead"><h2><span id="gTitle"></span> <span id="gameId"></span></h2><span class="chip hidden" id="gStreak"></span><button class="ghost" id="btnSound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button></div>
+    <div id="players"></div>
+    <div class="kv" id="potRow"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
+    <div class="hud hidden" id="hud"><div class="pts"><b id="soloPts">0</b><span data-i18n="sealed.yourScore">Your score</span></div>
+      <div id="goal"><div class="meter"><i id="goalFill"></i><span id="goalStars"></span></div><div id="turns" aria-hidden="true"></div></div></div>
+    <p id="gStatus" aria-live="polite"></p>
+
+    <div class="boards">
+      <div id="foe" class="hidden">
+        <div class="bhead"><span id="foeName"></span><b id="foeScore"></b></div>
+        <div class="bnote"><span></span><span id="foeLabel"></span></div>
+        <div id="foeView"></div>
+      </div>
+      <div id="own" class="hidden">
+        <div class="bhead"><span id="ownName"></span><b id="ownScore"></b></div>
+        <div class="bnote"><span></span><span id="ownLabel"></span></div>
+        <div id="ownView"></div>
+        <button class="ghost small mt" id="btnScatter" data-i18n="minelayer.btnScatter">Scatter them for me</button>
+      </div>
+    </div>
+    <div id="stakeNote" class="hidden">
+      <label class="mt" data-i18n="sealed.stakeLabel">Your stake (NADO). The challenger puts in the same.</label>
+      <input id="stakeAmt" value="1" inputmode="decimal" autocomplete="off">
+      <div class="freeline" data-i18n="sealed.freeLine">Set it to 0 for a friendly game.</div>
+    </div>
+    <div class="row mt"><button class="primary" id="btnSend" style="flex:1 1 auto"></button></div>
+    <div id="finBox" class="hidden" aria-live="polite">
+      <div id="finStars"></div><h3 id="finHead"></h3>
+      <div class="row"><button class="primary" id="btnSoloNew" data-i18n="minelayer.btnSoloNew">New field</button></div>
+    </div>
+
+    <div class="row mt" id="tableRow">
+      <button class="primary hidden pulse" id="btnReveal" data-i18n="minelayer.btnOpenField">Open my field</button>
+      <button class="primary hidden pulse" id="btnTimeout" data-i18n="sealed.btnTimeout">Claim the pot</button>
+      <button class="primary hidden" id="btnRematch" data-i18n="sealed.btnRematch">Rematch</button>
+      <button class="ghost hidden" id="btnCancel" data-i18n="sealed.btnCancel">Cancel — stake back</button>
+      <button class="ghost hidden" id="btnResign" data-i18n="sealed.resign">Resign</button>
+      <button class="ghost" id="btnClose" data-i18n="sealed.btnClose">Close</button>
+    </div>
+
+    <div id="sealKeep" class="sealbox hidden">
+      <p class="small dim" style="margin:0 0 8px" data-i18n="minelayer.keepHelp">Your sealed field is kept in this browser, and every turn needs it. To play on from another device, keep its code. Show it to nobody before the game is over.</p>
+      <button class="ghost" id="btnCopySeal" data-i18n="sealed.btnCopySeal">Copy my code</button>
+      <input id="sealOut" class="mono hidden mt" readonly>
+    </div>
+    <div id="sealLost" class="sealbox hidden">
+      <p class="small dim" style="margin:0 0 8px" data-i18n="minelayer.lostHelp">You sealed this field in another browser. Open the page there, or paste the code you kept.</p>
+      <div class="row"><input id="sealIn" class="mono" autocomplete="off" spellcheck="false"><button class="ghost" id="btnUseCode" style="flex:0 0 auto" data-i18n="sealed.btnUseCode">Use the code</button></div>
+    </div>
+
+    <div id="inviteBox" class="hidden">
+      <label class="mt" data-i18n="sealed.inviteLabel">Invite your opponent</label>
+      <div class="row"><input id="shareLink" class="mono" readonly onclick="this.select()"><button class="primary" id="btnShare" style="flex:0 0 auto" data-i18n="sealed.share">Share</button></div>
+    </div>
+
+    <details class="more" id="howTo"><summary data-i18n="sealed.howTo">How to play</summary>
+      <p data-i18n="minelayer.sub">You lay seven mines for your opponent, they lay seven for you. Ask for cells, read the numbers, avoid the mines. The better score takes the pot.</p>
+      <ul class="rules">
+      <li data-i18n="minelayer.rule1">Place 7 mines on your 6×6 field and seal it. Your opponent does the same.</li>
+      <li data-i18n="minelayer.rule2">You have 4 turns. In each one, ask for 1 to 7 cells of the other field at once.</li>
+      <li data-i18n="minelayer.rule3">A safe cell scores 1 point and shows how many mines touch it, corners included. A mine costs 4 points.</li>
+      <li data-i18n="minelayer.rule4">Your page answers for you from your sealed field, so there is nothing to type and nothing to get wrong.</li>
+      <li data-i18n="minelayer.rule5">Both players get the same number of turns. The better score takes the pot.</li>
+    </ul>
+    </details>
   </div>
 
   <div class="card hidden" id="play">
@@ -110,82 +178,13 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
     <div class="small mt" id="lobbyList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
   </div>
 
-  <div class="card" id="practice">
-    <h2 data-i18n="sealed.soloHead">Practice</h2>
-    <p class="small dim" data-i18n="minelayer.soloHelp">Clear a random field on your own in four turns. No wallet, no stake.</p>
-    <div class="row"><button class="primary" id="btnSolo" data-i18n="sealed.btnSolo">Practice now</button></div>
-  </div>
-
-  <div class="card hidden" id="activeGame">
-    <h2><span data-i18n="sealed.gameLabel">Game</span> <span id="gameId" class="mono"></span></h2>
-    <div id="players"></div>
-    <div class="kv"><span class="k" data-i18n="sealed.pot">Pot</span><span class="mono" id="gPot">—</span></div>
-    <p id="gStatus" class="mt" style="margin-bottom:0"></p>
-
-    <div class="boards">
-      <div id="foe" class="hidden">
-        <div class="bhead"><span id="foeName"></span><b id="foeScore"></b></div>
-        <div class="bnote"><span></span><span id="foeLabel"></span></div>
-        <div id="foeView"></div>
-      </div>
-      <div id="own" class="hidden">
-        <div class="bhead"><span id="ownName"></span><b id="ownScore"></b></div>
-        <div class="bnote"><span></span><span id="ownLabel"></span></div>
-        <div id="ownView"></div>
-        <button class="ghost small mt" id="btnScatter" data-i18n="minelayer.btnScatter">Scatter them for me</button>
-      </div>
-    </div>
-    <div id="stakeNote" class="hidden">
-      <label class="mt" data-i18n="sealed.stakeLabel">Your stake (NADO). The challenger puts in the same.</label>
-      <input id="stakeAmt" value="1" inputmode="decimal" autocomplete="off">
-      <div class="freeline" data-i18n="sealed.freeLine">Set it to 0 for a friendly game.</div>
-    </div>
-    <div class="row mt"><button class="primary" id="btnSend"></button></div>
-
-    <div class="row mt">
-      <button class="primary hidden pulse" id="btnReveal" data-i18n="minelayer.btnOpenField">Open my field</button>
-      <button class="primary hidden pulse" id="btnTimeout" data-i18n="sealed.btnTimeout">Claim the pot</button>
-      <button class="primary hidden" id="btnRematch" data-i18n="sealed.btnRematch">Rematch</button>
-      <button class="primary hidden" id="btnSoloNew" data-i18n="minelayer.btnSoloNew">New field</button>
-      <button class="ghost hidden" id="btnCancel" data-i18n="sealed.btnCancel">Cancel — stake back</button>
-      <button class="ghost hidden" id="btnResign" data-i18n="sealed.resign">Resign</button>
-      <button class="ghost" id="btnClose" data-i18n="sealed.btnClose">Close</button>
-    </div>
-
-    <div id="sealKeep" class="sealbox hidden">
-      <p class="small dim" style="margin:0 0 8px" data-i18n="minelayer.keepHelp">Your sealed field is kept in this browser, and every turn needs it. To play on from another device, keep its code. Show it to nobody before the game is over.</p>
-      <button class="ghost" id="btnCopySeal" data-i18n="sealed.btnCopySeal">Copy my code</button>
-      <input id="sealOut" class="mono hidden mt" readonly>
-    </div>
-    <div id="sealLost" class="sealbox hidden">
-      <p class="small dim" style="margin:0 0 8px" data-i18n="minelayer.lostHelp">You sealed this field in another browser. Open the page there, or paste the code you kept.</p>
-      <div class="row"><input id="sealIn" class="mono" autocomplete="off" spellcheck="false"><button class="ghost" id="btnUseCode" style="flex:0 0 auto" data-i18n="sealed.btnUseCode">Use the code</button></div>
-    </div>
-
-    <div id="inviteBox" class="hidden">
-      <label class="mt" data-i18n="sealed.inviteLabel">Invite your opponent</label>
-      <div class="row"><input id="shareLink" class="mono" readonly onclick="this.select()"><button class="primary" id="btnShare" style="flex:0 0 auto" data-i18n="sealed.share">Share</button></div>
-    </div>
-  </div>
-
   <div class="card" id="scoreboard">
     <h2 data-i18n="sealed.scoreboardHead">Scoreboard</h2>
     <div id="scoreList"><span class="dim" data-i18n="sealed.loading">Loading…</span></div>
   </div>
 
-  <div class="card">
-    <h2 data-i18n="sealed.rulesHead">Rules</h2>
-    <ul class="rules">
-      <li data-i18n="minelayer.rule1">Place 7 mines on your 6×6 field and seal it. Your opponent does the same.</li>
-      <li data-i18n="minelayer.rule2">You have 4 turns. In each one, ask for 1 to 7 cells of the other field at once.</li>
-      <li data-i18n="minelayer.rule3">A safe cell scores 1 point and shows how many mines touch it, corners included. A mine costs 4 points.</li>
-      <li data-i18n="minelayer.rule4">Your page answers for you from your sealed field, so there is nothing to type and nothing to get wrong.</li>
-      <li data-i18n="minelayer.rule5">Both players get the same number of turns. The better score takes the pot.</li>
-    </ul>
-  </div>
 
-  <div class="card">
-    <h2 data-i18n="sealed.safeHead">Why it is fair</h2>
+  <details class="more"><summary data-i18n="sealed.safeHead">Why it is fair</summary>
     <ul class="rules">
       <li data-i18n="minelayer.safe1">Every mine was placed by a player. Nothing is drawn, and there is no house.</li>
       <li data-i18n="minelayer.safe2">Both fields are sealed on the chain before the first answer, so no mine can move during the game.</li>
@@ -193,7 +192,7 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
       <li data-i18n="minelayer.safe4">The contract counts the points itself and pays the better score. Equal scores return both stakes.</li>
       <li data-i18n="minelayer.safe5">Each step has about a day; whoever stays away gives up the pot. Before anyone joins, the opener can cancel and gets the stake back.</li>
     </ul>
-  </div>
+  </details>
 
   <footer data-i18n-html="sealed.footer">Runs on <a href="https://get.nadochain.com/">NADO</a> · <a href="https://nadochain.com/apps">more apps</a></footer>
   <footer style="margin-top:8px"><a href="https://nadochain.com/">nadochain.com</a> · <a href="https://x.com/nadochain" target="_blank" rel="noopener" data-i18n="social.followX">Follow @nadochain on X</a> · <a href="https://discord.gg/6aEBWTvcTV" target="_blank" rel="noopener">Discord</a></footer>

@@ -11,7 +11,7 @@
 <!-- CROSS-NETWORK AIRDROP CLAIM (#224, operator: "airdrop nado to other networks", "anyone with an active wallet"). The
      public page a campaign's link opens: someone with a wallet on any of ops/foreign_sig.NETWORKS proves it with ONE
      signature in that wallet's own extension (MetaMask or any EVM wallet for Ethereum/BNB/Base/Arbitrum, Phantom, Tonkeeper
-     or any TonConnect wallet, Keplr/Leap, Argent/Braavos, any Bitcoin wallet's "Sign message") and names the NADO address to pay; the verifier
+     or any TonSign in, Keplr/Leap, Argent/Braavos, any Bitcoin wallet's "Sign message") and names the NADO address to pay; the verifier
      (posts.nadochain.com/posts/airdrop_claim, ops/airdrop_verifier.py) checks it and the airdrop contract pays.
      NO KEY EVER TOUCHES THIS PAGE: the other wallet signs in its own extension; the NADO address comes from the link
      (?to=, which the wallet's own link carries) or is pasted — this page never reads the wallet's stored key (rule 8). -->
@@ -39,7 +39,7 @@ button.go{display:flex;align-items:center;gap:12px;width:100%;text-align:start}
 button.go:hover:not(:disabled){border-color:var(--accent2)}
 button.go svg{width:20px;height:20px;flex:none;color:var(--accent2)}
 button.go.primary{justify-content:center}
-/* the wallet link sits where every other app has its Connect wallet button, in the same accent pill (nadodapp.js #hdrWallet) */
+/* the wallet link sits where every other app has its Sign in button, in the same accent pill (nadodapp.js #hdrWallet) */
 header .hdrw{font-size:12px;font-weight:800;white-space:nowrap;border-radius:var(--radius-s);padding:7px 13px;text-decoration:none;color:var(--bg);
     border:1px solid var(--accent);background:var(--accent)}
 header .hdrw:hover{filter:brightness(1.08)}
