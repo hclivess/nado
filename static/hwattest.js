@@ -169,7 +169,20 @@ export async function connectTrezor() {
   await dev.open();
   if (dev.configuration === null) await dev.selectConfiguration(1);
   await dev.claimInterface(0);
+  // THE MODEL IS READ BEFORE ANYTHING IS ASKED OF IT. A Model One or Model T has no secure element; asked to prove
+  // itself it answers "Unknown message", which was all its owner saw (a sign-up report of 2026-12-23).
+  const f = await trezorCall(dev, MT.Initialize, new Uint8Array(0));
+  if (trezorHasNoChip(protoFields(f.body))) {
+    await dev.close();
+    throw Object.assign(new Error("This Trezor model has no secure element"), { code: "noChip" });
+  }
   return { kind: "trezor", dev, name: dev.productName || "Trezor" };
+}
+
+// Features.model is field 21 ("1" = Model One, "T" = Model T); a model this wallet does not know is left to answer itself.
+export function trezorHasNoChip(features) {
+  const m = features.find((x) => x.num === 21 && x.bytes);
+  return !!m && ["1", "T"].includes(new TextDecoder().decode(m.bytes));
 }
 
 function protoVarint(n) { const o = []; while (n >= 0x80) { o.push((n & 0x7f) | 0x80); n >>>= 7; } o.push(n); return Uint8Array.of(...o); }

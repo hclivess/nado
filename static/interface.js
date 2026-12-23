@@ -16100,7 +16100,10 @@ function wireEvents() {
       state.tapArmed = true;                     // the hardware button IS the register click (no gesture needed later)
       startPressed();
       if (!state.mining) startMining();
-    } catch (e) { log("err", i18("hw.failed", "{n}: {e}", { n: kind, e: (e && e.message) || String(e) })); }
+    } catch (e) {
+      log("err", e && e.code === "noChip" ? i18("hw.noChip", "The Trezor Model One and Model T have no security chip, so they cannot vouch for an identity. What works: a Trezor Safe 3, 5 or 7, a Ledger, an Android phone (shipped with 13+) with the NADO app, or a Windows or Linux PC with a TPM 2.0.")
+        : i18("hw.failed", "{n}: {e}", { n: kind, e: (e && e.message) || String(e) }));
+    }
   };
   // REGISTER: the one click that opens the device prompt (Windows Hello / Android). Start alone never does.
   if ($("btnHwLedger")) $("btnHwLedger").onclick = () => hwPick("ledger");
