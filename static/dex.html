@@ -556,6 +556,21 @@ header #hdrWallet.in .bal{display:none}
 /* POOL */
 #poolsCard h2,#openCard h2,#liqCard h2{font-size:22px}
 #poolsCard,#liqCard,#openCard,#walletcard{max-width:880px;margin-inline:auto}
+/* supplying liquidity (#258): two amounts and one button, as wide as the trade panel */
+#liqCard .lqbox{background:var(--elev2);border-radius:var(--radius);padding:10px 14px;margin-top:8px}
+#liqCard .lqbox .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim);min-height:24px}
+#liqCard .lqbox input{width:100%;border:0;background:none;padding:2px 0;font-size:26px;font-weight:600;box-shadow:none}
+[dir="rtl"] #liqCard .lqbox input{text-align:right}
+#liqCard .lqbal{border:0;background:none;padding:2px 0;font-size:12.5px;color:var(--dim);width:auto;min-height:0;box-shadow:none}
+#liqCard #lqPx:not(:empty){margin-top:10px}
+#liqCard #btnLq{width:100%;margin-top:12px}
+#liqCard #lqStep:not(:empty){margin-top:8px}
+#liqCard .lqline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+#liqCard .lqline.hidden{display:none}
+#liqCard .lqline button.ghost{flex:none;width:auto}
+#liqCard .lqline .seg{flex:0 1 220px;margin:0}
+#liqCard #exitRow{border-top:1px solid var(--border);margin-top:18px;padding-top:14px}
+#liqCard #exitRow h3{margin:0 0 4px;font-size:15px}
 /* round 2, from the side by side (var(--border)) */
 #dexNav #modeBar{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0!important}
 .card>h2{background:none!important;border:0!important;padding:0!important;margin:0 0 14px!important;font-size:20px}
@@ -1053,28 +1068,28 @@ body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-ind
   <!-- LIQUIDITY -->
   <div class="card hidden" id="liqCard">
     <h2 data-i18n="dex.lqTitle">Liquidity</h2>
-    <p class="small dim lead"><span data-i18n="dex.lqLead">Deposit both sides, then confirm.</span> <span id="liqPos" class="dim"></span></p>
+    <div class="lqbox">
+      <div class="top"><span>NADO</span><button type="button" class="lqbal" id="lqBalN"></button></div>
+      <input id="addN" aria-label="NADO amount to deposit" placeholder="0" inputmode="decimal" autocomplete="off" dir="ltr">
+    </div>
+    <div class="lqbox">
+      <div class="top"><span id="lqSym"></span><button type="button" class="lqbal" id="lqBalT"></button></div>
+      <input id="addT" aria-label="Token amount to deposit" placeholder="0" inputmode="decimal" autocomplete="off" dir="ltr">
+    </div>
+    <div class="small dim" id="lqPx"></div>
+    <button class="primary" id="btnLq"></button>
+    <div class="small dim" id="lqStep" aria-live="polite"></div>
+    <div class="lqline hidden" id="lqHeld"><span id="lqHeldV"></span><button class="ghost" id="btnRefund" data-i18n="dex.lqRefund">Take deposits back</button></div>
+    <div class="hidden" id="exitRow">
+      <h3 data-i18n="dex.lqMine">Your liquidity</h3>
+      <div id="lqMineV"></div>
+      <div class="lqline"><div class="seg" id="lqPcts"><button type="button" data-p="25">25%</button><button type="button" data-p="50">50%</button><button type="button" data-p="100">100%</button></div>
+      <button class="ghost" id="btnExit" data-i18n="dex.lqExit">Withdraw liquidity</button></div>
+    </div>
     <details class="more"><summary data-i18n="dex.howWorks">How this works</summary><p class="small dim" data-i18n-html="dex.lqHowText">Each side is its own
     transaction because a transaction carries one currency. Anything deposited but not yet confirmed is
     <b>always refundable</b>. The first person to supply a market sets its opening price; after that both
-    sides go in at the market's current ratio, and anything left over stays yours.</p></details>
-    <div class="row mt">
-      <input id="addN" aria-label="NADO amount to deposit" placeholder="NADO amount" data-i18n-ph="dex.lqNPh" inputmode="decimal" autocomplete="off">
-      <button class="ghost" id="btnFundN" style="flex:0 0 auto" data-i18n="dex.lqFundN">1 · Deposit NADO</button>
-    </div>
-    <div class="row mt">
-      <input id="addT" aria-label="Token amount to deposit" placeholder="token amount" data-i18n-ph="dex.lqTPh" inputmode="decimal" autocomplete="off">
-      <button class="ghost" id="btnFundT" style="flex:0 0 auto" data-i18n="dex.lqFundT">2 · Deposit token</button>
-    </div>
-    <div class="row mt">
-      <button class="primary" id="btnJoin" data-i18n="dex.lqJoin">3 · Confirm liquidity</button>
-      <button class="ghost" id="btnRefund" style="flex:0 0 auto" data-i18n="dex.lqRefund">Take deposits back</button>
-    </div>
-    <div class="row mt" id="exitRow">
-      <input id="exitSh" aria-label="Pool shares to withdraw" placeholder="pool shares to withdraw" data-i18n-ph="dex.lqExitPh" inputmode="numeric" autocomplete="off">
-      <button class="ghost" id="btnExit" style="flex:0 0 auto" data-i18n="dex.lqExit">Withdraw liquidity</button>
-    </div>
-
+    sides go in at the market's current ratio, and anything left over stays yours.</p><p class="small dim" id="lqPosId"></p></details>
   </div>
 
   <!-- OPEN A POOL -->
