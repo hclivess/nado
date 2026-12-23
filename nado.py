@@ -4057,31 +4057,16 @@ async def make_app(port):
     0.0.0.0 plus a best-effort SEPARATE IPV6_V6ONLY socket (so v4 clients keep plain v4 addresses for
     rate-limit keys); NADO_TESTNET binds only the node's own configured IP so several nodes can share
     the port on distinct 127.0.0.x addresses. Never returns."""
-    # BODY CAP. aiohttp defaults client_max_size to 1 MiB, and a SETTLE-WITH-PROOF transaction is bigger
-    # than that: the epoch proof is ~1263 KB (measured, and constant in the call count — see ROADMAP).
-    # So every proof-carrying settle was answered "HTTP 413 Maximum request body size 1048576 exceeded"
-    # and the validity-proof path could not be used AT ALL, on any generation, no matter which consensus
-    # flags were on. It presented as an unparseable submit reply in the exec node, never as a size error,
-    # which is why enabling the prover produced bare quorum attestations and no explanation.
-    #
-    # 8 MiB matches the peer-body budget memserver already assumes (transaction_pool_max_bytes is 4 MiB
-    # "<< 8 MiB peer body"), leaves headroom for a fold bundle, and is still far below anything that would
-    # make a submit a memory-exhaustion lever — the pool cap, per-tx validation and the rate limiter all
-    # still apply behind it.
-    # RAISED AGAIN, for the same reason one size up. 8 MiB was sized for a ~1263 KB epoch proof; a real
-    # settle proof at protocol strength measures ~120 MiB, which is why it was pushed to DA — and DA
-    # cannot deliver it on this fleet, because only one node runs a DA store, so a peer cannot pull it
-    # inside _fetch_da_proof's 8 s budget and NO proof has ever landed. Carrying it inline over the gossip
-    # the fleet already runs removes the fetch entirely. See protocol.MAX_INLINE_TX_BYTES.
+    # BODY CAP: aiohttp's own 1 MiB default refused, as "HTTP 413", transactions the rest of the wire carried. The cap is
+    # protocol.MAX_INLINE_TX_BYTES, the number every wire bound derives from.
     from protocol import MAX_INLINE_TX_BYTES as _MAX_INLINE_TX
-    # PER-PATH BODY CAP. The 192 MiB client_max_size exists for ONE route — /submit_transaction carrying an
-    # inline settle proof. Applied app-wide it let an unauthenticated request to a KB-sized endpoint
+    # PER-PATH BODY CAP. The 192 MiB client_max_size exists for ONE route, /submit_transaction. Applied app-wide it let an unauthenticated request to a KB-sized endpoint
     # (/message, /msg_key, …) buffer 192 MiB and then expand it via json.loads into a multi-GiB object graph
     # → RSS/OOM + to_thread-pool starvation. This middleware rejects, by Content-Length, any oversized body
     # to a non-large route BEFORE the handler reads it; the two message handlers also raw-length-guard the
     # chunked (no-Content-Length) case before decode.
     _DEFAULT_MAX_BODY = 2 * 1024 * 1024              # 2 MiB — generous for any normal tx/message/prekey
-    _LARGE_BODY_PATHS = {"/submit_transaction"}      # the only route that carries an inline settle proof
+    _LARGE_BODY_PATHS = {"/submit_transaction"}      # the only route that takes a transaction of any size
     # a Stwo spend's proof bundle (~6 MB of JSON) to the spend relay: its own cap, between the two
     _PATH_BODY_CAPS = {"/stwo/relay": STWO_RELAY_MAX_BODY}
 
@@ -4093,7 +4078,7 @@ async def make_app(port):
             return _resp(f"body {cl} exceeds {limit} for {request.path}", status=413)
         # CHUNKED uploads carry no Content-Length, so the check above passes them, and the handlers'
         # own `len(body) > cap` guards run only AFTER `request.read()` has buffered the whole body —
-        # up to the APP-WIDE client_max_size (the 192 MiB settle-proof allowance) on EVERY path. Bind
+        # up to the APP-WIDE client_max_size (192 MiB) on EVERY path. Bind
         # the per-path cap to the request itself so read() raises 413 at `limit` instead.
         if cl is None and limit < _MAX_INLINE_TX:
             request = request.clone(client_max_size=limit)

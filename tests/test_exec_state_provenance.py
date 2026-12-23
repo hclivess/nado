@@ -137,7 +137,7 @@ def t7_pin_bootstrap_paths_stamp_provenance():
         seg = _SRC[i:_SRC.index("\nasync def ", i + 10)]
         # what adopting does, and that an unattested root never gets there, is driven in
         # tests/test_a_donors_state_is_adopted_only_when_l1_attests_its_root.py
-        assert seg.index("get_settled") < seg.index("_adopt_snapshot(ns, st, snap, root)") \
+        assert seg.index("get_settled") < seg.index("_adopt_snapshot(session, ns, st, snap, root)") \
                and "_snapshot_root(st, snap)" in seg, f"{fn} must compare the recomputed root before it adopts"
         assert "st._restore(" not in seg, f"{fn} must replace a state only through _adopt_snapshot"
     # the tail loop must actually run the repair probe, throttled

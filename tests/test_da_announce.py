@@ -1,148 +1,138 @@
-"""DA announce: peers must PREFETCH a settle proof before the tx that references it arrives.
+"""AN ANNOUNCED OBJECT IS FETCHED BEFORE THE TRANSACTION THAT NAMES IT ARRIVES (execnode.h_da_announce, da_announce).
 
-WHY THIS EXISTS. A settle proof is ~118 MiB. Before the announce path, the first time a peer heard of a
-commitment was when the settle tx arrived, so the whole transfer + decode + verify (~36 s measured) had to
-fit inside validate_transaction's 8 s `_fetch_da_proof` budget. It never did: every peer raised
-ProofUnavailable and held ZERO in its pool, so a proof-carrying settle could not be admitted anywhere but
-the publisher. Announcing moves the transfer OFF the validation path.
-
-What is pinned here:
-  1. announce RETURNS IMMEDIATELY — it must not await the 118 MiB pull, or it just relocates the stall.
-  2. it is IDEMPOTENT — every peer announces to every peer, so a re-announce must not start a second pull.
-  3. it REFUSES a malformed commitment (the string reaches DaStore._dir).
-  4. the in-flight marker is CLEARED on failure, or one failed fetch blocks that commitment forever.
-  5. push is NOT a substitute: a k=4 shard of a 118 MiB proof, hex-encoded, exceeds MAX_BODY_BYTES.
+A peer that first hears of a settle's bundle from the settle itself must fetch it inside that transaction's validation
+budget, and never managed to. So the publisher announces the commitment, and each peer pulls the object at once. Driven
+through the real handler, with a stand-in fetch:
+  1. the handler answers before the pull has finished (awaiting it would only move the wait);
+  2. a second announcement of an object being pulled, or held, starts no second pull;
+  3. a pull that fails or raises clears its marker, so the commitment can be announced again;
+  4. a commitment that could leave the store's directory is refused, and pulls nothing;
+  5. the publisher announces a bundle after storing it and before anyone can build the settle that names it;
+  6. a peer that is down, slow or older costs the publisher nothing but its count.
+Run: python3 tests/test_da_announce.py
 """
+import _harness
+HOME = _harness.isolate("nado-test-da-announce-")
 import asyncio
-import re
-import sys
-import pathlib
+import inspect
+import json
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+import execnode.execnode as EN
 
-SRC = (ROOT / "execnode" / "execnode.py").read_text()
-
-_fail = []
+T = _harness.Report()
+C, D = "c" * 64, "d" * 64
+pulls, gate = [], {}
 
 
-def check(name, cond):
-    print(("PASS  " if cond else "FAIL  ") + name)
-    if not cond:
-        _fail.append(name)
+async def fetch(session, c):
+    pulls.append(c)
+    await gate["open"].wait()
+    if gate.get("raise"):
+        raise OSError("no peer had enough shards")
+    return b"x" if gate.get("ok", True) else None
 
 
-# ---- 1. the endpoint exists, is wired, and is announced by the publisher ------------------------------
-check("h_da_announce is defined", "async def h_da_announce(request):" in SRC)
-check("POST /da/announce is routed", 'web.post("/da/announce", h_da_announce)' in SRC)
-check("publisher announces right after DA.put", "await da_announce(session, proof_da)" in SRC)
-
-# The announce must happen BEFORE the settle tx is submitted — otherwise peers start pulling only after
-# they have already rejected the tx, which is the bug this fixes.
-# Anchor on the tx CONSTRUCTION, not on the log text: the string "SETTLE-WITH-DA-PROOF" appears only in
-# comments (the log line is assembled from fragments), so matching it either failed outright or pointed
-# at a comment ~1500 lines earlier. construct_settle_tx is the unambiguous "the tx now exists" boundary.
-_pub = SRC.index("proof PUBLISHED to DA")
-_ann = SRC.index("await da_announce(session, proof_da)")
-_sub = SRC.index("tx = construct_settle_tx(keys, cur, root, target")
-check("announce happens before the settle tx is even built", _pub < _ann < _sub)
-
-# ---- 2. announce must not await the transfer ---------------------------------------------------------
-_body = SRC[SRC.index("async def h_da_announce"):SRC.index("async def h_da_get")]
-check("the pull is backgrounded, not awaited", "asyncio.create_task(_pull())" in _body)
-# da_fetch IS awaited — inside the nested _pull() coroutine, which is the point. What must never happen is
-# the HANDLER awaiting it before returning, so check the handler body with the nested function excised.
-# (Naively grepping the whole slice for "await da_fetch" fails against correct code: _pull is textually
-# inside the handler.)
-_outer = _body[:_body.index("    async def _pull():")] + _body[_body.index("    asyncio.create_task"):]
-check("the handler itself never awaits da_fetch", "await da_fetch" not in _outer)
-check("the handler returns a response, not the blob", "return web.json_response" in _outer)
-
-# ---- 3. guards --------------------------------------------------------------------------------------
-check("dedupes on in-flight + already-held", "if DA.have(c) or c in _DA_PREFETCHING:" in _body)
-check("rejects path characters in the commitment",
-      '"/" in c' in _body and '"\\\\" in c' in _body and 'c in (".", "..")' in _body)
-check("bounds the commitment length", "len(c) > 128" in _body)
-check("clears the in-flight marker in finally",
-      "finally:" in _body and "_DA_PREFETCHING.discard(c)" in _body)
-
-# ---- 4. behavioural: simulate the handler's control flow ---------------------------------------------
-# Exercised without aiohttp/network: the invariants above are about ordering and bookkeeping, so drive
-# the same logic over a stub and assert the marker lifecycle.
-PREFETCHING = set()
-pulls = []
+EN.da_fetch = fetch
 
 
-async def announce(commitment, have=False, fetch_ok=True):
-    """Mirror of h_da_announce's control flow (guards -> dedupe -> background pull -> finally-clear)."""
-    if not commitment or len(commitment) > 128 or "/" in commitment or "\\" in commitment \
-            or commitment in (".", ".."):
-        return {"ok": False}
-    if have or commitment in PREFETCHING:
-        return {"ok": True, "already": True}
-    PREFETCHING.add(commitment)
+class Req:
+    def __init__(self, body):
+        self.body = body
 
-    async def _pull():
-        try:
-            await asyncio.sleep(0.05)          # stands in for the 118 MiB transfer
-            if not fetch_ok:
-                raise RuntimeError("no peer had k shards")
-            pulls.append(commitment)
-        except Exception:
-            pass
-        finally:
-            PREFETCHING.discard(commitment)
-
-    asyncio.create_task(_pull())
-    return {"ok": True, "already": False}
+    async def json(self):
+        return json.loads(self.body)
 
 
-async def main():
-    import time
-    t0 = time.monotonic()
-    r1 = await announce("c" * 64)
-    elapsed = time.monotonic() - t0
-    check("announce returns before the pull completes (<10 ms)", elapsed < 0.01)
-    check("first announce starts a pull", r1 == {"ok": True, "already": False})
+async def announce(c=None, raw=None):
+    r = await asyncio.wait_for(EN.h_da_announce(Req(raw if raw is not None else json.dumps({"commitment": c}))), 5)
+    return r.status, json.loads(r.text)
 
-    r2 = await announce("c" * 64)
-    check("re-announce while in flight does NOT start a second pull", r2.get("already") is True)
-    check("exactly one pull in flight", len(PREFETCHING) == 1)
 
-    await asyncio.sleep(0.15)
-    check("the pull completed and cached", pulls == ["c" * 64])
-    check("marker cleared after success", PREFETCHING == set())
+async def settle_pulls():
+    gate["open"].set()
+    for _ in range(100):
+        if not EN._DA_PREFETCHING:
+            break
+        await asyncio.sleep(0.01)
 
-    r3 = await announce("c" * 64, have=True)
-    check("announce for an already-held blob is a no-op", r3.get("already") is True)
 
-    # A failed fetch must not wedge that commitment forever.
-    await announce("d" * 64, fetch_ok=False)
-    await asyncio.sleep(0.15)
-    check("marker cleared after FAILURE too", "d" * 64 not in PREFETCHING)
-    r4 = await announce("d" * 64)
-    check("a failed commitment can be retried", r4 == {"ok": True, "already": False})
-    await asyncio.sleep(0.15)
-
+async def handler():
+    gate["open"] = asyncio.Event()
+    r = await announce(C)
+    await asyncio.sleep(0)
+    T.check("1. the handler answers while the pull is still running",
+            r[0] == 200 and r[1]["ok"] and not r[1].get("already") and C in EN._DA_PREFETCHING, r)
+    await asyncio.sleep(0.02)
+    r = await announce(C)
+    await asyncio.sleep(0.02)
+    T.check("2a. announced again while it is pulled: no second pull", r[1].get("already") is True and pulls == [C], (r, pulls))
+    await settle_pulls()
+    T.check("2b. the marker is cleared when the pull ends", not EN._DA_PREFETCHING)
+    have, EN.DA.have = EN.DA.have, lambda c: c == C
+    r = await announce(C)
+    EN.DA.have = have
+    T.check("2c. an object already held is not pulled", r[1].get("already") is True and pulls == [C], pulls)
+    for how in ("raise", "ok"):
+        gate.clear()
+        gate.update(open=asyncio.Event())
+        gate[how] = how == "raise"                       # raise=True, or ok=False (nothing came back)
+        pulls.clear()
+        await announce(D)
+        await settle_pulls()
+        cleared = D not in EN._DA_PREFETCHING
+        await announce(D)
+        await settle_pulls()
+        T.check(f"3. a pull that {'raises' if how == 'raise' else 'finds nothing'} can be announced again",
+                cleared and pulls == [D, D], pulls)
+    pulls.clear()
     for bad in ("", "../etc/passwd", "a/b", "a\\b", ".", "..", "x" * 129):
-        check(f"rejects malformed commitment {bad[:16]!r}", (await announce(bad))["ok"] is False)
+        r = await announce(bad)
+        T.check(f"4. refused: the commitment {bad[:16]!r}", r[0] == 400 and not r[1]["ok"], r)
+    r = await announce(raw="{")
+    T.check("4. refused: a body that is not JSON", r[0] == 400, r)
+    await asyncio.sleep(0.02)
+    T.check("4. ...and none of them started a pull", not pulls and not EN._DA_PREFETCHING, pulls)
 
 
-asyncio.run(main())
+asyncio.run(handler())
 
-# ---- 5. why push cannot replace this -----------------------------------------------------------------
-# /da/accept carries ONE shard hex-encoded in a body capped at MAX_BODY_BYTES. Confirm the arithmetic
-# that rules it out, so nobody "simplifies" announce back into a push.
-MAX_BODY = 16 * 1024 * 1024
-PROOF = 118.57 * 1024 * 1024
-shard_raw = PROOF / 4                      # k = 4
-shard_hex = shard_raw * 2                  # /da/accept takes shard.hex()
-check("a settle-proof shard does not fit the POST cap (push is impossible)", shard_hex > MAX_BODY)
-print(f"      shard {shard_raw/1048576:.1f} MiB raw / {shard_hex/1048576:.1f} MiB hex "
-      f"vs {MAX_BODY/1048576:.0f} MiB cap")
+# ---- 5. the publisher: _stwo_settle_bundle returns the commitment maybe_settle builds its transaction from, so an
+# announcement awaited inside it comes first by construction
+src = inspect.getsource(EN._stwo_settle_bundle_inner)
+T.check("5. the bundle is stored, then announced, then handed to the settle",
+        0 < src.index("DA.put") < src.index("await da_announce(session, c)") < src.rindex("return c"))
 
-print()
-if _fail:
-    print(f"{len(_fail)} FAILED: " + ", ".join(_fail))
-    sys.exit(1)
-print("ALL PASS")
+
+# ---- 6. peers that cannot be told
+class Reply:
+    def __init__(self, status):
+        self.status = status
+
+    async def __aenter__(self):
+        if self.status is None:
+            raise OSError("refused")
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+
+class Session:
+    asked = {}
+
+    def post(self, url, **kw):
+        self.asked[url] = kw
+        return Reply({"up": 200, "old": 404, "down": None}[url.split("/")[2]])
+
+
+async def sources(session):
+    return ["http://up", "http://old", "http://down"]
+
+
+EN._da_sources = sources
+n = asyncio.run(EN.da_announce(Session(), C))
+T.check("6. every peer is told, only the one that accepted is counted, and no redirect is followed",
+        n == 1 and set(Session.asked) == {f"http://{h}/da/announce" for h in ("up", "old", "down")}
+        and all(k["json"] == {"commitment": C} and k["allow_redirects"] is False for k in Session.asked.values()), n)
+
+T.done("ALL PASS — an announced object is fetched before the transaction that names it arrives")

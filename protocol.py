@@ -850,38 +850,16 @@ SETTLE_PROOF_MAX_SPAN = 4 * EPOCH_LENGTH
 # records its marker, but the marker is not honoured, so nothing regresses and no live behaviour changes.
 # This is a CONSENSUS RULE: flipping it changes which settlements are valid, so it ships only at a
 # CHAIN_GENERATION reroll (the settled-root scheme is genesis-level), never as a hot toggle. ENABLED on
-# alphanet-11 (CHAIN_GENERATION 12). The prover stays OPT-IN per exec node (NADO_EXEC_SETTLE_PROVE); until a
-# node opts in, no proof is posted and settlement continues via the bonded quorum exactly as before — so the
-# reroll turns the capability ON without forcing the (heavy) proving on anyone.
+# alphanet-11 (CHAIN_GENERATION 12).
 SETTLE_PROOF_TRUSTLESS = True
 
-# ---- INLINE PROOF CEILING ---------------------------------------------------------------------------
-# The largest transaction the network will accept, and therefore the largest settle proof that can ride
-# INSIDE the tx instead of going through DA.
-#
-# WHY THIS EXISTS. A settle proof went to DA purely because it did not fit in a transaction, and the DA
-# route then could not deliver it: measured 2026-08-05/06, a peer must pull the whole ~120 MiB from the
-# ONLY node in the fleet that runs a DA store (the three peers run just `nado`, not `nado-exec`, so
-# :9273 is dead on all of them) inside _fetch_da_proof's 8 s budget. It never arrived, every peer raised
-# ProofUnavailable, and for the whole life of the DA route not one proof-carrying settle ever landed.
-# Erasure coding k=4/n=8 cannot help when there is exactly one provider.
-# INLINING FIXED IT, and then the proof stopped being large at all: row-committing the trace (1affffac)
-# took it from 120.31 MiB to 8.92 MiB, so blocks 46766 and 47078 carried proofs in ~9.74 MiB blocks. The
-# ceiling below is now enormous headroom rather than a binding limit — keep it, because the thing that made
-# it necessary (a producer-side default) could return, and a cap that is never hit costs nothing.
-#
-# Inlining removes that entire failure mode: the proof travels with the tx over the gossip the fleet
-# already runs, so there is no fetch, no budget, and no dependency on peers running a DA node.
-#
-# THE OLD CAPS WERE NOT A PROTOCOL FACT, despite the comment on SETTLE_INLINE_MAX saying so. The binding
-# limit was MAX_TX_BODY = 1 MiB in ops/net_ops.py — aiohttp's default, chosen as a DoS bound — and it was
-# already INCONSISTENT with SETTLE_INLINE_MAX = 7 MiB, which could never have been submitted. Nothing in
-# consensus constrains transaction size; block_ops has no size rule at all.
-#
-# COST, stated plainly: blocks carrying a proof get large, so sync and gossip move real bytes. That is a
-# deliberate alphanet trade — a proof that lands beats a smaller one that cannot. A Stwo proof is a few MB; this
-# ceiling only stops size from being the thing that blocks settlement.
-MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB — comfortably over the ~120 MiB an UNFOLDED proof measures
+# ---- THE LARGEST TRANSACTION THE WIRE CARRIES -------------------------------------------------------
+# A transport bound, not a consensus rule: nothing in consensus limits a transaction's or a block's size. Every cap on
+# the way (the submit body, the pool, sync batches, zstd frames, a peer's reply) is derived from this one number, because
+# they once disagreed: a 1 MiB body cap refused what a 7 MiB "protocol fact" allowed, and no proven settle could be
+# submitted. It is this large because blocks up to 126.6 MiB, with whole proofs inside, were once part of a chain; a
+# settle proof now travels through DA and its transaction is a few KB. doc/settle-proof-transport.md has the history.
+MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB, over the largest block ever made
 
 # ---- RECORDS-BOUND SETTLEMENT (execnode/records_effects.py) --------------------------------------
 # A settle-with-proof has always covered only the KV half of the exec root; the L1 composition pins the

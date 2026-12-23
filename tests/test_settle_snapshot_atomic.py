@@ -110,11 +110,6 @@ check("two captures with no mutation between them are identical", a == b)
 import execnode.execnode as E                                     # noqa: E402
 src = open(E.__file__).read()
 check("the capture site uses settle_snapshot", "st.settle_snapshot()" in src)
-# The stale claim is QUOTED in the replacement comment (that is how the correction explains itself), so
-# its mere presence proves nothing. What must be true is that it is no longer asserted as CURRENT.
-check("the single-task claim is now marked as no longer true",
-      "That was true when settling was AWAITED from the tail" in src)
-
 print()
 print("ALL PASS — the root and its records half are captured together and survive the tail advancing"
       if not fails else f"{fails} FAILURES")

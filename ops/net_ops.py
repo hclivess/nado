@@ -4,19 +4,10 @@ without importing the node (which generates keys / touches the data dir at impor
 from ops import codec
 import zstandard
 
-# Belt-and-suspenders bound for decoding an UNTRUSTED /submit_transaction body. The aiohttp app already caps
-# the raw body (client_max_size, 1 MiB default); this second explicit cap bounds the JSON-codec (ops/codec.py)
-# object blow-up — each tiny element becomes a ~50-byte Python object — and can't be hit by any legit tx: a
-# blob payload is <= BLOB_MAX_BYTES (16 KiB) and the largest single field (ML-DSA pubkey/sig hex)
-# is a few KB.
-# RAISED for INLINE SETTLE PROOFS. This was 1 MiB, which is what actually rejected a proof-carrying settle
-# — not the 8 MiB aiohttp cap, and not SETTLE_INLINE_MAX (7 MiB), which was already unreachable through
-# this bound. A settle proof is the one legitimate transaction that is genuinely large, and routing it
-# through DA instead does not work on this fleet: only one node runs a DA store, so a peer cannot fetch
-# ~120 MiB inside _fetch_da_proof's 8 s budget and no proof has ever landed. See
-# protocol.MAX_INLINE_TX_BYTES for the full reasoning and the cost.
-# The codec blow-up concern in the comment above is unchanged in KIND, just larger in degree; the node has
-# 48 GiB and this bound is per-request.
+# The second bound on an UNTRUSTED /submit_transaction body, after the HTTP server's own: decoding turns each tiny JSON
+# element into a ~50-byte Python object.
+# The bound is the one every other wire cap derives from (protocol.MAX_INLINE_TX_BYTES). INVARIANT: never a number of its
+# own here: a 1 MiB default in this file once refused every transaction the rest of the network would have carried.
 try:
     from protocol import MAX_INLINE_TX_BYTES as _MAX_INLINE_TX_BYTES
 except Exception:                    # keep net_ops importable standalone (it is unit-tested without the node)

@@ -87,8 +87,9 @@ T.check("5a. L1 refuses a Goldilocks proof after the cursor's type check, at eve
         i_type < i_ref and "blake_exec_at" not in v and "settle_verify_key" not in txs
         and 'assert data.get("proof") is None and data.get("proof_da") is None' in v)
 ms = exn[exn.index("async def maybe_settle("):]
-T.check("5b. the settler never builds a Goldilocks proof",
-        not re.search(r"(def |await |\b= )_build_settlement_proof\b", exn) and re.search(r"_pend_hold = .*?\n\s*proof = None\n", ms, re.S) is not None)
+T.check("5b. the settler never builds a Goldilocks proof, and has no way to send one",
+        not re.search(r"(def |await |\b= )_build_settlement_proof\b", exn) and not re.search(r"\bproof(_da)?\s*=", ms[:ms.index("\nasync def ", 10)])
+        and not re.search(r"def construct_settle_tx\([^)]*\bproof", txs))
 direct = re.findall(r"\bER\.verify_(?:withdrawal|dividend|unshield|outbox_msg|record)\(", txs)
 T.check("5c. no exit verifier is called except through exit_root_module", not direct, direct)
 # ---- 6: the genesis canary follows the generation (2026-10-19: the exec node's start-up check and L1's pre-settlement

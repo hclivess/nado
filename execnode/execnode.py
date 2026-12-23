@@ -479,276 +479,53 @@ def _sem():
 # Phase 2: if this node is a BONDED validator, post settlement attestations of its computed state root
 # (needs its keys.dat via HOME). Always on; settles at most every SETTLE_EVERY blocks.
 SETTLE = True                    # settling is what an exec node IS for; not a flag
-# G9 NOTE (2026-10-27): the measurements below were taken on the Goldilocks prover (prove_settlement_sparse,
-# _build_settlement_proof), deleted in G9; every settle is bare until G8 wires the Stwo span settlement. The cadence
-# is kept as it is because G8's span proofs are cut at the same settle points; re-measure it then, not before.
-# CADENCE DEPENDS ON WHETHER WE ARE PROVING, and the difference is 48x in bytes.
-#
-# A bare quorum attestation is a few hundred bytes, so settling often is free and gives bridge exits a
-# fresher settled tip — 5 blocks (~30 s) is right for that.
-#
-# A settle-with-PROOF is ~97 MiB and its size is independent of the span: with the fold off,
-# prove_settlement_sparse emits ONE bound epoch for the whole span, and the payload is dominated by FRI
-# query openings rather than by call count. So proving every 5 blocks pays the same ~97 MiB for 5 blocks of
-# work that proving every 240 blocks pays for 240 — 280 GiB/day versus 5.8 GiB/day, purely from cadence.
-# Defaulting the proving cadence to the protocol's own max span is therefore a pure win with no consensus
-# change; it is also the largest single lever available before the fold works. Overridable either way via
-# See doc/settle-proof-transport.md for the measurements.
-# Proving is unconditional, so the proving cadence is THE cadence — there is no bare-attestation-only mode
-# to keep a 5-block cadence for.
-if True:
-    # THE EPOCH RULE, NOT THE SPAN CAP, IS THE BINDING CONSTRAINT — and defaulting to the span cap made the
-    # prover silently impossible. _build_settlement_proof (deleted in G9) refused any span that crosses a dividend epoch
-    # boundary (`sc // EPOCH_LENGTH != cur // EPOCH_LENGTH`), because a dividend moves the RECORDS half and
-    # the proof pins records UNCHANGED across the span. SETTLE_PROOF_MAX_SPAN is 4 * EPOCH_LENGTH, so
-    # settling at the cap guarantees every span straddles ~4 boundaries: condition 3 returns None every
-    # time and a proof is NEVER built. Observed live 2026-08-03 — the prover was switched on and the very
-    # next settle was a bare attestation, with nothing in the log to say why.
-    #
-    # So the proving cadence must be a FRACTION of an epoch. At EPOCH_LENGTH/2 a span conforms whenever
-    # both ends land in the same epoch. The span cap is kept as the upper bound it always was — it simply
-    # can never bind while the epoch rule is 4x tighter.
-    #
-    # THIS COMMENT USED TO CLAIM the straddling spans "re-anchor the justified tip at the boundary so the
-    # following span conforms". They did not: a straddling span skips the proof and settles BARE at
-    # whatever `cur` happens to be, leaving the tip at an arbitrary offset that straddles again just as
-    # easily. A fixed cadence only self-aligns when the cursor advances one block at a time; the real
-    # cursor advances in BATCHES, so each settle fires at last+SETTLE_EVERY+jitter and the offset DRIFTS.
-    # Measured 2026-08-04: 95 logged epoch-boundary skips, the largest skip class by far. maybe_settle now
-    # does the re-anchor deliberately (see SETTLE_EPOCH there), which makes it drift-proof.
-    try:
-        from protocol import SETTLE_PROOF_MAX_SPAN as _SPAN, EPOCH_LENGTH as _EPOCH
-        _SETTLE_EVERY_DEFAULT = max(1, min(int(_SPAN), int(_EPOCH) // 2))
-        _SETTLE_EPOCH_DEFAULT = int(_EPOCH)
-    except Exception:
-        _SETTLE_EVERY_DEFAULT = 30
-        _SETTLE_EPOCH_DEFAULT = 60
+# THE EPOCH RULE SETS THE CADENCE. A proven span may not cross a dividend epoch boundary (the dividend moves the records
+# half), so settling at SETTLE_PROOF_MAX_SPAN (four epochs) would make every span unprovable. Half an epoch conforms
+# whenever both ends lie in one epoch; maybe_settle re-anchors at each boundary so that they do. A bare attestation is a
+# few hundred bytes, so the cadence costs nothing when there is no proof.
+try:
+    from protocol import SETTLE_PROOF_MAX_SPAN as _SPAN, EPOCH_LENGTH as _EPOCH
+    _SETTLE_EVERY_DEFAULT = max(1, min(int(_SPAN), int(_EPOCH) // 2))
+    _SETTLE_EPOCH_DEFAULT = int(_EPOCH)
+except Exception:
+    _SETTLE_EVERY_DEFAULT = 30
+    _SETTLE_EPOCH_DEFAULT = 60
 SETTLE_EVERY = _SETTLE_EVERY_DEFAULT      # derived from EPOCH_LENGTH; not an operator knob
 SETTLE_EPOCH = _SETTLE_EPOCH_DEFAULT      # the dividend epoch a proven span may not cross
-# The Goldilocks settle prover's switches and size budget (SETTLE_PROVE, SETTLE_FOLD, the records-half caps) were
-# deleted with it in G9; its measured history is in git and doc/settle-proof-transport.md. What stays below is the
-# proof-carrying settle PIPELINE (inline-vs-DA, landing budget, holds), which the Stwo settlement (G8) reuses.
 SETTLE_PROVE_TIMEOUT = 2400      # safety bound, not a feature switch: a prove that outruns this is
                                  # abandoned and the settle goes bare rather than halting the chain.
-# Largest settle tx we will try to submit INLINE. L1's /submit_transaction caps bodies at 8 MiB, so this
-# sits just under it; anything bigger is published to DA and the tx carries only the commitment. An inline
-# proof is strictly better when it fits (it settles the root trustlessly with no quorum), so this is a
-# ceiling, not a preference.
-# NOT a protocol fact — the previous comment here said so and was wrong. Nothing in consensus bounds
-# transaction size; the binding limit was ops/net_ops.MAX_TX_BODY (1 MiB), which this 7 MiB value already
-# EXCEEDED, so an "inline" proof anywhere near this size could never have been submitted anyway. Both are
-# now keyed to protocol.MAX_INLINE_TX_BYTES so a real ~120 MiB proof rides inside the tx instead of going
-# to DA — which cannot deliver it on this fleet, where only one node runs a DA store.
-_MAX_INLINE_TX_BYTES = __import__("protocol").MAX_INLINE_TX_BYTES
-# Everything a settle tx carries BESIDES the proof: sender address, ML-DSA-44 signature (~2420 B) and
-# public key (1312 B) in hex, txid, recipient, a handful of ints. A few KiB in total; 64 KiB is a ceiling
-# with room to spare. Used to decide inline-vs-DA from the PROOF's serialized size alone, so the ~120 MiB
-# tx never has to be serialized just to be measured (that cost ~160 s on the event loop, per the DA
-# publish path below).
-SETTLE_TX_ENVELOPE_MAX = 64 * 1024
-# Derived here, once the envelope size is known: the proof may be as large as the network's tx ceiling
-# minus everything else the tx carries.
-SETTLE_INLINE_MAX = _MAX_INLINE_TX_BYTES - SETTLE_TX_ENVELOPE_MAX
-# How long to wait for L1's verdict on a PROOF-CARRYING settle. L1 verifies the proof inline before it
-# answers, and that is measured at 94.2 s for a real 118.57 MiB proof, so anything near the bare-settle
-# budget guarantees a client-side timeout on a proof that is perfectly valid. Generous because the settle
-# task is DETACHED (e1000cbd) — waiting here costs nothing but this task.
-#
-# RAISED 300 -> 1200 FOR THE RECORDS-BEARING CASE, WHICH THE OLD VALUE WAS NEVER SIZED FOR. 300 came from a
-# 118.57 MiB KV-ONLY proof verifying in 94.2 s. A records-bearing proof is 169.44 MiB AND adds 13 batched
-# merkle-update verifications on top of the KV half, and this budget has to cover ALL of: aiohttp
-# serialising ~169 MiB of nested Python to JSON, the upload, L1 re-parsing it, and both halves verifying.
-# The first one ever built died on the clock at exactly ~305 s:
-#     02:46:22  settle-with-proof span→4380: 1 segment(s), tx 169.44 MiB
-#     02:51:27  settle error at execnode.py:1723 in _submit: TimeoutError
-# with L1 producing blocks normally throughout — so the chain was never blocked; only this task gave up.
-#
-# THIS IS NOT HIDING A COST, IT IS MEASURING ONE. Nobody knows what a records-bearing submit actually costs
-# because no attempt has been allowed to finish. The submit now logs its elapsed time on BOTH paths, so the
-# next one reports a real number and this constant can be set from it — or, if the number is bad, the
-# conclusion is that the PROOF must shrink (fewer/cheaper proofs per span), not that the budget must grow
-# again. Waiting longer is free here; the settle task is detached and the loop keeps settling bare.
-#
-# THE NUMBER ARRIVED, AND IT IS BAD. 2026-08-07, span 8383->8400 with 29 updates:
-#     09:56:45  serialised 0.8s (63.41 MiB) — POSTing
-#     09:57:07  [settle-verify] KV half 10.0s ok=True
-#     10:16:46  settle submit FAILED after 1201.0s (budget 1200s) — TimeoutError
-# The records verification NEVER LOGGED, because its timing print only runs on completion: the client
-# disconnected at the budget and the work was discarded mid-flight. L1 produced blocks at a steady 6.0 s
-# THROUGHOUT (8541 at 09:57 -> 8736 at 10:16) while averaging 86% CPU, i.e. the Rust verify releases the
-# GIL — so "the node looks healthy" is NOT evidence that verification is not running. It ran, for >1179 s,
-# against a 1200 s budget, and lost.
-#
-# THIS RAISE IS DERIVED FROM THE LANDING WINDOW, NOT CHOSEN. A settle is admitted to the pool only AFTER
-# verification returns, and must then be included by max_block = tip_at_build + margin. So verification is
-# bounded, hard, by the margin: V < margin * 6 s. With the margin at its own ceiling (330 blocks, under
-# TX_LANDING_WINDOW = 360) that is 1980 s, and 1800 leaves ~30 blocks for the tx to actually be included.
-# There is no further raise available after this one — the next one has to come out of TX_LANDING_WINDOW,
-# which is CONSENSUS-CRITICAL and would need the whole fleet moved together.
-#
-# So this buys exactly one more measurement, and the real fix is to shrink the verification. [records-bind]
-# now splits it into `derive` (authenticated projection reads) and `stark` (proof verification) precisely to
-# say WHICH, because they call for opposite fixes and only the `stark` half is what the K->1 fold addresses.
+# How long to wait for L1's verdict on a proof-carrying settle: L1 fetches and verifies the bundle before it answers. The
+# settle task is detached, so waiting costs only this task. Bounded above by the landing window: a verification longer
+# than TX_LANDING_WINDOW blocks could never land.
 SETTLE_SUBMIT_TIMEOUT_PROOF = int(os.environ.get("NADO_SETTLE_SUBMIT_TIMEOUT_PROOF", "1800"))
-# HOW FAR AHEAD A PROOF-CARRYING SETTLE AIMS max_block. A settle is an EXACT-LANDING tx (protocol.py: it
-# "lands at exactly max_block"), and L1 spends ~94 s — about 16 blocks — verifying the proof INLINE before
-# the submit even returns. So a deadline computed before the submit is already ~14 blocks in the PAST by
-# the time the tx reaches the pool: it is accepted, then expires unincluded. Observed live 2026-08-04:
-# "SETTLE-WITH-DA-PROOF ... → L1" logged (L1 said result=True) yet no settle tx for that cursor appears in
-# any block and /get_settled never moved.
-#
-# This is the same anti-pattern protocol.py records under RESERVED_TX_MARGIN: tip+2/+4/+5 "forked
-# betanet-12 three times on 2026-07-28" because an exact-landing tx could not propagate in time. 60 blocks
-# (~6 min) covers the verification plus propagation and stays far under TX_LANDING_WINDOW (360), so a tx
-# admitted against a slightly-behind peer still fits.
-# RAISED for the INLINE proof, then LOWERED AGAIN once the proof stopped being huge. 60 blocks (~6 min)
-# covered "verification plus propagation" when the tx was small — a DA-carried settle ships only a
-# commitment. When the tx became the ~120 MiB inline proof, propagation measured ~8 MINUTES end to end
-# (2026-08-06): the first run where all three peers actually held it finished AFTER the exact-landing
-# target had passed, so the tx was correct, propagated, and still unlandable. Hence 180.
-#
-# 1affffac made the proof 8.92 MiB instead of 120.31, and the margin is not free: because a settle is an
-# EXACT-LANDING tx (protocol.py:115 — it "lands at exactly max_block"), the margin IS a settlement STALL.
-# The exec node must hold every bare settle until the proven span lands, or it would advance the justified
-# tip past the span the proof covers. MEASURED on the cursor-46538 proof: submitted 12:35, next settle
-# 12:55 — ~20 minutes of frozen settlement for one proof.
-#
-# RE-MEASURED 2026-08-06 13:12 on a live 8.92 MiB proof (cursor 46892), polling each peer's own
-# /transaction_pool until it held the tx (/tmp/proppropagate.py):
-#     185.100.232.131   +3.4 s
-#     185.184.192.210   +4.2 s
-#     208.87.242.141   +31.7 s
-# measured from 10 s after the submit line, so ~42 s end to end against the ~480 s the 180 was sized for.
-# Block time measured the same minute: 6.0 s/block. So 60 blocks = ~6 min = 8.6x the observed worst case,
-# and it halves-then-some the settlement stall (18 min -> 6 min).
-#
-# WHY NOT LOWER STILL: an exact-landing tx must be held by whoever produces THAT SPECIFIC block, not merely
-# by someone. Block production on this chain is ~18 distinct producers per 66 blocks, and only the 3 peers
-# above can be polled — propagation to the rest is unmeasured, so the 8.6x is doing real work. The failure
-# mode is also asymmetric but bounded: too small and the tx expires unincluded, wasting one prove and
-# falling back to a bare settle (recoverable, and the status quo for weeks); too large and settlement
-# freezes for every proof. Stays far under TX_LANDING_WINDOW (360), so a tx admitted against a
-# slightly-behind peer still fits.
+# How far ahead a proof-carrying settle aims max_block. A settle is EXACT-LANDING, so the margin is both its whole
+# propagation time (measured worst peer 31.7 s, ~42 s with the submit = 7 blocks at 6 s) and a settlement stall: every
+# bare settle is held until it lands. Too small expires it unincluded and wastes the prove; too large freezes settlement.
+# 60 blocks is 8.6x the measured worst case and stays far under TX_LANDING_WINDOW (360).
 SETTLE_PROOF_TX_MARGIN = 60
-# THE SAME RUNWAY, SIZED FOR A RECORDS-BEARING PROOF. Its records half verifies on L1 in ~1073 s (measured,
-# 27 effects) = ~179 blocks at 6 s, against the 60 above which was sized for ~42 s of propagation. 280
-# blocks is ~28 min at the MEASURED 6.00 s/block (1680 s): ~600 s of slack over the verification, and
-# still under TX_LANDING_WINDOW (360).
-# Raise it only against a NEW measurement of the RECORDS half — the verification cost tracks the update
-# count, and the update count tracks fleet size, so this is a constant with a moving target underneath it.
-#
-# THE NEW MEASUREMENT: >1179 s at 29 updates on 2026-08-07 (up from 1017-1073 s at 27-29), which at 6.0 s
-# per block is >196 blocks and still climbing with fleet size. 280 was sized against ~1057 s and no longer
-# has real headroom, so it goes to its own ceiling: TX_LANDING_WINDOW is 360 and the tx still has to be
-# built, serialised and propagated, so 330 is the largest honest value. This is the LAST raise this
-# constant has available; past it the verification itself has to come down.
-SETTLE_PROOF_RECORDS_TX_MARGIN = int(os.environ.get("NADO_SETTLE_RECORDS_TX_MARGIN", "330"))
-# Hard ceiling on the publish+submit hold, and it must EXCEED what it is holding for, or it expires mid
-# pipeline and hands the race back to the bare settles it exists to suppress.
-#
-# THE OLD VALUE DID NOT. SETTLE_SUBMIT_TIMEOUT_PROOF + 120 = 420 s against a publish measured at ~112-139 s
-# followed by a submit budget of SETTLE_SUBMIT_TIMEOUT_PROOF (300 s) — i.e. up to ~439 s of pipeline under a
-# 420 s ceiling. The hold lapsed, a bare settle advanced the justified tip, and the finished proof was then
-# refused for aiming at a tip we had moved ourselves. Observed repeatedly 2026-08-04:
-#     [ INFO ] Candidate excludes pool tx 23e34dd950ea90cb: Settle proof pre_root must extend the settled tip
-#     settle ns=default not accepted: 'Settle proof pre_root must extend the settled tip'
-# The block builder DROPS the tx from every candidate, so it never reaches a block at all — this is not a
-# validation-cost race, it is self-inflicted.
-#
-# Derived from the two bounds it actually spans, rather than a round number: the submit budget plus a
-# publish allowance with real margin. The prove phase is NOT covered here and does not need to be — it is
-# held by _settle_proving and separately bounded by SETTLE_PROVE_TIMEOUT.
+# Ceiling on the publish+submit hold. INVARIANT: longer than what it holds for (publish + the submit budget), or it lapses
+# mid-pipeline and a bare settle moves the tip out from under the finished proof (2026-08-04). The prove itself is held by
+# _settle_proving and bounded by SETTLE_PROVE_TIMEOUT.
 SETTLE_HOLD_MAX_S = SETTLE_SUBMIT_TIMEOUT_PROOF + 900
 # True while a settle-prove worker thread is outstanding. asyncio cannot kill that thread, so this is what
 # stops a timed-out prove from stacking a new one every cadence until the box dies.
 _settle_proving = False
-# True while the RECORDS half is being proven. A SEPARATE flag, and the distinction is the whole point.
-#
-# _settle_proving covers the KV prove and is set ~60 lines AFTER _build_records_half (deleted in G9) was called, so it is
-# False for the entire multi-minute records window. Guarding the records prove on it — which is exactly what
-# I shipped in 3b2644d8 — checks a flag that NOBODY RAISES during the window being protected, so every
-# settle cadence (~8 s) still walked straight in and started another one. The instrumentation showed it
-# unchanged after the "fix":
-#     01:04:35  batch 1/13 K=2 T=32768  55.2s (cum  55.2s) rss=0.91GB
-#     01:05:39  batch 1/13 K=2 T=32768 113.2s (cum 113.2s) rss=2.70GB
-# Two concurrent invocations again, same pid, index still stuck at 1/13.
-#
-# So the records prove gets its own flag, set immediately before the call and cleared in a `finally`. Unlike
-# _settle_proving it CAN be cleared that way: the records prove is awaited (asyncio.to_thread) rather than
-# detached, so when the await returns the work really is over. _settle_proving deliberately uses a
-# done-callback instead, because wait_for gives up while its thread keeps running.
-_records_proving = False
-# True from the moment a proof EXISTS until its settle has been submitted — i.e. across the publish and the
-# submit, which _settle_proving does NOT cover. That flag is cleared by the prove THREAD's done-callback, so
-# it goes False at "BUILT" while ~230 s of publish (139 s) and inline L1 verification (94 s) still lie ahead.
-# Bare settles resumed in that window and walked the justified tip forward, and the finished proof was then
-# refused for aiming at a tip we had moved ourselves. Observed live 2026-08-04: two proofs built from
-# pre-state 21780 while the settled tip reached 21840.
-_settle_publishing = 0.0          # time.time() when a proof-carrying settle entered publish+submit, else 0
-# A proof-carrying settle that L1 ACCEPTED is still racing: it is an EXACT-LANDING tx, so it sits in the
-# mempool until its own max_block — measured 22:15 -> block 24829, about five minutes — and a bare settle
-# during that wait advances the justified tip and invalidates it. The publish hold released at SUBMIT
-# ("the attempt is over"), which is true of the SUBMISSION and false of the TRANSACTION, so:
-#     22:15:19 SETTLE-WITH-DA-PROOF cursor 24690 (settled tip 24660, pre_root correct, tx in the pool)
-#     22:17:55 SETTLE ns=default            <- bare, carried the tip 24660 -> 24758
-#     22:18:24 Candidate excludes pool tx 3492566cf165ec37: Settle proof pre_root must extend the settled tip
-# THE GUARD'S LIFETIME MUST MATCH WHAT IT GUARDS — third time today. {ns: {"cursor", "max_block"}}, held
-# until the settled tip reaches that cursor (it landed) or the height passes max_block (it expired).
+# time.time() from the moment a proof EXISTS until its settle has been submitted (publish and submit), else 0.
+# _settle_proving goes False when the prove thread ends, and bare settles resuming in this window moved the tip past the
+# proof (2026-08-04). A timestamp, not a flag, so a task that dies here cannot hold settlement forever.
+_settle_publishing = 0.0
+# {ns: {"cursor", "max_block", "root", "stwo", "pre_cursor", "attempts", "first_submitted"}}: a proof-carrying settle L1
+# ACCEPTED, until it lands, is given up or cannot land. It waits in the pool for its exact block, and a bare settle in
+# that time invalidates it. INVARIANT: the hold lives as long as the transaction, not as long as the submission.
 _settle_pending = {}
-# Resubmitting a BUILT-AND-PUBLISHED proof against a fresh landing block. A settle is EXACT-LANDING, so it
-# can only be included by whoever produces exactly its max_block — and this validator wins ~19% of blocks
-# (measured: 5 of 26, against ~14 distinct producers), while no other producer can realistically include it
-# (that would mean fetching 118 MiB from DA and verifying it, ~21.7 s, inside a ~6 s slot). One shot is a
-# ~19% coin flip on work that took ~5 minutes of proving.
-#
-# BOUND BY TIME, NOT BY A COUNT. The first cut allowed 6 attempts and live they were consumed in about two
-# minutes. A count is the wrong unit because the retry itself is nearly free (the proof and its DA blob are
-# reused, so the tx is ~8 KB); what actually costs anything is holding the justified tip still, which keeps
-# bridge exits looking at a staler settlement.
-#
-# SIZED FROM THE MEASURED RATE, NOT THE ASSUMED ONE. This comment first claimed ~18 s per attempt, from the
-# retry targeting latest+2 (~3 blocks). Live, attempts are CADENCE-driven, not miss-driven — a retry only
-# goes out on the next maybe_settle poll — so the real spacing is ~45 s:
-#     23:19 cursor 25230, attempt 13, 594s/600s held  ->  13 shots in 600 s, not 30
-# and our block share is 19.3% (MEASURED over 301 blocks: 58 ours, 56 distinct producers). So 600 s bought
-# P(miss) = 0.807^13 ≈ 6%, and this cycle lost that coin flip after ~5 minutes of proving.
-#
-# THE CEILING ONLY BINDS IN THE UNLUCKY TAIL. Expected attempts to land is 1/0.193 ≈ 5.2, i.e. ~234 s, so
-# almost every cycle finishes far inside the budget and raising it costs nothing in the common case — while
-# in the tail it saves a whole 118 MiB proof from being thrown away and reproved. 1200 s ≈ 26 shots,
-# P(miss) ≈ 0.4%.
+# A missed landing block is retried with the same bundle (the tx is a few KB). Bounded by TIME: what a retry costs is the
+# justified tip standing still. Attempts are cadence-driven (~45 s apart), so 1200 s is ~26 of them.
 SETTLE_RESUBMIT_MAX_S = 1200
-# Give up the hold early if the tx has not REACHED THE PEERS, because then it cannot land no matter how
-# many landing blocks we try. MEASURED 2026-08-04, the whole reason this exists:
-#     GIVING UP after 44 attempt(s) over 1217s
-# 44 misses at our measured 19.3% block share is P ~ 1e-4 — not luck. A settle carrying proof_da is not
-# ADMITTED by peers at all: validate_transaction resolves it via _fetch_da_proof under an 8s bound, while a
-# peer needs ~118 MiB from the single DA node plus ~4.4s decode and ~21.7s verify (~36s), so it times out
-# into ProofUnavailable. After 15 minutes of gossip our pool held it and all three peers held ZERO. And
-# since every node deterministically builds the WINNER's block, when we win, a peer's candidate — built
-# from a pool without our tx — is what gets adopted ("Remote block: True", 0 txs).
-#
-# So holding the justified tip for 20 minutes per cycle buys nothing and costs real liveness: bridge exits
-# keep looking at a stale settlement. Detect the actual condition instead of guessing a budget — ask the
-# peers whether they have it. This is self-correcting: once a proof becomes cheap enough for peers to admit
-# (the K->1 fold), propagation succeeds and the hold runs its full course again with no change here.
-# RAISED for the INLINE proof. 90 s was measured against a DA-carried settle, whose tx is tiny (it carries
-# only a commitment) — so if peers did not hold it within 90 s they never would. An inline settle is the
-# opposite: the tx IS the ~120 MiB proof, so reaching a peer legitimately takes a push of that body
-# (measured 3.2 s and 18.0 s for 50 MiB to the two peers, i.e. up to ~45 s for 120 MiB) PLUS the peer
-# verifying the proof before it answers (~22-94 s). Those add to more than 90 s, so the give-up fired while
-# propagation was still in progress and healthy:
-#     GIVING UP after 1 attempt(s) over 185s (tip is 40818, pre-state was 40818)
-# The check is still worth having — it is what stops a hold from burning 20 minutes on a tx that can never
-# land — it just has to outlast an honest transfer.
+# Give the hold up early when no peer holds the tx after this long: then no landing block can help. INVARIANT: it must
+# outlast an honest transfer plus the peer's own verification, or it fires while propagation is still healthy.
 SETTLE_PROPAGATION_GRACE_S = 900
 # Backstop only, so a pathological loop (blocks arriving far faster than expected) cannot spin unbounded.
 SETTLE_RESUBMIT_MAX = 200
-# Blocks of runway for an INLINE resubmission. The tx is the whole proof (~9 MiB), so peers need a push of that body
-# plus a verification before any of them holds it: ~7 s warm after the verify child's fold cache (ops/proof_child),
-# up to ~115 s cold on a peer's first proof. 20 blocks (~2 min at 6 s) covers the cold case and still gives ~10 tries
-# inside SETTLE_RESUBMIT_MAX_S. A DA-carried retry keeps latest+2: its tx is a commitment peers already prefetched.
-SETTLE_INLINE_RESUBMIT_MARGIN = 20
 # STRONG REFERENCES to the detached settle tasks. asyncio keeps only a WEAK reference to a running task, so
 # a task whose last strong reference is dropped can be garbage-collected MID-AWAIT — silently, with no
 # result, no exception and no done-callback. The tail loop assigned each task to a local that it reassigned
@@ -1320,9 +1097,107 @@ def settled_contradicts_attestation(settled, attested):
     return ours is not None and bool(theirs) and ours != theirs
 
 
+async def _submit_settle(session, tx):
+    """POST one settle and return L1's verdict dict. An empty or unparseable reply is a submit that did not visibly
+    succeed, never an exception: r.json() on a rate-limited empty body used to abort the whole settle pass."""
+    proven = bool((tx.get("data") or {}).get("stwo"))
+    # only a proof-carrying settle waits for L1's verification; a bare one keeps a short budget so an unresponsive L1
+    # cannot stall the settle loop
+    budget = SETTLE_SUBMIT_TIMEOUT_PROOF if proven else 15
+    t0 = time.time()
+    try:
+        # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
+        async with session.post(L1 + "/submit_transaction", json=tx,
+                                timeout=aiohttp.ClientTimeout(total=budget), allow_redirects=False) as r:
+            body = await r.text()
+            try:
+                out = json.loads(body) if body.strip() else None
+            except ValueError:
+                out = None
+            if out is None:
+                out = {"result": False, "message": f"HTTP {r.status}, unparseable body: {(body or '')[:120]!r}"}
+            return out
+    finally:
+        if proven:
+            print(f"[execnode] settle submit took {time.time() - t0:.1f}s (budget {budget}s)", flush=True)
+
+
+async def _peers_holding_settle(session, commitment):
+    """(peers asked, peers whose pool holds the settle carrying this bundle)."""
+    from ops import peer_ops
+    peers = [p for p in (peer_ops.known_peer_ips() or [])][:3]
+    seen = 0
+    for ip in peers:
+        # aiohttp, NOT urllib: this runs on the event loop, and a blocking fetch here would stall the exec node.
+        # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
+        async with session.get(f"http://{ip}:9173/transaction_pool",
+                               timeout=aiohttp.ClientTimeout(total=4), allow_redirects=False) as r:
+            if r.status != 200:
+                continue
+            pool = json.loads(await r.text())
+        txs = pool.get("transaction_pool") if isinstance(pool, dict) else pool
+        seen += any((t.get("data") or {}).get("stwo") == commitment for t in (txs or []))
+    return len(peers), seen
+
+
+async def _resolve_pending_settle(session, ns, keys, tip):
+    """Look at the proof-carrying settle of `ns` that waits for its landing block, against L1 at height `tip`. Its marker
+    in _settle_pending is removed when it landed, when no peer has it or when it is given up, and moved to a new landing
+    block when it only missed one. Every path out either keeps a marker that can still land or removes it, so the hold
+    it causes always ends."""
+    from ops.transaction_ops import construct_settle_tx
+    pend = _settle_pending[ns]
+    what = f"[execnode] settle-with-proof ns={ns} cursor {pend['cursor']}"
+
+    def release(why):
+        _settle_pending.pop(ns, None)
+        print(f"{what} {why}; releasing the tip", flush=True)
+
+    try:
+        settled = int((await _get_json(session, f"/get_settled?ns={ns}") or {}).get("exec_cursor", -1))
+    except Exception:
+        settled = -1
+    held_for = time.time() - float(pend["first_submitted"])
+    if settled >= int(pend["cursor"]):
+        return release(f"RELEASED: the justified tip is {settled}, at or past it")
+    if not pend.get("prop_checked") and held_for > SETTLE_PROPAGATION_GRACE_S:
+        pend["prop_checked"] = True
+        try:
+            asked, seen = await _peers_holding_settle(session, pend["stwo"])
+        except Exception:
+            asked, seen = 0, 0                            # a failed probe must never stall settlement
+        if asked and not seen:
+            return release(f"has NOT PROPAGATED to any of {asked} peers after {held_for:.0f}s")
+    # INVARIANT: compare with the real tip. This used the bare settle's target (tip + 12) less 2, which called a settle
+    # missed ten blocks before its landing block.
+    if tip <= int(pend["max_block"]):
+        return
+    # ITS LANDING BLOCK CAME AND WENT. The bundle is built and published, so try the next block, while the pre-state it
+    # extends is still the justified tip (an unknown pre_cursor, -1, gives up rather than guesses).
+    if not (held_for < SETTLE_RESUBMIT_MAX_S and pend["attempts"] < SETTLE_RESUBMIT_MAX
+            and settled >= 0 and settled == int(pend["pre_cursor"])):
+        return release(f"GIVING UP after {pend['attempts']} attempt(s) over {held_for:.0f}s (tip is {settled}, "
+                       f"pre-state was {pend['pre_cursor']})")
+    try:
+        # INVARIANT: a resubmission carries its bundle. Without one it is a BARE settle, which would advance the justified
+        # tip past the span the bundle extends.
+        if not pend["stwo"]:
+            raise ValueError("a resubmission would carry no proof (a bare settle); refusing")
+        tx = construct_settle_tx(keys, int(pend["cursor"]), pend["root"], tip + 12, ns=ns, stwo=pend["stwo"])
+        out = await _submit_settle(session, tx)
+    except Exception as e:
+        return release(f"resubmit failed ({type(e).__name__}: {e})")
+    if not (isinstance(out, dict) and out.get("result")):
+        return release(f"could not be resubmitted ({out})")
+    pend["max_block"] = tip + 12
+    pend["attempts"] += 1
+    print(f"{what} missed its block, RESUBMITTED for max_block {tip + 12} (attempt {pend['attempts']}, "
+          f"{held_for:.0f}s/{SETTLE_RESUBMIT_MAX_S}s held)", flush=True)
+
+
 async def maybe_settle(session):
     """If enabled, post a `settle` of the current (cursor, state_root) to L1 — a bare bonded attestation,
-    or (when the span conforms) a self-checking settle-with-proof. Only
+    or, from STWO_SETTLE_HEIGHT, one that carries the proof of its span. Only
     once the cursor has advanced SETTLE_EVERY blocks since the last one. Best-effort; never fatal."""
     global _last_settled_cursor
     # EPOCH-ALIGNED CADENCE. A proven span may not cross a dividend epoch boundary, and a fixed
@@ -1413,228 +1288,28 @@ async def maybe_settle(session):
                           f"node will not attest until auto-repair verifies a settled checkpoint from a "
                           f"peer (runs automatically) or a from-genesis replay completes.", flush=True)
                 continue
-            # CAPTURE THE WHOLE PAIR ATOMICALLY, RECORDS HALF INCLUDED. This used to read (cursor, root)
-            # and say "the tail loop is single-task, so st does not advance during the (possibly
-            # minutes-long) proving await below". That was true when settling was AWAITED from the tail.
-            # e1000cbd detached it — precisely so the tail would keep applying blocks — which made the
-            # comment false and left the proof builder recomputing the RECORDS half from a live `st` that
-            # had moved on. state_root is rnode(kv, records), so comparing a root taken at cursor C against
-            # a records half taken later compares two things that were never simultaneously true.
-            # Observed live: "self-check failed (span 19154->19184 not conforming)" on a span wholly inside
-            # one dividend epoch — i.e. where the epoch gate guarantees the records did NOT move.
-            cur, root, rec_root_at_cur, _gen_at_cur = st.settle_snapshot()
-            # DO NOT PROVE A SECOND SPAN WHILE THE FIRST PROOF IS STILL WAITING FOR ITS LANDING BLOCK.
-            # The hold below fires only `if proof is None`, so it suppressed a redundant BARE settle but
-            # never a redundant PROOF: this loop proved first and then skipped the hold entirely. That was
-            # invisible while a prove took 300+ s (the _settle_proving flag covered the whole window).
-            # 1affffac took a prove to ~12 s, and the waste became obvious immediately — MEASURED
-            # 2026-08-06 13:12:06-13:13:42, three proves and three 8.92 MiB transactions in 96 seconds:
-            #     cursor=46892 total 11.7s -> tx 8.92 MiB
-            #     cursor=46893 total 13.3s -> tx 8.92 MiB
-            #     cursor=46897 total 11.9s -> tx 8.92 MiB
-            # all for the SAME root 1b00b000dd28252d, and only one of them can ever land — the moment one
-            # is justified the others fail "pre_root must extend the settled tip". That is ~27 MiB of
-            # gossip and 3x the prove CPU for one settlement.
-            # `_settle_pending[ns]` is cleared by the resolution block below when the proof lands, when it
-            # is resubmitted, or when it gives up after SETTLE_RESUBMIT_MAX_S — so this can never wedge.
+            # ONE ATOMIC PAIR: this task is detached, so the live state advances at every await below. Everything that
+            # follows uses this (cursor, root), never `st` read again.
+            cur, root, *_ = st.settle_snapshot()
+            # WHILE A PROOF OF OURS IS IN FLIGHT, SETTLE NOTHING: L1 accepts it only while the justified tip is the one it
+            # extends ("Settle proof pre_root must extend the settled tip"), and every bare settle moves that tip. Three
+            # phases, each with its own marker: proving, publish + submit, and waiting for its exact block.
+            # INVARIANT: read the pending marker BEFORE it is resolved. A pass whose proof just landed still holds, or
+            # every landed proof is followed by a bare settle, and a second span proven beside the first can never land
+            # (2026-08-06: three 8.92 MiB proofs of one root in 96 s, starting at cursor 46892).
             _pend_hold = _settle_pending.get(ns) is not None
-            # OPTION R (doc/stwo-migration.md 9.3): a BLAKE2s root settles by quorum attestation only — L1 refuses a
-            # Goldilocks proof for it (transaction_ops _validate_settle), and G9 deleted that prover. The proof-carrying
-            # machinery below (_settle_pending, _settle_publishing, the DA publish) stays for the Stwo settlement (G8),
-            # which builds its proof with execnode/settle_b2.py; until it is wired in, every settle here is bare.
-            proof = None
-            # DO NOT BARE-SETTLE PAST A PROOF THAT IS STILL IN FLIGHT.
-            #
-            # A proof for span sc->cur is only acceptable while the justified tip is STILL sc: L1 checks
-            # that "Settle proof pre_root must extend the settled tip". Every bare settle advances that
-            # tip, so bare-settling while our own prove is running guarantees the proof it is racing gets
-            # refused the moment it arrives.
-            #
-            # That is exactly what happened, and it is the LAST thing standing between here and a
-            # proof-carrying settle. Observed live 2026-08-04:
-            #     17:10:02  BUILT span 21660->21690        (prove 67.5 s)
-            #     17:12:21  PUBLISHED to DA 118.57 MiB     (+139 s)
-            #     17:14:39  not accepted: "Settle proof pre_root must extend the settled tip"  (+138 s)
-            # The proof VERIFIED — it cleared the fetch, the parse and the full 94 s cryptographic check —
-            # and was then refused because bare settles had carried the tip from 21660 to 21720 during the
-            # ~300 s (≈50 blocks) the pipeline took, against a 30-block cadence. The proof can never win
-            # that race while we ourselves keep moving the target.
-            #
-            # So while a prove is outstanding, SKIP the settle entirely rather than settling bare. The cost
-            # is that the settled tip stops advancing for the length of one pipeline (~5 min), bounded by
-            # SETTLE_PROVE_TIMEOUT and released by the same done-callback that clears the in-flight guard.
-            # That is the honest price of a validity-settled root at the current proving speed; the way to
-            # shrink it is a faster pipeline (the fold, the DA/verifier ports), not more bare settles.
-            # SELF-EXPIRING. A hold that gets stuck stops settlement FOREVER, which is far worse than the
-            # race it prevents, so the publish/submit hold is a timestamp with a hard ceiling rather than a
-            # bare boolean: even if a task dies between setting and clearing it, settling resumes on its own.
+            if _pend_hold:
+                await _resolve_pending_settle(session, ns, keys, int(latest["block_number"]))
             _pub_active = (_settle_publishing
                            and (time.time() - _settle_publishing) < SETTLE_HOLD_MAX_S)
-            # AND A PROOF-CARRYING SETTLE THAT IS ALREADY IN THE POOL still owns the tip until it lands or
-            # expires — see _settle_pending. Resolved against L1 rather than assumed: the tip having reached
-            # the pending cursor means it LANDED, and the height passing max_block means it can never land.
-            _pend, _pend_active = _settle_pending.get(ns), False
-            if _pend:
-                try:
-                    _sn = await _get_json(session, f"/get_settled?ns={ns}")
-                    _sc_now = int((_sn or {}).get("exec_cursor", -1))
-                except Exception:
-                    _sc_now = -1
-                _h_now = target - 2                       # target was latest+2
-                # DID IT EVEN REACH THE PEERS? If not, no landing block can help — see
-                # SETTLE_PROPAGATION_GRACE_S. Checked once, after a grace period long enough for ordinary
-                # pull-gossip, and only for a DA-carried proof (an inline one propagates normally).
-                if ((_pend.get("proof_da") or _pend.get("stwo")) and not _pend.get("prop_checked")
-                        and (time.time() - float(_pend.get("first_submitted") or 0)) > SETTLE_PROPAGATION_GRACE_S):
-                    _pend["prop_checked"] = True
-                    try:
-                        from ops import peer_ops as _po2
-                        _peers = [p for p in (_po2.known_peer_ips() or [])][:3]
-                        _seen_by = 0
-                        for _pip in _peers:
-                            # aiohttp, NOT urllib: this runs on the event loop, and a blocking fetch here
-                            # would stall the exec node for seconds per peer.
-                            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                            async with session.get(f"http://{_pip}:9173/transaction_pool",
-                                                   timeout=aiohttp.ClientTimeout(total=4), allow_redirects=False) as _r2:
-                                if _r2.status != 200:
-                                    continue
-                                _pp = json.loads(await _r2.text())
-                            _ptx = _pp.get("transaction_pool") if isinstance(_pp, dict) else (_pp or [])
-                            # G8: a Stwo settle is found by its `stwo` commitment, as a DA proof is by `proof_da`
-                            _pkey = "stwo" if _pend.get("stwo") else "proof_da"
-                            if any((t.get("data") or {}).get(_pkey) == _pend[_pkey]
-                                   for t in (_ptx or [])):
-                                _seen_by += 1
-                        if _peers and _seen_by == 0:
-                            _settle_pending.pop(ns, None)
-                            print(f"[execnode] settle-with-proof ns={ns} cursor {_pend['cursor']} has NOT "
-                                  f"PROPAGATED to any of {len(_peers)} peers after "
-                                  f"{SETTLE_PROPAGATION_GRACE_S}s — a peer cannot admit a proof-carrying "
-                                  f"settle within its validation budget, so no landing block can help. "
-                                  f"Releasing the tip instead of holding settlement for nothing.", flush=True)
-                            continue
-                    except Exception:
-                        pass                              # a failed probe must never stall settlement
-                if _sc_now >= int(_pend["cursor"]):
-                    # SAY SO. This pop released the tip silently, so a prove starting right afterwards
-                    # looked unexplained. If the duplicate is this firing early, this line is the evidence.
-                    _settle_pending.pop(ns, None)         # it landed; the tip is already past it
-                    print(f"[execnode] pending settle-with-proof ns={ns} cursor {_pend['cursor']} RELEASED "
-                          f"— justified tip is {_sc_now}, at or past it", flush=True)
-                elif _h_now > int(_pend["max_block"]):
-                    # ITS LANDING BLOCK CAME AND WENT. A settle is EXACT-LANDING (ops/block_ops
-                    # _lands_flexibly excludes it), so it can only be included by whoever produces exactly
-                    # that height — and this validator wins about 19% of blocks (measured: 5 of 26, against
-                    # ~14 distinct producers). Worse, no OTHER producer can realistically include it: doing
-                    # so means fetching 118 MiB from DA and verifying it (~21.7 s) inside a ~6 s slot. So a
-                    # proof-carrying settle lands only when WE produce its exact block, and one shot at ~19%
-                    # is why every attempt so far expired unlanded.
-                    #
-                    # OBSERVED 2026-08-04: cursor 24870 submitted 22:33:26 for max_block 25014, NEVER
-                    # excluded (the tip was held, pre_root stayed valid) — block 25014 was simply produced
-                    # by 5828bf2e…, not us, so it was not there to be included.
-                    #
-                    # RESUBMIT RATHER THAN SURRENDER. The proof is already built and already published to
-                    # DA; the tx carrying its commitment is ~8 KB, so another attempt costs a rounding error
-                    # against the ~5 minute pipeline that produced it. Retry while the pre-state it proves
-                    # is still the justified tip — which the hold is keeping true — and only give up after
-                    # SETTLE_RESUBMIT_MAX tries so a proof that can never land cannot stall settlement.
-                    _att = int(_pend.get("attempts", 1))
-                    # (Until 2026-09-24 this branch was DA-CARRIED ONLY, because an inline proof was not held
-                    # anywhere it could be rebuilt from. It is now kept in the marker; see below.)
-                    _held_for = time.time() - float(_pend.get("first_submitted") or time.time())
-                    # AN INLINE PROOF RESUBMITS TOO (2026-09-24). It used to get exactly one shot: the marker kept
-                    # only the DA commitment, so an inline proof had nothing to rebuild from and this branch gave
-                    # up. Both proof-carrying settles of 2026-09-23 (210736, 211096) died that way, "GIVING UP
-                    # after 1 attempt(s)", while their pre-state was still the justified tip. The marker now holds
-                    # the proof it submitted (in memory only, ~9 MiB), so a retry re-signs the SAME bytes for a
-                    # fresh landing block. Our L1 memoises the verdict by proof identity, so a retry costs a post,
-                    # not a verification. THE INVARIANT IS UNCHANGED: a resubmission carries the proof or its DA
-                    # commitment, never neither — construct_settle_tx with both None is a BARE settle, which would
-                    # advance the justified tip past the span this proof extends.
-                    _rproof = None if (_pend.get("proof_da") or _pend.get("stwo")) else _pend.get("proof")
-                    if (_held_for < SETTLE_RESUBMIT_MAX_S and _att < SETTLE_RESUBMIT_MAX
-                            and (_pend.get("proof_da") or _pend.get("stwo") or _rproof)
-                            and _sc_now == int(_pend["pre_cursor"])):
-                        try:
-                            # An inline retry needs a runway: the tx IS the proof, so peers must receive ~9 MiB
-                            # and verify it before any of them can include it. A DA-carried retry is ~8 KB and
-                            # keeps the old latest+2.
-                            _rtarget = (_h_now + SETTLE_INLINE_RESUBMIT_MARGIN) if _rproof is not None else target
-                            _rtx = construct_settle_tx(keys, int(_pend["cursor"]), _pend["root"], _rtarget,
-                                                       ns=ns, proof=_rproof, proof_da=_pend.get("proof_da"),
-                                                       stwo=_pend.get("stwo"))
-                            _rd = _rtx.get("data") or {}
-                            if not (_rd.get("proof") or _rd.get("proof_da") or _rd.get("stwo")):
-                                raise ValueError("a resubmission would carry no proof (a bare settle); refusing")
-                            # Posted inline rather than through _submit(), which is defined further down
-                            # this loop body. Same generous budget: L1 verifies a proof-carrying settle
-                            # INLINE before it answers, so a short timeout would drop a good submit.
-                            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                            async with session.post(L1 + "/submit_transaction", json=_rtx,
-                                                    timeout=aiohttp.ClientTimeout(
-                                                        total=SETTLE_SUBMIT_TIMEOUT_PROOF), allow_redirects=False) as _rr:
-                                _rb = await _rr.text()
-                                try:
-                                    _rout = json.loads(_rb) if _rb.strip() else None
-                                except ValueError:
-                                    _rout = None
-                                if _rout is None:
-                                    _rout = {"result": False, "message": f"HTTP {_rr.status}"}
-                            if isinstance(_rout, dict) and _rout.get("result"):
-                                _pend["max_block"] = int(_rtx.get("max_block") or _rtarget)
-                                _pend["attempts"] = _att + 1
-                                print(f"[execnode] settle-with-proof ns={ns} cursor {_pend['cursor']} missed "
-                                      f"block {_h_now} (produced by someone else) — RESUBMITTED for "
-                                      f"max_block {_pend['max_block']} (attempt {_att + 1}, "
-                                      f"{_held_for:.0f}s/{SETTLE_RESUBMIT_MAX_S}s held); the "
-                                      f"{'inline proof' if _rproof is not None else 'proof and its DA blob'} "
-                                      f"are reused",
-                                      flush=True)
-                                _pend_active = True
-                            else:
-                                _settle_pending.pop(ns, None)
-                                print(f"[execnode] settle-with-proof ns={ns} cursor {_pend['cursor']} could "
-                                      f"not be resubmitted ({_rout}); releasing the tip", flush=True)
-                        except Exception as _re:
-                            _settle_pending.pop(ns, None)
-                            print(f"[execnode] settle-with-proof ns={ns} resubmit failed "
-                                  f"({type(_re).__name__}: {_re}); releasing the tip", flush=True)
-                    else:
-                        _settle_pending.pop(ns, None)
-                        print(f"[execnode] pending settle-with-proof ns={ns} cursor {_pend['cursor']} GIVING "
-                              f"UP after {_att} attempt(s) over {_held_for:.0f}s (tip is {_sc_now}, "
-                              f"pre-state was {_pend['pre_cursor']}); releasing the tip", flush=True)
-                else:
-                    _pend_active = True
-            # `_pend_hold` is included so the pass that DECLINED to prove (above) does not fall through to a
-            # bare settle when the resolution block has just popped the pending entry as landed. Without it,
-            # every landed proof would be followed by one bare settle, quietly halving the proof rate — the
-            # opposite of what suppressing the duplicate prove is for. Holding costs one poll; the next pass
-            # proves the wider span.
-            # _records_proving belongs in this list for exactly the reason the message below states. The
-            # RECORDS half takes minutes, and _settle_proving is False for all of it (it covers the KV prove
-            # and is set later), so a bare settle sailed through this gate on every cadence and walked the
-            # justified tip forward while the records proof was still being built — guaranteeing its refusal
-            # the moment it finished. Observed 01:13:57: SETTLE-WITH-PROOF cursor 3630 landed while batch
-            # 4/13 of a records prove was still running.
-            #
-            # THIRD INSTANCE OF ONE PATTERN, so it is worth naming: the records prove was added after all of
-            # these guards were written for the KV prove, and it is just as expensive. It had to be added to
-            # the in-flight check, given its own flag because _settle_proving is not raised during its
-            # window, and now added here. When a second expensive path is introduced, every gate that names
-            # the first one is a site that needs revisiting.
-            _hold = (_settle_proving or _records_proving or _pub_active or _pend_active or _pend_hold)
-            if proof is None and _hold:
+            _hold = (_settle_proving or _pub_active or _pend_hold)
+            if _hold:
                 # HOLD ESCAPE (2026-08-20, betanet-4 h240 freeze): the hold exists to protect an
                 # in-flight proof's LANDABILITY — but once the justified tip is more than
                 # SETTLE_PROOF_MAX_SPAN behind our cursor, no proof over the old pre-state can land AT
                 # ALL (span cap + 'pre_root must extend the settled tip'), so holding bare settles
-                # protects nothing while a stuck flag freezes settlement forever. Observed: a records
-                # flag wedged at ~18:50, the once-ever log throttle made every later hold SILENT, and
-                # the quorum froze at 240 while boundaries 300..540 went unattested by the 10-share
-                # anchor. Fourth instance of the records-half-after-every-gate pattern.
+                # protects nothing while a stuck flag freezes settlement forever. Observed: one stuck flag
+                # froze the quorum at 240 while boundaries 300..540 went unattested.
                 try:
                     _jn = await _get_json(session, f"/get_settled?ns={ns}")
                     _jc = int((_jn or {}).get("exec_cursor", -1))
@@ -1646,7 +1321,7 @@ async def maybe_settle(session):
                           f"{cur - _jc} cursors behind (> span cap {_SPMS}); no in-flight proof can "
                           f"land, settling bare", flush=True)
                     _hold = False
-            if proof is None and _hold:
+            if _hold:
                 _k = (ns, "hold-for-inflight-proof")
                 if _settle_skip_logged.get(_k) != _k[1]:
                     _settle_skip_logged[_k] = _k[1]
@@ -1655,149 +1330,17 @@ async def maybe_settle(session):
                           f"would advance the justified tip past the span it proves, guaranteeing its "
                           f"refusal ('pre_root must extend the settled tip')", flush=True)
                 continue
-            # G8: A STWO-PROVEN SETTLE, from protocol.STWO_SETTLE_HEIGHT (below it _stwo_settle_bundle returns None at
-            # once and this loop is unchanged). Reached only past the holds above, so nothing of ours is in flight; the
-            # bundle then rides the same publish/submit/pending/resubmit pipeline a proof-carrying settle always used
-            # (_settle_publishing, _settle_pending), keyed on the `stwo` field. INVARIANT: every gate below that names
-            # `proof` / `proof_da` names `stwo_c` too — a hold that forgets the new field lets a bare settle walk the
-            # justified tip past the span this proves (the records-half-after-every-gate pattern).
+            # A PROVEN SETTLE, from protocol.STWO_SETTLE_HEIGHT; below it _stwo_settle_bundle returns None at once. It is
+            # reached only past the hold above, so nothing of ours is in flight.
             stwo_c = None
-            if proof is None:
-                _sw = await _stwo_settle_bundle(session, ns, st, cur, int(latest["block_number"]))
-                if _sw is not None:
-                    stwo_c, _stwo_cur, _stwo_root = _sw
-            # REFRESH THE DEADLINE AFTER PROVING. `target` was computed before this loop, and building a
-            # proof takes MINUTES — long enough for max_block to fall into the past, which L1 rejects as
-            # expired. Observed live 2026-08-03: the 97.45 MiB proof was refused for size (expected) and
-            # the bare retry was then ALSO refused, because it inherited the same stale deadline; a settle
-            # that should have landed was lost. Re-read the tip and re-derive the deadline so both the
-            # proof-carrying tx and any bare retry are submitted against the CURRENT height.
-            #
-            # REFRESH UNCONDITIONALLY. Gating this on `proof is not None` missed the case that matters most:
-            # when the prove TIMES OUT, _build_settlement_proof (deleted in G9) returned None, so the refresh was skipped and
-            # the bare settle went out carrying a max_block from before a 20-MINUTE prove. Observed live
-            # 2026-08-04: "prove exceeded SETTLE_PROVE_TIMEOUT=1200s" immediately followed by
-            # "settle ns=default not accepted: 'Target block too low'". The settle we fell back to in order
-            # to stay live was itself dead on arrival. Time passes whether or not a proof came back, so the
-            # deadline is refreshed on every path.
-            if True:
-                try:
-                    _fresh = await _get_json(session, "/get_latest_block")
-                    target = int(_fresh["block_number"]) + 12
-                except Exception:
-                    pass                                   # keep the old deadline rather than skip the settle
-            if proof is not None:
-                globals()["_settle_publishing"] = time.time()   # hold the tip across publish AND submit
-            # PUBLISH THE PROOF TO DA WHEN IT CANNOT RIDE ON CHAIN. Measured: a settle-with-proof is
-            # ~97.45 MiB against an 8 MiB submit cap and a ~256 KiB block, so inlining it is refused and
-            # the proof has, until now, existed only on this box — produced and thrown away. Publishing it
-            # k-of-n and carrying only the commitment means any node can reconstruct and verify it
-            # (da_fetch checks the commitment round-trip), which is the difference between "we assert this
-            # root" and "here is the evidence, go check".
-            #
-            # A proof small enough to inline still goes inline: that path already settles the root
-            # TRUSTLESSLY with no quorum, and is strictly better than a commitment.
-            proof_da = None
-            # PROOF-CARRYING SETTLES ARE LIVE. They were briefly suspended (02bcac6c) because a settle
-            # carrying proof_da took this node OUT OF CONSENSUS: the tx sits in our own mempool and every
-            # block-candidate build re-verified it, driving the core loop from ~1 s to 91 s (blocks frozen
-            # 221 s, 219 unhealthy episodes, 2026-08-04). Both causes are now FIXED rather than avoided:
-            #
-            #   VERIFICATION COST  94.2 s -> 28.8 s. The 80 s hot spot was alghash2.merkle_verify_paths
-            #                      running SINGLE-THREADED in Rust over 1.4 M sponge hashes (106,880 items
-            #                      x 13 levels). Path verification is embarrassingly parallel and ctypes
-            #                      releases the GIL, so the batch is now split across cores. Bit-identical,
-            #                      including rejecting a corrupted item at the SAME index.
-            #   RE-VERIFICATION    0.000001 s. The cryptographic verdict is a pure function of the proof's
-            #                      bytes, so it is memoised per proof identity in validate_transaction.
-            #                      Re-deriving it on every candidate build was the actual outage; every
-            #                      context check around it still runs each time.
-            #   DISTRIBUTION       /da/get now falls back to da_fetch, which gathers k+1 VERIFIED shards
-            #                      from the peer network and caches them locally so proofs spread as nodes
-            #                      fetch. Previously it read only local shards, so nobody but the publisher
-            #                      could ever obtain a proof and every other validator deferred forever.
-            if proof is not None:
-                try:
-                    # SERIALIZE THE PROOF ONCE, AND OFF THE EVENT LOOP.
-                    #
-                    # This used to json.dumps the WHOLE settle tx purely to measure it, discard those ~120
-                    # MiB, and then serialize the proof AGAIN for the blob — twice the work, both times
-                    # synchronously on the event loop. Measured live 2026-08-04: BUILT 14:22:15 -> PUBLISHED
-                    # 14:25:48 is 213 s, of which the DA encode is only ~51 s at the post-08945e50 rate of
-                    # 0.428 s/MiB. The redundant serialization was the other ~160 s, and it also froze block
-                    # application for as long as it ran.
-                    #
-                    # construct_settle_tx embeds the proof as `d["proof"] = proof`, so the tx is the proof
-                    # plus a small envelope (address, ML-DSA signature, public key, a few ints) — far under
-                    # the allowance below. Measuring the blob and adding that allowance decides the inline
-                    # question exactly as well, and the SAME bytes then go to DA.
-                    _blob = await asyncio.to_thread(
-                        lambda: json.dumps(proof, separators=(",", ":"), sort_keys=True).encode())
-                    _inline = len(_blob) + SETTLE_TX_ENVELOPE_MAX
-                    if _inline > SETTLE_INLINE_MAX:
-                        _meta = await asyncio.to_thread(DA.put, _blob, DA_K, DA_N)
-                        proof_da, proof = _meta["commitment"], None
-                        print(f"[execnode] proof PUBLISHED to DA ns={ns} span→{cur}: "
-                              f"{len(_blob)/1048576:.2f} MiB, k={DA_K}/n={DA_N}, commitment={proof_da} "
-                              f"(too large to inline at ~{_inline/1048576:.2f} MiB)", flush=True)
-                        # ANNOUNCE IMMEDIATELY, BEFORE THE TX EXISTS. This is what makes a proof-carrying
-                        # settle admissible: peers begin pulling the blob NOW and finish while we are
-                        # still refreshing the deadline, building, signing and gossiping the tx — so when
-                        # validate_transaction finally calls _fetch_da_proof, the bytes are already local
-                        # and the 8 s budget is spent on a local read instead of a 118 MiB transfer.
-                        # Announcing returns as soon as peers ACK the string; their fetch runs in their
-                        # background, so this costs us ~one round trip, not a transfer. The deadline is
-                        # re-derived just below regardless, so the few seconds spent here are accounted.
-                        try:
-                            _told = await da_announce(session, proof_da)
-                            print(f"[execnode] DA announce ns={ns} span→{cur}: {_told} peer(s) will "
-                                  f"prefetch {proof_da[:16]}… before the settle tx reaches them", flush=True)
-                        except Exception as e:
-                            # Best-effort by design: peers still fall back to the on-demand fetch.
-                            print(f"[execnode] DA announce failed ns={ns} span→{cur} "
-                                  f"({type(e).__name__}: {e}) — peers will fetch on demand", flush=True)
-                except Exception as e:
-                    # Availability is best-effort: a DA failure must not cost us the settlement.
-                    print(f"[execnode] DA publish FAILED ns={ns} span→{cur} ({type(e).__name__}: {e}) — "
-                          f"settling without a published proof", flush=True)
-                    proof_da, proof = None, None
-            # REFRESH THE DEADLINE AGAIN, AFTER THE DA PUBLISH. The refresh above happens BEFORE the
-            # publish, and publishing is itself a long operation: measured live 2026-08-04, serialising a
-            # 120 MiB tx and erasure-coding the blob took 213 s — ~35 blocks at 6 s each. So the very first
-            # DA publish this chain ever completed produced
-            #     proof PUBLISHED to DA ns=default span→20010: 120.27 MiB, k=4/n=8, commitment=9a665eb8…
-            #     settle ns=default not accepted: {'result': False, 'message': 'Target block too low'}
-            # — the settle was refused BECAUSE the publish succeeded. Same class as 3c23e354 (refresh on
-            # every path); the DA publish is simply a second minutes-long stage that invalidates a deadline
-            # derived before it. Re-derive immediately before building the tx we actually submit.
-            # UNCONDITIONAL, for the same reason the first refresh is: the inline path also serialises a
-            # ~120 MiB tx to measure it, which is minutes of CPU on its own. Whatever happened above, this
-            # is the last instant before the tx we actually submit is built.
+            _sw = await _stwo_settle_bundle(session, ns, st, cur, int(latest["block_number"]))
+            if _sw is not None:
+                stwo_c, _stwo_cur, _stwo_root = _sw
+            # RE-DERIVE THE DEADLINE, ON EVERY PATH. Proving and publishing take minutes and may come back with nothing;
+            # a settle built on the old tip is refused "Target block too low" (2026-08-04).
             try:
-                _fresh2 = await _get_json(session, "/get_latest_block")
-                # A proof-carrying settle needs a MUCH longer runway: L1 verifies it inline (~94 s ≈ 16
-                # blocks) before the submit returns, so +2 expires before the tx can ever be included.
-                # A RECORDS-BEARING PROOF NEEDS A FAR LONGER RUNWAY THAN A KV-ONLY ONE, because L1
-                # verifies it inline before the submit returns and the two cost wildly different amounts.
-                # MEASURED on the first records half ever to verify (span 6644->6660, 27 effects):
-                #     [settle-verify] KV half        12.1s
-                #     [settle-verify] RECORDS half 1073.0s      <- 179 blocks at 6 s
-                #     settle submit took 1094.4s -> HTTP 200
-                # The proof was ACCEPTED — both halves ok=True — and then expired unincluded, because
-                # max_block had been stamped only SETTLE_PROOF_TX_MARGIN=60 blocks ahead. That constant was
-                # sized for PROPAGATION (~42 s observed), which is the right size for a KV-only settle and
-                # roughly 3x too small for a records-bearing one. The comment on it already names this
-                # failure — "too small and the tx expires unincluded, wasting one prove" — it simply could
-                # not anticipate L1's own verification as the cause.
-                #
-                # So the margin follows the proof: KV-only keeps 60 (a blanket raise would stall every
-                # ordinary settle by ~28 minutes for a cost it does not pay), and a records half gets a
-                # runway that exceeds its measured verification with room for propagation on top. Both stay
-                # under TX_LANDING_WINDOW (360), so a tx admitted against a slightly-behind peer still fits.
-                _has_records = bool(isinstance(proof, dict) and proof.get("records"))
-                _margin = ((SETTLE_PROOF_RECORDS_TX_MARGIN if _has_records else SETTLE_PROOF_TX_MARGIN)
-                           if (proof is not None or proof_da or stwo_c) else 12)
-                target = int(_fresh2["block_number"]) + _margin
+                _fresh = await _get_json(session, "/get_latest_block")
+                target = int(_fresh["block_number"]) + (SETTLE_PROOF_TX_MARGIN if stwo_c else 12)
             except Exception:
                 pass                                       # keep the old deadline rather than skip the settle
             # CURSOR QUANTIZATION (2026-08-20). A bare attestation only counts toward the quorum when
@@ -1808,12 +1351,11 @@ async def maybe_settle(session):
             # at 68299 with every root AGREEING. Attest the latest recorded EPOCH-BOUNDARY pair instead
             # (ExecState.boundary_roots — every exec records the same k*EPOCH_LENGTH cursors by
             # construction, and canonical per-block accrual makes the roots equal), so all settlers meet
-            # on identical (cursor, root) every epoch. Proof settles keep the live cursor — the proof's
-            # span endpoints must match what is attested. Already-attested boundaries are skipped
+            # on identical (cursor, root) every epoch; a proven settle names the boundary its bundle proves. Already-attested boundaries are skipped
             # (nothing new to say; saves a duplicate tx per SETTLE_EVERY tick).
-            if proof is None and stwo_c is not None:
+            if stwo_c is not None:
                 cur, root = _stwo_cur, _stwo_root          # the boundary pair the bundle proves (never attested yet)
-            elif proof is None:
+            else:
                 _bcs = [c for c in st.boundary_roots if c <= cur]
                 if _bcs:
                     _bc = max(_bcs)
@@ -1821,117 +1363,23 @@ async def maybe_settle(session):
                     if st.attested.get(_bc) == _br:
                         continue
                     cur, root = _bc, _br
-            tx = construct_settle_tx(keys, cur, root, target, ns=ns, proof=proof, proof_da=proof_da, stwo=stwo_c)
-            if proof is not None:
-                # SIZE IS THE BINDING CONSTRAINT, so measure it rather than infer it. A settle carries one
-                # proof PER SEGMENT and segments are block-aligned, so the payload grows with the span —
-                # the widely-quoted "1263 KB, constant in call count" is per EPOCH, not per settle, and
-                # conflating the two hides the fact that a 20-block span is tens of MB. Logged next to the
-                # span that produced it so the achievable span is a measurement, not a guess.
-                try:
-                    _sz = len(json.dumps(tx, separators=(",", ":")))
-                    _segs = len((proof or {}).get("segments") or [])
-                    print(f"[execnode] settle-with-proof ns={ns} span→{cur}: {_segs} segment(s), "
-                          f"tx {_sz / 1048576:.2f} MiB", flush=True)
-                except Exception:
-                    pass
-            async def _submit(_tx):
-                """POST one settle and return L1's verdict dict, never raising.
-
-                NEVER let an unparseable reply abort the settle loop. L1 sometimes answers with an EMPTY
-                body (a rate-limit or proxy path that returns no content), and r.json() then raises
-                JSONDecodeError — which used to propagate to the outer handler and skip the whole
-                namespace's settle for that tick, once a minute, reported only as
-                "Expecting value: line 1 column 1 (char 0)" with no endpoint and no line. A submit whose
-                RESULT is unknown is simply a submit that did not visibly succeed: treat it as not
-                accepted, keep the reason, and let the next tick retry."""
-                # A PROOF-CARRYING SETTLE IS VERIFIED INLINE BY L1 BEFORE IT ANSWERS, so the reply cannot
-                # arrive until that finishes. MEASURED 2026-08-04: verify_settlement_sparse on a real
-                # 118.57 MiB proof takes 94.2 s. Against a flat 15 s budget the POST timed out every time —
-                # "settle error at execnode.py:707 in _submit: TimeoutError" — while L1 was still busy
-                # verifying a proof that then VERIFIED FINE. The settle was lost to the clock, not to any
-                # judgement about the proof.
-                #
-                # Only the proof-carrying path needs the longer budget; a bare attestation is a few hundred
-                # bytes and must keep the short one so an unresponsive L1 cannot stall the settle loop.
-                _carries_proof = bool((_tx.get("data") or {}).get("proof") or (_tx.get("data") or {}).get("stwo")
-                                      or (_tx.get("data") or {}).get("proof_da"))
-                _budget = SETTLE_SUBMIT_TIMEOUT_PROOF if _carries_proof else 15
-                # TIME THE SUBMIT. This budget has never been measured for a records-bearing proof — the
-                # first one built died on the clock at ~305 s against the old 300 s, so all anyone knows is
-                # "more than 300". The elapsed number decides whether the budget was simply too small or
-                # whether the PROOF has to shrink, and those call for opposite fixes.
-                # SERIALIZE OURSELVES, IN A THREAD, AND TIME IT SEPARATELY.
-                #
-                # `json=_tx` makes aiohttp json.dumps the whole transaction INSIDE the coroutine. For a
-                # records-bearing settle that is ~169 MiB of nested Python — seconds to minutes of pure CPU
-                # ON THE EVENT LOOP, which is the same class of mistake as 3e58e485 (prove_transition run
-                # inline hung the node silently). Blocks would stop being applied while it ran.
-                #
-                # It also hid where the time went. A 169.43 MiB submit FAILED after 1204.2s against a 1200s
-                # budget, while a KV-only 8.92 MiB submit took 34.9s — 19x the bytes but far more than 19x
-                # the time, so the cost is SUPER-LINEAR and "the proof is too big" and "we serialize badly"
-                # are both live explanations. They call for completely different fixes, so measure them
-                # apart: `ser` is ours, and the remainder is transfer + L1 parse + L1 verification.
-                _t_ser = time.time()
-                _payload = await asyncio.to_thread(
-                    lambda: json.dumps(_tx, separators=(",", ":")).encode())
-                _ser_s = time.time() - _t_ser
-                if _carries_proof:
-                    print(f"[execnode] settle payload serialised in {_ser_s:.1f}s "
-                          f"({len(_payload) / 1048576:.2f} MiB) — POSTing", flush=True)
-                _t_sub = time.time()
-                try:
-                    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                    async with session.post(L1 + "/submit_transaction", data=_payload,
-                                            headers={"Content-Type": "application/json"},
-                                            timeout=aiohttp.ClientTimeout(total=_budget), allow_redirects=False) as r:
-                        _body = await r.text()
-                        if _carries_proof:
-                            print(f"[execnode] settle submit took {time.time() - _t_sub:.1f}s "
-                                  f"(budget {_budget}s) → HTTP {r.status}", flush=True)
-                        try:
-                            _out = json.loads(_body) if _body.strip() else None
-                        except ValueError:
-                            _out = None
-                        if _out is None:
-                            _out = {"result": False,
-                                    "message": f"HTTP {r.status}, unparseable body: {(_body or '')[:120]!r}"}
-                        return _out
-                except Exception:
-                    if _carries_proof:
-                        print(f"[execnode] settle submit FAILED after {time.time() - _t_sub:.1f}s "
-                              f"(budget {_budget}s)", flush=True)
-                    raise
-
-            out = await _submit(tx)
-            # PROOF REJECTED ⇒ STILL SETTLE. The proof is an OPTIONAL upgrade to a settlement that must
-            # happen either way: latest_settled() is what bridge_withdraw, unshield and dividend_withdraw
-            # prove against, so a namespace that stops settling is an outage, not a degraded mode.
-            #
-            # Until this existed, the fallback covered only a proof that failed to BUILD — a proof that
-            # built fine and was then REFUSED by L1 left the tx rejected, ok_any False and the cursor
-            # retried forever. That is not hypothetical: a settle-with-proof measures 97.30 MiB against
-            # L1's 8 MiB submit cap (doc/settle-proof-transport.md §1), so turning the prover on would have
-            # answered every settle with HTTP 413 and stopped settlement dead, once per poll, while burning
-            # minutes of proving CPU each time. Retrying the SAME (cursor, root) bare keeps the chain
-            # settling while the prover runs in production, which is what makes unconditional proving safe
-            # to enable before DA transport lands.
-            if (proof is not None or stwo_c is not None) and not (isinstance(out, dict) and out.get("result")):
+            tx = construct_settle_tx(keys, cur, root, target, ns=ns, stwo=stwo_c)
+            out = await _submit_settle(session, tx)
+            # PROOF REFUSED: STILL SETTLE. The proof is an optional upgrade of a settlement that must happen either way:
+            # latest_settled() is what bridge_withdraw, unshield and dividend_withdraw prove against.
+            if stwo_c is not None and not (isinstance(out, dict) and out.get("result")):
                 _why = (out or {}).get("message") if isinstance(out, dict) else out
-                # Re-derive the deadline again: the refused submit itself cost a round trip, and on a
-                # 97 MiB body that is not instant.
+                # the refused submit itself took time, so the deadline is derived again
                 try:
                     _fresh = await _get_json(session, "/get_latest_block")
                     target = int(_fresh["block_number"]) + 12
                 except Exception:
                     pass
                 tx = construct_settle_tx(keys, cur, root, target, ns=ns)
-                out = await _submit(tx)
+                out = await _submit_settle(session, tx)
                 print(f"[execnode] settle-with-proof REFUSED ns={ns} cursor {cur} — retried bare: "
                       f"{'accepted' if isinstance(out, dict) and out.get('result') else 'also refused'}. "
                       f"L1 said: {str(_why)[:160]}", flush=True)
-                proof = None
                 stwo_c = None
             if isinstance(out, dict) and out.get("result"):
                 ok_any = True
@@ -1960,57 +1408,27 @@ async def maybe_settle(session):
                         del _h[_old]
                     # ...and to DISK, so a restart does not blind the prover for a whole settle cadence.
                     _stash_persist(ns, cur, _settled_snapshots[ns])
-                # NAME THE THREE OUTCOMES DISTINCTLY. This read `'-WITH-PROOF' if proof else ''`, but the
-                # DA path sets `proof = None` the moment the proof moves to DA — so a settle carrying a DA
-                # commitment logged as a bare "SETTLE", byte-identical to a quorum attestation. The one
-                # event this whole subsystem exists to produce was therefore INVISIBLE in the log, and a
-                # monitor grepping "SETTLE-WITH-PROOF" could never match it. Third instrumentation blind
-                # spot of the day, same shape as the missing BUILT line and the case-sensitive grep.
-                _kind = ("-WITH-PROOF" if proof is not None else
-                         "-WITH-DA-PROOF" if proof_da else
-                         "-WITH-STWO-PROOF" if stwo_c else "")
-                _via = f" proof_da={proof_da}" if proof_da else (f" stwo={stwo_c}" if stwo_c else "")
+                # named apart, so a proven settlement can be found in the log
+                _kind = "-WITH-STWO-PROOF" if stwo_c else ""
+                _via = f" stwo={stwo_c}" if stwo_c else ""
                 print(f"[execnode] SETTLE{_kind} ns={ns} cursor {cur} "
                       f"root {root[:16]}…{_via} → L1", flush=True)
             else:
                 print(f"[execnode] settle ns={ns} not accepted: {out}", flush=True)
-            # THE SUBMISSION is over, so release the publish hold. THE TRANSACTION MAY NOT BE: a settle is
-            # an EXACT-LANDING tx, so an ACCEPTED proof-carrying settle now waits in the mempool until its
-            # own max_block and is still racing every bare settle until then. Record it so the hold above
-            # keeps covering it; a refused one is genuinely finished and records nothing.
+            # THE SUBMISSION is over, so its hold ends. THE TRANSACTION may not be: an accepted proven settle waits in the
+            # pool for its exact block, so it gets a marker of its own. Keyed on what was SUBMITTED: after a bare retry
+            # there is nothing to wait for.
             globals()["_settle_publishing"] = 0.0
-            # Keyed on what was ACTUALLY SUBMITTED, not on the local `proof`/`proof_da` variables: when a
-            # proof-carrying settle is refused, the code retries BARE (rebuilding `tx`, clearing `proof`)
-            # while `proof_da` stays set, so testing those would register a hold for a bare attestation
-            # that nothing is waiting on.
-            _txd = (tx or {}).get("data") or {}
-            if isinstance(out, dict) and out.get("result") and (_txd.get("proof") or _txd.get("proof_da")
-                                                                 or _txd.get("stwo")):
-                try:
-                    _mb = int((tx or {}).get("max_block") or target)
-                except Exception:
-                    _mb = target
-                # Everything needed to rebuild the tx is kept: the proof itself stays in DA, so a
-                # resubmission is just this commitment against a fresh landing block.
-                # RECORD THE MARKER FIRST, THEN LOOK UP pre_cursor — NOT the other way round.
-                # MEASURED 2026-08-06 16:08:54-16:09:13: two proof-carrying settles 19 s apart for the same
-                # root (48582 then 48585, 7.19 MiB each). The prove gate added in bd079982 keys on
-                # _settle_pending, and _settle_publishing (which guards the publish/submit window) is
-                # cleared once the submit returns — so between "submit accepted" and "marker recorded" there
-                # was a hole exactly one /get_settled round trip wide, and a fresh prove started inside it.
-                # The awaited fetch was what opened it, for a value nothing needs immediately.
-                # "proof": the INLINE proof itself, so a missed landing block can be retried with the same bytes
-                # (see the resubmit branch). None for a DA-carried one, which retries by its commitment.
-                _settle_pending[ns] = {"cursor": cur, "max_block": _mb, "root": root,
-                                       "proof_da": _txd.get("proof_da"), "pre_cursor": -1,
-                                       "stwo": _txd.get("stwo"),
-                                       "proof": (None if (_txd.get("proof_da") or _txd.get("stwo"))
-                                                 else _txd.get("proof")),
+            _bundle = (tx.get("data") or {}).get("stwo")
+            if isinstance(out, dict) and out.get("result") and _bundle:
+                # THE MARKER FIRST, then the pre_cursor lookup: awaiting in between left a hole one round trip wide, and
+                # a second prove started inside it (2026-08-06).
+                _settle_pending[ns] = {"cursor": cur, "max_block": int(tx.get("max_block") or target), "root": root,
+                                       "stwo": _bundle, "pre_cursor": -1,
                                        "attempts": 1, "first_submitted": time.time()}
                 # `pre_cursor` is the justified tip this proof EXTENDS. The resubmit path is only sound
                 # while that is still the tip — the proof pins pre_root to it — so it is recorded rather
-                # than inferred later. -1 above means "not yet known"; the resubmit path already treats an
-                # unknown pre_cursor as a reason to give up rather than to guess.
+                # than inferred later. -1 above means "not yet known", which the resubmit path gives up on.
                 try:
                     _pre = await _get_json(session, f"/get_settled?ns={ns}")
                     _settle_pending[ns]["pre_cursor"] = int((_pre or {}).get("exec_cursor", -1))
@@ -3585,27 +3003,12 @@ async def h_da_announce(request):
     """POST /da/announce — {commitment}: "this object exists, start pulling it NOW". Returns immediately
     and does the fetch in the BACKGROUND, so the caller never waits on our bandwidth.
 
-    THIS IS THE FIX FOR PROOF-CARRYING SETTLEMENT. A settle proof is ~118 MiB. Before this, the first
-    time a peer ever heard of a commitment was when the settle tx referencing it arrived — so the whole
-    118 MiB transfer, decode and verify had to happen INSIDE validate_transaction's 8 s
-    `_fetch_da_proof` budget. Measured: ~10 s+ fetch from the single holder + ~4.4 s decode + ~21.7 s
-    verify ~= 36 s, so every peer raised ProofUnavailable, held ZERO in its pool, and the tx could never
-    be admitted anywhere but here (see ops/transaction_ops._fetch_da_proof and the "NOT PROPAGATED"
-    give-up in the settle pipeline). The bytes were always AVAILABLE; they just could not arrive in time.
+    A peer that first hears of a commitment from the settle naming it has to fetch the object inside that transaction's
+    validation (ops/transaction_ops._fetch_da_proof, 8 s), and with one holder it was refused everywhere. Announced at
+    publication, the object is in the local store before the transaction arrives.
 
-    Announcing decouples transfer from validation: the publisher tells peers the moment the blob is
-    published, each peer pulls it concurrently while the settle tx is still being built and gossiped,
-    and by the time validation runs `_fetch_da_proof` hits the LOCAL store and returns in ~0.002 s.
-
-    NOT A TRUST PATH. We only learn a commitment string; da_fetch then collects k+1 shards and checks
-    each against the commitment, exactly as an on-demand fetch does. A bogus or hostile announcement
-    costs one failed background fetch and nothing else — it cannot poison the store, because
-    DaStore.accept/da.reconstruct verify the commitment round-trip before anything is kept.
-
-    PUSH WAS NOT AN OPTION: /da/accept carries one shard HEX-ENCODED in a POST body capped at
-    MAX_BODY_BYTES (16 MiB), while a k=4 shard of a 118 MiB proof is ~29.6 MiB raw / ~59 MiB hex. So the
-    existing push endpoint structurally cannot carry a settle-proof shard; pull-on-announce reuses the
-    fetch path that already works and already caches."""
+    NOT A TRUST PATH: only a commitment string is learned. da_fetch checks every shard against it, as an on-demand fetch
+    does, so a hostile announcement costs one failed background fetch."""
     try:
         j = await request.json()
         c = str(j.get("commitment", ""))
@@ -3616,7 +3019,7 @@ async def h_da_announce(request):
         return web.json_response({"ok": False, "error": "bad commitment"}, status=400)
     if DA.have(c) or c in _DA_PREFETCHING:
         # Already held, or a fetch for it is already in flight. Re-announcing is normal (every peer
-        # announces to every peer), so this must be idempotent and must NOT start a second 118 MiB pull.
+        # announces to every peer), so this must be idempotent and must NOT start a second pull.
         return web.json_response({"ok": True, "already": True})
     _DA_PREFETCHING.add(c)
 

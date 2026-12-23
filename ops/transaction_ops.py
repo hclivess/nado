@@ -1390,41 +1390,21 @@ def construct_unshield_tx(keydict, amount, nonce, proof, max_block):
     return tx
 
 
-def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_NS, proof=None,
-                        proof_da=None, stwo=None):
+def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_NS, stwo=None):
     """Build a SIGNED execution-layer settlement attestation: recipient 'settle', data
-    {exec_cursor, state_root[, ns][, proof]}, fee-exempt (fee 0) in the default namespace and MIN_TX_FEE in any other
+    {exec_cursor, state_root[, ns][, stwo]}, fee-exempt (fee 0) in the default namespace and MIN_TX_FEE in any other
     (from max_block 1). Posted by a bonded validator running an
     exec node. `ns` names the rollup namespace; the default namespace is omitted from `data` so default-layer
     settle txs stay byte-identical to the pre-namespace format.
 
-    `proof` (optional) is the succinct SPARSE settlement proof:
-    {cursor, kv_pre, kv_post, rec, segments} — segments chain bound epochs over the KV half of the settled
-    root (execnode/exec_root_b2.py); `rec` is the (unchanged) records half. When present, EVERY node verifies it
-    deterministically at block-validation and, on success, the root is settled TRUSTLESSLY (no bonded quorum
-    needed) — see validate_transaction's `settle` branch: rnode(kv_pre, rec) must equal the committed settled
-    tip (EXEC_GENESIS_ROOT for the first settlement) and rnode(kv_post, rec) must equal state_root."""
+    `stwo` (optional) is the DA commitment of an execnode/settle_b2 bundle proving the span from the justified settled
+    tip to (exec_cursor, state_root). L1 fetches and verifies it from protocol.STWO_SETTLE_HEIGHT (_stwo_settle_check)
+    and refuses the field below it. The retired `proof` and `proof_da` fields are refused by validation and cannot be
+    named here."""
     d = {"exec_cursor": int(exec_cursor), "state_root": state_root}
     if ns != DEFAULT_NS:
         d["ns"] = ns
-    if proof is not None:
-        d["proof"] = proof
-    if proof_da is not None:
-        # DA-CARRIED PROOF. The inline `proof` above is ~97 MiB at protocol strength against a ~256 KiB
-        # block and an 8 MiB submit cap, so it can never ride on chain — measured, doc/settle-proof-
-        # transport.md §1. `proof_da` is the DA commitment for exactly those proof bytes, so the proof is
-        # PUBLISHED and reconstructible by any node (da_fetch collects k-of-n verified shards and checks
-        # the commitment round-trip) instead of existing only on the prover's disk.
-        #
-        # It does NOT yet settle the root trustlessly: that needs L1 to fetch and verify during block
-        # validation inside the depth gate, which is a consensus change (§4 option 0/1). Until then the
-        # root still rides the bonded quorum and this field makes the proof AVAILABLE and independently
-        # checkable, which is the difference between a claim and evidence.
-        d["proof_da"] = proof_da
     if stwo is not None:
-        # G8: the DA commitment of an execnode/settle_b2 bundle proving the span from the justified settled tip to
-        # (exec_cursor, state_root); L1 verifies it from protocol.STWO_SETTLE_HEIGHT (_stwo_settle_check) and refuses
-        # the field below it.
         d["stwo"] = stwo
     # A NAMESPACE SETTLE PAYS (protocol.py "NO FREE REPEATABLE TRANSACTIONS"): outside the default namespace validation requires
     # fee >= MIN_TX_FEE, and this builder signed fee 0 for every namespace — so every settle an exec node posted for a
