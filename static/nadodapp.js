@@ -629,7 +629,6 @@ function mountHeaderWallet(dapp) {
 export function wireWallet(dapp) {
   const st = (m) => alertBar(m);   // deposit/withdraw input errors → the prominent toast, not the quiet #status
   try { mountHeaderWallet(dapp); } catch (e) {}
-  if ($("btnSignIn")) $("btnSignIn").onclick = () => dapp.signIn();
   if ($("btnDeposit")) $("btnDeposit").onclick = () => { const raw = nadoToRaw($("bankAmt").value); if (!raw) return st(_t("depositEnter", "Enter an amount to deposit.")); if (raw + 1000n > dapp.l1) return st(_t("depositShort", "Not enough in your L1 wallet ({bal} NADO).", { bal: rawToNado(dapp.l1) })); dapp.deposit(raw); };
   if ($("btnWithdraw")) $("btnWithdraw").onclick = () => { const raw = nadoToRaw($("bankAmt").value); if (!raw) return st(_t("withdrawEnter", "Enter an amount to withdraw.")); if (dapp.exec < raw) return st(_t("withdrawShort", "You only have {bal} NADO in the exec layer.", { bal: rawToNado(dapp.exec) })); dapp.withdraw(raw); };
   // BUY-IN / CASH-OUT BY AMOUNT. Until 2026-12-18 these were two % sliders ("60% · 3.2 NADO"): a player picked a fraction
@@ -704,7 +703,6 @@ export const financeLabels = () => ({ buyIn: _t("depositBtn", "Deposit"), cashOu
 export function renderWallet(dapp) {
   const signedIn = !!dapp.me;
   const wc = $("walletcard"); if (wc) wc.classList.toggle("signed", signedIn);   // balances and bank controls show only once they mean something
-  if ($("btnSignIn")) $("btnSignIn").classList.toggle("hidden", signedIn);
   if ($("who")) $("who").textContent = signedIn ? disp(dapp.me) : _t("notSignedIn", "not signed in");   // every game page shows this: English-only here is English in 17 languages
   const hw = document.getElementById("hdrWallet");
   if (hw) {
@@ -1288,11 +1286,12 @@ export class NadoDapp {
     this._bhFinal = {};   // height -> 1 once its FINALIZED hash is cached (a frozen value; provisional stays re-checkable)
     this._bc = {};        // epoch -> exec BEACON hex (finalized only; frozen once cached)
     this.inflight = null;   // a submitted-but-not-yet-confirmed action (see busy())
-    // Sign-in must work the INSTANT the page shows the button — it's a pure wallet redirect, no crypto
-    // needed. Games wire the rest post-init(); if this ran only there, the button is dead for the whole
-    // module-load + crypto window (seconds on a loaded node) and users read the silence as "stuck".
-    const sb = document.getElementById("btnSignIn");
-    if (sb) sb.onclick = () => this.signIn();
+    // ONE PLACE TO SIGN IN (the operator, 2026-12-23: "shouldn't sign in be just one point?"): the header button. Every
+    // page also had one in its wallet card; that card now appears once signed in (theme.css). Invariant: no page adds
+    // its own sign-in button (tests/test_there_is_one_place_to_sign_in.mjs).
+    // Mounted HERE, not in wireWallet: sign-in is a plain wallet redirect, and pages wire the rest only after init(),
+    // seconds later on a loaded node, when a missing or dead button reads as "stuck".
+    try { mountHeaderWallet(this); renderWallet(this); } catch (e) {}
   }
   // blockHashes(heights, {fast}): fetch + CACHE L1 block hashes for these heights (from /exec/blockhash),
   // so a beacon game can compute the same result the contract will. bh(h) reads the cache (hex|null|undefined).

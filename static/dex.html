@@ -186,12 +186,6 @@ details.more p{margin:6px 0 0}
 .wrap input:focus,.wrap select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,184,148,.15)}
 .row.mt button.primary{flex:0 1 auto;min-width:160px}
 /* unsigned wallet card: one compact row — the app bar already carries the connect button */
-#walletcard:not(.signed){display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:0 16px 12px}
-#walletcard:not(.signed)>h2{flex:0 0 calc(100% + 32px);width:calc(100% + 32px);margin:0 -16px 6px!important;border-radius:var(--radius) var(--radius) 0 0}
-#walletcard:not(.signed)>.lead{flex:1 1 320px;margin:0}
-#walletcard:not(.signed)>details.more,#walletcard:not(.signed)>.kv{display:none}
-#walletcard:not(.signed)>.row.mt{flex:0 0 auto;margin:0}
-#walletcard:not(.signed) #btnSignIn{width:auto;min-width:0;padding:9px 16px}
 #walletcard.signed .kv .mono{font-weight:700}
 /* market header + empty state */
 .mkt{align-items:center;gap:8px 16px;margin-bottom:6px}
@@ -483,7 +477,6 @@ header #hdrWallet.in .bal{display:none}
 /* cards: softer, rounder, titles in sentence case; the explanations wait behind "How this works" */
 .card p.lead,.tp-note,.card .apicue,#mktCap,#depthCap,#mtNote,.mkthead{display:none!important}
 .card details.more{margin-top:12px;font-size:12.5px}
-#walletcard:not(.signed){display:none!important}
 /* TRADE: the chart beside one panel; on a phone the panel first */
 .traderow{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .traderow>.card{margin:0}
@@ -836,7 +829,6 @@ body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-ind
     <div class="kv mt"><span class="k" data-i18n="dex.wActing">Acting as</span><span class="mono" id="who" data-i18n="dex.notSignedIn">not signed in</span></div>
     <div class="kv needsig"><span class="k" data-i18n="dex.wL1">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
     <div class="kv needsig"><span class="k" data-i18n="dex.wUsable">Usable balance</span><span class="mono" id="bal">—</span></div>
-    <div class="row mt"><button class="primary" id="btnSignIn" data-i18n="dex.wSignIn">Sign in with NADO wallet</button></div>
     <div class="needsig">
     <div class="row mt">
       <input id="bankAmt" aria-label="Amount" value="10" placeholder="amount (NADO)" data-i18n-ph="dex.wAmtPh" inputmode="decimal" autocomplete="off">

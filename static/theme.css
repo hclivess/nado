@@ -309,7 +309,8 @@ details.more summary::-webkit-details-marker { display: none; }
 details.more summary::after { content: ' ›'; color: var(--faint); }
 details.more[open] summary::after { content: ' ‹'; }
 details.more > div { margin-top: 6px; color: var(--dim); font-size: 12.5px; }
-#walletcard:not(.signed) .needsig { display: none; }
+/* signed out, the header button is the one place to sign in: the card has nothing to say yet */
+#walletcard:not(.signed) { display: none; }
 .fair-facts { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 7px; }
 .fair-facts li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--txt); }
 .fair-facts .ic { flex: none; width: 30px; height: 30px; border-radius: var(--radius-s); display: inline-flex; align-items: center; justify-content: center; color: var(--accent-2); border: 1px solid var(--border); }

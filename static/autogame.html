@@ -162,16 +162,15 @@ details:not([class]) b{color:var(--txt)}
      game's play/practice switch. MARCH is the staked, chain-paced run; GAUNTLET is the free daily. -->
 <div id="modes"></div>
 
-<!-- The SDK drives this card by ELEMENT ID (#who/#l1bal/#bal/#btnSignIn) — wireWallet/renderWallet take the
+<!-- The SDK drives this card by ELEMENT ID (#who/#l1bal/#bal) — wireWallet/renderWallet take the
      dapp only. An empty container renders an empty box, which is exactly what it did before these ids
-     existed. The sign-in label reuses the shared sdk.* string rather than minting a per-game copy. -->
+     existed. -->
 <div class="card" id="walletcard">
   <h2 data-i18n="autogame.walletH">Wallet</h2>
   <p class="hint" data-i18n-html="autogame.walletHelp">Signed by your <a href="https://get.nadochain.com/">NADO wallet</a> — confirm each move there; your key never touches this site.</p>
   <div class="row spread"><span class="dim" data-i18n="autogame.playingAs">Marching as</span><span class="mono" id="who">not signed in</span></div>
   <div class="row spread"><span class="dim" data-i18n="autogame.walletMain">Wallet — NADO (main chain)</span><span class="mono" id="l1bal">—</span></div>
   <div class="row spread"><span class="dim" data-i18n="autogame.tokensPlayable">🪙 Tokens (playable)</span><span class="mono" id="bal">—</span></div>
-  <div class="row" style="margin-top:10px"><button class="primary" id="btnSignIn" data-i18n="sdk.paySignIn">Sign in with NADO wallet</button></div>
 </div>
 
 <div id="stage">

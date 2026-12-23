@@ -240,7 +240,7 @@ function turnClock() {
 const TABS = ["build", "army", "arsenal", "market", "tech", "gov", "diplo", "world"];
 function render() {
   const dash = $("dash"); if (!dash) return;
-  renderWallet(dapp);          // reflect sign-in state into #who / #l1bal / btnSignIn (was imported but never called)
+  renderWallet(dapp);          // reflect sign-in state into #who / #l1bal / the header button
   if (practice) { $("pracBanner").classList.remove("hidden"); } else if ($("pracBanner")) $("pracBanner").classList.add("hidden");
   if (!me) {
     dash.innerHTML = '<div class="empty">' + (dapp.me || practice

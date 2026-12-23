@@ -82,10 +82,10 @@ async function signIn() {
   await go("https://get.nadochain.com/");
   await evl(`localStorage.setItem("nado_miner_wallet", ${JSON.stringify(JSON.stringify({ address: W.address, publicKey: W.publicKey, privateKey: W.privateKey }))}); true`);
   await go("https://nft.nadochain.com/#explore");
-  await until("page booted", () => evl(`!!document.getElementById("btnSignIn")`));
+  await until("page booted", () => evl(`!!document.getElementById("hdrWallet")`));
   const signed = await evl(`(document.getElementById("who")||{}).textContent||""`);
   if (!/not signed/i.test(signed) && signed.trim()) { log("already signed in:", signed); return; }
-  await evl(`document.getElementById("btnSignIn").click(); true`);
+  await evl(`document.getElementById("hdrWallet").click(); true`);
   await until("signed in as " + W.address.slice(0, 8), async () => {
     const h = await href(); if (!h || !h.startsWith("https://nft.")) return false;
     const w = await evl(`(document.getElementById("who")||{}).textContent||""`);

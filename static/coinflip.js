@@ -297,7 +297,6 @@ var render = function render() {
   $("btnJoin").disabled = (!!jid && !joinable) || joiningById;
   $("btnJoin").textContent = joiningById ? window.t("coinflip.confirming", "⏳ Confirming…") : window.t("coinflip.join", "Join");
   $("btnJoin").classList.toggle("pulse", joinable && signedIn);
-  $("btnSignIn").classList.toggle("pulse", joinable && !signedIn);
   const jh = $("joinHint");
   const showShortfall = !!jid && signedIn && !iAmIn && stageJoinable && needStake != null && dapp.exec < needStake;
   if (jh) { jh.textContent = showShortfall ? shortfallMsg(needStake, dapp.exec) : ""; jh.classList.toggle("hidden", !showShortfall); }
