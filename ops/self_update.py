@@ -1374,6 +1374,12 @@ def _restore_tracked_lock(path):
     return False
 
 
+def _crate_touched(changed, crate):
+    """Did an update change this crate's build inputs? `changed` = `git diff --name-only` output, None = unknown, so yes.
+    .pinned counts: a commit that changes only the pinned lock must rebuild too."""
+    return changed is None or bool(re.search(rf"^{re.escape(crate)}/.*\.(rs|toml|lock|pinned)$", changed, re.M))
+
+
 def _rebuild_native_if_changed(old, new):
     """Rebuild the Rust accelerator crates whose sources changed in this update, BEFORE the restart, so the
     node never runs the new Python against a STALE binary.
@@ -1410,7 +1416,7 @@ def _rebuild_native_if_changed(old, new):
         path = os.path.join(_REPO_DIR, crate)
         if not os.path.isdir(path):
             continue
-        touched = changed is None or re.search(rf"^{re.escape(crate)}/.*\.(rs|toml|lock|pinned)$", changed, re.M)   # .pinned: a lock-only change must rebuild too
+        touched = _crate_touched(changed, crate)
         # MISSING IS NOT THE SAME AS UNCHANGED. "sources unchanged → its .so is still valid" only holds if a
         # .so was ever built here. A box that has NEVER built a crate has unchanged sources forever, so this
         # loop skipped it on every update and the library never appeared.
@@ -1456,7 +1462,7 @@ def _rebuild_optional_crates(changed, have_cargo):
             path = os.path.join(_REPO_DIR, crate)
             if not os.path.isdir(path):
                 continue
-            touched = changed is None or re.search(rf"^{re.escape(crate)}/.*\.(rs|toml|lock|pinned)$", changed, re.M)
+            touched = _crate_touched(changed, crate)
             if not touched and _has_shared_lib(path):
                 continue
             if not have_cargo:

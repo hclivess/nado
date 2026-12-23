@@ -2293,24 +2293,15 @@ def seg_live_counts() -> dict:
 # --- transaction index (primary + DUPSORT secondaries) --------------------------------------------
 
 def tx_index_put(txid: str, block_number: int, sender: str, recipient: str):
-    """Index one tx: primary (txid -> body) + the two DUPSORT secondaries (sender/recipient ->
-    block||txid). INSERT-OR-IGNORE on the primary so (re)indexing is idempotent. DUPSORT dedups
-    identical dups, so a replayed index is also a no-op on the secondaries."""
-    def _do(txn):
-        tdb = _dbs()["tx"]
-        key = txid.encode()
-        if txn.get(key, db=tdb) is None:
-            txn.put(key, _pack({"block_number": block_number, "sender": sender,
-                                "recipient": recipient}), db=tdb)
-        dv = _dup_tx_value(block_number, txid)
-        txn.put(sender.encode(), dv, db=_dbs()["tx_by_sender"], dupdata=True)
-        txn.put(recipient.encode(), dv, db=_dbs()["tx_by_recipient"], dupdata=True)
-    _write(_do)
+    """Index one transaction (tx_index_put_many with one row)."""
+    tx_index_put_many([(txid, block_number, sender, recipient)])
 
 
 def tx_index_put_many(rows):
-    """Index many txs in ONE write txn: rows = iterable of (txid, block_number, sender, recipient), same
-    semantics per row as tx_index_put. THE STARVED CORE LOOP (185.100.232.5, 2026-09-13): the reindex walk
+    """Index many txs in ONE write txn: rows = iterable of (txid, block_number, sender, recipient). Per row: primary
+    (txid -> body) + the two DUPSORT secondaries (sender/recipient -> block||txid). INSERT-OR-IGNORE on the primary so
+    (re)indexing is idempotent; DUPSORT dedups identical dups, so a replayed index is also a no-op on the secondaries.
+    THE STARVED CORE LOOP (185.100.232.5, 2026-09-13): the reindex walk
     called tx_index_put per row, i.e. one durable (sync=True) commit per transaction, tens of thousands
     back to back with no gap. LMDB has a single writer lock and it is not fair; the core loop needs it
     every pass and waited behind the walk for 15+ minutes — reported_uptime frozen at 6 s, every block

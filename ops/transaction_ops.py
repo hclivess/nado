@@ -89,6 +89,13 @@ def construct_attestation_tx(keydict, target_epoch, target_hash, max_block):
 _ATTEST_SLASH_BASE = 1 << 40
 
 
+def _bonded_account(address: str, refusal: str) -> dict:
+    """The account of a bonded validator (at least B_MIN bonded); refuses everyone else with `refusal`."""
+    acc = get_account(address, create_on_error=False)
+    assert acc and acc.get("bonded", 0) >= B_MIN, refusal
+    return acc
+
+
 def _validate_attest_fields(data: dict, tb: int, sender: str):
     """FFG attest field rules, shared by the historical `attest` recipient and the `duty` attest
     section — byte-identical semantics (historical replay must never drift)."""
@@ -97,8 +104,7 @@ def _validate_attest_fields(data: dict, tb: int, sender: str):
     target_hash = data.get("target_hash")
     assert isinstance(epoch, int) and not isinstance(epoch, bool), "Attest target_epoch must be an int"
     assert epoch == tb // EPOCH_LENGTH, "Attest target_epoch != max_block's epoch"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Attester is not a bonded validator"
+    _bonded_account(sender, "Attester is not a bonded validator")
     assert not kv_ops.attestation_exists(epoch, sender), "Validator already attested this epoch"
     assert target_hash and get_block_hash_by_number(epoch * EPOCH_LENGTH) == target_hash, \
         "Attest target_hash is not the epoch checkpoint"
@@ -109,8 +115,7 @@ def _validate_commit_fields(data: dict, tb: int, sender: str):
     from ops.mining_ops import epoch_of
     E = data.get("target_epoch")
     assert isinstance(E, int) and not isinstance(E, bool) and E >= 2, "target_epoch must be an int >= 2"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Commit/reveal sender is not a bonded validator"
+    _bonded_account(sender, "Commit/reveal sender is not a bonded validator")
     assert epoch_of(tb) == E - 2, "Commit must target a block in epoch E-2"
     # MUST be a str: commit_put does commitment.encode() at apply-time — a non-string (int/list/dict) passes
     # this truthiness gate but raises AttributeError inside incorporate_block on every node = network halt
@@ -125,8 +130,7 @@ def _validate_reveal_fields(data: dict, tb: int, sender: str):
     from ops.mining_ops import beacon_commitment
     E = data.get("target_epoch")
     assert isinstance(E, int) and not isinstance(E, bool) and E >= 2, "target_epoch must be an int >= 2"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Commit/reveal sender is not a bonded validator"
+    _bonded_account(sender, "Commit/reveal sender is not a bonded validator")
     lo = (E - 1) * EPOCH_LENGTH
     hi = E * EPOCH_LENGTH - FINALITY_DEPTH - 1
     assert lo <= tb <= hi, "Reveal must land in epoch E-1's finalized window"
@@ -2400,8 +2404,7 @@ def _validate_duty(transaction):
     assert set(data.keys()) <= {"attest", "commit", "reveal"}, "Duty tx carries unknown sections"
     tb = transaction["max_block"]
     X = epoch_of(tb)
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Duty sender is not a bonded validator"
+    _bonded_account(transaction["sender"], "Duty sender is not a bonded validator")
     # A reveal-only duty opens a commitment the sender made while seated, so it needs no seat of its own.
     # INVARIANT: every other section still requires the landing epoch's seat. REVEAL_SEATLESS_HEIGHT (gen 28's gate,
     # 1 from gen 29, inlined in G9): `tb >= 1` stays — max_block is sender-chosen, and a max_block of 0 kept the seat.
@@ -2729,8 +2732,7 @@ def _validate_tpm_ready(transaction, block_height):
     # nothing. Unconditional: the `>= 1` assert above already holds (gen 27's SPAM_HARDEN_HEIGHT, deleted).
     # INVARIANT: an announcement must cost the announcer stake; never let it through from an unbonded account.
     assert transaction["fee"] == 0, "tpm_ready is fee-exempt (fee must be 0)"
-    _acc = get_account(transaction["sender"], create_on_error=False)
-    assert _acc and _acc.get("bonded", 0) >= B_MIN, "only a bonded validator can volunteer as a challenger"
+    _bonded_account(transaction["sender"], "only a bonded validator can volunteer as a challenger")
 
 
 def _validate_tpm_ceremony(transaction, block_height, recipient):
@@ -3071,8 +3073,7 @@ def _validate_settle(transaction, block_height, deep):
         f"Settle exec_cursor {cursor} exceeds the current block height {block_height} — the exec layer "
         f"applies FINALIZED blocks and can never be ahead of L1 (settlement-oracle capture guard)")
     assert isinstance(root, str) and len(root) == 64 and all(c in "0123456789abcdef" for c in root), "Settle state_root must be 64-hex"
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Settle sender is not a bonded validator"
+    _bonded_account(transaction["sender"], "Settle sender is not a bonded validator")
     assert not kv_ops.settlement_exists(ns, cursor, transaction["sender"]), "Validator already settled this (ns, exec_cursor)"
     # THE STWO SETTLEMENT (G8, protocol.STWO_SETTLE_HEIGHT). Its own field, never `proof` / `proof_da` (refused above).
     # INVARIANT: account_ops marks the root proven only for a settle that reached apply carrying `stwo` from the gate, and
@@ -3365,8 +3366,7 @@ def _validate_treasury_vote(transaction):
     assert transaction["fee"] >= MIN_TX_FEE, f"treasury_vote fee below minimum {MIN_TX_FEE}"   # not free -> no spam faucet
     data = transaction.get("data") or {}
     pid, _, sexpiry = _treasury_spend(data)
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "treasury_vote sender is not a bonded validator"
+    acc = _bonded_account(transaction["sender"], "treasury_vote sender is not a bonded validator")
     assert acc.get("balance", 0) >= transaction["fee"], "treasury_vote sender cannot afford the fee"
     # the proposal's expiry must be in the future (you can't vote on an already-expired proposal) and no more
     # than TREASURY_PROPOSAL_MAX_TTL out — bounds stale execution + the size of the live proposal set.
