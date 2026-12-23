@@ -46,7 +46,10 @@ const footOf = (r, without) => {
   return lo;
 };
 const lowest = footOf(whole, base);
-ok(Math.abs(lowest - (g0 + 1 - 0.2)) < 0.25, `…standing on the levelled ground's floor (its trunk reaches down to ${lowest.toFixed(2)} m, the floor at ${g0 + 1})`);
+// The buried foot closes ROOT_DEEP (land-trees.js) under the ground, so that a bank falling away beside it shows no sawn
+// end; measured on this tree 0.68 m. The tolerance still tells the ground from a cell's floor above it.
+const FOOT = 0.68;
+ok(Math.abs(lowest - (g0 + 1 - FOOT)) < 0.2, `…standing on the levelled ground's floor (its trunk reaches down to ${lowest.toFixed(2)} m, the floor at ${g0 + 1})`);
 // 2b. ON UNTOUCHED GROUND (a sapling planted in the meadow, or a forest spreading by seed): the smooth surface is the
 // column's own unrounded height, up to a metre under the trunk's first cell; the tree stands there, not on that cell's
 // floor ("most of the trees dont grow from the ground but from like 1 meter above it", operator 2026-11-09)
@@ -57,7 +60,7 @@ ok(Math.abs(lowest - (g0 + 1 - 0.2)) < 0.25, `…standing on the levelled ground
   }
   const r = M.meshChunk(0, Math.floor(u / 16), Math.floor(v / 16), Math.floor((n0 + 1) / 16), ed, null, 0);
   const low = footOf(r, M.meshChunk(0, Math.floor(u / 16), Math.floor(v / 16), Math.floor((n0 + 1) / 16), new Map(), null, 0));
-  ok(Math.abs(low - (col.height - 0.2)) < 0.25 && col.height < n0 + 1 - 0.05,
+  ok(Math.abs(low - (col.height - FOOT)) < 0.2 && col.height < n0 + 1 - 0.05,
      `…and on untouched ground it stands on the drawn surface (its trunk reaches down to ${low.toFixed(2)} m; the ground at ${col.height.toFixed(2)}, the cell's floor at ${n0 + 1})`);
 }
 // 3. a crown cell picked

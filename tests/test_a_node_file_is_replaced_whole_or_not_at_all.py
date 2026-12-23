@@ -57,7 +57,7 @@ T.check("only durable=True waits for the disk", (plain, len(synced)) == (0, 1))
 
 # The declared exceptions: names that must stay outside the writer's scheme, and moves of a file that already exists.
 OWN = {"ops/files.py", "ops/da_store.py", "execnode/state.py", "ops/self_update.py", "config.py",
-       "posts.py", "reimburse.py"}
+       "posts.py", "reimburse.py", "ops/signup_reports.py"}   # signup_reports: a full log becomes its .old
 found = {os.path.relpath(f, _harness.ROOT) for pat in ("*.py", "ops/*.py", "loops/*.py", "execnode/*.py")
          for f in glob.glob(os.path.join(_harness.ROOT, pat)) if "os.replace(" in open(f).read()}
 T.check("no other module of the node renames files by hand", found <= OWN, sorted(found - OWN))
