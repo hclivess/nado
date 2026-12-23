@@ -1094,43 +1094,32 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div class="faint small mt" data-i18n="stats.note2">Live from the relay you're connected to.</div>
   </div>
 
-  <!-- ROLLUP (execution-layer contracts: browse / deploy / call) -->
+  <!-- CONTRACTS (#257): find one by name, read what it is and holds, use it through labelled fields. Developer tools fold
+       away at the bottom. Everything inside #cbList and #cbOne is built by interface.js (renderRollup). -->
   <div id="rollupCard" class="card hidden" data-tab="rollup">
-    <h2 data-i18n="rollup.title">Rollups — contracts</h2>
-    <div class="faint small" data-i18n="rollup.intro">Deploy and call contracts on the NADO execution layer. Deploys and calls ride L1 as ordered blobs and apply at finality (a few minutes); reads below are live from the exec node.</div>
-    <div class="mt row">
-      <div style="flex:1"><label data-i18n="rollup.namespace">Namespace</label><input id="rollupNs" value="default"></div>
-      <button class="ghost" id="rollupRefresh" style="align-self:flex-end" data-i18n="rollup.refresh">Refresh</button>
+    <h2 data-i18n="rollup.title">Contracts</h2>
+    <div id="cbHome">
+      <div class="sub" data-i18n="rollup.intro">The programs behind NADO's apps, and any that others publish. See what each one does and holds, and use it yourself.</div>
+      <input id="cbFind" type="search" placeholder="Search by name or ID" data-i18n-ph="rollup.findPh" autocomplete="off" spellcheck="false">
+      <div class="seg mt" id="cbWhose">
+        <button type="button" data-whose="all" class="on" aria-pressed="true" data-i18n="rollup.all">All</button>
+        <button type="button" data-whose="mine" aria-pressed="false" data-i18n="rollup.mine">Mine</button>
+      </div>
+      <div id="cbList" class="cb-list mt"></div>
     </div>
-    <h3 class="mt" data-i18n="rollup.contracts">Contracts</h3>
-    <div class="row">
-      <div style="flex:1"><label data-i18n="rollup.myContracts">My contracts</label>
-        <select id="rollupMine"><option value="" data-i18n="rollup.selectContract">— select a contract —</option></select></div>
-      <div style="flex:1"><label data-i18n="rollup.allContracts">All contracts (search)</label>
-        <input id="rollupAllSearch" list="rollupAllList" placeholder="search by contract id…" data-i18n-ph="rollup.searchPh" autocomplete="off" spellcheck="false">
-        <datalist id="rollupAllList"></datalist></div>
-    </div>
-    <div id="rollupDetail" class="mt"></div>
-    <h3 class="mt" data-i18n="rollup.callHead">Call a method</h3>
-    <select id="rollupCallMethodSel"><option value="" data-i18n="rollup.selectMethod">— method —</option></select>
-    <div id="rollupMethodDoc" class="faint small mt"></div>
-    <div id="rollupArgs" class="mt"></div>
-    <input id="rollupCallArgs" class="mono mt hidden" placeholder='args as JSON, e.g. ["ndoBob", 250]' data-i18n-ph="rollup.argsPh">
-    <div class="row mt">
-      <button class="primary" id="rollupCall" data-i18n="rollup.callWrite">Call (write)</button>
-      <button class="ghost" id="rollupView" data-i18n="rollup.viewRead">View (read-only)</button>
-      <span id="rollupCallMsg" class="small"></span>
-    </div>
-    <div id="rollupViewResult" class="mono mt"></div>
-    <h3 class="mt" data-i18n="rollup.history">Call history</h3>
-    <div id="rollupHistory" class="small"></div>
-    <h3 class="mt" data-i18n="rollup.deployHead">Deploy a contract</h3>
-    <div class="row">
-      <select id="rollupExample" style="flex:1"><option value="" data-i18n="rollup.pickExample">— pick an example —</option></select>
-      <button class="ghost" id="rollupLoadExample" data-i18n="rollup.load">Load</button>
-    </div>
-    <textarea id="rollupCode" class="mono mt" rows="6" placeholder='{"get":[["PUSH","c"],["MLOAD","n"],["RETURN"]]}'></textarea>
-    <div class="row mt"><button class="primary" id="rollupDeploy" data-i18n="rollup.deploy">Deploy</button><span id="rollupDeployMsg" class="small"></span></div>
+    <div id="cbOne" class="hidden"></div>
+    <details class="disc mt" id="cbHist"><summary data-i18n="rollup.history">Your calls</summary><div id="rollupHistory" class="small"></div></details>
+    <details class="disc" id="cbDev"><summary data-i18n="rollup.dev">For developers</summary>
+      <label for="rollupNs" data-i18n="rollup.namespace">Namespace</label><input id="rollupNs" value="default" autocomplete="off" spellcheck="false">
+      <h3 class="mt" data-i18n="rollup.deployHead">Publish a contract</h3>
+      <div class="row">
+        <select id="rollupExample"><option value="" data-i18n="rollup.pickExample">— pick an example —</option></select>
+        <button class="ghost" id="rollupLoadExample" data-i18n="rollup.load">Load</button>
+      </div>
+      <textarea id="rollupCode" class="mono mt" rows="6" aria-label="JSON" placeholder='{"get":[["MOVI",0,0,1],["RET",0,0,0]]}'></textarea>
+      <div class="mt"><button class="primary" id="rollupDeploy" data-i18n="rollup.deploy">Publish</button></div>
+      <div id="rollupDeployMsg" class="small mt"></div>
+    </details>
   </div>
 
   <!-- SETTLEMENT (L2 settlement-layer status, read-only) -->

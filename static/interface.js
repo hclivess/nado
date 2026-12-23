@@ -28,6 +28,7 @@ import { flagSvg, ccBadge } from "./flags.js";
 import * as ADT from "./airdrop-tree.js";
 import { icon, medal as medalIcon, osLogo } from "./icons.js";   // the wallet's drawn icons — never emoji (#233)   // the airdrop contract's Merkle tree (execnode/games/airdrop.py)
 import { APP_ADS, adScene, adIcon } from "./app-ads.js";   // picture ads for NADO's own apps (renderAppAds)   // drawn country flags (emoji flags do not render on Windows)
+import { APP_CONTRACTS, SERVICE_CONTRACTS, FIELD_KEYS, isAddressField, methodsOf, fieldValue, plainJson, entriesOf, words } from "./contract-book.js";   // what a contract is, for the Contracts tab
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
 // empty. The Stwo prover (stark/stwo_js.js) is imported on demand. tests/test_the_wallet_builds_only_stwo_notes.mjs.
@@ -12875,44 +12876,51 @@ function showTab(name) {
 }
 
 /* ----------------------------------------------------------------------------------------------
- * ROLLUP tab — browse / deploy / call execution-layer contracts. Deploys & calls ride L1 as ordered
- * `blob` txs (apply at finality); reads are live from the exec node. Contract runtimes are pluggable.
+ * CONTRACTS tab (#257): find a contract by name, read what it is and holds, use it through labelled fields. Deploys and
+ * calls ride L1 as ordered `blob` txs (apply at finality); reads are live from the exec node. What a contract IS (the app
+ * behind an id, which actions only read, which take money) comes from static/contract-book.js; this is the page.
  * -------------------------------------------------------------------------------------------- */
+const CB_PAGE = 40, CB_ENTRIES = 12;
 let _rollupExamples = null, _rollupWired = false, _rollupContracts = {}, _rollupActive = "", _rollupLoadedAbi = {}, _rollupLoadedCode = "";
+let _cbWhose = "all", _cbShown = CB_PAGE, _cbListed = "", _cbDown = false;
 function rollupNs() { const v = ($("rollupNs").value || "").trim(); return v || "default"; }
+const _cbMe = () => state.wallet && state.wallet.address;
 
 async function renderRollup() {
   rollupWire();
-  await rollupLoadExamples();
-  await rollupRefresh();
+  cbShow(_rollupActive);
   rollupRenderHistory();
+  await Promise.all([rollupLoadExamples(), rollupRefresh(), cbLoadAll("")]);
 }
 
 function rollupWire() {
   if (_rollupWired) return;
   _rollupWired = true;
-  $("rollupRefresh").onclick = () => rollupRefresh();
   $("rollupLoadExample").onclick = () => {
     const k = $("rollupExample").value, ex = k && _rollupExamples && _rollupExamples[k];
     if (ex) { $("rollupCode").value = JSON.stringify(ex.code, null, 1); _rollupLoadedAbi = ex.abi || {}; _rollupLoadedCode = $("rollupCode").value; }
   };
-  $("rollupDeploy").onclick = () => rollupDeploy();
-  $("rollupCall").onclick = () => rollupCall();
-  $("rollupView").onclick = () => rollupView();
-  $("rollupCallMethodSel").onchange = () => rollupRenderArgs(_rollupActive, $("rollupCallMethodSel").value);
-  $("rollupMine").onchange = () => { if ($("rollupMine").value) rollupSelectContract($("rollupMine").value, "mine"); };
-  // "All contracts" is a search-as-you-type datalist — SCALES to any number of contracts: each keystroke
-  // queries the node by cid PREFIX (bounded to 50 rows), and picking a full cid selects it.
-  let _rst;
-  $("rollupAllSearch").oninput = () => {
-    const v = $("rollupAllSearch").value.trim();
-    if (_rollupContracts[v]) { rollupSelectContract(v, "all"); return; }   // a full cid chosen from the list
-    clearTimeout(_rst); _rst = setTimeout(() => rollupSearchAll(v), 250);
+  $("rollupDeploy").onclick = (e) => cbBusy(e.currentTarget, rollupDeploy);
+  // another namespace is another set of contracts: nothing listed for the old one may stay on the page
+  $("rollupNs").onchange = () => { _rollupContracts = {}; _cbListed = ""; cbShow(""); rollupRenderHistory(); rollupRefresh(); cbLoadAll(""); };
+  for (const b of $("cbWhose").querySelectorAll("button")) b.onclick = () => {
+    _cbWhose = b.dataset.whose; _cbShown = CB_PAGE;
+    for (const x of $("cbWhose").querySelectorAll("button")) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }
+    cbRenderList();
+  };
+  // Names are matched on the page; an id the page has not listed yet is asked from the node by prefix (at most 50 rows),
+  // so the search reaches any number of contracts.
+  let t;
+  $("cbFind").oninput = () => {
+    _cbShown = CB_PAGE; cbRenderList(); clearTimeout(t);
+    const q = $("cbFind").value.trim();
+    if (/^[0-9a-f]{3,64}$/i.test(q)) t = setTimeout(() => cbLoadAll(q.toLowerCase()), 250);
   };
   if (!window._rollupTimer) window._rollupTimer = setInterval(() => {
-    if (state.activeTab === "rollup" && state.wallet) rollupRefresh();   // pending deploys land without a manual refresh
+    if (state.activeTab === "rollup" && state.wallet) { rollupRefresh(); if (_cbDown) cbLoadAll(""); }   // pending deploys land without a manual refresh
   }, 15000);
 }
+async function cbBusy(btn, fn) { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
 
 async function rollupLoadExamples() {
   if (_rollupExamples) return;
@@ -12923,7 +12931,7 @@ async function rollupLoadExamples() {
     for (const name of Object.keys(_rollupExamples)) {
       const o = document.createElement("option"); o.value = name; o.textContent = name; sel.appendChild(o);
     }
-  } catch (e) { _rollupExamples = {}; }
+  } catch (e) { _rollupExamples = null; }   // tried again on the next visit
 }
 
 // pending deploys tracked locally (per ns) so the pickers show them BEFORE they land at finality
@@ -12951,141 +12959,259 @@ function rollupAddPending(ns, cid, methods, abi) {
   const p = rollupPendLoad(); (p[ns] = p[ns] || {})[cid] = { methods, abi: abi || {}, ts: Date.now() }; rollupPendSave(p);
 }
 
-// refresh MY contracts (deployer-filtered + bounded) + local pending; the "all" picker is search-driven so it
-// never bulk-loads. _rollupContracts ACCUMULATES (mine + whatever you've searched/selected) for method lookup.
+function _cbKeep(c) {
+  const old = _rollupContracts[c.cid] || {};
+  _rollupContracts[c.cid] = { cid: c.cid, methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {},
+    upgradable: !!c.upgradable, code: old.code, storage: old.storage };
+}
+// MY contracts (asked by publisher) + the deploys still on their way; the rest comes from cbLoadAll / the search.
 async function rollupRefresh() {
-  const ns = rollupNs(), me = state.wallet && state.wallet.address;
+  const ns = rollupNs(), me = _cbMe();
   let cs = [];
   if (me) {
     try { cs = ((await (await fetch(execBase() + "/exec/contracts?ns=" + encodeURIComponent(ns)
       + "&deployer=" + encodeURIComponent(me) + "&limit=200", { cache: "no-store" })).json()).contracts) || []; }
     catch (e) { /* exec node unreachable -> still show local pending */ }
   }
-  cs.forEach((c) => { _rollupContracts[c.cid] = { methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {} }; });
+  if (ns !== rollupNs()) return;
+  cs.forEach(_cbKeep);
   const onchain = new Set(cs.map((c) => c.cid));
   const pend = rollupPendLoad(), pendNs = pend[ns] || {};
   let changed = false;
   for (const cid of Object.keys(pendNs)) {
-    if (onchain.has(cid)) { delete pendNs[cid]; changed = true; }         // landed on-chain -> drop the pending copy
-    else _rollupContracts[cid] = { methods: pendNs[cid].methods || [], deployer: me, pending: true, abi: pendNs[cid].abi || {} };
+    if (onchain.has(cid)) {                                               // landed on-chain -> drop the pending copy
+      delete pendNs[cid]; changed = true;
+      if (_rollupActive === cid) cbShow(cid);
+    } else _rollupContracts[cid] = { cid, methods: pendNs[cid].methods || [], deployer: me, pending: true, abi: pendNs[cid].abi || {} };
   }
   if (changed) { pend[ns] = pendNs; rollupPendSave(pend); }
-  rollupFillMine();
+  cbRenderList();
 }
-
-function _rollupOpt(cid, info) {
-  const o = document.createElement("option"); o.value = cid;
-  o.textContent = cid.slice(0, 12) + "… · " + (info.methods.join(", ") || "—") + (info.pending ? "  (" + i18("rollup.pendingTag", "pending") + ")" : "");
-  return o;
-}
-
-function rollupFillMine() {
-  const me = state.wallet && state.wallet.address;
-  const sel = $("rollupMine"), ph = sel.firstElementChild;                // keep the "— select —" placeholder
-  sel.innerHTML = ""; sel.appendChild(ph);
-  for (const cid of Object.keys(_rollupContracts)) {
-    if (_rollupContracts[cid].deployer !== me) continue;
-    sel.appendChild(_rollupOpt(cid, _rollupContracts[cid]));
-  }
-  sel.value = [...sel.options].some((o) => o.value === _rollupActive) ? _rollupActive : "";
-}
-
-// search ALL contracts by cid prefix (bounded to 50) -> the datalist; caches results for method lookup
-async function rollupSearchAll(q) {
-  const dl = $("rollupAllList"); if (!dl) return;
+async function cbLoadAll(prefix) {
+  const ns = rollupNs();
   try {
-    const u = execBase() + "/exec/contracts?ns=" + encodeURIComponent(rollupNs())
-      + (q ? "&prefix=" + encodeURIComponent(q) : "") + "&limit=50";
-    const cs = ((await (await fetch(u, { cache: "no-store" })).json()).contracts) || [];
-    dl.innerHTML = "";
-    for (const c of cs) {
-      _rollupContracts[c.cid] = { methods: c.methods || [], deployer: c.deployer, pending: false, abi: c.abi || {} };
-      const o = document.createElement("option"); o.value = c.cid;
-      o.label = c.cid.slice(0, 12) + "… · " + (c.methods || []).join(", ");
-      dl.appendChild(o);
-    }
-  } catch (e) { /* exec node unreachable */ }
+    const r = await fetch(execBase() + "/exec/contracts?ns=" + encodeURIComponent(ns)
+      + (prefix ? "&prefix=" + encodeURIComponent(prefix) + "&limit=50" : "&limit=200"), { cache: "no-store" });
+    const cs = r.ok ? (await r.json()).contracts || [] : null;
+    if (ns !== rollupNs()) return;
+    _cbDown = !cs;
+    (cs || []).forEach(_cbKeep);
+  } catch (e) { _cbDown = true; }
+  _cbListed = ns;
+  cbRenderList();
 }
 
-function rollupSelectContract(cid, from) {
-  _rollupActive = cid;
-  if (from === "mine") $("rollupAllSearch").value = "";                   // one picker active at a time
-  else { $("rollupMine").value = ""; $("rollupAllSearch").value = cid; }
-  rollupLoadMethods(cid);
-  rollupShowDetail(cid);
+// what the page calls a contract: {name, line, ad} — an app's own name and line, a service's, or its short id
+const SVG_CONTRACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>';
+function cbFace(cid) {
+  const slug = rollupNs() === "default" ? APP_CONTRACTS[cid] : null, ad = slug && APP_ADS.find((a) => a.slug === slug);
+  if (ad) return { name: _adName(ad), line: i18("ads." + slug, ""), ad };
+  const svc = rollupNs() === "default" ? SERVICE_CONTRACTS[cid] : null;
+  if (svc) return { ours: true, name: i18("rollup." + svc, svc), line: i18("rollup." + svc + "Line", "") };
+  const n = ((_rollupContracts[cid] || {}).methods || []).filter((m) => m !== "_view").length;
+  return { name: shortMid(cid, 8, 4), line: i18("rollup.nActions", "{n} {n|one:action|other:actions}", { n }), id: true };
 }
+function _cbIcon(f) {
+  const s = document.createElement("span"); s.className = "cb-ic" + (f.ad ? "" : " plain"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = f.ad ? adIcon(f.ad) : SVG_CONTRACT;                       // our own art, no outside content
+  return s;
+}
+function _cbEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-function rollupLoadMethods(cid) {
-  const sel = $("rollupCallMethodSel");
-  sel.innerHTML = "";
-  const ph = document.createElement("option"); ph.value = ""; ph.textContent = i18("rollup.selectMethod", "— method —"); sel.appendChild(ph);
-  for (const m of ((_rollupContracts[cid] || {}).methods || [])) {
-    const o = document.createElement("option"); o.value = m; o.textContent = m; sel.appendChild(o);
+function cbRenderList() {
+  const box = $("cbList"), me = _cbMe(), q = $("cbFind").value.trim().toLowerCase();
+  const rank = (c) => c.pending ? 0 : c.f.ad ? 1 : c.f.ours ? 2 : 3;
+  const mine = Object.values(_rollupContracts).filter((c) => _cbWhose !== "mine" || (me && c.deployer === me));
+  const rows = mine.map((c) => Object.assign({}, c, { f: cbFace(c.cid) }))
+    .filter((c) => !q || c.cid.startsWith(q) || c.f.name.toLowerCase().includes(q) || c.f.line.toLowerCase().includes(q))
+    .sort((a, b) => rank(a) - rank(b) || a.f.name.localeCompare(b.f.name));
+  box.textContent = "";
+  if (!rows.length) {
+    box.append(_cbEl("div", "faint small", _cbDown ? i18("rollup.execDown", "Execution node unreachable.")
+      : _cbListed !== rollupNs() ? i18("rollup.loading", "Loading…")
+      : q ? i18("rollup.noMatch", "Nothing matches “{q}”.", { q: $("cbFind").value.trim() })
+      : _cbWhose === "mine" ? i18("rollup.noneMine", "Contracts you publish appear here.")
+      : i18("rollup.none", "No contracts in this namespace yet.")));
+    return;
   }
-  rollupRenderArgs(cid, "");   // reset arg inputs + doc for the new contract
+  for (const c of rows.slice(0, _cbShown)) {
+    const b = _cbEl("button", "cb-row" + (c.pending ? " pending" : "")); b.type = "button";
+    const w = _cbEl("span", "cb-words"); w.append(_cbEl("b", c.f.id ? "mono" : "", c.f.name), _cbEl("span", "faint small", c.f.line));
+    b.append(_cbIcon(c.f), w);
+    if (c.pending) b.append(_cbEl("span", "badge idle", i18("rollup.pendingTag", "pending")));
+    b.onclick = () => cbShow(c.cid);
+    box.append(b);
+  }
+  if (rows.length > _cbShown) {
+    const m = _cbEl("button", "ghost", i18("rollup.more", "Show more")); m.type = "button";
+    m.onclick = () => { _cbShown += CB_PAGE; cbRenderList(); };
+    box.append(m);
+  }
 }
 
-// render labelled arg inputs + the method's doc from the contract ABI; if the method has no ABI, fall back
-// to a raw JSON args field so any contract is still callable.
-function rollupRenderArgs(cid, method) {
-  const doc = $("rollupMethodDoc"), box = $("rollupArgs"), jsonf = $("rollupCallArgs");
-  doc.textContent = ""; box.innerHTML = "";
-  const info = _rollupContracts[cid] || {};
-  const abi = (info.abi || {})[method];
-  let argNames = null;
-  if (method && abi) {                                  // ABI -> named, documented arg fields
-    if (abi.doc) doc.textContent = abi.doc;
-    argNames = abi.args || [];
-  } else if (method && info.code && info.code[method]) { // no ABI -> infer arg COUNT from the bytecode's ARG(i)
-    let maxi = -1;
-    for (const ins of info.code[method]) if (ins[0] === "ARG" && typeof ins[1] === "number") maxi = Math.max(maxi, ins[1]);
-    argNames = Array.from({ length: maxi + 1 }, (_, i) => "arg" + i);
-  }
-  if (argNames) {
-    jsonf.classList.add("hidden");
-    argNames.forEach((name, i) => {
-      const wrap = document.createElement("div"); wrap.className = "mt";
-      const lab = document.createElement("label"); lab.textContent = name; wrap.appendChild(lab);
-      const inp = document.createElement("input"); inp.className = "rollup-arg"; inp.dataset.i = i; inp.placeholder = name;
-      wrap.appendChild(inp); box.appendChild(wrap);
+// open one contract ("" = back to the list)
+function cbShow(cid) {
+  _rollupActive = cid || "";
+  $("cbHome").classList.toggle("hidden", !!cid); $("cbOne").classList.toggle("hidden", !cid);
+  if (cid) cbRenderOne(cid);
+}
+async function cbRenderOne(cid) {
+  const box = $("cbOne"), info = _rollupContracts[cid] || { cid, methods: [], abi: {} }, f = cbFace(cid);
+  box.textContent = "";
+  const back = _cbEl("button", "ghost cb-back", "‹ " + i18("rollup.back", "All contracts")); back.type = "button"; back.onclick = () => cbShow("");
+  const head = _cbEl("div", "cb-head"), w = _cbEl("div", "cb-words");
+  w.append(_cbEl("h3", f.id ? "mono" : "", f.name), _cbEl("div", "faint small", f.line)); head.append(_cbIcon(f), w);
+  if (f.ad) { const a = _cbEl("a", "btn", i18("rollup.openApp", "Open the app")); a.href = f.ad.url; a.target = "_blank"; a.rel = "noopener"; head.append(a); }
+  const facts = _cbEl("div", "kv cb-facts mt"), fact = (k, v) => { facts.append(_cbEl("div", "k", k)); const d = _cbEl("div", "v"); d.append(v); facts.append(d); return d; };
+  const id = _cbEl("button", "copy ghost mono", shortMid(cid, 10, 6)); id.type = "button"; id.title = cid;
+  id.setAttribute("aria-label", i18("rollup.copyId", "Copy ID") + " " + cid);
+  id.onclick = async () => { if (await copyToClipboard(cid)) toast(i18("rollup.copied", "ID copied"), "info", 2500); };
+  fact(i18("rollup.id", "ID"), id);
+  if (info.deployer) fact(i18("rollup.by", "Published by"), info.deployer === _cbMe() ? i18("rollup.you", "you") : shortMid(info.deployer, 10, 6)).title = info.deployer;
+  const holds = fact(i18("rollup.holds", "Holds"), "…");
+  if (!info.pending) fact(i18("rollup.code", "Its code"), info.upgradable ? i18("rollup.canChange", "its publisher can update it") : i18("rollup.fixed", "fixed for good"));
+  const body = _cbEl("div");
+  box.append(back, head, facts, body);
+  if (info.pending) { holds.textContent = "0 NADO"; body.append(_cbEl("div", "faint small mt", i18("rollup.pendingDetail", "On its way. It is ready to use in a few minutes."))); return; }
+  body.append(_cbEl("div", "faint small mt", i18("rollup.loading", "Loading…")));
+  const ns = encodeURIComponent(rollupNs());
+  const [bank, c] = await Promise.all([
+    fetch(execBase() + "/exec/bridge?ns=" + ns, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+    fetch(execBase() + "/exec/contract?ns=" + ns + "&cid=" + encodeURIComponent(cid), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)]);
+  if (_rollupActive !== cid || !body.isConnected) return;                 // another contract was opened meanwhile
+  holds.textContent = bank ? rawToNado(bnum((bank.balances || {})[cid] || 0)) + " NADO" : "—";
+  body.textContent = "";
+  if (!c) { body.append(_cbEl("div", "faint small mt", i18("rollup.execDown", "Execution node unreachable."))); if (!info.methods.length) return; }
+  else { info.code = c.code; info.storage = c.storage || {}; }
+  const ms = methodsOf(info.methods, info.abi, info.code);
+  const acts = ms.filter((m) => !m.reads), looks = ms.filter((m) => m.reads);
+  if (looks.length) { body.append(_cbEl("h3", "mt", i18("rollup.look", "Look something up"))); looks.forEach((m) => body.append(_cbMethod(cid, f, m))); }
+  if (acts.length) { body.append(_cbEl("h3", "mt", i18("rollup.act", "What you can do"))); acts.forEach((m) => body.append(_cbMethod(cid, f, m))); }
+  if (c) body.append(_cbStored(info.storage));
+}
+
+// One method: its name, what it does with money, and (opened) its fields and its one button.
+function _cbMethod(cid, f, m) {
+  const d = _cbEl("details", "disc cb-m"), s = _cbEl("summary"), nm = _cbEl("span", "cb-mname", words(m.name));
+  s.append(nm);
+  if (m.takes) s.append(_cbEl("span", "badge go", i18("rollup.takes", "you pay in")));
+  if (m.pays) s.append(_cbEl("span", "badge idle", i18("rollup.pays", "pays out")));
+  d.append(s);
+  d.addEventListener("toggle", () => {
+    if (!d.open || d.dataset.built) return;
+    d.dataset.built = "1";
+    const form = _cbEl("form", "cb-form"); form.noValidate = true;
+    if (m.doc) form.append(_cbEl("div", "faint small", m.doc));
+    const uid = "cb_" + m.name;
+    const field = (id, label, el) => { const l = _cbEl("label", "", label); l.htmlFor = id; el.id = id; el.autocomplete = "off"; el.spellcheck = false; form.append(l, el); return el; };
+    const inputs = (m.args || []).map((a, i) => {
+      const k = FIELD_KEYS[a], g = /^field(\d+)$/.exec(a);
+      const el = field(uid + "_" + i, k ? i18("rollup.f." + k, words(a)) : g ? i18("rollup.f.nth", "Value {n}", { n: g[1] }) : words(a), _cbEl("input"));
+      if (isAddressField(a) && _cbMe()) {
+        const me = _cbEl("button", "ghost cb-me", i18("rollup.useMine", "Use my address")); me.type = "button"; me.onclick = () => { el.value = _cbMe(); };
+        form.append(me);
+      }
+      return el;
     });
-    if (!argNames.length) box.innerHTML = '<span class="faint small">' + escapeHtml(i18("rollup.noArgs", "no arguments")) + '</span>';
-  } else if (method) {
-    jsonf.classList.remove("hidden");   // code not loaded yet -> raw JSON fallback (re-renders once detail arrives)
-  } else {
-    jsonf.classList.add("hidden");
-  }
+    const raw = m.args ? null : field(uid + "_json", i18("rollup.rawArgs", "Values as a JSON list"), _cbEl("input", "mono"));
+    let pay = null;
+    if (m.takes) { pay = field(uid + "_pay", i18("rollup.payIn", "NADO to pay in"), _cbEl("input")); pay.inputMode = "decimal"; pay.placeholder = "0"; }
+    const go = _cbEl("button", m.reads ? "" : "primary", m.reads ? i18("rollup.read", "Look up") : i18("rollup.send", "Send")); go.type = "submit";
+    const out = _cbEl("div", "cb-out small"); out.setAttribute("role", "status");
+    form.append(go, out);
+    form.onsubmit = (e) => { e.preventDefault(); cbBusy(go, () => cbRun(cid, f, m, inputs, raw, pay, out)); };
+    d.append(form);
+  });
+  return d;
 }
 
-async function rollupShowDetail(cid) {
-  const d = $("rollupDetail"), info = _rollupContracts[cid] || { methods: [], pending: false };
-  const head = '<div class="label">' + i18("rollup.contractId", "Contract") + '</div><div class="addr small break">' + escapeHtml(cid) + '</div>'
-    + '<div class="label mt">' + i18("rollup.methods", "Methods") + '</div><div class="mono small">' + escapeHtml(info.methods.join(", ") || "—") + '</div>';
-  if (info.pending) { d.innerHTML = head + '<div class="faint small mt">' + escapeHtml(i18("rollup.pendingDetail", "Pending — appears once applied at finality (a few minutes).")) + '</div>'; return; }
-  d.innerHTML = head + '<div class="faint small mt">' + escapeHtml(i18("rollup.loading", "Loading…")) + '</div>';
+async function cbRun(cid, f, m, inputs, raw, pay, out) {
+  const say = (t, cls) => { out.textContent = t; out.className = "cb-out small" + (cls ? " " + cls : ""); };
+  say("");
+  let args;
+  if (raw) {
+    try { args = JSON.parse(raw.value.trim() || "[]"); if (!Array.isArray(args)) throw 0; }
+    catch (e) { say(i18("rollup.badArgs", "Args must be a JSON array."), "err"); return; }
+  } else {
+    args = inputs.map((el) => fieldValue(el.value));
+    const miss = args.indexOf(null);
+    if (miss >= 0) { say(i18("rollup.fillAll", "Fill in every field first."), "err"); inputs[miss].focus(); return; }
+  }
+  if (m.reads) return cbRead(cid, m, args, say);
+  let value = 0n;
+  if (pay && pay.value.trim()) {
+    try { value = nadoToRaw(pay.value.trim()); } catch (e) { say(e.message, "err"); pay.focus(); return; }
+    // the amount leaves the PLAYABLE balance; a call it cannot cover would be sent, cost its fee and do nothing
+    const b = await fetch(execBase() + "/exec/bridge?provisional=1", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (!b) { say(i18("rollup.execDown", "Execution node unreachable."), "err"); return; }
+    const have = bnum((b.balances || {})[_cbMe()] || 0);
+    if (value > have) { say(i18("rollup.needPlay", "You have {a} NADO playable. Move more in first.", { a: rawToNado(have) }), "err"); return; }
+  }
+  const latest = await getLatestBlock();
+  if (!latest) { say(i18("rollup.relayDown", "Relay unavailable."), "err"); return; }
+  const fee = await currentFeeRaw(), ns = rollupNs();
+  const rows = [{ k: i18("rollup.contractId", "Contract"), v: f.name }]
+    .concat(inputs.map((el, i) => ({ k: el.previousElementSibling.textContent, v: String(args[i]) })));
+  if (raw && args.length) rows.push({ k: raw.previousElementSibling.textContent, v: plainJson(args) });
+  if (value > 0n) rows.push({ k: i18("rollup.youPay", "You pay in"), v: rawToNado(value) + " NADO" });
+  rows.push({ k: i18("dlg.fee", "Network fee"), v: rawToNado(fee) + " NADO" });
+  if (!await uiConfirm({ title: words(m.name), rows, confirmText: i18("rollup.send", "Send") })) { say(i18("msg.cancelled", "Cancelled.")); return; }
+  const payload = { op: "call", contract: cid, method: m.name, args };
+  if (value > 0n) payload.value = value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
+  if (ns !== "default") payload.ns = ns;
+  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
+    guardFrom(latest.block_number));   // propagation delay (anti-reorg)
+  const res = await submitTransaction(tx);
+  const ok = !!(res.data && res.data.result);
+  const status = ok ? i18("rollup.histSent", "sent") : i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
+  say(ok ? i18("rollup.callSent", "Sent. It takes effect in a few minutes.") : status, ok ? "ok" : "err");
+  // STAMP THE BLOCK, not just the clock. A contract call is ordered by BLOCK, and a wall-clock time is
+  // the one thing that cannot be compared against chain state later; `blk` is the tip this call was
+  // submitted against, so the entry can be lined up with the explorer and with when it actually applied.
+  rollupHistLog(ns, { cid, method: m.name, args: args.map((a) => typeof a === "bigint" ? String(a) : a), ok, status,
+                      paid: value > 0n ? String(value) : undefined, ts: Date.now(), blk: latest.block_number });
+}
+
+async function cbRead(cid, m, args, say) {
+  say(i18("rollup.loading", "Loading…"));
+  const ns = rollupNs();
   try {
-    const r = await fetch(execBase() + "/exec/contract?ns=" + encodeURIComponent(rollupNs()) + "&cid=" + encodeURIComponent(cid), { cache: "no-store" });
-    const c = r.ok ? await r.json() : {};
-    if (c.code) { info.code = c.code; if ($("rollupCallMethodSel").value) rollupRenderArgs(cid, $("rollupCallMethodSel").value); }  // now that we have the bytecode, infer arg fields
-    d.innerHTML = head + '<div class="label mt">' + i18("rollup.storage", "Storage") + '</div><pre class="mono small">' + escapeHtml(JSON.stringify(c.storage || {}, null, 1)) + '</pre>';
-  } catch (e) { d.innerHTML = head; }
+    const res = await fetch(execBase() + "/exec/view?ns=" + encodeURIComponent(ns) + "&cid=" + encodeURIComponent(cid)
+      + "&method=" + encodeURIComponent(m.name) + "&args=" + encodeURIComponent(plainJson(args)), { cache: "no-store" });
+    // a busy exec node answers 429 (execnode.h_view slots full): say so, never show it as a null result
+    if (!res.ok) { say(i18("err.relayHttp", "The relay is unreachable right now (HTTP {s}). Please try again in a moment.", { s: String(res.status) }), "err"); return; }
+    const j = await res.json();
+    say(j.result == null ? i18("rollup.noAnswer", "No answer for these values.") : i18("rollup.result", "Answer: ") + j.result, j.result == null ? "" : "cb-answer");
+  } catch (e) { say(i18("rollup.execDown", "Execution node unreachable."), "err"); }
 }
 
-function _rollupParams() {
-  const msg = $("rollupCallMsg"); msg.textContent = "";
-  if (!_rollupActive) { msg.textContent = i18("rollup.needContract", "Select a contract first."); return null; }
-  const method = ($("rollupCallMethodSel").value || "").trim();
-  if (!method) { msg.textContent = i18("rollup.needMethod", "Select a method."); return null; }
-  let args = [];
-  const inputs = [...$("rollupArgs").querySelectorAll(".rollup-arg")].sort((a, b) => a.dataset.i - b.dataset.i);
-  if (inputs.length) {
-    // a number typed -> a number; anything else stays a string (matches the VM's int/str values)
-    args = inputs.map((el) => { const raw = el.value.trim(); if (raw === "") return ""; try { const v = JSON.parse(raw); return (typeof v === "number" || typeof v === "string") ? v : raw; } catch { return raw; } });
-  } else {
-    const raw = ($("rollupCallArgs").value || "").trim();
-    if (raw) { try { args = JSON.parse(raw); if (!Array.isArray(args)) throw 0; } catch (e) { msg.textContent = i18("rollup.badArgs", "Args must be a JSON array."); return null; } }
-  }
-  return { cid: _rollupActive, method, args };
+// What the contract keeps: one entry per number, found by typing the number or an address; the raw data under it.
+function _cbStored(storage) {
+  const d = _cbEl("details", "disc mt"), all = entriesOf(storage);
+  d.append(_cbEl("summary", "", i18("rollup.keeps", "What it has stored")));
+  d.addEventListener("toggle", () => {
+    if (!d.open || d.dataset.built) return;
+    d.dataset.built = "1";
+    if (!all.length) { d.append(_cbEl("div", "faint small", i18("rollup.keepsNone", "Nothing stored yet."))); return; }
+    const find = _cbEl("input"); find.type = "search"; find.placeholder = i18("rollup.findEntry", "Find a number or an address"); find.setAttribute("aria-label", find.placeholder);
+    const list = _cbEl("div", "cb-list mt"); let shown = CB_ENTRIES;
+    const val = (v) => v === _cbMe() ? i18("rollup.you", "you") : typeof v === "string" ? v : JSON.stringify(v);
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      const hit = all.filter((e) => !q || String(e.id || "").toLowerCase().startsWith(q) || e.fields.some(([, v]) => typeof v === "string" && v.toLowerCase().startsWith(q)));
+      list.textContent = "";
+      if (!hit.length) list.append(_cbEl("div", "faint small", i18("rollup.noMatch", "Nothing matches “{q}”.", { q: find.value.trim() })));
+      for (const e of hit.slice(0, shown)) {
+        const it = _cbEl("div", "cb-entry"); if (e.id !== null) it.append(_cbEl("b", "mono", "#" + e.id));
+        const kv = _cbEl("div", "kv"); for (const [k, v] of e.fields) kv.append(_cbEl("div", "k mono", k), _cbEl("div", "v", val(v)));
+        it.append(kv); list.append(it);
+      }
+      if (hit.length > shown) { const m = _cbEl("button", "ghost", i18("rollup.more", "Show more")); m.type = "button"; m.onclick = () => { shown += CB_ENTRIES * 2; draw(); }; list.append(m); }
+    };
+    find.oninput = () => { shown = CB_ENTRIES; draw(); };
+    d.append(find, list); draw();
+  });
+  return d;
 }
 
 async function rollupDeploy() {
@@ -13110,46 +13236,10 @@ async function rollupDeploy() {
     msg.innerHTML = i18("rollup.deployedAs", "Deployed as") + ' <span class="addr">' + escapeHtml(cid)
       + '</span> — ' + escapeHtml(i18("rollup.afterFinality", "live after finality (a few minutes)."));
     await rollupRefresh();
-    rollupSelectContract(cid, "mine");                                    // auto-select it, ready to call
+    cbShow(cid);                                                          // open it: it says it is on its way
   } else {
     msg.textContent = i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
   }
-}
-
-async function rollupCall() {
-  const p = _rollupParams(); if (!p) return;
-  const latest = await getLatestBlock();
-  if (!latest) { $("rollupCallMsg").textContent = i18("rollup.relayDown", "Relay unavailable."); return; }
-  const payload = { op: "call", contract: p.cid, method: p.method, args: p.args };
-  const ns = rollupNs(); if (ns !== "default") payload.ns = ns;
-  const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, MIN_TX_FEE, nowSeconds(),
-    guardFrom(latest.block_number));   // propagation delay (anti-reorg)
-  const res = await submitTransaction(tx);
-  const ok = !!(res.data && res.data.result);
-  const status = ok ? i18("rollup.histSent", "sent (applies at finality)") : i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
-  $("rollupCallMsg").textContent = ok ? i18("rollup.callSent", "Call submitted — state updates after finality.") : status;
-  // STAMP THE BLOCK, not just the clock. A contract call is ordered by BLOCK, and a wall-clock time is
-  // the one thing that cannot be compared against chain state later; `blk` is the tip this call was
-  // submitted against, so the entry can be lined up with the explorer and with when it actually applied.
-  rollupHistLog(ns, { cid: p.cid, method: p.method, args: p.args, ok, status,
-                      ts: Date.now(), blk: latest.block_number });
-}
-
-async function rollupView() {
-  const p = _rollupParams(); if (!p) return;
-  const out = $("rollupViewResult"); out.textContent = i18("rollup.loading", "Loading…");
-  const ns = rollupNs();
-  try {
-    const u = execBase() + "/exec/view?ns=" + encodeURIComponent(ns) + "&cid=" + encodeURIComponent(p.cid)
-      + "&method=" + encodeURIComponent(p.method) + "&args=" + encodeURIComponent(JSON.stringify(p.args));
-    const res = await fetch(u, { cache: "no-store" });
-    // a busy exec node answers 429 (execnode.h_view slots full): say so, never show it as a null result
-    if (res.status === 429) { out.textContent = i18("err.relayHttp", "The relay is unreachable right now (HTTP {s}). Please try again in a moment.", { s: "429" }); return; }
-    const j = await res.json();
-    out.textContent = i18("rollup.result", "Result: ") + JSON.stringify(j.result);
-    rollupHistLog(ns, { cid: p.cid, method: p.method, args: p.args, ok: true,
-                        status: "→ " + JSON.stringify(j.result), ts: Date.now(), blk: state.latest });
-  } catch (e) { out.textContent = i18("rollup.execDown", "Execution node unreachable."); }
 }
 
 // per-namespace local call history (last 30) shown in the tab — immediate feedback for what you called
@@ -13173,8 +13263,9 @@ function rollupRenderHistory() {
                              + `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}` : "";
     return when + (e.blk != null ? "  ·  #" + e.blk : "");
   };
-  el.innerHTML = arr.map((e) => '<div class="rollup-hist"><span class="mono">' + escapeHtml((e.cid || "").slice(0, 10)) + '….' + escapeHtml(e.method)
-    + '(' + escapeHtml(JSON.stringify(e.args)) + ')</span> <span class="' + (e.ok ? "faint" : "err") + '">' + escapeHtml(e.status) + '</span> '
+  el.innerHTML = arr.map((e) => '<div class="rollup-hist"><b>' + escapeHtml(cbFace(e.cid || "").name) + '</b> · ' + escapeHtml(words(e.method))
+    + (e.args && e.args.length ? ' <span class="mono">(' + escapeHtml(e.args.join(", ")) + ')</span>' : "")
+    + (e.paid ? ' · ' + escapeHtml(rawToNado(bnum(e.paid))) + ' NADO' : "") + '<br><span class="' + (e.ok ? "faint" : "err") + '">' + escapeHtml(e.status) + '</span> '
     + '<span class="faint mono">' + escapeHtml(stamp(e)) + '</span></div>').join("");
 }
 

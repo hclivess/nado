@@ -433,14 +433,37 @@ a.ad-hint { text-decoration: none; }
 .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
   padding: 0 4px; margin-left: 5px; border-radius: var(--radius-s); background: var(--danger); color: #fff;
   font-size: 10px; font-weight: 800; line-height: 1; vertical-align: middle; }
-/* rollup / contracts tab */
-.rollup-item { padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-s); margin-bottom: 4px; cursor: pointer; }
-.rollup-item:hover { border-color: var(--accent); }
-.rollup-item.rollup-pending { border-style: dashed; opacity: .72; }
-.rollup-mbtn { padding: 5px 10px; font-size: 13px; }
+/* CONTRACTS tab (#257): a list of rows that open one contract, its methods folded, each a small form */
+.cb-list { display: flex; flex-direction: column; gap: 6px; }
+button.cb-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 9px 12px; background: var(--bg-elev2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--txt); font-weight: 400; }
+button.cb-row:hover { border-color: var(--accent); }
+.cb-row.pending { border-style: dashed; }
+.cb-ic { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-s); }
+.cb-ic svg { width: 100%; height: 100%; display: block; }
+.cb-ic.plain { border: 1px solid var(--border); color: var(--txt-faint); }
+.cb-ic.plain svg { width: 20px; height: 20px; }
+.cb-words { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.cb-words h3 { margin: 0; }
+.cb-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.cb-head .cb-ic { flex-basis: 48px; width: 48px; height: 48px; }
+.cb-head .cb-words { flex-basis: 150px; }
+.cb-back { padding: 6px 12px; font-size: 13px; }
+.cb-facts .v .copy { padding: 2px 8px; }
+details.disc.cb-m { border-bottom: 1px solid var(--border); }
+details.disc.cb-m > summary { color: var(--txt); font-size: 14px; gap: 8px; }
+.cb-mname { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cb-form { padding: 0 0 14px; }
+.cb-form button[type=submit] { margin-top: 12px; }
+.cb-form .cb-me { margin-top: 6px; padding: 5px 10px; font-size: 12.5px; }
+.cb-out { margin-top: 8px; overflow-wrap: anywhere; }
+.cb-out:empty { display: none; }
+.cb-out.err { color: var(--danger); }
+.cb-out.ok { color: var(--accent); }
+.cb-out.cb-answer { font-family: var(--mono); font-size: 14px; }
+.cb-entry { padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+.cb-entry .kv { margin-top: 4px; }
 .rollup-hist { padding: 5px 0; border-bottom: 1px solid var(--border); word-break: break-word; }
 .rollup-hist:last-child { border-bottom: 0; }
-#rollupArgs .rollup-arg { margin-top: 2px; }
 /* PENDING / CONFIRMING chips (wallet card + send panel): amber = "in flight, not spendable yet".
    Gentle pulse so a mid-flight send/buy-in reads as ALIVE, not stuck; static under reduced-motion. */
 .pend { margin-top: 6px; font-size: 12px; font-weight: 600; font-family: var(--mono); color: var(--gold);
