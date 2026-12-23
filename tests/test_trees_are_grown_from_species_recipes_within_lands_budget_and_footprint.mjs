@@ -87,6 +87,26 @@ for (const kind of ["broadleaf", "birch", "conifer"]) {                 // (a bu
 }
 
 
+// ROOTS (#211, 2026-12-23): below 1.5 m a trunk was one straight round cone, a post stood on the ground. At ground level the
+// near trunk is uneven round the stem (ridges and hollows), above the roots it is round, and the middle model has the same tree
+for (const kind of ["broadleaf", "birch", "conifer"]) {
+  const near = T.treeModel(kind, 12, 7, 0).bark, mid = T.treeModel(kind, 12, 7, 1).bark, per = 13;   // 12 sides and the seam
+  const round = (r) => { const p = [...Array(per - 1).keys()].map((s) => near.pos.slice((r * per + s) * 3, (r * per + s) * 3 + 3));
+    const c = [0, 1, 2].map((k) => p.reduce((n, q) => n + q[k], 0) / p.length), d = p.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]));
+    return { z: c[2], wide: Math.max(...d), ratio: Math.max(...d) / Math.min(...d) }; };
+  const rings = [...Array(12).keys()].map(round), foot = rings.filter((r) => Math.abs(r.z) < 0.1), above = rings.filter((r) => r.z > 1.2);
+  ok(foot.length === 1 && foot[0].ratio > 1.2, `${kind}: at the ground the trunk runs out into roots (widest over narrowest ${foot[0]?.ratio.toFixed(2)})`);
+  // on a river bank the ground falls away beside a tree and showed the foot's cut end: it goes deep and closes inward
+  ok(rings[0].z <= -0.6 && rings[0].wide < 0.5 * foot[0]?.wide, `${kind}: the trunk's foot closes inward under the ground (${rings[0].z.toFixed(2)} m, ${(rings[0].wide / foot[0]?.wide).toFixed(2)} of its width at the ground)`);
+  ok(above.length > 0 && above.every((r) => r.ratio < 1.02), `${kind}: above its roots the trunk is round (${above.map((r) => r.ratio.toFixed(2)).join(" ")})`);
+  // counted ring by ring, the bark pictures round the stem changed with the girth and the bark was dragged sideways there
+  const turns = rings.map((_, r) => near.uv[(r * per + per - 1) * 2] - near.uv[r * per * 2]);
+  ok(turns.every((u) => u === turns[0] && Number.isInteger(u)), `${kind}: the bark goes round the trunk the same whole number of times at every ring (${[...new Set(turns)]})`);
+  const tip = (b) => { let t = -Infinity; for (let i = 0; i < b.n; i++) t = Math.max(t, b.pos[i * 3 + 2]); return t; };
+  ok(Math.abs(tip(near) - tip(mid)) < 0.5, `${kind}: the roots take nothing from the seed's random stream, so near and middle are one tree`);
+}
+
+
 // A MIDDLE LEVEL OF DETAIL (#150): a tree at LOD1 (a chunk 48–64 m off) is lighter than the near model and heavier than
 // the far one, in bark and in leaves alike — every trunked kind, the same seed
 for (const kind of ["broadleaf", "birch", "conifer"]) {
