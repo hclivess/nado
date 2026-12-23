@@ -1484,7 +1484,10 @@ async def maybe_settle(session):
                     _sc_now = int((_sn or {}).get("exec_cursor", -1))
                 except Exception:
                     _sc_now = -1
-                _h_now = target - 2                       # target was latest+2
+                # THE TIP ITSELF, never `target` minus a margin: this read `target - 2` after the margin had grown to 12,
+                # so every waiting settle was called missed TEN blocks before its landing block existed, and was
+                # sent again up to four times while the first copy was still on its way (measured 2026-12-23).
+                _h_now = int(latest["block_number"])
                 # DID IT EVEN REACH THE PEERS? If not, no landing block can help — see
                 # SETTLE_PROPAGATION_GRACE_S. Checked once, after a grace period long enough for ordinary
                 # pull-gossip, and only for a DA-carried proof (an inline one propagates normally).
@@ -1564,7 +1567,7 @@ async def maybe_settle(session):
                         try:
                             # An inline retry needs a runway: the tx IS the proof, so peers must receive ~9 MiB
                             # and verify it before any of them can include it. A DA-carried retry is ~8 KB and
-                            # keeps the old latest+2.
+                            # takes the ordinary settle margin (`target`, tip + 12).
                             _rtarget = (_h_now + SETTLE_INLINE_RESUBMIT_MARGIN) if _rproof is not None else target
                             _rtx = construct_settle_tx(keys, int(_pend["cursor"]), _pend["root"], _rtarget,
                                                        ns=ns, proof=_rproof, proof_da=_pend.get("proof_da"),
