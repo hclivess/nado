@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NADO Apps — on-chain games, trading, lending and NFTs</title>
-<meta name="nado-sitebar" content="off" />
 <script src="/static/i18n.js?v=f22a6511"></script>
 <meta name="description" content="Games, a DEX with cross-chain atomic swaps, lending and NFTs on NADO's execution layer. Provably fair, no house account, one post-quantum wallet.">
 <meta name="robots" content="index, follow" />
-<meta name="theme-color" content="#0b0f14" />
+<meta name="theme-color" content="#07100e" />
 <meta name="color-scheme" content="dark" />
 <link rel="canonical" href="https://nadochain.com/apps" />
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -27,85 +26,56 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@nadochain" />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{
-    --bg:#0b0f14; --panel:#111823; --line:#1c2530; --txt:#e6edf3; --muted:#8b9bab; --faint:#5c6b7a;
-    --accent:#00ad93; --accent2:#00c9a7; --deep:#004438;
-    --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.55;min-height:100vh}
-  a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-  .glow{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
-    radial-gradient(60% 50% at 50% -10%,rgba(0,173,147,.12),transparent 70%),
-    radial-gradient(40% 40% at 90% 10%,rgba(0,201,167,.07),transparent 70%)}
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:16px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.5px;font-size:20px}
-  .brand img{width:34px;height:34px}
-  nav a{color:var(--muted);margin-left:22px;font-size:15px;font-weight:600}
-  nav a:hover{color:var(--txt);text-decoration:none}
-  .hero{text-align:center;padding:44px 0 26px}
-  .hero h1{font-size:clamp(30px,5.5vw,48px);line-height:1.08;margin:6px 0 10px;letter-spacing:-.5px}
-  .hero h1 .g{background:linear-gradient(120deg,var(--accent2),#7fe9d6);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p.lead{font-size:clamp(16px,2.2vw,20px);color:var(--muted);max-width:660px;margin:0 auto}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;padding:14px 0 30px}
-  .game{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;
+:root{ --page:1040px }
+:root{ --deep:#004438 }
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;padding:14px 0 30px}
+.game{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;
     transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
-  .game.live:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 34px rgba(0,173,147,.20)}
-  .game .ico{margin-bottom:14px;height:46px}
-  .game .ico svg{display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,.35))}
-  .game h3{margin:0 0 4px;font-size:21px}
-  .game .tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2);margin-bottom:10px}
-  .game .tag.soon{color:var(--faint)}
-  .game p{margin:0 0 6px;color:var(--muted);font-size:14.5px;flex:0 0 auto;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .game.open p{display:block;-webkit-line-clamp:unset}
-  .game .meta{margin-top:auto}
-  .game .morelink{align-self:flex-start;background:none;border:0;padding:10px 0 16px;min-height:44px;color:var(--accent2);font-size:13px;font-weight:600;cursor:pointer}
-  .game.open .morelink::after{content:" ‹"}.game .morelink::after{content:" ›"}
-  .game .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-  .pill{background:rgba(0,173,147,.08);border:1px solid rgba(0,173,147,.22);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--muted)}
-  .btn{display:inline-block;text-align:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04110a;
-    font-weight:800;padding:13px 22px;border-radius:12px;font-size:15px;border:0;cursor:pointer;
-    box-shadow:0 6px 22px rgba(0,173,147,.30);transition:transform .12s ease,box-shadow .12s ease}
-  .btn:hover{text-decoration:none;transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,173,147,.42)}
-  .btn.disabled{background:transparent;color:var(--faint);border:1px solid var(--line);box-shadow:none;cursor:default;font-weight:700}
-  .fair{margin:8px 0 40px;background:rgba(0,173,147,.06);border:1px solid rgba(0,173,147,.25);border-radius:16px;padding:20px 22px;color:var(--muted);font-size:14.5px}
-  .fair b{color:var(--txt)}
-  .fair h2{margin:0 0 8px;font-size:20px;color:var(--txt)}
-  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--faint);font-size:14px;text-align:center}
-  footer a{color:var(--muted);margin:0 10px}
-  @media(max-width:560px){
-    header{justify-content:center;text-align:center}
-    nav{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}
-    nav a{margin-left:0}
-  }
-  /* UNIVERSAL NAV (2026-09-13): the same links on every page; the wallet CTA is a small button. */
-  nav a.here{color:var(--txt)}
-  nav a.btn{color:#04110a;padding:7px 13px;font-size:14px;border-radius:10px}
-  nav a.btn:hover{color:#04110a}
+.game.live:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 34px rgba(var(--accent-rgb),.20)}
+.game .ico{margin-bottom:14px;height:46px}
+.game .ico svg{display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,.35))}
+.game h3{margin:0 0 4px;font-size:21px}
+.game .tag{font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:10px}
+.game .tag.soon{color:var(--faint)}
+.game p{margin:0 0 6px;color:var(--muted);font-size:14.5px;flex:0 0 auto;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.game.open p{display:block;-webkit-line-clamp:unset}
+.game .meta{margin-top:auto}
+.game .morelink{align-self:flex-start;background:none;border:0;padding:10px 0 16px;min-height:44px;color:var(--accent2);font-size:13px;font-weight:600;cursor:pointer}
+.game.open .morelink::after{content:" ‹"}
+.game .morelink::after{content:" ›"}
+.game .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.btn.disabled{background:transparent;color:var(--faint);border:1px solid var(--line);box-shadow:none;cursor:default;font-weight:700}
+.fair{margin:8px 0 40px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.25);border-radius:var(--radius);padding:20px 22px;color:var(--muted);font-size:14.5px}
+.fair b{color:var(--txt)}
+.fair h2{margin:0 0 8px;font-size:20px;color:var(--txt)}
 </style>
 </head>
-<body>
-<div class="glow"></div>
+<body class="site">
+<!-- the official sites, the same strip static/i18n.js draws on every app page; both lists are held equal by
+     tests/test_every_official_page_links_the_other_official_sites.py -->
+<nav id="nadoSiteBar" aria-label="NADO">
+  <a href="https://nadochain.com/" class="home">nadochain.com</a>
+  <a href="https://get.nadochain.com/" data-i18n="sitebar.wallet">Wallet</a>
+  <a href="https://dex.nadochain.com/" data-i18n="sitebar.dex">DEX</a>
+  <a href="https://airdrop.nadochain.com/" data-i18n="sitebar.airdrop">Airdrop</a>
+  <a href="https://nadochain.com/apps" data-i18n="sitebar.apps" aria-current="page">Apps</a>
+  <a href="https://forum.nadochain.com/" data-i18n="sitebar.forum">Forum</a>
+</nav>
 <div class="wrap">
   <header>
     <a class="brand" href="/"><img src="/logo.svg" alt="" /> NADO</a>
-    <nav>
+    <nav class="links">
       <a href="/#what" data-i18n="nav.what">What</a>
       <a href="/#features" data-i18n="nav.features">Features</a>
       <a href="/#build" data-i18n="nav.build">Build</a>
       <a href="/production" data-i18n="nav.production">Production</a>
       <a href="/emission" data-i18n="nav.emission">Emission</a>
-      <a class="here" href="/apps" data-i18n="nav.apps">Apps</a>
-      <a href="https://dex.nadochain.com/" data-i18n="sitebar.dex">DEX</a>
-      <a href="https://airdrop.nadochain.com/" data-i18n="sitebar.airdrop">Airdrop</a>
       <a href="/#treasury" data-i18n="nav.treasury">Treasury</a>
-      <a href="https://forum.nadochain.com" data-i18n="nav.forum">Forum</a>
       <a href="https://github.com/hclivess/nado">GitHub</a>
-      <a class="btn" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
     </nav>
+    <a class="btn primary" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
   </header>
 
   <section class="hero">

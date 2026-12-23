@@ -30,72 +30,40 @@
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Chess", "url": "https://chess.nadochain.com/", "description": "Chess for crypto stakes on the NADO blockchain — every move on-chain, provable game history and post-quantum signatures. Challenge anyone, play in your browser.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%20aria-hidden%3D%22true%22%3E%0A%20%20%20%20%3Crect%20x%3D%2222.4%22%20y%3D%226%22%20width%3D%223.2%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%2300c9a7%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2218.6%22%20y%3D%228.4%22%20width%3D%2210.8%22%20height%3D%223.2%22%20rx%3D%221.2%22%20fill%3D%22%2300c9a7%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M24%2013.5c-6.4%202-9.5%206-9.5%2010.5l3%206h13l3-6c0-4.5-3.1-8.5-9.5-10.5z%22%20fill%3D%22%2300c9a7%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M17.5%2030h13l-1.4%204.2h-10.2z%22%20fill%3D%22%2300ad93%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2214.5%22%20y%3D%2234%22%20width%3D%2219%22%20height%3D%224.4%22%20rx%3D%222.2%22%20fill%3D%22%2300c9a7%22/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--light:#eaeef2;--darksq:#43586a;--sel:#00c9a7;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
-    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
-  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  header .logo{font-size:26px}
-  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
-  header h1 .a{color:var(--accent2)}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
-  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;padding:0;border:0;margin:12px 0;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
-  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
-  input:focus{outline:none;border-color:var(--accent2)}
-  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
-  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
-  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
-  @keyframes btnpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(0,201,167,.45)}50%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(0,201,167,0)}}
-  button.pulse{animation:btnpulse 1.25s ease-in-out infinite}
-  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
-  .chip{display:inline-block;padding:5px 10px;font-size:12px;border-radius:999px;margin:2px 3px 0 0;border:1px solid var(--border);background:var(--elev2);cursor:pointer}
-  .chip.open{border-color:var(--accent2);color:var(--accent2)}.chip.live{border-color:#e3b341;color:#e3b341}
-  .chip.pending{opacity:.6;border-style:dashed}
-  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
-  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
-  /* board */
-  #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:440px;margin:10px auto;aspect-ratio:1/1;
+:root{ --light:#eaeef2; --darksq:#43586a; --sel:var(--accent-2) }
+/* board */
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:440px;margin:10px auto;aspect-ratio:1/1;
     border:3px solid #2a3947;border-radius:6px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.45);touch-action:manipulation}
-  .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;min-width:0;min-height:0;overflow:hidden}
-  .sq.light{background:var(--light)}.sq.dark{background:var(--darksq)}
-  .sq .pc{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-  .sq .pc svg{width:86%;height:86%;display:block;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-  .sq .pc.w svg{fill:#f3f6f9;stroke:#12161b}   /* white army: light fill, dark outline */
-  .sq .pc.b svg{fill:#1b2129;stroke:#e3e9ef}   /* black army: dark fill, light outline */
-  .sq.sel{box-shadow:inset 0 0 0 3px var(--sel)}
-  .sq.last{background-image:linear-gradient(rgba(0,201,167,.28),rgba(0,201,167,.28))}
-  .sq.target::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,120,90,.55)}
-  .sq.capture{box-shadow:inset 0 0 0 4px rgba(0,150,110,.75)}
-  .sq.check{background-image:radial-gradient(circle,rgba(248,81,73,.75),transparent 70%)}
-  #players .chip{font-size:12.5px}
-  #settleHint{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.45}
-  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
-  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
-  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
-  a{color:var(--accent2)}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;min-width:0;min-height:0;overflow:hidden}
+.sq.light{background:var(--light)}
+.sq.dark{background:var(--darksq)}
+.sq .pc{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.sq .pc svg{width:86%;height:86%;display:block;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.sq .pc.w svg{fill:#f3f6f9;stroke:#12161b}
+/* white army: light fill, dark outline */
+.sq .pc.b svg{fill:#1b2129;stroke:#e3e9ef}
+/* black army: dark fill, light outline */
+.sq.sel{box-shadow:inset 0 0 0 3px var(--sel)}
+.sq.last{background-image:linear-gradient(rgba(var(--accent-rgb),.28),rgba(var(--accent-rgb),.28))}
+.sq.target::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,120,90,.55)}
+.sq.capture{box-shadow:inset 0 0 0 4px rgba(0,150,110,.75)}
+.sq.check{background-image:radial-gradient(circle,rgba(248,81,73,.75),transparent 70%)}
+#players .chip{font-size:12.5px}
+#settleHint{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.45}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
-    <rect x="22.4" y="6" width="3.2" height="8" rx="1" fill="#00c9a7"/>
-    <rect x="18.6" y="8.4" width="10.8" height="3.2" rx="1.2" fill="#00c9a7"/>
-    <path d="M24 13.5c-6.4 2-9.5 6-9.5 10.5l3 6h13l3-6c0-4.5-3.1-8.5-9.5-10.5z" fill="#00c9a7"/>
-    <path d="M17.5 30h13l-1.4 4.2h-10.2z" fill="#00ad93"/>
-    <rect x="14.5" y="34" width="19" height="4.4" rx="2.2" fill="#00c9a7"/></svg></span><h1>NADO <span class="a">Chess</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="chess.allApps">🎮 All apps</a></header>
+    <rect x="22.4" y="6" width="3.2" height="8" rx="1" fill="currentColor"/>
+    <rect x="18.6" y="8.4" width="10.8" height="3.2" rx="1.2" fill="currentColor"/>
+    <path d="M24 13.5c-6.4 2-9.5 6-9.5 10.5l3 6h13l3-6c0-4.5-3.1-8.5-9.5-10.5z" fill="currentColor"/>
+    <path d="M17.5 30h13l-1.4 4.2h-10.2z" fill="currentColor"/>
+    <rect x="14.5" y="34" width="19" height="4.4" rx="2.2" fill="currentColor"/></svg></span><h1>NADO <span class="a">Chess</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="chess.allApps">🎮 All apps</a></header>
   <p class="sub" data-i18n-html="chess.sub">Play a real game of chess <b>for stakes</b> on the NADO execution layer. Both players stake equally; every move is recorded on-chain (a trustless game log), and the pot settles by <b>resignation, mutual agreement, or a refund timeout</b> — so a stall or a disputed move can never rob you. The board + full legality run in your browser. Post-quantum wallet, no install.</p>
 
   <div id="status"></div>

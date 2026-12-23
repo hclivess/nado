@@ -86,7 +86,7 @@ function renderWho() {
       ' <button class="btn ghost sm" id="logout">Sign out</button>';
     document.getElementById("logout").onclick = async () => { await postJSON("/api/logout", {}); ME = null; renderWho(); route(); };
   } else {
-    who.innerHTML = '<button class="btn sm" id="login">Sign in with NADO wallet</button>';
+    who.innerHTML = '<button class="btn primary sm" id="login">Sign in with NADO wallet</button>';
     document.getElementById("login").onclick = signIn;
   }
 }
@@ -141,12 +141,12 @@ async function viewBoard(slug) {
       (draft ? '<div class="note">Your draft is filled in below — read it over, then post it.</div>' : "") +
       '<input id="ntTitle" maxlength="200" placeholder="Title" value="' + esc(draft ? draft.title : "") + '">' +
       '<textarea id="ntBody" placeholder="Write your post… (**bold**, `code`, links)">' + esc(draft ? draft.body : rules && rules.ok ? rules.skeleton : "") + '</textarea>' +
-      '<div class="row" style="margin-top:8px"><input id="ntPid" placeholder="Treasury proposal id (optional)" style="flex:1">' +
-      '<button class="btn" id="ntPost">Post thread</button></div><div class="err" id="ntErr"></div></div>';
+      '<div class="row mt"><input id="ntPid" placeholder="Treasury proposal id (optional)" class="grow">' +
+      '<button class="btn primary" id="ntPost">Post thread</button></div><div class="err" id="ntErr"></div></div>';
   } else if (!ME) {
     html += draft
       ? '<div class="card draft"><h2>' + esc(draft.title) + '</h2><div class="body">' + fmt(draft.body) + '</div></div>' +
-        '<div class="note">Your draft is kept in this browser. <button class="btn sm" id="draftLogin">Sign in with NADO wallet</button> to post it.</div>'
+        '<div class="note">Your draft is kept in this browser. <button class="btn primary sm" id="draftLogin">Sign in with NADO wallet</button> to post it.</div>'
       : '<div class="note">Sign in with your NADO wallet to start a thread.</div>';
   } else if (!ME.can_post) {
     html += '<div class="note">Posting requires a <b>registered</b> NADO address — register (one-time) in the wallet, then reload.' +
@@ -218,7 +218,7 @@ async function viewThread(id) {
   }).join("");
   if (ME && ME.can_post && !d.thread.locked) {
     html += '<div class="card"><h2>Reply</h2><textarea id="rBody" placeholder="Write a reply…"></textarea>' +
-      '<div class="row" style="margin-top:8px"><button class="btn" id="rPost">Reply</button></div><div class="err" id="rErr"></div></div>';
+      '<div class="row mt"><button class="btn primary" id="rPost">Reply</button></div><div class="err" id="rErr"></div></div>';
   } else if (d.thread.locked) {
     html += '<div class="note locked">This thread is locked.</div>';
   } else if (!ME) {
@@ -294,7 +294,7 @@ function rewardCard(t, authors) {
   const q = new URLSearchParams({ to: t.author, amount: nadoText(t.reward).replace(/ NADO$/, ""), memo: rewardMemo(t) });
   return '<div class="card" id="rewardBox"><span class="pill reward">reward</span> The author asks <b>' + esc(nadoText(t.reward)) +
     "</b> from the treasury, paid to " + esc(uname(t.author, authors)) + " if the bonded stakers approve it." +
-    '<div class="row" style="margin-top:8px"><a class="btn" id="rewardPropose" target="_blank" rel="noopener" href="' +
+    '<div class="row mt"><a class="btn primary" id="rewardPropose" target="_blank" rel="noopener" href="' +
     esc(INTERFACE + "/quorum#treasury?" + q.toString()) + '">Propose this payout in the wallet</a></div>' +
     '<div class="tally" id="rewardTally"></div></div>';
 }

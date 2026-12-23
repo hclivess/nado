@@ -21,85 +21,48 @@
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "NADO Hamster Racing", "url": "https://hamster.nadochain.com/", "description": "Provably-fair parimutuel hamster racing on the NADO execution layer — genes and the run decided by future block hashes, no house, no oracle.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Ctext%20y%3D%2238%22%20font-size%3D%2238%22%3E%F0%9F%90%B9%3C/text%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--win:#2fbf71;--gold:#e3b341;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
-    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
-  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  header .logo{font-size:26px}
-  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
-  header h1 .a{color:var(--accent2)}
-  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
-  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
-  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
-  input:focus{outline:none;border-color:var(--accent2)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;padding:0;border:0;margin:12px 0;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
-  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
-  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
-  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
-  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
-  button.mini{padding:5px 10px;font-size:11.5px;border-radius:8px;flex:0 0 auto}
-  @keyframes dpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(0,201,167,.45)}50%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(0,201,167,0)}}
-  button.pulse{animation:dpulse 1.25s ease-in-out infinite}
-  .switch{position:relative;width:46px;height:26px;-webkit-appearance:none;appearance:none;outline:none;border:0;padding:0;box-sizing:border-box;background:var(--border);border-radius:999px;cursor:pointer;transition:background .18s;flex:0 0 auto;margin:0}
-  .switch:checked{background:linear-gradient(135deg,#00ad93,#00c9a7)}
-  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .18s}
-  .switch:checked::after{left:23px}
-  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
-  .chip{display:inline-block;padding:5px 10px;font-size:12px;border-radius:999px;margin:2px 3px 0 0;border:1px solid var(--border);background:var(--elev2);cursor:pointer}
-  .chip.betting{border-color:var(--accent2);color:var(--accent2)}
-  .b{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
-  .b.ok{background:rgba(0,173,147,.16);color:var(--accent2)}
-  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
-  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
-  a{color:var(--accent2)}
-  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
-  /* --- the track --- */
-  #raceState{font-size:14px;font-weight:700;color:var(--txt);margin:2px 0 4px;line-height:1.4}
-  #potLine{font-size:12.5px;color:var(--gold);margin-bottom:10px}
-  .lane{margin:7px 0}
-  .laneHead{font-size:12px;margin-bottom:2px}
-  .rail{position:relative;height:34px;background:repeating-linear-gradient(90deg,#0e141b 0 22px,#111823 22px 44px);border:1px solid var(--border);border-radius:8px;overflow:hidden}
-  .lane.win .rail{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-  .lane.mine .rail{border-color:var(--accent2)}
-  .finish{position:absolute;top:0;right:5px;height:100%;width:6px;background:repeating-linear-gradient(180deg,#e6edf3 0 4px,#20242a 4px 8px)}
-  .runner{position:absolute;top:-2px;transition:left .55s cubic-bezier(.4,.7,.5,1)}
-  @keyframes hrun{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
-  .runner .hrun{transform-origin:center;animation:hrun .35s ease-in-out infinite}
-  .lane.win .runner .hrun{animation-play-state:paused}
-  .betrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
-  .betrow .be{font-size:16px}
-  .betrow .odds{margin-left:auto;font-family:var(--mono);color:var(--accent2);font-weight:700}
-  .betrow .b.ok{margin-left:0}
-  .tabs{display:flex;gap:8px;margin:0 0 12px}
-  .tabs button{flex:1;background:var(--elev);border:1px solid var(--border);border-radius:11px;padding:10px;font-weight:800;color:var(--dim)}
-  .tabs button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04110a;border-color:transparent}
-  .betrow .fair{color:var(--dim);font-size:11px;white-space:nowrap;opacity:.85}
-  .bankdesk{border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:10px;background:rgba(255,255,255,.02)}
-  .qrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border)}
-  .qrow:last-child{border-bottom:none}
-  .qrow b{flex:1;font-size:13px}
-  .qin{width:74px;flex:0 0 auto;padding:5px 7px;font-size:13px;text-align:right}
-  .derbyRace{border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:6px}
-  .derbyDone b{font-size:15px;color:var(--gold)}
+button.mini{padding:5px 10px;font-size:11.5px;border-radius:var(--radius-s);flex:0 0 auto}
+.switch{position:relative;width:46px;height:26px;-webkit-appearance:none;appearance:none;outline:none;border:0;padding:0;box-sizing:border-box;background:var(--border);border-radius:var(--radius-s);cursor:pointer;transition:background .18s;flex:0 0 auto;margin:0}
+.switch:checked{background:var(--accent)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .18s}
+.switch:checked::after{left:23px}
+/* --- the track --- */
+#raceState{font-size:14px;font-weight:700;color:var(--txt);margin:2px 0 4px;line-height:1.4}
+#potLine{font-size:12.5px;color:var(--gold);margin-bottom:10px}
+.lane{margin:7px 0}
+.laneHead{font-size:12px;margin-bottom:2px}
+.rail{position:relative;height:34px;background:repeating-linear-gradient(90deg,#0e141b 0 22px,#111823 22px 44px);border:1px solid var(--border);border-radius:var(--radius-s);overflow:hidden}
+.lane.win .rail{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.lane.mine .rail{border-color:var(--accent2)}
+.finish{position:absolute;top:0;right:5px;height:100%;width:6px;background:repeating-linear-gradient(180deg,var(--txt) 0 4px,#20242a 4px 8px)}
+.runner{position:absolute;top:-2px;transition:left .55s cubic-bezier(.4,.7,.5,1)}
+@keyframes hrun{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
+.runner .hrun{transform-origin:center;animation:hrun .35s ease-in-out infinite}
+.lane.win .runner .hrun{animation-play-state:paused}
+.betrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.betrow .be{font-size:16px}
+.betrow .odds{margin-left:auto;font-family:var(--mono);color:var(--accent2);font-weight:700}
+.betrow .b.ok{margin-left:0}
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.tabs button{flex:1;background:var(--elev);border:1px solid var(--border);border-radius:var(--radius);padding:10px;font-weight:800;color:var(--dim)}
+.tabs button.on{background:var(--accent);color:var(--bg);border-color:transparent}
+.betrow .fair{color:var(--dim);font-size:11px;white-space:nowrap;opacity:.85}
+.bankdesk{border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-top:10px;background:rgba(255,255,255,.02)}
+.qrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border)}
+.qrow:last-child{border-bottom:none}
+.qrow b{flex:1;font-size:13px}
+.qin{width:74px;flex:0 0 auto;padding:5px 7px;font-size:13px;text-align:right}
+.derbyRace{border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-top:6px}
+.derbyDone b{font-size:15px;color:var(--gold)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><span class="logo">🐹</span><h1>NADO <span class="a" data-i18n="hamster.brand">Hamster Racing</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="hamster.allApps">🎮 All apps</a></header>
+  <header><span class="logo"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40V8M6 9h34l-7 9 7 9H6"/></svg></span><h1>NADO <span class="a" data-i18n="hamster.brand">Hamster Racing</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="hamster.allApps">🎮 All apps</a></header>
   <p class="sub" data-i18n-html="hamster.sub">Six hamsters, one shared pot, <b>no house</b>. When a race starts, each hamster's <b>speed gene</b> is fixed by a future block hash and shown to everyone — that's the form you bet on. Betting stays open for a window, then the next few block hashes decide the run: the hamster that covers the most ground <b>wins the whole pot</b>, split among its backers (parimutuel). Genes are public before betting closes; the run is unknown until after — so nobody can cheat. Post-quantum wallet, no install.</p>
 
   <!-- the play-mode picker is rendered by the SDK (nadodapp modeBar) so it is identical in every game -->

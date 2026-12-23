@@ -110,25 +110,11 @@
     applyI18n();
   }
 
-  // ONE language control for every page. The look is the landing page's `.langsel` (nadochain.com): a quiet
-  // bordered select with a chevron, no browser chrome. The same rule is injected here so the wallet, the dex,
-  // every game page and /apps render the identical control — there is no second picker anywhere.
-  function ensurePickerStyle() {
-    if (document.getElementById("langselStyle")) return;
-    const st = document.createElement("style"); st.id = "langselStyle";
-    st.textContent = ".langsel{background:var(--panel,#111823);color:var(--txt,#e6edf3);border:1px solid var(--line,#1c2530);border-radius:8px;" +
-      "padding:6px 26px 6px 9px;font:inherit;font-size:13px;line-height:1.2;cursor:pointer;-webkit-appearance:none;appearance:none;" +
-      "background-image:linear-gradient(45deg,transparent 50%,var(--muted,#8b9bab) 50%),linear-gradient(135deg,var(--muted,#8b9bab) 50%,transparent 50%);" +
-      "background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}" +
-      ".langsel:hover{border-color:var(--accent,#00ad93)}.langsel:focus{outline:none;border-color:var(--accent,#00ad93)}" +
-      ".langsel.mounted{width:100%;max-width:320px;margin-top:6px}";
-    document.head.appendChild(st);
-  }
+  // ONE language control for every page: `.langsel` in static/theme.css, docked in the header (or #langMount).
   function buildPicker() {
     if (document.getElementById("langSelect")) return;
-    ensurePickerStyle();
     const sel = document.createElement("select");
-    sel.id = "langSelect"; sel.className = "langsel";
+    sel.id = "langSelect"; sel.className = "langsel plain";
     sel.setAttribute("aria-label", "Language");
     // Where it lives: a page that offers a #langMount (the wallet's Settings) gets it as a full-width
     // setting there — language is a preference, not header chrome. Other pages dock it in the header.
@@ -143,7 +129,7 @@
     // a page with no header docks it at the end of the sites strip (buildSiteBar), never pinned over it
     const bar = document.getElementById("nadoSiteBar");
     const host = mount || document.querySelector("header.app .conn") || document.querySelector("header.app") || document.querySelector("header")
-      || (bar && (sel.style.marginInlineStart = "auto", sel.style.padding = "4px 24px 4px 8px", bar)) || document.body;
+      || bar || document.body;
     // No header to dock into → pin it to the top corner instead of letting it fall to the end of <body>.
     if (host === document.body) {
       sel.style.cssText = "position:fixed;top:8px;" + (RTL.has(LANG) ? "left" : "right") + ":8px;z-index:2147483647";
@@ -173,15 +159,6 @@
     let cur = -1;                                         // the page's own path first (get.…/static/dex.html is the DEX)
     SITES.forEach((x, i) => { if (cur < 0 && x[4] && x[4].test(path)) cur = i; });
     SITES.forEach((x, i) => { if (cur < 0 && x[3] && x[3].test(host)) cur = i; });
-    const st = document.createElement("style"); st.id = "nadoSiteBarStyle";
-    st.textContent = "#nadoSiteBar{display:flex;gap:2px;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:none;" +
-      "padding:5px 10px;background:var(--panel,#0d131b);border-bottom:1px solid var(--line,#1c2530);font:600 13px/1.2 system-ui,sans-serif;" +
-      "position:relative;z-index:50}#nadoSiteBar::-webkit-scrollbar{display:none}" +
-      "#nadoSiteBar a{color:var(--muted,#9fb0c0);text-decoration:none;padding:5px 10px;border-radius:7px;flex:none}" +
-      "#nadoSiteBar a:hover{color:var(--txt,#e6edf3);background:rgba(255,255,255,.06)}" +
-      "#nadoSiteBar a[aria-current]{color:var(--accent2,#00c9a7);background:rgba(0,201,167,.12)}" +
-      "#nadoSiteBar a.home{color:var(--txt,#e6edf3)}";
-    document.head.appendChild(st);
     const nav = document.createElement("nav");
     nav.id = "nadoSiteBar"; nav.setAttribute("aria-label", "NADO");
     SITES.forEach((x, i) => {

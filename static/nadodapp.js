@@ -92,22 +92,21 @@ export function orderCards(ids) {
 // click no longer navigates away — without it a submitted bet/spin/buy-in feels like nothing happened. Injected
 // once (dapp.init calls it); a capturing document listener flashes the clicked button, forcing a reflow so rapid
 // re-clicks re-trigger the animation. Purely cosmetic; ignores disabled buttons.
-/* THEME, on every dapp page. Game pages carry inline <style> and load no shared stylesheet, so the SDK
- * brings the palette with it: link static/theme.css (the generated single source of truth) and mirror the
- * wallet's stored choice onto <html>. Without this the SDK's own chrome — toggles, mode tabs, modals,
- * toasts — rendered its hardcoded fallbacks, so the wallet themed and every game stayed brand teal.
+/* THEME, on every dapp page: the palette, type and components are static/theme.css, and the reader's choice of theme is
+ * the wallet's (nado_theme), mirrored onto <html>. Our own pages link the sheet in their head. A page that does not
+ * (someone else's dapp on this SDK) gets it here, FIRST in the head: a second or later copy would override the page's
+ * own rules (the wallet's "i" marks were drawn twice that way, 2026-12-23).
  *
- * Runs before first paint where it can (the SDK is loaded in <head> by the game pages) and is idempotent,
- * so a page that loads the SDK twice does not stack link elements. The stored value is validated rather
- * than trusted: an unknown id leaves the :root defaults in charge instead of half-styling the page. */
+ * Idempotent, and run before first paint where the SDK is loaded in <head>. The stored value is validated rather than
+ * trusted: an unknown id leaves the :root defaults in charge instead of half-styling the page. */
 let _themeOn = false;
 function applyDappTheme() {
   if (_themeOn || typeof document === "undefined") return; _themeOn = true;
   try {
-    if (!document.getElementById("nadoThemeCSS")) {
+    if (!document.querySelector('link[rel="stylesheet"][href*="/theme.css"]')) {
       const l = document.createElement("link");
-      l.id = "nadoThemeCSS"; l.rel = "stylesheet"; l.href = "/static/theme.css";
-      document.head.appendChild(l);
+      l.rel = "stylesheet"; l.href = "/static/theme.css";
+      document.head.prepend(l);
     }
     const t = localStorage.getItem("nado_theme");
     if (t && /^[a-z]{3,10}$/.test(t) && t !== "teal") document.documentElement.setAttribute("data-theme", t);
@@ -170,27 +169,8 @@ function _foldAfterLead(p, label) {
     p.after(d);
   } else p.append(rest);
 }
-let _polishCssOn = false;
 export function polishPage() {
   if (typeof document === "undefined") return;
-  if (!_polishCssOn) {
-    _polishCssOn = true;
-    const st = document.createElement("style");
-    st.textContent = "details.more{margin:0 0 6px}details.more summary{cursor:pointer;list-style:none;color:var(--accent2,#00c9a7);font-size:12px;font-weight:600;display:inline-block;padding:2px 0}"
-      + "details.more summary::-webkit-details-marker{display:none}details.more summary::after{content:' ›';color:var(--faint,#5d6b7a)}details.more[open] summary::after{content:' ‹'}"
-      + "details.more>div{margin-top:6px;color:var(--dim,#93a1b0);font-size:12.5px}"
-      + "#walletcard:not(.signed) .needsig{display:none}"
-      + ":is(button,a,input,select,summary):focus-visible{outline:2px solid var(--accent2,#00c9a7);outline-offset:2px}"
-      + ".fair-facts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:7px}"
-      + ".fair-facts li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--txt,#e6edf3)}"
-      + "svg.ic{display:inline-block;vertical-align:-.18em;flex:none}"   // a drawn icon inside a line of text (#233)
-      + "i[data-ic]{font-style:normal}"
-      // a table open for bets: a drawn green dot, where a 🟢 emoji used to stand (#233)
-      + "i.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent2,#00c9a7);box-shadow:0 0 0 3px rgba(0,201,167,.2);vertical-align:.06em;margin:0 3px}"
-      + ".fair-facts .ic{flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent2,#00c9a7);background:rgba(var(--accent-rgb,0,173,147),.14)}"
-      + "[data-fair] details.more{margin-top:4px}";
-    document.head.appendChild(st);
-  }
   try {
     // API · MCP ON EVERY APP (#229, operator: "make sure that the api/mcp is documented everywhere just like in the dex
     // app"): beside the header's "All apps", a link to the one API & MCP page, opened at this app's own entry (its
@@ -203,6 +183,9 @@ export function polishPage() {
       a.className = "hub apihub"; a.href = "https://get.nadochain.com/static/api.html" + (app ? "#" + app : "");
       a.setAttribute("data-i18n", "sdk.apiHdr"); a.textContent = _t("apiHdr", "API · MCP");
       hub.insertAdjacentElement("afterend", a);
+      // a phone's header is one row (static/theme.css), so the same link also closes the page
+      const foot = document.querySelector("footer");
+      if (foot && !foot.querySelector('a[href*="/api.html"]')) foot.append(" · ", Object.assign(a.cloneNode(true), { className: "" }));
     }
   } catch (e) {}
   try {
@@ -261,11 +244,6 @@ if (typeof window !== "undefined" && typeof MutationObserver !== "undefined") tr
 let _clickFxOn = false;
 function enableClickFeedback() {
   if (_clickFxOn || typeof document === "undefined") return; _clickFxOn = true;
-  const s = document.createElement("style");
-  s.textContent = "@keyframes nadoClickFx{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);transform:scale(.96)}100%{box-shadow:0 0 0 16px rgba(var(--accent-rgb),0);transform:scale(1)}}button.nado-fx{animation:nadoClickFx .5s ease-out}"
-    + ".nd-spin{display:inline-block;width:12px;height:12px;border:2px solid var(--accent,#00ad93);border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:ndSpin .8s linear infinite}@keyframes ndSpin{to{transform:rotate(360deg)}}"
-    + ".nd-flash{animation:ndFlash 2.4s ease-out}@keyframes ndFlash{0%,40%{color:var(--accent2,#00c9a7);text-shadow:0 0 12px rgba(0,201,167,.6)}100%{}}";
-  document.head.appendChild(s);
   document.addEventListener("click", (e) => {
     const b = e.target && e.target.closest && e.target.closest("button");
     if (!b || b.disabled) return;
@@ -370,7 +348,7 @@ export function modalDialog({ title, body, okLabel = _t("ok", "OK"), cancelLabel
   ov.id = "nadoModal";
   ov.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(4,8,12,.72);padding:16px";
   const card = document.createElement("div");
-  card.style.cssText = "background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)";
+  card.style.cssText = "background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius);max-width:420px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)";
   card.innerHTML = '<div style="font-size:17px;font-weight:800;color:var(--txt);margin-bottom:8px">' + title + "</div>"
     + '<div style="font-size:13.5px;color:var(--txt-dim);line-height:1.55;margin-bottom:16px">' + body + "</div>";
   const row = document.createElement("div");
@@ -408,34 +386,15 @@ export function inviteGate(dapp, { kind, id, title, body, joinLabel, onJoin }) {
 // should send anything a player needs to NOTICE here instead of #status; #status stays for the in-place
 // "confirming…" lifecycle. `notify`/`toast`/`ok` below are thin helpers over this.
 const _ALERT_TONES = {
-  warn: { bg: "#2a1214", bd: "rgba(248,81,73,.65)", fg: "#ffb4ae", icon: "" },
-  info: { bg: "#0e2027", bd: "rgba(var(--accent-rgb),.5)", fg: "#7fe9d3", icon: "" },
-  ok:   { bg: "#0f2417", bd: "rgba(var(--accent-rgb),.55)", fg: "#8ff0c6", icon: "" },   // messages carry their own ✓
+  warn: { bg: "color-mix(in srgb, var(--danger) 14%, var(--bg))", bd: "color-mix(in srgb, var(--danger) 65%, transparent)", fg: "color-mix(in srgb, var(--danger) 45%, var(--txt))", icon: "" },
+  info: { bg: "var(--elev2)", bd: "rgba(var(--accent-rgb),.5)", fg: "var(--txt)", icon: "" },
+  ok:   { bg: "color-mix(in srgb, var(--accent) 16%, var(--bg))", bd: "rgba(var(--accent-rgb),.55)", fg: "var(--accent-2)", icon: "" },   // messages carry their own ✓
 };
 // ---- SDK modal dialogs (uiConfirm / uiPrompt / uiAlert) -------------------------------------------------
 // A self-contained replacement for the browser's blocking alert()/confirm()/prompt() — themed, i18n-aware,
-// Promise-based. Injects its own CSS once (var() with fallbacks so it looks right in any game's palette), so
-// ANY game gets styled dialogs by importing these. spec: {title, body, rows:[{k,v}], warn, note, danger,
+// Promise-based; drawn by static/theme.css. spec: {title, body, rows:[{k,v}], warn, note, danger,
 // confirmText, cancelText}; uiPrompt adds {placeholder, password}. Resolves: confirm→bool, prompt→string|null.
 let _modalEl = null, _modalResolve = null, _modalKind = "confirm";
-function _modalCSS() {
-  if (document.getElementById("sdkModalCSS")) return;
-  const s = document.createElement("style"); s.id = "sdkModalCSS";
-  s.textContent =
-    ".sdk-modal-bg{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,10,.66);backdrop-filter:blur(3px);animation:sdkFade .14s ease}"
-    + ".sdk-modal-bg.hidden{display:none}"
-    + ".sdk-modal{max-width:400px;width:100%;background:var(--card,var(--bg-elev,#141a24));color:var(--txt,#e8eef6);border:1px solid var(--border,rgba(255,255,255,.12));border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:sdkPop .16s cubic-bezier(.2,.9,.3,1.15)}"
-    + ".sdk-modal h3{margin:0 0 12px;font-size:16px;font-weight:700}"
-    + ".sdk-modal-body{color:var(--txt-dim);font-size:14px;margin-bottom:14px;white-space:pre-line}.sdk-modal-body.hidden{display:none}"
-    + ".sdk-modal-warn{color:var(--warn,#e3b341);font-size:13px;font-weight:600;margin-bottom:14px}.sdk-modal-warn.hidden{display:none}"
-    + ".sdk-modal-input{width:100%;box-sizing:border-box;margin-bottom:16px;padding:10px 12px;font-size:15px;border-radius:9px;border:1px solid var(--border,rgba(255,255,255,.14));background:var(--bg,#0b0f16);color:inherit}.sdk-modal-input.hidden{display:none}"
-    + ".sdk-modal-actions{display:flex;gap:10px}.sdk-modal-actions button{flex:1;padding:11px;font-size:14px;font-weight:600;border-radius:9px;cursor:pointer;border:1px solid var(--border,rgba(255,255,255,.14))}"
-    + ".sdk-modal-actions .ok{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--bg);border-color:transparent}"
-    + ".sdk-modal-actions .ok.danger{background:var(--danger,#e5484d);color:#fff}"
-    + ".sdk-modal-actions .cancel{background:transparent;color:inherit}.sdk-modal-actions .cancel.hidden{display:none}"
-    + "@keyframes sdkFade{from{opacity:0}to{opacity:1}}@keyframes sdkPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}";
-  document.head.appendChild(s);
-}
 function _closeModal(result) {
   if (!_modalEl || !_modalResolve) return;
   _modalEl.classList.add("hidden");
@@ -447,7 +406,6 @@ function _modalKey(e) {
   else if (e.key === "Enter" && _modalKind !== "prompt") { e.preventDefault(); _closeModal(_modalKind === "alert" ? true : true); }
 }
 function _openModal(spec) {
-  _modalCSS();
   if (!_modalEl) {
     _modalEl = document.createElement("div"); _modalEl.className = "sdk-modal-bg hidden";
     _modalEl.innerHTML = '<div class="sdk-modal" role="dialog" aria-modal="true"><h3></h3>'
@@ -502,7 +460,7 @@ export function alertBar(msg, actionLabel, actionFn, opts) {
   el.id = "alertBar";
   el.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:999;max-width:600px;margin:0 auto;"
     + "background:" + t.bg + ";border:1px solid " + t.bd + ";color:" + t.fg + ";font-weight:700;font-size:13.5px;"
-    + "border-radius:14px;padding:13px 40px 13px 14px;line-height:1.5;box-shadow:0 10px 34px rgba(0,0,0,.6)";
+    + "border-radius:var(--radius);padding:13px 40px 13px 14px;line-height:1.5;box-shadow:0 10px 34px rgba(0,0,0,.6)";
   // a translated message may carry a drawn mark where it once wrote an emoji ("{t} <i data-ic="log"></i>", #233). The text
   // stays TEXT — vars can hold a player's name — and only the exact mark becomes the icon, so no markup ever reaches the page.
   el.textContent = t.icon + msg + " ";
@@ -523,7 +481,7 @@ export function alertBar(msg, actionLabel, actionFn, opts) {
   }
   const x = document.createElement("span");
   x.textContent = "✕";
-  x.style.cssText = "position:absolute;top:10px;right:13px;cursor:pointer;color:#ff8d85;font-weight:800";
+  x.style.cssText = "position:absolute;top:10px;right:13px;cursor:pointer;color:var(--danger);font-weight:700";
   x.onclick = () => el.remove();
   el.appendChild(x);
   document.body.appendChild(el);
@@ -658,17 +616,7 @@ const BANK_WATCH_MS = 5 * 60 * 1000;   // how long a buy-in / cash-out line wait
 function mountHeaderWallet(dapp) {
   const hdr = document.querySelector("header");
   if (!hdr || document.getElementById("hdrWallet")) return;
-  if (!document.getElementById("hdrWalletCss")) {
-    const css = document.createElement("style"); css.id = "hdrWalletCss";
-    css.textContent = `#hdrWallet{margin-left:8px;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;border-radius:999px;padding:7px 13px;cursor:pointer;
-      border:1px solid var(--accent,#00ad93);background:linear-gradient(135deg,var(--accent,#00ad93),var(--accent2,#00c9a7));color:#04110a}
-      #hdrWallet.in{background:var(--elev,#111823);color:var(--txt,#e6edf3);border-color:var(--border,#1c2530);font-family:var(--mono,monospace);font-weight:700}
-      #hdrWallet.in:hover{border-color:var(--accent2,#00c9a7)} #hdrWallet .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent2,#00c9a7);margin-right:6px;vertical-align:1px}
-      header:has(#hdrWallet) .hub{margin-left:auto} @media (max-width:620px){#hdrWallet{padding:7px 10px} #hdrWallet .bal{display:none}}`;
-    document.head.appendChild(css);
-  }
   const b = document.createElement("button"); b.id = "hdrWallet"; b.type = "button";
-  if (!hdr.querySelector(".hub")) b.style.marginLeft = "auto";
   b.onclick = () => {
     if (!dapp.me) return dapp.signIn();
     const wc = $("walletcard"); if (wc) { wc.scrollIntoView({ behavior: "smooth", block: "start" }); wc.classList.add("flash"); setTimeout(() => wc.classList.remove("flash"), 1200); }
@@ -720,7 +668,7 @@ export function wireWallet(dapp) {
     // what is on its way: ONE line that stays until the balance shows it (the toast that used to say "submitted" faded in
     // seconds, and a user saw "nothing happens"). renderWallet draws it from dapp._balWatch.
     const pendEl = document.createElement("div"); pendEl.id = "bankPend"; pendEl.className = "hidden"; pendEl.setAttribute("role", "status");
-    pendEl.style.cssText = "margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--accent,#00ad93);font-weight:700;font-size:13px;color:var(--txt,#e6edf3);background:rgba(0,173,147,.08)";
+    pendEl.style.cssText = "margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--accent);font-weight:700;font-size:13px;color:var(--txt);background:rgba(var(--accent-rgb),.08)";
     oldRow.insertAdjacentElement("afterend", co);
     oldRow.insertAdjacentElement("afterend", bi);
     oldRow.insertAdjacentElement("afterend", pendEl);
@@ -786,9 +734,9 @@ export const FAUCET_TAPER = [0.40, 0.25, 0.15, 0.12, 0.08];
 export const FAUCET_DAILY_RAW = 1_000_000_000;                       // per-game daily prize pool, raw (0.1 NADO)
 export const faucetPrizeRaw = (rank) => (rank >= 1 && rank <= FAUCET_TAPER.length) ? Math.floor(FAUCET_DAILY_RAW * FAUCET_TAPER[rank - 1]) : 0;
 const _prizeCell = (i) => { const raw = faucetPrizeRaw(i + 1);
-  return raw ? '<td class="pos" style="color:var(--gold,#e3b341);white-space:nowrap">' + icon("trophy", 14) + " " + rawToNado(raw) + "</td>" : '<td class="dim">—</td>'; };
+  return raw ? '<td class="pos" style="color:var(--gold);white-space:nowrap">' + icon("trophy", 14) + " " + rawToNado(raw) + "</td>" : '<td class="dim">—</td>'; };
 const _prizeHead = (prize) => prize ? "<th>" + _t("prizeCol", "Daily prize") + "</th>" : "";
-const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;color:var(--gold,#e3b341)">' + icon("trophy", 14) + " " + _t("prizeNote", "Top {k} each day win NADO from the faucet prize pool — paid automatically to the leaders.", { k: FAUCET_TAPER.length }) + "</div>" : "";
+const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;color:var(--gold)">' + icon("trophy", 14) + " " + _t("prizeNote", "Top {k} each day win NADO from the faucet prize pool — paid automatically to the leaders.", { k: FAUCET_TAPER.length }) + "</div>" : "";
 /* ---- ONE play-mode picker + ONE daily-challenge frame -------------------------------------------
  * Every game offers roughly the same three things — play for stakes, practise free against a bot, and
  * the free provable Daily Challenge that the faucet pays out on — but each one used to present them
@@ -805,37 +753,8 @@ const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;
  * modeBar(el, modes, active, onChange) — the shared mode picker.
  * modes: [{key, label, icon?, hint?, badge?}]. Renders nothing for a single mode (no picker needed).
  */
-// The picker/daily styling ships WITH the component. Each game page carries its own inline <style>, so
-// shipping the CSS from here is what actually makes the surface identical everywhere — otherwise every
-// game would re-declare it and drift again, which is the problem this is meant to end. Uses each page's
-// own theme variables (with literal fallbacks) so it inherits the game's palette rather than fighting it.
-let _modeCssDone = false;
-function _modeCss() {
-  if (_modeCssDone || typeof document === "undefined") return;
-  _modeCssDone = true;
-  const s = document.createElement("style");
-  s.textContent = `
-.modebar{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
-.modebar .modetab{flex:1 1 0;min-width:118px;background:var(--bg-elev);border:1px solid var(--border);
-  border-radius:11px;padding:10px;font-weight:800;color:var(--txt-dim);font-family:inherit;font-size:14px;
-  cursor:pointer;line-height:1.25;transition:background .15s ease,color .15s ease,border-color .15s ease}
-.modebar .modetab:hover{color:var(--txt)}
-/* the tab you are already on is not a button that does nothing — say so with the cursor too, or it reads
-   as broken ("clicking Play for stakes does nothing") */
-.modebar .modetab.on{cursor:default}
-.modebar .modetab.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));
-  color:#04110a;border-color:transparent}
-.modebar .mbadge{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:10px;
-  font-weight:800;background:rgba(0,0,0,.18);vertical-align:middle}
-.dailyFoot{margin-top:12px}
-.dailyScore b{font-size:15px;color:var(--gold,#e3b341)}
-@media (max-width:420px){.modebar .modetab{min-width:0;font-size:13px;padding:9px 6px}}`;
-  document.head.appendChild(s);
-}
-
 export function modeBar(el, modes, active, onChange) {
   if (!el) return;
-  _modeCss();
   const list = (modes || []).filter(Boolean);
   if (list.length < 2) { el.innerHTML = ""; el.classList.add("hidden"); return; }
   el.classList.remove("hidden");
@@ -969,7 +888,6 @@ export function installModes(dapp, o) {
  */
 export function dailyFrame(dapp, o) {
   const el = o.el; if (!el) return;
-  _modeCss();
   const pitch = o.signedOut || _t("dailyPitch",
     "Sign in to play today's free {name} — no stake, provably fair, and the faucet pays the daily leaders automatically.",
     { name: o.name || _t("dailyName", "Daily Challenge") });
@@ -1123,13 +1041,8 @@ export function shareInvite(kind, id, text, qrpx = 200) {
 // button + panel with type-to-search, arrow-key navigation and click-away — what a trader expects, and
 // what a bare dropdown cannot do once there are more than a handful of tokens.
 const _pickers = [];
-let _pickCssDone = false;
-// Injected at module load, not on first use: the point is to be in place BEFORE the first paint, so a
-// select never flashes as an operating-system control while the page is still starting up.
-if (typeof document !== "undefined") queueMicrotask(() => { try { _pickCss(); } catch (e) {} });
 export function enhanceSelect(sel, { searchPlaceholder = "Search", icon = true } = {}) {
   if (!sel || sel.dataset.enhanced || sel.classList.contains("plain")) return null;
-  _pickCss();
   if (!sel.options.length) return null;
   sel.dataset.enhanced = "1";
   sel.classList.add("enhanced");
@@ -1196,74 +1109,10 @@ export function enhanceSelect(sel, { searchPlaceholder = "Search", icon = true }
   _pickers.push(api); label();
   return api;
 }
-// INVARIANT: the SDK imports without a DOM (node tests import it), so page-only wiring is guarded like _pickCss
+// INVARIANT: the SDK imports without a DOM (node tests import it), so page-only wiring is guarded
 if (typeof document !== "undefined") document.addEventListener("click", (e) => {   // click-away closes whichever panel is open
   _pickers.forEach((p) => { if (!p.el.contains(e.target)) p.close(); });
 });
-
-// The picker's own stylesheet, injected once per page. It lives here rather than in every game's inline
-// <style> for the same reason the theme does: one definition, and a page gets it by loading the SDK.
-function _pickCss() {
-  if (_pickCssDone || typeof document === "undefined") return;
-  _pickCssDone = true;
-  const s = document.createElement("style");
-  s.id = "nadoPickCSS";
-  s.textContent = `
-  .pick{position:relative;display:inline-block;min-width:0;max-width:100%}
-  /* A PHONE-WIDTH HEADER WRAPS (2026-09-29 page walk: 8 game pages 7-66 px wider than a 412 px screen). Every game
-     docks the language picker and the wallet button into one non-wrapping flex header beside the logo, title and
-     "All apps"; at phone width they ran off the right edge. They take a second row instead. */
-  header:has(.pick),header:has(#hdrWallet){flex-wrap:wrap;row-gap:8px}
-  .seg{position:relative}
-  select.enhanced{position:absolute!important;opacity:0!important;pointer-events:none!important;
-    width:100%;height:100%;left:0;top:0;margin:0;padding:0;border:0}
-  .pickbtn{display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between;font:inherit;
-    background:var(--bg,#0b0f14);border:1px solid var(--border,#243140);color:var(--txt,#e6edf3);
-    border-radius:11px;padding:10px 12px;font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}
-  .pickbtn:hover{border-color:var(--accent,#00ad93)}
-  .pickbtn .car{color:var(--faint,#5d6b7a);font-size:10px;flex:0 0 auto}
-  .pickbtn .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-  .pickpanel{position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:min(320px,86vw);max-width:calc(100vw - 24px);
-    background:var(--elev2,#1a232e);border:1px solid var(--border,#243140);border-radius:12px;
-    box-shadow:0 16px 40px rgba(0,0,0,.55);padding:8px}
-  .pickpanel input{width:100%;font:inherit;font-size:13px;padding:9px 10px;margin-bottom:6px;border-radius:9px;
-    background:var(--bg,#0b0f14);color:var(--txt,#e6edf3);border:1px solid var(--border,#243140)}
-  .pickpanel input:focus{outline:none;border-color:var(--accent2,#00c9a7)}
-  .picklist{max-height:290px;overflow:auto}
-  .pickrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13.5px}
-  .pickrow{position:relative;transition:background .1s}
-  .pickrow:hover{background:rgba(255,255,255,.05)}
-  .pickrow.on{background:rgba(0,173,147,.16);box-shadow:inset 0 0 0 1px rgba(0,201,167,.45)}
-  .pickrow.sel{background:rgba(0,173,147,.22)}
-  .pickrow.sel .t1{color:var(--accent2,#00c9a7)}
-  .pickrow.sel::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;
-    background:var(--accent2,#00c9a7)}
-  .pickrow.sel .dot{border-color:var(--accent,#00ad93);color:var(--accent2,#00c9a7)}
-  .pickrow .tick{margin-left:auto;color:var(--accent2,#00c9a7);font-weight:800;flex:0 0 auto}
-  .pickrow .dot{width:26px;height:26px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
-    background:var(--elev,#131a23);border:1px solid var(--border,#243140);font-size:11px;font-weight:800;color:var(--accent2,#00c9a7)}
-  .pickrow .txt{min-width:0;flex:1 1 auto}
-  .pickrow .t1{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pickrow .t2{display:block;margin-top:1px;font-size:11.5px;color:var(--faint,#5d6b7a);overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap}
-  .pickempty{padding:14px 10px;color:var(--faint,#5d6b7a);font-size:12.5px;text-align:center}
-  .seg{display:flex;border:1px solid var(--border,#243140);border-radius:11px;overflow:hidden}
-  .seg button{flex:1 1 0;border:0;border-radius:0;font:inherit;background:var(--bg,#0b0f14);
-    color:var(--dim,#93a1b0);font-size:13px;padding:10px 12px;cursor:pointer}
-  .seg button.on{background:linear-gradient(135deg,var(--accent,#00ad93),var(--accent2,#00c9a7));color:#04110a;font-weight:800}
-  .pickhidden{display:none!important}
-  /* Until a select is enhanced (and if JS never runs at all) it should still look like the rest of the
-     app rather than an OS control — same surface, same border, same caret. */
-  select:not(.enhanced):not(.plain){-webkit-appearance:none;appearance:none;font:inherit;font-size:13.5px;
-    font-weight:700;color:var(--txt,#e6edf3);background-color:var(--bg,#0b0f14);
-    border:1px solid var(--border,#243140);border-radius:11px;padding:10px 34px 10px 12px;cursor:pointer;
-    background-image:linear-gradient(45deg,transparent 50%,var(--faint,#5d6b7a) 50%),
-      linear-gradient(135deg,var(--faint,#5d6b7a) 50%,transparent 50%);
-    background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;
-    background-size:6px 6px,6px 6px;background-repeat:no-repeat}
-  select:not(.enhanced):not(.plain) option{background:var(--elev2,#1a232e);color:var(--txt,#e6edf3)}`;
-  document.head.appendChild(s);
-}
 
 // enhanceSelects(root): upgrade every <select> under `root`. A two-option select becomes a segmented
 // switch, anything longer becomes a searchable panel; add class="plain" to opt a select out. Idempotent,
@@ -1284,7 +1133,6 @@ export function refreshPickers() { _pickers.forEach((p) => { try { p.refresh(); 
 let _pickSweep = null;
 export function autoEnhanceSelects() {
   if (typeof document === "undefined" || _pickSweep) return;
-  _pickCss();
   const run = () => { try { enhanceSelects(); } catch (e) {} };
   run();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
@@ -1307,7 +1155,6 @@ export function autoEnhanceSelects() {
 // a two-choice dropdown reads better as a segmented switch
 export function enhanceToggle(sel) {
   if (!sel || sel.dataset.enhanced || sel.classList.contains("plain") || sel.options.length !== 2) return;
-  _pickCss();
   sel.dataset.enhanced = "1"; sel.classList.add("enhanced");
   const wrap = document.createElement("div");
   wrap.className = "seg"; wrap.style.cssText = sel.style.cssText;
@@ -1332,7 +1179,6 @@ export function enhanceToggle(sel) {
 // Replace/Remove, reset() returns to the empty zone. opts.onRemove runs when the user removes the file.
 export function enhanceFile(input, { onFile, onRemove, hint = "" } = {}) {
   if (!input || input.dataset.enhanced) return null;
-  _fileCss();
   input.dataset.enhanced = "1";
   input.classList.add("enhanced");
   const wrap = document.createElement("div");
@@ -1402,40 +1248,6 @@ export function enhanceFile(input, { onFile, onRemove, hint = "" } = {}) {
   api.reset();
   return api;
 }
-let _fileCssDone = false;
-function _fileCss() {
-  if (_fileCssDone || typeof document === "undefined") return;
-  _fileCssDone = true;
-  const s = document.createElement("style");
-  s.id = "nadoFileCSS";
-  s.textContent = `
-  input.enhanced[type=file]{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-  .fdrop{position:relative;border:1.5px dashed var(--border,#243140);border-radius:14px;background:var(--bg,#0b0f14);
-    padding:26px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;outline:none}
-  .fdrop:hover,.fdrop:focus-visible{border-color:var(--accent,#00ad93)}
-  .fdrop.over{border-color:var(--accent2,#00c9a7);background:rgba(0,173,147,.10)}
-  .fdrop.busy{cursor:progress}
-  .fdrop.has{border-style:solid;padding:12px;cursor:default}
-  .fdicon{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:20px;
-    color:var(--accent2,#00c9a7);background:var(--elev2,#1a232e);border:1px solid var(--border,#243140)}
-  .fdt1{font-weight:700;font-size:14px;color:var(--txt,#e6edf3)}
-  .fdt2{margin-top:4px;font-size:12px;color:var(--faint,#5d6b7a)}
-  .fdbar{height:6px;margin:12px auto 0;max-width:320px;border-radius:6px;background:var(--elev2,#1a232e);overflow:hidden}
-  .fdbar i{display:block;height:100%;width:2%;border-radius:6px;transition:width .2s;
-    background:linear-gradient(90deg,var(--accent,#00ad93),var(--accent2,#00c9a7))}
-  .fdbar.ind i{width:35%;animation:fdInd 1.1s ease-in-out infinite}
-  @keyframes fdInd{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-  .fdprev img,.fdprev video{display:block;max-width:100%;max-height:360px;margin:0 auto;border-radius:10px;background:var(--elev2,#1a232e)}
-  .fdprev audio{width:100%}
-  .fdrow{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .fdname{flex:1 1 auto;min-width:0;text-align:left;font-size:12.5px;color:var(--dim,#93a1b0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .fdbtn{font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:9px;cursor:pointer;
-    background:var(--elev2,#1a232e);color:var(--txt,#e6edf3);border:1px solid var(--border,#243140)}
-  .fdbtn:hover{border-color:var(--accent2,#00c9a7)}`;
-  document.head.appendChild(s);
-}
-
-
 // The sweep starts as soon as this module runs. dapp.init() also calls it, but init awaits the crypto
 // bundle first, which is long after the user can see (and click) the page.
 if (typeof document !== "undefined") queueMicrotask(() => { try { autoEnhanceSelects(); } catch (e) {} });

@@ -30,79 +30,40 @@
 <meta name="twitter:image" content="https://nadochain.com/og-image.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Twentyfold", "url": "https://twentyfold.nadochain.com/", "description": "A stacking duel on the NADO blockchain: both players get the same twenty numbered tiles, all on the table before anyone stakes, and the better five stacks take the pot. Play in your browser, no install.", "gamePlatform": "Web browser", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NADO", "url": "https://nadochain.com/"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Crect%20x%3D%224%22%20y%3D%2234%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%224%22%20y%3D%2225%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2218%22%20y%3D%2234%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e3b341%22%20stroke%3D%22%238a6209%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2218%22%20y%3D%2225%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e3b341%22%20stroke%3D%22%238a6209%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2218%22%20y%3D%2216%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e3b341%22%20stroke%3D%22%238a6209%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2218%22%20y%3D%227%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%2300c9a7%22%20stroke%3D%22%2300705f%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2232%22%20y%3D%2234%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23d0362b%22%20stroke%3D%22%238a1a12%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2232%22%20y%3D%2225%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23d0362b%22%20stroke%3D%22%238a1a12%22%20stroke-width%3D%221.6%22/%3E%3Crect%20x%3D%2232%22%20y%3D%2216%22%20width%3D%2212%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23e6edf3%22%20stroke%3D%22%23243140%22%20stroke-width%3D%221.6%22/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--danger:#f85149;--win:#2fbf71;--lose:#f85149;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:radial-gradient(1100px 560px at 50% -12%,rgba(0,173,147,.12),var(--bg) 62%);background-attachment:fixed;
-    color:var(--txt);font:15px/1.5 var(--sans);min-height:100vh}
-  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-  header .logo{font-size:26px}
-  header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.2px}
-  header h1 .a{color:var(--accent2)}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
-  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  input{width:100%;font-family:var(--mono);font-size:13px;background:var(--bg);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:11px 12px}
-  input:focus{outline:none;border-color:var(--accent2)}
-  input[type=range]{-webkit-appearance:none;appearance:none;height:10px;padding:0;background:linear-gradient(90deg,var(--accent) 0,var(--accent2) 100%);border-radius:999px;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
-  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:grab}
-  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--elev2);color:var(--txt);padding:11px 15px;cursor:pointer;transition:transform .05s,border-color .15s}
-  button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:not-allowed}
-  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04110a;font-weight:800;box-shadow:0 6px 20px rgba(0,173,147,.30)}
-  button.ghost{background:transparent}button.ghost:hover:not(:disabled){border-color:var(--accent)}
-  .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:12px}.mt{margin-top:12px}.hidden{display:none!important}
-  .warn{color:var(--danger);font-weight:600;line-height:1.45}
-  .chip{display:inline-block;padding:5px 10px;font-size:12px;border-radius:999px;margin:2px 3px 0 0;border:1px solid var(--border);background:var(--elev2);cursor:pointer}
-  .chip.betting{border-color:var(--accent2);color:var(--accent2)}.chip.resolving{border-color:#e3b341;color:#e3b341}
-  .chip.done{opacity:.55}.chip.pending{opacity:.6;border-style:dashed}
-  table.score{width:100%;border-collapse:collapse;font-size:13px}
-  table.score th,table.score td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--border)}
-  table.score th{color:var(--dim);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
-  table.score td.pos{color:var(--accent2);font-weight:600}table.score td.neg{color:var(--danger)}
-  table.score tr.me td{background:rgba(0,201,167,.08)}
-  .b{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
-  .b.ok{background:rgba(0,173,147,.16);color:var(--accent2)}
-  .b.pend{background:rgba(210,153,34,.16);color:#e3b341}
-  .b.dimb{background:rgba(147,161,176,.12);color:var(--dim)}
-  #status{min-height:18px;color:var(--accent2);font-size:13px;margin:10px 0}#status:empty{display:none;min-height:0;margin:0}
-  .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}.kv .k{color:var(--dim)}
-  header .hub{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--elev);white-space:nowrap}
-  header .hub:hover{color:var(--accent2);border-color:var(--accent2)}
-  footer{color:var(--faint);font-size:11.5px;text-align:center;margin-top:22px}
-  a{color:var(--accent2)}
-  .freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
-  .tileface,.dieface{width:100%;height:auto;display:block}
-  .hint{font-size:12.5px;color:var(--dim);margin:10px 0;line-height:1.45}
-  .piece{padding:0;border:0;background:none;border-radius:9px;min-width:0;line-height:0}
-  .deal{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:8px 0}
-  .deal .piece.hand{outline:3px solid var(--accent2);outline-offset:1px}.deal .piece.used{opacity:.28}
-  .deal .piece:disabled{cursor:default}
-  .deal .piece.passed{opacity:.28;filter:grayscale(1)}
-  .hint{display:flex;align-items:center;justify-content:space-between;gap:10px}.skip{flex:0 0 auto;padding:7px 12px;font-size:12.5px}
-  .stacks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0}
-  .stack{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;min-height:190px;padding:8px 5px;background:radial-gradient(120% 90% at 50% 30%,#12503c,#0e3b2e);border-color:#0a2c22}
-  .stack:disabled{opacity:1;cursor:default}.stack.full{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}.stack.over{border-color:var(--danger)}
-  .stack .pile{display:flex;flex-direction:column-reverse;gap:3px;width:100%;max-width:52px;margin-bottom:auto;margin-top:auto}
-  .stack .sum{font:600 11.5px var(--mono);color:#a9cdbf}.stack b{font:800 18px var(--mono);color:#fff}.stack.over b{color:#ffb4a8}
-  .table.done .stack{min-height:120px}
-  .total{display:flex;justify-content:space-between;align-items:baseline;position:sticky;top:0;z-index:2;background:var(--elev);padding:8px 0;font-size:13px;color:var(--dim)}
-  .total b{font:800 26px var(--mono);color:var(--txt)}
-  .runhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}.runhead b{font:800 20px var(--mono);color:var(--accent2)}
-  .sealbox{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
-  .rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
+table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
+.freeline{margin-top:10px;font-size:12.5px;color:var(--dim)}
+.tileface,.dieface{width:100%;height:auto;display:block}
+.piece{padding:0;border:0;background:none;border-radius:var(--radius-s);min-width:0;line-height:0}
+.deal{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:8px 0}
+.deal .piece.hand{outline:3px solid var(--accent2);outline-offset:1px}
+.deal .piece.used{opacity:.28}
+.deal .piece:disabled{cursor:default}
+.deal .piece.passed{opacity:.28;filter:grayscale(1)}
+.skip{flex:0 0 auto;padding:7px 12px;font-size:12.5px}
+.stacks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0}
+.stack{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;min-height:190px;padding:8px 5px;background:radial-gradient(120% 90% at 50% 30%,#12503c,#0e3b2e);border-color:#0a2c22}
+.stack:disabled{opacity:1;cursor:default}
+.stack.full{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.stack.over{border-color:var(--danger)}
+.stack .pile{display:flex;flex-direction:column-reverse;gap:3px;width:100%;max-width:52px;margin-bottom:auto;margin-top:auto}
+.stack .sum{font:600 11.5px var(--mono);color:#a9cdbf}
+.stack b{font:800 18px var(--mono);color:#fff}
+.stack.over b{color:#ffb4a8}
+.table.done .stack{min-height:120px}
+.total b{font:800 26px var(--mono);color:var(--txt)}
+.runhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}
+.runhead b{font:800 20px var(--mono);color:var(--accent2)}
+.sealbox{border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:12px;background:rgba(0,0,0,.14)}
+.rules{margin:0;padding-inline-start:18px;font-size:13px;color:var(--dim);line-height:1.6}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="4" y="34" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="4" y="25" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="18" y="34" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="25" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="16" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="7" width="12" height="7" rx="2.5" fill="#00c9a7" stroke="#00705f" stroke-width="1.6"/><rect x="32" y="34" width="12" height="7" rx="2.5" fill="#d0362b" stroke="#8a1a12" stroke-width="1.6"/><rect x="32" y="25" width="12" height="7" rx="2.5" fill="#d0362b" stroke="#8a1a12" stroke-width="1.6"/><rect x="32" y="16" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/></svg></span>
+  <header><span class="logo"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><rect x="4" y="34" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="4" y="25" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/><rect x="18" y="34" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="25" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="16" width="12" height="7" rx="2.5" fill="#e3b341" stroke="#8a6209" stroke-width="1.6"/><rect x="18" y="7" width="12" height="7" rx="2.5" fill="currentColor" stroke="#00705f" stroke-width="1.6"/><rect x="32" y="34" width="12" height="7" rx="2.5" fill="#d0362b" stroke="#8a1a12" stroke-width="1.6"/><rect x="32" y="25" width="12" height="7" rx="2.5" fill="#d0362b" stroke="#8a1a12" stroke-width="1.6"/><rect x="32" y="16" width="12" height="7" rx="2.5" fill="#e6edf3" stroke="#243140" stroke-width="1.6"/></svg></span>
     <h1>NADO <span class="a">Twentyfold</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="sealed.allApps">All apps</a></header>
   <p class="sub" data-i18n="twentyfold.sub">Twenty numbered tiles, all on the table before you start, the same for both players. Build five stacks that come close to twenty, and match the marks on the way. The better run takes the pot.</p>
 

@@ -12,7 +12,7 @@
      user approves — Land sign-in silently went nowhere until 2026-11-06. tests/test_the_wallet_may_post_every_login_it_signs.py -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' https://esm.sh https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src *; object-src 'none'; base-uri 'self'; form-action 'self' https://forum.nadochain.com https://land.nadochain.com" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0b0f14" />
+<meta name="theme-color" content="#07100e" />
 <meta name="color-scheme" content="dark" />
 <title>NADO Wallet — wallet, collector & explorer in your browser</title>
 <meta name="description" content="Your NADO wallet, miner, block explorer and shielded pool in one page — no install, no signup. Mine from your phone, send post-quantum transactions and fully private zk-STARK transfers." />
@@ -33,42 +33,8 @@
 <meta name="twitter:title" content="NADO Wallet — wallet, collector & explorer" />
 <meta name="twitter:description" content="Your NADO wallet, miner, explorer and shielded pool in one page — no install, no signup." />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="stylesheet" href="/static/theme.css" />
 <link rel="stylesheet" href="/static/interface.css" />
-<style>
-.spin{display:inline-block;animation:nadospin 1s linear infinite}
-@keyframes nadospin{to{transform:rotate(360deg)}}
-  /* Explore tab (folded-in block explorer) */
-  .ex-kv { display:grid; grid-template-columns:max-content 1fr; gap:10px 16px; align-items:baseline; }
-  .ex-kv .k { color:var(--muted,#7c8b9a); font-size:13px; white-space:nowrap; }
-  .ex-kv .v { font-family:ui-monospace,Menlo,Consolas,monospace; word-break:break-all; }
-  .ex-rows { display:flex; flex-direction:column; gap:10px; }
-  .ex-row { display:flex; justify-content:space-between; gap:12px; padding:12px 14px;
-            border:1px solid var(--line,#1c2530); border-radius:12px; align-items:center; }
-  .ex-row:hover { border-color:var(--accent,#3aa0ff); }
-  .ex-row.mine { border-color:var(--accent,#3aa0ff); background:rgba(58,160,255,0.08); }
-  .youmark { color:var(--accent,#3aa0ff); font-weight:600; }
-  a.ex-link { color:var(--accent,#3aa0ff); cursor:pointer; text-decoration:none; word-break:break-all; }
-  a.ex-link:hover { text-decoration:underline; }
-  a.prop-link { color:var(--accent,#3aa0ff); cursor:pointer; text-decoration:none; }
-  a.prop-link:hover { text-decoration:underline; }
-  .prop-hl { outline:2px solid var(--accent,#3aa0ff); outline-offset:1px; }
-  .ex-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-  @media (max-width:640px){ .ex-grid2 { grid-template-columns:1fr; } }
-  /* the stat "bubbles" (Treasury, Supply, …): a padded, rounded row with breathing room */
-  .ex-stat { display:flex; justify-content:space-between; gap:14px; align-items:center;
-             padding:12px 16px; margin:8px 0; border:1px solid var(--line,#1c2530); border-radius:12px;
-             background:rgba(255,255,255,0.02); }
-  .ex-stat .k { color:var(--muted,#7c8b9a); }
-  .ex-stat .n { font-family:ui-monospace,Menlo,Consolas,monospace; text-align:right; }
-  #exSearch { display:flex; gap:8px; } #exSearch input { flex:1; }
-  .switch{position:relative;width:46px;height:26px;-webkit-appearance:none;appearance:none;outline:none;
-    border:0;padding:0;box-sizing:border-box;
-    background:var(--border,#243140);border-radius:999px;cursor:pointer;transition:background .18s;flex:0 0 auto;margin:0}
-  .switch:checked{background:linear-gradient(135deg,#00ad93,#00c9a7)}
-  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .18s}
-  .switch:checked::after{left:23px}
-</style>
 </head>
 <body>
 <header class="app">
@@ -1364,7 +1330,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     <div id="shieldNotes" class="ex-rows mt"><div class="faint small" data-i18n="shield.none">No shielded banknotes yet.</div></div>
 
     <hr style="border:none;border-top:1px solid var(--line,#1c2530);margin:16px 0" />
-    <div class="label" data-i18n="shield.zaddrTitle">Your shielded address — share it to receive privately</div>
+    <h3 data-i18n="shield.zaddrTitle">Your shielded address — share it to receive privately</h3>
     <label class="mt" data-i18n="receive.reqAmount">Request amount (NADO) — optional
       <span class="hint" data-i18n-title="tip.reqAmount" title="If set, the QR / payment link asks the sender for this exact amount (they still confirm). Leave blank for a plain receive code.">ⓘ</span>
     </label>

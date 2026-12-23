@@ -32,7 +32,7 @@ def page():
     return r.text, r.headers.get("Cache-Control")
 html, cc = page()
 stamps = dict(re.findall(r'/static/([\w.-]+)\?v=([0-9a-f]{10})"', html))
-check("GET / stamps every asset it names: the stylesheet, the script, the logo", set(stamps) == {"style.css", "app.js", "logo.svg"}, stamps)
+check("GET / stamps every asset it names: the shared look, its own stylesheet, the script, the logo", set(stamps) == {"theme.css", "style.css", "app.js", "logo.svg"}, stamps)
 check("...and the page itself is not cached", cc == "no-cache", cc)
 # the forum had no tab icon (2026-12-21): the page names the logo as its icon (stamped), and /favicon.ico leads to it
 check("the page declares a tab icon: the stamped logo", re.search(r'<link rel="icon" type="image/svg\+xml" href="/static/logo\.svg\?v=[0-9a-f]{10}">', html), html[:900])
@@ -48,6 +48,11 @@ with open(os.path.join(here, "static", "style.css"), "a") as f: f.write("\n/* ch
 s2 = dict(re.findall(r'/static/([\w.-]+)\?v=([0-9a-f]{10})"', page()[0]))
 check("changing the stylesheet changes its stamp, and only its stamp", s2["style.css"] != stamps["style.css"]
       and s2["app.js"] == stamps["app.js"] and s2["logo.svg"] == stamps["logo.svg"], (stamps, s2))
+
+# the forum wears the node's own theme.css: the file the apps get, never a copy that can fall behind
+class Req: path = "/static/theme.css"
+got = asyncio.run(F.shared_look(Req()))
+check("/static/theme.css is the node's own file", os.path.samefile(got._path, os.path.join(ROOT, "static", "theme.css")), got)
 
 print(f"{fails} FAILURES" if fails else "ALL PASS")
 sys.exit(1 if fails else 0)

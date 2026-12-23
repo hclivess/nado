@@ -3256,7 +3256,7 @@
       "bs.stakePh": "stake (NADO)",
       "bs.stalled": " (stalled — you can claim the pot)",
       "bs.sub": "Hidden-fleet naval combat for stakes — and your board <b>never leaves your browser</b>. You commit a cryptographic fingerprint of your fleet; each shot is answered by a proof the contract checks, so nobody can lie about a hit or hide a ship. Sink all 17 enemy cells to take the pot. No house, no oracle — just post-quantum hashes.",
-      "bs.tabDaily": "🏆 Daily Salvo (free)",
+      "bs.tabDaily": "Daily Salvo",
       "bs.tabDailyHint": "Today's free provable challenge — the faucet pays the daily leaders.",
       "bs.tabPlay": "⚓ Play for stakes",
       "bs.tabPlayHint": "Head-to-head battleship for real NADO stakes.",
@@ -10882,7 +10882,7 @@
       "bs.stakePh": "sázka (NADO)",
       "bs.stalled": " (zdrženo — můžeš nárokovat bank)",
       "bs.sub": "Námořní souboj skrytých flotil o sázky — a tvůj plán <b>nikdy neopustí prohlížeč</b>. Zavážeš se kryptografickým otiskem flotily; každý výstřel se potvrzuje důkazem, který kontrakt ověří, takže nikdo nemůže lhát o zásahu ani skrýt loď. Potop všech 17 nepřátelských polí a bereš bank. Žádné kasino, žádný oracle — jen postkvantové hashe.",
-      "bs.tabDaily": "🏆 Denní salva (zdarma)",
+      "bs.tabDaily": "Denní salva",
       "bs.tabDailyHint": "Dnešní bezplatná prokazatelná výzva — faucet vyplácí denní vítěze.",
       "bs.tabPlay": "⚓ Hrát o sázky",
       "bs.tabPlayHint": "Lodě jeden na jednoho o skutečné sázky v NADO.",
@@ -18508,7 +18508,7 @@
       "bs.stakePh": "apuesta (NADO)",
       "bs.stalled": " (estancado — puedes reclamar el bote)",
       "bs.sub": "Combate naval de flotas ocultas por dinero — y tu tablero <b>nunca sale de tu navegador</b>. Comprometes una huella criptográfica de tu flota; cada disparo se responde con una prueba que el contrato verifica, así nadie puede mentir sobre un impacto ni ocultar un barco. Hunde las 17 celdas enemigas para llevarte el bote. Sin casa, sin oráculo — solo hashes post-cuánticos.",
-      "bs.tabDaily": "🏆 Salva diaria (gratis)",
+      "bs.tabDaily": "Salva diaria",
       "bs.tabDailyHint": "El reto demostrable gratuito de hoy — el faucet paga a los líderes diarios.",
       "bs.tabPlay": "⚓ Jugar por apuestas",
       "bs.tabPlayHint": "Hundir la flota uno contra uno por apuestas reales en NADO.",
@@ -26134,7 +26134,7 @@
       "bs.stakePh": "aposta (NADO)",
       "bs.stalled": " (travado — você pode reivindicar o pote)",
       "bs.sub": "Combate naval de frotas ocultas a dinheiro — e o seu tabuleiro <b>nunca sai do navegador</b>. Você compromete uma impressão criptográfica da sua frota; cada tiro é respondido por uma prova que o contrato verifica, então ninguém mente sobre um acerto nem esconde um navio. Afunde as 17 células inimigas para levar o pote. Sem banca, sem oráculo — só hashes pós-quânticos.",
-      "bs.tabDaily": "🏆 Salva diária (grátis)",
+      "bs.tabDaily": "Salva diária",
       "bs.tabDailyHint": "O desafio provável gratuito de hoje — o faucet paga os líderes diários.",
       "bs.tabPlay": "⚓ Jogar por apostas",
       "bs.tabPlayHint": "Batalha naval um contra um por apostas reais em NADO.",
@@ -33760,7 +33760,7 @@
       "bs.stakePh": "mise (NADO)",
       "bs.stalled": " (bloqué — vous pouvez réclamer la cagnotte)",
       "bs.sub": "Combat naval de flottes cachées pour des mises — et votre plateau <b>ne quitte jamais votre navigateur</b>. Vous engagez une empreinte cryptographique de votre flotte ; chaque tir reçoit une preuve que le contrat vérifie, donc nul ne peut mentir sur un coup au but ni cacher un navire. Coulez les 17 cases ennemies pour rafler la mise. Sans maison, sans oracle — juste des hachages post-quantiques.",
-      "bs.tabDaily": "🏆 Salve quotidienne (gratuit)",
+      "bs.tabDaily": "Salve quotidienne",
       "bs.tabDailyHint": "Le défi prouvable gratuit du jour — le faucet paie les meneurs quotidiens.",
       "bs.tabPlay": "⚓ Jouer pour des mises",
       "bs.tabPlayHint": "Bataille navale en duel pour de vraies mises en NADO.",
@@ -41386,7 +41386,7 @@
       "bs.stakePh": "Einsatz (NADO)",
       "bs.stalled": " (ins Stocken geraten — du kannst den Pot beanspruchen)",
       "bs.sub": "Seeschlacht verdeckter Flotten um Einsätze — und dein Spielfeld <b>verlässt nie deinen Browser</b>. Du bindest einen kryptografischen Fingerabdruck deiner Flotte; jeder Schuss wird mit einem Beweis beantwortet, den der Vertrag prüft, sodass niemand über einen Treffer lügen oder ein Schiff verstecken kann. Versenke alle 17 gegnerischen Felder, um den Pot zu gewinnen. Kein Haus, kein Orakel — nur post-quanten Hashes.",
-      "bs.tabDaily": "🏆 Tägliche Salve (gratis)",
+      "bs.tabDaily": "Tägliche Salve",
       "bs.tabDailyHint": "Die heutige kostenlose beweisbare Challenge — der Faucet bezahlt die Tagesbesten.",
       "bs.tabPlay": "⚓ Um Einsätze spielen",
       "bs.tabPlayHint": "Schiffe versenken eins gegen eins um echte NADO-Einsätze.",
@@ -49012,7 +49012,7 @@
       "bs.stakePh": "puntata (NADO)",
       "bs.stalled": " (in stallo — puoi riscuotere il piatto)",
       "bs.sub": "Combattimento navale a flotte nascoste per soldi — e la tua griglia <b>non lascia mai il browser</b>. Impegni un'impronta crittografica della tua flotta; ogni colpo riceve una prova che il contratto verifica, così nessuno può mentire su un colpo o nascondere una nave. Affonda tutte le 17 celle nemiche per prendere il piatto. Nessun banco, nessun oracolo — solo hash post-quantistici.",
-      "bs.tabDaily": "🏆 Salva giornaliera (gratis)",
+      "bs.tabDaily": "Salva giornaliera",
       "bs.tabDailyHint": "La sfida dimostrabile gratuita di oggi — il faucet paga i migliori del giorno.",
       "bs.tabPlay": "⚓ Gioca per posta",
       "bs.tabPlayHint": "Battaglia navale uno contro uno con puntate vere in NADO.",
@@ -56638,7 +56638,7 @@
       "bs.stakePh": "ставка (NADO)",
       "bs.stalled": " (застопорилось — можно забрать банк)",
       "bs.sub": "Морской бой скрытых флотов на ставки — и ваше поле <b>никогда не покидает браузер</b>. Вы фиксируете криптографический отпечаток флота; каждый выстрел подтверждается доказательством, которое проверяет контракт, поэтому никто не солжёт о попадании и не спрячет корабль. Потопите все 17 клеток врага, чтобы забрать банк. Без казино, без оракула — только постквантовые хеши.",
-      "bs.tabDaily": "🏆 Ежедневный залп (бесплатно)",
+      "bs.tabDaily": "Ежедневный залп",
       "bs.tabDailyHint": "Сегодняшний бесплатный доказуемый вызов — кран платит дневным лидерам.",
       "bs.tabPlay": "⚓ Играть на ставку",
       "bs.tabPlayHint": "Морской бой один на один на реальные ставки в NADO.",
@@ -64264,7 +64264,7 @@
       "bs.stakePh": "下注（NADO）",
       "bs.stalled": " （已停滞——你可以领取奖池）",
       "bs.sub": "隐藏舰队的海战博弈——你的棋盘<b>永远不离开浏览器</b>。你提交舰队的加密指纹；每次开火都由合约验证的证明来回应，所以没人能谎报命中或藏船。击沉全部 17 个敌方格子即可赢得奖池。无庄家、无预言机——只有抗量子哈希。",
-      "bs.tabDaily": "🏆 每日齐射（免费）",
+      "bs.tabDaily": "每日齐射",
       "bs.tabDailyHint": "今日免费可证明挑战——水龙头奖励每日领先者。",
       "bs.tabPlay": "⚓ 押注对战",
       "bs.tabPlayHint": "一对一海战，押注真实 NADO。",
@@ -71890,7 +71890,7 @@
       "bs.stakePh": "賭け金（NADO）",
       "bs.stalled": " （停滞中——ポットを請求できます）",
       "bs.sub": "隠し艦隊の海戦を賭けて——盤面は<b>ブラウザから決して出ません</b>。艦隊の暗号指紋をコミットし、各射撃はコントラクトが検証する証明で答えられるので、命中を偽ったり船を隠したりできません。敵の17マスをすべて沈めればポットを獲得。ハウスもオラクルも無し——ポスト量子ハッシュだけ。",
-      "bs.tabDaily": "🏆 デイリーサルボ（無料）",
+      "bs.tabDaily": "デイリーサルボ",
       "bs.tabDailyHint": "本日の無料の証明可能チャレンジ — フォーセットが日次上位に支払います。",
       "bs.tabPlay": "⚓ 賭けて対戦",
       "bs.tabPlayHint": "本物の NADO を賭けた 1 対 1 の海戦。",
@@ -79516,7 +79516,7 @@
       "bs.stakePh": "베팅 (NADO)",
       "bs.stalled": " (지연됨 — 판돈을 청구할 수 있습니다)",
       "bs.sub": "숨긴 함대의 해상전에 베팅 — 당신의 보드는 <b>브라우저를 절대 떠나지 않습니다</b>. 함대의 암호 지문을 커밋하고, 각 사격은 컨트랙트가 검증하는 증명으로 답해지므로 명중을 속이거나 배를 숨길 수 없습니다. 적의 17칸을 모두 침몰시키면 판돈 획득. 하우스도 오라클도 없이 — 오직 포스트양자 해시.",
-      "bs.tabDaily": "🏆 데일리 살보 (무료)",
+      "bs.tabDaily": "데일리 살보",
       "bs.tabDailyHint": "오늘의 무료 증명 가능 챌린지 — 포싯이 일일 상위권에 지급합니다.",
       "bs.tabPlay": "⚓ 판돈 걸고 대전",
       "bs.tabPlayHint": "실제 NADO를 건 1대1 해전.",
@@ -87142,7 +87142,7 @@
       "bs.stakePh": "الرهان (NADO)",
       "bs.stalled": " (متوقف — يمكنك أخذ القِدر)",
       "bs.sub": "معركة بحرية بأساطيل مخفية مقابل رهان — ولوحتك <b>لا تغادر متصفحك أبدًا</b>. تلتزم ببصمة تشفيرية لأسطولك؛ كل طلقة يُجاب عنها بإثبات يتحقق منه العقد، فلا أحد يكذب بشأن إصابة أو يخفي سفينة. أغرق كل خلايا العدو الـ17 لتأخذ القِدر. بلا بيت، بلا وسيط — فقط تجزئات ما بعد الكم.",
-      "bs.tabDaily": "🏆 الوابل اليومي (مجاني)",
+      "bs.tabDaily": "الوابل اليومي",
       "bs.tabDailyHint": "تحدي اليوم المجاني القابل للإثبات — الصنبور يدفع لمتصدري اليوم.",
       "bs.tabPlay": "⚓ اللعب على الرهان",
       "bs.tabPlayHint": "معركة سفن واحد ضد واحد برهانات NADO حقيقية.",
@@ -94768,7 +94768,7 @@
       "bs.stakePh": "दांव (NADO)",
       "bs.stalled": " (अटका — आप पॉट का दावा कर सकते हैं)",
       "bs.sub": "छिपे बेड़ों का नौसैनिक युद्ध, दांव पर — और आपका बोर्ड <b>कभी ब्राउज़र से बाहर नहीं जाता</b>। आप अपने बेड़े का क्रिप्टोग्राफ़िक फ़िंगरप्रिंट कमिट करते हैं; हर गोले का जवाब एक प्रूफ़ से मिलता है जिसे कॉन्ट्रैक्ट जाँचता है, तो कोई हिट के बारे में झूठ नहीं बोल सकता या जहाज़ नहीं छिपा सकता। दुश्मन की सभी 17 सेल डुबोकर पॉट जीतें। कोई हाउस नहीं, कोई ओरेकल नहीं — बस पोस्ट-क्वांटम हैश।",
-      "bs.tabDaily": "🏆 डेली सैल्वो (मुफ़्त)",
+      "bs.tabDaily": "डेली सैल्वो",
       "bs.tabDailyHint": "आज की मुफ़्त प्रमाणित चुनौती — फ़ॉसेट दैनिक विजेताओं को देता है।",
       "bs.tabPlay": "⚓ दांव पर खेलें",
       "bs.tabPlayHint": "असली NADO दाँव पर आमने-सामने बैटलशिप।",
@@ -102394,7 +102394,7 @@
       "bs.stakePh": "bahis (NADO)",
       "bs.stalled": " (takıldı — potu talep edebilirsin)",
       "bs.sub": "Gizli filolarla bahisli deniz savaşı — ve tahtan <b>tarayıcından asla çıkmaz</b>. Filonun kriptografik parmak izini bağlarsın; her atış, sözleşmenin doğruladığı bir kanıtla yanıtlanır, böylece kimse isabet konusunda yalan söyleyemez ya da gemi gizleyemez. Düşmanın 17 hücresini de batır, potu al. Ev yok, oracle yok — sadece post-kuantum özetler.",
-      "bs.tabDaily": "🏆 Günlük Salvo (ücretsiz)",
+      "bs.tabDaily": "Günlük Salvo",
       "bs.tabDailyHint": "Bugünün ücretsiz kanıtlanabilir mücadelesi — musluk günlük liderlere öder.",
       "bs.tabPlay": "⚓ Bahisle oyna",
       "bs.tabPlayHint": "Gerçek NADO bahisli bire bir amiral battı.",
@@ -110020,7 +110020,7 @@
       "bs.stakePh": "taruhan (NADO)",
       "bs.stalled": " (macet — kamu bisa klaim pot)",
       "bs.sub": "Pertempuran laut armada tersembunyi untuk taruhan — dan papanmu <b>tak pernah meninggalkan browser</b>. Kamu meng-commit sidik jari kriptografis armadamu; tiap tembakan dijawab bukti yang diperiksa kontrak, jadi tak ada yang bisa berbohong soal kena atau menyembunyikan kapal. Tenggelamkan 17 sel musuh untuk ambil pot. Tanpa bandar, tanpa oracle — hanya hash pasca-kuantum.",
-      "bs.tabDaily": "🏆 Salvo Harian (gratis)",
+      "bs.tabDaily": "Salvo Harian",
       "bs.tabDailyHint": "Tantangan gratis terbuktikan hari ini — faucet membayar para pemuncak harian.",
       "bs.tabPlay": "⚓ Main taruhan",
       "bs.tabPlayHint": "Kapal perang satu lawan satu dengan taruhan NADO sungguhan.",
@@ -117646,7 +117646,7 @@
       "bs.stakePh": "tiền cược (NADO)",
       "bs.stalled": " (bị kẹt — bạn có thể nhận nồi)",
       "bs.sub": "Hải chiến hạm đội ẩn để ăn tiền — và bảng của bạn <b>không bao giờ rời trình duyệt</b>. Bạn cam kết dấu vân tay mật mã của hạm đội; mỗi phát bắn được trả lời bằng bằng chứng mà hợp đồng kiểm tra, nên không ai nói dối về trúng đích hay giấu tàu. Đánh chìm cả 17 ô của địch để ẵm nồi. Không nhà cái, không oracle — chỉ băm hậu lượng tử.",
-      "bs.tabDaily": "🏆 Loạt bắn hằng ngày (miễn phí)",
+      "bs.tabDaily": "Loạt bắn hằng ngày",
       "bs.tabDailyHint": "Thử thách miễn phí có thể chứng minh của hôm nay — vòi faucet trả cho người dẫn đầu mỗi ngày.",
       "bs.tabPlay": "⚓ Chơi ăn tiền",
       "bs.tabPlayHint": "Bắn tàu một đấu một với cược NADO thật.",
@@ -125272,7 +125272,7 @@
       "bs.stakePh": "stawka (NADO)",
       "bs.stalled": " (wstrzymane — możesz odebrać pulę)",
       "bs.sub": "Bitwa morska z ukrytą flotą o stawkę — a twoja plansza <b>nigdy nie opuszcza przeglądarki</b>. Zatwierdzasz kryptograficzny odcisk swojej floty; na każdy strzał odpowiada dowód sprawdzany przez kontrakt, więc nikt nie może skłamać o trafieniu ani ukryć statku. Zatop wszystkie 17 pól wroga, aby zgarnąć pulę. Bez kasyna, bez wyroczni — tylko postkwantowe hasze.",
-      "bs.tabDaily": "🏆 Daily Salvo (za darmo)",
+      "bs.tabDaily": "Daily Salvo",
       "bs.tabDailyHint": "Dzisiejsze darmowe, dowodliwe wyzwanie — faucet nagradza liderów dnia.",
       "bs.tabPlay": "⚓ Graj o stawkę",
       "bs.tabPlayHint": "Statki jeden na jednego o prawdziwe stawki w NADO.",
@@ -129753,25 +129753,11 @@
     applyI18n();
   }
 
-  // ONE language control for every page. The look is the landing page's `.langsel` (nadochain.com): a quiet
-  // bordered select with a chevron, no browser chrome. The same rule is injected here so the wallet, the dex,
-  // every game page and /apps render the identical control — there is no second picker anywhere.
-  function ensurePickerStyle() {
-    if (document.getElementById("langselStyle")) return;
-    const st = document.createElement("style"); st.id = "langselStyle";
-    st.textContent = ".langsel{background:var(--panel,#111823);color:var(--txt,#e6edf3);border:1px solid var(--line,#1c2530);border-radius:8px;" +
-      "padding:6px 26px 6px 9px;font:inherit;font-size:13px;line-height:1.2;cursor:pointer;-webkit-appearance:none;appearance:none;" +
-      "background-image:linear-gradient(45deg,transparent 50%,var(--muted,#8b9bab) 50%),linear-gradient(135deg,var(--muted,#8b9bab) 50%,transparent 50%);" +
-      "background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}" +
-      ".langsel:hover{border-color:var(--accent,#00ad93)}.langsel:focus{outline:none;border-color:var(--accent,#00ad93)}" +
-      ".langsel.mounted{width:100%;max-width:320px;margin-top:6px}";
-    document.head.appendChild(st);
-  }
+  // ONE language control for every page: `.langsel` in static/theme.css, docked in the header (or #langMount).
   function buildPicker() {
     if (document.getElementById("langSelect")) return;
-    ensurePickerStyle();
     const sel = document.createElement("select");
-    sel.id = "langSelect"; sel.className = "langsel";
+    sel.id = "langSelect"; sel.className = "langsel plain";
     sel.setAttribute("aria-label", "Language");
     // Where it lives: a page that offers a #langMount (the wallet's Settings) gets it as a full-width
     // setting there — language is a preference, not header chrome. Other pages dock it in the header.
@@ -129786,7 +129772,7 @@
     // a page with no header docks it at the end of the sites strip (buildSiteBar), never pinned over it
     const bar = document.getElementById("nadoSiteBar");
     const host = mount || document.querySelector("header.app .conn") || document.querySelector("header.app") || document.querySelector("header")
-      || (bar && (sel.style.marginInlineStart = "auto", sel.style.padding = "4px 24px 4px 8px", bar)) || document.body;
+      || bar || document.body;
     // No header to dock into → pin it to the top corner instead of letting it fall to the end of <body>.
     if (host === document.body) {
       sel.style.cssText = "position:fixed;top:8px;" + (RTL.has(LANG) ? "left" : "right") + ":8px;z-index:2147483647";
@@ -129816,15 +129802,6 @@
     let cur = -1;                                         // the page's own path first (get.…/static/dex.html is the DEX)
     SITES.forEach((x, i) => { if (cur < 0 && x[4] && x[4].test(path)) cur = i; });
     SITES.forEach((x, i) => { if (cur < 0 && x[3] && x[3].test(host)) cur = i; });
-    const st = document.createElement("style"); st.id = "nadoSiteBarStyle";
-    st.textContent = "#nadoSiteBar{display:flex;gap:2px;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:none;" +
-      "padding:5px 10px;background:var(--panel,#0d131b);border-bottom:1px solid var(--line,#1c2530);font:600 13px/1.2 system-ui,sans-serif;" +
-      "position:relative;z-index:50}#nadoSiteBar::-webkit-scrollbar{display:none}" +
-      "#nadoSiteBar a{color:var(--muted,#9fb0c0);text-decoration:none;padding:5px 10px;border-radius:7px;flex:none}" +
-      "#nadoSiteBar a:hover{color:var(--txt,#e6edf3);background:rgba(255,255,255,.06)}" +
-      "#nadoSiteBar a[aria-current]{color:var(--accent2,#00c9a7);background:rgba(0,201,167,.12)}" +
-      "#nadoSiteBar a.home{color:var(--txt,#e6edf3)}";
-    document.head.appendChild(st);
     const nav = document.createElement("nav");
     nav.id = "nadoSiteBar"; nav.setAttribute("aria-label", "NADO");
     SITES.forEach((x, i) => {

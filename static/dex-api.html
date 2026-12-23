@@ -6,42 +6,25 @@
 <title>NADO DEX API & MCP</title>
 <meta name="description" content="Trade every NADO market — cross-chain swaps, limit orders, pools and launches — from a bot or an AI agent. Free, no sign-up, no API key: every trade is signed by your own key.">
 <link rel="canonical" href="https://dex.nadochain.com/static/dex-api.html">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#07100e">
 <script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  /* the DEX page's palette (static/dex.html), so the docs read as part of the exchange */
-  :root{--bg:#0b0f14;--elev:#131a23;--elev2:#1a232e;--border:#243140;--txt:#e6edf3;--dim:#93a1b0;--faint:#5d6b7a;
-    --accent:#00ad93;--accent2:#00c9a7;--warn:#e3b341;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 40px}
-  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  header h1{font-size:22px;margin:0;flex:1 1 auto}
-  header h1 .a{color:var(--accent2)}
-  a{color:var(--accent2)}
-  .hub{font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--dim)}
-  .hub:hover{border-color:var(--accent);color:var(--txt)}
-  .lead{color:var(--dim);font-size:16px;margin:10px 0 18px}
-  .card{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0}
-  h2{font-size:17px;margin:0 0 8px}
-  p{margin:6px 0}
-  .dim{color:var(--dim)}
-  .pill{display:inline-block;font-size:12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;padding:2px 9px;margin:0 6px 6px 0}
-  pre{background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;
+:root{ --page:860px }
+/* the DEX page's palette (static/dex.html), so the docs read as part of the exchange */
+p{margin:6px 0}
+pre{background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius-s);padding:10px 12px;overflow-x:auto;
     font:12.5px/1.5 var(--mono);color:var(--txt);margin:8px 0}
-  code{font-family:var(--mono);font-size:12.5px;background:var(--elev2);border-radius:4px;padding:1px 5px}
-  pre code{background:none;padding:0}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
-  .mkt{background:var(--elev2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-  .mkt b{display:block;margin-bottom:3px}
-  .mkt code{font-size:11.5px;word-break:break-all}
-  .warn{border-color:var(--warn)}
-  .warn h2{color:var(--warn)}
-  /* on its own row above the code — floated, it sat on top of the code on a phone */
-  .copy{display:block;margin:0 0 6px auto;font-size:12px;background:none;border:1px solid var(--border);color:var(--dim);border-radius:6px;padding:2px 8px;cursor:pointer}
-  .copy:hover{color:var(--txt);border-color:var(--accent)}
-  footer{color:var(--faint);font-size:12px;text-align:center;margin-top:22px}
-  [dir=rtl] .copy{margin:0 auto 6px 0}
+pre code{background:none;padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.mkt{background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.mkt b{display:block;margin-bottom:3px}
+.mkt code{font-size:11.5px;word-break:break-all}
+.warn h2{color:var(--warn)}
+/* on its own row above the code — floated, it sat on top of the code on a phone */
+.copy{display:block;margin:0 0 6px auto;font-size:12px;background:none;border:1px solid var(--border);color:var(--dim);border-radius:6px;padding:2px 8px;cursor:pointer}
+.copy:hover{color:var(--txt);border-color:var(--accent)}
+[dir=rtl] .copy{margin:0 auto 6px 0}
 </style>
 </head>
 <body>

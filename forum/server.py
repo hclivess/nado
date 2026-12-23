@@ -853,6 +853,19 @@ async def sec_headers(request, handler):
 
 _ASSET = re.compile(r'(/static/([\w.-]+\.(?:js|css|svg)))(?:\?v=[^"\']*)?(?=["\'])')
 _index_cache = {"key": None, "html": None}
+# The one look every NADO page wears (static/theme.css with its typeface, flags and line-work) belongs to the node's
+# static folder beside this one; the forum hands out THOSE files. It carried its own copy of the palette until
+# 2026-12-23, and a copy is how the forum drifted from every other page.
+SHARED_DIR = os.path.join(os.path.dirname(HERE), "static")
+SHARED_LOOK = ("theme.css", "rosette.svg", "commissioner-latin.woff2", "commissioner-cyrillic.woff2", "flags.woff2")
+
+def _asset_path(name):
+    """Where /static/<name> is read from: the shared look from the node's static folder, the rest from the forum's own."""
+    return os.path.join(SHARED_DIR if name in SHARED_LOOK else os.path.join(HERE, "static"), name)
+
+async def shared_look(request):
+    """GET /static/<one of SHARED_LOOK>: the node's own copy of the file."""
+    return web.FileResponse(_asset_path(request.path.rsplit("/", 1)[1]))
 
 def _stamped_index():
     """index.html with each /static asset stamped by its CONTENT (?v=<blake2b>). Cloudflare keeps /static for 4 hours,
@@ -860,10 +873,10 @@ def _stamped_index():
     new code (2026-12-15: the draft preview's line breaks). Re-stamped whenever a file changes (keyed on mtimes)."""
     d = os.path.join(HERE, "static")
     names = sorted(f for f in os.listdir(d) if f.endswith((".js", ".css", ".svg", ".html")))
-    key = tuple((f, os.stat(os.path.join(d, f)).st_mtime_ns) for f in names)
+    key = tuple((f, os.stat(_asset_path(f)).st_mtime_ns) for f in [*names, "theme.css"])
     if _index_cache["key"] != key:
-        stamp = lambda f: hashlib.blake2b(open(os.path.join(d, f), "rb").read(), digest_size=5).hexdigest() \
-            if os.path.isfile(os.path.join(d, f)) else "0"
+        stamp = lambda f: hashlib.blake2b(open(_asset_path(f), "rb").read(), digest_size=5).hexdigest() \
+            if os.path.isfile(_asset_path(f)) else "0"
         html = open(os.path.join(d, "index.html"), encoding="utf-8").read()
         _index_cache.update(key=key, html=_ASSET.sub(lambda m: m.group(1) + "?v=" + stamp(m.group(2)), html))
     return _index_cache["html"]
@@ -919,6 +932,7 @@ def build_app():
         web.get("/robots.txt", robots_txt),
         # a browser or crawler that asks /favicon.ico directly (ignoring <link rel="icon">) gets the logo, not a 404
         web.get("/favicon.ico", favicon),
+        *(web.get("/static/" + name, shared_look) for name in SHARED_LOOK),   # before the folder below, which has none of them
         web.static("/static", os.path.join(HERE, "static")),
     ])
     return app

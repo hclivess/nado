@@ -6,7 +6,7 @@
 <title>NADO Emission — watch the supply shrink · bond-elastic super hard money</title>
 <meta name="description" content="Where every NADO comes from: the live block reward, the bonded share, the fee burn and a perpetual security tail, in an interactive emission model." />
 <meta name="robots" content="index, follow" />
-<meta name="theme-color" content="#0b0f14" />
+<meta name="theme-color" content="#07100e" />
 <meta name="color-scheme" content="dark" />
 <link rel="canonical" href="https://nadochain.com/emission" />
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -25,153 +25,103 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@nadochain" />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root{
-    --bg:#0b0f14; --panel:#111823; --line:#1c2530; --txt:#e6edf3; --muted:#8b9bab; --faint:#5c6b7a;
-    --accent:#00ad93; --accent2:#00c9a7; --deep:#004438;
-    --pos:#3ad29f; --neg:#ff6b6b; --amber:#f5b74e;
-    --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
-  code{font-family:var(--mono);font-size:.92em;color:var(--accent2);background:#0b121b;padding:1px 5px;border-radius:5px}
-  a{color:var(--accent2);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-  .glow{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
-    radial-gradient(60% 50% at 50% -10%,rgba(0,173,147,.12),transparent 70%),
-    radial-gradient(40% 40% at 90% 10%,rgba(0,201,167,.07),transparent 70%)}
-  .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;will-change:transform;
-    mix-blend-mode:screen;pointer-events:none}
-  .orb.a{width:46vw;height:46vw;max-width:620px;max-height:620px;top:-12%;left:-8%;
-    background:radial-gradient(circle,rgba(0,173,147,.55),transparent 68%);animation:drift1 26s ease-in-out infinite}
-  .orb.b{width:40vw;height:40vw;max-width:540px;max-height:540px;top:8%;right:-10%;
-    background:radial-gradient(circle,rgba(0,201,167,.42),transparent 68%);animation:drift2 32s ease-in-out infinite}
-  @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(6vw,7vh) scale(1.12)}66%{transform:translate(-4vw,3vh) scale(.94)}}
-  @keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-7vw,6vh) scale(1.16)}}
-  @media(prefers-reduced-motion:reduce){.orb{animation:none!important}}
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:16px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.5px;font-size:20px;color:var(--txt)}
-  .brand img{width:34px;height:34px}
-  .brand:hover{text-decoration:none}
-  nav a{color:var(--muted);margin-left:22px;font-size:15px;font-weight:600}
-  nav a:hover{color:var(--txt);text-decoration:none}
-  nav a.here{color:var(--accent2)}
-  .hero{text-align:center;padding:38px 0 8px}
-  .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 10px;letter-spacing:-.5px}
-  .hero h1 .g{background:linear-gradient(120deg,var(--accent2),#7fe9d6);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p.lead{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:720px;margin:0 auto}
-  .badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 0}
-  .badge{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13.5px;color:var(--muted)}
-  .badge b{color:var(--txt);font-weight:700}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}
-  .card h3{margin:0 0 4px;font-size:18px}
-  .card .sub{color:var(--muted);font-size:14.5px;margin:0 0 16px}
-  /* controls */
-  .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
-  @media(max-width:760px){.controls{grid-template-columns:1fr}}
-  .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--muted);margin-bottom:8px;gap:8px}
-  .ctl label b{color:var(--accent2);font-weight:700;font-family:var(--mono);font-size:14px;white-space:nowrap}
-  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;
-    background:linear-gradient(90deg,var(--deep),var(--accent2));outline:none}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
-    background:#eafff9;border:2px solid var(--accent);cursor:pointer;box-shadow:0 0 0 4px rgba(0,201,167,.15)}
-  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#eafff9;
-    border:2px solid var(--accent);cursor:pointer}
-  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-  .preset{background:#0b121b;border:1px solid var(--line);color:var(--muted);border-radius:999px;
+:root{ --page:1040px }
+:root{ --deep:#004438; --pos:#3ad29f; --neg:#ff6b6b; --amber:#f5b74e }
+.card h3{margin:0 0 4px;font-size:18px}
+.card .sub{color:var(--muted);font-size:14.5px;margin:0 0 16px}
+/* controls */
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+@media(max-width:760px){.controls{grid-template-columns:1fr}}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--muted);margin-bottom:8px;gap:8px}
+.ctl label b{color:var(--accent2);font-weight:700;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.preset{background:var(--bg);border:1px solid var(--line);color:var(--muted);border-radius:var(--radius-s);
     padding:6px 14px;font:600 13px var(--sans);cursor:pointer;transition:border-color .12s,color .12s}
-  .preset:hover,.preset.on{border-color:var(--accent);color:var(--txt)}
-  /* verdict + tiles */
-  .verdict{border-radius:12px;padding:14px 18px;font-size:16px;text-align:center;border:1px solid;margin:0 0 14px}
-  .verdict b{font-family:var(--mono)}
-  .verdict.def{background:rgba(58,210,159,.08);border-color:rgba(58,210,159,.4);color:var(--pos)}
-  .verdict.arc{background:rgba(0,201,167,.06);border-color:rgba(0,201,167,.3);color:var(--accent2)}
-  .verdict.inf{background:rgba(245,183,78,.08);border-color:rgba(245,183,78,.35);color:var(--amber)}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .tile{background:#0b121b;border:1px solid var(--line);border-radius:10px;padding:12px}
-  .tile .k{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px}
-  .tile .v{font-size:18px;margin-top:3px;font-family:var(--mono);font-variant-numeric:tabular-nums}
-  .ticker{margin-top:14px;text-align:center;color:var(--faint);font-size:13.5px}
-  .ticker b{font-family:var(--mono);font-size:15px}
-  canvas{width:100%;display:block}
-  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
-  .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
-  /* comparison vs majors */
-  .cmp{overflow-x:auto;margin-top:4px;-webkit-overflow-scrolling:touch}
-  .cmp table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:780px}
-  .cmp th{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;text-align:left;
+.preset:hover,.preset.on{border-color:var(--accent);color:var(--txt)}
+/* verdict + tiles */
+.verdict{border-radius:var(--radius);padding:14px 18px;font-size:16px;text-align:center;border:1px solid;margin:0 0 14px}
+.verdict b{font-family:var(--mono)}
+.verdict.def{background:rgba(58,210,159,.08);border-color:rgba(58,210,159,.4);color:var(--pos)}
+.verdict.arc{background:rgba(var(--accent-rgb),.06);border-color:rgba(var(--accent-rgb),.3);color:var(--accent2)}
+.verdict.inf{background:rgba(245,183,78,.08);border-color:rgba(245,183,78,.35);color:var(--amber)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.tile .k{font-size:11px;color:var(--faint);}
+.tile .v{font-size:18px;margin-top:3px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ticker{margin-top:14px;text-align:center;color:var(--faint);font-size:13.5px}
+.ticker b{font-family:var(--mono);font-size:15px}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* comparison vs majors */
+.cmp{overflow-x:auto;margin-top:4px;-webkit-overflow-scrolling:touch}
+.cmp table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:780px}
+.cmp th{font-size:11px;color:var(--faint);text-align:left;
     padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-  .cmp td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top;line-height:1.45}
-  .cmp tr:last-child td{border-bottom:none}
-  .cmp td:first-child{color:var(--txt);font-weight:700;white-space:nowrap}
-  .cmp tr.us{background:rgba(0,201,167,.06)}
-  .cmp tr.us td:first-child{color:var(--accent2)}
-  .cmp .y{color:var(--pos)} .cmp .n{color:var(--neg)} .cmp .h{color:var(--amber)}
-  .bars{margin-top:18px}
-  .bar-row{display:grid;grid-template-columns:minmax(72px,96px) 1fr minmax(88px,auto);gap:12px;align-items:center;
+.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top;line-height:1.45}
+.cmp tr:last-child td{border-bottom:none}
+.cmp td:first-child{color:var(--txt);font-weight:700;white-space:nowrap}
+.cmp tr.us{background:rgba(var(--accent-rgb),.06)}
+.cmp tr.us td:first-child{color:var(--accent2)}
+.cmp .y{color:var(--pos)}
+.cmp .n{color:var(--neg)}
+.cmp .h{color:var(--amber)}
+.bars{margin-top:18px}
+.bar-row{display:grid;grid-template-columns:minmax(72px,96px) 1fr minmax(88px,auto);gap:12px;align-items:center;
     margin:8px 0;font:600 13px var(--sans);color:var(--muted)}
-  .bar-row b{color:var(--txt);font-weight:700}
-  .bar-row.us b{color:var(--accent2)}
-  .bar-track{height:10px;background:#0b121b;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-  .bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--amber),var(--neg))}
-  .bar-val{font-family:var(--mono);font-size:12.5px;white-space:nowrap;text-align:right}
-  .bar-val.zero{color:var(--pos)} .bar-val.full{color:var(--neg)}
-  footer{border-top:1px solid var(--line);margin-top:40px;padding:30px 0 50px;color:var(--faint);font-size:14px;text-align:center}
-  footer a{color:var(--muted);margin:0 10px}
-
-  /* lane & payout chart (inline SVG, validated palette: open aqua / savings yellow / dividend blue / treasury orange) */
-  .em-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-bottom:10px}
-  .em-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-  .em-row{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;margin:8px 0}
-  .em-lbl{font-size:13px;color:var(--muted)}
-  .em-bar{width:100%;height:34px;display:block}
-  .em-bar rect{cursor:default}
-  .em-bar text{font:600 12px var(--sans);fill:#04110a;pointer-events:none}
-  .em-tip{position:fixed;z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--txt);pointer-events:none}
-  .em-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-  .em-table td,.em-table th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
-  .em-table th{color:var(--muted);font-weight:500}
-  @media (max-width:560px){.em-row{grid-template-columns:1fr;gap:4px}}
-  /* UNIVERSAL NAV (2026-09-13): the same links on every page; the wallet CTA is a small button. */
-  nav a.here{color:var(--txt)}
-  nav a.btn{color:#04110a;padding:7px 13px;font-size:14px;border-radius:10px}
-  nav a.btn:hover{color:#04110a}
-  /* THE NAV CTA NEEDS THE BASE .btn. This page never defined it, so "Collect Rewards" rendered as dark text on the dark
+.bar-row b{color:var(--txt);font-weight:700}
+.bar-row.us b{color:var(--accent2)}
+.bar-track{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;background:var(--amber)}
+.bar-val{font-family:var(--mono);font-size:12.5px;white-space:nowrap;text-align:right}
+.bar-val.zero{color:var(--pos)}
+.bar-val.full{color:var(--neg)}
+/* lane & payout chart (inline SVG, validated palette: open aqua / savings yellow / dividend blue / treasury orange) */
+.em-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.em-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.em-row{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center;margin:8px 0}
+.em-lbl{font-size:13px;color:var(--muted)}
+.em-bar{width:100%;height:34px;display:block}
+.em-bar rect{cursor:default}
+.em-bar text{font:600 12px var(--sans);fill:var(--bg);pointer-events:none}
+.em-tip{position:fixed;z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-s);padding:6px 10px;font-size:13px;color:var(--txt);pointer-events:none}
+.em-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.em-table td,.em-table th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.em-table th{color:var(--muted);font-weight:500}
+@media (max-width:560px){.em-row{grid-template-columns:1fr;gap:4px}}
+/* THE NAV CTA NEEDS THE BASE .btn. This page never defined it, so "Collect Rewards" rendered as dark text on the dark
      page — present in the DOM, invisible on screen. Same definition as production.html. */
-  .btn{display:inline-block;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#00110e;font-weight:700;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;font-size:14px}
-  .btn:hover{text-decoration:none}
-  /* PHONE NAV, SAME AS index/apps: at phone width the ten links wrap into a centred block under the brand instead of
+/* PHONE NAV, SAME AS index/apps: at phone width the ten links wrap into a centred block under the brand instead of
      a ragged left-aligned run with a 22px indent on every line (measured 2026-09-29 at 360/412). */
-  @media(max-width:560px){
-    header{justify-content:center;text-align:center}
-    nav{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}
-    nav a{margin-left:0}
-  }
 </style>
 </head>
-<body>
-<div class="glow"><span class="orb a"></span><span class="orb b"></span></div>
+<body class="site">
+<!-- the official sites, the same strip static/i18n.js draws on every app page; both lists are held equal by
+     tests/test_every_official_page_links_the_other_official_sites.py -->
+<nav id="nadoSiteBar" aria-label="NADO">
+  <a href="https://nadochain.com/" class="home" aria-current="page">nadochain.com</a>
+  <a href="https://get.nadochain.com/" data-i18n="nav.wallet">Wallet</a>
+  <a href="https://dex.nadochain.com/" data-i18n="nav.dex">DEX</a>
+  <a href="https://airdrop.nadochain.com/" data-i18n="nav.airdrop">Airdrop</a>
+  <a href="https://nadochain.com/apps" data-i18n="nav.apps">Apps</a>
+  <a href="https://forum.nadochain.com/" data-i18n="nav.forum">Forum</a>
+</nav>
 <div class="wrap">
 
   <header>
     <a class="brand" href="/"><img src="/logo.svg" alt="" /> NADO</a>
-    <nav>
+    <nav class="links">
       <a href="/#what" data-i18n="nav.what">What</a>
       <a href="/#features" data-i18n="nav.features">Features</a>
       <a href="/#build" data-i18n="nav.build">Build</a>
       <a href="/production" data-i18n="nav.production">Production</a>
       <a class="here" href="/emission" data-i18n="nav.emission">Emission</a>
-      <a href="/apps" data-i18n="nav.apps">Apps</a>
-      <a href="https://dex.nadochain.com/" data-i18n="nav.dex">DEX</a>
-      <a href="https://airdrop.nadochain.com/" data-i18n="nav.airdrop">Airdrop</a>
       <a href="/#treasury" data-i18n="nav.treasury">Treasury</a>
-      <a href="https://forum.nadochain.com" data-i18n="nav.forum">Forum</a>
       <a href="https://github.com/hclivess/nado">GitHub</a>
-      <a class="btn" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
     </nav>
+    <a class="btn primary" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
   </header>
 
 
