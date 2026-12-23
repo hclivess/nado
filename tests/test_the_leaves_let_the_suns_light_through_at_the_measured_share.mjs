@@ -40,6 +40,7 @@ const sc = Number((/const LEAF_SCATTER = ([\d.]+);/.exec(page) || [])[1]);
 ok(sc > 0.03 && sc < T, `a leaf in its crown's shadow gets the crown's scattered sun (${sc}), less than one lit through (${T})`);
 ok(/leafSun\.scatter\.value = 0;\s*renderer\.setRenderTarget\(rt\); renderer\.render\(sc, cam\); renderer\.setRenderTarget\(null\);\s*leafSun\.scatter\.value = LEAF_SCATTER;/.test(page), "…and the far trees' picture is taken without it: it is lit again in the scene");
 ok(/matGrass\.emissiveNode = shadeByClouds\(card\.rgb\.mul\(TSL\.instanceColor\)\.mul\(leafSun\.rgb\)\.mul\(leafSun\.scatter\)\);/.test(page), "a blade of grass in shade gets the scattered sun as a leaf does, under the clouds' shadow");
+ok(/bark\.emissiveNode = shadeByClouds\(wood\.mul\(leafSun\.rgb\)\.mul\(leafSun\.scatter\)\);/.test(page), "…and so does a trunk: the bark on its shaded side is seen");
 const i18n = JSON.parse(readFileSync(join(ROOT, "static", "i18n_games", "land.json"), "utf8"));
 ok(Object.keys(i18n).length === 17 && Object.values(i18n).every((t) => typeof t["land.gLeaves"] === "string" && t["land.gLeaves"].length > 2), "…named in all 17 languages");
 console.log(fails ? `${fails} FAILED` : "all passed");

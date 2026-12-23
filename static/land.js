@@ -5271,7 +5271,11 @@ function treeMaterials() {
   const lin = (name) => { const x = loadTex(name); x.colorSpace = THREE.NoColorSpace; return x; };
   const uv = TSL.uv(), birch = TSL.attribute("tile", "float");
   const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-  bark.colorNode = shadeByClouds(TSL.mix(TSL.texture(loadTex("bark_col"), uv).rgb, TSL.texture(loadTex("birch_col"), uv).rgb, birch).mul(TSL.attribute("color", "vec3")));
+  const wood = TSL.mix(TSL.texture(loadTex("bark_col"), uv).rgb, TSL.texture(loadTex("birch_col"), uv).rgb, birch).mul(TSL.attribute("color", "vec3"));
+  bark.colorNode = shadeByClouds(wood);
+  // a trunk stands in the same scattered sun as its leaves (LEAF_SCATTER): with the sky alone the town photo's shaded trunks
+  // averaged 11, 8, 6 of 255 — black poles, no bark to be seen (2026-12-23)
+  bark.emissiveNode = shadeByClouds(wood.mul(leafSun.rgb).mul(leafSun.scatter));
   bark.normalNode = TSL.normalMap(TSL.mix(TSL.texture(lin("bark_nor"), uv), TSL.texture(lin("birch_nor"), uv), birch));
   bark.positionNode = sway;
   const leafTex = paintLeaves(), s = TSL.texture(leafTex, uv);
