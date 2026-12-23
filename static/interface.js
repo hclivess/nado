@@ -1134,6 +1134,7 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
     // Windows PC with a TPM" on a Windows PC (2026-09-07). The banner gets the specific hint whenever one exists.
     let st = null; try { st = readDeviceStatus(); } catch (e) {}
     const hint = (st && !st.ok) ? deviceHint(st) : "";
+    if (st && st.reason === "refill") { const e = new Error(hint); e.name = "PhoneRefilling"; throw e; }
     throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
   }
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the statement above only CHECKED this phone (phoneQualifies) —
@@ -1388,6 +1389,29 @@ function deviceGuide(st) {
 // HINTS: what to do next, from the verdict. AAGUIDs are the FIDO metadata's: Windows Hello 08987058…, "VBS" 9ddd1817…,
 // "software" 6028b017…; fmt "none" is a passkey without hardware attestation. The AAGUID names the Hello FLAVOUR only —
 // it does NOT say where the key lives (a 9ddd1817 PC produced valid TPM statements), so `fmt` is checked first below.
+/// The attestation version an android-key statement's secure hardware reports (KeyDescription.attestationVersion, the
+/// INTEGER right after the extension's OID in the credential certificate), 0 when unreadable.
+///
+/// A FACTORY CERTIFICATE IS NOT ALWAYS THE PHONE'S LAST WORD (2026-12-23, a player's phone that is refused "only
+/// sometimes"). A phone whose keys Google provisions remotely answers with its factory certificate while it holds no
+/// provisioned one. Measured on the relay's 2,917 phone probes: the same phones went from the factory certificate to an
+/// accepted one 0.3 to 23 minutes later. Every accepted statement reports version 100 (KeyMint) or higher; of 224 below
+/// 100 (Keymaster) none was ever accepted. INVARIANT: only below 100 may the wallet say the refusal is permanent.
+function androidKeyVersion(att) {
+  const b = new Uint8Array(att), oid = [6, 10, 43, 6, 1, 4, 1, 214, 121, 2, 1, 17];
+  for (let i = 0; i + oid.length < b.length; i++) {
+    if (!oid.every((x, k) => b[i + k] === x)) continue;
+    let p = i + oid.length;
+    if (b[p] === 1) p += 3;                                            // the optional "critical" BOOLEAN
+    for (const tag of [4, 48]) {                                       // OCTET STRING, then the KeyDescription SEQUENCE
+      if (b[p] !== tag) return 0;
+      p += 2 + (b[p + 1] > 128 ? b[p + 1] - 128 : 0);
+    }
+    if (b[p] !== 2 || !(b[p + 1] >= 1 && b[p + 1] <= 4) || p + 2 + b[p + 1] > b.length) return 0;
+    return b.slice(p + 2, p + 2 + b[p + 1]).reduce((n, x) => n * 256 + x, 0);
+  }
+  return 0;
+}
 function deviceHint(st) {
   const ag = String((st && st.aaguid) || "").replace(/-/g, "").toLowerCase();
   const fmt = st && st.fmt;
@@ -1421,6 +1445,7 @@ function deviceHint(st) {
   if (ag.startsWith("6028b017")) return i18("device.hint.winSoftware", "Windows Hello is running as a software key here. Set the PIN up with a TPM 2.0 available (tpm.msc), or use a Ledger, a Trezor, or Attest from another device.");
   if (st && st.reason === "expired") return i18("device.hint.expired", "This phone's attestation certificate has expired. On a phone that shipped with Android 13+ and has Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.");
   if (st && st.reason === "unlocked") return i18("device.hint.unlocked", "This phone's bootloader is unlocked or it runs a modified system, so its chip cannot vouch for it. Locking the bootloader again with the phone's original system makes it eligible (this resets the phone — back it up first). Or use a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
+  if (st && st.reason === "refill") return i18("device.hint.refill", "This phone answered with its factory certificate this time, while its personal one is being renewed. Android fetches a new one from Google by itself: keep the phone online and try again in a few minutes. If this message is still here tomorrow, use Attest from another device.");
   if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android phone that shipped with 13+ (Google Play services), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. An update does not change this: the certificate is written into the phone at the factory.");
   if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unsupported") {
@@ -1485,10 +1510,15 @@ function readDeviceStatus() {
   // swallowed it, and the stored verdict has been unreadable since 2026-09-12 — so the device line fell back to
   // "not verified yet" and deviceHint()/deviceGuide() lost the reason a statement was refused, which is the one
   // thing that tells a Windows owner WHY Hello will not attest.
-  try { return JSON.parse(localStorage.getItem(deviceStatusKey()) || "null"); }
-  catch (e) { return null; }          // absent or unreadable storage is "unknown", never an error path
+  // The copy in memory answers when storage kept nothing (private mode, quota): without it the banner fell back to
+  // "This device could not attest itself" right under the line that had just given the real reason (2026-12-23).
+  const kept = _deviceVerdict && _deviceVerdict.key === deviceStatusKey() ? _deviceVerdict.st : null;
+  try { return JSON.parse(localStorage.getItem(deviceStatusKey()) || "null") || kept; }
+  catch (e) { return kept; }          // absent or unreadable storage is "unknown", never an error path
 }
+let _deviceVerdict = null;
 function writeDeviceStatus(st) {
+  _deviceVerdict = { key: deviceStatusKey(), st: { ...st, at: Date.now() } };
   try { localStorage.setItem(deviceStatusKey(), JSON.stringify({ ...st, at: Date.now() })); }
   catch (e) { /* private mode / quota: the chain is still the authority, so this is not fatal */ }
 }
@@ -1846,14 +1876,15 @@ async function attestDevice(sender, anchorHash, maxBlock) {
           // a factory-batch keybox); valid > 90 days -> a batch certificate shared by many units, refused as unbindable
           const nb = Number(s.x5c_validity[1][0] || 0), na = Number(s.x5c_validity[1][1] || 0), nowS = Date.now() / 1000;
           if (na < nowS) st.reason = "expired";
-          else if (na - nb > 90 * 86400) st.reason = "batch";
+          else if (na - nb > 90 * 86400) st.reason = androidKeyVersion(cred.response.attestationObject) >= 100 ? "refill" : "batch";
         }
         // the chip's own boot report: every node refuses an unlocked phone from ANDROID_KEY_ORIGIN_HEIGHT, so say why
         // here, with the one thing that changes it, instead of submitting a refused statement
         if (!st.reason && s.fmt === "android-key" && s.android_origin && !(s.android_origin.locked && s.android_origin.boot === 0)) st.reason = "unlocked";
         if (st.reason) {
           setDeviceStatus(st);
-          log("err", i18("device.refused", "This device cannot register ({f}): ", { f: st.fmt }) + deviceHint(st));
+          if (st.reason === "refill") log("info", deviceHint(st));   // a wait, not a refusal of this phone
+          else log("err", i18("device.refused", "This device cannot register ({f}): ", { f: st.fmt }) + deviceHint(st));
           return null;
         }
       }
@@ -4789,6 +4820,8 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       log("info", state.attestVia === "remote"
         ? i18("lease.remoteRenew", "Renewal earns now: on the other device open Collecting → \"Attest another wallet or node\" (it lists this address) and press Attest again. Nothing to press here.")
         : i18("lease.tapToRenew", "Your presence lease needs renewing: press Renew and confirm the device prompt."));
+    } else if (e && e.name === "PhoneRefilling") {
+      // attestDevice() has just said it: wait and try again. Not an error, and not a second copy of the same line.
     } else {
       log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message }));
     }

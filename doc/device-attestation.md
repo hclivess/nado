@@ -39,6 +39,14 @@ scale for Android-RKP and TPM — bind the device certificate hash to the sender
 enforceable for FIDO2 keys or batch-attested (pre-RKP) Android, where the only limit is one physical touch per
 identity per lease. That policy line (which classes are accepted at all) is the operator's decision.
 
+**A factory certificate is not always the phone's last word (measured 2026-12-23, 2,917 phone probes on the relay).** A
+phone that Google provisions remotely answers with its factory certificate while it holds no provisioned one, and with a
+provisioned one again minutes later: six phones refused with the factory certificate were accepted 0.3 to 23 minutes
+afterwards. The chain is right to refuse the factory one; the owner only has to wait. The statement says which phones can do
+this: attestation version 100 (KeyMint) and up had 2,480 accepted and 213 refused, below 100 (Keymaster) none of 224 was ever
+accepted. So the wallet (`androidKeyVersion`) tells the first kind to try again and only the second that it cannot join, and
+the NADO app keeps retrying by itself. Some phones at 100 and up were never seen to succeed, so nothing promises that they will.
+
 **Since then (measured 2026-12-13):** the operator drew that line at "bindable only". `device_binding_key` refuses
 `packed` (FIDO2 batch keys), Apple statements and batch-attested Android outright, so every class the chain accepts —
 TPM (ek / AIK), RKP Android, Ledger, Trezor — is one device per identity, and the "one tap per lease" below no longer
