@@ -262,7 +262,12 @@ in the records half, and an `ABAL` read came from the io log with nothing tying 
 2026-09-24 review therefore made every settle proof **refuse asset io** (`settle_proof_io_check`), and from then
 until `ZK_HARDEN_HEIGHT` an asset-touching span settles by the bonded quorum only.
 
-**From `ZK_HARDEN_HEIGHT` the verifier binds it** (zk audit 2026-09-26):
+**Today** (since generation 29) the proof is Stwo's: `execnode/settle_b2.py` replays the whole span, asset operations
+included, on an authenticated witness, and `tests/test_a_stwo_settlement_of_a_span_replays_the_exec_transition_and_refuses_forgeries.py`
+proves six asset operations and refuses the forgeries. The list below is how the Goldilocks verifier did it; it was
+deleted in G9 and is kept because the same facts must stay bound.
+
+**From `ZK_HARDEN_HEIGHT` the verifier bound it** (zk audit 2026-09-26):
 
 - `records_bind.PinnedAssets` loads the asset ledger from the proof's `records_pre`, which must hash to the tip's
   committed records root, and walks the proven io call by call through `records_bind.asset_records_effects` —
@@ -279,7 +284,7 @@ until `ZK_HARDEN_HEIGHT` an asset-touching span settles by the bonded quorum onl
 - The prover side (`execnode._build_settlement_proof`) passes the ledgers and attaches `asset_meta_pre` /
   `records_pre` only when the proof lands at or past the gate; below it an asset span stays unprovable, as before.
 
-Tests: `tests/test_asset_ops_settle_by_proof.py` (all five ops natively, prover and verifier derive the same
+Its tests, deleted with it: `tests/test_asset_ops_settle_by_proof.py` (all five ops natively, prover and verifier derive the same
 effects, forged metadata / tampered reads refused), `tests/test_asset_settle_l1.py` (end to end through
 `validate_transaction`: refused below the gate, canon from it, asset-valued calls, frozen balance reads).
 

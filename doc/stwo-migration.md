@@ -1,8 +1,10 @@
 # Stwo migration, and a reroll that carries everything
 
-Status: **proposal of 2026-10-10, partly built (2026-10-26).** The Stwo shielded pool (§5.1) is live on gen 28
-(`STWO_POOL_HEIGHT` 269000). The BLAKE2s exec root is built behind the dormant `BLAKE_EXEC_HEIGHT` and goes live at the
-G7 reroll (generation 29); phase status is in §9.5. Each phase below starts with a measurement, and that measurement
+Status: **done except the last switch.** The plan of 2026-10-10 was carried out: the shielded pool is Stwo's, the G7 reroll
+(generation 29, 2026-10-27) brought the 256-bit VM and the BLAKE2s exec root, and G9 deleted every Goldilocks file. What is
+left is G8, turning proof settlement on: `STWO_SETTLE_HEIGHT` and `STWO_FOLD_HEIGHT` are dormant until the operator sets
+them. The text below is kept as the record of the plan, so files it names under `execnode/stark/` and its neighbours are
+deleted; phase status is in §9.5. Each phase below starts with a measurement, and that measurement
 decides whether the phase happens. The proving system and the reroll date are the operator's decisions.
 
 Two plans live in one document because they depend on each other. Replacing the proof system changes the format of

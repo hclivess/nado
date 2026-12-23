@@ -300,9 +300,9 @@ proof is Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`), accepted from `
 dormant; until then every epoch settles by the quorum. The Goldilocks prover before it (`execnode/stark/vm_circuit.py`,
 `execnode/settlement_proofs.py`, `execnode/stark/settlement_sparse.py`)
 was deleted in G9; under it a proof-carrying settle first landed at block 43153 (2026-08-06,
-[settle-proof-transport.md](settle-proof-transport.md)); spans that move withdrawals, unshields or xmsgs cannot be
-proven yet ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md) §1), so routine settlement still
-rides the quorum.
+[settle-proof-transport.md](settle-proof-transport.md)). The Stwo statement covers the whole transition, withdrawals and
+messages included ([stwo/g4-settlement-statement.md](stwo/g4-settlement-statement.md)); what stands between it and routine
+use is the operator's decision to set the gate.
 
 ---
 
@@ -324,8 +324,8 @@ root. NADO has three built, one designed.
 
 ### 7.2 Shielded-pool tunnels (privacy: transparent ⇄ shielded) — **BUILT**
 `shield` (transparent → shielded notes) and `unshield` (shielded → transparent, exit proven against the settled
-exec root) move value in/out of the private pool; transfers inside prove on-device with the FRI/STARK prover
-(`privacy.md`, `execnode/shielded.py`, `/exec/field_leaves`). The unshield exit uses the **same
+exec root) move value in/out of the private pool; transfers inside prove on-device with the Stwo prover
+(`privacy.md`, `execnode/shielded_stwo.py`, `/exec/field_leaves`). The unshield exit uses the **same
 settled-root Merkle-proof pattern** as the bridge.
 
 ### 7.3 Dividend tunnel (presence dividend: pool → miner) — **BUILT**
@@ -396,8 +396,8 @@ routed through i18n.
 | Bridge / shielded / dividend tunnels (Merkle-proof exits) | **built** |
 | **Namespaces (multi-rollup): `ns` on settle/bridge, per-ns pointer, isolation** | **built (this work)** |
 | **Per-`ns` execution node** (registry of states, blob-routed, settle-per-ns, `/exec/*?ns=`) | **built (this work)** |
-| Phase-2b settle-with-proof (on-chain `settlement_proven` marker) | **built, live — proof OR quorum** |
-| Phase-2b **validity proof** (zkVM over arbitrary exec) | **built** (`vm_circuit.py`; first landed at block 43153) |
+| Phase-2b settle-with-proof (on-chain `settlement_proven` marker) | **built**; the rule is proof OR quorum, and the quorum settles until `STWO_SETTLE_HEIGHT` is set |
+| Phase-2b **validity proof** (zkVM over arbitrary exec) | **built**, dormant (`native/stwo_settle`, `execnode/settle_b2.py`); the deleted Goldilocks prover landed the first one at block 43153 |
 | **DA erasure-coding + hash-based sampling** (`ops/da.py`: RS k-of-n + Merkle commit + sample verify) | **built** (primitive + the `proof_da` blob integration, §3a) |
 | Recursive proof aggregation | fold of one span's parts **built**, dormant (`STWO_FOLD_HEIGHT`); one proof across rollups designed |
 | **Cross-domain outbox** (`emit` op, committed messages, `/exec/outbox_proof`) | **built (this work)** |
