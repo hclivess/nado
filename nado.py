@@ -1411,19 +1411,15 @@ async def devbind_lookup(request):
                 movable = tip // _p.EPOCH_LENGTH
                 if cls == "ek" and tip + 1 >= _p.TPM_EK_GUARD_HEIGHT:
                     # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py): it moves once that identity's lease ends or it
-                    # is evicted — the same reading _validate_register makes. INVARIANT: keep the two in step.
-                    lat = _kv.recert_latest(row[0])
-                    if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
-                        movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                    # is evicted. INVARIANT: live_until is the reading _validate_register makes.
+                    movable = max(movable, _kv.live_until(row[0], movable))
                 if tip + 1 >= _p.DEVICE_SUPERSEDED_GUARD_HEIGHT:
                     # A REPLACED DEVICE KEY BACKS NO SECOND IDENTITY (protocol.py): a key its identity replaced moves once
-                    # that identity's lease ends — the same reading _validate_register makes. INVARIANT: keep in step.
+                    # that identity's lease ends. INVARIANT: live_until is the reading _validate_register makes.
                     acc_h = _kv.get_account(row[0]) or {}
                     dk_h = acc_h.get("devkey")
                     if isinstance(dk_h, str) and dk_h and dk_h != key:
-                        lat = _kv.recert_latest(row[0])
-                        if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
-                            movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                        movable = max(movable, _kv.live_until(row[0], movable))
                         out["replaced"] = True
                 out.update({"bound_to": row[0], "bound_epoch": int(row[1]), "mode": row[2],
                             # instant moves (every block from 1; gen 25's DEVICE_REBIND_INSTANT_HEIGHT is deleted):

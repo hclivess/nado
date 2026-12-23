@@ -2672,6 +2672,19 @@ def devevict_voided(address: str, upto_epoch: int) -> int:
     return v
 
 
+def live_until(address: str, epoch: int) -> int:
+    """The epoch at which the presence of `address` ends, read at `epoch`: its newest recert plus that recert's lease.
+    -1 when it has none, or when an eviction voided it. The identity is live while epoch < live_until(address, epoch).
+    INVARIANT: ONE reader for the registry, for the two rules that keep a device with its live identity
+    (transaction_ops._validate_register) and for the wallet's preview of them (/devbind_lookup). Written out in each of
+    them it was five copies held together by "keep in step" comments, and a preview that drifts tells an owner to spend
+    a tap on a move the chain refuses. (dividend_ops.present_at_epoch rebuilds the same rule for a PAST epoch.)"""
+    latest = recert_latest(address)
+    if latest < 0 or latest <= devevict_voided(address, epoch):
+        return -1
+    return latest + lease_of(address, latest)
+
+
 def devbind_revert_put(epoch: int, address: str, key: str, prev, prev_devkey=None, perm: bool = False, evicted=None, prev_evict=None):
     """Journal what a register's binding OVERWROTE: prev = (address, epoch[, mode]) or None, plus the sender's previous
     `devkey` account field (permanent bindings only). Always written on apply so pop can distinguish 'no prior binding'

@@ -117,7 +117,7 @@ look = src_n[j:src_n.index("\nasync def ", j + 10)]
 check("/devbind_lookup keys a statement as validation and apply do (canonical)",
       "strict=True, canonical=True," in look and "device_apps=_p.android_device_apps_at(" in look)
 check("...and a chip backing a live identity reads as movable only when its lease ends",
-      "_p.TPM_EK_GUARD_HEIGHT" in look and "lat + _kv.lease_of(row[0], lat)" in look and "_kv.devevict_voided(row[0], movable)" in look)
+      "_p.TPM_EK_GUARD_HEIGHT" in look and "_kv.live_until(row[0], movable)" in look)
 
 # 6. the gate
 src = open(os.path.join(ROOT, "protocol.py")).read()

@@ -2581,11 +2581,7 @@ def _validate_register(transaction, block_height):
                 # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py). The certificate is public, so a move is only as
                 # strong as the k challengers who proved the mover's record; a live identity is never the price of a
                 # collusion. INVARIANT: an `ek` binding never leaves an identity that is live at this epoch.
-                _h = str(_cur[0])
-                _lat = kv_ops.recert_latest(_h)
-                _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
-                    and _lat > kv_ops.devevict_voided(_h, epoch_now)
-                assert not _live, \
+                assert epoch_now >= kv_ops.live_until(str(_cur[0]), epoch_now), \
                     "register: this chip backs another identity that is still live — it can move once that identity " \
                     "stops renewing and its lease ends (at most 7 days)"
             if block_height >= DEVICE_SUPERSEDED_GUARD_HEIGHT and _cur and _cur[0] != transaction["sender"]:
@@ -2597,10 +2593,7 @@ def _validate_register(transaction, block_height):
                 _h = str(_cur[0])
                 _dk_h = (get_account(_h, create_on_error=False) or {}).get("devkey")
                 if isinstance(_dk_h, str) and _dk_h and _dk_h != dkey:
-                    _lat = kv_ops.recert_latest(_h)
-                    _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
-                        and _lat > kv_ops.devevict_voided(_h, epoch_now)
-                    assert not _live, \
+                    assert epoch_now >= kv_ops.live_until(_h, epoch_now), \
                         "register: this device key was replaced by another one for a live identity — it backs no " \
                         "second identity while that one renews (a phone's key renews itself within about two weeks)"
             if dkey.startswith("tpm:") and block_height >= TPM_HELLO_SIGNUP_CLOSED_HEIGHT:

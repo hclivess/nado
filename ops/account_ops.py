@@ -898,12 +898,9 @@ def get_open_registry(current_epoch: int):
         members = kv_ops.recert_addresses_after(current_epoch - LEASE_EPOCHS_MAX)
         for address, account in kv_ops.get_accounts_many(members).items():
             if account and account.get("registered", 0) == 1:
-                latest = kv_ops.recert_latest(address)
-                if latest < 0 or current_epoch - latest >= kv_ops.lease_of(address, latest):
-                    continue
-                # EVICTED (DEVICE_REBIND_INSTANT_HEIGHT): the device that vouched for this lease moved on; only a recert
+                # inside its lease, and not EVICTED: when the device that vouched for this lease moved on, only a recert
                 # NEWER than the voided one counts (same rule as dividend_ops.present_at_epoch — one truth, two readers)
-                if kv_ops.recert_latest(address) <= kv_ops.devevict_voided(address, current_epoch):
+                if current_epoch >= kv_ops.live_until(address, current_epoch):
                     continue
                 # `bonded` rides along: it fed gen 25's open-lane exclusion of stakers (deleted after the betanet-8 reroll,
                 # protocol.py "THE SAVINGS LANE IS PLAIN STAKE"); the entry shape is left as it was. The registry itself
@@ -914,7 +911,7 @@ def get_open_registry(current_epoch: int):
                 # (mining_ops.open_weight, /get_open_weights). The SAME protocol.key_seasoning that
                 # dividend_ops.weights_at_epoch replays for any past epoch. Only set when true, so the entry shape every
                 # other reader sees is unchanged.
-                if key_seasoning(account.get("keystarts"), latest, current_epoch):
+                if key_seasoning(account.get("keystarts"), kv_ops.recert_latest(address), current_epoch):
                     registry[address]["seasoning"] = True
         return registry
     if kv_ops.in_write_txn():
