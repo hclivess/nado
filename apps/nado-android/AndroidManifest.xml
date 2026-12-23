@@ -14,7 +14,7 @@
   <!-- the screen's "Allow background activity" (MainActivity.keepAlive): asks Android, once, to stop pausing the
        hourly renewal job; the owner answers in Android's own dialog -->
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-  <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@android:style/Theme.DeviceDefault"
+  <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@style/Nado"
       android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
       android:networkSecurityConfig="@xml/network_security_config">
     <activity android:name=".MainActivity" android:exported="true">
