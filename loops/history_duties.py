@@ -12,7 +12,7 @@ from ops.account_ops import get_finalized_height
 from ops.block_ops import save_block, set_earliest_block_info, get_block, prune_block_bodies, prune_tx_history_window
 from ops.peer_ops import get_remote_status, own_ips
 from ops.transaction_ops import ProofUnavailable
-from protocol import CHAIN_ID, EPOCH_LENGTH, FINALITY_DEPTH, REWARD_WINDOW
+from protocol import CHAIN_ID, EPOCH_LENGTH, FINALITY_DEPTH, REWARD_WINDOW, regsnap_floor
 
 TX_REINDEX_BATCH = 200        # blocks per reindex write txn (one fsync per batch; see _start_tx_reindex)
 
@@ -519,6 +519,21 @@ class HistoryDuties:
         self._tx_reindex_thread = threading.Thread(target=_run, name="tx-reindex", daemon=True)
         self._tx_reindex_thread.start()
 
+    def _prune_registry_snapshots(self):
+        """Every node, an archive too (#259): registry snapshots far behind finality are derived rows no reader asks
+        for, and a replay of the bodies writes them again. One bounded batch a tick until the epoch has none left."""
+        try:
+            floor = regsnap_floor(get_finalized_height())
+            if floor <= getattr(self, "_regsnap_pruned_to", 0):
+                return
+            dropped = kv_ops.prune_regsnap(floor)
+            if dropped:
+                self.logger.info(f"Registry snapshots: dropped {dropped} older than epoch {floor}")
+            else:
+                self._regsnap_pruned_to = floor
+        except Exception as e:
+            self.logger.error(f"Registry snapshot prune failed: {e}")
+
     def maybe_prune_history(self):
         """ROLLING MODE (non-consensus, opt-in): on a pruned node (memserver.archive == False), delete
         block BODIES and TX-HISTORY rows finalized below their retention windows. STATE + the
@@ -526,6 +541,7 @@ class HistoryDuties:
         so the node keeps validating and serving the beacon/FFG lookbacks. Rolling is now the DEFAULT
         (config.py "archive": False); ARCHIVE nodes skip this entirely. Best-effort + incremental (a meta watermark bounds per-call work); never raises
         into the core loop. See doc/rolling-mode-and-da.md and block_ops.prune_block_bodies."""
+        self._prune_registry_snapshots()
         if getattr(self.memserver, "archive", False):     # default matches config.py / memserver
             return
         try:

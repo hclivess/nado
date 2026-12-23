@@ -823,6 +823,23 @@ BODY_RETENTION_FLOOR_EPOCHS = 400  # block BODIES no config can prune (~2 days):
 INDEX_RETENTION_NUM = 50_000       # heights of height->hash carried/kept (~3.5 days at 6 s)
 INDEX_RETENTION_HASH = 10_000      # heights of hash->height carried/kept (~17 h, ~200x FINALITY_DEPTH)
 
+# OLD REGISTRY SNAPSHOTS LEAVE THE DISK (#259). Every epoch freezes the bonded registry its draws read (meta
+# regsnap:<epoch>, ~10 kB). Only the draws of recent blocks read it, and a row older than ROOT_RETENTION_EPOCHS is
+# already outside the state root, yet every node kept every row: 13,430 rows and 134 MB on 2026-12-23, carried again in
+# both kept snapshots and in every new node's download. A snapshot of a checkpoint at or above the height below carries
+# only the rows of the last REGSNAP_RETENTION_EPOCHS epochs, and a node whose FINALIZED height is there deletes older
+# ones. INVARIANT: the depth is a rule on the checkpoint height, never a node setting (it is part of snapshot_hash), and
+# stays far above both the root window (60) and any rollback (FINALITY_DEPTH).
+REGSNAP_RETENTION_EPOCHS = BODY_RETENTION_FLOOR_EPOCHS
+SNAPSHOT_REGSNAP_WINDOW_HEIGHT = 809_000 if CHAIN_GENERATION == 29 else 1     # a checkpoint height (every 1,000 blocks)
+
+
+def regsnap_floor(height: int) -> int:
+    """The oldest epoch whose registry snapshot is carried at `height` (0 = all of them, below the gate)."""
+    if int(height) < SNAPSHOT_REGSNAP_WINDOW_HEIGHT:
+        return 0
+    return max(0, int(height) // EPOCH_LENGTH - REGSNAP_RETENTION_EPOCHS)
+
 # (The betanet-3 h10047-16000 STATE-ROOT REPAIR WINDOW was deleted at the gen-22 reroll: those
 # polluted roots exist only on the dead betanet-3 chain, which nothing replays. Root equality is
 # enforced at EVERY height of this generation.)
@@ -1684,6 +1701,9 @@ def split_open_block_reward(reward: int):
 #                                    UNBOND_STOPS_EARNING_HEIGHT (777000, L1 height = epoch 12950; -> 1: stake with a
 #                                    pending unbond earns no producer reward and leaves the next registry snapshot, and
 #                                    `unbond` {op: cancel} keeps it bonded — "AN UNBOND STOPS EARNING AT ONCE")
+#                                    SNAPSHOT_REGSNAP_WINDOW_HEIGHT (809000, checkpoint height; -> 1: a snapshot
+#                                    carries the registry snapshots of the last REGSNAP_RETENTION_EPOCHS epochs only,
+#                                    and a node deletes older ones — "OLD REGISTRY SNAPSHOTS LEAVE THE DISK")
 # ---------------------------------------------------------------------------------------------------------------
 DEVICE_ATTEST_HEIGHT = 1                 # gen 25: every register tx from block 1 carries a hardware attestation (block 0 has no txs)
 

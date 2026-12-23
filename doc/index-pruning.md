@@ -144,6 +144,15 @@ num row is never collected once the deeper window catches up — a leak whose on
 quietly stops shrinking. `prune_index_window` keeps `index_pruned_below_num` and `index_pruned_below_hash`
 separately.
 
+### The same rule for registry snapshots (#259, 2026-12-23)
+
+`meta regsnap:<epoch>` holds the bonded registry each epoch's draws read, about 10 kB a row, and kept every row: 134 MB
+after 13,430 epochs, repeated in both kept snapshots and in every new node's download. A snapshot of a checkpoint at or
+above `SNAPSHOT_REGSNAP_WINDOW_HEIGHT` carries the last `REGSNAP_RETENTION_EPOCHS` (400) epochs of them
+(`protocol.regsnap_floor`), on export and on import. `kv_ops.prune_regsnap` deletes older rows once the node's finalized
+height is past the gate. An archive node does it too: a replay of the block bodies writes the rows again. The state root is
+untouched, since it covers 60 epochs of them. The database file keeps its size; the freed pages are used by later rows.
+
 ### Deployment
 
 * **No genesis reroll.** Both stores are root-excluded, so the state root is untouched and existing
