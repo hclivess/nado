@@ -61,8 +61,8 @@ ok(!H.otcArmed(ord(6, OTC_ASK, R, "1", { parent: 1, hvm: "0" })) && H.otcArmed(o
 
 // 4. the trade form takes the book best price first, the last order in part
 const book = [ord(10, OTC_ASK, 10n * R, "0.01"), ord(11, OTC_ASK, 10n * R, "0.01", { taken: 2n * R }), ord(12, OTC_ASK, 10n * R, "0.02")];
-const vals = { otcKind: "2", otcNado: "15", otcPx: "1000" };
-const menv = { $: (id) => (id in vals ? { value: vals[id] } : null), otcNum: (id) => Number(vals[id]), otcOrders: () => book, OTC_INTRA, OTC_ASK,
+const vals = { otcKind: "2", otcNado: "15", otcPx: "0.001" };   // the field reads coin per NADO (#258)
+const menv = { $: (id) => (id in vals ? { value: vals[id] } : null), otcNum: (id) => Number(vals[id]), otcPxNado: () => 1 / Number(vals.otcPx), otcOrders: () => book, OTC_INTRA, OTC_ASK,
   mktKeyOf: () => "eth", xsel: "eth", otcLeft: () => 100, dapp: { me: null }, otcRem: H.otcRem, otcPartSize: H.otcPartSize, otcPartF: H.otcPartF,
   otcPrice: (od) => Number(od.namtRaw) / 1e10 / Number(od.wamt), nadoToRaw: (s) => String(BigInt(Math.round(Number(s) * 1e10))) };
 const otcMatch = new Function(...Object.keys(menv), cut("function otcMatch(", "const otcNice") + "return otcMatch;")(...Object.values(menv));

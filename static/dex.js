@@ -216,7 +216,7 @@ function setOtcSide(kind) {
 // with a FRESH secret, so revealing one part's secret opens no other part and not the order. Each taken order or part is
 // its own swap, one at a time; when nothing at the price can be taken, the best order is named with what is left of it.
 function otcMatch() {
-  const buy = (($("otcKind") || {}).value) === "2", px = otcNum("otcPx"), want = otcNum("otcNado");
+  const buy = (($("otcKind") || {}).value) === "2", px = otcPxNado(), want = otcNum("otcNado");
   if (!(want > 0) || !(px > 0)) return { take: [], n: 0, f: 0, best: null };
   // buying NADO takes asks that give at least px NADO per coin; selling takes bids that ask at most px
   const side = otcOrders().filter((x) => x.st === 1 && x.kind !== OTC_INTRA && mktKeyOf(x) === xsel && otcLeft(x) > 0
@@ -279,7 +279,11 @@ function otcBtn() {
     : buy ? LT("bsPostBuy", "Post buy order") : LT("bsPostSell", "Post sell order");
   if (!pb.title) pb.disabled = !(amt && (m.take.length || otcAddrOk));    // a market-level block (title set) wins
 }
-// ---- the order's price: NADO per 1 coin, opened at the market; either amount fills the other at it ----
+// ---- the order's price, opened at the market; either amount fills the other at it ----
+// INVARIANT (#258): the field reads as every other price on the page does, "1 NADO = 0.0006476 ETH". It asked for NADO per
+// coin (1544.07) beside a chart, a book and a header in coin per NADO, so a price read off the chart could not be typed in.
+// The book itself is held in NADO per coin (otcPrice), so the turn happens here and in otcPxMarket, nowhere else.
+const otcPxNado = () => { const v = otcNum("otcPx"); return v > 0 ? 1 / v : 0; };
 const otcNum = (id) => Number(((($(id) || {}).value) || "").trim().replace(/[\s']/g, "").replace(",", "."));
 const otcFmt = (v, dp) => { if (!(v > 0) || !isFinite(v)) return "";
   const s = v >= 1 ? v.toFixed(Math.min(dp, 6)) : v.toFixed(Math.min(dp, Math.max(2, 5 - Math.floor(Math.log10(v)))));
@@ -299,7 +303,7 @@ const fitAmt = (el) => { if (!el) return; el.style.fontSize = "";
   const tw = _fitCtx.measureText(el.value).width;
   if (tw > w) el.style.fontSize = Math.max(16, Math.floor(base * w / tw)) + "px"; };
 function otcPxSync(from) {
-  const px = otcNum("otcPx"), n = $("otcNado"), c = $("otcFAmt");
+  const px = otcPxNado(), n = $("otcNado"), c = $("otcFAmt");
   if (px > 0 && n && c) {
     if (from === "coin") n.value = otcFmt(otcNum("otcFAmt") * px, 10);
     else c.value = otcFmt(otcNum("otcNado") / px, 18);
@@ -310,8 +314,10 @@ function otcPxSync(from) {
 }
 function otcPxMarket(force) {
   const el = $("otcPx"), m = otcMarketPx(); if (!el) return;
-  const sig = (x) => otcFmt(x, Math.max(0, 6 - Math.floor(Math.log10(x)) - 1));   // ~6 significant digits: 1492.54, 0.0067
-  if (force || (!el.dataset.touched && m > 0)) { el.value = sig(m); if (force) delete el.dataset.touched; otcPxSync("nado"); }
+  // a price belongs to the market it was typed on: carried over, an ETH price stood as the BTC one (#258)
+  if (el.dataset.mk !== xsel) { el.dataset.mk = xsel; delete el.dataset.touched; el.value = ""; }
+  const sig = (x) => otcFmt(x, Math.max(0, 6 - Math.floor(Math.log10(x)) - 1));   // ~6 significant digits: 0.000647607
+  if (m > 0 && (force || !el.dataset.touched)) { el.value = sig(1 / m); if (force) delete el.dataset.touched; otcPxSync("nado"); }
 }
 // the market header's Buy / Sell: this market's trade form, on that side, in view and ready to type
 function tradeSide(buy) {
@@ -1658,21 +1664,22 @@ function renderXMarket() {
   } else { chgEl.textContent = blk ? LT("xSoon", "coming soon") : b.bb && b.ba ? "" : b.bids.length || b.asks.length ? LT("xOneSide", "one side quoted") : LT("xNoOrders", "no open orders"); chgEl.className = "chg flat"; }
   chgEl.title = blk;
   const mine = otcOrders().filter((x) => mktKeyOf(x) === xsel && dapp.me && (x.maker === dapp.me || x.taker === dapp.me)).length;
-  setFigs([[LT("st24Vol", "24h volume"), usdOrNado(vol24(XKEY(xsel)))], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : "—"],
-           [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]]);
+  // a figure with nothing behind it is left out, not drawn as a dash (#258): a quiet market showed four of them
+  setFigs([[LT("st24Vol", "24h volume"), vol24(XKEY(xsel)) > 0 ? usdOrNado(vol24(XKEY(xsel))) : ""], [LT("stSpread", "Spread"), b.bb && b.ba ? ((b.ba - b.bb) / b.ba * 100).toFixed(2) + "%" : ""],
+           [LT("stOrders", "Open orders"), String(b.bids.length + b.asks.length)]].filter((r) => r[1]));
   // THE STATS ADD TO THE HEADER, NEVER REPEAT IT (#234): 24h volume, spread and open orders are the header's figures (setFigs)
   $("mktStats").innerHTML = [
-    [LT("stBestBid", "Best bid"), b.ba ? fmtPrice(xpx(b.ba)) : "—"],   // most coin offered for 1 NADO
-    [LT("stBestAsk", "Best ask"), b.bb ? fmtPrice(xpx(b.bb)) : "—"],   // the cheapest NADO on offer
-    [LT("st24Hi", "24h high"), moved ? fmtShort(st24.hi) : "—"],
-    [LT("st24Lo", "24h low"), moved ? fmtShort(st24.lo) : "—"],
-    [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)))],
+    [LT("stBestBid", "Best bid"), b.ba ? fmtPrice(xpx(b.ba)) : ""],   // most coin offered for 1 NADO
+    [LT("stBestAsk", "Best ask"), b.bb ? fmtPrice(xpx(b.bb)) : ""],   // the cheapest NADO on offer
+    [LT("st24Hi", "24h high"), moved ? fmtShort(st24.hi) : ""],
+    [LT("st24Lo", "24h low"), moved ? fmtShort(st24.lo) : ""],
+    [LT("st24Swaps", "24h swaps"), String(trades24(XKEY(xsel)) || "")],
     // READ AS NADO / coin (d6e28d51 flipped the prices but not these): an order SELLING NADO (book.bids, OTC_ASK) is a
     // sell order on this market, one buying NADO (book.asks) a buy order — the same sides the depth view draws (xb)
     [LT("stBuyOrders", "Buy orders"), String(b.asks.length)],
     [LT("stSellOrders", "Sell orders"), String(b.bids.length)],
-    [LT("yourOrders", "Your orders"), String(mine)],
-  ].map(([l, v]) => `<div class="stat"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
+    [LT("yourOrders", "Your orders"), String(mine || "")],
+  ].filter((r) => r[1]).map(([l, v]) => `<div class="stat"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`).join("");
   noMarket(false);   // a cross-chain market always has a book to show
   const cap = $("depthCap"); if (cap) cap.textContent = LT("depthBook", "Live order book — how much is offered at each price:");
   // …and how far back the record goes: a range button that reaches behind it draws what there is, and says so here
@@ -1710,9 +1717,10 @@ function renderXMarket() {
 // its fill (fill height, ~6 s a block back from the cursor, as the trades table dates it): its price, its NADO as volume,
 // a buy when the taker bought NADO (an ask taken). Only inside the drawn range — a trade older than the first point would
 // stretch a 1H chart back to the day of the swap. INVARIANT: a trade's price goes through xpx like every other point.
-function xFills(mkt, data) {
-  if (!data.length || !dapp.cursor) return data;
-  const from = data[0][0], now = Date.now();
+// `all` = every swap ever settled here: what a market draws when its own samples never moved (renderChart).
+function xFills(mkt, data, all = false) {
+  if ((!data.length && !all) || !dapp.cursor) return data;
+  const from = all ? 0 : data[0][0], now = Date.now();
   const pts = otcOrders().filter((od) => od.st === 3 && od.fillh && mktKeyOf(od) === mkt && od.kind !== OTC_INTRA && otcPrice(od) > 0)
     .map((od) => [now - Math.max(0, dapp.cursor - od.fillh) * 6000, xpx(otcPrice(od)), Number(od.namtRaw) / 1e10, od.kind === OTC_ASK])
     .filter((p) => p[0] >= from && p[0] <= now);
@@ -2175,11 +2183,12 @@ function otcBookRow(od, maxN = 0) {
   const me = dapp.me, sells = od.kind === OTC_ASK, left = otcLeft(od), px = otcPrice(od);
   const sz = maxN > 0 ? Math.max(1, Math.round(Number(otcRem(od)) / 1e10 / maxN * 100)) : 0;   // this row's NADO, % of the book's largest
   const nado = rawToNado(otcRem(od).toString());                     // #236: what is left to take
+  const fAll = otcPartF(od, otcRem(od));                             // shown to four figures so the column lines up; exact on hover and in the row
   const act = od.maker === me
     ? `<button class="ghost bk-act" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`
     : `<button class="bs-row bk-act ${sells ? "buy" : "sell"}" data-otc="fillask" data-o="${od.o}">${esc(sells ? LT("buy", "Buy") : LT("sell", "Sell"))}</button>`;
   return `<details class="bk-row ${sells ? "bk-s" : "bk-b"}"><summary style="--sz:${sz}%"><span class="bk-px ${sells ? "dn" : "up"}">${px ? esc(fmtPrice(xpx(px))) : "—"}</span>`
-    + `<span>${esc(nado)}</span><span>${esc(otcPartF(od, otcRem(od)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
+    + `<span>${esc(nado)}</span><span title="${esc(fAll)}">${esc(fmtPrice(Number(fAll)))}</span><span class="bk-exp">${esc(blocksToTime(left))}</span>${act}</summary>`
     + `<div class="bk-det">${otcRow(od, false)}</div></details>`;
 }
 function otcBookHtml(open) {
@@ -2194,7 +2203,7 @@ function otcBookHtml(open) {
   // where you buy NADO and red where you sell it, and each side's title says how much NADO it holds in all. The depth
   // curve stays hidden (#marketCard .depthwrap, "this looks very stupid"): the sizes live in the rows a person reads.
   const nOf = (od) => Number(otcRem(od)) / 1e10, maxN = Math.max(0, ...open.map(nOf));
-  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(fmtShort(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
+  const side = (rows, title) => rows.length ? `<div class="bk-side"><div class="bk-title">${esc(title)} <span class="dim">${rows.length} · ${esc(otcNice(rows.reduce((a, x) => a + nOf(x), 0)))} NADO</span></div>${head}${rows.map((x) => otcBookRow(x, maxN)).join("")}</div>` : "";
   // COLOURED AND NAMED BY THE ORDER, NOT BY THE VISITOR (operator 2026-12-21: "why did you make the sell wall on dex
   // green?"): an order selling NADO is a sell order, red, as on every exchange; the rows were green because they were
   // labelled "Buy NADO", what a visitor does to them. Keep the price colour, the size bar and the title on the same side.
@@ -2259,17 +2268,12 @@ async function verifyPastedToken() {
   } catch (e) { showTokenInfo(String((e && e.message) || e).slice(0, 120), true); }
 }
 
-// The segmented switch carries the short label; the sentence explaining it lives underneath and follows
-// the choice, instead of being crammed into a button.
+// the coin the form's price is in, named from the network and token picked
 function kindHint() {
-  const el = $("otcKindHint"), k = (($("otcKind") || {}).value) || "1";
   const netK = ($("otcNet") || {}).value, tp = $("otcTokenPick");
   const tokSel = tp && tp.value && tp.value !== "?" ? (tokensFor(netK)[tp.value] || {}).sym || LT("theToken", "the token") : "";
   const coin = tokSel || (NETS[netK] || {}).coin || LT("theCoin", "the coin");
   const pc = $("otcPxCoin"); if (pc) pc.textContent = coin;
-  if (el) el.textContent = k === "1"
-    ? LT("kindAsk", "You give NADO and receive {c}. You generate the swap secret, so you finish the swap.", { c: coin })
-    : LT("kindBid", "You give {c} and receive NADO. You generate the swap secret; your {c} lock must outlast the taker's NADO lock.", { c: coin });
 }
 
 async function otcPost() {
@@ -3286,6 +3290,9 @@ function renderChart(key) {
   if (data.length < 2 || isFlat(data)) { const all = priceHistory(key, Infinity).concat(priceSeriesAll(key)).filter((d) => d[1] > 0)
     .sort((a, b) => a[0] - b[0]); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
   if (String(key).startsWith("x:")) data = xFills(String(key).slice(2), data.map(([t, v]) => [t, xpx(v)]));   // NADO / coin, rising with NADO (xpx)
+  // A MARKET WHOSE BOOK STOOD STILL DRAWS ITS SWAPS (#258): "One price point so far" stood over a table of four settled trades
+  if (String(key).startsWith("x:") && (data.length < 2 || isFlat(data))) {
+    const all = xFills(String(key).slice(2), data, true); if (all.length >= 2 && !isFlat(all)) { data = all; whole = true; } }
   // the buttons say what is drawn: a fallback to the whole record lights ALL, not the 1H that had nothing in it
   for (const b of document.querySelectorAll("#mktRanges button")) { const on = whole ? b.getAttribute("data-range") === "0" : Number(b.getAttribute("data-range")) === mktRange; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   // A PRICE THAT NEVER MOVED IS NOT A CHART (operator 2026-12-13, a flat line over a filled band: "this looks very
@@ -3488,7 +3495,7 @@ function wireUI() {
   // itself as you type, so no separate button repeats the job.
   const kindSel = $("otcKind");
   if (kindSel) kindSel.onchange = kindHint;
-  setOtcSide((kindSel || {}).value || "1");
+  setOtcSide((kindSel || {}).value || "2");
   const tp = $("otcTokenPick"), ti = $("otcToken");
   if (tp) tp.onchange = () => {
     const other = tp.value === "?";

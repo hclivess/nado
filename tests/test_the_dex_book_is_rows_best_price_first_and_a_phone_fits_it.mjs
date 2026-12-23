@@ -23,7 +23,7 @@ const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); if (i < 0
 // 1. the book's rows, run on the page's own functions
 const OTC_ASK = 1, OTC_BID = 2;
 const ord = (o, kind, nado, wamt, maker = "m" + o) => ({ o, kind, namtRaw: BigInt(nado) * 10000000000n, wamt: String(wamt), maker, taken: 0n });
-const env = { dapp: { me: null }, OTC_ASK, fmtShort: (v) => String(v), otcRem: (od) => od.namtRaw - od.taken, otcPartF: (od, n) => (n === od.namtRaw ? od.wamt : "part"), LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
+const env = { dapp: { me: null }, OTC_ASK, otcNice: (v) => String(v), otcRem: (od) => od.namtRaw - od.taken, otcPartF: (od, n) => (n === od.namtRaw ? od.wamt : "part"), LT: (k, d) => d, esc: (s) => String(s), otcLeft: () => 2700, blocksToTime: () => "1d 21h",
   rawToNado: (r) => String(Number(r) / 1e10), fmtPrice: (v) => v.toPrecision(6), xpx: (v) => (v > 0 ? 1 / v : 0), coinOf: () => "ETH", otcRow: (od) => `<div class="loan">#${od.o} prose</div>`,
   otcPrice: (od) => { const f = Number(od.wamt), n = Number(od.namtRaw) / 1e10; return f > 0 && n > 0 ? n / f : 0; } };
 const F = new Function(...Object.keys(env), cut("function otcBookRow(", "function renderOtc(") + "return { otcBookHtml };")(...Object.values(env));

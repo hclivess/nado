@@ -59,18 +59,25 @@ const F = new Function(...Object.keys(env), src)(...Object.values(env));
 // 1. the price opens at the market, and the coin amount follows the NADO amount at that price
 F.setOtcSide(2);
 F.otcPxMarket(false);
-ok(E.otcPx.value === "1492.54", `the price opens at the market, to six figures (${E.otcPx.value})`);
+ok(E.otcPx.value === "0.00067", `the price opens at the market, as the page states prices: ETH for 1 NADO (${E.otcPx.value})`);
 E.otcNado.value = "10"; F.otcPxSync("nado");
-ok(Math.abs(Number(E.otcFAmt.value) * 1492.54 - 10) < 1e-4, `10 NADO at 1492.54 asks ${E.otcFAmt.value} ETH, not 10 ETH`);
+ok(Math.abs(Number(E.otcFAmt.value) - 0.0067) < 1e-9, `10 NADO at 0.00067 asks ${E.otcFAmt.value} ETH, not 10 ETH`);
 E.otcFAmt.value = "0.5"; F.otcPxSync("coin");
-ok(E.otcNado.value === "746.27", `0.5 ETH at 1492.54 fills 746.27 NADO (${E.otcNado.value})`);
+ok(E.otcNado.value === "746.268657", `0.5 ETH at 0.00067 fills 746.268657 NADO (${E.otcNado.value})`);
 ok(E.otcPxMkt.classList.contains("on"), "the Market pill is lit while the price is the market's");
-E.otcPx.value = "2000"; E.otcPx.dataset.touched = "1"; F.otcPxSync("coin");
+E.otcPx.value = "0.0005"; E.otcPx.dataset.touched = "1"; F.otcPxSync("coin");
 ok(E.otcNado.value === "1000" && !E.otcPxMkt.classList.contains("on"), "a typed price reprices the other box and unlights Market");
 mid = 1600; F.otcPxMarket(false);
-ok(E.otcPx.value === "2000", "a refresh never overwrites a price the person typed");
+ok(E.otcPx.value === "0.0005", "a refresh never overwrites a price the person typed");
 F.otcPxMarket(true);
-ok(E.otcPx.value === "1600" && !E.otcPx.dataset.touched, "Market puts the market price back");
+ok(E.otcPx.value === "0.000625" && !E.otcPx.dataset.touched, "Market puts the market price back");
+ok(/id="otcPxRow"[^]{0,120}1 NADO =[^]{0,160}id="otcPx"[^]{0,140}id="otcPxCoin"/.test(html), "the row reads 1 NADO = [price] COIN, the direction of the chart and the book (#258)");
+ok(/class="buy on" data-kind="2"/.test(html) && /setOtcSide\(\(kindSel \|\| \{\}\)\.value \|\| "2"\)/.test(js) && html.indexOf('<option value="2" data-i18n="dex.otcBuyNado"') < html.indexOf('<option value="1" data-i18n="dex.otcSellNado"'),
+  "the form opens on Buy NADO, what a newcomer comes for");
+{ const mk = new Function("$", "otcMarketPx", "otcFmt", "otcPxSync", "xsel", cut("function otcPxMarket(", "\n}\n") + "\n}\nreturn otcPxMarket;");
+  const px = { value: "0.0005", dataset: { touched: "1", mk: "eth" } };
+  mk(() => px, () => 0, String, () => {}, "btc")(false);
+  ok(px.value === "" && !px.dataset.touched, "a price typed on one market does not stand on the next one"); }
 
 // 2. the box you pay from comes first
 ok(order[0] === E.otcCoinBox && order[1] === E.otcPxRow && order[2] === E.otcNadoBox, "buying NADO: You pay (the coin) first, then the price, then You receive");
@@ -93,7 +100,7 @@ ok(E.btnOtcPost.disabled, "a market-level block keeps the button disabled");
 // 50 NADO order takes a 10 NADO part of it, as an exchange's order would, instead of naming the order whole
 E.btnOtcPost.title = ""; F.setAddr(false); F.setOtcSide(2);           // buying NADO, no address typed yet
 book = [ord(1, 1, 50, 0.0335), ord(2, 1, 50, 0.035175), ord(3, 1, 50, 0.05), ord(4, 2, 10, 0.006), ord(5, 1, 30, 0.0201, "me")];
-E.otcPx.value = "1400"; E.otcPx.dataset.touched = "1";
+E.otcPx.value = "0.000714285"; E.otcPx.dataset.touched = "1";
 E.otcNado.value = "10"; F.otcBtn();
 { const t = F.otcMatch().take;
   ok(t.length === 1 && t[0].o === 1 && t[0].takeRaw === 10n * 10n ** 10n && /^Takes 1 /.test(E.otcMatch.innerHTML)
@@ -114,18 +121,18 @@ ok(/Takes 2 /.test(E.otcMatch.innerHTML) && /one after another/.test(E.otcMatch.
   `the line says what is taken and what is left to post: "${E.otcMatch.innerHTML}"`);
 F.otcTakeFromForm(E.btnOtcPost, 1);
 ok(taken.length === 1 && taken[0][0] === "fillask" && taken[0][1] === 1, "pressing it runs the book's own Take on the best order");
-E.otcPx.value = "1492.54"; F.otcBtn();
-ok(F.otcMatch().take.map((x) => x.o).join() === "1", "the price shown to six figures still matches the order it was read from (1492.537…)");
-F.setOtcSide(1); E.otcNado.value = "10"; E.otcPx.value = "1700"; F.otcBtn();
+E.otcPx.value = "0.00067"; F.otcBtn();
+ok(F.otcMatch().take.map((x) => x.o).join() === "1", "the price shown to six figures still matches the order it was read from (0.00067 for 1492.537… a coin)");
+F.setOtcSide(1); E.otcNado.value = "10"; E.otcPx.value = "0.000588235"; F.otcBtn();
 ok(F.otcMatch().take.map((x) => x.o).join() === "4" && E.btnOtcPost.textContent === "Sell 10 NADO…", "selling takes a bid that pays at least the price (10 NADO for 0.006)");
-E.otcPx.value = "1600"; F.otcBtn();
+E.otcPx.value = "0.000625"; F.otcBtn();
 ok(!F.otcMatch().take.length && !F.otcMatch().best && E.btnOtcPost.textContent === "Enter your ETH address", "nothing crosses: the form posts, as before");
 book = []; E.otcNado.value = ""; delete E.otcPx.dataset.touched;
 const mt = (() => { const i = js.indexOf("function otcMatch("); return js.slice(i - 900, i); })();
 ok(/one secret per swap/i.test(mt) && /fresh secret/i.test(mt), "why each part is its own swap under a fresh secret is written where the matching is");
 
 // 4. a long amount shrinks to fit its box instead of being cut mid-digit
-E.btnOtcPost.title = ""; F.setOtcSide(2); E.otcPx.value = "1492.54"; E.otcNado.value = "10"; F.otcPxSync("nado");
+E.btnOtcPost.title = ""; F.setOtcSide(2); E.otcPx.value = "0.000671234"; E.otcNado.value = "10"; F.otcPxSync("nado");
 const fs = parseFloat(E.otcFAmt.style.fontSize);
 ok(fs >= 16 && fs < 28 && E.otcFAmt.value.length * 17 * fs / 28 <= 140 + 1, `"${E.otcFAmt.value}" shrinks to ${fs}px and fits 140 px`);
 ok(!/\.wrap #otcPostCard \.otc-box input\{[^}]*font:[^;}]*!important/.test(html), "no !important font on the amount boxes, so the fitted size wins");
