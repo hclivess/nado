@@ -232,7 +232,11 @@ try {
   await evl(B, `(() => { window.__notes = []; new MutationObserver(() => { const e = document.getElementById('alertBar'); if (e && e.textContent) window.__notes.push(e.textContent); })
     .observe(document.body, { childList: true, subtree: true, characterData: true }); return true; })()`);
   await tap('[data-preset="high"]');
+  // A small page while it is waited for: the governor takes a frame over 5 s for a pause, and with a software renderer on a
+  // busy machine a full-size High frame is 9 s, so the step never came and the wait never ended (2026-12-23).
+  await send(B, "Emulation.setDeviceMetricsOverride", { width: 240, height: 150, deviceScaleFactor: 1, mobile: true });
   ok(await until(B, `!document.querySelector('[data-preset="high"].on')`, 90000), "on High, this slow page is stepped down by itself");
+  await send(B, "Emulation.setDeviceMetricsOverride", { width: 900, height: 600, deviceScaleFactor: 1, mobile: true });
   const down = await evl(B, "window.__notes.join(' | ')");
   ok(/Graphics lowered to (Medium|Low) to keep it smooth/.test(down), "…and says so: " + down.slice(0, 160));
   await pick("auto", 0); await sleep(500);
