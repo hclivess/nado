@@ -75,6 +75,7 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [apps.md](apps.md) | The NADO apps: the desktop tray, its headless mode and the Android app |
 | [airdrops.md](airdrops.md) | Airdrops: how one is funded and claimed |
 | [launchpad.md](launchpad.md) | Launchpad: a fair launch with an instant market |
+| [look.md](look.md) | The shared design every page and app wears: the sheet, its parts and its rules |
 | [dex-api.md](dex-api.md) | The DEX API, its SDK and MCP servers |
 | [mcp.md](mcp.md) | One MCP server for the whole of NADO |
 | [actors.md](actors.md) | NADO actors: the manifest and the standard |
