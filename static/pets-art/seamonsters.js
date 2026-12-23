@@ -1,446 +1,365 @@
-// pets-art/seamonsters.js — BESPOKE hand-drawn SVG art for the SEAMONSTERS batch (mythic aquatic
-// creatures) of the NADO Pets roster. Each entry: slug -> (c) => "<svg inner markup>" for
-// <svg viewBox="0 0 120 120">. Coat: c.body (main fill), c.shade (accent/underside), c.line (outline).
-// ALL float:true => oriented HORIZONTALLY, head to the RIGHT (like the sea/reef batches). Continuous
-// silhouette + 2-tone shading (belly()/tint()/deepen()) + tucked fins/tentacles. Helpers from ../pets-draw.js.
-import { INK, ceye, floorShadow, belly, tint, deepen, tube, pom, mirror, eye, eyes, smile, eyeInk } from "../pets-draw.js";
+// pets-art/seamonsters.js — hand-drawn SVG art for the SEAMONSTERS batch (water creatures of myth).
+// Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120, all paint within 6..114.
+// Every creature follows its own legend (named in the comment above it), so no two share a body. They float on the
+// page: no ground shadow; where a creature belongs to the surface, the water is part of the drawing.
+// Colours come from the coat (body/shade/line); fixed accents only for teeth, horns, the moon, straw, water and foam.
+import { INK, ceye, belly, tint, deepen, tube, mirror, eyeInk } from "../pets-draw.js";
 
-const GLOW = "#eafff4"; // magic / spray / dish-water / glowing eyes
-const TOOTH = "#fff";   // teeth / fangs
-const HORN = "#f2c94c"; // horns / hooks / beak / hat straw
-const MOON = "#f2e6c8"; // Bakunawa's swallowed moon
-const TIP = "#e0564d";  // forked tongue tip
+const TOOTH = "#fff", HORN = "#f0dca6", MAW = "#7c2b38", TONGUE = "#ef8a8f", MOON = "#f6ecc4", STRAW = "#f0cf72";
+const SEA = "#6fc3e8", SEA2 = "#2f7fae", FOAM = "#eaf8ff";
+
+// local shorthands: P = outlined shape, S = bare stroke, F = bare fill, D = dot, two = a part and its mirror twin,
+// look = a glossy eye that gets a pale rim on dark coats, so it never sinks into the head
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const S = (d, l, w = 1.8, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const D = (x, y, r, f, l, w = 1.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${l ? ` stroke="${l}" stroke-width="${w}"` : ""}/>`;
+const two = (m) => m + mirror(m);
+const look = (c, x, y, r = 4) => (eyeInk(c) === INK ? "" : `<ellipse cx="${x}" cy="${y}" rx="${r + 1.5}" ry="${(r * 1.15 + 1.5).toFixed(1)}" fill="${tint(c.body, 0.78)}"/>`) + ceye(x, y, r);
 
 export const ART_SEAMONSTERS = {
-  // ── Leviathan — colossal whale-beast: blunt spouting head, spined dorsal ridge, fanged jaw, plated belly (t6)
-  leviathan: (c) => { const B = belly(c), E = eyeInk(c); return `
+  // ── Leviathan — vast armoured sea dragon curled on itself: crocodile jaws, shield scales, whale fluke overhead ──
+  leviathan: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M34 34 C24 36 12 30 8 14 C18 14 28 16 34 22 C38 12 48 8 60 9 C59 24 50 33 41 35 Z", c.shade, c.line)}${S("M35 24 C36 28 37 31 38 34", c.line, 1.6, .6)}</g>
+    <g class="breathe">
+      ${P("M31 32 C16 44 8 60 14 78 C20 100 44 110 68 108 C92 106 108 94 110 78 L74 58 C74 68 66 74 56 72 C40 69 36 52 45 32 Z", c.body, c.line)}
+      ${F("M44 36 C35 54 40 70 56 73 C66 74 73 70 75 60 L104 78 C98 92 82 98 64 97 C40 95 24 76 38 40 Z", B, .95)}
+      ${S("M34 48 L40 50 M32 60 L40 60 M34 73 L43 68 M42 85 L49 74 M55 94 L58 76 M71 95 L68 74 M87 90 L75 68", c.line, 1.5, .45)}
+      ${P("M25 40 L13 40 L18 50 L8 54 L15 62 L6 70 L15 76 L10 86 L21 87 L21 98 L31 94 L34 105 L43 100 L50 110 L56 103 C38 100 24 90 20 74 C16 60 20 48 25 40 Z", c.shade, c.line)}
+    </g>
+    <g class="head-tilt">
+      ${P("M72 82 C84 88 98 88 108 80 C109 90 100 98 88 98 C78 98 72 92 70 86 Z", c.body, c.line)}${F("M76 76 L111 74 L106 82 C97 88 86 87 78 83 Z", MAW)}${F("M84 85 C90 79 100 79 105 82 C98 87 90 87 84 85 Z", TONGUE)}
+      ${F("M82 86 l2.6 -6 l3 6.6 Z M97 86 l3 -6 l2 4.4 Z", TOOTH)}
+      ${P("M62 50 L52 38 L68 42 Z M72 42 L68 28 L82 38 Z", HORN, c.line, 2)}
+      ${P("M58 62 C58 46 70 38 84 42 C92 44 94 50 98 55 C108 55 114 62 113 70 C113 76 110 78 106 77 C96 76 88 76 82 78 C74 88 58 80 58 62 Z", c.body, c.line)}
+      ${F("M88 76 l2.6 6 l3 -6 Z M96 76 l2.6 5.6 l3 -5.4 Z M104 76.6 l2 4.6 l2.4 -4.4 Z", TOOTH)}
+      ${look(c, 82, 57, 4.6)}${S("M73 52 C78 48 86 49 91 53", c.line, 3)}${D(106, 63, 1.6, c.line)}${S("M66 60 C70 64 70 70 67 74", c.shade, 2.6)}
+    </g>`; },
+
+  // ── Sea Serpent — the old map-maker's serpent: maned neck and two humps breaking the waves, arrow tail behind ──
+  seaserpent: (c) => { const B = belly(c), hump = (x, w, h) => P(`M${x - w} 98 C${x - w} ${98 - h * 1.32} ${x + w} ${98 - h * 1.32} ${x + w} 98 H${x + w * .4} C${x + w * .4} ${98 - h * .62} ${x - w * .4} ${98 - h * .62} ${x - w * .4} 98 Z`, c.body, c.line); return `
+    <g class="tail-wag">${P("M17 98 C20 84 13 78 15 66 L7 62 L17 50 L27 62 L21 66 C21 76 30 84 27 98 Z", c.body, c.line)}</g>
+    <g class="breathe">
+      ${P("M30 68 L34 54 L42 62 L48 50 L54 64 Z M61 66 L66 54 L74 66 Z", c.shade, c.line, 2)}
+      ${hump(42, 17, 38)}${hump(66, 13, 32)}
+      ${S("M32 82 L37 85 M36 74 L40 79 M43 72 L44 77 M50 75 L48 80 M59 84 L63 86 M64 77 L65 81 M71 79 L69 83", B, 2.6)}
+    </g>
+    <g class="head-tilt">
+      ${P("M78 34 L68 34 L74 42 L65 46 L74 52 L66 58 L75 63 L69 70 L78 74 L74 84 L84 86 L90 40 Z", c.shade, c.line)}
+      ${P("M78 98 C82 78 72 62 74 42 C75 22 88 14 98 18 C106 21 114 28 114 36 C114 43 106 45 98 44 C92 58 102 76 100 98 Z", c.body, c.line)}
+      ${F("M88 98 C92 78 82 62 90 46 L97 45 C92 60 101 78 99 98 Z", B)}${S("M87 58 L93 57 M87 68 L95 66 M89 78 L98 76 M90 87 L99 86", c.line, 1.5, .5)}
+      ${P("M82 26 C76 22 74 14 77 7 C84 9 89 14 90 21 Z", c.shade, c.line, 2)}
+      ${S("M113 38 C106 39 100 38 96 34", INK, 2)}${F("M103 37.6 l2 5 l2.6 -5 Z", TOOTH)}
+      ${look(c, 94, 28, 4.4)}${S("M87 22 C91 19 96 20 99 23", c.line, 2.6)}${D(108, 30, 1.3, c.line)}
+    </g>
+    ${P("M8 97 Q14 90 20 96 Q26 101 32 96 Q38 90 44 96 Q50 101 56 96 Q62 90 68 96 Q74 101 80 96 Q86 90 92 96 Q98 101 104 96 Q109 91 112 97 C110 107 96 110 60 110 C24 110 10 107 8 97 Z", SEA, SEA2)}${S("M20 103 q5 -4 10 0 M50 104 q5 -4 10 0 M82 103 q5 -4 10 0", FOAM, 2)}`; },
+
+  // ── Merfolk — merperson facing you: wavy hair with a starfish, shell-strap top, one hand waving, scaled tail curled ──
+  merfolk: (c) => { const SK = tint(c.body, .68), B = belly(c); return `
+    <g class="tail-wag">${P("M66 98 C74 92 80 84 90 82 C90 76 96 68 110 66 C108 76 110 80 113 88 C106 86 102 88 98 92 C98 100 92 108 82 110 C82 104 80 102 78 104 Z", c.shade, c.line)}${S("M93 84 L106 71 M94 86 L108 85 M90 90 L87 104", c.line, 1.5, .5)}</g>
+    <g class="breathe">
+      ${P("M44 66 C40 82 40 96 54 104 C68 111 84 104 92 92 L84 84 C78 90 72 90 72 84 C72 78 76 74 76 66 Z", c.body, c.line)}
+      ${S("M50 76 q4 5 8 0 q4 5 8 0 M47 85 q4 5 8 0 q4 5 8 0 M51 94 q4 5 8 0 q4 5 8 0 M66 99 q4 4 8 -2", c.shade, 2)}
+      ${tube("M75 52 C84 54 92 48 95 38", SK, c.line, 6)}${S("M95 38 L92 33 M95.6 37 L97 31 M96 38 L101 34", SK, 3)}
+      ${tube("M45 52 C36 58 34 66 40 72", SK, c.line, 6)}
+      ${P("M53 44 H67 L76 50 C76 58 74 64 76 70 C66 75 54 75 44 70 C46 64 44 58 44 50 Z", SK, c.line)}
+      ${P("M44 66 C50 70 56 68 60 73 C64 68 70 70 76 66 L76 72 C66 77 54 77 44 72 Z", c.shade, c.line, 2)}
+      ${P("M45 54 C48 50 56 51 59 57 C57 63 49 64 45.6 60 Z M75 54 C72 50 64 51 61 57 C63 63 71 64 74.4 60 Z", c.body, c.line, 1.8)}${S("M52 53 L51 61 M68 53 L69 61", c.line, 1.3, .5)}
+    </g>
+    <g class="head-tilt">
+      ${P("M60 7 C40 6 32 18 34 32 C35 40 29 44 30 52 C31 60 40 62 45 57 C50 52 48 44 50 40 H70 C72 44 70 52 75 57 C80 62 89 60 90 52 C91 44 85 40 86 32 C88 18 80 6 60 7 Z", c.body, c.line)}
+      ${P("M60 14 C48 14 42 22 42 31 C42 42 50 48 60 48 C70 48 78 42 78 31 C78 22 72 14 60 14 Z", SK, c.line, 2)}
+      ${P("M41 29 C46 28 58 24 64 13 C68 22 74 27 79 29 C80 16 72 9 60 9 C48 9 40 16 41 29 Z", c.body, c.line, 2)}${S("M45 19 C49 15 54 13 59 13 M35 48 C39 50 41 47 41 43 M85 48 C81 50 79 47 79 43", B, 2, .8)}
+      ${ceye(52, 34, 4)}${ceye(68, 34, 4)}${S("M56 41.6 Q60 45 64 41.6", INK, 1.8)}${D(46.6, 39.6, 2.4, "#f29c9c")}${D(73.4, 39.6, 2.4, "#f29c9c")}
+      ${P("M77 11 L79.6 16 L85 16.6 L81 20.4 L82 26 L77 23.4 L72 26 L73 20.4 L69 16.6 L74.4 16 Z", "#ffb547", c.line, 1.6)}
+    </g>`; },
+
+  // ── Siren — the Greek bird-singer: maiden's head on a feathered body, wings half raised, singing on her sea rock ──
+  siren: (c) => { const SK = tint(c.body, .72), B = belly(c), wing = `<g class="tail-wag">${P("M48 58 C40 44 28 34 9 30 C7 40 10 46 14 50 C10 54 13 62 20 64 C17 69 22 76 29 76 C29 82 37 86 43 82 C48 86 54 80 55 74 Z", c.shade, c.line)}${P("M49 60 C42 50 32 43 20 40 C21 48 26 52 31 54 C30 60 37 65 43 64 C46 69 52 68 54 66 Z", c.body, c.line, 2)}${S("M14 50 L25 54 M20 64 L34 65 M29 76 L41 73", c.line, 1.6, .55)}</g>`; return `
+    ${P("M18 110 C16 102 26 96 36 97 C44 92 56 95 62 94 C74 91 84 96 90 99 C100 99 106 104 104 110 Z", "#8b93a0", "#4b5361")}${S("M34 104 L42 101 M66 101 L76 104", "#4b5361", 1.8, .6)}
+    ${two(wing)}
+    <g class="tail-wag">${P("M52 84 L46 101 L55 99 L60 106 L65 99 L74 101 L68 84 Z", c.shade, c.line)}</g>
+    ${two(S("M53 86 V95 M53 95 L47 98 M53 95 L53 99 M53 95 L58 98", "#e39a35", 3))}
+    <g class="breathe">${P("M60 46 C46 48 42 58 42 68 C42 81 50 89 60 90 C70 89 78 81 78 68 C78 58 74 48 60 46 Z", c.body, c.line)}
+      ${F("M60 56 C52 57 49 64 50 71 C51 80 55 85 60 86 C65 85 69 80 70 71 C71 64 68 57 60 56 Z", B)}${S("M53 66 q3.5 4 7 0 q3.5 4 7 0 M54 74 q3 4 6 0 q3 4 6 0", c.line, 1.5, .5)}
+      ${P("M46 54 L50 60 L55 57 L60 63 L65 57 L70 60 L74 54 C70 47 50 47 46 54 Z", c.shade, c.line, 2)}</g>
+    <g class="head-tilt">
+      ${P("M60 9 C44 9 38 20 39 32 C40 42 36 46 38 52 C43 53 48 51 50 46 H70 C72 51 77 53 82 52 C84 46 80 42 81 32 C82 20 76 9 60 9 Z", c.body, c.line)}
+      ${P("M60 17 C49 17 44 24 44 33 C44 43 51 50 60 50 C69 50 76 43 76 33 C76 24 71 17 60 17 Z", SK, c.line, 2)}
+      ${P("M43 31 C50 28 56 24 60 17 C64 24 70 28 77 31 C78 18 70 12 60 12 C50 12 42 18 43 31 Z", c.body, c.line, 2)}
+      ${S("M48 34 Q52 30.6 56 34 M64 34 Q68 30.6 72 34", INK, 2.4)}${D(48.6, 39.4, 2.2, "#f29c9c")}${D(71.4, 39.4, 2.2, "#f29c9c")}${P("M60 38.4 C56.6 38.4 56 41 56.6 43 C57.4 46 62.6 46 63.4 43 C64 41 63.4 38.4 60 38.4 Z", MAW, INK, 1.4)}
+      ${S("M45 20 C54 15 66 15 75 20", HORN, 3)}${D(60, 16, 2.4, HORN, c.line, 1.2)}
+    </g>
+    <g class="tail-wag">${S("M92 26 V12 L103 9 V22", FOAM, 2.6)}${F("M92 26 a3.8 3 0 1 1 -1 -2 Z M103 22 a3.8 3 0 1 1 -1 -2 Z", FOAM)}</g>`; },
+
+  // ── Selkie — seal-folk half out of the sealskin: human face under a seal-head hood, flippers folded, seal tail ──
+  selkie: (c) => { const SK = "#f3cfae", B = belly(c); return `
+    <g class="tail-wag">${P("M66 92 C76 92 82 86 90 88 C96 80 104 78 112 80 C110 86 108 90 104 93 C109 96 111 100 111 105 C102 107 94 104 90 100 C82 106 74 106 64 104 Z", c.shade, c.line)}${S("M96 91 L107 84 M97 96 L107 101", c.line, 1.5, .5)}</g>
+    <g class="breathe">
+      ${P("M42 46 C30 60 24 78 28 94 C31 106 44 109 60 109 C76 109 89 104 91 92 C94 76 90 60 78 46 Z", c.body, c.line)}
+      ${F("M60 60 C48 62 42 78 44 92 C46 101 52 104 60 104 C68 104 75 101 76 92 C78 78 72 62 60 60 Z", B)}
+      ${F("M33 82 q3 -4 5 0 q-2 4 -5 0 M35 92 q3 -4 5 0 q-2 4 -5 0 M82 74 q3 -4 5 0 q-2 4 -5 0 M81 86 q3 -4 5 0 q-2 4 -5 0", c.shade)}
+      ${two(P("M37 60 C28 70 28 82 38 86 C46 90 54 88 60 82 C52 80 48 74 49 66 Z", c.shade, c.line) + S("M44 85 L48 80 M51 85 L53 81", c.line, 1.5, .6))}
+    </g>
+    <g class="head-tilt">
+      ${P("M60 7 C42 7 32 18 31 34 C30 48 38 60 60 62 C82 60 90 48 89 34 C88 18 78 7 60 7 Z", c.body, c.line)}
+      ${F("M60 9 C50 9 42 13 38 20 C46 15 54 14 60 14 C66 14 74 15 82 20 C78 13 70 9 60 9 Z", tint(c.body, .35), .8)}
+      ${D(46, 17.6, 2.6, INK)}${D(74, 17.6, 2.6, INK)}${D(45.2, 16.8, .9, "#fff")}${D(73.2, 16.8, .9, "#fff")}
+      ${P("M53 19.6 C54 16.4 66 16.4 67 19.6 C67 23.4 63 24.6 60 24.6 C57 24.6 53 23.4 53 19.6 Z", B, c.line, 1.6)}${F("M57.4 18.4 H62.6 L60 21.4 Z", INK)}${S("M53 21 L45 22.6 M53.6 22.8 L47 25.4 M67 21 L75 22.6 M66.4 22.8 L73 25.4", c.line, 1.3)}
+      ${P("M60 26 C48 26 40 31 40 41 C40 51 49 57 60 57 C71 57 80 51 80 41 C80 31 72 26 60 26 Z", SK, c.line, 2.2)}
+      ${P("M41 41 C42 34 50 33 58 27.6 C62 33 76 33 79 41 C81 31 73 26.4 60 26.4 C47 26.4 39 31 41 41 Z", deepen(c.shade, .35), c.line, 1.6)}
+      ${ceye(51.6, 43, 4)}${ceye(68.4, 43, 4)}${S("M56.6 50 Q60 53 63.4 50", INK, 1.8)}${D(46.4, 48.6, 2.2, "#ee9a88")}${D(73.6, 48.6, 2.2, "#ee9a88")}
+    </g>`; },
+
+  // ── Kappa — river imp standing up: water dish in a ring of hair, yellow beak, shell on its back, cucumber in hand ──
+  kappa: (c) => { const B = belly(c), HAIR = deepen(c.shade, .5); return `
+    ${two(P("M44 88 C40 94 42 98 42 100 C36 101 31 104 32 108 H54 C57 104 56 98 57 92 Z", c.body, c.line) + S("M38 108 L41 103 M45 108 L46 103", c.line, 1.6))}
+    <g class="breathe">
+      ${P("M60 46 C36 46 25 58 25 74 C25 90 38 99 60 99 C82 99 95 90 95 74 C95 58 84 46 60 46 Z", deepen(c.shade, .18), c.line)}
+      ${S("M27 66 L36 70 M26 80 L36 80 M33 91 L41 86 M93 66 L84 70 M94 80 L84 80 M87 91 L79 86", c.line, 2, .7)}
+      ${P("M60 52 C44 52 36 62 36 75 C36 88 45 96 60 96 C75 96 84 88 84 75 C84 62 76 52 60 52 Z", c.body, c.line)}
+      ${P("M60 60 C50 60 45 67 45 76 C45 86 51 92 60 92 C69 92 75 86 75 76 C75 67 70 60 60 60 Z", B, c.line, 1.8)}${S("M60 60 V92 M46 71 H74 M46 81 H74", c.line, 1.5, .45)}
+    </g>
+    <g class="tail-wag">${tube("M39 64 C28 66 22 60 20 50", c.body, c.line, 7)}${S("M20 50 L14 43 M20 49 L20 40 M21 50 L27 43", c.line, 6)}${S("M20 50 L14 43 M20 49 L20 40 M21 50 L27 43", c.body, 3)}</g>
+    <g transform="rotate(20 92 66)">${P("M88 48 C88 43 96 43 96 48 V80 C96 85 88 85 88 80 Z", "#5fae4a", "#2c6a2a", 2)}${S("M91 50 V58 M93 64 V74", "#b7e08c", 1.8)}</g>
+    ${tube("M81 64 C90 72 94 72 95 66", c.body, c.line, 7)}${S("M89 62 L97 64 M88 67 L96 69", c.line, 5)}${S("M89 62 L97 64 M88 67 L96 69", c.body, 2.4)}
+    <g class="head-tilt">
+      ${P("M60 14 C40 14 32 26 33 38 C34 52 46 58 60 58 C74 58 86 52 87 38 C88 26 80 14 60 14 Z", c.body, c.line)}
+      ${P("M36 20 L30 30 L36 29 L35 37 L42 31 L45 37 L50 29 L56 34 L60 28 L64 34 L70 29 L75 37 L78 31 L85 37 L84 29 L90 30 L84 20 C76 10 44 10 36 20 Z", HAIR, c.line, 2)}
+      ${P("M37 15 C37 9 48 7 60 7 C72 7 83 9 83 15 C83 21 72 24 60 24 C48 24 37 21 37 15 Z", B, c.line)}${P("M43 14.4 C43 11 51 10.4 60 10.4 C69 10.4 77 11 77 14.4 C77 18 69 19.4 60 19.4 C51 19.4 43 18 43 14.4 Z", SEA, SEA2, 1.6)}${S("M49 14 C52 12.6 56 12.4 59 12.4", FOAM, 1.8)}
+      ${look(c, 44, 40.6, 4.6)}${look(c, 76, 40.6, 4.6)}
+      ${P("M60 39 C65 39 70.4 44 70.6 49 C67 53 64 52 60 55 C56 52 53 53 49.4 49 C49.6 44 55 39 60 39 Z", "#f2c14e", c.line, 2)}${S("M50.4 48.8 C54 47.4 57 49 60 49 C63 49 66 47.4 69.6 48.8", c.line, 1.6)}${D(57.6, 43, .9, c.line)}${D(62.4, 43, .9, c.line)}
+    </g>`; },
+
+  // ── Rusalka — Slavic water maiden among the lilies: long streaming hair, lily wreath, pale gown melting into water ──
+  rusalka: (c) => { const SK = tint(c.body, .82), G = tint(c.body, .6), B = belly(c); return `
+    <g class="tail-wag">${P("M60 9 C38 8 32 22 34 38 C35 52 20 58 18 74 C16 86 24 92 20 101 L48 101 L60 40 L72 101 L100 101 C96 92 104 86 102 74 C100 58 85 52 86 38 C88 22 82 8 60 9 Z", c.body, c.line)}
+      ${S("M38 48 C36 62 27 66 27 78 C27 86 31 90 30 98 M43 56 C42 68 36 74 37 84 M82 48 C84 62 93 66 93 78 C93 86 89 90 90 98 M77 56 C78 68 84 74 83 84", c.shade, 2.2)}</g>
+    <g class="breathe">
+      ${P("M53 48 H67 C74 50 78 54 77 62 C75 72 80 84 88 101 H32 C40 84 45 72 43 62 C42 54 46 50 53 48 Z", G, c.line)}
+      ${S("M50 76 C48 86 45 94 43 100 M60 78 V100 M70 76 C72 86 75 94 77 100", c.line, 1.5, .4)}
+      ${P("M53 47 H67 L68 53 C64 57 56 57 52 53 Z", SK, c.line, 1.8)}
+      ${two(tube("M46 56 C38 66 44 76 57 76", SK, c.line, 5.4))}
+      ${P("M52 77 C52 71 56 68 60 68 C64 68 68 71 68 77 C66 82 54 82 52 77 Z", "#fff", c.line, 1.6)}${S("M56 78 L57 72 M60 79 V71 M64 78 L63 72", "#e8a6c4", 1.4)}
+    </g>
+    <g class="head-tilt">
+      ${P("M60 14 C48 14 43 23 43 32 C43 43 51 50 60 50 C69 50 77 43 77 32 C77 23 72 14 60 14 Z", SK, c.line, 2)}
+      ${P("M42 33 C44 25 58 25 60 14 C62 25 76 25 78 33 C81 18 74 11 60 11 C46 11 39 18 42 33 Z", c.body, c.line, 2)}
+      ${ceye(52, 35, 3.9)}${ceye(68, 35, 3.9)}${S("M46 29.6 C49 27.4 52 27.6 55 28.6 M74 29.6 C71 27.4 68 27.6 65 28.6", c.line, 1.8)}${S("M57 43.6 Q60 45.4 63 43.6", INK, 1.8)}${D(47, 40.6, 2, "#e8a6c4")}${D(73, 40.6, 2, "#e8a6c4")}
+      ${S("M39 20 C48 10 72 10 81 20", "#5f9f58", 4)}${[[42, 17], [60, 11], [78, 17]].map(([x, y]) => P(`M${x} ${y - 5} L${x + 2} ${y - 1.6} L${x + 5.4} ${y - 1.6} L${x + 3} ${y + 1.4} L${x + 3.4} ${y + 5} L${x} ${y + 3} L${x - 3.4} ${y + 5} L${x - 3} ${y + 1.4} L${x - 5.4} ${y - 1.6} L${x - 2} ${y - 1.6} Z`, "#fff", c.line, 1.3) + D(x, y, 1.6, "#f6c443")).join("")}
+    </g>
+    ${P("M8 98 Q16 91 24 97 Q32 102 40 97 Q48 91 56 97 Q64 102 72 97 Q80 91 88 97 Q96 102 104 97 Q110 93 112 98 C110 108 90 111 60 111 C30 111 10 108 8 98 Z", SEA, SEA2)}${P("M16 104 C18 100 32 100 34 104 C30 108 20 108 16 104 Z M84 105 C86 101 102 101 104 104.6 C100 109 88 109 84 105 Z", "#5f9f58", "#2f5e33", 1.6)}${S("M48 104 q6 -4 12 0", FOAM, 2)}`; },
+
+  // ── Cetus — the sea monster of the star map: hound-like head, two clawed forepaws, coiled fish tail, a few stars ──
+  cetus: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M30 38 C22 34 14 26 14 12 C22 13 28 17 32 22 C36 14 44 9 54 9 C54 20 48 30 38 38 Z", c.shade, c.line)}${S("M20 18 L31 32 M33 24 L34 33 M48 14 L37 32", c.line, 1.5, .5)}</g>
+    <g class="breathe">
+      ${P("M27 34 C12 46 10 62 20 72 C10 84 18 104 40 106 C62 108 86 100 88 80 C89 68 84 58 78 50 L58 58 C52 66 46 64 42 58 C34 56 34 46 40 36 Z", c.body, c.line)}
+      ${P("M20 72 C26 76 36 74 42 66 C44 62 44 59 42 57 C50 64 56 60 60 56 L66 64 C60 82 40 88 30 80 Z", c.body, c.line, 2)}
+      ${F("M62 66 C70 74 72 90 56 102 C76 102 88 92 87 78 C86 68 82 58 76 54 Z", B)}${S("M72 70 L84 67 M74 80 L87 79 M70 91 L82 92", c.line, 1.5, .45)}
+      ${S("M22 50 q5 0 6 5 M20 60 q6 -1 8 4 M24 88 q5 -4 9 0 M30 97 q5 -4 9 0 M40 90 q5 -4 9 0 M46 99 q5 -4 9 0", c.shade, 2.4)}
+      ${[[34, 48], [52, 76], [30, 92], [62, 94]].map(([x, y]) => F(`M${x} ${y - 4} l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2 Z`, FOAM)).join("")}
+    </g>
+    ${P("M60 84 C58 94 62 100 68 103 C64 108 72 111 77 109 C84 111 90 108 87 103 C82 98 78 92 78 84 Z", c.shade, c.line)}${P("M74 78 C76 90 82 95 91 97 C89 103 96 107 101 104 C108 106 113 101 109 97 C102 92 94 86 92 76 Z", c.body, c.line)}${S("M97 104 L98 99 M104 104 L103 99 M75 109 L76 104", c.line, 1.6)}
+    <g class="head-tilt">
+      ${P("M66 34 C58 32 53 25 55 16 C64 16 72 21 75 28 Z", c.shade, c.line)}
+      ${P("M80 52 C90 58 100 58 108 53 C109 61 102 67 92 66 C84 65 79 60 78 55 Z", c.body, c.line)}${F("M82 46 L110 46 L107 54 C99 59 90 58 83 55 Z", MAW)}
+      ${P("M60 44 C58 30 70 20 82 24 C89 26 92 31 95 35 C104 33 114 37 113 45 C112 51 107 51 102 50 C94 49 88 49 84 52 C80 64 62 62 60 44 Z", c.body, c.line)}
+      ${F("M88 49 l2.4 5.6 l2.8 -5.6 Z M96 49 l2.4 5.6 l2.8 -5.4 Z M104 50 l2 4.6 l2.4 -4.4 Z", TOOTH)}${P("M106 36 C110 34 115 37 113.6 41 C110 43 106 41 106 36 Z", INK, c.line, 1.2)}
+      ${look(c, 81, 36, 4.4)}${S("M73 31 C77 27 83 28 87 31", c.line, 2.8)}${P("M70 26 C68 18 71 12 77 8 C80 14 80 20 78 25 Z", c.body, c.line)}
+      ${P("M62 48 L54 50 L60 55 L55 61 L64 61 L66 67 L72 60 Z", c.shade, c.line, 2)}
+    </g>`; },
+
+  // ── Bakunawa — Philippine moon-eater: gilled, whiskered dragon looped around the full moon, jaws closing on its rim ──
+  bakunawa: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M56 100 C44 108 28 110 14 104 C20 100 22 97 21 92 C26 94 30 94 32 90 C40 96 48 94 54 90 Z", c.shade, c.line)}${S("M22 103 C32 103 42 100 50 96", c.line, 1.5, .5)}</g>
+    <g class="breathe">
+      ${P("M30 20 L18 16 L21 28 L9 30 L16 40 L6 48 L16 54 L8 64 L19 67 L15 78 L26 78 L27 90 L37 86 L42 96 L50 88 Z", c.shade, c.line)}
+      ${P("M62 18 C36 8 14 28 14 56 C14 86 36 104 62 102 C90 100 106 82 104 62 C104 56 96 54 92 60 C92 76 78 86 62 85 C42 84 31 70 32 54 C33 40 44 32 58 36 Z", c.body, c.line)}
+      ${F("M54 33 C38 32 28 42 28 56 C28 74 42 88 62 88 C80 88 94 78 96 60 L92 59 C91 75 78 85 62 85 C42 84 31 70 32 54 C33 41 43 34 55 36 Z", B)}
+      ${S("M22 40 q6 0 8 4 M18 52 q6 -1 9 3 M20 66 q6 -3 10 0 M28 79 q5 -5 10 -2 M40 90 q3 -6 9 -5 M54 95 q1 -6 6 -7 M69 94 q-1 -6 4 -8 M83 88 q-3 -4 0 -8", c.shade, 2.2)}
+    </g>
+    ${D(64, 60, 21, MOON, "#b99f5e", 2.2)}${D(57, 66, 4, "#e4d49c")}${D(69, 70, 3, "#e4d49c")}${D(56, 54, 2.4, "#e4d49c")}${D(72, 58, 2.2, "#e4d49c")}
+    <g class="head-tilt">
+      ${P("M56 30 L46 28 L52 36 L44 42 L55 43 L58 50 L66 42 Z", c.shade, c.line)}
+      ${P("M58 36 C64 44 74 50 84 50 C88 55 82 60 74 58 C64 56 55 49 53 40 Z", c.body, c.line)}
+      ${F("M64 36 L98 42 L86 51 C76 51 68 46 62 40 Z", MAW)}
+      ${P("M50 28 C52 12 68 8 80 14 C86 18 88 22 91 26 C101 26 110 32 109 41 C108 47 102 48 97 46 C88 42 80 41 72 41 C60 46 48 40 50 28 Z", c.body, c.line)}
+      ${F("M80 41 l1.6 6 l3.4 -5 Z M90 43.6 l1.6 6 l3.4 -4 Z", TOOTH)}${F("M76 51 l2.4 -5 l2.6 5.6 Z", TOOTH)}
+      ${S("M104 33 C110 26 112 18 108 11 M99 30 C100 22 98 16 93 12", c.line, 2.6)}${P("M60 14 C54 14 48 10 47 6.6 C56 6.6 64 8 68 12 Z", HORN, c.line, 1.8)}
+      ${look(c, 77, 26, 4.4)}${S("M69 21 C73 17 80 18 84 22", c.line, 2.8)}${D(104, 38, 1.4, c.line)}
+    </g>`; },
+
+  // ── Makara — Hindu river guardian: raised elephant trunk and tusk, crocodile jaw, scaled body, scrolled fish tail ──
+  makara: (c) => { const B = belly(c), G = "#e6b44a"; return `
     <g class="tail-wag">
-      <path d="M26 62 Q10 46 4 50 Q13 62 4 78 Q12 74 26 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M6 52 Q-1 62 6 72" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-    </g>
+      ${P("M34 74 C18 74 7 62 8 46 C8 32 18 22 30 24 C40 26 43 38 35 43 C29 46 23 41 26 36 C18 40 20 54 34 56 Z", c.shade, c.line)}${P("M12 36 C6 30 6 20 12 13 C17 17 20 22 20 28 Z M24 25 C22 16 27 9 35 7 C37 14 36 20 33 25 Z M37 30 C42 22 50 19 57 21 C55 29 49 35 41 38 Z", c.body, c.line, 2)}</g>
     <g class="breathe">
-      ${[38, 50, 62, 74].map((x) => `<path d="M${x} 44 l4 -10 l4 10 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>`).join("")}
-      <path d="M24 62 Q30 42 60 42 Q92 42 104 58 Q106 62 104 66 Q92 84 60 84 Q30 84 24 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 74 Q68 88 100 66 Q68 82 40 74 Z" fill="${B}"/>
-      <path d="M46 78 h30 M50 82 h22" stroke="${c.line}" stroke-width="1" opacity=".45"/>
-      <path d="M54 78 Q52 92 66 86 Q58 82 54 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
+      ${P("M42 54 C46 42 56 36 66 38 C64 44 68 48 72 52 Z", c.shade, c.line)}${S("M50 50 L57 42 M58 51 L63 43", c.line, 1.5, .5)}
+      ${P("M20 62 C30 46 56 42 76 48 C92 53 96 70 90 82 C82 98 58 104 40 96 C26 90 16 78 20 62 Z", c.body, c.line)}
+      ${F("M26 78 C40 88 66 90 90 78 C84 96 60 102 42 95 C34 92 28 86 26 78 Z", B)}
+      ${S("M28 64 q4 5 8 0 q4 5 8 0 q4 5 8 0 q4 5 8 0 M32 73 q4 5 8 0 q4 5 8 0 q4 5 8 0 M40 56 q4 5 8 0 q4 5 8 0", c.shade, 2.2)}
     </g>
+    ${P("M42 86 C38 92 38 98 34 102 C36 108 46 108 50 105 C56 100 58 94 58 86 Z M68 84 C68 92 70 96 68 101 C70 107 80 107 84 103 C88 98 86 90 84 82 Z", c.body, c.line)}${S("M40 106 L41 102 M46 106 L46 102 M74 105 L74 101 M80 104 L79 100", c.line, 1.6)}
     <g class="head-tilt">
-      <path d="M96 44 q-3 -10 -7 -13 M96 44 q3 -10 8 -12 M96 44 q0 -11 1 -16" fill="none" stroke="${GLOW}" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-      <path d="M84 68 Q98 78 106 66 Q98 74 90 73 Q86 71 84 68 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${Array.from({ length: 5 }, (_, i) => `<path d="M${88 + i * 3.4} 69 l1.4 4 l1.5 -4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`).join("")}
-      ${eye(96, 56, 3, E)}
+      ${P("M72 78 C84 84 98 84 110 76 C113 84 104 92 92 92 C82 93 74 90 70 84 Z", c.body, c.line)}${F("M80 70 L110 72 L108 78 C100 84 86 84 78 80 Z", MAW)}${F("M88 83.6 l2.4 -6 l3 6 Z M97 82.6 l2.4 -6 l2.6 4.6 Z", TOOTH)}
+      ${P("M62 60 C62 44 74 36 86 40 C94 42 97 48 97 54 C101 48 100 42 97 36 C92 26 97 14 106 13 C113 13 115 21 110 24 C106 25 104 22 104 27 C108 36 113 46 112 58 C112 70 106 75 98 75 C90 74 84 74 80 78 C68 80 62 70 62 60 Z", c.body, c.line)}
+      ${S("M100 32 L105 30 M103 41 L109 38 M104 50 L111 48 M103 59 L111 60", c.line, 1.6, .5)}
+      ${P("M97 68 C104 70 110 68 114 62 C114 72 106 78 96 76 Z", TOOTH, c.line, 1.8)}
+      ${look(c, 84, 55, 4.4)}${S("M75 50 C79 46 86 46 90 49", c.line, 2.8)}
+      ${P("M68 50 C60 46 54 50 53 58 C54 68 62 72 70 68 C74 62 74 54 68 50 Z", c.shade, c.line)}${S("M59 56 C61 60 63 62 67 63", c.line, 1.5, .5)}
+      ${P("M70 42 C74 34 84 32 92 40 L88 43 C82 39 76 40 73 45 Z", G, c.line, 1.8)}${D(82, 36, 2.6, "#d2445a", c.line, 1.3)}
     </g>`; },
 
-  // ── Sea Serpent — long undulating serpent, dorsal spike crest, fanged head + forked tongue (t4)
-  seaserpent: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      ${tube("M14 54 Q8 62 14 72", c.body, c.line, 6)}
-      <path d="M13 54 l-6 -4 l2 7 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>
+  // ── Nessie — gentle loch plesiosaur in profile: small head on a long curved neck, round back, four paddles ──
+  nessie: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M34 82 C22 86 12 82 7 70 C16 74 26 68 36 62 Z", c.body, c.line)}</g>
+    ${P("M40 84 C36 92 28 98 20 99 C20 106 34 108 42 102 C48 98 50 92 52 88 Z M74 86 C74 94 80 100 88 103 C82 109 70 106 66 100 C62 94 62 90 62 86 Z", c.shade, c.line)}
     <g class="breathe">
-      ${tube("M14 64 Q32 48 50 62 Q68 74 82 60", c.body, c.line, 15)}
-      <path d="M20 64 Q34 54 50 62 Q66 70 78 60" fill="none" stroke="${B}" stroke-width="5" opacity=".5" stroke-linecap="round"/>
+      ${P("M24 76 C26 58 42 48 58 52 C70 55 76 46 74 34 C72 18 82 8 94 9 C106 10 113 17 113 24 C113 31 105 33 98 32 C92 32 91 36 92 42 C95 56 98 66 92 78 C86 92 66 96 50 94 C34 92 24 86 24 76 Z", c.body, c.line)}
+      ${F("M91 38 C94 54 97 66 91 77 C85 90 66 95 50 93 C40 92 32 88 28 83 C50 88 76 82 82 66 C86 54 82 44 88 34 Z", B)}
+      ${S("M84 47 L92 46 M85 57 L95 57 M82 68 L94 70 M75 77 L86 84 M62 82 L66 92 M48 84 L48 93", c.line, 1.5, .4)}
+      ${S("M36 62 C42 57 49 56 55 57 M79 34 C78 24 82 17 88 15", tint(c.body, .5), 3)}${D(46, 66, 3, c.shade)}${D(56, 64, 2.2, c.shade)}${D(38, 72, 2.2, c.shade)}${D(64, 68, 2.6, c.shade)}${D(78, 46, 1.8, c.shade)}
     </g>
-    <g class="tail-wag">
-      ${[[24, 55], [40, 53], [54, 64]].map(([x, y]) => `<path d="M${x} ${y} l3 -9 l3 9 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>`).join("")}
+    ${P("M62 80 C74 84 80 92 80 102 C80 110 70 111 66 106 C60 100 52 96 48 90 Z", c.body, c.line)}${S("M64 88 C69 92 72 97 73 103", c.line, 1.6, .5)}
+    ${S("M86 12 L84 7.4 M92 10 L92 6.8", c.line, 2.6)}${look(c, 95, 18, 4)}${S("M110 26 C105 28 101 27 98 24", eyeInk(c), 2)}${D(108.6, 19, 1.2, c.line)}${D(94, 26, 2, "#f29c9c")}`; },
+
+  // ── Charybdis — the living whirlpool: fanged ring of a mouth, eyes riding the rim, water spinning down to a point ──
+  charybdis: (c) => { const B = belly(c), L = tint(c.body, .55), DK = deepen(c.shade, .55); return `
+    <g class="tail-wag">${P("M20 58 C22 72 34 78 38 84 C36 92 46 94 48 98 C48 104 56 106 62 113 C64 106 72 104 72 98 C76 94 84 92 82 84 C88 78 98 72 100 58 Z", c.shade, c.line)}
+      ${S("M30 74 C44 84 74 84 90 72 M40 88 C50 95 68 95 80 86 M49 100 C55 104 64 104 71 99", L, 3)}</g>
+    ${two(`<g class="tail-wag">${P("M24 56 C12 56 6 44 11 32 C14 24 24 23 27 30 C29 36 22 39 20 35 C18 44 24 47 34 46 Z", c.body, c.line)}</g>`)}
+    <g class="breathe">
+      ${P("M60 32 C32 32 12 42 12 56 C12 71 34 81 60 81 C86 81 108 71 108 56 C108 42 88 32 60 32 Z", c.body, c.line)}
+      ${S("M22 62 C32 74 58 78 80 73 M99 50 C95 43 86 39 76 37.6 M19 52 C22 46 30 42 38 40", L, 3)}
+      ${P("M60 42 C40 42 27 48 27 56.6 C27 66 42 72 60 72 C78 72 93 66 93 56.6 C93 48 80 42 60 42 Z", DK, c.line)}
+      ${F("M35 49 L41 58 L44 45.6 Z M46 45 L52 55 L56 43 Z M58 43 L62 54 L66 43 Z M68 43.4 L72 54 L78 46 Z M80 47 L82 57 L88 51 Z M33 63 L38 57 L43 67.6 Z M46 68.6 L50 60 L55 70.6 Z M58 71 L62 62 L67 70.6 Z M70 70 L73 61 L79 67 Z M81 66 L83 59 L89 61 Z", TOOTH)}
     </g>
+    ${two(tube("M43 40 L42 32", c.body, c.line, 6))}${D(41, 25, 9, "#fff", c.line, 2.2)}${D(79, 25, 9, "#fff", c.line, 2.2)}${ceye(43, 26, 4.8)}${ceye(77, 26, 4.8)}${S("M30 15 L49 20 M90 15 L71 20", c.line, 3.4)}`; },
+
+  // ── Scylla — sea nymph of the strait: crowned maiden's torso, a girdle of three barking hounds, tentacles below ──
+  scylla: (c) => { const SK = tint(c.body, .74), B = belly(c), dog = P("M-9 -8 L-12 -17 L-3 -12 H3 L12 -17 L9 -8 C12 2 7 10 0 11 C-7 10 -12 2 -9 -8 Z", c.body, c.line, 2.2) + F("M-6 2 C-4 -3 4 -3 6 2 C6 8 3 9.4 0 9.6 C-3 9.4 -6 8 -6 2 Z", B) + D(-4.6, -4, 1.9, INK) + D(4.6, -4, 1.9, INK) + F("M-2.4 0 H2.4 L0 2.8 Z", INK) + P("M-3.4 4.6 H3.4 L2 8 H-2 Z", MAW, INK, 1) + F("M-3 4.8 l1 2.2 l1 -2.2 Z M1 4.8 l1 2.2 l1 -2.2 Z", TOOTH); return `
+    ${two(`<g class="tail-wag">${tube("M42 82 C28 82 23 92 14 88 C8 82 14 74 20 78", c.shade, c.line, 8)}${tube("M48 88 C42 102 30 98 26 106", c.shade, c.line, 8)}${D(33, 85, 1.5, B)}${D(26, 88, 1.5, B)}${D(19, 90.6, 1.4, B)}</g>`)}
+    ${tube("M56 90 C56 100 48 102 50 108", c.shade, c.line, 8)}${tube("M65 90 C65 100 73 102 71 108", c.shade, c.line, 8)}
+    <g class="breathe">
+      ${two(tube("M46 54 C32 56 24 50 20 40", SK, c.line, 5.4) + S("M20 40 L15 36 M20 39 L20 33 M21 40 L25 35", SK, 2.6))}
+      ${P("M53 44 H67 L77 50 C77 60 73 66 78 80 H42 C47 66 43 60 43 50 Z", SK, c.line)}${P("M43 54 C50 52 56 54 60 58 C64 54 70 52 77 54 C76 62 75 68 78 81 H42 C45 68 44 62 43 54 Z", c.shade, c.line, 2)}
+    </g>
+    <g transform="translate(35 78) rotate(-14)">${dog}</g><g transform="translate(85 78) rotate(14)">${dog}</g><g transform="translate(60 85)">${dog}</g>
     <g class="head-tilt">
-      <path d="M72 56 Q92 48 100 60 Q100 72 84 74 Q70 70 72 56 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M71 59 l2 -9 l5 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      <path d="M82 66 Q94 72 100 63" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M86 66 l1.3 3.6 l1.4 -3.6 Z M92 66 l1.3 3.6 l1.4 -3.6 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.4"/>
-      <path d="M100 64 q8 1 12 -2 M108 63 l4 -2 M108 64 l4 2" stroke="${TIP}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      ${eye(86, 57, 2.8, E)}
+      ${P("M60 10 C42 9 36 20 37 32 C38 40 28 42 30 50 C34 56 44 54 48 46 H72 C76 54 86 56 90 50 C92 42 82 40 83 32 C84 20 78 9 60 10 Z", c.body, c.line)}
+      ${P("M60 17 C49 17 44 24 44 32 C44 42 51 48 60 48 C69 48 76 42 76 32 C76 24 71 17 60 17 Z", SK, c.line, 2)}${P("M43 31 C50 30 60 26 66 17 C68 24 73 29 77 31 C78 18 70 12 60 12 C50 12 42 18 43 31 Z", c.body, c.line, 2)}
+      ${ceye(52.4, 34, 3.8)}${ceye(67.6, 34, 3.8)}${S("M47 29 L55 30.6 M73 29 L65 30.6", c.line, 2.2)}${S("M56 42 Q60 44.6 64 42", INK, 1.8)}
+      ${P("M46 14 L43 7.6 L52 10 L56 6.6 L60 11 L64 6.6 L68 10 L77 7.6 L74 14 C66 11.6 54 11.6 46 14 Z", "#ef8f6d", c.line, 1.6)}
     </g>`; },
 
-  // ── Merfolk — human torso + scaled fish tail (swimming right), flowing hair, twin-lobe flukes (t3)
-  merfolk: (c) => { const B = belly(c), SKIN = tint(c.body, 0.55); return `
-    <g class="tail-wag">
-      <path d="M28 62 Q14 46 6 50 Q14 60 8 62 Q14 64 6 74 Q14 78 28 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
+  // ── Umibozu — the sea monk: near-black bald giant with prayer beads and lamp eyes rising beside a tiny boat ──
+  umibozu: (c) => { const K = deepen(c.shade, .62), R = tint(c.body, .12); return `
     <g class="breathe">
-      <path d="M28 62 Q40 50 60 52 Q74 54 78 64 Q74 72 60 72 Q40 74 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${[40, 50, 60].map((x) => `<path d="M${x} 56 q4 4 0 8" fill="none" stroke="${c.shade}" stroke-width="1.4" opacity=".6"/>`).join("")}
-      <path d="M34 66 Q54 74 76 64 Q54 70 34 66 Z" fill="${B}" opacity=".7"/>
-      <path d="M70 58 Q78 52 84 56 Q86 62 82 66 Q74 66 70 60 Z" fill="${SKIN}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M78 58 Q74 66 68 68" fill="none" stroke="${c.line}" stroke-width="4" stroke-linecap="round"/>
-      <path d="M78 58 Q74 66 68 68" fill="none" stroke="${SKIN}" stroke-width="2.4" stroke-linecap="round"/>
+      ${P("M42 52 C24 54 13 66 12 84 L13 100 H107 L108 84 C107 66 96 54 78 52 Z", K, R)}
+      ${S("M20 80 C22 68 30 61 40 59", tint(c.body, .3), 2.6)}
+      ${[[33, 60], [37, 68], [43.6, 74.6], [51.6, 78.6], [68.4, 78.6], [76.4, 74.6], [83, 68], [87, 60]].map(([x, y]) => D(x, y, 4.4, "#d98a4a", "#6b3a1a", 1.6)).join("")}${D(60, 80, 5.6, "#e8b04e", "#6b3a1a", 1.8)}${S("M60 86 V92", "#d2445a", 3.4)}
     </g>
     <g class="head-tilt">
-      <path d="M84 44 Q70 46 74 60 Q80 52 88 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <circle cx="90" cy="46" r="10" fill="${SKIN}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M80 44 Q82 32 92 33 Q100 34 100 44 Q94 38 88 39 Q82 40 80 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(92, 46, 2.6, INK)}
-      ${smile(94, 49, 2.2, INK)}
+      ${two(P("M31 36 C25 32 22 38 24 44 C25 49 29 51 33 49 Z", K, R, 2.2))}
+      ${P("M60 8 C41 8 30 21 30 38 C30 55 43 66 60 66 C77 66 90 55 90 38 C90 21 79 8 60 8 Z", K, R)}
+      ${F("M53 12.6 C42 15 35 24 34.6 35 C40 26 46 21 56 18 Z", tint(c.body, .35), .8)}
+      <g class="blink">${P("M37 38 C41 32 51 32 55 40 C51 48 41 47 37 38 Z", "#ffe27a", R, 1.8)}${P("M83 38 C79 32 69 32 65 40 C69 48 79 47 83 38 Z", "#ffe27a", R, 1.8)}${D(47, 40, 3.2, INK)}${D(73, 40, 3.2, INK)}${D(46, 38.8, 1.1, "#fff")}${D(72, 38.8, 1.1, "#fff")}</g>
+      ${S("M36 30 C42 26 49 28 53 32 M84 30 C78 26 71 28 67 32", R, 2.8)}${S("M53 54 Q60 57.6 67 54", "#ffe27a", 2.2)}
+    </g>
+    <g class="tail-wag">${S("M83 90 V72", "#7a5636", 2.4)}${P("M84.6 73 C91 76 94 81 95 86 H84.6 Z", "#fff4dc", "#7a5636", 1.8)}${P("M73 89 H98 C97 96 93 99 89 99 H81 C77 99 74 95 73 89 Z", "#b9824f", "#5e4027", 2)}</g>
+    ${P("M8 97 Q15 90 22 96 Q29 101 36 96 Q43 90 50 96 Q57 101 64 96 Q71 90 78 96 Q85 101 92 96 Q99 90 106 96 Q110 98 112 98 C110 108 92 111 60 111 C28 111 10 108 8 97 Z", SEA, SEA2)}${S("M22 104 q5 -4 10 0 M54 105 q6 -4 12 0 M86 104 q5 -4 10 0", FOAM, 2)}`; },
+
+  // ── Ningyo — Japanese human-faced fish: carp body curving upward, flowing fins, small face with a topknot ──
+  ningyo: (c) => { const B = belly(c), SK = tint(c.body, .74), HAIR = deepen(c.shade, .45); return `
+    <g class="tail-wag">${P("M32 88 C22 92 12 88 7 76 C15 76 20 74 23 70 C18 64 17 54 23 46 C28 54 34 62 42 68 Z", c.shade, c.line)}${S("M13 80 C20 82 27 80 32 77 M24 56 C26 63 30 69 35 73", c.line, 1.5, .5)}</g>
+    ${P("M64 58 C50 54 42 44 42 28 C52 28 58 34 62 38 C66 32 70 30 74 30 L82 50 Z", c.shade, c.line)}${S("M47 33 C50 42 56 49 64 53 M62 40 L69 51", c.line, 1.5, .5)}
+    <g class="breathe">
+      ${P("M28 82 C36 58 56 44 78 42 C98 40 110 52 108 68 C106 92 82 106 58 104 C42 102 30 94 28 82 Z", c.body, c.line)}
+      ${F("M32 88 C52 96 82 92 100 78 C94 95 76 104 58 103 C46 102 36 96 32 88 Z", B)}
+      ${S("M40 76 q5 1 6 6 M48 66 q5 1 6 6 M57 58 q5 1 6 6 M50 80 q5 1 6 6 M58 70 q5 1 6 6 M66 82 q5 0 5 5 M60 88 q4 0 5 4", c.shade, 2.4)}
+      ${F("M44 66 C50 60 56 56 60 55 C58 62 52 68 45 70 Z", tint(c.body, .55), .8)}
+    </g>
+    <g class="tail-wag">${P("M66 86 C70 94 66 106 54 112 C52 106 48 104 44 104 C48 98 54 88 66 86 Z", c.shade, c.line)}${S("M62 91 C61 98 58 103 54 107", c.line, 1.5, .5)}</g>
+    <g class="head-tilt">
+      ${P("M66 58 C62 74 72 90 88 90 C104 90 113 78 112 64 C110 48 98 40 86 41 C76 42 68 48 66 58 Z", c.body, c.line)}
+      ${P("M88 49 C77 49 71 57 71 66 C71 77 79 84 89 84 C100 84 108 76 107 65 C106 56 99 49 88 49 Z", SK, c.line, 2)}
+      ${P("M70 65 C74 59 82 60 88 52 C94 59 102 58 108 65 C110 53 100 44 88 44 C76 44 68 54 70 65 Z", HAIR, c.line, 2)}${P("M84 45 C78 38 82 30 89 30 C96 30 99 38 93 45 Z", HAIR, c.line, 2)}${S("M84 43 H93", "#d2445a", 2.6)}
+      ${ceye(81, 68, 3.8)}${ceye(97, 68, 3.8)}${S("M85.6 76 Q89 79 92.4 76", INK, 1.8)}${D(76.4, 73.6, 2, "#ee9a88")}${D(101.6, 73.6, 2, "#ee9a88")}
+      ${S("M66 62 C63 70 65 80 71 86", c.shade, 2.8)}
     </g>`; },
 
-  // ── Siren — winged sea-singer: swept feather wing tucked behind, open singing mouth, drifting note (t4)
-  siren: (c) => { const B = belly(c), SKIN = tint(c.body, 0.55); return `
-    <g class="tail-wag">
-      <path d="M56 56 Q34 34 12 30 Q26 44 28 54 Q18 50 10 54 Q26 62 40 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M50 56 Q34 42 20 38 M48 58 Q34 50 22 50" fill="none" stroke="${c.line}" stroke-width="1.1" opacity=".55"/>
-    </g>
+  // ── Isonade — the hook-tailed shark: lean shark bent for the strike, tail fin set with a row of ivory barbs ──
+  isonade: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M34 52 C24 44 16 28 20 7 C28 14 34 24 38 34 C44 30 54 28 62 32 C58 42 50 50 42 56 Z", c.shade, c.line)}
+      ${P("M20 13 C12 11 8 15 7 21 C11 18 16 19 19 23 Z M21 25 C13 24 9 28 9 34 C13 31 18 32 22 35 Z M25 37 C18 37 14 42 15 48 C19 44 24 44 28 47 Z M58 31 C62 24 68 23 73 26 C69 28 66 32 65 37 Z M50 30 C52 22 57 19 62 20 C59 23 58 27 57 31 Z", HORN, c.line, 1.8)}</g>
     <g class="breathe">
-      <path d="M40 66 Q34 84 48 85 Q44 74 54 70 Q46 68 40 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M46 60 Q46 46 62 44 Q78 44 80 60 Q76 76 60 76 Q46 74 46 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M52 66 Q62 74 74 66 Q62 70 52 66 Z" fill="${B}"/>
+      ${P("M56 58 C58 48 66 40 78 38 C76 46 80 54 86 60 Z", c.shade, c.line)}
+      ${P("M34 48 C28 64 30 82 44 92 C60 104 84 102 100 92 C108 87 113 80 113 74 C104 62 88 56 72 58 C58 60 48 58 44 48 Z", c.body, c.line)}
+      ${F("M33 62 C34 76 42 86 54 88 C72 92 90 88 98 88 L102 91 C84 101 60 103 45 92 C34 84 30 72 33 62 Z", B)}
+      ${S("M66 70 C63 76 63 82 66 87 M72 69 C69 75 69 82 72 88 M78 69 C75 75 75 82 78 88", c.line, 2)}
     </g>
-    <g class="head-tilt">
-      <path d="M78 40 Q66 44 70 58 Q76 50 84 50 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <circle cx="86" cy="44" r="10" fill="${SKIN}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M76 42 Q78 30 88 31 Q97 32 97 43 Q90 36 84 37 Q78 38 76 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(88, 43, 2.6, INK)}
-      <ellipse cx="91" cy="49" rx="2" ry="2.6" fill="${INK}"/>
-      <g stroke="${c.line}" stroke-width="0.8"><circle cx="102" cy="41" r="2.6" fill="${GLOW}"/><path d="M104.4 41 v-9 l4 2 v6" fill="${GLOW}"/></g>
-    </g>`; },
+    <g class="tail-wag">${P("M56 86 C58 98 50 108 38 112 C36 102 38 92 44 84 Z", c.shade, c.line)}</g>
+    ${P("M85 87 C92 86 102 83 109 78 C109 86 102 93 94 95 C90 94 86 91 85 87 Z", MAW, c.line, 2)}${F("M88 87 l3 5 l3 -6 Z M95 85.6 l3 5 l3 -7 Z M102 83 l2.6 4 l2.6 -6 Z", TOOTH)}
+    ${look(c, 93, 72, 4.2)}${S("M84 65 L98 68", c.line, 3)}${D(106.6, 74, 1.2, c.line)}`; },
 
-  // ── Selkie — seal-person: sleek seal body, soulful near-front face, swept hair, pearl necklace (t3)
-  selkie: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag"><path d="M26 66 Q12 60 6 54 Q14 66 6 78 Q14 74 26 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/></g>
+  // ── Hafgufa — the island whale of the sagas: so broad that grass, pines and a hut stand on its back, dozing afloat ──
+  hafgufa: (c) => { const B = belly(c), pine = (x, y, s) => P(`M${x} ${y} V${y - 6 * s}`, "none", "#6b4a2e", 3) + P(`M${x} ${y - 24 * s} L${x + 7 * s} ${y - 13 * s} H${x + 4 * s} L${x + 9 * s} ${y - 4 * s} H${x - 9 * s} L${x - 4 * s} ${y - 13 * s} H${x - 7 * s} Z`, "#4f9a57", "#27552f", 1.8); return `
+    <g class="tail-wag">${P("M26 78 C16 72 13 62 14 54 C8 52 6 45 7 38 C14 38 19 41 21 45 C26 40 32 39 38 41 C37 49 31 54 24 55 C24 61 30 64 38 64 Z", c.shade, c.line)}</g>
+    ${pine(42, 48, .95)}${pine(80, 45, .85)}${pine(56, 43, 1.25)}
+    ${P("M64 43 V32 H76 V43 Z", "#d9a066", "#5e4027", 1.8)}${P("M61.6 33 L70 24 L78.4 33 Z", "#c0554a", "#5e4027", 1.8)}${F("M68 43 V37 H72 V43 Z", "#5e4027")}
+    ${P("M30 56 C32 46 46 41 62 41 C80 41 92 45 96 54 C90 64 38 66 30 56 Z", "#86b35a", "#41672f")}
     <g class="breathe">
-      <path d="M24 66 Q32 48 58 48 Q82 48 92 58 Q98 62 96 70 Q90 82 58 82 Q32 82 24 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 76 Q64 86 92 70 Q64 82 40 76 Z" fill="${B}"/>
-      <path d="M52 78 Q56 90 66 82 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${[76, 80, 84, 88].map((x, i) => `<circle cx="${x}" cy="${66 + i * 0.4}" r="1.5" fill="${GLOW}" stroke="${c.line}" stroke-width="0.6"/>`).join("")}
+      ${P("M20 74 C22 62 32 53 42 54 C46 58 52 54 57 56 C63 59 69 55 75 56 C82 57 88 53 94 54 C106 58 114 68 113 80 C112 98 90 107 64 107 C38 107 18 94 20 74 Z", c.body, c.line)}
+      ${F("M40 94 C60 92 90 92 111 84 C107 98 86 105 64 105 C52 105 44 101 40 94 Z", B)}${S("M52 97 C72 97 92 95 106 90 M62 102 C76 102 88 100 98 97", c.line, 1.6, .45)}
+      ${S("M26 70 C29 64 34 61 39 61", tint(c.body, .5), 3)}${D(32, 82, 2.6, c.shade)}${D(40, 88, 1.8, c.shade)}${D(46, 70, 2.4, c.shade)}
     </g>
-    <g class="head-tilt">
-      <circle cx="86" cy="58" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.5"/>
-      <path d="M74 52 Q76 40 88 40 Q98 41 99 52 Q92 45 84 46 Q77 47 74 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M74 54 Q66 56 64 64 Q72 60 78 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <ellipse cx="92" cy="62" rx="5" ry="4" fill="${B}"/>
-      <ellipse cx="94" cy="61" rx="1.6" ry="1.3" fill="${INK}"/>
-      ${eyes(82, 90, 56, 3, E)}
-      <path d="M88 66 q3 2 6 0" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".6"/>
-    </g>`; },
+    ${S("M112 80 C102 86 92 86 84 80", c.line, 2.4)}${S("M84 71 Q89 75.6 94 71", eyeInk(c), 2.8)}${S("M83 64 C87 62 92 62 95 64", c.line, 2.4)}
+    <g class="tail-wag">${P("M56 84 C66 88 72 96 70 108 C60 111 50 106 46 96 Z", c.shade, c.line)}</g>`; },
 
-  // ── Kappa — turtle-imp: domed shell, beaked imp face, the signature water-dish crown, webbed hand (t3)
-  kappa: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      <path d="M34 72 Q22 78 20 88 Q30 82 40 80 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-    </g>
+  // ── Lusca — Bahamian blue-hole beast: shark from the snout to the ribs, octopus arms with suckers from there down ──
+  lusca: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${tube("M46 66 C30 60 22 48 12 52 C6 58 12 66 17 61", c.shade, c.line, 8)}${tube("M58 82 C62 96 76 96 78 106", c.shade, c.line, 8)}</g>
+    ${tube("M44 70 C30 72 22 82 12 78", c.body, c.line, 9)}${tube("M46 74 C38 84 34 98 18 99 C10 98 11 89 18 90", c.body, c.line, 9)}${tube("M52 78 C50 92 54 104 42 108 C34 108 33 100 39 99", c.body, c.line, 9)}
+    ${[[35, 74], [28, 77.4], [21, 80], [40, 84], [35, 91], [28, 97], [51.6, 88], [51, 96], [49, 103]].map(([x, y]) => D(x, y, 1.8, B, c.line, 1)).join("")}
     <g class="breathe">
-      <path d="M30 60 Q30 42 54 42 Q72 42 72 60 Q72 74 50 74 Q30 74 30 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 48 L52 46 L60 54 L54 66 L42 64 Z" fill="${c.body}" opacity=".5" stroke="${c.line}" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="M58 58 Q58 46 74 46 Q88 46 90 60 Q88 74 72 74 Q58 72 58 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <ellipse cx="74" cy="62" rx="10" ry="8" fill="${B}"/>
-      <path d="M62 72 Q58 82 66 84 Q66 78 68 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
+      ${P("M52 44 C44 36 42 24 46 13 C58 16 68 24 74 34 Z", c.shade, c.line)}
+      ${P("M42 78 C34 66 40 50 54 40 C72 26 94 18 110 22 C115 36 108 54 96 68 C82 84 56 92 42 78 Z", c.body, c.line)}
+      ${F("M48 80 C70 74 88 56 100 42 L110 34 C109 46 104 58 95 68 C82 82 62 88 48 80 Z", B)}
+      ${S("M66 46 C68 52 72 56 77 58 M60 50 C62 57 67 61 72 63 M72 42 C74 47 78 51 83 53", c.line, 2)}${F("M46 60 C52 50 64 40 78 34 C66 42 56 52 51 64 Z", tint(c.body, .45), .7)}
     </g>
-    <g class="head-tilt">
-      <circle cx="88" cy="52" r="11" fill="${c.body}" stroke="${c.line}" stroke-width="2.5"/>
-      <ellipse cx="88" cy="42" rx="8" ry="3.2" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/>
-      <ellipse cx="88" cy="41.5" rx="5" ry="1.8" fill="${tint(GLOW, 0.3)}"/>
-      <path d="M96 52 Q104 50 104 55 Q104 60 96 58 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M96 55 h8" stroke="${c.line}" stroke-width="1" opacity=".6"/>
-      ${eyes(84, 92, 50, 2.6, E)}
-    </g>`; },
+    <g class="tail-wag">${P("M72 64 C84 68 92 76 94 90 C82 90 70 86 60 76 Z", c.shade, c.line)}</g>
+    ${P("M86 51 C94 48 103 41 109 32 C113 42 108 52 99 58 C93 59 88 56 86 51 Z", MAW, c.line, 2)}${F("M89 50 l5 3 l1.4 -6.4 Z M96 46 l5 2.6 l1 -7.4 Z M102.6 40 l4.6 1.6 l1 -6.6 Z", TOOTH)}
+    ${look(c, 88, 34, 4.4)}${S("M78 32 L90 26", c.line, 3)}`; },
 
-  // ── Rusalka — pale water-spirit: translucent body dissolving into curls, streaming hair, a single tear (t3)
-  // Rusalka — the melancholic Slavic water-maiden, after Bilibin: long streaming hair as the centrepiece,
-  // pale reclining figure, a curling fish tail below, bold contours, a water-lily tucked in her hair.
-  rusalka: (c) => { const SKIN = tint(c.body, 0.62), HAIR = c.body, TAIL = c.shade, B = belly(c); return `
+  // ── Encantado — Amazon river dolphin who dresses as a man at night: straw hat with a band, long toothy beak, leaping ──
+  encantado: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M34 90 C28 96 18 98 8 92 C12 88 16 86 20 86 C18 80 20 72 26 66 C32 72 38 78 42 82 Z", c.shade, c.line)}${S("M16 92 C23 92 29 89 34 85 M26 74 C28 79 31 82 35 85", c.line, 1.5, .5)}</g>
     <g class="breathe">
-      <path d="M46 24 Q28 30 24 50 Q20 68 29 82 Q34 92 43 93 Q40 80 40 65 Q40 49 49 39 Q52 31 46 24 Z" fill="${HAIR}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M66 24 Q84 30 88 50 Q92 68 83 82 Q78 92 69 93 Q72 80 72 65 Q72 49 63 39 Q60 31 66 24 Z" fill="${HAIR}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M31 58 Q34 44 44 34 M83 58 Q80 44 70 34 M28 76 Q31 60 39 50 M86 76 Q83 60 75 50" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".38" stroke-linecap="round"/>
-      <path d="M50 62 Q44 76 51 86 Q44 90 39 98 Q53 96 57 87 Q61 96 71 97 Q64 88 62 81 Q67 72 60 62 Z" fill="${TAIL}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M52 71 Q56 75 60 71 M50 79 Q56 83 61 79" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".5"/>
-      <path d="M49 38 Q56 33 63 38 Q67 47 64 58 Q61 68 56 71 Q50 68 48 58 Q45 47 49 38 Z" fill="${SKIN}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M53 46 Q56 51 60 46 Q56 50 53 46 Z" fill="${B}" opacity=".5"/>
+      ${P("M42 58 C34 54 30 48 30 40 C40 40 50 43 56 48 Z", c.shade, c.line)}
+      ${P("M28 84 C32 62 46 42 66 34 C80 30 92 36 95 47 C101 49 109 51 113 55 C115 60 111 63 106 63 C101 65 96 66 91 66 C84 84 62 94 48 92 C40 92 34 94 30 96 Z", c.body, c.line)}
+      ${F("M38 88 C60 84 78 72 84 58 C92 62 102 62 112 58 C113 61 109 62.6 105 62.6 C100 64.6 96 65 91 65 C83 82 62 93 48 91 Z", B)}
+      ${F("M38 72 C42 60 52 48 64 42 C56 52 48 62 43 74 Z", tint(c.body, .45), .75)}
+      ${S("M112 58 C102 60 92 60 86 54", INK, 2)}${F("M95 59.6 l1.6 3 l1.6 -3 Z M100 59.6 l1.6 3 l1.6 -3.2 Z M105 59 l1.6 2.6 l1.4 -3 Z", TOOTH)}
     </g>
-    <g class="head-tilt">
-      <path d="M45 26 Q50 13 61 14 Q73 15 75 28 Q68 19 60 20 Q51 20 45 26 Z" fill="${HAIR}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M46 27 Q41 38 47 49 Q49 39 52 33 Z" fill="${HAIR}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M66 27 Q71 38 65 49 Q63 39 60 33 Z" fill="${HAIR}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="56" cy="30" r="11" fill="${SKIN}" stroke="${c.line}" stroke-width="2.5"/>
-      <g transform="translate(68,20)">${[18,90,162,234,306].map((a)=>`<circle cx="${(Math.cos(a*Math.PI/180)*3).toFixed(1)}" cy="${(Math.sin(a*Math.PI/180)*3).toFixed(1)}" r="2" fill="#f3d0e0" stroke="${c.line}" stroke-width="0.7"/>`).join("")}<circle r="1.6" fill="#f2cf4e"/></g>
-      ${eyes(52, 60, 30, 2.4, INK)}
-      ${smile(56, 35, 2, INK)}
-    </g>`; },
+    ${look(c, 82, 47, 3.8)}${D(78, 55, 2.6, "#f29c9c")}
+    <g class="tail-wag">${P("M64 72 C76 78 80 90 74 104 C62 102 54 92 52 80 Z", c.shade, c.line)}${S("M65 82 C70 88 72 94 72 99", c.line, 1.5, .5)}</g>
+    <g class="head-tilt"><g transform="rotate(-10 74 32)">${P("M46 35 C48 28 100 28 104 35 C100 42 50 42 46 35 Z", STRAW, "#8a6424")}${P("M59 33 C58 18 64 13 75 13 C86 13 92 18 91 33 C84 37 66 37 59 33 Z", STRAW, "#8a6424")}${P("M58.8 28 C66 32 84 32 91.2 28 V33 C84 37 66 37 58.8 33 Z", "#c94f4f", "#8a6424", 1.6)}${S("M66 19 C70 16 78 16 82 18 M54 36.6 C58 38.6 64 39.4 70 39.6", "#c79a3f", 1.8)}</g></g>`; },
 
-  // ── Cetus — whale-monster: stout body, spined back, curled fin, long fanged snout gaping maw (t4)
-  cetus: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      <path d="M28 62 Q12 44 6 48 Q14 58 8 62 Q14 66 6 76 Q12 80 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
+  // ── Tiamat — Babylon's first sea: horned mother of dragons sitting up on her coils, fin wings filled with stars ──
+  tiamat: (c) => { const B = belly(c), N = deepen(c.shade, .45), wing = `<g class="tail-wag">${P("M50 62 C42 48 34 28 12 12 C6 28 6 44 13 52 C8 58 11 68 19 70 C18 78 28 84 36 79 C42 84 50 80 54 74 Z", N, c.line)}${S("M46 62 C38 46 28 30 13 14 M46 66 C36 58 26 54 14 52 M46 70 C38 69 30 69 20 70", c.body, 2.2)}
+      ${[[16, 30], [25, 47], [20, 60], [33, 63], [32, 74], [14, 42]].map(([x, y], i) => D(x, y, i % 2 ? 1.1 : 1.6, FOAM)).join("")}</g>`; return `
+    ${two(wing)}
+    <g class="tail-wag">${P("M86 94 C96 90 100 84 100 78 L93 78 L104 66 L113 80 L106 80 C107 92 102 102 90 106 Z", c.body, c.line)}</g>
     <g class="breathe">
-      ${[40, 52, 64].map((x) => `<path d="M${x} 46 l4 -9 l4 9 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>`).join("")}
-      <path d="M26 62 Q30 44 56 44 Q80 44 92 56 Q80 80 56 80 Q30 80 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.7" stroke-linejoin="round"/>
-      <path d="M38 72 Q62 84 88 66 Q62 80 38 72 Z" fill="${B}"/>
-      <path d="M50 76 Q46 90 60 86 Q52 82 50 76 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
+      ${P("M20 95 C20 84 38 80 60 80 C82 80 100 84 100 95 C100 106 82 109 60 109 C38 109 20 106 20 95 Z", c.body, c.line)}${S("M29 99 C42 105 78 105 91 99", B, 4.6)}${S("M40 101 v4 M52 102.6 v4 M68 102.6 v4 M80 101 v4", c.line, 1.4, .4)}
+      ${P("M48 44 C46 56 36 62 36 76 C36 88 48 93 60 93 C72 93 84 88 84 76 C84 62 74 56 72 44 Z", c.body, c.line)}${F("M53 46 C52 58 45 64 45 76 C45 86 52 90 60 90 C68 90 75 86 75 76 C75 64 68 58 67 46 Z", B)}${S("M52 58 H68 M48 67 H72 M46 76 H74 M49 85 H71", c.line, 1.6, .45)}
+      ${two(P("M41 66 C34 72 34 82 42 87 C44 91 54 91 54 86 C50 82 47 78 48 72 Z", c.shade, c.line, 2.2) + F("M43 89.6 l1 -3.4 l2 3.8 Z M48.4 90.4 l.8 -3.4 l2 3 Z", HORN))}
     </g>
     <g class="head-tilt">
-      <path d="M78 50 Q98 46 108 54 Q112 58 108 62 L96 62 Q98 66 92 68 Q80 72 76 60 Q76 52 78 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M92 60 Q104 58 108 55 Q108 62 104 65 Q96 68 92 60 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${Array.from({ length: 4 }, (_, i) => `<path d="M${94 + i * 3.4} 59 l1.3 3.4 l1.4 -3.4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`).join("")}
-      <path d="M80 50 q6 -3 11 0" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      ${eye(84, 53, 3, E)}
-    </g>`; },
-
-  // ── Bakunawa — moon-eating dragon-eel: undulating body, dorsal frill, whiskers, jaws lunging at the moon (t5)
-  bakunawa: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      ${tube("M12 58 Q6 64 12 70", c.body, c.line, 6)}
-      <path d="M14 56 l-6 -3 l2 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      ${tube("M12 64 Q30 50 48 64 Q64 76 78 62", c.body, c.line, 14)}
-      <path d="M18 64 Q34 54 48 64 Q62 72 76 62" fill="none" stroke="${B}" stroke-width="5" opacity=".5" stroke-linecap="round"/>
-    </g>
-    <g class="tail-wag">
-      ${[[26, 54], [40, 52], [54, 60]].map(([x, y]) => `<path d="M${x} ${y} q3 -8 7 -2 q-2 2 -3 4 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>`).join("")}
-    </g>
-    <g class="head-tilt">
-      <circle cx="105" cy="36" r="10" fill="${MOON}" stroke="${c.line}" stroke-width="1.8"/>
-      <circle cx="108" cy="31" r="1.6" fill="${c.line}" opacity=".25"/><circle cx="110" cy="39" r="1.2" fill="${c.line}" opacity=".25"/><circle cx="103" cy="30" r="1.1" fill="${c.line}" opacity=".25"/>
-      <path d="M72 60 Q78 46 92 46 Q104 46 104 56 L96 58 Q102 60 100 66 Q92 72 80 70 Q70 68 72 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M92 50 Q104 50 104 55 L96 57 Q94 53 92 50 Z" fill="${INK}"/>
-      ${Array.from({ length: 3 }, (_, i) => `<path d="M${94 + i * 3} 53 l1.2 3 l1.3 -3 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.4"/>`).join("")}
-      <path d="M78 48 Q74 38 68 36 M81 47 Q79 38 75 34" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M74 66 q-8 2 -12 -1 M76 68 q-8 4 -13 3" fill="none" stroke="${c.line}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
-      ${eye(84, 56, 2.8, E)}
-    </g>`; },
-
-  // ── Makara — croc-fish: scaled fish body + fins, long toothy crocodile snout, ridged brow (t4)
-  makara: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      <path d="M28 62 Q12 46 6 50 Q15 62 6 74 Q12 78 28 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M26 62 Q34 46 58 46 Q78 46 84 58 Q78 74 58 76 Q34 78 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M38 72 Q58 82 82 66 Q58 78 38 72 Z" fill="${B}"/>
-      ${[40, 50, 60].map((x) => `<path d="M${x} 54 q5 6 0 12" fill="none" stroke="${c.shade}" stroke-width="1.4" opacity=".6"/>`).join("")}
-      <path d="M48 48 Q56 38 66 48 Q56 50 50 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M54 74 Q56 84 66 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M78 54 Q88 50 96 52 L112 50 Q114 54 112 56 L96 58 Q98 62 94 66 Q82 70 76 62 Q76 56 78 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M96 53 L110 51" stroke="${c.line}" stroke-width="1" opacity=".5"/>
-      <ellipse cx="109" cy="52.5" rx="1.4" ry="1" fill="${INK}"/>
-      ${Array.from({ length: 6 }, (_, i) => `<path d="M${90 + i * 3.5} 58 l1 3 l1.2 -3 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.4"/>`).join("")}
-      <path d="M80 53 q5 -3 9 -1" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(84, 55, 2.8, E)}
-    </g>`; },
-
-  // ── Nessie — plesiosaur: rounded humped body, paddle flipper, long S-neck rising to a small snouted head (t4)
-  nessie: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">${tube("M28 68 Q16 70 10 64", c.body, c.line, 7)}</g>
-    <g class="breathe">
-      <path d="M24 68 Q26 54 44 54 Q56 54 62 62 Q70 54 82 56 Q92 58 92 68 Q88 80 58 80 Q28 80 24 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M34 74 Q58 84 88 70 Q58 80 34 74 Z" fill="${B}"/>
-      <path d="M46 74 Q44 88 58 84 Q50 80 46 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      ${tube("M80 64 Q92 46 96 30", c.body, c.line, 11)}
-      <ellipse cx="99" cy="27" rx="11" ry="8" fill="${c.body}" stroke="${c.line}" stroke-width="2.5"/>
-      <path d="M104 22 l2 -5 M96 20 l0 -5" stroke="${c.shade}" stroke-width="2" stroke-linecap="round"/>
-      ${eye(102, 25, 2.6, E)}
-      ${smile(105, 29, 2, E)}
-    </g>`; },
-
-  // ── Charybdis — whirlpool maw: spiralling vortex disc, ring of fangs around a black gullet, water arms (t5)
-  charybdis: (c) => {
-    const swirl = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * Math.PI * 3.2; const r = 8 + i * 0.8; return `${(60 + r * Math.cos(a)).toFixed(1)} ${(62 + r * Math.sin(a)).toFixed(1)}`; }).join(" L");
-    const arms = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + k * 72) * Math.PI / 180; const x = 60 + 41 * Math.cos(a), y = 62 + 41 * Math.sin(a); return tube(`M${(60 + 24 * Math.cos(a)).toFixed(1)} ${(62 + 24 * Math.sin(a)).toFixed(1)} Q${(60 + 34 * Math.cos(a + 0.4)).toFixed(1)} ${(62 + 34 * Math.sin(a + 0.4)).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`, c.body, c.line, 5); }).join("");
-    const fangs = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; const x1 = 60 + 14 * Math.cos(a), y1 = 62 + 14 * Math.sin(a); const x2 = 60 + 9 * Math.cos(a), y2 = 62 + 9 * Math.sin(a); const nx = 60 + 11.5 * Math.cos(a + 0.14), ny = 62 + 11.5 * Math.sin(a + 0.14); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${nx.toFixed(1)} ${ny.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`; }).join("");
-    return `
-    <g class="tail-wag">${arms}</g>
-    <g class="breathe">
-      <circle cx="60" cy="62" r="34" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M${swirl}" fill="none" stroke="${c.shade}" stroke-width="2.4" opacity=".6" stroke-linecap="round"/>
-      <circle cx="60" cy="62" r="14" fill="${INK}" stroke="${c.line}" stroke-width="2"/>
-      ${fangs}
-    </g>
-    <g class="head-tilt">
-      ${eyes(51, 69, 49, 3, "#e9edf2")}
-    </g>`; },
-
-  // ── Scylla — many-headed sea beast: central hub, three rearing sea-hound heads, tentacle base (t5)
-  scylla: (c) => { const E = eyeInk(c), B = belly(c);
-    const hound = (x, y) => `
-      <path d="M${x} ${y} Q${x + 12} ${y - 6} ${x + 16} ${y + 2} Q${x + 18} ${y + 8} ${x + 10} ${y + 9} Q${x} ${y + 8} ${x} ${y} Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M${x + 2} ${y - 3} l-2 -6 l6 3 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M${x + 9} ${y + 6} q5 2 8 0" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M${x + 11} ${y + 5} l1 3 l1.2 -3 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.4"/>
-      ${eye(x + 11, y + 1, 2.2, E)}`;
-    return `
-    <g class="tail-wag">
-      ${[40, 54, 68, 80].map((x, i) => tube(`M${x} 76 Q${x - 6 + i * 2} 92 ${x + (i % 2 ? 6 : -6)} 104`, c.body, c.line, 5)).join("")}
-    </g>
-    <g class="breathe">
-      <path d="M40 72 Q40 56 60 56 Q80 56 82 72 Q78 84 60 84 Q42 84 40 72 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M48 76 Q60 84 74 76 Q60 80 48 76 Z" fill="${B}"/>
-    </g>
-    <g class="head-tilt">
-      ${tube("M46 62 Q36 52 30 46", c.body, c.line, 6)} ${hound(28, 42)}
-      ${tube("M52 60 Q50 44 58 36", c.body, c.line, 6)} ${hound(56, 30)}
-      ${tube("M64 60 Q70 46 80 42", c.body, c.line, 6)} ${hound(78, 38)}
-    </g>`; },
-
-  // ── Umibozu — dark shadow spirit: huge smooth shadow silhouette, big glowing eyes, unsettling grin (t4)
-  umibozu: (c) => { const D = deepen(c.body, 0.5); return `
-    <g class="tail-wag">
-      <path d="M30 92 Q40 82 52 88 Q60 82 68 88 Q80 82 90 92 Q60 100 30 92 Z" fill="${D}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round" opacity=".9"/>
-    </g>
-    <g class="breathe">
-      <path d="M28 60 Q28 24 60 24 Q92 24 92 60 Q92 88 60 90 Q28 88 28 60 Z" fill="${D}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M42 40 Q54 30 66 34 Q54 38 48 48 Z" fill="#fff" opacity=".12"/>
-    </g>
-    <g class="head-tilt">
-      <g class="blink">
-        <circle cx="49" cy="54" r="7" fill="${GLOW}" stroke="${c.line}" stroke-width="1.8"/>
-        <circle cx="71" cy="54" r="7" fill="${GLOW}" stroke="${c.line}" stroke-width="1.8"/>
-        <circle cx="49" cy="55" r="3" fill="${INK}"/><circle cx="71" cy="55" r="3" fill="${INK}"/>
-      </g>
-      <path d="M46 70 Q60 82 74 70 Q60 76 46 70 Z" fill="${INK}" opacity=".85"/>
-    </g>`; },
-
-  // ── Ningyo — fish-mermaid: fish body + fins, an eerie little human face patch with fringe & hands (t3)
-  ningyo: (c) => { const B = belly(c), SKIN = tint(c.body, 0.5); return `
-    <g class="tail-wag">
-      <path d="M28 62 Q12 48 6 52 Q15 62 6 72 Q12 76 28 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M26 62 Q34 46 60 46 Q82 46 90 60 Q82 76 60 76 Q34 78 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M38 72 Q60 82 86 66 Q60 78 38 72 Z" fill="${B}"/>
-      <path d="M46 48 Q54 40 62 48 Q54 50 50 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M56 74 Q54 84 64 80 Q58 78 56 74 Z" fill="${SKIN}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      <ellipse cx="80" cy="60" rx="11" ry="12" fill="${SKIN}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M70 54 Q72 46 82 46 Q90 47 90 55 Q84 50 78 51 Q72 52 70 54 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${eyes(76, 84, 58, 2.6, INK)}
-      ${smile(80, 62, 2, INK)}
-    </g>`; },
-
-  // ── Isonade — hooked shark-beast: shark torpedo, tall dorsal, gold barbed hooks on tail & fins, toothy grin (t4)
-  isonade: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      <path d="M30 62 L10 42 Q18 62 10 82 L28 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M12 46 q-4 -2 -4 -6 M14 78 q-4 2 -4 6" fill="none" stroke="${HORN}" stroke-width="2" stroke-linecap="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M28 62 Q40 46 68 46 Q92 48 102 60 Q94 74 68 78 Q40 78 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 70 Q66 82 96 66 Q66 78 40 70 Z" fill="${B}"/>
-      <path d="M54 48 L62 26 L72 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M62 26 q6 0 7 6" fill="none" stroke="${HORN}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M52 76 L58 90 L68 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M58 90 q4 2 4 6" fill="none" stroke="${HORN}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M76 52 q-2 8 0 16 M81 52 q-2 8 0 16" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".6"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M80 66 Q94 78 104 62 Q96 72 86 71 Q82 69 80 66 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${Array.from({ length: 5 }, (_, i) => `<path d="M${84 + i * 3.4} 67 l1.4 4 l1.4 -4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`).join("")}
-      ${eye(90, 56, 2.8, E)}
-    </g>`; },
-
-  // ── Hafgufa — island-whale: vast low body so huge an island of rock & a lone tree sits on its back (t5)
-  hafgufa: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      <path d="M20 66 Q8 54 3 50 Q11 66 3 82 Q9 78 20 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M16 66 Q28 52 70 52 Q104 52 114 66 Q106 78 70 82 Q28 82 16 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 74 Q72 84 106 70 Q72 80 40 74 Z" fill="${B}"/>
-      <path d="M38 54 Q44 38 58 40 Q74 40 78 54 Q58 58 38 54 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <ellipse cx="48" cy="49" rx="4" ry="2.6" fill="${deepen(c.shade, 0.2)}"/><ellipse cx="68" cy="50" rx="3.4" ry="2.2" fill="${deepen(c.shade, 0.2)}"/>
-      <path d="M60 42 v-8" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M60 22 l7 12 h-14 Z" fill="${tint(c.body, 0.15)}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M60 28 l5 8 h-10 Z" fill="${tint(c.body, 0.15)}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M104 52 q-2 -8 -6 -10 M104 52 q2 -8 6 -9" fill="none" stroke="${GLOW}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
-      <path d="M100 70 q7 3 12 -2" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(104, 63, 2.6, E)}
-    </g>`; },
-
-  // ── Lusca — half-octopus half-shark: shark front + dorsal, back half trailing suckered tentacles (t4)
-  lusca: (c) => { const B = belly(c), E = eyeInk(c);
-    const arms = ["M34 60 Q16 56 8 64", "M36 66 Q18 70 10 82", "M38 62 Q22 62 14 72", "M34 70 Q20 84 24 96"];
-    return `
-    <g class="tail-wag">
-      ${arms.map((d) => tube(d, c.body, c.line, 6)).join("")}
-      ${arms.map((d) => { const m = d.match(/(\d+) (\d+)$/); return `<circle cx="${+m[1]}" cy="${+m[2]}" r="1.6" fill="${c.shade}"/>`; }).join("")}
-    </g>
-    <g class="breathe">
-      <path d="M30 62 Q28 44 46 44 Q60 44 62 60 Q60 72 44 74 Q32 74 30 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${[40, 50].map((x) => `<circle cx="${x}" cy="58" r="2" fill="${B}" stroke="${c.line}" stroke-width="0.7"/>`).join("")}
-      <path d="M44 62 Q52 48 74 48 Q94 50 102 60 Q94 74 74 76 Q52 76 44 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M54 70 Q74 80 98 66 Q74 76 54 70 Z" fill="${B}"/>
-      <path d="M62 50 L70 30 L80 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M60 74 L66 86 L76 76 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M84 52 q-2 8 0 16 M89 52 q-2 8 0 16" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".6"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M84 66 Q96 78 106 62 Q98 72 88 71 Q86 69 84 66 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${Array.from({ length: 4 }, (_, i) => `<path d="M${88 + i * 3.4} 67 l1.4 4 l1.4 -4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`).join("")}
-      ${eye(94, 55, 3, E)}
-    </g>`; },
-
-  // ── Encantado — dolphin-shifter: graceful dolphin with a jaunty straw hat (hiding the blowhole) & a sparkle (t3)
-  encantado: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag"><path d="M26 64 Q12 56 6 50 Q16 63 6 78 Q14 71 28 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M26 66 Q32 48 58 47 Q78 47 90 55 L102 54 Q108 56 104 61 Q98 63 90 61 Q85 66 79 68 Q58 80 40 76 Q30 73 26 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M40 72 Q62 82 84 66 Q62 78 40 72 Z" fill="${B}"/>
-      <path d="M56 47 Q59 30 46 33 Q54 41 52 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M58 72 Q56 86 71 80 Q62 76 58 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M84 44 Q92 44 96 48 Q88 50 80 49 Q80 46 84 44 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M76 50 q12 -4 24 0 q-12 4 -24 0 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M88 60 Q96 59 104 59" fill="none" stroke="${c.line}" stroke-width="1.7" stroke-linecap="round"/>
-      ${eye(84, 56, 2.6, E)}
-      <path d="M104 44 l1 3 l3 1 l-3 1 l-1 3 l-1 -3 l-3 -1 l3 -1 Z" fill="${GLOW}" stroke="${HORN}" stroke-width="0.6" stroke-linejoin="round"/>
-    </g>`; },
-
-  // ── Tiamat — primordial sea dragon: grand body, spined ridge, fin-wing, horned fanged head, cheek frill (t6)
-  tiamat: (c) => { const B = belly(c), E = eyeInk(c); return `
-    <g class="tail-wag">
-      ${tube("M38 74 Q16 84 10 64 Q7 54 18 52", c.body, c.line, 9)}
-      <path d="M18 52 l-8 -5 l3 8 l-8 0 l6 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
-    <g class="tail-wag">
-      <path d="M60 50 Q40 22 14 18 Q28 36 34 52 Q22 46 12 50 Q30 60 46 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M54 50 Q40 32 26 26 M52 53 Q40 44 30 44" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".6"/>
-    </g>
-    <g class="breathe">
-      ${[42, 52, 62, 72].map((x) => `<path d="M${x} 52 l4 -10 l4 10 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>`).join("")}
-      <path d="M36 66 Q36 48 64 48 Q88 48 92 66 Q88 84 64 84 Q36 84 36 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.7" stroke-linejoin="round"/>
-      <path d="M46 78 Q64 89 84 78 Q64 84 46 78 Z" fill="${B}"/>
-      <path d="M50 80 h28 M53 84 h20" stroke="${c.line}" stroke-width="0.9" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M84 44 Q80 26 68 22 Q76 35 78 48 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M94 44 Q93 26 82 20 Q87 34 89 48 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <ellipse cx="92" cy="58" rx="15" ry="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M100 52 Q114 52 112 64 Q108 70 99 66 Q96 58 100 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M100 65 l1.4 4 l1.4 -4 Z M105 65 l1.4 4 l1.4 -4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.6" stroke-linejoin="round"/>
-      <ellipse cx="108" cy="57" rx="1.4" ry="1.1" fill="${INK}"/>
-      <path d="M80 62 Q72 64 70 72 Q78 68 84 68 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${eye(92, 54, 3.4, E)}
+      ${two(P("M44 20 C34 20 28 14 29 6.6 C36 11 44 9 52 14 Z", HORN, c.line, 2) + P("M42 30 L30 26 L34 34 L27 40 L37 42 L38 50 L48 44 Z", c.shade, c.line, 2))}
+      ${P("M60 11 C46 11 39 20 40 30 C41 37 46 40 47 45 C49 54 71 54 73 45 C74 40 79 37 80 30 C81 20 74 11 60 11 Z", c.body, c.line)}
+      ${P("M60 9 L65 16 L60 26 L55 16 Z", "#7fe3ff", c.line, 1.8)}${F("M48 41 C52 37 68 37 72 41 C72 52 48 52 48 41 Z", B)}
+      ${look(c, 50, 29, 4.6)}${look(c, 70, 29, 4.6)}${S("M42 22 L54 25 M78 22 L66 25", c.line, 2.8)}${D(57, 39.4, 1.2, c.line)}${D(63, 39.4, 1.2, c.line)}${S("M50 44 Q60 49 70 44", INK, 2)}${F("M53 45.4 l1.6 4.4 l2 -3.4 Z M67 45.4 l-1.6 4.4 l-2 -3.4 Z", TOOTH)}
     </g>`; },
 };
-
-export const ROSTER_SEAMONSTERS = [
-  { n: "Leviathan",  e: "🐋", tier: 6, float: true },
-  { n: "Sea Serpent", e: "🐍", tier: 4, float: true },
-  { n: "Merfolk",    e: "🧜", tier: 3, float: true },
-  { n: "Siren",      e: "🎶", tier: 4, float: true },
-  { n: "Selkie",     e: "🦭", tier: 3, float: true },
-  { n: "Kappa",      e: "🐢", tier: 3, float: true },
-  { n: "Rusalka",    e: "👻", tier: 3, float: true },
-  { n: "Cetus",      e: "🐳", tier: 4, float: true },
-  { n: "Bakunawa",   e: "🌙", tier: 5, float: true },
-  { n: "Makara",     e: "🐊", tier: 4, float: true },
-  { n: "Nessie",     e: "🦕", tier: 4, float: true },
-  { n: "Charybdis",  e: "🌀", tier: 5, float: true },
-  { n: "Scylla",     e: "👹", tier: 5, float: true },
-  { n: "Umibozu",    e: "👤", tier: 4, float: true },
-  { n: "Ningyo",     e: "🐟", tier: 3, float: true },
-  { n: "Isonade",    e: "🦈", tier: 4, float: true },
-  { n: "Hafgufa",    e: "🏝️", tier: 5, float: true },
-  { n: "Lusca",      e: "🐙", tier: 4, float: true },
-  { n: "Encantado",  e: "🐬", tier: 3, float: true },
-  { n: "Tiamat",     e: "🐉", tier: 6, float: true },
-];

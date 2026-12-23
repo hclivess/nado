@@ -1,440 +1,162 @@
-// catbreeds.js — BESPOKE hand-drawn SVG art for DOMESTIC CAT BREEDS (NADO Pets).
-// HOUSE STYLE (pets-draw method): ONE continuous body+head+ears silhouette per cat, two-tone shading
-// (belly/deepen), big glossy `ceye` faces, appendages tucked/overlapping, grounded with floorShadow.
-// Coat comes ONLY from `c` {body, shade, line}; extra tones via belly()/tint()/deepen(). No hardcoded
-// species colours except INK, #fff (gloves/blaze) and small breed EYE-colour accents (iris tone only).
-// Every ROSTER `n` slugifies 1:1 to an ART key. All float:false (grounded quadrupeds).
-import { INK, ceye, floorShadow, belly, tint, deepen, tube, pom, mirror, eye, eyes } from "../pets-draw.js";
+// pets-art/catbreeds.js — hand-drawn SVG art for POPULAR CAT BREEDS (NADO Pets), one drawing per breed.
+// Each breed has its own pose, body build, head shape and ears (cobby, lanky, folded, tufted …), so no two are the same
+// cat with other markings. The coat `c` is dealt at hatch: c.body, c.shade and c.line carry it, points and white are mixed from it;
+// the only fixed colours are noses, inner ears and the breed's eyes. Paint stays within x,y 6..114, feet on y ~108.
+// Frontal heads are drawn around (0,0) and placed by `head`, so both halves of a face are the same half mirrored.
+import { INK, lum, tint, deepen, belly, floorShadow, tube } from "../pets-draw.js";
 
-const WHITE = "#ffffff";
-// breed eye-colour accents (iris tone only — not a coat colour)
-const BLUE = "#6ea3d8", GREEN = "#89b45c", GOLD = "#e0b24a", COPPER = "#e0902f", AMBER = "#cf9a34";
+const PINK = "#eb9a9a", GOLD = "#f6c445", COPPER = "#ee8f35", GREEN = "#8fd06a", BLUE = "#6fc0f2";
 
-// ── shared drawing helpers ───────────────────────────────────────────────────
-// colour-iris cute eye (iris ring + dark pupil + catchlight) for blue/green/gold-eyed breeds
-const ceyeC = (x, y, r, iris) =>
-  `<g class="blink"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 1.15).toFixed(1)}" fill="${iris}"/>` +
-  `<ellipse cx="${x}" cy="${y}" rx="${(r * 0.5).toFixed(1)}" ry="${(r * 0.95).toFixed(1)}" fill="${INK}"/>` +
-  `<circle cx="${(x - r * 0.34).toFixed(1)}" cy="${(y - r * 0.46).toFixed(1)}" r="${(r * 0.36).toFixed(1)}" fill="#fff"/></g>`;
-const eyesOf = (xL, xR, y, r, iris) => iris ? ceyeC(xL, y, r, iris) + ceyeC(xR, y, r, iris) : ceye(xL, y, r) + ceye(xR, y, r);
-
-// small ink nose + gentle mouth
-const muzz = (c, x = 60, y = 75) =>
-  `<path d="M${x} ${y} l-3.2 3 h6.4 Z" fill="${INK}"/>` +
-  `<path d="M${x} ${y + 3} v3 M${x} ${y + 6} q-4 3 -8 2 M${x} ${y + 6} q4 3 8 2" fill="none" stroke="${c.line}" stroke-width="1.7" stroke-linecap="round"/>`;
-// upturned "smiling" mouth (Chartreux)
-const smileMuzz = (c, x = 60, y = 75) =>
-  `<path d="M${x} ${y} l-3.2 3 h6.4 Z" fill="${INK}"/>` +
-  `<path d="M${x} ${y + 3} v3 M${x} ${y + 6} q-5 5 -9 1 M${x} ${y + 6} q5 5 9 1" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>`;
-const whisk = (c) => `<path d="M35 69 h-16 M36 74 h-17 M85 69 h16 M84 74 h17" stroke="${c.line}" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>`;
-
-// inner-ear triangle: shrink the ear's 3 corners toward its centroid, fill darker
-const inEar = (ex, ey, cx, cy, bx, by, fill, t = 0.32) => {
-  const gx = (ex + cx + bx) / 3, gy = (ey + cy + by) / 3;
-  const P = (x, y) => `${(x + (gx - x) * t).toFixed(1)} ${(y + (gy - y) * t).toFixed(1)}`;
-  return `<path d="M${P(ex, ey)} L${P(cx, cy)} L${P(bx, by)} Z" fill="${fill}"/>`;
-};
-
-// ONE-path sitting-cat silhouette (body + head + integrated triangular ears). Symmetric about x=60.
-const sit = (c, o = {}) => {
-  const f = o.flare ?? 0,
-    eLx = o.eLx ?? 33, eLy = o.eLy ?? 24, eRx = o.eRx ?? 87, eRy = o.eRy ?? 24,
-    biL = o.biL ?? 54, biR = o.biR ?? 66, biY = o.biY ?? 43, dip = o.dip ?? 39,
-    chL = o.chL ?? 41, chR = o.chR ?? 79, chY = o.chY ?? 49,
-    body = o.body ?? c.body;
-  return `<path d="M60 112 C${30 - f} 112 ${26 - f} 92 ${31 - f} 72 C${33 - f} 60 ${36 - f} 54 ${chL} ${chY} L${eLx} ${eLy} L${biL} ${biY} Q60 ${dip} ${biR} ${biY} L${eRx} ${eRy} L${chR} ${chY} C${84 + f} 54 ${87 + f} 60 ${89 + f} 72 C${94 + f} 92 ${90 + f} 112 60 112 Z" fill="${body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-};
-// paired inner ears for a sit() opts object
-const earsIn = (o, fill) => {
-  const eLx = o.eLx ?? 33, eLy = o.eLy ?? 24, chL = o.chL ?? 41, chY = o.chY ?? 49, biL = o.biL ?? 54, biY = o.biY ?? 43;
-  const L = inEar(eLx, eLy, chL, chY, biL, biY, fill);
-  return L + mirror(L);
-};
-
-// pale muzzle/cheek patch underlying the eyes (keeps eyes visible on dark coats)
-const patch = (c, cy = 73, rx = 18, ry = 13) => `<ellipse cx="60" cy="${cy}" rx="${rx}" ry="${ry}" fill="${belly(c)}"/>`;
-// standard sitting face (eyes + muzzle + whiskers) — pass iris for coloured eyes
-const face = (c, o = {}) =>
-  `${eyesOf(o.eL ?? 51, o.eR ?? 69, o.eY ?? 66, o.er ?? 4.2, o.iris ?? null)}${(o.smile ? smileMuzz : muzz)(c, 60, o.mzY ?? 75)}${o.noWhisk ? "" : whisk(c)}`;
-
-// pattern / texture helpers
-const spot = (c, x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.84).toFixed(1)}" fill="${c.shade}"/>`;
-const rosette = (c, x, y, r) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c.shade}" stroke-width="1.7"/>` +
-  `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y + r * 0.25).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="${c.shade}"/>`;
-const tick = (c, x, y) => `<path d="M${x} ${y} l1.4 3.2" stroke="${c.shade}" stroke-width="1.1" stroke-linecap="round" opacity=".6"/>`;
-const foreM = (c, y = 55) => `<path d="M49 ${y + 3} Q51 ${y - 4} 54 ${y} Q57 ${y + 4} 60 ${y - 1} Q63 ${y + 4} 66 ${y} Q69 ${y - 4} 71 ${y + 3}" fill="none" stroke="${c.shade}" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>`;
-const stripes = (c, ys = [90, 98, 106]) => ys.map((y) => `<path d="M40 ${y} q20 6 40 0" fill="none" stroke="${c.shade}" stroke-width="2" stroke-linecap="round" opacity=".5"/>`).join("");
-const waves = (c, ys) => ys.map((y) => `<path d="M42 ${y} q6 -4 12 0 t12 0 t12 0" fill="none" stroke="${c.shade}" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>`).join("");
-const tuft = (c, x, y) => `<path d="M${x} ${y} l-1.5 -11 l5.5 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>`;
-// fluffy scalloped chest bib (long-hair signal)
-const bib = (c) => `<path d="M45 85 Q49 93 46 100 Q52 96 54 103 Q60 96 60 105 Q60 96 66 103 Q68 96 74 100 Q71 93 75 85 Q60 98 45 85 Z" fill="${belly(c)}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>`;
-
-// tails (rooted inside the body flank so no seam floats)
-const tailCurl = (c, fill) => `<g class="tail-wag"><path d="M80 98 Q104 94 99 74 Q97 63 86 66 Q95 72 88 84 Q82 92 74 91 Z" fill="${fill}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/></g>`;
-const tailThin = (c) => `<g class="tail-wag"><path d="M80 96 Q100 92 98 76 Q97 68 90 70 Q95 76 90 84 Q85 90 78 89 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>`;
-const tailBushy = (c) => `<g class="tail-wag"><path d="M78 100 Q108 98 107 66 Q106 50 90 54 Q102 62 97 82 Q91 97 74 94 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/><path d="M99 71 q6 -1 7 -7 M95 84 q6 0 8 -6" stroke="${c.shade}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".65"/></g>`;
-const tailPoint = (c) => `<g class="tail-wag"><path d="M78 100 Q108 98 107 66 Q106 50 90 54 Q102 62 97 82 Q91 97 74 94 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/><path d="M105 55 Q112 64 105 78 Q99 68 90 64 Q99 59 105 55 Z" fill="${c.shade}"/></g>`;
-const tailPlume = (c) => `<g class="tail-wag"><path d="M76 98 Q108 96 109 60 Q110 44 92 49 Q105 57 100 80 Q94 96 72 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/><path d="M100 58 Q106 70 101 83 Q96 72 89 68 Q97 63 100 58 Z" fill="${belly(c)}" opacity=".85"/></g>`;
+// ── pen strokes shared by the drawings of this file (no bodies here) ──
+const p = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const f = (d, col, o = 1) => `<path d="${d}" fill="${col}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const l = (d, col, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const both = (s) => s + `<g transform="scale(-1 1)">${s}</g>`;
+const head = (x, y, s) => `<g class="head-tilt"><g transform="translate(${x} ${y})">${s}</g></g>`;
+const tail = (s) => `<g class="tail-wag">${s}</g>`;
+const body = (s) => `<g class="breathe">${s}</g>`;
+// a pair of coloured cat eyes with upright pupils; ry < rx narrows them to an almond
+const iris = (dx, y, r, col, ry = r) => `<g class="blink">${[-dx, dx].map((x) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="${col}" stroke="${INK}" stroke-width="1.4"/><ellipse cx="${x}" cy="${y}" rx="${(r * 0.45).toFixed(1)}" ry="${(ry * 0.82).toFixed(1)}" fill="${INK}"/><circle cx="${(x + r * 0.35).toFixed(1)}" cy="${(y - ry * 0.4).toFixed(1)}" r="${(r * 0.28).toFixed(1)}" fill="#fff"/>`).join("")}</g>`;
+const catNose = (y, col = INK) => f(`M-3 ${y} Q0 ${(y - 1.4).toFixed(1)} 3 ${y} Q2 ${y + 3} 0 ${(y + 3.4).toFixed(1)} Q-2 ${y + 3} -3 ${y}Z`, "#e07f88") + l(`M0 ${(y + 3.4).toFixed(1)} v1.8 M-5 ${(y + 5.4).toFixed(1)} Q-2 ${(y + 7.6).toFixed(1)} 0 ${(y + 5.2).toFixed(1)} Q2 ${(y + 7.6).toFixed(1)} 5 ${(y + 5.4).toFixed(1)}`, col, 1.4);
+const whiskers = (c, x, y, n = 11) => both(l(`M${x} ${y} L${x + n} ${y - 2} M${x} ${(y + 3.6).toFixed(1)} L${x + n - 1} ${y + 5}`, lum(c.line) < 0.3 ? tint(c.line, 0.35) : c.line, 1.3));
+const toes = (c, x, y) => l(`M${x - 2} ${y} v3 M${x + 2} ${y} v3`, c.line, 1.3, 0.7);
+// a scalloped (k > 1) or shaggy (k < 1) ring of n locks around an ellipse
+const fur = (cx, cy, rx, ry, n, k) => { const at = (i, m) => { const a = (i / n) * 2 * Math.PI - 1.57; return `${(cx + rx * m * Math.cos(a)).toFixed(1)} ${(cy + ry * m * Math.sin(a)).toFixed(1)}`; };
+  let d = `M${at(0, 1)}`; for (let i = 0; i < n; i++) d += `Q${at(i + 0.5, k)} ${at(i + 1, 1)}`; return d + "Z"; };
 
 export const ART_CATBREEDS = {
-  // ── Maine Coon — big & boxy, LYNX-TIP tufted ears, heavy ruff, banded bushy tail, tabby ──
-  mainecoon: (c) => {
-    const o = { flare: 3, eLx: 31, eLy: 18, eRx: 89, eRy: 18, biL: 53, biR: 67, chL: 39, chY: 50, dip: 40 };
-    return `
-    ${floorShadow(60, 111, 33)}
-    ${tailBushy(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.16))}
-      ${tuft(c, 31, 18)}${mirror(tuft(c, 31, 18))}
-      <path d="M37 61 q-4 9 3 17 q3 -8 5 -14 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>${mirror(`<path d="M37 61 q-4 9 3 17 q3 -8 5 -14 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`)}
-      ${stripes(c, [92, 100, 108])}
-      <ellipse cx="60" cy="94" rx="18" ry="10" fill="${belly(c)}"/>
-      ${patch(c, 73, 19, 13)}
-      ${foreM(c, 55)}
-      ${face(c, {})}
-    </g>`;
-  },
+  // Maine Coon — the big one: sitting square, lion's ruff, lynx-tufted ears, square muzzle, huge ringed brush laid round the feet (t2)
+  mainecoon: (c) => { const W = belly(c), D = deepen(c.shade, 0.3); return floorShadow(60, 108, 46) +
+    body(p("M38 46 Q24 62 22 84 Q20 102 28 108 H90 Q98 102 96 84 Q94 62 82 46Z", c.body, c.line) + l("M30 72 Q35 74 38 79 M27 82 Q33 84 36 89 M89 72 Q84 74 82 79", D, 2.6) + p("M46 80 V102 Q44 108 50 108 H58 Q60 108 60 104 Q60 108 62 108 H70 Q76 108 74 102 V80Z", c.body, c.line, 2.2) + l("M60 86 V104", c.line, 2) + toes(c, 53, 104) + toes(c, 67, 104) +
+      p("M36 50 L35 60 L41 61 L42 71 L48 71 L51 80 L56 78 L60 86 L64 78 L69 80 L72 71 L78 71 L79 61 L85 60 L84 50Z", W, c.line, 2)) +
+    tail(p("M94 108 Q112 104 112 82 Q112 66 104 58 L102 64 L97 60 L95 68 L90 68 L90 76 L85 80 L87 87 L82 92 L78 94 L78 98 L73 100 Q74 108.4 94 108Z", c.body, c.line) + l("M92 71 Q100 76 110 73 M88 83 Q97 90 109 90 M81 95 Q90 101 102 102", D, 3)) +
+    head(60, 38, both(p("M-20 -8 L-24 -24 L-22 -30 L-18 -26 Q-10 -26 -5 -17Z", c.body, c.line) + f("M-18 -13 L-20 -22 Q-13 -21 -9 -17Z", PINK) + l("M-21 -26 L-22.6 -31", c.line, 2.4)) + p("M0 -20 Q20 -20 22 -5 L29 3 L24 5 L27 12 L20 13 Q14 22 0 23 Q-14 22 -20 13 L-27 12 L-24 5 L-29 3 L-22 -5 Q-20 -20 0 -20Z", c.body, c.line) +
+      f("M0 1 Q5 3 11 5 Q14 12 10 18 Q0 23 -10 18 Q-14 12 -11 5 Q-5 3 0 1Z", W) + l("M0 -18 V-10 M-6 -18 L-5 -11 M6 -18 L5 -11 M-21 1 L-14 2 M21 1 L14 2", D, 2.2) + iris(9.6, -2.6, 4.3, GOLD) + catNose(6) + whiskers(c, 13, 9)); },
 
-  // ── Bengal — sleek athletic, OPEN ROSETTE spots, gold eyes, ringed tail ──
-  bengal: (c) => {
-    const o = { flare: -1, eLx: 35, eLy: 23, eRx: 85, eRy: 23, chL: 42 };
-    return `
-    ${floorShadow(60, 111, 28)}
-    <g class="tail-wag"><path d="M80 98 Q104 94 99 74 Q97 63 86 66 Q95 72 88 84 Q82 92 74 91 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/><g stroke="${c.shade}" stroke-width="2.4" stroke-linecap="round" opacity=".8"><path d="M97 72 h6 M93 82 h6"/></g></g>
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      ${patch(c, 73, 18, 13)}
-      ${foreM(c, 55)}
-      ${rosette(c, 43, 89, 4)}${rosette(c, 56, 93, 4)}${rosette(c, 69, 93, 4)}${rosette(c, 80, 88, 3.6)}${rosette(c, 49, 104, 3.6)}${rosette(c, 72, 104, 3.6)}
-      ${face(c, { iris: GOLD })}
-    </g>`;
-  },
+  // Bengal — a small leopard on the prowl: long low side-on walk, open rosettes, ringed dark-tipped tail, striped brow (t2)
+  bengal: (c) => { const W = belly(c), D = deepen(c.shade, 0.55), R = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="4.4" ry="3.4" fill="${c.shade}" stroke="${D}" stroke-width="2" stroke-dasharray="6 2.4"/>`; return floorShadow(60, 108, 46) +
+    tail(tube("M24 64 Q9 62 10 44 Q12 32 21 32", c.body, c.line, 5) + l("M10.6 55 L15.6 51.6 M7.8 45 L13 45 M9.4 36 L13.6 39.4", D, 2.6) + l("M18.6 32.4 L21 32", D, 5)) +
+    p("M38 78 L49 92 L46 108 H57 L60 90 L54 76Z M72 78 L64 92 L60 108 H71 L77 92 L84 80Z", c.shade, c.line) +
+    body(p("M19 66 Q22 56 38 57 Q58 62 76 56 Q92 54 95 66 Q97 76 94 84 L102 100 Q108 102 107 108 H94 L82 88 Q64 90 48 84 Q40 88 36 95 L36 102 Q41 103 41 108 H27 L25 93 Q17 80 19 66Z", c.body, c.line) + f("M83 86.6 Q64 88.6 49.6 83 Q66 82 78 74 Q92 70 94.6 72 Q95 78 92.6 84Z", W) + R(34, 66) + R(47, 70) + R(60, 70) + R(73, 66) + R(30, 78) + l("M84 90 L90 87 M88 97 L95 93 M27 89 L34 91 M27 97 L34 97", D, 2.6) + toes(c, 101, 103.6) + toes(c, 35, 103.6)) +
+    head(86, 46, both(p("M-18 -7 Q-22 -20 -18 -26 Q-9 -23 -5 -15Z", c.body, c.line) + f("M-15.4 -11 Q-18 -18 -16 -21.6 Q-11 -19 -8.6 -15Z", PINK)) + p("M0 -17 Q17 -17 20 -4 Q21 7 13 13 Q7 19 0 19 Q-7 19 -13 13 Q-21 7 -20 -4 Q-17 -17 0 -17Z", c.body, c.line) + f("M0 2 Q9 3 11 10 Q8 17.6 0 17.6 Q-8 17.6 -11 10 Q-9 3 0 2Z", W) +
+      l("M-2.6 -15 L-2 -8 M2.6 -15 L2 -8 M-8 -14.4 L-7 -9.6 M8 -14.4 L7 -9.6 M-18.6 2 Q-15 2 -12.6 4.6 M18.6 2 Q15 2 12.6 4.6 M-16 7.6 L-12 8.6 M16 7.6 L12 8.6", D, 2) + iris(8.4, -2, 4, GREEN) + catNose(4.6)); },
 
-  // ── Sphynx — hairless, HUGE bat ears, wrinkled skin, pot-belly, no whiskers ──
-  sphynx: (c) => {
-    const o = { flare: 2, eLx: 27, eLy: 13, eRx: 93, eRy: 13, biL: 52, biR: 68, chL: 37, chY: 48, dip: 40 };
-    const W = deepen(c.body, 0.18);
-    return `
-    ${floorShadow(60, 111, 30)}
-    ${tailThin(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.12))}
-      ${patch(c, 74, 16, 12)}
-      <path d="M48 52 q12 -3 24 0 M49 57 q11 -3 22 0 M52 61 q8 -2 16 0" fill="none" stroke="${W}" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
-      <path d="M36 82 q6 4 1 10 M84 82 q-6 4 -1 10 M43 91 q17 5 34 0 M46 97 q14 4 28 0" fill="none" stroke="${W}" stroke-width="1.4" stroke-linecap="round" opacity=".65"/>
-      ${face(c, { er: 4.7, noWhisk: true })}
-    </g>`;
-  },
+  // Sphynx — hairless: skinny sitter with a pot belly, skin folds on brow, neck and legs, bat-sized ears, lemon eyes, rat tail (t2)
+  sphynx: (c) => { const W = tint(c.body, 0.4); return floorShadow(60, 108, 36) +
+    tail(tube("M82 102 Q102 102 104 86 Q104 74 96 68", c.body, c.line, 3)) +
+    body(p("M49 56 Q46 64 40 72 Q28 86 30 100 Q32 108 42 108 H78 Q88 108 90 100 Q92 86 80 72 Q74 64 71 56Z", c.body, c.line) + f("M52 68 Q60 74 68 68 Q74 84 70 94 Q60 98 50 94 Q46 84 52 68Z", W) + p("M50 78 Q46 92 47 101 Q42 108.4 50 108.4 H57 Q60 107 58.6 102 L58 88 M70 78 Q74 92 73 101 Q78 108.4 70 108.4 H63 Q60 107 61.4 102 L62 88", c.body, c.line, 2.2) +
+      l("M50 63 Q60 68 70 63 M52 68 Q60 72 68 68 M37 84 Q42 86 43 92 M34 90 Q39 92 40 98 M83 84 Q78 86 77 92 M86 90 Q81 92 80 98 M49 88 L54 89 M71 88 L66 89", c.shade, 1.9) + toes(c, 51, 104) + toes(c, 69, 104)) +
+    head(60, 40, both(p("M-15 -4 Q-39 -14 -37 -31 Q-16 -34 -3 -16Z", c.body, c.line) + f("M-17 -9 Q-33 -17 -32 -27 Q-17 -28 -8 -16Z", PINK) + l("M-30 -24 Q-22 -20 -16 -12", c.shade, 1.6)) + p("M0 -19 Q16 -19 19 -5 Q23 2 17 8 Q12 11 10 16 Q6 21 0 21 Q-6 21 -10 16 Q-12 11 -17 8 Q-23 2 -19 -5 Q-16 -19 0 -19Z", c.body, c.line) + f("M0 3 Q8 4 9 12 Q6 19.4 0 19.4 Q-6 19.4 -9 12 Q-8 4 0 3Z", W) +
+      l("M-8 -14.6 Q0 -11 8 -14.6 M-7 -11 Q0 -7.6 7 -11 M-15 7 Q-11 7 -9 10 M15 7 Q11 7 9 10", c.shade, 1.8) + iris(9.4, -1.4, 4.8, "#f3e36b") + catNose(6)); },
 
-  // ── Ragdoll — big & fluffy, dark COLOURPOINT mask/ears/tail, blue eyes ──
-  ragdoll: (c) => {
-    const o = { flare: 2, eLx: 33, eLy: 20, eRx: 87, eRy: 20, chL: 40 };
-    return `
-    ${floorShadow(60, 111, 31)}
-    ${tailPoint(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.25), )}
-      <path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".85"/>${mirror(`<path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".85"/>`)}
-      <path d="M45 84 Q60 92 75 84 Q78 100 60 103 Q42 100 45 84 Z" fill="${belly(c)}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${patch(c, 72, 20, 15)}
-      <path d="M60 60 Q46 65 48 80 Q60 90 72 80 Q74 65 60 60 Z" fill="${c.shade}" opacity=".8"/>
-      <ellipse cx="60" cy="74" rx="9" ry="7" fill="${belly(c)}" opacity=".9"/>
-      ${face(c, { iris: BLUE })}
-    </g>`;
-  },
+  // Ragdoll — flopped on its side as if poured out: long soft body, dark points on ears, mask, feet and plume, bright blue eyes (t2)
+  ragdoll: (c) => { const D = deepen(c.shade, 0.2), M = tint(c.body, 0.55), W = tint(c.body, 0.88); return floorShadow(60, 106, 50) +
+    tail(p("M88 92 Q90 74 102 60 Q106 66 110 64 Q109 72 113.4 76 Q109 82 111 90 Q104 104 86 104Z", D, c.line) + l("M94 94 Q96 80 104 71 M101 95 Q104 89 105 82", c.line, 1.8, 0.6)) +
+    body(p("M40 62 Q62 54 80 64 Q100 74 98 94 Q96 106 82 107 H36 Q20 106 20 86 Q22 68 40 62Z", M, c.line) + f("M36 78 Q52 76 58 88 Q64 100 80 105.8 H36 Q24 102 26 88Z", W) + l("M92 82 Q80 74 70 84 Q64 92 70 100", c.shade, 2.3) + p("M70 96 Q82 92 92 98 Q98 108.4 86 108.4 H68 Q60 100 70 96Z", M, c.line, 2.2) + p("M66 96.4 Q72 95 74 101 Q74 108.4 66 108.4 Q54 109 54 102 Q56 96 66 96.4Z", D, c.line, 2.2)) +
+    p("M34 88 Q16 90 9 98 Q7 107 17 108 H30 Q36 104 36 98Z", W, c.line, 2.2) + p("M54 90 Q40 92 33 99 Q31 108.4 40 108.4 H52 Q60 104 58 96Z", W, c.line, 2.2) + l("M12.6 102.6 L14 105.4 M17 101.6 L18.4 105 M37 102.6 L38.4 105.6 M41.6 101.8 L43 105.2", c.line, 1.3, 0.7) +
+    head(42, 62, both(p("M-24 -6 Q-28 -22 -23 -28 Q-13 -26 -7 -17Z", D, c.line) + f("M-20.6 -12 Q-23 -19 -20.6 -23 Q-14 -21 -11 -17Z", PINK)) + p(fur(0, 2, 30, 24, 16, 0.9), M, c.line) + f("M0 -17 Q9 -9 18 -9 Q22 3 14 9 Q8 5 0 -1 Q-8 5 -14 9 Q-22 3 -18 -9 Q-9 -9 0 -17Z", D) + f("M0 -4 Q5 4 12 9 Q12 19 0 20 Q-12 19 -12 9 Q-5 4 0 -4Z", W) + iris(10.4, -2, 4.7, BLUE) + catNose(6.6) + whiskers(c, 14, 10, 9)); },
 
-  // ── Russian Blue — sleek plush, refined build, SHEEN highlight, vivid green eyes ──
-  russianblue: (c) => {
-    const o = { flare: -2, eLx: 34, eLy: 22, eRx: 86, eRy: 22, chL: 42 };
-    return `
-    ${floorShadow(60, 111, 27)}
-    ${tailCurl(c, c.body)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      <ellipse cx="60" cy="58" rx="19" ry="9" fill="${tint(c.body, 0.22)}" opacity=".55"/>
-      <ellipse cx="60" cy="94" rx="17" ry="9" fill="${tint(c.body, 0.16)}" opacity=".4"/>
-      ${patch(c, 73, 17, 12)}
-      ${face(c, { iris: GREEN })}
-    </g>`;
-  },
+  // Russian Blue — poised, sitting tall and side on with the head turned to us: smooth plush back, fine legs, wedge face with a
+  // natural smile, vivid green eyes, tail curved round the paws (t2)
+  russianblue: (c) => { const W = tint(c.body, 0.4); return floorShadow(58, 108, 40) + p("M70 84 L72 108 H86 V84Z", c.shade, c.line) +
+    body(p("M64 42 Q62 54 48 62 Q28 72 26 90 Q24 104 38 108 H66 Q74 100 77 88 L80 108 H97 Q98 103 91 102 L90 86 Q96 70 91 42Z", c.body, c.line) + f("M91 50 Q94.4 68 88.8 85 L83 84 Q76 74 78 58Z", W) + l("M64 106 Q68 88 54 82 Q42 82 38 92", c.shade, 2.3) + l("M61 57 Q50 64 42 70", tint(c.body, 0.35), 2.6) + toes(c, 91, 104)) +
+    tail(p("M40 98 Q26 94 18 98 Q9 104 20 108 H68 Q76 107 75 102 Q73 98 66 99 Q52 101 40 98Z", c.body, c.line) + l("M62 103.6 Q42 105 28 102", c.shade, 1.8)) +
+    head(78, 37, both(p("M-18 -5 Q-27 -20 -24 -29 Q-10 -27 -4 -15Z", c.body, c.line) + f("M-16.6 -10 Q-22 -19 -20.6 -24.4 Q-12 -22 -8 -15Z", PINK)) + p("M0 -17 Q17 -17 20 -4 Q21 5 13 10 Q8 20 0 20 Q-8 20 -13 10 Q-21 5 -20 -4 Q-17 -17 0 -17Z", c.body, c.line) + f("M0 3 Q9 3 11 9 Q7 18.6 0 18.6 Q-7 18.6 -11 9 Q-9 3 0 3Z", W) + iris(9, -2, 5, "#7fd672", 4.4) + catNose(5.6) + whiskers(c, 11, 9)); },
 
-  // ── Scottish Fold — round owl-head, FOLDED forward ears (no points), big eyes ──
-  scottishfold: (c) => {
-    const o = { flare: 3, eLx: 45, eLy: 42, eRx: 75, eRy: 42, biL: 53, biR: 67, biY: 45, dip: 45, chL: 43, chY: 50 };
-    const foldL = `<path d="M40 45 Q37 33 49 37 Q53 44 47 51 Q42 50 40 45 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/><path d="M43 41 Q47 41 47 47" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".6"/><path d="M44 44 Q47 44 47 49 Q43 48 44 44 Z" fill="${deepen(c.body, 0.14)}"/>`;
-    return `
-    ${floorShadow(60, 111, 30)}
-    ${tailCurl(c, c.body)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${foldL}${mirror(foldL)}
-      ${patch(c, 73, 19, 13)}
-      ${face(c, { er: 4.7, iris: COPPER })}
-    </g>`;
-  },
+  // Scottish Fold — an owl of a cat: ears folded flat on a round head, round body like a bun, front paws together, wide eyes (t1)
+  scottishfold: (c) => { const W = belly(c); return floorShadow(60, 108, 40) +
+    tail(p("M84 104 Q104 104 108 88 Q109 78 101 78 Q95 80 95 86 Q92 92 82 92Z", c.body, c.line) + l("M98 92 L104 95 M101 84 L107 86", c.shade, 2.6)) +
+    body(p("M36 62 Q22 74 23 90 Q24 108 42 108 H78 Q96 108 97 90 Q98 74 84 62Z", c.body, c.line) + f("M44 72 Q40 98 60 98 Q80 98 76 72Z", W) + p("M60 108.4 H50 Q42 108 43 101 Q46 95 52 96 Q59 97 60 104 Q61 97 68 96 Q74 95 77 101 Q78 108 70 108.4Z", W, c.line, 2.2) + toes(c, 51, 103.6) + toes(c, 69, 103.6) + l("M28 84 Q34 85 36 89 M27 92 Q33 93 35 97 M92 84 Q86 85 84 89 M93 92 Q87 93 85 97", c.shade, 2.6)) +
+    head(60, 43, p("M0 -28 Q30 -28 33 -2 Q33 26 0 28 Q-33 26 -33 -2 Q-30 -28 0 -28Z", c.body, c.line) + both(p("M-10 -25 Q-24 -31 -30 -17 Q-29 -8 -24 -8 Q-15 -12 -10 -25Z", c.shade, c.line, 2.2)) + f("M0 3 Q12 2 16 12 Q12 25 0 26 Q-12 25 -16 12 Q-12 2 0 3Z", W) + l("M0 -25 V-16 M-6 -24 L-5 -17 M6 -24 L5 -17 M-31 6 L-24 7 M31 6 L24 7 M-28 12 L-22 12 M28 12 L22 12", c.shade, 2.4) +
+      iris(13, -2, 7, GOLD) + catNose(8) + whiskers(c, 17, 13)); },
 
-  // ── Abyssinian — lean & long-legged (standing), big ears, fine TICKED coat, almond eyes ──
-  abyssinian: (c) => {
-    const legs = [45, 54, 66, 75].map((x) => `<rect x="${x}" y="84" width="6" height="24" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>`).join("");
-    const body = `<path d="M60 90 C43 90 39 76 40 62 C41 54 44 49 49 46 L40 18 L55 42 Q60 38 65 42 L80 18 L71 46 C76 49 79 54 80 62 C81 76 77 90 60 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-    const ticks = [[46, 66], [54, 62], [62, 62], [70, 66], [44, 76], [52, 72], [60, 70], [68, 72], [76, 76], [50, 84], [60, 82], [70, 84]].map(([x, y]) => tick(c, x, y)).join("");
-    return `
-    ${floorShadow(60, 111, 26)}
-    <g class="tail-wag"><path d="M78 90 Q104 88 106 60 Q107 46 96 50 Q102 60 98 78 Q92 90 74 87 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/><path d="M103 54 Q108 62 104 74 Z" fill="${c.shade}" opacity=".7"/></g>
-    <g class="breathe">
-      ${legs}
-      ${body}
-      ${inEar(40, 18, 49, 46, 55, 42, c.shade)}${mirror(inEar(40, 18, 49, 46, 55, 42, c.shade))}
-      ${ticks}
-      <ellipse cx="60" cy="60" rx="15" ry="11" fill="${belly(c)}"/>
-      ${foreM(c, 52)}
-      ${eyesOf(53, 67, 60, 4, INK)}${muzz(c, 60, 68)}${whisk(c)}
-    </g>`;
-  },
+  // Abyssinian — lithe and on tiptoe, side on, big cupped ears, ticked ruddy coat, dark line down the spine and tail tip (t2)
+  abyssinian: (c) => { const W = tint(c.body, 0.5), D = deepen(c.shade, 0.35); return floorShadow(58, 108, 40) +
+    tail(tube("M30 66 Q14 70 10 88 Q9 98 15 102", c.body, c.line, 3.6) + l("M10.6 94 Q11.6 99.6 15 102", D, 3.6)) + p("M44 78 L52 92 L50 108 H58 L60 91 L55 76Z M70 78 V108 H78 V78Z", c.shade, c.line) +
+    body(p("M26 70 Q26 60 40 58 Q60 60 72 50 L92 54 Q95 68 89 80 L88 102 Q93 103 93 108 H80 L77 85 Q62 87 50 80 Q43 86 40 92 L41 102 Q46 103 46 108 H33 L30 92 Q32 86 28 80 Q25 76 26 70Z", c.body, c.line) + f("M76 83.6 Q63 85.4 51.6 79 Q66 78 74 68 Q80 58 91 60 Q93 70 87.6 80 L87 92 H80Z", W) + l("M29 65 Q32 60.4 41 60.4 Q58 61.6 69 55", D, 2.4) + l("M38 67 l3 1.4 M46 66 l3 1.4 M54 67 l3 1 M42 73 l3 1.4 M50 73 l3 1.2 M58 72 l3 1 M64 64 l3 .6 M34 74 l2.6 2", c.shade, 1.8) + toes(c, 88, 103.6) + toes(c, 41, 103.6)) +
+    head(80, 40, both(p("M-15 -6 Q-28 -18 -26 -32 Q-11 -31 -4 -16Z", c.body, c.line) + f("M-14.6 -11 Q-23 -20 -22.4 -28 Q-13 -26 -8 -16Z", PINK) + l("M-25.4 -30 Q-24 -32 -21 -31.4", D, 2.4)) + p("M0 -18 Q15 -18 18 -5 Q18 4 11 10 Q7 19 0 19 Q-7 19 -11 10 Q-18 4 -18 -5 Q-15 -18 0 -18Z", c.body, c.line) + f("M0 3 Q7 4 8 11 Q6 17.6 0 17.6 Q-6 17.6 -8 11 Q-7 4 0 3Z", W) + l("M-3 -15.6 L-2 -9.6 M3 -15.6 L2 -9.6 M-13 -7.6 L-15 -10.6 M13 -7.6 L15 -10.6", D, 2) + iris(8, -2.4, 4.2, GOLD, 3.7) + catNose(5) + whiskers(c, 9, 9, 10)); },
 
-  // ── British Shorthair — very ROUND & chunky, small wide-set ears, jowly cheeks, copper eyes ──
-  britishshorthair: (c) => {
-    const o = { flare: 6, eLx: 40, eLy: 33, eRx: 80, eRy: 33, biL: 51, biR: 69, biY: 45, dip: 46, chL: 45, chY: 52 };
-    return `
-    ${floorShadow(60, 111, 34)}
-    ${tailCurl(c, c.body)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      <ellipse cx="45" cy="72" rx="9" ry="8" fill="${tint(c.body, 0.12)}"/>${mirror(`<ellipse cx="45" cy="72" rx="9" ry="8" fill="${tint(c.body, 0.12)}"/>`)}
-      ${patch(c, 73, 20, 14)}
-      ${face(c, { er: 4.7, iris: COPPER })}
-    </g>`;
-  },
+  // British Shorthair — the teddy bear: short thick legs under a barrel body, enormous cheeks, small ears, copper eyes, blunt tail (t1)
+  britishshorthair: (c) => { const W = tint(c.body, 0.45); return floorShadow(60, 108, 44) +
+    tail(p("M28 78 Q12 74 11 56 Q12 46 20 47 Q27 49 26 58 Q30 64 40 66Z", c.body, c.line)) + p("M44 88 V104 Q44 108 48 108 H58 V88Z M66 88 V108 H76 V88Z", c.shade, c.line) +
+    body(p("M22 80 Q24 60 46 60 H86 Q102 66 101 84 L100 103 Q100 108 95 108 H85 Q81 108 81 103 L80 96 Q62 101 46 96 L45 103 Q45 108 40 108 H30 Q26 108 26 103 V94 Q21 88 22 80Z", c.body, c.line) + f("M79 94.6 Q62 99.4 47 94.6 Q62 92 70 84 L98 78 Q100.6 84 98.8 94 Q90 98 79 94.6Z", W) + l("M46 96 Q36 92 37 80", c.shade, 2.4) + toes(c, 91, 103) + toes(c, 35, 103)) +
+    head(76, 44, both(p("M-24 -13 Q-28 -25 -24 -30 Q-14 -29 -8 -22Z", c.body, c.line) + f("M-21.4 -17 Q-24 -23 -21.6 -25.6 Q-15 -24.6 -12 -21Z", PINK)) + p("M0 -24 Q23 -24 27 -5 Q36 6 29 18 Q20 28 0 27 Q-20 28 -29 18 Q-36 6 -27 -5 Q-23 -24 0 -24Z", c.body, c.line) + f("M0 5 Q9 1 15 7 Q21 14 15 21 Q8 26 0 25.4 Q-8 26 -15 21 Q-21 14 -15 7 Q-9 1 0 5Z", W) + l("M-27 9 Q-23 12 -23 17 M27 9 Q23 12 23 17", c.shade, 2.2) + iris(12.4, -3, 5.8, COPPER) + catNose(7.6) + whiskers(c, 17, 13)); },
 
-  // ── Norwegian Forest Cat — long fur, TRIANGULAR face, big white bib, tufted ears, bushy tail ──
-  norwegianforestcat: (c) => {
-    const o = { flare: 2, eLx: 32, eLy: 18, eRx: 88, eRy: 18, biL: 53, biR: 67, chL: 43, chY: 50, dip: 40 };
-    return `
-    ${floorShadow(60, 111, 32)}
-    ${tailBushy(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.15))}
-      <path d="M35 60 q-6 10 1 20 q4 -9 7 -15 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>${mirror(`<path d="M35 60 q-6 10 1 20 q4 -9 7 -15 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`)}
-      <path d="M42 82 Q46 92 42 100 Q50 95 52 104 Q56 96 58 106 Q60 96 62 106 Q64 96 68 104 Q70 95 78 100 Q74 92 78 82 Q60 100 42 82 Z" fill="${belly(c)}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${patch(c, 73, 18, 13)}
-      ${foreM(c, 55)}
-      ${face(c, {})}
-    </g>`;
-  },
+  // Norwegian Forest Cat — half turned and sitting, wedge face with a straight nose, tufted ears, bib, breeches and a plume held high (t2)
+  norwegianforestcat: (c) => { const W = tint(c.body, 0.85), D = deepen(c.shade, 0.2); return floorShadow(60, 108, 42) +
+    tail(p("M30 98 Q12 92 9 70 L13 70 Q7 56 13 44 L17 48 Q17 34 25 25 Q30 32 31 40 L36 39 Q38 50 35 58 L40 60 Q36 74 44 88Z", D, c.line) + l("M20 46 Q18 66 28 82 M28 48 Q26 62 34 74", c.line, 1.9, 0.6)) +
+    body(p("M52 46 Q42 62 32 76 L28 78 L30 84 L24 88 L27 94 L23 99 Q25 108 36 108 H94 Q101 104 94 100 L96 90 L92 86 Q96 66 88 46Z", c.body, c.line) + l("M64 107 Q69 88 52 82 M37 90 L43 94 M34 98 L40 101 M48 90 L53 95 M46 99 L51 102", D, 2.3) + p("M74 82 Q72 95 75 101 Q70 108.4 77 108.4 H94 Q101 104 94 100 L95 90", W, c.line, 2.2) + toes(c, 81, 103.6) + toes(c, 92, 103.6) +
+      p("M54 48 L51 60 L57 61 L57 72 L63 72 L66 83 L71 79 L76 90 L80 80 L86 82 L87 71 L93 70 L91 59 L95 57 L90 46Z", W, c.line, 2)) +
+    head(72, 40, both(p("M-17 -6 L-26 -23 L-26 -31 L-20 -27 Q-9 -25 -3 -16Z", c.body, c.line) + f("M-16.4 -12 L-21.6 -22 Q-12 -21 -7 -16Z", PINK) + f("M-18 -11 L-20 -19 L-14 -13 Z", W)) + p("M0 -18 Q16 -18 19 -6 L25 2 L20 5 L20 11 L13 11 Q7 21 0 21 Q-7 21 -13 11 L-20 11 L-20 5 L-25 2 L-19 -6 Q-16 -18 0 -18Z", c.body, c.line) + f("M-2.4 -9 Q0 -14 2.4 -9 L4 2 Q12 6 10 12 Q6 19.4 0 19.4 Q-6 19.4 -10 12 Q-12 6 -4 2Z", W) + l("M-5 -16 L-4 -11 M5 -16 L4 -11 M-10 -15 L-8 -10.6 M10 -15 L8 -10.6", D, 2) + iris(9, -2, 4.3, GREEN, 3.8) + catNose(6) + whiskers(c, 11, 10)); },
 
-  // ── Munchkin — normal cat on comically SHORT stubby legs ──
-  munchkin: (c) => {
-    const legs = [41, 52, 66, 77].map((x) => `<rect x="${x}" y="94" width="7" height="14" rx="3.4" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>`).join("");
-    const body = `<path d="M60 100 C36 100 32 86 34 68 C35 60 38 54 43 50 L35 26 L54 44 Q60 40 66 44 L85 26 L77 50 C82 54 85 60 86 68 C88 86 84 100 60 100 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-    return `
-    ${floorShadow(60, 111, 30)}
-    <g class="tail-wag"><path d="M82 90 Q104 86 99 68 Q97 58 87 61 Q95 66 89 78 Q84 85 76 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${legs}
-      ${body}
-      ${inEar(35, 26, 43, 50, 54, 44, c.shade)}${mirror(inEar(35, 26, 43, 50, 54, 44, c.shade))}
-      <path d="M46 86 Q60 96 74 86 Q72 96 60 97 Q48 96 46 86 Z" fill="${belly(c)}"/>
-      ${patch(c, 74, 18, 13)}
-      ${eyesOf(51, 69, 67, 4.2, INK)}${muzz(c, 60, 76)}${whisk(c)}
-    </g>`;
-  },
+  // Munchkin — a long cat on four stubs, belly almost on the floor, tail straight up like an antenna, kitten face, white socks (t1)
+  munchkin: (c) => { const W = tint(c.body, 0.86), D = deepen(c.shade, 0.2); return floorShadow(60, 108, 46) +
+    tail(tube("M23 82 Q12 66 16 42 Q18 34 24 33", c.body, c.line, 5) + l("M11.4 62 L17 61 M11.6 52 L17.4 52.6", D, 2.6) + l("M20.4 34.4 Q22 33.2 24 33", W, 5)) + p("M42 94 V108 H53 V94Z M66 94 V108 H77 V94Z", c.shade, c.line) +
+    body(p("M16 84 Q16 70 32 70 H90 Q105 74 104 88 Q104 95 101 98 V104 Q101 108 97 108 H86 Q82 108 82 104 L81 100 Q58 105 39 100 L38 104 Q38 108 34 108 H24 Q20 108 20 104 V97 Q16 92 16 84Z", c.body, c.line) + f("M80 98.6 Q58 103.4 40 98.6 Q58 97 68 92 L102.4 86 Q103 94 99.8 97.6 V104 Q99.6 106.8 97 106.8 H86 Q83.2 106.6 83.2 104 V99Z M21.2 101 H37 L36.8 104 Q36.6 106.8 34 106.8 H24 Q21.4 106.8 21.2 104Z", W) + l("M34 71.4 V79 M43 71.4 V80 M52 71.4 V79 M39 100 Q30 97 29 88", D, 2.6) + toes(c, 92, 103.4) + toes(c, 29, 103.4)) +
+    head(80, 58, both(p("M-22 -10 Q-27 -26 -22 -32 Q-11 -29 -6 -20Z", c.body, c.line) + f("M-19 -14 Q-22.6 -23 -20 -27 Q-13 -24 -10 -19Z", PINK)) + p("M0 -22 Q22 -22 26 -4 Q28 10 17 17 Q9 23 0 23 Q-9 23 -17 17 Q-28 10 -26 -4 Q-22 -22 0 -22Z", c.body, c.line) + f("M-2 -12 Q0 -15 2 -12 Q3 -2 13 7 Q15 21 0 21.6 Q-15 21 -13 7 Q-3 -2 -2 -12Z", W) + l("M-7 -19.4 L-6 -13 M7 -19.4 L6 -13 M-25 4 L-19 5 M25 4 L19 5", D, 2.2) + iris(11.4, -1, 6, "#9ad46a") + catNose(8) + whiskers(c, 15, 12, 9)); },
 
-  // ── Savannah Cat — TALL & lanky (standing), enormous ears, bold dark SPOTS, gold eyes ──
-  savannahcat: (c) => {
-    const legs = [44, 53, 67, 76].map((x) => `<rect x="${x}" y="80" width="6" height="30" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>`).join("");
-    const legSpots = [[47, 92], [47, 100], [70, 92], [70, 100]].map(([x, y]) => spot(c, x, y, 1.8)).join("");
-    const body = `<path d="M60 86 C44 86 40 74 41 62 C42 54 45 49 49 46 L38 15 L55 41 Q60 37 65 41 L82 15 L71 46 C75 49 78 54 79 62 C80 74 76 86 60 86 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-    return `
-    ${floorShadow(60, 112, 25)}
-    <g class="tail-wag"><path d="M78 88 Q102 86 104 58 Q105 44 94 48 Q100 58 96 76 Q90 88 74 85 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/><g stroke="${c.shade}" stroke-width="2.6" stroke-linecap="round" opacity=".85"><path d="M99 54 h5 M96 64 h5 M92 73 h5"/></g></g>
-    <g class="breathe">
-      ${legs}
-      ${legSpots}
-      ${body}
-      ${inEar(38, 15, 49, 46, 55, 41, c.shade)}${mirror(inEar(38, 15, 49, 46, 55, 41, c.shade))}
-      ${[[46, 62], [55, 66], [65, 66], [74, 62], [50, 74], [60, 76], [70, 74], [55, 82], [65, 82]].map(([x, y]) => spot(c, x, y, 3)).join("")}
-      <ellipse cx="60" cy="58" rx="14" ry="10" fill="${belly(c)}"/>
-      <path d="M52 50 q4 4 8 0 M60 46 v6" fill="none" stroke="${c.shade}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
-      ${eyesOf(53, 67, 58, 4, GOLD)}${muzz(c, 60, 66)}${whisk(c)}
-    </g>`;
-  },
+  // Savannah Cat — half serval: stilt legs, long upright neck, tall round-tipped ears set close, solid spots, short banded tail (t2)
+  savannahcat: (c) => { const W = belly(c), D = deepen(c.shade, 0.55); return floorShadow(60, 108, 38) +
+    tail(tube("M32 56 Q18 58 15 74", c.body, c.line, 4) + l("M19.6 59.6 L24.6 64 M15 67 L20 68.6", D, 2.4) + l("M15.4 72 L15 74", D, 4)) + p("M44 68 L53 84 L51 108 H59 L61 84 L55 66Z M70 68 V108 H78 V68Z", c.shade, c.line) +
+    body(p("M28 60 Q28 49 42 49 Q58 52 66 46 Q70 38 70 28 H90 Q92 46 90 58 Q91 66 88 74 L87 102 Q92 103 92 108 H79 L77 76 Q62 78 51 70 Q43 78 40 86 L41 102 Q46 103 46 108 H33 L30 86 Q32 78 29 72 Q27 66 28 60Z", c.body, c.line) + f("M76 74.6 Q63 76.4 53 69 Q68 68 74 58 Q78 46 78 36 H89 Q90.6 48 88.8 58 Q89.6 66 86.8 74 L86.4 84 H79Z", W) +
+      ["M35 56 q3 -2 5 1 q-2 3 -5 -1Z", "M45 54 q4 -1 5 2 q-3 2 -5 -2Z", "M55 56 q4 -2 5 1 q-2 3 -5 -1Z", "M64 52 q3 -3 5 0 q-2 3 -5 0Z", "M34 64 q4 -1 5 2 q-3 3 -5 -2Z", "M44 62 q4 -1 5 2 q-3 3 -5 -2Z", "M54 64 q4 -1 4 2 q-3 2 -4 -2Z", "M71 42 q3 -2 4 1 q-2 3 -4 -1Z", "M34 73 q4 -1 4 2 q-3 2 -4 -2Z"].map((d) => f(d, D) + l(d, D, 1.6)).join("") + l("M33 88 L38 88 M33.6 95 L38.6 95 M81 86 L85.6 86 M81 93 L85.6 93", D, 2.4)) +
+    head(80, 31, both(p("M-13 -4 Q-19 -14 -17 -22 Q-13 -27 -8 -22 Q-4 -17 -2 -12Z", c.body, c.line) + f("M-12 -8 Q-15.6 -15 -14 -20 Q-11 -22 -8.6 -18 Q-6 -14 -5.6 -12Z", PINK)) + p("M0 -14 Q13 -14 15 -3 Q16 5 9 10 Q6 16 0 16 Q-6 16 -9 10 Q-16 5 -15 -3 Q-13 -14 0 -14Z", c.body, c.line) + f("M0 2 Q7 3 8 9 Q5 14.6 0 14.6 Q-5 14.6 -8 9 Q-7 3 0 2Z", W) + l("M-2 -11.6 L-1.6 -7 M2 -11.6 L1.6 -7 M-6 -11 L-5 -7.6 M6 -11 L5 -7.6 M-4 1 L-5.6 7 M4 1 L5.6 7", D, 1.8) + iris(7, -2, 3.4, GOLD) + catNose(4)); },
 
-  // ── Burmese — sleek, compact & rounded, glossy solid coat, sweet golden eyes ──
-  burmese: (c) => {
-    const o = { flare: -1, eLx: 37, eLy: 23, eRx: 83, eRy: 23, chL: 43, chY: 50 };
-    return `
-    ${floorShadow(60, 111, 27)}
-    ${tailCurl(c, c.body)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      <ellipse cx="60" cy="55" rx="16" ry="8" fill="${tint(c.body, 0.2)}" opacity=".55"/>
-      <path d="M55 60 q5 4 10 0" fill="none" stroke="${c.shade}" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
-      ${patch(c, 74, 17, 12)}
-      ${face(c, { er: 4.5, iris: GOLD })}
-    </g>`;
-  },
+  // Burmese — a satin loaf seen from the side, paws tucked in, rounded all over, darker face, ears and tail, big golden eyes (t1)
+  burmese: (c) => { const D = c.shade, S = tint(c.body, 0.45); return floorShadow(60, 106, 48) +
+    body(p("M12 92 Q12 62 46 56 Q80 52 100 70 Q112 84 108 98 Q105 107 94 107 H26 Q13 106 12 92Z", c.body, c.line) + l("M24 72 Q34 62 50 60.6", S, 3.4, 0.8) + l("M52 106 Q56 88 42 82 Q28 80 22 90", D, 2.4) + p("M66 107.6 Q64 100 73 99 Q83 99 86 107.6Z M88 107.6 Q88 100 96 100 Q105 100 106 105 Q102 108 96 107.6Z", D, c.line, 2.2)) +
+    tail(p("M16 92 Q8 98 11 104 Q15 109 24 108.4 H58 Q65 107 64 102 Q62 98 56 99 H30 Q22 98 22 92Z", D, c.line)) +
+    head(80, 58, both(p("M-20 -13 Q-27 -26 -22 -32 Q-11 -30 -5 -20Z", D, c.line) + f("M-18 -17 Q-22.6 -24 -20 -27.6 Q-13 -26 -9.6 -20Z", PINK)) + p("M0 -23 Q24 -23 27 0 Q27 22 0 24 Q-27 22 -27 0 Q-24 -23 0 -23Z", c.body, c.line) + f("M0 -6 Q6 1 14 6 Q16 20 0 21 Q-16 20 -14 6 Q-6 1 0 -6Z", D) + l("M-12 -17 Q-6 -20 0 -20", S, 3, 0.8) + iris(11.6, -2, 6.4, "#ffd54a") + catNose(7) + whiskers(c, 16, 11, 10)); },
 
-  // ── Birman — fluffy colourpoint like Ragdoll but signature WHITE GLOVED paws, blue eyes ──
-  birman: (c) => {
-    const o = { flare: 1, eLx: 33, eLy: 20, eRx: 87, eRy: 20, chL: 41 };
-    const glove = `<ellipse cx="49" cy="107" rx="7.5" ry="5" fill="${WHITE}" stroke="${c.line}" stroke-width="1.8"/>`;
-    return `
-    ${floorShadow(60, 111, 30)}
-    ${tailPoint(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.25))}
-      <path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".8"/>${mirror(`<path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".8"/>`)}
-      ${bib(c)}
-      ${glove}${mirror(glove)}
-      ${patch(c, 72, 19, 14)}
-      <path d="M60 60 Q47 65 49 79 Q60 89 71 79 Q73 65 60 60 Z" fill="${c.shade}" opacity=".78"/>
-      <ellipse cx="60" cy="74" rx="9" ry="7" fill="${belly(c)}" opacity=".9"/>
-      ${face(c, { iris: BLUE })}
-    </g>`;
-  },
+  // Birman — the temple cat: silky coat, dark mask, ears, legs and tail, and four spotless white gloves, deep blue eyes (t2)
+  birman: (c) => { const D = deepen(c.shade, 0.25), M = tint(c.body, 0.6), W = "#fbf8f2"; return floorShadow(60, 108, 42) +
+    tail(p("M82 100 Q90 84 88 66 L92 68 Q92 52 100 42 Q105 48 105 56 L109 56 Q113 78 106 92 Q100 106 84 108Z", D, c.line) + l("M98 58 Q98 78 91 95 M104 68 Q104 82 99 91", c.line, 1.9, 0.6)) +
+    body(p("M40 50 Q30 64 26 80 L22 84 L25 90 L21 97 Q24 108 36 108 H84 Q96 108 97 97 L93 90 L96 84 L92 80 Q90 64 80 50Z", M, c.line) + l("M32 86 Q38 88 39 97 M86 86 Q80 88 79 97", c.shade, 2.2) + p("M44 78 L43 108 H59.6 V82Z M76 78 L77 108 H60.4 V82Z", D, c.line, 2.2) + p("M43 98 Q47 95 51 98 Q55 95 60 98 V104 Q60 108.4 56 108.4 H45 Q41 108 43 98Z M77 98 Q73 95 69 98 Q65 95 60 98 V104 Q60 108.4 64 108.4 H75 Q79 108 77 98Z M26 108.4 Q22 100 30 99 Q39 99 40 108.4Z M94 108.4 Q98 100 90 99 Q81 99 80 108.4Z", W, c.line, 2.2) + toes(c, 51, 103.6) + toes(c, 69, 103.6) +
+      p("M38 54 L38 64 L44 65 L45 76 L52 75 L55 84 L60 79 L65 84 L68 75 L75 76 L76 65 L82 64 L82 54Z", tint(M, 0.5), c.line, 2)) +
+    head(60, 42, both(p("M-22 -9 Q-27 -24 -22 -30 Q-12 -28 -6 -18Z", D, c.line) + f("M-19 -13 Q-22 -21 -20 -25 Q-13 -23 -10 -18Z", PINK)) + p("M0 -20 Q21 -20 24 -4 L29 6 L24 8 L25 14 L18 15 Q10 22 0 22 Q-10 22 -18 15 L-25 14 L-24 8 L-29 6 L-24 -4 Q-21 -20 0 -20Z", M, c.line) + f("M0 -15 Q14 -14 18 -2 Q18 12 9 17 Q0 21 -9 17 Q-18 12 -18 -2 Q-14 -14 0 -15Z", D) + f("M0 4 Q8 5 9 11 Q6 17.6 0 17.6 Q-6 17.6 -9 11 Q-8 5 0 4Z", tint(D, 0.5)) + iris(9.8, -2, 4.9, "#4f9ff0") + catNose(6) + whiskers(c, 15, 10)); },
 
-  // ── Manx — round rabbity body, TAILLESS (no tail at all), longer hop-legs, short ears ──
-  manx: (c) => {
-    const o = { flare: 3, eLx: 40, eLy: 24, eRx: 80, eRy: 24, biL: 52, biR: 68, biY: 43, dip: 42, chL: 42, chY: 50 };
-    const hop = `<ellipse cx="43" cy="107" rx="8" ry="4.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>`;
-    return `
-    ${floorShadow(60, 111, 31)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${hop}${mirror(hop)}
-      ${earsIn(o, c.shade)}
-      <path d="M40 88 q20 8 40 0" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".35"/>
-      ${patch(c, 73, 19, 14)}
-      ${face(c, { er: 4.4 })}
-    </g>`;
-  },
+  // Manx — no tail at all: rump round as a rabbit's and higher than the shoulders, short back, short front legs, tabby bars (t1)
+  manx: (c) => { const W = belly(c), D = deepen(c.shade, 0.2); return floorShadow(58, 108, 42) + p("M48 84 L56 96 L54 108 H65 L66 90Z M72 86 V108 H82 V86Z", c.shade, c.line) +
+    body(p("M16 76 Q14 48 42 46 Q60 48 74 60 L92 64 Q100 76 96 90 L95 103 Q95 108 90 108 H82 Q79 108 79 104 L78 96 Q66 98 56 93 Q50 96 47 100 L52 103 Q55 105 54 108 H32 Q26 108 27 102 Q28 98 26 95 Q17 88 16 76Z", c.body, c.line) + f("M77.4 94.6 Q66 96.4 57 91.8 Q68 90 74 80 L96 76 Q97 84 94.6 90 L94 98 H79.6Z", W) + l("M33 49 Q30 56 32 63 M43 47.6 Q40 55 42 62 M53 50 Q50 56 52 62 M19 66 Q23 68 27 66 M18 75 Q23 77 28 74 M56 92 Q58 78 46 74 Q38 74 35 80", D, 2.6) + toes(c, 87, 103.6) + toes(c, 47, 104)) +
+    head(82, 52, both(p("M-20 -10 Q-26 -23 -22 -29 Q-12 -27 -6 -18Z", c.body, c.line) + f("M-17.6 -14 Q-21.4 -21 -19.6 -24.6 Q-13 -22.6 -10 -18Z", PINK)) + p("M0 -21 Q21 -21 25 -3 Q27 10 17 16 Q9 22 0 22 Q-9 22 -17 16 Q-27 10 -25 -3 Q-21 -21 0 -21Z", c.body, c.line) + f("M0 3 Q11 2 13 10 Q10 20.6 0 20.6 Q-10 20.6 -13 10 Q-11 2 0 3Z", W) + l("M0 -18.6 V-11 M-6 -18 L-5 -11.6 M6 -18 L5 -11.6 M-23.6 3 L-17 4 M23.6 3 L17 4 M-21 9 L-16 9 M21 9 L16 9", D, 2.4) + iris(10.6, -2, 5, COPPER) + catNose(6.6) + whiskers(c, 14, 11, 10)); },
 
-  // ── Turkish Angora — slender & silky, light ear tufts, big PLUMED tail, refined ──
-  turkishangora: (c) => {
-    const o = { flare: -2, eLx: 33, eLy: 19, eRx: 87, eRy: 19, chL: 42, dip: 40 };
-    return `
-    ${floorShadow(60, 111, 27)}
-    ${tailPlume(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.12))}
-      <path d="M46 84 Q49 94 47 104 M54 86 v20 M60 86 v20 M66 86 v20 M73 86 Q71 94 73 104" fill="none" stroke="${tint(c.body, 0.3)}" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
-      ${patch(c, 73, 18, 13)}
-      ${face(c, {})}
-    </g>`;
-  },
+  // Turkish Angora — a dancer in silk: slender, one forepaw lifted, ostrich-plume tail arched over the back, one blue and one amber eye (t2)
+  turkishangora: (c) => { const W = tint(c.body, 0.72); return floorShadow(58, 108, 38) +
+    tail(p("M34 78 Q18 76 11 60 L15 60 Q8 44 14 30 L18 34 Q20 18 32 12 Q46 10 54 22 L49 24 Q55 32 52 40 L47 37 Q48 46 41 50 L39 45 Q34 54 38 64Z", W, c.line) + l("M22 60 Q18 40 30 26 M31 60 Q27 44 38 32", c.shade, 2.2)) + p("M44 80 L52 94 L51 108 H60 L61 92 L56 78Z M70 80 V108 H79 V80Z", c.shade, c.line) +
+    body(p("M28 74 Q30 62 46 62 Q62 64 72 56 L92 58 Q96 70 91 80 L101 84 Q107 88 103 93 Q98 96 93 92 L79 87 Q64 91 53 85 L49 90 L45 87 Q41 91 41 95 L42 102 Q47 103 47 108 H34 L32 95 Q26 84 28 74Z", c.body, c.line) + f("M78 85.6 Q64 89.4 54.6 83.8 Q66 82 72 74 L70 68 L76 70 L76 62 L82 66 L86 60 L91.6 62 Q94 71 89 79Z", W) + l("M45 86 Q38 82 40 72 M50 70 Q54 73 60 72", c.shade, 2.2) + l("M99 87.6 L97 90.6 M102 90 L99.6 92.4", c.line, 1.3, 0.7) + toes(c, 42, 103.6)) +
+    head(82, 44, both(p("M-15 -7 Q-23 -22 -20 -33 Q-8 -28 -3 -16Z", c.body, c.line) + f("M-14 -12 Q-19 -21 -17.6 -27.6 Q-10 -23 -7 -16Z", PINK)) + p("M0 -18 Q15 -18 18 -5 L22 4 L16 6 L15 11 L10 11 Q6 19 0 19 Q-6 19 -10 11 L-15 11 L-16 6 L-22 4 L-18 -5 Q-15 -18 0 -18Z", c.body, c.line) + f("M0 2 Q8 3 9 10 Q6 17.6 0 17.6 Q-6 17.6 -9 10 Q-8 3 0 2Z", W) + `<g class="blink"><ellipse cx="-8.2" cy="-2.4" rx="4.3" ry="4" fill="${BLUE}" stroke="${INK}" stroke-width="1.4"/><ellipse cx="8.2" cy="-2.4" rx="4.3" ry="4" fill="${GOLD}" stroke="${INK}" stroke-width="1.4"/><ellipse cx="-8.2" cy="-2.4" rx="1.8" ry="3.2" fill="${INK}"/><ellipse cx="8.2" cy="-2.4" rx="1.8" ry="3.2" fill="${INK}"/><circle cx="-6.8" cy="-4" r="1.2" fill="#fff"/><circle cx="9.6" cy="-4" r="1.2" fill="#fff"/></g>` + catNose(5) + whiskers(c, 10, 9)); },
 
-  // ── Cornish Rex — slim arched body, big high-set ears, egg head, CURLY marcel-wave coat ──
-  cornishrex: (c) => {
-    const o = { flare: -3, eLx: 31, eLy: 16, eRx: 89, eRy: 16, biL: 52, biR: 68, chL: 41, chY: 47, dip: 39 };
-    return `
-    ${floorShadow(60, 111, 26)}
-    ${tailThin(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      ${waves(c, [82, 90, 98])}
-      <path d="M46 60 q4 -3 8 0 M66 60 q4 -3 8 0" fill="none" stroke="${c.shade}" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
-      ${patch(c, 73, 17, 12)}
-      ${face(c, {})}
-    </g>`;
-  },
+  // Cornish Rex — greyhound of cats, side on: back arched high, tucked waist, needle legs, small egg head under huge ears, marcel-waved
+  // coat, whip tail (t1)
+  cornishrex: (c) => { const W = tint(c.body, 0.45); return floorShadow(60, 108, 42) +
+    tail(tube("M30 66 Q12 66 10 48 Q10 36 18 30", c.body, c.line, 2.8)) + p("M44 76 L54 90 L53 108 H61 L62 89 L54 74Z M74 78 L73 108 H81 L83 78Z", c.shade, c.line) +
+    body(p("M74 34 Q74 48 66 51 Q54 42 38 50 Q22 58 28 76 Q32 84 29 90 L32 108 H45 Q45 103 40 102 L38 90 L45 78 Q50 72 58 74 Q66 84 80 84 L82 108 H94 Q94 103 89 102 L90 78 Q95 66 91 54 V34Z", c.body, c.line) + f("M79 82.6 Q67 82 59.6 73.6 Q72 74 78 64 Q80 58 82 50 L90 50 Q93 66 88.8 78 L88.4 88 H81Z", W) +
+      l("M32 60 Q36 55 40 58 T48 55 T56 56 T63 57 M31 68 Q35 63 39 66 T47 63 T55 64 T64 65 M34 76 Q38 71 42 73 T50 68 M68 62 Q71 59 74 61", c.shade, 1.9) + toes(c, 89, 104) + toes(c, 40, 104)) +
+    head(83, 36, both(p("M-13 -4 Q-31 -14 -29 -28 Q-12 -29 -3 -14Z", c.body, c.line) + f("M-14 -9 Q-26 -17 -25 -24.6 Q-13 -24 -7 -14Z", PINK)) + p("M0 -16 Q14 -16 16 -4 Q16 4 10 9 Q8 20 0 20 Q-8 20 -10 9 Q-16 4 -16 -4 Q-14 -16 0 -16Z", c.body, c.line) + f("M-2 -5 Q0 -7 2 -5 L3 4 Q8 6 8 11 Q6 18.6 0 18.6 Q-6 18.6 -8 11 Q-8 6 -3 4Z", W) + l("M-7 -11.4 Q-3.4 -14.4 0 -11.6 T7 -12", c.shade, 1.9) + iris(7.4, -2.4, 4.2, GOLD, 3.6) + catNose(6)); },
 
-  // ── Ocicat — wild look, rows of solid THUMBPRINT spots, tabby scarab forehead, amber eyes ──
-  ocicat: (c) => {
-    const o = { flare: 0, eLx: 34, eLy: 22, eRx: 86, eRy: 22, chL: 42 };
-    return `
-    ${floorShadow(60, 111, 28)}
-    <g class="tail-wag"><path d="M80 98 Q104 94 99 74 Q97 63 86 66 Q95 72 88 84 Q82 92 74 91 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/><g stroke="${c.shade}" stroke-width="2.4" stroke-linecap="round" opacity=".8"><path d="M97 72 h6 M93 82 h6"/></g></g>
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      ${patch(c, 73, 18, 13)}
-      ${foreM(c, 55)}
-      ${[[43, 88], [53, 92], [63, 92], [73, 88], [48, 102], [60, 104], [72, 102], [38, 76], [82, 76]].map(([x, y]) => spot(c, x, y, 3.2)).join("")}
-      ${face(c, { iris: AMBER })}
-    </g>`;
-  },
+  // Ocicat — tawny athlete reared up on its haunches with a paw out to play, thumbprint spots in rows, barred legs, long dark-tipped tail (t2)
+  ocicat: (c) => { const W = belly(c), D = deepen(c.shade, 0.5), S = (x, y, a = 3, b = 2.3) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${D}"/>`; return floorShadow(58, 108, 40) +
+    tail(tube("M38 100 Q18 104 12 90 Q9 78 17 70", c.body, c.line, 4) + l("M22 97 L20 103 M11 92 L17 89 M9.6 82 L15.4 82.6", D, 2.4) + l("M14.6 73 L17 70", D, 4)) +
+    tube("M74 70 Q90 74 98 64", c.shade, c.line, 5.4) +
+    body(p("M48 48 Q36 60 32 78 Q26 100 36 108 H88 Q94 103 86 100 Q84 90 82 84 Q86 66 76 48Z", c.body, c.line) + f("M62 60 Q56 80 68 98 Q80 96 80.6 84 Q84 68 76 56Z", W) + l("M70 107 Q72 92 58 86 Q46 86 42 94", c.shade, 2.3) + S(43, 64) + S(40, 73) + S(50, 58) + S(51, 68) + S(38, 83) + S(48, 78) + S(55, 77, 2.4, 2) + S(37, 93, 2.6, 2.2) + S(50, 93) + S(59, 95, 2.6, 2.2) + S(46, 101, 2.6, 2) + S(56, 102, 2.6, 2) + toes(c, 84, 104)) +
+    tube("M68 74 Q80 90 97 84", c.body, c.line, 6) + f("M60 66 Q70 64 75 74 L77 78 L73 82 Q64 84 59 78Z", c.body) + l("M79 81 L75.6 87.4 M86 82 L84.6 89", D, 2.4) + l("M96 81.6 L99.4 82.6 M96.4 85.4 L99.6 85.4", c.line, 1.3, 0.8) +
+    head(62, 36, both(p("M-18 -7 Q-26 -21 -23 -28 Q-11 -26 -5 -16Z", c.body, c.line) + f("M-16.4 -11 Q-22 -19 -20.4 -24 Q-13 -22 -8.6 -16Z", PINK)) + p("M0 -18 Q18 -18 21 -4 Q22 6 13 11 Q8 20 0 20 Q-8 20 -13 11 Q-22 6 -21 -4 Q-18 -18 0 -18Z", c.body, c.line) + f("M0 2 Q9 3 11 10 Q7 18.6 0 18.6 Q-7 18.6 -11 10 Q-9 3 0 2Z", W) + l("M-3 -15.6 L-5 -9.6 M3 -15.6 L5 -9.6 M0 -15.6 V-12 M-19.6 1 L-14 3 M19.6 1 L14 3 M-17 6.6 L-12.6 7.4 M17 6.6 L12.6 7.4", D, 2.1) + iris(9, -2.4, 4.4, GOLD, 4) + catNose(5.4) + whiskers(c, 12, 9)); },
 
-  // ── Chartreux — robust round build, full cheeks, the famous SMILE, copper-orange eyes ──
-  chartreux: (c) => {
-    const o = { flare: 4, eLx: 39, eLy: 25, eRx: 81, eRy: 25, biL: 53, biR: 67, biY: 44, dip: 44, chL: 43, chY: 51 };
-    return `
-    ${floorShadow(60, 111, 33)}
-    ${tailCurl(c, c.body)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      <ellipse cx="46" cy="73" rx="8.5" ry="8" fill="${tint(c.body, 0.1)}"/>${mirror(`<ellipse cx="46" cy="73" rx="8.5" ry="8" fill="${tint(c.body, 0.1)}"/>`)}
-      ${patch(c, 74, 19, 13)}
-      ${face(c, { er: 4.4, iris: COPPER, smile: true, mzY: 74 })}
-    </g>`;
-  },
+  // Chartreux — "a potato on toothpicks": stout woolly body on thin legs, seen from the front, round jowls, copper eyes, a set smile (t1)
+  chartreux: (c) => { const W = tint(c.body, 0.42); return floorShadow(60, 108, 36) +
+    tail(p("M84 82 Q104 80 105 60 Q105 48 97 47 Q89 49 91 58 Q92 66 80 68Z", c.body, c.line)) + p("M38 90 V104 Q38 108 42 108 H50 V90Z M82 90 V104 Q82 108 78 108 H70 V90Z", c.shade, c.line) +
+    body(p("M46 88 L46 104 Q45 108.4 50 108.4 H55 Q59 108.4 59 104 V92 H61 V104 Q61 108.4 65 108.4 H70 Q75 108.4 74 104 L74 88Z", c.body, c.line) + p("M60 52 Q92 52 94 76 Q94 98 60 99 Q26 98 26 76 Q28 52 60 52Z", c.body, c.line) + f("M46 70 Q44 94 60 94.6 Q76 94 74 70Z", W) + f("M47.4 96 H57.8 V101 H47.4Z M62.2 96 H72.6 V101 H62.2Z", c.body) + l("M33 74 l2 4 M37 82 l2 4 M31 82 l2 4 M87 74 l-2 4 M83 82 l-2 4 M89 82 l-2 4", c.shade, 2.2) + toes(c, 52, 104) + toes(c, 68, 104)) +
+    head(60, 42, both(p("M-17 -14 Q-22 -26 -18 -32 Q-9 -29 -5 -20Z", c.body, c.line) + f("M-14.8 -17 Q-17.6 -24 -15.6 -27.6 Q-10.6 -25 -8.6 -20Z", PINK)) + p("M0 -21 Q18 -22 23 -7 Q32 2 28 13 Q20 24 0 24 Q-20 24 -28 13 Q-32 2 -23 -7 Q-18 -22 0 -21Z", c.body, c.line) + f("M0 6 Q6 2 11 6 Q16 12 10 17 Q5 20.6 0 20 Q-5 20.6 -10 17 Q-16 12 -11 6 Q-6 2 0 6Z", W) + iris(11, -3, 5.4, COPPER) + f("M-3 6 Q0 4.6 3 6 Q2 9 0 9.4 Q-2 9 -3 6Z", c.line) + l("M0 9.4 V11 M-13 8 Q-9 14.6 0 11.6 Q9 14.6 13 8", INK, 1.6) + whiskers(c, 18, 11, 10)); },
 
-  // ── Devon Rex — pixie elf face, HUGE low-set bat ears, big eyes, curly coat ──
-  devonrex: (c) => {
-    const o = { flare: -2, eLx: 24, eLy: 27, eRx: 96, eRy: 27, biL: 50, biR: 70, biY: 44, chL: 42, chY: 46, dip: 40 };
-    return `
-    ${floorShadow(60, 111, 26)}
-    ${tailThin(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, c.shade)}
-      ${waves(c, [84, 92])}
-      ${patch(c, 72, 17, 12)}
-      ${face(c, { eL: 50, eR: 70, eY: 64, er: 4.9 })}
-    </g>`;
-  },
+  // Devon Rex — a pixie: enormous low-set ears, elfin wedge face, saucer eyes, slim crouch ready to pounce, loose curls (t1)
+  devonrex: (c) => { const W = tint(c.body, 0.42); return floorShadow(60, 108, 40) +
+    tail(tube("M30 86 Q12 84 11 66 Q12 56 20 54", c.body, c.line, 3.2)) +
+    body(p("M28 82 Q30 64 50 64 L82 66 Q92 76 88 90 L90 102 Q96 103 95 108 H80 L76 96 Q66 98 58 94 Q56 100 59 104 Q62 106 60 108 H34 Q26 102 28 82Z", c.body, c.line) + f("M75 94.6 Q66 96 59.6 92.6 Q68 90 70 78 L88 76 Q90 84 86.6 90 L88 98 H79Z", W) + p("M66 90 L64 102 Q59 103 60 108 H74 L76 94", c.body, c.line, 2.2) + l("M34 84 q3 -4 6 0 q3 4 6 0 M36 92 q3 -4 6 0 q3 4 6 0 M40 74 q3 -4 6 0 q3 4 6 0 M40 100 q3 -4 6 0 q3 4 5 0 M54 82 q3 -4 6 0 q2 3 4 1", c.shade, 2) + toes(c, 90, 104) + toes(c, 68, 104.6)) +
+    head(68, 48, both(p("M-15 5 Q-36 0 -42 -20 Q-36 -32 -20 -28 Q-10 -24 -8 -14Z", c.body, c.line) + f("M-18 0 Q-32 -4 -37 -19 Q-32 -27 -21 -24 Q-15 -20 -16 -10Z", PINK)) + p("M0 -21 Q16 -21 21 -7 Q25 3 17 10 Q11 13 10 18 Q6 24 0 24 Q-6 24 -10 18 Q-11 13 -17 10 Q-25 3 -21 -7 Q-16 -21 0 -21Z", c.body, c.line) + f("M0 6 Q8 7 8.6 15 Q5 22.4 0 22.4 Q-5 22.4 -8.6 15 Q-8 7 0 6Z", W) + l("M-9 -14 q3 -4 6 0 q3 4 6 0 q3 -4 6 0", c.shade, 2) + iris(10, -1, 7, "#b7dc5e") + catNose(9)); },
 
-  // ── Snowshoe Cat — short-hair colourpoint, WHITE inverted-V blaze + white paws, blue eyes ──
-  snowshoecat: (c) => {
-    const o = { flare: 0, eLx: 34, eLy: 22, eRx: 86, eRy: 22, chL: 42 };
-    const mitt = `<ellipse cx="49" cy="107" rx="7.5" ry="5" fill="${WHITE}" stroke="${c.line}" stroke-width="1.8"/>`;
-    return `
-    ${floorShadow(60, 111, 28)}
-    ${tailPoint(c)}
-    <g class="breathe">
-      ${sit(c, o)}
-      ${earsIn(o, deepen(c.body, 0.25))}
-      <path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".8"/>${mirror(`<path d="M34 24 L41 49 L54 43 Q47 34 34 24 Z" fill="${c.shade}" opacity=".8"/>`)}
-      ${mitt}${mirror(mitt)}
-      ${patch(c, 72, 19, 14)}
-      <path d="M60 60 Q48 64 50 78 Q60 88 70 78 Q72 64 60 60 Z" fill="${c.shade}" opacity=".78"/>
-      <path d="M54 60 Q60 62 66 60 L61 80 Q60 82 59 80 Z" fill="${WHITE}"/>
-      ${eyesOf(51, 69, 66, 4.2, BLUE)}${muzz(c, 60, 78)}${whisk(c)}
-    </g>`;
-  },
+  // Snowshoe Cat — lying like a sphinx in profile, dark points, white inverted V on the face, snow-white boots and bib, blue eyes (t1)
+  snowshoecat: (c) => { const D = deepen(c.shade, 0.42), M = tint(c.body, 0.15), W = "#ffffff", L = deepen(c.line, 0.15); return floorShadow(60, 106, 48) +
+    tail(tube("M20 88 Q9 74 13 58 Q17 48 26 50", D, L, 4.4)) +
+    body(p("M14 90 Q16 70 40 67 Q58 68 68 56 H96 Q104 72 100 88 L98 106 H24 Q14 102 14 90Z", M, L) + f("M74 64 H97.6 Q102 76 98.6 88 L98 100 H78 Q70 84 74 64Z", W) + p("M20 104 Q18 82 38 80 Q56 82 57 96 L70 98 Q76 102 73 107.6 H28 Q21 107 20 104Z", M, L, 2.2) + p("M58 97 L70 98 Q76 102 73 107.6 H54 Q53 101 58 97Z", W, L, 2.2) + p("M76 94 H100 Q113 96 113 102 Q112 107.6 104 107.6 H76 Q72 100 76 94Z", D, L, 2.2) + p("M96 94.4 H101 Q113 96 113 102 Q112 107.6 104 107.6 H95 Q93 100 96 94.4Z", W, L, 2.2) + l("M106 101 h4 M105 104.4 h4 M66 102 h4", L, 1.3, 0.7)) +
+    head(82, 42, both(p("M-20 -9 Q-26 -25 -22 -32 Q-11 -28 -5 -18Z", D, L) + f("M-17.6 -13 Q-22 -22 -20 -27 Q-13 -24 -9.4 -18Z", PINK)) + p("M0 -20 Q20 -20 23 -5 Q24 7 15 13 Q8 21 0 21 Q-8 21 -15 13 Q-24 7 -23 -5 Q-20 -20 0 -20Z", M, L) + f("M0 -18.6 Q18 -17 20 -4 Q20 6 13 9 L0 -8 L-13 9 Q-20 6 -20 -4 Q-18 -17 0 -18.6Z", D) + f("M0 -12 Q3 -3 14 8 Q14 12 12 14 Q7 19.6 0 19.6 Q-7 19.6 -12 14 Q-14 12 -14 8 Q-3 -3 0 -12Z", W) + iris(10.4, -3, 5, BLUE) + catNose(6) + whiskers({ line: L }, 13, 10, 10)); },
 };
-
-export const ROSTER_CATBREEDS = [
-  { n: "Maine Coon",            e: "🐈", tier: 2, float: false },
-  { n: "Bengal",                e: "🐆", tier: 2, float: false },
-  { n: "Sphynx",                e: "🐈", tier: 2, float: false },
-  { n: "Ragdoll",               e: "🐱", tier: 2, float: false },
-  { n: "Russian Blue",          e: "🐈", tier: 2, float: false },
-  { n: "Scottish Fold",         e: "🐱", tier: 1, float: false },
-  { n: "Abyssinian",            e: "🐈", tier: 2, float: false },
-  { n: "British Shorthair",     e: "🐱", tier: 1, float: false },
-  { n: "Norwegian Forest Cat",  e: "🐈", tier: 2, float: false },
-  { n: "Munchkin",              e: "🐱", tier: 1, float: false },
-  { n: "Savannah Cat",          e: "🐆", tier: 2, float: false },
-  { n: "Burmese",               e: "🐈", tier: 1, float: false },
-  { n: "Birman",                e: "🐱", tier: 2, float: false },
-  { n: "Manx",                  e: "🐈", tier: 1, float: false },
-  { n: "Turkish Angora",        e: "🐱", tier: 2, float: false },
-  { n: "Cornish Rex",           e: "🐈", tier: 1, float: false },
-  { n: "Ocicat",                e: "🐆", tier: 2, float: false },
-  { n: "Chartreux",             e: "🐱", tier: 1, float: false },
-  { n: "Devon Rex",             e: "🐈", tier: 1, float: false },
-  { n: "Snowshoe Cat",          e: "🐱", tier: 1, float: false },
-];

@@ -1,515 +1,313 @@
-// aliens.js — BESPOKE hand-drawn SVG art for ALIENS (extraterrestrial creatures — NADO Pets).
-// Each entry is an original, on-spot drawing of ONE creature — no shared/parameterized bodies.
-// Contract: inner markup of <svg viewBox="0 0 120 120">, creature centered ~(60,64), within x,y ∈ [8,114].
-// HOUSE STYLE: ONE continuous silhouette (c.body fill + c.line outline sw 3.2, linejoin round);
-// appendages (tentacles/legs/arms/antennae) tuck BEHIND the body rooted inside it — NOTHING floats;
-// two-tone depth via belly(c) + c.shade; a clean cute face. Coats recolour at hatch, so hues come
-// from `c` (c.body/c.shade/c.line) — only alien GLOW accents are fixed tints.
-import { INK, ceye, eye, eyes, floorShadow, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// pets-art/aliens.js — hand-drawn SVG art for the ALIENS batch (visitors from other worlds, all original designs).
+// Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120, all paint within 6..114.
+// Each alien is built on its own body plan (walker, floater, crystal, rider, slug), so the silhouettes tell them apart.
+// Colours come from the coat (body/shade/line); fixed accents only for eyes, glows, suits, stone and metal.
+import { INK, ceye, floorShadow, belly, tint, deepen, tube, mirror, eyeInk } from "../pets-draw.js";
 
-const GLOW = "#7fe3ff";   // cyan energy glow / cores / slit eyes
-const GLOWG = "#eafff4";  // pale bio-luminescent sheen
-const VOID = "#a15cf0";   // cosmic purple / nebula accent
+const GLOW = "#7fe3ff", GOLD = "#ffd166", STAR = "#fdf6d8", MAW = "#7c2b38", TONGUE = "#ef8a8f", STEEL = "#c9d3de", STEEL_D = "#566374";
+const star = (x, y, r) => `<path d="M${x} ${y - r} L${x + r * .3} ${y - r * .3} L${x + r} ${y} L${x + r * .3} ${y + r * .3} L${x} ${y + r} L${x - r * .3} ${y + r * .3} L${x - r} ${y} L${x - r * .3} ${y - r * .3} Z" fill="${STAR}"/>`;
 
-// a glowing energy orb (soft halo + disc + catchlight)
-const core = (x, y, r, col = GLOW) =>
-  `<circle cx="${x}" cy="${y}" r="${(r + 2.6).toFixed(1)}" fill="${col}" opacity=".22"/>` +
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${INK}" stroke-width="1.2"/>` +
-  `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.3).toFixed(1)}" r="${(r * 0.32).toFixed(1)}" fill="#fff"/>`;
-// a tiny 4-point sparkle star
-const star = (x, y, s, col = "#fff") =>
-  `<path d="M${x} ${(y - s).toFixed(1)} L${(x + s * 0.3).toFixed(1)} ${(y - s * 0.3).toFixed(1)} L${(x + s).toFixed(1)} ${y} L${(x + s * 0.3).toFixed(1)} ${(y + s * 0.3).toFixed(1)} L${x} ${(y + s).toFixed(1)} L${(x - s * 0.3).toFixed(1)} ${(y + s * 0.3).toFixed(1)} L${(x - s).toFixed(1)} ${y} L${(x - s * 0.3).toFixed(1)} ${(y - s * 0.3).toFixed(1)} Z" fill="${col}"/>`;
-// a big glossy eyeball (white sclera + coloured/ink iris) — for stalk & compound eyes
-const ball = (x, y, r, iris = INK, line) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${line}" stroke-width="2.4"/>` +
-  `<circle cx="${x}" cy="${(y + r * 0.12).toFixed(1)}" r="${(r * 0.48).toFixed(1)}" fill="${iris}"/>` +
-  `<circle cx="${(x - r * 0.28).toFixed(1)}" cy="${(y - r * 0.28).toFixed(1)}" r="${(r * 0.2).toFixed(1)}" fill="#fff"/>`;
+// local shorthands: P = outlined shape, S = bare stroke, F = bare fill, D = dot, two = a part and its mirror twin,
+// look = a glossy eye that gets a pale rim on dark coats, so it never sinks into the head
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const S = (d, l, w = 1.8, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const D = (x, y, r, f, l, w = 1.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${l ? ` stroke="${l}" stroke-width="${w}"` : ""}/>`;
+const two = (m) => m + mirror(m);
+const look = (c, x, y, r = 4) => (eyeInk(c) === INK ? "" : `<ellipse cx="${x}" cy="${y}" rx="${r + 1.5}" ry="${(r * 1.15 + 1.5).toFixed(1)}" fill="${tint(c.body, 0.78)}"/>`) + ceye(x, y, r);
 
 export const ART_ALIENS = {
-  // ── Grey Alien — classic bulb-head visitor: huge cranium, black slanted almond eyes, thin limbs (front)
-  greyalien: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 22)}
-    <g class="tail-wag">
-      ${tube("M46 68 Q32 72 27 84", c.body, c.line, 4.5)}
-      ${tube("M74 68 Q88 72 93 84", c.body, c.line, 4.5)}
-      <path d="M27 84 l-3.5 4 m3.5 -4 l0 5 m0 -5 l3.5 4 M93 84 l-3.5 4 m3.5 -4 l0 5 m0 -5 l3.5 4" stroke="${c.line}" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-      ${tube("M50 92 Q46 102 44 110", c.shade, c.line, 4.5)}
-      ${tube("M70 92 Q74 102 76 110", c.shade, c.line, 4.5)}
-    </g>
-    <g class="breathe">
-      <path d="M34 44 Q34 16 60 16 Q86 16 86 44 Q86 60 73 65 Q80 74 77 92 Q74 106 60 106 Q46 106 43 92 Q40 74 47 65 Q34 60 34 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="88" rx="12" ry="14" fill="${B}"/>
-      <path d="M42 38 Q51 29 60 31 Q53 34 48 43 Z" fill="#fff" opacity=".2"/>
-      <path d="M43 48 Q52 41 56 51 Q52 60 44 55 Q39 51 43 48 Z" fill="${INK}"/>
-      <path d="M77 48 Q68 41 64 51 Q68 60 76 55 Q81 51 77 48 Z" fill="${INK}"/>
-      <circle cx="47" cy="49" r="1.3" fill="#fff" opacity=".85"/><circle cx="73" cy="49" r="1.3" fill="#fff" opacity=".85"/>
-      <circle cx="57" cy="62" r="0.9" fill="${c.line}"/><circle cx="63" cy="62" r="0.9" fill="${c.line}"/>
-      <path d="M54 68 q6 3.5 12 0" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-    </g>`;
-  },
+  // ── Grey Alien — the classic visitor: huge pear-shaped head, slanted glossy black eyes, thin neck, one hand raised ──
+  greyalien: (c) => { const B = belly(c), eyeL = `<g class="blink">${P("M56 47 C52 38 42 32 32 33 C30 44 38 55 50 56 C55 56 58 52 56 47 Z", "#12141c", c.line, 2)}${F("M36 37 C40 37 44 39 47 42 C42 42 38 41 36 37 Z", "#fff", .9)}${D(49, 50, 1.6, "#8fa3c8")}</g>`; return `
+    ${floorShadow(60, 107, 27)}
+    ${two(P("M58 88 C52 92 50 98 50 102 C45 102 42 105 42 108 H58 Z", c.shade, c.line))}
+    <g class="tail-wag">${tube("M74 78 C86 80 92 72 94 62", c.body, c.line, 5.6)}${S("M94 62 L88 54 M94 62 L95 51 M94 62 L102 55", c.line, 5.4)}${S("M94 62 L88 54 M94 62 L95 51 M94 62 L102 55", c.body, 2.6)}</g>
+    ${tube("M46 78 C38 84 36 90 38 97", c.body, c.line, 5.6)}${S("M38 97 L34 102 M38 97 L40 103", c.line, 5)}${S("M38 97 L34 102 M38 97 L40 103", c.body, 2.4)}
+    <g class="breathe">${P("M52 66 H68 C76 70 78 76 76 84 C74 92 70 98 60 98 C50 98 46 92 44 84 C42 76 44 70 52 66 Z", c.body, c.line)}${F("M60 74 C53 74 51 80 52 86 C53 92 56 95 60 95 C64 95 67 92 68 86 C69 80 67 74 60 74 Z", B)}</g>
+    <g class="head-tilt">
+      ${P("M60 8 C36 8 19 22 20 40 C21 56 42 72 60 72 C78 72 99 56 100 40 C101 22 84 8 60 8 Z", c.body, c.line)}
+      ${F("M54 12 C38 13 26 22 25 36 C32 24 42 18 56 17 Z", tint(c.body, .5), .85)}
+      ${eyeL}${mirror(`<g class="blink">${P("M56 47 C52 38 42 32 32 33 C30 44 38 55 50 56 C55 56 58 52 56 47 Z", "#12141c", c.line, 2)}</g>`)}<g class="blink">${F("M74 41 C77 38 81 36.6 85 37 C83 40 79 42 74 41 Z", "#fff", .9)}${D(68, 50, 1.6, "#8fa3c8")}</g>
+      ${D(57.8, 58, 1, c.line)}${D(62.2, 58, 1, c.line)}${S("M54 63.4 Q60 67.4 66 63.4", eyeInk(c), 2.2)}
+    </g>`; },
 
-  // ── Little Green Man — cheery pint-size humanoid: round head, bobbing antennae, stubby arms & legs (front)
-  littlegreenman: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 20)}
-    <g class="tail-wag">
-      <path d="M52 30 Q46 14 40 9" fill="none" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M68 30 Q74 14 80 9" fill="none" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-      ${core(40, 9, 3.2, GLOW)}${core(80, 9, 3.2, GLOW)}
-      ${tube("M44 70 Q30 74 26 86", c.body, c.line, 5)}
-      ${tube("M76 70 Q90 74 94 86", c.body, c.line, 5)}
-      <circle cx="26" cy="87" r="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
-      <circle cx="94" cy="87" r="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
-    </g>
-    <g class="breathe">
-      <rect x="49" y="92" width="9" height="18" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>
-      <rect x="62" y="92" width="9" height="18" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M40 44 Q40 24 60 24 Q80 24 80 44 Q80 54 72 58 Q82 62 82 80 Q82 98 60 100 Q38 98 38 80 Q38 62 48 58 Q40 54 40 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="80" rx="15" ry="13" fill="${B}"/>
-      <path d="M44 36 Q53 28 61 30 Q54 33 49 41 Z" fill="#fff" opacity=".2"/>
-      ${ceye(52, 44, 4.2)}${ceye(68, 44, 4.2)}
-      <path d="M53 53 q7 5 14 0" fill="none" stroke="${c.line}" stroke-width="1.7" stroke-linecap="round"/>
-    </g>`;
-  },
+  // ── Little Green Man — cheerful pocket visitor: round ears, waving hands, twin antennae, silver suit with a ringed-planet badge ──
+  littlegreenman: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 30)}
+    ${two(P("M58 88 H44 L42 100 C36 101 34 105 35 108 H57 Z", STEEL_D, INK, 2.2))}
+    ${two(`<g class="tail-wag">${tube("M44 72 C32 76 20 72 16 64", STEEL, STEEL_D, 8)}${P("M15 66 C9 65 7 59 8 54 L13 57 L14 49 L19 55 L24 53 C24 60 22 66 15 66 Z", c.body, c.line, 2)}</g>`)}
+    <g class="breathe">${P("M46 64 H74 C80 72 82 84 78 95 C68 99 52 99 42 95 C38 84 40 72 46 64 Z", STEEL, STEEL_D)}${S("M41 85 C52 89 68 89 79 85", STEEL_D, 4)}${D(60, 87.6, 3.4, GOLD, STEEL_D, 1.6)}${D(60, 76, 4.6, c.shade, STEEL_D, 1.6)}${S("M52.6 78.6 C56 79.6 64 76.4 67.4 73", "#fff", 2)}${P("M44 64 C50 59 70 59 76 64 C72 70 48 70 44 64 Z", "#fff", STEEL_D, 2)}</g>
+    <g class="head-tilt">
+      ${two(tube("M48 24 C46 18 42 14 36 13", c.shade, c.line, 3) + D(35, 12.6, 4.4, GOLD, c.line, 2) + D(26, 43, 7, c.body, c.line, 2.4) + D(25, 43, 3, B))}
+      ${P("M60 18 C40 18 28 30 28 43 C28 57 42 66 60 66 C78 66 92 57 92 43 C92 30 78 18 60 18 Z", c.body, c.line)}
+      ${F("M54 22 C43 23 35 29 33 37 C40 30 48 27 57 26 Z", tint(c.body, .5), .8)}
+      ${D(45, 42, 8.4, "#fff", c.line, 2)}${D(75, 42, 8.4, "#fff", c.line, 2)}${ceye(46.4, 42.6, 5)}${ceye(73.6, 42.6, 5)}
+      ${P("M50 54 C56 56.4 64 56.4 70 54 C69 61 65 63 60 63 C55 63 51 61 50 54 Z", MAW, c.line, 1.8)}${F("M54 60.4 C57 57.6 63 57.6 66 60.4 C63 62.6 57 62.6 54 60.4 Z", TONGUE)}${D(36.6, 52, 2.4, c.shade)}${D(83.4, 52, 2.4, c.shade)}
+    </g>`; },
 
-  // ── Xeno Hound — sleek predatory alien beast: raised elongated crest-skull, glowing eye, fanged jaw, whip tail (profile)
-  xenohound: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      ${tube("M38 82 Q16 86 12 66 Q10 54 22 54", c.body, c.line, 6)}
-      <path d="M22 54 l-9 -5 l3 8 l-8 2 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
+  // ── Xenohound — six-legged tracking dog of another world: webbed crest, four eyes, finned tail, glowing flank spots ──
+  xenohound: (c) => { const B = belly(c); return `
+    ${floorShadow(56, 107, 46)}
+    <g class="tail-wag">${P("M30 62 C18 60 10 50 9 36 L17 41 L20 32 L26 42 C28 50 32 54 38 56 Z", c.shade, c.line)}${S("M17 41 L25 54 M21 38 L29 53", c.line, 1.4, .5)}</g>
+    ${P("M28 78 L24 94 L28 100 C24 101 23 105 24 107 H36 L38 80 Z M50 82 L48 100 C44 101 43 105 44 107 H56 L58 82 Z M68 80 L70 100 C66 101 65 105 66 107 H78 L78 78 Z", c.shade, c.line)}
     <g class="breathe">
-      <rect x="40" y="82" width="8" height="22" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <rect x="62" y="82" width="8" height="22" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M28 82 Q24 60 46 56 Q60 54 72 56 Q77 43 90 43 Q106 43 109 58 Q110 63 103 63 L98 57 Q94 66 85 66 Q88 78 80 82 Q54 88 38 84 Q28 86 28 82 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 56 Q66 46 84 49 Q70 51 60 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M42 80 Q60 86 78 80 Q60 84 42 80 Z" fill="${B}"/>
-      <rect x="48" y="82" width="8" height="20" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <rect x="70" y="82" width="8" height="20" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      ${core(96, 55, 3.6, GLOW)}
-      <path d="M97 61 q5 1 9 -1" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M99 62 l1.2 3 l1.3 -3 Z M103 62 l1.2 3 l1.3 -3 Z" fill="#fff" stroke="${c.line}" stroke-width="0.5" stroke-linejoin="round"/>
-    </g>`;
-  },
-
-  // ── Tentacle Beast — one huge cyclopean eye above a nest of suckered tentacles, round gelatin body
-  tentaclebeast: (c) => {
-    const B = belly(c);
-    const arm = (d) => tube(d, c.body, c.line, 6);
-    return `
-    ${floorShadow(60, 114, 28)}
-    <g class="tail-wag">
-      ${arm("M42 82 Q34 98 28 110")}
-      ${arm("M52 86 Q48 100 44 113")}
-      ${arm("M60 88 Q60 102 60 114")}
-      ${arm("M68 86 Q72 100 76 113")}
-      ${arm("M78 82 Q86 98 92 110")}
-      ${[[35, 96], [45, 104], [60, 104], [75, 104], [85, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c.shade}"/>`).join("")}
-    </g>
-    <g class="breathe">
-      <path d="M28 58 Q28 28 60 28 Q92 28 92 58 Q92 82 60 88 Q28 82 28 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="74" rx="22" ry="11" fill="${B}" opacity=".7"/>
-      <path d="M38 46 Q52 36 66 40 Q52 44 46 54 Z" fill="#fff" opacity=".18"/>
-      <circle cx="60" cy="53" r="16" fill="#fff" stroke="${c.line}" stroke-width="2.6"/>
-      <circle cx="60" cy="54" r="9" fill="${GLOW}"/>
-      <circle cx="60" cy="55" r="5" fill="${INK}"/>
-      <circle cx="56.5" cy="51" r="2.2" fill="#fff"/>
-    </g>`;
-  },
-
-  // ── Blob Alien — happy gooey glob: wobbly translucent body with drippy base, trio of stalkless eyes, sheen
-  blobalien: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 28)}
-    <g class="tail-wag">
-      <path d="M92 50 Q102 50 102 60 Q102 70 92 68 Q88 60 92 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round" opacity=".92"/>
-    </g>
-    <g class="breathe">
-      <ellipse cx="60" cy="70" rx="37" ry="31" fill="${GLOWG}" opacity=".18"/>
-      <path d="M26 62 Q26 34 60 34 Q94 34 94 62 Q94 88 88 98 Q82 92 76 98 Q70 92 64 98 Q58 92 52 98 Q46 92 40 98 Q34 92 30 96 Q23 90 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round" opacity=".93"/>
-      <path d="M40 46 Q54 38 66 42 Q52 46 46 56 Z" fill="#fff" opacity=".4"/>
-      <ellipse cx="50" cy="80" rx="10" ry="6" fill="${c.shade}" opacity=".4"/>
-      ${ceye(45, 56, 4)}${ceye(60, 56, 4)}${ceye(75, 56, 4)}
-      <path d="M54 70 q6 5 12 0" fill="none" stroke="${c.line}" stroke-width="1.7" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Insectoid — upright mantis-alien: heart-shaped head, giant glossy compound eyes, folded raptorial arms, thin legs
-  insectoid: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 20)}
-    <g class="tail-wag">
-      <path d="M50 74 L34 88 M50 82 L36 100 M70 74 L86 88 M70 82 L84 100" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-      ${tube("M54 66 Q44 70 46 80", c.shade, c.line, 4)}
-      ${tube("M46 80 Q50 86 58 83", c.shade, c.line, 4)}
-      ${tube("M66 66 Q76 70 74 80", c.shade, c.line, 4)}
-      ${tube("M74 80 Q70 86 62 83", c.shade, c.line, 4)}
-    </g>
-    <g class="breathe">
-      <path d="M50 40 Q60 27 70 40 Q68 49 61 51 L63 60 Q75 62 73 84 Q71 102 60 104 Q49 102 47 84 Q45 62 57 60 L59 51 Q52 49 50 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="80" rx="9" ry="15" fill="${B}"/>
-      <path d="M54 68 h12 M53 76 h14 M54 88 h12" stroke="${c.line}" stroke-width="1.2" opacity=".4"/>
-      <ellipse cx="51" cy="42" rx="6.5" ry="8" fill="${deepen(c.body, 0.25)}" stroke="${c.line}" stroke-width="2.2"/>
-      <ellipse cx="69" cy="42" rx="6.5" ry="8" fill="${deepen(c.body, 0.25)}" stroke="${c.line}" stroke-width="2.2"/>
-      <circle cx="49" cy="39" r="2" fill="${GLOW}" opacity=".85"/><circle cx="67" cy="39" r="2" fill="${GLOW}" opacity=".85"/>
-      <circle cx="52.5" cy="44" r="1.2" fill="#fff"/><circle cx="70.5" cy="44" r="1.2" fill="#fff"/>
-      <path d="M55 51 q5 3 10 0" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Crystal Alien — living gemstone: faceted diamond body, glowing inner core, shard limbs, bright gem eyes
-  crystalalien: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">
-      <path d="M40 62 L24 58 L30 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M80 62 L96 58 L90 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M40 96 L34 108 L48 106 Z M80 96 L86 108 L72 106 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M60 26 L84 50 L78 92 L60 104 L42 92 L36 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 26 L60 104 M36 50 L60 60 M84 50 L60 60 M42 92 L60 60 L78 92" stroke="${c.line}" stroke-width="1.3" opacity=".4" fill="none"/>
-      <path d="M60 26 L36 50 L60 60 Z" fill="${tint(c.body, 0.22)}"/>
-      <path d="M84 50 L60 60 L78 92 Z" fill="${deepen(c.body, 0.14)}"/>
-      ${core(60, 74, 5.5, GLOW)}
-      <path d="M49 48 l4 5 l-5 3 l-3 -6 Z" fill="${GLOWG}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M71 48 l-4 5 l5 3 l3 -6 Z" fill="${GLOWG}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <circle cx="50" cy="51" r="1.5" fill="${INK}"/><circle cx="70" cy="51" r="1.5" fill="${INK}"/>
-      <path d="M54 58 q6 3 12 0" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Floating Brain — psychic hovering brain: wrinkled twin-lobe dome, dangling nerve tendrils, little face (float)
-  floatingbrain: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 114, 20)}
-    <g class="tail-wag">
-      ${tube("M46 74 Q42 92 38 106", c.shade, c.line, 4.5)}
-      ${tube("M56 78 Q54 94 52 110", c.shade, c.line, 4.5)}
-      ${tube("M64 78 Q66 94 68 110", c.shade, c.line, 4.5)}
-      ${tube("M74 74 Q78 92 82 106", c.shade, c.line, 4.5)}
-    </g>
-    <g class="breathe">
-      <path d="M30 54 Q30 30 60 30 Q90 30 90 54 Q90 74 74 80 Q60 84 46 80 Q30 74 30 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 32 Q55 52 60 82" fill="none" stroke="${c.line}" stroke-width="2.2" opacity=".7"/>
-      <path d="M36 48 q6 -6 11 0 q5 6 11 0 M35 60 q6 -5 11 0 q5 5 11 0" fill="none" stroke="${c.line}" stroke-width="1.5" opacity=".5"/>
-      <path d="M62 48 q6 -6 11 0 q5 6 10 0 M62 60 q6 -5 11 0 q5 5 10 0" fill="none" stroke="${c.line}" stroke-width="1.5" opacity=".5"/>
-      <ellipse cx="60" cy="72" rx="16" ry="9" fill="${B}" opacity=".7"/>
-      ${ceye(52, 68, 3.6)}${ceye(68, 68, 3.6)}
-      <path d="M54 76 q6 4 12 0" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Eye Stalk — a plump body sprouting two long stalks each capped by a big watchful eyeball (front)
-  eyestalk: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 22)}
-    <g class="tail-wag">
-      ${tube("M52 66 Q45 44 47 30", c.body, c.line, 5)}
-      ${tube("M68 66 Q75 44 73 30", c.body, c.line, 5)}
-      ${ball(47, 28, 10, INK, c.line)}
-      ${ball(73, 28, 10, INK, c.line)}
-    </g>
-    <g class="breathe">
-      <path d="M32 80 Q32 60 60 60 Q88 60 88 80 Q88 100 60 102 Q32 100 32 80 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="20" ry="11" fill="${B}"/>
-      <path d="M40 72 Q52 64 66 68 Q52 72 46 80 Z" fill="#fff" opacity=".16"/>
-      <path d="M50 84 Q60 92 70 84 Q60 88 50 84 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>
-    </g>`;
-  },
-
-  // ── Slime Alien — translucent jelly critter: glossy wobble dome, inner bubbles, glowing sheen, sweet face (front)
-  slimealien: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 28)}
-    <g class="tail-wag">
-      <path d="M90 46 Q100 46 100 56 Q100 66 90 64 Q86 56 90 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round" opacity=".9"/>
-    </g>
-    <g class="breathe">
-      <ellipse cx="60" cy="70" rx="37" ry="31" fill="${GLOWG}" opacity=".22"/>
-      <path d="M28 64 Q28 38 60 38 Q92 38 92 64 Q92 92 86 98 Q80 92 74 98 Q68 92 62 98 Q56 92 50 98 Q44 92 38 98 Q32 92 28 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round" opacity=".9"/>
-      <path d="M40 48 Q54 39 67 43 Q52 47 46 57 Z" fill="#fff" opacity=".5"/>
-      <circle cx="72" cy="66" r="5.5" fill="#fff" opacity=".2"/>
-      <circle cx="44" cy="76" r="3.4" fill="${GLOW}" opacity=".35"/><circle cx="76" cy="82" r="2.6" fill="${GLOW}" opacity=".35"/>
-      ${ceye(51, 66, 4)}${ceye(69, 66, 4)}
-      ${smile(60, 74, 4.2, INK)}
-    </g>`;
-  },
-
-  // ── Bug-eyed Alien — tiny visitor overwhelmed by two enormous glassy compound eyes, dot antennae (front)
-  bugeyedalien: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 20)}
-    <g class="tail-wag">
-      <path d="M50 24 Q46 12 40 8" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M70 24 Q74 12 80 8" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      ${core(40, 8, 2.6, GLOW)}${core(80, 8, 2.6, GLOW)}
-      ${tube("M44 72 Q32 78 30 90", c.body, c.line, 4.5)}
-      ${tube("M76 72 Q88 78 90 90", c.body, c.line, 4.5)}
-    </g>
-    <g class="breathe">
-      <rect x="50" y="94" width="8" height="16" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <rect x="62" y="94" width="8" height="16" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M40 46 Q40 24 60 24 Q80 24 80 46 Q80 56 72 60 Q80 64 80 82 Q80 98 60 100 Q40 98 40 82 Q40 64 48 60 Q40 56 40 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="82" rx="14" ry="12" fill="${B}"/>
-      <circle cx="48" cy="44" r="14" fill="${deepen(c.body, 0.3)}" stroke="${c.line}" stroke-width="2.6"/>
-      <circle cx="72" cy="44" r="14" fill="${deepen(c.body, 0.3)}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M40 40 Q46 34 54 36 M64 40 Q70 34 78 36" fill="none" stroke="${GLOW}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
-      <circle cx="43" cy="49" r="3" fill="#fff" opacity=".8"/><circle cx="67" cy="49" r="3" fill="#fff" opacity=".8"/>
-      <path d="M55 68 q5 3 10 0" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Reptilian — upright lizard-man: scaled snout, crest ridge, slit-pupil eyes, plated belly, whip tail (front)
-  reptilian: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">
-      ${tube("M50 92 Q28 96 24 78 Q22 68 32 68", c.body, c.line, 7)}
-      <path d="M32 68 l-9 -3 l4 8 l-8 2 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      ${tube("M46 70 Q34 78 34 90", c.body, c.line, 5)}
-      ${tube("M74 70 Q86 78 86 90", c.body, c.line, 5)}
-      <path d="M46 100 l-3 4 m3 -4 l0 5 m0 -5 l4 4 M74 100 l-3 4 m3 -4 l0 5 m0 -5 l4 4" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-      <path d="M44 98 Q40 62 48 54 Q42 48 44 38 Q46 24 60 24 Q74 24 76 38 Q78 48 72 54 Q80 62 76 98 Q60 106 44 98 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M54 20 l3 -6 l3 6 M62 20 l3 -6 l3 6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M50 62 Q60 58 70 62 L68 92 Q60 96 52 92 Z" fill="${B}"/>
-      <path d="M52 70 h16 M52 78 h16 M53 86 h14" stroke="${c.line}" stroke-width="1.1" opacity=".4"/>
-      <path d="M44 44 Q42 36 36 34 Q42 40 44 46 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <ellipse cx="52" cy="41" rx="4.4" ry="3.6" fill="#fff" stroke="${c.line}" stroke-width="1.6"/>
-      <ellipse cx="68" cy="41" rx="4.4" ry="3.6" fill="#fff" stroke="${c.line}" stroke-width="1.6"/>
-      <path d="M52 38 v6 M68 38 v6" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="41" cy="46" r="0.9" fill="${c.line}"/>
-      <path d="M46 50 q6 3 12 0" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Star Spawn — brooding cosmic-horror godling: bulky hunched body, small membrane wings, face full of tentacles
-  starspawn: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 113, 30)}
-    <g class="tail-wag">
-      <path d="M40 60 Q18 46 14 58 Q24 60 30 66 Q20 66 18 76 Q34 72 44 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M80 60 Q102 46 106 58 Q96 60 90 66 Q100 66 102 76 Q86 72 76 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M36 100 Q30 64 48 56 Q42 48 44 38 Q46 24 60 24 Q74 24 76 38 Q78 48 72 56 Q90 64 84 100 Q60 108 36 100 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="18" ry="14" fill="${B}"/>
-      <path d="M44 34 Q53 27 60 29 Q52 32 47 41 Z" fill="#fff" opacity=".16"/>
-      ${ceye(51, 40, 3.6)}${ceye(69, 40, 3.6)}
-      <path d="M45 35 q5 -3 10 -1 M65 34 q5 -2 10 1" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
-    </g>
-    <g class="tail-wag">
-      ${tube("M48 50 Q44 68 40 84", c.shade, c.line, 4.5)}
-      ${tube("M54 52 Q52 70 50 88", c.shade, c.line, 4.5)}
-      ${tube("M60 52 Q60 72 60 90", c.shade, c.line, 4.5)}
-      ${tube("M66 52 Q68 70 70 88", c.shade, c.line, 4.5)}
-      ${tube("M72 50 Q76 68 80 84", c.shade, c.line, 4.5)}
-    </g>`;
-  },
-
-  // ── Void Crawler — dark many-legged skitterer: segmented low body, ranks of thin legs, cluster of glowing eyes
-  voidcrawler: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 32)}
-    <g class="tail-wag">
-      ${[28, 40, 52, 64].map((x) => `<path d="M${x} 76 Q${x - 8} 86 ${x - 12} 100 M${x} 76 Q${x - 2} 88 ${x} 100" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`).join("")}
-      ${[40, 52, 64, 76].map((x) => `<path d="M${x} 76 Q${x + 8} 86 ${x + 12} 100 M${x} 76 Q${x + 2} 88 ${x} 100" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`).join("")}
-    </g>
-    <g class="breathe">
-      <path d="M22 64 Q22 48 42 48 L78 48 Q100 48 100 66 Q100 82 78 82 L42 82 Q22 82 22 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M36 50 Q36 82 36 82 M50 49 Q50 82 50 82 M64 49 Q64 82 64 82 M78 50 Q78 82 78 82" stroke="${c.line}" stroke-width="1.3" opacity=".35" fill="none"/>
-      <path d="M30 74 Q60 82 92 74 Q60 78 30 74 Z" fill="${B}" opacity=".6"/>
-      <path d="M100 60 Q112 56 116 62 Q112 66 104 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${[[90, 58], [98, 60], [90, 66], [98, 68]].map(([x, y]) => core(x, y, 2.4, GLOW)).join("")}
-    </g>`;
-  },
-
-  // ── Cosmic Jelly — luminous alien jellyfish: glowing translucent bell, frilled + trailing tentacles, starlit dome (float)
-  cosmicjelly: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 114, 22)}
-    <g class="tail-wag">
-      ${tube("M42 66 Q38 88 34 106", c.body, c.line, 4.5)}
-      ${tube("M50 68 Q48 90 46 110", c.body, c.line, 4.5)}
-      ${tube("M60 68 Q60 92 60 112", c.body, c.line, 4.5)}
-      ${tube("M70 68 Q72 90 74 110", c.body, c.line, 4.5)}
-      ${tube("M78 66 Q82 88 86 106", c.body, c.line, 4.5)}
-    </g>
-    <g class="breathe">
-      <ellipse cx="60" cy="56" rx="36" ry="32" fill="${GLOW}" opacity=".16"/>
-      <path d="M28 60 Q28 30 60 30 Q92 30 92 60 Q92 68 86 70 Q80 64 74 70 Q68 64 62 70 Q56 64 50 70 Q44 64 38 70 Q32 66 28 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round" opacity=".92"/>
-      <path d="M40 44 Q54 35 67 39 Q52 43 46 53 Z" fill="#fff" opacity=".4"/>
-      ${star(44, 50, 2.4, GLOWG)}${star(76, 46, 2, GLOWG)}${star(66, 58, 1.6, "#fff")}
-      ${ceye(51, 52, 3.8)}${ceye(69, 52, 3.8)}
-      ${smile(60, 60, 3.6, INK)}
-    </g>`;
-  },
-
-  // ── Astro Hound — space-suited pup: bubble helmet, padded suit with chest gauge, boots, aerial tail (front)
-  astrohound: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 26)}
-    <g class="tail-wag">
-      ${tube("M80 88 Q98 84 96 68", c.body, c.line, 6)}
-      <circle cx="96" cy="67" r="4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
-    </g>
-    <g class="breathe">
-      <rect x="44" y="98" width="13" height="14" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6"/>
-      <rect x="63" y="98" width="13" height="14" rx="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M38 96 Q34 68 60 66 Q86 68 82 96 Q60 104 38 96 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="15" ry="12" fill="${B}"/>
-      <rect x="52" y="78" width="16" height="12" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
-      ${core(60, 84, 2.6, GLOW)}
-      <path d="M40 74 q6 3 0 8 M80 74 q-6 3 0 8" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".45"/>
+      ${P("M34 52 C44 48 60 52 72 48 L88 58 C90 70 86 78 82 84 L82 98 C87 99 88 103 87 107 H73 L70 88 C68 88 66 88 64 88 L64 98 C68 100 69 104 68 107 H54 L52 88 C49 87 47 86 45 85 L42 96 C46 98 47 103 46 107 H32 C31 100 32 94 30 88 C24 80 22 60 34 52 Z", c.body, c.line)}
+      ${F("M46 82 C54 88 68 88 78 82 C82 78 84 72 85 66 C76 76 60 80 46 82 Z", B)}
+      ${D(38, 62, 3, GLOW, c.line, 1.5)}${D(48, 60, 2.6, GLOW, c.line, 1.5)}${D(57, 61, 2.2, GLOW, c.line, 1.5)}
     </g>
     <g class="head-tilt">
-      <path d="M40 44 L34 26 L52 38 Z M80 44 L86 26 L68 38 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <circle cx="60" cy="46" r="21" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-      <ellipse cx="60" cy="54" rx="12" ry="9" fill="${B}"/>
-      ${ceye(52, 44, 4)}${ceye(68, 44, 4)}
-      <path d="M60 52 l-3 3 h6 Z" fill="${INK}"/>
-      <path d="M60 55 v3 M60 58 q-4 2 -7 1 M60 58 q4 2 7 1" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-      <circle cx="60" cy="46" r="27" fill="#fff" opacity=".1" stroke="${GLOW}" stroke-width="2.2"/>
-      <path d="M44 34 Q40 46 46 58" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
-    </g>`;
-  },
+      ${P("M70 56 L56 52 L60 43 L50 36 L60 31 L56 18 L69 22 L74 9 L84 24 Z", c.shade, c.line)}${S("M62 46 L76 44 M60 33 L74 36 M66 24 L77 32", c.line, 1.5, .5)}
+      ${P("M66 46 C64 32 74 22 86 24 C94 26 97 33 99 38 C107 39 113 44 113 51 C113 60 105 64 95 64 C80 68 68 62 66 46 Z", c.body, c.line)}
+      ${F("M78 60 C88 62 102 60 111 54 C110 60 103 62.4 95 62.4 C88 64 82 63 78 60 Z", B)}
+      ${P("M106 41 C111 41 114 45 113 48.6 C109 50 105 46 106 41 Z", INK, c.line, 1.2)}${S("M111 52 C105 58 96 57 91 53", eyeInk(c), 2)}
+      ${look(c, 89, 40, 4.4)}${look(c, 77, 41, 3.4)}${D(82, 32, 2, GLOW, c.line, 1.3)}${D(90, 31, 1.8, GLOW, c.line, 1.3)}
+    </g>`; },
 
-  // ── Nebula Bug — glowing moth-alien: broad luminous wings with star-ocelli, fuzzy body, feathered antennae (float)
-  nebulabug: (c) => {
-    const B = belly(c);
-    const wing = `
-      <path d="M58 62 Q28 40 14 52 Q22 62 32 62 Q20 70 24 84 Q44 78 58 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M56 64 Q38 52 26 56 Q36 60 40 66 Z" fill="${c.shade}"/>
-      ${core(32, 58, 3.4, GLOW)}${star(26, 72, 2.4, VOID)}${star(44, 60, 1.8, "#fff")}`;
-    return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">${wing}${mirror(wing)}</g>
+  // ── Tentacle Beast — one great friendly eye on a round body, walking on curled suckered arms, two of them raised ──
+  tentaclebeast: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 40)}
+    ${two(`<g class="tail-wag">${tube("M36 62 C20 62 10 50 14 36 C18 26 30 30 26 38", c.shade, c.line, 9)}${D(23.6, 58, 1.7, B)}${D(17, 51, 1.7, B)}${D(15, 43, 1.6, B)}</g>` + tube("M36 74 C26 78 27 90 18 93 C12 94 12 86 17 85", c.shade, c.line, 9) + tube("M42 82 C38 94 40 104 28 104 C20 103 22 95 28 96", c.body, c.line, 10) + D(39.4, 91, 1.8, B) + D(38, 98, 1.8, B))}
+    ${tube("M54 84 C54 94 56 104 48 104", c.body, c.line, 10)}${tube("M66 84 C66 94 64 104 72 104", c.body, c.line, 10)}
     <g class="breathe">
-      <path d="M60 42 Q72 44 72 60 L70 88 Q60 96 50 88 L48 60 Q48 44 60 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M53 62 h14 M52 70 h16 M52 78 h16 M53 86 h14" stroke="${c.line}" stroke-width="1.3" opacity=".45"/>
-      <path d="M55 60 Q60 58 65 60 L64 86 Q60 90 56 86 Z" fill="${B}" opacity=".65"/>
+      ${P("M60 16 C38 16 26 32 26 52 C26 72 40 88 60 88 C80 88 94 72 94 52 C94 32 80 16 60 16 Z", c.body, c.line)}
+      ${F("M34 62 C38 78 48 85 60 85 C72 85 82 78 86 62 C78 74 70 78 60 78 C50 78 42 74 34 62 Z", B)}
+      ${F("M50 20 C39 23 32 32 31 44 C37 34 44 28 54 25 Z", tint(c.body, .5), .8)}${D(76, 25, 2.6, c.shade)}${D(83, 33, 2, c.shade)}${D(68, 21.6, 1.8, c.shade)}
+      <g class="blink">${D(60, 45, 17, "#fff", c.line, 2.4)}${D(60, 46, 10.6, GLOW, c.line, 1.8)}${D(60, 46, 6, INK)}${D(56.4, 41.6, 3, "#fff")}${D(63.6, 49.6, 1.4, "#fff")}</g>
+      ${P("M47 69 C54 73 66 73 73 69 C71 77 66 80 60 80 C54 80 49 77 47 69 Z", MAW, c.line, 2)}${F("M51 71.4 l2.4 4.4 l2.8 -3.4 Z M69 71.4 l-2.4 4.4 l-2.8 -3.4 Z", "#fff")}
+    </g>
+    ${two(D(52, 91, 1.8, B) + D(53, 98, 1.8, B))}`; },
+
+  // ── Blob Alien — squishy lump that grew what it needed: three eyes of different sizes, stub arms, dripping hem ──
+  blobalien: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 44)}
+    <g class="tail-wag">${P("M92 60 C98 52 98 40 104 36 C112 36 114 46 110 52 C108 64 102 76 90 80 Z", c.body, c.line)}</g>
+    <g class="tail-wag">${P("M28 66 C22 60 20 52 14 50 C7 51 7 60 11 65 C14 76 20 84 30 86 Z", c.body, c.line)}</g>
+    <g class="breathe">
+      ${P("M32 20 C40 9 54 9 60 17 C68 7 88 9 92 25 C94 32 100 37 101 48 C102 60 97 66 99 76 C101 84 106 88 105 97 C104 105 94 106 90 99 C88 95 84 96 83 101 C81 110 68 111 66 102 C65 97 60 97 59 101 C57 109 45 109 44 100 C43 95 38 95 36 99 C32 106 20 105 19 96 C19 88 25 84 25 74 C25 64 18 58 19 45 C20 34 27 30 32 20 Z", c.body, c.line)}
+      ${F("M39 17 C30 23 24 36 23 48 C29 38 34 30 46 24 C52 20 48 13 39 17 Z", tint(c.body, .55), .8)}
+      ${F("M29 84 C38 91 48 91 58 90 C70 89 84 92 96 84 C99 90 102 94 101 98 C98 102 94 100 92 96 C88 91 81 92 79 99 C77 106 71 106 70 100 C68 93 57 92 55 99 C53 105 49 104 48 98 C46 91 36 90 33 96 C30 101 24 100 24 95 C24 91 27 88 29 84 Z", B, .85)}
+      ${D(93, 52, 3.2, c.shade)}${D(91, 62, 2, c.shade)}${D(29, 64, 3, c.shade)}${D(34, 72, 1.8, c.shade)}
+      <g class="blink">${D(42, 46, 11.6, "#fff", c.line, 2.2)}${D(77, 43, 9, "#fff", c.line, 2.2)}${D(61, 30, 6, "#fff", c.line, 2)}${D(61, 31, 3, INK)}</g>${ceye(44, 47.4, 6)}${ceye(75.6, 44.4, 4.8)}
+      ${P("M39 64 C52 70 70 69 83 61 C84 76 74 84 60 84 C48 84 40 77 39 64 Z", MAW, c.line, 2.2)}${F("M48 78 C54 71 67 71 73 76 C67 83 54 84 48 78 Z", TONGUE)}${F("M45 66.4 l6 1.4 l-3.4 5 Z M73 65.6 l5.4 -2.4 l.4 6 Z", "#fff")}
+    </g>`; },
+
+  // ── Insectoid — mantis-like star traveller standing up: wide triangular head, folded raptor arms, leaf wings ──
+  insectoid: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 35)}
+    ${two(`<g class="tail-wag">${P("M54 58 C40 62 24 78 20 100 C34 102 48 92 56 76 Z", tint(c.body, .55), c.line, 2)}${S("M50 64 C40 74 30 86 24 97 M50 74 C44 82 38 88 32 94", c.line, 1.3, .5)}</g>` + tube("M53 86 L42 92 L38 105", c.shade, c.line, 4.6) + S("M38 106 L32 107", c.line, 4))}
+    <g class="breathe">${P("M60 72 C49 73 46 82 48 92 C50 101 55 107 60 109 C65 107 70 101 72 92 C74 82 71 73 60 72 Z", c.shade, c.line)}${S("M49.6 83 C56 86 64 86 70.4 83 M50 92 C56 95 64 95 70 92 M53.6 100 C57 102 63 102 66.4 100", c.line, 1.6, .6)}
+      ${P("M54 46 H66 C70 54 71 66 68 76 C64 79 56 79 52 76 C49 66 50 54 54 46 Z", c.body, c.line)}${F("M57 50 H63 C65 58 65 68 63 74 H57 C55 68 55 58 57 50 Z", B)}</g>
+    ${two(tube("M52 56 C44 58 38 62 36 68", c.body, c.line, 5) + P("M32 70 C28 62 26 50 30 40 C36 44 40 54 40 66 C39 72 34 74 32 70 Z", c.body, c.line, 2.2) + F("M40 62 l5 -2 l-5.6 -2 Z M39.4 55 l5 -2.6 l-6 -1 Z", c.line) + P("M31 41 C36 34 44 32 51 36 C45 38 41 42 37 47 Z", c.shade, c.line, 2))}
+    <g class="head-tilt">
+      ${two(tube("M53 18 C50 11 42 8 33 9", c.shade, c.line, 2.4) + D(32, 9.4, 2.6, GOLD, c.line, 1.5))}
+      ${P("M60 14 C48 14 34 15 28 22 C28 31 42 37 48 44 C52 51 56 54 60 54 C64 54 68 51 72 44 C78 37 92 31 92 22 C86 15 72 14 60 14 Z", c.body, c.line)}
+      <g class="blink">${P("M46 19 C36 16 28 19 27 25 C28 33 38 38 47 38 C52 34 52 23 46 19 Z", INK, c.line, 2)}${P("M74 19 C84 16 92 19 93 25 C92 33 82 38 73 38 C68 34 68 23 74 19 Z", INK, c.line, 2)}${D(38, 23.6, 2.8, "#fff")}${D(45, 32, 1.4, "#fff")}${D(79, 23.6, 2.8, "#fff")}${D(74.6, 32, 1.4, "#fff")}</g>
+      ${D(60, 23, 2.4, GLOW, c.line, 1.4)}${S("M55 45 Q60 48.6 65 45 M57 50 L55 54 M63 50 L65 54", eyeInk(c), 2)}
+    </g>`; },
+
+  // ── Crystal Alien — living mineral: a cluster of faceted crystals with a bright face, loose shards for hands ──
+  crystalalien: (c) => { const L = tint(c.body, .6), M = tint(c.body, .28); return `
+    ${floorShadow(60, 107, 45)}
+    <g class="tail-wag">${P("M44 104 L20 82 L16 58 L28 52 L40 66 L50 90 Z", c.shade, c.line)}${F("M18 60 L27 55 L30 80 L22 81 Z", M)}${S("M28 53 L32 82 L44 102", c.line, 1.4, .6)}</g>
+    <g class="tail-wag">${P("M76 104 L100 84 L106 64 L94 56 L82 68 L72 90 Z", c.shade, c.line)}${F("M94 58 L104 65 L99 82 L90 80 Z", M)}${S("M94 57 L89 82 L77 102", c.line, 1.4, .6)}</g>
+    <g class="breathe">
+      ${P("M36 104 L30 44 L46 18 L60 7 L76 20 L90 46 L84 104 Z", c.body, c.line)}
+      ${F("M60 8.6 L47 19 L32 45 L46 46 L60 30 Z", L)}${F("M60 8.6 L75 21 L88.6 46 L74 46 L60 30 Z", M)}${F("M74 46 L88.6 46 L83 102.6 L70 102.6 Z", c.shade)}${F("M46 46 L32 45 L37.4 102.6 L50 102.6 Z", M)}
+      ${S("M60 8 V30 L46 46 L31 45 M60 30 L74 46 L89 46 M46 46 L50 103 M74 46 L70 103", c.line, 1.5, .55)}
+      ${F("M38 40 L46 25 L50 24 L42 40 Z", "#fff", .8)}
+      ${look(c, 50, 60, 5)}${look(c, 71, 60, 5)}${P("M54 70 H67 L64 77 H57 Z", MAW, c.line, 1.8)}${F("M56 71 H65 L64 73.4 H57 Z", "#fff")}
+      ${S("M52 90 L60 84 L68 90 M55 97 L60 93 L65 97", L, 2.4)}
+    </g>
+    ${P("M24 108 L30 94 L38 90 L44 108 Z M78 108 L84 92 L94 97 L98 108 Z M50 108 L56 98 L64 97 L70 108 Z", c.shade, c.line)}${F("M31 95 L37 92 L36 106 L29 106 Z M85 94 L92 98 L89 106 L83 106 Z M57 99.4 L62.6 98.6 L60 106 L54 106 Z", M)}
+    ${star(15, 38, 7)}${star(105, 38, 6)}`; },
+
+  // ── Floating Brain — pure mind adrift: two folded halves, calm face, a curling spinal tail and a spark of thought ──
+  floatingbrain: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${tube("M62 72 C60 82 70 86 70 94 C70 104 54 108 46 102", c.shade, c.line, 8)}${S("M59 80 L66 77 M64 88 L73 85 M66 97 L74 96 M60 100 L63 108 M51 99 L49 107", c.line, 2)}</g>
+    <g class="breathe">
+      ${P("M60 13 C52 6 40 9 37 16 C26 15 19 23 21 31 C11 35 9 47 15 54 C12 64 21 73 31 71 C37 79 50 80 57 74 C64 82 78 80 84 73 C95 76 105 67 104 57 C112 51 111 37 101 33 C102 22 93 15 83 17 C79 8 67 6 60 13 Z", c.body, c.line)}
+      ${F("M24 60 C32 70 48 66 58 72 C70 66 88 72 100 58 C101 66 94 72 84 69 C77 76 64 78 57 71 C50 76 38 75 32 68 C28 68 24 65 24 60 Z", c.shade, .7)}
+      ${S("M60 14 C57 20 63 25 60 31 C58 34 60 37 60 39 M37 17 C44 16 49 20 47 26 M22 31 C29 28 35 32 33 38 C31 41 27 41 25 39 M47 32 C41 32 40 38 44 40 M16 54 C21 56 26 53 25 48 M83 18 C76 16 71 20 73 26 M100 33 C93 29 86 32 87 38 C89 42 94 42 96 39 M73 32 C79 31 81 37 77 40 M104 56 C98 58 94 54 95 49 M31 70 C30 65 33 62 37 63 M84 72 C86 67 83 63 79 64", c.line, 2.2, .75)}
+      ${F("M39 20 C32 21 27 25 27 29 C31 25 36 24 42 24 Z M66 14 C71 11 77 13 78 17 C74 15 70 16 67 18 Z", tint(c.body, .6), .9)}
+      ${look(c, 47, 51, 5.4)}${look(c, 73, 51, 5.4)}${S("M55 59 Q60 63.6 65 59", eyeInk(c), 2.4)}${D(38.6, 58, 3, "#f29c9c")}${D(81.4, 58, 3, "#f29c9c")}
+    </g>
+    ${P("M92 78 L84 90 L91 90 L86 102 L100 87 L93 87 L99 78 Z", GOLD, "#a8741c", 1.8)}${P("M26 80 L20 89 L25.6 89 L22 98 L33 86 L27.6 86 L32 80 Z", GOLD, "#a8741c", 1.8)}`; },
+
+  // ── Eyestalk — squat bulb that sees round corners: three long stalks at different heights, wide smile, webbed feet ──
+  eyestalk: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 37)}
+    ${two(P("M54 94 C44 94 34 99 32 108 H40 L43 104 L46 108 H56 Z", c.shade, c.line))}
+    <g class="tail-wag">${tube("M44 66 C38 56 28 54 25 42", c.body, c.line, 7)}${D(24, 33, 13, c.body, c.line, 2.4)}${D(24, 33, 9.4, "#fff", c.line, 1.8)}${ceye(25.6, 34, 5)}</g>
+    <g class="tail-wag">${tube("M76 66 C84 60 92 62 95 54", c.body, c.line, 7)}${D(97, 47, 12, c.body, c.line, 2.4)}${D(97, 47, 8.6, "#fff", c.line, 1.8)}${ceye(95.4, 48, 4.6)}</g>
+    <g class="head-tilt">${tube("M60 66 C56 54 66 44 61 32", c.body, c.line, 8)}${S("M59 53 L63 54 M61 45 L65 46", c.shade, 2)}${D(62, 23, 15, c.body, c.line, 2.4)}${D(62, 23, 11, "#fff", c.line, 1.8)}${ceye(62, 24.4, 6)}</g>
+    <g class="breathe">
+      ${P("M60 58 C40 58 30 70 30 82 C30 95 42 101 60 101 C78 101 90 95 90 82 C90 70 80 58 60 58 Z", c.body, c.line)}
+      ${F("M35 88 C40 96 48 99 60 99 C72 99 80 96 85 88 C76 93 68 94 60 94 C52 94 44 93 35 88 Z", B)}
+      ${F("M54 61 C44 62 37 68 35 76 C41 70 48 67 57 66 Z", tint(c.body, .5), .8)}
+      ${P("M42 77 C52 82 68 82 78 77 C77 88 70 92 60 92 C50 92 43 88 42 77 Z", MAW, c.line, 2.2)}${F("M48 79.4 L53 86 L57 80.8 Z M72 79.4 L67 86 L63 80.8 Z", "#fff")}${F("M53 89.6 C56 86 64 86 67 89.6 C63 91.4 57 91.4 53 89.6 Z", TONGUE)}
+      ${D(74, 67, 2.6, c.shade)}${D(80, 72, 1.8, c.shade)}
+    </g>`; },
+
+  // ── Slime Alien — see-through jelly person in its own puddle: bubbles and a swallowed planet inside, arms waving ──
+  slimealien: (c) => { const L = tint(c.body, .55); return `
+    ${P("M8 100 C10 92 26 90 40 90 H82 C98 90 110 94 112 101 C110 109 90 110 60 110 C30 110 10 109 8 100 Z", c.shade, c.line)}${S("M18 101 C24 97 32 96 38 96 M88 103 C94 103 100 102 104 100", L, 2.4)}
+    ${two(`<g class="tail-wag">${P("M42 66 C32 68 22 60 21 48 C19 45 17 40 21 36 C27 34 32 39 30 45 C31 52 37 55 46 54 Z", c.body, c.line)}</g>`)}
+    <g class="breathe">
+      ${P("M60 9 C42 9 33 20 34 34 C35 46 41 50 39 62 C37 78 30 88 24 96 C34 101 44 96 50 102 C56 106 64 106 70 101 C76 96 88 101 96 96 C90 88 83 78 81 62 C79 50 85 46 86 34 C87 20 78 9 60 9 Z", c.body, c.line)}
+      ${F("M60 15 C47 15 40 23 41 34 C42 45 47 50 46 62 C45 76 40 86 36 92 C42 94 48 92 54 97 C58 99 62 99 66 97 C72 92 78 94 84 92 C80 86 75 76 74 62 C73 50 78 45 79 34 C80 23 73 15 60 15 Z", L, .6)}
+      ${F("M48 17 C42 20 39 27 40 34 C43 27 47 23 54 20 C54 17 51 16 48 17 Z", "#fff", .85)}
+      ${D(59, 77, 8, "#f5a65b", c.line, 1.8)}${S("M47 80.6 C54 83 66 78 71.6 72", "#fff", 2.6)}${D(70, 88, 2.6, "#fff", c.line, 1.3)}${D(48, 90, 2, "#fff", c.line, 1.2)}${D(66, 62, 2.4, "#fff", c.line, 1.3)}${D(52, 63, 1.7, "#fff", c.line, 1.2)}
+      ${ceye(50, 36, 5)}${ceye(70, 36, 5)}${P("M54 45 H66 C66 51 63 53 60 53 C57 53 54 51 54 45 Z", MAW, c.line, 1.8)}
+    </g>`; },
+
+  // ── Bug-Eyed Alien — all eyes: two enormous faceted compound eyes, tiny striped body, feeler nose, stubby limbs ──
+  bugeyedalien: (c) => { const B = belly(c), facet = `<g class="blink">${D(35, 42, 24, "#e2475b", c.line, 2.6)}${S("M35 18 V66 M23 21 V63 M47 21 V63 M14 32 L56 54 M14 52 L56 30 M23 21 L54 38 M16 45 L47 63 M47 21 L16 39 M54 46 L23 63", "#8d1f33", 1.3, .7)}</g>`; return `
+    ${floorShadow(60, 107, 27)}
+    ${two(P("M57 94 H47 V101 C42 102 40 105 41 108 H56 Z", c.shade, c.line) + `<g class="tail-wag">${tube("M46 80 C36 82 30 88 31 95", c.shade, c.line, 5)}${D(31, 96, 3.4, c.body, c.line, 2)}</g>`)}
+    <g class="breathe">${P("M60 62 C47 64 42 74 42 84 C42 95 50 101 60 101 C70 101 78 95 78 84 C78 74 73 64 60 62 Z", c.body, c.line)}${F("M43 84 C54 88 66 88 77 84 L77 89 C66 94 54 94 43.6 89 Z M46 74 C55 78 65 78 74 74 L76 78 C66 82 54 82 44 78 Z", B)}</g>
+    <g class="head-tilt">
+      ${two(tube("M56 22 C54 14 50 10 46 9", c.shade, c.line, 2.6) + D(45, 9.6, 3, GOLD, c.line, 1.6))}
+      ${P("M60 18 C48 18 42 30 42 44 C42 60 48 71 60 71 C72 71 78 60 78 44 C78 30 72 18 60 18 Z", c.body, c.line)}
+      ${facet}${mirror(facet)}${F("M20 34 C22 27 28 23 34 23 C32 28 27 33 20 34 Z M70 34 C72 27 78 23 84 23 C82 28 77 33 70 34 Z", "#fff", .8)}
+      ${P("M60 48 C56 48 55 53 57 56 H63 C65 53 64 48 60 48 Z", c.shade, c.line, 1.8)}${S("M53 62 Q60 67.6 67 62", eyeInk(c), 2.4)}
+    </g>`; },
+
+  // ── Reptilian — lizard person in office clothes: dark suit, red tie, slit yellow eyes, crest, briefcase and tail ──
+  reptilian: (c) => { const B = belly(c), SUIT = "#46506a", SL = "#1f2636", eyeL = `<g class="blink">${P("M38 35 C42 28 50 28 54 35 C50 41 42 41 38 35 Z", GOLD, c.line, 2)}${P("M46 30.6 C48 33 48 37 46 39.4 C44 37 44 33 46 30.6 Z", INK, INK, .8)}</g>`; return `
+    ${floorShadow(62, 107, 40)}
+    <g class="tail-wag">${P("M72 96 C88 100 100 94 102 82 C103 74 99 69 104 62 C112 70 114 84 108 95 C101 107 86 109 70 107 Z", c.body, c.line)}${S("M93 104 L91 98 M103 98 L99 94 M108 86 L103 85", c.line, 1.6, .55)}</g>
+    ${two(P("M58 88 H43 L42 101 C37 102 34 105 35 108 H57 Z", SL, INK, 2))}
+    ${tube("M44 68 C35 74 32 80 32 86", SUIT, SL, 9)}${tube("M76 68 C86 72 88 78 80 84", SUIT, SL, 9)}
+    <g class="breathe">${P("M46 60 H74 C81 66 82 80 79 96 H41 C38 80 39 66 46 60 Z", SUIT, SL)}${P("M52 59 H68 L60 82 Z", "#fff", SL, 1.8)}${P("M58 64 H62 L64.6 77 L60 83 L55.4 77 Z", "#d6404f", "#7d1c2a", 1.5)}${S("M52 60 L56 72 L60 83 L64 72 L68 60 M60 84 V95", SL, 2)}${D(63.6, 89, 1.2, STEEL)}</g>
+    ${D(79, 85, 5, c.body, c.line, 2.2)}
+    ${P("M20 90 H42 C44 90 45 91 45 93 V105 H17 V93 C17 91 18 90 20 90 Z", "#a56a3a", "#5b3518", 2.2)}${S("M17 97 H45", "#5b3518", 1.6)}${F("M29 95 H33 V99.4 H29 Z", GOLD)}${P("M27 90 C27 84 37 84 37 90", "none", "#5b3518", 2.4)}${D(32, 85, 4.6, c.body, c.line, 2.2)}
+    <g class="head-tilt">
+      ${P("M42 20 L44 9 L52 15 L60 6.6 L68 15 L76 9 L78 20 Z", c.shade, c.line)}
+      ${P("M60 13 C44 13 34 22 34 34 C34 42 38 46 38 52 C40 61 50 65 60 65 C70 65 80 61 82 52 C82 46 86 42 86 34 C86 22 76 13 60 13 Z", c.body, c.line)}
+      ${F("M41 51 C50 45 70 45 79 51 C77 60 68 62.6 60 62.6 C52 62.6 43 60 41 51 Z", B)}
+      ${eyeL}${mirror(eyeL)}${D(43, 33, 1.3, "#fff")}${D(71, 33, 1.3, "#fff")}${S("M37 29 L53 31 M83 29 L67 31", c.line, 2.6)}
+      ${D(56.6, 46, 1.2, c.line)}${D(63.4, 46, 1.2, c.line)}${S("M44 53 C52 57.6 68 57.6 76 53", INK, 2.2)}${D(52, 20, 1.8, c.shade)}${D(60, 22, 2.2, c.shade)}${D(68, 20, 1.8, c.shade)}
+    </g>`; },
+
+  // ── Star Spawn — sleepy winged godling from between the stars: tentacle beard, small bat wings, sitting with a star ──
+  starspawn: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 41)}
+    ${two(`<g class="tail-wag">${P("M44 66 C38 54 28 44 9 38 C7 48 9 56 14 62 L20 60 C19 68 22 74 28 78 L32 74 C34 80 40 84 46 84 Z", c.shade, c.line)}${S("M42 68 C34 58 24 48 11 40 M43 74 C36 68 28 63 20 60", c.line, 1.6, .55)}</g>`)}
+    <g class="breathe">${P("M60 54 C42 56 34 72 34 88 C34 101 46 107 60 107 C74 107 86 101 86 88 C86 72 78 56 60 54 Z", c.body, c.line)}${F("M60 70 C50 70 44 78 44 88 C44 98 50 104 60 104 C70 104 76 98 76 88 C76 78 70 70 60 70 Z", B)}${S("M46 94 C54 98 66 98 74 94 M50 100.6 C56 103 64 103 70 100.6", c.line, 1.5, .4)}</g>
+    ${two(P("M44 92 C34 88 24 94 24 102 C24 108 32 109 40 108 C48 108 52 104 50 98 Z", c.body, c.line) + S("M28 107 L29 102 M34 108 L35 103", c.line, 1.6) + tube("M42 74 C36 82 42 90 50 88", c.body, c.line, 7))}
+    ${P("M60 76 L63.6 83.6 L72 84.6 L66 90.4 L67.6 98.6 L60 94.6 L52.4 98.6 L54 90.4 L48 84.6 L56.4 83.6 Z", GOLD, "#a8741c", 2)}${D(47.6, 88, 3.6, c.body, c.line, 2)}${D(72.4, 88, 3.6, c.body, c.line, 2)}
+    <g class="head-tilt">
+      ${two(tube("M44 50 C40 58 38 64 32 64", c.body, c.line, 6) + tube("M50 54 C48 64 48 70 42 72", c.body, c.line, 6))}${tube("M57 56 C56 66 58 70 54 75", c.body, c.line, 6)}${tube("M65 56 C66 64 62 70 66 74", c.body, c.line, 6)}
+      ${P("M60 8 C40 8 30 20 30 34 C30 44 35 50 40 54 C44 58 50 57 53 59 C57 62 63 62 67 59 C70 57 76 58 80 54 C85 50 90 44 90 34 C90 20 80 8 60 8 Z", c.body, c.line)}
+      ${F("M54 12 C42 13 35 21 34 32 C40 23 47 18 57 17 Z", tint(c.body, .5), .8)}${D(70, 16, 2.6, c.shade)}${D(78, 22, 2, c.shade)}${D(63, 20, 1.8, c.shade)}
+      ${look(c, 46, 39, 5.4)}${look(c, 74, 39, 5.4)}${S("M38 32 C42 29 48 30 52 34 M82 32 C78 29 72 30 68 34", c.line, 2.8)}${S("M56 48 Q60 51 64 48", eyeInk(c), 2.2)}
+    </g>`; },
+
+  // ── Void Crawler — many-legged night creeper: segmented body arched up in an S, starry back, six pale glowing eyes ──
+  voidcrawler: (c) => { const V = deepen(c.shade, .42), seg = [[20, 90, 9], [32, 95, 10.4], [46, 95, 11.6], [59, 88, 12.6], [67, 75, 13.4], [68, 60, 14]], leg = (d) => S(d, c.line, 5.4) + S(d, tint(c.body, .15), 2.4); return `
+    ${floorShadow(48, 107, 42)}
+    <g class="tail-wag">${P("M20 84 C12 82 8 76 8 68 C14 72 20 74 24 82 Z", tint(c.body, .15), c.line, 2)}${P("M14 92 C8 92 6.6 86 7 82 C12 84 16 86 18 90 Z", tint(c.body, .15), c.line, 2)}</g>
+    ${leg("M26 98 L20 107 M38 101 L34 108 M50 102 L50 109 M62 97 L68 107")}
+    ${leg("M78 82 C88 82 90 88 88 95 M80 70 C92 68 97 74 96 82 M56 64 C46 62 42 68 42 75 M54 76 C46 76 43 79 42 84")}
+    <g class="breathe">${seg.map(([x, y, r]) => D(x, y, r, V, tint(c.body, .1), 2.4)).join("")}
+      ${star(20, 88, 3)}${star(34, 93, 3.6)}${star(47, 98, 2.8)}${star(58, 86, 4)}${star(69, 76, 3)}${D(27, 97, 1, STAR)}${D(42, 91, 1.1, STAR)}${D(52, 93, .9, STAR)}${D(63, 81, 1, STAR)}${D(61, 71, 1.1, STAR)}${D(75, 69, 1, STAR)}</g>
+    <g class="head-tilt">
+      ${tube("M58 20 C54 12 46 9 38 11", tint(c.body, .15), c.line, 3)}${tube("M82 18 C86 10 94 8 102 11", tint(c.body, .15), c.line, 3)}${D(37, 11.6, 3.4, GLOW, c.line, 1.6)}${D(103, 11.6, 3.4, GLOW, c.line, 1.6)}
+      ${P("M71 14 C55 14 46 25 47 38 C48 51 59 59 71 59 C83 59 94 51 95 38 C96 25 87 14 71 14 Z", V, tint(c.body, .1), 2.6)}
+      <g class="blink">${D(62, 38, 6, GLOW)}${D(80, 38, 6, GLOW)}${D(63, 38.6, 2.6, INK)}${D(79, 38.6, 2.6, INK)}${D(55, 29, 2.4, GLOW)}${D(87, 29, 2.4, GLOW)}${D(65, 25, 2.2, GLOW)}${D(77, 25, 2.2, GLOW)}</g>
+      ${S("M63 49 Q71 54.6 79 49", GLOW, 2.4)}
+    </g>`; },
+
+  // ── Cosmic Jelly — space jellyfish: glassy bell circled by a planet's ring, smiling, ribbon arms trailing stars ──
+  cosmicjelly: (c) => { const L = tint(c.body, .55); return `
+    <g class="tail-wag">${tube("M36 60 C28 72 40 82 30 96", c.shade, c.line, 5)}${tube("M84 60 C92 72 80 82 90 96", c.shade, c.line, 5)}${tube("M48 64 C42 78 54 88 46 108", c.body, c.line, 6)}${tube("M72 64 C78 78 66 88 74 108", c.body, c.line, 6)}${P("M54 62 C50 74 60 80 55 90 C52 98 58 104 60 111 C62 104 68 98 65 90 C60 80 70 74 66 62 Z", L, c.line, 2)}</g>
+    <g class="breathe">
+      ${P("M24 42 C12 36 7 37 9 42 L20 50 Z M96 42 C108 36 113 37 111 42 L100 50 Z", GOLD, "#a8741c", 2)}
+      ${P("M60 9 C36 9 22 26 22 46 C22 56 24 62 28 66 C33 70 37 64 42 66 C47 70 52 69 56 66 C59 64 62 64 65 66 C69 69 74 70 78 66 C83 64 87 70 92 66 C96 62 98 56 98 46 C98 26 84 9 60 9 Z", c.body, c.line)}
+      ${F("M60 15 C42 15 30 28 29 42 C40 52 80 52 91 42 C90 28 78 15 60 15 Z", L, .45)}${F("M48 15 C37 19 30 28 29 38 C35 29 42 23 53 20 C54 16 51 14 48 15 Z", "#fff", .8)}
+      ${star(76, 24, 4)}${star(63, 17, 2.8)}${star(84, 33, 2.6)}
+      ${P("M9 39 C7 47 28 60 60 60 C92 60 113 47 111 39 C104 46 86 52 60 52 C34 52 16 46 9 39 Z", GOLD, "#a8741c", 2)}${S("M22 49 C32 54 46 56 60 56 C74 56 88 54 98 49", "#fff2c4", 1.8)}
+      ${look(c, 48, 37, 5)}${look(c, 72, 37, 5)}${S("M55 43.6 Q60 47.6 65 43.6", eyeInk(c), 2.2)}
+    </g>
+    ${star(20, 82, 4)}${star(100, 80, 4.6)}${star(14, 104, 3)}${star(104, 104, 3.4)}`; },
+
+  // ── Astro Hound — good dog on a spacewalk: glass bubble helmet, quilted white suit, paw badge, air hose, wagging ──
+  astrohound: (c) => { const B = belly(c), W = "#eef2f7", WS = "#b9c4d2"; return `
+    ${floorShadow(60, 107, 40)}
+    <g class="tail-wag">${P("M76 94 C88 98 98 92 98 82 C98 76 94 72 98 67 C107 70 111 82 106 92 C100 104 88 107 76 105 Z", c.body, c.line)}</g>
+    ${two(P("M44 88 C32 86 24 94 25 102 C26 108 34 108 42 108 H54 V96 Z", W, STEEL_D) + S("M27 102 H40", WS, 2.4))}
+    <g class="breathe">${P("M46 62 H74 C82 72 84 88 80 104 H40 C36 88 38 72 46 62 Z", W, STEEL_D)}${F("M70 64 C78 74 79 90 76 102 H69 C73 90 74 76 70 64 Z", WS, .7)}
+      ${P("M46 78 C44 88 45 98 46 102 C42 103 41 106 42 108 H58 V86 Z M74 78 C76 88 75 98 74 102 C78 103 79 106 78 108 H62 V86 Z", W, STEEL_D, 2.2)}${S("M46 98 H57 M63 98 H74", c.body, 4)}
+      ${D(60, 77, 7, c.body, STEEL_D, 2)}${F("M56.6 79.6 C56.6 77 63.4 77 63.4 79.6 C63.4 82 56.6 82 56.6 79.6 Z", "#fff")}${D(56.6, 75, 1.3, "#fff")}${D(60, 73.6, 1.4, "#fff")}${D(63.4, 75, 1.3, "#fff")}</g>
+    ${tube("M82 60 C92 64 92 78 80 82", "#f08a4b", "#8a4317", 3.6)}
+    <g class="head-tilt">
+      ${D(60, 36, 28.6, "#d9f1fb", STEEL_D, 2.6)}
+      ${P("M44 22 C34 20 31 34 35 46 C38 51 44 48 46 42 Z M76 22 C86 20 89 34 85 46 C82 51 76 48 74 42 Z", c.shade, c.line, 2.2)}
+      ${P("M60 14 C48 14 41 22 41 34 C41 38 42 41 43 44 C46 54 52 58 60 58 C68 58 74 54 77 44 C78 41 79 38 79 34 C79 22 72 14 60 14 Z", c.body, c.line, 2.2)}
+      ${F("M60 15.6 C57 15.6 56.6 24 56 32 C50 36 46 41 48 47 C50 53 55 56 60 56 C65 56 70 53 72 47 C74 41 70 36 64 32 C63.4 24 63 15.6 60 15.6 Z", B)}
+      ${look(c, 50, 32, 4.4)}${look(c, 70, 32, 4.4)}${P("M54.6 39 C56 36.6 64 36.6 65.4 39 C65 42.4 62 44 60 44 C58 44 55 42.4 54.6 39 Z", INK, INK, .8)}${S("M60 44 V46.6 C58 49.6 54 49.6 52.6 47.4 M60 46.6 C62 49.6 66 49.6 67.4 47.4", INK, 1.9)}${P("M57 49.4 H63 V52.6 C63 55 57 55 57 52.6 Z", TONGUE, "#a8434c", 1.2)}
+      ${F("M39 25 C42 17 49 12 56 11 C50 15 45 20 43 27 Z", "#fff", .95)}${D(38.6, 32, 1.8, "#fff")}
+      ${P("M38 60 C46 67 74 67 82 60 L84 65 C74 73 46 73 36 65 Z", STEEL, STEEL_D, 2.2)}${tube("M86 24 L94 14", STEEL, STEEL_D, 2)}${D(95.6, 12, 3.6, "#ff6b6b", STEEL_D, 1.8)}
+    </g>`; },
+
+  // ── Nebula Bug — star beetle seen from above: open wing cases holding a painted nebula, clear wings, lamp tail ──
+  nebulabug: (c) => { const V = deepen(c.shade, .38), B = belly(c), side = `${tube("M42 58 L30 52 L26 43", c.shade, c.line, 3.4)}${tube("M44 72 L28 86 L26 96", c.shade, c.line, 3.4)}`; return `
+    ${two(side)}
+    ${two(`<g class="tail-wag">${P("M54 52 C40 60 30 80 36 100 C48 98 56 82 58 62 Z", "#dff4ff", c.line, 1.8)}${S("M53 60 C46 70 41 82 39 96 M54 72 C50 80 46 86 42 92", c.line, 1.2, .5)}</g>`)}
+    <g class="breathe">${P("M60 48 C50 50 46 62 47 76 C48 88 54 96 60 97 C66 96 72 88 73 76 C74 62 70 50 60 48 Z", c.body, c.line)}${S("M48 72 C56 75 64 75 72 72 M49 81 C56 84 64 84 71 81", c.line, 1.6, .55)}
+      ${P("M51 88 C54 91 66 91 69 88 C70 98 66 107 60 110 C54 107 50 98 51 88 Z", GOLD, "#a8741c", 2)}${F("M56 93 C58 94.6 62 94.6 64 93 C64 98 62 102 60 104 C58 102 56 98 56 93 Z", "#fffbe0")}</g>
+    ${two(`<g class="tail-wag">${P("M55 46 C38 38 18 44 10 62 C6 74 12 86 24 88 C40 86 52 68 57 52 Z", V, c.line, 2.6)}${S("M47 52 C34 50 20 56 17 68 C16 78 26 80 32 74 C37 68 31 62 26 66", tint(c.body, .25), 4)}${S("M44 53 C33 52 23 58 20 67", tint(c.body, .7), 1.6)}</g>`)}
+    ${star(40, 64, 4)}${star(17, 80, 3)}${star(29, 50, 2.6)}${star(80, 64, 4)}${star(103, 80, 3)}${star(91, 50, 2.6)}${D(36, 78, 1.1, STAR)}${D(84, 78, 1.1, STAR)}
+    <g class="head-tilt">
+      ${two(tube("M53 16 C48 8 40 7 34 12", c.shade, c.line, 2.6) + P("M36 8 L30 6.8 L32 13 L27 16 L36 17 Z", GOLD, "#a8741c", 1.6))}
+      ${P("M44 46 C46 39 74 39 76 46 C76 56 70 60 60 60 C50 60 44 56 44 46 Z", c.shade, c.line)}
+      ${P("M60 12 C46 12 39 21 39 31 C39 43 48 50 60 50 C72 50 81 43 81 31 C81 21 74 12 60 12 Z", c.body, c.line)}${F("M55 15 C47 16 43 21 42 28 C46 22 51 19 57 18 Z", tint(c.body, .55), .8)}
+      ${look(c, 50, 32, 5.2)}${look(c, 70, 32, 5.2)}${S("M55 41 Q60 45 65 41", eyeInk(c), 2.2)}${D(43.8, 39, 2.2, "#f29c9c")}${D(76.2, 39, 2.2, "#f29c9c")}
+    </g>`; },
+
+  // ── Comet Rider — goggled little pilot astride an ice comet, scarf and flame tail streaming, one arm up ──
+  cometrider: (c) => { const B = belly(c); return `
+    <g class="tail-wag">${P("M70 70 C50 58 30 44 8 14 C10 32 14 42 20 50 C14 50 10 48 7 46 C11 60 20 68 28 73 C24 75 20 75 16 74 C26 90 44 100 66 102 Z", "#58b6ee", "#22689c")}${P("M72 76 C54 68 38 56 24 38 C28 52 36 62 42 68 C38 70 34 70 30 69 C40 82 52 92 68 96 Z", "#b9ecff", "#58b6ee", 1.4)}</g>
+    <g class="tail-wag">${P("M66 48 C54 52 46 44 36 48 C38 41 34 38 30 36 C42 30 54 38 68 38 Z", "#e2475b", "#7d1c2a", 2)}</g>
+    <g class="breathe">
+      ${P("M64 68 C72 60 90 60 100 68 C112 76 114 92 105 101 C94 111 74 111 64 102 C54 92 55 76 64 68 Z", "#8fa9c4", "#3f5672")}${F("M60 90 C68 104 92 108 108 92 C104 104 92 107 82 107 C70 107 62 101 60 90 Z", "#5f7a98", .8)}${D(96, 81, 5.4, "#6d88a5", "#3f5672", 1.6)}${D(80, 97, 4.4, "#6d88a5", "#3f5672", 1.6)}${D(97, 96, 2.8, "#6d88a5", "#3f5672", 1.4)}${D(66, 88, 3, "#6d88a5", "#3f5672", 1.4)}
+      ${P("M66 48 H86 C90 56 90 66 86 72 H64 C61 64 62 54 66 48 Z", c.body, c.line)}${F("M76 52 H85 C87 58 87 65 85 70 H76 C79 64 79 58 76 52 Z", B)}
+      ${P("M66 64 C74 62 84 66 86 74 L88 84 C94 84 96 88 94 91 H80 L76 78 C70 78 64 76 63 72 Z", c.shade, c.line)}
+      ${tube("M84 54 C94 52 99 44 98 35", c.body, c.line, 6)}${S("M98 35 L93 28 M98 35 L99 26 M98 35 L105 29", c.line, 5.2)}${S("M98 35 L93 28 M98 35 L99 26 M98 35 L105 29", c.body, 2.4)}${tube("M68 56 C62 64 66 72 74 72", c.body, c.line, 6)}
     </g>
     <g class="head-tilt">
-      <path d="M52 42 Q46 28 38 24 Q46 30 47 42 M52 42 Q48 32 43 30" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M68 42 Q74 28 82 24 Q74 30 73 42 M68 42 Q72 32 77 30" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="60" cy="47" r="11" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      ${ceye(55, 46, 3.4)}${ceye(65, 46, 3.4)}
-      ${smile(60, 51, 3, INK)}
-    </g>`;
-  },
+      ${tube("M68 12 C66 8 60 7 56 9", c.shade, c.line, 2.4)}${D(55, 10, 3, GOLD, c.line, 1.6)}
+      ${P("M73 10 C59 10 51 18 51 29 C51 41 61 49 74 49 C86 49 94 41 94 30 C94 18 86 10 73 10 Z", c.body, c.line)}
+      ${S("M52 27 L94 27", "#5b3518", 4.4)}${P("M62 18 H86 C92 18 94 22 93 28 C92 34 88 37 83 37 C79 37 77 34 75.6 32 C74 34 71 37 67 37 C61 37 58 33 57.6 28 C57 22 58 18 62 18 Z", "#dff4ff", "#5b3518", 2.4)}${ceye(68, 28, 4.6)}${ceye(83.6, 28, 4.6)}${P("M69 40 H82 C82 45 79 46.6 75.6 46.6 C72 46.6 69 45 69 40 Z", MAW, c.line, 1.6)}
+    </g>
+    ${star(108, 50, 4.6)}${star(42, 20, 4)}${star(110, 14, 3)}`; },
 
-  // ── Comet Rider — tiny grey visitor surfing a glowing comet with a sparkling ice-fire trail (float)
-  cometrider: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(58, 112, 24)}
-    <g class="tail-wag">
-      <path d="M40 76 Q14 78 6 86 Q22 86 30 82 Q16 92 12 100 Q30 90 44 86 Z" fill="${GLOW}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round" opacity=".55"/>
-      ${star(20, 82, 2.4, "#fff")}${star(28, 94, 2, GLOWG)}${star(12, 90, 1.6, VOID)}
-    </g>
+  // ── Meteor Slug — slow star snail-kin: soft body under a burning cratered meteorite with glowing cracks, eyes on stalks ──
+  meteorslug: (c) => { const B = belly(c), HOT = "#ff9a4a"; return `
+    ${floorShadow(60, 107, 46)}
+    <g class="tail-wag">${P("M34 84 C24 88 14 92 7 102 C10 108 24 108 38 107 Z", c.body, c.line)}</g>
     <g class="breathe">
-      <circle cx="60" cy="78" r="24" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-      <ellipse cx="60" cy="86" rx="15" ry="9" fill="${B}" opacity=".7"/>
-      <circle cx="50" cy="72" r="3" fill="${c.shade}"/><circle cx="70" cy="82" r="2.4" fill="${c.shade}"/><circle cx="62" cy="70" r="2" fill="${c.shade}"/>
-      <path d="M44 66 Q56 58 68 62 Q54 66 48 76 Z" fill="#fff" opacity=".18"/>
+      ${P("M18 100 C24 84 48 78 66 80 C70 68 70 54 80 48 C92 42 106 48 108 60 C109 70 104 76 104 84 C105 92 110 96 111 102 C110 108 100 108 90 108 H30 C20 108 14 106 18 100 Z", c.body, c.line)}
+      ${F("M94 74 C98 84 100 92 109 102 C108 106 100 106 90 106 H30 C24 106 20 105 20 102 C44 104 78 104 90 96 C94 90 92 80 94 74 Z", B)}${S("M34 107 V102 M46 107 V102 M58 107 V102 M70 107 V101 M82 107 V100", c.line, 1.4, .4)}
+      <g class="tail-wag">${P("M24 44 C16 36 24 28 20 16 C28 18 32 22 34 27 C36 20 42 16 41 7 C50 12 52 18 52 25 C56 22 60 20 61 14 C68 20 70 28 66 36 Z", HOT, "#c4501d", 2)}${F("M30 36 C27 32 30 29 29 26 C33 28 35 30 36 34 Z M43 28 C42 24 46 22 45 18 C49 21 50 25 49 29 Z", "#ffe08a")}</g>
+      ${P("M20 84 L14 64 L20 44 L34 28 L50 24 L66 30 L78 46 L80 64 L74 82 L58 92 L36 92 Z", "#7d7484", "#37303f")}${F("M20 45 L34 29 L50 25.4 L64 31 L48 38 L34 50 L24 68 L15.6 64 Z", "#a89fb0", .9)}
+      ${S("M50 25 L54 40 L46 52 L56 64 L50 78 L56 91 M56 64 L70 60 L79 66 M46 52 L32 58 L26 74", "#c4501d", 5)}${S("M50 26 L54 40 L46 52 L56 64 L50 78 L55 90 M56 64 L70 60 L78 65 M46 52 L32 58 L27 73", HOT, 2.4)}
+      ${D(34, 42, 5, "#5f5767", "#37303f", 1.7)}${D(66, 46, 4.4, "#5f5767", "#37303f", 1.7)}${D(38, 76, 5.4, "#5f5767", "#37303f", 1.7)}${D(66, 74, 3.6, "#5f5767", "#37303f", 1.7)}${D(22, 62, 2.8, "#5f5767", "#37303f", 1.5)}
     </g>
-    <g class="head-tilt">
-      ${tube("M50 58 Q42 50 36 46", c.shade, c.line, 3.6)}
-      ${tube("M70 58 Q78 50 84 46", c.shade, c.line, 3.6)}
-      <path d="M48 52 Q48 36 60 36 Q72 36 72 52 Q72 60 60 62 Q48 60 48 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M52 50 Q50 45 54 46 Q52 49 54 52 Z" fill="${INK}"/>
-      <path d="M68 50 Q70 45 66 46 Q68 49 66 52 Z" fill="${INK}"/>
-      <path d="M56 55 q4 2 8 0" fill="none" stroke="${c.line}" stroke-width="1.3" stroke-linecap="round"/>
-    </g>`;
-  },
+    <g class="head-tilt">${tube("M86 52 C84 42 80 38 81 30", c.body, c.line, 5)}${tube("M99 52 C101 44 104 40 103 32", c.body, c.line, 5)}${D(81, 24, 8, "#fff", c.line, 2.3)}${D(104, 26, 7.6, "#fff", c.line, 2.3)}${ceye(82.6, 25, 4.4)}${ceye(103, 27, 4.2)}</g>
+    ${S("M88 66 Q96 73 104 65", eyeInk(c), 2.6)}${D(84, 63, 2.8, "#f29c9c")}`; },
 
-  // ── Meteor Slug — cosmic mollusc: soft gliding foot, cratered rocky meteor shell, curious eye-stalks (profile)
-  meteorslug: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 112, 32)}
-    <g class="tail-wag">
-      ${tube("M84 72 Q88 54 86 42", c.body, c.line, 4)}
-      ${tube("M92 74 Q98 58 98 46", c.body, c.line, 4)}
-      ${ball(86, 40, 6, INK, c.line)}
-      ${ball(98, 44, 6, INK, c.line)}
-    </g>
+  // ── Galaxy Squid — star-drifter swimming aslant: arrow-finned mantle with a spiral galaxy, two long club arms ──
+  galaxysquid: (c) => { const V = deepen(c.shade, .3), L = tint(c.body, .6); return `
+    <g class="tail-wag">${tube("M50 72 C34 74 30 88 12 84", c.shade, c.line, 5)}${P("M16 90 C8 92 6.6 82 10 77 C16 76 20 80 21 85 Z", c.body, c.line, 2)}${tube("M58 80 C54 92 42 94 44 106", c.shade, c.line, 5)}${P("M50 104 C52 112 42 114 37 110 C36 104 40 100 45 99 Z", c.body, c.line, 2)}</g>
+    <g class="tail-wag">${tube("M46 66 C34 64 26 72 17 66 C13 61 17 57 21 59", c.body, c.line, 6.4)}${tube("M50 72 C40 78 38 88 27 92", c.body, c.line, 6.4)}${tube("M56 78 C50 86 52 94 60 100", c.body, c.line, 6.4)}${tube("M62 80 C62 92 72 92 72 104 C70 110 64 108 66 103", c.body, c.line, 6.4)}</g>
     <g class="breathe">
-      <path d="M18 90 Q16 78 32 76 L84 74 Q104 76 104 88 Q102 96 86 96 L28 98 Q18 98 18 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M26 92 Q60 98 100 90" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".4"/>
-      <path d="M34 78 Q38 48 60 46 Q82 48 86 78 Q60 86 34 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <circle cx="52" cy="62" r="5" fill="${deepen(c.body, 0.22)}" stroke="${c.line}" stroke-width="1.4"/>
-      <circle cx="68" cy="58" r="4" fill="${deepen(c.body, 0.22)}" stroke="${c.line}" stroke-width="1.4"/>
-      <circle cx="62" cy="72" r="3.4" fill="${deepen(c.body, 0.22)}" stroke="${c.line}" stroke-width="1.4"/>
-      <circle cx="44" cy="72" r="2.6" fill="${deepen(c.body, 0.22)}" stroke="${c.line}" stroke-width="1.2"/>
-      <path d="M84 84 Q92 82 96 86" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".4"/>
-      <path d="M88 88 q5 2 9 -1" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-    </g>`;
-  },
-
-  // ── Galaxy Squid — drifting star-filled cephalopod: pointed starry mantle, side fins, dangling arms, big eyes (float)
-  galaxysquid: (c) => {
-    const B = belly(c);
-    return `
-    ${floorShadow(60, 114, 22)}
-    <g class="tail-wag">
-      ${tube("M46 74 Q40 92 34 106", c.body, c.line, 4.5)}
-      ${tube("M53 78 Q50 94 47 110", c.body, c.line, 4.5)}
-      ${tube("M60 80 Q60 96 60 112", c.body, c.line, 4.5)}
-      ${tube("M67 78 Q70 94 73 110", c.body, c.line, 4.5)}
-      ${tube("M74 74 Q80 92 86 106", c.body, c.line, 4.5)}
+      ${P("M78 14 C90 6 104 7 113 7 C113 18 114 32 105 44 C98 42 80 26 78 14 Z", c.shade, c.line)}
+      ${P("M110 10 C92 14 72 26 62 40 C52 46 42 54 42 64 C42 76 50 84 62 82 C72 80 78 70 82 60 C96 50 107 30 110 10 Z", c.body, c.line)}
+      ${F("M107 14 C93 18 78 28 68 40 C70 47 75 53 82 56 C94 46 103 31 107 14 Z", V)}
+      ${S("M86 36 C88 33 92 35 91 38.6 C89 43 81 42 80 36 C80 29 88 25 94 28", L, 2.6)}${S("M86 36 C84 39 80 38 82 34 C84 30 91 31 94 36", tint(c.body, .3), 1.6)}${D(87, 36.4, 2.2, STAR)}${star(100, 23, 3)}${star(76, 44, 2.8)}${D(92, 45, 1, STAR)}${D(76, 35, 1, STAR)}${D(84, 50, 1.1, STAR)}
+      ${F("M46 62 C47 55 54 50 62 45 C58 51 52 57 50 64 Z", L, .75)}
     </g>
-    <g class="breathe">
-      <path d="M32 60 Q30 46 40 40 Q34 54 44 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M88 60 Q90 46 80 40 Q86 54 76 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M60 18 Q82 30 82 58 Q82 76 60 80 Q38 76 38 58 Q38 30 60 18 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 34 Q58 24 68 30 Q54 32 48 44 Z" fill="#fff" opacity=".16"/>
-      ${star(50, 40, 2.4, "#fff")}${star(70, 36, 2, GLOWG)}${star(62, 50, 1.8, VOID)}${star(44, 54, 1.6, "#fff")}${star(74, 54, 1.6, GLOW)}
-      ${ceye(51, 66, 4)}${ceye(69, 66, 4)}
-      ${smile(60, 73, 3.4, INK)}
-    </g>`;
-  },
+    ${look(c, 54, 63, 5)}${look(c, 69, 70, 5)}${S("M55 72.6 C57 76 60 77 63 76", eyeInk(c), 2.2)}
+    ${star(22, 26, 5)}${star(46, 18, 3.4)}${star(102, 78, 4.6)}${star(90, 98, 3)}`; },
 };
-
-export const ROSTER_ALIENS = [
-  { n: "Grey Alien",       e: "👽", tier: 3, float: false },
-  { n: "Little Green Man", e: "👽", tier: 2, float: false },
-  { n: "Xeno Hound",       e: "👾", tier: 3, float: false },
-  { n: "Tentacle Beast",   e: "👾", tier: 3, float: false },
-  { n: "Blob Alien",       e: "👾", tier: 2, float: false },
-  { n: "Insectoid",        e: "👾", tier: 3, float: false },
-  { n: "Crystal Alien",    e: "👾", tier: 3, float: false },
-  { n: "Floating Brain",   e: "👾", tier: 3, float: true },
-  { n: "Eye Stalk",        e: "👾", tier: 2, float: false },
-  { n: "Slime Alien",      e: "👾", tier: 2, float: false },
-  { n: "Bug-eyed Alien",   e: "👽", tier: 2, float: false },
-  { n: "Reptilian",        e: "👽", tier: 3, float: false },
-  { n: "Star Spawn",       e: "👾", tier: 4, float: false },
-  { n: "Void Crawler",     e: "👾", tier: 3, float: false },
-  { n: "Cosmic Jelly",     e: "🛸", tier: 3, float: true },
-  { n: "Astro Hound",      e: "🛸", tier: 3, float: false },
-  { n: "Nebula Bug",       e: "🛸", tier: 2, float: true },
-  { n: "Comet Rider",      e: "🛸", tier: 3, float: true },
-  { n: "Meteor Slug",      e: "👾", tier: 2, float: false },
-  { n: "Galaxy Squid",     e: "🛸", tier: 3, float: true },
-];

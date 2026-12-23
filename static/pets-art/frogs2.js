@@ -1,476 +1,435 @@
 // frogs2.js — BESPOKE hand-drawn SVG art for the FROGS & TOADS batch (NADO Pets).
-// HOUSE STYLE: ONE continuous body+head silhouette (c.body fill, c.line outline, sw 3.2), legs TUCKED
-// and overlapping the body (nothing floats), two-tone shading (belly + shade), big cute eyes, grounded
-// with floorShadow. viewBox 0 0 120 120, animal centred ~(60,64), within x,y ∈ [8,114]. float:false —
-// all frogs sit front-facing. Colours come from `c` (recoloured per pet at hatch); a FEW fixed accents
-// only for iconic bright-frog features (red eyes / orange feet / blue flanks / fire belly).
-// Does NOT duplicate reptiles.js frog / treefrog / toad.
-import { INK, ceye, eye, eyes, floorShadow, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// Every species has its own pose and its own field marks: perched, squatting, leaping, singing, clinging, flat from above.
+// Bodies are unions of rounded parts drawn outline first, so head, eye domes and body share one contour.
+// viewBox 0 0 120 120, all paint within 6..114, feet on y 104..107. The coat carries the main colour; fixed accents are
+// only the true markings: red eyes, orange feet, blue flanks, fire belly, gold irises.
+import { INK, floorShadow, belly, tint, deepen, tube, mirror, lum } from "../pets-draw.js";
 
-// iconic fixed accents (used sparingly, per task spec)
-const RED = "#e0524a", ORANGE = "#f2a03b", BLUE = "#5187c7", GOLD = "#f2c94c", CREAM = "#fbf6ee";
+const RED = "#e0453d", ORANGE = "#f28a2e", BLUE = "#4a7fd0", GOLD = "#f2c14e", CREAM = "#fbf3de", ROSE = "#f0788c";
+const f1 = (n) => +n.toFixed(1);
 
-// ── shared silhouette + part builders (each species still composes its own look) ─────────────
-// wide two-bump squat frog: body+head+eye-humps as ONE closed path
-const squat = (c, { w = 36, eg = 15, ey = 40, by = 104 } = {}) => {
-  const L = 60 - w, R = 60 + w, bt = ey - 9;
-  return `<path d="M${L} ${by - 8}
-    C${L - 3} ${by - 32} ${L + 1} ${by - 50} ${52 - eg} ${bt + 10}
-    C${50 - eg} ${bt - 6} ${64 - eg} ${bt - 8} ${64 - eg} ${bt + 9}
-    Q60 ${ey + 5} ${56 + eg} ${bt + 9}
-    C${56 + eg} ${bt - 8} ${70 + eg} ${bt - 6} ${68 + eg} ${bt + 10}
-    C${R - 1} ${by - 50} ${R + 3} ${by - 32} ${R} ${by - 8}
-    Q60 ${by + 6} ${L} ${by - 8} Z"
-    fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
+const P = (d) => `<path d="${d}"/>`;
+const E = (x, y, rx, ry = rx) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+const shape = (d, fill, line, w = 2.4) => `<path d="${d}" fill="${fill}" stroke="${line}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const ln = (d, col, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const dot = (x, y, r, fill, o = 1) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${fill}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const dots = (list, fill, o = 1) => `<g fill="${fill}"${o < 1 ? ` opacity="${o}"` : ""}>${list.map(([x, y, rx, ry]) => E(x, y, rx, ry)).join("")}</g>`;
+// several parts under ONE outline: the outline of all of them first, then all the fills over it
+const union = (parts, fill, line, w = 2.4) => `<g fill="${line}" stroke="${line}" stroke-width="${f1(w * 2)}" stroke-linejoin="round">${parts}</g><g fill="${fill}">${parts}</g>`;
+// a limb ending in a foot: toes run from the ankle [ax, ay] to each tip, with a round pad on the tip
+const limb = (d, [ax, ay], tips, fill, line, w = 8, pad = 2.6, toe = fill) => {
+  const t = tips.map(([x, y]) => `M${ax} ${ay}L${x} ${y}`).join(""), dots = tips.map(([x, y]) => `M${x} ${y}h0`).join("");
+  const st = (p, col, sw) => `<path d="${p}" stroke="${col}" stroke-width="${f1(sw)}"/>`;
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${st(d, line, w + 4.4)}${st(t, line, 7.4)}${st(dots, line, pad * 2 + 4.4)}${st(t, toe, 3.2)}${st(d, fill, w)}${st(dots, toe, pad * 2)}</g>`;
 };
-// slim tall tree-frog torso (teardrop); eyes ride on separate domes on top
-const treeTorso = (c, { w = 25, ty = 56, by = 102 } = {}) =>
-  `<path d="M${60 - w} ${by - 6} C${60 - w - 5} ${by - 30} ${60 - w + 1} ${ty + 2} 60 ${ty}
-    C${60 + w - 1} ${ty + 2} ${60 + w + 5} ${by - 30} ${60 + w} ${by - 6}
-    Q60 ${by + 6} ${60 - w} ${by - 6} Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-// eye dome (raised protruding eye base for tree frogs)
-const dome = (c, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>`;
-// webbed hind foot (palm + fan of toe tips), rooted up into the body
-const web = (cx, cy, c, s = 1) => {
-  const toes = [-10, -4, 2, 8].map((k, i) =>
-    `<circle cx="${(cx + k * s).toFixed(1)}" cy="${(cy + 9 + (i === 0 || i === 3 ? 2.5 : 0)).toFixed(1)}" r="2.7" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4"/>`).join("");
-  return `<ellipse cx="${cx}" cy="${cy + 3}" rx="10" ry="6.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>${toes}`;
-};
-// tiny front hand (three finger dots on a stub)
-const hand = (cx, cy, c, s = 1) =>
-  `<path d="M${cx} ${cy} q${3 * s} 6 ${1 * s} 9" fill="none" stroke="${c.line}" stroke-width="4.4" stroke-linecap="round"/><path d="M${cx} ${cy} q${3 * s} 6 ${1 * s} 9" fill="none" stroke="${c.body}" stroke-width="2.6" stroke-linecap="round"/>` +
-  [-2.6, 0, 2.6].map((k) => `<circle cx="${(cx + s + k).toFixed(1)}" cy="${(cy + 11).toFixed(1)}" r="1.8" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>`).join("");
-// splayed clinging limb ending in sticky toe discs (tree frogs)
-const tlimb = (x, y, ex, ey, c) => {
-  const dx = (ex - x) < 0 ? -1 : 1;
-  const discs = [-1, 0, 1].map((k) => `<circle cx="${(ex + k * 4).toFixed(1)}" cy="${(ey + Math.abs(k) * 2).toFixed(1)}" r="3.1" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4"/>`).join("");
-  return `<path d="M${x} ${y} Q${x + dx * 6} ${Math.max(y, ey) + 8} ${ex} ${ey}" fill="none" stroke="${c.line}" stroke-width="5.2" stroke-linecap="round"/>` +
-    `<path d="M${x} ${y} Q${x + dx * 6} ${Math.max(y, ey) + 8} ${ex} ${ey}" fill="none" stroke="${c.body}" stroke-width="3.2" stroke-linecap="round"/>${discs}`;
-};
-// scattered warts
-const warts = (pts, c) => pts.map(([x, y, r = 2.3]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.shade}" stroke="${c.line}" stroke-width="0.9" opacity=".9"/>`).join("");
-// dark blotch/spot
-const spots = (pts, fill, c) => pts.map(([x, y, rx, ry = rx]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${c.line}" stroke-width="1" opacity=".92"/>`).join("");
-// wide frog grin
-const grin = (c, { y = 66, w = 20, drop = 12 } = {}) =>
-  `<path d="M${60 - w} ${y} Q60 ${y + drop} ${60 + w} ${y}" fill="none" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>`;
-// two nostril dots
-const nost = (c, y = 54, g = 4) => `<circle cx="${60 - g}" cy="${y}" r="1.3" fill="${c.line}" opacity=".7"/><circle cx="${60 + g}" cy="${y}" r="1.3" fill="${c.line}" opacity=".7"/>`;
+// a frog's eye: coloured iris, dark ring, pupil (px, py = pupil radii as a share of the iris)
+const fe = (x, y, r, iris = GOLD, px = .72, py = .72) => `<g class="blink"><circle cx="${x}" cy="${y}" r="${r}" fill="${iris}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${x}" cy="${y}" rx="${f1(r * px)}" ry="${f1(r * py)}" fill="${INK}"/><circle cx="${f1(x - r * .3)}" cy="${f1(y - r * .35)}" r="${f1(r * .28)}" fill="#fff"/></g>`;
+const ink = (c) => lum(c.body) < .36 ? "#eef1f4" : INK;
+const cheeks = (x1, x2, y, r = 3) => dot(x1, y, r, ROSE, .5) + dot(x2, y, r, ROSE, .5);
+const nostrils = (x, y, col, g = 3) => dot(x - g, y, 1, col, .8) + dot(x + g, y, 1, col, .8);
+const twig = (d, w = 7) => tube(d, "#8a6a45", "#4f3a24", w);
 
 export const ART_FROGS2 = {
-  // ── Red-eyed Tree Frog — slim, splayed clinging limbs w/ orange toe discs, blue flank bars, RED eyes
-  redeyedtreefrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 27)}
-    <g class="tail-wag">
-      ${tlimb(38, 66, 22, 60, c)}${tlimb(82, 66, 98, 60, c)}
-      ${tlimb(44, 84, 30, 98, c)}${tlimb(76, 84, 90, 98, c)}
-    </g>
+  // ── Red-eyed Tree Frog — perched upright: huge red eyes with slit pupils, blue flanks barred with yellow, orange feet
+  redeyedtreefrog: (c) => { const arm = limb("M42 66 Q32 82 41 98", [41, 98], [[33, 104], [41, 105.4], [49, 104]], c.body, c.line, 6.4, 2.8, ORANGE);
+    const leg = limb("M25 96 V99", [25, 100], [[11, 102], [15, 106], [25, 106]], c.body, c.line, 5, 2.8, ORANGE) + shape("M44 74 Q22 62 15 80 Q13 98 32 101 Q46 100 48 88 Z", c.body, c.line, 2.4) + ln("M22 84 Q28 94 40 95", c.line, 1.8, .6); return `
+    ${floorShadow(60, 107, 40)}
+    ${leg}${mirror(leg)}
     <g class="breathe">
-      ${treeTorso(c, { w: 24, ty: 58, by: 100 })}
-      <ellipse cx="60" cy="82" rx="17" ry="12" fill="${B}"/>
-      ${[[40, 74], [40, 84], [80, 74], [80, 84]].map(([x, y]) => `<path d="M${x} ${y} q${x < 60 ? -6 : 6} 3 ${x < 60 ? -7 : 7} 9" fill="none" stroke="${BLUE}" stroke-width="3.2" stroke-linecap="round" opacity=".92"/>`).join("")}
-      ${grin(c, { y: 62, w: 16, drop: 9 })}${nost(c, 52, 3)}
+      ${shape("M38 54 Q36 84 46 98 Q60 104 74 98 Q84 84 82 54 Z", BLUE, c.line, 2.4)}
+      ${ln("M41 66 L47 68 M41 75 L47 76 M43 84 L49 84 M79 66 L73 68 M79 75 L73 76 M77 84 L71 84", GOLD, 2.8)}
+      <path d="M48 56 Q46 84 54 97 Q60 99 66 97 Q74 84 72 56 Z" fill="${belly(c)}"/>
+      ${arm}${mirror(arm)}
     </g>
     <g class="head-tilt">
-      ${dome(c, 45, 46, 12)}${dome(c, 75, 46, 12)}
-      <g class="blink"><ellipse cx="45" cy="46" rx="8.5" ry="9" fill="${RED}"/><ellipse cx="75" cy="46" rx="8.5" ry="9" fill="${RED}"/>
-        <ellipse cx="45" cy="47" rx="3" ry="4.2" fill="${INK}"/><ellipse cx="75" cy="47" rx="3" ry="4.2" fill="${INK}"/>
-        <circle cx="42.6" cy="43" r="1.7" fill="#fff"/><circle cx="72.6" cy="43" r="1.7" fill="#fff"/></g>
+      ${union(P("M22 48 Q28 24 60 22 Q92 24 98 48 Q94 68 60 69 Q26 68 22 48 Z") + E(33, 32, 15) + E(87, 32, 15), c.body, c.line)}
+      <path d="M26 53 Q40 66 60 66 Q80 66 94 53 Q88 67 60 67.6 Q32 67 26 53 Z" fill="${belly(c)}"/>
+      ${fe(32, 32, 11.4, RED, .22, .74)}${fe(88, 32, 11.4, RED, .22, .74)}
+      ${nostrils(60, 43, c.line)}${ln("M34 53 Q60 65 86 53", ink(c), 2.2)}
     </g>`; },
 
-  // ── Tomato Frog — perfectly round chubby dome, tiny arms, small bright eyes, shy little smile
-  tomatofrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 30)}
-    <g class="tail-wag">${web(38, 100, c)}${web(82, 100, c)}</g>
+  // ── Tomato Frog — inflated smooth ball with a blunt little face, stubby hands and a pale throat
+  tomatofrog: (c) => { const leg = shape("M36 88 Q14 80 11 96 Q12 107 30 106 L46 104 Z", c.body, c.line, 2.4) + ln("M14 100 q5 3 10 2", c.line, 1.6, .6); return `
+    ${floorShadow(60, 107, 42)}
+    ${leg}${mirror(leg)}
     <g class="breathe">
-      <path d="M22 78 C22 44 40 34 60 34 C80 34 98 44 98 78 C98 98 82 106 60 106 C38 106 22 98 22 78 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="88" rx="26" ry="15" fill="${B}"/>
-      <path d="M28 66 Q60 58 92 66" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".5"/>
-      ${grin(c, { y: 70, w: 15, drop: 8 })}${nost(c, 60, 3)}
-      ${hand(48, 96, c, -1)}${hand(72, 96, c, 1)}
+      ${shape("M60 14 Q74 13 84 20 Q106 34 107 64 Q107 104 60 105 Q13 104 13 64 Q14 34 36 20 Q46 13 60 14 Z", c.body, c.line, 2.6)}
+      <path d="M16 74 Q24 95 60 96 Q96 95 104 74 Q102 103 60 103.6 Q18 103 16 74 Z" fill="${c.shade}" opacity=".7"/>
+      <path d="M32 62 Q60 78 88 62 Q92 95 60 96 Q28 95 32 62 Z" fill="${belly(c)}"/>
+      ${ln("M27 30 Q20 40 19 52", "#fff", 4, .4)}
     </g>
     <g class="head-tilt">
-      ${ceye(48, 56, 4.4)}${ceye(72, 56, 4.4)}
+      ${ln("M27 42 Q24 54 32 62 M93 42 Q96 54 88 62", c.shade, 2.4)}
+      ${fe(40, 40, 8.6, GOLD)}${fe(80, 40, 8.6, GOLD)}
+      ${nostrils(60, 48, c.line)}${ln("M36 57 Q60 71 84 57", ink(c), 2.4)}${cheeks(31, 89, 53, 3.4)}
+    </g>
+    ${limb("M40 90 Q36 96 42 100", [42, 100], [[35, 104], [42, 105.4], [49, 104]], c.body, c.line, 7, 2)}${limb("M80 90 Q84 96 78 100", [78, 100], [[85, 104], [78, 105.4], [71, 104]], c.body, c.line, 7, 2)}`; },
+
+  // ── Pacman Frog — as wide as it is round: the open mouth spans the whole head, soft horns over the eyes, dark blotches
+  pacmanfrog: (c) => { const D = deepen(c.shade, .22); return `
+    ${floorShadow(60, 107, 44)}
+    <g class="breathe">
+      ${shape("M10 78 Q8 104 32 106 H88 Q112 104 110 78 Q100 62 60 62 Q20 62 10 78 Z", belly(c), c.line, 2.6)}
+      ${shape("M10 80 Q7 104 24 106 Q36 105 33 92 Q28 80 10 80 Z M110 80 Q113 104 96 106 Q84 105 87 92 Q92 80 110 80 Z", c.body, c.line, 2.4)}
+      ${dots([[19, 92, 4.6, 5.6], [101, 92, 4.6, 5.6]], D)}
+    </g>
+    <g class="head-tilt">
+      ${shape("M12 62 Q14 92 60 93 Q106 92 108 62 Q90 50 60 50 Q30 50 12 62 Z", CREAM, c.line, 2.6)}
+      <path d="M17 62 Q20 85 60 86 Q100 85 103 62 Z" fill="#8f2f3f"/>
+      <ellipse cx="60" cy="81" rx="24" ry="9.6" fill="${ROSE}"/>${ln("M60 74 V84", "#c94f66", 1.8)}
+      ${shape("M11 63 Q8 44 23 34 Q23 25 27 16 Q35 21 41 28 Q60 23 79 28 Q85 21 93 16 Q97 25 97 34 Q112 44 109 63 Q88 70 60 70 Q32 70 11 63 Z", c.body, c.line, 2.6)}
+      ${dots([[60, 31, 7, 4.6], [49, 45, 4.6, 3.6], [71, 45, 4.6, 3.6], [19, 50, 4.4, 6], [101, 50, 4.4, 6], [60, 58, 5.6, 3.4]], D)}
+      ${fe(33, 37, 8.4, GOLD)}${fe(87, 37, 8.4, GOLD)}${ln("M23.6 32 Q32 24 43 32 M96.4 32 Q88 24 77 32", c.line, 2.8)}
+      ${nostrils(60, 50, c.line)}
+    </g>
+    ${limb("M38 96 L40 100", [40, 100], [[32, 104], [40, 105.6], [48, 104]], c.body, c.line, 7, 1.8)}${limb("M82 96 L80 100", [80, 100], [[88, 104], [80, 105.6], [72, 104]], c.body, c.line, 7, 1.8)}`; },
+
+  // ── Glass Frog — pressed against a window: see-through belly with the heart, liver and gut showing, eyes on top of the head
+  glassfrog: (c) => { const L = belly(c);
+    const arm = limb("M42 58 Q26 62 21 50", [21, 50], [[12, 46], [17, 39], [26, 40]], c.body, c.line, 6.4, 3.2);
+    const leg = limb("M44 86 Q16 72 20 90 Q24 100 27 100", [27, 100], [[14, 100], [19, 106], [30, 106]], c.body, c.line, 7, 3.2); return `
+    ${floorShadow(60, 107, 40)}
+    ${leg}${mirror(leg)}${arm}${mirror(arm)}
+    <g class="breathe">
+      ${shape("M40 50 Q32 76 42 94 Q50 102 60 102 Q70 102 78 94 Q88 76 80 50 Z", c.body, c.line, 2.5)}
+      <path d="M45 54 Q39 77 47 91 Q53 97 60 97 Q67 97 73 91 Q81 77 75 54 Z" fill="${tint(c.body, .86)}"/>
+      <path d="M60 78 Q50 74 51 68 Q53 63 60 67 Q67 63 69 68 Q70 74 60 78 Z" fill="${RED}"/>
+      <path d="M50 82 Q60 78 70 82 Q71 88 60 88 Q49 88 50 82 Z" fill="#c98a5c" opacity=".7"/>
+      ${ln("M53 92 Q60 88 67 92 M60 78 V82", "#c98a5c", 1.8, .7)}${ln("M49 62 Q45 76 49 86", "#fff", 2.4, .9)}
+    </g>
+    <g class="head-tilt">
+      ${union(P("M29 44 Q32 26 60 25 Q88 26 91 44 Q88 62 60 63 Q32 62 29 44 Z") + E(43, 24, 12.4) + E(77, 24, 12.4), c.body, c.line)}
+      <path d="M33 48 Q44 57 60 57 Q76 57 87 48 Q84 61 60 61.6 Q36 61 33 48 Z" fill="${L}"/>
+      ${dots([[60, 30, 1.6, 1.6], [53, 36, 1.4, 1.4], [67, 36, 1.4, 1.4], [35, 40, 1.4, 1.4], [85, 40, 1.4, 1.4]], L)}
+      ${fe(43, 23.6, 9, GOLD, .6, .7)}${fe(77, 23.6, 9, GOLD, .6, .7)}
+      ${nostrils(60, 43, c.line, 2.6)}${ln("M42 48.6 Q60 58 78 48.6", ink(c), 2.2)}${cheeks(37, 83, 45, 2.8)}
     </g>`; },
 
-  // ── Pacman Frog — squat & wide, ENORMOUS gaping grin across the whole face, tiny eyes high on top
-  pacmanfrog: (c) => { const B = belly(c); const M = deepen(c.body, 0.55); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">${web(34, 101, c)}${web(86, 101, c)}</g>
+  // ── Goliath Frog — the giant: broad head carried high, long muscular body and a tremendous folded thigh with webbed feet
+  goliathfrog: (c) => { const L = belly(c); return `
+    ${floorShadow(60, 107, 48)}
+    ${limb("M34 72 Q24 88 26 100", [26, 100], [[15, 105], [23, 106], [31, 106]], c.shade, c.line, 9, 1.8)}
     <g class="breathe">
-      ${squat(c, { w: 40, eg: 13, ey: 40, by: 104 })}
-      <ellipse cx="60" cy="90" rx="30" ry="13" fill="${B}"/>
-      ${spots([[38, 62, 6, 5], [82, 62, 6, 5], [60, 58, 5, 4]], c.shade, c)}
-      <path d="M22 66 Q60 92 98 66 Q60 82 22 66 Z" fill="${M}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M28 68 Q60 84 92 68" fill="none" stroke="${CREAM}" stroke-width="2" opacity=".85"/>
-      ${nost(c, 52, 5)}
-      ${hand(46, 98, c, -1)}${hand(74, 98, c, 1)}
+      ${shape("M26 50 Q56 26 84 50 Q108 66 108 88 Q106 104 84 104 L46 102 Q28 92 26 50 Z", c.body, c.line, 2.6)}
+      <path d="M32 64 Q34 92 48 99.6 L66 100.6 Q52 86 54 66 Z" fill="${L}"/>
+      ${dots([[74, 52, 3, 2.4], [86, 60, 3.4, 2.6], [68, 62, 2.6, 2], [96, 70, 2.6, 2.2], [80, 68, 2.4, 2]], c.shade)}
     </g>
+    ${shape("M60 88 Q64 66 86 66 Q111 70 110 92 Q108 100 96 100 H78 Q60 101 60 88 Z", c.body, c.line, 2.6)}
+    ${ln("M70 86 Q78 74 92 76", c.shade, 3.4)}
+    ${shape("M100 94 Q112 98 106 105 L70 106.4 Q58 107 54 104 L60 100.6 L52 99 Q56 94 68 96 L88 97 Z", c.body, c.line, 2.4)}${ln("M72 101 L60 100.6 M76 99.6 L64 97.4", c.line, 1.5, .7)}
+    ${limb("M50 74 Q56 90 44 100", [44, 100], [[34, 105], [43, 106], [51, 105]], c.body, c.line, 10, 1.8)}
     <g class="head-tilt">
-      <circle cx="46" cy="40" r="6.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <circle cx="74" cy="40" r="6.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      ${eyes(46, 74, 40, 3, eyeInk(c))}
+      ${union(P("M8 48 Q10 26 42 25 Q74 26 76 48 Q74 71 42 72 Q10 71 8 48 Z") + E(22, 25, 11.6) + E(62, 25, 11.6), c.body, c.line, 2.6)}
+      <path d="M10.6 53 Q24 64 42 64 Q60 64 73.4 53 Q70 69 42 69.6 Q14 69 10.6 53 Z" fill="${L}"/>
+      ${fe(22, 25, 8, GOLD)}${fe(62, 25, 8, GOLD)}
+      ${nostrils(42, 40, c.line, 4)}${ln("M15 52 Q42 68 69 52", ink(c), 2.4)}
     </g>`; },
 
-  // ── Glass Frog — slim, pale TRANSLUCENT belly (heart shows through), forward-set big gold-ringed eyes
-  glassfrog: (c) => { const B = tint(c.body, 0.82); return `
-    ${floorShadow(60, 111, 26)}
-    <g class="tail-wag">
-      ${tlimb(40, 70, 26, 64, c)}${tlimb(80, 70, 94, 64, c)}
-      ${tlimb(46, 86, 34, 98, c)}${tlimb(74, 86, 86, 98, c)}
-    </g>
+  // ── African Bullfrog — barrel of a frog holding its ground: ridged back, heavy yellow jaw, two fangs poking up from the lip
+  africanbullfrog: (c) => { const arm = limb("M30 80 Q18 90 31 99", [32, 99], [[24, 104.6], [33, 105.6], [41, 104.6]], c.body, c.line, 9.4, 2); return `
+    ${floorShadow(60, 107, 45)}
     <g class="breathe">
-      ${treeTorso(c, { w: 23, ty: 54, by: 100 })}
-      <ellipse cx="60" cy="82" rx="16" ry="13" fill="${B}" opacity=".95"/>
-      <circle cx="60" cy="82" r="9" fill="${CREAM}" opacity=".55"/>
-      <path d="M60 78 q-4 -4 -6 0 q0 4 6 7 q6 -3 6 -7 q-2 -4 -6 0 Z" fill="${RED}" opacity=".55"/>
-      ${grin(c, { y: 58, w: 13, drop: 7 })}
+      ${shape("M60 26 Q100 26 109 66 Q115 98 96 105 H24 Q5 98 11 66 Q20 26 60 26 Z", c.body, c.line, 2.6)}
+      ${ln("M16 60 Q12 74 15 86 M23 50 Q20 58 20 64 M104 60 Q108 74 105 86 M97 50 Q100 58 100 64", c.shade, 3.6)}
+      ${ln("M10.6 82 Q20 104 34 104 M109.4 82 Q100 104 86 104", c.line, 2, .5)}
+      <path d="M32 74 Q30 103 46 103.6 H74 Q90 103 88 74 Z" fill="#f4dc84"/>
+      ${ln("M40 92 Q60 99 80 92", "#d9b64e", 2)}
     </g>
+    ${arm}${mirror(arm)}
     <g class="head-tilt">
-      ${dome(c, 50, 44, 11)}${dome(c, 70, 44, 11)}
-      <g class="blink">
-        <circle cx="50" cy="44" r="7.5" fill="${GOLD}"/><circle cx="70" cy="44" r="7.5" fill="${GOLD}"/>
-        <circle cx="50" cy="45" r="3.6" fill="${INK}"/><circle cx="70" cy="45" r="3.6" fill="${INK}"/>
-        <circle cx="48" cy="42" r="1.4" fill="#fff"/><circle cx="68" cy="42" r="1.4" fill="#fff"/></g>
+      ${union(P("M17 56 Q20 24 60 23 Q100 24 103 56 Q102 85 60 86 Q18 85 17 56 Z") + E(37, 25, 11) + E(83, 25, 11), c.body, c.line, 2.6)}
+      ${ln("M54 27 Q52 34 54 41 M66 27 Q68 34 66 41 M60 26 V38", c.shade, 2.8)}
+      <path d="M19 61 Q38 52 60 58 Q82 52 101 61 Q98 83 60 83.6 Q22 83 19 61 Z" fill="#f4dc84"/>
+      ${ln("M20 61 Q38 53 60 59 Q82 53 100 61", INK, 2.6)}
+      ${shape("M43 57 L46.4 47.6 L50.4 57.4 Z M77 57 L73.6 47.6 L69.6 57.4 Z", "#fff", INK, 1.4)}
+      ${fe(37, 26, 7.8, GOLD)}${fe(83, 26, 7.8, GOLD)}${ln("M27 19 Q37 15 46 23 M93 19 Q83 15 74 23", c.line, 3)}
+      ${nostrils(60, 46, c.line, 4)}
     </g>`; },
 
-  // ── Goliath Frog — GIANT, hugely muscular haunches, broad heavy body, powerful splayed legs, calm face
-  goliathfrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 36)}
-    <g class="tail-wag">
-      ${web(26, 104, c, 1.2)}${web(94, 104, c, 1.2)}
-    </g>
+  // ── Darwin's Frog — a dead leaf with legs: long pointed nose, leaf veins on the back, slim limbs, one froglet riding along
+  darwinsfrog: (c) => { const L = belly(c); return `
+    ${floorShadow(62, 107, 42)}
+    ${limb("M46 74 Q36 88 40 100", [40, 100], [[29, 104.6], [37, 106], [45, 105]], c.shade, c.line, 5.4, 1.8)}
+    ${limb("M92 78 Q112 80 104 92 L92 100", [92, 100], [[80, 105], [88, 106], [99, 105.4]], c.shade, c.line, 6.4, 1.8)}
     <g class="breathe">
-      <path d="M16 82 C16 74 22 66 34 62 C34 44 46 34 60 34 C74 34 86 44 86 62 C98 66 104 74 104 82
-        C104 102 84 110 60 110 C36 110 16 102 16 82 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="90" rx="32" ry="16" fill="${B}"/>
-      <path d="M26 72 q10 -8 22 -6 M94 72 q-10 -8 -22 -6" fill="none" stroke="${c.shade}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
-      ${grin(c, { y: 66, w: 22, drop: 12 })}${nost(c, 54, 4)}
-      ${hand(44, 100, c, -1)}${hand(76, 100, c, 1)}
+      ${shape("M36 46 Q60 34 84 54 Q100 68 109 84 Q96 90 78 90 Q54 90 44 76 Z", c.body, c.line, 2.5)}
+      <path d="M44 72 Q58 86 84 88.6 Q64 90 52 84 Q46 80 44 72 Z" fill="${L}"/>
+      ${ln("M50 50 Q78 56 100 80 M66 53 L64 64 M76 59 L74 72 M86 66 L85 78 M70 54 L80 53 M80 61 L90 62", c.shade, 2.4)}
+    </g>
+    ${shape("M62 82 Q66 66 82 68 Q96 74 92 88 Q82 96 70 94 Z", c.body, c.line, 2.4)}
+    ${limb("M88 90 Q80 100 72 100", [72, 100], [[59, 103], [63, 106.2], [73, 106]], c.body, c.line, 5.4, 1.8)}
+    ${limb("M56 78 Q60 92 54 99", [54, 99], [[44, 103], [51, 106], [58, 105]], c.body, c.line, 5.4, 1.8)}
+    <g class="head-tilt">
+      ${union(P("M7 45 Q22 42 28 32 Q44 20 60 34 Q72 50 58 68 Q44 78 30 66 Q20 56 7 45 Z") + E(43, 29, 10.6), c.body, c.line, 2.5)}
+      <path d="M17 52 Q36 62 60 58 Q56 72 44 72 Q30 69 17 52 Z" fill="${L}"/>
+      ${fe(42, 32, 8.6, GOLD)}${dot(17, 45, 1.2, c.line)}
+      ${ln("M16 50 Q36 61 55 53", ink(c), 2.2)}${dot(54, 47, 3, ROSE, .5)}
+    </g>
+    ${union(E(83, 43, 11, 8.6) + E(76.6, 36, 4.8) + E(88.6, 36, 4.8), c.shade, c.line, 2.2)}
+    ${fe(76.6, 36, 3.4, GOLD)}${fe(88.6, 36, 3.4, GOLD)}${ln("M77 45 Q82.6 49 88 45", ink(c), 1.6)}`; },
+
+  // ── Surinam Toad — seen from above as it floats: flat square body, triangular head, star-tipped fingers, eggs sunk in the back
+  surinamtoad: (c) => { const star = (x, y) => [[-7, -2], [-4, -7], [3, -7]].map(([a, b]) => { const u = x + a, v = y + b; return ln(`M${x} ${y} L${u} ${v} M${u} ${v} l-2.6 -1 M${u} ${v} l-.4 -2.8 M${u} ${v} l2.2 -1.8`, c.line, 2.6); }).join("");
+    const arm = star(20, 42) + tube("M38 54 Q24 54 20 42", c.shade, c.line, 7);
+    const leg = shape("M36 88 Q12 78 13 94 L7 104 L14 103.6 L16 111 L22 105.6 L29 110 Q32 100 42 98 Z", c.shade, c.line, 2.4) + ln("M17 95 L14 103.6 M20 96 L22 105.6", c.line, 1.6, .6); return `
+    <g class="tail-wag">${leg}</g><g class="tail-wag">${mirror(leg)}</g>${arm}${mirror(arm)}
+    <g class="breathe">
+      ${shape("M46 42 Q30 46 26 62 Q24 86 36 98 Q48 107 60 107 Q72 107 84 98 Q96 86 94 62 Q90 46 74 42 Z", c.body, c.line, 2.6)}
+      <path d="M36 62 Q34 84 42 94 Q52 101 60 101 Q68 101 78 94 Q86 84 84 62 Q60 50 36 62 Z" fill="${c.shade}" opacity=".6"/>
+      ${[[46, 66], [60, 64], [74, 66], [41, 78], [53, 78], [67, 78], [79, 78], [47, 90], [60, 92], [73, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${tint(c.body, .55)}" stroke="${c.line}" stroke-width="1.6"/>${dot(x - .4, y - .2, 1.5, INK)}`).join("")}
     </g>
     <g class="head-tilt">
-      <circle cx="46" cy="50" r="7.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      <circle cx="74" cy="50" r="7.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      ${ceye(46, 50, 4.6)}${ceye(74, 50, 4.6)}
+      ${shape("M60 9 Q66 10 72 20 Q82 30 90 44 Q76 54 60 54 Q44 54 30 44 Q38 30 48 20 Q54 10 60 9 Z", c.body, c.line, 2.6)}
+      ${ln("M29 44 l-5 3 M33 47 l-3 5 M91 44 l5 3 M87 47 l3 5", c.line, 2.4)}
+      ${fe(49, 28, 5, GOLD)}${fe(71, 28, 5, GOLD)}${dot(57, 15, 1.1, c.line)}${dot(63, 15, 1.1, c.line)}
+      ${ln("M42 40 Q60 50 78 40", ink(c), 2.4)}${cheeks(41, 79, 36, 2.8)}
     </g>`; },
 
-  // ── African Bullfrog — chunky wide, ridged dorsal skin folds, big grumpy down-mouth, heavy jowls
-  africanbullfrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 33)}
-    <g class="tail-wag">${web(32, 101, c, 1.1)}${web(88, 101, c, 1.1)}</g>
+  // ── Cane Toad — sitting tall and warty: bony brows, a big poison gland bulging behind each eye, pale speckled belly
+  canetoad: (c) => { const D = deepen(c.shade, .12);
+    const leg = shape("M42 80 Q16 68 11 88 Q9 102 24 106 L46 105 Z", c.body, c.line, 2.5) + dots([[22, 84, 3.4, 3], [30, 80, 2.6, 2.4], [18, 93, 2.6, 2.6]], D) + ln("M22 98 Q30 102 40 100", c.line, 1.8, .6);
+    const arm = limb("M36 70 Q30 88 40 99", [40, 99], [[31, 104.6], [39, 106], [48, 105]], c.body, c.line, 9, 1.8); return `
+    ${floorShadow(60, 107, 44)}
+    ${leg}${mirror(leg)}
     <g class="breathe">
-      ${squat(c, { w: 41, eg: 14, ey: 42, by: 104 })}
-      <ellipse cx="60" cy="92" rx="30" ry="13" fill="${B}"/>
-      ${[54, 68, 82].map((y) => `<path d="M30 ${y} Q60 ${y - 8} 90 ${y}" fill="none" stroke="${c.shade}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join("")}
-      <path d="M34 70 Q60 82 86 70 Q60 76 34 70 Z" fill="${c.shade}" opacity=".5"/>
-      <path d="M40 72 Q60 66 80 72" fill="none" stroke="${c.line}" stroke-width="2.6" stroke-linecap="round"/>
-      ${nost(c, 56, 4)}
-      ${hand(46, 98, c, -1)}${hand(74, 98, c, 1)}
+      ${shape("M34 52 Q26 84 40 101 Q60 107 80 101 Q94 84 86 52 Z", c.body, c.line, 2.5)}
+      <path d="M43 62 Q38 86 48 100 Q60 103 72 100 Q82 86 77 62 Z" fill="${belly(c)}"/>
+      ${dots([[52, 80, 1.8, 1.6], [66, 84, 2, 1.8], [58, 92, 1.8, 1.6], [70, 74, 1.6, 1.5], [49, 90, 1.4, 1.4], [60, 74, 1.4, 1.3]], c.shade)}
     </g>
+    ${arm}${mirror(arm)}
     <g class="head-tilt">
-      <path d="M38 44 q8 -5 16 0" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M66 44 q8 -5 16 0" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      ${ceye(48, 46, 4.2)}${ceye(72, 46, 4.2)}
+      ${shape("M30 36 Q12 38 14 54 Q18 66 32 62 Z M90 36 Q108 38 106 54 Q102 66 88 62 Z", c.shade, c.line, 2.4)}
+      ${dots([[21, 47, 1.6, 1.6], [25, 54, 1.6, 1.6], [20, 55, 1.2, 1.2], [99, 47, 1.6, 1.6], [95, 54, 1.6, 1.6], [100, 55, 1.2, 1.2]], c.line, .6)}
+      ${shape("M26 44 Q24 24 40 19 Q50 17 55 25 H65 Q70 17 80 19 Q96 24 94 44 Q93 70 60 71 Q27 70 26 44 Z", c.body, c.line, 2.6)}
+      <path d="M29 53 Q42 61 60 61 Q78 61 91 53 Q87 68 60 68.6 Q33 68 29 53 Z" fill="${belly(c)}"/>
+      ${fe(41, 35, 7.4, GOLD, .8, .6)}${fe(79, 35, 7.4, GOLD, .8, .6)}
+      ${ln("M31 30 Q40 22 51 32 M89 30 Q80 22 69 32", c.line, 3.4)}
+      ${dots([[60, 32, 2, 1.8], [56, 39, 1.6, 1.5], [64, 39, 1.6, 1.5]], D)}${nostrils(60, 46, c.line)}
+      ${ln("M34 53 Q60 65 86 53", ink(c), 2.4)}
     </g>`; },
 
-  // ── Darwin's Frog — leaf-mimic, slim, distinctive POINTY snout proboscis, angular slanted eyes
-  darwinsfrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 110, 24)}
-    <g class="tail-wag">
-      ${tlimb(42, 74, 30, 68, c)}${tlimb(78, 74, 90, 68, c)}
-      ${web(46, 100, c, 0.9)}${web(74, 100, c, 0.9)}
-    </g>
+  // ── Wood Frog — alert on the forest floor: black robber's mask through the eyes, white lip line, folded back ridge
+  woodfrog: (c) => { const L = belly(c), M = deepen(c.line, .45); return `
+    ${floorShadow(60, 107, 46)}
+    ${limb("M82 72 Q74 88 80 99", [80, 99], [[70, 104.6], [78, 106], [88, 105]], c.shade, c.line, 6.4, 1.8)}
     <g class="breathe">
-      <path d="M34 78 C34 58 44 48 60 48 C76 48 86 58 86 78 C86 96 74 104 60 104 C46 104 34 96 34 78 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="17" ry="12" fill="${B}"/>
-      <path d="M60 52 L60 96" stroke="${c.shade}" stroke-width="2" opacity=".45"/>
+      ${shape("M84 48 Q60 32 38 52 Q14 72 11 90 Q14 102 34 102 L72 100 Q90 86 90 58 Z", c.body, c.line, 2.5)}
+      <path d="M88 62 Q86 86 70 97.6 L52 99 Q66 84 68 64 Z" fill="${L}"/>
+      ${ln("M68 44 Q38 54 20 84", tint(c.body, .45), 3.2)}
     </g>
+    ${shape("M58 90 Q56 70 36 68 Q12 72 10 92 Q12 101 24 101 H42 Q56 101 58 90 Z", c.body, c.line, 2.5)}
+    ${ln("M22 84 Q30 78 42 82 M22 92 Q30 88 38 90", M, 3.4, .8)}
+    ${limb("M20 100 H46", [46, 101], [[59, 101], [57, 105.6], [48, 106]], c.body, c.line, 5, 1.8)}
+    ${limb("M68 74 Q62 92 68 100", [68, 100], [[59, 104.6], [67, 106], [76, 105]], c.body, c.line, 7, 1.8)}
     <g class="head-tilt">
-      <path d="M44 52 Q52 40 60 34 Q68 40 76 52 Q60 64 44 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M56 34 Q60 24 64 34 L60 42 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${ceye(50, 52, 3.8)}${ceye(70, 52, 3.8)}
-      ${grin(c, { y: 56, w: 8, drop: 4 })}
+      ${union(P("M46 46 Q50 25 78 24 Q106 25 110 46 Q106 66 78 67 Q50 66 46 46 Z") + E(62, 25, 10.6) + E(94, 25, 10.6), c.body, c.line, 2.5)}
+      <path d="M48 42 Q50 28 62 27 Q72 28 76 38 H80 Q84 28 94 27 Q106 28 108 42 Q109 49 104 51 Q92 44 78 44 Q64 44 52 51 Q47 49 48 42 Z" fill="${M}"/>
+      <path d="M49.6 51 Q64 45.6 78 45.6 Q92 45.6 106.4 51 Q100 64 78 64.4 Q56 64 49.6 51 Z" fill="${L}"/>
+      ${fe(62, 28, 8, GOLD)}${fe(94, 28, 8, GOLD)}
+      ${nostrils(78, 40, L, 2.8)}${ln("M58 51.6 Q78 60 98 51.6", INK, 2.2)}
     </g>`; },
 
-  // ── Surinam Toad — FLAT & angular, splayed limbs ending in STAR-tip toes, tiny dot eyes, wide flat head
-  surinamtoad: (c) => { const B = belly(c); const star = (cx, cy, c) =>
-    [0, 1, 2, 3].map((k) => `<path d="M${cx} ${cy} l${[-9, -3, 3, 9][k]} ${[10, 13, 13, 10][k]}" stroke="${c.line}" stroke-width="4.4" stroke-linecap="round"/><path d="M${cx} ${cy} l${[-9, -3, 3, 9][k]} ${[10, 13, 13, 10][k]}" stroke="${c.body}" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<path d="M${cx + [-9, -3, 3, 9][k]} ${cy + [10, 13, 13, 10][k]} l-1.6 -1.6 m1.6 1.6 l1.6 -1.6 m-1.6 1.6 l0 2.2" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>`).join("");
-    return `
-    ${floorShadow(60, 111, 34)}
-    <g class="tail-wag">${star(30, 88, c)}${star(90, 88, c)}</g>
+  // ── Leopard Frog — caught in the leap: long hind legs trailing, arms reaching, big ringed spots down the back
+  leopardfrog: (c) => { const L = belly(c), R = tint(c.body, .55), D = deepen(c.line, .3); return `
+    ${floorShadow(44, 107, 30)}
+    <g class="tail-wag">${limb("M46 76 Q22 66 24 82 Q26 90 14 96", [14, 96], [[9, 103], [15, 106], [23, 104]], c.shade, c.line, 7, 2)}</g>
+    ${limb("M84 66 Q98 72 104 66", [104, 66], [[111, 62], [111.4, 69], [106, 74]], c.shade, c.line, 6, 1.8)}
     <g class="breathe">
-      <path d="M20 76 Q20 62 34 58 L44 46 Q60 42 76 46 L86 58 Q100 62 100 76 Q100 94 60 98 Q20 94 20 76 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M30 76 Q60 88 90 76" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".5"/>
-      <path d="M60 50 L60 92" stroke="${c.shade}" stroke-width="1.6" opacity=".4"/>
-      ${warts([[40, 66], [80, 66], [50, 82], [70, 82], [60, 72]], c)}
-      ${grin(c, { y: 62, w: 22, drop: 6 })}${nost(c, 52, 5)}
+      ${shape("M66 34 Q46 44 34 66 Q28 80 38 88 Q56 92 76 78 Q92 68 94 52 Z", c.body, c.line, 2.5)}
+      <path d="M92 58 Q86 72 68 80 Q54 88 42 87 Q62 78 72 62 Z" fill="${L}"/>
+      ${[[56, 50, 6, 5], [43, 64, 5.6, 5], [59, 65, 5, 4.4], [47, 79, 4.4, 3.8]].map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${D}" stroke="${R}" stroke-width="2"/>`).join("")}
     </g>
+    ${shape("M34 78 Q36 64 52 70 Q64 78 56 88 Q50 96 40 94 Q31 90 34 78 Z", c.body, c.line, 2.4)}
+    <ellipse cx="46" cy="81" rx="5" ry="4.2" fill="${D}" stroke="${R}" stroke-width="2"/>
+    ${limb("M50 90 Q56 98 42 101", [42, 101], [[30, 101], [32, 106], [41, 106.4]], c.body, c.line, 6.4, 2)}
+    ${limb("M78 72 Q84 86 95 86", [95, 86], [[104, 83], [104, 90], [97, 94]], c.body, c.line, 6.4, 1.8)}
     <g class="head-tilt">
-      ${eyes(50, 70, 54, 2.4, eyeInk(c))}
+      ${union(P("M50 40 Q54 20 82 19 Q110 20 112 40 Q109 61 82 62 Q54 61 50 40 Z") + E(65, 20, 10.6) + E(98, 20, 10.6), c.body, c.line, 2.5)}
+      <path d="M53 46 Q66 55 82 55 Q98 55 109.6 46 Q104 59 82 59.6 Q58 59 53 46 Z" fill="${L}"/>
+      ${dots([[82, 26, 4.4, 3.4]], D)}${fe(65, 21, 8, GOLD)}${fe(98, 21, 8, GOLD)}
+      ${nostrils(82, 37, c.line)}${ln("M60 45.6 Q82 58 104 45.6", ink(c), 2.2)}${cheeks(57, 107, 41, 2.6)}
     </g>`; },
 
-  // ── Cane Toad — big warty dome, huge parotoid glands behind the eyes, dry hooded eyes, blunt grin
-  canetoad: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">${web(34, 101, c)}${web(86, 101, c)}</g>
+  // ── Gray Tree Frog — bark in frog shape: lichen blotches, rough skin, wide toe pads hugging a branch
+  graytreefrog: (c) => { const D = deepen(c.shade, .2);
+    const arm = limb("M42 70 Q32 80 40 92", [40, 92], [[31, 97], [39, 100], [48, 98]], c.body, c.line, 7, 3.4);
+    const leg = shape("M44 76 Q20 62 14 80 Q13 94 30 96 L48 94 Z", c.body, c.line, 2.4) + `<path d="M20 78 Q28 72 34 78 Q32 86 24 86 Q18 84 20 78 Z" fill="${D}"/>` + limb("M22 91 H25", [23, 92], [[12, 95], [18, 99], [27, 99]], c.body, c.line, 5, 3.2); return `
+    ${twig("M14 101 Q40 95 66 101 T106 99", 9)}
+    ${ln("M24 101 Q34 97.6 46 99.6 M74 103 Q86 105 98 102", "#4f3a24", 1.6, .7)}
     <g class="breathe">
-      ${squat(c, { w: 40, eg: 14, ey: 44, by: 104 })}
-      <ellipse cx="60" cy="92" rx="29" ry="13" fill="${B}"/>
-      <ellipse cx="40" cy="54" rx="9" ry="11" fill="${c.shade}" stroke="${c.line}" stroke-width="2" transform="rotate(-16 40 54)"/>
-      <ellipse cx="80" cy="54" rx="9" ry="11" fill="${c.shade}" stroke="${c.line}" stroke-width="2" transform="rotate(16 80 54)"/>
-      ${warts([[52, 74], [68, 74], [44, 84], [60, 86], [76, 84], [60, 68, 2], [34, 80], [86, 80]], c)}
-      <path d="M40 72 Q60 80 80 72" fill="none" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-      ${nost(c, 58, 4)}
-      ${hand(46, 98, c, -1)}${hand(74, 98, c, 1)}
+      ${shape("M36 54 Q28 78 42 93 Q60 100 78 93 Q92 78 84 54 Z", c.body, c.line, 2.5)}
+      <path d="M46 64 Q42 82 52 93 Q60 95 68 93 Q78 82 74 64 Z" fill="${belly(c)}"/>
     </g>
+    ${leg}${mirror(leg)}${arm}${mirror(arm)}
     <g class="head-tilt">
-      <path d="M40 48 q8 -3 15 0 M65 48 q8 -3 15 0" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      ${eyes(48, 72, 50, 3.4, eyeInk(c))}
+      ${union(P("M24 46 Q26 23 60 21 Q94 23 96 46 Q93 69 60 70 Q27 69 24 46 Z") + E(39, 24, 12.4) + E(81, 24, 12.4), c.body, c.line, 2.5)}
+      <path d="M60 23 Q66 28 72 38 Q76 46 67 44 Q60 50 53 44 Q44 46 48 38 Q54 28 60 23 Z" fill="${D}"/>
+      <path d="M28 40 Q33 38 36 43 Q34 49 28 48 Z M92 40 Q87 38 84 43 Q86 49 92 48 Z" fill="${D}"/>
+      ${dots([[60, 33, 1.5, 1.4], [56, 39, 1.3, 1.3], [64, 39, 1.3, 1.3]], tint(c.body, .5))}
+      <path d="M27.6 53 Q42 61 60 61 Q78 61 92.4 53 Q87 67 60 67.6 Q33 67 27.6 53 Z" fill="${belly(c)}"/>
+      ${fe(39, 25, 9, "#cfe0b8")}${fe(81, 25, 9, "#cfe0b8")}
+      ${nostrils(60, 49, c.line)}${ln("M34 53 Q60 65 86 53", ink(c), 2.2)}
     </g>`; },
 
-  // ── Wood Frog — slim, signature dark robber's MASK band through the eyes, pale lip line
-  woodfrog: (c) => { const B = belly(c); const M = deepen(c.body, 0.5); return `
-    ${floorShadow(60, 111, 26)}
-    <g class="tail-wag">
-      ${tlimb(40, 72, 28, 66, c)}${tlimb(80, 72, 92, 66, c)}
-      ${web(46, 100, c, 0.9)}${web(74, 100, c, 0.9)}
-    </g>
+  // ── Spring Peeper — mid-song: the throat blown up into a bubble bigger than its head, a dark X across the back
+  springpeeper: (c) => { const D = deepen(c.line, .12); return `
+    ${floorShadow(62, 107, 42)}
     <g class="breathe">
-      ${squat(c, { w: 33, eg: 15, ey: 44, by: 102 })}
-      <ellipse cx="60" cy="88" rx="22" ry="12" fill="${B}"/>
-      <path d="M32 60 Q60 54 88 60" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".5"/>
+      ${shape("M46 46 Q66 24 90 46 Q110 66 110 88 Q108 102 88 102 L56 100 Q42 80 46 46 Z", c.body, c.line, 2.5)}
+      ${ln("M64 42 Q78 60 101 74 M90 47 Q80 60 72 78", D, 4.6)}
     </g>
+    ${shape("M66 92 Q66 74 84 72 Q108 74 110 92 Q108 101 96 101 H80 Q67 101 66 92 Z", c.body, c.line, 2.5)}
+    ${ln("M84 80 Q92 76 100 82", D, 3.4)}
+    ${limb("M102 100 H80", [80, 101], [[67, 101], [69, 105.8], [79, 106.2]], c.body, c.line, 5, 2.6)}
+    ${limb("M60 76 Q68 92 60 99", [60, 99], [[50, 103], [58, 106], [67, 104.6]], c.body, c.line, 6.4, 2.6)}
+    <circle cx="36" cy="75" r="26" fill="${tint(c.body, .74)}" stroke="${c.line}" stroke-width="2.4"/>
+    ${ln("M18 72 Q20 61 29 57", "#fff", 4.4, .9)}${ln("M57 80 Q54 92 44 96", c.shade, 2.4, .6)}
     <g class="head-tilt">
-      <path d="M30 46 Q60 40 90 46 Q88 56 78 57 L42 57 Q32 56 30 46 Z" fill="${M}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M32 60 Q60 66 88 60" fill="none" stroke="${CREAM}" stroke-width="2" opacity=".7"/>
-      ${ceye(46, 48, 4.2)}${ceye(74, 48, 4.2)}
-      ${grin(c, { y: 64, w: 16, drop: 8 })}${nost(c, 58, 3)}
+      ${union(P("M9 40 Q12 20 40 19 Q68 20 71 40 Q68 57 40 58 Q12 57 9 40 Z") + E(24, 20, 11) + E(57, 20, 11), c.body, c.line, 2.5)}
+      ${fe(24, 21, 8.4, GOLD)}${fe(57, 21, 8.4, GOLD)}${ln("M36 24 Q40 28 45 24", D, 2.8)}
+      ${nostrils(40, 35, c.line, 2.6)}${ln("M20 43 Q40 54 60 43", ink(c), 2.2)}${cheeks(16, 64, 38, 2.6)}
     </g>`; },
 
-  // ── Leopard Frog — slim green frog covered in big bold rounded dark SPOTS with pale rings
-  leopardfrog: (c) => { const B = belly(c); const S = deepen(c.body, 0.4); return `
-    ${floorShadow(60, 111, 28)}
-    <g class="tail-wag">
-      ${tlimb(40, 74, 28, 68, c)}${tlimb(80, 74, 92, 68, c)}
-      ${web(46, 101, c)}${web(74, 101, c)}
-    </g>
+  // ── Mantella — tiny two-tone jewel: glowing back, jet-black sides and arms, flame-coloured thighs, caught mid-stride
+  mantella: (c) => { const K = "#2a2730", KL = "#6a6474", T = lum(c.body) < .36 ? tint(c.body, .4) : c.body; return `
+    ${floorShadow(60, 107, 44)}
+    ${limb("M44 72 Q28 80 24 96", [24, 97], [[14, 101], [18, 106], [27, 106]], K, KL, 6.4, 2.2)}
+    ${limb("M90 76 Q110 78 107 92 L104 100", [104, 100], [[96, 105.6], [104, 106.4], [110, 104]], ORANGE, KL, 6.4, 2.2)}
     <g class="breathe">
-      ${squat(c, { w: 35, eg: 15, ey: 44, by: 102 })}
-      <ellipse cx="60" cy="88" rx="24" ry="12" fill="${B}"/>
-      ${[[38, 72, 5], [54, 66, 5], [72, 68, 5], [84, 76, 4], [48, 82, 4.5], [66, 82, 4.5], [60, 74, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 1.4}" fill="${tint(c.body, 0.5)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${S}"/>`).join("")}
-      <path d="M30 54 q6 6 6 22 M90 54 q-6 6 -6 22" fill="none" stroke="${tint(c.body, 0.4)}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-      ${grin(c, { y: 64, w: 16, drop: 8 })}${nost(c, 58, 3)}
+      ${shape("M34 50 Q58 34 84 50 Q104 62 106 78 Q100 90 80 90 Q50 92 40 74 Z", K, KL, 2.5)}
+      <path d="M40 48 Q60 37 83 52 Q100 62 103.6 76 Q86 62 66 60 Q50 58 40 48 Z" fill="${T}"/>
+      ${dots([[56, 82, 2.4, 1.8], [68, 85, 2.6, 1.8], [50, 74, 2, 1.8], [64, 76, 1.8, 1.6]], "#7fc4e8")}
     </g>
+    ${shape("M66 84 Q68 66 84 68 Q99 73 97 87 Q88 97 74 94 Z", ORANGE, KL, 2.4)}
+    ${limb("M92 89 Q84 100 76 100", [76, 100], [[63, 102.6], [67, 106.2], [77, 106.2]], ORANGE, KL, 5.6, 2.2)}
+    ${limb("M56 78 Q62 90 54 99", [54, 99], [[44, 103], [51, 106.2], [60, 105]], K, KL, 6.4, 2.2)}
     <g class="head-tilt">
-      ${dome(c, 47, 46, 8)}${dome(c, 73, 46, 8)}
-      ${ceye(47, 46, 4.4)}${ceye(73, 46, 4.4)}
+      ${union(P("M12 46 Q14 24 42 23 Q70 24 72 46 Q69 68 42 69 Q15 68 12 46 Z") + E(26, 25, 11) + E(58, 25, 11), K, KL, 2.5)}
+      ${union(P("M18 36 Q24 25 42 24.6 Q60 25 66 36 Q56 42 42 42 Q28 42 18 36 Z") + E(26, 25, 9.6) + E(58, 25, 9.6), T, T, .4)}
+      ${fe(26, 27, 8, "#f6f1e4")}${fe(58, 27, 8, "#f6f1e4")}
+      ${ln("M18 48 Q42 64 66 48", "#7fc4e8", 2.8)}${nostrils(42, 47, "#7fc4e8", 2.6)}
     </g>`; },
 
-  // ── Gray Tree Frog — knobbly BUMPY textured skin, mottled patches, toe discs, big round eyes
-  graytreefrog: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 27)}
-    <g class="tail-wag">
-      ${tlimb(38, 68, 24, 62, c)}${tlimb(82, 68, 96, 62, c)}
-      ${tlimb(46, 86, 34, 99, c)}${tlimb(74, 86, 86, 99, c)}
-    </g>
+  // ── Reed Frog — hugging a reed stem: slim body with a crisp pale stripe from nose to hip and round toe pads
+  reedfrog: (c) => { const S = tint(c.body, .8), G = "#86a544", GL = "#4c6426"; return `
+    ${floorShadow(56, 107, 34)}
+    ${shape("M26 106 Q10 92 12 66 Q26 80 32 106 Z", "#9cba56", GL, 2.2)}
+    ${limb("M74 94 Q58 104 40 98", [38, 98], [[24, 95], [24, 102], [32, 106]], c.shade, c.line, 6.4, 3)}
+    ${tube("M30 105 Q35 60 29.4 13", G, GL, 9)}${ln("M28 74 h9 M28 26 h8", GL, 2)}
     <g class="breathe">
-      ${treeTorso(c, { w: 26, ty: 56, by: 100 })}
-      <ellipse cx="60" cy="82" rx="17" ry="12" fill="${B}"/>
-      ${spots([[42, 70, 7, 5], [76, 72, 6, 5], [60, 64, 6, 4]], c.shade, c)}
-      ${warts([[50, 76], [70, 76], [60, 84], [44, 62], [78, 64], [38, 80], [82, 80]], c)}
-      ${grin(c, { y: 60, w: 15, drop: 8 })}${nost(c, 52, 3)}
+      ${shape("M56 42 Q88 36 98 62 Q104 88 90 100 Q74 106 62 94 Q48 72 56 42 Z", c.body, c.line, 2.6)}
+      <path d="M58 52 Q54 74 65 92 Q72 99 79 98 Q66 80 68 54 Z" fill="${belly(c)}"/>
+      ${ln("M82 52 Q95 70 90 90", c.line, 7.4)}${ln("M82 52 Q95 70 90 90", S, 4.4)}
     </g>
+    ${limb("M84 93 Q94 74 72 76 Q56 80 44 84", [40, 85], [[26, 80], [24, 87], [30, 93]], c.body, c.line, 8, 3)}
+    ${limb("M66 60 Q58 68 44 61", [40, 60], [[26, 55], [24, 62], [30, 68]], c.body, c.line, 6.4, 3)}
     <g class="head-tilt">
-      ${dome(c, 46, 46, 11)}${dome(c, 74, 46, 11)}
-      ${ceye(46, 46, 5.4)}${ceye(74, 46, 5.4)}
+      ${union(P("M38 38 Q42 18 73 17 Q104 18 108 38 Q104 60 73 61 Q42 60 38 38 Z") + E(55, 21, 12) + E(91, 21, 12), c.body, c.line, 2.6)}
+      <path d="M41 45 Q56 53 73 53 Q90 53 105 45 Q99 58 73 58.6 Q47 58 41 45 Z" fill="${belly(c)}"/>
+      ${ln("M42 32 Q40 40 46 44 M104 32 Q106 40 100 44", S, 3)}
+      ${fe(55, 22, 9, "#f0a35e")}${fe(91, 22, 9, "#f0a35e")}
+      ${nostrils(73, 40, c.line, 2.4)}${ln("M50 45 Q73 57 96 45", ink(c), 2.2)}
     </g>`; },
 
-  // ── Spring Peeper — tiny slim frog with the signature dark X mark on its back, big shiny eyes
-  springpeeper: (c) => { const B = belly(c); const X = deepen(c.body, 0.5); return `
-    ${floorShadow(60, 111, 24)}
-    <g class="tail-wag">
-      ${tlimb(42, 72, 30, 66, c)}${tlimb(78, 72, 90, 66, c)}
-      ${tlimb(48, 88, 38, 100, c)}${tlimb(72, 88, 82, 100, c)}
-    </g>
+  // ── Fire-bellied Toad — reared up in its warning pose: palms out, blazing orange belly with black blotches
+  firebelliedtoad: (c) => { const K = "#2c2a2e";
+    const arm = limb("M36 62 Q18 62 18 44", [18, 44], [[10, 38], [17, 34], [25, 37]], c.body, c.line, 8, 2.2, ORANGE);
+    const leg = limb("M25 96 V100", [25, 101], [[12, 102], [15, 106], [26, 106.4]], c.body, c.line, 5, 1.8, ORANGE) + shape("M44 80 Q20 72 15 90 Q14 103 30 104 L50 103 Z", c.body, c.line, 2.5) + `<path d="M26 93 Q36 85 47 90 L46 100.6 Q32 103 26 93 Z" fill="${ORANGE}"/><path d="M34 93 q5 -3 8 1 q-3 5 -8 -1 Z" fill="${K}"/>`; return `
+    ${floorShadow(60, 107, 42)}
+    <g class="tail-wag">${arm}</g><g class="tail-wag">${mirror(arm)}</g>
     <g class="breathe">
-      <path d="M36 80 C36 60 44 50 60 50 C76 50 84 60 84 80 C84 96 74 104 60 104 C46 104 36 96 36 80 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 67 L68 78 M68 67 L52 78" fill="none" stroke="${X}" stroke-width="3.4" stroke-linecap="round"/>
-      <ellipse cx="60" cy="88" rx="14" ry="9" fill="${B}"/>
-      ${grin(c, { y: 62, w: 13, drop: 7 })}${nost(c, 54, 3)}
+      ${shape("M36 50 Q26 78 38 98 Q48 106 60 106 Q72 106 82 98 Q94 78 84 50 Z", c.body, c.line, 2.5)}
+      <path d="M42 54 Q34 78 44 95 Q51 101.6 60 101.6 Q69 101.6 76 95 Q86 78 78 54 Z" fill="${ORANGE}"/>
+      <path d="M46 68 Q54 64 56 71 Q54 78 47 77 Q43 73 46 68 Z M64 73 Q72 68 76 75 Q75 83 68 82 Q62 79 64 73 Z M50 85 Q57 82 60 88 Q58 95 52 94 Q47 90 50 85 Z M66 90 q5 -3 7 1 q-2 5 -6 4 Z M60 63 q5 -2 5 3 q-4 2 -5 -3 Z" fill="${K}"/>
     </g>
+    ${leg}${mirror(leg)}
     <g class="head-tilt">
-      ${dome(c, 48, 48, 9)}${dome(c, 72, 48, 9)}
-      ${ceye(48, 48, 4.6)}${ceye(72, 48, 4.6)}
+      ${union(P("M28 38 Q31 17 60 16 Q89 17 92 38 Q89 60 60 61 Q31 60 28 38 Z") + E(43, 18, 11) + E(77, 18, 11), c.body, c.line, 2.5)}
+      <path d="M31 45 Q44 52 60 52 Q76 52 89 45 Q84 58 60 58.6 Q36 58 31 45 Z" fill="${ORANGE}"/>${dots([[45, 54, 3, 1.8], [72, 55, 3.4, 1.8]], K)}
+      ${dots([[60, 22, 3, 2.4], [54, 29, 2.2, 1.8], [67, 29, 2.2, 1.8], [34, 37, 2.2, 2.6], [86, 37, 2.2, 2.6]], K, .8)}
+      ${fe(43, 19, 8, GOLD)}${fe(77, 19, 8, GOLD)}
+      ${nostrils(60, 38, c.line)}${ln("M37 45 Q60 56 83 45", ink(c), 2.4)}
     </g>`; },
 
-  // ── Mantella — small smooth poison-dart frog, bright body, contrasting dark limbs, bold eyes
-  mantella: (c) => { const B = belly(c); const D = deepen(c.body, 0.55); return `
-    ${floorShadow(60, 111, 25)}
-    <g class="tail-wag">
-      ${tlimb(40, 72, 28, 66, { ...c, body: D, shade: D })}${tlimb(80, 72, 92, 66, { ...c, body: D, shade: D })}
-      ${web(46, 100, { ...c, body: D, shade: D }, 0.9)}${web(74, 100, { ...c, body: D, shade: D }, 0.9)}
-    </g>
+  // ── Waxy Monkey Frog — strolling hand over hand along a branch on long thin legs, white stripe edged dark down its side
+  waxymonkeyfrog: (c) => { const D = deepen(c.line, .1); return `
+    ${twig("M14 101 Q40 106 68 100 T106 98", 8)}
+    ${limb("M88 58 Q112 62 104 78 L108 90", [108, 90], [[99, 95], [105, 99], [111, 95]], c.shade, c.line, 6, 2.6)}
+    ${limb("M46 60 Q30 72 22 88", [22, 89], [[13, 94], [19, 100], [28, 97]], c.shade, c.line, 6, 2.6)}
     <g class="breathe">
-      <path d="M34 78 C34 58 44 48 60 48 C76 48 86 58 86 78 C86 96 74 103 60 103 C46 103 34 96 34 78 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="18" ry="12" fill="${B}"/>
-      <path d="M36 62 Q60 56 84 62" fill="none" stroke="${tint(c.body, 0.4)}" stroke-width="2.4" opacity=".7"/>
-      ${warts([[46, 74], [74, 74], [60, 80, 2]], c)}
-      ${grin(c, { y: 62, w: 14, drop: 7 })}${nost(c, 54, 3)}
+      ${shape("M36 40 Q62 28 86 40 Q104 50 104 64 Q96 76 76 76 Q48 78 40 62 Z", c.body, c.line, 2.5)}
+      ${ln("M44 62 Q68 74 100 64", D, 7)}${ln("M44 62 Q68 74 99 64", "#fff", 3.4)}
     </g>
+    ${shape("M66 68 Q68 52 84 52 Q100 56 98 70 Q92 80 78 78 Z", c.body, c.line, 2.4)}
+    ${limb("M92 74 Q92 86 80 90", [80, 90], [[69, 91], [70, 97], [79, 99]], c.body, c.line, 6, 2.6)}
+    ${limb("M54 68 Q66 82 54 93", [54, 93], [[43, 95], [48, 101], [58, 100]], c.body, c.line, 6, 2.6)}
     <g class="head-tilt">
-      ${dome({ ...c, body: D }, 47, 48, 8)}${dome({ ...c, body: D }, 73, 48, 8)}
-      <g class="blink"><circle cx="47" cy="48" r="4.4" fill="${GOLD}"/><circle cx="73" cy="48" r="4.4" fill="${GOLD}"/>
-        <circle cx="47" cy="48" r="2.4" fill="${INK}"/><circle cx="73" cy="48" r="2.4" fill="${INK}"/>
-        <circle cx="45.6" cy="46.6" r="1" fill="#fff"/><circle cx="71.6" cy="46.6" r="1" fill="#fff"/></g>
+      ${union(P("M9 36 Q12 16 40 15 Q68 16 71 36 Q68 59 40 60 Q12 59 9 36 Z") + E(24, 19, 11) + E(56, 19, 11), c.body, c.line, 2.5)}
+      <path d="M12 43 Q25 50 40 50 Q55 50 68 43 Q63 57 40 57.6 Q17 57 12 43 Z" fill="${belly(c)}"/>
+      ${ln("M15 46 Q40 59 65 46", "#fff", 2.8)}${ln("M15 42.6 Q40 55 65 42.6", ink(c), 2.2)}
+      ${fe(24, 18, 8.4, "#dfe6ea", .3, .72)}${fe(56, 18, 8.4, "#dfe6ea", .3, .72)}
+      <path d="M14.8 16 Q18 10 25 10 Q32 10 33.4 16 Z M46.6 16 Q50 10 57 10 Q64 10 65.4 16 Z" fill="${c.shade}"/>${ln("M14.8 16 H33.4 M46.6 16 H65.4", c.line, 2)}
+      ${nostrils(40, 34, c.line, 2.6)}
     </g>`; },
 
-  // ── Reed Frog — very slim & elegant, long legs, a crisp lateral stripe down each flank, dainty face
-  reedfrog: (c) => { const B = belly(c); const S = tint(c.body, 0.55); return `
-    ${floorShadow(60, 111, 23)}
-    <g class="tail-wag">
-      ${tlimb(42, 70, 30, 62, c)}${tlimb(78, 70, 90, 62, c)}
-      ${tlimb(48, 88, 40, 102, c)}${tlimb(72, 88, 80, 102, c)}
-    </g>
+  // ── Clown Tree Frog — lounging with its chin on its hands: big cream harlequin patches with dark rims, red toes
+  clowntreefrog: (c) => { const patch = (d) => `<path d="${d}" fill="${CREAM}" stroke="${deepen(c.line, .15)}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    const leg = limb("M36 74 Q8 58 12 82 Q14 94 24 98", [24, 98], [[11, 100], [15, 106], [27, 106]], c.body, c.line, 9, 3, "#f0604d"); return `
+    ${floorShadow(60, 107, 44)}
+    <g class="tail-wag">${leg}</g><g class="tail-wag">${mirror(leg)}</g>
     <g class="breathe">
-      <path d="M40 82 C40 60 46 48 60 48 C74 48 80 60 80 82 C80 98 72 104 60 104 C48 104 40 98 40 82 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="14" ry="11" fill="${B}"/>
-      <path d="M44 64 Q42 82 48 98" fill="none" stroke="${S}" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M76 64 Q78 82 72 98" fill="none" stroke="${S}" stroke-width="3.4" stroke-linecap="round"/>
-      ${grin(c, { y: 62, w: 12, drop: 7 })}${nost(c, 54, 3)}
+      ${shape("M60 26 Q94 28 99 62 Q101 92 88 104 H32 Q19 92 21 62 Q26 28 60 26 Z", c.body, c.line, 2.6)}
+      ${patch("M23 78 Q34 74 36 84 Q35 96 26 95 Z")}${patch("M97 78 Q86 74 84 84 Q85 96 94 95 Z")}
     </g>
+    <g transform="translate(0 -20)"><g class="head-tilt">
+      ${union(P("M22 72 Q26 48 60 47 Q94 48 98 72 Q95 97 60 98 Q25 97 22 72 Z") + E(39, 49, 12.4) + E(81, 49, 12.4), c.body, c.line, 2.6)}
+      ${patch("M53 50 Q60 46 67 50 Q70 57 64 60 Q60 70 56 60 Q50 57 53 50 Z")}${patch("M25 66 Q32 63 35 70 Q34 78 26 79 Z")}${patch("M95 66 Q88 63 85 70 Q86 78 94 79 Z")}
+      ${fe(39, 49, 9.2, "#f0a35e")}${fe(81, 49, 9.2, "#f0a35e")}
+      ${nostrils(60, 74, c.line)}${ln("M40 80 Q60 92 80 80", ink(c), 2.4)}
+    </g></g>
+    ${limb("M27 101 Q28 88 36 80", [37, 79], [[36, 70], [44, 71.6], [49, 77]], c.body, c.line, 8, 3, "#f0604d")}${limb("M93 101 Q92 88 84 80", [83, 79], [[84, 70], [76, 71.6], [71, 77]], c.body, c.line, 8, 3, "#f0604d")}`; },
+
+  // ── Marsh Frog — calling from a lily pad: a grey bubble blown out at each cheek, pale stripe down the middle, dark spots
+  marshfrog: (c) => { const D = deepen(c.shade, .25), S = tint(c.body, .6), G = "#79a05a", GL = "#3f5a30";
+    const sac = `<circle cx="22" cy="60" r="14.6" fill="#b9bec6" stroke="${c.line}" stroke-width="2.4"/>${ln("M13 58 Q14 51 20 49", "#fff", 3, .8)}`;
+    const leg = shape("M42 76 Q22 66 19 84 Q20 97 36 99 L48 96 Z", c.body, c.line, 2.4) + dots([[29, 82, 4, 3.4]], D);
+    const arm = limb("M42 74 Q36 86 44 95", [44, 95], [[36, 99], [43, 101], [51, 100]], c.body, c.line, 7, 1.8); return `
+    ${shape("M8 101 Q12 92 60 91 Q108 92 112 101 Q106 110 60 110.6 Q14 110 8 101 Z", G, GL, 2.4)}
+    ${ln("M60 101 L20 98 M60 101 L100 98 M60 101 L36 108 M60 101 L84 108", GL, 1.5, .5)}
+    <g class="breathe">
+      ${shape("M38 54 Q32 80 44 96 Q60 101 76 96 Q88 80 82 54 Z", c.body, c.line, 2.5)}
+      <path d="M46 64 Q42 84 52 95.6 Q60 97 68 95.6 Q78 84 74 64 Z" fill="${belly(c)}"/>
+    </g>
+    ${leg}${mirror(leg)}${arm}${mirror(arm)}
+    <g class="tail-wag">${sac}</g><g class="tail-wag">${mirror(sac)}</g>
     <g class="head-tilt">
-      ${dome(c, 49, 48, 9)}${dome(c, 71, 48, 9)}
-      ${ceye(49, 48, 4.8)}${ceye(71, 48, 4.8)}
+      ${union(P("M24 44 Q30 18 60 16 Q90 18 96 44 Q92 69 60 70 Q28 69 24 44 Z") + E(41, 19, 11.4) + E(79, 19, 11.4), c.body, c.line, 2.6)}
+      <path d="M56.6 17 Q60 15.6 63.4 17 L62 44 H58 Z" fill="${S}"/>
+      ${dots([[51, 33, 2.8, 2.4], [69, 33, 2.8, 2.4], [34, 37, 3, 2.6], [86, 37, 3, 2.6]], D)}
+      <path d="M27.6 51 Q42 60 60 60 Q78 60 92.4 51 Q87 67 60 67.6 Q33 67 27.6 51 Z" fill="${belly(c)}"/>
+      ${fe(41, 20, 8.4, GOLD)}${fe(79, 20, 8.4, GOLD)}
+      ${nostrils(60, 47, c.line, 4)}${ln("M33 51 Q60 64 87 51", ink(c), 2.4)}
     </g>`; },
 
-  // ── Fire-bellied Toad — flattish warty body w/ dark mottling on top, bright fire-belly & feet flashes
-  firebelliedtoad: (c) => { const B = belly(c); const M = deepen(c.body, 0.5); return `
-    ${floorShadow(60, 111, 31)}
-    <g class="tail-wag">
-      ${tlimb(38, 74, 26, 68, c)}${tlimb(82, 74, 94, 68, c)}
-      <ellipse cx="42" cy="102" rx="9" ry="6" fill="${ORANGE}" stroke="${c.line}" stroke-width="2.2"/>
-      <ellipse cx="78" cy="102" rx="9" ry="6" fill="${ORANGE}" stroke="${c.line}" stroke-width="2.2"/>
-    </g>
+  // ── Painted Frog — glossy skin splashed with dark, pale-rimmed paint blots; looks back over its shoulder with teardrop pupils
+  paintedfrog: (c) => { const D = deepen(c.shade, .34), R = tint(c.body, .62);
+    const blot = (d) => `<path d="${d}" fill="${D}" stroke="${R}" stroke-width="1.8" stroke-linejoin="round"/>`; return `
+    ${floorShadow(60, 107, 46)}
+    ${limb("M82 74 Q94 88 88 99", [88, 99], [[80, 105], [88, 106.2], [97, 104.6]], c.shade, c.line, 7, 1.8)}
     <g class="breathe">
-      <path d="M22 76 Q22 60 38 56 Q46 46 60 46 Q74 46 82 56 Q98 60 98 76 Q98 96 60 100 Q22 96 22 76 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 90 Q60 98 80 90 Q60 94 40 90 Z" fill="${ORANGE}" opacity=".85"/>
-      ${spots([[38, 66, 6, 4], [58, 60, 6, 4], [78, 66, 6, 4], [48, 76, 5, 3.5], [72, 76, 5, 3.5]], M, c)}
-      ${warts([[46, 70], [60, 66], [74, 70], [54, 82], [66, 82]], c)}
-      ${grin(c, { y: 68, w: 20, drop: 8 })}${nost(c, 56, 4)}
+      ${shape("M78 42 Q50 28 28 54 Q9 78 13 98 Q18 104 40 103 L78 101 Q92 84 92 58 Z", c.body, c.line, 2.6)}
+      ${blot("M42 46 Q52 40 57 48 Q58 57 50 58 Q46 64 41 58 Q36 52 42 46 Z")}${blot("M26 62 Q34 60 35 67 Q32 75 25 74 Q20 70 26 62 Z")}
+      <path d="M90 66 Q88 88 76 98.4 L60 99.6 Q70 84 72 68 Z" fill="${belly(c)}"/>
     </g>
+    ${shape("M60 92 Q60 71 40 69 Q14 72 11 94 Q14 103 28 103 H46 Q59 102 60 92 Z", c.body, c.line, 2.5)}
+    ${blot("M26 80 Q34 74 41 79 Q44 86 37 89 Q33 94 27 90 Q22 86 26 80 Z")}${blot("M46 82 q6 -1 6 5 q-4 4 -7 0 Z")}
+    ${limb("M24 101 H48", [48, 101.6], [[61, 101], [60, 105.8], [50, 106.2]], c.body, c.line, 5, 1.8)}
+    ${limb("M70 76 Q66 92 74 100", [74, 100], [[65, 104.6], [73, 106.2], [81, 105]], c.body, c.line, 8, 1.8)}
     <g class="head-tilt">
-      ${ceye(46, 52, 4)}${ceye(74, 52, 4)}
-    </g>`; },
-
-  // ── Waxy Monkey Frog — SITS UP upright, waxy pale skin, arms gripping down front, chill half-lidded eyes
-  waxymonkeyfrog: (c) => { const B = tint(c.body, 0.4); return `
-    ${floorShadow(60, 112, 26)}
-    <g class="tail-wag">
-      ${tlimb(40, 92, 30, 104, c)}${tlimb(80, 92, 90, 104, c)}
-    </g>
-    <g class="breathe">
-      <path d="M38 96 C34 66 42 38 60 38 C78 38 86 66 82 96 C80 106 68 110 60 110 C52 110 40 106 38 96 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="82" rx="17" ry="20" fill="${B}"/>
-      <path d="M44 60 Q42 84 52 100" fill="none" stroke="${c.line}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M44 60 Q42 84 52 100" fill="none" stroke="${c.body}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M76 60 Q78 84 68 100" fill="none" stroke="${c.line}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M76 60 Q78 84 68 100" fill="none" stroke="${c.body}" stroke-width="3" stroke-linecap="round"/>
-      ${[48, 60, 72].map((x) => `<circle cx="${x}" cy="102" r="2.2" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>`).join("")}
-      ${grin(c, { y: 56, w: 13, drop: 6 })}${nost(c, 48, 3)}
-    </g>
-    <g class="head-tilt">
-      <path d="M40 40 q8 -4 15 -1 M65 40 q8 -4 15 -1" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      ${ceye(47, 42, 4)}${ceye(73, 42, 4)}
-    </g>`; },
-
-  // ── Clown Tree Frog — bold harlequin blotch pattern all over, toe discs, big cheerful round eyes
-  clowntreefrog: (c) => { const B = belly(c); const S = deepen(c.body, 0.45), P = tint(c.body, 0.5); return `
-    ${floorShadow(60, 111, 27)}
-    <g class="tail-wag">
-      ${tlimb(38, 68, 24, 62, c)}${tlimb(82, 68, 96, 62, c)}
-      ${tlimb(46, 86, 34, 99, c)}${tlimb(74, 86, 86, 99, c)}
-    </g>
-    <g class="breathe">
-      ${treeTorso(c, { w: 26, ty: 56, by: 100 })}
-      <ellipse cx="60" cy="82" rx="17" ry="12" fill="${B}"/>
-      <path d="M38 58 Q60 50 82 58 Q78 71 60 68 Q42 71 38 58 Z" fill="${S}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M46 80 Q60 74 74 80 Q68 92 60 92 Q52 92 46 80 Z" fill="${S}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="63" rx="4.5" ry="3" fill="${P}"/>
-      ${spots([[48, 62, 2.4, 2], [72, 62, 2.4, 2]], P, c)}
-      ${grin(c, { y: 60, w: 14, drop: 8 })}${nost(c, 52, 3)}
-    </g>
-    <g class="head-tilt">
-      ${dome(c, 46, 46, 11)}${dome(c, 74, 46, 11)}
-      ${ceye(46, 46, 5.2)}${ceye(74, 46, 5.2)}
-    </g>`; },
-
-  // ── Marsh Frog — round streamlined swimmer, bold pale dorsal mid-stripe, small flank spots, wide eyes
-  marshfrog: (c) => { const B = belly(c); const S = tint(c.body, 0.55); return `
-    ${floorShadow(60, 111, 29)}
-    <g class="tail-wag">
-      ${tlimb(40, 74, 26, 66, c)}${tlimb(80, 74, 94, 66, c)}
-      ${web(44, 101, c, 1)}${web(76, 101, c, 1)}
-    </g>
-    <g class="breathe">
-      <path d="M30 80 C30 60 40 50 60 50 C80 50 90 60 90 80 C90 96 78 104 60 104 C42 104 30 96 30 80 Z"
-        fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="88" rx="21" ry="12" fill="${B}"/>
-      <path d="M60 52 L60 100" stroke="${S}" stroke-width="4.5" stroke-linecap="round"/>
-      ${spots([[42, 72, 3.5, 2.6], [78, 72, 3.5, 2.6], [48, 84, 3, 2.2], [72, 84, 3, 2.2]], c.shade, c)}
-      ${grin(c, { y: 64, w: 15, drop: 8 })}${nost(c, 58, 3)}
-    </g>
-    <g class="head-tilt">
-      ${dome(c, 46, 47, 9)}${dome(c, 74, 47, 9)}
-      ${ceye(46, 47, 4.6)}${ceye(74, 47, 4.6)}
-    </g>`; },
-
-  // ── Painted Frog — squat with irregular painted colour blotches (light + dark) scattered over the back
-  paintedfrog: (c) => { const B = belly(c); const D = deepen(c.body, 0.42), P = tint(c.body, 0.55); return `
-    ${floorShadow(60, 111, 29)}
-    <g class="tail-wag">${web(34, 101, c)}${web(86, 101, c)}</g>
-    <g class="breathe">
-      ${squat(c, { w: 37, eg: 15, ey: 44, by: 103 })}
-      <ellipse cx="60" cy="90" rx="25" ry="12" fill="${B}"/>
-      <path d="M38 66 Q48 58 56 66 Q52 76 42 74 Q34 72 38 66 Z" fill="${D}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      <path d="M74 68 Q84 60 88 70 Q84 80 76 78 Q70 74 74 68 Z" fill="${P}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      <path d="M52 82 Q62 76 70 84 Q64 92 58 90 Q50 88 52 82 Z" fill="${D}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      <ellipse cx="66" cy="59" rx="4" ry="3" fill="${P}"/>
-      ${grin(c, { y: 66, w: 17, drop: 9 })}${nost(c, 56, 3)}
-    </g>
-    <g class="head-tilt">
-      ${dome(c, 47, 46, 8)}${dome(c, 73, 46, 8)}
-      ${ceye(47, 46, 4.2)}${ceye(73, 46, 4.2)}
+      ${union(P("M42 48 Q46 25 77 24 Q108 25 111 48 Q107 72 77 73 Q47 72 42 48 Z") + E(60, 27, 11) + E(94, 27, 11), c.body, c.line, 2.6)}
+      <path d="M45.4 55 Q60 63 77 63 Q94 63 108 55 Q102 70 77 70.6 Q52 70 45.4 55 Z" fill="${belly(c)}"/>
+      ${blot("M71 29 Q77 25 83 29 Q86 35 80 37 Q77 43 74 37 Q68 35 71 29 Z")}${blot("M46 43 q6 -3 8 3 q-3 6 -9 3 Z")}${blot("M107.6 43 q-6 -3 -8 3 q3 6 9 3 Z")}
+      ${fe(60, 28, 8.4, GOLD, .6, .74)}${fe(94, 28, 8.4, GOLD, .6, .74)}
+      ${nostrils(77, 48, c.line)}${ln("M52 55 Q77 67 102 55", ink(c), 2.4)}
     </g>`; },
 };
-
-export const ROSTER_FROGS2 = [
-  { n: "Red-eyed Tree Frog", e: "🐸", tier: 2, float: false },
-  { n: "Tomato Frog",        e: "🐸", tier: 2, float: false },
-  { n: "Pacman Frog",        e: "🐸", tier: 2, float: false },
-  { n: "Glass Frog",         e: "🐸", tier: 2, float: false },
-  { n: "Goliath Frog",       e: "🐸", tier: 3, float: false },
-  { n: "African Bullfrog",   e: "🐸", tier: 2, float: false },
-  { n: "Darwin's Frog",      e: "🐸", tier: 2, float: false },
-  { n: "Surinam Toad",       e: "🐸", tier: 2, float: false },
-  { n: "Cane Toad",          e: "🐸", tier: 1, float: false },
-  { n: "Wood Frog",          e: "🐸", tier: 1, float: false },
-  { n: "Leopard Frog",       e: "🐸", tier: 1, float: false },
-  { n: "Gray Tree Frog",     e: "🐸", tier: 1, float: false },
-  { n: "Spring Peeper",      e: "🐸", tier: 1, float: false },
-  { n: "Mantella",           e: "🐸", tier: 2, float: false },
-  { n: "Reed Frog",          e: "🐸", tier: 1, float: false },
-  { n: "Fire-bellied Toad",  e: "🐸", tier: 2, float: false },
-  { n: "Waxy Monkey Frog",   e: "🐸", tier: 2, float: false },
-  { n: "Clown Tree Frog",    e: "🐸", tier: 1, float: false },
-  { n: "Marsh Frog",         e: "🐸", tier: 1, float: false },
-  { n: "Painted Frog",       e: "🐸", tier: 1, float: false },
-];

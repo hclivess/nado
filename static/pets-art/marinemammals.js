@@ -1,363 +1,247 @@
 // pets-art/marinemammals.js — BESPOKE hand-drawn SVG art for the MARINE MAMMALS batch (NADO Pets).
-// Each entry: slug -> (c) => "<svg inner markup>" for <svg viewBox="0 0 120 120">. All aquatic => float:true,
-// bodies oriented HORIZONTALLY with the head to the RIGHT (like sea.js swimmers). No floor shadow (they float).
-// Coat comes from `c`: c.body (main fill), c.shade (accent/underside), c.line (outline). Colours are applied at
-// runtime so nothing hardcodes a species colour; tusks/callosities use #fff sparingly, nose/eyes use INK.
-import { INK, ceye, eye, eyes, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// Each entry: slug -> (c) => "<svg inner markup>" for <svg viewBox="0 0 120 120">. All aquatic => float:true.
+// Coat: c.body (main fill), c.shade (darker accent, markings), c.line (outline). Whales swim to the right with the
+// flukes raised; the seals each have a pose of their own. One continuous silhouette per animal, pale belly sharing
+// the silhouette's lower edge, markings, outline last.
+import { INK, belly, tint, deepen, lum, ceye, mirror } from "../pets-draw.js";
 
-// ── shared body-plan helpers (kept generic; every animal below stays bespoke) ─────────────
-// two-lobed horizontal tail FLUKES rooted at the body's left tip (X) — cetaceans + dugong
-const fluke = (c, X, Y = 63, w = 2.6) =>
-  `<path d="M${X} ${Y} Q${X - 12} ${Y - 11} ${X - 17} ${Y - 15} Q${X - 10} ${Y} ${X - 17} ${Y + 15} Q${X - 12} ${Y + 11} ${X} ${Y} Z" fill="${c.body}" stroke="${c.line}" stroke-width="${w}" stroke-linejoin="round"/>`;
-// pinniped HIND-flipper fan trailing to the left (two flippers pressed together)
-const hind = (c, X, Y = 66) =>
-  `<path d="M${X} ${Y - 6} Q${X - 15} ${Y - 13} ${X - 20} ${Y - 5} Q${X - 12} ${Y - 2} ${X - 8} ${Y} Q${X - 12} ${Y + 2} ${X - 20} ${Y + 9} Q${X - 15} ${Y + 13} ${X} ${Y + 6} Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`;
-// a FORE-flipper paddle hanging down, rooted INSIDE the body at (X,Y)
-const foreflip = (c, X, Y, fill) =>
-  `<path d="M${X} ${Y} Q${X - 12} ${Y + 17} ${X - 3} ${Y + 22} Q${X + 8} ${Y + 17} ${X + 9} ${Y - 3} Z" fill="${fill || c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`;
+// outlined shape, plain shape, line
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const L = (d, l, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const dots = (pts, f, o = 1) => `<g fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}>${pts.map(([x, y, r = 2, ry = r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}"/>`).join("")}</g>`;
+// a swimming body from the tail root `a` over the back to the snout `b` and home along the belly; `inner` returns from the
+// tail root to the snout inside the body and bounds the pale underside. The outline stays open at the tail root, so
+// a tail drawn before the body runs into it without a seam
+const swimmer = (c, a, top, b, bottom, inner, marks = "", under = belly(c)) =>
+  F(`M${a} ${top} ${bottom}Z`, c.body) + F(`M${b} ${bottom} ${inner}Z`, under) + marks + P(`M${a} ${top} ${bottom}`, "none", c.line);
+// an eye on a pale ring, so it reads on the darkest coat
+const look = (c, x, y, r = 4) => `<ellipse cx="${x}" cy="${y}" rx="${(r + 1.3).toFixed(1)}" ry="${(r * 1.15 + 1.3).toFixed(1)}" fill="${tint(c.body, 0.6)}"/>${ceye(x, y, r)}`;
+// horizontal tail flukes growing out of the open tail root, whose two sides end at (x1,y1) and (x2,y2); k = lobe span
+const fluke = (c, x1, y1, x2, y2, k = 0.8) => { const n = (v) => +(v * k).toFixed(1);
+  return `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI).toFixed(1)}) scale(${(Math.hypot(x2 - x1, y2 - y1) / 10).toFixed(2)})"><g class="tail-wag">${
+    P(`M-5 5 L-5 0 C-5 -8 ${n(-9)} -12 ${n(-21)} -14 C${n(-18)} -25 ${n(-6)} -27 0 -19 C${n(6)} -27 ${n(18)} -25 ${n(21)} -14 C${n(9)} -12 5 -8 5 0 L5 5Z`, c.body, c.line)}${L("M0 -17 L0 -9", c.line, 1.3, 0.5)}</g></g>`; };
+// a row of n pointed teeth from (x1,y1) to (x2,y2), h long (negative h points up)
+const teeth = (x1, y1, x2, y2, n, h, l) => { const X = (t) => (x1 + (x2 - x1) * t).toFixed(1), Y = (t) => (y1 + (y2 - y1) * t).toFixed(1);
+  let d = `M${x1} ${y1}`; for (let i = 0; i < n; i++) d += ` L${X((i + 0.5) / n)} ${(+Y((i + 0.5) / n) + h).toFixed(1)} L${X((i + 1) / n)} ${Y((i + 1) / n)}`;
+  return P(d + "Z", "#fff", l, 0.8); };
+// a seal's muzzle from the front: two pads, nose and mouth, centred on (x,y); w = half width of the pads
+const muzzle = (c, x, y, w = 9, fill = "#fff") => F(`M${x} ${y - 2} C${x - w * 0.8} ${y - 5} ${x - w * 1.2} ${y + 2} ${x - w} ${y + 6} C${x - w * 0.7} ${y + 11} ${x - 2} ${y + 10} ${x} ${y + 7} C${x + 2} ${y + 10} ${x + w * 0.7} ${y + 11} ${x + w} ${y + 6} C${x + w * 1.2} ${y + 2} ${x + w * 0.8} ${y - 5} ${x} ${y - 2}Z`.replace(/\d+\.\d+/g, (n) => (+n).toFixed(1)), fill)
+  + F(`M${x - 5} ${y - 2} C${x - 4} ${y - 5} ${x + 4} ${y - 5} ${x + 5} ${y - 2} C${x + 4} ${y + 1} ${x + 1} ${y + 2} ${x} ${y + 3} C${x - 1} ${y + 2} ${x - 4} ${y + 1} ${x - 5} ${y - 2}Z`, INK)
+  + L(`M${x} ${y + 3} q0 3 -4 4 M${x} ${y + 3} q0 3 4 4`, INK, 1.5);
+// blowhole mist rising from (x,y)
+const spout = (x, y, lean = 0) => L(`M${x} ${y} C${x + lean} ${y - 8} ${x - 5 + lean} ${y - 13} ${x - 11 + lean} ${y - 12} M${x} ${y} C${x + lean} ${y - 10} ${x + lean} ${y - 16} ${x + lean} ${y - 23} M${x} ${y} C${x + lean} ${y - 8} ${x + 6 + lean} ${y - 13} ${x + 12 + lean} ${y - 12}`, "#bfe0f2", 3);
 
 export const ART_MARINEMAMMALS = {
-  // ── Sea Lion — long dog-like snout, small external EAR flap, big fore-flipper (tier 2)
-  sealion: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
-    <g class="breathe">
-      <path d="M20 64 Q26 46 52 46 Q78 46 90 58 Q94 64 90 70 Q82 82 52 82 Q28 80 20 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M36 74 Q60 84 90 68 Q60 82 36 74 Z" fill="${B}"/>
-      ${foreflip(c, 64, 74)}
-    </g>
-    <g class="head-tilt">
-      <path d="M80 50 Q92 44 104 50 Q112 54 108 60 Q100 65 92 64 Q82 62 80 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M82 50 Q79 41 86 43 Q89 48 87 51 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <ellipse cx="106" cy="54" rx="2.8" ry="2.2" fill="${INK}"/>
-      <path d="M100 58 l8 1 M100 61 l7 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${eye(94, 54, 3.2, E)}
-    </g>`; },
+  // Sea Lion — sitting tall in profile: long neck, dog-like snout held up, little ear flap, big planted front flippers
+  sealion: (c) => { const d = "M55 38 C55 20 69 9 84 13 C92 15 101 18 106 24 C109 31 102 35 94 36 C87 37 85 43 86 51 C90 63 89 77 83 88 C76 99 64 104 47 104 C31 104 17 101 11 95 C21 92 29 85 35 75 C44 61 54 54 55 38Z"; return `
+    ${P("M76 76 C82 89 91 98 104 102 C98 110 82 110 72 102Z", c.shade, c.line)}
+    <g class="tail-wag">${P("M34 92 C22 88 9 92 7 101 C15 109 32 110 43 104Z", c.shade, c.line)}${L("M14 101 L26 99", c.line, 1.4, 0.6)}</g>
+    <g class="breathe">${F(d, c.body)}${F("M86 51 C90 63 89 77 83 88 C76 99 66 104 56 104 C70 92 76 70 74 48 C78 42 84 38 94 36 C87 37 85 43 86 51Z", tint(c.body, 0.7))}
+      ${F("M55 38 C54 54 44 61 35 75 C29 85 21 92 11 95 C24 97 36 90 44 78 C52 66 60 58 55 38Z", c.shade, 0.6)}${P(d, "none", c.line)}
+      ${P("M63 70 C62 84 58 97 47 107 C61 111 77 103 82 78 C80 70 68 64 63 70Z", c.shade, c.line)}${L("M60 102 L66 92", c.line, 1.4, 0.6)}</g>
+    <g class="head-tilt">${P("M70 27 C64 27 60 31 61 36 C66 37 71 34 73 30Z", c.shade, c.line, 1.8)}${look(c, 84, 23, 4)}
+      ${F("M100 19 C105 19 109 23 108 27 C104 28 100 25 100 19Z", INK)}${L("M104 30 Q97 33 91 30", c.line, 1.8)}${L("M97 27 L89 33 M99 29 L94 37", c.line, 1.1, 0.8)}</g>`; },
 
-  // ── Fur Seal — pointier snout, thick fuzzy fur RUFF at the shoulders, small ear (tier 2)
-  furseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
-    <g class="breathe">
-      <path d="M20 64 Q26 46 50 46 Q72 46 82 54 Q86 60 82 66 Q76 82 50 82 Q28 80 20 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M34 74 Q56 84 82 66 Q56 82 34 74 Z" fill="${B}"/>
-      ${foreflip(c, 58, 74)}
-      ${pom(74, 58, 12, c.body, c.line, 12, 2.4)}
-    </g>
-    <g class="head-tilt">
-      <path d="M84 52 Q97 47 109 55 Q114 59 109 63 Q100 67 92 65 Q84 60 84 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M85 52 Q82 44 89 45 Q92 50 90 53 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <ellipse cx="109" cy="57" rx="2.6" ry="2.1" fill="${INK}"/>
-      <path d="M103 61 l7 1 M103 63 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${eye(96, 56, 3, E)}
-    </g>`; },
+  // Fur Seal — facing us: thick scalloped mane round the neck, pointed ears at the sides, small sharp muzzle
+  furseal: (c) => { const flip = `<g class="tail-wag">${P("M36 78 C27 88 15 95 9 104 C20 111 38 109 46 96Z", c.shade, c.line)}${L("M18 104 L26 97 M27 106 L33 98", c.line, 1.4, 0.6)}</g>`, ear = P("M37 33 C28 32 24 38 25 45 C32 46 38 42 40 38Z", c.shade, c.line, 2); return `
+    <g class="breathe">${P("M60 44 C78 44 88 62 90 80 C92 98 80 108 60 108 C40 108 28 98 30 80 C32 62 42 44 60 44Z", c.body, c.line)}${F("M60 70 C72 70 78 80 78 90 C78 100 70 106 60 106 C50 106 42 100 42 90 C42 80 48 70 60 70Z", tint(c.body, 0.65))}
+      ${P("M60 26 C70 24 77 28 81 34 C88 36 91 42 90 48 C94 54 92 61 87 64 C87 71 81 75 75 74 C71 79 64 80 60 77 C56 80 49 79 45 74 C39 75 33 71 33 64 C28 61 26 54 30 48 C29 42 32 36 39 34 C43 28 50 24 60 26Z", c.shade, c.line)}
+      ${L("M39 62 q4 3 4 8 M52 68 q3 3 3 7 M68 68 q-3 3 -3 7 M81 62 q-4 3 -4 8", c.line, 1.6, 0.6)}</g>${flip}${mirror(flip)}
+    <g class="head-tilt">${ear}${mirror(ear)}${P("M60 11 C76 11 84 23 84 37 C84 52 74 64 60 64 C46 64 36 52 36 37 C36 23 46 11 60 11Z", c.body, c.line)}
+      ${F("M54 14 C57 24 63 24 66 14Z", c.shade, 0.6)}${look(c, 49, 35, 4.8)}${look(c, 71, 35, 4.8)}${muzzle(c, 60, 47, 9, tint(c.body, 0.75))}${L("M50 51 L38 49 M50 54 L39 57 M70 51 L82 49 M70 54 L81 57", c.line, 1.2)}</g>`; },
 
-  // ── Manatee — rotund blimp body, big rounded PADDLE tail, square bristly muzzle, tiny eye (tier 2)
-  manatee: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M28 50 Q3 52 3 64 Q3 78 28 80 Q17 64 28 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M12 58 Q8 64 12 72" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".5"/></g>
+  // Manatee — rolling blimp of a body, round paddle tail, square whiskered muzzle, small eye, nailed flipper
+  manatee: (c) => { return `
+    <g class="tail-wag">${P("M38 52 C28 38 9 42 7 60 C6 78 22 88 38 76Z", c.shade, c.line)}${L("M14 56 L28 60 M14 66 L28 66 M18 76 L30 71", c.line, 1.4, 0.5)}</g>
     <g class="breathe">
-      <path d="M24 64 Q24 42 60 42 Q92 42 98 60 Q100 66 96 70 Q90 86 58 86 Q24 84 24 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 76 Q64 88 94 70 Q64 84 40 76 Z" fill="${B}"/>
-      ${["M42 56 q22 -6 44 0", "M40 66 q24 -4 48 0"].map(d => `<path d="${d}" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".45"/>`).join("")}
-      ${foreflip(c, 58, 76)}
-      <path d="M51 96 l0 4 M55 97 l0 4 M59 96 l0 4" stroke="${c.line}" stroke-width="1.1" opacity=".6"/>
+      ${swimmer(c, "31 56", "C40 38 60 29 78 33 C88 35 94 40 98 47 C107 47 113 54 113 64", "113 64", "C114 75 106 81 97 79 C88 91 72 97 57 95 C43 93 33 84 29 72", "C46 84 74 88 97 77 C104 76 110 72 113 64",
+        L("M46 46 q5 4 4 10 M58 40 q6 4 6 11 M42 60 q4 3 3 8", c.shade, 2))}
+      ${F("M99 48 C107 47 113 54 113 64 C114 75 106 81 97 79 C92 72 92 56 99 48Z", tint(c.body, 0.35))}${L("M98 47 C107 47 113 54 113 64 C114 75 106 81 97 79", c.line, 2.4)}${L("M98 47 C94 51 93 57 93 61 M93 72 C94 75 95 77 97 79", c.line, 2)}
+      ${P("M74 78 C76 91 70 103 58 108 C52 100 54 86 61 74Z", c.shade, c.line)}${L("M57 104 l1 -4 M61 104 l0 -4 M65 101 l-1 -4", tint(c.body, 0.6), 2)}
     </g>
-    <g class="head-tilt">
-      <path d="M88 54 Q100 52 100 62 Q100 72 90 72 Q86 64 88 54 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round" opacity=".85"/>
-      ${[[93, 66], [97, 66], [93, 69], [97, 69]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.9" fill="${INK}" opacity=".7"/>`).join("")}
-      ${eye(86, 58, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 84, 53, 3.4)}${L("M105 54 l3 2", INK, 2.4)}${dots([[99, 60, 1.1], [104, 62, 1.1], [100, 66, 1.1], [106, 67, 1.1], [102, 71, 1.1]], INK)}${L("M110 72 Q102 77 95 72", c.line, 1.8)}</g>`; },
 
-  // ── Dugong — manatee cousin with a notched FLUKED tail + downturned broad snout (tier 2)
-  dugong: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 26, 64, 2.6)}</g>
+  // Dugong — grazing head-down: notched whale-like flukes, smooth back, wide flat snout turned to the sea floor
+  dugong: (c) => `
+    ${fluke(c, 21, 43, 30, 41)}
     <g class="breathe">
-      <path d="M24 64 Q26 44 60 44 Q92 44 98 60 Q100 66 96 70 Q90 84 58 84 Q24 82 24 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 74 Q64 86 94 70 Q64 82 40 74 Z" fill="${B}"/>
-      ${foreflip(c, 58, 74)}
+      ${swimmer(c, "30 41", "C36 48 50 33 70 33 C89 33 101 44 105 58 C110 68 114 80 111 90", "111 90", "C109 100 90 101 84 90 C74 93 60 92 49 87 C32 79 23 62 21 43", "C30 68 50 80 74 78 C84 76 94 82 111 90",
+        L("M52 40 q4 4 3 9 M64 36 q5 4 4 10 M42 46 q3 3 2 7", c.shade, 2) + F("M100 47 C104 52 105 58 108 65 C100 64 94 58 92 50Z", c.shade, 0.5))}
+      ${P("M98 78 C105 76 112 82 111 91 C109 101 90 101 84 90 C86 83 91 79 98 78Z", tint(c.body, 0.35), c.line, 2)}
+      ${P("M70 78 C68 91 60 101 48 104 C44 94 48 82 56 74Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M86 52 Q100 50 102 60 Q102 72 90 74 Q84 66 84 58 Q84 54 86 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M91 68 Q100 70 100 75 Q94 75 89 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${[[94, 71], [98, 72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.9" fill="${INK}" opacity=".7"/>`).join("")}
-      ${eye(88, 58, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 91, 63, 3.6)}${L("M103 82 l3 2 M96 81 l-1 3", INK, 2.2)}${dots([[91, 89, 1.1], [97, 91, 1.1], [103, 90, 1.1], [94, 95, 1.1], [101, 95, 1.1]], INK)}${L("M83 84 Q79 83 78 79", c.line, 1.8)}</g>`,
 
-  // ── Harbor Porpoise — small, rounded blunt head (no beak), tiny triangular dorsal (tier 2)
-  harborporpoise: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 26, 63, 2.4)}</g>
+  // Harbor Porpoise — small and chubby, swimming upward: blunt beakless face, low triangular dorsal, dark back
+  harborporpoise: (c) => `
+    ${P("M44 46 C42 38 38 32 31 28 C43 25 56 28 65 36Z", c.shade, c.line)}
+    <g class="tail-wag">${P("M24 84 C15 81 9 85 7 94 C14 94 20 96 24 101 C28 108 35 111 43 109 C42 100 39 94 33 90Z", c.shade, c.line)}</g>
     <g class="breathe">
-      <path d="M24 63 Q30 50 54 49 Q80 48 96 60 Q90 74 62 76 Q34 76 24 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 70 Q62 80 92 66 Q62 78 38 70 Z" fill="${B}"/>
-      <path d="M49 50 L54 43 L60 50 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${foreflip(c, 58, 72)}
+      ${swimmer(c, "22 88", "C26 62 46 36 72 27 C92 20 110 30 112 46", "112 46", "C113 62 100 76 82 82 C64 88 46 87 34 95", "C48 76 66 62 84 58 C96 58 106 54 112 46",
+        F("M22 88 C26 62 46 36 72 27 C92 20 110 30 112 44 C100 42 90 44 80 48 C56 56 38 72 22 88Z", c.shade, 0.75) + L("M97 57 C90 62 84 65 78 68", c.shade, 2.2), "#fff")}
+      ${P("M80 66 C82 79 76 90 65 95 C60 86 62 75 68 66Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M88 62 q6 3 10 -1" stroke="${c.line}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      <ellipse cx="94" cy="60" rx="1.6" ry="1.3" fill="${INK}"/>
-      ${eye(86, 58, 2.6, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 94, 41, 4)}${L("M111 52 Q104 58 96 55", c.line, 2)}</g>`,
 
-  // ── Pilot Whale — very BULBOUS round melon head, backswept broad dorsal, long low body (tier 3)
-  pilotwhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 22, 63, 2.6)}</g>
+  // Pilot Whale — ball-shaped forehead over a short smile, wide hooked dorsal set far forward, sickle flippers
+  pilotwhale: (c) => `
+    ${fluke(c, 21, 50, 30, 47)}
+    ${P("M71 44 C67 31 54 23 39 26 C46 32 48 40 44 52Z", c.shade, c.line)}
     <g class="breathe">
-      <path d="M20 63 Q26 50 48 48 Q78 44 98 58 Q104 63 98 68 Q80 80 54 78 Q30 76 20 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 70 Q66 80 96 64 Q66 76 40 70 Z" fill="${B}"/>
-      <path d="M40 48 Q46 34 60 40 Q54 46 52 50 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${foreflip(c, 54, 72)}
-      <path d="M90 50 Q99 50 101 57 Q94 57 88 56 Z" fill="${deepen(c.body, 0.12)}"/>
+      ${swimmer(c, "30 47", "C34 55 44 51 56 47 C66 44 70 33 86 32 C103 31 115 44 113 59 C113 64 111 67 108 69", "108 69", "C102 81 88 87 70 88 C44 89 24 76 21 50", "C32 72 48 80 62 80 C80 80 96 76 108 69",
+        F("M70 42 C74 35 80 32 86 32 C98 31 107 38 111 47 C98 38 84 38 70 42Z", "#fff", 0.25) + F("M62 50 C54 52 48 56 45 62 C54 62 60 58 62 50Z", tint(c.body, 0.45), 0.8))}
+      ${P("M82 80 C78 94 60 106 38 107 C48 98 56 86 64 77Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M92 62 q6 3 10 -2" stroke="${c.line}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      ${eye(90, 58, 2.6, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 92, 60, 3.8)}${L("M108 69 C102 72 95 73 88 71", c.line, 2)}</g>`,
 
-  // ── Sperm Whale — enormous SQUARE blocky head, underslung narrow jaw, wrinkled skin, angled spout (tier 4)
-  spermwhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 18, 63, 2.6)}</g>
+  // Sperm Whale — a third of it is the square forehead; thin toothed jaw slung below, small low eye, wrinkled flank, spout
+  spermwhale: (c) => `
+    ${spout(98, 32, 3)}${fluke(c, 19, 44, 28, 42)}
+    ${P("M108 76 C108 88 86 94 64 86 L68 74Z", tint(c.body, 0.6), c.line)}${teeth(76, 80, 104, 79, 6, 5, c.line)}
     <g class="breathe">
-      <path d="M16 63 Q20 55 30 53 Q40 51 58 50 L70 46 Q104 44 106 54 L108 74 Q104 82 72 80 L58 76 Q40 75 30 73 Q20 71 16 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 76 Q84 82 106 74 Q84 79 60 76 Z" fill="${B}"/>
-      <path d="M70 75 L108 75 L108 78 Q100 80 84 80 L72 79 Z" fill="${c.shade}" opacity=".6"/>
-      ${[66, 74, 82, 90, 98].map(x => `<path d="M${x} 50 q-1 12 0 24" stroke="${c.line}" stroke-width="1" fill="none" opacity=".33"/>`).join("")}
-      <path d="M40 50 Q44 42 52 48 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${foreflip(c, 50, 72)}
+      ${swimmer(c, "28 42", "C32 54 40 50 48 48 L52 44 L57 46 C68 37 84 32 100 32 C110 32 114 37 114 46 L114 68 C114 76 110 80 104 80", "104 80", "C92 81 82 80 76 82 C70 92 54 95 42 89 C27 80 19 64 19 44", "C30 74 50 82 66 78 C78 74 92 78 104 80",
+        L("M32 60 q6 3 12 1 M36 68 q7 3 14 1 M46 56 q6 3 12 0 M50 64 q5 2 10 0", c.shade, 2) + F("M74 40 C84 36 94 35 102 36 C106 36 109 38 110 42 C98 40 86 40 74 44Z", "#fff", 0.25))}
+      ${P("M66 80 C64 92 56 101 45 103 C42 94 46 83 54 77Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M80 46 q-4 -8 -7 -12 M80 46 q0 -9 1 -14 M80 46 q4 -8 8 -11" stroke="#bcd6ea" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>
-      ${eye(88, 70, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 76, 66, 3.6)}${L("M71 60 q5 -3 9 -1", c.line, 1.6, 0.7)}${L("M106 38 q4 0 5 3", c.line, 1.8)}</g>`,
 
-  // ── Humpback Whale — VERY long knobby white pectoral flipper, tubercle bumps on head, broad flukes (tier 4)
-  humpbackwhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 20, 63, 2.6)}</g>
-    <g class="tail-wag"><path d="M64 66 Q70 88 84 96 Q92 98 92 92 Q84 88 80 76 Q76 68 72 64 Z" fill="${tint(c.body, 0.5)}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M70 74 q4 2 8 0 M76 82 q4 2 8 0" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".5"/></g>
+  // Humpback Whale — breaching: knobbly head up, throat pleats, very long scalloped white flippers thrown wide
+  humpbackwhale: (c) => `
+    ${P("M58 34 C46 22 28 15 10 17 C12 24 17 28 21 31 C26 38 34 40 38 46 C44 48 48 50 52 52Z", tint(c.body, 0.35), c.line)}
+    ${P("M36 50 C30 48 26 49 22 53 C28 55 30 60 30 64Z", c.shade, c.line, 2)}
+    <g class="tail-wag">${P("M21 87 C13 85 8 90 7 99 C14 97 21 98 25 102 C30 109 38 111 46 108 C43 100 38 95 31 93Z", c.body, c.line)}</g>
     <g class="breathe">
-      <path d="M18 63 Q24 50 50 48 Q82 46 100 58 Q106 63 100 68 Q84 78 54 78 Q28 76 18 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 70 Q68 80 98 64 Q68 76 40 70 Z" fill="${B}"/>
-      <path d="M46 48 Q50 38 62 44 Q56 48 54 50 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${[86, 90, 94, 98].map(x => `<circle cx="${x}" cy="${52 + (x - 86) / 3}" r="1.2" fill="${c.shade}"/>`).join("")}
-      ${foreflip(c, 52, 72)}
+      ${swimmer(c, "20 90", "C22 66 36 44 54 29 C68 16 90 7 105 13 C112 17 113 27 108 35", "108 35", "C108 58 94 78 72 87 C56 93 42 92 31 98", "C48 78 62 62 74 50 C84 44 96 40 108 35",
+        L("M104 48 C88 56 72 70 58 86 M107 42 C88 48 70 62 50 84 M97 62 C88 68 78 76 70 85", c.shade, 1.8, 0.85))}
+      ${P("M64 50 C68 60 66 64 72 70 C76 78 84 82 88 89 C94 96 102 100 110 102 C110 90 104 78 97 68 C91 59 86 50 80 43Z", "#fff", c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M92 60 q6 3 10 -2" stroke="${c.line}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      ${eye(90, 57, 2.6, E)}
-    </g>`; },
+    <g class="head-tilt">${dots([[74, 23, 1.9], [82, 19, 1.9], [90, 16.5, 1.9], [98, 17, 1.9], [104, 21, 1.9], [92, 23, 1.7], [100, 26, 1.7]], c.shade)}${look(c, 84, 34, 3.8)}${L("M109 32 C102 38 94 41 85 42", c.line, 2)}</g>`,
 
-  // ── Right Whale — strongly ARCHED bowed mouth, white CALLOSITIES on the head, no dorsal fin (tier 3)
-  rightwhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 20, 63, 2.6)}</g>
+  // Right Whale — very stout, no dorsal fin: high arched lower lip, white callosity patches, V-shaped spout
+  rightwhale: (c) => { const cal = (x, y, rx, ry, r = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#f4efe2" stroke="${c.line}" stroke-width="1.5" transform="rotate(${r} ${x} ${y})"/>`; return `
+    ${L("M74 34 C72 24 64 17 56 18 M74 34 C77 24 84 16 92 16", "#bfe0f2", 3.4)}
+    ${fluke(c, 21, 46, 31, 44, 0.75)}
     <g class="breathe">
-      <path d="M18 63 Q24 48 52 47 Q78 46 96 54 Q104 58 104 64 Q102 72 92 72 Q88 80 58 80 Q28 78 18 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 72 Q66 82 92 72 Q66 79 40 72 Z" fill="${B}"/>
-      <path d="M86 60 Q94 62 102 60 Q96 73 84 72 Q80 66 86 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${foreflip(c, 54, 72)}
+      ${swimmer(c, "31 44", "C36 54 46 44 58 37 C76 28 98 32 108 47 C112 53 113 59 112 64", "112 64", "C110 84 90 95 66 95 C38 95 22 74 21 46", "C32 76 54 86 74 84 C90 84 104 78 112 64")}
+      ${P("M112 58 C104 46 90 48 85 62 C82 70 78 74 73 76 C80 88 104 88 111 70Z", tint(c.body, 0.28), c.line, 2.2)}
+      ${P("M70 80 C72 92 64 103 50 106 C42 98 44 84 54 76Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M82 66 Q92 74 104 64" stroke="${c.line}" stroke-width="2" fill="none" stroke-linecap="round"/>
-      ${[[90, 56], [96, 58], [100, 55]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff" stroke="${c.line}" stroke-width="0.7"/>`).join("")}
-      ${eye(84, 62, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${cal(103, 41, 6, 3.6, 42)}${cal(91, 35, 5, 3, 14)}${cal(80, 53, 4, 2.4, -20)}${cal(105, 72, 4, 3, -40)}${look(c, 72, 65, 3.6)}</g>`; },
 
-  // ── Minke Whale — sleek slender rorqual, sharply pointed head, falcate dorsal, white flipper band (tier 3)
-  minkewhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 20, 63, 2.4)}</g>
+  // Minke Whale — slim and level: sharp pointed head, hooked dorsal, white band across the flipper, pleated throat
+  minkewhale: (c) => `
+    ${fluke(c, 29, 74, 30, 66, 0.95)}
+    ${P("M46 52 C46 42 42 36 34 32 C46 31 58 37 64 47Z", c.shade, c.line)}
     <g class="breathe">
-      <path d="M18 63 Q26 52 52 50 Q84 47 106 58 Q100 70 66 74 Q34 74 18 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M38 68 Q68 78 100 62 Q68 74 38 68 Z" fill="${B}"/>
-      <path d="M56 51 Q60 40 70 47 Q64 51 62 53 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M50 66 Q60 84 72 72 Q60 70 54 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M52 68 Q58 74 66 70" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+      ${swimmer(c, "30 66", "C44 50 64 42 82 45 C95 47 105 53 112 60", "112 60", "C108 73 94 83 74 85 C56 87 42 83 29 74", "C48 78 62 72 76 68 C90 66 102 65 112 60",
+        L("M106 69 C92 73 80 75 68 81 M98 76 C90 78 82 80 76 84 M109 65 C94 68 78 70 62 77", c.shade, 1.6, 0.8) + F("M64 50 C58 56 56 62 58 68 C64 66 68 60 72 50Z", tint(c.body, 0.4), 0.8))}
+      ${P("M78 72 C76 86 64 97 48 99 C48 88 54 78 64 70Z", c.shade, c.line)}${F("M57.5 77 C64 81 70 85 72.8 86.5 C75 83 76 80 77 76.5 C71 74 67 72 64.5 70.8 C61.5 73 59.5 74.8 57.5 77Z", "#fff")}
     </g>
-    <g class="head-tilt">
-      <path d="M96 60 q5 3 8 -1" stroke="${c.line}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      ${eye(95, 58, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 93, 58, 3.4)}${L("M111 61 C105 65 98 67 90 65", c.line, 1.9)}</g>`,
 
-  // ── Bowhead Whale — huge strongly arched BOW head + big curved mouth, pale chin, no dorsal fin (tier 3)
-  bowheadwhale: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 18, 63, 2.6)}</g>
+  // Bowhead Whale — enormous head with a peaked crown, steeply bowed mouth, white chin with a string of dark spots
+  bowheadwhale: (c) => `
+    ${fluke(c, 20, 52, 29, 49, 0.78)}
     <g class="breathe">
-      <path d="M16 63 Q22 50 48 49 Q70 48 84 52 Q98 44 106 56 Q110 64 104 72 Q94 80 84 76 Q70 80 54 80 Q26 78 16 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 74 Q60 82 82 74 Q60 79 38 74 Z" fill="${B}"/>
-      <path d="M84 70 Q94 78 104 70 Q96 60 90 62 Q86 65 84 70 Z" fill="${B}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${foreflip(c, 54, 74)}
-      <path d="M90 50 Q97 48 99 55 Q93 55 89 55 Z" fill="${deepen(c.body, 0.12)}"/>
+      ${swimmer(c, "29 49", "C34 58 42 55 50 54 C58 53 60 46 66 35 C74 19 96 17 106 36 C112 48 114 60 112 70", "112 70", "C108 90 86 98 62 97 C36 95 22 76 20 52", "C30 78 48 88 70 87 C90 88 106 82 112 70",
+        F("M68 36 C76 23 94 22 102 35 C92 28 78 30 68 40Z", "#fff", 0.25))}
+      ${P("M112 66 C112 50 100 38 90 42 C80 46 80 62 72 74 C76 92 106 92 112 70Z", tint(c.body, 0.22), c.line, 2)}
+      ${F("M111 64 C112 80 100 89 84 87.5 C80 87 77 85 75 81 C90 82 104 76 111 64Z", "#fff")}${dots([[84, 84, 1.7], [91, 83.5, 1.8], [98, 80.5, 1.8], [104, 75.5, 1.6]], INK)}
+      ${P("M112 66 C112 50 100 38 90 42 C80 46 80 62 72 74 C76 92 106 92 112 70Z", "none", c.line, 2)}
+      ${P("M64 82 C66 94 58 105 45 107 C38 99 40 86 50 78Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M82 66 Q92 74 104 68" stroke="${c.line}" stroke-width="2" fill="none" stroke-linecap="round"/>
-      ${eye(82, 60, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 70, 64, 3.6)}${L("M64 57 q5 -3 9 -1", c.line, 1.6, 0.7)}</g>`,
 
-  // ── Vaquita — tiny porpoise with dark EYE RINGS + dark lip patch, small triangular dorsal (tier 3)
-  vaquita: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${fluke(c, 30, 63, 2.4)}</g>
+  // Vaquita — the smallest porpoise: dark rings round the eyes, dark smiling lips, tall dorsal fin
+  vaquita: (c) => { const dark = deepen(c.line, 0.35); return `
+    ${fluke(c, 24, 57, 33, 54, 0.78)}
+    ${P("M50 44 C52 32 48 20 40 12 C56 14 70 26 75 40Z", c.shade, c.line)}
     <g class="breathe">
-      <path d="M28 63 Q33 50 54 49 Q80 48 96 60 Q90 74 62 76 Q36 76 28 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 70 Q62 80 92 66 Q62 78 40 70 Z" fill="${B}"/>
-      <path d="M47 50 Q51 34 57 38 Q57 44 60 50 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${foreflip(c, 58, 72)}
+      ${swimmer(c, "33 54", "C40 53 48 44 60 40 C80 33 105 39 111 57", "111 57", "C114 72 104 87 80 91 C54 95 32 80 24 57", "C36 76 54 80 72 78 C88 78 104 74 111 57",
+        F("M24 57 L33 54 C40 53 48 44 60 40 C76 34 94 37 104 46 C84 44 56 52 24 57Z", c.shade, 0.55))}
+      ${P("M76 78 C78 91 70 102 56 105 C50 96 52 84 60 75Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <ellipse cx="90" cy="58" rx="6" ry="5" fill="${deepen(c.body, 0.28)}"/>
-      <path d="M90 66 Q96 69 101 62" stroke="${deepen(c.body, 0.28)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      ${eye(90, 58, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt"><ellipse cx="91" cy="57" rx="9" ry="9.5" fill="${dark}"/>${ceye(91, 57, 4.4)}<ellipse cx="91" cy="57" rx="5.6" ry="6.2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".75"/>
+      ${L("M111 65 Q104 74 95 71", dark, 3.6)}</g>`; },
 
-  // ── Leopard Seal — long sinuous body, BIG reptilian head + wide gape, spotted coat (tier 3)
-  leopardseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 22, 64)}</g>
+  // Leopard Seal — long and sinuous in mid-hunt: huge reptile-like head, wide gape with pointed teeth, spotted throat
+  leopardseal: (c) => `
+    <g class="tail-wag">${P("M28 80 C18 72 9 74 6 82 C10 85 13 88 14 90 C10 93 8 98 9 104 C18 107 28 102 32 94Z", c.shade, c.line)}</g>
     <g class="breathe">
-      <path d="M18 64 Q24 50 48 50 Q70 50 82 56 Q88 60 86 66 Q80 80 50 80 Q26 78 18 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M36 72 Q58 82 84 66 Q58 80 36 72 Z" fill="${B}"/>
-      ${[[36, 58], [48, 56], [60, 60], [44, 68], [56, 70], [68, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c.shade}" opacity=".8"/>`).join("")}
-      ${foreflip(c, 60, 72)}
+      ${swimmer(c, "22 82", "C36 84 42 68 50 52 C58 34 74 23 91 25 C103 26 113 33 115 42", "115 42", "C115 47 110 49 104 49 C106 54 106 58 102 61 C96 64 90 66 86 74 C78 92 60 104 42 102 C34 101 28 98 24 94", "C44 98 62 88 72 70 C80 58 92 52 104 49",
+        dots([[52, 62, 2.6, 2], [60, 48, 2.6, 2], [64, 60, 2.2, 1.7], [46, 76, 2.6, 2], [58, 74, 2.2, 1.7], [70, 38, 2.4, 1.8], [36, 86, 2.2, 1.7], [50, 88, 2.2, 1.7], [80, 32, 2, 1.5], [72, 50, 2, 1.5]], c.shade) + dots([[78, 72, 2], [84, 62, 2], [72, 82, 2], [62, 92, 2], [92, 58, 1.8]], c.shade))}
+      ${P("M76 68 C82 82 80 96 70 107 C60 100 58 86 62 72Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M76 52 Q94 46 110 54 Q116 60 110 66 Q100 72 88 70 Q78 66 76 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M90 66 Q100 72 113 62" stroke="${c.line}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <ellipse cx="111" cy="57" rx="2.6" ry="2.1" fill="${INK}"/>
-      <path d="M104 61 l7 1 M104 63 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${[[82, 60], [88, 64], [94, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${c.shade}" opacity=".7"/>`).join("")}
-      ${eye(90, 56, 3, E)}
-    </g>`; },
+    <g class="head-tilt">${P("M113 46 C104 49 92 49 83 45 C86 54 94 58 101 57 C104 55 104 52 104 49Z", INK, c.line, 1.8)}${teeth(88, 47.5, 110, 47, 5, 4, c.line)}
+      ${look(c, 90, 35, 4)}${F("M108.5 31.5 C112 33.5 114.4 37 114.8 40.5 C111 40.5 108 36.5 108.5 31.5Z", INK)}${dots([[103, 41, 0.9], [100, 43, 0.9], [106, 43, 0.9]], INK)}</g>`,
 
-  // ── Elephant Seal — massive bulk, big overhanging TRUNK/proboscis nose, wrinkled neck (tier 3)
-  elephantseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 22, 66)}</g>
-    <g class="breathe">
-      <path d="M18 66 Q24 46 54 46 Q84 46 94 58 Q98 64 94 70 Q86 84 54 84 Q24 82 18 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 76 Q62 86 92 70 Q62 82 38 76 Z" fill="${B}"/>
-      ${[70, 76, 82].map(x => `<path d="M${x} 50 q-3 6 0 12" stroke="${c.line}" stroke-width="1" fill="none" opacity=".35"/>`).join("")}
-      ${foreflip(c, 58, 76)}
-    </g>
-    <g class="head-tilt">
-      <path d="M82 52 Q98 48 106 56 Q110 62 106 68 Q112 70 110 79 Q104 85 96 78 Q92 74 92 68 Q84 66 82 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M100 74 Q106 76 104 81 Q99 81 97 77 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${eye(90, 58, 2.6, E)}
-    </g>`; },
+  // Elephant Seal — a bull rearing up: drooping trunk of a nose over the mouth, creased neck, mountain of a body
+  elephantseal: (c) => { const d = "M44 36 C46 18 62 8 80 12 C97 15 110 27 111 43 C112 55 107 63 99 62 C93 61 91 55 92 50 C88 52 86 54 85 57 C93 69 96 82 92 94 C89 103 80 106 70 106 L28 107 C16 107 8 103 7 96 C18 92 25 82 30 68 C35 56 43 50 44 36Z"; return `
+    <g class="tail-wag">${P("M28 92 C20 78 8 78 7 90 C7 98 14 104 26 104Z", c.shade, c.line)}</g>
+    <g class="breathe">${F(d, c.body)}${F("M85 57 C93 69 96 82 92 94 C89 103 80 106 70 106 L50 106 C66 98 74 80 72 60 C76 58 82 60 85 57Z", tint(c.body, 0.6))}
+      ${L("M46 46 C54 52 62 53 70 51 M42 54 C50 60 60 61 68 59 M37 62 C46 68 56 69 64 67", c.shade, 2.2)}${P(d, "none", c.line)}
+      ${P("M66 76 C68 90 64 101 54 109 C46 107 40 102 38 96 C46 92 50 84 52 76Z", c.shade, c.line)}${L("M52 104 L56 96", c.line, 1.4, 0.6)}</g>
+    <g class="head-tilt">${L("M96 27 q8 4 11 11 M92 33 q8 3 12 11 M90 40 q6 2 10 8", c.shade, 2.2)}${L("M97 58 q3 2 6 0", INK, 2.2)}${P("M92 50 C88 48 83 48 79 51 C80 56 84 58 87 56Z", INK, c.line, 1.6)}
+      ${look(c, 76, 31, 4)}${L("M69 24 q6 -4 12 0", c.line, 2)}</g>`; },
 
-  // ── Weddell Seal — plump body, small ROUND head with an upturned smile, gentle eyes (tier 2)
-  weddellseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
+  // Weddell Seal — lolling on its side and waving a flipper: long tubby body, small head, cat-like smile, soft blotches
+  weddellseal: (c) => `
+    <g class="tail-wag">${P("M27 74 C17 60 8 60 6 68 C10 72 12 76 12 79 C8 83 7 89 10 96 C19 98 27 92 30 85Z", c.shade, c.line)}</g>
+    <g class="tail-wag">${P("M54 54 C46 44 46 30 54 18 C64 24 72 36 72 52Z", c.shade, c.line)}${L("M55 25 L58 34", c.line, 1.4, 0.6)}</g>
     <g class="breathe">
-      <path d="M22 66 Q28 48 56 48 Q84 48 92 60 Q96 66 92 72 Q84 84 54 84 Q28 82 22 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 76 Q62 86 90 70 Q62 82 38 76 Z" fill="${B}"/>
-      ${[[38, 58], [50, 62], [62, 58], [46, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${c.shade}" opacity=".55"/>`).join("")}
-      ${foreflip(c, 60, 74)}
+      ${swimmer(c, "22 74", "C34 52 54 43 72 47 C80 49 84 44 88 40 C98 31 114 40 113 55", "113 55", "C113 67 105 73 97 74 C90 92 68 100 46 98 C34 97 26 92 21 86", "C40 94 66 90 82 78 C92 70 104 68 113 55",
+        dots([[40, 64, 4.6, 3.2], [54, 56, 4.4, 3], [60, 68, 4, 2.8], [34, 76, 3.4, 2.4], [48, 77, 4.2, 2.8], [71, 58, 3.6, 2.6], [76, 69, 3, 2.2], [62, 79, 3, 2.2]], c.shade), tint(c.body, 0.8))}
+      ${P("M72 76 C80 82 82 94 76 106 C64 104 57 94 59 81Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <ellipse cx="94" cy="60" rx="14" ry="13" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <ellipse cx="104" cy="60" rx="2.8" ry="2.2" fill="${INK}"/>
-      <path d="M97 65 Q101 70 106 64" stroke="${c.line}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      <path d="M99 61 l6 1 M99 63 l5 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${ceye(89, 58, 3.6)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 91, 51, 4)}${look(c, 106, 51, 4)}${F("M95 55.5 C96 53 102 53 103 55.5 C102 58.5 96 58.5 95 55.5Z", INK)}${L("M99 57.5 Q97 65 89.5 61 M99 57.5 Q101 65 107.5 61", INK, 1.7)}${L("M90 57.5 L82 56 M90 60 L83 63", c.line, 1.1)}</g>`,
 
-  // ── Ribbon Seal — dark coat wrapped by bold pale RIBBON bands (neck + hip loops) (tier 2)
-  ribbonseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
+  // Ribbon Seal — gliding upward, wrapped in wide ribbons: one round the neck, one round the hips, a loop at the flipper
+  ribbonseal: (c) => { const rib = lum(c.body) > 0.55 ? deepen(c.line, 0.3) : "#fff"; return `
+    <g class="tail-wag">${P("M24 82 C14 78 7 84 7 92 C12 92 16 94 18 96 C18 102 22 108 29 110 C35 104 36 97 34 91Z", c.shade, c.line)}</g>
     <g class="breathe">
-      <path d="M20 65 Q26 48 54 48 Q82 48 92 58 Q96 64 92 70 Q84 82 54 82 Q26 80 20 65 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M42 76 Q60 84 86 70 Q60 80 42 76 Z" fill="${B}" opacity=".5"/>
-      <path d="M36 51 Q32 66 37 80 L44 79 Q40 66 43 52 Z" fill="${tint(c.body, 0.55)}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M61 49 Q57 66 62 82 L70 80 Q66 66 69 51 Z" fill="${tint(c.body, 0.55)}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${foreflip(c, 58, 74)}
+      ${swimmer(c, "18 88", "C24 68 42 52 56 42 C62 36 62 30 66 23 C74 8 102 8 109 28 C113 42 106 54 98 60", "98 60", "C96 78 80 94 58 97 C44 99 36 97 30 101", "C50 88 72 78 98 60",
+        F("M58 40 C66 52 82 60 98 60 C97 66 94 72 91 76 C74 74 56 64 49 48Z", rib) + F("M34 60 C36 74 46 88 58 97 C52 98 46 98 41 98 C33 90 28 78 28 66Z", rib), tint(c.body, 0.6))}
+      ${P("M84 72 C86 86 80 97 68 104 C60 96 60 84 66 74Z", c.body, rib, 4.6)}${P("M84 72 C86 86 80 97 68 104 C60 96 60 84 66 74Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M78 52 Q96 48 102 58 Q104 64 98 70 Q88 74 82 68 Q78 60 78 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="100" cy="60" rx="2.8" ry="2.2" fill="${INK}"/>
-      <path d="M94 64 l7 1 M94 66 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${eye(88, 57, 2.8, E)}
-    </g>`; },
+    <g class="head-tilt">${ceye(77, 31, 4.6)}${ceye(98, 31, 4.6)}${muzzle(c, 87.5, 39, 8, tint(c.body, 0.8))}${L("M79 43 L69 41 M79 46 L71 49 M96 43 L106 41 M96 46 L104 49", c.line, 1.2)}</g>`; },
 
-  // ── Hooded Seal — inflatable bulbous NOSE HOOD bump over the snout (tier 3)
-  hoodedseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
+  // Hooded Seal — male showing off: a swollen dark hood ballooning over forehead and nose, blotched silver coat
+  hoodedseal: (c) => { const hood = deepen(c.line, 0.25); return `
+    <g class="tail-wag">${P("M24 84 C15 76 7 78 6 86 C10 89 12 92 12 95 C9 99 10 104 14 108 C24 109 32 104 34 98Z", c.shade, c.line)}</g>
     <g class="breathe">
-      <path d="M20 65 Q26 48 54 48 Q82 48 92 58 Q96 64 92 70 Q84 82 54 82 Q26 80 20 65 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 74 Q60 84 90 68 Q60 80 38 74 Z" fill="${B}"/>
-      ${[[40, 58], [52, 62], [64, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${c.shade}" opacity=".55"/>`).join("")}
-      ${foreflip(c, 58, 74)}
+      ${swimmer(c, "20 86", "C36 86 44 74 50 60 C55 46 58 32 72 26 C88 20 106 30 108 48", "108 48", "C109 56 102 60 95 60 C94 68 97 76 94 86 C88 102 64 108 44 107 C32 107 24 104 21 100", "C48 104 72 92 80 66 C86 60 98 58 108 48",
+        F("M52 68 C58 62 66 64 66 71 C62 78 50 78 52 68Z M40 84 C46 80 52 83 50 89 C45 94 37 91 40 84Z M60 84 C64 80 72 82 70 88 C66 93 58 91 60 84Z M62 48 C66 44 72 47 70 52 C67 57 60 54 62 48Z M30 92 C34 90 38 92 36 96 C33 99 28 97 30 92Z M56 96 C60 94 65 96 63 99 C60 102 54 100 56 96Z", c.shade), tint(c.body, 0.6))}
+      ${P("M80 80 C84 92 80 102 70 109 C60 106 56 98 58 88 C64 90 70 86 72 78Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M78 55 Q92 49 104 55 Q110 59 106 65 Q98 71 88 69 Q80 65 78 55 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M83 53 Q88 39 100 45 Q105 51 101 56 Q92 55 84 55 Z" fill="${deepen(c.body, 0.14)}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <ellipse cx="104" cy="59" rx="2.8" ry="2.2" fill="${INK}"/>
-      <path d="M98 63 l7 1 M98 65 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${eye(88, 59, 2.8, E)}
-    </g>`; },
+    <g class="head-tilt">${P("M66 29 C66 13 86 5 100 13 C113 20 117 36 111 46 C108 51 101 50 98 45 C93 36 82 32 66 29Z", hood, c.line)}${F("M76 21 C82 14 92 13 99 18 C92 18 84 20 79 25 C76 26 74 24 76 21Z", "#fff", 0.35)}${F("M105 42 C108 40 112 42 111 46 C109 49 105 47 105 42Z", INK)}
+      ${look(c, 82, 42, 4.2)}${L("M107 52 Q100 57 93 53", c.line, 2)}${L("M99 49 L90 50 M100 52 L92 57", c.line, 1.1)}</g>`; },
 
-  // ── Bearded Seal — broad muzzle with a mass of long curly WHISKERS (tier 2)
-  beardedseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 24, 66)}</g>
-    <g class="breathe">
-      <path d="M20 65 Q26 48 54 48 Q82 48 92 58 Q96 64 92 70 Q84 82 54 82 Q26 80 20 65 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M38 74 Q60 84 90 68 Q60 80 38 74 Z" fill="${B}"/>
-      ${foreflip(c, 58, 74)}
-    </g>
-    <g class="head-tilt">
-      <path d="M78 52 Q94 48 102 58 Q104 64 98 70 Q88 74 82 68 Q78 60 78 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="98" cy="63" rx="5" ry="4" fill="${belly(c)}"/>
-      <ellipse cx="100" cy="60" rx="2.4" ry="2" fill="${INK}"/>
-      ${[0, 1, 2, 3, 4].map(i => `<path d="M97 ${61 + i * 1.5} q11 ${i - 2} 17 ${i - 1}" stroke="${c.line}" stroke-width="0.9" fill="none" opacity=".85"/>`).join("")}
-      ${[0, 1, 2].map(i => `<path d="M97 ${63 + i * 1.6} q10 ${3 - i} 15 ${5 - i}" stroke="${c.line}" stroke-width="0.9" fill="none" opacity=".7"/>`).join("")}
-      ${eye(88, 56, 2.8, E)}
-    </g>`; },
+  // Bearded Seal — lying like a loaf, facing us: a cascade of long pale whiskers curling at the tips, square flippers
+  beardedseal: (c) => { const w = L("M47 64 C36 60 24 62 17 70 C15 74 19 77 21 74 M47 67 C38 66 28 70 24 79 C23 84 28 85 29 81 M48 70 C41 71 35 77 34 86 C34 91 39 91 39 87 M51 72 C46 76 44 82 45 89 C46 93 50 92 49 88", c.line, 4) + L("M47 64 C36 60 24 62 17 70 C15 74 19 77 21 74 M47 67 C38 66 28 70 24 79 C23 84 28 85 29 81 M48 70 C41 71 35 77 34 86 C34 91 39 91 39 87 M51 72 C46 76 44 82 45 89 C46 93 50 92 49 88", "#fffdf4", 1.9);
+    const flip = P("M32 82 C20 80 10 86 8 95 L11 104 C16 107 21 107 24 105 C32 106 40 102 44 96Z", c.shade, c.line) + L("M13 98 l-1 6 M19 99 l0 7", c.line, 1.6); return `
+    <g class="tail-wag">${P("M60 30 C52 24 47 14 50 8 C56 9 59 13 60 17 C61 13 64 9 70 8 C73 14 68 24 60 30Z", c.shade, c.line)}</g>
+    <g class="breathe">${P("M60 22 C86 22 109 44 110 72 C111 92 98 104 78 106 L42 106 C22 104 9 92 10 72 C11 44 34 22 60 22Z", c.body, c.line)}${dots([[24, 62, 3, 4], [96, 62, 3, 4], [30, 48, 2.6, 3.4], [90, 48, 2.6, 3.4], [18, 76, 2.4, 3.2], [102, 76, 2.4, 3.2]], c.shade)}</g>
+    <g class="tail-wag">${flip}</g><g class="tail-wag">${mirror(flip)}</g>
+    <g class="head-tilt">${P("M60 28 C78 28 88 42 88 58 C90 80 78 94 60 94 C42 94 30 80 32 58 C32 42 42 28 60 28Z", c.body, c.line)}
+      ${F("M54 30 C57 40 63 40 66 30Z", c.shade, 0.6)}${look(c, 47, 49, 4.4)}${look(c, 73, 49, 4.4)}${w}${mirror(w)}
+      ${P("M60 58 C51 53 41 58 42 67 C43 76 55 78 60 73 C65 78 77 76 78 67 C79 58 69 53 60 58Z", tint(c.body, 0.7), c.line, 1.8)}${dots([[49, 65, 1], [53, 68, 1], [71, 65, 1], [67, 68, 1]], INK)}${F("M52 57 C54 52 66 52 68 57 C67 61 62 63 60 65 C58 63 53 61 52 57Z", INK)}${L("M60 65 L60 72", INK, 1.6)}</g>`; },
 
-  // ── Baikal Seal — the roundest, most compact seal; short snout + huge cute eye (tier 2)
-  baikalseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 28, 66)}</g>
-    <g class="breathe">
-      <ellipse cx="56" cy="66" rx="34" ry="26" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-      <path d="M36 76 Q58 88 86 72 Q58 84 36 76 Z" fill="${B}"/>
-      ${foreflip(c, 60, 76)}
-    </g>
-    <g class="head-tilt">
-      <circle cx="90" cy="60" r="15" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <ellipse cx="103" cy="61" rx="2.8" ry="2.2" fill="${INK}"/>
-      <path d="M96 65 Q100 69 104 64" stroke="${c.line}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <path d="M96 61 l7 1 M96 63 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${ceye(85, 58, 4)}
-    </g>`; },
+  // Baikal Seal — the little freshwater ball: one round shape, enormous shining eyes, stubby flippers on the belly
+  baikalseal: (c) => { const flip = `<g class="tail-wag">${P("M30 66 C20 68 14 78 17 88 C27 90 36 84 40 75Z", c.shade, c.line)}${L("M21 84 l4 -5 M27 85 l3 -5", c.line, 1.4, 0.6)}</g>`; return `
+    <g class="tail-wag">${P("M58 98 C52 102 40 102 36 110 C44 113 56 112 60 107 C64 112 76 113 84 110 C80 102 68 102 62 98Z", c.shade, c.line)}</g>
+    <g class="breathe">${P("M60 12 C82 12 95 26 98 44 C104 56 105 68 101 80 C96 96 80 103 60 103 C40 103 24 96 19 80 C15 68 16 56 22 44 C25 26 38 12 60 12Z", c.body, c.line)}
+      ${F("M60 66 C80 66 90 76 88 86 C84 97 74 101 60 101 C46 101 36 97 32 86 C30 76 40 66 60 66Z", tint(c.body, 0.75))}${F("M36 24 C44 16 54 14 62 15 C52 18 42 24 36 34 C32 34 32 28 36 24Z", "#fff", 0.6)}</g>${flip}${mirror(flip)}
+    <g class="head-tilt">${ceye(41, 43, 8.4)}${ceye(79, 43, 8.4)}<circle cx="43.5" cy="47" r="1.8" fill="#fff" opacity=".8"/><circle cx="81.5" cy="47" r="1.8" fill="#fff" opacity=".8"/>
+      ${L("M35 29 q4 -3 8 -1 M77 28 q4 -2 8 1", c.line, 1.8)}${muzzle(c, 60, 53, 9, tint(c.body, 0.85))}${L("M50 57 L36 57 M50 60 L38 65 M70 57 L84 57 M70 60 L82 65", c.line, 1.2)}</g>`; },
 
-  // ── Crabeater Seal — slender pale body with a long slim snout (tier 2)
-  crabeaterseal: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">${hind(c, 22, 64)}</g>
+  // Crabeater Seal — slender and pale, stretched out with the chin up: narrow upturned snout, long scars on the flank
+  crabeaterseal: (c) => `
+    <g class="tail-wag">${P("M22 78 C15 69 9 70 7.5 76 C9 80 11 83 11 86 C7 90 7 96 10 101 C19 102 27 97 29 91Z", c.shade, c.line)}</g>
     <g class="breathe">
-      <path d="M18 64 Q24 52 50 51 Q76 50 86 58 Q90 62 86 68 Q78 78 50 78 Q26 76 18 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M36 70 Q58 80 84 66 Q58 78 36 70 Z" fill="${B}"/>
-      ${foreflip(c, 58, 70)}
+      ${swimmer(c, "18 79", "C32 70 46 70 58 66 C68 62 70 50 74 40 C78 28 90 23 98 27 C103 28 109 27 111 31", "111 31", "C113 37 107 41 101 43 C97 46 97 54 99 62 C101 78 92 92 74 97 C54 102 32 98 19 92", "C40 96 66 94 80 80 C88 68 86 50 101 43",
+        L("M36 80 L50 88 M44 76 L58 84 M52 73 L64 80 M66 72 L74 78", c.shade, 2.4) + F("M74 40 C78 28 90 23 98 27 C88 32 82 44 78 58 C74 68 66 72 58 72 C70 64 70 50 74 40Z", c.shade, 0.5))}
+      ${P("M88 72 C96 84 98 96 92 107 C80 106 72 96 72 80Z", c.shade, c.line)}
     </g>
-    <g class="head-tilt">
-      <path d="M78 54 Q96 50 112 56 Q116 60 112 64 Q100 70 88 68 Q80 62 78 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <ellipse cx="112" cy="59" rx="2.4" ry="2" fill="${INK}"/>
-      <path d="M105 62 l7 1 M105 64 l6 0" stroke="${c.line}" stroke-width="0.9" opacity=".7"/>
-      ${eye(91, 57, 2.8, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 91.5, 35, 3.8)}${F("M105.5 27.6 C108 27.4 110.6 29 111 31.4 C111 33.5 107 33.4 105.5 27.6Z", INK)}${L("M109 36.5 Q103 40 97 37.5", c.line, 1.8)}${L("M103 34 L95 42 M105 35 L100 44", c.line, 1.1, 0.8)}</g>`,
 };
-
-// roster metadata — every `n` slugifies to a matching ART_MARINEMAMMALS key (1:1, no orphans)
-export const ROSTER_MARINEMAMMALS = [
-  { n: "Sea Lion",         e: "🦭", tier: 2, float: true },
-  { n: "Fur Seal",         e: "🦭", tier: 2, float: true },
-  { n: "Manatee",          e: "🦭", tier: 2, float: true },
-  { n: "Dugong",           e: "🦭", tier: 2, float: true },
-  { n: "Harbor Porpoise",  e: "🐋", tier: 2, float: true },
-  { n: "Pilot Whale",      e: "🐋", tier: 3, float: true },
-  { n: "Sperm Whale",      e: "🐋", tier: 4, float: true },
-  { n: "Humpback Whale",   e: "🐋", tier: 4, float: true },
-  { n: "Right Whale",      e: "🐋", tier: 3, float: true },
-  { n: "Minke Whale",      e: "🐋", tier: 3, float: true },
-  { n: "Bowhead Whale",    e: "🐳", tier: 3, float: true },
-  { n: "Vaquita",          e: "🐋", tier: 3, float: true },
-  { n: "Leopard Seal",     e: "🦭", tier: 3, float: true },
-  { n: "Elephant Seal",    e: "🦭", tier: 3, float: true },
-  { n: "Weddell Seal",     e: "🦭", tier: 2, float: true },
-  { n: "Ribbon Seal",      e: "🦭", tier: 2, float: true },
-  { n: "Hooded Seal",      e: "🦭", tier: 3, float: true },
-  { n: "Bearded Seal",     e: "🦭", tier: 2, float: true },
-  { n: "Baikal Seal",      e: "🦭", tier: 2, float: true },
-  { n: "Crabeater Seal",   e: "🦭", tier: 2, float: true },
-];

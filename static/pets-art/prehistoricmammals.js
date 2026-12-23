@@ -1,398 +1,475 @@
-// pets-art/prehistoricmammals.js — BESPOKE hand-drawn SVG art for ICE-AGE & ANCIENT MAMMALS (NADO Pets).
-// Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120, animal centered ~ (60,64),
-// within x,y ∈ [8,114]. Palette-driven: c.body (main fill) · c.shade (darker accent/underside) ·
-// c.line (outline). Tusks/horns/claws use fixed warm ivory; body tones derive from `c` via belly/tint/deepen.
-// HOUSE STYLE: one bulky body silhouette + legs/head/horns overlapping so NOTHING floats, a pale belly
-// two-tone patch, and a clean cute face. Torso in .breathe, head in .head-tilt, tails/appendages in .tail-wag.
-// Signatures kept DISTINCT: woollyrhino = shaggy + two in-line nose horns; glyptodon = smooth dome + round
-// club; doedicurus = dome + SPIKED mace tail; groundsloth = upright big claws; direwolf = robust canid;
-// cavebear = massive low bear; andrewsarchus = long toothy skull + hooves; entelodont = hell-pig cheek knobs;
-// chalicothere = horse head + knuckle-walk claws; uintatherium = six head knobs + sabers; basilosaurus = float
-// whale + tiny legs; irishelk = giant palmate antlers; paraceratherium = long-neck giant; macrauchenia = trunk-
-// nose llama; thylacine = striped marsupial wolf; diprotodon = giant wombat; shortfacedbear = tall long legs;
-// aurochs = wild ox horns; gigantopithecus = giant ape; arsinoitherium = twin nose horns. Keys == ROSTER `n`.
-import { INK, ceye, eye, eyes, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// pets-art/prehistoricmammals.js — hand-drawn SVG art for ICE-AGE & ANCIENT MAMMALS (NADO Pets).
+// Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120. Palette-driven: c.body (main fill) ·
+// c.shade (saddle, mane, plates) · c.line (outline); ivory for tusks, horns and claws. One flowing silhouette per animal,
+// with limbs, tail and head as open paths that grow out of it. Look-alikes are kept apart by their true signature:
+// glyptodon has a round dome and a plain tail, doedicurus a humped dome and a spiked mace; the cave bear is a sitting
+// mass with a domed brow, the short-faced bear a lean runner. Keys are the animals' name-slugs.
+import { ceye, tube, mirror, belly, tint, deepen, lum, INK } from "../pets-draw.js";
 
-const IVORY = "#f0e6d2";   // tusks / horns / big claws
-const HORNSH = "#d9c9a3";  // shaded ivory
-const HOOF = "#3a2f26";    // hoof / claw tips
+const IVORY = "#f0e6d2";   // tusks / horns / big claws / sabers
+const HORN  = "#e2c58a";   // beaks / bills / bird legs
+const TEETH = "#ffffff";
+const MAW   = "#6b2430";   // inside of an open mouth
+const TONGUE = "#e88a8f";
+const BARK  = "#7a5a3c";
+const LEAF  = "#7fae55";
+const HOOF  = "#3a2f26";
+const ROSE  = "#d99a92";   // a bare pig snout
+const SKIN  = "#c9a48c";   // bare face, hands and feet of the ape
+const STRIPE = "#4a3322";  // the bars of the thylacine
+const SPRAY = "#a9d6ea";
 
-// two side-profile legs (front + back) tucked under a torso — overlap the belly so no seam shows
-const legs = (c, xl, xr, y, w, h, foot) => ["", "s"].map((_, i) =>
-  `<rect x="${i ? xr : xl}" y="${y}" width="${w}" height="${h}" rx="${(w / 2.6).toFixed(1)}" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>` +
-  (foot ? `<rect x="${(i ? xr : xl) - 1}" y="${y + h - 3.5}" width="${w + 2}" height="4" rx="1.6" fill="${HOOF}"/>` : "")).join("");
+// one body part: a filled outline. An OPEN path has no line across its root, so it grows out of the part under it
+const shape = (d, fill, line, w = 2.4) => `<path d="${d}" fill="${fill}" stroke="${line}" stroke-width="${w}"/>`;
+const flat = (d, fill, o = 1) => `<path d="${d}" fill="${fill}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const ink = (d, col, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+// the trunk of the animal: colour, then its belly and markings, then the outline on top of them
+const torso = (d, fill, line, inside) => flat(d, fill) + inside + ink(d, line, 2.4);
+// the eye, with a pale ring on dark coats so that it never sinks into the face
+const look = (c, x, y, r) => (lum(c.body) < 0.42 ? `<g class="blink"><ellipse cx="${x}" cy="${y}" rx="${r + 1.1}" ry="${(r * 1.15 + 1.1).toFixed(1)}" fill="${tint(c.body, 0.78)}"/></g>` : "") + ceye(x, y, r);
 
 export const ART_PREHISTORICMAMMALS = {
-  // ── Woolly Rhino — shaggy humped coat, low broad head, BIG forward nose blade + small brow horn ──
-  woollyrhino: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M92 84 Q100 86 99 96" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><path d="M97 94 q0 4 2 6 q3 -2 2 -6" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <path d="M32 78 C28 58 42 46 58 46 C74 46 84 50 92 60 C100 70 98 82 92 88 C80 94 44 94 34 86 C30 84 32 80 32 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 86 Q62 96 88 86 Q66 92 42 88 Z" fill="${B}" opacity=".85"/>
-      <g stroke="${c.line}" stroke-width="1.4" opacity=".4" stroke-linecap="round"><path d="M46 52 v9 M56 49 v10 M66 50 v9 M76 53 v8"/></g>
-      <path d="M34 84 q4 8 2 14 M44 88 q2 8 0 14" fill="none" stroke="${c.line}" stroke-width="1.6" opacity=".4" stroke-linecap="round"/>
-      ${legs(c, 44, 74, 86, 12, 20, true)}
-      <path d="M46 104 q0 3 2 3 M76 104 q0 3 2 3" stroke="${c.line}" stroke-width="1.4" opacity=".4"/></g>
-    <g class="head-tilt">
-      <path d="M40 62 C24 58 12 66 12 78 C12 88 22 90 30 86 C40 82 46 78 47 68 C48 62 44 60 40 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M38 60 Q40 50 48 52 Q47 61 42 64 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M14 78 C4 60 16 40 26 42 C24 54 24 66 24 74 Q19 80 14 78 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M26 62 Q26 50 34 46 Q36 55 33 63 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M16 80 q6 3 10 1" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="20" cy="80" rx="1.5" ry="1.1" fill="${INK}"/>
-      ${eye(34, 68, 3, eyeInk(c))}
-    </g>`; },
+  // Woolly rhino: shaggy brown coat to the knees, shoulder hump, low head with a huge flat front horn and a smaller one behind
+  woollyrhino: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.1 5.3) scale(0.93)">
+    <g class="breathe">${shape("M31.5 84c0 5.2 .5 9.2 0 14.4c-.2 2.4-2 4.4-1 6.6c.6 1.4 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.4-1.6 3-3c.9-2.3-1.5-4.2-2-6.6c-1-5.1 0-9.2 0-14.4", D, c.line)}${ink("M35.3 107.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M38.6 107.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M41.5 107.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M63.5 86c0 4.8 .6 8.5 0 13.2c-.2 2.1-1.8 3.8-1 5.8c.6 1.4 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.5-1.6 3-3c.7-2.1-1.5-3.6-2-5.8c-1.1-4.6 0-8.4 0-13.2", D, c.line)}${ink("M67.3 107.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M70.6 107.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M73.5 107.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      <g class="tail-wag">${tube("M16 62c-2.5 2.2-5.4 3.1-7 6c-1.7 3.2-.6 6.4-1 10", c.body, c.line, 3.4)}
+      ${shape("M5 75c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${shape("M18.5 84c0 5.4 .5 9.6 0 15c-.2 2.5-2.1 4.7-1 7c.7 1.4 1.7 2.2 3 3c3.6 2.4 8.4 2.4 12 0c1.3-.8 2.4-1.6 3-3c1-2.4-1.5-4.4-2-7c-1-5.3 0-9.6 0-15", c.body, c.line)}${ink("M23.1 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M26.9 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.3 2.4M30.2 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M52.5 84c0 5.4 .5 9.6 0 15c-.2 2.5-2.1 4.7-1 7c.7 1.4 1.7 2.2 3 3c3.6 2.4 8.4 2.4 12 0c1.3-.8 2.4-1.6 3-3c1-2.4-1.5-4.4-2-7c-1-5.3 0-9.6 0-15", c.body, c.line)}${ink("M57.1 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M60.9 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M64.2 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${torso("M12 70c.3-5.9 .4-11.3 4-16c3.9-5.1 10-5.8 16-8c5.6-2 10.7-1.3 16-4c5-2.6 6.5-8.9 12-10c5.1-1 9.6 1.1 14 4c5.2 3.4 7.8 8.2 10 14c3.1 8.1 1.3 15.5 0 24c-.9 5.9-2.6 10.2-4 16c-2.2-1.8-3.2-4.7-6-5c-5-.6-3.2 8.3-5 13c-2.5-2.9-3.2-8-7-8c-3.8 0-4.5 5.1-7 8c-2.2-2.5-2.7-6.5-6-7c-3.8-.5-5.1 4.5-8 7c-2.2-2.9-2.4-7.5-6-8c-3.8-.5-5.1 4.5-8 7c-1.8-3.2-1.3-8.4-5-9c-2.9-.4-4.5 2.6-7 4c-.7-3.6-1.5-6.4-2-10c-.6-4.3-1.2-7.7-1-12Z", c.body, c.line, `${flat("M13 78c3.6-5.8 12.2-.3 19 0c8.7 .3 15.3 2.4 24 2c10.3-.5 24.4-15.6 28-6c2.1 5.6-2.6 10.2-4 16c-2.2-1.8-3.2-4.7-6-5c-5-.6-3.2 8.3-5 13c-2.5-2.9-3.2-8-7-8c-3.8 0-4.5 5.1-7 8c-2.2-2.5-2.7-6.5-6-7c-3.8-.5-5.1 4.5-8 7c-2.2-2.9-2.4-7.5-6-8c-3.8-.5-5.1 4.5-8 7c-1.8-3.2-1.3-8.4-5-9c-2.9-.4-4.5 2.6-7 4c-.7-5-4.6-9.7-2-14Z", c.shade, 0.75)}${ink("M26 54c-1.1 3.6-1.9 6.4-3 10M38 50c-1.1 4-1.9 7-3 11M50 48c-1.1 4.3-1.9 7.7-3 12M32 68c-1.1 3.2-1.9 5.8-3 9M46 68c-1.1 3.6-1.9 6.4-3 10M60 66c-1.1 4.3-1.9 7.7-3 12", c.line, 1.8, 0.35)}`)}</g>
+    <g class="head-tilt">${shape("M79 52c.7-5 .1-9.3 2-14c2-5 5.8-7.7 9-12c.4 5.8 .6 10.2 1 16c.3 5 .6 9 1 14", IVORY, c.line, 2.1)}
+      ${shape("M96 64c1.1-7.2 .9-13 3-20c2.9-9.4 8.3-15.4 13-24c.7 8.6 2.1 15.3 2 24c-.1 9.4-1.9 16.6-3 26", IVORY, c.line, 2.3)}
+      ${ink("M102 56c2.2 .4 3.8 .6 6 1M104 48c2.2 0 3.8 0 6 0", c.line, 1.3, 0.45)}
+      ${shape("M58 44c-1.4-3.6-2.6-6.4-4-10c2.9-1.4 4.8-4.5 8-4c4.1 .7 3.8 6.4 6 10", c.body, c.line)}
+      ${shape("M62 74c-1.4-6.5-5.2-11.5-4-18c.9-4.8 1.8-9.6 6-12c3.8-2.1 7.8-1.1 12 0c5 1.4 7.6 5.3 12 8c4.9 3.1 9 5.1 14 8c3.6 2.1 7.6 2.6 10 6c2.5 3.6 3.3 7.8 2 12c-1.2 3.6-3.6 6.3-7 8c-4.2 2.1-8.4 .8-13 0c-4.5-.7-7.5-4.6-12-4c-3.2 .5-5.1 2.6-8 4", c.body, c.line)}
+      ${flat("M113 77c-1.7-3.6-7-1-11-1c-4.3 0-7.8-.2-12 1c-3.9 1.1-9.1 1.1-10 5c-1.2 5.1 8.8 3.3 14 4c4.6 .6 9 2.4 13 0c3.3-2 7.6-5.5 6-9Z", B)}
+      ${shape("M72 46c-2.9-2.2-6.1-2.9-8-6c-2.3-3.7-3.5-8.4-1-12c1.7-2.4 4.5-2.6 7-4c2.9 3.6 6.2 5.8 8 10c1.5 3.4 1.3 6.4 2 10", c.shade, c.line, 2.2)}
+      ${ink("M112 79c-2.9 .4-5.1 1.4-8 1c-2.7-.4-4.5-1.9-7-3", c.line, 1.8)}
+      <ellipse cx="108.6" cy="71" rx="1.5" ry="1.2" fill="${INK}"/>
+      ${look(c, 82, 60, 3.8)}
+      ${ink("M60 74c.7 3.6 1.3 6.4 2 10c1.4-2.2 1.5-5.5 4-6c3.5-.7 2.6 5.8 4 9c1.1-2.2 1.9-3.8 3-6", c.line, 1.8, 0.5)}</g></g>`; },
 
-  // ── Glyptodon — huge smooth armour dome (hex scutes), tiny turtle head, stub legs, ROUND club tail ──
-  glyptodon: (c) => { const B = belly(c); const dome = deepen(c.body, .12); return `
-    <g class="tail-wag"><path d="M84 88 Q104 86 108 96 Q104 106 92 100 Q88 94 84 92 Z" fill="${dome}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <circle cx="100" cy="96" r="6.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6"/><circle cx="100" cy="96" r="2" fill="${deepen(c.body,.3)}"/></g>
-    <g class="breathe">
-      <path d="M22 96 C18 66 34 42 60 42 C86 42 102 66 98 96 Q60 104 22 96 Z" fill="${dome}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M30 62 q30 -8 60 0 M26 76 q34 -6 68 0 M24 90 q36 -4 72 0" fill="none" stroke="${c.line}" stroke-width="1.5" opacity=".5"/>
-      <path d="M44 50 v46 M60 46 v52 M76 50 v46" stroke="${c.line}" stroke-width="1.5" opacity=".5"/>
-      ${[[38,60],[52,58],[68,58],[82,62],[45,74],[60,72],[75,74],[40,88],[58,86],[76,88]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="${c.body}" stroke="${c.line}" stroke-width="1.2" opacity=".55"/>`).join("")}
-      ${legs(c, 34, 74, 92, 12, 15, true)}</g>
-    <g class="head-tilt">
-      <path d="M30 78 C14 76 8 84 10 92 C12 100 24 100 30 96 C36 92 38 84 30 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M14 86 Q20 92 28 90" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="14" cy="86" rx="1.6" ry="1.2" fill="${INK}"/>
-      ${eye(24, 84, 3, eyeInk(c))}</g>`; },
+  // Glyptodon: a smooth domed shell of rosette plates as round as a car, armoured cap on the head, plain ringed tail
+  glyptodon: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(4.7 3.1) scale(0.946)">
+    <g class="breathe">${shape("M29.5 90c0 3.7 .7 6.6 0 10.2c-.3 1.4-1.3 2.4-1 3.8c.4 1.5 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.8-1.5 3-3c.2-1.5-1.5-2.3-2-3.8c-1.2-3.5 0-6.5 0-10.2", D, c.line)}${ink("M33.3 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M36.6 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M39.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M67.5 90c0 3.7 .7 6.6 0 10.2c-.3 1.4-1.3 2.4-1 3.8c.4 1.5 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.8-1.5 3-3c.2-1.5-1.5-2.3-2-3.8c-1.2-3.5 0-6.5 0-10.2", D, c.line)}${ink("M71.3 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M74.6 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M77.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      <g class="tail-wag">${shape("M22 80c-3.6 0-6.6-1.3-10 0c-3.8 1.5-6.9 4.1-8 8c-.9 3.1 .6 5.8 1 9c3.2 .4 5.7 1 9 1c4.4 0 7.7-1.3 12-2", c.body, c.line)}
+      ${ink("M17 80c.4 6.1 .6 10.9 1 17M10 83c.4 5 .6 9 1 14", c.shade, 1.8)}</g>
+      ${shape("M19 88c0 4.5 .6 8.1 0 12.6c-.3 2-1.7 3.6-1 5.4c.6 1.4 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.5-1.5 3-3c.6-2-1.5-3.4-2-5.4c-1.1-4.4 0-8.1 0-12.6", c.body, c.line)}${ink("M24 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M28 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M31.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M54 88c0 4.5 .6 8.1 0 12.6c-.3 2-1.7 3.6-1 5.4c.6 1.4 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.5-1.5 3-3c.6-2-1.5-3.4-2-5.4c-1.1-4.4 0-8.1 0-12.6", c.body, c.line)}${ink("M59 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M63 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M66.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${torso("M12 88c-5.3-6.9-.9-15.8 2-24c3-8.3 7-14.7 14-20c6.7-5.1 13.6-8 22-8c8.4 0 15.3 2.9 22 8c6.3 4.9 10 10.6 13 18c3.3 8.1 7.6 16.6 3 24c-3.8 6.2-11 7-18 9c-7.6 2.2-14 2.1-22 2c-7.2-.1-13-.1-20-2c-6.1-1.7-12.2-2-16-7Z", c.body, c.line, `<circle cx="50" cy="45" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="50" cy="45" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="36" cy="52" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="36" cy="52" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="64" cy="52" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="64" cy="52" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="26" cy="63" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="26" cy="63" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="42" cy="63" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="42" cy="63" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="58" cy="63" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="58" cy="63" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="74" cy="64" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="74" cy="64" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="20" cy="77" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="20" cy="77" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="34" cy="76" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="34" cy="76" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="50" cy="77" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="50" cy="77" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="66" cy="76" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="66" cy="76" r="2.6" fill="${tint(c.body, 0.3)}"/><circle cx="80" cy="78" r="6.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.3"/><circle cx="80" cy="78" r="2.6" fill="${tint(c.body, 0.3)}"/>`)}
+      ${ink("M12 87c5.8 1.4 10.1 3.1 16 4c7.1 1.1 12.8 1 20 1c7.9 0 14.2 .5 22-1c6.7-1.3 11.5-3.8 18-6", c.line, 2, 0.8)}</g>
+    <g class="head-tilt">${shape("M82 66c3.6-2.9 5.5-7.2 10-8c4.5-.8 8.4 1.3 12 4c3.5 2.6 5.3 5.9 7 10c1.7 4.1 2.2 7.6 2 12c-.2 4.4 0 8.7-3 12c-3.1 3.4-7.4 3.9-12 4c-4.1 0-7.5-.9-11-3c-3-1.8-4.5-4.5-7-7", c.body, c.line)}
+      ${flat("M112 88c-1.8-2.3-5.1-1.3-8-1c-3.1 .3-5.3 1.6-8 3c-3.2 1.7-8.2 2.4-8 6c.3 3.9 6.1 3.7 10 4c4.1 .3 8.2 0 11-3c2.4-2.5 5.1-6.3 3-9Z", B)}
+      ${shape("M84 66c2.2-4 2.1-8.7 6-11c3.7-2.2 8.2-2 12 0c4.2 2.2 4.5 7 7 11c-4 1.1-6.9 2.8-11 3c-5.1 .3-9-1.9-14-3Z", c.shade, c.line, 2.2)}
+      ${ink("M94 57c-.7 3.6-1.3 6.4-2 10M101 57c.7 3.6 1.3 6.4 2 10", c.line, 1.4, 0.5)}
+      ${shape("M84 73c-2.2-2.5-5.7-3.7-6-7c-.2-2.3 0-4.9 2-6c2.5-1.4 4.5 2.6 7 4", c.body, c.line, 2)}
+      ${ink("M112 90c-2.5 .7-4.4 2.3-7 2c-2.4-.3-3.8-1.9-6-3", c.line, 1.8)}
+      <ellipse cx="110.4" cy="79" rx="1.5" ry="1.2" fill="${INK}"/>
+      ${look(c, 97, 78, 4)}</g></g>`; },
 
-  // ── Giant Ground Sloth — upright shaggy bulk, small head high, huge curved fore-claws, thick tail ──
-  giantgroundsloth: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M74 96 Q92 100 92 112 L74 112 Q70 104 68 98 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M40 108 C30 84 30 56 44 42 C52 34 66 34 74 44 C86 60 84 88 76 108 Q58 114 40 108 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 60 C44 76 46 92 52 106 Q62 108 70 104 C74 88 72 70 66 58 Q58 54 48 60 Z" fill="${B}" opacity=".85"/>
-      <g stroke="${c.line}" stroke-width="1.4" opacity=".4" stroke-linecap="round"><path d="M42 66 q-2 10 0 20 M74 64 q3 10 1 20 M40 52 q-1 8 1 14"/></g>
-      <path d="M46 106 q3 6 8 6 M66 106 q3 6 8 6" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/></g>
-    <g class="tail-wag">
-      <path d="M46 62 C34 74 26 88 26 98 C26 104 32 106 36 102 C38 94 44 82 54 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <g stroke="${IVORY}" stroke-width="3.4" stroke-linecap="round"><path d="M26 98 q-4 6 -8 8 M28 100 q-2 7 -4 10 M31 101 q0 7 0 11"/></g>
-      <g stroke="${c.line}" stroke-width="1" stroke-linecap="round"><path d="M26 98 q-4 6 -8 8 M28 100 q-2 7 -4 10 M31 101 q0 7 0 11"/></g></g>
-    <g class="head-tilt">
-      <path d="M50 42 C44 30 50 20 60 20 C70 20 76 30 70 42 Q60 48 50 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M52 32 Q60 44 68 32 Q62 40 52 32 Z" fill="${c.shade}"/>
-      <ellipse cx="60" cy="30" rx="3.4" ry="2.4" fill="${INK}"/>
-      ${eyes(53, 67, 26, 2.6, eyeInk(c))}</g>`; },
+  // Giant ground sloth: rearing up against a tree to pull down leaves, long hooked claws, thick propping tail
+  giantgroundsloth: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(4.6 4.2) scale(0.928)">
+    ${shape("M98 112C99 84 100 50 96 14L108 14C107 50 108 84 112 112Z", BARK, c.line)}
+    ${shape("M90 22c-3.2-2.7-6.8-5.9-6-10c.7-3.8 4.4-5.6 8-7c4-1.6 7.8-1 12 0c3.9 1 8.2 1.4 10 5c1.6 3.2 .8 6.9-1 10c-1.9 3.4-5.2 5.1-9 6c-5.1 1.2-10-.6-14-4Z", LEAF, c.line, 2.2)}
+    ${shape("M92 24c-3.6-.7-6.6-3.3-10-2c-3.4 1.3-3.8 5.1-6 8c3.6 .7 6.6 3.3 10 2c3.4-1.3 3.8-5.1 6-8Z", LEAF, c.line, 2)}
+    <g class="breathe"><g class="tail-wag">${shape("M36 84c-4.3 2.9-7.4 5.5-12 8c-4.8 2.6-10.2 2-14 6c-2.8 2.9-3.2 6.4-5 10c6.8 .7 12.1 2 19 2c7.2 0 12.8-1.3 20-2", c.body, c.line)}</g>
+      ${shape("M66 84c5 2.9 11.8 2.6 14 8c1.4 3.3-2.4 7.3 0 10c2 2.2 6-.2 8 2c1.6 1.7 1.3 3.8 2 6l-24 0c-2.9-4.3-5.1-7.7-8-12", D, c.line)}
+      ${shape("M68 50c5-.7 9.2-.2 14-2c3.9-1.5 6-7.1 10-6c2.2 .6 4.3 1.8 5 4c.8 2.6-1.4 4.8-3 7c-2.9 4-7.4 5-12 7c-4.2 1.9-7.7 2.6-12 4", D, c.line)}
+      ${torso("M54 24c-5.7 2.4-6.3 9-10 14c-4.2 5.8-8.4 9.7-12 16c-3.8 6.7-7 12.3-8 20c-1 7.2-1.5 13.6 2 20c3.2 5.8 7.6 10.1 14 12c6.2 1.9 11.9 .3 18-2c6.7-2.6 11.8-6.1 16-12c4.3-6.1 5.3-12.5 6-20c.7-7.2-1-12.8-2-20c-1.1-8 1.5-16.1-4-22c-5.1-5.5-13.1-8.9-20-6Z", c.body, c.line, `${flat("M58 104c6.7-2.6 11.8-6.1 16-12c4.3-6.1 5.3-12.5 6-20c.7-7.2-1-12.8-2-20c-1.1-8 1.5-16.1-4-22c-2.2 9.4-1.1 17.7-6 26c-4.1 7-11.9 9-16 16c-3.8 6.5-8.3 12.8-6 20c1.9 5.8 7.7 7.7 12 12Z", B)}${ink("M38 54c-1.4 2.9-2.6 5.1-4 8M32 66c-1.1 3.2-1.9 5.8-3 9M46 46c-1.4 2.9-2.6 5.1-4 8M36 76c-1.1 3.2-1.9 5.8-3 9M48 58c-1.4 2.9-2.6 5.1-4 8", c.line, 1.8, 0.35)}`)}
+      ${shape("M44 78c5 2.2 10.5 1.8 14 6c2.9 3.5 4.9 7.5 4 12c-.6 2.8-4.2 4.1-4 7c.4 5 10.9-3 14 1c1.4 1.8 1.3 3.8 2 6l-36 0c-2.9-3.6-6.4-5.7-8-10c-1.7-4.7 0-9 0-14", c.body, c.line)}
+      ${ink("M64 110c.2-1.4 .3-2.6 .5-4M69.6 110c0-1.3 0-2.3 0-3.6", c.line, 1.5)}
+      ${shape("M58 52c4.3 2.2 7.4 4.5 12 6c4.9 1.5 8.9 2.2 14 2c4-.2 7.2-3.5 11-2c2.1 .8 4.2 1.8 5 4c.9 2.5-.6 4.8-2 7c-2.9 4.5-8.7 4.1-14 5c-5.7 1-10.4 1.5-16 0c-5.6-1.5-9-5.1-14-8", c.body, c.line)}
+      ${shape("M95 58c4-.7 7.4-3.8 11-2c3.6 1.8 3.2 6.4 5 10c-2.9-1.4-4.8-3.4-8-4c-2.1-.4-3.8 0-6 0", IVORY, c.line, 1.8)}
+      ${shape("M97 63c3.6 .4 7.3-1.4 10 1c2.7 2.5 1.3 6.4 2 10c-2.5-1.8-4.2-3.7-7-5c-2.1-1-3.8-1.3-6-2", IVORY, c.line, 1.8)}
+      ${shape("M91 43c4-1.1 7.2-4.5 11-3c3.6 1.4 3.8 5.8 6 9c-2.9-1.1-4.9-3.1-8-3c-2.3 .1-3.8 1.3-6 2", IVORY, c.line, 1.8)}</g>
+    <g class="head-tilt">${shape("M50 38c-.4-5-2.3-9.1-1-14c1.2-4.5 3.2-8.3 7-11c3.6-2.6 7.6-3.6 12-3c4.5 .6 7.2 3.5 11 6c3.4 2.3 7 3.4 9 7c1.5 2.6 2.8 5.1 2 8c-.8 3-3.3 4.5-6 6c-3.2 1.8-7.1-.3-10 2c-2.3 1.8-2.6 4.5-4 7", c.body, c.line)}
+      ${flat("M90 30c-.5-3.4-4.6-4.9-8-5c-3.2-.1-5.7 1.7-8 4c-2.3 2.3-4.5 4.8-4 8c.3 1.6 .9 2.9 2 4c3.2 3.2 8.3-1.3 12-4c2.7-2 6.5-3.7 6-7Z", B)}
+      ${ink("M89 32c-2.5 .4-4.5 1.6-7 1c-2-.5-3.2-1.9-5-3", c.line, 1.7)}
+      <ellipse cx="87.6" cy="24.6" rx="2" ry="1.5" fill="${INK}"/>
+      ${flat("M58 19c5-.4 9.4-3 14-1c3.1 1.3 4.5 3.8 7 6c-3.2 0-5.8 .5-9 0c-4.6-.8-7.7-3.2-12-5Z", D, 0.8)}
+      ${look(c, 71, 22, 3.7)}
+      ${shape("M57 28c-2.2-1.1-3.9-4.2-6-3c-1.9 1.1-1.9 4-1 6c.9 1.9 3.2 1.9 5 3", c.shade, c.line, 2)}
+      ${tube("M88 31c1.4-1.4 2-4.2 4-4c1.3 .1 1.9 1.3 3 2", LEAF, c.line, 1.6)}</g></g>`; },
 
-  // ── Dire Wolf — robust heavy canid, thick neck ruff, upright ears, blunt strong muzzle, bushy tail ──
-  direwolf: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M84 84 C104 84 112 68 104 56 C106 68 96 78 88 80 C86 82 84 82 82 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M102 58 q5 9 -2 16" fill="none" stroke="${c.shade}" stroke-width="3" opacity=".55" stroke-linecap="round"/></g>
-    <g class="breathe">
-      <path d="M36 88 C34 66 46 56 62 56 C80 56 90 66 90 84 C90 92 84 96 74 96 L74 108 L66 108 L66 96 L52 96 L52 108 L44 108 L44 90 C38 90 36 90 36 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 90 Q64 98 82 88 Q66 94 50 90 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 46, 66, 90, 8, 18, false)}</g>
-    <g class="head-tilt">
-      <path d="M34 44 L28 26 L46 38 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M58 40 L66 24 L66 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${pom(52, 58, 14, c.shade, c.line, 13, 2)}
-      <path d="M52 42 C44 40 36 44 36 44 C30 46 20 52 16 62 C14 68 20 71 26 67 C29 74 40 74 46 66 C54 64 60 56 56 46 Q54 42 52 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M18 62 C22 70 38 72 46 64 Q36 64 28 62 Q22 62 18 62 Z" fill="${B}" opacity=".7"/>
-      <path d="M16 62 l-5 -1 l4 4 l-3 3" fill="${INK}"/>
-      <ellipse cx="14" cy="62" rx="1.7" ry="1.3" fill="${INK}"/>
-      <path d="M20 66 q7 4 14 0" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-      ${eye(36, 54, 3, eyeInk(c))}${eye(50, 52, 3, eyeInk(c))}</g>`; },
+  // Dire wolf: a broad heavy wolf stalking with the head low, thick ruff, bushy tail, blunt powerful muzzle
+  direwolf: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.6 5.8) scale(0.91)">
+    <g class="breathe"><g class="tail-wag">${shape("M22 60c-3.6-.7-6.5-3.1-10-2c-3.6 1.2-5.3 4.6-7 8c-2.3 4.5-2.3 8.9-2 14c.3 5.2 2.6 9 4 14c3.2-2.2 6.3-3.2 9-6c2.9-3 3.4-6.7 6-10c1.9-2.4 3.8-3.8 6-6", c.body, c.line)}
+      ${flat("M4 82c1.9-1 4-.8 6 0c2.6 1 5 3.2 5 6c0 3.6-5.1 3.8-8 6c-1.1-4.3-6.9-9.9-3-12Z", B)}</g>
+      ${shape("M34 78c.4 6 1.4 10.8 1 16.8c-.2 3-2.1 5.4-1 8.2c.5 1.2 1.1 2.1 2 3c3.1 3 8.9 3 12 0c.9-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.2-2-1.5-3.8-2-6.1c-1.1-5.4 .6-9.9 1-15.4", D, c.line)}${ink("M44.5 106c0-.9 0-1.7 0-2.6M47.4 106c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${shape("M74 80c.4 6 1.4 10.8 1 16.8c-.2 3-2.1 5.4-1 8.2c.5 1.2 1.1 2.1 2 3c3.1 3 8.9 3 12 0c.9-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.2-2-1.5-3.8-2-6.1c-1.1-5.4 .6-9.9 1-15.4", D, c.line)}${ink("M84.5 108c0-.9 0-1.7 0-2.6M87.4 108c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${torso("M16 74c-1.7-5.6-.9-11 2-16c3.1-5.4 8.1-8.1 14-10c6.2-2 11.8 1.8 18 0c5.6-1.6 8.3-6.9 14-8c5.7-1.1 10.8-.6 16 2c5.9 3 9.7 7.8 12 14c2.2 6.1 2.4 12 0 18c-2.6 6.6-7.3 11.6-14 14c-6.8 2.5-13-.3-20-2c-6-1.5-9.8-6-16-6c-6.2 0-10.1 7.8-16 6c-5.4-1.6-8.4-6.6-10-12Z", c.body, c.line, `${flat("M78 88c-6.8 2.5-13-.3-20-2c-6-1.5-9.8-6-16-6c-6.2 0-10.1 7.8-16 6c13-3.6 23.4-5.2 36-10c6.6-2.5 12.2-12.1 18-8c5.9 4.1-1.3 12.8-2 20Z", B)}${flat("M20 58c1.7-5.1 7-7 12-9c6-2.4 11.8 .8 18-1c5.4-1.5 8.4-6.3 14-7c3.6-.4 7.6-1.7 10 1c3.5 3.9-3.9 8.9-8 12c-5.3 4-11.4 3.3-18 4c-5.7 .6-10.5-1.8-16 0c-4.9 1.6-9.1 12.3-12 8c-1.6-2.4-.9-5.3 0-8Z", c.shade, 0.8)}`)}
+      ${shape("M22 62c4.3 3.6 9.9 4.8 12 10c1.6 4 1.1 7.8 0 12c-.8 3.1-3.5 4.8-4 8c-.6 3.6-.7 7.5 2 10c2.2 2 6.2-.4 8 2c1.3 1.7 .6 3.8 1 6l-19 0c-.4-5 0-9-1-14c-.7-3.7-2.2-6.3-3-10c-1.2-5-1.3-9-2-14", c.body, c.line)}
+      ${ink("M30 110c0-1.1 0-1.9 0-3M35.6 110c0-1.1 0-1.9 0-3", c.line, 1.3)}
+      ${shape("M59 76c.4 7.3 1.3 13.1 1 20.4c-.2 3.8-2.6 7.1-1 10.6c.5 1.2 1.1 2.1 2 3c3.5 3.6 10.5 3.6 14 0c.9-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.7-2.8-1.6-5.6-2-8.8c-.9-6.7 .6-12 1-18.7", c.body, c.line)}${ink("M71.5 110c0-.9 0-1.7 0-2.6M74.4 110c0-.9 0-1.7 0-2.6", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M56 68l4-10l-5-8l6-5l-3-9l7-1c.4-2.9-.2-5.4 1-8c3.9-8.6 18.8-3.1 26 3c4.4 3.8 6.5 8.4 8 14c2.5 9.1-.8 17.1-4 26c-1.9 5.3-4.5 9-7 14l-6-7l-6 12l-6-11l-8 6l0-11Z", c.shade, c.line, 2.3)}
+      ${shape("M68 32c0-5-2.5-9.6 0-14c1.7-2.9 4.5-3.8 7-6c3.2 4.3 5.8 7.7 9 12", c.body, c.line)}
+      ${shape("M90 26c1.8-4.7 3.2-8.3 5-13c2.2 3.2 5 5.2 6 9c1.2 4.2-.6 7.7-1 12", c.body, c.line)}
+      ${flat("M72 28c-2.5-1.5-1.4-5.5 0-8c.8-1.3 1.5-2.6 3-3c3.1-.9 5.4 5.1 4 8c-1.2 2.5-4.7 4.4-7 3Z", D)}
+      ${shape("M70 54c-.4-5.8-2.6-10.5-1-16c1.4-5 3.5-9.5 8-12c4.1-2.3 8.5-2.5 13-1c4.6 1.5 6.5 5.7 10 9c2.9 2.8 5 5.2 8 8c2.4 2.2 5.7 2.9 7 6c1.1 2.7 .9 5.3 0 8c-1.1 3.1-3.3 5.1-6 7c-3.4 2.3-7 2.1-11 3c-3.6 .8-6.3 2-10 2c-3.7 0-6.4-1.3-10-2", c.body, c.line)}
+      ${flat("M114 55c-.9-4.4-7.5-3-12-3c-3.7 0-6.7 .5-10 2c-3.3 1.5-6.1 2.9-8 6c-1.2 1.9-2.8 3.9-2 6c1 2.8 5 1.7 8 2c7 .7 13.9-.1 19-5c2.4-2.4 5.7-4.7 5-8Z", B)}
+      ${shape("M110 45c2.5 .7 6-.4 7 2c.9 2.1-1.3 3.8-2 6c-1.8-.7-3.9-.4-5-2c-1.3-1.7 0-3.8 0-6Z", INK, c.line, 1.2)}
+      ${ink("M113 56c-2.9 1.1-4.9 3-8 3c-3.1 0-5.1-1.9-8-3", c.line, 1.8)}
+      ${flat("M99.3 57.8l1.7 3.4l1.7-3.4ZM105.3 58.4l1.7 3.4l1.7-3.4Z", TEETH)}
+      ${look(c, 91, 40, 3.7)}
+      ${ink("M84 35c2.9-.1 5.3-1.3 8-.4c2.1 .7 3.2 2.2 5 3.4", c.line, 2.3)}</g></g>`; },
 
-  // ── Cave Bear — massive low quadruped, high domed forehead, small ears, heavy paws ──────────────
-  cavebear: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M88 88 q8 2 6 10" fill="none" stroke="${c.line}" stroke-width="4" stroke-linecap="round"/></g>
-    <g class="breathe">
-      <path d="M32 88 C30 62 46 52 64 52 C84 52 94 64 94 84 C94 94 86 98 74 98 L74 108 L62 108 L62 98 L50 98 L50 108 L40 108 L40 94 C34 94 32 92 32 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 92 Q64 100 84 90 Q66 96 46 92 Z" fill="${B}" opacity=".8"/>
-      <path d="M40 94 q-4 8 0 14 M50 98 q-3 6 0 10 M62 98 q3 6 0 10 M74 98 q4 8 0 14" fill="none" stroke="${c.line}" stroke-width="1.6" opacity=".45"/>
-      ${["",""].map((_,i)=>`<ellipse cx="${i?68:46}" cy="107" rx="7" ry="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>`).join("")}</g>
-    <g class="head-tilt">
-      <path d="M40 40 Q38 30 46 32 Q50 38 48 44 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      ${mirror(`<path d="M40 40 Q38 30 46 32 Q50 38 48 44 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>`)}
-      <path d="M40 52 C34 34 52 26 60 26 C68 26 86 34 80 52 C86 56 88 66 80 72 C74 60 46 60 40 72 C32 66 34 56 40 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 60 C42 68 44 76 54 78 Q60 80 66 78 C76 76 78 68 74 60 Q60 56 46 60 Z" fill="${B}"/>
-      <path d="M52 68 Q60 74 68 68 Q60 72 52 68 Z" fill="${c.shade}"/>
-      <path d="M56 64 l4 0 l-2 4 Z" fill="${INK}"/>
-      ${eye(50, 54, 3.2, eyeInk(c))}${eye(70, 54, 3.2, eyeInk(c))}</g>`; },
+  // Cave bear: a mountain of a bear seen from the front, sitting, steep domed forehead, small ears, big paws
+  cavebear: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(2.5 -0.2) scale(0.958)">
+    <g class="breathe">${shape("M16 104c-4.9-5.5-4.4-12.7-4-20c.5-8.4 3-15.2 8-22c4.9-6.6 10.5-10.7 18-14c7.4-3.3 14-4 22-4c8 0 14.6 .7 22 4c7.5 3.3 13.1 7.4 18 14c5 6.8 7.5 13.6 8 22c.4 7.3 .9 14.5-4 20c-5 5.6-12.6 4.5-20 6c-16.9 3.5-31.1 3.5-48 0c-7.4-1.5-15-.4-20-6Z", c.body, c.line)}
+      ${flat("M60 56c7.4 0 13.4 4.2 18 10c4.3 5.3 6.3 11.2 6 18c-.3 7.1-2.5 13.5-8 18c-4.6 3.8-10 5-16 5c-6 0-11.4-1.2-16-5c-5.5-4.5-7.7-10.9-8-18c-.3-6.8 1.7-12.7 6-18c4.6-5.8 10.6-10 18-10Z", B)}
+      ${shape("M38 58c-4.3 3.6-8.7 5.5-12 10c-3.3 4.4-5.8 8.5-6 14c-.2 4.9 .4 9.7 4 13c3.3 3 7.7 4.1 12 3c3.5-.9 6.2-2.9 8-6c2.1-3.8 0-7.7 0-12", c.body, c.line)}${ink("M28 97c.4-1.8 .6-3.2 1-5M34 98.4c.2-1.9 .4-3.5 .6-5.4M40 96c-.1-1.8-.3-3.2-.4-5", c.line, 1.8)}${mirror(`${shape("M38 58c-4.3 3.6-8.7 5.5-12 10c-3.3 4.4-5.8 8.5-6 14c-.2 4.9 .4 9.7 4 13c3.3 3 7.7 4.1 12 3c3.5-.9 6.2-2.9 8-6c2.1-3.8 0-7.7 0-12", c.body, c.line)}${ink("M28 97c.4-1.8 .6-3.2 1-5M34 98.4c.2-1.9 .4-3.5 .6-5.4M40 96c-.1-1.8-.3-3.2-.4-5", c.line, 1.8)}`)}
+      ${shape("M22 88c-3.6 2.2-7.5 2.6-10 6c-2.2 3-4 6.4-3 10c.9 3.4 3.9 5.3 7 7c5.1 2.7 10.8 2.4 16 0c3.5-1.6 7.1-3.3 8-7c.9-3.8-.6-8.1-4-10c-3.1-1.8-6.4 .6-10 1", c.body, c.line)}<ellipse cx="24" cy="103" rx="6" ry="4.6" fill="${deepen(c.shade, 0.14)}"/><circle cx="14.6" cy="97.6" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="20" cy="95" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="26.6" cy="95.6" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="32" cy="99" r="2" fill="${deepen(c.shade, 0.14)}"/>${mirror(`${shape("M22 88c-3.6 2.2-7.5 2.6-10 6c-2.2 3-4 6.4-3 10c.9 3.4 3.9 5.3 7 7c5.1 2.7 10.8 2.4 16 0c3.5-1.6 7.1-3.3 8-7c.9-3.8-.6-8.1-4-10c-3.1-1.8-6.4 .6-10 1", c.body, c.line)}<ellipse cx="24" cy="103" rx="6" ry="4.6" fill="${deepen(c.shade, 0.14)}"/><circle cx="14.6" cy="97.6" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="20" cy="95" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="26.6" cy="95.6" r="2" fill="${deepen(c.shade, 0.14)}"/><circle cx="32" cy="99" r="2" fill="${deepen(c.shade, 0.14)}"/>`)}</g>
+    <g class="head-tilt">${shape("M36 28c-2.2-2.9-5.6-4.4-6-8c-.4-3.5 1-7.2 4-9c2.8-1.7 6.1-1.5 9 0c3 1.6 3.2 5.1 5 8", c.body, c.line)}${flat("M37 24c-2-.7-3.2-2.9-3-5c.2-1.8 1.3-3.5 3-4c1.9-.6 4 .4 5 2c1.7 2.6-2.1 8-5 7Z", D)}${mirror(`${shape("M36 28c-2.2-2.9-5.6-4.4-6-8c-.4-3.5 1-7.2 4-9c2.8-1.7 6.1-1.5 9 0c3 1.6 3.2 5.1 5 8", c.body, c.line)}${flat("M37 24c-2-.7-3.2-2.9-3-5c.2-1.8 1.3-3.5 3-4c1.9-.6 4 .4 5 2c1.7 2.6-2.1 8-5 7Z", D)}`)}
+      ${shape("M60 9c5.1 0 9.5-.4 14 2c4.1 2.1 6.7 5 9 9c2.5 4.5 1 9.2 3 14c1.6 3.9 5.8 5.8 6 10c.2 4.5-2.9 7.7-6 11c-3.4 3.6-7.3 5.2-12 7c-4.8 1.9-8.8 3-14 3c-5.2 0-9.2-1.1-14-3c-4.7-1.8-8.6-3.4-12-7c-3.1-3.3-6.2-6.5-6-11c.2-4.2 4.4-6.1 6-10c2-4.8 .5-9.5 3-14c2.3-4 4.9-6.9 9-9c4.5-2.4 8.9-2 14-2Z", c.body, c.line)}
+      ${flat("M60 12c3.6 0 4.8 4.6 6 8c1.5 4.4 1.8 9.2-1 13c-1.4 1.9-2.7 4-5 4c-2.3 0-3.6-2.1-5-4c-2.8-3.8-2.5-8.6-1-13c1.2-3.4 2.4-8 6-8Z", c.shade, 0.7)}
+      ${flat("M60 37c4.5 0 8.6 .1 12 3c3.1 2.6 5.3 6 5 10c-.3 3.9-2.8 6.8-6 9c-3.3 2.2-7 2-11 2c-4 0-7.7 .2-11-2c-3.2-2.2-5.7-5.1-6-9c-.3-4 1.9-7.4 5-10c3.4-2.9 7.5-3 12-3Z", B)}
+      ${shape("M53 41c2.5-.5 4.4-1.4 7-1.4c2.6 0 4.5 .9 7 1.4c-1.1 2.2-1.2 4.4-3 6c-1.2 1.1-2.4 2-4 2c-1.6 0-2.8-.9-4-2c-1.8-1.6-1.9-3.8-3-6Z", INK, c.line, 1.2)}
+      ${ink("M60 49c0 1.4 .6 2.7 0 4c-.9 2.2-3.6 3.4-6 3c-1.8-.3-2.6-1.9-4-3M60 53c2.2 1.1 3.6 3.4 6 3c1.8-.3 2.6-1.9 4-3", c.line, 1.9)}
+      ${look(c, 46, 35, 3.8)}
+      ${look(c, 74, 35, 3.8)}
+      ${ink("M40 29.6c2.2-.4 3.8-1.3 6-1c2 .3 3.2 1.5 5 2.4M80 29.6c-2.2-.4-3.8-1.3-6-1c-2 .3-3.2 1.5-5 2.4", c.line, 2.2)}</g></g>`; },
 
-  // ── Andrewsarchus — long low body, LONG toothy skull-snout, hooved toes, wolfish predator ───────
-  andrewsarchus: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M90 84 C102 82 106 72 100 66 Q98 72 92 76 Q88 80 86 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M40 86 C38 68 50 60 66 60 C84 60 94 68 94 82 C94 90 88 94 78 94 L78 106 L70 106 L70 94 L54 94 L54 106 L46 106 L46 88 C42 88 40 88 40 86 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 88 Q66 96 84 86 Q68 92 52 88 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 48, 70, 88, 8, 18, true)}</g>
-    <g class="head-tilt">
-      <path d="M50 50 L46 38 L58 48 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M52 46 C36 48 20 60 8 73 C5 77 9 80 14 79 C28 82 44 78 48 68 C52 62 54 52 52 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M12 74 Q28 79 46 73" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <g fill="#fff" stroke="${c.line}" stroke-width="0.6"><path d="M16 75 l2 5 l2 -5 Z"/><path d="M22 76 l2 5 l2 -5 Z"/><path d="M28 76 l2 5 l2 -5 Z"/></g>
-      <path d="M8 73 l-4 -1 l4 4" fill="${INK}"/>
-      <ellipse cx="9" cy="72" rx="1.4" ry="1" fill="${INK}"/>
-      ${eye(44, 58, 2.8, eyeInk(c))}</g>`; },
+  // Andrewsarchus: an enormous crocodile-long skull on a wolfish striped body, small hooves on every foot
+  andrewsarchus: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(1.8 5.4) scale(0.942)">
+    <g class="breathe"><g class="tail-wag">${shape("M20 58c-2.9 2.2-5.7 3.2-8 6c-3 3.6-4.2 7.4-5 12c-.9 5 .6 9 1 14c2.2-2.9 4-5 6-8c1.9-2.8 2.7-5.5 5-8c1.6-1.7 3.2-2.6 5-4", c.body, c.line)}</g>
+      ${shape("M34.5 78c.5 5 1.3 8.9 1.5 14c.2 5-.3 9-.5 14l9 0c-.2-5-.7-9-.5-14c.2-5.1 1-9 1.5-14", D, c.line)}${shape("M35.9 101l-1.4 5l12 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${shape("M64.5 78c.5 5 1.3 8.9 1.5 14c.2 5-.3 9-.5 14l9 0c-.2-5-.7-9-.5-14c.2-5.1 1-9 1.5-14", D, c.line)}${shape("M65.9 101l-1.4 5l12 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${torso("M14 72c-1.7-5.6-.4-11.2 3-16c3.6-5 9.2-6.2 15-8c5.5-1.7 10.6 .1 16-2c5.8-2.2 7.9-8.8 14-10c5-1 9.7-.7 14 2c4.9 3.1 7.2 8.3 8 14c.8 5.9-1.1 10.8-4 16c-3 5.3-6.4 9.5-12 12c-6.6 3-12.8-.6-20 0c-8 .7-14.5 6.9-22 4c-5.7-2.2-10.3-6.1-12-12Z", c.body, c.line, `${flat("M80 68c-3 5.3-6.4 9.5-12 12c-6.6 3-12.8-.6-20 0c-8 .7-14.5 6.9-22 4c6.5-3.6 11.2-7.2 18-10c7.6-3.1 13.8-5.2 22-6c5-.5 9 0 14 0Z", B)}${flat("M26 50l4 16l3-18ZM36 47l4 17l3-17.4ZM46 46l5 16l2-20Z", c.shade)}`)}
+      ${shape("M34 47l2-7l5 3l3-7l6 4l4-9l5 4l6-8c1.8 4 6.4 6.9 5 11c-1.3 4-6.3 4-10 6c-4.2 2.3-7.2 5.3-12 6c-5.1 .7-9-1.9-14-3Z", c.shade, c.line, 2)}
+      ${shape("M20 60c5 3.6 11.7 4.3 14 10c1.6 4 1.1 7.8 0 12c-.8 3.1-3 4.9-4 8c-2 6.5 .6 12.2 1 19l-11 0c-.4-6.1 .5-11.1-1-17c-1.2-4.5-3.9-7.4-5-12c-.8-3.5-.6-6.4-1-10", c.body, c.line)}
+      ${shape("M20.4 104l-1.4 5.4l14 0l-2.2-5.4Z", HOOF, c.line, 1.8)}
+      ${shape("M53.5 72c.5 6.7 1.3 11.8 1.5 18.5c.2 6.7-.3 11.8-.5 18.5l11 0c-.2-6.7-.7-11.8-.5-18.5c.2-6.7 1-11.8 1.5-18.5", c.body, c.line)}${shape("M54.9 104l-1.4 5l14 0l-2.2-5Z", HOOF, c.line, 1.8)}</g>
+    <g class="head-tilt">${shape("M66 26c-2.2-3.6-7-5.9-6-10c.7-3 3-5.5 6-6c3.2-.6 5.7 1.7 8 4c2.7 2.8 2.6 6.4 4 10", c.body, c.line)}
+      ${flat("M67 22c-1.9-1.3-3.5-4.3-2-6c1-1.1 2.5-1.2 4-1c2.9 .5 6 4.9 4 7c-1.5 1.5-4.2 1.2-6 0Z", D)}
+      ${flat("M84 44c2.4-10.6 30.2-8.8 30 2c-.1 3.9-1.4 7.1-4 10c-5.3 6-16.3 7.5-22 2c-3.8-3.6-5.1-8.9-4-14Z", MAW)}
+      ${shape("M112 54c.4 2.2 1.6 3.9 1 6c-1 3.6-5.5 3.8-9 5c-5.5 1.9-10.2 1.3-16 1c-5.1-.2-9.5 .4-14-2c-3.6-2-5.1-5.1-8-8", c.body, c.line)}
+      ${flat("M89.3 59l1.7-4l1.7 4ZM95.3 59.6l1.7-4l1.7 4ZM101.3 59l1.7-4l1.7 4ZM106.9 57l1.7-4l1.7 4Z", TEETH)}
+      ${ink("M86 58c4.3 .9 7.6 2.6 12 2.4c5.4-.3 9-3.5 14-5.4", c.line, 1.8)}
+      ${shape("M62 50c-.7-5.8-3.6-10.4-2-16c1.4-4.7 3.8-8.5 8-11c3.8-2.2 7.7-2.6 12-2c4.8 .6 7.7 3.8 12 6c5 2.5 9 4.3 14 7c3.3 1.7 7.5 1.6 9 5c1 2.3 0 4.5 0 7c-2.5 1.4-4.2 3.1-7 4c-4.1 1.3-7.7-.2-12 0c-3.6 .2-6.8-.6-10 1c-2.7 1.4-3.8 3.8-6 6", c.body, c.line)}
+      ${flat("M86.3 50l1.7 4.4l1.7-4.4ZM92.3 49.6l1.7 4.4l1.7-4.4ZM102.3 50l1.7 4.4l1.7-4.4Z", TEETH)}
+      ${flat("M108.3 48l1.7 6.4l1.7-6.4Z", TEETH)}
+      ${flat("M88 26c2.5-5.8 10.5 4 16 7c3.7 2 11.2 2 10 6c-.4 1.2-1.1 2.1-2 3c-3.8 3.6-9.1-2-14-4c-3.7-1.5-8.4-1.3-10-5c-1-2.3-1-4.7 0-7Z", c.shade, 0.7)}
+      ${shape("M110 36c2.5 1.1 6.4 .3 7 3c.4 1.9-1.3 3.2-2 5c-1.8-.7-3.9-.4-5-2c-1.3-1.7 0-3.8 0-6Z", INK, c.line, 1.2)}
+      ${look(c, 79, 34, 3.9)}
+      ${ink("M72 28.6c2.9-.6 5.1-2.3 8-1.6c2 .5 3.2 1.9 5 3", c.line, 2.2)}</g></g>`; },
 
-  // ── Entelodont — "hell pig": bulky humped body, big head with bony CHEEK KNOBS + tusky jaw ───────
-  entelodont: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M90 86 q8 0 8 10" fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/><path d="M96 94 l2 5 l3 -4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.2"/></g>
-    <g class="breathe">
-      <path d="M42 90 C40 66 52 54 66 54 C82 54 92 64 94 84 C95 92 88 96 78 96 L78 106 L70 106 L70 96 L56 96 L56 106 L48 106 L48 92 C44 92 42 92 42 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M58 58 Q68 52 78 58 Q70 64 60 62 Z" fill="${c.shade}" opacity=".7"/>
-      <path d="M54 92 Q68 98 84 90 Q70 96 54 92 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 50, 70, 90, 8, 16, true)}</g>
-    <g class="head-tilt">
-      <path d="M56 42 L52 30 L64 40 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M56 42 C42 40 28 52 20 66 C17 72 24 75 30 71 C40 78 52 74 54 62 C58 54 60 46 56 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M20 66 Q17 72 22 72 Q24 68 22 65 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <ellipse cx="21" cy="68" rx="1.6" ry="2" fill="${INK}"/>
-      <path d="M42 66 C40 78 50 82 56 76 C59 70 54 62 47 62 Q42 62 42 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M24 70 Q22 78 18 76 Q20 70 23 68 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M24 70 Q32 74 42 70" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-      ${eye(46, 52, 2.8, eyeInk(c))}</g>`; },
+  // Entelodont: the hell pig, a huge warthog-like head with bony cheek flanges and chin knobs on thin cloven legs
+  entelodont: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.2 10.3) scale(0.898)">
+    <g class="breathe"><g class="tail-wag">${tube("M16 54c-2.5 2.2-5.4 3.1-7 6c-1.7 3.2-.6 6.4-1 10", c.body, c.line, 3.4)}
+      ${shape("M5 67c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${shape("M33 76c.5 5.6 1.3 9.9 1.5 15.5c.2 5.6-.3 9.9-.5 15.5l8 0c-.2-5.6-.7-9.9-.5-15.5c.2-5.6 1-9.9 1.5-15.5", D, c.line)}${shape("M34.4 102l-1.4 5l11 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${shape("M69 78c.5 5.2 1.3 9.3 1.5 14.5c.2 5.2-.3 9.3-.5 14.5l8 0c-.2-5.2-.7-9.3-.5-14.5c.2-5.2 1-9.3 1.5-14.5", D, c.line)}${shape("M70.4 102l-1.4 5l11 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${torso("M13 66c-1.1-5.1 .6-10 4-14c3.4-3.9 8.1-4.5 13-6c4.9-1.4 9.4 .2 14-2c6-2.9 5.9-11.4 12-14c5.3-2.2 10.7-2.2 16 0c6.1 2.6 9.6 7.8 12 14c2.6 6.7 2.6 13.3 0 20c-2.4 6.2-6.1 11-12 14c-7.1 3.6-14.1 0-22 0c-8.6 0-16.2 3.6-24 0c-5.8-2.7-11.6-5.8-13-12Z", c.body, c.line, `${flat("M84 64c-2.4 6.2-6.1 11-12 14c-7.1 3.6-14.1 0-22 0c-8.6 0-16.2 3.6-24 0c6.5-2.2 11.5-3.8 18-6c8.6-2.9 15-6.9 24-8c5.7-.7 10.2 0 16 0Z", B)}${ink("M30 54c-.7 2.9-1.3 5.1-2 8M40 52c-.7 2.9-1.3 5.1-2 8M36 64c-.7 2.5-1.3 4.5-2 7M48 58c-.7 2.9-1.3 5.1-2 8", c.line, 1.8, 0.35)}`)}
+      ${shape("M26 48l2-10l6 5l4-10l6 6l4-13l6 5l6-11c2.9 2.9 7.6 4 8 8c.5 4.6-4.6 6.9-8 10c-4.9 4.5-9.7 7.2-16 9c-6.2 1.8-11.5 .6-18 1Z", c.shade, c.line, 2)}
+      ${shape("M20 56c4.3 4.3 10.4 6.1 12 12c1.2 4.2 0 7.8-1 12c-.7 3-2.3 5-3 8c-1.8 7.3 .6 13.4 1 21l-11 0c0-7.6 1.9-13.7 0-21c-1-3.8-2.9-6.3-4-10c-1.2-4.2-1.3-7.7-2-12", c.body, c.line)}
+      ${shape("M18.6 104l-1.6 5.4l14 0l-2.2-5.4Z", HOOF, c.line, 1.8)}
+      ${shape("M56 70c.5 7 1.3 12.5 1.5 19.5c.2 7-.3 12.5-.5 19.5l10 0c-.2-7-.7-12.5-.5-19.5c.2-7 1-12.5 1.5-19.5", c.body, c.line)}${shape("M57.4 104l-1.4 5l13 0l-2.2-5Z", HOOF, c.line, 1.8)}</g>
+    <g class="head-tilt">${shape("M66 34c-2.9-2.9-7.1-4-8-8c-.7-3.2-.6-7 2-9c2.8-2.2 6.9-.8 10 1c3.6 2.1 3.8 6.4 6 10", c.body, c.line)}
+      ${flat("M67 29c-2.5 .2-5.4-2.5-5-5c.2-1.3 .9-2.3 2-3c2.6-1.7 8 2.1 7 5c-.6 1.7-2.2 2.9-4 3Z", D)}
+      ${shape("M60 58c0-5.8-1.9-10.6 0-16c1.6-4.6 3.9-8.3 8-11c3.7-2.4 7.6-3.6 12-3c5.1 .7 7.6 5.3 12 8c4.9 3.1 9.2 4.7 14 8c3 2 6.1 2.9 8 6c2.3 3.7 2.7 8 1 12c-1.4 3.3-3.9 5.2-7 7c-4.4 2.5-8.9 1.5-14 2c-5.7 .6-10.2 .6-16 1", c.body, c.line)}
+      ${flat("M114 63c.7-5-9-1.2-14-1c-5.1 .2-9.5-.3-14 2c-3.4 1.7-7.5 3.2-8 7c-.8 5.7 10.3 .4 16 0c5.1-.4 9.7 .6 14-2c2.6-1.6 5.6-3 6-6Z", B)}
+      ${shape("M76 70c-.7 3.6-3.5 6.6-2 10c1.1 2.6 3.2 5 6 5c2.8 0 4.8-2.4 6-5c1.3-3-.6-5.8-1-9", c.body, c.line)}
+      ${shape("M94 70c-.4 2.9-2.3 5.4-1 8c1 2.1 2.7 3.8 5 4c2.8 .2 5.1-2.3 6-5c1-2.8-1.3-5.1-2-8", c.body, c.line)}
+      ${shape("M66 56c-2.9 3.6-7.1 5.5-8 10c-.7 3.6-1 7.8 2 10c2.6 1.9 6.1 1.5 9 0c3.6-1.9 3.7-6.2 5-10c1-2.8 1.3-5.1 2-8", c.shade, c.line, 2.3)}
+      ${shape("M108 46c3.2 1.1 6.9 .3 9 3c2.5 3.1 2.9 8.3 0 11c-1.7 1.6-3.8 1.3-6 2", ROSE, c.line, 2)}
+      <ellipse cx="113.6" cy="52" rx="1" ry="1.5" fill="${INK}"/>
+      <ellipse cx="113.6" cy="57.4" rx="1" ry="1.5" fill="${INK}"/>
+      ${ink("M112 65c-3.6 .4-6.4 1.3-10 1c-4.5-.4-8.1-1.6-12-4c-2.4-1.5-3.8-3.2-6-5", c.line, 1.9)}
+      ${shape("M99 65c0-4-2.4-7.8 0-11c1.1-1.4 2.6-1.9 4-3l2 14", IVORY, c.line, 1.8)}
+      ${flat("M90.3 62.6l1.7 4l1.7-4Z", TEETH)}
+      ${flat("M107.3 65l1.7-6l1.7 6Z", TEETH)}
+      ${look(c, 82, 45, 3.8)}
+      ${ink("M75 39c2.9-.4 5.2-1.9 8-1c2.1 .7 3.2 2.3 5 3.6", c.line, 2.2)}</g></g>`; },
 
-  // ── Chalicothere — sloping back (high shoulder / low hip), horse head, long clawed knuckle-walk arms ─
-  chalicothere: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M86 82 q10 4 8 16" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><circle cx="94" cy="98" r="2.6" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <path d="M40 66 C42 52 56 46 68 48 C84 50 92 62 92 82 C92 90 86 94 78 94 L78 106 L70 106 L70 94 L60 94 C52 94 46 90 44 82 L44 94 L44 106 L36 106 L36 74 C36 70 38 68 40 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M56 84 Q68 92 82 84 Q70 90 56 86 Z" fill="${B}" opacity=".8"/>
-      <path d="M46 60 Q66 54 84 66" fill="none" stroke="${c.shade}" stroke-width="3" opacity=".5" stroke-linecap="round"/>
-      <rect x="68" y="90" width="8" height="16" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/></g>
-    <g class="tail-wag">
-      <path d="M40 74 C30 82 26 96 30 104 C34 108 40 106 40 100 C40 92 44 84 50 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <g stroke="${IVORY}" stroke-width="3" stroke-linecap="round"><path d="M30 104 q-3 4 -6 6 M33 105 q-1 5 -3 7 M36 105 q0 5 0 7"/></g>
-      <g stroke="${c.line}" stroke-width="1" stroke-linecap="round"><path d="M30 104 q-3 4 -6 6 M33 105 q-1 5 -3 7 M36 105 q0 5 0 7"/></g></g>
-    <g class="head-tilt">
-      <path d="M40 44 L36 32 Q42 34 44 42 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M48 44 L52 32 Q56 36 52 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M46 48 C40 40 28 40 24 52 C22 60 20 68 24 70 C30 68 30 60 34 56 C38 60 48 58 50 50 Q50 46 46 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M24 66 Q22 70 26 70 Q26 66 24 66 Z" fill="${c.shade}"/>
-      <ellipse cx="24" cy="66" rx="1.5" ry="1.8" fill="${INK}"/>
-      ${eye(38, 52, 2.8, eyeInk(c))}</g>`; },
+  // Chalicothere: a horse's head on a gorilla's stance, long clawed arms walked on their knuckles, back sloping to short hind legs
+  chalicothere: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(4.2 3.7) scale(0.945)">
+    <g class="breathe">${shape("M36 76c2.2 4.3 5.7 7.2 6 12c.3 4.5-6.2 8-4 12c1.9 3.4 8.7 .4 10 4c.6 1.7 0 3.2 0 5l-18 0c-1.4-5.4-2.6-9.6-4-15", D, c.line)}
+      ${shape("M72 58c4.3 4.3 9.4 6.5 12 12c2.1 4.6 1.3 9 2 14c.7 5 3.2 9 2 14c-.7 3.1-1.3 6.2-4 8c-3 2-7.2 2.3-10 0c-3.3-2.8 .6-7.7 0-12c-.9-6.1-3.8-10.2-6-16", D, c.line)}
+      ${shape("M85 99c2.9 1.1 6.1 .6 8 3c1.8 2.3 .6 5.1 1 8c-2.5-.7-4.5-1.2-7-2c-2.2-.7-3.8-1.3-6-2", IVORY, c.line, 1.8)}
+      <g class="tail-wag">${shape("M18 78c-2.9 .7-5.6 .2-8 2c-3.1 2.3-2.6 6.4-4 10c2.9 0 5.1 .3 8 0c2.9-.4 5.1-1.3 8-2", c.body, c.line)}</g>
+      ${torso("M66 20c-4.2 3.2-1.1 9.6-4 14c-3.4 5.2-9.1 6.2-14 10c-6 4.7-10.8 8.4-16 14c-4.9 5.3-9.5 9.3-12 16c-2 5.4-4.6 10.8-2 16c2.3 4.6 6.8 7.4 12 8c6.4 .8 10.2-5.2 16-8c6.4-3 11.7-4.7 18-8c6-3.2 12.2-4.4 16-10c3.4-4.9 3.2-10.1 4-16c1-7.1 2.7-13.3 0-20c-3.2-8-11.1-21.3-18-16Z", c.body, c.line, `${flat("M30 98c6.4 .8 10.2-5.2 16-8c6.4-3 11.7-4.7 18-8c6-3.2 12.2-4.4 16-10c3.4-4.9 3.2-10.1 4-16c-2.2 0-3.9-.3-6 0c-8 1.3-9.5 11.1-16 16c-5.9 4.4-12.2 5.4-18 10c-6 4.8-9 10.2-14 16Z", B)}${ink("M44 54c-1.1 2.9-1.9 5.1-3 8M34 64c-1.1 2.9-1.9 5.1-3 8M54 48c-.7 3.2-1.3 5.8-2 9", c.line, 1.8, 0.35)}`)}
+      ${shape("M28 80c3.6 2.9 8.3 3.7 10 8c1.4 3.3-1.9 7 0 10c2.1 3.3 8 .7 10 4c1.3 2.2 .6 4.5 1 7l-27 0c-2.2-4-5.3-6.5-6-11c-.7-4.3 1.3-7.7 2-12", c.body, c.line)}
+      ${ink("M37 109c0-1.2 0-2.2 0-3.4M43 109c0-1.2 0-2 0-3.2", c.line, 1.4)}
+      ${shape("M52 52c4.3 2.9 8.7 4 12 8c4 4.7 4.9 9.9 6 16c1 5.7 .7 10.3 0 16c-.4 3.6 .1 7-2 10c-2 2.8-4.6 4.7-8 5c-3.1 .2-6.1-.6-8-3c-2.7-3.4 2.2-7.6 2-12c-.2-5.2-1.8-9.2-4-14c-2.2-4.7-5.1-7.7-8-12", c.body, c.line)}
+      ${shape("M56 94c-3.2 .7-6.4 0-9 2c-3.1 2.4-2.6 6.4-4 10c2.5-.7 4.6-1 7-2c2.2-.9 3.8-1.9 6-3", HORN, c.line, 1.9)}
+      ${shape("M60 98c-3.2 .7-6.4 0-9 2c-3.1 2.4-2.6 6.4-4 10c2.5-.7 4.6-1 7-2c2.2-.9 3.8-1.9 6-3", HORN, c.line, 1.9)}
+      ${shape("M66 99c-3.2 .7-6.4 0-9 2c-3.1 2.4-2.6 6.4-4 10c2.5-.7 4.6-1 7-2c2.2-.9 3.8-1.9 6-3", HORN, c.line, 1.9)}</g>
+    <g class="head-tilt">${shape("M72 16l-8-4l2 7l-8 1l3 7l-8 3l5 6l-7 6c3.2 2.2 5.1 5.9 9 6c6.2 .2 6.4-9 10-14", c.shade, c.line, 2.1)}
+      ${shape("M70 18c-.7-4.7-1.3-8.3-2-13c2.9 .7 5.6 .2 8 2c2.8 2.2 2.6 5.8 4 9", c.body, c.line)}
+      ${shape("M66 42c-.4-5.8-2.6-10.5-1-16c1.4-5 3.4-9.6 8-12c3.8-2 7.9-2.4 12-1c4.3 1.5 5.9 5.6 9 9c3.8 4.1 6.3 7.7 10 12c2.5 2.9 5.8 4.4 7 8c1 3.1 1.7 6.2 0 9c-1.7 2.7-4.8 4-8 4c-3.7 .1-5.7-3.4-9-5c-3.5-1.7-6.5-5.7-10-4c-2.9 1.4-2.6 5.1-4 8", c.body, c.line)}
+      ${flat("M111 42c-2-2.1-5.2-1.7-8-1c-2.5 .6-4.5 1.9-6 4c-1.2 1.6-2.2 3.1-2 5c.3 3.4 4.6 4.9 8 5c3.2 .1 6.3-1.3 8-4c1.7-2.8 2.3-6.7 0-9Z", B)}
+      ${ink("M111 47.6c-2.2 .4-3.9 1.5-6 1c-1.7-.4-2.6-1.7-4-2.6", c.line, 1.7)}
+      <ellipse cx="107.4" cy="41.8" rx="1.7" ry="1.3" fill="${INK}"/>
+      ${look(c, 83, 25, 3.8)}
+      ${flat("M76 14c4.3 0 9.1-3.2 12 0c1.8 1.9 1.3 4.5 2 7c-2.2-1.1-3.8-1.9-6-3c-2.9-1.4-5.1-2.6-8-4Z", c.shade)}</g></g>`; },
 
-  // ── Uintatherium — heavy rhino-body, ornate head with THREE PAIRS of knobs + downward saber tusks ──
-  uintatherium: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M92 84 q8 2 6 12" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><path d="M96 96 l2 5 l3 -4" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <path d="M36 88 C34 64 48 54 66 54 C86 54 96 66 96 84 C96 92 90 96 80 96 L80 108 L72 108 L72 96 L52 96 L52 108 L44 108 L44 90 C40 90 36 90 36 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 92 Q68 100 88 90 Q68 96 48 92 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 48, 70, 90, 10, 18, true)}</g>
-    <g class="head-tilt">
-      <path d="M56 40 C42 36 28 50 20 66 C17 72 24 75 30 71 C40 78 52 74 54 62 C58 54 60 46 56 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${[[50,44],[40,52],[30,60]].map(([x,y])=>`<path d="M${x-5} ${y+3} Q${x} ${y-8} ${x+5} ${y+3} Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${x-2} ${y-3} Q${x} ${y-6} ${x+2} ${y-3}" fill="none" stroke="${c.shade}" stroke-width="1.6" stroke-linecap="round"/>`).join("")}
-      <path d="M28 70 Q26 82 21 80 Q23 71 26 68 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M20 66 Q28 72 40 68" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="21" cy="66" rx="1.5" ry="1.1" fill="${INK}"/>
-      ${eye(44, 54, 2.8, eyeInk(c))}</g>`; },
+  // Uintatherium: three pairs of blunt knobs down a long flat head, sabre canines beside the lip, rhino-heavy body
+  uintatherium: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.1 5.3) scale(0.926)">
+    <g class="breathe">${shape("M33.5 82c0 5.4 .5 9.6 0 15c-.2 2.5-2.1 4.7-1 7c.7 1.4 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.4-1.6 3-3c1-2.4-1.5-4.4-2-7c-1-5.3 0-9.6 0-15", D, c.line)}${ink("M37.3 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M40.6 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M43.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M65.5 82c0 5.4 .5 9.6 0 15c-.2 2.5-2.1 4.7-1 7c.7 1.4 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.4-1.6 3-3c1-2.4-1.5-4.4-2-7c-1-5.3 0-9.6 0-15", D, c.line)}${ink("M69.3 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M72.6 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M75.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      <g class="tail-wag">${tube("M14 56c-2.2 2.9-4.9 4.6-6 8c-1.1 3.4 0 6.4 0 10", c.body, c.line, 3.4)}
+      ${shape("M5 71c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${torso("M12 68c-.7-5.9 .4-11.3 4-16c3.9-5.1 9.7-6.9 16-8c6.4-1.2 11.7 3.7 18 2c6-1.6 7.9-8.9 14-10c5.8-1.1 11.3 .4 16 4c4.6 3.5 6.7 8.3 8 14c1.4 6.4 .6 12-2 18c-2.6 6.1-6.3 10.7-12 14c-7.5 4.4-15.3 1.9-24 2c-9.4 .1-18.1 3.1-26-2c-6.5-4.2-11.1-10.3-12-18Z", c.body, c.line, `${flat("M86 72c-2.6 6.1-6.3 10.7-12 14c-7.5 4.4-15.3 1.9-24 2c-9.4 .1-18.1 3.1-26-2c7.9-2.2 14.1-3.7 22-6c9.4-2.7 16.3-7 26-8c5-.5 9 0 14 0Z", B)}<g opacity="0.55"><ellipse cx="28" cy="56" rx="4" ry="3" fill="${c.shade}"/><ellipse cx="40" cy="64" rx="3.6" ry="2.7" fill="${c.shade}"/><ellipse cx="26" cy="70" rx="3" ry="2.3" fill="${c.shade}"/><ellipse cx="52" cy="58" rx="3" ry="2.3" fill="${c.shade}"/></g>`)}
+      ${shape("M18 78c0 6.7 .5 11.9 0 18.6c-.2 3.4-2.7 6.4-1 9.4c.8 1.3 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.3-1.7 3-3c1.6-3-1.5-6-2-9.4c-.9-6.6 0-11.9 0-18.6", c.body, c.line)}${ink("M23 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M27 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M30.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M52 78c0 6.7 .5 11.9 0 18.6c-.2 3.4-2.7 6.4-1 9.4c.8 1.3 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.3-1.7 3-3c1.6-3-1.5-6-2-9.4c-.9-6.6 0-11.9 0-18.6", c.body, c.line)}${ink("M57 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M61 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M64.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M71.2 32.7c-1.4-5.4-1.3-10-3.9-14.9c-1.2-2.2-3.7-3.3-3.9-5.8c-.2-3.1 1.8-6.2 4.8-7.1c3-.9 6.5 .7 7.9 3.5c1.1 2.2-.5 4.4-.3 6.9c.4 5.5 3 9.4 4.7 14.7", D, c.line, 2.1)}
+      ${shape("M84.6 36.6c.3-4.8 1.7-8.6 .9-13.3c-.4-2.1-2.2-3.7-1.7-5.8c.6-2.6 3.2-4.6 5.8-4.5c2.7 .1 5.1 2.3 5.6 4.9c.4 2.1-1.6 3.5-2.1 5.6c-1.2 4.6-.1 8.5-.1 13.3", D, c.line, 2.1)}
+      ${shape("M102.3 44.9c1.5-3.5 3.6-5.9 4.2-9.6c.3-1.7-.6-3.3 .3-4.7c1.2-1.7 3.6-2.6 5.5-1.8c2 .8 3.2 3.1 2.8 5.2c-.3 1.7-2.1 2.2-3.1 3.6c-2.1 3.1-2.3 6.3-3.6 9.8", D, c.line, 2.1)}
+      ${shape("M62 36c-2.9-.7-5.9 .1-8-2c-2.1-2.1-3.5-5.5-2-8c1.5-2.5 5.1-2.5 8-2c4 .7 5.1 5.1 8 8", c.body, c.line)}
+      ${shape("M60 62c-1.1-6.5-3.8-11.5-3-18c.6-5.3 .9-10.6 5-14c3.4-2.8 7.6-3.3 12-3c4.7 .3 7.8 3 12 5c5.2 2.5 9 5.1 14 8c4.3 2.5 9.1 2.9 12 7c2.4 3.4 3.6 6.9 3 11c-.5 3.7-2.2 6.5-5 9c-3.4 3-7.5 3.1-12 4c-4.9 1-9 .3-14 1c-3.6 .5-6.4 1.3-10 2", c.body, c.line)}
+      ${flat("M114 58c-2-3.9-7.7 1-12 2c-4.4 1.1-8.2 1.6-12 4c-3.4 2.2-8 3.9-8 8c0 5.8 10.4 .2 16-1c4.5-.9 8.8-.8 12-4c2.5-2.5 5.6-5.8 4-9Z", B)}
+      ${shape("M63 37.9c-1.9-5.2-2.3-9.8-5.4-14.4c-1.4-2.1-4.1-2.8-4.5-5.3c-.6-3.1 1.2-6.4 4.1-7.6c2.9-1.2 6.5 0 8.2 2.6c1.4 2.1 0 4.5 .4 7c.9 5.5 4 9 6.2 14.1", HORN, c.line, 2.1)}
+      ${shape("M75.1 38.2c-.2-4.9 .7-8.9-.6-13.7c-.6-2.2-2.6-3.6-2.3-5.8c.4-2.7 2.8-5.1 5.5-5.3c2.8-.2 5.4 1.8 6.2 4.5c.6 2.1-1.2 3.8-1.5 6c-.7 4.9 .8 8.8 1.3 13.7", HORN, c.line, 2.1)}
+      ${shape("M92.5 45.3c1.1-3.8 2.9-6.6 3-10.5c.1-1.8-1.2-3.3-.4-4.9c.9-2 3.4-3.2 5.5-2.7c2.1 .5 3.7 2.7 3.6 4.9c-.1 1.8-1.9 2.6-2.7 4.2c-1.7 3.5-1.5 6.8-2.3 10.7", HORN, c.line, 2.1)}
+      ${shape("M91 60c-.4 5.8-2.1 10.3-1 16c.9 4.6 3.2 7.7 5 12c1.4-4.3 3.2-7.5 4-12c.9-5.3 0-9.6 0-15", IVORY, c.line, 2)}
+      ${ink("M113 60c-2.2 .9-3.7 2.1-6 2.4c-2.1 .3-3.9-.1-6-.4c-1.8-.3-3.2-.6-5-1", c.line, 1.9)}
+      <ellipse cx="111" cy="51.6" rx="1.5" ry="1.2" fill="${INK}"/>
+      ${look(c, 80, 47, 3.9)}</g></g>`; },
 
-  // ── Basilosaurus — ancient serpentine whale (FLOAT, horizontal, faces right), tiny hind legs, fluke ──
-  basilosaurus: (c) => { const B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M22 66 Q6 54 6 66 Q2 70 9 72 Q2 76 10 80 Q4 90 22 76 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M20 70 C34 56 56 54 78 56 C96 58 108 62 112 66 C114 68 112 72 108 72 C96 72 96 80 100 84 C90 88 76 84 66 80 C48 82 30 82 20 76 Q16 74 20 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M32 72 Q60 82 96 74 Q66 82 34 78 Z" fill="${B}" opacity=".85"/>
-      <path d="M100 66 Q112 64 112 68 Q106 70 100 70 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <g fill="#fff" stroke="${c.line}" stroke-width="0.6"><path d="M92 71 l1.5 4 l1.5 -4 Z"/><path d="M98 71 l1.5 4 l1.5 -4 Z"/><path d="M104 70 l1.4 3.5 l1.4 -3.5 Z"/></g>
-      <g class="tail-wag"><path d="M52 80 C50 90 44 94 40 92 C42 86 44 82 48 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/></g>
-      <path d="M74 60 Q78 52 82 58" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      ${eye(96, 66, 3, eyeInk(c))}</g>`; },
+  // Basilosaurus: a serpent of a whale swimming in coils, long toothed jaws, small flippers and tiny leftover hind legs
+  basilosaurus: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(6.5 3.3) scale(0.914)">
+    <g class="tail-wag">${shape("M10 54c0-3.2 1.2-6 0-9c-1.4-3.5-5.1-4.5-8-7c3.6-.7 6.6-3.4 10-2c2.4 1 2.5 4.8 5 5c3 .3 3.2-4.8 6-6c3-1.3 5.8 0 9 0c-1.8 2.9-2.9 5.4-5 8c-1.9 2.4-4.3 3.4-6 6c-1.7 2.6-1.9 5.1-3 8", c.shade, c.line)}</g>
+    <g class="breathe">${shape("M34 82c0 3.2-1.1 6 0 9c1.1 3.1 3.8 4.5 6 7c1.4-2.5 3.2-4.2 4-7c1-3.8-.6-7-1-11", D, c.line, 2.1)}
+      ${torso("M17.5 50c3.4 2 0 7.1 1.4 10.8c1.3 3.5 2.5 6.7 5.7 8.6c1.8 1.1 3.6 2.2 5.6 1.6c2.2-.6 2.8-3.1 4.1-5c2.7-3.8 3.4-7.7 6-11.6c3.6-5.4 6.4-10.4 12.2-13.3c6.6-3.3 14-4.1 20.6-.8c5 2.5 6.2 7.9 10.4 11.7c1.4 1.2 2.1 3.2 4 3.3c1.2 .1 1.9-.8 3.1-1c7.1-1.1 9.7 14.1 4.8 19.4c-3.3 3.5-8.2 3.6-12.9 3c-5.9-.7-9.9-4.4-14-8.7c-2.5-2.6-2.6-6.3-5.6-8.3c-.5-.3-.9-.6-1.4-.8c-3-1.1-3.8 4.2-5.8 6.7c-3.3 4.2-4.2 8.7-8 12.4c-4.7 4.6-9.3 8.8-15.9 9c-6.6 .2-12-3.4-16.4-8.4c-4-4.5-5.6-9.4-6.3-15.4c-.5-4.7-2.9-11.1 1.4-13.2c2.3-1.1 4.8-1.3 7 0Z", c.body, c.line, `${flat("M62.9 59.7c-.5-.3-.9-.6-1.4-.8c-3-1.1-3.8 4.2-5.8 6.7c-3.3 4.2-4.2 8.7-8 12.4c-4.7 4.6-9.3 8.8-15.9 9c-6.6 .2-12-3.4-16.4-8.4c-4-4.5-5.6-9.4-6.3-15.4c-.5-4.7-2.9-11.1 1.4-13.2c3.4 10.8 0 23.8 9.5 30c3.8 2.5 7.5 4.6 12 4c5.6-.7 8.3-5.7 12-10c3.6-4.2 4.3-8.9 8-13c2.5-2.9 4.2-6.3 8-7c2.9-.5 5.5 .4 8 2c3.5 2.3 8.4 6.5 6 10c-2.6 3.8-7.1-4-11.1-6.3Z", B)}<circle cx="17" cy="62" r="1.9" fill="${c.shade}"/><circle cx="22" cy="70" r="1.9" fill="${c.shade}"/><circle cx="31" cy="74" r="1.9" fill="${c.shade}"/><circle cx="38" cy="68" r="1.9" fill="${c.shade}"/><circle cx="44" cy="58" r="1.9" fill="${c.shade}"/><circle cx="52" cy="49" r="1.9" fill="${c.shade}"/><circle cx="62" cy="44" r="1.9" fill="${c.shade}"/><circle cx="72" cy="49" r="1.9" fill="${c.shade}"/>`)}
+      ${shape("M26 80c-1.8 2.9-4.3 4.7-5 8c-.7 3.2 .6 5.8 1 9c2.9-1.4 5.6-1.9 8-4c3.2-2.7 3.8-6.4 6-10", c.body, c.line, 2.1)}
+      ${shape("M72 66c-2.9 4-6.1 6.5-8 11c-1.9 4.7-1.3 9-2 14c4-1.4 7.4-1.8 11-4c3.9-2.4 7-4.9 9-9c1.3-2.7 1.3-5.1 2-8", c.body, c.line)}
+      ${ink("M74 74c-2.2 3.6-3.8 6.4-6 10", c.shade, 1.4)}</g>
+    <g class="head-tilt">${ink("M88 37c-.7-2.9-.1-5.7-2-8c-1.4-1.6-3.2-1.9-5-3M88 37c1.1-3.2 .1-7.2 3-9c1.6-1 3.2-.6 5-1", SPRAY, 2.2)}
+      ${flat("M93.6 60.4c1.1-7.7 15.2-14.1 20-8c2.9 3.6 3 8.7 .8 12.8c-3.3 6.2-15.3 9-19.2 3.2c-1.6-2.4-2-5.1-1.6-8Z", MAW)}
+      ${shape("M114.4 62c.3 2 1.4 3.6 .8 5.6c-.9 3-4.4 3.4-7.2 4.8c-3.8 1.8-7 2.6-11.2 3.2c-4 .5-7.3 1.2-11.2 0c-4-1.2-6.1-4.1-9.6-6.4", c.body, c.line)}
+      ${flat("M98.3 67.9l1.7-3.2l1.7 3.2ZM103.1 66.5l1.7-3.2l1.7 3.2ZM107.9 64.9l1.7-3.2l1.7 3.2Z", TEETH)}
+      ${shape("M72.8 65.2c.3-4.6-.9-8.5 .8-12.8c1.4-3.7 3.3-6.4 6.4-8.8c2.7-2.2 5.3-3.8 8.8-4c3.6-.2 6.3 1.7 9.6 3.2c3.3 1.4 5.9 2.7 8.8 4.8c2.8 2 6.6 3 7.2 6.4c.3 1.7-.5 3.1-.8 4.8c-2.9 .3-5.2 .2-8 .8c-2.7 .6-4.8 1.1-7.2 2.4c-2.6 1.3-4.1 3.1-6.4 4.8", c.body, c.line)}
+      ${flat("M97.5 61.5l1.7 3.4l1.7-3.4ZM102.3 59.9l1.7 3.4l1.7-3.4ZM107.1 59.4l1.7 3.4l1.7-3.4Z", TEETH)}
+      <ellipse cx="113" cy="52.6" rx="1.2" ry="0.9" fill="${INK}"/>
+      ${look(c, 87, 52, 3.4)}
+      ${ink("M81.6 47c1.9-.6 3.4-1.8 5.4-1.6c2 .2 3.2 1.7 5 2.6", c.line, 1.9)}</g></g>`; },
 
-  // ── Doedicurus — armadillo dome (banded) + tail ending in a big SPIKED MACE club ────────────────
-  doedicurus: (c) => { const dome = deepen(c.body, .12); return `
-    <g class="tail-wag">
-      <path d="M80 88 Q92 88 97 92" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/>
-      <path d="M80 88 Q92 88 97 92" fill="none" stroke="${c.shade}" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="100" cy="94" r="9" fill="${dome}" stroke="${c.line}" stroke-width="2.8"/>
-      ${[[-90],[-40],[10],[60],[110]].map(([a])=>{const r=(a*Math.PI/180);return `<path d="M${(100+7*Math.cos(r)).toFixed(1)} ${(94+7*Math.sin(r)).toFixed(1)} l${(7*Math.cos(r)).toFixed(1)} ${(7*Math.sin(r)).toFixed(1)}" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><path d="M${(100+7*Math.cos(r)).toFixed(1)} ${(94+7*Math.sin(r)).toFixed(1)} l${(5*Math.cos(r)).toFixed(1)} ${(5*Math.sin(r)).toFixed(1)}" stroke="${IVORY}" stroke-width="1.8" stroke-linecap="round"/>`;}).join("")}</g>
-    <g class="breathe">
-      <path d="M22 94 C18 66 34 44 58 44 C82 44 98 66 94 94 Q58 102 22 94 Z" fill="${dome}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M26 62 q32 -8 64 0 M24 74 q34 -6 68 0 M23 86 q35 -5 70 0" fill="none" stroke="${c.line}" stroke-width="1.6" opacity=".55"/>
-      ${[[38,56],[54,54],[70,56],[36,68],[52,66],[68,68],[38,80],[56,80],[72,80]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${c.body}" stroke="${c.line}" stroke-width="1.2" opacity=".5"/>`).join("")}
-      ${legs(c, 34, 72, 90, 11, 15, true)}</g>
-    <g class="head-tilt">
-      <path d="M30 78 C14 76 8 84 10 92 C12 100 24 100 30 96 C36 92 38 84 30 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M14 86 Q20 92 28 90" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="14" cy="86" rx="1.6" ry="1.2" fill="${INK}"/>
-      ${eye(24, 84, 3, eyeInk(c))}</g>`; },
+  // Doedicurus: a high humped shell swinging a long tail that ends in a spiked mace, small square head
+  doedicurus: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.6 6.2) scale(0.918)">
+    <g class="breathe">${shape("M41.5 88c0 3.9 .6 7 0 10.8c-.3 1.5-1.4 2.7-1 4.2c.4 1.5 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.7-1.5 3-3c.3-1.6-1.5-2.6-2-4.2c-1.2-3.7 0-6.9 0-10.8", D, c.line)}${ink("M45.3 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M48.6 105.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M51.5 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M73.5 88c0 3.9 .6 7 0 10.8c-.3 1.5-1.4 2.7-1 4.2c.4 1.5 1.7 2.2 3 3c3.1 1.9 6.9 1.9 10 0c1.3-.8 2.7-1.5 3-3c.3-1.6-1.5-2.6-2-4.2c-1.2-3.7 0-6.9 0-10.8", D, c.line)}${ink("M77.3 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M80.6 105.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M83.5 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      <g class="tail-wag">${tube("M38 74c-5-1.4-10-.6-14-4c-4.2-3.6-5.3-8.6-6-14c-.6-5.1 1.3-9 2-14", c.body, c.line, 10)}
+      ${ink("M29 67c-1.4 2.5-2.6 4.5-4 7M23 61c-2.9 .7-5.1 1.3-8 2M24 51c-3.2-.4-5.8-.6-9-1", c.shade, 2)}
+      ${shape("M11.3 28.5l-8.7-6.4l10.7-1.3", IVORY, c.line, 1.9)}
+      ${shape("M12.3 22.4l-3-10.4l9.3 5.4", IVORY, c.line, 1.9)}
+      ${shape("M17 18l4-10l4 10", IVORY, c.line, 1.9)}
+      ${shape("M23.4 17.4l9.3-5.4l-3 10.4", IVORY, c.line, 1.9)}
+      ${shape("M28.7 20.8l10.7 1.3l-8.7 6.4", IVORY, c.line, 1.9)}
+      ${shape("M30.8 27.2l7.4 7.8l-10.7-.6", IVORY, c.line, 1.9)}
+      ${shape("M14.5 34.4l-10.7 .6l7.4-7.8", IVORY, c.line, 1.9)}
+      ${shape("M21 15c3.9 0 7.6 1 10 4c2.3 2.9 2.7 6.4 2 10c-.7 3.8-2.6 7.1-6 9c-3.8 2.1-8.2 2.1-12 0c-3.4-1.9-5.3-5.2-6-9c-.7-3.6-.3-7.1 2-10c2.4-3 6.1-4 10-4Z", D, c.line)}
+      <circle cx="17" cy="24" r="2" fill="${c.shade}"/>
+      <circle cx="25" cy="30" r="2" fill="${c.shade}"/></g>
+      ${shape("M34 88c0 4.5 .6 8.1 0 12.6c-.3 2-1.7 3.6-1 5.4c.6 1.4 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.5-1.5 3-3c.6-2-1.5-3.4-2-5.4c-1.1-4.4 0-8.1 0-12.6", c.body, c.line)}${ink("M39 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M43 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M46.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M64 88c0 4.5 .6 8.1 0 12.6c-.3 2-1.7 3.6-1 5.4c.6 1.4 1.7 2.1 3 3c3.9 2.6 9.1 2.6 13 0c1.3-.9 2.5-1.5 3-3c.6-2-1.5-3.4-2-5.4c-1.1-4.4 0-8.1 0-12.6", c.body, c.line)}${ink("M69 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M73 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M76.6 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${torso("M30 88c-4.2-5.8-1.8-13 0-20c1.8-7.2 5.4-12.2 10-18c4.8-6 8.7-11.7 16-14c5.5-1.7 10.7-2.1 16 0c5.7 2.3 8.4 7.1 12 12c3.8 5.2 5.9 9.9 8 16c2.4 6.9 7.1 13.3 4 20c-2.6 5.6-8.3 7.7-14 10c-7.4 3-14 1.9-22 2c-6.5 .1-11.8 1.1-18-1c-4.7-1.6-9.1-2.9-12-7Z", c.body, c.line, `${ink("M33 62c6.8-.7 12.1-1.6 19-2c7.9-.4 14.1-.5 22 0c6.1 .4 10.9 1.3 17 2M30 76c7.2-.4 12.8-.8 20-1c8.6-.2 15.4-.2 24 0c7.6 .2 13.4 .6 21 1", c.line, 1.6, 0.5)}${ink("M46 46c-.7 5-1.3 9-2 14M62 38c0 7.9 0 14.1 0 22M78 44c.7 5.8 1.3 10.2 2 16M38 62c0 4.7 0 8.3 0 13M54 60c0 5.4 0 9.6 0 15M70 60c0 5.4 0 9.6 0 15M86 62c0 4.7 0 8.3 0 13M46 76c0 5.8 0 10.2 0 16M62 76c0 6.1 0 10.9 0 17M78 76c0 5.8 0 10.2 0 16", c.line, 1.6, 0.5)}<g opacity="0.9"><ellipse cx="54" cy="49" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="70" cy="49" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="46" cy="68" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="62" cy="68" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="78" cy="68" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="38" cy="84" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="54" cy="84" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="70" cy="84" rx="3.6" ry="3.6" fill="${c.shade}"/><ellipse cx="86" cy="83" rx="3.6" ry="3.6" fill="${c.shade}"/></g>`)}
+      ${ink("M30 88c5 1.1 8.9 2.3 14 3c6.4 .9 11.5 1 18 1c6.5 0 11.7 .5 18-1c6.1-1.5 10.2-4.5 16-7", c.line, 2, 0.8)}</g>
+    <g class="head-tilt">${shape("M90 72c2.9-1.4 4.8-3.7 8-4c3.9-.3 7.1 1.4 10 4c2.6 2.2 3.7 4.9 5 8c1.7 4.1 3.4 7.9 2 12c-1.1 3.1-3.1 5.4-6 7c-3.5 2-7.1 1.7-11 1c-3.5-.6-5.8-2.6-9-4", c.body, c.line)}
+      ${flat("M114 92c-1.4-2.6-5.1-1.3-8-1c-3.5 .4-6.4 1.6-9 4c-1.3 1.2-2.5 2.3-3 4c-1.5 4.8 9.6 2.5 14 0c2.9-1.7 7.6-4.1 6-7Z", B)}
+      ${shape("M90 73c2.2-3.2 2.5-7.3 6-9c3.6-1.7 7.7-1.2 11 1c3.6 2.4 3.2 7 5 11c-3.6 .4-6.4 1.3-10 1c-4.5-.4-7.7-2.6-12-4Z", c.shade, c.line, 2.1)}
+      ${ink("M101 66c0 3.6 0 6.4 0 10", c.line, 1.4, 0.5)}
+      ${shape("M92 79c-2.2-1.8-5.1-2.3-6-5c-.8-2.4-1.2-5.7 1-7c2.5-1.5 4.5 2.6 7 4", c.body, c.line, 2)}
+      ${ink("M113.6 93c-2.4 .7-4.1 2.4-6.6 2c-2.1-.3-3.2-1.9-5-3", c.line, 1.8)}
+      <ellipse cx="112" cy="85.6" rx="1.4" ry="1.1" fill="${INK}"/>
+      ${look(c, 101, 84, 3.8)}</g></g>`; },
 
-  // ── Irish Elk — stag body, ENORMOUS palmate (broad flat fan) antlers spreading wide ─────────────
-  irishelk: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M84 84 q8 0 8 8" fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="92" r="2.4" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <ellipse cx="62" cy="82" rx="25" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M42 86 q20 8 40 0" fill="${B}" opacity=".7"/>
-      ${legs(c, 50, 72, 90, 6, 20, true)}</g>
-    <path d="M50 80 Q44 58 52 44" fill="none" stroke="${c.line}" stroke-width="12" stroke-linecap="round"/>
-    <path d="M50 80 Q44 58 52 44" fill="none" stroke="${c.body}" stroke-width="8" stroke-linecap="round"/>
-    <g class="tail-wag">
-      <path d="M53 50 C38 34 20 34 12 22 C24 24 34 26 44 30 C34 22 24 20 20 10 C32 16 44 22 53 42 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${mirror(`<path d="M53 50 C38 34 20 34 12 22 C24 24 34 26 44 30 C34 22 24 20 20 10 C32 16 44 22 53 42 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`)}</g>
-    <g class="head-tilt">
-      <path d="M48 44 Q40 42 40 50 Q46 53 51 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
-      ${mirror(`<path d="M48 44 Q40 42 40 50 Q46 53 51 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>`)}
-      <path d="M52 46 Q50 64 60 72 Q70 64 68 46 Q60 40 52 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M54 66 q6 5 12 0 Q60 72 54 66 Z" fill="${c.shade}"/>
-      <ellipse cx="60" cy="68" rx="3" ry="2.2" fill="${INK}"/>
-      ${eyes(53, 67, 54, 2.6, eyeInk(c))}</g>`; },
+  // Irish elk: proud stag with a full set of vast palmate antlers spread like hands, shaggy chest, slim cloven legs
+  irishelk: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(0.1 6.1) scale(0.936)">
+    <g class="breathe"><g class="tail-wag">${shape("M20 66c-2.5-.7-4.6-3-7-2c-2.8 1.2-1.9 5.1-3 8c2.9 1.4 4.8 3.8 8 4c2.6 .1 4.5-1.3 7-2", B, c.line, 2)}</g>
+      ${shape("M33.5 82c.5 4.5 1.3 8 1.5 12.5c.2 4.5-.3 8-.5 12.5l7 0c-.2-4.5-.7-8-.5-12.5c.2-4.5 1-8 1.5-12.5", D, c.line)}${shape("M34.9 102l-1.4 5l10 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${shape("M65.5 82c.5 4.5 1.3 8 1.5 12.5c.2 4.5-.3 8-.5 12.5l7 0c-.2-4.5-.7-8-.5-12.5c.2-4.5 1-8 1.5-12.5", D, c.line)}${shape("M66.9 102l-1.4 5l10 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${torso("M16 78c-.9-4.5 .9-8.7 4-12c4.1-4.3 10.1-3.3 16-4c5.7-.7 10.7 2.3 16 0c4.7-2.1 7.4-5.6 10-10c2.3-3.9 .4-9.2 4-12c4.6-3.6 12.4-2.6 16 2c3.1 4 .4 9 0 14c-.4 5.1-.2 9.2-2 14c-2.2 5.8-4.7 10.8-10 14c-6.2 3.7-12.8 .3-20 1c-8 .7-14.5 5.8-22 3c-5.3-2-10.9-4.5-12-10Z", c.body, c.line, `${flat("M82 56c-.4 5.1-.2 9.2-2 14c-2.2 5.8-4.7 10.8-10 14c-6.2 3.7-12.8 .3-20 1c-8 .7-14.5 5.8-22 3c5.8-2.2 10.2-4 16-6c7.1-2.4 13.5-2.2 20-6c4.9-2.8 8.4-5.6 12-10c2.7-3.3 3.8-6.4 6-10Z", B)}${ink("M28 70c-.4 2.2-.6 3.8-1 6M38 68c-.4 2.2-.6 3.8-1 6", c.shade, 2.4)}`)}
+      ${shape("M22 70c4.3 2.9 10.3 3.1 12 8c1.2 3.4 .4 6.6-1 10c-1 2.4-3 3.6-4 6c-2.1 5 0 9.6 0 15l-9 0c0-5.4 1.6-9.8 0-15c-.9-3.1-3.1-4.9-4-8c-.8-2.8-.6-5.1-1-8", c.body, c.line)}
+      ${shape("M20.6 105l-1.6 4.4l12 0l-2-4.4Z", HOOF, c.line, 1.7)}
+      ${shape("M55 78c.5 5.6 1.3 9.9 1.5 15.5c.2 5.6-.3 9.9-.5 15.5l8 0c-.2-5.6-.7-9.9-.5-15.5c.2-5.6 1-9.9 1.5-15.5", c.body, c.line)}${shape("M56.4 104l-1.4 5l11 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${shape("M78 44c2.2 4.3 6.5 7.2 6 12c-.3 3.2-2.6 5.1-4 8l-2 8l-5-5l-4 9c-1.4-3.6-3.2-6.2-4-10c-1.2-5.7 .6-10.2 1-16", c.shade, c.line, 2.2)}</g>
+    <g class="head-tilt">${shape("M66 40c-2.2-1.8-3.4-3.9-6-5c-4-1.7-7.8 1.9-12 1c-3.9-.8-6-4.9-10-5c-4.3-.2-7 3.2-11 5c1.4-2.9 4.4-4.8 4-8c-.7-5.7-10.2 0-16 0c4-2.5 10.1-2.4 11-7c1.2-6.2-10.2-4.5-16-7c6.1 0 15.6 6 17 0c.9-3.9-3.2-6.4-5-10c4.7 2.2 8.4 8.3 13 6c3-1.5 3.2-5.1 5-8c2.5 3.6 4.8 6.2 7 10c2.2 3.8 2.1 7.8 5 11c2.8 3.1 6.1 4.3 10 6c3.4 1.5 6.4 1.9 10 3", HORN, c.line, 2.2)}
+      ${shape("M76 36c1.4-2.9 1.6-5.8 4-8c3.3-3 8.4-.3 12-3c3.1-2.3 4.5-5.4 6-9c1.5-3.7 1.3-7 2-11c1.8 2.9 1.7 7.2 5 8c4 .9 5.1-5.1 8-8c-.4 4-4.2 8.6-1 11c1.7 1.3 3.8 .6 6 1c-2.2 2.9-6.3 4.4-6 8c.2 2.6 2.6 3.8 4 6c-3.2 .4-5.8 .5-9 1c-3.3 .5-5.8 1.1-9 2c-4.4 1.2-8.4 1.3-12 4c-1.6 1.2-2.6 2.6-4 4", HORN, c.line, 2.2)}
+      ${ink("M62 33c-5-1.4-9.1-2.3-14-4c-5.2-1.8-9-3.8-14-6M44 27c-2.9-4.7-5.1-8.3-8-13M86 33c4.3-1.8 8.2-2.3 12-5c4-2.8 5.8-6.4 9-10", c.line, 1.6, 0.4)}
+      ${shape("M66 48c-3.6-.7-6.4-1.3-10-2c1.4-2.9 1-6.8 4-8c2.7-1.2 5.1 1.3 8 2", c.body, c.line, 2.2)}
+      ${shape("M66 60c0-5-1.6-9.2 0-14c1.3-3.7 2.5-7.2 6-9c3.2-1.6 6.6-1.3 10 0c3.8 1.5 5.1 5.1 8 8c3.2 3.2 7.3 4.7 9 9c1.1 2.7 2.3 5.4 1 8c-1.3 2.6-4.1 3.7-7 4c-3.5 .4-5.8-5.4-9-4c-2.4 1-2.6 3.8-4 6", c.body, c.line)}
+      ${flat("M100 60c-.6-3-4.9-2.8-8-3c-2.2-.1-4.6-.7-6 1c-1 1.1-1.2 2.5-1 4c.5 3.2 4.8 4 8 4c2.3 0 4.7-.2 6-2c.9-1.2 1.3-2.5 1-4Z", B)}
+      ${shape("M94 51c2.2 .7 4.6 .2 6 2c1.1 1.4 2.1 3.5 1 5c-1.3 1.8-4.5 .5-6-1c-1.5-1.5-.6-3.8-1-6Z", INK, c.line, 1.2)}
+      ${ink("M98 61.6c-1.8 .4-3.2 1.4-5 1c-1.7-.3-2.6-1.7-4-2.6", c.line, 1.7)}
+      ${look(c, 80, 47, 3.8)}</g></g>`; },
 
-  // ── Paraceratherium — giant hornless rhino: long neck, small head high, huge body, pillar legs ───
-  paraceratherium: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M92 76 q8 4 6 16" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><circle cx="98" cy="94" r="2.6" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <path d="M42 78 C44 60 60 56 74 58 C90 60 96 72 96 84 C96 92 90 96 82 96 L82 108 L74 108 L74 96 L60 96 L60 108 L52 108 L52 92 C46 90 42 84 42 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M56 90 Q70 98 86 88 Q72 94 56 90 Z" fill="${B}" opacity=".8"/>
-      <rect x="46" y="90" width="9" height="18" rx="3.6" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/></g>
-    <path d="M48 74 Q40 46 50 24" fill="none" stroke="${c.line}" stroke-width="15" stroke-linecap="round"/>
-    <path d="M48 74 Q40 46 50 24" fill="none" stroke="${c.body}" stroke-width="11" stroke-linecap="round"/>
-    <path d="M44 56 q-2 -12 6 -22" fill="none" stroke="${c.shade}" stroke-width="3" opacity=".45" stroke-linecap="round"/>
-    <g class="head-tilt">
-      <path d="M50 24 Q46 16 54 16 Q57 20 55 26 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8"/>
-      <path d="M50 22 C42 20 34 24 32 32 C31 38 36 40 42 37 C42 44 52 44 54 36 Q56 26 50 22 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M32 32 Q38 38 46 35" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-      <ellipse cx="33" cy="32" rx="1.5" ry="1.1" fill="${INK}"/>
-      ${eye(45, 30, 2.8, eyeInk(c))}</g>`; },
+  // Paraceratherium: the tallest land mammal, a hornless rhino with a giraffe's neck, tufted tail and tree-trunk legs
+  paraceratherium: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(7.4 9.3) scale(0.895)">
+    <g class="breathe">${shape("M32.5 78c0 6.3 .5 11.2 0 17.4c-.2 3.1-2.5 5.9-1 8.6c.7 1.3 1.7 2.2 3 3c2.5 1.4 5.5 1.4 8 0c1.3-.8 2.3-1.6 3-3c1.4-2.8-1.5-5.5-2-8.6c-.9-6.2 0-11.1 0-17.4", D, c.line)}${ink("M35.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M38.3 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.3 2.4M40.7 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M62.5 78c0 6.3 .5 11.2 0 17.4c-.2 3.1-2.5 5.9-1 8.6c.7 1.3 1.7 2.2 3 3c2.5 1.4 5.5 1.4 8 0c1.3-.8 2.3-1.6 3-3c1.4-2.8-1.5-5.5-2-8.6c-.9-6.2 0-11.1 0-17.4", D, c.line)}${ink("M65.5 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M68.3 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M70.7 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      <g class="tail-wag">${tube("M14 56c-2.2 2.9-4.8 4.6-6 8c-1.5 4.1 0 7.7 0 12", c.body, c.line, 3.4)}
+      ${shape("M5 73c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${torso("M12 66c-.8-5.2 .6-10 4-14c3.6-4.2 8.6-4.9 14-6c5.6-1.2 10.5 1.8 16 0c4.9-1.6 8.4-4.3 12-8c4-4.2 4.9-9.1 8-14c2.7-4.4 3.3-9.8 8-12c6.2-2.9 15.1-.2 18 6c2.1 4.6-.8 9.1-2 14c-1.5 6-4.2 10.1-6 16c-1.8 5.7-1.3 10.7-4 16c-2.6 5-5.2 9-10 12c-6.8 4.2-14.1 1.3-22 2c-8.6 .8-16.2 5.8-24 2c-6-2.9-11-7.4-12-14Z", c.body, c.line, `${flat("M90 32c-1.5 6-4.2 10.1-6 16c-1.8 5.7-1.3 10.7-4 16c-2.6 5-5.2 9-10 12c-6.8 4.2-14.1 1.3-22 2c-.7-2.2-1.9-3.7-2-6c-.5-8 14.2-4.4 20-10c4.9-4.7 5.8-10.7 10-16c4.4-5.6 9-9 14-14Z", B)}<g opacity="0.5"><ellipse cx="28" cy="56" rx="3.6" ry="2.7" fill="${c.shade}"/><ellipse cx="40" cy="60" rx="3" ry="2.3" fill="${c.shade}"/><ellipse cx="54" cy="54" rx="3" ry="2.3" fill="${c.shade}"/></g>${ink("M64 40c1.4 1.1 2.6 1.9 4 3M69 30c1.4 1.1 2.6 1.9 4 3", c.shade, 2)}`)}
+      ${shape("M17 70c0 8.4 .4 15 0 23.4c-.2 4.5-3.5 8.8-1 12.6c.8 1.3 1.7 2.2 3 3c3.3 2.2 7.7 2.2 11 0c1.3-.8 2.2-1.7 3-3c2.5-3.9-1.5-8-2-12.6c-.9-8.4 0-15 0-23.4", c.body, c.line)}${ink("M21.2 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M24.7 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M27.9 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.3 2.4", c.line, 1.2)}
+      ${shape("M51 70c0 8.4 .4 15 0 23.4c-.2 4.5-3.5 8.8-1 12.6c.8 1.3 1.7 2.2 3 3c3.3 2.2 7.7 2.2 11 0c1.3-.8 2.2-1.7 3-3c2.5-3.9-1.5-8-2-12.6c-.9-8.4 0-15 0-23.4", c.body, c.line)}${ink("M55.2 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M58.7 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M61.9 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M70 14c-2.2-2.5-6.7-3.7-6-7c.4-1.8 1.4-3.1 3-4c2.6-1.4 5.6 .2 8 2c2.1 1.5 2.6 3.8 4 6", c.body, c.line)}
+      ${shape("M66 30c0-4.3-1.4-7.9 0-12c1.4-3.9 3.5-6.9 7-9c3.5-2.1 7-2.6 11-2c4.5 .6 7.1 3.7 11 6c4 2.4 7.3 4.2 11 7c2.6 2 5.6 3 7 6c1.3 3 1.9 6.4 0 9c-1.2 1.7-3.3 1.8-5 3c-1.5 1-2.3 2.5-4 3c-2.1 .6-4.2 .2-6-1c-1.5-1-1.5-3-3-4c-2.7-1.8-6-1.3-9 0c-2.8 1.2-3.8 3.8-6 6", c.body, c.line)}
+      ${flat("M113 31c-1.3-3-5.8-.4-9 0c-3.7 .5-11.4-.5-10 3c.5 1.4 2 1.8 3 3c.8 1 1 2.2 2 3c1.4 1.1 3.2 1.5 5 1c2-.5 2.3-2.9 4-4c1.6-1.1 4.1-.3 5-2c.7-1.3 .6-2.7 0-4Z", B)}
+      ${shape("M83 9c-.4-2.5-2.2-4.8-1-7c1-1.8 2.9-3.3 5-3c2.3 .3 3.3 2.8 4 5c.7 2.4-.6 4.5-1 7", c.body, c.line)}
+      ${ink("M110 36.6c-2.5-.6-4.6-.7-7-1.6c-2.3-.8-3.8-1.9-6-3", c.line, 1.8)}
+      <ellipse cx="109" cy="26" rx="1.6" ry="1.3" fill="${INK}"/>
+      ${look(c, 84, 19, 3.8)}
+      ${ink("M78 13.6c2.2-.4 3.8-.6 6-1", c.line, 2)}</g></g>`; },
 
-  // ── Macrauchenia — llama-camel build, long neck, small SOFT TRUNK nose, slender legs ────────────
-  macrauchenia: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M86 80 q8 2 7 14" fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/><circle cx="93" cy="96" r="2.4" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <ellipse cx="64" cy="80" rx="24" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>
-      <path d="M44 84 q20 8 40 0" fill="${B}" opacity=".7"/>
-      ${legs(c, 52, 74, 88, 7, 22, true)}</g>
-    <path d="M52 78 Q40 50 48 26" fill="none" stroke="${c.line}" stroke-width="13" stroke-linecap="round"/>
-    <path d="M52 78 Q40 50 48 26" fill="none" stroke="${c.body}" stroke-width="9" stroke-linecap="round"/>
-    <g class="head-tilt">
-      <path d="M45 26 Q42 12 50 16 Q52 24 50 32 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M51 26 Q49 12 57 16 Q58 24 55 32 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M48 26 C40 24 30 28 26 38 C24 46 22 52 28 52 C30 46 32 42 36 40 C40 44 50 42 52 34 Q54 28 48 26 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M28 46 Q26 54 22 54 Q22 46 26 42 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M24 52 q4 3 8 1" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round"/>
-      <ellipse cx="24" cy="50" rx="1.5" ry="1.2" fill="${INK}"/>
-      ${eye(42, 34, 2.6, eyeInk(c))}</g>`; },
+  // Macrauchenia: like a humpless camel with a short tapir trunk, big soft eye, long neck and three-toed feet
+  macrauchenia: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(3.1 4.7) scale(0.94)">
+    <g class="breathe"><g class="tail-wag">${shape("M20 60c-2.9 .7-5.6 .2-8 2c-3.1 2.3-4.3 6.1-4 10c.3 3.2 2.6 5.1 4 8c1.8-2.2 2.9-4.2 5-6c2.2-1.9 4.5-2.6 7-4", c.body, c.line)}</g>
+      ${shape("M33.5 78c0 6 .5 10.8 0 16.8c-.2 3-2.4 5.6-1 8.2c.7 1.3 1.6 2.3 3 3c1.9 1 4.1 1 6 0c1.4-.7 2.3-1.6 3-3c1.3-2.7-1.5-5.2-2-8.2c-1-6 0-10.8 0-16.8", D, c.line)}${ink("M35.7 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M38 105.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4M40 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M65.5 78c0 6 .5 10.8 0 16.8c-.2 3-2.4 5.6-1 8.2c.7 1.3 1.6 2.3 3 3c1.9 1 4.1 1 6 0c1.4-.7 2.3-1.6 3-3c1.3-2.7-1.5-5.2-2-8.2c-1-6 0-10.8 0-16.8", D, c.line)}${ink("M67.7 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M69.9 105.4c.6-.9 .4-2.4 1.4-2.4c1.1 0 .9 1.5 1.5 2.4M72 105.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${torso("M14 70c-1.1-5.1 .4-10.2 4-14c4.1-4.3 10.1-3.6 16-4c6.5-.5 12 4.5 18 2c4.7-2 7.4-5.6 10-10c3-5.1 2.5-10.3 4-16c1.4-5.1-.4-11.1 4-14c5-3.3 12.7-.9 16 4c3.2 4.8-1.3 10.2-2 16c-.7 5.8-1.3 10.2-2 16c-.7 5.8 .5 10.8-2 16c-2.6 5.5-6.5 9.4-12 12c-7.1 3.4-14.1-.8-22 0c-7.3 .8-13.1 6.5-20 4c-5.8-2.1-10.7-6-12-12Z", c.body, c.line, `${flat("M84 34c-.7 5.8-1.3 10.2-2 16c-.7 5.8 .5 10.8-2 16c-2.6 5.5-6.5 9.4-12 12c-7.1 3.4-14.1-.8-22 0c-.7-2.2-1.7-3.7-2-6c-1.3-10.9 21.8-3 28-12c3.8-5.5 1.4-12.3 5-18c2-3.2 4.5-5.1 7-8Z", B)}${ink("M30 58c-.4 2.5-.6 4.5-1 7M40 57c-.4 2.5-.6 4.5-1 7M50 58c-.4 2.5-.6 4.5-1 7", c.shade, 2)}`)}
+      ${shape("M18 62c5 2.9 11.5 2.8 14 8c2.2 4.6 .3 9.1-1 14c-.8 3-2.6 4.9-3 8c-.5 4 .6 7.2 2 11c.8 2.3 1.9 3.8 3 6l-15 0c.7-5.4 2.8-9.6 2-15c-.7-4.6-3.7-7.5-5-12c-1-3.5-1.3-6.4-2-10", c.body, c.line)}
+      ${ink("M23.6 109c0-1.2 0-2.2 0-3.4M28.6 109c0-1.2 0-2.2 0-3.4", c.line, 1.4)}
+      ${shape("M54.5 72c0 8 .4 14.2 0 22.2c-.2 4.3-3.3 8.2-1 11.8c.8 1.3 1.7 2.2 3 3c2.5 1.4 5.5 1.4 8 0c1.3-.8 2.2-1.7 3-3c2.3-3.7-1.5-7.5-2-11.8c-.9-7.9 0-14.2 0-22.2", c.body, c.line)}${ink("M57.5 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M60.3 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.3 2.4M62.7 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M80 12l-8-4l-1 7l-7 1l2 8l-7 4l4 7l-5 5c2.9 2.2 4.4 5.8 8 6c6.1 .3 3.8-10.2 6-16", c.shade, c.line, 2)}
+      ${shape("M72 16c-1.4-4.3-2.6-7.7-4-12c3.2 .4 6.3-.9 9 1c2.6 1.9 2.6 5.1 4 8", c.body, c.line)}
+      ${flat("M73.6 12c-1.6-1-3.2-3.9-1.6-5c1.2-.8 2.8 .1 4 1c1.3 1 2.9 2.6 2 4c-.9 1.3-3.1 .8-4.4 0Z", D)}
+      ${shape("M68 34c0-5-1.9-9.3 0-14c1.7-4 4-7.4 8-9c4-1.6 7.9-.5 12 1c3.7 1.3 5.5 4.3 9 6c3.1 1.5 6.2 1 9 3c2.9 2.1 4.8 4.6 6 8c1.3 3.7 1.4 7.3 0 11c-.9 2.4-1.5 5.4-4 6c-2.4 .5-4.7-1-6-3c-1.4-2.1 1.8-5.3 0-7c-2.1-2.1-5 1.9-8 2c-3.7 .2-6.8-3.8-10-2c-2.3 1.3-2.6 3.8-4 6", c.body, c.line)}
+      ${flat("M102 37c1.8-3.1-4.5-5.2-8-6c-2.8-.6-5.6-.6-8 1c-2.2 1.4-4.1 3.4-4 6c.2 4.3 7.7 .3 12 0c2.9-.2 6.6 1.5 8-1Z", B)}
+      ${ink("M104 30c2.2-.1 3.8-.3 6-.4M104 35c2.5 0 4.5 0 7 0", c.line, 1.4, 0.6)}
+      <ellipse cx="106.6" cy="43.4" rx="1.5" ry="1.1" fill="${INK}"/>
+      ${ink("M101 36.6c-2.2-.7-4.1-.8-6-2c-1.7-1-2.6-2.3-4-3.6", c.line, 1.8)}
+      ${look(c, 85, 22, 4.1)}
+      ${ink("M89 17c1.1-.9 1.9-1.5 3-2.4M91 19.6c1.2-.6 2.2-1 3.4-1.6", c.line, 1.4)}</g></g>`; },
 
-  // ── Thylacine — dog-like marsupial with dark tiger STRIPES over the rear back + stiff tapering tail ─
-  thylacine: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M86 84 C102 84 108 96 104 106" fill="none" stroke="${c.line}" stroke-width="6" stroke-linecap="round"/>
-      <path d="M86 84 C102 84 108 96 104 106" fill="none" stroke="${c.body}" stroke-width="3.6" stroke-linecap="round"/></g>
-    <g class="breathe">
-      <path d="M38 86 C36 68 48 60 64 60 C82 60 90 68 90 82 C90 90 84 94 76 94 L76 106 L68 106 L68 94 L52 94 L52 106 L44 106 L44 90 C40 90 38 88 38 86 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 90 Q64 96 82 88 Q66 92 50 90 Z" fill="${B}" opacity=".8"/>
-      <g stroke="${c.shade}" stroke-width="3.4" stroke-linecap="round"><path d="M62 64 q-1 8 0 16 M70 65 q1 8 0 15 M78 68 q1 6 0 12 M86 72 q1 5 0 9"/></g>
-      ${legs(c, 46, 66, 90, 7, 18, false)}</g>
-    <g class="head-tilt">
-      <path d="M42 44 L38 32 Q44 34 46 42 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M52 42 L54 30 Q60 34 56 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M48 46 C40 44 26 48 20 60 C18 66 26 68 32 64 C36 70 46 68 50 60 Q52 50 48 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M20 60 Q28 64 36 61" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M20 60 l-4 -1 l4 3" fill="${INK}"/>
-      ${eye(40, 52, 2.8, eyeInk(c))}</g>`; },
+  // Thylacine: dark bars across the rump and a stiff straight tail, slim dog-like head yawning wide
+  thylacine: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(6.6 8) scale(0.902)">
+    <g class="breathe"><g class="tail-wag">${shape("M20 56c-2.9 1.4-5.5 2-8 4c-4.5 3.6-6.2 8.5-8 14c-1.8 5.5-1.3 10.2-2 16c2.9-2.9 5.3-5 8-8c3.1-3.4 4.3-7.2 8-10c2.6-1.9 5.1-2.6 8-4", c.body, c.line)}
+      ${ink("M13 61c1.8 2.2 3.2 3.8 5 6M8 69c2.2 1.8 3.8 3.2 6 5", STRIPE, 3)}</g>
+      ${shape("M35.5 78c.4 6.3 1.4 11.1 1 17.4c-.2 3.1-2.2 5.7-1 8.6c.5 1.2 1 2.1 2 3c2.4 2.1 6.6 2.1 9 0c1-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.3-2.1-1.5-4.1-2-6.5c-1.1-5.7 .6-10.3 1-16", D, c.line)}${ink("M43 107c0-.9 0-1.7 0-2.6M45.9 107c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${shape("M71.5 78c.4 6.3 1.4 11.1 1 17.4c-.2 3.1-2.2 5.7-1 8.6c.5 1.2 1 2.1 2 3c2.4 2.1 6.6 2.1 9 0c1-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.3-2.1-1.5-4.1-2-6.5c-1.1-5.7 .6-10.3 1-16", D, c.line)}${ink("M79 107c0-.9 0-1.7 0-2.6M81.9 107c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${torso("M14 68c-1.1-5.1 .4-10.2 4-14c3.6-3.9 8.7-4.3 14-5c6.5-.9 11.6 3 18 2c6.2-1 10.1-4.9 16-7c4.9-1.7 9.1-5.8 14-4c4.3 1.6 6.5 5.6 8 10c1.8 5.5 .3 10.7-2 16c-2.3 5.1-4.9 9.5-10 12c-6.5 3.2-12.9-.7-20-2c-5.8-1.1-10.1-4.8-16-4c-5.7 .8-8.2 8.7-14 8c-6.1-.7-10.7-6-12-12Z", c.body, c.line, `${flat("M86 66c-2.3 5.1-4.9 9.5-10 12c-6.5 3.2-12.9-.7-20-2c-5.8-1.1-10.1-4.8-16-4c-5.7 .8-8.2 8.7-14 8c4.3-5 5.5-12.5 12-14c4.3-1 7.6 1.7 12 2c7.9 .6 14.1-1.7 22-2c5-.2 9 0 14 0Z", B)}${ink("M23 55c.4 4 .6 7 1 11M30 52.4c.7 4.9 1.3 8.7 2 13.6M37 52.4c.7 4.5 1.3 8.1 2 12.6M44 53.4c.7 3.8 1.3 6.8 2 10.6M51 53.4c.4 3.1 .6 5.5 1 8.6M58 51c.4 2.5 .6 4.5 1 7M64.6 48c.3 1.8 .5 3.2 .8 5", STRIPE, 3.6)}`)}
+      ${shape("M20 58c5 2.9 11.5 2.8 14 8c2.2 4.6 .4 9.2-1 14c-1.2 3.9-4.2 6.1-5 10c-.9 4.2-2.2 9.1 1 12c2.2 2 6.3-.4 8 2c1.1 1.5 .6 3.2 1 5l-18 0c0-5.4 1.1-9.7 0-15c-1-4.6-3.7-7.5-5-12c-1.2-4.2-1.3-7.7-2-12", c.body, c.line)}
+      ${ink("M25 58c-.4 4.3-.6 7.7-1 12M31 62c-1.1 5-1.9 9-3 14", STRIPE, 3.4)}
+      ${ink("M28 109c0-1.1 0-1.9 0-3M33 109c0-1.1 0-1.9 0-3", c.line, 1.3)}
+      ${shape("M60.5 72c.4 8 1.3 14.2 1 22.2c-.2 4.3-2.8 7.9-1 11.8c.5 1.2 1.1 2.1 2 3c2.9 2.7 8.1 2.7 11 0c.9-.9 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-2-3.2-1.6-6.4-2-10.2c-.8-7.2 .6-13 1-20.3", c.body, c.line)}${ink("M70 109c0-.9 0-1.7 0-2.6M72.9 109c0-.9 0-1.7 0-2.6", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M68 26c-1.4-5-6.6-9.4-4-14c1.5-2.7 3.9-4.9 7-5c4.1-.1 6.3 4.3 8 8c1.7 3.6 .6 7 1 11", c.body, c.line)}
+      ${flat("M70 24c-3.6-.5-4.4-7.2-2-10c.8-1 1.7-1.7 3-2c3.3-.7 6.1 4.8 5 8c-.9 2.4-3.4 4.4-6 4Z", D)}
+      ${shape("M80 22c.7-4.3-1.4-9.3 2-12c1.8-1.4 3.8-2.4 6-2c3.8 .7 4.3 6.1 4 10c-.3 3.2-2.6 5.1-4 8", c.body, c.line, 2.2)}
+      ${flat("M84 40c0-11 16.6-21.7 26-16c8.7 5.2 9.4 21.1 2 28c-4.8 4.5-11.9 6.5-18 4c-6.3-2.6-10-9.2-10-16Z", MAW)}
+      ${flat("M88 50c-.3-4.6 5.4-7.7 10-8c4-.3 9 1.1 10 5c.6 2.5-.4 4.9-2 7c-2.7 3.5-7.9 4.7-12 3c-3.1-1.3-5.8-3.7-6-7Z", TONGUE)}
+      ${shape("M112 50c0 2.5 1 4.7 0 7c-1.4 3.1-4.8 3.9-8 5c-4.8 1.7-9 .4-14 0c-5.1-.4-9.4 .2-14-2c-3.3-1.5-5.1-3.8-8-6", c.body, c.line)}
+      ${flat("M94.3 57.4l1.7-3.6l1.7 3.6ZM100.3 56l1.7-3.6l1.7 3.6ZM106.3 53.4l1.7-3.6l1.7 3.6Z", TEETH)}
+      ${shape("M66 52c-.7-5.8-3-10.3-2-16c.9-5.1 1.9-9.9 6-13c3.5-2.7 7.6-2.8 12-3c4.4-.2 7.7 1.5 12 2c5 .6 9.3-.8 14 1c2.7 1 6 1.3 7 4c.7 2.1-.6 3.8-1 6c-3.6 1.4-6.5 2.4-10 4c-3.7 1.6-6.9 2.4-10 5c-2.7 2.3-3.8 5.1-6 8", c.body, c.line)}
+      ${flat("M94.3 40.4l1.7 3.8l1.7-3.8ZM100.3 37.4l1.7 3.8l1.7-3.8ZM106.3 34.6l1.7 3.8l1.7-3.8Z", TEETH)}
+      ${flat("M66 46c1.8-3.2 6.3-2.3 10-2c3.9 .3 9.8 .1 10 4c.2 2.6-2 4.4-4 6c-2.9 2.3-6.6 3.3-10 2c-3.9-1.5-8.1-6.3-6-10Z", B)}
+      ${shape("M110 22.6c2.5 .9 6.3-.2 7 2.4c.5 1.9-1.3 3.2-2 5c-2.2-.7-5 0-6-2c-.9-1.8 .6-3.5 1-5.4Z", INK, c.line, 1.2)}
+      ${flat("M74 30c3.6-1.8 6-5.2 10-5c3.2 .2 7.2 .9 8 4c.7 2.8-1.7 5.3-4 7c-2.9 2.1-6.9 2.9-10 1c-2.5-1.5-2.6-4.5-4-7Z", B, 0.7)}
+      ${look(c, 83, 31.4, 3.6)}</g></g>`; },
 
-  // ── Diprotodon — giant wombat: heavy round body, short stout legs, blunt bear-ish face, small ears ─
-  diprotodon: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M90 90 q6 0 6 8" fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/></g>
-    <g class="breathe">
-      <path d="M34 92 C32 66 48 56 66 56 C86 56 96 68 96 88 C96 96 88 100 76 100 L76 108 L64 108 L64 100 L52 100 L52 108 L42 108 L42 96 C36 96 34 94 34 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 94 Q66 102 86 92 Q66 98 46 94 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 46, 68, 94, 11, 14, true)}</g>
-    <g class="head-tilt">
-      <ellipse cx="44" cy="43" rx="5.2" ry="5.6" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      ${mirror(`<ellipse cx="44" cy="43" rx="5.2" ry="5.6" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>`)}
-      <path d="M42 56 C36 40 52 32 60 32 C68 32 84 40 78 56 C84 60 84 70 76 74 C70 64 50 64 44 74 C36 70 36 60 42 56 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 62 C44 70 48 78 60 78 C72 78 76 70 72 62 Q60 58 48 62 Z" fill="${B}"/>
-      <path d="M54 70 Q60 74 66 70 Q60 73 54 70 Z" fill="${c.shade}"/>
-      <path d="M58 66 l4 0 l-2 3 Z" fill="${INK}"/>
-      ${eye(52, 54, 3, eyeInk(c))}${eye(68, 54, 3, eyeInk(c))}</g>`; },
+  // Diprotodon: a wombat the size of a rhino, barrel body, short thick legs turned in, big nose and two chisel teeth
+  diprotodon: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(4.2 4.4) scale(0.922)">
+    <g class="breathe">${shape("M34 86c.4 4.3 1.5 7.7 1 12c-.2 1.8-1.5 3.2-1 5c.3 1.3 1.1 2.1 2 3c3.9 4.2 12.1 4.2 16 0c.9-.9 2-1.7 2-3c.1-1.7-1.9-2.2-3-3.5c-.7-.9-1.4-1.5-2-2.5c-1.9-3.5 .6-7 1-11", D, c.line)}${ink("M48.5 106c0-.9 0-1.7 0-2.6M51.4 106c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${shape("M73 86c.4 4.3 1.5 7.7 1 12c-.2 1.8-1.5 3.2-1 5c.3 1.3 1.1 2.1 2 3c3.5 3.6 10.5 3.6 14 0c.9-.9 2-1.7 2-3c.1-1.7-1.9-2.2-3-3.5c-.7-.9-1.4-1.5-2-2.5c-1.9-3.5 .6-7 1-11", D, c.line)}${ink("M85.5 106c0-.9 0-1.7 0-2.6M88.4 106c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      <g class="tail-wag">${shape("M12 72c-2.5 .7-5.5-.1-7 2c-1.7 2.3 .6 5.1 1 8c2.9 .7 5.1 1.3 8 2", c.body, c.line, 2.2)}</g>
+      ${torso("M10 78c-1.6-7.8-1.2-14.7 2-22c3.1-7 7.6-11.9 14-16c6.9-4.4 13.8-5.3 22-6c7.9-.7 14.6-1 22 2c6.7 2.7 12.1 5.9 16 12c3.9 6.2 4.5 12.7 4 20c-.5 6.8-1.5 12.9-6 18c-5.6 6.3-13.7 6.3-22 8c-9.2 1.9-16.7 1.6-26 1c-7.3-.5-14.6 1.9-20-3c-4.1-3.7-4.9-8.6-6-14Z", c.body, c.line, `${flat("M84 86c-5.6 6.3-13.7 6.3-22 8c-9.2 1.9-16.7 1.6-26 1c-7.3-.5-14.6 1.9-20-3c3.6-2.9 5.9-5.9 10-8c9-4.5 18.1 1.7 28 0c10.6-1.8 22.2-19 28-10c2.4 3.7 1.3 7.7 2 12Z", B)}${ink("M28 50c-1.1 3.2-1.9 5.8-3 9M42 45c-1.1 3.2-1.9 5.8-3 9M56 44c-.7 3.2-1.3 5.8-2 9M22 66c-.7 3.2-1.3 5.8-2 9M36 64c-1.1 3.2-1.9 5.8-3 9M50 62c-1.1 3.2-1.9 5.8-3 9", c.line, 1.8, 0.35)}`)}
+      ${shape("M16.5 80c.4 6.3 1.4 11.1 1 17.4c-.2 3.1-2.2 5.7-1 8.6c.5 1.2 1.1 2 2 3c4.6 5.1 14.4 5.1 19 0c.9-1 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.3-2.1-1.5-4.1-2-6.5c-1.1-5.7 .6-10.3 1-16", c.body, c.line)}${ink("M34 109c0-.9 0-1.7 0-2.6M36.9 109c0-.9 0-1.7 0-2.6", c.line, 1.2)}
+      ${shape("M57 80c.4 6.3 1.4 11.1 1 17.4c-.2 3.1-2.2 5.7-1 8.6c.5 1.2 1.1 2 2 3c4.4 4.8 13.6 4.8 18 0c.9-1 2-1.7 2-3c.1-1.7-2.1-2.1-3-3.5c-1.3-2.1-1.5-4.1-2-6.5c-1.1-5.7 .6-10.3 1-16", c.body, c.line)}${ink("M73.5 109c0-.9 0-1.7 0-2.6M76.4 109c0-.9 0-1.7 0-2.6", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M70 38c-2.9-2.9-6.5-4.2-8-8c-1.3-3.4-2.7-7.6 0-10c2.4-2.2 6-1.2 9 0c4.3 1.6 5.1 6.4 8 10", c.body, c.line)}
+      ${flat("M71 33c-2.7 .7-5.1-3.2-5-6c.1-1.1 .3-2.1 1-3c2.1-2.6 8.1 2.9 7 6c-.5 1.4-1.5 2.6-3 3Z", D)}
+      ${shape("M84 30c.7-3.6-.9-7.7 2-10c2.3-1.8 5.5-2.4 8-1c2.7 1.5 3 4.9 3 8c0 3.1-1.9 5.1-3 8", c.body, c.line, 2.2)}
+      ${shape("M64 72c-1.4-6.5-4.2-11.4-4-18c.2-5.9 .5-11.2 4-16c3.1-4.2 7-6.7 12-8c4.9-1.3 9.2-.5 14 1c4.8 1.5 8.1 3.9 12 7c3.6 2.8 6.8 5 9 9c2.4 4.2 3.2 8.2 3 13c-.2 4.9-.8 9.3-4 13c-3.1 3.7-7.3 4.9-12 6c-4.9 1.2-9-.3-14 0c-3.6 .2-6.4 .6-10 1", c.body, c.line)}
+      ${flat("M113 63c-1.8-3.7-6.9-3-11-3c-4.6 .1-8.3 1.4-12 4c-3.8 2.6-8.4 5.4-8 10c.2 1.9 .8 3.5 2 5c3.2 3.9 9.1 1.2 14 0c4.7-1.1 9.1-2.1 12-6c2.3-3 4.7-6.6 3-10Z", B)}
+      ${shape("M101 40c3.6 1.1 7 .8 10 3c3.1 2.3 6.7 5.2 6 9c-.5 2.8-2.3 5.1-5 6c-3.4 1.1-6.6-1.4-9-4c-3.5-3.7-1.3-9-2-14Z", INK, c.line, 1.4)}
+      ${ink("M108 47c1.1 .6 1.9 1 3 1.6", "#8a8f98", 1.6)}
+      ${shape("M104 69c0 3.6-3.1 8.2 0 10c2.2 1.3 4.5-.6 7-1l.6-11", IVORY, c.line, 1.9)}
+      ${ink("M107.6 70c0 2.9 0 5.1 0 8", c.line, 1.2)}
+      ${ink("M113 65c-3.2 1.7-5.4 4.5-9 4.6c-3.5 .1-5.8-2.3-9-3.6", c.line, 2)}
+      ${look(c, 86, 48, 4)}
+      <ellipse cx="80" cy="60" rx="3.6" ry="2" fill="${c.shade}" opacity="0.55"/></g></g>`; },
 
-  // ── Short-faced Bear — bear on TALL long legs, short blunt face, upright imposing stance ─────────
-  shortfacedbear: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M84 72 q7 2 5 10" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/></g>
-    <g class="breathe">
-      <path d="M42 72 C40 52 52 44 62 44 C80 44 88 54 88 70 C88 80 82 84 76 84 L78 110 L68 110 L68 84 L52 84 L50 110 L40 110 L42 82 C38 80 42 76 42 72 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 76 Q62 84 82 74 Q66 80 50 76 Z" fill="${B}" opacity=".8"/>
-      <ellipse cx="45" cy="108" rx="6.5" ry="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <ellipse cx="73" cy="108" rx="6.5" ry="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/></g>
-    <g class="head-tilt">
-      <path d="M40 34 Q38 24 46 26 Q49 32 47 38 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      ${mirror(`<path d="M40 34 Q38 24 46 26 Q49 32 47 38 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>`)}
-      <path d="M38 42 C34 26 52 20 60 20 C68 20 86 26 82 42 C88 46 88 54 80 58 C76 50 44 50 40 58 C32 54 32 46 38 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M51 47 C48 51 53 55 60 55 C67 55 72 51 69 47 Q60 44 51 47 Z" fill="${B}"/>
-      <path d="M54 50 Q60 53 66 50 Q60 52 54 50 Z" fill="${c.shade}"/>
-      <path d="M57 46 l6 0 l-3 4 Z" fill="${INK}"/>
-      ${eye(47, 41, 3, eyeInk(c))}${eye(73, 41, 3, eyeInk(c))}</g>`; },
+  // Short-faced bear: racing on long slim legs, high shoulders, pug-short muzzle, lean for a bear
+  shortfacedbear: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(7.9 9.4) scale(0.906)">
+    <g class="breathe">${shape("M28 62c-1.4 5-1 9.7-4 14c-2.6 3.8-7.2 4.3-10 8c-2.8 3.7-6.5 7.6-5 12c1 2.9 3.8 3.8 6 6l-7 5c-2.5-3.2-5.8-5.1-7-9c-1.7-5.7 1.4-10.7 4-16c2.4-4.9 6.6-7.2 9-12c2.1-4.1 2.6-7.7 4-12", D, c.line)}
+      ${shape("M66 56c-1.4 5-1.3 9.5-4 14c-2.6 4.4-7.4 5.6-10 10c-2.3 3.9-6 7.9-4 12c1.4 2.8 4.5 3.2 7 5l-6 6c-3.2-2.5-7.1-3.4-9-7c-2.7-5.1-.1-10.6 2-16c2.2-5.8 6.4-9 10-14", D, c.line)}
+      <g class="tail-wag">${shape("M16 50c-2.5-.7-4.7-3.3-7-2c-2.3 1.3-2.7 4.5-2 7c.9 3.3 5.1 3.2 8 5", c.body, c.line, 2.2)}</g>
+      ${torso("M12 60c-1.1-5.1 .4-10.2 4-14c4.1-4.3 10.1-3.3 16-4c5.7-.7 10.5 1.7 16 0c5.9-1.8 8.1-8.2 14-10c5.5-1.7 10.8-2.5 16 0c5.1 2.4 8.4 6.6 10 12c1.7 5.6 .8 10.9-2 16c-2.7 4.9-6.7 8.1-12 10c-6.8 2.5-12.8-1.2-20-2c-5.8-.7-10.3-2.9-16-2c-5.4 .8-8.6 6.8-14 6c-6-.9-10.7-6-12-12Z", c.body, c.line, `${flat("M86 60c-2.7 4.9-6.7 8.1-12 10c-6.8 2.5-12.8-1.2-20-2c-5.8-.7-10.3-2.9-16-2c-5.4 .8-8.6 6.8-14 6c3.6-3.6 5.5-7.7 10-10c5.2-2.7 10.2-1.6 16-2c7.9-.6 14.1 0 22 0c5 0 9 0 14 0Z", B)}${ink("M30 48c-.7 2.9-1.3 5.1-2 8M42 47c-.7 2.9-1.3 5.1-2 8M54 44c-.7 3.2-1.3 5.8-2 9", c.line, 1.8, 0.35)}`)}
+      ${shape("M18 52c5.8 2.2 11 2.4 16 6c4.5 3.3 8.3 6.6 10 12c1.3 4.1 .7 7.7 0 12c-.7 4.5-4.3 7.5-4 12c.2 2.6 .3 5 2 7c2.4 2.7 7.6-.8 10 2c1.5 1.7 1.3 3.8 2 6l-21 0c-1.1-4-2.8-6.9-3-11c-.3-5.1 4.7-9.1 3-14c-1.2-3.6-4.2-5.4-7-8c-3.8-3.5-7.7-5.1-12-8", c.body, c.line)}
+      ${ink("M43 109c0-1.2 0-2.2 0-3.4M48.6 109c0-1.1 0-1.9 0-3", c.line, 1.4)}
+      ${shape("M76 50c2.9 4.3 5.1 7.7 8 12c2.9 4.3 5.5 7.4 8 12c2.6 4.8 1.9 10.4 6 14c2.4 2.1 5.5 2 8 4c2.2 1.8 3.2 3.8 5 6c-2.5 2.2-3.9 4.8-7 6c-4 1.6-8.3 1.3-12-1c-4.4-2.7-3.3-8.6-6-13c-3-4.8-6.2-7.8-10-12c-4.1-4.5-7.7-7.7-12-12", c.body, c.line)}
+      ${ink("M99 104c.7-1.4 1.3-2.6 2-4M104 103.6c.7-1.4 1.3-2.6 2-4", c.line, 1.4)}</g>
+    <g class="head-tilt">${shape("M74 26c-2.5-2.2-6-2.9-7-6c-1-3.1-.6-6.9 2-9c2.5-2 6-1.3 9 0c3 1.4 3.8 4.5 6 7", c.body, c.line)}
+      ${flat("M75 21c-1.8 0-3.7-1.2-4-3c-.3-1.6 .6-3.2 2-4c2.1-1.2 5.9 .6 6 3c.1 2-2 4-4 4Z", D)}
+      ${shape("M92 16c1.1-2.9 .3-6.5 3-8c2.5-1.4 5.8-.9 8 1c2.2 2 2.7 5.1 2 8c-.7 2.7-3.2 3.8-5 6", c.body, c.line, 2.2)}
+      ${shape("M70 50c-1.1-5.8-4-10.2-3-16c.9-5.2 3.1-9.4 7-13c3.8-3.5 7.9-5.5 13-6c4.8-.4 9 .4 13 3c3.9 2.5 5.5 6.1 8 10c2 3.1 4 5.4 5 9c1 3.8 1.6 7.4 0 11c-1.4 3.3-3.9 5.3-7 7c-3.8 2.1-7.7 1.4-12 2c-3.6 .5-6.4 .6-10 1", c.body, c.line)}
+      ${flat("M112 38c-2.2-2.6-5.6-3.3-9-3c-3.7 .3-6.5 2.2-9 5c-2.6 2.9-4.8 6.2-4 10c.7 3.2 2.9 5.8 6 7c3.4 1.3 6.8-.3 10-2c3.1-1.7 5.8-3.6 7-7c1.2-3.4 1.3-7.2-1-10Z", B)}
+      ${shape("M104 32c2.9 0 5.6-1.6 8 0c2 1.4 3.8 3.7 3 6c-.8 2.3-3.6 3.2-6 3c-2.1-.2-4-1.2-5-3c-1.1-1.9 0-3.8 0-6Z", INK, c.line, 1.2)}
+      ${flat("M100 45l13 0c-1.4 2.9-1 6.8-4 8c-2.3 1-5.1 .7-7-1c-2-1.7-1.3-4.5-2-7Z", MAW)}
+      ${ink("M97 43c2.5 1.1 4.3 2.7 7 3c3.3 .4 5.8-1.3 9-2", c.line, 1.9)}
+      ${flat("M101.3 45.6l1.7 3.6l1.7-3.6ZM108.3 45.2l1.7 3.6l1.7-3.6Z", TEETH)}
+      ${look(c, 92, 32, 3.8)}
+      ${ink("M85 26c2.5-.4 4.5-1.6 7-1c2 .5 3.2 1.9 5 3", c.line, 2.2)}</g></g>`; },
 
-  // ── Aurochs — wild ox: muscular, shoulder hump, big forward-curving pale horns, side profile ─────
-  aurochs: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M90 84 Q98 88 96 106" fill="none" stroke="${c.line}" stroke-width="3.6" stroke-linecap="round"/><path d="M94 104 q0 4 2 6 q3 -2 2 -6" fill="${INK}"/></g>
-    <g class="breathe">
-      <path d="M36 88 C34 68 46 58 56 56 C60 46 70 46 72 58 C86 60 94 70 94 84 C94 92 88 96 78 96 L78 108 L70 108 L70 96 L52 96 L52 108 L44 108 L44 90 C38 90 36 90 36 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 92 Q66 100 86 90 Q68 96 50 92 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 48, 70, 90, 8, 18, true)}</g>
-    <g class="head-tilt">
-      <path d="M46 46 C36 44 26 50 24 62 C22 70 30 72 36 68 C40 74 50 72 52 62 Q54 50 46 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M40 46 C30 36 14 40 12 30 Q26 30 40 40 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M48 46 C42 34 46 22 56 22 Q52 34 52 46 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M28 66 Q34 70 42 66" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M24 64 l-4 0 l4 3" fill="${INK}"/>
-      <ellipse cx="26" cy="62" rx="1.5" ry="1.1" fill="${INK}"/>
-      ${eye(42, 56, 2.8, eyeInk(c))}</g>`; },
+  // Aurochs: the wild ox, long horns sweeping forward, pale ring round the muzzle, stripe along the back, one hoof pawing
+  aurochs: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(7 4.4) scale(0.951)">
+    <g class="breathe"><g class="tail-wag">${tube("M14 54c-2.5 2.9-5.3 4.6-7 8c-2.6 5.2-.6 10.2-1 16", c.body, c.line, 3.4)}
+      ${shape("M3 75c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${shape("M32.5 80c.5 4.9 1.3 8.6 1.5 13.5c.2 4.9-.3 8.6-.5 13.5l9 0c-.2-4.9-.7-8.6-.5-13.5c.2-4.9 1-8.6 1.5-13.5", D, c.line)}${shape("M33.9 102l-1.4 5l12 0l-2.2-5Z", HOOF, c.line, 1.8)}
+      ${shape("M72 74c3.6 1.4 6.6 2.1 10 4c3.1 1.8 6.9 2.6 8 6c1.2 3.7-2.3 6.5-4 10c-1.9 3.8-3.8 6.4-6 10l-8-5c2.2-3.2 7.4-5.4 6-9c-1.2-3-5.1-2.6-8-4", D, c.line)}
+      ${shape("M79 93l-5 8l7 5l5-10Z", HOOF, c.line, 1.7)}
+      ${torso("M12 64c-.4-5.1-.5-10.2 3-14c3.8-4.1 9.5-2.9 15-4c5.7-1.1 10.6 .2 16-2c6.1-2.6 7.6-10.3 14-12c5.6-1.5 11-.9 16 2c5.4 3.1 8.4 8 10 14c1.7 6.3 .3 11.9-2 18c-2.6 6.7-5.6 12.6-12 16c-7 3.7-14.1-.3-22 0c-8.7 .3-16.1 5.7-24 2c-8-3.7-13.2-11.2-14-20Z", c.body, c.line, `${flat("M84 66c-2.6 6.7-5.6 12.6-12 16c-7 3.7-14.1-.3-22 0c-8.7 .3-16.1 5.7-24 2c6.5-2.9 11.3-5.6 18-8c8.4-3 15.4-3.8 24-6c5.8-1.4 10.2-2.6 16-4Z", B)}${flat("M14 52c-.4-6.1 10.1-4.1 16-5.4c5.7-1.3 10.6 .2 16-2c6.1-2.5 7.7-9.8 14-11.6c4.2-1.2 9.8-3.7 12 0c2.5 4.3-7.8 4.2-12 7c-4.9 3.3-7.5 7.7-13 10c-5.7 2.4-11 .5-17 2c-5.2 1.3-10.5 9-14 5c-1.3-1.5-1.9-3.1-2-5Z", tint(c.body, 0.4), 0.85)}`)}
+      ${shape("M18 54c5.8 4.3 13.6 5.2 16 12c1.7 4.8 0 9-1 14c-.7 3.7-2.3 6.3-3 10c-1.3 6.7 0 12.2 0 19l-11 0c0-6.8 2-12.5 0-19c-1.2-3.9-3.7-6.2-5-10c-1.6-4.8-1.3-9-2-14", c.body, c.line)}
+      ${shape("M19.4 104l-1.4 5.4l14 0l-2-5.4Z", HOOF, c.line, 1.7)}
+      ${shape("M53.5 74c.5 6.3 1.3 11.2 1.5 17.5c.2 6.3-.3 11.2-.5 17.5l11 0c-.2-6.3-.7-11.2-.5-17.5c.2-6.3 1-11.2 1.5-17.5", c.body, c.line)}${shape("M54.9 104l-1.4 5l14 0l-2.2-5Z", HOOF, c.line, 1.8)}</g>
+    <g class="head-tilt">${shape("M84 38c2.9-2.2 5.5-3.4 8-6c2.9-3.1 5.4-5.8 6-10c.5-3.6-1.3-6.4-2-10c3.6 2.2 7.5 2.6 10 6c3 4.1 3.3 9.1 2 14c-1.4 5.4-5.4 8.8-10 12c-2.6 1.9-5.1 2.6-8 4", IVORY, c.line, 2.1)}
+      ${flat("M96 13c3.2 1.8 7.3 1.7 9 5c1 1.9 2.2 4.2 1 6c-1.7 2.5-6-.7-8-3c-2-2.2-1.3-5.1-2-8Z", D)}
+      ${shape("M68 48c-4.3 0-7.7 0-12 0c1.4-3.6 .9-7.7 4-10c3.5-2.6 7.7 0 12 0", c.body, c.line, 2.2)}
+      ${shape("M66 66c0-6.5-1.7-11.7 0-18c1.3-4.7 2.1-9.1 6-12c4.1-3 9.2-3.6 14-2c4.8 1.6 6.9 6 10 10c3.6 4.6 5.3 8.9 8 14c1.9 3.6 4.7 6 5 10c.3 3.7-.5 7.2-3 10c-2.6 2.9-6.1 4.1-10 4c-4-.1-6-5-10-5c-3.1 0-5.1 1.9-8 3", c.body, c.line)}
+      ${flat("M109 68c-1.4-4.3-6.5-6.6-11-6c-3.6 .5-6.1 2.9-8 6c-1.8 2.8-3.3 5.9-2 9c1.3 3.1 4.6 4.6 8 5c3.8 .5 7.4-1.1 10-4c2.5-2.8 4.2-6.4 3-10Z", B)}
+      ${shape("M99 63c3.2 .7 6.7-.4 9 2c1.8 1.9 3.5 4.8 2 7c-1.4 2.1-4.6 1.9-7 1c-3.6-1.4-2.6-6.4-4-10Z", INK, c.line, 1.3)}
+      ${ink("M106 76.6c-2.5 .1-4.6 1.2-7 .4c-2.2-.7-3.2-2.6-5-4", c.line, 1.8)}
+      ${shape("M74 36c.7-4.3 .1-8.1 2-12c2.2-4.6 5.4-7.7 10-10c4.6-2.3 9-1.3 14-2c-2.9 2.9-5.6 4.7-8 8c-2.4 3.3-4.3 6-5 10c-.6 3.6 .6 6.4 1 10", IVORY, c.line, 2.2)}
+      ${flat("M85.6 15c-1.3-4.8 8.6-1.9 13.4-3c-2.9 2.9-4 8.7-8 8c-2.6-.5-4.7-2.4-5.4-5Z", D)}
+      ${shape("M70 41c1.4-3.2 1.3-6.7 4-9c3.8-3.3 9.8-3.8 14-1c3.1 2.1 3.2 5.8 5 9l-5 5l-4-5l-4 6l-4-6Z", c.shade, c.line, 2)}
+      ${look(c, 85, 54, 3.9)}</g></g>`; },
 
-  // ── Gigantopithecus — giant ape sitting, sagittal-crest head, flat face, long resting arms ──────
-  gigantopithecus: (c) => { const B = belly(c); return `
-    <g class="breathe">
-      <path d="M32 104 C28 76 40 60 60 60 C80 60 92 76 88 104 Q60 110 32 104 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 96 C44 82 48 72 60 72 C72 72 76 82 74 96 Q60 102 46 96 Z" fill="${B}" opacity=".85"/>
-      <ellipse cx="48" cy="105" rx="8" ry="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <ellipse cx="72" cy="105" rx="8" ry="4" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/></g>
-    <g class="tail-wag">
-      <path d="M36 66 C22 72 16 92 22 104 C28 106 34 102 32 94 C30 84 36 76 44 72 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${mirror(`<path d="M36 66 C22 72 16 92 22 104 C28 106 34 102 32 94 C30 84 36 76 44 72 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>`)}</g>
-    <g class="head-tilt">
-      <path d="M56 26 Q60 18 64 26" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M42 46 C42 28 60 26 60 26 C60 26 78 28 78 46 C78 62 68 66 60 66 C52 66 42 62 42 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      ${mirror(`<ellipse cx="43" cy="44" rx="3.6" ry="5.4" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>`)}
-      <ellipse cx="43" cy="44" rx="3.6" ry="5.4" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M48 46 C48 36 60 34 60 34 C60 34 72 36 72 48 C72 60 66 62 60 62 C54 62 48 58 48 46 Z" fill="${B}"/>
-      <path d="M52 44 q4 -3 8 0 M60 44 q4 -3 8 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M56 50 q4 3 8 0 M58 49 v3 M62 49 v3" stroke="${c.line}" stroke-width="1.4" fill="none"/>
-      <path d="M52 55 Q60 60 68 55" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eyes(53, 67, 44, 2.7, eyeInk(c))}</g>`; },
+  // Gigantopithecus: the giant ape seated front-on with bamboo in hand, crested crown, heavy brow, enormous arms
+  gigantopithecus: (c) => { const B = belly(c); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.4 6.1) scale(0.903)">
+    <g class="breathe">${shape("M40 86c-5.8-.7-10.4-3.6-16-2c-4.7 1.4-8.9 3.6-11 8c-1.8 3.9-2.2 8.3 0 12c2.3 3.9 6.7 4.8 11 6c6.2 1.8 12.3 2.2 18-1c3.6-2 5.1-5.1 8-8", c.body, c.line)}${shape("M24 98c-3.1-1-6.2-2.6-9-1c-2.5 1.4-4 4.1-4 7c0 2.9 1.7 5.2 4 7c3.7 2.9 9.1 2.6 13 0c2.6-1.7 5.2-3.9 5-7c-.2-3.9-5.3-4.7-9-6Z", SKIN, c.line, 2.2)}${ink("M17.6 111c.1-1.4 .3-2.6 .4-4M23 111c0-1.4 0-2.6 0-4", c.line, 1.4)}${mirror(`${shape("M40 86c-5.8-.7-10.4-3.6-16-2c-4.7 1.4-8.9 3.6-11 8c-1.8 3.9-2.2 8.3 0 12c2.3 3.9 6.7 4.8 11 6c6.2 1.8 12.3 2.2 18-1c3.6-2 5.1-5.1 8-8", c.body, c.line)}${shape("M24 98c-3.1-1-6.2-2.6-9-1c-2.5 1.4-4 4.1-4 7c0 2.9 1.7 5.2 4 7c3.7 2.9 9.1 2.6 13 0c2.6-1.7 5.2-3.9 5-7c-.2-3.9-5.3-4.7-9-6Z", SKIN, c.line, 2.2)}${ink("M17.6 111c.1-1.4 .3-2.6 .4-4M23 111c0-1.4 0-2.6 0-4", c.line, 1.4)}`)}
+      ${shape("M60 38c7.3 0 13.5 .5 20 4c6.3 3.4 11.4 7.4 14 14c2.9 7.4 .2 14.3-2 22c-2.2 7.7-3.7 15-10 20c-6.4 5-13.9 5-22 5c-8.1 0-15.6 0-22-5c-6.3-5-7.8-12.3-10-20c-2.2-7.7-4.9-14.6-2-22c2.6-6.6 7.7-10.6 14-14c6.5-3.5 12.7-4 20-4Z", c.body, c.line)}
+      ${flat("M60 52c5.9 0 12.1-.5 16 4c3.8 4.4 2.7 10.2 2 16c-.8 7-2.3 13.7-8 18c-3.1 2.3-6.1 4-10 4c-3.9 0-6.9-1.7-10-4c-5.7-4.3-7.2-11-8-18c-.7-5.8-1.8-11.6 2-16c3.9-4.5 10.1-4 16-4Z", B)}
+      ${ink("M60 60c0 3.6 0 6.4 0 10M48 71c2.5 1.1 4.5 1.9 7 3M72 71c-2.5 1.1-4.5 1.9-7 3", c.line, 1.7, 0.35)}</g>
+    ${shape("M88 2l6 0l3 96l-6 0Z", LEAF, c.line, 2)}
+    ${ink("M89 26c1.8 0 3.2 0 5 0M90.4 50c1.7 0 2.9 0 4.6 0M91 90c1.9 0 3.5 0 5.4 0", c.line, 1.7)}
+    ${shape("M91 14c3.2-3.2 4.5-8.1 9-9c3.7-.7 6.4 1.9 10 3c-2.9 2.5-4.4 5.8-8 7c-3.8 1.3-7-.6-11-1Z", LEAF, c.line, 1.9)}
+    ${shape("M93 34c3.6-2.5 5.6-6.6 10-7c4.3-.4 7 3.2 11 5c-3.6 2.2-5.8 5.6-10 6c-4.2 .4-7-2.6-11-4Z", LEAF, c.line, 1.9)}
+    <g class="breathe">${shape("M36 44c-5.8 2.2-11 2.4-16 6c-5.9 4.2-9.8 9.1-12 16c-1.9 6.2-2 11.8 0 18c1.9 5.9 4.8 10.6 10 14c3.8 2.5 7.8 5.7 12 4c3.3-1.4 5.7-4.4 6-8c.4-4.6-6.5-5.6-8-10c-1.4-4.1-1.5-8 0-12c1.8-4.8 6.4-6.4 10-10", c.body, c.line)}
+      ${shape("M20 90c-2.9 2.7-2.7 7.4-1 11c1.4 3 3.8 5.1 7 6c3.5 1 7.4 .6 10-2c2.6-2.6 3.3-6.6 2-10c-1.3-3.4-4.5-5-8-6c-3.5-1-7.4-1.5-10 1Z", SKIN, c.line, 2.2)}
+      ${ink("M26 106c.4-1.8 .6-3.2 1-5M31.4 106c.2-1.8 .4-3.2 .6-5", c.line, 1.4)}
+      ${shape("M84 44c5.8 2.2 10.8 2.8 16 6c5.4 3.3 10.6 6.1 13 12c1.6 4 2.6 8 1 12c-1.8 4.3-5.5 6.9-10 8c-5.1 1.2-10.3-.2-14-4c-2.2-2.3-5.1-5-4-8c.9-2.4 5.2-1.5 6-4c1.4-4-6.4-3.8-10-6", c.body, c.line)}
+      ${shape("M100 64c-2.7-2.5-6.6-3.5-10-2c-2.6 1.1-4.1 3.3-5 6c-1.1 3.5-.3 7.1 2 10c2.4 3 6.3 5.2 10 4c3.4-1.1 5.3-4.5 6-8c.7-3.7-.2-7.5-3-10Z", SKIN, c.line, 2.2)}
+      ${ink("M86 69c2.2 .4 3.8 .6 6 1M86.4 74.6c2 .1 3.6 .3 5.6 .4", c.line, 1.4)}</g>
+    <g class="head-tilt">${shape("M36 32c-2.2-1.1-3.7-3.7-6-3c-3.1 .9-2.6 6.1-1 9c1.3 2.3 3.8 2.6 6 4", SKIN, c.line, 2.1)}${mirror(`${shape("M36 32c-2.2-1.1-3.7-3.7-6-3c-3.1 .9-2.6 6.1-1 9c1.3 2.3 3.8 2.6 6 4", SKIN, c.line, 2.1)}`)}
+      ${shape("M60 4c3.9 0 6.7 2 10 4c4.3 2.7 7.1 5.8 10 10c3.1 4.5 4.9 8.6 6 14c1.2 5.6 2.1 10.7 0 16c-2.3 5.7-6.6 9.2-12 12c-4.6 2.3-8.8 3-14 3c-5.2 0-9.4-.7-14-3c-5.4-2.8-9.7-6.3-12-12c-2.1-5.3-1.2-10.4 0-16c1.1-5.4 2.9-9.5 6-14c2.9-4.2 5.7-7.3 10-10c3.3-2 6.1-4 10-4Z", c.body, c.line)}
+      ${flat("M60 27c3.4 0 4.6-4.6 8-5c3.8-.5 7.7 .9 10 4c2.1 2.9 1.5 6.4 1 10c-.5 3-2.8 4.9-3 8c-.2 3 2.7 5.1 2 8c-.9 3.7-4.6 5.3-8 7c-3.3 1.6-6.3 2-10 2c-3.7 0-6.7-.4-10-2c-3.4-1.7-7.1-3.3-8-7c-.7-2.9 2.2-5 2-8c-.2-3.1-2.5-5-3-8c-.5-3.6-1.1-7.1 1-10c2.3-3.1 6.2-4.5 10-4c3.4 .4 4.6 5 8 5Z", SKIN)}
+      ${ink("M41 28c3.2-1.2 5.5-3.4 9-3.4c3.9 0 6.1 4.4 10 4.4c3.9 0 6.1-4.4 10-4.4c3.5 0 5.8 2.2 9 3.4", c.line, 3)}
+      <ellipse cx="56.6" cy="43" rx="1.7" ry="1.3" fill="${INK}"/>
+      <ellipse cx="63.4" cy="43" rx="1.7" ry="1.3" fill="${INK}"/>
+      ${ink("M52 45c.7-1.8 .5-3.7 2-5c1.7-1.4 3.8-1 6-1c2.2 0 4.3-.4 6 1c1.5 1.3 1.3 3.2 2 5", c.line, 1.5, 0.6)}
+      ${ink("M50 51c3.6 1.3 6.2 3.6 10 3.6c3.8 0 6.4-2.3 10-3.6", c.line, 2)}
+      ${look(c, 50, 34, 3.7)}
+      ${look(c, 70, 34, 3.7)}
+      ${ink("M60 8c0 4.3 0 7.7 0 12M53 11c-.4 2.5-.6 4.5-1 7M67 11c.4 2.5 .6 4.5 1 7", c.line, 1.7, 0.4)}</g></g>`; },
 
-  // ── Arsinoitherium — rhino-like bulk with TWIN ENORMOUS nose horns rising together (front pair) ──
-  arsinoitherium: (c) => { const B = belly(c); return `
-    <g class="tail-wag"><path d="M90 86 q8 2 6 12" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><path d="M94 98 l2 5 l3 -4" fill="${c.shade}"/></g>
-    <g class="breathe">
-      <path d="M36 88 C34 64 48 54 66 54 C86 54 96 66 96 84 C96 92 90 96 80 96 L80 108 L72 108 L72 96 L52 96 L52 108 L44 108 L44 90 C40 90 36 90 36 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 92 Q68 100 88 90 Q68 96 48 92 Z" fill="${B}" opacity=".8"/>
-      ${legs(c, 48, 70, 90, 10, 18, true)}</g>
-    <g class="head-tilt">
-      <path d="M26 62 C22 50 30 40 42 40 C52 40 58 44 58 52 Q58 62 48 66 C40 70 30 70 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M28 46 C20 30 26 14 34 14 C36 26 34 38 36 48 Q32 50 28 46 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M44 44 C40 28 46 12 54 12 C56 24 52 38 52 48 Q48 48 44 44 Z" fill="${IVORY}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 46 q3 -14 8 -20" fill="none" stroke="${HORNSH}" stroke-width="1.8" opacity=".7" stroke-linecap="round"/>
-      <path d="M24 62 Q30 66 38 63" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M24 62 l-4 -1 l4 3" fill="${INK}"/>
-      <ellipse cx="26" cy="60" rx="1.5" ry="1.1" fill="${INK}"/>
-      ${eye(48, 56, 2.8, eyeInk(c))}</g>`; },
+  // Arsinoitherium: two gigantic hollow horns side by side rising from the nose, tiny knobs over the eyes, elephant legs
+  arsinoitherium: (c) => { const B = belly(c), D = deepen(c.shade, 0.14); return `<g stroke-linejoin="round" stroke-linecap="round" transform="translate(5.1 6.2) scale(0.918)">
+    <g class="breathe">${shape("M33 84c0 5 .5 8.9 0 13.8c-.2 2.2-1.9 4.1-1 6.2c.6 1.4 1.7 2.2 3 3c3.3 2.2 7.7 2.2 11 0c1.3-.8 2.5-1.6 3-3c.8-2.2-1.5-3.9-2-6.2c-1-4.9 0-8.8 0-13.8", D, c.line)}${ink("M37.2 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M40.7 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M43.9 106.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M65 84c0 5 .5 8.9 0 13.8c-.2 2.2-1.9 4.1-1 6.2c.6 1.4 1.7 2.2 3 3c3.3 2.2 7.7 2.2 11 0c1.3-.8 2.5-1.6 3-3c.8-2.2-1.5-3.9-2-6.2c-1-4.9 0-8.8 0-13.8", D, c.line)}${ink("M69.2 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M72.7 106.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M75.9 106.4c.5-.9 .3-2.4 1.3-2.4c1.1 0 .9 1.5 1.5 2.4", c.line, 1.2)}
+      <g class="tail-wag">${tube("M14 58c-2.2 2.9-4.9 4.6-6 8c-1.1 3.4 0 6.4 0 10", c.body, c.line, 3.4)}
+      ${shape("M5 73c-.5 2.9-2.1 5.1-1.5 8c.5 2.5 2.2 3.8 3.5 6c1.8-2.2 4.3-3.3 5-6c.8-2.8-.9-5.1-1.4-8", c.shade, c.line, 2)}</g>
+      ${torso("M10 72c-1.4-6.5 .2-12.6 4-18c3.9-5.6 9.6-7.8 16-10c6.8-2.4 12.8-1.7 20-2c6.5-.3 11.8-2 18 0c5.9 1.9 10.5 4.9 14 10c3.7 5.5 5.1 11.5 4 18c-1.1 6.7-4.6 11.9-10 16c-7 5.3-15.3 3.5-24 4c-10.1 .6-19.2 3-28-2c-6.6-3.8-12.4-8.5-14-16Z", c.body, c.line, `${flat("M86 70c-1.1 6.7-4.6 11.9-10 16c-7 5.3-15.3 3.5-24 4c-10.1 .6-19.2 3-28-2c8.6-2.2 15.4-3.5 24-6c8.7-2.5 15.3-5.4 24-8c5-1.5 9-2.6 14-4Z", B)}${ink("M26 54c-.7 3.2-1.3 5.8-2 9M38 50c-.7 3.6-1.3 6.4-2 10M50 50c-.7 3.6-1.3 6.4-2 10", c.shade, 2)}`)}
+      ${shape("M16.5 80c0 6.3 .5 11.2 0 17.4c-.2 3.1-2.5 5.9-1 8.6c.7 1.3 1.7 2.1 3 3c4.1 2.9 9.9 2.9 14 0c1.3-.9 2.3-1.6 3-3c1.4-2.8-1.5-5.5-2-8.6c-.9-6.2 0-11.1 0-17.4", c.body, c.line)}${ink("M21.9 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M26.2 108.4c.5-.9 .3-2.4 1.4-2.4c1 0 .8 1.5 1.3 2.4M30 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}
+      ${shape("M51.5 80c0 6.3 .5 11.2 0 17.4c-.2 3.1-2.5 5.9-1 8.6c.7 1.3 1.7 2.1 3 3c4.1 2.9 9.9 2.9 14 0c1.3-.9 2.3-1.6 3-3c1.4-2.8-1.5-5.5-2-8.6c-.9-6.2 0-11.1 0-17.4", c.body, c.line)}${ink("M56.9 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4M61.2 108.4c.5-.9 .3-2.4 1.3-2.4c1.1 0 .9 1.5 1.4 2.4M65 108.4c.5-.9 .4-2.4 1.4-2.4c1 0 .9 1.5 1.4 2.4", c.line, 1.2)}</g>
+    <g class="head-tilt">${shape("M96 54c1.4-6.5 2.1-11.6 4-18c1.8-5.9 2.9-10.7 6-16c2.6-4.4 5.8-7 9-11c.4 8.3 1.6 14.7 1 23c-.7 8.8-3.2 15.4-5 24", HORN, c.line, 2.2)}
+      ${shape("M64 46c-3.6 0-7 1.9-10 0c-3.3-2.1-6-6.7-4-10c1.9-3.2 6.4-2.7 10-2c4.5 .9 6.4 5.1 10 8", c.body, c.line)}
+      ${flat("M62 43c-1.3 1.8-4.6 .7-6-1c-1-1.1-1.5-2.6-1-4c.9-2.4 5.8-1.3 7 1c.7 1.3 .8 2.8 0 4Z", D)}
+      ${shape("M60 74c-1.1-5.8-3.5-10.2-3-16c.5-5.3 1-10.4 5-14c3.4-3.1 7.5-4.3 12-4c4.8 .3 7.6 4 12 6c5 2.3 9.3 3.3 14 6c4.2 2.4 8.3 3.9 11 8c2.9 4.3 4.3 9 3 14c-1 3.8-2.8 6.7-6 9c-4.1 3-8.9 2.2-14 2c-5.2-.2-8.9-3.4-14-3c-3 .2-5.1 1.3-8 2", c.body, c.line)}
+      ${flat("M114 74c-1.5-4.1-7.7-1.2-12-1c-4.4 .2-8.1 .1-12 2c-3.4 1.7-8.4 3.2-8 7c.4 4.4 7.6 2.7 12 3c5.1 .3 9.9 1 14-2c3.2-2.3 7.4-5.4 6-9Z", B)}
+      ${shape("M73 44c.4-2.9-1.2-6.1 1-8c1.7-1.4 4-1.8 6-1c3.4 1.3 1.3 6.4 2 10", IVORY, c.line, 2)}
+      ${shape("M80 56c0-7.2-.8-12.8 0-20c.8-6.6 1.4-11.9 4-18c2.4-5.5 5.8-9 9-14c2.9 7.2 6 12.5 8 20c1.9 7 2.7 12.7 3 20c.3 6.5-.6 11.5-1 18c-4 1.4-6.8 4.4-11 4c-5.6-.5-7.7-6.4-12-10Z", IVORY, c.line, 2.3)}
+      ${ink("M85 46c2.5 1.1 4.3 2.9 7 3c3.1 .1 5.1-1.9 8-3M86 36c2.2 1.1 3.6 3 6 3c2.4 0 3.8-1.9 6-3M88 26c1.4 .7 2.4 1.9 4 2c1.7 .1 2.8-1.3 4.4-2", c.line, 1.4, 0.45)}
+      ${ink("M112 76c-2.9 .9-5 2.6-8 2.6c-3 0-5.1-1.7-8-2.6", c.line, 1.9)}
+      <ellipse cx="110" cy="67" rx="1.6" ry="1.3" fill="${INK}"/>
+      ${look(c, 74, 59, 3.9)}</g></g>`; },
 };
-
-// roster metadata — every `n` slugifies (lowercase, [a-z0-9] only) to an ART_PREHISTORICMAMMALS key above
-export const ROSTER_PREHISTORICMAMMALS = [
-  { n: "Woolly Rhino",       e: "🦏", tier: 4, float: false },
-  { n: "Glyptodon",          e: "🐢", tier: 3, float: false },
-  { n: "Giant Ground Sloth", e: "🦥", tier: 3, float: false },
-  { n: "Dire Wolf",          e: "🐺", tier: 3, float: false },
-  { n: "Cave Bear",          e: "🐻", tier: 4, float: false },
-  { n: "Andrewsarchus",      e: "🐺", tier: 4, float: false },
-  { n: "Entelodont",         e: "🐗", tier: 3, float: false },
-  { n: "Chalicothere",       e: "🦍", tier: 3, float: false },
-  { n: "Uintatherium",       e: "🦏", tier: 3, float: false },
-  { n: "Basilosaurus",       e: "🐋", tier: 4, float: true  },
-  { n: "Doedicurus",         e: "🐢", tier: 3, float: false },
-  { n: "Irish Elk",          e: "🦌", tier: 4, float: false },
-  { n: "Paraceratherium",    e: "🦏", tier: 5, float: false },
-  { n: "Macrauchenia",       e: "🦙", tier: 3, float: false },
-  { n: "Thylacine",          e: "🐅", tier: 3, float: false },
-  { n: "Diprotodon",         e: "🐻", tier: 3, float: false },
-  { n: "Short-faced Bear",   e: "🐻", tier: 4, float: false },
-  { n: "Aurochs",            e: "🐂", tier: 3, float: false },
-  { n: "Gigantopithecus",    e: "🦍", tier: 4, float: false },
-  { n: "Arsinoitherium",     e: "🦏", tier: 3, float: false },
-];

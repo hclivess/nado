@@ -1,10 +1,11 @@
-// pets-art-hand.js — barrel that merges every hand-drawn per-animal art batch (static/pets-art/*.js) into
-// one map keyed by animal name-slug. pets.js does `Object.assign(ART, HAND_ART)`, so drawOf() prefers a
-// bespoke drawing over the legacy shared archetype. Add each new batch's import + spread as it lands.
+// pets-art-hand.js — merges every batch of drawings (static/pets-art/*.js) into one map: name-slug -> drawing.
 //
-// Batch module contract: `export const ART_<THEME> = { slug: (c,v) => "<svg inner markup>" }` (+ a matching
-// `ROSTER_<THEME>`). slug = animal name lowercased with everything but [a-z0-9] stripped (pets.js petSlug).
-// See the authoring spec in the session scratchpad (pet_art_spec.md / METHOD.md).
+// A batch exports `ART_<THEME> = { slug: (coat) => "<svg inner markup>" }`; the slug is the animal's name in lower case
+// with everything but [a-z0-9] stripped (pets.js petSlug), or its body kind. A drawing is a pure function of its coat
+// ({body, shade, line}), uses the 120×120 box of which the page shows 4..116, and marks its moving parts with the
+// classes pets.html animates: breathe, head-tilt, tail-wag, blink — never on an element that has its own `transform`.
+// Look at a batch with `node tools/pets_sheet.mjs <outdir> <batch>`; the contract is
+// tests/test_every_pet_has_its_own_drawing_inside_its_frame.mjs.
 import { ART_FARM } from "./pets-art/farm.js";
 import { ART_WOODLAND } from "./pets-art/woodland.js";
 import { ART_SAVANNA } from "./pets-art/savanna.js";
