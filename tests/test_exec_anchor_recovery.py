@@ -60,7 +60,7 @@ def t2_pin_guards():
 
 def t3_pin_adoption_effects():
     # what adopting does is driven in tests/test_a_donors_state_is_adopted_only_when_l1_attests_its_root.py
-    assert "_adopt_snapshot(ns, st, snap, root, by_anchor=True)" in _FN and "st._restore(" not in _FN
+    assert "_adopt_snapshot(session, ns, st, snap, root, by_anchor=True)" in _FN and "st._restore(" not in _FN
     assert "ANCHOR ADOPTION" in _FN, "adoption must be loud"
     tl = _SRC[_SRC.index("async def tail_loop"):]
     assert "_anchor_adopt(session, finalized)" in tl and "ANCHOR_ADOPT_EVERY" in tl, \

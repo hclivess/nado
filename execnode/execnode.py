@@ -2448,15 +2448,36 @@ def _snapshot_root(st, snap):
     return cand.state_root()
 
 
-def _adopt_snapshot(ns, st, snap, root, by_anchor=False):
+async def _own_windows(session, snap):
+    """The block hashes, reveals and beacons a fetched snapshot must carry, from OUR L1 (ops/settle_chain.windows_after).
+    Raises when L1 does not answer: the caller then keeps its state and tries again."""
+    from ops.settle_chain import windows_after
+    cursor = int(snap["cursor"])
+    doc = await _get_json(session, f"/settle_chain_inputs?sc={cursor}&cursor={cursor + 1}")
+    if not isinstance(doc, dict) or not isinstance(doc.get("hashes"), list) or not isinstance(doc.get("reveals"), dict):
+        raise L1Unavailable(f"no chain inputs for cursor {cursor}")
+    epoch, pending = cursor // _EPOCH_LENGTH, set()
+    for h in range(epoch * _EPOCH_LENGTH, cursor + 1):
+        block = await _get_json(session, f"/get_block?number={h}")
+        if not isinstance(block, dict) or "block_transactions" not in block:
+            pending = None
+            break
+        found = (_BA.reveal_in(tx) for tx in block["block_transactions"])
+        pending |= {rv[1] for rv in found if rv and str(rv[0]) == str(epoch + 1)}
+    held = ExecState.snapshot_view(snap["state"])
+    return windows_after(doc, pending, held)
+
+
+async def _adopt_snapshot(session, ns, st, snap, root, by_anchor=False):
     """Replace `st` with a fetched snapshot whose `root` the caller has already matched against L1. The one way a
     donor's state becomes ours: the boot fetch, the repair and the anchor recovery all end here."""
+    # INVARIANT: before anything of `st` changes, and never the donor's own: the root does not cover these windows
+    ring, reveals, beacons = await _own_windows(session, snap)
     st._restore(snap["state"])                     # carries cursor, last_div_epoch and the pools
+    st.block_hashes, st.randao_reveals, st.beacons = ring, reveals, beacons
     _asset_history_reset(ns)                       # INVARIANT: a replaced state restarts its asset history
-    # The donor serialized a LIVE state, so its block-hash ring can carry entries above the payload's own cursor.
-    # INVARIANT: drop them, as _rewind_to does — they once put a node in a 5-second rewind loop.
-    for h in [h for h in st.block_hashes if h > int(st.cursor)]:
-        st.block_hashes.pop(h, None)
+    # INVARIANT: the ring holds nothing above the cursor (windows_after ends there), as _rewind_to leaves it — a donor's
+    # live entries once put a node in a 5-second rewind loop.
     # PROVENANCE: L1 attests this exact (cursor, root), which supersedes whatever gaps or flags the donor carried.
     st.bootstrapped = True
     st.replay_gap = False
@@ -2495,7 +2516,7 @@ async def _maybe_bootstrap(session):
                 root = _snapshot_root(st, snap)
                 if (settled.get("state_root") == root
                         and int(settled.get("exec_cursor", -2)) == int(snap.get("cursor", -3))):
-                    _adopt_snapshot(ns, st, snap, root)
+                    await _adopt_snapshot(session, ns, st, snap, root)
                     print(f"[execnode] BOOTSTRAPPED ns={ns} from settled checkpoint cursor {st.cursor} "
                           f"root {root[:16]}… (verified against L1 quorum)", flush=True)
                     break
@@ -2547,7 +2568,7 @@ async def _repair_bootstrap(session):
                 if not (settled.get("state_root") == root
                         and int(settled.get("exec_cursor", -2)) == int(snap.get("cursor", -3))):
                     continue                           # stale or divergent donor — try the next one
-                _adopt_snapshot(ns, st, snap, root)
+                await _adopt_snapshot(session, ns, st, snap, root)
                 print(f"[execnode] REPAIR-BOOTSTRAPPED ns={ns} from {donor} at settled cursor "
                       f"{st.cursor} root {root[:16]}… (verified against L1 quorum) — provenance "
                       f"restored, settle attestations re-enabled", flush=True)
@@ -2702,7 +2723,7 @@ async def _anchor_adopt(session, finalized):
                 root = _snapshot_root(st, snap)
                 if (snap_cur, root) not in anchored:
                     continue                           # not the anchor lineage (or unattested) — next donor
-                _adopt_snapshot(ns, st, snap, root, by_anchor=True)
+                await _adopt_snapshot(session, ns, st, snap, root, by_anchor=True)
                 print(f"[execnode] ANCHOR ADOPTION ns={ns}: quorum frozen at {settled_cur} for "
                       f"{st.cursor - settled_cur}+ cursors — adopted the anchor lineage from {donor} at "
                       f"cursor {snap_cur} root {root[:16]}… (verified against the anchor's signed settle "

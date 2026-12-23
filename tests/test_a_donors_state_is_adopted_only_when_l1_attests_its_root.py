@@ -2,7 +2,8 @@
 
 Three paths fetch a state from another node: the first start, the repair of an incomplete state, and the recovery of a
 frozen quorum. They share _fetch_snapshot, _snapshot_root and _adopt_snapshot; this drives all three against a donor
-that serves a real snapshot, and against one that serves the same snapshot with a changed state.
+that serves a real snapshot, and against one that serves the same snapshot with a changed state. The block hashes,
+reveals and beacons a contract can read are outside the root, so they come from our own L1, whatever the donor sent.
 
 Run: python3 tests/test_a_donors_state_is_adopted_only_when_l1_attests_its_root.py
 """
@@ -25,7 +26,10 @@ donor.cursor = CUR
 donor.last_div_epoch = CUR // X._EPOCH_LENGTH - 1
 donor.dividend = {"someone": 5}
 donor.replay_gap = True                                       # flags of the donor's own history must not travel
-donor.block_hashes = {CUR: 0xaa, CUR + 7: 0xbb}     # serialized live: one entry above its own cursor
+donor.block_hashes = {CUR - 1: 0xbad, CUR: 0xaa, CUR + 7: 0xbb}     # serialized live: one entry above its own cursor
+EPOCH = CUR // X._EPOCH_LENGTH
+donor.randao_reveals = {EPOCH: {"invented"}, EPOCH + 1: {"early", "invented"}}
+donor.beacons = {EPOCH: 12345}                                # neither these nor the ring are in the root
 GOOD = {"cursor": CUR, "state": json.loads(json.dumps(donor._snapshot()))}
 ROOT = donor.state_root()
 FORGED = copy.deepcopy(GOOD)
@@ -60,7 +64,15 @@ class Session:
 
 
 SETTLED = {"state_root": ROOT, "exec_cursor": CUR}
+L1_UP = True
 async def l1(session, path):
+    if path.startswith("/settle_chain_inputs"):
+        assert path.endswith(f"sc={CUR}&cursor={CUR + 1}"), path
+        return {"sc": CUR, "hash_lo": CUR - 2, "hashes": [None, "cc", "aa"],
+                "reveals": {str(EPOCH - 1): ["r0"], str(EPOCH): ["r1", "r2"]}} if L1_UP else {"error": "busy"}
+    if path.startswith("/get_block?number="):
+        return {"block_transactions": [{"recipient": "duty", "data": {"reveal": {"target_epoch": EPOCH + 1, "secret": "early"}}},
+                                       {"recipient": "duty", "data": {}}, {"recipient": "bridge", "data": {"amount": 1}}]}
     return {"peers": ["10.0.0.1", "10.0.0.2", "fd00::5"]} if path == "/peers" else dict(SETTLED)
 async def no_wait(_s): pass
 X._get_json = l1
@@ -83,7 +95,9 @@ def fresh(cursor, **attrs):
 def adopted(st):
     stash = json.loads(X._settled_snapshots.get("default", "{}"))
     return {"root": st.state_root() == ROOT and st.cursor == CUR, "flags": st.bootstrapped and not st.replay_gap and st.attested == {},
-            "ring": all(h <= CUR for h in st.block_hashes), "stash": (stash.get("cursor"), stash.get("state_root")) == (CUR, ROOT)
+            "ring": st.block_hashes == {CUR - 1: 0xcc, CUR: 0xaa},
+            "reveals": st.randao_reveals == {EPOCH - 1: {"r0"}, EPOCH: {"r1", "r2"}, EPOCH + 1: {"early"}},
+            "beacons": st.beacons == {e: ExecState.exec_beacon_int(e, r) for e, r in ((EPOCH - 1, ["r0"]), (EPOCH, ["r1", "r2"]))}, "stash": (stash.get("cursor"), stash.get("state_root")) == (CUR, ROOT)
             and list(X._settled_history.get("default", {})) == [CUR],
             "saved": ExecState(st.path).cursor == CUR,
             "derived": (X.prov_states, X._prov_key, X._prov_last, X._prov_since_full, X._last_settled_cursor) == (None, None, None, 0, -1)}
@@ -113,6 +127,12 @@ s = Session({"10.0.0.1": FORGED, "10.0.0.2": FORGED, "fd00::5": {"error": "none"
 asyncio.run(X._repair_bootstrap(s))
 T.check("repair: with no attested donor the state stays as it was", st.cursor == 9000 and st.replay_gap and not st.bootstrapped)
 T.check("an IPv6 donor is addressed in brackets", any("http://[fd00::5]:" in u for u in s.asked), s.asked)
+
+L1_UP = False
+st = fresh(9000, replay_gap=True)
+asyncio.run(X._repair_bootstrap(Session(both)))
+T.check("while our own L1 cannot say what the windows hold, nothing is adopted", st.cursor == 9000 and st.replay_gap and not st.bootstrapped)
+L1_UP = True
 
 SETTLED = {"state_root": "00" * 32, "exec_cursor": 100}       # the quorum froze long ago
 far = CUR + X.ANCHOR_STALL_CURSORS

@@ -28,6 +28,7 @@ HOME = _harness.isolate("nado-test-settle-chain-")
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(os.path.join(HOME, "nado", d), exist_ok=True)
 import copy
+import json
 
 from genesis import create_indexers
 create_indexers()
@@ -127,6 +128,30 @@ T.check("1b. reveal-less epochs 4 and 5: beacon 4 was cached only once epoch 6 w
 T.check(f"1c. for every block 1..{N}, every BEACON epoch and every block height a call could read ({n_reads} reads) "
         "and every epoch's accrual, L1's derivation equals the exec node's, and L1 supplies no carry",
         not fails and n_reads > 10000, fails[:5])
+
+# ---- 1d. an exec node that adopts another's state fills its windows from L1 (settle_chain.windows_after)
+class Donor:
+    block_hashes, randao_reveals = {}, {}
+
+
+tip = N // L * L + 5 if N // L * L + 5 < N else N - 7
+st_w = ExecState(os.path.join(HOME, "st_w.json"))
+for b in BLOCKS[:tip + 1]:
+    h = b["block_number"]
+    while st_w.last_div_epoch < h // L - 1:
+        E = st_w.last_div_epoch + 1
+        st_w.accrue_dividend_epoch(*accrual(E), epoch=E)
+        st_w.last_div_epoch = E
+    block_apply.begin({"default": st_w}, h)
+    block_apply.dispatch({"default": st_w}, st_w, b, {}, set(), verbose=False)
+    block_apply.close({"default": st_w}, h, b["block_hash"])
+ahead = {rv[1] for b in BLOCKS[tip // L * L:tip + 1] for rv in map(block_apply.reveal_in, b["block_transactions"])
+         if rv and rv[0] == tip // L + 1}
+got = SC.windows_after(json.loads(json.dumps(SC.l1_inputs_doc(tip, tip + 1))), ahead, Donor)
+kept = {e: v for e, v in st_w.randao_reveals.items() if e >= min(st_w.beacons)}
+T.check("1d. the windows L1 gives an adopting node are the ones a replay to the same block holds",
+        got == (st_w.block_hashes, kept, st_w.beacons) and len(ahead) > 0,
+        [(sorted(a)[:2], sorted(a)[-2:], len(a)) for a in (*got, st_w.block_hashes, kept, st_w.beacons)])
 
 # ---- 2. the shadow run's path, on every 60-block span from a stash-like pre-state (the exec state AT the span's start)
 st2 = ExecState(os.path.join(HOME, "st2.json"))

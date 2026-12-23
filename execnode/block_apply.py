@@ -24,6 +24,17 @@ def begin(states_map, h):
             _st.cursor, _st.block_ts = h, chain_clock(h)
 
 
+def reveal_in(tx):
+    """(target epoch, secret) of the RANDAO reveal `tx` carries, standalone or merged into a duty, or None. The dispatch
+    below and an adopting node (execnode._own_windows) both read reveals through this."""
+    d = tx.get("data") or {}
+    if tx.get("recipient") == "duty":
+        d = d.get("reveal")
+    elif tx.get("recipient") != "reveal":
+        return None
+    return (d.get("target_epoch"), d.get("secret")) if d and isinstance(d, dict) else None
+
+
 def dispatch(states_map, default_state, block, resolved, refused, verbose=True):
     """Apply every exec-relevant tx of `block` in order. `resolved` maps a txid to (field, bytes) fetched from DA by the
     caller; `refused` holds the positions refused at the exec DA deadline. A tx that raises is skipped (logged); an
@@ -116,19 +127,20 @@ def dispatch(states_map, default_state, block, resolved, refused, verbose=True):
         elif r == "reveal":
             # RANDAO reveal (#randao): accumulate the secret into every namespace's beacon accumulator, so the
             # BEACON opcode can read the same grind-resistant chain randomness consensus derives.
-            d = tx.get("data") or {}
-            for _st in states_map.values():
-                _st.record_reveal(d.get("target_epoch"), d.get("secret"))
+            rv = reveal_in(tx)
+            if rv:
+                for _st in states_map.values():
+                    _st.record_reveal(*rv)
         elif r == "duty":
             # The live path emits attest/commit/reveal MERGED into one `duty` tx (core_loop), and L1 records
             # its carried reveal via reveal_put — but this loop only saw STANDALONE `reveal` txs, so every exec
             # BEACON was computed reveal-free (predictable + grind-able) AND mismatched L1's with-reveals value,
             # so a settle-with-proof over a BEACON contract could never pass the chain-read cross-check. Feed
             # the duty-carried reveal in exactly like a standalone one so the exec beacon == L1's.
-            rv = (tx.get("data") or {}).get("reveal")
+            rv = reveal_in(tx)
             if rv:
                 for _st in states_map.values():
-                    _st.record_reveal(rv.get("target_epoch"), rv.get("secret"))
+                    _st.record_reveal(*rv)
       except Exception as e:
         # A single malformed tx must never abort the block — that is the permanent-wedge bug. Skip it and
         # go on; the cursor still advances below. Deterministic: every node hits the same exception on the

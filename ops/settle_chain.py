@@ -244,6 +244,35 @@ def chain_from_doc(doc):
                           hash_at=lambda k: hashes[k - lo] if lo <= k < lo + len(hashes) else None)
 
 
+def windows_after(doc, pending, held):
+    """(block_hashes, randao_reveals, beacons) as ExecState holds them after block C, from l1_inputs_doc(C, C + 1): what an
+    exec node that adopts another node's state reads through BHASH and BEACON. Neither is in the exec root, so the attested
+    root says nothing about them, and a wrong one shows only when a contract reads it: this node's own L1 supplies both.
+    `pending`: the reveals for the next epoch in the current epoch's blocks up to C (None: a body is not held here), which
+    L1's own table may hold ahead of C. `held`: the donor's ExecState, used only for what this L1 does not hold — `pending`,
+    and the block hashes and reveals below a snapshot re-anchor (an epoch without reveals here reads the same way)."""
+    from execnode.state import ExecState
+    C = int(doc["sc"])
+    E, lo = C // EPOCH_LENGTH, int(doc["hash_lo"])
+    ring = {k: held.block_hashes[k] if hx is None else int(hx, 16)
+            for k, hx in enumerate(doc["hashes"], lo) if hx is not None or k in held.block_hashes}
+    reveals = {}
+    for e in sorted(int(e) for e in doc["reveals"] if int(e) <= E):
+        known = doc["reveals"][str(e)] or held.randao_reveals.get(e)
+        if known:
+            reveals[e] = set(known)
+    ahead = held.randao_reveals.get(E + 1) if pending is None else pending
+    if ahead:
+        reveals[E + 1] = set(ahead)
+    beacons = {}
+    for e in range(min(map(int, doc["reveals"]), default=E + 1), E + 1):
+        v = ExecState.exec_beacon_at(e, reveals.get, E)
+        if v is None:                                   # GAP-FREE, as advance_beacons keeps it
+            break
+        beacons[e] = v
+    return ring, reveals, beacons
+
+
 def compare_with_reference(ref, l1, blocks):
     """The places where `l1` (an L1-derived Chain) and `ref` (settle_b2.reference_chain, whose `seen` holds the exec
     node's beacons and block hashes as each block opened) disagree over the span `blocks` -> a list of strings, empty when
