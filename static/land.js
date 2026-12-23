@@ -5085,6 +5085,9 @@ function grassMeshes(gr) {
     matGrass = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, alphaTest: 0.5 });
     const card = TSL.texture(cardTex, TSL.uv());
     matGrass.colorNode = shadeByClouds(card.rgb.mul(TSL.instanceColor));            // the painted blades in the clump's own tint
+    // …and a blade in shade gets the sun its neighbours scatter, as a crown's leaf does (LEAF_SCATTER): with the sky's fill alone
+    // 12 % of the ground's green in the town photo was under 6 of 255, where the reference pictures have 0-0.3 % (2026-12-23)
+    matGrass.emissiveNode = shadeByClouds(card.rgb.mul(TSL.instanceColor).mul(leafSun.rgb).mul(leafSun.scatter));
     matGrass.maskShadowNode = card.a.greaterThan(0.5);     // a blade's shadow, not its card's (see matForest)
     matGrass.opacityNode = card.a;
     matGrass.positionNode = swayed;
