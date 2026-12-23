@@ -1849,8 +1849,7 @@ async function refreshTitles() {
     // refresh (each 30 s, and after every wallet return) left a round trip in which the HUD still said "Your plot" but
     // Sell / Invite / Anchor found no title and told the owner to sign in or that the plot was someone else's (the land
     // walk, 2026-12-19: a Sell click landed in that gap and did nothing but "Sign in to gather and build").
-    // INVARIANT: no await between emptying `mine` and refilling it
-    // (tests/test_land_walk_invite_sell_reprice_and_take_a_plot_off_sale.mjs).
+    // INVARIANT: no await between emptying `mine` and refilling it.
     const me = net.me || dapp.me, now = new Set();
     if (me) {
       const h = await getAssets("/exec/assets?holder=" + encodeURIComponent(me));

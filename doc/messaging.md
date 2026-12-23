@@ -438,5 +438,4 @@ or put in someone else's mouth.
 **Organising** (all local, like the history): one list for direct messages and rooms, **search**, filters (**All /
 Direct / Rooms / Unread / Archived**), **pinned** first, then by last activity; per conversation **pin, mute** (out of the
 unread badge), **archive** and **mark unread**. On a phone the list and the conversation are one pane at a time.
-Tests: `tests/test_rooms_seal_for_members_and_hide_private_rooms_from_nodes.mjs` (the crypto, the pool's admission),
-`tests/test_messages_has_public_and_private_rooms_and_an_organised_list.mjs` (two real wallet pages through one pool).
+Tests: `tests/test_rooms_seal_for_members_and_hide_private_rooms_from_nodes.mjs` (the crypto, the pool's admission).

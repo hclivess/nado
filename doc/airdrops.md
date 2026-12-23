@@ -23,8 +23,7 @@ campaign is claimable for one day to one year. Each leaf is claimed once, never 
 to the creator. Neither exit closes, so a reroll's clock jump (deadlines are the chain's agreed TIME) can move a
 deadline but never strand funds; campaigns carry as they are (`CARRY_STORAGE`).
 
-Tests: `tests/test_airdrops_pay_each_listed_recipient_once_and_return_the_rest.py`,
-`tests/test_the_wallet_sends_and_claims_airdrops.mjs`.
+Tests: `tests/test_airdrops_pay_each_listed_recipient_once_and_return_the_rest.py`.
 
 ## Other networks — anyone with an active wallet
 
@@ -49,5 +48,4 @@ activity read in `ops/airdrop_verifier.py`, an icon, name and sign path in `stat
 wallet's create form — `tests/test_every_airdrop_network_proves_its_wallet_and_counts_once.py` fails until all are there.
 
 Tests: `tests/test_cross_network_airdrop_claims_are_verified_once_per_wallet_and_identity.py`,
-`tests/test_every_airdrop_network_proves_its_wallet_and_counts_once.py`,
-`tests/test_the_airdrop_claim_page_proves_a_wallet_with_one_signature.mjs`.
+`tests/test_every_airdrop_network_proves_its_wallet_and_counts_once.py`.

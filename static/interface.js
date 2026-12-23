@@ -804,8 +804,8 @@ function createTxid(body) {
 // SIGNING RUNS OFF THE MAIN THREAD (static/sign-worker.js; operator 2026-12-10 "the animations are all freezing heavily"):
 // an SLH-DSA-128f signature is ~0.3 s of hashing on a desktop core and 1.5-2 s on a phone, and the wallet signs on its
 // own every few minutes (epoch duty, dividend claims, auto-save) — inline, every animation and every tap froze for it.
-// So finalizeTransaction is ASYNC and every builder's result is awaited (tests/test_signing_never_holds_the_page.mjs
-// fails on an un-awaited build...Tx( call). A page whose worker cannot start signs inline, as before.
+// So finalizeTransaction is ASYNC and every builder's result is awaited: no
+// build...Tx( call without its await. A page whose worker cannot start signs inline, as before.
 let _signer = null, _signSeq = 0;
 const _signWait = new Map();
 function _signerWorker() {
@@ -16054,8 +16054,7 @@ function wireEvents() {
       // phone the greeting opens over the bottom-left of the screen, exactly where this menu unfolds, so a newcomer's
       // tap on "Send" landed on the guide's "What can I do with NADO?" (found by scripts/testnet/test_onboarding_walk.py,
       // 2026-12-18). The pointer ENTERING the menu already opened it (mouseenter above), so this tap saw was=true and the
-      // first fix, here only, never ran: both opening paths close it. INVARIANT: no bubble stays open over an open menu —
-      // tests/test_the_guide_shows_a_newcomer_around.mjs (source) + wallet_onboarding.mjs (the real page, a real tap).
+      // first fix, here only, never ran: both opening paths close it. INVARIANT: no bubble stays open over an open menu.
       if (!was) { try { guideClose(); } catch (e) {} }
     };
   });

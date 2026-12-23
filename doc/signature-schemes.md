@@ -133,8 +133,6 @@ Tests:
   - a transfer signed with the new key is accepted, and a register is refused;
   - the signer is re-found with its binding wiped;
   - the switch back is accepted.
-- `tests/scheme_switch_ui_e2e.mjs` walks the switch in headless Chromium, with the chain reads and the submit
-  intercepted.
 
 ## How it works
 

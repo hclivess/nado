@@ -607,8 +607,8 @@ async function lpAsset(aid) {                                // the coin's ledge
   if (lpAssets[k] && Date.now() - lpAssets[k].at < 30000) return lpAssets[k].a;
   // /exec/asset answers {asset: {id, issuer, mintable, uri, …}, holders} (execnode h_asset) — the row is WRAPPED. Reading
   // the wrapper as the row left a.id undefined, so the launch steps never got past "1. Issue" (issuing again was refused),
-  // every coin was called MINTABLE, its issuer was blank and its image never showed. Found by
-  // tests/test_dex_walk_a_coin_launches_through_three_steps_and_trades_on_its_curve.mjs; a missing coin is null.
+  // every coin was called MINTABLE, its issuer was blank and its image never showed. Found by a
+  // browser walk; a missing coin is null.
   try { const r = await (await fetch(base() + "/exec/asset?ns=" + dapp.ns + "&id=" + encodeURIComponent(aid), { cache: "no-store" })).json();
         const a = r && r.asset && typeof r.asset === "object" ? r.asset : null;
         // a coin not issued YET is not remembered: step 1's read-back must see it the moment the issue lands, not 30 s later
@@ -848,8 +848,7 @@ function lpAssetId(addr, seed) {
 // so the contract's view (decode_view enumerates the index) never shows a reservation until launch — the page sat on
 // "Continue: step 2", and paying again was refused, with the fee already sealed. The read-back asks the contract itself:
 // open(pid, 1) as a read-only view refuses exactly when the id is taken (AST or CREATOR set), and AST is 0 until launch.
-// A failed read is "not yet" (the next poll asks again), never a guess. Pinned by
-// tests/test_dex_walk_a_coin_launches_through_three_steps_and_trades_on_its_curve.mjs.
+// A failed read is "not yet" (the next poll asks again), never a guess.
 const lpRes = {};
 async function lpReserved(pid) {
   if (lpRes[pid]) return true;                              // a reservation is never undone
