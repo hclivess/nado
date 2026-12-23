@@ -10,4 +10,4 @@ fir_tree_01_twig_diff_2k.png bd7f5c680f105a4c78a64fe8722f3aba
 fir_tree_01_twig_alpha_2k.png 1d93929d869e5539ec245ae3eddb7243
 
 # outputs (file sha256)
-leaves.png 0c47464ff4cb5163114652b1a8a1875fbf16ac0560b3119aaa150c91dd18aece
+leaves.png 8e77cb30e0ae610ae077b3c5a8912c865b1a245edac2ecd3163ea20aeb86a93c

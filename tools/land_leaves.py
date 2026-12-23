@@ -26,7 +26,7 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,9 +75,10 @@ def tinted(pieces, target):
     return [Image.fromarray(np.dstack([srgb(linear(p[..., :3]) * linear(target) / total), p[..., 3]]).round().astype(np.uint8), "RGBA") for p in a]
 
 
-def lay(tile, piece, stem, angle, length, squeeze, light):
+def lay(tile, piece, stem, angle, length, squeeze, light, shade=0):
     """Lay a scanned piece (stem down) on the tile: its stem at `stem`, its tip along `angle` (screen, y down), `length` px
-    long, its width squeezed (a leaf seen tilted), its light scaled."""
+    long, its width squeezed (a leaf seen tilted), its light scaled. `shade`: how much of the light it takes from what lies
+    under it, a soft shadow a little below it and wider than it."""
     w, h = max(2, int(piece.width * length / piece.height * squeeze)), max(2, int(length))
     p = piece.convert("RGBa").resize((w, h), Image.LANCZOS)
     r = p.rotate(-math.degrees(angle) - 90, resample=Image.BICUBIC, expand=True).convert("RGBA")
@@ -87,18 +88,34 @@ def lay(tile, piece, stem, angle, length, squeeze, light):
     x, y = stem[0] + math.cos(angle) * h / 2 - r.width / 2, stem[1] + math.sin(angle) * h / 2 - r.height / 2
     full = Image.new("RGBA", tile.size, (0, 0, 0, 0))
     full.paste(r, (int(x), int(y)))
+    if shade:
+        m, soft = 12 * UP, 3.5 * UP
+        box = (int(x) - m, int(y) - m, int(x) + r.width + m, int(y) + r.height + m)
+        cast = full.getchannel("A").crop(box).filter(ImageFilter.GaussianBlur(soft))
+        cast = ImageChops.offset(cast, 0, 4 * UP).point(lambda v: 255 - int(v * shade))
+        under = tile.crop(box)
+        dark = ImageChops.multiply(under.convert("RGB"), Image.merge("RGB", (cast,) * 3))
+        dark.putalpha(under.getchannel("A"))
+        tile.paste(dark, box[:2])
     tile.alpha_composite(full)
+
+
+BACK = 0.62                                 # the hindmost layer's light, of the front one's
 
 
 def cluster(leaves, rng, twigs, size, narrow, step, layers):
     """A branch end seen from outside: twigs of uneven length from the heart, side shoots on them, and leaves hung by their
-    stems alternately left and right, pointing toward the twig's tip, each tilted its own way. `layers` of it, back to front,
-    the back ones a little darker."""
+    stems alternately left and right, pointing toward the twig's tip, each tilted its own way. `layers` of it, back to front.
+
+    A CARD MUST HAVE DEPTH (2026-12-23, photographed inside a wood): two full layers at 0.87 and 1.0 of the light filled the
+    card to one even mat, and a crown read as sheets of leaf-print cloth. The back layers are dense and in shade (BACK of the
+    light), the front ones have fewer twigs and full light, and a leaf shades those under it, so shoots stand off the dark."""
     tile, c = Image.new("RGBA", (N, N), (0, 0, 0, 0)), N / 2
     for layer in range(layers):
-        spots, d = [], ImageDraw.Draw(tile)
-        for k in range(twigs):
-            a, ln = (k + rng.random() * 0.8) / twigs * math.tau + layer, N * (0.24 + rng.random() * 0.19)
+        front = layer / max(1, layers - 1)
+        spots, d, count = [], ImageDraw.Draw(tile), round(twigs * (1 - 0.35 * front))
+        for k in range(count):
+            a, ln = (k + rng.random() * 0.8) / count * math.tau + layer, N * (0.24 + rng.random() * 0.19)
             wood = [(c, c, a, ln, 4)]
             for f in (0.3, 0.5, 0.7, 0.86):
                 b = a + (0.5 + rng.random() * 0.5) * (1 if rng.random() < 0.5 else -1)
@@ -113,8 +130,18 @@ def cluster(leaves, rng, twigs, size, narrow, step, layers):
         rng.shuffle(spots)
         for x, y, b in spots:
             ln = size[0] + rng.random() * (size[1] - size[0])
-            lay(tile, rng.choice(leaves), (x, y), b, ln, narrow * (0.45 + 0.55 * rng.random()), (0.74 + 0.26 * (layer + 1) / layers) * (0.86 + rng.random() * 0.26))
+            lay(tile, rng.choice(leaves), (x, y), b, ln, narrow * (0.45 + 0.55 * rng.random()), (BACK + (1 - BACK) * front) * (0.86 + rng.random() * 0.26), 0.32)
     return tile
+
+
+def held(tile, target):
+    """The laid tile's light scaled as one so its mean is the target's again: the shade inside it moves light from the depth
+    to the front, and the page's crown light and far bake keep the mean they were set against."""
+    a = np.asarray(tile, float)
+    lin, al = linear(a[..., :3]), a[..., 3:] / 255
+    y = np.array([0.2126, 0.7152, 0.0722])
+    gain = (linear(target) @ y) / (((lin * al).sum((0, 1)) / al.sum()) @ y)
+    return Image.fromarray(np.dstack([srgb(lin * gain), a[..., 3]]).round().astype(np.uint8), "RGBA")
 
 
 def branch(sprays, rng):
@@ -168,8 +195,8 @@ def main():
     rng = random.Random(20261223)
     # AT THEIR TRUE SIZE: a broadleaf card is ~1.6 m across (land-species card x CARD_SCALE), 3 mm a texel, a birch's ~0.8 m,
     # 1.6 mm: a 9-14 cm hazel or oak leaf is 30-46 texels, a birch's 4-7 cm 26-42 (sizes below are x UP)
-    tiles = [finish(cluster(tinted(leaves, TARGET["broadleaf"]), rng, 9, (64, 96), 0.8, 21, 2)),
-             finish(cluster(tinted(leaves, TARGET["birch"]), rng, 9, (52, 80), 0.72, 18, 2)),
+    tiles = [finish(held(cluster(tinted(leaves, TARGET["broadleaf"]), rng, 9, (64, 96), 0.8, 21, 3), TARGET["broadleaf"])),
+             finish(held(cluster(tinted(leaves, TARGET["birch"]), rng, 9, (52, 80), 0.72, 18, 3), TARGET["birch"])),
              finish(branch(tinted(sprays, TARGET["conifer"]), rng))]
     atlas = Image.new("RGBA", (len(tiles) * T, T))
     for i, t in enumerate(tiles):

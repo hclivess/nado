@@ -136,5 +136,22 @@ ok(/leaves\.userData\.ready = leafTex\.userData\.ready;/.test(page)
   const c = [0, 2, 4].map((i, k) => lin(parseInt(hex.slice(i, i + 2), 16)) * warm[k]);
   ok(c[0] / c[1] > 1.2 && c[0] / c[1] < 2.6 && c[1] > c[2], `6. a twig's lit colour is a brown: red ${(c[0] / c[1]).toFixed(2)} of its green (bright red was 6)`);
 }
+// 7. A CARD HAS DEPTH (2026-12-23, photographed inside a wood): two full layers of leaves at nearly one light filled the card
+// to an even mat, and a crown read as sheets of leaf-print cloth. Lit shoots now stand in front of shaded ones: over 16-texel
+// blocks full of leaves, the darkest tenth has under 0.4 of the light of the brightest (the mat: broadleaf 0.61, birch 0.66).
+for (const [t, name] of [[0, "broadleaf"], [1, "birch"]]) {
+  const light = [];
+  for (let by = 0; by < 32; by++) for (let bx = 0; bx < 32; bx++) {
+    let sum = 0, n = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const i = ((by * 16 + y) * img.w + t * 512 + bx * 16 + x) * 4;
+      if (img.px[i + 3] > 128) { sum += (img.px[i + 1] / 255) ** 2.2; n++; }
+    }
+    if (n > 200) light.push(sum / n);
+  }
+  light.sort((x, y) => x - y);
+  const depth = light[Math.floor(light.length * 0.1)] / light[Math.floor(light.length * 0.9)];
+  ok(light.length > 200 && depth < 0.4, `7. the ${name} card has depth: its shaded shoots ${depth.toFixed(2)} of its lit ones' light`);
+}
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

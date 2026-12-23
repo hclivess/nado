@@ -349,7 +349,13 @@ const shadowTex = [];                                        // every material's
 // its own green, at LEAF_THROUGH of what a front-lit leaf reflects (2–5 % against 10 %). The first leaf cards were lit
 // by their normals alone and a crown's far side was black. The sun's direction and light are uniforms set by sky().
 const LEAF_THROUGH = 0.35;
-const leafSun = { dir: TSL.uniform(new THREE.Vector3(0, 1, 0)), rgb: TSL.uniform(new THREE.Vector3()) };   // toward the sun (world); its colour × intensity
+// THE SUN SCATTERED INSIDE A CROWN (2026-12-23): a leaf in its crown's shadow is lit by more than the sky — the leaves round
+// it scatter and pass on the sun that strikes them. Without it a shaded leaf had the sky's fill alone, which the tone
+// curve's toe takes to zero: 12-14 % of the meadow photo's leaf area was under 6 of 255 (black holes in bushes and crowns)
+// where both reference pictures have 0.4-1 %. LEAF_SCATTER is that light as a share of the sun's own, set by that
+// measure; from every side alike, under the cloud shadow as the rest, and gone with the sun at night.
+const LEAF_SCATTER = 0.1;
+const leafSun = { dir: TSL.uniform(new THREE.Vector3(0, 1, 0)), rgb: TSL.uniform(new THREE.Vector3()), scatter: TSL.uniform(LEAF_SCATTER) };   // toward the sun (world); its colour × intensity; the crown's scattered share
 let shadowRT = null, shadowScene = null, shadowU = null, shadowCentre = null, shadowAt = 0, shadowMaps = 0;
 /** A lit material's colour under the cloud shadow at the fragment: positionWorld is eye-relative and the map was
  *  rendered about shadowCentre (the ground under the player), so the fragment's place in the map's frame is
@@ -1489,7 +1495,11 @@ async function bakeForest() {
   mk.position.set((cols - 0.5) * wide, (rows - 0.5) * tall, 0); sc.add(mk); made.push(mk.geometry);
   const was = new THREE.Color(); renderer.getClearColor(was); const wasA = renderer.getClearAlpha();
   renderer.setClearColor(0x1c2a10, 0);                     // (leaf-dark, clear: what the edges of a crown blend toward in the small mips)
+  // (the far picture is lit again in the scene: the crown's scattered sun is not baked into it, or a page opened by day had
+  // brighter far woods than one opened at night)
+  leafSun.scatter.value = 0;
   renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(null);
+  leafSun.scatter.value = LEAF_SCATTER;
   renderer.setClearColor(was, wasA);
   const raw = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, pw, ph), px = new Uint8Array(pw * ph * 4);
   const mag = (row) => { const o = (row * pw + Math.round(pw * (cols - 0.5) / cols)) * 4; return raw[o] > 200 && raw[o + 1] < 60 && raw[o + 2] > 200; };
@@ -5298,7 +5308,7 @@ function treeMaterials() {
   // it — the crown read as yellow flakes on green, every front-lit card a different colour from the backlit ones; one
   // leaf, one colour, whichever side the sun is on. Rendered with the light through off, the flakes were the front-lit
   // cards and the green body the light through alone)
-  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(...LEAF_WARM)).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH)));
+  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(...LEAF_WARM)).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH).add(leafSun.scatter)));   // + the crown's own scattered sun (LEAF_SCATTER): never the sky's fill alone, or a shaded leaf is black
   // leaves flutter on top of the sway: a quick small motion along each card's normal
   const flutter = TSL.sin(t.mul(9).add(ph.mul(3)).add(TSL.positionLocal.x.mul(4)).add(TSL.positionLocal.z.mul(3))).mul(wind.xyz.length().mul(0.22));
   leaves.positionNode = sway.add(TSL.attribute("normal", "vec3").mul(flutter));
