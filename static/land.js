@@ -2073,7 +2073,9 @@ function connect() {
     } else if (m.t === "ignite") {
       if (m.error) notify(m.error);
     } else if (m.t === "chest") {
-      if (chest && m.plot === chest.plot && String(m.box) === String(chest.box)) { chest.items = m.items || {}; renderChest(); }
+      // A REFUSAL CARRIES NO ITEMS, AND IS NOT AN EMPTY CHEST (2026-12-23): `m.items || {}` drew a full chest as "empty" beside
+      // "out of reach". What was last known stays shown; a chest never read yet keeps its "…".
+      if (chest && !m.error && m.plot === chest.plot && String(m.box) === String(chest.box)) { chest.items = m.items || {}; renderChest(); }
       if (m.error) notify(m.error);
     } else if (m.t === "chat") {
       // a speaker by their chosen name (#179), else by the start of their address as before
