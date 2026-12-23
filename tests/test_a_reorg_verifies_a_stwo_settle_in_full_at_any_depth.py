@@ -18,12 +18,8 @@ Run: python3 tests/test_a_reorg_verifies_a_stwo_settle_in_full_at_any_depth.py
 import _harness
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-reorg-depth-")        # never the live database (assign, not setdefault)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+_harness.isolate("nado-reorg-depth-")   # never the live database (assign, not setdefault)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

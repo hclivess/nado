@@ -15,10 +15,9 @@ import hashlib
 import os
 import struct
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-final-reveal-")    # never the live database (assign, not setdefault)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-final-reveal-")   # never the live database (assign, not setdefault)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers", "private"):

@@ -15,8 +15,8 @@ drops an expired enrolment's secret while keeping a live one's.
 Run: python3 tests/test_tpm_duty_sees_fresh_enrolments.py
 """
 import _harness
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import json
@@ -25,7 +25,6 @@ import os
 import sys
 import types
 
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers", "private"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)

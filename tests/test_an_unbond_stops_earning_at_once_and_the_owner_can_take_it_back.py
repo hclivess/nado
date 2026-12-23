@@ -12,12 +12,10 @@ Under both rule sets, one block either side of the gate:
   age, and its revert restores the request byte for byte; every malformed cancel is refused;
 - a cancel signs and validates under every offered signature scheme (CLAUDE.md rule 12).
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_unbond_cancel_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado_unbond_cancel_")
 os.environ["NADO_TESTNET"] = "1"
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(os.path.expanduser(f"~/nado/{d}"), exist_ok=True)
@@ -38,7 +36,6 @@ from signatures import generate_keydict, sign, unhex
 from protocol import (B_MIN, BOND_UNLOCK_DELAY, CHAIN_ID, MIN_TX_FEE, DIVIDEND_POOL, TREASURY_ADDRESS,
                       split_bonded_block_reward, EPOCH_LENGTH)
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

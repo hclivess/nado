@@ -13,11 +13,9 @@ the block-validation path call the budget (a limit checked only when building is
 
 Run: python3 tests/test_a_block_carries_at_most_its_budget_built_or_validated.py
 """
-import os, sys, tempfile, random, inspect
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-block-budget-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, random, inspect
+import _harness
+_harness.isolate("nado-test-block-budget-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import protocol as P
 from ops import transaction_ops as T

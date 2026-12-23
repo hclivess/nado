@@ -12,11 +12,10 @@ stubbed — and every transaction it builds goes through the node's validate_tra
 
 Run: python3 tests/test_the_wallets_safety_hold_and_its_cancel_are_what_the_node_accepts.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-wallethold-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-wallethold-")
 import copy, json, logging, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

@@ -12,8 +12,8 @@ charged any player within `charge` metres by ground distance alone, the warning 
 Run: python3 tests/test_an_animal_charges_only_what_it_can_reach_and_a_pilot_is_where_the_craft_is.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-reach-air-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-reach-air-")
 import asyncio, importlib.util, json, math, subprocess, sys
 sys.stdout.reconfigure(line_buffering=True)   # (CI's runner kills a hung test: the checks printed so far must be in its log)
 
@@ -28,7 +28,6 @@ from execnode.games import land as L
 
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 A = generate_keydict()

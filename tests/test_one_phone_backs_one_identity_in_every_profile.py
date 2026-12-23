@@ -18,11 +18,9 @@ and the app is pinned on a locked, verified-boot phone, so the fields are the ap
   7. the gate is generation-keyed and in the ledger.
 Run: python3 tests/test_one_phone_backs_one_identity_in_every_profile.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-one-phone-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-one-phone-")
 import base64, hashlib, json, pwd, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -37,7 +35,6 @@ from ops import transaction_ops as T, kv_ops, block_ops
 from ops.device_attest import device_binding_key, android_app_device, ANDROID_DEVICE_DOMAIN
 import _attest_fixtures as F
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

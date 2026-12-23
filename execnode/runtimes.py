@@ -143,7 +143,7 @@ class _ZkVM:
     Storage is {"slots": {str(slot): value}} (flat field map — canonical in state_root leaves like any
     map). String args and the caller enter as field digests; PAY digests resolve back to L1 addresses
     through the registry, and an unresolvable payee reverts the call (deterministic on every node).
-    Calls run natively here for liveness — the SAME semantics are what execnode/stark/vm_circuit.py
+    Calls run natively here for liveness — the SAME semantics are what native/stwo_settle's VM AIR
     proves, so a proven call and a replayed call can never disagree."""
     name = "zkvm"
     wants_registry = True         # state.py passes its persistent digest→address registry to run()

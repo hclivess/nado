@@ -21,6 +21,8 @@ WHAT THIS RUNS, for real, against real LMDB environments:
 
 Run: python3 tests/test_index_pruning_e2e.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os
 import shutil
 import struct

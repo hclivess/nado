@@ -18,8 +18,9 @@ What this pins down, in the order the money can go wrong:
 Run: python3 tests/test_assets.py
 (Was slow while it made six Goldilocks proofs; G9 deleted the prover, and nothing here proves any more.)
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os, sys, tempfile, traceback
@@ -30,7 +31,6 @@ from execnode.state import ExecState, asset_id, ASSET_SUPPLY_CAP
 from execnode import runtimes, zkvm2, zkvmasm
 from execnode.zkpy import Contract, hash as zhash
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

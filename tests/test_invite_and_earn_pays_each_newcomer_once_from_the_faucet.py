@@ -21,10 +21,8 @@ since they have to vouch their real device, this cannot be scammed", "maybe they
 Run: python3 tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py
 """
 import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-invite-earn-")   # never the live database (assign)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-invite-earn-")   # never the live database (assign)
 import asyncio, json, threading, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

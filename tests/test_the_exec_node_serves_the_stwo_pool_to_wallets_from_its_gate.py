@@ -13,15 +13,12 @@ there would hand the wallet a tree no spend can anchor to. Pins:
 
 Run: python3 tests/test_the_exec_node_serves_the_stwo_pool_to_wallets_from_its_gate.py
 """
-import os, sys, tempfile, json, asyncio
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-endpoints-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
+import os, sys, json, asyncio
+import _harness
+_T = _harness.isolate("nado-test-stwo-endpoints-")
 # importing the exec node seeds its state from the exec genesis of the live generation: this test's own (none), never the
 # real carried contracts in genesis_data/exec_genesis.json (the gen-29 rehearsal loaded all 27 of them here)
 os.environ["NADO_EXEC_GENESIS"] = os.path.join(_T, "no_exec_genesis.json")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from execnode.state import ExecState

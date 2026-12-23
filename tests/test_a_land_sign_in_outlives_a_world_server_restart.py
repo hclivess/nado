@@ -8,8 +8,8 @@ sessions.json under the token's hash:
   3. signing out ends the session for good, across a restart too; an expired one is not loaded.
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-session-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-session-")
 import importlib.util, json, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

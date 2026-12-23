@@ -10,13 +10,12 @@ Pinned:
   4. the desktop renewer's reason_of and the phone's Auto.reason drop direction marks too, each with its own test.
 Run: python3 tests/test_the_attestation_apps_load_only_system_code_and_show_relay_text_inert.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-apps-inert-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-apps-inert-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

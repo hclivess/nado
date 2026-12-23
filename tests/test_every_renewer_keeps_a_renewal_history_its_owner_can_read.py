@@ -11,9 +11,10 @@ the app. retries, failures, reasons. for tray maybe just the last one". Pinned h
   4. the crates' own tests (the event round trip, the menu line) and the phone's JVM test pass when the tools are here.
 Run: python3 tests/test_every_renewer_keeps_a_renewal_history_its_owner_can_read.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renew-history-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-renew-history-")
 import json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

@@ -10,6 +10,8 @@ before gossip delivered it anywhere. Three classes, two mechanisms, pinned here:
 Run: python3 tests/test_fork_seed_landing_margins.py
 """
 import _harness
+_harness.own_tmp("nado-test-")
+import _harness
 import os
 import re
 import subprocess

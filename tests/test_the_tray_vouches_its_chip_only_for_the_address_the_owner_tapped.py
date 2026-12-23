@@ -16,9 +16,9 @@ Pinned here:
      CHIP_SURE_SECS (chip_sure_tap, pinned by the tray's own unit test the_chip_starts_on_the_second_tap_for_the_same_address).
 Run: python3 tests/test_the_tray_vouches_its_chip_only_for_the_address_the_owner_tapped.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-tray-tap-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-tray-tap-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

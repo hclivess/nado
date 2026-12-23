@@ -14,17 +14,14 @@ Pins, on a synthetic chain (the draw reads committed blocks only):
 
 Run: python3 tests/test_tpm_pool_counts_only_challengers.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-tpmpool-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-tpmpool-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P
 from ops import transaction_ops as T
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

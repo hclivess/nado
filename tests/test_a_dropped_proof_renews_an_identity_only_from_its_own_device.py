@@ -17,11 +17,11 @@ stranger's proof rebound the node onto the stranger's device, which could later 
      address, a missing row or an unreadable one keeps it refusing (fail closed).
 Run: python3 tests/test_a_dropped_proof_renews_an_identity_only_from_its_own_device.py
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-drop-own-device-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-drop-own-device-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

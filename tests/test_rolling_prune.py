@@ -8,9 +8,9 @@ no real chain.
 
 Run: python3 tests/test_rolling_prune.py
 """
-import os, sys, tempfile, traceback, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_prune_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback, logging
+import _harness
+_harness.isolate("nado_prune_")
 os.environ["NADO_SEGMENT_BYTES"] = "4096"   # tiny segments so the whole-segment GC path actually rolls over
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -36,7 +36,6 @@ FLOOR = max(REWARD_WINDOW + FINALITY_DEPTH + 1,
 RET = FLOOR + 150            # a configured retention comfortably ABOVE the floor, so the floor is not what
                              # binds in t1-t3 (t4 is the one that deliberately tests the floor binding)
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

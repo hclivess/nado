@@ -18,10 +18,8 @@ read off the code:
 Run: python3 tests/test_an_owner_sells_their_plot_from_where_they_stand_and_reprices_or_takes_it_back.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-sell-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-sell-")
 import json, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +27,6 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 from execnode.state import ExecState, asset_id
 from execnode.games import nft as N
-import _harness
 _report = _harness.Report()
 check = _report.check
 

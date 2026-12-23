@@ -13,11 +13,11 @@ alone, so that one name out of reach stopped every renewer at once while the lea
      checks in Java run in apps/nado-android/build.sh before every APK is packed.
 Run: python3 tests/test_the_renewers_reach_the_chain_through_more_than_one_relay.py
 """
-import os, tempfile
+import os
 REAL_HOME = os.path.expanduser("~")   # only to find the Rust toolchain: rustup under the throwaway HOME has none
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-relays-")
-import atexit, re, shutil, subprocess, sys
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-relays-")
+import re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAILS = []

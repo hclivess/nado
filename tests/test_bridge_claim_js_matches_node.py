@@ -21,12 +21,10 @@ Run: python3 tests/test_bridge_claim_js_matches_node.py   (needs node)
 """
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-bridgeclaim-")     # ASSIGN, never setdefault (CLAUDE.md rule 4)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # execnode resolves these from CWD
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import shutil
+import _harness
+_harness.isolate("nado-bridgeclaim-")   # ASSIGN, never setdefault (CLAUDE.md rule 4)
 import asyncio
 import json
 import logging

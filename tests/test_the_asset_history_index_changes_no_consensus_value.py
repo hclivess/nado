@@ -19,10 +19,8 @@ states — no sink, a real sqlite-backed sink, and a sink that raises on every c
 Run: python3 tests/test_the_asset_history_index_changes_no_consensus_value.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-asset-history-consensus-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-asset-history-consensus-")
 import json
 import re
 import sys
@@ -35,7 +33,6 @@ from execnode import block_apply as BA
 from execnode.asset_history import AssetHistoryStore
 from execnode.games import nft as N
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

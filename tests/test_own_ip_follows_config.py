@@ -9,8 +9,9 @@ false, which update_local_ip never overwrites) stays exactly as it was.
 
 The network and the config are stand-ins; nothing is dialled or written outside this test's HOME.
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import logging
@@ -18,7 +19,6 @@ import os
 import sys
 import types
 
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import loops.peer_loop as PL                                           # noqa: E402
 

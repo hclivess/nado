@@ -19,11 +19,10 @@ slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10-27.)
 
 Run: python3 tests/test_amm_pools_and_reserve_vaults_carry_across_a_reroll_and_pay_exactly_as_before.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-dex-reserve-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-carry-dex-reserve-")
 HOME = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -40,7 +39,6 @@ from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
 
-import _harness
 T = _harness.Report()
 ISS, LP, LP2, TR, HOL = "ndoISS", "ndoLP", "ndoLP2", "ndoTRADER", "ndoHOLDER"
 U = D.UNIT

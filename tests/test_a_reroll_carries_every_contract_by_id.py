@@ -18,10 +18,8 @@ Pins, driving the real carry builder, the real exec layer and the real L1 genesi
 Run: python3 tests/test_a_reroll_carries_every_contract_by_id.py
 """
 import os, sys, json, tempfile, subprocess
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-exec-genesis-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-exec-genesis-")
 H = os.environ["HOME"]
 # THIS TEST'S OWN GENESIS ONLY: genesis.py seeds genesis_data/genesis_carry.dat when it names the live generation — the
 # REAL chain's carried identities and open invites, whose INVITE_ESCROW a test alloc does not hold (the gen-29 rehearsal
@@ -33,7 +31,6 @@ GEN_FILE = os.environ.get("NADO_EXEC_GENESIS") or os.path.join(H, "exec_genesis.
 os.environ["NADO_EXEC_GENESIS"] = GEN_FILE
 import protocol as P
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

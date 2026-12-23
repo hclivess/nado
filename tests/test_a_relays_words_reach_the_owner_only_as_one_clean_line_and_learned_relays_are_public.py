@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); no node import here
+import os
+import _harness
+_harness.isolate("nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); no node import here
 """Two findings of the 2026-12-19 review of the attestation apps, pinned at their source:
 
 1. Text a relay sent reaches a console, a notification or a log only through `printable` (control characters and

@@ -13,9 +13,9 @@ THE DEEP, phase 1 (#129, doc/land-core.md): under the crust's bedrock floor lies
 
 Run: python3 tests/test_the_deep_crust_lies_under_the_bedrock_and_anyone_mines_it_with_a_drill.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-deep-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-land-deep-")
 import asyncio, importlib.util, json, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,6 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 R = json.load(open(os.path.join(ROOT, "static", "land-recipes.json")))

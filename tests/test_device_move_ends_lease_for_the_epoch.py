@@ -11,9 +11,9 @@ The pre-gate half (an eviction voided only the latest recert) is retired in G9: 
 
 Run: python3 tests/test_device_move_ends_lease_for_the_epoch.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_evict_epoch_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_evict_epoch_")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -33,7 +33,6 @@ L = P.EPOCH_LENGTH
 DA.device_binding_key = lambda dev, *_a, **_k: dev["k"]
 DA.credential_public_key = lambda dev: None
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

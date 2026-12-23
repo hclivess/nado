@@ -9,11 +9,9 @@ advertised tip, which never happens on a chain that keeps producing (7 h 20 m, n
 
 Run: python3 tests/test_a_node_behind_fetches_the_next_block_without_emergency_mode.py
 """
-import atexit, os, shutil, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-behind-")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-behind-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import loops.core_loop as cl                                                     # noqa: E402
 from ops import fork_resolution                                                  # noqa: E402

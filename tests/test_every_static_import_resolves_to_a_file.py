@@ -17,9 +17,9 @@ Run: python3 tests/test_every_static_import_resolves_to_a_file.py
 import os
 import re
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-static-imports-")   # CLAUDE.md rule 4 (nothing here needs it)
+import _harness
+_harness.isolate("nado-test-static-imports-")   # CLAUDE.md rule 4 (nothing here needs it)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(ROOT, "static")
 fails = 0

@@ -6,9 +6,9 @@ incorporate/rollback window); account doc round-trip + EXACT revert symmetry; DU
 range scan; tx-history UNION ordering; and a full incorporate->rollback that returns the WHOLE env
 byte-identical to before.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_s2b_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_s2b_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(os.path.expanduser(f"~/nado/{d}"), exist_ok=True)

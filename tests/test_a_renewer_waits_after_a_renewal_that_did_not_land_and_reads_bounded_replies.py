@@ -13,13 +13,12 @@ The Rust half is also pinned by `cargo test` in apps/nado-renew (a_reply_is_read
 Java half builds under apps/nado-android/build.sh.
 Run: python3 tests/test_a_renewer_waits_after_a_renewal_that_did_not_land_and_reads_bounded_replies.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewer-pace-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-renewer-pace-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

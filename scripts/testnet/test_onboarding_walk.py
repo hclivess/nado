@@ -17,18 +17,18 @@ tests/test_every_identity_class_can_renew.py over recorded real statements.
 Usage: python3 scripts/testnet/test_onboarding_walk.py [n] [seconds]      (exit 0 iff every step passed)
 """
 import os
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-onboarding-")   # BEFORE any nado import (CLAUDE.md rule 4)
+import sys
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, REPO)
+from scripts.temp_home import temp_dir, temp_home                    # noqa: E402
+temp_home("nado-onboarding-")   # BEFORE any nado import (CLAUDE.md rule 4)
 import json                                                         # noqa: E402
 import subprocess                                                   # noqa: E402
-import sys                                                          # noqa: E402
 import threading                                                    # noqa: E402
 import time                                                         # noqa: E402
 import urllib.request                                               # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 import run_testnet as RT                                            # noqa: E402
 RT.PORT = int(os.environ.get("NADO_ONBOARDING_PORT", "9773"))      # a free port: prod 9173, the other scenarios 9373-9700
@@ -86,7 +86,7 @@ def fresh_chain_tree(workdir):
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     run_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 900
-    workdir = tempfile.mkdtemp(prefix="nado_onboarding_")
+    workdir = temp_dir("nado_onboarding_")
     tree = fresh_chain_tree(workdir)
     print(f"[onboarding] nodes run the fresh-chain rules: generation {P.CHAIN_GENERATION + 1} ({tree})", flush=True)
     print(f"[onboarding] {n} nodes, budget {run_seconds}s, workdir {workdir}", flush=True)
@@ -108,7 +108,7 @@ def main():
         return subprocess.Popen([sys.executable, "nado.py"], cwd=tree, env=env, stdout=logf, stderr=subprocess.STDOUT)
 
     procs = [launch(i) for i in range(n)]
-    walk = None
+    walk, ok_all = None, False
     try:
         genesis, converged = None, False
         deadline = time.time() + run_seconds // 2
@@ -177,11 +177,7 @@ def main():
     finally:
         if walk and walk.poll() is None:
             walk.kill()
-        for p in procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
+        RT.teardown(procs, workdir, ok_all)
 
 
 if __name__ == "__main__":

@@ -11,10 +11,8 @@ registration and device but is not in the open registry), and a carry file namin
 Run: python3 tests/test_genesis_carries_identities.py
 """
 import os, tempfile, json
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-carry-")
 import sys, logging
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 H = os.environ["HOME"]
@@ -49,7 +47,6 @@ from genesis import make_folders, make_genesis
 from ops import kv_ops
 from ops.account_ops import get_open_registry, get_account
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

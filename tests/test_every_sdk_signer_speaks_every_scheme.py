@@ -16,11 +16,9 @@ running the SHIPPED modules under node with the vendored bundle:
      a signer's address as ML-DSA-44 over it (the game deployer did, until 2026-12-14).
 Run: python3 tests/test_every_sdk_signer_speaks_every_scheme.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-sdk-schemes-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-sdk-schemes-")
 import copy, json, logging, re, shutil as _sh, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

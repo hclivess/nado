@@ -13,8 +13,8 @@
 Run: python3 tests/test_a_stag_charges_a_player_who_dies_and_wakes_at_their_bed.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-death-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-death-")
 import asyncio, importlib.util, json, math, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +27,6 @@ from hashing import blake2b_hash
 
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 A = generate_keydict()

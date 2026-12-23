@@ -14,9 +14,9 @@ Three findings of the 2026-12-17 audit of the attestation apps, pinned from the 
      fails every `cargo test --locked` (8c52ef68 shipped nado-renew 1.2.1 with a 1.2.0 lock).
 Run: python3 tests/test_the_helper_apps_bound_every_reply_and_keep_their_keys_in_the_owners_home.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-helper-apps-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-helper-apps-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

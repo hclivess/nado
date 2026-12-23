@@ -10,9 +10,9 @@ nado.py's source; importing nado would open the live database):
   3. an honest, prompt host is still read in full (the deadline does not cut a normal certificate).
 Run: python3 tests/test_a_chip_chain_walk_ends_on_a_wall_clock_deadline_against_a_dripping_host.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-aia-deadline-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-aia-deadline-")
 import ast, http.server, socketserver, sys, threading, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

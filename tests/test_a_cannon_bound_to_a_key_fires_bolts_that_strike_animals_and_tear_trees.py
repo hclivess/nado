@@ -16,8 +16,8 @@ checks what the pilot's page says the bolt met:
 Run: python3 tests/test_a_cannon_bound_to_a_key_fires_bolts_that_strike_animals_and_tear_trees.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-cannon-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-cannon-")
 import asyncio, importlib.util, json, math, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,6 @@ from signatures import generate_keydict
 from execnode.games import land as L
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 

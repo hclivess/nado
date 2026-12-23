@@ -11,12 +11,9 @@ deposit below the close, the order of the two gates, the close exported to clien
 
 Run: python3 tests/test_the_wide_pool_takes_no_deposits_after_its_close.py
 """
-import os, sys, tempfile, json, re, shutil, subprocess
-_T = tempfile.mkdtemp(prefix="nado-test-wide-close-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys, json, re, subprocess
+import _harness
+_T = _harness.isolate("nado-test-wide-close-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P

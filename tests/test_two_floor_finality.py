@@ -20,6 +20,8 @@ the fleet exactly like the h10047 index-watermark row did.
 Run: python3 tests/test_two_floor_finality.py
 """
 import _harness
+_harness.own_tmp("nado-test-")
+import _harness
 import os
 import subprocess
 import sys

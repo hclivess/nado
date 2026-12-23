@@ -22,9 +22,9 @@ Pins (tools/rekey_v2.py, tools/recover_keys.py, tools/alphanet6_carryforward.py)
 
 Run: python3 tests/test_carry_rekey_v2.py
 """
-import json, os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-rekey-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import json, os, sys
+import _harness
+_harness.isolate("nado-test-rekey-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P
@@ -33,7 +33,6 @@ from signatures import generate_keydict
 from tools.rekey_v2 import rekey, v2_address
 from tools import recover_keys as RK
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

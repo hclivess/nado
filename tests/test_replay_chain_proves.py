@@ -12,6 +12,8 @@ with --upto is not a difference; replay refuses the live checkout and a --work d
 
 Run: python3 tests/test_replay_chain_proves.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import copy, json, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

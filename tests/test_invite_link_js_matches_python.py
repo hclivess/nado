@@ -21,10 +21,9 @@ Run: python3 tests/test_invite_link_js_matches_python.py   (needs node)
 """
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-invitejs-")     # ASSIGN, never setdefault (CLAUDE.md rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-invitejs-")   # ASSIGN, never setdefault (CLAUDE.md rule 4)
 import json
 import subprocess
 

@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-sitebar-")   # BEFORE anything else (CLAUDE.md rule 4)
+import os
+import _harness
+_harness.isolate("nado-sitebar-")   # BEFORE anything else (CLAUDE.md rule 4)
 """Every official page links the other official sites, at the top, in the reader's language.
 
 A tester, 2026-12-18: "make links between nadochain.com, get., airdrop. and the other official sites more

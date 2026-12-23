@@ -11,9 +11,9 @@ the answer rests on facts in four files that nothing tied together. Pinned here,
   4. every transaction must carry this chain's id, so a chain id lied by a relay only makes a tx the chain refuses.
 Run: python3 tests/test_a_lying_relay_can_delay_a_chip_registration_by_minutes_at_most_and_never_redirect_it.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-lying-relay-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-lying-relay-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 passed = failed = 0

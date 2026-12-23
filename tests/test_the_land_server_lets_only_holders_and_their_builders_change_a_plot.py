@@ -16,8 +16,8 @@ by a signature over its own one-time challenge. Driven over real HTTP and websoc
 Run: python3 tests/test_the_land_server_lets_only_holders_and_their_builders_change_a_plot.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-server-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-server-")
 import asyncio, importlib.util, json, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,7 +33,6 @@ from execnode.games import land as L
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

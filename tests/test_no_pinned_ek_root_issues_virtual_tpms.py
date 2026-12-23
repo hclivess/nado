@@ -10,9 +10,9 @@ every pinned EK root is a physical chip vendor's. Measured from protocol.py's so
      virtual TPMs needs a manufacturer check before it is pinned.
 Run: python3 tests/test_no_pinned_ek_root_issues_virtual_tpms.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-roots-physical-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-ek-roots-physical-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

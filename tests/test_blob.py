@@ -6,10 +6,8 @@ opaque payload that L1 orders + stores + fee-burns but never decodes. Checks env
 Run: python3 tests/test_blob.py
 """
 import os, sys, tempfile, traceback, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_blob_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # ASSIGN: the exec state path is CWD-relative, so a test run from the live checkout reads the live exec files
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")   # ASSIGN: CWD-relative too, and a generation mismatch rmtree()s it on import
+import _harness
+_harness.isolate("nado_blob_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -24,7 +22,6 @@ from ops.account_ops import create_account, get_account, reflect_transaction
 from ops.transaction_ops import construct_blob_tx, validate_transaction, blob_payload_size
 from ops.key_ops import generate_keys
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 def raises(fn):

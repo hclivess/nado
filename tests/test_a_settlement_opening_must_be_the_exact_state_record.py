@@ -11,11 +11,9 @@ the honest openings of the same tree pass. Real csmt trees and proofs, the real 
 
 Run: python3 tests/test_a_settlement_opening_must_be_the_exact_state_record.py
 """
-import os, sys, tempfile, copy
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-settle-open-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, copy
+import _harness
+_harness.isolate("nado-test-settle-open-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from execnode import settle_b2 as S, csmt

@@ -13,9 +13,9 @@ position? why did i respawn somewhere off again", operator 2026-11-07). Driven t
 
 Run: python3 tests/test_a_signed_in_player_comes_back_to_their_last_place_on_any_device.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-place-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-land-place-")
 import asyncio, importlib.util, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +27,6 @@ from signatures import generate_keydict, sign, unhex
 from hashing import blake2b_hash
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 KD = generate_keydict()

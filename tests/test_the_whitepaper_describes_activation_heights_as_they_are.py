@@ -7,13 +7,12 @@ them — every rule change on the running chain takes effect at a height. Pinned
   3. the ledger it points at exists.
 Run: python3 tests/test_the_whitepaper_describes_activation_heights_as_they_are.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-wp-gates-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-wp-gates-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

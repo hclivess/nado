@@ -15,8 +15,9 @@ function". doc/renewal.md is the design; this pins what makes the apps reachable
   - and no app anywhere launches a link outside its one guarded helper (open_offer / view), so no launch fails silently.
 The renewer's own output is verified by the node in tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py;
 the Rust (cargo test) and Java (build.sh) unit tests run with each build."""
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-apps-")
+import os
+import _harness
+_harness.isolate("nado-test-apps-")
 import json, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

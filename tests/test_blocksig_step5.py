@@ -5,16 +5,15 @@ The signature is OPTIONAL and OUTSIDE the hash preimage: absent -> valid (win-of
 the signer must BE the winner (pubkey hashes to block_creator) and the ML-DSA sig must verify; a
 forged/tampered or wrong-signer sig is rejected; and signing never changes the block hash.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_bsig_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_bsig_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from signatures import generate_keydict
 from ops.block_ops import construct_block, sign_block, verify_block_signature
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

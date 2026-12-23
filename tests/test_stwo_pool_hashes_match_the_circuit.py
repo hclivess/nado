@@ -8,17 +8,14 @@ outside the anchor window are refused.
 
 Run: python3 tests/test_stwo_pool_hashes_match_the_circuit.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-pool-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-stwo-pool-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import struct
 from execnode import shielded_stwo as SP
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

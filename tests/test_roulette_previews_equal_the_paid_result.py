@@ -9,11 +9,9 @@ while the contract salts with the SEAT id.
 
 Run: python3 tests/test_roulette_previews_equal_the_paid_result.py
 """
-import os, tempfile, shutil, atexit
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-roul-preview-")         # assign, never setdefault
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, tempfile
+import _harness
+_harness.isolate("nado-roul-preview-")   # assign, never setdefault
 
 import sys, json, random, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

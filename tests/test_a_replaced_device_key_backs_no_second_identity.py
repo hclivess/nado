@@ -12,9 +12,9 @@ Pinned under BOTH rule sets:
   4. /devbind_lookup reads the same rule; the gate takes the generation-keyed shape and is in the ledger and reroll.md.
 Run: python3 tests/test_a_replaced_device_key_backs_no_second_identity.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-replaced-key-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-replaced-key-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -25,7 +25,6 @@ create_indexers()
 import protocol as P
 from ops import transaction_ops as T, kv_ops, device_attest as DA, block_ops
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -10,8 +10,9 @@ every later build read "v1.0.0-beta.4-1655-g…" on a betanet-10 network. Pinned
   - the wallet shows it as "date · commit", and still reads an older node's tag-based string.
 Read-only: runs git log / git diff in this checkout, imports no node module that opens a database.
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-version-")
+import os
+import _harness
+_harness.isolate("nado-test-version-")
 # the throwaway HOME has no git config, and git refuses a checkout owned by another user without one (a node and CI own
 # theirs); trust this one for the test's own read-only git calls
 os.environ.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"})

@@ -7,9 +7,9 @@ Commit-reveal RANDAO unit checks (#7).
 - epoch_beacon mixes the finalized anchor with the revealed secrets (changes when a reveal is present),
   and falls back to the anchor-only value with zero reveals.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_randao_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_randao_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -29,7 +29,6 @@ from ops.mining_ops import beacon_commitment
 from signatures import generate_keydict, sign, unhex
 from protocol import B_MIN, EPOCH_LENGTH, FINALITY_DEPTH, CHAIN_ID
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

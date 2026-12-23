@@ -16,6 +16,8 @@ ML-DSA keys and drives the actual pipeline:
 Isolation: re-execs with HOME in a scratch dir before importing anything (the live LMDB is never opened).
 Run: python3 tests/test_watchtower_slash.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os
 import subprocess
 import sys

@@ -20,8 +20,8 @@ What this pins:
 Run: python3 tests/test_every_dapp_action_is_walked_in_a_browser.py
 """
 import os
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dapp-actions-")   # assigned, never setdefault (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-dapp-actions-")   # assigned, never setdefault (CLAUDE.md rule 4)
 import glob                                                                 # noqa: E402
 import re                                                                   # noqa: E402
 import sys                                                                  # noqa: E402

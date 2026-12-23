@@ -15,16 +15,15 @@ mainnet. This harness only touches throwaway temp dirs; it does not touch any re
 import json
 import os
 import secrets
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, REPO)
 from hashing import base64encode          # noqa: E402
+from scripts.temp_home import finish, temp_dir   # noqa: E402
 from signatures import generate_keydict   # noqa: E402
 from protocol import B_MIN                 # noqa: E402  (bond amount; NOT a literal — must be >= B_MIN)
 
@@ -81,6 +80,21 @@ def status(i, timeout=4):
         return {"error": str(e)}
 
 
+def teardown(procs, workdir, ok):
+    """Stop the nodes and remove their homes. A failed run keeps its logs, never its chains (scripts/temp_home.finish)."""
+    for p in procs:
+        p.terminate()
+    deadline = time.time() + 15
+    for p in procs:
+        try:
+            p.wait(timeout=max(0.1, deadline - time.time()))
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+    kept = finish(workdir, ok)
+    print("[testnet] torn down; " + (f"logs kept in {kept}" if kept else "nothing left behind"), flush=True)
+
+
 def main():
     """Seed, launch, and poll an n-node loopback testnet under a throwaway temp dir; exit 0 once all
     nodes agree on one non-genesis tip (immediately, or after the full run in NADO_TESTNET_FULL mode
@@ -88,7 +102,7 @@ def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     run_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 240
 
-    workdir = tempfile.mkdtemp(prefix="nado_testnet_")
+    workdir = temp_dir("nado_testnet_")
     print(f"[testnet] {n} nodes, up to {run_seconds}s, workdir {workdir}", flush=True)
     converged = False   # bound before the try so the teardown can always read it
     keys = [generate_keydict() for _ in range(n)]
@@ -186,25 +200,7 @@ def main():
                     print(f"(no log: {e})", flush=True)
         return 0 if converged else 2
     finally:
-        for p in procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
-        time.sleep(2)
-        for p in procs:
-            try:
-                p.kill()
-            except Exception:
-                pass
-        # A PASSING RUN LEAVES NOTHING BEHIND (2026-09-22): every run kept its n node homes forever, and with a
-        # run per loop/ops commit that was 1.3 GB of dead chains in /tmp. Logs are only worth keeping when
-        # something went wrong, so a converged run removes its workdir and a failed one keeps it for reading.
-        if converged:
-            shutil.rmtree(workdir, ignore_errors=True)
-            print("[testnet] torn down; workdir removed (converged)", flush=True)
-        else:
-            print(f"[testnet] torn down. logs under {workdir}", flush=True)
+        teardown(procs, workdir, converged)
 
 
 if __name__ == "__main__":

@@ -16,16 +16,13 @@ nodes — and the rebuilt anchor window is the live one (so a fix cannot change 
 Run: python3 tests/test_rebuilding_the_stwo_pool_costs_linear_hashes_not_a_root_per_note.py
 """
 import os, sys, tempfile, hashlib
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-rebuild-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-stwo-rebuild-")
 H = os.environ["HOME"]
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode import shielded_stwo as SP
 from execnode.state import ExecState
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -1,4 +1,6 @@
-import os, tempfile; os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-cfgdefaults-")   # BEFORE any nado import
+import os, tempfile
+import _harness
+_harness.isolate("nado-test-cfgdefaults-")   # BEFORE any nado import
 """The shipped defaults are merged under every node's own config (operator 2026-11-21: "the correct logic is to merge
 the default json to every node which doesnt have its own configured ... make that design like that").
 

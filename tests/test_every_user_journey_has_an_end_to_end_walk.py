@@ -21,8 +21,8 @@ take minutes, so scripts/run_tests.sh does not run them: doc/testnet.md lists th
 Run: python3 tests/test_every_user_journey_has_an_end_to_end_walk.py
 """
 import os
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-journeys-")   # assigned, never setdefault (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-journeys-")   # assigned, never setdefault (CLAUDE.md rule 4)
 import glob                                                            # noqa: E402
 import sys                                                             # noqa: E402
 

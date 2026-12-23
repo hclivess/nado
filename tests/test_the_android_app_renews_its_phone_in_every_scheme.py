@@ -20,11 +20,12 @@ SLH-DSA-128s/128f:
   6. the wallet refuses a hand-off whose landing block has passed, and submits nothing.
 Run: NADO_TESTNET=1 NADO_ALLOW_PYTHON_KERNELS=1 python3 tests/test_the_android_app_renews_its_phone_in_every_scheme.py
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): the fixtures module isolates again on import
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-android-renew-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): the fixtures module isolates again on import
+import shutil
+import _harness
+_harness.isolate("nado-android-renew-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import base64, json, os, pwd, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_every_identity_class_can_renew as RC        # noqa: E402  fixtures only: its walks run under __main__

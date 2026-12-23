@@ -17,18 +17,16 @@ Run: python3 tests/test_contract_id_bounds.py
 """
 import os
 import sys
-import tempfile
 import traceback
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-idbounds-")      # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-idbounds-")   # NEVER the live node's home (rule 4)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import importlib
 from execnode import zkvm2 as zkvm, zkvmasm
 from execnode.games import _lib
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

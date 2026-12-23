@@ -18,10 +18,8 @@ L1 genesis in a child process (throwaway HOME):
 Run: python3 tests/test_l1_genesis_never_silently_drops_shielded_value.py
 """
 import os, sys, json, tempfile, subprocess
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-genesis-shield-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-genesis-shield-")
 H = os.environ["HOME"]
 # THIS TEST'S OWN GENESIS ONLY: genesis.py seeds genesis_data/genesis_carry.dat when it names the live generation — the
 # REAL chain's carried identities and open invites, whose INVITE_ESCROW a test alloc does not hold (the gen-29 rehearsal
@@ -55,7 +53,6 @@ import protocol as P
 import genesis as G
 from execnode import shielded_stwo as SP
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

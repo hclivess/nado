@@ -16,13 +16,9 @@ Run: python3 tests/test_a_settle_stash_hashes_to_its_own_cursor_and_root.py
 """
 import os
 import sys
-import tempfile
 
-_T = tempfile.mkdtemp(prefix="nado-test-stash-pair-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)   # noqa: E401,E702
+import _harness
+_T = _harness.isolate("nado-test-stash-pair-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import json
 

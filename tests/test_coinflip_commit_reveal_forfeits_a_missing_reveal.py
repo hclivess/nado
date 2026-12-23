@@ -22,10 +22,8 @@ import json
 import shutil
 import subprocess
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-coinflip-cr-")      # never the live database (assign, not setdefault)
-import atexit; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-coinflip-cr-")   # never the live database (assign, not setdefault)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

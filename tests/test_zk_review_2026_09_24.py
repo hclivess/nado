@@ -14,11 +14,9 @@ were retired in G9 with the Goldilocks settle proof: a BLAKE2s exec root settles
 
 Run: python3 tests/test_zk_review_2026_09_24.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-zk-review-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # never the live exec files
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-zk-review-")
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 import sys, traceback
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +25,6 @@ sys.path.insert(0, ROOT)
 import protocol as P
 from execnode import native_guard as NG
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

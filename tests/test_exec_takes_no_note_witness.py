@@ -7,8 +7,9 @@ dead-code pass. This pins both halves: no handler of that shape comes back, and 
 registered — a private key is never sent anywhere (CLAUDE.md rule 8).
 
 Reads the SOURCE only: importing execnode.execnode opens exec state relative to the working directory."""
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import ast

@@ -14,18 +14,15 @@ Pins:
      a relay cannot have it open an enrolment for another chip's leaf (tray 2.3.34, attestation audit 2026-12-19).
 Run: python3 tests/test_the_helper_reads_the_whole_ek_chain_range_and_the_relay_hands_back_only_the_path.py
 """
-import os, tempfile
+import os
 import pwd
 REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir   # rustup and cargo live there; the test HOME (ours or the runner's) hides them
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-range-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-ek-range-")
 import sys, ast, hashlib, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

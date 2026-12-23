@@ -12,12 +12,9 @@ source text ("SELF-DISQUALIFIED" ... "st.replay_gap = True"), stayed green. Pins
 
 Run: python3 tests/test_an_exec_node_mutes_itself_when_l1_settles_a_root_it_did_not_attest.py
 """
-import os, sys, tempfile, ast
-_T = tempfile.mkdtemp(prefix="nado-test-self-disq-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys, ast
+import _harness
+_T = _harness.isolate("nado-test-self-disq-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

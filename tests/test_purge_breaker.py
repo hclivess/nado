@@ -11,12 +11,10 @@ import _harness
 import json
 import os
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_purge_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+_harness.isolate("nado_purge_")
 _fails = []
 
 

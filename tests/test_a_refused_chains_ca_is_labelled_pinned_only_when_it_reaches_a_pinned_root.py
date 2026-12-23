@@ -11,9 +11,9 @@ nado.py's source (importing nado would open the live database) and the real kern
   4. /refused_ek builds its rows through label_pinned with the kernel check, and the note names the label.
 Run: python3 tests/test_a_refused_chains_ca_is_labelled_pinned_only_when_it_reaches_a_pinned_root.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-label-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-ek-label-")
 import ast, base64, datetime, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

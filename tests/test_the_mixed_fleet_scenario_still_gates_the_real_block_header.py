@@ -18,7 +18,6 @@ tree = F.code_tree(os.path.join(HOME, "code"))
 GATE = 500
 F.add_gate(tree, GATE)
 probe = f"""
-import _harness; _harness.isolate("nado-test-mixed-fleet-tree-")
 from ops import block_ops as B
 for name in ("epoch_beacon", "get_open_registry", "bonded_registry_for_epoch", "randao_eligible_bonded", "get_bonded_registry"):
     setattr(B, name, lambda *a: {{}})

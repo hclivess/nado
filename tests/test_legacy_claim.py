@@ -18,9 +18,9 @@ Pins, on real tables (throwaway HOME) with real signed transactions:
 
 Run: python3 tests/test_legacy_claim.py
 """
-import json, os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-legacyclaim-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import json, os, sys, logging
+import _harness
+_harness.isolate("nado-test-legacyclaim-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -33,7 +33,6 @@ from ops.account_ops import create_account, get_account, reflect_transaction
 from signatures import generate_keydict, sign, unhex
 
 logger = logging.getLogger("legacy"); logger.addHandler(logging.NullHandler())
-import _harness
 _report = _harness.Report()
 check = _report.check
 

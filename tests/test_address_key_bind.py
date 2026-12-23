@@ -12,11 +12,9 @@ the limitation: an address that never sent has no recorded key and is NOT protec
 
 Run: python3 tests/test_address_key_bind.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-addr-bind-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-addr-bind-")
 import sys, secrets, logging, traceback
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -31,7 +29,6 @@ from ops.address_ops import make_address, key_bound
 from ops import transaction_ops as T, auth_ops as A
 from dilithium_py.ml_dsa import ML_DSA_44 as M
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

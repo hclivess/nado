@@ -19,8 +19,9 @@ realtor ad, also plot size etc", operator 2026-11-07):
 Run: python3 tests/test_a_land_title_is_listed_with_its_aerial_photo_and_the_planets_own_facts_and_a_copy_borrows_neither.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-listing-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import shutil
+import _harness
+_harness.isolate("nado-test-land-listing-")
 import asyncio, importlib.util, json, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +32,6 @@ from aiohttp.test_utils import TestServer
 from execnode.games import land as L
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 

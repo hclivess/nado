@@ -17,7 +17,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
@@ -26,6 +25,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 import run_testnet as RT                                                     # noqa: E402
+from scripts.temp_home import temp_dir                             # noqa: E402
 RT.PORT = int(os.environ.get("NADO_EVERYSCHEME_PORT", "9673"))             # a free port: prod 9173, the other scenarios 9373-9573
 from signatures import generate_keydict, sign, unhex, verify_with_key        # noqa: E402
 from ops.transaction_ops import construct_msgkey_tx, construct_bond_tx       # noqa: E402
@@ -83,7 +83,7 @@ def main():
         return 3
     run_seconds = int(sys.argv[1]) if len(sys.argv) > 1 else 900
     n = len(ALGS)
-    workdir = tempfile.mkdtemp(prefix="nado_everyscheme_")
+    workdir = temp_dir("nado_everyscheme_")
     keys = [generate_keydict(None if a == "mldsa44" else a) for a in ALGS]
     print(f"[every-scheme] {n} validators: " + ", ".join(f"node{i} {a} {k['address'][:12]}" for i, (a, k) in enumerate(zip(ALGS, keys))), flush=True)
     bond_manifest = sorted(({"address": k["address"], "bonded": P.B_MIN} for k in keys), key=lambda e: e["address"])
@@ -103,6 +103,7 @@ def main():
         return subprocess.Popen([sys.executable, "nado.py"], cwd=REPO, env=env, stdout=open(os.path.join(homes[i], "node.log"), "a"),
                                 stderr=subprocess.STDOUT)
 
+    passed = False
     procs = [launch(i) for i in range(n)]
     try:
         genesis = None
@@ -203,15 +204,10 @@ def main():
         # (the pool is per node — there is no node-to-node message gossip; a recipient polls the relay the sender posted to)
         got = until(lambda: (get(1, f"/message?id={mid}").get("message") or {}).get("sig") == env["sig"], 30)
         check("node1 serves it back to a recipient polling it, signature intact", bool(got))
+        passed = not fails
     finally:
-        for pr in procs:
-            pr.terminate()
-        for pr in procs:
-            try:
-                pr.wait(timeout=20)
-            except Exception:
-                pr.kill()
-    print(f"\n[every-scheme] {'ALL PASS' if not fails else str(fails) + ' FAILED'} — logs under {workdir}", flush=True)
+        RT.teardown(procs, workdir, passed)
+    print(f"\n[every-scheme] {'ALL PASS' if not fails else str(fails) + ' FAILED'}", flush=True)
     return 1 if fails else 0
 
 

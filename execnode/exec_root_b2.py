@@ -3,7 +3,7 @@
     state_root = BLAKE2s(KV_ROOT || RECORDS_ROOT, person=PERSON_ROOT)            64-hex
 
 Both halves are compressed sparse trees (execnode/csmt.py; operator decision 2026-10-19, doc/stwo/g1-tree-shape.md).
-This is today's execnode/exec_root.py with the Goldilocks parts replaced, leaf for leaf: the same two halves, the same
+This is the gen-28 root (execnode/exec_root.py, deleted in G9) with the Goldilocks parts replaced, leaf for leaf: the same two halves, the same
 record tags, the same "zero / empty is absent" rules, so every fact the gen-28 root commits is committed here too
 (tests/test_the_blake2s_exec_root_commits_every_leaf_the_old_root_does.py pins it against the old root's frozen leaves). What changes:
   * positions are BLAKE2s of canonical bytes, one personalization per kind, instead of alghash2 over 52-bit limbs;

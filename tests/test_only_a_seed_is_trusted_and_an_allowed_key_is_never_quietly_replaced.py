@@ -7,13 +7,12 @@
    is not a key is moved aside (never deleted), and every write is owner-only (even over a looser file) and atomic.
 Run: python3 tests/test_only_a_seed_is_trusted_and_an_allowed_key_is_never_quietly_replaced.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-seed-key-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-seed-key-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

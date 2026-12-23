@@ -14,9 +14,9 @@ new signups", "retire with the next reroll". Pinned under BOTH rule sets:
      all 17 languages.
 Run: python3 tests/test_windows_hello_makes_no_new_identity_and_retires_at_the_reroll.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-hello-retired-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-hello-retired-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -27,7 +27,6 @@ create_indexers()
 import protocol as P
 from ops import transaction_ops as T, kv_ops, device_attest as DA, block_ops
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

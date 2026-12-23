@@ -10,11 +10,9 @@ that created it, so the created-row journal is only ever popped by the tpm_enrol
 
 Run: python3 tests/test_tpm_enrol_rollback_inverse.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-enrol-revert-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-enrol-revert-")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(os.path.join(os.environ["HOME"], "nado", "index"), exist_ok=True)
@@ -23,7 +21,6 @@ from ops import kv_ops, tpm_enrol as te
 from ops.account_ops import apply_tpm_enrol_tx
 
 kv_ops.init_env()
-import _harness
 _report = _harness.Report()
 check = _report.check
 

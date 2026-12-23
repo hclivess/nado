@@ -13,10 +13,11 @@ Every path is pinned by tests/test_the_otc_market_maker_ends_every_path_with_the
 run on mainnet by tests/test_otc_market_maker_live_e2e.py (pay + walk, 2026-11-04). Keys: private/keys.dat (the node
 wallet) and private/eth_deployer.json (pays the claim gas); HOME is a temp dir, never the live DB.
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-otcmm-")      # BEFORE any node import (CLAUDE.md rule 4)
+import os, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
+from scripts.temp_home import temp_dir   # noqa: E402
+os.environ["HOME"] = temp_dir("nado-otcmm-")      # BEFORE any node import (CLAUDE.md rule 4)
 import hashlib, json, subprocess, time, urllib.request, glob
 
 from ops.key_ops import load_keys                                                     # noqa: E402

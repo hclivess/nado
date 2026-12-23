@@ -6,9 +6,9 @@ and reflect/revert symmetry of a multisig spend.
 
 Run: python3 tests/test_multisig.py
 """
-import os, sys, tempfile, traceback, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_msig_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback, logging
+import _harness
+_harness.isolate("nado_msig_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -25,7 +25,6 @@ from ops.transaction_ops import validate_transaction, create_txid
 from ops.key_ops import generate_keys
 from signatures import sign, unhex
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

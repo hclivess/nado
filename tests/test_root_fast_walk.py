@@ -11,6 +11,8 @@ across the cases where the two could plausibly disagree (the decimal epochw keys
 unparseable epoch, a default account doc, excluded keys/prefixes/DBs, DUPSORT values, a changed value
 under the plain-row digest cache). Any drift here is a consensus fork, not a performance regression.
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os
 import re
 import sys

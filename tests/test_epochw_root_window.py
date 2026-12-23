@@ -7,6 +7,8 @@ same boundary keeps the whole history root-bound. Pins: gen-23 behaviour untouch
 is written/reverted symmetrically, the root walk equals the slow path with the rule on, rows below the
 floor leave the root, the newest accumulator stays, and the accumulator equals a recomputation over the rows
 (so a rewritten old epoch is detectable). Also pins kv_ops.bonded_map == the json-decoding scan."""
+import _harness
+_harness.own_tmp("nado-test-")
 import hashlib
 import os
 import sys

@@ -11,8 +11,8 @@ browser profiles left by the plot photographer in one day (that one: test_a_land
   4. a browser test tries Google Chrome before a snap Chromium, whose /tmp is a private one its cleanup never reaches.
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-noleft-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-noleft-")
 import glob, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -7,6 +7,8 @@ verified 3 ways).
 
 Run: python3 tests/test_zkvm_runtime.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os, sys, tempfile, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # BLAKE_EXEC_HEIGHT's gen-28 pin retired in G9: generation 28's rules (the v1 VM, field digests) are gone, so this

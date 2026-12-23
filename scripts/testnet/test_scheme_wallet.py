@@ -15,7 +15,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
@@ -24,6 +23,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 import run_testnet as RT                                            # noqa: E402
+from scripts.temp_home import temp_dir                             # noqa: E402
 RT.PORT = int(os.environ.get("NADO_SCHEMEWALLET_PORT", "9573"))     # a free port: prod 9173, the other scenarios 9373/9473
 from signatures import generate_keydict, from_private_key           # noqa: E402
 from ops.transaction_ops import draft_transaction, create_transaction  # noqa: E402
@@ -55,7 +55,7 @@ def post(i, path, body):
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     run_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 900
-    workdir = tempfile.mkdtemp(prefix="nado_schemewallet_")
+    workdir = temp_dir("nado_schemewallet_")
     print(f"[scheme-wallet] {n} nodes, budget {run_seconds}s, workdir {workdir}", flush=True)
     keys = [generate_keydict() for _ in range(n)]
     bond_manifest = sorted(({"address": k["address"], "bonded": P.B_MIN} for k in keys), key=lambda e: e["address"])
@@ -147,11 +147,7 @@ def main():
             print("".join(open(os.path.join(homes[1], "node.log")).readlines()[-25:]), flush=True)
         return 0 if ok_all else 2
     finally:
-        for p in procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
+        RT.teardown(procs, workdir, ok_all)
 
 
 if __name__ == "__main__":

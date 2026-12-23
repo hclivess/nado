@@ -1,6 +1,6 @@
 import _harness
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-fresh-snapshot-")
+import os
+_harness.isolate("nado-test-fresh-snapshot-")
 """A fresh rolling snapshot joiner fetches its rollback window, never a fictitious fork back to genesis.
 
 Measured live 2026-10-12: a fresh rolling node imported the fleet's valid h178000 checkpoint, then
@@ -11,15 +11,10 @@ index as a deep established-node reorg, then fetched parent hashes toward genesi
 
 Run: python3 tests/test_fresh_snapshot_skips_deep_reanchor_walk.py
 """
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 
-import atexit
-import shutil
 import sys
 
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for directory in ("index", "blocks", "logs", "peers", "snapshots"):

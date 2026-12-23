@@ -271,7 +271,7 @@ def _keypair_from_seed(seed: bytes):
 _SCHEME_IDS = {"mldsa65": 1, "mldsa87": 2, "slhdsa128s": 3, "fndsa512": 4, "slhdsa128f": 5}
 # KNOWN ANSWERS: blake2b-128 of each scheme's public key for the seed 0x42*32. An address is a hash of the public key, so
 # a library whose keygen drifts would move every account of that scheme — refused at load instead. The browser pins the
-# same digests (tests/test_every_signature_scheme_derives_one_key_in_every_stack.mjs).
+# same digests (tests/test_every_signature_scheme_derives_one_key_in_every_stack.py).
 _SCHEME_KAT = {
     "mldsa65": "d1d310a5d8503b27ad23b4d6006ba238",
     "mldsa87": "6d5d287e5f9c1c48a46bbbfc7f38713f",

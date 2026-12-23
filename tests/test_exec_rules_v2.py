@@ -26,8 +26,8 @@ import sys
 import tempfile
 import traceback
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-execrules-")     # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-execrules-")   # NEVER the live node's home (rule 4)
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("blocks", "index", "private", "peers", "transactions"):
@@ -40,7 +40,6 @@ import protocol as P
 from execnode.state import ExecState, asset_id, MAX_EXIT_VALUE
 from execnode import zkvmasm
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

@@ -16,7 +16,6 @@ Run: python3 tests/test_every_required_native_crate_is_tracked.py
 """
 import _harness
 HOME = _harness.isolate("nado-test-crates-tracked-")
-import os
 import subprocess
 
 from ops import self_update as SU

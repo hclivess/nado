@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-bandit-")   # CLAUDE.md rule 4 (this test imports no node code)
+import os
+import _harness
+_harness.isolate("nado-bandit-")   # CLAUDE.md rule 4 (this test imports no node code)
 """THE PRODUCTION TREE IS BANDIT-CLEAN AT MEDIUM AND ABOVE (2026-09-30, operator: add bandit).
 
 Bandit is the Python security linter. Its first run over the production tree (every tracked .py outside tests/) found

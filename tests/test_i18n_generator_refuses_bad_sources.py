@@ -11,6 +11,8 @@ generator makes each failure a refusal instead of a surprise. Pins, each on a th
   * and the real tree builds clean and the committed i18n.js is exactly its output.
 Pure: reads JSON and writes nothing outside a temp dir. Run: python3 tests/test_i18n_generator_refuses_bad_sources.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import json
 import os
 import sys

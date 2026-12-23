@@ -10,14 +10,13 @@ number on the chain and not one word NADO says about itself. Pinned, on this che
   5. only a listed id or url reads: a path out of the three folders (../private, /etc/passwd, a .py) is refused.
 Run: python3 tests/test_the_mcp_reads_every_page_and_doc_of_the_domain_and_nothing_outside_it.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-mcp-content-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-mcp-content-")
 import sys, json, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import mcp_api as M, mcp_content as C
-import _harness
 _r = _harness.Report(); check = _r.check
 
 ctx = {"get": None, "post": None, "ext": None, "games": None, "content": lambda: C.index(ROOT, M.APPS, ttl=0)}

@@ -21,11 +21,9 @@ ML-DSA-44, exactly as before) and POST = the gate.
 
 Run: python3 tests/test_a_multisig_member_and_an_auth_key_sign_with_their_own_scheme.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-sigkeys-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-sigkeys-")
 os.environ["NADO_AUTH_FORCE"] = "1"
 import copy, logging, secrets
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -7,9 +7,9 @@ warm-up gate existed since 2026-08 and accepted ANY peer's pool hash; that is th
 
 Run: python3 tests/test_pool_warm_elder.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_warm_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado_warm_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ops.peer_ops import pool_warm_ready

@@ -15,11 +15,9 @@ Pins, on the REAL slots contract (throwaway HOME):
 
 Run: python3 tests/test_a_banked_game_carries_once_no_bet_is_in_flight.py
 """
-import os, sys, json, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-banked-carry-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, json
+import _harness
+_harness.isolate("nado-test-banked-carry-")
 H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -30,7 +28,6 @@ from execnode import exec_genesis as EG
 from execnode.games import slots, roulette
 import tools.alphanet6_carryforward as C
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

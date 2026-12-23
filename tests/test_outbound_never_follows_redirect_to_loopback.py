@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-redirect-guard-")   # BEFORE any node import (CLAUDE.md rule 4)
+import os
+import _harness
+_harness.isolate("nado-redirect-guard-")   # BEFORE any node import (CLAUDE.md rule 4)
 """A PEER'S REDIRECT NEVER BECOMES A LOOPBACK-AUTHORIZED REQUEST (bandit B310 triage, 2026-09-30).
 
 urllib and aiohttp follow redirects by default. A followed redirect to http://127.0.0.1:9173/<x> reaches the node from

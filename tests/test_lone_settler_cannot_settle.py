@@ -19,8 +19,8 @@ minority root is refused.
 Run: python3 tests/test_lone_settler_cannot_settle.py
 """
 import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-lone-settler-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-lone-settler-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)

@@ -14,13 +14,12 @@ certificate issuers a chip's certificate names. Neither is ours, so pinned from 
 The Rust half is pinned by `cargo test` in apps/nado-tpm-attest (the tests named below); the tray that ships it is 2.3.6.
 Run: python3 tests/test_the_chip_helper_trusts_no_single_relay_and_dials_only_public_hosts.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-helper-relays-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-chip-helper-relays-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

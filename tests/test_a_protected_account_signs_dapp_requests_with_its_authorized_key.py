@@ -13,9 +13,9 @@ the ordering that walk depends on, and runs in the suite on every push.
 """
 import os
 import re
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-authsign-")
+import _harness
+_harness.isolate("nado-test-authsign-")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read()

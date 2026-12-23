@@ -8,9 +8,9 @@ endpoint. It kept everything: any size, any number of files, and a file name bui
   3. fmt and aaguid reach the file name only as [A-Za-z0-9-], so no sample can name a path outside the store.
 Run: python3 tests/test_kept_attestation_samples_are_bounded_in_size_count_and_file_name.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-samples-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-samples-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

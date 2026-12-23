@@ -1,5 +1,6 @@
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-chainsize-")   # never the live node's home
+import _harness
+_harness.isolate("nado-chainsize-")   # never the live node's home
 """
 /status reports the chain's size on this node's drive, and the explorer shows it (operator 2026-12-15: "one important
 statistic is missing: Chain size on the local drive"). Pinned, on nado.py's own _chain_size (sliced, no node import):

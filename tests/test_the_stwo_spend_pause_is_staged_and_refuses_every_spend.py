@@ -14,10 +14,8 @@ through stwo_spend_refusal.
 Run: python3 tests/test_the_stwo_spend_pause_is_staged_and_refuses_every_spend.py
 """
 import os, sys, tempfile, types, copy, inspect
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-pause-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-stwo-pause-")
 H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

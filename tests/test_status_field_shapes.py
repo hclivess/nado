@@ -7,9 +7,9 @@ integer retention, plain version/chain-id tokens and a bare http(s) relay URL â€
 
 Run: python3 tests/test_status_field_shapes.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-status-shapes-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-status-shapes-")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops.peer_ops import status_fields_well_typed as ok

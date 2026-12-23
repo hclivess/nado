@@ -9,8 +9,9 @@ pins what replaced them:
   3. weights_at_epoch lists a day-one identity at weight 1 (only fidelity 0 is absent);
   4. the wallet says, next to the lease countdown, that a saved seed phrase renews nothing, and no per-IP
      budget or probation wording survives in the node or the wallet."""
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import os

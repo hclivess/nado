@@ -14,9 +14,10 @@ do is the whole security argument, so it is pinned here:
   4. the step has a menu line in all 17 languages; the crate's own unit tests pass.
 Run: python3 tests/test_only_the_chip_step_runs_as_administrator_and_it_writes_only_to_its_pipe.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-elevate-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-chip-elevate-")
 import json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

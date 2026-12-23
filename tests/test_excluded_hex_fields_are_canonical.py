@@ -24,11 +24,10 @@ close those — only a block hash that stops committing witness bytes.
 
 Run: python3 tests/test_excluded_hex_fields_are_canonical.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-hexcanon-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-hexcanon-")
 import json, logging, re, secrets, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

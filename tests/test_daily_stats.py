@@ -10,14 +10,13 @@ delta of cumulative_fees between observed days, serialized as strings (raw units
 
 Run: python3 tests/test_daily_stats.py
 """
-import json, os, sys, tempfile, time, traceback
+import json, os, sys, time, traceback
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_dstats_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_dstats_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import daily_stats as DS
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

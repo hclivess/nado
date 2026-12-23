@@ -19,9 +19,9 @@ Pins, on the real Android vector's per-device certificate:
 
 Run: python3 tests/test_one_device_one_identity.py
 """
-import base64, json, os, re, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-onedev-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import base64, json, os, re, sys
+import _harness
+_harness.isolate("nado-test-onedev-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -34,7 +34,6 @@ from ops.account_ops import apply_register
 import logging
 logger = logging.getLogger("onedev"); logger.addHandler(logging.NullHandler())
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

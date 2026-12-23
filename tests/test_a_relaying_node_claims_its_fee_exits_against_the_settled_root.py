@@ -11,13 +11,9 @@ Pins, with the exec node's answers and the settled root stubbed (no chain, no li
 
 Run: python3 tests/test_a_relaying_node_claims_its_fee_exits_against_the_settled_root.py
 """
+import os, sys
 import _harness
-import os, sys, tempfile, shutil
-_T = tempfile.mkdtemp(prefix="nado-test-relay-claim-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+_T = _harness.isolate("nado-test-relay-claim-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 fails = 0

@@ -5,13 +5,12 @@ gen 26, the gentler gradient of 2026-09-08 whose epoch gate was deleted after th
 the halving lapse, and the 40% bonded levy. Also pins that NO
 activation gate exists for them any more — they rode gen 22 behind a generation-keyed gate that the reroll
 retired; a bare height sneaking back in would outlive its chain."""
-import os, sys, re, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp()
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, re, traceback
+import _harness
+_harness.isolate("nado-test-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import protocol as P
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 
@@ -71,8 +70,8 @@ def t_dividends_require_attestation():
     """DIVIDENDS REQUIRE ATTESTATION (gen 25's DIVIDEND_ATTESTED_EPOCH, 0 from gen 26 and deleted): a genesis-seeded
     identity (recert only at epoch 0) is PRESENT (it produces) but takes no dividend; an attested identity (recert >= 1)
     earns."""
-    import tempfile, os
-    os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-divatt-")
+    import _harness
+    _harness.isolate("nado-divatt-", exec_state=False)
     from ops import kv_ops
     kv_ops.close_all(); kv_ops.init_env()
     from ops.dividend_ops import weights_at_epoch, present_at_epoch

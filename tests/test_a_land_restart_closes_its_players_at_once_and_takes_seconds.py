@@ -9,12 +9,12 @@ directory, a visitor's socket opened, and SIGTERM sent: the socket is told 1001 
 Run: python3 tests/test_a_land_restart_closes_its_players_at_once_and_takes_seconds.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-restart-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import atexit
+import _harness
+_harness.isolate("nado-test-land-restart-")
 import asyncio, signal, socket, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 src = open(os.path.join(ROOT, "scripts", "land_server.py")).read()

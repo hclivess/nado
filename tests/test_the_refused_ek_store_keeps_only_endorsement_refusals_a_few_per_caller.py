@@ -14,9 +14,9 @@ would open the live database), writing into a temp HOME:
      the store for a bounded time, never for good; the caller's network is never served.
 Run: python3 tests/test_the_refused_ek_store_keeps_only_endorsement_refusals_a_few_per_caller.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-refused-ek-keep-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-refused-ek-keep-")
 import ast, json, logging, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

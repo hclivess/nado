@@ -11,13 +11,12 @@ agrees" proved nothing and a far-ahead tip could be signed against again. Pinned
   6. each app's own test runs the anchor cases (LeaseTest under build.sh; `cargo test` in apps/nado-renew).
 Run: python3 tests/test_a_renewer_holds_a_plain_tip_to_the_last_https_reading.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewer-anchor-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-renewer-anchor-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -24,8 +24,8 @@ under /land/) and a fake exec node (/exec/*) that says OWNER holds plot PA and h
                                 grows them on its next tick (a field's twenty minutes, without the wait)
 """
 import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-live-")       # CLAUDE.md rule 4
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-live-")   # CLAUDE.md rule 4
 import asyncio, importlib.util, json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

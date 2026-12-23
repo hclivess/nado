@@ -6,8 +6,9 @@ an agent's draft lost its line breaks). Pinned, on a copy of forum/static:
   3. changing one file changes its stamp — and only its stamp.
 Run: python3 tests/test_the_forum_page_stamps_its_assets_by_their_content.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-forum-stamp-")
+import os
+import _harness
+_harness.isolate("nado-test-forum-stamp-")
 os.environ["FORUM_DB"] = os.path.join(os.environ["HOME"], "forum.db")
 os.environ["FORUM_SECRET_FILE"] = os.path.join(os.environ["HOME"], "forum.secret")
 import sys, re, shutil, asyncio, time

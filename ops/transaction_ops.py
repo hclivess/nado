@@ -1400,7 +1400,7 @@ def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_
 
     `proof` (optional) is the succinct SPARSE settlement proof:
     {cursor, kv_pre, kv_post, rec, segments} — segments chain bound epochs over the KV half of the settled
-    root (execnode/exec_root.py); `rec` is the (unchanged) records half. When present, EVERY node verifies it
+    root (execnode/exec_root_b2.py); `rec` is the (unchanged) records half. When present, EVERY node verifies it
     deterministically at block-validation and, on success, the root is settled TRUSTLESSLY (no bonded quorum
     needed) — see validate_transaction's `settle` branch: rnode(kv_pre, rec) must equal the committed settled
     tip (EXEC_GENESIS_ROOT for the first settlement) and rnode(kv_post, rec) must equal state_root."""
@@ -3259,7 +3259,7 @@ def _settled_exit(transaction, block_height, kind, *, noun, claim, verify, ns=DE
 
 def _validate_bridge_withdraw(transaction, block_height):
     # BRIDGE EXIT (Phase 2): prove the withdrawal {addr, amount, nonce} is a record of the bonded-quorum
-    # SETTLED execution-layer root (the frozen sparse scheme, execnode/exec_root.py): L1 recomputes the
+    # SETTLED execution-layer root (the frozen sparse scheme, execnode/exec_root_b2.py): L1 recomputes the
     # record's 256-bit position from the tx's public fields, folds ONE packed sparse path, composes with
     # the claimed kv half and compares to the settled root — then checks the nullifier + escrow, releases.
     ns = (transaction.get("data") or {}).get("ns", DEFAULT_NS)

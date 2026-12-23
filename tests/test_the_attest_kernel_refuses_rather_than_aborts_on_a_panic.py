@@ -12,13 +12,14 @@ crafted statement would take down every node that validated it (2026-12-18 audit
   5. the built kernel answers malformed bytes on every entry point with a refusal, not a crash.
 Run: python3 tests/test_the_attest_kernel_refuses_rather_than_aborts_on_a_panic.py
 """
-import os, tempfile
+import os
 import pwd
 # the toolchains live under the ACCOUNT's home: the suite runner (scripts/run_tests.sh, the pre-push hook) has already
 # given this process a throwaway HOME, so ~ would name a home with no rustup in it
 _REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-attest-panic-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import shutil
+import _harness
+_harness.isolate("nado-test-attest-panic-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

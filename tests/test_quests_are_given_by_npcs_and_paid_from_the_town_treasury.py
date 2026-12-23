@@ -16,8 +16,8 @@ doc/land-civilisation.md, #165). The world server (scripts/land_server.py):
 Run: python3 tests/test_quests_are_given_by_npcs_and_paid_from_the_town_treasury.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-quests-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-quests-")
 import asyncio, importlib.util, json, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +30,6 @@ from hashing import blake2b_hash
 
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 A, Bk, C = generate_keydict(), generate_keydict(), generate_keydict()

@@ -19,9 +19,9 @@ Pins, on the real tables (throwaway HOME) with a scripted carry:
 
 Run: python3 tests/test_dividend_carried_identities.py
 """
-import json, os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-divcarry-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import json, os, sys
+import _harness
+_harness.isolate("nado-test-divcarry-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P
@@ -39,7 +39,6 @@ kv_ops.close_all(); kv_ops.init_env()
 from ops import dividend_ops as D
 D._CARRIED[0] = None
 
-import _harness
 # SCALED WEIGHTS: every weight is scaled by REFERRAL_SCALE from block 1 (REFERRAL_HEIGHT, gen 28's gate, inlined in G9;
 # tests/test_sybil_rules.py pins the scale), so each expected weight is S * dividend_weight. The unscaled (pre-gate)
 # reading is retired in G9: generation 28's rules.

@@ -13,9 +13,9 @@ one and never the network:
   7. the node serves it: GET/POST/OPTIONS /guide are routed, and every refusal code the module raises has a wallet text.
 Run: python3 tests/test_the_guide_answers_from_nados_own_pages_and_can_never_sign.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-guide-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-guide-")
 import asyncio, json, re, stat, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

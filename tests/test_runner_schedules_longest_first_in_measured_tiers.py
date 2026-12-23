@@ -10,16 +10,16 @@ so a test that skipped its whole point looked green.
 
 Drives the real runner on throwaway tests with a throwaway times file. Run: python3 tests/test_runner_schedules_longest_first_in_measured_tiers.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-runner-tiers-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME, never the live node's
+import shutil
+import _harness
+_harness.isolate("nado-test-runner-tiers-")
 import glob, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER = os.path.join(ROOT, "scripts", "run_tests.sh")
 D = os.environ["HOME"]
 TIMES = os.path.join(D, "times.tsv")
-import _harness
 _report = _harness.Report()
 check = _report.check
 

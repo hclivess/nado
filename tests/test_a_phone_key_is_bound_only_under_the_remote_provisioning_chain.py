@@ -12,9 +12,9 @@ Key Attestation CA1. Pinned under BOTH rule sets, with the two real statements f
   4. the gate is generation-keyed, in the gate ledger and doc/reroll.md, and the pins are full sha256 hex.
 Run: python3 tests/test_a_phone_key_is_bound_only_under_the_remote_provisioning_chain.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-rkp-chain-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-rkp-chain-")
 import base64, json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -27,7 +27,6 @@ import protocol as P
 from ops import transaction_ops as T, kv_ops, block_ops, device_attest as DA
 import _attest_fixtures as F
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

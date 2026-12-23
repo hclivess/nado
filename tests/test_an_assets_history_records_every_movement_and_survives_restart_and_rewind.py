@@ -21,13 +21,10 @@ real checkpoint file, its real _reset_states_to_genesis, and the h_asset_history
 
 Run: python3 tests/test_an_assets_history_records_every_movement_and_survives_restart_and_rewind.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-_T = tempfile.mkdtemp(prefix="nado-test-asset-history-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
+import os  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
+import _harness
+_T = _harness.isolate("nado-test-asset-history-")
 os.environ["NADO_EXEC_GENESIS"] = os.path.join(_T, "no_exec_genesis.json")   # this test's (empty) exec genesis
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
 import asyncio
 import copy
 import json

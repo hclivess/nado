@@ -43,12 +43,13 @@ const pad = (h) => h.replace(/^0x/, "").padStart(64, "0");
 const num = (n) => BigInt(n).toString(16).padStart(64, "0");
 // The test tokens are COMPILED from tests/fixtures/erc20_test_tokens.sol on every run (they used to be hand-built into
 // /tmp/erc20t/out, whose sources were never committed). No solc -> SKIP, saying why.
-import { mkdtempSync } from "fs";
+import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { execFileSync } from "child_process";
 const SOLC = process.env.SOLC || "/root/tools/solc";
 if (!existsSync(SOLC)) { console.log(`SKIP  no solc at ${SOLC} — the hostile test tokens are compiled per run`); process.exit(0); }
 const TOK = mkdtempSync(join(tmpdir(), "erc20t-"));
+process.on("exit", () => rmSync(TOK, { recursive: true, force: true }));
 execFileSync(SOLC, ["--bin", "--optimize", "-o", TOK, "--overwrite", join(HERE, "fixtures", "erc20_test_tokens.sol")], { stdio: "ignore" });
 async function deploy(binPath) {
   const bin = readFileSync(binPath, "utf8").trim();

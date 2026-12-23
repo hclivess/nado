@@ -14,8 +14,8 @@ import sys
 import tempfile
 import traceback
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-round2-")        # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-round2-")   # NEVER the live node's home (rule 4)
 os.environ["NADO_TESTNET"] = "1"
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,7 +28,6 @@ import protocol as P
 from execnode.state import ExecState, asset_id
 from execnode import zkvmasm, zkvm2 as zkvm
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

@@ -10,13 +10,12 @@ dropped TLS read handed the look to anyone on the path to a plain seed. Pinned:
      which fails on the old fallback).
 Run: python3 tests/test_a_renewer_look_that_began_over_https_stays_on_https.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewer-tls-look-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-renewer-tls-look-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

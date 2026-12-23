@@ -10,9 +10,9 @@ text sent their owners to a requirement they met, to be refused anyway. Pinned h
   4. interface.js fallbacks, interface.html and website/index.html (page + embedded table) carry no "12+".
 Run: python3 tests/test_android_guidance_names_the_launch_version_not_the_running_one.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-android-guidance-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-android-guidance-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = {"en", "cs", "es", "pt", "fr", "de", "it", "ru", "zh", "ja", "ko", "ar", "hi", "tr", "id", "vi", "pl"}

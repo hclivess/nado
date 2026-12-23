@@ -27,12 +27,11 @@ Run: python3 tests/test_fresh_node_boots.py
 import os
 import sys
 import time
-import tempfile
 import logging
 import faulthandler
 
-HOME = tempfile.mkdtemp(prefix="nado_freshboot_")
-os.environ["HOME"] = HOME
+import _harness
+HOME = _harness.isolate("nado_freshboot_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

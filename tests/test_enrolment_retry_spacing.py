@@ -17,10 +17,9 @@ Run: python3 tests/test_enrolment_retry_spacing.py
 import hashlib
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-retry-spacing-")    # never the live database (assign, not setdefault)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-retry-spacing-")   # never the live database (assign, not setdefault)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers", "private"):

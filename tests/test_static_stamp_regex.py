@@ -9,7 +9,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # ops/static_versions.py is pure, but the rule is one shape for every test that imports from ops/ (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-static-test-")
+import _harness
+_harness.isolate("nado-static-test-")
 sys.path.insert(0, ROOT)
 from ops.static_versions import HTML_REF_RE, StaticVersions  # noqa: E402
 

@@ -7,8 +7,9 @@ three relays here runs the real MessagePool admission and the real ops.message_g
   - a relay that refuses an envelope (a bad signature, no PoW) forwards nothing;
   - nado.py wires it: POST /message enqueues only newly_admitted envelopes and a worker drains the queue.
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import asyncio, os, sys

@@ -8,13 +8,12 @@ lease lapsed a day later — the app renews nothing while Android pauses it. Pin
   3. it is shown only once there is an address to renew, and every new string is in all 17 languages.
 Run: python3 tests/test_the_phone_app_keeps_its_renewal_job_running.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-phone-job-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-phone-job-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

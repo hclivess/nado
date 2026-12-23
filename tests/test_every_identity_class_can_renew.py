@@ -60,10 +60,12 @@ WHAT IS NOT EXERCISED END TO END OFFLINE, and the strongest property pinned inst
 Run: NADO_TESTNET=1 NADO_ALLOW_PYTHON_KERNELS=1 python3 tests/test_every_identity_class_can_renew.py
 """
 import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-renew-every-class-")
+import shutil
+import atexit
+import _harness
+_harness.isolate("nado-renew-every-class-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import ast
 import base64
 import hashlib
@@ -85,7 +87,6 @@ HOME = os.environ["HOME"]
 for d in ("index", "blocks", "logs", "peers", "private"):
     os.makedirs(f"{HOME}/nado/{d}", exist_ok=True)
 
-import _harness                                                     # noqa: E402
 import _attest_fixtures as FX                                       # noqa: E402
 atexit.register(shutil.rmtree, FX.D, ignore_errors=True)           # the fixtures' openssl scratch dir
 from genesis import create_indexers                                 # noqa: E402

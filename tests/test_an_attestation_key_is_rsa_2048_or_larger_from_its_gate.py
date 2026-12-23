@@ -11,11 +11,9 @@ chip's renewal evidence for the life of the enrolment. Pins:
 
 Run: python3 tests/test_an_attestation_key_is_rsa_2048_or_larger_from_its_gate.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-aik-floor-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-aik-floor-")
 import sys, logging, struct
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -29,7 +27,6 @@ from ops import transaction_ops as T, attest_native, tpm_aik
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

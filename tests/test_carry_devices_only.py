@@ -13,9 +13,9 @@ Pins, on real tables (throwaway HOME):
 
 Run: python3 tests/test_carry_devices_only.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carrydev-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-carrydev-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -24,7 +24,6 @@ from genesis import create_indexers
 create_indexers()
 from ops import kv_ops
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

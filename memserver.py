@@ -25,7 +25,7 @@ from versioner import read_version
 
 
 class MemServer:
-    """storage thread for core.py, also accessed by most other threads, serves mostly as data storage"""
+    """The state the node's threads share: mempool, tip, peers, settings. Data storage, not a thread of its own."""
 
     def __init__(self, logger):
         """Assemble the node's ENTIRE shared runtime state in one place: keys, config (env vars

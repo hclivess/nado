@@ -13,9 +13,9 @@ behaviour — any drift here changes producer draws or tx verdicts on the live c
   6. none of the deleted gates, helpers or endpoints came back.
 Run: python3 tests/test_savings_lane_is_plain_stake.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-plainstake-")   # BEFORE any repo import (CLAUDE.md rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging
+import _harness
+_harness.isolate("nado-plainstake-")   # BEFORE any repo import (CLAUDE.md rule 4)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):

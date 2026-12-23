@@ -7,8 +7,8 @@ Also unit-tests the shared Merkle primitives.
 Run: python3 tests/test_bridge.py
 """
 import os, sys, tempfile, traceback, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_bridge_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_bridge_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -27,7 +27,6 @@ from ops.key_ops import generate_keys
 from hashing import merkle_root, merkle_proof, verify_merkle_proof, canonical_bytes
 from execnode.state import ExecState
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 def raises(fn):

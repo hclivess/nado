@@ -17,10 +17,8 @@ from block 1 since), so this is exactly the node to expect. Pins, driving the re
 Run: python3 tests/test_a_node_without_the_stwo_verifier_stalls_instead_of_skipping.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-stall-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-stwo-stall-")
 os.environ["NADO_STWO_JS_LIB"] = os.path.join(os.environ["HOME"], "no-such-libnado_stwo_js.so")
 import sys, json, copy, asyncio
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,7 +26,6 @@ os.chdir(os.environ["HOME"])
 from execnode.state import ExecState
 from execnode.execnode import _apply_block
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -17,9 +17,9 @@ Requires swtpm and tpm2-tools; skips without them.
 Run: python3 tests/test_only_a_sha256_endorsement_template_activates_the_relays_credential.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-template-")
-import atexit, shutil, socket, struct, subprocess, sys, time
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-ek-template-")
+import shutil, socket, struct, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import tpm_aik

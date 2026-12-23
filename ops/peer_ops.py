@@ -182,7 +182,7 @@ def save_peer(ip, port, address, overwrite=False):
         _save_peers(table)
 
 
-# Baked-in bootstrap seed(s). A freshly-cloned node (`python node.py`) has an EMPTY peers/ dir and no way
+# Baked-in bootstrap seed(s). A freshly-cloned node (`python nado.py`) has an EMPTY peers/ dir and no way
 # to discover the network, so it starts from these. Extend/override with NADO_SEED_PEERS (comma-separated).
 # Seed status also carries privileges beyond bootstrap: exempt from the unreachable cooldown (retried
 # immediately — matters now that update waves restart the fleet routinely, or the anchors drop each other

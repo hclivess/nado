@@ -9,9 +9,9 @@ fraud proof false-slash honest settlers, so this is the load-bearing test.
 
 Run: python3 tests/test_dividend_fidelity.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_divfid_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_divfid_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -27,7 +27,6 @@ from protocol import dividend_weight
 from ops.dividend_ops import fidelity_at_epoch, present_at_epoch, weights_at_epoch
 from ops.key_ops import generate_keys
 
-import _harness
 # SCALED WEIGHTS: weights_at_epoch scales every weight by REFERRAL_SCALE from block 1 (REFERRAL_HEIGHT, gen 28's gate,
 # inlined in G9; tests/test_sybil_rules.py pins the scale), so each expected weight below is SCALE * dividend_weight.
 # The unscaled (pre-gate) reading is retired in G9: generation 28's rules.

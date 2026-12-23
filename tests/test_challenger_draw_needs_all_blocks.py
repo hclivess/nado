@@ -33,10 +33,10 @@ way. That is what the last check here pins.
 
 Run: python3 tests/test_challenger_draw_needs_all_blocks.py
 """
-import os, sys, tempfile
+import os, sys
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_cdraw_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_cdraw_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ops import transaction_ops as TO  # noqa: E402

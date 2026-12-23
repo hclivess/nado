@@ -18,6 +18,8 @@ wrong:
 
 Run: python3 tests/test_reserve.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os
 import sys
 import tempfile

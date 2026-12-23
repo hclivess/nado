@@ -13,9 +13,9 @@ record proven for a copied certificate could take a live identity's chip and evi
   6. the gate takes the generation-keyed shape and is in the gate ledger and doc/reroll.md.
 Run: python3 tests/test_a_chip_stays_with_its_live_identity_and_enrols_only_an_rsa_key.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-guard-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-ek-guard-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -27,7 +27,6 @@ import protocol as P
 from ops import transaction_ops as T, kv_ops, device_attest as DA, block_ops, attest_native
 from ops.tpm_aik import ek_rsa_ok
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

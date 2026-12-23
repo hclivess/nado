@@ -19,11 +19,9 @@ Under BOTH rule sets (ALIAS_MARKET_HEIGHT moved to 1000 here):
 
 Run: python3 tests/test_the_alias_market_sells_a_name_once_at_its_price_and_rolls_back_exactly.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-aliasmarket-")    # never the live database (assign)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, logging
+import _harness
+_harness.isolate("nado-test-aliasmarket-")   # never the live database (assign)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):

@@ -21,14 +21,9 @@ prints {"port": N} on its first line, then serves until killed. Besides the read
 """
 import os
 import sys
-import tempfile
-import shutil
-import atexit
 # NEVER THE LIVE NODE'S FILES (CLAUDE.md rule 4): HOME and both exec paths are assigned before any node import
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-dapp-node-")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-dapp-node-")
 os.chdir(os.environ["HOME"])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

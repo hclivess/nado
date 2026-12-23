@@ -9,9 +9,9 @@ per-proposal cap; only bonded stake may vote; and full revert symmetry of both v
 
 Run: python3 tests/test_treasury.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_treasury_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_treasury_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -27,7 +27,6 @@ from ops.settlement_ops import treasury_justified
 from ops.key_ops import generate_keys
 from hashing import treasury_proposal_id
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

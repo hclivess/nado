@@ -13,8 +13,8 @@ length AND bloat every snapshot; incorporate_block GCs one height per block at E
 Run: python3 tests/test_exec_summary_snapshot.py
 """
 import os, sys, tempfile, traceback
-_HOME = tempfile.mkdtemp(prefix="nado_execsnap_")
-os.environ["HOME"] = _HOME
+import _harness
+_HOME = _harness.isolate("nado_execsnap_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import kv_ops, snapshot_ops
 from protocol import EXEC_SUMMARY_RETENTION, SETTLE_PROOF_MAX_SPAN

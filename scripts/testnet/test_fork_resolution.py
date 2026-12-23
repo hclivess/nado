@@ -37,7 +37,6 @@ import secrets
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -46,6 +45,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, REPO)
 from hashing import base64encode                    # noqa: E402
 from signatures import generate_keydict             # noqa: E402
+from scripts.temp_home import finish, temp_dir  # noqa: E402
 from scripts.testnet.run_testnet import node_ip  # noqa: E402
 
 # own port: the production node on this box holds 0.0.0.0:9173, which blocks every 127.0.0.x:9173 bind
@@ -86,6 +86,7 @@ def seed(home, i, all_keys, bond_manifest, peer_indices, cfg_extra=None):
 
 
 _LIVE_PROCS = []
+_LIVE_DIRS = []          # this scenario's node homes: main() removes them, keeping the logs of a failed one
 
 
 def start(home, tree=REPO):
@@ -104,7 +105,8 @@ def launch(n, meshes, stagger=False, cfg_extra_by_node=None, shares=1, tree=REPO
     should stagger. `shares` is each node's bond in units of B_MIN: the genesis also carries the live chain's bonded
     accounts, so with one share a node holds a duty seat about one epoch in twenty and hardly anybody votes.
     Returns (procs, homes, keys, tmp)."""
-    tmp = tempfile.mkdtemp(prefix="nado-forknet-")
+    tmp = temp_dir("nado-forknet-")
+    _LIVE_DIRS.append(tmp)
     keys = [generate_keydict() for _ in range(n)]
     bond_manifest = sorted(({"address": kd["address"], "bonded": shares * B_MIN} for kd in keys),
                            key=lambda e: e["address"])
@@ -241,7 +243,7 @@ def clean():
             env = open(f"/proc/{pid}/environ", "rb").read().decode(errors="ignore")
         except Exception:
             continue
-        if "/tmp/nado-forknet-" in env and "NADO_TESTNET=1" in env:  # nosec B108 # matches the harness's own mkdtemp prefix in /proc environ; creates no file
+        if "/tmp/nado-forknet-" in env and "NADO_TESTNET=1" in env:  # nosec B108 # matches the harness's own directory prefix in /proc environ; creates no file
             try:
                 os.kill(int(pid), signal.SIGKILL)
                 killed += 1
@@ -249,7 +251,7 @@ def clean():
                 pass
     time.sleep(1)
     removed = 0
-    for d in glob.glob("/tmp/nado-forknet-*"):  # nosec B108 # harness cleanup of its OWN mkdtemp(prefix='nado-forknet-') dirs; rm -rf on a planted symlink removes the link, not its target
+    for d in glob.glob("/tmp/nado-forknet-*"):  # nosec B108 # harness cleanup of its OWN nado-forknet- dirs; rm -rf on a planted symlink removes the link, not its target
         subprocess.run(["rm", "-rf", d], check=False)
         removed += 1
     print(f"[clean] killed {killed} node(s), removed {removed} dir(s)")
@@ -500,7 +502,8 @@ def scenario_upgrade():
     building and finalizing, and the late node, once updated, must rejoin by ordinary rollback."""
     n, late, epoch_s = 5, 4, EPOCH * BLOCK_TIME * 6
     ref = os.environ.get("NADO_TESTNET_OLD", "origin/main")
-    code = tempfile.mkdtemp(prefix="nado-forknet-code-")
+    code = temp_dir("nado-forknet-code-")
+    _LIVE_DIRS.append(code)
     procs, fleet = [], [i for i in range(n) if i != late]
     try:
         old, new = code_tree(os.path.join(code, "old"), ref), code_tree(os.path.join(code, "new"))
@@ -632,6 +635,10 @@ def main():
         except Exception as e:
             print(f"[{name}] ERROR — {type(e).__name__}: {e}", flush=True)
             results[name] = False
+        while _LIVE_DIRS:
+            kept = finish(_LIVE_DIRS.pop(0), results[name])
+            if kept:
+                print(f"[{name}] logs kept in {kept}", flush=True)
     print("===== results =====")
     for k, v in results.items():
         print(f"  {k}: {'PASS' if v else 'FAIL'}")

@@ -13,14 +13,13 @@ max(tip + 1, min_block) and every other recipient at the tip.
 
 Run: python3 tests/test_tpm_messages_admitted_at_landing_height.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-tpmadmit-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-tpmadmit-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import tpm_enrol as te
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

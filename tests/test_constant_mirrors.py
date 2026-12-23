@@ -20,7 +20,7 @@ Now protocol.CLIENT_EXPORTS names what a client needs, nado.py serves it as GET 
   (c) checks nado.py routes both URLs to the renderer and stamps `from "/protocol.js"` imports with the body hash.
 It also keeps the config.py pin: create_config bakes defaults into every install, so a literal there freezes.
 """
-import os, re, subprocess, sys, tempfile
+import os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _fails = []
 def check(name, cond, detail=""):
@@ -49,8 +49,8 @@ LITERAL = r'(?:(?:-?[0-9][0-9_.]*n?|10n\s*\*\*\s*10n|"[^"\n]*"|\'[^\'\n]*\')(?=\
 
 
 def main():
-    os.environ["HOME"] = tempfile.mkdtemp()
-    import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+    import _harness
+    _harness.isolate("nado-test-")
     import json
     import protocol
     from ops import client_protocol as cp

@@ -13,9 +13,9 @@ with that key's signature naming ITSELF; after expiry the referrer refunds. Pins
 
 Run: python3 tests/test_invite_link_pays_only_the_named_claimant.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_invite_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_invite_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -34,7 +34,6 @@ from signatures import generate_keydict, sign, unhex
 
 GATE = 1000                  # a base height past block 1, where invites are live (REFERRAL_HEIGHT, inlined in G9)
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

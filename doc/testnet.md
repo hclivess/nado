@@ -2,7 +2,8 @@
 
 Repeatable multi-node testnets on one machine, for fork-resolution and sync work. Everything here is
 throwaway: each run lives under `/tmp/nado-forknet-*` (or the harness's own temp dir), never touches
-real node data, and cleans up after itself.
+real node data, and cleans up after itself, killed or not (`scripts/temp_home.py`). A failed run keeps its logs, and only
+those, in `~/.cache/nado-tests/failed` (the newest five runs).
 
 ## The two harnesses
 
@@ -87,7 +88,8 @@ python3 scripts/testnet/test_fork_resolution.py clean
 1. Every scenario tears its nodes down in a `finally:` (SIGCONT first — a SIGSTOPped node ignores
    SIGTERM — then terminate/kill) and the suite has an `atexit` reaper for its own crashes.
 2. `clean` is the belt-and-braces sweep for anything that still leaked (e.g. `kill -9` of the suite).
-3. Temp dirs are `/tmp/nado-forknet-*`; deleting them is always safe.
+3. Temp dirs are `/tmp/nado-forknet-*`; deleting them while no run is active is always safe. A run that was
+   killed is swept by the next run, test or service that makes a temp dir.
 
 ## Scaling notes (50+ nodes)
 

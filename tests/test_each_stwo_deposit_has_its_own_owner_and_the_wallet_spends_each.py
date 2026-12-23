@@ -17,13 +17,10 @@ SKIPs without node or a stable cargo (the verifier).
 
 Run: python3 tests/test_each_stwo_deposit_has_its_own_owner_and_the_wallet_spends_each.py
 """
-import os, sys, tempfile, json, secrets, shutil, subprocess
+import os, sys, json, secrets, shutil, subprocess
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-deposit-owner-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-stwo-deposit-owner-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from tests._stwo_js_build import Env, wallet_prove

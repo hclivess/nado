@@ -9,12 +9,11 @@ Run: python3 tests/test_tpm_aik.py
 import hashlib
 import os
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-aik-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado-aik-")
 _fails = []
 
 

@@ -23,11 +23,10 @@ gen-29 test G9 slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10
 
 Run: python3 tests/test_a_carried_contract_plays_exactly_as_it_would_have_without_the_carry.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-plays-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-carry-plays-")
 HOME = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -43,7 +42,6 @@ from execnode.games import bet as B, pets as P
 from execnode import exec_genesis as EG
 import tools.alphanet6_carryforward as C
 
-import _harness
 T = _harness.Report()
 BANK, A, CC, R1, OWN = "ndoBANK", "ndoAAA", "ndoCCC", "ndoRES1", "ndoPETS"
 M, TIP = 77, 5000

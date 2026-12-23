@@ -7,8 +7,8 @@ field).
 Run: python3 tests/test_peer_store.py
 """
 import os, sys, json, tempfile, base64, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_peerstore_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_peerstore_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(f"{os.environ['HOME']}/nado/private", exist_ok=True)
 logger = logging.getLogger("peerstore"); logger.addHandler(logging.NullHandler())
@@ -35,7 +35,6 @@ def fresh_home(prefix):
 from ops import peer_ops
 from ops.data_ops import get_home
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

@@ -17,9 +17,9 @@ Run: python3 tests/test_a_second_endorsement_key_is_counted_never_enrolled.py
 """
 import os, pwd, tempfile
 _REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir      # the account's toolchain, not the throwaway HOME below
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-h1-")
-import atexit, json, re, shutil, subprocess, sys
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-ek-h1-")
+import json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

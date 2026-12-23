@@ -6,9 +6,9 @@ The loopback split scenario's heal is announce-driven and stopped converging wit
 Pins: a known address is returned as success with NO probe; an unknown one is probed, persisted and returned;
 fails/unreachable/own addresses are still excluded.  Run: python3 tests/test_announce_links.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_announce_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging
+import _harness
+_harness.isolate("nado_announce_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(f"{os.environ['HOME']}/nado/private", exist_ok=True)

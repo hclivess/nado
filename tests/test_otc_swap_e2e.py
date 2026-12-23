@@ -20,6 +20,8 @@ validates the L1 HTLC and the contract calls.
 
 Run: HOME=/srv/nado-home python3 tests/test_otc_swap_e2e.py     (needs /root/tools/bitcoin-28.1 + a live node)
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import hashlib, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
