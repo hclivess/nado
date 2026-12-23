@@ -935,6 +935,19 @@ function helloClosed() {
   if (Number.isFinite(r) && state.latest >= r) return true;
   return !(state.devbind && state.devbind.cls === "tpm");
 }
+// A SYSTEM THAT JOINS THROUGH THE APP IS TAKEN STRAIGHT TO ITS DOWNLOAD (operator 2026-12-23: a Windows PC's Start collecting
+// answered "Registration error: ... Download it below", and below was the page's footer). Joining through the app is the
+// normal way in, never a failure: this names the system whose download Start collecting begins (goToApp), or "" when the
+// page itself can register it. A hardware wallet and an identity bound for life need no app. INVARIANT: decided BEFORE any
+// device prompt, and never thrown as a plain Error — see NeedsApp. The phone is asked separately (it is checked first).
+function pcJoinsWithApp() {
+  if (state.hwDevice && (state.attestVia === "ledger" || state.attestVia === "trezor")) return "";
+  const sys = trayPlatform();
+  if (sys === "windows") return helloClosed() ? sys : "";
+  if (sys !== "linux") return "";
+  const db = state.devbindFor === (state.wallet && state.wallet.address) ? state.devbind : null;
+  return db && db.mode === "perm" && db.live ? "" : sys;      // no browser on Linux has a chip to attest with
+}
 // A PHONE SIGNS UP WITH THE NADO APP (protocol.py ANDROID_APP_SIGNUP_HEIGHT): from the height the passkey service only renews
 // the key an identity already holds, so an Android wallet with no phone binding is sent to the app — the download is the
 // first thing it sees (operator 2026-12-17: "you MUST make the app download more visible") — instead of a prompt the chain
@@ -1072,6 +1085,8 @@ function pickDrop(live, handle, mayAsk, ask) {
 }
 function askOwner(q) { try { return window.confirm(q); } catch (e) { return false; } }
 class RenewNeedsTap extends Error { constructor(m) { super(m); this.name = "RenewNeedsTap"; } }
+// The next step is the NADO app's download for `sys`: whoever catches it calls goToApp(), and nobody logs or reports it.
+class NeedsApp extends Error { constructor(sys) { super("joins through the NADO app"); this.name = "NeedsApp"; this.sys = sys; } }
 
 async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (the renewal timer)
   // The registration proof IS the device attestation (doc/device-attestation.md), over the anchor: the hash of block
@@ -1123,10 +1138,8 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
   if (opts && opts.noPrompt && !state.tapArmed) throw new RenewNeedsTap("a device prompt needs a tap");
   // WINDOWS HELLO IS RETIRED (protocol.py TPM_HELLO_SIGNUP_CLOSED_HEIGHT): the chain no longer lets a Hello statement make a
   // new identity, so a Windows PC that is not already one is sent to the NADO app instead of a prompt the chain refuses
-  if (/Windows/i.test(navigator.userAgent || "") && helloClosed()) {
-    renderMineFix({ ok: false });
-    throw new Error(i18("device.helloClosed", "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below."));
-  }
+  const appSys = pcJoinsWithApp();
+  if (appSys) throw new NeedsApp(appSys);
   const device = await attestDevice(state.wallet.address, anchorHash, targetBlock);
   if (!device) {
     // SAY THE REAL REASON. attestDevice() has just stored the verdict (fmt none under Windows Hello VBS, no chain,
@@ -1139,10 +1152,7 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
   }
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the statement above only CHECKED this phone (phoneQualifies) —
   // the chain refuses a passkey sign-up from the gate, so it is never submitted; the phone passed, and the app is offered
-  if (androidAppSignup()) {
-    renderMineFix({ ok: false });
-    throw new Error(i18("device.appSignup", "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself."));
-  }
+  if (androidAppSignup()) throw new NeedsApp("android");
   return buildRegisterTx(state.wallet, targetBlock, nowSeconds(), device);
 }
 
@@ -4873,6 +4883,12 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       log("info", state.attestVia === "remote"
         ? i18("lease.remoteRenew", "Renewal earns now: on the other device open Collecting → \"Attest another wallet or node\" (it lists this address) and press Attest again. Nothing to press here.")
         : i18("lease.tapToRenew", "Your presence lease needs renewing: press Renew and confirm the device prompt."));
+    } else if (e && e.name === "NeedsApp") {
+      // the app renews this one: its download begins, and the log says the next step. Never goToApp() here: this identity may
+      // be collecting right now, and that would turn its button into "waiting".
+      startAppDownload(e.sys);
+      if (e.sys === "android") renderMineFix({ ok: false });
+      else log("info", i18("device.appStarted", "Your download has started.") + " " + i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."));
     } else if (e && e.name === "PhoneRefilling") {
       // attestDevice() has just said it: wait and try again. Not an error, and not a second copy of the same line.
     } else {
@@ -5100,6 +5116,45 @@ document.addEventListener("click", (e) => {
   const box = $("trayApps"); if (box) trayAgain(box);    // downloaded: the offer shrinks to one line, never vanishes
   renderAppUnder();
 });
+// START COLLECTING -> THE DOWNLOAD FOR THIS SYSTEM. The link is a real a[data-tray] in the page, so the click handler above
+// copies the address and remembers the download exactly as a tap on a badge does.
+function startAppDownload(sys) {
+  const app = TRAY_APPS.find(([k]) => k === sys);
+  if (!app) return;
+  const a = document.createElement("a");
+  a.href = appHref(app[2]); a.setAttribute("data-tray", sys); a.rel = "noopener"; a.hidden = true;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function appDownloaded() { try { return !!state.wallet && localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) { return false; } }
+// What comes next, said once under the button. A computer's page keeps polling (the caller leaves the loop running): the
+// app leaves its proof on the relay and maybeRegister collects it, so the owner has nothing to press here.
+function showAppNext(sys, started) {
+  state.appWait = true;
+  clearRegProgress();
+  setStartBtnWaitingReg();
+  if ($("mineState")) $("mineState").textContent = i18("mine.waitingApp", "Waiting for the NADO app");
+  if (_regBannerTag !== "app") {                   // drawn once: a redraw every poll would take the link from under the cursor
+    const app = TRAY_APPS.find(([k]) => k === sys);
+    setRegBanner('<b>' + escapeHtml(i18("fix.androidH", "Join with the NADO app")) + '</b><br>'
+      + (started ? escapeHtml(i18("device.appStarted", "Your download has started.")) + " " : "")
+      + escapeHtml(i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."))
+      + (sys === "linux" ? " " + escapeHtml(i18("device.appLinux", "On Linux, allow the file to run first (Properties → Permissions, or chmod +x).")) : "")
+      + ' <a href="' + appHref(app[2]) + '" data-tray="' + sys + '" rel="noopener">' + escapeHtml(i18("device.appAgain", "Download again")) + '</a>', null, "app");
+  }
+  show("mineFix", false);
+  renderAppUnder();                                // its badges step aside for this one
+}
+function goToApp(sys) {
+  state.tapArmed = false;
+  state.pressAt = 0;                               // nothing failed: the Activity log stays where it is
+  startAppDownload(sys);
+  if (sys === "android") {                         // the phone's own card has the three steps and its badge; Join is pressed in the app
+    if (state.mining) { haltForRegister(); setStartBtnIdle(); setRegBanner(""); }
+    renderMineFix({ ok: false });
+  } else if (state.mining) showAppNext(sys, true);
+  const el = $(sys === "android" ? "mineFix" : "regBanner");
+  if (el && !el.classList.contains("hidden")) { try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+}
 function trayPlatform() {
   const ua = navigator.userAgent || "";
   return onAndroidPhone() ? "android" : /Windows/i.test(ua) ? "windows" : /Linux|X11/i.test(ua) ? "linux" : "";
@@ -5139,7 +5194,7 @@ function renderAppUnder() {
   const u = $("appUnder"), w = $("leaseWrap"), t = $("trayApps");
   if (!u) return;
   const trayShows = !!(w && !w.classList.contains("hidden") && t && !t.hidden && t.querySelector("a[data-tray]"));
-  u.classList.toggle("hidden", trayShows);
+  u.classList.toggle("hidden", trayShows || (!!state.appWait && _regBannerTag === "app"));
 }
 try { renderSettingsApp(); } catch (e) {}
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
@@ -5269,6 +5324,13 @@ async function maybeRegister() {
     } catch (e) { /* relay blip: next tick */ }
   }
   const permLive = await bindIsPermanent();            // bound for life: no prompt exists to arm, renew straight away
+  // JOINS THROUGH THE APP: the press starts this system's download; the polls after it (and a page opened again after the
+  // download) wait here for the app's proof, which the pickup above collects
+  const appSys = state.pendingRegisterTx || permLive ? "" : pcJoinsWithApp();
+  if (appSys && (state.tapArmed || state.appWait || appDownloaded())) {
+    if (state.tapArmed) goToApp(appSys); else showAppNext(appSys, false);
+    return;
+  }
   if (!state.tapArmed && !state.pendingRegisterTx && !permLive) {   // a kept (already attested) tx needs no new tap
     setRegBanner((state.lastMs && state.lastMs.bonded_producing)
       ? i18("reg.tapNeededSavings", "Your savings are collecting already. To add the free lane and the dividend, register a real device: press Start collecting and confirm the prompt.")
@@ -5293,6 +5355,7 @@ async function maybeRegister() {
       setRegBanner(i18("reg.reconnecting", "Relay momentarily unreachable — reconnecting…"), "warn", "unreachable");
       return;
     }
+    if (e && e.name === "NeedsApp") { if (state.mining) goToApp(e.sys); return; }   // the next step, never an error line
     if (e.message !== "cancelled") { log("err", i18("reg.error", "Registration error: {e}", { e: e.message })); failed = e.message; }
   } finally {
     state.registering = false;
@@ -5725,7 +5788,7 @@ async function startMining() {
 function stopMining() {
   state.mining = false;
   renderMiningIndicator();
-  state.tapArmed = false;
+  state.tapArmed = false; state.appWait = false;
  
   try { localStorage.removeItem(LS_MINING); } catch (e) {}   // explicit stop -> don't auto-resume on refresh
   clearTimeout(_failRecheckTimer);                           // an explicit stop must not self-heal back to mining
@@ -5738,6 +5801,7 @@ function stopMining() {
   // "Registered ✓ — mining now" must not outlive the mining. It persists while true, so stopping is one
   // of the things that makes it untrue.
   clearRegBanner("confirmed");
+  clearRegBanner("app"); renderAppUnder();             // the badges come back under the button
   show("regBanner", false);
   setStartBtnIdle();
   $("mineState").textContent = i18("mine.idle", "Idle");

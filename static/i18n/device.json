@@ -57,10 +57,12 @@
   "device.unsupported": "لا يستطيع هذا المتصفح توثيق الجهاز (لا يوجد مصادق منصة WebAuthn).",
   "device.verify": "التحقق من هذا الجهاز",
   "device.weak": "التوثيق موجود لكنه لا ينتهي بجذر شركة مصنّعة مثبّت",
-  "device.helloClosed": "يسجّل هذا الحاسوب عبر تطبيق NADO: يُثبت شريحة الأمان في الحاسوب مرة واحدة مدى الحياة، ويُبقي هذه الهوية حاضرة تلقائيًا. نزّله من الأسفل.",
-  "device.appSignup": "يسجّل هذا الهاتف عبر تطبيق NADO: نزّله من الأسفل وافتحه واضغط انضمام — يعيدك إلى هنا للتأكيد، ثم يُبقي هذه الهوية حاضرة من تلقاء نفسه.",
   "device.appSignupLine": "ينضم هذا الهاتف عبر تطبيق NADO — ثلاث لمسات، في الأسفل.",
-  "device.appCheckLine": "اضغط ابدأ لفحص هذا الهاتف — إذا كان مؤهلًا، ينضم عبر تطبيق NADO."
+  "device.appCheckLine": "اضغط ابدأ لفحص هذا الهاتف — إذا كان مؤهلًا، ينضم عبر تطبيق NADO.",
+  "device.appStarted": "بدأ التنزيل.",
+  "device.appNext": "افتح الملف الذي نزّلته: يُثبت تطبيق NADO شريحة الأمان في هذا الحاسوب مرة واحدة مدى الحياة. أبقِ هذه الصفحة مفتوحة وستُكمل التسجيل عند وصول الإثبات.",
+  "device.appLinux": "على لينكس، اسمح أولًا بتشغيل الملف (الخصائص ← الأذونات، أو chmod +x).",
+  "device.appAgain": "التنزيل مرة أخرى"
  },
  "cs": {
   "device.attestSkipped": "Atestace zařízení není k dispozici: {e}",
@@ -120,10 +122,12 @@
   "device.unsupported": "Tento prohlížeč neumí atestovat zařízení (chybí platformní autentikátor WebAuthn).",
   "device.verify": "Ověřit toto zařízení",
   "device.weak": "Atestace existuje, ale nekončí u pevně daného kořene výrobce",
-  "device.helloClosed": "Tento počítač se registruje aplikací NADO: jednou a natrvalo prokáže bezpečnostní čip počítače a sama udržuje tuto identitu přítomnou. Stáhněte si ji níže.",
-  "device.appSignup": "Tento telefon se registruje aplikací NADO: stáhněte ji níže, otevřete ji a klepněte na Připojit — vrátí vás sem k potvrzení a pak udržuje tuto identitu přítomnou sama.",
   "device.appSignupLine": "Tento telefon se připojuje přes aplikaci NADO — tři klepnutí, níže.",
-  "device.appCheckLine": "Stiskněte Start a ověřte tento telefon — pokud vyhoví, připojí se přes aplikaci NADO."
+  "device.appCheckLine": "Stiskněte Start a ověřte tento telefon — pokud vyhoví, připojí se přes aplikaci NADO.",
+  "device.appStarted": "Stahování začalo.",
+  "device.appNext": "Otevřete stažený soubor: aplikace NADO jednou a natrvalo prokáže bezpečnostní čip tohoto počítače. Nechte tuto stránku otevřenou, registraci dokončí, jakmile důkaz dorazí.",
+  "device.appLinux": "Na Linuxu nejprve povolte spuštění souboru (Vlastnosti → Oprávnění, nebo chmod +x).",
+  "device.appAgain": "Stáhnout znovu"
  },
  "de": {
   "device.attestSkipped": "Geräteattestierung nicht verfügbar: {e}",
@@ -183,10 +187,12 @@
   "device.unsupported": "Dieser Browser kann kein Gerät attestieren (kein WebAuthn-Plattform-Authenticator).",
   "device.verify": "Dieses Gerät verifizieren",
   "device.weak": "Attestierung vorhanden, aber ohne verankerte Hersteller-Wurzel",
-  "device.helloClosed": "Dieser PC meldet sich mit der NADO-App an: Sie weist den Sicherheitschip des PCs einmal und dauerhaft nach und hält diese Identität selbstständig präsent. Unten herunterladen.",
-  "device.appSignup": "Dieses Telefon meldet sich mit der NADO-App an: Laden Sie sie unten herunter, öffnen Sie sie und tippen Sie auf Beitreten — sie bringt Sie zum Bestätigen hierher zurück und hält diese Identität danach von selbst präsent.",
   "device.appSignupLine": "Dieses Telefon tritt über die NADO-App bei — drei Tipps, unten.",
-  "device.appCheckLine": "Tippen Sie auf Start, um dieses Telefon zu prüfen — wenn es geeignet ist, tritt es über die NADO-App bei."
+  "device.appCheckLine": "Tippen Sie auf Start, um dieses Telefon zu prüfen — wenn es geeignet ist, tritt es über die NADO-App bei.",
+  "device.appStarted": "Der Download hat begonnen.",
+  "device.appNext": "Öffne die heruntergeladene Datei: Die NADO-App weist den Sicherheitschip dieses Computers einmal und dauerhaft nach. Lass diese Seite offen, sie schließt die Anmeldung ab, sobald der Nachweis eintrifft.",
+  "device.appLinux": "Unter Linux erlaube zuerst das Ausführen der Datei (Eigenschaften → Zugriffsrechte oder chmod +x).",
+  "device.appAgain": "Erneut herunterladen"
  },
  "en": {
   "device.attestSkipped": "Device attestation unavailable: {e}",
@@ -246,10 +252,12 @@
   "device.unsupported": "This browser cannot attest a device (no WebAuthn platform authenticator).",
   "device.verify": "Verify this device",
   "device.weak": "Attestation present but not a pinned vendor root",
-  "device.helloClosed": "This PC signs up with the NADO app: it proves the PC's security chip once, for life, and keeps this identity present on its own. Download it below.",
-  "device.appSignup": "This phone signs up with the NADO app: download it below, open it and tap Join — it brings you back here to confirm, then keeps this identity present by itself.",
   "device.appSignupLine": "This phone joins through the NADO app — three taps, below.",
-  "device.appCheckLine": "Press Start to check this phone — if it qualifies, it joins through the NADO app."
+  "device.appCheckLine": "Press Start to check this phone — if it qualifies, it joins through the NADO app.",
+  "device.appStarted": "Your download has started.",
+  "device.appNext": "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives.",
+  "device.appLinux": "On Linux, allow the file to run first (Properties → Permissions, or chmod +x).",
+  "device.appAgain": "Download again"
  },
  "es": {
   "device.attestSkipped": "Atestación del dispositivo no disponible: {e}",
@@ -309,10 +317,12 @@
   "device.unsupported": "Este navegador no puede atestar un dispositivo (sin autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
   "device.weak": "Atestación presente pero sin raíz de fabricante fijada",
-  "device.helloClosed": "Este PC se registra con la app NADO: demuestra el chip de seguridad del PC una vez, de por vida, y mantiene esta identidad presente por sí sola. Descárgala abajo.",
-  "device.appSignup": "Este teléfono se registra con la app NADO: descárgala abajo, ábrela y toca Unirse — te trae de vuelta aquí para confirmar y luego mantiene esta identidad presente por sí sola.",
   "device.appSignupLine": "Este teléfono se une con la app NADO — tres toques, abajo.",
-  "device.appCheckLine": "Pulsa Iniciar para comprobar este teléfono — si cumple, se une con la app NADO."
+  "device.appCheckLine": "Pulsa Iniciar para comprobar este teléfono — si cumple, se une con la app NADO.",
+  "device.appStarted": "La descarga ha comenzado.",
+  "device.appNext": "Abre el archivo descargado: la app NADO demuestra el chip de seguridad de este ordenador una vez, de por vida. Deja esta página abierta y completará el registro cuando llegue la prueba.",
+  "device.appLinux": "En Linux, permite primero que el archivo se ejecute (Propiedades → Permisos, o chmod +x).",
+  "device.appAgain": "Descargar de nuevo"
  },
  "fr": {
   "device.attestSkipped": "Attestation de l'appareil indisponible : {e}",
@@ -372,10 +382,12 @@
   "device.unsupported": "Ce navigateur ne peut pas attester un appareil (pas d'authentificateur de plateforme WebAuthn).",
   "device.verify": "Vérifier cet appareil",
   "device.weak": "Attestation présente mais sans racine de fabricant figée",
-  "device.helloClosed": "Ce PC s'inscrit avec l'app NADO : elle prouve la puce de sécurité du PC une fois pour toutes et garde cette identité présente toute seule. Téléchargez-la ci-dessous.",
-  "device.appSignup": "Ce téléphone s'inscrit avec l'app NADO : téléchargez-la ci-dessous, ouvrez-la et touchez Rejoindre — elle vous ramène ici pour confirmer, puis garde cette identité présente toute seule.",
   "device.appSignupLine": "Ce téléphone rejoint via l'app NADO — trois touches, ci-dessous.",
-  "device.appCheckLine": "Touchez Démarrer pour vérifier ce téléphone — s'il est éligible, il rejoint avec l'app NADO."
+  "device.appCheckLine": "Touchez Démarrer pour vérifier ce téléphone — s'il est éligible, il rejoint avec l'app NADO.",
+  "device.appStarted": "Le téléchargement a commencé.",
+  "device.appNext": "Ouvrez le fichier téléchargé : l'app NADO prouve la puce de sécurité de cet ordinateur une fois pour toutes. Gardez cette page ouverte, elle termine l'inscription dès que la preuve arrive.",
+  "device.appLinux": "Sous Linux, autorisez d'abord l'exécution du fichier (Propriétés → Permissions, ou chmod +x).",
+  "device.appAgain": "Télécharger à nouveau"
  },
  "hi": {
   "device.attestSkipped": "डिवाइस प्रमाणन उपलब्ध नहीं: {e}",
@@ -435,10 +447,12 @@
   "device.unsupported": "यह ब्राउज़र डिवाइस को प्रमाणित नहीं कर सकता (कोई WebAuthn प्लेटफ़ॉर्म प्रमाणक नहीं)।",
   "device.verify": "इस डिवाइस को सत्यापित करें",
   "device.weak": "प्रमाणन मौजूद है पर निश्चित निर्माता रूट नहीं",
-  "device.helloClosed": "यह पीसी NADO ऐप से साइन अप करता है: यह पीसी की सुरक्षा चिप को एक बार, हमेशा के लिए सिद्ध करता है और इस पहचान को अपने आप उपस्थित रखता है। इसे नीचे से डाउनलोड करें।",
-  "device.appSignup": "यह फ़ोन NADO ऐप से जुड़ता है: इसे नीचे से डाउनलोड करें, खोलें और जुड़ें पर टैप करें — यह पुष्टि के लिए आपको यहाँ वापस लाता है, फिर इस पहचान को अपने आप उपस्थित रखता है।",
   "device.appSignupLine": "यह फ़ोन NADO ऐप से जुड़ता है — नीचे, बस तीन टैप।",
-  "device.appCheckLine": "इस फ़ोन की जाँच के लिए स्टार्ट दबाएँ — योग्य होने पर यह NADO ऐप से जुड़ता है।"
+  "device.appCheckLine": "इस फ़ोन की जाँच के लिए स्टार्ट दबाएँ — योग्य होने पर यह NADO ऐप से जुड़ता है।",
+  "device.appStarted": "आपका डाउनलोड शुरू हो गया है।",
+  "device.appNext": "डाउनलोड की गई फ़ाइल खोलें: NADO ऐप इस कंप्यूटर की सुरक्षा चिप को एक बार, हमेशा के लिए सिद्ध करता है। यह पेज खुला रखें, प्रमाण आते ही यह साइन अप पूरा कर देगा।",
+  "device.appLinux": "Linux पर पहले फ़ाइल को चलने की अनुमति दें (Properties → Permissions, या chmod +x)।",
+  "device.appAgain": "फिर से डाउनलोड करें"
  },
  "id": {
   "device.attestSkipped": "Atestasi perangkat tidak tersedia: {e}",
@@ -498,10 +512,12 @@
   "device.unsupported": "Browser ini tidak dapat mengatestasi perangkat (tidak ada autentikator platform WebAuthn).",
   "device.verify": "Verifikasi perangkat ini",
   "device.weak": "Atestasi ada tetapi bukan akar pabrikan yang disematkan",
-  "device.helloClosed": "PC ini mendaftar dengan aplikasi NADO: aplikasi membuktikan chip keamanan PC sekali, seumur hidup, dan menjaga identitas ini tetap hadir dengan sendirinya. Unduh di bawah.",
-  "device.appSignup": "Ponsel ini mendaftar dengan aplikasi NADO: unduh di bawah, buka, lalu ketuk Gabung — aplikasi membawa Anda kembali ke sini untuk konfirmasi, lalu menjaga identitas ini tetap hadir dengan sendirinya.",
   "device.appSignupLine": "Ponsel ini bergabung lewat aplikasi NADO — tiga ketukan, di bawah.",
-  "device.appCheckLine": "Tekan Mulai untuk memeriksa ponsel ini — jika memenuhi syarat, ia bergabung lewat aplikasi NADO."
+  "device.appCheckLine": "Tekan Mulai untuk memeriksa ponsel ini — jika memenuhi syarat, ia bergabung lewat aplikasi NADO.",
+  "device.appStarted": "Unduhan sudah dimulai.",
+  "device.appNext": "Buka berkas yang diunduh: aplikasi NADO membuktikan chip keamanan komputer ini sekali, seumur hidup. Biarkan halaman ini terbuka dan pendaftaran selesai saat buktinya tiba.",
+  "device.appLinux": "Di Linux, izinkan dulu berkas dijalankan (Properti → Izin, atau chmod +x).",
+  "device.appAgain": "Unduh lagi"
  },
  "it": {
   "device.attestSkipped": "Attestazione del dispositivo non disponibile: {e}",
@@ -561,10 +577,12 @@
   "device.unsupported": "Questo browser non può attestare un dispositivo (nessun autenticatore di piattaforma WebAuthn).",
   "device.verify": "Verifica questo dispositivo",
   "device.weak": "Attestazione presente ma senza radice del produttore fissata",
-  "device.helloClosed": "Questo PC si registra con l'app NADO: dimostra il chip di sicurezza del PC una volta, per sempre, e mantiene presente questa identità da sola. Scaricala qui sotto.",
-  "device.appSignup": "Questo telefono si iscrive con l'app NADO: scaricala qui sotto, aprila e tocca Unisciti — ti riporta qui per confermare, poi mantiene presente questa identità da sola.",
   "device.appSignupLine": "Questo telefono si unisce con l'app NADO — tre tocchi, qui sotto.",
-  "device.appCheckLine": "Premi Avvia per verificare questo telefono — se è idoneo, si unisce con l'app NADO."
+  "device.appCheckLine": "Premi Avvia per verificare questo telefono — se è idoneo, si unisce con l'app NADO.",
+  "device.appStarted": "Il download è iniziato.",
+  "device.appNext": "Apri il file scaricato: l'app NADO dimostra il chip di sicurezza di questo computer una volta, per sempre. Tieni aperta questa pagina: completa la registrazione quando arriva la prova.",
+  "device.appLinux": "Su Linux consenti prima l'esecuzione del file (Proprietà → Permessi, oppure chmod +x).",
+  "device.appAgain": "Scarica di nuovo"
  },
  "ja": {
   "device.attestSkipped": "端末の証明を利用できません：{e}",
@@ -624,10 +642,12 @@
   "device.unsupported": "このブラウザーは端末を証明できません（WebAuthn プラットフォーム認証器がありません）。",
   "device.verify": "この端末を検証",
   "device.weak": "証明はありますが、固定されたメーカーのルートではありません",
-  "device.helloClosed": "このPCはNADOアプリで登録します。アプリがPCのセキュリティチップを一度だけ永続的に証明し、このIDを自動でオンラインに保ちます。下からダウンロードしてください。",
-  "device.appSignup": "このスマートフォンは NADO アプリで登録します。下からダウンロードして開き、「参加」をタップしてください。確認のためここに戻り、その後はこの ID の在席を自動で保ちます。",
   "device.appSignupLine": "このスマートフォンは NADO アプリで参加します — 下で 3 回タップするだけ。",
-  "device.appCheckLine": "「開始」を押してこのスマートフォンを確認 — 条件を満たせば NADO アプリで参加します。"
+  "device.appCheckLine": "「開始」を押してこのスマートフォンを確認 — 条件を満たせば NADO アプリで参加します。",
+  "device.appStarted": "ダウンロードを開始しました。",
+  "device.appNext": "ダウンロードしたファイルを開いてください。NADOアプリがこのパソコンのセキュリティチップを一度だけ永続的に証明します。このページを開いたままにすると、証明が届いた時点で登録が完了します。",
+  "device.appLinux": "Linuxでは、先にファイルの実行を許可してください（プロパティ → アクセス権、または chmod +x）。",
+  "device.appAgain": "もう一度ダウンロード"
  },
  "ko": {
   "device.attestSkipped": "기기 증명을 사용할 수 없습니다: {e}",
@@ -687,10 +707,12 @@
   "device.unsupported": "이 브라우저는 기기를 증명할 수 없습니다(WebAuthn 플랫폼 인증기 없음).",
   "device.verify": "이 기기 검증",
   "device.weak": "증명은 있으나 고정된 제조사 루트가 아닙니다",
-  "device.helloClosed": "이 PC는 NADO 앱으로 가입합니다. 앱이 PC의 보안 칩을 한 번, 영구적으로 증명하고 이 신원을 스스로 유지합니다. 아래에서 다운로드하세요.",
-  "device.appSignup": "이 휴대폰은 NADO 앱으로 가입합니다. 아래에서 내려받아 열고 참여를 누르세요. 확인을 위해 이곳으로 돌아오며, 그 후에는 이 신원의 참여 상태를 스스로 유지합니다.",
   "device.appSignupLine": "이 휴대폰은 NADO 앱으로 참여합니다 — 아래에서 세 번 탭하세요.",
-  "device.appCheckLine": "시작을 눌러 이 휴대폰을 확인하세요 — 조건을 충족하면 NADO 앱으로 참여합니다."
+  "device.appCheckLine": "시작을 눌러 이 휴대폰을 확인하세요 — 조건을 충족하면 NADO 앱으로 참여합니다.",
+  "device.appStarted": "다운로드가 시작되었습니다.",
+  "device.appNext": "다운로드한 파일을 여세요. NADO 앱이 이 컴퓨터의 보안 칩을 한 번, 영구적으로 증명합니다. 이 페이지를 열어 두면 증명이 도착할 때 가입이 완료됩니다.",
+  "device.appLinux": "Linux에서는 먼저 파일 실행을 허용하세요(속성 → 권한 또는 chmod +x).",
+  "device.appAgain": "다시 다운로드"
  },
  "pl": {
   "device.attestSkipped": "Atestacja urządzenia niedostępna: {e}",
@@ -750,10 +772,12 @@
   "device.unsupported": "Ta przeglądarka nie może zatestować urządzenia (brak platformowego authenticatora WebAuthn).",
   "device.verify": "Zweryfikuj to urządzenie",
   "device.weak": "Atestacja jest, ale nie od przypiętego certyfikatu głównego producenta",
-  "device.helloClosed": "Ten komputer rejestruje się aplikacją NADO: raz, na zawsze potwierdza układ zabezpieczeń komputera i sama utrzymuje tę tożsamość obecną. Pobierz ją poniżej.",
-  "device.appSignup": "Ten telefon dołącza przez aplikację NADO: pobierz ją poniżej, otwórz i stuknij Dołącz — wróci tu z Tobą po potwierdzenie, a potem sama utrzymuje tę tożsamość obecną.",
   "device.appSignupLine": "Ten telefon dołącza przez aplikację NADO — trzy stuknięcia, poniżej.",
-  "device.appCheckLine": "Naciśnij Start, aby sprawdzić ten telefon — jeśli się kwalifikuje, dołączy przez aplikację NADO."
+  "device.appCheckLine": "Naciśnij Start, aby sprawdzić ten telefon — jeśli się kwalifikuje, dołączy przez aplikację NADO.",
+  "device.appStarted": "Pobieranie się rozpoczęło.",
+  "device.appNext": "Otwórz pobrany plik: aplikacja NADO raz, na zawsze potwierdza układ zabezpieczeń tego komputera. Zostaw tę stronę otwartą, a dokończy rejestrację, gdy dotrze dowód.",
+  "device.appLinux": "W systemie Linux najpierw zezwól na uruchamianie pliku (Właściwości → Uprawnienia lub chmod +x).",
+  "device.appAgain": "Pobierz ponownie"
  },
  "pt": {
   "device.attestSkipped": "Atestação do dispositivo indisponível: {e}",
@@ -813,10 +837,12 @@
   "device.unsupported": "Este navegador não consegue atestar um dispositivo (sem autenticador de plataforma WebAuthn).",
   "device.verify": "Verificar este dispositivo",
   "device.weak": "Atestação presente mas sem raiz do fabricante fixada",
-  "device.helloClosed": "Este PC se registra com o app NADO: ele comprova o chip de segurança do PC uma vez, para sempre, e mantém esta identidade presente sozinho. Baixe-o abaixo.",
-  "device.appSignup": "Este telefone se registra com o app NADO: baixe-o abaixo, abra-o e toque em Entrar — ele traz você de volta aqui para confirmar e depois mantém esta identidade presente sozinho.",
   "device.appSignupLine": "Este telefone entra pelo app NADO — três toques, abaixo.",
-  "device.appCheckLine": "Toque em Iniciar para verificar este telefone — se ele se qualificar, entra pelo app NADO."
+  "device.appCheckLine": "Toque em Iniciar para verificar este telefone — se ele se qualificar, entra pelo app NADO.",
+  "device.appStarted": "O download começou.",
+  "device.appNext": "Abra o arquivo baixado: o app NADO comprova o chip de segurança deste computador uma vez, para sempre. Deixe esta página aberta e ela conclui o cadastro quando a prova chegar.",
+  "device.appLinux": "No Linux, permita primeiro a execução do arquivo (Propriedades → Permissões, ou chmod +x).",
+  "device.appAgain": "Baixar de novo"
  },
  "ru": {
   "device.attestSkipped": "Аттестация устройства недоступна: {e}",
@@ -876,10 +902,12 @@
   "device.unsupported": "Этот браузер не может аттестовать устройство (нет платформенного аутентификатора WebAuthn).",
   "device.verify": "Проверить это устройство",
   "device.weak": "Аттестация есть, но без закреплённого корня производителя",
-  "device.helloClosed": "Этот ПК регистрируется через приложение NADO: оно один раз и навсегда подтверждает чип безопасности ПК и само поддерживает присутствие этой личности. Скачайте его ниже.",
-  "device.appSignup": "Этот телефон регистрируется через приложение NADO: скачайте его ниже, откройте и нажмите «Присоединиться» — оно вернёт вас сюда для подтверждения, а затем само поддерживает присутствие этой личности.",
   "device.appSignupLine": "Этот телефон присоединяется через приложение NADO — три нажатия, ниже.",
-  "device.appCheckLine": "Нажмите «Старт», чтобы проверить этот телефон — если он подходит, он присоединится через приложение NADO."
+  "device.appCheckLine": "Нажмите «Старт», чтобы проверить этот телефон — если он подходит, он присоединится через приложение NADO.",
+  "device.appStarted": "Загрузка началась.",
+  "device.appNext": "Откройте скачанный файл: приложение NADO один раз и навсегда подтвердит чип безопасности этого компьютера. Оставьте эту страницу открытой — она завершит регистрацию, когда придёт подтверждение.",
+  "device.appLinux": "В Linux сначала разрешите запуск файла (Свойства → Права или chmod +x).",
+  "device.appAgain": "Скачать ещё раз"
  },
  "tr": {
   "device.attestSkipped": "Cihaz tasdiki kullanılamıyor: {e}",
@@ -939,10 +967,12 @@
   "device.unsupported": "Bu tarayıcı bir cihazı tasdik edemiyor (WebAuthn platform doğrulayıcısı yok).",
   "device.verify": "Bu cihazı doğrula",
   "device.weak": "Tasdik var ama sabitlenmiş üretici kökü değil",
-  "device.helloClosed": "Bu bilgisayar NADO uygulamasıyla kaydolur: uygulama bilgisayarın güvenlik çipini bir kez, ömür boyu kanıtlar ve bu kimliği kendiliğinden etkin tutar. Aşağıdan indirin.",
-  "device.appSignup": "Bu telefon NADO uygulamasıyla kaydolur: aşağıdan indirin, açın ve Katıl'a dokunun — onaylamanız için sizi buraya geri getirir, ardından bu kimliği kendiliğinden etkin tutar.",
   "device.appSignupLine": "Bu telefon NADO uygulamasıyla katılır — aşağıda, üç dokunuş.",
-  "device.appCheckLine": "Bu telefonu kontrol etmek için Başlat'a basın — uygunsa NADO uygulamasıyla katılır."
+  "device.appCheckLine": "Bu telefonu kontrol etmek için Başlat'a basın — uygunsa NADO uygulamasıyla katılır.",
+  "device.appStarted": "İndirme başladı.",
+  "device.appNext": "İndirilen dosyayı açın: NADO uygulaması bu bilgisayarın güvenlik çipini bir kez, ömür boyu kanıtlar. Bu sayfayı açık tutun, kanıt geldiğinde kaydı tamamlar.",
+  "device.appLinux": "Linux'ta önce dosyanın çalışmasına izin verin (Özellikler → İzinler veya chmod +x).",
+  "device.appAgain": "Yeniden indir"
  },
  "vi": {
   "device.attestSkipped": "Không thể chứng thực thiết bị: {e}",
@@ -1002,10 +1032,12 @@
   "device.unsupported": "Trình duyệt này không thể chứng thực thiết bị (không có trình xác thực nền tảng WebAuthn).",
   "device.verify": "Xác minh thiết bị này",
   "device.weak": "Có chứng thực nhưng không phải gốc nhà sản xuất đã ghim",
-  "device.helloClosed": "Máy tính này đăng ký bằng ứng dụng NADO: ứng dụng chứng minh chip bảo mật của máy một lần, vĩnh viễn, và tự giữ danh tính này luôn hiện diện. Tải xuống bên dưới.",
-  "device.appSignup": "Điện thoại này đăng ký bằng ứng dụng NADO: tải xuống bên dưới, mở ra và chạm Tham gia — ứng dụng đưa bạn trở lại đây để xác nhận, rồi tự giữ danh tính này luôn hiện diện.",
   "device.appSignupLine": "Điện thoại này tham gia qua ứng dụng NADO — ba lần chạm, bên dưới.",
-  "device.appCheckLine": "Nhấn Bắt đầu để kiểm tra điện thoại này — nếu đủ điều kiện, nó tham gia qua ứng dụng NADO."
+  "device.appCheckLine": "Nhấn Bắt đầu để kiểm tra điện thoại này — nếu đủ điều kiện, nó tham gia qua ứng dụng NADO.",
+  "device.appStarted": "Đã bắt đầu tải xuống.",
+  "device.appNext": "Mở tệp vừa tải: ứng dụng NADO chứng minh chip bảo mật của máy tính này một lần, vĩnh viễn. Hãy để trang này mở, trang sẽ hoàn tất đăng ký khi bằng chứng đến.",
+  "device.appLinux": "Trên Linux, trước tiên hãy cho phép tệp chạy (Thuộc tính → Quyền, hoặc chmod +x).",
+  "device.appAgain": "Tải lại"
  },
  "zh": {
   "device.attestSkipped": "设备认证不可用：{e}",
@@ -1065,9 +1097,11 @@
   "device.unsupported": "此浏览器无法认证设备（没有 WebAuthn 平台认证器）。",
   "device.verify": "验证此设备",
   "device.weak": "存在认证，但根证书不是固定的厂商根",
-  "device.helloClosed": "这台电脑通过 NADO 应用注册：它一次性、永久地证明电脑的安全芯片，并自动保持此身份在线。请在下方下载。",
-  "device.appSignup": "这部手机通过 NADO 应用注册：在下方下载，打开后点按“加入”——它会带你回到这里确认，之后自动保持此身份在线。",
   "device.appSignupLine": "这部手机通过 NADO 应用加入——只需三步，见下方。",
-  "device.appCheckLine": "点按“开始”检查这部手机——如果符合条件，它将通过 NADO 应用加入。"
+  "device.appCheckLine": "点按“开始”检查这部手机——如果符合条件，它将通过 NADO 应用加入。",
+  "device.appStarted": "下载已开始。",
+  "device.appNext": "打开下载的文件：NADO 应用会一次性、永久地证明这台电脑的安全芯片。请保持此页面打开，证明送达后会自动完成注册。",
+  "device.appLinux": "在 Linux 上请先允许该文件运行（属性 → 权限，或 chmod +x）。",
+  "device.appAgain": "重新下载"
  }
 }
