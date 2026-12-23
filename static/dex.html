@@ -379,6 +379,7 @@ button.bs-row.sell:hover{background:rgba(248,113,113,.22)}
 @media (max-width:820px){.lp-grid{grid-template-columns:minmax(0,1fr)}.lp-prev{order:-1}}
 .lp-steps section{border-top:1px solid var(--border);padding:14px 0 6px}
 .lp-steps section:first-child{border-top:0;padding-top:0}
+.lp-steps .fdrop{margin-top:12px}
 .lp-n{font-size:12px;color:var(--dim);margin-bottom:10px;}
 .lp-n b{color:var(--txt);font-size:15px;margin-inline-start:6px;letter-spacing:0}
 .lp-idrow{align-items:center;flex-wrap:nowrap!important}
@@ -395,7 +396,8 @@ button.bs-row.sell:hover{background:rgba(248,113,113,.22)}
 .lp-rev .kv .k{color:var(--dim)}
 .lp-rev .kv.tot{border-top:1px solid var(--border);margin-top:4px;padding-top:8px;font-weight:800}
 .lp-go{width:100%;padding:15px;font-size:16px;border-radius:var(--radius)}
-.lp-prev{position:sticky;top:76px}
+/* beside the form only: in one column a sticky preview slides over the fields being filled in */
+@media (min-width:821px){.lp-prev{position:sticky;top:76px}}
 .lp-pcard{margin-top:6px;background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
 .lp-pcard .top{display:flex;gap:12px;align-items:center}
 .lp-pcard .mk svg,.lp-pcard .mk img{width:52px;height:52px;border-radius:var(--radius);display:block;object-fit:cover}
@@ -1140,7 +1142,7 @@ body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-ind
           </section>
           <section><div class="lp-n">02 <b data-i18n="dex.lpStepMarket">Supply and market</b></div>
             <label class="small dim" for="lpSupply" data-i18n="dex.lpSupplyLbl">Supply (coins)</label>
-            <div class="row lp-pick"><input id="lpSupply" inputmode="numeric" autocomplete="off" placeholder="Supply, e.g. 1000000000" data-i18n-ph="dex.lpSupply" aria-label="Supply">
+            <div class="row lp-pick"><input id="lpSupply" inputmode="numeric" autocomplete="off" placeholder="1000000000" aria-label="Supply">
               <span class="lp-chips" data-for="lpSupply"><button type="button" data-v="100000000">100M</button><button type="button" data-v="1000000000">1B</button><button type="button" data-v="2000000000">2B</button></span></div>
             <label class="small dim mt" for="lpTarget" data-i18n="dex.lpTargetLbl">Graduates once it has raised (NADO)</label>
             <div class="row lp-pick"><input id="lpTarget" inputmode="numeric" value="2000" autocomplete="off" aria-label="Graduation target">

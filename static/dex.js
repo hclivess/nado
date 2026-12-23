@@ -78,7 +78,7 @@ async function refreshAssets() {
     ]);
     const map = {};
     for (const a of (reg.assets || [])) map[akey(a.id)] = { sym: a.sym, name: a.name, dec: Number(a.dec) || 0,
-      id: String(a.id), bal: null, supply: String(a.supply || "0"), holders: Number(a.holders) || 0 };
+      id: String(a.id), bal: null, supply: String(a.supply || "0"), mint: !!a.mintable, holders: Number(a.holders) || 0 };
     for (const a of ((mine && mine.assets) || []))
       if (map[akey(a.id)]) map[akey(a.id)].bal = a.balance != null ? String(a.balance) : null;
     if (Object.keys(map).length || !Object.keys(assetReg).length) assetReg = map;
@@ -499,12 +499,15 @@ function renderSwap() {
   setTxt("getBal", getBalU === null ? "" : LT("swBal", "Balance {v}", { v: (dir === "n2t" ? tokFromUnits(getBalU, p.asset) : fromUnits(getBalU)) + " " + getSym }));
 }
 
-function fillAssetPicker(el, { withNado = true, keepValue = true, search = "" } = {}) {
+// A pool opens only when each side holds dex.py MIN_SEED units, so a token whose whole supply is less than that can
+// never fill one. "Open a pool" offers the ones that can: 114 of its 115 choices were single Land plots and artworks.
+const canPool = (a) => a.mint || BigInt(a.supply || 0) >= LQ_MIN * UNIT;
+function fillAssetPicker(el, { withNado = true, keepValue = true, search = "", only = null } = {}) {
   if (!el) return;
   const prev = keepValue ? el.value : "";
   const q = String(search || "").trim().toLowerCase();
-  const toks = Object.values(assetReg).filter((a) => !q
-    || (a.sym || "").toLowerCase().includes(q) || (a.name || "").toLowerCase().includes(q) || String(a.id).includes(q));
+  const toks = Object.values(assetReg).filter((a) => (!only || only(a)) && (!q
+    || (a.sym || "").toLowerCase().includes(q) || (a.name || "").toLowerCase().includes(q) || String(a.id).includes(q)));
   toks.sort((a, b) => (b.bal ? 1 : 0) - (a.bal ? 1 : 0) || String(a.sym).localeCompare(String(b.sym)));
   const opts = (withNado && (!q || "nado".includes(q)) ? [`<option value="0">NADO</option>`] : [])
     .concat(toks.map((a) => `<option value="${a.id}">${esc(a.sym)} — ${esc(a.name || a.sym)}${a.bal ? " ·" : ""}</option>`));
@@ -518,7 +521,8 @@ function doRender() {
   const wc = $("walletcard"); if (wc) wc.classList.toggle("signed", !!dapp.me);
   renderWallet(dapp);                                 // who you are + both balances; without this a
                                                       // completed sign-in never showed up on the page
-  fillAssetPicker($("newAsset"), { withNado: false });
+  fillAssetPicker($("newAsset"), { withNado: false, only: canPool });
+  $("btnOpen").disabled = !$("newAsset").value;
   fillAssetPicker($("limGiveAsset"));
   fillTokenPicker();
   fillAssetPicker($("limWantAsset"));
