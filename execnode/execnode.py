@@ -4051,6 +4051,25 @@ async def h_outbox(request):
                               "outbox": sorted(st.outbox.values(), key=lambda m: m.get("seq", 0))})
 
 
+def _root_not_held():
+    return web.json_response({"error": "root not held (not applied yet, too old, or the record "
+                                       "postdates it) — retry after the next settle"}, status=409)
+
+
+def _exit_proof(request, tag, records):
+    """The proof response for one recorded exit (?nonce=) of `records`, leaf type `tag`, against ?root= or the live root."""
+    nonce = str(request.query.get("nonce", ""))
+    w = records.get(nonce)
+    if not w:
+        return web.json_response({"error": "not found"}, status=404)
+    got = state.record_proof_at(request.query.get("root"), tag, w["addr"], nonce, value=w["amount"])
+    if not got:
+        return _root_not_held()
+    proof, root = got
+    return web.json_response({"addr": w["addr"], "amount": w["amount"], "nonce": nonce,
+                              "proof": proof, "state_root": root})
+
+
 async def h_outbox_proof(request):
     """Merkle proof (?ns=&seq=) that outbox message `seq` is committed in the namespace's state_root (also
     returned). A consumer verifies it against the sender rollup's SETTLED root (L1 /get_settled?ns=). 404 if
@@ -4068,8 +4087,7 @@ async def h_outbox_proof(request):
     # ?root= — a recent remembered root (pass L1's settled root for this ns), else the live root.
     got = st.record_proof_at(request.query.get("root"), ER.T_DIGEST, "outbox", dg, value=1)
     if not got:
-        return web.json_response({"error": "root not held (not applied yet, too old, or the record "
-                                           "postdates it) — retry after the next settle"}, status=409)
+        return _root_not_held()
     proof, root = got
     return web.json_response({"message": msg, "proof": proof,
                               "ns": request.query.get("ns", "default"), "state_root": root})
@@ -4312,17 +4330,7 @@ async def h_withdrawal_proof(request):
     a settled root covers it. 404 if the nonce is unknown; 409 if ?root= is not held."""
     # the Merkle proof a user submits to L1's bridge_withdraw to claim their exit against the settled root
     from execnode import exec_root_b2 as ER
-    nonce = str(request.query.get("nonce", ""))
-    w = state.withdrawals.get(nonce)
-    if not w:
-        return web.json_response({"error": "not found"}, status=404)
-    got = state.record_proof_at(request.query.get("root"), ER.T_BRIDGE_WD, w["addr"], nonce, value=w["amount"])
-    if not got:
-        return web.json_response({"error": "root not held (not applied yet, too old, or the record "
-                                           "postdates it) — retry after the next settle"}, status=409)
-    proof, root = got
-    return web.json_response({"addr": w["addr"], "amount": w["amount"], "nonce": nonce,
-                              "proof": proof, "state_root": root})
+    return _exit_proof(request, ER.T_BRIDGE_WD, state.withdrawals)
 
 
 async def h_withdrawals(request):
@@ -4501,8 +4509,7 @@ async def h_dividend_proof(request):
     if status == 404:
         return web.json_response({"error": "not found"}, status=404)
     if status == 409:
-        return web.json_response({"error": "root not held (not applied yet, too old, or the record "
-                                           "postdates it) — retry after the next settle"}, status=409)
+        return _root_not_held()
     return web.json_response(out)
 
 
@@ -4669,17 +4676,7 @@ async def h_unshield_proof(request):
     SHIELD_ESCROW coins once settled. 404 if the nonce is unknown; 409 if ?root= is not held."""
     # the Merkle proof a user submits to L1's `unshield` to release SHIELD_ESCROW coins against the settled root
     from execnode import exec_root_b2 as ER
-    nonce = str(request.query.get("nonce", ""))
-    w = state.unshield_withdrawals.get(nonce)
-    if not w:
-        return web.json_response({"error": "not found"}, status=404)
-    got = state.record_proof_at(request.query.get("root"), ER.T_UNSHIELD_WD, w["addr"], nonce, value=w["amount"])
-    if not got:
-        return web.json_response({"error": "root not held (not applied yet, too old, or the record "
-                                           "postdates it) — retry after the next settle"}, status=409)
-    proof, root = got
-    return web.json_response({"addr": w["addr"], "amount": w["amount"], "nonce": nonce,
-                              "proof": proof, "state_root": root})
+    return _exit_proof(request, ER.T_UNSHIELD_WD, state.unshield_withdrawals)
 
 
 async def main():

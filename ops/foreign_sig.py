@@ -90,11 +90,15 @@ def _convertbits(data, frm, to):
     return out
 
 
-def segwit_v0(hrp, prog):
-    data = [0] + _convertbits(prog, 8, 5)
+def _bech32(hrp, data):
+    """BIP-173: `data` (5-bit words) with its checksum, under `hrp`."""
     hv = [ord(x) >> 5 for x in hrp] + [0] + [ord(x) & 31 for x in hrp]
     pm = _polymod(hv + data + [0] * 6) ^ 1
     return hrp + "1" + "".join(_BECH[d] for d in data + [(pm >> 5 * (5 - i)) & 31 for i in range(6)])
+
+
+def segwit_v0(hrp, prog):
+    return _bech32(hrp, [0] + _convertbits(prog, 8, 5))
 
 
 def _hash160(b):
@@ -269,10 +273,7 @@ def ton_verify(address, message, signature, ton_pubkey):
 
 # ---- Cosmos: ADR-036 signArbitrary ----------------------------------------------------------------------------------
 def bech32_encode(hrp, data8):
-    data = _convertbits(data8, 8, 5)
-    hv = [ord(x) >> 5 for x in hrp] + [0] + [ord(x) & 31 for x in hrp]
-    pm = _polymod(hv + data + [0] * 6) ^ 1
-    return hrp + "1" + "".join(_BECH[d] for d in data + [(pm >> 5 * (5 - i)) & 31 for i in range(6)])
+    return _bech32(hrp, _convertbits(data8, 8, 5))
 
 
 def adr36_doc(signer, message):
