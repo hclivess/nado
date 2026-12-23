@@ -10,6 +10,7 @@ import { NadoDapp, rawToNado, nadoToRaw, randId, EPOCH_LENGTH, _m, $, base, gate
 import * as G from "./pets-genes.js";
 import { icon } from "./icons.js";   // drawn marks — a resource, a trade, power and gear, never emoji (#233)
 import { HAND_ART } from "./pets-art-hand.js";   // one drawing per animal
+import { lit, litAlone, gradientOf, seenOnDark } from "./pets-light.js";   // the one light they all stand in
 import { loadCrypto, ADDR_PREFIX, ADDR_LEN } from "./nadotx.js";
 
 const CID = "46490de9bfb9db59e0124fbdbef3c152";   // execnode/games/pets.py (zkVM, nonce "a5")
@@ -58,15 +59,25 @@ function graveSvg() {
 // An animal's drawing goes by its name; the first 24 kinds are drawn under their body kind ("Pekin Duck" wears `duck`).
 // INVARIANT: every animal has one (tests/test_every_pet_has_its_own_drawing_inside_its_frame.mjs), so there is no fallback.
 const drawOf = (a) => HAND_ART[petSlug(a.n)] || HAND_ART[a.a];
+// The page's pets share one sheet of gradients, a colour drawn once however many pets wear it. It sits in the body, at no
+// size: a gradient inside a pet's own svg would vanish for the others with that same colour when that pet is hidden.
+let sheet = null; const onSheet = new Set();
+function litInPage(draw, coat) {
+  const { inner, colours } = lit(draw, coat);
+  if (!sheet) { document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>');
+    sheet = document.body.lastElementChild.firstElementChild; }
+  for (const c of colours) if (!onSheet.has(c)) { onSheet.add(c); sheet.insertAdjacentHTML("beforeend", gradientOf(c)); }
+  return inner;
+}
 function petBody(p, cls = "pet-idle") {
   const a = p.animal, coat = G.coatOf(p.gene, a, p.rolls);
   const aura = G.auraOf(p.sp, coat.shiny);
   const floats = a.float || FLOATERS.has(a.a);
-  return `<span class="aura ${aura}">${wrap(cls + (floats && cls ? " swim" : ""), drawOf(a)(coat), floats)}</span>`;
+  return `<span class="aura ${aura}">${wrap(cls + (floats && cls ? " swim" : ""), litInPage(drawOf(a), coat), floats)}</span>`;
 }
 // a pet's name in a line of text wears a small copy of its own drawing — where it once wore its species emoji (#233)
 const petMini = (p, s = 18) => p.hatched && !p.dead && p.animal
-  ? `<svg class="petmini" viewBox="4 4 112 112" width="${s}" height="${s}" aria-hidden="true">${drawOf(p.animal)(G.coatOf(p.gene, p.animal, p.rolls))}</svg>`
+  ? `<svg class="petmini" viewBox="4 4 112 112" width="${s}" height="${s}" aria-hidden="true">${drawOf(p.animal)(seenOnDark(G.coatOf(p.gene, p.animal, p.rolls)))}</svg>`
   : icon(p.dead ? "dot" : "egg", s - 4);
 const petArt = (p, cls = "pet-idle") => p.dead ? graveSvg() : (p.hatched ? petBody(p, cls) : eggSvg(p.hatchReady ? "egg-ready egg-glow" : "egg-idle", 0));
 
@@ -74,7 +85,7 @@ const petArt = (p, cls = "pet-idle") => p.dead ? graveSvg() : (p.hatched ? petBo
 const rr = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
 async function challengerCanvas(p) {
   const an = p.animal, coat = G.coatOf(p.gene, an, p.rolls), tier = p.tier;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 112 112">${drawOf(an)(coat)}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 112 112">${litAlone(drawOf(an), coat)}</svg>`;
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }); }
