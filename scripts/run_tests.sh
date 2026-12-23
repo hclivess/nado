@@ -95,6 +95,12 @@ end_left() {
     kill -9 "$p" 2>/dev/null; done; return 0
 }
 export -f end_left
+# A browser installed as a snap sees a /tmp of its own: the profile it is told to keep in the test's home lands in
+# $SNAP_TMP/snap.<name>/tmp/…, which removing the home never touched. 247 profiles and 21 run directories, about 10 GB,
+# had gathered there (2026-12-23). $1 is a home or a whole run's directory, and goes from both places.
+SNAP_TMP=${NADO_SNAP_TMP:-/tmp/snap-private-tmp}
+drop() { local d; rm -rf "${1:?}"; for d in "$SNAP_TMP"/snap.*/"${1#/}"; do [ -d "$d" ] && rm -rf "$d"; done; return 0; }
+export SNAP_TMP; export -f drop
 run_one() {
   t=$1; tmo=$2; n=$(basename "$t"); n=${n%.py}; n=${n%.mjs}; n=${n%.js}; h="$OUT/home-$n"
   case " $LIVE " in *" $n "*) printf "%-8s rc=%-3s fails=%-2s skips=%-2s %s\n" "LIVE" "-" "-" "-" "$n (skipped: talks to the live node)"; return;; esac
@@ -119,7 +125,7 @@ run_one() {
   rc=$?; secs=$(( $(date +%s) - s0 ))
   # HERE, not at the end of a green run: one failing test used to keep all ~950 homes, up to 6.3 GB a run (2026-12-23)
   end_left "$h"
-  rm -rf "${h:?}"
+  drop "$h"
   fails=$(grep -c '^FAIL' "$OUT/$n.log"); skips=$(grep -c '^SKIP' "$OUT/$n.log")
   st=OK; [ "$rc" = 124 ] && st=TIMEOUT; { [ "$rc" != 0 ] || [ "$fails" != 0 ]; } && [ "$st" = OK ] && st=FAIL
   # a TIMEOUT is recorded at the timeout it hit (a lower bound), so the next run's 3x gives it room
@@ -138,7 +144,7 @@ save_times() {
     && mv "$TIMES.tmp.$$" "$TIMES"
 }
 # the homes of tests an interrupt cut short go too; the logs stay
-trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*' EXIT
+trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*; for d in "$SNAP_TMP"/snap.*/"${OUT#/}"; do [ -d "$d" ] && rm -rf "$d"; done' EXIT
 trap 'exit 130' INT TERM
 
 # THE PLAN: "<estimate> <timeout> <tier> <source> <path>" per test, longest first
@@ -182,7 +188,7 @@ find /tmp -maxdepth 1 -name 'nado-tests.*' -user "$(id -un)" -mtime +3 -exec rm 
 if [ "$bad" = 0 ]; then
   save_times; trap - EXIT
   echo "---- $(grep -c '^OK' "$OUT/summary.txt") ok, 0 failed; all green, $OUT removed"
-  rm -rf "$OUT"
+  drop "$OUT"
   exit 0
 fi
 echo "---- failed or timed out:"; grep -E '^(FAIL|TIMEOUT)' "$OUT/summary.txt" | sed 's/^/  /'
