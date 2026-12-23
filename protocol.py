@@ -880,7 +880,7 @@ SETTLE_PROOF_TRUSTLESS = True
 # WHY THIS EXISTS. A settle proof went to DA purely because it did not fit in a transaction, and the DA
 # route then could not deliver it: measured 2026-08-05/06, a peer must pull the whole ~120 MiB from the
 # ONLY node in the fleet that runs a DA store (the three peers run just `nado`, not `nado-exec`, so
-# :9273 is dead on all of them) inside _fetch_da_proof's 8 s budget. It never arrived, every peer raised
+# :9273 is dead on all of them) inside ops/da_fetch.fetch's 8 s budget. It never arrived, every peer raised
 # ProofUnavailable, and for the whole life of the DA route not one proof-carrying settle ever landed.
 # Erasure coding k=4/n=8 cannot help when there is exactly one provider.
 # INLINING FIXED IT, and then the proof stopped being large at all: row-committing the trace (1affffac)
@@ -1614,7 +1614,7 @@ def split_open_block_reward(reward: int):
 #                                    reads a span's starting carry from its pre root, never from L1's exec summaries)
 #                                    EXEC_ASSET_ID_ROOT_HEIGHT (115000, exec cursor; -> 1: every asset's id is committed in
 #                                    the exec root as a T_ASSET_ID record, so a settlement proof shows an asset absent)
-#                                    STWO_SETTLE_HEIGHT ((1 << 62) = DORMANT; -> 1: a settle may carry a Stwo settlement
+#                                    STWO_SETTLE_HEIGHT (809400, L1 height; -> 1: a settle may carry a Stwo settlement
 #                                    proof of its span, which L1 verifies and marks proven — G8)
 #                                    STWO_FOLD_HEIGHT ((1 << 62) = DORMANT, >= STWO_SETTLE_HEIGHT; -> 1: a settle's Stwo
 #                                    proof may be folded, L1 comparing its statement digest — #247)
@@ -2324,10 +2324,12 @@ EXEC_ASSET_ID_ROOT_HEIGHT = 115000 if CHAIN_GENERATION == 29 else 1   # exec cur
 # inputs (ops/settle_chain.py) and, on apply, marks the root PROVEN (kv_ops.settlement_proof_put), which
 # settlement_justified honours with no quorum. Below the gate the field is IGNORED (validated and applied bare, as before
 # G8 existed — refusing it would tighten validation at no agreed height), so nothing a live block does changes.
-# DORMANT on generation 29: the operator sets the height after two weeks of shadow proofs (tools/settle_b2_shadow.py,
-# every span `proven` with `chain_eq` true), at the fleet's adoption block (CLAUDE.md rule 3), once every node reports
-# native/stwo_settle built. Live from block 1 at the next reroll.
-STWO_SETTLE_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1
+# Set on 2026-12-23 at the operator's word, after eight weeks of shadow proofs (tools/settle_b2_shadow.py): the last 1,153
+# spans in a row proven, L1's chain inputs equal to the exec node's on every one, verified in 0.04 s (median). Tip 806028
+# at 6.5 s/block when this was chosen (~6 h ahead): if the push slips past ~808,800, move it. INVARIANT: a node with no
+# exec node beside it must be able to fetch the proof (ops/da_fetch.py) — one that cannot defers the block, it never
+# judges it. Live from block 1 at the next reroll.
+STWO_SETTLE_HEIGHT = 809_400 if CHAIN_GENERATION == 29 else 1
 
 # A FOLDED STWO SETTLEMENT (#247 step 1, 2026-12-17). From this L1 height the `stwo` of a settle may be a FOLDED proof: one
 # outer Stwo proof that a settlement's VM proof verifies (its Blake2s transcript, Merkle openings, DEEP quotients and

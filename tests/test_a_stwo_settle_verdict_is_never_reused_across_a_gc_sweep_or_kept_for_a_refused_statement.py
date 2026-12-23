@@ -47,7 +47,7 @@ T.check("1. the key binds the fold rule (protocol.STWO_FOLD_HEIGHT)", stwo_verif
         and stwo_verify_key(*base, 0, 0, False) == k0)
 
 # ---- 2: the real _stwo_settle_check, its chain context stubbed ---------------------------------------------------------
-protocol.STWO_SETTLE_HEIGHT = 1                       # the gate open (the shipped value is dormant on generation 29)
+protocol.STWO_SETTLE_HEIGHT = 1                       # the gate open (the shipped value is far ahead on generation 29)
 settlement_ops.latest_settled = lambda ns: (60, "aa" * 32)
 settle_chain.carry_refusal = lambda sc: None
 calls = []
@@ -83,7 +83,7 @@ T.check("2. and is reused again while the watermarks hold", len(calls) == 3, len
 # ---- 3: a refused statement, through the real _stwo_verdict -------------------------------------------------------------
 TXO._stwo_verdict = _real_verdict
 TXO._STWO_VERIFY_MEMO.clear()
-TXO._fetch_da_proof = lambda c: settle_b2.pack({"v": settle_b2.BUNDLE_VERSION, "tree": {"kv": "", "rec": ""}, "vm_proof": None})
+TXO.da_fetch.fetch = lambda c: settle_b2.pack({"v": settle_b2.BUNDLE_VERSION, "tree": {"kv": "", "rec": ""}, "vm_proof": None})
 settle_chain.l1_chain = lambda sc: None
 settle_chain.l1_span_blocks = lambda sc, cursor: []
 answer = {"raise": True}

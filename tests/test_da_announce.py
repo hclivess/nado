@@ -2,7 +2,7 @@
 
 WHY THIS EXISTS. A settle proof is ~118 MiB. Before the announce path, the first time a peer heard of a
 commitment was when the settle tx arrived, so the whole transfer + decode + verify (~36 s measured) had to
-fit inside validate_transaction's 8 s `_fetch_da_proof` budget. It never did: every peer raised
+fit inside validate_transaction's 8 s `ops/da_fetch.fetch` budget. It never did: every peer raised
 ProofUnavailable and held ZERO in its pool, so a proof-carrying settle could not be admitted anywhere but
 the publisher. Announcing moves the transfer OFF the validation path.
 

@@ -10,7 +10,7 @@ chain. Phones mine L1 and never run any of this. See `doc/execution-layer.md` fo
 > **As of betanet-5 (v1.0.0-alpha.9), the zkVM is the ONLY runtime.** The old string/BLAKE2b stack VM was
 > deleted — no legacy, no history replay. Contract *execution is provable*: since generation 29 the VM is
 > `execnode/zkvm2.py` (256-bit word, BLAKE2s), and a span of calls can settle on one Stwo proof
-> (`execnode/settle_b2.py`, `native/stwo_settle`) once `STWO_SETTLE_HEIGHT` is set; until then the bonded quorum
+> (`execnode/settle_b2.py`, `native/stwo_settle`) from `STWO_SETTLE_HEIGHT`; for a span with no proof the bonded quorum
 > settles.
 
 ```
@@ -28,7 +28,7 @@ chain. Phones mine L1 and never run any of this. See `doc/execution-layer.md` fo
 | `zkvm2.py` | the PROVABLE register VM: a 256-bit word wrapping mod 2^256, a BLAKE2s HASH, an ordered I/O log (doc/stwo/g3-vm-word.md). Replaced the Goldilocks-word `zkvm.py` at generation 29; that file was deleted in G9 |
 | `zkvmasm.py` | **zkasm** — the zkVM assembly language + assembler (labels, `slot`/`hash`/`rem`/`gte`/`arg` macros) contracts are written in |
 | `zkvm_examples.py` | starter library (counter / tip-jar / commit-box) served at `/exec/examples` |
-| `settle_b2.py` | the Stwo settlement statement of a span (stateless replay against BLAKE2s openings; the VM run is proved by `native/stwo_settle`), dormant behind `STWO_SETTLE_HEIGHT`. The Goldilocks execution AIR (`stark/vm_circuit.py`) and `settlement_proofs.py` were deleted in G9 |
+| `settle_b2.py` | the Stwo settlement statement of a span (stateless replay against BLAKE2s openings; the VM run is proved by `native/stwo_settle`), live from `STWO_SETTLE_HEIGHT`. The Goldilocks execution AIR (`stark/vm_circuit.py`) and `settlement_proofs.py` were deleted in G9 |
 | `exec_root_b2.py`, `csmt.py` | the exec state root: BLAKE2s over a compressed sparse Merkle tree |
 | `shielded_stwo.py` | the Stwo shielded pool (BLAKE2s notes, depth-48 tree; proofs verified by `native/stwo_js`) |
 | `runtimes.py` | runtime registry — ships one engine, `"zkvm"`; addresses enter as their 256-bit BLAKE2s digests |
@@ -97,7 +97,7 @@ The exec `state_root` is now a **Merkle root** over all state, so any leaf (a wi
 ## Status
 
 > The paragraph below is the Goldilocks-era status (proofs, recursion and the alghash sponge it names were deleted in
-> G9). Today: contracts run on `zkvm2.py`; settlement is the bonded quorum until `STWO_SETTLE_HEIGHT`, after which a
+> G9). Today: contracts run on `zkvm2.py`; settlement is the bonded quorum, and from `STWO_SETTLE_HEIGHT` a
 > span may settle on a Stwo proof (`settle_b2.py`, `native/stwo_settle`); the Stwo tests are `tests/test_a_stwo_*`.
 
 Built + tested: `tests/test_blob.py` (DA channel + per-block cap), `tests/test_zkvm*.py` (VM, execution AIR,

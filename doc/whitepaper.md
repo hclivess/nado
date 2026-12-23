@@ -1149,7 +1149,7 @@ Additional hardening and feature items, all currently **planned/partial**:
 - **Snapshot-bootstrap hardening** items (allocation bound, quorum floor /
   state-root binding).
 - **Programmability via a separate execution layer** (Phase 1 sovereign + Phase 2a
-  settlement **built**; validity-proof Phase 2b **built, dormant** — one Stwo proof settles a span of calls
+  settlement **built**; validity-proof Phase 2b **built** — one Stwo proof settles a span of calls
   from `STWO_SETTLE_HEIGHT`; see [stwo-migration.md](stwo-migration.md)) — RISC-V smart contracts are
   explicitly kept *off* L1; the shape is a sovereign DA+ordering layer that touches
   consensus, at most, through one bounded proof verifier, so
@@ -1204,8 +1204,8 @@ Additional hardening and feature items, all currently **planned/partial**:
   tree (`execnode/exec_root_b2.py`). A span of L1 blocks can settle on **one** Stwo proof: the verifier replays
   the span's exec transition against openings of the pre-root, and the proof attests that every contract call
   ran on the VM and produced exactly its io log (`execnode/settle_b2.py`, `native/stwo_settle`). **Honest
-  status:** that rule is built and **dormant** behind `STWO_SETTLE_HEIGHT` until two weeks of shadow proofs
-  verify; until then the settled root is accepted by the **bonded-stake quorum** (`settlement_justified`).
+  status:** that rule holds from `STWO_SETTLE_HEIGHT`, set after eight weeks of shadow proofs on the live chain's
+  own spans; a span that comes without a proof is accepted by the **bonded-stake quorum** (`settlement_justified`).
   Proving is asymmetric by design — **heavy to produce, cheap to verify** — and lives on **exec/settlement
   nodes with real hardware, never on a phone** (a phone only ever *verifies*, or mines — which is a draw /
   a sequential hash, no STARKs). The one proof a phone does make is its own shielded spend, built in the

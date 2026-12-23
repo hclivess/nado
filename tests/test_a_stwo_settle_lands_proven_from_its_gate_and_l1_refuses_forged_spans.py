@@ -7,7 +7,7 @@ dividend accrual across four epoch boundaries with a non-zero carry, which the r
 record (protocol.EXEC_CARRY_ROOT_HEIGHT pinned to its reroll value 1) — L1 holds NO exec summary at all; then a span (300, 360] with no contract call. The
 settled tip is justified by the bonded quorum at 60. Then, through validate_transaction and reflect_transaction:
   BOTH RULE SETS
-  1. below the gate (the shipped value, dormant on generation 29) the `stwo` key is IGNORED, exactly as before G8 existed
+  1. below the gate (the shipped value) the `stwo` key is IGNORED, exactly as before G8 existed
      (settle data keys were never constrained, so refusing it on shipping would tighten validation at no agreed height):
      the settle validates as a bare one with no DA fetch and no verify, and applying it records no proven marker — the
      settled tip stays;
@@ -158,7 +158,7 @@ def fetch(c, timeout=8):
     return DA.get(c)
 
 
-TXO._fetch_da_proof = fetch
+TXO.da_fetch.fetch = fetch
 
 
 def settle(v, cursor, root, c, ns=DEFAULT_NS):
@@ -211,8 +211,8 @@ if CALLS:
 
     # ---- 1. below the gate
     r = reason(lambda: validate_transaction(tx, logger, 310))
-    T.check("1a. below STWO_SETTLE_HEIGHT (the shipped, dormant value) the `stwo` key is ignored: the settle validates as "
-            "a bare one, with no DA fetch and no verify", STWO_SETTLE_HEIGHT == 1 << 62 and r == "" and not FETCHES,
+    T.check("1a. below STWO_SETTLE_HEIGHT (the shipped value) the `stwo` key is ignored: the settle validates as "
+            "a bare one, with no DA fetch and no verify", STWO_SETTLE_HEIGHT > 310 and r == "" and not FETCHES,
             (r, FETCHES))
     reflect_transaction(tx, logger, 310)                            # even if one reached apply below the gate...
     T.check("1b. ...nothing moves: no proven marker, the settled tip stays at 60",

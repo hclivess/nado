@@ -226,7 +226,7 @@ check("the epoch-boundary crossing is aligned, not skipped", 'cls="epoch-boundar
 
 # ---- A HOLD THAT CANNOT SUCCEED MUST NOT COST LIVENESS -----------------------------------------------
 # MEASURED 2026-08-04: "GIVING UP after 44 attempt(s) over 1217s". 44 misses at our measured 19.3% block
-# share is P ~ 1e-4 — not luck. A settle carrying proof_da is never ADMITTED by peers: _fetch_da_proof is
+# share is P ~ 1e-4 — not luck. A settle carrying proof_da is never ADMITTED by peers: ops/da_fetch.fetch is
 # bounded at 8s while a peer needs ~118 MiB from the single DA node plus ~4.4s decode and ~21.7s verify
 # (~36s). After 15 minutes of gossip our pool held it and ALL THREE PEERS HELD ZERO. And since every node
 # deterministically builds the WINNER's block, when we win, a peer's candidate — built from a pool without

@@ -4069,6 +4069,12 @@ async def da_proxy(request):
     what = request.match_info.get("what", "")
     if what not in _DA_PROXY_PATHS:
         return _resp({"error": "unknown da endpoint"}, status=404)
+    # What this node fetched to judge a settle itself, exec node or not (ops/da_fetch.py): whoever gets a block from us can
+    # then get its proof from us too.
+    from ops import da_fetch
+    mine = da_fetch.held(what, request.query.get("c", ""), request.query.get("i"))
+    if mine is not None:
+        return _resp(mine)
     url = f"http://127.0.0.1:{_EXEC_PORT}/da/{what}"
     try:
         import aiohttp
@@ -4108,7 +4114,7 @@ async def make_app(port):
     # RAISED AGAIN, for the same reason one size up. 8 MiB was sized for a ~1263 KB epoch proof; a real
     # settle proof at protocol strength measures ~120 MiB, which is why it was pushed to DA — and DA
     # cannot deliver it on this fleet, because only one node runs a DA store, so a peer cannot pull it
-    # inside _fetch_da_proof's 8 s budget and NO proof has ever landed. Carrying it inline over the gossip
+    # inside ops/da_fetch.fetch's 8 s budget and NO proof has ever landed. Carrying it inline over the gossip
     # the fleet already runs removes the fetch entirely. See protocol.MAX_INLINE_TX_BYTES.
     from protocol import MAX_INLINE_TX_BYTES as _MAX_INLINE_TX
     # PER-PATH BODY CAP. The 192 MiB client_max_size exists for ONE route — /submit_transaction carrying an

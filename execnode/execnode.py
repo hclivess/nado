@@ -718,7 +718,7 @@ SETTLE_RESUBMIT_MAX_S = 1200
 # many landing blocks we try. MEASURED 2026-08-04, the whole reason this exists:
 #     GIVING UP after 44 attempt(s) over 1217s
 # 44 misses at our measured 19.3% block share is P ~ 1e-4 — not luck. A settle carrying proof_da is not
-# ADMITTED by peers at all: validate_transaction resolves it via _fetch_da_proof under an 8s bound, while a
+# ADMITTED by peers at all: validate_transaction resolves it via ops/da_fetch.fetch under an 8s bound, while a
 # peer needs ~118 MiB from the single DA node plus ~4.4s decode and ~21.7s verify (~36s), so it times out
 # into ProofUnavailable. After 15 minutes of gossip our pool held it and all three peers held ZERO. And
 # since every node deterministically builds the WINNER's block, when we win, a peer's candidate — built
@@ -1747,7 +1747,7 @@ async def maybe_settle(session):
                         # ANNOUNCE IMMEDIATELY, BEFORE THE TX EXISTS. This is what makes a proof-carrying
                         # settle admissible: peers begin pulling the blob NOW and finish while we are
                         # still refreshing the deadline, building, signing and gossiping the tx — so when
-                        # validate_transaction finally calls _fetch_da_proof, the bytes are already local
+                        # validate_transaction finally calls ops/da_fetch.fetch, the bytes are already local
                         # and the 8 s budget is spent on a local read instead of a 118 MiB transfer.
                         # Announcing returns as soon as peers ACK the string; their fetch runs in their
                         # background, so this costs us ~one round trip, not a transfer. The deadline is
@@ -3592,14 +3592,14 @@ async def h_da_announce(request):
     THIS IS THE FIX FOR PROOF-CARRYING SETTLEMENT. A settle proof is ~118 MiB. Before this, the first
     time a peer ever heard of a commitment was when the settle tx referencing it arrived — so the whole
     118 MiB transfer, decode and verify had to happen INSIDE validate_transaction's 8 s
-    `_fetch_da_proof` budget. Measured: ~10 s+ fetch from the single holder + ~4.4 s decode + ~21.7 s
+    `ops/da_fetch.fetch` budget. Measured: ~10 s+ fetch from the single holder + ~4.4 s decode + ~21.7 s
     verify ~= 36 s, so every peer raised ProofUnavailable, held ZERO in its pool, and the tx could never
-    be admitted anywhere but here (see ops/transaction_ops._fetch_da_proof and the "NOT PROPAGATED"
+    be admitted anywhere but here (see ops/da_fetch.fetch and the "NOT PROPAGATED"
     give-up in the settle pipeline). The bytes were always AVAILABLE; they just could not arrive in time.
 
     Announcing decouples transfer from validation: the publisher tells peers the moment the blob is
     published, each peer pulls it concurrently while the settle tx is still being built and gossiped,
-    and by the time validation runs `_fetch_da_proof` hits the LOCAL store and returns in ~0.002 s.
+    and by the time validation runs `ops/da_fetch.fetch` hits the LOCAL store and returns in ~0.002 s.
 
     NOT A TRUST PATH. We only learn a commitment string; da_fetch then collects k+1 shards and checks
     each against the commitment, exactly as an on-demand fetch does. A bogus or hostile announcement
@@ -3652,7 +3652,7 @@ async def h_da_get(request):
     # resolve a DA-carried settle. That is why proof-carrying settlement could not work across a fleet: the
     # publisher held every shard and nobody else could obtain one, so every other validator deferred.
     #
-    # da_fetch is the function this endpoint's own docstring in _fetch_da_proof already claimed it used —
+    # da_fetch is the function this endpoint's own docstring in ops/da_fetch.fetch already claimed it used —
     # "local store first, else collect k(+1) VERIFIED shards from ACROSS the peer network and reconstruct
     # trustlessly", caching the result so this node can then re-serve it. It was written and never wired
     # in here. Local hits still short-circuit inside da_fetch, so the publisher's own path is unchanged and

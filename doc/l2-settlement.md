@@ -71,7 +71,7 @@ each is a strictly stronger security claim behind the same predicate.
 | Regime | `settlement_justified` body | Trust | Status |
 |---|---|---|---|
 | **2a — bonded quorum** | 2/3 of bonded stake attested `(ns, cursor, root)` | a validator committee is honest | **BUILT** |
-| **2b — validity proof** | one succinct **STARK** proves `apply(blobs[prev..new]) : prev_root → new_root` verifies | cryptographic soundness only | on-chain settle-with-proof **BUILT** (`doc/stwo-migration.md`, `kv_ops.settlement_proven` marker), and the marker **is honoured** by `settlement_justified` (`SETTLE_PROOF_TRUSTLESS = True`); in practice the bonded quorum settles until the Stwo settlement prover (`doc/stwo-migration.md`) |
+| **2b — validity proof** | one succinct **STARK** proves `apply(blobs[prev..new]) : prev_root → new_root` verifies | cryptographic soundness only | on-chain settle-with-proof **BUILT** (`doc/stwo-migration.md`, `kv_ops.settlement_proven` marker), and the marker **is honoured** by `settlement_justified` (`SETTLE_PROOF_TRUSTLESS = True`); from `STWO_SETTLE_HEIGHT` with a Stwo proof, and the bonded quorum settles a span that has none |
 | **2c — recursive aggregation** | one STARK proves **many** rollups' batches at once (proof-of-proofs) | cryptographic; **O(1) L1 cost for the whole ecosystem** | **in progress**: one Stwo settle proof folds into a smaller one (`STWO_FOLD_HEIGHT`, dormant); many statements in one proof come next |
 
 **2b — single validity proof (the trust flip).** The exec layer periodically posts `new_root` + a STARK that
@@ -90,9 +90,9 @@ cost is **constant regardless of how many rollups exist or how many transactions
 verification cost is decoupled from aggregate throughput entirely. This is the mechanism by which "ordering +
 DA + one proof" scales without bound on the execution side.
 
-**Status (2026-12-22).** Settlement proofs are Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`). A shadow job proves
-and verifies the live chain's settled spans off-chain; consensus reads no such proof until the operator sets
-`STWO_SETTLE_HEIGHT`. One statement folds into a smaller proof behind `STWO_FOLD_HEIGHT`, dormant too. Folding a single
+**Status (2026-12-23).** Settlement proofs are Stwo's (`execnode/settle_b2.py`, `native/stwo_settle`) and consensus accepts
+them from `STWO_SETTLE_HEIGHT`; a shadow job proved and verified the live chain's settled spans for eight weeks before
+that. One statement folds into a smaller proof behind `STWO_FOLD_HEIGHT`, still dormant. Folding a single
 statement does not pay by itself, and few spans carry a call, so the cheaper gain was the witness: one cut tree instead of
 a proof per key took a call-free span from 109 KB to 26 KB (#247). The first
 recursion, over the Goldilocks field, was deleted in G9: [`release-notes-archive.md`](release-notes-archive.md).
@@ -129,7 +129,7 @@ A settle can become the settled root in two ways, and they check different thing
 - **The bonded quorum** (what settles today): each bonded exec node applies every block with the full rules and attests the
   root. L1 checks only the stake behind the root, so under this path every rule below rests on two thirds of the
   attesting bonded stake.
-- **A settlement proof** (dormant until `STWO_SETTLE_HEIGHT`): L1 needs no attester's word. It replays the span of its own
+- **A settlement proof** (from `STWO_SETTLE_HEIGHT`): L1 needs no attester's word. It replays the span of its own
   blocks over a witness, and one Stwo proof covers the contract calls. The table says which of the two checks each rule.
 
 "Replayed" means L1 runs the exec node's own transition code (`execnode/block_apply.py`) on the entries the witness opens.

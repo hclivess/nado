@@ -1,7 +1,7 @@
 """A node with NO local DA store must still resolve a DA-carried settle proof — trustlessly, or not at all.
 
 WHY THIS EXISTS. Settlement proofs are ~118 MiB, far past any tx cap, so the tx carries only a commitment
-and L1 resolves the bytes DURING block validation. _fetch_da_proof asked ONLY http://127.0.0.1:9273, and
+and L1 resolves the bytes DURING block validation. the fetch asked ONLY http://127.0.0.1:9273, and
 this fleet runs L1 with no exec node anywhere except the publisher — measured live 2026-08-04:
 
     185.184.192.210:9273 -> http=000 (no listener); the only :9273 that answers is the publisher itself.
@@ -32,7 +32,8 @@ import socket
 import sys
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_darf_")
@@ -41,7 +42,7 @@ os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ops import da
-from ops import transaction_ops as TO
+from ops import da_fetch as F
 from ops import peer_ops as PO
 
 fails = 0
@@ -60,6 +61,12 @@ COMMIT = MAN["commitment"]
 META = {kk: MAN[kk] for kk in ("commitment", "k", "n", "stripes", "length")}
 
 MODE = {"how": "honest"}
+ASKED = []
+
+
+def fetch(c, timeout=20):
+    F.forget()                     # each case alone: nothing held, no pause left by the case before
+    return F.fetch(c, timeout)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -76,6 +83,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        ASKED.append(u.path)
         q = parse_qs(u.query)
         if u.path == "/da/get":
             self._send(404, {"error": "no"})      # must never be used by the trustless path
@@ -101,52 +109,101 @@ s = socket.socket()
 s.bind(("127.0.0.1", 0))
 PORT = s.getsockname()[1]
 s.close()
-srv = HTTPServer(("127.0.0.1", PORT), Handler)
+srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 # Point the fetch at the stand-in server, and make "the peer set" be exactly it. The real exec node owns
 # 9273 on a live box, so the port must be redirected rather than assumed free.
-TO.DA_PORT = PORT
+F.EXEC_PORT = F.PEER_PORT = PORT
 PO.seed_peers = lambda: ["127.0.0.1"]
 PO.known_peer_ips = lambda: []
 
 # ---- 1. THE HONEST CASE: a node with no local DA store still resolves the proof -----------------------
-got = TO._fetch_da_proof(COMMIT, timeout=20)
+got = fetch(COMMIT, timeout=20)
 check("a node with NO local DA store resolves the proof from a remote DA node", got == BLOB)
 
 # ---- 2. A LIED MANIFEST IS REJECTED, AND AS 'UNRESOLVED' ----------------------------------------------
 MODE["how"] = "lied_manifest"
-got = TO._fetch_da_proof(COMMIT, timeout=20)
+got = fetch(COMMIT, timeout=20)
 check("a lied manifest does not resolve", got != BLOB)
 check("...and it DEFERS (None), it does not return wrong bytes", got is None)
 
 # ---- 3. GARBAGE SHARDS ARE REJECTED, AND AS 'UNRESOLVED' ----------------------------------------------
 MODE["how"] = "garbage_shards"
-got = TO._fetch_da_proof(COMMIT, timeout=20)
+got = fetch(COMMIT, timeout=20)
 check("shards that do not hash into the commitment do not resolve", got is None)
 
 # ---- 4. AN UNKNOWN COMMITMENT DEFERS ------------------------------------------------------------------
 MODE["how"] = "honest"
 check("an unknown commitment defers rather than raising",
-      TO._fetch_da_proof("00" * 32, timeout=8) is None)
+      fetch("00" * 32, timeout=8) is None)
 
 # ---- 5. NO SOURCES AT ALL STILL DEFERS ----------------------------------------------------------------
 PO.seed_peers = lambda: []
-check("no reachable DA source defers rather than raising", TO._fetch_da_proof(COMMIT, timeout=5) is None)
+check("no reachable DA source defers rather than raising", fetch(COMMIT, timeout=5) is None)
 PO.seed_peers = lambda: ["127.0.0.1"]
 
-# ---- the shipped code must take the trustless path, not /da/get --------------------------------------
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "ops", "transaction_ops.py")).read()
-check("the remote path uses /da/meta + /da/shard", "/da/meta?c=" in src and "/da/shard?c=" in src)
-check("...and reconstructs through reconstruct_from, which verifies every shard",
-      "_rf(_meta, _pairs)" in src)
-check("...pinning the commitment we asked for rather than the peer's claim",
-      'dict(_meta, commitment=str(commitment))' in src)
-check("the whole attempt is bounded by ONE deadline",
-      "_deadline = _t.time() + timeout" in src)
-check("remote /da/get is NOT used for resolution",
-      src.count("/da/get?c=") == 1 and "127.0.0.1:{DA_PORT}/da/get" in src)
+# ---- 6. A PEER THAT DROPS PACKETS COSTS NOTHING ------------------------------------------------------
+# Two of the fleet's six nodes drop packets to the exec port; asked one after another, each took 3 s of an 8 s budget.
+_real_get = F._get
+
+
+def _get(url, timeout):
+    if "10.255.255." in url:
+        time.sleep(min(timeout, 3.0))
+        raise TimeoutError(url)
+    return _real_get(url, timeout)
+
+
+F._get = _get
+PO.seed_peers = lambda: [f"10.255.255.{i}" for i in range(6)] + ["127.0.0.1"]
+t0 = time.monotonic()
+got = fetch(COMMIT, timeout=8)
+took = time.monotonic() - t0
+check(f"six silent peers in front of the one that answers do not delay it ({took:.2f} s)", got == BLOB and took < 2.5)
+PO.seed_peers = lambda: ["127.0.0.1"]
+F._get = _real_get
+
+# ---- 7. WHAT WAS FETCHED IS KEPT, AND SERVED ON ------------------------------------------------------
+fetch(COMMIT)
+n = len(ASKED)
+check("a second judgement of the same settle asks nobody", F.fetch(COMMIT) == BLOB and len(ASKED) == n)
+m = F.held("meta", COMMIT)
+sh = [F.held("shard", COMMIT, str(i)) for i in range(4)]
+check("a node with no exec node serves the manifest and the shards it fetched, and they prove themselves",
+      m == META and all(da.verify_sample(COMMIT, x["index"], bytes.fromhex(x["shard"]), x["proof"], m) for x in sh))
+check("...and says nothing of what it does not hold",
+      F.held("meta", "00" * 32) is None and F.held("shard", COMMIT, "7") is None and F.held("shard", COMMIT, None) is None
+      and F.held("shard", COMMIT, "\u00b2") is None
+      and F.held("get", COMMIT) is None)
+for i in range(F.HELD_MAX + 3):
+    F._held[f"x{i}"] = (b"", None, None)
+F._held.pop(COMMIT, None)
+F.fetch(COMMIT)
+check("what is held is bounded", len(F._held) <= F.HELD_MAX)
+
+# ---- 8. A SETTLE NOBODY CAN SERVE DOES NOT TAKE EVERY PASS'S TIME -------------------------------------
+fetch("11" * 32, timeout=8)
+n = len(ASKED)
+check("right after a failure the next pass asks nobody", F.fetch("11" * 32) is None and len(ASKED) == n)
+until, length = F._paused["11" * 32]
+F._paused["11" * 32] = (0.0, length)
+F.fetch("11" * 32)
+check("it is asked for again once the pause ends, and the pause doubles",
+      len(ASKED) > n and F._paused["11" * 32][1] == 2 * length)
+F._paused["11" * 32] = (0.0, 1000.0)
+F.fetch("11" * 32)
+check("...to a minute at most", F._paused["11" * 32][1] == F.PAUSE_MAX)
+
+# ---- 9. peers are asked on the port they expose, and never for /da/get --------------------------------
+F.PEER_PORT = None
+PO.seed_peers = lambda: ["192.0.2.1"]
+PO.known_peer_ips = lambda: ["2001:db8::1", "192.0.2.1"]
+from config import get_port  # noqa: E402
+check("a peer is asked once, on the peer port, an IPv6 one in brackets",
+      F._peer_bases() == [f"http://192.0.2.1:{get_port()}", f"http://[2001:db8::1]:{get_port()}"])
+check("/da/get was asked of our own exec node only, once per fetch that reached the network",
+      ASKED.count("/da/get") <= ASKED.count("/da/meta") + 2)
 
 srv.shutdown()
 print()

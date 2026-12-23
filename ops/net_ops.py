@@ -13,7 +13,7 @@ import zstandard
 # — not the 8 MiB aiohttp cap, and not SETTLE_INLINE_MAX (7 MiB), which was already unreachable through
 # this bound. A settle proof is the one legitimate transaction that is genuinely large, and routing it
 # through DA instead does not work on this fleet: only one node runs a DA store, so a peer cannot fetch
-# ~120 MiB inside _fetch_da_proof's 8 s budget and no proof has ever landed. See
+# ~120 MiB inside ops/da_fetch.fetch's 8 s budget and no proof has ever landed. See
 # protocol.MAX_INLINE_TX_BYTES for the full reasoning and the cost.
 # The codec blow-up concern in the comment above is unchanged in KIND, just larger in degree; the node has
 # 48 GiB and this bound is per-request.

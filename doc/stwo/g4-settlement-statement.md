@@ -163,8 +163,8 @@ grind there means carrying a fork of the PCS; neither upstream nor stwo-cairo gr
 before each (upstream's `prove`/`verify` inlined with the two tail grinds; the interaction grind in `vm_air`), the
 nonces ride in the proof (`wire.rs` FORMAT), and the verifier also requires exactly four commitments (upstream reads
 the composition root as the last one, so extra roots were a second encoding). Two 24-bit grinds cost about 6 s each on
-this prover (27 bits measured ~50 s above). The settlement is dormant until `protocol.STWO_SETTLE_HEIGHT`, so this
-changed no live proof. The live Stwo pool (native/stwo_js) has the OODS grind but not the other two.
+this prover (27 bits measured ~50 s above). The settlement was dormant (`protocol.STWO_SETTLE_HEIGHT` unset) when this
+changed, so no live proof moved. The live Stwo pool (native/stwo_js) has the OODS grind but not the other two.
 
 ## 4. Next steps
 
@@ -494,7 +494,7 @@ Verify is faster without the recomputed commitment (79 real calls: 124 to 53 ms;
 - an honest proof verifies through ctypes, and forged statements and proof bytes are refused;
 - `settle_b2.verify_span` with no prover binary verifies a real span on the exec node's root.
 
-**G8's L1 side, built DORMANT (2026-10-28).** `protocol.STWO_SETTLE_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1`.
+**G8's L1 side, built dormant (2026-10-28), on from `protocol.STWO_SETTLE_HEIGHT` (809400, set 2026-12-23).**
 Below it nothing the live chain does changes (both replays of blocks 0..10533 IDENTICAL); from it:
 
 - **The settle field.** A `settle` may carry `stwo`: the DA commitment of the bundle (witness ~26 KB plus, when the span
@@ -597,11 +597,12 @@ rule sets, the forgeries, the crossing span, the memoised root), `tests/test_a_s
 refused), and a live-data shadow check (the commit message): a real span of the live chain, replayed from genesis with
 the gate forced low in the replay only, proves and verifies from the committed carry.
 
-**What the operator does to turn it on.**
+**What turning it on took** (done 2026-12-23; the steps stand for the next gate of this kind).
 1. Install the shadow job (`deploy/units/nado-settle-shadow.service`, needs the explicit yes) and let it run two weeks:
    every span `proven` and `chain_eq: true`, nothing `refused`, `mismatch` or `error`.
 2. Confirm every fleet node reports `native/stwo_settle` built (it is an optional crate; a node without it DEFERS blocks
-   carrying a Stwo settle until they are deep) and that `EXEC_CARRY_ROOT_HEIGHT` has fired (the exec roots of every exec
+   carrying a Stwo settle until they are deep; the proof
+   itself reaches a node with no exec node through the peers' port, `ops/da_fetch.py`) and that `EXEC_CARRY_ROOT_HEIGHT` has fired (the exec roots of every exec
    node agree past it: the settle quorum keeps settling) and lies at or below the height chosen.
 3. Measure the cadence, pick a height the `/update` wave reaches first (CLAUDE.md rule 3), set `STWO_SETTLE_HEIGHT` to it
    (keyed `if CHAIN_GENERATION == 29`), push, and confirm `status_pool` uniform before it fires. Exec nodes that should

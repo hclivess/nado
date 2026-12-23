@@ -40,7 +40,7 @@ includes the metadata digest, so absence names no leaf), and any span crossing i
 (their state is committed as digests, not per entry); non-integer contract storage (KVX records). Each is named in the
 Unprovable message. doc/l2-settlement.md 3b lists, rule by rule, who checks what.
 
-L1 imports this on ONE consensus path, behind protocol.STWO_SETTLE_HEIGHT (G8, dormant on generation 29): a settle
+L1 imports this on ONE consensus path, behind protocol.STWO_SETTLE_HEIGHT (G8): a settle
 carrying `stwo` (ops/transaction_ops._stwo_settle_check) is verified by verify_span on L1's own blocks and on the Chain
 L1 derives from its state (ops/settle_chain.py). Everything here is therefore consensus code from that gate on.
 """

@@ -6,7 +6,7 @@ IDENTITY matrix the expensive way: k*k modmuls per stripe, ~70 MILLION for a 118
 of pure Python.
 
 THAT COST IS A CONSENSUS PROBLEM, not just a slow function. A settle proof rides DA and L1 resolves it
-DURING BLOCK VALIDATION (_fetch_da_proof). A node that needs ~55 s to decode cannot validate inside the
+DURING BLOCK VALIDATION (ops/da_fetch.fetch). A node that needs ~55 s to decode cannot validate inside the
 block cadence, so it defers; observed live 2026-08-04 the fleet simply never held a proof-carrying block:
 
     block 23471 built locally WITH the proof settle -> reorged out; canonical 23471 (hash d59dd7f4…,

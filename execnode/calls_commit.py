@@ -6,7 +6,7 @@ calls, and from EXEC_ROOT_V2_HEIGHT the code events), one 256-bit leaf per entry
 records-inertness bit (block_records_inert). block_summary returns them; they persist in the exec summaries in L1 `meta`
 (`execsum:<h>`). Those rows are EXCLUDED from the L1 state root (snapshot_ops.ROOT_EXCLUDED_META_PREFIXES: their
 retention/rollback path once forked it) but CARRIED in the snapshot payload, so they are in every node's snapshot
-identity (state_digest / agree_snapshot), and the Stwo settlement (fold_leaves_b2, dormant until STWO_SETTLE_HEIGHT)
+identity (state_digest / agree_snapshot), and the Stwo settlement (fold_leaves_b2, live from STWO_SETTLE_HEIGHT)
 binds its spans to them — every function here must stay byte-identical on replay, and a change to a leaf's value is a
 fleet-agreement change that rides a reroll or a gate.
 

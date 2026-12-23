@@ -29,7 +29,7 @@ REROLL = {
     "EXEC_ADDR_ROOT_HEIGHT": 1,                # gen 29: the zkvm digest registry is committed in the exec root (G4)
     "EXEC_CARRY_ROOT_HEIGHT": 1,               # gen 29: the dividend carry is committed in the exec root (G8 prerequisite)
     "EXEC_ASSET_ID_ROOT_HEIGHT": 1,            # gen 29 (115000): every asset's id is committed in the exec root (G8 prerequisite)
-    "STWO_SETTLE_HEIGHT": 1,                   # gen 29 DORMANT (1 << 62): a settle carries a Stwo proof of its span (G8)
+    "STWO_SETTLE_HEIGHT": 1,                   # gen 29 (809400): a settle carries a Stwo proof of its span (G8)
     "STWO_FOLD_HEIGHT": 1,                     # gen 29 DORMANT (1 << 62): a settle's Stwo proof may be folded (#247)
     "SETTLE_FIELDS_HEIGHT": 1,                 # gen 29 (86400): a settle's retired proof fields are refused by key
     "STWO_JS_GRIND_HEIGHT": 1,                 # gen 29 DORMANT (1 << 62): a Stwo spend grinds before LogUp and composition
