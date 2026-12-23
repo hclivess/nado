@@ -62,7 +62,7 @@ check("a statement cut short reads as 0 or whole, and never throws", !threw && !
 check("no key description reads as 0", W.androidKeyVersion(new Uint8Array(500).buffer) === 0);
 
 check("the pre-flight splits on version 100",
-  /st\.reason = androidKeyVersion\(cred\.response\.attestationObject\) >= 100 \? "refill" : "batch";/.test(src));
+  /keyver = [^;]*androidKeyVersion\(cred\.response\.attestationObject\)/.test(src) && /st\.reason = keyver >= 100 \? "refill" : "batch";/.test(src));
 
 const verdict = (reason) => ({ ok: false, fmt: "android-key", x5c: 4, reason });
 W.writeDeviceStatus(verdict("refill"));
@@ -88,7 +88,7 @@ check("every language says Android fetches a new certificate from Google", !bad.
 const page = readFileSync(join(ROOT, "static", "interface.js"), "utf8").split("\n");
 const lines = page.flatMap((l, i) => l.includes('i18("log.leaseError"') ? [i] : []);
 check("neither renewal calls the wait an error after saying it once",
-  lines.length === 2 && lines.every((i) => page.slice(i - 3, i + 1).join("\n").includes('"PhoneRefilling"')), lines);
+  lines.length === 2 && lines.every((i) => page.slice(i - 4, i + 1).join("\n").includes('"PhoneRefilling"')), lines);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

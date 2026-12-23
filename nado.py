@@ -1371,7 +1371,22 @@ async def device_attest_probe(request):
         name = await asyncio.to_thread(_da.store_sample, summary, {"att": att, "cdj": cdj, "cid": str(body.get("cid") or "")}, _ip(request))
         logger.warning(f"device attest probe: fmt={summary.get('fmt')} aaguid={(summary.get('auth_data') or {}).get('aaguid')} "
                        f"x5c={summary.get('x5c_count')} root_pinned={summary['root_pinned']} sample={name}")
-        return _resp({"ok": True, "summary": summary})
+        return _resp({"ok": True, "summary": summary, "sample": name})   # the wallet's failure report names this very sample
+    except Exception as e:
+        return _resp({"ok": False, "error": str(e)[:200]}, status=400)
+
+
+async def signup_report(request):
+    """POST /signup_report {address, stage, reason, …}: the wallet says why a sign-up or renewal failed, and that a later
+    one worked (ops/signup_reports.py: kept fields, bounds). Node-local, no verdict. Rate-limited 20/min per IP."""
+    if _rate_limited(request, 20):
+        return _RL()
+    try:
+        from ops import signup_reports
+        body = await request.json()
+        rec = await asyncio.to_thread(signup_reports.store, body)
+        logger.info(f"sign-up report: stage={rec['stage']} fmt={rec.get('fmt')} reason={rec.get('reason', '')[:120]!r}")
+        return _resp({"ok": True})
     except Exception as e:
         return _resp({"ok": False, "error": str(e)[:200]}, status=400)
 
@@ -3500,7 +3515,10 @@ async def static_handler(request):
     if _etag_matches(request, etag):
         return web.Response(status=304, headers=headers)
     if body is not None:                     # a module whose references were rewritten (or that has none)
-        return web.Response(body=body, content_type="application/javascript", charset="utf-8", headers=headers)
+        ctype = "text/css" if full.endswith(".css") else "application/javascript"      # a stylesheet's url()s are stamped too
+        return web.Response(body=body, content_type=ctype, charset="utf-8", headers=headers)
+    if full.endswith(".woff2"):              # aiohttp's own table has no fonts: it said application/octet-stream
+        headers["Content-Type"] = "font/woff2"
     return web.FileResponse(full, headers=headers)
 
 
@@ -4164,6 +4182,7 @@ async def make_app(port):
         web.post("/tpm_enrol_id", tpm_enrol_id),
         web.post("/register_challenge", register_challenge),
         web.post("/devbind_lookup", devbind_lookup),
+        web.post("/signup_report", signup_report),
         web.post("/node_attest_drop", node_attest_drop),
         web.get("/node_attest_pickup", node_attest_pickup),
         web.get("/node_attest_status", node_attest_status),

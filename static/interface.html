@@ -33,6 +33,7 @@
 <meta name="twitter:title" content="NADO Wallet — wallet, collector & explorer" />
 <meta name="twitter:description" content="Your NADO wallet, miner, explorer and shielded pool in one page — no install, no signup." />
 <meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="preload" href="/static/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/static/theme.css" />
 <link rel="stylesheet" href="/static/interface.css" />
 </head>
@@ -1568,10 +1569,17 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
       </div>
     </div>
     <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">
+      <input id="signupReports" type="checkbox" class="switch" checked />
+      <label for="signupReports" style="margin:0;flex:1;cursor:pointer">
+        <b data-i18n="settings.reports">Report sign-up problems automatically</b>
+        <span class="small faint" style="display:block" data-i18n="settings.reportsSub">When this device cannot join or renew, the wallet tells the site it came from: your address, the device model, the browser and the reason. Your keys always stay here.</span>
+      </label>
+    </div>
+    <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:14px">
       <input id="autosignAll" type="checkbox" class="switch" />
       <label for="autosignAll" style="margin:0;flex:1;cursor:pointer">
         <b data-i18n="settings.autosignAll">Auto-sign all exec-layer game escrow</b>
-        <span class="small faint" style="display:block" data-i18n="settings.autosignAllSub">Fast casino play: EVERY call from a trusted NADO game signs with no tap — bets and spins included. These only ever escrow from your playable (exec/VM) balance, never your L1 wallet. Deposits and withdrawals still always confirm.</span>
+        <span class="small faint" style="display:block" data-i18n="settings.autosignAllSub">Fast play: EVERY call from a trusted NADO game signs with no tap — stakes and moves included. These only ever escrow from your playable (exec/VM) balance, never your L1 wallet. Deposits and withdrawals still always confirm.</span>
       </label>
     </div>
     <div style="margin-bottom:14px">

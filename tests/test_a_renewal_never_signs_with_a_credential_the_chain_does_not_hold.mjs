@@ -38,7 +38,7 @@ function grab(name) {
 const store = new Map();
 const logs = [];
 const sandbox = new Function("localStorage", "log", "i18", "btoa",
-  "let _pendingCred = null;\n" +
+  "let _pendingCred = null; const reportSignup = () => {};\n" +
   ["storedCredentialId", "rememberCredentialId", "acceptedRegisterTx", "healSignatureRenewal"].map(grab).join("\n") +
   "\nreturn { storedCredentialId, rememberCredentialId, acceptedRegisterTx, healSignatureRenewal };");
 const W = sandbox(
@@ -74,7 +74,7 @@ check("5. the lease renewal heals a refused signature and retries once",
 check("5. the register flow commits on acceptance and heals on refusal",
   /acceptedRegisterTx\(tx\)/.test(reg) && /healSignatureRenewal\(tx, m\)/.test(reg));
 check("5. nothing writes the credential id except acceptedRegisterTx",
-  (src.match(/localStorage\.setItem\("nado_cred_"/g) || []).length === 1 && /function acceptedRegisterTx[\s\S]{0,200}localStorage\.setItem\("nado_cred_"/.test(src));
+  (src.match(/localStorage\.setItem\("nado_cred_"/g) || []).length === 1 && /function acceptedRegisterTx[\s\S]{0,320}localStorage\.setItem\("nado_cred_"/.test(src));
 
 console.log(fails ? `${fails} FAILURES` : "ALL PASS — a renewal never signs with a credential the chain does not hold");
 process.exit(fails ? 1 : 0);

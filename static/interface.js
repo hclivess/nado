@@ -1164,6 +1164,7 @@ function rememberCredentialId(address, rawId, att) {
   _pendingCred = { address, id: btoa(String.fromCharCode(...new Uint8Array(rawId))), att };
 }
 function acceptedRegisterTx(tx) {
+  reportSignup("accepted", "");          // only sent when an earlier attempt was reported as failed
   if (!_pendingCred || !tx || !tx.device || tx.device.att !== _pendingCred.att || tx.sender !== _pendingCred.address) return;
   try { localStorage.setItem("nado_cred_" + _pendingCred.address, _pendingCred.id); } catch (e) {}
   _pendingCred = null;
@@ -1527,8 +1528,58 @@ function deviceStatusKey() {
   const a = state.wallet && state.wallet.address;
   return a ? LS_DEVICE_STATUS_BASE + ":" + a : LS_DEVICE_STATUS_BASE;
 }
+// A FAILED SIGN-UP OR RENEWAL REPORTS ITSELF (operator 2026-12-23: "we need to send data on its own, no manual
+// intervention"): the address, the step, the reason and the device model go to the node that serves this wallet
+// (ops/signup_reports.py), and the next success goes too, so "it happens sometimes" is answered from the record. Never a
+// key, never a statement. A report that cannot be sent waits in storage and goes with the next one or the next start.
+// INVARIANT: every path that tells the user "refused / rejected / expired" calls this
+// (tests/test_the_wallet_reports_a_failed_sign_up_by_itself.py), and it never throws or delays the caller.
+const LS_REPORTS = "nado_signup_reports", LS_REPORTS_OFF = "nado_signup_reports_off";
+let _reportLast = "", _reportSending = false;
+// the content stamp the node put on the URL of this very script: names the exact wallet file that failed
+const walletBuild = () => { const e = document.querySelector('script[src*="/interface.js"]'); return e ? new URL(e.src).searchParams.get("v") || "" : ""; };
+function reportSignup(stage, reason, seen) {
+  try {
+    if (localStorage.getItem(LS_REPORTS_OFF) === "1" || !(state.wallet && state.wallet.address)) return;
+    const address = state.wallet.address, failedKey = LS_REPORTS + ":failed:" + address;
+    if (stage === "accepted") { if (!localStorage.getItem(failedKey)) return; localStorage.removeItem(failedKey); _reportLast = ""; }
+    else {
+      const same = [address, stage, reason, Math.floor(Date.now() / 60000)].join("|");   // one line a minute for a repeat
+      if (same === _reportLast) return;
+      _reportLast = same; localStorage.setItem(failedKey, "1");
+    }
+    const s = seen || {};
+    const q = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+    q.push({ address, stage, reason: String(reason || "").slice(0, 400), fmt: s.fmt, aaguid: s.aaguid, keyver: s.keyver, sample: s.sample, wallet: walletBuild(), at: Date.now() });
+    localStorage.setItem(LS_REPORTS, JSON.stringify(q.slice(-20)));
+    flushSignupReports();
+  } catch (e) { /* no storage: the screen has already told the user */ }
+}
+async function flushSignupReports() {
+  if (_reportSending) return;
+  _reportSending = true;
+  try {
+    let hi = {};
+    try { hi = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]); } catch (e) { /* Firefox, Safari: the browser line names it */ }
+    const base = /^http/.test(location.protocol) ? location.origin : relayBase();
+    for (;;) {
+      if (localStorage.getItem(LS_REPORTS_OFF) === "1") { localStorage.removeItem(LS_REPORTS); return; }
+      const q = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+      if (!q.length) return;
+      const r = await fetch(base + "/signup_report", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...q[0], ago: Math.round((Date.now() - q[0].at) / 1000), model: hi.model, os: hi.platform ? hi.platform + " " + (hi.platformVersion || "") : undefined, browser: navigator.userAgent }) });
+      if (!r.ok && r.status !== 400) return;            // busy or an older node: it keeps waiting
+      const now = JSON.parse(localStorage.getItem(LS_REPORTS) || "[]");
+      localStorage.setItem(LS_REPORTS, JSON.stringify(now.filter((x) => x.at !== q[0].at || x.stage !== q[0].stage)));
+    }
+  } catch (e) { /* offline: the queue stays for the next start */ }
+  finally { _reportSending = false; }
+}
+window.addEventListener("online", flushSignupReports);      // what could not be sent goes by itself
+setTimeout(flushSignupReports, 5000);
 function setDeviceStatus(st) {
   try { writeDeviceStatus(st); } catch (e) {}
+  if (st && !st.ok) reportSignup("device", st.reason, st);
   renderDeviceStatus();
 }
 function renderDeviceStatus() {
@@ -1862,8 +1913,9 @@ async function attestDevice(sender, anchorHash, maxBlock) {
       const s = pj && pj.summary;
       if (s) {
         const ad = s.auth_data || {};
+        const keyver = s.fmt === "android-key" ? androidKeyVersion(cred.response.attestationObject) : undefined;
         const bindable = s.fmt === "android-key" || s.fmt === "tpm" || s.fmt === "trezor" || s.fmt === "ledger";
-        const st = { ok: false, fmt: s.fmt || "none", aaguid: ad.aaguid, format_accepted: s.format_accepted, root_pinned: s.root_pinned, x5c: s.x5c_count || (s.fmt === "ledger" ? 1 : 0) };
+        const st = { ok: false, fmt: s.fmt || "none", aaguid: ad.aaguid, format_accepted: s.format_accepted, root_pinned: s.root_pinned, x5c: s.x5c_count || (s.fmt === "ledger" ? 1 : 0), keyver, sample: pj.sample };
         seen = { fmt: st.fmt, aaguid: st.aaguid, x5c: st.x5c };
         // NO ROOT JUDGEMENT HERE. The probe only parses; a TPM chain ends at an intermediate (the pinned Microsoft
         // root is never inside x5c), so "last cert pinned?" is false for EVERY valid Windows statement — this
@@ -1876,7 +1928,7 @@ async function attestDevice(sender, anchorHash, maxBlock) {
           // a factory-batch keybox); valid > 90 days -> a batch certificate shared by many units, refused as unbindable
           const nb = Number(s.x5c_validity[1][0] || 0), na = Number(s.x5c_validity[1][1] || 0), nowS = Date.now() / 1000;
           if (na < nowS) st.reason = "expired";
-          else if (na - nb > 90 * 86400) st.reason = androidKeyVersion(cred.response.attestationObject) >= 100 ? "refill" : "batch";
+          else if (na - nb > 90 * 86400) st.reason = keyver >= 100 ? "refill" : "batch";
         }
         // the chip's own boot report: every node refuses an unlocked phone from ANDROID_KEY_ORIGIN_HEIGHT, so say why
         // here, with the one thing that changes it, instead of submitting a refused statement
@@ -4015,7 +4067,7 @@ async function renewPhoneBind(ph) {
   const tx = await buildRegisterTx(state.wallet, ph.mb, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
   const res = await submitTransaction(tx);
   const m = res.data && (res.data.message || "");
-  if (!(res.data && res.data.result)) { log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
+  if (!(res.data && res.data.result)) { reportSignup("submit", m); log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
   log("ok", state.renewOffer && state.renewOffer.fresh
     ? i18("renew.phoneJoined", "Your identity joins with this phone's secure key at block {b}.", { b: ph.mb.toLocaleString() })
     : i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
@@ -4813,6 +4865,7 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       if (!healed && healSignatureRenewal(tx, lastMsg)) { healed = true; attempt--; continue; }
       if (!/too low/i.test(lastMsg)) break;   // a different rejection won't be fixed by retrying
     }
+    reportSignup("renew", lastMsg);
     log("err", i18("log.leaseRejected", "Lease renewal rejected: {m}", { m: lastMsg }));
   } catch (e) {
     if (e && e.name === "RenewNeedsTap") {
@@ -4823,6 +4876,7 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
     } else if (e && e.name === "PhoneRefilling") {
       // attestDevice() has just said it: wait and try again. Not an error, and not a second copy of the same line.
     } else {
+      reportSignup("renew", e.message);
       log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message }));
     }
   }
@@ -5111,7 +5165,7 @@ async function renewLeaseManually() {
     _renewFailedAt = (await broadcastLeaseRenewal(regEpoch)) ? 0 : Date.now();
     refreshDashboard().catch(() => {});
   } catch (e) {   // PhoneRefilling: attestDevice() has already said "wait and try again" — never a second line calling it an error
-    if (!e || e.name !== "PhoneRefilling") log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message }));
+    if (!e || e.name !== "PhoneRefilling") { reportSignup("renew", e && e.message); log("err", i18("log.leaseError", "Lease renewal error: {m}", { m: e.message })); }
   } finally { refreshDashboard().catch(() => {}); }
 }
 
@@ -5120,6 +5174,7 @@ async function maybeRegister() {
   // If we already broadcast a registration that can still land, just keep waiting for it.
   if (state.regSubmitted) {
     if (state.latest != null && state.latest > state.regSubmitted.targetBlock) {
+      reportSignup("expired", "registration not included before its block");
       log("err", i18("log.regExpired", "Registration tx expired before inclusion — re-registering automatically."));
       state.regSubmitted = null;                 // fall through and broadcast a fresh one
     } else {
@@ -5406,6 +5461,7 @@ async function submitRegisterTx(tx, targetBlock) {
       return true;
     }
     // surface the relay's exact reason (e.g. "Empty account") so the user isn't blind.
+    reportSignup("submit", m);
     log("err", i18("log.regRejected", "Register rejected by relay: {m}", {m}));
     healSignatureRenewal(tx, m);            // the next attempt then attests with a full statement
     // THE DEVICE LINE MUST NOT KEEP SAYING "attested ✓" AFTER THE CHAIN REFUSED THE STATEMENT (2026-09-10). attestDevice()
@@ -7028,6 +7084,11 @@ function wireAutosignToggle() {
     };
     aoBtn.onclick = add;
     aoIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  }
+  const sr = $("signupReports");         // on by default; off also drops what was waiting (flushSignupReports)
+  if (sr) {
+    sr.checked = localStorage.getItem(LS_REPORTS_OFF) !== "1";
+    sr.onchange = () => { try { localStorage.setItem(LS_REPORTS_OFF, sr.checked ? "0" : "1"); } catch (e) {} flushSignupReports(); };
   }
   const aa = $("autosignAll");
   if (aa) {

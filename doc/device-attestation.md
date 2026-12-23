@@ -281,6 +281,12 @@ authenticator (phone secure element, Windows Hello TPM) or a plugged-in security
 (36 h). The setup step attests right after the key is stored, the Mining page shows what the device
 proved, Settings keeps a preview that talks to `/device_attest_probe`.
 
+**A failed sign-up or renewal reports itself.** The wallet posts the address, the step, the reason, the device model and
+the name of the kept statement to `POST /signup_report` on the node that serves it, and posts again when a later attempt is
+accepted; a report made offline waits and is sent later. `ops/signup_reports.py` holds the kept fields and the size bound.
+Settings has the switch (on by default). To see one user's history:
+`python3 -m ops.signup_reports /srv/nado-home/nado/index/signup_reports <address>`.
+
 ## What the reroll retires (operator decision 2026-09-07: "remove any other redundant measures")
 
 Every one of these existed to make identities expensive without a device proof; with one, they are

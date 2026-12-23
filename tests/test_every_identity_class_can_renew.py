@@ -406,7 +406,7 @@ const PRE = "const {state, CHAIN_ID, POSW_ANCHOR_OFFSET, EPOCH_LENGTH, LEASE_BY_
   "submitTransaction} = env;\n let POSW_LEASE_EPOCHS = env.POSW_LEASE_EPOCHS;\n" +
   "const REG_TARGET_MARGIN = " + REG_TARGET_MARGIN + ";\nconst RENEW_RETRY_MS = 5 * 60 * 1000;\nconst P = env.P || {};\n" +
   "let _pendingCred = null, _renewingLease = false, _renewSubmitted = null, _renewFailedAt = 0;\nconst HOME_DROPS = new WeakSet();\n" +
-  "const _enc = new TextEncoder();\n";
+  "const _enc = new TextEncoder(), reportSignup = () => {};\n";
 const WALLET = ["jsonEscapeAscii", "canonicalize", "canonicalBytes", "blake2bHash", "leaseEpochsOf", "bindIsPermanent",
   "helperDrops", "markDropSource", "homeDevHandle", "dropDeviceKey", "dropIsOwnDevice", "pickDrop", "askOwner", "computeRegisterTx", "storedCredentialId", "rememberCredentialId", "acceptedRegisterTx",
   "healSignatureRenewal", "assertCredential", "buildRegisterTx", "humanizeSeconds", "maybeRenewLease", "broadcastLeaseRenewal",
