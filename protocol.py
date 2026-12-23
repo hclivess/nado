@@ -831,7 +831,7 @@ INDEX_RETENTION_HASH = 10_000      # heights of hash->height carried/kept (~17 h
 # ones. INVARIANT: the depth is a rule on the checkpoint height, never a node setting (it is part of snapshot_hash), and
 # stays far above both the root window (60) and any rollback (FINALITY_DEPTH).
 REGSNAP_RETENTION_EPOCHS = BODY_RETENTION_FLOOR_EPOCHS
-SNAPSHOT_REGSNAP_WINDOW_HEIGHT = 809_000 if CHAIN_GENERATION == 29 else 1     # a checkpoint height (every 1,000 blocks)
+SNAPSHOT_REGSNAP_WINDOW_HEIGHT = 809000 if CHAIN_GENERATION == 29 else 1     # a checkpoint height (every 1,000 blocks)
 
 
 def regsnap_floor(height: int) -> int:
@@ -2329,7 +2329,7 @@ EXEC_ASSET_ID_ROOT_HEIGHT = 115000 if CHAIN_GENERATION == 29 else 1   # exec cur
 # at 6.5 s/block when this was chosen (~6 h ahead): if the push slips past ~808,800, move it. INVARIANT: a node with no
 # exec node beside it must be able to fetch the proof (ops/da_fetch.py) — one that cannot defers the block, it never
 # judges it. Live from block 1 at the next reroll.
-STWO_SETTLE_HEIGHT = 809_400 if CHAIN_GENERATION == 29 else 1
+STWO_SETTLE_HEIGHT = 809400 if CHAIN_GENERATION == 29 else 1
 
 # A FOLDED STWO SETTLEMENT (#247 step 1, 2026-12-17). From this L1 height the `stwo` of a settle may be a FOLDED proof: one
 # outer Stwo proof that a settlement's VM proof verifies (its Blake2s transcript, Merkle openings, DEEP quotients and

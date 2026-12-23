@@ -19,7 +19,8 @@ from ops import self_update
 
 DORMANT = 1 << 62
 ALARM_BLOCKS = 600                      # about an hour: gates are set about that far out
-_GATE = re.compile(r"^(\w+_HEIGHT) = (\d+) if CHAIN_GENERATION == (\d+) else \d+", re.M)
+# [\d_]: a height may be written 809_000; \d+ alone read past two live gates, and an outdated node would have kept producing
+_GATE = re.compile(r"^(\w+_HEIGHT) = ([\d_]+) if CHAIN_GENERATION == (\d+) else \d+", re.M)
 _GENERATION = re.compile(r"^CHAIN_GENERATION = (\d+)", re.M)
 
 OURS = {n: v for n, v in vars(protocol).items() if n.endswith("_HEIGHT") and type(v) is int and 1 < v < DORMANT}
