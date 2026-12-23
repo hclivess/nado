@@ -39,7 +39,7 @@ const ok = (c, m) => { console.log((c ? "PASS  " : "FAIL  ") + m); if (!c) fails
   const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // (the painting clips itself to its tile, 6 px in from every edge: the same clip here)
   const clip = { save() {}, restore() {}, beginPath() {}, clip() {}, rect: (x, y, w, h) => { clip.box = [x, y - 512, x + w, y - 512 + h]; } };
-  new Function("line", "R", "hsl", "col", "msk", body)(line, R, () => "#000", clip, clip);
+  new Function("line", "R", "hsl", "col", "msk", "TWIG", body)(line, R, () => "#000", clip, clip, "#000");
   ok(clip.box && clip.box[0] >= 4 && clip.box[2] <= 508 && clip.box[1] >= 4 && clip.box[3] <= 508, "the needle spray is painted inside its own tile, clear of the palm frond's");
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!clip.box || x < clip.box[0] || x >= clip.box[2] || y < clip.box[1] || y >= clip.box[3]) mask[y * N + x] = 0;
   const cover = [];
