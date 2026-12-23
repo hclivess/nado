@@ -129,5 +129,11 @@ print("\n/apps:")
 ck('<link rel="canonical" href="https://nadochain.com/apps"' in apps, "apps.html has a canonical URL")
 ck('property="og:title"' in apps and 'property="og:image"' in apps, "apps.html has Open Graph tags")
 
+# the chance games were replaced by skill games (2026-12), and the page still called them games of chance in 17 languages
+note = {l: t["apps.responsible"] for l, t in json.loads(read(ROOT, "static", "i18n", "site.json")).items()}
+chance = "of chance|hazardní|de azar|de hasard|Glücksspiel|d'azzardo|азартн|博彩|運のゲーム|확률|ألعاب حظ|संयोग|şans oyun|peluang|may rủi|losowe"
+ck(len(note) == 17 and not [l for l, v in note.items() if re.search(chance, v)] and note["en"] in apps,
+   "no language calls the games games of chance: skill decides them")
+
 print("\n" + ("ALL PASS" if not fails else f"{len(fails)} FAILURES"))
 sys.exit(1 if fails else 0)
