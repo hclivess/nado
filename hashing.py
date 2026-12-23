@@ -139,18 +139,6 @@ def verify_merkle_proof(leaf, proof, root_hex: str) -> bool:
     return h.hex() == root_hex
 
 
-def withdrawal_leaf(addr, amount, nonce) -> bytes:
-    """Canonical leaf bytes for a bridge withdrawal — identical on the execution node (which proves it)
-    and on L1 (which verifies it against the settled root)."""
-    return canonical_bytes(["bridge_withdrawal", addr, int(amount), nonce])
-
-
-def dividend_leaf(addr, amount, nonce) -> bytes:
-    """Canonical leaf bytes for a presence-dividend collection (distinct domain tag from bridge withdrawals
-    so the two can never collide). Proven on L1 against the settled root to release DIVIDEND_POOL coins."""
-    return canonical_bytes(["dividend_withdrawal", addr, int(amount), nonce])
-
-
 def outbox_leaf(seq, sender, to_ns, data) -> bytes:
     """Canonical leaf bytes for a cross-domain OUTBOX message — identical on the execution node (which commits
     it in state_root and proves it) and on L1 (which verifies an `xmsg` delivery against the SETTLED root of
@@ -159,11 +147,6 @@ def outbox_leaf(seq, sender, to_ns, data) -> bytes:
     every other leaf — one canonical form, no raw-json divergence."""
     return canonical_bytes(["outbox", int(seq), sender, to_ns, data])
 
-
-def unshield_leaf(addr, amount, nonce) -> bytes:
-    """Canonical leaf bytes for a shielded-pool UNSHIELD exit (distinct domain tag). Proven on L1 against the
-    settled exec root to release SHIELD_ESCROW coins; `nonce` is the spent note's nullifier (one exit each)."""
-    return canonical_bytes(["unshield_withdrawal", addr, int(amount), nonce])
 
 
 def treasury_proposal_id(recipient, amount, memo, nonce, expiry) -> str:

@@ -114,12 +114,7 @@ T.check("an all-zero account row is the same as no row", default() and default(a
 T.check("any balance, any lane state and any extra field makes it a real row",
         not any(default(**{f: 1}) for f in kv_ops.ACCOUNT_FIELDS) and not default(public_key="ab"))
 
-# ---- the evidence envelope and the child pointer --------------------------------------------------------------------
-T.check("a block without an envelope relies on its transactions' own signatures", BO.check_block_auth_evidence({})[0] is True)
-T.check("an envelope nothing here can read is refused", BO.check_block_auth_evidence(
-    {"block_auth_evidence": {"kind": "stark"}, "block_transactions": [], "block_number": 5, "parent_hash": "00" * 32})[0] is False)
-T.check("no aggregate proof is ever accepted", BO.verify_auth_proof("any", b"proof", {}) is False)
-T.check("a sender with no published key resolves to none", BO.resolve_sender_pubkey("nobody") is None)
+# ---- the child pointer --------------------------------------------------------------------
 T.check("the tip has no child", BO._stamp_child({"block_number": 5})["child_hash"] is None)
 
-T.done("ALL PASS — the mempool door, the pool hash, the transaction index and the evidence envelope")
+T.done("ALL PASS — the mempool door, the pool hash, the transaction index and the child pointer")

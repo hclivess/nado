@@ -10,7 +10,6 @@ Run: python3 tests/test_dividend_exec.py
 import os, sys, tempfile, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState
-from hashing import dividend_leaf, verify_merkle_proof
 
 import _harness
 _report = _harness.Report()

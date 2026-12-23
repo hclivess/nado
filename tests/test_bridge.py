@@ -24,7 +24,7 @@ from ops.transaction_ops import (validate_transaction, construct_settle_tx,
                                   construct_bridge_deposit_tx, construct_bridge_withdraw_tx)
 from ops.settlement_ops import latest_settled
 from ops.key_ops import generate_keys
-from hashing import merkle_root, merkle_proof, verify_merkle_proof, withdrawal_leaf, canonical_bytes
+from hashing import merkle_root, merkle_proof, verify_merkle_proof, canonical_bytes
 from execnode.state import ExecState
 
 import _harness

@@ -1,11 +1,6 @@
 """
-Block AUTHORIZATION commitments + DETACHED EVIDENCE (ops/mldsa_block_auth.py) — the block-format
-half of signature aggregation. See doc/zk-signature-aggregation.md.
-
-The property that makes the whole rollout safe: the block CORE (and therefore the block HASH) is IDENTICAL
-whether the block ships raw signatures or a STARK proof. This test asserts that, plus that the commitments are
-recomputed from the block's own transactions (a prover cannot choose the statement), and that both evidence
-types are checked against the same recomputed statement.
+Block AUTHORIZATION commitments (ops/mldsa_block_auth.py): auth_root and auth_count come from the block's own
+transactions, every offered scheme has its own leaf kind, and any change to an entry or to the order moves the root.
 
 Run: python3 tests/test_mldsa_block_auth.py
 """
@@ -39,33 +34,6 @@ def _block(n=3, height=100):
     return {"block_number": height, "parent_hash": "ab" * 32, "block_transactions": txs}
 
 
-def t_core_is_signature_free():
-    b = _block()
-    core = BA.strip_signatures(b)
-    check("core drops every signature", all("signature" not in t for t in core["block_transactions"]))
-    check("core keeps the first-use public key (the state machine needs it)",
-          all("public_key" in t for t in core["block_transactions"]))
-    check("core keeps every transaction", len(core["block_transactions"]) == len(b["block_transactions"]))
-
-
-def t_block_hash_identical_across_evidence():
-    """THE load-bearing property: the core is the same object regardless of which evidence is shipped, so the
-    block hash cannot depend on proof completion."""
-    b = _block()
-    core_raw = BA.strip_signatures(b)
-    core_stark = BA.strip_signatures(b)
-    import json
-    h1 = json.dumps(core_raw, sort_keys=True, default=str)
-    h2 = json.dumps(core_stark, sort_keys=True, default=str)
-    check("the core is byte-identical whether raw or stark evidence will be attached", h1 == h2)
-    # attaching evidence must not touch the core
-    ev_raw, ev_stark = BA.raw_evidence(b), BA.stark_evidence("mldsa44-v1", {"dummy": 1})
-    check("evidence envelopes are separate objects, not part of the core",
-          "witnesses" not in core_raw and "proof" not in core_raw)
-    check("raw evidence carries one witness per signing tx", len(ev_raw["witnesses"]) == 3)
-    check("stark evidence carries a circuit_id", ev_stark["circuit_id"] == "mldsa44-v1")
-
-
 def t_commitments_are_recomputed():
     b = _block()
     root, count = BA.auth_commitments(b)
@@ -91,46 +59,11 @@ def t_commitments_are_recomputed():
     check("reordering transactions changes auth_root (order is bound)", BA.auth_commitments(b4)[0] != root)
 
 
-def t_evidence_checked_against_recomputed_statement():
-    b = _block()
-    root, count = BA.auth_commitments(b)
-    b["auth_root"], b["auth_count"] = root, count
-    ok, why = BA.evidence_ok(BA.raw_evidence(b), b)
-    check(f"raw evidence accepted against the recomputed statement ({why})", ok)
-    ok2, why2 = BA.evidence_ok(BA.stark_evidence("mldsa44-v1", {"p": 1}), b)
-    # "stark evidence accepted" was generation 28's rule (retired in G9): no Goldilocks proof of a BLAKE2s root exists
-    check(f"stark evidence refused for the BLAKE2s root ({why2})", not ok2 and "raw evidence only" in why2)
-    # a LIED commitment must be rejected — the verifier recomputes, it does not trust
-    b_bad = dict(b); b_bad["auth_count"] = count + 1
-    check("a lied auth_count is rejected", not BA.evidence_ok(BA.raw_evidence(b), b_bad)[0])
-    b_bad2 = dict(b); b_bad2["auth_root"] = 12345
-    check("a lied auth_root is rejected", not BA.evidence_ok(BA.raw_evidence(b), b_bad2)[0])
-    # wrong witness count
-    ev = BA.raw_evidence(b); ev["witnesses"] = ev["witnesses"][:-1]
-    check("raw evidence with a missing witness is rejected", not BA.evidence_ok(ev, b)[0])
-    check("an unknown evidence type is rejected", not BA.evidence_ok({"type": "magic"}, b)[0])
-
-
-def t_signature_verification_is_wired():
-    """Raw evidence really runs the supplied signature verifier over each entry."""
-    b = _block()
-    b["auth_root"], b["auth_count"] = BA.auth_commitments(b)
-    seen = []
-    ok, _ = BA.evidence_ok(BA.raw_evidence(b), b, verify_sig=lambda s, pk, txid: seen.append(txid) or True)
-    check("every entry's signature is checked", ok and len(seen) == 3)
-    ok2, why2 = BA.evidence_ok(BA.raw_evidence(b), b, verify_sig=lambda s, pk, txid: False)
-    check(f"an invalid signature fails the block ({why2})", not ok2)
-
-
 if __name__ == "__main__":
     try:
-        t_core_is_signature_free()
-        t_block_hash_identical_across_evidence()
         t_commitments_are_recomputed()
-        t_evidence_checked_against_recomputed_statement()
-        t_signature_verification_is_wired()
     except Exception as e:
         fails += 1; print(f"FAIL  exception: {e}"); traceback.print_exc()
-    print("\nALL PASS — detached evidence keeps the block hash stable and commitments are recomputed"
+    print("\nALL PASS — the block's authorization commitments are recomputed from its own transactions"
           if fails == 0 else f"\n{fails} FAILURES")
     sys.exit(1 if fails else 0)

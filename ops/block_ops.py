@@ -8,7 +8,7 @@ from config import get_timestamp_seconds, get_config
 from .data_ops import average, get_home, is_hex_hash
 from .files import write_json
 from hashing import blake2b_hash_link, blake2b_hash
-from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex, verify_with_key as _verify_with_key
+from signatures import sign as _sign_message, unhex as _unhex, verify_with_key as _verify_with_key
 from .address_ops import make_address
 from . import kv_ops
 from . import segment_store
@@ -1261,65 +1261,6 @@ def verify_block_signature(block) -> bool:
         return False  # signer is not (a key that authorizes) the selected winner for this slot
     # the key's own scheme (EVERY SCHEME FOR EVERY SURFACE): key_authorized above bound it to the winner under that scheme
     return _verify_with_key(signed=signature, public_key=pubkey, message=block_signature_message(block))
-
-
-# --- authorization evidence: the node-side halves the pure commitment module cannot have -------------
-# mldsa_block_auth is deliberately state-free (it must be importable by a prover, a browser miner, and the
-# test suite without a database). Resolution and proof verification are the two things that genuinely need
-# the node, so they live here and are passed IN.
-
-def resolve_sender_pubkey(sender):
-    """The sender's on-chain public key under PUBKEY-ONCE — the verifier's OWN resolution, which is what
-    makes detached evidence unforgeable: an envelope that could name its own key would verify against
-    itself. None when the address has not yet published a key (its first tx must carry one, and that tx's
-    signature is checked natively from the tx body)."""
-    try:
-        from ops.account_ops import get_account
-        acc = get_account(sender, create_on_error=False)
-        return (acc or {}).get("public_key") or None
-    except Exception:
-        return None
-
-
-def verify_auth_proof(circuit_id, proof, statement):
-    """Verify an AGGREGATE authorization proof against the verifier-derived statement.
-
-    `statement` is built by mldsa_block_auth from OUR recomputed (auth_root, auth_count, height, parent) —
-    never from the envelope. Returns False on anything unexpected: an envelope that cannot be verified is
-    not evidence, and a block that ships one is making a claim it cannot back."""
-    # THE AGGREGATE PATH IS GONE. An aggregate STARK envelope is never accepted; a block that ships one is
-    # making a claim nothing here can check, so this is False unconditionally.
-    #
-    # It was removed because the economics never worked, and the measurements are worth keeping: ONE
-    # ML-DSA-44 signature verifies natively in 120 us and occupies 2420 bytes. Proving even the BUTTERFLY
-    # half of one signature's w' cost 7.11 min, produced a 1.87 MB proof, and took 6.98 s to verify -- ~770x
-    # the size and ~58,000x the verify time of the thing it replaces. Aggregation can only win by
-    # amortising over a batch, and break-even needed ~116 signatures for size and ~12 for verify while the
-    # trace-row budget capped a batch near 7. ZK pays where CHECKING is much cheaper than DOING; verifying a
-    # signature is already cheap, so there was nothing to save.
-    #
-    # The state proof is the right shape and already exists: settlement_proofs proves a whole epoch as ONE
-    # zkVM trace and L1 verifies it in ~0.3 s INDEPENDENT of the call count, replacing re-execution, which
-    # genuinely is expensive.
-    return False
-
-
-def check_block_auth_evidence(block):
-    """(ok, reason) for a block's DETACHED authorization envelope, or (True, ...) when it ships none.
-
-    The one node-side entry point: it recomputes the commitment, resolves keys itself, and verifies either
-    raw signatures or an aggregate proof. Absent envelope -> the per-tx signatures validated natively ARE
-    the evidence, which is what every block ships today."""
-    from ops import mldsa_block_auth as _auth
-    ev = block.get("block_auth_evidence")
-    if ev is None:
-        return True, "no detached envelope (per-tx signatures are the evidence)"
-    return _auth.evidence_ok(
-        ev, block,
-        resolve_pubkey=resolve_sender_pubkey,
-        verify_sig=lambda sig, pk, txid, alg=None: bool(pk) and bool(
-            _verify_message(signed=sig, public_key=pk, message=_unhex(txid), alg=alg)),
-        verify_proof=verify_auth_proof)
 
 
 async def knows_block(target_peer, port, hash, number, logger):
