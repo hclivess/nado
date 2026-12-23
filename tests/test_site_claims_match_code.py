@@ -72,7 +72,9 @@ ck(re.search(r"MULT\[Math\.max\(0,Math\.min\(100,Math\.floor\(r\*100", emission)
 tail_k = round(BASE * table[100] / 10000 * 365 * 86400 / BLOCK_TIME / 1000)
 stated = set(int(x) for x in re.findall(r"(\d+)k(?: NADO)?/yr", emission))
 ck(stated == {tail_k}, f"every 'Nk NADO/yr' tail figure on /emission is the consensus tail, ~{tail_k}k (found {sorted(stated)})")
-ck(re.search(r"^\s*\.btn\{", emission, re.M) is not None, "emission.html defines the base .btn its nav CTA uses")
+sheet = open(os.path.join(ROOT, "static", "theme.css"), encoding="utf-8").read()
+ck('href="/static/theme.css"' in emission and re.search(r"^button, \.btn \{", sheet, re.M) is not None,
+   "emission.html takes the .btn its nav CTA uses from the shared sheet")
 
 print("\nclaims the code contradicts are gone (every page, every language):")
 langs_text = [index, emission, production, apps] + [json.dumps(T, ensure_ascii=False)]

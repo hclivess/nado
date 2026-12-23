@@ -48,7 +48,7 @@ const srv = createServer((req, res) => {
   if (u.pathname === "/protocol.js") { res.setHeader("content-type", "text/javascript"); return res.end(PROTOCOL_JS); }
   const p = normalize(join(ROOT, u.pathname));
   if (!p.startsWith(STATIC + "/")) { res.statusCode = 404; return res.end(); }
-  try { const b = readFileSync(p); res.setHeader("content-type", p.endsWith(".js") ? "text/javascript" : "application/octet-stream"); res.end(b); }
+  try { const b = readFileSync(p); res.setHeader("content-type", p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : "application/octet-stream"); res.end(b); }
   catch (e) { res.statusCode = 404; res.end(); }
 });
 await new Promise((r) => srv.listen(0, "127.0.0.1", r));
@@ -103,6 +103,9 @@ try {
   await send("Page.navigate", { url: `http://127.0.0.1:${HTTP}/` });
   for (let i = 0; i < 40 && !(await evl("!!window.ready").catch(() => false)); i++) await sleep(150);
   ok(await evl("!!window.ready"), "the page imported the SDK and mounted the zone");
+
+  // the zone's rules are in the shared sheet, which the SDK links on a page that has not (a browser takes it only as text/css)
+  for (let i = 0; i < 40 && !(await evl('getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() !== ""')); i++) await sleep(150);
 
   // 1. what the user sees
   const vis = await evl(`(() => { const i = document.getElementById("f"), r = i.getBoundingClientRect(), z = document.querySelector(".fdrop");

@@ -94,7 +94,7 @@ ok(!("forumDraft" in disk) && p.loc.hash === "#/t/41", "the posted draft is clea
 
 // 3b. it reads as it will once posted: the forum keeps a post's line breaks, and the draft's preview keeps them too
 const css = readFileSync(join(root, "forum", "static", "style.css"), "utf8"), mcp = readFileSync(join(root, "ops", "mcp_api.py"), "utf8");
-ok(/\.draft \.body\{white-space:pre-wrap/.test(css) && /class="card draft"/.test(src), "the draft's preview keeps its line breaks, as a posted thread does");
+ok(/\.draft \.body\s*\{\s*white-space:\s*pre-wrap/.test(css) && /class="card draft"/.test(src), "the draft's preview keeps its line breaks, as a posted thread does");
 ok(!/_Drafted/.test(mcp) && /Drafted with the NADO MCP \(nado_propose\)\."/.test(mcp), "the MCP's draft uses only what the forum renders (no _italics_ showing underscores)");
 
 // 4. an ordinary visit to a board stays an empty form
