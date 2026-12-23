@@ -1,335 +1,235 @@
 // pets-art/sharksrays.js — BESPOKE hand-drawn SVG art for the SHARKS & RAYS batch of the NADO Pets roster.
-// Each entry: slug -> (c) => "<svg inner markup string>" for <svg viewBox="0 0 120 120">.
-// Coat: c.body (main fill), c.shade (dark markings/accent), c.line (outline). ALL aquatic => float:true,
-// bodies oriented HORIZONTALLY, head to the RIGHT. Float animals never touch a floor -> NO floorShadow.
-// ONE continuous silhouette + pale belly (countershading) + dark markings + clean profile face; fins tuck.
-// Reference (do NOT duplicate): shark (sea.js), mantaray + hammerhead (reef.js). Helpers from ../pets-draw.js.
-import { INK, ceye, eye, eyes, belly, tint, deepen, tube, mirror, eyeInk, smile } from "../pets-draw.js";
+// Each entry: slug -> (c) => "<svg inner markup string>" for <svg viewBox="0 0 120 120">. All aquatic => float:true.
+// Coat: c.body (main fill), c.shade (darker accent, markings), c.line (outline). Sharks swim to the right, each with
+// its own build and pose; the flat species (angel shark, guitarfish, sawfish, rays) are seen from above, facing up,
+// and every ray is one disc in one path. Great white: sea.js; manta and hammerhead: reef.js; whale shark elsewhere.
+import { INK, belly, tint, deepen, tube, ceye, mirror, eyeInk, lum } from "../pets-draw.js";
 
-const TOOTH = "#fff";   // shark teeth
-const SPARK = "#7fe3ff"; // electric-ray discharge (used sparingly)
-
-// underslung toothy shark grin: mouth-left corner at (x,y), n white teeth
-const grin = (c, x, y, n = 5) => `<path d="M${x} ${y} q${(n * 1.5).toFixed(1)} 9 ${n * 3} 0 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>`
-  + Array.from({ length: n }, (_, i) => `<path d="M${x + 2 + i * 3} ${y + 1} l1.2 3 l1.2 -3 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5" stroke-linejoin="round"/>`).join("");
-// three raking gill slits starting at (x,y)
-const gills = (c, x, y = 54) => [0, 4.5, 9].map((i) => `<path d="M${x + i} ${y} q-2 8 0 15" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".55"/>`).join("");
+// outlined shape, plain shape, line
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const L = (d, l, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const dots = (pts, f, o = 1) => `<g fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}>${pts.map(([x, y, r = 2, ry = r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}"/>`).join("")}</g>`;
+// a swimming body from the tail root `a` over the back to the snout `b` and home along the belly; `inner` returns from the
+// tail root to the snout inside the body and bounds the pale underside. The outline stays open at the tail root, so
+// a tail drawn before the body runs into it without a seam
+const swimmer = (c, a, top, b, bottom, inner, marks = "", under = belly(c)) =>
+  F(`M${a} ${top} ${bottom}Z`, c.body) + F(`M${b} ${bottom} ${inner}Z`, under) + marks + P(`M${a} ${top} ${bottom}`, "none", c.line);
+// an eye on a pale ring, so it reads on the darkest coat
+const look = (c, x, y, r = 4) => `<ellipse cx="${x}" cy="${y}" rx="${(r + 1.3).toFixed(1)}" ry="${(r * 1.15 + 1.3).toFixed(1)}" fill="${tint(c.body, 0.6)}"/>${ceye(x, y, r)}`;
+// a row of n pointed teeth from (x1,y1) to (x2,y2), h long (negative h points up)
+const teeth = (x1, y1, x2, y2, n, h, l) => { const X = (t) => (x1 + (x2 - x1) * t).toFixed(1), Y = (t) => (y1 + (y2 - y1) * t).toFixed(1);
+  let d = `M${x1} ${y1}`; for (let i = 0; i < n; i++) d += ` L${X((i + 0.5) / n)} ${(+Y((i + 0.5) / n) + h).toFixed(1)} L${X((i + 1) / n)} ${Y((i + 1) / n)}`;
+  return P(d + "Z", "#fff", l, 0.8); };
+// three gill slits, the last one at (x,y), h high
+const gills = (c, x, y, h = 13) => L([0, 5.5, 11].map((d) => `M${x - d} ${y} q-4 ${h / 2} -1 ${h}`).join(" "), c.line, 1.7);
+// an asymmetric shark tail on the open tail root at (x,y): long upper lobe with a notch, short lower lobe
+const tail = (c, x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><g class="tail-wag">${
+  P("M4 -6 C-4 -16 -11 -27 -22 -34 C-23 -29 -21 -26 -19 -24 C-16 -14 -13 -6 -12 0 C-13 8 -16 15 -20 21 C-10 20 -2 14 4 6Z", c.shade, c.line)}</g></g>`;
+// the face every ray shares in kind, not in place: two eyes on top of the disc and a small smile
+const face = (c, y, dx, r, w = 6) => `<g class="head-tilt">${look(c, 60 - dx, y, r)}${look(c, 60 + dx, y, r)}${L(`M${60 - w} ${y + 9} Q60 ${y + 9 + w} ${60 + w} ${y + 9}`, eyeInk(c), 2)}</g>`;
 
 export const ART_SHARKSRAYS = {
-  // Tiger Shark — stocky torpedo, BLUNT broad snout, dark vertical tiger bars on the upper back
-  tigershark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M30 62 L11 42 Q19 62 11 82 L28 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
+  // Tiger Shark — long body with a broad square snout, rows of dark bars fading down the flank, toothy grin
+  tigershark: (c) => `<g transform="translate(7 4) scale(.93)">
+    ${tail(c, 25, 56, 0.95, -4)}
+    ${P("M50 42 C50 31 46 22 40 15 C54 17 67 27 72 38Z", c.shade, c.line)}${P("M33 47 L30 38 L42 44Z", c.shade, c.line, 2)}${P("M38 74 L32 85 L49 80Z", c.shade, c.line, 2)}
     <g class="breathe">
-      <path d="M26 62 Q36 44 66 45 Q94 46 104 56 Q107 60 104 64 Q94 78 66 79 Q36 80 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M38 72 Q68 82 104 66 Q68 78 38 72 Z" fill="${B}"/>
-      ${[40, 50, 60, 70, 80].map((x) => `<path d="M${x} 47 Q${x - 3} 60 ${x} 71" stroke="${c.shade}" stroke-width="3.4" fill="none" opacity=".7" stroke-linecap="round"/>`).join("")}
-      <path d="M52 47 L60 26 L73 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 74 L62 90 L88 73 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 84)}
-      ${grin(c, 90, 66, 5)}
-      ${eye(94, 55, 2.6, E)}
-    </g>`; },
-
-  // Bull Shark — VERY stocky, deep-bodied, short blunt rounded snout, small mean eye, plain grey
-  bullshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M28 62 L10 40 Q18 62 10 84 L26 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M26 62 Q30 38 60 40 Q86 41 96 61 Q86 84 60 85 Q30 85 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M38 76 Q64 88 96 66 Q64 82 38 76 Z" fill="${B}"/>
-      <path d="M48 43 L56 21 L70 45 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M72 80 L56 96 L84 75 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 80)}
-      ${grin(c, 85, 69, 5)}
-      ${eye(89, 53, 2.2, E)}
-    </g>`; },
-
-  // Nurse Shark — rounded snout with TWO nasal BARBELS, small mouth, two dorsals set well back
-  nurseshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M30 62 L12 46 Q20 62 12 84 L28 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M26 62 Q38 47 66 48 Q92 50 103 60 Q94 71 66 75 Q38 77 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M38 71 Q66 80 103 65 Q66 76 38 71 Z" fill="${B}"/>
-      <path d="M40 50 Q47 40 54 51 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M56 51 Q63 43 70 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M74 72 Q68 87 84 69 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 82, 56)}
-      <path d="M100 66 q-2 7 -5 9 M104 65 q0 7 -2 10" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M92 68 q6 3 11 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(93, 56, 2.4, E)}
-    </g>`; },
-
-  // Reef Shark — the sleek textbook grey reef shark: clean torpedo, dusky trailing fin edges, toothy grin
-  reefshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M30 62 L11 41 Q19 62 11 83 L28 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M11 41 L11 83 Q17 62 11 41 Z" fill="${c.line}" opacity=".5"/></g>
-    <g class="breathe">
-      <path d="M28 62 Q40 47 70 48 Q95 49 107 61 Q95 73 70 76 Q40 77 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 71 Q68 82 105 66 Q68 78 40 71 Z" fill="${B}"/>
-      <path d="M52 49 L60 27 L72 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 73 L62 90 L88 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 84)}
-      ${grin(c, 90, 66, 5)}
-      ${eye(94, 55, 2.6, E)}
-    </g>`; },
-
-  // Blacktip Shark — slender torpedo with unmistakable BLACK-tipped dorsal, pectoral and tail lobe
-  blacktipshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M30 62 L11 41 Q19 62 11 83 L28 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M11 41 L24 58 L16 43 Z" fill="${INK}"/>
-      <path d="M11 83 L23 66 L16 81 Z" fill="${INK}"/>
+      ${swimmer(c, "25 51", "C38 40 58 35 80 36 C98 36 110 40 113 48 C114 53 113 56 110 58", "110 58", "C108 72 98 84 78 86 C56 88 38 76 25 62", "C44 74 66 74 84 70 C94 68 104 63 110 58",
+        F("M39 43 L45 41 C47 50 46 58 42 65 C42 57 41 50 39 43Z M50 39.5 L57 38 C59 48 58 60 53 70 C54 58 53 48 50 39.5Z M62 37 L69 36 C71 44 70 52 66 60 C67 51 66 44 62 37Z M31 47.5 L35 45 C37 51 36 57 33 61 C33 56 33 52 31 47.5Z", c.shade))}
+      ${gills(c, 84, 53, 13)}
+      ${P("M70 72 C68 86 58 98 45 103 C44 91 48 80 57 70Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <path d="M28 62 Q40 49 72 50 Q96 51 108 61 Q96 71 72 74 Q40 75 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 71 Q68 80 106 65 Q68 77 40 71 Z" fill="${B}"/>
-      <path d="M52 50 L60 28 L72 51 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M53 43 L60 28 L67 44 Z" fill="${INK}"/>
-      <path d="M78 71 L62 89 L88 69 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M62 89 L67 83 L71 82 Z" fill="${INK}"/>
-      ${gills(c, 84)}
-      ${grin(c, 90, 66, 5)}
-      ${eye(94, 55, 2.6, E)}
-    </g>`; },
+    <g class="head-tilt">${P("M110 58 C103 58 95 60 89 64 C90 72 95 77 100 74 C105 70 107 64 110 58Z", INK, c.line, 1.8)}${teeth(91, 63.5, 108, 58.7, 5, 4.6, c.line)}${look(c, 97, 48, 3.8)}${L("M109 46 l-2 2", c.line, 1.8)}</g></g>`,
 
-  // Mako Shark — sharp POINTED conical snout, sleek metallic body, big eye, tall keeled lunate tail
-  makoshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M32 62 L14 34 L24 58 Q30 62 24 66 L14 90 L32 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
+  // Bull Shark — the bruiser: short thick barrel, very blunt snout, tiny eye, big triangular dorsal, stern brow
+  bullshark: (c) => `
+    ${tail(c, 26, 58, 0.9, 0)}
+    ${P("M46 38 C48 28 50 18 54 9 C66 14 77 24 82 34Z", c.shade, c.line)}${P("M32 50 L30 40 L43 46Z", c.shade, c.line, 2)}${P("M36 78 L32 90 L50 86Z", c.shade, c.line, 2)}
     <g class="breathe">
-      <path d="M28 62 Q42 50 76 52 Q98 53 113 61 Q98 70 76 73 Q42 75 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 70 Q66 79 111 63 Q66 76 40 70 Z" fill="${B}"/>
-      <path d="M54 51 L62 30 L72 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 71 L64 89 L88 69 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M31 60 h-6 M31 64 h-6" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      ${gills(c, 88, 55)}
-      ${grin(c, 96, 66, 4)}
-      ${eye(97, 55, 3, E)}
-    </g>`; },
-
-  // Thresher Shark — small body but an ENORMOUS scythe upper tail lobe as long as the whole animal
-  threshershark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M42 58 Q24 40 14 12 Q28 38 36 55 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 66 L24 80 Q32 70 38 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
+      ${swimmer(c, "26 53", "C38 36 58 29 78 30 C100 30 113 42 113 55 C113 58 112 60 111 61", "111 61", "C110 78 96 93 72 93 C50 93 34 80 26 64", "C46 78 70 78 88 72 C98 69 106 65 111 61",
+        F("M26 53 C38 36 58 29 78 30 C98 30 110 39 113 51 C94 44 60 46 26 59Z", c.shade, 0.55))}
+      ${gills(c, 78, 52, 15)}
+      ${P("M68 76 C68 90 60 102 46 107 C42 96 45 82 54 73Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <path d="M38 62 Q48 50 74 51 Q96 52 108 61 Q96 70 74 73 Q48 74 38 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M48 70 Q72 78 106 64 Q72 75 48 70 Z" fill="${B}"/>
-      <path d="M58 51 L64 32 L74 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M80 70 L68 88 L90 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 86, 55)}
-      ${grin(c, 92, 66, 4)}
-      ${eye(96, 56, 2.8, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 95, 49, 3.4)}${L("M90 42 L101 45", c.line, 2.4)}${L("M108 51 l-1 3", c.line, 1.8)}
+      ${L("M111 62 C104 63 96 67 91 73", c.line, 2.2)}${teeth(94, 69.5, 107, 63.3, 4, 4, c.line)}</g>`,
 
-  // Wobbegong — flat carpet shark: low wide body, ragged BEARD of dermal tassels round the snout, mottled
-  wobbegong: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M28 66 L10 52 Q18 66 10 80 L26 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>
+  // Nurse Shark — sleepy bottom cruiser: round brow, two whisker barbels, two rounded dorsals set far back, long low tail
+  nurseshark: (c) => `
+    <g class="tail-wag">${P("M36 62 C28 50 18 42 8 40 C8 45 10 48 13 50 C12 56 14 62 18 68 C24 74 32 76 38 74Z", c.shade, c.line)}</g>
+    ${P("M50 52 C48 42 44 36 40 32 C52 30 62 36 66 48Z", c.shade, c.line)}${P("M36 60 C35 52 32 47 28 44 C38 42 46 47 49 56Z", c.shade, c.line)}${P("M44 80 C40 88 42 95 48 99 C54 94 58 88 60 82Z", c.shade, c.line)}
     <g class="breathe">
-      <path d="M24 66 Q32 55 58 54 Q90 54 103 63 Q92 74 58 76 Q32 76 24 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M36 71 Q64 78 101 67 Q64 75 36 71 Z" fill="${B}"/>
-      ${[[42, 60], [56, 58], [70, 62], [50, 66], [64, 68], [78, 60]].map(([x, y]) => `<path d="M${x} ${y} q4 -3 8 0 q-1 4 -5 4 q-4 0 -3 -4 Z" fill="${c.shade}" opacity=".7"/>`).join("")}
-      ${Array.from({ length: 5 }, (_, i) => `<path d="M${99 - i * 3} ${57 + i * 2.4} q4 -1 6 2 q-4 2 -6 -0.5 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1" stroke-linejoin="round"/><path d="M${99 - i * 3} ${71 - i * 2.4} q4 1 6 -2 q-4 -2 -6 0.5 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1" stroke-linejoin="round"/>`).join("")}
-      <path d="M90 65 q7 3 12 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(90, 58, 2.4, E)}
-    </g>`; },
-
-  // Angel Shark — flattened, ray-like: broad rounded pectoral wings spread wide, but a real SHARK tail
-  angelshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M38 62 L18 50 Q26 62 18 74 L38 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M56 60 Q40 40 22 44 Q34 54 50 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M56 64 Q40 84 22 80 Q34 70 50 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
+      ${swimmer(c, "30 63", "C44 52 62 41 82 40 C100 39 113 51 112 66", "112 66", "C111 78 100 86 84 88 C62 91 42 84 30 73", "C52 82 76 82 92 76 C102 73 108 70 112 66",
+        dots([[56, 62, 2.6, 2], [66, 54, 2.4, 1.8], [48, 68, 2, 1.6], [62, 70, 2.2, 1.7], [74, 48, 2, 1.6]], c.shade, 0.7))}
+      ${gills(c, 82, 58, 13)}
+      ${P("M78 78 C80 90 74 101 62 106 C54 98 54 86 62 76Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <path d="M40 62 Q48 51 72 51 Q96 53 105 62 Q96 71 72 73 Q48 73 40 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M50 68 Q74 75 104 64 Q74 72 50 68 Z" fill="${B}"/>
-      ${[[58, 58], [70, 60], [64, 66], [80, 60]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="2" fill="${c.shade}" opacity=".55"/>`).join("")}
-      <path d="M86 66 q8 4 16 0 q-8 5 -16 0 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      <path d="M78 57 q3 -3 7 -2 M78 67 q3 3 7 2" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".6"/>
-      ${eye(80, 57, 2.2, E)}${eye(80, 67, 2.2, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 95, 57, 4)}${L("M90 52 q5 -3 10 0", c.line, 2)}${tube("M106 73 C107 76 109 78 108 81", c.shade, c.line, 2)}${tube("M100 75 C100 78 102 80 101 84", c.shade, c.line, 2)}${L("M111 68 Q104 73 96 71", c.line, 2)}</g>`,
 
-  // Sawfish — shark-ray with a long flat rostrum SAW: teeth pegged down BOTH edges of the snout
-  sawfish: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M26 62 L9 44 Q17 62 9 80 L24 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>
+  // Reef Shark — sleek climber on a rising course: dusky trailing tail edge, round snout, relaxed smile
+  reefshark: (c) => { const dk = deepen(c.shade, 0.35); return `<g transform="translate(7.6 2) scale(.94) rotate(-16 60 60)">
+    <g class="tail-wag">${P("M31 56 C24 46 16 35 7 30 C8 38 12 48 14 58 C13 68 11 78 8 86 C19 82 27 72 32 65Z", c.shade, c.line)}${F("M8.5 32.5 C10 39 13.5 48 15 58 C14 68 12 77 10 83 C15 78 19 68 20 58 C18 48 14 39 8.5 32.5Z", dk)}</g>
+    ${P("M52 44 C52 34 48 26 42 19 C56 21 69 31 75 42Z", c.shade, c.line)}${P("M36 72 L32 83 L49 79Z", c.shade, c.line, 2)}
     <g class="breathe">
-      <path d="M24 62 Q34 49 60 50 Q84 51 93 60 Q84 71 60 73 Q34 74 24 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M34 70 Q60 78 92 64 Q60 75 34 70 Z" fill="${B}"/>
-      <path d="M40 51 L46 34 L54 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M56 51 L62 36 L70 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M50 72 Q58 84 68 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M91 59 L119 60 L119 63 L91 64 Z" fill="${B}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${Array.from({ length: 8 }, (_, i) => `<path d="M${95 + i * 3} 59 l1 -4 l1 4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.7" stroke-linejoin="round"/><path d="M${95 + i * 3} 64 l1 4 l1 -4 Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.7" stroke-linejoin="round"/>`).join("")}
-      ${eye(86, 56, 2.4, E)}
-    </g>`; },
-
-  // Guitarfish — the ray-shark: broad flat rounded pectoral disc up front, a shark tail with twin dorsals
-  guitarfish: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M24 62 L10 48 Q16 62 10 76 L24 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M26 62 Q34 57 48 56 Q60 54 72 50 Q94 46 107 61 Q94 76 72 74 Q60 70 48 68 Q34 67 26 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 66 Q66 76 105 64 Q66 72 40 66 Z" fill="${B}"/>
-      <path d="M74 52 Q90 50 102 61 Q90 72 74 70 Q68 61 74 52 Z" fill="${c.shade}" opacity=".4"/>
-      <path d="M34 55 L40 42 L48 55 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M48 56 L54 44 L62 57 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M92 66 q6 3 11 -1" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(90, 57, 2.4, E)}
-    </g>`; },
-
-  // Eagle Ray — pointed triangular wings, pale SPOTS scattered on the back, protruding duckbill, whip tail
-  eagleray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      ${tube("M46 62 Q26 61 9 61", c.shade, c.line, 2.6)}
-      <path d="M13 58 l-5 3 l5 3 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>
-      <path d="M62 56 Q42 26 14 22 Q30 44 52 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M62 68 Q42 98 14 102 Q30 80 52 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
+      ${swimmer(c, "28 56", "C42 45 60 39 78 40 C98 41 111 50 112 60", "112 60", "C109 72 96 80 78 81 C56 82 40 74 28 65", "C48 74 72 73 88 69 C98 67 106 64 112 60",
+        F("M38 62 C54 56 70 55 82 58 C70 60 54 62 38 66Z", tint(c.body, 0.55), 0.8))}
+      ${gills(c, 84, 53, 12)}
+      ${P("M70 70 C70 84 62 97 49 103 C46 91 48 79 56 69Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <ellipse cx="68" cy="62" rx="22" ry="16" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <ellipse cx="66" cy="65" rx="14" ry="8" fill="${B}" opacity=".45"/>
-      ${[[58, 54], [68, 52], [76, 58], [60, 64], [72, 66], [52, 60], [64, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${B}"/>`).join("")}
-      <path d="M86 56 Q98 58 98 62 Q98 66 86 68 Q82 62 86 56 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${eye(84, 56, 2.4, E)}${eye(84, 68, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 97, 54, 4)}${L("M110 65 Q103 71 95 69", c.line, 2)}</g></g>`; },
 
-  // Cownose Ray — broad wings, plain, and the signature bilobed NOTCHED "cow-nose" head
-  cownoseray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      ${tube("M46 62 Q28 62 12 62", c.shade, c.line, 2.4)}
-      <path d="M60 56 Q40 28 12 26 Q28 46 50 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M60 68 Q40 96 12 98 Q28 78 50 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
+  // Blacktip Shark — turning downward, every fin and the snout dipped in black, white flash along the side
+  blacktipshark: (c) => { const bk = "#23262d"; return `<g transform="rotate(12 60 60)">
+    <g transform="translate(26 56)"><g class="tail-wag">${P("M4 -6 C-3 -15 -9 -25 -18 -32 C-19 -27 -18 -24 -16 -22 C-13 -13 -11 -6 -10 0 C-11 8 -13 14 -17 20 C-8 19 -1 14 4 6Z", c.shade, c.line)}${F("M-17 -30 C-12 -26 -9 -21 -6 -16 L-13 -16 C-14 -20 -16 -22 -17 -24Z M-15 18.5 C-12 15 -11 12 -10 8 L-3 12 C-7 16 -11 18 -15 18.5Z", bk)}</g></g>
+    ${P("M50 42 C51 30 48 20 43 11 C58 15 71 27 77 39Z", c.shade, c.line)}${F("M45 13 C56 16 64 23 69.5 30 L51.5 31 C51 24 49 18 45 13Z", bk)}${P("M34 74 L30 85 L48 80Z", bk, c.line, 2)}
+    <g class="breathe">
+      ${swimmer(c, "26 51", "C40 42 60 36 78 37 C96 38 107 47 113 57", "113 57", "C109 71 96 81 76 82 C54 83 38 74 26 61", "C46 74 70 74 86 69 C98 66 106 62 113 57",
+        F("M34 58 C52 58 66 62 80 60 C70 68 50 69 34 58Z", "#fff", 0.75))}
+      ${gills(c, 83, 50, 13)}
+      ${P("M71 70 C71 84 62 98 48 104 C45 92 48 79 57 69Z", c.shade, c.line)}${F("M49.5 102.5 C47 97 47 93 48 88.5 L66 90 C62 96 56 100 49.5 102.5Z", bk)}
     </g>
-    <g class="breathe">
-      <ellipse cx="68" cy="62" rx="21" ry="16" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <ellipse cx="66" cy="65" rx="13" ry="8" fill="${B}" opacity=".45"/>
-      <path d="M84 54 Q95 53 97 59 L92 62 L97 65 Q95 71 84 70 Q79 62 84 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${eye(83, 56, 2.4, E)}${eye(83, 68, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 96, 52, 4)}${P("M110 62.5 C104 63 96 64 91 66 C93 72 99 73 103 70 C107 67 109 65 110 62.5Z", INK, c.line, 1.6)}${teeth(93, 65.8, 108, 62.9, 5, 3.6, c.line)}</g></g>`; },
 
-  // Spotted Ray — near-round flat disc peppered evenly with dark SPOTS, a short thorny tail
-  spottedray: (c) => { const E = eyeInk(c), B = belly(c);
-    const spots = []; for (let r = 0; r < 4; r++) for (let q = 0; q < 5; q++) { const x = 40 + q * 12 + (r % 2 ? 6 : 0), y = 48 + r * 8; if (x > 92 || Math.hypot(x - 60, (y - 62) * 1.3) > 34) continue; spots.push(`<circle cx="${x}" cy="${y}" r="1.9" fill="${c.shade}" opacity=".8"/>`); }
-    return `
-    <g class="tail-wag">
-      ${tube("M38 62 Q26 62 16 62", c.shade, c.line, 3.4)}
-      ${[44, 50, 56].map((x) => `<path d="M${x} 55 l1 -4 l1 4 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="0.8"/>`).join("")}
+  // Mako Shark — built for speed: spear-pointed snout, big black eye, upright crescent tail, snaggle teeth
+  makoshark: (c) => `<g transform="translate(4.6 3) scale(.95) rotate(-8 60 60)">
+    <g class="tail-wag">${P("M25 56 C20 42 15 30 8 23 C9 36 13 48 13 60 C13 72 10 84 8 97 C16 90 21 77 26 65Z", c.shade, c.line)}</g>
+    ${P("M50 45 C50 34 47 25 43 17 C56 21 67 31 72 43Z", c.shade, c.line)}${P("M30 53 L28 46 L38 50Z", c.shade, c.line, 1.8)}${P("M34 70 L30 78 L43 75Z", c.shade, c.line, 1.8)}
+    <g class="breathe">
+      ${swimmer(c, "22 57", "C38 47 56 41 74 41 C92 42 106 51 114 58", "114 58", "C108 64 104 67 100 71 C92 79 78 81 66 80 C46 79 32 72 22 65", "C44 69 66 68 84 66 C96 64 106 61 114 58",
+        F("M22 57 C38 47 56 41 74 41 C92 42 106 51 114 58 C90 53 54 53 22 60Z", c.shade, 0.7), "#fff")}
+      ${gills(c, 80, 53, 14)}
+      ${P("M66 71 C62 84 50 95 36 99 C38 87 44 76 53 68Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <path d="M64 38 Q94 44 98 62 Q94 82 64 86 Q30 84 24 62 Q28 42 64 38 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <ellipse cx="62" cy="66" rx="22" ry="12" fill="${B}" opacity=".4"/>
-      ${spots.join("")}
-      <path d="M88 57 Q95 59 95 62 Q95 65 88 67 Q85 62 88 57 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(82, 57, 2.2, E)}${eye(82, 67, 2.2, E)}
-    </g>`; },
+    <g class="head-tilt">${P("M107 62 C100 61 93 62 87 65 C89 72 95 75 99 71 C103 67 105 65 107 62Z", INK, c.line, 1.6)}${teeth(89, 64.5, 105, 61.8, 5, 4.5, c.line)}${look(c, 94, 53, 4.4)}</g></g>`,
 
-  // Torpedo Ray — plump, perfectly smooth round disc (no spots), a short fleshy tail with a rounded caudal
-  torpedoray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M38 62 Q24 55 15 59 Q21 62 15 65 Q24 69 38 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M30 54 Q34 49 40 55 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
+  // Thresher Shark — tail as long as the shark itself, sweeping up and over its back like a whip; round startled eye
+  threshershark: (c) => `
+    <g class="tail-wag">${P("M32 76 C18 70 8 54 11 36 C14 18 32 7 54 9 C74 11 90 18 104 28 C88 25 72 21 56 21 C38 21 27 30 26 43 C25 54 32 62 42 66Z", c.shade, c.line)}${P("M34 76 C26 80 20 87 18 95 C28 95 37 91 43 84Z", c.shade, c.line)}</g>
+    ${P("M60 54 C60 46 58 40 54 34 C66 37 75 44 79 53Z", c.shade, c.line)}${P("M46 86 L43 95 L56 91Z", c.shade, c.line, 1.8)}
+    <g class="breathe">
+      ${swimmer(c, "38 65", "C50 55 66 49 82 50 C100 51 111 61 112 71", "112 71", "C108 84 95 92 79 92 C62 92 46 86 36 77", "C54 84 74 84 90 80 C100 78 107 75 112 71")}
+      ${gills(c, 87, 64, 12)}
+      ${P("M76 82 C74 94 62 104 46 107 C48 96 54 86 64 79Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <path d="M62 39 Q92 41 98 62 Q92 85 62 87 Q28 85 22 62 Q26 41 62 39 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="66" rx="24" ry="14" fill="${B}" opacity=".4"/>
-      <path d="M78 54 q4 -1 5 3 M78 70 q4 1 5 -3" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".55"/>
-      <path d="M86 58 Q94 60 94 62 Q94 64 86 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(80, 57, 2.4, E)}${eye(80, 67, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 99, 65, 4.6)}${L("M110 76 Q104 80 98 78", c.line, 1.9)}</g>`,
 
-  // Electric Ray — round disc like the torpedo but crackling with blue-white ELECTRIC discharge
-  electricray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      <path d="M38 62 Q24 55 15 59 Q21 62 15 65 Q24 69 38 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
+  // Wobbegong — carpet shark lying low: flat wide head with a fringe of branching tassels, mottled saddles and rings
+  wobbegong: (c) => `
+    <g class="tail-wag">${P("M34 66 C26 56 17 48 8 47 C7 53 10 56 13 58 C12 65 15 71 20 76 C26 82 34 83 40 80Z", c.shade, c.line)}</g>
+    ${P("M42 60 C40 50 36 45 32 42 C43 40 52 46 55 56Z", c.shade, c.line)}${P("M58 54 C57 44 53 38 48 35 C60 33 70 40 73 50Z", c.shade, c.line)}
+    ${P("M98 76 L108 83 L106 85 L109.5 90 L104 88 L105 98 L98 92 L93 101 L89 92 L82 98 L82 84Z", tint(c.body, 0.45), c.line, 2)}
+    <g class="breathe">
+      ${swimmer(c, "30 66", "C44 56 62 47 82 47 C102 47 113 58 113 69 C113 74 112 77 110 78", "110 78", "C100 90 80 92 64 90 C48 88 36 84 30 78", "C54 88 86 88 110 78",
+        F("M40 60 L50 55.5 C54 64 53 74 48 82 L38 79 C42 73 43 66 40 60Z M60 51 L74 48 C78 58 77 68 71 77 L59 76 C63 68 64 59 60 51Z", c.shade)
+        + `<g fill="none" stroke="${tint(c.body, 0.5)}" stroke-width="1.8">${[[45, 68, 2.6], [67, 58, 2.8], [66, 69, 2.6], [56, 64, 2.2], [80, 62, 2.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`)}
+      ${P("M76 80 C80 90 76 101 66 107 C54 104 50 94 55 82 C62 78 70 77 76 80Z", c.shade, c.line)}${dots([[64, 88, 1.8], [70, 93, 1.8], [62, 97, 1.8]], tint(c.body, 0.5))}
     </g>
-    <g class="breathe">
-      <path d="M62 39 Q92 41 98 62 Q92 85 62 87 Q28 85 22 62 Q26 41 62 39 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="66" rx="24" ry="14" fill="${B}" opacity=".35"/>
-      <circle cx="58" cy="60" r="12" fill="${SPARK}" opacity=".16"/>
-      <path d="M50 50 l5 7 l-4 2 l6 8" fill="none" stroke="${SPARK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M66 68 l5 6 l-4 2 l5 7" fill="none" stroke="${SPARK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
-      <path d="M86 58 Q94 60 94 62 Q94 64 86 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(80, 57, 2.4, E)}${eye(80, 67, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 94, 60, 4)}${L("M89 53.5 q5 -2 10 1", c.line, 2)}${L("M110 74 Q99 81 86 77", c.line, 2.2)}${dots([[106, 64, 1.3], [103, 68, 1.3]], c.line)}</g>`,
 
-  // Bat Ray — plain, broad ANGULAR bat-like wings and a raised domed forehead, long whip tail
-  batray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      ${tube("M46 62 Q26 62 10 62", c.shade, c.line, 2.4)}
-      <path d="M60 56 Q46 34 24 24 Q30 34 30 44 Q22 40 14 40 Q30 50 50 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M60 68 Q46 90 24 100 Q30 90 30 80 Q22 84 14 84 Q30 74 50 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
+  // Angel Shark — seen from above: flat body with broad angel-wing fins, a second smaller pair, slim shark tail
+  angelshark: (c) => { const d = "M60 12 C73 12 81 20 82 32 C96 34 109 44 112 60 C104 66 92 66 83 60 C81 64 79 67 78 70 C86 72 92 78 93 86 C85 90 77 88 72 82 L66 96 L54 96 L48 82 C43 88 35 90 27 86 C28 78 34 72 42 70 C41 67 39 64 37 60 C28 66 16 66 8 60 C11 44 24 34 38 32 C39 20 47 12 60 12Z"; return `
+    <g class="tail-wag">${P("M55 90 C54 98 48 103 42 109 C50 111 56 110 60 105 C64 110 70 111 78 109 C72 103 66 98 65 90Z", c.shade, c.line)}</g>
+    <g class="breathe">${F(d, c.body)}${F("M50 40 C54 58 54 76 57 94 L63 94 C66 76 66 58 70 40 C64 46 56 46 50 40Z", tint(c.body, 0.3))}
+      ${dots([[28, 48, 3], [92, 48, 3], [38, 45, 2.2], [82, 45, 2.2], [20, 56, 2.2], [100, 56, 2.2], [37, 55, 2], [83, 55, 2], [38, 80, 2], [82, 80, 2], [47, 64, 2], [73, 64, 2]], c.shade)}
+      ${P(d, "none", c.line)}${P("M57 72 L60 65 L63 72Z", c.shade, c.line, 1.8)}${P("M57.5 86 L60 79 L62.5 86Z", c.shade, c.line, 1.8)}${L("M38 32 C42 38 42 46 40 52 M82 32 C78 38 78 46 80 52", c.line, 1.6, 0.6)}</g>
+    ${face(c, 26, 11.5, 4.2, 5)}`; },
+
+  // Sawfish — seen from above, nose up: a long toothed blade on a flat head, wing fins, two dorsals and a shark tail
+  sawfish: (c) => { const n = [0, 1, 2, 3, 4, 5].map((i) => { const y = 14 + i * 5.2, w = 4.6 + i * 0.3; return `M${60 - w} ${y - 1} l-7.5 1.4 l7.5 2.8 M${60 + w} ${y - 1} l7.5 1.4 l-7.5 2.8`; }).join(" ");
+    const d = "M50 43 C54 40 66 40 70 43 C76 48 80 54 84 59 C94 62 103 69 107 80 C97 84 86 83 78 80 L73 86 C79 88 82 91 83 96 C77 98 71 96 67 93 L64 107 L56 107 L53 93 C49 96 43 98 37 96 C38 91 41 88 47 86 L42 80 C34 83 23 84 13 80 C17 69 26 62 36 59 C40 54 44 48 50 43Z"; return `
+    <g class="tail-wag">${P("M56 100 C52 105 46 108 41 112 C48 114 56 113 60 110 C64 113 72 114 79 112 C74 108 68 105 64 100Z", c.shade, c.line)}</g>
+    <g transform="translate(0 -1)">${P(n, "#fff", c.line, 1.4)}${P("M54 46 L55.5 13 C56 8 64 8 64.5 13 L66 46Z", tint(c.body, 0.4), c.line, 2.2)}${L("M60 14 L60 40", c.line, 1.3, 0.5)}</g>
+    <g class="breathe">${F(d, c.body)}${F("M52 62 C56 70 56 88 58 104 L62 104 C64 88 64 70 68 62 C63 66 57 66 52 62Z", c.shade, 0.6)}${dots([[30, 71, 2.4], [90, 71, 2.4], [38, 68, 1.8], [82, 68, 1.8]], c.shade)}${P(d, "none", c.line)}
+      ${P("M56.5 82 L60 73 L63.5 82Z", c.shade, c.line, 1.8)}${P("M57.5 95 L60 88 L62.5 95Z", c.shade, c.line, 1.8)}</g>
+    ${face(c, 54, 9, 4, 4.5)}`; },
+
+  // Guitarfish — seen from above: spade-shaped head and disc like the body of a guitar, tapering to a long finned tail
+  guitarfish: (c) => { const d = "M60 8 C65 14 74 24 82 34 C91 44 96 54 92 64 C88 71 80 73 74 73 C80 75 84 79 84 85 C78 88 71 86 67 82 L64 104 L56 104 L53 82 C49 86 42 88 36 85 C36 79 40 75 46 73 C40 73 32 71 28 64 C24 54 29 44 38 34 C46 24 55 14 60 8Z"; return `
+    <g class="tail-wag">${P("M56 98 C53 104 47 107 42 111 C50 113 57 112 60 109 C63 112 70 113 78 111 C73 107 67 104 64 98Z", c.shade, c.line)}</g>
+    <g class="breathe">${F(d, c.body)}${F("M60 13 C64 19 68 24 71 29 C66 33 54 33 49 29 C52 24 56 19 60 13Z", tint(c.body, 0.5))}
+      ${dots([[37, 52, 2.8], [83, 52, 2.8], [44, 62, 2.4], [76, 62, 2.4], [35, 62, 1.8], [85, 62, 1.8], [52, 57, 2], [68, 57, 2], [60, 60, 1.6], [60, 66, 1.6], [60, 72, 1.6]], c.shade)}
+      ${P(d, "none", c.line)}${P("M56.5 86 L60 76 L63.5 86Z", c.shade, c.line, 1.8)}${P("M57 99 L60 90 L63 99Z", c.shade, c.line, 1.8)}</g>
+    ${face(c, 40, 11, 4.4, 5)}`; },
+
+  // Eagle Ray — flying: long swept pointed wings, domed head with a duckbill snout, pale rings on a dark back, whip tail
+  eagleray: (c) => { const d = "M60 7 C66 7 69 10 69 15 C71 18 71.5 21 72 24 C74 30 78 34 84 37 C96 42 107 50 113 62 C101 62 90 66 82 74 C76 80 70 85 60 85 C50 85 44 80 38 74 C30 66 19 62 7 62 C13 50 24 42 36 37 C42 34 46 30 48 24 C48.5 21 49 18 51 15 C51 10 54 7 60 7Z", back = lum(c.body) > 0.75 ? c.shade : tint(c.body, 0.65); return `
+    <g class="tail-wag">${tube("M60 82 C60 94 52 98 54 104 C57 111 72 109 84 104", c.shade, c.line, 3)}</g>
+    ${P("M50 80 C46 86 47 93 52 95 C57 93 59 88 59 83Z", c.shade, c.line, 2)}${P("M70 80 C74 86 73 93 68 95 C63 93 61 88 61 83Z", c.shade, c.line, 2)}
+    <g class="breathe">${P(d, c.body, c.line)}${F("M52.5 14.5 C53 10 56 8.4 60 8.4 C64 8.4 67 10 67.5 14.5 C63 17 57 17 52.5 14.5Z", tint(c.body, 0.45))}
+      <g fill="none" stroke="${back}" stroke-width="2">${[[36, 49, 3], [84, 49, 3], [47, 57, 3], [73, 57, 3], [60, 62, 3], [26, 56, 2.4], [94, 56, 2.4], [52, 71, 2.6], [68, 71, 2.6], [40, 64, 2.2], [80, 64, 2.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g></g>
+    ${face(c, 31, 11, 4.6, 5)}`; },
+
+  // Cownose Ray — head split into two soft lobes like a calf's nose, long tapered wings, plain back, thin straight tail
+  cownoseray: (c) => { const d = "M60 21 C63 14 74 12 78 20 C80 25 79 29 80 32 C94 34 108 42 113 56 C104 58 96 62 89 69 C82 77 73 82 60 82 C47 82 38 77 31 69 C24 62 16 58 7 56 C12 42 26 34 40 32 C41 29 40 25 42 20 C46 12 57 14 60 21Z"; return `
+    <g class="tail-wag">${tube("M60 80 C60 92 66 98 63 111", c.shade, c.line, 2.6)}</g>
+    ${P("M47 78 C41 85 41 93 46 97 C53 95 58 88 58 81Z", c.shade, c.line, 2)}${P("M73 78 C79 85 79 93 74 97 C67 95 62 88 62 81Z", c.shade, c.line, 2)}
+    <g class="breathe">${F(d, c.body)}${F("M7 56 C16 58 24 62 31 69 C38 77 47 82 60 82 C73 82 82 77 89 69 C96 62 104 58 113 56 C100 55 91 60 84 66 C77 72 70 75 60 75 C50 75 43 72 36 66 C29 60 20 55 7 56Z", c.shade)}
+      ${F("M46 19 C49 16 54 17 56 21 C52 21 48 24 46 28 C44 25 44 22 46 19Z M66 20 C69 16 74 17 75 21 C72 21 69 23 67 26 C65 24 65 22 66 20Z", "#fff", 0.45)}${P(d, "none", c.line)}${L("M60 21 L60 27", c.line, 2.2)}</g>
+    ${face(c, 39, 14, 4.6, 6)}`; },
+
+  // Spotted Ray — kite-shaped disc with a short nose tip, big dark spots all over, stout thorny tail
+  spottedray: (c) => { const d = "M60 10 C63 16 67 20 73 24 C88 31 101 42 111 53 C102 66 92 75 80 81 C74 84 67 85 60 85 C53 85 46 84 40 81 C28 75 18 66 9 53 C19 42 32 31 47 24 C53 20 57 16 60 10Z"; return `
+    <g class="tail-wag">${P("M55 80 C55 92 57 102 60 112 C63 102 65 92 65 80Z", c.shade, c.line)}${L("M60 90 l0 2.5 M60 96 l0 2.5 M60 102 l0 2", c.line, 2.4)}</g>
+    ${P("M42 78 C36 84 36 92 41 97 C49 96 55 90 56 82Z", c.shade, c.line)}${P("M78 78 C84 84 84 92 79 97 C71 96 65 90 64 82Z", c.shade, c.line)}
+    <g class="breathe">${P(d, c.body, c.line)}
+      ${dots([[27, 50, 4], [93, 50, 4], [38, 42, 3], [82, 42, 3], [37, 62, 4], [83, 62, 4], [49, 70, 3.6], [71, 70, 3.6], [20, 55, 2.2], [100, 55, 2.2], [28, 62, 2.2], [92, 62, 2.2], [46, 56, 2.6], [74, 56, 2.6], [41, 73, 2.4], [79, 73, 2.4]], c.shade)}
+      ${L("M60 58 l0 2.5 M60 65 l0 2.5 M60 72 l0 2.5 M60 79 l0 2.5", c.line, 2.6)}</g>
+    ${face(c, 36, 11.5, 4.8, 5.5)}`; },
+
+  // Torpedo Ray — big round pancake with a straight front edge, marbled back, short stout tail with a paddle fin
+  torpedoray: (c) => `
+    <g class="tail-wag">${P("M50 80 C51 90 53 95 54 98 C48 101 44 106 43 112 C54 113 66 113 77 112 C76 106 72 101 66 98 C67 95 69 90 70 80Z", c.shade, c.line)}${P("M56 97 C56 90 58 87 60 85 C62 87 64 90 64 97Z", c.body, c.line, 1.8)}</g>
+    ${P("M36 76 C30 84 32 93 40 96 C48 94 53 88 54 82Z", c.shade, c.line)}${P("M84 76 C90 84 88 93 80 96 C72 94 67 88 66 82Z", c.shade, c.line)}
+    <g class="breathe">${P("M38 13 C46 10 74 10 82 13 C101 19 111 33 110 50 C109 72 88 87 60 87 C32 87 11 72 10 50 C9 33 19 19 38 13Z", c.body, c.line)}
+      ${F("M22 34 C27 28 34 30 33 37 C32 43 27 44 25 49 C22 54 16 50 17 44 C18 40 20 37 22 34Z M98 34 C93 28 86 30 87 37 C88 43 93 44 95 49 C98 54 104 50 103 44 C102 40 100 37 98 34Z M33 62 C37 56 45 57 46 63 C47 69 53 69 53 75 C52 80 44 79 39 75 C34 72 31 67 33 62Z M87 62 C83 56 75 57 74 63 C73 69 67 69 67 75 C68 80 76 79 81 75 C86 72 89 67 87 62Z", c.shade)}</g>
+    ${face(c, 34, 14, 5, 7)}`,
+
+  // Electric Ray — disc of a coin with glowing charge organs in both wings, sparks jumping off the rim, fan tail
+  electricray: (c) => { const SP = "#ffe45c", bolt = (x, y, s) => P(`M${x} ${y} l${-5 * s} 9 l${4.5 * s} 0 l${-3.5 * s} 9 l${9.5 * s} -12 l${-4.5 * s} 0 l${4 * s} -6Z`, SP, c.line, 1.8); return `
+    ${L("M16 26 l5 3 l-1 -7 l6 5 M104 26 l-5 3 l1 -7 l-6 5 M7 70 l6 -1 l-3 6 l7 -2 M113 70 l-6 -1 l3 6 l-7 -2", SP, 2.4)}
+    <g class="tail-wag">${P("M54 84 C54 92 50 98 42 104 C50 111 70 111 78 104 C70 98 66 92 66 84Z", c.shade, c.line)}${L("M56 98 L53 106 M64 98 L67 106 M60 98 L60 108", c.line, 1.5, 0.6)}</g>
+    <g class="breathe"><circle cx="60" cy="53" r="39" fill="${c.body}"/>${F("M26 72 C42 88 78 88 94 72 C86 86 74 92 60 92 C46 92 34 86 26 72Z", c.shade, 0.6)}
+      <ellipse cx="36" cy="60" rx="10" ry="16" fill="${c.shade}"/><ellipse cx="84" cy="60" rx="10" ry="16" fill="${c.shade}"/>${bolt(37, 50, 1)}${bolt(83, 50, -1)}
+      <circle cx="60" cy="53" r="39" fill="none" stroke="${c.line}" stroke-width="2.4"/>${L("M60 70 L60 82", c.line, 1.6, 0.5)}</g>
+    ${face(c, 34, 12, 5.2, 6)}`; },
+
+  // Bat Ray — bat-wing outline with scalloped trailing edge, stout raised head, long whip tail in a loose S
+  batray: (c) => { const d = "M60 13 C70 13 76 19 77 28 C86 26 96 26 106 31 C112 42 113 54 111 66 C105 61 98 61 93 67 C88 65 82 68 79 75 C73 80 67 82 60 82 C53 82 47 80 41 75 C38 68 32 65 27 67 C22 61 15 61 9 66 C7 54 8 42 14 31 C24 26 34 26 43 28 C44 19 50 13 60 13Z"; return `
+    <g class="tail-wag">${tube("M60 80 C56 90 72 94 66 102 C60 110 44 106 32 108", c.shade, c.line, 3)}</g>
+    ${P("M48 78 C43 84 44 91 49 94 C55 92 58 87 58 81Z", c.shade, c.line, 2)}${P("M72 78 C77 84 76 91 71 94 C65 92 62 87 62 81Z", c.shade, c.line, 2)}
+    <g class="breathe">${F(d, c.body)}${L("M43 34 C32 38 20 48 11 61 M43 40 C36 48 31 56 28 65 M77 34 C88 38 100 48 109 61 M77 40 C84 48 89 56 92 65", c.shade, 2.6)}
+      ${F("M46 50 C52 58 68 58 74 50 C74 64 68 74 60 76 C52 74 46 64 46 50Z", c.shade, 0.6)}${P(d, "none", c.line)}</g>
+    ${face(c, 30, 11, 5, 6)}`; },
+
+  // Devil Ray — two curled horns in front of a wide mouth, crescent wings swept back to fine tips, white collar mark
+  devilray: (c) => { const horn = P("M44 34 C36 28 34 16 40 8 C44 9 45 12 44 15 C44 20 49 24 54 27Z", c.shade, c.line), d = "M60 26 C68 26 75 28 80 33 C94 37 108 50 112 72 C102 64 92 64 84 70 C78 76 70 80 60 80 C50 80 42 76 36 70 C28 64 18 64 8 72 C12 50 26 37 40 33 C45 28 52 26 60 26Z"; return `
+    <g class="tail-wag">${tube("M60 78 C61 90 58 100 60 112", c.shade, c.line, 2.4)}</g>
+    ${horn}${mirror(horn)}${P("M50 76 C46 82 47 88 51 90 C56 88 58 84 58 79Z", c.shade, c.line, 2)}${P("M70 76 C74 82 73 88 69 90 C64 88 62 84 62 79Z", c.shade, c.line, 2)}
+    <g class="breathe">${F(d, c.body)}${F("M28 48 C38 50 46 56 52 60 C44 62 34 60 24 58 C25 54 26 51 28 48Z M92 48 C82 50 74 56 68 60 C76 62 86 60 96 58 C95 54 94 51 92 48Z", tint(c.body, 0.7))}${F("M54 66 C58 68 62 68 66 66 L63 78 L57 78Z", c.shade)}${P(d, "none", c.line)}</g>
+    <g class="head-tilt">${look(c, 44, 41, 4.8)}${look(c, 76, 41, 4.8)}${P("M50 36 C54 33 66 33 70 36 C69 46 51 46 50 36Z", INK, c.line, 2)}${F("M54 41.5 C57 39.5 63 39.5 66 41.5 C63 44 57 44 54 41.5Z", "#e8798a")}</g>`; },
+
+  // Blue Shark — the slender one: long tapering snout, very long wing-like pectorals, large eye, deep back, white belly
+  blueshark: (c) => `<g transform="translate(7.4 4) scale(.92)">
+    ${tail(c, 22, 50, 0.85, -6)}
+    ${P("M48 46 C48 36 44 28 38 21 C51 23 62 32 68 44Z", c.shade, c.line)}${P("M28 47 L25 40 L36 45Z", c.shade, c.line, 1.8)}${P("M36 60 L29 73 L48 68Z", c.shade, c.line, 1.8)}
+    <g class="breathe">
+      ${swimmer(c, "22 46", "C38 45 56 41 76 42 C94 43 106 50 114 58", "114 58", "C106 68 92 74 74 74 C52 74 36 66 22 54", "C42 64 62 66 80 65 C94 64 106 61 114 58",
+        F("M22 46 C38 45 56 41 76 42 C94 43 106 50 114 58 C92 51 56 51 22 50Z", c.shade, 0.75), "#fff")}
+      ${gills(c, 78, 52, 11)}
+      ${P("M72 64 C74 82 64 100 45 110 C42 92 46 76 57 63Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <ellipse cx="66" cy="62" rx="21" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <ellipse cx="64" cy="65" rx="13" ry="8" fill="${B}" opacity=".45"/>
-      <path d="M78 52 Q88 48 94 54 Q90 60 82 60 Q78 56 78 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M84 60 Q94 60 96 64 Q90 70 82 68 Q80 63 84 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      ${eye(82, 55, 2.3, E)}${eye(82, 66, 2.3, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 92, 54, 4.2)}${L("M107 63 Q99 68 91 65", c.line, 2)}</g></g>`,
 
-  // Devil Ray — sleek dark manta-kin with two forward-pointing cephalic HORNS, pointed wings, whip tail
-  devilray: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag">
-      ${tube("M46 62 Q26 61 8 61", c.shade, c.line, 2.4)}
-      <path d="M60 55 Q40 24 12 20 Q28 42 50 57 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M60 69 Q40 100 12 104 Q28 82 50 67 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
+  // Leopard Shark — slim and easygoing: dark hollow saddles over the back with round spots between them, small mouth
+  leopardshark: (c) => { const E = tint(c.body, 0.25), sad = (x, y, w, h) => P(`M${x} ${y} C${x + 1} ${y + h} ${x + w - 1} ${y + h} ${x + w} ${y - 1}Z`, E, c.shade, 3); return `<g transform="rotate(8 60 60)">
+    <g class="tail-wag">${P("M30 54 C22 46 14 38 6 35 C6 41 9 44 12 46 C12 53 13 58 15 63 C21 66 28 66 33 64Z", c.shade, c.line)}</g>
+    ${P("M56 42 C55 32 51 25 46 20 C58 21 69 30 73 41Z", c.shade, c.line)}${P("M36 49 C35 41 32 36 28 32 C39 32 47 38 50 46Z", c.shade, c.line)}${P("M38 70 C36 78 38 83 42 86 C48 82 52 77 54 73Z", c.shade, c.line, 2)}
+    <g class="breathe">
+      ${swimmer(c, "26 53", "C40 45 62 38 82 40 C100 42 111 52 113 62", "113 62", "C109 73 95 79 78 79 C56 79 38 72 26 63", "C46 72 70 73 88 70 C98 68 106 66 113 62",
+        sad(36, 49, 9, 12) + sad(51, 44, 12, 15) + sad(68, 42.5, 12, 12) + dots([[33, 60, 1.8], [48, 61, 2.4], [66, 58, 2.4], [58, 65, 2], [76, 62, 2.2], [40, 65, 1.8], [87, 47, 2]], c.shade))}
+      ${L("M88 55 q-3 6 0 12 M83 56 q-3 5 0 11", c.line, 1.7)}
+      ${P("M76 71 C78 84 70 97 56 102 C51 91 54 79 62 70Z", c.shade, c.line)}
     </g>
-    <g class="breathe">
-      <ellipse cx="66" cy="62" rx="21" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <path d="M56 54 Q66 50 78 54 Q66 58 56 56 Z" fill="${B}" opacity=".5"/>
-      <ellipse cx="64" cy="66" rx="13" ry="7" fill="${B}" opacity=".4"/>
-      <path d="M82 56 Q96 50 106 46 Q100 56 90 60 Q84 60 82 56 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M82 68 Q96 74 106 78 Q100 68 90 64 Q84 64 82 68 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      ${eye(82, 56, 2.3, E)}${eye(82, 68, 2.3, E)}
-    </g>`; },
-
-  // Blue Shark — extremely slim body, long conical snout, and very long sickle PECTORAL fins
-  blueshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M30 62 L10 42 Q18 62 10 84 L28 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M28 62 Q44 52 78 53 Q100 54 113 61 Q100 69 78 71 Q44 72 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 69 Q68 77 111 63 Q68 74 40 69 Z" fill="${B}"/>
-      <path d="M56 52 L62 34 L70 53 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M78 70 Q58 92 42 96 Q64 84 72 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 90, 56)}
-      ${grin(c, 98, 66, 4)}
-      ${eye(98, 56, 2.8, E)}
-    </g>`; },
-
-  // Leopard Shark — slim body decorated with dark rounded SADDLE bands and scattered spots
-  leopardshark: (c) => { const E = eyeInk(c), B = belly(c); return `
-    <g class="tail-wag"><path d="M30 62 L11 42 Q19 62 11 82 L28 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M28 62 Q40 49 70 50 Q95 51 107 61 Q95 71 70 74 Q40 75 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 71 Q68 80 105 65 Q68 77 40 71 Z" fill="${B}"/>
-      ${[40, 52, 64, 76].map((x) => `<path d="M${x} 50 q7 -1 8 6 q-1 5 -8 5 q-6 -1 -6 -6 q0 -5 6 -5 Z" fill="none" stroke="${c.shade}" stroke-width="2.8" opacity=".75"/>`).join("")}
-      ${[[46, 66], [58, 68], [70, 66], [82, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c.shade}" opacity=".7"/>`).join("")}
-      <path d="M52 49 L60 30 L72 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 71 L62 90 L88 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${gills(c, 86, 55)}
-      ${grin(c, 91, 66, 5)}
-      ${eye(94, 55, 2.6, E)}
-    </g>`; },
+    <g class="head-tilt">${look(c, 98, 55, 4)}${L("M111 67 Q105 72 98 70", c.line, 2)}</g></g>`; },
 };
-
-export const ROSTER_SHARKSRAYS = [
-  { n: "Tiger Shark",    e: "🦈", tier: 3, float: true },
-  { n: "Bull Shark",     e: "🦈", tier: 3, float: true },
-  { n: "Nurse Shark",    e: "🦈", tier: 2, float: true },
-  { n: "Reef Shark",     e: "🦈", tier: 2, float: true },
-  { n: "Blacktip Shark", e: "🦈", tier: 2, float: true },
-  { n: "Mako Shark",     e: "🦈", tier: 3, float: true },
-  { n: "Thresher Shark", e: "🦈", tier: 3, float: true },
-  { n: "Wobbegong",      e: "🦈", tier: 2, float: true },
-  { n: "Angel Shark",    e: "🦈", tier: 2, float: true },
-  { n: "Sawfish",        e: "🌊", tier: 3, float: true },
-  { n: "Guitarfish",     e: "🌊", tier: 2, float: true },
-  { n: "Eagle Ray",      e: "🌊", tier: 3, float: true },
-  { n: "Cownose Ray",    e: "🌊", tier: 2, float: true },
-  { n: "Spotted Ray",    e: "🌊", tier: 2, float: true },
-  { n: "Torpedo Ray",    e: "🌊", tier: 2, float: true },
-  { n: "Electric Ray",   e: "🌊", tier: 2, float: true },
-  { n: "Bat Ray",        e: "🌊", tier: 2, float: true },
-  { n: "Devil Ray",      e: "🌊", tier: 3, float: true },
-  { n: "Blue Shark",     e: "🦈", tier: 2, float: true },
-  { n: "Leopard Shark",  e: "🦈", tier: 2, float: true },
-];

@@ -1,444 +1,329 @@
 // pets-art/crustaceans.js — BESPOKE hand-drawn SVG art for the CRUSTACEANS & MOLLUSKS batch of NADO Pets.
 // Each entry: slug -> (c) => "<svg inner markup string>" for <svg viewBox="0 0 120 120">.
 // Coat: c.body (main fill), c.shade (underside/accent), c.line (outline). ALL aquatic => float:true, so no
-// ground shadow (matches sea.js / reef.js). ONE continuous silhouette per body; claws/legs/antennae/cirri
-// are rooted INSIDE the body so nothing floats. Two-tone shading + a clean cute face on every one.
-// Helpers from ../pets-draw.js. Fixed white pearl/tooth accents only; nose/eyes = INK/eyeInk.
-import { INK, ceye, eye, eyes, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// ground shadow (matches sea.js / reef.js). Limbs are rooted INSIDE the body so nothing floats; x,y in [6,114].
+// Helpers from ../pets-draw.js. Decapods show their claws and walking legs in the animal's own number.
+import { tube, INK, mirror, tint, deepen, belly, lum } from "../pets-draw.js";
 
-const PEARL = "#f5f2ea"; // nacre / pearl
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${+o.toFixed(1)}"` : ""}/>`;
+const L = (d, l, w = 2, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${+o.toFixed(1)}"` : ""}/>`;
+const O = (x, y, rx, ry, f, o = 1) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"${o < 1 ? ` opacity="${+o.toFixed(1)}"` : ""}/>`;
+const both = (s) => s + mirror(s);
+// feelers and other bare lines: the coat's outline, lifted when it would sink into the dark page
+const wire = (c) => lum(c.line) >= 0.2 ? c.line : lum(c.body) < 0.32 ? tint(c.body, 0.25) : c.body;
+// a big glossy eye with a white rim, readable on every coat; blinks
+const look = (x, y, r, dx = 0) => `<g class="blink"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width="1.4"/><circle cx="${x + dx}" cy="${y}" r="${(r * 0.66).toFixed(1)}" fill="${INK}"/><circle cx="${(x + dx - r * 0.24).toFixed(1)}" cy="${(y - r * 0.28).toFixed(1)}" r="${(r * 0.26).toFixed(1)}" fill="#fff"/></g>`;
+const grin = (x, y, w = 4, h = 4, col = INK) => L(`M${x - w} ${y} q${w} ${h} ${2 * w} 0`, col, 1.7);
+const blush = (x1, x2, y, r = 2.8) => O(x1, y, r, +(r * 0.7).toFixed(1), "#ff7d7d", 0.5) + O(x2, y, r, +(r * 0.7).toFixed(1), "#ff7d7d", 0.5);
+
+const PEARL = "#f7f3ea"; // nacre / pearl
 
 export const ART_CRUSTACEANS = {
-  // Krill — tiny translucent shrimp: curved body, big single eye, feathery swimmerets, tail fan, long antennae
-  krill: (c) => { const E = eyeInk(c), B = belly(c);
-    const legs = Array.from({ length: 6 }, (_, i) => `<path d="M${42 + i * 7} 68 q-2 8 -4 11 M${44 + i * 7} 68 q1 9 0 12 M${46 + i * 7} 68 q3 8 4 10" stroke="${c.line}" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/>`).join("");
+  // Krill — glassy little swimmer facing right: huge dark eye, feathery basket of legs, glowing spots along the belly, food showing pink through the shell
+  krill: (c) => { const G = wire(c), T = tint(c.body, 0.3);
+    return `
+    <g class="tail-wag">${P("M24 84 C14 80 9 86 8 94 C14 94 18 94 22 92 C18 98 20 104 25 108 C30 104 33 96 32 88 Z", c.shade, G, 2.2)}${L("M24 88 L14 90 M27 91 L25 101", G, 1.3, 0.7)}</g>
+    <g class="tail-wag">${[36, 43, 50, 57].map((x, i) => tube(`M${x} ${80 - i * 5} q1 7 -4 12`, c.shade, G, 2.6)).join("")}</g>
+    ${[64, 69, 74, 79, 84, 89].map((x) => L(`M${x} 72 q5 11 -1 24 M${x + 2} 80 l5 5 M${x + 2} 87 l4 5`, G, 1.8)).join("")}
+    ${L("M100 46 C108 34 110 20 104 9 M96 44 C100 32 98 18 90 9 M104 56 C110 62 112 72 110 82", G, 2.2)}
+    <g class="breathe">
+      ${P("M22 92 C18 88 20 82 26 78 C38 68 46 48 62 40 C76 34 94 36 104 46 L112 48 L107 55 C108 66 98 76 84 78 C68 80 58 78 48 84 C40 90 28 96 22 92 Z", c.body, G, 2.5)}
+      ${F("M62 58 C68 46 84 44 92 52 C88 64 72 70 62 58 Z", "#e8697d", 0.55)}
+      ${L("M32 74 Q34 84 38 90 M40 63 Q44 74 49 83 M48 52 Q52 66 58 79 M57 44 Q58 60 66 76", T, 2)}${L("M68 41 Q80 37 92 41", "#fff", 2.4, 0.5)}
+      ${[[34, 87], [45, 81.5], [56, 77], [68, 75]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#ffd76a"/>`).join("")}
+    </g>
+    <g class="head-tilt">${look(94, 54, 8.6, 1)}${blush(84, 84, 65, 2.8)}${grin(95, 67.5, 3.6, 3.6, "#fff")}</g>`; },
+
+  // Barnacle — a little volcano of overlapping plates cemented to a rock, two lids parted at the top, feathery curled legs combing the water
+  barnacle: (c) => { const f = (d, t) => L(d, wire(c), 2.8) + L(t, wire(c), 1.7);
     return `
     <g class="tail-wag">
-      <path d="M40 62 Q22 50 12 54 Q22 60 16 62 Q22 64 12 70 Q22 74 40 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M38 62 L16 55 M38 62 L14 62 M38 62 L16 69" fill="none" stroke="${c.line}" stroke-width="1" opacity=".5"/>
+      ${both(f("M58 40 C56 28 50 16 38 12 C32 11 29 15 32 18", "M57 32 l-7 2 M54 25 l-7 2 M49 19 l-7 3 M56 27 l3 -5 M51 20 l2 -6") + f("M54 42 C48 32 38 26 26 28 C21 29 20 34 24 35", "M48 34 l-5 5 M42 30 l-5 5 M35 28 l-4 5 M45 31 l1 -6"))}
+      ${f("M60 40 V14 C60 8 66 7 68 11", "M60 32 l-5 -4 M60 32 l5 -4 M60 25 l-5 -4 M60 25 l5 -4 M60 18 l-4 -4")}
     </g>
-    <g class="tail-wag">${legs}</g>
+    ${P("M8 104 C10 97 18 98 22 97 L98 97 C103 98 111 97 112 105 Q110 112 100 112 H20 Q9 112 8 104 Z", "#6d7683", "#3d4551", 2.4)}
     <g class="breathe">
-      <path d="M34 54 Q56 46 78 50 Q92 53 92 62 Q92 71 78 74 Q56 78 34 70 Q26 62 34 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 69 Q60 74 82 70 Q60 76 40 69 Z" fill="${B}" opacity=".85"/>
-      ${[48, 58, 68, 78].map((x) => `<path d="M${x} 52 q-2 10 0 20" stroke="${c.line}" stroke-width="1.1" fill="none" opacity=".5"/>`).join("")}
-    </g>
-    <g class="head-tilt">
-      <path d="M88 54 Q100 46 110 40 M90 58 Q102 52 112 48" fill="none" stroke="${c.line}" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>
-      ${eye(84, 58, 3.8, E)}
-      ${smile(90, 65, 2.2, E)}
+      ${P("M38 42 Q60 32 82 42 Q80 52 60 52 Q40 52 38 42 Z", deepen(c.shade, 0.5), c.line, 2.2)}
+      ${P("M42 46 L49 39 L60 47 L71 39 L78 46 Q70 56 60 56 Q50 56 42 46 Z", c.shade, c.line, 2)}
+      ${P("M38 42 C30 60 20 82 15 102 Q24 106 34 105 L46 49 Z", c.shade, c.line, 2.5)}${P("M82 42 C90 60 100 82 105 102 Q96 106 86 105 L74 49 Z", c.shade, c.line, 2.5)}
+      ${P("M43 45 Q60 58 77 45 C84 64 90 86 92 105 Q60 112 28 105 C30 86 36 64 43 45 Z", c.body, c.line, 2.6)}
+      ${L("M50 54 Q42 78 40 102 M70 54 Q78 78 80 102 M29 72 Q24 86 21 98 M91 72 Q96 86 99 98", c.shade, 2)}${L("M43 56 Q37 72 35 86", tint(c.body, 0.5), 3)}
+      ${look(49, 78, 6.6)}${look(71, 78, 6.6)}${blush(42, 78, 88, 3.2)}${grin(60, 88, 4.6, 4.8)}
     </g>`; },
 
-  // Barnacle — volcano-cone shell of overlapping plates, dark aperture at the top, feathery cirri sweeping out
-  barnacle: (c) => { const E = eyeInk(c), B = belly(c);
-    const cirri = [[-24, -22], [-13, -30], [0, -34], [13, -30], [24, -22]].map(([dx, dy]) => {
-      const ex = 60 + dx, ey = 44 + dy, cx = 60 + dx * 0.45, cy = 44 + dy * 0.6;
-      const bx = dx > 0 ? -4 : 4;
-      return `<path d="M60 45 Q${cx.toFixed(0)} ${cy.toFixed(0)} ${ex} ${ey}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-        <path d="M${cx.toFixed(0)} ${cy.toFixed(0)} l${bx} -2 M${((cx + ex) / 2).toFixed(0)} ${((cy + ey) / 2).toFixed(0)} l${bx} -2 M${ex} ${ey} l${bx} -2" stroke="${c.line}" stroke-width="1" stroke-linecap="round" opacity=".8"/>`;
-    }).join("");
+  // Crayfish — from above, like a small stream lobster: two big knobbed claws, long feelers, four pairs of walking legs, ringed tail and fan
+  crayfish: (c) => {
+    const claw = tube("M46 50 C36 52 28 48 25 38", c.shade, c.line, 5) + P("M24 42 C12 38 7 26 12 10 C15 7 18 9 18 13 C18 20 20 25 23 26 C25 20 26 14 30 10 C34 9 36 13 35 19 C35 32 32 41 24 42 Z", c.body, c.line, 2.4) + `<circle cx="19" cy="32" r="1.5" fill="${c.shade}"/><circle cx="25" cy="34" r="1.5" fill="${c.shade}"/>`;
     return `
-    <g class="tail-wag">${cirri}</g>
+    ${both(L("M54 34 C50 20 46 12 40 7", wire(c), 2) + tube("M46 58 L30 58 L20 66", c.shade, c.line, 2.8) + tube("M45 63 L29 67 L20 77", c.shade, c.line, 2.8) + tube("M46 68 L32 76 L25 87", c.shade, c.line, 2.8) + tube("M48 72 L38 84 L33 95", c.shade, c.line, 2.8) + claw)}
+    <g class="tail-wag">
+      ${both(P("M56 97 C46 94 38 98 37 105 C42 112 52 111 58 104 Z", c.shade, c.line, 2.2))}${P("M54 96 H66 L69 110 Q60 115 51 110 Z", c.body, c.line, 2.2)}
+      ${[[92, 9], [86, 10.5], [79.5, 12], [73, 13]].map(([y, w]) => P(`M${60 - w} ${y - 5} H${60 + w} Q${62 + w} ${y + 1} ${59 + w} ${y + 5} Q60 ${y + 8} ${61 - w} ${y + 5} Q${58 - w} ${y + 1} ${60 - w} ${y - 5} Z`, y === 86 || y === 73 ? c.body : tint(c.body, 0.25), c.line, 2)).join("")}
+    </g>
     <g class="breathe">
-      <path d="M26 104 L46 46 Q60 40 74 46 L94 104 Q60 112 26 104 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M60 108 L60 46 M46 104 Q52 74 50 47 M74 104 Q68 74 70 47 M35 104 Q45 74 48 55 M85 104 Q75 74 72 55" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".5"/>
-      <path d="M30 100 Q60 108 90 100 Q60 96 30 100 Z" fill="${B}" opacity=".7"/>
-      <ellipse cx="60" cy="46" rx="15" ry="6" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2"/>
-      <ellipse cx="60" cy="46" rx="9" ry="3.4" fill="${deepen(c.body, 0.45)}"/>
+      ${P("M60 22 L65 32 C75 36 79 48 77 62 Q75 72 60 73 Q45 72 43 62 C41 48 45 36 55 32 Z", c.body, c.line, 2.6)}
+      ${L("M46 58 Q60 66 74 58", c.shade, 2.4)}${L("M60 62 V71", c.shade, 2)}
+    </g>
+    <g class="head-tilt">${look(51, 42, 5.8)}${look(69, 42, 5.8)}${blush(48, 72, 51, 2.4)}${grin(60, 49, 3.8, 4)}</g>`; },
+
+  // Prawn — side view facing right: humped see-through body with stripes, toothed beak over the eye, tail curled under, feelers sweeping right back
+  prawn: (c) => `
+    ${L("M98 50 C100 26 70 8 14 16 M100 54 C112 40 100 14 60 8", wire(c), 2)}
+    <g class="tail-wag">${P("M34 92 C22 90 12 94 8 103 C14 107 20 107 24 105 C24 109 30 112 36 111 C42 106 44 98 42 92 Z", c.shade, c.line, 2.3)}${L("M34 96 L18 102 M37 98 L32 107", c.line, 1.3, 0.6)}</g>
+    ${[46, 54, 62].map((x, i) => tube(`M${x} ${84 - i * 2} q4 8 -2 13`, c.shade, c.line, 3)).join("")}
+    ${tube("M68 76 L70 90 L64 102", c.body, c.line, 2.6)}${tube("M74 76 L78 92 L73 106", c.body, c.line, 2.6)}${tube("M80 75 L87 91 L83 107", c.body, c.line, 2.6)}${tube("M86 73 L96 87 L94 103", c.body, c.line, 2.6)}${tube("M91 70 L104 80 L106 95", c.body, c.line, 2.6)}
+    <g class="breathe">
+      ${P("M32 96 C22 86 18 66 26 50 C34 34 54 28 74 34 L112 34 C108 42 106 44 104 48 C108 62 98 76 80 78 C66 80 56 78 48 78 C42 82 44 90 42 96 Q37 100 32 96 Z", c.body, c.line, 2.6)}
+      ${L("M84 34 l3 -5 l4 5 l4 -4 l3 4 l4 -4 l3 4", c.line, 2)}
+      ${F("M46 76 Q66 80 90 72 Q86 77 78 77 Q62 79 48 77 Z", tint(c.body, 0.5))}
+      ${L("M24 62 Q34 64 44 78 M30 44 Q42 54 50 77 M44 34 Q54 50 58 77 M58 31 Q68 50 66 78", c.shade, 3)}${L("M22 80 Q32 78 43 86", c.shade, 3)}${L("M36 42 Q46 34 58 34", tint(c.body, 0.6), 2.8)}
+    </g>
+    <g class="head-tilt">${look(92, 51, 7, 0.8)}${blush(80, 80, 60, 3)}${grin(93, 64, 4, 4)}</g>`,
+
+  // Mantis Shrimp — a reef boxer facing right: eyes on tall stalks with a dark band, folded orange clubs, banded armour, spotted paddle tail
+  mantisshrimp: (c) => { const A = "#ff8a3c", T = "#35c9b5";
+    const swivel = (x, y, s) => `${tube(`M${x + s} 46 L${x} ${y + 4}`, T, c.line, 4)}${look(x, y, 7.4, 0.6)}`;
+    return `
+    <g class="tail-wag">${P("M28 74 C16 66 8 72 7 84 C8 96 14 104 24 104 C32 100 36 90 36 82 Z", T, c.line, 2.4)}${L("M26 82 L13 82 M27 88 L17 96", c.line, 1.6)}<circle cx="16" cy="77" r="2.6" fill="${INK}"/><circle cx="15" cy="89" r="2.6" fill="${INK}"/><circle cx="25" cy="97" r="2.6" fill="${INK}"/></g>
+    ${[34, 42, 50, 58].map((x) => tube(`M${x} 88 q2 7 -3 12`, A, c.line, 3)).join("")}${[67, 74, 81].map((x) => tube(`M${x} 82 L${x + 3} 96 L${x - 1} 108`, c.shade, c.line, 2.8)).join("")}
+    <g class="breathe">
+      ${P("M24 78 C28 60 44 50 62 48 C76 46 90 46 100 52 C108 60 106 72 96 78 C80 88 58 94 36 92 Q22 90 24 78 Z", c.body, c.line, 2.6)}
+      ${["M31 65 Q37 78 34 91", "M40 57 Q48 74 45 92", "M50 52 Q59 72 57 91", "M60 49 Q70 68 69 88"].map((d) => L(d, c.line, 2.2) + `<g>${L(d.replace(/^M(\d+)/, (_, x) => `M${+x + 4}`).replace(/Q(\d+)/, (_, x) => `Q${+x + 4}`).replace(/ (\d+) (\d+)$/, (_, x, y) => ` ${+x + 4} ${y - 1}`), T, 2.4)}</g>`).join("")}
+      ${P("M70 48 C82 44 98 46 104 54 C106 66 98 76 84 80 Q76 72 76 62 Q74 54 70 48 Z", c.shade, c.line, 2.4)}
     </g>
     <g class="head-tilt">
-      ${eye(51, 76, 3.6, E)}${eye(69, 76, 3.6, E)}
-      ${smile(60, 82, 3, E)}
+      ${L("M104 54 C108 44 112 40 113 30", wire(c), 2.2)}${P("M102 56 C108 50 113 53 113 61 C110 66 105 64 102 56 Z", T, c.line, 2)}
+      ${swivel(84, 30, 4)}${swivel(102, 30, -4)}
+      ${blush(80, 80, 62, 3)}${grin(91, 60, 4.4, 5)}
+    </g>
+    ${tube("M84 78 L98 86", c.shade, c.line, 5)}${P("M96 90 C88 84 90 76 98 77 C106 78 113 86 113 95 C112 102 104 104 101 98 Z", A, c.line, 2.4)}${tube("M78 80 L88 92", c.body, c.line, 5)}${P("M84 98 C76 90 80 83 87 85 C96 87 103 96 102 104 C100 111 92 110 90 104 Z", A, c.line, 2.4)}`; },
+
+  // Horseshoe Crab — from above: a great horseshoe shield with eyes set wide, spined middle plate, long stiff tail spike
+  horseshoecrab: (c) => `
+    <g class="tail-wag">${P("M55 84 L60 113 L65 84 Z", c.shade, c.line, 2.3)}</g>
+    <g class="breathe">
+      ${both(L("M37 74 L27 80 M40 81 L31 88 M44 87 L37 95 M49 92 L44 100", c.line, 3.6) + L("M37 74 L28 79.5 M40 81 L32 87 M44 87 L38 94 M49 92 L45 98.5", tint(c.body, 0.4), 1.4))}
+      ${P("M34 62 L38 78 L46 90 L56 96 Q60 90 64 96 L74 90 L82 78 L86 62 Z", c.shade, c.line, 2.5)}${L("M60 66 V88 M49 68 Q50 78 54 86 M71 68 Q70 78 66 86", c.line, 2, 0.7)}
+      ${P("M60 9 C92 9 111 32 110 62 C109 74 104 82 98 87 C96 76 90 69 80 68 Q60 63 40 68 C30 69 24 76 22 87 C16 82 11 74 10 62 C9 32 28 9 60 9 Z", c.body, c.line, 2.6)}
+      ${F("M18 62 C17 38 34 18 60 17 C86 18 103 38 102 62 Q102 69 99 74 C96 66 90 62 81 61 Q60 57 39 61 C30 62 24 66 21 74 Q18 69 18 62 Z", tint(c.body, 0.16))}
+      ${L("M60 17 V30 M38 58 Q30 44 40 28 M82 58 Q90 44 80 28", c.shade, 2.4)}${L("M26 40 Q34 26 48 21", "#fff", 3, 0.45)}
+    </g>
+    <g class="head-tilt">${look(46, 42, 6.8)}${look(74, 42, 6.8)}${blush(39, 81, 51, 3)}${grin(60, 50, 4.6, 4.8)}</g>`,
+
+  // Spider Crab — a small knobbly pear of a body up on eight immensely long jointed legs, two slim claws held in front
+  spidercrab: (c) => { const leg = (d) => tube(d, c.body, c.line, 3.2);
+    const claw = tube("M48 74 L36 84 L44 94", c.shade, c.line, 3.4) + P("M42 90 C48 89 52 94 54 103 L50 100 L48 107 C42 103 39 96 42 90 Z", c.body, c.line, 2);
+    return `
+    ${both(leg("M46 58 L28 28 L30 8") + leg("M44 63 L20 40 L10 20") + leg("M44 68 L18 62 L9 86") + leg("M46 73 L24 80 L18 109"))}
+    ${both(claw)}
+    <g class="breathe">
+      ${P("M52 32 L50 24 L56 29 L60 25 L64 29 L70 24 L68 32 C76 38 82 50 82 62 C82 76 72 84 60 84 C48 84 38 76 38 62 C38 50 44 38 52 32 Z", c.body, c.line, 2.6)}
+      ${[[49, 42], [60, 38], [71, 42], [55, 47], [65, 47]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${tint(c.body, 0.5)}" stroke="${c.line}" stroke-width="1.2"/>`).join("")}
+      ${F("M41 70 Q60 86 79 70 Q74 82 60 82 Q46 82 41 70 Z", c.shade)}
+    </g>
+    <g class="head-tilt">${look(51, 60, 6.6)}${look(69, 60, 6.6)}${blush(45, 75, 69, 2.8)}${grin(60, 69, 4.4, 4.6)}</g>`; },
+
+  // King Crab — a spiked fortress: wide thorny shell, three pairs of long thorny legs and two claws, the right one much bigger
+  kingcrab: (c) => { const S = tint(c.body, 0.55);
+    const thorn = (d) => P(d, S, c.line, 1.4);
+    const leg = (d, t) => tube(d, c.body, c.line, 6) + thorn(t);
+    const legs = leg("M38 60 L17 40 L10 58", "M27 45 l-1 -7 l-4 4 Z M18 37 l-4 -5 l-1 6 Z M11 46 l-5 -1 l3 5 Z") + leg("M36 70 L16 66 L9 86", "M27 65 l-1 -6 l-4 5 Z M12 73 l-5 -1 l3 6 Z") + leg("M40 80 L24 88 L22 108", "M31 82 l-5 -4 l-1 6 Z M21 94 l-5 0 l4 5 Z");
+    return `
+    ${both(legs)}
+    ${tube("M44 82 L38 96", c.shade, c.line, 6)}${P("M36 90 C44 90 50 96 50 104 L45 101 L42 109 C34 108 30 100 32 94 Q33 90 36 90 Z", c.shade, c.line, 2.2)}
+    ${tube("M78 80 L84 90", c.shade, c.line, 7)}${P("M86 84 C96 86 100 96 95 106 C90 113 80 112 74 105 L82 102 L72 97 C70 89 78 83 86 84 Z", c.shade, c.line, 2.4)}${L("M89 90 Q93 96 90 102", S, 2)}
+    <g class="breathe">
+      ${thorn("M32 62 L23 60 L33 54 Z M35 48 L27 42 L39 42 Z M44 37 L40 26 L51 32 Z M55 31 L60 18 L65 31 Z M69 32 L80 26 L76 37 Z M81 42 L93 42 L85 48 Z M87 54 L97 60 L88 62 Z")}
+      ${P("M60 29 C78 29 91 44 91 62 C91 78 78 87 60 87 C42 87 29 78 29 62 C29 44 42 29 60 29 Z", c.body, c.line, 2.6)}
+      ${F("M33 72 Q60 90 87 72 Q80 85 60 85 Q40 85 33 72 Z", c.shade)}
+      ${thorn("M46 46 l3 -7 l4 6 Z M57 42 l3 -7 l4 7 Z M67 45 l4 -6 l3 7 Z")}
+    </g>
+    <g class="head-tilt">${look(49, 60, 6.8)}${look(71, 60, 6.8)}${blush(41, 79, 69, 3)}${grin(60, 69, 4.6, 5)}</g>`; },
+
+  // Coconut Crab — the giant land crab cracking its supper: broad shell with a ribbed rear, two crushing claws around a coconut, thick pointed legs
+  coconutcrab: (c) => { const T = tint(c.body, 0.45);
+    const legs = tube("M34 52 L19 34 L12 52", c.body, c.line, 7) + tube("M32 62 L17 58 L13 82", c.body, c.line, 7) + tube("M38 72 L22 84 L20 107", c.body, c.line, 6.4);
+    const claw = tube("M34 70 L25 82 L34 92", c.shade, c.line, 9) + P("M28 84 C38 78 48 84 49 94 L43 95 L49 101 C46 110 36 113 29 107 C22 100 21 89 28 84 Z", c.body, c.line, 2.5) + L("M29 91 Q28 98 33 103", T, 2.4);
+    return `
+    ${both(legs + L("M46 36 C40 24 34 18 24 16", wire(c), 2.2))}
+    <g class="breathe">
+      ${P("M38 30 C40 14 50 8 60 8 C70 8 80 14 82 30 Z", c.shade, c.line, 2.5)}${L("M43 21 Q60 14 77 21", c.line, 2)}
+      ${P("M60 24 C80 24 93 36 92 54 C91 72 78 81 60 81 C42 81 29 72 28 54 C27 36 40 24 60 24 Z", c.body, c.line, 2.6)}
+      ${L("M34 44 Q44 34 53 41 Q60 46 67 41 Q76 34 86 44", c.shade, 2.6)}${L("M42 31 Q50 27 58 28", T, 3)}
+    </g>
+    <circle cx="60" cy="94" r="17" fill="#7a4d29" stroke="#3f2612" stroke-width="2.5"/>${L("M50 88 l-3 6 M57 104 l-6 -3 M66 105 l6 -4 M71 88 l3 6", "#a8734a", 2)}<circle cx="60" cy="87" r="2.3" fill="#3f2612"/><circle cx="55" cy="94" r="2.3" fill="#3f2612"/><circle cx="65" cy="94" r="2.3" fill="#3f2612"/>
+    ${both(claw)}
+    <g class="head-tilt">${look(49, 54, 7)}${look(71, 54, 7)}${blush(40, 80, 63, 3.2)}${grin(60, 63, 4.8, 5)}</g>`; },
+
+  // Clam — two ribbed valves parted like a smile, soft frilly mantle in the gap, eyes peeping out and a pale foot below
+  clam: (c) => { const M = "#f3a9b4";
+    return `
+    ${P("M50 88 C48 100 50 112 60 112 C70 112 72 100 70 88 Z", "#fbe3d6", c.line, 2.3)}
+    <g class="tail-wag">
+      ${P("M12 64 C10 34 32 12 60 11 C88 12 110 34 108 64 Q84 54 60 54 Q36 54 12 64 Z", c.body, c.line, 2.6)}
+      ${L("M21 51 C26 32 42 21 60 21 C78 21 94 32 99 51 M31 49 C36 38 48 31 60 31 C72 31 84 38 89 49 M42 47 C46 42 53 40 60 40 C67 40 74 42 78 47", c.shade, 2.4)}${L("M24 36 Q32 23 45 18", "#fff", 3, 0.5)}
+    </g>
+    <g class="breathe">
+      ${P("M12 64 Q36 52 60 52 Q84 52 108 64 Q104 82 84 82 H36 Q16 82 12 64 Z", deepen(c.shade, 0.45), c.line, 2.4)}
+      ${P("M16 74 Q14 66 22 66 Q28 60 35 64 Q42 58 49 62 Q55 57 60 61 Q65 57 71 62 Q78 58 85 64 Q92 60 98 66 Q106 66 104 74 Q82 90 60 90 Q38 90 16 74 Z", M, "#b8606f", 2)}
+      ${look(46, 72, 7)}${look(74, 72, 7)}
+      ${P("M12 72 Q34 84 60 84 Q86 84 108 72 C106 92 86 104 60 104 C34 104 14 92 12 72 Z", c.body, c.line, 2.6)}
+      ${L("M22 86 Q40 94 60 94 Q80 94 98 86", c.shade, 2.4)}${blush(36, 84, 88, 3)}${grin(60, 88.5, 4.6, 4.4)}
     </g>`; },
 
-  // Crayfish — slender freshwater lobster (faces LEFT): two forward pincers, long antennae, up-flipped tail fan
-  crayfish: (c) => { const E = eyeInk(c), B = belly(c);
-    const legs = Array.from({ length: 3 }, (_, i) => `<path d="M${54 + i * 9} 72 q-2 9 -6 13" stroke="${c.line}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join("");
-    const claw = (y) => `
-      <path d="M42 ${y} Q28 ${y - 4} 20 ${y}" fill="none" stroke="${c.line}" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M42 ${y} Q28 ${y - 4} 20 ${y}" fill="none" stroke="${c.body}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M24 ${y - 10} Q8 ${y - 12} 8 ${y} Q10 ${y + 8} 20 ${y + 6} Q12 ${y + 2} 22 ${y} Q12 ${y - 3} 24 ${y - 5} Q28 ${y - 8} 24 ${y - 10} Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`;
+  // Oyster — a craggy, layered shell propped open: rough frilled lid, smooth gleaming nacre and a big pearl on the soft bed
+  oyster: (c) => `
+    <g class="tail-wag">
+      ${P("M14 62 C8 50 12 38 20 36 C20 24 32 20 38 22 C44 10 60 8 66 14 C76 8 90 14 92 24 C102 26 110 38 108 48 C112 54 110 60 106 64 Z", c.body, c.line, 2.6)}
+      ${L("M22 50 C28 34 42 28 56 30 C66 22 82 28 86 36 C94 38 100 44 100 52 M32 52 C38 44 48 40 58 42 C68 36 80 42 88 52", c.shade, 2.6)}
+      ${F("M20 63 C26 56 42 52 60 52 C78 52 94 56 100 63 Z", PEARL)}${F("M30 62 Q60 50 90 62 Z", "#cfe3f2", 0.8)}
+    </g>
+    <g class="breathe">
+      ${P("M8 74 C8 62 24 58 34 60 C48 56 70 56 86 60 C100 58 112 64 112 76 C112 86 104 88 102 94 C94 104 82 102 76 107 C64 112 52 108 44 107 C34 108 24 104 20 96 C10 92 8 84 8 74 Z", c.body, c.line, 2.6)}
+      ${P("M16 72 C22 64 40 62 60 62 C80 62 98 64 104 72 C98 82 80 86 60 86 C40 86 22 82 16 72 Z", PEARL, c.line, 2)}
+      ${F("M28 74 Q44 66 60 72 Q76 66 92 74 Q80 83 60 83 Q40 83 28 74 Z", "#eccfd6")}
+      ${L("M16 88 Q26 96 38 96 M82 98 Q96 96 104 86", c.shade, 2.6)}
+      <circle cx="60" cy="68" r="11.5" fill="#fffdf8" stroke="#b9b3a6" stroke-width="2"/><circle cx="56" cy="64" r="3.4" fill="#fff"/>${L("M66 74 Q69 70 68 65", "#e3b9d2", 2.2)}
+      ${look(40, 91, 6.4)}${look(80, 91, 6.4)}${blush(50, 70, 97, 2.8)}${grin(60, 96, 4.6, 4.6)}
+    </g>`,
+
+  // Scallop — the classic fan: eared hinge below, deep ribs, wavy rim fringed with a mantle of tiny blue eyes
+  scallop: (c) => { const T = tint(c.body, 0.35), rim = [[12, 58], [17, 38], [30, 23], [49, 14], [71, 14], [90, 23], [103, 38], [108, 58]];
+    const eyesAt = [[8.5, 48], [21, 28.5], [38, 16], [60, 10.5], [82, 16], [99, 28.5], [111.5, 48]];
     return `
     <g class="tail-wag">
-      <path d="M84 62 Q100 46 110 50 Q100 58 106 62 Q100 66 110 74 Q100 78 84 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M86 62 L106 54 M86 62 L108 62 M86 62 L106 70" fill="none" stroke="${c.line}" stroke-width="1.1" opacity=".6"/>
-      ${legs}${legs.replace(/72 q-2 9 -6 13/g, "52 q-2 -9 -6 -13")}
+      ${P("M42 108 L36 92 L84 92 L78 108 Q60 112 42 108 Z", c.shade, c.line, 2.5)}${L("M47 98 L49 106 M73 98 L71 106", c.line, 1.6)}
+      ${P(`M60 104 C34 100 14 80 12 58${rim.slice(1).map(([x, y], i) => ` Q${[4, 15, 34, 60, 86, 105, 116][i]} ${[45, 21, 9, 5, 9, 21, 45][i]} ${x} ${y}`).join("")} C106 80 86 100 60 104 Z`, "#f6b7a8", c.line, 2.4)}
     </g>
     <g class="breathe">
-      <path d="M34 62 Q40 50 66 50 Q86 50 90 62 Q86 74 66 74 Q40 74 34 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      ${[64, 72, 80, 87].map((x) => `<path d="M${x} 51 q3 11 0 22" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".6"/>`).join("")}
-      <path d="M42 68 q24 6 46 0 q-24 4 -46 0 Z" fill="${B}" opacity=".7"/>
-    </g>
-    ${claw(66)}${claw(58)}
-    <g class="head-tilt">
-      <path d="M40 55 Q22 42 9 32 M40 59 Q24 50 10 43" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M34 51 L27 44" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      ${eye(41, 55, 2.8, E)}
+      ${P(`M60 106 C36 100 18 82 16 62 Q10 48 21 43 Q21 28 34 29 Q40 17 51 22 Q60 13 69 22 Q80 17 86 29 Q99 28 99 43 Q110 48 104 62 C102 82 84 100 60 106 Z`, c.body, c.line, 2.6)}
+      ${L("M56 98 Q32 74 21 45 M57 96 Q42 62 35 31 M59 94 Q53 60 51.5 24 M64 98 Q88 74 99 45 M63 96 Q78 62 85 31 M61 94 Q67 60 68.5 24", c.shade, 2.6)}
+      ${L("M28 44 Q32 34 40 30", T, 3)}${F("M22 74 Q40 98 60 104 Q80 98 98 74 Q88 96 60 104.5 Q32 96 22 74 Z", c.shade)}
+      ${eyesAt.map(([x, y]) => `<circle cx="${(60 + (x - 60) * 0.95).toFixed(1)}" cy="${y + 1.5}" r="2" fill="#2f7fe0" stroke="#fff" stroke-width=".8"/>`).join("")}
+      ${look(46, 62, 7.4)}${look(74, 62, 7.4)}${blush(37, 83, 73, 3.4)}${grin(60, 73, 5, 5.4)}
     </g>`; },
 
-  // Prawn — big arch-backed shrimp, long saw-toothed rostrum, many feathery legs, broad tail fan, whip antennae
-  prawn: (c) => { const E = eyeInk(c), B = belly(c);
-    const legs = Array.from({ length: 6 }, (_, i) => `<path d="M${40 + i * 7} 70 q-1 8 -4 12 M${42 + i * 7} 70 q2 8 1 12" stroke="${c.line}" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/>`).join("");
+  // Conch — a queen conch lying on its side: knobbed spire to the left, broad flared rosy lip, the snail looking out with eyes on stalks
+  conch: (c) => { const R = "#f7a8a0", S = tint("#b98a5e", 0.35);
     return `
+    <g class="breathe">
+      ${P("M7 60 L17 50 L20 41 L29 42 L33 29 L43 32 L50 16 L60 24 L72 12 L79 24 C94 28 110 42 112 58 C113 72 106 84 94 90 L112 104 Q104 111 92 106 C76 100 54 98 40 88 C28 82 20 72 7 60 Z", c.body, c.line, 2.6)}
+      ${L("M20 42 Q24 58 26 73 M33 30 Q38 54 41 88 M51 18 Q50 34 51 46", c.shade, 2.6)}${L("M60 28 Q74 24 86 32", c.shade, 2.4, 0.8)}
+      ${P("M50 88 C40 70 46 48 64 42 C84 36 106 46 108 62 C108 76 98 84 88 88 C96 94 102 98 107 104 C90 102 62 100 50 88 Z", R, c.line, 2.4)}
+      ${F("M58 86 C50 72 54 56 68 50 C84 46 98 54 98 64 C98 76 88 82 78 84 C84 90 90 94 94 98 C80 96 66 94 58 86 Z", "#e4766f")}
+    </g>
+    <g class="head-tilt">
+      ${P("M60 90 C56 78 60 68 70 66 C82 64 92 72 90 84 C88 96 82 104 74 105 C66 104 62 98 60 90 Z", S, "#6e4a2a", 2.3)}
+      ${tube("M68 72 Q66 62 62 57", S, "#6e4a2a", 3.4)}${tube("M82 72 Q86 62 90 57", S, "#6e4a2a", 3.4)}
+      ${look(62, 54, 6.4)}${look(90, 54, 6.4)}${blush(66, 85, 88, 2.8)}${grin(75.5, 87, 4.4, 4.8)}
+    </g>`; },
+
+  // Cone Snail — crawling right under a smooth cone shell covered in pale tents, flat stepped spire behind, siphon raised over the face
+  conesnail: (c) => { const T = tint(c.body, 0.72), S = "#f4d6bd";
+    const tent = (x, y, s) => `M${x} ${y} l${s} ${(-s * 1.2).toFixed(1)} l${s} ${(s * 1.2).toFixed(1)} Z`;
+    return `
+    ${P("M10 104 C22 94 44 90 66 90 L96 88 C108 88 113 96 111 102 Q108 109 98 109 H18 Q7 110 10 104 Z", S, "#8a5a3c", 2.4)}
+    ${tube("M100 74 C108 66 108 54 102 46", S, "#8a5a3c", 6)}${L("M102.5 57 h5 M102 64 h5", "#c9825a", 2)}
+    <g class="breathe">
+      ${P("M8 66 L14 54 L18 44 L26 34 C30 28 36 26 42 28 C68 36 92 56 102 78 Q104 86 96 88 C70 96 42 94 26 90 C16 86 12 76 8 66 Z", c.body, c.line, 2.6)}
+      ${F([tent(36, 48, 7), tent(50, 52, 6.5), tent(33, 64, 7), tent(48, 68, 7), tent(63, 63, 6.5), tent(37, 82, 7), tent(53, 84, 6.5), tent(66, 78, 6.5), tent(79, 76, 5.5), tent(81, 87, 4.5)].join(" "), T)}
+      ${L([tent(36, 48, 7), tent(50, 52, 6.5), tent(33, 64, 7), tent(48, 68, 7), tent(63, 63, 6.5), tent(37, 82, 7), tent(53, 84, 6.5), tent(66, 78, 6.5), tent(79, 76, 5.5), tent(81, 87, 4.5)].join(" "), c.line, 1.5)}
+      ${P("M8 66 L14 54 L18 44 L26 34 C30 28 36 26 42 28 C30 40 24 66 30 91 C18 88 12 76 8 66 Z", c.shade, c.line, 2.3)}${L("M15 54 Q18 68 22 84 M20 44 Q20 60 25 86", c.line, 1.8)}${L("M46 34 Q64 41 78 53", "#fff", 2.8, 0.5)}
+    </g>
+    <g class="head-tilt">
+      ${P("M80 98 C78 86 86 78 96 78 C107 78 113 86 112 95 C111 105 104 109 96 109 C87 109 81 105 80 98 Z", S, "#8a5a3c", 2.4)}
+      ${look(89, 91, 5.4, 0.8)}${look(103, 91, 5.4, 0.8)}${blush(85, 107, 99, 2.2)}${grin(96, 98.5, 3.8, 4)}
+    </g>`; },
+
+  // Sea Slug — a plump dorid with a wavy skirt, rhinophores like two bunny ears, pale freckles and a flower of gills on its back
+  seaslug: (c) => { const G = wire(c), T = tint(c.body, 0.62), A = "#ffb14d";
+    return `
+    <g class="tail-wag">${[[22, 40, -40], [30, 32, -15], [39, 32, 15], [47, 40, 40]].map(([x, y]) => P(`M35 60 Q${x - 6} ${y + 8} ${x} ${y - 8} Q${x + 8} ${y + 6} 35 60 Z`, A, "#a35a12", 1.8)).join("")}</g>
+    <g class="breathe">
+      ${P("M8 92 C10 84 14 84 16 80 C20 62 40 52 62 52 C74 46 98 46 107 62 C112 74 110 84 112 94 Q110 104 103 100 Q98 109 90 102 Q83 111 75 103 Q67 111 59 103 Q51 111 43 103 Q35 110 28 102 Q20 108 15 100 Q7 100 8 92 Z", c.body, G, 2.6)}
+      ${L("M15 92 Q22 96 28 91 Q36 97 43 92 Q51 98 59 92 Q67 98 75 92", A, 2.6)}
+      ${[[28, 74, 3], [40, 66, 3.6], [38, 82, 2.6], [52, 75, 3.6], [60, 62, 3], [63, 84, 2.8], [22, 84, 2.2]].map(([x, y, r]) => O(x, y, r, r, T)).join("")}
+    </g>
+    <g class="head-tilt">
+      ${P("M76 58 C68 44 68 26 76 14 C84 24 88 42 86 56 Z", c.body, G, 2.4)}${P("M94 56 C92 42 98 26 108 20 C113 32 110 48 102 58 Z", c.body, G, 2.4)}
+      ${F("M74 30 C74 24 75 19 76.5 16 C80 21 82 26 83 32 Z M99.5 34 C101 28 104 24 107.5 22 C109.5 27 109.5 32 108.8 37 Z", A)}
+      ${look(82, 74, 7, 0.8)}${look(101, 74, 6.6, 0.8)}${blush(74, 107, 85, 3)}${grin(92, 84.5, 4.6, 5, "#fff")}
+    </g>`; },
+
+  // Nudibranch — a slim reef dancer facing right: a back crowded with glowing-tipped fingers, ringed rhinophores, long mouth feelers, trailing tail
+  nudibranch: (c) => { const A = "#ff9d3c", T = tint(c.body, 0.6), B = "#58d3e6";
+    const finger = (x, y, a, h) => { const r = a * Math.PI / 180, X = +(x + h * Math.sin(r)).toFixed(1), Y = +(y - h * Math.cos(r)).toFixed(1), M = [(x + X) / 2 - 3, (y + Y) / 2].map((v) => +v.toFixed(1));
+      return tube(`M${x} ${y} Q${M[0]} ${M[1]} ${X} ${Y}`, B, c.line, 5.4) + `<circle cx="${X}" cy="${Y}" r="3.7" fill="${A}" stroke="${c.line}" stroke-width="1.6"/>`; };
+    return `
+    <g class="tail-wag">${[[25, 86, -34, 25], [33, 82, -28, 34], [43, 79, -16, 40], [53, 77, -5, 43], [63, 76, 5, 41], [72, 76, 12, 34]].map((f) => finger(...f)).join("")}</g>
+    <g class="breathe">
+      ${P("M7 106 C16 98 22 86 38 80 C54 74 70 74 82 68 C98 62 112 72 111 86 C110 98 100 104 88 105 C66 108 34 104 8 109 Q6 108 7 106 Z", c.body, c.line, 2.6)}
+      ${F("M14 105 C36 98 64 104 104 94 Q98 103 86 103.5 C62 106 36 103 14 105 Z", T)}
+    </g>
+    <g class="tail-wag">${[[31, 91, -26, 20], [42, 87, -20, 25], [53, 85, -8, 28], [64, 84, 2, 26]].map((f) => finger(...f)).join("")}</g>
+    <g class="head-tilt">
+      ${tube("M88 68 Q86 54 90 42", c.shade, c.line, 4.4)}${tube("M100 68 Q104 56 110 47", c.shade, c.line, 4.4)}${L("M85.5 57 h5 M86 51 h5 M102 60 l4.5 2 M105 54 l4 2.5", A, 1.8)}
+      ${tube("M106 94 Q113 96 112 105", T, c.line, 3)}
+      ${look(87, 82, 6.4, 0.8)}${look(102, 82, 6.2, 0.8)}${blush(80, 107, 91, 2.4)}${grin(95, 91, 4.2, 4.6)}
+    </g>`; },
+
+  // Chiton — a living shield from above: eight overlapping plates down the back in a broad bristly banded girdle, face at the front edge
+  chiton: (c) => { const T = tint(c.body, 0.45);
+    const row = [[84, 26], [77, 31], [70, 34], [63, 35], [56, 35], [49, 33], [42, 30], [35, 25]];
+    return `
+    <g class="breathe">
+      ${L(Array.from({ length: 26 }, (_, k) => { const a = (k * 360 / 26 + 7) * Math.PI / 180, p = (r) => `${(60 + (46 + r) * Math.cos(a) * 1).toFixed(1)} ${(60 + (46 + r) * Math.sin(a)).toFixed(1)}`; return `M${p(0)} L${p(5.5)}`; }).join(" "), wire(c), 2.4)}
+      ${P("M60 11 C88 11 107 34 107 60 C107 88 88 109 60 109 C32 109 13 88 13 60 C13 34 32 11 60 11 Z", c.shade, c.line, 2.6)}
+      ${L(Array.from({ length: 12 }, (_, k) => { const a = (k * 30 + 15) * Math.PI / 180; return k > 1 && k < 4 ? "" : `M${(60 + 40 * Math.cos(a)).toFixed(1)} ${(60 + 41 * Math.sin(a)).toFixed(1)} L${(60 + 45 * Math.cos(a)).toFixed(1)} ${(60 + 46 * Math.sin(a)).toFixed(1)}`; }).join(" "), T, 4)}
+      ${row.slice().reverse().map(([y, w], i) => P(`M${60 - w} ${y - 8} Q60 ${y - 20} ${60 + w} ${y - 8} L${60 + w} ${y} Q60 ${y + 9} ${60 - w} ${y} Z`, i % 2 ? c.body : T, c.line, 2.2)).join("")}
+      ${row.map(([y]) => L(`M60 ${y - 3} v5`, c.shade, 2)).join("")}
+    </g>
+    <g class="head-tilt">${look(47, 95, 6)}${look(73, 95, 6)}${blush(38, 82, 98, 2.6)}${grin(60, 98, 4.4, 4.6)}</g>`; },
+
+  // Abalone — a low ear-shaped shell with a small off-centre whorl and a curving row of open holes, frilled foot and feelers peeping out below
+  abalone: (c) => { const S = "#8d7f6d", N = "#79d6cf";
+    return `
+    ${[20, 32, 44, 56, 68].map((x) => L(`M${x} 96 q-3 7 -6 12`, S, 2.6)).join("")}
+    <g class="breathe">
+      ${P("M10 92 Q16 86 26 88 H92 C104 84 113 90 112 99 Q110 109 98 108 Q88 111 80 106 Q70 111 60 106 Q50 111 40 106 Q30 110 22 104 Q10 104 10 92 Z", tint(S, 0.45), "#4d4338", 2.4)}
+      ${P("M8 78 C6 50 30 22 62 20 C92 18 112 44 110 74 C110 86 102 92 90 92 H26 C14 92 8 88 8 78 Z", c.body, c.line, 2.6)}
+      ${F("M12 80 Q50 94 107 78 Q104 90 90 90 H26 Q14 90 12 80 Z", c.shade)}
+      ${L("M40 80 C28 72 28 54 42 50 C54 47 62 58 55 66 C49 71 42 66 45 60", c.line, 2.6)}${L("M42 42 C62 34 84 46 88 78 M46 32 C74 26 98 44 101 74", c.shade, 2.4)}${L("M22 48 Q32 34 46 29", tint(c.body, 0.6), 3)}
+      ${[[56, 28, 3.2], [69, 31, 3.6], [80, 38, 4], [89, 48, 4.4], [95, 60, 4.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${deepen(c.line, 0.4)}" stroke="${N}" stroke-width="2"/>`).join("")}
+    </g>
+    <g class="head-tilt">
+      ${P("M78 98 C76 86 84 78 95 78 C107 78 113 87 112 96 C111 106 104 110 95 110 C86 110 79 106 78 98 Z", tint(S, 0.45), "#4d4338", 2.4)}
+      ${look(88, 91, 5.8, 0.8)}${look(103, 91, 5.6, 0.8)}${blush(83, 108, 99, 2.2)}${grin(95.5, 99, 4, 4.2)}
+    </g>`; },
+
+  // Limpet — a neat little tent of a shell, ribbed from the off-centre tip to a crinkled rim, lifted just enough for the snail to look out
+  limpet: (c) => { const S = tint("#c98f5a", 0.45), ribs = [[14, 82], [27, 86], [41, 85], [55, 84], [68, 84], [82, 85], [95, 86], [107, 82]];
+    return `
+    ${P("M14 98 C10 106 16 111 28 111 H94 C105 111 110 106 106 98 L100 80 H20 Z", S, "#7a5230", 2.4)}
+    <g class="head-tilt">
+      ${P("M34 88 C36 80 46 76 60 76 C74 76 84 80 86 88 C88 102 78 110 60 110 C42 110 32 102 34 88 Z", tint(S, 0.3), "#7a5230", 2.3)}
+      ${look(48, 95, 6.4)}${look(72, 95, 6.4)}${blush(41, 79, 103, 2.6)}${grin(60, 101.5, 4.6, 4.8)}
+      ${both(L("M38 90 Q28 90 24 98", "#7a5230", 2.6))}
+    </g>
+    <g class="breathe">
+      ${P("M54 13 Q60 9 66 15 C84 34 102 58 112 80 Q108 88 101 83 Q95 91 88 85 Q81 92 75 85 Q68 91 61 84 Q55 91 48 85 Q41 92 34 85 Q27 91 21 84 Q13 88 8 80 C18 56 34 34 54 13 Z", c.body, c.line, 2.6)}
+      ${L(ribs.map(([x, y]) => `M${(59 + (x - 60) * 0.16).toFixed(1)} 27 L${x} ${y - 5}`).join(" "), c.shade, 2.6)}
+      ${L("M36 45 Q60 54 85 45 M23 64 Q60 77 98 64", c.shade, 2.2, 0.7)}${F("M54 13 Q60 9 66 15 L72 23 Q60 30 47 22 Z", c.shade)}${L("M44 34 L32 51", "#fff", 3.4, 0.8)}
+    </g>`; },
+
+  // Slipper Lobster — from above, broad and flat: no claws, instead two great scalloped shovel plates in front, five pairs of short legs, fan tail
+  slipperlobster: (c) => { const T = tint(c.body, 0.4);
+    return `
+    ${both([[52, 18], [58, 13], [64, 11], [70, 14], [75, 20]].map(([y, x], i) => tube(`M42 ${y} L${x + 8} ${y - 2 + i * 2} L${x} ${y + 5 + i * 3}`, c.shade, c.line, 3)).join(""))}
     <g class="tail-wag">
-      <path d="M38 62 Q22 48 10 50 Q20 56 14 62 Q20 68 10 76 Q22 78 38 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M36 62 L14 53 M36 62 L12 62 M36 62 L14 73" stroke="${c.line}" stroke-width="1.1" opacity=".55"/>
+      ${both(P("M54 96 C42 92 32 97 32 105 C38 113 50 112 58 105 Z", T, c.line, 2.2))}${P("M52 96 H68 L71 110 Q60 115 49 110 Z", T, c.line, 2.2)}
+      ${[[94, 13], [87, 17], [80, 20]].map(([y, w], i) => P(`M${60 - w} ${y - 6} H${60 + w} L${63 + w} ${y + 3} L${58 + w} ${y + 5} Q60 ${y + 9} ${62 - w} ${y + 5} L${57 - w} ${y + 3} Z`, i % 2 ? T : c.body, c.line, 2.1)).join("")}
     </g>
-    <g class="tail-wag">${legs}</g>
+    ${both(P("M58 32 C56 18 44 8 32 10 Q30 15 25 13 Q25 19 19 19 Q20 25 15 28 Q20 32 18 38 C28 46 48 46 58 40 Z", c.shade, c.line, 2.4) + L("M50 32 Q42 20 32 18 M48 36 Q36 28 25 28", T, 2))}
     <g class="breathe">
-      <path d="M32 63 Q42 47 62 47 Q82 48 90 61 Q88 71 76 73 Q56 77 38 73 Q26 71 32 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 71 Q60 76 80 70 Q60 77 40 71 Z" fill="${B}" opacity=".8"/>
-      ${[46, 54, 62, 70, 78].map((x) => `<path d="M${x} 50 q-3 11 0 22" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".5"/>`).join("")}
+      ${P("M36 36 Q60 28 84 36 L88 42 L86 48 L89 55 L85 62 Q86 72 80 77 Q60 83 40 77 Q34 72 35 62 L31 55 L34 48 L32 42 Z", c.body, c.line, 2.6)}
+      ${L("M42 68 Q60 76 78 68", c.shade, 2.6)}${[[50, 40], [60, 38], [70, 40]].map(([x, y]) => O(x, y, 2, 2, T)).join("")}
     </g>
-    <g class="head-tilt">
-      <path d="M84 54 L108 43 L102 48 L109 49 Q94 54 84 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M88 51 l3 -2 M94 48 l3 -2 M100 45 l3 -2" stroke="${c.line}" stroke-width="0.9" stroke-linecap="round" opacity=".7"/>
-      <path d="M84 60 Q100 68 112 64 M84 63 Q98 74 108 79" fill="none" stroke="${c.line}" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
-      ${eye(80, 58, 3.4, E)}
-      ${smile(86, 64, 2, E)}
-    </g>`; },
-
-  // Mantis Shrimp — armored segmented body, colorful banding, a folded raptorial striking club, stalked swivel eyes
-  mantisshrimp: (c) => { const E = eyeInk(c), B = belly(c), T = tint(c.body, 0.4), D = deepen(c.body, 0.22);
-    return `
-    <g class="tail-wag">
-      <path d="M32 62 L16 48 Q22 62 16 76 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M30 62 L18 52 M30 62 L14 62 M30 62 L18 72" stroke="${c.line}" stroke-width="1.1" opacity=".6"/>
-    </g>
-    <g class="tail-wag">
-      <path d="M76 68 Q84 76 82 84 Q86 82 90 86 Q88 90 82 90 Q74 90 72 80 Q71 72 76 68 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 74 q3 3 6 2 M77 79 q3 3 6 2" stroke="${c.line}" stroke-width="1" fill="none" opacity=".6"/>
-    </g>
-    <g class="breathe">
-      <path d="M28 62 Q30 51 48 50 Q72 48 86 53 Q93 56 93 62 Q93 68 86 71 Q72 76 48 74 Q30 73 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${[42, 52, 62, 72].map((x, i) => `<path d="M${x} 51 q4 11 0 22" stroke="${i % 2 ? c.shade : D}" stroke-width="3.4" fill="none" opacity=".65" stroke-linecap="round"/>`).join("")}
-      <path d="M40 70 Q62 76 84 70 Q62 74 40 70 Z" fill="${B}" opacity=".8"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M88 53 Q94 44 90 40 M92 55 Q100 46 96 42" stroke="${c.line}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <ellipse cx="89" cy="39" rx="3.4" ry="4" fill="${T}" stroke="${c.line}" stroke-width="1.6"/><ellipse cx="97" cy="41" rx="3.4" ry="4" fill="${T}" stroke="${c.line}" stroke-width="1.6"/>
-      ${eye(89, 39, 1.7, INK)}${eye(97, 41, 1.7, INK)}
-      ${smile(90, 60, 2.4, E)}
-    </g>`; },
-
-  // Horseshoe Crab — top-down: big helmet dome, spined mid-plate, long rigid spike tail (telson), twin dome eyes
-  horseshoecrab: (c) => { const E = eyeInk(c), B = belly(c);
-    const spines = [46, 54, 62, 70].flatMap((y) => [`<path d="M40 ${y} l-6 -2 l4 4 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.2" stroke-linejoin="round"/>`]).join("");
-    return `
-    <g class="tail-wag">
-      <path d="M40 62 L6 54 L6 58 L38 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M52 34 Q88 34 100 62 Q88 90 52 90 Q40 90 40 74 L36 74 L38 66 L34 62 L38 58 L36 50 L40 50 Q40 34 52 34 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M56 36 Q84 40 92 62 Q84 84 56 88 Q48 62 56 36 Z" fill="${c.shade}" opacity=".4"/>
-      <path d="M64 34 Q66 62 64 90" stroke="${c.line}" stroke-width="1.4" fill="none" opacity=".5"/>
-      ${spines}
-      <path d="M52 46 Q60 42 68 46 M52 78 Q60 82 68 78" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".45"/>
-    </g>
-    <g class="head-tilt">
-      ${eye(74, 54, 3, E)}${eye(74, 70, 3, E)}
-      ${smile(88, 62, 2.6, E)}
-    </g>`; },
-
-  // Spider Crab — small round body, TWO tiny claws, eight very long spindly kneed legs radiating out
-  spidercrab: (c) => { const E = eyeInk(c), B = belly(c);
-    const leg = (y, kx, ky, fx, fy) => tube(`M56 ${y} Q${kx} ${ky} ${fx} ${fy}`, c.body, c.line, 3);
-    const legs = [
-      leg(56, 40, 40, 20, 34), leg(60, 36, 54, 12, 54),
-      leg(64, 38, 68, 16, 78), leg(68, 44, 78, 26, 96),
-    ].join("");
-    const claw = (y) => `${tube(`M56 ${y} Q46 ${y - 6} 40 ${y - 10}`, c.body, c.line, 3)}<path d="M40 ${y - 10} q-6 -3 -8 -8 q6 1 8 3 q-4 -4 -2 -8 q4 4 4 9 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>`;
-    return `
-    <g class="tail-wag">${legs}${mirror(legs)}</g>
-    <g class="tail-wag">${claw(58)}${mirror(claw(58))}</g>
-    <g class="breathe">
-      <path d="M46 62 Q46 46 60 44 Q74 46 76 62 Q76 76 60 78 Q46 76 46 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M60 44 l-3 -8 l3 3 l3 -3 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="66" rx="11" ry="7" fill="${B}" opacity=".75"/>
-    </g>
-    <g class="head-tilt">
-      ${eyes(54, 66, 58, 3, E)}
-      ${smile(60, 64, 3, E)}
-    </g>`; },
-
-  // King Crab — robust spiny carapace, thick spiked legs, one oversized pincer, knobbly armor
-  kingcrab: (c) => { const E = eyeInk(c), B = belly(c);
-    const spikeLeg = (y, kx, ky, fx, fy) => `${tube(`M52 ${y} Q${kx} ${ky} ${fx} ${fy}`, c.body, c.line, 5)}<path d="M${kx - 2} ${ky - 4} l2 -4 l3 3 Z M${(kx + fx) / 2 - 2} ${(ky + fy) / 2 - 3} l2 -4 l3 3 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1" stroke-linejoin="round"/>`;
-    const legs = [spikeLeg(58, 34, 52, 16, 58), spikeLeg(64, 32, 68, 14, 80), spikeLeg(70, 40, 82, 26, 98)].join("");
-    const bigClaw = `
-      ${tube("M72 62 Q86 60 94 62", c.body, c.line, 6)}
-      <path d="M92 48 Q112 48 112 64 Q110 74 96 72 Q106 66 94 63 Q106 60 94 55 Q88 51 92 48 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M99 54 l4 1 M99 60 l5 1 M99 66 l4 1" stroke="${c.line}" stroke-width="1" opacity=".6"/>`;
-    const smallClaw = `${tube("M70 72 Q80 78 86 84", c.body, c.line, 5)}<path d="M86 84 q6 2 8 8 q-6 -1 -9 -4 q4 5 1 9 q-4 -4 -4 -10 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`;
-    const carapace = Array.from({ length: 9 }, (_, i) => { const a = (-90 + i * 40) * Math.PI / 180; const x1 = 52 + 20 * Math.cos(a), y1 = 62 + 18 * Math.sin(a), x2 = 52 + 27 * Math.cos(a), y2 = 62 + 25 * Math.sin(a); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} l3 3 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.2" stroke-linejoin="round"/>`; }).join("");
-    return `
-    <g class="tail-wag">${legs}${mirror(legs)}${bigClaw}${smallClaw}</g>
-    <g class="tail-wag">${legs.replace(/M52 58/g, "M52 60").replace(/16 58/g, "16 56")}</g>
-    <g class="breathe">
-      ${carapace}
-      <path d="M30 62 Q30 44 52 44 Q76 44 76 62 Q76 78 52 80 Q30 78 30 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 68 q14 6 30 0" stroke="${c.shade}" stroke-width="1.8" fill="none" opacity=".6"/>
-      ${[[44, 56], [56, 54], [50, 66], [62, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${c.shade}"/>`).join("")}
-      <ellipse cx="52" cy="72" rx="14" ry="5" fill="${B}" opacity=".6"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M46 46 L44 38 M58 46 L60 38" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>
-      ${eyes(46, 58, 40, 2.8, E)}
-      ${smile(52, 52, 3, E)}
-    </g>`; },
-
-  // Coconut Crab — massive robust body, ONE enormous crushing pincer on each side, thick legs, stalked eyes
-  coconutcrab: (c) => { const E = eyeInk(c), B = belly(c);
-    const legs = Array.from({ length: 3 }, (_, i) => tube(`M50 ${66 + i * 5} Q34 ${76 + i * 4} 22 ${84 + i * 4}`, c.body, c.line, 5)).join("");
-    const claw = `
-      ${tube("M68 62 Q84 60 92 62", c.body, c.line, 8)}
-      <path d="M88 45 Q116 45 116 64 Q114 80 94 78 Q110 69 91 65 Q110 58 91 54 Q84 50 88 45 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M98 53 l8 1 M98 62 l9 1 M98 71 l8 1" stroke="${c.line}" stroke-width="1.1" opacity=".55"/>`;
-    return `
-    <g class="tail-wag">${legs}${mirror(legs)}</g>
-    <g class="tail-wag">${claw}${mirror(claw)}</g>
-    <g class="breathe">
-      <path d="M30 62 Q30 42 60 42 Q90 42 90 62 Q90 80 60 82 Q30 80 30 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M40 50 Q60 44 80 50 Q60 54 50 56 Z" fill="${c.shade}" opacity=".5"/>
-      <path d="M42 70 q18 8 36 0" stroke="${c.shade}" stroke-width="2" fill="none" opacity=".6"/>
-      <ellipse cx="60" cy="74" rx="17" ry="6" fill="${B}" opacity=".6"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M50 46 L48 36 M70 46 L72 36" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="48" cy="35" r="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4"/><circle cx="72" cy="35" r="3.4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4"/>
-      ${eye(48, 35, 1.9, INK)}${eye(72, 35, 1.9, INK)}
-      ${smile(60, 54, 3.4, E)}
-    </g>`; },
-
-  // Clam — two hinged fan valves slightly agape, growth rings, a pale foot peeking, cute eyes at the gap
-  clam: (c) => { const E = eyeInk(c), B = belly(c);
-    return `
-    <g class="breathe">
-      <path d="M22 58 Q22 34 60 34 Q98 34 98 58 Q80 52 60 52 Q40 52 22 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M22 66 Q22 92 60 92 Q98 92 98 66 Q80 74 60 74 Q40 74 22 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M30 56 Q60 40 90 56" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".55"/>
-      <path d="M38 53 Q60 42 82 53" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".45"/>
-      <path d="M30 68 Q60 84 90 68" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".55"/>
-      <path d="M38 71 Q60 82 82 71" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".45"/>
-      <path d="M52 72 Q52 86 60 86 Q68 86 68 72 Z" fill="${B}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M28 62 Q60 56 92 62 Q60 66 28 62 Z" fill="${deepen(c.body, 0.35)}" opacity=".7"/>
-      ${eyes(50, 70, 60, 3.2, E)}
-    </g>`; },
-
-  // Oyster — rough craggy shell hinged open, pale nacre lining, a glossy pearl nestled inside
-  oyster: (c) => { const E = eyeInk(c), B = belly(c);
-    return `
-    <g class="breathe">
-      <path d="M18 76 Q14 62 30 58 Q46 55 60 56 Q80 55 98 62 Q108 66 100 78 Q88 86 60 88 Q34 88 18 76 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M22 72 Q40 70 40 76 Q52 70 54 76 Q66 70 70 76 Q82 70 88 76" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".55"/>
-      <path d="M26 72 Q60 62 96 72 Q60 82 26 72 Z" fill="${B}"/>
-      <circle cx="60" cy="72" r="7" fill="${PEARL}" stroke="${c.line}" stroke-width="1.6"/>
-      <circle cx="57.5" cy="69.5" r="2.4" fill="#fff"/>
-    </g>
-    <g class="tail-wag">
-      <path d="M20 60 Q14 40 40 34 Q64 30 88 38 Q106 44 100 60 Q80 50 58 50 Q36 50 20 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M30 52 Q40 48 40 54 Q52 46 56 52 Q68 46 74 52 Q84 48 90 54" stroke="${c.line}" stroke-width="1.4" fill="none" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      ${eye(40, 78, 2.6, E)}${eye(80, 78, 2.6, E)}
-      ${smile(60, 82, 2.4, E)}
-    </g>`; },
-
-  // Scallop — classic fan shell: apex hinge with twin ears, scalloped top rim, radiating ribs, a row of tiny eyes
-  scallop: (c) => { const E = eyeInk(c), B = belly(c);
-    const N = 8, x0 = 26, x1 = 94, yT = 52, bw = (x1 - x0) / N;
-    const bumps = Array.from({ length: N }, () => `q${(bw / 2).toFixed(1)} -7 ${bw.toFixed(1)} 0`).join(" ");
-    const ribs = Array.from({ length: N + 1 }, (_, i) => `<path d="M60 86 L${(x0 + i * bw).toFixed(1)} ${yT + 3}" stroke="${c.shade}" stroke-width="1.7" opacity=".5"/>`).join("");
-    const dots = Array.from({ length: 9 }, (_, i) => `<circle cx="${(30 + i * 7.5).toFixed(1)}" cy="57" r="1.6" fill="${INK}"/>`).join("");
-    const tent = Array.from({ length: 5 }, (_, i) => `<path d="M${34 + i * 12} 55 q-1 -6 1 -9" stroke="${c.line}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>`).join("");
-    return `
-    <g class="breathe">
-      <path d="M58 87 L45 82 L51 91 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M62 87 L75 82 L69 91 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M60 88 L${x0} ${yT} ${bumps} L60 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${ribs}
-      <path d="M60 88 Q50 72 48 58 Q60 62 72 58 Q70 72 60 88 Z" fill="${B}" opacity=".4"/>
-    </g>
-    <g class="head-tilt">
-      ${tent}
-      ${dots}
-      ${smile(60, 72, 3.2, E)}
-    </g>`; },
-
-  // Conch — big knobbed spiral shell, flared pink aperture lip, pointed canal, a shy snail peeking with eyestalks
-  conch: (c) => { const E = eyeInk(c), B = belly(c);
-    const knobs = [[62, 30], [78, 36], [88, 50], [90, 66]].map(([x, y]) => `<path d="M${x} ${y} l-5 -6 l8 1 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>`).join("");
-    return `
-    <g class="breathe">
-      <path d="M44 94 Q30 80 34 58 Q40 34 62 30 Q86 28 92 52 Q98 74 82 90 Q72 100 60 98 Q68 88 60 84 Q52 90 44 94 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${knobs}
-      <path d="M56 40 Q78 42 82 62 Q84 78 74 88" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".5"/>
-      <path d="M50 52 Q66 54 70 70" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".45"/>
-      <path d="M46 90 Q38 76 42 60 Q46 46 60 44 Q72 46 72 62 Q72 78 60 84 Q52 88 46 90 Z" fill="${B}" opacity=".85"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M52 78 Q46 92 52 96 M60 80 Q58 94 64 96" stroke="${c.line}" stroke-width="2" fill="none" stroke-linecap="round"/>
-      ${eye(52, 96, 2.4, INK)}${eye(64, 96, 2.4, INK)}
-      ${eye(58, 66, 3, E)}
-      ${smile(58, 72, 2.6, E)}
-    </g>`; },
-
-  // Cone Snail — smooth tapering cone shell with the classic triangular tent-net pattern, siphon + eyestalks up top
-  conesnail: (c) => { const E = eyeInk(c), B = belly(c);
-    const net = [[44, 50], [56, 50], [68, 50], [46, 60], [58, 60], [68, 60], [50, 70], [62, 70], [55, 80]].map(([x, y]) => `<path d="M${x} ${y} l4 6 l4 -6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="0.8" stroke-linejoin="round" opacity=".8"/>`).join("");
-    return `
-    <g class="breathe">
-      <path d="M34 44 Q60 30 86 44 Q80 60 72 84 Q66 100 60 102 Q54 100 48 84 Q40 60 34 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M34 44 Q60 54 86 44" stroke="${c.line}" stroke-width="1.6" fill="none" opacity=".5"/>
-      <path d="M38 42 Q60 30 82 42 Q60 48 38 42 Z" fill="${tint(c.body, 0.3)}"/>
-      ${net}
-      <path d="M46 84 Q60 92 74 84" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M50 38 Q46 26 50 22 M58 37 Q58 24 62 20" stroke="${c.line}" stroke-width="2" fill="none" stroke-linecap="round"/>
-      ${eye(50, 22, 2.2, INK)}${eye(62, 20, 2.2, INK)}
-      <path d="M64 40 Q76 34 84 36" stroke="${c.line}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      ${eye(56, 48, 2.8, E)}
-      ${smile(56, 53, 2.4, E)}
-    </g>`; },
-
-  // Sea Slug — smooth soft body ringed by a ruffled mantle skirt, two rhinophore horns, a feathery gill rosette
-  seaslug: (c) => { const E = eyeInk(c), B = belly(c), T = tint(c.body, 0.4);
-    const skirt = Array.from({ length: 9 }, (_, i) => `M${24 + i * 8} 73 q4 8 8 0`).join(" ");
-    return `
-    <g class="tail-wag">
-      <path d="${skirt} L88 73 Q90 80 80 80 Q52 84 40 82 Q26 82 24 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M22 66 Q26 52 46 50 Q70 48 86 54 Q94 57 92 65 Q90 72 80 73 Q56 76 40 75 Q26 74 22 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M28 60 Q56 52 86 60 Q56 66 28 60 Z" fill="${T}" opacity=".8"/>
-      ${[42, 52, 62, 72].map((x) => `<path d="M${x} 53 q2 8 0 15" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".45"/>`).join("")}
-    </g>
-    <g class="tail-wag">
-      ${pom(34, 51, 7, T, c.line, 8, 1.8)}
-      <path d="M34 51 l-4 -4 M34 51 l4 -4 M34 51 l0 -6 M34 51 l-5 1 M34 51 l5 1" stroke="${c.line}" stroke-width="1" stroke-linecap="round" opacity=".6"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M82 56 Q84 44 80 36 M90 58 Q94 44 90 38" stroke="${c.line}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      <path d="M79 37 q1 -4 4 -4 M89 39 q1 -4 4 -4" stroke="${c.shade}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      ${eye(84, 60, 2.8, E)}
-      ${smile(88, 65, 2.2, E)}
-    </g>`; },
-
-  // Nudibranch — soft body BRISTLING with a forest of club-tipped cerata on its back, two rhinophores, ruffled
-  nudibranch: (c) => { const E = eyeInk(c), B = belly(c), T = tint(c.body, 0.45), D = deepen(c.body, 0.15);
-    const cerata = Array.from({ length: 11 }, (_, i) => { const x = 30 + i * 5.5, h = 12 + (i % 3) * 4; return `<path d="M${x} 58 Q${x - 2} ${58 - h} ${x} ${58 - h - 2}" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/><path d="M${x} 58 Q${x - 2} ${58 - h} ${x} ${58 - h - 2}" fill="none" stroke="${i % 2 ? T : c.shade}" stroke-width="1.8" stroke-linecap="round"/><circle cx="${x}" cy="${58 - h - 2}" r="2.4" fill="${i % 2 ? T : c.shade}" stroke="${c.line}" stroke-width="1"/>`; }).join("");
-    return `
-    <g class="tail-wag">${cerata}</g>
-    <g class="breathe">
-      <path d="M20 68 Q24 56 46 55 Q72 54 88 58 Q96 61 93 68 Q90 74 78 75 Q54 78 38 77 Q24 76 20 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M28 71 Q56 78 86 70 Q56 74 28 71 Z" fill="${B}" opacity=".8"/>
-      <path d="M26 66 Q56 60 88 65" stroke="${D}" stroke-width="2" fill="none" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M84 54 Q86 44 82 40 M92 56 Q96 46 92 42" stroke="${c.line}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      <path d="M81 41 q1 -4 4 -3 M91 43 q1 -4 4 -3" stroke="${c.shade}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      ${eye(85, 64, 2.8, E)}
-      ${smile(89, 69, 2.2, E)}
-    </g>`; },
-
-  // Chiton — oval top-down mollusk armored by eight overlapping shell plates, ringed by a ticked girdle
-  chiton: (c) => { const E = eyeInk(c), B = belly(c);
-    const plates = Array.from({ length: 8 }, (_, i) => { const x = 28 + i * 7.5; return `<path d="M${x} 46 Q${x + 4} 62 ${x} 78" stroke="${c.line}" stroke-width="1.6" fill="none" opacity=".7"/>`; }).join("");
-    const ticks = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 2 * Math.PI; const x1 = 60 + 32 * Math.cos(a), y1 = 62 + 20 * Math.sin(a), x2 = 60 + 36 * Math.cos(a), y2 = 62 + 23 * Math.sin(a); return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c.line}" stroke-width="1" opacity=".5"/>`; }).join("");
-    return `
-    <g class="breathe">
-      <ellipse cx="60" cy="62" rx="35" ry="22" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6"/>
-      ${ticks}
-      <path d="M28 62 Q28 46 60 46 Q92 46 92 62 Q92 78 60 78 Q28 78 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      ${plates}
-      <path d="M32 62 Q60 68 88 62" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".4"/>
-      <ellipse cx="60" cy="58" rx="20" ry="6" fill="${B}" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      ${eyes(80, 88, 60, 2.6, E)}
-      ${smile(84, 65, 2.4, E)}
-    </g>`; },
-
-  // Abalone — flat ear-shaped shell with a spiral whorl at one end and the signature row of respiratory holes
-  abalone: (c) => { const E = eyeInk(c), B = belly(c);
-    const holes = Array.from({ length: 5 }, (_, i) => { const t = i / 4; const x = 46 + t * 42, y = 44 + t * 4 - Math.sin(t * Math.PI) * 4; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.6" ry="2" fill="${INK}" opacity=".8"/>`; }).join("");
-    return `
-    <g class="breathe">
-      <path d="M22 68 Q18 46 46 40 Q82 35 100 54 Q108 66 94 80 Q64 92 40 86 Q26 82 22 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 74 Q30 66 34 56 Q40 48 50 50 Q58 52 56 62 Q54 70 46 72 Q40 74 40 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M44 62 Q46 56 52 56" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".6"/>
-      <path d="M56 78 Q76 82 94 72" stroke="${c.shade}" stroke-width="2" fill="none" opacity=".5"/>
-      <path d="M60 84 Q80 84 96 72 Q86 82 68 84 Z" fill="${B}" opacity=".6"/>
-      ${holes}
-    </g>
-    <g class="head-tilt">
-      ${eye(84, 66, 2.8, E)}
-      ${smile(88, 71, 2.4, E)}
-    </g>`; },
-
-  // Limpet — simple low cone-hat shell with radiating ridges, sitting on a soft foot; eyes peeking under the rim
-  limpet: (c) => { const E = eyeInk(c), B = belly(c);
-    const ridges = Array.from({ length: 11 }, (_, i) => { const x = 20 + i * 8; return `<path d="M62 40 L${x} 80" stroke="${c.line}" stroke-width="1.2" opacity=".5"/>`; }).join("");
-    return `
-    <g class="breathe">
-      <ellipse cx="60" cy="84" rx="40" ry="9" fill="${B}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M20 82 Q28 44 60 40 Q94 44 100 82 Q60 92 20 82 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${ridges}
-      <path d="M60 40 Q48 46 44 66 Q42 76 48 82" fill="${c.shade}" opacity=".3" stroke="none"/>
-      <ellipse cx="60" cy="42" rx="4" ry="2.4" fill="${c.shade}"/>
-    </g>
-    <g class="head-tilt">
-      ${eyes(52, 68, 82, 2.8, E)}
-      ${smile(60, 86, 2.6, E)}
-    </g>`; },
-
-  // Slipper Lobster — flat squat body, segmented armored tail, and the signature broad shovel-plate antennae
-  slipperlobster: (c) => { const E = eyeInk(c), B = belly(c);
-    const legs = Array.from({ length: 3 }, (_, i) => `<path d="M${44 + i * 9} 72 q-1 8 -4 12" stroke="${c.line}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join("");
-    return `
-    <g class="tail-wag">
-      <path d="M30 62 Q16 50 8 52 Q16 60 10 62 Q16 64 8 72 Q16 74 30 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M40 52 q-2 10 0 20 M32 54 q-2 8 0 16" stroke="${c.line}" stroke-width="1.4" fill="none" opacity=".6"/>
-      ${legs}${legs.replace(/72 q-1 8 -4 12/g, "52 q-1 -8 -4 -12")}
-    </g>
-    <g class="breathe">
-      <path d="M28 62 Q30 50 50 49 Q74 48 86 53 Q92 56 92 62 Q92 68 86 71 Q74 76 50 75 Q30 74 28 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${[46, 56, 66].map((x) => `<path d="M${x} 51 q3 11 0 22" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".55"/>`).join("")}
-      <path d="M40 69 q26 6 48 0 q-26 4 -48 0 Z" fill="${B}" opacity=".7"/>
-    </g>
-    <g class="tail-wag">
-      <path d="M84 56 Q104 50 110 58 Q104 64 90 63 Q84 60 84 56 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M84 68 Q104 62 110 70 Q104 76 90 73 Q84 72 84 68 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M90 57 l14 1 M90 69 l14 1" stroke="${c.line}" stroke-width="1" opacity=".55"/>
-    </g>
-    <g class="head-tilt">
-      ${eyes(80, 88, 62, 2.6, E)}
-      ${smile(84, 66, 2.4, E)}
-    </g>`; },
+    <g class="head-tilt">${look(46, 51, 6.4)}${look(74, 51, 6.4)}${blush(43, 77, 60.5, 2.8)}${grin(60, 58, 4.6, 5)}</g>`; },
 };
-
-export const ROSTER_CRUSTACEANS = [
-  { n: "Krill",           e: "🦐", tier: 1, float: true },
-  { n: "Barnacle",        e: "🐚", tier: 1, float: true },
-  { n: "Crayfish",        e: "🦞", tier: 2, float: true },
-  { n: "Prawn",           e: "🦐", tier: 1, float: true },
-  { n: "Mantis Shrimp",   e: "🦐", tier: 3, float: true },
-  { n: "Horseshoe Crab",  e: "🦀", tier: 2, float: true },
-  { n: "Spider Crab",     e: "🦀", tier: 2, float: true },
-  { n: "King Crab",       e: "🦀", tier: 3, float: true },
-  { n: "Coconut Crab",    e: "🦀", tier: 3, float: true },
-  { n: "Clam",            e: "🦪", tier: 1, float: true },
-  { n: "Oyster",          e: "🦪", tier: 1, float: true },
-  { n: "Scallop",         e: "🐚", tier: 1, float: true },
-  { n: "Conch",           e: "🐚", tier: 2, float: true },
-  { n: "Cone Snail",      e: "🐚", tier: 2, float: true },
-  { n: "Sea Slug",        e: "🐌", tier: 2, float: true },
-  { n: "Nudibranch",      e: "🐌", tier: 2, float: true },
-  { n: "Chiton",          e: "🐚", tier: 1, float: true },
-  { n: "Abalone",         e: "🐚", tier: 1, float: true },
-  { n: "Limpet",          e: "🐚", tier: 1, float: true },
-  { n: "Slipper Lobster", e: "🦞", tier: 2, float: true },
-];

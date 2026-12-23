@@ -1,465 +1,391 @@
-// pets-art/kaiju.js — BESPOKE hand-drawn SVG art for the KAIJU batch (giant-monster TITANS, the rare
-// chase pets). Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120, titan centred
-// ~ (60,64), within x,y ∈ [8,114]. House style (see METHOD): ONE continuous silhouette filled c.body with
-// a thick rounded c.line outline; appendages (tails/wings/claws/legs) OVERLAP & tuck (nothing floats);
-// two-tone shading via belly(c) + c.shade; a clean fierce-but-cute face with big ceye eyes + a ground
-// shadow. Colours come from the coat object c (body/shade/line); only universal accents are fixed:
-// glow #7fe3ff / #eafff4, fire #ff7a1a, teeth #fff, horns #f2c94c. Titans are chunky & imposing but still
-// cute mascots. Fliers set float:true. Keys match every ROSTER_KAIJU `n` slugified 1:1.
-import { INK, ceye, eye, eyes, floorShadow, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// pets-art/kaiju.js — hand-drawn SVG art for the KAIJU batch (giant-monster titans, the rare chase pets).
+// Each entry: slug -> (c) => "<svg inner markup>" for viewBox 0 0 120 120, all paint within 6..114.
+// Every titan is an ORIGINAL design: a real animal, a machine or a force of nature grown huge. None may take the
+// signature look of a film or game monster (no glowing maple-leaf spines, no city-ape, no floating-fist boulder).
+// Colours come from the coat (body/shade/line); fixed accents only for horns, teeth, lightning, lava and machine lights.
+import { INK, ceye, floorShadow, belly, tint, deepen, tube, mirror, eyeInk } from "../pets-draw.js";
 
-const GLOW = "#7fe3ff", GLOW2 = "#eafff4", FIRE = "#ff7a1a", FIRE2 = "#ffd24a", TOOTH = "#ffffff", HORN = "#f2c94c";
-// upward triangle path d (spike/plate/tooth)
-const tri = (x, y, h, w) => `M${x - w} ${y} L${x} ${y - h} L${x + w} ${y} Z`;
-// fierce angled brows sitting above two eyes at x1,x2 (gives the mean-but-cute glare)
-const brow = (x1, x2, y, line) => `<path d="M${x1 - 6} ${y} Q${x1} ${y - 3.5} ${x1 + 5} ${y - 1} M${x2 + 6} ${y} Q${x2} ${y - 3.5} ${x2 - 5} ${y - 1}" stroke="${line}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+const GLOW = "#7fe3ff", FIRE = "#ff7a1a", FIRE2 = "#ffd24a", TOOTH = "#fff", HORN = "#f0dca6", MAW = "#7c2b38", TONGUE = "#ef8a8f";
+
+// local shorthands: P = outlined shape, S = bare stroke, F = bare fill, D = dot, two = a part and its mirror twin,
+// look = a glossy eye that gets a pale rim on dark coats, so it never sinks into the head
+const P = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const S = (d, l, w = 1.8, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const D = (x, y, r, f, l, w = 1.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${l ? ` stroke="${l}" stroke-width="${w}"` : ""}/>`;
+const two = (m) => m + mirror(m);
+const look = (c, x, y, r = 4) => (eyeInk(c) === INK ? "" : `<ellipse cx="${x}" cy="${y}" rx="${r + 1.5}" ry="${(r * 1.15 + 1.5).toFixed(1)}" fill="${tint(c.body, 0.78)}"/>`) + ceye(x, y, r);
 
 export const ART_KAIJU = {
-  // ── Rex Kaiju — Godzilla-type biped, glowing dorsal spines, atomic-glow belly, tiny arms, thick tail (front) ──
+  // ── Rex Kaiju — tyrannosaur titan in profile: heavy open jaw, ivory nose horn, blunt ivory back studs, tiny arms ──
   rexkaiju: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">
-      <path d="M36 90 Q13 96 8 74 Q6 62 18 66 Q10 74 18 83 Q28 90 39 85 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      ${[[16, 69], [11, 80]].map(([x, y]) => `<path d="M${x} ${y} l-6 -3 l3 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>`).join("")}
-    </g>
-    <g class="tail-wag">
-      ${[46, 56, 66].map(x => `<path d="${tri(x + 5, 25, 15, 5)}" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/><path d="${tri(x + 5, 13, 4, 2)}" fill="${GLOW}"/>`).join("")}
-    </g>
+    ${floorShadow(58, 107, 30)}
+    <g class="tail-wag">${P("M48 84 C36 99 13 96 8 76 C7 70 13 68 15 73 C20 83 30 80 42 62 Z", c.body, c.line)}</g>
+    ${P("M64 84 C71 90 72 96 71 100 L80 101 C85 102 85 107 81 107 H63 C59 100 58 92 60 84 Z", c.shade, c.line)}
     <g class="breathe">
-      <path d="M44 26 Q58 12 74 25 Q82 31 82 43 Q90 49 90 63 Q90 81 84 89 L82 107 Q82 111 76 111 L68 111 L68 89 Q60 85 52 89 L52 111 L44 111 Q38 111 38 107 L38 89 Q30 81 30 63 Q30 49 38 43 Q38 31 44 26 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="76" rx="16" ry="16" fill="${GLOW}" opacity=".5"/>
-      <ellipse cx="60" cy="76" rx="9" ry="9" fill="${GLOW2}" opacity=".7"/>
-      <path d="M50 72 q10 5 20 0 M52 80 q8 4 16 0" fill="none" stroke="${GLOW}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
-      <g class="tail-wag">${tube("M42 55 Q34 59 34 67", c.body, c.line, 5)}${tube("M78 55 Q86 59 86 67", c.body, c.line, 5)}</g>
-      <path d="M33 66 l-3 4 m3 -4 l0 5 m0 -5 l3 4 M87 66 l-3 4 m3 -4 l0 5 m0 -5 l3 4" stroke="${TOOTH}" stroke-width="1.4" stroke-linecap="round"/>
-      ${ceye(51, 34, 4.3)}${ceye(69, 34, 4.3)}
-      ${brow(51, 69, 28, c.line)}
-      <ellipse cx="55" cy="41" rx="1.1" ry="1.4" fill="${INK}"/><ellipse cx="65" cy="41" rx="1.1" ry="1.4" fill="${INK}"/>
-      <path d="M47 45 Q60 57 73 45 Q60 51 47 45 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M51 46 l2 4 l2 -4 M58 47 l2 4 l2 -4 M65 46 l2 4 l2 -4" fill="${TOOTH}"/>
+      ${P("M46 45 C37 43 33 38 33 33 C40 33 47 36 52 41 Z M36 58 C27 57 22 53 21 47 C29 46 36 49 41 52 Z M31 73 C23 72 18 68 16 62 C24 61 31 64 35 68 Z", HORN, c.line, 2)}
+      ${P("M50 38 C33 50 27 68 32 84 C36 98 60 102 72 94 C84 84 86 62 78 46 Z", c.body, c.line)}
+      ${F("M71 52 C75 66 74 82 62 95 C76 93 83 80 82 66 C81 58 79 53 76 50 Z", B)}
+      ${S("M75 62 L82 61 M74 72 L82 71 M71 82 L79 81", c.line, 1.4, .45)}
+      ${S("M36 66 C41 68 44 72 45 77 M41 56 C46 57 50 60 52 64", c.shade, 3)}
+    </g>
+    ${P("M40 76 C34 86 36 94 44 98 C42 101 42 104 43 107 H63 C68 107 67 101 62 100 L56 99 C64 94 66 82 60 74 C54 68 44 69 40 76 Z", c.body, c.line)}
+    ${F("M47 107 q2 -5 4 0 M53 107 q2 -5 4 0 M59 107 q2 -5 4 0", HORN)}
+    ${tube("M66 64 C72 70 79 70 83 66", c.body, c.line, 5)}${S("M83 66 l4 -1 M83 67 l3 3", HORN, 2)}
+    <g class="head-tilt">
+      ${P("M56 44 L99 50 C104 53 100 61 90 62 C76 64 60 61 53 50 Z", c.body, c.line)}
+      ${F("M74 43 L105 42 L99 52 L82 52 Z", MAW)}${F("M82 52 C86 47 94 47 98 52 Z", TONGUE)}
+      ${P("M95 25 C95 17 99 12 106 9 C108 17 108 23 105 28 Z", HORN, c.line, 2)}
+      ${F("M84 43 l3 6 l3 -6 Z M91 43 l3 6 l3 -6 Z M98 43 l3 6 l3 -6 Z", TOOTH)}
+      ${P("M46 40 C40 21 54 10 70 13 C78 14 82 18 86 24 C100 22 111 28 111 37 C111 42 108 44 104 44 C94 46 84 43 78 46 C72 54 50 54 46 40 Z", c.body, c.line)}
+      ${F("M52 40 C48 26 56 18 66 18 C56 24 54 32 58 44 Z", c.shade, .55)}
+      ${look(c, 74, 31, 4.8)}${S("M66 25 C71 21 78 21 82 26", c.line, 3)}${D(104, 34, 1.5, c.line)}
     </g>`; },
 
-  // ── Turtle Titan — chunky shelled biped, spiked-crown shell, plated plastron, head peeking out (front) ──
-  turtletitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 31)}
+  // ── Turtle Titan — a walking mountain: tortoise with snow-capped peaks growing out of its scuted shell (side) ──
+  turtletitan: (c) => { const B = belly(c), R = tint(c.shade, .3), SNOW = tint(c.body, .88); return `
+    ${floorShadow(56, 107, 34)}
+    ${P("M38 82 V102 C38 106 53 106 53 102 V82 Z M72 82 V102 C72 106 87 106 87 102 V80 Z", c.shade, c.line)}
+    <g class="tail-wag">${P("M24 80 C14 82 9 88 7 95 C15 96 24 94 31 88 Z", c.body, c.line)}</g>
+    <g class="head-tilt">
+      ${P("M70 72 C78 60 84 54 93 52 C106 50 114 58 113 69 C113 78 106 82 98 82 C92 90 80 92 72 90 Z", c.body, c.line)}
+      ${P("M106 57 C113 60 115 70 111 78 C107 78 103 75 102 71 C105 67 107 62 106 57 Z", HORN, c.line, 1.8)}
+      ${S("M111 72 C105 75 99 75 94 72", c.line, 2)}${look(c, 96, 63, 4)}${S("M89 57 C93 53 99 53 102 56", c.line, 2.4)}
+      ${S("M78 76 C82 80 82 84 80 87 M85 72 C89 77 89 82 87 85", c.shade, 2.2)}
+    </g>
+    ${P("M20 78 C18 90 18 98 18 102 C18 108 37 108 37 102 C37 97 40 91 42 84 Z M58 84 C58 92 57 98 57 102 C57 108 77 108 77 102 C77 96 80 90 81 80 Z", c.body, c.line)}
+    ${S("M23 106 v-4 M28 106 v-4 M33 106 v-4 M62 106 v-4 M67 106 v-4 M72 106 v-4", HORN, 3)}
     <g class="breathe">
-      <path d="M26 82 Q23 58 32 46 L38 30 L46 44 L54 28 L62 42 L70 28 L78 44 L86 46 Q95 60 90 82 Q88 94 60 96 Q32 94 26 82 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M36 62 Q60 52 84 62 Q84 78 60 82 Q36 78 36 62 Z" fill="${c.body}"/>
-      <path d="M60 54 V82 M40 66 Q60 74 80 66 M44 76 Q60 82 76 76" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-      <path d="M31 86 Q23 88 23 98 Q23 107 32 107 Q41 105 39 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M89 86 Q97 88 97 98 Q97 107 88 107 Q79 105 81 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M46 84 Q43 110 60 110 Q77 110 74 84 Q60 91 46 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M49 94 q11 6 22 0" fill="${B}" opacity=".7"/>
-      ${ceye(53, 96, 4.3)}${ceye(67, 96, 4.3)}
-      ${brow(53, 67, 90, c.line)}
-      <path d="M54 103 q6 3 12 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
+      ${P("M16 48 L27 20 L42 40 Z M62 38 L77 18 L88 52 Z", R, c.line)}${P("M34 40 L51 8 L69 38 Z", R, c.line)}
+      ${F("M22 34 L27 21.5 L35 32 L30 31 L27 35 Z M70 28 L77 20 L81 32 L77 30 L74 34 Z M42 27 L51 10 L60.5 25 L55 23 L51 29 L47 24 Z", SNOW)}
+      ${P("M10 76 C9 50 28 33 50 33 C74 33 90 52 90 74 C90 80 86 82 80 82 H20 C13 82 10 80 10 76 Z", c.shade, c.line)}
+      ${P("M36 48 L50 42 L64 48 L66 62 L50 68 L34 62 Z", c.body, c.line, 2)}
+      ${S("M36 48 L25 43 M64 48 L75 43 M34 62 L18 66 M66 62 L83 66 M50 68 V74", c.line, 2)}
+      ${F("M40 49 L50 45 L59 49 C52 49 44 52 38 58 Z", tint(c.body, .45), .8)}
+      ${P("M9 74 C24 78 74 78 91 72 C93 78 90 85 82 86 H20 C11 86 8 80 9 74 Z", B, c.line)}
+      ${S("M26 77 V85 M42 78 V86 M58 78 V86 M74 77 V85", c.line, 1.6, .6)}
     </g>`; },
 
-  // ── Moth Titan — Mothra-type, big fuzzy body, broad patterned wings, feathery antennae (front, float) ──
-  mothtitan: (c) => { const B = belly(c); const wing = `
-      <path d="M60 60 Q86 34 104 50 Q110 62 98 70 Q108 80 96 94 Q76 88 60 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <circle cx="90" cy="58" r="6" fill="${GLOW}" opacity=".8" stroke="${c.line}" stroke-width="1.4"/>
-      <path d="M64 70 Q82 82 96 88" fill="none" stroke="${c.shade}" stroke-width="2.4" opacity=".6"/>
-      <path d="M74 66 Q84 62 94 64" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".5"/>`;
-    return `
-    ${floorShadow(60, 111, 26)}
-    <g class="tail-wag">${wing}${mirror(wing)}</g>
+  // ── Moth Titan — giant moon moth: long-tailed hind wings, crescent marks, feather antennae, furry collar (front) ──
+  mothtitan: (c) => { const B = belly(c), wing = `<g class="tail-wag">
+      ${P("M56 56 C42 54 25 60 21 73 C19 84 29 87 31 94 C32 101 27 105 22 108 C35 113 46 105 45 93 C53 88 58 76 59 66 Z", c.shade, c.line)}
+      ${P("M55 47 C46 26 26 12 7 15 C6 32 11 49 22 57 C34 64 48 63 57 60 Z", c.body, c.line)}
+      ${F("M12 20 C28 20 44 32 51 46 C40 34 26 27 13 28 Z", tint(c.body, .4), .8)}
+      ${S("M52 54 C42 46 30 42 16 42 M52 57 C42 54 32 53 23 54", c.line, 1.4, .5)}
+      ${D(30, 43, 7.5, B, c.line, 1.8)}${F("M30 37 A6 6 0 1 0 35.5 45.5 A5 5 0 0 1 30 37 Z", c.line)}
+      ${D(34, 76, 5, B, c.line, 1.6)}${D(34, 76, 2.2, c.line)}</g>`; return `
+    ${two(wing)}
     <g class="breathe">
-      ${pom(60, 84, 13, c.body, c.line, 9, 2.6)}
-      ${pom(60, 62, 15, c.body, c.line, 10, 2.8)}
-      <ellipse cx="60" cy="84" rx="8" ry="9" fill="${c.shade}" opacity=".5"/>
+      ${P("M60 56 C50 58 49 70 51 80 C53 91 57 96 60 99 C63 96 67 91 69 80 C71 70 70 58 60 56 Z", c.body, c.line)}
+      ${S("M51 74 Q60 79 69 74 M52 82 Q60 87 68 82 M55 90 Q60 93 65 90", c.shade, 2.6)}
+      ${P("M60 40 L52 42 L48 47 L44 52 L47 57 L46 63 L52 64 L55 69 L60 67 L65 69 L68 64 L74 63 L73 57 L76 52 L72 47 L68 42 Z", B, c.line)}
     </g>
     <g class="head-tilt">
-      ${pom(60, 44, 11, c.body, c.line, 8, 2.6)}
-      <path d="M52 36 Q40 22 30 24 M68 36 Q80 22 90 24" fill="none" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M52 36 Q40 22 30 24 M68 36 Q80 22 90 24" fill="none" stroke="${c.shade}" stroke-width="1.6" stroke-linecap="round"/>
-      ${pom(30, 24, 4, c.shade, c.line, 6, 1.6)}${pom(90, 24, 4, c.shade, c.line, 6, 1.6)}
-      ${ceye(54, 44, 4)}${ceye(66, 44, 4)}
-      ${smile(60, 50, 3.2)}
+      ${two(S("M53 27 C48 18 42 13 33 11 M50 22 L41 24 M46.5 17.5 L36 19 M50 21 L51 12 M45 16 L45 9", c.line, 5) + S("M53 27 C48 18 42 13 33 11 M50 22 L41 24 M46.5 17.5 L36 19 M50 21 L51 12 M45 16 L45 9", B, 2))}
+      ${P("M60 22 C48 22 43 30 44 39 C45 47 52 51 60 51 C68 51 75 47 76 39 C77 30 72 22 60 22 Z", c.body, c.line)}
+      ${F("M60 25 C54 25 50 27 48 31 C56 29 64 29 72 31 C70 27 66 25 60 25 Z", tint(c.body, .4), .7)}
+      ${look(c, 52, 38, 4.4)}${look(c, 68, 38, 4.4)}${S("M57 45 Q60 47.5 63 45", eyeInk(c), 1.8)}
     </g>`; },
 
-  // ── Ape Titan — Kong-type giant gorilla, huge knuckle arms, broad chest, small head, brow (front) ──
-  apetitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">
-      ${tube("M42 48 Q24 62 26 92", c.body, c.line, 9)}${tube("M78 48 Q96 62 94 92", c.body, c.line, 9)}
-      <circle cx="26" cy="94" r="8" fill="${c.body}" stroke="${c.line}" stroke-width="3"/><circle cx="94" cy="94" r="8" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <path d="M20 92 h12 M20 96 h12 M88 92 h12 M88 96 h12" stroke="${c.line}" stroke-width="1.2" opacity=".5"/>
-    </g>
-    <g class="breathe">
-      <path d="M48 34 Q46 18 60 17 Q74 18 72 34 Q82 36 84 50 Q86 66 80 86 L78 104 Q78 108 70 108 L66 108 Q64 102 66 90 Q60 92 54 90 Q56 102 54 108 L50 108 Q42 108 42 104 L40 86 Q34 66 36 50 Q38 36 48 34 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 58 Q60 50 74 58 Q74 78 60 84 Q46 78 46 58 Z" fill="${B}"/>
-      <path d="M60 52 V82" fill="none" stroke="${c.shade}" stroke-width="1.6" opacity=".5"/>
-    </g>
+  // ── Ape Titan — ram-horned silverback leaning on its knuckles, stone plates on the shoulders (front) ──
+  apetitan: (c) => { const B = belly(c), SK = tint(c.body, .55), R = tint(c.shade, .25); return `
+    ${floorShadow(60, 107, 34)}
+    ${two(P("M42 78 C34 86 32 96 33 103 C34 107 53 107 54 103 L57 86 Z", c.shade, c.line) + S("M39 106 v-3 M45 106 v-3", c.line, 1.6))}
+    <g class="breathe">${P("M60 34 C38 32 25 44 25 60 C25 78 38 94 60 94 C82 94 95 78 95 60 C95 44 82 32 60 34 Z", c.body, c.line)}
+      ${F("M60 60 C52 56 40 57 39 66 C40 80 50 88 60 88 C70 88 80 80 81 66 C80 57 68 56 60 60 Z", B)}${S("M60 62 V82 M46 74 Q53 78 59 74 M61 74 Q67 78 74 74", c.line, 1.5, .4)}</g>
+    ${two(P("M36 44 C18 44 9 60 9 78 C9 88 7 93 7 99 C7 108 29 109 31 101 C32 94 28 90 29 82 C30 75 37 70 41 62 Z", c.body, c.line)
+      + S("M13 105 v-6 M19 107 v-7 M25 106 v-6", c.line, 1.8) + S("M14 74 C15 68 17 64 20 60", tint(c.body, .4), 2.4)
+      + P("M20 60 L15 48 L23 37 L37 35 L43 46 L35 57 Z", R, c.line) + S("M23 37 L29 47 L43 46 M29 47 L20 60", c.line, 1.5, .6))}
     <g class="head-tilt">
-      <ellipse cx="60" cy="30" rx="17" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <circle cx="44" cy="30" r="4.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/><circle cx="76" cy="30" r="4.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M48 34 Q60 28 72 34 Q72 44 60 46 Q48 44 48 34 Z" fill="${c.shade}"/>
-      ${ceye(53, 28, 3.8)}${ceye(67, 28, 3.8)}
-      ${brow(53, 67, 22, c.line)}
-      <path d="M56 38 q4 2 8 0" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
-      <path d="M54 42 q6 3 12 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
+      ${two(P("M44 26 C28 30 18 22 22 10 C24 7 28 8 28 11 C28 18 38 18 47 14 Z", HORN, c.line, 2) + S("M27 20 L24 23 M33 21 L32 26 M39 19 L40 24", c.line, 1.3, .55))}
+      ${P("M60 8 C47 9 40 20 39 32 C35 46 45 59 60 59 C75 59 85 46 81 32 C80 20 73 9 60 8 Z", c.body, c.line)}
+      ${P("M60 29 C54 22 43 25 45 35 C38 45 46 56 60 56 C74 56 82 45 75 35 C77 25 66 22 60 29 Z", SK, c.line, 1.6)}
+      ${ceye(52, 34, 3.8)}${ceye(68, 34, 3.8)}${S("M44 28 C49 25 55 27 59 31 M76 28 C71 25 65 27 61 31", c.line, 3.2)}
+      ${F("M55 43 q2.5 -3 4 0 q-2 2 -4 0 Z M65 43 q-2.5 -3 -4 0 q2 2 4 0 Z", c.line)}
+      ${S("M49 49 Q60 53 71 49", INK, 2)}${F("M52 50 l2 -5 l2.5 5.8 Z M68 50 l-2 -5 l-2.5 5.8 Z", TOOTH)}
     </g>`; },
 
-  // ── Squid Titan — colossal squid, bullet mantle, big glow eyes, fanned arms + two feeder tentacles (front, float) ──
+  // ── Squid Titan — colossal squid: arrow fins, scarred mantle, stern gold eyes, curling arms, two clubbed feelers ──
   squidtitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 26)}
-    <g class="tail-wag">
-      ${[[50, 40, 100], [56, 52, 108], [60, 60, 110], [64, 68, 108], [70, 80, 100]].map(([rx, ex, ey]) => tube(`M${rx} 66 Q${(rx + ex) / 2} ${ey - 12} ${ex} ${ey}`, c.body, c.line, 6)).join("")}
-      ${tube("M46 64 Q28 82 34 104", c.shade, c.line, 4)}${tube("M74 64 Q92 82 86 104", c.shade, c.line, 4)}
-      <circle cx="34" cy="104" r="4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/><circle cx="86" cy="104" r="4" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/>
-    </g>
+    ${two(tube("M50 72 C36 74 14 72 13 46", c.shade, c.line, 5) + P("M13 50 C5 44 7 30 15 24 C22 32 21 44 13 50 Z", c.shade, c.line) + D(14, 34, 1.7, B) + D(14, 40, 1.9, B))}
+    ${two(tube("M48 72 C44 84 24 78 18 90 C14 99 24 104 28 97", c.body, c.line, 7) + tube("M53 76 C52 90 38 90 36 100 C36 109 46 108 46 101", c.shade, c.line, 7))}
+    ${tube("M57 78 C58 90 52 96 56 108", c.body, c.line, 7)}${tube("M64 78 C63 90 70 94 66 108", c.body, c.line, 7)}
+    ${two(D(42, 80, 1.6, B) + D(34, 81.5, 1.6, B) + D(26, 83.5, 1.5, B) + D(56, 88, 1.5, B) + D(55, 96, 1.4, B))}
     <g class="breathe">
-      <path d="M52 16 L60 8 L68 16 Q80 26 78 50 Q76 66 60 68 Q44 66 42 50 Q40 26 52 16 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 22 Q60 16 68 22 Q64 34 60 34 Q56 34 52 22 Z" fill="${B}" opacity=".7"/>
+      ${two(P("M60 8 C42 9 25 22 21 39 C30 42 40 42 48 37 Z", c.shade, c.line) + S("M52 16 C42 20 34 27 28 36", c.line, 1.4, .5))}
+      ${P("M60 7 C47 19 40 36 40 54 C40 70 47 80 60 80 C73 80 80 70 80 54 C80 36 73 19 60 7 Z", c.body, c.line)}
+      ${F("M58 14 C49 25 45 38 45 50 C49 38 54 26 58 14 Z", tint(c.body, .55), .85)}
+      ${S("M66 24 L72 34 M71 25 L67 34", c.shade, 2)}${D(60, 40, 2, c.shade)}${D(67, 44, 1.5, c.shade)}${D(54, 46, 1.5, c.shade)}
+    </g>
+    ${D(48.5, 60, 7.6, FIRE2, c.line, 2)}${D(71.5, 60, 7.6, FIRE2, c.line, 2)}${ceye(49.5, 60.5, 4.3)}${ceye(70.5, 60.5, 4.3)}
+    ${S("M39 53 L55 57 M81 53 L65 57", c.line, 3.2)}${S("M55 72 Q60 75 65 72", eyeInk(c), 2)}`; },
+
+  // ── Bat Kaiju — bat titan with scalloped wings spread wide, thumb claws, furry ruff, huge ears, two fangs (front) ──
+  batkaiju: (c) => { const B = belly(c), wing = `<g class="tail-wag">
+      ${P("M54 50 C44 40 30 30 16 22 C8 36 5 60 9 84 C15 74 23 73 28 82 C31 73 39 72 45 82 C48 76 53 74 58 78 Z", tint(c.shade, .14), c.line)}
+      ${S("M16 22 C13 42 10 62 9 84 M16 22 C22 42 27 62 28 82 M16 22 C30 38 41 58 45 82", c.line, 1.8, .7)}
+      ${tube("M56 54 C44 42 30 31 17 23", c.body, c.line, 4)}${P("M14 25 C9 21 9 15 13 11 C16 15 19 19 19 23 Z", HORN, c.line, 1.8)}</g>`; return `
+    ${two(wing)}
+    ${two(S("M51 90 C48 95 48 98 49 101 L44 106 M49 101 L50 108 M49 101 L55 106", c.line, 6.4) + S("M51 90 C48 95 48 98 49 101 L44 106 M49 101 L50 108 M49 101 L55 106", tint(c.body, .35), 2.8))}
+    <g class="breathe">
+      ${P("M60 46 C46 48 40 60 42 74 C44 88 52 96 60 97 C68 96 76 88 78 74 C80 60 74 48 60 46 Z", c.body, c.line)}
+      ${F("M60 62 C52 63 49 70 50 77 C51 86 56 91 60 92 C64 91 69 86 70 77 C71 70 68 63 60 62 Z", B)}
+      ${P("M42 58 L47 60 L47 66 L53 64 L56 70 L60 66 L64 70 L67 64 L73 66 L73 60 L78 58 L74 46 H46 Z", tint(c.body, .3), c.line, 2)}
     </g>
     <g class="head-tilt">
-      <circle cx="51" cy="48" r="7.5" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="51" cy="49" r="3.4" fill="${INK}"/><circle cx="49.6" cy="47.4" r="1.2" fill="#fff"/>
-      <circle cx="69" cy="48" r="7.5" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="69" cy="49" r="3.4" fill="${INK}"/><circle cx="67.6" cy="47.4" r="1.2" fill="#fff"/>
-      <path d="M54 60 q6 4 12 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
+      ${two(P("M43 34 C34 26 32 16 34 7 C44 9 53 16 56 25 Z", c.body, c.line) + F("M44 28 C39 22 37 17 37.5 11.5 C44 14 49 19 51 24 Z", tint(c.body, .55)))}
+      ${P("M60 19 C46 19 38 28 38 39 C38 51 48 58 60 58 C72 58 82 51 82 39 C82 28 74 19 60 19 Z", c.body, c.line)}
+      ${F("M60 34 C54 28 43 30 42 39 C42 49 50 55 60 55 C70 55 78 49 78 39 C77 30 66 28 60 34 Z", B)}
+      ${ceye(51, 39, 4.8)}${ceye(69, 39, 4.8)}${S("M43 32 L54 34 M77 32 L66 34", c.line, 2.8)}
+      ${F("M60 47 C56 47 55 44 57 42 L60 44 L63 42 C65 44 64 47 60 47 Z", INK)}${S("M53 50 Q60 53 67 50", INK, 1.8)}${P("M54 51 l1.6 5 l2 -4.3 Z M66 51 l-1.6 5 l-2 -4.3 Z", TOOTH, INK, .8)}
     </g>`; },
 
-  // ── Bat Kaiju — huge membrane wings with finger-struts, fuzzy body, big ears, little fangs (front, float) ──
-  batkaiju: (c) => { const B = belly(c); const wing = `
-      <path d="M60 56 Q84 40 104 44 L97 53 Q106 55 101 63 L93 65 Q101 70 95 79 Q76 74 60 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M62 60 Q80 52 98 49 M64 64 Q82 60 96 61" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".5"/>`;
-    return `
-    ${floorShadow(60, 111, 25)}
-    <g class="tail-wag">${wing}${mirror(wing)}</g>
+  // ── Crab Titan — fortress crab: spiked rim, barnacles on the shell, one crusher claw bigger than the other (front) ──
+  crabtitan: (c) => { const B = belly(c); return `
+    ${floorShadow(60, 107, 36)}
+    ${two(tube("M34 80 L14 82 L8 98", c.shade, c.line, 5) + tube("M38 86 L22 92 L18 105", c.shade, c.line, 5) + tube("M46 90 L36 97 L34 107", c.shade, c.line, 5))}
+    <g class="tail-wag">${tube("M28 68 C15 64 14 54 20 47", c.body, c.line, 8)}
+      ${P("M23 52 C6 50 2 26 17 9 C19 18 22 24 27 27 C31 19 38 14 47 15 C50 34 42 53 23 52 Z", c.body, c.line)}${F("M22 47 C12 43 9 30 15 18 C16 28 20 38 30 44 Z", tint(c.body, .4), .7)}${F("M19 22 l5 2 l-3 3 Z M23 28 l4 0 l-2 4 Z M41 17 l-3 5 l-2 -3.5 Z M35 20.5 l-2 5 l-2.5 -2.5 Z", TOOTH)}</g>
+    <g class="tail-wag">${tube("M92 68 C104 64 104 56 99 51", c.body, c.line, 7)}
+      ${P("M97 55 C85 53 80 41 83 30 C88 31 92 34 94 38 C96 31 101 26 107 24 C115 37 111 56 97 55 Z", c.body, c.line)}${F("M98 51 C106 49 109 42 107 33 C104 41 99 46 92 47 Z", tint(c.body, .4), .7)}</g>
+    ${two(tube("M51 56 C50 48 50 44 50 38", c.body, c.line, 4.5))}
     <g class="breathe">
-      <path d="M46 68 Q46 56 60 56 Q74 56 74 68 Q74 82 60 86 Q46 82 46 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 70 Q60 66 68 70 Q68 78 60 82 Q52 78 52 70 Z" fill="${B}"/>
+      ${P("M20 60 L15 53 L26 53 L27 45 L36 48 L42 41 L49 45 H71 L78 41 L84 48 L93 45 L94 53 L105 53 L100 60 Z", HORN, c.line, 2)}
+      ${P("M60 45 C36 44 18 54 17 68 C18 86 38 96 60 96 C82 96 102 86 103 68 C102 54 84 44 60 45 Z", c.body, c.line)}
+      ${F("M30 86 C38 78 82 78 90 86 C82 92 72 94 60 94 C48 94 38 92 30 86 Z", B)}
+      ${S("M30 58 C38 52 48 50 58 50", tint(c.body, .55), 3)}${S("M43 88 v4 M52 87 v6 M68 87 v6 M77 88 v4", c.line, 1.5, .4)}
+      ${P("M82 60 l3 -7 h5 l4 7 Z M75 55 l2 -5 h4 l3 5 Z", tint(c.body, .75), c.line, 1.6)}
     </g>
-    <g class="head-tilt">
-      <path d="M44 42 L36 20 L54 34 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/><path d="M76 42 L84 20 L66 34 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M45 38 L41 27 L51 34 Z M75 38 L79 27 L69 34 Z" fill="${c.shade}"/>
-      <path d="M42 46 Q42 30 60 30 Q78 30 78 46 Q78 58 60 60 Q42 58 42 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="49" rx="15" ry="11" fill="${B}"/>
-      ${ceye(53, 47, 4.4)}${ceye(67, 47, 4.4)}
-      ${brow(53, 67, 41, c.line)}
-      <path d="M60 53 l-2.5 3 h5 Z" fill="${INK}"/>
-      <path d="M54 57 l1.5 4 l1.5 -4 M63 57 l1.5 4 l1.5 -4" fill="${TOOTH}"/>
-    </g>`; },
+    ${S("M50 71 Q60 80 70 71", eyeInk(c), 2.4)}${F("M53 73.5 l2 5 l2.4 -3 Z M67 73.5 l-2 5 l-2.4 -3 Z", TOOTH)}
+    ${two(D(49.5, 34, 7.6, "#fff", c.line, 2.2))}${ceye(50.5, 34.5, 4.2)}${ceye(69.5, 34.5, 4.2)}${S("M41 27 L55 29 M79 27 L65 29", c.line, 3)}`; },
 
-  // ── Crab Titan — armored carapace, two towering pincer claws, eyestalks, little walking legs (front) ──
-  crabtitan: (c) => { const B = belly(c); const claw = (sx, sy, cx, cy, dir) => `
-      ${tube(`M${sx} ${sy} Q${cx} ${cy + 14} ${cx} ${cy}`, c.body, c.line, 6)}
-      <path d="M${cx} ${cy} Q${cx - dir * 12} ${cy - 6} ${cx - dir * 12} ${cy + 6} Q${cx - dir * 6} ${cy + 10} ${cx} ${cy + 6} Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M${cx} ${cy - 2} Q${cx - dir * 10} ${cy - 12} ${cx - dir * 13} ${cy - 4} Q${cx - dir * 8} ${cy} ${cx} ${cy + 2} Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>`;
-    return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">
-      ${[[34, 92], [40, 96], [80, 92], [86, 96]].map(([x, y]) => tube(`M${x < 60 ? 40 : 80} 84 Q${x} ${y - 6} ${x} ${y}`, c.body, c.line, 4)).join("")}
-    </g>
-    <g class="tail-wag">${claw(34, 66, 20, 42, 1)}${claw(86, 66, 100, 42, -1)}</g>
-    <g class="breathe">
-      <path d="M24 78 Q22 58 60 56 Q98 58 96 78 Q96 92 60 94 Q24 92 24 78 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M34 80 Q60 90 86 80 Q60 86 34 80 Z" fill="${B}" opacity=".8"/>
-      <path d="M40 70 q8 -5 16 0 M64 70 q8 -5 16 0" fill="none" stroke="${c.shade}" stroke-width="1.6" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      ${tube("M50 60 Q48 50 48 44", c.body, c.line, 3.4)}${tube("M70 60 Q72 50 72 44", c.body, c.line, 3.4)}
-      ${ceye(48, 42, 4)}${ceye(72, 42, 4)}
-      ${brow(48, 72, 37, c.line)}
-      <path d="M52 78 q8 4 16 0" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="46" cy="82" r="1.4" fill="#fff" opacity=".7"/><circle cx="42" cy="79" r="1" fill="#fff" opacity=".6"/>
-    </g>`; },
-
-  // ── Serpent Kaiju — sea-serpent, coiled humped body, frilled crest, raised head, big eye (side) ──
+  // ── Serpent Kaiju — sea serpent coiled on itself, reared head with a spined fin-frill, fangs and forked tongue ──
   serpentkaiju: (c) => { const B = belly(c); return `
-    ${floorShadow(58, 110, 34)}
-    <g class="tail-wag">
-      ${tube("M12 92 Q22 78 34 90 Q46 100 58 86 Q68 74 74 62", c.body, c.line, 12)}
-      <path d="M12 92 l-4 -2 l2 6 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-    </g>
-    <g class="tail-wag">
-      ${[[30, 82], [46, 90], [60, 76]].map(([x, y]) => `<path d="${tri(x, y - 8, 9, 4)}" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>`).join("")}
+    ${floorShadow(60, 107, 36)}
+    <g class="tail-wag">${P("M88 84 C98 80 102 70 98 58 C97 53 103 49 109 51 C107 56 110 60 113 64 C112 82 106 94 94 98 Z", c.body, c.line)}</g>
+    <g class="breathe">
+      ${P("M12 92 C12 80 32 76 60 76 C88 76 108 80 108 92 C108 104 86 108 60 108 C34 108 12 104 12 92 Z", c.body, c.line)}
+      ${S("M22 97 C36 104 84 104 98 97", B, 5)}${S("M30 98 v5 M42 100 v5 M54 101 v5 M66 101 v5 M78 100 v5 M90 98 v5", c.line, 1.4, .4)}
+      ${P("M24 78 C24 67 40 64 60 64 C80 64 96 67 96 78 C96 89 80 92 60 92 C40 92 24 89 24 78 Z", c.body, c.line)}
+      ${S("M32 82 C42 88 78 88 88 82", B, 4.5)}${S("M42 84 v4 M54 85.5 v4 M66 85.5 v4 M78 84 v4", c.line, 1.4, .4)}
+      ${P("M42 78 C34 62 48 52 46 40 H74 C78 54 66 60 78 78 C70 83 50 83 42 78 Z", c.body, c.line)}
+      ${F("M51 80 C46 66 56 56 53 46 H67 C70 56 60 64 69 80 C64 82 56 82 51 80 Z", B)}${S("M54 56 H67 M52 64 H64 M51 72 H66", c.line, 1.5, .45)}
     </g>
     <g class="head-tilt">
-      <path d="M68 46 Q68 30 84 28 Q100 28 102 44 Q104 58 90 62 L104 64 Q102 72 90 70 Q70 68 68 54 Q66 48 68 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M96 64 l1.5 4 l1.5 -4 M100 64 l1.5 4 l1.5 -4" fill="${TOOTH}"/>
-      <path d="M76 28 Q74 16 82 12 Q84 22 86 28 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M86 27 Q86 15 94 12 Q94 22 94 28 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M70 50 Q80 56 92 52" fill="none" stroke="${B}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
-      ${ceye(88, 46, 3.8)}
-      ${brow(88, 88, 40, c.line)}
+      ${two(`<g class="tail-wag">${P("M46 22 L26 8 C27 14 25 18 18 20 C23 25 23 30 17 35 C24 37 27 41 25 48 C34 48 42 44 48 40 Z", c.shade, c.line)}${S("M44 26 L27 12 M43 30 L21 21 M43 34 L20 34.5 M45 38 L27 46", c.line, 1.5, .6)}</g>`)}
+      ${P("M60 8 C46 8 38 17 40 28 C41 36 45 40 46 45 C48 52 72 52 74 45 C75 40 79 36 80 28 C82 17 74 8 60 8 Z", c.body, c.line)}
+      ${P("M60 7 C56 12 56 19 60 25 C64 19 64 12 60 7 Z", c.shade, c.line, 1.8)}${F("M48 42 C52 38 68 38 72 42 C71 49 49 49 48 42 Z", B)}
+      ${look(c, 49.5, 28, 4.6)}${look(c, 70.5, 28, 4.6)}${S("M41 21 L55 25 M79 21 L65 25", c.line, 3)}${D(57, 37, 1.1, c.line)}${D(63, 37, 1.1, c.line)}
+      ${S("M60 45 V53 L57 56 M60 53 L63 56", "#e0564d", 2)}${S("M49 42 Q60 48 71 42", INK, 2)}${P("M52 43.5 l1.6 6 l2.4 -5 Z M68 43.5 l-1.6 6 l-2.4 -5 Z", TOOTH, INK, .8)}
     </g>`; },
 
-  // ── Beetle Mech — armored rhino-beetle, domed elytra, single forked horn, six legs, glow visor (front) ──
-  beetlemech: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 30)}
-    <g class="tail-wag">
-      ${[[24, 74], [20, 86], [24, 96], [96, 74], [100, 86], [96, 96]].map(([x, y]) => tube(`M${x < 60 ? 38 : 82} ${y - 10} Q${x} ${y - 6} ${x} ${y}`, c.shade, c.line, 4)).join("")}
+  // ── Beetle Mech — rhinoceros-beetle machine in profile: riveted wing case, light vents, long forked horn, piston legs ──
+  beetlemech: (c) => { const M = tint(c.body, .4), leg = (x, k, f, s) => tube(`M${x} 80 L${k} 86`, s, c.line, 6) + tube(`M${k} 86 L${f} 104 H${f + 5}`, s, c.line, 4.5) + D(k, 86, 3.6, M, c.line); return `
+    ${floorShadow(58, 107, 34)}
+    ${leg(38, 28, 20, c.shade)}${leg(62, 54, 50, c.shade)}${leg(88, 98, 100, c.shade)}
+    <g class="head-tilt">
+      ${P("M97 70 C104 52 106 36 96 22 C92 19 85 20 82 24 C82 16 86 10 93 9 C96 11 98 13 100 15 C103 12 107 10 112 11 C113 17 111 21 107 23 C116 42 114 60 107 74 Z", HORN, c.line)}
+      ${P("M88 64 C98 59 111 63 112 74 C112 84 100 88 88 85 Z", c.shade, c.line)}
+      ${P("M96 68 H106 C110 70 110 78 106 79 H96 Z", INK, c.line, 1.8)}<g class="blink">${D(104.4, 73.5, 3.2, GLOW)}${D(105.4, 72.5, 1.1, "#fff")}</g>
+      ${S("M100 85 C101 88 104 90 107 89", c.line, 2.6)}
     </g>
     <g class="breathe">
-      <path d="M28 80 Q26 52 60 50 Q94 52 92 80 Q92 96 60 98 Q28 96 28 80 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 52 V96" fill="none" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M40 66 Q60 60 80 66 M38 80 Q60 74 82 80" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-      ${[[42, 62], [78, 62], [42, 88], [78, 88], [48, 76], [72, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>`).join("")}
+      ${P("M72 46 C76 36 82 32 89 33 C87 39 89 43 93 49 Z", HORN, c.line, 2)}
+      ${P("M70 46 C86 42 98 52 98 68 C98 78 94 84 86 85 H70 Z", c.body, c.line)}${F("M76 50 C86 49 92 56 93 64 C86 58 80 56 76 56 Z", M, .7)}
+      ${P("M9 78 C7 52 27 34 52 34 C66 34 76 42 78 54 V85 H18 C12 85 9 82 9 78 Z", c.body, c.line)}
+      ${P("M9 74 C24 79 60 79 78 73 V85 H18 C12 85 9 82 9 74 Z", c.shade, c.line, 2)}
+      ${F("M20 58 C25 46 38 39 52 39 C42 43 32 50 27 60 Z", M, .8)}${S("M56 35 C62 46 63 62 60 76 M36 39 C37 52 36 64 33 77", c.line, 1.8, .7)}
+      ${P("M41 52 h13 M41 58 h13 M41 64 h13", "none", INK, 5)}${S("M41 52 h13 M41 58 h13 M41 64 h13", GLOW, 2.4)}
+      ${[[16, 71], [28, 73], [66, 70], [73, 66], [66, 50], [29, 49]].map(([x, y]) => D(x, y, 1.6, M, c.line, 1)).join("")}
     </g>
-    <g class="head-tilt">
-      <path d="M46 52 Q46 40 60 40 Q74 40 74 52 Q74 58 60 58 Q46 58 46 52 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M58 43 Q56 26 46 14 Q59 18 62 33 Q65 18 74 14 Q66 26 64 43 Z" fill="${HORN}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M60 40 L60 31" stroke="${c.line}" stroke-width="1.1" opacity=".5"/>
-      <rect x="49" y="47" width="22" height="6" rx="3" fill="${GLOW}" stroke="${c.line}" stroke-width="1.8"/>
-      <circle cx="55" cy="50" r="1.5" fill="${INK}"/><circle cx="65" cy="50" r="1.5" fill="${INK}"/>
-    </g>`; },
+    ${leg(30, 20, 11, c.body)}${leg(54, 46, 40, c.body)}${leg(80, 86, 84, c.body)}`; },
 
-  // ── Dino Mech — Mechagodzilla-type armored biped, panel plates, bolts, glow visor & reactor, mech jaw (front) ──
-  dinomech: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 31)}
-    <g class="tail-wag">
-      <path d="M38 90 L14 100 L20 90 L12 82 L34 84 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-    </g>
-    <g class="tail-wag">
-      ${[46, 56, 66].map(x => `<path d="${tri(x + 5, 26, 12, 4.5)}" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`).join("")}
-    </g>
+  // ── Dino Mech — stegosaurus machine in profile: light-panel back plates, riveted hull, joint discs, tail spikes ──
+  dinomech: (c) => { const M = tint(c.body, .45), plate = (x, y, h, w, a) => `<g transform="rotate(${a} ${x} ${y})">${P(`M${x - w * .5} ${y} L${x - w} ${y - h * .55} L${x} ${y - h} L${x + w} ${y - h * .55} L${x + w * .5} ${y} Z`, c.shade, c.line, 2.2)}${P(`M${x - w * .5} ${y - h * .5} L${x} ${y - h * .78} L${x + w * .5} ${y - h * .5} L${x} ${y - h * .25} Z`, GLOW, INK, 1.4)}</g>`,
+    leg = (x, f, s) => P(`M${x - 9} 74 L${x + 9} 74 L${x + 7} 90 H${x - 7} Z`, s, c.line) + P(`M${f - 7} 90 H${f + 7} L${f + 9} 106 H${f - 9} Z`, s, c.line) + D(x, 90, 4, M, c.line); return `
+    ${floorShadow(58, 107, 34)}
+    ${leg(46, 46, c.shade)}${leg(84, 84, c.shade)}
+    <g class="tail-wag">${P("M9 47 L6 30 L16 45 Z M18 52 L18 35 L26 50 Z", HORN, c.line, 2)}${P("M40 54 L24 50 L9 44 L7 52 L20 66 L36 78 Z", c.body, c.line)}${S("M20 50 L17 62 M30 53 L26 70", c.line, 1.8, .7)}</g>
+    ${plate(28, 53, 19, 8, -32)}${plate(41, 43, 25, 10, -16)}${plate(58, 38, 29, 12, 0)}${plate(75, 43, 24, 10, 18)}
     <g class="breathe">
-      <path d="M44 30 L44 22 L60 18 L76 22 L76 30 L86 40 L83 58 L88 74 L82 90 L82 108 L68 108 L68 90 L52 90 L52 108 L38 108 L38 90 L32 74 L37 58 L34 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <circle cx="60" cy="66" r="8" fill="${GLOW}" stroke="${c.line}" stroke-width="2.2"/><circle cx="60" cy="66" r="3.4" fill="${GLOW2}"/>
-      <path d="M44 46 L76 46 M40 78 L80 78" fill="none" stroke="${c.line}" stroke-width="1.6" opacity=".55"/>
-      ${[[46, 44], [74, 44], [42, 80], [78, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>`).join("")}
-      <g class="tail-wag">${tube("M40 52 L30 62", c.body, c.line, 5)}${tube("M80 52 L90 62", c.body, c.line, 5)}</g>
+      ${P("M22 66 L32 48 L48 38 L68 37 L84 46 L92 62 L88 80 L70 86 H36 L24 78 Z", c.body, c.line)}
+      ${P("M24 78 L36 72 H78 L89 78 L70 86 H36 Z", M, c.line, 2)}${S("M46 40 L43 72 M70 38 L73 72", c.line, 1.8, .6)}
+      ${F("M34 52 L48 43 H64 L46 48 L36 60 Z", M, .7)}${D(58, 58, 7, INK, c.line, 2)}${D(58, 58, 4.4, GLOW)}${D(56.6, 56.6, 1.5, "#fff")}
+      ${[[34, 66], [50, 68], [66, 68], [80, 66], [80, 52]].map(([x, y]) => D(x, y, 1.7, M, c.line, 1)).join("")}
     </g>
+    ${leg(34, 32, c.body)}${leg(72, 74, c.body)}
     <g class="head-tilt">
-      <rect x="46" y="26" width="28" height="9" rx="2" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/>
-      <rect x="50" y="28.5" width="6" height="4" fill="${INK}"/><rect x="64" y="28.5" width="6" height="4" fill="${INK}"/>
-      <path d="M48 36 L72 36 L70 42 L50 42 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M52 37 v4 M58 37 v4 M64 37 v4 M68 37 v4" stroke="${TOOTH}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M60 18 L60 10" stroke="${c.line}" stroke-width="2"/><circle cx="60" cy="9" r="2.4" fill="${GLOW}" stroke="${c.line}" stroke-width="1.4"/>
+      ${P("M80 52 L94 50 L100 64 L94 78 L82 74 Z", c.shade, c.line)}
+      ${P("M93 74 L112 77 L108 86 H94 L88 80 Z", c.shade, c.line)}${P("M88 58 L101 53 L110 62 L114 74 L111 79 H92 L86 70 Z", c.body, c.line)}
+      ${P("M93 62 L103 60 L107 69 H94 Z", INK, c.line, 1.6)}<g class="blink">${D(100, 65.4, 2.9, GLOW)}${D(101, 64.4, 1, "#fff")}</g>${F("M97 79 l2 3.5 l2 -3.5 Z M103 79 l2 3.5 l2 -3.5 Z", TOOTH)}
     </g>`; },
 
-  // ── Golem Titan — living boulder, glowing cracks & eyes, mossy patches, blocky fists & stubby legs (front) ──
-  golemtitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">
-      <path d="M22 62 L14 70 L18 84 L30 82 L30 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M98 62 L106 70 L102 84 L90 82 L90 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-    </g>
+  // ── Golem Titan — carved stone guardian with long boulder arms to the ground, a glowing chest rune, moss on its shoulder ──
+  golemtitan: (c) => { const L = tint(c.body, .32), MOSS = "#86b35a"; return `
+    ${floorShadow(60, 107, 36)}
+    ${two(P("M40 78 L58 80 L57 96 L59 106 H36 L34 98 L38 90 Z", c.shade, c.line) + S("M36 98 L48 96 L57 98", c.line, 1.5, .5))}
+    <g class="breathe">${P("M34 38 L50 32 H70 L86 38 L93 58 L82 82 L66 87 H54 L38 82 L27 58 Z", c.body, c.line)}
+      ${F("M36 41 L50 35 H66 L46 44 L34 60 L30 57 Z", L, .8)}${S("M38 82 L46 74 L42 66 M82 82 L77 72 M86 60 L79 56", c.line, 1.7, .55)}
+      ${P("M60 48 L71 60 L60 74 L49 60 Z", INK, c.line, 1.8)}${S("M60 52.5 V69.5 M54 60 L60 54 L66 60 M54.5 64.5 L60 59.5 L65.5 64.5", GLOW, 2.2)}</g>
+    ${two(P("M36 34 L22 34 L12 45 L15 60 L28 64 L38 52 Z", c.body, c.line) + F("M23 37 L33 37 L20 46 L16 47 Z", L, .8)
+      + P("M13 60 L28 62 L34 76 L31 92 L23 98 L10 95 L6 80 L8 67 Z", c.body, c.line) + F("M13 64 L22 65 L13 76 L10 78 Z", L, .8)
+      + P("M9 92 L20 92 L31 90 L33 100 L27 107 H12 L6 101 Z", c.shade, c.line) + S("M15 99 V106 M22 99 V106", c.line, 1.8))}
+    ${P("M78 34 C84 30 98 32 105 41 C106 46 101 47 100 44 C98 49 94 48 93 43 C90 47 86 44 86 41 C82 43 78 39 78 34 Z", MOSS, c.line, 2)}
+    <g class="head-tilt">
+      ${P("M46 14 L57 9 L70 11 L78 22 L76 38 L66 46 H54 L44 38 L42 24 Z", c.body, c.line)}${F("M48 17 L57 12 H66 L52 20 L46 28 Z", L, .8)}
+      ${P("M42 25 L58 28 H62 L78 25 L77 32 L62 35 H58 L43 32 Z", c.shade, c.line, 1.8)}
+      <g class="blink">${D(51, 32, 5, INK)}${D(69, 32, 5, INK)}${D(51, 32, 3.3, GLOW)}${D(69, 32, 3.3, GLOW)}${D(50, 31, 1.2, "#fff")}${D(68, 31, 1.2, "#fff")}</g>
+      ${S("M53 40 L58 42 H62 L67 40", c.line, 2.2)}
+      ${P("M46 15 C48 9 56 7 64 9 C62 14 58 13 56 11.6 C54 16 48 18 46 15 Z", MOSS, c.line, 1.8)}
+    </g>`; },
+
+  // ── Wyrm Kaiju — burrowing wyrm looping out of the earth, ringed hide, ridged digging horn on its snout ──
+  wyrmkaiju: (c) => { const B = belly(c), E1 = "#8a674a", E2 = "#5f452f"; return `
+    ${floorShadow(58, 108, 36)}
+    ${P("M10 100 C16 92 24 90 34 92 C46 89 54 94 58 100 Z M80 100 C86 92 98 91 110 100 Z", E2, E2, 2)}
+    <g class="tail-wag">${P("M85 102 C85 94 90 86 103 78 C107 86 108 94 106 102 Z", c.body, c.line)}${S("M88 94 Q97 98 106.5 93 M94 86 Q100 89 105 85", c.shade, 2.6)}</g>
     <g class="breathe">
-      <path d="M30 62 Q28 40 50 34 Q74 30 90 44 Q100 58 92 78 Q86 96 60 98 Q32 96 27 74 Q26 66 30 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M44 100 L40 110 L52 110 L50 100 Z M76 100 L70 110 L82 110 L80 100 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M42 46 Q54 42 58 52 M70 42 Q80 48 78 60 M50 76 Q58 82 70 78" fill="none" stroke="${GLOW}" stroke-width="2" stroke-linecap="round" opacity=".85"/>
-      <path d="M34 52 Q44 50 48 56 Q40 60 34 56 Z" fill="${c.shade}" opacity=".6"/><path d="M78 70 Q88 68 90 76 Q82 80 78 74 Z" fill="${c.shade}" opacity=".6"/>
+      ${P("M18 102 C14 70 14 40 34 23 C52 9 82 12 92 34 L66 56 C62 46 54 46 50 56 C46 68 48 86 50 102 Z", c.body, c.line)}
+      ${F("M40 102 C38 80 38 62 43 51 C48 41 60 38 68 48 L64 54 C61 47 54 47 50.5 57 C46.5 69 48 86 49 102 Z", B)}
+      ${S("M17 86 Q34 94 48 86 M17 70 Q34 76 47 69 M19 54 Q36 56 49 57 M27 34 Q41 40 53 47 M42 20 Q52 30 58 45", c.line, 2, .6)}
+      ${S("M22 62 C23 50 27 41 33 34", tint(c.body, .55), 3)}
     </g>
     <g class="head-tilt">
-      <circle cx="50" cy="56" r="5.5" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="50" cy="56" r="2.2" fill="${INK}"/>
-      <circle cx="72" cy="56" r="5.5" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="72" cy="56" r="2.2" fill="${INK}"/>
-      ${brow(50, 72, 48, c.line)}
-      <path d="M50 70 L56 68 L60 72 L66 68 L72 70" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${P("M88 32 C92 22 101 15 113 13 C113 26 108 36 98 43 Z", HORN, c.line, 2)}${S("M92 25 C97 26 101 30 103 38 M98 19 C103 20 107 24 108 30", c.line, 1.6)}
+      ${P("M62 30 C74 18 94 24 99 42 C104 60 96 74 80 76 C64 77 54 66 55 52 C55 42 57 35 62 30 Z", c.body, c.line)}
+      ${F("M60 62 C68 68 84 70 97 60 C94 70 88 74 80 74.6 C70 75 63 71 60 62 Z", B)}
+      ${S("M66 26 C72 32 74 36 74 42 M58 36 C64 39 67 42 68 47", c.shade, 2.6)}
+      ${look(c, 81, 45, 5)}${S("M73 38 C78 34 85 35 89 39", c.line, 3)}
+      ${S("M66 60 C76 67 88 66 97 58", INK, 2.2)}${F("M74 63.5 l2.5 5.5 l3 -4.4 Z M84 64 l3 5 l2.4 -6 Z", TOOTH)}
+    </g>
+    ${P("M8 106 C10 99 18 99 22 101 C26 95 36 96 40 101 C46 96 58 99 60 106 Z M78 106 C80 99 88 98 92 102 C98 97 110 99 112 106 Z", E1, E2, 2)}${D(24, 104, 1.3, E2)}${D(46, 103, 1.6, E2)}${D(99, 103.4, 1.4, E2)}`; },
+
+  // ── Spider Titan — bulky spider facing you: high-kneed banded legs, starred abdomen behind, six eyes, small fangs ──
+  spidertitan: (c) => { const B = belly(c), K = tint(c.body, .45), leg = (a, k, f, s) => tube(`M${a} L${k} L${f}`, s, c.line, 6) + D(...k.split(" "), 3.6, K, c.line, 1.6); return `
+    ${floorShadow(60, 107, 38)}
+    ${two(leg("46 66", "26 34", "12 62", c.shade) + leg("44 72", "19 56", "11.5 88", c.shade))}
+    <g class="breathe">${P("M60 10 C38 10 27 26 28 44 C29 62 42 74 60 74 C78 74 91 62 92 44 C93 26 82 10 60 10 Z", c.body, c.line)}
+      ${F("M60 15 L65 26 L77 24 L71 34 L79 43 L67 43 L60 54 L53 43 L41 43 L49 34 L43 24 L55 26 Z", B)}${F("M60 25 L64 34 L60 44 L56 34 Z", c.shade)}
+      ${S("M34 34 C36 26 40 20 46 17", tint(c.body, .5), 3)}</g>
+    ${two(leg("44 80", "23 77", "17 104", c.body) + leg("49 88", "37 87", "36 106", c.body))}
+    <g class="head-tilt">
+      ${P("M60 52 C44 52 36 62 37 76 C38 90 48 97 60 97 C72 97 82 90 83 76 C84 62 76 52 60 52 Z", c.body, c.line)}
+      ${F("M60 82 C50 80 44 84 43 87 C47 93 53 95 60 95 C67 95 73 93 77 87 C76 84 70 80 60 82 Z", B)}
+      ${look(c, 51.5, 73, 5.2)}${look(c, 68.5, 73, 5.2)}${look(c, 45.5, 61.5, 2.3)}${look(c, 74.5, 61.5, 2.3)}${look(c, 55, 58.5, 2)}${look(c, 65, 58.5, 2)}
+      ${S("M43 66.5 L56 68 M77 66.5 L64 68", c.line, 2.6)}
+      ${S("M53 86 Q60 90 67 86", INK, 2)}${P("M54.4 87 C54 91 55 94 57 96 C59 93 59 91 58.6 88.4 Z M65.6 87 C66 91 65 94 63 96 C61 93 61 91 61.4 88.4 Z", TOOTH, INK, 1)}
     </g>`; },
 
-  // ── Wyrm Kaiju — burrowing drill-worm rising from the ground, ringed segments, round toothy maw (front) ──
-  wyrmkaiju: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 30)}
+  // ── Scorpion Mech — plated scorpion machine: segmented tail arching overhead to a glowing lamp-sting, big grippers ──
+  scorpionmech: (c) => { const M = tint(c.body, .45), seg = (x, y, r, a) => `<g transform="rotate(${a} ${x} ${y})">${P(`M${x - r} ${y + r * .7} L${x - r * .8} ${y - r * .7} H${x + r * .8} L${x + r} ${y + r * .7} Z`, c.body, c.line, 2.2)}${S(`M${x - r * .5} ${y} H${x + r * .5}`, M, 2)}</g>`; return `
+    ${floorShadow(60, 107, 36)}
+    ${two(tube("M42 82 L22 80 L14 98", c.shade, c.line, 4.5) + tube("M46 88 L30 90 L26 105", c.shade, c.line, 4.5) + D(22, 80, 3, M, c.line) + D(30, 90, 3, M, c.line))}
+    <g class="tail-wag">${seg(58, 56, 13, 0)}${seg(56, 43, 12, -4)}${seg(57, 31, 11, 14)}${seg(64, 21, 10, 50)}${seg(76, 17, 9, 88)}
+      ${P("M82 11 C92 9 100 15 100 25 C100 32 96 38 91 43 C90 36 87 32 83 29 C79 24 79 16 82 11 Z", c.shade, c.line)}${D(90, 21, 5.4, INK)}${D(90, 21, 3.8, GLOW)}${D(88.8, 19.8, 1.3, "#fff")}</g>
+    ${two(`<g class="tail-wag">${tube("M40 74 C28 72 22 66 22 58", c.body, c.line, 7)}${D(25, 68, 4.2, M, c.line)}
+      ${P("M22 62 C8 60 4 44 10 30 L18 38 L21 46 L27 38 L36 32 C41 46 36 62 22 62 Z", c.body, c.line)}${F("M12 38 L17 46 L20 54 C13 52 10 46 12 38 Z", M, .8)}${S("M27 55 l4 -8", c.line, 1.6, .6)}</g>`)}
     <g class="breathe">
-      <path d="M42 108 Q38 60 46 38 Q50 18 60 18 Q70 18 74 38 Q82 60 78 108 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M45 68 Q60 62 75 68 M44 82 Q60 76 76 82 M44 96 Q60 90 76 96" fill="none" stroke="${c.shade}" stroke-width="2.4" opacity=".55"/>
-      <circle cx="60" cy="54" r="17" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8"/>
-      <circle cx="60" cy="54" r="9" fill="${INK}"/>
-      ${Array.from({ length: 12 }, (_, i) => { const a = i * 30 * Math.PI / 180, d = 13 * Math.PI / 180;
-        const bx1 = 60 + 15.5 * Math.cos(a - d), by1 = 54 + 15.5 * Math.sin(a - d);
-        const bx2 = 60 + 15.5 * Math.cos(a + d), by2 = 54 + 15.5 * Math.sin(a + d);
-        const tx = 60 + 7 * Math.cos(a), ty = 54 + 7 * Math.sin(a);
-        return `<path d="M${bx1.toFixed(1)} ${by1.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)} L${bx2.toFixed(1)} ${by2.toFixed(1)} Z" fill="${TOOTH}" stroke="${c.line}" stroke-width="0.5"/>`; }).join("")}
-    </g>
-    <g class="head-tilt">
-      ${ceye(50, 32, 3.8)}${ceye(70, 32, 3.8)}
-      ${brow(50, 70, 26, c.line)}
+      ${P("M42 62 L78 62 L88 76 L82 94 L68 101 H52 L38 94 L32 76 Z", c.body, c.line)}${P("M44 64 H76 L82 72 H38 Z", c.shade, c.line, 2)}
+      ${P("M40 75 H80 L76 87 H44 Z", INK, c.line, 2)}<g class="blink">${D(51, 81, 4, GLOW)}${D(69, 81, 4, GLOW)}${D(49.8, 79.8, 1.4, "#fff")}${D(67.8, 79.8, 1.4, "#fff")}</g>
+      ${S("M54 92 L58 95 H62 L66 92", c.line, 2.4)}${D(42, 91, 1.6, M, c.line, 1)}${D(78, 91, 1.6, M, c.line, 1)}${S("M52 68 h16", M, 2)}
     </g>`; },
 
-  // ── Spider Titan — round abdomen + head, eight jointed legs, cluster of eyes, small fangs (front) ──
-  spidertitan: (c) => { const B = belly(c); const leg = (sx, sy, kx, ky, fx, fy) => `${tube(`M${sx} ${sy} L${kx} ${ky}`, c.body, c.line, 5)}${tube(`M${kx} ${ky} L${fx} ${fy}`, c.body, c.line, 4)}`;
-    return `
-    ${floorShadow(60, 111, 34)}
-    <g class="tail-wag">
-      ${leg(46, 58, 26, 44, 14, 60)}${leg(46, 66, 22, 62, 12, 80)}${leg(46, 74, 24, 82, 16, 100)}${leg(50, 82, 34, 96, 28, 110)}
-      ${leg(74, 58, 94, 44, 106, 60)}${leg(74, 66, 98, 62, 108, 80)}${leg(74, 74, 96, 82, 104, 100)}${leg(70, 82, 86, 96, 92, 110)}
-    </g>
-    <g class="breathe">
-      <ellipse cx="60" cy="82" rx="24" ry="20" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-      <path d="M60 66 Q68 82 60 98 Q52 82 60 66 Z" fill="${B}"/>
-      <ellipse cx="60" cy="48" rx="17" ry="15" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-    </g>
+  // ── Bird Titan — thunderbird with raised stepped wings, a lightning streak in each, hooked beak, crest, talons ──
+  birdtitan: (c) => { const B = belly(c), wing = `<g class="tail-wag">
+      ${P("M54 50 C44 32 28 18 9 9 C6 18 8 26 13 31 C8 34 9 43 16 47 C12 51 15 60 23 62 C21 68 28 76 38 73 C44 79 52 76 56 70 Z", c.shade, c.line)}
+      ${P("M55 50 C45 36 32 25 18 18 C20 28 25 34 30 37 C28 42 32 48 38 49 C38 55 44 61 54 60 Z", c.body, c.line, 2)}
+      ${S("M13 31 L24 37 M16 47 L30 51 M23 62 L38 61", c.line, 1.6, .6)}${P("M20 22 L37 34 L34 41 L49 57 L27 42.5 L30 35.5 Z", FIRE2, c.line, 1.4)}</g>`; return `
+    <g class="tail-wag">${P("M52 84 L42 103 L51 101 L54 109 L60 103 L66 109 L69 101 L78 103 L68 84 Z", c.shade, c.line)}${S("M56 88 L54 104 M64 88 L66 104", c.line, 1.5, .5)}</g>
+    ${two(wing)}
+    ${two(S("M52 88 C50 92 50 94 50 96", FIRE2, 4) + P("M50 95 L45 100 M50 95 L50 102 M50 95 L55 100", "none", FIRE2, 2.8))}
+    <g class="breathe">${P("M60 40 C46 42 41 54 42 68 C43 82 51 92 60 94 C69 92 77 82 78 68 C79 54 74 42 60 40 Z", c.body, c.line)}
+      ${F("M60 54 C51 55 48 62 49 70 C50 80 55 87 60 89 C65 87 70 80 71 70 C72 62 69 55 60 54 Z", B)}${S("M53 64 q3.5 4 7 0 q3.5 4 7 0 M54 72 q3 4 6 0 q3 4 6 0 M56 80 q2 3 4 0 q2 3 4 0", c.line, 1.5, .45)}</g>
     <g class="head-tilt">
-      ${ceye(53, 46, 4)}${ceye(67, 46, 4)}
-      ${brow(53, 67, 40, c.line)}
-      <circle cx="49" cy="53" r="1.6" fill="${INK}"/><circle cx="60" cy="55" r="1.6" fill="${INK}"/><circle cx="71" cy="53" r="1.6" fill="${INK}"/>
-      <path d="M55 58 l-2 4 M65 58 l2 4" stroke="${TOOTH}" stroke-width="2" stroke-linecap="round"/>
+      ${P("M48 22 L42 9 L53 15 L60 6 L67 15 L78 9 L72 22 Z", c.shade, c.line)}
+      ${P("M60 14 C47 14 41 23 42 33 C40 38 42 43 45 45 L49 43 L53 49 L60 46 L67 49 L71 43 L75 45 C78 43 80 38 78 33 C79 23 73 14 60 14 Z", c.body, c.line)}
+      ${F("M60 26 C54 20 45 22 45 31 C45 38 51 42 56 41 H64 C69 42 75 38 75 31 C75 22 66 20 60 26 Z", B)}
+      ${ceye(51.5, 31, 4)}${ceye(68.5, 31, 4)}${S("M44 23.5 L56 28 M76 23.5 L64 28", c.line, 3)}
+      ${P("M54 34 C56 30 64 30 66 34 C67 40 63 41 61 47 C60 42 54 41 54 34 Z", "#f2b53c", c.line, 1.8)}
     </g>`; },
 
-  // ── Scorpion Mech — armored body, forward pincer claws, segmented tail arching over a glow stinger (front) ──
-  scorpionmech: (c) => { const B = belly(c); const claw = (sx, sy, cx, cy, dir) => `
-      ${tube(`M${sx} ${sy} Q${(sx + cx) / 2} ${cy + 4} ${cx} ${cy}`, c.body, c.line, 5)}
-      <path d="M${cx} ${cy} Q${cx + dir * 12} ${cy - 4} ${cx + dir * 13} ${cy + 5} Q${cx + dir * 7} ${cy + 8} ${cx} ${cy + 4} Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M${cx} ${cy - 1} Q${cx + dir * 11} ${cy - 11} ${cx + dir * 14} ${cy - 3} Q${cx + dir * 9} ${cy + 1} ${cx} ${cy + 3} Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>`;
-    return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      ${[[36, 88], [42, 96], [78, 96], [84, 88]].map(([x, y]) => tube(`M${x < 60 ? 46 : 74} 80 Q${x} ${y - 6} ${x} ${y}`, c.shade, c.line, 4)).join("")}
-    </g>
-    <g class="tail-wag">${claw(40, 66, 22, 52, -1)}${claw(80, 66, 98, 52, 1)}</g>
-    <g class="tail-wag">
-      ${tube("M60 72 Q86 66 90 44 Q92 30 80 28", c.body, c.line, 7)}
-      ${[[86, 60], [90, 48]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${c.shade}" stroke="${c.line}" stroke-width="1"/>`).join("")}
-      <path d="M80 28 Q70 22 74 34 Q78 30 80 28 Z" fill="${GLOW}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="80" cy="30" r="3" fill="${GLOW2}" opacity=".9"/>
-    </g>
-    <g class="breathe">
-      <path d="M40 74 Q38 58 60 56 Q82 58 80 74 Q80 88 60 90 Q40 88 40 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 64 Q60 60 72 64 M46 78 Q60 74 74 78" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-    </g>
-    <g class="head-tilt">
-      <circle cx="52" cy="70" r="4.5" fill="${GLOW}" stroke="${c.line}" stroke-width="1.8"/><circle cx="52" cy="70" r="1.8" fill="${INK}"/>
-      <circle cx="68" cy="70" r="4.5" fill="${GLOW}" stroke="${c.line}" stroke-width="1.8"/><circle cx="68" cy="70" r="1.8" fill="${INK}"/>
-      ${brow(52, 68, 63, c.line)}
-    </g>`; },
-
-  // ── Bird Titan — thunderbird, broad layered feather wings, crest, hooked beak, talons, storm glow (front, float) ──
-  birdtitan: (c) => { const B = belly(c); const wing = `
-      <path d="M60 58 Q40 38 18 32 Q30 46 32 56 Q22 50 12 52 Q26 60 40 62 Q26 65 18 74 Q42 70 60 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M56 58 Q40 44 26 40 M54 61 Q40 54 30 55" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".5"/>
-      <circle cx="24" cy="42" r="2" fill="${GLOW}" opacity=".8"/>`;
-    return `
-    ${floorShadow(60, 111, 27)}
-    <g class="tail-wag">${wing}${mirror(wing)}</g>
-    <g class="breathe">
-      <path d="M46 44 Q46 30 60 30 Q74 30 74 44 Q80 62 74 84 L72 98 Q66 96 64 88 Q60 92 56 88 Q54 96 48 98 L46 84 Q40 62 46 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 52 Q60 48 68 52 Q68 74 60 82 Q52 74 52 52 Z" fill="${B}"/>
-      <path d="M56 98 l-3 6 m3 -6 l0 6 m0 -6 l3 6 M64 98 l-3 6 m3 -6 l0 6 m0 -6 l3 6" stroke="${HORN}" stroke-width="1.6" stroke-linecap="round"/>
-    </g>
-    <g class="head-tilt">
-      <path d="M52 30 L48 18 L58 26 L60 14 L62 26 L72 18 L68 30 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="60" cy="38" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <path d="M56 44 L60 52 L64 44 Q60 47 56 44 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${ceye(54, 36, 4)}${ceye(66, 36, 4)}
-      ${brow(54, 66, 30, c.line)}
-    </g>`; },
-
-  // ── Whale Kaiju — armored leviathan, finned back plates, pectoral fin, glowing spout, big eye (side, float) ──
+  // ── Whale Kaiju — humpback titan rolling along: overlapping armour plates, pleated throat, long knobbled flipper ──
   whalekaiju: (c) => { const B = belly(c); return `
-    ${floorShadow(58, 108, 34)}
-    <g class="tail-wag">
-      <path d="M28 70 L10 52 Q6 66 10 82 Q22 80 30 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-    </g>
-    <g class="tail-wag">
-      ${[[42, 54], [56, 50], [70, 52]].map(([x, y]) => `<path d="${tri(x, y, 12, 6)}" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`).join("")}
-    </g>
+    <g class="tail-wag">${P("M32 76 C18 68 13 56 15 45 C8 43 6 35 7 27 C15 27 20 31 22 36 C27 30 33 28 40 30 C39 39 33 44 26 46 C27 53 32 57 42 56 Z", c.body, c.line)}${S("M21 38 C20 42 19 46 20 52", c.line, 1.6, .5)}</g>
     <g class="breathe">
-      <path d="M26 64 Q30 40 62 40 Q96 40 104 64 Q98 88 62 88 Q30 88 26 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 78 Q64 90 96 78 Q64 84 40 78 Z" fill="${B}" opacity=".85"/>
-      <path d="M46 82 h44" stroke="${c.line}" stroke-width="1.2" opacity=".45"/>
-      <path d="M62 76 Q72 84 84 78 Q76 82 68 80 Q66 78 62 76 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
+      ${tube("M80 32 C80 25 77 21 72 18 M80 32 C80 25 83 21 88 18", "#dff4ff", "#8fc6e0", 3.4)}
+      ${P("M30 66 C32 46 50 32 74 32 C98 32 114 46 113 64 C112 86 90 98 68 96 C48 95 30 84 30 66 Z", c.body, c.line)}
+      ${F("M50 82 C70 78 94 76 111 66 C109 84 90 95 68 94 C58 93 50 88 44 82 Z", B)}
+      ${S("M58 85 C76 84 94 80 108 73 M64 90 C80 89 94 85 104 79", c.line, 1.6, .45)}
+      ${P("M26 60 C24 50 32 44 40 44 C46 50 46 58 42 64 C36 66 30 64 26 60 Z M38 50 C38 40 46 34 54 34 C60 41 59 50 55 55 C49 56 42 54 38 50 Z M52 42 C54 33 62 28 70 28 C75 35 74 43 70 47 C64 48 57 46 52 42 Z", c.shade, c.line)}
+      ${S("M31 52 C34 50 36 49 39 49 M44 41 C47 39 49 38 52 38.6 M59 34 C62 32 65 31.6 68 32.4", tint(c.shade, .5), 2)}
+      ${D(99, 45, 2.2, tint(c.body, .7), c.line, 1.3)}${D(104, 50, 1.7, tint(c.body, .7), c.line, 1.3)}${D(94, 41, 1.5, tint(c.body, .7), c.line, 1.3)}
     </g>
+    ${S("M112 62 C100 70 90 71 80 66", c.line, 2.4)}${look(c, 85, 57, 4.4)}${S("M78 51 C82 47 88 47 91 50", c.line, 2.8)}
+    <g class="tail-wag">${P("M66 76 C74 84 74 98 62 109 C58 110 57 107 58 104 C54 104 53 101 55 98 C50 97 50 93 53 90 C52 84 56 78 66 76 Z", c.shade, c.line)}${S("M63 84 C65 90 64 96 61 101", c.line, 1.5, .5)}</g>`; },
+
+  // ── Sludge Titan — dripping ooze heaped up from its own puddle, big open grin, swallowed bone and can, bubbles ──
+  sludgetitan: (c) => { const B = belly(c), L = tint(c.body, .45); return `
+    ${P("M8 100 C8 93 22 91 32 92 H90 C104 91 113 95 112 101 C111 107 100 108 88 107 H28 C14 109 8 106 8 100 Z", c.shade, c.line)}
+    ${two(`<g class="tail-wag">${P("M38 54 C24 50 13 56 9 68 C6 76 12 79 14 74 C14 83 20 84 21 76 C23 85 29 83 28 75 C31 69 36 70 42 74 Z", c.body, c.line)}</g>`)}
+    <g class="breathe">
+      ${P("M60 10 C52 9 50 17 46 21 C34 26 30 40 31 56 C32 74 26 84 21 92 C18 99 28 102 32 97 C35 106 46 106 48 98 C52 105 64 106 67 98 C71 107 82 105 84 97 C90 103 101 99 98 92 C91 84 88 74 89 56 C90 40 86 28 76 22 C71 19 68 11 60 10 Z", c.body, c.line)}
+      ${F("M54 16 C46 24 38 30 37 46 C44 34 52 28 58 20 Z", L, .9)}
+      ${F("M40 88 C41 80 44 78 45 86 C46 92 41 94 40 88 Z M76 82 C77 74 80 74 81 82 C82 88 77 89 76 82 Z", c.shade, .7)}
+      ${D(76, 34, 4, L, c.line, 1.5)}${D(82, 43, 2.4, L, c.line, 1.3)}${D(40, 73, 2.6, L, c.line, 1.3)}
+      <g transform="rotate(-24 62 86)">${P("M54 83 a2.8 2.8 0 1 1 3 -2 H68 a2.8 2.8 0 1 1 3 2 a2.8 2.8 0 1 1 -3 3.6 H57 a2.8 2.8 0 1 1 -3 -3.6 Z", "#f6efe0", c.line, 1.5)}</g>
+    </g>
+    ${P("M42 59 C50 63 70 63 78 59 C78 72 70 77 60 77 C50 77 42 72 42 59 Z", MAW, c.line)}${F("M48 71 C52 66 68 66 72 71 C68 75 52 75 48 71 Z", TONGUE)}${F("M46 60.6 l3 6 l3.6 -5 Z M74 60.6 l-3 6 l-3.6 -5 Z", TOOTH)}
+    ${D(49, 45, 8, "#fff", c.line, 2)}${D(70, 46, 6.6, "#fff", c.line, 2)}${ceye(50.5, 46, 4.2)}${ceye(69, 47, 3.6)}${S("M39 36 C44 32 51 33 55 37 M64 38 C68 34 75 35 79 40", c.line, 3)}`; },
+
+  // ── Rock Titan — four-legged boulder beast in profile: cracked slab hide, crystal clusters on its back, stone jaw ──
+  rocktitan: (c) => { const L = tint(c.body, .4), X = tint(c.body, .72); return `
+    ${floorShadow(58, 107, 36)}
+    ${P("M36 78 L52 80 L51 104 L36 106 L32 94 Z M70 80 L88 76 L88 104 L72 106 L68 94 Z", c.shade, c.line)}
+    <g class="tail-wag">${P("M24 60 L12 58 L6 68 L10 78 L20 76 L30 74 Z", c.shade, c.line)}${S("M12 58 L16 68 L10 78", c.line, 1.5, .6)}</g>
+    ${P("M22 50 L14 30 L24 22 L34 42 Z M62 40 L70 18 L79 22 L78 44 Z", X, c.line)}${P("M32 44 L30 20 L42 8 L52 20 L52 40 Z M50 40 L56 26 L64 24 L66 40 Z", X, c.line)}
+    ${S("M42 8 L41 24 L44 40 M30 20 L41 24 L52 20 M24 22 L25 34 M70 18 L71 34", c.line, 1.5, .55)}${F("M41 24 L52 20 V38 L44 40 Z M25 34 L24 24 L33 42 Z M71 32 L79 23 V43 L70 42 Z", c.body, .45)}
+    <g class="breathe">
+      ${P("M18 62 L26 44 L44 36 L66 36 L84 44 L92 62 L84 82 L62 88 L36 88 L22 80 Z", c.body, c.line)}
+      ${F("M22 61 L28 47 L44 39 H62 L46 49 L34 53 Z", L, .85)}${F("M34 86 L50 78 L72 80 L84 74 L82 81 L62 87 H37 Z", c.shade, .8)}
+      ${S("M46 50 L58 56 L54 68 L64 74 M58 56 L72 50 L76 40 M54 68 L42 70 L36 62", c.line, 1.8, .6)}
+    </g>
+    ${P("M20 76 L40 78 L41 94 L43 106 H18 L15 96 Z M56 82 L76 80 L78 94 L81 106 H56 L53 96 Z", c.body, c.line)}${F("M22 79 L32 80 L22 93 L18 94 Z M59 84 L68 83 L60 95 L56 95 Z", L, .7)}${S("M27 106 v-6 M35 106 v-6 M64 106 v-6 M72 106 v-6", c.line, 1.8)}
     <g class="head-tilt">
-      <path d="M62 40 Q60 24 66 16 M66 16 q-5 -6 -2 -10 M66 16 q6 -4 5 -10" fill="none" stroke="${GLOW}" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
-      <circle cx="63" cy="6" r="2.6" fill="${GLOW2}" opacity=".8"/><circle cx="71" cy="7" r="2.2" fill="${GLOW2}" opacity=".7"/>
-      <path d="M84 62 Q96 66 104 62" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      ${ceye(88, 56, 4.2)}
-      ${brow(88, 88, 50, c.line)}
+      ${P("M80 68 L110 72 L107 84 L94 89 L80 84 Z", c.shade, c.line)}${F("M94 73 l2.4 -5.4 l3 5.4 Z M102 73.6 l2.4 -5.4 l3 5.4 Z", TOOTH)}
+      ${P("M72 50 L82 38 L98 38 L108 48 L114 60 L110 71 L92 72 L76 70 Z", c.body, c.line)}${F("M77 51 L84 41 H95 L85 49 L80 58 Z", L, .85)}
+      ${P("M84 38 L82 26 L92 38 Z", X, c.line, 2)}${S("M102 72 L104 65", c.line, 1.5, .6)}${F("M95 72 l2 4.6 l2.4 -4.6 Z", TOOTH)}
+      ${look(c, 94, 56, 4.4)}${S("M85 49 L100 51", c.line, 3.4)}${D(109, 60, 1.5, c.line)}
     </g>`; },
 
-  // ── Sludge Titan — towering ooze, glossy dripping body, glow core, two pseudopod arms, bubbles (front) ──
-  sludgetitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 32)}
+  // ── Storm Kaiju — living thundercloud: lightning-bolt horns, billowing arms, a funnel of wind for a tail ──
+  stormkaiju: (c) => { const B = belly(c), D2 = deepen(c.shade, .15); return `
     <g class="tail-wag">
-      ${tube("M40 66 Q22 62 18 78", c.body, c.line, 8)}${tube("M80 66 Q98 62 102 78", c.body, c.line, 8)}
-      <circle cx="18" cy="80" r="4" fill="${c.body}" stroke="${c.line}" stroke-width="2"/><circle cx="102" cy="80" r="4" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
-    </g>
+      ${P("M34 68 H86 C84 76 78 78 76 82 C75 88 69 89 68 93 C66 99 62 100 58 108 C56 111 50 110 51 106 C53 102 52 99 50 97 C46 95 48 91 46 88 C41 85 42 81 38 78 Z", c.shade, c.line)}
+      ${S("M42 79 C52 84 66 84 74 80 M48 90 C54 93 62 92 67 89 M52 100 C55 101 59 101 61 99", tint(c.body, .5), 2.4)}</g>
+    ${two(P("M44 32 L27 25 L32 20 L17 8 L38 14 L35 19 L52 25 Z", FIRE2, c.line, 2))}
+    ${two(`<g class="tail-wag">${P("M36 58 C26 50 16 52 14 60 C6 61 5 72 12 74 C12 82 22 84 26 78 C34 80 40 74 40 68 Z", c.body, c.line)}${S("M18 66 C22 62 27 64 26 69", c.shade, 2.4)}</g>`)}
     <g class="breathe">
-      <ellipse cx="60" cy="66" rx="38" ry="32" fill="${GLOW}" opacity=".18"/>
-      <path d="M28 60 Q26 34 60 32 Q94 34 92 60 Q94 86 90 102 Q84 94 78 102 Q72 94 66 102 Q60 94 54 102 Q48 94 42 102 Q36 94 30 102 Q26 86 28 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round" opacity=".95"/>
-      <path d="M40 44 Q54 34 66 38 Q52 42 46 52 Z" fill="#fff" opacity=".4"/>
-      <ellipse cx="60" cy="72" rx="12" ry="12" fill="${GLOW}" opacity=".55"/><ellipse cx="60" cy="72" rx="6" ry="6" fill="${GLOW2}" opacity=".8"/>
-      <circle cx="42" cy="60" r="3" fill="#fff" opacity=".22"/><circle cx="76" cy="80" r="4" fill="#fff" opacity=".2"/>
+      ${P("M34 72 C24 72 20 62 26 54 C20 44 28 33 38 34 C40 22 54 18 62 24 C72 17 86 24 86 35 C96 36 101 46 95 54 C101 62 96 73 86 72 C82 80 72 81 67 76 C62 82 52 82 48 76 C43 80 36 78 34 72 Z", c.body, c.line)}
+      ${F("M34 71 C26 70 23 63 28 56 C36 66 84 68 93 56 C97 63 94 70 85 70 C81 78 72 79 67 74 C62 80 52 80 48 74 C43 78 37 76 34 71 Z", c.shade, .75)}
+      ${S("M40 40 C40 30 50 26 56 30", B, 3.4)}${S("M74 30 C79 29 82 32 82 36", B, 3)}
+      ${P("M58 71 L49 85 L56 85 L52 97 L67 81 L60 81 L65 71 Z", FIRE2, c.line, 1.8)}
     </g>
-    <g class="head-tilt">
-      ${ceye(51, 58, 4.4)}${ceye(69, 58, 4.4)}
-      ${brow(51, 69, 51, c.line)}
-      <path d="M48 68 Q60 82 72 68 Q60 76 48 68 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>`; },
+    ${D(49, 50, 7, "#fff", c.line, 2)}${D(71, 50, 7, "#fff", c.line, 2)}${ceye(50.4, 50.6, 4.2)}${ceye(69.6, 50.6, 4.2)}${S("M39 42 L55 45 M81 42 L65 45", D2, 3.4)}
+    ${P("M53 61 Q60 63 67 61 Q66 68.5 60 68.5 Q54 68.5 53 61 Z", MAW, c.line, 1.8)}`; },
 
-  // ── Rock Titan — towering craggy stone giant, jagged crystal crown, faceted body, blocky fists (front) ──
-  rocktitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 32)}
-    <g class="tail-wag">
-      <path d="M28 56 L16 62 L18 78 L30 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M92 56 L104 62 L102 78 L90 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-    </g>
+  // ── Volcano Titan — a mountain that stood up: smoking lava crater, streams down its flanks, basalt arms and feet ──
+  volcanotitan: (c) => { const L = tint(c.body, .3), K = deepen(c.shade, .25); return `
+    ${floorShadow(60, 107, 34)}
+    ${two(P("M40 86 L56 88 L55 106 H34 L32 98 Z", K, c.line) + S("M41 106 v-5 M48 106 v-5", FIRE, 2))}
+    ${two(`<g class="tail-wag">${P("M34 56 L22 58 L12 70 L15 80 L26 82 L38 72 Z", c.body, c.line)}${P("M11 76 L26 77 L31 88 L26 98 L13 98 L6 88 Z", K, c.line)}${S("M14 92 v5 M20 92 v5 M16 80 L20 84 L18 88", FIRE, 2)}</g>`)}
     <g class="breathe">
-      <path d="M38 40 L30 22 L44 34 L50 16 L58 32 L64 14 L70 32 L78 20 L82 40 L88 52 L82 84 L82 108 L68 108 L68 90 L52 90 L52 108 L38 108 L38 84 L32 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 46 L60 42 L54 60 L64 58 L56 76 M74 46 L80 60 L70 64" fill="none" stroke="${c.line}" stroke-width="1.6" opacity=".5"/>
-      <path d="M40 44 L52 42 L48 56 Z" fill="${c.shade}" opacity=".5"/><path d="M78 50 L84 62 L74 60 Z" fill="${c.shade}" opacity=".5"/>
+      ${P("M46 24 C40 22 38 15 43 12 C44 6 53 5 56 10 C61 5 71 7 71 13 C78 13 79 22 72 24 L70 32 H50 Z", "#c9cdd6", c.line, 2)}${S("M48 16 C51 13 55 14 56 17 M64 14 C67 13 69 15 68 18", "#8d94a3", 1.8)}
+      ${P("M42 28 L78 28 L86 48 L94 66 L98 86 L90 95 H30 L22 86 L26 66 L34 48 Z", c.body, c.line)}
+      ${F("M44 34 L54 36 L42 54 L34 76 L27 84 L30 66 Z", L, .7)}${S("M30 84 L38 80 M88 72 L82 78 L88 86", c.line, 1.7, .5)}
+      ${P("M40 28 C44 22 76 22 80 28 C84 36 79 40 76 35 C74 45 67 46 66 38 C64 34 60 36 58 38 C57 49 48 48 48 38 C46 32 43 40 40 35 Z", FIRE, c.line, 2)}
+      ${F("M45 27.6 C50 24.6 70 24.6 75 27.6 C70 31 50 31 45 27.6 Z", FIRE2)}${S("M52.6 36 V42 M71 34 V39", FIRE2, 2.4)}
+      ${S("M60 95 L56 88 L62 83 M40 95 L44 88 L38 84 M80 95 L76 87", FIRE, 2.6)}
     </g>
-    <g class="head-tilt">
-      ${ceye(51, 52, 3.8)}${ceye(69, 52, 3.8)}
-      ${brow(51, 69, 46, c.line)}
-      <path d="M52 66 L58 64 L62 68 L68 64" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>`; },
-
-  // ── Storm Kaiju — living thundercloud, fluffy body, glow eyes, forked lightning bolts, raindrops (front, float) ──
-  stormkaiju: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 30)}
-    <g class="tail-wag">
-      <path d="M50 84 L58 84 L52 96 L60 96 L48 112 L54 100 L46 100 Z" fill="${FIRE2}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M70 82 L78 82 L72 92 L80 92 L68 108 L74 96 L66 96 Z" fill="${FIRE2}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="36" cy="96" r="2.2" fill="${GLOW}" opacity=".8"/><circle cx="86" cy="98" r="2.2" fill="${GLOW}" opacity=".8"/>
-    </g>
-    <g class="breathe">
-      ${pom(60, 64, 34, c.body, c.line, 14, 3)}
-      <path d="M32 74 Q60 88 88 74 Q60 82 32 74 Z" fill="${c.shade}" opacity=".5"/>
-      <g class="tail-wag">${tube("M32 66 Q20 70 22 80", c.body, c.line, 6)}${tube("M88 66 Q100 70 98 80", c.body, c.line, 6)}</g>
-    </g>
-    <g class="head-tilt">
-      <circle cx="50" cy="60" r="6" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="50" cy="61" r="2.6" fill="${INK}"/><circle cx="48.6" cy="59" r="1" fill="#fff"/>
-      <circle cx="70" cy="60" r="6" fill="${GLOW}" stroke="${c.line}" stroke-width="2"/><circle cx="70" cy="61" r="2.6" fill="${INK}"/><circle cx="68.6" cy="59" r="1" fill="#fff"/>
-      ${brow(50, 70, 52, c.line)}
-      <path d="M52 72 Q60 78 68 72" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-    </g>`; },
-
-  // ── Volcano Titan — walking magma mountain, crater vent glow, glowing lava cracks, smoke, craggy limbs (front) ──
-  volcanotitan: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 34)}
-    <g class="tail-wag">
-      <path d="M24 74 L14 78 L16 92 L28 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M96 74 L106 78 L104 92 L92 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-    </g>
-    <g class="tail-wag">
-      <path d="M52 30 Q50 20 56 14 M60 28 Q60 16 60 10 M68 30 Q70 20 66 14" fill="none" stroke="${c.shade}" stroke-width="3.4" stroke-linecap="round" opacity=".55"/>
-    </g>
-    <g class="breathe">
-      <path d="M28 100 L40 40 Q44 28 60 28 Q76 28 80 40 L92 100 Q92 106 60 106 Q28 106 28 100 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 32 Q60 26 74 32 Q68 40 60 40 Q52 40 46 32 Z" fill="${FIRE}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M52 33 Q60 30 68 33 Q60 36 52 33 Z" fill="${FIRE2}"/>
-      <path d="M48 52 L56 58 L50 68 L58 74 M74 54 L68 64 L76 70" fill="none" stroke="${FIRE}" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
-      <path d="M40 84 Q60 92 80 84" fill="none" stroke="${FIRE}" stroke-width="1.8" opacity=".7"/>
-    </g>
-    <g class="head-tilt">
-      ${ceye(51, 58, 4)}${ceye(69, 58, 4)}
-      ${brow(51, 69, 52, c.line)}
-      <path d="M50 70 Q60 78 70 70 Q60 74 50 70 Z" fill="${FIRE}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>`; },
+    ${look(c, 48.5, 59, 4.8)}${look(c, 71.5, 59, 4.8)}${S("M39 51 L55 55 M81 51 L65 55", c.line, 3.6)}
+    ${P("M47 70 C54 73 66 73 73 70 C72 79 66 82 60 82 C54 82 48 79 47 70 Z", K, c.line, 2)}${F("M51 77 C55 73.6 65 73.6 69 77 C66 80.6 54 80.6 51 77 Z", FIRE)}${F("M51 71.4 l2.4 4.4 l2.6 -3.6 Z M69 71.4 l-2.4 4.4 l-2.6 -3.6 Z", TOOTH)}`; },
 };
-
-export const ROSTER_KAIJU = [
-  { n: "Rex Kaiju",     e: "🦖", tier: 5, float: false },
-  { n: "Turtle Titan",  e: "🐲", tier: 4, float: false },
-  { n: "Moth Titan",    e: "👹", tier: 4, float: true  },
-  { n: "Ape Titan",     e: "👹", tier: 5, float: false },
-  { n: "Squid Titan",   e: "🐲", tier: 4, float: true  },
-  { n: "Bat Kaiju",     e: "👹", tier: 4, float: true  },
-  { n: "Crab Titan",    e: "🐲", tier: 4, float: false },
-  { n: "Serpent Kaiju", e: "🐲", tier: 4, float: false },
-  { n: "Beetle Mech",   e: "👹", tier: 3, float: false },
-  { n: "Dino Mech",     e: "🦖", tier: 4, float: false },
-  { n: "Golem Titan",   e: "👹", tier: 4, float: false },
-  { n: "Wyrm Kaiju",    e: "🐲", tier: 4, float: false },
-  { n: "Spider Titan",  e: "👹", tier: 4, float: false },
-  { n: "Scorpion Mech", e: "👹", tier: 3, float: false },
-  { n: "Bird Titan",    e: "🐲", tier: 4, float: true  },
-  { n: "Whale Kaiju",   e: "🐲", tier: 4, float: true  },
-  { n: "Sludge Titan",  e: "👹", tier: 3, float: false },
-  { n: "Rock Titan",    e: "👹", tier: 4, float: false },
-  { n: "Storm Kaiju",   e: "🐲", tier: 4, float: true  },
-  { n: "Volcano Titan", e: "🦖", tier: 5, float: false },
-];

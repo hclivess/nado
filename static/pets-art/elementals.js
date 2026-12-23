@@ -1,433 +1,441 @@
 // pets-art/elementals.js — BESPOKE hand-drawn SVG art for ELEMENTALS (living-element spirit beasts, NADO Pets).
-// Each entry: (c) => "<svg inner markup>" for viewBox 0 0 120 120, creature centered ~(60,62), within x,y ∈ [8,114].
+// Each entry: (c) => "<svg inner markup>" for viewBox 0 0 120 120, creature centered ~(60,62), within x,y ∈ [6,114].
 // The MAIN MASS recolours from the coat `c`: c.body (main fill), c.shade (darker accent/underside), c.line (outline).
 // Only universal element accents are fixed tints so the element always reads: fire #ff7a1a/#ffd24a, ice/air #bfe3ff,
-// spark #7fe3ff, glow #eafff4, beaks/horns #f2c94c. Bellies/facets derive from the coat via belly/tint/deepen.
-// Continuous-silhouette house style: ONE closed body path (c.body + rounded c.line stroke 3.2), appendages tucked
+// spark #7fe3ff, beaks/horns #f2c94c. Bellies/facets derive from the coat via belly/tint/deepen.
+// Continuous-silhouette house style: ONE closed body path (c.body + rounded c.line stroke 2.4), appendages tucked
 // behind, two-tone belly/shade shading, big glossy ceye faces, grounded with floorShadow.
-import { INK, ceye, floorShadow, belly, tint, deepen, tube, pom, mirror, eye, eyes, smile } from "../pets-draw.js";
+import { INK, ceye, floorShadow, belly, tint, deepen, tube, mirror, lum } from "../pets-draw.js";
 
-const FIRE = "#ff7a1a", FIRE2 = "#ffd24a", ICE = "#bfe3ff", SPARK = "#7fe3ff", GLOW = "#eafff4", BEAK = "#f2c94c";
+const FIRE = "#ff7a1a", FIRE2 = "#ffd24a", ICE = "#bfe3ff", SPARK = "#7fe3ff", BEAK = "#f2c94c";
 
 // a little flame tongue: sharp point at top (cx, base-h), rounded bottom at (cx, base)
 const flame = (cx, base, w, h, f) =>
-  `<path d="M${cx} ${base - h} C${cx - w} ${base - h * 0.5} ${cx - w * 0.7} ${base} ${cx} ${base} C${cx + w * 0.7} ${base} ${cx + w} ${base - h * 0.5} ${cx} ${base - h} Z" fill="${f}"/>`;
+  `<path d="M${cx} ${(base - h).toFixed(1)} C${(cx - w).toFixed(1)} ${(base - h * 0.5).toFixed(1)} ${(cx - w * 0.7).toFixed(1)} ${base} ${cx} ${base} C${(cx + w * 0.7).toFixed(1)} ${base} ${(cx + w).toFixed(1)} ${(base - h * 0.5).toFixed(1)} ${cx} ${(base - h).toFixed(1)} Z" fill="${f}"/>`;
+
+// one outlined shape / one flat shape / one drawn line, all in the batch's outline weight
+const S = (d, fill, c, w = 2.4) => `<path d="${d}" fill="${fill}" stroke="${c.line}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const F = (d, fill, o = 1) => `<path d="${d}" fill="${fill}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const L = (d, col, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+// the glossy eye; on a dark coat it gets a pale rim, so the face never sinks into the fur
+const ey = (c, x, y, r = 4) => (lum(c.body) < 0.36 ? `<ellipse cx="${x}" cy="${y}" rx="${(r + 1.5).toFixed(1)}" ry="${(r * 1.15 + 1.5).toFixed(1)}" fill="${tint(c.body, 0.62)}"/>` : "") + ceye(x, y, r);
+// a small closed grin
+const grin = (x, y, w = 5, col = INK) => `<path d="M${x - w} ${y} Q${x} ${(y + w * 0.9).toFixed(1)} ${x + w} ${y}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/>`;
 
 export const ART_ELEMENTALS = {
-  // ── Fire Elemental — a living flame body (coat) with orange/gold inner tongues, cute face on the glow (t3)
+  // ── Fire Elemental — a standing flame: three-tongued crown, flame arms thrown up, molten orange and gold heart with the face in it
   fireelemental: (c) => {
-    const B = belly(c);
+    const arm = S("M36 74 C24 76 14 70 12 58 C10 50 14 46 13 38 C22 42 25 50 24 56 C28 54 29 50 28 46 C36 52 40 58 42 64 Z", c.body, c);
     return `
-    ${floorShadow(60, 110, 26)}
+    ${floorShadow(60, 107, 28)}
+    <g class="tail-wag">${arm}${mirror(arm)}</g>
     <g class="breathe">
-      <path d="M60 12 C64 24 70 30 74 38 C78 30 80 26 79 20 C86 30 90 44 88 60 C88 88 76 104 60 104 C44 104 32 88 32 60 C31 46 34 34 40 26 C40 32 42 36 46 40 C49 32 55 24 60 12 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M36 78 C34 62 40 52 48 50 C42 60 44 76 52 86 C44 88 38 86 36 78 Z" fill="${c.shade}" opacity=".4"/>
-      ${flame(60, 96, 15, 46, FIRE)}
-      ${flame(60, 90, 9, 28, FIRE2)}
-      ${ceye(51, 66, 4.2)}${ceye(69, 66, 4.2)}
-      <path d="M60 72 l-3 3 h6 Z" fill="${INK}"/>
-      ${smile(60, 76, 3.2)}
-      <circle cx="45" cy="40" r="2.2" fill="${FIRE2}" opacity=".7"/>
+      ${S("M61 8 C62 20 72 26 76 36 C80 32 81 26 79 18 C90 28 91 40 88 50 C94 62 94 74 90 84 C84 100 74 107 60 107 C46 107 36 100 30 84 C26 74 26 62 32 50 C28 42 30 32 38 24 C38 32 40 36 44 39 C46 26 56 20 61 8 Z", c.body, c)}
+      ${F("M31 82 C28 72 30 62 35 54 C36 72 44 92 60 105 C46 105 36 98 31 82 Z", c.shade, 0.5)}
+      ${F("M61 26 C63 38 74 44 76 56 C79 54 80 52 80 48 C86 60 86 74 82 84 C77 96 70 101 60 101 C50 101 43 96 38 84 C34 74 35 60 41 52 C42 56 44 58 46 58 C47 44 58 38 61 26 Z", FIRE)}
+      ${F("M60 46 C62 56 74 60 76 74 C78 88 70 98 60 98 C50 98 42 88 44 74 C46 60 58 56 60 46 Z", FIRE2)}
+      ${ceye(51.5, 74, 4.6)}${ceye(68.5, 74, 4.6)}
+      ${F("M54 82 H66 Q65 90 60 90 Q55 90 54 82 Z", "#7a2410")}${F("M57 87.5 Q60 85 63 87.5 Q62 90 60 90 Q58 90 57 87.5 Z", "#ff9d8a")}
+      ${F("M20 27 Q24 31 22 35 Q18 35 18 32 Q18 30 20 27 Z M98 21 Q102 25 100 29 Q96 29 96 26 Q96 24 98 21 Z", FIRE2)}
     </g>`;
   },
 
-  // ── Water Elemental — glossy droplet spirit with catchlight, ripple lines, blue-tint cheeks (t3)
+  // ── Water Elemental — a big glossy droplet: curled tip, two splash arms, wave line round the waist, puddle at its foot
   waterelemental: (c) => {
-    const B = belly(c);
+    const B = belly(c), arm = S("M37 72 C28 74 20 70 17 62 C13 60 11 55 14 51 C18 49 22 52 22 57 C27 62 33 62 40 60 Z", c.body, c);
     return `
-    ${floorShadow(60, 110, 24)}
+    ${floorShadow(60, 107, 36)}
+    ${S("M22 103 C20 97 32 95 42 96 H80 C92 95 102 98 98 104 C94 109 80 107 72 109 C60 111 46 108 38 109 C30 110 23 108 22 103 Z", c.shade, c)}
+    <g class="tail-wag">${arm}${mirror(arm)}</g>
     <g class="breathe">
-      <path d="M60 16 C70 38 86 54 86 76 C86 96 75 106 60 106 C45 106 34 96 34 76 C34 54 50 38 60 16 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M44 78 C44 62 50 54 58 52 C50 60 50 74 58 84 C50 86 46 84 44 78 Z" fill="${GLOW}" opacity=".5"/>
-      <ellipse cx="60" cy="88" rx="20" ry="12" fill="${B}" opacity=".8"/>
-      <ellipse cx="48" cy="50" rx="4" ry="6.5" fill="#fff" opacity=".6"/>
-      <path d="M40 94 Q60 100 80 94" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".5" stroke-linecap="round"/>
-      ${ceye(52, 74, 4.2)}${ceye(68, 74, 4.2)}
-      <path d="M54 84 Q60 89 66 84" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="46" cy="82" r="3" fill="${ICE}" opacity=".45"/><circle cx="74" cy="82" r="3" fill="${ICE}" opacity=".45"/>
-    </g>`;
+      ${S("M66 11 C60 22 88 46 88 74 C88 94 77 103 60 103 C43 103 32 94 32 74 C32 52 46 42 50 28 C52 19 58 13 66 11 Z", c.body, c)}
+      ${F("M33.5 78 C42 72 48 83 57 78 C66 73 74 83 86.4 77 C86 93 76 101.6 60 101.6 C44 101.6 34 93 33.5 78 Z", c.shade, 0.7)}
+      ${L("M33.5 78 C42 72 48 83 57 78 C66 73 74 83 86.4 77", B, 2)}
+      ${F("M53 31 C52 42 39 52 38 66 C44 64 46 56 51 49 C56 42 56 36 53 31 Z", "#fff", 0.6)}
+      <circle cx="42" cy="90" r="2.6" fill="${B}" opacity=".8"/><circle cx="76" cy="92" r="3.4" fill="${B}" opacity=".7"/><circle cx="68" cy="97" r="1.8" fill="${B}" opacity=".8"/>
+      ${ey(c, 51, 64, 5)}${ey(c, 71, 64, 5)}${grin(61, 71.5, 5)}
+      <ellipse cx="43.5" cy="72" rx="3.6" ry="2.2" fill="#ff8fa3" opacity=".6"/><ellipse cx="78.5" cy="72" rx="3.6" ry="2.2" fill="#ff8fa3" opacity=".6"/>
+    </g>
+    ${S("M96 34 C100 39 101 42 98.5 44.5 C95 46.5 91 44 92 40 Z M25 27 C28 31 29 34 27 36 C24 37.5 21 35 22 32 Z", c.body, c, 1.8)}`;
   },
 
-  // ── Earth Elemental — angular jagged rock spirit, shard shoulders, rock arms, blocky feet, facet seams (t3)
+  // ── Earth Elemental — a walking hillock: turf and flowers growing over its head, boulder fists, strata lines, sprout on top
   earthelemental: (c) => {
-    const B = belly(c), S = c.shade;
+    const T = "#7cc04b", TD = "#3f7a2c", arm = `${S("M30 62 L20 60 L12 70 L16 80 L30 78 Z", c.shade, c)}${S("M8 82 L15 76 H26 L32 84 L30 98 L20 102 L9 97 Z", c.body, c)}`;
     return `
-    ${floorShadow(60, 112, 28)}
-    <g class="tail-wag">
-      <path d="M32 62 L20 60 L16 74 L26 82 L36 76 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M88 62 L100 60 L104 74 L94 82 L84 76 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 107, 42)}
+    ${arm}${mirror(arm)}
     <g class="breathe">
-      <path d="M34 54 L50 44 L72 46 L86 58 L88 92 L72 104 L48 104 L32 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 96 L36 108 L50 108 L48 98 Z M72 98 L70 108 L84 108 L80 96 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M46 34 l6 12 l-11 -2 Z M74 36 l-4 12 l11 -1 Z" fill="${S}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M50 46 L54 60 L44 66 M72 48 L68 62 L80 66 M54 60 L68 62" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".45"/>
-      <ellipse cx="60" cy="76" rx="18" ry="13" fill="${B}"/>
-      ${ceye(52, 72, 4)}${ceye(68, 72, 4)}
-      <path d="M60 78 l-2.6 2.6 h5.2 Z" fill="${INK}"/>
-      ${smile(60, 82, 3)}
-      <circle cx="44" cy="52" r="2" fill="${GLOW}" opacity=".5"/><circle cx="78" cy="88" r="2.4" fill="${GLOW}" opacity=".45"/>
+      ${S("M36 90 H56 V108 H33 Z M84 90 H64 V108 H87 Z", c.shade, c)}
+      ${S("M28 50 L42 34 H78 L92 50 L96 74 L86 95 L62 99 L36 96 L24 76 Z", c.body, c)}
+      ${F("M25.6 76 L42 80 L62 97.6 L37 94.6 Z M94.4 74 L78 82 L62 97.6 L85.4 93.8 Z", c.shade, 0.7)}
+      ${L("M42 80 L78 82 M29 62 L36 66 M92 60 L85 64", c.line, 1.5, 0.5)}
+      ${L("M60 24 C60 18 61 14 64 10", TD, 2.6)}${`<path d="M63 13 C56 14 50 11 48 6 C56 5 62 7 63 13 Z M64 12 C70 13 76 11 78 7 C71 5 65 7 64 12 Z" fill="${T}" stroke="${TD}" stroke-width="1.6" stroke-linejoin="round"/>`}
+      <path d="M23 56 C22 40 38 24 60 23 C82 24 98 40 97 56 L90 52 L86 60 L80 50 L73 55 L66 47 L58 53 L50 47 L43 56 L38 50 L32 61 L29 53 Z" fill="${T}" stroke="${TD}" stroke-width="2.4" stroke-linejoin="round"/>
+      ${L("M38 38 L36 33 M47 33 L46 28 M75 32 L77 27 M85 41 L88 37", TD, 1.8)}
+      ${[[33, 45], [70, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#fff"/><circle cx="${x}" cy="${y}" r="1.5" fill="${FIRE2}"/>`).join("")}
+      ${ey(c, 49, 68, 4.8)}${ey(c, 71, 68, 4.8)}${grin(60, 76, 5)}
     </g>`;
   },
 
-  // ── Air Elemental — floating wind puff with curling breeze tendrils & swirl bands (t3, float, swirly)
+  // ── Air Elemental — a gust with a face: round breezy head, long wind-blown locks ending in curls, streaming twister tail (float)
   airelemental: (c) => {
-    const B = belly(c);
+    const W = tint(c.body, 0.55);
     return `
-    ${floorShadow(60, 113, 20)}
+    ${floorShadow(52, 109, 16)}
     <g class="tail-wag">
-      ${tube("M56 82 C58 98 46 104 38 98 C31 93 34 84 42 84 C48 84 49 90 45 93", c.body, c.line, 7)}
-      ${tube("M74 78 C86 84 92 78 90 70", c.shade, c.line, 6)}
+      ${tube("M66 30 C84 26 104 30 105 18 C105 10 94 10 95 18", c.shade, c.line, 6)}
+      ${tube("M74 44 C92 40 112 48 109 60 C106 68 96 65 99 58", c.shade, c.line, 6)}
+      ${tube("M74 62 C86 64 98 74 92 83 C87 88 80 83 84 78", c.shade, c.line, 5)}
     </g>
+    ${tube("M27 64 C14 66 8 58 12 51 C16 46 22 50 19 55", c.body, c.line, 5)}
     <g class="breathe">
-      <path d="M40 62 C34 50 42 40 52 42 C54 34 66 34 68 42 C80 40 86 52 80 62 C88 66 88 80 78 84 C80 92 70 96 62 90 C56 96 46 94 44 86 C34 84 32 70 40 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="66" rx="17" ry="13" fill="${B}"/>
-      <path d="M40 52 Q54 46 68 50 M36 64 Q46 60 56 64 M42 78 Q54 82 66 78" fill="none" stroke="${ICE}" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
-      ${ceye(54, 64, 4.2)}${ceye(70, 64, 4.2)}
-      <path d="M58 72 Q64 76 70 72" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="48" cy="46" r="2.4" fill="${GLOW}" opacity=".6"/>
-    </g>`;
+      ${S("M20 48 C20 28 36 14 56 15 C68 15 80 18 90 14 C87 24 82 28 80 32 C90 46 86 66 74 76 C82 76 86 75 90 72 C88 84 76 90 66 91 C72 92 75 92 78 91 C72 100 60 102 52 101 C46 101 40 104 38 108 C32 102 36 95 40 91 C32 88 28 84 30 78 C24 70 20 60 20 48 Z", c.body, c)}
+      ${F("M30 77 C40 84 60 84 73 77 C80 77 85 76 88 74 C84 84 74 89 60 90 C74 93 72 93 75 92 C66 99 58 100 50 99.6 C44 100 40 102 38 105 C35 100 38 96 43 91 C33 87 29 83 30 77 Z", c.shade, 0.6)}
+      ${L("M40 86 C50 90 62 88 72 83 M46 96 C54 96 60 96 66 94", W, 2.4)}
+      ${L("M28 40 C31 28 42 21 55 21 C64 21 72 24 80 21", W, 3)}
+      ${ey(c, 40, 50, 5.4)}${ey(c, 63, 50, 5.4)}
+      <circle cx="51" cy="63" r="3.6" fill="${INK}"/>
+      <ellipse cx="32" cy="60" rx="4" ry="2.4" fill="${W}"/><ellipse cx="71" cy="60" rx="4" ry="2.4" fill="${W}"/>
+    </g>
+    ${L("M8 82 H20 M12 90 H24 M92 98 H106", ICE, 2.4)}`;
   },
 
-  // ── Ice Elemental — crystalline hex-crystal spirit, facet seams, side shards, glints (t3, crystalline)
+  // ── Ice Elemental — a floating snow crystal: six-armed frost star behind a cut-ice body, icicle crown, shard hands
   iceelemental: (c) => {
-    const B = belly(c);
+    const B = belly(c), M = tint(c.body, 0.4), hand = S("M33 60 L20 54 L9 60 L18 64 L12 74 L24 70 L33 72 Z", M, c, 2.2),
+      arms = Array.from({ length: 6 }, (_, k) => { const a = (30 + k * 60) * Math.PI / 180, p = (r, t) => `${(60 + r * Math.cos(a + t)).toFixed(1)} ${(59 + r * Math.sin(a + t)).toFixed(1)}`; return `M60 59 L${p(49, 0)} M${p(36, 0)} L${p(45, 0.24)} M${p(36, 0)} L${p(45, -0.24)}`; }).join(" ");
     return `
-    ${floorShadow(60, 110, 24)}
-    <g class="tail-wag">
-      <path d="M34 60 L22 50 L28 68 Z M86 60 L98 50 L92 68 Z" fill="${ICE}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round" opacity=".9"/>
-    </g>
+    ${floorShadow(60, 109, 20)}
+    ${L(arms, ICE, 3.2, 0.8)}
+    <g class="tail-wag">${hand}${mirror(hand)}</g>
     <g class="breathe">
-      <path d="M60 14 L72 40 L88 50 L82 82 L60 104 L38 82 L32 50 L48 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 14 L60 104 M32 50 L88 50 M48 40 L72 40" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".4"/>
-      <path d="M60 40 L72 50 L60 62 L48 50 Z" fill="${B}"/>
-      <path d="M40 66 L60 78 L80 66 L60 100 Z" fill="${ICE}" opacity=".35"/>
-      <path d="M52 30 L60 16 L68 30 Z" fill="${GLOW}" opacity=".6"/>
-      ${ceye(52, 60, 4)}${ceye(68, 60, 4)}
-      <path d="M55 68 Q60 72 65 68" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="46" cy="70" r="2.2" fill="#fff" opacity=".7"/><circle cx="74" cy="56" r="1.8" fill="#fff" opacity=".7"/>
+      ${S("M36 46 L33 24 L45 35 L48 14 L56 29 L60 7 L64 29 L72 14 L75 35 L87 24 L84 46 L88 64 L72 90 L60 105 L48 90 L32 64 Z", c.body, c)}
+      ${F("M60 11 L63 31 L60 44 L57 31 Z M49 18 L54.6 31 L52 42 L46 37 Z M71 18 L65.4 31 L68 42 L74 37 Z", B, 0.8)}
+      ${F("M37 47 L60 40 L83 47 L86 63 L60 80 L34 63 Z", M)}
+      ${F("M34 65 L60 81 L60 103 L49 89 Z", c.shade)}${F("M86 65 L60 81 L60 103 L71 89 Z", tint(c.body, 0.18))}
+      ${F("M40 48.5 L52 45 L43 60 L37 61 Z", "#fff", 0.6)}
+      ${ceye(50, 58, 4.8)}${ceye(70, 58, 4.8)}${grin(60, 66, 4.6)}
     </g>`;
   },
 
-  // ── Lightning Elemental — jagged bolt-shaped body, spark accents, side mini-bolts (t4, jagged sparks)
+  // ── Lightning Elemental — one fat zigzag bolt with a face in its middle, crackling bolt arms and a hot pale core
   lightningelemental: (c) => {
-    const B = belly(c);
+    const B = belly(c), arm = `<path d="M36 58 L22 50 L25 59 L8 54 L20 68 L18 60 L34 68 Z" fill="${SPARK}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`;
     return `
-    ${floorShadow(60, 110, 24)}
+    ${floorShadow(58, 107, 18)}
+    <g class="tail-wag">${arm}${mirror(arm)}</g>
     <g class="breathe">
-      <path d="M60 12 L70 38 L62 40 L78 60 L66 60 L80 86 L60 106 L40 86 L54 60 L42 60 L58 40 L50 38 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <circle cx="60" cy="70" r="14" fill="${B}"/>
-      <path d="M64 20 L58 44 L66 46 L54 66" fill="none" stroke="${SPARK}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
-      ${ceye(53, 68, 4.2)}${ceye(67, 68, 4.2)}
-      <path d="M60 74 l-2.6 3 h5.2 Z" fill="${INK}"/>
-      ${smile(60, 78, 3)}
-      <path d="M30 54 l8 4 l-6 3 l7 4 M90 54 l-8 4 l6 3 l-7 4" fill="none" stroke="${SPARK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
-    </g>`;
+      ${S("M56 8 H86 L76 34 H94 L84 72 H72 L77 80 L48 108 L53 84 H38 L44 74 H27 L36 38 H46 Z", c.body, c)}
+      ${F("M29.6 72 L37.6 40 H43 L36 68 Q58 74 80 68 L82.6 70 H69 L73.6 80 L51.4 102 L55.4 82 H42 L48 72 Z", c.shade, 0.8)}
+      ${F("M59 11 H82 L72 36 H62 L68 20 L52 38 H49 Z", B, 0.8)}
+      ${ey(c, 49, 54, 5.4)}${ey(c, 73, 54, 5.4)}
+      ${L("M42 44.5 L54 48 M80 44.5 L68 48", INK, 2.4)}
+      ${F("M53 63 H69 Q68 71 61 71 Q54 71 53 63 Z", INK)}${F("M54.6 63 H67.4 V65.4 H54.6 Z", "#fff")}
+    </g>
+    ${L("M22 26 L28 32 L25 35 L32 41 M100 86 L93 88 L96 93 L89 97 M20 88 L27 87", SPARK, 2.4)}`;
   },
 
-  // ── Lava Golem — dark rocky golem (deepened coat) with glowing cracks, molten eyes & maw (t4, cracked glowing)
+  // ── Lava Golem — hunched ape-shaped volcano: crater hump on its back spilling lava, glowing cracks, knuckles on the ground
   lavagolem: (c) => {
-    const B = belly(c), S = deepen(c.body, 0.28);
+    const D = deepen(c.shade, 0.3);
     return `
-    ${floorShadow(60, 112, 28)}
-    <g class="tail-wag">
-      <path d="M32 60 L18 58 L14 74 L26 82 L36 74 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M88 60 L102 58 L106 74 L94 82 L84 74 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 107, 44)}
     <g class="breathe">
-      <path d="M34 52 L48 42 L74 44 L86 56 L88 92 L72 104 L48 104 L32 90 Z" fill="${S}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 96 L36 108 L50 108 L48 98 Z M72 98 L70 108 L84 108 L80 96 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M52 44 L48 62 L60 70 L54 88 M74 46 L70 58 L82 66 M60 50 L64 64 L58 70" fill="none" stroke="${FIRE}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M52 44 L48 62 L60 70 L54 88 M74 46 L70 58 L82 66" fill="none" stroke="${FIRE2}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="40" cy="76" r="2" fill="${FIRE2}"/><circle cx="82" cy="72" r="2" fill="${FIRE2}"/>
-      ${ceye(52, 66, 4)}${ceye(68, 66, 4)}
-      <ellipse cx="52" cy="66" rx="4.8" ry="5.2" fill="none" stroke="${FIRE2}" stroke-width="1" opacity=".75"/><ellipse cx="68" cy="66" rx="4.8" ry="5.2" fill="none" stroke="${FIRE2}" stroke-width="1" opacity=".75"/>
-      <path d="M50 78 Q60 85 70 78" fill="none" stroke="${FIRE}" stroke-width="2.4" stroke-linecap="round"/>
+      ${F("M50 14 C46 8 52 6 54 10 Z M66 12 C70 5 75 10 70 14 Z", FIRE2)}
+      ${S("M42 82 H56 V108 H36 Z M78 82 H64 V108 H84 Z", D, c)}
+      ${S("M44 18 Q60 23 76 18 L87 33 L106 44 L111 68 L108 82 H88 L86 70 L80 92 H40 L34 70 L32 82 H12 L9 68 L14 44 L33 33 Z", c.body, c)}
+      ${`<path d="M43 17 Q60 11 77 17 L81 24 Q79 34 74 27 Q70 24 69 34 Q66 42 63 32 Q60 25 56 30 Q54 40 50 33 Q48 24 44 29 Q40 32 39.4 24 Z" fill="${FIRE}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`}${F("M46 18.6 Q60 14 74 18.6 Q60 23 46 18.6 Z", FIRE2)}
+      ${S("M9 82 H34 L36 98 L31 108 H12 L7.4 98 Z M111 82 H86 L84 98 L89 108 H108 L112.6 98 Z", c.shade, c)}
+      ${L("M14 100 V107 M21 100 V107 M28 100 V107 M106 100 V107 M99 100 V107 M92 100 V107", c.line, 1.8)}
+      ${L("M12 62 L21 58 L25 65 L31 60 M20 82 L18 90 L25 95 M108 62 L99 58 L95 65 L89 60 M100 82 L102 90 L95 95 M48 91 L54 83 L60 87 L66 82 L71 91", FIRE, 3)}${L("M14 61 L21 58 L25 65 M106 61 L99 58 L95 65 M54 83 L60 87 L66 82", FIRE2, 1.2)}
+      ${S("M38 54 L44 45 H76 L82 54 L78 76 L70 81 H50 L42 76 Z", D, c, 2.2)}
+      ${[[51, 58], [69, 58]].map(([x, y]) => `<g class="blink"><circle cx="${x}" cy="${y}" r="5.6" fill="${FIRE2}"/><circle cx="${x}" cy="${y}" r="3.2" fill="${INK}"/><circle cx="${x - 1.2}" cy="${y - 1.4}" r="1.2" fill="#fff"/></g>`).join("")}
+      ${L("M50 70 Q60 77 70 70", FIRE, 3)}
     </g>`;
   },
 
-  // ── Storm Sprite — floating fluffy storm cloud with a bolt beneath & rain wisps (t3, float)
+  // ── Storm Sprite — a grumbling thundercloud: puffy body, furrowed brow, bolt striking from below, slanting rain (float)
   stormsprite: (c) => {
-    const B = belly(c);
+    const D = deepen(c.shade, 0.15);
     return `
-    ${floorShadow(60, 113, 20)}
-    <g class="tail-wag">
-      <path d="M54 84 L48 96 L57 94 L50 110 L66 92 L57 94 L63 84 Z" fill="${SPARK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 109, 22)}
+    ${L("M31 80 L26 92 M43 84 L37 100 M82 84 L77 97 M94 80 L88 94", SPARK, 3)}
+    <g class="tail-wag"><path d="M56 74 H74 L67 86 H76 L55 108 L59 93 H49 Z" fill="${FIRE2}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/></g>
     <g class="breathe">
-      ${pom(60, 60, 26, c.body, c.line, 9, 3.2)}
-      <ellipse cx="60" cy="66" rx="18" ry="11" fill="${B}"/>
-      <path d="M40 74 Q42 82 38 88 M74 74 Q76 82 72 88" fill="none" stroke="${ICE}" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
-      ${ceye(52, 58, 4.2)}${ceye(68, 58, 4.2)}
-      <path d="M54 66 Q60 70 66 66" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="46" cy="52" r="3" fill="#fff" opacity=".5"/>
+      ${S("M28 82 C12 82 6 68 13 58 C10 46 22 38 31 42 C32 26 48 18 60 24 C70 14 92 20 92 38 C104 38 112 50 107 60 C113 72 104 83 90 82 C82 88 74 86 70 82 C62 88 52 87 48 82 C42 87 34 86 28 82 Z", c.body, c)}
+      ${F("M12 64 C22 74 32 70 40 74 C54 78 66 78 80 74 C90 70 100 74 109 66 C110 76 102 81.6 90 80.6 C82 86 74 84 70 80 C62 86.4 52 85 48 80 C42 85 34 84 28 80.6 C16 80 11 74 12 64 Z", D, 0.7)}
+      ${L("M35 41 C36 32 46 26 55 29 M69 26 C78 22 86 27 87 35", tint(c.body, 0.55), 3)}
+      ${ey(c, 48, 56, 5.4)}${ey(c, 72, 56, 5.4)}
+      ${L("M40 47 L54 50 M80 47 L66 50", INK, 2.8)}
+      ${L("M53 68 Q56 64.6 60 66.4 Q64 64.6 67 68", INK, 2)}
     </g>`;
   },
 
-  // ── Frost Wraith — floating ghost with icicle-tattered hem, frosty aura, glowing icy eyes (t4, float)
+  // ── Frost Wraith — hooded winter ghost: icicle-fringed cowl round a dark face with cold glowing eyes, sleeves reaching out, frayed hem (float)
   frostwraith: (c) => {
-    const B = belly(c);
+    const M = tint(c.body, 0.35), arm = `${S("M36 56 C24 54 14 60 7 72 L13 73 L12 80 L19 77 L21 84 C28 78 36 78 42 78 Z", c.shade, c)}`;
     return `
-    ${floorShadow(60, 113, 20)}
-    <g class="tail-wag">
-      <path d="M30 58 Q18 60 20 72 Q24 66 30 68 Z M90 58 Q102 60 100 72 Q96 66 90 68 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 109, 20)}
+    <g class="tail-wag">${arm}${mirror(arm)}</g>
     <g class="breathe">
-      <ellipse cx="60" cy="58" rx="34" ry="30" fill="${ICE}" opacity=".2"/>
-      <path d="M30 60 Q36 32 60 26 Q84 32 90 60 L90 92 L82 82 L74 94 L66 82 L58 94 L50 82 L42 94 L34 82 L30 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M60 27 L55 46 L65 46 Z" fill="${tint(c.body, 0.4)}" opacity=".55"/>
-      <path d="M74 94 L72 104 M58 94 L56 104 M42 94 L40 104" stroke="${ICE}" stroke-width="2.4" stroke-linecap="round"/>
-      <ellipse cx="60" cy="60" rx="20" ry="15" fill="${tint(c.body, 0.4)}" opacity=".7"/>
-      <path d="M40 46 Q52 40 62 44" fill="none" stroke="${ICE}" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      ${ceye(52, 56, 4.4)}${ceye(68, 56, 4.4)}
-      <ellipse cx="52" cy="56" rx="5" ry="5.6" fill="none" stroke="${ICE}" stroke-width="1.2" opacity=".85"/><ellipse cx="68" cy="56" rx="5" ry="5.6" fill="none" stroke="${ICE}" stroke-width="1.2" opacity=".85"/>
-      <ellipse cx="60" cy="66" rx="4" ry="5" fill="${INK}" opacity=".6"/>
-    </g>`;
+      ${S("M62 8 C84 14 90 32 88 50 C88 62 92 76 98 90 L87 88 L84 102 L74 92 L64 108 L55 94 L44 104 L39 90 L25 94 C32 78 34 64 32 50 C30 30 42 14 62 8 Z", c.body, c)}
+      ${F("M34 52 C36 70 34 82 28 91.6 L40 88 L44 100 L54 92 C44 80 38 66 34 52 Z", c.shade, 0.6)}
+      ${L("M66 72 C68 82 72 86 76 90 M52 74 C52 82 54 88 58 92", c.shade, 2)}
+      ${S("M60 22 C76 24 80 36 79 47 C78 60 70 67 60 67 C50 67 42 60 41 47 C40 36 44 24 60 22 Z", deepen(c.line, 0.55), c, 2.2)}
+      ${`<path d="M41 40 C43 28 50 22 60 22 C70 22 77 28 79 40 L75 45 L71 34 L66 44 L60 32 L54 44 L49 34 L45 45 Z" fill="${ICE}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>`}
+      <g class="blink"><ellipse cx="51.5" cy="50" rx="4.6" ry="5.2" fill="${SPARK}"/><ellipse cx="68.5" cy="50" rx="4.6" ry="5.2" fill="${SPARK}"/><circle cx="50.4" cy="48.2" r="1.8" fill="#fff"/><circle cx="67.4" cy="48.2" r="1.8" fill="#fff"/></g>
+      <ellipse cx="60" cy="60" rx="2.8" ry="3" fill="${SPARK}" opacity=".7"/>
+      ${F("M50 17 C40 24 37 34 37 44 C41 32 46 24 50 17 Z", M)}
+    </g>
+    ${L("M14 32 V42 M9.6 34.4 L18.4 39.6 M18.4 34.4 L9.6 39.6 M104 24 V34 M99.6 26.4 L108.4 31.6 M108.4 26.4 L99.6 31.6", ICE, 1.8)}`;
   },
 
-  // ── Ember Imp — little flame imp: horns, forked flame tail, belly-flame, mischievous grin (t2)
+  // ── Ember Imp — cheeky little fire imp: curved horns, bat wings, spade tail, fangs, a live flame held in one hand
   emberimp: (c) => {
-    const B = belly(c);
+    const wing = S("M40 66 C32 50 20 44 6 46 C12 52 12 58 10 66 C17 64 20 67 21 74 C27 71 33 74 38 80 Z", c.shade, c), horn = S("M44 26 C36 24 32 16 35 7 C39 14 46 14 53 20 Z", "#f2e3c0", c, 2);
     return `
-    ${floorShadow(60, 110, 20)}
-    <g class="tail-wag">
-      <path d="M78 84 C94 84 96 70 90 62 C92 70 84 74 78 72 C86 78 82 84 78 84 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${flame(90, 64, 6, 17, FIRE)}
-    </g>
+    ${floorShadow(60, 107, 28)}
+    <g class="tail-wag">${tube("M74 94 C90 100 102 96 100 82", c.shade, c.line, 4)}${S("M100 66 L109 80 Q100 78 91 80 Z", c.shade, c, 2)}</g>
+    <g class="tail-wag">${wing}${mirror(wing)}</g>
     <g class="breathe">
-      <path d="M60 40 C78 40 84 54 84 70 C84 90 74 98 60 98 C46 98 36 90 36 70 C36 54 42 40 60 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M44 32 L49 47 L38 44 Z M76 32 L71 47 L82 44 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="78" rx="17" ry="13" fill="${B}"/>
-      ${flame(60, 88, 9, 20, FIRE)}
-      ${flame(60, 84, 5, 12, FIRE2)}
-      ${ceye(52, 66, 4.4)}${ceye(68, 66, 4.4)}
-      <path d="M52 74 Q60 80 68 74 Q60 78 52 74 Z" fill="${INK}"/>
-      <path d="M55 74 l1.6 3 l1.6 -3 Z" fill="#fff"/>
+      ${S("M44 62 C36 76 38 88 43 95 L40 108 H57 L58 100 H62 L63 108 H80 L77 95 C82 88 84 76 76 62 Z", c.body, c)}
+      <ellipse cx="60" cy="83" rx="13" ry="12.5" fill="${belly(c)}"/>
+      ${tube("M76 71 Q86 76 88 67", c.body, c.line, 5.4)}${tube("M44 71 Q38 80 45 85", c.body, c.line, 5.4)}
+      ${flame(89, 66, 9.6, 25, FIRE)}${flame(89, 65, 5.4, 14, FIRE2)}
+    </g>
+    <g class="head-tilt">
+      ${horn}${mirror(horn)}
+      ${S("M36 40 L20 32 Q22 46 36 52 Z M84 40 L100 32 Q98 46 84 52 Z", c.body, c)}
+      ${S("M34 42 C34 26 46 19 60 19 C74 19 86 26 86 42 C86 58 74 67 60 67 C46 67 34 58 34 42 Z", c.body, c)}
+      ${flame(60, 31, 5.6, 17, FIRE)}${flame(60, 30, 3, 9, FIRE2)}
+      ${ey(c, 48, 44, 5.6)}${ey(c, 72, 44, 5.6)}
+      ${L("M40 34 L53 37 M80 34 L67 37", INK, 2.2)}
+      ${F("M48 54 Q60 59 72 54 Q70 64 60 64 Q50 64 48 54 Z", "#5a1c14")}${F("M51 55.2 L53.6 60 L56 56.4 Z M69 55.2 L66.4 60 L64 56.4 Z", "#fff")}
     </g>`;
   },
 
-  // ── Tide Spirit — a cresting wave form, foam crest, ripple lines, face on the swell (t3, wave form)
+  // ── Tide Spirit — a living breaker: curling crest rolling over with a foam lip, face in the hollow, foam skirt and spray
   tidespirit: (c) => {
-    const B = belly(c);
+    const B = belly(c), M = tint(c.body, 0.35), FO = "#f4fbff";
     return `
-    ${floorShadow(60, 110, 26)}
+    ${floorShadow(58, 107, 42)}
     <g class="breathe">
-      <path d="M30 100 C24 74 30 44 58 42 C82 40 94 56 88 68 C84 60 74 56 68 62 C78 66 80 78 70 82 C78 84 78 96 68 98 C56 100 40 100 30 100 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M34 92 C30 72 34 52 56 50 C46 56 42 74 46 92 Z" fill="${B}" opacity=".7"/>
-      ${pom(80, 52, 10, GLOW, c.line, 7, 1.6)}
-      <path d="M40 68 Q54 62 66 68 M38 80 Q50 76 60 80" fill="none" stroke="${tint(c.body, 0.5)}" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      ${ceye(46, 72, 4.2)}${ceye(60, 72, 4.2)}
-      <path d="M48 82 Q53 86 58 82" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="72" cy="46" r="2.4" fill="${GLOW}"/><circle cx="88" cy="58" r="2" fill="${GLOW}" opacity=".8"/>
-    </g>`;
+      ${S("M10 104 C4 60 20 14 62 12 C92 11 112 28 111 48 C110 60 98 64 92 56 C88 46 78 42 70 47 C60 54 66 76 82 84 C94 90 104 94 110 104 Z", c.body, c)}
+      ${F("M12 100 C10 62 24 24 58 17 C36 32 26 66 34 100 Z", c.shade, 0.6)}
+      ${L("M34 88 C30 62 40 34 66 24 M46 90 C42 68 48 44 72 33", M, 2.6)}
+      ${`<path d="M62 12 C78 8 100 14 108 28 C114 38 115 52 107 59 C104 64 98 62 97 58 C92 62 87 57 90 52 C84 52 82 46 86 43 C80 42 79 36 84 34 C78 32 76 27 80 24 C73 24 66 19 62 12 Z" fill="${FO}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`}
+      ${L("M88 22 C98 28 103 36 103 46", "#bcd8ea", 2)}
+      ${ceye(35, 64, 5.2)}${ceye(53, 64, 5.2)}${grin(44, 73, 5)}
+      ${`<path d="M8 107 C3 102 6 94 14 95 C16 89 26 89 29 94 C33 88 43 88 46 94 C51 88 60 89 63 94 C68 88 78 90 80 95 C87 90 95 92 97 97 C104 94 113 98 111 107 Z" fill="${FO}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`}
+      ${L("M20 101 Q25 97 29 101 M52 101 Q57 97 62 101 M84 102 Q88 98 92 102", "#bcd8ea", 1.8)}
+    </g>
+    <circle cx="98" cy="74" r="3.4" fill="${B}" stroke="${c.line}" stroke-width="1.6"/><circle cx="88" cy="68" r="2.2" fill="${B}" stroke="${c.line}" stroke-width="1.4"/><circle cx="22" cy="18" r="3" fill="${B}" stroke="${c.line}" stroke-width="1.6"/><circle cx="33" cy="10" r="2" fill="${B}" stroke="${c.line}" stroke-width="1.4"/>`;
   },
 
-  // ── Stone Guardian — a round mossy boulder with heavy brow, stubby rock arms, blocky feet (t3, boulder)
+  // ── Stone Guardian — carved temple statue: heavy brow and long nose, headdress blocks, folded arms, glowing rune, moss on a plinth
   stoneguardian: (c) => {
-    const B = belly(c), S = c.shade;
+    const H = tint(c.body, 0.3), D = deepen(c.shade, 0.25), M = "#7fae52";
     return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      <path d="M30 70 L18 72 L18 88 L32 88 Z M90 70 L102 72 L102 88 L88 88 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 108, 42)}
+    ${S("M16 96 H104 V108 H16 Z", c.shade, c)}${L("M38 97 V107 M80 97 V107", c.line, 1.6)}
     <g class="breathe">
-      <path d="M60 36 C86 36 96 56 94 78 C92 98 78 106 60 106 C42 106 28 98 26 78 C24 56 34 36 60 36 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M34 96 L32 108 L46 108 L46 98 Z M74 98 L74 108 L88 108 L86 96 Z" fill="${S}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M30 60 L44 58 M90 60 L76 58 M40 82 L52 86 M80 84 L70 88" fill="none" stroke="${c.line}" stroke-width="1.4" opacity=".4"/>
-      <path d="M38 42 Q60 36 82 42 L80 52 Q60 46 40 52 Z" fill="${S}" opacity=".5"/>
-      <ellipse cx="60" cy="80" rx="20" ry="13" fill="${B}"/>
-      <path d="M44 64 Q52 60 58 64 M62 64 Q70 60 76 64" fill="none" stroke="${c.line}" stroke-width="2.6" stroke-linecap="round"/>
-      ${ceye(52, 72, 4)}${ceye(68, 72, 4)}
-      ${smile(60, 80, 3.4)}
-      <circle cx="40" cy="66" r="2.2" fill="${GLOW}" opacity=".4"/>
-    </g>`;
+      ${S("M24 60 Q22 56 30 55 H90 Q98 56 96 60 L98 97 H22 Z", c.body, c)}
+      ${S("M22 66 Q20 58 32 58 L40 60 L36 78 L60 76 V88 L26 92 Q20 90 20 84 Z M98 66 Q100 58 88 58 L80 60 L84 78 L60 76 V88 L94 92 Q100 90 100 84 Z", H, c)}
+      ${L("M53 78 V87 M48 78.6 V87.6 M67 78 V87 M72 78.6 V87.6", c.line, 1.5)}
+    </g>
+    <g class="head-tilt">
+      ${S("M28 24 H40 V52 L36 58 H28 Z M92 24 H80 V52 L84 58 H92 Z", c.shade, c)}${L("M29 33 H39 M29 42 H39 M29 50 H39 M81 33 H91 M81 42 H91 M81 50 H91", c.line, 1.6)}
+      ${S("M34 26 L38 12 H82 L86 26 Z", c.shade, c)}
+      ${S("M36 26 H84 V56 Q84 70 72 72 H48 Q36 70 36 56 Z", c.body, c)}
+      ${`<path d="M60 13.6 L66 19 L60 24.6 L54 19 Z" fill="${SPARK}" stroke="${c.line}" stroke-width="1.6"/>`}
+      ${F("M41 38 H55 V48 H41 Z M65 38 H79 V48 H65 Z", D)}
+      <g class="blink"><circle cx="49" cy="43.4" r="3.6" fill="${SPARK}"/><circle cx="71" cy="43.4" r="3.6" fill="${SPARK}"/><circle cx="48" cy="42.2" r="1.3" fill="#fff"/><circle cx="70" cy="42.2" r="1.3" fill="#fff"/></g>
+      ${S("M38 31 H82 V38 H66 L67 56 H53 L54 38 H38 Z", H, c, 2)}
+      ${L("M50 63 Q60 67 70 63", c.line, 2.6)}
+      ${L("M80 60 L76 56 L78 52", c.line, 1.4, 0.7)}
+    </g>
+    ${F("M16 95 Q18 89 25 92 Q29 87 35 92 Q39 92 40 96 L37 101 L33 97 L28 102 L24 97 L19 100 Z M78 10.6 Q86 11 88 24 L84 29 L81 22 L76 20 L73 13 Z", M)}`;
   },
 
-  // ── Gale Djinn — a wind genie: torso with crossed arms & topknot, swirling wisp tail below (t4, float)
+  // ── Gale Djinn — genie of the wind: topknot and earrings, crossed arms with gold cuffs, sash, twisting whirlwind instead of legs (float)
   galedjinn: (c) => {
-    const B = belly(c);
+    const G = "#f2c94c", B = belly(c), W = tint(c.body, 0.5);
     return `
-    ${floorShadow(60, 113, 22)}
+    ${floorShadow(64, 109, 16)}
     <g class="tail-wag">
-      <path d="M46 78 C36 92 40 104 52 108 C46 100 48 92 54 88 C48 96 56 104 64 102 C58 98 60 90 66 88 C74 96 84 92 84 82 C78 86 70 84 66 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M50 96 Q56 100 62 96 M58 104 Q64 106 70 102" fill="none" stroke="${ICE}" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
+      ${S("M40 76 C50 82 72 82 82 76 C88 84 82 90 74 91 C84 92 82 100 72 101 C76 104 70 108 60 107 C66 103 62 101 56 99 C48 97 48 92 52 90 C42 88 36 84 40 76 Z", c.shade, c)}
+      ${L("M48 85 C58 88 68 87 76 84 M58 95 C64 97 70 96 75 95", W, 2.2)}
     </g>
     <g class="breathe">
-      <path d="M60 26 C74 26 84 36 84 50 C84 62 76 70 66 74 L54 74 C44 70 36 62 36 50 C36 36 46 26 60 26 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 56 C30 54 26 62 30 68 C34 62 40 64 44 68 Z M80 56 C90 54 94 62 90 68 C86 62 80 64 76 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M60 16 C56 20 58 26 60 28 C62 26 64 20 60 16 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="52" rx="18" ry="14" fill="${B}"/>
-      ${ceye(52, 50, 4.4)}${ceye(68, 50, 4.4)}
-      <path d="M60 56 l-2.6 3 h5.2 Z" fill="${INK}"/>
-      <path d="M50 64 Q60 70 70 64" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M48 68 Q56 76 60 74 Q64 76 72 68" fill="none" stroke="${c.shade}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M32 44 Q26 46 24 52 M88 44 Q94 46 96 52" fill="none" stroke="${ICE}" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-    </g>`;
+      ${S("M42 52 C28 50 20 56 22 66 C24 74 32 78 40 74 L42 80 H78 L80 74 C88 78 96 74 98 66 C100 56 92 50 78 52 Z", c.body, c)}
+      ${S("M24 60 C22 70 28 77 38 75 L66 70 C71 68 70 61 64 62 L42 64 Z", c.body, c)}${S("M96 60 C98 70 92 77 82 75 L54 70 C49 68 50 61 56 62 L78 64 Z", c.body, c)}
+      ${`<path d="M41 63.6 L49 62.6 L50.6 72.6 L43 74.2 Z M79 63.6 L71 62.6 L69.4 72.6 L77 74.2 Z M40 75 Q60 82 80 75 L81 82 Q60 89 39 82 Z" fill="${G}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`}
+      <circle cx="60" cy="82" r="3.4" fill="${SPARK}" stroke="${c.line}" stroke-width="1.4"/>
+    </g>
+    <g class="head-tilt">
+      ${S("M56 20 C52 12 62 8 72 6 C82 6 88 12 82 18 C80 14 76 14 74 16 C70 22 66 22 64 22 Z", c.shade, c)}
+      ${`<path d="M53 18.6 H67 L69 24 H51 Z" fill="${G}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`}
+      ${S("M38 38 L26 30 Q25 44 38 49 Z M82 38 L94 30 Q95 44 82 49 Z", c.body, c)}
+      <circle cx="31" cy="48" r="3" fill="none" stroke="${G}" stroke-width="2"/><circle cx="89" cy="48" r="3" fill="none" stroke="${G}" stroke-width="2"/>
+      ${S("M36 40 C36 28 46 22 60 22 C74 22 84 28 84 40 C84 52 74 60 60 60 C46 60 36 52 36 40 Z", c.body, c)}
+      ${ey(c, 49, 39, 4.8)}${ey(c, 71, 39, 4.8)}
+      ${L("M42 30.6 Q48 28 54 32 M78 30.6 Q72 28 66 32", INK, 2.4)}
+      ${F("M50 48.4 Q60 52 70 48.4 Q68 56 60 56 Q52 56 50 48.4 Z", "#fff")}${L("M50 48.4 Q60 52 70 48.4 Q68 56 60 56 Q52 56 50 48.4 Z", INK, 1.4)}
+    </g>
+    ${L("M10 40 C16 34 22 40 17 43 M104 86 C112 82 114 90 108 91", ICE, 2.4)}`;
   },
 
-  // ── Magma Beast — bulky lava-crusted quadruped with spiked ridge, molten cracks, fire maw (t4)
+  // ── Magma Beast — armoured quadruped, side view: basalt back plates over a glowing hide, blunt horned snout, stumpy legs, ember club tail
   magmabeast: (c) => {
-    const B = belly(c), S = deepen(c.body, 0.28);
+    const D = deepen(c.shade, 0.35);
     return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      <path d="M86 84 C102 82 106 68 100 60 C102 70 92 74 84 74 Z" fill="${S}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      ${flame(101, 62, 6, 16, FIRE)}
-    </g>
+    ${floorShadow(58, 107, 44)}
+    <g class="tail-wag">${tube("M26 74 C16 74 12 66 14 56", c.shade, c.line, 8)}<circle cx="14.6" cy="50" r="7" fill="${FIRE}" stroke="${c.line}" stroke-width="2.4"/><circle cx="13.4" cy="48.4" r="3" fill="${FIRE2}"/></g>
     <g class="breathe">
-      <path d="M28 96 L30 78 C30 58 44 48 60 48 C76 48 90 58 90 78 L92 96 L80 96 L78 84 L66 96 L54 96 L42 84 L40 96 Z" fill="${S}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      ${[44, 52, 60, 68].map(x => `<path d="M${x} 50 l4 -13 l4 13 Z" fill="${S}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`).join("")}
-      <path d="M36 72 Q60 64 84 72 M40 60 L52 74 M80 60 L68 74 M60 56 L60 74" fill="none" stroke="${FIRE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="80" rx="18" ry="10" fill="${FIRE}" opacity=".28"/>
-      ${ceye(50, 70, 4)}${ceye(70, 70, 4)}
-      <ellipse cx="50" cy="70" rx="4.8" ry="5.2" fill="none" stroke="${FIRE2}" stroke-width="1" opacity=".75"/><ellipse cx="70" cy="70" rx="4.8" ry="5.2" fill="none" stroke="${FIRE2}" stroke-width="1" opacity=".75"/>
-      <path d="M50 82 Q60 88 70 82" fill="none" stroke="${FIRE}" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M52 83 l2 4 M60 84 l0 4 M68 83 l-2 4" stroke="${FIRE2}" stroke-width="1.4" stroke-linecap="round"/>
+      ${S("M38 82 H50 V106 H36 Z M80 82 H92 L93 106 H79 Z", D, c)}
+      ${S("M20 76 C18 54 36 40 58 40 C76 40 88 48 94 60 L92 84 C90 90 86 92 82 92 L83 107 H68 L66 95 C58 97 48 97 42 95 L41 107 H25 L26 92 C22 88 20 82 20 76 Z", c.body, c)}
+      ${L("M28 80 L36 74 L42 82 L52 76 L60 84 L70 77 L78 84 M42 82 L40 90 M60 84 L58 92 M30 98 L36 94 M72 98 L78 94", FIRE, 3)}${L("M36 74 L42 82 L52 76 L60 84", FIRE2, 1.2)}
+      ${S("M17 68 L20 48 L34 56 L38 32 L52 47 L60 26 L70 46 L84 34 L86 56 L94 66 Q80 58 68 68 Q58 58 46 69 Q36 58 17 68 Z", c.shade, c)}
+      ${L("M36 40 L40 50 M59 34 L62 46 M81 41 L79 51", tint(c.shade, 0.35), 2)}
+      ${L("M27 107 V103 M33 107 V103 M70 107 V103 M76 107 V103", c.line, 1.8)}
+    </g>
+    <g class="head-tilt">
+      ${S("M78 54 C70 48 70 38 76 32 C78 40 84 44 92 48 Z", "#f2e3c0", c, 2.2)}
+      ${S("M74 66 C74 52 84 46 95 47 C106 48 113 56 113 68 C114 80 106 86 94 86 C82 86 74 80 74 66 Z", c.body, c)}
+      ${S("M90 70 C96 66 110 66 113 72 C114 82 106 87 95 86 C87 85 85 76 90 70 Z", D, c, 2)}
+      ${F("M108 66 L112 52 L114 68 Z", "#f2e3c0")}
+      <g class="blink"><circle cx="90" cy="61" r="5.4" fill="${FIRE2}" stroke="${c.line}" stroke-width="1.4"/><circle cx="91" cy="61" r="3" fill="${INK}"/><circle cx="90" cy="59.6" r="1.1" fill="#fff"/></g>
+      ${L("M83 54 L95 56", c.line, 2.6)}
+      <circle cx="107" cy="73.6" r="1.6" fill="${FIRE}"/>${L("M90 79 Q99 83 109 79.6", FIRE, 2.4)}
     </g>`;
   },
 
-  // ── Crystal Golem — faceted gem golem, gem-shard arms, crystal legs, glints (t4, gem body)
+  // ── Crystal Golem — walking geode: rough rocky torso split open on a glowing crystal hollow, tall crystal spires on its back and shoulders
   crystalgolem: (c) => {
-    const B = belly(c);
+    const M = tint(c.body, 0.45), Q = deepen(c.body, 0.35), X = ICE, XD = "#7cbbe8",
+      spire = (x, y, w, h, r) => `<g transform="rotate(${r} ${x} ${y})"><path d="M${x - w} ${y} V${(y - h + w * 1.3).toFixed(1)} L${x} ${y - h} L${x + w} ${(y - h + w * 1.3).toFixed(1)} V${y} Z" fill="${X}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${x} ${(y - h + 1.6).toFixed(1)} V${y} H${(x + w - 1.2).toFixed(1)} V${(y - h + w * 1.3).toFixed(1)} Z" fill="${XD}" opacity=".7"/></g>`,
+      arm = `${S("M32 56 L20 56 L12 70 L17 80 L30 78 L35 66 Z", Q, c)}${S("M8 84 L15 77 H28 L33 86 L30 99 L19 103 L9 97 Z", c.body, c)}`;
     return `
-    ${floorShadow(60, 112, 26)}
-    <g class="tail-wag">
-      <path d="M32 58 L20 64 L26 78 L36 72 Z M88 58 L100 64 L94 78 L84 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 107, 40)}
+    ${spire(60, 44, 8, 36, 0)}${spire(45, 46, 6.5, 32, -22)}${spire(75, 46, 6.5, 32, 22)}${spire(28, 58, 5, 24, -38)}${spire(92, 58, 5, 24, 38)}
+    ${arm}${mirror(arm)}
     <g class="breathe">
-      <path d="M60 36 L78 48 L84 74 L72 96 L48 96 L36 74 L42 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M46 90 L44 108 L54 108 L54 92 Z M66 92 L66 108 L76 108 L74 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M60 36 L60 96 M42 48 L84 74 M78 48 L36 74" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".35"/>
-      <path d="M60 48 L74 58 L60 70 L46 58 Z" fill="${B}"/>
-      <path d="M52 44 L60 38 L68 44 Z" fill="${GLOW}" opacity=".6"/>
-      <path d="M64 74 L78 70 L72 88 Z" fill="${ICE}" opacity=".3"/>
-      ${ceye(53, 58, 3.8)}${ceye(67, 58, 3.8)}
-      ${smile(60, 64, 2.8)}
-      <circle cx="48" cy="66" r="1.8" fill="#fff" opacity=".7"/><circle cx="72" cy="52" r="1.6" fill="#fff" opacity=".7"/>
+      ${S("M38 92 H57 V108 H35 Z M82 92 H63 V108 H85 Z", Q, c)}
+      ${S("M34 50 L46 36 L62 33 L76 37 L88 52 L92 74 L82 94 L60 99 L38 94 L28 74 Z", c.body, c)}
+      ${F("M29.6 74 L42 84 L60 97.6 L38.6 93 Z M90.4 74 L78 84 L60 97.6 L81.4 93 Z", Q, 0.5)}
+      ${S("M46 74 L52 69 L60 72 L69 69 L75 75 L70 87 L60 92 L50 87 Z", "#33507a", c, 2)}
+      ${F("M50 86 L51 76 L55 82 L58 73 L62 84 L67 74 L70 86 L60 91 Z", SPARK)}
+      ${F("M38 50 L48 39 L60 36 L52 46 L42 56 Z", M, 0.8)}
+      ${ceye(50, 57, 4.8)}${ceye(71, 57, 4.8)}${grin(60.5, 63, 4.4)}
     </g>`;
   },
 
-  // ── Mist Phantom — soft diffuse ghost, wavy hem, misty aura, translucent, gentle face (t3, float)
+  // ── Mist Phantom — tall ghost rising out of a fog bank: raised sleeves, big hollow eyes, open "boo" mouth, body dissolving in pale layers (float)
   mistphantom: (c) => {
-    const B = belly(c);
+    const G = tint(c.body, 0.42), M = tint(c.body, 0.6), P = tint(c.body, 0.78), D = deepen(c.line, 0.5), arm = S("M38 56 C28 58 22 52 20 42 C18 36 10 36 10 44 C8 58 18 74 38 76 Z", G, c);
     return `
-    ${floorShadow(60, 113, 22)}
-    <g class="tail-wag">
-      <path d="M28 62 Q16 66 18 78 Q22 70 30 72 Z M92 62 Q104 66 102 78 Q98 70 90 72 Z" fill="${tint(c.body, 0.3)}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round" opacity=".85"/>
-    </g>
+    ${floorShadow(60, 109, 28)}
+    <g class="tail-wag">${arm}${mirror(arm)}</g>
     <g class="breathe">
-      <ellipse cx="60" cy="60" rx="36" ry="32" fill="${tint(c.body, 0.45)}" opacity=".25"/>
-      <path d="M28 60 C28 32 92 32 92 60 L92 88 Q86 98 78 90 Q70 98 62 90 Q54 98 46 90 Q38 98 32 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round" opacity=".95"/>
-      <ellipse cx="60" cy="62" rx="22" ry="16" fill="${tint(c.body, 0.4)}" opacity=".6"/>
-      <ellipse cx="32" cy="42" rx="7" ry="4" fill="${tint(c.body, 0.5)}" opacity=".3"/><ellipse cx="90" cy="46" rx="6" ry="3.6" fill="${tint(c.body, 0.5)}" opacity=".3"/>
-      <path d="M38 48 Q54 42 68 46 M40 72 Q52 78 66 74" fill="none" stroke="${tint(c.body, 0.6)}" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
-      ${ceye(52, 58, 4.4)}${ceye(70, 58, 4.4)}
-      <path d="M53 68 Q60 74 67 68" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
-      <circle cx="44" cy="46" r="2.6" fill="#fff" opacity=".4"/>
-    </g>`;
+      ${S("M60 9 C80 9 88 26 88 46 C88 66 90 80 96 100 H24 C30 80 32 66 32 46 C32 26 40 9 60 9 Z", G, c)}
+      ${F("M31 66 C44 60 54 72 68 66 C78 62 84 64 89 67 C90 80 92 90 95 99 H25 C29 88 31 78 31 66 Z", M)}
+      ${F("M37 42 C37 26 46 14 58 13 C48 20 44 30 44 44 Z", "#fff", 0.3)}
+      <g class="blink"><ellipse cx="50" cy="40" rx="6.4" ry="8.4" fill="${D}"/><ellipse cx="71" cy="40" rx="6.4" ry="8.4" fill="${D}"/><circle cx="51.5" cy="38" r="2.6" fill="#fff"/><circle cx="72.5" cy="38" r="2.6" fill="#fff"/><circle cx="48.4" cy="43.4" r="1.3" fill="#fff"/><circle cx="69.4" cy="43.4" r="1.3" fill="#fff"/></g>
+      <ellipse cx="60.5" cy="55" rx="4.4" ry="5.4" fill="${D}"/>
+    </g>
+    ${`<path d="M17 106 C6 106 4 93 14 91 C15 82 28 80 32 87 C37 78 51 79 54 87 C59 80 71 81 74 88 C79 80 92 82 94 90 C105 88 114 98 104 106 Z" fill="${P}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`}
+    ${L("M20 98 Q27 94 34 98 H50 M62 99 Q69 95 76 98 M86 99 H98", M, 2.4)}
+    ${L("M12 22 H25 M16 28 H23 M96 18 H109 M99 24 H105", P, 2.4, 0.6)}`;
   },
 
-  // ── Cinder Hound — front-sitting hound with flame-tipped ears, fire mane & tail, glowing eyes (t3, flaming dog)
+  // ── Cinder Hound — alert ash-coated hound, side view: flame mane down the neck, burning tail, smouldering paws, ember eye
   cinderhound: (c) => {
-    const B = belly(c);
+    const D = deepen(c.shade, 0.3), B = belly(c);
     return `
-    ${floorShadow(60, 112, 28)}
-    <g class="tail-wag">
-      <path d="M84 92 C100 88 102 72 94 64 C96 74 86 78 80 82 C88 84 86 92 84 92 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${flame(95, 66, 7, 18, FIRE)}${flame(95, 62, 4, 10, FIRE2)}
-    </g>
+    ${floorShadow(60, 107, 38)}
+    <g class="tail-wag">${F("M34 66 C22 68 10 62 8 50 C6 42 11 38 9 28 C16 32 18 38 18 42 C22 38 22 32 20 26 C30 32 32 44 30 50 C36 52 40 58 34 66 Z", FIRE)}${F("M32 62 C22 63 14 58 13 48 C17 52 21 50 22 44 C26 50 26 54 32 62 Z", FIRE2)}</g>
     <g class="breathe">
-      <path d="M60 108 C40 108 34 92 38 76 C40 66 44 60 48 56 L44 40 Q40 34 44 30 Q50 34 52 42 L56 52 Q60 50 64 52 L68 42 Q70 34 76 30 Q80 34 76 40 L72 56 C76 60 80 66 82 76 C86 92 80 108 60 108 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      ${flame(45, 34, 6, 15, FIRE)}${flame(75, 34, 6, 15, FIRE)}
-      <path d="M40 54 Q60 46 80 54 Q60 50 40 54 Z" fill="${FIRE}" opacity=".5"/>
-      <ellipse cx="60" cy="82" rx="18" ry="14" fill="${B}"/>
-      ${ceye(51, 72, 4.2)}${ceye(69, 72, 4.2)}
-      <path d="M60 78 l-3 3 h6 Z" fill="${INK}"/>
-      <path d="M60 81 v3 M60 84 q-4 3 -8 2 M60 84 q4 3 8 2" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="60" cy="84" rx="10" ry="6" fill="none" stroke="${FIRE2}" stroke-width="0.8" opacity=".5"/>
+      ${S("M44 80 L40 92 L43 107 H52 L50 93 L56 82 Z M74 80 L75 92 L73 107 H82 L84 91 L82 76 Z", D, c, 2.2)}
+      ${S("M30 60 C36 54 46 55 56 54 C66 53 72 48 76 42 L94 52 C93 66 88 76 80 81 L78 107 H67 L68 88 C60 90 52 88 47 86 L40 94 L43 107 H31 L28 94 L33 82 C27 76 26 66 30 60 Z", c.body, c)}
+      ${F("M90 56 C88 68 78 76 68 80 C60 82 54 82 48 80 C56 87 70 87 79 79 C86 74 91 66 92 56 Z", B, 0.9)}
+      ${F("M29 100 H42.6 L43 106 H31.4 Z M67.4 100 H78.2 L78 106 H67 Z", FIRE)}${F("M30.6 104 H43 V106 H31.4 Z M67.2 104 H78 V106 H67 Z", FIRE2)}
+      ${L("M38 68 L44 64 L48 70 L54 67", FIRE, 2.2)}
+      ${`<path d="M80 18 C72 14 68 10 68 6.6 C62 14 62 20 64 24 C58 22 54 18 53 14 C49 24 52 30 56 34 C50 34 46 32 44 28 C43 40 50 46 56 47 C54 50 50 51 47 50 C52 58 66 58 74 54 L86 44 Z" fill="${FIRE}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`}
+      ${F("M78 24 C70 22 68 20 68 16 C64 24 68 28 70 30 C64 30 60 28 58 25 C58 34 64 37 67 38 C62 41 58 41 54 40 C60 49 70 49 76 44 Z", FIRE2)}
+    </g>
+    <g class="head-tilt">
+      ${S("M78 28 L74 8 Q84 10 90 20 Z", D, c)}
+      ${S("M74 40 C71 28 78 18 90 19 C97 20 100 25 102 30 L112 35 Q115 42 109 45 L97 47 C93 55 79 54 74 40 Z", c.body, c)}
+      ${S("M80 28 C82 22 84 14 90 8 C96 14 98 20 95 25 Z", c.body, c)}
+      ${F("M112.4 38 Q112.6 42.6 108.6 43.6 L96 45.6 C92 50 85 49 81 45 C92 46 98 40 112.4 38 Z", B)}
+      <g class="blink"><circle cx="92" cy="32" r="4.4" fill="${FIRE2}" stroke="${INK}" stroke-width="1.4"/><circle cx="93" cy="32" r="2.4" fill="${INK}"/><circle cx="92" cy="30.6" r="1" fill="#fff"/></g>
+      ${L("M86 26.6 L95 28", INK, 2)}
+      <circle cx="111" cy="36.4" r="2.8" fill="${INK}"/>${L("M98 44 Q104 43.6 108 41", INK, 1.6)}
     </g>`;
   },
 
-  // ── Thunder Roc — front-facing storm bird, spark-tipped wings, crest, gold beak, glowing eyes (t4, float)
+  // ── Thunder Roc — storm raptor head-on with wings raised: fingered wings with bolt bars, crest, hooked beak, talons gripping a bolt (float)
   thunderroc: (c) => {
-    const B = belly(c);
+    const D = deepen(c.shade, 0.2), wing = `${S("M46 52 C38 40 28 26 10 12 C6 20 7 30 12 38 L7 38 C8 48 13 54 20 58 L15 60 C18 68 25 72 32 73 L29 76 C36 82 44 82 50 78 Z", c.shade, c)}${S("M48 50 C40 42 32 32 20 24 C22 38 32 52 46 62 Z", c.body, c, 1.8)}<path d="M22 44 L32 52 L29 55 L41 66 L34 65 L37 61 L25 53 L28 50 Z" fill="${FIRE2}"/>`;
     return `
-    ${floorShadow(60, 113, 28)}
-    <g class="tail-wag">
-      <path d="M40 66 C18 56 8 66 10 80 C22 72 32 74 42 80 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M80 66 C102 56 112 66 110 80 C98 72 88 74 78 80 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M16 72 l6 2 l-4 4 M104 72 l-6 2 l4 4" fill="none" stroke="${SPARK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
+    ${floorShadow(60, 109, 22)}
+    <g class="tail-wag">${wing}${mirror(wing)}</g>
+    ${S("M50 84 L42 104 L52 100 L60 107 L68 100 L78 104 L70 84 Z", D, c)}
     <g class="breathe">
-      <path d="M60 30 C74 30 82 42 82 58 C82 82 72 98 60 98 C48 98 38 82 38 58 C38 42 46 30 60 30 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 92 L48 104 L56 100 M68 92 L72 104 L64 100" fill="none" stroke="${c.shade}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="70" rx="16" ry="18" fill="${B}"/>
-      <path d="M48 70 Q60 64 72 70 M50 80 Q60 76 70 80" fill="none" stroke="${c.shade}" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
-      <path d="M60 44 L52 38 L60 32 L68 38 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${ceye(52, 50, 4.4)}${ceye(68, 50, 4.4)}
-      <path d="M60 54 L54 60 L60 62 L66 60 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M40 44 l-6 -3 l4 6 M80 44 l6 -3 l-4 6" fill="none" stroke="${SPARK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${S("M44 48 C38 64 42 84 60 92 C78 84 82 64 76 48 Z", c.body, c)}
+      ${F("M49 56 Q60 64 71 56 C74 70 70 82 60 88 C50 82 46 70 49 56 Z", belly(c))}
+      ${L("M54 67 L57 70 L60 67 L63 70 L66 67 M55 76 L57.6 78.6 L60 76 L62.4 78.6 L65 76", c.line, 1.5, 0.6)}
+      ${`<path d="M36 92 L56 88 L54 94 L74 88 L86 93 L64 99 L66 94 Z" fill="${FIRE2}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`}
+      ${L("M50 87 L47 96 M53 88 L53 97 M56 87 L58 95 M64 87 L62 95 M67 88 L67 96 M70 87 L73 94", BEAK, 3)}
+    </g>
+    <g class="head-tilt">
+      ${S("M44 32 L30 20 L45 23 L42 8 L54 18 L60 6 L66 18 L78 8 L75 23 L90 20 L76 32 Z", c.shade, c)}
+      ${S("M40 38 C40 24 48 17 60 17 C72 17 80 24 80 38 C80 50 72 57 60 57 C48 57 40 50 40 38 Z", c.body, c)}
+      ${F("M43 38 Q52 28 60 36 Q68 28 77 38 Q76 50 60 52 Q44 50 43 38 Z", belly(c))}
+      ${ceye(50.5, 38, 4.6)}${ceye(69.5, 38, 4.6)}
+      ${L("M42 30 L56 34.6 M78 30 L64 34.6", INK, 2.8)}
+      ${`<path d="M53 41 Q60 36 67 41 Q67 48 60 57 Q53 48 53 41 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>`}${L("M54 46 Q60 49 66 46", "#a86f12", 1.4)}
     </g>`;
   },
 
-  // ── Glacier Titan — huge blocky ice giant, shard shoulders, icy brow, icicle beard, glowing eyes (t5, ice giant)
+  // ── Glacier Titan — towering ice giant: snow-capped shoulders, icicle beard, carved ice crown, cold blue seams, slab fists
   glaciertitan: (c) => {
-    const B = belly(c);
+    const M = tint(c.body, 0.3), SN = "#f4fbff", arm = `${S("M30 44 L16 48 L10 74 L28 76 L34 60 Z", c.shade, c)}${S("M8 74 H29 L32 94 L24 101 H11 L7 92 Z", M, c)}${L("M13 92 V100 M19 92 V100 M25 91 V99", c.line, 1.6)}<path d="M8 56 C8 44 18 38 30 40 L38 46 L34 54 L30 49 L26 60 L21 52 L16 63 L13 54 Z" fill="${SN}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`;
     return `
-    ${floorShadow(60, 113, 32)}
-    <g class="tail-wag">
-      <path d="M30 56 L16 62 L14 84 L28 84 L34 66 Z M90 56 L104 62 L106 84 L92 84 L86 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M18 84 L16 96 M24 84 L24 96 M96 84 L96 96 M102 84 L104 96" stroke="${ICE}" stroke-width="2.4" stroke-linecap="round"/>
-    </g>
+    ${floorShadow(60, 107, 42)}
     <g class="breathe">
-      <path d="M32 52 L48 42 L72 42 L88 52 L86 96 L70 106 L50 106 L34 96 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.4" stroke-linejoin="round"/>
-      <path d="M38 98 L36 110 L52 110 L52 100 Z M68 100 L68 110 L84 110 L82 98 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M34 46 L44 34 L44 48 Z M86 46 L76 34 L76 48 Z" fill="${ICE}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M44 60 L60 56 L76 60 L74 78 L60 82 L46 78 Z" fill="${tint(c.body, 0.35)}"/>
-      <path d="M50 60 L54 74 M70 60 L66 74 M60 56 L60 82" fill="none" stroke="${ICE}" stroke-width="1.4" opacity=".5"/>
-      <path d="M42 54 Q52 50 58 54 M62 54 Q70 50 78 54" fill="none" stroke="${c.line}" stroke-width="2.8" stroke-linecap="round"/>
-      ${ceye(52, 62, 4.4)}${ceye(68, 62, 4.4)}
-      <ellipse cx="52" cy="62" rx="5" ry="5.4" fill="none" stroke="${ICE}" stroke-width="1.2" opacity=".75"/><ellipse cx="68" cy="62" rx="5" ry="5.4" fill="none" stroke="${ICE}" stroke-width="1.2" opacity=".75"/>
-      <path d="M50 72 Q60 76 70 72" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M52 74 l0 8 M56 75 l0 9 M60 75 l0 10 M64 75 l0 9 M68 74 l0 8" stroke="${ICE}" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+      ${S("M38 84 H57 V108 H34 Z M82 84 H63 V108 H86 Z", c.shade, c)}
+      ${S("M28 42 H92 L88 72 L80 92 H40 L32 72 Z", c.body, c)}
+      ${F("M41 72 L52 78 L60 71 L70 79 L80 72 L78 90 H42 Z", c.shade, 0.7)}
+      ${L("M38 62 L46 68 L44 78 M82 62 L74 70 L77 80", ICE, 2.4)}
+      ${arm}${mirror(arm)}
+    </g>
+    <g class="head-tilt">
+      ${`<path d="M40 26 L37 10 L47 18 L52 7 L60 17 L68 7 L73 18 L83 10 L80 26 Z" fill="${ICE}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>`}${F("M52 10.6 L52 23 H46 Z M68 10.6 L74 23 H68 Z", "#fff", 0.7)}
+      ${S("M38 24 H82 L84 44 L78 58 H42 L36 44 Z", M, c)}
+      ${`<path d="M38 46 Q46 42 53 47 Q60 43 67 47 Q74 42 82 46 L78 62 L74 56 L70 72 L65 60 L60 80 L55 60 L50 72 L46 56 L42 62 Z" fill="${ICE}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>`}
+      ${F("M55 50.5 H65 Q64 56 60 56 Q56 56 55 50.5 Z", INK)}
+      ${ceye(49.5, 37, 4.6)}${ceye(70.5, 37, 4.6)}
+      ${L("M41 28.6 L55 31 M79 28.6 L65 31", SN, 4.4)}
     </g>`;
   },
 
-  // ── Sand Wisp — little floating dust-devil: wide swirling funnel tapering to a point, grains (t2, float)
+  // ── Sand Wisp — a dust devil: banded funnel balanced on its tip, headscarf knot, grains whirling around it (float)
   sandwisp: (c) => {
-    const B = belly(c);
+    const M = tint(c.body, 0.4), D = deepen(c.shade, 0.2), K = "#c8543a";
     return `
-    ${floorShadow(60, 113, 15)}
+    ${floorShadow(60, 109, 18)}
+    ${L("M12 62 C10 72 22 78 34 80 M108 50 C110 60 100 68 90 70 M84 96 C92 95 98 92 99 88", M, 2.6, 0.8)}
+    <g class="tail-wag">${`<path d="M88 24 C98 16 108 20 112 14 C113 24 106 30 98 30 C106 34 110 40 108 46 C98 44 90 38 86 30 Z" fill="${K}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`}</g>
     <g class="breathe">
-      <path d="M34 36 Q60 26 86 36 C84 46 74 50 80 58 C72 64 66 62 70 70 C64 76 58 74 62 82 C60 90 62 96 60 102 C58 96 60 90 58 82 C52 74 46 76 50 70 C54 62 48 64 40 58 C46 50 36 46 34 36 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="42" rx="19" ry="10" fill="${B}"/>
-      <path d="M40 54 Q54 50 68 54 M46 68 Q56 65 64 68 M52 80 Q58 78 62 80" fill="none" stroke="${tint(c.body, 0.5)}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
-      ${ceye(52, 40, 4)}${ceye(68, 40, 4)}
-      <path d="M55 48 Q60 52 65 48" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="46" cy="58" r="1.3" fill="${deepen(c.body, 0.2)}"/><circle cx="72" cy="60" r="1.3" fill="${deepen(c.body, 0.2)}"/><circle cx="58" cy="88" r="1.1" fill="${deepen(c.body, 0.2)}"/>
-    </g>`;
+      ${S("M18 34 C16 22 36 16 58 16 C82 16 100 22 98 34 C97 44 94 48 90 52 C96 58 90 66 80 69 C85 75 80 81 72 84 C76 88 72 94 66 96 C67 101 64 106 60 107.6 C55 105 54 100 55 96 C46 95 42 89 45 84 C34 82 30 75 34 69 C24 66 20 58 26 52 C20 47 18 42 18 34 Z", c.body, c)}
+      ${F("M26 52 C42 62 76 62 90 52 C95 58 90 65 80 68 C64 74 48 74 34 68.6 C24 65 22 58 26 52 Z M45 84 C54 89 64 88 72 84 C75 88 71 93 66 95.4 C62 97 58 97 55 95.6 C47 94 43 89 45 84 Z", c.shade, 0.8)}
+      ${L("M34 69 C48 75 66 75 80 69 M45 84 C54 88 64 88 72 84 M55 96 C59 97.4 63 97.4 66 96", c.line, 1.6, 0.6)}
+      ${`<path d="M18 30 C18 20 36 14 58 14 C80 14 98 20 98 30 C86 24 74 22.6 58 22.6 C42 22.6 30 24 18 30 Z" fill="${K}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`}${L("M34 21 L36 17.6 M50 19 L51 15.6 M66 19 L67 15.6 M82 21 L82 18", FIRE2, 2.2)}
+      ${ey(c, 46, 37, 5.2)}${ey(c, 70, 37, 5.2)}${grin(58, 45, 5)}
+      ${[[36, 58], [52, 64], [68, 62], [82, 57], [50, 78], [66, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${D}"/>`).join("")}
+    </g>
+    ${[[14, 50, 2.4], [22, 88, 2], [104, 70, 2.4], [36, 98, 1.8], [88, 84, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.body}" stroke="${c.line}" stroke-width="1.2"/>`).join("")}`;
   },
 };
-
-export const ROSTER_ELEMENTALS = [
-  { n: "Fire Elemental",      e: "🔥", tier: 3, float: false },
-  { n: "Water Elemental",     e: "💧", tier: 3, float: false },
-  { n: "Earth Elemental",     e: "🪨", tier: 3, float: false },
-  { n: "Air Elemental",       e: "🌀", tier: 3, float: true },
-  { n: "Ice Elemental",       e: "❄️", tier: 3, float: false },
-  { n: "Lightning Elemental", e: "⚡", tier: 4, float: false },
-  { n: "Lava Golem",          e: "🌋", tier: 4, float: false },
-  { n: "Storm Sprite",        e: "⛈️", tier: 3, float: true },
-  { n: "Frost Wraith",        e: "👻", tier: 4, float: true },
-  { n: "Ember Imp",           e: "😈", tier: 2, float: false },
-  { n: "Tide Spirit",         e: "🌊", tier: 3, float: false },
-  { n: "Stone Guardian",      e: "🗿", tier: 3, float: false },
-  { n: "Gale Djinn",          e: "🧞", tier: 4, float: true },
-  { n: "Magma Beast",         e: "♨️", tier: 4, float: false },
-  { n: "Crystal Golem",       e: "💎", tier: 4, float: false },
-  { n: "Mist Phantom",        e: "🌫️", tier: 3, float: true },
-  { n: "Cinder Hound",        e: "🐕", tier: 3, float: false },
-  { n: "Thunder Roc",         e: "🦅", tier: 4, float: true },
-  { n: "Glacier Titan",       e: "🧊", tier: 5, float: false },
-  { n: "Sand Wisp",           e: "🏜️", tier: 2, float: true },
-];

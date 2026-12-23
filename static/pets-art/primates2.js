@@ -1,405 +1,307 @@
-// primates2.js — BESPOKE hand-drawn SVG art for PRIMATES2 (more monkeys & prosimians, NADO Pets).
-// HOUSE STYLE: one continuous head+body silhouette, two-tone shading, cute glossy face, tucked limbs/tail.
-// Contract: inner markup of <svg viewBox="0 0 120 120">, animal centered ~(60,64), within x,y ∈ [8,114].
-// Coat comes from `c`: c.body (fill), c.shade (accent/underside), c.line (outline stroke).
-// Fixed identity accents allowed SPARINGLY for signature face/limb markings; body always from c.
-import { INK, ceye, eye, eyes, floorShadow, belly, tint, deepen, tube, pom, mirror, eyeInk, smile } from "../pets-draw.js";
+// primates2.js — BESPOKE hand-drawn SVG art for PRIMATES2 (more monkeys, lemurs and night primates, NADO Pets).
+// Each entry is an original drawing of ONE species in its own pose; the kit below only saves repeated markup.
+// Contract: inner markup of <svg viewBox="0 0 120 120">, all paint within x,y 6..114.
+// Coat comes from `c`: c.body (fill), c.shade (accent), c.line (outline). Fixed colours only for true markings: bare
+// faces, white beards and limbs, the douc's stockings, wood.
+import { mirror, tint, deepen, belly, floorShadow, ceye, pom, INK } from "../pets-draw.js";
 
-// ── signature accent colours (used sparingly, never the whole body) ──────────────────────────
-const WHT = "#fbf6ee";   // white mustache / beard / mantle / face mask
-const RED = "#d24b3e";   // uakari bright-red bare face
-const BLUE = "#6d93cf";  // snub-nosed blue bare face
-const GOLD = "#f2c94c";  // golden mane / snub-nosed cape
-const ORANGE = "#e0863a";// lion-tamarin mane / de brazza brow / patas rufous mask
-const MAROON = "#96483a";// douc chestnut lower legs
-const AMBER = "#d8a23c"; // big nocturnal iris (potto / owl monkey)
-const PINK = "#e79a9a";  // lips
-const DARK = "#2b2f36";  // signature black bare face (drill / colobus / indri / mangabey)
+const WHT  = "#fbf6ee"; // white fur
+const GREY = "#cfc7b8"; // strands drawn on white fur
+const RED  = "#d8493c"; // uakari's bare face
+const BLUE = "#8fb6e0"; // snub-nosed monkey's face
+const RUST = "#d97a35"; // de Brazza's brow band
+const AMBER = "#e0a03a"; // night-animal iris
+const ROSY = "#e79a94"; // bare rosy skin
+const DARK = "#332d33"; // bare black skin
 
-const P = (n) => Number(n).toFixed(1);
-
-// fused head+body sitting silhouette — ONE closed path. hw=head half-width, bw=body half-width.
-const peanut = (c, hw = 26, bw = 28) => {
-  const hl = 60 - hw, hr = 60 + hw, bl = 60 - bw, br = 60 + bw, wl = 60 - (hw - 4), wr = 60 + (hw - 4);
-  return `<path d="M60 116 C${P(bl)} 116 ${P(bl - 2)} 100 ${P(bl + 2)} 84 C${P(bl + 8)} 74 ${P(wl - 2)} 70 ${P(wl)} 66 C${P(hl - 2)} 60 ${P(hl)} 50 ${P(hl)} 42 C${P(hl)} 27 ${P(hl + 11)} 19 60 19 C${P(hr - 11)} 19 ${P(hr)} 27 ${P(hr)} 42 C${P(hr)} 50 ${P(hr + 2)} 60 ${P(wr)} 66 C${P(wr + 2)} 70 ${P(br - 8)} 74 ${P(br - 2)} 84 C${P(br + 2)} 100 ${P(br)} 116 60 116 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>`;
+// ── drawing kit of this file ─────────────────────────────────────────────────────────────────
+// fuse: several shapes and limbs as ONE outlined silhouette (all outlines first, then all fills). A string is a filled
+// path, [d, w] is a limb of thickness w.
+const fuse = (line, fill, parts, w = 2.4) => {
+  const lay = (col, x) => parts.map((p) => Array.isArray(p) ? `<path d="${p[0]}" fill="none" stroke="${col}" stroke-width="${p[1] + x}"/>`
+    : `<path d="${p}" fill="${col}"${x ? ` stroke="${col}" stroke-width="${x}"` : ""}/>`).join("");
+  return lay(line, 2 * w) + lay(fill, 0);
 };
-// small rounded ears that overlap the head crown (left drawn + mirrored)
-const ears = (c, ex = 38, ey = 30, er = 7) => { const e = `<circle cx="${ex}" cy="${ey}" r="${er}" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/><circle cx="${ex + 1}" cy="${ey + 1}" r="${(er * 0.45).toFixed(1)}" fill="${c.shade}"/>`; return mirror(e) + e; };
-// two little seated feet peeking at the base
-const feet = (c) => { const f = `<ellipse cx="46" cy="112" rx="9" ry="5.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>`; return mirror(f) + f; };
-// folded hands resting on the belly
-const hands = (c) => `<path d="M49 90 Q60 84 71 90 Q69 100 60 100 Q51 100 49 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`;
-// a long tail that curls up the right side (rooted well inside the body)
-const tail = (fill, line) => `<path d="M74 98 Q102 98 99 68 Q98 54 85 57 Q95 66 90 80 Q83 93 72 92 Z" fill="${fill}" stroke="${line}" stroke-width="3.2" stroke-linejoin="round"/>`;
-const nose = (x = 60, y = 50) => `<path d="M${x} ${y} l-3 3.2 h6 Z" fill="${INK}"/>`;
-// huge glossy nocturnal eye
-const bigEye = (x, y, r, line) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${line}" stroke-width="1.8"/><circle cx="${x}" cy="${y}" r="${(r * 0.6).toFixed(1)}" fill="${AMBER}"/><circle cx="${x}" cy="${y}" r="${(r * 0.3).toFixed(1)}" fill="${INK}"/><circle cx="${(x - r * 0.28).toFixed(1)}" cy="${(y - r * 0.3).toFixed(1)}" r="${(r * 0.16).toFixed(1)}" fill="#fff"/>`;
-// white-scleraed eye for dark faces (so eyes never vanish)
-const wEye = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="${(r * 0.55).toFixed(1)}" fill="${INK}"/><circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.3).toFixed(1)}" r="${(r * 0.22).toFixed(1)}" fill="#fff"/>`;
+const shape = (d, fill, line, w = 2) => `<path d="${d}" fill="${fill}"${line ? ` stroke="${line}" stroke-width="${w}"` : ""}/>`;
+const ink = (d, col, w = 1.6) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+const oval = (x, y, rx, ry, fill, line, w = 2) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"${line ? ` stroke="${line}" stroke-width="${w}"` : ""}/>`;
+const both = (m) => mirror(m) + m;                                                   // a part and its mirror image about x = 60
+const at = (dx, dy, m, s = 1) => `<g transform="translate(${dx} ${dy})${s === 1 ? "" : ` scale(${s})`}">${m}</g>`;
+// every part is drawn inside one of these groups, which give its lines round ends: the moving parts, or `still` scenery
+const group = (cls) => (m) => `<g${cls && ` class="${cls}"`} stroke-linecap="round" stroke-linejoin="round">${m}</g>`;
+const tail = group("tail-wag"), body = group("breathe"), head = group("head-tilt"), still = group("");
+// an eye that reads on a dark face: coloured iris, pupil, catchlight
+const iris = (x, y, r = 3.6, col = "#c98a3a") => `<g class="blink"><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x}" cy="${y}" r="${(r * 0.62).toFixed(1)}" fill="${INK}"/><circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="#fff"/></g>`;
+const nostrils = (y, col = INK, g = 2) => `<ellipse cx="${60 - g}" cy="${y}" rx="1.3" ry="1" fill="${col}"/><ellipse cx="${60 + g}" cy="${y}" rx="1.3" ry="1" fill="${col}"/>`;
+const branch = (y, x0 = 12, x1 = 108) => still(fuse("#5a4330", "#8f6e4c", [[`M${x0} ${y + 1} Q60 ${y - 2} ${x1} ${y + 1}`, 6]], 2) + ink(`M${x0 + 8} ${y - 1} h14 M${x1 - 30} ${y} h16`, "#b08d66", 1.4));
+const trunk = (x, y0 = 13, y1 = 107) => still(fuse("#5a4330", "#8f6e4c", [[`M${x} ${y0} Q${x - 3} 60 ${x} ${y1}`, 9]], 2) + ink(`M${x - 2} ${y0 + 10} v16 M${x + 1} ${y1 - 34} v18`, "#b08d66", 1.4));
+// an enormous night eye: coloured iris in a dark rim, big pupil, two catchlights
+const goggle = (x, y, r, col, line) => `<g class="blink"><circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${line}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${(r * 0.55).toFixed(1)}" fill="${INK}"/><circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.24).toFixed(1)}" fill="#fff"/><circle cx="${(x + r * 0.28).toFixed(1)}" cy="${(y + r * 0.32).toFixed(1)}" r="${(r * 0.1).toFixed(1)}" fill="#fff"/></g>`;
 
 export const ART_PRIMATES2 = {
-  // ── Emperor Tamarin — the long, drooping WHITE handlebar mustache ────────────────────────────
-  emperortamarin: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 23, 25)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${ears(c, 40, 32, 6)}
-      <ellipse cx="60" cy="45" rx="13" ry="14" fill="${B}"/>
-      ${ceye(52, 41, 4)}${ceye(68, 41, 4)}
-      ${nose(60, 49)}
-      <path d="M58 51 Q42 50 33 66 Q46 58 57 56 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>
-      <path d="M62 51 Q78 50 87 66 Q74 58 63 56 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/>
-      <path d="M56 53 Q60 57 64 53" stroke="${INK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Emperor Tamarin — on a twig, the famous white moustache curling down past its elbows ────────
+  emperortamarin: (c) => { const pale = belly(c); return `
+    ${tail(fuse(c.line, c.shade, [["M72 78 Q94 82 92 104", 7]]))}
+    ${branch(88)}
+    ${body(`${fuse(c.line, c.body, ["M60 50 C44 52 38 66 39 78 C40 88 50 89 60 89 C70 89 80 88 81 78 C82 66 76 52 60 50 Z"])}${oval(60, 74, 10, 12, pale)}
+      ${both(`${fuse(c.line, c.body, [["M45 62 L48 84", 7.5]])}${ink("M44 88 v5 M48 89 v5 M52 88 v5", c.line, 3)}`)}`)}
+    ${head(`${both(shape("M42 32 C32 22 28 30 31 38 C33 44 39 45 43 43 Z", c.body, c.line, 2.2))}
+      ${fuse(c.line, c.body, ["M60 13 C46 13 38 24 38 37 C38 51 48 59 60 59 C72 59 82 51 82 37 C82 24 74 13 60 13 Z"])}
+      ${shape("M60 13 C51 13 45 18 42 24 Q52 20 57 30 L60 40 L63 30 Q68 20 78 24 C75 18 69 13 60 13 Z", c.shade)}
+      ${both(oval(50, 36, 6, 6.5, tint(c.body, 0.5)))}${ceye(50, 36, 4.2)}${ceye(70, 36, 4.2)}
+      ${both(shape("M60 46 C52 43 45 47 41 55 C37 64 32 74 21 77 C22 82 33 81 39 76 L36 85 C43 82 47 75 49 68 L50 76 C55 70 57 60 60 54 Z", WHT, c.line, 2))}
+      ${ink("M52 50 Q46 58 40 70 M68 50 Q74 58 80 70", GREY, 1.5)}${shape("M55.5 43 Q60 40.5 64.5 43 L60 48 Z", INK)}${ink("M56.5 51 Q60 54 63.5 51", INK, 1.5)}`)}`; },
 
-  // ── Golden Lion Tamarin — silky flowing MANE ringing a tiny bare face ────────────────────────
-  goldenliontamarin: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 23, 25)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${pom(60, 42, 25, ORANGE, c.line, 17, 2.4)}
-      <ellipse cx="60" cy="45" rx="12" ry="13" fill="${deepen(ORANGE, 0.28)}" stroke="${c.line}" stroke-width="1.8"/>
-      ${ceye(53, 42, 3.8)}${ceye(67, 42, 3.8)}
-      ${nose(60, 50)}
-      ${smile(60, 53, 3.2)}
-    </g>`; },
+  // ── Golden Lion Tamarin — small bare face framed by a long silky mane swept back like a lion's ──
+  goldenliontamarin: (c) => { const skin = "#c99a86"; return `
+    ${tail(fuse(c.line, c.body, [["M36 78 Q16 82 18 104", 7]]))}
+    ${branch(88)}
+    ${body(`${fuse(c.line, c.body, ["M44 58 C30 64 28 80 38 86 C50 90 70 90 80 86 C88 78 84 60 74 54 Z"])}
+      ${ink("M40 66 Q34 74 40 82 M52 76 Q44 70 40 86", c.shade, 2)}
+      ${fuse(c.line, c.body, [["M58 66 L56 85", 8.5], ["M74 66 L76 85", 8.5]])}${ink("M52 88 v5 M56.5 89 v5 M61 88 v5 M72 88 v5 M76.5 89 v5 M81 88 v5 M34 88 v5 M38.5 89 v5 M43 88 v5", c.line, 3)}`)}
+    ${head(at(6, 1, `${fuse(c.line, c.body, ["M60 9 C46 8 36 15 32 26 L20 32 L28 36 L16 45 L27 47 L20 58 L32 57 L31 68 L42 63 L47 72 L54 65 L60 72 L66 65 L73 72 L78 63 L89 68 L88 57 L100 58 L93 47 L104 45 L92 36 L100 32 L88 26 C84 15 74 8 60 9 Z"])}
+      ${both(ink("M50 14 Q38 20 32 36 M46 24 Q36 32 32 48 M44 52 Q42 58 39 60 M52 60 L49 66", c.shade, 2.2))}
+      ${shape("M60 22 C57 15 45 20 45 33 C45 44 48 56 60 56 C72 56 75 44 75 33 C75 20 63 15 60 22 Z", skin, c.shade, 1.8)}
+      ${ceye(52.5, 34, 4)}${ceye(67.5, 34, 4)}${oval(60, 46.5, 7.5, 6, tint(skin, 0.3))}${nostrils(43.5, INK, 1.7)}${ink("M55 48.5 Q60 52 65 48.5", INK, 1.5)}`))}`; },
 
-  // ── Squirrel Monkey — bold WHITE face mask with dark cap & muzzle ────────────────────────────
-  squirrelmonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 26)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 22, 24)}
-      <ellipse cx="60" cy="94" rx="12" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${ears(c, 40, 32, 5.5)}
-      <path d="M42 44 Q42 28 60 28 Q78 28 78 44 Q78 50 74 54 Q68 40 60 40 Q52 40 46 54 Q42 50 42 44 Z" fill="${deepen(c.body, 0.45)}"/>
-      <ellipse cx="60" cy="55" rx="8" ry="6.5" fill="${deepen(c.body, 0.45)}"/>
-      <path d="M43 47 Q43 37 51 35 Q58 40 58 48 Q52 53 43 47 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1" stroke-linejoin="round"/>
-      <path d="M77 47 Q77 37 69 35 Q62 40 62 48 Q68 53 77 47 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1" stroke-linejoin="round"/>
-      ${ceye(51, 44, 3.8)}${ceye(69, 44, 3.8)}
-      <path d="M60 51 l-2.4 2.8 h4.8 Z" fill="${INK}"/>
-      <path d="M55 57 Q60 60 65 57" stroke="${WHT}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".6"/>
-    </g>`; },
+  // ── Squirrel Monkey — runs along a branch on all fours: white goggles, dark cap and muzzle ───────
+  squirrelmonkey: (c) => { const dk = deepen(c.shade, 0.4); return `
+    ${tail(`${fuse(c.line, c.body, [["M28 66 Q8 60 14 38 Q18 26 28 24", 5.5]])}${fuse(c.line, dk, [["M20 27 Q26 22 34 22", 7]])}`)}
+    ${branch(98)}
+    ${body(`${fuse(c.line, c.shade, [["M40 74 Q36 86 44 94", 6], ["M78 72 Q90 80 88 94", 6]])}
+      ${fuse(c.line, c.body, ["M24 70 C24 54 40 52 56 56 C70 58 80 52 86 60 C92 72 82 80 68 80 C56 80 50 84 40 84 C30 84 24 80 24 70 Z", ["M34 76 Q20 86 30 94", 7.5], ["M72 72 Q70 84 74 94", 7]])}
+      ${shape("M46 82 Q60 72 76 78 Q62 84 46 82 Z", WHT)}${ink("M40 64 Q48 74 38 84", c.line, 1.7)}${ink("M50 60 l4 2 M58 62 l4 2 M54 67 l4 1", c.shade, 1.8)}
+      ${ink("M26 98 v4 M30.5 98 v4 M35 98 v4 M70 98 v4 M74.5 98 v4 M79 98 v4", "#e0a04a", 3.2)}`)}
+    ${head(at(18, 3, `${both(`${oval(39, 38, 5.5, 7, WHT, c.line)}${oval(39.5, 39, 2.5, 3.5, ROSY)}`)}
+      ${fuse(c.line, c.body, ["M60 14 C46 14 38 25 38 37 C38 51 48 59 60 59 C72 59 82 51 82 37 C82 25 74 14 60 14 Z"])}
+      ${shape("M60 14 C46 14 39 23 38.5 33 Q46 22 52 24 Q58 26 60 32 Q62 26 68 24 Q74 22 81.5 33 C81 23 74 14 60 14 Z", dk)}
+      ${shape("M60 34 C57 26 44 25 43 36 C42 46 50 53 60 53 C70 53 78 46 77 36 C76 25 63 26 60 34 Z", WHT)}${ceye(51.5, 37, 4.3)}${ceye(68.5, 37, 4.3)}
+      ${oval(60, 48.5, 9.5, 7, dk)}${nostrils(45.5, "#d8cbcd", 1.6)}${ink("M55.5 50 Q60 53.5 64.5 50", "#f0e4e2", 1.5)}`))}`; },
 
-  // ── Titi Monkey — fuzzy, plump, pale forehead band & chest blaze ─────────────────────────────
-  titimonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 25, 27)}
-      <path d="M60 78 Q52 92 60 104 Q68 92 60 78 Z" fill="${B}" opacity=".9"/>
-      ${feet(c)}${hands(c)}
-      ${ears(c, 39, 33, 6)}
-      <ellipse cx="60" cy="46" rx="14" ry="14" fill="${B}"/>
-      <path d="M47 36 Q60 30 73 36" stroke="${WHT}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
-      ${ceye(52, 44, 4)}${ceye(68, 44, 4)}
-      ${nose(60, 51)}
-      ${smile(60, 54, 3.4)}
-    </g>`; },
+  // ── Titi Monkey — hunched ball of thick fur on a bough, tail hanging plumb, pale brow and mittens ──
+  titimonkey: (c) => { const pale = tint(c.body, 0.7); return `
+    ${tail(fuse(c.line, c.shade, [["M60 78 Q62 92 60 105", 9.5]]))}
+    ${branch(86)}
+    ${body(`${fuse(c.line, c.body, ["M60 40 C34 42 24 60 25 74 L22 80 L29 82 L31 88 H89 L91 82 L98 80 L95 74 C96 60 86 42 60 40 Z"])}
+      ${ink("M34 58 Q29 68 31 78 M86 58 Q91 68 89 78 M44 80 L42 86 M76 80 L78 86", c.shade, 2.2)}
+      ${both(`${fuse(c.line, c.body, [["M46 62 Q42 74 50 82", 9]])}${oval(51, 86, 7, 4.5, pale, c.line)}`)}${oval(38, 88, 7, 4, pale, c.line)}${oval(82, 88, 7, 4, pale, c.line)}`)}
+    ${head(at(0, 2, `${both(oval(38, 38, 4.5, 6, c.shade, c.line))}
+      ${fuse(c.line, c.body, ["M60 10 C44 10 35 22 35 36 L30 44 L36 46 L34 54 L42 54 L44 61 L52 59 L60 64 L68 59 L76 61 L78 54 L86 54 L84 46 L90 44 L85 36 C85 22 76 10 60 10 Z"])}
+      ${shape("M60 25 C52 19 42 21 40 31 Q50 26 60 31 Q70 26 80 31 C78 21 68 19 60 25 Z", WHT)}
+      ${shape("M43 52 Q51 66 60 66 Q69 66 77 52 Q69 58 60 58 Q51 58 43 52 Z", WHT)}
+      ${shape("M60 30 C50 26 43 32 45 41 C47 52 53 57 60 57 C67 57 73 52 75 41 C77 32 70 26 60 30 Z", DARK)}
+      ${iris(53, 39, 4, "#c97a3a")}${iris(67, 39, 4, "#c97a3a")}${nostrils(46, "#a09296", 1.8)}${ink("M54.5 50 Q60 53.5 65.5 50", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Saki Monkey — thick fluffy HOOD of fur framing a pale bare face ──────────────────────────
-  sakimonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 28)}
-    <g class="tail-wag"><path d="M72 100 Q100 100 98 74 Q97 62 86 65 Q94 72 90 84 Q84 96 72 94 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${peanut(c, 26, 28)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${pom(60, 42, 26, deepen(c.body, 0.4), c.line, 18, 2.6)}
-      <ellipse cx="60" cy="47" rx="12.5" ry="14.5" fill="${WHT}" stroke="${c.line}" stroke-width="1.6"/>
-      ${ceye(53, 44, 3.4)}${ceye(67, 44, 3.4)}
-      <path d="M60 51 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 57 Q60 59 65 57" stroke="${INK}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Saki Monkey — white disc of a face split by a black nose, hood and coat of long coarse hair ──
+  sakimonkey: (c) => { return `
+    ${tail(fuse(c.line, c.shade, ["M74 80 C92 74 108 84 106 98 L110 104 L102 104 L98 111 L92 105 L84 108 C88 98 82 92 72 92 Z"]))}
+    ${floorShadow(56, 107, 32)}
+    ${body(`${fuse(c.line, c.body, ["M56 44 C38 46 28 58 25 72 L18 84 L25 84 L20 96 L29 95 L30 105 L42 106 H72 L83 105 L83 95 L91 96 L87 84 L93 84 L87 72 C84 58 74 46 56 44 Z"])}
+      ${ink("M34 66 Q28 78 29 88 M42 72 Q36 86 38 98 M78 66 Q84 78 83 88 M70 72 Q76 86 74 98 M56 72 v14 M50 76 v16 M62 76 v16", c.shade, 2.2)}${oval(44, 105, 9, 4.5, DARK, c.line)}${oval(70, 105, 9, 4.5, DARK, c.line)}`)}
+    ${head(at(-3, 0, `${fuse(c.line, c.body, ["M60 8 C42 7 33 18 32 32 L24 42 L31 44 L25 55 L34 55 L33 65 L43 62 L48 70 L55 64 L60 69 L65 64 L72 70 L77 62 L87 65 L86 55 L95 55 L89 44 L96 42 L88 32 C87 18 78 7 60 8 Z"])}
+      ${ink("M60 12 v8 M52 13 Q44 17 40 26 M68 13 Q76 17 80 26 M36 48 L33 53 M84 48 L87 53", c.shade, 2.2)}
+      ${shape("M60 21 C48 18 39 26 39 38 C39 51 48 60 60 60 C72 60 81 51 81 38 C81 26 72 18 60 21 Z", WHT, GREY, 1.5)}
+      ${shape("M57 26 Q60 24 63 26 L64.5 38 Q71 42 70 49 Q67 56 60 56 Q53 56 50 49 Q49 42 55.5 38 Z", DARK)}
+      ${ceye(49.5, 36, 4.2)}${ceye(70.5, 36, 4.2)}${nostrils(44.5, "#a09296", 2.2)}${ink("M54.5 49.5 Q60 53 65.5 49.5", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Bald Uakari — startling bright-RED bald face, shaggy coat, stubby tail ───────────────────
-  balduakari: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 30)}
-    <g class="tail-wag"><path d="M78 100 Q94 100 92 88 Q88 92 78 92 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${peanut(c, 25, 31)}
-      <path d="M34 74 q-3 8 -1 16 M86 74 q3 8 1 16 M40 96 l-2 8 M80 96 l2 8" stroke="${c.line}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".5"/>
-      <ellipse cx="60" cy="94" rx="15" ry="12" fill="${B}" opacity=".8"/>
-      ${feet(c)}${hands(c)}
-      <path d="M42 44 Q42 24 60 24 Q78 24 78 44 Q78 58 60 60 Q42 58 42 44 Z" fill="${RED}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M46 30 Q60 24 74 30" stroke="${tint(RED, 0.3)}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
-      <path d="M50 40 q4 -2 7 0 M63 40 q4 -2 7 0" stroke="${deepen(RED, 0.35)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      ${ceye(53, 44, 3.6)}${ceye(67, 44, 3.6)}
-      <path d="M60 48 l-2.4 2.6 h4.8 Z" fill="${deepen(RED, 0.4)}"/>
-      <path d="M54 54 Q60 58 66 54" stroke="${deepen(RED, 0.4)}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Bald Uakari — crimson bald head on a shaggy cloak of hair, stump of a tail ──────────────────
+  balduakari: (c) => { const dk = deepen(RED, 0.3); return `
+    ${tail(fuse(c.line, c.shade, [["M84 92 Q96 90 99 82", 9]]))}
+    ${floorShadow(58, 107, 36)}
+    ${body(`${fuse(c.line, c.body, ["M60 42 C40 42 28 54 25 68 L16 78 L24 80 L17 92 L27 92 L25 104 L38 103 H82 L94 104 L92 92 L102 92 L95 80 L103 78 L95 68 C92 54 80 42 60 42 Z"])}
+      ${ink("M34 62 Q26 74 28 86 M42 70 Q34 84 36 98 M86 62 Q94 74 92 86 M78 70 Q86 84 84 98 M52 74 Q50 86 52 96 M68 74 Q70 86 68 96 M60 72 v16", c.shade, 2.2)}
+      ${both(`${fuse(c.line, c.body, [["M40 72 Q38 88 47 96", 10]])}${oval(48, 104, 9.5, 4.5, "#c98a78", c.line)}`)}${oval(49, 95, 5, 4, "#c98a78", c.line)}${oval(71, 95, 5, 4, "#c98a78", c.line)}`)}
+    ${head(`${both(`${oval(39, 35, 5, 7, RED, dk)}${ink("M38.5 32 v6", dk, 1.5)}`)}
+      ${shape("M60 9 C47 9 39 19 40 31 C41 38 43 42 44 48 C46 57 53 62 60 62 C67 62 74 57 76 48 C77 42 79 38 80 31 C81 19 73 9 60 9 Z", RED, dk, 2.4)}
+      ${ink("M50 18 Q54 13 61 13", tint(RED, 0.4), 2.4)}${ink("M52 23 Q60 20 68 23", dk, 1.4)}
+      ${ink("M46 30.5 Q52 26 57.5 30.5 M74 30.5 Q68 26 62.5 30.5", dk, 2.2)}${ceye(52, 36, 3.8)}${ceye(68, 36, 3.8)}
+      ${oval(60, 51, 10, 7.5, tint(RED, 0.2))}${nostrils(47.5, dk, 2.2)}${ink("M53 52.5 Q60 57.5 67 52.5", INK, 1.7)}
+      ${both(ink("M42 52 L38 58 M46 58 L43 64 M52 62 L51 67", tint(c.body, 0.2), 2.6))}`)}`; },
 
-  // ── Douc Langur — the "costumed ape": grey body, chestnut socks, white forearms, golden face ─
-  douclangur: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 28)}
-    <g class="tail-wag"><path d="M74 98 Q102 98 99 68 Q98 54 85 57 Q95 66 90 80 Q83 93 72 92 Z" fill="${WHT}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${peanut(c, 24, 27)}
-      <path d="M44 104 Q42 112 50 113 L52 100 Z" fill="${MAROON}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M76 104 Q78 112 70 113 L68 100 Z" fill="${MAROON}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M40 78 Q34 92 40 100 Q46 92 46 82 Z" fill="${WHT}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M80 78 Q86 92 80 100 Q74 92 74 82 Z" fill="${WHT}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="93" rx="12" ry="11" fill="${B}" opacity=".8"/>
-      <path d="M42 44 Q42 26 60 26 Q78 26 78 44 Q78 58 60 60 Q42 58 42 44 Z" fill="${tint(ORANGE, 0.35)}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M42 50 Q30 54 34 64 Q42 58 46 54 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M78 50 Q90 54 86 64 Q78 58 74 54 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${ceye(53, 43, 3.6)}${ceye(67, 43, 3.6)}
-      ${nose(60, 49)}
-      <path d="M55 53 Q60 56 65 53" stroke="${INK}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Red-shanked Douc — dressed for dinner: golden face, white beard and sleeves, chestnut stockings ──
+  douclangur: (c) => { const mar = "#96432f"; return `
+    ${tail(fuse(c.line, WHT, ["M80 94 C96 98 104 86 101 66 Q100 58 104 50 Q110 60 109 72 C110 94 98 110 80 104 Z"]))}
+    ${floorShadow(60, 107, 36)}
+    ${body(`${fuse(c.line, c.body, ["M60 50 C44 50 36 62 35 78 C34 96 44 106 60 106 C76 106 86 96 85 78 C84 62 76 50 60 50 Z"])}
+      ${both(`${fuse(c.line, mar, [["M46 94 Q28 80 26 102", 11]])}${oval(24, 105.5, 9, 4.5, DARK, c.line)}`)}
+      ${shape("M41 64 Q60 78 79 64 L76 58 H44 Z", mar, c.line, 1.8)}
+      ${both(`${fuse(c.line, c.body, [["M41 64 Q32 74 36 82", 10]])}${fuse(c.line, WHT, [["M36 82 Q42 90 51 86", 8]])}${oval(54.5, 85.5, 5, 4.5, DARK, c.line, 1.8)}`)}`)}
+    ${head(at(0, 1, `${both(oval(40, 34, 4.5, 6, DARK, c.line))}
+      ${fuse(c.line, c.body, ["M60 11 C46 11 38 21 38 34 C38 48 48 58 60 58 C72 58 82 48 82 34 C82 21 74 11 60 11 Z"])}
+      ${shape("M41 36 L31 41 L38 44 L29 51 L38 52 L33 60 L43 59 L43 67 L52 63 L60 69 L68 63 L77 67 L77 59 L87 60 L82 52 L91 51 L82 44 L89 41 L79 36 Q74 56 60 56 Q46 56 41 36 Z", WHT, c.line, 2)}
+      ${shape("M60 24 C50 20 43 26 44 36 C45 49 51 58 60 58 C69 58 75 49 76 36 C77 26 70 20 60 24 Z", "#e9ae62")}${ink("M46 25 Q53 19 60 23 Q67 19 74 25", mar, 2.6)}
+      ${ink("M48.5 35 Q52 31 56 34.5 M71.5 35 Q68 31 64 34.5", "#7d4a28", 1.5)}${ceye(52.5, 37, 3.8)}${ceye(67.5, 37, 3.8)}${oval(60, 50.5, 8.5, 6, "#f7ead6")}${nostrils(46, INK, 1.8)}${ink("M54.5 51 Q60 55 65.5 51", INK, 1.5)}`))}`; },
 
-  // ── Golden Snub-nosed Monkey — pale-BLUE bare face, upturned snub nose, golden cape ──────────
-  goldensnubnosedmonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 28)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 25, 28)}
-      ${pom(60, 40, 25, GOLD, c.line, 16, 2.4)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      <path d="M45 44 Q45 26 60 26 Q75 26 75 44 Q75 56 60 58 Q45 56 45 44 Z" fill="${BLUE}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M48 34 q7 -3 14 -1 M58 34 q7 -3 14 1" stroke="${GOLD}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>
-      ${ceye(52, 42, 3.8)}${ceye(68, 42, 3.8)}
-      <path d="M55 49 Q60 46 65 49 Q63 53 60 53 Q57 53 55 49 Z" fill="${deepen(BLUE, 0.3)}"/>
-      <ellipse cx="57" cy="50" rx="1" ry="0.8" fill="${INK}"/><ellipse cx="63" cy="50" rx="1" ry="0.8" fill="${INK}"/>
-      <path d="M53 55 Q60 59 67 55" stroke="${deepen(BLUE, 0.35)}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Golden Snub-nosed Monkey — sky-blue face, two upturned nostrils, flame mane over a dark cape ──
+  goldensnubnosedmonkey: (c) => { const gold = tint(c.body, 0.4); return `
+    ${tail(fuse(c.line, c.shade, [["M86 98 Q108 98 104 70", 8]]))}
+    ${floorShadow(60, 107, 36)}
+    ${body(`${fuse(c.line, c.body, ["M60 46 C42 48 32 62 30 78 L24 90 L31 91 L32 105 H88 L89 91 L96 90 L90 78 C88 62 78 48 60 46 Z"])}
+      ${shape("M40 58 L29 82 L36 80 L37 92 L45 84 L50 66 Z M80 58 L91 82 L84 80 L83 92 L75 84 L70 66 Z", c.shade)}
+      ${shape("M48 66 Q60 60 72 66 L74 90 L67 87 L60 96 L53 87 L46 90 Z", gold)}
+      ${both(`${fuse(c.line, c.body, [["M43 72 Q36 88 47 96", 9.5]])}${oval(50, 97, 5.5, 4.5, DARK, c.line)}${oval(46, 105, 10, 4.5, DARK, c.line)}`)}`)}
+    ${head(at(0, 1, `${fuse(c.line, gold, ["M60 7 L65 12 L72 9 L75 16 L83 16 L83 24 L90 28 L87 35 L92 42 L86 46 L88 55 L80 56 L78 65 L69 62 L60 68 L51 62 L42 65 L40 56 L32 55 L34 46 L28 42 L33 35 L30 28 L37 24 L37 16 L45 16 L48 9 L55 12 Z"])}
+      ${shape("M60 9 L64 13 L71 11 L75 18 L80 19 Q70 20 60 27 Q50 20 40 19 L45 18 L49 11 L56 13 Z", c.shade)}
+      ${shape("M60 27 C52 20 42 25 42 36 C42 42 46 46 47 49 C49 56 54 60 60 60 C66 60 71 56 73 49 C74 46 78 42 78 36 C78 25 68 20 60 27 Z", BLUE, "#5c83b5", 1.8)}
+      ${ceye(51, 36, 4.3)}${ceye(69, 36, 4.3)}${oval(60, 52, 10, 7, "#f1ece6")}
+      ${shape("M55 46 Q54 40 60 38 Q66 40 65 46 Q60 48.5 55 46 Z", "#a9c9ea", "#5c83b5", 1.5)}${oval(57.7, 44, 1.3, 2, INK)}${oval(62.3, 44, 1.3, 2, INK)}${ink("M53 52.5 Q60 58 67 52.5", INK, 1.7)}`))}`; },
 
-  // ── Vervet — black face ringed by a pale brow band & white cheek tufts ───────────────────────
-  vervet: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 23, 26)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${ears(c, 39, 32, 6)}
-      <path d="M32 44 Q40 40 44 46 Q40 50 34 50 Z" fill="${B}"/>
-      <path d="M88 44 Q80 40 76 46 Q80 50 86 50 Z" fill="${B}"/>
-      <ellipse cx="60" cy="46" rx="14" ry="14" fill="${DARK}"/>
-      <path d="M46 37 Q60 31 74 37" stroke="${tint(c.body, 0.5)}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-      ${wEye(53, 45, 3.6)}${wEye(67, 45, 3.6)}
-      <path d="M60 50 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M54 55 Q60 58 66 55" stroke="${tint(c.body, 0.4)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Vervet — struts on all fours, tail held high, coal-black face with a white browband and ruff ──
+  vervet: (c) => { return `
+    ${floorShadow(58, 107, 36)}
+    ${tail(`${fuse(c.line, c.body, [["M28 70 Q12 56 16 30 Q17 20 24 14", 5.5]])}${fuse(c.line, DARK, [["M19 21 Q21 17 25 13", 5.5]])}`)}
+    ${body(`${fuse(c.line, c.shade, [["M40 78 Q30 90 42 104", 7], ["M80 72 Q88 88 86 104", 6.5]])}
+      ${fuse(c.line, c.body, ["M23 74 C23 58 38 56 54 60 C68 62 74 50 84 56 C92 64 90 78 82 82 C68 86 56 81 44 83 C30 88 23 84 23 74 Z", ["M33 80 Q20 92 30 104", 8], ["M76 74 Q78 90 74 104", 7.5]])}
+      ${shape("M46 82 Q60 74 74 81 Q60 86 46 82 Z", WHT)}${ink("M40 67 Q48 76 39 85", c.line, 1.7)}
+      ${oval(33, 106, 7.5, 3.5, DARK, c.line)}${oval(45, 105, 6, 3, DARK, c.line, 1.6)}${oval(77, 106, 7.5, 3.5, DARK, c.line)}${oval(89, 105, 6, 3, DARK, c.line, 1.6)}`)}
+    ${head(at(22, 2, `${both(oval(39, 35, 4.5, 6, DARK, c.line))}
+      ${fuse(c.line, c.body, ["M60 13 C46 13 38 23 38 36 C38 50 48 59 60 59 C72 59 82 50 82 36 C82 23 74 13 60 13 Z"])}
+      ${shape("M60 27 Q50 19 41 27 L39 36 L33 43 L40 45 L36 53 L44 53 L46 61 L54 58 L60 62 L66 58 L74 61 L76 53 L84 53 L80 45 L87 43 L81 36 L79 27 Q70 19 60 27 Z", WHT, c.line, 1.6)}
+      ${shape("M60 30 C51 25 44 30 45 38 C46 48 52 58 60 58 C68 58 74 48 75 38 C76 30 69 25 60 30 Z", DARK)}
+      ${iris(53, 37.5, 3.8)}${iris(67, 37.5, 3.8)}${nostrils(46.5, "#a09296", 1.8)}${ink("M54.5 51 Q60 54.5 65.5 51", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Patas Monkey — the greyhound of monkeys: very LONG limbs, white lower face ────────────────
-  patasmonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 114, 26)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    ${tube("M46 70 Q30 84 30 106", c.body, c.line, 6)}
-    ${tube("M74 70 Q90 84 90 106", c.body, c.line, 6)}
-    <g class="breathe">
-      ${peanut(c, 21, 21)}
-      <ellipse cx="60" cy="92" rx="11" ry="12" fill="${B}" opacity=".85"/>
-      ${tube("M50 78 Q40 92 42 104", c.body, c.line, 5)}
-      ${tube("M70 78 Q80 92 78 104", c.body, c.line, 5)}
-      ${ears(c, 42, 32, 5.5)}
-      <path d="M60 22 Q52 24 50 34" stroke="${deepen(c.body, 0.3)}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
-      <ellipse cx="60" cy="47" rx="12" ry="13" fill="${tint(ORANGE, 0.25)}"/>
-      <path d="M48 52 Q48 62 60 64 Q72 62 72 52 Q60 56 48 52 Z" fill="${WHT}"/>
-      ${ceye(53, 44, 3.6)}${ceye(67, 44, 3.6)}
-      <path d="M60 50 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 57 Q60 60 65 57" stroke="${INK}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Patas Monkey — greyhound of the primates: sprinting on long white legs, white moustache ─────
+  patasmonkey: (c) => { return `
+    ${floorShadow(58, 109, 34)}
+    ${tail(fuse(c.line, c.body, [["M32 58 Q14 54 10 34 Q10 26 16 22", 5]]))}
+    ${body(`${fuse(c.line, GREY, [["M38 64 Q38 82 56 90 L60 97", 5.5], ["M78 62 Q78 80 62 84 L54 82", 5.5]])}
+      ${fuse(c.line, WHT, [["M36 66 Q24 78 18 84 L10 100", 6.5], ["M80 62 Q96 74 102 84 L106 94", 6.5]])}
+      ${fuse(c.line, c.body, ["M24 62 C24 47 40 47 54 51 C68 54 78 44 88 50 C96 60 90 72 78 73 C64 74 54 67 44 71 C32 78 24 74 24 62 Z"])}
+      ${shape("M46 71 Q62 62 78 72 Q62 78 46 71 Z", WHT)}${ink("M36 54 Q46 60 40 71", c.line, 1.7)}
+      ${oval(11, 102, 5.5, 4, DARK, c.line, 1.8)}${oval(106, 96, 5.5, 4, DARK, c.line, 1.8)}${oval(61, 98.5, 5, 3.5, DARK, c.line, 1.8)}${oval(51, 82, 5, 3.5, DARK, c.line, 1.8)}`)}
+    ${head(at(24, -1, `${both(oval(41, 35, 4.5, 6, "#c99a86", c.line))}
+      ${fuse(c.line, c.body, ["M60 13 C48 13 40 22 40 34 C40 48 49 58 60 58 C71 58 80 48 80 34 C80 22 72 13 60 13 Z"])}${shape("M60 16 Q51 17 47 25 Q60 20 73 25 Q69 17 60 16 Z", c.shade)}
+      ${shape("M60 29 C52 24 46 28 46 37 C46 47 52 56 60 56 C68 56 74 47 74 37 C74 28 68 24 60 29 Z", tint(DARK, 0.1))}${ink("M47 29.5 Q53 25 60 29.5 Q67 25 73 29.5", WHT, 2.6)}
+      ${iris(53.5, 36.5, 3.7)}${iris(66.5, 36.5, 3.7)}
+      ${both(shape("M60 46 C54 44 48 47 42 44 C42 52 48 57 54 54 Q59 52 60 49 Z", WHT, c.line, 1.3))}${oval(60, 44, 4.5, 3, DARK)}${ink("M56 54.5 Q60 57 64 54.5", "#f0e4e2", 1.5)}`))}`; },
 
-  // ── Mangabey — dark face with bright pale UPPER EYELIDS & a peaked crest ─────────────────────
-  mangabey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 24, 27)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      <path d="M50 24 Q60 12 70 24 Q64 20 60 20 Q56 20 50 24 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      ${ears(c, 40, 34, 5.5)}
-      <ellipse cx="60" cy="46" rx="14" ry="14" fill="${DARK}"/>
-      <path d="M47 41 Q52 37 58 40 Q52 43 47 43 Z" fill="${WHT}"/>
-      <path d="M73 41 Q68 37 62 40 Q68 43 73 43 Z" fill="${WHT}"/>
-      ${wEye(53, 45, 3.4)}${wEye(67, 45, 3.4)}
-      <path d="M60 50 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M54 55 Q60 58 66 55" stroke="${tint(c.body, 0.4)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Mangabey — sits up grinning: tall pointed crest, bright white eyelids, tail curled overhead ──
+  mangabey: (c) => { return `
+    ${floorShadow(56, 107, 34)}
+    ${tail(fuse(c.line, c.body, [["M76 96 Q106 98 104 64 Q103 40 92 28", 6.5]]))}
+    ${body(`${fuse(c.line, c.body, ["M54 50 C38 52 30 66 29 82 C28 98 38 106 54 106 C70 106 80 98 79 82 C78 66 70 52 54 50 Z"])}${oval(54, 82, 12, 17, belly(c))}
+      ${ink("M31 92 Q40 84 45 100 M77 92 Q68 84 63 100", c.line, 1.8)}
+      ${fuse(c.line, c.body, [["M38 64 Q28 80 36 98", 9]])}${fuse(c.line, c.body, [["M70 64 Q80 80 72 98", 9]])}
+      ${oval(37, 104, 9.5, 5, DARK, c.line)}${oval(71, 104, 9.5, 5, DARK, c.line)}`)}
+    ${head(at(-6, 5, `${both(`${oval(38, 38, 5, 6.5, DARK, c.line)}`)}
+      ${fuse(c.line, c.body, ["M60 5 L64 13 C76 15 82 25 82 37 L88 44 L82 47 L84 55 L75 55 Q69 62 60 62 Q51 62 45 55 L36 55 L38 47 L32 44 L38 37 C38 25 44 15 56 13 Z"])}${ink("M60 12 v9 M54 17 l1 6 M66 17 l-1 6", c.shade, 2)}
+      ${shape("M60 27 C51 22 44 28 45 37 C46 49 51 60 60 60 C69 60 74 49 75 37 C76 28 69 22 60 27 Z", DARK)}
+      ${both(shape("M46 34 Q48 25.5 58 32 Q58 36 52 35 Q48 35 46 34 Z", WHT))}${iris(52.5, 38, 3.7)}${iris(67.5, 38, 3.7)}
+      ${nostrils(46, "#a09296", 1.9)}${shape("M51.5 50 Q60 53 68.5 50 Q67 57 60 57 Q53 57 51.5 50 Z", WHT)}${ink("M51.5 50 Q60 53 68.5 50", ROSY, 1.5)}`))}`; },
 
-  // ── Drill — glossy jet-black bare face, red lip, pale chin ruff, stocky ──────────────────────
-  drill: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 30)}
-    <g class="tail-wag"><path d="M78 100 Q94 100 92 88 Q88 92 78 92 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${peanut(c, 26, 31)}
-      <ellipse cx="60" cy="94" rx="15" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${pom(60, 44, 24, tint(c.body, 0.25), c.line, 15, 2.4)}
-      <path d="M45 44 Q45 26 60 26 Q75 26 75 44 Q75 60 60 62 Q45 60 45 44 Z" fill="${DARK}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M50 34 Q60 30 70 34" stroke="#4a5058" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
-      <path d="M56 40 v14 M64 40 v14" stroke="#4a5058" stroke-width="1.6" opacity=".5"/>
-      ${wEye(53, 43, 3.4)}${wEye(67, 43, 3.4)}
-      <path d="M53 56 Q60 60 67 56 Q60 62 53 56 Z" fill="${RED}" stroke="${c.line}" stroke-width="1.2"/>
-    </g>`; },
+  // ── Drill — heavy forest baboon in profile, black mask in a white ruff, scarlet lip, stub tail ──
+  drill: (c) => { return `
+    ${floorShadow(58, 107, 42)}
+    ${tail(fuse(c.line, c.shade, [["M24 60 L15 47", 6.5]]))}
+    ${body(`${fuse(c.line, c.shade, [["M42 80 Q36 92 44 102", 10], ["M88 74 Q94 90 90 102", 10]])}
+      ${fuse(c.line, c.body, ["M18 74 C16 58 30 50 46 50 C58 48 70 36 86 42 C100 50 98 76 86 84 C70 88 58 82 46 86 C28 94 20 88 18 74 Z", ["M29 82 Q20 94 29 102", 12], ["M74 76 Q70 90 72 102", 12.5]])}
+      ${shape("M18 68 Q14 60 22 56 Q31 60 28 70 Q22 73 18 68 Z", "#b98fc0", c.line, 1.8)}${ink("M42 62 Q50 74 38 88 M60 58 Q56 70 60 80", c.line, 1.7)}
+      ${oval(31, 105, 10, 4.5, DARK, c.line)}${oval(48, 104, 8, 4, DARK, c.line)}${oval(74, 105, 10, 4.5, DARK, c.line)}${oval(93, 104, 8, 4, DARK, c.line)}`)}
+    ${head(at(18, 1, `${both(oval(37, 32, 4, 5.5, DARK, c.line))}
+      ${fuse(c.line, c.body, ["M60 8 C45 8 36 19 36 33 C36 48 46 60 60 60 C74 60 84 48 84 33 C84 19 75 8 60 8 Z"])}
+      ${shape("M40 28 L31 38 L37 41 L30 51 L38 53 L36 63 L46 62 L50 71 L60 66 L70 71 L74 62 L84 63 L82 53 L90 51 L83 41 L89 38 L80 28 Z", WHT, c.line, 2)}
+      ${shape("M60 21 C49 16 42 23 43 32 L49 50 Q51 62 60 62 Q69 62 71 50 L77 32 C78 23 71 16 60 21 Z", DARK)}
+      ${ink("M45.5 28 Q53 22 60 27 Q67 22 74.5 28", "#6b6068", 3)}${iris(52, 33.5, 3.7)}${iris(68, 33.5, 3.7)}
+      ${ink("M55 39 L53.5 48 M65 39 L66.5 48", "#6b6068", 2.2)}${nostrils(49, "#120e10", 2.2)}${ink("M52.5 53 Q60 56 67.5 53", "#120e10", 1.4)}${ink("M54.5 57 Q60 60 65.5 57", RED, 2.6)}`))}`; },
 
-  // ── Sifaka — upright vertical-clinging LEAPER, arms flung up, long tail hanging ──────────────
-  sifaka: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 114, 22)}
-    <g class="tail-wag">${tube("M70 66 Q92 82 86 112", c.body, c.line, 6)}</g>
-    ${tube("M48 62 Q34 46 30 30", c.body, c.line, 5.5)}
-    ${tube("M72 62 Q86 46 90 30", c.body, c.line, 5.5)}
-    <g class="breathe">
-      <path d="M60 110 C46 110 42 94 44 76 C45 62 51 54 60 54 C69 54 75 62 76 76 C78 94 74 110 60 110 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="86" rx="11" ry="15" fill="${B}" opacity=".85"/>
-      ${tube("M52 96 Q46 106 48 114", c.body, c.line, 5)}
-      ${tube("M68 96 Q74 106 72 114", c.body, c.line, 5)}
-      <circle cx="60" cy="40" r="15" fill="${c.body}" stroke="${c.line}" stroke-width="3.2"/>
-      <path d="M45 38 Q45 24 60 24 Q75 24 75 38 Q68 32 60 32 Q52 32 45 38 Z" fill="${deepen(c.body, 0.35)}"/>
-      <ellipse cx="60" cy="44" rx="11" ry="10" fill="${B}"/>
-      ${ceye(53, 42, 3.6)}${ceye(67, 42, 3.6)}
-      <path d="M60 46 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 51 Q60 54 65 51" stroke="${INK}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Sifaka — the dancing lemur: skips sideways upright, arms flung out, white coat, dark patches ──
+  sifaka: (c) => { return `
+    ${floorShadow(56, 110, 24)}
+    ${tail(fuse(c.line, WHT, [["M50 78 Q30 94 17 84 Q9 76 16 66", 6]]))}
+    ${body(`${fuse(c.line, WHT, ["M58 48 C46 50 42 62 44 74 C46 86 54 88 60 87 C70 86 76 78 74 66 C73 56 68 48 58 48 Z", ["M54 82 Q34 84 44 104", 9], ["M68 80 Q92 78 82 98", 9], ["M48 58 Q34 58 24 40", 7], ["M70 58 Q88 62 100 46", 7]])}
+      ${ink("M48 58 Q42 58 36 54", c.body, 7)}${ink("M70 58 Q78 60 86 58", c.body, 7)}${ink("M47 84 Q41 88 41.5 94", c.body, 8)}${ink("M76 80 Q84 82 84 88", c.body, 8)}${shape("M50 60 Q60 52 69 60 Q68 74 60 76 Q51 74 50 60 Z", c.body)}
+      ${fuse(c.line, DARK, [["M23 38 L18 32", 3], ["M23 38 L25 30", 3], ["M101 44 L102 36", 3], ["M101 44 L107 39", 3]], 1.5)}${oval(47, 106, 8, 4, DARK, c.line)}${oval(85, 101, 7.5, 4, DARK, c.line)}`)}
+    ${head(at(-3, -1, `${both(shape("M46 22 C38 14 33 19 35 27 Q38 33 44 32 Z", DARK, c.line))}
+      ${fuse(c.line, WHT, ["M60 12 C46 12 39 22 39 34 C39 46 48 56 60 56 C72 56 81 46 81 34 C81 22 74 12 60 12 Z"])}${shape("M60 12 C50 12 44 17 41 24 Q51 25 60 21 Q69 25 79 24 C76 17 70 12 60 12 Z", c.body)}
+      ${shape("M60 27 C52 23 45 28 46 36 C47 42 52 45 53 50 Q55 57 60 57 Q65 57 67 50 C68 45 73 42 74 36 C75 28 68 23 60 27 Z", DARK)}
+      ${iris(52.5, 35, 4, "#f0b429")}${iris(67.5, 35, 4, "#f0b429")}${ink("M60 32 V42", "#6b6068", 2.2)}${nostrils(46, "#a09296", 1.6)}${ink("M55.5 50 Q60 53.5 64.5 50", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Indri — the largest lemur: TAILLESS, big tufted round ears, black-and-white ──────────────
-  indri: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 26)}
-    <g class="breathe">
-      <path d="M60 112 C44 112 38 94 40 72 C42 52 51 42 60 42 C69 42 78 52 80 72 C82 94 76 112 60 112 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="88" rx="14" ry="18" fill="${B}" opacity=".9"/>
-      <path d="M46 100 Q44 110 52 112 L54 98 Z" fill="${deepen(c.body, 0.3)}"/>
-      <path d="M74 100 Q76 110 68 112 L66 98 Z" fill="${deepen(c.body, 0.3)}"/>
-      ${pom(38, 34, 10, c.body, c.line, 9, 2.4)}${pom(82, 34, 10, c.body, c.line, 9, 2.4)}
-      <ellipse cx="60" cy="46" rx="15" ry="15" fill="${DARK}"/>
-      <path d="M47 40 Q47 34 54 32 Q59 40 59 46 Q52 48 47 40 Z" fill="${B}"/>
-      <path d="M73 40 Q73 34 66 32 Q61 40 61 46 Q68 48 73 40 Z" fill="${B}"/>
-      ${wEye(53, 44, 3.6)}${wEye(67, 44, 3.6)}
-      <path d="M60 49 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 54 Q60 57 65 54" stroke="${tint(c.body, 0.4)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Indri — largest living lemur, tailless panda-pied cuddler of tree trunks with tufted ears ───
+  indri: (c) => { return `
+    ${trunk(88)}
+    ${body(`${fuse(c.line, c.body, ["M56 48 C40 50 32 66 33 82 C34 98 46 104 58 103 C72 102 78 90 77 74 C76 60 70 48 56 48 Z"])}
+      ${shape("M36 72 Q48 82 50 102 C38 99 33 88 34 78 Z", WHT)}${shape("M62 58 Q74 64 74 80 Q70 92 62 90 Q56 74 62 58 Z", WHT)}
+      ${fuse(c.line, c.body, [["M46 62 Q62 78 85 70", 9]])}${fuse(c.line, WHT, [["M70 74 Q78 74 86 70", 8]])}${fuse(c.line, c.body, [["M44 92 Q64 72 72 88 Q74 98 86 96", 9]])}
+      ${fuse(c.line, DARK, [["M89 67 L97 64", 3], ["M89 71 L98 71", 3], ["M89 93 L97 90", 3], ["M89 97 L98 97", 3]], 1.5)}`)}
+    ${head(at(-6, 4, `${both(`${pom(37, 22, 8, c.body, c.line, 9, 2.2)}${oval(38, 23, 3.5, 4, DARK)}`)}
+      ${fuse(c.line, c.body, ["M60 12 C46 12 38 22 38 35 C38 47 48 58 60 58 C72 58 82 47 82 35 C82 22 74 12 60 12 Z"])}
+      ${shape("M40 42 Q50 40 60 46 Q70 40 80 42 C77 52 69 58 60 58 C51 58 43 52 40 42 Z", WHT)}${shape("M60 14 Q66 20 60 27 Q54 20 60 14 Z", WHT)}
+      ${shape("M60 28 C52 23 45 28 46 36 C47 43 52 44 53 50 Q55 57 60 57 Q65 57 67 50 C68 44 73 43 74 36 C75 28 68 23 60 28 Z", DARK)}
+      ${iris(52.5, 36, 4.2, "#a9c24a")}${iris(67.5, 36, 4.2, "#a9c24a")}${shape("M56.5 46 Q60 44 63.5 46 L60 49.5 Z", "#120e10")}${ink("M55.5 51 Q60 54.5 64.5 51", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Potto — slow nocturnal clinger: enormous round eyes, tiny ears, gripping a branch ────────
-  potto: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="breathe">
-      ${peanut(c, 26, 27)}
-      <ellipse cx="60" cy="92" rx="14" ry="13" fill="${B}" opacity=".8"/>
-      <path d="M72 88 q12 -2 14 6 q-8 5 -14 -1 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M48 88 q-12 -2 -14 6 q8 5 14 -1 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      ${ears(c, 44, 30, 4.5)}
-      <ellipse cx="60" cy="46" rx="14" ry="14" fill="${B}"/>
-      <path d="M60 32 L57 52 L63 52 Z" fill="${c.shade}" opacity=".6"/>
-      ${bigEye(51, 45, 8, c.line)}${bigEye(69, 45, 8, c.line)}
-      <path d="M60 52 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M56 57 q4 2 8 0" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Potto — sleepy night climber hanging belly-up under a bough by all four hands ──
+  potto: (c) => { const pale = belly(c); return `
+    ${branch(22)}
+    ${tail(fuse(c.line, c.shade, [["M94 68 L104 74", 8]]))}
+    ${body(`${fuse(c.line, c.shade, [["M58 66 Q48 44 56 26", 8], ["M80 64 Q74 44 78 26", 8]])}
+      ${fuse(c.line, c.body, ["M40 74 C42 60 58 58 72 58 C88 58 100 62 99 74 C96 92 78 98 62 96 C48 94 40 86 40 74 Z", ["M50 70 Q32 48 36 26", 9], ["M90 68 Q100 48 94 26", 9]])}
+      ${shape("M48 68 Q70 58 92 68 Q84 78 68 77 Q54 76 48 68 Z", pale)}${ink("M62 88 q6 3 12 1 M80 86 q5 -1 8 -4", c.shade, 2)}
+      ${ink("M32 19 v7 M36.5 18 v8 M41 19 v7 M52 19 v7 M56.5 18 v8 M61 19 v7 M74 19 v7 M78.5 18 v8 M83 19 v7 M90 19 v7 M94.5 18 v8 M99 19 v7", c.line, 4.6)}${ink("M32 19 v7 M36.5 18 v8 M41 19 v7 M52 19 v7 M56.5 18 v8 M61 19 v7 M74 19 v7 M78.5 18 v8 M83 19 v7 M90 19 v7 M94.5 18 v8 M99 19 v7", ROSY, 2.4)}`)}
+    ${head(at(-20.5, 44, `${both(`${oval(39, 26, 6, 6.5, c.body, c.line, 2.2)}${oval(39.5, 27, 3, 3.5, ROSY)}`)}
+      ${fuse(c.line, c.body, ["M60 13 C45 13 36 24 36 37 C36 51 47 60 60 60 C73 60 84 51 84 37 C84 24 75 13 60 13 Z"])}${ink("M53 18 l2 4 M60 16 v5 M67 18 l-2 4", c.shade, 2)}
+      ${oval(60, 49, 10, 8, pale)}${goggle(48.5, 36, 7.5, AMBER, c.line)}${goggle(71.5, 36, 7.5, AMBER, c.line)}
+      ${shape("M56 45 Q60 43 64 45 L60 49 Z", INK)}${ink("M54.5 51.5 Q60 55.5 65.5 51.5", INK, 1.5)}`, 0.9))}`; },
 
-  // ── Woolly Monkey — dense woolly coat, dark round head, thick curled prehensile tail ─────────
-  woollymonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 28)}
-    <g class="tail-wag"><path d="M74 96 Q104 96 100 66 Q98 50 82 54 Q95 62 90 80 Q84 94 72 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="4" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      ${pom(60, 84, 28, c.body, c.line, 16, 3)}
-      <ellipse cx="60" cy="90" rx="14" ry="12" fill="${B}" opacity=".8"/>
-      ${feet(c)}${hands(c)}
-      ${pom(60, 44, 22, c.body, c.line, 14, 2.6)}
-      <ellipse cx="60" cy="46" rx="13" ry="13" fill="${deepen(c.body, 0.35)}"/>
-      ${wEye(53, 43, 3.4)}${wEye(67, 43, 3.4)}
-      <path d="M60 49 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 54 Q60 57 65 54" stroke="${tint(c.body, 0.35)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Woolly Monkey — round-bellied in dense wool, sits propped on a coiled grasping tail, waving ──
+  woollymonkey: (c) => { const dk = deepen(c.shade, 0.3); return `
+    ${floorShadow(58, 107, 38)}
+    ${tail(`${fuse(c.line, c.body, [["M78 94 Q108 100 106 76 Q102 60 88 66 Q82 72 90 78", 9]])}`)}
+    ${body(`${fuse(c.line, c.body, ["M56 46 Q46 45 42 52 Q33 54 33 63 Q25 68 28 77 Q22 85 28 92 Q28 101 38 102 Q44 108 52 105 Q58 109 64 105 Q74 107 78 100 Q87 98 85 89 Q91 82 85 75 Q87 66 79 62 Q78 53 69 52 Q64 45 56 46 Z"])}${oval(57, 82, 15, 17, tint(c.body, 0.3))}
+      ${ink("M50 74 q3 3 6 0 M60 80 q3 3 6 0 M48 86 q3 3 6 0 M58 92 q3 3 6 0", c.shade, 1.8)}
+      ${fuse(c.line, c.body, [["M38 62 Q14 62 16 44", 10.5]])}${oval(16, 37, 6.5, 6, dk, c.line)}${ink("M12 33 v-4 M16.5 31 v-4 M21 33 v-3", dk, 3.4)}${fuse(c.line, c.body, [["M75 64 Q88 80 72 88", 10.5]])}${oval(69, 90, 6, 5, dk, c.line)}
+      ${oval(38, 103.5, 10.5, 5.5, dk, c.line)}${oval(76, 103.5, 10.5, 5.5, dk, c.line)}`)}
+    ${head(at(-3, 1, `${both(oval(38, 38, 4.5, 6, dk, c.line))}
+      ${fuse(c.line, c.body, ["M60 9 Q53 7 50 12 Q42 12 42 20 Q35 24 38 32 Q34 40 39 46 Q40 55 49 56 Q54 62 60 60 Q66 62 71 56 Q80 55 81 46 Q86 40 82 32 Q85 24 78 20 Q78 12 70 12 Q67 7 60 9 Z"])}${ink("M52 17 q3 3 6 0 M63 17 q3 3 6 0 M46 24 q3 2 5 0", c.shade, 1.8)}
+      ${shape("M60 27 C51 22 43 28 44 37 C45 49 51 57 60 57 C69 57 75 49 76 37 C77 28 69 22 60 27 Z", DARK)}${oval(60, 49, 10, 7, "#5c4d52")}
+      ${iris(52.5, 37, 4)}${iris(67.5, 37, 4)}${nostrils(46, "#171114", 1.9)}${ink("M54 50.5 Q60 55 66 50.5", "#e9d8d8", 1.6)}`))}`; },
 
-  // ── Guereza Colobus — sweeping white U-shaped MANTLE & bushy white tail tuft, black face ─────
-  guerezacolobus: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 29)}
-    <g class="tail-wag"><path d="M80 96 Q100 92 98 68" fill="none" stroke="${c.line}" stroke-width="7" stroke-linecap="round"/><path d="M80 96 Q100 92 98 68" fill="none" stroke="${c.body}" stroke-width="4.5" stroke-linecap="round"/>${pom(98, 60, 11, WHT, c.line, 10, 2.2)}</g>
-    <g class="breathe">
-      ${peanut(c, 25, 28)}
-      <path d="M40 60 Q22 78 34 108 Q40 90 46 74 Q42 66 40 60 Z" fill="${WHT}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M80 60 Q98 78 86 108 Q80 90 74 74 Q78 66 80 60 Z" fill="${WHT}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M44 70 Q60 100 76 70 Q70 92 60 92 Q50 92 44 70 Z" fill="${WHT}" opacity=".9"/>
-      ${feet(c)}
-      <ellipse cx="60" cy="46" rx="15" ry="15" fill="${DARK}"/>
-      <path d="M45 44 Q46 32 54 30 Q58 40 58 46 Q51 50 45 44 Z" fill="${tint(c.body, 0.5)}" opacity=".55"/>
-      <path d="M75 44 Q74 32 66 30 Q62 40 62 46 Q69 50 75 44 Z" fill="${tint(c.body, 0.5)}" opacity=".55"/>
-      ${wEye(53, 45, 3.6)}${wEye(67, 45, 3.6)}
-      <path d="M60 49 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M54 54 Q60 57 66 54" stroke="${WHT}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".7"/>
-    </g>`; },
+  // ── Guereza Colobus — strides along a bough in profile, white fringe on flanks, white plume tail ──
+  guerezacolobus: (c) => { return `
+    ${tail(`${fuse(c.line, c.body, [["M22 60 Q12 64 13 74", 5.5]])}${shape("M10 70 L17 70 Q26 88 20 106 L16 101 L12 108 L10 101 L7 102 Q6 84 10 70 Z", WHT, c.line, 2.2)}${ink("M14 78 Q17 88 15 97", GREY, 1.5)}`)}
+    ${branch(98, 34)}
+    ${body(`${fuse(c.line, c.shade, [["M46 72 Q42 84 50 94", 6.5], ["M88 68 Q96 82 92 94", 6.5]])}
+      ${fuse(c.line, c.body, ["M18 64 C18 48 38 44 56 48 C70 50 78 42 88 50 C96 60 92 74 82 76 C64 80 48 76 36 78 C24 78 18 74 18 64 Z", ["M30 72 Q26 86 38 94", 8], ["M78 70 Q74 84 78 94", 8]])}
+      ${shape("M22 56 C34 68 58 70 84 54 L86 66 L80 70 L79 80 L72 76 L68 87 L61 80 L56 90 L50 81 L43 88 L39 78 L31 80 L30 71 L22 70 Z", WHT, c.line, 2)}${ink("M34 68 v6 M44 71 v8 M55 72 v9 M66 69 v9 M76 64 v8", GREY, 1.6)}
+      ${oval(41, 96, 6.5, 3.5, DARK, c.line)}${oval(52, 95.5, 5, 3, DARK, c.line, 1.6)}${oval(81, 96, 6.5, 3.5, DARK, c.line)}${oval(94, 95.5, 5, 3, DARK, c.line, 1.6)}`)}
+    ${head(at(23, 0, `${fuse(c.line, WHT, ["M60 18 C44 16 37 26 38 36 L33 45 L39 47 L37 56 L46 56 L50 64 L60 60 L70 64 L74 56 L83 56 L81 47 L87 45 L82 36 C83 26 76 16 60 18 Z"])}
+      ${fuse(c.line, c.body, ["M41 30 C41 17 49 11 60 11 C71 11 79 17 79 30 Q69 24 60 27 Q51 24 41 30 Z"])}
+      ${shape("M60 29 C51 23 44 28 45 37 C46 48 52 58 60 58 C68 58 74 48 75 37 C76 28 69 23 60 29 Z", DARK)}${iris(53, 37, 3.9)}${iris(67, 37, 3.9)}${nostrils(45.5, "#a09296", 1.7)}${ink("M54.5 50.5 Q60 54 65.5 50.5", "#d8cbcd", 1.5)}`))}`; },
 
-  // ── Talapoin — smallest African monkey: big round head, tiny body, alert ─────────────────────
-  talapoin: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 111, 22)}
-    <g class="tail-wag"><path d="M70 96 Q92 96 90 74 Q89 64 80 66 Q86 72 83 82 Q78 92 68 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M60 108 C46 108 40 98 42 86 C43 78 48 74 54 72 C42 68 36 52 38 40 C40 24 49 18 60 18 C71 18 80 24 82 40 C84 52 78 68 66 72 C72 74 77 78 78 86 C80 98 74 108 60 108 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="90" rx="10" ry="9" fill="${B}" opacity=".85"/>
-      ${ears(c, 40, 34, 5.5)}
-      <ellipse cx="60" cy="44" rx="15" ry="15" fill="${deepen(c.body, 0.28)}"/>
-      <path d="M50 52 Q50 62 60 64 Q70 62 70 52 Q60 56 50 52 Z" fill="${tint(c.body, 0.5)}"/>
-      ${ceye(52, 42, 4.4)}${ceye(68, 42, 4.4)}
-      <path d="M60 49 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M55 55 Q60 58 65 55" stroke="${tint(c.body, 0.4)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Talapoin — smallest Old World monkey, all ears and golden whiskers, hugging a fruit on a twig ──
+  talapoin: (c) => { const pale = belly(c), skin = "#eec1a0"; return `
+    ${tail(fuse(c.line, c.shade, [["M44 80 Q22 84 26 106", 5]]))}
+    ${branch(90)}
+    ${body(`${fuse(c.line, c.body, ["M60 56 C48 58 42 70 42 79 C42 88 50 91 60 91 C70 91 78 88 78 79 C78 70 72 58 60 56 Z"])}${oval(60, 78, 9, 10, pale)}
+      ${both(`${oval(47, 87, 6.5, 5.5, c.body, c.line, 1.8)}${ink("M42 91 v4 M46.5 92 v4 M51 91 v4", "#e0a04a", 3)}`)}
+      ${oval(60, 78, 7.5, 7, "#e2803a", "#8c4516")}${ink("M60 71 q3 -4 7 -3", "#5c8a3a", 2.4)}${oval(57, 75.5, 1.8, 1.5, "#ffd9a8")}
+      ${both(`${fuse(c.line, c.body, [["M46 68 Q40 78 51 80", 6]])}${oval(53, 80, 3.5, 3, skin, c.line, 1.5)}`)}`)}
+    ${head(`${both(`${oval(31, 34, 10, 11.5, skin, c.line, 2.2)}${ink("M27 28 Q34 32 30 41", deepen(skin, 0.2), 1.7)}`)}
+      ${fuse(c.line, c.body, ["M60 12 C44 12 34 24 34 38 C34 52 46 61 60 61 C74 61 86 52 86 38 C86 24 76 12 60 12 Z"])}${ink("M50 17 Q44 20 41 26 M60 15 v6 M70 17 Q76 20 79 26", c.shade, 2)}
+      ${both(shape("M44 46 L30 46 L36 51 L28 57 L38 57 L37 64 L50 59 Z", tint("#f0c04a", 0.3), c.line, 1.8))}
+      ${shape("M60 28 C51 22 42 28 43 39 C44 52 52 59 60 59 C68 59 76 52 77 39 C78 28 69 22 60 28 Z", skin)}${ceye(51.5, 39, 4.8)}${ceye(68.5, 39, 4.8)}
+      ${ink("M46.5 32 Q51 29 55.5 32 M73.5 32 Q69 29 64.5 32", c.line, 1.5)}${oval(60, 48.5, 4.5, 3, DARK)}${ink("M54.5 53 Q60 57 65.5 53", INK, 1.5)}`)}`; },
 
-  // ── De Brazza's Monkey — orange diadem BROW, white nose-spot & big white BEARD ───────────────
-  debrazzasmonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 25, 28)}
-      <ellipse cx="60" cy="94" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}
-      <path d="M40 88 Q36 78 40 70 L46 74 Q44 82 46 90 Z" fill="${WHT}" opacity=".85"/>
-      <path d="M80 88 Q84 78 80 70 L74 74 Q76 82 74 90 Z" fill="${WHT}" opacity=".85"/>
-      <ellipse cx="60" cy="46" rx="15" ry="15" fill="${DARK}"/>
-      <path d="M47 36 Q60 28 73 36 Q60 33 47 36 Z" fill="${ORANGE}" stroke="${c.line}" stroke-width="1.2"/>
-      <ellipse cx="60" cy="50" rx="4" ry="3" fill="${WHT}"/>
-      <path d="M48 56 Q60 82 72 56 Q66 70 60 70 Q54 70 48 56 Z" fill="${WHT}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${wEye(53, 44, 3.4)}${wEye(67, 44, 3.4)}
-      <path d="M57 51 L60 54 L63 51 Z" fill="${INK}"/>
-    </g>`; },
+  // ── De Brazza's Monkey — the bearded sage: orange diadem, long white goatee, striped thigh ──────
+  debrazzasmonkey: (c) => { return `
+    ${floorShadow(60, 107, 35)}
+    ${tail(fuse(c.line, DARK, [["M38 98 Q12 100 15 70 Q17 56 26 52", 6.5]]))}
+    ${body(`${fuse(c.line, c.body, ["M60 48 C44 50 36 64 35 80 C34 98 44 106 60 106 C76 106 86 98 85 80 C84 64 76 50 60 48 Z"])}
+      ${both(`${ink("M40 82 Q50 82 52 97", c.line, 6)}${ink("M40 82 Q50 82 52 97", WHT, 3.2)}${fuse(c.line, DARK, [["M44 64 Q34 82 45 96", 8]])}${fuse(c.line, c.body, [["M44 64 Q39 72 39 79", 9]])}${oval(46, 104.5, 10, 4.5, DARK, c.line)}`)}`)}
+    ${head(at(0, 1, `${both(oval(38, 33, 4.5, 6, c.shade, c.line))}
+      ${fuse(c.line, c.body, ["M60 9 C45 9 37 20 37 33 C37 47 47 57 60 57 C73 57 83 47 83 33 C83 20 75 9 60 9 Z"])}
+      ${shape("M41 29 Q42 18 60 18 Q78 18 79 29 Q69 25 60 27 Q51 25 41 29 Z", RUST, c.line, 1.6)}
+      ${shape("M60 27 C50 23 43 27 44 35 C45 45 50 50 60 50 C70 50 75 45 76 35 C77 27 70 23 60 27 Z", DARK)}${iris(52, 34, 3.9)}${iris(68, 34, 3.9)}
+      ${shape("M60 39 C51 38 45 43 45 50 C45 56 49 60 51 66 L55 76 L60 84 L65 76 L69 66 C71 60 75 56 75 50 C75 43 69 38 60 39 Z", WHT, c.line, 2)}${ink("M54 60 L57 72 M66 60 L63 72 M60 62 v14", GREY, 1.5)}
+      ${oval(60, 43, 4.5, 3, DARK)}${ink("M54 48 Q60 53 66 48", INK, 1.7)}`))}`; },
 
-  // ── Owl Monkey — the only nocturnal monkey: HUGE eyes, three dark face stripes ───────────────
-  owlmonkey: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 113, 27)}
-    <g class="tail-wag">${tail(c.shade, c.line)}</g>
-    <g class="breathe">
-      ${peanut(c, 25, 26)}
-      <ellipse cx="60" cy="93" rx="13" ry="12" fill="${B}" opacity=".85"/>
-      ${feet(c)}${hands(c)}
-      ${ears(c, 43, 31, 4.5)}
-      <ellipse cx="60" cy="46" rx="15" ry="14" fill="${tint(c.body, 0.5)}"/>
-      <path d="M60 32 L57 56 L63 56 Z" fill="${deepen(c.body, 0.35)}"/>
-      <path d="M46 34 Q49 46 52 52 Q48 46 44 40 Z" fill="${deepen(c.body, 0.35)}"/>
-      <path d="M74 34 Q71 46 68 52 Q72 46 76 40 Z" fill="${deepen(c.body, 0.35)}"/>
-      ${bigEye(51, 45, 8, c.line)}${bigEye(69, 45, 8, c.line)}
-      <path d="M60 53 l-2.4 2.6 h4.8 Z" fill="${INK}"/>
-      <path d="M56 58 q4 2 8 0" stroke="${INK}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-    </g>`; },
+  // ── Owl Monkey — the only night monkey: huge amber eyes, white brows split by three dark stripes ──
+  owlmonkey: (c) => { const pale = belly(c), dk = deepen(c.shade, 0.5); return `
+    ${shape("M103 9 A15 15 0 1 0 112 29 A12 12 0 0 1 103 9 Z", "#f3e3a6")}
+    ${tail(`${fuse(c.line, c.body, [["M74 80 Q90 84 88 94", 8]])}${fuse(c.line, dk, [["M88 95 L86 105", 8]])}`)}
+    ${branch(88)}
+    ${body(`${fuse(c.line, c.body, ["M56 48 C38 50 30 64 31 76 C32 87 42 90 56 90 C70 90 80 87 81 76 C82 64 74 50 56 48 Z"])}${shape("M56 56 C44 58 42 72 45 86 Q56 90 67 86 C70 72 68 58 56 56 Z", tint("#e2a45c", 0.2))}
+      ${fuse(c.line, c.body, [["M39 64 L44 84", 8]])}${fuse(c.line, c.body, [["M73 64 L68 84", 8]])}${ink("M40 87 v6 M44.5 88 v6 M49 87 v6 M63 87 v6 M67.5 88 v6 M72 87 v6", c.line, 5)}${ink("M40 87 v6 M44.5 88 v6 M49 87 v6 M63 87 v6 M67.5 88 v6 M72 87 v6", ROSY, 2.6)}`)}
+    ${head(at(-4, 1, `${fuse(c.line, c.body, ["M60 11 C43 11 33 24 33 38 C33 52 45 61 60 61 C75 61 87 52 87 38 C87 24 77 11 60 11 Z"])}
+      ${both(shape("M58 30 C56 18 46 15 41 23 C37 30 36 38 38 44 L58 44 Z", WHT))}${both(ink("M42 17 Q35 26 35.5 40", dk, 4.5))}${shape("M56.5 13 Q60 10 63.5 13 L61.5 36 H58.5 Z", dk)}
+      ${goggle(47.5, 39, 10, "#d8862e", dk)}${goggle(72.5, 39, 10, "#d8862e", dk)}${oval(60, 53, 9, 6.5, pale)}${shape("M56.5 47.5 Q60 45.5 63.5 47.5 L60 51 Z", INK)}${ink("M54.5 54 Q60 57.5 65.5 54", INK, 1.5)}`))}`; },
 };
-
-export const ROSTER_PRIMATES2 = [
-  { n: "Emperor Tamarin",          e: "🐒", tier: 2, float: false },
-  { n: "Golden Lion Tamarin",      e: "🐒", tier: 2, float: false },
-  { n: "Squirrel Monkey",          e: "🐒", tier: 1, float: false },
-  { n: "Titi Monkey",              e: "🐒", tier: 1, float: false },
-  { n: "Saki Monkey",              e: "🐵", tier: 2, float: false },
-  { n: "Bald Uakari",              e: "🐵", tier: 2, float: false },
-  { n: "Douc Langur",              e: "🐒", tier: 2, float: false },
-  { n: "Golden Snub-nosed Monkey", e: "🐵", tier: 3, float: false },
-  { n: "Vervet",                   e: "🐒", tier: 1, float: false },
-  { n: "Patas Monkey",             e: "🐒", tier: 2, float: false },
-  { n: "Mangabey",                 e: "🐒", tier: 1, float: false },
-  { n: "Drill",                    e: "🐵", tier: 2, float: false },
-  { n: "Sifaka",                   e: "🐒", tier: 2, float: false },
-  { n: "Indri",                    e: "🐒", tier: 2, float: false },
-  { n: "Potto",                    e: "🐒", tier: 2, float: false },
-  { n: "Woolly Monkey",            e: "🐒", tier: 2, float: false },
-  { n: "Guereza Colobus",          e: "🐒", tier: 2, float: false },
-  { n: "Talapoin",                 e: "🐒", tier: 1, float: false },
-  { n: "De Brazza's Monkey",       e: "🐵", tier: 2, float: false },
-  { n: "Owl Monkey",               e: "🐵", tier: 1, float: false },
-];

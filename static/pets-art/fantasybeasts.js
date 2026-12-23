@@ -1,454 +1,209 @@
-// pets-art/fantasybeasts.js — BESPOKE hand-drawn SVG art for FANTASYBEASTS (NADO Pets).
-// Folklore/fantasy humanoids & beasts. HOUSE STYLE (see METHOD): ONE continuous silhouette per
-// body, two-tone shading (belly()+c.shade), a clean cute face (ceye), appendages tucked behind so
-// NOTHING floats, everything grounded with floorShadow. viewBox 0 0 120 120, centred ~(60,64),
-// kept within x,y ∈ [8,114]. Colours come from the coat c (c.body main / c.shade accent / c.line
-// outline) so the game recolours every pet at hatch; only universal accents are fixed
-// (horns #f2c94c, magic fire #ff7a1a / #ffd24a, glow #eafff4, tusks #fff).
-import { INK, ceye, floorShadow, belly, tint, deepen, tube, pom, mirror, eye, eyes, smile } from "../pets-draw.js";
+// fantasybeasts.js — BESPOKE hand-drawn SVG art for the FANTASY BEASTS batch (NADO Pets) — folk of tale and dungeon.
+// Each creature has its own body, pose and props; its main colour is the coat `c` (recoloured at hatch): skin, fur, stone
+// or bark, or the hair and clothes of the ones with human skin. Props (clubs, lamps, gold, leaves) keep their true colours.
+// viewBox 0 0 120 120, all paint within 6..114.
+import { INK, tint, deepen, mirror } from "../pets-draw.js";
 
-const HORN = "#f2c94c", TUSK = "#ffffff", FIRE = "#ff7a1a", FIRE2 = "#ffd24a", GLOW = "#eafff4";
-const fist = (x, y, c, r = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.body}" stroke="${c.line}" stroke-width="2.6"/>`;
-const foot = (x, y, c, rx = 9, ry = 6) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>`;
+const IVORY = "#f4efe2", GOLD = "#f2c94c", GOLDL = "#8a6410", WOOD = "#9a6638", WOODL = "#4d2f18", LEAF = "#7fb24a", LEAFL = "#3f6424", STEEL = "#c9d3dc", STEELL = "#56626e", SKIN = "#f0c19a", SKINL = "#8a5434";
+
+// ── the line-art kit of this batch: numbers it prints have at most one decimal; round joins come from the wrapper at the end ──
+const n = (x) => +x.toFixed(1);
+const P = (d, fill, line, w = 2.4) => `<path d="${d}" fill="${fill}" stroke="${line}" stroke-width="${w}"/>`;
+const S = (d, col, w = 1.6, op = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"${op < 1 ? ` opacity="${op}"` : ""}/>`;
+const F = (d, fill, op = 1) => `<path d="${d}" fill="${fill}"${op < 1 ? ` opacity="${op}"` : ""}/>`;
+const wag = (s) => `<g class="tail-wag">${s}</g>`, breathe = (s) => `<g class="breathe">${s}</g>`, tilt = (s) => `<g class="head-tilt">${s}</g>`;
+const at = (x, y, s, sc = 1, rot = 0) => `<g transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ""}${sc === 1 ? "" : typeof sc === "number" ? ` scale(${sc})` : ` scale(${sc[0]} ${sc[1]})`}">${s}</g>`;
+// a smooth curve through points (Catmull-Rom as cubics)
+const curve = (q) => { let d = ""; for (let i = 0; i < q.length - 1; i++) { const a = q[i - 1] || q[i], b = q[i], e = q[i + 1], f = q[i + 2] || e;
+  d += `C${n(b[0] + (e[0] - a[0]) / 6)} ${n(b[1] + (e[1] - a[1]) / 6)} ${n(e[0] - (f[0] - b[0]) / 6)} ${n(e[1] - (f[1] - b[1]) / 6)} ${n(e[0])} ${n(e[1])}`; } return d; };
+// a tapering limb, neck, tail or serpent along [x, y, half-width] knots; `a`..`b` picks a strip of it (-1 right edge, 1 left edge of the travel)
+const side = (k, b) => k.map(([x, y, w], i) => { const p = k[i - 1] || k[i], q = k[i + 1] || k[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  return [x + (q[1] - p[1]) / l * w * b, y - (q[0] - p[0]) / l * w * b]; });
+const strip = (k, a = -1, b = 1) => { const u = side(k, b), v = side(k, a).reverse(), r0 = n(k[0][2] * (b - a) / 2), r1 = n(k[k.length - 1][2] * (b - a) / 2);
+  return `M${n(u[0][0])} ${n(u[0][1])}${curve(u)}A${r1} ${r1} 0 0 1 ${n(v[0][0])} ${n(v[0][1])}${curve(v)}A${r0} ${r0} 0 0 1 ${n(u[0][0])} ${n(u[0][1])}Z`; };
+const limb = (k, fill, line, w = 2.4) => P(strip(k), fill, line, w);
+// a bat wing: shoulder s, wrist w, finger tips, root r; `cut` = how deep the scallops are
+const bat = (s, w, tips, r, mem, bone, line, cut = .3, lw = 2.2) => { const C = [(s[0] + r[0]) / 2, (s[1] + r[1]) / 2], mid = (a, b, f, to) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; return `${n(x + (to[0] - x) * f)} ${n(y + (to[1] - y) * f)}`; };
+  let d = `M${s[0]} ${s[1]}L${w[0]} ${w[1]}Q${mid(w, tips[0], -.2, C)} ${tips[0][0]} ${tips[0][1]}`;
+  for (let i = 0; i < tips.length; i++) { const b = tips[i + 1] || r; d += `Q${mid(tips[i], b, cut, w)} ${b[0]} ${b[1]}`; }
+  const arm = `M${s[0]} ${s[1]}L${w[0]} ${w[1]}Q${mid(w, tips[0], -.2, C)} ${tips[0][0]} ${tips[0][1]}`;
+  return P(d + "Z", mem, line, lw) + S(tips.slice(1).map((t) => `M${w[0]} ${w[1]}Q${mid(w, t, -.1, C)} ${t[0]} ${t[1]}`).join(""), line, 1.6, .8) + S(arm, line, 5.4) + S(arm, bone, 2.6)
+    + P(`M${w[0] - 2} ${w[1]}Q${w[0] - 1} ${w[1] - 4} ${n(w[0] + (w[0] - C[0]) * .08)} ${w[1] - 6}Q${w[0] + 2} ${w[1] - 3} ${w[0] + 2} ${w[1]}Z`, "#f4efe2", line, 1.2); };
+// one feather from its root at an angle (degrees, 0 = right, 90 = down): length l, half-width w
+const quill = (x, y, a, l, w, fill, line, lw = 1.8) => { const r = a * Math.PI / 180, u = Math.cos(r), v = Math.sin(r), p = (f, g) => `${n(x + u * l * f - v * w * g)} ${n(y + v * l * f + u * w * g)}`;
+  return P(`M${p(0, -.5)}C${p(.35, -1.1)} ${p(.8, -1.3)} ${p(1, 0)}C${p(.8, 1.3)} ${p(.35, 1.1)} ${p(0, .5)}Z`, fill, line, lw); };
+// a living eye: pale ball, coloured iris, pupil (slit for reptiles and cats) and a catchlight; readable on every coat
+const orb = (x, y, r, iris, line, slit = 0) => `<g class="blink"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${n(r * 1.12)}" fill="#fffdf2" stroke="${line}" stroke-width="1.6"/><circle cx="${n(x + r * .08)}" cy="${n(y + r * .06)}" r="${n(r * .78)}" fill="${iris}"/><ellipse cx="${n(x + r * .1)}" cy="${n(y + r * .06)}" rx="${n(r * (slit ? .28 : .48))}" ry="${n(r * (slit ? .72 : .54))}" fill="${INK}"/><circle cx="${n(x - r * .25)}" cy="${n(y - r * .4)}" r="${n(Math.max(.7, r * .27))}" fill="#fff"/></g>`;
+// the same shape on both sides of the middle line
+const two = (s) => s + mirror(s);
+// one leaf from (x, y) at an angle, length l
+const leaf = (x, y, a, l, w = 5, f = LEAF) => quill(x, y, a, l, w, f, LEAFL, 1.6);
 
 export const ART_FANTASYBEASTS = {
-  // ── Ogre — hulking brute, tusked underbite, heavy brow, club over the shoulder (front)
-  ogre: (c) => { const B = belly(c), D = deepen(c.body, .16); return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      ${tube("M74 74 Q92 56 98 40", c.shade, c.line, 6)}
-      ${pom(99, 34, 11, c.shade, c.line, 7, 2.6)}
-    </g>
-    <g class="breathe">
-      <path d="M60 18 C45 18 39 29 41 41 C34 44 30 54 33 66 C35 82 44 100 60 100 C76 100 85 82 87 66 C90 54 86 44 79 41 C81 29 75 18 60 18 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      ${foot(48, 106, c, 10, 6)}${foot(72, 106, c, 10, 6)}
-      ${tube("M42 52 Q29 62 30 80", c.body, c.line, 8)}${fist(30, 82, c, 7)}
-      ${tube("M78 52 Q82 64 74 74", c.body, c.line, 8)}${fist(74, 74, c, 7)}
-      <ellipse cx="60" cy="80" rx="20" ry="15" fill="${B}"/>
-      <path d="M42 46 q8 -4 15 -1 M63 45 q8 -3 15 1" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      ${ceye(52, 52, 3.8)}${ceye(68, 52, 3.8)}
-      <ellipse cx="60" cy="61" rx="5" ry="3.6" fill="${D}"/>
-      <path d="M48 68 Q60 78 72 68 Q60 72 48 68 Z" fill="${D}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M53 69 l1 -6 l2.6 6 Z M64 69 l2.6 -6 l1 6 Z" fill="${TUSK}" stroke="${c.line}" stroke-width="0.6" stroke-linejoin="round"/>
-    </g>`; },
-
-  // ── Troll — hunched, long drooping nose, pointed ears, warts, snaggletooth (front)
-  troll: (c) => { const B = belly(c), D = deepen(c.body, .16); return `
-    ${floorShadow(60, 112, 28)}
-    <g class="breathe">
-      <path d="M58 18 C44 18 38 29 40 42 C31 46 29 58 33 72 C37 90 47 102 60 102 C73 102 84 90 87 72 C89 60 85 48 78 44 C80 30 72 18 58 18 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 40 L24 28 L44 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M78 40 L94 28 L74 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${foot(48, 106, c, 9, 6)}${foot(72, 106, c, 9, 6)}
-      ${tube("M40 54 Q26 68 30 86", c.body, c.line, 7)}${fist(31, 88, c, 6.5)}
-      ${tube("M80 54 Q94 68 90 86", c.body, c.line, 7)}${fist(89, 88, c, 6.5)}
-      <ellipse cx="60" cy="82" rx="18" ry="14" fill="${B}"/>
-      ${ceye(50, 48, 3.6)}${ceye(70, 48, 3.6)}
-      <path d="M58 48 Q70 60 60 74 Q52 66 52 54 Q54 48 58 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M54 76 Q60 80 67 76" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M64 78 l0 -5 l2.4 5 Z" fill="${TUSK}" stroke="${c.line}" stroke-width="0.6" stroke-linejoin="round"/>
-      <circle cx="46" cy="40" r="2.2" fill="${D}"/><circle cx="66" cy="52" r="2" fill="${D}"/><circle cx="50" cy="66" r="1.8" fill="${D}"/>
-    </g>`; },
-
-  // ── Goblin — wiry, HUGE pointed ears, wide toothy grin, big eyes (front)
-  goblin: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 24)}
-    <g class="breathe">
-      <path d="M60 46 C50 46 45 52 45 62 C45 74 41 92 47 100 Q60 106 73 100 C79 92 75 74 75 62 C75 52 70 46 60 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${foot(50, 104, c, 7, 5)}${foot(70, 104, c, 7, 5)}
-      ${tube("M46 64 Q34 74 36 88", c.body, c.line, 6)}${fist(37, 90, c, 5.5)}
-      ${tube("M74 64 Q86 74 84 88", c.body, c.line, 6)}${fist(83, 90, c, 5.5)}
-      <path d="M46 42 L18 26 L48 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M41 40 L24 30 L46 50 Z" fill="${c.shade}" opacity=".65"/>
-      <path d="M74 42 L102 26 L72 52 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M79 40 L96 30 L74 50 Z" fill="${c.shade}" opacity=".65"/>
-      <circle cx="60" cy="42" r="18" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <ellipse cx="60" cy="50" rx="13" ry="9" fill="${B}"/>
-      ${ceye(53, 40, 4.4)}${ceye(67, 40, 4.4)}
-      <path d="M58 46 l-2.4 2.4 h4.8 Z" fill="${INK}"/>
-      <path d="M47 52 Q60 64 73 52 Q60 58 47 52 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M52 53 l2 5 l2 -5 Z M64 53 l2 5 l2 -5 Z" fill="${TUSK}"/>
-      <path d="M52 55 h16" stroke="${TUSK}" stroke-width="2" stroke-linecap="round"/>
-    </g>`; },
-
-  // ── Imp — little devil, small horns, arrow-tip tail, cheeky grin (front)
-  imp: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 22)}
-    <g class="tail-wag">
-      ${tube("M66 94 Q88 92 88 74", c.body, c.line, 5)}
-      <path d="M84 74 l9 -3 l-3 10 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M60 46 C51 46 46 52 46 62 C46 74 43 92 49 100 Q60 106 71 100 C77 92 74 74 74 62 C74 52 69 46 60 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${foot(51, 104, c, 6.5, 5)}${foot(69, 104, c, 6.5, 5)}
-      ${tube("M47 64 Q37 72 39 84", c.body, c.line, 5.5)}${fist(40, 86, c, 5)}
-      ${tube("M73 64 Q83 72 81 84", c.body, c.line, 5.5)}${fist(80, 86, c, 5)}
-      <path d="M49 30 Q44 18 52 20 Q54 26 55 32 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M71 30 Q76 18 68 20 Q66 26 65 32 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <circle cx="60" cy="44" r="17" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <path d="M45 42 L34 34 L47 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M75 42 L86 34 L73 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="50" rx="11" ry="7" fill="${B}"/>
-      ${ceye(53, 42, 4)}${ceye(67, 42, 4)}
-      <path d="M50 52 Q60 61 70 52 Q60 58 50 52 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M55 53 l1.8 4 l1.8 -4 Z" fill="${TUSK}"/>
-    </g>`; },
-
-  // ── Satyr — human torso, curly ram horns, furry goat legs & cloven hooves, pan flute (front)
-  satyr: (c) => { const B = belly(c), D = deepen(c.body, .22); return `
-    ${floorShadow(60, 112, 26)}
-    <g class="breathe">
-      <path d="M46 58 Q44 52 50 52 Q58 60 70 52 Q76 52 76 64 Q78 80 72 88 L70 96 L62 96 L60 86 L58 96 L50 96 L48 88 Q42 80 44 64 Q44 60 46 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M52 64 Q60 70 68 64 M52 74 Q60 80 68 74" fill="none" stroke="${D}" stroke-width="1.4" opacity=".6"/>
-      <path d="M49 94 h9 l-1 9 h-7 Z M62 94 h9 l-1 9 h-7 Z" fill="${D}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M48 42 Q48 32 60 32 Q72 32 72 42 L74 58 Q60 66 46 58 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M50 58 Q60 64 70 58" fill="none" stroke="${c.shade}" stroke-width="1.6" opacity=".6"/>
-      ${tube("M50 46 Q42 52 42 62", c.body, c.line, 6)}${fist(42, 63, c, 5)}
-      ${tube("M70 46 Q78 52 78 62", c.body, c.line, 6)}${fist(78, 63, c, 5)}
-      <circle cx="60" cy="26" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <path d="M53 17 Q42 9 37 18 Q34 26 41 27 Q37 22 42 19 Q48 17 53 21 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M67 17 Q78 9 83 18 Q86 26 79 27 Q83 22 78 19 Q72 17 67 21 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${ceye(55, 26, 3.4)}${ceye(65, 26, 3.4)}
-      <path d="M58 30 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 33, 2.8, INK)}
-      <g class="tail-wag"><rect x="29" y="52" width="14" height="13" rx="2" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/><path d="M33 52 v13 M37 52 v13 M41 52 v13" stroke="${c.line}" stroke-width="1"/></g>
-    </g>`; },
-
-  // ── Centaur — horse body & four legs, human torso rising at the front, sweeping tail (profile, right)
-  centaur: (c) => { const B = belly(c); return `
-    ${floorShadow(58, 110, 32)}
-    <g class="tail-wag">
-      <path d="M26 66 Q10 64 8 84 Q16 78 22 74 Q12 90 22 96 Q24 78 34 72 Q40 68 32 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M26 74 C26 60 42 56 62 57 C78 58 86 62 86 72 C86 84 74 86 60 86 C40 86 26 84 26 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M34 82 Q56 90 82 82 Q56 88 34 82 Z" fill="${B}"/>
-      <rect x="32" y="82" width="9" height="22" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>
-      <rect x="46" y="84" width="9" height="20" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <rect x="66" y="84" width="9" height="20" rx="3" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <rect x="76" y="82" width="9" height="22" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>
-      <rect x="31" y="101" width="11" height="5" rx="1.5" fill="${c.line}"/><rect x="45" y="101" width="11" height="5" rx="1.5" fill="${c.line}"/>
-      <rect x="65" y="101" width="11" height="5" rx="1.5" fill="${c.line}"/><rect x="75" y="101" width="11" height="5" rx="1.5" fill="${c.line}"/>
-    </g>
-    <g class="breathe">
-      <path d="M70 60 Q70 42 82 40 Q94 40 96 52 L94 64 Q84 68 74 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M76 50 Q84 56 92 50" fill="none" stroke="${c.shade}" stroke-width="1.6" opacity=".6"/>
-      ${tube("M78 46 Q72 54 70 62", c.body, c.line, 5)}${fist(70, 63, c, 4.5)}
-      ${tube("M92 46 Q100 52 100 62", c.body, c.line, 5)}${fist(100, 63, c, 4.5)}
-      <circle cx="86" cy="30" r="10" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <path d="M77 26 Q74 16 82 18 Q80 22 82 27 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${ceye(83, 30, 2.8)}${ceye(91, 30, 2.8)}
-      ${smile(86, 33, 2.4, INK)}
-    </g>`; },
-
-  // ── Harpy — bird-woman, broad feathered wings, flowing hair, taloned bird legs (float)
-  harpy: (c) => { const B = belly(c); const wing = `
-      <path d="M58 56 Q32 40 16 50 Q28 54 30 60 Q18 62 14 74 Q30 74 42 66 Q34 76 36 86 Q50 76 58 64 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M52 58 Q36 48 24 52 M48 64 Q34 60 26 66" fill="none" stroke="${c.line}" stroke-width="1.3" opacity=".55"/>`; return `
-    ${floorShadow(60, 114, 20)}
-    <g class="tail-wag">${wing}</g>
-    ${mirror(`<g class="tail-wag">${wing}</g>`)}
-    <g class="breathe">
-      <path d="M60 40 Q76 44 76 64 Q76 84 60 90 Q44 84 44 64 Q44 44 60 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M52 66 q8 4 16 0 M54 74 q6 3 12 0 M56 82 q4 2 8 0" fill="none" stroke="${c.shade}" stroke-width="1.6" opacity=".7"/>
-      ${tube("M52 88 Q50 98 52 105", HORN, c.line, 4)}<path d="M52 105 l-4 4 M52 105 l0 5 M52 105 l4 4" stroke="${HORN}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      ${tube("M68 88 Q70 98 68 105", HORN, c.line, 4)}<path d="M68 105 l-4 4 M68 105 l0 5 M68 105 l4 4" stroke="${HORN}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <circle cx="60" cy="34" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <path d="M46 32 Q46 18 60 18 Q74 18 74 32 Q68 24 60 26 Q52 24 46 32 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M45 34 Q40 44 44 54 M75 34 Q80 44 76 54" fill="none" stroke="${c.shade}" stroke-width="3" stroke-linecap="round"/>
-      ${ceye(54, 33, 3.6)}${ceye(66, 33, 3.6)}
-      <path d="M58 37 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 40, 2.4, INK)}
-    </g>`; },
-
-  // ── Gargoyle — crouching stone guardian, scalloped bat wings, back-swept horns, fanged, cracked (front)
-  gargoyle: (c) => { const B = belly(c), D = deepen(c.body, .15); const wing = `<g class="tail-wag"><path d="M50 56 Q28 34 14 42 Q24 46 24 54 Q14 54 10 64 L22 60 Q16 68 18 78 L28 66 Q28 74 36 74 L40 60 Q46 58 52 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/></g>`; return `
-    ${floorShadow(60, 112, 28)}
-    ${wing}
-    ${mirror(wing)}
-    <g class="breathe">
-      <path d="M44 62 Q42 50 60 50 Q78 50 76 62 Q80 76 72 84 L72 98 L62 98 L62 88 L58 88 L58 98 L48 98 L48 84 Q40 76 44 62 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M48 98 l-4 3 m4 -3 l0 5 m0 -5 l4 3 M62 98 l-4 3 m4 -3 l0 5 m0 -5 l4 3 M58 98 l-4 3 m4 -3 l0 5 m0 -5 l4 3 M72 98 l-4 3 m4 -3 l0 5 m0 -5 l4 3" stroke="${D}" stroke-width="2" stroke-linecap="round"/>
-      <ellipse cx="60" cy="70" rx="13" ry="10" fill="${B}"/>
-      <path d="M48 40 Q42 28 36 26 Q42 34 44 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M72 40 Q78 28 84 26 Q78 34 76 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M44 42 Q44 28 60 28 Q76 28 76 42 Q76 54 60 56 Q44 54 44 42 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      ${ceye(53, 40, 3.6)}${ceye(67, 40, 3.6)}
-      <path d="M50 47 Q60 56 70 47 Q60 51 50 47 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M52 48 l2 4 l2 -4 Z M64 48 l2 4 l2 -4 Z" fill="${TUSK}"/>
-      <path d="M50 62 l6 3 M70 62 l-6 3" stroke="${c.line}" stroke-width="1" opacity=".5"/>
-    </g>`; },
-
-  // ── Treant — walking tree, leafy crown, bark trunk with a knothole face, branch arms, root legs (front)
-  treant: (c) => { const B = belly(c), D = deepen(c.body, .18); return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      ${tube("M48 60 Q34 52 26 40", c.body, c.line, 6)}${pom(24, 36, 10, c.shade, c.line, 7, 2.2)}
-      ${tube("M72 60 Q86 52 94 40", c.body, c.line, 6)}${pom(96, 36, 10, c.shade, c.line, 7, 2.2)}
-    </g>
-    <g class="breathe">
-      ${pom(60, 32, 26, c.shade, c.line, 12, 2.8)}
-      ${pom(50, 26, 13, B, c.line, 8, 2)}
-      <path d="M46 44 Q44 62 46 84 L40 104 Q46 108 52 104 L54 86 L66 86 L68 104 Q74 108 80 104 L74 84 Q76 62 74 44 Q60 38 46 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 50 Q54 70 52 88 M68 50 Q66 70 68 88 M60 54 v34" fill="none" stroke="${D}" stroke-width="1.6" opacity=".55"/>
-      ${ceye(53, 60, 3.8)}${ceye(67, 60, 3.8)}
-      <path d="M54 70 Q60 77 66 70 Q60 80 54 70 Z" fill="${D}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>`; },
-
-  // ── Nymph — graceful nature spirit, flowing side-locks, flower crown, lit face, leaf-petal gown (front)
-  nymph: (c) => { const B = belly(c), D = deepen(c.body, .15); return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">
-      <path d="M48 38 Q34 48 34 68 Q34 84 42 94 Q40 78 46 66 Q43 78 50 86 Q49 62 52 46 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M72 38 Q86 48 86 68 Q86 84 78 94 Q80 78 74 66 Q77 78 70 86 Q71 62 68 46 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M52 46 Q52 42 60 42 Q68 42 68 46 L74 66 Q80 90 60 104 Q40 90 46 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M56 48 Q60 46 64 48 L70 72 Q66 92 60 100 Q54 92 50 72 Z" fill="${B}"/>
-      <path d="M46 66 l-7 8 l9 -2 M74 66 l7 8 l-9 -2 M50 86 l-8 8 l10 -1 M70 86 l8 8 l-10 -1" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${tube("M54 50 Q46 58 46 68", c.body, c.line, 4.5)}${fist(46, 70, c, 4)}
-      ${tube("M66 50 Q74 58 74 68", c.body, c.line, 4.5)}${fist(74, 70, c, 4)}
-      <circle cx="60" cy="33" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <ellipse cx="60" cy="37" rx="10" ry="8" fill="${B}"/>
-      ${[46,53,60,67,74].map((x,i)=>`<circle cx="${x}" cy="${23-(i===2?3:i===1||i===3?1:0)}" r="4.2" fill="${B}" stroke="${c.line}" stroke-width="1.4"/><circle cx="${x}" cy="${23-(i===2?3:i===1||i===3?1:0)}" r="1.7" fill="${HORN}"/>`).join("")}
-      ${ceye(54, 34, 3.4)}${ceye(66, 34, 3.4)}
-      <ellipse cx="49" cy="39" rx="2.6" ry="1.8" fill="${HORN}" opacity=".35"/><ellipse cx="71" cy="39" rx="2.6" ry="1.8" fill="${HORN}" opacity=".35"/>
-      <path d="M58 38 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 41, 2.6, INK)}
-    </g>`; },
-
-  // ── Pixie — tiny chibi sprite, big head, pointed ears, little round wings, rosy cheeks (float)
-  pixie: (c) => { const B = belly(c); const wing = `<g class="tail-wag"><path d="M56 56 Q42 42 34 52 Q40 58 46 58 Q38 66 44 74 Q52 68 56 60 Z" fill="${B}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round" opacity=".85"/></g>`; return `
-    ${floorShadow(60, 114, 18)}
-    ${wing}
-    ${mirror(wing)}
-    <g class="breathe">
-      <path d="M60 60 Q50 60 50 72 Q50 84 60 84 Q70 84 70 72 Q70 60 60 60 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      ${tube("M54 82 Q52 90 54 96", c.body, c.line, 4)}${tube("M66 82 Q68 90 66 96", c.body, c.line, 4)}
-      <circle cx="60" cy="42" r="17" fill="${c.body}" stroke="${c.line}" stroke-width="2.8"/>
-      <path d="M44 42 L34 32 L47 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M76 42 L86 32 L73 46 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M46 40 Q46 26 60 26 Q74 26 74 40 Q68 33 60 34 Q52 33 46 40 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="50" rx="10" ry="6" fill="${B}"/>
-      ${ceye(53, 44, 4.4)}${ceye(67, 44, 4.4)}
-      <path d="M58 50 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 53, 3, INK)}
-      <circle cx="49" cy="50" r="2.2" fill="${HORN}" opacity=".4"/><circle cx="71" cy="50" r="2.2" fill="${HORN}" opacity=".4"/>
-    </g>`; },
-
-  // ── Kobold — little lizard-dog, snouted muzzle, small head-spikes, scaly belly, tapering tail (front)
-  kobold: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">
-      ${tube("M64 96 Q86 96 92 78 Q94 70 88 68", c.body, c.line, 6)}
-      <path d="M88 68 l6 -3 l-1 8 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M60 50 C50 50 45 56 45 66 C45 78 42 92 48 100 Q60 106 72 100 C78 92 75 78 75 66 C75 56 70 50 60 50 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M52 66 h16 M52 74 h16 M54 82 h12" stroke="${c.shade}" stroke-width="2" stroke-linecap="round" opacity=".65"/>
-      ${foot(50, 104, c, 7, 5)}${foot(70, 104, c, 7, 5)}
-      ${tube("M47 66 Q38 74 40 84", c.body, c.line, 5)}${fist(41, 86, c, 4.5)}
-      ${tube("M73 66 Q82 74 80 84", c.body, c.line, 5)}${fist(79, 86, c, 4.5)}
-      <path d="M46 30 l-4 -11 l9 7 Z M74 30 l4 -11 l-9 7 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M48 44 Q48 30 60 30 Q72 30 72 44 Q72 50 66 52 L66 59 Q60 63 54 59 L54 52 Q48 50 48 44 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M54 52 Q60 58 66 52 L66 59 Q60 63 54 59 Z" fill="${B}"/>
-      <ellipse cx="56" cy="57" rx="1.4" ry="1.1" fill="${INK}"/><ellipse cx="64" cy="57" rx="1.4" ry="1.1" fill="${INK}"/>
-      ${ceye(53, 42, 3.4)}${ceye(67, 42, 3.4)}
-    </g>`; },
-
-  // ── Bugbear — big hairy goblinoid, shaggy fur, pointed ears, broad nose, fangs (front)
-  bugbear: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      ${pom(30, 70, 11, c.body, c.line, 8, 2.6)}${pom(90, 70, 11, c.body, c.line, 8, 2.6)}
-    </g>
-    <g class="breathe">
-      ${pom(60, 82, 27, c.body, c.line, 13, 2.8)}
-      <ellipse cx="60" cy="86" rx="15" ry="13" fill="${c.shade}" opacity=".45"/>
-      ${pom(46, 104, 9, c.body, c.line, 7, 2.4)}${pom(74, 104, 9, c.body, c.line, 7, 2.4)}
-      <path d="M40 46 L26 30 L48 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M39 44 L30 33 L46 47 Z" fill="${c.shade}" opacity=".65"/>
-      <path d="M80 46 L94 30 L72 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M81 44 L90 33 L74 47 Z" fill="${c.shade}" opacity=".65"/>
-      ${pom(60, 48, 20, c.body, c.line, 11, 2.6)}
-      <ellipse cx="60" cy="54" rx="13" ry="10" fill="${B}"/>
-      ${ceye(53, 46, 4)}${ceye(67, 46, 4)}
-      <ellipse cx="60" cy="54" rx="3.4" ry="2.6" fill="${INK}"/>
-      <path d="M50 60 Q60 70 70 60 Q60 64 50 60 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M53 61 l2 5 l2 -5 Z M63 61 l2 5 l2 -5 Z" fill="${TUSK}"/>
-    </g>`; },
-
-  // ── Gremlin — small manic critter, big floppy bat-ears, back spikes, wide toothy grin, claws (front)
-  gremlin: (c) => { const B = belly(c), D = deepen(c.body, .18); return `
-    ${floorShadow(60, 112, 24)}
-    <g class="breathe">
-      <path d="M60 48 C50 48 45 54 45 64 C43 66 43 70 46 70 C45 82 42 94 48 100 Q60 106 72 100 C78 94 75 82 74 70 C77 70 77 66 75 64 C75 54 70 48 60 48 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M51 52 l-3 -6 l5 3 Z M60 50 l0 -7 l3 6 Z M69 52 l3 -6 l-5 3 Z" fill="${D}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      ${foot(50, 104, c, 7, 5)}${foot(70, 104, c, 7, 5)}
-      ${tube("M46 66 Q35 72 34 84", c.body, c.line, 5)}<path d="M34 84 l-3 5 m3 -5 l0 6 m0 -6 l3 5" stroke="${c.line}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      ${tube("M74 66 Q85 72 86 84", c.body, c.line, 5)}<path d="M86 84 l-3 5 m3 -5 l0 6 m0 -6 l3 5" stroke="${c.line}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <path d="M47 46 Q26 48 22 68 Q30 72 36 66 Q42 58 48 53 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M73 46 Q94 48 98 68 Q90 72 84 66 Q78 58 72 53 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M42 52 Q30 56 26 66 M78 52 Q90 56 94 66" fill="none" stroke="${c.shade}" stroke-width="1.4" opacity=".55"/>
-      <circle cx="60" cy="44" r="17" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      <ellipse cx="60" cy="50" rx="11" ry="7" fill="${B}"/>
-      ${ceye(53, 42, 4.6)}${ceye(67, 42, 4.6)}
-      <path d="M58 48 l-2 2 h4 Z" fill="${INK}"/>
-      <path d="M48 53 Q60 64 72 53 Q60 60 48 53 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M50 54 h20" stroke="${TUSK}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M53 54 v4 M58 54.5 v5 M63 54.5 v5 M68 54 v4" stroke="${c.line}" stroke-width="0.8"/>
-    </g>`; },
-
-  // ── Leprechaun — wee fellow, buckled top-hat, big curly beard, buttoned coat & belt (front)
-  leprechaun: (c) => { const B = belly(c), D = deepen(c.body, .2); return `
-    ${floorShadow(60, 112, 22)}
-    <g class="breathe">
-      <path d="M60 54 C50 54 46 60 46 70 C46 82 43 94 49 100 Q60 106 71 100 C77 94 74 82 74 70 C74 60 70 54 60 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M60 58 L60 100" stroke="${D}" stroke-width="1.6" opacity=".5"/>
-      <circle cx="60" cy="66" r="1.6" fill="${HORN}"/><circle cx="60" cy="74" r="1.6" fill="${HORN}"/>
-      <rect x="54" y="80" width="12" height="7" rx="1" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/><rect x="58" y="81.5" width="4" height="4" fill="${HORN}"/>
-      ${foot(50, 104, c, 7, 5)}${foot(70, 104, c, 7, 5)}
-      ${tube("M47 68 Q37 74 39 86", c.body, c.line, 5)}${fist(40, 88, c, 4.5)}
-      ${tube("M73 68 Q83 74 81 86", c.body, c.line, 5)}${fist(80, 88, c, 4.5)}
-      <circle cx="60" cy="44" r="15" fill="${B}" stroke="${c.line}" stroke-width="2.8"/>
-      ${pom(60, 56, 15, c.shade, c.line, 10, 2.4)}
-      <path d="M46 50 Q44 60 50 66 M74 50 Q76 60 70 66" fill="none" stroke="${c.shade}" stroke-width="4" stroke-linecap="round"/>
-      ${ceye(54, 42, 3.4)}${ceye(66, 42, 3.4)}
-      <ellipse cx="49" cy="48" rx="3" ry="2" fill="${HORN}" opacity=".4"/><ellipse cx="71" cy="48" rx="3" ry="2" fill="${HORN}" opacity=".4"/>
-      <path d="M58 46 l-2 2 h4 Z" fill="${INK}"/>
-      <g class="tail-wag">
-        <ellipse cx="60" cy="28" rx="20" ry="4.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4"/>
-        <rect x="48" y="11" width="24" height="18" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6"/>
-        <rect x="48" y="22" width="24" height="6" fill="${D}"/>
-        <rect x="55" y="22" width="10" height="6" fill="${HORN}" stroke="${c.line}" stroke-width="1.4"/>
-      </g>
-    </g>`; },
-
-  // ── Djinn — genie rising from a wisp of smoke, broad folded-arm torso, waist sash, topknot, hoops (float)
-  djinn: (c) => { const B = belly(c), D = deepen(c.body, .15); return `
-    ${floorShadow(60, 112, 22)}
-    <g class="tail-wag">
-      <path d="M48 74 Q40 90 48 102 Q53 95 57 102 Q60 96 63 102 Q67 95 72 102 Q80 88 72 74 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M54 84 Q60 90 66 84" fill="none" stroke="${D}" stroke-width="1.6" opacity=".55"/>
-    </g>
-    <g class="breathe">
-      <path d="M60 40 Q86 42 84 62 Q82 72 60 74 Q38 72 36 62 Q34 42 60 40 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M40 56 Q30 58 30 66 Q35 62 42 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M80 56 Q90 58 90 66 Q85 62 78 63 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="53" rx="16" ry="9" fill="${B}"/>
-      <path d="M42 60 Q60 70 78 60 Q74 66 60 67 Q46 66 42 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <rect x="45" y="70" width="30" height="7" rx="3" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-      <path d="M60 70 l-4 7 h8 Z" fill="${D}"/>
-      <circle cx="60" cy="28" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      ${tube("M60 16 L60 7", c.body, c.line, 3)}<circle cx="60" cy="6" r="3.6" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/>
-      <path d="M47 28 Q42 28 42 32 Q47 32 47 28 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.4"/>
-      <path d="M73 28 Q78 28 78 32 Q73 32 73 28 Z" fill="${HORN}" stroke="${c.line}" stroke-width="1.4"/>
-      ${ceye(54, 28, 3.6)}${ceye(66, 28, 3.6)}
-      <path d="M58 32 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 35, 2.4, INK)}
-      <path d="M55 38 Q60 44 65 38" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-    </g>`; },
-
-  // ── Will-o'-Wisp — floating flame spirit, glowing aura, cute face, trailing sparks (float)
-  willowisp: (c) => { const B = belly(c); return `
-    ${floorShadow(60, 114, 16)}
-    <ellipse cx="60" cy="58" rx="30" ry="34" fill="${GLOW}" opacity=".18"/>
-    <g class="tail-wag">
-      <circle cx="52" cy="98" r="3.5" fill="${c.body}" stroke="${c.line}" stroke-width="1.6"/>
-      <circle cx="66" cy="104" r="2.6" fill="${c.body}" stroke="${c.line}" stroke-width="1.4"/>
-    </g>
-    <g class="breathe">
-      <path d="M60 22 Q78 44 74 66 Q72 86 60 90 Q48 86 46 66 Q42 44 60 22 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M60 40 Q70 54 67 70 Q65 82 60 84 Q55 82 53 70 Q50 54 60 40 Z" fill="${B}"/>
-      <path d="M60 54 Q66 64 64 74 Q62 80 60 80 Q58 80 56 74 Q54 64 60 54 Z" fill="${FIRE2}" opacity=".85"/>
-      ${ceye(54, 62, 4)}${ceye(66, 62, 4)}
-      <path d="M55 71 Q60 76 65 71" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="49" cy="66" r="2.4" fill="${FIRE}" opacity=".3"/><circle cx="71" cy="66" r="2.4" fill="${FIRE}" opacity=".3"/>
-    </g>`; },
-
-  // ── Mandrake — pulled-up root creature, leafy sprout, forked root legs & arms, wailing knot face (front)
-  mandrake: (c) => { const B = belly(c), D = deepen(c.body, .18); return `
-    ${floorShadow(60, 112, 24)}
-    <g class="tail-wag">
-      <path d="M60 22 Q54 6 60 4 Q66 6 60 22 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M50 26 Q38 12 44 8 Q52 14 56 26 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M70 26 Q82 12 76 8 Q68 14 64 26 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-    </g>
-    <g class="breathe">
-      <path d="M60 28 C46 28 42 40 44 56 C45 70 40 78 42 88 Q46 96 52 90 Q54 100 60 100 Q66 100 68 90 Q74 96 78 88 Q80 78 75 70 Q78 40 60 28 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M50 82 L46 96 M60 88 L60 100 M70 82 L74 96" fill="none" stroke="${D}" stroke-width="2" stroke-linecap="round"/>
-      ${tube("M46 54 Q36 60 34 72", c.body, c.line, 5)}
-      ${tube("M74 54 Q84 60 86 72", c.body, c.line, 5)}
-      <ellipse cx="60" cy="56" rx="15" ry="14" fill="${B}"/>
-      <path d="M46 48 q6 -3 11 0 M63 48 q6 -3 11 0" fill="none" stroke="${c.line}" stroke-width="1.8" stroke-linecap="round"/>
-      ${ceye(53, 52, 4)}${ceye(67, 52, 4)}
-      <ellipse cx="60" cy="61" rx="5" ry="6" fill="${INK}"/>
-      <ellipse cx="60" cy="60" rx="2.4" ry="2.6" fill="${B}"/>
-    </g>`; },
-
-  // ── Homunculus — little alchemical humanoid, oversized head, body seams, glowing chest rune, topknot (front)
-  homunculus: (c) => { const B = belly(c), D = deepen(c.body, .15); return `
-    ${floorShadow(60, 112, 22)}
-    <g class="breathe">
-      <path d="M60 54 C51 54 47 60 47 68 C47 80 44 94 50 100 Q60 106 70 100 C76 94 73 80 73 68 C73 60 69 54 60 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M52 66 L68 66 M56 60 v40 M64 60 v40" fill="none" stroke="${D}" stroke-width="1" opacity=".5" stroke-dasharray="2 2"/>
-      <path d="M60 72 l6 6 l-6 6 l-6 -6 Z" fill="${GLOW}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${foot(51, 104, c, 6.5, 5)}${foot(69, 104, c, 6.5, 5)}
-      ${tube("M48 66 Q38 72 40 84", c.body, c.line, 4.5)}${fist(41, 86, c, 4)}
-      ${tube("M72 66 Q82 72 80 84", c.body, c.line, 4.5)}${fist(79, 86, c, 4)}
-      <circle cx="60" cy="40" r="18" fill="${c.body}" stroke="${c.line}" stroke-width="3"/>
-      ${tube("M60 22 L60 12", c.body, c.line, 3)}<circle cx="60" cy="11" r="3" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/>
-      <path d="M43 40 q-3 0 -3 3 M77 40 q3 0 3 3" fill="none" stroke="${D}" stroke-width="1.2" stroke-dasharray="2 2"/>
-      <ellipse cx="60" cy="46" rx="12" ry="8" fill="${B}"/>
-      ${ceye(53, 40, 4.6)}${ceye(67, 40, 4.6)}
-      <path d="M58 46 l-2 2 h4 Z" fill="${INK}"/>
-      ${smile(60, 49, 3, INK)}
-    </g>`; },
-
-  // ── Golem Knight — armoured construct, crested helm with glowing visor, pauldrons, greatsword (front)
-  golemknight: (c) => { const B = belly(c), D = deepen(c.body, .15), M = tint(c.body, .22); return `
-    ${floorShadow(60, 112, 30)}
-    <g class="tail-wag">
-      <path d="M80 70 L86 40 L92 40 L90 72 Z" fill="${M}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M83 40 L89 40 L86 24 Z" fill="${M}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <rect x="80" y="68" width="14" height="5" rx="1.5" fill="${c.shade}" stroke="${c.line}" stroke-width="2"/>
-    </g>
-    <g class="breathe">
-      <path d="M40 60 L58 55 L80 60 L84 92 L60 100 L36 92 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M52 60 L58 58 L66 60 L64 78 L56 78 Z" fill="${M}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="60" cy="68" r="2.6" fill="${GLOW}"/>
-      <path d="M42 90 L38 100 L48 100 Z M78 90 L72 100 L82 100 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M34 60 L24 66 L26 82 L38 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M86 60 L96 66 L94 82 L82 78 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>
-      <circle cx="30" cy="82" r="5" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <circle cx="90" cy="82" r="5" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M44 40 L60 34 L76 40 L78 54 Q60 60 42 54 Z" fill="${c.body}" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M44 46 L76 46 L74 52 Q60 56 46 52 Z" fill="${INK}"/>
-      <circle cx="53" cy="49" r="2.4" fill="${GLOW}"/><circle cx="67" cy="49" r="2.4" fill="${GLOW}"/>
-      <path d="M60 34 L60 26 M52 37 L48 30 M68 37 L72 30" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
-      <rect x="55" y="54" width="10" height="4" fill="${D}"/>
-    </g>`; },
+  // ── Ogre — a mountain of belly with a small low head, underbite tusks, topknot, fur loincloth and a spiked club over the shoulder
+  ogre: (c) => { const L = c.line, B = tint(c.body, .5);
+    return P("M92 66L82 22C82 8 104 6 108 18C110 32 102 50 100 66Z", WOOD, WOODL) + P("M84 24L74 20L83 32ZM107 22L114 16L109 32ZM86 40L78 40L87 48Z", IVORY, WOODL, 1.6) + S("M92 18C90 28 94 34 92 42M100 16C102 26 98 32 98 40", WOODL, 1.4, .6)
+    + breathe(P("M38 88C34 96 34 102 30 104C28 108 34 108 40 108L56 108L58 92ZM82 88C86 96 86 102 90 104C92 108 86 108 80 108L64 108L62 92Z", c.shade, L) + S("M36 107v-3M42 107.5v-3M78 107.5v-3M84 107v-3", L, 1.8)
+      + P("M60 42C82 40 96 52 96 74C96 92 82 98 60 98C38 98 24 92 24 74C24 52 38 40 60 42Z", c.body, L) + F("M60 58C76 58 84 66 84 78C84 90 74 94 60 94C46 94 36 90 36 78C36 66 46 58 60 58Z", B) + S("M60 82v2.5M42 62C46 66 52 66 56 63M78 62C74 66 68 66 64 63", L, 2) + S("M40 88C46 92 52 93 56 93", c.shade, 2)
+      + P("M27 86C44 94 76 94 93 86L90 95L84 93L80 103L72 97L64 108L58 98L48 104L42 96L34 98Z", "#a0623a", "#4d2f18", 2) + P("M54 89h12v7h-12Z", IVORY, "#4d2f18", 1.6))
+    + limb([[32, 54, 10], [18, 70, 9], [18, 88, 8]], c.body, L) + P("M10 88C6 98 12 104 19 103C27 103 29 96 26 87Z", c.body, L) + S("M14 98v4M20 98v4", L, 1.6) + limb([[86, 54, 10], [102, 70, 9], [98, 62, 7]], c.body, L) + P("M88 54C86 62 90 68 98 67C106 67 108 58 104 53C99 49 90 49 88 54Z", c.body, L) + S("M90 57h7M91 62h7", L, 1.6)
+    + tilt(P("M56 14C52 6 58 5 60 9C62 4 69 6 65 14Z", "#3a2a22", "#1c120d", 1.8) + P("M40 32C32 24 26 26 24 30C26 38 32 42 40 40ZM80 32C88 24 94 26 96 30C94 38 88 42 80 40Z", c.body, L, 2) + P("M60 12C74 12 82 22 82 36C84 50 76 58 60 58C44 58 36 50 38 36C38 22 46 12 60 12Z", c.body, L) + F("M44 46C52 42 68 42 76 46C76 54 70 56 60 56C50 56 44 54 44 46Z", B)
+      + orb(50, 31, 4.6, "#f2b632", L) + orb(70, 31, 4.6, "#f2b632", L) + P("M41 27C48 21 56 23 60 27C64 23 72 21 79 27C74 27 66 27 60 31C54 27 46 27 41 27Z", c.shade, L, 1.8) + P("M54 38C52 44 56 45 60 44C64 45 68 44 66 38C64 34 56 34 54 38Z", c.shade, L, 1.8) + S("M44 49Q60 53 76 49", L, 2.2) + P("M47 50L46 41L52 50.5ZM73 50L74 41L68 50.5Z", IVORY, L, 1.6)); },
+  // ── Troll — hunched bridge dweller, enormous drooping nose, moss and mushrooms growing on its back, knuckles on the ground, tufted tail
+  troll: (c) => { const L = c.line, B = tint(c.body, .4), M = "#8bb05a";
+    return wag(limb([[88, 88, 4], [104, 88, 3], [108, 72, 2]], c.shade, L) + P("M108 74C100 70 100 60 108 54C114 60 114 70 108 74Z", M, LEAFL, 2))
+    + breathe(P("M42 86L38 106L56 106L58 92ZM80 86L84 106L66 106L64 92Z", c.shade, L) + P("M22 72C20 36 44 16 70 22C94 28 100 54 94 78C92 94 78 98 58 97C34 97 24 90 22 72Z", c.body, L) + F("M46 72C54 66 72 68 76 80C74 92 60 94 50 92C42 88 40 78 46 72Z", B)
+      + P("M36 38C40 22 58 14 74 19C92 24 100 42 96 58L90 52L88 62L81 52L76 60L70 48L62 54L58 44L50 50L46 40Z", M, LEAFL, 2.2) + S("M80 34l3 5M66 28l2 5M88 44l2 4", LEAFL, 1.6) + at(84, 20, P("M-2.5 8L-2 -1L3 -1L3.5 8Z", IVORY, WOODL, 1.6) + P("M-9 0C-8 -11 9 -11 10 0Z", "#d8433a", WOODL, 1.8) + S("M-4 -4h.1M3 -6h.1M6 -2.5h.1", "#fff", 2.6)) + at(97, 34, P("M-2 6L-1.5 0L2 0L2.5 6Z", IVORY, WOODL, 1.4) + P("M-6 0C-5 -8 6 -8 7 0Z", "#d8433a", WOODL, 1.6)))
+    + limb([[88, 56, 9], [99, 76, 8], [94, 96, 7]], c.body, L) + P("M86 96C82 104 86 108 94 108C103 108 105 102 101 94Z", c.body, L) + S("M90 103v4M96 103v4", L, 1.6) + limb([[30, 62, 9], [17, 78, 8], [20, 96, 7]], c.body, L) + P("M13 95C8 102 11 108 19 108C28 108 30 102 27 95Z", c.body, L) + S("M16 103v4M22 103v4", L, 1.6)
+    + tilt(P("M26 42C14 34 8 36 7 42C10 52 18 56 27 54ZM68 42C76 34 84 34 86 40C84 50 76 55 68 54Z", c.body, L, 2) + P("M47 24C62 24 71 34 70 48C70 64 62 72 47 72C32 72 24 64 24 48C23 34 32 24 47 24Z", c.body, L) + orb(36, 43, 4.5, "#8ec641", L) + orb(58, 43, 4.5, "#8ec641", L) + P("M27 38C32 32 40 34 44 39C38 38 32 38 27 38ZM67 38C62 32 54 34 50 39C56 38 62 38 67 38Z", M, LEAFL, 1.8) + S("M32 63Q46 70 62 62", L, 2.2) + F("M38 65L40 59.5L42.5 66.5ZM55 65.5L56 60.5L59 63.5Z", IVORY)
+      + P("M42 40C40 50 34 56 36 62C38 68 48 69 52 64C56 58 53 48 52 40Z", tint(c.shade, .2), L, 2.2) + S("M40 63h.1M47 64h.1", L, 2.4) + P("M34 27C36 16 44 14 47 19C50 13 58 16 60 27L54 24L50 30L46 24L40 30Z", M, LEAFL, 2)); },
+  // ── Goblin — sneaky and scrawny, ears as wide as its reach, hooked nose, toothy grin, crooked dagger up and loot sack behind
+  goblin: (c) => { const L = c.line, B = tint(c.body, .5);
+    return P("M74 68C82 58 102 62 108 78C114 96 106 107 90 107C76 107 70 94 70 82Z", "#b98a55", WOODL) + P("M76 70C72 62 78 57 84 60C88 62 86 68 82 70Z", "#b98a55", WOODL, 2) + S("M74 70L86 67", WOODL, 2.6) + S("M92 84C98 88 99 96 95 101M80 90C80 96 83 100 87 102", WOODL, 1.6, .6) + `<circle cx="93" cy="105" r="3.5" fill="${GOLD}" stroke="${GOLDL}" stroke-width="1.4"/><circle cx="103" cy="106" r="3" fill="${GOLD}" stroke="${GOLDL}" stroke-width="1.4"/>`
+    + breathe(limb([[50, 88, 6], [42, 97, 5], [44, 103, 4]], c.body, L) + limb([[68, 88, 6], [76, 97, 5], [72, 103, 4]], c.body, L) + P("M46 100C38 100 32 104 34 108L50 108L50 101ZM70 100C78 100 84 104 82 108L68 108L67 101Z", c.shade, L, 2) + P("M59 58C72 58 76 72 74 86L70 94L46 94L43 86C42 72 46 58 59 58Z", c.body, L) + P("M46 64L60 72L72 63L75 84L70 98L62 92L56 99L48 92L42 95L43 82Z", "#7a4f33", "#3a2213", 2) + S("M44 82Q59 88 75 82", "#3a2213", 3.4) + P("M55 82h8v6h-8Z", GOLD, GOLDL, 1.4))
+    + limb([[74, 68, 5], [84, 76, 4], [80, 68, 4]], c.body, L) + P("M20 66L12 48L8 30C18 34 24 46 26 62Z", STEEL, STEELL, 2) + S("M12 36L21 58", "#fff", 1.8, .8) + P("M16 69L29 61L31 65L18 73Z", GOLD, GOLDL, 1.6) + limb([[46, 68, 5], [34, 82, 4.5], [26, 72, 4.5]], c.body, L)
+    + tilt(P("M38 34C28 22 16 18 6 20C10 36 22 48 40 48ZM80 34C90 22 102 18 112 20C108 36 96 48 78 48Z", c.body, L) + F("M34 36C27 29 20 25 13 24.5C17 33 25 41 35 43ZM84 36C91 29 98 25 105 24.5C101 33 93 41 83 43Z", c.shade) + `<circle cx="104" cy="35" r="3.5" fill="none" stroke="${GOLD}" stroke-width="2"/>`
+      + P("M59 12C73 12 82 21 82 35C82 48 74 60 59 62C44 60 36 48 36 35C36 21 45 12 59 12Z", c.body, L) + orb(48, 33, 6, "#ffcf33", L, 1) + orb(70, 33, 6, "#ffcf33", L, 1) + S("M39 25L54 28M79 25L64 28", L, 2.8) + P("M41 45C52 50 66 50 77 45C75 55 68 59 59 59C50 59 43 55 41 45Z", "#5a1d28", L, 2) + F("M45 47.5L47 52L50 48.7ZM53 49.5L55 53.5L57.5 49.5ZM62 49.5L64 53.5L66 49ZM69 48.5L71 52L73.5 47ZM51 57.5L53 53.5L55 58.5ZM62 58.5L64 54L67 57Z", "#fff")
+      + P("M55 33C54 41 50 45 54 48C58 50 65 48 66 44C66 40 63 38 63 33Z", c.shade, L, 2) + S("M55 14C54 10 56 8 59 7M61 13C62 10 65 9 67 9", L, 2) + F("M48 17a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM71 22a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0Z", c.shade)); },
+  // ── Imp — cheeky little devil in mid-air, curved horns, bat wings, spade-tipped tail, three-pronged fork, one fang out
+  imp: (c) => { const L = c.line, B = tint(c.body, .6), R = "#d8433a", w = bat([48, 66], [26, 44], [[11, 48], [12, 66], [24, 76]], [48, 80], c.shade, c.body, L);
+    return wag(w) + wag(mirror(w)) + wag(limb([[62, 92, 4], [76, 102, 3], [90, 96, 2.4], [92, 86, 2]], c.body, L) + P("M92 88C84 86 84 80 86 74C90 78 91 75 93 71C96 75 98 78 103 75C102 83 100 88 92 88Z", R, "#6b1616", 2))
+    + breathe(limb([[52, 88, 6.5], [46, 97, 5], [50, 104, 4]], c.body, L) + limb([[68, 88, 6.5], [73, 95, 5], [68, 102, 4]], c.body, L) + P("M54 101C48 100 40 104 42 108C46 110 54 109 56 106ZM65 99C71 98 79 102 77 106C73 108 65 107 63 104Z", c.shade, L, 2) + P("M60 58C74 58 78 72 76 84C74 94 68 97 60 97C52 97 46 94 44 84C42 72 46 58 60 58Z", c.body, L) + F("M60 68C68 68 70 76 69 84C68 91 64 93 60 93C56 93 52 91 51 84C50 76 52 68 60 68Z", B) + S("M60 85v2", L, 2))
+    + S("M100 104L94 54", "#5a2020", 5.2) + S("M100 104L94 54", R, 2.8) + P("M93 58C84 58 82 50 82 40L87 46L87 50L91 52L90 36L93 31L96 36L97 51L100 49L99 44L103 38C105 48 103 57 95 58Z", R, "#6b1616", 1.8) + limb([[74, 68, 5], [85, 76, 4.5], [96, 72, 4.5]], c.body, L) + limb([[46, 68, 5], [36, 78, 4.5], [42, 88, 4]], c.body, L)
+    + tilt(P("M44 22C34 20 31 14 35 8C39 13 46 13 53 17ZM76 22C86 20 89 14 85 8C81 12 74 12 67 17Z", R, "#6b1616", 2) + P("M38 36C30 28 22 27 16 30C20 40 28 46 39 46ZM82 36C90 28 98 27 104 30C100 40 92 46 81 46Z", c.body, L) + F("M35 38C30 33 26 31 21 32C25 38 30 41 36 42ZM85 38C90 33 94 31 99 32C95 38 90 41 84 42Z", "#e98a8a", .7) + P("M60 13C75 13 84 23 84 37C84 52 75 62 60 62C45 62 36 52 36 37C36 23 45 13 60 13Z", c.body, L)
+      + orb(49, 37, 6.5, "#f06a2a", L, 1) + orb(71, 37, 6.5, "#f06a2a", L, 1) + S("M41 27C46 26 51 28 54 31M79 26C74 24 69 26 66 30", L, 2.8) + P("M57 44L63 44L60 47.5Z", c.shade, L, 1.6) + P("M46 49C54 53 66 53 74 48C72 56 66 58.5 60 58.5C54 58.5 48 56 46 49Z", "#5a1d28", L, 2) + F("M50 51L52 55L54.5 52ZM68 51L66 55L64 52Z", "#fff") + F("M53 57C56 54.5 64 54.5 67 57C63 58.5 57 58.5 53 57Z", "#ff7f8f") + P("M56 13C54 8 60 9 60 6.5C64 8 66 10 64 13.5Z", c.shade, L, 1.8)); },
+  // ── Satyr — merry goat-legged piper: curled ram's horns, goatee, shaggy fur trousers, cloven hooves, pan flute at his lips
+  satyr: (c) => { const L = c.line, B = tint(c.body, .4), H = deepen(c.body, .4);
+    return wag(P("M76 74C84 66 94 68 98 62C101 72 94 84 78 84Z", c.body, L))
+    + breathe(P("M44 70C34 80 36 90 42 94C44 98 42 100 42 103L54 103C55 96 58 92 60 86C62 92 65 96 66 103L78 103C78 100 76 98 78 94C84 90 86 80 76 70Z", c.body, L) + P("M41 101L55 101L56 108L49 108L48 105L47 108L39 108ZM65 101L79 101L81 108L73 108L72 105L71 108L64 108Z", "#4a3f3a", "#1f1815", 1.8) + S("M44 78l4 5l4 -4M42 88l4 4l4 -4M68 78l4 5l4 -4M70 88l4 4l4 -4M57 78l3 4l3 -4", c.shade, 2) + S("M42 100l3 -4l3 4l3 -4l3 4M66 100l3 -4l3 4l3 -4l3 4", L, 1.6)
+      + P("M60 50C74 50 78 56 77 64L75 74L69 72L65 77L60 72L55 77L51 72L45 74L43 64C42 56 46 50 60 50Z", SKIN, SKINL) + S("M50 62C53 64 56 64 58 62M70 62C67 64 64 64 62 62M60 68v2", SKINL, 1.6))
+    + tilt(P("M42 32C32 28 24 30 20 34C24 41 33 43 42 41ZM78 32C88 28 96 30 100 34C96 41 87 43 78 41Z", SKIN, SKINL, 2) + P("M60 13C74 13 81 23 80 36C79 48 71 56 60 56C49 56 41 48 40 36C39 23 46 13 60 13Z", SKIN, SKINL) + P("M39 34C36 18 46 8 60 9C74 8 84 18 81 34C76 30 74 24 68 22C62 27 50 27 46 24C43 27 41 30 39 34Z", H, L, 2) + P("M50 48C52 58 56 60 60 68C64 60 68 58 70 48C66 52 54 52 50 48Z", H, L, 2)
+      + orb(51, 35, 5, "#7a9e3a", SKINL) + orb(69, 35, 5, "#7a9e3a", SKINL) + S("M44 28C48 25 52 25 55 28M76 28C72 25 68 25 65 28", H, 2.6) + S("M58 42Q60 44 62 42", SKINL, 2) + F("M42 42a3.5 2.5 0 1 0 7 0a3.5 2.5 0 1 0 -7 0ZM71 42a3.5 2.5 0 1 0 7 0a3.5 2.5 0 1 0 -7 0Z", "#e8836a", .5)
+      + two(limb([[47, 20, 5.5], [36, 12.5, 5.5], [23, 16, 5], [21, 27, 4], [30, 31, 2.5]], "#d9c7a0", "#6b5530", 2) + S("M42 10L40 19M31 9L32 18M19 14L27 19M17 24L24 24M24 33L25 27", "#6b5530", 1.6)))
+    + at(0, 6, P("M44 48L76 48L76 56L73 56L73 60L68 60L68 64L62 64L62 68L56 68L56 72L50 72L50 76L44 76Z", "#d9a05a", WOODL, 2) + S("M50 48V72M56 48V68M62 48V64M68 48V60", WOODL, 1.6) + S("M44 53L76 53", "#a03a2a", 2.6)) + limb([[80, 60, 5.5], [90, 73, 4.5], [76, 67, 4]], SKIN, SKINL) + limb([[42, 60, 5.5], [30, 75, 4.5], [44, 73, 4]], SKIN, SKINL)
+    + S("M99 44V30L108 27V40", GOLD, 2.4) + F("M93 45a3.5 2.6 0 1 0 7 0a3.5 2.6 0 1 0 -7 0ZM102 41a3.5 2.6 0 1 0 7 0a3.5 2.6 0 1 0 -7 0Z", GOLD); },
+  // ── Centaur — proud archer: strong horse body stepping forward, human chest with a strap, drawn bow and quiver
+  centaur: (c) => { const L = c.line, H = deepen(c.body, .5), K = "#4a3f3a", hleg = (k, f) => { const [x, y] = k[k.length - 1]; return limb(k, f, L) + P(`M${x - 5} ${y}L${x + 5} ${y}L${x + 7} ${y + 8}L${x - 6} ${y + 8}Z`, K, "#1f1815", 1.8); };
+    return wag(P("M22 62C10 60 6 72 8 86C10 92 8 96 7 99C16 98 21 90 20 82C20 74 24 72 27 68Z", H, L)) + hleg([[34, 78, 7], [40, 88, 5], [38, 99, 4]], c.shade) + hleg([[70, 76, 7], [80, 84, 5], [76, 94, 4]], c.shade)
+    + S("M62 24L54 52", WOODL, 9) + S("M62 24L54 52", WOOD, 5.5)
+    + breathe(P("M22 70C22 58 32 56 46 58C52 58 56 56 58 52L78 52C84 62 84 76 76 84C68 90 56 86 46 86C30 88 22 84 22 70Z", c.body, L) + F("M34 80C44 83 58 82 68 83C62 87 54 86 46 86C40 86 36 84 34 80Z", tint(c.body, .5)) + S("M30 62C26 68 26 76 30 80", c.shade, 2.4) + hleg([[29, 76, 8.5], [22, 88, 5.5], [25, 99, 4.5]], c.body) + hleg([[66, 78, 8], [63, 88, 5], [62, 99, 4.5]], c.body)
+      + P("M68 32C80 32 84 40 82 50C82 56 80 60 78 62L72 60L68 65L63 60L57 62C55 54 54 48 55 42C56 36 60 32 68 32Z", SKIN, SKINL) + S("M59 34L79 58", WOODL, 4) + S("M62 48C65 50 68 50 69 48M75 46C77 47 79 46 80 45", SKINL, 1.6))
+    + S("M99 12L87 44L99 76", "#efe9d8", 1.6) + S("M98 10C104 14 104 24 108 30C113 38 113 50 108 58C104 64 104 74 98 78", WOODL, 5) + S("M98 10C104 14 104 24 108 30C113 38 113 50 108 58C104 64 104 74 98 78", WOOD, 2.4) + S("M88 44L112 44", WOODL, 2.2) + limb([[80, 40, 5], [94, 45, 4], [107, 44, 4.2]], SKIN, SKINL) + limb([[60, 40, 5], [66, 54, 4.5], [86, 45, 4]], SKIN, SKINL)
+    + tilt(P("M56 14C48 18 46 32 50 44C54 42 56 38 58 34L82 26C84 14 76 6 67 7C62 7 58 9 56 14Z", H, L, 2) + P("M70 11C80 11 85 17 84 26C84 34 79 39 72 39C63 39 58 33 58 25C58 17 62 11 70 11Z", SKIN, SKINL) + P("M57 24C56 12 64 7 72 8C80 8 85 14 85 20C80 20 76 17 73 15C70 19 62 19 60 25Z", H, L, 1.8) + P("M61 31C64 35 80 35 83 30C83 38 78 42 72 42C66 42 62 38 61 31Z", H, L, 1.8) + F("M69 34Q73 37 77 34Z", "#fff") + orb(68, 25, 3.4, "#5a8fc4", SKINL) + orb(78, 25, 3.4, "#5a8fc4", SKINL) + S("M64 20L71 20.5M82 20L76 20.5", H, 2.2) + P("M60 26C55 21 52 22 51 24C53 29 56 31 60 31Z", SKIN, SKINL, 1.6)); },
+  // ── Harpy — half woman, half bird of prey: feathered arms spread wide, feather hair crest, sharp talons, sly smile
+  harpy: (c) => { const L = c.line, SK = tint(c.body, .8), H = deepen(c.body, .3), T = tint(c.body, .5);
+    const w = [[118, 32, 7], [136, 38, 7.5], [154, 42, 8], [171, 42, 8], [188, 42, 7.5], [205, 45, 7]].map(([a, l, z], i) => quill(50, 62, a, l, z, i % 2 ? c.body : c.shade, L)).join("") + [[130, 24], [152, 26], [174, 27], [196, 28], [212, 29]].map(([a, l]) => quill(52, 61, a, l, 6.5, T, L)).join("");
+    return wag([60, 75, 90, 105, 120].map((a, i) => quill(60, 80, a, 27, 6, i % 2 ? c.shade : c.body, L)).join("")) + wag(w) + wag(mirror(w))
+    + breathe(two(limb([[53, 86, 6.5], [48, 95, 4], [47, 100, 2.5]], c.body, L) + S("M47 100L40 107M47 100L46 109M47 100L53 107M47 100L42 100", "#6b4a10", 5) + S("M47 100L40 107M47 100L46 109M47 100L53 107M47 100L42 100", GOLD, 2.6)) + P("M60 50C70 50 74 58 73 70C73 84 68 92 60 92C52 92 47 84 47 70C46 58 50 50 60 50Z", c.body, L) + P("M51 53C54 50 66 50 69 53C70 60 67 64 60 66C53 64 50 60 51 53Z", SK, L, 1.8) + S("M52 70l3 4l3 -4M62 70l3 4l3 -4M57 78l3 4l3 -4", T, 2.2))
+    + tilt([-150, -125, -100, -80, -55, -30].map((a, i) => quill(60, 26, a, [24, 22, 19, 19, 22, 24][i], 5.5, i % 2 ? H : c.body, L)).join("") + P("M40 34C34 44 36 54 42 60C46 56 47 50 48 44L72 44C73 50 74 56 78 60C84 54 86 44 80 34Z", H, L, 2) + P("M60 16C73 16 79 24 78 36C77 47 70 54 60 55C50 54 43 47 42 36C41 24 47 16 60 16Z", SK, L) + P("M41 36C40 20 50 12 60 14C70 12 80 20 79 36C74 32 73 27 67 25L64 30L60 25L56 30L53 25C47 27 46 32 41 36Z", H, L, 2)
+      + orb(51.5, 37, 4.8, "#f2a922", L) + orb(68.5, 37, 4.8, "#f2a922", L) + S("M45 32C49 30 53 31 56 33M75 32C71 30 67 31 64 33M46 36L43 34M74 36L77 34", L, 2.2) + S("M59 43.5L61 43.5", L, 2) + S("M54 48Q60 52 67 46.5", "#a03048", 2.4)); },
+  // ── Gargoyle — carved guardian hunched on a church plinth, stone wings up, ram horns, knuckles over the edge, cracks and lichen
+  gargoyle: (c) => { const L = c.line, B = tint(c.body, .4), PL = tint(c.shade, .3), w = bat([46, 56], [28, 18], [[9, 26], [8, 46], [16, 62], [28, 70]], [44, 76], c.shade, c.body, L);
+    return wag(w) + wag(mirror(w)) + P("M16 95L104 95L104 101L98 102L98 109L22 109L22 102L16 101Z", PL, L) + S("M22 102L98 102M40 105h12M66 105h14", L, 1.8, .7) + wag(limb([[82, 88, 5], [98, 88, 4], [106, 76, 3], [100, 68, 2]], c.shade, L) + P("M101 71L92 66L99 57L107 64Z", c.shade, L, 2))
+    + breathe(P("M36 68C22 70 18 84 24 95L50 95L50 80ZM84 68C98 70 102 84 96 95L70 95L70 80Z", c.shade, L) + P("M60 46C76 46 86 56 84 72C82 88 74 94 60 94C46 94 38 88 36 72C34 56 44 46 60 46Z", c.body, L) + S("M48 66C52 70 57 70 60 66C63 70 68 70 72 66M52 78h16M54 85h12", c.shade, 2.2) + two(limb([[40, 58, 8.5], [32, 74, 7], [44, 88, 6]], c.body, L) + P("M36 88C33 96 36 102 40 101C42 104 46 104 48 101C52 102 55 97 53 88Z", c.body, L) + S("M41 95L40 101M48 95L48 101", L, 1.8))
+      + S("M76 60L70 64L73 70L68 74M44 80L40 77", L, 1.5, .8) + F("M26 80C30 76 34 78 33 82C30 85 27 84 26 80ZM78 84C82 81 86 83 84 87C81 89 78 88 78 84ZM26 98C32 95 40 96 42 99C38 102 30 102 26 98Z", "#9dbd6a", .9))
+    + tilt(two(P("M44 26C32 24 26 14 31 5C36 14 46 14 53 20Z", B, L, 2) + S("M33 16L38 13M38 21L43 17", L, 1.5) + P("M40 38L22 32L27 41L24 48L40 48Z", c.shade, L, 2)) + P("M60 15C74 15 81 24 81 36C82 44 78 48 75 52C71 60 66 62 60 62C54 62 49 60 45 52C42 48 38 44 39 36C39 24 46 15 60 15Z", c.body, L) + F("M60 44C68 44 73 47 71 53C68 59 65 60 60 60C55 60 52 59 49 53C47 47 52 44 60 44Z", B)
+      + P("M40 31C47 27 55 29 60 34C65 29 73 27 80 31C80 36 74 37 70 36C66 35 63 38 60 40C57 38 54 35 50 36C46 37 40 36 40 31Z", c.shade, L, 1.8) + `<g class="blink"><circle cx="50" cy="39" r="4.2" fill="#ffe27a" stroke="${L}" stroke-width="1.6"/><circle cx="70" cy="39" r="4.2" fill="#ffe27a" stroke="${L}" stroke-width="1.6"/><circle cx="50.5" cy="39" r="1.6" fill="${INK}"/><circle cx="69.5" cy="39" r="1.6" fill="${INK}"/></g>` + P("M55 45C55 41 65 41 65 45C64 49 56 49 55 45Z", c.shade, L, 1.6) + S("M48 53Q60 57 72 53", L, 2) + F("M51 54L53 48.5L55.5 55ZM69 54L67 48.5L64.5 55Z", IVORY) + S("M66 17L64 22L67 26", L, 1.5, .8)); },
+  // ── Treant — old walking tree with a kindly bark face, round leafy crown with apples, branch arms and gripping roots
+  treant: (c) => { const L = c.line, T = tint(c.body, .3);
+    const puff = (x, y, r, f = LEAF) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${LEAFL}" stroke-width="2.2"/>`, sprig = (x, y, a) => leaf(x, y, a - 40, 13) + leaf(x, y, a + 40, 13) + leaf(x, y, a, 15);
+    return [[34, 32, 15], [86, 32, 15], [28, 44, 11], [92, 44, 11]].map((p) => puff(...p, "#5f9038")).join("")
+    + breathe(S("M42 66C32 66 26 72 20 66M28 70L20 78", L, 10) + S("M78 66C90 68 96 60 98 57M90 63L98 69", L, 10) + sprig(21, 65, 215) + sprig(21, 78, 150) + sprig(98, 57, -40) + sprig(98, 69, 20) + S("M42 66C32 66 26 72 20 66M28 70L20 78M78 66C90 68 96 60 98 57M90 63L98 69", c.body, 5.6)
+      + P("M42 40C44 60 42 76 38 86C32 94 22 96 14 104C22 108 32 104 38 102C38 105 36 107 34 109C44 110 50 106 54 101C56 105 58 108 62 110C66 107 67 104 68 101C72 106 78 110 88 109C86 107 84 105 84 102C90 105 98 108 106 104C98 96 88 94 82 86C78 76 76 60 78 40Z", c.body, L) + S("M46 78C46 86 44 92 38 98M54 84C54 90 54 94 52 98M66 84C66 90 68 94 70 98M74 78C74 86 78 92 82 96M47 44C48 50 47 54 46 58M73 44C72 50 73 54 74 58", c.shade, 2.2) + P("M60 85C64 85 66 88 65 92C63 95 57 95 55 92C54 88 56 85 60 85Z", deepen(c.body, .6), L, 1.8))
+    + tilt(P("M48 32C38 34 34 24 42 20C40 10 54 5 60 11C68 4 82 10 78 20C88 24 84 36 74 33C70 40 52 40 48 32Z", LEAF, LEAFL, 2.2) + puff(44, 36, 9) + puff(76, 36, 9) + puff(60, 34, 9) + S("M50 18C52 14 56 13 58 16M66 16C69 12 73 14 73 18M38 26C38 22 41 20 44 22M80 27C83 26 86 28 86 31M56 28C58 25 62 25 64 28", "#b5d97f", 2.2) + `<g fill="#e0483c" stroke="#7a1d16" stroke-width="1.6"><circle cx="34" cy="38" r="4.2"/><circle cx="88" cy="40" r="4.2"/><circle cx="70" cy="22" r="4"/></g>`
+      + orb(51, 56, 5, "#e2a93a", L) + orb(69, 56, 5, "#e2a93a", L) + P("M43 51C47 45 54 47 57 51C52 51 48 52 43 51ZM77 51C73 45 66 47 63 51C68 51 72 52 77 51Z", T, L, 1.8) + P("M57 56C56 62 53 65 56 68C59 70 63 70 65 67C66 64 63 62 63 56Z", T, L, 1.8) + S("M49 71Q60 79 71 71", L, 2.6) + S("M46 63l3 1M74 63l-3 1", L, 1.6)); },
+  // ── Nymph — spirit of the spring rising from the water by a lotus, very long flowing hair, flower crown, gown of leaves
+  nymph: (c) => { const L = c.line, SK = tint(c.body, .8), H = tint(c.body, .3), fl = (x, y, z, f) => at(x, y, [0, 72, 144, 216, 288].map((a) => `<circle cx="${n(3.4 * Math.cos(a * Math.PI / 180))}" cy="${n(3.4 * Math.sin(a * Math.PI / 180))}" r="2.8" fill="${f}" stroke="#a4476f" stroke-width="1"/>`).join("") + `<circle r="2.2" fill="${GOLD}"/>`, z);
+    return `<ellipse cx="60" cy="101" rx="50" ry="9" fill="#6fc6e8" stroke="#2c7ea3" stroke-width="2.2"/>` + S("M22 101C30 104 36 104 42 102M80 104C88 105 96 103 100 100M50 107h20", "#dff5ff", 1.8)
+    + wag(P("M60 14C38 12 30 28 32 46C34 60 22 68 24 84C18 86 16 94 24 98C34 102 44 96 48 88L72 88C76 96 86 102 96 98C104 94 102 86 96 84C98 68 86 60 88 46C90 28 82 12 60 14Z", H, L) + S("M36 60C36 72 28 78 32 92M42 68C44 80 38 86 40 94M84 60C84 72 92 78 88 92M78 68C76 80 82 86 80 94", c.shade, 2, .8))
+    + breathe(P("M53 50L53 60C46 62 45 68 46 74L74 74C75 68 74 62 67 60L67 50Z", SK, L) + P("M46 68C50 72 56 72 60 69C64 72 70 72 74 68C74 76 72 80 74 86C80 94 82 98 84 102C76 107 44 107 36 102C38 98 40 94 46 86C48 80 46 76 46 68Z", LEAF, LEAFL, 2.2) + leaf(48, 80, 105, 24, 6) + leaf(72, 80, 75, 24, 6, "#6a9d3c") + leaf(60, 80, 90, 27, 7, "#97c85e") + leaf(54, 80, 97, 26, 6, "#6a9d3c") + leaf(66, 80, 83, 26, 6) + S("M46 81Q60 86 74 81", GOLD, 2.8))
+    + limb([[48, 65, 4.5], [38, 76, 3.8], [45, 88, 3]], SK, L, 2) + limb([[72, 65, 4.5], [86, 72, 3.8], [94, 62, 3]], SK, L, 2) + fl(96, 57, 1.2, "#ffd0e4")
+    + at(28, 97, P("M-14 0C-12 -8 -6 -8 -4 -4C-4 -10 -2 -13 0 -15C2 -13 4 -10 4 -4C6 -8 12 -8 14 0C8 5 -8 5 -14 0Z", "#ff9fc6", "#a4476f", 1.8) + S("M-4 -4C-4 0 -2 2 0 3C2 2 4 0 4 -4", "#a4476f", 1.5))
+    + tilt(P("M60 17C74 17 80 26 79 37C78 48 70 55 60 55C50 55 42 48 41 37C40 26 46 17 60 17Z", SK, L) + P("M41 40C36 24 46 12 60 13C74 12 84 24 79 40C76 34 74 29 70 25C64 30 50 30 45 28C43 32 42 36 41 40Z", H, L, 2) + P("M42 38C36 34 33 35 32 37C34 42 38 45 43 44ZM78 38C84 34 87 35 88 37C86 42 82 45 77 44Z", SK, L, 1.8)
+      + orb(51, 38, 5, "#3fae8a", L) + orb(69, 38, 5, "#3fae8a", L) + S("M46 34L43 32M74 34L77 32M47 30.5C50 29 53 29 55 31M73 30.5C70 29 67 29 65 31", L, 1.8) + F("M43.5 45a3.5 2.2 0 1 0 7 0a3.5 2.2 0 1 0 -7 0ZM69.5 45a3.5 2.2 0 1 0 7 0a3.5 2.2 0 1 0 -7 0Z", "#ff8fb0", .6) + S("M59.5 44h1", L, 1.8) + S("M56 48.5Q60 51.5 64 48.5", "#b03a5c", 2.2)
+      + leaf(46, 20, 200, 12) + leaf(74, 20, -20, 12) + leaf(56, 15, 235, 9) + leaf(64, 15, -55, 9) + fl(46, 21, 1.1, "#ffd0e4") + fl(60, 16, 1.3, "#fff") + fl(74, 21, 1.1, "#ffd0e4")); },
+  // ── Pixie — thumb-sized prankster zipping by on dragonfly wings, acorn cap, wild hair, one eye winking, trailing gold dust
+  pixie: (c) => { const L = c.line, H = c.body, W = "#cdf3ff", WL = "#4b93ab", w = quill(58, 66, 205, 48, 8, W, WL, 2) + quill(58, 68, 178, 44, 7, W, WL, 2) + S("M56 65L18 47.5M56 67.5L18 69.5M36 48L32 60M28 46L25 56M34 64L32 74", WL, 1.2, .7);
+    return wag(w) + wag(mirror(quill(62, 64, 212, 46, 8, W, WL, 2) + S("M60 63L26 42M40 47L34 53", WL, 1.2, .7)))
+    + S("M42 104C30 106 16 100 13 87M46 98C40 98 36 94 34 90", GOLD, 5, .3) + F("M22 98l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5ZM34 88l1 2.5l2.5 1l-2.5 1l-1 2.5l-1 -2.5l-2.5 -1l2.5 -1ZM12 84l1 2.5l2.5 1l-2.5 1l-1 2.5l-1 -2.5l-2.5 -1l2.5 -1Z", GOLD)
+    + breathe(limb([[56, 86, 5], [44, 93, 4], [34, 102, 3]], SKIN, SKINL, 2) + limb([[64, 86, 5], [68, 95, 4], [58, 100, 3.5]], SKIN, SKINL, 2) + P("M40 98C36 96 30 98 27 104C24 105 22 109 26 109C32 110 38 107 41 103ZM62 95C56 94 52 98 48 98C45 100 47 104 52 104C58 105 63 104 64 100Z", LEAF, LEAFL, 1.8)
+      + P("M60 56C70 56 73 62 72 72C74 80 80 84 82 90L74 88L70 95L64 89L58 95L54 88L46 90C46 84 48 78 49 72C48 62 51 56 60 56Z", H, L) + P("M52 60C54 66 66 66 68 60L71 68L64 74L60 69L55 74L49 68Z", LEAF, LEAFL, 1.8) + S("M50 78Q60 82 72 78", c.shade, 2.4))
+    + limb([[51, 65, 4], [40, 74, 3.6], [47, 80, 3.2]], SKIN, SKINL, 2) + limb([[70, 65, 4], [84, 66, 3.6], [94, 56, 3.2]], SKIN, SKINL, 2) + S("M94 62L99 40", LEAFL, 2.6) + `<circle cx="100" cy="34" r="8" fill="#fff" opacity=".5"/>` + S("M100 34L100 25M100 34L93 28M100 34L107 28M100 34L91.5 35M100 34L108.5 35M100 34L95 41M100 34L105 41", "#fff", 1.8) + `<circle cx="100" cy="34" r="2.6" fill="${WOOD}"/>`
+    + tilt(P("M38 30C28 34 30 44 24 48C32 50 34 56 32 62C40 60 46 58 50 54L72 54C76 58 82 58 88 60C86 54 88 48 94 46C88 42 90 34 82 30Z", H, L, 2) + P("M42 40C32 34 28 28 26 30C26 40 34 47 43 47ZM78 40C88 34 92 28 94 30C94 40 86 47 77 47Z", SKIN, SKINL, 2) + P("M60 20C75 20 81 30 80 40C79 52 70 59 60 59C50 59 41 52 40 40C39 30 45 20 60 20Z", SKIN, SKINL) + P("M40 40C38 28 46 21 60 21C74 21 82 28 80 40L74 33L70 37L64 31L57 37L52 32L46 39Z", H, L, 2)
+      + P("M60 25C76 25 88 28 87 22C84 12 74 8 60 8C46 8 36 12 33 22C32 28 44 25 60 25Z", WOOD, WOODL) + S("M39 20L46 25M44 14L55 25M52 10L66 25M61 9L76 24M71 10L83 23M81 20L75 25M76 14L65 25M68 10L54 25M58 9L45 24", WOODL, 1.1, .6) + P("M58 9C57 6 60 5.5 63 6.5L62.5 10Z", WOOD, WOODL, 1.6)
+      + orb(51, 43, 5.4, "#4a9b4f", SKINL) + S("M64 44Q69.5 39 75 44", SKINL, 2.8) + S("M46 37L43 35.5M75 45.5L78 44", SKINL, 1.8) + F("M42.5 50a3.5 2.4 0 1 0 7 0a3.5 2.4 0 1 0 -7 0ZM70.5 50a3.5 2.4 0 1 0 7 0a3.5 2.4 0 1 0 -7 0Z", "#e8836a", .6) + S("M59 47h1.5", SKINL, 2) + P("M54 51C58 53 64 52 67 49C67 55 63 57 60 57C57 57 55 55 54 51Z", "#8a2a38", SKINL, 1.6)); },
+  // ── Kobold — small scaly miner with a dog-like snout, candle stuck on its hard hat, pickaxe on the shoulder and a sack of ore
+  kobold: (c) => { const L = c.line, B = tint(c.body, .6);
+    return wag(limb([[72, 88, 7], [88, 98, 5.5], [102, 94, 4], [108, 82, 1.8]], c.body, L)) + S("M94 38L62 92", WOODL, 6.5) + S("M94 38L62 92", WOOD, 3.5) + P("M78 24C92 24 106 36 110 52C102 46 98 44 94 43L88 40C84 36 80 32 78 24Z", STEEL, STEELL, 2.2)
+    + breathe(limb([[50, 88, 7.5], [43, 97, 6], [45, 103, 4]], c.shade, L) + limb([[70, 88, 7.5], [76, 97, 6], [74, 103, 4]], c.shade, L) + P("M46 100C36 99 30 105 33 108L51 108L51 101ZM74 100C84 99 90 105 87 108L69 108L69 101Z", c.body, L, 2) + S("M37 105.5v2.5M42 105.5v2.5M78 105.5v2.5M83 105.5v2.5", IVORY, 2)
+      + P("M60 56C74 56 80 70 78 84C76 94 70 98 60 98C50 98 44 94 42 84C40 70 46 56 60 56Z", c.body, L) + F("M60 60C68 60 71 72 70 84C69 92 66 95 60 95C54 95 51 92 50 84C49 72 52 60 60 60Z", B) + P("M46 62C40 72 40 82 43 92L54 94C51 84 50 72 53 60ZM74 62C80 72 80 82 77 92L66 94C69 84 70 72 67 60Z", "#8a4f33", "#3f2213", 2) + S("M43 87Q60 93 77 87", "#3f2213", 3.2) + P("M56 87h8v6.5h-8Z", GOLD, GOLDL, 1.4))
+    + limb([[76, 68, 5.5], [87, 74, 4.5], [81, 62, 4.5]], c.body, L) + limb([[44, 68, 5.5], [32, 78, 4.5], [28, 88, 4.5]], c.body, L) + P("M20 88C18 86 26 84 36 87C38 90 34 90 34 92C42 98 40 108 28 108C15 108 13 98 21 92C22 90 20 90 20 88Z", "#b98a55", WOODL, 2) + P("M22 86L25 80L30 83L33 79L36 86Z", "#59d0ff", "#1d6d92", 1.6)
+    + tilt(P("M40 40C28 36 20 40 16 48C24 54 34 54 42 50ZM80 40C92 36 100 40 104 48C96 54 86 54 78 50Z", c.body, L) + F("M38 43C31 41 26 43 22 47C28 50 35 50 40 47.5ZM82 43C89 41 94 43 98 47C92 50 85 50 80 47.5Z", c.shade) + P("M60 20C75 20 83 28 83 40C83 48 79 50 77 55C74 65 68 69 60 69C52 69 46 65 43 55C41 50 37 48 37 40C37 28 45 20 60 20Z", c.body, L) + F("M60 48C69 48 74 53 73 58C71 64 66 67 60 67C54 67 49 64 47 58C46 53 51 48 60 48Z", B)
+      + orb(48, 42, 5.5, "#ffb02e", L, 1) + orb(72, 42, 5.5, "#ffb02e", L, 1) + P("M54 50C54 46 66 46 66 50C66 54 62 55 60 55C58 55 54 54 54 50Z", INK, L, 1) + S("M56 49L58 48.5", "#fff", 1.4) + S("M60 55V58M49 59Q55 63 60 58Q65 63 71 59", L, 2) + F("M51 60.5L52 65L54.5 61.5ZM69 60.5L68 65L65.5 61.5Z", "#fff") + S("M55 36l2 2l2 -2M61 36l2 2l2 -2", c.shade, 1.8)
+      + P("M34 34C36 18 48 13 60 13C72 13 84 18 86 34C78 30 70 29 60 29C50 29 42 30 34 34Z", "#d9a03a", GOLDL, 2.2) + S("M60 14V28.5", GOLDL, 1.8, .6) + P("M56 20L56 11.5C56 10 64 10 64 11.5L64 20C62 22 58 22 56 20Z", IVORY, "#8d8a80", 1.6) + P("M56.5 12C54 7 59 8 60 4.5C65 7 65 11 63.5 12Z", GOLD, "#a63a0c", 1.4)); },
+  // ── Bugbear — huge shaggy ambusher, half bear and half goblin: ragged fur, bat-like ears, blunt nose, morningstar swinging
+  bugbear: (c) => { const L = c.line, B = tint(c.body, .4), H = tint(c.body, .6);
+    return S("M16 88L30 42", WOODL, 7) + S("M16 88L30 42", WOOD, 4) + S("M30 42C30 34 24 32 22 28", STEELL, 3.4) + P("M20 6L23 12L30 10L28 17L34 20L28 24L30 31L23 28L19 34L16 28L9 30L11 23L6.5 19L12 16L10 9L17 12Z", STEEL, STEELL, 1.8) + `<circle cx="20" cy="20" r="7.5" fill="#9aa7b3" stroke="${STEELL}" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="1.8" fill="#fff"/>`
+    + breathe(P("M42 86L36 102C32 106 34 108 38 108L58 108L59 92ZM78 86L84 102C88 106 86 108 82 108L62 108L61 92Z", c.shade, L) + S("M39 104v4M45 104v4M75 104v4M81 104v4", H, 2.2)
+      + P("M60 40C78 40 90 50 94 62L89 63L95 74L89 75L93 86L86 86L86 95L78 92L74 100L67 95L60 102L53 95L46 100L42 92L34 95L34 86L27 86L31 75L25 74L31 63L26 62C30 50 42 40 60 40Z", c.body, L) + F("M60 60C72 60 78 70 76 80L71 80L70 88L64 86L60 92L56 86L50 88L49 80L44 80C42 70 48 60 60 60Z", B) + S("M36 70l3 5l4 -4M77 88l3 -5l4 3M80 66l3 5l3 -4", c.shade, 2.2)
+      + P("M34 58C52 74 72 82 90 82L91 88C70 88 48 80 31 64Z", "#6b4a33", "#2b1a10", 2) + P("M58 72L68 76L66 85L56 81Z", GOLD, GOLDL, 1.6))
+    + P("M84 52C96 50 106 62 107 76L111 80L106 82L108 92C108 102 92 102 92 92L94 82L89 78L92 72C86 68 82 62 84 52Z", c.body, L) + S("M95 95L94 101M100 96L100 102M105 95L106 101", H, 2.4) + P("M36 52C24 50 16 58 15 66L10 68L14 71C12 78 16 84 24 82C32 80 32 72 28 68L36 64Z", c.body, L) + S("M14 73h6M14 78h6", L, 1.6)
+    + tilt(two(P("M42 38C34 24 36 12 42 8C52 12 56 20 56 28Z", c.body, L) + F("M44 32C39 23 40 16 43 13C48 17 51 22 51 27Z", H)) + P("M60 16C74 16 82 24 83 36L87 40L82 42L85 49L79 50L79 57L72 56L68 62L60 59L52 62L48 56L41 57L41 50L35 49L38 42L33 40L37 36C38 24 46 16 60 16Z", c.body, L) + F("M60 40C70 40 74 45 73 50C70 56 66 57 60 57C54 57 50 56 47 50C46 45 50 40 60 40Z", H)
+      + orb(48, 34, 5, "#f2612a", L) + orb(72, 34, 5, "#f2612a", L) + P("M38 30C44 24 52 26 57 32L53 31L52 34L48 30L46 33L43 29ZM82 30C76 24 68 26 63 32L67 31L68 34L72 30L74 33L77 29Z", c.shade, L, 1.6) + P("M53 41C53 36 67 36 67 41C67 46 63 47 60 47C57 47 53 46 53 41Z", INK, L, 1.2) + S("M56.5 40L59 39.5", "#fff", 1.6) + S("M60 47v2M49 50Q60 55 71 50", L, 2.2) + F("M51.5 51.5L53 46.5L55.5 52.5ZM68.5 51.5L67 46.5L64.5 52.5Z", "#fff")); },
+  // ── Gremlin — machine wrecker with bat ears, aviator goggles, needle grin, spanner in one hand and a stolen gear in the other
+  gremlin: (c) => { const L = c.line, B = tint(c.body, .6), gear = (x, y, r) => `<g fill="${STEEL}" stroke="${STEELL}" stroke-width="1.8">` + P(Array.from({ length: 32 }, (_, i) => { const R = i % 4 < 2 ? r : r * .76, a = (i - .5) * Math.PI / 16; return `${i ? "L" : "M"}${n(x + R * Math.cos(a))} ${n(y + R * Math.sin(a))}`; }).join("") + "Z", STEEL, STEELL, 1.8) + `<circle cx="${x}" cy="${y}" r="${n(r * .35)}" fill="#5b6672"/></g>`;
+    return wag(limb([[70, 92, 4], [86, 102, 3], [98, 98, 2]], c.shade, L) + P("M96 100L102 90L110 96L104 104Z", c.shade, L, 1.8))
+    + breathe(limb([[50, 86, 7], [40, 94, 5.5], [44, 102, 4]], c.body, L) + limb([[70, 86, 7], [80, 94, 5.5], [76, 102, 4]], c.body, L) + P("M46 99C36 98 28 104 31 108L50 108L51 101ZM74 99C84 98 92 104 89 108L70 108L69 101Z", c.shade, L, 2) + S("M36 105v3M42 105v3M78 105v3M84 105v3", L, 1.6) + P("M60 56C73 56 78 70 76 84C74 93 69 97 60 97C51 97 46 93 44 84C42 70 47 56 60 56Z", c.body, L) + F("M60 62C68 62 70 72 69 82C68 90 65 93 60 93C55 93 52 90 51 82C50 72 52 62 60 62Z", B) + S("M54 76Q60 79 66 76M54 83Q60 86 66 83", c.shade, 1.8))
+    + S("M20 60L32 92", STEELL, 7.5) + S("M20 60L32 92", STEEL, 4.2) + P("M24 64C15 66 8 60 9 51L16 55L20 53L20 46C28 47 32 55 28 62Z", STEEL, STEELL, 2) + limb([[46, 66, 5.5], [34, 80, 4.5], [27, 78, 5]], c.body, L) + limb([[74, 66, 5.5], [87, 78, 4.5], [95, 72, 4.5]], c.body, L) + gear(99, 62, 11.5)
+    + tilt(two(P("M42 42C30 46 14 38 7 16C14 18 17 14 21 11C24 15 28 15 32 13C34 18 40 22 46 24Z", c.body, L) + F("M40 38C28 38 18 30 13 20C18 20 21 17 23 15.5C29 24 35 31 42 33Z", "#f0a184", .8) + S("M36 36C28 32 22 26 18 20", L, 1.3, .5)) + P("M60 14C75 14 83 24 82 37C84 52 74 62 60 62C46 62 36 52 38 37C37 24 45 14 60 14Z", c.body, L)
+      + orb(49, 38, 6.5, "#54c043", L, 1) + orb(71, 38, 6.5, "#54c043", L, 1) + P("M42 48C52 54 68 54 78 48C78 56 70 60 60 60C50 60 42 56 42 48Z", "#4a1a24", L, 2) + F("M44 49.5L46.5 54L49 51.3L51.5 55.5L54 52.2L57 56.5L60 52.5L63 56.5L66 52.2L68.5 55.5L71 51.3L73.5 54L76 49.5C68 53 52 53 44 49.5Z", "#fff") + S("M57.5 45h.1M62.5 45h.1", L, 2.4)
+      + S("M38 27Q60 20 82 27", "#5a3a22", 5) + `<g fill="#8fd8ef" stroke="#5a3a22" stroke-width="3"><circle cx="50" cy="22" r="8"/><circle cx="70" cy="22" r="8"/></g>` + S("M46 21L50 17M66 21L70 17", "#fff", 2.2)); },
+  // ── Leprechaun — tall buckled hat, big ginger beard, tailcoat in the coat colour, four-leaf clover and an overflowing pot of gold
+  leprechaun: (c) => { const L = c.line, G = "#e8792b", GL = "#8f3f10", coin = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="3" fill="#ffe27a" stroke="${GOLDL}" stroke-width="1.4"/>`;
+    return breathe(P("M40 92L38 102C32 102 28 106 30 108L48 108L52 94ZM58 94L58 108L76 108C78 104 72 102 67 102L68 92Z", IVORY, "#6b6458", 2) + P("M38 101C31 101 26 104 28 108.5L49 108.5L49 101ZM57 101L57 108.5L77 108.5C79 104 74 101 67 101Z", "#2f2a28", "#151211", 2) + P("M38 102.5h8v4h-8ZM59 102.5h8v4h-8Z", "none", GOLD, 1.8)
+      + P("M53 56C70 56 76 66 76 78C78 86 80 92 82 97L66 95L53 97L40 95L24 97C26 92 28 86 30 78C30 66 36 56 53 56Z", c.body, L) + P("M46 60L60 60L61 95L45 95Z", tint(c.body, .7), L, 1.8) + P("M34 84L72 84L72.5 90L33.5 90Z", "#3a2a22", "#1c120d", 1.6) + P("M48 82h10v10h-10Z", GOLD, GOLDL, 1.8) + F("M51 85h4v4h-4Z", "#3a2a22"))
+    + limb([[34, 66, 6.5], [20, 72, 5.5], [16, 60, 5]], c.body, L) + `<circle cx="16" cy="53" r="5" fill="${SKIN}" stroke="${SKINL}" stroke-width="2"/>` + S("M16 52L17 40", LEAFL, 2.4) + at(17, 32, [0, 90, 180, 270].map((a) => at(0, 0, P("M0 0C-7 -3 -7 -10 -3 -10C-1 -10 0 -8 0 -7C0 -8 1 -10 3 -10C7 -10 7 -3 0 0Z", "#58b04a", "#235c1c", 1.6), 1, a + 45)).join(""), .9)
+    + P("M76 84C70 90 70 108 82 109L102 109C114 108 114 90 108 84Z", "#3b4048", "#16191d", 2.4) + F("M78 90C76 96 78 102 82 105C79 99 80 94 82 90Z", "#7b8694") + P("M74 80L110 80L110 86L74 86Z", "#4c535d", "#16191d", 2) + P("M76 80C76 72 84 70 88 66C94 62 100 68 103 71C108 73 109 77 108 80Z", GOLD, GOLDL, 2) + [[84, 77], [95, 77], [90, 71], [103, 76]].map((a) => coin(...a)).join("") + limb([[72, 66, 6.5], [82, 74, 5.5], [80, 80, 4.5]], c.body, L) + `<circle cx="79" cy="82" r="4.5" fill="${SKIN}" stroke="${SKINL}" stroke-width="2"/>`
+    + tilt(P("M33 42C25 38 23 42 24 46C26 50 30 52 34 51ZM73 42C81 38 83 42 82 46C80 50 76 52 72 51Z", SKIN, SKINL, 2) + P("M53 28C68 28 75 36 74 46C73 56 66 62 53 62C40 62 33 56 32 46C31 36 38 28 53 28Z", SKIN, SKINL) + P("M33 36C28 48 30 64 38 72C44 78 48 80 53 82C58 80 62 78 68 72C76 64 78 48 73 36C72 46 69 50 64 51C60 48 56 48 53 51C50 48 46 48 42 51C37 50 34 46 33 36Z", G, GL, 2.2) + S("M40 60C42 66 46 70 48 72M66 60C64 66 60 70 58 72M53 66V74", GL, 1.6, .6) + P("M46 56Q53 63 60 56Q53 59 46 56Z", "#fff", GL, 1.6)
+      + orb(45, 41, 4.6, "#3f9a4c", SKINL) + orb(61, 41, 4.6, "#3f9a4c", SKINL) + S("M39 35.5L48 34.5M67 35.5L58 34.5", G, 3) + P("M49 46C49 42 57 42 57 46C57 50 49 50 49 46Z", "#f2a07a", SKINL, 1.6) + F("M35 47a3 2.2 0 1 0 6 0a3 2.2 0 1 0 -6 0ZM65 47a3 2.2 0 1 0 6 0a3 2.2 0 1 0 -6 0Z", "#e8836a", .6)
+      + P("M36 30L34 9C40 6 66 6 72 9L70 30Z", c.body, L) + P("M35.5 22L70.5 22L70 30L36 30Z", "#2f2a28", "#151211", 1.6) + P("M47 20h12v11h-12Z", GOLD, GOLDL, 1.8) + F("M50.5 23.5h5v4h-5Z", "#2f2a28") + P("M24 30C30 27 76 27 82 30C84 34 78 36 74 35C62 32 44 32 32 35C28 36 22 34 24 30Z", c.body, L, 2.2)); },
+  // ── Djinn — mighty spirit pouring from a golden lamp: smoke tail, folded arms with a gold cuff, turban with jewel, pointed beard
+  djinn: (c) => { const L = c.line, B = tint(c.body, .4), T = tint(c.body, .8), H = "#2c2633";
+    return wag(P("M40 72C36 82 44 88 56 90C66 92 66 96 58 98L64 104C78 102 84 92 76 86C72 82 80 78 80 72Z", c.body, L) + S("M48 78C54 84 66 84 70 90M46 84C50 88 58 88 64 91", B, 2.2)) + P("M24 92C16 86 10 86 7 88C10 90 12 96 20 102C26 107 34 109 42 109L62 109C74 109 80 104 82 100L82 95C70 92 34 90 24 92Z", GOLD, GOLDL) + P("M81 95C92 86 106 92 100 100C96 106 84 104 78 104", "none", GOLDL, 6) + S("M81 95C92 86 106 92 100 100C96 106 84 104 78 104", GOLD, 2.4) + S("M28 97C40 95 60 96 74 98", "#fff3b0", 2.2) + P("M38 109L66 109L70 113L34 113Z", GOLD, GOLDL, 1.8) + `<circle cx="52" cy="102" r="3" fill="#e0445c" stroke="#7a1526" stroke-width="1.4"/>`
+    + breathe(P("M60 46C78 44 90 50 90 60C88 70 82 76 78 80L42 80C38 76 32 70 30 60C30 50 42 44 60 46Z", c.body, L) + P("M38 74C50 80 70 80 82 74L80 83C70 88 50 88 40 83Z", "#c0392b", "#6b1616", 2) + P("M55 77h10v9h-10Z", GOLD, GOLDL, 1.6)
+      + limb([[32, 56, 9.5], [22, 70, 8], [44, 72, 6], [66, 66, 5]], c.body, L) + limb([[88, 56, 9.5], [98, 70, 8], [78, 73, 6], [54, 69, 5]], c.body, L) + P("M70 65L77 65.5L77 80L69 78Z", GOLD, GOLDL, 1.8) + S("M52 66h5M51 70h5", L, 1.6))
+    + tilt(P("M42 34C36 31 33 34 34 39C35 43 39 45 43 44ZM78 34C84 31 87 34 86 39C85 43 81 45 77 44Z", c.body, L, 2) + `<circle cx="37" cy="48" r="3.5" fill="none" stroke="${GOLD}" stroke-width="2.2"/><circle cx="83" cy="48" r="3.5" fill="none" stroke="${GOLD}" stroke-width="2.2"/>` + P("M60 16C74 16 80 24 79 36C78 48 71 55 60 55C49 55 42 48 41 36C40 24 46 16 60 16Z", c.body, L) + orb(51, 35, 4.8, "#ffd24a", L) + orb(69, 35, 4.8, "#ffd24a", L) + P("M42 30C47 25 53 27 57 31C52 30 47 30 42 30ZM78 30C73 25 67 27 63 31C68 30 73 30 78 30Z", H, H, 1.2)
+      + S("M58 41L62 41", L, 2.4) + P("M60 45C54 42 46 45 41 41C44 48 52 50 60 48C68 50 76 48 79 41C74 45 66 42 60 45Z", H, "#120e18", 1.2) + S("M55 51Q60 54 65 51", "#fff", 2) + P("M54 53L60 68L66 53C63 56 57 56 54 53Z", H, "#120e18", 1.4)
+      + P("M38 29C32 18 42 8 60 8C78 8 88 18 82 29C76 24 68 22 60 22C52 22 44 24 38 29Z", T, L) + S("M42 23C48 14 58 10 68 9M52 21C60 14 70 12 78 14M66 22C72 18 78 17 83 20", L, 1.6, .6) + P("M60 14L65 20L60 27L55 20Z", "#e0445c", "#7a1526", 1.8)); },
+  // ── Will-o-Wisp — ghost light of the marsh: a tall flame with a shy smiling face, holding a lantern, small sparks circling it
+  willowisp: (c) => { const L = c.line, B = tint(c.body, .5), W = tint(c.body, .9), sp = (x, y, z, a) => at(x, y, P("M0 -10C6 -4 6 5 0 6C-6 5 -7 -2 -2 -5C-1 -7 -1 -8 0 -10Z", B, L, 1.8) + F("M0 -3C3 0 2 4 0 4C-3 3 -2 0 0 -3Z", "#fff"), z, a);
+    return `<ellipse cx="58" cy="62" rx="50" ry="48" fill="${c.body}" opacity=".2"/><ellipse cx="58" cy="64" rx="40" ry="40" fill="${c.body}" opacity=".2"/>` + sp(20, 34, 1.1, -14) + sp(98, 28, 1.2, 16) + sp(16, 84, .8, -20)
+    + breathe(P("M58 7C74 22 92 38 90 64C89 82 78 90 72 94C76 98 78 102 86 104C74 112 60 106 56 100C52 106 42 108 36 102C42 101 43 97 42 94C32 88 24 78 26 62C28 50 36 46 36 34C42 36 44 42 44 46C54 36 60 24 58 7Z", c.body, L) + F("M59 24C68 36 82 46 81 65C80 80 70 88 58 88C44 88 34 78 35 64C36 56 41 52 43 46C46 50 46 54 46 57C56 48 61 38 59 24Z", B) + F("M59 44C66 52 73 58 72 68C71 78 66 82 58 82C49 82 43 76 44 67C45 62 48 61 49 57C52 60 52 62 52 64C57 58 60 52 59 44Z", W)
+      + P("M28 66C20 66 16 70 14 76C20 80 28 78 32 74Z", c.body, L, 2))
+    + `<g class="blink"><ellipse cx="49" cy="64" rx="5.5" ry="7.5" fill="${INK}"/><ellipse cx="69" cy="64" rx="5.5" ry="7.5" fill="${INK}"/><circle cx="47.3" cy="61" r="2.2" fill="#fff"/><circle cx="67.3" cy="61" r="2.2" fill="#fff"/></g>` + S("M54 73Q59 78 64 73", INK, 2.4) + F("M38 72a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0ZM72 72a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0Z", "#ff8f6a", .7)
+    + P("M96 74L92 70C92 62 104 62 104 70L100 74", "none", STEELL, 2.4) + P("M88 76L108 76L106 99L90 99Z", "#fff2b0", STEELL, 2.2) + F("M98 80C103 86 103 95 98 96C93 95 93 88 96 86C97 84 98 82 98 80Z", "#ffb02e") + S("M94 77V98M102 77V98", STEELL, 1.4, .7) + P("M86 76L98 70L110 76ZM88 99L108 99L110 104L86 104Z", STEEL, STEELL, 2) + limb([[86, 60, 6], [95, 57, 5], [98, 65, 4]], c.body, L, 2); },
+  // ── Mandrake — freshly pulled root baby, mouth wide in its famous wail, leafy crown with purple flowers, root arms and legs, soil flying
+  mandrake: (c) => { const L = c.line, B = tint(c.body, .4), fl = (x, y, a) => at(x, y, P("M0 2C-7 -1 -8 -8 -5 -11L-2 -8L0 -12L2 -8L5 -11C8 -8 7 -1 0 2Z", "#b06ae0", "#54267a", 1.8) + S("M0 -2h.1", GOLD, 3.2), 1, a);
+    return wag([[205, 38, 9], [232, 33, 9], [308, 33, 9], [335, 38, 9]].map(([a, l, w]) => quill(60, 34, a, l, w, LEAF, LEAFL, 2)).join("") + quill(60, 34, 252, 29, 8, "#97c85e", LEAFL, 2) + quill(60, 34, 288, 29, 8, "#97c85e", LEAFL, 2) + S("M56 32L30 20M57 30L42 12M63 30L78 12M64 32L90 20M59 30L53 12M61 30L67 12", LEAFL, 1.4) + fl(46, 26, -40) + fl(74, 26, 40) + fl(60, 21, 0))
+    + breathe(limb([[38, 66, 7], [24, 62, 5.5], [16, 50, 4], [18, 40, 1.5]], c.body, L) + S("M18 54L10 50M22 60L13 64", L, 5) + S("M18 54L10 50M22 60L13 64", c.body, 2) + limb([[82, 66, 7], [96, 62, 5.5], [104, 50, 4], [102, 40, 1.5]], c.body, L) + S("M102 54L110 50M98 60L107 64", L, 5) + S("M102 54L110 50M98 60L107 64", c.body, 2)
+      + limb([[50, 90, 8], [42, 99, 5.5], [32, 103, 3.5], [24, 100, 1.5]], c.body, L) + limb([[70, 90, 8], [77, 99, 5.5], [87, 104, 3.5], [96, 101, 1.5]], c.body, L)
+      + P("M60 30C76 30 86 40 86 56C88 66 82 74 82 80C82 92 72 98 60 98C48 98 38 92 38 80C38 74 32 66 34 56C34 40 44 30 60 30Z", c.body, L) + F("M42 80C42 90 50 95 60 95C70 95 78 90 78 80C72 86 48 86 42 80Z", B) + S("M40 46C44 44 48 44 50 45M80 46C76 44 72 44 70 45M37 60h6M83 60h-6M41 78C45 80 49 80 51 79M79 80C75 82 72 82 70 81M56 90h8M46 88h5", c.shade, 2.2))
+    + tilt(orb(48, 52, 6, "#8b5fd0", L) + orb(72, 52, 6, "#8b5fd0", L) + S("M40 47L52 43M80 47L68 43", L, 2.6) + P("M60 60C69 60 72 66 71 73C70 80 66 83 60 83C54 83 50 80 49 73C48 66 51 60 60 60Z", "#5a1d28", L, 2.2) + F("M53 78C56 73 64 73 67 78C65 81 63 82 60 82C57 82 55 81 53 78Z", "#ff7f8f") + F("M55 61.5h10l-1 3.5h-8Z", "#fff") + F("M43 60C46 63 45 67 42.5 67C40 67 39.5 63 43 60ZM77 60C80 63 80 67 77.5 67C75 67 74 63 77 60Z", "#8fdcff"))
+    + F("M12 107a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0ZM52 107a5 2.6 0 1 0 10 0a5 2.6 0 1 0 -10 0ZM102 108a3.5 2.2 0 1 0 7 0a3.5 2.2 0 1 0 -7 0ZM38 109a3 1.6 0 1 0 6 0a3 1.6 0 1 0 -6 0ZM74 109a3 1.6 0 1 0 6 0a3 1.6 0 1 0 -6 0Z", "#6b4a33"); },
+  // ── Homunculus — tiny big-headed being grown in an alchemist's flask, hands pressed to the glass, glowing brew, cork and stand
+  homunculus: (c) => { const L = c.line, B = tint(c.body, .5), GL = "#7fa9b8", Q = "#7fe0a0", QL = "#2f7d4c";
+    return P("M24 100L34 92L86 92L96 100L96 108L24 108Z", WOOD, WOODL) + S("M30 102h20M58 104h28", WOODL, 1.6, .6) + P("M48 12L48 34C26 40 12 52 12 68C12 86 32 100 60 100C88 100 108 86 108 68C108 52 94 40 72 34L72 12Z", "#dff3f8", GL, 2.6) + F("M15 62C24 58 32 65 42 62C54 58 64 65 76 62C88 58 96 64 105 62C108 84 88 97 60 97C32 97 12 84 15 62Z", Q) + S("M15 62C24 58 32 65 42 62C54 58 64 65 76 62C88 58 96 64 105 62", QL, 1.8, .7)
+    + breathe(limb([[54, 88, 4.5], [47, 93, 3.5], [40, 92, 2.5]], c.body, L, 2) + limb([[66, 88, 4.5], [73, 93, 3.5], [80, 92, 2.5]], c.body, L, 2) + P("M60 70C68 70 71 76 70 84C69 91 65 93 60 93C55 93 51 91 50 84C49 76 52 70 60 70Z", c.body, L) + F("M60 78C64 78 66 81 65 86C64 90 62 91 60 91C58 91 56 90 55 86C54 81 56 78 60 78Z", B) + limb([[52, 77, 3.6], [38, 82, 3.2], [27, 76, 3]], c.body, L, 2) + limb([[68, 77, 3.6], [82, 82, 3.2], [93, 76, 3]], c.body, L, 2) + S("M27 76L20 74M27 75L22 69M27 75L28 68M93 76L100 74M93 75L98 69M93 75L92 68", L, 4.4) + S("M27 76L20 74M27 75L22 69M27 75L28 68M93 76L100 74M93 75L98 69M93 75L92 68", c.body, 2.2))
+    + tilt(P("M37 58C28 54 26 60 28 65C31 69 35 68 39 66ZM83 58C92 54 94 60 92 65C89 69 85 68 81 66Z", c.body, L, 2) + P("M60 36C78 36 86 46 84 58C83 69 74 75 60 75C46 75 37 69 36 58C34 46 42 36 60 36Z", c.body, L) + S("M52 41C56 38 58 42 62 40C66 38 68 42 72 43M50 45C54 44 56 46 58 45", c.shade, 2) + orb(48, 58, 7.5, "#e2a93a", L) + orb(72, 58, 7.5, "#e2a93a", L) + S("M58.5 64h.1M61.5 64h.1", L, 1.8) + S("M54 69Q60 73 66 69", L, 2) + S("M60 36C58 32 62 31 60 27", L, 2.2))
+    + `<g fill="#fff" opacity=".7"><circle cx="24" cy="84" r="2.6"/><circle cx="96" cy="86" r="2"/><circle cx="34" cy="70" r="2"/><circle cx="90" cy="66" r="1.6"/><circle cx="44" cy="80" r="1.5"/></g>` + S("M20 60C24 50 32 44 42 41M54 18V32", "#fff", 4, .8) + P("M44 14L76 14L76 20L44 20Z", "#dff3f8", GL, 2.2) + P("M50 7L70 7L68 17L52 17Z", "#c99a62", WOODL, 2) + S("M56 10h2M63 12h2", WOODL, 1.6); },
+  // ── Golem Knight — empty suit of enchanted plate: glowing visor and chest rune, tall plume, great sword and lion-gold shield
+  golemknight: (c) => { const L = c.line, M = c.body, B = tint(c.body, .4), D = c.shade, E = "#7fe9ff", EL = "#1f7c99";
+    return wag(P("M58 18C54 8 66 4 78 8C92 12 98 24 94 38C88 32 84 32 80 34C82 26 72 20 58 18Z", "#d8433a", "#6b1616") + S("M66 12C78 14 86 22 88 30", "#ff9a86", 2))
+    + P("M98 72L95 22L101 10L107 22L104 72Z", STEEL, STEELL, 2.2) + S("M101 20V68", "#fff", 1.8) + P("M88 70L114 70L114 76L88 76Z", GOLD, GOLDL, 1.8) + P("M98 76h6v14h-6Z", "#6b4a33", "#2b1a10", 1.8) + `<circle cx="101" cy="93" r="3.6" fill="${GOLD}" stroke="${GOLDL}" stroke-width="1.6"/>`
+    + breathe(P("M42 84L40 98L58 98L60 88L62 98L80 98L78 84Z", D, L) + P("M41 92C40 100 34 102 33 108L57 108L58 92ZM79 92C80 100 86 102 87 108L63 108L62 92Z", M, L) + S("M41 99L57 99M63 99L79 99", L, 1.6) + P("M36 54C46 46 74 46 84 54C86 66 82 78 78 84L42 84C38 78 34 66 36 54Z", M, L) + F("M42 56C46 53 52 52 57 52L57 80L46 80C42 74 40 64 42 56Z", B, .8) + S("M60 50V84", L, 1.8) + P("M38 80L82 80L85 93L72 90L60 96L48 90L35 93Z", D, L) + S("M52 81L51 91M68 81L69 91", L, 1.6) + P("M60 58L66 65L60 73L54 65Z", E, EL, 2))
+    + limb([[88, 60, 7], [98, 70, 6], [101, 82, 6]], D, L) + P("M94 77C94 74 108 74 108 77L107 88C104 90 98 90 95 88Z", M, L, 2) + S("M96 81h10M96 85h10", L, 1.4) + P("M76 48C88 42 100 50 99 64C92 66 84 64 78 60Z", M, L) + S("M80 53C87 50 94 54 96 60", B, 2.4) + P("M44 48C32 42 20 50 21 64C28 66 36 64 42 60Z", M, L) + S("M40 53C33 50 26 54 24 60", B, 2.4)
+    + P("M8 62C18 62 24 58 28 55C32 58 38 62 48 62C49 82 42 96 28 105C14 96 7 82 8 62Z", STEEL, STEELL, 2.6) + P("M14 67C20 66 25 64 28 62C31 64 36 66 42 67C42 82 37 91 28 98C19 91 14 82 14 67Z", "#c0392b", "#6b1616", 1.8) + P("M28 68L31 76L39 76L33 81L35 89L28 84L21 89L23 81L17 76L25 76Z", GOLD, GOLDL, 1.6)
+    + tilt(P("M60 12C74 12 81 22 81 34L80 48C74 56 66 58 60 58C54 58 46 56 40 48L39 34C39 22 46 12 60 12Z", M, L) + F("M46 26C48 19 53 16 58 16L57 26Z", B, .9) + P("M39 30L60 25L81 30L79 40L64 40L60 55L56 40L41 40Z", D, L, 2) + P("M44 33L57 31L57 37L45 37ZM76 33L63 31L63 37L75 37Z", "#141a22", L, 1.2) + `<g class="blink">` + S("M48 34.5L54 34M72 34.5L66 34", E, 3.6) + `</g>` + S("M46 45v5M50 45v7M74 45v5M70 45v7", L, 2) + P("M58 12L62 12L62 27L60 30L58 27Z", GOLD, GOLDL, 1.6)); },
 };
-
-export const ROSTER_FANTASYBEASTS = [
-  { n: "Ogre",        e: "👹", tier: 3, float: false },
-  { n: "Troll",       e: "🧌", tier: 3, float: false },
-  { n: "Goblin",      e: "👺", tier: 2, float: false },
-  { n: "Imp",         e: "😈", tier: 2, float: false },
-  { n: "Satyr",       e: "🐐", tier: 3, float: false },
-  { n: "Centaur",     e: "🏹", tier: 4, float: false },
-  { n: "Harpy",       e: "🪶", tier: 3, float: true },
-  { n: "Gargoyle",    e: "🦇", tier: 3, float: false },
-  { n: "Treant",      e: "🌳", tier: 4, float: false },
-  { n: "Nymph",       e: "🌸", tier: 3, float: false },
-  { n: "Pixie",       e: "✨", tier: 2, float: true },
-  { n: "Kobold",      e: "🦎", tier: 2, float: false },
-  { n: "Bugbear",     e: "🐻", tier: 3, float: false },
-  { n: "Gremlin",     e: "👾", tier: 2, float: false },
-  { n: "Leprechaun",  e: "🍀", tier: 3, float: false },
-  { n: "Djinn",       e: "🧞", tier: 4, float: true },
-  { n: "Will-o-Wisp", e: "🔥", tier: 2, float: true },
-  { n: "Mandrake",    e: "🌱", tier: 3, float: false },
-  { n: "Homunculus",  e: "🧪", tier: 3, float: false },
-  { n: "Golem Knight",e: "🛡️", tier: 4, float: false },
-];
+// every stroke of these drawings has round joins and ends: said once per picture instead of on every path
+for (const k in ART_FANTASYBEASTS) { const f = ART_FANTASYBEASTS[k]; ART_FANTASYBEASTS[k] = (c) => `<g stroke-linejoin="round" stroke-linecap="round">${f(c)}</g>`; }

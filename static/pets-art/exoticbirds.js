@@ -1,450 +1,325 @@
-// exoticbirds.js — BESPOKE hand-drawn SVG art for TROPICAL & EXOTIC BIRDS (NADO Pets).
-// Each entry is an original, on-spot drawing of ONE species — no shared/parameterized bodies.
-// Contract: inner markup of <svg viewBox="0 0 120 120">, animal centered ~(60,62), within x,y ∈ [8,112].
-// Coat comes from `c`: c.body (fill), c.shade (accent/underside/belly/spots), c.line (outline stroke).
-// Fixed warm accents allowed for beaks/legs/bare skin (BEAK/DAGGER/LEG/RED/…); nose/eyes = INK/eyeInk.
-import { pom, tube, eyes, eye, smile, eyeInk, INK, mirror } from "../pets-draw.js";
+// exoticbirds.js — BESPOKE hand-drawn SVG art for EXOTIC, WADING and RUNNING BIRDS (NADO Pets).
+// Each entry is an original drawing of ONE species in its own typical pose and place.
+// Contract: inner markup of <svg viewBox="0 0 120 120">, all paint within x,y ∈ [6,114].
+// House style: continuous silhouettes (the head is an OPEN path, so no line crosses the neck), markings painted under
+// the outline, glossy eyes with a pale ring that also reads on dark coats.
+// Coat from `c`: c.body fill / c.shade accent / c.line outline; fixed colours only for beaks, legs and true markings.
+import { ceye, floorShadow, belly, tint, deepen, tube, mirror } from "../pets-draw.js";
 
-const BEAK = "#f2a03b";   // orange beak / bill
-const BEAKD = "#d97b2c";  // darker beak shading / hook underside
-const DAGGER = "#f2c94c"; // yellow dagger bill (heron / crane)
-const LEG = "#e79a3a";    // scaly legs / toes
-const WHT = "#fbf6ee";    // eye-ring / cheek / plume highlight (not coat — a highlight)
-const TIP = "#e0564d";    // red flash (crest / belly / cheek patch)
-const RED = "#d8534b";    // bare-skin red (wattles, crowns, face patches)
-const SPOON = "#cfd2d8";  // grey spatulate spoonbill tip
-const YEL = "#f4c84a";    // yellow beak (quetzal)
+const GOLD = "#f2c94c";      // golden bill, plumes and markings
+const BEAKL = "#8f4f17";   // outline of golden bills
+const BONE = "#e9dcc3";   // pale bill
+const HORN = "#4a515c";   // slate / black bill
+const LEG = "#d98f45";    // perching legs
+const WHT = "#fbf6ee";    // white plumage
+const RED = "#e0564d";    // true red marks
+const WOOD = "#8a6a4c", BARK = "#54402f", LEAF = "#6fa35a", LEAFD = "#3f6b35", SEA = "#6fb7d9";
 
-// perched songbird legs: thin scaly legs with three splayed toes
-const legs = (xs, y = 90, h = 12) => xs.map((x) =>
-  `<path d="M${x} ${y} l0 ${h} M${x} ${y + h} l-4 4 M${x} ${y + h} l4 4 M${x} ${y + h} l0 5" stroke="${LEG}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join("");
-// long wading legs: slender, softly kinked knee, splayed forward toes at y≈110
-const wlegs = (xs, top, y = 110) => xs.map((x) =>
-  `<path d="M${x} ${top} Q${x - 3} ${((top + y) / 2).toFixed(1)} ${x} ${y - 6} Q${x + 1} ${y - 2} ${x} ${y}" stroke="${LEG}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
-  `<path d="M${x} ${y} l-6 4 M${x} ${y} l6 4 M${x} ${y} l-2 5" stroke="${LEG}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join("");
+const S = (d, f, l, w = 2.4) => `<path d="${d}" fill="${f}" stroke="${l}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+const L = (d, l, w = 1.6, o = 1) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}/>`;
+// a shape with its markings painted between the fill and the outline
+const B = (d, f, l, marks = "", w = 2.4) => F(d, f) + marks + L(d, l, w);
+// a long neck: an outlined stroke
+const N = (d, f, l, w) => L(d, l, +(w + 4.8).toFixed(1)) + L(d, f, w);
+const E = (c, x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${+(r + 1.7).toFixed(1)}" fill="${tint(c.body, 0.6)}"/>${ceye(x, y, r)}`;
+// standing foot, and toes that grip a perch
+const foot = (x0, y0, x, y, l = LEG) => L(`M${x0} ${y0} L${x} ${y} M${x - 5} ${y + 1} L${x} ${y} L${x + 7} ${y + 1} M${x} ${y} l4 3`, l, 2.4);
+const grip = (x0, y0, x, y, l = LEG) => L(`M${x0} ${y0} L${x} ${y}`, l, 2.4);
+const toes = (x, y, l = LEG) => L(`M${x - 3} ${y} v4.5 M${x + 0.5} ${y - 0.5} v5 M${x + 4} ${y} v4.5`, l, 2.6);
+const leaf = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})">${S("M0 0 C3 -6 11 -6 15 0 C11 5 3 5 0 0 Z", LEAF, LEAFD, 1.6)}${L("M2 0 H11", LEAFD, 1.1)}</g>`;
 
 export const ART_EXOTICBIRDS = {
-  // ── PARAKEETS & SMALL PARROTS ───────────────────────────────────────────────
-  // Budgie — small perched parakeet: barred forehead & wing scalloping, cere+hook beak, throat spots, long tail
-  budgie: (c) => `
-    <line x1="34" y1="106" x2="86" y2="106" stroke="${LEG}" stroke-width="4" stroke-linecap="round"/>
-    <g class="tail-wag"><path d="M55 88 Q50 116 58 114 L62 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M60 88 Q66 112 70 108 L64 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="60" cy="72" rx="17" ry="21" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M46 60 Q56 56 63 62 Q67 80 57 88 Q47 82 46 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6"/>
-      ${[64, 70, 76, 82].map((y) => `<path d="M48 ${y} q7 3 15 0" stroke="${c.line}" stroke-width="1" fill="none" opacity=".4"/>`).join("")}</g>
-    <path d="M54 100 l0 6 M50 106 h8 M50 106 l-3 3 M58 106 l3 3" stroke="${LEG}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  // Budgie — little hooked bill under a blue cere, throat spots, scalloped wing, long tail, on a cage swing
+  budgie: (c) => { const D = deepen(c.shade, 0.6); return `
+    ${L("M22 92 C18 40 34 9 60 9 C86 9 102 40 98 92", "#7d858f", 3)}
+    <g class="tail-wag">${S("M44 78 L34 111 L42 112 L58 90 Z", c.shade, c.line)}${L("M46 90 L39 108", D, 1.6)}</g>
+    ${tube("M20 95 H100", WOOD, BARK, 6)}
+    <g class="breathe">${B("M46 42 C36 52 32 70 40 84 C50 95 68 94 76 84 C86 70 85 54 80 42", c.body, c.line, L("M62 70 q3 4 6 0 q3 4 6 0 M60 78 q3 4 6 0", c.shade, 2))}
+      ${S("M42 48 C56 46 63 56 60 68 C55 82 42 92 28 97 C28 78 30 54 42 48 Z", c.shade, c.line)}${L("M38 56 q4 5 8 0 q4 4 7 1 M35 64 q4 5 8 0 q4 5 8 0 M33 73 q4 5 8 0 q4 4 7 0 M33 82 q4 4 7 0", D, 2.2)}</g>
     <g class="head-tilt">
-      <circle cx="60" cy="46" r="14" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      ${[38, 41, 44].map((y) => `<path d="M50 ${y} q10 -3 20 0" stroke="${c.line}" stroke-width="0.9" fill="none" opacity=".4"/>`).join("")}
-      <path d="M60 50 Q67 50 66 56 Q62 60 58 56 Q56 50 60 50 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="51" cy="57" r="2" fill="${INK}" opacity=".45"/><circle cx="69" cy="57" r="2" fill="${INK}" opacity=".45"/>
-      ${eyes(53, 67, 45, 2.8, eyeInk(c))}
-    </g>`,
+      ${B("M42 50 C38 30 48 16 63 16 C78 16 88 27 86 41 C85 48 82 50 82 56", c.body, c.line, F("M88 38 C82 20 66 14 56 19 C50 28 58 36 62 42 C62 50 68 56 82 57 Z", tint(c.body, 0.7)) + L("M43 32 q4 2 6 7 M46 26 q5 2 8 8 M51 21 q5 3 6 9 M42 40 q3 1 4 5", D, 2))}
+      ${S("M80 33 C87 32 91 38 88 47 C84 45 80 43 78 40 Z", BONE, "#7a6a4d", 1.8)}${S("M79 30 C83 27 88 30 87 35 C84 37 80 36 79 34 Z", "#5b8fd6", "#2f5590", 1.5)}
+      ${E(c, 71, 33, 4)}${L("M68 48 l0 .1 M74 51 l0 .1 M80 51 l0 .1", D, 3.8)}<ellipse cx="66" cy="44" rx="3.4" ry="2.4" fill="#7a6cc8"/></g>${toes(52, 92, "#b9828c")}${toes(66, 92, "#b9828c")}`; },
 
-  // Lovebird — tiny stocky parrot: oversized round head, bold white eye-ring, stubby hooked beak, short tail
+  // Lovebird — a stubby bird hugging a heart: peach-red face, big white eye ring, coral bill, short round tail
   lovebird: (c) => `
-    <line x1="36" y1="104" x2="84" y2="104" stroke="${LEG}" stroke-width="4" stroke-linecap="round"/>
-    <g class="tail-wag"><path d="M52 84 Q48 100 58 98 L62 86 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="60" cy="72" rx="20" ry="19" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M60 60 Q73 64 71 80 Q66 90 60 90 Q54 90 50 80 Q48 64 60 60 Z" fill="${c.shade}" opacity=".65"/></g>
-    <path d="M54 90 l0 6 M50 96 h8 M50 96 l-3 3 M58 96 l3 3" stroke="${LEG}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    ${tube("M12 101 C40 98 80 104 108 99", WOOD, BARK, 6)}${leaf(92, 98, -40)}
+    <g class="tail-wag">${S("M40 82 L30 104 L40 110 L56 94 Z", c.shade, c.line)}${L("M42 90 L35 105", "#4f9fd8", 3)}</g>
+    <g class="breathe">${B("M40 44 C26 58 24 78 36 90 C48 99 70 99 82 89 C94 76 92 56 82 44", c.body, c.line, F("M84 58 C88 74 80 90 60 96 C72 97 80 92 84 87 C92 78 92 64 88 54 Z", tint(c.body, 0.3)))}
+      ${S("M36 54 C50 52 58 62 55 74 C49 86 36 94 22 98 C22 80 24 58 36 54 Z", c.shade, c.line)}${L("M46 80 C39 87 33 90 28 91 M46 71 C39 77 33 80 28 82 M34 63 q4 4 8 0", c.line, 1.5, 0.6)}</g>
+    ${S("M76 92 C62 82 62 70 69 68 C73 67 76 70 77 73 C79 70 83 68 87 70 C93 74 90 84 76 92 Z", RED, "#8c2b2b", 2.2)}${L("M69 73 C67 76 68 79 70 81", "#f7b3a8", 2)}
+    ${toes(50, 98, "#8a8f98")}${toes(66, 99, "#8a8f98")}
     <g class="head-tilt">
-      <circle cx="60" cy="44" r="16" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M52 36 Q60 30 68 36 Q66 44 60 44 Q54 44 52 36 Z" fill="${TIP}" opacity=".55"/>
-      <ellipse cx="66" cy="43" rx="5.5" ry="6" fill="${WHT}" stroke="${c.line}" stroke-width="1.3"/>
-      <path d="M70 40 Q80 40 78 50 Q75 56 68 54 Q65 50 66 44 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M68 50 Q76 51 78 47 Q76 55 69 54 Z" fill="${BEAKD}"/>
-      ${eye(66, 43, 3, INK)}
-    </g>`,
+      ${B("M36 54 C30 30 42 12 62 12 C82 12 94 28 90 46 C88 54 86 54 85 60", c.body, c.line, F("M91 44 C93 28 81 12 63 12 C61 24 62 32 58 42 C62 54 74 60 85 60 Z", "#f0805c") + F("M46 22 C52 15 60 14 68 15 C60 17 53 21 49 29 Z", tint(c.body, 0.4)))}
+      ${S("M82 30 C94 27 101 36 97 50 C92 47 87 46 82 44 C79 39 79 34 82 30 Z", "#e8523f", "#8a2a1f", 2.2)}${L("M87 33 C91 33 94 36 95 40", "#f8a798", 1.8)}
+      <circle cx="70" cy="34" r="8" fill="#fff"/>${ceye(70, 34, 4.8)}</g>`,
 
-  // Cockatiel — slim: thin swept-back pointed crest, round orange cheek disc, small grey hook beak, long tail
-  cockatiel: (c) => `
-    <g class="tail-wag"><path d="M54 88 Q50 116 58 114 L62 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M59 88 Q64 114 68 110 L63 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="58" cy="74" rx="16" ry="20" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M46 64 Q55 60 61 66 Q64 82 55 88 Q47 84 46 64 Z" fill="${c.shade}" opacity=".6"/>
-      <path d="M44 66 q4 -2 8 0 M44 70 q4 -2 8 0" stroke="${WHT}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-    ${legs([54, 64], 92, 10)}
+  // Cockatiel — wispy upright crest, pale face with a round orange cheek, white wing patch, very long tail
+  cockatiel: (c) => { const Y = "#f7e08a"; return `
+    <g class="tail-wag">${S("M40 74 L12 108 L18 112 L26 110 L54 88 Z", c.shade, c.line)}${L("M42 84 L20 108", c.line, 1.4, 0.6)}</g>
+    ${tube("M34 100 C60 104 84 97 108 101", WOOD, BARK, 6)}
+    <g class="breathe">${B("M52 44 C40 54 34 70 40 84 C50 94 68 94 77 83 C87 70 88 56 84 44", c.body, c.line, F("M86 54 C88 70 78 88 58 91 C68 82 76 70 77 52 Z", tint(c.body, 0.3)))}
+      ${S("M48 50 C62 48 70 58 66 71 C58 84 40 93 24 98 C27 78 34 55 48 50 Z", c.shade, c.line)}${S("M50 58 C60 58 65 64 62 72 C54 80 46 84 36 87 C38 74 42 62 50 58 Z", WHT, c.line, 1.6)}${L("M54 78 L48 66 M46 82 L42 72", "#c9c2b4", 1.5)}</g>
+    ${toes(56, 97, "#8a8f98")}${toes(68, 98, "#8a8f98")}
     <g class="head-tilt">
-      ${[-30, -18, -6].map((a, i) => `<g transform="rotate(${a} 58 40)"><path d="M58 40 Q${52 - i * 2} 10 ${58 - i} 8 Q${61 - i} 20 60 40 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.7" stroke-linejoin="round"/></g>`).join("")}
-      <circle cx="60" cy="44" r="14" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <circle cx="54" cy="50" r="5" fill="${TIP}" opacity=".9" stroke="${c.line}" stroke-width="1"/>
-      <path d="M60 48 Q70 48 68 57 Q64 62 59 59 Q57 53 60 48 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${eye(62, 44, 3, eyeInk(c))}
-    </g>`,
+      ${S("M66 24 C56 20 48 14 42 8.5 C54 9 64 13 72 20 Z M70 21 C64 15 60 11 58 7.5 C68 9 76 14 80 21 Z", Y, "#a58a2a", 2)}
+      ${B("M47 52 C44 32 54 18 70 18 C85 18 94 29 91 42 C90 49 86 50 86 56", Y, c.line, F("M47 52 C44 32 54 18 64 18.5 C58 28 58 42 64 50 C70 55 80 57 86 56 L66 55 Z", c.body))}
+      ${S("M87 32 C95 31 99 37 97 46 C93 44 88 43 85 41 Z", "#9aa3ad", "#59606b", 2)}
+      <circle cx="69" cy="44" r="5.8" fill="#f08a3c"/>${ceye(77, 33, 4.3)}</g>`; },
 
-  // ── FINCHES & SONGBIRDS ─────────────────────────────────────────────────────
-  // Canary — plump round songbird caught mid-song: raised head, open conical beak, cheerful curve
+  // Canary — puffed-up singer on a branch, throat swelled and bill open, notes in the air
   canary: (c) => `
-    <g class="tail-wag"><path d="M40 86 Q30 104 42 102 L50 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="58" cy="74" rx="18" ry="18" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M48 72 Q58 64 68 72 Q70 86 58 90 Q48 88 48 72 Z" fill="${c.shade}" opacity=".55"/>
-      <path d="M62 64 Q76 68 74 82 Q68 76 60 76 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/></g>
-    ${legs([54, 64], 90, 11)}
+    <g class="tail-wag">${S("M36 78 L10 100 L15 106 L24 106 L48 92 Z", c.shade, c.line)}${L("M38 86 L18 102", c.line, 1.4, 0.6)}</g>
+    ${tube("M14 109 C40 100 76 98 108 102", WOOD, BARK, 5.5)}${leaf(88, 98, -46)}
+    ${grip(54, 92, 53, 99, "#d88f80")}${grip(66, 92, 67, 98, "#d88f80")}
+    <g class="breathe">${B("M46 42 C32 56 26 72 34 84 C44 96 64 97 77 87 C90 76 93 60 86 46", c.body, c.line, F("M88 56 C90 74 76 92 56 94 C70 84 78 70 78 52 Z", tint(c.body, 0.5)))}
+      ${S("M44 56 C59 53 68 63 64 74 C56 86 38 91 20 94 C24 76 30 60 44 56 Z", c.shade, c.line)}${L("M56 79 C47 86 38 88 32 88 M55 71 C47 77 39 80 33 81 M40 64 q4 4 8 0", c.line, 1.5, 0.6)}</g>
     <g class="head-tilt">
-      <circle cx="62" cy="50" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M74 48 L88 45 L75 51 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M74 52 L86 54 L75 55 Z" fill="${BEAKD}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M60 40 q2 -6 6 -4" stroke="${WHT}" stroke-width="1.6" fill="none" opacity=".7"/>
-      ${eye(64, 48, 3, eyeInk(c))}
-    </g>`,
+      ${S("M84 25 L103 16 L93 31 Z M84 32 L99 38 L85 41 Z", "#e8a68a", "#9a5a44", 1.8)}
+      ${B("M43 52 C38 32 48 16 64 16 C78 16 88 24 89 32 C88 38 92 44 88 54", c.body, c.line, F("M49 27 C54 19 66 17 76 21 C66 22 58 25 53 33 Z", tint(c.body, 0.6)))}
+      ${E(c, 74, 29, 4.2)}<ellipse cx="68" cy="39" rx="4" ry="2.6" fill="#f2a08c" opacity=".7"/></g>
+    ${toes(51, 100, "#d88f80")}${toes(66, 99, "#d88f80")}
+    ${L("M100 60 V48 L108 46 V57", "#6f7c8c", 2.4)}<ellipse cx="97.5" cy="60" rx="3.2" ry="2.5" fill="#6f7c8c"/><ellipse cx="105.5" cy="57.5" rx="3.2" ry="2.5" fill="#6f7c8c"/>`,
 
-  // Finch — compact seed-eater: heavy conical beak, streaky folded wing, notched forked tail
-  finch: (c) => `
-    <g class="tail-wag"><path d="M38 86 Q30 104 40 100 L48 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M44 88 Q40 106 50 102 L52 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="58" cy="74" rx="18" ry="17" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M48 70 Q58 64 66 70 Q68 84 57 88 Q48 84 48 70 Z" fill="${c.shade}" opacity=".6"/>
-      ${[68, 74, 80].map((y) => `<path d="M50 ${y} q8 3 16 0" stroke="${c.line}" stroke-width="1" fill="none" opacity=".4"/>`).join("")}</g>
-    ${legs([54, 64], 90, 11)}
+  // Weaverbird — clinging to the woven grass nest it is building, black mask, a strand of grass in the bill
+  weaverbird: (c) => { const M = "#2b2a2e", G = "#d9b45c", GD = "#8f6d22"; return `
+    ${tube("M52 12 C74 9 92 12 108 10", WOOD, BARK, 4.5)}
+    ${S("M82 12 C80 20 78 24 72 30 C58 42 56 66 68 80 C78 90 98 90 106 78 C116 62 110 38 96 28 C90 24 89 18 90 12 Z", G, GD)}
+    ${L("M66 46 C80 38 96 38 108 48 M61 58 C76 50 96 50 111 62 M64 72 C78 62 98 64 108 76 M78 28 C72 46 74 70 82 86 M92 28 C102 44 102 70 94 86", GD, 1.7, 0.8)}
+    <ellipse cx="88" cy="70" rx="11" ry="10" fill="#4a3714" stroke="${GD}" stroke-width="2.4"/>
+    <g class="tail-wag">${S("M28 84 L14 108 L22 112 L32 112 L44 92 Z", c.shade, c.line)}${L("M30 92 L23 108", c.line, 1.4, 0.6)}</g>
+    ${L("M50 84 L68 82 M46 74 L64 68", "#c98a76", 2.6)}
+    <g class="breathe">${B("M26 50 C16 62 14 78 22 88 C32 98 48 95 55 84 C61 74 60 60 56 50", c.body, c.line, F("M58 58 C62 74 50 92 34 94 C44 84 50 70 50 54 Z", GOLD))}
+      ${S("M22 56 C34 54 41 63 38 74 C33 86 22 94 11 98 C8 82 10 60 22 56 Z", c.shade, c.line)}${L("M31 78 C26 85 21 88 16 90 M30 69 C25 75 20 78 15 80", tint(c.body, 0.5), 1.9)}</g>
     <g class="head-tilt">
-      <circle cx="64" cy="52" r="12" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M56 46 Q64 42 72 46 Q64 50 56 46 Z" fill="${c.shade}" opacity=".5"/>
-      <path d="M74 49 L88 52 L74 56 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M74 52 h13" stroke="${c.line}" stroke-width="0.8" opacity=".5"/>
-      ${eye(66, 50, 2.9, eyeInk(c))}
-    </g>`,
+      ${L("M66 42 C70 48 72 54 67 60 M70 41 C76 43 80 49 80 56", "#7fa845", 2.2)}
+      ${S("M54 32 L73 42 L54 47 Z", HORN, "#23272e", 2)}
+      ${B("M23 56 C16 38 24 21 40 20 C54 20 62 30 60 42 C59 49 57 50 57 56", GOLD, c.line, F("M62 34 C54 28 44 30 40 36 C38 44 44 52 52 56 L60 52 Z", M))}
+      ${E(c, 47, 37, 4)}</g>`; },
 
-  // Weaverbird — songbird beside its hanging woven grass-ball nest with a round entry hole; conical beak
-  weaverbird: (c) => `
-    <g class="tail-wag">
-      <line x1="38" y1="10" x2="40" y2="22" stroke="${LEG}" stroke-width="1.6"/>
-      <path d="M30 22 Q26 42 40 54 Q56 62 52 42 Q50 28 44 22 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round" opacity=".9"/>
-      ${[0, 1, 2, 3].map((i) => `<path d="M29 ${28 + i * 7} Q40 ${32 + i * 7} 51 ${28 + i * 7}" fill="none" stroke="${c.line}" stroke-width="1" opacity=".5"/>`).join("")}
-      ${[0, 1, 2].map((i) => `<path d="M${34 + i * 6} 22 Q${36 + i * 6} 40 ${34 + i * 6} 54" fill="none" stroke="${c.line}" stroke-width="1" opacity=".45"/>`).join("")}
-      <ellipse cx="41" cy="53" rx="5" ry="3.4" fill="${INK}" opacity=".6"/></g>
-    <g class="tail-wag"><path d="M80 84 Q92 102 80 100 L72 86 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="72" cy="74" rx="16" ry="16" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M62 72 Q72 64 82 72 Q84 84 72 88 Q62 86 62 72 Z" fill="${c.shade}" opacity=".55"/></g>
-    ${legs([68, 78], 88, 10)}
+  // Quetzal — silky crest, metallic breast shawl, ruby belly and two streaming tail plumes that curl past the branch
+  quetzal: (c) => { const J = "#2f9e7a"; return `
+    <g class="tail-wag">${S("M50 70 C46 86 44 98 30 104 C22 107 16 104 13 98 C14 110 26 114 38 110 C52 104 58 92 62 78 Z", J, "#17604a")}${S("M60 74 C62 90 60 102 54 112 C66 110 72 94 72 76 Z", J, "#17604a")}${L("M55 78 C52 92 46 102 34 107 M66 80 C67 92 64 102 60 108", "#8fdcc0", 1.5, 0.8)}</g>
+    ${tube("M12 84 C40 80 80 88 108 82", WOOD, BARK, 6)}${leaf(92, 80, -40)}${leaf(16, 86, 60)}
+    <g class="breathe">${B("M48 34 C36 42 32 58 40 72 C50 82 68 82 77 72 C86 60 85 46 80 34", c.body, c.line, F("M85 50 C84 70 72 81 48 78 C44 70 48 62 54 58 C66 62 78 60 85 50 Z", "#d8323f") + F("M80 34 C84 42 85 47 84.5 52 C77 61 64 62 54 57 L54 40 Z", J) + L("M66 50 q3 3 6 0 q3 3 6 0 M69 56 q3 3 6 0", "#8fdcc0", 1.8))}
+      ${S("M46 42 C59 40 66 49 63 59 C56 70 44 76 32 80 C32 64 35 46 46 42 Z", c.shade, c.line)}${L("M52 66 C46 71 41 73 37 74", c.line, 1.5, 0.6)}</g>
+    ${toes(53, 80)}${toes(68, 81)}
     <g class="head-tilt">
-      <circle cx="66" cy="52" r="12" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M60 46 Q66 42 72 46 Q66 50 60 46 Z" fill="${INK}" opacity=".5"/>
-      <path d="M55 52 L42 49 L55 56 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M55 52 h13" stroke="${c.line}" stroke-width="0.8" opacity=".5"/>
-      ${eye(63, 50, 2.9, eyeInk(c))}
-    </g>`,
+      ${B("M45 44 C40 34 42 24 48 19 L47 11 L55 13 L60 6.5 L66 11 L75 9 L78 16 C86 20 88 28 86 35 C84 41 82 42 82 46", c.body, c.line, F("M44 42 C40 32 44 20 58 15 C70 14 72 22 66 28 C60 34 56 40 57 45 L45 44 Z", J) + L("M50 15 L56 22 M60 11 L63 19 M70 13 L70 20", c.shade, 1.8))}
+      ${S("M84 25 C93 24 97 30 95 38 C91 37 87 36 83 36 Z", GOLD, "#96700f", 2)}
+      ${E(c, 74, 28, 4.2)}</g>`; },
 
-  // ── TROPICAL JEWELS ─────────────────────────────────────────────────────────
-  // Quetzal — fluffy helmet-crest, short yellow beak, crimson belly, twin very-long streaming tail plumes
-  quetzal: (c) => `
-    <g class="tail-wag">
-      <path d="M56 84 Q46 108 52 116 Q58 106 60 90 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M62 84 Q70 106 66 118 Q60 108 60 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M54 92 q-3 8 2 12 M64 92 q4 8 -1 12" stroke="${c.line}" stroke-width="1" fill="none" opacity=".4"/></g>
-    <g class="breathe">
-      <ellipse cx="60" cy="70" rx="18" ry="21" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M52 74 Q60 70 68 74 Q70 88 60 92 Q52 90 52 74 Z" fill="${TIP}" opacity=".8"/>
-      ${[60, 66, 72].map((y) => `<path d="M48 ${y} q12 4 24 0" stroke="${c.line}" stroke-width="1" fill="none" opacity=".35"/>`).join("")}</g>
-    ${legs([54, 66], 92, 9)}
+  // Bird of Paradise — full display: gauzy golden flank plumes thrown up behind, yellow crown, green throat, wire tail curls
+  birdofparadise: (c) => { const Y = "#f6cf5a", YD = "#a87e1c"; return `
+    <g class="tail-wag">${S("M62 66 C44 60 24 44 14 14 C26 20 32 24 36 30 C36 20 38 14 42 9 C50 16 54 24 56 32 C60 24 66 18 74 14 C78 32 76 52 70 68 Z", Y, YD)}${L("M58 58 C44 48 30 34 22 22 M62 56 C54 42 46 28 43 17 M66 56 C68 42 70 30 72 21", YD, 1.7, 0.7)}${L("M50 60 C38 52 26 40 18 26 M66 50 C64 40 62 34 60 30", WHT, 2, 0.9)}</g>
+    ${L("M44 84 C32 96 26 104 16 102 C8 99 12 91 18 94 M48 86 C42 100 40 108 31 109 C24 109 25 102 31 102", c.line, 2.2)}
+    ${tube("M30 100 C56 94 84 102 108 96", WOOD, BARK, 6)}${leaf(94, 95, -42)}
+    ${grip(62, 86, 62, 95)}${grip(74, 84, 75, 95)}
+    <g class="breathe">${B("M58 44 C46 52 38 66 42 80 C52 91 72 91 82 80 C91 68 92 56 88 44", c.body, c.line, F("M90 56 C90 74 76 88 56 88 C68 80 78 68 80 50 Z", c.shade, 0.7))}
+      ${S("M54 52 C68 50 75 60 71 71 C64 82 48 88 34 90 C36 72 42 56 54 52 Z", c.shade, c.line)}${L("M63 75 C55 82 47 84 42 84 M62 66 C55 72 49 75 43 76", c.line, 1.5, 0.6)}</g>
     <g class="head-tilt">
-      <circle cx="60" cy="44" r="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      ${pom(60, 34, 11, c.body, c.line, 9, 2)}
-      <path d="M72 44 L84 42 L73 48 Z" fill="${YEL}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${eye(65, 43, 3, eyeInk(c))}
-    </g>`,
+      ${S("M90 28 C100 28 107 32 111 38 C104 39 97 40 90 39 Z", "#8fb3cf", "#486c86", 2)}
+      ${B("M53 54 C49 34 58 19 73 19 C88 19 96 29 94 40 C93 47 90 48 90 54", Y, c.line, F("M96 34 C88 30 80 32 75 38 C66 40 64 50 67 55 C73 62 84 62 90 54 Z", "#2f9e6a") + F("M52 56 C49 34 56 20 66 19 C60 30 60 44 66 58 Z", tint(Y, 0.4)))}
+      ${E(c, 80, 32, 4.2)}</g>${toes(60, 96)}${toes(74, 96)}`; },
 
-  // Bird of Paradise — displaying: fan of ornate flank plumes + two long looping wire tails, small crowned head
-  birdofparadise: (c) => `
-    <g class="tail-wag">
-      ${[0, 1, 2, 3, 4].map((i) => { const a = -40 + i * 20; return `<g transform="rotate(${a} 60 66)"><path d="M60 66 Q${44 - i} ${(44 - i * 2)} ${52 - i} 30 Q60 44 60 66 Z" fill="${i % 2 ? c.shade : TIP}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round" opacity=".92"/></g>`; }).join("")}
-    </g>
-    <g class="tail-wag">
-      <path d="M56 74 Q40 90 50 98" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M64 74 Q80 90 70 98" fill="none" stroke="${c.line}" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="50" cy="98" r="2.8" fill="${c.shade}" stroke="${c.line}" stroke-width="0.8"/>
-      <circle cx="70" cy="98" r="2.8" fill="${c.shade}" stroke="${c.line}" stroke-width="0.8"/></g>
-    <g class="breathe">
-      <ellipse cx="60" cy="64" rx="15" ry="17" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M52 60 q8 4 16 0" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".55"/></g>
+  // Hornbill — huge down-curved bill carrying a hollow casque, long lashes, white-tipped tail
+  hornbill: (c) => { const D = deepen(c.shade, 0.4); return `
+    <g class="tail-wag">${S("M34 74 L12 104 L18 111 L30 112 L48 90 Z", c.shade, c.line)}${F("M18 97 L13 104 L18.5 110 L29 111 L34 104 Z", WHT)}${L("M20 95 L35 104", D, 3)}${L("M34 74 L12 104 L18 111 L30 112 L48 90", c.line, 2.4)}</g>
+    ${tube("M12 98 C44 102 74 96 108 100", WOOD, BARK, 6)}
+    <g class="breathe">${B("M40 44 C28 54 24 70 32 82 C42 93 60 93 69 82 C79 70 80 56 74 44", c.body, c.line, F("M77 58 C78 74 66 90 46 90 C58 80 68 68 68 50 Z", WHT))}
+      ${S("M36 50 C50 48 58 58 54 70 C47 83 32 91 18 96 C18 78 24 54 36 50 Z", c.shade, c.line)}${L("M46 76 C39 83 32 87 26 88 M45 67 C38 74 32 78 27 80", D, 1.6)}${L("M25 72 L36 78", WHT, 3.2)}</g>
+    ${toes(47, 95, "#6d737c")}${toes(60, 95, "#6d737c")}
     <g class="head-tilt">
-      <circle cx="60" cy="42" r="12" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M52 36 Q60 30 68 36 Q60 42 52 36 Z" fill="${TIP}" opacity=".85"/>
-      <path d="M60 44 L52 30 M60 44 L68 30" stroke="${c.line}" stroke-width="1" opacity=".5"/>
-      <path d="M56 34 L44 32 L56 38 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${eye(58, 34, 2.6, eyeInk(c))}
-    </g>`,
+      ${S("M68 38 C82 38 96 46 104 62 C88 58 74 54 66 50 Z", "#e9a23c", BEAKL, 2.2)}
+      ${S("M66 20 C90 18 110 36 111 66 C102 50 86 42 66 42 Z", GOLD, BEAKL, 2.4)}
+      ${S("M58 20 C60 9 78 7 97 16 C101 20 98 25 92 25 C82 22 72 23 64 27 Z", "#e8693c", "#8a3414", 2.4)}${L("M68 15 C76 12 86 14 93 18", "#f7b08a", 2)}${L("M68 38 C84 37 98 46 107 60", BEAKL, 1.5)}
+      ${B("M38 52 C32 32 42 17 56 17 C68 17 75 25 74 37 C74 44 74 46 75 52", c.body, c.line, F("M46 28 C38 24 34 26 30 30 C36 32 40 36 42 42 Z", c.shade))}
+      <ellipse cx="60" cy="31" rx="7.5" ry="6.5" fill="#7fb8d8"/>${ceye(60, 31, 4.2)}${L("M54 25 l-3 -3 M58 23 l-1.5 -3.5 M63 23 l1 -3.5", "#23272e", 1.9)}</g>`; },
 
-  // Hornbill — profile: huge down-curved beak topped by a bold casque ridge, long lashes, chunky body
-  hornbill: (c) => `
-    <g class="tail-wag"><path d="M34 84 Q22 104 34 104 L46 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M30 90 h14" stroke="${WHT}" stroke-width="2" opacity=".7"/></g>
-    <g class="breathe">
-      <path d="M40 84 Q34 58 58 54 Q80 58 76 86 Q58 96 40 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M46 62 Q58 56 68 62 Q70 78 57 84 Q46 78 46 62 Z" fill="${c.shade}"/></g>
-    ${legs([52, 66], 92, 10)}
+  // Cassowary — shaggy black-green mound on scaled legs, blue neck, red wattles and the tall helmet
+  cassowary: (c) => { const D = deepen(c.shade, 0.4); return `
+    ${floorShadow(54, 107, 36)}
+    ${L("M44 78 L40 92 L44 104 M62 78 L66 92 L62 104", "#4c5560", 9)}${L("M44 78 L40 92 L44 104 M62 78 L66 92 L62 104", "#9aa3ad", 4.6)}${L("M44 104 L34 106 M44 104 L54 106 M62 104 L54 107 M62 104 L74 106", "#4c5560", 4.4)}
+    <g class="tail-wag">${S("M28 48 L10 62 L15 66 L8 76 L15 78 L12 88 L22 86 L40 82 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M70 40 C52 32 28 38 20 56 C15 68 18 78 22 84 L28 80 L31 88 L38 83 L43 90 L50 84 L56 91 L62 84 L69 89 L73 81 L80 82 C90 70 90 54 82 44", c.body, c.line, F("M20 66 C40 76 68 76 87 62 C86 70 84 76 80 82 L73 81 L69 88 L62 84 L56 90 L50 84 L43 89 L38 83 L31 87 L28 80 L22 83 C18 78 17 72 20 66 Z", c.shade))}
+      ${L("M36 50 l-4 9 M46 46 l-4 10 M56 46 l-3 10 M66 50 l-3 9 M30 64 l-3 9 M41 63 l-3 9 M52 62 l-2 9 M63 63 l-3 9 M74 58 l-3 9", D, 2)}</g>
     <g class="head-tilt">
-      <circle cx="58" cy="42" r="15" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M64 34 Q104 30 108 50 Q106 58 96 58 Q76 58 64 50 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M66 34 Q98 30 106 42 Q100 26 78 28 Q70 30 66 34 Z" fill="${TIP}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M66 46 Q86 50 104 50" stroke="${c.line}" stroke-width="1.2" fill="none" opacity=".5"/>
-      <path d="M50 34 l-3 -4 M54 32 l-2 -5 M58 32 l0 -5" stroke="${c.line}" stroke-width="1.3" stroke-linecap="round"/>
-      ${eye(56, 42, 3, eyeInk(c))}
-    </g>`,
+      ${L("M76 52 C84 46 80 36 82 28", "#1d4c7c", 18)}${L("M74 56 C84 46 80 36 82 28", "#3f8fd0", 13)}${L("M71 34 C71 42 72 46 68 51", "#e0564d", 3.4)}${F("M62 48 C70 44 82 46 88 52 L85 67 L66 68 Z", c.body)}${L("M64 48 l3 6 M72 47 l1 7 M80 48 l-1 7", D, 2)}
+      ${S("M84 38 C88 38 90 44 89 52 C88 58 83 58 82 52 Z M90 36 C94 38 96 44 94 50 C92 55 88 53 88 48 Z", RED, "#8c2b2b", 1.8)}
+      ${S("M70 22 C68 10 76 6 84 7.5 C94 9 96 16 94 22 Z", "#a98b62", "#5d4626", 2.4)}${L("M77 13 C81 11 86 12 89 15", "#d8c09a", 2)}
+      ${S("M92 23 C102 24 109 28 113 34 C104 37 96 37 90 36 Z", HORN, "#23272e", 2)}
+      ${S("M70 32 C68 22 74 18 84 18 C94 18 98 26 96 32 C93 40 74 41 70 32 Z", "#3f8fd0", "#1d4c7c", 2.2)}
+      <circle cx="85" cy="27" r="5.6" fill="#dff0fa"/>${ceye(85, 27, 4)}</g>`; },
 
-  // ── BIG FLIGHTLESS ──────────────────────────────────────────────────────────
-  // Cassowary — shaggy body, tall bony head casque, blue neck, twin hanging red wattles, powerful legs
-  cassowary: (c) => `
-    ${wlegs([54, 66], 78)}
-    <g class="tail-wag">${pom(40, 66, 12, c.body, c.line, 10, 2.2)}</g>
-    <g class="breathe">${pom(60, 72, 22, c.body, c.line, 12, 2.4)}
-      <path d="M50 68 q10 8 20 0" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".5"/></g>
+  // Emu — hair-like drooping plumage parted down the back, long pale-blue neck, tousled head, curious straight look
+  emu: (c) => { const D = deepen(c.shade, 0.3), BL = "#a9c8d6"; return mirror(`
+    ${floorShadow(54, 107, 36)}
+    ${L("M42 80 L38 94 L42 104 M58 80 L62 94 L58 104", "#544a40", 8.4)}${L("M42 80 L38 94 L42 104 M58 80 L62 94 L58 104", "#9b8b78", 4.2)}${L("M42 104 L33 106 M42 104 L52 106 M58 104 L68 106", "#544a40", 4.2)}
+    <g class="tail-wag">${S("M26 48 C12 54 8 68 9 84 L16 80 L18 90 L25 84 L34 88 L42 72 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M74 48 C62 34 30 34 20 54 C14 68 18 80 20 88 L28 82 L34 91 L41 84 L48 92 L55 84 L62 90 L68 82 L76 85 C86 74 86 60 82 50", c.body, c.line, F("M18 70 C40 80 66 78 84 64 C84 72 81 80 76 85 L68 82 L62 89 L55 84 L48 91 L41 84 L34 90 L28 82 L21 87 C18 80 17 76 18 70 Z", c.shade))}
+      ${L("M66 46 C50 38 36 42 28 50 M34 50 C28 58 26 66 25 74 M44 46 C38 56 36 66 36 76 M54 46 C50 56 48 66 48 78 M64 50 C62 58 60 68 60 78 M74 56 C72 64 70 70 70 76", D, 1.9, 0.9)}</g>
     <g class="head-tilt">
-      ${tube("M62 60 Q70 44 66 30", c.shade, c.line, 7)}
-      <path d="M60 46 q6 3 4 8 M66 44 q6 3 4 8" stroke="${RED}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <ellipse cx="64" cy="26" rx="9" ry="8" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M60 20 Q64 6 72 12 Q72 22 66 24 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M70 26 L82 27 Q85 30 82 33 L70 31 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${eye(62, 24, 2.8, eyeInk(c))}
-    </g>`,
+      ${L("M76 58 C88 50 80 38 84 24", c.line, 15)}${L("M72 62 C88 50 80 38 84 24", BL, 10.2)}${F("M62 56 C68 48 80 46 88 52 L83 68 L64 68 Z", c.body)}${L("M66 54 l2 7 M73 51 l1 8 M81 51 l-1 7", D, 1.9)}
+      ${S("M92 20 C101 20 108 24 111 29 C104 32 97 32 91 31 Z", HORN, "#23272e", 2)}
+      ${S("M72 30 C68 20 72 14 76 12 L74 8.5 L80 10 L83 7 L87 10 L92 9 L93 13 C99 18 98 28 94 32 C88 37 76 37 72 30 Z", c.shade, c.line, 2.2)}${F("M78 28 C78 20 92 17 95 24 C96 32 82 36 78 28 Z", BL)}
+      ${ceye(87, 24, 4)}</g>`); },
 
-  // Emu — big shaggy droopy plumage, feathered neck strands, tiny head, dark stubby bill, long legs
-  emu: (c) => `
-    ${wlegs([54, 66], 76)}
-    <g class="breathe">
-      ${pom(60, 70, 24, c.body, c.line, 14, 2.4)}
-      ${[52, 60, 68].map((x) => `<path d="M${x} 52 Q${x - 2} 66 ${x} 82" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".55"/>`).join("")}</g>
+  // Kiwi — a round furry ball with no visible wings, strong feet, whiskers and a very long probing bill
+  kiwi: (c) => { const D = deepen(c.shade, 0.2); return `
+    ${floorShadow(54, 109, 40)}
+    ${L("M42 90 L38 100 L44 106 M62 90 L66 100 L62 106", "#7a5440", 8.4)}${L("M42 90 L38 100 L44 106 M62 90 L66 100 L62 106", "#d9a27e", 4.2)}${L("M44 106 L36 107 M44 106 L54 107 M62 106 L72 107", "#7a5440", 3.8)}
+    <g class="tail-wag">${S("M20 62 L8 72 L14 75 L10 84 L20 84 L32 82 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M66 36 C46 24 20 34 13 58 C8 78 18 92 34 96 C50 100 68 98 78 88 C88 76 88 62 84 54", c.body, c.line, F("M12 66 C28 84 62 86 85 68 C84 78 82 84 77 89 C68 98 50 100 34 96 C18 92 9 82 12 66 Z", c.shade, 0.7))}
+      ${L("M30 46 l-5 8 M42 42 l-4 9 M54 44 l-3 9 M24 62 l-4 8 M36 60 l-3 9 M48 60 l-3 9 M60 60 l-3 9 M71 62 l-3 8 M30 77 l-2 7 M42 78 l-2 8 M54 78 l-2 8 M66 76 l-2 7", D, 2)}</g>
     <g class="head-tilt">
-      ${tube("M60 56 Q66 38 60 22", c.body, c.line, 6)}
-      <path d="M55 40 q3 6 5 0 M60 46 q3 6 5 0" stroke="${c.shade}" stroke-width="1.2" fill="none" opacity=".5"/>
-      <ellipse cx="59" cy="20" rx="8" ry="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M59 18 L72 19 Q75 22 72 25 L59 24 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="55" cy="18" r="3.2" fill="${INK}"/><circle cx="56.1" cy="16.9" r="1" fill="#fff"/>
-    </g>`,
+      ${S("M88 38 C100 48 108 66 111 92 C106 92 105 88 103 84 C98 68 92 58 82 52 Z", BONE, "#7a6a4d", 2.2)}${L("M94 52 C100 62 104 74 107 86", "#7a6a4d", 1.4, 0.8)}
+      ${B("M54 44 C50 26 60 14 75 15 C90 16 98 28 95 41 C93 52 86 54 82 62", c.body, c.line, F("M60 28 C64 20 74 18 84 22 C75 23 68 26 63 34 Z", tint(c.body, 0.4)) + L("M58 40 l-2 7 M66 44 l-2 8 M74 50 l-2 7", D, 2))}
+      ${L("M92 34 L104 30 M93 38 L106 38 M88 50 L94 60", D, 1.5)}${E(c, 80, 32, 4.2)}</g>`; },
 
-  // Kiwi — round pear body, hair-like shaggy plumage, no visible wings, stubby legs, very long thin down-curved beak
-  kiwi: (c) => `
-    <g class="breathe">
-      <path d="M40 66 Q40 40 66 40 Q92 42 92 70 Q92 96 64 96 Q42 96 40 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${44 + i * 9} 44 q-3 -7 2 -10" stroke="${c.shade}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>`).join("")}
-      <path d="M52 70 q14 8 30 0" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".5"/></g>
-    <path d="M54 94 l0 8 M50 102 h8 M50 102 l-3 4 M58 102 l3 4" stroke="${LEG}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M70 94 l0 8 M66 102 h8 M66 102 l-3 4 M74 102 l3 4" stroke="${LEG}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  // Roadrunner — flat-out sprint: body level, tail streaming, spiky crest, blue-and-red stripe behind the eye, dust puffs
+  roadrunner: (c) => { const D = deepen(c.shade, 0.5); return `
+    ${floorShadow(58, 108, 40)}<circle cx="16" cy="102" r="5" fill="#d9c7a3" opacity=".8"/><circle cx="24" cy="106" r="3.5" fill="#d9c7a3" opacity=".8"/><circle cx="10" cy="93" r="3" fill="#d9c7a3" opacity=".6"/>
+    ${L("M50 78 L34 88 L24 98 M24 98 L16 94 M24 98 L22 90 M60 78 L78 88 L86 104 M86 104 L96 103 M86 104 L80 107", "#5d7488", 3.4)}
+    <g class="tail-wag">${S("M34 60 L8 40 L8 48 L14 56 L10 60 L36 78 Z", c.shade, c.line)}${L("M32 66 L13 50 M34 71 L17 61", D, 1.7)}${L("M11 45 l3 3 M13 60 l4 2", WHT, 2.6)}</g>
+    <g class="breathe">${B("M70 38 C54 48 34 50 26 62 C28 78 44 86 60 84 C76 82 88 68 90 52", c.body, c.line, F("M90 54 C88 68 76 82 60 84 C46 86 36 80 30 74 C52 78 72 70 78 50 Z", tint(c.body, 0.8)) + L("M80 58 l-1 6 M74 64 l-1 6 M84 64 l-2 5 M67 70 l-1 5 M77 72 l-2 5", D, 2.2))}
+      ${S("M62 52 C70 56 70 66 62 71 C48 78 32 74 18 66 C32 58 48 48 62 52 Z", c.shade, c.line)}${L("M58 59 l-3 6 M50 60 l-4 7 M41 62 l-4 6 M33 65 l-3 4", WHT, 2.6)}</g>
     <g class="head-tilt">
-      <path d="M42 58 Q20 60 12 72 Q22 74 40 70" fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M42 58 Q20 60 12 72 Q22 74 40 70" fill="none" stroke="${BEAKD}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M40 60 l-6 -3 M40 63 l-7 0 M40 66 l-6 3" stroke="${c.line}" stroke-width="1" stroke-linecap="round" opacity=".6"/>
-      ${eye(48, 58, 2.6, eyeInk(c))}
-    </g>`,
+      ${S("M92 26 L113 31 C113 34 110 36 107 35 L92 37 Z", HORN, "#23272e", 2)}
+      ${B("M64 46 C62 40 62 36 63 32 L51 31 L62 25 L54 17 L67 19 L65 9 L76 15 C90 14 98 23 96 34 C95 44 90 48 90 56", c.body, c.line, L("M57 30 L66 30 M60 20 L69 24 M68 13 L74 20", D, 2) + F("M94 41 C86 42 80 48 78 58 L90 58 Z", tint(c.body, 0.8)) + L("M78 47 l-1 6 M85 46 l-1 6 M71 44 l-1 6", D, 2))}
+      ${L("M68 34 L76 31", "#4f9fd8", 4)}${L("M64 36.5 L69 34.5", "#e0564d", 4)}${E(c, 84, 28, 4.2)}</g>`; },
 
-  // Roadrunner — horizontal dash: shaggy raised crest, long cocked tail, running stride, long straight beak
-  roadrunner: (c) => `
-    <g class="tail-wag"><path d="M40 66 Q16 50 10 58 Q14 66 34 74 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M18 56 h14 M20 62 h12" stroke="${c.line}" stroke-width="1.1" opacity=".4"/></g>
-    <g class="breathe">
-      <ellipse cx="58" cy="66" rx="24" ry="14" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M44 68 Q58 76 74 68 Q72 78 58 80 Q46 78 44 68 Z" fill="${c.shade}" opacity=".65"/>
-      ${[58, 66, 74].map((x) => `<path d="M${x} 56 q-2 8 0 16" stroke="${c.line}" stroke-width="1" fill="none" opacity=".4"/>`).join("")}</g>
-    <path d="M50 78 L44 96 M44 96 l-5 4 M44 96 l5 4" stroke="${LEG}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M66 78 L76 96 M76 96 l-5 4 M76 96 l5 4" stroke="${LEG}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  // Heron — hunched and patient in the reeds: neck folded in an S, dagger bill, black eyebrow plume, one leg raised
+  heron: (c) => { const M = "#2f3640"; return `
+    <ellipse cx="60" cy="105" rx="42" ry="7" fill="${SEA}" opacity=".5"/>${L("M50 105 q8 3 16 0 q8 -3 16 0", "#d8eef7", 1.8)}
+    ${L("M100 106 C101 84 99 66 103 50 M107 106 C108 92 107 84 110 74", LEAFD, 2.6)}${L("M103 56 V44 M110 78 V70", "#7a5433", 6)}
+    ${N("M50 78 V104", "#d9a65a", "#7d5a24", 2.2)}${N("M60 78 L72 86 L62 94", "#d9a65a", "#7d5a24", 2.2)}
+    <g class="tail-wag">${S("M28 66 L9 86 L17 89 L38 84 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M56 38 C38 40 24 54 22 72 C32 86 56 88 68 76 C78 66 78 52 72 42", c.body, c.line, F("M76 50 C78 66 68 82 48 84 C58 76 66 64 66 46 Z", tint(c.body, 0.5)))}
+      ${S("M44 46 C58 44 65 54 60 66 C50 78 32 84 14 86 C18 68 28 48 44 46 Z", c.shade, c.line)}${L("M52 70 C43 77 34 79 26 80 M52 61 C43 68 35 71 28 73 M38 55 q4 4 8 0", c.line, 1.5, 0.6)}${L("M66 73 L62 84 M71 69 L70 80", WHT, 2.6)}</g>
     <g class="head-tilt">
-      <circle cx="78" cy="52" r="12" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M74 42 l-2 -8 l5 5 M80 41 l2 -8 l2 7" stroke="${c.shade}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M88 50 L108 48 L88 55 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M70 47 q6 -2 8 1" stroke="${RED}" stroke-width="1.6" fill="none" opacity=".7"/>
-      ${eye(82, 50, 3, eyeInk(c))}
-    </g>`,
+      ${L("M69 61 C82 62 86 50 76 42 C68 36 60 32 66 22", c.line, 15)}${L("M67 63 C82 63 86 50 76 42 C68 36 60 32 66 22", tint(c.body, 0.5), 10.2)}${L("M80 54 l0 .1 M83 48 l0 .1 M78 42 l0 .1 M72 38 l0 .1", M, 3)}
+      ${S("M80 15 L113 25 L80 30 Z", GOLD, "#96700f", 2)}${L("M82 23 L109 25.5", "#96700f", 1.3)}
+      ${B("M60 34 C54 22 60 10 72 10 C82 10 88 17 86 25 C84 31 78 33 74 36", WHT, c.line)}${S("M80 13 C70 12 60 16 54 22 C48 28 42 32 34 33 C44 38 56 34 62 27 C68 22 74 20 80 19 Z", M, M, 1.4)}
+      <circle cx="76" cy="21.5" r="5.2" fill="${WHT}"/>${ceye(76, 21.5, 3.7)}</g>`; },
 
-  // ── LONG-LEGGED WADERS ──────────────────────────────────────────────────────
-  // Heron — tall wader: long S-neck, slim body, trailing head plume, long yellow dagger bill
-  heron: (c) => `
-    ${wlegs([54, 66], 74)}
-    <g class="tail-wag"><path d="M40 66 Q26 72 26 62 Q34 64 44 62 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M38 64 Q46 48 68 52 Q84 56 80 68 Q70 78 52 76 Q40 74 38 64 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M50 60 q14 4 26 2" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".6"/>
-      <path d="M60 66 q10 2 18 0 M58 70 q10 2 16 0" stroke="${c.line}" stroke-width="1" fill="none" opacity=".35"/></g>
+  // Egret — all plumes: gauzy breeding train fanned over the back, tall slim neck, yellow bill, black legs, golden feet
+  egret: (c) => mirror(`
+    <ellipse cx="58" cy="105" rx="40" ry="7" fill="${SEA}" opacity=".5"/>
+    ${L("M50 78 L48 104 M62 78 L68 90 L64 104", "#2f3640", 3.6)}${L("M48 104 h8 M64 104 h8 M48 104 l-5 1", GOLD, 3.6)}
+    <g class="tail-wag">${S("M50 48 C34 38 18 40 8 50 C14 50 18 52 20 54 C12 56 8 64 8 72 C14 68 18 68 21 70 C16 76 15 84 18 90 C26 82 42 82 54 76 Z", c.shade, c.line)}${L("M44 54 C32 48 22 47 15 48 M42 62 C32 60 22 60 14 64 M44 70 C36 70 28 74 22 80", c.line, 1.5, 0.6)}</g>
+    <g class="breathe">${B("M66 46 C50 42 34 52 28 70 C38 84 58 86 70 78 C82 70 84 58 80 50", c.body, c.line, F("M29 70 C48 78 70 74 82 58 C82 68 78 74 70 78 C58 86 38 84 29 70 Z", c.shade, 0.6))}${L("M62 56 C50 54 40 60 34 68 M66 64 C56 62 48 66 43 72", c.line, 1.6, 0.6)}</g>
     <g class="head-tilt">
-      ${tube("M66 58 Q56 42 68 32 Q72 26 82 24", c.body, c.line, 8)}
-      <ellipse cx="82" cy="24" rx="9.5" ry="8" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M84 22 L108 26 Q110 28 108 30 L84 28 Z" fill="${DAGGER}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M80 20 Q94 16 104 22 Q95 22 86 24 Z" fill="${c.line}" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M79 22 Q90 18 99 22" fill="none" stroke="${c.shade}" stroke-width="1" opacity=".5"/>
-      ${eye(84, 23, 2.6, eyeInk(c))}
-    </g>`,
+      ${L("M74 62 C92 54 84 44 76 38 C70 32 72 24 76 20", c.line, 13)}${L("M70 64 C92 54 84 44 76 38 C70 32 72 24 76 20", c.body, 8.2)}${F("M60 60 C66 52 78 50 82 54 L78 68 L64 70 Z", c.body)}
+      
+      ${S("M86 13 L113 21 L87 26 Z", GOLD, "#96700f", 2)}${L("M88 20 L109 21.5", "#96700f", 1.3)}
+      ${S("M72 16 C64 15 58 18 53 24 C60 23 66 24 70 27 Z", c.body, c.line, 2)}${B("M69 27 C66 16 73 8.5 82 9 C90 10 93 16 91 22 C89 28 83 29 80 31", c.body, c.line)}${F("M91 15 L84 19 L91 23 Z", "#8fc4a4")}
+      ${E(c, 81, 18, 3.3)}</g>`),
 
-  // Egret — slender delicate wader: thin neck, wispy trailing breeding plumes, fine orange dagger bill
-  egret: (c) => `
-    ${wlegs([56, 66], 72)}
-    <g class="tail-wag">
-      <path d="M42 62 Q22 60 14 66 Q26 66 40 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="1.6" opacity=".8" stroke-linejoin="round"/>
-      <path d="M42 66 Q24 68 16 74 Q28 72 42 70 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.4" opacity=".7" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M42 66 Q48 52 64 56 Q76 60 73 68 Q64 74 52 72 Q44 71 42 66 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M62 66 Q42 74 22 86 M64 68 Q44 78 26 90 M66 68 Q48 80 32 92" fill="none" stroke="${c.body}" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>
-      <path d="M52 62 q10 3 18 2" stroke="${c.shade}" stroke-width="1.4" fill="none" opacity=".5"/></g>
+  // Ibis — sacred ibis pacing: bare slate head and neck, long sickle bill, black lacy tail plumes, slate legs
+  ibis: (c) => { const M = "#343a44", MD = "#1b1f26"; return `
+    ${floorShadow(56, 108, 34)}
+    ${L("M48 80 L38 92 L36 104 M36 104 h9 M36 104 l-5 2 M60 80 L68 92 L66 104 M66 104 h9 M66 104 l-5 2", "#59606b", 3.8)}
+    <g class="tail-wag">${S("M38 48 C24 46 12 54 7 66 L14 67 L9 77 L17 77 L16 86 L25 82 C34 84 42 80 46 72 Z", M, MD)}${L("M34 56 C26 56 20 60 16 64 M34 66 C28 66 22 70 19 74", "#7b8796", 1.8)}</g>
     <g class="head-tilt">
-      ${tube("M64 60 Q60 42 66 26 Q68 20 76 22", c.body, c.line, 4)}
-      <ellipse cx="78" cy="22" rx="7" ry="6" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M81 20 L106 24 Q108 26 106 28 L81 25 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${eye(79, 21, 2.3, eyeInk(c))}
-    </g>`,
+      ${L("M78 51 C84 44 79 36 80 26", MD, 15)}${L("M78 51 C84 44 79 36 80 26", M, 10.4)}
+      ${S("M86 14 C104 18 112 36 109 60 C105 60 105 56 104 52 C103 38 96 30 84 28 Z", M, MD, 2.2)}${L("M92 22 C100 28 105 38 106 50", "#7b8796", 1.5)}
+      ${S("M69 26 C67 14 74 8 83 8.5 C92 9 96 17 93 24 C90 32 72 35 69 26 Z", M, MD, 2.2)}${L("M75 14 C78 12 82 11.5 86 13", "#7b8796", 2)}
+      <circle cx="82" cy="20.5" r="5.4" fill="#c9d2dc"/>${ceye(82, 20.5, 3.8)}</g>
+    <g class="breathe">${B("M70 42 C50 36 30 46 24 62 C30 80 52 88 68 80 C84 72 90 58 86 50 C82 45 76 43 70 42 Z", c.body, c.line, F("M25 64 C42 76 68 74 84 58 C82 70 76 77 68 80 C52 88 32 80 25 64 Z", c.shade, 0.7))}
+      ${S("M56 48 C68 50 72 60 64 68 C52 76 36 74 22 68 C30 56 42 46 56 48 Z", tint(c.body, 0.3), c.line)}${L("M56 58 C48 58 40 61 34 65 M58 65 C50 67 44 68 40 69", c.line, 1.5, 0.6)}${L("M28 67 L39 70", M, 3)}</g>`; },
 
-  // Ibis — long legs & neck ending in a long slender down-curved sickle bill
-  ibis: (c) => `
-    ${wlegs([54, 66], 72)}
-    <g class="tail-wag"><path d="M40 64 Q28 70 28 60 Q34 62 44 60 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="56" cy="62" rx="20" ry="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M46 60 q12 4 22 0" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".55"/></g>
+  // Stork — on the chimney nest: straight red bill, black flight feathers, long red legs in a nest of twigs
+  stork: (c) => { const M = "#2f333b"; return `
+    ${S("M34 114 V106 H82 V114 Z", "#b5674e", "#6b3526")}
+    ${S("M16 96 C30 90 86 90 100 96 C98 106 84 109 58 109 C32 109 18 106 16 96 Z", "#a9824e", BARK)}${L("M14 98 L40 104 M24 105 L58 97 M46 107 L80 96 M66 106 L102 98 M84 106 L62 98 M30 96 L52 106", BARK, 1.9)}
+    ${N("M46 74 V93", "#e2553d", "#87291b", 2.4)}${N("M58 74 V93", "#e2553d", "#87291b", 2.4)}
+    <g class="tail-wag">${S("M28 58 L9 66 L10 74 L17 78 L38 76 Z", M, "#14171c")}</g>
+    <g class="breathe">${B("M64 34 C44 34 26 46 22 64 C30 78 54 82 68 72 C80 62 80 48 76 38", c.body, c.line, F("M78 46 C80 60 72 74 52 78 C62 70 70 58 70 40 Z", tint(c.body, 0.5)))}
+      ${S("M50 42 C64 42 70 52 64 62 C52 74 32 78 12 78 C18 60 34 42 50 42 Z", tint(c.body, 0.4), c.line)}${F("M66 59 C54 73 32 78 12 78 C14 72 17 67 20 62 C36 68 54 66 66 56 Z", M)}${L("M54 66 L46 73 M44 68 L36 75 M34 68 L27 76", "#7b8796", 1.5)}${L("M50 42 C64 42 70 52 64 62 C52 74 32 78 12 78 C18 60 34 42 50 42 Z", c.line, 2.4)}</g>
     <g class="head-tilt">
-      ${tube("M64 52 Q66 38 76 30", c.body, c.line, 6)}
-      <ellipse cx="78" cy="28" rx="8" ry="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M84 28 Q98 30 100 44 Q102 52 98 52 Q96 44 88 38 Q82 34 82 30 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.8" stroke-linejoin="round"/>
-      ${eye(78, 27, 2.6, eyeInk(c))}
-    </g>`,
+      ${L("M72 54 C80 46 72 34 74 22", c.line, 16)}${L("M70 57 C80 46 72 34 74 22", c.body, 11.2)}
+      ${S("M84 16 L113 35 C104 36 94 34 82 29 Z", "#e2553d", "#87291b", 2.2)}${L("M86 24 L109 34", "#87291b", 1.4)}
+      ${B("M66 30 C62 16 68 8 78 8.5 C88 9 92 17 89 24 C87 29 84 30 82 33", c.body, c.line)}${F("M80 15 C84 13 89 16 89 20 C88 24 84 25 80 24 Z", M)}
+      ${E(c, 78.5, 19.5, 3.6)}</g>`; },
 
-  // Stork — bulky wader, dark wing shawl, thick straight red bill, long neck & legs
-  stork: (c) => `
-    ${wlegs([54, 66], 76)}
-    <g class="tail-wag"><path d="M38 68 Q26 62 24 72 Q32 72 42 70 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M36 68 Q42 50 64 52 Q84 56 80 72 Q68 82 50 80 Q38 78 36 68 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M44 74 Q60 84 78 74 Q74 82 60 84 Q46 82 44 74 Z" fill="${INK}" opacity=".4"/></g>
+  // Shoebill — the marsh statue: giant clog-shaped bill with a hooked tip, tiny back crest, level stare, a lily pad
+  shoebill: (c) => { const D = deepen(c.shade, 0.4); return `
+    <ellipse cx="58" cy="105" rx="46" ry="7.5" fill="${SEA}" opacity=".5"/>${S("M84 104 C84 98 108 98 109 104 C109 109 98 110 94 109 L97 104 L90 109 C86 108 84 106 84 104 Z", LEAF, LEAFD, 1.8)}
+    ${N("M46 86 V104", "#59606b", "#2f343c", 2.8)}${N("M62 86 V104", "#59606b", "#2f343c", 2.8)}
+    <g class="tail-wag">${S("M26 74 L11 92 L18 96 L38 92 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M46 42 C28 50 18 66 22 82 C34 94 60 94 71 82 C80 70 78 56 72 46", c.body, c.line, F("M77 58 C78 74 66 90 46 91 C58 82 68 70 68 50 Z", tint(c.body, 0.4)) + L("M66 62 l-2 8 M72 62 l-1 8 M60 74 l-3 6 M67 75 l-2 6", c.shade, 2))}
+      ${S("M40 50 C54 50 60 60 55 73 C46 86 30 92 13 95 C14 76 24 50 40 50 Z", c.shade, c.line)}${L("M47 77 C39 85 31 87 24 88 M47 68 C39 76 31 79 25 80 M33 60 q4 4 8 0", D, 1.7)}</g>
     <g class="head-tilt">
-      ${tube("M64 54 Q62 38 72 28", c.body, c.line, 7)}
-      <ellipse cx="74" cy="26" rx="8" ry="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M80 24 L106 22 Q109 27 106 31 L80 30 Z" fill="${RED}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      ${eye(74, 25, 2.6, eyeInk(c))}
-    </g>`,
+      ${S("M42 26 C36 18 30 16 24 16 C28 20 29 23 28 26 C33 26 37 30 40 34 Z", c.shade, c.line, 2.2)}
+      ${S("M66 44 C80 40 98 44 106 52 C104 62 88 68 74 64 C66 60 62 52 66 44 Z", "#cdaa68", "#7b5d28", 2.3)}
+      ${S("M64 24 C82 16 104 26 111 42 C113 50 112 57 107 60 C105 55 104 52 100 51 C88 48 76 50 62 54 C56 44 56 32 64 24 Z", "#e5c88c", "#7b5d28", 2.4)}${L("M70 30 C82 26 96 32 104 42", "#f7e6c0", 2.8)}${L("M78 40 l6 2 M90 44 l5 2 M72 45 l4 -1", "#a98544", 2.2)}
+      ${B("M40 50 C32 28 42 13 56 13 C68 13 75 21 73 33 C71 42 68 46 72 54", c.body, c.line, F("M44 24 C49 16 58 14 66 18 C58 19 52 22 48 30 Z", tint(c.body, 0.4)))}
+      <circle cx="61" cy="30" r="7" fill="#f2dd7e"/>${ceye(61, 30, 4.4)}${L("M52 22 C58 20 64 21 70 25", D, 2.8)}</g>`; },
 
-  // Shoebill — the meme "dinosaur bird": huge bulbous shoe-shaped bill + a pale piercing death-stare.
-  shoebill: (c) => `
-    ${wlegs([54, 66], 76)}
-    <g class="tail-wag"><path d="M38 70 Q26 64 24 74 Q32 74 42 72 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M36 70 Q42 52 64 54 Q84 58 80 74 Q68 84 50 82 Q38 80 36 70 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M44 76 Q60 86 78 76 Q74 84 60 86 Q46 84 44 76 Z" fill="${INK}" opacity=".35"/>
-      <path d="M48 62 q10 -3 20 0 M50 68 q9 -2 18 0" fill="none" stroke="${c.line}" stroke-width="1" opacity=".4"/></g>
+  // Crane — the dance: wings thrown up and back, red cap, black throat, curling tail plumes, one foot off the ground
+  crane: (c) => { const M = "#2c2f38"; return `
+    ${floorShadow(58, 108, 28)}
+    ${L("M54 76 L56 92 L52 106 M52 106 h9 M52 106 l-6 1 M62 74 L80 80 L78 94 M78 94 l7 2 M78 94 l-3 4", "#3a3f49", 3.4)}
+    ${S("M62 56 C66 40 76 24 94 11 C95 18 96 22 98 26 C102 26 105 26 108 28 C105 34 104 36 106 41 C104 48 98 50 92 52 C84 62 74 66 66 66 Z", c.shade, c.line)}${L("M72 56 C78 44 86 32 94 24 M76 58 C86 50 94 42 102 34", c.line, 1.5, 0.6)}
+    <g class="tail-wag">${S("M34 60 C22 60 11 68 8 82 L16 79 L15 92 L23 85 L27 94 C36 88 42 82 46 74 Z", M, "#14161c")}${L("M32 68 C24 70 18 74 15 79 M36 74 C30 77 26 82 24 86", "#7b8796", 1.7)}</g>
+    <g class="breathe">${B("M60 44 C44 46 30 56 28 68 C36 80 56 84 68 74 C78 66 78 54 72 46", c.body, c.line, F("M30 68 C46 74 66 70 76 56 C76 66 74 70 68 74 C56 82 38 78 30 68 Z", c.shade, 0.8))}
+      ${S("M56 62 C46 48 30 32 11 23 C11 32 12 36 15 40 C11 42 9 44 8 48 C12 52 16 54 20 55 C20 59 21 62 24 65 C36 72 50 74 60 70 Z", tint(c.body, 0.3), c.line)}${F("M11 23 C11 32 12 36 15 40 L27 42 C22 34 17 28 11 23 Z", M)}${L("M50 60 C40 52 30 46 20 42 M50 66 C42 62 32 58 23 56", c.line, 1.5, 0.6)}</g>
     <g class="head-tilt">
-      ${tube("M62 56 Q60 40 70 30", c.body, c.line, 8)}
-      <path d="M66 24 Q60 14 64 12 M70 22 Q66 12 71 11" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="72" cy="28" rx="11" ry="10" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M78 22 Q104 20 109 32 Q108 43 92 43 Q80 41 77 34 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M107 33 q3 6 -4 8 q-2 -4 -1 -8 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M82 28 Q96 27 104 31" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".5"/>
-      <circle cx="70" cy="27" r="4.2" fill="#f2ecd0" stroke="${c.line}" stroke-width="1.8"/>
-      <circle cx="70" cy="27" r="1.8" fill="${INK}"/>
-    </g>`,
+      ${L("M68 58 C76 50 60 38 66 22", c.line, 13)}${L("M67 61 C76 50 60 38 66 22", c.body, 8.4)}${L("M65 40 C62.5 34 63.5 28 66 22", M, 8.4)}
+      ${S("M76 12 L103 18 L76 24 Z", "#c9b678", "#6f5f2c", 2)}
+      ${B("M59 26 C56 14 62 7.5 71 8 C80 8.5 83 15 81 20 C79 26 73 27 70 30", tint(c.body, 0.7), c.line, F("M60 18 C60 10 68 7 76 9 C79 11 80 13 80 14 C74 12 66 13 60 18 Z", RED))}
+      ${E(c, 72, 17.5, 3.2)}</g>`; },
 
-  // Crane — stately wader: long neck, red crown cap, dagger bill, drooping bustle of tail plumes
-  crane: (c) => `
-    ${wlegs([54, 66], 74)}
-    <g class="tail-wag">
-      <path d="M36 62 Q20 74 30 82 Q40 74 46 66 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M34 66 Q22 78 32 84" fill="none" stroke="${c.line}" stroke-width="1.2" opacity=".5"/></g>
-    <g class="breathe">
-      <ellipse cx="56" cy="60" rx="20" ry="14" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M46 58 q12 4 22 0" stroke="${c.shade}" stroke-width="1.6" fill="none" opacity=".5"/></g>
-    <g class="head-tilt">
-      ${tube("M64 50 Q68 34 74 24", c.body, c.line, 6)}
-      <ellipse cx="76" cy="22" rx="8" ry="7.5" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M72 16 Q76 10 82 15 Q80 20 74 20 Z" fill="${RED}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M82 22 L104 24 Q106 26 104 28 L82 26 Z" fill="${DAGGER}" stroke="${c.line}" stroke-width="1.7" stroke-linejoin="round"/>
-      ${eye(78, 22, 2.4, eyeInk(c))}
-    </g>`,
-
-  // Spoonbill — wader with the signature long flat bill flaring into a broad rounded spatula
+  // Spoonbill — sweeping the shallows: long flat bill with the round spoon end, shaggy nape plume, rosy legs
   spoonbill: (c) => `
-    ${wlegs([54, 66], 72)}
-    <g class="tail-wag"><path d="M40 62 Q28 68 28 58 Q34 60 44 58 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <ellipse cx="56" cy="60" rx="20" ry="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M48 66 q10 5 20 0" stroke="${TIP}" stroke-width="2" fill="none" opacity=".5"/></g>
+    <ellipse cx="60" cy="103" rx="46" ry="8.5" fill="${SEA}" opacity=".5"/>${L("M20 102 q7 3 14 0 M52 107 q7 3 14 0", "#d8eef7", 1.8)}
+    ${N("M38 78 V102", "#c96a6a", "#7a3434", 2.4)}${N("M52 78 V102", "#c96a6a", "#7a3434", 2.4)}
+    <g class="tail-wag">${S("M22 58 L7 72 L13 78 L34 78 Z", c.shade, c.line)}</g>
+    <g class="breathe">${B("M58 38 C38 34 20 46 16 64 C24 80 46 84 60 76 C72 68 74 56 70 46", c.body, c.line, F("M18 64 C34 74 58 72 72 56 C72 66 68 72 60 76 C46 84 26 80 18 64 Z", tint(c.body, 0.4)))}
+      ${S("M46 44 C60 46 64 56 56 65 C44 75 26 76 9 74 C16 56 30 42 46 44 Z", c.shade, c.line)}${L("M48 64 C38 70 28 71 20 71 M48 56 C38 62 30 64 23 65", c.line, 1.5, 0.6)}${L("M44 49 C52 50 56 54 56 59", tint(c.body, 0.5), 3)}</g>
     <g class="head-tilt">
-      ${tube("M64 52 Q64 38 74 30", c.body, c.line, 6)}
-      <ellipse cx="76" cy="28" rx="8" ry="7" fill="${c.body}" stroke="${c.line}" stroke-width="2.2"/>
-      <path d="M80 30 Q92 34 96 42" fill="none" stroke="${c.line}" stroke-width="6" stroke-linecap="round"/>
-      <path d="M80 30 Q92 34 96 42" fill="none" stroke="${SPOON}" stroke-width="3.2" stroke-linecap="round"/>
-      <ellipse cx="98" cy="46" rx="8" ry="6" fill="${SPOON}" stroke="${c.line}" stroke-width="2" transform="rotate(28 98 46)"/>
-      ${eye(76, 27, 2.6, eyeInk(c))}
-    </g>`,
+      ${L("M66 53 C80 50 70 36 74 26", c.line, 16)}${L("M64 56 C80 50 70 36 74 26", c.body, 11.2)}
+      ${S("M80 22 C92 30 97 48 97 66 C105 70 109 80 105 88 C100 95 90 94 86 87 C83 80 86 71 90 66 C89 52 84 42 74 36 Z", "#c3cad2", "#565d66", 2.3)}${L("M85 34 C92 44 94 56 93.5 70 M96 76 C98 80 98 84 95 87", "#7d858f", 1.8)}
+      ${S("M66 22 C58 22 52 27 49 34 C55 32 58 34 59 38 C62 35 65 34 68 34 Z", tint(c.body, 0.4), c.line, 2.2)}
+      ${B("M64 32 C60 18 66 9 77 10 C88 11 92 20 89 28 C87 34 82 36 80 40", c.body, c.line, F("M90 22 C84 24 80 30 80 38 L90 34 Z", tint(c.body, 0.6)))}
+      ${E(c, 78, 21.5, 3.9)}</g>`,
 
-  // ── ORNAMENTAL & ODDBALLS ───────────────────────────────────────────────────
-  // Pheasant — chunky ground bird: red bare-face patch, ear-tufts, and a very long sweeping pointed tail
-  pheasant: (c) => `
-    <g class="tail-wag">
-      <path d="M42 70 Q14 88 8 100 Q20 96 46 80 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M44 74 Q20 90 12 100 M46 78 Q26 92 20 100" stroke="${c.line}" stroke-width="1" fill="none" opacity=".45"/>
-      <path d="M40 72 Q16 84 10 94" fill="none" stroke="${c.shade}" stroke-width="2" opacity=".7"/></g>
-    <g class="breathe">
-      <ellipse cx="60" cy="70" rx="22" ry="16" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M48 70 Q62 80 76 70 Q74 82 60 84 Q48 82 48 70 Z" fill="${c.shade}"/>
-      ${[54, 62, 70].map((x) => `<circle cx="${x}" cy="72" r="1.6" fill="${INK}" opacity=".4"/>`).join("")}</g>
-    ${legs([56, 68], 86, 12)}
+  // Pheasant — copper cock: scarlet eye wattle, green hood and white collar, scalloped back, endless barred tail
+  pheasant: (c) => { const D = deepen(c.shade, 0.5), G = "#2a6b5c"; return mirror(`
+    ${floorShadow(66, 108, 32)}
+    <g class="tail-wag">${S("M44 58 C28 56 14 44 7 26 C8 48 18 74 46 80 Z", c.shade, c.line)}${L("M14 41 L10 46 M20 48 L15 56 M27 53 L22 64 M34 57 L30 70", D, 2.3)}</g>
+    ${L("M58 84 L56 105 M56 105 h9 M56 105 l-6 2 M74 84 L77 105 M77 105 h9 M77 105 l-6 2 M57 97 l-5 -1", "#8a8f98", 3.2)}
+    <g class="breathe">${B("M70 44 C54 50 38 52 32 66 C36 84 56 92 74 88 C90 84 98 68 92 48", c.body, c.line, F("M94 58 C96 78 78 92 56 87 C72 82 84 68 84 50 Z", "#b5552c") + L("M84 66 q3 3 6 0 M78 74 q3 3 6 0 M70 81 q3 3 6 0 M86 58 q3 3 6 0", D, 2))}
+      ${S("M62 56 C74 58 78 68 70 76 C58 84 38 80 24 70 C36 66 48 54 62 56 Z", c.shade, c.line)}${L("M60 62 q-4 3 0 7 M52 64 q-4 3 0 7 M44 67 q-3 3 0 6 M66 66 q-3 3 0 6", GOLD, 2.2)}</g>
     <g class="head-tilt">
-      <circle cx="80" cy="54" r="11" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M84 46 l3 -6 M88 50 l6 -3" stroke="${c.shade}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <ellipse cx="82" cy="56" rx="6" ry="4.5" fill="${RED}" opacity=".85"/>
-      <path d="M90 53 L102 51 L90 57 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      ${eye(82, 52, 2.8, INK)}
-    </g>`,
+      ${S("M90 24 C99 23 105 28 107 35 C101 36 96 36 90 36 Z", BONE, "#7a6a4d", 2)}
+      ${B("M66 52 C68 42 62 38 64 28 L55 21 L66 20 C70 12 82 9 90 16 C97 23 95 34 91 40 C89 46 92 48 93 54", G, "#123d33", F("M65 43 L66 52 C74 59 86 59 93 54 L91 42 C84 48 72 48 65 43 Z", WHT) + F("M68 22 C72 16 80 14 87 17 C80 18 74 20 70 27 Z", "#5fb59c"))}
+      ${S("M74 28 C75 19 90 18 92 27 C93 37 86 42 81 38 C76 37 73 34 74 28 Z", "#d8323f", "#8c1f28", 1.8)}${ceye(82, 27.5, 3.9)}</g>`); },
 
-  // Hoatzin — spiky punk fan-crest, bright bare blue face, red eye, chunky body — the "stinkbird"
-  hoatzin: (c) => `
-    <g class="tail-wag"><path d="M38 84 Q26 106 40 104 L50 88 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M44 88 Q40 106 52 102 L54 90 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/></g>
-    <g class="breathe">
-      <path d="M42 82 Q38 56 58 52 Q80 56 78 84 Q60 96 42 82 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M50 60 Q60 54 70 60 Q72 78 58 84 Q48 78 50 60 Z" fill="${TIP}" opacity=".7"/></g>
-    ${legs([54, 66], 90, 10)}
+  // Hoatzin — punk crest and blue face with a red eye, fanned pale-tipped tail, on a leafy river branch
+  hoatzin: (c) => { const O = "#c9763a"; return `
+    <g class="tail-wag">${S("M36 74 L9 86 L8 96 L14 105 L24 110 L36 109 L52 90 Z", c.shade, c.line)}${F("M12 86 L9 95 L14.5 104 L24 109 L34 108 L36 101 L26 101 L18 94 L19 84 Z", "#f0dfae")}${L("M38 82 L14 96 M42 88 L25 106", c.line, 1.4, 0.6)}</g>
+    ${tube("M34 102 C60 97 86 105 108 99", WOOD, BARK, 6)}${leaf(92, 99, -44)}${leaf(97, 104, 24)}
+    <g class="breathe">${B("M52 44 C40 54 32 70 38 84 C48 96 68 96 78 85 C88 72 88 58 82 46", c.body, c.line, F("M86 56 C90 72 80 92 56 94 C48 93 44 90 41 87 C58 86 72 74 74 50 Z", "#f0cf96"))}
+      ${S("M48 54 C62 52 70 62 66 74 C58 86 42 92 26 95 C28 78 34 58 48 54 Z", c.shade, c.line)}${F("M64 78 C56 87 42 91 28 94 C29 89 30 85 31 82 C44 84 56 80 66 70 Z", O)}${L("M40 64 l4 5 M48 61 l4 5 M38 73 l4 4 M47 70 l4 4", "#f0dfae", 2.2)}${L("M48 54 C62 52 70 62 66 74 C58 86 42 92 26 95 C28 78 34 58 48 54 Z", c.line, 2.4)}</g>
+    ${toes(56, 98, "#6d737c")}${toes(69, 99, "#6d737c")}
     <g class="head-tilt">
-      ${[-38, -24, -10, 4, 18].map((a) => `<g transform="rotate(${a} 60 40)"><path d="M60 40 L58 12 L64 40 Z" fill="${c.shade}" stroke="${c.line}" stroke-width="1.5" stroke-linejoin="round"/></g>`).join("")}
-      <circle cx="62" cy="44" r="13" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M50 44 Q46 38 50 32 Q58 34 58 44 Q56 50 50 44 Z" fill="#5aa0d0" stroke="${c.line}" stroke-width="1.4"/>
-      <path d="M74 44 L86 46 L74 50 Z" fill="${INK}" stroke="${c.line}" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="59" cy="42" r="3" fill="${RED}"/><circle cx="60" cy="41" r="1" fill="#fff"/>
-    </g>`,
+      ${S("M56 32 L36 28 L52 24 L38 14 L57 18 L52 7.5 L66 14 L68 6.5 L76 15 L82 9 L84 21 L70 34 Z", O, c.line, 2.2)}${L("M46 26 L58 28 M47 18 L60 23 M58 13 L66 20", tint(O, 0.5), 1.7)}
+      ${B("M50 56 C52 46 50 40 53 32 C57 20 70 15 80 19 C91 23 94 33 89 41 C84 47 84 50 85 58", O, c.line, F("M66 22 C76 16 90 22 92 32 C90 42 80 46 72 42 C64 38 62 28 66 22 Z", "#5aa7d6"))}
+      ${S("M88 28 C97 28 102 34 102 41 C96 42 91 42 86 40 Z", HORN, "#23272e", 2)}
+      <circle cx="77" cy="31" r="6" fill="#e0564d"/>${ceye(77, 31, 4.2)}${L("M71 24 l-2 -3 M76 23 l0 -3 M81 24 l2 -3", "#23272e", 1.7)}</g>`; },
 
-  // Kookaburra — big-headed kingfisher kin: dark eye-mask, huge dagger bill agape mid-laugh, stocky, short tail
-  kookaburra: (c) => `
-    <g class="tail-wag"><path d="M40 84 Q30 100 44 98 L52 86 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M36 90 h14 M38 95 h12" stroke="${c.shade}" stroke-width="1.4" opacity=".7"/></g>
-    <g class="breathe">
-      <path d="M42 84 Q40 60 60 56 Q80 60 78 84 Q60 94 42 84 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M50 66 Q60 60 70 66 Q72 80 60 84 Q50 80 50 66 Z" fill="${c.shade}" opacity=".6"/>
-      <path d="M64 62 Q80 66 78 84 Q70 76 62 76 Z" fill="${TIP}" opacity=".45" stroke="${c.line}" stroke-width="1.4"/></g>
-    ${legs([54, 66], 92, 9)}
+  // Kookaburra — mid-laugh on a gum branch: heavy two-tone bill wide open, dark eye stripe, blue-flecked wing, barred tail
+  kookaburra: (c) => { const D = deepen(c.shade, 0.3); return `
+    <g class="tail-wag">${S("M36 78 L18 108 L28 112 L38 111 L52 92 Z", c.shade, c.line)}${L("M34 88 L44 95 M29 96 L40 103 M24 103 L34 109", D, 2.6)}</g>
+    ${tube("M12 100 C44 104 76 95 108 101", "#b9a58c", "#6d5a45", 6)}${S("M90 98 C96 84 106 80 113 80 C112 90 104 98 94 101 Z", LEAF, LEAFD, 1.8)}
+    <g class="breathe">${B("M42 44 C30 56 26 72 34 84 C44 96 64 96 75 85 C85 73 86 58 80 46", WHT, c.line, F("M40 44 C28 56 24 74 34 86 C44 80 52 66 52 44 Z", c.body) + L("M70 66 q3 3 6 0 M66 75 q3 3 6 0 M60 84 q3 3 6 0", "#d9cdb8", 2))}
+      ${S("M38 52 C53 50 61 60 57 72 C50 86 34 93 20 97 C20 80 25 56 38 52 Z", c.shade, c.line)}${L("M42 62 l6 1 M36 68 l6 1 M46 69 l5 1 M39 75 l6 1", "#5fb0dc", 3.2)}${L("M48 80 C41 86 34 89 28 90", D, 1.6)}</g>
+    ${toes(52, 97)}${toes(65, 96)}
     <g class="head-tilt">
-      <circle cx="56" cy="44" r="17" fill="${c.body}" stroke="${c.line}" stroke-width="2.4"/>
-      <path d="M42 40 Q56 34 68 42 Q56 44 42 44 Z" fill="${c.shade}" opacity=".55"/>
-      <path d="M58 37 L95 45 L58 53 Z" fill="${BEAK}" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M58 45 L90 46 L58 53 Z" fill="${BEAKD}"/>
-      <path d="M60 45 L93 45.4" stroke="${c.line}" stroke-width="1.2" opacity=".55"/>
-      <path d="M46 38 Q44 44 48 50" stroke="${INK}" stroke-width="2" fill="none" opacity=".5"/>
-      ${eye(50, 42, 3.2, eyeInk(c))}
-    </g>`,
+      ${S("M76 40 L108 50 C100 57 86 58 74 52 Z", BONE, "#7a6a4d", 2.2)}${F("M76 40 L98 47 L78 47 Z", "#c94f4a")}
+      ${S("M74 24 L107 10 C110 20 98 34 76 41 Z", HORN, "#23272e", 2.3)}${L("M80 26 L102 16", "#8a929e", 2)}
+      ${B("M38 54 C32 32 42 12 60 12 C74 12 82 21 82 34 C82 44 79 48 82 56", WHT, c.line, F("M42 28 C46 16 56 12 66 13 C74 15 78 19 80 23 C68 20 54 20 42 30 Z", c.body) + F("M38 40 C46 32 60 30 82 32 L80 39 C64 40 50 44 40 52 Z", c.body))}
+      ${E(c, 66, 31, 4.6)}</g>`; },
 };
-
-export const ROSTER_EXOTICBIRDS = [
-  { n: "Budgie", e: "🦜", tier: 1, float: false },
-  { n: "Lovebird", e: "🦜", tier: 1, float: false },
-  { n: "Cockatiel", e: "🦜", tier: 2, float: false },
-  { n: "Canary", e: "🐤", tier: 1, float: false },
-  { n: "Finch", e: "🐦", tier: 1, float: false },
-  { n: "Weaverbird", e: "🐦", tier: 1, float: false },
-  { n: "Quetzal", e: "🦜", tier: 3, float: false },
-  { n: "Bird of Paradise", e: "🐦", tier: 3, float: true },
-  { n: "Hornbill", e: "🦜", tier: 2, float: false },
-  { n: "Cassowary", e: "🦤", tier: 2, float: false },
-  { n: "Emu", e: "🦤", tier: 2, float: false },
-  { n: "Kiwi", e: "🐦", tier: 2, float: false },
-  { n: "Roadrunner", e: "🐦", tier: 2, float: false },
-  { n: "Heron", e: "🐦", tier: 2, float: false },
-  { n: "Egret", e: "🐦", tier: 2, float: false },
-  { n: "Ibis", e: "🐦", tier: 2, float: false },
-  { n: "Stork", e: "🐦", tier: 2, float: false },
-  { n: "Shoebill", e: "🦤", tier: 2, float: false },
-  { n: "Crane", e: "🐦", tier: 2, float: false },
-  { n: "Spoonbill", e: "🦩", tier: 2, float: false },
-  { n: "Pheasant", e: "🐦", tier: 2, float: false },
-  { n: "Hoatzin", e: "🐦", tier: 2, float: false },
-  { n: "Kookaburra", e: "🐦", tier: 2, float: false },
-];

@@ -133,69 +133,14 @@
   @keyframes shpulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.88);opacity:.75}}
   .breathe{animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
   @keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.028)}}
-  .breathe2{animation:breathe2 3.4s ease-in-out infinite;transform-origin:50% 50%}
-  @keyframes breathe2{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
   /* faces */
   .blink{animation:blink 5s infinite;transform-origin:50% 50%}
   @keyframes blink{0%,93.5%,100%{transform:scaleY(1)}95%,97.5%{transform:scaleY(.06)}}
   .head-tilt{animation:tilt 5.6s ease-in-out infinite;transform-origin:50% 100%}
   @keyframes tilt{0%,72%,100%{transform:rotate(0)}80%{transform:rotate(-3.5deg)}90%{transform:rotate(2deg)}}
-  /* tails, wings, fins, arms — pivot at each part's own centre so a wrong-side appendage never swings off */
+  /* tails — pivot at the part's own centre so a wrong-side tail never swings off */
   .tail-wag{animation:wag 2.1s ease-in-out infinite;transform-origin:50% 50%}
   @keyframes wag{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
-  .tail-bob{animation:tbob 2.2s ease-in-out infinite;transform-origin:50% 0%}
-  @keyframes tbob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
-  .wing-flap{animation:flap 1.7s cubic-bezier(.45,0,.55,1) infinite;transform-origin:92% 12%}
-  .wing-flap.right{animation-name:flapR;transform-origin:8% 12%}
-  @keyframes flap{0%,100%{transform:rotate(0)}50%{transform:rotate(-13deg) translateY(-1px)}}
-  @keyframes flapR{0%,100%{transform:rotate(0)}50%{transform:rotate(13deg) translateY(-1px)}}
-  .buzzL{animation:buzz .22s linear infinite;transform-origin:92% 88%}
-  .buzzR{animation:buzzR .22s linear infinite;transform-origin:8% 88%}
-  @keyframes buzz{0%,100%{transform:rotate(0)}50%{transform:rotate(-17deg)}}
-  @keyframes buzzR{0%,100%{transform:rotate(0)}50%{transform:rotate(17deg)}}
-  .bwing{animation:bwing 1.15s ease-in-out infinite;transform-origin:100% 55%}
-  @keyframes bwing{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.6)}}
-  .fan-sway{animation:fansway 4.6s ease-in-out infinite;transform-origin:50% 100%}
-  @keyframes fansway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
-  .fin-wave{animation:finw 1.5s ease-in-out infinite;transform-origin:100% 50%}
-  @keyframes finw{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
-  .fin-wave2{animation:finw2 1.2s ease-in-out infinite;transform-origin:50% 0%}
-  @keyframes finw2{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}}
-  .clawL{animation:clawL 2.8s ease-in-out infinite;transform-origin:95% 85%}
-  .clawR{animation:clawR 2.8s ease-in-out infinite;transform-origin:5% 85%;animation-delay:1.4s}
-  @keyframes clawL{0%,74%,100%{transform:rotate(0)}82%{transform:rotate(-13deg)}90%{transform:rotate(4deg)}}
-  @keyframes clawR{0%,74%,100%{transform:rotate(0)}82%{transform:rotate(13deg)}90%{transform:rotate(-4deg)}}
-  .hopleg{animation:hopleg 3.6s ease-in-out infinite;transform-origin:90% 20%}
-  @keyframes hopleg{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(2deg)}}
-  /* tentacles, antennae, worms */
-  .tenA{animation:tent 2.4s ease-in-out infinite;transform-origin:50% 4%}
-  .tenB{animation:tent 2.4s ease-in-out infinite reverse;transform-origin:50% 4%}
-  @keyframes tent{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
-  .antA{animation:ant 2.8s ease-in-out infinite;transform-origin:60% 96%}
-  .antB{animation:ant 2.8s ease-in-out infinite reverse;transform-origin:40% 96%}
-  @keyframes ant{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
-  .seg{animation:crawl 1.6s ease-in-out infinite}
-  .seg.s1{animation-delay:.13s}.seg.s2{animation-delay:.26s}.seg.s3{animation-delay:.39s}.seg.s4{animation-delay:.52s}.seg.s5{animation-delay:.65s}
-  @keyframes crawl{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.6px)}}
-  .tongue{animation:tongue 3.4s infinite;transform-origin:0% 50%}
-  @keyframes tongue{0%,78%,92%,100%{transform:scaleX(0)}82%,88%{transform:scaleX(1)}}
-  /* effects */
-  .smoke{animation:smoke 2.6s ease-out infinite;opacity:0}
-  .smoke.s2{animation-delay:1.3s}
-  @keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.5)}25%{opacity:.55}100%{opacity:0;transform:translate(9px,-24px) scale(1.6)}}
-  .bub{animation:bubup 3.2s ease-out infinite;opacity:0}
-  .bub.b2{animation-delay:1.6s}
-  @keyframes bubup{0%{opacity:0;transform:translateY(2px) scale(.6)}20%{opacity:.85}100%{opacity:0;transform:translateY(-26px) scale(1.15)}}
-  .spout{animation:spout 4.2s ease-out infinite;opacity:0;transform-origin:50% 100%}
-  @keyframes spout{0%,55%{opacity:0;transform:scaleY(.2)}62%,78%{opacity:.95;transform:scaleY(1)}92%,100%{opacity:0;transform:scaleY(.4) translateY(-4px)}}
-  .glowpulse{animation:glowp 1.9s ease-in-out infinite}
-  @keyframes glowp{0%,100%{opacity:.55}50%{opacity:1}}
-  .twinkle{animation:tw 2.2s ease-in-out infinite;transform-origin:50% 50%}
-  .twinkle.t2{animation-delay:.7s}.twinkle.t3{animation-delay:1.3s}
-  @keyframes tw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
-  .flamet{animation:flick 1.1s ease-in-out infinite;transform-origin:50% 0%}
-  .flamet.flick2{animation-duration:1.4s;animation-direction:reverse}
-  @keyframes flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.07)}}
   /* moods: hungry (belly < 3 days) and starving (< 12 h) — set as classes on the pet card + pcards */
   .hungry .pet-idle{animation-duration:4.6s;filter:saturate(.72)}
   .hungry .gshadow{animation-duration:4.6s}

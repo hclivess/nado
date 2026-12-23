@@ -94,13 +94,13 @@ export function speciesIdOf(gene, sp, rolls) { return TIER_BASE[sp] + rollOf(gen
 export const COMBINE_SALT = 888888n;
 export function combineStatOf(geneKeep, geneConsume) { return roll32((geneKeep + geneConsume + COMBINE_SALT) % ALG_P()) % 10; }
 
-// ---- the 100-animal roster ---------------------------------------------------------------------------
+// ---- the roster ---------------------------------------------------------------------------
 // Species id si = gene%100 + 1 (stored on-chain at hatch; 0 = a legacy pet hatched before the roster).
 // The FIRST 70 ids are common tier, the next 25 rare, the last 5 legendary — exactly the r-thresholds the
-// contract uses for `sp`, so tier(si) always equals the stored sp. Each entry: name, emoji, archetype `a`
-// (which body the SVG art system draws), palette `pal`, and variant params `v` the archetype interprets.
+// contract uses for `sp`, so tier(si) always equals the stored sp. Each entry: name, emoji, body kind `a`
+// (the first 24 drawings go by it, and a swimming or flying kind drifts instead of bobbing) and palette `pal`.
 // ALL COSMETIC — stats, training and battles key off the tier only; the roster never touches money.
-const A = (n, e, a, pal, fl) => ({ n, e, a, pal, float: !!fl, v: {} });
+const A = (n, e, a, pal, fl) => ({ n, e, a, pal, float: !!fl });
 export const ANIMALS = [
   // ---- commons (tier 1, si 1..204) ----
   A("Beagle", "🐶", "beagle", "brown"),
