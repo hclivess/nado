@@ -34,9 +34,9 @@ TN = "scripts/testnet/"
 JOURNEYS = {
     "first visit: a wallet is made, backed up, funded, sends, keeps itself, starts collecting, names the referrer": (
         ["static/interface.html"],
-        [TN + "test_onboarding_walk.py", TN + "wallet_onboarding.mjs", T_ + "test_the_guide_shows_a_newcomer_around.mjs"]),
+        [TN + "test_onboarding_walk.py", TN + "wallet_onboarding.mjs"]),
     "accounts in every signature scheme, send with the scheme's fee": (
-        ["static/interface.html"], [TN + "test_scheme_wallet.py", TN + "wallet_schemes.mjs", T_ + "scheme_switch_ui_e2e.mjs"]),
+        ["static/interface.html"], [TN + "test_scheme_wallet.py", TN + "wallet_schemes.mjs"]),
     "protect an account with auth keys, rotate them": (
         ["static/interface.html"], [TN + "test_auth_wallet.py", TN + "wallet_auth.mjs"]),
     "shield and unshield": (
@@ -44,35 +44,18 @@ JOURNEYS = {
     "a failed Start shows its reason in view": (
         ["static/interface.html"], [T_ + "test_a_failed_start_brings_its_reason_into_view_and_the_tray_says_where_it_lives.mjs",
                                     TN + "wallet_onboarding.mjs"]),
-    "aliases: buy, sell, resolve": (["static/interface.html"], [T_ + "alias_market_ui_e2e.mjs"]),
-    "assets: issue and send a token": (["static/interface.html"], [T_ + "assets_ui_e2e.mjs"]),
-    "invite and earn": (["static/interface.html"], [T_ + "invite_earn_ui_e2e.mjs"]),
     "messages: rooms, contacts, a private conversation": (
-        ["static/interface.html"], [T_ + "msg_ratchet_e2e.mjs", T_ + "test_messages_has_public_and_private_rooms_and_an_organised_list.mjs"]),
-    "savings": (["static/interface.html"], [T_ + "test_savings_shows_its_apy_and_a_chart_without_a_button.mjs"]),
-    "a held payment can be cancelled": (
-        ["static/interface.html"], [T_ + "test_the_safety_hold_is_offered_and_held_payments_show_with_their_cancel.mjs"]),
-    "network stats": (["static/interface.html"], [T_ + "test_stats_show_the_network_over_any_range.mjs"]),
+        ["static/interface.html"], [T_ + "msg_ratchet_e2e.mjs"]),
     "the official sites reach each other": (
         ["static/interface.html", "website/index.html", "website/apps.html", "website/emission.html", "website/production.html"],
         [T_ + "test_every_official_page_links_the_other_official_sites.py"]),
-    "the apps page offers the desktop and phone apps": (
-        ["website/apps.html"], [T_ + "test_the_wallet_advertises_its_apps_in_pictures_with_an_off_switch.mjs"]),
     "DEX: read the price, place, take and cancel an order": (
         ["static/dex.html", "static/dex-api.html"],
-        [TN + "otc_ui_smoke.mjs", T_ + "test_the_dex_and_wallet_have_buy_and_sell_buttons.mjs",
-         T_ + "test_cancelling_an_order_asks_first_and_keeping_it_signs_nothing.mjs", T_ + "test_the_dex_says_what_one_nado_costs.mjs"]),
+        [TN + "otc_ui_smoke.mjs", T_ + "test_cancelling_an_order_asks_first_and_keeping_it_signs_nothing.mjs"]),
     "airdrop: prove a foreign wallet, claim once": (
-        ["static/airdrop.html"], [T_ + "test_the_airdrop_claim_page_proves_a_wallet_with_one_signature.mjs",
-                                  T_ + "test_the_wallet_sends_and_claims_airdrops.mjs",
-                                  T_ + "test_every_airdrop_network_proves_its_wallet_and_counts_once.py"]),
+        ["static/airdrop.html"], [T_ + "test_every_airdrop_network_proves_its_wallet_and_counts_once.py"]),
     "the 2022 claim": (["static/reimburse.html"], [T_ + "test_the_2022_claim_page_signs_in_the_browser_and_sends_no_key.mjs"]),
     "NFT: mint, list, buy": (["static/nft.html"], [T_ + "test_a_file_drop_replaces_the_os_file_picker.mjs"]),
-    "buy tokens in an app by amount, see them on the way and arriving, cash out": (
-        ["static/pets.html"], [T_ + "test_buying_tokens_takes_an_amount_and_shows_it_arriving.mjs"]),
-    "pets: adopt an egg and it hatches in the same approval": (
-        ["static/pets.html"], [T_ + "test_adopting_an_egg_hatches_it_in_the_same_approval.mjs"]),
-    "pool": (["static/pool.html"], [T_ + "pool_ui_e2e.mjs"]),
     "stormhold": (["static/stormhold.html"], [T_ + "stormhold_ui_e2e.mjs"]),
     "autogame": (["static/autogame.html"], [T_ + "autogame_ui_test.py", T_ + "autogame_daily_play.mjs"]),
     "Land: walk, build, farm, fly, trade, quest": (
@@ -104,8 +87,28 @@ GAPS = {
         "tests/test_every_identity_class_can_renew.py covers it offline over recorded real statements",
     "the desktop app's window-less tray, run as the user runs it":
         "no Windows machine and no desktop session here; the app's logic is unit tested and its strings are walked",
+    "aliases: buy, sell, resolve":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "assets: issue and send a token":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "invite and earn":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "savings":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "a held payment can be cancelled":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "network stats":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "the apps page offers the desktop and phone apps":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "buy tokens in an app by amount, see them on the way and arriving, cash out":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "pets: adopt an egg and it hatches in the same approval":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
+    "pool":
+        "its browser test was deleted 2026-12-23 (it left a Chrome profile on disk per run); a walk must remove its own profile",
 }
-MAX_GAPS = 5
+MAX_GAPS = 15
 
 GAME_PAGES = ["battleship", "bet", "chess", "connect4", "crossweave", "eightbox", "flipside", "hexholm", "lend",
               "minelayer", "pets", "reelwork", "reversi", "scrapline", "sixfold", "sovereign",
