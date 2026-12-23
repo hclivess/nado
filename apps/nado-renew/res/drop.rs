@@ -2,18 +2,36 @@
 // (res/win_icon.rs, via each build.rs), the tray icon, and the icon Windows shows on the tray's notifications
 // (apps/nado-tray). A teal drop with two eyes on a 32-unit canvas, scaled, antialiased by 4x4 supersampling.
 
+/// The site's accent (static/theme.css --accent). INVARIANT: site, Android app and tray wear ONE teal and ONE drop;
+/// tests/test_every_app_wears_the_sites_drop_and_teal.py compares them.
+#[allow(dead_code)]
+pub const DROP_TEAL: [u8; 3] = [0x00, 0xad, 0x93];
+/// The same drop at rest: the site's quiet text colour (--txt-dim).
+#[allow(dead_code)]
+pub const DROP_QUIET: [u8; 3] = [0x9b, 0xaf, 0xa6];
+
 #[allow(dead_code)]
 pub fn drop_rgba(n: u32) -> Vec<u8> {
     let mut px = vec![0u8; (n * n * 4) as usize];
     let s = n as f32 / 32.0;                                  // drawn on a 32-unit canvas, scaled
     let (cx, cy, r) = (16.0f32, 19.5f32, 10.5f32);
-    let inside = |x: f32, y: f32| -> bool {
-        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
-        // a drop: the circle, and the cone from the tip (16, 2) whose sides are TANGENT to it — tip-to-centre 17.5,
-        // radius 10.5, so the sides run at 0.75 (= r / sqrt(17.5² - r²)) and meet the circle at y = 13.2; no kink
-        d <= r || (y > 2.0 && y <= 13.2 && (x - cx).abs() <= (y - 2.0) * 0.75)
+    // THE SITE'S DROP: the same outline as the Android app's ic_drop.xml — a curve from the tip (16, 2) to the circle's
+    // widest point (5.5, 19.5) with control points (16, 2) and (5.5, 14), mirrored, and the circle below it.
+    let half_width = |y: f32| -> f32 {
+        let (mut lo, mut hi) = (0.0f32, 1.0f32);
+        for _ in 0..18 {
+            let t = (lo + hi) / 2.0;
+            let u = 1.0 - t;
+            let at = 2.0 * u * u * u + 6.0 * u * u * t + 42.0 * u * t * t + 19.5 * t * t * t;
+            if at < y { lo = t } else { hi = t }
+        }
+        let u = 1.0 - lo;
+        10.5 * (1.0 - u * u * u - 3.0 * u * u * lo)
     };
-    let eye = |x: f32, y: f32| ((x - 12.0).powi(2) + (y - 20.0).powi(2) < 4.0) || ((x - 20.0).powi(2) + (y - 20.0).powi(2) < 4.0);
+    let inside = |x: f32, y: f32| -> bool {
+        if y >= cy { (x - cx).powi(2) + (y - cy).powi(2) <= r * r } else { y > 2.0 && (x - cx).abs() <= half_width(y) }
+    };
+    let eye = |x: f32, y: f32| ((x - 12.0).powi(2) + (y - 18.0).powi(2) < 4.0) || ((x - 20.0).powi(2) + (y - 18.0).powi(2) < 4.0);
     for py in 0..n { for pxl in 0..n {
         let (mut cov, mut eyes) = (0u32, 0u32);
         for sy in 0..4 { for sx in 0..4 {
@@ -25,7 +43,7 @@ pub fn drop_rgba(n: u32) -> Vec<u8> {
         let t = eyes as f32 / cov as f32;                     // the eyes' share of the covered part
         let mix = |a: u8, b: u8| (a as f32 * (1.0 - t) + b as f32 * t).round() as u8;
         let i = ((py * n + pxl) * 4) as usize;
-        px[i..i + 4].copy_from_slice(&[mix(0x00, 0x0b), mix(0xc9, 0x2a), mix(0xa7, 0x26), (cov * 255 / 16) as u8]);   // RGBA
+        px[i..i + 4].copy_from_slice(&[mix(DROP_TEAL[0], 0x0b), mix(DROP_TEAL[1], 0x2a), mix(DROP_TEAL[2], 0x26), (cov * 255 / 16) as u8]);   // RGBA
     }}
     px
 }

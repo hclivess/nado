@@ -3359,7 +3359,7 @@ const LS_THEME = "nado_theme";              // persisted accent theme id ("" / "
  * them — "ocean" means nothing until you see it, and the label would need translating in 16 languages to
  * say less than the circle does. */
 const THEMES = [
-  { id: "teal",   a: "#00ad93", b: "#00c9a7", bg: "#0b0f14" },   // the default — no data-theme attribute
+  { id: "teal",   a: "#00ad93", b: "#35d6b4", bg: "#0b0f14" },   // the default — no data-theme attribute
   { id: "aqua",   a: "#40e0d0", b: "#7ceee3", bg: "#06120f" },
   { id: "toxic",   a: "#39ff14", b: "#7cff5a", bg: "#060806" },
   { id: "hazard",  a: "#ffe600", b: "#fff45c", bg: "#0a0800" },
@@ -7172,7 +7172,7 @@ function signSplash(app) {
     d.id = "signSplash";
     d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(700px 400px at 50% 40%,rgba(0,173,147,.14),#0b0f14 70%);color:#e6edf3;font:600 15px system-ui";
     // the app name is the dApp's own text: it goes in as TEXT, never as markup
-    d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#00c9a7;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
+    d.innerHTML = '<div style="width:44px;height:44px;border:3px solid #243140;border-top-color:#35d6b4;border-radius:50%;animation:ssspin .8s linear infinite"></div>'
       + '<div class="ss-a">' + icon("pen", 15) + ' <span></span></div><div class="ss-b" style="font-size:12px;color:#93a1b0;text-align:center;padding:0 18px"></div>'
       + '<style>@keyframes ssspin{to{transform:rotate(360deg)}}</style>';
     d.querySelector(".ss-a span").textContent = i18("dapp.splashSigning", "Signing for {app}…", { app: String(app || "NADO").slice(0, 40) });

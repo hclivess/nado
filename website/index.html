@@ -552,9 +552,9 @@
     var d=BTC.map(function(v,i){return(i?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1);}).join(" ");
     el("path",{d:d+" L"+X(n-1)+","+Y(0)+" L"+X(0)+","+Y(0)+" Z",fill:"#9fb3ae","fill-opacity":".07"},svg);
     el("path",{d:d,fill:"none",stroke:"#9fb3ae","stroke-width":"2","stroke-linejoin":"round"},svg);
-    el("line",{x1:L,x2:W-R+8,y1:Y(NADO),y2:Y(NADO),stroke:"#00c9a7","stroke-width":"2.5","stroke-dasharray":"9 7"},svg);
-    el("circle",{cx:W-R+8,cy:Y(NADO),r:"6",fill:"#00c9a7"},svg);
-    var nl=el("text",{x:W-R+20,y:Y(NADO)+9,"font-size":narrow?"34":"28","font-weight":"800",fill:"#00c9a7"},svg); nl.textContent=num(NADO);
+    el("line",{x1:L,x2:W-R+8,y1:Y(NADO),y2:Y(NADO),stroke:"#35d6b4","stroke-width":"2.5","stroke-dasharray":"9 7"},svg);
+    el("circle",{cx:W-R+8,cy:Y(NADO),r:"6",fill:"#35d6b4"},svg);
+    var nl=el("text",{x:W-R+20,y:Y(NADO)+9,"font-size":narrow?"34":"28","font-weight":"800",fill:"#35d6b4"},svg); nl.textContent=num(NADO);
     hover=el("g",{visibility:"hidden"},svg);
     el("line",{y1:T,y2:Y(0),stroke:"rgba(230,237,243,.35)","stroke-width":"1"},hover);
     el("circle",{r:"5",fill:"#e6edf3",stroke:"#0b0f14","stroke-width":"2"},hover);

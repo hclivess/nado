@@ -147,7 +147,7 @@ async function challengerCanvas(p) {
   x.shadowBlur = 0;
   x.fillStyle = "#93a1b0"; x.font = "600 17px system-ui";
   x.fillText(window.t("pets.cardScan", "scan to face me on-chain:"), 46, 798);
-  x.fillStyle = "#00c9a7"; x.font = "700 19px system-ui";
+  x.fillStyle = "#35d6b4"; x.font = "700 19px system-ui";
   x.fillText("pets.nadochain.com", 46, 826);
   x.fillStyle = "#5d6b7a"; x.font = "600 14px system-ui";
   x.fillText(window.t("pets.cardFooter", "NADO PETS · every fight is decided by the chain"), 46, 854);
