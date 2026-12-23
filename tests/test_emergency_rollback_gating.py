@@ -144,8 +144,10 @@ def t_no_rollback_without_a_reorg_verdict():
     src_all = _harness.core_source()
     ab = src_all[src_all.index("def _adopt_branch"):]
     ab = ab[:ab.index("\n    def ")]
-    assert "_rollback_one_for_reorg(ancestor=anc, budget=_budget)" in ab, \
-        "the adoption burst lost the ancestor bound (or the measured span budget, 2026-08-23)"
+    # the roll itself (ancestor bound, measured span budget, restore when refused) is _roll_to, driven for real in
+    # test_a_refused_roll_leaves_the_node_on_its_own_branch.py; both adoption paths go through it and nothing else does
+    assert ab.count("self._roll_to(anc)") == 2 and "_rollback_one_for_reorg(" not in ab, "adoption rolls outside _roll_to"
+    assert src_all.count("self._rollback_one_for_reorg(") == 1, "a second roll loop"
     # non-REORG mismatches strike the tip, never the chain
     assert "not rolling back; striking the tip instead" in loop
 
@@ -292,7 +294,7 @@ def t_no_rollback_before_the_branch_is_held_and_checked():
     weight_at = ab.index('staged[-1].get("cumulative_weight", 0)')
     # the possession-path rollback is the one AFTER the weight check (the deep-catch-up fallback keeps
     # its own ancestor-bounded roll earlier, gated on the cap overflow — see its dedicated test below)
-    roll_at = ab.index("_rollback_one_for_reorg(", weight_at)
+    roll_at = ab.index("self._roll_to(anc)", weight_at)
     apply_at = ab.index("produce_block(block=blk")
     assert fetch_at < content_at < weight_at < roll_at < apply_at, \
         "adoption must fetch -> verify content -> verify weight claim -> roll -> apply, in that order"
@@ -320,7 +322,7 @@ def t_deep_catch_up_falls_back_to_forward_sync_not_failure():
     ab = ab[:ab.index("\n    def ")]
     assert "longer than the staging cap" in ab, "the deep catch-up fallback is gone"
     deep = ab[ab.index("longer than the staging cap"):]
-    assert "_rollback_one_for_reorg(ancestor=anc, budget=_budget)" in deep, \
+    assert "self._roll_to(anc)" in deep.split("staged.reverse()")[0], \
         "deep catch-up no longer rolls to the ancestor (with the measured span budget)"
     assert "self._fork_state_cache = None" in deep, "deep catch-up leaves the spent verdict cached"
     assert "self._reject_heaviest_tip()" not in deep.split("staged.reverse()")[0], \
