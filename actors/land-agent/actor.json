@@ -1,7 +1,7 @@
 {
   "manifest": "nado-actor/1",
   "id": "land-agent",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "Land agent",
   "summary": "Builds, gathers, crafts and trades in NADO Land as its own identity, on plots whose owners invited it.",
   "category": "land",
@@ -13,7 +13,7 @@
   "source": {
     "repo": "https://github.com/hclivess/nado",
     "path": "scripts/land_agent.py",
-    "sha256": "d4571b01ec01a408b9f9cd3b1b3f3631725225a324432d87df8c334d71db1cf5"
+    "sha256": "86416009378df5115d88cc96fd0dc3c05d78eaef5bd1f8b937876ff254210bcf"
   },
   "identity": {
     "kind": "own-key",

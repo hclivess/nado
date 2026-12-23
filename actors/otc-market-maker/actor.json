@@ -1,7 +1,7 @@
 {
   "manifest": "nado-actor/1",
   "id": "otc-market-maker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "title": "OTC market maker",
   "summary": "Keeps the cross-chain book filled with NADO-for-ETH asks from the node wallet, and completes every swap a taker starts.",
   "category": "dex",
@@ -16,7 +16,7 @@
   "source": {
     "repo": "https://github.com/hclivess/nado",
     "path": "scripts/otc_mm.py",
-    "sha256": "18bac1e7d4375ced64e5faf3dc7abe79744ebc7691a1183c290dc0689216ef15"
+    "sha256": "667a4370c9df81bd8d3df645c9bda1a0532aa69f0bb89d4c94162d6e4f2ec1d6"
   },
   "identity": {
     "kind": "node-wallet",
