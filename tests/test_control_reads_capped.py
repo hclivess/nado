@@ -10,7 +10,6 @@ Each reader is run against a stand-in for the peer client that records the limit
 Run: python3 tests/test_control_reads_capped.py
 """
 import asyncio
-import inspect
 
 import _harness
 HOME = _harness.isolate("nado-test-caps-")
@@ -59,6 +58,9 @@ for name, coro, n in (
     T.check(f"{name}: read and decompressed under the control limit", got == [CONTROL] * n, got)
 got = limits(compounder.post_txs_by_id(*a, ["00"], Log(), [], sem))
 T.check("transaction bodies keep the body limit", got == [net_ops.MAX_PEER_BODY] * 2, got)
-T.check("peer_ops' block fetch keeps the body limit (a block may carry an inline proof)",
-        "r.read(MAX_PEER_BODY)" in inspect.getsource(peer_ops))
+ASKED = []
+peer_http.ask = lambda peer, port, path, *, cap, timeout=5: ASKED.append(cap) or b"{}"
+peer_ops.probe_block_hash(a[0], 7)
+T.check("one block asked of a peer keeps the body limit (a block may carry an inline proof)",
+        ASKED == [net_ops.MAX_PEER_BODY], ASKED)
 T.done("ALL PASS — control messages are read under a control-sized cap")

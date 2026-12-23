@@ -3233,31 +3233,45 @@ def _validate_faucet(transaction):
     assert transaction["fee"] >= MIN_TX_FEE, f"Faucet donation fee below minimum {MIN_TX_FEE}"
 
 
+def _settled_exit(transaction, block_height, kind, *, noun, claim, verify, ns=DEFAULT_NS, where=""):
+    """The checks every exit from the execution layer shares, and the exit it names: (addr, amount, nonce). `kind` is the
+    transaction type, `noun` the word its refusals use, `claim` what is being proven, `verify` the exit_root_module
+    function that proves it. The nullifier and the pool that pays are the caller's, one per kind.
+    INVARIANT: one body for bridge_withdraw, dividend_withdraw and unshield, so a rule added for one holds for all
+    three. The mempool's retry cooldown reads these refusals: keep "is not proven against the settled execution-layer
+    root window" and "no settled execution-layer root yet"."""
+    assert transaction["amount"] == 0, f"{kind} carries no L1 amount (amount is in data)"
+    assert transaction["fee"] == 0, f"{kind} is fee-exempt"
+    data = transaction.get("data") or {}
+    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
+    assert addr == transaction["sender"], f"{kind} must be self-claimed (sender == addr)"
+    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, f"bad {noun} amount"
+    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
+    assert isinstance(nonce, str) and isinstance(proof, dict), f"bad {noun} nonce/proof"
+    # WINDOWED settlement validity (2026-08-18): a claim proven against ONLY the newest settled root died the moment the
+    # next settle landed: permanently unminable, rebuilt each epoch, a growing pool graveyard some peers held and others
+    # refused (then the dominant fork/slow-block driver). Any of the last K justified roots proves the claim; the
+    # caller's NULLIFIER still guarantees at-most-once payout. Deterministic: a pure read of on-chain attestations.
+    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
+    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
+    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
+    from ops.settlement_ops import recent_settled_roots
+    window = recent_settled_roots(ns, k=3)
+    assert window, f"no settled execution-layer root yet{where}"
+    assert any(getattr(exit_root_module(c), verify)(root, addr, amount, nonce, proof) for c, root in window), \
+        f"{claim} is not proven against the settled execution-layer root window"
+    return addr, amount, nonce
+
+
 def _validate_bridge_withdraw(transaction, block_height):
     # BRIDGE EXIT (Phase 2): prove the withdrawal {addr, amount, nonce} is a record of the bonded-quorum
     # SETTLED execution-layer root (the frozen sparse scheme, execnode/exec_root.py): L1 recomputes the
     # record's 256-bit position from the tx's public fields, folds ONE packed sparse path, composes with
     # the claimed kv half and compares to the settled root — then checks the nullifier + escrow, releases.
-    assert transaction["amount"] == 0, "bridge_withdraw carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "bridge_withdraw is fee-exempt"
-    data = transaction.get("data") or {}
-    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    ns = data.get("ns", DEFAULT_NS)
+    ns = (transaction.get("data") or {}).get("ns", DEFAULT_NS)
     assert valid_namespace(ns), "bridge_withdraw ns must be a valid namespace id"
-    assert addr == transaction["sender"], "bridge_withdraw must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad withdraw amount"
-    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad withdraw nonce/proof"
-    # WINDOWED like dividend_withdraw (same bug class): an exit proven against the newest root died
-    # at the next settle; the (ns, addr, nonce) nullifier still guarantees at-most-once release.
-    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
-    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
-    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
-    from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(ns, k=3)
-    assert _window, "no settled execution-layer root yet for this namespace"
-    assert any(exit_root_module(_c).verify_withdrawal(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "withdrawal is not proven against the settled execution-layer root window"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "bridge_withdraw", noun="withdraw", claim="withdrawal",
+                                        verify="verify_withdrawal", ns=ns, where=" for this namespace")
     assert not kv_ops.bridge_nullifier_exists(ns, addr, nonce), "this withdrawal was already claimed"
     escrow = get_account(BRIDGE_ESCROW, create_on_error=False)
     assert escrow and escrow.get("balance", 0) >= amount, "bridge escrow underfunded"
@@ -3314,28 +3328,8 @@ def _validate_dividend_withdraw(transaction, block_height):
     # DIVIDEND COLLECTION (doc/presence-dividend.md): prove {addr, amount, nonce} is in the bonded-quorum
     # SETTLED execution-layer root; L1 verifies that ONE Merkle proof, checks the nullifier + pool funding,
     # then releases `amount` from the DIVIDEND_POOL to the claimant. Fee-exempt, self-claimed.
-    assert transaction["amount"] == 0, "dividend_withdraw carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "dividend_withdraw is fee-exempt"
-    data = transaction.get("data") or {}
-    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    assert addr == transaction["sender"], "dividend_withdraw must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad dividend amount"
-    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad dividend nonce/proof"
-    # WINDOWED settlement validity (2026-08-18): a claim proven against ONLY the newest settled
-    # root died the moment the next settle landed — permanently unminable, rebuilt each epoch, a
-    # growing pool graveyard some peers held and others refused (the dominant residual fork/slow-
-    # block driver). Any of the last K justified roots now proves the claim; the (addr, nonce)
-    # NULLIFIER below still guarantees at-most-once payout. Deterministic: the window is a pure
-    # read of on-chain attestations (see settlement_ops.recent_settled_roots).
-    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
-    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
-    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
-    from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(k=3)
-    assert _window, "no settled execution-layer root yet"
-    assert any(exit_root_module(_c).verify_dividend(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "dividend collection is not proven against the settled execution-layer root window"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "dividend_withdraw", noun="dividend",
+                                        claim="dividend collection", verify="verify_dividend")
     assert not kv_ops.dividend_nullifier_exists(addr, nonce), "this dividend was already collected"
     pool = get_account(DIVIDEND_POOL, create_on_error=False)
     assert pool and pool.get("balance", 0) >= amount, "dividend pool underfunded"
@@ -3478,24 +3472,8 @@ def _validate_shield(transaction, block_height):
 
 def _validate_unshield(transaction, block_height):
     # UNSHIELD EXIT: prove {addr, amount, nonce} is in the bonded-quorum SETTLED exec root; release escrow.
-    assert transaction["amount"] == 0, "unshield carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "unshield is fee-exempt"
-    data = transaction.get("data") or {}
-    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    assert addr == transaction["sender"], "unshield must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad unshield amount"
-    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad unshield nonce/proof"
-    # WINDOWED like the other settlement-proven claims (same bug class); the (addr, nonce)
-    # nullifier still guarantees at-most-once release.
-    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
-    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
-    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
-    from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(k=3)
-    assert _window, "no settled execution-layer root yet"
-    assert any(exit_root_module(_c).verify_unshield(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "unshield is not proven against the settled execution-layer root window"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "unshield", noun="unshield", claim="unshield",
+                                        verify="verify_unshield")
     assert not kv_ops.shield_nullifier_exists(addr, nonce), "this unshield was already claimed"
     escrow = get_account(SHIELD_ESCROW, create_on_error=False)
     assert escrow and escrow.get("balance", 0) >= amount, "shield escrow underfunded"
